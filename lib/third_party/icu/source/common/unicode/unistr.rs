@@ -342,15 +342,15 @@ impl UnicodeString {
     pub const kAllStorageFlags: UnicodeString_Enum = 0x1f;
     /// remaining 11 bits for non-negative short length, or negative if long
     pub const kLengthShift: UnicodeString_Enum = 5;
-    pub const kLength1: UnicodeString_Enum = (1i32 << UnicodeString::kLengthShift as i32) as u32;
+    pub const kLength1: UnicodeString_Enum = (1i32 << Self::kLengthShift as i32) as u32;
     /// max non-negative short length (leaves top bit 0)
     pub const kMaxShortLength: UnicodeString_Enum = 0x3ff;
     /// short length < 0, real length is in fUnion.fFields.fLength
     pub const kLengthIsLarge: UnicodeString_Enum = 0xffe0;
     /// combined values for convenience
-    pub const kShortString: UnicodeString_Enum = UnicodeString::kUsingStackBuffer;
-    pub const kLongString: UnicodeString_Enum = UnicodeString::kRefCounted;
-    pub const kReadonlyAlias: UnicodeString_Enum = UnicodeString::kBufferIsReadonly;
+    pub const kShortString: UnicodeString_Enum = Self::kUsingStackBuffer;
+    pub const kLongString: UnicodeString_Enum = Self::kRefCounted;
+    pub const kReadonlyAlias: UnicodeString_Enum = Self::kBufferIsReadonly;
     pub const kWritableAlias: UnicodeString_Enum = 0;
 }
 

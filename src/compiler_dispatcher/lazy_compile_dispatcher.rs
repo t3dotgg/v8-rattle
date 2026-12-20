@@ -12,9 +12,7 @@ use crate::include::v8_platform::{
 };
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__algorithm::remove::remove;
-use crate::lib::__atomic::atomic::{
-    __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_i32_0, __atomic_base_usize_0,
-};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, atomic_usize};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__functional::function::{__Cr_function_703b7, __policy_storage};
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
@@ -55,7 +53,7 @@ use crate::src::objects::shared_function_info::{
     UncompiledDataWithPreparseDataAndJob, UncompiledDataWithoutPreparseData, UncompiledDataWithoutPreparseDataWithJob,
 };
 use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::objects::tagged_impl::ShortPrint__IO_FILE_ptr;
 use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::parsing::parse_info::ReusableUnoptimizedCompileState;
@@ -117,7 +115,7 @@ impl LazyCompileDispatcher_JobTask {
 
     #[inline]
     pub unsafe fn GetMaxConcurrency(this: *const Self, worker_count: usize) -> usize {
-        let n = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        let n = <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*(*this).lazy_compile_dispatcher_).num_jobs_for_background_.base.base,
             memory_order_relaxed,
         );
@@ -138,9 +136,7 @@ impl LazyCompileDispatcher_Job {
         let _task_arg = rt::guard(&raw mut task_arg);
         (*this).task = unique_ptr_BackgroundCompileTask::new(&raw mut task_arg);
         (*this).owning_uncompiled_data = MaybeHandle_0424::new();
-        (*this).state = __Cr_atomic_d82f7::<i32, __atomic_base_i32_0>::__Cr_new_T_e4ee5(
-            lazy_compile_dispatcher_job_state::kPending,
-        );
+        (*this).state = <__Cr_atomic_d82f7<i32>>::__Cr_new_T_e4ee5(lazy_compile_dispatcher_job_state::kPending);
         // If the SharedFunctionInfo's UncompiledData has a job slot, then write
         // into it. Otherwise, allocate a new UncompiledData with a job slot, and
         // then write into that. Since we have two optional slots (preparse data and
@@ -150,7 +146,7 @@ impl LazyCompileDispatcher_Job {
             shared_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             IsolateForSandbox::new_LocalIsolate(isolate),
         );
-        let mut data_with_job = internal_Tagged_c3d49::<UncompiledDataWithPreparseDataAndJob, Tagged_HeapObject>::new();
+        let mut data_with_job = <internal_Tagged_c3d49<UncompiledDataWithPreparseDataAndJob>>::new();
         if TryCast_f8ee(uncompiled_data, &raw mut data_with_job) {
             UncompiledDataWithPreparseDataAndJob::set_job(data_with_job.op_arrow(), job_address);
             (*this).owning_uncompiled_data = MaybeHandle_0424::new_T_39::<UncompiledDataWithPreparseDataAndJob>(
@@ -161,7 +157,7 @@ impl LazyCompileDispatcher_Job {
             );
         } else {
             let mut data_without_preparse_with_job =
-                internal_Tagged_c3d49::<UncompiledDataWithoutPreparseDataWithJob, Tagged_HeapObject>::new();
+                <internal_Tagged_c3d49<UncompiledDataWithoutPreparseDataWithJob>>::new();
             if TryCast_212a(uncompiled_data, &raw mut data_without_preparse_with_job) {
                 UncompiledDataWithoutPreparseDataWithJob::set_job(
                     data_without_preparse_with_job.op_arrow(),
@@ -174,8 +170,7 @@ impl LazyCompileDispatcher_Job {
                     ),
                 );
             } else {
-                let mut data_with_preparse =
-                    internal_Tagged_c3d49::<UncompiledDataWithPreparseData, Tagged_HeapObject>::new();
+                let mut data_with_preparse = <internal_Tagged_c3d49<UncompiledDataWithPreparseData>>::new();
                 if TryCast_1ceb(uncompiled_data, &raw mut data_with_preparse) {
                     let inferred_name = Handle::<String_>::new_T_LocalIsolate_ptr(
                         UncompiledData::inferred_name(data_with_preparse.op_arrow() as *const UncompiledData),
@@ -192,7 +187,7 @@ impl LazyCompileDispatcher_Job {
                     );
                     SharedFunctionInfo::set_uncompiled_data(
                         shared_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                        internal_Tagged_c3d49::<UncompiledData, Tagged_HeapObject>::internal_new_T_768_2b277::<
+                        <internal_Tagged_c3d49<UncompiledData>>::internal_new_T_768_2b277::<
                             UncompiledDataWithPreparseDataAndJob,
                         >(new_uncompiled_data.internal_op_deref_const_6bcd5()),
                         UPDATE_WRITE_BARRIER,
@@ -204,8 +199,7 @@ impl LazyCompileDispatcher_Job {
                         ),
                     );
                 } else {
-                    let mut data_without_preparse =
-                        internal_Tagged_c3d49::<UncompiledDataWithoutPreparseData, Tagged_HeapObject>::new();
+                    let mut data_without_preparse = <internal_Tagged_c3d49<UncompiledDataWithoutPreparseData>>::new();
                     if TryCast_4a85(uncompiled_data, &raw mut data_without_preparse) {
                         let inferred_name = Handle::<String_>::new_T_LocalIsolate_ptr(
                             UncompiledData::inferred_name(data_without_preparse.op_arrow() as *const UncompiledData),
@@ -218,7 +212,7 @@ impl LazyCompileDispatcher_Job {
                         );
                         SharedFunctionInfo::set_uncompiled_data(
                             shared_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                            internal_Tagged_c3d49::<UncompiledData, Tagged_HeapObject>::internal_new_T_768_2b277::<
+                            <internal_Tagged_c3d49<UncompiledData>>::internal_new_T_768_2b277::<
                                 UncompiledDataWithoutPreparseDataWithJob,
                             >(new_uncompiled_data.internal_op_deref_const_6bcd5()),
                             UPDATE_WRITE_BARRIER,
@@ -243,12 +237,12 @@ impl LazyCompileDispatcher_Job {
         if !(*this).owning_uncompiled_data.internal_ToHandle_T_const_64_87d7b::<internal_Union_e13b5<UncompiledDataWithoutPreparseDataWithJob, UncompiledDataWithPreparseData>>(&raw mut data) {
             return;
         }
-        let mut data_with_job = internal_Tagged_c3d49::<UncompiledDataWithPreparseDataAndJob, Tagged_HeapObject>::new();
+        let mut data_with_job = <internal_Tagged_c3d49<UncompiledDataWithPreparseDataAndJob>>::new();
         if TryCast_e1de(data.internal_op_deref_const_693fd(), &raw mut data_with_job) {
             UncompiledDataWithPreparseDataAndJob::set_job(data_with_job.op_arrow(), kNullAddress);
         } else {
             let mut data_without_preparse_with_job =
-                internal_Tagged_c3d49::<UncompiledDataWithoutPreparseDataWithJob, Tagged_HeapObject>::new();
+                <internal_Tagged_c3d49<UncompiledDataWithoutPreparseDataWithJob>>::new();
             if TryCast_2125(data.internal_op_deref_const_693fd(), &raw mut data_without_preparse_with_job) {
                 UncompiledDataWithoutPreparseDataWithJob::set_job(
                     data_without_preparse_with_job.op_arrow(),
@@ -283,8 +277,7 @@ impl LazyCompileDispatcher {
         (*this).idle_task_scheduled_ = false;
         (*this).pending_background_jobs_ = vector_Job_ptr::new();
         (*this).finalizable_jobs_ = vector_Job_ptr::new();
-        (*this).num_jobs_for_background_ =
-            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).num_jobs_for_background_ = atomic_usize::__Cr_new_T_c444d(0);
         (*this).jobs_to_dispose_ = vector_Job_ptr::new();
         (*this).main_thread_blocking_on_job_ = std::ptr::null_mut::<LazyCompileDispatcher_Job>();
         ConditionVariable::ctor(&raw mut (*this).main_thread_blocking_signal_);
@@ -323,7 +316,7 @@ impl LazyCompileDispatcher {
         Mutex::dtor(&raw mut (*this).mutex_);
         unique_ptr_CancelableTaskManager::__Cr_dtor_e45e4(&raw mut (*this).idle_task_manager_);
         unique_ptr_JobHandle::__Cr_dtor_1a1d1(&raw mut (*this).job_handle_);
-        shared_ptr::<TaskRunner, *mut TaskRunner>::dtor(&raw mut (*this).taskrunner_);
+        <shared_ptr<TaskRunner>>::dtor(&raw mut (*this).taskrunner_);
     }
 
     pub unsafe fn Enqueue(
@@ -378,14 +371,14 @@ impl LazyCompileDispatcher {
             shared.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             IsolateForSandbox::new_Isolate((*this).isolate_),
         );
-        let mut data_with_job = internal_Tagged_c3d49::<UncompiledDataWithPreparseDataAndJob, Tagged_HeapObject>::new();
+        let mut data_with_job = <internal_Tagged_c3d49<UncompiledDataWithPreparseDataAndJob>>::new();
         if TryCast_f8ee(data, &raw mut data_with_job) {
             return !(UncompiledDataWithPreparseDataAndJob::job(data_with_job.op_arrow())
                 as *mut LazyCompileDispatcher_Job)
                 .is_null();
         }
         let mut data_without_preparse_with_job =
-            internal_Tagged_c3d49::<UncompiledDataWithoutPreparseDataWithJob, Tagged_HeapObject>::new();
+            <internal_Tagged_c3d49<UncompiledDataWithoutPreparseDataWithJob>>::new();
         if TryCast_212a(data, &raw mut data_without_preparse_with_job) {
             return !(UncompiledDataWithoutPreparseDataWithJob::job(data_without_preparse_with_job.op_arrow())
                 as *mut LazyCompileDispatcher_Job)
@@ -400,7 +393,7 @@ impl LazyCompileDispatcher {
         lock: *const LockGuard<Mutex>,
     ) {
         if !LazyCompileDispatcher_Job::is_running_on_background(job) {
-            if __atomic_base_i32_0::to_State(&raw const (*job).state.base)
+            if <__Cr___atomic_base_65f19<i32>>::to_State(&raw const (*job).state.base)
                 == lazy_compile_dispatcher_job_state::kPending
             {
                 // TODO(leszeks): Remove from pending jobs without walking the whole
@@ -418,7 +411,7 @@ impl LazyCompileDispatcher {
                         &raw mut (*this).pending_background_jobs_,
                     )),
                 );
-                __Cr_atomic_d82f7::<i32, __atomic_base_i32_0>::op_assign(
+                <__Cr_atomic_d82f7<i32>>::op_assign(
                     &raw mut (*job).state,
                     lazy_compile_dispatcher_job_state::kPendingToRunOnForeground,
                 );
@@ -439,7 +432,7 @@ impl LazyCompileDispatcher {
                         &raw mut (*this).finalizable_jobs_,
                     )),
                 );
-                __Cr_atomic_d82f7::<i32, __atomic_base_i32_0>::op_assign(
+                <__Cr_atomic_d82f7<i32>>::op_assign(
                     &raw mut (*job).state,
                     lazy_compile_dispatcher_job_state::kFinalizingNow,
                 );
@@ -463,10 +456,7 @@ impl LazyCompileDispatcher {
                 &raw mut (*this).finalizable_jobs_,
             )),
         );
-        __Cr_atomic_d82f7::<i32, __atomic_base_i32_0>::op_assign(
-            &raw mut (*job).state,
-            lazy_compile_dispatcher_job_state::kFinalizingNow,
-        );
+        <__Cr_atomic_d82f7<i32>>::op_assign(&raw mut (*job).state, lazy_compile_dispatcher_job_state::kFinalizingNow);
     }
 
     /// Blocks until the given function is compiled (and does so as fast as
@@ -484,21 +474,18 @@ impl LazyCompileDispatcher {
             job = Self::GetJobFor(this, function, &raw const lock);
             Self::WaitForJobIfRunningOnBackground(this, job, &raw const lock);
         }
-        if __atomic_base_i32_0::to_State(&raw const (*job).state.base)
+        if <__Cr___atomic_base_65f19<i32>>::to_State(&raw const (*job).state.base)
             == lazy_compile_dispatcher_job_state::kPendingToRunOnForeground
         {
             BackgroundCompileTask::RunOnMainThread((*job).task.op_arrow(), (*this).isolate_);
-            __Cr_atomic_d82f7::<i32, __atomic_base_i32_0>::op_assign(
+            <__Cr_atomic_d82f7<i32>>::op_assign(
                 &raw mut (*job).state,
                 lazy_compile_dispatcher_job_state::kFinalizingNow,
             );
         }
         let success =
             Compiler::FinalizeBackgroundCompileTask((*job).task.get(), (*this).isolate_, Compiler::KEEP_EXCEPTION);
-        __Cr_atomic_d82f7::<i32, __atomic_base_i32_0>::op_assign(
-            &raw mut (*job).state,
-            lazy_compile_dispatcher_job_state::kFinalized,
-        );
+        <__Cr_atomic_d82f7<i32>>::op_assign(&raw mut (*job).state, lazy_compile_dispatcher_job_state::kFinalized);
         Self::DeleteJob(this, job);
         // Opportunistically finalize all other jobs for a maximum time of
         // kMaxOpportunisticFinalizeTimeMs.
@@ -528,12 +515,12 @@ impl LazyCompileDispatcher {
         if LazyCompileDispatcher_Job::is_running_on_background(job) {
             // Job is currently running on the background thread, wait until it's done
             // and remove job then.
-            __Cr_atomic_d82f7::<i32, __atomic_base_i32_0>::op_assign(
+            <__Cr_atomic_d82f7<i32>>::op_assign(
                 &raw mut (*job).state,
                 lazy_compile_dispatcher_job_state::kAbortRequested,
             );
         } else {
-            if __atomic_base_i32_0::to_State(&raw const (*job).state.base)
+            if <__Cr___atomic_base_65f19<i32>>::to_State(&raw const (*job).state.base)
                 == lazy_compile_dispatcher_job_state::kPending
             {
                 vector_Job_ptr::__Cr_erase_T_T_dadc1(
@@ -549,12 +536,12 @@ impl LazyCompileDispatcher {
                         &raw mut (*this).pending_background_jobs_,
                     )),
                 );
-                __Cr_atomic_d82f7::<i32, __atomic_base_i32_0>::op_assign(
+                <__Cr_atomic_d82f7<i32>>::op_assign(
                     &raw mut (*job).state,
                     lazy_compile_dispatcher_job_state::kAbortingNow,
                 );
                 Self::NotifyRemovedBackgroundJob(this, &raw const lock);
-            } else if __atomic_base_i32_0::to_State(&raw const (*job).state.base)
+            } else if <__Cr___atomic_base_65f19<i32>>::to_State(&raw const (*job).state.base)
                 == lazy_compile_dispatcher_job_state::kReadyToFinalize
             {
                 vector_Job_ptr::__Cr_erase_T_T_dadc1(
@@ -570,17 +557,14 @@ impl LazyCompileDispatcher {
                         &raw mut (*this).finalizable_jobs_,
                     )),
                 );
-                __Cr_atomic_d82f7::<i32, __atomic_base_i32_0>::op_assign(
+                <__Cr_atomic_d82f7<i32>>::op_assign(
                     &raw mut (*job).state,
                     lazy_compile_dispatcher_job_state::kAbortingNow,
                 );
             } else {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
-            __Cr_atomic_d82f7::<i32, __atomic_base_i32_0>::op_assign(
-                &raw mut (*job).state,
-                lazy_compile_dispatcher_job_state::kFinalized,
-            );
+            <__Cr_atomic_d82f7<i32>>::op_assign(&raw mut (*job).state, lazy_compile_dispatcher_job_state::kFinalized);
             Self::DeleteJob_MutexGuard_ref(this, job, &raw const lock);
         }
     }
@@ -597,7 +581,7 @@ impl LazyCompileDispatcher {
                 vector_Job_ptr::begin(&raw mut (*this).pending_background_jobs_).__i_,
                 vector_Job_ptr::end(&raw mut (*this).pending_background_jobs_).__i_,
             ) {
-                __Cr_atomic_d82f7::<i32, __atomic_base_i32_0>::op_assign(
+                <__Cr_atomic_d82f7<i32>>::op_assign(
                     &raw mut (*job).state,
                     lazy_compile_dispatcher_job_state::kFinalized,
                 );
@@ -608,7 +592,7 @@ impl LazyCompileDispatcher {
                 vector_Job_ptr::begin(&raw mut (*this).finalizable_jobs_).__i_,
                 vector_Job_ptr::end(&raw mut (*this).finalizable_jobs_).__i_,
             ) {
-                __Cr_atomic_d82f7::<i32, __atomic_base_i32_0>::op_assign(
+                <__Cr_atomic_d82f7<i32>>::op_assign(
                     &raw mut (*job).state,
                     lazy_compile_dispatcher_job_state::kFinalized,
                 );
@@ -625,10 +609,7 @@ impl LazyCompileDispatcher {
                 }
             }
             vector_Job_ptr::__Cr_clear_b473f(&raw mut (*this).jobs_to_dispose_);
-            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::op_assign(
-                &raw mut (*this).num_jobs_for_background_,
-                0,
-            );
+            atomic_usize::op_assign(&raw mut (*this).num_jobs_for_background_, 0);
         }
         CancelableTaskManager::CancelAndWait((*this).idle_task_manager_.op_arrow());
     }
@@ -648,7 +629,7 @@ impl LazyCompileDispatcher {
             shared.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             IsolateForSandbox::new_Isolate((*this).isolate_),
         );
-        let mut data_with_job = internal_Tagged_c3d49::<UncompiledDataWithPreparseDataAndJob, Tagged_HeapObject>::new();
+        let mut data_with_job = <internal_Tagged_c3d49<UncompiledDataWithPreparseDataAndJob>>::new();
         if TryCast_f8ee(data, &raw mut data_with_job) {
             let job_address = UncompiledDataWithPreparseDataAndJob::job(data_with_job.op_arrow());
             let _cmp = CmpNEImpl_usize_usize(job_address, kNullAddress);
@@ -656,7 +637,7 @@ impl LazyCompileDispatcher {
             return job_address as *mut LazyCompileDispatcher_Job;
         }
         let mut data_without_preparse_with_job =
-            internal_Tagged_c3d49::<UncompiledDataWithoutPreparseDataWithJob, Tagged_HeapObject>::new();
+            <internal_Tagged_c3d49<UncompiledDataWithoutPreparseDataWithJob>>::new();
         if TryCast_212a(data, &raw mut data_without_preparse_with_job) {
             let job_address = UncompiledDataWithoutPreparseDataWithJob::job(data_without_preparse_with_job.op_arrow());
             let _cmp = CmpNEImpl_usize_usize(job_address, kNullAddress);
@@ -742,10 +723,7 @@ impl LazyCompileDispatcher {
                 }
                 job = *vector_Job_ptr::back(&raw mut (*this).pending_background_jobs_);
                 vector_Job_ptr::__Cr_pop_back_a6347(&raw mut (*this).pending_background_jobs_);
-                __Cr_atomic_d82f7::<i32, __atomic_base_i32_0>::op_assign(
-                    &raw mut (*job).state,
-                    lazy_compile_dispatcher_job_state::kRunning,
-                );
+                <__Cr_atomic_d82f7<i32>>::op_assign(&raw mut (*job).state, lazy_compile_dispatcher_job_state::kRunning);
             }
             if AtomicValue::<bool>::base_Value_const_7b11a(&raw const (*this).block_for_testing_) {
                 AtomicValue::<bool>::SetValue_bool(&raw mut (*this).block_for_testing_, false);
@@ -758,17 +736,17 @@ impl LazyCompileDispatcher {
             {
                 let mut lock = LockGuard::<Mutex>::new(&raw mut (*this).mutex_);
                 let _lock_2 = rt::guard(&raw mut lock);
-                if __atomic_base_i32_0::to_State(&raw const (*job).state.base)
+                if <__Cr___atomic_base_65f19<i32>>::to_State(&raw const (*job).state.base)
                     == lazy_compile_dispatcher_job_state::kRunning
                 {
-                    __Cr_atomic_d82f7::<i32, __atomic_base_i32_0>::op_assign(
+                    <__Cr_atomic_d82f7<i32>>::op_assign(
                         &raw mut (*job).state,
                         lazy_compile_dispatcher_job_state::kReadyToFinalize,
                     );
                     // Schedule an idle task to finalize the compilation on the main thread
                     // if the job has a shared function info registered.
                 } else {
-                    __Cr_atomic_d82f7::<i32, __atomic_base_i32_0>::op_assign(
+                    <__Cr_atomic_d82f7<i32>>::op_assign(
                         &raw mut (*job).state,
                         lazy_compile_dispatcher_job_state::kAborted,
                     );
@@ -815,18 +793,15 @@ impl LazyCompileDispatcher {
         }
         let job = *vector_Job_ptr::back(&raw mut (*this).finalizable_jobs_);
         vector_Job_ptr::__Cr_pop_back_a6347(&raw mut (*this).finalizable_jobs_);
-        if __atomic_base_i32_0::to_State(&raw const (*job).state.base)
+        if <__Cr___atomic_base_65f19<i32>>::to_State(&raw const (*job).state.base)
             == lazy_compile_dispatcher_job_state::kReadyToFinalize
         {
-            __Cr_atomic_d82f7::<i32, __atomic_base_i32_0>::op_assign(
+            <__Cr_atomic_d82f7<i32>>::op_assign(
                 &raw mut (*job).state,
                 lazy_compile_dispatcher_job_state::kFinalizingNow,
             );
         } else {
-            __Cr_atomic_d82f7::<i32, __atomic_base_i32_0>::op_assign(
-                &raw mut (*job).state,
-                lazy_compile_dispatcher_job_state::kAbortingNow,
-            );
+            <__Cr_atomic_d82f7<i32>>::op_assign(&raw mut (*job).state, lazy_compile_dispatcher_job_state::kAbortingNow);
         }
         job
     }
@@ -839,16 +814,13 @@ impl LazyCompileDispatcher {
         if (*this).trace_compiler_dispatcher_ {
             PrintF(c"LazyCompileDispatcher: idle finalizing job\n".as_ptr(), rt::va!());
         }
-        if __atomic_base_i32_0::to_State(&raw const (*job).state.base)
+        if <__Cr___atomic_base_65f19<i32>>::to_State(&raw const (*job).state.base)
             == lazy_compile_dispatcher_job_state::kFinalizingNow
         {
             let _scope = rt::scoped(HandleScope::new((*this).isolate_));
             Compiler::FinalizeBackgroundCompileTask((*job).task.get(), (*this).isolate_, Compiler::CLEAR_EXCEPTION);
         }
-        __Cr_atomic_d82f7::<i32, __atomic_base_i32_0>::op_assign(
-            &raw mut (*job).state,
-            lazy_compile_dispatcher_job_state::kFinalized,
-        );
+        <__Cr_atomic_d82f7<i32>>::op_assign(&raw mut (*job).state, lazy_compile_dispatcher_job_state::kFinalized);
         Self::DeleteJob(this, job);
         true
     }
@@ -943,7 +915,7 @@ pub struct LazyCompileDispatcher {
     pub isolate_: *mut Isolate,
     pub worker_thread_runtime_call_stats_: *mut WorkerThreadRuntimeCallStats,
     pub background_compile_timer_: *mut TimedHistogram,
-    pub taskrunner_: shared_ptr<TaskRunner, *mut TaskRunner>,
+    pub taskrunner_: shared_ptr<TaskRunner>,
     pub platform_: *mut Platform,
     pub max_stack_size_: usize,
     pub job_handle_: unique_ptr_JobHandle,
@@ -962,7 +934,7 @@ pub struct LazyCompileDispatcher {
     pub finalizable_jobs_: vector_Job_ptr,
     /// The total number of jobs ready to execute on background, both those pending
     /// and those currently running.
-    pub num_jobs_for_background_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub num_jobs_for_background_: atomic_usize,
     /// A queue of jobs to delete on the background thread(s). Jobs in this queue
     /// are considered dead as far as the rest of the system is concerned, so they
     /// won't be pointed to by any SharedFunctionInfo and won't be in the all_jobs
@@ -999,7 +971,7 @@ pub struct LazyCompileDispatcher_Job {
     /// pending_background_jobs_) must still be performed while holding the
     /// dispatcher's mutex_ to ensure the queues and state remain in sync for
     /// consistency checks.
-    pub state: __Cr_atomic_d82f7<i32, __atomic_base_i32_0>,
+    pub state: __Cr_atomic_d82f7<i32>,
 }
 
 pub type LazyCompileDispatcher_Job_State = i32;
@@ -1032,7 +1004,7 @@ pub mod lazy_compile_dispatcher_job_state {
 impl LazyCompileDispatcher_Job {
     #[inline]
     pub unsafe fn is_running_on_background(this: *const Self) -> bool {
-        let s = __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
+        let s = <__Cr___atomic_base_65f19<i32>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).state.base,
             memory_order_relaxed,
         );

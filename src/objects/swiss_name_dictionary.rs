@@ -19,7 +19,7 @@ use crate::src::heap::heap_write_barrier::WriteBarrierModeScope;
 use crate::src::heap::local_factory::LocalFactory;
 use crate::src::objects::casting::internal_Cast_Tagged_Object_SourceLocation_520_19179;
 use crate::src::objects::compressed_slots::CompressedObjectSlot;
-use crate::src::objects::fixed_primitive_array::{ByteArray, PrimitiveArrayBase_ByteArray_u8};
+use crate::src::objects::fixed_primitive_array::{ByteArray, PrimitiveArrayBase};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::hole::TheHole;
 use crate::src::objects::internal_index::InternalIndex;
@@ -29,10 +29,10 @@ use crate::src::objects::property_array::PropertyArray;
 use crate::src::objects::property_details::{ENUMERABLE_STRINGS, ONLY_ENUMERABLE, PropertyDetails, property_cell_type};
 use crate::src::objects::slots::MemsetTagged_T;
 use crate::src::objects::swiss_hash_table_helpers::{
-    BitMask_u32_16, GroupSse2Impl, H1, H2, ProbeSequence_16, kDeleted, kEmpty, op_ne,
+    BitMask, GroupSse2Impl, H1, H2, ProbeSequence_16, kDeleted, kEmpty, kSentinel, op_ne,
 };
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, internal_Tagged_c3d49};
-use crate::src::objects::tagged_field::{TaggedMember_ByteArray, TaggedMember_Object};
+use crate::src::objects::tagged::{Tagged_MaybeObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged_field::TaggedMember;
 use crate::src::roots::roots::{GetReadOnlyRoots, ReadOnlyRoots};
 use crate::src::utils::memcopy::MemCopy;
 
@@ -199,7 +199,7 @@ impl SwissNameDictionary {
                 if candidate_key.base.op_eq::<1>(key.base) {
                     return InternalIndex::new(candidate_entry as usize);
                 }
-                BitMask_u32_16::swiss_table_op_inc_5c417(&raw mut begin_1);
+                <BitMask<u32, 16>>::swiss_table_op_inc_5c417(&raw mut begin_1);
             }
             if g.MatchEmpty().swiss_table_to_bool_const_34caa() {
                 return InternalIndex::NotFound();
@@ -244,16 +244,16 @@ impl SwissNameDictionary {
 
     #[inline]
     pub unsafe fn LoadFromDataTable(this: *mut Self, entry: u32, data_offset: u32) -> Tagged_Object {
-        TaggedMember_Object::internal_Relaxed_Load_const_40312(
-            (Self::data_table(this) as *mut TaggedMember_Object)
+        <TaggedMember<Object>>::internal_Relaxed_Load_const_40312(
+            (Self::data_table(this) as *mut TaggedMember<Object>)
                 .offset(entry.wrapping_mul(Self::kDataTableEntryCount).wrapping_add(data_offset) as isize),
         )
     }
 
     #[inline]
     pub unsafe fn StoreToDataTable(this: *mut Self, entry: u32, data_offset: u32, data: Tagged_Object) {
-        TaggedMember_Object::Relaxed_Store_Tagged_Object(
-            (Self::data_table(this) as *mut TaggedMember_Object)
+        <TaggedMember<Object>>::Relaxed_Store_Tagged_Object(
+            (Self::data_table(this) as *mut TaggedMember<Object>)
                 .offset(entry.wrapping_mul(Self::kDataTableEntryCount).wrapping_add(data_offset) as isize),
             this as *mut HeapObject,
             data,
@@ -446,70 +446,49 @@ impl SwissNameDictionary {
     }
 
     #[inline]
-    pub unsafe fn SetMetaTableField_u8(
-        meta_table: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
-        field_index: u32,
-        value: u32,
-    ) {
-        let raw_data = PrimitiveArrayBase_ByteArray_u8::internal_begin_d7ccd(
-            meta_table.op_arrow() as *mut PrimitiveArrayBase_ByteArray_u8
+    pub unsafe fn SetMetaTableField_u8(meta_table: internal_Tagged_c3d49<ByteArray>, field_index: u32, value: u32) {
+        let raw_data = <PrimitiveArrayBase<ByteArray, u8>>::internal_begin_d7ccd(
+            meta_table.op_arrow() as *mut PrimitiveArrayBase<ByteArray, u8>
         );
         *raw_data.offset(field_index as isize) = value as u8;
     }
 
     #[inline]
-    pub unsafe fn SetMetaTableField_u32(
-        meta_table: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
-        field_index: u32,
-        value: u32,
-    ) {
-        let raw_data = PrimitiveArrayBase_ByteArray_u8::internal_begin_d7ccd(
-            meta_table.op_arrow() as *mut PrimitiveArrayBase_ByteArray_u8
+    pub unsafe fn SetMetaTableField_u32(meta_table: internal_Tagged_c3d49<ByteArray>, field_index: u32, value: u32) {
+        let raw_data = <PrimitiveArrayBase<ByteArray, u8>>::internal_begin_d7ccd(
+            meta_table.op_arrow() as *mut PrimitiveArrayBase<ByteArray, u8>
         ) as *mut u32;
         *raw_data.offset(field_index as isize) = value;
     }
 
     #[inline]
-    pub unsafe fn SetMetaTableField_u16(
-        meta_table: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
-        field_index: u32,
-        value: u32,
-    ) {
-        let raw_data = PrimitiveArrayBase_ByteArray_u8::internal_begin_d7ccd(
-            meta_table.op_arrow() as *mut PrimitiveArrayBase_ByteArray_u8
+    pub unsafe fn SetMetaTableField_u16(meta_table: internal_Tagged_c3d49<ByteArray>, field_index: u32, value: u32) {
+        let raw_data = <PrimitiveArrayBase<ByteArray, u8>>::internal_begin_d7ccd(
+            meta_table.op_arrow() as *mut PrimitiveArrayBase<ByteArray, u8>
         ) as *mut u16;
         *raw_data.offset(field_index as isize) = value as u16;
     }
 
     #[inline]
-    pub unsafe fn GetMetaTableField_u8(
-        meta_table: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
-        field_index: u32,
-    ) -> u32 {
-        let raw_data = PrimitiveArrayBase_ByteArray_u8::internal_begin_d7ccd(
-            meta_table.op_arrow() as *mut PrimitiveArrayBase_ByteArray_u8
+    pub unsafe fn GetMetaTableField_u8(meta_table: internal_Tagged_c3d49<ByteArray>, field_index: u32) -> u32 {
+        let raw_data = <PrimitiveArrayBase<ByteArray, u8>>::internal_begin_d7ccd(
+            meta_table.op_arrow() as *mut PrimitiveArrayBase<ByteArray, u8>
         );
         *raw_data.offset(field_index as isize) as u32
     }
 
     #[inline]
-    pub unsafe fn GetMetaTableField_u32(
-        meta_table: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
-        field_index: u32,
-    ) -> u32 {
-        let raw_data = PrimitiveArrayBase_ByteArray_u8::internal_begin_d7ccd(
-            meta_table.op_arrow() as *mut PrimitiveArrayBase_ByteArray_u8
+    pub unsafe fn GetMetaTableField_u32(meta_table: internal_Tagged_c3d49<ByteArray>, field_index: u32) -> u32 {
+        let raw_data = <PrimitiveArrayBase<ByteArray, u8>>::internal_begin_d7ccd(
+            meta_table.op_arrow() as *mut PrimitiveArrayBase<ByteArray, u8>
         ) as *mut u32;
         *raw_data.offset(field_index as isize)
     }
 
     #[inline]
-    pub unsafe fn GetMetaTableField_u16(
-        meta_table: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
-        field_index: u32,
-    ) -> u32 {
-        let raw_data = PrimitiveArrayBase_ByteArray_u8::internal_begin_d7ccd(
-            meta_table.op_arrow() as *mut PrimitiveArrayBase_ByteArray_u8
+    pub unsafe fn GetMetaTableField_u16(meta_table: internal_Tagged_c3d49<ByteArray>, field_index: u32) -> u32 {
+        let raw_data = <PrimitiveArrayBase<ByteArray, u8>>::internal_begin_d7ccd(
+            meta_table.op_arrow() as *mut PrimitiveArrayBase<ByteArray, u8>
         ) as *mut u16;
         *raw_data.offset(field_index as isize) as u32
     }
@@ -626,7 +605,7 @@ impl SwissNameDictionary {
     #[inline]
     pub unsafe fn AddInternal(
         this: *mut Self,
-        key: internal_Tagged_c3d49<Name, Tagged_HeapObject>,
+        key: internal_Tagged_c3d49<Name>,
         value: Tagged_Object,
         details: PropertyDetails,
     ) -> u32 {
@@ -648,7 +627,7 @@ impl SwissNameDictionary {
     pub unsafe fn Initialize_Isolate(
         this: *mut Self,
         isolate: *mut Isolate,
-        meta_table: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
+        meta_table: internal_Tagged_c3d49<ByteArray>,
         capacity: u32,
     ) {
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
@@ -671,7 +650,7 @@ impl SwissNameDictionary {
     pub unsafe fn Initialize_LocalIsolate(
         this: *mut Self,
         isolate: *mut LocalIsolate,
-        meta_table: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
+        meta_table: internal_Tagged_c3d49<ByteArray>,
         capacity: u32,
     ) {
         let roots = ReadOnlyRoots::new_LocalIsolate_ptr(isolate);
@@ -772,7 +751,7 @@ impl SwissNameDictionary {
         }
         let isolate = Isolate::Current();
         SwissNameDictionary_IndexIterable::new(internal_direct_handle_T_Isolate_ptr_140_6c2a3::<Self>(
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+            <internal_Tagged_c3d49<Self>>::new_T(this),
             isolate,
         ))
     }
@@ -826,7 +805,12 @@ impl SwissNameDictionary {
     }
 
     #[inline]
-    pub unsafe fn IsFull(c: i8) -> bool { c >= 0 }
+    pub unsafe fn IsFull(c: i8) -> bool {
+        const { assert!((kEmpty as i32) < 0) };
+        const { assert!((kDeleted as i32) < 0) };
+        const { assert!((kSentinel as i32) < 0) };
+        c >= 0
+    }
 
     #[inline]
     pub unsafe fn probe(hash: u32, capacity: u32) -> ProbeSequence_16 {
@@ -837,17 +821,13 @@ impl SwissNameDictionary {
     }
 
     #[inline]
-    pub unsafe fn meta_table(this: *const Self) -> internal_Tagged_c3d49<ByteArray, Tagged_HeapObject> {
+    pub unsafe fn meta_table(this: *const Self) -> internal_Tagged_c3d49<ByteArray> {
         (*this).meta_table_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn set_meta_table(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_ByteArray::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_meta_table(this: *mut Self, value: internal_Tagged_c3d49<ByteArray>, mode: WriteBarrierMode) {
+        <TaggedMember<ByteArray>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).meta_table_,
             this as *mut HeapObject,
             value,
@@ -1119,7 +1099,7 @@ impl SwissNameDictionary {
     /// |this| and |other| is the same. The only exceptions are the meta table
     /// pointer (which must differ  between the two tables) and PropertyDetails of
     /// deleted entries (which reside in initialized memory, but are not compared).
-    pub unsafe fn EqualsForTesting(this: *mut Self, other: internal_Tagged_c3d49<Self, Tagged_HeapObject>) -> bool {
+    pub unsafe fn EqualsForTesting(this: *mut Self, other: internal_Tagged_c3d49<Self>) -> bool {
         if Self::Capacity(this) != Self::Capacity(other.op_arrow())
             || Self::NumberOfElements(this) != Self::NumberOfElements(other.op_arrow())
             || Self::NumberOfDeletedElements(this) != Self::NumberOfDeletedElements(other.op_arrow())
@@ -1241,13 +1221,13 @@ impl SwissNameDictionary {
         let size_per_meta_table_entry = Self::MetaTableSizePerEntryFor(capacity);
         let meta_table_used_bytes: u32 = 2u32.wrapping_add(used_capacity).wrapping_mul(size_per_meta_table_entry);
         MemCopy(
-            PrimitiveArrayBase_ByteArray_u8::internal_begin_d7ccd(
+            <PrimitiveArrayBase<ByteArray, u8>>::internal_begin_d7ccd(
                 Self::meta_table(new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                    as *mut PrimitiveArrayBase_ByteArray_u8,
+                    as *mut PrimitiveArrayBase<ByteArray, u8>,
             ) as *mut rt::c_void,
-            PrimitiveArrayBase_ByteArray_u8::internal_begin_d7ccd(
+            <PrimitiveArrayBase<ByteArray, u8>>::internal_begin_d7ccd(
                 Self::meta_table(table.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                    as *mut PrimitiveArrayBase_ByteArray_u8,
+                    as *mut PrimitiveArrayBase<ByteArray, u8>,
             ) as *const rt::c_void,
             meta_table_used_bytes as usize,
         );
@@ -1307,7 +1287,7 @@ impl SwissNameDictionary {
             return;
         }
         let dummy = SwissNameDictionary_Rehash_Entry::<Isolate> {
-            key: internal_Tagged_c3d49::<Name, Tagged_HeapObject>::new(),
+            key: <internal_Tagged_c3d49<Name>>::new(),
             value: Tagged_Object::new(),
             details: PropertyDetails::Empty(property_cell_type::kNoCell),
             _of: std::marker::PhantomData,
@@ -1360,7 +1340,7 @@ impl SwissNameDictionary {
             return;
         }
         let dummy = SwissNameDictionary_Rehash_Entry::<LocalIsolate> {
-            key: internal_Tagged_c3d49::<Name, Tagged_HeapObject>::new(),
+            key: <internal_Tagged_c3d49<Name>>::new(),
             value: Tagged_Object::new(),
             details: PropertyDetails::Empty(property_cell_type::kNoCell),
             _of: std::marker::PhantomData,
@@ -1412,7 +1392,7 @@ impl SwissNameDictionary {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SwissNameDictionary_Rehash_Entry<IsolateT> {
-    pub key: internal_Tagged_c3d49<Name, Tagged_HeapObject>,
+    pub key: internal_Tagged_c3d49<Name>,
     pub value: Tagged_Object,
     pub details: PropertyDetails,
     pub _of: std::marker::PhantomData<IsolateT>,
@@ -1491,8 +1471,8 @@ pub struct SwissNameDictionary {
     pub base: HeapObject,
     pub hash_: u32,
     pub capacity_: u32,
-    pub meta_table_: TaggedMember_ByteArray,
-    pub flexible_array_member_data_: [TaggedMember_Object; 0],
+    pub meta_table_: TaggedMember<ByteArray>,
+    pub flexible_array_member_data_: [TaggedMember<Object>; 0],
 }
 
 #[repr(C)]
@@ -1574,7 +1554,7 @@ impl SwissNameDictionary {
     pub const kMax2ByteMetaTableCapacity: u32 = 1 << 16;
 
     #[inline]
-    pub unsafe fn data_table(this: *mut Self) -> *mut [TaggedMember_Object; 0] {
+    pub unsafe fn data_table(this: *mut Self) -> *mut [TaggedMember<Object>; 0] {
         &raw mut (*this).flexible_array_member_data_
     }
 }

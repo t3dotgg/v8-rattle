@@ -4,7 +4,7 @@
 //
 // From src/wasm/inlining-tree.h
 
-use crate::lib::__atomic::atomic::__atomic_base_ForceState_0;
+use crate::lib::__atomic::atomic::__Cr___atomic_base_65f19;
 use crate::lib::__compare::ordering::{_CmpUnspecifiedParam, op_lt_partial_ordering};
 use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter_const_pair_u32_u8_ptr};
 use crate::lib::__math::exponential_functions::pow_i32_i32_0;
@@ -194,7 +194,7 @@ impl InliningTree {
         //   sfp >= 50%: use "high" budget
         //   25% < sfp < 50%: interpolate linearly between both budgets.
         let small_function_percentage =
-            __atomic_base_ForceState_0::to_u32(&raw const (*module).num_small_functions.base.base) as f64 * 100.0
+            <__Cr___atomic_base_65f19<u32>>::to_u32(&raw const (*module).num_small_functions.base.base) as f64 * 100.0
                 / (*module).num_declared_functions as f64;
         if small_function_percentage <= 25.0 {
             0.0
@@ -299,12 +299,9 @@ impl InliningTree {
         ) {
             // Feedback found. Populate the `function_calls_` vector with child nodes.
             let feedback = &raw const (*feedback_it.op_arrow()).second;
-            let type_feedback = base_Vector_02473::<CallSiteFeedback>::new_T_59(UniqueArray::<
-                CallSiteFeedback,
-                *mut CallSiteFeedback,
-            >::base_as_span_const_05b4d(
-                &raw const (*feedback).feedback_vector,
-            ));
+            let type_feedback = base_Vector_02473::<CallSiteFeedback>::new_T_59(
+                <UniqueArray<CallSiteFeedback>>::base_as_span_const_05b4d(&raw const (*feedback).feedback_vector),
+            );
             if !type_feedback.empty() {
                 (*this).feedback_found_ = true;
                 (*this).mode_ = inlining_tree_mode::kVector;

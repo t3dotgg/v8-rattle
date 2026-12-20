@@ -12,7 +12,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_ScopedBlockingCall, unique_ptr_ScopedBoostablePriority, unique_ptr_VirtualAddressSpace,
 };
 use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 #[cfg(feature = "v8")]
 use crate::include::v8_isolate::Isolate;
 #[cfg(feature = "v8")]
@@ -538,7 +538,7 @@ pub struct ScopedBlockingCall {
 pub struct ConvertableToTraceFormat_vtable {
     pub destroy: unsafe fn(*mut ConvertableToTraceFormat),
     pub delete: unsafe fn(*mut ConvertableToTraceFormat),
-    pub AppendAsTraceFormat: unsafe fn(*const ConvertableToTraceFormat, *mut string),
+    pub AppendAsTraceFormat: unsafe fn(*const ConvertableToTraceFormat, *mut basic_string<i8>),
 }
 
 #[repr(C)]
@@ -1318,7 +1318,7 @@ pub struct VirtualAddressSpace_vtable {
     pub RecommitPages: unsafe fn(*mut VirtualAddressSpace, usize, usize, PagePermissions) -> bool,
     pub DiscardSystemPages: unsafe fn(*mut VirtualAddressSpace, usize, usize) -> bool,
     pub DecommitPages: unsafe fn(*mut VirtualAddressSpace, usize, usize) -> bool,
-    pub SetName: unsafe fn(*mut VirtualAddressSpace, *const string) -> bool,
+    pub SetName: unsafe fn(*mut VirtualAddressSpace, *const basic_string<i8>) -> bool,
 }
 
 #[repr(C)]
@@ -1471,7 +1471,7 @@ impl VirtualAddressSpace {
     ///
     /// \returns true on success, false otherwise.
     #[inline]
-    pub unsafe fn SetName(this: *mut Self, name: *const string) -> bool { false }
+    pub unsafe fn SetName(this: *mut Self, name: *const basic_string<i8>) -> bool { false }
 }
 
 /// *
@@ -1524,8 +1524,7 @@ pub struct Platform_vtable {
     pub GetZeroSegmentSize: unsafe fn(*mut Platform) -> usize,
     pub OnCriticalMemoryPressure: unsafe fn(*mut Platform),
     pub NumberOfWorkerThreads: unsafe fn(*mut Platform) -> i32,
-    pub GetForegroundTaskRunner:
-        unsafe fn(*mut Platform, *mut Isolate, TaskPriority) -> shared_ptr<TaskRunner, *mut TaskRunner>,
+    pub GetForegroundTaskRunner: unsafe fn(*mut Platform, *mut Isolate, TaskPriority) -> shared_ptr<TaskRunner>,
     pub IdleTasksEnabled: unsafe fn(*mut Platform, *mut Isolate) -> bool,
     pub CreateBoostablePriorityScope: unsafe fn(*mut Platform) -> unique_ptr_ScopedBoostablePriority,
     pub CreateBlockingScope: unsafe fn(*mut Platform, BlockingType) -> unique_ptr_ScopedBlockingCall,
@@ -1630,10 +1629,7 @@ impl Platform {
     /// should only be called from a foreground thread.
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn GetForegroundTaskRunner(
-        this: *mut Self,
-        isolate: *mut Isolate,
-    ) -> shared_ptr<TaskRunner, *mut TaskRunner> {
+    pub unsafe fn GetForegroundTaskRunner(this: *mut Self, isolate: *mut Isolate) -> shared_ptr<TaskRunner> {
         ((**(this as *const *const Platform_vtable)).GetForegroundTaskRunner)(
             this,
             isolate,

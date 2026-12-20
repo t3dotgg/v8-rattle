@@ -8,7 +8,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_1f71, unique_ptr_868b, unique_ptr_DeathTest};
 use crate::lib::__vector::vector::vector_PropertyDetails;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::objects::property_details::{
     NONE, PropertyAttributes, PropertyCellType, PropertyConstness, PropertyDetails, PropertyKind, property_cell_type,
@@ -199,11 +199,11 @@ pub static PropertyDetailsTest_ExceedMaxEnumerationIndex_Test_test_info_: rt::La
 
 pub unsafe fn start_PropertyDetailsTest_ExceedMaxEnumerationIndex_Test_test_info_() {
     *PropertyDetailsTest_ExceedMaxEnumerationIndex_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1f71);
-        string::ctor_0(t_1.p(), c"PropertyDetailsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PropertyDetailsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ExceedMaxEnumerationIndex".as_ptr(),
@@ -213,7 +213,7 @@ pub unsafe fn start_PropertyDetailsTest_ExceedMaxEnumerationIndex_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/property-details-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -313,11 +313,11 @@ pub static PropertyDetailsTest_AsByte_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_PropertyDetailsTest_AsByte_Test_test_info_() {
     *PropertyDetailsTest_AsByte_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_868b);
-        string::ctor_0(t_1.p(), c"PropertyDetailsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PropertyDetailsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsByte".as_ptr(),
@@ -327,7 +327,7 @@ pub unsafe fn start_PropertyDetailsTest_AsByte_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/property-details-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

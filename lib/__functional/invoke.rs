@@ -9,7 +9,7 @@
 //
 // From third_party/libc++/src/include/__functional/invoke.h
 
-use crate::lib::__functional::function::{__Cr_function_703b7, __policy_storage};
+use crate::lib::__functional::function::__Cr_function_703b7;
 use crate::lib::__functional::identity::identity;
 use crate::lib::__functional::ranges_operations::less;
 use crate::lib::__memory::allocator::allocator;
@@ -218,7 +218,7 @@ use crate::src::maglev::maglev_graph_builder::{
     MaglevGraphBuilder_TryReduceTypeOf_Lambda_Lambda_3169, MaglevGraphBuilder_TryReduceTypeOf_Lambda_Lambda_3172,
     MaglevGraphBuilder_TryReduceTypeOf_Lambda_Lambda_3176, MaglevGraphBuilder_VisitDefineKeyedOwnProperty_Lambda,
     MaglevGraphBuilder_VisitSetKeyedProperty_Lambda, MaglevGraphBuilder_VisitSetPrivateField_Lambda,
-    Subgraph_MaglevGraphBuilder, maglev_MaglevGraphBuilder_BuildForOfNextFallback_Lambda_16310_45e06,
+    maglev_MaglevGraphBuilder_BuildForOfNextFallback_Lambda_16310_45e06,
     maglev_MaglevGraphBuilder_BuildForOfNextFallback_Lambda_16310_b30ee,
     maglev_MaglevGraphBuilder_BuildForOfNextFallback_Lambda_16310_f07b9,
     maglev_MaglevGraphBuilder_TryBuildNewConsString_Lambda_call_Lambda_1964_23bda,
@@ -240,12 +240,12 @@ use crate::src::maglev::maglev_loop_peeler::{
     MaglevLoopPeeler_RewireLoopConnections_Lambda,
 };
 use crate::src::maglev::maglev_reducer::{
-    BranchResult, MaglevReducer_BuildFloat64Sign_Lambda_4546, MaglevReducer_BuildFloat64Sign_Lambda_4547,
-    MaglevReducer_BuildFloat64Sign_Lambda_call_Lambda_4553, MaglevReducer_BuildFloat64Sign_Lambda_call_Lambda_4556,
-    MaglevReducer_BuildInt32Sign_Lambda_4527, MaglevReducer_BuildInt32Sign_Lambda_4528,
-    MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4534, MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4535,
-    MaglevReducer_EagerDeoptFrameScope, MaglevReducer_LazyDeoptFrameScope,
-    MaglevReducer_MaglevGraphBuilder_BranchBuilder, MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1329,
+    BranchResult, MaglevReducer_BranchBuilder, MaglevReducer_BuildFloat64Sign_Lambda_4546,
+    MaglevReducer_BuildFloat64Sign_Lambda_4547, MaglevReducer_BuildFloat64Sign_Lambda_call_Lambda_4553,
+    MaglevReducer_BuildFloat64Sign_Lambda_call_Lambda_4556, MaglevReducer_BuildInt32Sign_Lambda_4527,
+    MaglevReducer_BuildInt32Sign_Lambda_4528, MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4534,
+    MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4535, MaglevReducer_EagerDeoptFrameScope,
+    MaglevReducer_LazyDeoptFrameScope, MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1329,
     MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1383,
     MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1335,
     MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1379,
@@ -268,7 +268,7 @@ use crate::src::objects::backing_store::{
     BackingStore_TryAllocateAndPartiallyCommitMemory_Lambda_386,
 };
 use crate::src::objects::objects::Object_Hasher;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::regexp::x64::regexp_macro_assembler_x64::{
     RegExpMacroAssemblerX64_SkipUntilBitInTable_Lambda_756, RegExpMacroAssemblerX64_SkipUntilOneOfMasked3_Lambda,
 };
@@ -592,7 +592,7 @@ pub unsafe fn invoke_Lambda_ref_T_28<T: Copy>(__f: *mut __substitute_arg_id_form
 
 #[inline]
 pub unsafe fn __Cr_invoke_T_usize_ref_28_b080b<T: Copy>(
-    __f: *mut HashKey<HashEq_Hash<*const T>, *const T, true, 0, *const T>,
+    __f: *mut HashKey<HashEq_Hash<*const T>, *const T, true, 0>,
     __args: usize,
 ) -> usize {
     __Cr___invoke_T_usize_ref_88_0e48f::<T>(__f, __args)
@@ -600,7 +600,7 @@ pub unsafe fn __Cr_invoke_T_usize_ref_28_b080b<T: Copy>(
 
 #[inline]
 pub unsafe fn __Cr_invoke_T_usize_ref_28_cd7f5<T: Copy, U: Copy>(
-    __f: *mut HashKey<HashEq_Hash<T>, *mut U, true, 0, *mut U>,
+    __f: *mut HashKey<HashEq_Hash<T>, *mut U, true, 0>,
     __args: usize,
 ) -> usize {
     __Cr___invoke_T_usize_ref_88_1a151::<T, U>(__f, __args)
@@ -2125,7 +2125,7 @@ pub unsafe fn invoke_0b60(__f: *mut HashKey_Hash_UpdateJSArrayLength_ptr_1_0, __
 
 #[inline]
 pub unsafe fn __Cr_invoke_T_usize_ref_28_e381d<T: Copy, U: Copy>(
-    __f: *mut HashKey<HashEq_Hash<*mut T>, *mut U, true, 0, *mut U>,
+    __f: *mut HashKey<HashEq_Hash<*mut T>, *mut U, true, 0>,
     __args: usize,
 ) -> usize {
     __Cr___invoke_T_usize_ref_88_520a1::<T, U>(__f, __args)
@@ -2186,7 +2186,7 @@ pub unsafe fn invoke_e759(__f: *mut HashKey_Hash_OpIndex_OpIndex_1_0, __args: us
 
 #[inline]
 pub unsafe fn __Cr_invoke_T_usize_ref_28_88947<T: Copy>(
-    __f: *mut HashKey<Hash<V<T>>, V<T>, true, 0, V<T>>,
+    __f: *mut HashKey<Hash<V<T>>, V<T>, true, 0>,
     __args: usize,
 ) -> usize {
     __Cr___invoke_T_usize_ref_88_4b34d::<T>(__f, __args)
@@ -2205,13 +2205,7 @@ pub unsafe fn invoke_8054(__f: *mut HashKey_e0ec, __args: usize) -> usize { __in
 
 #[inline]
 pub unsafe fn __Cr_invoke_T_usize_ref_28_a6765<T: Copy>(
-    __f: *mut HashKey<
-        Object_Hasher,
-        internal_Tagged_c3d49<T, Tagged_HeapObject>,
-        false,
-        8,
-        internal_Tagged_c3d49<T, Tagged_HeapObject>,
-    >,
+    __f: *mut HashKey<Object_Hasher, internal_Tagged_c3d49<T>, false, 8>,
     __args: usize,
 ) -> usize {
     __Cr___invoke_T_usize_ref_88_605ed::<T>(__f, __args)
@@ -2304,7 +2298,7 @@ pub unsafe fn __Cr_invoke_Lambda_ref_Lambda_ref_28_d4ebc(
 #[inline]
 pub unsafe fn __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_c1e6b(
     __f: *const MaglevGraphBuilder_TryReduceReflectGet_Lambda_10595,
-    __args: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    __args: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     __Cr___invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_88_16e41(__f, __args)
 }
@@ -2326,7 +2320,7 @@ pub unsafe fn __Cr_invoke_Lambda_ref_Lambda_ref_28_db356(
 #[inline]
 pub unsafe fn __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_e0853(
     __f: *const MaglevGraphBuilder_TryReduceReflectHas_Lambda_10628,
-    __args: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    __args: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     __Cr___invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_88_81426(__f, __args)
 }
@@ -2364,7 +2358,7 @@ pub unsafe fn __Cr_invoke_Lambda_ref_i32_Lambda_ref_i32_ref_28_ff4de(
 #[inline]
 pub unsafe fn __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_9bf41(
     __f: *const MaglevGraphBuilder_BuildCheckInternalizedStringValueOrByReference_Lambda_11233,
-    __args: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    __args: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     __Cr___invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_88_89ea3(__f, __args)
 }
@@ -2400,7 +2394,7 @@ pub unsafe fn __Cr_invoke_Lambda_ref_Lambda_ref_28_5275a(
 #[inline]
 pub unsafe fn __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_9fbe8(
     __f: *const MaglevGraphBuilder_TryReduceFunctionPrototypeApplyCallWithReceiver_Lambda_11496,
-    __args: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    __args: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     __Cr___invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_88_67e21(__f, __args)
 }
@@ -2408,7 +2402,7 @@ pub unsafe fn __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_
 #[inline]
 pub unsafe fn __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_4906a(
     __f: *const MaglevGraphBuilder_TryReduceConstructArrayConstructor_Lambda_12952,
-    __args: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    __args: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     __Cr___invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_88_32343(__f, __args)
 }
@@ -2430,7 +2424,7 @@ pub unsafe fn __Cr_invoke_Lambda_ref_Lambda_ref_28_699f9(
 #[inline]
 pub unsafe fn __Cr_invoke_Lambda_ref_BranchBuilder_ref_28_b899f<const N: u8>(
     __f: *const MaglevGraphBuilder_BuildVirtualArgumentsObject_Lambda_14129<N>,
-    __args: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    __args: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     __Cr___invoke_Lambda_ref_BranchBuilder_ref_88_ad021::<N>(__f, __args)
 }
@@ -2473,7 +2467,7 @@ pub unsafe fn __Cr_invoke_Lambda_ref_Lambda_ref_28_b8c6b(
 #[inline]
 pub unsafe fn __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_7d6df(
     __f: *const MaglevGraphBuilder_TryReduceGetIterator_Lambda_call_Lambda_15953,
-    __args: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    __args: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     __Cr___invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_88_11e10(__f, __args)
 }
@@ -2488,7 +2482,7 @@ pub unsafe fn __Cr_invoke_Lambda_ref_Lambda_ref_28_f9306(
 #[inline]
 pub unsafe fn __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_ec92e(
     __f: *const MaglevGraphBuilder_TryReduceGetIterator_Lambda_15960,
-    __args: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    __args: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     __Cr___invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_88_e0a9c(__f, __args)
 }
@@ -2496,7 +2490,7 @@ pub unsafe fn __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_
 #[inline]
 pub unsafe fn __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_60a92(
     __f: *const maglev_MaglevGraphBuilder_TryReduceArrayIteratorForOfNext_Lambda_16108_2d407,
-    __args: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    __args: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     __Cr___invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_88_d9cd4(__f, __args)
 }
@@ -2518,7 +2512,7 @@ pub unsafe fn __Cr_invoke_Lambda_ref_Lambda_ref_28_6e5e6(
 #[inline]
 pub unsafe fn __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_af4fb(
     __f: *const maglev_MaglevGraphBuilder_BuildForOfNextFallback_Lambda_16310_f07b9,
-    __args: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    __args: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     __Cr___invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_88_d864d(__f, __args)
 }
@@ -2540,7 +2534,7 @@ pub unsafe fn __Cr_invoke_Lambda_ref_Lambda_ref_28_d0090(
 #[inline]
 pub unsafe fn __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_3f852(
     __f: *const MaglevGraphBuilder_TryBuildNewConsString_Lambda_1950,
-    __args: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    __args: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     __Cr___invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_88_bcbf5(__f, __args)
 }
@@ -2562,7 +2556,7 @@ pub unsafe fn __Cr_invoke_Lambda_ref_Lambda_ref_28_f37ec(
 #[inline]
 pub unsafe fn __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_56f85(
     __f: *const MaglevGraphBuilder_TryBuildNewConsString_Lambda_call_Lambda_1958,
-    __args: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    __args: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     __Cr___invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_88_f8556(__f, __args)
 }
@@ -2584,7 +2578,7 @@ pub unsafe fn __Cr_invoke_Lambda_ref_Lambda_ref_28_bd3c2(
 #[inline]
 pub unsafe fn __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_b821c(
     __f: *const MaglevGraphBuilder_TryReduceTypeOf_Lambda_Lambda_3169,
-    __args: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    __args: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     __Cr___invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_88_48b9f(__f, __args)
 }
@@ -2620,7 +2614,7 @@ pub unsafe fn __Cr_invoke_Lambda_ref_Lambda_ref_28_37e8d(
 #[inline]
 pub unsafe fn __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_3ec4a(
     __f: *const MaglevGraphBuilder_TryBuildElementAccessOnString_Lambda_4938,
-    __args: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    __args: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     __Cr___invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_88_5d039(__f, __args)
 }
@@ -2642,7 +2636,7 @@ pub unsafe fn __Cr_invoke_Lambda_ref_Lambda_ref_28_800ba(
 #[inline]
 pub unsafe fn __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_72a03(
     __f: *const MaglevGraphBuilder_TryBuildElementAccessOnTypedArray_Lambda_5189,
-    __args: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    __args: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     __Cr___invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_88_88ae4(__f, __args)
 }
@@ -2664,7 +2658,7 @@ pub unsafe fn __Cr_invoke_Lambda_ref_Lambda_ref_28_1e4e9(
 #[inline]
 pub unsafe fn __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_cb888(
     __f: *const MaglevGraphBuilder_BuildElementLoadOnJSArrayOrJSObject_Lambda_5333,
-    __args: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    __args: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     __Cr___invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_88_36464(__f, __args)
 }
@@ -2679,7 +2673,7 @@ pub unsafe fn __Cr_invoke_Lambda_ref_Lambda_ref_28_96e59(
 #[inline]
 pub unsafe fn __Cr_invoke_Lambda_ref_BranchBuilder_ref_28_c44ef<T: Copy>(
     __f: *const MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_6385<*mut T>,
-    __args: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    __args: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     __Cr___invoke_Lambda_ref_BranchBuilder_ref_88_4f4d3::<T>(__f, __args)
 }
@@ -2721,7 +2715,7 @@ pub unsafe fn __Cr_invoke_Lambda_ref_Lambda_ref_28_83b6c(
 
 #[inline]
 pub unsafe fn invoke_Lambda_ref_f26f(
-    ret: *mut MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+    ret: *mut MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder>,
     __f: *const MaglevGraphBuilder_TryReduceArrayForEach_Lambda_7844,
     __args: JSFunctionRef,
     __args_3: *mut ValueNode,
@@ -2736,7 +2730,7 @@ pub unsafe fn invoke_Lambda_ref_f26f(
 
 #[inline]
 pub unsafe fn invoke_Lambda_ref_f24c(
-    ret: *mut MaglevReducer_EagerDeoptFrameScope<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+    ret: *mut MaglevReducer_EagerDeoptFrameScope<MaglevGraphBuilder>,
     __f: *const MaglevGraphBuilder_TryReduceArrayForEach_Lambda_7855,
     __args: JSFunctionRef,
     __args_3: *mut ValueNode,
@@ -2768,7 +2762,7 @@ pub unsafe fn invoke_Lambda_ref_26ce(
 
 #[inline]
 pub unsafe fn invoke_Lambda_ref_da3c(
-    ret: *mut MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+    ret: *mut MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder>,
     __f: *const MaglevGraphBuilder_TryReduceArrayMap_Lambda_7929,
     __args: JSFunctionRef,
     __args_3: *mut ValueNode,
@@ -2783,7 +2777,7 @@ pub unsafe fn invoke_Lambda_ref_da3c(
 
 #[inline]
 pub unsafe fn invoke_Lambda_ref_af54(
-    ret: *mut MaglevReducer_EagerDeoptFrameScope<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+    ret: *mut MaglevReducer_EagerDeoptFrameScope<MaglevGraphBuilder>,
     __f: *const MaglevGraphBuilder_TryReduceArrayMap_Lambda_7943,
     __args: JSFunctionRef,
     __args_3: *mut ValueNode,
@@ -2823,11 +2817,7 @@ pub unsafe fn __Cr_invoke_Lambda_ref_ValueNode_ptr_Lambda_ref_ValueNode_ptr_ref_
 
 #[inline]
 pub unsafe fn __Cr_invoke_Lambda_ref_28_0ce6b<T: Copy>(
-    __f: *const maglev_MaglevReducer_TryWithArrayIterationArgs_Lambda_call_Lambda_1122_81c59<
-        MaglevGraphBuilder,
-        T,
-        Subgraph_MaglevGraphBuilder,
-    >,
+    __f: *const maglev_MaglevReducer_TryWithArrayIterationArgs_Lambda_call_Lambda_1122_81c59<MaglevGraphBuilder, T>,
 ) -> ReduceResult {
     __Cr___invoke_Lambda_ref_88_0827f::<T>(__f)
 }
@@ -2862,10 +2852,7 @@ pub unsafe fn __Cr_invoke_Lambda_ref_Lambda_ref_28_bb89d(
 
 #[inline]
 pub unsafe fn __Cr_invoke_Lambda_ref_Lambda_ref_28_3e0db(
-    __f: *const maglev_MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_ca113<
-        MaglevGraphBuilder,
-        Subgraph_MaglevGraphBuilder,
-    >,
+    __f: *const maglev_MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_ca113<MaglevGraphBuilder>,
 ) -> ReduceResult {
     __Cr___invoke_Lambda_ref_Lambda_ref_88_6d030(__f)
 }
@@ -2879,10 +2866,7 @@ pub unsafe fn __Cr_invoke_Lambda_ref_28_13c93<T: Copy>(
 
 #[inline]
 pub unsafe fn __Cr_invoke_Lambda_ref_Lambda_ref_28_50605(
-    __f: *const MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1329<
-        MaglevGraphBuilder,
-        Subgraph_MaglevGraphBuilder,
-    >,
+    __f: *const MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1329<MaglevGraphBuilder>,
 ) -> ReduceResult {
     __Cr___invoke_Lambda_ref_Lambda_ref_88_59a60(__f)
 }
@@ -2909,10 +2893,7 @@ pub unsafe fn __Cr_invoke_Lambda_ref_Lambda_ref_28_94396(
 
 #[inline]
 pub unsafe fn __Cr_invoke_Lambda_ref_Lambda_ref_28_f58b5(
-    __f: *const MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1335<
-        MaglevGraphBuilder,
-        Subgraph_MaglevGraphBuilder,
-    >,
+    __f: *const MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1335<MaglevGraphBuilder>,
 ) -> ReduceResult {
     __Cr___invoke_Lambda_ref_Lambda_ref_88_49dd0(__f)
 }
@@ -2975,7 +2956,7 @@ pub unsafe fn __Cr_invoke_Lambda_ref_Lambda_ref_28_66cb7(
 
 #[inline]
 pub unsafe fn __Cr_invoke_Lambda_ref_Lambda_ref_28_9328c(
-    __f: *const MaglevReducer_BuildInt32Sign_Lambda_4528<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+    __f: *const MaglevReducer_BuildInt32Sign_Lambda_4528<MaglevGraphBuilder>,
 ) -> ReduceResult {
     __Cr___invoke_Lambda_ref_Lambda_ref_88_09f26(__f)
 }
@@ -3010,7 +2991,7 @@ pub unsafe fn __Cr_invoke_Lambda_ref_Lambda_ref_28_94eef(
 
 #[inline]
 pub unsafe fn __Cr_invoke_Lambda_ref_Lambda_ref_28_b9f9f(
-    __f: *const MaglevReducer_BuildFloat64Sign_Lambda_4547<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+    __f: *const MaglevReducer_BuildFloat64Sign_Lambda_4547<MaglevGraphBuilder>,
 ) -> ReduceResult {
     __Cr___invoke_Lambda_ref_Lambda_ref_88_63c33(__f)
 }
@@ -3031,10 +3012,7 @@ pub unsafe fn __Cr_invoke_Lambda_ref_28_0183b<T: Copy>(
 
 #[inline]
 pub unsafe fn __Cr_invoke_Lambda_ref_Lambda_ref_28_eae8b(
-    __f: *const MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6767<
-        MaglevGraphBuilder,
-        Subgraph_MaglevGraphBuilder,
-    >,
+    __f: *const MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6767<MaglevGraphBuilder>,
 ) -> ReduceResult {
     __Cr___invoke_Lambda_ref_Lambda_ref_88_b8fe7(__f)
 }
@@ -3068,10 +3046,7 @@ pub unsafe fn __Cr_invoke_Lambda_ref_Lambda_ref_28_da459(
 
 #[inline]
 pub unsafe fn __Cr_invoke_Lambda_ref_Lambda_ref_28_01ea9(
-    __f: *const MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6824<
-        MaglevGraphBuilder,
-        Subgraph_MaglevGraphBuilder,
-    >,
+    __f: *const MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6824<MaglevGraphBuilder>,
 ) -> ReduceResult {
     __Cr___invoke_Lambda_ref_Lambda_ref_88_a85ac(__f)
 }
@@ -3085,10 +3060,7 @@ pub unsafe fn __Cr_invoke_Lambda_ref_28_8cecf<T: Copy, U: Copy>(
 
 #[inline]
 pub unsafe fn __Cr_invoke_Lambda_ref_Lambda_ref_28_6d2c2(
-    __f: *const MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6873<
-        MaglevGraphBuilder,
-        Subgraph_MaglevGraphBuilder,
-    >,
+    __f: *const MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6873<MaglevGraphBuilder>,
 ) -> ReduceResult {
     __Cr___invoke_Lambda_ref_Lambda_ref_88_65534(__f)
 }
@@ -3119,10 +3091,7 @@ pub unsafe fn __Cr_invoke_Lambda_ref_28_c9c2b<T: Copy, U: Copy>(
 
 #[inline]
 pub unsafe fn __Cr_invoke_Lambda_ref_Lambda_ref_28_b52c9(
-    __f: *const MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6908<
-        MaglevGraphBuilder,
-        Subgraph_MaglevGraphBuilder,
-    >,
+    __f: *const MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6908<MaglevGraphBuilder>,
 ) -> ReduceResult {
     __Cr___invoke_Lambda_ref_Lambda_ref_88_e8564(__f)
 }
@@ -3275,10 +3244,7 @@ pub unsafe fn __Cr_invoke_Lambda_ref_Lambda_ref_28_74c6b(__f: *const MaglevGraph
 }
 
 #[inline]
-pub unsafe fn invoke_function_fn_ref<T: Copy>(
-    ret: *mut T,
-    __f: *mut __Cr_function_703b7<*mut T, *const __policy_storage>,
-) {
+pub unsafe fn invoke_function_fn_ref<T: Copy>(ret: *mut T, __f: *mut __Cr_function_703b7<*mut T>) {
     __invoke_function_fn_ref::<T>(ret, __f);
 }
 

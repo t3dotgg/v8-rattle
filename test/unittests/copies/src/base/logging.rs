@@ -9,7 +9,7 @@ use crate::include::v8_inspector::V8InspectorSession_EvaluateResult_ResultType;
 use crate::include::v8_local_handle::Local;
 use crate::include::v8_maybe::Maybe;
 use crate::include::v8_value::Value;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_ForceState_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, atomic_u32};
 use crate::lib::__memory::shared_ptr::{op_eq, shared_ptr};
 use crate::lib::__optional::comparison::__Cr_op_eq_T_T_206_2ee73;
 use crate::lib::__optional::optional::__Cr_optional_15d95;
@@ -23,7 +23,7 @@ use crate::lib::__vector::vector::{
 };
 use crate::lib::map::{__Cr_op_eq_T_T_414b9, __Cr_op_ne_T_T_c0603, __map_iterator};
 use crate::lib::sstream::ostringstream;
-use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8, string};
+use crate::lib::string::{basic_string, op_eq_i8_char_traits_i8_allocator_i8};
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 use crate::lib::x86_64_linux_gnu::bits::types::siginfo_t::siginfo_t;
 use crate::src::base::logging::{
@@ -89,7 +89,7 @@ use crate::test_::unittests::objects::swiss_name_dictionary_infra::{FakeH1, Fake
 use crate::test_::unittests::sandbox::pointer_table_unittest::DummyAddress;
 use crate::test_::unittests::wasm::wasm_breakpoints_unittest::WasmValWrapper;
 
-pub unsafe fn PrintToString_f64(ret: *mut string, ts: *mut f64) {
+pub unsafe fn PrintToString_f64(ret: *mut basic_string<i8>, ts: *mut f64) {
     rt::local!(oss, CheckMessageStream);
     CheckMessageStream::ctor(oss);
     let _oss = rt::guard(oss);
@@ -97,7 +97,7 @@ pub unsafe fn PrintToString_f64(ret: *mut string, ts: *mut f64) {
     ostringstream::str__const(ret, oss as *const ostringstream);
 }
 
-pub unsafe fn PrintToString_Tagged_Smi(ret: *mut string, ts: *mut Tagged_Smi) {
+pub unsafe fn PrintToString_Tagged_Smi(ret: *mut basic_string<i8>, ts: *mut Tagged_Smi) {
     rt::local!(oss, CheckMessageStream);
     CheckMessageStream::ctor(oss);
     let _oss = rt::guard(oss);
@@ -107,9 +107,9 @@ pub unsafe fn PrintToString_Tagged_Smi(ret: *mut string, ts: *mut Tagged_Smi) {
 
 /// Define PrintCheckOperand<T> for each T which defines operator<< for ostream,
 /// except types explicitly specialized below.
-pub unsafe fn PrintCheckOperand_f64(ret: *mut string, mut val: f64) { PrintToString_f64(ret, &raw mut val); }
+pub unsafe fn PrintCheckOperand_f64(ret: *mut basic_string<i8>, mut val: f64) { PrintToString_f64(ret, &raw mut val); }
 
-pub unsafe fn PrintCheckOperand_Tagged_Smi(ret: *mut string, mut val: Tagged_Smi) {
+pub unsafe fn PrintCheckOperand_Tagged_Smi(ret: *mut basic_string<i8>, mut val: Tagged_Smi) {
     PrintToString_Tagged_Smi(ret, &raw mut val);
 }
 
@@ -122,7 +122,7 @@ pub unsafe fn MakeCheckOpString_Tagged_Smi_ref_Tagged_Smi_ref(
     lhs: *const Tagged_Smi,
     rhs: *const Tagged_Smi,
     msg: *const i8,
-) -> *mut string {
+) -> *mut basic_string<i8> {
     let kLhsIsPrintable = true;
     let kRhsIsPrintable = true;
     rt::local!(ss, CheckMessageStream);
@@ -130,24 +130,24 @@ pub unsafe fn MakeCheckOpString_Tagged_Smi_ref_Tagged_Smi_ref(
     let _ss = rt::guard(ss);
     op_shl_char_traits_i8_i8_ptr(ss as *mut ostream, msg);
     {
-        rt::local!(tmp_lhs_str, string);
-        string::ctor(tmp_lhs_str);
+        rt::local!(tmp_lhs_str, basic_string<i8>);
+        <basic_string<i8>>::ctor(tmp_lhs_str);
         let _tmp_lhs_str = rt::guard(tmp_lhs_str);
-        rt::local!(tmp_rhs_str, string);
-        string::ctor(tmp_rhs_str);
+        rt::local!(tmp_rhs_str, basic_string<i8>);
+        <basic_string<i8>>::ctor(tmp_rhs_str);
         let _tmp_rhs_str = rt::guard(tmp_rhs_str);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             PrintCheckOperand_Tagged_Smi(t_1.p(), *lhs);
-            string::__Cr_op_assign_string_ref_7549b(tmp_lhs_str, t_1.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(tmp_lhs_str, t_1.live());
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             PrintCheckOperand_Tagged_Smi(t_2.p(), *rhs);
-            string::__Cr_op_assign_string_ref_7549b(tmp_rhs_str, t_2.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(tmp_rhs_str, t_2.live());
         }
         let lhs_str: basic_string_view<i8, char_traits_i8> = if kLhsIsPrintable {
-            string::to_string_view(tmp_lhs_str)
+            <basic_string<i8>>::to_string_view(tmp_lhs_str)
         } else {
             basic_string_view::<i8, char_traits_i8> {
                 __data_: c"<unprintable>".as_ptr(),
@@ -156,7 +156,7 @@ pub unsafe fn MakeCheckOpString_Tagged_Smi_ref_Tagged_Smi_ref(
             }
         };
         let rhs_str: basic_string_view<i8, char_traits_i8> = if kRhsIsPrintable {
-            string::to_string_view(tmp_rhs_str)
+            <basic_string<i8>>::to_string_view(tmp_rhs_str)
         } else {
             basic_string_view::<i8, char_traits_i8> {
                 __data_: c"<unprintable>".as_ptr(),
@@ -195,13 +195,13 @@ pub unsafe fn MakeCheckOpString_Tagged_Smi_ref_Tagged_Smi_ref(
             );
         }
     }
-    let p_3 = rt::operator_new(size_of::<string>()) as *mut string;
+    let p_3 = rt::operator_new(size_of::<basic_string<i8>>()) as *mut basic_string<i8>;
     ostringstream::str__const(p_3, ss as *const ostringstream);
     p_3
 }
 
 #[inline(never)]
-pub unsafe fn MakeCheckOpString_f64_f64(lhs: f64, rhs: f64, msg: *const i8) -> *mut string {
+pub unsafe fn MakeCheckOpString_f64_f64(lhs: f64, rhs: f64, msg: *const i8) -> *mut basic_string<i8> {
     let kLhsIsPrintable = true;
     let kRhsIsPrintable = true;
     rt::local!(ss, CheckMessageStream);
@@ -209,24 +209,24 @@ pub unsafe fn MakeCheckOpString_f64_f64(lhs: f64, rhs: f64, msg: *const i8) -> *
     let _ss = rt::guard(ss);
     op_shl_char_traits_i8_i8_ptr(ss as *mut ostream, msg);
     {
-        rt::local!(tmp_lhs_str, string);
-        string::ctor(tmp_lhs_str);
+        rt::local!(tmp_lhs_str, basic_string<i8>);
+        <basic_string<i8>>::ctor(tmp_lhs_str);
         let _tmp_lhs_str = rt::guard(tmp_lhs_str);
-        rt::local!(tmp_rhs_str, string);
-        string::ctor(tmp_rhs_str);
+        rt::local!(tmp_rhs_str, basic_string<i8>);
+        <basic_string<i8>>::ctor(tmp_rhs_str);
         let _tmp_rhs_str = rt::guard(tmp_rhs_str);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             PrintCheckOperand_f64(t_1.p(), lhs);
-            string::__Cr_op_assign_string_ref_7549b(tmp_lhs_str, t_1.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(tmp_lhs_str, t_1.live());
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             PrintCheckOperand_f64(t_2.p(), rhs);
-            string::__Cr_op_assign_string_ref_7549b(tmp_rhs_str, t_2.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(tmp_rhs_str, t_2.live());
         }
         let lhs_str: basic_string_view<i8, char_traits_i8> = if kLhsIsPrintable {
-            string::to_string_view(tmp_lhs_str)
+            <basic_string<i8>>::to_string_view(tmp_lhs_str)
         } else {
             basic_string_view::<i8, char_traits_i8> {
                 __data_: c"<unprintable>".as_ptr(),
@@ -235,7 +235,7 @@ pub unsafe fn MakeCheckOpString_f64_f64(lhs: f64, rhs: f64, msg: *const i8) -> *
             }
         };
         let rhs_str: basic_string_view<i8, char_traits_i8> = if kRhsIsPrintable {
-            string::to_string_view(tmp_rhs_str)
+            <basic_string<i8>>::to_string_view(tmp_rhs_str)
         } else {
             basic_string_view::<i8, char_traits_i8> {
                 __data_: c"<unprintable>".as_ptr(),
@@ -274,13 +274,13 @@ pub unsafe fn MakeCheckOpString_f64_f64(lhs: f64, rhs: f64, msg: *const i8) -> *
             );
         }
     }
-    let p_3 = rt::operator_new(size_of::<string>()) as *mut string;
+    let p_3 = rt::operator_new(size_of::<basic_string<i8>>()) as *mut basic_string<i8>;
     ostringstream::str__const(p_3, ss as *const ostringstream);
     p_3
 }
 
 #[inline(never)]
-pub unsafe fn MakeCheckOpString_i32_u32(lhs: i32, rhs: u32, msg: *const i8) -> *mut string {
+pub unsafe fn MakeCheckOpString_i32_u32(lhs: i32, rhs: u32, msg: *const i8) -> *mut basic_string<i8> {
     let kLhsIsPrintable = true;
     let kRhsIsPrintable = true;
     rt::local!(ss, CheckMessageStream);
@@ -288,24 +288,24 @@ pub unsafe fn MakeCheckOpString_i32_u32(lhs: i32, rhs: u32, msg: *const i8) -> *
     let _ss = rt::guard(ss);
     op_shl_char_traits_i8_i8_ptr(ss as *mut ostream, msg);
     {
-        rt::local!(tmp_lhs_str, string);
-        string::ctor(tmp_lhs_str);
+        rt::local!(tmp_lhs_str, basic_string<i8>);
+        <basic_string<i8>>::ctor(tmp_lhs_str);
         let _tmp_lhs_str = rt::guard(tmp_lhs_str);
-        rt::local!(tmp_rhs_str, string);
-        string::ctor(tmp_rhs_str);
+        rt::local!(tmp_rhs_str, basic_string<i8>);
+        <basic_string<i8>>::ctor(tmp_rhs_str);
         let _tmp_rhs_str = rt::guard(tmp_rhs_str);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             PrintCheckOperand_i32(t_1.p(), lhs);
-            string::__Cr_op_assign_string_ref_7549b(tmp_lhs_str, t_1.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(tmp_lhs_str, t_1.live());
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             PrintCheckOperand_u32(t_2.p(), rhs);
-            string::__Cr_op_assign_string_ref_7549b(tmp_rhs_str, t_2.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(tmp_rhs_str, t_2.live());
         }
         let lhs_str: basic_string_view<i8, char_traits_i8> = if kLhsIsPrintable {
-            string::to_string_view(tmp_lhs_str)
+            <basic_string<i8>>::to_string_view(tmp_lhs_str)
         } else {
             basic_string_view::<i8, char_traits_i8> {
                 __data_: c"<unprintable>".as_ptr(),
@@ -314,7 +314,7 @@ pub unsafe fn MakeCheckOpString_i32_u32(lhs: i32, rhs: u32, msg: *const i8) -> *
             }
         };
         let rhs_str: basic_string_view<i8, char_traits_i8> = if kRhsIsPrintable {
-            string::to_string_view(tmp_rhs_str)
+            <basic_string<i8>>::to_string_view(tmp_rhs_str)
         } else {
             basic_string_view::<i8, char_traits_i8> {
                 __data_: c"<unprintable>".as_ptr(),
@@ -353,13 +353,13 @@ pub unsafe fn MakeCheckOpString_i32_u32(lhs: i32, rhs: u32, msg: *const i8) -> *
             );
         }
     }
-    let p_3 = rt::operator_new(size_of::<string>()) as *mut string;
+    let p_3 = rt::operator_new(size_of::<basic_string<i8>>()) as *mut basic_string<i8>;
     ostringstream::str__const(p_3, ss as *const ostringstream);
     p_3
 }
 
 #[inline(never)]
-pub unsafe fn MakeCheckOpString_isize_u8(lhs: isize, rhs: u8, msg: *const i8) -> *mut string {
+pub unsafe fn MakeCheckOpString_isize_u8(lhs: isize, rhs: u8, msg: *const i8) -> *mut basic_string<i8> {
     let kLhsIsPrintable = true;
     let kRhsIsPrintable = true;
     rt::local!(ss, CheckMessageStream);
@@ -367,24 +367,24 @@ pub unsafe fn MakeCheckOpString_isize_u8(lhs: isize, rhs: u8, msg: *const i8) ->
     let _ss = rt::guard(ss);
     op_shl_char_traits_i8_i8_ptr(ss as *mut ostream, msg);
     {
-        rt::local!(tmp_lhs_str, string);
-        string::ctor(tmp_lhs_str);
+        rt::local!(tmp_lhs_str, basic_string<i8>);
+        <basic_string<i8>>::ctor(tmp_lhs_str);
         let _tmp_lhs_str = rt::guard(tmp_lhs_str);
-        rt::local!(tmp_rhs_str, string);
-        string::ctor(tmp_rhs_str);
+        rt::local!(tmp_rhs_str, basic_string<i8>);
+        <basic_string<i8>>::ctor(tmp_rhs_str);
         let _tmp_rhs_str = rt::guard(tmp_rhs_str);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             PrintCheckOperand_isize(t_1.p(), lhs);
-            string::__Cr_op_assign_string_ref_7549b(tmp_lhs_str, t_1.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(tmp_lhs_str, t_1.live());
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             PrintCheckOperand_u8(t_2.p(), rhs);
-            string::__Cr_op_assign_string_ref_7549b(tmp_rhs_str, t_2.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(tmp_rhs_str, t_2.live());
         }
         let lhs_str: basic_string_view<i8, char_traits_i8> = if kLhsIsPrintable {
-            string::to_string_view(tmp_lhs_str)
+            <basic_string<i8>>::to_string_view(tmp_lhs_str)
         } else {
             basic_string_view::<i8, char_traits_i8> {
                 __data_: c"<unprintable>".as_ptr(),
@@ -393,7 +393,7 @@ pub unsafe fn MakeCheckOpString_isize_u8(lhs: isize, rhs: u8, msg: *const i8) ->
             }
         };
         let rhs_str: basic_string_view<i8, char_traits_i8> = if kRhsIsPrintable {
-            string::to_string_view(tmp_rhs_str)
+            <basic_string<i8>>::to_string_view(tmp_rhs_str)
         } else {
             basic_string_view::<i8, char_traits_i8> {
                 __data_: c"<unprintable>".as_ptr(),
@@ -432,13 +432,13 @@ pub unsafe fn MakeCheckOpString_isize_u8(lhs: isize, rhs: u8, msg: *const i8) ->
             );
         }
     }
-    let p_3 = rt::operator_new(size_of::<string>()) as *mut string;
+    let p_3 = rt::operator_new(size_of::<basic_string<i8>>()) as *mut basic_string<i8>;
     ostringstream::str__const(p_3, ss as *const ostringstream);
     p_3
 }
 
 #[inline(never)]
-pub unsafe fn MakeCheckOpString_i8_u32(lhs: i8, rhs: u32, msg: *const i8) -> *mut string {
+pub unsafe fn MakeCheckOpString_i8_u32(lhs: i8, rhs: u32, msg: *const i8) -> *mut basic_string<i8> {
     let kLhsIsPrintable = true;
     let kRhsIsPrintable = true;
     rt::local!(ss, CheckMessageStream);
@@ -446,24 +446,24 @@ pub unsafe fn MakeCheckOpString_i8_u32(lhs: i8, rhs: u32, msg: *const i8) -> *mu
     let _ss = rt::guard(ss);
     op_shl_char_traits_i8_i8_ptr(ss as *mut ostream, msg);
     {
-        rt::local!(tmp_lhs_str, string);
-        string::ctor(tmp_lhs_str);
+        rt::local!(tmp_lhs_str, basic_string<i8>);
+        <basic_string<i8>>::ctor(tmp_lhs_str);
         let _tmp_lhs_str = rt::guard(tmp_lhs_str);
-        rt::local!(tmp_rhs_str, string);
-        string::ctor(tmp_rhs_str);
+        rt::local!(tmp_rhs_str, basic_string<i8>);
+        <basic_string<i8>>::ctor(tmp_rhs_str);
         let _tmp_rhs_str = rt::guard(tmp_rhs_str);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             PrintCheckOperand_i8_141(t_1.p(), lhs);
-            string::__Cr_op_assign_string_ref_7549b(tmp_lhs_str, t_1.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(tmp_lhs_str, t_1.live());
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             PrintCheckOperand_u32(t_2.p(), rhs);
-            string::__Cr_op_assign_string_ref_7549b(tmp_rhs_str, t_2.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(tmp_rhs_str, t_2.live());
         }
         let lhs_str: basic_string_view<i8, char_traits_i8> = if kLhsIsPrintable {
-            string::to_string_view(tmp_lhs_str)
+            <basic_string<i8>>::to_string_view(tmp_lhs_str)
         } else {
             basic_string_view::<i8, char_traits_i8> {
                 __data_: c"<unprintable>".as_ptr(),
@@ -472,7 +472,7 @@ pub unsafe fn MakeCheckOpString_i8_u32(lhs: i8, rhs: u32, msg: *const i8) -> *mu
             }
         };
         let rhs_str: basic_string_view<i8, char_traits_i8> = if kRhsIsPrintable {
-            string::to_string_view(tmp_rhs_str)
+            <basic_string<i8>>::to_string_view(tmp_rhs_str)
         } else {
             basic_string_view::<i8, char_traits_i8> {
                 __data_: c"<unprintable>".as_ptr(),
@@ -511,13 +511,13 @@ pub unsafe fn MakeCheckOpString_i8_u32(lhs: i8, rhs: u32, msg: *const i8) -> *mu
             );
         }
     }
-    let p_3 = rt::operator_new(size_of::<string>()) as *mut string;
+    let p_3 = rt::operator_new(size_of::<basic_string<i8>>()) as *mut basic_string<i8>;
     ostringstream::str__const(p_3, ss as *const ostringstream);
     p_3
 }
 
 #[inline(never)]
-pub unsafe fn MakeCheckOpString_u32_i32(lhs: u32, rhs: i32, msg: *const i8) -> *mut string {
+pub unsafe fn MakeCheckOpString_u32_i32(lhs: u32, rhs: i32, msg: *const i8) -> *mut basic_string<i8> {
     let kLhsIsPrintable = true;
     let kRhsIsPrintable = true;
     rt::local!(ss, CheckMessageStream);
@@ -525,24 +525,24 @@ pub unsafe fn MakeCheckOpString_u32_i32(lhs: u32, rhs: i32, msg: *const i8) -> *
     let _ss = rt::guard(ss);
     op_shl_char_traits_i8_i8_ptr(ss as *mut ostream, msg);
     {
-        rt::local!(tmp_lhs_str, string);
-        string::ctor(tmp_lhs_str);
+        rt::local!(tmp_lhs_str, basic_string<i8>);
+        <basic_string<i8>>::ctor(tmp_lhs_str);
         let _tmp_lhs_str = rt::guard(tmp_lhs_str);
-        rt::local!(tmp_rhs_str, string);
-        string::ctor(tmp_rhs_str);
+        rt::local!(tmp_rhs_str, basic_string<i8>);
+        <basic_string<i8>>::ctor(tmp_rhs_str);
         let _tmp_rhs_str = rt::guard(tmp_rhs_str);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             PrintCheckOperand_u32(t_1.p(), lhs);
-            string::__Cr_op_assign_string_ref_7549b(tmp_lhs_str, t_1.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(tmp_lhs_str, t_1.live());
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             PrintCheckOperand_i32(t_2.p(), rhs);
-            string::__Cr_op_assign_string_ref_7549b(tmp_rhs_str, t_2.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(tmp_rhs_str, t_2.live());
         }
         let lhs_str: basic_string_view<i8, char_traits_i8> = if kLhsIsPrintable {
-            string::to_string_view(tmp_lhs_str)
+            <basic_string<i8>>::to_string_view(tmp_lhs_str)
         } else {
             basic_string_view::<i8, char_traits_i8> {
                 __data_: c"<unprintable>".as_ptr(),
@@ -551,7 +551,7 @@ pub unsafe fn MakeCheckOpString_u32_i32(lhs: u32, rhs: i32, msg: *const i8) -> *
             }
         };
         let rhs_str: basic_string_view<i8, char_traits_i8> = if kRhsIsPrintable {
-            string::to_string_view(tmp_rhs_str)
+            <basic_string<i8>>::to_string_view(tmp_rhs_str)
         } else {
             basic_string_view::<i8, char_traits_i8> {
                 __data_: c"<unprintable>".as_ptr(),
@@ -590,13 +590,13 @@ pub unsafe fn MakeCheckOpString_u32_i32(lhs: u32, rhs: i32, msg: *const i8) -> *
             );
         }
     }
-    let p_3 = rt::operator_new(size_of::<string>()) as *mut string;
+    let p_3 = rt::operator_new(size_of::<basic_string<i8>>()) as *mut basic_string<i8>;
     ostringstream::str__const(p_3, ss as *const ostringstream);
     p_3
 }
 
 #[inline(never)]
-pub unsafe fn MakeCheckOpString_usize_i32(lhs: usize, rhs: i32, msg: *const i8) -> *mut string {
+pub unsafe fn MakeCheckOpString_usize_i32(lhs: usize, rhs: i32, msg: *const i8) -> *mut basic_string<i8> {
     let kLhsIsPrintable = true;
     let kRhsIsPrintable = true;
     rt::local!(ss, CheckMessageStream);
@@ -604,24 +604,24 @@ pub unsafe fn MakeCheckOpString_usize_i32(lhs: usize, rhs: i32, msg: *const i8) 
     let _ss = rt::guard(ss);
     op_shl_char_traits_i8_i8_ptr(ss as *mut ostream, msg);
     {
-        rt::local!(tmp_lhs_str, string);
-        string::ctor(tmp_lhs_str);
+        rt::local!(tmp_lhs_str, basic_string<i8>);
+        <basic_string<i8>>::ctor(tmp_lhs_str);
         let _tmp_lhs_str = rt::guard(tmp_lhs_str);
-        rt::local!(tmp_rhs_str, string);
-        string::ctor(tmp_rhs_str);
+        rt::local!(tmp_rhs_str, basic_string<i8>);
+        <basic_string<i8>>::ctor(tmp_rhs_str);
         let _tmp_rhs_str = rt::guard(tmp_rhs_str);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             PrintCheckOperand_usize(t_1.p(), lhs);
-            string::__Cr_op_assign_string_ref_7549b(tmp_lhs_str, t_1.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(tmp_lhs_str, t_1.live());
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             PrintCheckOperand_i32(t_2.p(), rhs);
-            string::__Cr_op_assign_string_ref_7549b(tmp_rhs_str, t_2.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(tmp_rhs_str, t_2.live());
         }
         let lhs_str: basic_string_view<i8, char_traits_i8> = if kLhsIsPrintable {
-            string::to_string_view(tmp_lhs_str)
+            <basic_string<i8>>::to_string_view(tmp_lhs_str)
         } else {
             basic_string_view::<i8, char_traits_i8> {
                 __data_: c"<unprintable>".as_ptr(),
@@ -630,7 +630,7 @@ pub unsafe fn MakeCheckOpString_usize_i32(lhs: usize, rhs: i32, msg: *const i8) 
             }
         };
         let rhs_str: basic_string_view<i8, char_traits_i8> = if kRhsIsPrintable {
-            string::to_string_view(tmp_rhs_str)
+            <basic_string<i8>>::to_string_view(tmp_rhs_str)
         } else {
             basic_string_view::<i8, char_traits_i8> {
                 __data_: c"<unprintable>".as_ptr(),
@@ -669,7 +669,7 @@ pub unsafe fn MakeCheckOpString_usize_i32(lhs: usize, rhs: i32, msg: *const i8) 
             );
         }
     }
-    let p_3 = rt::operator_new(size_of::<string>()) as *mut string;
+    let p_3 = rt::operator_new(size_of::<basic_string<i8>>()) as *mut basic_string<i8>;
     ostringstream::str__const(p_3, ss as *const ostringstream);
     p_3
 }
@@ -684,8 +684,8 @@ pub unsafe fn CmpEQImpl_b641(
 
 #[inline(always)]
 pub unsafe fn CmpEQImpl_acbd(
-    lhs: *const __Cr_optional_15d95<internal_Tagged_c3d49<Map, Tagged_HeapObject>>,
-    rhs: *const internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    lhs: *const __Cr_optional_15d95<internal_Tagged_c3d49<Map>>,
+    rhs: *const internal_Tagged_c3d49<Map>,
 ) -> bool {
     __Cr_op_eq_T_T_206_2ee73::<Map>(lhs, rhs)
 }
@@ -707,29 +707,26 @@ pub unsafe fn CmpEQImpl_FakeH2Opt_ref_FakeH2Opt_ref(
 }
 
 #[inline(always)]
-pub unsafe fn CmpEQImpl_3d43(
-    lhs: shared_ptr<WasmWrapperHandle, *mut WasmWrapperHandle>,
-    rhs: shared_ptr<WasmWrapperHandle, *mut WasmWrapperHandle>,
-) -> bool {
+pub unsafe fn CmpEQImpl_3d43(lhs: shared_ptr<WasmWrapperHandle>, rhs: shared_ptr<WasmWrapperHandle>) -> bool {
     op_eq::<WasmWrapperHandle>(lhs, rhs)
 }
 
 #[inline(always)]
-pub unsafe fn CmpEQImpl_string_ref_i8_ptr(lhs: *const string, rhs: *mut i8) -> bool {
+pub unsafe fn CmpEQImpl_string_ref_i8_ptr(lhs: *const basic_string<i8>, rhs: *mut i8) -> bool {
     op_eq_i8_char_traits_i8_allocator_i8(lhs, rhs)
 }
 
 #[inline(always)]
-pub unsafe fn CmpEQImpl_string_ref_const_i8_ptr(lhs: *const string, rhs: *const i8) -> bool {
+pub unsafe fn CmpEQImpl_string_ref_const_i8_ptr(lhs: *const basic_string<i8>, rhs: *const i8) -> bool {
     op_eq_i8_char_traits_i8_allocator_i8(lhs, rhs)
 }
 
 #[inline(always)]
 pub unsafe fn CmpEQImpl_string_view_ref_string_ref(
     lhs: basic_string_view<i8, char_traits_i8>,
-    rhs: *const string,
+    rhs: *const basic_string<i8>,
 ) -> bool {
-    op_eq_i8_char_traits_i8_1(lhs, string::to_string_view(rhs))
+    op_eq_i8_char_traits_i8_1(lhs, <basic_string<i8>>::to_string_view(rhs))
 }
 
 #[inline(always)]
@@ -947,11 +944,8 @@ pub unsafe fn CmpEQImpl_u8_u32(lhs: u8, rhs: u32) -> bool { lhs as u32 == rhs }
 pub unsafe fn CmpEQImpl_u8_usize(lhs: u8, rhs: usize) -> bool { lhs as usize == rhs }
 
 #[inline(always)]
-pub unsafe fn CmpEQImpl_u32_atomic_u32_ref(
-    lhs: u32,
-    rhs: *const __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
-) -> bool {
-    lhs == __atomic_base_ForceState_0::to_u32(&raw const (*rhs).base.base)
+pub unsafe fn CmpEQImpl_u32_atomic_u32_ref(lhs: u32, rhs: *const atomic_u32) -> bool {
+    lhs == <__Cr___atomic_base_65f19<u32>>::to_u32(&raw const (*rhs).base.base)
 }
 
 #[inline(always)]
@@ -1008,10 +1002,7 @@ pub unsafe fn CmpNEImpl_8ba2(
 }
 
 #[inline(always)]
-pub unsafe fn CmpNEImpl_f8f3(
-    lhs: shared_ptr<WasmWrapperHandle, *mut WasmWrapperHandle>,
-    rhs: shared_ptr<WasmWrapperHandle, *mut WasmWrapperHandle>,
-) -> bool {
+pub unsafe fn CmpNEImpl_f8f3(lhs: shared_ptr<WasmWrapperHandle>, rhs: shared_ptr<WasmWrapperHandle>) -> bool {
     !op_eq::<WasmWrapperHandle>(lhs, rhs)
 }
 
@@ -1044,7 +1035,7 @@ pub unsafe fn CmpNEImpl_b115(lhs: Tagged_HeapObject, rhs: Tagged_HeapObject) -> 
 
 #[inline(always)]
 pub unsafe fn CmpNEImpl_1dff(
-    lhs: internal_Tagged_c3d49<JSArrayBuffer, Tagged_HeapObject>,
+    lhs: internal_Tagged_c3d49<JSArrayBuffer>,
     rhs: Tagged_Union_JSArrayBuffer_Undefined,
 ) -> bool {
     lhs.base.base.op_ne::<1>(rhs.base.base)
@@ -1219,71 +1210,75 @@ pub unsafe fn CmpLEImpl_u32_isize(lhs: u32, rhs: isize) -> bool { CmpGEImpl_isiz
 pub unsafe fn CmpGEImpl_u16_i32(lhs: u16, rhs: i32) -> bool { CmpLEImpl_i32_u16(rhs, lhs) }
 
 #[inline(always)]
-pub unsafe fn CheckEQImpl_f64_f64(lhs: f64, rhs: f64, msg: *const i8) -> *mut string {
+pub unsafe fn CheckEQImpl_f64_f64(lhs: f64, rhs: f64, msg: *const i8) -> *mut basic_string<i8> {
     let cmp = CmpEQImpl_f64_f64(lhs, rhs);
-    if cmp { std::ptr::null_mut::<string>() } else { MakeCheckOpString_f64_f64(lhs, rhs, msg) }
+    if cmp { std::ptr::null_mut::<basic_string<i8>>() } else { MakeCheckOpString_f64_f64(lhs, rhs, msg) }
 }
 
 #[inline(always)]
-pub unsafe fn CheckEQImpl_i32_u32(lhs: i32, rhs: u32, msg: *const i8) -> *mut string {
+pub unsafe fn CheckEQImpl_i32_u32(lhs: i32, rhs: u32, msg: *const i8) -> *mut basic_string<i8> {
     let cmp = base_CmpEQImpl_i32_T_443_64a3b(lhs, rhs);
-    if cmp { std::ptr::null_mut::<string>() } else { MakeCheckOpString_i32_u32(lhs, rhs, msg) }
+    if cmp { std::ptr::null_mut::<basic_string<i8>>() } else { MakeCheckOpString_i32_u32(lhs, rhs, msg) }
 }
 
 #[inline(always)]
-pub unsafe fn CheckEQImpl_Tagged_Smi_Tagged_Smi(lhs: Tagged_Smi, rhs: Tagged_Smi, msg: *const i8) -> *mut string {
+pub unsafe fn CheckEQImpl_Tagged_Smi_Tagged_Smi(
+    lhs: Tagged_Smi,
+    rhs: Tagged_Smi,
+    msg: *const i8,
+) -> *mut basic_string<i8> {
     let cmp = CmpEQImpl_Tagged_Smi_ref_Tagged_Smi_ref(lhs, rhs);
     if cmp {
-        std::ptr::null_mut::<string>()
+        std::ptr::null_mut::<basic_string<i8>>()
     } else {
         MakeCheckOpString_Tagged_Smi_ref_Tagged_Smi_ref(&raw const lhs, &raw const rhs, msg)
     }
 }
 
 #[inline(always)]
-pub unsafe fn CheckLEImpl_i32_u32(lhs: i32, rhs: u32, msg: *const i8) -> *mut string {
+pub unsafe fn CheckLEImpl_i32_u32(lhs: i32, rhs: u32, msg: *const i8) -> *mut basic_string<i8> {
     let cmp = CmpLEImpl_i32_u32(lhs, rhs);
-    if cmp { std::ptr::null_mut::<string>() } else { MakeCheckOpString_i32_u32(lhs, rhs, msg) }
+    if cmp { std::ptr::null_mut::<basic_string<i8>>() } else { MakeCheckOpString_i32_u32(lhs, rhs, msg) }
 }
 
 #[inline(always)]
-pub unsafe fn CheckLEImpl_isize_u8(lhs: isize, rhs: u8, msg: *const i8) -> *mut string {
+pub unsafe fn CheckLEImpl_isize_u8(lhs: isize, rhs: u8, msg: *const i8) -> *mut basic_string<i8> {
     let cmp = CmpLEImpl_isize_u8(lhs, rhs);
-    if cmp { std::ptr::null_mut::<string>() } else { MakeCheckOpString_isize_u8(lhs, rhs, msg) }
+    if cmp { std::ptr::null_mut::<basic_string<i8>>() } else { MakeCheckOpString_isize_u8(lhs, rhs, msg) }
 }
 
 #[inline(always)]
-pub unsafe fn CheckLTImpl_i32_u32(lhs: i32, rhs: u32, msg: *const i8) -> *mut string {
+pub unsafe fn CheckLTImpl_i32_u32(lhs: i32, rhs: u32, msg: *const i8) -> *mut basic_string<i8> {
     let cmp = CmpLTImpl_i32_u32(lhs, rhs);
-    if cmp { std::ptr::null_mut::<string>() } else { MakeCheckOpString_i32_u32(lhs, rhs, msg) }
+    if cmp { std::ptr::null_mut::<basic_string<i8>>() } else { MakeCheckOpString_i32_u32(lhs, rhs, msg) }
 }
 
 #[inline(always)]
-pub unsafe fn CheckLTImpl_i8_u32(lhs: i8, rhs: u32, msg: *const i8) -> *mut string {
+pub unsafe fn CheckLTImpl_i8_u32(lhs: i8, rhs: u32, msg: *const i8) -> *mut basic_string<i8> {
     let cmp = CmpLTImpl_i8_u32(lhs, rhs);
-    if cmp { std::ptr::null_mut::<string>() } else { MakeCheckOpString_i8_u32(lhs, rhs, msg) }
+    if cmp { std::ptr::null_mut::<basic_string<i8>>() } else { MakeCheckOpString_i8_u32(lhs, rhs, msg) }
 }
 
 #[inline(always)]
-pub unsafe fn CheckGEImpl_u32_i32(lhs: u32, rhs: i32, msg: *const i8) -> *mut string {
+pub unsafe fn CheckGEImpl_u32_i32(lhs: u32, rhs: i32, msg: *const i8) -> *mut basic_string<i8> {
     let cmp = CmpGEImpl_u32_i32(lhs, rhs);
-    if cmp { std::ptr::null_mut::<string>() } else { MakeCheckOpString_u32_i32(lhs, rhs, msg) }
+    if cmp { std::ptr::null_mut::<basic_string<i8>>() } else { MakeCheckOpString_u32_i32(lhs, rhs, msg) }
 }
 
 #[inline(always)]
-pub unsafe fn CheckGTImpl_i32_const_i32(lhs: i32, rhs: i32, msg: *const i8) -> *mut string {
+pub unsafe fn CheckGTImpl_i32_const_i32(lhs: i32, rhs: i32, msg: *const i8) -> *mut basic_string<i8> {
     let cmp = CmpGTImpl_i32_i32(lhs, rhs);
-    if cmp { std::ptr::null_mut::<string>() } else { MakeCheckOpString_i32_i32(lhs, rhs, msg) }
+    if cmp { std::ptr::null_mut::<basic_string<i8>>() } else { MakeCheckOpString_i32_i32(lhs, rhs, msg) }
 }
 
 #[inline(always)]
-pub unsafe fn CheckGTImpl_u32_i32(lhs: u32, rhs: i32, msg: *const i8) -> *mut string {
+pub unsafe fn CheckGTImpl_u32_i32(lhs: u32, rhs: i32, msg: *const i8) -> *mut basic_string<i8> {
     let cmp = CmpGTImpl_u32_i32(lhs, rhs);
-    if cmp { std::ptr::null_mut::<string>() } else { MakeCheckOpString_u32_i32(lhs, rhs, msg) }
+    if cmp { std::ptr::null_mut::<basic_string<i8>>() } else { MakeCheckOpString_u32_i32(lhs, rhs, msg) }
 }
 
 #[inline(always)]
-pub unsafe fn CheckGTImpl_usize_i32(lhs: usize, rhs: i32, msg: *const i8) -> *mut string {
+pub unsafe fn CheckGTImpl_usize_i32(lhs: usize, rhs: i32, msg: *const i8) -> *mut basic_string<i8> {
     let cmp = CmpGTImpl_usize_i32(lhs, rhs);
-    if cmp { std::ptr::null_mut::<string>() } else { MakeCheckOpString_usize_i32(lhs, rhs, msg) }
+    if cmp { std::ptr::null_mut::<basic_string<i8>>() } else { MakeCheckOpString_usize_i32(lhs, rhs, msg) }
 }

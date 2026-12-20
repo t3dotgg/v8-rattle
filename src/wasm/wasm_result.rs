@@ -9,7 +9,7 @@ use crate::lib::__bit::bit_ceil::bit_ceil_usize;
 use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::lib::__utility::pair::pair_968c;
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::strings::VSNPrintF;
 use crate::src::base::vector::base_Vector_02473;
@@ -25,17 +25,22 @@ use crate::src::objects::string::String_;
 use crate::src::objects::tagged::Tagged_Object;
 use crate::src::wasm::wasm_module::WasmModule;
 
-pub unsafe fn VPrintFToString(str_: *mut string, str_offset: usize, format: *const i8, args: *mut __va_list_tag) {
+pub unsafe fn VPrintFToString(
+    str_: *mut basic_string<i8>,
+    str_offset: usize,
+    format: *const i8,
+    args: *mut __va_list_tag,
+) {
     let mut len = str_offset.wrapping_add(rt::strlen(format));
     // Allocate increasingly large buffers until the message fits.
     loop {
         'next: {
-            string::__Cr_resize_usize_e5ae4(str_, len);
+            <basic_string<i8>>::__Cr_resize_usize_e5ae4(str_, len);
             let mut args_copy = rt::room!([__va_list_tag; 1]);
             rt::va_copy(&raw mut args_copy as *mut rt::VaList, args as *mut rt::VaList);
             let written = VSNPrintF(
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(base_Vector_02473::<i8>::new_T_usize(
-                    string::front(str_).add(str_offset),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(base_Vector_02473::<i8>::new_T_usize(
+                    <basic_string<i8>>::front(str_).add(str_offset),
                     len.wrapping_sub(str_offset) as i32 as usize,
                 )),
                 format,
@@ -45,22 +50,22 @@ pub unsafe fn VPrintFToString(str_: *mut string, str_offset: usize, format: *con
                 // not enough space.
                 break 'next;
             }
-            string::__Cr_resize_usize_e5ae4(str_, str_offset.wrapping_add(written as usize));
+            <basic_string<i8>>::__Cr_resize_usize_e5ae4(str_, str_offset.wrapping_add(written as usize));
             return;
         }
         len = bit_ceil_usize(len.wrapping_add(1));
     }
 }
 
-pub unsafe fn PrintFToString(str_: *mut string, str_offset: usize, format: *const i8, va_: rt::Varargs) {
+pub unsafe fn PrintFToString(str_: *mut basic_string<i8>, str_offset: usize, format: *const i8, va_: rt::Varargs) {
     let mut args = rt::room!([__va_list_tag; 1]);
     rt::va_start(&raw mut args as *mut rt::VaList, va_);
     VPrintFToString(str_, str_offset, format, &raw mut args as *mut __va_list_tag);
 }
 
 impl WasmError {
-    pub unsafe fn FormatError(ret: *mut string, format: *const i8, args: *mut __va_list_tag) {
-        string::ctor(ret);
+    pub unsafe fn FormatError(ret: *mut basic_string<i8>, format: *const i8, args: *mut __va_list_tag) {
+        <basic_string<i8>>::ctor(ret);
         let _result = rt::guard(ret);
         VPrintFToString(ret, 0, format, args);
         core::mem::forget(_result);
@@ -76,7 +81,7 @@ impl ErrorThrower {
         let mut context_len: usize = 0;
         if !(*this).context_.is_null() {
             PrintFToString(&raw mut (*this).error_msg_, 0, c"%s: ".as_ptr(), rt::va!((*this).context_));
-            context_len = string::__Cr_size_const_a6eef(&raw const (*this).error_msg_);
+            context_len = <basic_string<i8>>::__Cr_size_const_a6eef(&raw const (*this).error_msg_);
         }
         VPrintFToString(&raw mut (*this).error_msg_, context_len, format, args);
         (*this).error_type_ = type_;
@@ -149,7 +154,7 @@ impl ErrorThrower {
         let message = DirectHandle::<String_>::internal_new_T_674_f08ef(
             Factory::NewStringFromUtf8(
                 Isolate::factory((*this).isolate_),
-                string::to_string_view(&raw const (*this).error_msg_),
+                <basic_string<i8>>::to_string_view(&raw const (*this).error_msg_),
                 allocation_type::kYoung,
             )
             .ToHandleChecked(),
@@ -168,7 +173,7 @@ impl ErrorThrower {
     /// Reset any error which was set on this thrower.
     pub unsafe fn Reset(this: *mut Self) {
         (*this).error_type_ = Self::kNone;
-        string::clear(&raw mut (*this).error_msg_);
+        <basic_string<i8>>::clear(&raw mut (*this).error_msg_);
     }
 
     pub unsafe fn dtor(this: *mut Self) {
@@ -183,7 +188,7 @@ impl ErrorThrower {
                 false,
             );
         }
-        string::__Cr_dtor_8796b(&raw mut (*this).error_msg_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).error_msg_);
     }
 }
 
@@ -191,7 +196,7 @@ impl ErrorThrower {
 #[derive(Clone, Copy)]
 pub struct WasmError {
     pub offset_: u32,
-    pub message_: string,
+    pub message_: basic_string<i8>,
 }
 
 impl rt::Destroy for WasmError {
@@ -203,47 +208,47 @@ impl WasmError {
     #[inline]
     pub unsafe fn wasm_ctor_WasmError_ref_ad0c7(this: *mut Self, p1: *const Self) {
         (*this).offset_ = (*p1).offset_;
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).message_, &raw const (*p1).message_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).message_, &raw const (*p1).message_);
     }
 
     #[inline]
     pub unsafe fn wasm_ctor_WasmError_ref_44398(this: *mut Self, p1: *mut Self) {
         (*this).offset_ = (*p1).offset_;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).message_, &raw mut (*p1).message_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).message_, &raw mut (*p1).message_);
     }
 
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
         (*this).offset_ = (*p1).offset_;
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).message_, &raw mut (*p1).message_);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).message_, &raw mut (*p1).message_);
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).message_); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).message_); }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         (*this).offset_ = Self::kNoErrorOffset;
-        string::ctor(&raw mut (*this).message_);
+        <basic_string<i8>>::ctor(&raw mut (*this).message_);
     }
 
     #[inline]
-    pub unsafe fn ctor_u32_string(this: *mut Self, offset: u32, message: *mut string) {
+    pub unsafe fn ctor_u32_string(this: *mut Self, offset: u32, message: *mut basic_string<i8>) {
         (*this).offset_ = offset;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).message_, message);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).message_, message);
     }
 
     #[inline]
     pub unsafe fn ctor_u32_i8_ptr(this: *mut Self, offset: u32, format: *const i8, va_: rt::Varargs) {
         (*this).offset_ = offset;
-        string::ctor(&raw mut (*this).message_);
+        <basic_string<i8>>::ctor(&raw mut (*this).message_);
         let mut args = rt::room!([__va_list_tag; 1]);
         rt::va_start(&raw mut args as *mut rt::VaList, va_);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             Self::FormatError(t_1.p(), format, &raw mut args as *mut __va_list_tag);
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).message_, t_1.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).message_, t_1.live());
         }
     }
 
@@ -257,7 +262,7 @@ impl WasmError {
     pub unsafe fn offset(this: *const Self) -> u32 { (*this).offset_ }
 
     #[inline]
-    pub unsafe fn message(this: *const Self) -> *const string { &raw const (*this).message_ }
+    pub unsafe fn message(this: *const Self) -> *const basic_string<i8> { &raw const (*this).message_ }
 
     pub const kNoErrorOffset: u32 = kMaxUInt32;
 }
@@ -297,61 +302,57 @@ impl Result_<*mut rt::c_void> {
     /// to be used if passing or returning a result by value.
     #[inline]
     pub unsafe fn to_Result__shared_ptr_WasmModule_shared_ptr_WasmModule(
-        ret: *mut Result__shared_ptr_WasmModule,
+        ret: *mut Result_<shared_ptr<WasmModule>>,
         this: *const Self,
     ) {
         {
             rt::temp!(t_1, WasmError);
             if Self::ok(this) {
-                Result__shared_ptr_WasmModule::ctor_const_mutrtcvoid(ret, &raw const (*this).value_);
+                Result_::<shared_ptr<WasmModule>>::ctor_const_mutrtcvoid(ret, &raw const (*this).value_);
             } else {
                 WasmError::wasm_ctor_WasmError_ref_ad0c7(t_1.p(), &raw const (*this).error_);
-                Result__shared_ptr_WasmModule::wasm_ctor_WasmError_9a80f(ret, t_1.live());
+                Result_::<shared_ptr<WasmModule>>::wasm_ctor_WasmError_9a80f(ret, t_1.live());
             }
         }
     }
 }
 
-pub type Result__shared_ptr_WasmModule = Result_<shared_ptr<WasmModule, *mut WasmModule>>;
-
-impl rt::Destroy for Result__shared_ptr_WasmModule {
+impl rt::Destroy for Result_<shared_ptr<WasmModule>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Result__shared_ptr_WasmModule) { Result__shared_ptr_WasmModule::wasm_dtor_94284(this) }
+    unsafe fn destroy(this: *mut Result_<shared_ptr<WasmModule>>) {
+        Result_::<shared_ptr<WasmModule>>::wasm_dtor_94284(this)
+    }
 }
 
-impl Result__shared_ptr_WasmModule {
+impl Result_<shared_ptr<WasmModule>> {
     #[inline]
     pub unsafe fn wasm_dtor_94284(this: *mut Self) {
         WasmError::dtor(&raw mut (*this).error_);
-        shared_ptr::<WasmModule, *mut WasmModule>::dtor(&raw mut (*this).value_);
+        <shared_ptr<WasmModule>>::dtor(&raw mut (*this).value_);
     }
 
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
-        shared_ptr::<WasmModule, *mut WasmModule>::__Cr_op_assign_T_9eac1(
-            &raw mut (*this).value_,
-            &raw mut (*p1).value_,
-        );
+        <shared_ptr<WasmModule>>::__Cr_op_assign_T_9eac1(&raw mut (*this).value_, &raw mut (*p1).value_);
         WasmError::op_assign(&raw mut (*this).error_, &raw mut (*p1).error_);
         this
     }
 
     #[inline]
     pub unsafe fn ctor_const_mutrtcvoid(this: *mut Self, value: *const *mut rt::c_void) {
-        (*this).value_ =
-            shared_ptr::<WasmModule, *mut WasmModule>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>());
+        (*this).value_ = <shared_ptr<WasmModule>>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>());
         WasmError::ctor(&raw mut (*this).error_);
     }
 
     #[inline]
-    pub unsafe fn ctor_const_shared_ptr_WasmModule(this: *mut Self, value: shared_ptr<WasmModule, *mut WasmModule>) {
-        (*this).value_ = shared_ptr::<WasmModule, *mut WasmModule>::__Cr_new_T_d58d3(value);
+    pub unsafe fn ctor_const_shared_ptr_WasmModule(this: *mut Self, value: shared_ptr<WasmModule>) {
+        (*this).value_ = <shared_ptr<WasmModule>>::__Cr_new_T_d58d3(value);
         WasmError::ctor(&raw mut (*this).error_);
     }
 
     #[inline]
     pub unsafe fn wasm_ctor_WasmError_9a80f(this: *mut Self, error: *mut WasmError) {
-        (*this).value_ = shared_ptr::<WasmModule, *mut WasmModule>::__Cr_new_2f63b();
+        (*this).value_ = <shared_ptr<WasmModule>>::__Cr_new_2f63b();
         WasmError::wasm_ctor_WasmError_ref_44398(&raw mut (*this).error_, error);
     }
 
@@ -360,9 +361,7 @@ impl Result__shared_ptr_WasmModule {
     /// extract non-copyable values like {std::unique_ptr} by using
     /// {std::move(result).value()}.
     #[inline]
-    pub unsafe fn value_const(this: *const Self) -> *const shared_ptr<WasmModule, *mut WasmModule> {
-        &raw const (*this).value_
-    }
+    pub unsafe fn value_const(this: *const Self) -> *const shared_ptr<WasmModule> { &raw const (*this).value_ }
 }
 
 impl Result_<pair_968c> {
@@ -403,7 +402,7 @@ pub struct ErrorThrower {
     pub isolate_: *mut Isolate,
     pub context_: *const i8,
     pub error_type_: ErrorThrower_ErrorType,
-    pub error_msg_: string,
+    pub error_msg_: basic_string<i8>,
 }
 
 impl rt::Destroy for ErrorThrower {
@@ -417,7 +416,7 @@ impl ErrorThrower {
         (*this).isolate_ = isolate;
         (*this).context_ = context;
         (*this).error_type_ = Self::kNone;
-        string::ctor(&raw mut (*this).error_msg_);
+        <basic_string<i8>>::ctor(&raw mut (*this).error_msg_);
     }
 
     #[inline]
@@ -425,7 +424,7 @@ impl ErrorThrower {
         Self::CompileError(
             this,
             c"%s @+%u".as_ptr(),
-            rt::va!(string::__Cr_c_str_const_e0295(WasmError::message(error)), WasmError::offset(error)),
+            rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(error)), WasmError::offset(error)),
         );
     }
 
@@ -437,7 +436,7 @@ impl ErrorThrower {
 
     #[inline]
     pub unsafe fn error_msg(this: *mut Self) -> *const i8 {
-        string::__Cr_c_str_const_e0295(&raw const (*this).error_msg_)
+        <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*this).error_msg_)
     }
 
     #[inline]
@@ -455,5 +454,5 @@ impl ErrorThrower {
     pub const kLinkError: ErrorThrower_ErrorType = 4;
     pub const kRuntimeError: ErrorThrower_ErrorType = 5;
     /// Marker.
-    pub const kFirstWasmError: ErrorThrower_ErrorType = ErrorThrower::kCompileError;
+    pub const kFirstWasmError: ErrorThrower_ErrorType = Self::kCompileError;
 }

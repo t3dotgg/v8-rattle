@@ -49,7 +49,7 @@ impl Version {
         let candidate: *const i8 = if Self::IsCandidate() { c" (candidate)".as_ptr() } else { rt::EMPTY.as_ptr() };
         if Self::GetPatch() > 0 {
             SNPrintF(
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(str_),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(str_),
                 c"%d.%d.%d.%d%s%s".as_ptr(),
                 rt::va!(
                     Self::GetMajor(),
@@ -62,7 +62,7 @@ impl Version {
             );
         } else {
             SNPrintF(
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(str_),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(str_),
                 c"%d.%d.%d%s%s".as_ptr(),
                 rt::va!(Self::GetMajor(), Self::GetMinor(), Self::GetBuild(), Self::GetEmbedder(), candidate),
             );
@@ -76,7 +76,7 @@ impl Version {
             let candidate: *const i8 = if Self::IsCandidate() { c"-candidate".as_ptr() } else { rt::EMPTY.as_ptr() };
             if Self::GetPatch() > 0 {
                 SNPrintF(
-                    __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(str_),
+                    <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(str_),
                     c"libv8-%d.%d.%d.%d%s%s.so".as_ptr(),
                     rt::va!(
                         Self::GetMajor(),
@@ -89,18 +89,14 @@ impl Version {
                 );
             } else {
                 SNPrintF(
-                    __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(str_),
+                    <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(str_),
                     c"libv8-%d.%d.%d%s%s.so".as_ptr(),
                     rt::va!(Self::GetMajor(), Self::GetMinor(), Self::GetBuild(), Self::GetEmbedder(), candidate),
                 );
             }
         } else {
             // Use specific SONAME.
-            SNPrintF(
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(str_),
-                c"%s".as_ptr(),
-                rt::va!(*Version_soname_.p()),
-            );
+            SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(str_), c"%s".as_ptr(), rt::va!(*Version_soname_.p()));
         }
     }
 }

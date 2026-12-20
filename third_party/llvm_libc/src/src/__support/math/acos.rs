@@ -63,21 +63,21 @@ pub unsafe fn acos(x: f64) -> f64 {
         // Get x^2 - idx/64 exactly.  When FMA is available, double-double
         // multiplication will be correct for all rounding modes.  Otherwise we use
         // DFloat128 directly.
-        rt::local!(x_f128, DyadicFloat<128, 2>);
-        DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(x_f128, x);
+        rt::local!(x_f128, DyadicFloat<128>);
+        <DyadicFloat<128>>::fputil_ctor_f64_0_f64_115_6b3a0(x_f128, x);
         // u = x^2 - idx/64
-        rt::local!(u_hi, DyadicFloat<128, 2>);
-        DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(u_hi, multiply_add(idx as f64, -0.015625, x_sq.hi));
+        rt::local!(u_hi, DyadicFloat<128>);
+        <DyadicFloat<128>>::fputil_ctor_f64_0_f64_115_6b3a0(u_hi, multiply_add(idx as f64, -0.015625, x_sq.hi));
         let u = quick_add_128(*u_hi, {
-            rt::local!(v_1, DyadicFloat<128, 2>);
-            DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(v_1, x_sq.lo);
+            rt::local!(v_1, DyadicFloat<128>);
+            <DyadicFloat<128>>::fputil_ctor_f64_0_f64_115_6b3a0(v_1, x_sq.lo);
             *v_1
         });
         let p_f128 = asin_eval(&raw const u, idx);
         // Flip the sign of x_f128 to perform subtraction.
         (*x_f128).sign = (*x_f128).sign.negate();
         let r = quick_add_128(*PI_OVER_TWO_F128.p(), quick_mul_128(x_f128, &raw const p_f128));
-        return DyadicFloat::<128, 2>::fputil_to_f64_f64_void_const_496_c8e2d(&raw const r);
+        return <DyadicFloat<128>>::fputil_to_f64_f64_void_const_496_c8e2d(&raw const r);
     }
     // |x| >= 0.5
 
@@ -200,19 +200,19 @@ pub unsafe fn acos(x: f64) -> f64 {
     // m_v = -(v_hi + v_lo + v_ll).
     let mut m_v = quick_add_128(
         {
-            rt::local!(v_2, DyadicFloat<128, 2>);
-            DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(v_2, vh);
+            rt::local!(v_2, DyadicFloat<128>);
+            <DyadicFloat<128>>::fputil_ctor_f64_0_f64_115_6b3a0(v_2, vh);
             *v_2
         },
         quick_add_128(
             {
-                rt::local!(v_3, DyadicFloat<128, 2>);
-                DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(v_3, vl);
+                rt::local!(v_3, DyadicFloat<128>);
+                <DyadicFloat<128>>::fputil_ctor_f64_0_f64_115_6b3a0(v_3, vl);
                 *v_3
             },
             {
-                rt::local!(v_4, DyadicFloat<128, 2>);
-                DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(v_4, vll);
+                rt::local!(v_4, DyadicFloat<128>);
+                <DyadicFloat<128>>::fputil_ctor_f64_0_f64_115_6b3a0(v_4, vll);
                 *v_4
             },
         ),
@@ -221,14 +221,14 @@ pub unsafe fn acos(x: f64) -> f64 {
     // Perform computations in DFloat128:
     //   acos(x) = (v_hi + v_lo + vll) * P(u)         , when 0.5 <= x < 1,
     //           = pi - (v_hi + v_lo + vll) * P(u)    , when -1 < x <= -0.5.
-    rt::local!(y_f128, DyadicFloat<128, 2>);
-    DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(y_f128, multiply_add(idx as f64, -0.015625, u));
+    rt::local!(y_f128, DyadicFloat<128>);
+    <DyadicFloat<128>>::fputil_ctor_f64_0_f64_115_6b3a0(y_f128, multiply_add(idx as f64, -0.015625, u));
     let p_f128 = asin_eval(y_f128, idx);
     let mut r_f128 = quick_mul_128(&raw const m_v, &raw const p_f128);
     if xbits.base.is_neg() {
         r_f128 = quick_add_128(*PI_F128.p(), r_f128);
     }
-    DyadicFloat::<128, 2>::fputil_to_f64_f64_void_const_496_c8e2d(&raw const r_f128)
+    <DyadicFloat<128>>::fputil_to_f64_f64_void_const_496_c8e2d(&raw const r_f128)
 }
 
 /// Maintaining the sign:

@@ -32,7 +32,7 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_f64;
 use crate::lib::source_location::source_location;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::V8_Fatal;
@@ -48,10 +48,11 @@ use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::JSGlobalObject;
 use crate::src::objects::map::Map;
+use crate::src::objects::objects::Object;
 use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::Tagged_Object;
-use crate::src::objects::tagged_field::TaggedField_Object_20;
+use crate::src::objects::tagged_field::TaggedField;
 use crate::src::utils::allocation::internal_DeleteArray_T_63_f1433;
 use crate::test_::unittests::copies::lib::__memory::shared_ptr::__Cr_make_shared_MockTaskRunner_0_684_eb3eb;
 use crate::test_::unittests::copies::lib::source_location::{
@@ -64,7 +65,7 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
 use crate::test_::unittests::heap::heap_utils::{TestWithHeapInternals, WithCppHeap};
 use crate::test_::unittests::test_utils::{
     AsciiToTwoByteString, WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin, WithIsolateMixin,
-    WithIsolateMixin_WithCppHeap_TestWithPlatform, WithIsolateScopeMixin, WithIsolateScopeMixin_daf8,
+    WithIsolateMixin_WithCppHeap_TestWithPlatform, WithIsolateScopeMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -75,7 +76,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, SuiteApiResolver_2e3c, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
@@ -361,7 +362,7 @@ impl MockTaskRunner {
 pub struct MockPlatform {
     pub base: DefaultPlatform,
     pub default_platform_: *mut Platform,
-    pub task_runner_: shared_ptr<MockTaskRunner, *mut MockTaskRunner>,
+    pub task_runner_: shared_ptr<MockTaskRunner>,
 }
 
 #[repr(C)]
@@ -374,8 +375,7 @@ pub struct MockPlatform_vtable {
     pub GetZeroSegmentSize: unsafe fn(*mut MockPlatform) -> usize,
     pub OnCriticalMemoryPressure: unsafe fn(*mut MockPlatform),
     pub NumberOfWorkerThreads: unsafe fn(*mut MockPlatform) -> i32,
-    pub GetForegroundTaskRunner:
-        unsafe fn(*mut MockPlatform, *mut Isolate, TaskPriority) -> shared_ptr<TaskRunner, *mut TaskRunner>,
+    pub GetForegroundTaskRunner: unsafe fn(*mut MockPlatform, *mut Isolate, TaskPriority) -> shared_ptr<TaskRunner>,
     pub IdleTasksEnabled: unsafe fn(*mut MockPlatform, *mut Isolate) -> bool,
     pub CreateBoostablePriorityScope: unsafe fn(*mut MockPlatform) -> unique_ptr_ScopedBoostablePriority,
     pub CreateBlockingScope: unsafe fn(*mut MockPlatform, BlockingType) -> unique_ptr_ScopedBlockingCall,
@@ -469,7 +469,7 @@ impl MockPlatform {
         if V8::GetCurrentPlatform() == this as *mut Platform {
             V8::SetPlatformForTesting((*this).default_platform_);
         }
-        shared_ptr::<MockTaskRunner, *mut MockTaskRunner>::dtor(&raw mut (*this).task_runner_);
+        <shared_ptr<MockTaskRunner>>::dtor(&raw mut (*this).task_runner_);
         DefaultPlatform::dtor(this as *mut DefaultPlatform);
     }
 
@@ -478,8 +478,8 @@ impl MockPlatform {
         this: *mut Self,
         p1: *mut Isolate,
         p2: TaskPriority,
-    ) -> shared_ptr<TaskRunner, *mut TaskRunner> {
-        shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_new_T_407_d4e4d::<MockTaskRunner>((*this).task_runner_)
+    ) -> shared_ptr<TaskRunner> {
+        <shared_ptr<TaskRunner>>::__Cr_new_T_407_d4e4d::<MockTaskRunner>((*this).task_runner_)
     }
 
     #[inline]
@@ -621,7 +621,7 @@ impl MemoryMeasurementTest_NativeContextInferrerGlobalObject_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -634,7 +634,7 @@ impl MemoryMeasurementTest_NativeContextInferrerGlobalObject_Test {
                             _of: std::marker::PhantomData,
                         },
                         160,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -678,14 +678,14 @@ pub static MemoryMeasurementTest_NativeContextInferrerGlobalObject_Test_test_inf
 
 pub unsafe fn start_MemoryMeasurementTest_NativeContextInferrerGlobalObject_Test_test_info_() {
     *MemoryMeasurementTest_NativeContextInferrerGlobalObject_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bb1e);
-        string::ctor_0(t_1.p(), c"MemoryMeasurementTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MemoryMeasurementTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"NativeContextInferrerGlobalObject".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 154);
             t_2.live()
@@ -780,7 +780,7 @@ impl MemoryMeasurementTest_NativeContextInferrerJSFunction_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -793,7 +793,7 @@ impl MemoryMeasurementTest_NativeContextInferrerJSFunction_Test {
                             _of: std::marker::PhantomData,
                         },
                         170,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -837,14 +837,14 @@ pub static MemoryMeasurementTest_NativeContextInferrerJSFunction_Test_test_info_
 
 pub unsafe fn start_MemoryMeasurementTest_NativeContextInferrerJSFunction_Test_test_info_() {
     *MemoryMeasurementTest_NativeContextInferrerJSFunction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6a11);
-        string::ctor_0(t_1.p(), c"MemoryMeasurementTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MemoryMeasurementTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"NativeContextInferrerJSFunction".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 164);
             t_2.live()
@@ -939,7 +939,7 @@ impl MemoryMeasurementTest_NativeContextInferrerJSObject_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -952,7 +952,7 @@ impl MemoryMeasurementTest_NativeContextInferrerJSObject_Test {
                             _of: std::marker::PhantomData,
                         },
                         179,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -996,14 +996,14 @@ pub static MemoryMeasurementTest_NativeContextInferrerJSObject_Test_test_info_: 
 
 pub unsafe fn start_MemoryMeasurementTest_NativeContextInferrerJSObject_Test_test_info_() {
     *MemoryMeasurementTest_NativeContextInferrerJSObject_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8bfe);
-        string::ctor_0(t_1.p(), c"MemoryMeasurementTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MemoryMeasurementTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"NativeContextInferrerJSObject".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 174);
             t_2.live()
@@ -1111,14 +1111,14 @@ pub static MemoryMeasurementTest_NativeContextStatsMerge_Test_test_info_: rt::La
 
 pub unsafe fn start_MemoryMeasurementTest_NativeContextStatsMerge_Test_test_info_() {
     *MemoryMeasurementTest_NativeContextStatsMerge_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f9bc);
-        string::ctor_0(t_1.p(), c"MemoryMeasurementTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MemoryMeasurementTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"NativeContextStatsMerge".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 183);
             t_2.live()
@@ -1223,14 +1223,14 @@ pub static MemoryMeasurementTest_NativeContextStatsArrayBuffers_Test_test_info_:
 
 pub unsafe fn start_MemoryMeasurementTest_NativeContextStatsArrayBuffers_Test_test_info_() {
     *MemoryMeasurementTest_NativeContextStatsArrayBuffers_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_abee);
-        string::ctor_0(t_1.p(), c"MemoryMeasurementTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MemoryMeasurementTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"NativeContextStatsArrayBuffers".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 192);
             t_2.live()
@@ -1339,14 +1339,14 @@ pub static MemoryMeasurementTest_NativeContextStatsExternalString_Test_test_info
 
 pub unsafe fn start_MemoryMeasurementTest_NativeContextStatsExternalString_Test_test_info_() {
     *MemoryMeasurementTest_NativeContextStatsExternalString_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ea75);
-        string::ctor_0(t_1.p(), c"MemoryMeasurementTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MemoryMeasurementTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"NativeContextStatsExternalString".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 203);
             t_2.live()
@@ -1367,7 +1367,7 @@ impl MemoryMeasurementTest_NativeContextStatsExternalString_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MemoryMeasurementWithMockPlatformTest_RandomizedTimeout_Test {
-    pub base: WithIsolateScopeMixin_daf8,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -1404,7 +1404,9 @@ pub static MemoryMeasurementWithMockPlatformTest_RandomizedTimeout_Test_VTABLE: 
 impl MemoryMeasurementWithMockPlatformTest_RandomizedTimeout_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_daf8::v8_ctor_61267(this as *mut WithIsolateScopeMixin_daf8);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_TestWithPlatform>>::v8_ctor_61267(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const MemoryMeasurementWithMockPlatformTest_RandomizedTimeout_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -1415,8 +1417,8 @@ impl MemoryMeasurementWithMockPlatformTest_RandomizedTimeout_Test {
         let _delays = rt::guard(&raw mut delays);
         for _ in 0..10i32 {
             Isolate::MeasureMemory(
-                WithIsolateMixin::<WithMockPlatformMixin_TestWithPlatform, 0>::v8_isolate(
-                    this as *const WithIsolateMixin<WithMockPlatformMixin_TestWithPlatform, 0>,
+                <WithIsolateMixin<WithMockPlatformMixin_TestWithPlatform>>::v8_isolate(
+                    this as *const WithIsolateMixin<WithMockPlatformMixin_TestWithPlatform>,
                 ),
                 __Cr_unique_ptr_MeasureMemoryDelegate_1f441::__Cr_new_T_192_5224d::<MockMeasureMemoryDelegate>(
                     &mut rt::scoped(make_unique_T_712::<MockMeasureMemoryDelegate>(MockMeasureMemoryDelegate::new())).0,
@@ -1442,7 +1444,7 @@ impl MemoryMeasurementWithMockPlatformTest_RandomizedTimeout_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -1455,7 +1457,7 @@ impl MemoryMeasurementWithMockPlatformTest_RandomizedTimeout_Test {
                                 _of: std::marker::PhantomData,
                             },
                             220,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1511,11 +1513,15 @@ pub static MemoryMeasurementWithMockPlatformTest_RandomizedTimeout_Test_test_inf
 
 pub unsafe fn start_MemoryMeasurementWithMockPlatformTest_RandomizedTimeout_Test_test_info_() {
     *MemoryMeasurementWithMockPlatformTest_RandomizedTimeout_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_977c);
-        string::ctor_0(t_1.p(), c"MemoryMeasurementWithMockPlatformTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"MemoryMeasurementWithMockPlatformTest".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RandomizedTimeout".as_ptr(),
@@ -1525,7 +1531,7 @@ pub unsafe fn start_MemoryMeasurementWithMockPlatformTest_RandomizedTimeout_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1537,11 +1543,11 @@ pub unsafe fn start_MemoryMeasurementWithMockPlatformTest_RandomizedTimeout_Test
                 t_2.live()
             },
             GetTypeId_1301(),
-            SuiteApiResolver::<WithIsolateScopeMixin_daf8>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_2e3c::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(),
                 215,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_daf8>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_2e3c::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(),
                 215,
             ),
@@ -1560,14 +1566,16 @@ pub unsafe fn start_MemoryMeasurementWithMockPlatformTest_RandomizedTimeout_Test
 impl MemoryMeasurementWithMockPlatformTest_RandomizedTimeout_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_daf8::v8_dtor_918f5(this as *mut WithIsolateScopeMixin_daf8);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_TestWithPlatform>>::v8_dtor_918f5(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_TestWithPlatform>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MemoryMeasurementWithMockPlatformTest_LazyMemoryMeasurement_Test {
-    pub base: WithIsolateScopeMixin_daf8,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -1604,7 +1612,9 @@ pub static MemoryMeasurementWithMockPlatformTest_LazyMemoryMeasurement_Test_VTAB
 impl MemoryMeasurementWithMockPlatformTest_LazyMemoryMeasurement_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_daf8::v8_ctor_61267(this as *mut WithIsolateScopeMixin_daf8);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_TestWithPlatform>>::v8_ctor_61267(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const MemoryMeasurementWithMockPlatformTest_LazyMemoryMeasurement_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -1612,8 +1622,8 @@ impl MemoryMeasurementWithMockPlatformTest_LazyMemoryMeasurement_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         Isolate::MeasureMemory(
-            WithIsolateMixin::<WithMockPlatformMixin_TestWithPlatform, 0>::v8_isolate(
-                this as *const WithIsolateMixin<WithMockPlatformMixin_TestWithPlatform, 0>,
+            <WithIsolateMixin<WithMockPlatformMixin_TestWithPlatform>>::v8_isolate(
+                this as *const WithIsolateMixin<WithMockPlatformMixin_TestWithPlatform>,
             ),
             __Cr_unique_ptr_MeasureMemoryDelegate_1f441::__Cr_new_T_192_5224d::<MockMeasureMemoryDelegate>(
                 &mut rt::scoped(make_unique_T_712::<MockMeasureMemoryDelegate>(MockMeasureMemoryDelegate::new())).0,
@@ -1633,7 +1643,7 @@ impl MemoryMeasurementWithMockPlatformTest_LazyMemoryMeasurement_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1646,7 +1656,7 @@ impl MemoryMeasurementWithMockPlatformTest_LazyMemoryMeasurement_Test {
                             _of: std::marker::PhantomData,
                         },
                         230,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1669,11 +1679,15 @@ pub static MemoryMeasurementWithMockPlatformTest_LazyMemoryMeasurement_Test_test
 
 pub unsafe fn start_MemoryMeasurementWithMockPlatformTest_LazyMemoryMeasurement_Test_test_info_() {
     *MemoryMeasurementWithMockPlatformTest_LazyMemoryMeasurement_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0405);
-        string::ctor_0(t_1.p(), c"MemoryMeasurementWithMockPlatformTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"MemoryMeasurementWithMockPlatformTest".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LazyMemoryMeasurement".as_ptr(),
@@ -1683,7 +1697,7 @@ pub unsafe fn start_MemoryMeasurementWithMockPlatformTest_LazyMemoryMeasurement_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1695,11 +1709,11 @@ pub unsafe fn start_MemoryMeasurementWithMockPlatformTest_LazyMemoryMeasurement_
                 t_2.live()
             },
             GetTypeId_1301(),
-            SuiteApiResolver::<WithIsolateScopeMixin_daf8>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_2e3c::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(),
                 227,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_daf8>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_2e3c::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(),
                 227,
             ),
@@ -1718,7 +1732,9 @@ pub unsafe fn start_MemoryMeasurementWithMockPlatformTest_LazyMemoryMeasurement_
 impl MemoryMeasurementWithMockPlatformTest_LazyMemoryMeasurement_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_daf8::v8_dtor_918f5(this as *mut WithIsolateScopeMixin_daf8);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_TestWithPlatform>>::v8_dtor_918f5(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_TestWithPlatform>>,
+        );
     }
 }
 
@@ -1780,7 +1796,7 @@ impl MemoryMeasurementTest_PartiallyInitializedJSFunction_Test {
         // 1. Start simulating deserialization.
         crate::src::execution::isolate::Isolate::RegisterDeserializerStarted(isolate);
         // 2. Set the context field to the uninitialized sentinel.
-        TaggedField_Object_20::store_Tagged_Object::<20>(
+        <TaggedField<Object, 20>>::store_Tagged_Object::<20>(
             js_function.internal_op_deref_const_a21ff().base,
             Tagged_Object::new_TaggedImpl_1_usize(Smi::uninitialized_deserialization_value().base),
         );
@@ -1799,7 +1815,7 @@ impl MemoryMeasurementTest_PartiallyInitializedJSFunction_Test {
             this as *mut WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
         );
         // 4. Restore the value and complete deserialization.
-        TaggedField_Object_20::store_Tagged_Object::<20>(
+        <TaggedField<Object, 20>>::store_Tagged_Object::<20>(
             js_function.internal_op_deref_const_a21ff().base,
             Tagged_Object::new_TaggedImpl_1_usize(context.internal_op_deref_const_a21ff().base.base),
         );
@@ -1812,14 +1828,14 @@ pub static MemoryMeasurementTest_PartiallyInitializedJSFunction_Test_test_info_:
 
 pub unsafe fn start_MemoryMeasurementTest_PartiallyInitializedJSFunction_Test_test_info_() {
     *MemoryMeasurementTest_PartiallyInitializedJSFunction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1d6c_71d6c);
-        string::ctor_0(t_1.p(), c"MemoryMeasurementTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MemoryMeasurementTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"PartiallyInitializedJSFunction".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 233);
             t_2.live()
@@ -1910,7 +1926,7 @@ impl MemoryMeasurementTest_PartiallyInitializedContext_Test {
         // 1. Start simulating deserialization.
         crate::src::execution::isolate::Isolate::RegisterDeserializerStarted(isolate);
         // 2. Set the native context field to the uninitialized sentinel.
-        TaggedField_Object_20::store_Tagged_Object::<20>(
+        <TaggedField<Object, 20>>::store_Tagged_Object::<20>(
             map.internal_op_deref_const_a21ff().base,
             Tagged_Object::new_TaggedImpl_1_usize(Smi::uninitialized_deserialization_value().base),
         );
@@ -1929,7 +1945,7 @@ impl MemoryMeasurementTest_PartiallyInitializedContext_Test {
             this as *mut WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
         );
         // 4. Restore the value and complete deserialization.
-        TaggedField_Object_20::store_Tagged_Object::<20>(
+        <TaggedField<Object, 20>>::store_Tagged_Object::<20>(
             map.internal_op_deref_const_a21ff().base,
             Tagged_Object::new_TaggedImpl_1_usize(saved_native_context.internal_op_deref_const_a21ff().base.base),
         );
@@ -1942,14 +1958,14 @@ pub static MemoryMeasurementTest_PartiallyInitializedContext_Test_test_info_: rt
 
 pub unsafe fn start_MemoryMeasurementTest_PartiallyInitializedContext_Test_test_info_() {
     *MemoryMeasurementTest_PartiallyInitializedContext_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e1da);
-        string::ctor_0(t_1.p(), c"MemoryMeasurementTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MemoryMeasurementTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"PartiallyInitializedContext".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/memory-measurement-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 256);
             t_2.live()

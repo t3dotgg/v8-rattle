@@ -22,7 +22,7 @@ pub unsafe fn BignumDtoa(
     v: f64,
     mode: BignumDtoaMode,
     requested_digits: i32,
-    buffer: __Cr_span_af3c9<i8, *mut i8>,
+    buffer: __Cr_span_af3c9<i8>,
     length: *mut i32,
     decimal_point: *mut i32,
 ) {
@@ -101,7 +101,7 @@ pub unsafe fn GenerateShortestDigits(
     delta_minus: *mut Bignum,
     mut delta_plus: *mut Bignum,
     is_even: bool,
-    buffer: __Cr_span_af3c9<i8, *mut i8>,
+    buffer: __Cr_span_af3c9<i8>,
     length: *mut i32,
 ) {
     // Small optimization: if delta_minus and delta_plus are the same just reuse
@@ -203,7 +203,7 @@ pub unsafe fn GenerateCountedDigits(
     decimal_point: *mut i32,
     numerator: *mut Bignum,
     denominator: *mut Bignum,
-    buffer: __Cr_span_af3c9<i8, *mut i8>,
+    buffer: __Cr_span_af3c9<i8>,
     length: *mut i32,
 ) {
     for i in 0..count.wrapping_sub(1) {
@@ -251,7 +251,7 @@ pub unsafe fn BignumToFixed(
     decimal_point: *mut i32,
     numerator: *mut Bignum,
     denominator: *mut Bignum,
-    buffer: __Cr_span_af3c9<i8, *mut i8>,
+    buffer: __Cr_span_af3c9<i8>,
     length: *mut i32,
 ) {
     // Note that we have to look at more than just the requested_digits, since

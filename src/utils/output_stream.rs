@@ -9,7 +9,7 @@ use crate::include::v8_profiler::{HeapStatsUpdate, OutputStream, OutputStream_Wr
 use crate::lib::fstream::ofstream;
 use crate::lib::ios::ios_base;
 use crate::lib::sstream::stringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 
 impl FileOutputStream {
     pub unsafe fn WriteAsciiChunk(this: *mut Self, data: *mut i8, size: i32) -> OutputStream_WriteResult {
@@ -26,7 +26,9 @@ impl StringOutputStream {
         OutputStream::kContinue
     }
 
-    pub unsafe fn str_(ret: *mut string, this: *mut Self) { stringstream::str__const(ret, &raw const (*this).os_); }
+    pub unsafe fn str_(ret: *mut basic_string<i8>, this: *mut Self) {
+        stringstream::str__const(ret, &raw const (*this).os_);
+    }
 }
 
 #[repr(C)]

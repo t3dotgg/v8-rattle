@@ -170,10 +170,9 @@ pub unsafe fn __RT_impl_Runtime_ToBigInt(args: Arguments<0>, isolate: *mut Isola
     let _scope = rt::scoped(HandleScope::new(isolate));
     let x = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(0));
     let mut result = DirectHandle::<BigInt>::new();
-    let isolate_2 = isolate;
     if !BigInt::FromObject_DirectHandle(isolate, x).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
@@ -189,7 +188,6 @@ pub unsafe fn __RT_impl_Runtime_ToBigIntConvertNumber(args: Arguments<0>, isolat
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut x = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(0));
     if IsJSReceiver(x.internal_op_deref_const_1a7e3()) {
-        let isolate_2 = isolate;
         if !JSReceiver::ToPrimitive_DirectHandle(
             isolate,
             internal_Cast_T_SourceLocation_520_cef79::<Object, JSReceiver>(x, SourceLocation::CurrentIfDebug()),
@@ -198,25 +196,23 @@ pub unsafe fn __RT_impl_Runtime_ToBigIntConvertNumber(args: Arguments<0>, isolat
         .internal_To_T_const_289_0bbc7(&raw mut x)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
     }
     if IsNumber(x.internal_op_deref_const_1a7e3()) {
         let mut result = Handle::<BigInt>::new();
-        let isolate_3 = isolate;
         if !BigInt::FromNumber(isolate, x).internal_To_T_const_80_722a3(&raw mut result) {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
         Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_a21ff().base.base)
     } else {
         let mut result_2 = DirectHandle::<BigInt>::new();
-        let isolate_4 = isolate;
         if !BigInt::FromObject_DirectHandle(isolate, x).internal_To_T_const_289_0bbc7(&raw mut result_2) {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
         Tagged_Object::new_TaggedImpl_1_usize(result_2.internal_op_deref_const_6bcd5().base.base)
@@ -234,11 +230,10 @@ pub unsafe fn __RT_impl_Runtime_BigIntExponentiate(args: Arguments<0>, isolate: 
     let left_obj = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(0));
     let right_obj = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(1));
     if !IsBigInt(left_obj.internal_op_deref_const_1a7e3()) || !IsBigInt(right_obj.internal_op_deref_const_1a7e3()) {
-        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kBigIntMixedTypes)
+                Factory::NewTypeError(Isolate::factory(isolate), message_template::kBigIntMixedTypes)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -250,10 +245,9 @@ pub unsafe fn __RT_impl_Runtime_BigIntExponentiate(args: Arguments<0>, isolate: 
     let left = internal_Cast_T_SourceLocation_520_cef79::<Object, BigInt>(left_obj, SourceLocation::CurrentIfDebug());
     let right = internal_Cast_T_SourceLocation_520_cef79::<Object, BigInt>(right_obj, SourceLocation::CurrentIfDebug());
     let mut result = DirectHandle::<BigInt>::new();
-    let isolate_3 = isolate;
     if !BigInt::Exponentiate(isolate, left, right).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
@@ -278,10 +272,9 @@ pub unsafe fn __RT_impl_Runtime_BigIntUnaryOp(args: Arguments<0>, isolate: *mut 
         _ => rt::fatal!(V8_Fatal, c"unreachable code"),
     };
     let mut result_2 = DirectHandle::<BigInt>::new();
-    let isolate_2 = isolate;
     if !result.internal_To_T_const_289_0bbc7(&raw mut result_2) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(result_2.internal_op_deref_const_6bcd5().base.base)

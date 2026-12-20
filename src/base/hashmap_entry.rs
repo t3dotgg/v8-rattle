@@ -10,7 +10,7 @@ use crate::src::base::flags::Flags;
 use crate::src::handles::handles::Handle;
 use crate::src::objects::name::Name;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::objects::union::Union_Map_PropertyCell_1f90;
 
 /// Marker type for hashmaps without a value (i.e. hashsets). These won't
@@ -65,10 +65,10 @@ impl<Key: Copy, T: Copy> TemplateHashMapEntry<Key, *mut T> {
 
 pub type TemplateHashMapEntry_Handle_Name_i32 = TemplateHashMapEntry<Handle<Name>, i32>;
 
-pub type TemplateHashMapEntry_d008 = TemplateHashMapEntry<Handle<Union_Map_PropertyCell_1f90>, Flags<u32, u32>>;
+pub type TemplateHashMapEntry_d008 = TemplateHashMapEntry<Handle<Union_Map_PropertyCell_1f90>, Flags<u32>>;
 
 pub type TemplateHashMapEntry_Tagged_SharedFunctionInfo_u32 =
-    TemplateHashMapEntry<internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>, u32>;
+    TemplateHashMapEntry<internal_Tagged_c3d49<SharedFunctionInfo>, u32>;
 
 impl<Key: Copy, Value: Copy> TemplateHashMapEntry<Key, Value> {
     #[inline]

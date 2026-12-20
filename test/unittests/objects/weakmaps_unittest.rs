@@ -39,7 +39,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_9f57, unique_ptr_f238, unique_ptr_ff49,
 };
 use crate::lib::__utility::pair::{pair_Handle_Object_ptr_i32, pair_Persistent_Value_ptr_i32};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::opaque::GCEpochTag;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_i32_T_443_64a3b};
@@ -325,14 +325,14 @@ pub static WeakMapsTest_Weakness_Test_test_info_: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_WeakMapsTest_Weakness_Test_test_info_() {
     *WeakMapsTest_Weakness_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_741e);
-        string::ctor_0(t_1.p(), c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"Weakness".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 58);
             t_2.live()
@@ -538,14 +538,14 @@ pub static WeakMapsTest_Shrinking_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_WeakMapsTest_Shrinking_Test_test_info_() {
     *WeakMapsTest_Shrinking_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9f57);
-        string::ctor_0(t_1.p(), c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"Shrinking".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 132);
             t_2.live()
@@ -564,7 +564,7 @@ impl WeakMapsTest_Shrinking_Test {
 }
 
 pub unsafe fn EphemeronHashTableContainsKey(
-    table: internal_Tagged_c3d49<EphemeronHashTable, Tagged_HeapObject>,
+    table: internal_Tagged_c3d49<EphemeronHashTable>,
     key: Tagged_HeapObject,
 ) -> bool {
     let mut range_1 = HashTableBase::IterateEntries(table.op_arrow() as *const HashTableBase);
@@ -747,14 +747,14 @@ pub static WeakMapsTest_WeakMapPromotionMarkCompact_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_WeakMapsTest_WeakMapPromotionMarkCompact_Test_test_info_() {
     *WeakMapsTest_WeakMapPromotionMarkCompact_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8b5e);
-        string::ctor_0(t_1.p(), c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"WeakMapPromotionMarkCompact".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 183);
             t_2.live()
@@ -948,14 +948,14 @@ pub static WeakMapsTest_WeakMapScavenge_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_WeakMapsTest_WeakMapScavenge_Test_test_info_() {
     *WeakMapsTest_WeakMapScavenge_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_72fc);
-        string::ctor_0(t_1.p(), c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"WeakMapScavenge".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 217);
             t_2.live()
@@ -1100,14 +1100,14 @@ pub static WeakMapsTest_Regress2060a_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_WeakMapsTest_Regress2060a_Test_test_info_() {
     *WeakMapsTest_Regress2060a_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_93b2);
-        string::ctor_0(t_1.p(), c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"Regress2060a".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 261);
             t_2.live()
@@ -1258,14 +1258,14 @@ pub static WeakMapsTest_Regress2060b_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_WeakMapsTest_Regress2060b_Test_test_info_() {
     *WeakMapsTest_Regress2060b_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ff49);
-        string::ctor_0(t_1.p(), c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"Regress2060b".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 299);
             t_2.live()
@@ -1354,14 +1354,14 @@ pub static WeakMapsTest_Regress399527_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_WeakMapsTest_Regress399527_Test_test_info_() {
     *WeakMapsTest_Regress399527_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f238);
-        string::ctor_0(t_1.p(), c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"Regress399527".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 341);
             t_2.live()
@@ -1533,14 +1533,14 @@ pub static WeakMapsTest_WeakMapsWithChainedEntries_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_WeakMapsTest_WeakMapsWithChainedEntries_Test_test_info_() {
     *WeakMapsTest_WeakMapsWithChainedEntries_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_775e);
-        string::ctor_0(t_1.p(), c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"WeakMapsWithChainedEntries".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 357);
             t_2.live()

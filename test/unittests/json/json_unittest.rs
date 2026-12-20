@@ -20,19 +20,18 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_ScriptOrigin_1};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__tree::{__tree_const_iterator_6732, __tree_node_40e4};
-use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417};
+use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_const_iterator_6732};
+use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair_const_string_Value};
 use crate::lib::__vector::vector::__Cr_vector_Value_e452e;
 use crate::lib::json::value::{Value, arrayValue, nullValue, objectValue};
 use crate::lib::json::writer::{StreamWriterBuilder, StreamWriter_Factory};
 use crate::lib::map::{__Cr_op_ne_T_T_02a41, __map_const_iterator, map_string_Value};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::random::bit_gen_ref::BitGenRef;
+use crate::opaque::__value_type_string_Value;
 use crate::src::flags::flags::{FlagValue, v8_flags};
-use crate::test_::unittests::test_utils::{
-    WithContextMixin, WithDefaultPlatformMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithContextMixin, WithDefaultPlatformMixin};
 use crate::third_party::fuzztest::src::fuzztest::domain_core::{
     Arbitrary_bool, Arbitrary_f64, Arbitrary_string, ContainerOf_vector_Value_Domain_Value, DomainBuilder, Just_Value,
     MapOf_b569, Map_Lambda_ArbitraryImpl_bool, Map_Lambda_ArbitraryImpl_f64, Map_Lambda_ArbitraryImpl_string,
@@ -42,11 +41,12 @@ use crate::third_party::fuzztest::src::fuzztest::googletest_fixture_adapter::{
     GoogleTestFixtureAdapter_TestWithContext_c75b, GoogleTestFixtureAdapter_TestWithContext_c75b_vtable,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::AggregateOfImpl_22b7;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_impl::{
     ArbitraryImpl_bool, ArbitraryImpl_f64, ArbitraryImpl_string,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::{
-    AssociativeContainerOfImpl_map_string_Value_0029, SequenceContainerOfImpl_vector_Value_Domain_Value,
+    AssociativeContainerOfImpl, SequenceContainerOfImpl_vector_Value_Domain_Value,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::Domain;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::{
@@ -72,7 +72,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{Tes
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSONTest {
-    pub base_TestWithContext: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base_TestWithContext: WithContextMixin<TestWithIsolate>,
     pub context_: Local<Context>,
     pub isolate_: *mut Isolate,
     pub base_PerFuzzTestFixture: PerFuzzTestFixture,
@@ -215,13 +215,10 @@ impl JSONTest {
         );
         *(this as *mut *const rt::Table) = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(3);
-        (*this).context_ =
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>);
-        (*this).isolate_ = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        (*this).context_ = WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+            this as *const WithContextMixin<TestWithIsolate>,
         );
+        (*this).isolate_ = TestWithIsolate::isolate(this as *const TestWithIsolate);
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).expose_gc, true);
         let _isolate_scope = rt::scoped(Isolate_Scope::new((*this).isolate_));
         let _handle_scope = rt::scoped(HandleScope::new((*this).isolate_));
@@ -270,19 +267,27 @@ pub unsafe fn ToJsonArray(ret: *mut Value, vec: *const __Cr_vector_Value_e452e) 
 pub unsafe fn ToJsonObject(ret: *mut Value, map: *const map_string_Value) {
     ctor_ValueType(ret, objectValue);
     let _result = rt::guard(ret);
-    let mut begin_1 = map_string_Value::begin_const::<__tree_node_40e4>(map);
-    let end_1 = map_string_Value::end_const::<__tree_node_40e4>(map);
-    while __Cr_op_ne_T_T_02a41::<string, Value, __tree_node_40e4>(begin_1, end_1) {
+    let mut begin_1 = map_string_Value::begin_const::<
+        __Cr___tree_node_c55ed<__value_type_string_Value, pair_const_string_Value>,
+    >(map);
+    let end_1 =
+        map_string_Value::end_const::<__Cr___tree_node_c55ed<__value_type_string_Value, pair_const_string_Value>>(map);
+    while __Cr_op_ne_T_T_02a41::<
+        basic_string<i8>,
+        Value,
+        __Cr___tree_node_c55ed<__value_type_string_Value, pair_const_string_Value>,
+    >(begin_1, end_1)
+    {
         let parts = __map_const_iterator::<__tree_const_iterator_6732>::__Cr_op_deref_const_ff0ab(&raw const begin_1);
-        let key = __Cr_get_T_604_b0417::<string, Value>(parts);
-        let val = __Cr_get_T_604_94f2d::<string, Value>(parts);
+        let key = __Cr_get_T_604_b0417::<basic_string<i8>, Value>(parts);
+        let val = __Cr_get_T_604_94f2d::<basic_string<i8>, Value>(parts);
         Json_op_assign_Value_ref_03fea(op_index_string_ref(ret, key), val);
         __map_const_iterator::<__tree_const_iterator_6732>::op_inc(&raw mut begin_1);
     }
     core::mem::forget(_result);
 }
 
-pub unsafe fn ToJsonString(ret: *mut string, val: *const Value) {
+pub unsafe fn ToJsonString(ret: *mut basic_string<i8>, val: *const Value) {
     rt::local!(wbuilder, StreamWriterBuilder);
     Json_ctor_ec907(wbuilder);
     let _wbuilder = rt::guard(wbuilder);
@@ -294,7 +299,7 @@ pub unsafe fn ToJsonString(ret: *mut string, val: *const Value) {
 pub unsafe fn JustJsonNullPtr(ret: *mut Domain<Value>) {
     *ret = {
         rt::temp!(t_2, Value);
-        rt::temp!(t_1, ElementOfImpl<Value, __Cr_vector_Value_e452e>);
+        rt::temp!(t_1, ElementOfImpl<Value>);
         Just_Value(t_1.p(), {
             ctor_ValueType(t_2.p(), nullValue);
             t_2.live()
@@ -341,7 +346,7 @@ pub unsafe fn ArbitraryJsonPrimitive_string(ret: *mut Domain<Value>) {
         rt::temp!(t_1, MapImpl_Lambda_ArbitraryImpl_string);
         Map_Lambda_ArbitraryImpl_string(
             t_1.p(),
-            ArbitraryJsonPrimitive_Lambda::<string> { _empty: 0, _of: std::marker::PhantomData },
+            ArbitraryJsonPrimitive_Lambda::<basic_string<i8>> { _empty: 0, _of: std::marker::PhantomData },
             {
                 Arbitrary_string(t_2.p());
                 t_2.live()
@@ -358,9 +363,9 @@ pub struct ArbitraryJsonPrimitive_Lambda<T> {
     pub _of: std::marker::PhantomData<T>,
 }
 
-impl ArbitraryJsonPrimitive_Lambda<string> {
+impl ArbitraryJsonPrimitive_Lambda<basic_string<i8>> {
     #[inline]
-    pub unsafe fn call_string_ref(ret: *mut Value, this: *const Self, val: *const string) {
+    pub unsafe fn call_string_ref(ret: *mut Value, this: *const Self, val: *const basic_string<i8>) {
         Json_ctor_string_ref(ret, val);
     }
 }
@@ -435,7 +440,7 @@ pub unsafe fn ArbitraryJson(ret: *mut Domain<Value>) {
         });
     }
     let _array_domain = rt::guard(array_domain);
-    rt::local!(json_object, AssociativeContainerOfImpl_map_string_Value_0029);
+    rt::local!(json_object, AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>);
     {
         rt::temp!(t_3, ArbitraryImpl_string);
         rt::temp!(t_4, Domain<Value>);
@@ -456,9 +461,9 @@ pub unsafe fn ArbitraryJson(ret: *mut Domain<Value>) {
     let _json_object = rt::guard(json_object);
     rt::local!(object_domain, MapImpl_fn_9d1d);
     {
-        rt::temp!(t_5, AssociativeContainerOfImpl_map_string_Value_0029);
+        rt::temp!(t_5, AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>);
         Map_fn_0f0b(object_domain, Some(ToJsonObject), {
-            AssociativeContainerOfImpl_map_string_Value_0029::internal_ctor_AssociativeContainerOfImpl_map_string_Value_002_27ecd(t_5.p(), json_object);
+            <AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>>::internal_ctor_AssociativeContainerOfImpl_map_string_Value_002_27ecd(t_5.p(), json_object);
             t_5.live()
         });
     }
@@ -514,14 +519,14 @@ pub unsafe fn ArbitraryJson(ret: *mut Domain<Value>) {
 impl JSONTest {
     // Fuzz tests.
 
-    pub unsafe fn ParseValidJsonP(this: *mut Self, input: *const string) {
+    pub unsafe fn ParseValidJsonP(this: *mut Self, input: *const basic_string<i8>) {
         let mut source = Local::<String_>::new();
         if !MaybeLocal::<String_>::v8_ToLocal_T_const_756_2b9e9(
             &String_::NewFromUtf8(
                 (*this).isolate_,
-                string::__Cr_c_str_const_e0295(input),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(input),
                 new_string_type::kNormal,
-                string::__Cr_size_const_a6eef(input) as i32,
+                <basic_string<i8>>::__Cr_size_const_a6eef(input) as i32,
             ),
             &raw mut source,
         ) {
@@ -541,9 +546,9 @@ pub static fuzztest_reg___JSONTest___ParseValidJsonP: rt::Global<RegistrationTok
 
 pub unsafe fn start_fuzztest_reg___JSONTest___ParseValidJsonP() {
     _ = {
-        rt::temp!(t_3, string);
-        rt::temp!(t_4, string);
-        rt::temp!(t_5, string);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_4, basic_string<i8>);
+        rt::temp!(t_5, basic_string<i8>);
         rt::temp!(t_2, Registration_JSONTest_member_0a94);
         rt::temp!(t_7, Domain<Value>);
         rt::temp!(t_6, MapImpl_fn_Domain_Value);
@@ -552,18 +557,22 @@ pub unsafe fn start_fuzztest_reg___JSONTest___ParseValidJsonP() {
             Registration_JSONTest_member_0a94::WithDomains_MapImpl_fn_Domain_Value(
                 t_1.p(),
                 {
-                    GetRegistrationWithFixture::<JSONTest, internal_DefaultRegistrationBase_47789<string>>(
+                    GetRegistrationWithFixture::<JSONTest, internal_DefaultRegistrationBase_47789<basic_string<i8>>>(
                         t_2.p(),
                         {
-                            string::ctor_0(t_3.p(), c"JSONTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(t_3.p(), c"JSONTest".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_3.live()
                         },
                         {
-                            string::ctor_0(t_4.p(), c"ParseValidJsonP".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(
+                                t_4.p(),
+                                c"ParseValidJsonP".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             t_4.live()
                         },
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_5.p(),
                                 c"../../test/unittests/json/json-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -571,7 +580,9 @@ pub unsafe fn start_fuzztest_reg___JSONTest___ParseValidJsonP() {
                             t_5.live()
                         },
                         105,
-                        rt::MemberFn::new(JSONTest::ParseValidJsonP as unsafe fn(*mut JSONTest, *const string)),
+                        rt::MemberFn::new(
+                            JSONTest::ParseValidJsonP as unsafe fn(*mut JSONTest, *const basic_string<i8>),
+                        ),
                     );
                     t_2.live()
                 },

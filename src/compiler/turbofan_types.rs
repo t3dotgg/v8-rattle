@@ -11,7 +11,7 @@ use crate::copies::lib::__ostream::basic_ostream::{
 use crate::include::v8_internal::SmiValuesAre31Bits;
 use crate::lib::__math::traits::isnan_f64;
 use crate::lib::ios::ios_base;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::bits::SignedAddOverflow32;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::common::globals::allocation_type;
@@ -1771,7 +1771,7 @@ impl Type {
         } else if (*this).IsWasm() {
             {
                 let mut t_2 = rt::room!(TypeInModule);
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(os, c"Wasm:".as_ptr()), {
                     ValueTypeBase::name(t_1.p(), {
                         t_2 = Self::AsWasm(this);
@@ -1968,100 +1968,87 @@ impl BitsetType {
     pub const kHole: BitsetType_Enum = 1 << 33;
     pub const kStringWrapper: BitsetType_Enum = 1 << 34;
     pub const kTypedArray: BitsetType_Enum = 1 << 35;
-    pub const kSigned31: BitsetType_Enum = BitsetType::kUnsigned30 | BitsetType::kNegative31;
-    pub const kSigned32: BitsetType_Enum =
-        BitsetType::kSigned31 | BitsetType::kOtherUnsigned31 | BitsetType::kOtherSigned32;
-    pub const kSigned32OrMinusZero: BitsetType_Enum = BitsetType::kSigned32 | BitsetType::kMinusZero;
-    pub const kSigned32OrMinusZeroOrNaN: BitsetType_Enum =
-        BitsetType::kSigned32 | BitsetType::kMinusZero | BitsetType::kNaN;
-    pub const kNegative32: BitsetType_Enum = BitsetType::kNegative31 | BitsetType::kOtherSigned32;
-    pub const kUnsigned31: BitsetType_Enum = BitsetType::kUnsigned30 | BitsetType::kOtherUnsigned31;
-    pub const kUnsigned32: BitsetType_Enum =
-        BitsetType::kUnsigned30 | BitsetType::kOtherUnsigned31 | BitsetType::kOtherUnsigned32;
-    pub const kUnsigned32OrMinusZero: BitsetType_Enum = BitsetType::kUnsigned32 | BitsetType::kMinusZero;
-    pub const kUnsigned32OrMinusZeroOrNaN: BitsetType_Enum =
-        BitsetType::kUnsigned32 | BitsetType::kMinusZero | BitsetType::kNaN;
-    pub const kIntegral32: BitsetType_Enum = BitsetType::kSigned32 | BitsetType::kUnsigned32;
-    pub const kIntegral32OrMinusZero: BitsetType_Enum = BitsetType::kIntegral32 | BitsetType::kMinusZero;
-    pub const kIntegral32OrMinusZeroOrNaN: BitsetType_Enum = BitsetType::kIntegral32OrMinusZero | BitsetType::kNaN;
-    pub const kPlainNumber: BitsetType_Enum = BitsetType::kIntegral32 | BitsetType::kOtherNumber;
-    pub const kOrderedNumber: BitsetType_Enum = BitsetType::kPlainNumber | BitsetType::kMinusZero;
-    pub const kMinusZeroOrNaN: BitsetType_Enum = BitsetType::kMinusZero | BitsetType::kNaN;
-    pub const kNumber: BitsetType_Enum = BitsetType::kOrderedNumber | BitsetType::kNaN;
-    pub const kSignedBigInt64: BitsetType_Enum = BitsetType::kUnsignedBigInt63 | BitsetType::kNegativeBigInt63;
-    pub const kUnsignedBigInt64: BitsetType_Enum = BitsetType::kUnsignedBigInt63 | BitsetType::kOtherUnsignedBigInt64;
-    pub const kBigInt: BitsetType_Enum =
-        BitsetType::kSignedBigInt64 | BitsetType::kOtherUnsignedBigInt64 | BitsetType::kOtherBigInt;
-    pub const kNumeric: BitsetType_Enum = BitsetType::kNumber | BitsetType::kBigInt;
-    pub const kString: BitsetType_Enum = BitsetType::kInternalizedString | BitsetType::kOtherString;
-    pub const kStringOrStringWrapper: BitsetType_Enum = BitsetType::kString | BitsetType::kStringWrapper;
-    pub const kUniqueName: BitsetType_Enum = BitsetType::kSymbol | BitsetType::kInternalizedString;
-    pub const kName: BitsetType_Enum = BitsetType::kSymbol | BitsetType::kString;
-    pub const kInternalizedStringOrNull: BitsetType_Enum = BitsetType::kInternalizedString | BitsetType::kNull;
-    pub const kBooleanOrNumber: BitsetType_Enum = BitsetType::kBoolean | BitsetType::kNumber;
-    pub const kBooleanOrNullOrNumber: BitsetType_Enum = BitsetType::kBooleanOrNumber | BitsetType::kNull;
-    pub const kBooleanOrNullOrUndefined: BitsetType_Enum =
-        BitsetType::kBoolean | BitsetType::kNull | BitsetType::kUndefined;
-    pub const kNullOrNumber: BitsetType_Enum = BitsetType::kNull | BitsetType::kNumber;
-    pub const kNullOrUndefined: BitsetType_Enum = BitsetType::kNull | BitsetType::kUndefined;
-    pub const kUndetectable: BitsetType_Enum = BitsetType::kNullOrUndefined | BitsetType::kOtherUndetectable;
-    pub const kNumberOrHole: BitsetType_Enum = BitsetType::kNumber | BitsetType::kHole;
-    pub const kNumberOrOddball: BitsetType_Enum = BitsetType::kNumber | BitsetType::kBooleanOrNullOrUndefined;
-    pub const kNumberOrOddballOrHole: BitsetType_Enum = BitsetType::kNumberOrOddball | BitsetType::kHole;
-    pub const kNumericOrString: BitsetType_Enum = BitsetType::kNumeric | BitsetType::kString;
-    pub const kNumberOrUndefined: BitsetType_Enum = BitsetType::kNumber | BitsetType::kUndefined;
-    pub const kNumberOrUndefinedOrHole: BitsetType_Enum = BitsetType::kNumberOrUndefined | BitsetType::kHole;
+    pub const kSigned31: BitsetType_Enum = Self::kUnsigned30 | Self::kNegative31;
+    pub const kSigned32: BitsetType_Enum = Self::kSigned31 | Self::kOtherUnsigned31 | Self::kOtherSigned32;
+    pub const kSigned32OrMinusZero: BitsetType_Enum = Self::kSigned32 | Self::kMinusZero;
+    pub const kSigned32OrMinusZeroOrNaN: BitsetType_Enum = Self::kSigned32 | Self::kMinusZero | Self::kNaN;
+    pub const kNegative32: BitsetType_Enum = Self::kNegative31 | Self::kOtherSigned32;
+    pub const kUnsigned31: BitsetType_Enum = Self::kUnsigned30 | Self::kOtherUnsigned31;
+    pub const kUnsigned32: BitsetType_Enum = Self::kUnsigned30 | Self::kOtherUnsigned31 | Self::kOtherUnsigned32;
+    pub const kUnsigned32OrMinusZero: BitsetType_Enum = Self::kUnsigned32 | Self::kMinusZero;
+    pub const kUnsigned32OrMinusZeroOrNaN: BitsetType_Enum = Self::kUnsigned32 | Self::kMinusZero | Self::kNaN;
+    pub const kIntegral32: BitsetType_Enum = Self::kSigned32 | Self::kUnsigned32;
+    pub const kIntegral32OrMinusZero: BitsetType_Enum = Self::kIntegral32 | Self::kMinusZero;
+    pub const kIntegral32OrMinusZeroOrNaN: BitsetType_Enum = Self::kIntegral32OrMinusZero | Self::kNaN;
+    pub const kPlainNumber: BitsetType_Enum = Self::kIntegral32 | Self::kOtherNumber;
+    pub const kOrderedNumber: BitsetType_Enum = Self::kPlainNumber | Self::kMinusZero;
+    pub const kMinusZeroOrNaN: BitsetType_Enum = Self::kMinusZero | Self::kNaN;
+    pub const kNumber: BitsetType_Enum = Self::kOrderedNumber | Self::kNaN;
+    pub const kSignedBigInt64: BitsetType_Enum = Self::kUnsignedBigInt63 | Self::kNegativeBigInt63;
+    pub const kUnsignedBigInt64: BitsetType_Enum = Self::kUnsignedBigInt63 | Self::kOtherUnsignedBigInt64;
+    pub const kBigInt: BitsetType_Enum = Self::kSignedBigInt64 | Self::kOtherUnsignedBigInt64 | Self::kOtherBigInt;
+    pub const kNumeric: BitsetType_Enum = Self::kNumber | Self::kBigInt;
+    pub const kString: BitsetType_Enum = Self::kInternalizedString | Self::kOtherString;
+    pub const kStringOrStringWrapper: BitsetType_Enum = Self::kString | Self::kStringWrapper;
+    pub const kUniqueName: BitsetType_Enum = Self::kSymbol | Self::kInternalizedString;
+    pub const kName: BitsetType_Enum = Self::kSymbol | Self::kString;
+    pub const kInternalizedStringOrNull: BitsetType_Enum = Self::kInternalizedString | Self::kNull;
+    pub const kBooleanOrNumber: BitsetType_Enum = Self::kBoolean | Self::kNumber;
+    pub const kBooleanOrNullOrNumber: BitsetType_Enum = Self::kBooleanOrNumber | Self::kNull;
+    pub const kBooleanOrNullOrUndefined: BitsetType_Enum = Self::kBoolean | Self::kNull | Self::kUndefined;
+    pub const kNullOrNumber: BitsetType_Enum = Self::kNull | Self::kNumber;
+    pub const kNullOrUndefined: BitsetType_Enum = Self::kNull | Self::kUndefined;
+    pub const kUndetectable: BitsetType_Enum = Self::kNullOrUndefined | Self::kOtherUndetectable;
+    pub const kNumberOrHole: BitsetType_Enum = Self::kNumber | Self::kHole;
+    pub const kNumberOrOddball: BitsetType_Enum = Self::kNumber | Self::kBooleanOrNullOrUndefined;
+    pub const kNumberOrOddballOrHole: BitsetType_Enum = Self::kNumberOrOddball | Self::kHole;
+    pub const kNumericOrString: BitsetType_Enum = Self::kNumeric | Self::kString;
+    pub const kNumberOrUndefined: BitsetType_Enum = Self::kNumber | Self::kUndefined;
+    pub const kNumberOrUndefinedOrHole: BitsetType_Enum = Self::kNumberOrUndefined | Self::kHole;
     pub const kPlainPrimitive: BitsetType_Enum =
-        BitsetType::kNumber | BitsetType::kString | BitsetType::kBoolean | BitsetType::kNullOrUndefined;
-    pub const kNonBigIntPrimitive: BitsetType_Enum = BitsetType::kSymbol | BitsetType::kPlainPrimitive;
-    pub const kPrimitive: BitsetType_Enum = BitsetType::kBigInt | BitsetType::kNonBigIntPrimitive;
-    pub const kOtherUndetectableOrUndefined: BitsetType_Enum = BitsetType::kOtherUndetectable | BitsetType::kUndefined;
-    pub const kProxy: BitsetType_Enum = BitsetType::kCallableProxy | BitsetType::kOtherProxy;
-    pub const kArrayOrOtherObject: BitsetType_Enum = BitsetType::kArray | BitsetType::kOtherObject;
-    pub const kArrayOrProxy: BitsetType_Enum = BitsetType::kArray | BitsetType::kProxy;
-    pub const kStringWrapperOrOtherObject: BitsetType_Enum = BitsetType::kStringWrapper | BitsetType::kOtherObject;
-    pub const kFunction: BitsetType_Enum = BitsetType::kCallableFunction | BitsetType::kClassConstructor;
+        Self::kNumber | Self::kString | Self::kBoolean | Self::kNullOrUndefined;
+    pub const kNonBigIntPrimitive: BitsetType_Enum = Self::kSymbol | Self::kPlainPrimitive;
+    pub const kPrimitive: BitsetType_Enum = Self::kBigInt | Self::kNonBigIntPrimitive;
+    pub const kOtherUndetectableOrUndefined: BitsetType_Enum = Self::kOtherUndetectable | Self::kUndefined;
+    pub const kProxy: BitsetType_Enum = Self::kCallableProxy | Self::kOtherProxy;
+    pub const kArrayOrOtherObject: BitsetType_Enum = Self::kArray | Self::kOtherObject;
+    pub const kArrayOrProxy: BitsetType_Enum = Self::kArray | Self::kProxy;
+    pub const kStringWrapperOrOtherObject: BitsetType_Enum = Self::kStringWrapper | Self::kOtherObject;
+    pub const kFunction: BitsetType_Enum = Self::kCallableFunction | Self::kClassConstructor;
     pub const kDetectableCallable: BitsetType_Enum =
-        BitsetType::kFunction | BitsetType::kBoundFunction | BitsetType::kOtherCallable | BitsetType::kCallableProxy;
-    pub const kCallable: BitsetType_Enum = BitsetType::kDetectableCallable | BitsetType::kOtherUndetectable;
-    pub const kNonCallable: BitsetType_Enum = BitsetType::kArray
-        | BitsetType::kStringWrapper
-        | BitsetType::kTypedArray
-        | BitsetType::kOtherObject
-        | BitsetType::kOtherProxy
-        | BitsetType::kWasmObject;
-    pub const kNonCallableOrNull: BitsetType_Enum = BitsetType::kNonCallable | BitsetType::kNull;
-    pub const kDetectableObject: BitsetType_Enum = BitsetType::kArray
-        | BitsetType::kFunction
-        | BitsetType::kBoundFunction
-        | BitsetType::kStringWrapper
-        | BitsetType::kTypedArray
-        | BitsetType::kOtherCallable
-        | BitsetType::kOtherObject;
-    pub const kDetectableReceiver: BitsetType_Enum =
-        BitsetType::kDetectableObject | BitsetType::kProxy | BitsetType::kWasmObject;
-    pub const kDetectableReceiverOrNull: BitsetType_Enum = BitsetType::kDetectableReceiver | BitsetType::kNull;
-    pub const kObject: BitsetType_Enum = BitsetType::kDetectableObject | BitsetType::kOtherUndetectable;
-    pub const kReceiver: BitsetType_Enum = BitsetType::kObject | BitsetType::kProxy | BitsetType::kWasmObject;
-    pub const kReceiverOrUndefined: BitsetType_Enum = BitsetType::kReceiver | BitsetType::kUndefined;
-    pub const kReceiverOrNull: BitsetType_Enum = BitsetType::kReceiver | BitsetType::kNull;
-    pub const kReceiverOrNullOrUndefined: BitsetType_Enum =
-        BitsetType::kReceiver | BitsetType::kNull | BitsetType::kUndefined;
-    pub const kSymbolOrReceiver: BitsetType_Enum = BitsetType::kSymbol | BitsetType::kReceiver;
-    pub const kStringOrReceiver: BitsetType_Enum = BitsetType::kString | BitsetType::kReceiver;
-    pub const kUnique: BitsetType_Enum = BitsetType::kBoolean
-        | BitsetType::kUniqueName
-        | BitsetType::kNull
-        | BitsetType::kUndefined
-        | BitsetType::kHole
-        | BitsetType::kReceiver;
+        Self::kFunction | Self::kBoundFunction | Self::kOtherCallable | Self::kCallableProxy;
+    pub const kCallable: BitsetType_Enum = Self::kDetectableCallable | Self::kOtherUndetectable;
+    pub const kNonCallable: BitsetType_Enum = Self::kArray
+        | Self::kStringWrapper
+        | Self::kTypedArray
+        | Self::kOtherObject
+        | Self::kOtherProxy
+        | Self::kWasmObject;
+    pub const kNonCallableOrNull: BitsetType_Enum = Self::kNonCallable | Self::kNull;
+    pub const kDetectableObject: BitsetType_Enum = Self::kArray
+        | Self::kFunction
+        | Self::kBoundFunction
+        | Self::kStringWrapper
+        | Self::kTypedArray
+        | Self::kOtherCallable
+        | Self::kOtherObject;
+    pub const kDetectableReceiver: BitsetType_Enum = Self::kDetectableObject | Self::kProxy | Self::kWasmObject;
+    pub const kDetectableReceiverOrNull: BitsetType_Enum = Self::kDetectableReceiver | Self::kNull;
+    pub const kObject: BitsetType_Enum = Self::kDetectableObject | Self::kOtherUndetectable;
+    pub const kReceiver: BitsetType_Enum = Self::kObject | Self::kProxy | Self::kWasmObject;
+    pub const kReceiverOrUndefined: BitsetType_Enum = Self::kReceiver | Self::kUndefined;
+    pub const kReceiverOrNull: BitsetType_Enum = Self::kReceiver | Self::kNull;
+    pub const kReceiverOrNullOrUndefined: BitsetType_Enum = Self::kReceiver | Self::kNull | Self::kUndefined;
+    pub const kSymbolOrReceiver: BitsetType_Enum = Self::kSymbol | Self::kReceiver;
+    pub const kStringOrReceiver: BitsetType_Enum = Self::kString | Self::kReceiver;
+    pub const kUnique: BitsetType_Enum =
+        Self::kBoolean | Self::kUniqueName | Self::kNull | Self::kUndefined | Self::kHole | Self::kReceiver;
     pub const kInternal: BitsetType_Enum =
-        BitsetType::kHole | BitsetType::kExternalPointer | BitsetType::kSandboxedPointer | BitsetType::kOtherInternal;
-    pub const kNonInternal: BitsetType_Enum = BitsetType::kPrimitive | BitsetType::kReceiver;
-    pub const kNonBigInt: BitsetType_Enum = BitsetType::kNonBigIntPrimitive | BitsetType::kReceiver;
-    pub const kNonNumber: BitsetType_Enum =
-        BitsetType::kBigInt | BitsetType::kUnique | BitsetType::kString | BitsetType::kInternal;
-    pub const kStringOrOddball: BitsetType_Enum = BitsetType::kString | BitsetType::kBooleanOrNullOrUndefined;
+        Self::kHole | Self::kExternalPointer | Self::kSandboxedPointer | Self::kOtherInternal;
+    pub const kNonInternal: BitsetType_Enum = Self::kPrimitive | Self::kReceiver;
+    pub const kNonBigInt: BitsetType_Enum = Self::kNonBigIntPrimitive | Self::kReceiver;
+    pub const kNonNumber: BitsetType_Enum = Self::kBigInt | Self::kUnique | Self::kString | Self::kInternal;
+    pub const kStringOrOddball: BitsetType_Enum = Self::kString | Self::kBooleanOrNullOrUndefined;
     pub const kAny: BitsetType_Enum = 0xfffffffffffffffe;
     pub const kUnusedEOL: BitsetType_Enum = 0;
 

@@ -73,9 +73,9 @@ impl __shared_ptr_emplace<TestPlatform, 24> {
     }
 }
 
-impl shared_ptr<Platform, *mut Platform> {
+impl shared_ptr<Platform> {
     #[inline]
-    pub unsafe fn new_TestPlatform_0_418(__r: *mut shared_ptr<TestPlatform, *mut TestPlatform>) -> Self {
+    pub unsafe fn new_TestPlatform_0_418(__r: *mut shared_ptr<TestPlatform>) -> Self {
         let this = Self {
             __ptr_: &raw mut (*(*__r).__ptr_).base.base,
             __cntrl_: (*__r).__cntrl_,
@@ -91,9 +91,7 @@ impl shared_ptr<Platform, *mut Platform> {
 // std::allocate_shared and std::make_shared
 //
 
-pub unsafe fn __allocate_shared_impl_ebb8(
-    __alloc: allocator<TestPlatform>,
-) -> shared_ptr<TestPlatform, *mut TestPlatform> {
+pub unsafe fn __allocate_shared_impl_ebb8(__alloc: allocator<TestPlatform>) -> shared_ptr<TestPlatform> {
     rt::local!(guard, __allocation_guard_f11e);
     __allocation_guard_f11e::__Cr_ctor_T_usize_52_dbd29::<TestPlatform>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -102,17 +100,16 @@ pub unsafe fn __allocate_shared_impl_ebb8(
         __alloc,
     );
     let control_block = __allocation_guard_f11e::__release_ptr(guard);
-    shared_ptr::<TestPlatform, *mut TestPlatform>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<TestPlatform, 24>,
-    >(__shared_ptr_emplace::<TestPlatform, 24>::__get_elem(control_block), control_block)
+    <shared_ptr<TestPlatform>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<TestPlatform, 24>>(
+        __shared_ptr_emplace::<TestPlatform, 24>::__get_elem(control_block),
+        control_block,
+    )
 }
 
-pub unsafe fn allocate_shared_TestPlatform_474d(
-    __a: allocator<TestPlatform>,
-) -> shared_ptr<TestPlatform, *mut TestPlatform> {
+pub unsafe fn allocate_shared_TestPlatform_474d(__a: allocator<TestPlatform>) -> shared_ptr<TestPlatform> {
     __allocate_shared_impl_ebb8(__a)
 }
 
-pub unsafe fn make_shared_TestPlatform_0() -> shared_ptr<TestPlatform, *mut TestPlatform> {
+pub unsafe fn make_shared_TestPlatform_0() -> shared_ptr<TestPlatform> {
     allocate_shared_TestPlatform_474d(rt::zeroed!(allocator<TestPlatform>))
 }

@@ -49,7 +49,7 @@ use crate::src::objects::name::Name;
 use crate::src::objects::script::{Script, Script_PositionInfo, script_offset_flag};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::profiler::cpu_profiler::{
     CodeCreateEventRecord, CodeDeoptEventRecord, CodeDisableOptEventRecord, CodeEventsContainer, CodeMoveEventRecord,
     code_event_record_type,
@@ -534,7 +534,7 @@ impl ProfilerListener {
         this: *mut Self,
         code: DirectHandle<AbstractCode>,
         escaped_source: DirectHandle<String_>,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
     ) {
         rt::local!(evt_rec, CodeEventsContainer);
         CodeEventsContainer::ctor(evt_rec, code_event_record_type::kCodeCreation);
@@ -546,7 +546,7 @@ impl ProfilerListener {
             Self::GetConsName(
                 this,
                 c"RegExp: ".as_ptr(),
-                internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
+                <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(
                     escaped_source.internal_op_deref_const_6bcd5(),
                 ),
             ),
@@ -562,8 +562,8 @@ impl ProfilerListener {
 
     pub unsafe fn CodeMoveEvent(
         this: *mut Self,
-        from: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
-        to: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        from: internal_Tagged_c3d49<InstructionStream>,
+        to: internal_Tagged_c3d49<InstructionStream>,
     ) {
         rt::local!(evt_rec, CodeEventsContainer);
         CodeEventsContainer::ctor(evt_rec, code_event_record_type::kCodeMove);
@@ -575,8 +575,8 @@ impl ProfilerListener {
 
     pub unsafe fn BytecodeMoveEvent(
         this: *mut Self,
-        from: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
-        to: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+        from: internal_Tagged_c3d49<BytecodeArray>,
+        to: internal_Tagged_c3d49<BytecodeArray>,
     ) {
         rt::local!(evt_rec, CodeEventsContainer);
         CodeEventsContainer::ctor(evt_rec, code_event_record_type::kCodeMove);
@@ -650,23 +650,19 @@ impl ProfilerListener {
 
     pub unsafe fn GetName_Vector_const_i8(this: *mut Self, name: base_Vector_d161b<i8>) -> *const i8 {
         // TODO(all): Change {StringsStorage} to accept non-null-terminated strings.
-        let mut null_terminated = rt::room!(UniqueArray<i8, *mut i8>);
-        UniqueArray::<i8, *mut i8>::base_New_usize_ecb4d(&raw mut null_terminated, name.size().wrapping_add(1));
+        let mut null_terminated = rt::room!(UniqueArray<i8>);
+        <UniqueArray<i8>>::base_New_usize_ecb4d(&raw mut null_terminated, name.size().wrapping_add(1));
         let _null_terminated = rt::guard(&raw mut null_terminated);
-        __Cr_copy_T_T_T_128_abaf9::<i8>(
-            name.begin(),
-            name.end(),
-            UniqueArray::<i8, *mut i8>::begin(&raw const null_terminated),
-        );
-        *UniqueArray::<i8, *mut i8>::base_op_index_usize_const_9276d(&raw const null_terminated, name.size()) = 0;
-        Self::GetName(this, UniqueArray::<i8, *mut i8>::begin(&raw const null_terminated))
+        __Cr_copy_T_T_T_128_abaf9::<i8>(name.begin(), name.end(), <UniqueArray<i8>>::begin(&raw const null_terminated));
+        *<UniqueArray<i8>>::base_op_index_usize_const_9276d(&raw const null_terminated, name.size()) = 0;
+        Self::GetName(this, <UniqueArray<i8>>::begin(&raw const null_terminated))
     }
 
     pub unsafe fn InferScriptName(
         this: *mut Self,
-        name: internal_Tagged_c3d49<Name, Tagged_HeapObject>,
-        info: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
-    ) -> internal_Tagged_c3d49<Name, Tagged_HeapObject> {
+        name: internal_Tagged_c3d49<Name>,
+        info: internal_Tagged_c3d49<SharedFunctionInfo>,
+    ) -> internal_Tagged_c3d49<Name> {
         if IsString_Tagged_HeapObject(name.base)
             && String_::length(
                 internal_Cast_T_SourceLocation_520_d1ea1::<Name, String_>(name, SourceLocation::CurrentIfDebug())
@@ -696,19 +692,16 @@ impl ProfilerListener {
         }
     }
 
-    pub unsafe fn GetFunctionName(
-        this: *mut Self,
-        shared: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
-    ) -> *const i8 {
+    pub unsafe fn GetFunctionName(this: *mut Self, shared: internal_Tagged_c3d49<SharedFunctionInfo>) -> *const i8 {
         match (*this).naming_mode_ {
             kDebugNaming => {
                 Self::GetName(this, rt::scoped(SharedFunctionInfo::DebugNameCStr(shared.op_arrow())).0.get())
             }
             kStandardNaming => Self::GetName_Tagged_Name(
                 this,
-                internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
-                    SharedFunctionInfo::Name(shared.op_arrow()),
-                ),
+                <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(SharedFunctionInfo::Name(
+                    shared.op_arrow(),
+                )),
             ),
             _ => rt::fatal!(V8_Fatal, c"unreachable code"),
         }
@@ -976,17 +969,14 @@ impl ProfilerListener {
     #[inline]
     pub unsafe fn CodeDependencyChangeEvent(
         this: *mut Self,
-        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
-        sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        code: internal_Tagged_c3d49<Code>,
+        sfi: internal_Tagged_c3d49<SharedFunctionInfo>,
         reason: *const i8,
     ) {
     }
 
     #[inline]
-    pub unsafe fn GetName_Tagged_Name(
-        this: *mut Self,
-        name: internal_Tagged_c3d49<Name, Tagged_HeapObject>,
-    ) -> *const i8 {
+    pub unsafe fn GetName_Tagged_Name(this: *mut Self, name: internal_Tagged_c3d49<Name>) -> *const i8 {
         StringsStorage::GetName_Tagged_Name(CodeEntryStorage::strings((*this).code_entries_), name)
     }
 
@@ -996,11 +986,7 @@ impl ProfilerListener {
     }
 
     #[inline]
-    pub unsafe fn GetConsName(
-        this: *mut Self,
-        prefix: *const i8,
-        name: internal_Tagged_c3d49<Name, Tagged_HeapObject>,
-    ) -> *const i8 {
+    pub unsafe fn GetConsName(this: *mut Self, prefix: *const i8, name: internal_Tagged_c3d49<Name>) -> *const i8 {
         StringsStorage::GetConsName(CodeEntryStorage::strings((*this).code_entries_), prefix, name)
     }
 

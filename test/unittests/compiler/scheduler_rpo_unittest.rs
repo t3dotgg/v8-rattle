@@ -12,7 +12,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_a260, unique_ptr_a29d, unique_ptr_af9e, unique_ptr_b89a, unique_ptr_be30, unique_ptr_d791,
     unique_ptr_df83, unique_ptr_ee75,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{
     CmpGTImpl_i32_i32, CmpLTImpl_i32_i32, V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpNEImpl_T_T_425_71631,
 };
@@ -319,11 +319,11 @@ pub static SchedulerRPOTest_Degenerate1_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_SchedulerRPOTest_Degenerate1_Test_test_info_() {
     *SchedulerRPOTest_Degenerate1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_af9e);
-        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Degenerate1".as_ptr(),
@@ -333,7 +333,7 @@ pub unsafe fn start_SchedulerRPOTest_Degenerate1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -490,11 +490,11 @@ pub static SchedulerRPOTest_Degenerate2_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_SchedulerRPOTest_Degenerate2_Test_test_info_() {
     *SchedulerRPOTest_Degenerate2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a29d);
-        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Degenerate2".as_ptr(),
@@ -504,7 +504,7 @@ pub unsafe fn start_SchedulerRPOTest_Degenerate2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -652,11 +652,11 @@ pub static SchedulerRPOTest_Line_Test_test_info_: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_SchedulerRPOTest_Line_Test_test_info_() {
     *SchedulerRPOTest_Line_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9acb);
-        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Line".as_ptr(),
@@ -666,7 +666,7 @@ pub unsafe fn start_SchedulerRPOTest_Line_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -770,11 +770,11 @@ pub static SchedulerRPOTest_SelfLoop_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_SchedulerRPOTest_SelfLoop_Test_test_info_() {
     *SchedulerRPOTest_SelfLoop_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_124e);
-        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SelfLoop".as_ptr(),
@@ -784,7 +784,7 @@ pub unsafe fn start_SchedulerRPOTest_SelfLoop_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -890,11 +890,11 @@ pub static SchedulerRPOTest_EntryLoop_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_SchedulerRPOTest_EntryLoop_Test_test_info_() {
     *SchedulerRPOTest_EntryLoop_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_67e8_367e8);
-        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EntryLoop".as_ptr(),
@@ -904,7 +904,7 @@ pub unsafe fn start_SchedulerRPOTest_EntryLoop_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1019,11 +1019,11 @@ pub static SchedulerRPOTest_EndLoop_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_SchedulerRPOTest_EndLoop_Test_test_info_() {
     *SchedulerRPOTest_EndLoop_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b89a);
-        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EndLoop".as_ptr(),
@@ -1033,7 +1033,7 @@ pub unsafe fn start_SchedulerRPOTest_EndLoop_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1154,11 +1154,11 @@ pub static SchedulerRPOTest_EndLoopNested_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_SchedulerRPOTest_EndLoopNested_Test_test_info_() {
     *SchedulerRPOTest_EndLoopNested_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_315b);
-        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EndLoopNested".as_ptr(),
@@ -1168,7 +1168,7 @@ pub unsafe fn start_SchedulerRPOTest_EndLoopNested_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1388,11 +1388,11 @@ pub static SchedulerRPOTest_Diamond_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_SchedulerRPOTest_Diamond_Test_test_info_() {
     *SchedulerRPOTest_Diamond_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1848);
-        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Diamond".as_ptr(),
@@ -1402,7 +1402,7 @@ pub unsafe fn start_SchedulerRPOTest_Diamond_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1512,11 +1512,11 @@ pub static SchedulerRPOTest_Loop1_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_SchedulerRPOTest_Loop1_Test_test_info_() {
     *SchedulerRPOTest_Loop1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a260);
-        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Loop1".as_ptr(),
@@ -1526,7 +1526,7 @@ pub unsafe fn start_SchedulerRPOTest_Loop1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1636,11 +1636,11 @@ pub static SchedulerRPOTest_Loop2_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_SchedulerRPOTest_Loop2_Test_test_info_() {
     *SchedulerRPOTest_Loop2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_997f_9997f);
-        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Loop2".as_ptr(),
@@ -1650,7 +1650,7 @@ pub unsafe fn start_SchedulerRPOTest_Loop2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1805,11 +1805,11 @@ pub static SchedulerRPOTest_LoopN_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_SchedulerRPOTest_LoopN_Test_test_info_() {
     *SchedulerRPOTest_LoopN_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_8fa4_58fa4);
-        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoopN".as_ptr(),
@@ -1819,7 +1819,7 @@ pub unsafe fn start_SchedulerRPOTest_LoopN_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1937,11 +1937,11 @@ pub static SchedulerRPOTest_LoopNest1_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_SchedulerRPOTest_LoopNest1_Test_test_info_() {
     *SchedulerRPOTest_LoopNest1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5791);
-        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoopNest1".as_ptr(),
@@ -1951,7 +1951,7 @@ pub unsafe fn start_SchedulerRPOTest_LoopNest1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2076,11 +2076,11 @@ pub static SchedulerRPOTest_LoopNest2_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_SchedulerRPOTest_LoopNest2_Test_test_info_() {
     *SchedulerRPOTest_LoopNest2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5b3d);
-        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoopNest2".as_ptr(),
@@ -2090,7 +2090,7 @@ pub unsafe fn start_SchedulerRPOTest_LoopNest2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2245,11 +2245,11 @@ pub static SchedulerRPOTest_LoopFollow1_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_SchedulerRPOTest_LoopFollow1_Test_test_info_() {
     *SchedulerRPOTest_LoopFollow1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1d34_a1d34);
-        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoopFollow1".as_ptr(),
@@ -2259,7 +2259,7 @@ pub unsafe fn start_SchedulerRPOTest_LoopFollow1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2412,11 +2412,11 @@ pub static SchedulerRPOTest_LoopFollow2_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_SchedulerRPOTest_LoopFollow2_Test_test_info_() {
     *SchedulerRPOTest_LoopFollow2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8c27);
-        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoopFollow2".as_ptr(),
@@ -2426,7 +2426,7 @@ pub unsafe fn start_SchedulerRPOTest_LoopFollow2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2591,11 +2591,11 @@ pub static SchedulerRPOTest_LoopFollowN_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_SchedulerRPOTest_LoopFollowN_Test_test_info_() {
     *SchedulerRPOTest_LoopFollowN_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d791);
-        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoopFollowN".as_ptr(),
@@ -2605,7 +2605,7 @@ pub unsafe fn start_SchedulerRPOTest_LoopFollowN_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2769,11 +2769,11 @@ pub static SchedulerRPOTest_NestedLoopFollow1_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_SchedulerRPOTest_NestedLoopFollow1_Test_test_info_() {
     *SchedulerRPOTest_NestedLoopFollow1_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_df83);
-            string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"NestedLoopFollow1".as_ptr(),
@@ -2783,7 +2783,7 @@ pub unsafe fn start_SchedulerRPOTest_NestedLoopFollow1_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2916,11 +2916,11 @@ pub static SchedulerRPOTest_LoopBackedges1_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_SchedulerRPOTest_LoopBackedges1_Test_test_info_() {
     *SchedulerRPOTest_LoopBackedges1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_73c8);
-        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoopBackedges1".as_ptr(),
@@ -2930,7 +2930,7 @@ pub unsafe fn start_SchedulerRPOTest_LoopBackedges1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3067,11 +3067,11 @@ pub static SchedulerRPOTest_LoopOutedges1_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_SchedulerRPOTest_LoopOutedges1_Test_test_info_() {
     *SchedulerRPOTest_LoopOutedges1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1a9f_11a9f);
-        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoopOutedges1".as_ptr(),
@@ -3081,7 +3081,7 @@ pub unsafe fn start_SchedulerRPOTest_LoopOutedges1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3213,11 +3213,11 @@ pub static SchedulerRPOTest_LoopOutedges2_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_SchedulerRPOTest_LoopOutedges2_Test_test_info_() {
     *SchedulerRPOTest_LoopOutedges2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ee75);
-        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoopOutedges2".as_ptr(),
@@ -3227,7 +3227,7 @@ pub unsafe fn start_SchedulerRPOTest_LoopOutedges2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3385,11 +3385,11 @@ pub static SchedulerRPOTest_LoopOutloops1_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_SchedulerRPOTest_LoopOutloops1_Test_test_info_() {
     *SchedulerRPOTest_LoopOutloops1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2bd3);
-        string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoopOutloops1".as_ptr(),
@@ -3399,7 +3399,7 @@ pub unsafe fn start_SchedulerRPOTest_LoopOutloops1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3517,11 +3517,11 @@ pub static SchedulerRPOTest_LoopMultibackedge_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_SchedulerRPOTest_LoopMultibackedge_Test_test_info_() {
     *SchedulerRPOTest_LoopMultibackedge_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_be30);
-            string::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerRPOTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"LoopMultibackedge".as_ptr(),
@@ -3531,7 +3531,7 @@ pub unsafe fn start_SchedulerRPOTest_LoopMultibackedge_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/scheduler-rpo-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),

@@ -36,7 +36,7 @@ use crate::lib::map::{__Cr_op_ne_T_T_c0603, __map_iterator, map_Impl_ptr_Node_pt
 use crate::lib::set::set_Impl_ptr_7e4c;
 use crate::lib::source_location::{__Cr_source_location___impl_value_00299, source_location};
 use crate::lib::sstream::{ostringstream, stringstream};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::opaque::LazyDeoptOnThrowTag;
 use crate::src::base::flags::Flags;
@@ -152,9 +152,7 @@ use crate::src::objects::templates::FunctionTemplateInfo;
 use crate::src::objects::transitions::TransitionArray;
 use crate::src::objects::trusted_object::TrustedObject;
 use crate::src::objects::union::{
-    JSAny, JSAnyNotSmi, JSAnyOrSharedFunctionInfo, JSCallable, MaybeObject, Numeric,
-    Union_HeapObject_Smi_Weak_HeapObject, Union_JSReceiver_Map_Tuple2_TheHole, Union_Smi_HeapNumber_bc61,
-    Union_Smi_Object_aab6, internal_Union_e13b5,
+    JSAny, JSAnyNotSmi, JSCallable, MaybeObject, Numeric, Union_Smi_Object_aab6, internal_Union_e13b5,
 };
 use crate::src::roots::roots::{RootIndex, RootsTable};
 use crate::src::runtime::runtime::{Runtime, Runtime_FunctionId};
@@ -190,8 +188,8 @@ impl CodeAssemblerState {
                 zone,
                 descriptor,
                 (*descriptor).GetStackParameterCount(),
-                Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-                Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+                <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
                 stub_call_mode::kCallCodeObject,
             ),
             kind,
@@ -1031,7 +1029,7 @@ impl CodeAssembler {
 
     pub unsafe fn Unreachable(this: *mut Self) { RawMachineAssembler::Unreachable(Self::raw_assembler(this)); }
 
-    pub unsafe fn EmitComment(this: *mut Self, str_: *mut string) {
+    pub unsafe fn EmitComment(this: *mut Self, str_: *mut basic_string<i8>) {
         if !FlagValues::code_comments.to_bool() {
             return;
         }
@@ -2891,8 +2889,8 @@ impl CodeAssembler {
         this: *mut Self,
         value: TNode<T>,
         location: *const i8,
-    ) -> CodeAssembler_CheckedNode<T, true, false> {
-        CodeAssembler_CheckedNode::<T, true, false>::new(value.to_Node_ptr(), this, location)
+    ) -> CodeAssembler_CheckedNode<T, true> {
+        <CodeAssembler_CheckedNode<T, true>>::new(value.to_Node_ptr(), this, location)
     }
 
     /// Since TrustedCasts are inherently unsafe the "legitimation" shall document
@@ -2981,7 +2979,7 @@ impl CodeAssembler {
         }
         if message.loc.to_bool() {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(s as *mut ostream, c" - ".as_ptr()),
                     {
@@ -2992,7 +2990,7 @@ impl CodeAssembler {
             }
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             ostringstream::str_(t_2.p(), s);
             Self::EmitComment(this, t_2.live());
         }
@@ -4577,7 +4575,7 @@ impl CodeAssembler {
         let argc = JSParameterCount(3);
         let arity = Self::Int32Constant(this, argc);
         let target = Self::HeapConstantNoHole::<Code>(this, callable.code());
-        CodeAssembler_CheckedNode_Object_0::to_TNode_JSAny(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSAny(&mut Self::Cast(
             this,
             Self::CallJSStubImpl(
                 this,
@@ -4614,7 +4612,7 @@ impl CodeAssembler {
         let argc = JSParameterCount(2);
         let arity = Self::Int32Constant(this, argc);
         let target = Self::HeapConstantNoHole::<Code>(this, callable.code());
-        CodeAssembler_CheckedNode_Object_0::to_TNode_JSAny(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSAny(&mut Self::Cast(
             this,
             Self::CallJSStubImpl(
                 this,
@@ -4650,7 +4648,7 @@ impl CodeAssembler {
         let argc = JSParameterCount(1);
         let arity = Self::Int32Constant(this, argc);
         let target = Self::HeapConstantNoHole::<Code>(this, callable.code());
-        CodeAssembler_CheckedNode_Object_0::to_TNode_JSAny(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSAny(&mut Self::Cast(
             this,
             Self::CallJSStubImpl(
                 this,
@@ -4689,7 +4687,7 @@ impl CodeAssembler {
         let argc = JSParameterCount(4);
         let arity = Self::Int32Constant(this, argc);
         let target = Self::HeapConstantNoHole::<Code>(this, callable.code());
-        CodeAssembler_CheckedNode_Object_0::to_TNode_JSAny(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSAny(&mut Self::Cast(
             this,
             Self::CallJSStubImpl(
                 this,
@@ -5665,7 +5663,7 @@ impl CodeAssembler {
         );
         CodeAssemblerExceptionHandlerLabel::AddInputs(
             label,
-            CodeAssembler_CheckedNode_Object_0::to_TNode_JSAny(&mut Self::Cast(
+            <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSAny(&mut Self::Cast(
                 this,
                 exception_value,
                 rt::EMPTY.as_ptr(),
@@ -5736,8 +5734,8 @@ impl CodeAssembler {
             Self::zone(this),
             function,
             argc,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
-            Flags::<u32, u32>::base_new_T_a7beb(if Runtime::MayAllocate(function) {
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u32>>::base_new_T_a7beb(if Runtime::MayAllocate(function) {
                 CallDescriptor::kNoFlags
             } else {
                 CallDescriptor::kNoAllocate
@@ -5878,8 +5876,8 @@ impl CodeAssembler {
             Self::zone(this),
             function,
             argc,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
             StrongAlias::<LazyDeoptOnThrowTag, bool>::base_new_T_68e01(false),
         );
         let ref_ = Self::ExternalConstant(this, ExternalReference::Create(function));
@@ -5917,8 +5915,8 @@ impl CodeAssembler {
             Self::zone(this),
             descriptor,
             stack_parameter_count,
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             call_mode,
         );
         Self::CallPrologue(this);
@@ -5941,8 +5939,8 @@ impl CodeAssembler {
             Self::zone(this),
             descriptor,
             (*descriptor).GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             stub_call_mode::kCallCodeObject,
         );
         rt::local!(inputs, NodeArray<13>);
@@ -6044,8 +6042,8 @@ impl CodeAssembler {
             Self::zone(this),
             descriptor,
             stack_parameter_count,
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             stub_call_mode::kCallCodeObject,
         );
         rt::local!(inputs, NodeArray<8>);
@@ -6115,8 +6113,8 @@ impl CodeAssembler {
             Self::zone(this),
             &raw const descriptor.base.base.base,
             StaticCallInterfaceDescriptor::<JSTrampolineDescriptor>::internal_GetStackParameterCount_81971(),
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kFixedTargetRegister),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kFixedTargetRegister),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             stub_call_mode::kCallCodeObject,
         );
         let mut nodes: [*mut Node; 6] = [
@@ -6153,8 +6151,8 @@ impl CodeAssembler {
         let call_descriptor = Linkage::GetSimplifiedCDescriptor(
             Self::zone(this),
             signature,
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow),
         );
         RawMachineAssembler::CallN(Self::raw_assembler(this), call_descriptor, input_count, inputs)
     }
@@ -6955,6 +6953,7 @@ pub mod store_to_object_write_barrier {
 pub struct CodeAssembler {
     pub state_: *mut CodeAssemblerState,
 }
+const _: () = assert!(CodeAssembler::kTargetParameterIndex == -1);
 
 impl rt::Destroy for CodeAssembler {
     #[inline(always)]
@@ -7033,74 +7032,36 @@ impl CodeAssembler_BuiltinCompilationScheduler {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CodeAssembler_CheckedNode<PreviousType, const FromTyped: bool, const AllowDowncastToTrusted: bool> {
+pub struct CodeAssembler_CheckedNode<PreviousType, const FromTyped: bool, const AllowDowncastToTrusted: bool = false> {
     pub node_: *mut Node,
     pub _of: std::marker::PhantomData<PreviousType>,
 }
 
-pub type CodeAssembler_CheckedNode_Context_1 = CodeAssembler_CheckedNode<Context, true, false>;
-
-pub type CodeAssembler_CheckedNode_FixedArrayBase_1 = CodeAssembler_CheckedNode<FixedArrayBase, true, false>;
-
-pub type CodeAssembler_CheckedNode_HeapObject_1 = CodeAssembler_CheckedNode<HeapObject, true, false>;
-
 pub type CodeAssembler_CheckedNode_HeapObject_1_1 = CodeAssembler_CheckedNode<HeapObject, true, true>;
 
-pub type CodeAssembler_CheckedNode_JSObject_1 = CodeAssembler_CheckedNode<JSObject, true, false>;
-
-pub type CodeAssembler_CheckedNode_JSReceiver_1 = CodeAssembler_CheckedNode<JSReceiver, true, false>;
-
-pub type CodeAssembler_CheckedNode_Name_1 = CodeAssembler_CheckedNode<Name, true, false>;
-
-pub type CodeAssembler_CheckedNode_Object_0 = CodeAssembler_CheckedNode<Object, false, false>;
-
 pub type CodeAssembler_CheckedNode_Object_0_1 = CodeAssembler_CheckedNode<Object, false, true>;
-
-pub type CodeAssembler_CheckedNode_Object_1 = CodeAssembler_CheckedNode<Object, true, false>;
 
 pub type CodeAssembler_CheckedNode_Object_1_1 = CodeAssembler_CheckedNode<Object, true, true>;
 
 pub type CodeAssembler_CheckedNode_RegExpData_1_1 = CodeAssembler_CheckedNode<RegExpData, true, true>;
 
-pub type CodeAssembler_CheckedNode_String__1 = CodeAssembler_CheckedNode<String_, true, false>;
-
 pub type CodeAssembler_CheckedNode_TrustedObject_1_1 = CodeAssembler_CheckedNode<TrustedObject, true, true>;
 
 pub type CodeAssembler_CheckedNode_b693 =
-    CodeAssembler_CheckedNode<internal_Union_e13b5<DescriptorArray, WasmStruct>, true, false>;
+    CodeAssembler_CheckedNode<internal_Union_e13b5<DescriptorArray, WasmStruct>, true>;
 
 pub type CodeAssembler_CheckedNode_Union_FeedbackVector_Undefined_1 =
-    CodeAssembler_CheckedNode<internal_Union_e13b5<FeedbackVector, Undefined>, true, false>;
-
-pub type CodeAssembler_CheckedNode_JSAnyNotSmi_1 = CodeAssembler_CheckedNode<JSAnyNotSmi, true, false>;
-
-pub type CodeAssembler_CheckedNode_e9e8 = CodeAssembler_CheckedNode<Union_HeapObject_Smi_Weak_HeapObject, true, false>;
-
-pub type CodeAssembler_CheckedNode_34a6 = CodeAssembler_CheckedNode<Union_JSReceiver_Map_Tuple2_TheHole, true, false>;
+    CodeAssembler_CheckedNode<internal_Union_e13b5<FeedbackVector, Undefined>, true>;
 
 pub type CodeAssembler_CheckedNode_JSPrototype_1 =
-    CodeAssembler_CheckedNode<internal_Union_e13b5<JSReceiver, Null>, true, false>;
+    CodeAssembler_CheckedNode<internal_Union_e13b5<JSReceiver, Null>, true>;
 
 pub type CodeAssembler_CheckedNode_Union_SeqOneByteString_String__1 =
-    CodeAssembler_CheckedNode<internal_Union_e13b5<SeqOneByteString, String_>, true, false>;
+    CodeAssembler_CheckedNode<internal_Union_e13b5<SeqOneByteString, String_>, true>;
 
-pub type CodeAssembler_CheckedNode_c566 = CodeAssembler_CheckedNode<Union_Smi_HeapNumber_bc61, true, false>;
-
-pub type CodeAssembler_CheckedNode_JSAnyOrSharedFunctionInfo_1 =
-    CodeAssembler_CheckedNode<JSAnyOrSharedFunctionInfo, true, false>;
-
-pub type CodeAssembler_CheckedNode_JSAny_1 = CodeAssembler_CheckedNode<JSAny, true, false>;
-
-pub type CodeAssembler_CheckedNode_Numeric_1 = CodeAssembler_CheckedNode<Numeric, true, false>;
-
-pub type CodeAssembler_CheckedNode_Number_1 =
-    CodeAssembler_CheckedNode<internal_Union_e13b5<Smi, HeapNumber>, true, false>;
-
-pub type CodeAssembler_CheckedNode_MaybeObject_1 = CodeAssembler_CheckedNode<MaybeObject, true, false>;
+pub type CodeAssembler_CheckedNode_Number_1 = CodeAssembler_CheckedNode<internal_Union_e13b5<Smi, HeapNumber>, true>;
 
 pub type CodeAssembler_CheckedNode_MaybeObject_1_1 = CodeAssembler_CheckedNode<MaybeObject, true, true>;
-
-pub type CodeAssembler_CheckedNode_312b = CodeAssembler_CheckedNode<Union_Smi_Object_aab6, true, false>;
 
 pub type CodeAssembler_CheckedNode_Union_Smi_TrustedFixedArray_1_1 =
     CodeAssembler_CheckedNode<internal_Union_e13b5<Smi, TrustedFixedArray>, true, true>;
@@ -7122,7 +7083,7 @@ impl<PreviousType: Copy, const FromTyped: bool, const AllowDowncastToTrusted: bo
     }
 }
 
-impl<PreviousType: Copy, const FromTyped: bool> CodeAssembler_CheckedNode<PreviousType, FromTyped, false> {
+impl<PreviousType: Copy, const FromTyped: bool> CodeAssembler_CheckedNode<PreviousType, FromTyped> {
     #[inline]
     pub unsafe fn to_TNode_NativeContext(this: *mut Self) -> TNode<NativeContext> {
         // TODO(olivf): Provide a safe SbxCast like in C++.
@@ -7436,7 +7397,7 @@ impl<PreviousType: Copy, const FromTyped: bool> CodeAssembler_CheckedNode<Previo
     }
 }
 
-impl<PreviousType: Copy> CodeAssembler_CheckedNode<PreviousType, true, false> {
+impl<PreviousType: Copy> CodeAssembler_CheckedNode<PreviousType, true> {
     #[inline]
     pub unsafe fn to_TNode_FixedDoubleArray(this: *mut Self) -> TNode<FixedDoubleArray> {
         // TODO(olivf): Provide a safe SbxCast like in C++.
@@ -7568,7 +7529,7 @@ impl<PreviousType: Copy> CodeAssembler_CheckedNode<PreviousType, true, true> {
     }
 }
 
-impl<const FromTyped: bool> CodeAssembler_CheckedNode<Object, FromTyped, false> {
+impl<const FromTyped: bool> CodeAssembler_CheckedNode<Object, FromTyped> {
     #[inline]
     pub unsafe fn to_TNode_Boolean(this: *mut Self) -> TNode<Boolean> {
         // TODO(olivf): Provide a safe SbxCast like in C++.
@@ -7746,8 +7707,12 @@ impl CodeAssembler {
     }
 
     #[inline]
-    pub unsafe fn Cast(this: *mut Self, value: *mut Node, location: *const i8) -> CodeAssembler_CheckedNode_Object_0 {
-        CodeAssembler_CheckedNode_Object_0::new(value, this, location)
+    pub unsafe fn Cast(
+        this: *mut Self,
+        value: *mut Node,
+        location: *const i8,
+    ) -> CodeAssembler_CheckedNode<Object, false> {
+        <CodeAssembler_CheckedNode<Object, false>>::new(value, this, location)
     }
 
     #[cfg(feature = "builtins")]
@@ -7916,24 +7881,24 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
             );
         }
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Context(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Context(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
             message_dup,

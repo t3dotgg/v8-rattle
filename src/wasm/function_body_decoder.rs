@@ -9,7 +9,7 @@ use crate::src::codegen::cpu_features::CpuFeatures;
 use crate::src::codegen::signature::{Signature, internal_FixedSizeSignature_bf14f};
 use crate::src::utils::bit_vector::BitVector;
 use crate::src::wasm::decoder::{Decoder, Decoder_FullValidationTag, Decoder_NoName, Decoder_NoValidationTag};
-use crate::src::wasm::function_body_decoder_impl::{WasmDecoder, WasmFullDecoder_FullValidationTag_EmptyInterface};
+use crate::src::wasm::function_body_decoder_impl::{EmptyInterface, WasmDecoder, WasmFullDecoder};
 use crate::src::wasm::value_type::ValueType;
 use crate::src::wasm::wasm_features::{WasmDetectedFeatures, WasmEnabledFeatures};
 use crate::src::wasm::wasm_module::WasmModule;
@@ -26,8 +26,8 @@ pub unsafe fn DecodeLocalDecls_FullValidationTag(
     zone: *mut Zone,
 ) -> bool {
     let mut unused_detected_features = WasmDetectedFeatures::new();
-    rt::local!(decoder, WasmDecoder<Decoder_FullValidationTag, 0>);
-    WasmDecoder::<Decoder_FullValidationTag, 0>::wasm_ctor_Zone_ptr_WasmModule_ptr_WasmEnabledFeatures_Was_75e10(
+    rt::local!(decoder, WasmDecoder<Decoder_FullValidationTag>);
+    <WasmDecoder<Decoder_FullValidationTag>>::wasm_ctor_Zone_ptr_WasmModule_ptr_WasmEnabledFeatures_Was_75e10(
         decoder,
         zone,
         module,
@@ -39,7 +39,7 @@ pub unsafe fn DecodeLocalDecls_FullValidationTag(
         0,
     );
     let _decoder = rt::guard(decoder);
-    (*decls).encoded_size = WasmDecoder::<Decoder_FullValidationTag, 0>::wasm_DecodeLocals_u8_ptr_7ae77(
+    (*decls).encoded_size = <WasmDecoder<Decoder_FullValidationTag>>::wasm_DecodeLocals_u8_ptr_7ae77(
         decoder,
         Decoder::pc(decoder as *const Decoder),
     );
@@ -61,8 +61,8 @@ pub unsafe fn DecodeLocalDecls_NoValidationTag(
     zone: *mut Zone,
 ) -> bool {
     let mut unused_detected_features = WasmDetectedFeatures::new();
-    rt::local!(decoder, WasmDecoder<Decoder_NoValidationTag, 0>);
-    WasmDecoder::<Decoder_NoValidationTag, 0>::wasm_ctor_Zone_ptr_WasmModule_ptr_WasmEnabledFeatures_Was_23853(
+    rt::local!(decoder, WasmDecoder<Decoder_NoValidationTag>);
+    <WasmDecoder<Decoder_NoValidationTag>>::wasm_ctor_Zone_ptr_WasmModule_ptr_WasmEnabledFeatures_Was_23853(
         decoder,
         zone,
         module,
@@ -74,7 +74,7 @@ pub unsafe fn DecodeLocalDecls_NoValidationTag(
         0,
     );
     let _decoder = rt::guard(decoder);
-    (*decls).encoded_size = WasmDecoder::<Decoder_NoValidationTag, 0>::wasm_DecodeLocals_u8_ptr_74164(
+    (*decls).encoded_size = <WasmDecoder<Decoder_NoValidationTag>>::wasm_DecodeLocals_u8_ptr_74164(
         decoder,
         Decoder::pc(decoder as *const Decoder),
     );
@@ -145,12 +145,10 @@ pub unsafe fn ValidateFunctionBody(
     detected: *mut WasmDetectedFeatures,
     body: *const FunctionBody,
 ) {
-    rt::local!(decoder, WasmFullDecoder_FullValidationTag_EmptyInterface);
-    WasmFullDecoder_FullValidationTag_EmptyInterface::wasm_ctor_Zone_ptr_WasmModule_ptr_WasmEnabledFeatures_Was_a89af(
-        decoder, zone, module, enabled, detected, body,
-    );
+    rt::local!(decoder, WasmFullDecoder<Decoder_FullValidationTag, EmptyInterface>);
+    <WasmFullDecoder<Decoder_FullValidationTag, EmptyInterface>>::wasm_ctor_Zone_ptr_WasmModule_ptr_WasmEnabledFeatures_Was_a89af(decoder, zone, module, enabled, detected, body);
     let _decoder = rt::guard(decoder);
-    WasmFullDecoder_FullValidationTag_EmptyInterface::wasm_Decode_37d62(decoder);
+    <WasmFullDecoder<Decoder_FullValidationTag, EmptyInterface>>::wasm_Decode_37d62(decoder);
     Decoder::toResult_mutrtcvoid_mutrtcvoid(ret, decoder as *mut Decoder, &mut std::ptr::null_mut::<rt::c_void>());
 }
 
@@ -159,8 +157,8 @@ pub unsafe fn OpcodeLength(pc: *const u8, end: *const u8) -> u32 {
     let no_zone: *mut Zone = std::ptr::null_mut::<Zone>();
     let no_module: *mut WasmModule = std::ptr::null_mut::<WasmModule>();
     let no_sig: *mut Signature<ValueType> = std::ptr::null_mut::<Signature<ValueType>>();
-    rt::local!(decoder, WasmDecoder<Decoder_NoValidationTag, 0>);
-    WasmDecoder::<Decoder_NoValidationTag, 0>::wasm_ctor_Zone_ptr_WasmModule_ptr_WasmEnabledFeatures_Was_23853(
+    rt::local!(decoder, WasmDecoder<Decoder_NoValidationTag>);
+    <WasmDecoder<Decoder_NoValidationTag>>::wasm_ctor_Zone_ptr_WasmModule_ptr_WasmEnabledFeatures_Was_23853(
         decoder,
         no_zone,
         no_module,
@@ -172,7 +170,7 @@ pub unsafe fn OpcodeLength(pc: *const u8, end: *const u8) -> u32 {
         0,
     );
     let _decoder = rt::guard(decoder);
-    WasmDecoder::<Decoder_NoValidationTag, 0>::OpcodeLength(decoder, pc)
+    <WasmDecoder<Decoder_NoValidationTag>>::OpcodeLength(decoder, pc)
 }
 
 pub unsafe fn CheckHardwareSupportsSimd() -> bool { CpuFeatures::SupportsSimd128() }
@@ -187,8 +185,8 @@ pub unsafe fn AnalyzeLoopAssignmentForTesting(
     let no_features = WasmEnabledFeatures::None_();
     let mut unused_detected_features = WasmDetectedFeatures::new();
     // TODO(14616): Extend this to shared functions.
-    rt::local!(decoder, WasmDecoder<Decoder_FullValidationTag, 0>);
-    WasmDecoder::<Decoder_FullValidationTag, 0>::wasm_ctor_Zone_ptr_WasmModule_ptr_WasmEnabledFeatures_Was_75e10(
+    rt::local!(decoder, WasmDecoder<Decoder_FullValidationTag>);
+    <WasmDecoder<Decoder_FullValidationTag>>::wasm_ctor_Zone_ptr_WasmModule_ptr_WasmEnabledFeatures_Was_75e10(
         decoder,
         zone,
         std::ptr::null::<WasmModule>(),
@@ -200,7 +198,7 @@ pub unsafe fn AnalyzeLoopAssignmentForTesting(
         0,
     );
     let _decoder = rt::guard(decoder);
-    WasmDecoder::<Decoder_FullValidationTag, 0>::AnalyzeLoopAssignment_WasmDecoder_FullValidationTag_ptr(
+    <WasmDecoder<Decoder_FullValidationTag>>::AnalyzeLoopAssignment_WasmDecoder_FullValidationTag_ptr(
         decoder,
         start,
         num_locals,

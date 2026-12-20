@@ -156,6 +156,8 @@ mod given {
     pub const fn made_const<T>(p: *const T) -> MadeConst<T> { super::Ptr::new(p) }
     #[inline(always)]
     pub const fn plain<T>(p: MadeConst<T>) -> *const T { p.raw() }
+    #[inline(always)]
+    pub const fn this<'a, T>(p: Made<T>) -> &'a T { unsafe { &*p.raw() } }
 }
 #[cfg(not(feature = "pointers"))]
 mod given {
@@ -167,6 +169,9 @@ mod given {
     pub const fn made_const<T>(p: *const T) -> MadeConst<T> { p }
     #[inline(always)]
     pub const fn plain<T>(p: MadeConst<T>) -> *const T { p }
+    /// The object of a method that code by hand calls: `C::f(rt::this(p), a)`.
+    #[inline(always)]
+    pub const fn this<T>(p: Made<T>) -> *mut T { p }
 }
 pub use given::*;
 
@@ -191,6 +196,33 @@ pub trait Place: Sized {
     fn m(&self) -> &mut Self { unsafe { &mut *(&raw const *self).cast_mut() } }
 }
 impl<T> Place for T {}
+
+/// The first base of a class, which is the field `base`: an object finds by itself what that has. `array.map()`, `array.map_ = map`
+#[macro_export]
+macro_rules! derives {
+    ([$($parameters:tt)*] $class:ty, $field:ident: $base:ty) => {
+        impl<$($parameters)*> core::ops::Deref for $class {
+            type Target = $base;
+            #[inline(always)]
+            fn deref(&self) -> &$base { &self.$field }
+        }
+        impl<$($parameters)*> core::ops::DerefMut for $class {
+            #[inline(always)]
+            fn deref_mut(&mut self) -> &mut $base { &mut self.$field }
+        }
+    };
+    ($class:ty, $field:ident: $base:ty) => {
+        impl core::ops::Deref for $class {
+            type Target = $base;
+            #[inline(always)]
+            fn deref(&self) -> &$base { &self.$field }
+        }
+        impl core::ops::DerefMut for $class {
+            #[inline(always)]
+            fn deref_mut(&mut self) -> &mut $base { &mut self.$field }
+        }
+    };
+}
 
 impl<T> crate::Walk for Ptr<T> {
     type Of = T;
@@ -355,6 +387,8 @@ pub mod ours {
 
     #[inline(always)]
     pub unsafe fn va_start<P: Pointer<Of = va::VaList>>(list: P, given: va::Varargs) { va::va_start(list.address(), given) }
+    #[inline(always)]
+    pub unsafe fn va_start_of_any<P: Pointer<Of = va::VaList>>(list: P, given: va::Varargs) { va::va_start_of_any(list.address(), given) }
     #[inline(always)]
     pub unsafe fn va_copy<P: Pointer<Of = va::VaList>, Q: Pointer<Of = va::VaList>>(to: P, from: Q) { va::va_copy(to.address(), from.address()) }
     #[inline(always)]

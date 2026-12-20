@@ -168,18 +168,19 @@ pub unsafe fn __find_first_set_isize_4(mut __vec: rt::x86::__m256i) -> usize {
 
 pub unsafe fn __find_first_set_i16_16(mut __vec: rt::Vector<i16, 16>) -> usize {
     // This has MSan disabled du to https://llvm.org/PR85876
-    let impl_ = __find_first_set_i16_16_Lambda { __vec: &raw mut __vec, _of: std::marker::PhantomData };
-    __find_first_set_i16_16_Lambda::call_u16(&raw const impl_, 0)
+    let impl_ = __find_first_set_Lambda::<i16, 16, rt::Vector<i16, 16>> {
+        __vec: &raw mut __vec,
+        _of: std::marker::PhantomData,
+    };
+    <__find_first_set_Lambda<i16, 16>>::call_u16(&raw const impl_, 0)
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __find_first_set_Lambda<_Tp, const _Np: usize, T> {
+pub struct __find_first_set_Lambda<_Tp, const _Np: usize, T = rt::Vector<i16, 16>> {
     pub __vec: *mut T,
     pub _of: std::marker::PhantomData<_Tp>,
 }
-
-pub type __find_first_set_i16_16_Lambda = __find_first_set_Lambda<i16, 16, rt::Vector<i16, 16>>;
 
 pub type __find_first_set_i8_32_Lambda = __find_first_set_Lambda<i8, 32, rt::Vector<i8, 32>>;
 
@@ -199,7 +200,7 @@ impl __find_first_set_isize_4_Lambda {
     }
 }
 
-impl __find_first_set_i16_16_Lambda {
+impl __find_first_set_Lambda<i16, 16> {
     #[inline]
     pub unsafe fn call_u16(this: *const Self, p1: u16) -> usize {
         (__countr_zero_u16(rt::vector::bits(*(*this).__vec) as u16) as usize).min(16)

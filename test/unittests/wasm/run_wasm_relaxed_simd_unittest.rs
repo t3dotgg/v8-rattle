@@ -22,7 +22,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{
     CmpEQImpl_i8_i32_424, CmpEQImpl_usize_usize, V8_Fatal, base_CmpEQImpl_T_T_424_16181, base_CmpEQImpl_T_T_424_52daf,
     base_CmpEQImpl_T_T_424_88ed3, base_CmpEQImpl_T_T_424_eb435,
@@ -288,11 +288,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfma_Test_test_info_: rt::
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfma_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfma_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6f74_66f74);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F32x4Qfma".as_ptr(),
@@ -302,7 +302,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfma_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -390,11 +390,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfma_Test_test_info_: rt:
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfma_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfma_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6c5d);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F32x4Qfma".as_ptr(),
@@ -404,7 +404,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfma_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -547,11 +547,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfms_Test_test_info_: rt::
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfms_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfms_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ecd5);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F32x4Qfms".as_ptr(),
@@ -561,7 +561,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfms_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -649,11 +649,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfms_Test_test_info_: rt:
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfms_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfms_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_ebf3_0ebf3);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F32x4Qfms".as_ptr(),
@@ -663,7 +663,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfms_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -806,11 +806,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfma_Test_test_info_: rt::
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfma_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfma_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_452e);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F64x2Qfma".as_ptr(),
@@ -820,7 +820,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfma_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -908,11 +908,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfma_Test_test_info_: rt:
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfma_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfma_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8b3b);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F64x2Qfma".as_ptr(),
@@ -922,7 +922,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfma_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1065,11 +1065,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfms_Test_test_info_: rt::
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfms_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfms_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7836);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F64x2Qfms".as_ptr(),
@@ -1079,7 +1079,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfms_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1167,11 +1167,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfms_Test_test_info_: rt:
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfms_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfms_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8326);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F64x2Qfms".as_ptr(),
@@ -1181,7 +1181,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfms_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1398,11 +1398,11 @@ pub static RunWasmRelaxedSimdTest_RunWasm_RegressFmaReg_liftoff_Test_test_info_:
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasm_RegressFmaReg_liftoff_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasm_RegressFmaReg_liftoff_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_939c);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasm_RegressFmaReg_liftoff".as_ptr(),
@@ -1412,7 +1412,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasm_RegressFmaReg_liftoff_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1929,11 +1929,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedLaneSelect_Test_tes
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedLaneSelect_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedLaneSelect_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0239);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_I8x16RelaxedLaneSelect".as_ptr(),
@@ -1943,7 +1943,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedLaneSelect
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2034,11 +2034,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedLaneSelect_Test_te
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedLaneSelect_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedLaneSelect_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a22d);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_I8x16RelaxedLaneSelect".as_ptr(),
@@ -2048,7 +2048,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedLaneSelec
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2162,11 +2162,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedLaneSelect_Test_tes
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedLaneSelect_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedLaneSelect_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a4ca_4a4ca);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_I16x8RelaxedLaneSelect".as_ptr(),
@@ -2176,7 +2176,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedLaneSelect
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2267,11 +2267,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedLaneSelect_Test_te
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedLaneSelect_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedLaneSelect_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_93c4);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_I16x8RelaxedLaneSelect".as_ptr(),
@@ -2281,7 +2281,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedLaneSelec
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2388,11 +2388,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedLaneSelect_Test_tes
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedLaneSelect_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedLaneSelect_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8495);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_I32x4RelaxedLaneSelect".as_ptr(),
@@ -2402,7 +2402,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedLaneSelect
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2493,11 +2493,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedLaneSelect_Test_te
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedLaneSelect_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedLaneSelect_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_913a);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_I32x4RelaxedLaneSelect".as_ptr(),
@@ -2507,7 +2507,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedLaneSelec
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2614,11 +2614,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_I64x2RelaxedLaneSelect_Test_tes
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_I64x2RelaxedLaneSelect_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmLiftoff_I64x2RelaxedLaneSelect_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_df27);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_I64x2RelaxedLaneSelect".as_ptr(),
@@ -2628,7 +2628,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_I64x2RelaxedLaneSelect
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2719,11 +2719,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_I64x2RelaxedLaneSelect_Test_te
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_I64x2RelaxedLaneSelect_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmTurbofan_I64x2RelaxedLaneSelect_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_ca8d_6ca8d);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_I64x2RelaxedLaneSelect".as_ptr(),
@@ -2733,7 +2733,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_I64x2RelaxedLaneSelec
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2839,11 +2839,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMin_Test_test_info_
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMin_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0a73);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F32x4RelaxedMin".as_ptr(),
@@ -2853,7 +2853,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMin_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2943,11 +2943,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMin_Test_test_info
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMin_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e25b);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F32x4RelaxedMin".as_ptr(),
@@ -2957,7 +2957,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMin_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3051,11 +3051,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMax_Test_test_info_
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMax_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMax_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d53d);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F32x4RelaxedMax".as_ptr(),
@@ -3065,7 +3065,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMax_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3155,11 +3155,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMax_Test_test_info
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMax_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMax_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e594);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F32x4RelaxedMax".as_ptr(),
@@ -3169,7 +3169,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMax_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3263,11 +3263,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMin_Test_test_info_
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMin_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_852d_2852d);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F64x2RelaxedMin".as_ptr(),
@@ -3277,7 +3277,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMin_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3367,11 +3367,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMin_Test_test_info
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMin_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7e3e);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F64x2RelaxedMin".as_ptr(),
@@ -3381,7 +3381,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMin_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3475,11 +3475,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMax_Test_test_info_
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMax_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMax_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_d361_0d361);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F64x2RelaxedMax".as_ptr(),
@@ -3489,7 +3489,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMax_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3579,11 +3579,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMax_Test_test_info
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMax_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMax_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_78e3);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F64x2RelaxedMax".as_ptr(),
@@ -3593,7 +3593,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMax_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3939,11 +3939,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2SZero_Tes
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2SZero_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2SZero_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_65d3);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_I32x4RelaxedTruncF64x2SZero".as_ptr(),
@@ -3953,7 +3953,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4044,11 +4044,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2SZero_Te
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2SZero_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2SZero_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a676);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_I32x4RelaxedTruncF64x2SZero".as_ptr(),
@@ -4058,7 +4058,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4153,11 +4153,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2UZero_Tes
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2UZero_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2UZero_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1db3);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_I32x4RelaxedTruncF64x2UZero".as_ptr(),
@@ -4167,7 +4167,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4258,11 +4258,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2UZero_Te
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2UZero_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2UZero_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e7f0);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_I32x4RelaxedTruncF64x2UZero".as_ptr(),
@@ -4272,7 +4272,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4367,11 +4367,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4S_Test_te
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4S_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4S_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4057);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_I32x4RelaxedTruncF32x4S".as_ptr(),
@@ -4381,7 +4381,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4472,11 +4472,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4S_Test_t
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4S_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4S_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1754_a1754);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_I32x4RelaxedTruncF32x4S".as_ptr(),
@@ -4486,7 +4486,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4581,11 +4581,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4U_Test_te
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4U_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4U_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1656);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_I32x4RelaxedTruncF32x4U".as_ptr(),
@@ -4595,7 +4595,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4686,11 +4686,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4U_Test_t
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4U_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4U_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9c6f);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_I32x4RelaxedTruncF32x4U".as_ptr(),
@@ -4700,7 +4700,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4795,11 +4795,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedSwizzle_Test_test_i
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedSwizzle_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedSwizzle_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_d8f6_2d8f6);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_I8x16RelaxedSwizzle".as_ptr(),
@@ -4809,7 +4809,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedSwizzle_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4900,11 +4900,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedSwizzle_Test_test_
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedSwizzle_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedSwizzle_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d89e);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_I8x16RelaxedSwizzle".as_ptr(),
@@ -4914,7 +4914,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedSwizzle_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5071,11 +5071,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedQ15MulRS_Test_test_
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedQ15MulRS_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedQ15MulRS_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_08a2);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_I16x8RelaxedQ15MulRS".as_ptr(),
@@ -5085,7 +5085,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedQ15MulRS_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5176,11 +5176,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedQ15MulRS_Test_test
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedQ15MulRS_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedQ15MulRS_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0833);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_I16x8RelaxedQ15MulRS".as_ptr(),
@@ -5190,7 +5190,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedQ15MulRS_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5356,11 +5356,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8DotI8x16I7x16S_Test_test_i
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8DotI8x16I7x16S_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8DotI8x16I7x16S_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3981);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_I16x8DotI8x16I7x16S".as_ptr(),
@@ -5370,7 +5370,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8DotI8x16I7x16S_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5461,11 +5461,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8DotI8x16I7x16S_Test_test_
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8DotI8x16I7x16S_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8DotI8x16I7x16S_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6853);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_I16x8DotI8x16I7x16S".as_ptr(),
@@ -5475,7 +5475,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8DotI8x16I7x16S_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5631,11 +5631,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4DotI8x16I7x16AddS_Test_tes
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4DotI8x16I7x16AddS_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4DotI8x16I7x16AddS_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_51fa);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_I32x4DotI8x16I7x16AddS".as_ptr(),
@@ -5645,7 +5645,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4DotI8x16I7x16AddS
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5736,11 +5736,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4DotI8x16I7x16AddS_Test_te
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4DotI8x16I7x16AddS_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4DotI8x16I7x16AddS_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_57a7);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_I32x4DotI8x16I7x16AddS".as_ptr(),
@@ -5750,7 +5750,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4DotI8x16I7x16Add
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6026,11 +6026,11 @@ pub static RunWasmRelaxedSimdTest_RunWasm_F32x8Qfma_turbofan_Test_test_info_: rt
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasm_F32x8Qfma_turbofan_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasm_F32x8Qfma_turbofan_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a876);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasm_F32x8Qfma_turbofan".as_ptr(),
@@ -6040,7 +6040,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasm_F32x8Qfma_turbofan_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6235,11 +6235,11 @@ pub static RunWasmRelaxedSimdTest_RunWasm_F32x8Qfms_turbofan_Test_test_info_: rt
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasm_F32x8Qfms_turbofan_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasm_F32x8Qfms_turbofan_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_da4a);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasm_F32x8Qfms_turbofan".as_ptr(),
@@ -6249,7 +6249,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasm_F32x8Qfms_turbofan_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6444,11 +6444,11 @@ pub static RunWasmRelaxedSimdTest_RunWasm_F64x4Qfma_turbofan_Test_test_info_: rt
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasm_F64x4Qfma_turbofan_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasm_F64x4Qfma_turbofan_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_663c);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasm_F64x4Qfma_turbofan".as_ptr(),
@@ -6458,7 +6458,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasm_F64x4Qfma_turbofan_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6653,11 +6653,11 @@ pub static RunWasmRelaxedSimdTest_RunWasm_F64x4Qfms_turbofan_Test_test_info_: rt
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasm_F64x4Qfms_turbofan_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasm_F64x4Qfms_turbofan_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_f841_8f841);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasm_F64x4Qfms_turbofan".as_ptr(),
@@ -6667,7 +6667,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasm_F64x4Qfms_turbofan_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7420,11 +7420,11 @@ pub static RunWasmRelaxedSimdTest_RunWasm_I64x4RelaxedLaneSelect_Test_test_info_
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasm_I64x4RelaxedLaneSelect_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasm_I64x4RelaxedLaneSelect_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_df08);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasm_I64x4RelaxedLaneSelect".as_ptr(),
@@ -7434,7 +7434,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasm_I64x4RelaxedLaneSelect_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7544,11 +7544,11 @@ pub static RunWasmRelaxedSimdTest_RunWasm_I32x8RelaxedLaneSelect_Test_test_info_
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasm_I32x8RelaxedLaneSelect_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasm_I32x8RelaxedLaneSelect_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_abff);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasm_I32x8RelaxedLaneSelect".as_ptr(),
@@ -7558,7 +7558,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasm_I32x8RelaxedLaneSelect_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7668,11 +7668,11 @@ pub static RunWasmRelaxedSimdTest_RunWasm_I16x16RelaxedLaneSelect_Test_test_info
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasm_I16x16RelaxedLaneSelect_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasm_I16x16RelaxedLaneSelect_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f945);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasm_I16x16RelaxedLaneSelect".as_ptr(),
@@ -7682,7 +7682,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasm_I16x16RelaxedLaneSelect_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7792,11 +7792,11 @@ pub static RunWasmRelaxedSimdTest_RunWasm_I8x32RelaxedLaneSelect_Test_test_info_
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasm_I8x32RelaxedLaneSelect_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasm_I8x32RelaxedLaneSelect_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4f17);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasm_I8x32RelaxedLaneSelect".as_ptr(),
@@ -7806,7 +7806,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasm_I8x32RelaxedLaneSelect_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8003,11 +8003,11 @@ pub static RunWasmRelaxedSimdTest_RunWasm_I32x8DotI8x32I7x32AddS_Test_test_info_
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasm_I32x8DotI8x32I7x32AddS_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasm_I32x8DotI8x32I7x32AddS_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a6a0);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasm_I32x8DotI8x32I7x32AddS".as_ptr(),
@@ -8017,7 +8017,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasm_I32x8DotI8x32I7x32AddS_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8191,11 +8191,11 @@ pub static RunWasmRelaxedSimdTest_RunWasm_I16x16DotI8x32I7x32S_Test_test_info_: 
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasm_I16x16DotI8x32I7x32S_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasm_I16x16DotI8x32I7x32S_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_86ab);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasm_I16x16DotI8x32I7x32S".as_ptr(),
@@ -8205,7 +8205,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasm_I16x16DotI8x32I7x32S_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8293,11 +8293,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMin_Test_test_info
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMin_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e816);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F32x8RelaxedMin".as_ptr(),
@@ -8307,7 +8307,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMin_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8397,11 +8397,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMax_Test_test_info
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMax_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMax_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6b7d);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F32x8RelaxedMax".as_ptr(),
@@ -8411,7 +8411,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMax_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8501,11 +8501,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMin_Test_test_info
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMin_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_11a2);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F64x4RelaxedMin".as_ptr(),
@@ -8515,7 +8515,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMin_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8605,11 +8605,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMax_Test_test_info
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMax_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMax_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6ed2);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F64x4RelaxedMax".as_ptr(),
@@ -8619,7 +8619,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMax_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8678,12 +8678,12 @@ pub unsafe fn I32x8RelaxedTruncF32x8RevecTest_i32(trunc_op: WasmOpcode) {
     let param1: u8 = 0;
     rt::local!(ts_scope, TSSimd256VerifyScope);
     {
-        rt::temp!(t_1, __Cr_function_8eaa9<*const Graph, bool>);
+        rt::temp!(t_1, __Cr_function_8eaa9<*const Graph>);
         TSSimd256VerifyScope::ctor(
             ts_scope,
             WasmRunnerBase::zone(r as *mut WasmRunnerBase),
             {
-                __Cr_function_8eaa9::<*const Graph, bool>::__Cr_ctor_fn_void_fn_647_99f9e(
+                <__Cr_function_8eaa9<*const Graph>>::__Cr_ctor_fn_void_fn_647_99f9e(
                     t_1.p(),
                     Some(TSSimd256VerifyScope::VerifyHaveOpcode_54),
                 );
@@ -8776,12 +8776,12 @@ pub unsafe fn I32x8RelaxedTruncF32x8RevecTest_u32(trunc_op: WasmOpcode) {
     let param1: u8 = 0;
     rt::local!(ts_scope, TSSimd256VerifyScope);
     {
-        rt::temp!(t_1, __Cr_function_8eaa9<*const Graph, bool>);
+        rt::temp!(t_1, __Cr_function_8eaa9<*const Graph>);
         TSSimd256VerifyScope::ctor(
             ts_scope,
             WasmRunnerBase::zone(r as *mut WasmRunnerBase),
             {
-                __Cr_function_8eaa9::<*const Graph, bool>::__Cr_ctor_fn_void_fn_647_99f9e(
+                <__Cr_function_8eaa9<*const Graph>>::__Cr_ctor_fn_void_fn_647_99f9e(
                     t_1.p(),
                     Some(TSSimd256VerifyScope::VerifyHaveOpcode_54),
                 );
@@ -8906,11 +8906,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8U_Test_t
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8U_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8U_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_37eb_d37eb);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_I32x8RelaxedTruncF32x8U".as_ptr(),
@@ -8920,7 +8920,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9011,11 +9011,11 @@ pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8S_Test_t
 
 pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8S_Test_test_info_() {
     *RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8S_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9138);
-        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_I32x8RelaxedTruncF32x8S".as_ptr(),
@@ -9025,7 +9025,7 @@ pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

@@ -10,7 +10,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_f877,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::strings::char_predicates::{
     IsIdentifierPart, IsIdentifierStart, IsWhiteSpace, IsWhiteSpaceOrLineTerminator,
@@ -82,7 +82,7 @@ impl CharPredicatesTest_WhiteSpace_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -95,7 +95,7 @@ impl CharPredicatesTest_WhiteSpace_Test {
                             _of: std::marker::PhantomData,
                         },
                         14,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -119,7 +119,7 @@ impl CharPredicatesTest_WhiteSpace_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -132,7 +132,7 @@ impl CharPredicatesTest_WhiteSpace_Test {
                             _of: std::marker::PhantomData,
                         },
                         15,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -156,7 +156,7 @@ impl CharPredicatesTest_WhiteSpace_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -169,7 +169,7 @@ impl CharPredicatesTest_WhiteSpace_Test {
                             _of: std::marker::PhantomData,
                         },
                         16,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -193,7 +193,7 @@ impl CharPredicatesTest_WhiteSpace_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -206,7 +206,7 @@ impl CharPredicatesTest_WhiteSpace_Test {
                             _of: std::marker::PhantomData,
                         },
                         17,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -230,7 +230,7 @@ impl CharPredicatesTest_WhiteSpace_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -243,7 +243,7 @@ impl CharPredicatesTest_WhiteSpace_Test {
                             _of: std::marker::PhantomData,
                         },
                         18,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -267,7 +267,7 @@ impl CharPredicatesTest_WhiteSpace_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -280,7 +280,7 @@ impl CharPredicatesTest_WhiteSpace_Test {
                             _of: std::marker::PhantomData,
                         },
                         19,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -304,7 +304,7 @@ impl CharPredicatesTest_WhiteSpace_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -317,7 +317,7 @@ impl CharPredicatesTest_WhiteSpace_Test {
                             _of: std::marker::PhantomData,
                         },
                         20,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -341,7 +341,7 @@ impl CharPredicatesTest_WhiteSpace_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -354,7 +354,7 @@ impl CharPredicatesTest_WhiteSpace_Test {
                             _of: std::marker::PhantomData,
                         },
                         21,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -378,7 +378,7 @@ impl CharPredicatesTest_WhiteSpace_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_33, Message);
-                    rt::temp!(t_36, string);
+                    rt::temp!(t_36, basic_string<i8>);
                     rt::temp!(t_35, AssertHelper);
                     Message::ctor(t_33.p());
                     let a_34 = t_33.live() as *const Message;
@@ -391,7 +391,7 @@ impl CharPredicatesTest_WhiteSpace_Test {
                             _of: std::marker::PhantomData,
                         },
                         22,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_36.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -415,7 +415,7 @@ impl CharPredicatesTest_WhiteSpace_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_37, Message);
-                    rt::temp!(t_40, string);
+                    rt::temp!(t_40, basic_string<i8>);
                     rt::temp!(t_39, AssertHelper);
                     Message::ctor(t_37.p());
                     let a_38 = t_37.live() as *const Message;
@@ -428,7 +428,7 @@ impl CharPredicatesTest_WhiteSpace_Test {
                             _of: std::marker::PhantomData,
                         },
                         23,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_40.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -452,7 +452,7 @@ impl CharPredicatesTest_WhiteSpace_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_41, Message);
-                    rt::temp!(t_44, string);
+                    rt::temp!(t_44, basic_string<i8>);
                     rt::temp!(t_43, AssertHelper);
                     Message::ctor(t_41.p());
                     let a_42 = t_41.live() as *const Message;
@@ -465,7 +465,7 @@ impl CharPredicatesTest_WhiteSpace_Test {
                             _of: std::marker::PhantomData,
                         },
                         24,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_44.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -489,7 +489,7 @@ impl CharPredicatesTest_WhiteSpace_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_45, Message);
-                    rt::temp!(t_48, string);
+                    rt::temp!(t_48, basic_string<i8>);
                     rt::temp!(t_47, AssertHelper);
                     Message::ctor(t_45.p());
                     let a_46 = t_45.live() as *const Message;
@@ -502,7 +502,7 @@ impl CharPredicatesTest_WhiteSpace_Test {
                             _of: std::marker::PhantomData,
                         },
                         25,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_48.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -526,7 +526,7 @@ impl CharPredicatesTest_WhiteSpace_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_49, Message);
-                    rt::temp!(t_52, string);
+                    rt::temp!(t_52, basic_string<i8>);
                     rt::temp!(t_51, AssertHelper);
                     Message::ctor(t_49.p());
                     let a_50 = t_49.live() as *const Message;
@@ -539,7 +539,7 @@ impl CharPredicatesTest_WhiteSpace_Test {
                             _of: std::marker::PhantomData,
                         },
                         26,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_52.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -561,11 +561,11 @@ pub static CharPredicatesTest_WhiteSpace_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_CharPredicatesTest_WhiteSpace_Test_test_info_() {
     *CharPredicatesTest_WhiteSpace_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_df7f);
-        string::ctor_0(t_1.p(), c"CharPredicatesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CharPredicatesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WhiteSpace".as_ptr(),
@@ -575,7 +575,7 @@ pub unsafe fn start_CharPredicatesTest_WhiteSpace_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -665,7 +665,7 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -678,7 +678,7 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
                             _of: std::marker::PhantomData,
                         },
                         30,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -702,7 +702,7 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -715,7 +715,7 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
                             _of: std::marker::PhantomData,
                         },
                         31,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -739,7 +739,7 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -752,7 +752,7 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -776,7 +776,7 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -789,7 +789,7 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
                             _of: std::marker::PhantomData,
                         },
                         33,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -813,7 +813,7 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -826,7 +826,7 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
                             _of: std::marker::PhantomData,
                         },
                         34,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -850,7 +850,7 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -863,7 +863,7 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
                             _of: std::marker::PhantomData,
                         },
                         35,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -887,7 +887,7 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -900,7 +900,7 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
                             _of: std::marker::PhantomData,
                         },
                         36,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -924,7 +924,7 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -937,7 +937,7 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
                             _of: std::marker::PhantomData,
                         },
                         37,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -961,7 +961,7 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_33, Message);
-                    rt::temp!(t_36, string);
+                    rt::temp!(t_36, basic_string<i8>);
                     rt::temp!(t_35, AssertHelper);
                     Message::ctor(t_33.p());
                     let a_34 = t_33.live() as *const Message;
@@ -974,7 +974,7 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
                             _of: std::marker::PhantomData,
                         },
                         38,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_36.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -998,7 +998,7 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_37, Message);
-                    rt::temp!(t_40, string);
+                    rt::temp!(t_40, basic_string<i8>);
                     rt::temp!(t_39, AssertHelper);
                     Message::ctor(t_37.p());
                     let a_38 = t_37.live() as *const Message;
@@ -1011,7 +1011,7 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
                             _of: std::marker::PhantomData,
                         },
                         39,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_40.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1035,7 +1035,7 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_41, Message);
-                    rt::temp!(t_44, string);
+                    rt::temp!(t_44, basic_string<i8>);
                     rt::temp!(t_43, AssertHelper);
                     Message::ctor(t_41.p());
                     let a_42 = t_41.live() as *const Message;
@@ -1048,7 +1048,7 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
                             _of: std::marker::PhantomData,
                         },
                         40,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_44.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1073,7 +1073,7 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_45, Message);
-                    rt::temp!(t_48, string);
+                    rt::temp!(t_48, basic_string<i8>);
                     rt::temp!(t_47, AssertHelper);
                     Message::ctor(t_45.p());
                     let a_46 = t_45.live() as *const Message;
@@ -1086,7 +1086,7 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
                             _of: std::marker::PhantomData,
                         },
                         42,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_48.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1110,7 +1110,7 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_49, Message);
-                    rt::temp!(t_52, string);
+                    rt::temp!(t_52, basic_string<i8>);
                     rt::temp!(t_51, AssertHelper);
                     Message::ctor(t_49.p());
                     let a_50 = t_49.live() as *const Message;
@@ -1123,7 +1123,7 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
                             _of: std::marker::PhantomData,
                         },
                         43,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_52.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1147,7 +1147,7 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_53, Message);
-                    rt::temp!(t_56, string);
+                    rt::temp!(t_56, basic_string<i8>);
                     rt::temp!(t_55, AssertHelper);
                     Message::ctor(t_53.p());
                     let a_54 = t_53.live() as *const Message;
@@ -1160,7 +1160,7 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
                             _of: std::marker::PhantomData,
                         },
                         44,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_56.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1184,7 +1184,7 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_57, Message);
-                    rt::temp!(t_60, string);
+                    rt::temp!(t_60, basic_string<i8>);
                     rt::temp!(t_59, AssertHelper);
                     Message::ctor(t_57.p());
                     let a_58 = t_57.live() as *const Message;
@@ -1197,7 +1197,7 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
                             _of: std::marker::PhantomData,
                         },
                         45,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_60.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1221,7 +1221,7 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_61, Message);
-                    rt::temp!(t_64, string);
+                    rt::temp!(t_64, basic_string<i8>);
                     rt::temp!(t_63, AssertHelper);
                     Message::ctor(t_61.p());
                     let a_62 = t_61.live() as *const Message;
@@ -1234,7 +1234,7 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
                             _of: std::marker::PhantomData,
                         },
                         46,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_64.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1256,11 +1256,11 @@ pub static CharPredicatesTest_WhiteSpaceOrLineTerminator_Test_test_info_: rt::La
 
 pub unsafe fn start_CharPredicatesTest_WhiteSpaceOrLineTerminator_Test_test_info_() {
     *CharPredicatesTest_WhiteSpaceOrLineTerminator_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_318d_8318d);
-        string::ctor_0(t_1.p(), c"CharPredicatesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CharPredicatesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WhiteSpaceOrLineTerminator".as_ptr(),
@@ -1270,7 +1270,7 @@ pub unsafe fn start_CharPredicatesTest_WhiteSpaceOrLineTerminator_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1357,7 +1357,7 @@ impl CharPredicatesTest_IdentifierStart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1370,7 +1370,7 @@ impl CharPredicatesTest_IdentifierStart_Test {
                             _of: std::marker::PhantomData,
                         },
                         50,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1394,7 +1394,7 @@ impl CharPredicatesTest_IdentifierStart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1407,7 +1407,7 @@ impl CharPredicatesTest_IdentifierStart_Test {
                             _of: std::marker::PhantomData,
                         },
                         51,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1431,7 +1431,7 @@ impl CharPredicatesTest_IdentifierStart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -1444,7 +1444,7 @@ impl CharPredicatesTest_IdentifierStart_Test {
                             _of: std::marker::PhantomData,
                         },
                         52,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1472,7 +1472,7 @@ impl CharPredicatesTest_IdentifierStart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -1485,7 +1485,7 @@ impl CharPredicatesTest_IdentifierStart_Test {
                             _of: std::marker::PhantomData,
                         },
                         58,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1509,7 +1509,7 @@ impl CharPredicatesTest_IdentifierStart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -1522,7 +1522,7 @@ impl CharPredicatesTest_IdentifierStart_Test {
                             _of: std::marker::PhantomData,
                         },
                         59,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1546,7 +1546,7 @@ impl CharPredicatesTest_IdentifierStart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -1559,7 +1559,7 @@ impl CharPredicatesTest_IdentifierStart_Test {
                             _of: std::marker::PhantomData,
                         },
                         60,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1583,7 +1583,7 @@ impl CharPredicatesTest_IdentifierStart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -1596,7 +1596,7 @@ impl CharPredicatesTest_IdentifierStart_Test {
                             _of: std::marker::PhantomData,
                         },
                         61,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1620,7 +1620,7 @@ impl CharPredicatesTest_IdentifierStart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -1633,7 +1633,7 @@ impl CharPredicatesTest_IdentifierStart_Test {
                             _of: std::marker::PhantomData,
                         },
                         62,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1657,7 +1657,7 @@ impl CharPredicatesTest_IdentifierStart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_33, Message);
-                    rt::temp!(t_36, string);
+                    rt::temp!(t_36, basic_string<i8>);
                     rt::temp!(t_35, AssertHelper);
                     Message::ctor(t_33.p());
                     let a_34 = t_33.live() as *const Message;
@@ -1670,7 +1670,7 @@ impl CharPredicatesTest_IdentifierStart_Test {
                             _of: std::marker::PhantomData,
                         },
                         63,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_36.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1696,7 +1696,7 @@ impl CharPredicatesTest_IdentifierStart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_37, Message);
-                    rt::temp!(t_40, string);
+                    rt::temp!(t_40, basic_string<i8>);
                     rt::temp!(t_39, AssertHelper);
                     Message::ctor(t_37.p());
                     let a_38 = t_37.live() as *const Message;
@@ -1709,7 +1709,7 @@ impl CharPredicatesTest_IdentifierStart_Test {
                             _of: std::marker::PhantomData,
                         },
                         67,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_40.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1735,7 +1735,7 @@ impl CharPredicatesTest_IdentifierStart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_41, Message);
-                    rt::temp!(t_44, string);
+                    rt::temp!(t_44, basic_string<i8>);
                     rt::temp!(t_43, AssertHelper);
                     Message::ctor(t_41.p());
                     let a_42 = t_41.live() as *const Message;
@@ -1748,7 +1748,7 @@ impl CharPredicatesTest_IdentifierStart_Test {
                             _of: std::marker::PhantomData,
                         },
                         72,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_44.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1772,7 +1772,7 @@ impl CharPredicatesTest_IdentifierStart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_45, Message);
-                    rt::temp!(t_48, string);
+                    rt::temp!(t_48, basic_string<i8>);
                     rt::temp!(t_47, AssertHelper);
                     Message::ctor(t_45.p());
                     let a_46 = t_45.live() as *const Message;
@@ -1785,7 +1785,7 @@ impl CharPredicatesTest_IdentifierStart_Test {
                             _of: std::marker::PhantomData,
                         },
                         73,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_48.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1809,7 +1809,7 @@ impl CharPredicatesTest_IdentifierStart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_49, Message);
-                    rt::temp!(t_52, string);
+                    rt::temp!(t_52, basic_string<i8>);
                     rt::temp!(t_51, AssertHelper);
                     Message::ctor(t_49.p());
                     let a_50 = t_49.live() as *const Message;
@@ -1822,7 +1822,7 @@ impl CharPredicatesTest_IdentifierStart_Test {
                             _of: std::marker::PhantomData,
                         },
                         74,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_52.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1846,7 +1846,7 @@ impl CharPredicatesTest_IdentifierStart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_53, Message);
-                    rt::temp!(t_56, string);
+                    rt::temp!(t_56, basic_string<i8>);
                     rt::temp!(t_55, AssertHelper);
                     Message::ctor(t_53.p());
                     let a_54 = t_53.live() as *const Message;
@@ -1859,7 +1859,7 @@ impl CharPredicatesTest_IdentifierStart_Test {
                             _of: std::marker::PhantomData,
                         },
                         75,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_56.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1883,7 +1883,7 @@ impl CharPredicatesTest_IdentifierStart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_57, Message);
-                    rt::temp!(t_60, string);
+                    rt::temp!(t_60, basic_string<i8>);
                     rt::temp!(t_59, AssertHelper);
                     Message::ctor(t_57.p());
                     let a_58 = t_57.live() as *const Message;
@@ -1896,7 +1896,7 @@ impl CharPredicatesTest_IdentifierStart_Test {
                             _of: std::marker::PhantomData,
                         },
                         76,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_60.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1920,7 +1920,7 @@ impl CharPredicatesTest_IdentifierStart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_61, Message);
-                    rt::temp!(t_64, string);
+                    rt::temp!(t_64, basic_string<i8>);
                     rt::temp!(t_63, AssertHelper);
                     Message::ctor(t_61.p());
                     let a_62 = t_61.live() as *const Message;
@@ -1933,7 +1933,7 @@ impl CharPredicatesTest_IdentifierStart_Test {
                             _of: std::marker::PhantomData,
                         },
                         77,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_64.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1957,7 +1957,7 @@ impl CharPredicatesTest_IdentifierStart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_65, Message);
-                    rt::temp!(t_68, string);
+                    rt::temp!(t_68, basic_string<i8>);
                     rt::temp!(t_67, AssertHelper);
                     Message::ctor(t_65.p());
                     let a_66 = t_65.live() as *const Message;
@@ -1970,7 +1970,7 @@ impl CharPredicatesTest_IdentifierStart_Test {
                             _of: std::marker::PhantomData,
                         },
                         78,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_68.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1994,7 +1994,7 @@ impl CharPredicatesTest_IdentifierStart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_69, Message);
-                    rt::temp!(t_72, string);
+                    rt::temp!(t_72, basic_string<i8>);
                     rt::temp!(t_71, AssertHelper);
                     Message::ctor(t_69.p());
                     let a_70 = t_69.live() as *const Message;
@@ -2007,7 +2007,7 @@ impl CharPredicatesTest_IdentifierStart_Test {
                             _of: std::marker::PhantomData,
                         },
                         79,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_72.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2034,7 +2034,7 @@ impl CharPredicatesTest_IdentifierStart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_73, Message);
-                    rt::temp!(t_76, string);
+                    rt::temp!(t_76, basic_string<i8>);
                     rt::temp!(t_75, AssertHelper);
                     Message::ctor(t_73.p());
                     let a_74 = t_73.live() as *const Message;
@@ -2047,7 +2047,7 @@ impl CharPredicatesTest_IdentifierStart_Test {
                             _of: std::marker::PhantomData,
                         },
                         84,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_76.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2071,7 +2071,7 @@ impl CharPredicatesTest_IdentifierStart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_77, Message);
-                    rt::temp!(t_80, string);
+                    rt::temp!(t_80, basic_string<i8>);
                     rt::temp!(t_79, AssertHelper);
                     Message::ctor(t_77.p());
                     let a_78 = t_77.live() as *const Message;
@@ -2084,7 +2084,7 @@ impl CharPredicatesTest_IdentifierStart_Test {
                             _of: std::marker::PhantomData,
                         },
                         85,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_80.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2108,7 +2108,7 @@ impl CharPredicatesTest_IdentifierStart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_81, Message);
-                    rt::temp!(t_84, string);
+                    rt::temp!(t_84, basic_string<i8>);
                     rt::temp!(t_83, AssertHelper);
                     Message::ctor(t_81.p());
                     let a_82 = t_81.live() as *const Message;
@@ -2121,7 +2121,7 @@ impl CharPredicatesTest_IdentifierStart_Test {
                             _of: std::marker::PhantomData,
                         },
                         86,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_84.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2144,11 +2144,11 @@ pub static CharPredicatesTest_IdentifierStart_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_CharPredicatesTest_IdentifierStart_Test_test_info_() {
     *CharPredicatesTest_IdentifierStart_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_7dff_e7dff);
-            string::ctor_0(t_1.p(), c"CharPredicatesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"CharPredicatesTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"IdentifierStart".as_ptr(),
@@ -2158,7 +2158,7 @@ pub unsafe fn start_CharPredicatesTest_IdentifierStart_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2245,7 +2245,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2258,7 +2258,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
                             _of: std::marker::PhantomData,
                         },
                         91,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2282,7 +2282,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -2295,7 +2295,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
                             _of: std::marker::PhantomData,
                         },
                         92,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2319,7 +2319,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -2332,7 +2332,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
                             _of: std::marker::PhantomData,
                         },
                         93,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2356,7 +2356,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -2369,7 +2369,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
                             _of: std::marker::PhantomData,
                         },
                         94,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2393,7 +2393,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -2406,7 +2406,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
                             _of: std::marker::PhantomData,
                         },
                         95,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2432,7 +2432,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -2445,7 +2445,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
                             _of: std::marker::PhantomData,
                         },
                         100,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2469,7 +2469,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -2482,7 +2482,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
                             _of: std::marker::PhantomData,
                         },
                         101,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2506,7 +2506,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -2519,7 +2519,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
                             _of: std::marker::PhantomData,
                         },
                         102,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2543,7 +2543,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_33, Message);
-                    rt::temp!(t_36, string);
+                    rt::temp!(t_36, basic_string<i8>);
                     rt::temp!(t_35, AssertHelper);
                     Message::ctor(t_33.p());
                     let a_34 = t_33.live() as *const Message;
@@ -2556,7 +2556,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
                             _of: std::marker::PhantomData,
                         },
                         103,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_36.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2580,7 +2580,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_37, Message);
-                    rt::temp!(t_40, string);
+                    rt::temp!(t_40, basic_string<i8>);
                     rt::temp!(t_39, AssertHelper);
                     Message::ctor(t_37.p());
                     let a_38 = t_37.live() as *const Message;
@@ -2593,7 +2593,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
                             _of: std::marker::PhantomData,
                         },
                         104,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_40.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2617,7 +2617,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_41, Message);
-                    rt::temp!(t_44, string);
+                    rt::temp!(t_44, basic_string<i8>);
                     rt::temp!(t_43, AssertHelper);
                     Message::ctor(t_41.p());
                     let a_42 = t_41.live() as *const Message;
@@ -2630,7 +2630,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
                             _of: std::marker::PhantomData,
                         },
                         105,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_44.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2654,7 +2654,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_45, Message);
-                    rt::temp!(t_48, string);
+                    rt::temp!(t_48, basic_string<i8>);
                     rt::temp!(t_47, AssertHelper);
                     Message::ctor(t_45.p());
                     let a_46 = t_45.live() as *const Message;
@@ -2667,7 +2667,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
                             _of: std::marker::PhantomData,
                         },
                         106,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_48.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2691,7 +2691,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_49, Message);
-                    rt::temp!(t_52, string);
+                    rt::temp!(t_52, basic_string<i8>);
                     rt::temp!(t_51, AssertHelper);
                     Message::ctor(t_49.p());
                     let a_50 = t_49.live() as *const Message;
@@ -2704,7 +2704,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
                             _of: std::marker::PhantomData,
                         },
                         107,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_52.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2730,7 +2730,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_53, Message);
-                    rt::temp!(t_56, string);
+                    rt::temp!(t_56, basic_string<i8>);
                     rt::temp!(t_55, AssertHelper);
                     Message::ctor(t_53.p());
                     let a_54 = t_53.live() as *const Message;
@@ -2743,7 +2743,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
                             _of: std::marker::PhantomData,
                         },
                         111,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_56.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2767,7 +2767,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_57, Message);
-                    rt::temp!(t_60, string);
+                    rt::temp!(t_60, basic_string<i8>);
                     rt::temp!(t_59, AssertHelper);
                     Message::ctor(t_57.p());
                     let a_58 = t_57.live() as *const Message;
@@ -2780,7 +2780,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
                             _of: std::marker::PhantomData,
                         },
                         112,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_60.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2804,7 +2804,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_61, Message);
-                    rt::temp!(t_64, string);
+                    rt::temp!(t_64, basic_string<i8>);
                     rt::temp!(t_63, AssertHelper);
                     Message::ctor(t_61.p());
                     let a_62 = t_61.live() as *const Message;
@@ -2817,7 +2817,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
                             _of: std::marker::PhantomData,
                         },
                         113,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_64.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2843,7 +2843,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_65, Message);
-                    rt::temp!(t_68, string);
+                    rt::temp!(t_68, basic_string<i8>);
                     rt::temp!(t_67, AssertHelper);
                     Message::ctor(t_65.p());
                     let a_66 = t_65.live() as *const Message;
@@ -2856,7 +2856,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
                             _of: std::marker::PhantomData,
                         },
                         117,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_68.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2880,7 +2880,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_69, Message);
-                    rt::temp!(t_72, string);
+                    rt::temp!(t_72, basic_string<i8>);
                     rt::temp!(t_71, AssertHelper);
                     Message::ctor(t_69.p());
                     let a_70 = t_69.live() as *const Message;
@@ -2893,7 +2893,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
                             _of: std::marker::PhantomData,
                         },
                         118,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_72.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2917,7 +2917,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_73, Message);
-                    rt::temp!(t_76, string);
+                    rt::temp!(t_76, basic_string<i8>);
                     rt::temp!(t_75, AssertHelper);
                     Message::ctor(t_73.p());
                     let a_74 = t_73.live() as *const Message;
@@ -2930,7 +2930,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
                             _of: std::marker::PhantomData,
                         },
                         119,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_76.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2956,7 +2956,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_77, Message);
-                    rt::temp!(t_80, string);
+                    rt::temp!(t_80, basic_string<i8>);
                     rt::temp!(t_79, AssertHelper);
                     Message::ctor(t_77.p());
                     let a_78 = t_77.live() as *const Message;
@@ -2969,7 +2969,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
                             _of: std::marker::PhantomData,
                         },
                         123,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_80.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2993,7 +2993,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_81, Message);
-                    rt::temp!(t_84, string);
+                    rt::temp!(t_84, basic_string<i8>);
                     rt::temp!(t_83, AssertHelper);
                     Message::ctor(t_81.p());
                     let a_82 = t_81.live() as *const Message;
@@ -3006,7 +3006,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
                             _of: std::marker::PhantomData,
                         },
                         124,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_84.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3030,7 +3030,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_85, Message);
-                    rt::temp!(t_88, string);
+                    rt::temp!(t_88, basic_string<i8>);
                     rt::temp!(t_87, AssertHelper);
                     Message::ctor(t_85.p());
                     let a_86 = t_85.live() as *const Message;
@@ -3043,7 +3043,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
                             _of: std::marker::PhantomData,
                         },
                         125,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_88.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3067,7 +3067,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_89, Message);
-                    rt::temp!(t_92, string);
+                    rt::temp!(t_92, basic_string<i8>);
                     rt::temp!(t_91, AssertHelper);
                     Message::ctor(t_89.p());
                     let a_90 = t_89.live() as *const Message;
@@ -3080,7 +3080,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
                             _of: std::marker::PhantomData,
                         },
                         126,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_92.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3109,7 +3109,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_93, Message);
-                    rt::temp!(t_96, string);
+                    rt::temp!(t_96, basic_string<i8>);
                     rt::temp!(t_95, AssertHelper);
                     Message::ctor(t_93.p());
                     let a_94 = t_93.live() as *const Message;
@@ -3122,7 +3122,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
                             _of: std::marker::PhantomData,
                         },
                         134,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_96.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3146,7 +3146,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_97, Message);
-                    rt::temp!(t_100, string);
+                    rt::temp!(t_100, basic_string<i8>);
                     rt::temp!(t_99, AssertHelper);
                     Message::ctor(t_97.p());
                     let a_98 = t_97.live() as *const Message;
@@ -3159,7 +3159,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
                             _of: std::marker::PhantomData,
                         },
                         135,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_100.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3183,7 +3183,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_101, Message);
-                    rt::temp!(t_104, string);
+                    rt::temp!(t_104, basic_string<i8>);
                     rt::temp!(t_103, AssertHelper);
                     Message::ctor(t_101.p());
                     let a_102 = t_101.live() as *const Message;
@@ -3196,7 +3196,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
                             _of: std::marker::PhantomData,
                         },
                         136,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_104.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3220,7 +3220,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_105, Message);
-                    rt::temp!(t_108, string);
+                    rt::temp!(t_108, basic_string<i8>);
                     rt::temp!(t_107, AssertHelper);
                     Message::ctor(t_105.p());
                     let a_106 = t_105.live() as *const Message;
@@ -3233,7 +3233,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
                             _of: std::marker::PhantomData,
                         },
                         137,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_108.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3257,7 +3257,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_109, Message);
-                    rt::temp!(t_112, string);
+                    rt::temp!(t_112, basic_string<i8>);
                     rt::temp!(t_111, AssertHelper);
                     Message::ctor(t_109.p());
                     let a_110 = t_109.live() as *const Message;
@@ -3270,7 +3270,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
                             _of: std::marker::PhantomData,
                         },
                         138,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_112.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3294,7 +3294,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_113, Message);
-                    rt::temp!(t_116, string);
+                    rt::temp!(t_116, basic_string<i8>);
                     rt::temp!(t_115, AssertHelper);
                     Message::ctor(t_113.p());
                     let a_114 = t_113.live() as *const Message;
@@ -3307,7 +3307,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
                             _of: std::marker::PhantomData,
                         },
                         139,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_116.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3332,7 +3332,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_117, Message);
-                    rt::temp!(t_120, string);
+                    rt::temp!(t_120, basic_string<i8>);
                     rt::temp!(t_119, AssertHelper);
                     Message::ctor(t_117.p());
                     let a_118 = t_117.live() as *const Message;
@@ -3345,7 +3345,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
                             _of: std::marker::PhantomData,
                         },
                         142,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_120.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3369,7 +3369,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_121, Message);
-                    rt::temp!(t_124, string);
+                    rt::temp!(t_124, basic_string<i8>);
                     rt::temp!(t_123, AssertHelper);
                     Message::ctor(t_121.p());
                     let a_122 = t_121.live() as *const Message;
@@ -3382,7 +3382,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
                             _of: std::marker::PhantomData,
                         },
                         143,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_124.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3406,7 +3406,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_125, Message);
-                    rt::temp!(t_128, string);
+                    rt::temp!(t_128, basic_string<i8>);
                     rt::temp!(t_127, AssertHelper);
                     Message::ctor(t_125.p());
                     let a_126 = t_125.live() as *const Message;
@@ -3419,7 +3419,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
                             _of: std::marker::PhantomData,
                         },
                         144,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_128.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3443,7 +3443,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_129, Message);
-                    rt::temp!(t_132, string);
+                    rt::temp!(t_132, basic_string<i8>);
                     rt::temp!(t_131, AssertHelper);
                     Message::ctor(t_129.p());
                     let a_130 = t_129.live() as *const Message;
@@ -3456,7 +3456,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
                             _of: std::marker::PhantomData,
                         },
                         145,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_132.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3480,7 +3480,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_133, Message);
-                    rt::temp!(t_136, string);
+                    rt::temp!(t_136, basic_string<i8>);
                     rt::temp!(t_135, AssertHelper);
                     Message::ctor(t_133.p());
                     let a_134 = t_133.live() as *const Message;
@@ -3493,7 +3493,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
                             _of: std::marker::PhantomData,
                         },
                         146,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_136.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3517,7 +3517,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_137, Message);
-                    rt::temp!(t_140, string);
+                    rt::temp!(t_140, basic_string<i8>);
                     rt::temp!(t_139, AssertHelper);
                     Message::ctor(t_137.p());
                     let a_138 = t_137.live() as *const Message;
@@ -3530,7 +3530,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
                             _of: std::marker::PhantomData,
                         },
                         147,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_140.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3556,7 +3556,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_141, Message);
-                    rt::temp!(t_144, string);
+                    rt::temp!(t_144, basic_string<i8>);
                     rt::temp!(t_143, AssertHelper);
                     Message::ctor(t_141.p());
                     let a_142 = t_141.live() as *const Message;
@@ -3569,7 +3569,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
                             _of: std::marker::PhantomData,
                         },
                         151,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_144.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3592,11 +3592,11 @@ pub static CharPredicatesTest_IdentifierPart_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_CharPredicatesTest_IdentifierPart_Test_test_info_() {
     *CharPredicatesTest_IdentifierPart_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_e9dd);
-            string::ctor_0(t_1.p(), c"CharPredicatesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"CharPredicatesTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"IdentifierPart".as_ptr(),
@@ -3606,7 +3606,7 @@ pub unsafe fn start_CharPredicatesTest_IdentifierPart_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -3697,7 +3697,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -3710,7 +3710,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                             _of: std::marker::PhantomData,
                         },
                         157,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3734,7 +3734,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -3747,7 +3747,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                             _of: std::marker::PhantomData,
                         },
                         158,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3771,7 +3771,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -3784,7 +3784,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                             _of: std::marker::PhantomData,
                         },
                         159,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3808,7 +3808,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -3821,7 +3821,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                             _of: std::marker::PhantomData,
                         },
                         160,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3845,7 +3845,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -3858,7 +3858,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                             _of: std::marker::PhantomData,
                         },
                         161,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3882,7 +3882,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -3895,7 +3895,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                             _of: std::marker::PhantomData,
                         },
                         162,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3919,7 +3919,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -3932,7 +3932,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                             _of: std::marker::PhantomData,
                         },
                         163,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3956,7 +3956,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -3969,7 +3969,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                             _of: std::marker::PhantomData,
                         },
                         164,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3993,7 +3993,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_33, Message);
-                    rt::temp!(t_36, string);
+                    rt::temp!(t_36, basic_string<i8>);
                     rt::temp!(t_35, AssertHelper);
                     Message::ctor(t_33.p());
                     let a_34 = t_33.live() as *const Message;
@@ -4006,7 +4006,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                             _of: std::marker::PhantomData,
                         },
                         165,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_36.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4030,7 +4030,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_37, Message);
-                    rt::temp!(t_40, string);
+                    rt::temp!(t_40, basic_string<i8>);
                     rt::temp!(t_39, AssertHelper);
                     Message::ctor(t_37.p());
                     let a_38 = t_37.live() as *const Message;
@@ -4043,7 +4043,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                             _of: std::marker::PhantomData,
                         },
                         166,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_40.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4069,7 +4069,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_41, Message);
-                    rt::temp!(t_44, string);
+                    rt::temp!(t_44, basic_string<i8>);
                     rt::temp!(t_43, AssertHelper);
                     Message::ctor(t_41.p());
                     let a_42 = t_41.live() as *const Message;
@@ -4082,7 +4082,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                             _of: std::marker::PhantomData,
                         },
                         170,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_44.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4106,7 +4106,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_45, Message);
-                    rt::temp!(t_48, string);
+                    rt::temp!(t_48, basic_string<i8>);
                     rt::temp!(t_47, AssertHelper);
                     Message::ctor(t_45.p());
                     let a_46 = t_45.live() as *const Message;
@@ -4119,7 +4119,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                             _of: std::marker::PhantomData,
                         },
                         171,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_48.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4144,7 +4144,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_49, Message);
-                    rt::temp!(t_52, string);
+                    rt::temp!(t_52, basic_string<i8>);
                     rt::temp!(t_51, AssertHelper);
                     Message::ctor(t_49.p());
                     let a_50 = t_49.live() as *const Message;
@@ -4157,7 +4157,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                             _of: std::marker::PhantomData,
                         },
                         174,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_52.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4181,7 +4181,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_53, Message);
-                    rt::temp!(t_56, string);
+                    rt::temp!(t_56, basic_string<i8>);
                     rt::temp!(t_55, AssertHelper);
                     Message::ctor(t_53.p());
                     let a_54 = t_53.live() as *const Message;
@@ -4194,7 +4194,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                             _of: std::marker::PhantomData,
                         },
                         175,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_56.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4218,7 +4218,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_57, Message);
-                    rt::temp!(t_60, string);
+                    rt::temp!(t_60, basic_string<i8>);
                     rt::temp!(t_59, AssertHelper);
                     Message::ctor(t_57.p());
                     let a_58 = t_57.live() as *const Message;
@@ -4231,7 +4231,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                             _of: std::marker::PhantomData,
                         },
                         176,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_60.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4255,7 +4255,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_61, Message);
-                    rt::temp!(t_64, string);
+                    rt::temp!(t_64, basic_string<i8>);
                     rt::temp!(t_63, AssertHelper);
                     Message::ctor(t_61.p());
                     let a_62 = t_61.live() as *const Message;
@@ -4268,7 +4268,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                             _of: std::marker::PhantomData,
                         },
                         177,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_64.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4292,7 +4292,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_65, Message);
-                    rt::temp!(t_68, string);
+                    rt::temp!(t_68, basic_string<i8>);
                     rt::temp!(t_67, AssertHelper);
                     Message::ctor(t_65.p());
                     let a_66 = t_65.live() as *const Message;
@@ -4305,7 +4305,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                             _of: std::marker::PhantomData,
                         },
                         178,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_68.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4329,7 +4329,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_69, Message);
-                    rt::temp!(t_72, string);
+                    rt::temp!(t_72, basic_string<i8>);
                     rt::temp!(t_71, AssertHelper);
                     Message::ctor(t_69.p());
                     let a_70 = t_69.live() as *const Message;
@@ -4342,7 +4342,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                             _of: std::marker::PhantomData,
                         },
                         179,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_72.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4367,7 +4367,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_73, Message);
-                    rt::temp!(t_76, string);
+                    rt::temp!(t_76, basic_string<i8>);
                     rt::temp!(t_75, AssertHelper);
                     Message::ctor(t_73.p());
                     let a_74 = t_73.live() as *const Message;
@@ -4380,7 +4380,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                             _of: std::marker::PhantomData,
                         },
                         182,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_76.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4404,7 +4404,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_77, Message);
-                    rt::temp!(t_80, string);
+                    rt::temp!(t_80, basic_string<i8>);
                     rt::temp!(t_79, AssertHelper);
                     Message::ctor(t_77.p());
                     let a_78 = t_77.live() as *const Message;
@@ -4417,7 +4417,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                             _of: std::marker::PhantomData,
                         },
                         183,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_80.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4441,7 +4441,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_81, Message);
-                    rt::temp!(t_84, string);
+                    rt::temp!(t_84, basic_string<i8>);
                     rt::temp!(t_83, AssertHelper);
                     Message::ctor(t_81.p());
                     let a_82 = t_81.live() as *const Message;
@@ -4454,7 +4454,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                             _of: std::marker::PhantomData,
                         },
                         184,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_84.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4478,7 +4478,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_85, Message);
-                    rt::temp!(t_88, string);
+                    rt::temp!(t_88, basic_string<i8>);
                     rt::temp!(t_87, AssertHelper);
                     Message::ctor(t_85.p());
                     let a_86 = t_85.live() as *const Message;
@@ -4491,7 +4491,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                             _of: std::marker::PhantomData,
                         },
                         185,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_88.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4514,11 +4514,11 @@ pub static CharPredicatesTest_SupplementaryPlaneIdentifiers_Test_test_info_: rt:
 
 pub unsafe fn start_CharPredicatesTest_SupplementaryPlaneIdentifiers_Test_test_info_() {
     *CharPredicatesTest_SupplementaryPlaneIdentifiers_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f877);
-        string::ctor_0(t_1.p(), c"CharPredicatesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CharPredicatesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SupplementaryPlaneIdentifiers".as_ptr(),
@@ -4528,7 +4528,7 @@ pub unsafe fn start_CharPredicatesTest_SupplementaryPlaneIdentifiers_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

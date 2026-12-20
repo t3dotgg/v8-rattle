@@ -45,9 +45,8 @@ use crate::src::codegen::tnode::{
 };
 use crate::src::common::globals::{goto_hint, kTaggedSizeLog2};
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssembler_CheckedNode_34a6,
-    CodeAssembler_CheckedNode_HeapObject_1, CodeAssembler_CheckedNode_JSAny_1, CodeAssembler_CheckedNode_Object_1,
-    ScopedExceptionHandler, TypedCodeAssemblerVariable,
+    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssembler_CheckedNode, ScopedExceptionHandler,
+    TypedCodeAssemblerVariable,
 };
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::contexts::{Context, NativeContext};
@@ -90,7 +89,9 @@ impl AsyncFunctionBuiltinsAssembler {
         resume_mode: JSGeneratorObject_ResumeMode,
     ) {
         let async_function_object =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSAsyncFunctionObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSAsyncFunctionObject(&mut CodeAssembler::Cast_T::<
+                Object,
+            >(
                 &raw mut (*this).base.base.base.base_CodeAssembler,
                 TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                     &raw mut (*this).base.base.base.base_TorqueGeneratedExportedMacrosAssembler,
@@ -270,7 +271,7 @@ impl AsyncFunctionEnterAssembler {
             &raw mut (*this).base.base.base.base,
             HOLEY_ELEMENTS,
             parameters_and_register_length,
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
             __Cr_optional_15d95::<TNode<Map>>::__Cr_new_nullopt_t_7c9c5(nullopt),
         );
         CodeStubAssembler::FillFixedArrayWithValue_IntPtrT_TNode_FixedArrayBase(
@@ -289,7 +290,7 @@ impl AsyncFunctionEnterAssembler {
         // Allocate and initialize the async function object.
         let native_context = CodeStubAssembler::LoadNativeContext(&raw mut (*this).base.base.base.base, context);
         let async_function_object_map =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base.base.base.base_CodeAssembler,
                 TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                     &raw mut (*this).base.base.base.base.base_TorqueGeneratedExportedMacrosAssembler,
@@ -303,7 +304,7 @@ impl AsyncFunctionEnterAssembler {
             CodeStubAssembler::AllocateInNewSpace(
                 &raw mut (*this).base.base.base.base,
                 size_of::<JSAsyncFunctionObject>() as i32,
-                Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+                <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
             ),
         );
         CodeStubAssembler::StoreMapNoWriteBarrier_TNode_Map(
@@ -971,11 +972,12 @@ impl AsyncFunctionBuiltinsAssembler {
             slow_path,
             goto_hint::kNone,
         );
-        let value_obj = CodeAssembler_CheckedNode_JSAny_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<JSAny>(
-            &raw mut (*this).base.base.base.base_CodeAssembler,
-            value,
-            rt::EMPTY.as_ptr(),
-        ));
+        let value_obj =
+            <CodeAssembler_CheckedNode<JSAny, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<JSAny>(
+                &raw mut (*this).base.base.base.base_CodeAssembler,
+                value,
+                rt::EMPTY.as_ptr(),
+            ));
         // No hooks or debug support active.
         // TODO(jgruber): fold the species-protector bit into PromiseHookFlags()
         // so both checks can be combined into a single load.
@@ -1000,7 +1002,7 @@ impl AsyncFunctionBuiltinsAssembler {
         let native_context = CodeStubAssembler::LoadNativeContext(&raw mut (*this).base.base.base, context);
         let value_map = CodeStubAssembler::LoadMap(&raw mut (*this).base.base.base, value_obj);
         let promise_fun =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSFunction(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSFunction(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base.base.base_CodeAssembler,
                 TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                     &raw mut (*this).base.base.base.base_TorqueGeneratedExportedMacrosAssembler,
@@ -1009,13 +1011,13 @@ impl AsyncFunctionBuiltinsAssembler {
                 ),
                 rt::EMPTY.as_ptr(),
             ));
-        let initial_promise_map = CodeAssembler_CheckedNode_34a6::to_TNode_Map(&mut CodeAssembler::Cast_T::<
-            Union_JSReceiver_Map_Tuple2_TheHole,
-        >(
-            &raw mut (*this).base.base.base.base_CodeAssembler,
-            CodeStubAssembler::LoadJSFunctionPrototypeOrInitialMap(&raw mut (*this).base.base.base, promise_fun),
-            rt::EMPTY.as_ptr(),
-        ));
+        let initial_promise_map = <CodeAssembler_CheckedNode<Union_JSReceiver_Map_Tuple2_TheHole, true>>::to_TNode_Map(
+            &mut CodeAssembler::Cast_T::<Union_JSReceiver_Map_Tuple2_TheHole>(
+                &raw mut (*this).base.base.base.base_CodeAssembler,
+                CodeStubAssembler::LoadJSFunctionPrototypeOrInitialMap(&raw mut (*this).base.base.base, promise_fun),
+                rt::EMPTY.as_ptr(),
+            ),
+        );
         CodeAssembler::GotoIfNot(
             &raw mut (*this).base.base.base.base_CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedEqual(
@@ -1027,12 +1029,13 @@ impl AsyncFunctionBuiltinsAssembler {
             slow_path,
             goto_hint::kNone,
         );
-        let js_promise =
-            CodeAssembler_CheckedNode_HeapObject_1::to_TNode_JSPromise(&mut CodeAssembler::Cast_T::<HeapObject>(
+        let js_promise = <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_JSPromise(
+            &mut CodeAssembler::Cast_T::<HeapObject>(
                 &raw mut (*this).base.base.base.base_CodeAssembler,
                 value_obj,
                 rt::EMPTY.as_ptr(),
-            ));
+            ),
+        );
         // Promise must be fulfilled.
         let promise_flags = CodeStubAssembler::LoadObjectField_Smi(
             &raw mut (*this).base.base.base,

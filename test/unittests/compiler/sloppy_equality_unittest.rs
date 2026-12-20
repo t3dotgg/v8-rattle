@@ -11,7 +11,7 @@ use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair};
 use crate::lib::__vector::vector::vector_pair_const_i8_ptr_const_i8_ptr;
 use crate::lib::initializer_list::initializer_list_pair_const_i8_ptr_const_i8_ptr;
 use crate::lib::sstream::ostringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::compiler::node::Node;
 use crate::src::compiler::node_observer::{
     NodeObserver, NodeObserver_Observation, ObservableNodeState, node_observer_observation,
@@ -24,9 +24,7 @@ use crate::src::zone::zone::Zone;
 use crate::test_::common::flag_utils::FlagScope;
 use crate::test_::common::node_observer_tester::ObserveNodeScope;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithContextAndZone;
-use crate::test_::unittests::test_utils::{
-    TestWithContextAndZone, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithContextMixin, WithZoneMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -34,7 +32,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver_TestWithContextAndZone, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -310,7 +308,7 @@ impl TestSloppyEqualityFactory_OperatorChange_Lambda_49 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SloppyEqualityTest_SloppyEqualityTest_Test {
-    pub base: TestWithContextAndZone,
+    pub base: WithZoneMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -345,7 +343,9 @@ pub static SloppyEqualityTest_SloppyEqualityTest_Test_VTABLE: rt::Const<(
 impl SloppyEqualityTest_SloppyEqualityTest_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContextAndZone::internal_ctor_b9332(this as *mut TestWithContextAndZone);
+        WithZoneMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_b9332(
+            this as *mut WithZoneMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SloppyEqualityTest_SloppyEqualityTest_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -358,7 +358,9 @@ impl SloppyEqualityTest_SloppyEqualityTest_Test {
             true,
         );
         let _allow_natives_syntax = rt::guard(allow_natives_syntax);
-        let mut f = TestSloppyEqualityFactory::new(TestWithContextAndZone::zone(this as *mut TestWithContextAndZone));
+        let mut f = TestSloppyEqualityFactory::new(WithZoneMixin::<WithContextMixin<TestWithIsolate>>::zone(
+            this as *mut WithZoneMixin<WithContextMixin<TestWithIsolate>>,
+        ));
         // TODO(nicohartmann@, v8:5660): Collect more precise feedback for some useful
         // cases.
         // {"3", "null",
@@ -560,17 +562,15 @@ impl SloppyEqualityTest_SloppyEqualityTest_Test {
             }
             {
                 let _scope = rt::scoped(ObserveNodeScope::new(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     (*c).observer,
                 ));
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     ostringstream::str__const(t_1.p(), src);
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        string::__Cr_c_str_const_e0295(t_1.live()),
+                    TestWithIsolate::TryRunJS(
+                        this as *mut TestWithIsolate,
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(t_1.live()),
                     );
                 }
             }
@@ -582,11 +582,11 @@ pub static SloppyEqualityTest_SloppyEqualityTest_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_SloppyEqualityTest_SloppyEqualityTest_Test_test_info_() {
     *SloppyEqualityTest_SloppyEqualityTest_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e106);
-        string::ctor_0(t_1.p(), c"SloppyEqualityTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SloppyEqualityTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SloppyEqualityTest".as_ptr(),
@@ -596,7 +596,7 @@ pub unsafe fn start_SloppyEqualityTest_SloppyEqualityTest_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/sloppy-equality-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -608,11 +608,11 @@ pub unsafe fn start_SloppyEqualityTest_SloppyEqualityTest_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContextAndZone(),
-            SuiteApiResolver::<TestWithContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithContextAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/sloppy-equality-unittest.cc".as_ptr(),
                 63,
             ),
-            SuiteApiResolver::<TestWithContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithContextAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/sloppy-equality-unittest.cc".as_ptr(),
                 63,
             ),
@@ -629,6 +629,8 @@ pub unsafe fn start_SloppyEqualityTest_SloppyEqualityTest_Test_test_info_() {
 impl SloppyEqualityTest_SloppyEqualityTest_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithContextAndZone::internal_dtor_1aaf9(this as *mut TestWithContextAndZone);
+        WithZoneMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_1aaf9(
+            this as *mut WithZoneMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }

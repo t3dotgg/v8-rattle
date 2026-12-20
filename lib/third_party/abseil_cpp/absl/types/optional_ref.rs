@@ -60,7 +60,7 @@
 
 use crate::lib::__optional::nullopt_t::nullopt_t;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 
 #[repr(C)]
@@ -88,8 +88,11 @@ impl optional_ref_string_view {
 
     /// Returns the value iff *this has a value, otherwise returns `default_value`.
     #[inline]
-    pub unsafe fn value_or_string_ref(self, default_value: *const string) -> basic_string_view<i8, char_traits_i8> {
+    pub unsafe fn value_or_string_ref(
+        self,
+        default_value: *const basic_string<i8>,
+    ) -> basic_string_view<i8, char_traits_i8> {
         // Instantiate std::optional<T>::value_or(U) to trigger its static_asserts.
-        if !self.ptr_.is_null() { *self.ptr_ } else { string::to_string_view(default_value) }
+        if !self.ptr_.is_null() { *self.ptr_ } else { <basic_string<i8>>::to_string_view(default_value) }
     }
 }

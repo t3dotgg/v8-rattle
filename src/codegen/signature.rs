@@ -258,18 +258,18 @@ pub unsafe fn hash_value_ValueType(sig: *const Signature<ValueType>) -> usize {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_FixedSizeSignature_4f20b<T, const kNumReturns: usize, const kNumParams: usize, const N: usize> {
+pub struct internal_FixedSizeSignature_4f20b<T, const kNumReturns: usize, const kNumParams: usize, const N: usize = 2> {
     pub base: Signature<T>,
     pub reps_: [T; N],
 }
 
-pub type FixedSizeSignature_MachineType_0_2 = internal_FixedSizeSignature_4f20b<MachineType, 0, 2, 2>;
+pub type FixedSizeSignature_MachineType_0_2 = internal_FixedSizeSignature_4f20b<MachineType, 0, 2>;
 
 pub type FixedSizeSignature_MachineType_0_4 = internal_FixedSizeSignature_4f20b<MachineType, 0, 4, 4>;
 
 pub type FixedSizeSignature_MachineType_1 = internal_FixedSizeSignature_4f20b<MachineType, 1, 0, 1>;
 
-pub type FixedSizeSignature_MachineType_1_1 = internal_FixedSizeSignature_4f20b<MachineType, 1, 1, 2>;
+pub type FixedSizeSignature_MachineType_1_1 = internal_FixedSizeSignature_4f20b<MachineType, 1, 1>;
 
 pub type FixedSizeSignature_MachineType_1_2 = internal_FixedSizeSignature_4f20b<MachineType, 1, 2, 3>;
 
@@ -279,7 +279,7 @@ pub type FixedSizeSignature_MachineType_1_6 = internal_FixedSizeSignature_4f20b<
 
 pub type FixedSizeSignature_ValueKind_0_1 = internal_FixedSizeSignature_4f20b<ValueKind, 0, 1, 1>;
 
-pub type FixedSizeSignature_ValueKind_0_2 = internal_FixedSizeSignature_4f20b<ValueKind, 0, 2, 2>;
+pub type FixedSizeSignature_ValueKind_0_2 = internal_FixedSizeSignature_4f20b<ValueKind, 0, 2>;
 
 pub type FixedSizeSignature_ValueKind_0_3 = internal_FixedSizeSignature_4f20b<ValueKind, 0, 3, 3>;
 
@@ -291,7 +291,7 @@ pub type FixedSizeSignature_ValueKind_0_6 = internal_FixedSizeSignature_4f20b<Va
 
 pub type FixedSizeSignature_ValueKind_1 = internal_FixedSizeSignature_4f20b<ValueKind, 1, 0, 1>;
 
-pub type FixedSizeSignature_ValueKind_1_1 = internal_FixedSizeSignature_4f20b<ValueKind, 1, 1, 2>;
+pub type FixedSizeSignature_ValueKind_1_1 = internal_FixedSizeSignature_4f20b<ValueKind, 1, 1>;
 
 pub type FixedSizeSignature_ValueKind_1_2 = internal_FixedSizeSignature_4f20b<ValueKind, 1, 2, 3>;
 
@@ -301,7 +301,7 @@ pub type FixedSizeSignature_ValueKind_1_4 = internal_FixedSizeSignature_4f20b<Va
 
 pub type FixedSizeSignature_ValueKind_1_5 = internal_FixedSizeSignature_4f20b<ValueKind, 1, 5, 6>;
 
-pub type FixedSizeSignature_ValueKind_2 = internal_FixedSizeSignature_4f20b<ValueKind, 2, 0, 2>;
+pub type FixedSizeSignature_ValueKind_2 = internal_FixedSizeSignature_4f20b<ValueKind, 2, 0>;
 
 pub type FixedSizeSignature_ValueKind_2_3 = internal_FixedSizeSignature_4f20b<ValueKind, 2, 3, 5>;
 
@@ -311,17 +311,17 @@ pub type FixedSizeSignature_ValueKind_2_6 = internal_FixedSizeSignature_4f20b<Va
 
 pub type FixedSizeSignature_ValueType_0_1 = internal_FixedSizeSignature_4f20b<ValueType, 0, 1, 1>;
 
-pub type FixedSizeSignature_ValueType_0_2 = internal_FixedSizeSignature_4f20b<ValueType, 0, 2, 2>;
+pub type FixedSizeSignature_ValueType_0_2 = internal_FixedSizeSignature_4f20b<ValueType, 0, 2>;
 
 pub type FixedSizeSignature_ValueType_1 = internal_FixedSizeSignature_4f20b<ValueType, 1, 0, 1>;
 
-pub type FixedSizeSignature_ValueType_1_1 = internal_FixedSizeSignature_4f20b<ValueType, 1, 1, 2>;
+pub type FixedSizeSignature_ValueType_1_1 = internal_FixedSizeSignature_4f20b<ValueType, 1, 1>;
 
 pub type FixedSizeSignature_ValueType_1_2 = internal_FixedSizeSignature_4f20b<ValueType, 1, 2, 3>;
 
 pub type FixedSizeSignature_ValueType_1_3 = internal_FixedSizeSignature_4f20b<ValueType, 1, 3, 4>;
 
-pub type FixedSizeSignature_ValueType_2 = internal_FixedSizeSignature_4f20b<ValueType, 2, 0, 2>;
+pub type FixedSizeSignature_ValueType_2 = internal_FixedSizeSignature_4f20b<ValueType, 2, 0>;
 
 pub type FixedSizeSignature_ValueType_3 = internal_FixedSizeSignature_4f20b<ValueType, 3, 0, 3>;
 

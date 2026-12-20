@@ -51,7 +51,7 @@
 //
 // From third_party/abseil-cpp/absl/status/status.h
 
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::StringifySink;
 use crate::lib::third_party::abseil_cpp::absl::types::source_location::SourceLocation;
 use crate::third_party::abseil_cpp::absl::status::status::{MakeErrorFromStringRvalue, Status, status_to_string_mode};
@@ -60,32 +60,40 @@ use crate::third_party::abseil_cpp::absl::status::status::{MakeErrorFromStringRv
 #[inline]
 pub unsafe fn AbslStringify_StringifySink(sink: *mut StringifySink, status: *const Status) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         Status::ToString(t_1.p(), status, status_to_string_mode::kWithEverything);
-        StringifySink::Append(sink, string::to_string_view(t_1.live()));
+        StringifySink::Append(sink, <basic_string<i8>>::to_string_view(t_1.live()));
     }
 }
 
-pub unsafe fn FailedPreconditionError_string_void(ret: *mut Status, message: *mut string, loc: SourceLocation) {
+pub unsafe fn FailedPreconditionError_string_void(
+    ret: *mut Status,
+    message: *mut basic_string<i8>,
+    loc: SourceLocation,
+) {
     MakeErrorFromStringRvalue::<9>(ret, message, loc);
 }
 
-pub unsafe fn InternalError_string_void(ret: *mut Status, message: *mut string, loc: SourceLocation) {
+pub unsafe fn InternalError_string_void(ret: *mut Status, message: *mut basic_string<i8>, loc: SourceLocation) {
     MakeErrorFromStringRvalue::<13>(ret, message, loc);
 }
 
-pub unsafe fn InvalidArgumentError_string_void(ret: *mut Status, message: *mut string, loc: SourceLocation) {
+pub unsafe fn InvalidArgumentError_string_void(ret: *mut Status, message: *mut basic_string<i8>, loc: SourceLocation) {
     MakeErrorFromStringRvalue::<3>(ret, message, loc);
 }
 
-pub unsafe fn NotFoundError_string_void(ret: *mut Status, message: *mut string, loc: SourceLocation) {
+pub unsafe fn NotFoundError_string_void(ret: *mut Status, message: *mut basic_string<i8>, loc: SourceLocation) {
     MakeErrorFromStringRvalue::<5>(ret, message, loc);
 }
 
-pub unsafe fn ResourceExhaustedError_string_void(ret: *mut Status, message: *mut string, loc: SourceLocation) {
+pub unsafe fn ResourceExhaustedError_string_void(
+    ret: *mut Status,
+    message: *mut basic_string<i8>,
+    loc: SourceLocation,
+) {
     MakeErrorFromStringRvalue::<8>(ret, message, loc);
 }
 
-pub unsafe fn UnknownError_string_void(ret: *mut Status, message: *mut string, loc: SourceLocation) {
+pub unsafe fn UnknownError_string_void(ret: *mut Status, message: *mut basic_string<i8>, loc: SourceLocation) {
     MakeErrorFromStringRvalue::<2>(ret, message, loc);
 }

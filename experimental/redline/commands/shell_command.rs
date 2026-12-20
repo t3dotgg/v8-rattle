@@ -54,10 +54,10 @@ use crate::lib::__vector::vector::{
 };
 use crate::lib::ctype::isspace;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722, op_eq_i8_char_traits_i8_allocator_i8,
-    op_eq_i8_char_traits_i8_allocator_i8_string_ref, string,
+    op_eq_i8_char_traits_i8_allocator_i8_string_ref,
 };
 use crate::lib::string_view::basic_string_view;
 use crate::lib::x86_64_linux_gnu::bits::stdio2::fgets;
@@ -77,26 +77,26 @@ pub static kUsage: rt::Const<[i8; 746]> = rt::Const::new(rt::chars(b"usage: redl
 
 pub static kHelp: rt::Const<[i8; 2400]> = rt::Const::new(rt::chars(b"program\n  load FILE            parse FILE as the current program (history reset)\n  source CODE          parse CODE (rest of the line) as the program\n  new                  start from an empty program\n  save FILE            write the current program\n  partner FILE|self    donor program for Splice/Combine (default self)\nviews\n  print | p            the program as JavaScript (canonical printer)\n  ids                  ... with `// nN` node id comments per statement\n  compact              ... on one line\n  tree | t [ID]        the AST (kind #id and a source snippet), or the\n                       subtree of node ID\n  scopes               scope analysis: scopes, bindings, references\n  info                 node count, size, syntax verdict, lineage\n  diff                 what the last step changed (line diff)\n  check | c            ask the in-process V8 parser about validity\ncomponents\n  list [mutators|generators|reducers|strategies]\n  mutate | m NAME [SEED]      apply mutator NAME (seed: next in sequence)\n  generate | g NAME [SEED]    insert code of generator NAME at a random\n                              statement position\n  random | r [N]              N weighted-random mutations, like a worker\n  reduce NAMES|default|all [ORACLE]\n                              run reducer(s): one name, a comma list,\n                              `default` (the fuzzer's order) or `all`;\n                              ORACLE: edges (default,\n                              edges of the current program minus those\n                              of the previous one, if any), all-edges,\n                              output, fail, crash (needs --d8)\n  seed [N]                    show/set the next seed\n  rounds [N]                  sub-mutations per mutate (1)\nexecution (needs --d8)\n  run | x [verbose]    execute in d8: outcome, time, edges, new edges\n                       since the previous run; verbose: stdout/stderr\n  accept [N]           the Accept stage: N runs (10), deterministic and\n                       flaky edges, and whether the step from the\n                       previous program would be accepted\nhistory\n  undo | u             back to the previous program\n  reset                back to the loaded program\n  history | h          the steps so far\nmisc\n  stats                component statistics tables\n  auto on|off          print the program after every change (on)\n  help, quit\n"));
 
-pub unsafe fn Split(ret: *mut vector_string, line: *const string) {
+pub unsafe fn Split(ret: *mut vector_string, line: *const basic_string<i8>) {
     *ret = vector_string::new();
     let _words = rt::guard(ret);
     let mut i: usize = 0;
-    while i < string::__Cr_size_const_a6eef(line) {
-        while i < string::__Cr_size_const_a6eef(line)
-            && isspace(*string::__Cr_op_index_usize_const_95e27(line, i) as u8 as i32) != 0
+    while i < <basic_string<i8>>::__Cr_size_const_a6eef(line) {
+        while i < <basic_string<i8>>::__Cr_size_const_a6eef(line)
+            && isspace(*<basic_string<i8>>::__Cr_op_index_usize_const_95e27(line, i) as u8 as i32) != 0
         {
             i = i.wrapping_add(1);
         }
         let start = i;
-        while i < string::__Cr_size_const_a6eef(line)
-            && isspace(*string::__Cr_op_index_usize_const_95e27(line, i) as u8 as i32) == 0
+        while i < <basic_string<i8>>::__Cr_size_const_a6eef(line)
+            && isspace(*<basic_string<i8>>::__Cr_op_index_usize_const_95e27(line, i) as u8 as i32) == 0
         {
             i = i.wrapping_add(1);
         }
         if i > start {
             {
-                rt::temp!(t_1, string);
-                string::__Cr_substr_usize_usize_const_bd081(t_1.p(), line, start, i.wrapping_sub(start));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(t_1.p(), line, start, i.wrapping_sub(start));
                 vector_string::__Cr_push_back_string_ref_206d1(ret, t_1.live());
             }
         }
@@ -104,19 +104,24 @@ pub unsafe fn Split(ret: *mut vector_string, line: *const string) {
     core::mem::forget(_words);
 }
 
-pub unsafe fn SplitComma(ret: *mut vector_string, text: *const string) {
+pub unsafe fn SplitComma(ret: *mut vector_string, text: *const basic_string<i8>) {
     *ret = vector_string::new();
     let _parts = rt::guard(ret);
     let mut start: usize = 0;
-    while start <= string::__Cr_size_const_a6eef(text) {
-        let mut comma = string::find(text, b',' as i8, start);
+    while start <= <basic_string<i8>>::__Cr_size_const_a6eef(text) {
+        let mut comma = <basic_string<i8>>::find(text, b',' as i8, start);
         if comma == usize::MAX {
-            comma = string::__Cr_size_const_a6eef(text);
+            comma = <basic_string<i8>>::__Cr_size_const_a6eef(text);
         }
         if comma > start {
             {
-                rt::temp!(t_1, string);
-                string::__Cr_substr_usize_usize_const_bd081(t_1.p(), text, start, comma.wrapping_sub(start));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(
+                    t_1.p(),
+                    text,
+                    start,
+                    comma.wrapping_sub(start),
+                );
                 vector_string::__Cr_push_back_string_ref_206d1(ret, t_1.live());
             }
         }
@@ -125,18 +130,18 @@ pub unsafe fn SplitComma(ret: *mut vector_string, text: *const string) {
     core::mem::forget(_parts);
 }
 
-pub unsafe fn Lines(ret: *mut vector_string, text: *const string) {
+pub unsafe fn Lines(ret: *mut vector_string, text: *const basic_string<i8>) {
     *ret = vector_string::new();
     let _lines = rt::guard(ret);
     let mut start: usize = 0;
-    while start < string::__Cr_size_const_a6eef(text) {
-        let mut nl = string::find(text, b'\n' as i8, start);
+    while start < <basic_string<i8>>::__Cr_size_const_a6eef(text) {
+        let mut nl = <basic_string<i8>>::find(text, b'\n' as i8, start);
         if nl == usize::MAX {
-            nl = string::__Cr_size_const_a6eef(text);
+            nl = <basic_string<i8>>::__Cr_size_const_a6eef(text);
         }
         {
-            rt::temp!(t_1, string);
-            string::__Cr_substr_usize_usize_const_bd081(t_1.p(), text, start, nl.wrapping_sub(start));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(t_1.p(), text, start, nl.wrapping_sub(start));
             vector_string::__Cr_push_back_string_ref_206d1(ret, t_1.live());
         }
         start = nl.wrapping_add(1);
@@ -145,7 +150,7 @@ pub unsafe fn Lines(ret: *mut vector_string, text: *const string) {
 }
 
 /// Minimal LCS line diff, enough to show what one step changed.
-pub unsafe fn PrintLineDiff(before: *const string, after: *const string) {
+pub unsafe fn PrintLineDiff(before: *const basic_string<i8>, after: *const basic_string<i8>) {
     rt::local!(a, vector_string);
     Lines(a, before);
     let _a = rt::guard(a);
@@ -217,11 +222,17 @@ pub unsafe fn PrintLineDiff(before: *const string, after: *const string) {
                 || *vector_u16::op_index(vector_vector_u16::op_index(lcs, i.wrapping_add(1)), j)
                     >= *vector_u16::op_index(vector_vector_u16::op_index(lcs, i), j.wrapping_add(1)))
         {
-            rt::printf(c"- %s\n".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(vector_string::op_index(a, i))));
+            rt::printf(
+                c"- %s\n".as_ptr(),
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(vector_string::op_index(a, i))),
+            );
             i = i.wrapping_add(1);
             changes = changes.wrapping_add(1);
         } else {
-            rt::printf(c"+ %s\n".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(vector_string::op_index(b, j))));
+            rt::printf(
+                c"+ %s\n".as_ptr(),
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(vector_string::op_index(b, j))),
+            );
             j = j.wrapping_add(1);
             changes = changes.wrapping_add(1);
         }
@@ -231,29 +242,29 @@ pub unsafe fn PrintLineDiff(before: *const string, after: *const string) {
     }
 }
 
-pub unsafe fn Snippet(ret: *mut string, node: *const Node, limit: usize) {
+pub unsafe fn Snippet(ret: *mut basic_string<i8>, node: *const Node, limit: usize) {
     let mut options = PrintOptions::new();
     options.pretty = false;
     Print(ret, node, &raw const options);
     let _text = rt::guard(ret);
-    for c in rt::each(string::__Cr_begin_97e26(ret).__i_, string::end(ret).__i_) {
+    for c in rt::each(<basic_string<i8>>::__Cr_begin_97e26(ret).__i_, <basic_string<i8>>::end(ret).__i_) {
         if *c as u8 == b'\n' {
             *c = b' ' as i8;
         }
     }
-    if string::__Cr_size_const_a6eef(ret) > limit {
+    if <basic_string<i8>>::__Cr_size_const_a6eef(ret) > limit {
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                 t_1.p(),
                 {
-                    string::__Cr_substr_usize_usize_const_bd081(t_2.p(), ret, 0, limit.wrapping_sub(3));
+                    <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(t_2.p(), ret, 0, limit.wrapping_sub(3));
                     t_2.live()
                 },
                 c"...".as_ptr(),
             );
-            string::__Cr_op_assign_string_ref_7549b(ret, t_1.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(ret, t_1.live());
         }
     }
     core::mem::forget(_text);
@@ -264,14 +275,18 @@ pub unsafe fn DumpTree(node: *mut Node, mut depth: i32, mut count: *mut i32) {
         return;
     }
     *count = (*count).wrapping_add(1);
-    rt::local!(detail, string);
-    string::ctor(detail);
+    rt::local!(detail, basic_string<i8>);
+    <basic_string<i8>>::ctor(detail);
     let _detail = rt::guard(detail);
     match (*node).kind {
         node_kind::kIdentifier => {
-            rt::temp!(t_1, string);
-            string::ctor_string_view_0(t_1.p(), (*Node::Cast::<Identifier>(node)).name, rt::zeroed!(allocator<i8>));
-            string::__Cr_op_assign_string_ref_7549b(detail, t_1.live());
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_string_view_0(
+                t_1.p(),
+                (*Node::Cast::<Identifier>(node)).name,
+                rt::zeroed!(allocator<i8>),
+            );
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(detail, t_1.live());
         }
         node_kind::kNumericLiteral
         | node_kind::kStringLiteral
@@ -279,16 +294,16 @@ pub unsafe fn DumpTree(node: *mut Node, mut depth: i32, mut count: *mut i32) {
         | node_kind::kNullLiteral
         | node_kind::kBigIntLiteral
         | node_kind::kRegExpLiteral => {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             Snippet(t_2.p(), node, 40);
-            string::__Cr_op_assign_string_ref_7549b(detail, t_2.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(detail, t_2.live());
         }
         _ => {
             if depth > 0 && ((*node).IsStatement() || (*node).IsExpression()) {
                 {
-                    rt::temp!(t_3, string);
+                    rt::temp!(t_3, basic_string<i8>);
                     Snippet(t_3.p(), node, 60);
-                    string::__Cr_op_assign_string_ref_7549b(detail, t_3.live());
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(detail, t_3.live());
                 }
             }
         }
@@ -300,8 +315,8 @@ pub unsafe fn DumpTree(node: *mut Node, mut depth: i32, mut count: *mut i32) {
             rt::EMPTY.as_ptr(),
             (*node).kind_name(),
             (*node).id,
-            if string::__Cr_empty_const_672c8(detail) { rt::EMPTY.as_ptr() } else { c"  ".as_ptr() },
-            string::__Cr_c_str_const_e0295(detail)
+            if <basic_string<i8>>::__Cr_empty_const_672c8(detail) { rt::EMPTY.as_ptr() } else { c"  ".as_ptr() },
+            <basic_string<i8>>::__Cr_c_str_const_e0295(detail)
         ),
     );
     fast_ForEachChild_Lambda_Node_ptr_Lambda_ref_741_519ca(
@@ -333,7 +348,7 @@ pub struct Shell {
     pub minimizer_: Minimizer,
     pub checker_: SyntaxChecker,
     pub runner_: unique_ptr_ScriptRunner,
-    pub prelude_: string,
+    pub prelude_: basic_string<i8>,
     pub seed_: usize,
     pub rounds_: i32,
     pub auto_print_: bool,
@@ -358,7 +373,7 @@ impl Shell {
         vector_ProgramPtr::__Cr_dtor_9a447(&raw mut (*this).history_);
         shared_ptr::<Program, *const Program>::dtor(&raw mut (*this).partner_);
         shared_ptr::<Program, *const Program>::dtor(&raw mut (*this).current_);
-        string::__Cr_dtor_8796b(&raw mut (*this).prelude_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).prelude_);
         unique_ptr_ScriptRunner::__Cr_dtor_372ab(&raw mut (*this).runner_);
         SyntaxChecker::dtor(&raw mut (*this).checker_);
         Minimizer::dtor(&raw mut (*this).minimizer_);
@@ -371,7 +386,7 @@ impl Shell {
         this: *mut Self,
         flags: *const Flags,
         mut runner: unique_ptr_ScriptRunner,
-        prelude: *mut string,
+        prelude: *mut basic_string<i8>,
     ) {
         let _runner = rt::guard(&raw mut runner);
         (*this).mutators_ = MutatorSet::CreateDefault();
@@ -380,7 +395,7 @@ impl Shell {
         Minimizer::ctor(&raw mut (*this).minimizer_, MinimizerOptions::new());
         SyntaxChecker::ctor(&raw mut (*this).checker_);
         (*this).runner_ = unique_ptr_ScriptRunner::new(&raw mut runner);
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).prelude_, prelude);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).prelude_, prelude);
         (*this).seed_ = Flags::GetInt(
             flags,
             basic_string_view::<i8, char_traits_i8> {
@@ -418,20 +433,20 @@ impl Shell {
     }
 
     #[inline]
-    pub unsafe fn Load(this: *mut Self, path: *const string) -> bool {
-        rt::local!(source, string);
-        string::ctor(source);
+    pub unsafe fn Load(this: *mut Self, path: *const basic_string<i8>) -> bool {
+        rt::local!(source, basic_string<i8>);
+        <basic_string<i8>>::ctor(source);
         let _source = rt::guard(source);
-        rt::local!(error, string);
-        string::ctor(error);
+        rt::local!(error, basic_string<i8>);
+        <basic_string<i8>>::ctor(error);
         let _error = rt::guard(error);
         if !ReadFileToString(path, source, error) {
             Self::Error(this, error);
             return false;
         }
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"load".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"load".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::SetSource(this, source, t_1.live(), path)
         }
     }
@@ -439,23 +454,23 @@ impl Shell {
     #[inline]
     pub unsafe fn SetSource(
         this: *mut Self,
-        source: *const string,
-        origin: *const string,
-        detail: *const string,
+        source: *const basic_string<i8>,
+        origin: *const basic_string<i8>,
+        detail: *const basic_string<i8>,
     ) -> bool {
-        rt::local!(error, string);
-        string::ctor(error);
+        rt::local!(error, basic_string<i8>);
+        <basic_string<i8>>::ctor(error);
         let _error = rt::guard(error);
         rt::local!(lineage, Lineage);
         Lineage::ctor(lineage);
         let _lineage = rt::guard(lineage);
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*lineage).origin, origin);
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*lineage).detail, detail);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*lineage).origin, origin);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*lineage).detail, detail);
         let mut program: shared_ptr<Program, *const Program> = {
             rt::temp!(t_1, Lineage);
-            rt::temp!(t_2, shared_ptr<Program, *mut Program>);
+            rt::temp!(t_2, shared_ptr<Program>);
             *t_2.p() = Program::Parse(
-                string::to_string_view(source),
+                <basic_string<i8>>::to_string_view(source),
                 {
                     Lineage::redline_ctor_Lineage_ref_fa2f5(t_1.p(), lineage);
                     t_1.live()
@@ -479,9 +494,9 @@ impl Shell {
         rt::printf(
             c"loaded %s: %zu nodes, %zu bytes\n".as_ptr(),
             rt::va!(
-                string::__Cr_c_str_const_e0295(detail),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(detail),
                 Program::node_count(program.op_arrow()),
-                string::__Cr_size_const_a6eef(Program::source(program.op_arrow()))
+                <basic_string<i8>>::__Cr_size_const_a6eef(Program::source(program.op_arrow()))
             ),
         );
         true
@@ -489,8 +504,8 @@ impl Shell {
 
     #[inline]
     pub unsafe fn Loop(this: *mut Self) -> i32 {
-        rt::local!(line, string);
-        string::ctor(line);
+        rt::local!(line, basic_string<i8>);
+        <basic_string<i8>>::ctor(line);
         let _line = rt::guard(line);
         rt::local!(buffer, [i8; 4096]);
         loop {
@@ -501,14 +516,14 @@ impl Shell {
             if fgets(buffer as *mut i8, size_of::<[i8; 4096]>() as i32, *stdin.p()).is_null() {
                 break;
             }
-            string::op_assign_i8_ptr(line, buffer as *const i8);
-            while !string::__Cr_empty_const_672c8(line)
-                && (*string::back(line) as u8 == b'\n' || *string::back(line) == 13)
+            <basic_string<i8>>::op_assign_i8_ptr(line, buffer as *const i8);
+            while !<basic_string<i8>>::__Cr_empty_const_672c8(line)
+                && (*<basic_string<i8>>::back(line) as u8 == b'\n' || *<basic_string<i8>>::back(line) == 13)
             {
-                string::pop_back(line);
+                <basic_string<i8>>::pop_back(line);
             }
             if !(*this).interactive_ {
-                rt::printf(c"redline> %s\n".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(line)));
+                rt::printf(c"redline> %s\n".as_ptr(), rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(line)));
             }
             if !Self::Execute(this, line) {
                 break;
@@ -519,8 +534,8 @@ impl Shell {
     }
 
     #[inline]
-    pub unsafe fn Error(this: *mut Self, message: *const string) {
-        rt::printf(c"error: %s\n".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(message)));
+    pub unsafe fn Error(this: *mut Self, message: *const basic_string<i8>) {
+        rt::printf(c"error: %s\n".as_ptr(), rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(message)));
     }
 
     #[inline]
@@ -529,8 +544,8 @@ impl Shell {
             return true;
         }
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(
                 t_1.p(),
                 c"no program loaded (load FILE, source CODE or new)".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -549,8 +564,8 @@ impl Shell {
             return true;
         }
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(
                 t_1.p(),
                 c"no target: start the shell with --d8=PATH (or $REDLINE_D8)".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -561,7 +576,7 @@ impl Shell {
     }
 
     #[inline]
-    pub unsafe fn Push(this: *mut Self, mut next: shared_ptr<Program, *const Program>, step: *const string) {
+    pub unsafe fn Push(this: *mut Self, mut next: shared_ptr<Program, *const Program>, step: *const basic_string<i8>) {
         let _next = rt::guard(&raw mut next);
         vector_ProgramPtr::__Cr_push_back_T_83bbd(&raw mut (*this).history_, &raw const (*this).current_);
         vector_string::__Cr_push_back_string_ref_ccded(&raw mut (*this).steps_, step);
@@ -571,34 +586,39 @@ impl Shell {
     #[inline]
     pub unsafe fn ShowProgram(this: *mut Self) {
         let options = PrintOptions::new();
-        rt::local!(text, string);
+        rt::local!(text, basic_string<i8>);
         Print(text, Tree::root(Program::tree((*this).current_.op_arrow())) as *const Node, &raw const options);
         let _text = rt::guard(text);
-        fwrite(string::__Cr_data_2ff9e(text) as *const rt::c_void, 1, string::__Cr_size_const_a6eef(text), *stdout.p());
-        if string::__Cr_empty_const_672c8(text) || *string::back(text) as u8 != b'\n' {
+        fwrite(
+            <basic_string<i8>>::__Cr_data_2ff9e(text) as *const rt::c_void,
+            1,
+            <basic_string<i8>>::__Cr_size_const_a6eef(text),
+            *stdout.p(),
+        );
+        if <basic_string<i8>>::__Cr_empty_const_672c8(text) || *<basic_string<i8>>::back(text) as u8 != b'\n' {
             fputc(b'\n' as i32, *stdout.p());
         }
     }
 
     #[inline]
-    pub unsafe fn AfterChange(this: *mut Self, step: *const string) {
-        rt::local!(message, string);
-        string::ctor(message);
+    pub unsafe fn AfterChange(this: *mut Self, step: *const basic_string<i8>) {
+        rt::local!(message, basic_string<i8>);
+        <basic_string<i8>>::ctor(message);
         let _message = rt::guard(message);
         let accepted = SyntaxChecker::Accepts(
             &raw mut (*this).checker_,
-            string::to_string_view(Program::source((*this).current_.op_arrow())),
+            <basic_string<i8>>::to_string_view(Program::source((*this).current_.op_arrow())),
             message,
         );
         rt::printf(
             c"=> %s: %zu nodes, V8 %s%s%s\n".as_ptr(),
             rt::va!(
-                string::__Cr_c_str_const_e0295(step),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(step),
                 Program::node_count((*this).current_.op_arrow()),
                 if accepted { c"accepts".as_ptr() as *const [i8; 8] } else { c"REJECTS".as_ptr() as *const [i8; 8] }
                     as *const i8,
                 if accepted { rt::EMPTY.as_ptr() } else { c": ".as_ptr() },
-                if accepted { rt::EMPTY.as_ptr() } else { string::__Cr_c_str_const_e0295(message) }
+                if accepted { rt::EMPTY.as_ptr() } else { <basic_string<i8>>::__Cr_c_str_const_e0295(message) }
             ),
         );
         if (*this).auto_print_ {
@@ -616,15 +636,15 @@ impl Shell {
     // --- commands ---------------------------------------------------------
 
     #[inline]
-    pub unsafe fn Execute(this: *mut Self, line: *const string) -> bool {
+    pub unsafe fn Execute(this: *mut Self, line: *const basic_string<i8>) -> bool {
         rt::local!(words, vector_string);
         Split(words, line);
         let _words = rt::guard(words);
         if vector_string::empty(words) {
             return true;
         }
-        let cmd = vector_string::op_index(words, 0) as *const string;
-        if *string::__Cr_op_index_usize_const_95e27(cmd, 0) as u8 == b'#' {
+        let cmd = vector_string::op_index(words, 0) as *const basic_string<i8>;
+        if *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(cmd, 0) as u8 == b'#' {
             return true;
         }
         if op_eq_i8_char_traits_i8_allocator_i8(cmd, c"quit".as_ptr())
@@ -648,16 +668,21 @@ impl Shell {
                 Self::ShowProgram(this);
             }
         } else if op_eq_i8_char_traits_i8_allocator_i8(cmd, c"source".as_ptr()) {
-            let pos = string::find_i8_ptr_usize_const(line, c"source".as_ptr(), 0);
-            let mut code = rt::room!(string);
-            string::__Cr_substr_usize_usize_const_bd081(&raw mut code, line, pos.wrapping_add(6), usize::MAX);
+            let pos = <basic_string<i8>>::find_i8_ptr_usize_const(line, c"source".as_ptr(), 0);
+            let mut code = rt::room!(basic_string<i8>);
+            <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(
+                &raw mut code,
+                line,
+                pos.wrapping_add(6),
+                usize::MAX,
+            );
             let _code = rt::guard(&raw mut code);
             {
-                rt::temp!(t_1, string);
-                rt::temp!(t_2, string);
-                string::ctor_0(t_1.p(), c"source".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                rt::temp!(t_2, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), c"source".as_ptr(), rt::zeroed!(allocator<i8>));
                 Self::SetSource(this, &raw const code, t_1.live(), {
-                    string::ctor_0(t_2.p(), c"<source>".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"<source>".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 });
             }
@@ -668,19 +693,19 @@ impl Shell {
             }
         } else if op_eq_i8_char_traits_i8_allocator_i8(cmd, c"new".as_ptr()) {
             {
-                rt::temp!(t_3, string);
-                rt::temp!(t_4, string);
-                rt::temp!(t_5, string);
-                string::ctor_0(t_3.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_3, basic_string<i8>);
+                rt::temp!(t_4, basic_string<i8>);
+                rt::temp!(t_5, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_3.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                 Self::SetSource(
                     this,
                     t_3.live(),
                     {
-                        string::ctor_0(t_4.p(), c"new".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_4.p(), c"new".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_4.live()
                     },
                     {
-                        string::ctor_0(t_5.p(), c"<empty>".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_5.p(), c"<empty>".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_5.live()
                     },
                 );
@@ -692,12 +717,12 @@ impl Shell {
             if !Self::Require(this) {
                 return true;
             }
-            rt::local!(error, string);
-            string::ctor(error);
+            rt::local!(error, basic_string<i8>);
+            <basic_string<i8>>::ctor(error);
             let _error = rt::guard(error);
             if !WriteStringToFile(
                 vector_string::op_index(words, 1),
-                string::to_string_view(Program::source((*this).current_.op_arrow())),
+                <basic_string<i8>>::to_string_view(Program::source((*this).current_.op_arrow())),
                 error,
             ) {
                 Self::Error(this, error);
@@ -705,8 +730,8 @@ impl Shell {
                 rt::printf(
                     c"saved %s (%zu bytes)\n".as_ptr(),
                     rt::va!(
-                        string::__Cr_c_str_const_e0295(vector_string::op_index(words, 1)),
-                        string::__Cr_size_const_a6eef(Program::source((*this).current_.op_arrow()))
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(vector_string::op_index(words, 1)),
+                        <basic_string<i8>>::__Cr_size_const_a6eef(Program::source((*this).current_.op_arrow()))
                     ),
                 );
             }
@@ -721,11 +746,11 @@ impl Shell {
                 );
                 rt::printf(c"partner: the program itself\n".as_ptr(), rt::va!());
             } else {
-                rt::local!(source, string);
-                string::ctor(source);
+                rt::local!(source, basic_string<i8>);
+                <basic_string<i8>>::ctor(source);
                 let _source = rt::guard(source);
-                rt::local!(error, string);
-                string::ctor(error);
+                rt::local!(error, basic_string<i8>);
+                <basic_string<i8>>::ctor(error);
                 let _error_2 = rt::guard(error);
                 if !ReadFileToString(vector_string::op_index(words, 1), source, error) {
                     Self::Error(this, error);
@@ -733,16 +758,16 @@ impl Shell {
                     rt::local!(lineage, Lineage);
                     Lineage::ctor(lineage);
                     let _lineage = rt::guard(lineage);
-                    string::op_assign_i8_ptr(&raw mut (*lineage).origin, c"import".as_ptr());
-                    string::__Cr_op_assign_string_ref_d0e05(
+                    <basic_string<i8>>::op_assign_i8_ptr(&raw mut (*lineage).origin, c"import".as_ptr());
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(
                         &raw mut (*lineage).detail,
                         vector_string::op_index(words, 1),
                     );
                     let mut p: shared_ptr<Program, *const Program> = {
                         rt::temp!(t_6, Lineage);
-                        rt::temp!(t_7, shared_ptr<Program, *mut Program>);
+                        rt::temp!(t_7, shared_ptr<Program>);
                         *t_7.p() = Program::Parse(
-                            string::to_string_view(source),
+                            <basic_string<i8>>::to_string_view(source),
                             {
                                 Lineage::redline_ctor_Lineage_ref_fa2f5(t_6.p(), lineage);
                                 t_6.live()
@@ -759,7 +784,7 @@ impl Shell {
                         rt::printf(
                             c"partner: %s (%zu nodes)\n".as_ptr(),
                             rt::va!(
-                                string::__Cr_c_str_const_e0295(vector_string::op_index(words, 1)),
+                                <basic_string<i8>>::__Cr_c_str_const_e0295(vector_string::op_index(words, 1)),
                                 Program::node_count(p.op_arrow())
                             ),
                         );
@@ -777,10 +802,10 @@ impl Shell {
                 let mut options = PrintOptions::new();
                 options.node_ids = true;
                 {
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::printf(
                         c"%s\n".as_ptr(),
-                        rt::va!(string::__Cr_c_str_const_e0295({
+                        rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                             Print(
                                 t_8.p(),
                                 Tree::root(Program::tree((*this).current_.op_arrow())) as *const Node,
@@ -796,10 +821,10 @@ impl Shell {
                 let mut options = PrintOptions::new();
                 options.pretty = false;
                 {
-                    rt::temp!(t_9, string);
+                    rt::temp!(t_9, basic_string<i8>);
                     rt::printf(
                         c"%s\n".as_ptr(),
-                        rt::va!(string::__Cr_c_str_const_e0295({
+                        rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                             Print(
                                 t_9.p(),
                                 Tree::root(Program::tree((*this).current_.op_arrow())) as *const Node,
@@ -823,9 +848,9 @@ impl Shell {
                 let mut analysis = ScopeAnalysis::Analyze(copy.get());
                 let _analysis = rt::guard(&raw mut analysis);
                 {
-                    rt::temp!(t_10, string);
+                    rt::temp!(t_10, basic_string<i8>);
                     ScopeAnalysis::Dump(t_10.p(), analysis.op_arrow());
-                    fputs(string::__Cr_c_str_const_e0295(t_10.live()), *stdout.p());
+                    fputs(<basic_string<i8>>::__Cr_c_str_const_e0295(t_10.live()), *stdout.p());
                 }
             }
         } else if op_eq_i8_char_traits_i8_allocator_i8(cmd, c"info".as_ptr()) {
@@ -847,13 +872,13 @@ impl Shell {
             || op_eq_i8_char_traits_i8_allocator_i8(cmd, c"c".as_ptr())
         {
             if Self::Require(this) {
-                rt::local!(message, string);
-                string::ctor(message);
+                rt::local!(message, basic_string<i8>);
+                <basic_string<i8>>::ctor(message);
                 let _message = rt::guard(message);
                 let sw = Stopwatch::new();
                 let ok = SyntaxChecker::Accepts(
                     &raw mut (*this).checker_,
-                    string::to_string_view(Program::source((*this).current_.op_arrow())),
+                    <basic_string<i8>>::to_string_view(Program::source((*this).current_.op_arrow())),
                     message,
                 );
                 rt::printf(
@@ -866,7 +891,7 @@ impl Shell {
                         } as *const i8,
                         Stopwatch::ElapsedUs(&raw const sw) as f64 / 1000.0,
                         if ok { rt::EMPTY.as_ptr() } else { c": ".as_ptr() },
-                        string::__Cr_c_str_const_e0295(message)
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(message)
                     ),
                 );
             }
@@ -874,11 +899,11 @@ impl Shell {
             || op_eq_i8_char_traits_i8_allocator_i8(cmd, c"ls".as_ptr())
         {
             {
-                rt::temp!(t_11, string);
+                rt::temp!(t_11, basic_string<i8>);
                 if vector_string::size(words) > 1 {
-                    string::__Cr_ctor_string_ref_366d5(t_11.p(), vector_string::op_index(words, 1));
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_11.p(), vector_string::op_index(words, 1));
                 } else {
-                    string::ctor_0(t_11.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_11.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                 }
                 Self::List(this, t_11.live());
             }
@@ -921,7 +946,7 @@ impl Shell {
         {
             let n: i32 = if vector_string::size(words) > 1 {
                 strtol(
-                    string::__Cr_c_str_const_e0295(vector_string::op_index(words, 1)),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(vector_string::op_index(words, 1)),
                     std::ptr::null_mut::<*mut i8>(),
                     10,
                 ) as i32
@@ -944,12 +969,12 @@ impl Shell {
             }
             if Self::Require(this) && Self::RequireTarget(this) {
                 {
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     Self::Reduce(this, vector_string::op_index(words, 1), {
                         if vector_string::size(words) > 2 {
-                            string::__Cr_ctor_string_ref_366d5(t_12.p(), vector_string::op_index(words, 2));
+                            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_12.p(), vector_string::op_index(words, 2));
                         } else {
-                            string::ctor_0(t_12.p(), c"edges".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(t_12.p(), c"edges".as_ptr(), rt::zeroed!(allocator<i8>));
                         }
                         t_12.live()
                     });
@@ -959,7 +984,7 @@ impl Shell {
             if Self::Require(this) && Self::RequireTarget(this) {
                 let runs: i32 = if vector_string::size(words) > 1 {
                     strtol(
-                        string::__Cr_c_str_const_e0295(vector_string::op_index(words, 1)),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(vector_string::op_index(words, 1)),
                         std::ptr::null_mut::<*mut i8>(),
                         10,
                     ) as i32
@@ -976,7 +1001,7 @@ impl Shell {
         } else if op_eq_i8_char_traits_i8_allocator_i8(cmd, c"rounds".as_ptr()) {
             if vector_string::size(words) > 1 {
                 (*this).rounds_ = (strtol(
-                    string::__Cr_c_str_const_e0295(vector_string::op_index(words, 1)),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(vector_string::op_index(words, 1)),
                     std::ptr::null_mut::<*mut i8>(),
                     10,
                 ) as i32)
@@ -1007,7 +1032,7 @@ impl Shell {
                 rt::printf(
                     c"undid %s; %zu nodes\n".as_ptr(),
                     rt::va!(
-                        string::__Cr_c_str_const_e0295(vector_string::back(&raw mut (*this).steps_)),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(vector_string::back(&raw mut (*this).steps_)),
                         Program::node_count((*this).current_.op_arrow())
                     ),
                 );
@@ -1040,7 +1065,7 @@ impl Shell {
                     c"  %zu. %s  (%zu nodes)\n".as_ptr(),
                     rt::va!(
                         i.wrapping_add(1),
-                        string::__Cr_c_str_const_e0295(vector_string::op_index(&raw mut (*this).steps_, i)),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(vector_string::op_index(&raw mut (*this).steps_, i)),
                         if i.wrapping_add(1) < vector_ProgramPtr::size(&raw const (*this).history_) {
                             Program::node_count(
                                 (*vector_ProgramPtr::op_index(&raw mut (*this).history_, i.wrapping_add(1))).op_arrow(),
@@ -1058,7 +1083,7 @@ impl Shell {
         } else if op_eq_i8_char_traits_i8_allocator_i8(cmd, c"stats".as_ptr()) {
             {
                 rt::temp!(t_14, vector_const_Component_ptr);
-                rt::temp!(t_13, string);
+                rt::temp!(t_13, basic_string<i8>);
                 FormatStatsTable(
                     t_13.p(),
                     basic_string_view::<i8, char_traits_i8> {
@@ -1071,11 +1096,11 @@ impl Shell {
                         t_14.live()
                     },
                 );
-                fputs(string::__Cr_c_str_const_e0295(t_13.live()), *stdout.p());
+                fputs(<basic_string<i8>>::__Cr_c_str_const_e0295(t_13.live()), *stdout.p());
             }
             {
                 rt::temp!(t_16, vector_const_Component_ptr);
-                rt::temp!(t_15, string);
+                rt::temp!(t_15, basic_string<i8>);
                 FormatStatsTable(
                     t_15.p(),
                     basic_string_view::<i8, char_traits_i8> {
@@ -1088,11 +1113,11 @@ impl Shell {
                         t_16.live()
                     },
                 );
-                fputs(string::__Cr_c_str_const_e0295(t_15.live()), *stdout.p());
+                fputs(<basic_string<i8>>::__Cr_c_str_const_e0295(t_15.live()), *stdout.p());
             }
             {
                 rt::temp!(t_18, vector_const_Component_ptr);
-                rt::temp!(t_17, string);
+                rt::temp!(t_17, basic_string<i8>);
                 FormatStatsTable(
                     t_17.p(),
                     basic_string_view::<i8, char_traits_i8> {
@@ -1105,7 +1130,7 @@ impl Shell {
                         t_18.live()
                     },
                 );
-                fputs(string::__Cr_c_str_const_e0295(t_17.live()), *stdout.p());
+                fputs(<basic_string<i8>>::__Cr_c_str_const_e0295(t_17.live()), *stdout.p());
             }
         } else if op_eq_i8_char_traits_i8_allocator_i8(cmd, c"auto".as_ptr()) {
             if vector_string::size(words) > 1 {
@@ -1118,8 +1143,8 @@ impl Shell {
             );
         } else {
             {
-                rt::temp!(t_20, string);
-                rt::temp!(t_19, string);
+                rt::temp!(t_20, basic_string<i8>);
+                rt::temp!(t_19, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     t_19.p(),
                     {
@@ -1148,23 +1173,23 @@ impl Shell {
     }
 
     #[inline]
-    pub unsafe fn ParseSeed(word: *const string) -> usize {
-        strtoull(string::__Cr_c_str_const_e0295(word), std::ptr::null_mut::<*mut i8>(), 10) as usize
+    pub unsafe fn ParseSeed(word: *const basic_string<i8>) -> usize {
+        strtoull(<basic_string<i8>>::__Cr_c_str_const_e0295(word), std::ptr::null_mut::<*mut i8>(), 10) as usize
     }
 
     #[inline]
     pub unsafe fn Tree(this: *mut Self, words: *const vector_string) {
         if vector_string::size(words) > 1 {
             let id = strtoul(
-                string::__Cr_c_str_const_e0295(vector_string::op_index_const(words, 1)),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(vector_string::op_index_const(words, 1)),
                 std::ptr::null_mut::<*mut i8>(),
                 10,
             ) as u32;
             let node = Tree::FindNode(Program::tree((*this).current_.op_arrow()), id);
             if node.is_null() {
                 {
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_1, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         t_1.p(),
                         {
@@ -1193,12 +1218,12 @@ impl Shell {
 
     #[inline]
     pub unsafe fn Info(this: *mut Self) {
-        rt::local!(message, string);
-        string::ctor(message);
+        rt::local!(message, basic_string<i8>);
+        <basic_string<i8>>::ctor(message);
         let _message = rt::guard(message);
         let ok = SyntaxChecker::Accepts(
             &raw mut (*this).checker_,
-            string::to_string_view(Program::source((*this).current_.op_arrow())),
+            <basic_string<i8>>::to_string_view(Program::source((*this).current_.op_arrow())),
             message,
         );
         let l = Program::lineage((*this).current_.op_arrow());
@@ -1206,19 +1231,23 @@ impl Shell {
             c"nodes: %zu   bytes: %zu   V8: %s%s%s\n".as_ptr(),
             rt::va!(
                 Program::node_count((*this).current_.op_arrow()),
-                string::__Cr_size_const_a6eef(Program::source((*this).current_.op_arrow())),
+                <basic_string<i8>>::__Cr_size_const_a6eef(Program::source((*this).current_.op_arrow())),
                 if ok { c"accepts".as_ptr() as *const [i8; 8] } else { c"REJECTS".as_ptr() as *const [i8; 8] }
                     as *const i8,
                 if ok { rt::EMPTY.as_ptr() } else { c" - ".as_ptr() },
-                if ok { rt::EMPTY.as_ptr() } else { string::__Cr_c_str_const_e0295(message) }
+                if ok { rt::EMPTY.as_ptr() } else { <basic_string<i8>>::__Cr_c_str_const_e0295(message) }
             ),
         );
         rt::printf(
             c"origin: %s%s%s   generation: %d   steps: %zu\n".as_ptr(),
             rt::va!(
-                string::__Cr_c_str_const_e0295(&raw const (*l).origin),
-                if string::__Cr_empty_const_672c8(&raw const (*l).detail) { rt::EMPTY.as_ptr() } else { c" ".as_ptr() },
-                string::__Cr_c_str_const_e0295(&raw const (*l).detail),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*l).origin),
+                if <basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*l).detail) {
+                    rt::EMPTY.as_ptr()
+                } else {
+                    c" ".as_ptr()
+                },
+                <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*l).detail),
                 (*l).generation,
                 vector_string::size(&raw const (*this).steps_)
             ),
@@ -1241,8 +1270,10 @@ impl Shell {
     }
 
     #[inline]
-    pub unsafe fn List(this: *mut Self, what: *const string) {
-        if string::__Cr_empty_const_672c8(what) || op_eq_i8_char_traits_i8_allocator_i8(what, c"mutators".as_ptr()) {
+    pub unsafe fn List(this: *mut Self, what: *const basic_string<i8>) {
+        if <basic_string<i8>>::__Cr_empty_const_672c8(what)
+            || op_eq_i8_char_traits_i8_allocator_i8(what, c"mutators".as_ptr())
+        {
             rt::printf(c"mutators:\n".as_ptr(), rt::va!());
             let range_1 = MutatorSet::all((*this).mutators_.op_arrow());
             for m in rt::each(
@@ -1250,14 +1281,16 @@ impl Shell {
                 vector_unique_ptr_Mutator::end_const(range_1).__i_,
             ) {
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     rt::printf(
                         c"  %-14s w=%-4g %s%s\n".as_ptr(),
                         rt::va!(
-                            string::__Cr_c_str_const_e0295(Component::name((*m).op_arrow() as *const Component)),
+                            <basic_string<i8>>::__Cr_c_str_const_e0295(Component::name(
+                                (*m).op_arrow() as *const Component
+                            )),
                             Mutator::weight((*m).op_arrow()),
-                            string::__Cr_c_str_const_e0295({
-                                string::ctor_string_view_0(
+                            <basic_string<i8>>::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::ctor_string_view_0(
                                     t_1.p(),
                                     {
                                         let this_2 = (*m).op_arrow() as *const Mutator;
@@ -1277,7 +1310,9 @@ impl Shell {
                 }
             }
         }
-        if string::__Cr_empty_const_672c8(what) || op_eq_i8_char_traits_i8_allocator_i8(what, c"generators".as_ptr()) {
+        if <basic_string<i8>>::__Cr_empty_const_672c8(what)
+            || op_eq_i8_char_traits_i8_allocator_i8(what, c"generators".as_ptr())
+        {
             rt::printf(c"generators:\n".as_ptr(), rt::va!());
             let range_2 = GeneratorSet::all((*this).generators_.op_arrow());
             for g in rt::each(
@@ -1285,14 +1320,16 @@ impl Shell {
                 vector_unique_ptr_Generator::end_const(range_2).__i_,
             ) {
                 {
-                    rt::temp!(t_3, string);
+                    rt::temp!(t_3, basic_string<i8>);
                     rt::printf(
                         c"  %-18s w=%-4g %s\n".as_ptr(),
                         rt::va!(
-                            string::__Cr_c_str_const_e0295(Component::name((*g).op_arrow() as *const Component)),
+                            <basic_string<i8>>::__Cr_c_str_const_e0295(Component::name(
+                                (*g).op_arrow() as *const Component
+                            )),
                             Generator::weight((*g).op_arrow()),
-                            string::__Cr_c_str_const_e0295({
-                                string::ctor_string_view_0(
+                            <basic_string<i8>>::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::ctor_string_view_0(
                                     t_3.p(),
                                     {
                                         let this_4 = (*g).op_arrow() as *const Generator;
@@ -1307,7 +1344,9 @@ impl Shell {
                 }
             }
         }
-        if string::__Cr_empty_const_672c8(what) || op_eq_i8_char_traits_i8_allocator_i8(what, c"reducers".as_ptr()) {
+        if <basic_string<i8>>::__Cr_empty_const_672c8(what)
+            || op_eq_i8_char_traits_i8_allocator_i8(what, c"reducers".as_ptr())
+        {
             rt::printf(c"reducers:\n".as_ptr(), rt::va!());
             let range_3 = Minimizer::reducers(&raw const (*this).minimizer_);
             for r in rt::each(
@@ -1315,13 +1354,15 @@ impl Shell {
                 vector_unique_ptr_Reducer::end_const(range_3).__i_,
             ) {
                 {
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::printf(
                         c"  %-14s %s\n".as_ptr(),
                         rt::va!(
-                            string::__Cr_c_str_const_e0295(Component::name((*r).op_arrow() as *const Component)),
-                            string::__Cr_c_str_const_e0295({
-                                string::ctor_string_view_0(
+                            <basic_string<i8>>::__Cr_c_str_const_e0295(Component::name(
+                                (*r).op_arrow() as *const Component
+                            )),
+                            <basic_string<i8>>::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::ctor_string_view_0(
                                     t_5.p(),
                                     {
                                         let this_6 = (*r).op_arrow() as *const Reducer;
@@ -1336,7 +1377,7 @@ impl Shell {
                 }
             }
         }
-        if string::__Cr_empty_const_672c8(what)
+        if <basic_string<i8>>::__Cr_empty_const_672c8(what)
             || op_eq_i8_char_traits_i8_allocator_i8(what, c"schedulers".as_ptr())
             || op_eq_i8_char_traits_i8_allocator_i8(what, c"strategies".as_ptr())
         {
@@ -1346,7 +1387,7 @@ impl Shell {
                 rt::va!(),
             );
             {
-                rt::temp!(t_7, string);
+                rt::temp!(t_7, basic_string<i8>);
                 SelectorRegistry::<Program>::Help(
                     t_7.p(),
                     SelectorRegistry::<Program>::redline_Instance_c61e6(),
@@ -1356,10 +1397,10 @@ impl Shell {
                         _of: std::marker::PhantomData,
                     },
                 );
-                fputs(string::__Cr_c_str_const_e0295(t_7.live()), *stdout.p());
+                fputs(<basic_string<i8>>::__Cr_c_str_const_e0295(t_7.live()), *stdout.p());
             }
             {
-                rt::temp!(t_8, string);
+                rt::temp!(t_8, basic_string<i8>);
                 SelectorRegistry::<Mutator>::Help(
                     t_8.p(),
                     SelectorRegistry::<Mutator>::redline_Instance_e0fbf(),
@@ -1369,10 +1410,10 @@ impl Shell {
                         _of: std::marker::PhantomData,
                     },
                 );
-                fputs(string::__Cr_c_str_const_e0295(t_8.live()), *stdout.p());
+                fputs(<basic_string<i8>>::__Cr_c_str_const_e0295(t_8.live()), *stdout.p());
             }
             {
-                rt::temp!(t_9, string);
+                rt::temp!(t_9, basic_string<i8>);
                 SelectorRegistry::<Generator>::Help(
                     t_9.p(),
                     SelectorRegistry::<Generator>::redline_Instance_e18e8(),
@@ -1382,18 +1423,18 @@ impl Shell {
                         _of: std::marker::PhantomData,
                     },
                 );
-                fputs(string::__Cr_c_str_const_e0295(t_9.live()), *stdout.p());
+                fputs(<basic_string<i8>>::__Cr_c_str_const_e0295(t_9.live()), *stdout.p());
             }
         }
     }
 
     #[inline]
-    pub unsafe fn Mutate(this: *mut Self, name: *const string, seed: usize) {
-        let mutator = MutatorSet::Find((*this).mutators_.op_arrow(), string::to_string_view(name));
+    pub unsafe fn Mutate(this: *mut Self, name: *const basic_string<i8>, seed: usize) {
+        let mutator = MutatorSet::Find((*this).mutators_.op_arrow(), <basic_string<i8>>::to_string_view(name));
         if mutator.is_null() {
             {
-                rt::temp!(t_2, string);
-                rt::temp!(t_1, string);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_1, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     t_1.p(),
                     {
@@ -1407,8 +1448,8 @@ impl Shell {
             return;
         }
         let mut rng = Random::new(seed);
-        rt::local!(detail, string);
-        string::ctor(detail);
+        rt::local!(detail, basic_string<i8>);
+        <basic_string<i8>>::ctor(detail);
         let _detail = rt::guard(detail);
         let sw = Stopwatch::new();
         let mut tree = ApplyMutation(
@@ -1427,20 +1468,20 @@ impl Shell {
         if op_eq::<Tree, __Cr_default_delete_b7b17<Tree>>(tree, std::ptr::null_mut::<rt::c_void>()) {
             rt::printf(
                 c"%s (seed %llu): nothing to do on this program\n".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295(name), seed as u64),
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(name), seed as u64),
             );
             return;
         }
         rt::local!(lineage, Lineage);
         Lineage::redline_ctor_Lineage_ref_fa2f5(lineage, Program::lineage((*this).current_.op_arrow()));
         let _lineage = rt::guard(lineage);
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*lineage).origin, name);
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*lineage).detail, detail);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*lineage).origin, name);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*lineage).detail, detail);
         (*lineage).generation = (*lineage).generation.wrapping_add(1);
         {
             rt::temp!(t_3, Lineage);
-            rt::temp!(t_5, shared_ptr<Program, *mut Program>);
-            rt::temp!(t_4, string);
+            rt::temp!(t_5, shared_ptr<Program>);
+            rt::temp!(t_4, basic_string<i8>);
             *t_5.p() = Program::FromTree(unique_ptr_Tree::new(&raw mut tree), {
                 Lineage::redline_ctor_Lineage_ref_fa2f5(t_3.p(), lineage);
                 t_3.live()
@@ -1449,21 +1490,25 @@ impl Shell {
                 StringPrintf(
                     t_4.p(),
                     c"%s seed=%llu: %s".as_ptr(),
-                    rt::va!(string::__Cr_c_str_const_e0295(name), seed as u64, string::__Cr_c_str_const_e0295(detail)),
+                    rt::va!(
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(name),
+                        seed as u64,
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(detail)
+                    ),
                 );
                 t_4.live()
             });
         }
         {
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             StringPrintf(
                 t_6.p(),
                 c"%s (seed %llu, %.2f ms): %s".as_ptr(),
                 rt::va!(
-                    string::__Cr_c_str_const_e0295(name),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(name),
                     seed as u64,
                     us as f64 / 1000.0,
-                    string::__Cr_c_str_const_e0295(detail)
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(detail)
                 ),
             );
             Self::AfterChange(this, t_6.live());
@@ -1471,12 +1516,12 @@ impl Shell {
     }
 
     #[inline]
-    pub unsafe fn Generate(this: *mut Self, name: *const string, seed: usize) {
-        let generator = GeneratorSet::Find((*this).generators_.op_arrow(), string::to_string_view(name));
+    pub unsafe fn Generate(this: *mut Self, name: *const basic_string<i8>, seed: usize) {
+        let generator = GeneratorSet::Find((*this).generators_.op_arrow(), <basic_string<i8>>::to_string_view(name));
         if generator.is_null() {
             {
-                rt::temp!(t_2, string);
-                rt::temp!(t_1, string);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_1, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     t_1.p(),
                     {
@@ -1534,7 +1579,7 @@ impl Shell {
         if !generated {
             rt::printf(
                 c"%s (seed %llu): not applicable here\n".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295(name), seed as u64),
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(name), seed as u64),
             );
             return;
         }
@@ -1542,13 +1587,13 @@ impl Shell {
         rt::local!(lineage, Lineage);
         Lineage::redline_ctor_Lineage_ref_fa2f5(lineage, Program::lineage((*this).current_.op_arrow()));
         let _lineage = rt::guard(lineage);
-        string::op_assign_i8_ptr(&raw mut (*lineage).origin, c"generate".as_ptr());
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*lineage).detail, name);
+        <basic_string<i8>>::op_assign_i8_ptr(&raw mut (*lineage).origin, c"generate".as_ptr());
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*lineage).detail, name);
         (*lineage).generation = (*lineage).generation.wrapping_add(1);
         {
             rt::temp!(t_3, Lineage);
-            rt::temp!(t_5, shared_ptr<Program, *mut Program>);
-            rt::temp!(t_4, string);
+            rt::temp!(t_5, shared_ptr<Program>);
+            rt::temp!(t_4, basic_string<i8>);
             *t_5.p() = Program::FromTree(unique_ptr_Tree::new(&raw mut tree), {
                 Lineage::redline_ctor_Lineage_ref_fa2f5(t_3.p(), lineage);
                 t_3.live()
@@ -1557,18 +1602,18 @@ impl Shell {
                 StringPrintf(
                     t_4.p(),
                     c"generate %s seed=%llu".as_ptr(),
-                    rt::va!(string::__Cr_c_str_const_e0295(name), seed as u64),
+                    rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(name), seed as u64),
                 );
                 t_4.live()
             });
         }
         {
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             StringPrintf(
                 t_6.p(),
                 c"%s (seed %llu): inserted %zu statement(s)".as_ptr(),
                 rt::va!(
-                    string::__Cr_c_str_const_e0295(name),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(name),
                     seed as u64,
                     __Cr_vector_Statement_ptr_35b77::size(&raw const out)
                 ),
@@ -1594,15 +1639,15 @@ impl Shell {
     #[inline]
     pub unsafe fn Exec(
         this: *mut Self,
-        source: *const string,
+        source: *const basic_string<i8>,
         execution: *mut Execution,
         mut timeout_us: usize,
     ) -> bool {
-        let mut script = rt::room!(string);
+        let mut script = rt::room!(basic_string<i8>);
         {
-            rt::temp!(t_1, string);
-            if string::__Cr_empty_const_672c8(&raw const (*this).prelude_) {
-                string::__Cr_ctor_string_ref_366d5(&raw mut script, source);
+            rt::temp!(t_1, basic_string<i8>);
+            if <basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*this).prelude_) {
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut script, source);
             } else {
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                     t_1.p(),
@@ -1613,21 +1658,21 @@ impl Shell {
             }
         }
         let _script = rt::guard(&raw mut script);
-        rt::local!(error, string);
-        string::ctor(error);
+        rt::local!(error, basic_string<i8>);
+        <basic_string<i8>>::ctor(error);
         let _error = rt::guard(error);
         if timeout_us == 0 {
             timeout_us = (*ScriptRunner::options((*this).runner_.op_arrow())).timeout_us;
         }
         if !ScriptRunner::RunWithoutEvaluation(
             (*this).runner_.op_arrow(),
-            string::to_string_view(&raw const script),
+            <basic_string<i8>>::to_string_view(&raw const script),
             timeout_us,
             execution,
             error,
         ) {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8(t_2.p(), c"execution failed: ".as_ptr(), error);
                 Self::Error(this, t_2.live());
             }
@@ -1678,7 +1723,7 @@ impl Shell {
             back_inserter::<vector_BigO>(&raw mut lost),
         );
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             rt::printf(
                 c"%s in %.2f ms, exit %d%s; %zu edges".as_ptr(),
                 rt::va!(
@@ -1687,7 +1732,7 @@ impl Shell {
                     (*execution).exit_code,
                     if (*execution).signal != 0 {
                         StringPrintf(t_1.p(), c", signal %d".as_ptr(), rt::va!((*execution).signal));
-                        string::__Cr_c_str_const_e0295(t_1.live())
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(t_1.live())
                     } else {
                         rt::EMPTY.as_ptr()
                     },
@@ -1713,7 +1758,7 @@ impl Shell {
             while i < vector_string::size(out) && i < 20 {
                 rt::printf(
                     c"  stdout: %s\n".as_ptr(),
-                    rt::va!(string::__Cr_c_str_const_e0295(vector_string::op_index(out, i))),
+                    rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(vector_string::op_index(out, i))),
                 );
                 i = i.wrapping_add(1);
             }
@@ -1721,16 +1766,16 @@ impl Shell {
             while i < vector_string::size(err) && i < 20 {
                 rt::printf(
                     c"  stderr: %s\n".as_ptr(),
-                    rt::va!(string::__Cr_c_str_const_e0295(vector_string::op_index(err, i))),
+                    rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(vector_string::op_index(err, i))),
                 );
                 i = i.wrapping_add(1);
             }
-            if !string::__Cr_empty_const_672c8(&raw const (*execution).fuzzout) {
+            if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*execution).fuzzout) {
                 {
                     rt::temp!(t_2, vector_string);
                     rt::printf(
                         c"  fuzzout: %s\n".as_ptr(),
-                        rt::va!(string::__Cr_c_str_const_e0295(vector_string::op_index(
+                        rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(vector_string::op_index(
                             {
                                 Lines(t_2.p(), &raw const (*execution).fuzzout);
                                 t_2.live()
@@ -1860,7 +1905,7 @@ impl Shell {
     }
 
     #[inline]
-    pub unsafe fn Reduce(this: *mut Self, which: *const string, oracle_name: *const string) {
+    pub unsafe fn Reduce(this: *mut Self, which: *const basic_string<i8>, oracle_name: *const basic_string<i8>) {
         let mut reducers = vector_Reducer_ptr::new();
         let _reducers = rt::guard(&raw mut reducers);
         if op_eq_i8_char_traits_i8_allocator_i8(which, c"all".as_ptr()) {
@@ -1887,11 +1932,11 @@ impl Shell {
                 SplitComma(range_3, which);
                 let _range_3 = rt::guard(range_3);
                 for name in rt::each(vector_string::begin(range_3).__i_, vector_string::end(range_3).__i_) {
-                    let r = Minimizer::Find(&raw const (*this).minimizer_, string::to_string_view(name));
+                    let r = Minimizer::Find(&raw const (*this).minimizer_, <basic_string<i8>>::to_string_view(name));
                     if r.is_null() {
                         {
-                            rt::temp!(t_2, string);
-                            rt::temp!(t_1, string);
+                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_1, basic_string<i8>);
                             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                 t_1.p(),
                                 {
@@ -1922,15 +1967,15 @@ impl Shell {
             .min((*ScriptRunner::options((*this).runner_.op_arrow())).timeout_us);
         let mut edges = vector_BigO::new();
         let _edges = rt::guard(&raw mut edges);
-        let mut oracle = __Cr_function_8eaa9::<*const string, bool>::__Cr_new_5d296();
+        let mut oracle = <__Cr_function_8eaa9<*const basic_string<i8>>>::__Cr_new_5d296();
         let _oracle = rt::guard(&raw mut oracle);
         if op_eq_i8_char_traits_i8_allocator_i8(oracle_name, c"edges".as_ptr())
             || op_eq_i8_char_traits_i8_allocator_i8(oracle_name, c"all-edges".as_ptr())
         {
             if !Execution::succeeded(first) {
                 {
-                    rt::temp!(t_3, string);
-                    string::ctor_0(
+                    rt::temp!(t_3, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(
                         t_3.p(),
                         c"the program does not run successfully; use the output/fail/crash oracle".as_ptr(),
                         rt::zeroed!(allocator<i8>),
@@ -2023,8 +2068,8 @@ impl Shell {
                 );
                 if vector_BigO::empty(&raw const edges) {
                     {
-                        rt::temp!(t_5, string);
-                        string::ctor_0(
+                        rt::temp!(t_5, basic_string<i8>);
+                        <basic_string<i8>>::ctor_0(
                             t_5.p(),
                             c"the last step added no edges; nothing to preserve (try all-edges or output)".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2039,7 +2084,7 @@ impl Shell {
                     rt::va!(vector_BigO::size(&raw const edges)),
                 );
             }
-            __Cr_function_8eaa9::<*const string, bool>::__Cr_op_assign_Lambda_void_Lambda_ref_675_7ecbe(
+            <__Cr_function_8eaa9<*const basic_string<i8>>>::__Cr_op_assign_Lambda_void_Lambda_ref_675_7ecbe(
                 &raw mut oracle,
                 &mut Shell_Reduce_Lambda_992 {
                     this_: this,
@@ -2048,22 +2093,22 @@ impl Shell {
                 },
             );
         } else if op_eq_i8_char_traits_i8_allocator_i8(oracle_name, c"output".as_ptr()) {
-            rt::local!(expected, string);
-            string::__Cr_ctor_string_ref_366d5(expected, &raw const (*first).stdout_output);
+            rt::local!(expected, basic_string<i8>);
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(expected, &raw const (*first).stdout_output);
             let _expected = rt::guard(expected);
             let outcome = (*first).outcome;
             rt::printf(
                 c"preserving the outcome (%s) and %zu bytes of stdout\n".as_ptr(),
-                rt::va!(Self::OutcomeName(outcome), string::__Cr_size_const_a6eef(expected)),
+                rt::va!(Self::OutcomeName(outcome), <basic_string<i8>>::__Cr_size_const_a6eef(expected)),
             );
             {
                 rt::temp!(t_6, Shell_Reduce_Lambda_1002);
                 let v_7 = t_6.p();
-                string::__Cr_ctor_string_ref_366d5(&raw mut (*v_7).expected, expected);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*v_7).expected, expected);
                 (*v_7).outcome = outcome;
                 (*v_7).this_ = this;
                 (*v_7).probe_timeout_us = &raw mut probe_timeout_us;
-                __Cr_function_8eaa9::<*const string, bool>::__Cr_op_assign_Lambda_void_Lambda_ref_675_bc97c(
+                <__Cr_function_8eaa9<*const basic_string<i8>>>::__Cr_op_assign_Lambda_void_Lambda_ref_675_bc97c(
                     &raw mut oracle,
                     t_6.live(),
                 );
@@ -2071,30 +2116,34 @@ impl Shell {
         } else if op_eq_i8_char_traits_i8_allocator_i8(oracle_name, c"fail".as_ptr()) {
             if (*first).outcome != outcome::kFailed {
                 {
-                    rt::temp!(t_8, string);
-                    string::ctor_0(t_8.p(), c"the program does not fail".as_ptr(), rt::zeroed!(allocator<i8>));
+                    rt::temp!(t_8, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(
+                        t_8.p(),
+                        c"the program does not fail".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     Self::Error(this, t_8.live());
                 }
                 return;
             }
-            rt::local!(signature, string);
+            rt::local!(signature, basic_string<i8>);
             Execution::ExceptionSignature(signature, first);
             let _signature = rt::guard(signature);
             rt::printf(
                 c"preserving the failure `%s`\n".as_ptr(),
-                rt::va!(if string::__Cr_empty_const_672c8(signature) {
+                rt::va!(if <basic_string<i8>>::__Cr_empty_const_672c8(signature) {
                     c"(no exception message captured)".as_ptr()
                 } else {
-                    string::__Cr_c_str_const_e0295(signature)
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(signature)
                 }),
             );
             {
                 rt::temp!(t_9, Shell_Reduce_Lambda_1016);
                 let v_10 = t_9.p();
-                string::__Cr_ctor_string_ref_366d5(&raw mut (*v_10).signature, signature);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*v_10).signature, signature);
                 (*v_10).this_ = this;
                 (*v_10).probe_timeout_us = &raw mut probe_timeout_us;
-                __Cr_function_8eaa9::<*const string, bool>::__Cr_op_assign_Lambda_void_Lambda_ref_675_eeb39(
+                <__Cr_function_8eaa9<*const basic_string<i8>>>::__Cr_op_assign_Lambda_void_Lambda_ref_675_eeb39(
                     &raw mut oracle,
                     t_9.live(),
                 );
@@ -2102,20 +2151,24 @@ impl Shell {
         } else if op_eq_i8_char_traits_i8_allocator_i8(oracle_name, c"crash".as_ptr()) {
             if !Execution::crashed(first) {
                 {
-                    rt::temp!(t_11, string);
-                    string::ctor_0(t_11.p(), c"the program does not crash".as_ptr(), rt::zeroed!(allocator<i8>));
+                    rt::temp!(t_11, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(
+                        t_11.p(),
+                        c"the program does not crash".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     Self::Error(this, t_11.live());
                 }
                 return;
             }
-            __Cr_function_8eaa9::<*const string, bool>::__Cr_op_assign_Lambda_void_Lambda_ref_675_864c3(
+            <__Cr_function_8eaa9<*const basic_string<i8>>>::__Cr_op_assign_Lambda_void_Lambda_ref_675_864c3(
                 &raw mut oracle,
                 &mut Shell_Reduce_Lambda_1027 { this_: this, probe_timeout_us: &raw mut probe_timeout_us },
             );
         } else {
             {
-                rt::temp!(t_13, string);
-                rt::temp!(t_12, string);
+                rt::temp!(t_13, basic_string<i8>);
+                rt::temp!(t_12, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     t_12.p(),
                     {
@@ -2140,19 +2193,19 @@ impl Shell {
         if result.accepted == 0 {
             rt::printf(
                 c"%s: nothing could be removed (%d tests, %.1f s)\n".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295(which), result.tests, result.time_us as f64 / 1e6),
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(which), result.tests, result.time_us as f64 / 1e6),
             );
             return;
         }
         rt::local!(lineage, Lineage);
         Lineage::redline_ctor_Lineage_ref_fa2f5(lineage, Program::lineage((*this).current_.op_arrow()));
         let _lineage = rt::guard(lineage);
-        string::op_assign_i8_ptr(&raw mut (*lineage).origin, c"reduce".as_ptr());
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*lineage).detail, which);
+        <basic_string<i8>>::op_assign_i8_ptr(&raw mut (*lineage).origin, c"reduce".as_ptr());
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*lineage).detail, which);
         {
             rt::temp!(t_14, Lineage);
-            rt::temp!(t_16, shared_ptr<Program, *mut Program>);
-            rt::temp!(t_15, string);
+            rt::temp!(t_16, shared_ptr<Program>);
+            rt::temp!(t_15, basic_string<i8>);
             *t_16.p() = Program::FromTree(unique_ptr_Tree::new(&raw mut work), {
                 Lineage::redline_ctor_Lineage_ref_fa2f5(t_14.p(), lineage);
                 t_14.live()
@@ -2161,18 +2214,21 @@ impl Shell {
                 StringPrintf(
                     t_15.p(),
                     c"reduce %s (%s oracle)".as_ptr(),
-                    rt::va!(string::__Cr_c_str_const_e0295(which), string::__Cr_c_str_const_e0295(oracle_name)),
+                    rt::va!(
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(which),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(oracle_name)
+                    ),
                 );
                 t_15.live()
             });
         }
         {
-            rt::temp!(t_17, string);
+            rt::temp!(t_17, basic_string<i8>);
             StringPrintf(
                 t_17.p(),
                 c"%s: %zu -> %zu nodes, %d tests (%d accepted) in %.1f s%s".as_ptr(),
                 rt::va!(
-                    string::__Cr_c_str_const_e0295(which),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(which),
                     result.nodes_before,
                     result.nodes_after,
                     result.tests,
@@ -2196,7 +2252,7 @@ pub struct Shell_Reduce_Lambda_992 {
 
 impl Shell_Reduce_Lambda_992 {
     #[inline]
-    pub unsafe fn call(this: *const Self, candidate: *const string) -> bool {
+    pub unsafe fn call(this: *const Self, candidate: *const basic_string<i8>) -> bool {
         rt::local!(e, Execution);
         Execution::ctor(e);
         let _e = rt::guard(e);
@@ -2209,7 +2265,7 @@ impl Shell_Reduce_Lambda_992 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Shell_Reduce_Lambda_1002 {
-    pub expected: string,
+    pub expected: basic_string<i8>,
     pub outcome: Outcome,
     pub this_: *mut Shell,
     pub probe_timeout_us: *mut usize,
@@ -2223,7 +2279,7 @@ impl rt::Destroy for Shell_Reduce_Lambda_1002 {
 impl Shell_Reduce_Lambda_1002 {
     #[inline]
     pub unsafe fn local_ctor_Lambda_ref_494a0(this: *mut Self, p1: *const Self) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).expected, &raw const (*p1).expected);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).expected, &raw const (*p1).expected);
         (*this).outcome = (*p1).outcome;
         (*this).this_ = (*p1).this_;
         (*this).probe_timeout_us = (*p1).probe_timeout_us;
@@ -2231,14 +2287,14 @@ impl Shell_Reduce_Lambda_1002 {
 
     #[inline]
     pub unsafe fn local_ctor_Lambda_ref_abe1b(this: *mut Self, p1: *mut Self) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).expected, &raw mut (*p1).expected);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).expected, &raw mut (*p1).expected);
         (*this).outcome = (*p1).outcome;
         (*this).this_ = (*p1).this_;
         (*this).probe_timeout_us = (*p1).probe_timeout_us;
     }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, candidate: *const string) -> bool {
+    pub unsafe fn call(this: *const Self, candidate: *const basic_string<i8>) -> bool {
         rt::local!(e, Execution);
         Execution::ctor(e);
         let _e = rt::guard(e);
@@ -2251,13 +2307,13 @@ impl Shell_Reduce_Lambda_1002 {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).expected); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).expected); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Shell_Reduce_Lambda_1016 {
-    pub signature: string,
+    pub signature: basic_string<i8>,
     pub this_: *mut Shell,
     pub probe_timeout_us: *mut usize,
 }
@@ -2270,25 +2326,25 @@ impl rt::Destroy for Shell_Reduce_Lambda_1016 {
 impl Shell_Reduce_Lambda_1016 {
     #[inline]
     pub unsafe fn local_ctor_Lambda_ref_887df(this: *mut Self, p1: *const Self) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).signature, &raw const (*p1).signature);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).signature, &raw const (*p1).signature);
         (*this).this_ = (*p1).this_;
         (*this).probe_timeout_us = (*p1).probe_timeout_us;
     }
 
     #[inline]
     pub unsafe fn local_ctor_Lambda_ref_dafdb(this: *mut Self, p1: *mut Self) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).signature, &raw mut (*p1).signature);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).signature, &raw mut (*p1).signature);
         (*this).this_ = (*p1).this_;
         (*this).probe_timeout_us = (*p1).probe_timeout_us;
     }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, candidate: *const string) -> bool {
+    pub unsafe fn call(this: *const Self, candidate: *const basic_string<i8>) -> bool {
         rt::local!(e, Execution);
         Execution::ctor(e);
         let _e = rt::guard(e);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             Shell::Exec((*this).this_, candidate, e, *(*this).probe_timeout_us)
                 && (*e).outcome == outcome::kFailed
                 && op_eq_i8_char_traits_i8_allocator_i8_string_ref(
@@ -2302,7 +2358,7 @@ impl Shell_Reduce_Lambda_1016 {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).signature); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).signature); }
 }
 
 #[repr(C)]
@@ -2314,7 +2370,7 @@ pub struct Shell_Reduce_Lambda_1027 {
 
 impl Shell_Reduce_Lambda_1027 {
     #[inline]
-    pub unsafe fn call(this: *const Self, candidate: *const string) -> bool {
+    pub unsafe fn call(this: *const Self, candidate: *const basic_string<i8>) -> bool {
         rt::local!(e, Execution);
         Execution::ctor(e);
         let _e = rt::guard(e);
@@ -2327,12 +2383,12 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
         fputs(kUsage.p() as *const i8, *stderr.p());
         return kExitUsage;
     }
-    rt::local!(error, string);
-    string::ctor(error);
+    rt::local!(error, basic_string<i8>);
+    <basic_string<i8>>::ctor(error);
     let _error = rt::guard(error);
     if {
-        rt::temp!(t_2, string);
-        rt::temp!(t_1, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_1, basic_string<i8>);
         Flags::GetString(
             t_1.p(),
             flags,
@@ -2342,7 +2398,7 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
                 _of: std::marker::PhantomData,
             },
             {
-                string::ctor_0(
+                <basic_string<i8>>::ctor_0(
                     t_2.p(),
                     c"--allow-natives-syntax --js-staging --js-decorators".as_ptr(),
                     rt::zeroed!(allocator<i8>),
@@ -2352,15 +2408,15 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
         );
         !InitializeV8(t_1.live(), error)
     } {
-        Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(error)));
+        Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(error)));
         return kExitFailure;
     }
-    rt::local!(prelude, string);
-    string::ctor(prelude);
+    rt::local!(prelude, basic_string<i8>);
+    <basic_string<i8>>::ctor(prelude);
     let _prelude = rt::guard(prelude);
-    rt::local!(prelude_flag, string);
+    rt::local!(prelude_flag, basic_string<i8>);
     {
-        rt::temp!(t_3, string);
+        rt::temp!(t_3, basic_string<i8>);
         Flags::GetString(
             prelude_flag,
             flags,
@@ -2370,22 +2426,22 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
                 _of: std::marker::PhantomData,
             },
             {
-                string::ctor_0(t_3.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             },
         );
     }
     let _prelude_flag = rt::guard(prelude_flag);
-    if string::__Cr_empty_const_672c8(prelude_flag) {
+    if <basic_string<i8>>::__Cr_empty_const_672c8(prelude_flag) {
         {
-            rt::temp!(t_4, string);
-            string::ctor_string_view_0(t_4.p(), DefaultPrelude(), rt::zeroed!(allocator<i8>));
-            string::__Cr_op_assign_string_ref_7549b(prelude, t_4.live());
+            rt::temp!(t_4, basic_string<i8>);
+            <basic_string<i8>>::ctor_string_view_0(t_4.p(), DefaultPrelude(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(prelude, t_4.live());
         }
     } else if !op_eq_i8_char_traits_i8_allocator_i8(prelude_flag, c"none".as_ptr())
         && !ReadFileToString(prelude_flag, prelude, error)
     {
-        Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(error)));
+        Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(error)));
         return kExitFailure;
     }
     let mut runner = unique_ptr_ScriptRunner::new_157();
@@ -2399,7 +2455,12 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
         TargetOptions::ctor(target);
         let _target = rt::guard(target);
         if !TargetOptions::FromFlags(flags, target, error) {
-            Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(error)));
+            Log(
+                log_level::kError,
+                *kLog.p(),
+                c"%s".as_ptr(),
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(error)),
+            );
             return kExitUsage;
         }
         unique_ptr_ScriptRunner::op_assign_unique_ptr_ScriptRunner_ref(
@@ -2409,13 +2470,18 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
         if op_eq::<ScriptRunner, __Cr_default_delete_b7b17<ScriptRunner>>(runner, std::ptr::null_mut::<rt::c_void>())
             || !ScriptRunner::Initialize(runner.op_arrow(), error)
         {
-            Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(error)));
+            Log(
+                log_level::kError,
+                *kLog.p(),
+                c"%s".as_ptr(),
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(error)),
+            );
             return kExitFailure;
         }
         rt::printf(
             c"target: %s (%u edges)\n".as_ptr(),
             rt::va!(
-                string::__Cr_c_str_const_e0295(&raw const (*target).executable),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*target).executable),
                 CoverageMap::num_edges(ScriptRunner::coverage(runner.op_arrow()))
             ),
         );
@@ -2424,9 +2490,9 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
     }
     rt::local!(shell, Shell);
     {
-        rt::temp!(t_5, string);
+        rt::temp!(t_5, basic_string<i8>);
         Shell::ctor(shell, flags, unique_ptr_ScriptRunner::new(&raw mut runner), {
-            string::__Cr_ctor_string_ref_c350e(t_5.p(), prelude);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_5.p(), prelude);
             t_5.live()
         });
     }

@@ -11,7 +11,7 @@
 
 use crate::lib::__filesystem::path::{_PathCVT_i8, path, path_format};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 
 #[repr(C)]
@@ -30,7 +30,10 @@ impl __is_pathable_string_string_view {
 
 impl _PathCVT_i8 {
     #[inline]
-    pub unsafe fn __append_source_string_view(__dest: *mut string, __s: basic_string_view<i8, char_traits_i8>) {
+    pub unsafe fn __append_source_string_view(
+        __dest: *mut basic_string<i8>,
+        __s: basic_string_view<i8, char_traits_i8>,
+    ) {
         Self::__append_range_const_i8_ptr(
             __dest,
             __is_pathable_string_string_view::__range_begin(__s),
@@ -46,7 +49,7 @@ impl path {
         __src: basic_string_view<i8, char_traits_i8>,
         p2: path_format,
     ) {
-        string::ctor(&raw mut (*this).__pn_);
+        <basic_string<i8>>::ctor(&raw mut (*this).__pn_);
         _PathCVT_i8::__append_source_string_view(&raw mut (*this).__pn_, __src);
     }
 
@@ -65,7 +68,7 @@ impl path {
 
     #[inline]
     pub unsafe fn assign_i8_ptr(this: *mut Self, __src: *const *mut i8) -> *mut Self {
-        string::clear(&raw mut (*this).__pn_);
+        <basic_string<i8>>::clear(&raw mut (*this).__pn_);
         _PathCVT_i8::__append_source_i8_ptr(&raw mut (*this).__pn_, *__src);
         this
     }
@@ -75,7 +78,7 @@ impl path {
         this: *mut Self,
         __src: *const basic_string_view<i8, char_traits_i8>,
     ) -> *mut Self {
-        string::clear(&raw mut (*this).__pn_);
+        <basic_string<i8>>::clear(&raw mut (*this).__pn_);
         _PathCVT_i8::__append_source_string_view(&raw mut (*this).__pn_, *__src);
         this
     }

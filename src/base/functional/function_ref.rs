@@ -76,7 +76,7 @@ use crate::src::maglev::maglev_graph_builder::{
     MaglevGraphBuilder_VisitDefineNamedOwnPropertyHelper_Lambda,
     MaglevGraphBuilder_VisitGetNamedPropertyFromSuper_Lambda, MaglevGraphBuilder_VisitGetPrivateField_Lambda,
     MaglevGraphBuilder_VisitSetKeyedProperty_Lambda, MaglevGraphBuilder_VisitSetNamedProperty_Lambda,
-    MaglevGraphBuilder_VisitSetPrivateField_Lambda, Subgraph_MaglevGraphBuilder,
+    MaglevGraphBuilder_VisitSetPrivateField_Lambda,
     maglev_MaglevGraphBuilder_BuildForOfNextFallback_Lambda_16310_45e06,
     maglev_MaglevGraphBuilder_BuildForOfNextFallback_Lambda_16310_b30ee,
     maglev_MaglevGraphBuilder_BuildForOfNextFallback_Lambda_16310_f07b9,
@@ -92,12 +92,12 @@ use crate::src::maglev::maglev_graph_optimizer::{
 use crate::src::maglev::maglev_ir::ValueNode;
 use crate::src::maglev::maglev_loop_peeler::MaglevLoopPeeler_RemovePeeledBodyValuesFromBackedgeKNAs_Lambda;
 use crate::src::maglev::maglev_reducer::{
-    BranchResult, MaglevReducer_BuildFloat64Sign_Lambda_4546, MaglevReducer_BuildFloat64Sign_Lambda_4547,
-    MaglevReducer_BuildFloat64Sign_Lambda_call_Lambda_4553, MaglevReducer_BuildFloat64Sign_Lambda_call_Lambda_4556,
-    MaglevReducer_BuildInt32Sign_Lambda_4527, MaglevReducer_BuildInt32Sign_Lambda_4528,
-    MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4534, MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4535,
-    MaglevReducer_EagerDeoptFrameScope, MaglevReducer_LazyDeoptFrameScope,
-    MaglevReducer_MaglevGraphBuilder_BranchBuilder, MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1329,
+    BranchResult, MaglevReducer_BranchBuilder, MaglevReducer_BuildFloat64Sign_Lambda_4546,
+    MaglevReducer_BuildFloat64Sign_Lambda_4547, MaglevReducer_BuildFloat64Sign_Lambda_call_Lambda_4553,
+    MaglevReducer_BuildFloat64Sign_Lambda_call_Lambda_4556, MaglevReducer_BuildInt32Sign_Lambda_4527,
+    MaglevReducer_BuildInt32Sign_Lambda_4528, MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4534,
+    MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4535, MaglevReducer_EagerDeoptFrameScope,
+    MaglevReducer_LazyDeoptFrameScope, MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1329,
     MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1383,
     MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1335,
     MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1379,
@@ -192,11 +192,11 @@ pub type base_FunctionRef_fn_a95f1 = FunctionRef<unsafe fn(usize, *mut ValueNode
 pub type base_FunctionRef_fn_50d3d = FunctionRef<unsafe fn(usize, u32, u32) -> Float32>;
 
 pub type base_FunctionRef_fn_a673f =
-    FunctionRef<unsafe fn(usize, *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder) -> BranchResult>;
+    FunctionRef<unsafe fn(usize, *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>) -> BranchResult>;
 
 pub type base_FunctionRef_fn_80711 = FunctionRef<
     unsafe fn(
-        *mut MaglevReducer_EagerDeoptFrameScope<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+        *mut MaglevReducer_EagerDeoptFrameScope<MaglevGraphBuilder>,
         usize,
         usize,
         *mut ValueNode,
@@ -210,7 +210,7 @@ pub type base_FunctionRef_fn_80711 = FunctionRef<
 
 pub type base_FunctionRef_fn_d9bc1 = FunctionRef<
     unsafe fn(
-        *mut MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+        *mut MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder>,
         usize,
         usize,
         *mut ValueNode,
@@ -221,6 +221,8 @@ pub type base_FunctionRef_fn_d9bc1 = FunctionRef<
         *mut ValueNode,
     ),
 >;
+
+pub type base_FunctionRef_fn_dc16f = FunctionRef<unsafe fn(usize, i32) -> ReduceResult>;
 
 pub type base_FunctionRef_fn_4e4b8 = FunctionRef<unsafe fn(usize, *mut ValueNode) -> ReduceResult>;
 
@@ -1248,7 +1250,6 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     pub unsafe fn base_new_Lambda_Lambda_ref_102_e702c(
         functor: *const maglev_MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_ca113<
             MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
         >,
     ) -> Self {
         Self {
@@ -1286,10 +1287,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
 
     #[inline]
     pub unsafe fn base_new_Lambda_Lambda_ref_102_58c13(
-        functor: *const MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1329<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >,
+        functor: *const MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1329<MaglevGraphBuilder>,
     ) -> Self {
         Self {
             wrapped_func_ref_: crate::lib::third_party::abseil_cpp::absl::functional::function_ref::FunctionRef::<
@@ -1328,10 +1326,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
 
     #[inline]
     pub unsafe fn base_new_Lambda_Lambda_ref_102_b8a03(
-        functor: *const MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1335<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >,
+        functor: *const MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1335<MaglevGraphBuilder>,
     ) -> Self {
         Self {
             wrapped_func_ref_: crate::lib::third_party::abseil_cpp::absl::functional::function_ref::FunctionRef::<
@@ -1356,10 +1351,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
 
     #[inline]
     pub unsafe fn base_new_Lambda_Lambda_ref_102_cdabb(
-        functor: *const MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1379<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >,
+        functor: *const MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1379<MaglevGraphBuilder>,
     ) -> Self {
         Self {
             wrapped_func_ref_: crate::lib::third_party::abseil_cpp::absl::functional::function_ref::FunctionRef::<
@@ -1384,10 +1376,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
 
     #[inline]
     pub unsafe fn base_new_Lambda_Lambda_ref_102_15752(
-        functor: *const MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1383<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >,
+        functor: *const MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1383<MaglevGraphBuilder>,
     ) -> Self {
         Self {
             wrapped_func_ref_: crate::lib::third_party::abseil_cpp::absl::functional::function_ref::FunctionRef::<
@@ -1497,7 +1486,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
 
     #[inline]
     pub unsafe fn base_new_Lambda_Lambda_ref_102_7701e(
-        functor: *const MaglevReducer_BuildInt32Sign_Lambda_4527<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+        functor: *const MaglevReducer_BuildInt32Sign_Lambda_4527<MaglevGraphBuilder>,
     ) -> Self {
         Self {
             wrapped_func_ref_: crate::lib::third_party::abseil_cpp::absl::functional::function_ref::FunctionRef::<
@@ -1519,7 +1508,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
 
     #[inline]
     pub unsafe fn base_new_Lambda_Lambda_ref_102_82364(
-        functor: *const MaglevReducer_BuildInt32Sign_Lambda_4528<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+        functor: *const MaglevReducer_BuildInt32Sign_Lambda_4528<MaglevGraphBuilder>,
     ) -> Self {
         Self {
             wrapped_func_ref_: crate::lib::third_party::abseil_cpp::absl::functional::function_ref::FunctionRef::<
@@ -1544,10 +1533,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
 
     #[inline]
     pub unsafe fn base_new_Lambda_Lambda_ref_102_40b35(
-        functor: *const MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4534<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >,
+        functor: *const MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4534<MaglevGraphBuilder>,
     ) -> Self {
         Self {
             wrapped_func_ref_: crate::lib::third_party::abseil_cpp::absl::functional::function_ref::FunctionRef::<
@@ -1558,10 +1544,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
 
     #[inline]
     pub unsafe fn base_new_Lambda_Lambda_ref_102_9f68c(
-        functor: *const MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4535<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >,
+        functor: *const MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4535<MaglevGraphBuilder>,
     ) -> Self {
         Self {
             wrapped_func_ref_: crate::lib::third_party::abseil_cpp::absl::functional::function_ref::FunctionRef::<
@@ -1597,7 +1580,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
 
     #[inline]
     pub unsafe fn base_new_Lambda_Lambda_ref_102_7fc4a(
-        functor: *const MaglevReducer_BuildFloat64Sign_Lambda_4546<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+        functor: *const MaglevReducer_BuildFloat64Sign_Lambda_4546<MaglevGraphBuilder>,
     ) -> Self {
         Self {
             wrapped_func_ref_: crate::lib::third_party::abseil_cpp::absl::functional::function_ref::FunctionRef::<
@@ -1619,7 +1602,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
 
     #[inline]
     pub unsafe fn base_new_Lambda_Lambda_ref_102_0e7b9(
-        functor: *const MaglevReducer_BuildFloat64Sign_Lambda_4547<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+        functor: *const MaglevReducer_BuildFloat64Sign_Lambda_4547<MaglevGraphBuilder>,
     ) -> Self {
         Self {
             wrapped_func_ref_: crate::lib::third_party::abseil_cpp::absl::functional::function_ref::FunctionRef::<
@@ -1630,10 +1613,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
 
     #[inline]
     pub unsafe fn base_new_Lambda_Lambda_ref_102_88a24(
-        functor: *const MaglevReducer_BuildFloat64Sign_Lambda_call_Lambda_4553<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >,
+        functor: *const MaglevReducer_BuildFloat64Sign_Lambda_call_Lambda_4553<MaglevGraphBuilder>,
     ) -> Self {
         Self {
             wrapped_func_ref_: crate::lib::third_party::abseil_cpp::absl::functional::function_ref::FunctionRef::<
@@ -1680,10 +1660,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
 
     #[inline]
     pub unsafe fn base_new_Lambda_Lambda_ref_102_d96e9(
-        functor: *const MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6767<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >,
+        functor: *const MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6767<MaglevGraphBuilder>,
     ) -> Self {
         Self {
             wrapped_func_ref_: crate::lib::third_party::abseil_cpp::absl::functional::function_ref::FunctionRef::<
@@ -1722,10 +1699,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
 
     #[inline]
     pub unsafe fn base_new_Lambda_Lambda_ref_102_058e1(
-        functor: *const MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6768<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >,
+        functor: *const MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6768<MaglevGraphBuilder>,
     ) -> Self {
         Self {
             wrapped_func_ref_: crate::lib::third_party::abseil_cpp::absl::functional::function_ref::FunctionRef::<
@@ -1750,10 +1724,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
 
     #[inline]
     pub unsafe fn base_new_Lambda_Lambda_ref_102_02ca7(
-        functor: *const MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6824<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >,
+        functor: *const MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6824<MaglevGraphBuilder>,
     ) -> Self {
         Self {
             wrapped_func_ref_: crate::lib::third_party::abseil_cpp::absl::functional::function_ref::FunctionRef::<
@@ -1764,10 +1735,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
 
     #[inline]
     pub unsafe fn base_new_Lambda_Lambda_ref_102_fd9f6(
-        functor: *const MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6825<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >,
+        functor: *const MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6825<MaglevGraphBuilder>,
     ) -> Self {
         Self {
             wrapped_func_ref_: crate::lib::third_party::abseil_cpp::absl::functional::function_ref::FunctionRef::<
@@ -1792,10 +1760,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
 
     #[inline]
     pub unsafe fn base_new_Lambda_Lambda_ref_102_31116(
-        functor: *const MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6873<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >,
+        functor: *const MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6873<MaglevGraphBuilder>,
     ) -> Self {
         Self {
             wrapped_func_ref_: crate::lib::third_party::abseil_cpp::absl::functional::function_ref::FunctionRef::<
@@ -1820,10 +1785,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
 
     #[inline]
     pub unsafe fn base_new_Lambda_Lambda_ref_102_1e861(
-        functor: *const MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6874<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >,
+        functor: *const MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6874<MaglevGraphBuilder>,
     ) -> Self {
         Self {
             wrapped_func_ref_: crate::lib::third_party::abseil_cpp::absl::functional::function_ref::FunctionRef::<
@@ -1862,10 +1824,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
 
     #[inline]
     pub unsafe fn base_new_Lambda_Lambda_ref_102_e3491(
-        functor: *const MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6907<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >,
+        functor: *const MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6907<MaglevGraphBuilder>,
     ) -> Self {
         Self {
             wrapped_func_ref_: crate::lib::third_party::abseil_cpp::absl::functional::function_ref::FunctionRef::<
@@ -1876,10 +1835,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
 
     #[inline]
     pub unsafe fn base_new_Lambda_Lambda_ref_102_2b65b(
-        functor: *const MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6908<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >,
+        functor: *const MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6908<MaglevGraphBuilder>,
     ) -> Self {
         Self {
             wrapped_func_ref_: crate::lib::third_party::abseil_cpp::absl::functional::function_ref::FunctionRef::<
@@ -1921,7 +1877,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 }
 
-impl FunctionRef<unsafe fn(usize, i32) -> ReduceResult> {
+impl base_FunctionRef_fn_dc16f {
     #[inline]
     pub unsafe fn base_new_Lambda_Lambda_ref_102_32555(
         functor: *const MaglevGraphBuilder_BuildCallKnownJSFunction_Lambda_11115,

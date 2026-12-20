@@ -8,7 +8,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_d94b_6d94b, make_unique_T_712, unique_ptr_25a8, unique_ptr_94b0, unique_ptr_c8c2,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{CmpEQImpl_usize_usize, V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::copies::base::logging::CmpEQImpl_usize_i32;
 use crate::src::heap::allocation_observer::{AllocationCounter, AllocationObserver};
@@ -141,11 +141,11 @@ pub static AllocationObserverTest_AddAndRemoveUnusedObservers_Test_test_info_: r
 
 pub unsafe fn start_AllocationObserverTest_AddAndRemoveUnusedObservers_Test_test_info_() {
     *AllocationObserverTest_AddAndRemoveUnusedObservers_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_25a8);
-        string::ctor_0(t_1.p(), c"AllocationObserverTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AllocationObserverTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AddAndRemoveUnusedObservers".as_ptr(),
@@ -155,7 +155,7 @@ pub unsafe fn start_AllocationObserverTest_AddAndRemoveUnusedObservers_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/allocation-observer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -345,11 +345,11 @@ pub static AllocationObserverTest_Step_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_AllocationObserverTest_Step_Test_test_info_() {
     *AllocationObserverTest_Step_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c8c2);
-        string::ctor_0(t_1.p(), c"AllocationObserverTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AllocationObserverTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Step".as_ptr(),
@@ -359,7 +359,7 @@ pub unsafe fn start_AllocationObserverTest_Step_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/allocation-observer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -511,11 +511,11 @@ pub static AllocationObserverTest_RecursiveAdd_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_AllocationObserverTest_RecursiveAdd_Test_test_info_() {
     *AllocationObserverTest_RecursiveAdd_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_d94b_6d94b);
-            string::ctor_0(t_1.p(), c"AllocationObserverTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"AllocationObserverTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RecursiveAdd".as_ptr(),
@@ -525,7 +525,7 @@ pub unsafe fn start_AllocationObserverTest_RecursiveAdd_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/allocation-observer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -676,11 +676,11 @@ pub static AllocationObserverTest_RecursiveRemove_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_AllocationObserverTest_RecursiveRemove_Test_test_info_() {
     *AllocationObserverTest_RecursiveRemove_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_94b0);
-        string::ctor_0(t_1.p(), c"AllocationObserverTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AllocationObserverTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RecursiveRemove".as_ptr(),
@@ -690,7 +690,7 @@ pub unsafe fn start_AllocationObserverTest_RecursiveRemove_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/allocation-observer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

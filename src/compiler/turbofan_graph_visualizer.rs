@@ -27,7 +27,7 @@ use crate::lib::regex::{ECMAScript, match_default, regex, regex_replace_regex_tr
 use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::sstream::{ostringstream, stringstream};
 use crate::lib::stack::stack_Node_ptr_ZoneDeque_Node_ptr;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::unordered_map::{__hash_map_iterator, unordered_map_i32_usize};
 use crate::src::base::bit_field::{
     AddressingModeField, ArchOpcodeField, FlagsConditionField, FlagsModeField, base_kShift_185f4, base_kShift_28f21,
@@ -90,7 +90,7 @@ use crate::src::objects::oddball_predicates::IsUndefined_Tagged_HeapObject;
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::{String_, SubStringRange, SubStringRange_iterator};
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::tagged_impl::Print_1_usize_ostream_ref;
 use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::sandbox::isolate::IsolateForSandbox;
@@ -157,11 +157,11 @@ impl TurboCfgFile {
 
     pub unsafe fn ctor_base(this: *mut Self, vtt: *const *const rt::Table, isolate: *mut Isolate) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             ofstream::ctor_base_i8_ptr(
                 this as *mut ofstream,
                 vtt.add(1),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     Isolate::GetTurboCfgFileName(t_1.p(), isolate);
                     t_1.live()
                 }),
@@ -200,7 +200,7 @@ pub unsafe fn JsonPrintBytecodeSource(
     source_id: i32,
     mut function_name: unique_ptr_i8_array,
     bytecode_array: DirectHandle<BytecodeArray>,
-    feedback_vector: internal_Tagged_c3d49<FeedbackVector, Tagged_HeapObject>,
+    feedback_vector: internal_Tagged_c3d49<FeedbackVector>,
 ) {
     let _function_name = rt::guard(&raw mut function_name);
     op_shl_char_traits_i8_i8_ptr(
@@ -227,8 +227,8 @@ pub unsafe fn JsonPrintBytecodeSource(
         regex::ctor_i8_ptr(newlines_re, c"\n+".as_ptr(), ECMAScript);
         let _newlines_re = rt::guard(newlines_re);
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             regex_replace_regex_traits_i8_febd(
                 t_1.p(),
                 {
@@ -453,7 +453,7 @@ pub unsafe fn JsonPrintAllBytecodeSources(
                 DirectHandle::<BytecodeArray>::internal_new_T_674_f08ef(
                     (*vector_InlinedFunctionHolder::op_index_const(inlined, id as usize)).bytecode_array,
                 ),
-                internal_Tagged_c3d49::<FeedbackVector, Tagged_HeapObject>::new(),
+                <internal_Tagged_c3d49<FeedbackVector>>::new(),
             );
         }
         id = id.wrapping_add(1);
@@ -703,13 +703,13 @@ pub unsafe fn GetVisualizerLogFileName(
             optimization_id = *GetVisualizerLogFileName_fast_call_wrappers_count.p();
         }
         SNPrintF(
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<256>(&raw mut filename),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<256>(&raw mut filename),
             c"%s-%s-%i".as_ptr(),
             rt::va!(file_prefix, debug_name.get(), optimization_id),
         );
     } else if OptimizedCompilationInfo::has_shared_info(info) {
         SNPrintF(
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<256>(&raw mut filename),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<256>(&raw mut filename),
             c"%s-%p-%i".as_ptr(),
             rt::va!(
                 file_prefix,
@@ -722,7 +722,7 @@ pub unsafe fn GetVisualizerLogFileName(
         );
     } else {
         SNPrintF(
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<256>(&raw mut filename),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<256>(&raw mut filename),
             c"%s-none-%i".as_ptr(),
             rt::va!(file_prefix, optimization_id),
         );
@@ -751,7 +751,7 @@ pub unsafe fn GetVisualizerLogFileName(
             );
             if String_::length(str_.op_arrow()) > 0 {
                 SNPrintF(
-                    __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<256>(&raw mut source_file),
+                    <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<256>(&raw mut source_file),
                     c"%s".as_ptr(),
                     rt::va!(rt::scoped(String_::ToCString(str_.op_arrow(), std::ptr::null_mut::<usize>())).0.get()),
                 );
@@ -794,7 +794,7 @@ pub unsafe fn GetVisualizerLogFileName(
     rt::local!(base_dir, __Cr_array_b7f31<i8, 256>);
     if !optional_base_dir.is_null() {
         SNPrintF(
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<256>(base_dir),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<256>(base_dir),
             c"%s%c".as_ptr(),
             rt::va!(optional_base_dir, OS::DirectorySeparator() as i32),
         );
@@ -804,7 +804,7 @@ pub unsafe fn GetVisualizerLogFileName(
     rt::local!(full_filename, __Cr_array_b7f31<i8, 256>);
     if phase.is_null() && !source_available {
         SNPrintF(
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<256>(full_filename),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<256>(full_filename),
             c"%s%s.%s".as_ptr(),
             rt::va!(
                 __Cr_array_b7f31::<i8, 256>::data(base_dir),
@@ -814,7 +814,7 @@ pub unsafe fn GetVisualizerLogFileName(
         );
     } else if !phase.is_null() && !source_available {
         SNPrintF(
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<256>(full_filename),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<256>(full_filename),
             c"%s%s-%s.%s".as_ptr(),
             rt::va!(
                 __Cr_array_b7f31::<i8, 256>::data(base_dir),
@@ -825,7 +825,7 @@ pub unsafe fn GetVisualizerLogFileName(
         );
     } else if phase.is_null() && source_available {
         SNPrintF(
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<256>(full_filename),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<256>(full_filename),
             c"%s%s_%s.%s".as_ptr(),
             rt::va!(
                 __Cr_array_b7f31::<i8, 256>::data(base_dir),
@@ -836,7 +836,7 @@ pub unsafe fn GetVisualizerLogFileName(
         );
     } else {
         SNPrintF(
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<256>(full_filename),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<256>(full_filename),
             c"%s%s_%s-%s.%s".as_ptr(),
             rt::va!(
                 __Cr_array_b7f31::<i8, 256>::data(base_dir),
@@ -2378,10 +2378,13 @@ pub unsafe fn op_shl_InstructionOperandAsJSON_ref(
                 &InstructionSequence::GetConstant(code, vreg),
             );
             {
-                let mut range_1 = rt::room!(string);
+                let mut range_1 = rt::room!(basic_string<i8>);
                 stringstream::str__const(&raw mut range_1, tooltip);
                 let _range_1 = rt::guard(&raw mut range_1);
-                for c in rt::each(string::__Cr_begin_97e26(&raw mut range_1).__i_, string::end(&raw mut range_1).__i_) {
+                for c in rt::each(
+                    <basic_string<i8>>::__Cr_begin_97e26(&raw mut range_1).__i_,
+                    <basic_string<i8>>::end(&raw mut range_1).__i_,
+                ) {
                     op_shl_AsEscapedUC16ForJSON_ref(os, &AsEscapedUC16ForJSON::new(*c as u16));
                 }
             }
@@ -2424,12 +2427,12 @@ pub unsafe fn op_shl_InstructionOperandAsJSON_ref(
                         &InstructionSequence::GetImmediate(code, imm),
                     );
                     {
-                        let mut range_2 = rt::room!(string);
+                        let mut range_2 = rt::room!(basic_string<i8>);
                         stringstream::str__const(&raw mut range_2, tooltip);
                         let _range_2 = rt::guard(&raw mut range_2);
                         for c in rt::each(
-                            string::__Cr_begin_97e26(&raw mut range_2).__i_,
-                            string::end(&raw mut range_2).__i_,
+                            <basic_string<i8>>::__Cr_begin_97e26(&raw mut range_2).__i_,
+                            <basic_string<i8>>::end(&raw mut range_2).__i_,
                         ) {
                             op_shl_AsEscapedUC16ForJSON_ref(os, &AsEscapedUC16ForJSON::new(*c as u16));
                         }

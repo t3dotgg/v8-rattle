@@ -12,7 +12,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_6f6a, unique_ptr_7171, unique_ptr_7501, unique_ptr_9442, unique_ptr_94c7, unique_ptr_9a68,
     unique_ptr_9cbe, unique_ptr_a56c, unique_ptr_f1d4, unique_ptr_f947,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{CmpEQImpl_bool_bool, V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_T_T_424_a67a9};
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::compiler::node::Node;
@@ -43,9 +43,7 @@ use crate::test_::unittests::compiler::codegen_tester::{
 };
 use crate::test_::unittests::copies::src::base::logging::{CmpEQImpl_b471, CmpEQImpl_e87b};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_CodeGenTest;
-use crate::test_::unittests::test_utils::{
-    TestWithIsolateAndZone, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithInternalIsolateMixin, WithZoneMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -57,7 +55,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegister
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeGenTest {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -90,12 +88,16 @@ pub static CodeGenTest_VTABLE: rt::Const<(rt::VTable<CodeGenTest_vtable>,)> = rt
 impl CodeGenTest {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) = &raw const CodeGenTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
@@ -104,10 +106,10 @@ impl CodeGenTest {
         rt::local!(m, RawMachineAssemblerTester_Tagged_Object);
         RawMachineAssemblerTester_Tagged_Object::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         // TODO(dcarney): on x64 Smis are generated with the SmiConstantRegister
@@ -596,11 +598,11 @@ pub static CodeGenTest_CompareWrapper_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_CodeGenTest_CompareWrapper_Test_test_info_() {
     *CodeGenTest_CompareWrapper_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5961);
-        string::ctor_0(t_1.p(), c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompareWrapper".as_ptr(),
@@ -610,7 +612,7 @@ pub unsafe fn start_CodeGenTest_CompareWrapper_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/codegen-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -692,10 +694,10 @@ impl CodeGenTest_ParametersEqual_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int32(),
             MachineType::Int32(),
         );
@@ -721,11 +723,11 @@ pub static CodeGenTest_ParametersEqual_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_CodeGenTest_ParametersEqual_Test_test_info_() {
     *CodeGenTest_ParametersEqual_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9cbe);
-        string::ctor_0(t_1.p(), c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ParametersEqual".as_ptr(),
@@ -735,7 +737,7 @@ pub unsafe fn start_CodeGenTest_ParametersEqual_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/codegen-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -816,10 +818,10 @@ impl CodeGenTest_RunEmpty_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         RawMachineAssembler::Return(
@@ -836,11 +838,11 @@ pub static CodeGenTest_RunEmpty_Test_test_info_: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_CodeGenTest_RunEmpty_Test_test_info_() {
     *CodeGenTest_RunEmpty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2e07);
-        string::ctor_0(t_1.p(), c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunEmpty".as_ptr(),
@@ -850,7 +852,7 @@ pub unsafe fn start_CodeGenTest_RunEmpty_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/codegen-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -935,10 +937,10 @@ impl CodeGenTest_RunInt32Constants_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             RawMachineAssembler::Return(
@@ -956,11 +958,11 @@ pub static CodeGenTest_RunInt32Constants_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_CodeGenTest_RunInt32Constants_Test_test_info_() {
     *CodeGenTest_RunInt32Constants_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9a68);
-        string::ctor_0(t_1.p(), c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt32Constants".as_ptr(),
@@ -970,7 +972,7 @@ pub unsafe fn start_CodeGenTest_RunInt32Constants_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/codegen-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1058,11 +1060,11 @@ pub static CodeGenTest_RunSmiConstants_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_CodeGenTest_RunSmiConstants_Test_test_info_() {
     *CodeGenTest_RunSmiConstants_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6f6a);
-        string::ctor_0(t_1.p(), c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunSmiConstants".as_ptr(),
@@ -1072,7 +1074,7 @@ pub unsafe fn start_CodeGenTest_RunSmiConstants_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/codegen-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1179,11 +1181,11 @@ pub static CodeGenTest_RunNumberConstants_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_CodeGenTest_RunNumberConstants_Test_test_info_() {
     *CodeGenTest_RunNumberConstants_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_94c7);
-        string::ctor_0(t_1.p(), c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunNumberConstants".as_ptr(),
@@ -1193,7 +1195,7 @@ pub unsafe fn start_CodeGenTest_RunNumberConstants_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/codegen-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1276,10 +1278,10 @@ impl CodeGenTest_RunEmptyString_Test {
         rt::local!(m, RawMachineAssemblerTester_Tagged_Object);
         RawMachineAssemblerTester_Tagged_Object::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         RawMachineAssembler::Return(
@@ -1298,11 +1300,11 @@ pub static CodeGenTest_RunEmptyString_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_CodeGenTest_RunEmptyString_Test_test_info_() {
     *CodeGenTest_RunEmptyString_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4c62);
-        string::ctor_0(t_1.p(), c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunEmptyString".as_ptr(),
@@ -1312,7 +1314,7 @@ pub unsafe fn start_CodeGenTest_RunEmptyString_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/codegen-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1394,10 +1396,10 @@ impl CodeGenTest_RunHeapConstant_Test {
         rt::local!(m, RawMachineAssemblerTester_Tagged_Object);
         RawMachineAssemblerTester_Tagged_Object::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         RawMachineAssembler::Return(
@@ -1416,11 +1418,11 @@ pub static CodeGenTest_RunHeapConstant_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_CodeGenTest_RunHeapConstant_Test_test_info_() {
     *CodeGenTest_RunHeapConstant_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7501);
-        string::ctor_0(t_1.p(), c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunHeapConstant".as_ptr(),
@@ -1430,7 +1432,7 @@ pub unsafe fn start_CodeGenTest_RunHeapConstant_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/codegen-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1513,10 +1515,10 @@ impl CodeGenTest_RunHeapNumberConstant_Test {
         rt::local!(m, RawMachineAssemblerTester_void_ptr);
         RawMachineAssemblerTester_void_ptr::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let number = Handle::<HeapObject>::new_T_172::<HeapNumber>(FactoryBase::<Factory>::NewHeapNumber::<0>(
@@ -1544,11 +1546,11 @@ pub static CodeGenTest_RunHeapNumberConstant_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_CodeGenTest_RunHeapNumberConstant_Test_test_info_() {
     *CodeGenTest_RunHeapNumberConstant_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_9442);
-            string::ctor_0(t_1.p(), c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RunHeapNumberConstant".as_ptr(),
@@ -1558,7 +1560,7 @@ pub unsafe fn start_CodeGenTest_RunHeapNumberConstant_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/codegen-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1638,10 +1640,10 @@ impl CodeGenTest_RunParam1_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int32(),
         );
         let _m = rt::guard(m);
@@ -1662,11 +1664,11 @@ pub static CodeGenTest_RunParam1_Test_test_info_: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_CodeGenTest_RunParam1_Test_test_info_() {
     *CodeGenTest_RunParam1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_121d);
-        string::ctor_0(t_1.p(), c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunParam1".as_ptr(),
@@ -1676,7 +1678,7 @@ pub unsafe fn start_CodeGenTest_RunParam1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/codegen-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1757,10 +1759,10 @@ impl CodeGenTest_RunParam2_1_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int32(),
             MachineType::Int32(),
         );
@@ -1781,11 +1783,11 @@ pub static CodeGenTest_RunParam2_1_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_CodeGenTest_RunParam2_1_Test_test_info_() {
     *CodeGenTest_RunParam2_1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a56c);
-        string::ctor_0(t_1.p(), c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunParam2_1".as_ptr(),
@@ -1795,7 +1797,7 @@ pub unsafe fn start_CodeGenTest_RunParam2_1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/codegen-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1876,10 +1878,10 @@ impl CodeGenTest_RunParam2_2_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int32(),
             MachineType::Int32(),
         );
@@ -1900,11 +1902,11 @@ pub static CodeGenTest_RunParam2_2_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_CodeGenTest_RunParam2_2_Test_test_info_() {
     *CodeGenTest_RunParam2_2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7171);
-        string::ctor_0(t_1.p(), c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunParam2_2".as_ptr(),
@@ -1914,7 +1916,7 @@ pub unsafe fn start_CodeGenTest_RunParam2_2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/codegen-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1996,10 +1998,10 @@ impl CodeGenTest_RunParam3_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
                 MachineType::Int32(),
                 MachineType::Int32(),
@@ -2030,11 +2032,11 @@ pub static CodeGenTest_RunParam3_Test_test_info_: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_CodeGenTest_RunParam3_Test_test_info_() {
     *CodeGenTest_RunParam3_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f947);
-        string::ctor_0(t_1.p(), c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunParam3".as_ptr(),
@@ -2044,7 +2046,7 @@ pub unsafe fn start_CodeGenTest_RunParam3_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/codegen-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2127,10 +2129,10 @@ impl CodeGenTest_RunBinopTester_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             rt::local!(bt, Int32BinopTester);
@@ -2152,10 +2154,10 @@ impl CodeGenTest_RunBinopTester_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
             rt::local!(bt, Int32BinopTester);
@@ -2177,10 +2179,10 @@ impl CodeGenTest_RunBinopTester_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_3 = rt::guard(m);
             rt::local!(bt, Float64BinopTester);
@@ -2206,10 +2208,10 @@ impl CodeGenTest_RunBinopTester_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_4 = rt::guard(m);
             rt::local!(bt, Float64BinopTester);
@@ -2238,11 +2240,11 @@ pub static CodeGenTest_RunBinopTester_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_CodeGenTest_RunBinopTester_Test_test_info_() {
     *CodeGenTest_RunBinopTester_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2e1d);
-        string::ctor_0(t_1.p(), c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunBinopTester".as_ptr(),
@@ -2252,7 +2254,7 @@ pub unsafe fn start_CodeGenTest_RunBinopTester_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/codegen-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2347,10 +2349,10 @@ impl CodeGenTest_RunBufferedRawMachineAssemblerTesterTester_Test {
             rt::local!(m, BufferedRawMachineAssemblerTester<isize>);
             BufferedRawMachineAssemblerTester::<isize>::compiler_ctor_Isolate_ptr_Zone_ptr_106_bb630(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             BufferedRawMachineAssemblerTester::<isize>::compiler_Return_Node_ptr_c3d1a(
@@ -2365,7 +2367,7 @@ impl CodeGenTest_RunBufferedRawMachineAssemblerTesterTester_Test {
         }
         {
             rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
-            BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Float64());
+            BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float64());
             let _m_2 = rt::guard(m);
             BufferedRawMachineAssemblerTester::<f64>::compiler_Return_Node_ptr_06f15(
                 m,
@@ -2384,7 +2386,7 @@ impl CodeGenTest_RunBufferedRawMachineAssemblerTesterTester_Test {
         }
         {
             rt::local!(m, BufferedRawMachineAssemblerTester<isize>);
-            BufferedRawMachineAssemblerTester::<isize>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_55c70(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Int64(), MachineType::Int64());
+            BufferedRawMachineAssemblerTester::<isize>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_55c70(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Int64(), MachineType::Int64());
             let _m_3 = rt::guard(m);
             BufferedRawMachineAssemblerTester::<isize>::compiler_Return_Node_ptr_c3d1a(
                 m,
@@ -2419,10 +2421,10 @@ impl CodeGenTest_RunBufferedRawMachineAssemblerTesterTester_Test {
             rt::local!(m, BufferedRawMachineAssemblerTester<isize>);
             BufferedRawMachineAssemblerTester::<isize>::ctor_MachineType_f7ca(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int64(),
                 MachineType::Int64(),
                 MachineType::Int64(),
@@ -2466,10 +2468,10 @@ impl CodeGenTest_RunBufferedRawMachineAssemblerTesterTester_Test {
             rt::local!(m, BufferedRawMachineAssemblerTester<isize>);
             BufferedRawMachineAssemblerTester::<isize>::ctor_MachineType_a707(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int64(),
                 MachineType::Int64(),
                 MachineType::Int64(),
@@ -2523,10 +2525,10 @@ impl CodeGenTest_RunBufferedRawMachineAssemblerTesterTester_Test {
             rt::local!(m, BufferedRawMachineAssemblerTester_void);
             BufferedRawMachineAssemblerTester_void::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_6 = rt::guard(m);
             let mut result: isize = 0;
@@ -2552,10 +2554,10 @@ impl CodeGenTest_RunBufferedRawMachineAssemblerTesterTester_Test {
             rt::local!(m, BufferedRawMachineAssemblerTester_void);
             BufferedRawMachineAssemblerTester_void::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Float64(),
             );
             let _m_7 = rt::guard(m);
@@ -2585,10 +2587,10 @@ impl CodeGenTest_RunBufferedRawMachineAssemblerTesterTester_Test {
             rt::local!(m, BufferedRawMachineAssemblerTester_void);
             BufferedRawMachineAssemblerTester_void::ctor_MachineType_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int64(),
                 MachineType::Int64(),
             );
@@ -2629,10 +2631,10 @@ impl CodeGenTest_RunBufferedRawMachineAssemblerTesterTester_Test {
             rt::local!(m, BufferedRawMachineAssemblerTester_void);
             BufferedRawMachineAssemblerTester_void::ctor_MachineType_79af(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int64(),
                 MachineType::Int64(),
                 MachineType::Int64(),
@@ -2681,10 +2683,10 @@ impl CodeGenTest_RunBufferedRawMachineAssemblerTesterTester_Test {
             rt::local!(m, BufferedRawMachineAssemblerTester_void);
             BufferedRawMachineAssemblerTester_void::ctor_MachineType_009f(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int64(),
                 MachineType::Int64(),
                 MachineType::Int64(),
@@ -2745,11 +2747,11 @@ pub static CodeGenTest_RunBufferedRawMachineAssemblerTesterTester_Test_test_info
 
 pub unsafe fn start_CodeGenTest_RunBufferedRawMachineAssemblerTesterTester_Test_test_info_() {
     *CodeGenTest_RunBufferedRawMachineAssemblerTesterTester_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f1d4);
-        string::ctor_0(t_1.p(), c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CodeGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunBufferedRawMachineAssemblerTesterTester".as_ptr(),
@@ -2759,7 +2761,7 @@ pub unsafe fn start_CodeGenTest_RunBufferedRawMachineAssemblerTesterTester_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/codegen-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

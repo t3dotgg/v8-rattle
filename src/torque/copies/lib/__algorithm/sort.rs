@@ -15,8 +15,8 @@ use crate::lib::__algorithm::unwrap_iter::__Cr___unwrap_iter_T_62_94129;
 use crate::lib::__bit::bit_log2::__bit_log2;
 use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter};
 use crate::lib::__type_traits::make_unsigned::__to_unsigned_like_isize;
-use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair};
-use crate::lib::string::string;
+use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair, pair_string_ptr_bool};
+use crate::lib::string::basic_string;
 use crate::src::torque::copies::lib::__algorithm::partial_sort::{__partial_sort_1239, __partial_sort_c611};
 use crate::src::torque::declarable::ExternMacro;
 use crate::src::torque::rust_generator::NameOverloads_Lambda_1474;
@@ -24,7 +24,12 @@ use crate::src::torque::types::ObjectSlotKind;
 
 /// x <= y && y <= z
 #[inline]
-pub unsafe fn __sort3_0199(__x: *mut string, __y: *mut string, __z: *mut string, __c: *mut __Cr___less_9257e) -> bool {
+pub unsafe fn __sort3_0199(
+    __x: *mut basic_string<i8>,
+    __y: *mut basic_string<i8>,
+    __z: *mut basic_string<i8>,
+    __c: *mut __Cr___less_9257e,
+) -> bool {
     // if x <= y
     if !(*__c).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(__y, __x) {
         // if y <= z
@@ -94,10 +99,10 @@ pub unsafe fn __sort3_fada(
 
 #[inline]
 pub unsafe fn __sort4_b682(
-    __x1: *mut string,
-    __x2: *mut string,
-    __x3: *mut string,
-    __x4: *mut string,
+    __x1: *mut basic_string<i8>,
+    __x2: *mut basic_string<i8>,
+    __x3: *mut basic_string<i8>,
+    __x4: *mut basic_string<i8>,
     __c: *mut __Cr___less_9257e,
 ) {
     __sort3_0199(__x1, __x2, __x3, __c);
@@ -134,11 +139,11 @@ pub unsafe fn __sort4_521a(
 
 #[inline]
 pub unsafe fn __sort5_4fca(
-    __x1: *mut string,
-    __x2: *mut string,
-    __x3: *mut string,
-    __x4: *mut string,
-    __x5: *mut string,
+    __x1: *mut basic_string<i8>,
+    __x2: *mut basic_string<i8>,
+    __x3: *mut basic_string<i8>,
+    __x4: *mut basic_string<i8>,
+    __x5: *mut basic_string<i8>,
     __comp: *mut __Cr___less_9257e,
 ) {
     __sort4_b682(__x1, __x2, __x3, __x4, __comp);
@@ -218,7 +223,11 @@ pub unsafe fn __insertion_sort_8fef(
     }
 }
 
-pub unsafe fn __insertion_sort_2f29(__first: *mut string, __last: *mut string, __comp: *mut __Cr___less_9257e) {
+pub unsafe fn __insertion_sort_2f29(
+    __first: *mut basic_string<i8>,
+    __last: *mut basic_string<i8>,
+    __comp: *mut __Cr___less_9257e,
+) {
     if __first == __last {
         return;
     }
@@ -228,29 +237,29 @@ pub unsafe fn __insertion_sort_2f29(__first: *mut string, __last: *mut string, _
         let mut j = i;
         j = j.sub(1);
         if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(i, j) {
-            rt::local!(t, string);
-            string::__Cr_ctor_string_ref_c350e(
+            rt::local!(t, basic_string<i8>);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(
                 t,
-                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(i),
+                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<basic_string<i8>>(i),
             );
             let _t = rt::guard(t);
             let mut k = j;
             j = i;
             loop {
-                string::__Cr_op_assign_string_ref_7549b(
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
                     j,
-                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(k),
+                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<basic_string<i8>>(k),
                 );
                 j = k;
                 if !(j != __first && {
                     k = k.sub(1);
-                    let a_1 = k as *const string;
+                    let a_1 = k as *const basic_string<i8>;
                     (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(t, a_1)
                 }) {
                     break;
                 }
             }
-            string::__Cr_op_assign_string_ref_7549b(j, t);
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(j, t);
         }
         i = i.add(1);
     }
@@ -296,8 +305,8 @@ pub unsafe fn __insertion_sort_b869(
 /// Assumes that there is an element in the position (__first - 1) and that each
 /// element in the input range is greater or equal to the element at __first - 1.
 pub unsafe fn __insertion_sort_unguarded_5199(
-    __first: *mut string,
-    __last: *mut string,
+    __first: *mut basic_string<i8>,
+    __last: *mut basic_string<i8>,
     __comp: *mut __Cr___less_9257e,
 ) {
     if __first == __last {
@@ -308,28 +317,28 @@ pub unsafe fn __insertion_sort_unguarded_5199(
     while i != __last {
         let mut j = i.sub(1);
         if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(i, j) {
-            rt::local!(t, string);
-            string::__Cr_ctor_string_ref_c350e(
+            rt::local!(t, basic_string<i8>);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(
                 t,
-                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(i),
+                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<basic_string<i8>>(i),
             );
             let _t = rt::guard(t);
             let mut k = j;
             j = i;
             loop {
-                string::__Cr_op_assign_string_ref_7549b(
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
                     j,
-                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(k),
+                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<basic_string<i8>>(k),
                 );
                 j = k;
                 rt::check!(k != leftmost, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:293: libc++ Hardening assertion __k != __leftmost failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
                 k = k.sub(1);
-                let a_1 = k as *const string;
+                let a_1 = k as *const basic_string<i8>;
                 if !(*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(t, a_1) {
                     break;
                 }
             } // No need for bounds check due to the assumption stated above.
-            string::__Cr_op_assign_string_ref_7549b(j, t);
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(j, t);
         }
         i = i.add(1);
     }
@@ -368,15 +377,15 @@ pub unsafe fn __insertion_sort_unguarded_dacc(
 }
 
 pub unsafe fn __insertion_sort_incomplete_ed75(
-    __first: *mut string,
-    mut __last: *mut string,
+    __first: *mut basic_string<i8>,
+    mut __last: *mut basic_string<i8>,
     __comp: *mut __Cr___less_9257e,
 ) -> bool {
     match rt::ptr_diff(__last, __first) {
         0 | 1 => return true,
         2 => {
             __last = __last.sub(1);
-            let a_1 = __last as *const string;
+            let a_1 = __last as *const basic_string<i8>;
             if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(a_1, __first) {
                 _IterOps__ClassicAlgPolicy::iter_swap_string_ptr_ref(__first, __last);
             }
@@ -430,29 +439,29 @@ pub unsafe fn __insertion_sort_incomplete_ed75(
     let mut i = j.add(1);
     while i != __last {
         if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(i, j) {
-            rt::local!(t, string);
-            string::__Cr_ctor_string_ref_c350e(
+            rt::local!(t, basic_string<i8>);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(
                 t,
-                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(i),
+                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<basic_string<i8>>(i),
             );
             let _t = rt::guard(t);
             let mut k = j;
             j = i;
             loop {
-                string::__Cr_op_assign_string_ref_7549b(
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
                     j,
-                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(k),
+                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<basic_string<i8>>(k),
                 );
                 j = k;
                 if !(j != __first && {
                     k = k.sub(1);
-                    let a_2 = k as *const string;
+                    let a_2 = k as *const basic_string<i8>;
                     (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(t, a_2)
                 }) {
                     break;
                 }
             }
-            string::__Cr_op_assign_string_ref_7549b(j, t);
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(j, t);
             count = count.wrapping_add(1);
             if count == limit {
                 i = i.add(1);
@@ -562,16 +571,16 @@ pub unsafe fn __insertion_sort_incomplete_5b93(
 /// the provided range is already sorted, false otherwise.  We assume that the
 /// length of the range is at least three elements.
 pub unsafe fn __partition_with_equals_on_right_df57(
-    mut __first: *mut string,
-    mut __last: *mut string,
+    mut __first: *mut basic_string<i8>,
+    mut __last: *mut basic_string<i8>,
     __comp: *mut __Cr___less_9257e,
-) -> pair<*mut string, bool> {
+) -> pair_string_ptr_bool {
     let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
-    rt::local!(pivot, string);
-    string::__Cr_ctor_string_ref_c350e(
+    rt::local!(pivot, basic_string<i8>);
+    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(
         pivot,
-        _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(__first),
+        _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<basic_string<i8>>(__first),
     );
     let _pivot = rt::guard(pivot);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -589,7 +598,7 @@ pub unsafe fn __partition_with_equals_on_right_df57(
         while __first < __last
             && !{
                 __last = __last.sub(1);
-                let a_1 = __last as *const string;
+                let a_1 = __last as *const basic_string<i8>;
                 (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(a_1, pivot)
             }
         {}
@@ -630,13 +639,13 @@ pub unsafe fn __partition_with_equals_on_right_df57(
     // Move the pivot to its correct position.
     let pivot_pos = __first.sub(1);
     if begin != pivot_pos {
-        string::__Cr_op_assign_string_ref_7549b(
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
             begin,
-            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(pivot_pos),
+            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<basic_string<i8>>(pivot_pos),
         );
     }
-    string::__Cr_op_assign_string_ref_7549b(pivot_pos, pivot);
-    __Cr_make_pair_T_T_525_9be21::<*mut string, bool>(pivot_pos, already_partitioned)
+    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(pivot_pos, pivot);
+    __Cr_make_pair_T_T_525_9be21::<*mut basic_string<i8>, bool>(pivot_pos, already_partitioned)
 }
 
 pub unsafe fn __partition_with_equals_on_right_da03(
@@ -712,16 +721,16 @@ pub unsafe fn __partition_with_equals_on_right_da03(
 /// Similar to the above function.  Elements equivalent to the pivot are put to
 /// the left of the pivot.  Returns the iterator to the pivot element.
 pub unsafe fn __partition_with_equals_on_left_7c07(
-    mut __first: *mut string,
-    mut __last: *mut string,
+    mut __first: *mut basic_string<i8>,
+    mut __last: *mut basic_string<i8>,
     __comp: *mut __Cr___less_9257e,
-) -> *mut string {
+) -> *mut basic_string<i8> {
     let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
-    rt::local!(pivot, string);
-    string::__Cr_ctor_string_ref_c350e(
+    rt::local!(pivot, basic_string<i8>);
+    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(
         pivot,
-        _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(__first),
+        _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<basic_string<i8>>(__first),
     );
     let _pivot = rt::guard(pivot);
     if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(pivot, __last.sub(1)) {
@@ -771,12 +780,12 @@ pub unsafe fn __partition_with_equals_on_left_7c07(
     }
     let pivot_pos = __first.sub(1);
     if begin != pivot_pos {
-        string::__Cr_op_assign_string_ref_7549b(
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
             begin,
-            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(pivot_pos),
+            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<basic_string<i8>>(pivot_pos),
         );
     }
-    string::__Cr_op_assign_string_ref_7549b(pivot_pos, pivot);
+    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(pivot_pos, pivot);
     __first
 }
 
@@ -849,8 +858,8 @@ pub unsafe fn __partition_with_equals_on_left_4c44(
 /// The implementation is partly based on Orson Peters' pattern-defeating
 /// quicksort, published at: <https://github.com/orlp/pdqsort>.
 pub unsafe fn __introsort_74f8(
-    mut __first: *mut string,
-    mut __last: *mut string,
+    mut __first: *mut basic_string<i8>,
+    mut __last: *mut basic_string<i8>,
     __comp: *mut __Cr___less_9257e,
     mut __depth: isize,
     mut __leftmost: bool,
@@ -865,7 +874,7 @@ pub unsafe fn __introsort_74f8(
             0 | 1 => return,
             2 => {
                 __last = __last.sub(1);
-                let a_1 = __last as *const string;
+                let a_1 = __last as *const basic_string<i8>;
                 if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(a_1, __first) {
                     _IterOps__ClassicAlgPolicy::iter_swap_string_ptr_ref(__first, __last);
                 }
@@ -959,7 +968,7 @@ pub unsafe fn __introsort_74f8(
             continue;
         }
         // Use bitset partition only if asked for.
-        let ret_: pair<*mut string, bool> = __partition_with_equals_on_right_df57(__first, __last, __comp);
+        let ret_: pair_string_ptr_bool = __partition_with_equals_on_right_df57(__first, __last, __comp);
         let mut i = ret_.first;
         // [__first, __i) < *__i and *__i <= [__i+1, __last)
         // If we were given a perfect partition, see if insertion sort is quick...
@@ -1125,7 +1134,11 @@ pub unsafe fn __introsort_16a6(
 }
 
 #[inline]
-pub unsafe fn __sort_dispatch_3297(__first: *mut string, __last: *mut string, __comp: *mut __Cr___less_9257e) {
+pub unsafe fn __sort_dispatch_3297(
+    __first: *mut basic_string<i8>,
+    __last: *mut basic_string<i8>,
+    __comp: *mut __Cr___less_9257e,
+) {
     // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
@@ -1156,13 +1169,13 @@ pub unsafe fn __sort_dispatch_4815(
 
 #[inline]
 pub unsafe fn __sort_impl_a3f7(
-    __first: __wrap_iter<*mut string>,
-    __last: __wrap_iter<*mut string>,
+    __first: __wrap_iter<*mut basic_string<i8>>,
+    __last: __wrap_iter<*mut basic_string<i8>>,
     __comp: *mut __Cr___less_9257e,
 ) {
     __sort_dispatch_3297(
-        __Cr___unwrap_iter_T_62_94129::<*mut string>(__first),
-        __Cr___unwrap_iter_T_62_94129::<*mut string>(__last),
+        __Cr___unwrap_iter_T_62_94129::<*mut basic_string<i8>>(__first),
+        __Cr___unwrap_iter_T_62_94129::<*mut basic_string<i8>>(__last),
         __comp,
     );
 }
@@ -1182,8 +1195,8 @@ pub unsafe fn __sort_impl_d544(
 
 #[inline]
 pub unsafe fn sort___wrap_iter_string_ptr___less(
-    __first: __wrap_iter<*mut string>,
-    __last: __wrap_iter<*mut string>,
+    __first: __wrap_iter<*mut basic_string<i8>>,
+    __last: __wrap_iter<*mut basic_string<i8>>,
     mut __comp: __Cr___less_9257e,
 ) {
     __sort_impl_a3f7(__first, __last, &raw mut __comp);
@@ -1195,7 +1208,10 @@ pub unsafe fn sort_70dc(__first: __wrap_iter<*mut u8>, __last: __wrap_iter<*mut 
 }
 
 #[inline]
-pub unsafe fn sort___wrap_iter_string_ptr(__first: __wrap_iter<*mut string>, __last: __wrap_iter<*mut string>) {
+pub unsafe fn sort___wrap_iter_string_ptr(
+    __first: __wrap_iter<*mut basic_string<i8>>,
+    __last: __wrap_iter<*mut basic_string<i8>>,
+) {
     sort___wrap_iter_string_ptr___less(__first, __last, rt::zeroed!(__Cr___less_9257e));
 }
 

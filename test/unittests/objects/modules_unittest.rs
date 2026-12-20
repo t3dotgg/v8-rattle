@@ -46,7 +46,8 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__vector::vector::vector_Global_Module;
 use crate::lib::span::{__Cr_span_af3c9, span_const_Local_String_};
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8_3740, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, string,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8_3740,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
 };
 use crate::src::base::logging::{
     CmpEQImpl_bool_bool, CmpLEImpl_i32_i32, CmpLEImpl_usize_usize, V8_Fatal, base_CmpEQImpl_T_T_424_52daf,
@@ -59,14 +60,12 @@ use crate::src::flags::flags::{FlagValue, v8_flags};
 use crate::test_::common::flag_utils::FlagScope;
 use crate::test_::unittests::copies::src::base::logging::CmpEQImpl_Local_Value_ref_Local_Value_ref;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithContext;
-use crate::test_::unittests::test_utils::{
-    WithContextMixin, WithDefaultPlatformMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithContextMixin, WithDefaultPlatformMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_TestWithContext, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 use crate::third_party::libc__::src::src::string::to_string_usize;
@@ -160,7 +159,7 @@ pub unsafe fn ResolveCallback_plain(p0: usize, p1: usize, p2: usize, p3: usize) 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleTest_ModuleInstantiationFailures1_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -195,41 +194,28 @@ pub static ModuleTest_ModuleInstantiationFailures1_Test_VTABLE: rt::Const<(
 impl ModuleTest_ModuleInstantiationFailures1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ModuleTest_ModuleInstantiationFailures1_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
         let mut module: Local<Module>;
         {
-            let source_text = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            let source_text = TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"import './foo.js';\nexport {} from './bar.js';".as_ptr(),
             );
             let origin = ModuleOrigin(
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"file.js".as_ptr(),
-                    ),
-                ),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"file.js".as_ptr(),
+                )),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
             );
             let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 source_text,
@@ -239,9 +225,7 @@ impl ModuleTest_ModuleInstantiationFailures1_Test {
             );
             let _source = rt::guard(&raw mut source);
             module = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw mut source,
                 ScriptCompiler::kNoCompileOptions,
                 ScriptCompiler::kNoCacheNoReason,
@@ -269,8 +253,8 @@ impl ModuleTest_ModuleInstantiationFailures1_Test {
                 .v8_As_const_432_fa655::<ModuleRequest>();
             rt::check!(
                 Value::StrictEquals(
-                    Local::<String_>::op_arrow(&WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    Local::<String_>::op_arrow(&TestWithIsolate::NewString(
+                        this as *mut TestWithIsolate,
                         c"./foo.js".as_ptr()
                     )) as *const Value,
                     Local::<Value>::new_T_373::<String_>(ModuleRequest::GetSpecifier(
@@ -310,8 +294,8 @@ impl ModuleTest_ModuleInstantiationFailures1_Test {
                 .v8_As_const_432_fa655::<ModuleRequest>();
             rt::check!(
                 Value::StrictEquals(
-                    Local::<String_>::op_arrow(&WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    Local::<String_>::op_arrow(&TestWithIsolate::NewString(
+                        this as *mut TestWithIsolate,
                         c"./bar.js".as_ptr()
                     )) as *const Value,
                     Local::<Value>::new_T_373::<String_>(ModuleRequest::GetSpecifier(
@@ -342,20 +326,13 @@ impl ModuleTest_ModuleInstantiationFailures1_Test {
         // Instantiation should fail.
         {
             rt::local!(inner_try_catch, TryCatch);
-            TryCatch::ctor(
-                inner_try_catch,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            TryCatch::ctor(inner_try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _inner_try_catch = rt::guard(inner_try_catch);
             rt::check!(
                 Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(
                     Local::<Module>::op_arrow(&raw const module),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>
                     ),
                     Some(ResolveCallback_plain),
                     None
@@ -368,12 +345,10 @@ impl ModuleTest_ModuleInstantiationFailures1_Test {
             rt::check!(
                 Value::StrictEquals(
                     Local::<Value>::op_arrow(&TryCatch::Exception(inner_try_catch)),
-                    Local::<Value>::new_T_373::<String_>(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            c"boom".as_ptr()
-                        )
-                    )
+                    Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                        this as *mut TestWithIsolate,
+                        c"boom".as_ptr()
+                    ))
                 ),
                 V8_Fatal,
                 c"inner_try_catch.Exception()->StrictEquals(NewString(\"boom\"))"
@@ -386,20 +361,16 @@ impl ModuleTest_ModuleInstantiationFailures1_Test {
         }
         // Start over again...
         {
-            let source_text = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            let source_text = TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"import './dep1.js';\nexport {} from './bar.js';".as_ptr(),
             );
             let origin = ModuleOrigin(
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"file.js".as_ptr(),
-                    ),
-                ),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"file.js".as_ptr(),
+                )),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
             );
             let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 source_text,
@@ -409,9 +380,7 @@ impl ModuleTest_ModuleInstantiationFailures1_Test {
             );
             let _source_2 = rt::guard(&raw mut source);
             module = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw mut source,
                 ScriptCompiler::kNoCompileOptions,
                 ScriptCompiler::kNoCacheNoReason,
@@ -419,20 +388,13 @@ impl ModuleTest_ModuleInstantiationFailures1_Test {
         }
         // dep1.js
         {
-            let source_text = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                rt::EMPTY.as_ptr(),
-            );
+            let source_text = TestWithIsolate::NewString(this as *mut TestWithIsolate, rt::EMPTY.as_ptr());
             let origin = ModuleOrigin(
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"dep1.js".as_ptr(),
-                    ),
-                ),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"dep1.js".as_ptr(),
+                )),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
             );
             let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 source_text,
@@ -442,38 +404,27 @@ impl ModuleTest_ModuleInstantiationFailures1_Test {
             );
             let _source_3 = rt::guard(&raw mut source);
             let dep1 = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw mut source,
                 ScriptCompiler::kNoCompileOptions,
                 ScriptCompiler::kNoCacheNoReason,
             ));
             PersistentBase::<Module>::v8_Reset_Isolate_ptr_T_465_379b9(
                 dep1_global.p() as *mut PersistentBase<Module>,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw const dep1,
             );
         }
         // Instantiation should fail because a sub-module fails to resolve.
         {
             rt::local!(inner_try_catch, TryCatch);
-            TryCatch::ctor(
-                inner_try_catch,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            TryCatch::ctor(inner_try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _inner_try_catch_2 = rt::guard(inner_try_catch);
             rt::check!(
                 Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(
                     Local::<Module>::op_arrow(&raw const module),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>
                     ),
                     Some(ResolveCallback_plain),
                     None
@@ -486,12 +437,10 @@ impl ModuleTest_ModuleInstantiationFailures1_Test {
             rt::check!(
                 Value::StrictEquals(
                     Local::<Value>::op_arrow(&TryCatch::Exception(inner_try_catch)),
-                    Local::<Value>::new_T_373::<String_>(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            c"boom".as_ptr()
-                        )
-                    )
+                    Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                        this as *mut TestWithIsolate,
+                        c"boom".as_ptr()
+                    ))
                 ),
                 V8_Fatal,
                 c"inner_try_catch.Exception()->StrictEquals(NewString(\"boom\"))"
@@ -511,11 +460,11 @@ pub static ModuleTest_ModuleInstantiationFailures1_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_ModuleTest_ModuleInstantiationFailures1_Test_test_info_() {
     *ModuleTest_ModuleInstantiationFailures1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5548);
-        string::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ModuleInstantiationFailures1".as_ptr(),
@@ -525,7 +474,7 @@ pub unsafe fn start_ModuleTest_ModuleInstantiationFailures1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -537,11 +486,11 @@ pub unsafe fn start_ModuleTest_ModuleInstantiationFailures1_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 65,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 65,
             ),
@@ -558,9 +507,7 @@ pub unsafe fn start_ModuleTest_ModuleInstantiationFailures1_Test_test_info_() {
 impl ModuleTest_ModuleInstantiationFailures1_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -692,7 +639,7 @@ pub unsafe fn ResolveCallbackWithImportAttributes_plain(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleTest_ModuleInstantiationWithImportAttributes_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -729,9 +676,7 @@ pub static ModuleTest_ModuleInstantiationWithImportAttributes_Test_VTABLE: rt::C
 impl ModuleTest_ModuleInstantiationWithImportAttributes_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ModuleTest_ModuleInstantiationWithImportAttributes_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -739,33 +684,22 @@ impl ModuleTest_ModuleInstantiationWithImportAttributes_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let prev_import_attributes = (*v8_flags.p()).harmony_import_attributes.to_bool();
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).harmony_import_attributes, true);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
         let module: Local<Module>;
         {
-            let source_text = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            let source_text = TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"import './foo.js' with { };\nexport {} from './bar.js' with { a: 'b' };".as_ptr(),
             );
             let origin = ModuleOrigin(
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"file.js".as_ptr(),
-                    ),
-                ),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"file.js".as_ptr(),
+                )),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
             );
             let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 source_text,
@@ -775,9 +709,7 @@ impl ModuleTest_ModuleInstantiationWithImportAttributes_Test {
             );
             let _source = rt::guard(&raw mut source);
             module = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw mut source,
                 ScriptCompiler::kNoCompileOptions,
                 ScriptCompiler::kNoCacheNoReason,
@@ -797,8 +729,8 @@ impl ModuleTest_ModuleInstantiationWithImportAttributes_Test {
                 .v8_As_const_432_fa655::<ModuleRequest>();
             rt::check!(
                 Value::StrictEquals(
-                    Local::<String_>::op_arrow(&WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    Local::<String_>::op_arrow(&TestWithIsolate::NewString(
+                        this as *mut TestWithIsolate,
                         c"./foo.js".as_ptr()
                     )) as *const Value,
                     Local::<Value>::new_T_373::<String_>(ModuleRequest::GetSpecifier(
@@ -830,8 +762,8 @@ impl ModuleTest_ModuleInstantiationWithImportAttributes_Test {
                 .v8_As_const_432_fa655::<ModuleRequest>();
             rt::check!(
                 Value::StrictEquals(
-                    Local::<String_>::op_arrow(&WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    Local::<String_>::op_arrow(&TestWithIsolate::NewString(
+                        this as *mut TestWithIsolate,
                         c"./bar.js".as_ptr()
                     )) as *const Value,
                     Local::<Value>::new_T_373::<String_>(ModuleRequest::GetSpecifier(
@@ -860,10 +792,8 @@ impl ModuleTest_ModuleInstantiationWithImportAttributes_Test {
                 .v8_As_const_432_fa655::<String_>();
             rt::check!(
                 Value::StrictEquals(
-                    Local::<String_>::op_arrow(&WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"a".as_ptr()
-                    )) as *const Value,
+                    Local::<String_>::op_arrow(&TestWithIsolate::NewString(this as *mut TestWithIsolate, c"a".as_ptr()))
+                        as *const Value,
                     Local::<Value>::new_T_373::<String_>(attribute_key)
                 ),
                 V8_Fatal,
@@ -873,10 +803,8 @@ impl ModuleTest_ModuleInstantiationWithImportAttributes_Test {
                 .v8_As_const_432_fa655::<String_>();
             rt::check!(
                 Value::StrictEquals(
-                    Local::<String_>::op_arrow(&WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"b".as_ptr()
-                    )) as *const Value,
+                    Local::<String_>::op_arrow(&TestWithIsolate::NewString(this as *mut TestWithIsolate, c"b".as_ptr()))
+                        as *const Value,
                     Local::<Value>::new_T_373::<String_>(attribute_value)
                 ),
                 V8_Fatal,
@@ -896,20 +824,13 @@ impl ModuleTest_ModuleInstantiationWithImportAttributes_Test {
         }
         // foo.js
         {
-            let source_text = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"Object.expando = 40".as_ptr(),
-            );
+            let source_text = TestWithIsolate::NewString(this as *mut TestWithIsolate, c"Object.expando = 40".as_ptr());
             let origin = ModuleOrigin(
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"foo.js".as_ptr(),
-                    ),
-                ),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"foo.js".as_ptr(),
+                )),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
             );
             let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 source_text,
@@ -919,37 +840,26 @@ impl ModuleTest_ModuleInstantiationWithImportAttributes_Test {
             );
             let _source_2 = rt::guard(&raw mut source);
             let fooModule = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw mut source,
                 ScriptCompiler::kNoCompileOptions,
                 ScriptCompiler::kNoCacheNoReason,
             ));
             PersistentBase::<Module>::v8_Reset_Isolate_ptr_T_465_379b9(
                 fooModule_global.p() as *mut PersistentBase<Module>,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw const fooModule,
             );
         }
         // bar.js
         {
-            let source_text = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"Object.expando += 2".as_ptr(),
-            );
+            let source_text = TestWithIsolate::NewString(this as *mut TestWithIsolate, c"Object.expando += 2".as_ptr());
             let origin = ModuleOrigin(
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"bar.js".as_ptr(),
-                    ),
-                ),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"bar.js".as_ptr(),
+                )),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
             );
             let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 source_text,
@@ -959,28 +869,22 @@ impl ModuleTest_ModuleInstantiationWithImportAttributes_Test {
             );
             let _source_3 = rt::guard(&raw mut source);
             let barModule = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw mut source,
                 ScriptCompiler::kNoCompileOptions,
                 ScriptCompiler::kNoCacheNoReason,
             ));
             PersistentBase::<Module>::v8_Reset_Isolate_ptr_T_465_379b9(
                 barModule_global.p() as *mut PersistentBase<Module>,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw const barModule,
             );
         }
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(
                 Local::<Module>::op_arrow(&raw const module),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
                 Some(ResolveCallbackWithImportAttributes_plain),
                 None
@@ -995,9 +899,9 @@ impl ModuleTest_ModuleInstantiationWithImportAttributes_Test {
         rt::check!(_cmp, V8_Fatal, c"Module::kInstantiated == module->GetStatus()");
         let mut result = MaybeLocal::<Value>::new_T_747::<Promise>(Module::Evaluate(
             Local::<Module>::op_arrow(&raw const module),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(
             Module::kEvaluated,
@@ -1021,19 +925,14 @@ impl ModuleTest_ModuleInstantiationWithImportAttributes_Test {
         // TODO(v8:12781): One IsInt32 matcher be added in
         // gmock-support.h, we could use IsInt32 to replace
         // this.
-        let res = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"Object.expando".as_ptr(),
-        );
+        let res = TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"Object.expando".as_ptr());
         rt::check!(Value::IsInt32(Local::<Value>::op_arrow(&raw const res)), V8_Fatal, c"res->IsInt32()");
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             42,
             Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
                 Local::<Value>::op_arrow(&raw const res),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
             )),
         );
@@ -1050,11 +949,11 @@ pub static ModuleTest_ModuleInstantiationWithImportAttributes_Test_test_info_: r
 
 pub unsafe fn start_ModuleTest_ModuleInstantiationWithImportAttributes_Test_test_info_() {
     *ModuleTest_ModuleInstantiationWithImportAttributes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2c7d);
-        string::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ModuleInstantiationWithImportAttributes".as_ptr(),
@@ -1064,7 +963,7 @@ pub unsafe fn start_ModuleTest_ModuleInstantiationWithImportAttributes_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1076,11 +975,11 @@ pub unsafe fn start_ModuleTest_ModuleInstantiationWithImportAttributes_Test_test
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 191,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 191,
             ),
@@ -1097,16 +996,14 @@ pub unsafe fn start_ModuleTest_ModuleInstantiationWithImportAttributes_Test_test
 impl ModuleTest_ModuleInstantiationWithImportAttributes_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleTest_ModuleInstantiationFailures2_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1141,41 +1038,28 @@ pub static ModuleTest_ModuleInstantiationFailures2_Test_VTABLE: rt::Const<(
 impl ModuleTest_ModuleInstantiationFailures2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ModuleTest_ModuleInstantiationFailures2_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
         // root1.js
         let root: Local<Module> = {
-            let source_text = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            let source_text = TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"import './dep1.js'; import './dep2.js'".as_ptr(),
             );
             let origin = ModuleOrigin(
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"root1.js".as_ptr(),
-                    ),
-                ),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"root1.js".as_ptr(),
+                )),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
             );
             let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 source_text,
@@ -1185,9 +1069,7 @@ impl ModuleTest_ModuleInstantiationFailures2_Test {
             );
             let _source = rt::guard(&raw mut source);
             MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw mut source,
                 ScriptCompiler::kNoCompileOptions,
                 ScriptCompiler::kNoCacheNoReason,
@@ -1196,20 +1078,13 @@ impl ModuleTest_ModuleInstantiationFailures2_Test {
         // dep1.js
         let dep1: Local<Module>;
         {
-            let source_text = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"export let x = 42".as_ptr(),
-            );
+            let source_text = TestWithIsolate::NewString(this as *mut TestWithIsolate, c"export let x = 42".as_ptr());
             let origin = ModuleOrigin(
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"dep1.js".as_ptr(),
-                    ),
-                ),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"dep1.js".as_ptr(),
+                )),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
             );
             let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 source_text,
@@ -1219,38 +1094,28 @@ impl ModuleTest_ModuleInstantiationFailures2_Test {
             );
             let _source_2 = rt::guard(&raw mut source);
             dep1 = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw mut source,
                 ScriptCompiler::kNoCompileOptions,
                 ScriptCompiler::kNoCacheNoReason,
             ));
             PersistentBase::<Module>::v8_Reset_Isolate_ptr_T_465_379b9(
                 dep1_global.p() as *mut PersistentBase<Module>,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw const dep1,
             );
         }
         // dep2.js
         let mut dep2: Local<Module>;
         {
-            let source_text = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"import {foo} from './dep3.js'".as_ptr(),
-            );
+            let source_text =
+                TestWithIsolate::NewString(this as *mut TestWithIsolate, c"import {foo} from './dep3.js'".as_ptr());
             let origin = ModuleOrigin(
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"dep2.js".as_ptr(),
-                    ),
-                ),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"dep2.js".as_ptr(),
+                )),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
             );
             let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 source_text,
@@ -1260,37 +1125,26 @@ impl ModuleTest_ModuleInstantiationFailures2_Test {
             );
             let _source_3 = rt::guard(&raw mut source);
             dep2 = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw mut source,
                 ScriptCompiler::kNoCompileOptions,
                 ScriptCompiler::kNoCacheNoReason,
             ));
             PersistentBase::<Module>::v8_Reset_Isolate_ptr_T_465_379b9(
                 dep2_global.p() as *mut PersistentBase<Module>,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw const dep2,
             );
         }
         {
             rt::local!(inner_try_catch, TryCatch);
-            TryCatch::ctor(
-                inner_try_catch,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            TryCatch::ctor(inner_try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _inner_try_catch = rt::guard(inner_try_catch);
             rt::check!(
                 Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(
                     Local::<Module>::op_arrow(&raw const root),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>
                     ),
                     Some(ResolveCallback_plain),
                     None
@@ -1303,12 +1157,10 @@ impl ModuleTest_ModuleInstantiationFailures2_Test {
             rt::check!(
                 Value::StrictEquals(
                     Local::<Value>::op_arrow(&TryCatch::Exception(inner_try_catch)),
-                    Local::<Value>::new_T_373::<String_>(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            c"boom".as_ptr()
-                        )
-                    )
+                    Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                        this as *mut TestWithIsolate,
+                        c"boom".as_ptr()
+                    ))
                 ),
                 V8_Fatal,
                 c"inner_try_catch.Exception()->StrictEquals(NewString(\"boom\"))"
@@ -1331,20 +1183,14 @@ impl ModuleTest_ModuleInstantiationFailures2_Test {
         }
         // Change dep2.js
         {
-            let source_text = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"import {foo} from './dep2.js'".as_ptr(),
-            );
+            let source_text =
+                TestWithIsolate::NewString(this as *mut TestWithIsolate, c"import {foo} from './dep2.js'".as_ptr());
             let origin = ModuleOrigin(
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"dep2.js".as_ptr(),
-                    ),
-                ),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"dep2.js".as_ptr(),
+                )),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
             );
             let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 source_text,
@@ -1354,37 +1200,26 @@ impl ModuleTest_ModuleInstantiationFailures2_Test {
             );
             let _source_4 = rt::guard(&raw mut source);
             dep2 = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw mut source,
                 ScriptCompiler::kNoCompileOptions,
                 ScriptCompiler::kNoCacheNoReason,
             ));
             PersistentBase::<Module>::v8_Reset_Isolate_ptr_T_465_379b9(
                 dep2_global.p() as *mut PersistentBase<Module>,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw const dep2,
             );
         }
         {
             rt::local!(inner_try_catch, TryCatch);
-            TryCatch::ctor(
-                inner_try_catch,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            TryCatch::ctor(inner_try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _inner_try_catch_2 = rt::guard(inner_try_catch);
             rt::check!(
                 Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(
                     Local::<Module>::op_arrow(&raw const root),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>
                     ),
                     Some(ResolveCallback_plain),
                     None
@@ -1397,12 +1232,10 @@ impl ModuleTest_ModuleInstantiationFailures2_Test {
             rt::check!(
                 !Value::StrictEquals(
                     Local::<Value>::op_arrow(&TryCatch::Exception(inner_try_catch)),
-                    Local::<Value>::new_T_373::<String_>(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            c"boom".as_ptr()
-                        )
-                    )
+                    Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                        this as *mut TestWithIsolate,
+                        c"boom".as_ptr()
+                    ))
                 ),
                 V8_Fatal,
                 c"!inner_try_catch.Exception()->StrictEquals(NewString(\"boom\"))"
@@ -1425,20 +1258,14 @@ impl ModuleTest_ModuleInstantiationFailures2_Test {
         }
         // Change dep2.js again
         {
-            let source_text = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"import {foo} from './dep3.js'".as_ptr(),
-            );
+            let source_text =
+                TestWithIsolate::NewString(this as *mut TestWithIsolate, c"import {foo} from './dep3.js'".as_ptr());
             let origin = ModuleOrigin(
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"dep2.js".as_ptr(),
-                    ),
-                ),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"dep2.js".as_ptr(),
+                )),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
             );
             let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 source_text,
@@ -1448,37 +1275,26 @@ impl ModuleTest_ModuleInstantiationFailures2_Test {
             );
             let _source_5 = rt::guard(&raw mut source);
             dep2 = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw mut source,
                 ScriptCompiler::kNoCompileOptions,
                 ScriptCompiler::kNoCacheNoReason,
             ));
             PersistentBase::<Module>::v8_Reset_Isolate_ptr_T_465_379b9(
                 dep2_global.p() as *mut PersistentBase<Module>,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw const dep2,
             );
         }
         {
             rt::local!(inner_try_catch, TryCatch);
-            TryCatch::ctor(
-                inner_try_catch,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            TryCatch::ctor(inner_try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _inner_try_catch_3 = rt::guard(inner_try_catch);
             rt::check!(
                 Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(
                     Local::<Module>::op_arrow(&raw const root),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>
                     ),
                     Some(ResolveCallback_plain),
                     None
@@ -1491,12 +1307,10 @@ impl ModuleTest_ModuleInstantiationFailures2_Test {
             rt::check!(
                 Value::StrictEquals(
                     Local::<Value>::op_arrow(&TryCatch::Exception(inner_try_catch)),
-                    Local::<Value>::new_T_373::<String_>(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            c"boom".as_ptr()
-                        )
-                    )
+                    Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                        this as *mut TestWithIsolate,
+                        c"boom".as_ptr()
+                    ))
                 ),
                 V8_Fatal,
                 c"inner_try_catch.Exception()->StrictEquals(NewString(\"boom\"))"
@@ -1526,11 +1340,11 @@ pub static ModuleTest_ModuleInstantiationFailures2_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_ModuleTest_ModuleInstantiationFailures2_Test_test_info_() {
     *ModuleTest_ModuleInstantiationFailures2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_46e5);
-        string::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ModuleInstantiationFailures2".as_ptr(),
@@ -1540,7 +1354,7 @@ pub unsafe fn start_ModuleTest_ModuleInstantiationFailures2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1552,11 +1366,11 @@ pub unsafe fn start_ModuleTest_ModuleInstantiationFailures2_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 290,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 290,
             ),
@@ -1573,9 +1387,7 @@ pub unsafe fn start_ModuleTest_ModuleInstantiationFailures2_Test_test_info_() {
 impl ModuleTest_ModuleInstantiationFailures2_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -1632,7 +1444,7 @@ pub unsafe fn CompileSpecifierAsModuleResolveCallback_plain(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleTest_ModuleEvaluation_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1666,41 +1478,28 @@ pub static ModuleTest_ModuleEvaluation_Test_VTABLE: rt::Const<(rt::VTable<Module
 impl ModuleTest_ModuleEvaluation_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ModuleTest_ModuleEvaluation_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
-        let source_text = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let source_text = TestWithIsolate::NewString(
+            this as *mut TestWithIsolate,
             c"import 'Object.expando = 5';import 'Object.expando *= 2';".as_ptr(),
         );
         let origin = ModuleOrigin(
             Local::<Value>::new_T_373::<String_>(MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 c"file.js".as_ptr(),
                 new_string_type::kNormal,
                 -1,
             ))),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
         );
         let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             source_text,
@@ -1710,9 +1509,7 @@ impl ModuleTest_ModuleEvaluation_Test {
         );
         let _source = rt::guard(&raw mut source);
         let module = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             &raw mut source,
             ScriptCompiler::kNoCompileOptions,
             ScriptCompiler::kNoCacheNoReason,
@@ -1725,10 +1522,8 @@ impl ModuleTest_ModuleEvaluation_Test {
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(
                 Local::<Module>::op_arrow(&raw const module),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
                 Some(CompileSpecifierAsModuleResolveCallback_plain),
                 None
@@ -1743,9 +1538,9 @@ impl ModuleTest_ModuleEvaluation_Test {
         rt::check!(_cmp, V8_Fatal, c"Module::kInstantiated == module->GetStatus()");
         let mut result = MaybeLocal::<Value>::new_T_747::<Promise>(Module::Evaluate(
             Local::<Module>::op_arrow(&raw const module),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(
             Module::kEvaluated,
@@ -1768,19 +1563,14 @@ impl ModuleTest_ModuleEvaluation_Test {
         // TODO(v8:12781): One IsInt32 matcher be added in
         // gmock-support.h, we could use IsInt32 to replace
         // this.
-        let res = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"Object.expando".as_ptr(),
-        );
+        let res = TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"Object.expando".as_ptr());
         rt::check!(Value::IsInt32(Local::<Value>::op_arrow(&raw const res)), V8_Fatal, c"res->IsInt32()");
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             10,
             Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
                 Local::<Value>::op_arrow(&raw const res),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
             )),
         );
@@ -1793,11 +1583,11 @@ pub static ModuleTest_ModuleEvaluation_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_ModuleTest_ModuleEvaluation_Test_test_info_() {
     *ModuleTest_ModuleEvaluation_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3126);
-        string::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ModuleEvaluation".as_ptr(),
@@ -1807,7 +1597,7 @@ pub unsafe fn start_ModuleTest_ModuleEvaluation_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1819,11 +1609,11 @@ pub unsafe fn start_ModuleTest_ModuleEvaluation_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 387,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 387,
             ),
@@ -1841,16 +1631,14 @@ pub unsafe fn start_ModuleTest_ModuleEvaluation_Test_test_info_() {
 impl ModuleTest_ModuleEvaluation_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleTest_ModuleEvaluationError1_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1885,41 +1673,28 @@ pub static ModuleTest_ModuleEvaluationError1_Test_VTABLE: rt::Const<(
 impl ModuleTest_ModuleEvaluationError1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ModuleTest_ModuleEvaluationError1_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
-        let source_text = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let source_text = TestWithIsolate::NewString(
+            this as *mut TestWithIsolate,
             c"Object.x = (Object.x || 0) + 1; throw 'boom';".as_ptr(),
         );
         let origin = ModuleOrigin(
             Local::<Value>::new_T_373::<String_>(MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 c"file.js".as_ptr(),
                 new_string_type::kNormal,
                 -1,
             ))),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
         );
         let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             source_text,
@@ -1929,9 +1704,7 @@ impl ModuleTest_ModuleEvaluationError1_Test {
         );
         let _source = rt::guard(&raw mut source);
         let module = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             &raw mut source,
             ScriptCompiler::kNoCompileOptions,
             ScriptCompiler::kNoCacheNoReason,
@@ -1944,10 +1717,8 @@ impl ModuleTest_ModuleEvaluationError1_Test {
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(
                 Local::<Module>::op_arrow(&raw const module),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
                 Some(CompileSpecifierAsModuleResolveCallback_plain),
                 None
@@ -1962,19 +1733,12 @@ impl ModuleTest_ModuleEvaluationError1_Test {
         rt::check!(_cmp, V8_Fatal, c"Module::kInstantiated == module->GetStatus()");
         {
             rt::local!(inner_try_catch, TryCatch);
-            TryCatch::ctor(
-                inner_try_catch,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            TryCatch::ctor(inner_try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _inner_try_catch = rt::guard(inner_try_catch);
             let mut result = MaybeLocal::<Value>::new_T_747::<Promise>(Module::Evaluate(
                 Local::<Module>::op_arrow(&raw const module),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
             ));
             let _cmp = base_CmpEQImpl_T_T_424_88ed3(
@@ -1986,12 +1750,10 @@ impl ModuleTest_ModuleEvaluationError1_Test {
             rt::check!(
                 Value::StrictEquals(
                     Local::<Value>::op_arrow(&raw const exception),
-                    Local::<Value>::new_T_373::<String_>(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            c"boom".as_ptr()
-                        )
-                    )
+                    Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                        this as *mut TestWithIsolate,
+                        c"boom".as_ptr()
+                    ))
                 ),
                 V8_Fatal,
                 c"exception->StrictEquals(NewString(\"boom\"))"
@@ -1999,19 +1761,14 @@ impl ModuleTest_ModuleEvaluationError1_Test {
             // TODO(v8:12781): One IsInt32 matcher be added in
             // gmock-support.h, we could use IsInt32 to replace
             // this.
-            let res = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"Object.x".as_ptr(),
-            );
+            let res = TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"Object.x".as_ptr());
             rt::check!(Value::IsInt32(Local::<Value>::op_arrow(&raw const res)), V8_Fatal, c"res->IsInt32()");
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 1,
                 Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
                     Local::<Value>::op_arrow(&raw const res),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>,
                     ),
                 )),
             );
@@ -2033,19 +1790,12 @@ impl ModuleTest_ModuleEvaluationError1_Test {
         }
         {
             rt::local!(inner_try_catch, TryCatch);
-            TryCatch::ctor(
-                inner_try_catch,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            TryCatch::ctor(inner_try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _inner_try_catch_2 = rt::guard(inner_try_catch);
             let mut result = MaybeLocal::<Value>::new_T_747::<Promise>(Module::Evaluate(
                 Local::<Module>::op_arrow(&raw const module),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
             ));
             let _cmp = base_CmpEQImpl_T_T_424_88ed3(
@@ -2057,12 +1807,10 @@ impl ModuleTest_ModuleEvaluationError1_Test {
             rt::check!(
                 Value::StrictEquals(
                     Local::<Value>::op_arrow(&raw const exception),
-                    Local::<Value>::new_T_373::<String_>(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            c"boom".as_ptr()
-                        )
-                    )
+                    Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                        this as *mut TestWithIsolate,
+                        c"boom".as_ptr()
+                    ))
                 ),
                 V8_Fatal,
                 c"exception->StrictEquals(NewString(\"boom\"))"
@@ -2070,19 +1818,14 @@ impl ModuleTest_ModuleEvaluationError1_Test {
             // TODO(v8:12781): One IsInt32 matcher be added in
             // gmock-support.h, we could use IsInt32 to replace
             // this.
-            let res = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"Object.x".as_ptr(),
-            );
+            let res = TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"Object.x".as_ptr());
             rt::check!(Value::IsInt32(Local::<Value>::op_arrow(&raw const res)), V8_Fatal, c"res->IsInt32()");
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 1,
                 Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
                     Local::<Value>::op_arrow(&raw const res),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>,
                     ),
                 )),
             );
@@ -2111,11 +1854,11 @@ pub static ModuleTest_ModuleEvaluationError1_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_ModuleTest_ModuleEvaluationError1_Test_test_info_() {
     *ModuleTest_ModuleEvaluationError1_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_007f);
-            string::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ModuleEvaluationError1".as_ptr(),
@@ -2125,7 +1868,7 @@ pub unsafe fn start_ModuleTest_ModuleEvaluationError1_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2137,11 +1880,11 @@ pub unsafe fn start_ModuleTest_ModuleEvaluationError1_Test_test_info_() {
                     t_2.live()
                 },
                 GetTypeId_TestWithContext(),
-                SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                     c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                     423,
                 ),
-                SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                     c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                     423,
                 ),
@@ -2158,9 +1901,7 @@ pub unsafe fn start_ModuleTest_ModuleEvaluationError1_Test_test_info_() {
 impl ModuleTest_ModuleEvaluationError1_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -2239,7 +1980,7 @@ pub unsafe fn ResolveCallbackForModuleEvaluationError2_plain(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleTest_ModuleEvaluationError2_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -2274,39 +2015,23 @@ pub static ModuleTest_ModuleEvaluationError2_Test_VTABLE: rt::Const<(
 impl ModuleTest_ModuleEvaluationError2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ModuleTest_ModuleEvaluationError2_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
-        let failure_text = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"throw 'boom';".as_ptr(),
-        );
+        let failure_text = TestWithIsolate::NewString(this as *mut TestWithIsolate, c"throw 'boom';".as_ptr());
         let failure_origin = ModuleOrigin(
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    c"failure.js".as_ptr(),
-                ),
-            ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
+                c"failure.js".as_ptr(),
+            )),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
         );
         let mut failure_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             failure_text,
@@ -2316,18 +2041,14 @@ impl ModuleTest_ModuleEvaluationError2_Test {
         );
         let _failure_source = rt::guard(&raw mut failure_source);
         let failure_module = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             &raw mut failure_source,
             ScriptCompiler::kNoCompileOptions,
             ScriptCompiler::kNoCacheNoReason,
         ));
         PersistentBase::<Module>::v8_Reset_Isolate_ptr_T_465_379b9(
             failure_module_global.p() as *mut PersistentBase<Module>,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             &raw const failure_module,
         );
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(
@@ -2338,10 +2059,8 @@ impl ModuleTest_ModuleEvaluationError2_Test {
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(
                 Local::<Module>::op_arrow(&raw const failure_module),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
                 Some(ResolveCallbackForModuleEvaluationError2_plain),
                 None
@@ -2356,19 +2075,12 @@ impl ModuleTest_ModuleEvaluationError2_Test {
         rt::check!(_cmp, V8_Fatal, c"Module::kInstantiated == failure_module->GetStatus()");
         {
             rt::local!(inner_try_catch, TryCatch);
-            TryCatch::ctor(
-                inner_try_catch,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            TryCatch::ctor(inner_try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _inner_try_catch = rt::guard(inner_try_catch);
             let mut result = MaybeLocal::<Value>::new_T_747::<Promise>(Module::Evaluate(
                 Local::<Module>::op_arrow(&raw const failure_module),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
             ));
             let _cmp = base_CmpEQImpl_T_T_424_88ed3(
@@ -2380,12 +2092,10 @@ impl ModuleTest_ModuleEvaluationError2_Test {
             rt::check!(
                 Value::StrictEquals(
                     Local::<Value>::op_arrow(&raw const exception),
-                    Local::<Value>::new_T_373::<String_>(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            c"boom".as_ptr()
-                        )
-                    )
+                    Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                        this as *mut TestWithIsolate,
+                        c"boom".as_ptr()
+                    ))
                 ),
                 V8_Fatal,
                 c"exception->StrictEquals(NewString(\"boom\"))"
@@ -2405,20 +2115,16 @@ impl ModuleTest_ModuleEvaluationError2_Test {
             );
             rt::check!(_cmp, V8_Fatal, c"promise->Result() == failure_module->GetException()");
         }
-        let dependent_text = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let dependent_text = TestWithIsolate::NewString(
+            this as *mut TestWithIsolate,
             c"import './failure.js'; export const c = 123;".as_ptr(),
         );
         let dependent_origin = ModuleOrigin(
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    c"dependent.js".as_ptr(),
-                ),
-            ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
+                c"dependent.js".as_ptr(),
+            )),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
         );
         let mut dependent_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             dependent_text,
@@ -2428,18 +2134,14 @@ impl ModuleTest_ModuleEvaluationError2_Test {
         );
         let _dependent_source = rt::guard(&raw mut dependent_source);
         let dependent_module = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             &raw mut dependent_source,
             ScriptCompiler::kNoCompileOptions,
             ScriptCompiler::kNoCacheNoReason,
         ));
         PersistentBase::<Module>::v8_Reset_Isolate_ptr_T_465_379b9(
             dependent_module_global.p() as *mut PersistentBase<Module>,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             &raw const dependent_module,
         );
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(
@@ -2450,10 +2152,8 @@ impl ModuleTest_ModuleEvaluationError2_Test {
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(
                 Local::<Module>::op_arrow(&raw const dependent_module),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
                 Some(ResolveCallbackForModuleEvaluationError2_plain),
                 None
@@ -2468,19 +2168,12 @@ impl ModuleTest_ModuleEvaluationError2_Test {
         rt::check!(_cmp, V8_Fatal, c"Module::kInstantiated == dependent_module->GetStatus()");
         {
             rt::local!(inner_try_catch, TryCatch);
-            TryCatch::ctor(
-                inner_try_catch,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            TryCatch::ctor(inner_try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _inner_try_catch_2 = rt::guard(inner_try_catch);
             let mut result = MaybeLocal::<Value>::new_T_747::<Promise>(Module::Evaluate(
                 Local::<Module>::op_arrow(&raw const dependent_module),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
             ));
             let _cmp = base_CmpEQImpl_T_T_424_88ed3(
@@ -2492,12 +2185,10 @@ impl ModuleTest_ModuleEvaluationError2_Test {
             rt::check!(
                 Value::StrictEquals(
                     Local::<Value>::op_arrow(&raw const exception),
-                    Local::<Value>::new_T_373::<String_>(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            c"boom".as_ptr()
-                        )
-                    )
+                    Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                        this as *mut TestWithIsolate,
+                        c"boom".as_ptr()
+                    ))
                 ),
                 V8_Fatal,
                 c"exception->StrictEquals(NewString(\"boom\"))"
@@ -2526,12 +2217,10 @@ impl ModuleTest_ModuleEvaluationError2_Test {
                     Local::<Value>::op_arrow(&Module::GetException(Local::<Module>::op_arrow(
                         &raw const failure_module
                     ))),
-                    Local::<Value>::new_T_373::<String_>(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            c"boom".as_ptr()
-                        )
-                    )
+                    Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                        this as *mut TestWithIsolate,
+                        c"boom".as_ptr()
+                    ))
                 ),
                 V8_Fatal,
                 c"failure_module->GetException()->StrictEquals(NewString(\"boom\"))"
@@ -2548,11 +2237,11 @@ pub static ModuleTest_ModuleEvaluationError2_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_ModuleTest_ModuleEvaluationError2_Test_test_info_() {
     *ModuleTest_ModuleEvaluationError2_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_a0bb);
-            string::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ModuleEvaluationError2".as_ptr(),
@@ -2562,7 +2251,7 @@ pub unsafe fn start_ModuleTest_ModuleEvaluationError2_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2574,11 +2263,11 @@ pub unsafe fn start_ModuleTest_ModuleEvaluationError2_Test_test_info_() {
                     t_2.live()
                 },
                 GetTypeId_TestWithContext(),
-                SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                     c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                     507,
                 ),
-                SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                     c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                     507,
                 ),
@@ -2595,16 +2284,14 @@ pub unsafe fn start_ModuleTest_ModuleEvaluationError2_Test_test_info_() {
 impl ModuleTest_ModuleEvaluationError2_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleTest_ModuleEvaluationCompletion1_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -2639,24 +2326,15 @@ pub static ModuleTest_ModuleEvaluationCompletion1_Test_VTABLE: rt::Const<(
 impl ModuleTest_ModuleEvaluationCompletion1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ModuleTest_ModuleEvaluationCompletion1_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
         let sources: [*const i8; 17] = [
             rt::EMPTY.as_ptr(),
@@ -2678,20 +2356,13 @@ impl ModuleTest_ModuleEvaluationCompletion1_Test {
             c"for (var i = 0; i < 5; ++i) {}".as_ptr(),
         ];
         for src in rt::values_in(&raw const sources) {
-            let source_text = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                src,
-            );
+            let source_text = TestWithIsolate::NewString(this as *mut TestWithIsolate, src);
             let origin = ModuleOrigin(
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"file.js".as_ptr(),
-                    ),
-                ),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"file.js".as_ptr(),
+                )),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
             );
             let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 source_text,
@@ -2701,9 +2372,7 @@ impl ModuleTest_ModuleEvaluationCompletion1_Test {
             );
             let _source = rt::guard(&raw mut source);
             let module = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw mut source,
                 ScriptCompiler::kNoCompileOptions,
                 ScriptCompiler::kNoCacheNoReason,
@@ -2716,10 +2385,8 @@ impl ModuleTest_ModuleEvaluationCompletion1_Test {
             rt::check!(
                 Maybe::<bool>::v8_FromJust_d919d(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(
                     Local::<Module>::op_arrow(&raw const module),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>
                     ),
                     Some(CompileSpecifierAsModuleResolveCallback_plain),
                     None
@@ -2736,10 +2403,8 @@ impl ModuleTest_ModuleEvaluationCompletion1_Test {
             let result_1 =
                 Local::<Value>::new_T_373::<Promise>(MaybeLocal::<Promise>::ToLocalChecked(&mut Module::Evaluate(
                     Local::<Module>::op_arrow(&raw const module),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>,
                     ),
                 )));
             let _cmp = base_CmpEQImpl_T_T_424_88ed3(
@@ -2750,10 +2415,8 @@ impl ModuleTest_ModuleEvaluationCompletion1_Test {
             let result_2 =
                 Local::<Value>::new_T_373::<Promise>(MaybeLocal::<Promise>::ToLocalChecked(&mut Module::Evaluate(
                     Local::<Module>::op_arrow(&raw const module),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>,
                     ),
                 )));
             let _cmp = base_CmpEQImpl_T_T_424_88ed3(
@@ -2799,11 +2462,11 @@ pub static ModuleTest_ModuleEvaluationCompletion1_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_ModuleTest_ModuleEvaluationCompletion1_Test_test_info_() {
     *ModuleTest_ModuleEvaluationCompletion1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5a44);
-        string::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ModuleEvaluationCompletion1".as_ptr(),
@@ -2813,7 +2476,7 @@ pub unsafe fn start_ModuleTest_ModuleEvaluationCompletion1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2825,11 +2488,11 @@ pub unsafe fn start_ModuleTest_ModuleEvaluationCompletion1_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 580,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 580,
             ),
@@ -2846,16 +2509,14 @@ pub unsafe fn start_ModuleTest_ModuleEvaluationCompletion1_Test_test_info_() {
 impl ModuleTest_ModuleEvaluationCompletion1_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleTest_ModuleEvaluationCompletion2_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -2890,24 +2551,15 @@ pub static ModuleTest_ModuleEvaluationCompletion2_Test_VTABLE: rt::Const<(
 impl ModuleTest_ModuleEvaluationCompletion2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ModuleTest_ModuleEvaluationCompletion2_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
         let sources: [*const i8; 16] = [
             c"'gaga'; ".as_ptr(),
@@ -2928,20 +2580,13 @@ impl ModuleTest_ModuleEvaluationCompletion2_Test {
             c"'gaga'; export default (class C extends null {})".as_ptr(),
         ];
         for src in rt::values_in(&raw const sources) {
-            let source_text = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                src,
-            );
+            let source_text = TestWithIsolate::NewString(this as *mut TestWithIsolate, src);
             let origin = ModuleOrigin(
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"file.js".as_ptr(),
-                    ),
-                ),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"file.js".as_ptr(),
+                )),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
             );
             let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 source_text,
@@ -2951,9 +2596,7 @@ impl ModuleTest_ModuleEvaluationCompletion2_Test {
             );
             let _source = rt::guard(&raw mut source);
             let module = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw mut source,
                 ScriptCompiler::kNoCompileOptions,
                 ScriptCompiler::kNoCacheNoReason,
@@ -2966,10 +2609,8 @@ impl ModuleTest_ModuleEvaluationCompletion2_Test {
             rt::check!(
                 Maybe::<bool>::v8_FromJust_d919d(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(
                     Local::<Module>::op_arrow(&raw const module),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>
                     ),
                     Some(CompileSpecifierAsModuleResolveCallback_plain),
                     None
@@ -2985,10 +2626,8 @@ impl ModuleTest_ModuleEvaluationCompletion2_Test {
             let result_1 =
                 Local::<Value>::new_T_373::<Promise>(MaybeLocal::<Promise>::ToLocalChecked(&mut Module::Evaluate(
                     Local::<Module>::op_arrow(&raw const module),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>,
                     ),
                 )));
             let _cmp = base_CmpEQImpl_T_T_424_88ed3(
@@ -2999,10 +2638,8 @@ impl ModuleTest_ModuleEvaluationCompletion2_Test {
             let result_2 =
                 Local::<Value>::new_T_373::<Promise>(MaybeLocal::<Promise>::ToLocalChecked(&mut Module::Evaluate(
                     Local::<Module>::op_arrow(&raw const module),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>,
                     ),
                 )));
             let _cmp = base_CmpEQImpl_T_T_424_88ed3(
@@ -3048,11 +2685,11 @@ pub static ModuleTest_ModuleEvaluationCompletion2_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_ModuleTest_ModuleEvaluationCompletion2_Test_test_info_() {
     *ModuleTest_ModuleEvaluationCompletion2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4143);
-        string::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ModuleEvaluationCompletion2".as_ptr(),
@@ -3062,7 +2699,7 @@ pub unsafe fn start_ModuleTest_ModuleEvaluationCompletion2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3074,11 +2711,11 @@ pub unsafe fn start_ModuleTest_ModuleEvaluationCompletion2_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 636,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 636,
             ),
@@ -3095,16 +2732,14 @@ pub unsafe fn start_ModuleTest_ModuleEvaluationCompletion2_Test_test_info_() {
 impl ModuleTest_ModuleEvaluationCompletion2_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleTest_ModuleNamespace_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -3138,45 +2773,29 @@ pub static ModuleTest_ModuleNamespace_Test_VTABLE: rt::Const<(rt::VTable<ModuleT
 impl ModuleTest_ModuleNamespace_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ModuleTest_ModuleNamespace_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
         let ReferenceError = MaybeLocal::<Object>::ToLocalChecked(&mut Value::ToObject(
-            Local::<Value>::op_arrow(&WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"ReferenceError".as_ptr(),
-            )),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            Local::<Value>::op_arrow(&TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"ReferenceError".as_ptr())),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
-        let source_text = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"import {a, b} from 'export var a = 1; export let b = 2';export function geta() {return a};export function getb() {return b};export let radio = 3;export var gaga = 4;".as_ptr());
+        let source_text = TestWithIsolate::NewString(this as *mut TestWithIsolate, c"import {a, b} from 'export var a = 1; export let b = 2';export function geta() {return a};export function getb() {return b};export let radio = 3;export var gaga = 4;".as_ptr());
         let origin = ModuleOrigin(
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    c"file.js".as_ptr(),
-                ),
-            ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
+                c"file.js".as_ptr(),
+            )),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
         );
         let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             source_text,
@@ -3186,9 +2805,7 @@ impl ModuleTest_ModuleNamespace_Test {
         );
         let _source = rt::guard(&raw mut source);
         let module = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             &raw mut source,
             ScriptCompiler::kNoCompileOptions,
             ScriptCompiler::kNoCacheNoReason,
@@ -3201,10 +2818,8 @@ impl ModuleTest_ModuleNamespace_Test {
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(
                 Local::<Module>::op_arrow(&raw const module),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
                 Some(CompileSpecifierAsModuleResolveCallback_plain),
                 None
@@ -3226,20 +2841,18 @@ impl ModuleTest_ModuleNamespace_Test {
         rt::check!(_cmp, V8_Fatal, c"Module::kInstantiated == module->GetStatus()");
         let nsobj = MaybeLocal::<Object>::ToLocalChecked(&mut Value::ToObject(
             Local::<Value>::op_arrow(&raw const ns),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         let _cmp = base_CmpEQImpl_T_T_424_8b9dd::<Context, Context>(
             &MaybeLocal::<Context>::ToLocalChecked(&mut Object::GetCreationContext_Isolate_ptr(
                 Local::<Object>::op_arrow(&raw const nsobj),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
             )),
-            &WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            &WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         );
         rt::check!(_cmp, V8_Fatal, c"nsobj->GetCreationContext(isolate()).ToLocalChecked() == context()");
         // a, b
@@ -3247,17 +2860,13 @@ impl ModuleTest_ModuleNamespace_Test {
             Value::IsUndefined(Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(
                 &mut Object::Get_Local_Context_Local_Value(
                     Local::<Object>::op_arrow(&raw const nsobj),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>
                     ),
-                    Local::<Value>::new_T_373::<String_>(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            c"a".as_ptr()
-                        )
-                    )
+                    Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                        this as *mut TestWithIsolate,
+                        c"a".as_ptr()
+                    ))
                 )
             ))),
             V8_Fatal,
@@ -3267,17 +2876,13 @@ impl ModuleTest_ModuleNamespace_Test {
             Value::IsUndefined(Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(
                 &mut Object::Get_Local_Context_Local_Value(
                     Local::<Object>::op_arrow(&raw const nsobj),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>
                     ),
-                    Local::<Value>::new_T_373::<String_>(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            c"b".as_ptr()
-                        )
-                    )
+                    Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                        this as *mut TestWithIsolate,
+                        c"b".as_ptr()
+                    ))
                 )
             ))),
             V8_Fatal,
@@ -3286,21 +2891,19 @@ impl ModuleTest_ModuleNamespace_Test {
         // geta
         let geta = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
             Local::<Object>::op_arrow(&raw const nsobj),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    c"geta".as_ptr(),
-                ),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
             ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
+                c"geta".as_ptr(),
+            )),
         ));
         let a = MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
             Local::<Function>::op_arrow(&geta.v8_As_const_432_fa655::<Function>()),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
             geta,
             0,
             std::ptr::null_mut::<Local<Value>>(),
@@ -3309,34 +2912,23 @@ impl ModuleTest_ModuleNamespace_Test {
         // getb
         {
             rt::local!(inner_try_catch, TryCatch);
-            TryCatch::ctor(
-                inner_try_catch,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            TryCatch::ctor(inner_try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _inner_try_catch = rt::guard(inner_try_catch);
             let getb = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
                 Local::<Object>::op_arrow(&raw const nsobj),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"getb".as_ptr(),
-                    ),
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"getb".as_ptr(),
+                )),
             ));
             rt::check!(
                 Function::Call(
                     Local::<Function>::op_arrow(&getb.v8_As_const_432_fa655::<Function>()),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>
                     ),
                     getb,
                     0,
@@ -3350,10 +2942,8 @@ impl ModuleTest_ModuleNamespace_Test {
             rt::check!(
                 Maybe::<bool>::v8_FromJust_d919d(&mut Value::InstanceOf(
                     Local::<Value>::op_arrow(&TryCatch::Exception(inner_try_catch)),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>
                     ),
                     ReferenceError
                 )),
@@ -3364,27 +2954,18 @@ impl ModuleTest_ModuleNamespace_Test {
         // radio
         {
             rt::local!(inner_try_catch, TryCatch);
-            TryCatch::ctor(
-                inner_try_catch,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            TryCatch::ctor(inner_try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _inner_try_catch_2 = rt::guard(inner_try_catch);
             rt::check!(
                 Object::Get_Local_Context_Local_Value(
                     Local::<Object>::op_arrow(&raw const nsobj),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>
                     ),
-                    Local::<Value>::new_T_373::<String_>(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            c"radio".as_ptr()
-                        )
-                    )
+                    Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                        this as *mut TestWithIsolate,
+                        c"radio".as_ptr()
+                    ))
                 )
                 .IsEmpty(),
                 V8_Fatal,
@@ -3394,10 +2975,8 @@ impl ModuleTest_ModuleNamespace_Test {
             rt::check!(
                 Maybe::<bool>::v8_FromJust_d919d(&mut Value::InstanceOf(
                     Local::<Value>::op_arrow(&TryCatch::Exception(inner_try_catch)),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>
                     ),
                     ReferenceError
                 )),
@@ -3408,15 +2987,13 @@ impl ModuleTest_ModuleNamespace_Test {
         // gaga
         let gaga = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
             Local::<Object>::op_arrow(&raw const nsobj),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    c"gaga".as_ptr(),
-                ),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
             ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
+                c"gaga".as_ptr(),
+            )),
         ));
         rt::check!(Value::IsUndefined(Local::<Value>::op_arrow(&raw const gaga)), V8_Fatal, c"gaga->IsUndefined()");
         rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
@@ -3427,9 +3004,9 @@ impl ModuleTest_ModuleNamespace_Test {
         rt::check!(_cmp, V8_Fatal, c"Module::kInstantiated == module->GetStatus()");
         MaybeLocal::<Promise>::ToLocalChecked(&mut Module::Evaluate(
             Local::<Module>::op_arrow(&raw const module),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(
             Module::kEvaluated,
@@ -3439,21 +3016,19 @@ impl ModuleTest_ModuleNamespace_Test {
         // geta
         let geta = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
             Local::<Object>::op_arrow(&raw const nsobj),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    c"geta".as_ptr(),
-                ),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
             ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
+                c"geta".as_ptr(),
+            )),
         ));
         let a = MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
             Local::<Function>::op_arrow(&geta.v8_As_const_432_fa655::<Function>()),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
             geta,
             0,
             std::ptr::null_mut::<Local<Value>>(),
@@ -3462,10 +3037,8 @@ impl ModuleTest_ModuleNamespace_Test {
             1,
             Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
                 Local::<Value>::op_arrow(&raw const a),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
             )),
         );
@@ -3473,21 +3046,19 @@ impl ModuleTest_ModuleNamespace_Test {
         // getb
         let getb = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
             Local::<Object>::op_arrow(&raw const nsobj),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    c"getb".as_ptr(),
-                ),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
             ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
+                c"getb".as_ptr(),
+            )),
         ));
         let b = MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
             Local::<Function>::op_arrow(&getb.v8_As_const_432_fa655::<Function>()),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
             getb,
             0,
             std::ptr::null_mut::<Local<Value>>(),
@@ -3496,10 +3067,8 @@ impl ModuleTest_ModuleNamespace_Test {
             2,
             Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
                 Local::<Value>::op_arrow(&raw const b),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
             )),
         );
@@ -3507,24 +3076,20 @@ impl ModuleTest_ModuleNamespace_Test {
         // radio
         let radio = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
             Local::<Object>::op_arrow(&raw const nsobj),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    c"radio".as_ptr(),
-                ),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
             ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
+                c"radio".as_ptr(),
+            )),
         ));
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             3,
             Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
                 Local::<Value>::op_arrow(&raw const radio),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
             )),
         );
@@ -3532,24 +3097,20 @@ impl ModuleTest_ModuleNamespace_Test {
         // gaga
         let gaga = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
             Local::<Object>::op_arrow(&raw const nsobj),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    c"gaga".as_ptr(),
-                ),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
             ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
+                c"gaga".as_ptr(),
+            )),
         ));
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             4,
             Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
                 Local::<Value>::op_arrow(&raw const gaga),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
             )),
         );
@@ -3562,11 +3123,11 @@ pub static ModuleTest_ModuleNamespace_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_ModuleTest_ModuleNamespace_Test_test_info_() {
     *ModuleTest_ModuleNamespace_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b184);
-        string::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ModuleNamespace".as_ptr(),
@@ -3576,7 +3137,7 @@ pub unsafe fn start_ModuleTest_ModuleNamespace_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3588,11 +3149,11 @@ pub unsafe fn start_ModuleTest_ModuleNamespace_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 690,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 690,
             ),
@@ -3610,16 +3171,14 @@ pub unsafe fn start_ModuleTest_ModuleNamespace_Test_test_info_() {
 impl ModuleTest_ModuleNamespace_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleTest_ModuleEvaluationTopLevelAwait_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -3654,42 +3213,26 @@ pub static ModuleTest_ModuleEvaluationTopLevelAwait_Test_VTABLE: rt::Const<(
 impl ModuleTest_ModuleEvaluationTopLevelAwait_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ModuleTest_ModuleEvaluationTopLevelAwait_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
         let sources: [*const i8; 3] =
             [c"await 42".as_ptr(), c"import 'await 42';".as_ptr(), c"import '42'; import 'await 42';".as_ptr()];
         for src in rt::values_in(&raw const sources) {
-            let source_text = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                src,
-            );
+            let source_text = TestWithIsolate::NewString(this as *mut TestWithIsolate, src);
             let origin = ModuleOrigin(
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"file.js".as_ptr(),
-                    ),
-                ),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"file.js".as_ptr(),
+                )),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
             );
             let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 source_text,
@@ -3699,9 +3242,7 @@ impl ModuleTest_ModuleEvaluationTopLevelAwait_Test {
             );
             let _source = rt::guard(&raw mut source);
             let module = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw mut source,
                 ScriptCompiler::kNoCompileOptions,
                 ScriptCompiler::kNoCacheNoReason,
@@ -3714,10 +3255,8 @@ impl ModuleTest_ModuleEvaluationTopLevelAwait_Test {
             rt::check!(
                 Maybe::<bool>::v8_FromJust_d919d(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(
                     Local::<Module>::op_arrow(&raw const module),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>
                     ),
                     Some(CompileSpecifierAsModuleResolveCallback_plain),
                     None
@@ -3733,10 +3272,8 @@ impl ModuleTest_ModuleEvaluationTopLevelAwait_Test {
             let promise =
                 Local::<Promise>::v8_Cast_T_416_3c565(MaybeLocal::<Promise>::ToLocalChecked(&mut Module::Evaluate(
                     Local::<Module>::op_arrow(&raw const module),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>,
                     ),
                 )));
             let _cmp = base_CmpEQImpl_T_T_424_88ed3(
@@ -3765,11 +3302,11 @@ pub static ModuleTest_ModuleEvaluationTopLevelAwait_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_ModuleTest_ModuleEvaluationTopLevelAwait_Test_test_info_() {
     *ModuleTest_ModuleEvaluationTopLevelAwait_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4c95);
-        string::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ModuleEvaluationTopLevelAwait".as_ptr(),
@@ -3779,7 +3316,7 @@ pub unsafe fn start_ModuleTest_ModuleEvaluationTopLevelAwait_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3791,11 +3328,11 @@ pub unsafe fn start_ModuleTest_ModuleEvaluationTopLevelAwait_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 795,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 795,
             ),
@@ -3812,16 +3349,14 @@ pub unsafe fn start_ModuleTest_ModuleEvaluationTopLevelAwait_Test_test_info_() {
 impl ModuleTest_ModuleEvaluationTopLevelAwait_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleTest_ModuleEvaluationTopLevelAwaitError_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -3857,17 +3392,13 @@ pub static ModuleTest_ModuleEvaluationTopLevelAwaitError_Test_VTABLE: rt::Const<
 impl ModuleTest_ModuleEvaluationTopLevelAwaitError_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ModuleTest_ModuleEvaluationTopLevelAwaitError_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let sources: [*const i8; 3] = [
             c"await 42; throw 'boom';".as_ptr(),
             c"import 'await 42; throw \"boom\";';".as_ptr(),
@@ -3875,27 +3406,15 @@ impl ModuleTest_ModuleEvaluationTopLevelAwaitError_Test {
         ];
         for src in rt::values_in(&raw const sources) {
             rt::local!(try_catch, TryCatch);
-            TryCatch::ctor(
-                try_catch,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _try_catch = rt::guard(try_catch);
-            let source_text = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                src,
-            );
+            let source_text = TestWithIsolate::NewString(this as *mut TestWithIsolate, src);
             let origin = ModuleOrigin(
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"file.js".as_ptr(),
-                    ),
-                ),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"file.js".as_ptr(),
+                )),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
             );
             let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 source_text,
@@ -3905,9 +3424,7 @@ impl ModuleTest_ModuleEvaluationTopLevelAwaitError_Test {
             );
             let _source = rt::guard(&raw mut source);
             let module = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw mut source,
                 ScriptCompiler::kNoCompileOptions,
                 ScriptCompiler::kNoCacheNoReason,
@@ -3920,10 +3437,8 @@ impl ModuleTest_ModuleEvaluationTopLevelAwaitError_Test {
             rt::check!(
                 Maybe::<bool>::v8_FromJust_d919d(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(
                     Local::<Module>::op_arrow(&raw const module),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>
                     ),
                     Some(CompileSpecifierAsModuleResolveCallback_plain),
                     None
@@ -3939,10 +3454,8 @@ impl ModuleTest_ModuleEvaluationTopLevelAwaitError_Test {
             let promise =
                 Local::<Promise>::v8_Cast_T_416_3c565(MaybeLocal::<Promise>::ToLocalChecked(&mut Module::Evaluate(
                     Local::<Module>::op_arrow(&raw const module),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>,
                     ),
                 )));
             let _cmp = base_CmpEQImpl_T_T_424_88ed3(
@@ -3958,12 +3471,10 @@ impl ModuleTest_ModuleEvaluationTopLevelAwaitError_Test {
             rt::check!(
                 Value::StrictEquals(
                     Local::<Value>::op_arrow(&Promise::Result_(Local::<Promise>::op_arrow(&raw const promise))),
-                    Local::<Value>::new_T_373::<String_>(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            c"boom".as_ptr()
-                        )
-                    )
+                    Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                        this as *mut TestWithIsolate,
+                        c"boom".as_ptr()
+                    ))
                 ),
                 V8_Fatal,
                 c"promise->Result()->StrictEquals(NewString(\"boom\"))"
@@ -3971,12 +3482,10 @@ impl ModuleTest_ModuleEvaluationTopLevelAwaitError_Test {
             rt::check!(
                 Value::StrictEquals(
                     Local::<Value>::op_arrow(&Module::GetException(Local::<Module>::op_arrow(&raw const module))),
-                    Local::<Value>::new_T_373::<String_>(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            c"boom".as_ptr()
-                        )
-                    )
+                    Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                        this as *mut TestWithIsolate,
+                        c"boom".as_ptr()
+                    ))
                 ),
                 V8_Fatal,
                 c"module->GetException()->StrictEquals(NewString(\"boom\"))"
@@ -3992,11 +3501,11 @@ pub static ModuleTest_ModuleEvaluationTopLevelAwaitError_Test_test_info_: rt::La
 
 pub unsafe fn start_ModuleTest_ModuleEvaluationTopLevelAwaitError_Test_test_info_() {
     *ModuleTest_ModuleEvaluationTopLevelAwaitError_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_20e7);
-        string::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ModuleEvaluationTopLevelAwaitError".as_ptr(),
@@ -4006,7 +3515,7 @@ pub unsafe fn start_ModuleTest_ModuleEvaluationTopLevelAwaitError_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4018,11 +3527,11 @@ pub unsafe fn start_ModuleTest_ModuleEvaluationTopLevelAwaitError_Test_test_info
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 825,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 825,
             ),
@@ -4039,9 +3548,7 @@ pub unsafe fn start_ModuleTest_ModuleEvaluationTopLevelAwaitError_Test_test_info
 impl ModuleTest_ModuleEvaluationTopLevelAwaitError_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -4211,7 +3718,7 @@ pub unsafe fn HostImportModuleDynamicallyCallbackReject_plain(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleTest_ModuleEvaluationTopLevelAwaitDynamicImport_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -4248,36 +3755,23 @@ pub static ModuleTest_ModuleEvaluationTopLevelAwaitDynamicImport_Test_VTABLE: rt
 impl ModuleTest_ModuleEvaluationTopLevelAwaitDynamicImport_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ModuleTest_ModuleEvaluationTopLevelAwaitDynamicImport_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         Isolate::SetMicrotasksPolicy(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             microtasks_policy::kExplicit,
         );
         Isolate::SetHostImportModuleDynamicallyCallback(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Some(HostImportModuleDynamicallyCallbackResolve_plain),
         );
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
         let sources: [*const i8; 3] = [
             c"await import('foo');".as_ptr(),
@@ -4285,20 +3779,13 @@ impl ModuleTest_ModuleEvaluationTopLevelAwaitDynamicImport_Test {
             c"import '42'; import 'await import(\"foo\");';".as_ptr(),
         ];
         for src in rt::values_in(&raw const sources) {
-            let source_text = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                src,
-            );
+            let source_text = TestWithIsolate::NewString(this as *mut TestWithIsolate, src);
             let origin = ModuleOrigin(
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"file.js".as_ptr(),
-                    ),
-                ),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"file.js".as_ptr(),
+                )),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
             );
             let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 source_text,
@@ -4308,9 +3795,7 @@ impl ModuleTest_ModuleEvaluationTopLevelAwaitDynamicImport_Test {
             );
             let _source = rt::guard(&raw mut source);
             let module = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw mut source,
                 ScriptCompiler::kNoCompileOptions,
                 ScriptCompiler::kNoCacheNoReason,
@@ -4323,10 +3808,8 @@ impl ModuleTest_ModuleEvaluationTopLevelAwaitDynamicImport_Test {
             rt::check!(
                 Maybe::<bool>::v8_FromJust_d919d(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(
                     Local::<Module>::op_arrow(&raw const module),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>
                     ),
                     Some(CompileSpecifierAsModuleResolveCallback_plain),
                     None
@@ -4342,10 +3825,8 @@ impl ModuleTest_ModuleEvaluationTopLevelAwaitDynamicImport_Test {
             let promise =
                 Local::<Promise>::v8_Cast_T_416_3c565(MaybeLocal::<Promise>::ToLocalChecked(&mut Module::Evaluate(
                     Local::<Module>::op_arrow(&raw const module),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>,
                     ),
                 )));
             let _cmp = base_CmpEQImpl_T_T_424_88ed3(
@@ -4359,9 +3840,7 @@ impl ModuleTest_ModuleEvaluationTopLevelAwaitDynamicImport_Test {
             );
             rt::check!(_cmp, V8_Fatal, c"promise->State() == v8::Promise::kPending");
             rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
-            Isolate::PerformMicrotaskCheckpoint(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ));
+            Isolate::PerformMicrotaskCheckpoint(TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _cmp = base_CmpEQImpl_T_T_424_88ed3(
                 Promise::State(Local::<Promise>::op_arrow(&raw const promise)),
                 Promise::kFulfilled,
@@ -4376,11 +3855,11 @@ pub static ModuleTest_ModuleEvaluationTopLevelAwaitDynamicImport_Test_test_info_
 
 pub unsafe fn start_ModuleTest_ModuleEvaluationTopLevelAwaitDynamicImport_Test_test_info_() {
     *ModuleTest_ModuleEvaluationTopLevelAwaitDynamicImport_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e663);
-        string::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ModuleEvaluationTopLevelAwaitDynamicImport".as_ptr(),
@@ -4390,7 +3869,7 @@ pub unsafe fn start_ModuleTest_ModuleEvaluationTopLevelAwaitDynamicImport_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4402,11 +3881,11 @@ pub unsafe fn start_ModuleTest_ModuleEvaluationTopLevelAwaitDynamicImport_Test_t
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 926,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 926,
             ),
@@ -4425,16 +3904,14 @@ pub unsafe fn start_ModuleTest_ModuleEvaluationTopLevelAwaitDynamicImport_Test_t
 impl ModuleTest_ModuleEvaluationTopLevelAwaitDynamicImport_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleTest_ModuleEvaluationTopLevelAwaitDynamicImportError_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -4471,37 +3948,24 @@ pub static ModuleTest_ModuleEvaluationTopLevelAwaitDynamicImportError_Test_VTABL
 impl ModuleTest_ModuleEvaluationTopLevelAwaitDynamicImportError_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ModuleTest_ModuleEvaluationTopLevelAwaitDynamicImportError_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         Isolate::SetMicrotasksPolicy(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             microtasks_policy::kExplicit,
         );
         Isolate::SetHostImportModuleDynamicallyCallback(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Some(HostImportModuleDynamicallyCallbackReject_plain),
         );
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
         let sources: [*const i8; 3] = [
             c"await import('foo');".as_ptr(),
@@ -4509,20 +3973,13 @@ impl ModuleTest_ModuleEvaluationTopLevelAwaitDynamicImportError_Test {
             c"import '42'; import 'await import(\"foo\");';".as_ptr(),
         ];
         for src in rt::values_in(&raw const sources) {
-            let source_text = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                src,
-            );
+            let source_text = TestWithIsolate::NewString(this as *mut TestWithIsolate, src);
             let origin = ModuleOrigin(
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"file.js".as_ptr(),
-                    ),
-                ),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"file.js".as_ptr(),
+                )),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
             );
             let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 source_text,
@@ -4532,9 +3989,7 @@ impl ModuleTest_ModuleEvaluationTopLevelAwaitDynamicImportError_Test {
             );
             let _source = rt::guard(&raw mut source);
             let module = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw mut source,
                 ScriptCompiler::kNoCompileOptions,
                 ScriptCompiler::kNoCacheNoReason,
@@ -4547,10 +4002,8 @@ impl ModuleTest_ModuleEvaluationTopLevelAwaitDynamicImportError_Test {
             rt::check!(
                 Maybe::<bool>::v8_FromJust_d919d(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(
                     Local::<Module>::op_arrow(&raw const module),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>
                     ),
                     Some(CompileSpecifierAsModuleResolveCallback_plain),
                     None
@@ -4566,10 +4019,8 @@ impl ModuleTest_ModuleEvaluationTopLevelAwaitDynamicImportError_Test {
             let promise =
                 Local::<Promise>::v8_Cast_T_416_3c565(MaybeLocal::<Promise>::ToLocalChecked(&mut Module::Evaluate(
                     Local::<Module>::op_arrow(&raw const module),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>,
                     ),
                 )));
             let _cmp = base_CmpEQImpl_T_T_424_88ed3(
@@ -4583,9 +4034,7 @@ impl ModuleTest_ModuleEvaluationTopLevelAwaitDynamicImportError_Test {
             );
             rt::check!(_cmp, V8_Fatal, c"promise->State() == v8::Promise::kPending");
             rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
-            Isolate::PerformMicrotaskCheckpoint(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ));
+            Isolate::PerformMicrotaskCheckpoint(TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _cmp = base_CmpEQImpl_T_T_424_88ed3(
                 Module::kErrored,
                 Module::GetStatus(Local::<Module>::op_arrow(&raw const module)),
@@ -4599,12 +4048,10 @@ impl ModuleTest_ModuleEvaluationTopLevelAwaitDynamicImportError_Test {
             rt::check!(
                 Value::StrictEquals(
                     Local::<Value>::op_arrow(&Promise::Result_(Local::<Promise>::op_arrow(&raw const promise))),
-                    Local::<Value>::new_T_373::<String_>(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            c"boom".as_ptr()
-                        )
-                    )
+                    Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                        this as *mut TestWithIsolate,
+                        c"boom".as_ptr()
+                    ))
                 ),
                 V8_Fatal,
                 c"promise->Result()->StrictEquals(NewString(\"boom\"))"
@@ -4612,12 +4059,10 @@ impl ModuleTest_ModuleEvaluationTopLevelAwaitDynamicImportError_Test {
             rt::check!(
                 Value::StrictEquals(
                     Local::<Value>::op_arrow(&Module::GetException(Local::<Module>::op_arrow(&raw const module))),
-                    Local::<Value>::new_T_373::<String_>(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            c"boom".as_ptr()
-                        )
-                    )
+                    Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                        this as *mut TestWithIsolate,
+                        c"boom".as_ptr()
+                    ))
                 ),
                 V8_Fatal,
                 c"module->GetException()->StrictEquals(NewString(\"boom\"))"
@@ -4632,11 +4077,11 @@ pub static ModuleTest_ModuleEvaluationTopLevelAwaitDynamicImportError_Test_test_
 
 pub unsafe fn start_ModuleTest_ModuleEvaluationTopLevelAwaitDynamicImportError_Test_test_info_() {
     *ModuleTest_ModuleEvaluationTopLevelAwaitDynamicImportError_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f90a);
-        string::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ModuleEvaluationTopLevelAwaitDynamicImportError".as_ptr(),
@@ -4646,7 +4091,7 @@ pub unsafe fn start_ModuleTest_ModuleEvaluationTopLevelAwaitDynamicImportError_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4658,11 +4103,11 @@ pub unsafe fn start_ModuleTest_ModuleEvaluationTopLevelAwaitDynamicImportError_T
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 962,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 962,
             ),
@@ -4681,16 +4126,14 @@ pub unsafe fn start_ModuleTest_ModuleEvaluationTopLevelAwaitDynamicImportError_T
 impl ModuleTest_ModuleEvaluationTopLevelAwaitDynamicImportError_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleTest_TerminateExecutionTopLevelAwaitSync_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -4726,47 +4169,32 @@ pub static ModuleTest_TerminateExecutionTopLevelAwaitSync_Test_VTABLE: rt::Const
 impl ModuleTest_TerminateExecutionTopLevelAwaitSync_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ModuleTest_TerminateExecutionTopLevelAwaitSync_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
         Maybe::<bool>::v8_ToChecked_const_dd023(&Object::Set_Local_Context_Local_Value_Local_Value(
-            Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<
-                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            >::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(
-                this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-            )))),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    c"terminate".as_ptr(),
+            Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(
+                &WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
+            ))),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
             ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
+                c"terminate".as_ptr(),
+            )),
             Local::<Value>::new_T_373::<Function>(MaybeLocal::<Function>::ToLocalChecked(&mut Function::New(
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
                 ModuleTest_TerminateExecutionTopLevelAwaitSync_Test_TestBody_Lambda::to_fn(
                     &ModuleTest_TerminateExecutionTopLevelAwaitSync_Test_TestBody_Lambda { _empty: 0 },
@@ -4777,20 +4205,14 @@ impl ModuleTest_TerminateExecutionTopLevelAwaitSync_Test {
                 side_effect_type::kHasSideEffect,
             ))),
         ));
-        let source_text = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"terminate(); while (true) {}".as_ptr(),
-        );
+        let source_text =
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, c"terminate(); while (true) {}".as_ptr());
         let origin = ModuleOrigin(
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    c"file.js".as_ptr(),
-                ),
-            ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
+                c"file.js".as_ptr(),
+            )),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
         );
         let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             source_text,
@@ -4800,9 +4222,7 @@ impl ModuleTest_TerminateExecutionTopLevelAwaitSync_Test {
         );
         let _source = rt::guard(&raw mut source);
         let module = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             &raw mut source,
             ScriptCompiler::kNoCompileOptions,
             ScriptCompiler::kNoCacheNoReason,
@@ -4810,10 +4230,8 @@ impl ModuleTest_TerminateExecutionTopLevelAwaitSync_Test {
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(
                 Local::<Module>::op_arrow(&raw const module),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
                 Some(CompileSpecifierAsModuleResolveCallback_plain),
                 None
@@ -4824,10 +4242,8 @@ impl ModuleTest_TerminateExecutionTopLevelAwaitSync_Test {
         rt::check!(
             Module::Evaluate(
                 Local::<Module>::op_arrow(&raw const module),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 )
             )
             .IsEmpty(),
@@ -4843,9 +4259,7 @@ impl ModuleTest_TerminateExecutionTopLevelAwaitSync_Test {
         rt::check!(_cmp, V8_Fatal, c"module->GetStatus() == Module::kErrored");
         let _cmp = base_CmpEQImpl_T_T_424_b8453::<Value, Primitive>(
             &Module::GetException(Local::<Module>::op_arrow(&raw const module)),
-            &Null(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            &Null(TestWithIsolate::isolate(this as *const TestWithIsolate)),
         );
         rt::check!(_cmp, V8_Fatal, c"module->GetException() == v8::Null(isolate())");
     }
@@ -4855,11 +4269,11 @@ pub static ModuleTest_TerminateExecutionTopLevelAwaitSync_Test_test_info_: rt::L
 
 pub unsafe fn start_ModuleTest_TerminateExecutionTopLevelAwaitSync_Test_test_info_() {
     *ModuleTest_TerminateExecutionTopLevelAwaitSync_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8cca);
-        string::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TerminateExecutionTopLevelAwaitSync".as_ptr(),
@@ -4869,7 +4283,7 @@ pub unsafe fn start_ModuleTest_TerminateExecutionTopLevelAwaitSync_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4881,11 +4295,11 @@ pub unsafe fn start_ModuleTest_TerminateExecutionTopLevelAwaitSync_Test_test_inf
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 1002,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 1002,
             ),
@@ -4902,9 +4316,7 @@ pub unsafe fn start_ModuleTest_TerminateExecutionTopLevelAwaitSync_Test_test_inf
 impl ModuleTest_TerminateExecutionTopLevelAwaitSync_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -4934,7 +4346,7 @@ pub struct ModuleTest_TerminateExecutionTopLevelAwaitSync_Test_TestBody_Lambda {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleTest_TerminateExecutionTopLevelAwaitAsync_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -4970,47 +4382,32 @@ pub static ModuleTest_TerminateExecutionTopLevelAwaitAsync_Test_VTABLE: rt::Cons
 impl ModuleTest_TerminateExecutionTopLevelAwaitAsync_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ModuleTest_TerminateExecutionTopLevelAwaitAsync_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
         Maybe::<bool>::v8_ToChecked_const_dd023(&Object::Set_Local_Context_Local_Value_Local_Value(
-            Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<
-                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            >::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(
-                this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-            )))),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    c"terminate".as_ptr(),
+            Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(
+                &WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
+            ))),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
             ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
+                c"terminate".as_ptr(),
+            )),
             Local::<Value>::new_T_373::<Function>(MaybeLocal::<Function>::ToLocalChecked(&mut Function::New(
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
                 ModuleTest_TerminateExecutionTopLevelAwaitAsync_Test_TestBody_Lambda::to_fn(
                     &ModuleTest_TerminateExecutionTopLevelAwaitAsync_Test_TestBody_Lambda { _empty: 0 },
@@ -5023,45 +4420,37 @@ impl ModuleTest_TerminateExecutionTopLevelAwaitAsync_Test {
         ));
         let eval_promise =
             MaybeLocal::<Promise_Resolver>::ToLocalChecked(&mut Promise_Resolver::New(WithContextMixin::<
-                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate,
             >::context::<
                 WithDefaultPlatformMixin<Test>,
             >(
-                this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+                this as *const WithContextMixin<TestWithIsolate>,
             )));
         Maybe::<bool>::v8_ToChecked_const_dd023(&Object::Set_Local_Context_Local_Value_Local_Value(
-            Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<
-                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            >::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(
-                this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-            )))),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    c"evalPromise".as_ptr(),
+            Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(
+                &WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
+            ))),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
             ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
+                c"evalPromise".as_ptr(),
+            )),
             Local::<Value>::new_T_373::<Promise_Resolver>(eval_promise),
         ));
-        let source_text = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let source_text = TestWithIsolate::NewString(
+            this as *mut TestWithIsolate,
             c"await evalPromise; terminate(); while (true) {}".as_ptr(),
         );
         let origin = ModuleOrigin(
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    c"file.js".as_ptr(),
-                ),
-            ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
+                c"file.js".as_ptr(),
+            )),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
         );
         let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             source_text,
@@ -5071,9 +4460,7 @@ impl ModuleTest_TerminateExecutionTopLevelAwaitAsync_Test {
         );
         let _source = rt::guard(&raw mut source);
         let module = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             &raw mut source,
             ScriptCompiler::kNoCompileOptions,
             ScriptCompiler::kNoCacheNoReason,
@@ -5081,10 +4468,8 @@ impl ModuleTest_TerminateExecutionTopLevelAwaitAsync_Test {
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(
                 Local::<Module>::op_arrow(&raw const module),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
                 Some(CompileSpecifierAsModuleResolveCallback_plain),
                 None
@@ -5095,10 +4480,8 @@ impl ModuleTest_TerminateExecutionTopLevelAwaitAsync_Test {
         let promise =
             Local::<Promise>::v8_Cast_T_416_3c565(MaybeLocal::<Promise>::ToLocalChecked(&mut Module::Evaluate(
                 Local::<Module>::op_arrow(&raw const module),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
             )));
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(
@@ -5115,14 +4498,10 @@ impl ModuleTest_TerminateExecutionTopLevelAwaitAsync_Test {
         rt::check!(!TryCatch::HasTerminated(try_catch), V8_Fatal, c"!try_catch.HasTerminated()");
         Maybe::<bool>::v8_ToChecked_const_dd023(&Promise_Resolver::Resolve(
             Local::<Promise_Resolver>::op_arrow(&raw const eval_promise),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
-            Local::<Value>::new_T_373::<Primitive>(Undefined(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            )),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
+            Local::<Value>::new_T_373::<Primitive>(Undefined(TestWithIsolate::isolate(this as *const TestWithIsolate))),
         ));
         rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         rt::check!(TryCatch::HasTerminated(try_catch), V8_Fatal, c"try_catch.HasTerminated()");
@@ -5146,11 +4525,11 @@ pub static ModuleTest_TerminateExecutionTopLevelAwaitAsync_Test_test_info_: rt::
 
 pub unsafe fn start_ModuleTest_TerminateExecutionTopLevelAwaitAsync_Test_test_info_() {
     *ModuleTest_TerminateExecutionTopLevelAwaitAsync_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_776f);
-        string::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TerminateExecutionTopLevelAwaitAsync".as_ptr(),
@@ -5160,7 +4539,7 @@ pub unsafe fn start_ModuleTest_TerminateExecutionTopLevelAwaitAsync_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5172,11 +4551,11 @@ pub unsafe fn start_ModuleTest_TerminateExecutionTopLevelAwaitAsync_Test_test_in
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 1033,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 1033,
             ),
@@ -5193,9 +4572,7 @@ pub unsafe fn start_ModuleTest_TerminateExecutionTopLevelAwaitAsync_Test_test_in
 impl ModuleTest_TerminateExecutionTopLevelAwaitAsync_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -5354,7 +4731,7 @@ pub unsafe fn ResolveCallbackForIsGraphAsyncTopLevelAwait_plain(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleTest_IsGraphAsyncTopLevelAwait_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -5389,32 +4766,22 @@ pub static ModuleTest_IsGraphAsyncTopLevelAwait_Test_VTABLE: rt::Const<(
 impl ModuleTest_IsGraphAsyncTopLevelAwait_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ModuleTest_IsGraphAsyncTopLevelAwait_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         {
-            let source_text = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"await notExecuted();".as_ptr(),
-            );
+            let source_text =
+                TestWithIsolate::NewString(this as *mut TestWithIsolate, c"await notExecuted();".as_ptr());
             let origin = ModuleOrigin(
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"async_leaf.js".as_ptr(),
-                    ),
-                ),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"async_leaf.js".as_ptr(),
+                )),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
             );
             let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 source_text,
@@ -5424,21 +4791,17 @@ impl ModuleTest_IsGraphAsyncTopLevelAwait_Test {
             );
             let _source = rt::guard(&raw mut source);
             let async_leaf_module = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw mut source,
                 ScriptCompiler::kNoCompileOptions,
                 ScriptCompiler::kNoCacheNoReason,
             ));
             PersistentBase::<Module>::v8_Reset_Isolate_ptr_T_465_379b9(
                 async_leaf_module_global.p() as *mut PersistentBase<Module>,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw const async_leaf_module,
             );
-            rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(Local::<Module>::op_arrow(&raw const async_leaf_module), WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>), Some(ResolveCallbackForIsGraphAsyncTopLevelAwait_plain), None)), V8_Fatal, c"async_leaf_module ->InstantiateModule(context(), ResolveCallbackForIsGraphAsyncTopLevelAwait) .FromJust()");
+            rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(Local::<Module>::op_arrow(&raw const async_leaf_module), WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<TestWithIsolate>), Some(ResolveCallbackForIsGraphAsyncTopLevelAwait_plain), None)), V8_Fatal, c"async_leaf_module ->InstantiateModule(context(), ResolveCallbackForIsGraphAsyncTopLevelAwait) .FromJust()");
             rt::check!(
                 Module::IsGraphAsync(Local::<Module>::op_arrow(&raw const async_leaf_module)),
                 V8_Fatal,
@@ -5446,20 +4809,13 @@ impl ModuleTest_IsGraphAsyncTopLevelAwait_Test {
             );
         }
         {
-            let source_text = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"notExecuted();".as_ptr(),
-            );
+            let source_text = TestWithIsolate::NewString(this as *mut TestWithIsolate, c"notExecuted();".as_ptr());
             let origin = ModuleOrigin(
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"sync_leaf.js".as_ptr(),
-                    ),
-                ),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"sync_leaf.js".as_ptr(),
+                )),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
             );
             let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 source_text,
@@ -5469,21 +4825,17 @@ impl ModuleTest_IsGraphAsyncTopLevelAwait_Test {
             );
             let _source_2 = rt::guard(&raw mut source);
             let sync_leaf_module = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw mut source,
                 ScriptCompiler::kNoCompileOptions,
                 ScriptCompiler::kNoCacheNoReason,
             ));
             PersistentBase::<Module>::v8_Reset_Isolate_ptr_T_465_379b9(
                 sync_leaf_module_global.p() as *mut PersistentBase<Module>,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw const sync_leaf_module,
             );
-            rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(Local::<Module>::op_arrow(&raw const sync_leaf_module), WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>), Some(ResolveCallbackForIsGraphAsyncTopLevelAwait_plain), None)), V8_Fatal, c"sync_leaf_module ->InstantiateModule(context(), ResolveCallbackForIsGraphAsyncTopLevelAwait) .FromJust()");
+            rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(Local::<Module>::op_arrow(&raw const sync_leaf_module), WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<TestWithIsolate>), Some(ResolveCallbackForIsGraphAsyncTopLevelAwait_plain), None)), V8_Fatal, c"sync_leaf_module ->InstantiateModule(context(), ResolveCallbackForIsGraphAsyncTopLevelAwait) .FromJust()");
             rt::check!(
                 !Module::IsGraphAsync(Local::<Module>::op_arrow(&raw const sync_leaf_module)),
                 V8_Fatal,
@@ -5491,20 +4843,14 @@ impl ModuleTest_IsGraphAsyncTopLevelAwait_Test {
             );
         }
         {
-            let source_text = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"import './async_leaf.js'".as_ptr(),
-            );
+            let source_text =
+                TestWithIsolate::NewString(this as *mut TestWithIsolate, c"import './async_leaf.js'".as_ptr());
             let origin = ModuleOrigin(
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"import_async.js".as_ptr(),
-                    ),
-                ),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"import_async.js".as_ptr(),
+                )),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
             );
             let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 source_text,
@@ -5514,9 +4860,7 @@ impl ModuleTest_IsGraphAsyncTopLevelAwait_Test {
             );
             let _source_3 = rt::guard(&raw mut source);
             let module = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw mut source,
                 ScriptCompiler::kNoCompileOptions,
                 ScriptCompiler::kNoCacheNoReason,
@@ -5524,10 +4868,8 @@ impl ModuleTest_IsGraphAsyncTopLevelAwait_Test {
             rt::check!(
                 Maybe::<bool>::v8_FromJust_d919d(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(
                     Local::<Module>::op_arrow(&raw const module),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>
                     ),
                     Some(ResolveCallbackForIsGraphAsyncTopLevelAwait_plain),
                     None
@@ -5542,20 +4884,14 @@ impl ModuleTest_IsGraphAsyncTopLevelAwait_Test {
             );
         }
         {
-            let source_text = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"import './sync_leaf.js'".as_ptr(),
-            );
+            let source_text =
+                TestWithIsolate::NewString(this as *mut TestWithIsolate, c"import './sync_leaf.js'".as_ptr());
             let origin = ModuleOrigin(
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"import_sync.js".as_ptr(),
-                    ),
-                ),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"import_sync.js".as_ptr(),
+                )),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
             );
             let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 source_text,
@@ -5565,9 +4901,7 @@ impl ModuleTest_IsGraphAsyncTopLevelAwait_Test {
             );
             let _source_4 = rt::guard(&raw mut source);
             let module = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw mut source,
                 ScriptCompiler::kNoCompileOptions,
                 ScriptCompiler::kNoCacheNoReason,
@@ -5575,10 +4909,8 @@ impl ModuleTest_IsGraphAsyncTopLevelAwait_Test {
             rt::check!(
                 Maybe::<bool>::v8_FromJust_d919d(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(
                     Local::<Module>::op_arrow(&raw const module),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>
                     ),
                     Some(ResolveCallbackForIsGraphAsyncTopLevelAwait_plain),
                     None
@@ -5593,20 +4925,16 @@ impl ModuleTest_IsGraphAsyncTopLevelAwait_Test {
             );
         }
         {
-            let source_text = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            let source_text = TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"import './cycle_self.js'\nimport './async_leaf.js'".as_ptr(),
             );
             let origin = ModuleOrigin(
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"cycle_self.js".as_ptr(),
-                    ),
-                ),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"cycle_self.js".as_ptr(),
+                )),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
             );
             let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 source_text,
@@ -5616,21 +4944,17 @@ impl ModuleTest_IsGraphAsyncTopLevelAwait_Test {
             );
             let _source_5 = rt::guard(&raw mut source);
             let cycle_self_module = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw mut source,
                 ScriptCompiler::kNoCompileOptions,
                 ScriptCompiler::kNoCacheNoReason,
             ));
             PersistentBase::<Module>::v8_Reset_Isolate_ptr_T_465_379b9(
                 cycle_self_module_global.p() as *mut PersistentBase<Module>,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw const cycle_self_module,
             );
-            rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(Local::<Module>::op_arrow(&raw const cycle_self_module), WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>), Some(ResolveCallbackForIsGraphAsyncTopLevelAwait_plain), None)), V8_Fatal, c"cycle_self_module ->InstantiateModule(context(), ResolveCallbackForIsGraphAsyncTopLevelAwait) .FromJust()");
+            rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(Local::<Module>::op_arrow(&raw const cycle_self_module), WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<TestWithIsolate>), Some(ResolveCallbackForIsGraphAsyncTopLevelAwait_plain), None)), V8_Fatal, c"cycle_self_module ->InstantiateModule(context(), ResolveCallbackForIsGraphAsyncTopLevelAwait) .FromJust()");
             rt::check!(
                 Module::IsGraphAsync(Local::<Module>::op_arrow(&raw const cycle_self_module)),
                 V8_Fatal,
@@ -5638,20 +4962,14 @@ impl ModuleTest_IsGraphAsyncTopLevelAwait_Test {
             );
         }
         {
-            let source_text1 = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"import './cycle_two.js'".as_ptr(),
-            );
+            let source_text1 =
+                TestWithIsolate::NewString(this as *mut TestWithIsolate, c"import './cycle_two.js'".as_ptr());
             let origin1 = ModuleOrigin(
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"cycle_one.js".as_ptr(),
-                    ),
-                ),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"cycle_one.js".as_ptr(),
+                )),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
             );
             let mut source1 = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 source_text1,
@@ -5661,34 +4979,26 @@ impl ModuleTest_IsGraphAsyncTopLevelAwait_Test {
             );
             let _source1 = rt::guard(&raw mut source1);
             let cycle_one_module = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw mut source1,
                 ScriptCompiler::kNoCompileOptions,
                 ScriptCompiler::kNoCacheNoReason,
             ));
             PersistentBase::<Module>::v8_Reset_Isolate_ptr_T_465_379b9(
                 cycle_one_module_global.p() as *mut PersistentBase<Module>,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw const cycle_one_module,
             );
-            let source_text2 = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            let source_text2 = TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"import './cycle_one.js'\nimport './async_leaf.js'".as_ptr(),
             );
             let origin2 = ModuleOrigin(
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"cycle_two.js".as_ptr(),
-                    ),
-                ),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"cycle_two.js".as_ptr(),
+                )),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
             );
             let mut source2 = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 source_text2,
@@ -5698,21 +5008,17 @@ impl ModuleTest_IsGraphAsyncTopLevelAwait_Test {
             );
             let _source2 = rt::guard(&raw mut source2);
             let cycle_two_module = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw mut source2,
                 ScriptCompiler::kNoCompileOptions,
                 ScriptCompiler::kNoCacheNoReason,
             ));
             PersistentBase::<Module>::v8_Reset_Isolate_ptr_T_465_379b9(
                 cycle_two_module_global.p() as *mut PersistentBase<Module>,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw const cycle_two_module,
             );
-            rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(Local::<Module>::op_arrow(&raw const cycle_one_module), WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>), Some(ResolveCallbackForIsGraphAsyncTopLevelAwait_plain), None)), V8_Fatal, c"cycle_one_module ->InstantiateModule(context(), ResolveCallbackForIsGraphAsyncTopLevelAwait) .FromJust()");
+            rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(Local::<Module>::op_arrow(&raw const cycle_one_module), WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<TestWithIsolate>), Some(ResolveCallbackForIsGraphAsyncTopLevelAwait_plain), None)), V8_Fatal, c"cycle_one_module ->InstantiateModule(context(), ResolveCallbackForIsGraphAsyncTopLevelAwait) .FromJust()");
             rt::check!(
                 Module::IsGraphAsync(Local::<Module>::op_arrow(&raw const cycle_one_module)),
                 V8_Fatal,
@@ -5737,11 +5043,11 @@ pub static ModuleTest_IsGraphAsyncTopLevelAwait_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_ModuleTest_IsGraphAsyncTopLevelAwait_Test_test_info_() {
     *ModuleTest_IsGraphAsyncTopLevelAwait_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_def0);
-            string::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"IsGraphAsyncTopLevelAwait".as_ptr(),
@@ -5751,7 +5057,7 @@ pub unsafe fn start_ModuleTest_IsGraphAsyncTopLevelAwait_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -5763,11 +5069,11 @@ pub unsafe fn start_ModuleTest_IsGraphAsyncTopLevelAwait_Test_test_info_() {
                     t_2.live()
                 },
                 GetTypeId_TestWithContext(),
-                SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                     c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                     1115,
                 ),
-                SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                     c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                     1115,
                 ),
@@ -5784,9 +5090,7 @@ pub unsafe fn start_ModuleTest_IsGraphAsyncTopLevelAwait_Test_test_info_() {
 impl ModuleTest_IsGraphAsyncTopLevelAwait_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -5821,7 +5125,7 @@ pub unsafe fn ResolveSourceReturnObject_plain(p0: usize, p1: usize, p2: usize, p
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleTest_IsGraphAsyncImportSource_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -5856,9 +5160,7 @@ pub static ModuleTest_IsGraphAsyncImportSource_Test_VTABLE: rt::Const<(
 impl ModuleTest_IsGraphAsyncImportSource_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ModuleTest_IsGraphAsyncImportSource_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -5867,18 +5169,13 @@ impl ModuleTest_IsGraphAsyncImportSource_Test {
         rt::local!(f, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(f, &raw mut (*v8_flags.p()).js_source_phase_imports, true);
         let _f = rt::guard(f);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         // Check that v8::Module::IsGraphAsync() returns false for source
         // phase imports.
 
-        let url = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"www.google.com".as_ptr(),
-        );
-        let source_text = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let url = TestWithIsolate::NewString(this as *mut TestWithIsolate, c"www.google.com".as_ptr());
+        let source_text = TestWithIsolate::NewString(
+            this as *mut TestWithIsolate,
             c"import source modSource from 'my-mod';".as_ptr(),
         );
         rt::local!(origin, ScriptOrigin);
@@ -5903,16 +5200,14 @@ impl ModuleTest_IsGraphAsyncImportSource_Test {
         );
         let _source = rt::guard(&raw mut source);
         let module = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             &raw mut source,
             ScriptCompiler::kNoCompileOptions,
             ScriptCompiler::kNoCacheNoReason,
         ));
         rt::check!(!*resolve_source_return_object_invoked.p(), V8_Fatal, c"!resolve_source_return_object_invoked");
         // There is no evaluation phase import.
-        rt::check!(Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(Local::<Module>::op_arrow(&raw const module), WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>), ModuleTest_IsGraphAsyncImportSource_Test_TestBody_Lambda::to_fn(&ModuleTest_IsGraphAsyncImportSource_Test_TestBody_Lambda { _empty: 0 }), Some(ResolveSourceReturnObject_plain)).v8_IsJust_const_90e4f(), V8_Fatal, c"module ->InstantiateModule( context(), [](Local<Context> context, Local<String> specifier, Local<FixedArray> import_attributes, Local<Module> referrer) -> MaybeLocal<Module> { UNREACHABLE(); }, ResolveSourceReturnObject) .IsJust()");
+        rt::check!(Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(Local::<Module>::op_arrow(&raw const module), WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<TestWithIsolate>), ModuleTest_IsGraphAsyncImportSource_Test_TestBody_Lambda::to_fn(&ModuleTest_IsGraphAsyncImportSource_Test_TestBody_Lambda { _empty: 0 }), Some(ResolveSourceReturnObject_plain)).v8_IsJust_const_90e4f(), V8_Fatal, c"module ->InstantiateModule( context(), [](Local<Context> context, Local<String> specifier, Local<FixedArray> import_attributes, Local<Module> referrer) -> MaybeLocal<Module> { UNREACHABLE(); }, ResolveSourceReturnObject) .IsJust()");
         rt::check!(*resolve_source_return_object_invoked.p(), V8_Fatal, c"resolve_source_return_object_invoked");
         // IsGraphAsync should return false
         let _cmp = CmpEQImpl_bool_bool(Module::IsGraphAsync(Local::<Module>::op_arrow(&raw const module)), false);
@@ -5925,11 +5220,11 @@ pub static ModuleTest_IsGraphAsyncImportSource_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_ModuleTest_IsGraphAsyncImportSource_Test_test_info_() {
     *ModuleTest_IsGraphAsyncImportSource_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_8dca);
-            string::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"IsGraphAsyncImportSource".as_ptr(),
@@ -5939,7 +5234,7 @@ pub unsafe fn start_ModuleTest_IsGraphAsyncImportSource_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -5951,11 +5246,11 @@ pub unsafe fn start_ModuleTest_IsGraphAsyncImportSource_Test_test_info_() {
                     t_2.live()
                 },
                 GetTypeId_TestWithContext(),
-                SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                     c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                     1239,
                 ),
-                SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                     c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                     1239,
                 ),
@@ -5972,9 +5267,7 @@ pub unsafe fn start_ModuleTest_IsGraphAsyncImportSource_Test_test_info_() {
 impl ModuleTest_IsGraphAsyncImportSource_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -6023,7 +5316,7 @@ pub struct ModuleTest_IsGraphAsyncImportSource_Test_TestBody_Lambda {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleTest_ResetGraphWithSourcePhaseImport_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -6059,9 +5352,7 @@ pub static ModuleTest_ResetGraphWithSourcePhaseImport_Test_VTABLE: rt::Const<(
 impl ModuleTest_ResetGraphWithSourcePhaseImport_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ModuleTest_ResetGraphWithSourcePhaseImport_Test_VTABLE.0.0.slots as *const rt::Table;
         // Regression test: ResetGraph must handle source phase imports that store a
@@ -6073,18 +5364,13 @@ impl ModuleTest_ResetGraphWithSourcePhaseImport_Test {
         rt::local!(f, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(f, &raw mut (*v8_flags.p()).js_source_phase_imports, true);
         let _f = rt::guard(f);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         // A module with both a source phase import and an evaluation phase import.
         // The evaluation phase import will fail to resolve, triggering ResetGraph
         // which must safely skip the source phase entry.
-        let url = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"www.google.com".as_ptr(),
-        );
-        let source_text = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let url = TestWithIsolate::NewString(this as *mut TestWithIsolate, c"www.google.com".as_ptr());
+        let source_text = TestWithIsolate::NewString(
+            this as *mut TestWithIsolate,
             c"import source modSource from 'source-mod';import val from 'eval-mod';".as_ptr(),
         );
         rt::local!(origin, ScriptOrigin);
@@ -6109,9 +5395,7 @@ impl ModuleTest_ResetGraphWithSourcePhaseImport_Test {
         );
         let _source = rt::guard(&raw mut source);
         let module = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             &raw mut source,
             ScriptCompiler::kNoCompileOptions,
             ScriptCompiler::kNoCacheNoReason,
@@ -6121,7 +5405,7 @@ impl ModuleTest_ResetGraphWithSourcePhaseImport_Test {
         // ResetGraph then walks requested_modules which contains that plain Object.
         // Fail to resolve the evaluation phase import.
         // Return a plain Object for the source phase import.
-        rt::check!(Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(Local::<Module>::op_arrow(&raw const module), WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>), local_ModuleTest_ResetGraphWithSourcePhaseImport_Test_TestBody_Lambda_1302_3c7be::to_fn(&local_ModuleTest_ResetGraphWithSourcePhaseImport_Test_TestBody_Lambda_1302_3c7be { _empty: 0 }), local_ModuleTest_ResetGraphWithSourcePhaseImport_Test_TestBody_Lambda_1302_f74b0::to_fn(&local_ModuleTest_ResetGraphWithSourcePhaseImport_Test_TestBody_Lambda_1302_f74b0 { _empty: 0 })).v8_IsNothing_const_179c1(), V8_Fatal, c"module ->InstantiateModule( context(), [](Local<Context> context, Local<String> specifier, Local<FixedArray> import_attributes, Local<Module> referrer) -> MaybeLocal<Module> { return {}; }, [](Local<Context> context, Local<String> specifier, Local<FixedArray> import_attributes, Local<Module> referrer) -> MaybeLocal<Object> { return Object::New(Isolate::GetCurrent()); }) .IsNothing()");
+        rt::check!(Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(Local::<Module>::op_arrow(&raw const module), WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<TestWithIsolate>), local_ModuleTest_ResetGraphWithSourcePhaseImport_Test_TestBody_Lambda_1302_3c7be::to_fn(&local_ModuleTest_ResetGraphWithSourcePhaseImport_Test_TestBody_Lambda_1302_3c7be { _empty: 0 }), local_ModuleTest_ResetGraphWithSourcePhaseImport_Test_TestBody_Lambda_1302_f74b0::to_fn(&local_ModuleTest_ResetGraphWithSourcePhaseImport_Test_TestBody_Lambda_1302_f74b0 { _empty: 0 })).v8_IsNothing_const_179c1(), V8_Fatal, c"module ->InstantiateModule( context(), [](Local<Context> context, Local<String> specifier, Local<FixedArray> import_attributes, Local<Module> referrer) -> MaybeLocal<Module> { return {}; }, [](Local<Context> context, Local<String> specifier, Local<FixedArray> import_attributes, Local<Module> referrer) -> MaybeLocal<Object> { return Object::New(Isolate::GetCurrent()); }) .IsNothing()");
         // Module should be back to unlinked after the failed instantiation.
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(
             Module::GetStatus(Local::<Module>::op_arrow(&raw const module)),
@@ -6135,11 +5419,11 @@ pub static ModuleTest_ResetGraphWithSourcePhaseImport_Test_test_info_: rt::Late<
 
 pub unsafe fn start_ModuleTest_ResetGraphWithSourcePhaseImport_Test_test_info_() {
     *ModuleTest_ResetGraphWithSourcePhaseImport_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4cff_d4cff);
-        string::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ResetGraphWithSourcePhaseImport".as_ptr(),
@@ -6149,7 +5433,7 @@ pub unsafe fn start_ModuleTest_ResetGraphWithSourcePhaseImport_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6161,11 +5445,11 @@ pub unsafe fn start_ModuleTest_ResetGraphWithSourcePhaseImport_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 1279,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 1279,
             ),
@@ -6182,9 +5466,7 @@ pub unsafe fn start_ModuleTest_ResetGraphWithSourcePhaseImport_Test_test_info_()
 impl ModuleTest_ResetGraphWithSourcePhaseImport_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -6281,7 +5563,7 @@ pub struct local_ModuleTest_ResetGraphWithSourcePhaseImport_Test_TestBody_Lambda
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleTest_HasTopLevelAwait_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -6315,32 +5597,22 @@ pub static ModuleTest_HasTopLevelAwait_Test_VTABLE: rt::Const<(rt::VTable<Module
 impl ModuleTest_HasTopLevelAwait_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ModuleTest_HasTopLevelAwait_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         {
-            let source_text = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"await notExecuted();".as_ptr(),
-            );
+            let source_text =
+                TestWithIsolate::NewString(this as *mut TestWithIsolate, c"await notExecuted();".as_ptr());
             let origin = ModuleOrigin(
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"async_leaf.js".as_ptr(),
-                    ),
-                ),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"async_leaf.js".as_ptr(),
+                )),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
             );
             let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 source_text,
@@ -6350,9 +5622,7 @@ impl ModuleTest_HasTopLevelAwait_Test {
             );
             let _source = rt::guard(&raw mut source);
             let async_leaf_module = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw mut source,
                 ScriptCompiler::kNoCompileOptions,
                 ScriptCompiler::kNoCacheNoReason,
@@ -6364,20 +5634,13 @@ impl ModuleTest_HasTopLevelAwait_Test {
             );
         }
         {
-            let source_text = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"notExecuted();".as_ptr(),
-            );
+            let source_text = TestWithIsolate::NewString(this as *mut TestWithIsolate, c"notExecuted();".as_ptr());
             let origin = ModuleOrigin(
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"sync_leaf.js".as_ptr(),
-                    ),
-                ),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"sync_leaf.js".as_ptr(),
+                )),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
             );
             let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 source_text,
@@ -6387,9 +5650,7 @@ impl ModuleTest_HasTopLevelAwait_Test {
             );
             let _source_2 = rt::guard(&raw mut source);
             let sync_leaf_module = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw mut source,
                 ScriptCompiler::kNoCompileOptions,
                 ScriptCompiler::kNoCacheNoReason,
@@ -6407,11 +5668,11 @@ pub static ModuleTest_HasTopLevelAwait_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_ModuleTest_HasTopLevelAwait_Test_test_info_() {
     *ModuleTest_HasTopLevelAwait_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1316);
-        string::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"HasTopLevelAwait".as_ptr(),
@@ -6421,7 +5682,7 @@ pub unsafe fn start_ModuleTest_HasTopLevelAwait_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6433,11 +5694,11 @@ pub unsafe fn start_ModuleTest_HasTopLevelAwait_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 1323,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 1323,
             ),
@@ -6455,16 +5716,14 @@ pub unsafe fn start_ModuleTest_HasTopLevelAwait_Test_test_info_() {
 impl ModuleTest_HasTopLevelAwait_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleTest_AsyncEvaluatingInEvaluateEntryPoint_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -6500,9 +5759,7 @@ pub static ModuleTest_AsyncEvaluatingInEvaluateEntryPoint_Test_VTABLE: rt::Const
 impl ModuleTest_AsyncEvaluatingInEvaluateEntryPoint_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ModuleTest_AsyncEvaluatingInEvaluateEntryPoint_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -6511,25 +5768,16 @@ impl ModuleTest_AsyncEvaluatingInEvaluateEntryPoint_Test {
         // This test relies on v8::Module::Evaluate _not_ performing a microtask
         // checkpoint.
         Isolate::SetMicrotasksPolicy(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             microtasks_policy::kExplicit,
         );
-        let source_text = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"await 0;".as_ptr(),
-        );
+        let source_text = TestWithIsolate::NewString(this as *mut TestWithIsolate, c"await 0;".as_ptr());
         let origin = ModuleOrigin(
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    c"async_leaf.js".as_ptr(),
-                ),
-            ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
+                c"async_leaf.js".as_ptr(),
+            )),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
         );
         let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             source_text,
@@ -6539,9 +5787,7 @@ impl ModuleTest_AsyncEvaluatingInEvaluateEntryPoint_Test {
         );
         let _source = rt::guard(&raw mut source);
         let async_leaf_module = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             &raw mut source,
             ScriptCompiler::kNoCompileOptions,
             ScriptCompiler::kNoCacheNoReason,
@@ -6554,10 +5800,8 @@ impl ModuleTest_AsyncEvaluatingInEvaluateEntryPoint_Test {
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(
                 Local::<Module>::op_arrow(&raw const async_leaf_module),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
                 Some(CompileSpecifierAsModuleResolveCallback_plain),
                 None
@@ -6573,10 +5817,8 @@ impl ModuleTest_AsyncEvaluatingInEvaluateEntryPoint_Test {
         let promise1 =
             Local::<Promise>::v8_Cast_T_416_3c565(MaybeLocal::<Promise>::ToLocalChecked(&mut Module::Evaluate(
                 Local::<Module>::op_arrow(&raw const async_leaf_module),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
             )));
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(
@@ -6587,17 +5829,13 @@ impl ModuleTest_AsyncEvaluatingInEvaluateEntryPoint_Test {
         let promise2 =
             Local::<Promise>::v8_Cast_T_416_3c565(MaybeLocal::<Promise>::ToLocalChecked(&mut Module::Evaluate(
                 Local::<Module>::op_arrow(&raw const async_leaf_module),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
             )));
         let _cmp = base_CmpEQImpl_T_T_424_b8453::<Promise, Promise>(&raw const promise1, &raw const promise2);
         rt::check!(_cmp, V8_Fatal, c"promise1 == promise2");
-        Isolate::PerformMicrotaskCheckpoint(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        Isolate::PerformMicrotaskCheckpoint(TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(
             Promise::kFulfilled,
             Promise::State(Local::<Promise>::op_arrow(&raw const promise1)),
@@ -6610,11 +5848,11 @@ pub static ModuleTest_AsyncEvaluatingInEvaluateEntryPoint_Test_test_info_: rt::L
 
 pub unsafe fn start_ModuleTest_AsyncEvaluatingInEvaluateEntryPoint_Test_test_info_() {
     *ModuleTest_AsyncEvaluatingInEvaluateEntryPoint_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_759c_6759c);
-        string::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncEvaluatingInEvaluateEntryPoint".as_ptr(),
@@ -6624,7 +5862,7 @@ pub unsafe fn start_ModuleTest_AsyncEvaluatingInEvaluateEntryPoint_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6636,11 +5874,11 @@ pub unsafe fn start_ModuleTest_AsyncEvaluatingInEvaluateEntryPoint_Test_test_inf
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 1344,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 1344,
             ),
@@ -6657,9 +5895,7 @@ pub unsafe fn start_ModuleTest_AsyncEvaluatingInEvaluateEntryPoint_Test_test_inf
 impl ModuleTest_AsyncEvaluatingInEvaluateEntryPoint_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -6703,7 +5939,7 @@ pub unsafe fn ResolveSourceByIndexUnreachableCallback_plain(p0: usize, p1: usize
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleTest_ModuleInstantiationByIndex_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -6738,41 +5974,28 @@ pub static ModuleTest_ModuleInstantiationByIndex_Test_VTABLE: rt::Const<(
 impl ModuleTest_ModuleInstantiationByIndex_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ModuleTest_ModuleInstantiationByIndex_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
         let module: Local<Module>;
         {
-            let source_text = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            let source_text = TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"import { x } from './dep1.js';\nexport { y } from './dep2.js';\nexport const z = x;\n".as_ptr(),
             );
             let origin = ModuleOrigin(
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"main.js".as_ptr(),
-                    ),
-                ),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"main.js".as_ptr(),
+                )),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
             );
             let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 source_text,
@@ -6782,9 +6005,7 @@ impl ModuleTest_ModuleInstantiationByIndex_Test {
             );
             let _source = rt::guard(&raw mut source);
             module = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw mut source,
                 ScriptCompiler::kNoCompileOptions,
                 ScriptCompiler::kNoCacheNoReason,
@@ -6805,8 +6026,8 @@ impl ModuleTest_ModuleInstantiationByIndex_Test {
                 .v8_As_const_432_fa655::<ModuleRequest>();
             rt::check!(
                 Value::StrictEquals(
-                    Local::<String_>::op_arrow(&WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    Local::<String_>::op_arrow(&TestWithIsolate::NewString(
+                        this as *mut TestWithIsolate,
                         c"./dep1.js".as_ptr()
                     )) as *const Value,
                     Local::<Value>::new_T_373::<String_>(ModuleRequest::GetSpecifier(
@@ -6820,8 +6041,8 @@ impl ModuleTest_ModuleInstantiationByIndex_Test {
                 .v8_As_const_432_fa655::<ModuleRequest>();
             rt::check!(
                 Value::StrictEquals(
-                    Local::<String_>::op_arrow(&WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    Local::<String_>::op_arrow(&TestWithIsolate::NewString(
+                        this as *mut TestWithIsolate,
                         c"./dep2.js".as_ptr()
                     )) as *const Value,
                     Local::<Value>::new_T_373::<String_>(ModuleRequest::GetSpecifier(
@@ -6834,20 +6055,14 @@ impl ModuleTest_ModuleInstantiationByIndex_Test {
         }
         // Create dependency modules to be resolved by index
         {
-            let source_text = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"export const x = 42;".as_ptr(),
-            );
+            let source_text =
+                TestWithIsolate::NewString(this as *mut TestWithIsolate, c"export const x = 42;".as_ptr());
             let origin = ModuleOrigin(
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"dep1.js".as_ptr(),
-                    ),
-                ),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"dep1.js".as_ptr(),
+                )),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
             );
             let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 source_text,
@@ -6857,36 +6072,26 @@ impl ModuleTest_ModuleInstantiationByIndex_Test {
             );
             let _source_2 = rt::guard(&raw mut source);
             let mut dep1 = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw mut source,
                 ScriptCompiler::kNoCompileOptions,
                 ScriptCompiler::kNoCacheNoReason,
             ));
             vector_Global_Module::emplace_back_Isolate_ptr_ref_T_1091(
                 index_modules_global.p(),
-                &mut WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                &mut TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw mut dep1,
             );
         }
         {
-            let source_text = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"export const y = 24;".as_ptr(),
-            );
+            let source_text =
+                TestWithIsolate::NewString(this as *mut TestWithIsolate, c"export const y = 24;".as_ptr());
             let origin = ModuleOrigin(
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"dep2.js".as_ptr(),
-                    ),
-                ),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"dep2.js".as_ptr(),
+                )),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
             );
             let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 source_text,
@@ -6896,23 +6101,19 @@ impl ModuleTest_ModuleInstantiationByIndex_Test {
             );
             let _source_3 = rt::guard(&raw mut source);
             let mut dep2 = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw mut source,
                 ScriptCompiler::kNoCompileOptions,
                 ScriptCompiler::kNoCacheNoReason,
             ));
             vector_Global_Module::emplace_back_Isolate_ptr_ref_T_1091(
                 index_modules_global.p(),
-                &mut WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                &mut TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw mut dep2,
             );
         }
         // Instantiate using index-based callback
-        rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_eb3c7(Local::<Module>::op_arrow(&raw const module), WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>), Some(ResolveModuleByIndexCallback_plain), Some(ResolveSourceByIndexUnreachableCallback_plain))), V8_Fatal, c"module ->InstantiateModule(context(), ResolveModuleByIndexCallback, ResolveSourceByIndexUnreachableCallback) .FromJust()");
+        rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_eb3c7(Local::<Module>::op_arrow(&raw const module), WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<TestWithIsolate>), Some(ResolveModuleByIndexCallback_plain), Some(ResolveSourceByIndexUnreachableCallback_plain))), V8_Fatal, c"module ->InstantiateModule(context(), ResolveModuleByIndexCallback, ResolveSourceByIndexUnreachableCallback) .FromJust()");
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(
             Module::kInstantiated,
             Module::GetStatus(Local::<Module>::op_arrow(&raw const module)),
@@ -6921,9 +6122,9 @@ impl ModuleTest_ModuleInstantiationByIndex_Test {
         // Verify evaluation works
         let mut result = MaybeLocal::<Value>::new_T_747::<Promise>(Module::Evaluate(
             Local::<Module>::op_arrow(&raw const module),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(
             Module::kEvaluated,
@@ -6950,23 +6151,17 @@ impl ModuleTest_ModuleInstantiationByIndex_Test {
                             )
                             .v8_As_const_432_fa655::<Object>(),
                         ),
-                        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                            WithDefaultPlatformMixin<Test>,
-                        >(
-                            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                        WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                            this as *const WithContextMixin<TestWithIsolate>,
                         ),
-                        Local::<Value>::new_T_373::<String_>(
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                c"z".as_ptr(),
-                            ),
-                        ),
+                        Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                            this as *mut TestWithIsolate,
+                            c"z".as_ptr(),
+                        )),
                     ),
                 )),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
             )),
         );
@@ -6983,23 +6178,17 @@ impl ModuleTest_ModuleInstantiationByIndex_Test {
                             )
                             .v8_As_const_432_fa655::<Object>(),
                         ),
-                        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                            WithDefaultPlatformMixin<Test>,
-                        >(
-                            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                        WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                            this as *const WithContextMixin<TestWithIsolate>,
                         ),
-                        Local::<Value>::new_T_373::<String_>(
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                c"y".as_ptr(),
-                            ),
-                        ),
+                        Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                            this as *mut TestWithIsolate,
+                            c"y".as_ptr(),
+                        )),
                     ),
                 )),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
             )),
         );
@@ -7019,11 +6208,11 @@ pub static ModuleTest_ModuleInstantiationByIndex_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_ModuleTest_ModuleInstantiationByIndex_Test_test_info_() {
     *ModuleTest_ModuleInstantiationByIndex_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cc99);
-        string::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ModuleInstantiationByIndex".as_ptr(),
@@ -7033,7 +6222,7 @@ pub unsafe fn start_ModuleTest_ModuleInstantiationByIndex_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7045,11 +6234,11 @@ pub unsafe fn start_ModuleTest_ModuleInstantiationByIndex_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 1389,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 1389,
             ),
@@ -7066,9 +6255,7 @@ pub unsafe fn start_ModuleTest_ModuleInstantiationByIndex_Test_test_info_() {
 impl ModuleTest_ModuleInstantiationByIndex_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -7082,10 +6269,10 @@ pub unsafe fn ResolveModuleByIndexFailureCallback(
     rt::check!(!*resolve_module_by_index_failure_called.p(), V8_Fatal, c"!resolve_module_by_index_failure_called");
     *resolve_module_by_index_failure_called.p() = true;
     let isolate = Isolate::GetCurrent();
-    let mut message = rt::room!(string);
+    let mut message = rt::room!(basic_string<i8>);
     {
-        rt::temp!(t_2, string);
-        rt::temp!(t_1, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_1, basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8_3740(t_1.p(), c"module ".as_ptr(), {
             to_string_usize(t_2.p(), module_request_index);
             t_2.live()
@@ -7101,7 +6288,7 @@ pub unsafe fn ResolveModuleByIndexFailureCallback(
         isolate,
         Local::<Value>::new_T_373::<String_>(MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
             isolate,
-            string::__Cr_c_str_const_e0295(&raw const message),
+            <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const message),
             new_string_type::kNormal,
             -1,
         ))),
@@ -7116,7 +6303,7 @@ pub unsafe fn ResolveModuleByIndexFailureCallback_plain(p0: usize, p1: usize, p2
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleTest_ModuleInstantiationByIndexFailure_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -7152,41 +6339,28 @@ pub static ModuleTest_ModuleInstantiationByIndexFailure_Test_VTABLE: rt::Const<(
 impl ModuleTest_ModuleInstantiationByIndexFailure_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ModuleTest_ModuleInstantiationByIndexFailure_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
         let module: Local<Module>;
         {
-            let source_text = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            let source_text = TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"import './dep1.js';\nimport './dep2.js';\nimport './dep3.js';".as_ptr(),
             );
             let origin = ModuleOrigin(
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"main.js".as_ptr(),
-                    ),
-                ),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"main.js".as_ptr(),
+                )),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
             );
             let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 source_text,
@@ -7196,9 +6370,7 @@ impl ModuleTest_ModuleInstantiationByIndexFailure_Test {
             );
             let _source = rt::guard(&raw mut source);
             module = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw mut source,
                 ScriptCompiler::kNoCompileOptions,
                 ScriptCompiler::kNoCacheNoReason,
@@ -7218,24 +6390,17 @@ impl ModuleTest_ModuleInstantiationByIndexFailure_Test {
         // Instantiation should fail and the callback should only be called once.
         {
             rt::local!(inner_try_catch, TryCatch);
-            TryCatch::ctor(
-                inner_try_catch,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            TryCatch::ctor(inner_try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _inner_try_catch = rt::guard(inner_try_catch);
-            rt::check!(Module::v8_InstantiateModule_Local_Context_fn_fn_eb3c7(Local::<Module>::op_arrow(&raw const module), WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>), Some(ResolveModuleByIndexFailureCallback_plain), Some(ResolveSourceByIndexUnreachableCallback_plain)).v8_IsNothing_const_179c1(), V8_Fatal, c"module ->InstantiateModule(context(), ResolveModuleByIndexFailureCallback, ResolveSourceByIndexUnreachableCallback) .IsNothing()");
+            rt::check!(Module::v8_InstantiateModule_Local_Context_fn_fn_eb3c7(Local::<Module>::op_arrow(&raw const module), WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<TestWithIsolate>), Some(ResolveModuleByIndexFailureCallback_plain), Some(ResolveSourceByIndexUnreachableCallback_plain)).v8_IsNothing_const_179c1(), V8_Fatal, c"module ->InstantiateModule(context(), ResolveModuleByIndexFailureCallback, ResolveSourceByIndexUnreachableCallback) .IsNothing()");
             rt::check!(TryCatch::HasCaught(inner_try_catch), V8_Fatal, c"inner_try_catch.HasCaught()");
             rt::check!(
                 Value::StrictEquals(
                     Local::<Value>::op_arrow(&TryCatch::Exception(inner_try_catch)),
-                    Local::<Value>::new_T_373::<String_>(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            c"module 0 not found".as_ptr()
-                        )
-                    )
+                    Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                        this as *mut TestWithIsolate,
+                        c"module 0 not found".as_ptr()
+                    ))
                 ),
                 V8_Fatal,
                 c"inner_try_catch.Exception()->StrictEquals( NewString(\"module 0 not found\"))"
@@ -7255,11 +6420,11 @@ pub static ModuleTest_ModuleInstantiationByIndexFailure_Test_test_info_: rt::Lat
 
 pub unsafe fn start_ModuleTest_ModuleInstantiationByIndexFailure_Test_test_info_() {
     *ModuleTest_ModuleInstantiationByIndexFailure_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fda5);
-        string::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ModuleInstantiationByIndexFailure".as_ptr(),
@@ -7269,7 +6434,7 @@ pub unsafe fn start_ModuleTest_ModuleInstantiationByIndexFailure_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7281,11 +6446,11 @@ pub unsafe fn start_ModuleTest_ModuleInstantiationByIndexFailure_Test_test_info_
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 1486,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 1486,
             ),
@@ -7302,9 +6467,7 @@ pub unsafe fn start_ModuleTest_ModuleInstantiationByIndexFailure_Test_test_info_
 impl ModuleTest_ModuleInstantiationByIndexFailure_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -7318,10 +6481,10 @@ pub unsafe fn ResolveSourceByIndexFailureCallback(
     rt::check!(!*resolve_source_by_index_failure_called.p(), V8_Fatal, c"!resolve_source_by_index_failure_called");
     *resolve_source_by_index_failure_called.p() = true;
     let isolate = Isolate::GetCurrent();
-    let mut message = rt::room!(string);
+    let mut message = rt::room!(basic_string<i8>);
     {
-        rt::temp!(t_2, string);
-        rt::temp!(t_1, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_1, basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8_3740(t_1.p(), c"module source ".as_ptr(), {
             to_string_usize(t_2.p(), module_request_index);
             t_2.live()
@@ -7337,7 +6500,7 @@ pub unsafe fn ResolveSourceByIndexFailureCallback(
         isolate,
         Local::<Value>::new_T_373::<String_>(MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
             isolate,
-            string::__Cr_c_str_const_e0295(&raw const message),
+            <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const message),
             new_string_type::kNormal,
             -1,
         ))),
@@ -7364,7 +6527,7 @@ pub unsafe fn ResolveModuleByIndexUnreachableCallback_plain(p0: usize, p1: usize
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleTest_ModuleInstantiationByIndexWithSourceFaliure_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -7401,9 +6564,7 @@ pub static ModuleTest_ModuleInstantiationByIndexWithSourceFaliure_Test_VTABLE: r
 impl ModuleTest_ModuleInstantiationByIndexWithSourceFaliure_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ModuleTest_ModuleInstantiationByIndexWithSourceFaliure_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -7411,33 +6572,22 @@ impl ModuleTest_ModuleInstantiationByIndexWithSourceFaliure_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let prev_import_attributes = (*v8_flags.p()).js_source_phase_imports.to_bool();
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).js_source_phase_imports, true);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
         let module: Local<Module>;
         {
-            let source_text = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            let source_text = TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"import source mod from './foo.wasm;'\nexport { mod };\n".as_ptr(),
             );
             let origin = ModuleOrigin(
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"main.js".as_ptr(),
-                    ),
-                ),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"main.js".as_ptr(),
+                )),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
             );
             let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 source_text,
@@ -7447,9 +6597,7 @@ impl ModuleTest_ModuleInstantiationByIndexWithSourceFaliure_Test {
             );
             let _source = rt::guard(&raw mut source);
             module = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw mut source,
                 ScriptCompiler::kNoCompileOptions,
                 ScriptCompiler::kNoCacheNoReason,
@@ -7469,24 +6617,17 @@ impl ModuleTest_ModuleInstantiationByIndexWithSourceFaliure_Test {
         // Instantiation should fail and the callback should only be called once.
         {
             rt::local!(inner_try_catch, TryCatch);
-            TryCatch::ctor(
-                inner_try_catch,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            TryCatch::ctor(inner_try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _inner_try_catch = rt::guard(inner_try_catch);
-            rt::check!(Module::v8_InstantiateModule_Local_Context_fn_fn_eb3c7(Local::<Module>::op_arrow(&raw const module), WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>), Some(ResolveModuleByIndexUnreachableCallback_plain), Some(ResolveSourceByIndexFailureCallback_plain)).v8_IsNothing_const_179c1(), V8_Fatal, c"module ->InstantiateModule(context(), ResolveModuleByIndexUnreachableCallback, ResolveSourceByIndexFailureCallback) .IsNothing()");
+            rt::check!(Module::v8_InstantiateModule_Local_Context_fn_fn_eb3c7(Local::<Module>::op_arrow(&raw const module), WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<TestWithIsolate>), Some(ResolveModuleByIndexUnreachableCallback_plain), Some(ResolveSourceByIndexFailureCallback_plain)).v8_IsNothing_const_179c1(), V8_Fatal, c"module ->InstantiateModule(context(), ResolveModuleByIndexUnreachableCallback, ResolveSourceByIndexFailureCallback) .IsNothing()");
             rt::check!(TryCatch::HasCaught(inner_try_catch), V8_Fatal, c"inner_try_catch.HasCaught()");
             rt::check!(
                 Value::StrictEquals(
                     Local::<Value>::op_arrow(&TryCatch::Exception(inner_try_catch)),
-                    Local::<Value>::new_T_373::<String_>(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            c"module source 0 not found".as_ptr()
-                        )
-                    )
+                    Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                        this as *mut TestWithIsolate,
+                        c"module source 0 not found".as_ptr()
+                    ))
                 ),
                 V8_Fatal,
                 c"inner_try_catch.Exception()->StrictEquals( NewString(\"module source 0 not found\"))"
@@ -7508,11 +6649,11 @@ pub static ModuleTest_ModuleInstantiationByIndexWithSourceFaliure_Test_test_info
 
 pub unsafe fn start_ModuleTest_ModuleInstantiationByIndexWithSourceFaliure_Test_test_info_() {
     *ModuleTest_ModuleInstantiationByIndexWithSourceFaliure_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7fc9);
-        string::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ModuleInstantiationByIndexWithSourceFaliure".as_ptr(),
@@ -7522,7 +6663,7 @@ pub unsafe fn start_ModuleTest_ModuleInstantiationByIndexWithSourceFaliure_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7534,11 +6675,11 @@ pub unsafe fn start_ModuleTest_ModuleInstantiationByIndexWithSourceFaliure_Test_
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 1543,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 1543,
             ),
@@ -7557,9 +6698,7 @@ pub unsafe fn start_ModuleTest_ModuleInstantiationByIndexWithSourceFaliure_Test_
 impl ModuleTest_ModuleInstantiationByIndexWithSourceFaliure_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -7595,7 +6734,7 @@ pub unsafe fn ResolveSourceByIndexCallback_plain(p0: usize, p1: usize, p2: usize
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleTest_ModuleInstantiationByIndexWithSource_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -7631,9 +6770,7 @@ pub static ModuleTest_ModuleInstantiationByIndexWithSource_Test_VTABLE: rt::Cons
 impl ModuleTest_ModuleInstantiationByIndexWithSource_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ModuleTest_ModuleInstantiationByIndexWithSource_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -7641,33 +6778,22 @@ impl ModuleTest_ModuleInstantiationByIndexWithSource_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let prev_import_attributes = (*v8_flags.p()).js_source_phase_imports.to_bool();
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).js_source_phase_imports, true);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
         let module: Local<Module>;
         {
-            let source_text = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            let source_text = TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"import source mod from './foo.wasm';\nexport { mod };\n".as_ptr(),
             );
             let origin = ModuleOrigin(
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"main.js".as_ptr(),
-                    ),
-                ),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"main.js".as_ptr(),
+                )),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
             );
             let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
                 source_text,
@@ -7677,9 +6803,7 @@ impl ModuleTest_ModuleInstantiationByIndexWithSource_Test {
             );
             let _source = rt::guard(&raw mut source);
             module = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw mut source,
                 ScriptCompiler::kNoCompileOptions,
                 ScriptCompiler::kNoCacheNoReason,
@@ -7699,8 +6823,8 @@ impl ModuleTest_ModuleInstantiationByIndexWithSource_Test {
                 .v8_As_const_432_fa655::<ModuleRequest>();
             rt::check!(
                 Value::StrictEquals(
-                    Local::<String_>::op_arrow(&WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    Local::<String_>::op_arrow(&TestWithIsolate::NewString(
+                        this as *mut TestWithIsolate,
                         c"./foo.wasm".as_ptr()
                     )) as *const Value,
                     Local::<Value>::new_T_373::<String_>(ModuleRequest::GetSpecifier(
@@ -7717,20 +6841,16 @@ impl ModuleTest_ModuleInstantiationByIndexWithSource_Test {
             rt::check!(_cmp, V8_Fatal, c"v8::ModuleImportPhase::kSource == module_request_0->GetPhase()");
         }
         let wasm_module = MaybeLocal::<WasmModuleObject>::ToLocalChecked(&mut WasmModuleObject::Compile(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_452_73aef::<8>(kMinimalWasmModuleBytes.p()),
         ));
         PersistentBase::<Object>::v8_Reset_Isolate_ptr_T_465_82bdb::<WasmModuleObject>(
             wasm_module_global.p() as *mut PersistentBase<Object>,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             &raw const wasm_module,
         );
         // Instantiate using index-based callback
-        rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_eb3c7(Local::<Module>::op_arrow(&raw const module), WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>), Some(ResolveModuleByIndexUnreachableCallback_plain), Some(ResolveSourceByIndexCallback_plain))), V8_Fatal, c"module ->InstantiateModule(context(), ResolveModuleByIndexUnreachableCallback, ResolveSourceByIndexCallback) .FromJust()");
+        rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_eb3c7(Local::<Module>::op_arrow(&raw const module), WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<TestWithIsolate>), Some(ResolveModuleByIndexUnreachableCallback_plain), Some(ResolveSourceByIndexCallback_plain))), V8_Fatal, c"module ->InstantiateModule(context(), ResolveModuleByIndexUnreachableCallback, ResolveSourceByIndexCallback) .FromJust()");
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(
             Module::kInstantiated,
             Module::GetStatus(Local::<Module>::op_arrow(&raw const module)),
@@ -7739,9 +6859,9 @@ impl ModuleTest_ModuleInstantiationByIndexWithSource_Test {
         // Verify evaluation works
         let mut result = MaybeLocal::<Value>::new_T_747::<Promise>(Module::Evaluate(
             Local::<Module>::op_arrow(&raw const module),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(
             Module::kEvaluated,
@@ -7764,24 +6884,20 @@ impl ModuleTest_ModuleInstantiationByIndexWithSource_Test {
                 )
                 .v8_As_const_432_fa655::<Object>(),
             ),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    c"mod".as_ptr(),
-                ),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
             ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
+                c"mod".as_ptr(),
+            )),
         ));
         rt::check!(
             Value::StrictEquals(
                 Local::<Value>::op_arrow(&raw const mod_),
                 Local::<Value>::new_T_373::<Object>(PersistentBase::<Object>::Get(
                     wasm_module_global.p() as *const PersistentBase<Object>,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                    )
+                    TestWithIsolate::isolate(this as *const TestWithIsolate)
                 ))
             ),
             V8_Fatal,
@@ -7797,11 +6913,11 @@ pub static ModuleTest_ModuleInstantiationByIndexWithSource_Test_test_info_: rt::
 
 pub unsafe fn start_ModuleTest_ModuleInstantiationByIndexWithSource_Test_test_info_() {
     *ModuleTest_ModuleInstantiationByIndexWithSource_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c9d9);
-        string::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ModuleInstantiationByIndexWithSource".as_ptr(),
@@ -7811,7 +6927,7 @@ pub unsafe fn start_ModuleTest_ModuleInstantiationByIndexWithSource_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7823,11 +6939,11 @@ pub unsafe fn start_ModuleTest_ModuleInstantiationByIndexWithSource_Test_test_in
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 1599,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 1599,
             ),
@@ -7844,16 +6960,14 @@ pub unsafe fn start_ModuleTest_ModuleInstantiationByIndexWithSource_Test_test_in
 impl ModuleTest_ModuleInstantiationByIndexWithSource_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleTest_SourceTextModuleGetResourceName_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -7889,30 +7003,18 @@ pub static ModuleTest_SourceTextModuleGetResourceName_Test_VTABLE: rt::Const<(
 impl ModuleTest_SourceTextModuleGetResourceName_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ModuleTest_SourceTextModuleGetResourceName_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
-        let resource_name = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"test-module.js".as_ptr(),
-        );
-        let source_text = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"export const x = 42;".as_ptr(),
-        );
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let resource_name = TestWithIsolate::NewString(this as *mut TestWithIsolate, c"test-module.js".as_ptr());
+        let source_text = TestWithIsolate::NewString(this as *mut TestWithIsolate, c"export const x = 42;".as_ptr());
         let origin = ModuleOrigin(
             Local::<Value>::new_T_373::<String_>(resource_name),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
         );
         let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             source_text,
@@ -7922,9 +7024,7 @@ impl ModuleTest_SourceTextModuleGetResourceName_Test {
         );
         let _source = rt::guard(&raw mut source);
         let module = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             &raw mut source,
             ScriptCompiler::kNoCompileOptions,
             ScriptCompiler::kNoCacheNoReason,
@@ -7946,10 +7046,8 @@ impl ModuleTest_SourceTextModuleGetResourceName_Test {
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_eb3c7(
                 Local::<Module>::op_arrow(&raw const module),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
                 Some(ResolveModuleByIndexUnreachableCallback_plain),
                 None
@@ -7972,9 +7070,9 @@ impl ModuleTest_SourceTextModuleGetResourceName_Test {
         );
         MaybeLocal::<Promise>::ToLocalChecked(&mut Module::Evaluate(
             Local::<Module>::op_arrow(&raw const module),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(
             Module::kEvaluated,
@@ -7996,11 +7094,11 @@ pub static ModuleTest_SourceTextModuleGetResourceName_Test_test_info_: rt::Late<
 
 pub unsafe fn start_ModuleTest_SourceTextModuleGetResourceName_Test_test_info_() {
     *ModuleTest_SourceTextModuleGetResourceName_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b753);
-        string::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SourceTextModuleGetResourceName".as_ptr(),
@@ -8010,7 +7108,7 @@ pub unsafe fn start_ModuleTest_SourceTextModuleGetResourceName_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8022,11 +7120,11 @@ pub unsafe fn start_ModuleTest_SourceTextModuleGetResourceName_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 1659,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 1659,
             ),
@@ -8043,16 +7141,14 @@ pub unsafe fn start_ModuleTest_SourceTextModuleGetResourceName_Test_test_info_()
 impl ModuleTest_SourceTextModuleGetResourceName_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleTest_SourceTextModuleGetResourceNameNonString_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -8089,32 +7185,17 @@ pub static ModuleTest_SourceTextModuleGetResourceNameNonString_Test_VTABLE: rt::
 impl ModuleTest_SourceTextModuleGetResourceNameNonString_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ModuleTest_SourceTextModuleGetResourceNameNonString_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
-        let resource_name = Local::<Value>::new_T_373::<Primitive>(Undefined(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
-        let source_text = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"export const x = 42;".as_ptr(),
-        );
-        let origin = ModuleOrigin(
-            resource_name,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let resource_name =
+            Local::<Value>::new_T_373::<Primitive>(Undefined(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let source_text = TestWithIsolate::NewString(this as *mut TestWithIsolate, c"export const x = 42;".as_ptr());
+        let origin = ModuleOrigin(resource_name, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             source_text,
             &raw const origin,
@@ -8123,9 +7204,7 @@ impl ModuleTest_SourceTextModuleGetResourceNameNonString_Test {
         );
         let _source = rt::guard(&raw mut source);
         let module = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             &raw mut source,
             ScriptCompiler::kNoCompileOptions,
             ScriptCompiler::kNoCacheNoReason,
@@ -8147,10 +7226,8 @@ impl ModuleTest_SourceTextModuleGetResourceNameNonString_Test {
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_eb3c7(
                 Local::<Module>::op_arrow(&raw const module),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
                 Some(ResolveModuleByIndexUnreachableCallback_plain),
                 None
@@ -8173,9 +7250,9 @@ impl ModuleTest_SourceTextModuleGetResourceNameNonString_Test {
         );
         MaybeLocal::<Promise>::ToLocalChecked(&mut Module::Evaluate(
             Local::<Module>::op_arrow(&raw const module),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(
             Module::kEvaluated,
@@ -8198,11 +7275,11 @@ pub static ModuleTest_SourceTextModuleGetResourceNameNonString_Test_test_info_: 
 
 pub unsafe fn start_ModuleTest_SourceTextModuleGetResourceNameNonString_Test_test_info_() {
     *ModuleTest_SourceTextModuleGetResourceNameNonString_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4ac8);
-        string::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SourceTextModuleGetResourceNameNonString".as_ptr(),
@@ -8212,7 +7289,7 @@ pub unsafe fn start_ModuleTest_SourceTextModuleGetResourceNameNonString_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8224,11 +7301,11 @@ pub unsafe fn start_ModuleTest_SourceTextModuleGetResourceNameNonString_Test_tes
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 1685,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 1685,
             ),
@@ -8245,16 +7322,14 @@ pub unsafe fn start_ModuleTest_SourceTextModuleGetResourceNameNonString_Test_tes
 impl ModuleTest_SourceTextModuleGetResourceNameNonString_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleTest_SourceTextModuleGetResourceNameInError_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -8291,30 +7366,19 @@ pub static ModuleTest_SourceTextModuleGetResourceNameInError_Test_VTABLE: rt::Co
 impl ModuleTest_SourceTextModuleGetResourceNameInError_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ModuleTest_SourceTextModuleGetResourceNameInError_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
-        let resource_name = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"test-module.js".as_ptr(),
-        );
-        let source_text = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"throw new Error('module error');".as_ptr(),
-        );
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let resource_name = TestWithIsolate::NewString(this as *mut TestWithIsolate, c"test-module.js".as_ptr());
+        let source_text =
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, c"throw new Error('module error');".as_ptr());
         let origin = ModuleOrigin(
             Local::<Value>::new_T_373::<String_>(resource_name),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
         );
         let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             source_text,
@@ -8324,9 +7388,7 @@ impl ModuleTest_SourceTextModuleGetResourceNameInError_Test {
         );
         let _source = rt::guard(&raw mut source);
         let module = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             &raw mut source,
             ScriptCompiler::kNoCompileOptions,
             ScriptCompiler::kNoCacheNoReason,
@@ -8347,10 +7409,8 @@ impl ModuleTest_SourceTextModuleGetResourceNameInError_Test {
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_eb3c7(
                 Local::<Module>::op_arrow(&raw const module),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
                 Some(ResolveModuleByIndexUnreachableCallback_plain),
                 None
@@ -8373,9 +7433,9 @@ impl ModuleTest_SourceTextModuleGetResourceNameInError_Test {
         );
         MaybeLocal::<Promise>::ToLocalChecked(&mut Module::Evaluate(
             Local::<Module>::op_arrow(&raw const module),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(
             Module::kErrored,
@@ -8398,11 +7458,11 @@ pub static ModuleTest_SourceTextModuleGetResourceNameInError_Test_test_info_: rt
 
 pub unsafe fn start_ModuleTest_SourceTextModuleGetResourceNameInError_Test_test_info_() {
     *ModuleTest_SourceTextModuleGetResourceNameInError_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_03e6);
-        string::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SourceTextModuleGetResourceNameInError".as_ptr(),
@@ -8412,7 +7472,7 @@ pub unsafe fn start_ModuleTest_SourceTextModuleGetResourceNameInError_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8424,11 +7484,11 @@ pub unsafe fn start_ModuleTest_SourceTextModuleGetResourceNameInError_Test_test_
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 1711,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 1711,
             ),
@@ -8445,16 +7505,14 @@ pub unsafe fn start_ModuleTest_SourceTextModuleGetResourceNameInError_Test_test_
 impl ModuleTest_SourceTextModuleGetResourceNameInError_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleTest_SyntheticModuleGetResourceName_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -8490,25 +7548,16 @@ pub static ModuleTest_SyntheticModuleGetResourceName_Test_VTABLE: rt::Const<(
 impl ModuleTest_SyntheticModuleGetResourceName_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ModuleTest_SyntheticModuleGetResourceName_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
-        let resource_name = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"synthetic-module".as_ptr(),
-        );
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let resource_name = TestWithIsolate::NewString(this as *mut TestWithIsolate, c"synthetic-module".as_ptr());
         let module = Module::v8_CreateSyntheticModule_Isolate_ptr_Local_String__span_const_Local_Stri_8176e(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             resource_name,
             &span_const_Local_String_::__Cr_new_3936d(),
             ModuleTest_SyntheticModuleGetResourceName_Test_TestBody_Lambda::to_fn(
@@ -8533,10 +7582,8 @@ impl ModuleTest_SyntheticModuleGetResourceName_Test {
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_eb3c7(
                 Local::<Module>::op_arrow(&raw const module),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
                 Some(ResolveModuleByIndexUnreachableCallback_plain),
                 None
@@ -8559,9 +7606,9 @@ impl ModuleTest_SyntheticModuleGetResourceName_Test {
         );
         MaybeLocal::<Promise>::ToLocalChecked(&mut Module::Evaluate(
             Local::<Module>::op_arrow(&raw const module),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(
             Module::kEvaluated,
@@ -8583,11 +7630,11 @@ pub static ModuleTest_SyntheticModuleGetResourceName_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_ModuleTest_SyntheticModuleGetResourceName_Test_test_info_() {
     *ModuleTest_SyntheticModuleGetResourceName_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_aebb);
-        string::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SyntheticModuleGetResourceName".as_ptr(),
@@ -8597,7 +7644,7 @@ pub unsafe fn start_ModuleTest_SyntheticModuleGetResourceName_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8609,11 +7656,11 @@ pub unsafe fn start_ModuleTest_SyntheticModuleGetResourceName_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 1736,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 1736,
             ),
@@ -8630,9 +7677,7 @@ pub unsafe fn start_ModuleTest_SyntheticModuleGetResourceName_Test_test_info_() 
 impl ModuleTest_SyntheticModuleGetResourceName_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -8675,7 +7720,7 @@ pub struct ModuleTest_SyntheticModuleGetResourceName_Test_TestBody_Lambda {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleTest_SyntheticModuleGetResourceNameInError_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -8712,25 +7757,16 @@ pub static ModuleTest_SyntheticModuleGetResourceNameInError_Test_VTABLE: rt::Con
 impl ModuleTest_SyntheticModuleGetResourceNameInError_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ModuleTest_SyntheticModuleGetResourceNameInError_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
-        let resource_name = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"synthetic-module".as_ptr(),
-        );
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let resource_name = TestWithIsolate::NewString(this as *mut TestWithIsolate, c"synthetic-module".as_ptr());
         let module = Module::v8_CreateSyntheticModule_Isolate_ptr_Local_String__span_const_Local_Stri_8176e(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             resource_name,
             &span_const_Local_String_::__Cr_new_3936d(),
             ModuleTest_SyntheticModuleGetResourceNameInError_Test_TestBody_Lambda::to_fn(
@@ -8754,10 +7790,8 @@ impl ModuleTest_SyntheticModuleGetResourceNameInError_Test {
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_eb3c7(
                 Local::<Module>::op_arrow(&raw const module),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
                 Some(ResolveModuleByIndexUnreachableCallback_plain),
                 None
@@ -8779,20 +7813,13 @@ impl ModuleTest_SyntheticModuleGetResourceNameInError_Test {
             c"module->GetResourceName()->StrictEquals(resource_name)"
         );
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
         rt::check!(
             Module::Evaluate(
                 Local::<Module>::op_arrow(&raw const module),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 )
             )
             .IsEmpty(),
@@ -8820,11 +7847,11 @@ pub static ModuleTest_SyntheticModuleGetResourceNameInError_Test_test_info_: rt:
 
 pub unsafe fn start_ModuleTest_SyntheticModuleGetResourceNameInError_Test_test_info_() {
     *ModuleTest_SyntheticModuleGetResourceNameInError_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3d37);
-        string::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SyntheticModuleGetResourceNameInError".as_ptr(),
@@ -8834,7 +7861,7 @@ pub unsafe fn start_ModuleTest_SyntheticModuleGetResourceNameInError_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8846,11 +7873,11 @@ pub unsafe fn start_ModuleTest_SyntheticModuleGetResourceNameInError_Test_test_i
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 1766,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 1766,
             ),
@@ -8867,9 +7894,7 @@ pub unsafe fn start_ModuleTest_SyntheticModuleGetResourceNameInError_Test_test_i
 impl ModuleTest_SyntheticModuleGetResourceNameInError_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -8920,7 +7945,7 @@ pub unsafe fn MockUseCounterCallback(isolate: *mut Isolate, feature: Isolate_Use
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleTest_ExportStarMissingDefaultUseCounter_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -8956,24 +7981,18 @@ pub static ModuleTest_ExportStarMissingDefaultUseCounter_Test_VTABLE: rt::Const<
 impl ModuleTest_ExportStarMissingDefaultUseCounter_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ModuleTest_ExportStarMissingDefaultUseCounter_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let mut use_counts: [i32; Isolate::kUseCounterFeatureCount as usize] =
             [0; Isolate::kUseCounterFeatureCount as usize];
         *global_use_counts.p() = &raw mut use_counts as *mut i32;
         Isolate::SetUseCounterCallback(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Some(MockUseCounterCallback),
         );
         let Namespace = ModuleTest_ExportStarMissingDefaultUseCounter_Test_TestBody_Lambda_1810 { this_: this };
@@ -9089,13 +8108,8 @@ impl ModuleTest_ExportStarMissingDefaultUseCounter_Test {
         // A synthetic module (e.g. a JSON module) has no `export * from`.
         use_counts[187] = 0;
         let synthetic = Module::v8_CreateSyntheticModule_Isolate_ptr_Local_String__span_const_Local_Stri_8176e(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"synthetic".as_ptr(),
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, c"synthetic".as_ptr()),
             &span_const_Local_String_::__Cr_new_3936d(),
             ModuleTest_ExportStarMissingDefaultUseCounter_Test_TestBody_Lambda_1865::to_fn(
                 &ModuleTest_ExportStarMissingDefaultUseCounter_Test_TestBody_Lambda_1865 { _empty: 0 },
@@ -9105,10 +8119,8 @@ impl ModuleTest_ExportStarMissingDefaultUseCounter_Test {
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_eb3c7(
                 Local::<Module>::op_arrow(&raw const synthetic),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
                 Some(ResolveModuleByIndexUnreachableCallback_plain),
                 None
@@ -9118,18 +8130,18 @@ impl ModuleTest_ExportStarMissingDefaultUseCounter_Test {
         );
         MaybeLocal::<Promise>::ToLocalChecked(&mut Module::Evaluate(
             Local::<Module>::op_arrow(&raw const synthetic),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         let synthetic_ns = MaybeLocal::<Object>::ToLocalChecked(&mut Value::ToObject(
             Local::<Value>::op_arrow(&Module::GetModuleNamespace(
                 Local::<Module>::op_arrow(&raw const synthetic),
                 module_import_phase::kEvaluation,
             )),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         rt::check!(
             Value::IsUndefined(Local::<Value>::op_arrow(
@@ -9266,11 +8278,11 @@ pub static ModuleTest_ExportStarMissingDefaultUseCounter_Test_test_info_: rt::La
 
 pub unsafe fn start_ModuleTest_ExportStarMissingDefaultUseCounter_Test_test_info_() {
     *ModuleTest_ExportStarMissingDefaultUseCounter_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a744_ba744);
-        string::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ExportStarMissingDefaultUseCounter".as_ptr(),
@@ -9280,7 +8292,7 @@ pub unsafe fn start_ModuleTest_ExportStarMissingDefaultUseCounter_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9292,11 +8304,11 @@ pub unsafe fn start_ModuleTest_ExportStarMissingDefaultUseCounter_Test_test_info
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 1802,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 1802,
             ),
@@ -9313,9 +8325,7 @@ pub unsafe fn start_ModuleTest_ExportStarMissingDefaultUseCounter_Test_test_info
 impl ModuleTest_ExportStarMissingDefaultUseCounter_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -9323,30 +8333,21 @@ impl ModuleTest_ExportStarMissingDefaultUseCounter_Test_TestBody_Lambda_1810 {
     #[inline]
     pub unsafe fn call(this: *const Self, source_text: *const i8) -> Local<Object> {
         let origin = ModuleOrigin(
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    (*this).this_ as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    c"file.js".as_ptr(),
-                ),
-            ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                (*this).this_ as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                (*this).this_ as *mut TestWithIsolate,
+                c"file.js".as_ptr(),
+            )),
+            TestWithIsolate::isolate((*this).this_ as *const TestWithIsolate),
         );
         let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                (*this).this_ as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                source_text,
-            ),
+            TestWithIsolate::NewString((*this).this_ as *mut TestWithIsolate, source_text),
             &raw const origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
         let _source = rt::guard(&raw mut source);
         let module = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                (*this).this_ as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate((*this).this_ as *const TestWithIsolate),
             &raw mut source,
             ScriptCompiler::kNoCompileOptions,
             ScriptCompiler::kNoCacheNoReason,
@@ -9354,10 +8355,8 @@ impl ModuleTest_ExportStarMissingDefaultUseCounter_Test_TestBody_Lambda_1810 {
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(
                 Local::<Module>::op_arrow(&raw const module),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    (*this).this_ as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    (*this).this_ as *const WithContextMixin<TestWithIsolate>
                 ),
                 Some(CompileSpecifierAsModuleResolveCallback_plain),
                 None
@@ -9367,10 +8366,8 @@ impl ModuleTest_ExportStarMissingDefaultUseCounter_Test_TestBody_Lambda_1810 {
         );
         MaybeLocal::<Promise>::ToLocalChecked(&mut Module::Evaluate(
             Local::<Module>::op_arrow(&raw const module),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(
-                (*this).this_ as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                (*this).this_ as *const WithContextMixin<TestWithIsolate>,
             ),
         ));
         MaybeLocal::<Object>::ToLocalChecked(&mut Value::ToObject(
@@ -9378,10 +8375,8 @@ impl ModuleTest_ExportStarMissingDefaultUseCounter_Test_TestBody_Lambda_1810 {
                 Local::<Module>::op_arrow(&raw const module),
                 module_import_phase::kEvaluation,
             )),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(
-                (*this).this_ as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                (*this).this_ as *const WithContextMixin<TestWithIsolate>,
             ),
         ))
     }
@@ -9398,17 +8393,13 @@ impl ModuleTest_ExportStarMissingDefaultUseCounter_Test_TestBody_Lambda_1822 {
     pub unsafe fn call(this: *const Self, ns: Local<Object>, name: *const i8) -> Local<Value> {
         MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
             Local::<Object>::op_arrow(&raw const ns),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(
-                (*this).this_ as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                (*this).this_ as *const WithContextMixin<TestWithIsolate>,
             ),
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    (*this).this_ as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    name,
-                ),
-            ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                (*this).this_ as *mut TestWithIsolate,
+                name,
+            )),
         ))
     }
 }
@@ -9530,7 +8521,7 @@ pub unsafe fn StringifyCallback(info: *const FunctionCallbackInfo<Value>) {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleTest_DeferredModuleRejectionInsideApiCallback_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -9567,9 +8558,7 @@ pub static ModuleTest_DeferredModuleRejectionInsideApiCallback_Test_VTABLE: rt::
 impl ModuleTest_DeferredModuleRejectionInsideApiCallback_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ModuleTest_DeferredModuleRejectionInsideApiCallback_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -9578,21 +8567,15 @@ impl ModuleTest_DeferredModuleRejectionInsideApiCallback_Test {
         rt::local!(defer_imports, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(defer_imports, &raw mut (*v8_flags.p()).js_defer_import_eval, true);
         let _defer_imports = rt::guard(defer_imports);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         *deferred_rejections_reported.p() = 0;
         Isolate::SetPromiseRejectCallback(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Some(RecordRejectionAndBuildError),
         );
         // Install the API callback as a global function.
         let tmpl = FunctionTemplate::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Some(StringifyCallback),
             Local::<Data>::new(),
             Local::<Signature>::new(),
@@ -9604,62 +8587,45 @@ impl ModuleTest_DeferredModuleRejectionInsideApiCallback_Test {
             0,
             0,
         );
-        rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>)))), WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>), Local::<Value>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"stringify".as_ptr())), Local::<Value>::new_T_373::<Function>(MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(Local::<FunctionTemplate>::op_arrow(&raw const tmpl), WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>)))))), V8_Fatal, c"context() ->Global() ->Set(context(), NewString(\"stringify\"), tmpl->GetFunction(context()).ToLocalChecked()) .FromJust()");
+        rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<TestWithIsolate>)))), WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<TestWithIsolate>), Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(this as *mut TestWithIsolate, c"stringify".as_ptr())), Local::<Value>::new_T_373::<Function>(MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(Local::<FunctionTemplate>::op_arrow(&raw const tmpl), WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<TestWithIsolate>)))))), V8_Fatal, c"context() ->Global() ->Set(context(), NewString(\"stringify\"), tmpl->GetFunction(context()).ToLocalChecked()) .FromJust()");
         // The dependency throws a primitive, so the rejection value is not already a
         // native Error and the host hook has to fabricate one.
         let dependency_origin = ModuleOrigin(
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    c"dependency.js".as_ptr(),
-                ),
-            ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
+                c"dependency.js".as_ptr(),
+            )),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
         );
         let mut dependency_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"throw 123;".as_ptr(),
-            ),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, c"throw 123;".as_ptr()),
             &raw const dependency_origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
         let _dependency_source = rt::guard(&raw mut dependency_source);
         let dependency = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             &raw mut dependency_source,
             ScriptCompiler::kNoCompileOptions,
             ScriptCompiler::kNoCacheNoReason,
         ));
         PersistentBase::<Module>::v8_Reset_Isolate_ptr_T_465_379b9(
             deferred_throwing_dependency.p() as *mut PersistentBase<Module>,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             &raw const dependency,
         );
         let origin = ModuleOrigin(
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    c"test.js".as_ptr(),
-                ),
-            ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
+                c"test.js".as_ptr(),
+            )),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
         );
-        let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"import defer * as ns from 'dependency.js';\nglobalThis.threw = false;\ntry { stringify(ns); } catch (e) { globalThis.threw = e; }\n".as_ptr()), &raw const origin, std::ptr::null_mut::<ScriptCompiler_CachedData>(), std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>());
+        let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(TestWithIsolate::NewString(this as *mut TestWithIsolate, c"import defer * as ns from 'dependency.js';\nglobalThis.threw = false;\ntry { stringify(ns); } catch (e) { globalThis.threw = e; }\n".as_ptr()), &raw const origin, std::ptr::null_mut::<ScriptCompiler_CachedData>(), std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>());
         let _source = rt::guard(&raw mut source);
         let module = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             &raw mut source,
             ScriptCompiler::kNoCompileOptions,
             ScriptCompiler::kNoCacheNoReason,
@@ -9667,10 +8633,8 @@ impl ModuleTest_DeferredModuleRejectionInsideApiCallback_Test {
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(
                 Local::<Module>::op_arrow(&raw const module),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
                 Some(ResolveDeferredThrowingDependency_plain),
                 None
@@ -9680,20 +8644,13 @@ impl ModuleTest_DeferredModuleRejectionInsideApiCallback_Test {
         );
         {
             rt::local!(try_catch, TryCatch);
-            TryCatch::ctor(
-                try_catch,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _try_catch = rt::guard(try_catch);
             rt::check!(
                 !Module::Evaluate(
                     Local::<Module>::op_arrow(&raw const module),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>
                     )
                 )
                 .IsEmpty(),
@@ -9713,34 +8670,25 @@ impl ModuleTest_DeferredModuleRejectionInsideApiCallback_Test {
         rt::check!(_cmp, V8_Fatal, c"Module::kErrored == dependency->GetStatus()");
         // ...and the exception surfaced to JS through the API callback unchanged.
         let threw = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-            Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<
-                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            >::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(
-                this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-            )))),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    c"threw".as_ptr(),
+            Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(
+                &WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
+            ))),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
             ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
+                c"threw".as_ptr(),
+            )),
         ));
         rt::check!(Value::IsNumber(Local::<Value>::op_arrow(&raw const threw)), V8_Fatal, c"threw->IsNumber()");
         let _cmp =
             CmpEQImpl_i32_f64(123, Number::Value(Local::<Number>::op_arrow(&threw.v8_As_const_432_fa655::<Number>())));
         rt::check!(_cmp, V8_Fatal, c"123 == threw.As<v8::Number>()->Value()");
         PersistentBase::<Module>::Reset(deferred_throwing_dependency.p() as *mut PersistentBase<Module>);
-        Isolate::SetPromiseRejectCallback(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            None,
-        );
+        Isolate::SetPromiseRejectCallback(TestWithIsolate::isolate(this as *const TestWithIsolate), None);
     }
 }
 
@@ -9749,11 +8697,11 @@ pub static ModuleTest_DeferredModuleRejectionInsideApiCallback_Test_test_info_: 
 
 pub unsafe fn start_ModuleTest_DeferredModuleRejectionInsideApiCallback_Test_test_info_() {
     *ModuleTest_DeferredModuleRejectionInsideApiCallback_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_653c);
-        string::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DeferredModuleRejectionInsideApiCallback".as_ptr(),
@@ -9763,7 +8711,7 @@ pub unsafe fn start_ModuleTest_DeferredModuleRejectionInsideApiCallback_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9775,11 +8723,11 @@ pub unsafe fn start_ModuleTest_DeferredModuleRejectionInsideApiCallback_Test_tes
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 1974,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 1974,
             ),
@@ -9796,9 +8744,7 @@ pub unsafe fn start_ModuleTest_DeferredModuleRejectionInsideApiCallback_Test_tes
 impl ModuleTest_DeferredModuleRejectionInsideApiCallback_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -9842,7 +8788,7 @@ pub unsafe fn CountSyntheticUnhandledRejections(message: PromiseRejectMessage) {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleTest_ErroredSyntheticModuleDependency_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -9878,9 +8824,7 @@ pub static ModuleTest_ErroredSyntheticModuleDependency_Test_VTABLE: rt::Const<(
 impl ModuleTest_ErroredSyntheticModuleDependency_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ModuleTest_ErroredSyntheticModuleDependency_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -9889,28 +8833,16 @@ impl ModuleTest_ErroredSyntheticModuleDependency_Test {
         rt::local!(defer_imports, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(defer_imports, &raw mut (*v8_flags.p()).js_defer_import_eval, true);
         let _defer_imports = rt::guard(defer_imports);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         *synthetic_unhandled_rejections.p() = 0;
         Isolate::SetPromiseRejectCallback(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Some(CountSyntheticUnhandledRejections),
         );
-        let mut export_name = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"x".as_ptr(),
-        );
+        let mut export_name = TestWithIsolate::NewString(this as *mut TestWithIsolate, c"x".as_ptr());
         let synthetic = Module::v8_CreateSyntheticModule_Isolate_ptr_Local_String__span_const_Local_Stri_8176e(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"errored_synthetic".as_ptr(),
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, c"errored_synthetic".as_ptr()),
             &span_const_Local_String_::__Cr_new_T_usize_439_87c3f(&raw mut export_name, 1),
             ModuleTest_ErroredSyntheticModuleDependency_Test_TestBody_Lambda::to_fn(
                 &ModuleTest_ErroredSyntheticModuleDependency_Test_TestBody_Lambda { _empty: 0 },
@@ -9920,10 +8852,8 @@ impl ModuleTest_ErroredSyntheticModuleDependency_Test {
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_eb3c7(
                 Local::<Module>::op_arrow(&raw const synthetic),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
                 Some(ResolveModuleByIndexUnreachableCallback_plain),
                 None
@@ -9933,20 +8863,13 @@ impl ModuleTest_ErroredSyntheticModuleDependency_Test {
         );
         {
             rt::local!(try_catch, TryCatch);
-            TryCatch::ctor(
-                try_catch,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _try_catch = rt::guard(try_catch);
             rt::check!(
                 Module::Evaluate(
                     Local::<Module>::op_arrow(&raw const synthetic),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>
                     )
                 )
                 .IsEmpty(),
@@ -9964,36 +8887,25 @@ impl ModuleTest_ErroredSyntheticModuleDependency_Test {
         rt::check!(_cmp, V8_Fatal, c"0 == synthetic_unhandled_rejections");
         PersistentBase::<Module>::v8_Reset_Isolate_ptr_T_465_379b9(
             errored_synthetic_dependency.p() as *mut PersistentBase<Module>,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             &raw const synthetic,
         );
         let origin = ModuleOrigin(
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    c"importer.js".as_ptr(),
-                ),
-            ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
+                c"importer.js".as_ptr(),
+            )),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
         );
         let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"import 'errored_synthetic';\n".as_ptr(),
-            ),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, c"import 'errored_synthetic';\n".as_ptr()),
             &raw const origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
         let _source = rt::guard(&raw mut source);
         let importer = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             &raw mut source,
             ScriptCompiler::kNoCompileOptions,
             ScriptCompiler::kNoCacheNoReason,
@@ -10001,10 +8913,8 @@ impl ModuleTest_ErroredSyntheticModuleDependency_Test {
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(
                 Local::<Module>::op_arrow(&raw const importer),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
                 Some(ResolveErroredSyntheticDependency_plain),
                 None
@@ -10015,10 +8925,8 @@ impl ModuleTest_ErroredSyntheticModuleDependency_Test {
         let eval_result =
             Local::<Value>::new_T_373::<Promise>(MaybeLocal::<Promise>::ToLocalChecked(&mut Module::Evaluate(
                 Local::<Module>::op_arrow(&raw const importer),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
             )));
         let promise = eval_result.v8_As_const_432_fa655::<Promise>();
@@ -10046,9 +8954,9 @@ impl ModuleTest_ErroredSyntheticModuleDependency_Test {
         // without materializing a second rejected promise.
         let synthetic_promise = MaybeLocal::<Promise>::ToLocalChecked(&mut Module::Evaluate(
             Local::<Module>::op_arrow(&raw const synthetic),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ))
         .v8_As_const_432_aaad3();
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(
@@ -10064,12 +8972,7 @@ impl ModuleTest_ErroredSyntheticModuleDependency_Test {
         let _cmp = base_CmpEQImpl_T_T_424_52daf(1, *synthetic_unhandled_rejections.p());
         rt::check!(_cmp, V8_Fatal, c"1 == synthetic_unhandled_rejections");
         PersistentBase::<Module>::Reset(errored_synthetic_dependency.p() as *mut PersistentBase<Module>);
-        Isolate::SetPromiseRejectCallback(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            None,
-        );
+        Isolate::SetPromiseRejectCallback(TestWithIsolate::isolate(this as *const TestWithIsolate), None);
     }
 }
 
@@ -10077,11 +8980,11 @@ pub static ModuleTest_ErroredSyntheticModuleDependency_Test_test_info_: rt::Late
 
 pub unsafe fn start_ModuleTest_ErroredSyntheticModuleDependency_Test_test_info_() {
     *ModuleTest_ErroredSyntheticModuleDependency_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_45a0);
-        string::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ErroredSyntheticModuleDependency".as_ptr(),
@@ -10091,7 +8994,7 @@ pub unsafe fn start_ModuleTest_ErroredSyntheticModuleDependency_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10103,11 +9006,11 @@ pub unsafe fn start_ModuleTest_ErroredSyntheticModuleDependency_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 2048,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/modules-unittest.cc".as_ptr(),
                 2048,
             ),
@@ -10124,9 +9027,7 @@ pub unsafe fn start_ModuleTest_ErroredSyntheticModuleDependency_Test_test_info_(
 impl ModuleTest_ErroredSyntheticModuleDependency_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 

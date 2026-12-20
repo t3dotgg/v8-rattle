@@ -23,7 +23,7 @@ impl rt::Destroy for unordered_set_shared_ptr_Worker {
 
 impl unordered_set_shared_ptr_Worker {
     #[inline]
-    pub unsafe fn erase_shared_ptr_Worker_ref(this: *mut Self, __k: *const shared_ptr<Worker, *mut Worker>) -> usize {
+    pub unsafe fn erase_shared_ptr_Worker_ref(this: *mut Self, __k: *const shared_ptr<Worker>) -> usize {
         __hash_table_6f07::__erase_unique_shared_ptr_Worker(&raw mut (*this).__table_, __k)
     }
 

@@ -8,7 +8,7 @@
 //
 // From third_party/libc++/src/include/__optional/optional.h
 
-use crate::lib::__functional::function::{__Cr_function_703b7, __policy_storage};
+use crate::lib::__functional::function::__Cr_function_703b7;
 use crate::lib::__memory::construct_at::__Cr___construct_at_T_T_43_08219;
 use crate::lib::__optional::common::__Cr___throw_bad_optional_access_67af3;
 use crate::lib::__optional::nullopt_t::nullopt_t;
@@ -16,56 +16,56 @@ use crate::lib::__optional::optional::{
     MaybeSpecializationKey, __Cr___optional_copy_assign_base_754c9, __Cr___optional_copy_assign_base_bbc01,
     __Cr___optional_copy_assign_base_function_fn_0_414b2, __Cr___optional_copy_base_def05,
     __Cr___optional_copy_base_function_fn_0_0794e, __Cr___optional_destruct_base_48189,
-    __Cr___optional_destruct_base_85709, __Cr___optional_destruct_base_function_fn_0_9da27,
-    __Cr___optional_move_assign_base_0df29, __Cr___optional_move_assign_base_a32dd,
-    __Cr___optional_move_assign_base_function_fn_0_73532, __Cr___optional_move_base_function_fn_0_70ab8,
-    __Cr___optional_storage_base_function_fn_a83b7, __Cr_optional_15d95, __Cr_optional_695cf,
-    __Cr_optional_function_fn_dc3e4, __optional_copy_assign_base_Binding_LocalLabel_0,
+    __Cr___optional_destruct_base_85709, __Cr___optional_move_assign_base_0df29,
+    __Cr___optional_move_assign_base_a32dd, __Cr___optional_move_assign_base_function_fn_0_73532,
+    __Cr___optional_move_base_function_fn_0_70ab8, __Cr___optional_storage_base_function_fn_a83b7, __Cr_optional_15d95,
+    __Cr_optional_695cf, __Cr_optional_function_fn_dc3e4, __optional_copy_assign_base_Binding_LocalLabel_0,
     __optional_copy_assign_base_SpecializationKey_GenericType_0,
     __optional_copy_assign_base_Stack_DefinitionLocation_0, __optional_copy_assign_base_Stack_const_Type_ptr_0,
     __optional_copy_assign_base_Stack_string_0, __optional_copy_assign_base_pair_i32_i32_0,
-    __optional_copy_base_AnnotationParameter_0, __optional_copy_base_Binding_LocalLabel_0,
-    __optional_copy_base_BitField_0, __optional_copy_base_CfgAssembler_0, __optional_copy_base_ImplicitParameters_0,
-    __optional_copy_base_IncludeGuardScope_0, __optional_copy_base_LocationReference_0,
-    __optional_copy_base_NameAndType_0, __optional_copy_base_ParseResult_0, __optional_copy_base_SourceFileMap_0,
-    __optional_copy_base_SpecializationKey_GenericType_0, __optional_copy_base_Stack_DefinitionLocation_0,
-    __optional_copy_base_Stack_const_Type_ptr_0, __optional_copy_base_Stack_string_0,
-    __optional_copy_base_TorqueMessage_0, __optional_copy_base_VisitResult_0, __optional_copy_base_string_0,
-    __optional_copy_base_tuple_usize_string_0, __optional_copy_base_vector_TypeConstraint_0,
-    __optional_copy_base_vector_TypeExpression_ptr_0, __optional_copy_base_vector_const_Type_ptr_0,
+    __optional_copy_assign_base_string_0, __optional_copy_base_AnnotationParameter_0,
+    __optional_copy_base_Binding_LocalLabel_0, __optional_copy_base_BitField_0, __optional_copy_base_CfgAssembler_0,
+    __optional_copy_base_ImplicitParameters_0, __optional_copy_base_IncludeGuardScope_0,
+    __optional_copy_base_LocationReference_0, __optional_copy_base_NameAndType_0, __optional_copy_base_ParseResult_0,
+    __optional_copy_base_SourceFileMap_0, __optional_copy_base_SpecializationKey_GenericType_0,
+    __optional_copy_base_Stack_DefinitionLocation_0, __optional_copy_base_Stack_const_Type_ptr_0,
+    __optional_copy_base_Stack_string_0, __optional_copy_base_TorqueMessage_0, __optional_copy_base_VisitResult_0,
+    __optional_copy_base_string_0, __optional_copy_base_tuple_usize_string_0,
+    __optional_copy_base_vector_TypeConstraint_0, __optional_copy_base_vector_TypeExpression_ptr_0,
+    __optional_copy_base_vector_const_Type_ptr_0, __optional_destruct_base_Stack_string_0,
     __optional_destruct_base_pair_i32_i32_1, __optional_move_assign_base_Binding_LocalLabel_0,
     __optional_move_assign_base_SpecializationKey_GenericType_0,
     __optional_move_assign_base_Stack_DefinitionLocation_0, __optional_move_assign_base_Stack_const_Type_ptr_0,
-    __optional_move_assign_base_Stack_string_0, __optional_move_assign_base_pair_i32_i32_0, __optional_move_base_252d,
-    __optional_move_base_AnnotationParameter_0, __optional_move_base_Binding_LocalLabel_0,
-    __optional_move_base_BitField_0, __optional_move_base_CfgAssembler_0, __optional_move_base_ImplicitParameters_0,
-    __optional_move_base_IncludeGuardScope_0, __optional_move_base_LocationReference_0,
-    __optional_move_base_NameAndType_0, __optional_move_base_ParseResult_0, __optional_move_base_SourceFileMap_0,
-    __optional_move_base_SpecializationKey_GenericType_0, __optional_move_base_Stack_DefinitionLocation_0,
-    __optional_move_base_Stack_const_Type_ptr_0, __optional_move_base_Stack_string_0,
-    __optional_move_base_TorqueMessage_0, __optional_move_base_VisitResult_0, __optional_move_base_string_0,
-    __optional_move_base_tuple_usize_string_0, __optional_move_base_vector_TypeConstraint_0,
-    __optional_move_base_vector_TypeExpression_ptr_0, __optional_move_base_vector_const_Type_ptr_0,
-    __optional_storage_base_0d08, __optional_storage_base_AnnotationParameter,
-    __optional_storage_base_Binding_LocalLabel, __optional_storage_base_BitField, __optional_storage_base_Callable_ptr,
-    __optional_storage_base_CfgAssembler, __optional_storage_base_ClassFieldIndexInfo,
-    __optional_storage_base_ImplicitParameters, __optional_storage_base_IncludeGuardScope,
-    __optional_storage_base_LocationReference, __optional_storage_base_NameAndType,
-    __optional_storage_base_ParseResult, __optional_storage_base_SourceFileMap, __optional_storage_base_SourcePosition,
-    __optional_storage_base_SpecializationKey_GenericType, __optional_storage_base_Stack_DefinitionLocation,
-    __optional_storage_base_Stack_const_Type_ptr, __optional_storage_base_Stack_string,
-    __optional_storage_base_TorqueMessage, __optional_storage_base_VisitResult,
+    __optional_move_assign_base_Stack_string_0, __optional_move_assign_base_pair_i32_i32_0,
+    __optional_move_assign_base_string_0, __optional_move_base_252d, __optional_move_base_AnnotationParameter_0,
+    __optional_move_base_Binding_LocalLabel_0, __optional_move_base_BitField_0, __optional_move_base_CfgAssembler_0,
+    __optional_move_base_ImplicitParameters_0, __optional_move_base_IncludeGuardScope_0,
+    __optional_move_base_LocationReference_0, __optional_move_base_NameAndType_0, __optional_move_base_ParseResult_0,
+    __optional_move_base_SourceFileMap_0, __optional_move_base_SpecializationKey_GenericType_0,
+    __optional_move_base_Stack_DefinitionLocation_0, __optional_move_base_Stack_const_Type_ptr_0,
+    __optional_move_base_Stack_string_0, __optional_move_base_TorqueMessage_0, __optional_move_base_VisitResult_0,
+    __optional_move_base_string_0, __optional_move_base_tuple_usize_string_0,
+    __optional_move_base_vector_TypeConstraint_0, __optional_move_base_vector_TypeExpression_ptr_0,
+    __optional_move_base_vector_const_Type_ptr_0, __optional_storage_base_0d08,
+    __optional_storage_base_AnnotationParameter, __optional_storage_base_Binding_LocalLabel,
+    __optional_storage_base_BitField, __optional_storage_base_Callable_ptr, __optional_storage_base_CfgAssembler,
+    __optional_storage_base_ClassFieldIndexInfo, __optional_storage_base_ImplicitParameters,
+    __optional_storage_base_IncludeGuardScope, __optional_storage_base_LocationReference,
+    __optional_storage_base_NameAndType, __optional_storage_base_ParseResult, __optional_storage_base_SourceFileMap,
+    __optional_storage_base_SourcePosition, __optional_storage_base_SpecializationKey_GenericType,
+    __optional_storage_base_Stack_DefinitionLocation, __optional_storage_base_Stack_const_Type_ptr,
+    __optional_storage_base_Stack_string, __optional_storage_base_TorqueMessage, __optional_storage_base_VisitResult,
     __optional_storage_base_const_AggregateType_ptr, __optional_storage_base_const_Callable_ptr,
     __optional_storage_base_const_Type_ptr, __optional_storage_base_pair_i32_i32, __optional_storage_base_string,
     __optional_storage_base_tuple_usize_string, __optional_storage_base_vector_TypeConstraint,
     __optional_storage_base_vector_TypeExpression_ptr, __optional_storage_base_vector_const_Type_ptr,
     optional_Binding_LocalLabel, optional_Stack_DefinitionLocation, optional_Stack_const_Type_ptr,
-    optional_Stack_string, optional_pair_i32_i32,
+    optional_Stack_string, optional_pair_i32_i32, optional_string,
 };
 use crate::lib::__utility::in_place::{in_place, in_place_t};
 use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::{vector_TypeConstraint, vector_TypeExpression_ptr, vector_const_Type_ptr};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::tuple_usize_string;
 use crate::src::torque::ast::{AnnotationParameter, ClassFieldIndexInfo, ImplicitParameters, SpecializationDeclaration};
 use crate::src::torque::cfg::CfgAssembler;
@@ -88,10 +88,10 @@ use crate::src::torque::source_positions::{SourceFileMap, SourcePosition};
 use crate::src::torque::types::{AggregateType, BitField, NameAndType, SpecializationKey, Type, VisitResult};
 use crate::src::torque::utils::{Stack, TorqueMessage};
 
-impl rt::Destroy for __Cr___optional_destruct_base_function_fn_0_9da27 {
+impl rt::Destroy for __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut LocationReference>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr___optional_destruct_base_function_fn_0_9da27) {
-        __Cr___optional_destruct_base_function_fn_0_9da27::__Cr_dtor_9e649(this)
+    unsafe fn destroy(this: *mut __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut LocationReference>>) {
+        __Cr___optional_destruct_base_85709::<__Cr_function_703b7<*mut LocationReference>>::__Cr_dtor_9e649(this)
     }
 }
 
@@ -201,10 +201,10 @@ impl rt::Destroy for __Cr___optional_destruct_base_85709<Stack<*const Type>> {
     }
 }
 
-impl rt::Destroy for __Cr___optional_destruct_base_85709<Stack<string>> {
+impl rt::Destroy for __optional_destruct_base_Stack_string_0 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr___optional_destruct_base_85709<Stack<string>>) {
-        __Cr___optional_destruct_base_85709::<Stack<string>>::__Cr_dtor_fe84b(this)
+    unsafe fn destroy(this: *mut __optional_destruct_base_Stack_string_0) {
+        __optional_destruct_base_Stack_string_0::__Cr_dtor_fe84b(this)
     }
 }
 
@@ -237,26 +237,18 @@ impl rt::Destroy for __Cr___optional_destruct_base_85709<IncludeGuardScope> {
     }
 }
 
-impl __Cr___optional_destruct_base_function_fn_0_9da27 {
+impl __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut LocationReference>> {
     #[inline]
     pub unsafe fn __Cr_dtor_9e649(this: *mut Self) {
         if (*this).__engaged_ {
-            __Cr_function_703b7::<*mut LocationReference, *const __policy_storage>::__Cr_dtor_534b0(
-                &raw mut (*this).__val_,
-            );
+            <__Cr_function_703b7<*mut LocationReference>>::__Cr_dtor_534b0(&raw mut (*this).__val_);
         }
     }
 
     #[inline]
-    pub unsafe fn new_function_fn(
-        p1: in_place_t,
-        __args: *mut __Cr_function_703b7<*mut LocationReference, *const __policy_storage>,
-    ) -> Self {
+    pub unsafe fn new_function_fn(p1: in_place_t, __args: *mut __Cr_function_703b7<*mut LocationReference>) -> Self {
         Self {
-            __val_:
-                __Cr_function_703b7::<*mut LocationReference, *const __policy_storage>::__Cr_new_function_fn_ref_dcadf(
-                    __args,
-                ),
+            __val_: <__Cr_function_703b7<*mut LocationReference>>::__Cr_new_function_fn_ref_dcadf(__args),
             __engaged_: true,
         }
     }
@@ -433,18 +425,18 @@ impl __Cr___optional_destruct_base_85709<SpecializationKey<GenericType>> {
     }
 }
 
-impl __Cr___optional_destruct_base_85709<Stack<string>> {
+impl __optional_destruct_base_Stack_string_0 {
     #[inline]
     pub unsafe fn __Cr_dtor_fe84b(this: *mut Self) {
         if (*this).__engaged_ {
-            Stack::<string>::torque_dtor_0ad5f(&raw mut (*this).__val_);
+            Stack::<basic_string<i8>>::torque_dtor_0ad5f(&raw mut (*this).__val_);
         }
     }
 
     #[inline]
     pub unsafe fn __Cr_reset_e9d86(this: *mut Self) {
         if (*this).__engaged_ {
-            Stack::<string>::torque_dtor_0ad5f(&raw mut (*this).__val_);
+            Stack::<basic_string<i8>>::torque_dtor_0ad5f(&raw mut (*this).__val_);
             (*this).__engaged_ = false;
         }
     }
@@ -493,10 +485,10 @@ impl __Cr___optional_destruct_base_85709<IncludeGuardScope> {
     }
 }
 
-impl __Cr___optional_destruct_base_85709<string> {
+impl __Cr___optional_destruct_base_85709<basic_string<i8>> {
     #[inline]
-    pub unsafe fn ctor_string_ref(this: *mut Self, p1: in_place_t, __args: *mut string) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).__val_, __args);
+    pub unsafe fn ctor_string_ref(this: *mut Self, p1: in_place_t, __args: *mut basic_string<i8>) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).__val_, __args);
         (*this).__engaged_ = true;
     }
 }
@@ -564,25 +556,27 @@ impl __Cr___optional_storage_base_function_fn_a83b7 {
     #[inline]
     pub unsafe fn new_in_place_t_function_fn_ref(
         p1: in_place_t,
-        p2: *mut __Cr_function_703b7<*mut LocationReference, *const __policy_storage>,
+        p2: *mut __Cr_function_703b7<*mut LocationReference>,
     ) -> Self {
         Self {
-            base: __Cr___optional_destruct_base_function_fn_0_9da27::new_function_fn(p1, p2),
+            base: __Cr___optional_destruct_base_85709::<__Cr_function_703b7<*mut LocationReference>>::new_function_fn(
+                p1, p2,
+            ),
             _of: std::marker::PhantomData,
         }
     }
 
     #[inline]
     pub unsafe fn __Cr_dtor_6a23c(this: *mut Self) {
-        __Cr___optional_destruct_base_function_fn_0_9da27::__Cr_dtor_9e649(
-            this as *mut __Cr___optional_destruct_base_function_fn_0_9da27,
+        __Cr___optional_destruct_base_85709::<__Cr_function_703b7<*mut LocationReference>>::__Cr_dtor_9e649(
+            this as *mut __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut LocationReference>>,
         );
     }
 
     #[inline]
     pub unsafe fn __Cr___construct_function_fn_ref_function_fn_ref_163_7b9ca(
         this: *mut Self,
-        __args: *const __Cr_function_703b7<*mut LocationReference, *const __policy_storage>,
+        __args: *const __Cr_function_703b7<*mut LocationReference>,
     ) {
         __construct_at_function_fn_127a(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
@@ -591,7 +585,7 @@ impl __Cr___optional_storage_base_function_fn_a83b7 {
     #[inline]
     pub unsafe fn __Cr___construct_function_fn_function_fn_ref_163_41c29(
         this: *mut Self,
-        __args: *mut __Cr_function_703b7<*mut LocationReference, *const __policy_storage>,
+        __args: *mut __Cr_function_703b7<*mut LocationReference>,
     ) {
         __construct_at_function_fn_6fe1(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
@@ -620,16 +614,16 @@ impl __Cr___optional_storage_base_function_fn_a83b7 {
 
 impl __optional_storage_base_string {
     #[inline]
-    pub unsafe fn __Cr_ctor_in_place_t_string_ref_7c315(this: *mut Self, p1: in_place_t, p2: *mut string) {
-        __Cr___optional_destruct_base_85709::<string>::ctor_string_ref(
-            this as *mut __Cr___optional_destruct_base_85709<string>,
+    pub unsafe fn __Cr_ctor_in_place_t_string_ref_7c315(this: *mut Self, p1: in_place_t, p2: *mut basic_string<i8>) {
+        __Cr___optional_destruct_base_85709::<basic_string<i8>>::ctor_string_ref(
+            this as *mut __Cr___optional_destruct_base_85709<basic_string<i8>>,
             p1,
             p2,
         );
     }
 
     #[inline]
-    pub unsafe fn __Cr___construct_string_ref_string_ref_163_30098(this: *mut Self, __args: *const string) {
+    pub unsafe fn __Cr___construct_string_ref_string_ref_163_30098(this: *mut Self, __args: *const basic_string<i8>) {
         __Cr___construct_at_string_string_ref_string_ptr_string_ptr_string_ref_43_4d227(
             &raw mut (*this).base.__val_,
             __args,
@@ -638,7 +632,7 @@ impl __optional_storage_base_string {
     }
 
     #[inline]
-    pub unsafe fn __Cr___construct_string_string_ref_163_41524(this: *mut Self, __args: *mut string) {
+    pub unsafe fn __Cr___construct_string_string_ref_163_41524(this: *mut Self, __args: *mut basic_string<i8>) {
         __construct_at_string_string_string_ptr(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
     }
@@ -664,20 +658,17 @@ impl __optional_storage_base_string {
     }
 
     #[inline]
-    pub unsafe fn __assign_from_8108(
-        this: *mut Self,
-        __opt: *const __Cr___optional_copy_assign_base_bbc01<string, __optional_move_base_string_0>,
-    ) {
+    pub unsafe fn __assign_from_8108(this: *mut Self, __opt: *const __optional_copy_assign_base_string_0) {
         if (*this).base.__engaged_ == Self::__Cr_has_value_const_c7ad7(&raw const (*__opt).base.base.base) {
             if (*this).base.__engaged_ {
-                string::__Cr_op_assign_string_ref_d0e05(
+                <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(
                     &raw mut (*this).base.__val_,
                     Self::__Cr___get_const_24041(&raw const (*__opt).base.base.base),
                 );
             }
         } else if (*this).base.__engaged_ {
-            __Cr___optional_destruct_base_85709::<string>::__Cr_reset_7b03d(
-                this as *mut __Cr___optional_destruct_base_85709<string>,
+            __Cr___optional_destruct_base_85709::<basic_string<i8>>::__Cr_reset_7b03d(
+                this as *mut __Cr___optional_destruct_base_85709<basic_string<i8>>,
             );
         } else {
             Self::__Cr___construct_string_ref_string_ref_163_30098(
@@ -688,20 +679,17 @@ impl __optional_storage_base_string {
     }
 
     #[inline]
-    pub unsafe fn __assign_from_0266(
-        this: *mut Self,
-        __opt: *mut __Cr___optional_move_assign_base_a32dd<string, __optional_move_base_string_0>,
-    ) {
+    pub unsafe fn __assign_from_0266(this: *mut Self, __opt: *mut __optional_move_assign_base_string_0) {
         if (*this).base.__engaged_ == Self::__Cr_has_value_const_c7ad7(__opt as *const Self) {
             if (*this).base.__engaged_ {
-                string::__Cr_op_assign_string_ref_7549b(
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
                     &raw mut (*this).base.__val_,
                     Self::__Cr___get_7d6cb(__opt as *mut Self),
                 );
             }
         } else if (*this).base.__engaged_ {
-            __Cr___optional_destruct_base_85709::<string>::__Cr_reset_7b03d(
-                this as *mut __Cr___optional_destruct_base_85709<string>,
+            __Cr___optional_destruct_base_85709::<basic_string<i8>>::__Cr_reset_7b03d(
+                this as *mut __Cr___optional_destruct_base_85709<basic_string<i8>>,
             );
         } else {
             Self::__Cr___construct_string_string_ref_163_41524(this, Self::__Cr___get_7d6cb(__opt as *mut Self));
@@ -1214,23 +1202,21 @@ impl rt::Destroy for __optional_storage_base_Stack_string {
 impl __optional_storage_base_Stack_string {
     #[inline]
     pub unsafe fn __Cr_dtor_65924(this: *mut Self) {
-        __Cr___optional_destruct_base_85709::<Stack<string>>::__Cr_dtor_fe84b(
-            this as *mut __Cr___optional_destruct_base_85709<Stack<string>>,
-        );
+        __optional_destruct_base_Stack_string_0::__Cr_dtor_fe84b(this as *mut __optional_destruct_base_Stack_string_0);
     }
 
     #[inline]
     pub unsafe fn __assign_from_f412(this: *mut Self, __opt: *mut __optional_move_assign_base_Stack_string_0) {
         if (*this).base.__engaged_ == Self::__Cr_has_value_const_c7ad7(__opt as *const Self) {
             if (*this).base.__engaged_ {
-                Stack::<string>::op_assign_Stack_string_ref(
+                Stack::<basic_string<i8>>::op_assign_Stack_string_ref(
                     &raw mut (*this).base.__val_,
                     Self::__Cr___get_7d6cb(__opt as *mut Self),
                 );
             }
         } else if (*this).base.__engaged_ {
-            __Cr___optional_destruct_base_85709::<Stack<string>>::__Cr_reset_e9d86(
-                this as *mut __Cr___optional_destruct_base_85709<Stack<string>>,
+            __optional_destruct_base_Stack_string_0::__Cr_reset_e9d86(
+                this as *mut __optional_destruct_base_Stack_string_0,
             );
         } else {
             Self::__Cr___construct_T_163_7e2a3(this, Self::__Cr___get_7d6cb(__opt as *mut Self));
@@ -1362,7 +1348,7 @@ impl __optional_storage_base_IncludeGuardScope {
     }
 
     #[inline]
-    pub unsafe fn __construct_File_ptr_string(this: *mut Self, __args: *mut File, __args_2: *mut string) {
+    pub unsafe fn __construct_File_ptr_string(this: *mut Self, __args: *mut File, __args_2: *mut basic_string<i8>) {
         __construct_at_1b74(&raw mut (*this).base.__val_, __args, __args_2);
         (*this).base.__engaged_ = true;
     }
@@ -1470,7 +1456,7 @@ impl __Cr___optional_copy_base_function_fn_0_0794e {
     #[inline]
     pub unsafe fn new_in_place_t_function_fn_ref(
         p1: in_place_t,
-        p2: *mut __Cr_function_703b7<*mut LocationReference, *const __policy_storage>,
+        p2: *mut __Cr_function_703b7<*mut LocationReference>,
     ) -> Self {
         Self {
             base: __Cr___optional_storage_base_function_fn_a83b7::new_in_place_t_function_fn_ref(p1, p2),
@@ -1499,7 +1485,7 @@ impl __Cr___optional_copy_base_function_fn_0_0794e {
 
 impl __optional_copy_base_string_0 {
     #[inline]
-    pub unsafe fn __Cr_ctor_in_place_t_string_ref_e1c8e(this: *mut Self, p1: in_place_t, p2: *mut string) {
+    pub unsafe fn __Cr_ctor_in_place_t_string_ref_e1c8e(this: *mut Self, p1: in_place_t, p2: *mut basic_string<i8>) {
         __optional_storage_base_string::__Cr_ctor_in_place_t_string_ref_7c315(
             this as *mut __optional_storage_base_string,
             p1,
@@ -1955,7 +1941,7 @@ impl __Cr___optional_move_base_function_fn_0_70ab8 {
     #[inline]
     pub unsafe fn new_in_place_t_function_fn_ref(
         p1: in_place_t,
-        p2: *mut __Cr_function_703b7<*mut LocationReference, *const __policy_storage>,
+        p2: *mut __Cr_function_703b7<*mut LocationReference>,
     ) -> Self {
         Self {
             base: __Cr___optional_copy_base_function_fn_0_0794e::new_in_place_t_function_fn_ref(p1, p2),
@@ -1988,7 +1974,7 @@ impl __Cr___optional_move_base_function_fn_0_70ab8 {
 
 impl __optional_move_base_string_0 {
     #[inline]
-    pub unsafe fn __Cr_ctor_in_place_t_string_ref_8884b(this: *mut Self, p1: in_place_t, p2: *mut string) {
+    pub unsafe fn __Cr_ctor_in_place_t_string_ref_8884b(this: *mut Self, p1: in_place_t, p2: *mut basic_string<i8>) {
         __optional_copy_base_string_0::__Cr_ctor_in_place_t_string_ref_e1c8e(
             this as *mut __optional_copy_base_string_0,
             p1,
@@ -2502,7 +2488,7 @@ impl __Cr___optional_copy_assign_base_function_fn_0_414b2 {
     #[inline]
     pub unsafe fn new_in_place_t_function_fn_ref(
         p1: in_place_t,
-        p2: *mut __Cr_function_703b7<*mut LocationReference, *const __policy_storage>,
+        p2: *mut __Cr_function_703b7<*mut LocationReference>,
     ) -> Self {
         Self {
             base: __Cr___optional_move_base_function_fn_0_70ab8::new_in_place_t_function_fn_ref(p1, p2),
@@ -2534,9 +2520,9 @@ impl __Cr___optional_copy_assign_base_function_fn_0_414b2 {
     }
 }
 
-impl __Cr___optional_copy_assign_base_bbc01<string, __optional_move_base_string_0> {
+impl __optional_copy_assign_base_string_0 {
     #[inline]
-    pub unsafe fn __Cr_ctor_in_place_t_string_ref_8e711(this: *mut Self, p1: in_place_t, p2: *mut string) {
+    pub unsafe fn __Cr_ctor_in_place_t_string_ref_8e711(this: *mut Self, p1: in_place_t, p2: *mut basic_string<i8>) {
         __optional_move_base_string_0::__Cr_ctor_in_place_t_string_ref_8884b(
             this as *mut __optional_move_base_string_0,
             p1,
@@ -3148,7 +3134,7 @@ impl __Cr___optional_move_assign_base_function_fn_0_73532 {
     #[inline]
     pub unsafe fn new_in_place_t_function_fn_ref(
         p1: in_place_t,
-        p2: *mut __Cr_function_703b7<*mut LocationReference, *const __policy_storage>,
+        p2: *mut __Cr_function_703b7<*mut LocationReference>,
     ) -> Self {
         Self {
             base: __Cr___optional_copy_assign_base_function_fn_0_414b2::new_in_place_t_function_fn_ref(p1, p2),
@@ -3174,27 +3160,37 @@ impl __Cr___optional_move_assign_base_function_fn_0_73532 {
     }
 }
 
-impl rt::Destroy for __Cr___optional_move_assign_base_a32dd<string, __optional_move_base_string_0> {
+impl rt::Destroy for __optional_move_assign_base_string_0 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr___optional_move_assign_base_a32dd<string, __optional_move_base_string_0>) {
-        __Cr___optional_move_assign_base_a32dd::<string, __optional_move_base_string_0>::__Cr_dtor_76160(this)
+    unsafe fn destroy(this: *mut __optional_move_assign_base_string_0) {
+        __optional_move_assign_base_string_0::__Cr_dtor_76160(this)
     }
 }
 
-impl __Cr___optional_move_assign_base_a32dd<string, __optional_move_base_string_0> {
+impl __optional_move_assign_base_string_0 {
     #[inline]
-    pub unsafe fn __Cr_ctor_in_place_t_string_ref_44cef(this: *mut Self, p1: in_place_t, p2: *mut string) {
-        __Cr___optional_copy_assign_base_bbc01::<string, __optional_move_base_string_0>::__Cr_ctor_in_place_t_string_ref_8e711(this as *mut __Cr___optional_copy_assign_base_bbc01<string, __optional_move_base_string_0>, p1, p2);
+    pub unsafe fn __Cr_ctor_in_place_t_string_ref_44cef(this: *mut Self, p1: in_place_t, p2: *mut basic_string<i8>) {
+        __optional_copy_assign_base_string_0::__Cr_ctor_in_place_t_string_ref_8e711(
+            this as *mut __optional_copy_assign_base_string_0,
+            p1,
+            p2,
+        );
     }
 
     #[inline]
     pub unsafe fn __Cr_ctor___optional_move_assign_base_string_0_ref_35564(this: *mut Self, __opt: *const Self) {
-        __Cr___optional_copy_assign_base_bbc01::<string, __optional_move_base_string_0>::__Cr_ctor___optional_copy_assign_base_string_0_ref_268c3(this as *mut __Cr___optional_copy_assign_base_bbc01<string, __optional_move_base_string_0>, __opt as *const __Cr___optional_copy_assign_base_bbc01<string, __optional_move_base_string_0>);
+        __optional_copy_assign_base_string_0::__Cr_ctor___optional_copy_assign_base_string_0_ref_268c3(
+            this as *mut __optional_copy_assign_base_string_0,
+            __opt as *const __optional_copy_assign_base_string_0,
+        );
     }
 
     #[inline]
     pub unsafe fn __Cr_ctor___optional_move_assign_base_string_0_ref_2e543(this: *mut Self, p1: *mut Self) {
-        __Cr___optional_copy_assign_base_bbc01::<string, __optional_move_base_string_0>::__Cr_ctor___optional_copy_assign_base_string_0_ref_27e81(this as *mut __Cr___optional_copy_assign_base_bbc01<string, __optional_move_base_string_0>, p1 as *mut __Cr___optional_copy_assign_base_bbc01<string, __optional_move_base_string_0>);
+        __optional_copy_assign_base_string_0::__Cr_ctor___optional_copy_assign_base_string_0_ref_27e81(
+            this as *mut __optional_copy_assign_base_string_0,
+            p1 as *mut __optional_copy_assign_base_string_0,
+        );
     }
 
     #[inline]
@@ -3202,7 +3198,10 @@ impl __Cr___optional_move_assign_base_a32dd<string, __optional_move_base_string_
         this: *mut Self,
         p1: *const Self,
     ) -> *mut Self {
-        __Cr___optional_copy_assign_base_bbc01::<string, __optional_move_base_string_0>::__Cr_op_assign___optional_copy_assign_base_string_0_ref_181a2(this as *mut __Cr___optional_copy_assign_base_bbc01<string, __optional_move_base_string_0>, p1 as *const __Cr___optional_copy_assign_base_bbc01<string, __optional_move_base_string_0>);
+        __optional_copy_assign_base_string_0::__Cr_op_assign___optional_copy_assign_base_string_0_ref_181a2(
+            this as *mut __optional_copy_assign_base_string_0,
+            p1 as *const __optional_copy_assign_base_string_0,
+        );
         this
     }
 
@@ -3784,9 +3783,7 @@ impl __Cr_optional_function_fn_dc3e4 {
     }
 
     #[inline]
-    pub unsafe fn new_function_fn_0(
-        __v: *mut __Cr_function_703b7<*mut LocationReference, *const __policy_storage>,
-    ) -> Self {
+    pub unsafe fn new_function_fn_0(__v: *mut __Cr_function_703b7<*mut LocationReference>) -> Self {
         Self {
             base: __Cr___optional_move_assign_base_function_fn_0_73532::new_in_place_t_function_fn_ref(in_place, __v),
             _of: std::marker::PhantomData,
@@ -4202,10 +4199,10 @@ impl optional_Stack_string {
     }
 
     #[inline]
-    pub unsafe fn op_assign_Stack_string_0(this: *mut Self, __v: *mut Stack<string>) -> *mut Self {
+    pub unsafe fn op_assign_Stack_string_0(this: *mut Self, __v: *mut Stack<basic_string<i8>>) -> *mut Self {
         if __optional_storage_base_Stack_string::__Cr_has_value_const_c7ad7(&raw const (*this).base.base.base.base.base)
         {
-            Stack::<string>::op_assign_Stack_string_ref(
+            Stack::<basic_string<i8>>::op_assign_Stack_string_ref(
                 __optional_storage_base_Stack_string::__Cr___get_724cd(&raw mut (*this).base.base.base.base.base),
                 __v,
             );
@@ -4356,7 +4353,7 @@ impl __Cr_optional_695cf<IncludeGuardScope, __optional_move_base_IncludeGuardSco
     pub unsafe fn emplace_File_ptr_string_0(
         this: *mut Self,
         __args: *mut *mut File,
-        __args_2: *mut string,
+        __args_2: *mut basic_string<i8>,
     ) -> *mut IncludeGuardScope {
         __Cr___optional_destruct_base_85709::<IncludeGuardScope>::__Cr_reset_217eb(
             &raw mut (*this).base.base.base.base.base.base,
@@ -4370,33 +4367,48 @@ impl __Cr_optional_695cf<IncludeGuardScope, __optional_move_base_IncludeGuardSco
     }
 }
 
-impl __Cr_optional_695cf<string, __optional_move_base_string_0> {
+impl optional_string {
     #[inline]
     pub unsafe fn __Cr_ctor_optional_string_ref_c1eb7(this: *mut Self, p1: *const Self) {
-        __Cr___optional_move_assign_base_a32dd::<string, __optional_move_base_string_0>::__Cr_ctor___optional_move_assign_base_string_0_ref_35564(this as *mut __Cr___optional_move_assign_base_a32dd<string, __optional_move_base_string_0>, p1 as *const __Cr___optional_move_assign_base_a32dd<string, __optional_move_base_string_0>);
+        __optional_move_assign_base_string_0::__Cr_ctor___optional_move_assign_base_string_0_ref_35564(
+            this as *mut __optional_move_assign_base_string_0,
+            p1 as *const __optional_move_assign_base_string_0,
+        );
     }
 
     #[inline]
     pub unsafe fn __Cr_ctor_optional_string_ref_aba3b(this: *mut Self, p1: *mut Self) {
-        __Cr___optional_move_assign_base_a32dd::<string, __optional_move_base_string_0>::__Cr_ctor___optional_move_assign_base_string_0_ref_2e543(this as *mut __Cr___optional_move_assign_base_a32dd<string, __optional_move_base_string_0>, p1 as *mut __Cr___optional_move_assign_base_a32dd<string, __optional_move_base_string_0>);
+        __optional_move_assign_base_string_0::__Cr_ctor___optional_move_assign_base_string_0_ref_2e543(
+            this as *mut __optional_move_assign_base_string_0,
+            p1 as *mut __optional_move_assign_base_string_0,
+        );
     }
 
     #[inline]
     pub unsafe fn __Cr_op_assign_optional_string_ref_956fb(this: *mut Self, p1: *const Self) -> *mut Self {
-        __Cr___optional_move_assign_base_a32dd::<string, __optional_move_base_string_0>::__Cr_op_assign___optional_move_assign_base_string_0_ref_27b28(this as *mut __Cr___optional_move_assign_base_a32dd<string, __optional_move_base_string_0>, p1 as *const __Cr___optional_move_assign_base_a32dd<string, __optional_move_base_string_0>);
+        __optional_move_assign_base_string_0::__Cr_op_assign___optional_move_assign_base_string_0_ref_27b28(
+            this as *mut __optional_move_assign_base_string_0,
+            p1 as *const __optional_move_assign_base_string_0,
+        );
         this
     }
 
     #[inline]
     pub unsafe fn __Cr_op_assign_optional_string_ref_dc68f(this: *mut Self, p1: *mut Self) -> *mut Self {
-        __Cr___optional_move_assign_base_a32dd::<string, __optional_move_base_string_0>::__Cr_op_assign___optional_move_assign_base_string_0_ref_81c86(this as *mut __Cr___optional_move_assign_base_a32dd<string, __optional_move_base_string_0>, p1 as *mut __Cr___optional_move_assign_base_a32dd<string, __optional_move_base_string_0>);
+        __optional_move_assign_base_string_0::__Cr_op_assign___optional_move_assign_base_string_0_ref_81c86(
+            this as *mut __optional_move_assign_base_string_0,
+            p1 as *mut __optional_move_assign_base_string_0,
+        );
         this
     }
 
     #[inline]
-    pub unsafe fn __Cr_op_assign_string_ref_0_string_ref_444_24273(this: *mut Self, __v: *const string) -> *mut Self {
+    pub unsafe fn __Cr_op_assign_string_ref_0_string_ref_444_24273(
+        this: *mut Self,
+        __v: *const basic_string<i8>,
+    ) -> *mut Self {
         if __optional_storage_base_string::__Cr_has_value_const_c7ad7(&raw const (*this).base.base.base.base.base) {
-            string::__Cr_op_assign_string_ref_d0e05(
+            <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(
                 __optional_storage_base_string::__Cr___get_724cd(&raw mut (*this).base.base.base.base.base),
                 __v,
             );
@@ -4410,9 +4422,12 @@ impl __Cr_optional_695cf<string, __optional_move_base_string_0> {
     }
 
     #[inline]
-    pub unsafe fn __Cr_op_assign_string_0_string_ref_444_2a0fe(this: *mut Self, __v: *mut string) -> *mut Self {
+    pub unsafe fn __Cr_op_assign_string_0_string_ref_444_2a0fe(
+        this: *mut Self,
+        __v: *mut basic_string<i8>,
+    ) -> *mut Self {
         if __optional_storage_base_string::__Cr_has_value_const_c7ad7(&raw const (*this).base.base.base.base.base) {
-            string::__Cr_op_assign_string_ref_7549b(
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
                 __optional_storage_base_string::__Cr___get_724cd(&raw mut (*this).base.base.base.base.base),
                 __v,
             );
@@ -4426,7 +4441,7 @@ impl __Cr_optional_695cf<string, __optional_move_base_string_0> {
     }
 
     #[inline]
-    pub unsafe fn __Cr_value_585ec(this: *mut Self) -> *mut string {
+    pub unsafe fn __Cr_value_585ec(this: *mut Self) -> *mut basic_string<i8> {
         if !__optional_storage_base_string::__Cr_has_value_const_c7ad7(&raw const (*this).base.base.base.base.base) {
             __Cr___throw_bad_optional_access_67af3();
         }

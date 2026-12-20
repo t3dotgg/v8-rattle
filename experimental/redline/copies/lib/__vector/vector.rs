@@ -43,29 +43,25 @@ use crate::lib::__iterator::next::{__Cr_next_T_isize_28_0b063, __Cr_next_T_isize
 use crate::lib::__iterator::wrap_iter::{
     __Cr_op_sub_T_T_218_d2053, __Cr_op_sub_T_T_218_e6543, __wrap_iter, __wrap_iter_const_string_view_ptr, op_eq_194,
 };
-use crate::lib::__memory::allocator::{
-    __Cr_allocator_pair_string_JsonValue_bb81d, allocator, allocator_pair_string_f64, allocator_pair_string_string,
-    allocator_string_view,
-};
-use crate::lib::__memory::allocator_traits::allocator_traits;
+use crate::lib::__memory::allocator::{allocator, allocator_string_view};
+use crate::lib::__memory::allocator_traits::{allocator_traits, allocator_traits_allocator_string};
 use crate::lib::__memory::temp_value::__temp_value;
 use crate::lib::__memory::unique_ptr::{unique_ptr_Generator, unique_ptr_Mutator, unique_ptr_Reducer, unique_ptr_Worker};
 use crate::lib::__split_buffer::{
-    __Cr___split_buffer_03b59, __Cr___split_buffer_size_layout_e771_0e771, __split_buffer_511f, __split_buffer_c3e2,
-    __split_buffer_pair_string_f64_6436, __split_buffer_size_layout_3bb9, __split_buffer_size_layout_42d0,
-    __split_buffer_size_layout_4347, __split_buffer_size_layout_54be, __split_buffer_size_layout_5900,
-    __split_buffer_size_layout_5f45, __split_buffer_size_layout_6685, __split_buffer_size_layout_66af,
-    __split_buffer_size_layout_750e, __split_buffer_size_layout_7f9a, __split_buffer_size_layout_9c88,
-    __split_buffer_size_layout_a64d, __split_buffer_size_layout_ac33, __split_buffer_size_layout_adc0,
-    __split_buffer_size_layout_b612, __split_buffer_size_layout_b7b8, __split_buffer_size_layout_dd37,
-    __split_buffer_size_layout_fe78, __split_buffer_size_layout_fee3, __split_buffer_string_view_d355,
-    __split_buffer_usize_3b9e,
+    __Cr___split_buffer_03b59, __Cr___split_buffer_size_layout_e771_0e771, __split_buffer_size_layout_3bb9,
+    __split_buffer_size_layout_42d0, __split_buffer_size_layout_4347, __split_buffer_size_layout_54be,
+    __split_buffer_size_layout_5900, __split_buffer_size_layout_5f45, __split_buffer_size_layout_6685,
+    __split_buffer_size_layout_66af, __split_buffer_size_layout_750e, __split_buffer_size_layout_7f9a,
+    __split_buffer_size_layout_9c88, __split_buffer_size_layout_a64d, __split_buffer_size_layout_ac33,
+    __split_buffer_size_layout_adc0, __split_buffer_size_layout_b612, __split_buffer_size_layout_b7b8,
+    __split_buffer_size_layout_dd37, __split_buffer_size_layout_fe78, __split_buffer_size_layout_fee3,
+    __split_buffer_string_view_d355, __split_buffer_usize_3b9e,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__thread::thread::thread;
 use crate::lib::__type_traits::integral_constant::integral_constant;
 use crate::lib::__utility::exception_guard::{__Cr___make_exception_guard_T_135_366b1, __exception_guard_noexceptions};
-use crate::lib::__utility::pair::pair;
+use crate::lib::__utility::pair::{pair_const_string_const_string, pair_const_string_f64, pair_string_JsonValue};
 use crate::lib::__vector::layout::{
     __Cr___vector_layout_JsonValue_allocator_JsonValue_2dbfa, __Cr___vector_layout_Node_ptr_allocator_Node_ptr_e86bb,
     __vector_layout_0051, __vector_layout_0178, __vector_layout_3c0c, __vector_layout_4da7, __vector_layout_6a1d,
@@ -126,7 +122,7 @@ use crate::lib::__vector::vector::{
 };
 use crate::lib::deque::__deque_iterator_string_8526;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::copies::lib::__algorithm::move_::move__string_ptr_string_ptr;
 
@@ -597,32 +593,32 @@ impl vector_string {
     #[inline]
     pub unsafe fn insert___wrap_iter_const_string_ptr_0(
         this: *mut Self,
-        __position: __wrap_iter<*const string>,
-        __first: __wrap_iter<*const string>,
-        __last: __wrap_iter<*const string>,
-    ) -> __wrap_iter<*mut string> {
+        __position: __wrap_iter<*const basic_string<i8>>,
+        __first: __wrap_iter<*const basic_string<i8>>,
+        __last: __wrap_iter<*const basic_string<i8>>,
+    ) -> __wrap_iter<*mut basic_string<i8>> {
         Self::__insert_with_size_9d5c(
             this,
             __position,
             __first,
             __last,
-            __Cr_distance_T_T_73_c1179::<string>(__first, __last),
+            __Cr_distance_T_T_73_c1179::<basic_string<i8>>(__first, __last),
         )
     }
 
     #[inline]
     pub unsafe fn insert___wrap_iter_string_ptr_0(
         this: *mut Self,
-        __position: __wrap_iter<*const string>,
-        __first: __wrap_iter<*mut string>,
-        __last: __wrap_iter<*mut string>,
-    ) -> __wrap_iter<*mut string> {
+        __position: __wrap_iter<*const basic_string<i8>>,
+        __first: __wrap_iter<*mut basic_string<i8>>,
+        __last: __wrap_iter<*mut basic_string<i8>>,
+    ) -> __wrap_iter<*mut basic_string<i8>> {
         Self::__insert_with_size_2567(
             this,
             __position,
             __first,
             __last,
-            __Cr_distance_T_T_73_d2a2d::<string>(__first, __last),
+            __Cr_distance_T_T_73_d2a2d::<basic_string<i8>>(__first, __last),
         )
     }
 
@@ -667,9 +663,9 @@ impl vector_string {
     #[inline]
     pub unsafe fn __insert_assign_n_unchecked_10f2(
         this: *mut Self,
-        __first: __wrap_iter<*const string>,
+        __first: __wrap_iter<*const basic_string<i8>>,
         __n: isize,
-        __position: *mut string,
+        __position: *mut basic_string<i8>,
     ) {
         __copy_n_7731(__first, __n, __position);
     }
@@ -677,9 +673,9 @@ impl vector_string {
     #[inline]
     pub unsafe fn __insert_assign_n_unchecked_7be7(
         this: *mut Self,
-        __first: __wrap_iter<*mut string>,
+        __first: __wrap_iter<*mut basic_string<i8>>,
         __n: isize,
-        __position: *mut string,
+        __position: *mut basic_string<i8>,
     ) {
         __copy_n_3d0b(__first, __n, __position);
     }
@@ -721,8 +717,8 @@ impl vector_string {
     #[inline]
     pub unsafe fn __construct_at_end_0bfb(
         this: *mut Self,
-        __first: __wrap_iter<*mut string>,
-        __last: __wrap_iter<*mut string>,
+        __first: __wrap_iter<*mut basic_string<i8>>,
+        __last: __wrap_iter<*mut basic_string<i8>>,
         __n: usize,
     ) {
         let mut tx = vector_string__ConstructTransaction::__Cr_new_T_usize_f0ae5(this, __n);
@@ -773,9 +769,9 @@ impl vector_string {
     }
 
     #[inline(never)]
-    pub unsafe fn __Cr___emplace_back_slow_path_1060_2eecf(this: *mut Self) -> *mut string {
-        rt::local!(v, __Cr___split_buffer_03b59<string>);
-        __Cr___split_buffer_03b59::<string>::__Cr_ctor_usize_usize_T_32af3(
+    pub unsafe fn __Cr___emplace_back_slow_path_1060_2eecf(this: *mut Self) -> *mut basic_string<i8> {
+        rt::local!(v, __Cr___split_buffer_03b59<basic_string<i8>>);
+        __Cr___split_buffer_03b59::<basic_string<i8>>::__Cr_ctor_usize_usize_T_32af3(
             v,
             Self::__Cr___recommend_usize_const_c7cfd(this, Self::size(this).wrapping_add(1)),
             Self::size(this),
@@ -784,13 +780,13 @@ impl vector_string {
         let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_fe78::end(v as *mut __split_buffer_size_layout_fe78);
-        allocator_traits::<allocator<string>>::__Cr_construct_string_0_allocator_string_ref_string_ptr_361_0a9d0(
+        allocator_traits_allocator_string::__Cr_construct_string_0_allocator_string_ref_string_ptr_361_0a9d0(
             *__vector_layout_string_allocator_string::__alloc(&raw mut (*this).__layout_),
             end,
         );
         end = end.add(1);
         __split_buffer_size_layout_fe78::__set_sentinel(v as *mut __split_buffer_size_layout_fe78, end);
-        __vector_layout_string_allocator_string::__Cr___relocate_T_1d32f::<__Cr___split_buffer_03b59<string>>(
+        __vector_layout_string_allocator_string::__Cr___relocate_T_1d32f::<__Cr___split_buffer_03b59<basic_string<i8>>>(
             &raw mut (*this).__layout_,
             v,
         );
@@ -801,9 +797,9 @@ impl vector_string {
     pub unsafe fn __Cr___emplace_back_slow_path_i8_ptr_ref_i8_ptr_ref_1060_d5517(
         this: *mut Self,
         __args: *mut *const i8,
-    ) -> *mut string {
-        rt::local!(v, __Cr___split_buffer_03b59<string>);
-        __Cr___split_buffer_03b59::<string>::__Cr_ctor_usize_usize_T_32af3(
+    ) -> *mut basic_string<i8> {
+        rt::local!(v, __Cr___split_buffer_03b59<basic_string<i8>>);
+        __Cr___split_buffer_03b59::<basic_string<i8>>::__Cr_ctor_usize_usize_T_32af3(
             v,
             Self::__Cr___recommend_usize_const_c7cfd(this, Self::size(this).wrapping_add(1)),
             Self::size(this),
@@ -812,14 +808,14 @@ impl vector_string {
         let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_fe78::end(v as *mut __split_buffer_size_layout_fe78);
-        allocator_traits::<allocator<string>>::__Cr_construct_allocator_string_ref_string_ptr_i8_ptr_ref_361_b2953(
+        allocator_traits_allocator_string::__Cr_construct_allocator_string_ref_string_ptr_i8_ptr_ref_361_b2953(
             *__vector_layout_string_allocator_string::__alloc(&raw mut (*this).__layout_),
             end,
             *__args,
         );
         end = end.add(1);
         __split_buffer_size_layout_fe78::__set_sentinel(v as *mut __split_buffer_size_layout_fe78, end);
-        __vector_layout_string_allocator_string::__Cr___relocate_T_1d32f::<__Cr___split_buffer_03b59<string>>(
+        __vector_layout_string_allocator_string::__Cr___relocate_T_1d32f::<__Cr___split_buffer_03b59<basic_string<i8>>>(
             &raw mut (*this).__layout_,
             v,
         );
@@ -830,9 +826,9 @@ impl vector_string {
     pub unsafe fn __emplace_back_slow_path_string_view_ref_string_view_ref_1060(
         this: *mut Self,
         __args: *const basic_string_view<i8, char_traits_i8>,
-    ) -> *mut string {
-        rt::local!(v, __Cr___split_buffer_03b59<string>);
-        __Cr___split_buffer_03b59::<string>::__Cr_ctor_usize_usize_T_32af3(
+    ) -> *mut basic_string<i8> {
+        rt::local!(v, __Cr___split_buffer_03b59<basic_string<i8>>);
+        __Cr___split_buffer_03b59::<basic_string<i8>>::__Cr_ctor_usize_usize_T_32af3(
             v,
             Self::__Cr___recommend_usize_const_c7cfd(this, Self::size(this).wrapping_add(1)),
             Self::size(this),
@@ -841,14 +837,14 @@ impl vector_string {
         let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_fe78::end(v as *mut __split_buffer_size_layout_fe78);
-        allocator_traits::<allocator<string>>::construct_T_string_ptr_string_view_ref_361(
+        allocator_traits_allocator_string::construct_T_string_ptr_string_view_ref_361(
             *__vector_layout_string_allocator_string::__alloc(&raw mut (*this).__layout_),
             end,
             *__args,
         );
         end = end.add(1);
         __split_buffer_size_layout_fe78::__set_sentinel(v as *mut __split_buffer_size_layout_fe78, end);
-        __vector_layout_string_allocator_string::__Cr___relocate_T_1d32f::<__Cr___split_buffer_03b59<string>>(
+        __vector_layout_string_allocator_string::__Cr___relocate_T_1d32f::<__Cr___split_buffer_03b59<basic_string<i8>>>(
             &raw mut (*this).__layout_,
             v,
         );
@@ -856,9 +852,9 @@ impl vector_string {
     }
 
     #[inline]
-    pub unsafe fn __Cr_emplace_back_1091_e8fc2(this: *mut Self) -> *mut string {
+    pub unsafe fn __Cr_emplace_back_1091_e8fc2(this: *mut Self) -> *mut basic_string<i8> {
         if Self::size(this) != Self::capacity(this) {
-            allocator_traits::<allocator<string>>::__Cr_construct_string_0_allocator_string_ref_string_ptr_361_0a9d0(
+            allocator_traits_allocator_string::__Cr_construct_string_0_allocator_string_ref_string_ptr_361_0a9d0(
                 *__vector_layout_string_allocator_string::__alloc(&raw mut (*this).__layout_),
                 __vector_layout_string_allocator_string::__end_ptr(&raw mut (*this).__layout_),
             );
@@ -873,9 +869,9 @@ impl vector_string {
     pub unsafe fn __Cr_emplace_back_i8_ptr_ref_i8_ptr_ref_1091_5fba9(
         this: *mut Self,
         __args: *mut *const i8,
-    ) -> *mut string {
+    ) -> *mut basic_string<i8> {
         if Self::size(this) != Self::capacity(this) {
-            allocator_traits::<allocator<string>>::__Cr_construct_allocator_string_ref_string_ptr_i8_ptr_ref_361_b2953(
+            allocator_traits_allocator_string::__Cr_construct_allocator_string_ref_string_ptr_i8_ptr_ref_361_b2953(
                 *__vector_layout_string_allocator_string::__alloc(&raw mut (*this).__layout_),
                 __vector_layout_string_allocator_string::__end_ptr(&raw mut (*this).__layout_),
                 *__args,
@@ -891,9 +887,9 @@ impl vector_string {
     pub unsafe fn emplace_back_string_view_ref_string_view_ref_1091(
         this: *mut Self,
         __args: *const basic_string_view<i8, char_traits_i8>,
-    ) -> *mut string {
+    ) -> *mut basic_string<i8> {
         if Self::size(this) != Self::capacity(this) {
-            allocator_traits::<allocator<string>>::construct_T_string_ptr_string_view_ref_361(
+            allocator_traits_allocator_string::construct_T_string_ptr_string_view_ref_361(
                 *__vector_layout_string_allocator_string::__alloc(&raw mut (*this).__layout_),
                 __vector_layout_string_allocator_string::__end_ptr(&raw mut (*this).__layout_),
                 *__args,
@@ -908,10 +904,10 @@ impl vector_string {
     #[inline]
     pub unsafe fn __Cr_erase___wrap_iter_const_string_ptr_e4503(
         this: *mut Self,
-        __position: __wrap_iter<*const string>,
-    ) -> __wrap_iter<*mut string> {
-        rt::check!(!op_eq_194::<string>(__position, Self::end(this)), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"vector.h:1104: libc++ Hardening assertion __position != end() failed: vector::erase(iterator) called with a non-dereferenceable iterator\n".as_ptr()));
-        let ps = __Cr_op_sub_T_T_218_d2053::<string>(__position, Self::cbegin(this));
+        __position: __wrap_iter<*const basic_string<i8>>,
+    ) -> __wrap_iter<*mut basic_string<i8>> {
+        rt::check!(!op_eq_194::<basic_string<i8>>(__position, Self::end(this)), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"vector.h:1104: libc++ Hardening assertion __position != end() failed: vector::erase(iterator) called with a non-dereferenceable iterator\n".as_ptr()));
+        let ps = __Cr_op_sub_T_T_218_d2053::<basic_string<i8>>(__position, Self::cbegin(this));
         let p = __vector_layout_string_allocator_string::__begin_ptr(&raw mut (*this).__layout_).offset(ps);
         Self::__Cr___destruct_at_end_string_ptr_fe9bd(
             this,
@@ -927,13 +923,13 @@ impl vector_string {
     #[inline]
     pub unsafe fn __insert_with_size_9d5c(
         this: *mut Self,
-        __position: __wrap_iter<*const string>,
-        __first: __wrap_iter<*const string>,
-        __last: __wrap_iter<*const string>,
+        __position: __wrap_iter<*const basic_string<i8>>,
+        __first: __wrap_iter<*const basic_string<i8>>,
+        __last: __wrap_iter<*const basic_string<i8>>,
         __n: isize,
-    ) -> __wrap_iter<*mut string> {
+    ) -> __wrap_iter<*mut basic_string<i8>> {
         let mut p = __vector_layout_string_allocator_string::__begin_ptr(&raw mut (*this).__layout_)
-            .offset(__Cr_op_sub_T_T_218_e6543::<string>(__position, Self::begin(this)));
+            .offset(__Cr_op_sub_T_T_218_e6543::<basic_string<i8>>(__position, Self::begin(this)));
         if __n > 0 {
             if __n
                 <= __vector_layout_string_allocator_string::__remaining_capacity(&raw const (*this).__layout_) as isize
@@ -942,7 +938,7 @@ impl vector_string {
                 let old_last = end;
                 let dx: isize = rt::ptr_diff(end, p);
                 if __n > dx {
-                    let m = __Cr_next_T_isize_28_0b063::<string>(__first, dx);
+                    let m = __Cr_next_T_isize_28_0b063::<basic_string<i8>>(__first, dx);
                     Self::__construct_at_end_24f5(this, m, __last, __n.wrapping_sub(dx) as usize);
                     if dx > 0 {
                         Self::__Cr___move_range_string_ptr_string_ptr_string_ptr_af230(
@@ -958,8 +954,8 @@ impl vector_string {
                     Self::__insert_assign_n_unchecked_10f2(this, __first, __n, p);
                 }
             } else {
-                rt::local!(v, __Cr___split_buffer_03b59<string>);
-                __Cr___split_buffer_03b59::<string>::__Cr_ctor_usize_usize_T_32af3(
+                rt::local!(v, __Cr___split_buffer_03b59<basic_string<i8>>);
+                __Cr___split_buffer_03b59::<basic_string<i8>>::__Cr_ctor_usize_usize_T_32af3(
                     v,
                     Self::__Cr___recommend_usize_const_c7cfd(this, Self::size(this).wrapping_add(__n as usize)),
                     rt::ptr_diff(p, __vector_layout_string_allocator_string::__begin_ptr(&raw mut (*this).__layout_))
@@ -967,13 +963,9 @@ impl vector_string {
                     *__vector_layout_string_allocator_string::__alloc(&raw mut (*this).__layout_),
                 );
                 let _v = rt::guard(v);
-                __Cr___split_buffer_03b59::<string>::__construct_at_end_with_size___wrap_iter_const_string_ptr(
-                    v,
-                    __first,
-                    __n as usize,
-                );
+                __Cr___split_buffer_03b59::<basic_string<i8>>::__construct_at_end_with_size___wrap_iter_const_string_ptr(v, __first, __n as usize);
                 p = __vector_layout_string_allocator_string::__Cr___relocate_with_pivot_T_T_a74f3::<
-                    __Cr___split_buffer_03b59<string>,
+                    __Cr___split_buffer_03b59<basic_string<i8>>,
                 >(&raw mut (*this).__layout_, v, p);
             }
         }
@@ -983,13 +975,13 @@ impl vector_string {
     #[inline]
     pub unsafe fn __insert_with_size_2567(
         this: *mut Self,
-        __position: __wrap_iter<*const string>,
-        __first: __wrap_iter<*mut string>,
-        __last: __wrap_iter<*mut string>,
+        __position: __wrap_iter<*const basic_string<i8>>,
+        __first: __wrap_iter<*mut basic_string<i8>>,
+        __last: __wrap_iter<*mut basic_string<i8>>,
         __n: isize,
-    ) -> __wrap_iter<*mut string> {
+    ) -> __wrap_iter<*mut basic_string<i8>> {
         let mut p = __vector_layout_string_allocator_string::__begin_ptr(&raw mut (*this).__layout_)
-            .offset(__Cr_op_sub_T_T_218_e6543::<string>(__position, Self::begin(this)));
+            .offset(__Cr_op_sub_T_T_218_e6543::<basic_string<i8>>(__position, Self::begin(this)));
         if __n > 0 {
             if __n
                 <= __vector_layout_string_allocator_string::__remaining_capacity(&raw const (*this).__layout_) as isize
@@ -998,7 +990,7 @@ impl vector_string {
                 let old_last = end;
                 let dx: isize = rt::ptr_diff(end, p);
                 if __n > dx {
-                    let m = __Cr_next_T_isize_28_989f9::<string>(__first, dx);
+                    let m = __Cr_next_T_isize_28_989f9::<basic_string<i8>>(__first, dx);
                     Self::__construct_at_end_0bfb(this, m, __last, __n.wrapping_sub(dx) as usize);
                     if dx > 0 {
                         Self::__Cr___move_range_string_ptr_string_ptr_string_ptr_af230(
@@ -1014,8 +1006,8 @@ impl vector_string {
                     Self::__insert_assign_n_unchecked_7be7(this, __first, __n, p);
                 }
             } else {
-                rt::local!(v, __Cr___split_buffer_03b59<string>);
-                __Cr___split_buffer_03b59::<string>::__Cr_ctor_usize_usize_T_32af3(
+                rt::local!(v, __Cr___split_buffer_03b59<basic_string<i8>>);
+                __Cr___split_buffer_03b59::<basic_string<i8>>::__Cr_ctor_usize_usize_T_32af3(
                     v,
                     Self::__Cr___recommend_usize_const_c7cfd(this, Self::size(this).wrapping_add(__n as usize)),
                     rt::ptr_diff(p, __vector_layout_string_allocator_string::__begin_ptr(&raw mut (*this).__layout_))
@@ -1023,13 +1015,13 @@ impl vector_string {
                     *__vector_layout_string_allocator_string::__alloc(&raw mut (*this).__layout_),
                 );
                 let _v = rt::guard(v);
-                __Cr___split_buffer_03b59::<string>::__construct_at_end_with_size___wrap_iter_string_ptr(
+                __Cr___split_buffer_03b59::<basic_string<i8>>::__construct_at_end_with_size___wrap_iter_string_ptr(
                     v,
                     __first,
                     __n as usize,
                 );
                 p = __vector_layout_string_allocator_string::__Cr___relocate_with_pivot_T_T_a74f3::<
-                    __Cr___split_buffer_03b59<string>,
+                    __Cr___split_buffer_03b59<basic_string<i8>>,
                 >(&raw mut (*this).__layout_, v, p);
             }
         }
@@ -1260,7 +1252,7 @@ impl __Cr_vector_pair_string_JsonValue___destroy_vector_7cb11 {
     pub unsafe fn __Cr_call_5b5ba(this: *mut Self) {
         if !__vector_layout_d615::__begin_ptr(&raw mut (*(*this).__vec_).__layout_).is_null() {
             __Cr_vector_pair_string_JsonValue_da383::__Cr_clear_e75bc((*this).__vec_);
-            allocator_traits::<__Cr_allocator_pair_string_JsonValue_bb81d>::__Cr_deallocate_T_T_usize_3a201(
+            allocator_traits::<allocator<pair_string_JsonValue>>::__Cr_deallocate_T_T_usize_3a201(
                 __vector_layout_d615::__alloc(&raw mut (*(*this).__vec_).__layout_),
                 __vector_layout_d615::__begin_ptr(&raw mut (*(*this).__vec_).__layout_),
                 __Cr_vector_pair_string_JsonValue_da383::capacity((*this).__vec_),
@@ -2854,11 +2846,11 @@ impl __Cr_vector_pair_string_JsonValue_da383 {
 
     #[inline]
     pub unsafe fn ctor_vector_pair_string_JsonValue_ref(this: *mut Self, __x: *const Self) {
-        (*this).__layout_ = __vector_layout_d615::__Cr_new_T_3ed6f(allocator_traits::<
-            __Cr_allocator_pair_string_JsonValue_bb81d,
-        >::select_on_container_copy_construction(
-            *__vector_layout_d615::__alloc_const(&raw const (*__x).__layout_),
-        ));
+        (*this).__layout_ = __vector_layout_d615::__Cr_new_T_3ed6f(
+            allocator_traits::<allocator<pair_string_JsonValue>>::select_on_container_copy_construction(
+                *__vector_layout_d615::__alloc_const(&raw const (*__x).__layout_),
+            ),
+        );
         Self::__init_with_size_68b6(
             this,
             __vector_layout_d615::__begin_ptr_const(&raw const (*__x).__layout_),
@@ -2876,14 +2868,14 @@ impl __Cr_vector_pair_string_JsonValue_da383 {
     #[inline]
     pub unsafe fn assign_de08(
         this: *mut Self,
-        __first: *const pair<string, JsonValue>,
-        __last: *const pair<string, JsonValue>,
+        __first: *const pair_string_JsonValue,
+        __last: *const pair_string_JsonValue,
     ) {
         Self::__assign_with_size_4369(
             this,
             __first,
             __last,
-            __Cr_distance_T_T_73_8171f::<pair<string, JsonValue>>(__first, __last),
+            __Cr_distance_T_T_73_8171f::<pair_string_JsonValue>(__first, __last),
         );
     }
 
@@ -2898,8 +2890,8 @@ impl __Cr_vector_pair_string_JsonValue_da383 {
     #[inline]
     pub unsafe fn __init_with_size_68b6(
         this: *mut Self,
-        __first: *const pair<string, JsonValue>,
-        __last: *const pair<string, JsonValue>,
+        __first: *const pair_string_JsonValue,
+        __last: *const pair_string_JsonValue,
         __n: usize,
     ) {
         let mut guard =
@@ -2918,22 +2910,19 @@ impl __Cr_vector_pair_string_JsonValue_da383 {
     }
 
     #[inline]
-    pub unsafe fn __destruct_at_end_pair_string_JsonValue_ptr(
-        this: *mut Self,
-        __new_last: *mut pair<string, JsonValue>,
-    ) {
+    pub unsafe fn __destruct_at_end_pair_string_JsonValue_ptr(this: *mut Self, __new_last: *mut pair_string_JsonValue) {
         Self::__Cr___base_destruct_at_end_pair_string_JsonValue_ptr_a321e(this, __new_last);
     }
 
     #[inline]
     pub unsafe fn __Cr___base_destruct_at_end_pair_string_JsonValue_ptr_a321e(
         this: *mut Self,
-        __new_last: *mut pair<string, JsonValue>,
+        __new_last: *mut pair_string_JsonValue,
     ) {
         let mut soon_to_be_end = __vector_layout_d615::__end_ptr(&raw mut (*this).__layout_);
         while __new_last != soon_to_be_end {
             soon_to_be_end = soon_to_be_end.sub(1);
-            allocator_traits::<__Cr_allocator_pair_string_JsonValue_bb81d>::destroy_pair_string_JsonValue_0(
+            allocator_traits::<allocator<pair_string_JsonValue>>::destroy_pair_string_JsonValue_0(
                 *__vector_layout_d615::__alloc(&raw mut (*this).__layout_),
                 soon_to_be_end,
             );
@@ -2945,7 +2934,7 @@ impl __Cr_vector_pair_string_JsonValue_da383 {
     pub unsafe fn __Cr___vdeallocate_c35ac(this: *mut Self) {
         if !__vector_layout_d615::__begin_ptr(&raw mut (*this).__layout_).is_null() {
             Self::__Cr_clear_e75bc(this);
-            allocator_traits::<__Cr_allocator_pair_string_JsonValue_bb81d>::__Cr_deallocate_T_T_usize_3a201(
+            allocator_traits::<allocator<pair_string_JsonValue>>::__Cr_deallocate_T_T_usize_3a201(
                 __vector_layout_d615::__alloc(&raw mut (*this).__layout_),
                 __vector_layout_d615::__begin_ptr(&raw mut (*this).__layout_),
                 Self::capacity(this),
@@ -2957,8 +2946,8 @@ impl __Cr_vector_pair_string_JsonValue_da383 {
     #[inline]
     pub unsafe fn __construct_at_end_6a74(
         this: *mut Self,
-        __first: *const pair<string, JsonValue>,
-        __last: *const pair<string, JsonValue>,
+        __first: *const pair_string_JsonValue,
+        __last: *const pair_string_JsonValue,
         __n: usize,
     ) {
         let mut tx = vector_pair_string_JsonValue__ConstructTransaction::__Cr_new_T_usize_f0ae5(this, __n);
@@ -3000,8 +2989,8 @@ impl __Cr_vector_pair_string_JsonValue_da383 {
     #[inline]
     pub unsafe fn __assign_with_size_4369(
         this: *mut Self,
-        __first: *const pair<string, JsonValue>,
-        __last: *const pair<string, JsonValue>,
+        __first: *const pair_string_JsonValue,
+        __last: *const pair_string_JsonValue,
         __n: isize,
     ) {
         let new_size = __n as usize;
@@ -3030,11 +3019,11 @@ impl __Cr_vector_pair_string_JsonValue_da383 {
     #[inline(never)]
     pub unsafe fn __emplace_back_slow_path_string_JsonValue(
         this: *mut Self,
-        __args: *mut string,
+        __args: *mut basic_string<i8>,
         __args_2: *mut JsonValue,
-    ) -> *mut pair<string, JsonValue> {
-        rt::local!(v, __split_buffer_c3e2);
-        __split_buffer_c3e2::__Cr_ctor_usize_usize_T_32af3(
+    ) -> *mut pair_string_JsonValue {
+        rt::local!(v, __Cr___split_buffer_03b59<pair_string_JsonValue>);
+        __Cr___split_buffer_03b59::<pair_string_JsonValue>::__Cr_ctor_usize_usize_T_32af3(
             v,
             Self::__Cr___recommend_usize_const_c7cfd(this, Self::size(this).wrapping_add(1)),
             Self::size(this),
@@ -3043,7 +3032,7 @@ impl __Cr_vector_pair_string_JsonValue_da383 {
         let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_b612::end(v as *mut __split_buffer_size_layout_b612);
-        allocator_traits::<__Cr_allocator_pair_string_JsonValue_bb81d>::construct_1e53(
+        allocator_traits::<allocator<pair_string_JsonValue>>::construct_1e53(
             *__vector_layout_d615::__alloc(&raw mut (*this).__layout_),
             end,
             __args,
@@ -3058,11 +3047,11 @@ impl __Cr_vector_pair_string_JsonValue_da383 {
     #[inline]
     pub unsafe fn emplace_back_string_JsonValue(
         this: *mut Self,
-        __args: *mut string,
+        __args: *mut basic_string<i8>,
         __args_2: *mut JsonValue,
-    ) -> *mut pair<string, JsonValue> {
+    ) -> *mut pair_string_JsonValue {
         if Self::size(this) != Self::capacity(this) {
-            allocator_traits::<__Cr_allocator_pair_string_JsonValue_bb81d>::construct_1e53(
+            allocator_traits::<allocator<pair_string_JsonValue>>::construct_1e53(
                 *__vector_layout_d615::__alloc(&raw mut (*this).__layout_),
                 __vector_layout_d615::__end_ptr(&raw mut (*this).__layout_),
                 __args,
@@ -3202,11 +3191,11 @@ impl vector_unique_ptr_Worker {
 impl vector_pair_string_string {
     #[inline]
     pub unsafe fn ctor_vector_pair_string_string_ref(this: *mut Self, __x: *const Self) {
-        (*this).__layout_ = __vector_layout_3c0c::__Cr_new_T_3ed6f(
-            allocator_traits::<allocator_pair_string_string>::select_on_container_copy_construction(
-                *__vector_layout_3c0c::__alloc_const(&raw const (*__x).__layout_),
-            ),
-        );
+        (*this).__layout_ = __vector_layout_3c0c::__Cr_new_T_3ed6f(allocator_traits::<
+            allocator<pair_const_string_const_string>,
+        >::select_on_container_copy_construction(
+            *__vector_layout_3c0c::__alloc_const(&raw const (*__x).__layout_),
+        ));
         Self::__init_with_size_13ec(
             this,
             __vector_layout_3c0c::__begin_ptr_const(&raw const (*__x).__layout_),
@@ -3224,24 +3213,30 @@ impl vector_pair_string_string {
     #[inline]
     pub unsafe fn assign_const_pair_string_string_ptr_0(
         this: *mut Self,
-        __first: *const pair<string, string>,
-        __last: *const pair<string, string>,
+        __first: *const pair_const_string_const_string,
+        __last: *const pair_const_string_const_string,
     ) {
         Self::__assign_with_size_0f94(
             this,
             __first,
             __last,
-            __Cr_distance_T_T_73_8171f::<pair<string, string>>(__first, __last),
+            __Cr_distance_T_T_73_8171f::<pair_const_string_const_string>(__first, __last),
         );
     }
 
     #[inline]
-    pub unsafe fn __Cr_push_back_pair_string_string_ref_7cf50(this: *mut Self, __x: *const pair<string, string>) {
+    pub unsafe fn __Cr_push_back_pair_string_string_ref_7cf50(
+        this: *mut Self,
+        __x: *const pair_const_string_const_string,
+    ) {
         Self::emplace_back_pair_string_string_ref(this, __x);
     }
 
     #[inline]
-    pub unsafe fn __destruct_at_end_pair_string_string_ptr(this: *mut Self, __new_last: *mut pair<string, string>) {
+    pub unsafe fn __destruct_at_end_pair_string_string_ptr(
+        this: *mut Self,
+        __new_last: *mut pair_const_string_const_string,
+    ) {
         Self::__Cr___base_destruct_at_end_pair_string_string_ptr_3cf9f(this, __new_last);
     }
 
@@ -3249,7 +3244,7 @@ impl vector_pair_string_string {
     pub unsafe fn __Cr___vdeallocate_d9df7(this: *mut Self) {
         if !__vector_layout_3c0c::__begin_ptr(&raw mut (*this).__layout_).is_null() {
             Self::__Cr_clear_114c9(this);
-            allocator_traits::<allocator_pair_string_string>::__Cr_deallocate_T_T_usize_3a201(
+            allocator_traits::<allocator<pair_const_string_const_string>>::__Cr_deallocate_T_T_usize_3a201(
                 __vector_layout_3c0c::__alloc(&raw mut (*this).__layout_),
                 __vector_layout_3c0c::__begin_ptr(&raw mut (*this).__layout_),
                 Self::capacity(this),
@@ -3284,8 +3279,8 @@ impl vector_pair_string_string {
     #[inline]
     pub unsafe fn __assign_with_size_0f94(
         this: *mut Self,
-        __first: *const pair<string, string>,
-        __last: *const pair<string, string>,
+        __first: *const pair_const_string_const_string,
+        __last: *const pair_const_string_const_string,
         __n: isize,
     ) {
         let new_size = __n as usize;
@@ -3315,10 +3310,10 @@ impl vector_pair_string_string {
     pub unsafe fn __Cr___emplace_back_slow_path_i8_array_ref_string_ref_i8_array_ref_string_ref_1060_d327f(
         this: *mut Self,
         __args: *const [i8; 7],
-        __args_2: *const string,
-    ) -> *mut pair<string, string> {
-        rt::local!(v, __split_buffer_511f);
-        __split_buffer_511f::__Cr_ctor_usize_usize_T_32af3(
+        __args_2: *const basic_string<i8>,
+    ) -> *mut pair_const_string_const_string {
+        rt::local!(v, __Cr___split_buffer_03b59<pair_const_string_const_string>);
+        __Cr___split_buffer_03b59::<pair_const_string_const_string>::__Cr_ctor_usize_usize_T_32af3(
             v,
             Self::__Cr___recommend_usize_const_c7cfd(this, Self::size(this).wrapping_add(1)),
             Self::size(this),
@@ -3327,7 +3322,7 @@ impl vector_pair_string_string {
         let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_a64d::end(v as *mut __split_buffer_size_layout_a64d);
-        allocator_traits::<allocator_pair_string_string>::construct_478f(
+        allocator_traits::<allocator<pair_const_string_const_string>>::construct_478f(
             *__vector_layout_3c0c::__alloc(&raw mut (*this).__layout_),
             end,
             __args,
@@ -3335,7 +3330,10 @@ impl vector_pair_string_string {
         );
         end = end.add(1);
         __split_buffer_size_layout_a64d::__set_sentinel(v as *mut __split_buffer_size_layout_a64d, end);
-        __vector_layout_3c0c::__Cr___relocate_T_1d32f::<__split_buffer_511f>(&raw mut (*this).__layout_, v);
+        __vector_layout_3c0c::__Cr___relocate_T_1d32f::<__Cr___split_buffer_03b59<pair_const_string_const_string>>(
+            &raw mut (*this).__layout_,
+            v,
+        );
         end
     }
 
@@ -3343,10 +3341,10 @@ impl vector_pair_string_string {
     pub unsafe fn __Cr___emplace_back_slow_path_i8_array_ref_string_ref_i8_array_ref_string_ref_1060_4dc5b(
         this: *mut Self,
         __args: *const [i8; 9],
-        __args_2: *mut string,
-    ) -> *mut pair<string, string> {
-        rt::local!(v, __split_buffer_511f);
-        __split_buffer_511f::__Cr_ctor_usize_usize_T_32af3(
+        __args_2: *mut basic_string<i8>,
+    ) -> *mut pair_const_string_const_string {
+        rt::local!(v, __Cr___split_buffer_03b59<pair_const_string_const_string>);
+        __Cr___split_buffer_03b59::<pair_const_string_const_string>::__Cr_ctor_usize_usize_T_32af3(
             v,
             Self::__Cr___recommend_usize_const_c7cfd(this, Self::size(this).wrapping_add(1)),
             Self::size(this),
@@ -3355,7 +3353,7 @@ impl vector_pair_string_string {
         let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_a64d::end(v as *mut __split_buffer_size_layout_a64d);
-        allocator_traits::<allocator_pair_string_string>::construct_81fb(
+        allocator_traits::<allocator<pair_const_string_const_string>>::construct_81fb(
             *__vector_layout_3c0c::__alloc(&raw mut (*this).__layout_),
             end,
             __args,
@@ -3363,7 +3361,10 @@ impl vector_pair_string_string {
         );
         end = end.add(1);
         __split_buffer_size_layout_a64d::__set_sentinel(v as *mut __split_buffer_size_layout_a64d, end);
-        __vector_layout_3c0c::__Cr___relocate_T_1d32f::<__split_buffer_511f>(&raw mut (*this).__layout_, v);
+        __vector_layout_3c0c::__Cr___relocate_T_1d32f::<__Cr___split_buffer_03b59<pair_const_string_const_string>>(
+            &raw mut (*this).__layout_,
+            v,
+        );
         end
     }
 
@@ -3372,9 +3373,9 @@ impl vector_pair_string_string {
         this: *mut Self,
         __args: *mut *const i8,
         __args_2: *mut *const i8,
-    ) -> *mut pair<string, string> {
-        rt::local!(v, __split_buffer_511f);
-        __split_buffer_511f::__Cr_ctor_usize_usize_T_32af3(
+    ) -> *mut pair_const_string_const_string {
+        rt::local!(v, __Cr___split_buffer_03b59<pair_const_string_const_string>);
+        __Cr___split_buffer_03b59::<pair_const_string_const_string>::__Cr_ctor_usize_usize_T_32af3(
             v,
             Self::__Cr___recommend_usize_const_c7cfd(this, Self::size(this).wrapping_add(1)),
             Self::size(this),
@@ -3383,7 +3384,7 @@ impl vector_pair_string_string {
         let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_a64d::end(v as *mut __split_buffer_size_layout_a64d);
-        allocator_traits::<allocator_pair_string_string>::construct_bf7b(
+        allocator_traits::<allocator<pair_const_string_const_string>>::construct_bf7b(
             *__vector_layout_3c0c::__alloc(&raw mut (*this).__layout_),
             end,
             *__args,
@@ -3391,17 +3392,20 @@ impl vector_pair_string_string {
         );
         end = end.add(1);
         __split_buffer_size_layout_a64d::__set_sentinel(v as *mut __split_buffer_size_layout_a64d, end);
-        __vector_layout_3c0c::__Cr___relocate_T_1d32f::<__split_buffer_511f>(&raw mut (*this).__layout_, v);
+        __vector_layout_3c0c::__Cr___relocate_T_1d32f::<__Cr___split_buffer_03b59<pair_const_string_const_string>>(
+            &raw mut (*this).__layout_,
+            v,
+        );
         end
     }
 
     #[inline(never)]
     pub unsafe fn __emplace_back_slow_path_pair_string_string_ref(
         this: *mut Self,
-        __args: *const pair<string, string>,
-    ) -> *mut pair<string, string> {
-        rt::local!(v, __split_buffer_511f);
-        __split_buffer_511f::__Cr_ctor_usize_usize_T_32af3(
+        __args: *const pair_const_string_const_string,
+    ) -> *mut pair_const_string_const_string {
+        rt::local!(v, __Cr___split_buffer_03b59<pair_const_string_const_string>);
+        __Cr___split_buffer_03b59::<pair_const_string_const_string>::__Cr_ctor_usize_usize_T_32af3(
             v,
             Self::__Cr___recommend_usize_const_c7cfd(this, Self::size(this).wrapping_add(1)),
             Self::size(this),
@@ -3410,25 +3414,28 @@ impl vector_pair_string_string {
         let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_a64d::end(v as *mut __split_buffer_size_layout_a64d);
-        allocator_traits::<allocator_pair_string_string>::__Cr_construct_T_T_T_361_57261(
+        allocator_traits::<allocator<pair_const_string_const_string>>::__Cr_construct_T_T_T_361_57261(
             *__vector_layout_3c0c::__alloc(&raw mut (*this).__layout_),
             end,
             __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_a64d::__set_sentinel(v as *mut __split_buffer_size_layout_a64d, end);
-        __vector_layout_3c0c::__Cr___relocate_T_1d32f::<__split_buffer_511f>(&raw mut (*this).__layout_, v);
+        __vector_layout_3c0c::__Cr___relocate_T_1d32f::<__Cr___split_buffer_03b59<pair_const_string_const_string>>(
+            &raw mut (*this).__layout_,
+            v,
+        );
         end
     }
 
     #[inline(never)]
     pub unsafe fn __emplace_back_slow_path_string_ref_string_ref(
         this: *mut Self,
-        __args: *const string,
-        __args_2: *mut string,
-    ) -> *mut pair<string, string> {
-        rt::local!(v, __split_buffer_511f);
-        __split_buffer_511f::__Cr_ctor_usize_usize_T_32af3(
+        __args: *const basic_string<i8>,
+        __args_2: *mut basic_string<i8>,
+    ) -> *mut pair_const_string_const_string {
+        rt::local!(v, __Cr___split_buffer_03b59<pair_const_string_const_string>);
+        __Cr___split_buffer_03b59::<pair_const_string_const_string>::__Cr_ctor_usize_usize_T_32af3(
             v,
             Self::__Cr___recommend_usize_const_c7cfd(this, Self::size(this).wrapping_add(1)),
             Self::size(this),
@@ -3437,7 +3444,7 @@ impl vector_pair_string_string {
         let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_a64d::end(v as *mut __split_buffer_size_layout_a64d);
-        allocator_traits::<allocator_pair_string_string>::construct_5d00(
+        allocator_traits::<allocator<pair_const_string_const_string>>::construct_5d00(
             *__vector_layout_3c0c::__alloc(&raw mut (*this).__layout_),
             end,
             __args,
@@ -3445,18 +3452,21 @@ impl vector_pair_string_string {
         );
         end = end.add(1);
         __split_buffer_size_layout_a64d::__set_sentinel(v as *mut __split_buffer_size_layout_a64d, end);
-        __vector_layout_3c0c::__Cr___relocate_T_1d32f::<__split_buffer_511f>(&raw mut (*this).__layout_, v);
+        __vector_layout_3c0c::__Cr___relocate_T_1d32f::<__Cr___split_buffer_03b59<pair_const_string_const_string>>(
+            &raw mut (*this).__layout_,
+            v,
+        );
         end
     }
 
     #[inline(never)]
     pub unsafe fn __emplace_back_slow_path_string_ref_string(
         this: *mut Self,
-        __args: *const string,
-        __args_2: *mut string,
-    ) -> *mut pair<string, string> {
-        rt::local!(v, __split_buffer_511f);
-        __split_buffer_511f::__Cr_ctor_usize_usize_T_32af3(
+        __args: *const basic_string<i8>,
+        __args_2: *mut basic_string<i8>,
+    ) -> *mut pair_const_string_const_string {
+        rt::local!(v, __Cr___split_buffer_03b59<pair_const_string_const_string>);
+        __Cr___split_buffer_03b59::<pair_const_string_const_string>::__Cr_ctor_usize_usize_T_32af3(
             v,
             Self::__Cr___recommend_usize_const_c7cfd(this, Self::size(this).wrapping_add(1)),
             Self::size(this),
@@ -3465,7 +3475,7 @@ impl vector_pair_string_string {
         let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_a64d::end(v as *mut __split_buffer_size_layout_a64d);
-        allocator_traits::<allocator_pair_string_string>::construct_9085(
+        allocator_traits::<allocator<pair_const_string_const_string>>::construct_9085(
             *__vector_layout_3c0c::__alloc(&raw mut (*this).__layout_),
             end,
             __args,
@@ -3473,18 +3483,21 @@ impl vector_pair_string_string {
         );
         end = end.add(1);
         __split_buffer_size_layout_a64d::__set_sentinel(v as *mut __split_buffer_size_layout_a64d, end);
-        __vector_layout_3c0c::__Cr___relocate_T_1d32f::<__split_buffer_511f>(&raw mut (*this).__layout_, v);
+        __vector_layout_3c0c::__Cr___relocate_T_1d32f::<__Cr___split_buffer_03b59<pair_const_string_const_string>>(
+            &raw mut (*this).__layout_,
+            v,
+        );
         end
     }
 
     #[inline(never)]
     pub unsafe fn __emplace_back_slow_path_string_string(
         this: *mut Self,
-        __args: *mut string,
-        __args_2: *mut string,
-    ) -> *mut pair<string, string> {
-        rt::local!(v, __split_buffer_511f);
-        __split_buffer_511f::__Cr_ctor_usize_usize_T_32af3(
+        __args: *mut basic_string<i8>,
+        __args_2: *mut basic_string<i8>,
+    ) -> *mut pair_const_string_const_string {
+        rt::local!(v, __Cr___split_buffer_03b59<pair_const_string_const_string>);
+        __Cr___split_buffer_03b59::<pair_const_string_const_string>::__Cr_ctor_usize_usize_T_32af3(
             v,
             Self::__Cr___recommend_usize_const_c7cfd(this, Self::size(this).wrapping_add(1)),
             Self::size(this),
@@ -3493,7 +3506,7 @@ impl vector_pair_string_string {
         let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_a64d::end(v as *mut __split_buffer_size_layout_a64d);
-        allocator_traits::<allocator_pair_string_string>::construct_T_T_string_ref_string_ref_361(
+        allocator_traits::<allocator<pair_const_string_const_string>>::construct_T_T_string_ref_string_ref_361(
             *__vector_layout_3c0c::__alloc(&raw mut (*this).__layout_),
             end,
             __args,
@@ -3501,7 +3514,10 @@ impl vector_pair_string_string {
         );
         end = end.add(1);
         __split_buffer_size_layout_a64d::__set_sentinel(v as *mut __split_buffer_size_layout_a64d, end);
-        __vector_layout_3c0c::__Cr___relocate_T_1d32f::<__split_buffer_511f>(&raw mut (*this).__layout_, v);
+        __vector_layout_3c0c::__Cr___relocate_T_1d32f::<__Cr___split_buffer_03b59<pair_const_string_const_string>>(
+            &raw mut (*this).__layout_,
+            v,
+        );
         end
     }
 
@@ -3509,10 +3525,10 @@ impl vector_pair_string_string {
     pub unsafe fn __Cr_emplace_back_i8_array_ref_string_ref_i8_array_ref_string_ref_1091_d28a5(
         this: *mut Self,
         __args: *const [i8; 7],
-        __args_2: *const string,
-    ) -> *mut pair<string, string> {
+        __args_2: *const basic_string<i8>,
+    ) -> *mut pair_const_string_const_string {
         if Self::size(this) != Self::capacity(this) {
-            allocator_traits::<allocator_pair_string_string>::construct_478f(
+            allocator_traits::<allocator<pair_const_string_const_string>>::construct_478f(
                 *__vector_layout_3c0c::__alloc(&raw mut (*this).__layout_),
                 __vector_layout_3c0c::__end_ptr(&raw mut (*this).__layout_),
                 __args,
@@ -3531,10 +3547,10 @@ impl vector_pair_string_string {
     pub unsafe fn __Cr_emplace_back_i8_array_ref_string_ref_i8_array_ref_string_ref_1091_e1ee8(
         this: *mut Self,
         __args: *const [i8; 9],
-        __args_2: *mut string,
-    ) -> *mut pair<string, string> {
+        __args_2: *mut basic_string<i8>,
+    ) -> *mut pair_const_string_const_string {
         if Self::size(this) != Self::capacity(this) {
-            allocator_traits::<allocator_pair_string_string>::construct_81fb(
+            allocator_traits::<allocator<pair_const_string_const_string>>::construct_81fb(
                 *__vector_layout_3c0c::__alloc(&raw mut (*this).__layout_),
                 __vector_layout_3c0c::__end_ptr(&raw mut (*this).__layout_),
                 __args,
@@ -3554,9 +3570,9 @@ impl vector_pair_string_string {
         this: *mut Self,
         __args: *mut *const i8,
         __args_2: *mut *const i8,
-    ) -> *mut pair<string, string> {
+    ) -> *mut pair_const_string_const_string {
         if Self::size(this) != Self::capacity(this) {
-            allocator_traits::<allocator_pair_string_string>::construct_bf7b(
+            allocator_traits::<allocator<pair_const_string_const_string>>::construct_bf7b(
                 *__vector_layout_3c0c::__alloc(&raw mut (*this).__layout_),
                 __vector_layout_3c0c::__end_ptr(&raw mut (*this).__layout_),
                 *__args,
@@ -3572,10 +3588,10 @@ impl vector_pair_string_string {
     #[inline]
     pub unsafe fn emplace_back_pair_string_string_ref(
         this: *mut Self,
-        __args: *const pair<string, string>,
-    ) -> *mut pair<string, string> {
+        __args: *const pair_const_string_const_string,
+    ) -> *mut pair_const_string_const_string {
         if Self::size(this) != Self::capacity(this) {
-            allocator_traits::<allocator_pair_string_string>::__Cr_construct_T_T_T_361_57261(
+            allocator_traits::<allocator<pair_const_string_const_string>>::__Cr_construct_T_T_T_361_57261(
                 *__vector_layout_3c0c::__alloc(&raw mut (*this).__layout_),
                 __vector_layout_3c0c::__end_ptr(&raw mut (*this).__layout_),
                 __args,
@@ -3590,11 +3606,11 @@ impl vector_pair_string_string {
     #[inline]
     pub unsafe fn emplace_back_string_ref_string_ref(
         this: *mut Self,
-        __args: *const string,
-        __args_2: *mut string,
-    ) -> *mut pair<string, string> {
+        __args: *const basic_string<i8>,
+        __args_2: *mut basic_string<i8>,
+    ) -> *mut pair_const_string_const_string {
         if Self::size(this) != Self::capacity(this) {
-            allocator_traits::<allocator_pair_string_string>::construct_5d00(
+            allocator_traits::<allocator<pair_const_string_const_string>>::construct_5d00(
                 *__vector_layout_3c0c::__alloc(&raw mut (*this).__layout_),
                 __vector_layout_3c0c::__end_ptr(&raw mut (*this).__layout_),
                 __args,
@@ -3610,11 +3626,11 @@ impl vector_pair_string_string {
     #[inline]
     pub unsafe fn emplace_back_string_ref_string(
         this: *mut Self,
-        __args: *const string,
-        __args_2: *mut string,
-    ) -> *mut pair<string, string> {
+        __args: *const basic_string<i8>,
+        __args_2: *mut basic_string<i8>,
+    ) -> *mut pair_const_string_const_string {
         if Self::size(this) != Self::capacity(this) {
-            allocator_traits::<allocator_pair_string_string>::construct_9085(
+            allocator_traits::<allocator<pair_const_string_const_string>>::construct_9085(
                 *__vector_layout_3c0c::__alloc(&raw mut (*this).__layout_),
                 __vector_layout_3c0c::__end_ptr(&raw mut (*this).__layout_),
                 __args,
@@ -3630,11 +3646,11 @@ impl vector_pair_string_string {
     #[inline]
     pub unsafe fn emplace_back_string_string(
         this: *mut Self,
-        __args: *mut string,
-        __args_2: *mut string,
-    ) -> *mut pair<string, string> {
+        __args: *mut basic_string<i8>,
+        __args_2: *mut basic_string<i8>,
+    ) -> *mut pair_const_string_const_string {
         if Self::size(this) != Self::capacity(this) {
-            allocator_traits::<allocator_pair_string_string>::construct_T_T_string_ref_string_ref_361(
+            allocator_traits::<allocator<pair_const_string_const_string>>::construct_T_T_string_ref_string_ref_361(
                 *__vector_layout_3c0c::__alloc(&raw mut (*this).__layout_),
                 __vector_layout_3c0c::__end_ptr(&raw mut (*this).__layout_),
                 __args,
@@ -4076,11 +4092,11 @@ impl vector_pair_string_f64 {
     #[inline(never)]
     pub unsafe fn __emplace_back_slow_path_string_ref_f64_ref(
         this: *mut Self,
-        __args: *const string,
+        __args: *const basic_string<i8>,
         __args_2: *const f64,
-    ) -> *mut pair<string, f64> {
-        rt::local!(v, __split_buffer_pair_string_f64_6436);
-        __split_buffer_pair_string_f64_6436::__Cr_ctor_usize_usize_T_32af3(
+    ) -> *mut pair_const_string_f64 {
+        rt::local!(v, __Cr___split_buffer_03b59<pair_const_string_f64>);
+        __Cr___split_buffer_03b59::<pair_const_string_f64>::__Cr_ctor_usize_usize_T_32af3(
             v,
             Self::__Cr___recommend_usize_const_c7cfd(this, Self::size(this).wrapping_add(1)),
             Self::size(this),
@@ -4089,7 +4105,7 @@ impl vector_pair_string_f64 {
         let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_3bb9::end(v as *mut __split_buffer_size_layout_3bb9);
-        allocator_traits::<allocator_pair_string_f64>::__Cr_construct_T_T_string_ref_T_361_4d685::<f64>(
+        allocator_traits::<allocator<pair_const_string_f64>>::__Cr_construct_T_T_string_ref_T_361_4d685::<f64>(
             *__vector_layout_pair_string_f64_63a3::__alloc(&raw mut (*this).__layout_),
             end,
             __args,
@@ -4097,7 +4113,7 @@ impl vector_pair_string_f64 {
         );
         end = end.add(1);
         __split_buffer_size_layout_3bb9::__set_sentinel(v as *mut __split_buffer_size_layout_3bb9, end);
-        __vector_layout_pair_string_f64_63a3::__Cr___relocate_T_1d32f::<__split_buffer_pair_string_f64_6436>(
+        __vector_layout_pair_string_f64_63a3::__Cr___relocate_T_1d32f::<__Cr___split_buffer_03b59<pair_const_string_f64>>(
             &raw mut (*this).__layout_,
             v,
         );
@@ -4107,11 +4123,11 @@ impl vector_pair_string_f64 {
     #[inline(never)]
     pub unsafe fn __emplace_back_slow_path_string_ref_f64(
         this: *mut Self,
-        __args: *const string,
+        __args: *const basic_string<i8>,
         __args_2: *mut f64,
-    ) -> *mut pair<string, f64> {
-        rt::local!(v, __split_buffer_pair_string_f64_6436);
-        __split_buffer_pair_string_f64_6436::__Cr_ctor_usize_usize_T_32af3(
+    ) -> *mut pair_const_string_f64 {
+        rt::local!(v, __Cr___split_buffer_03b59<pair_const_string_f64>);
+        __Cr___split_buffer_03b59::<pair_const_string_f64>::__Cr_ctor_usize_usize_T_32af3(
             v,
             Self::__Cr___recommend_usize_const_c7cfd(this, Self::size(this).wrapping_add(1)),
             Self::size(this),
@@ -4120,7 +4136,7 @@ impl vector_pair_string_f64 {
         let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_3bb9::end(v as *mut __split_buffer_size_layout_3bb9);
-        allocator_traits::<allocator_pair_string_f64>::__Cr_construct_T_T_string_ref_T_361_fb2d9::<f64>(
+        allocator_traits::<allocator<pair_const_string_f64>>::__Cr_construct_T_T_string_ref_T_361_fb2d9::<f64>(
             *__vector_layout_pair_string_f64_63a3::__alloc(&raw mut (*this).__layout_),
             end,
             __args,
@@ -4128,7 +4144,7 @@ impl vector_pair_string_f64 {
         );
         end = end.add(1);
         __split_buffer_size_layout_3bb9::__set_sentinel(v as *mut __split_buffer_size_layout_3bb9, end);
-        __vector_layout_pair_string_f64_63a3::__Cr___relocate_T_1d32f::<__split_buffer_pair_string_f64_6436>(
+        __vector_layout_pair_string_f64_63a3::__Cr___relocate_T_1d32f::<__Cr___split_buffer_03b59<pair_const_string_f64>>(
             &raw mut (*this).__layout_,
             v,
         );
@@ -4138,11 +4154,11 @@ impl vector_pair_string_f64 {
     #[inline]
     pub unsafe fn emplace_back_string_ref_f64_ref(
         this: *mut Self,
-        __args: *const string,
+        __args: *const basic_string<i8>,
         __args_2: *const f64,
-    ) -> *mut pair<string, f64> {
+    ) -> *mut pair_const_string_f64 {
         if Self::size(this) != Self::capacity(this) {
-            allocator_traits::<allocator_pair_string_f64>::__Cr_construct_T_T_string_ref_T_361_4d685::<f64>(
+            allocator_traits::<allocator<pair_const_string_f64>>::__Cr_construct_T_T_string_ref_T_361_4d685::<f64>(
                 *__vector_layout_pair_string_f64_63a3::__alloc(&raw mut (*this).__layout_),
                 __vector_layout_pair_string_f64_63a3::__end_ptr(&raw mut (*this).__layout_),
                 __args,
@@ -4158,11 +4174,11 @@ impl vector_pair_string_f64 {
     #[inline]
     pub unsafe fn emplace_back_string_ref_f64(
         this: *mut Self,
-        __args: *const string,
+        __args: *const basic_string<i8>,
         __args_2: *mut f64,
-    ) -> *mut pair<string, f64> {
+    ) -> *mut pair_const_string_f64 {
         if Self::size(this) != Self::capacity(this) {
-            allocator_traits::<allocator_pair_string_f64>::__Cr_construct_T_T_string_ref_T_361_fb2d9::<f64>(
+            allocator_traits::<allocator<pair_const_string_f64>>::__Cr_construct_T_T_string_ref_T_361_fb2d9::<f64>(
                 *__vector_layout_pair_string_f64_63a3::__alloc(&raw mut (*this).__layout_),
                 __vector_layout_pair_string_f64_63a3::__end_ptr(&raw mut (*this).__layout_),
                 __args,

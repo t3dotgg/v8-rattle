@@ -550,8 +550,8 @@ impl WasmWrapperGraphBuilder {
             MachineGraph::zone((*this).mcgraph_),
             f,
             (*fun).nargs as i32,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
             StrongAlias::<LazyDeoptOnThrowTag, bool>::base_new_T_68e01(false),
         );
         // The CEntryStub is loaded from the IsolateRoot so that generated code is
@@ -866,7 +866,7 @@ pub unsafe fn CompileWasmImportCallWrapper(
     let kMaxNameLen: usize = 128;
     rt::local!(func_name, [i8; 128]);
     let name_prefix_len = SNPrintF(
-        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(base_VectorOf_T_usize_249_a1b3f::<i8>(
+        <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(base_VectorOf_T_usize_249_a1b3f::<i8>(
             func_name as *mut i8,
             kMaxNameLen,
         )),
@@ -933,7 +933,7 @@ pub unsafe fn CompileWasmStackEntryWrapper(ret: *mut WasmCompilationResult, sig:
     // Build a name in the form "wasm-continuation-<signature>".
     rt::local!(func_name, [i8; 128]);
     let name_prefix_len = SNPrintF(
-        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(base_ArrayVector_T_243_ac2ff::<i8, 128>(func_name)),
+        <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(base_ArrayVector_T_243_ac2ff::<i8, 128>(func_name)),
         c"wasm-continuation-".as_ptr(),
         rt::va!(),
     );

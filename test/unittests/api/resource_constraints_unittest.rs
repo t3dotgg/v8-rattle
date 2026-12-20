@@ -8,7 +8,7 @@ use crate::include::v8_internal::{GB, MB};
 use crate::include::v8_isolate::ResourceConstraints;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_7b3b, unique_ptr_a7bb, unique_ptr_c745};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::flags::flags::v8_flags;
 use crate::src::heap::heap::Heap;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -190,11 +190,11 @@ pub static ResourceConstraints_ConfigureDefaultsFromHeapSizeSmall_Test_test_info
 
 pub unsafe fn start_ResourceConstraints_ConfigureDefaultsFromHeapSizeSmall_Test_test_info_() {
     *ResourceConstraints_ConfigureDefaultsFromHeapSizeSmall_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c745);
-        string::ctor_0(t_1.p(), c"ResourceConstraints".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ResourceConstraints".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConfigureDefaultsFromHeapSizeSmall".as_ptr(),
@@ -204,7 +204,7 @@ pub unsafe fn start_ResourceConstraints_ConfigureDefaultsFromHeapSizeSmall_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/resource-constraints-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -428,11 +428,11 @@ pub static ResourceConstraints_ConfigureDefaultsFromHeapSizeLarge_Test_test_info
 
 pub unsafe fn start_ResourceConstraints_ConfigureDefaultsFromHeapSizeLarge_Test_test_info_() {
     *ResourceConstraints_ConfigureDefaultsFromHeapSizeLarge_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a7bb);
-        string::ctor_0(t_1.p(), c"ResourceConstraints".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ResourceConstraints".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConfigureDefaultsFromHeapSizeLarge".as_ptr(),
@@ -442,7 +442,7 @@ pub unsafe fn start_ResourceConstraints_ConfigureDefaultsFromHeapSizeLarge_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/resource-constraints-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -646,11 +646,11 @@ pub static ResourceConstraints_ConfigureDefaults_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_ResourceConstraints_ConfigureDefaults_Test_test_info_() {
     *ResourceConstraints_ConfigureDefaults_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7b3b);
-        string::ctor_0(t_1.p(), c"ResourceConstraints".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ResourceConstraints".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConfigureDefaults".as_ptr(),
@@ -660,7 +660,7 @@ pub unsafe fn start_ResourceConstraints_ConfigureDefaults_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/resource-constraints-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

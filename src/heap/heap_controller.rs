@@ -9,9 +9,7 @@ use crate::include::v8_isolate::ResourceConstraints;
 use crate::lib::__algorithm::clamp::{clamp_f64, clamp_usize};
 use crate::lib::__algorithm::max::max_usize;
 use crate::lib::__algorithm::min::min_usize;
-use crate::lib::__atomic::atomic::{
-    __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_bool_0, __atomic_base_usize_0,
-};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr_atomic_d82f7, atomic_usize};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::src::base::logging::{CmpGEImpl_usize_usize, V8_Fatal};
@@ -298,27 +296,20 @@ impl HeapLimits {
         (*this).heap_ = heap;
         (*this).initial_max_old_generation_size_ = 0;
         (*this).initial_old_generation_size_ = 0;
-        (*this).using_initial_limit_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(true);
+        (*this).using_initial_limit_ = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(true);
         (*this).min_old_generation_size_ = 0;
-        (*this).max_old_generation_size_ =
-            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).max_old_generation_size_ = atomic_usize::__Cr_new_T_c444d(0);
         (*this).min_global_memory_size_ = 0;
-        (*this).max_global_memory_size_ =
-            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).max_global_memory_size_ = atomic_usize::__Cr_new_T_c444d(0);
         (*this).old_generation_size_at_last_gc_ = 0;
         (*this).old_generation_wasted_at_last_gc_ = 0;
         (*this).embedder_size_at_last_gc_ = 0;
         (*this).total_size_excluding_external_at_last_gc_ = 0;
-        (*this).external_memory_low_since_last_gc_ =
-            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).external_memory_low_since_last_gc_ = atomic_usize::__Cr_new_T_c444d(0);
         (*this).external_memory_limit_for_interrupt_ =
-            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(
-                Self::kExternalAllocationLimitForInterrupt,
-            );
-        (*this).old_generation_allocation_limit_ =
-            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
-        (*this).global_allocation_limit_ =
-            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+            atomic_usize::__Cr_new_T_c444d(Self::kExternalAllocationLimitForInterrupt);
+        (*this).old_generation_allocation_limit_ = atomic_usize::__Cr_new_T_c444d(0);
+        (*this).global_allocation_limit_ = atomic_usize::__Cr_new_T_c444d(0);
         (*this).initial_old_generation_size_ = initial_old_generation_size;
         (*this).initial_max_old_generation_size_ = max_old_generation_size;
         Self::SetMaximumSizes(
@@ -460,12 +451,12 @@ impl HeapLimits {
     ) {
         let _cmp = CmpGEImpl_usize_usize(new_global_allocation_limit, new_old_generation_allocation_limit);
         rt::check!(_cmp, V8_Fatal, c"new_global_allocation_limit >= new_old_generation_allocation_limit");
-        __atomic_base_usize_0::store(
+        <__Cr___atomic_base_65f19<usize>>::store(
             &raw mut (*this).old_generation_allocation_limit_.base.base,
             new_old_generation_allocation_limit,
             memory_order_relaxed,
         );
-        __atomic_base_usize_0::store(
+        <__Cr___atomic_base_65f19<usize>>::store(
             &raw mut (*this).global_allocation_limit_.base.base,
             new_global_allocation_limit,
             memory_order_relaxed,
@@ -483,12 +474,12 @@ impl HeapLimits {
     }
 
     pub unsafe fn SetMaximumSizes(this: *mut Self, max_old_generation_size: usize, physical_memory: usize) {
-        __atomic_base_usize_0::store(
+        <__Cr___atomic_base_65f19<usize>>::store(
             &raw mut (*this).max_old_generation_size_.base.base,
             max_old_generation_size,
             memory_order_relaxed,
         );
-        __atomic_base_usize_0::store(
+        <__Cr___atomic_base_65f19<usize>>::store(
             &raw mut (*this).max_global_memory_size_.base.base,
             if (*v8_flags.p()).enforce_global_heap_limit.to_bool() {
                 MaximumGlobalMemorySizeFromV8Size(max_old_generation_size)
@@ -527,7 +518,7 @@ impl HeapLimits {
     }
 
     pub unsafe fn UpdateExternalMemoryLowSinceLastGC(this: *mut Self, value: usize) {
-        __atomic_base_usize_0::store(
+        <__Cr___atomic_base_65f19<usize>>::store(
             &raw mut (*this).external_memory_low_since_last_gc_.base.base,
             value,
             memory_order_relaxed,
@@ -536,7 +527,7 @@ impl HeapLimits {
     }
 
     pub unsafe fn UpdateExternalMemoryLimitForInterrupt(this: *mut Self, amount: usize) {
-        __atomic_base_usize_0::store(
+        <__Cr___atomic_base_65f19<usize>>::store(
             &raw mut (*this).external_memory_limit_for_interrupt_.base.base,
             amount.wrapping_add(Self::kExternalAllocationLimitForInterrupt),
             memory_order_relaxed,
@@ -681,17 +672,17 @@ pub struct HeapLimits {
     /// allocation limit in Heap::RecomputeLimits. The old generation allocation
     /// limit is then considered to be configured for all subsequent GCs. After the
     /// first full GC this field is only ever reset for top context disposals.
-    pub using_initial_limit_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+    pub using_initial_limit_: __Cr_atomic_d82f7<bool>,
     /// Full garbage collections can be skipped if the old generation size
     /// is below this threshold.
     pub min_old_generation_size_: usize,
     /// If the old generation size exceeds this limit, then V8 will
     /// crash with out-of-memory error.
-    pub max_old_generation_size_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub max_old_generation_size_: atomic_usize,
     /// TODO(mlippautz): Clarify whether this should take some embedder
     /// configurable limit into account.
     pub min_global_memory_size_: usize,
-    pub max_global_memory_size_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub max_global_memory_size_: atomic_usize,
     /// The size of objects in old generation after the last MarkCompact GC.
     pub old_generation_size_at_last_gc_: usize,
     /// The wasted bytes in old generation after the last MarkCompact GC.
@@ -703,21 +694,21 @@ pub struct HeapLimits {
     /// relative cost of a Full GC.
     pub total_size_excluding_external_at_last_gc_: usize,
     /// Caches the amount of external memory registered at the last MC.
-    pub external_memory_low_since_last_gc_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub external_memory_low_since_last_gc_: atomic_usize,
     /// The limit when to trigger memory pressure from the API.
-    pub external_memory_limit_for_interrupt_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub external_memory_limit_for_interrupt_: atomic_usize,
     /// Limit that triggers a global GC on the next (normally caused) GC.  This
     /// is checked when we have already decided to do a GC to help determine
     /// which collector to invoke, before expanding a paged space in the old
     /// generation and on every allocation in large object space.
-    pub old_generation_allocation_limit_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    pub global_allocation_limit_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub old_generation_allocation_limit_: atomic_usize,
+    pub global_allocation_limit_: atomic_usize,
 }
 
 impl HeapLimits {
     #[inline]
     pub unsafe fn using_initial_limit(this: *const Self) -> bool {
-        __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).using_initial_limit_.base,
             memory_order_relaxed,
         )
@@ -725,7 +716,7 @@ impl HeapLimits {
 
     #[inline]
     pub unsafe fn old_generation_allocation_limit(this: *const Self) -> usize {
-        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).old_generation_allocation_limit_.base.base,
             memory_order_relaxed,
         )
@@ -733,7 +724,7 @@ impl HeapLimits {
 
     #[inline]
     pub unsafe fn global_allocation_limit(this: *const Self) -> usize {
-        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).global_allocation_limit_.base.base,
             memory_order_relaxed,
         )
@@ -782,7 +773,7 @@ impl HeapLimits {
 
     #[inline]
     pub unsafe fn max_global_memory_size(this: *const Self) -> usize {
-        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).max_global_memory_size_.base.base,
             memory_order_relaxed,
         )
@@ -798,7 +789,7 @@ impl HeapLimits {
 
     #[inline]
     pub unsafe fn max_old_generation_size(this: *const Self) -> usize {
-        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).max_old_generation_size_.base.base,
             memory_order_relaxed,
         )
@@ -806,7 +797,7 @@ impl HeapLimits {
 
     #[inline]
     pub unsafe fn external_memory_low_since_last_gc(this: *const Self) -> usize {
-        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).external_memory_low_since_last_gc_.base.base,
             memory_order_relaxed,
         )
@@ -814,7 +805,7 @@ impl HeapLimits {
 
     #[inline]
     pub unsafe fn external_memory_limit_for_interrupt(this: *const Self) -> usize {
-        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).external_memory_limit_for_interrupt_.base.base,
             memory_order_relaxed,
         )
@@ -822,7 +813,11 @@ impl HeapLimits {
 
     #[inline]
     pub unsafe fn set_using_initial_limit(this: *mut Self, value: bool) {
-        __atomic_base_bool_0::store(&raw mut (*this).using_initial_limit_.base, value, memory_order_relaxed);
+        <__Cr___atomic_base_65f19<bool>>::store(
+            &raw mut (*this).using_initial_limit_.base,
+            value,
+            memory_order_relaxed,
+        );
     }
 
     pub const kExternalAllocationLimitForInterrupt: usize = (128 * KB) as usize;

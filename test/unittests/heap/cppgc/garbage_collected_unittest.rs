@@ -13,7 +13,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_5481, unique_ptr_5cd9, unique_ptr_7e07, unique_ptr_a0d0, unique_ptr_d345,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
@@ -224,11 +224,11 @@ pub static GarbageCollectedTest_GarbageCollectedTrait_Test_test_info_: rt::Late<
 
 pub unsafe fn start_GarbageCollectedTest_GarbageCollectedTrait_Test_test_info_() {
     *GarbageCollectedTest_GarbageCollectedTrait_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_421f_a421f);
-        string::ctor_0(t_1.p(), c"GarbageCollectedTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GarbageCollectedTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GarbageCollectedTrait".as_ptr(),
@@ -238,7 +238,7 @@ pub unsafe fn start_GarbageCollectedTest_GarbageCollectedTrait_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -325,11 +325,11 @@ pub static GarbageCollectedTest_GarbageCollectedMixinTrait_Test_test_info_: rt::
 
 pub unsafe fn start_GarbageCollectedTest_GarbageCollectedMixinTrait_Test_test_info_() {
     *GarbageCollectedTest_GarbageCollectedMixinTrait_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2101);
-        string::ctor_0(t_1.p(), c"GarbageCollectedTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GarbageCollectedTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GarbageCollectedMixinTrait".as_ptr(),
@@ -339,7 +339,7 @@ pub unsafe fn start_GarbageCollectedTest_GarbageCollectedMixinTrait_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -427,11 +427,11 @@ pub static GarbageCollectedTest_GarbageCollectedOrMixinTrait_Test_test_info_: rt
 
 pub unsafe fn start_GarbageCollectedTest_GarbageCollectedOrMixinTrait_Test_test_info_() {
     *GarbageCollectedTest_GarbageCollectedOrMixinTrait_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5cd9);
-        string::ctor_0(t_1.p(), c"GarbageCollectedTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GarbageCollectedTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GarbageCollectedOrMixinTrait".as_ptr(),
@@ -441,7 +441,7 @@ pub unsafe fn start_GarbageCollectedTest_GarbageCollectedOrMixinTrait_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -529,11 +529,11 @@ pub static GarbageCollectedTest_GarbageCollectedWithMixinTrait_Test_test_info_: 
 
 pub unsafe fn start_GarbageCollectedTest_GarbageCollectedWithMixinTrait_Test_test_info_() {
     *GarbageCollectedTest_GarbageCollectedWithMixinTrait_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4392);
-        string::ctor_0(t_1.p(), c"GarbageCollectedTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GarbageCollectedTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GarbageCollectedWithMixinTrait".as_ptr(),
@@ -543,7 +543,7 @@ pub unsafe fn start_GarbageCollectedTest_GarbageCollectedWithMixinTrait_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -627,11 +627,11 @@ pub static GarbageCollectedTest_CompleteTypeTrait_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_GarbageCollectedTest_CompleteTypeTrait_Test_test_info_() {
     *GarbageCollectedTest_CompleteTypeTrait_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d345);
-        string::ctor_0(t_1.p(), c"GarbageCollectedTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GarbageCollectedTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompleteTypeTrait".as_ptr(),
@@ -641,7 +641,7 @@ pub unsafe fn start_GarbageCollectedTest_CompleteTypeTrait_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -794,11 +794,11 @@ pub static GarbageCollectedTestWithHeap_GetObjectStartReturnsCurrentAddress_Test
 
 pub unsafe fn start_GarbageCollectedTestWithHeap_GetObjectStartReturnsCurrentAddress_Test_test_info_() {
     *GarbageCollectedTestWithHeap_GetObjectStartReturnsCurrentAddress_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_47dd);
-        string::ctor_0(t_1.p(), c"GarbageCollectedTestWithHeap".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GarbageCollectedTestWithHeap".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetObjectStartReturnsCurrentAddress".as_ptr(),
@@ -808,7 +808,7 @@ pub unsafe fn start_GarbageCollectedTestWithHeap_GetObjectStartReturnsCurrentAdd
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -949,7 +949,7 @@ impl PostConstructionCallbackTrait_GCedWithPostConstructionCallback {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -962,7 +962,7 @@ impl PostConstructionCallbackTrait_GCedWithPostConstructionCallback {
                             _of: std::marker::PhantomData,
                         },
                         139,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1003,7 +1003,7 @@ impl PostConstructionCallbackTrait_4514 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1016,7 +1016,7 @@ impl PostConstructionCallbackTrait_4514 {
                             _of: std::marker::PhantomData,
                         },
                         151,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1147,11 +1147,11 @@ pub static GarbageCollectedTestWithHeap_PostConstructionCallback_Test_test_info_
 
 pub unsafe fn start_GarbageCollectedTestWithHeap_PostConstructionCallback_Test_test_info_() {
     *GarbageCollectedTestWithHeap_PostConstructionCallback_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7e07);
-        string::ctor_0(t_1.p(), c"GarbageCollectedTestWithHeap".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GarbageCollectedTestWithHeap".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PostConstructionCallback".as_ptr(),
@@ -1161,7 +1161,7 @@ pub unsafe fn start_GarbageCollectedTestWithHeap_PostConstructionCallback_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1310,11 +1310,11 @@ pub static GarbageCollectedTestWithHeap_PostConstructionCallbackForMixin_Test_te
 
 pub unsafe fn start_GarbageCollectedTestWithHeap_PostConstructionCallbackForMixin_Test_test_info_() {
     *GarbageCollectedTestWithHeap_PostConstructionCallbackForMixin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a0d0);
-        string::ctor_0(t_1.p(), c"GarbageCollectedTestWithHeap".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GarbageCollectedTestWithHeap".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PostConstructionCallbackForMixin".as_ptr(),
@@ -1324,7 +1324,7 @@ pub unsafe fn start_GarbageCollectedTestWithHeap_PostConstructionCallbackForMixi
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1403,7 +1403,7 @@ impl CheckObjectInConstructionBeforeInitializerList {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1416,7 +1416,7 @@ impl CheckObjectInConstructionBeforeInitializerList {
                             _of: std::marker::PhantomData,
                         },
                         188,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1442,7 +1442,7 @@ impl CheckObjectInConstructionBeforeInitializerList {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1455,7 +1455,7 @@ impl CheckObjectInConstructionBeforeInitializerList {
                             _of: std::marker::PhantomData,
                         },
                         189,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1515,7 +1515,7 @@ impl CheckMixinInConstructionBeforeInitializerList {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1528,7 +1528,7 @@ impl CheckMixinInConstructionBeforeInitializerList {
                             _of: std::marker::PhantomData,
                         },
                         206,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1554,7 +1554,7 @@ impl CheckMixinInConstructionBeforeInitializerList {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1567,7 +1567,7 @@ impl CheckMixinInConstructionBeforeInitializerList {
                             _of: std::marker::PhantomData,
                         },
                         207,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1738,11 +1738,11 @@ pub static GarbageCollectedTestWithHeap_GarbageCollectedInConstructionDuringCtor
 
 pub unsafe fn start_GarbageCollectedTestWithHeap_GarbageCollectedInConstructionDuringCtor_Test_test_info_() {
     *GarbageCollectedTestWithHeap_GarbageCollectedInConstructionDuringCtor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1268);
-        string::ctor_0(t_1.p(), c"GarbageCollectedTestWithHeap".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GarbageCollectedTestWithHeap".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GarbageCollectedInConstructionDuringCtor".as_ptr(),
@@ -1752,7 +1752,7 @@ pub unsafe fn start_GarbageCollectedTestWithHeap_GarbageCollectedInConstructionD
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1848,11 +1848,11 @@ pub static GarbageCollectedTestWithHeap_GarbageCollectedMixinInConstructionDurin
 
 pub unsafe fn start_GarbageCollectedTestWithHeap_GarbageCollectedMixinInConstructionDuringCtor_Test_test_info_() {
     *GarbageCollectedTestWithHeap_GarbageCollectedMixinInConstructionDuringCtor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5481);
-        string::ctor_0(t_1.p(), c"GarbageCollectedTestWithHeap".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GarbageCollectedTestWithHeap".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GarbageCollectedMixinInConstructionDuringCtor".as_ptr(),
@@ -1862,7 +1862,7 @@ pub unsafe fn start_GarbageCollectedTestWithHeap_GarbageCollectedMixinInConstruc
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

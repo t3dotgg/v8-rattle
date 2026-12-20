@@ -14,7 +14,7 @@ use crate::include::v8_platform::Platform;
 use crate::include::v8_profiler::EmbedderGraph_Node;
 use crate::include::v8_value::Value;
 use crate::include::v8_wasm::WasmStreaming;
-use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::allocator::{allocator, allocator_ba38};
 use crate::lib::__memory::unique_ptr::{
     __Cr_default_delete_b7b17, __Cr_unique_ptr_MockPlatform_759ea, __Cr_unique_ptr_MockPlatform_d8028,
     __Cr_unique_ptr_MockTaskRunner_4a30b, __Cr_unique_ptr_MockTaskRunner_b73b9, __Cr_unique_ptr_Platform_41566,
@@ -26,8 +26,10 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_ProfilerEventsProcessor, unique_ptr_ProfilerExtension, unique_ptr_RegularNode, unique_ptr_RootNode,
     unique_ptr_TestPlatform, unique_ptr_WasmStreaming, unique_ptr_WeakData, unique_ptr_aa5e, unique_ptr_usize_array,
 };
-use crate::lib::__tree::{__tree_node_5fd7, __tree_node_98ed, __tree_node_destructor};
-use crate::lib::string::string;
+use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_node_5fd7, __tree_node_destructor};
+use crate::lib::__utility::pair::pair_const_string_SymbolInfo;
+use crate::lib::string::basic_string;
+use crate::opaque::__value_type_string_SymbolInfo;
 use crate::test_::cctest::cctest::{
     ApiTestFuzzer, ApiTestFuzzer_vtable, InitializedHandleScopeImpl, TestPlatform, TestPlatform_vtable,
 };
@@ -684,18 +686,22 @@ impl unique_ptr_aa5e {
 impl unique_ptr_9ce7 {
     #[inline]
     pub unsafe fn __Cr_dtor_2aa53(this: *mut Self) {
-        Self::reset___tree_node_98ed_ptr(this, std::ptr::null_mut::<__tree_node_98ed>());
+        Self::reset___tree_node_98ed_ptr(
+            this,
+            std::ptr::null_mut::<__Cr___tree_node_c55ed<__value_type_string_SymbolInfo, pair_const_string_SymbolInfo>>(
+            ),
+        );
     }
 
     #[inline]
-    pub unsafe fn reset___tree_node_98ed_ptr(this: *mut Self, __p: *mut __tree_node_98ed) {
+    pub unsafe fn reset___tree_node_98ed_ptr(
+        this: *mut Self,
+        __p: *mut __Cr___tree_node_c55ed<__value_type_string_SymbolInfo, pair_const_string_SymbolInfo>,
+    ) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            __tree_node_destructor::<allocator<__tree_node_98ed>>::call___tree_node_98ed_ptr(
-                &raw mut (*this).__deleter_,
-                tmp,
-            );
+            __tree_node_destructor::<allocator_ba38>::call___tree_node_98ed_ptr(&raw mut (*this).__deleter_, tmp);
         }
     }
 }
@@ -867,20 +873,20 @@ impl rt::Destroy for unique_ptr_LineTick_array {
 #[inline]
 pub unsafe fn make_unique_MockTraceObject_8786(
     __args: i8,
-    __args_2: *mut string,
+    __args_2: *mut basic_string<i8>,
     __args_3: *mut usize,
     __args_4: *mut usize,
     __args_5: *mut i32,
     __args_6: *mut u32,
     __args_7: *mut isize,
 ) -> unique_ptr_MockTraceObject {
-    rt::temp!(t_2, string);
+    rt::temp!(t_2, basic_string<i8>);
     let p_1 = rt::operator_new(size_of::<MockTraceObject>()) as *mut MockTraceObject;
     MockTraceObject::ctor(
         p_1,
         __args,
         {
-            string::__Cr_ctor_string_ref_c350e(t_2.p(), __args_2);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_2.p(), __args_2);
             t_2.live()
         },
         *__args_3,

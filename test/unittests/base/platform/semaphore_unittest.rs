@@ -7,7 +7,7 @@
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_5a85, unique_ptr_6c15, unique_ptr_a92e};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::platform::platform::{Thread, Thread_Options};
@@ -252,7 +252,7 @@ impl WaitAndSignalThread {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -265,7 +265,7 @@ impl WaitAndSignalThread {
                                 _of: std::marker::PhantomData,
                             },
                             78,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -353,11 +353,11 @@ pub static Semaphore_ProducerConsumer_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_Semaphore_ProducerConsumer_Test_test_info_() {
     *Semaphore_ProducerConsumer_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5a85);
-        string::ctor_0(t_1.p(), c"Semaphore".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Semaphore".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ProducerConsumer".as_ptr(),
@@ -367,7 +367,7 @@ pub unsafe fn start_Semaphore_ProducerConsumer_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/semaphore-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -473,7 +473,7 @@ impl Semaphore_WaitAndSignal_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -486,7 +486,7 @@ impl Semaphore_WaitAndSignal_Test {
                             _of: std::marker::PhantomData,
                         },
                         120,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -508,11 +508,11 @@ pub static Semaphore_WaitAndSignal_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_Semaphore_WaitAndSignal_Test_test_info_() {
     *Semaphore_WaitAndSignal_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6c15);
-        string::ctor_0(t_1.p(), c"Semaphore".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Semaphore".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WaitAndSignal".as_ptr(),
@@ -522,7 +522,7 @@ pub unsafe fn start_Semaphore_WaitAndSignal_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/semaphore-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -616,7 +616,7 @@ impl Semaphore_WaitFor_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -629,7 +629,7 @@ impl Semaphore_WaitFor_Test {
                             _of: std::marker::PhantomData,
                         },
                         128,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -657,7 +657,7 @@ impl Semaphore_WaitFor_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -670,7 +670,7 @@ impl Semaphore_WaitFor_Test {
                             _of: std::marker::PhantomData,
                         },
                         129,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -698,7 +698,7 @@ impl Semaphore_WaitFor_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -711,7 +711,7 @@ impl Semaphore_WaitFor_Test {
                             _of: std::marker::PhantomData,
                         },
                         130,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -741,7 +741,7 @@ impl Semaphore_WaitFor_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -754,7 +754,7 @@ impl Semaphore_WaitFor_Test {
                             _of: std::marker::PhantomData,
                         },
                         134,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -783,7 +783,7 @@ impl Semaphore_WaitFor_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -796,7 +796,7 @@ impl Semaphore_WaitFor_Test {
                             _of: std::marker::PhantomData,
                         },
                         136,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -825,7 +825,7 @@ impl Semaphore_WaitFor_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -838,7 +838,7 @@ impl Semaphore_WaitFor_Test {
                             _of: std::marker::PhantomData,
                         },
                         138,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -861,11 +861,11 @@ pub static Semaphore_WaitFor_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late
 
 pub unsafe fn start_Semaphore_WaitFor_Test_test_info_() {
     *Semaphore_WaitFor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a92e);
-        string::ctor_0(t_1.p(), c"Semaphore".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Semaphore".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WaitFor".as_ptr(),
@@ -875,7 +875,7 @@ pub unsafe fn start_Semaphore_WaitFor_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/semaphore-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

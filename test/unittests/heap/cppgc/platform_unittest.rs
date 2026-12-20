@@ -10,7 +10,7 @@ use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_e99c_4e99c, make_unique_T_712, unique_ptr_5e6d, unique_ptr_6845, unique_ptr_DeathTest,
 };
 use crate::lib::source_location::source_location;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::platform::FatalOutOfMemoryHandler;
@@ -118,8 +118,8 @@ impl FatalOutOfMemoryHandlerDeathTest_DefaultHandlerCrashes_Test {
                             let _gtest_sentinel = rt::scoped(DeathTest_ReturnSentinel::new(gtest_dt));
                             if AlwaysTrue() {
                                 {
-                                    rt::temp!(t_2, string);
-                                    string::ctor(t_2.p());
+                                    rt::temp!(t_2, basic_string<i8>);
+                                    <basic_string<i8>>::ctor(t_2.p());
                                     FatalOutOfMemoryHandler::call(
                                         &raw const handler,
                                         t_2.live(),
@@ -161,11 +161,11 @@ pub static FatalOutOfMemoryHandlerDeathTest_DefaultHandlerCrashes_Test_test_info
 
 pub unsafe fn start_FatalOutOfMemoryHandlerDeathTest_DefaultHandlerCrashes_Test_test_info_() {
     *FatalOutOfMemoryHandlerDeathTest_DefaultHandlerCrashes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5e6d);
-        string::ctor_0(t_1.p(), c"FatalOutOfMemoryHandlerDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FatalOutOfMemoryHandlerDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DefaultHandlerCrashes".as_ptr(),
@@ -175,7 +175,7 @@ pub unsafe fn start_FatalOutOfMemoryHandlerDeathTest_DefaultHandlerCrashes_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/platform-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -214,11 +214,11 @@ impl FatalOutOfMemoryHandlerDeathTest_DefaultHandlerCrashes_Test {
 
 pub const kHeapNeedle: usize = 0x14;
 
-pub unsafe fn CustomHandler_plain(p0: *const string, p1: usize, p2: *mut HeapBase) {
+pub unsafe fn CustomHandler_plain(p0: *const basic_string<i8>, p1: usize, p2: *mut HeapBase) {
     CustomHandler(p0, rt::same_bytes(p1), p2)
 }
 
-pub unsafe fn CustomHandler(p1: *const string, p2: SourceLocation, heap: *mut HeapBase) -> ! {
+pub unsafe fn CustomHandler(p1: *const basic_string<i8>, p2: SourceLocation, heap: *mut HeapBase) -> ! {
     if heap == kHeapNeedle as *mut HeapBase {
         rt::fatal!(V8_Fatal, c"cust0m h4ndl3r with matching heap");
     }
@@ -309,8 +309,8 @@ impl FatalOutOfMemoryHandlerDeathTest_CustomHandlerCrashes_Test {
                             let _gtest_sentinel = rt::scoped(DeathTest_ReturnSentinel::new(gtest_dt));
                             if AlwaysTrue() {
                                 {
-                                    rt::temp!(t_2, string);
-                                    string::ctor(t_2.p());
+                                    rt::temp!(t_2, basic_string<i8>);
+                                    <basic_string<i8>>::ctor(t_2.p());
                                     FatalOutOfMemoryHandler::call(
                                         &raw const handler,
                                         t_2.live(),
@@ -352,11 +352,11 @@ pub static FatalOutOfMemoryHandlerDeathTest_CustomHandlerCrashes_Test_test_info_
 
 pub unsafe fn start_FatalOutOfMemoryHandlerDeathTest_CustomHandlerCrashes_Test_test_info_() {
     *FatalOutOfMemoryHandlerDeathTest_CustomHandlerCrashes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6845);
-        string::ctor_0(t_1.p(), c"FatalOutOfMemoryHandlerDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FatalOutOfMemoryHandlerDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CustomHandlerCrashes".as_ptr(),
@@ -366,7 +366,7 @@ pub unsafe fn start_FatalOutOfMemoryHandlerDeathTest_CustomHandlerCrashes_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/platform-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -487,8 +487,8 @@ impl FatalOutOfMemoryHandlerDeathTest_CustomHandlerWithHeapState_Test {
                             let _gtest_sentinel = rt::scoped(DeathTest_ReturnSentinel::new(gtest_dt));
                             if AlwaysTrue() {
                                 {
-                                    rt::temp!(t_2, string);
-                                    string::ctor(t_2.p());
+                                    rt::temp!(t_2, basic_string<i8>);
+                                    <basic_string<i8>>::ctor(t_2.p());
                                     FatalOutOfMemoryHandler::call(
                                         &raw const handler,
                                         t_2.live(),
@@ -530,11 +530,11 @@ pub static FatalOutOfMemoryHandlerDeathTest_CustomHandlerWithHeapState_Test_test
 
 pub unsafe fn start_FatalOutOfMemoryHandlerDeathTest_CustomHandlerWithHeapState_Test_test_info_() {
     *FatalOutOfMemoryHandlerDeathTest_CustomHandlerWithHeapState_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_e99c_4e99c);
-        string::ctor_0(t_1.p(), c"FatalOutOfMemoryHandlerDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FatalOutOfMemoryHandlerDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CustomHandlerWithHeapState".as_ptr(),
@@ -544,7 +544,7 @@ pub unsafe fn start_FatalOutOfMemoryHandlerDeathTest_CustomHandlerWithHeapState_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/platform-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

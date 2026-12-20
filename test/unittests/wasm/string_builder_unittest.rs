@@ -6,7 +6,7 @@
 
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_0e38, unique_ptr_77a5, unique_ptr_f7ac};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::wasm::string_builder::{StringBuilder, op_shl_i32, op_shl_i8_ptr};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::CmpHelperNE_const_i8_ptr_const_i8_ptr;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -72,13 +72,13 @@ impl StringBuilder_Simple_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 CmpHelperSTREQ(
                     &raw mut gtest_ar,
                     c"std::string(sb.start(), sb.length()).c_str()".as_ptr(),
                     c"\"foobar-42\\n\"".as_ptr(),
-                    string::__Cr_c_str_const_e0295({
-                        string::ctor_i8_ptr(
+                    <basic_string<i8>>::__Cr_c_str_const_e0295({
+                        <basic_string<i8>>::ctor_i8_ptr(
                             t_1.p(),
                             StringBuilder::start(sb),
                             StringBuilder::length(sb),
@@ -114,11 +114,11 @@ pub static StringBuilder_Simple_Test_test_info_: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_StringBuilder_Simple_Test_test_info_() {
     *StringBuilder_Simple_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_77a5);
-        string::ctor_0(t_1.p(), c"StringBuilder".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringBuilder".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Simple".as_ptr(),
@@ -128,7 +128,7 @@ pub unsafe fn start_StringBuilder_Simple_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/string-builder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -252,11 +252,11 @@ pub static StringBuilder_DontLeak_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_StringBuilder_DontLeak_Test_test_info_() {
     *StringBuilder_DontLeak_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f7ac);
-        string::ctor_0(t_1.p(), c"StringBuilder".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringBuilder".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DontLeak".as_ptr(),
@@ -266,7 +266,7 @@ pub unsafe fn start_StringBuilder_DontLeak_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/string-builder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -361,11 +361,11 @@ pub static StringBuilder_SuperLongStrings_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_StringBuilder_SuperLongStrings_Test_test_info_() {
     *StringBuilder_SuperLongStrings_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0e38);
-        string::ctor_0(t_1.p(), c"StringBuilder".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringBuilder".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SuperLongStrings".as_ptr(),
@@ -375,7 +375,7 @@ pub unsafe fn start_StringBuilder_SuperLongStrings_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/string-builder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

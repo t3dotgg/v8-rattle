@@ -5,9 +5,9 @@
 // From src/sandbox/js-dispatch-table-inl.h, src/sandbox/js-dispatch-table.cc, src/sandbox/js-dispatch-table.h
 
 use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
-use crate::include::v8_internal::{kHeapObjectTag, kNullAddress};
+use crate::include::v8_internal::{Internals, kHeapObjectTag, kNullAddress};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_usize_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, atomic_usize};
 use crate::lib::__atomic::memory_order::{memory_order_acquire, memory_order_relaxed, memory_order_release};
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::{__Cr_optional_15d95, optional_JSDispatchHandle};
@@ -39,6 +39,7 @@ use crate::src::sandbox::external_entity_table::{ExternalEntityTable, ExternalEn
 use crate::src::sandbox::segmented_table::{SegmentedTable, SegmentedTableBase};
 use crate::src::snapshot::embedded::embedded_data::EmbeddedData;
 use crate::src::utils::utils::PrintF;
+use rt::offset_of;
 
 impl JSDispatchEntry {
     // Include the non-inl header before the rest of the headers.
@@ -70,8 +71,12 @@ impl JSDispatchEntry {
         // readers in GetParameterCount() from observing a non-free entry with a stale
         // parameter count.
 
-        __atomic_base_usize_0::store(&raw mut (*this).encoded_word_.base.base, payload, memory_order_relaxed);
-        __atomic_base_usize_0::store(
+        <__Cr___atomic_base_65f19<usize>>::store(
+            &raw mut (*this).encoded_word_.base.base,
+            payload,
+            memory_order_relaxed,
+        );
+        <__Cr___atomic_base_65f19<usize>>::store(
             &raw mut (*this).code_object_.base.base,
             object | kHeapObjectTag as usize,
             memory_order_release,
@@ -84,12 +89,16 @@ impl JSDispatchEntry {
                 _of: std::marker::PhantomData,
             },
         );
-        __atomic_base_usize_0::store(&raw mut (*this).entrypoint_.base.base, entrypoint, memory_order_release);
+        <__Cr___atomic_base_65f19<usize>>::store(
+            &raw mut (*this).entrypoint_.base.base,
+            entrypoint,
+            memory_order_release,
+        );
     }
 
     #[inline]
     pub unsafe fn GetEntrypoint(this: *const Self) -> usize {
-        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).entrypoint_.base.base,
             memory_order_relaxed,
         )
@@ -101,14 +110,14 @@ impl JSDispatchEntry {
         // SetCodeAndEntrypointPointer()) to ensure the target Code object's fields on
         // the heap are visible before dereferencing the returned pointer.
 
-        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).code_object_.base.base,
             memory_order_acquire,
         )
     }
 
     #[inline]
-    pub unsafe fn GetCode(this: *const Self) -> internal_Tagged_c3d49<Code, Tagged_HeapObject> {
+    pub unsafe fn GetCode(this: *const Self) -> internal_Tagged_c3d49<Code> {
         internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb::<Code>(
             Tagged_Object::new_usize(Self::GetCodePointer(this)),
             SourceLocation::CurrentIfDebug(),
@@ -122,7 +131,8 @@ impl JSDispatchEntry {
         // just loading an integer (the parameter count), so we must ensure that we're
         // not getting that from a freed or uninitialized (zero-filled) entry.
         rt::check!(!Self::IsFreelistOrUninitializedEntry(this), V8_Fatal, c"!IsFreelistOrUninitializedEntry()");
-        let payload = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        const { assert!(Self::kParameterCountMask != 0) };
+        let payload = <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).encoded_word_.base.base,
             memory_order_relaxed,
         );
@@ -140,7 +150,7 @@ impl JSDispatchTable {
     pub unsafe fn GetCode(
         this: *mut Self,
         handle: StrongAlias<JSDispatchHandleAliasTag, u32>,
-    ) -> internal_Tagged_c3d49<Code, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<Code> {
         let index = Self::HandleToIndex(handle);
         JSDispatchEntry::GetCode(SegmentedTable::<JSDispatchEntry, 536870912>::at(&raw mut (*this).base.base, index))
     }
@@ -150,7 +160,7 @@ impl JSDispatchTable {
     pub unsafe fn SetCodeNoWriteBarrier(
         this: *mut Self,
         handle: StrongAlias<JSDispatchHandleAliasTag, u32>,
-        new_code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        new_code: internal_Tagged_c3d49<Code>,
         isolate: *mut Isolate,
     ) {
         Self::SetCodeAndEntrypointNoWriteBarrier(
@@ -169,7 +179,7 @@ impl JSDispatchTable {
     pub unsafe fn SetCode(
         this: *mut Self,
         handle: StrongAlias<JSDispatchHandleAliasTag, u32>,
-        new_code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        new_code: internal_Tagged_c3d49<Code>,
         host: Tagged_HeapObject,
         isolate: *mut Isolate,
         mode: WriteBarrierMode,
@@ -182,7 +192,7 @@ impl JSDispatchTable {
     pub unsafe fn SetCodeKeepTieringRequestNoWriteBarrier(
         this: *mut Self,
         handle: StrongAlias<JSDispatchHandleAliasTag, u32>,
-        new_code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        new_code: internal_Tagged_c3d49<Code>,
         isolate: *mut Isolate,
     ) {
         if Self::IsTieringRequested(this, handle) {
@@ -208,7 +218,7 @@ impl JSDispatchTable {
     pub unsafe fn SetCodeKeepTieringRequest(
         this: *mut Self,
         handle: StrongAlias<JSDispatchHandleAliasTag, u32>,
-        new_code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        new_code: internal_Tagged_c3d49<Code>,
         host: Tagged_HeapObject,
         isolate: *mut Isolate,
         mode: WriteBarrierMode,
@@ -221,7 +231,7 @@ impl JSDispatchTable {
     pub unsafe fn SetCodeAndEntrypointNoWriteBarrier(
         this: *mut Self,
         handle: StrongAlias<JSDispatchHandleAliasTag, u32>,
-        new_code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        new_code: internal_Tagged_c3d49<Code>,
         new_entrypoint: usize,
         isolate: *mut Isolate,
     ) {
@@ -328,7 +338,7 @@ impl JSDispatchTable {
         this: *mut Self,
         space: *mut ExternalEntityTable_Space<JSDispatchEntry, 536870912>,
         parameter_count: u16,
-        new_code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        new_code: internal_Tagged_c3d49<Code>,
     ) -> StrongAlias<JSDispatchHandleAliasTag, u32> {
         let mut res = Self::TryAllocateAndInitializeEntry(this, space, parameter_count, new_code);
         if res.__Cr_to_bool_const_b2e93() {
@@ -346,7 +356,7 @@ impl JSDispatchTable {
         this: *mut Self,
         space: *mut ExternalEntityTable_Space<JSDispatchEntry, 536870912>,
         parameter_count: u16,
-        new_code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        new_code: internal_Tagged_c3d49<Code>,
     ) -> optional_JSDispatchHandle {
         // Disabled builtins should be replaced with the kIllegal by the caller.
         // This DCHECK is just for convenience, next SBXCHECK(IsCompatibleCode())
@@ -391,13 +401,25 @@ impl JSDispatchEntry {
         // acquire loads in GetCodePointer()) so that background threads that read the
         // new Code pointer do not observe an uninitialized Code object on the heap.
 
-        __atomic_base_usize_0::store(&raw mut (*this).entrypoint_.base.base, new_entrypoint, memory_order_relaxed);
-        __atomic_base_usize_0::store(&raw mut (*this).code_object_.base.base, new_object, memory_order_release);
+        <__Cr___atomic_base_65f19<usize>>::store(
+            &raw mut (*this).entrypoint_.base.base,
+            new_entrypoint,
+            memory_order_relaxed,
+        );
+        <__Cr___atomic_base_65f19<usize>>::store(
+            &raw mut (*this).code_object_.base.base,
+            new_object,
+            memory_order_release,
+        );
     }
 
     #[inline]
     pub unsafe fn SetEntrypointPointer(this: *mut Self, new_entrypoint: usize) {
-        __atomic_base_usize_0::store(&raw mut (*this).entrypoint_.base.base, new_entrypoint, memory_order_relaxed);
+        <__Cr___atomic_base_65f19<usize>>::store(
+            &raw mut (*this).entrypoint_.base.base,
+            new_entrypoint,
+            memory_order_relaxed,
+        );
     }
 
     /// Make this entry a freelist entry, containing the index of the next entry
@@ -405,9 +427,13 @@ impl JSDispatchEntry {
     #[inline]
     pub unsafe fn MakeFreelistEntry(this: *mut Self, next_entry_index: u32) {
         let payload = Self::kFreeEntryTag | next_entry_index as usize;
-        __atomic_base_usize_0::store(&raw mut (*this).entrypoint_.base.base, payload, memory_order_release);
-        __atomic_base_usize_0::store(&raw mut (*this).code_object_.base.base, kNullAddress, memory_order_relaxed);
-        __atomic_base_usize_0::store(
+        <__Cr___atomic_base_65f19<usize>>::store(&raw mut (*this).entrypoint_.base.base, payload, memory_order_release);
+        <__Cr___atomic_base_65f19<usize>>::store(
+            &raw mut (*this).code_object_.base.base,
+            kNullAddress,
+            memory_order_relaxed,
+        );
+        <__Cr___atomic_base_65f19<usize>>::store(
             &raw mut (*this).encoded_word_.base.base,
             Self::kParameterCountMask as usize,
             memory_order_relaxed,
@@ -424,7 +450,7 @@ impl JSDispatchEntry {
     /// Returns true if this entry is a freelist entry.
     #[inline]
     pub unsafe fn IsFreelistEntry(this: *const Self) -> bool {
-        let entrypoint = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        let entrypoint = <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).entrypoint_.base.base,
             memory_order_acquire,
         );
@@ -435,7 +461,7 @@ impl JSDispatchEntry {
     /// (zero-filled) entry.
     #[inline]
     pub unsafe fn IsFreelistOrUninitializedEntry(this: *const Self) -> bool {
-        let entrypoint = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        let entrypoint = <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).entrypoint_.base.base,
             memory_order_acquire,
         );
@@ -448,7 +474,7 @@ impl JSDispatchEntry {
     /// for efficient entry allocation, see TryAllocateEntryFromFreelist.
     #[inline]
     pub unsafe fn GetNextFreelistEntryIndex(this: *const Self) -> __Cr_optional_15d95<u32> {
-        let entrypoint = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        let entrypoint = <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).entrypoint_.base.base,
             memory_order_relaxed,
         );
@@ -477,18 +503,18 @@ impl JSDispatchEntry {
     /// Unmark this entry during sweeping.
     #[inline]
     pub unsafe fn Unmark(this: *mut Self) {
-        let mut value = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        let mut value = <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).encoded_word_.base.base,
             memory_order_relaxed,
         );
         value &= !Self::kMarkingBit;
-        __atomic_base_usize_0::store(&raw mut (*this).encoded_word_.base.base, value, memory_order_relaxed);
+        <__Cr___atomic_base_65f19<usize>>::store(&raw mut (*this).encoded_word_.base.base, value, memory_order_relaxed);
     }
 
     /// Test whether this entry is currently marked as alive.
     #[inline]
     pub unsafe fn IsMarked(this: *const Self) -> bool {
-        let value = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        let value = <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).encoded_word_.base.base,
             memory_order_relaxed,
         );
@@ -650,7 +676,7 @@ impl JSDispatchTable {
     /// LINT.IfChange(IsCompatibleCode)
     /// static
     #[inline]
-    pub unsafe fn IsCompatibleCode(code: internal_Tagged_c3d49<Code, Tagged_HeapObject>, parameter_count: u16) -> bool {
+    pub unsafe fn IsCompatibleCode(code: internal_Tagged_c3d49<Code>, parameter_count: u16) -> bool {
         if Code::entrypoint_tag(code.op_arrow()) != kJSEntrypointTag {
             // Target code doesn't use JS linkage. This cannot be valid.
             return false;
@@ -676,7 +702,12 @@ impl JSDispatchTable {
 }
 
 impl JSDispatchEntry {
-    pub unsafe fn CheckFieldOffsets() {}
+    pub unsafe fn CheckFieldOffsets() {
+        const { assert!(Self::kEntrypointOffset == offset_of!(Self, entrypoint_)) };
+        const { assert!(Self::kCodeObjectOffset == offset_of!(Self, code_object_)) };
+        const { assert!(Self::kParameterCountOffset == offset_of!(Self, encoded_word_)) };
+        const { assert!(Self::kParameterCountMask == 0xffff) };
+    }
 }
 
 impl JSDispatchTable {
@@ -804,7 +835,7 @@ impl JSDispatchTable {
 #[derive(Clone, Copy)]
 pub struct JSDispatchEntry {
     /// The first word contains the pointer to the (executable) entrypoint.
-    pub entrypoint_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub entrypoint_: atomic_usize,
     // On x64, the entry is 32 bytes to support full 57-bit (LA57) pointers.
     // Following the entrypoint word, the second word contains the tagged Code
     // object pointer, the third word contains the marking bit and 16-bit
@@ -843,8 +874,8 @@ pub struct JSDispatchEntry {
     // TODO(olivf): Find a better format that allows us to write atomically to the
     // individual parts and unify with 32 bit. For instance we could try to store
     // the code pointer in some compressd format, such that it fits into 32 bits.
-    pub code_object_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    pub encoded_word_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub code_object_: atomic_usize,
+    pub encoded_word_: atomic_usize,
     pub padding_: usize,
 }
 
@@ -907,6 +938,9 @@ impl JSDispatchEntry {
 pub struct JSDispatchTable {
     pub base: ExternalEntityTable<JSDispatchEntry, 536870912>,
 }
+// Using `ExternalReferenceAsOperand(IsolateFieldId::kJSDispatchTable)` in the
+// macro assembler to get the table's base address relies the offset being 0.
+const _: () = assert!(Internals::kExternalEntityTableBasePointerOffset == 0);
 
 impl JSDispatchTable {
     #[inline]

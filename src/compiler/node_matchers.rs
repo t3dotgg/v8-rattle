@@ -1486,8 +1486,8 @@ pub mod address_option {
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn op_or(lhs: AddressOption, rhs: AddressOption) -> Flags<u8, u8> {
-    base_op_or_T_T_62dcf(Flags::<u8, u8>::base_new_T_a7beb(lhs), rhs)
+pub unsafe fn op_or(lhs: AddressOption, rhs: AddressOption) -> Flags<u8> {
+    base_op_or_T_T_62dcf(<Flags<u8>>::base_new_T_a7beb(lhs), rhs)
 }
 
 #[repr(C)]

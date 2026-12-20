@@ -11,16 +11,14 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_Utf16CharacterStream, unique_ptr_a89c, unique_ptr_ab53,
 };
 use crate::lib::__vector::vector::vector_JsType;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{CmpEQImpl_bool_bool, V8_Fatal, base_CmpEQImpl_T_T_424_c67f9};
 use crate::src::parsing::parse_info::UnoptimizedCompileFlags;
 use crate::src::parsing::scanner::{Scanner, Scanner_BookmarkScope};
 use crate::src::parsing::scanner_character_streams::ScannerStream;
 use crate::src::parsing::token::{Token, Token_Value};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_ScannerTest;
-use crate::test_::unittests::test_utils::{
-    WithInternalIsolateMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithInternalIsolateMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -35,7 +33,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegister
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScannerTest {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -68,16 +66,16 @@ pub static ScannerTest_VTABLE: rt::Const<(rt::VTable<ScannerTest_vtable>,)> = rt
 impl ScannerTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) = &raw const ScannerTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -252,11 +250,11 @@ pub static ScannerTest_HasImmediateCommaOrRightBracket_Test_test_info_: rt::Late
 
 pub unsafe fn start_ScannerTest_HasImmediateCommaOrRightBracket_Test_test_info_() {
     *ScannerTest_HasImmediateCommaOrRightBracket_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a89c);
-        string::ctor_0(t_1.p(), c"ScannerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ScannerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"HasImmediateCommaOrRightBracket".as_ptr(),
@@ -266,7 +264,7 @@ pub unsafe fn start_ScannerTest_HasImmediateCommaOrRightBracket_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/scanner-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -509,11 +507,11 @@ pub static ScannerTest_Bookmarks_Test_test_info_: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_ScannerTest_Bookmarks_Test_test_info_() {
     *ScannerTest_Bookmarks_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_977a);
-        string::ctor_0(t_1.p(), c"ScannerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ScannerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Bookmarks".as_ptr(),
@@ -523,7 +521,7 @@ pub unsafe fn start_ScannerTest_Bookmarks_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/scanner-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -628,11 +626,11 @@ pub static ScannerTest_AllThePushbacks_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_ScannerTest_AllThePushbacks_Test_test_info_() {
     *ScannerTest_AllThePushbacks_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ab53);
-        string::ctor_0(t_1.p(), c"ScannerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ScannerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllThePushbacks".as_ptr(),
@@ -642,7 +640,7 @@ pub unsafe fn start_ScannerTest_AllThePushbacks_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/scanner-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -813,11 +811,11 @@ pub static ScannerTest_PeekAheadAheadAwaitUsingDeclaration_Test_test_info_: rt::
 
 pub unsafe fn start_ScannerTest_PeekAheadAheadAwaitUsingDeclaration_Test_test_info_() {
     *ScannerTest_PeekAheadAheadAwaitUsingDeclaration_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_9b19_09b19);
-        string::ctor_0(t_1.p(), c"ScannerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ScannerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PeekAheadAheadAwaitUsingDeclaration".as_ptr(),
@@ -827,7 +825,7 @@ pub unsafe fn start_ScannerTest_PeekAheadAheadAwaitUsingDeclaration_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/scanner-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -970,11 +968,11 @@ pub static ScannerTest_PeekAheadAheadAwaitExpression_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_ScannerTest_PeekAheadAheadAwaitExpression_Test_test_info_() {
     *ScannerTest_PeekAheadAheadAwaitExpression_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_75e3);
-        string::ctor_0(t_1.p(), c"ScannerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ScannerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PeekAheadAheadAwaitExpression".as_ptr(),
@@ -984,7 +982,7 @@ pub unsafe fn start_ScannerTest_PeekAheadAheadAwaitExpression_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/scanner-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

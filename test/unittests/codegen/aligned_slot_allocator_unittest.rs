@@ -10,7 +10,7 @@ use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_5d23_a5d23, __Cr_unique_ptr_9737_29737, __Cr_unique_ptr_c676_6c676, make_unique_T_712,
     unique_ptr_0e18, unique_ptr_3984, unique_ptr_78f4, unique_ptr_80de, unique_ptr_f743,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::codegen::aligned_slot_allocator::AlignedSlotAllocator;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::CmpHelperLE_i32_i32;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_AlignedSlotAllocatorUnitTest;
@@ -448,11 +448,11 @@ pub static AlignedSlotAllocatorUnitTest_NumSlotsForWidth_Test_test_info_: rt::La
 
 pub unsafe fn start_AlignedSlotAllocatorUnitTest_NumSlotsForWidth_Test_test_info_() {
     *AlignedSlotAllocatorUnitTest_NumSlotsForWidth_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_78f4);
-        string::ctor_0(t_1.p(), c"AlignedSlotAllocatorUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AlignedSlotAllocatorUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NumSlotsForWidth".as_ptr(),
@@ -462,7 +462,7 @@ pub unsafe fn start_AlignedSlotAllocatorUnitTest_NumSlotsForWidth_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/codegen/aligned-slot-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -778,11 +778,11 @@ pub static AlignedSlotAllocatorUnitTest_Allocate1_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_AlignedSlotAllocatorUnitTest_Allocate1_Test_test_info_() {
     *AlignedSlotAllocatorUnitTest_Allocate1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_c676_6c676);
-        string::ctor_0(t_1.p(), c"AlignedSlotAllocatorUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AlignedSlotAllocatorUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Allocate1".as_ptr(),
@@ -792,7 +792,7 @@ pub unsafe fn start_AlignedSlotAllocatorUnitTest_Allocate1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/codegen/aligned-slot-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -994,11 +994,11 @@ pub static AlignedSlotAllocatorUnitTest_Allocate2_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_AlignedSlotAllocatorUnitTest_Allocate2_Test_test_info_() {
     *AlignedSlotAllocatorUnitTest_Allocate2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3984);
-        string::ctor_0(t_1.p(), c"AlignedSlotAllocatorUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AlignedSlotAllocatorUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Allocate2".as_ptr(),
@@ -1008,7 +1008,7 @@ pub unsafe fn start_AlignedSlotAllocatorUnitTest_Allocate2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/codegen/aligned-slot-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1155,11 +1155,11 @@ pub static AlignedSlotAllocatorUnitTest_Allocate4_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_AlignedSlotAllocatorUnitTest_Allocate4_Test_test_info_() {
     *AlignedSlotAllocatorUnitTest_Allocate4_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f743);
-        string::ctor_0(t_1.p(), c"AlignedSlotAllocatorUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AlignedSlotAllocatorUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Allocate4".as_ptr(),
@@ -1169,7 +1169,7 @@ pub unsafe fn start_AlignedSlotAllocatorUnitTest_Allocate4_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/codegen/aligned-slot-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1266,11 +1266,11 @@ pub static AlignedSlotAllocatorUnitTest_AllocateUnaligned_Test_test_info_: rt::L
 
 pub unsafe fn start_AlignedSlotAllocatorUnitTest_AllocateUnaligned_Test_test_info_() {
     *AlignedSlotAllocatorUnitTest_AllocateUnaligned_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0e18);
-        string::ctor_0(t_1.p(), c"AlignedSlotAllocatorUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AlignedSlotAllocatorUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllocateUnaligned".as_ptr(),
@@ -1280,7 +1280,7 @@ pub unsafe fn start_AlignedSlotAllocatorUnitTest_AllocateUnaligned_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/codegen/aligned-slot-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1374,11 +1374,11 @@ pub static AlignedSlotAllocatorUnitTest_LargeAllocateUnaligned_Test_test_info_: 
 
 pub unsafe fn start_AlignedSlotAllocatorUnitTest_LargeAllocateUnaligned_Test_test_info_() {
     *AlignedSlotAllocatorUnitTest_LargeAllocateUnaligned_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_9737_29737);
-        string::ctor_0(t_1.p(), c"AlignedSlotAllocatorUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AlignedSlotAllocatorUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LargeAllocateUnaligned".as_ptr(),
@@ -1388,7 +1388,7 @@ pub unsafe fn start_AlignedSlotAllocatorUnitTest_LargeAllocateUnaligned_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/codegen/aligned-slot-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1589,11 +1589,11 @@ pub static AlignedSlotAllocatorUnitTest_Size_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_AlignedSlotAllocatorUnitTest_Size_Test_test_info_() {
     *AlignedSlotAllocatorUnitTest_Size_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_80de);
-            string::ctor_0(t_1.p(), c"AlignedSlotAllocatorUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"AlignedSlotAllocatorUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Size".as_ptr(),
@@ -1603,7 +1603,7 @@ pub unsafe fn start_AlignedSlotAllocatorUnitTest_Size_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/codegen/aligned-slot-allocator-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2158,11 +2158,11 @@ pub static AlignedSlotAllocatorUnitTest_Align_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_AlignedSlotAllocatorUnitTest_Align_Test_test_info_() {
     *AlignedSlotAllocatorUnitTest_Align_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_5d23_a5d23);
-            string::ctor_0(t_1.p(), c"AlignedSlotAllocatorUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"AlignedSlotAllocatorUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Align".as_ptr(),
@@ -2172,7 +2172,7 @@ pub unsafe fn start_AlignedSlotAllocatorUnitTest_Align_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/codegen/aligned-slot-allocator-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),

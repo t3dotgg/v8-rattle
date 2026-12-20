@@ -54,10 +54,8 @@ use crate::src::common::globals::{
     interpreter_push_args_mode, kBitsPerByte, kJSArgcReceiverSlots, kSystemPointerSize,
 };
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssemblerVariable,
-    CodeAssembler_CheckedNode_HeapObject_1, CodeAssembler_CheckedNode_JSAny_1, CodeAssembler_CheckedNode_MaybeObject_1,
-    CodeAssembler_CheckedNode_Object_1, CodeAssembler_MessageWithSourceLocation, TypedCodeAssemblerVariable,
-    check_bounds,
+    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssemblerVariable, CodeAssembler_CheckedNode,
+    CodeAssembler_MessageWithSourceLocation, TypedCodeAssemblerVariable, check_bounds,
 };
 use crate::src::flags::flags::{FlagValues, v8_flags};
 use crate::src::interpreter::bytecode_operands::{
@@ -401,7 +399,7 @@ impl InterpreterAssembler {
 
     /// Context.
     pub unsafe fn GetContext(this: *mut Self) -> TNode<Context> {
-        CodeAssembler_CheckedNode_Object_1::to_TNode_Context(&mut CodeAssembler::Cast_T::<Object>(
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Context(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             Self::LoadRegister(this, Register::current_context()),
             rt::EMPTY.as_ptr(),
@@ -471,7 +469,7 @@ impl InterpreterAssembler {
         );
         TypedCodeAssemblerVariable::<Context>::op_assign(
             cur_context,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_Context(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Context(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                     &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
@@ -559,7 +557,7 @@ impl InterpreterAssembler {
         } else {
             CodeStubAssembler::SmiToIntPtr(
                 this as *mut CodeStubAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     CodeAssembler::LoadFullTagged_TNode_IntPtrT(
                         this as *mut CodeAssembler,
@@ -1205,7 +1203,7 @@ impl InterpreterAssembler {
             TNode::<TrustedObject>::new_T::<BytecodeArray>(Self::BytecodeArrayTaggedPointer(this)),
             offset_of!(BytecodeArray, constant_pool_) as i32,
         );
-        CodeAssembler_CheckedNode_MaybeObject_1::to_TNode_Object(&mut CodeAssembler::Cast_T::<MaybeObject>(
+        <CodeAssembler_CheckedNode<MaybeObject, true>>::to_TNode_Object(&mut CodeAssembler::Cast_T::<MaybeObject>(
             this as *mut CodeAssembler,
             CodeStubAssembler::internal_LoadArrayElement_T_i32_T_i32_3096_a0579::<TrustedFixedArray, IntPtrT>(
                 this as *mut CodeStubAssembler,
@@ -1222,7 +1220,7 @@ impl InterpreterAssembler {
     pub unsafe fn LoadAndUntagConstantPoolEntry(this: *mut Self, index: TNode<WordT>) -> TNode<IntPtrT> {
         CodeStubAssembler::SmiUntag(
             this as *mut CodeStubAssembler,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 Self::LoadConstantPoolEntry(this, index),
                 rt::EMPTY.as_ptr(),
@@ -1242,7 +1240,7 @@ impl InterpreterAssembler {
     pub unsafe fn LoadAndUntagConstantPoolEntryAtOperandIndex(this: *mut Self, operand_index: i32) -> TNode<IntPtrT> {
         CodeStubAssembler::SmiUntag(
             this as *mut CodeStubAssembler,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 Self::LoadConstantPoolEntryAtOperandIndex(this, operand_index),
                 rt::EMPTY.as_ptr(),
@@ -1251,7 +1249,7 @@ impl InterpreterAssembler {
     }
 
     pub unsafe fn LoadFunctionClosure(this: *mut Self) -> TNode<JSFunction> {
-        CodeAssembler_CheckedNode_Object_1::to_TNode_JSFunction(&mut CodeAssembler::Cast_T::<Object>(
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSFunction(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             Self::LoadRegister(this, Register::function_closure()),
             rt::EMPTY.as_ptr(),
@@ -1261,7 +1259,7 @@ impl InterpreterAssembler {
     /// Load the FeedbackVector for the current function. The returned node could
     /// be undefined.
     pub unsafe fn LoadFeedbackVector(this: *mut Self) -> TNode_Union_FeedbackVector_Undefined {
-        CodeAssembler_CheckedNode_Object_1::to_TNode_Union_FeedbackVector_Undefined(
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Union_FeedbackVector_Undefined(
             &mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 Self::LoadRegister(this, Register::feedback_vector()),
@@ -1502,7 +1500,7 @@ pub struct InterpreterAssembler_CallJSWithSpreadAndDispatch_Lambda {
 
 impl InterpreterAssembler_CallJSWithSpreadAndDispatch_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> CodeAssembler_CheckedNode_Object_1 {
+    pub unsafe fn call(this: *const Self) -> CodeAssembler_CheckedNode<Object, true> {
         CodeAssembler::Cast_T::<Object>(
             (*this).this_ as *mut CodeAssembler,
             InterpreterAssembler::LoadRegisterAtOperandIndex((*this).this_, 1),
@@ -1591,7 +1589,7 @@ impl InterpreterAssembler {
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsJSFunction(
                 this as *mut CodeStubAssembler,
-                CodeAssembler_CheckedNode_JSAny_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<JSAny>(
+                <CodeAssembler_CheckedNode<JSAny, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<JSAny>(
                     this as *mut CodeAssembler,
                     target,
                     rt::EMPTY.as_ptr(),
@@ -1725,7 +1723,9 @@ impl InterpreterAssembler {
             goto_hint::kNone,
         );
         let feedback_vector =
-            CodeAssembler_CheckedNode_HeapObject_1::to_TNode_FeedbackVector(&mut CodeAssembler::Cast_T::<HeapObject>(
+            <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_FeedbackVector(&mut CodeAssembler::Cast_T::<
+                HeapObject,
+            >(
                 this as *mut CodeAssembler,
                 maybe_feedback_vector,
                 rt::EMPTY.as_ptr(),
@@ -1733,7 +1733,7 @@ impl InterpreterAssembler {
         // Increment the call count.
         CodeStubAssembler::IncrementCallCount(this as *mut CodeStubAssembler, feedback_vector, slot_id);
         // Check if we have monomorphic {new_target} feedback already.
-        let feedback = CodeAssembler_CheckedNode_MaybeObject_1::to_TNode_HeapObjectReference_HeapObjectReference(
+        let feedback = <CodeAssembler_CheckedNode<MaybeObject, true>>::to_TNode_HeapObjectReference_HeapObjectReference(
             &mut CodeAssembler::Cast_T::<MaybeObject>(
                 this as *mut CodeAssembler,
                 CodeStubAssembler::LoadFeedbackVectorSlot::<UintPtrT>(
@@ -1874,7 +1874,7 @@ impl InterpreterAssembler {
                 rt::local!(var_current, TypedCodeAssemblerVariable<HeapObject>);
                 TypedCodeAssemblerVariable::<HeapObject>::ctor_T::<{ PhiMachineRepresentationOf_HeapObject }>(
                     var_current,
-                    CodeAssembler_CheckedNode_JSAny_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<JSAny>(
+                    <CodeAssembler_CheckedNode<JSAny, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<JSAny>(
                         this as *mut CodeAssembler,
                         new_target,
                         rt::EMPTY.as_ptr(),
@@ -1932,8 +1932,8 @@ impl InterpreterAssembler {
                     CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_function);
                     // Check that the JSFunction {current} is in the current native
                     // context.
-                    let current_context =
-                        CodeAssembler_CheckedNode_Object_1::to_TNode_Context(&mut CodeAssembler::Cast_T::<Object>(
+                    let current_context = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Context(
+                        &mut CodeAssembler::Cast_T::<Object>(
                             this as *mut CodeAssembler,
                             CodeStubAssembler::LoadObjectField(
                                 this as *mut CodeStubAssembler,
@@ -1941,7 +1941,8 @@ impl InterpreterAssembler {
                                 offset_of!(JSFunction, context_) as i32,
                             ),
                             rt::EMPTY.as_ptr(),
-                        ));
+                        ),
+                    );
                     let current_native_context =
                         CodeStubAssembler::LoadNativeContext(this as *mut CodeStubAssembler, current_context);
                     CodeAssembler::Branch_TNode_IntegralT(
@@ -1977,7 +1978,7 @@ impl InterpreterAssembler {
                     this as *mut CodeStubAssembler,
                     feedback_vector,
                     slot_id,
-                    CodeAssembler_CheckedNode_JSAny_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<JSAny>(
+                    <CodeAssembler_CheckedNode<JSAny, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<JSAny>(
                         this as *mut CodeAssembler,
                         new_target,
                         rt::EMPTY.as_ptr(),
@@ -2524,6 +2525,8 @@ impl InterpreterAssembler {
         // opcodes are never deliberately written, so we can use a one-sided check.
         // This is no less secure than the normal-length Star handler, which performs
         // no validation on its operand.
+        const { assert!(bytecode::kLastShortStar as i32 + 1 == bytecode::kIllegal as i32) };
+        const { assert!(bytecode::kIllegal == bytecode::kLast) };
         let first_short_star_bytecode =
             CodeAssembler::Int32Constant(this as *mut CodeAssembler, bytecode::kFirstShortStar as i32);
         let is_star = CodeAssembler::Uint32GreaterThanOrEqual(
@@ -2804,14 +2807,13 @@ impl InterpreterAssembler {
                 )),
             );
             // Is it marked_for_deoptimization? If yes, clear the slot.
-            let code_wrapper =
-                CodeAssembler_CheckedNode_Object_1::to_TNode_CodeWrapper_CodeWrapper(&mut CodeAssembler::Cast_T::<
-                    Object,
-                >(
+            let code_wrapper = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_CodeWrapper_CodeWrapper(
+                &mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     TypedCodeAssemblerVariable::<Object>::value(maybe_target_code),
                     rt::EMPTY.as_ptr(),
-                ));
+                ),
+            );
             TypedCodeAssemblerVariable::<Object>::op_assign(
                 maybe_target_code,
                 TNode::<Object>::new_T::<Code>(CodeStubAssembler::LoadCodePointerFromObject(
@@ -3276,7 +3278,7 @@ impl InterpreterAssembler {
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                 &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     object,
                     rt::EMPTY.as_ptr(),
@@ -3289,7 +3291,7 @@ impl InterpreterAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_objectissmi);
         TypedCodeAssemblerVariable::<Numeric>::op_assign(
             var_result,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_Numeric(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Numeric(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 object,
                 rt::EMPTY.as_ptr(),
@@ -3306,7 +3308,7 @@ impl InterpreterAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_objectisheapnumber);
         TypedCodeAssemblerVariable::<Numeric>::op_assign(
             var_result,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_Numeric(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Numeric(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 object,
                 rt::EMPTY.as_ptr(),
@@ -3332,18 +3334,16 @@ impl InterpreterAssembler {
                 this as *mut CodeAssembler,
                 TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsBigInt(
                     this as *mut CodeStubAssembler,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                        this as *mut CodeAssembler,
-                        object,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, object, rt::EMPTY.as_ptr()),
+                    ),
                 )),
                 not_bigint,
                 goto_hint::kNone,
             );
             TypedCodeAssemblerVariable::<Numeric>::op_assign(
                 var_result,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_Numeric(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Numeric(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     object,
                     rt::EMPTY.as_ptr(),
@@ -3362,7 +3362,7 @@ impl InterpreterAssembler {
         // Convert {object} by calling out to the appropriate builtin.
         TypedCodeAssemblerVariable::<Numeric>::op_assign(
             var_result,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_Numeric(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Numeric(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 CodeAssembler::CallBuiltin::<Object>(
                     this as *mut CodeAssembler,

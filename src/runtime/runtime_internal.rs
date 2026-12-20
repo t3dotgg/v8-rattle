@@ -11,7 +11,7 @@ use crate::include::v8_maybe::v8_Nothing_135_f3b17;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::sstream::stringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::opaque::AllowAllocationTag;
 use crate::src::base::flags::Flags;
 use crate::src::base::logging::{CmpGTImpl_i32_i32, FatalNoSecurityImpact, V8_Fatal};
@@ -58,7 +58,7 @@ use crate::src::objects::elements_kind::{
     RAB_GSAB_UINT8_CLAMPED_ELEMENTS, RAB_GSAB_UINT8_ELEMENTS, UINT16_ELEMENTS, UINT32_ELEMENTS, UINT8_CLAMPED_ELEMENTS,
     UINT8_ELEMENTS,
 };
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, kDefaultMode};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSGlobalProxy, JSObject, JSReceiver};
@@ -69,7 +69,7 @@ use crate::src::objects::oddball_predicates::{IsNull, IsTheHole, IsUndefined};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, String_};
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::template_objects::TemplateObjectDescription;
 use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::ReadOnlyRoots;
@@ -90,10 +90,9 @@ pub unsafe fn __RT_impl_Runtime_AccessCheck(args: Arguments<0>, isolate: *mut Is
         DirectHandle::<NativeContext>::internal_new_T_674_f08ef(Isolate::native_context(isolate)),
         object,
     ) {
-        let isolate_2 = isolate;
         if Isolate::ReportFailedAccessCheck(isolate, object).IsEmpty() {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
         rt::fatal!(V8_Fatal, c"unreachable code");
@@ -282,8 +281,8 @@ impl __RT_impl_Runtime_VarargStackOverflow_Lambda {
             AllocationHint::new(),
         );
         for i in 0..stack_arg_count {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                merged.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                merged.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
                 (*(*this).args)
                     .at::<Object>(stack_arg_count.wrapping_sub(i).wrapping_sub(1))
@@ -319,11 +318,10 @@ pub unsafe fn __RT_impl_Runtime_ThrowSymbolAsyncIteratorInvalid(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate_2,
+        isolate,
         Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kSymbolAsyncIteratorInvalid)
+            Factory::NewTypeError(Isolate::factory(isolate), message_template::kSymbolAsyncIteratorInvalid)
                 .internal_op_deref_const_a21ff()
                 .base
                 .base,
@@ -508,12 +506,11 @@ pub unsafe fn __RT_impl_Runtime_ThrowInvalidTypedArrayAlignment(
     let mut size: usize = 0;
     Factory::TypeAndSizeForElementsKind(kind, &raw mut external_type, &raw mut size);
     let element_size = Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(size as i32), isolate));
-    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate_2,
+        isolate,
         Tagged_Object::new_TaggedImpl_1_usize(
             Factory::NewRangeError_Handle_String__b82b(
-                Isolate::factory(isolate_2),
+                Isolate::factory(isolate),
                 message_template::kInvalidTypedArrayAlignment,
                 problem_string,
                 type_,
@@ -564,11 +561,10 @@ pub unsafe fn Runtime_ThrowReferenceError(args_length: i32, args_object: *mut us
 pub unsafe fn __RT_impl_Runtime_ThrowReferenceError(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let name = args.at::<Object>(0);
-    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate_2,
+        isolate,
         Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewReferenceError_Handle_Object(Isolate::factory(isolate_2), message_template::kNotDefined, name)
+            Factory::NewReferenceError_Handle_Object(Isolate::factory(isolate), message_template::kNotDefined, name)
                 .internal_op_deref_const_a21ff()
                 .base
                 .base,
@@ -594,12 +590,11 @@ pub unsafe fn __RT_impl_Runtime_ThrowAccessedUninitializedVariable(
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let name = args.at::<Object>(0);
-    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate_2,
+        isolate,
         Tagged_Object::new_TaggedImpl_1_usize(
             Factory::NewReferenceError_Handle_Object(
-                Isolate::factory(isolate_2),
+                Isolate::factory(isolate),
                 message_template::kAccessedUninitializedVariable,
                 name,
             )
@@ -675,10 +670,9 @@ pub unsafe fn Runtime_ThrowInvalidStringLength(
 #[inline(always)]
 pub unsafe fn __RT_impl_Runtime_ThrowInvalidStringLength(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate_2,
-        Factory::NewInvalidStringLengthError(Isolate::factory(isolate_2)).internal_op_deref_const_1a7e3(),
+        isolate,
+        Factory::NewInvalidStringLengthError(Isolate::factory(isolate)).internal_op_deref_const_1a7e3(),
         std::ptr::null_mut::<MessageLocation>(),
         false,
     )
@@ -700,12 +694,11 @@ pub unsafe fn __RT_impl_Runtime_ThrowIteratorResultNotAnObject(
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let value = args.at::<Object>(0);
-    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate_2,
+        isolate,
         Tagged_Object::new_TaggedImpl_1_usize(
             Factory::NewTypeError_Handle_Object(
-                Isolate::factory(isolate_2),
+                Isolate::factory(isolate),
                 message_template::kIteratorResultNotAnObject,
                 value,
             )
@@ -730,11 +723,10 @@ pub unsafe fn Runtime_ThrowThrowMethodMissing(
 #[inline(always)]
 pub unsafe fn __RT_impl_Runtime_ThrowThrowMethodMissing(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate_2,
+        isolate,
         Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kThrowMethodMissing)
+            Factory::NewTypeError(Isolate::factory(isolate), message_template::kThrowMethodMissing)
                 .internal_op_deref_const_a21ff()
                 .base
                 .base,
@@ -756,11 +748,10 @@ pub unsafe fn Runtime_ThrowSymbolIteratorInvalid(
 #[inline(always)]
 pub unsafe fn __RT_impl_Runtime_ThrowSymbolIteratorInvalid(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate_2,
+        isolate,
         Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kSymbolIteratorInvalid)
+            Factory::NewTypeError(Isolate::factory(isolate), message_template::kSymbolIteratorInvalid)
                 .internal_op_deref_const_a21ff()
                 .base
                 .base,
@@ -785,19 +776,16 @@ pub unsafe fn __RT_impl_Runtime_ThrowNoAccess(args: Arguments<0>, isolate: *mut 
     SaveAndSwitchContext::ctor(
         save,
         isolate,
-        internal_Tagged_c3d49::<Context, Tagged_HeapObject>::internal_new_T_768_2b277::<NativeContext>(
-            Context::native_context(
-                HandleScopeImplementer::LastEnteredContext(impl_).op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *const Context,
-            ),
-        ),
+        <internal_Tagged_c3d49<Context>>::internal_new_T_768_2b277::<NativeContext>(Context::native_context(
+            HandleScopeImplementer::LastEnteredContext(impl_).op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                as *const Context,
+        )),
     );
     let _save = rt::guard(save);
-    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate_2,
+        isolate,
         Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kNoAccess)
+            Factory::NewTypeError(Isolate::factory(isolate), message_template::kNoAccess)
                 .internal_op_deref_const_a21ff()
                 .base
                 .base,
@@ -816,11 +804,10 @@ pub unsafe fn Runtime_ThrowNotConstructor(args_length: i32, args_object: *mut us
 pub unsafe fn __RT_impl_Runtime_ThrowNotConstructor(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let object = args.at::<Object>(0);
-    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate_2,
+        isolate,
         Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewTypeError_Handle_Object(Isolate::factory(isolate_2), message_template::kNotConstructor, object)
+            Factory::NewTypeError_Handle_Object(Isolate::factory(isolate), message_template::kNotConstructor, object)
                 .internal_op_deref_const_a21ff()
                 .base
                 .base,
@@ -881,12 +868,11 @@ pub unsafe fn __RT_impl_Runtime_ThrowTargetNonFunction(args: Arguments<0>, isola
         )
         .ToHandleChecked()
     };
-    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate_2,
+        isolate,
         Tagged_Object::new_TaggedImpl_1_usize(
             Factory::NewTypeError_Handle_String__ae2f(
-                Isolate::factory(isolate_2),
+                Isolate::factory(isolate),
                 message_template::kTargetNonFunction,
                 target,
                 object,
@@ -1353,11 +1339,10 @@ pub unsafe fn __RT_impl_Runtime_ThrowConstructorReturnedNonObject(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate_2,
+        isolate,
         Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kDerivedConstructorReturnedNonObject)
+            Factory::NewTypeError(Isolate::factory(isolate), message_template::kDerivedConstructorReturnedNonObject)
                 .internal_op_deref_const_a21ff()
                 .base
                 .base,
@@ -1383,12 +1368,11 @@ pub unsafe fn __RT_impl_Runtime_CreateListFromArrayLike(args: Arguments<0>, isol
     let _scope = rt::scoped(HandleScope::new(isolate));
     let object = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(0));
     let mut result = DirectHandle::<FixedArray>::new();
-    let isolate_2 = isolate;
     if !Object::CreateListFromArrayLike(isolate, object, element_types::kAll)
         .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
@@ -1423,12 +1407,11 @@ pub unsafe fn __RT_impl_Runtime_GetAndResetTurboProfilingData(
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !BasicBlockProfiler::HasData(BasicBlockProfiler::Get(), isolate) {
-        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, String_>(
-                    Isolate::factory(isolate_2),
+                    Isolate::factory(isolate),
                     message_template::kInvalid,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -1454,11 +1437,11 @@ pub unsafe fn __RT_impl_Runtime_GetAndResetTurboProfilingData(
     let _stats_stream = rt::guard(stats_stream);
     BasicBlockProfiler::Log(BasicBlockProfiler::Get(), isolate, (stats_stream as *mut u8).add(16) as *mut ostream);
     let result: DirectHandle<String_> = {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         DirectHandle::<String_>::internal_new_T_674_f08ef(
             FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_1.p(), stats_stream);
                     t_1.live()
                 }),
@@ -1486,12 +1469,11 @@ pub unsafe fn __RT_impl_Runtime_GetAndResetRuntimeCallStats(
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // RCS has to be enabled with v8_enable_runtime_call_stats = true.
-    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate_2,
+        isolate,
         Tagged_Object::new_TaggedImpl_1_usize(
             Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, String_>(
-                Isolate::factory(isolate_2),
+                Isolate::factory(isolate),
                 message_template::kInvalid,
                 FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -1524,10 +1506,9 @@ pub unsafe fn __RT_impl_Runtime_OrdinaryHasInstance(args: Arguments<0>, isolate:
     let callable = DirectHandle::<JSAny>::internal_new_T_674_f08ef(args.at::<JSAny>(0));
     let object = DirectHandle::<JSAny>::internal_new_T_674_f08ef(args.at::<JSAny>(1));
     let mut result = Handle::<Object>::new();
-    let isolate_2 = isolate;
     if !Object::OrdinaryHasInstance(isolate, callable, object).internal_To_T_const_80_722a3(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     result.internal_op_deref_const_2e33d()
@@ -1555,9 +1536,9 @@ pub unsafe fn __RT_impl_Runtime_AllowDynamicFunction(args: Arguments<0>, isolate
     let _scope = rt::scoped(HandleScope::new(isolate));
     let target = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(args.at::<JSFunction>(0));
     let global_proxy = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-        internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalProxy>(
-            JSFunction::global_proxy(target.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-        ),
+        <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalProxy>(JSFunction::global_proxy(
+            target.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+        )),
         isolate,
     );
     Tagged_Object::new_TaggedImpl_1_usize(
@@ -1589,11 +1570,10 @@ pub unsafe fn __RT_impl_Runtime_CreateAsyncFromSyncIterator(
     let sync_iterator_any = DirectHandle::<JSAny>::internal_new_T_674_f08ef(args.at::<JSAny>(0));
     let mut sync_iterator = DirectHandle::<JSReceiver>::new();
     if !TryCast_JSReceiver_JSAny_DirectHandle(sync_iterator_any, &raw mut sync_iterator) {
-        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kSymbolIteratorInvalid)
+                Factory::NewTypeError(Isolate::factory(isolate), message_template::kSymbolIteratorInvalid)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -1603,7 +1583,6 @@ pub unsafe fn __RT_impl_Runtime_CreateAsyncFromSyncIterator(
         );
     }
     let mut next = DirectHandle::<Object>::new();
-    let isolate_3 = isolate;
     if !Object::GetProperty_Isolate_ptr(
         isolate,
         DirectHandle::<JSAny>::new_T_669::<JSReceiver>(sync_iterator),
@@ -1614,7 +1593,7 @@ pub unsafe fn __RT_impl_Runtime_CreateAsyncFromSyncIterator(
     .internal_To_T_const_85_50569(&raw mut next)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(
@@ -1750,7 +1729,7 @@ pub unsafe fn __RT_impl_Runtime_NotifyContextCellStateWillChange(
     DependentCode::DeoptimizeDependencyGroups_ContextCell(
         isolate,
         cell.internal_op_deref_const_a21ff(),
-        Flags::<u32, u32>::base_new_T_a7beb(DependentCode::kContextCellChangedGroup),
+        <Flags<u32>>::base_new_T_a7beb(DependentCode::kContextCellChangedGroup),
     );
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
 }

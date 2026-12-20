@@ -21,7 +21,7 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_JsType;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::opaque::HeapObjectSizeTag;
 use crate::src::api::api::Utils;
@@ -43,7 +43,7 @@ use crate::src::objects::casting::{
     internal_Cast_T_SourceLocation_520_cef79, internal_Cast_Tagged_Object_SourceLocation_520_19179,
 };
 use crate::src::objects::contexts::Context;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_object::{IsJSError, IsString_Tagged_HeapObject};
 use crate::src::objects::js_function::JSFunction;
@@ -392,11 +392,11 @@ pub static WasmStackTest_RunWasmLiftoff_CollectDetailedWasmStack_ExplicitThrowFr
 
 pub unsafe fn start_WasmStackTest_RunWasmLiftoff_CollectDetailedWasmStack_ExplicitThrowFromJs_Test_test_info_() {
     *WasmStackTest_RunWasmLiftoff_CollectDetailedWasmStack_ExplicitThrowFromJs_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d30c);
-        string::ctor_0(t_1.p(), c"WasmStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_CollectDetailedWasmStack_ExplicitThrowFromJs".as_ptr(),
@@ -406,7 +406,7 @@ pub unsafe fn start_WasmStackTest_RunWasmLiftoff_CollectDetailedWasmStack_Explic
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-stack-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -502,11 +502,11 @@ pub static WasmStackTest_RunWasmTurbofan_CollectDetailedWasmStack_ExplicitThrowF
 
 pub unsafe fn start_WasmStackTest_RunWasmTurbofan_CollectDetailedWasmStack_ExplicitThrowFromJs_Test_test_info_() {
     *WasmStackTest_RunWasmTurbofan_CollectDetailedWasmStack_ExplicitThrowFromJs_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ad0a);
-        string::ctor_0(t_1.p(), c"WasmStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_CollectDetailedWasmStack_ExplicitThrowFromJs".as_ptr(),
@@ -516,7 +516,7 @@ pub unsafe fn start_WasmStackTest_RunWasmTurbofan_CollectDetailedWasmStack_Expli
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-stack-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -649,9 +649,9 @@ pub unsafe fn RunWasm_CollectDetailedWasmStack_WasmUrl(execution_tier: TestExecu
     rt::check!(_cmp, V8_Fatal, c"0u != stack_trace_object->length().value()");
     let stack_frame = DirectHandle::<CallSiteInfo>::internal_new_T_Isolate_ptr_439a9(
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<CallSiteInfo>(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 stack_trace_object.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *const TaggedArrayBase_FixedArray_Object,
+                    as *const TaggedArrayBase<FixedArray, Object>,
                 0,
             ),
             SourceLocation::CurrentIfDebug(),
@@ -664,8 +664,8 @@ pub unsafe fn RunWasm_CollectDetailedWasmStack_WasmUrl(execution_tier: TestExecu
     // Check if the source_url is part of the stack trace.
     let _cmp: bool = {
         rt::temp!(t_2, unique_ptr_i8_array);
-        rt::temp!(t_1, string);
-        string::ctor_0(
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(
             t_1.p(),
             (*{
                 *t_2.p() = crate::src::objects::string::String_::ToCString(
@@ -677,7 +677,7 @@ pub unsafe fn RunWasm_CollectDetailedWasmStack_WasmUrl(execution_tier: TestExecu
             .get(),
             rt::zeroed!(allocator<i8>),
         );
-        CmpNEImpl_usize_usize(string::find_i8_ptr_usize_const(t_1.live(), url, 0), usize::MAX)
+        CmpNEImpl_usize_usize(<basic_string<i8>>::find_i8_ptr_usize_const(t_1.live(), url, 0), usize::MAX)
     };
     rt::check!(_cmp, V8_Fatal, c"std::string(stack_trace_str->ToCString().get()).find(url) != std::string::npos");
 }
@@ -740,11 +740,11 @@ pub static WasmStackTest_RunWasmLiftoff_CollectDetailedWasmStack_WasmUrl_Test_te
 
 pub unsafe fn start_WasmStackTest_RunWasmLiftoff_CollectDetailedWasmStack_WasmUrl_Test_test_info_() {
     *WasmStackTest_RunWasmLiftoff_CollectDetailedWasmStack_WasmUrl_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c644);
-        string::ctor_0(t_1.p(), c"WasmStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_CollectDetailedWasmStack_WasmUrl".as_ptr(),
@@ -754,7 +754,7 @@ pub unsafe fn start_WasmStackTest_RunWasmLiftoff_CollectDetailedWasmStack_WasmUr
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-stack-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -849,11 +849,11 @@ pub static WasmStackTest_RunWasmTurbofan_CollectDetailedWasmStack_WasmUrl_Test_t
 
 pub unsafe fn start_WasmStackTest_RunWasmTurbofan_CollectDetailedWasmStack_WasmUrl_Test_test_info_() {
     *WasmStackTest_RunWasmTurbofan_CollectDetailedWasmStack_WasmUrl_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e687);
-        string::ctor_0(t_1.p(), c"WasmStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_CollectDetailedWasmStack_WasmUrl".as_ptr(),
@@ -863,7 +863,7 @@ pub unsafe fn start_WasmStackTest_RunWasmTurbofan_CollectDetailedWasmStack_WasmU
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-stack-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1053,11 +1053,11 @@ pub static WasmStackTest_RunWasmLiftoff_CollectDetailedWasmStack_WasmError_Test_
 
 pub unsafe fn start_WasmStackTest_RunWasmLiftoff_CollectDetailedWasmStack_WasmError_Test_test_info_() {
     *WasmStackTest_RunWasmLiftoff_CollectDetailedWasmStack_WasmError_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fff6);
-        string::ctor_0(t_1.p(), c"WasmStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_CollectDetailedWasmStack_WasmError".as_ptr(),
@@ -1067,7 +1067,7 @@ pub unsafe fn start_WasmStackTest_RunWasmLiftoff_CollectDetailedWasmStack_WasmEr
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-stack-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1162,11 +1162,11 @@ pub static WasmStackTest_RunWasmTurbofan_CollectDetailedWasmStack_WasmError_Test
 
 pub unsafe fn start_WasmStackTest_RunWasmTurbofan_CollectDetailedWasmStack_WasmError_Test_test_info_() {
     *WasmStackTest_RunWasmTurbofan_CollectDetailedWasmStack_WasmError_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_cc60_bcc60);
-        string::ctor_0(t_1.p(), c"WasmStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_CollectDetailedWasmStack_WasmError".as_ptr(),
@@ -1176,7 +1176,7 @@ pub unsafe fn start_WasmStackTest_RunWasmTurbofan_CollectDetailedWasmStack_WasmE
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-stack-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

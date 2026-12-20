@@ -31,7 +31,7 @@
 
 use crate::imports::strncmp;
 use crate::lib::__memory::allocator::allocator;
-use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, string};
+use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753};
 use crate::third_party::googletest::src::googlemock::include::gmock::internal::gmock_internal_utils::kWarningVerbosity;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::{
     Message, StreamableToString_i32_ptr, StreamableToString_i8_ptr,
@@ -43,10 +43,10 @@ use crate::third_party::googletest::src::googletest::src::gtest_port::ParseInt32
 
 pub static FLAGS_gmock_catch_leaked_mocks: rt::Global<bool> = rt::Global::new(true);
 
-pub static FLAGS_gmock_verbose: rt::Global<string> = rt::Global::zeroed();
+pub static FLAGS_gmock_verbose: rt::Global<basic_string<i8>> = rt::Global::zeroed();
 
 pub unsafe fn start_FLAGS_gmock_verbose() {
-    string::ctor_0(FLAGS_gmock_verbose.p(), kWarningVerbosity.p() as *const i8, rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(FLAGS_gmock_verbose.p(), kWarningVerbosity.p() as *const i8, rt::zeroed!(allocator<i8>));
     rt::at_exit!(FLAGS_gmock_verbose.p());
 }
 
@@ -63,15 +63,15 @@ pub unsafe fn ParseGoogleMockFlagValue(str_: *const i8, flag_name: *const i8, de
         return std::ptr::null::<i8>();
     }
     // The flag must start with "--gmock_".
-    let mut flag_name_str = rt::room!(string);
+    let mut flag_name_str = rt::room!(basic_string<i8>);
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"--gmock_".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"--gmock_".as_ptr(), rt::zeroed!(allocator<i8>));
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(&raw mut flag_name_str, t_1.live(), flag_name);
     }
     let _flag_name_str = rt::guard(&raw mut flag_name_str);
-    let flag_name_len = string::__Cr_length_const_f9999(&raw const flag_name_str);
-    if strncmp(str_, string::__Cr_c_str_const_e0295(&raw const flag_name_str), flag_name_len) != 0 {
+    let flag_name_len = <basic_string<i8>>::__Cr_length_const_f9999(&raw const flag_name_str);
+    if strncmp(str_, <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const flag_name_str), flag_name_len) != 0 {
         return std::ptr::null::<i8>();
     }
     // Skips the flag name.
@@ -112,7 +112,7 @@ pub unsafe fn ParseGoogleMockFlag_bool_ptr(str_: *const i8, flag_name: *const i8
 ///
 /// On success, stores the value of the flag in *value, and returns
 /// true.  On failure, returns false without changing *value.
-pub unsafe fn ParseGoogleMockFlag_string(str_: *const i8, flag_name: *const i8, value: *mut string) -> bool {
+pub unsafe fn ParseGoogleMockFlag_string(str_: *const i8, flag_name: *const i8, value: *mut basic_string<i8>) -> bool {
     // Gets the value of the flag as a string.
     let value_str = ParseGoogleMockFlagValue(str_, flag_name, false);
     // Aborts if the parsing failed.
@@ -120,7 +120,7 @@ pub unsafe fn ParseGoogleMockFlag_string(str_: *const i8, flag_name: *const i8, 
         return false;
     }
     // Sets *value to the value of the flag.
-    string::op_assign_i8_ptr(value, value_str);
+    <basic_string<i8>>::op_assign_i8_ptr(value, value_str);
     true
 }
 
@@ -160,10 +160,10 @@ pub unsafe fn InitGoogleMockImpl_i8(argc: *mut i32, argv: *mut *mut i8) {
     let mut i: i32 = 1;
     while i != *argc {
         {
-            let mut arg_string = rt::room!(string);
+            let mut arg_string = rt::room!(basic_string<i8>);
             StreamableToString_i8_ptr(&raw mut arg_string, argv.offset(i as isize));
             let _arg_string = rt::guard(&raw mut arg_string);
-            let arg = string::__Cr_c_str_const_e0295(&raw const arg_string);
+            let arg = <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const arg_string);
             // Do we see a Google Mock flag?
             let mut found_gmock_flag = false;
             if !found_gmock_flag {
@@ -174,11 +174,11 @@ pub unsafe fn InitGoogleMockImpl_i8(argc: *mut i32, argv: *mut *mut i8) {
                 }
             }
             if !found_gmock_flag {
-                rt::local!(value, string);
-                string::__Cr_ctor_string_ref_366d5(value, FLAGS_gmock_verbose.p());
+                rt::local!(value, basic_string<i8>);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(value, FLAGS_gmock_verbose.p());
                 let _value = rt::guard(value);
                 if ParseGoogleMockFlag_string(arg, c"verbose".as_ptr(), value) {
-                    string::__Cr_op_assign_string_ref_d0e05(FLAGS_gmock_verbose.p(), value);
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(FLAGS_gmock_verbose.p(), value);
                     found_gmock_flag = true;
                 }
             }
@@ -220,10 +220,10 @@ pub unsafe fn InitGoogleMockImpl_i32(argc: *mut i32, argv: *mut *mut i32) {
     let mut i: i32 = 1;
     while i != *argc {
         {
-            let mut arg_string = rt::room!(string);
+            let mut arg_string = rt::room!(basic_string<i8>);
             StreamableToString_i32_ptr(&raw mut arg_string, argv.offset(i as isize));
             let _arg_string = rt::guard(&raw mut arg_string);
-            let arg = string::__Cr_c_str_const_e0295(&raw const arg_string);
+            let arg = <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const arg_string);
             // Do we see a Google Mock flag?
             let mut found_gmock_flag = false;
             if !found_gmock_flag {
@@ -234,11 +234,11 @@ pub unsafe fn InitGoogleMockImpl_i32(argc: *mut i32, argv: *mut *mut i32) {
                 }
             }
             if !found_gmock_flag {
-                rt::local!(value, string);
-                string::__Cr_ctor_string_ref_366d5(value, FLAGS_gmock_verbose.p());
+                rt::local!(value, basic_string<i8>);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(value, FLAGS_gmock_verbose.p());
                 let _value = rt::guard(value);
                 if ParseGoogleMockFlag_string(arg, c"verbose".as_ptr(), value) {
-                    string::__Cr_op_assign_string_ref_d0e05(FLAGS_gmock_verbose.p(), value);
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(FLAGS_gmock_verbose.p(), value);
                     found_gmock_flag = true;
                 }
             }

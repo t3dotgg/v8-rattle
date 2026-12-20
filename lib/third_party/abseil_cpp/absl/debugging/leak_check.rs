@@ -48,7 +48,7 @@
 // From third_party/abseil-cpp/absl/debugging/leak_check.h
 
 use crate::imports::DoIgnoreLeak;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 
 /// IgnoreLeak()
 ///
@@ -66,7 +66,7 @@ use crate::lib::string::string;
 /// allocated, leak sanitizer will assume this object is referenced even if
 /// there is no actual reference in user memory.
 ///
-pub unsafe fn IgnoreLeak_string(ptr: *mut string) -> *mut string {
+pub unsafe fn IgnoreLeak_string(ptr: *mut basic_string<i8>) -> *mut basic_string<i8> {
     DoIgnoreLeak(ptr as *const rt::c_void);
     ptr
 }

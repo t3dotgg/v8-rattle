@@ -27,26 +27,25 @@ use crate::lib::__optional::optional::{
     __optional_move_base_6f69, __optional_move_base_7014, __optional_move_base_712c, __optional_move_base_8618,
     __optional_move_base_8706, __optional_move_base_97d7, __optional_move_base_ASTNode_0,
     __optional_move_base_CopyableAny_0, __optional_move_base_a115, __optional_move_base_a606,
-    __optional_move_base_a676, __optional_move_base_b5c6, __optional_move_base_ba1d, __optional_move_base_c03d,
-    __optional_move_base_c725, __optional_move_base_d603, __optional_move_base_df00, __optional_move_base_df65,
-    __optional_move_base_e052, __optional_move_base_e6bd, __optional_move_base_e903, __optional_move_base_ea11,
-    __optional_move_base_ef52, __optional_move_base_list_CopyableAny_0,
+    __optional_move_base_a676, __optional_move_base_a7a2, __optional_move_base_b5c6, __optional_move_base_ba1d,
+    __optional_move_base_c03d, __optional_move_base_c725, __optional_move_base_d603, __optional_move_base_df00,
+    __optional_move_base_df65, __optional_move_base_e052, __optional_move_base_e6bd, __optional_move_base_e903,
+    __optional_move_base_ea11, __optional_move_base_ef52, __optional_move_base_list_CopyableAny_0,
     __optional_move_base_list_ElementOfImplCorpusType_0, __optional_move_base_list_i32_0,
     __optional_move_base_list_tuple_i8_0, __optional_move_base_list_tuple_string_CopyableAny_0,
-    __optional_move_base_string_0, __optional_move_base_tuple_array_i32_4_1,
+    __optional_move_base_tuple_CopyableAny_CopyableAny_0, __optional_move_base_tuple_array_i32_4_1,
     __optional_move_base_tuple_i32_i32_tuple_i32_1, __optional_move_base_tuple_list_i32_list_i32_0,
     __optional_move_base_tuple_string_CopyableAny_0, __optional_move_base_vector_u16_0,
     __optional_move_base_vector_u8_0, optional_2a9b, optional_581d, optional_59f0, optional_720b, optional_a48c,
-    optional_a58a, optional_array_u8_16, optional_c6bf, optional_de5d, optional_f4fa, optional_tuple_CopyableAny,
-    optional_tuple_CopyableAny_CopyableAny, optional_tuple_ElementOfImplCorpusType, optional_tuple_bool,
-    optional_tuple_f64, optional_tuple_i32, optional_tuple_i8, optional_tuple_list_CopyableAny, optional_tuple_string,
-    optional_tuple_tuple_CopyableAny, optional_tuple_u32, optional_tuple_u8_ElementOfImplCorpusType,
-    optional_tuple_variant_Flag_Flag,
+    optional_array_u8_16, optional_c6bf, optional_de5d, optional_f4fa, optional_string, optional_tuple_CopyableAny,
+    optional_tuple_ElementOfImplCorpusType, optional_tuple_bool, optional_tuple_f64, optional_tuple_i32,
+    optional_tuple_i8, optional_tuple_list_CopyableAny, optional_tuple_string, optional_tuple_tuple_CopyableAny,
+    optional_tuple_u32, optional_tuple_variant_Flag_Flag,
 };
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__type_traits::integral_constant::integral_constant;
 use crate::lib::__vector::vector::{
-    __Cr_vector_a38e9, vector_BigO, vector_FuzzBinopOp, vector_FuzzExtMulPairwiseTree, vector_IRObject, vector_JsType,
-    vector_Nullability, vector_ValueType, vector_i32, vector_i8, vector_u16, vector_vector_u16, vector_vector_u8,
+    __Cr_vector_a38e9, vector_BigO, vector_FuzzBinopOp, vector_IRObject, vector_JsType, vector_u16,
 };
 use crate::lib::__vector::vector_bool::vector_bool;
 use crate::lib::array::__Cr_array_b7f31;
@@ -56,31 +55,36 @@ use crate::lib::list::{
     list_db77, list_ff33, list_i32, list_tuple_ElementOfImplCorpusType_u8, list_tuple_i8,
     list_tuple_string_CopyableAny, list_tuple_u8_ElementOfImplCorpusType,
 };
-use crate::lib::string::string;
+use crate::lib::map::map_string_Value;
+use crate::lib::string::{basic_string, string___short};
 use crate::lib::third_party::abseil_cpp::absl::types::span::Span;
 use crate::lib::tuple::{
     __Cr_get_T_1094_2d401, __Cr_tuple_273e7, __Cr_tuple_39ed7, __Cr_tuple_5e5fd, __Cr_tuple_78ba7, tuple_0142,
     tuple_03e4, tuple_043d, tuple_0e87, tuple_1705, tuple_1b51, tuple_2094, tuple_225c, tuple_243e, tuple_28e7,
     tuple_292b, tuple_3512, tuple_38d3, tuple_3ebf, tuple_4141, tuple_4461, tuple_47a8, tuple_4b37, tuple_4e98,
-    tuple_5087, tuple_59c5, tuple_59cb, tuple_5abf, tuple_5bd2, tuple_6aaf, tuple_7018, tuple_71c3, tuple_7caf,
-    tuple_8356, tuple_8723, tuple_8976, tuple_8e48, tuple_8f7e, tuple_ASTNode_CopyableAny_CopyableAny,
-    tuple_ArbitraryImpl_u8_f46a, tuple_CopyableAny_7dda, tuple_CopyableAny_aefe, tuple_Domain_Simd128_4860,
-    tuple_Domain_Simd128_7bfc, tuple_Domain_Simd128_Domain_Simd128, tuple_Domain_Value_6703, tuple_Domain_Value_85b8,
-    tuple_ElementOfImplCorpusType_u8, tuple_ElementOfImpl_ValueType, tuple_InRangeImpl_i32_64c0,
+    tuple_5087, tuple_59c5, tuple_59cb, tuple_5abf, tuple_5bd2, tuple_6925, tuple_6aaf, tuple_7018, tuple_71c3,
+    tuple_7caf, tuple_8356, tuple_8723, tuple_8976, tuple_8e48, tuple_8f7e, tuple_ASTNode_CopyableAny_CopyableAny,
+    tuple_ArbitraryImpl_u8_f46a, tuple_CopyableAny_7dda, tuple_CopyableAny_CopyableAny, tuple_CopyableAny_aefe,
+    tuple_Domain_Simd128_4860, tuple_Domain_Simd128_7bfc, tuple_Domain_Simd128_Domain_Simd128, tuple_Domain_Value_6703,
+    tuple_Domain_Value_85b8, tuple_ElementOfImplCorpusType_u8, tuple_InRangeImpl_i32_64c0,
     tuple_InRangeImpl_i8_ElementOfImpl_i8, tuple_a93c, tuple_array_i32_4, tuple_b07b, tuple_b38f, tuple_c20e,
     tuple_cefd, tuple_d730, tuple_d73d, tuple_e0ae, tuple_e332, tuple_e635, tuple_ea4e, tuple_ead1, tuple_f4d3,
     tuple_f5b0, tuple_f893, tuple_fb12, tuple_fff1, tuple_i32_i32_tuple_i32, tuple_list_i32_list_i32,
-    tuple_string_CopyableAny,
+    tuple_string_CopyableAny, tuple_u8_ElementOfImplCorpusType,
 };
 use crate::lib::variant::{
     __Cr_get_T_1378_1c6b7, __Cr_get_T_1378_45a01, __Cr_get_T_1378_52a39, __Cr_get_T_1378_7ec69, __Cr_get_T_1378_99c31,
-    __Cr_get_T_1378_a4a37, __Cr_get_T_1378_a6db1, __Cr_get_T_1378_c24db, __Cr_variant_38731, __Cr_variant_f03ad,
-    __union_0_0_ElementOfImplCorpusType_i32, __union_1_0_19a5, __union_1_0_a1c4, __variant_detail___base_0c6d9,
+    __Cr_get_T_1378_a4a37, __Cr_get_T_1378_a6db1, __Cr_get_T_1378_c24db, __Cr_variant_38731, __Cr_variant_8a68b,
+    __Cr_variant_f03ad, __variant_detail___base_0c6d9, __variant_detail___base_30e35,
     __variant_detail___copy_assignment_c92f9, __variant_detail___copy_constructor_f4995,
-    __variant_detail___traits_3951b, variant_00fe, variant_37e9, variant_CopyableAny_dc04, variant_CopyableAny_f486,
+    __variant_detail___traits_205bf, __variant_detail___traits_3951b, __variant_detail___union_5e2bd,
+    __variant_detail___union_79a2d, __variant_detail___union_8360d, __variant_detail___union_c1de9,
+    __variant_detail___union_d70fb, __variant_detail___union_ee079, variant_00fe, variant_37e9,
+    variant_CopyableAny_dc04, variant_CopyableAny_f486, variant_ElementOfImplCorpusType_i32,
     variant_ElementOfImplCorpusType_u32, variant_ExitCodeT_SignalT, variant_d3fa, variant_e1d0, variant_ede0,
     variant_i8_ElementOfImplCorpusType,
 };
+use crate::src::base::flags::Flags;
 use crate::src::common::simd128::Simd128;
 use crate::src::copies::lib::__utility::in_place::{in_place_index_0, in_place_index_1, in_place_index_2, in_place_index_3};
 use crate::src::regexp::regexp_flags::Flag;
@@ -147,32 +151,32 @@ use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::inter
 use crate::test_::unittests::wasm::simd_cross_compiler_determinism_fuzztest::FuzzExtMulPairwiseTree;
 use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
-    AggregateOfImpl_ArrayType_1_e6c3, AggregateOfImpl_FieldType_1_661c, AggregateOfImpl_FunctionType_1_8b68,
-    AggregateOfImpl_ModuleGraphSpec_b23a, AggregateOfImpl_NumType_1_7ad2, AggregateOfImpl_RecursionGroup_1_5817,
-    AggregateOfImpl_StructType_1_323a, AggregateOfImpl_ThenExportSpec_1_e32b, AggregateOfImpl_array_Simd128_2_fa4c,
-    AggregateOfImpl_array_Simd128_3_fe02, AggregateOfImpl_array_Simd128_4_f915, AggregateOfImpl_array_i32_4_0_8b08,
-    AggregateOfImpl_array_u8_16_0_89f1,
+    AggregateOfImpl_22b7, AggregateOfImpl_ArrayType_1_e6c3, AggregateOfImpl_FieldType_1_661c,
+    AggregateOfImpl_FunctionType_1_8b68, AggregateOfImpl_ModuleGraphSpec_b23a, AggregateOfImpl_NumType_1_7ad2,
+    AggregateOfImpl_RecursionGroup_1_5817, AggregateOfImpl_StructType_1_323a, AggregateOfImpl_ThenExportSpec_1_e32b,
+    AggregateOfImpl_array_Simd128_2_fa4c, AggregateOfImpl_array_Simd128_3_fe02, AggregateOfImpl_array_Simd128_4_f915,
+    AggregateOfImpl_array_i32_4_0_8b08, AggregateOfImpl_array_u8_16_0_89f1,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_impl::{
     ArbitraryImpl, ArbitraryImpl_bool, ArbitraryImpl_f64, ArbitraryImpl_string,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::bit_flag_combination_of_impl::BitFlagCombinationOfImpl_Flag;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::{
-    AssociativeContainerOfImpl_map_string_Value_0029, AssociativeContainerOfImpl_set_i32_InRangeImpl_i32,
-    ContainerOfImplBase_0466, ContainerOfImplBase_128c, ContainerOfImplBase_2a4c, ContainerOfImplBase_3040,
-    ContainerOfImplBase_3ae1, ContainerOfImplBase_4c38, ContainerOfImplBase_4c63, ContainerOfImplBase_69ee,
-    ContainerOfImplBase_72c1, ContainerOfImplBase_7eda, ContainerOfImplBase_7ef9, ContainerOfImplBase_806d,
-    ContainerOfImplBase_80f1, ContainerOfImplBase_89a0, ContainerOfImplBase_911b, ContainerOfImplBase_9389,
-    ContainerOfImplBase_c3e7, ContainerOfImplBase_d4a7, ContainerOfImplBase_db18, ContainerOfImplBase_eb73,
-    SequenceContainerOfImpl_0fef, SequenceContainerOfImpl_4edc, SequenceContainerOfImpl_6df2,
-    SequenceContainerOfImpl_cccd, SequenceContainerOfImpl_vector_FieldType_ad7d,
-    SequenceContainerOfImpl_vector_Module_Domain_Module, SequenceContainerOfImpl_vector_SubType_db79,
-    SequenceContainerOfImpl_vector_ValType_dc8a, SequenceContainerOfImpl_vector_Value_Domain_Value,
-    SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16, SequenceContainerOfImpl_vector_u16_fa3a,
-    SequenceContainerOfImpl_vector_u16_fd77, SequenceContainerOfImpl_vector_u8_7bbb,
-    SequenceContainerOfImpl_vector_u8_8317, SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8,
+    AssociativeContainerOfImpl, AssociativeContainerOfImpl_set_i32_InRangeImpl_i32, ContainerOfImplBase_0466,
+    ContainerOfImplBase_128c, ContainerOfImplBase_2a4c, ContainerOfImplBase_3040, ContainerOfImplBase_3ae1,
+    ContainerOfImplBase_4c38, ContainerOfImplBase_4c63, ContainerOfImplBase_69ee, ContainerOfImplBase_72c1,
+    ContainerOfImplBase_7eda, ContainerOfImplBase_7ef9, ContainerOfImplBase_806d, ContainerOfImplBase_80f1,
+    ContainerOfImplBase_89a0, ContainerOfImplBase_911b, ContainerOfImplBase_9389, ContainerOfImplBase_c3e7,
+    ContainerOfImplBase_d4a7, ContainerOfImplBase_db18, ContainerOfImplBase_eb73, SequenceContainerOfImpl_0fef,
+    SequenceContainerOfImpl_4edc, SequenceContainerOfImpl_6df2, SequenceContainerOfImpl_cccd,
+    SequenceContainerOfImpl_vector_FieldType_ad7d, SequenceContainerOfImpl_vector_Module_Domain_Module,
+    SequenceContainerOfImpl_vector_SubType_db79, SequenceContainerOfImpl_vector_ValType_dc8a,
+    SequenceContainerOfImpl_vector_Value_Domain_Value, SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16,
+    SequenceContainerOfImpl_vector_u16_fa3a, SequenceContainerOfImpl_vector_u16_fd77,
+    SequenceContainerOfImpl_vector_u8_7bbb, SequenceContainerOfImpl_vector_u8_8317,
+    SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::{Domain, Domain_Flags};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::Domain;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::{
     DomainBase_1128, DomainBase_ArbitraryImpl_bool_bool, DomainBase_ArbitraryImpl_f64_f64,
     DomainBase_ArbitraryImpl_i32_i32, DomainBase_ArbitraryImpl_u32_u32, DomainBase_ArbitraryImpl_u8_u8,
@@ -374,7 +378,7 @@ pub unsafe fn SerializeWithDomainVariant_99d0(
 pub unsafe fn SerializeWithDomainVariant_3f0b(
     ret: *mut IRObject,
     domains: *const tuple_043d,
-    v: *const __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
+    v: *const variant_ElementOfImplCorpusType_i32,
 ) {
     *ret = IRObject::new();
     let _obj = rt::guard(ret);
@@ -530,7 +534,33 @@ pub struct SerializeWithDomainVariant_903d_Lambda {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_SerializeWithDomainVariant_Lambda_41_10f5b<Domain0, Domain1, Domain2, Domain3, T, U, V, W, X, Y> {
+pub struct internal_SerializeWithDomainVariant_Lambda_41_10f5b<
+    Domain0,
+    Domain1,
+    Domain2,
+    Domain3,
+    T = ElementOfImplCorpusType,
+    U = __Cr_list_f801f<
+        __Cr_tuple_39ed7<__Cr_variant_38731<i8, T, __variant_detail___union_ee079<0, i8, T, 1, 2>>>,
+        allocator<__Cr_tuple_39ed7<__Cr_variant_38731<i8, T, __variant_detail___union_ee079<0, i8, T, 1, 2>>>>,
+    >,
+    V = __Cr_list_f801f<__Cr_tuple_39ed7<i8>, allocator<__Cr_tuple_39ed7<i8>>>,
+    W = __Cr_vector_a38e9<u16, allocator<u16>>,
+    X = __tuple_impl_c66a,
+    Y = __variant_detail___union_d70fb<
+        0,
+        U,
+        V,
+        W,
+        __variant_detail___union_c1de9<
+            1,
+            U,
+            V,
+            W,
+            __variant_detail___union_8360d<2, V, W, __variant_detail___union_79a2d<3, W, 4>>,
+        >,
+    >,
+> {
     pub subs: *mut vector_IRObject,
     pub domains: *const __Cr_tuple_78ba7<Domain0, Domain1, Domain2, Domain3, X>,
     pub v: *const __Cr_variant_f03ad<
@@ -550,7 +580,7 @@ pub struct internal_SerializeWithDomainVariant_Lambda_41_10f5b<Domain0, Domain1,
 }
 
 pub type SerializeWithDomainVariant_9de9_Lambda = internal_SerializeWithDomainVariant_Lambda_41_10f5b<
-    ElementOfImpl<vector_u16, vector_vector_u16>,
+    ElementOfImpl<vector_u16>,
     SequenceContainerOfImpl_vector_u16_fa3a,
     SequenceContainerOfImpl_vector_u16_fd77,
     SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16,
@@ -559,7 +589,6 @@ pub type SerializeWithDomainVariant_9de9_Lambda = internal_SerializeWithDomainVa
     list_tuple_i8,
     vector_u16,
     __tuple_impl_4588,
-    __union_1_0_19a5,
 >;
 
 #[repr(C)]
@@ -587,7 +616,113 @@ pub type SerializeWithDomainVariant_e9c3_Lambda = internal_SerializeWithDomainVa
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_SerializeWithDomainVariant_Lambda_41_1f9f7<Domain0, Domain1, Domain2, T, U> {
+pub struct internal_SerializeWithDomainVariant_Lambda_41_1f9f7<
+    Domain0,
+    Domain1,
+    Domain2,
+    T = __Cr_variant_8a68b<
+        CopyableAny,
+        __Cr_tuple_39ed7<__Cr_list_f801f<CopyableAny, allocator<CopyableAny>>>,
+        __Cr_tuple_39ed7<
+            __Cr_list_f801f<
+                __Cr_tuple_273e7<basic_string<i8, char_traits_i8, string___short>, CopyableAny, __tuple_impl_2773>,
+                allocator<
+                    __Cr_tuple_273e7<basic_string<i8, char_traits_i8, string___short>, CopyableAny, __tuple_impl_2773>,
+                >,
+            >,
+        >,
+        __variant_detail___copy_assignment_c92f9<
+            __variant_detail___traits_205bf<
+                CopyableAny,
+                __Cr_tuple_39ed7<__Cr_list_f801f<CopyableAny, allocator<CopyableAny>>>,
+                __Cr_tuple_39ed7<
+                    __Cr_list_f801f<
+                        __Cr_tuple_273e7<
+                            basic_string<i8, char_traits_i8, string___short>,
+                            CopyableAny,
+                            __tuple_impl_2773,
+                        >,
+                        allocator<
+                            __Cr_tuple_273e7<
+                                basic_string<i8, char_traits_i8, string___short>,
+                                CopyableAny,
+                                __tuple_impl_2773,
+                            >,
+                        >,
+                    >,
+                >,
+            >,
+            __variant_detail___copy_constructor_f4995<
+                __variant_detail___traits_205bf<
+                    CopyableAny,
+                    __Cr_tuple_39ed7<__Cr_list_f801f<CopyableAny, allocator<CopyableAny>>>,
+                    __Cr_tuple_39ed7<
+                        __Cr_list_f801f<
+                            __Cr_tuple_273e7<
+                                basic_string<i8, char_traits_i8, string___short>,
+                                CopyableAny,
+                                __tuple_impl_2773,
+                            >,
+                            allocator<
+                                __Cr_tuple_273e7<
+                                    basic_string<i8, char_traits_i8, string___short>,
+                                    CopyableAny,
+                                    __tuple_impl_2773,
+                                >,
+                            >,
+                        >,
+                    >,
+                >,
+                __variant_detail___base_30e35<
+                    1,
+                    CopyableAny,
+                    __Cr_tuple_39ed7<__Cr_list_f801f<CopyableAny, allocator<CopyableAny>>>,
+                    __Cr_tuple_39ed7<
+                        __Cr_list_f801f<
+                            __Cr_tuple_273e7<
+                                basic_string<i8, char_traits_i8, string___short>,
+                                CopyableAny,
+                                __tuple_impl_2773,
+                            >,
+                            allocator<
+                                __Cr_tuple_273e7<
+                                    basic_string<i8, char_traits_i8, string___short>,
+                                    CopyableAny,
+                                    __tuple_impl_2773,
+                                >,
+                            >,
+                        >,
+                    >,
+                    __variant_detail___union_5e2bd<
+                        0,
+                        CopyableAny,
+                        __Cr_tuple_39ed7<__Cr_list_f801f<CopyableAny, allocator<CopyableAny>>>,
+                        __Cr_tuple_39ed7<
+                            __Cr_list_f801f<
+                                __Cr_tuple_273e7<
+                                    basic_string<i8, char_traits_i8, string___short>,
+                                    CopyableAny,
+                                    __tuple_impl_2773,
+                                >,
+                                allocator<
+                                    __Cr_tuple_273e7<
+                                        basic_string<i8, char_traits_i8, string___short>,
+                                        CopyableAny,
+                                        __tuple_impl_2773,
+                                    >,
+                                >,
+                            >,
+                        >,
+                        1,
+                        2,
+                        3,
+                    >,
+                >,
+            >,
+        >,
+    >,
+    U = __tuple_impl_a29b,
+> {
     pub subs: *mut vector_IRObject,
     pub domains: *const __Cr_tuple_5e5fd<Domain0, Domain1, Domain2, U>,
     pub v: *const T,
@@ -595,8 +730,8 @@ pub struct internal_SerializeWithDomainVariant_Lambda_41_1f9f7<Domain0, Domain1,
 }
 
 pub type SerializeWithDomainVariant_9db2_Lambda = internal_SerializeWithDomainVariant_Lambda_41_1f9f7<
-    ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>,
-    ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>,
+    ElementOfImpl<FuzzExtMulPairwiseTree>,
+    ElementOfImpl<FuzzExtMulPairwiseTree>,
     MapImpl_Lambda_e246,
     variant_ede0,
     __tuple_impl_2678,
@@ -612,7 +747,7 @@ pub type SerializeWithDomainVariant_f266_Lambda = internal_SerializeWithDomainVa
 pub type SerializeWithDomainVariant_InRangeImpl_i8_ElementOfImpl_i8_Lambda =
     internal_SerializeWithDomainVariant_Lambda_41_fc66b<
         InRangeImpl<i8>,
-        ElementOfImpl<i8, vector_i8>,
+        ElementOfImpl<i8>,
         variant_i8_ElementOfImplCorpusType,
         __tuple_impl_7b67,
     >;
@@ -653,7 +788,7 @@ pub type SerializeWithDomainVariant_99d0_Lambda = internal_SerializeWithDomainVa
 >;
 
 pub type SerializeWithDomainVariant_e74e_Lambda = internal_SerializeWithDomainVariant_Lambda_41_10f5b<
-    ElementOfImpl<vector_JsType, vector_vector_u8>,
+    ElementOfImpl<vector_JsType>,
     SequenceContainerOfImpl_vector_u8_8317,
     SequenceContainerOfImpl_vector_u8_7bbb,
     SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8,
@@ -661,8 +796,6 @@ pub type SerializeWithDomainVariant_e74e_Lambda = internal_SerializeWithDomainVa
     list_ff33,
     list_tuple_i8,
     vector_JsType,
-    __tuple_impl_c66a,
-    __union_1_0_a1c4,
 >;
 
 pub type SerializeWithDomainVariant_857d_Lambda = internal_SerializeWithDomainVariant_Lambda_41_1f9f7<
@@ -670,13 +803,12 @@ pub type SerializeWithDomainVariant_857d_Lambda = internal_SerializeWithDomainVa
     AggregateOfImpl_StructType_1_323a,
     AggregateOfImpl_ArrayType_1_e6c3,
     variant_00fe,
-    __tuple_impl_a29b,
 >;
 
 pub type SerializeWithDomainVariant_3f0b_Lambda = internal_SerializeWithDomainVariant_Lambda_41_fc66b<
-    ElementOfImpl<i32, vector_i32>,
+    ElementOfImpl<i32>,
     ArbitraryImpl<i32>,
-    __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
+    variant_ElementOfImplCorpusType_i32,
     __tuple_impl_2246,
 >;
 
@@ -987,7 +1119,7 @@ impl SerializeWithDomainVariant_3f0b_Lambda {
         {
             rt::temp!(t_1, IRObject);
             vector_IRObject::push_back_IRObject_ref((*this).subs, {
-                ElementOfImpl::<i32, vector_i32>::SerializeCorpus(
+                <ElementOfImpl<i32>>::SerializeCorpus(
                     t_1.p(),
                     get_0_0147((*this).domains),
                     *__Cr_get_T_1378_1c6b7::<ElementOfImplCorpusType, i32>((*this).v),
@@ -1025,7 +1157,7 @@ impl SerializeWithDomainVariant_e74e_Lambda {
         {
             rt::temp!(t_1, IRObject);
             vector_IRObject::push_back_IRObject_ref((*this).subs, {
-                ElementOfImpl::<vector_JsType, vector_vector_u8>::SerializeCorpus(
+                <ElementOfImpl<vector_JsType>>::SerializeCorpus(
                     t_1.p(),
                     get_0_02d5((*this).domains),
                     *__Cr_get_T_1378_c24db::<u8>((*this).v),
@@ -1099,7 +1231,7 @@ impl SerializeWithDomainVariant_9de9_Lambda {
         {
             rt::temp!(t_1, IRObject);
             vector_IRObject::push_back_IRObject_ref((*this).subs, {
-                ElementOfImpl::<vector_u16, vector_vector_u16>::SerializeCorpus(
+                <ElementOfImpl<vector_u16>>::SerializeCorpus(
                     t_1.p(),
                     get_0_4746((*this).domains),
                     *__Cr_get_T_1378_c24db::<u16>((*this).v),
@@ -1211,7 +1343,7 @@ impl SerializeWithDomainVariant_9db2_Lambda {
         {
             rt::temp!(t_1, IRObject);
             vector_IRObject::push_back_IRObject_ref((*this).subs, {
-                ElementOfImpl::<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>::SerializeCorpus(
+                <ElementOfImpl<FuzzExtMulPairwiseTree>>::SerializeCorpus(
                     t_1.p(),
                     get_0_6cd7((*this).domains),
                     *get_0_86fa((*this).v),
@@ -1229,7 +1361,7 @@ impl SerializeWithDomainVariant_9db2_Lambda {
         {
             rt::temp!(t_1, IRObject);
             vector_IRObject::push_back_IRObject_ref((*this).subs, {
-                ElementOfImpl::<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>::SerializeCorpus(
+                <ElementOfImpl<FuzzExtMulPairwiseTree>>::SerializeCorpus(
                     t_1.p(),
                     get_1_73ea((*this).domains),
                     *get_1_29e2((*this).v),
@@ -1319,7 +1451,7 @@ impl SerializeWithDomainVariant_InRangeImpl_i8_ElementOfImpl_i8_Lambda {
         {
             rt::temp!(t_1, IRObject);
             vector_IRObject::push_back_IRObject_ref((*this).subs, {
-                ElementOfImpl::<i8, vector_i8>::SerializeCorpus(
+                <ElementOfImpl<i8>>::SerializeCorpus(
                     t_1.p(),
                     get_1_InRangeImpl_i8_e73b((*this).domains),
                     *get_1_i8_ElementOfImplCorpusType_1378((*this).v),
@@ -1374,8 +1506,8 @@ pub unsafe fn ParseWithDomainVariant_Domain_Value_6730(
     obj: *const IRObject,
 ) {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size() != 2
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size() != 2
     {
         *ret = __Cr_optional_695cf::<variant_CopyableAny_dc04, __optional_move_base_ba1d>::__Cr_new_nullopt_t_77985(
             nullopt,
@@ -1383,8 +1515,7 @@ pub unsafe fn ParseWithDomainVariant_Domain_Value_6730(
         return;
     }
     let mut alternative = IRObject::GetScalar_usize(
-        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
-            .absl_op_index_usize_const_f35fb(0),
+        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs)).absl_op_index_usize_const_f35fb(0),
     );
     if !alternative.__Cr_to_bool_const_b2e93()
         || *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut alternative) >= 4
@@ -1407,8 +1538,8 @@ pub unsafe fn ParseWithDomainVariant_Domain_Value_eef8(
     obj: *const IRObject,
 ) {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size() != 2
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size() != 2
     {
         *ret = __Cr_optional_695cf::<variant_CopyableAny_f486, __optional_move_base_e903>::__Cr_new_nullopt_t_77985(
             nullopt,
@@ -1416,8 +1547,7 @@ pub unsafe fn ParseWithDomainVariant_Domain_Value_eef8(
         return;
     }
     let mut alternative = IRObject::GetScalar_usize(
-        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
-            .absl_op_index_usize_const_f35fb(0),
+        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs)).absl_op_index_usize_const_f35fb(0),
     );
     if !alternative.__Cr_to_bool_const_b2e93()
         || *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut alternative) >= 3
@@ -1440,15 +1570,14 @@ pub unsafe fn ParseWithDomainVariant_91c5(
     obj: *const IRObject,
 ) {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size() != 2
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size() != 2
     {
         *ret = __Cr_optional_695cf::<variant_00fe, __optional_move_base_d603>::__Cr_new_nullopt_t_77985(nullopt);
         return;
     }
     let mut alternative = IRObject::GetScalar_usize(
-        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
-            .absl_op_index_usize_const_f35fb(0),
+        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs)).absl_op_index_usize_const_f35fb(0),
     );
     if !alternative.__Cr_to_bool_const_b2e93()
         || *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut alternative) >= 3
@@ -1468,14 +1597,13 @@ pub unsafe fn ParseWithDomainVariant_c892(
     obj: *const IRObject,
 ) -> __Cr_optional_695cf<variant_09ab, __optional_move_base_0f76> {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size() != 2
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size() != 2
     {
         return __Cr_optional_695cf::<variant_09ab, __optional_move_base_0f76>::__Cr_new_nullopt_t_5c5bd(nullopt);
     }
     let mut alternative = IRObject::GetScalar_usize(
-        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
-            .absl_op_index_usize_const_f35fb(0),
+        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs)).absl_op_index_usize_const_f35fb(0),
     );
     if !alternative.__Cr_to_bool_const_b2e93()
         || *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut alternative) >= 2
@@ -1494,15 +1622,14 @@ pub unsafe fn ParseWithDomainVariant_f6e0(
     obj: *const IRObject,
 ) {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size() != 2
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size() != 2
     {
         *ret = __Cr_optional_695cf::<variant_37e9, __optional_move_base_b664>::__Cr_new_nullopt_t_f2631(nullopt);
         return;
     }
     let mut alternative = IRObject::GetScalar_usize(
-        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
-            .absl_op_index_usize_const_f35fb(0),
+        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs)).absl_op_index_usize_const_f35fb(0),
     );
     if !alternative.__Cr_to_bool_const_b2e93()
         || *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut alternative) >= 2
@@ -1522,14 +1649,13 @@ pub unsafe fn ParseWithDomainVariant_b970(
     obj: *const IRObject,
 ) -> __Cr_optional_15d95<variant_ExitCodeT_SignalT> {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size() != 2
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size() != 2
     {
         return __Cr_optional_15d95::<variant_ExitCodeT_SignalT>::__Cr_new_nullopt_t_7c9c5(nullopt);
     }
     let mut alternative = IRObject::GetScalar_usize(
-        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
-            .absl_op_index_usize_const_f35fb(0),
+        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs)).absl_op_index_usize_const_f35fb(0),
     );
     if !alternative.__Cr_to_bool_const_b2e93()
         || *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut alternative) >= 2
@@ -1542,21 +1668,23 @@ pub unsafe fn ParseWithDomainVariant_b970(
     )
 }
 
-pub unsafe fn ParseWithDomainVariant_dffd(domains: *const tuple_043d, obj: *const IRObject) -> optional_a58a {
+pub unsafe fn ParseWithDomainVariant_dffd(
+    domains: *const tuple_043d,
+    obj: *const IRObject,
+) -> __Cr_optional_15d95<variant_ElementOfImplCorpusType_i32> {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size() != 2
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size() != 2
     {
-        return optional_a58a::__Cr_new_nullopt_t_7c9c5(nullopt);
+        return __Cr_optional_15d95::<variant_ElementOfImplCorpusType_i32>::__Cr_new_nullopt_t_7c9c5(nullopt);
     }
     let mut alternative = IRObject::GetScalar_usize(
-        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
-            .absl_op_index_usize_const_f35fb(0),
+        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs)).absl_op_index_usize_const_f35fb(0),
     );
     if !alternative.__Cr_to_bool_const_b2e93()
         || *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut alternative) >= 2
     {
-        return optional_a58a::__Cr_new_nullopt_t_7c9c5(nullopt);
+        return __Cr_optional_15d95::<variant_ElementOfImplCorpusType_i32>::__Cr_new_nullopt_t_7c9c5(nullopt);
     }
     internal_Switch_2_Lambda_usize_Lambda_63_d0126(
         *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut alternative),
@@ -1570,15 +1698,14 @@ pub unsafe fn ParseWithDomainVariant_b285(
     obj: *const IRObject,
 ) {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size() != 2
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size() != 2
     {
         *ret = __Cr_optional_695cf::<variant_d3fa, __optional_move_base_6f69>::__Cr_new_nullopt_t_77985(nullopt);
         return;
     }
     let mut alternative = IRObject::GetScalar_usize(
-        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
-            .absl_op_index_usize_const_f35fb(0),
+        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs)).absl_op_index_usize_const_f35fb(0),
     );
     if !alternative.__Cr_to_bool_const_b2e93()
         || *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut alternative) >= 4
@@ -1599,15 +1726,14 @@ pub unsafe fn ParseWithDomainVariant_4665(
     obj: *const IRObject,
 ) {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size() != 2
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size() != 2
     {
         *ret = __Cr_optional_695cf::<variant_e1d0, __optional_move_base_0988>::__Cr_new_nullopt_t_77985(nullopt);
         return;
     }
     let mut alternative = IRObject::GetScalar_usize(
-        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
-            .absl_op_index_usize_const_f35fb(0),
+        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs)).absl_op_index_usize_const_f35fb(0),
     );
     if !alternative.__Cr_to_bool_const_b2e93()
         || *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut alternative) >= 4
@@ -1627,14 +1753,13 @@ pub unsafe fn ParseWithDomainVariant_c614(
     obj: *const IRObject,
 ) -> __Cr_optional_15d95<variant_ElementOfImplCorpusType_u32> {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size() != 2
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size() != 2
     {
         return __Cr_optional_15d95::<variant_ElementOfImplCorpusType_u32>::__Cr_new_nullopt_t_7c9c5(nullopt);
     }
     let mut alternative = IRObject::GetScalar_usize(
-        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
-            .absl_op_index_usize_const_f35fb(0),
+        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs)).absl_op_index_usize_const_f35fb(0),
     );
     if !alternative.__Cr_to_bool_const_b2e93()
         || *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut alternative) >= 2
@@ -1652,14 +1777,13 @@ pub unsafe fn ParseWithDomainVariant_a200(
     obj: *const IRObject,
 ) -> __Cr_optional_695cf<variant_ede0, __optional_move_base_e052> {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size() != 2
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size() != 2
     {
         return __Cr_optional_695cf::<variant_ede0, __optional_move_base_e052>::__Cr_new_nullopt_t_5c5bd(nullopt);
     }
     let mut alternative = IRObject::GetScalar_usize(
-        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
-            .absl_op_index_usize_const_f35fb(0),
+        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs)).absl_op_index_usize_const_f35fb(0),
     );
     if !alternative.__Cr_to_bool_const_b2e93()
         || *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut alternative) >= 3
@@ -1677,14 +1801,13 @@ pub unsafe fn ParseWithDomainVariant_4330(
     obj: *const IRObject,
 ) -> __Cr_optional_15d95<variant_ElementOfImplCorpusType_u32> {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size() != 2
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size() != 2
     {
         return __Cr_optional_15d95::<variant_ElementOfImplCorpusType_u32>::__Cr_new_nullopt_t_7c9c5(nullopt);
     }
     let mut alternative = IRObject::GetScalar_usize(
-        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
-            .absl_op_index_usize_const_f35fb(0),
+        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs)).absl_op_index_usize_const_f35fb(0),
     );
     if !alternative.__Cr_to_bool_const_b2e93()
         || *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut alternative) >= 2
@@ -1702,14 +1825,13 @@ pub unsafe fn ParseWithDomainVariant_InRangeImpl_i8_b8e5(
     obj: *const IRObject,
 ) -> __Cr_optional_15d95<variant_i8_ElementOfImplCorpusType> {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size() != 2
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size() != 2
     {
         return __Cr_optional_15d95::<variant_i8_ElementOfImplCorpusType>::__Cr_new_nullopt_t_7c9c5(nullopt);
     }
     let mut alternative = IRObject::GetScalar_usize(
-        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
-            .absl_op_index_usize_const_f35fb(0),
+        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs)).absl_op_index_usize_const_f35fb(0),
     );
     if !alternative.__Cr_to_bool_const_b2e93()
         || *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut alternative) >= 2
@@ -1731,14 +1853,13 @@ pub unsafe fn ParseWithDomainVariant_c32d(
     obj: *const IRObject,
 ) -> __Cr_optional_695cf<variant_1f78, __optional_move_base_712c> {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size() != 2
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size() != 2
     {
         return __Cr_optional_695cf::<variant_1f78, __optional_move_base_712c>::__Cr_new_nullopt_t_5c5bd(nullopt);
     }
     let mut alternative = IRObject::GetScalar_usize(
-        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
-            .absl_op_index_usize_const_f35fb(0),
+        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs)).absl_op_index_usize_const_f35fb(0),
     );
     if !alternative.__Cr_to_bool_const_b2e93()
         || *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut alternative) >= 2
@@ -1755,19 +1876,45 @@ pub unsafe fn ParseWithDomainVariant_c32d(
 #[derive(Clone, Copy)]
 pub struct ParseWithDomainVariant_f6e0_Lambda {
     pub domains: *const tuple_3512,
-    pub subs: *mut __Cr_optional_15d95<Span<IRObject, *const IRObject>>,
+    pub subs: *mut __Cr_optional_15d95<Span<IRObject>>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_ParseWithDomainVariant_Lambda_58_501df<Domain0, Domain1, Domain2, Domain3, ReturnT, T> {
+pub struct internal_ParseWithDomainVariant_Lambda_58_501df<
+    Domain0,
+    Domain1,
+    Domain2,
+    Domain3,
+    ReturnT = __Cr_variant_f03ad<
+        CopyableAny,
+        CopyableAny,
+        CopyableAny,
+        CopyableAny,
+        __variant_detail___copy_assignment_c92f9<
+            __variant_detail___traits_3951b<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
+            __variant_detail___copy_constructor_f4995<
+                __variant_detail___traits_3951b<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
+                __variant_detail___base_0c6d9<
+                    1,
+                    CopyableAny,
+                    CopyableAny,
+                    CopyableAny,
+                    CopyableAny,
+                    __union_1_0_CopyableAny_8e33,
+                >,
+            >,
+        >,
+    >,
+    T = __tuple_impl_c66a,
+> {
     pub domains: *const __Cr_tuple_78ba7<Domain0, Domain1, Domain2, Domain3, T>,
-    pub subs: *mut __Cr_optional_15d95<Span<IRObject, *const IRObject>>,
+    pub subs: *mut __Cr_optional_15d95<Span<IRObject>>,
     pub _of: std::marker::PhantomData<(Domain0, Domain1, Domain2, Domain3, ReturnT)>,
 }
 
 pub type ParseWithDomainVariant_4665_Lambda = internal_ParseWithDomainVariant_Lambda_58_501df<
-    ElementOfImpl<vector_u16, vector_vector_u16>,
+    ElementOfImpl<vector_u16>,
     SequenceContainerOfImpl_vector_u16_fa3a,
     SequenceContainerOfImpl_vector_u16_fd77,
     SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16,
@@ -1779,7 +1926,7 @@ pub type ParseWithDomainVariant_4665_Lambda = internal_ParseWithDomainVariant_La
 #[derive(Clone, Copy)]
 pub struct internal_ParseWithDomainVariant_Lambda_58_f8c8b<Domain0, Domain1, ReturnT, T> {
     pub domains: *const __Cr_tuple_273e7<Domain0, Domain1, T>,
-    pub subs: *mut __Cr_optional_15d95<Span<IRObject, *const IRObject>>,
+    pub subs: *mut __Cr_optional_15d95<Span<IRObject>>,
     pub _of: std::marker::PhantomData<(Domain0, Domain1, ReturnT)>,
 }
 
@@ -1799,15 +1946,121 @@ pub type ParseWithDomainVariant_c614_Lambda = internal_ParseWithDomainVariant_La
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_ParseWithDomainVariant_Lambda_58_ec8d9<Domain0, Domain1, Domain2, ReturnT, T> {
+pub struct internal_ParseWithDomainVariant_Lambda_58_ec8d9<
+    Domain0,
+    Domain1,
+    Domain2,
+    ReturnT = __Cr_variant_8a68b<
+        CopyableAny,
+        __Cr_tuple_39ed7<__Cr_list_f801f<CopyableAny, allocator<CopyableAny>>>,
+        __Cr_tuple_39ed7<
+            __Cr_list_f801f<
+                __Cr_tuple_273e7<basic_string<i8, char_traits_i8, string___short>, CopyableAny, __tuple_impl_2773>,
+                allocator<
+                    __Cr_tuple_273e7<basic_string<i8, char_traits_i8, string___short>, CopyableAny, __tuple_impl_2773>,
+                >,
+            >,
+        >,
+        __variant_detail___copy_assignment_c92f9<
+            __variant_detail___traits_205bf<
+                CopyableAny,
+                __Cr_tuple_39ed7<__Cr_list_f801f<CopyableAny, allocator<CopyableAny>>>,
+                __Cr_tuple_39ed7<
+                    __Cr_list_f801f<
+                        __Cr_tuple_273e7<
+                            basic_string<i8, char_traits_i8, string___short>,
+                            CopyableAny,
+                            __tuple_impl_2773,
+                        >,
+                        allocator<
+                            __Cr_tuple_273e7<
+                                basic_string<i8, char_traits_i8, string___short>,
+                                CopyableAny,
+                                __tuple_impl_2773,
+                            >,
+                        >,
+                    >,
+                >,
+            >,
+            __variant_detail___copy_constructor_f4995<
+                __variant_detail___traits_205bf<
+                    CopyableAny,
+                    __Cr_tuple_39ed7<__Cr_list_f801f<CopyableAny, allocator<CopyableAny>>>,
+                    __Cr_tuple_39ed7<
+                        __Cr_list_f801f<
+                            __Cr_tuple_273e7<
+                                basic_string<i8, char_traits_i8, string___short>,
+                                CopyableAny,
+                                __tuple_impl_2773,
+                            >,
+                            allocator<
+                                __Cr_tuple_273e7<
+                                    basic_string<i8, char_traits_i8, string___short>,
+                                    CopyableAny,
+                                    __tuple_impl_2773,
+                                >,
+                            >,
+                        >,
+                    >,
+                >,
+                __variant_detail___base_30e35<
+                    1,
+                    CopyableAny,
+                    __Cr_tuple_39ed7<__Cr_list_f801f<CopyableAny, allocator<CopyableAny>>>,
+                    __Cr_tuple_39ed7<
+                        __Cr_list_f801f<
+                            __Cr_tuple_273e7<
+                                basic_string<i8, char_traits_i8, string___short>,
+                                CopyableAny,
+                                __tuple_impl_2773,
+                            >,
+                            allocator<
+                                __Cr_tuple_273e7<
+                                    basic_string<i8, char_traits_i8, string___short>,
+                                    CopyableAny,
+                                    __tuple_impl_2773,
+                                >,
+                            >,
+                        >,
+                    >,
+                    __variant_detail___union_5e2bd<
+                        0,
+                        CopyableAny,
+                        __Cr_tuple_39ed7<__Cr_list_f801f<CopyableAny, allocator<CopyableAny>>>,
+                        __Cr_tuple_39ed7<
+                            __Cr_list_f801f<
+                                __Cr_tuple_273e7<
+                                    basic_string<i8, char_traits_i8, string___short>,
+                                    CopyableAny,
+                                    __tuple_impl_2773,
+                                >,
+                                allocator<
+                                    __Cr_tuple_273e7<
+                                        basic_string<i8, char_traits_i8, string___short>,
+                                        CopyableAny,
+                                        __tuple_impl_2773,
+                                    >,
+                                >,
+                            >,
+                        >,
+                        1,
+                        2,
+                        3,
+                    >,
+                >,
+            >,
+        >,
+    >,
+    T = __tuple_impl_a29b,
+> {
     pub domains: *const __Cr_tuple_5e5fd<Domain0, Domain1, Domain2, T>,
-    pub subs: *mut __Cr_optional_15d95<Span<IRObject, *const IRObject>>,
+    pub subs: *mut __Cr_optional_15d95<Span<IRObject>>,
     pub _of: std::marker::PhantomData<(Domain0, Domain1, Domain2, ReturnT)>,
 }
 
 pub type ParseWithDomainVariant_a200_Lambda = internal_ParseWithDomainVariant_Lambda_58_ec8d9<
-    ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>,
-    ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>,
+    ElementOfImpl<FuzzExtMulPairwiseTree>,
+    ElementOfImpl<FuzzExtMulPairwiseTree>,
     MapImpl_Lambda_e246,
     variant_ede0,
     __tuple_impl_2678,
@@ -1822,7 +2075,7 @@ pub type ParseWithDomainVariant_4330_Lambda = internal_ParseWithDomainVariant_La
 
 pub type ParseWithDomainVariant_InRangeImpl_i8_b8e5_Lambda = internal_ParseWithDomainVariant_Lambda_58_f8c8b<
     InRangeImpl<i8>,
-    ElementOfImpl<i8, vector_i8>,
+    ElementOfImpl<i8>,
     variant_i8_ElementOfImplCorpusType,
     __tuple_impl_7b67,
 >;
@@ -1859,12 +2112,11 @@ pub type ParseWithDomainVariant_b970_Lambda = internal_ParseWithDomainVariant_La
 >;
 
 pub type ParseWithDomainVariant_b285_Lambda = internal_ParseWithDomainVariant_Lambda_58_501df<
-    ElementOfImpl<vector_JsType, vector_vector_u8>,
+    ElementOfImpl<vector_JsType>,
     SequenceContainerOfImpl_vector_u8_8317,
     SequenceContainerOfImpl_vector_u8_7bbb,
     SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8,
     variant_d3fa,
-    __tuple_impl_c66a,
 >;
 
 pub type ParseWithDomainVariant_91c5_Lambda = internal_ParseWithDomainVariant_Lambda_58_ec8d9<
@@ -1872,13 +2124,12 @@ pub type ParseWithDomainVariant_91c5_Lambda = internal_ParseWithDomainVariant_La
     AggregateOfImpl_StructType_1_323a,
     AggregateOfImpl_ArrayType_1_e6c3,
     variant_00fe,
-    __tuple_impl_a29b,
 >;
 
 pub type ParseWithDomainVariant_dffd_Lambda = internal_ParseWithDomainVariant_Lambda_58_f8c8b<
-    ElementOfImpl<i32, vector_i32>,
+    ElementOfImpl<i32>,
     ArbitraryImpl<i32>,
-    __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
+    variant_ElementOfImplCorpusType_i32,
     __tuple_impl_2246,
 >;
 
@@ -1893,7 +2144,7 @@ impl ParseWithDomainVariant_Domain_Value_6730_Lambda {
         Domain::<Value>::fuzztest_ParseCorpus_IRObject_ref_const_dac29(
             &raw mut inner_corpus,
             get_0_Domain_Value_5c01((*this).domains),
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                 .absl_op_index_usize_const_f35fb(1),
         );
         let _inner_corpus = rt::guard(&raw mut inner_corpus);
@@ -1927,7 +2178,7 @@ impl ParseWithDomainVariant_Domain_Value_6730_Lambda {
         Domain::<Value>::fuzztest_ParseCorpus_IRObject_ref_const_dac29(
             &raw mut inner_corpus,
             get_1_Domain_Value_d1a0((*this).domains),
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                 .absl_op_index_usize_const_f35fb(1),
         );
         let _inner_corpus = rt::guard(&raw mut inner_corpus);
@@ -1961,7 +2212,7 @@ impl ParseWithDomainVariant_Domain_Value_6730_Lambda {
         Domain::<Value>::fuzztest_ParseCorpus_IRObject_ref_const_dac29(
             &raw mut inner_corpus,
             get_2_Domain_Value_eee4((*this).domains),
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                 .absl_op_index_usize_const_f35fb(1),
         );
         let _inner_corpus = rt::guard(&raw mut inner_corpus);
@@ -1995,7 +2246,7 @@ impl ParseWithDomainVariant_Domain_Value_6730_Lambda {
         Domain::<Value>::fuzztest_ParseCorpus_IRObject_ref_const_dac29(
             &raw mut inner_corpus,
             get_3_Domain_Value_3fed((*this).domains),
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                 .absl_op_index_usize_const_f35fb(1),
         );
         let _inner_corpus = rt::guard(&raw mut inner_corpus);
@@ -2031,7 +2282,7 @@ impl ParseWithDomainVariant_Domain_Value_eef8_Lambda {
         Domain::<Value>::fuzztest_ParseCorpus_IRObject_ref_const_dac29(
             &raw mut inner_corpus,
             get_0_Domain_Value_9943((*this).domains),
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                 .absl_op_index_usize_const_f35fb(1),
         );
         let _inner_corpus = rt::guard(&raw mut inner_corpus);
@@ -2065,7 +2316,7 @@ impl ParseWithDomainVariant_Domain_Value_eef8_Lambda {
         MapImpl_fn_fb3d::internal_ParseCorpus_IRObject_ref_const_bca28(
             &raw mut inner_corpus,
             get_1_Domain_Value_66cb((*this).domains),
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                 .absl_op_index_usize_const_f35fb(1),
         );
         let _inner_corpus = rt::guard(&raw mut inner_corpus);
@@ -2096,7 +2347,7 @@ impl ParseWithDomainVariant_Domain_Value_eef8_Lambda {
         MapImpl_fn_9d1d::internal_ParseCorpus_IRObject_ref_const_faa8e(
             &raw mut inner_corpus,
             get_2_Domain_Value_4779((*this).domains),
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                 .absl_op_index_usize_const_f35fb(1),
         );
         let _inner_corpus = rt::guard(&raw mut inner_corpus);
@@ -2129,7 +2380,7 @@ impl ParseWithDomainVariant_91c5_Lambda {
         AggregateOfImpl_FunctionType_1_8b68::internal_ParseCorpus_IRObject_ref_const_6ba8f(
             &raw mut inner_corpus,
             get_0_77bb((*this).domains),
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                 .absl_op_index_usize_const_f35fb(1),
         );
         let _inner_corpus = rt::guard(&raw mut inner_corpus);
@@ -2162,7 +2413,7 @@ impl ParseWithDomainVariant_91c5_Lambda {
         AggregateOfImpl_StructType_1_323a::internal_ParseCorpus_IRObject_ref_const_7b396(
             &raw mut inner_corpus,
             get_1_fbf6((*this).domains),
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                 .absl_op_index_usize_const_f35fb(1),
         );
         let _inner_corpus = rt::guard(&raw mut inner_corpus);
@@ -2189,7 +2440,7 @@ impl ParseWithDomainVariant_91c5_Lambda {
     ) {
         let mut inner_corpus = AggregateOfImpl_ArrayType_1_e6c3::internal_ParseCorpus_IRObject_ref_const_29504(
             get_2_0a6d((*this).domains),
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                 .absl_op_index_usize_const_f35fb(1),
         );
         if !optional_de5d::__Cr_to_bool_const_47481(&raw const inner_corpus) {
@@ -2215,7 +2466,7 @@ impl ParseWithDomainVariant_c892_Lambda {
     ) -> __Cr_optional_695cf<variant_09ab, __optional_move_base_0f76> {
         let mut inner_corpus = AggregateOfImpl_NumType_1_7ad2::internal_ParseCorpus_IRObject_ref_const_f921a(
             get_0_9a9c((*this).domains),
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                 .absl_op_index_usize_const_f35fb(1),
         );
         if !inner_corpus.__Cr_to_bool_const_d0cc5() {
@@ -2236,7 +2487,7 @@ impl ParseWithDomainVariant_c892_Lambda {
     ) -> __Cr_optional_695cf<variant_09ab, __optional_move_base_0f76> {
         let mut inner_corpus = MapImpl_Lambda_3383::internal_ParseCorpus_IRObject_ref_const_4b749(
             get_1_f4eb((*this).domains),
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                 .absl_op_index_usize_const_f35fb(1),
         );
         if !__Cr_optional_695cf::<tuple_7caf, __optional_move_base_1756>::__Cr_to_bool_const_f2ef7(
@@ -2266,7 +2517,7 @@ impl ParseWithDomainVariant_f6e0_Lambda {
         AggregateOfImpl_RecursionGroup_1_5817::internal_ParseCorpus_IRObject_ref_const_5c0c6(
             &raw mut inner_corpus,
             get_0_6ab7((*this).domains),
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                 .absl_op_index_usize_const_f35fb(1),
         );
         let _inner_corpus = rt::guard(&raw mut inner_corpus);
@@ -2299,7 +2550,7 @@ impl ParseWithDomainVariant_f6e0_Lambda {
         AggregateOfImpl_RecursionGroup_1_5817::internal_ParseCorpus_IRObject_ref_const_5c0c6(
             &raw mut inner_corpus,
             get_1_e4cc((*this).domains),
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                 .absl_op_index_usize_const_f35fb(1),
         );
         let _inner_corpus = rt::guard(&raw mut inner_corpus);
@@ -2331,7 +2582,7 @@ impl ParseWithDomainVariant_b970_Lambda {
     ) -> __Cr_optional_15d95<variant_ExitCodeT_SignalT> {
         let mut inner_corpus = DomainBase_1128::domain_implementor_ParseCorpus_IRObject_ref_const_1cdb4(
             get_0_3f3c((*this).domains) as *const DomainBase_1128,
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                 .absl_op_index_usize_const_f35fb(1),
         );
         if !inner_corpus.__Cr_to_bool_const_b2e93() {
@@ -2352,7 +2603,7 @@ impl ParseWithDomainVariant_b970_Lambda {
     ) -> __Cr_optional_15d95<variant_ExitCodeT_SignalT> {
         let mut inner_corpus = DomainBase_1128::domain_implementor_ParseCorpus_IRObject_ref_const_1cdb4(
             get_1_b1f6((*this).domains) as *const DomainBase_1128,
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                 .absl_op_index_usize_const_f35fb(1),
         );
         if !inner_corpus.__Cr_to_bool_const_b2e93() {
@@ -2372,47 +2623,43 @@ impl ParseWithDomainVariant_dffd_Lambda {
     pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_58_3bdb6(
         this: *const Self,
         I: integral_constant<usize>,
-    ) -> optional_a58a {
-        let mut inner_corpus = ElementOfImpl::<i32, vector_i32>::ParseCorpus(
+    ) -> __Cr_optional_15d95<variant_ElementOfImplCorpusType_i32> {
+        let mut inner_corpus = <ElementOfImpl<i32>>::ParseCorpus(
             get_0_0147((*this).domains),
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                 .absl_op_index_usize_const_f35fb(1),
         );
         if !inner_corpus.__Cr_to_bool_const_b2e93() {
-            return optional_a58a::__Cr_new_nullopt_t_7c9c5(nullopt);
+            return __Cr_optional_15d95::<variant_ElementOfImplCorpusType_i32>::__Cr_new_nullopt_t_7c9c5(nullopt);
         }
-        optional_a58a::__Cr_new_T_389_124fd(__Cr_variant_38731::<
-            ElementOfImplCorpusType,
-            i32,
-            __union_0_0_ElementOfImplCorpusType_i32,
-        >::new_in_place_index_t_0(
-            in_place_index_0,
-            *__Cr_optional_15d95::<usize>::__Cr_op_deref_cb595(&raw mut inner_corpus),
-        ))
+        __Cr_optional_15d95::<variant_ElementOfImplCorpusType_i32>::__Cr_new_T_389_124fd(
+            variant_ElementOfImplCorpusType_i32::new_in_place_index_t_0(
+                in_place_index_0,
+                *__Cr_optional_15d95::<usize>::__Cr_op_deref_cb595(&raw mut inner_corpus),
+            ),
+        )
     }
 
     #[inline]
     pub unsafe fn internal_call_integral_constant_usize_1_integral_constant_usize_1_const_58_c13c4(
         this: *const Self,
         I: integral_constant<usize>,
-    ) -> optional_a58a {
+    ) -> __Cr_optional_15d95<variant_ElementOfImplCorpusType_i32> {
         let mut inner_corpus =
             DomainBase_ArbitraryImpl_i32_i32::domain_implementor_ParseCorpus_IRObject_ref_const_7e5bb(
                 get_1_479c((*this).domains) as *const DomainBase_ArbitraryImpl_i32_i32,
-                (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                     .absl_op_index_usize_const_f35fb(1),
             );
         if !inner_corpus.__Cr_to_bool_const_b2e93() {
-            return optional_a58a::__Cr_new_nullopt_t_7c9c5(nullopt);
+            return __Cr_optional_15d95::<variant_ElementOfImplCorpusType_i32>::__Cr_new_nullopt_t_7c9c5(nullopt);
         }
-        optional_a58a::__Cr_new_T_389_124fd(__Cr_variant_38731::<
-            ElementOfImplCorpusType,
-            i32,
-            __union_0_0_ElementOfImplCorpusType_i32,
-        >::new_in_place_index_t_1(
-            in_place_index_1,
-            *__Cr_optional_15d95::<i32>::__Cr_op_deref_cb595(&raw mut inner_corpus),
-        ))
+        __Cr_optional_15d95::<variant_ElementOfImplCorpusType_i32>::__Cr_new_T_389_124fd(
+            variant_ElementOfImplCorpusType_i32::new_in_place_index_t_1(
+                in_place_index_1,
+                *__Cr_optional_15d95::<i32>::__Cr_op_deref_cb595(&raw mut inner_corpus),
+            ),
+        )
     }
 }
 
@@ -2423,9 +2670,9 @@ impl ParseWithDomainVariant_b285_Lambda {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        let mut inner_corpus = ElementOfImpl::<vector_JsType, vector_vector_u8>::ParseCorpus(
+        let mut inner_corpus = <ElementOfImpl<vector_JsType>>::ParseCorpus(
             get_0_02d5((*this).domains),
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                 .absl_op_index_usize_const_f35fb(1),
         );
         if !inner_corpus.__Cr_to_bool_const_b2e93() {
@@ -2452,7 +2699,7 @@ impl ParseWithDomainVariant_b285_Lambda {
         ContainerOfImplBase_128c::internal_ParseCorpus_IRObject_ref_const_bf66f(
             &raw mut inner_corpus,
             get_1_3ebc((*this).domains) as *const ContainerOfImplBase_128c,
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                 .absl_op_index_usize_const_f35fb(1),
         );
         let _inner_corpus = rt::guard(&raw mut inner_corpus);
@@ -2483,7 +2730,7 @@ impl ParseWithDomainVariant_b285_Lambda {
         ContainerOfImplBase_d4a7::internal_ParseCorpus_IRObject_ref_const_a4b27(
             &raw mut inner_corpus,
             get_2_b233((*this).domains) as *const ContainerOfImplBase_d4a7,
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                 .absl_op_index_usize_const_f35fb(1),
         );
         let _inner_corpus = rt::guard(&raw mut inner_corpus);
@@ -2516,7 +2763,7 @@ impl ParseWithDomainVariant_b285_Lambda {
         ContainerOfImplBase_911b::internal_ParseCorpus_IRObject_ref_const_31ec5(
             &raw mut inner_corpus,
             get_3_6ebc((*this).domains) as *const ContainerOfImplBase_911b,
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                 .absl_op_index_usize_const_f35fb(1),
         );
         let _inner_corpus = rt::guard(&raw mut inner_corpus);
@@ -2546,9 +2793,9 @@ impl ParseWithDomainVariant_4665_Lambda {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        let mut inner_corpus = ElementOfImpl::<vector_u16, vector_vector_u16>::ParseCorpus(
+        let mut inner_corpus = <ElementOfImpl<vector_u16>>::ParseCorpus(
             get_0_4746((*this).domains),
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                 .absl_op_index_usize_const_f35fb(1),
         );
         if !inner_corpus.__Cr_to_bool_const_b2e93() {
@@ -2575,7 +2822,7 @@ impl ParseWithDomainVariant_4665_Lambda {
         ContainerOfImplBase_0466::internal_ParseCorpus_IRObject_ref_const_bf66f(
             &raw mut inner_corpus,
             get_1_c3d3((*this).domains) as *const ContainerOfImplBase_0466,
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                 .absl_op_index_usize_const_f35fb(1),
         );
         let _inner_corpus = rt::guard(&raw mut inner_corpus);
@@ -2606,7 +2853,7 @@ impl ParseWithDomainVariant_4665_Lambda {
         ContainerOfImplBase_4c38::internal_ParseCorpus_IRObject_ref_const_a4b27(
             &raw mut inner_corpus,
             get_2_9dac((*this).domains) as *const ContainerOfImplBase_4c38,
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                 .absl_op_index_usize_const_f35fb(1),
         );
         let _inner_corpus = rt::guard(&raw mut inner_corpus);
@@ -2639,7 +2886,7 @@ impl ParseWithDomainVariant_4665_Lambda {
         ContainerOfImplBase_c3e7::internal_ParseCorpus_IRObject_ref_const_08728(
             &raw mut inner_corpus,
             get_3_461a((*this).domains) as *const ContainerOfImplBase_c3e7,
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                 .absl_op_index_usize_const_f35fb(1),
         );
         let _inner_corpus = rt::guard(&raw mut inner_corpus);
@@ -2670,7 +2917,7 @@ impl ParseWithDomainVariant_c614_Lambda {
     ) -> __Cr_optional_15d95<variant_ElementOfImplCorpusType_u32> {
         let mut inner_corpus = ElementOfImpl::<u32, vector_BigO>::ParseCorpus(
             get_0_6dc3((*this).domains),
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                 .absl_op_index_usize_const_f35fb(1),
         );
         if !inner_corpus.__Cr_to_bool_const_b2e93() {
@@ -2691,7 +2938,7 @@ impl ParseWithDomainVariant_c614_Lambda {
     ) -> __Cr_optional_15d95<variant_ElementOfImplCorpusType_u32> {
         let mut inner_corpus = DomainBase_InRangeImpl_u32_u32::domain_implementor_ParseCorpus_IRObject_ref_const_6687f(
             get_1_a27b((*this).domains) as *const DomainBase_InRangeImpl_u32_u32,
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                 .absl_op_index_usize_const_f35fb(1),
         );
         if !inner_corpus.__Cr_to_bool_const_b2e93() {
@@ -2712,9 +2959,9 @@ impl ParseWithDomainVariant_a200_Lambda {
         this: *const Self,
         I: integral_constant<usize>,
     ) -> __Cr_optional_695cf<variant_ede0, __optional_move_base_e052> {
-        let mut inner_corpus = ElementOfImpl::<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>::ParseCorpus(
+        let mut inner_corpus = <ElementOfImpl<FuzzExtMulPairwiseTree>>::ParseCorpus(
             get_0_6cd7((*this).domains),
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                 .absl_op_index_usize_const_f35fb(1),
         );
         if !inner_corpus.__Cr_to_bool_const_b2e93() {
@@ -2733,9 +2980,9 @@ impl ParseWithDomainVariant_a200_Lambda {
         this: *const Self,
         I: integral_constant<usize>,
     ) -> __Cr_optional_695cf<variant_ede0, __optional_move_base_e052> {
-        let mut inner_corpus = ElementOfImpl::<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>::ParseCorpus(
+        let mut inner_corpus = <ElementOfImpl<FuzzExtMulPairwiseTree>>::ParseCorpus(
             get_1_73ea((*this).domains),
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                 .absl_op_index_usize_const_f35fb(1),
         );
         if !inner_corpus.__Cr_to_bool_const_b2e93() {
@@ -2756,7 +3003,7 @@ impl ParseWithDomainVariant_a200_Lambda {
     ) -> __Cr_optional_695cf<variant_ede0, __optional_move_base_e052> {
         let mut inner_corpus = MapImpl_Lambda_e246::ParseCorpus(
             get_2_21da((*this).domains),
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                 .absl_op_index_usize_const_f35fb(1),
         );
         if !__Cr_optional_695cf::<tuple_cefd, __optional_move_base_2b07>::__Cr_to_bool_const_47481(
@@ -2783,7 +3030,7 @@ impl ParseWithDomainVariant_4330_Lambda {
     ) -> __Cr_optional_15d95<variant_ElementOfImplCorpusType_u32> {
         let mut inner_corpus = ElementOfImpl_GenericKind::ParseCorpus(
             get_0_3c26((*this).domains),
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                 .absl_op_index_usize_const_f35fb(1),
         );
         if !inner_corpus.__Cr_to_bool_const_b2e93() {
@@ -2804,7 +3051,7 @@ impl ParseWithDomainVariant_4330_Lambda {
     ) -> __Cr_optional_15d95<variant_ElementOfImplCorpusType_u32> {
         let mut inner_corpus = DomainBase_InRangeImpl_u32_u32::domain_implementor_ParseCorpus_IRObject_ref_const_6687f(
             get_1_790e((*this).domains) as *const DomainBase_InRangeImpl_u32_u32,
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                 .absl_op_index_usize_const_f35fb(1),
         );
         if !inner_corpus.__Cr_to_bool_const_b2e93() {
@@ -2827,7 +3074,7 @@ impl ParseWithDomainVariant_InRangeImpl_i8_b8e5_Lambda {
     ) -> __Cr_optional_15d95<variant_i8_ElementOfImplCorpusType> {
         let mut inner_corpus = DomainBase_InRangeImpl_i8_i8::domain_implementor_ParseCorpus_IRObject_ref_const_6f761(
             get_0_InRangeImpl_i8_7e27((*this).domains) as *const DomainBase_InRangeImpl_i8_i8,
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                 .absl_op_index_usize_const_f35fb(1),
         );
         if !inner_corpus.__Cr_to_bool_const_b2e93() {
@@ -2846,9 +3093,9 @@ impl ParseWithDomainVariant_InRangeImpl_i8_b8e5_Lambda {
         this: *const Self,
         I: integral_constant<usize>,
     ) -> __Cr_optional_15d95<variant_i8_ElementOfImplCorpusType> {
-        let mut inner_corpus = ElementOfImpl::<i8, vector_i8>::ParseCorpus(
+        let mut inner_corpus = <ElementOfImpl<i8>>::ParseCorpus(
             get_1_InRangeImpl_i8_e73b((*this).domains),
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                 .absl_op_index_usize_const_f35fb(1),
         );
         if !inner_corpus.__Cr_to_bool_const_b2e93() {
@@ -2871,7 +3118,7 @@ impl ParseWithDomainVariant_c32d_Lambda {
     ) -> __Cr_optional_695cf<variant_1f78, __optional_move_base_712c> {
         let mut inner_corpus = MapImpl_Lambda_5faa::internal_ParseCorpus_IRObject_ref_const_4a038(
             get_0_0957((*this).domains),
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                 .absl_op_index_usize_const_f35fb(1),
         );
         if !optional_a48c::__Cr_to_bool_const_f2ef7(&raw const inner_corpus) {
@@ -2889,7 +3136,7 @@ impl ParseWithDomainVariant_c32d_Lambda {
     ) -> __Cr_optional_695cf<variant_1f78, __optional_move_base_712c> {
         let mut inner_corpus = MapImpl_Lambda_e38c::internal_ParseCorpus_IRObject_ref_const_b1fd6(
             get_1_e790((*this).domains),
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                 .absl_op_index_usize_const_f35fb(1),
         );
         if !inner_corpus.__Cr_to_bool_const_d0cc5() {
@@ -2954,7 +3201,7 @@ pub unsafe fn SerializeWithDomainTuple_Domain_Simd128_92cc(
 pub unsafe fn SerializeWithDomainTuple_Domain_Simd128_Domain_Simd128(
     ret: *mut IRObject,
     domains: *const tuple_Domain_Simd128_Domain_Simd128,
-    corpus: *const __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
+    corpus: *const tuple_CopyableAny_CopyableAny,
 ) {
     let mut obj = IRObject::new();
     let _obj = rt::guard(&raw mut obj);
@@ -3101,15 +3348,12 @@ pub unsafe fn SerializeWithDomainTuple_7907(
 pub unsafe fn SerializeWithDomainTuple_ArbitraryImpl_string(
     ret: *mut IRObject,
     domains: *const __Cr_tuple_39ed7<ArbitraryImpl_string>,
-    corpus: *const __Cr_tuple_39ed7<string>,
+    corpus: *const __Cr_tuple_39ed7<basic_string<i8>>,
 ) {
     let mut obj = IRObject::new();
     let _obj = rt::guard(&raw mut obj);
     let subs = IRObject::MutableSubs(&raw mut obj);
-    internal_ApplyIndex_1_Lambda_Lambda_54_3b745(internal_SerializeWithDomainTuple_Lambda_104_907bb::<
-        ArbitraryImpl_string,
-        string,
-    > {
+    internal_ApplyIndex_1_Lambda_Lambda_54_3b745(SerializeWithDomainTuple_ArbitraryImpl_string_Lambda {
         subs,
         domains,
         corpus,
@@ -3120,7 +3364,7 @@ pub unsafe fn SerializeWithDomainTuple_ArbitraryImpl_string(
 pub unsafe fn SerializeWithDomainTuple_ArbitraryImpl_u8_3d09(
     ret: *mut IRObject,
     domains: *const tuple_ArbitraryImpl_u8_f46a,
-    corpus: *const __Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>,
+    corpus: *const tuple_u8_ElementOfImplCorpusType,
 ) {
     let mut obj = IRObject::new();
     let _obj = rt::guard(&raw mut obj);
@@ -3152,20 +3396,13 @@ pub unsafe fn SerializeWithDomainTuple_ArbitraryImpl_u32(
 
 pub unsafe fn SerializeWithDomainTuple_02fc(
     ret: *mut IRObject,
-    domains: *const __Cr_tuple_39ed7<AssociativeContainerOfImpl_map_string_Value_0029>,
+    domains: *const tuple_6925,
     corpus: *const __Cr_tuple_39ed7<list_tuple_string_CopyableAny>,
 ) {
     let mut obj = IRObject::new();
     let _obj = rt::guard(&raw mut obj);
     let subs = IRObject::MutableSubs(&raw mut obj);
-    internal_ApplyIndex_1_Lambda_Lambda_54_74fcf(internal_SerializeWithDomainTuple_Lambda_104_907bb::<
-        AssociativeContainerOfImpl_map_string_Value_0029,
-        list_tuple_string_CopyableAny,
-    > {
-        subs,
-        domains,
-        corpus,
-    });
+    internal_ApplyIndex_1_Lambda_Lambda_54_74fcf(SerializeWithDomainTuple_02fc_Lambda { subs, domains, corpus });
     IRObject::no_adl_ctor_IRObject_ref_cf82d(ret, &raw mut obj);
 }
 
@@ -3231,7 +3468,7 @@ pub unsafe fn SerializeWithDomainTuple_e203(ret: *mut IRObject, domains: *const 
 
 pub unsafe fn SerializeWithDomainTuple_ElementOfImpl_ValueType(
     ret: *mut IRObject,
-    domains: *const tuple_ElementOfImpl_ValueType,
+    domains: *const __Cr_tuple_39ed7<ElementOfImpl<ValueType>>,
     corpus: *const __Cr_tuple_39ed7<usize>,
 ) {
     let mut obj = IRObject::new();
@@ -3683,7 +3920,7 @@ pub type SerializeWithDomainTuple_5d71_Lambda = internal_SerializeWithDomainTupl
 
 pub type SerializeWithDomainTuple_59b7_Lambda = internal_SerializeWithDomainTuple_Lambda_104_9e2db<
     InGrammarImpl_PatternNode,
-    Domain_Flags,
+    Domain<Flags<i32>>,
     Domain<vector_JsType>,
     ASTNode,
     CopyableAny,
@@ -3763,7 +4000,7 @@ pub type SerializeWithDomainTuple_5381_Lambda = internal_SerializeWithDomainTupl
 pub type SerializeWithDomainTuple_7907_Lambda = internal_SerializeWithDomainTuple_Lambda_104_b1d73<
     ArbitraryImpl_string,
     Domain<Value>,
-    string,
+    basic_string<i8>,
     CopyableAny,
     __tuple_impl_0955,
     __tuple_impl_2773,
@@ -3820,7 +4057,7 @@ pub struct SerializeWithDomainTuple_3890_Lambda {
 pub type SerializeWithDomainTuple_7e8f_Lambda = internal_SerializeWithDomainTuple_Lambda_104_9e2db<
     VariantOfImpl_53a7,
     ElementOfImpl_SharedFlag,
-    ElementOfImpl<Nullability, vector_Nullability>,
+    ElementOfImpl<Nullability>,
     variant_ElementOfImplCorpusType_u32,
     ElementOfImplCorpusType,
     ElementOfImplCorpusType,
@@ -3854,7 +4091,7 @@ pub type SerializeWithDomainTuple_InRangeImpl_i32_Lambda =
 
 pub type SerializeWithDomainTuple_2f7d_Lambda = internal_SerializeWithDomainTuple_Lambda_104_9e2db<
     InGrammarImpl_PatternNode,
-    Domain_Flags,
+    Domain<Flags<i32>>,
     Domain<vector_u16>,
     ASTNode,
     CopyableAny,
@@ -3863,10 +4100,8 @@ pub type SerializeWithDomainTuple_2f7d_Lambda = internal_SerializeWithDomainTupl
     __tuple_impl_e457,
 >;
 
-pub type SerializeWithDomainTuple_ElementOfImpl_ValueType_Lambda = internal_SerializeWithDomainTuple_Lambda_104_907bb<
-    ElementOfImpl<ValueType, vector_ValueType>,
-    ElementOfImplCorpusType,
->;
+pub type SerializeWithDomainTuple_ElementOfImpl_ValueType_Lambda =
+    internal_SerializeWithDomainTuple_Lambda_104_907bb<ElementOfImpl<ValueType>, ElementOfImplCorpusType>;
 
 pub type SerializeWithDomainTuple_869f_Lambda = internal_SerializeWithDomainTuple_Lambda_104_f73eb<
     ElementOfImpl_WasmOpcode,
@@ -3908,6 +4143,14 @@ pub struct SerializeWithDomainTuple_2e2e_Lambda {
     pub domains: *const tuple_1b51,
     pub corpus: *const tuple_cefd,
 }
+
+pub type SerializeWithDomainTuple_02fc_Lambda = internal_SerializeWithDomainTuple_Lambda_104_907bb<
+    AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>,
+    list_tuple_string_CopyableAny,
+>;
+
+pub type SerializeWithDomainTuple_ArbitraryImpl_string_Lambda =
+    internal_SerializeWithDomainTuple_Lambda_104_907bb<ArbitraryImpl_string, basic_string<i8>>;
 
 pub type SerializeWithDomainTuple_509d_Lambda = internal_SerializeWithDomainTuple_Lambda_104_b1d73<
     ElementOfImpl_WasmOpcode,
@@ -4312,7 +4555,7 @@ impl SerializeWithDomainTuple_7907_Lambda {
     }
 }
 
-impl internal_SerializeWithDomainTuple_Lambda_104_907bb<ArbitraryImpl_string, string> {
+impl SerializeWithDomainTuple_ArbitraryImpl_string_Lambda {
     #[inline]
     pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_104_9340b(
         this: *const Self,
@@ -4324,7 +4567,7 @@ impl internal_SerializeWithDomainTuple_Lambda_104_907bb<ArbitraryImpl_string, st
                 ContainerOfImplBase_80f1::SerializeCorpus(
                     t_1.p(),
                     __Cr_get_T_1094_2d401::<ArbitraryImpl_string>((*this).domains) as *const ContainerOfImplBase_80f1,
-                    __Cr_get_T_1094_2d401::<string>((*this).corpus),
+                    __Cr_get_T_1094_2d401::<basic_string<i8>>((*this).corpus),
                 );
                 t_1.live()
             });
@@ -4379,12 +4622,7 @@ impl SerializeWithDomainTuple_ArbitraryImpl_u32_Lambda {
     }
 }
 
-impl
-    internal_SerializeWithDomainTuple_Lambda_104_907bb<
-        AssociativeContainerOfImpl_map_string_Value_0029,
-        list_tuple_string_CopyableAny,
-    >
-{
+impl SerializeWithDomainTuple_02fc_Lambda {
     #[inline]
     pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_104_1ba2f(
         this: *const Self,
@@ -4395,8 +4633,9 @@ impl
             vector_IRObject::push_back_IRObject_ref((*this).subs, {
                 ContainerOfImplBase_7ef9::SerializeCorpus_list_tuple_string_CopyableAny_ref(
                     t_1.p(),
-                    __Cr_get_T_1094_2d401::<AssociativeContainerOfImpl_map_string_Value_0029>((*this).domains)
-                        as *const ContainerOfImplBase_7ef9,
+                    __Cr_get_T_1094_2d401::<AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>>(
+                        (*this).domains,
+                    ) as *const ContainerOfImplBase_7ef9,
                     __Cr_get_T_1094_2d401::<list_tuple_string_CopyableAny>((*this).corpus),
                 );
                 t_1.live()
@@ -4556,9 +4795,9 @@ impl SerializeWithDomainTuple_ElementOfImpl_ValueType_Lambda {
         {
             rt::temp!(t_1, IRObject);
             vector_IRObject::push_back_IRObject_ref((*this).subs, {
-                ElementOfImpl::<ValueType, vector_ValueType>::SerializeCorpus(
+                <ElementOfImpl<ValueType>>::SerializeCorpus(
                     t_1.p(),
-                    __Cr_get_T_1094_2d401::<ElementOfImpl<ValueType, vector_ValueType>>((*this).domains),
+                    __Cr_get_T_1094_2d401::<ElementOfImpl<ValueType>>((*this).domains),
                     *__Cr_get_T_1094_2d401::<ElementOfImplCorpusType>((*this).corpus),
                 );
                 t_1.live()
@@ -5545,7 +5784,7 @@ impl SerializeWithDomainTuple_7e8f_Lambda {
                 t_2.live()
             });
             vector_IRObject::push_back_IRObject_ref((*this).subs, {
-                ElementOfImpl::<Nullability, vector_Nullability>::SerializeCorpus(
+                <ElementOfImpl<Nullability>>::SerializeCorpus(
                     t_4.p(),
                     get_2_8a2d((*this).domains),
                     *get_2_b0b8((*this).corpus),
@@ -5633,7 +5872,7 @@ impl SerializeWithDomainTuple_59b7_Lambda {
                 t_1.live()
             });
             vector_IRObject::push_back_IRObject_ref((*this).subs, {
-                Domain_Flags::fuzztest_SerializeCorpus_CopyableAny_ref_const_ae011(
+                Domain::<Flags<i32>>::fuzztest_SerializeCorpus_CopyableAny_ref_const_ae011(
                     t_2.p(),
                     get_1_bdd0((*this).domains),
                     get_1_ASTNode_e8f0((*this).corpus),
@@ -5673,7 +5912,7 @@ impl SerializeWithDomainTuple_2f7d_Lambda {
                 t_1.live()
             });
             vector_IRObject::push_back_IRObject_ref((*this).subs, {
-                Domain_Flags::fuzztest_SerializeCorpus_CopyableAny_ref_const_ae011(
+                Domain::<Flags<i32>>::fuzztest_SerializeCorpus_CopyableAny_ref_const_ae011(
                     t_2.p(),
                     get_1_61b6((*this).domains),
                     get_1_ASTNode_e8f0((*this).corpus),
@@ -5700,8 +5939,8 @@ pub unsafe fn ParseWithDomainTuple_Domain_Value(
     mut skip: i32,
 ) {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 1usize.wrapping_add(skip as usize)
     {
         *ret = optional_tuple_CopyableAny::__Cr_new_nullopt_t_77985(nullopt);
@@ -5724,8 +5963,8 @@ pub unsafe fn ParseWithDomainTuple_Domain_Simd128_27d4(
     mut skip: i32,
 ) {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 4usize.wrapping_add(skip as usize)
     {
         *ret =
@@ -5750,8 +5989,8 @@ pub unsafe fn ParseWithDomainTuple_Domain_Simd128_4fab(
     mut skip: i32,
 ) {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 3usize.wrapping_add(skip as usize)
     {
         *ret =
@@ -5770,17 +6009,17 @@ pub unsafe fn ParseWithDomainTuple_Domain_Simd128_4fab(
 }
 
 pub unsafe fn ParseWithDomainTuple_Domain_Simd128_Domain_Simd128(
-    ret: *mut optional_tuple_CopyableAny_CopyableAny,
+    ret: *mut __Cr_optional_695cf<tuple_CopyableAny_CopyableAny, __optional_move_base_tuple_CopyableAny_CopyableAny_0>,
     domains: *const tuple_Domain_Simd128_Domain_Simd128,
     obj: *const IRObject,
     mut skip: i32,
 ) {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 2usize.wrapping_add(skip as usize)
     {
-        *ret = optional_tuple_CopyableAny_CopyableAny::__Cr_new_nullopt_t_77985(nullopt);
+        *ret = __Cr_optional_695cf::<tuple_CopyableAny_CopyableAny, __optional_move_base_tuple_CopyableAny_CopyableAny_0>::__Cr_new_nullopt_t_77985(nullopt);
         return;
     }
     internal_ApplyIndex_2_Lambda_Lambda_54_d232e(
@@ -5800,8 +6039,8 @@ pub unsafe fn ParseWithDomainTuple_4208(
     mut skip: i32,
 ) -> __Cr_optional_695cf<tuple_array_i32_4, __optional_move_base_tuple_array_i32_4_1> {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 1usize.wrapping_add(skip as usize)
     {
         return __Cr_optional_695cf::<tuple_array_i32_4, __optional_move_base_tuple_array_i32_4_1>::__Cr_new_nullopt_t_5c5bd(nullopt);
@@ -5822,8 +6061,8 @@ pub unsafe fn ParseWithDomainTuple_8c7d(
     mut skip: i32,
 ) {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 4usize.wrapping_add(skip as usize)
     {
         *ret = __Cr_optional_695cf::<tuple_8356, __optional_move_base_5320>::__Cr_new_nullopt_t_77985(nullopt);
@@ -5847,8 +6086,8 @@ pub unsafe fn ParseWithDomainTuple_e5d7(
     mut skip: i32,
 ) {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 1usize.wrapping_add(skip as usize)
     {
         *ret = optional_59f0::__Cr_new_nullopt_t_77985(nullopt);
@@ -5870,8 +6109,8 @@ pub unsafe fn ParseWithDomainTuple_78e3(
     mut skip: i32,
 ) -> optional_de5d {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 1usize.wrapping_add(skip as usize)
     {
         return optional_de5d::__Cr_new_nullopt_t_5c5bd(nullopt);
@@ -5891,8 +6130,8 @@ pub unsafe fn ParseWithDomainTuple_2b79(
     mut skip: i32,
 ) -> optional_581d {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 1usize.wrapping_add(skip as usize)
     {
         return optional_581d::__Cr_new_nullopt_t_5c5bd(nullopt);
@@ -5912,8 +6151,8 @@ pub unsafe fn ParseWithDomainTuple_ArbitraryImpl_bool(
     mut skip: i32,
 ) -> optional_tuple_bool {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 1usize.wrapping_add(skip as usize)
     {
         return optional_tuple_bool::__Cr_new_nullopt_t_5c5bd(nullopt);
@@ -5931,8 +6170,8 @@ pub unsafe fn ParseWithDomainTuple_ArbitraryImpl_f64(
     mut skip: i32,
 ) -> optional_tuple_f64 {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 1usize.wrapping_add(skip as usize)
     {
         return optional_tuple_f64::__Cr_new_nullopt_t_5c5bd(nullopt);
@@ -5951,8 +6190,8 @@ pub unsafe fn ParseWithDomainTuple_beac(
     mut skip: i32,
 ) {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 2usize.wrapping_add(skip as usize)
     {
         *ret = __Cr_optional_695cf::<tuple_string_CopyableAny, __optional_move_base_tuple_string_CopyableAny_0>::__Cr_new_nullopt_t_77985(nullopt);
@@ -5976,8 +6215,8 @@ pub unsafe fn ParseWithDomainTuple_ArbitraryImpl_string(
     mut skip: i32,
 ) {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 1usize.wrapping_add(skip as usize)
     {
         *ret = optional_tuple_string::__Cr_new_nullopt_t_77985(nullopt);
@@ -5997,13 +6236,13 @@ pub unsafe fn ParseWithDomainTuple_ArbitraryImpl_u8_2e74(
     domains: *const tuple_ArbitraryImpl_u8_f46a,
     obj: *const IRObject,
     mut skip: i32,
-) -> optional_tuple_u8_ElementOfImplCorpusType {
+) -> __Cr_optional_695cf<tuple_u8_ElementOfImplCorpusType, __optional_move_base_a7a2> {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 2usize.wrapping_add(skip as usize)
     {
-        return optional_tuple_u8_ElementOfImplCorpusType::__Cr_new_nullopt_t_5c5bd(nullopt);
+        return __Cr_optional_695cf::<tuple_u8_ElementOfImplCorpusType, __optional_move_base_a7a2>::__Cr_new_nullopt_t_5c5bd(nullopt);
     }
     internal_ApplyIndex_2_Lambda_Lambda_54_584ea(ParseWithDomainTuple_ArbitraryImpl_u8_2e74_Lambda {
         domains,
@@ -6019,8 +6258,8 @@ pub unsafe fn ParseWithDomainTuple_ArbitraryImpl_u32(
     mut skip: i32,
 ) -> optional_tuple_u32 {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 1usize.wrapping_add(skip as usize)
     {
         return optional_tuple_u32::__Cr_new_nullopt_t_5c5bd(nullopt);
@@ -6034,13 +6273,13 @@ pub unsafe fn ParseWithDomainTuple_ArbitraryImpl_u32(
 
 pub unsafe fn ParseWithDomainTuple_41d1(
     ret: *mut optional_720b,
-    domains: *const __Cr_tuple_39ed7<AssociativeContainerOfImpl_map_string_Value_0029>,
+    domains: *const tuple_6925,
     obj: *const IRObject,
     mut skip: i32,
 ) {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 1usize.wrapping_add(skip as usize)
     {
         *ret = optional_720b::__Cr_new_nullopt_t_77985(nullopt);
@@ -6048,11 +6287,7 @@ pub unsafe fn ParseWithDomainTuple_41d1(
     }
     internal_ApplyIndex_1_Lambda_Lambda_54_d9985(
         ret,
-        internal_ParseWithDomainTuple_Lambda_117_bcab7::<AssociativeContainerOfImpl_map_string_Value_0029> {
-            domains,
-            subs: &raw mut subs,
-            skip: &raw mut skip,
-        },
+        ParseWithDomainTuple_41d1_Lambda { domains, subs: &raw mut subs, skip: &raw mut skip },
     );
 }
 
@@ -6063,8 +6298,8 @@ pub unsafe fn ParseWithDomainTuple_a4b2(
     mut skip: i32,
 ) {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 2usize.wrapping_add(skip as usize)
     {
         *ret = __Cr_optional_695cf::<tuple_list_i32_list_i32, __optional_move_base_tuple_list_i32_list_i32_0>::__Cr_new_nullopt_t_77985(nullopt);
@@ -6087,8 +6322,8 @@ pub unsafe fn ParseWithDomainTuple_ff14(
     mut skip: i32,
 ) -> __Cr_optional_695cf<tuple_ElementOfImplCorpusType_u8, __optional_move_base_19ee> {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 2usize.wrapping_add(skip as usize)
     {
         return __Cr_optional_695cf::<tuple_ElementOfImplCorpusType_u8, __optional_move_base_19ee>::__Cr_new_nullopt_t_5c5bd(nullopt);
@@ -6107,8 +6342,8 @@ pub unsafe fn ParseWithDomainTuple_db09(
     mut skip: i32,
 ) -> __Cr_optional_695cf<tuple_225c, __optional_move_base_6f27> {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 3usize.wrapping_add(skip as usize)
     {
         return __Cr_optional_695cf::<tuple_225c, __optional_move_base_6f27>::__Cr_new_nullopt_t_5c5bd(nullopt);
@@ -6127,8 +6362,8 @@ pub unsafe fn ParseWithDomainTuple_89a2(
     mut skip: i32,
 ) -> __Cr_optional_695cf<tuple_59c5, __optional_move_base_0bb5> {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 4usize.wrapping_add(skip as usize)
     {
         return __Cr_optional_695cf::<tuple_59c5, __optional_move_base_0bb5>::__Cr_new_nullopt_t_5c5bd(nullopt);
@@ -6142,18 +6377,20 @@ pub unsafe fn ParseWithDomainTuple_89a2(
 }
 
 pub unsafe fn ParseWithDomainTuple_ElementOfImpl_ValueType(
-    domains: *const tuple_ElementOfImpl_ValueType,
+    domains: *const __Cr_tuple_39ed7<ElementOfImpl<ValueType>>,
     obj: *const IRObject,
     mut skip: i32,
 ) -> optional_tuple_ElementOfImplCorpusType {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 1usize.wrapping_add(skip as usize)
     {
         return optional_tuple_ElementOfImplCorpusType::__Cr_new_nullopt_t_5c5bd(nullopt);
     }
-    internal_ApplyIndex_1_Lambda_Lambda_54_b5ab7(ParseWithDomainTuple_ElementOfImpl_ValueType_Lambda {
+    internal_ApplyIndex_1_Lambda_Lambda_54_b5ab7(internal_ParseWithDomainTuple_Lambda_117_bcab7::<
+        ElementOfImpl<ValueType>,
+    > {
         domains,
         subs: &raw mut subs,
         skip: &raw mut skip,
@@ -6167,8 +6404,8 @@ pub unsafe fn ParseWithDomainTuple_4a73(
     mut skip: i32,
 ) {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 3usize.wrapping_add(skip as usize)
     {
         *ret = __Cr_optional_695cf::<tuple_b38f, __optional_move_base_df00>::__Cr_new_nullopt_t_77985(nullopt);
@@ -6192,8 +6429,8 @@ pub unsafe fn ParseWithDomainTuple_fac8(
     mut skip: i32,
 ) {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 2usize.wrapping_add(skip as usize)
     {
         *ret = __Cr_optional_695cf::<tuple_1705, __optional_move_base_b5c6>::__Cr_new_nullopt_t_77985(nullopt);
@@ -6217,8 +6454,8 @@ pub unsafe fn ParseWithDomainTuple_dc82(
     mut skip: i32,
 ) {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 4usize.wrapping_add(skip as usize)
     {
         *ret = __Cr_optional_695cf::<tuple_292b, __optional_move_base_df65>::__Cr_new_nullopt_t_77985(nullopt);
@@ -6242,8 +6479,8 @@ pub unsafe fn ParseWithDomainTuple_812e(
     mut skip: i32,
 ) {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 4usize.wrapping_add(skip as usize)
     {
         *ret = __Cr_optional_695cf::<tuple_c20e, __optional_move_base_0b0c>::__Cr_new_nullopt_t_77985(nullopt);
@@ -6267,8 +6504,8 @@ pub unsafe fn ParseWithDomainTuple_c5f8(
     mut skip: i32,
 ) {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 12usize.wrapping_add(skip as usize)
     {
         __Cr_optional_695cf::<tuple_8723, __optional_move_base_c03d>::ctor_nullopt_t(ret, nullopt);
@@ -6287,8 +6524,8 @@ pub unsafe fn ParseWithDomainTuple_f58d(
     mut skip: i32,
 ) {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 9usize.wrapping_add(skip as usize)
     {
         *ret = __Cr_optional_695cf::<tuple_5abf, __optional_move_base_97d7>::__Cr_new_nullopt_t_77985(nullopt);
@@ -6306,8 +6543,8 @@ pub unsafe fn ParseWithDomainTuple_9a57(
     mut skip: i32,
 ) -> __Cr_optional_695cf<tuple_cefd, __optional_move_base_2b07> {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 13usize.wrapping_add(skip as usize)
     {
         return __Cr_optional_695cf::<tuple_cefd, __optional_move_base_2b07>::__Cr_new_nullopt_t_5c5bd(nullopt);
@@ -6325,8 +6562,8 @@ pub unsafe fn ParseWithDomainTuple_InRangeImpl_i8(
     mut skip: i32,
 ) -> optional_tuple_i8 {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 1usize.wrapping_add(skip as usize)
     {
         return optional_tuple_i8::__Cr_new_nullopt_t_5c5bd(nullopt);
@@ -6344,8 +6581,8 @@ pub unsafe fn ParseWithDomainTuple_InRangeImpl_i32_8f61(
     mut skip: i32,
 ) -> __Cr_optional_695cf<tuple_i32_i32_tuple_i32, __optional_move_base_tuple_i32_i32_tuple_i32_1> {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 3usize.wrapping_add(skip as usize)
     {
         return __Cr_optional_695cf::<tuple_i32_i32_tuple_i32, __optional_move_base_tuple_i32_i32_tuple_i32_1>::__Cr_new_nullopt_t_5c5bd(nullopt);
@@ -6364,8 +6601,8 @@ pub unsafe fn ParseWithDomainTuple_InRangeImpl_i32(
     mut skip: i32,
 ) -> optional_tuple_i32 {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 1usize.wrapping_add(skip as usize)
     {
         return optional_tuple_i32::__Cr_new_nullopt_t_5c5bd(nullopt);
@@ -6384,8 +6621,8 @@ pub unsafe fn ParseWithDomainTuple_MapImpl_fn_Domain_Value(
     mut skip: i32,
 ) {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 1usize.wrapping_add(skip as usize)
     {
         *ret = optional_tuple_tuple_CopyableAny::__Cr_new_nullopt_t_77985(nullopt);
@@ -6407,8 +6644,8 @@ pub unsafe fn ParseWithDomainTuple_d299(
     mut skip: i32,
 ) -> optional_tuple_variant_Flag_Flag {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 1usize.wrapping_add(skip as usize)
     {
         return optional_tuple_variant_Flag_Flag::__Cr_new_nullopt_t_5c5bd(nullopt);
@@ -6426,8 +6663,8 @@ pub unsafe fn ParseWithDomainTuple_55a2(
     mut skip: i32,
 ) -> optional_f4fa {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 1usize.wrapping_add(skip as usize)
     {
         return optional_f4fa::__Cr_new_nullopt_t_5c5bd(nullopt);
@@ -6447,8 +6684,8 @@ pub unsafe fn ParseWithDomainTuple_309b(
     mut skip: i32,
 ) -> __Cr_optional_695cf<tuple_f893, __optional_move_base_8706> {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 2usize.wrapping_add(skip as usize)
     {
         return __Cr_optional_695cf::<tuple_f893, __optional_move_base_8706>::__Cr_new_nullopt_t_5c5bd(nullopt);
@@ -6468,8 +6705,8 @@ pub unsafe fn ParseWithDomainTuple_fdf6(
     mut skip: i32,
 ) {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 1usize.wrapping_add(skip as usize)
     {
         *ret = optional_tuple_list_CopyableAny::__Cr_new_nullopt_t_77985(nullopt);
@@ -6492,8 +6729,8 @@ pub unsafe fn ParseWithDomainTuple_40b7(
     mut skip: i32,
 ) {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 5usize.wrapping_add(skip as usize)
     {
         *ret = __Cr_optional_695cf::<tuple_5bd2, __optional_move_base_c725>::__Cr_new_nullopt_t_77985(nullopt);
@@ -6512,8 +6749,8 @@ pub unsafe fn ParseWithDomainTuple_9d5f(
     mut skip: i32,
 ) {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 3usize.wrapping_add(skip as usize)
     {
         *ret = __Cr_optional_695cf::<tuple_fff1, __optional_move_base_4f15>::__Cr_new_nullopt_t_77985(nullopt);
@@ -6537,8 +6774,8 @@ pub unsafe fn ParseWithDomainTuple_c862(
     mut skip: i32,
 ) {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 1usize.wrapping_add(skip as usize)
     {
         *ret = optional_2a9b::__Cr_new_nullopt_t_77985(nullopt);
@@ -6561,8 +6798,8 @@ pub unsafe fn ParseWithDomainTuple_9b85(
     mut skip: i32,
 ) {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 1usize.wrapping_add(skip as usize)
     {
         *ret = optional_tuple_list_CopyableAny::__Cr_new_nullopt_t_77985(nullopt);
@@ -6585,8 +6822,8 @@ pub unsafe fn ParseWithDomainTuple_1c77(
     mut skip: i32,
 ) {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 1usize.wrapping_add(skip as usize)
     {
         *ret = optional_c6bf::__Cr_new_nullopt_t_77985(nullopt);
@@ -6609,8 +6846,8 @@ pub unsafe fn ParseWithDomainTuple_080f(
     mut skip: i32,
 ) {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 2usize.wrapping_add(skip as usize)
     {
         *ret = __Cr_optional_695cf::<tuple_7018, __optional_move_base_ef52>::__Cr_new_nullopt_t_77985(nullopt);
@@ -6634,8 +6871,8 @@ pub unsafe fn ParseWithDomainTuple_4219(
     mut skip: i32,
 ) {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 2usize.wrapping_add(skip as usize)
     {
         *ret = __Cr_optional_695cf::<tuple_4b37, __optional_move_base_68d2>::__Cr_new_nullopt_t_77985(nullopt);
@@ -6658,8 +6895,8 @@ pub unsafe fn ParseWithDomainTuple_78c5(
     mut skip: i32,
 ) -> __Cr_optional_695cf<tuple_7caf, __optional_move_base_1756> {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 3usize.wrapping_add(skip as usize)
     {
         return __Cr_optional_695cf::<tuple_7caf, __optional_move_base_1756>::__Cr_new_nullopt_t_5c5bd(nullopt);
@@ -6679,8 +6916,8 @@ pub unsafe fn ParseWithDomainTuple_73e0(
     mut skip: i32,
 ) {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 3usize.wrapping_add(skip as usize)
     {
         *ret = __Cr_optional_695cf::<tuple_d73d, __optional_move_base_0cf0>::__Cr_new_nullopt_t_77985(nullopt);
@@ -6703,8 +6940,8 @@ pub unsafe fn ParseWithDomainTuple_ed81(
     mut skip: i32,
 ) -> optional_a48c {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 1usize.wrapping_add(skip as usize)
     {
         return optional_a48c::__Cr_new_nullopt_t_5c5bd(nullopt);
@@ -6723,8 +6960,8 @@ pub unsafe fn ParseWithDomainTuple_36ae(
     mut skip: i32,
 ) {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 3usize.wrapping_add(skip as usize)
     {
         *ret = __Cr_optional_695cf::<tuple_ASTNode_CopyableAny_CopyableAny, __optional_move_base_5783>::__Cr_new_nullopt_t_77985(nullopt);
@@ -6748,8 +6985,8 @@ pub unsafe fn ParseWithDomainTuple_6d3d(
     mut skip: i32,
 ) {
     let mut subs = IRObject::Subs(obj);
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size()
             != 3usize.wrapping_add(skip as usize)
     {
         *ret = __Cr_optional_695cf::<tuple_ASTNode_CopyableAny_CopyableAny, __optional_move_base_5783>::__Cr_new_nullopt_t_77985(nullopt);
@@ -6770,7 +7007,7 @@ pub unsafe fn ParseWithDomainTuple_6d3d(
 #[derive(Clone, Copy)]
 pub struct internal_ParseWithDomainTuple_Lambda_117_bcab7<Domain0> {
     pub domains: *const __Cr_tuple_39ed7<Domain0>,
-    pub subs: *mut __Cr_optional_15d95<Span<IRObject, *const IRObject>>,
+    pub subs: *mut __Cr_optional_15d95<Span<IRObject>>,
     pub skip: *mut i32,
 }
 
@@ -6778,7 +7015,7 @@ pub struct internal_ParseWithDomainTuple_Lambda_117_bcab7<Domain0> {
 #[derive(Clone, Copy)]
 pub struct internal_ParseWithDomainTuple_Lambda_117_afaab<Domain0, Domain1, Domain2, T> {
     pub domains: *const __Cr_tuple_5e5fd<Domain0, Domain1, Domain2, T>,
-    pub subs: *mut __Cr_optional_15d95<Span<IRObject, *const IRObject>>,
+    pub subs: *mut __Cr_optional_15d95<Span<IRObject>>,
     pub skip: *mut i32,
     pub _of: std::marker::PhantomData<(Domain0, Domain1, Domain2)>,
 }
@@ -6799,7 +7036,7 @@ pub type ParseWithDomainTuple_73e0_Lambda = internal_ParseWithDomainTuple_Lambda
 
 pub type ParseWithDomainTuple_36ae_Lambda = internal_ParseWithDomainTuple_Lambda_117_afaab<
     InGrammarImpl_PatternNode,
-    Domain_Flags,
+    Domain<Flags<i32>>,
     Domain<vector_JsType>,
     __tuple_impl_7588,
 >;
@@ -6808,7 +7045,7 @@ pub type ParseWithDomainTuple_36ae_Lambda = internal_ParseWithDomainTuple_Lambda
 #[derive(Clone, Copy)]
 pub struct internal_ParseWithDomainTuple_Lambda_117_2e7cf<Domain0, Domain1, Domain2, Domain3, T> {
     pub domains: *const __Cr_tuple_78ba7<Domain0, Domain1, Domain2, Domain3, T>,
-    pub subs: *mut __Cr_optional_15d95<Span<IRObject, *const IRObject>>,
+    pub subs: *mut __Cr_optional_15d95<Span<IRObject>>,
     pub skip: *mut i32,
     pub _of: std::marker::PhantomData<(Domain0, Domain1, Domain2, Domain3)>,
 }
@@ -6825,7 +7062,7 @@ pub type ParseWithDomainTuple_Domain_Simd128_27d4_Lambda = internal_ParseWithDom
 #[derive(Clone, Copy)]
 pub struct internal_ParseWithDomainTuple_Lambda_117_78d5b<Domain0, Domain1, T> {
     pub domains: *const __Cr_tuple_273e7<Domain0, Domain1, T>,
-    pub subs: *mut __Cr_optional_15d95<Span<IRObject, *const IRObject>>,
+    pub subs: *mut __Cr_optional_15d95<Span<IRObject>>,
     pub skip: *mut i32,
     pub _of: std::marker::PhantomData<(Domain0, Domain1)>,
 }
@@ -6877,14 +7114,14 @@ pub type ParseWithDomainTuple_812e_Lambda = internal_ParseWithDomainTuple_Lambda
 #[derive(Clone, Copy)]
 pub struct ParseWithDomainTuple_c5f8_Lambda {
     pub domains: *const tuple_243e,
-    pub subs: *mut __Cr_optional_15d95<Span<IRObject, *const IRObject>>,
+    pub subs: *mut __Cr_optional_15d95<Span<IRObject>>,
     pub skip: *mut i32,
 }
 
 pub type ParseWithDomainTuple_78c5_Lambda = internal_ParseWithDomainTuple_Lambda_117_afaab<
     VariantOfImpl_53a7,
     ElementOfImpl_SharedFlag,
-    ElementOfImpl<Nullability, vector_Nullability>,
+    ElementOfImpl<Nullability>,
     __tuple_impl_69ad,
 >;
 
@@ -6892,7 +7129,7 @@ pub type ParseWithDomainTuple_78c5_Lambda = internal_ParseWithDomainTuple_Lambda
 #[derive(Clone, Copy)]
 pub struct ParseWithDomainTuple_f58d_Lambda {
     pub domains: *const tuple_f4d3,
-    pub subs: *mut __Cr_optional_15d95<Span<IRObject, *const IRObject>>,
+    pub subs: *mut __Cr_optional_15d95<Span<IRObject>>,
     pub skip: *mut i32,
 }
 
@@ -6906,13 +7143,10 @@ pub type ParseWithDomainTuple_89a2_Lambda = internal_ParseWithDomainTuple_Lambda
 
 pub type ParseWithDomainTuple_6d3d_Lambda = internal_ParseWithDomainTuple_Lambda_117_afaab<
     InGrammarImpl_PatternNode,
-    Domain_Flags,
+    Domain<Flags<i32>>,
     Domain<vector_u16>,
     __tuple_impl_cb8e,
 >;
-
-pub type ParseWithDomainTuple_ElementOfImpl_ValueType_Lambda =
-    internal_ParseWithDomainTuple_Lambda_117_bcab7<ElementOfImpl<ValueType, vector_ValueType>>;
 
 pub type ParseWithDomainTuple_dc82_Lambda = internal_ParseWithDomainTuple_Lambda_117_2e7cf<
     ElementOfImpl_WasmOpcode,
@@ -6939,9 +7173,12 @@ pub type ParseWithDomainTuple_InRangeImpl_i32_8f61_Lambda = internal_ParseWithDo
 #[derive(Clone, Copy)]
 pub struct ParseWithDomainTuple_9a57_Lambda {
     pub domains: *const tuple_1b51,
-    pub subs: *mut __Cr_optional_15d95<Span<IRObject, *const IRObject>>,
+    pub subs: *mut __Cr_optional_15d95<Span<IRObject>>,
     pub skip: *mut i32,
 }
+
+pub type ParseWithDomainTuple_41d1_Lambda =
+    internal_ParseWithDomainTuple_Lambda_117_bcab7<AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>>;
 
 pub type ParseWithDomainTuple_fac8_Lambda =
     internal_ParseWithDomainTuple_Lambda_117_78d5b<ElementOfImpl_WasmOpcode, Domain<Float32>, __tuple_impl_4a9f>;
@@ -6960,7 +7197,7 @@ pub type ParseWithDomainTuple_Domain_Simd128_4fab_Lambda = internal_ParseWithDom
 #[derive(Clone, Copy)]
 pub struct ParseWithDomainTuple_40b7_Lambda {
     pub domains: *const tuple_ead1,
-    pub subs: *mut __Cr_optional_15d95<Span<IRObject, *const IRObject>>,
+    pub subs: *mut __Cr_optional_15d95<Span<IRObject>>,
     pub skip: *mut i32,
 }
 
@@ -6997,7 +7234,7 @@ impl internal_ParseWithDomainTuple_Lambda_117_bcab7<Domain<Value>> {
                     Domain::<Value>::fuzztest_ParseCorpus_IRObject_ref_const_dac29(
                         t_1.p(),
                         __Cr_get_T_1094_2d401::<Domain<Value>>((*this).domains),
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_1.live()
@@ -7032,7 +7269,7 @@ impl ParseWithDomainTuple_Domain_Simd128_27d4_Lambda {
                     Domain::<Simd128>::fuzztest_ParseCorpus_IRObject_ref_const_1f4b2(
                         t_1.p(),
                         get_0_Domain_Simd128_d622((*this).domains),
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_1.live()
@@ -7041,7 +7278,7 @@ impl ParseWithDomainTuple_Domain_Simd128_27d4_Lambda {
                     Domain::<Simd128>::fuzztest_ParseCorpus_IRObject_ref_const_1f4b2(
                         t_2.p(),
                         get_1_Domain_Simd128_03b1((*this).domains),
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_2.live()
@@ -7050,7 +7287,7 @@ impl ParseWithDomainTuple_Domain_Simd128_27d4_Lambda {
                     Domain::<Simd128>::fuzztest_ParseCorpus_IRObject_ref_const_1f4b2(
                         t_3.p(),
                         get_2_Domain_Simd128_1e1c((*this).domains),
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I_3.to_usize::<2>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_3.live()
@@ -7059,7 +7296,7 @@ impl ParseWithDomainTuple_Domain_Simd128_27d4_Lambda {
                     Domain::<Simd128>::fuzztest_ParseCorpus_IRObject_ref_const_1f4b2(
                         t_4.p(),
                         get_3_Domain_Simd128_d13d((*this).domains),
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I_4.to_usize::<3>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_4.live()
@@ -7092,7 +7329,7 @@ impl ParseWithDomainTuple_Domain_Simd128_4fab_Lambda {
                     Domain::<Simd128>::fuzztest_ParseCorpus_IRObject_ref_const_1f4b2(
                         t_1.p(),
                         get_0_Domain_Simd128_1487((*this).domains),
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_1.live()
@@ -7101,7 +7338,7 @@ impl ParseWithDomainTuple_Domain_Simd128_4fab_Lambda {
                     Domain::<Simd128>::fuzztest_ParseCorpus_IRObject_ref_const_1f4b2(
                         t_2.p(),
                         get_1_Domain_Simd128_a72e((*this).domains),
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_2.live()
@@ -7110,7 +7347,7 @@ impl ParseWithDomainTuple_Domain_Simd128_4fab_Lambda {
                     Domain::<Simd128>::fuzztest_ParseCorpus_IRObject_ref_const_1f4b2(
                         t_3.p(),
                         get_2_Domain_Simd128_d6ff((*this).domains),
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I_3.to_usize::<2>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_3.live()
@@ -7123,7 +7360,10 @@ impl ParseWithDomainTuple_Domain_Simd128_4fab_Lambda {
 impl ParseWithDomainTuple_Domain_Simd128_Domain_Simd128_Lambda {
     #[inline]
     pub unsafe fn call_09c4(
-        ret: *mut optional_tuple_CopyableAny_CopyableAny,
+        ret: *mut __Cr_optional_695cf<
+            tuple_CopyableAny_CopyableAny,
+            __optional_move_base_tuple_CopyableAny_CopyableAny_0,
+        >,
         this: *const Self,
         I: integral_constant<usize>,
         I_2: integral_constant<usize>,
@@ -7141,7 +7381,7 @@ impl ParseWithDomainTuple_Domain_Simd128_Domain_Simd128_Lambda {
                     Domain::<Simd128>::fuzztest_ParseCorpus_IRObject_ref_const_1f4b2(
                         t_1.p(),
                         get_0_Domain_Simd128_Domain_Simd128_1094((*this).domains),
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_1.live()
@@ -7150,7 +7390,7 @@ impl ParseWithDomainTuple_Domain_Simd128_Domain_Simd128_Lambda {
                     Domain::<Simd128>::fuzztest_ParseCorpus_IRObject_ref_const_1f4b2(
                         t_2.p(),
                         get_1_Domain_Simd128_Domain_Simd128_1094((*this).domains),
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_2.live()
@@ -7166,7 +7406,7 @@ impl internal_ParseWithDomainTuple_Lambda_117_bcab7<AggregateOfImpl_array_i32_4_
         this: *const Self,
         I: integral_constant<usize>,
     ) -> __Cr_optional_695cf<tuple_array_i32_4, __optional_move_base_tuple_array_i32_4_1> {
-        internal_ParseWithDomainTuple_Lambda_call_Lambda_118_4e2fb::<AggregateOfImpl_array_i32_4_0_8b08>::internal_call_T_const_118_da9e9::<__Cr_array_b7f31<i32, 4>>(&internal_ParseWithDomainTuple_Lambda_call_Lambda_118_4e2fb::<AggregateOfImpl_array_i32_4_0_8b08> { _empty: 0, _of: std::marker::PhantomData }, AggregateOfImpl_array_i32_4_0_8b08::internal_ParseCorpus_IRObject_ref_const_0d9b0(__Cr_get_T_1094_2d401::<AggregateOfImpl_array_i32_4_0_8b08>((*this).domains), (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs)).absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize))))
+        internal_ParseWithDomainTuple_Lambda_call_Lambda_118_4e2fb::<AggregateOfImpl_array_i32_4_0_8b08>::internal_call_T_const_118_da9e9::<__Cr_array_b7f31<i32, 4>>(&internal_ParseWithDomainTuple_Lambda_call_Lambda_118_4e2fb::<AggregateOfImpl_array_i32_4_0_8b08> { _empty: 0, _of: std::marker::PhantomData }, AggregateOfImpl_array_i32_4_0_8b08::internal_ParseCorpus_IRObject_ref_const_0d9b0(__Cr_get_T_1094_2d401::<AggregateOfImpl_array_i32_4_0_8b08>((*this).domains), (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs)).absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize))))
     }
 }
 
@@ -7190,7 +7430,7 @@ impl ParseWithDomainTuple_8c7d_Lambda {
                     AggregateOfImpl_array_Simd128_4_f915::internal_ParseCorpus_IRObject_ref_const_7878a(
                         t_1.p(),
                         get_0_5d6d((*this).domains),
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_1.live()
@@ -7199,19 +7439,19 @@ impl ParseWithDomainTuple_8c7d_Lambda {
                     Domain::<FuzzExtMulPairwiseTree>::fuzztest_ParseCorpus_IRObject_ref_const_dac29(
                         t_2.p(),
                         get_1_6af0((*this).domains),
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_2.live()
                 },
                 DomainBase_InRangeImpl_i32_i32::domain_implementor_ParseCorpus_IRObject_ref_const_7e5bb(
                     get_2_a94e((*this).domains) as *const DomainBase_InRangeImpl_i32_i32,
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                         .absl_op_index_usize_const_f35fb(I_3.to_usize::<2>().wrapping_add(*(*this).skip as usize)),
                 ),
                 DomainBase_ArbitraryImpl_bool_bool::domain_implementor_ParseCorpus_IRObject_ref_const_e4cbd(
                     get_3_2d1d((*this).domains) as *const DomainBase_ArbitraryImpl_bool_bool,
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                         .absl_op_index_usize_const_f35fb(I_4.to_usize::<3>().wrapping_add(*(*this).skip as usize)),
                 ),
             );
@@ -7229,7 +7469,7 @@ impl internal_ParseWithDomainTuple_Lambda_117_bcab7<AggregateOfImpl_ModuleGraphS
         {
             rt::temp!(t_1, __Cr_optional_695cf<tuple_fff1, __optional_move_base_4f15>);
             internal_ParseWithDomainTuple_Lambda_call_Lambda_118_4e2fb::<AggregateOfImpl_ModuleGraphSpec_b23a>::call_12cd(ret, &internal_ParseWithDomainTuple_Lambda_call_Lambda_118_4e2fb::<AggregateOfImpl_ModuleGraphSpec_b23a> { _empty: 0, _of: std::marker::PhantomData }, {
-                AggregateOfImpl_ModuleGraphSpec_b23a::internal_ParseCorpus_IRObject_ref_const_8c855(t_1.p(), __Cr_get_T_1094_2d401::<AggregateOfImpl_ModuleGraphSpec_b23a>((*this).domains), (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs)).absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)));
+                AggregateOfImpl_ModuleGraphSpec_b23a::internal_ParseCorpus_IRObject_ref_const_8c855(t_1.p(), __Cr_get_T_1094_2d401::<AggregateOfImpl_ModuleGraphSpec_b23a>((*this).domains), (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs)).absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)));
                 t_1.live()
             });
         }
@@ -7249,7 +7489,7 @@ impl internal_ParseWithDomainTuple_Lambda_117_bcab7<AggregateOfImpl_FieldType_1_
             },
             AggregateOfImpl_FieldType_1_661c::internal_ParseCorpus_IRObject_ref_const_e0dbb(
                 __Cr_get_T_1094_2d401::<AggregateOfImpl_FieldType_1_661c>((*this).domains),
-                (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                     .absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)),
             ),
         )
@@ -7269,7 +7509,7 @@ impl internal_ParseWithDomainTuple_Lambda_117_bcab7<AggregateOfImpl_NumType_1_7a
             },
             AggregateOfImpl_NumType_1_7ad2::internal_ParseCorpus_IRObject_ref_const_f921a(
                 __Cr_get_T_1094_2d401::<AggregateOfImpl_NumType_1_7ad2>((*this).domains),
-                (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                     .absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)),
             ),
         )
@@ -7282,7 +7522,7 @@ impl internal_ParseWithDomainTuple_Lambda_117_bcab7<ArbitraryImpl_bool> {
         this: *const Self,
         I: integral_constant<usize>,
     ) -> optional_tuple_bool {
-        internal_ParseWithDomainTuple_Lambda_call_Lambda_118_4e2fb::<ArbitraryImpl_bool>::internal_call_T_const_118_0dc43::<bool>(&internal_ParseWithDomainTuple_Lambda_call_Lambda_118_4e2fb::<ArbitraryImpl_bool> { _empty: 0, _of: std::marker::PhantomData }, DomainBase_ArbitraryImpl_bool_bool::domain_implementor_ParseCorpus_IRObject_ref_const_e4cbd(__Cr_get_T_1094_2d401::<ArbitraryImpl_bool>((*this).domains) as *const DomainBase_ArbitraryImpl_bool_bool, (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs)).absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize))))
+        internal_ParseWithDomainTuple_Lambda_call_Lambda_118_4e2fb::<ArbitraryImpl_bool>::internal_call_T_const_118_0dc43::<bool>(&internal_ParseWithDomainTuple_Lambda_call_Lambda_118_4e2fb::<ArbitraryImpl_bool> { _empty: 0, _of: std::marker::PhantomData }, DomainBase_ArbitraryImpl_bool_bool::domain_implementor_ParseCorpus_IRObject_ref_const_e4cbd(__Cr_get_T_1094_2d401::<ArbitraryImpl_bool>((*this).domains) as *const DomainBase_ArbitraryImpl_bool_bool, (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs)).absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize))))
     }
 }
 
@@ -7301,7 +7541,7 @@ impl internal_ParseWithDomainTuple_Lambda_117_bcab7<ArbitraryImpl_f64> {
             },
             DomainBase_ArbitraryImpl_f64_f64::domain_implementor_ParseCorpus_IRObject_ref_const_b2e8e(
                 __Cr_get_T_1094_2d401::<ArbitraryImpl_f64>((*this).domains) as *const DomainBase_ArbitraryImpl_f64_f64,
-                (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                     .absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)),
             ),
         )
@@ -7317,7 +7557,7 @@ impl ParseWithDomainTuple_beac_Lambda {
         I_2: integral_constant<usize>,
     ) {
         {
-            rt::temp!(t_1, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_1, optional_string);
             rt::temp!(t_2, __Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>);
             ParseWithDomainTuple_beac_Lambda_call_f9e5_Lambda::call_optional_string_ed7a(
                 ret,
@@ -7326,7 +7566,7 @@ impl ParseWithDomainTuple_beac_Lambda {
                     ContainerOfImplBase_80f1::internal_ParseCorpus_IRObject_ref_const_ba2f3(
                         t_1.p(),
                         get_0_8a2e((*this).domains) as *const ContainerOfImplBase_80f1,
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_1.live()
@@ -7335,7 +7575,7 @@ impl ParseWithDomainTuple_beac_Lambda {
                     Domain::<Value>::fuzztest_ParseCorpus_IRObject_ref_const_dac29(
                         t_2.p(),
                         get_1_898d((*this).domains),
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_2.live()
@@ -7353,7 +7593,7 @@ impl internal_ParseWithDomainTuple_Lambda_117_bcab7<ArbitraryImpl_string> {
         I: integral_constant<usize>,
     ) {
         {
-            rt::temp!(t_1, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_1, optional_string);
             internal_ParseWithDomainTuple_Lambda_call_Lambda_118_4e2fb::<ArbitraryImpl_string>::call_optional_string(
                 ret,
                 &internal_ParseWithDomainTuple_Lambda_call_Lambda_118_4e2fb::<ArbitraryImpl_string> {
@@ -7365,7 +7605,7 @@ impl internal_ParseWithDomainTuple_Lambda_117_bcab7<ArbitraryImpl_string> {
                         t_1.p(),
                         __Cr_get_T_1094_2d401::<ArbitraryImpl_string>((*this).domains)
                             as *const ContainerOfImplBase_80f1,
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_1.live()
@@ -7381,7 +7621,7 @@ impl ParseWithDomainTuple_ArbitraryImpl_u8_2e74_Lambda {
         this: *const Self,
         I: integral_constant<usize>,
         I_2: integral_constant<usize>,
-    ) -> optional_tuple_u8_ElementOfImplCorpusType {
+    ) -> __Cr_optional_695cf<tuple_u8_ElementOfImplCorpusType, __optional_move_base_a7a2> {
         ParseWithDomainTuple_ArbitraryImpl_u8_2e74_Lambda_call_4321_Lambda::call_optional_u8_ca81(
             &ParseWithDomainTuple_ArbitraryImpl_u8_2e74_Lambda_call_4321_Lambda {
                 _empty: 0,
@@ -7389,12 +7629,12 @@ impl ParseWithDomainTuple_ArbitraryImpl_u8_2e74_Lambda {
             },
             DomainBase_ArbitraryImpl_u8_u8::domain_implementor_ParseCorpus_IRObject_ref_const_805f9(
                 get_0_50cd((*this).domains) as *const DomainBase_ArbitraryImpl_u8_u8,
-                (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                     .absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)),
             ),
             ElementOfImpl_EdgeKind::ParseCorpus(
                 get_1_c00a((*this).domains),
-                (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                     .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>().wrapping_add(*(*this).skip as usize)),
             ),
         )
@@ -7407,11 +7647,11 @@ impl internal_ParseWithDomainTuple_Lambda_117_bcab7<ArbitraryImpl<u32>> {
         this: *const Self,
         I: integral_constant<usize>,
     ) -> optional_tuple_u32 {
-        internal_ParseWithDomainTuple_Lambda_call_Lambda_118_4e2fb::<ArbitraryImpl<u32>>::internal_call_T_const_118_0dc43::<u32>(&internal_ParseWithDomainTuple_Lambda_call_Lambda_118_4e2fb::<ArbitraryImpl<u32>> { _empty: 0, _of: std::marker::PhantomData }, DomainBase_ArbitraryImpl_u32_u32::domain_implementor_ParseCorpus_IRObject_ref_const_6687f(__Cr_get_T_1094_2d401::<ArbitraryImpl<u32>>((*this).domains) as *const DomainBase_ArbitraryImpl_u32_u32, (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs)).absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize))))
+        internal_ParseWithDomainTuple_Lambda_call_Lambda_118_4e2fb::<ArbitraryImpl<u32>>::internal_call_T_const_118_0dc43::<u32>(&internal_ParseWithDomainTuple_Lambda_call_Lambda_118_4e2fb::<ArbitraryImpl<u32>> { _empty: 0, _of: std::marker::PhantomData }, DomainBase_ArbitraryImpl_u32_u32::domain_implementor_ParseCorpus_IRObject_ref_const_6687f(__Cr_get_T_1094_2d401::<ArbitraryImpl<u32>>((*this).domains) as *const DomainBase_ArbitraryImpl_u32_u32, (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs)).absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize))))
     }
 }
 
-impl internal_ParseWithDomainTuple_Lambda_117_bcab7<AssociativeContainerOfImpl_map_string_Value_0029> {
+impl ParseWithDomainTuple_41d1_Lambda {
     #[inline]
     pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_117_e3103(
         ret: *mut optional_720b,
@@ -7420,22 +7660,21 @@ impl internal_ParseWithDomainTuple_Lambda_117_bcab7<AssociativeContainerOfImpl_m
     ) {
         {
             rt::temp!(t_1, __Cr_optional_695cf<list_tuple_string_CopyableAny, __optional_move_base_list_tuple_string_CopyableAny_0>);
-            internal_ParseWithDomainTuple_Lambda_call_Lambda_118_4e2fb::<
-                AssociativeContainerOfImpl_map_string_Value_0029,
-            >::internal_call_T_const_118_a90c3::<tuple_string_CopyableAny>(
+            ParseWithDomainTuple_41d1_Lambda_call_integral_constant_usize_0_Lambda::internal_call_T_const_118_a90c3::<
+                tuple_string_CopyableAny,
+            >(
                 ret,
-                &internal_ParseWithDomainTuple_Lambda_call_Lambda_118_4e2fb::<
-                    AssociativeContainerOfImpl_map_string_Value_0029,
-                > {
+                &ParseWithDomainTuple_41d1_Lambda_call_integral_constant_usize_0_Lambda {
                     _empty: 0,
                     _of: std::marker::PhantomData,
                 },
                 {
                     ContainerOfImplBase_7ef9::internal_ParseCorpus_IRObject_ref_const_47558(
                         t_1.p(),
-                        __Cr_get_T_1094_2d401::<AssociativeContainerOfImpl_map_string_Value_0029>((*this).domains)
-                            as *const ContainerOfImplBase_7ef9,
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        __Cr_get_T_1094_2d401::<AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>>(
+                            (*this).domains,
+                        ) as *const ContainerOfImplBase_7ef9,
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_1.live()
@@ -7472,7 +7711,7 @@ impl ParseWithDomainTuple_a4b2_Lambda {
                     ContainerOfImplBase_9389::internal_ParseCorpus_IRObject_ref_const_b5fb0(
                         t_1.p(),
                         get_0_5284((*this).domains) as *const ContainerOfImplBase_9389,
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_1.live()
@@ -7481,7 +7720,7 @@ impl ParseWithDomainTuple_a4b2_Lambda {
                     ContainerOfImplBase_9389::internal_ParseCorpus_IRObject_ref_const_b5fb0(
                         t_2.p(),
                         get_1_c1e8((*this).domains) as *const ContainerOfImplBase_9389,
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_2.live()
@@ -7502,12 +7741,12 @@ impl ParseWithDomainTuple_ff14_Lambda {
             &ParseWithDomainTuple_ff14_Lambda_call_a905_Lambda { _empty: 0, _of: std::marker::PhantomData },
             ElementOfImpl_DriverActionKind::ParseCorpus(
                 get_0_b095((*this).domains),
-                (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                     .absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)),
             ),
             DomainBase_ArbitraryImpl_u8_u8::domain_implementor_ParseCorpus_IRObject_ref_const_805f9(
                 get_1_0723((*this).domains) as *const DomainBase_ArbitraryImpl_u8_u8,
-                (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                     .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>().wrapping_add(*(*this).skip as usize)),
             ),
         )
@@ -7526,17 +7765,17 @@ impl ParseWithDomainTuple_db09_Lambda {
             &ParseWithDomainTuple_db09_Lambda_call_a04d_Lambda { _empty: 0, _of: std::marker::PhantomData },
             ElementOfImpl_ThenSettleKind::ParseCorpus(
                 get_0_53f6((*this).domains),
-                (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                     .absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)),
             ),
             ElementOfImpl_OpKind::ParseCorpus(
                 get_1_6bed((*this).domains),
-                (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                     .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>().wrapping_add(*(*this).skip as usize)),
             ),
             DomainBase_ArbitraryImpl_u8_u8::domain_implementor_ParseCorpus_IRObject_ref_const_805f9(
                 get_2_7695((*this).domains) as *const DomainBase_ArbitraryImpl_u8_u8,
-                (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                     .absl_op_index_usize_const_f35fb(I_3.to_usize::<2>().wrapping_add(*(*this).skip as usize)),
             ),
         )
@@ -7556,35 +7795,35 @@ impl ParseWithDomainTuple_89a2_Lambda {
             &ParseWithDomainTuple_89a2_Lambda_call_8071_Lambda { _empty: 0, _of: std::marker::PhantomData },
             ElementOfImpl_WrapperKind::ParseCorpus(
                 get_0_f8ac((*this).domains),
-                (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                     .absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)),
             ),
             ElementOfImpl_OpKind::ParseCorpus(
                 get_1_3fad((*this).domains),
-                (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                     .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>().wrapping_add(*(*this).skip as usize)),
             ),
             ElementOfImpl_OpKind::ParseCorpus(
                 get_2_c3a2((*this).domains),
-                (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                     .absl_op_index_usize_const_f35fb(I_3.to_usize::<2>().wrapping_add(*(*this).skip as usize)),
             ),
             DomainBase_ArbitraryImpl_u8_u8::domain_implementor_ParseCorpus_IRObject_ref_const_805f9(
                 get_3_c155((*this).domains) as *const DomainBase_ArbitraryImpl_u8_u8,
-                (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                     .absl_op_index_usize_const_f35fb(I_4.to_usize::<3>().wrapping_add(*(*this).skip as usize)),
             ),
         )
     }
 }
 
-impl ParseWithDomainTuple_ElementOfImpl_ValueType_Lambda {
+impl internal_ParseWithDomainTuple_Lambda_117_bcab7<ElementOfImpl<ValueType>> {
     #[inline]
     pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_117_bad8a(
         this: *const Self,
         I: integral_constant<usize>,
     ) -> optional_tuple_ElementOfImplCorpusType {
-        ParseWithDomainTuple_ElementOfImpl_ValueType_Lambda_call_integral_constant_usize_0_Lambda::internal_call_T_const_118_0dc43::<ElementOfImplCorpusType>(&ParseWithDomainTuple_ElementOfImpl_ValueType_Lambda_call_integral_constant_usize_0_Lambda { _empty: 0, _of: std::marker::PhantomData }, ElementOfImpl::<ValueType, vector_ValueType>::ParseCorpus(__Cr_get_T_1094_2d401::<ElementOfImpl<ValueType, vector_ValueType>>((*this).domains), (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs)).absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize))))
+        internal_ParseWithDomainTuple_Lambda_call_Lambda_118_4e2fb::<ElementOfImpl<ValueType>>::internal_call_T_const_118_0dc43::<ElementOfImplCorpusType>(&internal_ParseWithDomainTuple_Lambda_call_Lambda_118_4e2fb::<ElementOfImpl<ValueType>> { _empty: 0, _of: std::marker::PhantomData }, <ElementOfImpl<ValueType>>::ParseCorpus(__Cr_get_T_1094_2d401::<ElementOfImpl<ValueType>>((*this).domains), (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs)).absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize))))
     }
 }
 
@@ -7605,14 +7844,14 @@ impl ParseWithDomainTuple_4a73_Lambda {
                 &ParseWithDomainTuple_4a73_Lambda_call_b0a3_Lambda { _empty: 0, _of: std::marker::PhantomData },
                 ElementOfImpl_WasmOpcode::ParseCorpus(
                     get_0_b09e((*this).domains),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)),
                 ),
                 {
                     Domain::<Float32>::fuzztest_ParseCorpus_IRObject_ref_const_00a25(
                         t_1.p(),
                         get_1_61c8((*this).domains),
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_1.live()
@@ -7621,7 +7860,7 @@ impl ParseWithDomainTuple_4a73_Lambda {
                     Domain::<Float32>::fuzztest_ParseCorpus_IRObject_ref_const_00a25(
                         t_2.p(),
                         get_2_d332((*this).domains),
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I_3.to_usize::<2>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_2.live()
@@ -7646,14 +7885,14 @@ impl ParseWithDomainTuple_fac8_Lambda {
                 &ParseWithDomainTuple_fac8_Lambda_call_4ebb_Lambda { _empty: 0, _of: std::marker::PhantomData },
                 ElementOfImpl_WasmOpcode::ParseCorpus(
                     get_0_61f6((*this).domains),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)),
                 ),
                 {
                     Domain::<Float32>::fuzztest_ParseCorpus_IRObject_ref_const_00a25(
                         t_1.p(),
                         get_1_2199((*this).domains),
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_1.live()
@@ -7680,26 +7919,26 @@ impl ParseWithDomainTuple_dc82_Lambda {
                 &ParseWithDomainTuple_dc82_Lambda_call_fb32_Lambda { _empty: 0, _of: std::marker::PhantomData },
                 ElementOfImpl_WasmOpcode::ParseCorpus(
                     get_0_4cb4((*this).domains),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)),
                 ),
                 {
                     AggregateOfImpl_array_Simd128_3_fe02::internal_ParseCorpus_IRObject_ref_const_4bb40(
                         t_1.p(),
                         get_1_20a1((*this).domains),
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_1.live()
                 },
                 DomainBase_InRangeImpl_i32_i32::domain_implementor_ParseCorpus_IRObject_ref_const_7e5bb(
                     get_2_4561((*this).domains) as *const DomainBase_InRangeImpl_i32_i32,
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                         .absl_op_index_usize_const_f35fb(I_3.to_usize::<2>().wrapping_add(*(*this).skip as usize)),
                 ),
                 DomainBase_ArbitraryImpl_bool_bool::domain_implementor_ParseCorpus_IRObject_ref_const_e4cbd(
                     get_3_ae0a((*this).domains) as *const DomainBase_ArbitraryImpl_bool_bool,
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                         .absl_op_index_usize_const_f35fb(I_4.to_usize::<3>().wrapping_add(*(*this).skip as usize)),
                 ),
             );
@@ -7725,19 +7964,19 @@ impl ParseWithDomainTuple_812e_Lambda {
                 &ParseWithDomainTuple_812e_Lambda_call_0b94_Lambda { _empty: 0, _of: std::marker::PhantomData },
                 ElementOfImpl_WasmOpcode::ParseCorpus(
                     get_0_df2e((*this).domains),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)),
                 ),
                 ElementOfImpl_WasmOpcode::ParseCorpus(
                     get_1_e1f2((*this).domains),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>().wrapping_add(*(*this).skip as usize)),
                 ),
                 {
                     Domain::<Simd128>::fuzztest_ParseCorpus_IRObject_ref_const_1f4b2(
                         t_1.p(),
                         get_2_0b3f((*this).domains),
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I_3.to_usize::<2>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_1.live()
@@ -7746,7 +7985,7 @@ impl ParseWithDomainTuple_812e_Lambda {
                     FilterImpl::<vector_FuzzBinopOp>::ParseCorpus(
                         t_2.p(),
                         get_3_c99d((*this).domains),
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I_4.to_usize::<3>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_2.live()
@@ -7781,66 +8020,66 @@ impl ParseWithDomainTuple_c5f8_Lambda {
                 &ParseWithDomainTuple_c5f8_Lambda_call_b112_Lambda { _empty: 0 },
                 ElementOfImpl_WasmOpcode::ParseCorpus(
                     get_0_0af7((*this).domains),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)),
                 ),
                 ElementOfImpl_WasmOpcode::ParseCorpus(
                     get_1_9afa((*this).domains),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>().wrapping_add(*(*this).skip as usize)),
                 ),
                 ElementOfImpl_WasmOpcode::ParseCorpus(
                     get_2_1312((*this).domains),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                         .absl_op_index_usize_const_f35fb(I_3.to_usize::<2>().wrapping_add(*(*this).skip as usize)),
                 ),
                 {
                     AggregateOfImpl_array_Simd128_4_f915::internal_ParseCorpus_IRObject_ref_const_7878a(
                         t_1.p(),
                         get_3_aaa3((*this).domains),
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I_4.to_usize::<3>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_1.live()
                 },
                 AggregateOfImpl_array_u8_16_0_89f1::ParseCorpus(
                     get_4_831a((*this).domains),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                         .absl_op_index_usize_const_f35fb(I_5.to_usize::<4>().wrapping_add(*(*this).skip as usize)),
                 ),
                 AggregateOfImpl_array_u8_16_0_89f1::ParseCorpus(
                     get_5_82a9((*this).domains),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                         .absl_op_index_usize_const_f35fb(I_6.to_usize::<5>().wrapping_add(*(*this).skip as usize)),
                 ),
                 AggregateOfImpl_array_u8_16_0_89f1::ParseCorpus(
                     get_6_9ded((*this).domains),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                         .absl_op_index_usize_const_f35fb(I_7.to_usize::<6>().wrapping_add(*(*this).skip as usize)),
                 ),
                 AggregateOfImpl_array_u8_16_0_89f1::ParseCorpus(
                     get_7_7e39((*this).domains),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                         .absl_op_index_usize_const_f35fb(I_8.to_usize::<7>().wrapping_add(*(*this).skip as usize)),
                 ),
                 AggregateOfImpl_array_u8_16_0_89f1::ParseCorpus(
                     get_8_9065((*this).domains),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                         .absl_op_index_usize_const_f35fb(I_9.to_usize::<8>().wrapping_add(*(*this).skip as usize)),
                 ),
                 AggregateOfImpl_array_u8_16_0_89f1::ParseCorpus(
                     get_9_81a5((*this).domains),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                         .absl_op_index_usize_const_f35fb(I_10.to_usize::<9>().wrapping_add(*(*this).skip as usize)),
                 ),
                 DomainBase_InRangeImpl_i32_i32::domain_implementor_ParseCorpus_IRObject_ref_const_7e5bb(
                     get_10_d6cb((*this).domains) as *const DomainBase_InRangeImpl_i32_i32,
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                         .absl_op_index_usize_const_f35fb(I_11.to_usize::<10>().wrapping_add(*(*this).skip as usize)),
                 ),
                 DomainBase_ArbitraryImpl_bool_bool::domain_implementor_ParseCorpus_IRObject_ref_const_e4cbd(
                     get_11_334e((*this).domains) as *const DomainBase_ArbitraryImpl_bool_bool,
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                         .absl_op_index_usize_const_f35fb(I_12.to_usize::<11>().wrapping_add(*(*this).skip as usize)),
                 ),
             );
@@ -7864,57 +8103,57 @@ impl ParseWithDomainTuple_f58d_Lambda {
         I_9: integral_constant<usize>,
     ) {
         {
-            rt::temp!(t_1, optional_tuple_CopyableAny_CopyableAny);
+            rt::temp!(t_1, __Cr_optional_695cf<tuple_CopyableAny_CopyableAny, __optional_move_base_tuple_CopyableAny_CopyableAny_0>);
             ParseWithDomainTuple_f58d_Lambda_call_64af_Lambda::call_dc34(
                 ret,
                 &ParseWithDomainTuple_f58d_Lambda_call_64af_Lambda { _empty: 0 },
                 ElementOfImpl_WasmOpcode::ParseCorpus(
                     get_0_9799((*this).domains),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)),
                 ),
                 ElementOfImpl_WasmOpcode::ParseCorpus(
                     get_1_b573((*this).domains),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>().wrapping_add(*(*this).skip as usize)),
                 ),
                 ElementOfImpl_WasmOpcode::ParseCorpus(
                     get_2_e3c6((*this).domains),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                         .absl_op_index_usize_const_f35fb(I_3.to_usize::<2>().wrapping_add(*(*this).skip as usize)),
                 ),
                 ElementOfImpl_WasmOpcode::ParseCorpus(
                     get_3_3721((*this).domains),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                         .absl_op_index_usize_const_f35fb(I_4.to_usize::<3>().wrapping_add(*(*this).skip as usize)),
                 ),
                 {
                     AggregateOfImpl_array_Simd128_2_fa4c::internal_ParseCorpus_IRObject_ref_const_0b920(
                         t_1.p(),
                         get_4_4b1b((*this).domains),
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I_5.to_usize::<4>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_1.live()
                 },
                 OneOfImpl_2538::internal_ParseCorpus_IRObject_ref_const_77229(
                     get_5_81ba((*this).domains),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                         .absl_op_index_usize_const_f35fb(I_6.to_usize::<5>().wrapping_add(*(*this).skip as usize)),
                 ),
                 DomainBase_InRangeImpl_u8_u8::domain_implementor_ParseCorpus_IRObject_ref_const_805f9(
                     get_6_fc7d((*this).domains) as *const DomainBase_InRangeImpl_u8_u8,
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                         .absl_op_index_usize_const_f35fb(I_7.to_usize::<6>().wrapping_add(*(*this).skip as usize)),
                 ),
                 DomainBase_InRangeImpl_i32_i32::domain_implementor_ParseCorpus_IRObject_ref_const_7e5bb(
                     get_7_fa9e((*this).domains) as *const DomainBase_InRangeImpl_i32_i32,
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                         .absl_op_index_usize_const_f35fb(I_8.to_usize::<7>().wrapping_add(*(*this).skip as usize)),
                 ),
                 DomainBase_ArbitraryImpl_bool_bool::domain_implementor_ParseCorpus_IRObject_ref_const_e4cbd(
                     get_8_a351((*this).domains) as *const DomainBase_ArbitraryImpl_bool_bool,
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                         .absl_op_index_usize_const_f35fb(I_9.to_usize::<8>().wrapping_add(*(*this).skip as usize)),
                 ),
             );
@@ -7944,67 +8183,67 @@ impl ParseWithDomainTuple_9a57_Lambda {
             &ParseWithDomainTuple_9a57_Lambda_call_67cc_Lambda { _empty: 0 },
             ElementOfImpl_WasmOpcode::ParseCorpus(
                 get_0_3260((*this).domains),
-                (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                     .absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)),
             ),
             ElementOfImpl_WasmOpcode::ParseCorpus(
                 get_1_ab47((*this).domains),
-                (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                     .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>().wrapping_add(*(*this).skip as usize)),
             ),
             DomainBase_InRangeImpl_u8_u8::domain_implementor_ParseCorpus_IRObject_ref_const_805f9(
                 get_2_ae75((*this).domains) as *const DomainBase_InRangeImpl_u8_u8,
-                (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                     .absl_op_index_usize_const_f35fb(I_3.to_usize::<2>().wrapping_add(*(*this).skip as usize)),
             ),
             DomainBase_InRangeImpl_u8_u8::domain_implementor_ParseCorpus_IRObject_ref_const_805f9(
                 get_3_b773((*this).domains) as *const DomainBase_InRangeImpl_u8_u8,
-                (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                     .absl_op_index_usize_const_f35fb(I_4.to_usize::<3>().wrapping_add(*(*this).skip as usize)),
             ),
             ElementOfImpl_WasmOpcode::ParseCorpus(
                 get_4_3452((*this).domains),
-                (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                     .absl_op_index_usize_const_f35fb(I_5.to_usize::<4>().wrapping_add(*(*this).skip as usize)),
             ),
             ElementOfImpl_WasmOpcode::ParseCorpus(
                 get_5_cf17((*this).domains),
-                (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                     .absl_op_index_usize_const_f35fb(I_6.to_usize::<5>().wrapping_add(*(*this).skip as usize)),
             ),
             DomainBase_InRangeImpl_u8_u8::domain_implementor_ParseCorpus_IRObject_ref_const_805f9(
                 get_6_da95((*this).domains) as *const DomainBase_InRangeImpl_u8_u8,
-                (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                     .absl_op_index_usize_const_f35fb(I_7.to_usize::<6>().wrapping_add(*(*this).skip as usize)),
             ),
             DomainBase_InRangeImpl_u8_u8::domain_implementor_ParseCorpus_IRObject_ref_const_805f9(
                 get_7_b030((*this).domains) as *const DomainBase_InRangeImpl_u8_u8,
-                (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                     .absl_op_index_usize_const_f35fb(I_8.to_usize::<7>().wrapping_add(*(*this).skip as usize)),
             ),
             ElementOfImpl_WasmOpcode::ParseCorpus(
                 get_8_2551((*this).domains),
-                (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                     .absl_op_index_usize_const_f35fb(I_9.to_usize::<8>().wrapping_add(*(*this).skip as usize)),
             ),
             DomainBase_InRangeImpl_u8_u8::domain_implementor_ParseCorpus_IRObject_ref_const_805f9(
                 get_9_2ea2((*this).domains) as *const DomainBase_InRangeImpl_u8_u8,
-                (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                     .absl_op_index_usize_const_f35fb(I_10.to_usize::<9>().wrapping_add(*(*this).skip as usize)),
             ),
             DomainBase_ArbitraryImpl_bool_bool::domain_implementor_ParseCorpus_IRObject_ref_const_e4cbd(
                 get_10_8879((*this).domains) as *const DomainBase_ArbitraryImpl_bool_bool,
-                (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                     .absl_op_index_usize_const_f35fb(I_11.to_usize::<10>().wrapping_add(*(*this).skip as usize)),
             ),
             ElementOfImpl_WasmOpcode::ParseCorpus(
                 get_11_4729((*this).domains),
-                (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                     .absl_op_index_usize_const_f35fb(I_12.to_usize::<11>().wrapping_add(*(*this).skip as usize)),
             ),
             DomainBase_ArbitraryImpl_bool_bool::domain_implementor_ParseCorpus_IRObject_ref_const_e4cbd(
                 get_12_f33a((*this).domains) as *const DomainBase_ArbitraryImpl_bool_bool,
-                (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                     .absl_op_index_usize_const_f35fb(I_13.to_usize::<12>().wrapping_add(*(*this).skip as usize)),
             ),
         )
@@ -8026,7 +8265,7 @@ impl internal_ParseWithDomainTuple_Lambda_117_bcab7<InRangeImpl<i8>> {
             },
             DomainBase_InRangeImpl_i8_i8::domain_implementor_ParseCorpus_IRObject_ref_const_6f761(
                 __Cr_get_T_1094_2d401::<InRangeImpl<i8>>((*this).domains) as *const DomainBase_InRangeImpl_i8_i8,
-                (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                     .absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)),
             ),
         )
@@ -8048,17 +8287,17 @@ impl ParseWithDomainTuple_InRangeImpl_i32_8f61_Lambda {
             },
             DomainBase_InRangeImpl_i32_i32::domain_implementor_ParseCorpus_IRObject_ref_const_7e5bb(
                 get_0_e134((*this).domains) as *const DomainBase_InRangeImpl_i32_i32,
-                (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                     .absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)),
             ),
             DomainBase_InRangeImpl_i32_i32::domain_implementor_ParseCorpus_IRObject_ref_const_7e5bb(
                 get_1_fd32((*this).domains) as *const DomainBase_InRangeImpl_i32_i32,
-                (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                     .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>().wrapping_add(*(*this).skip as usize)),
             ),
             MapImpl_Lambda_InRangeImpl_i32::internal_ParseCorpus_IRObject_ref_const_dbd96(
                 get_2_a49b((*this).domains),
-                (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                     .absl_op_index_usize_const_f35fb(I_3.to_usize::<2>().wrapping_add(*(*this).skip as usize)),
             ),
         )
@@ -8080,7 +8319,7 @@ impl internal_ParseWithDomainTuple_Lambda_117_bcab7<InRangeImpl<i32>> {
             },
             DomainBase_InRangeImpl_i32_i32::domain_implementor_ParseCorpus_IRObject_ref_const_7e5bb(
                 __Cr_get_T_1094_2d401::<InRangeImpl<i32>>((*this).domains) as *const DomainBase_InRangeImpl_i32_i32,
-                (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                     .absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)),
             ),
         )
@@ -8097,7 +8336,7 @@ impl internal_ParseWithDomainTuple_Lambda_117_bcab7<MapImpl_fn_Domain_Value> {
         {
             rt::temp!(t_1, optional_tuple_CopyableAny);
             internal_ParseWithDomainTuple_Lambda_call_Lambda_118_4e2fb::<MapImpl_fn_Domain_Value>::call_optional_tuple_CopyableAny(ret, &internal_ParseWithDomainTuple_Lambda_call_Lambda_118_4e2fb::<MapImpl_fn_Domain_Value> { _empty: 0, _of: std::marker::PhantomData }, {
-                MapImpl_fn_Domain_Value::internal_ParseCorpus_IRObject_ref_const_18360(t_1.p(), __Cr_get_T_1094_2d401::<MapImpl_fn_Domain_Value>((*this).domains), (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs)).absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)));
+                MapImpl_fn_Domain_Value::internal_ParseCorpus_IRObject_ref_const_18360(t_1.p(), __Cr_get_T_1094_2d401::<MapImpl_fn_Domain_Value>((*this).domains), (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs)).absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)));
                 t_1.live()
             });
         }
@@ -8119,7 +8358,7 @@ impl internal_ParseWithDomainTuple_Lambda_117_bcab7<OneOfImpl_9ab7> {
             },
             OneOfImpl_9ab7::internal_ParseCorpus_IRObject_ref_const_5ce3e(
                 __Cr_get_T_1094_2d401::<OneOfImpl_9ab7>((*this).domains),
-                (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                     .absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)),
             ),
         )
@@ -8132,7 +8371,7 @@ impl internal_ParseWithDomainTuple_Lambda_117_bcab7<OneOfImpl_InRangeImpl_i8_Ele
         this: *const Self,
         I: integral_constant<usize>,
     ) -> optional_f4fa {
-        internal_ParseWithDomainTuple_Lambda_call_Lambda_118_4e2fb::<OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8>::internal_call_T_const_118_da9e9::<variant_i8_ElementOfImplCorpusType>(&internal_ParseWithDomainTuple_Lambda_call_Lambda_118_4e2fb::<OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8> { _empty: 0, _of: std::marker::PhantomData }, OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8::internal_ParseCorpus_IRObject_ref_const_90869(__Cr_get_T_1094_2d401::<OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8>((*this).domains), (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs)).absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize))))
+        internal_ParseWithDomainTuple_Lambda_call_Lambda_118_4e2fb::<OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8>::internal_call_T_const_118_da9e9::<variant_i8_ElementOfImplCorpusType>(&internal_ParseWithDomainTuple_Lambda_call_Lambda_118_4e2fb::<OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8> { _empty: 0, _of: std::marker::PhantomData }, OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8::internal_ParseCorpus_IRObject_ref_const_90869(__Cr_get_T_1094_2d401::<OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8>((*this).domains), (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs)).absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize))))
     }
 }
 
@@ -8150,12 +8389,12 @@ impl ParseWithDomainTuple_309b_Lambda {
             },
             OneOfImpl_a0e3::internal_ParseCorpus_IRObject_ref_const_c2085(
                 get_0_b11b((*this).domains),
-                (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                     .absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)),
             ),
             DomainBase_ArbitraryImpl_bool_bool::domain_implementor_ParseCorpus_IRObject_ref_const_e4cbd(
                 get_1_ee9c((*this).domains) as *const DomainBase_ArbitraryImpl_bool_bool,
-                (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                     .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>().wrapping_add(*(*this).skip as usize)),
             ),
         )
@@ -8186,7 +8425,7 @@ impl internal_ParseWithDomainTuple_Lambda_117_bcab7<SequenceContainerOfImpl_vect
                         t_1.p(),
                         __Cr_get_T_1094_2d401::<SequenceContainerOfImpl_vector_Value_Domain_Value>((*this).domains)
                             as *const ContainerOfImplBase_69ee,
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_1.live()
@@ -8217,31 +8456,31 @@ impl ParseWithDomainTuple_40b7_Lambda {
                     ContainerOfImplBase_89a0::internal_ParseCorpus_IRObject_ref_const_ccaa3(
                         t_1.p(),
                         get_0_25bd((*this).domains) as *const ContainerOfImplBase_89a0,
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_1.live()
                 },
                 ElementOfImpl::<DefaultExportKind, vector_JsType>::ParseCorpus(
                     get_1_19e0((*this).domains),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>().wrapping_add(*(*this).skip as usize)),
                 ),
                 DomainBase_InRangeImpl_u8_u8::domain_implementor_ParseCorpus_IRObject_ref_const_805f9(
                     get_2_39d7((*this).domains) as *const DomainBase_InRangeImpl_u8_u8,
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                         .absl_op_index_usize_const_f35fb(I_3.to_usize::<2>().wrapping_add(*(*this).skip as usize)),
                 ),
                 AggregateOfImpl_ThenExportSpec_1_e32b::internal_ParseCorpus_IRObject_ref_const_3ddd1(
                     get_3_a970((*this).domains),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                         .absl_op_index_usize_const_f35fb(I_4.to_usize::<3>().wrapping_add(*(*this).skip as usize)),
                 ),
                 {
                     ContainerOfImplBase_72c1::internal_ParseCorpus_IRObject_ref_const_0d3cd(
                         t_2.p(),
                         get_4_285a((*this).domains) as *const ContainerOfImplBase_72c1,
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I_5.to_usize::<4>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_2.live()
@@ -8271,7 +8510,7 @@ impl ParseWithDomainTuple_9d5f_Lambda {
                     ContainerOfImplBase_db18::internal_ParseCorpus_IRObject_ref_const_89ea7(
                         t_1.p(),
                         get_0_ee87((*this).domains) as *const ContainerOfImplBase_db18,
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_1.live()
@@ -8280,7 +8519,7 @@ impl ParseWithDomainTuple_9d5f_Lambda {
                     ContainerOfImplBase_eb73::internal_ParseCorpus_IRObject_ref_const_35ec5(
                         t_2.p(),
                         get_1_b668((*this).domains) as *const ContainerOfImplBase_eb73,
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_2.live()
@@ -8289,7 +8528,7 @@ impl ParseWithDomainTuple_9d5f_Lambda {
                     ContainerOfImplBase_2a4c::internal_ParseCorpus_IRObject_ref_const_de5fb(
                         t_3.p(),
                         get_2_a6d9((*this).domains) as *const ContainerOfImplBase_2a4c,
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I_3.to_usize::<2>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_3.live()
@@ -8309,7 +8548,7 @@ impl internal_ParseWithDomainTuple_Lambda_117_bcab7<SequenceContainerOfImpl_vect
         {
             rt::temp!(t_1, __Cr_optional_695cf<list_c801, __optional_move_base_6a5a>);
             internal_ParseWithDomainTuple_Lambda_call_Lambda_118_4e2fb::<SequenceContainerOfImpl_vector_FieldType_ad7d>::internal_call_T_const_118_a90c3::<tuple_f893>(ret, &internal_ParseWithDomainTuple_Lambda_call_Lambda_118_4e2fb::<SequenceContainerOfImpl_vector_FieldType_ad7d> { _empty: 0, _of: std::marker::PhantomData }, {
-                ContainerOfImplBase_806d::internal_ParseCorpus_IRObject_ref_const_3329f(t_1.p(), __Cr_get_T_1094_2d401::<SequenceContainerOfImpl_vector_FieldType_ad7d>((*this).domains) as *const ContainerOfImplBase_806d, (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs)).absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)));
+                ContainerOfImplBase_806d::internal_ParseCorpus_IRObject_ref_const_3329f(t_1.p(), __Cr_get_T_1094_2d401::<SequenceContainerOfImpl_vector_FieldType_ad7d>((*this).domains) as *const ContainerOfImplBase_806d, (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs)).absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)));
                 t_1.live()
             });
         }
@@ -8340,7 +8579,7 @@ impl internal_ParseWithDomainTuple_Lambda_117_bcab7<SequenceContainerOfImpl_vect
                         t_1.p(),
                         __Cr_get_T_1094_2d401::<SequenceContainerOfImpl_vector_Module_Domain_Module>((*this).domains)
                             as *const ContainerOfImplBase_4c63,
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_1.live()
@@ -8370,7 +8609,7 @@ impl internal_ParseWithDomainTuple_Lambda_117_bcab7<SequenceContainerOfImpl_6df2
                         t_1.p(),
                         __Cr_get_T_1094_2d401::<SequenceContainerOfImpl_6df2>((*this).domains)
                             as *const ContainerOfImplBase_7eda,
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_1.live()
@@ -8397,14 +8636,14 @@ impl ParseWithDomainTuple_080f_Lambda {
                     ContainerOfImplBase_3ae1::internal_ParseCorpus_IRObject_ref_const_d15da(
                         t_1.p(),
                         get_0_f986((*this).domains) as *const ContainerOfImplBase_3ae1,
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_1.live()
                 },
                 ElementOfImpl::<bool, vector_bool>::ParseCorpus(
                     get_1_899d((*this).domains),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>().wrapping_add(*(*this).skip as usize)),
                 ),
             );
@@ -8439,7 +8678,7 @@ impl ParseWithDomainTuple_4219_Lambda {
                     ContainerOfImplBase_3040::internal_ParseCorpus_IRObject_ref_const_1ab41(
                         t_1.p(),
                         get_0_6e4e((*this).domains) as *const ContainerOfImplBase_3040,
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_1.live()
@@ -8448,7 +8687,7 @@ impl ParseWithDomainTuple_4219_Lambda {
                     ContainerOfImplBase_3040::internal_ParseCorpus_IRObject_ref_const_1ab41(
                         t_2.p(),
                         get_1_449c((*this).domains) as *const ContainerOfImplBase_3040,
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_2.live()
@@ -8470,17 +8709,17 @@ impl ParseWithDomainTuple_78c5_Lambda {
             &ParseWithDomainTuple_78c5_Lambda_call_3452_Lambda { _empty: 0, _of: std::marker::PhantomData },
             VariantOfImpl_53a7::internal_ParseCorpus_IRObject_ref_const_ffe23(
                 get_0_1319((*this).domains),
-                (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                     .absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)),
             ),
             ElementOfImpl_SharedFlag::ParseCorpus(
                 get_1_6275((*this).domains),
-                (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                     .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>().wrapping_add(*(*this).skip as usize)),
             ),
-            ElementOfImpl::<Nullability, vector_Nullability>::ParseCorpus(
+            <ElementOfImpl<Nullability>>::ParseCorpus(
                 get_2_8a2d((*this).domains),
-                (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                     .absl_op_index_usize_const_f35fb(I_3.to_usize::<2>().wrapping_add(*(*this).skip as usize)),
             ),
         )
@@ -8505,19 +8744,19 @@ impl ParseWithDomainTuple_73e0_Lambda {
                     VariantOfImpl_fd79::ParseCorpus(
                         t_1.p(),
                         get_0_7aeb((*this).domains),
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_1.live()
                 },
                 DomainBase_ArbitraryImpl_bool_bool::domain_implementor_ParseCorpus_IRObject_ref_const_e4cbd(
                     get_1_5fd1((*this).domains) as *const DomainBase_ArbitraryImpl_bool_bool,
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>().wrapping_add(*(*this).skip as usize)),
                 ),
                 OneOfImpl_bebd::internal_ParseCorpus_IRObject_ref_const_5cbc7(
                     get_2_fa6f((*this).domains),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                         .absl_op_index_usize_const_f35fb(I_3.to_usize::<2>().wrapping_add(*(*this).skip as usize)),
                 ),
             );
@@ -8538,7 +8777,7 @@ impl internal_ParseWithDomainTuple_Lambda_117_bcab7<VariantOfImpl_8c94> {
             },
             VariantOfImpl_8c94::internal_ParseCorpus_IRObject_ref_const_68bf3(
                 __Cr_get_T_1094_2d401::<VariantOfImpl_8c94>((*this).domains),
-                (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                     .absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)),
             ),
         )
@@ -8565,16 +8804,16 @@ impl ParseWithDomainTuple_36ae_Lambda {
                     InGrammarImpl_PatternNode::ParseCorpus(
                         t_1.p(),
                         get_0_7066((*this).domains),
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_1.live()
                 },
                 {
-                    Domain_Flags::fuzztest_ParseCorpus_IRObject_ref_const_dac29(
+                    Domain::<Flags<i32>>::fuzztest_ParseCorpus_IRObject_ref_const_dac29(
                         t_2.p(),
                         get_1_bdd0((*this).domains),
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_2.live()
@@ -8583,7 +8822,7 @@ impl ParseWithDomainTuple_36ae_Lambda {
                     Domain::<vector_JsType>::fuzztest_ParseCorpus_IRObject_ref_const_dac29(
                         t_3.p(),
                         get_2_0859((*this).domains),
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I_3.to_usize::<2>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_3.live()
@@ -8613,16 +8852,16 @@ impl ParseWithDomainTuple_6d3d_Lambda {
                     InGrammarImpl_PatternNode::ParseCorpus(
                         t_1.p(),
                         get_0_bea3((*this).domains),
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I.to_usize::<0>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_1.live()
                 },
                 {
-                    Domain_Flags::fuzztest_ParseCorpus_IRObject_ref_const_dac29(
+                    Domain::<Flags<i32>>::fuzztest_ParseCorpus_IRObject_ref_const_dac29(
                         t_2.p(),
                         get_1_61b6((*this).domains),
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_2.live()
@@ -8631,7 +8870,7 @@ impl ParseWithDomainTuple_6d3d_Lambda {
                     Domain::<vector_u16>::fuzztest_ParseCorpus_IRObject_ref_const_dac29(
                         t_3.p(),
                         get_2_9ead((*this).domains),
-                        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).subs))
+                        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).subs))
                             .absl_op_index_usize_const_f35fb(I_3.to_usize::<2>().wrapping_add(*(*this).skip as usize)),
                     );
                     t_3.live()
@@ -8651,7 +8890,7 @@ pub struct internal_ParseWithDomainTuple_Lambda_call_Lambda_118_7a351<Domain0, D
 pub type ParseWithDomainTuple_78c5_Lambda_call_3452_Lambda = internal_ParseWithDomainTuple_Lambda_call_Lambda_118_7a351<
     VariantOfImpl_53a7,
     ElementOfImpl_SharedFlag,
-    ElementOfImpl<Nullability, vector_Nullability>,
+    ElementOfImpl<Nullability>,
 >;
 
 #[repr(C)]
@@ -8744,6 +8983,11 @@ pub type ParseWithDomainTuple_89a2_Lambda_call_8071_Lambda = internal_ParseWithD
     ArbitraryImpl<u8>,
 >;
 
+pub type ParseWithDomainTuple_41d1_Lambda_call_integral_constant_usize_0_Lambda =
+    internal_ParseWithDomainTuple_Lambda_call_Lambda_118_4e2fb<
+        AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>,
+    >;
+
 pub type ParseWithDomainTuple_db09_Lambda_call_a04d_Lambda = internal_ParseWithDomainTuple_Lambda_call_Lambda_118_7a351<
     ElementOfImpl_ThenSettleKind,
     ElementOfImpl_OpKind,
@@ -8775,21 +9019,18 @@ pub type ParseWithDomainTuple_080f_Lambda_call_72eb_Lambda = internal_ParseWithD
 
 pub type ParseWithDomainTuple_36ae_Lambda_call_c74f_Lambda = internal_ParseWithDomainTuple_Lambda_call_Lambda_118_7a351<
     InGrammarImpl_PatternNode,
-    Domain_Flags,
+    Domain<Flags<i32>>,
     Domain<vector_JsType>,
 >;
 
 pub type ParseWithDomainTuple_6d3d_Lambda_call_012f_Lambda = internal_ParseWithDomainTuple_Lambda_call_Lambda_118_7a351<
     InGrammarImpl_PatternNode,
-    Domain_Flags,
+    Domain<Flags<i32>>,
     Domain<vector_u16>,
 >;
 
 pub type ParseWithDomainTuple_ff14_Lambda_call_a905_Lambda =
     internal_ParseWithDomainTuple_Lambda_call_Lambda_118_a0849<ElementOfImpl_DriverActionKind, ArbitraryImpl<u8>>;
-
-pub type ParseWithDomainTuple_ElementOfImpl_ValueType_Lambda_call_integral_constant_usize_0_Lambda =
-    internal_ParseWithDomainTuple_Lambda_call_Lambda_118_4e2fb<ElementOfImpl<ValueType, vector_ValueType>>;
 
 pub type ParseWithDomainTuple_Domain_Simd128_4fab_Lambda_call_8a6b_Lambda =
     internal_ParseWithDomainTuple_Lambda_call_Lambda_118_7a351<Domain<Simd128>, Domain<Simd128>, Domain<Simd128>>;
@@ -8860,7 +9101,10 @@ impl ParseWithDomainTuple_Domain_Simd128_4fab_Lambda_call_8a6b_Lambda {
 impl ParseWithDomainTuple_Domain_Simd128_Domain_Simd128_Lambda_call_09c4_Lambda {
     #[inline]
     pub unsafe fn call_e024(
-        ret: *mut optional_tuple_CopyableAny_CopyableAny,
+        ret: *mut __Cr_optional_695cf<
+            tuple_CopyableAny_CopyableAny,
+            __optional_move_base_tuple_CopyableAny_CopyableAny_0,
+        >,
         this: *const Self,
         opts: *mut __Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>,
         opts_2: *mut __Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>,
@@ -8871,21 +9115,9 @@ impl ParseWithDomainTuple_Domain_Simd128_Domain_Simd128_Lambda_call_09c4_Lambda 
                     opts_2,
                 )
             {
-                optional_tuple_CopyableAny_CopyableAny::__Cr_new_nullopt_t_77985(nullopt)
+                __Cr_optional_695cf::<tuple_CopyableAny_CopyableAny, __optional_move_base_tuple_CopyableAny_CopyableAny_0>::__Cr_new_nullopt_t_77985(nullopt)
             } else {
-                optional_tuple_CopyableAny_CopyableAny::new_tuple_CopyableAny_CopyableAny_0(
-                    &mut rt::scoped(
-                        __Cr_tuple_273e7::<CopyableAny, CopyableAny, __tuple_impl_d752>::new_CopyableAny_CopyableAny_0(
-                            __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::__Cr_op_deref_a3bed(
-                                opts,
-                            ),
-                            __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::__Cr_op_deref_a3bed(
-                                opts_2,
-                            ),
-                        ),
-                    )
-                    .0,
-                )
+                __Cr_optional_695cf::<tuple_CopyableAny_CopyableAny, __optional_move_base_tuple_CopyableAny_CopyableAny_0>::new_tuple_CopyableAny_CopyableAny_0(&mut rt::scoped(tuple_CopyableAny_CopyableAny::new_CopyableAny_CopyableAny_0(__Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::__Cr_op_deref_a3bed(opts), __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::__Cr_op_deref_a3bed(opts_2))).0)
             }
         };
     }
@@ -9105,12 +9337,12 @@ impl ParseWithDomainTuple_beac_Lambda_call_f9e5_Lambda {
     pub unsafe fn call_optional_string_ed7a(
         ret: *mut __Cr_optional_695cf<tuple_string_CopyableAny, __optional_move_base_tuple_string_CopyableAny_0>,
         this: *const Self,
-        opts: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+        opts: *mut optional_string,
         opts_2: *mut __Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>,
     ) {
         {
             rt::temp!(t_1, tuple_string_CopyableAny);
-            if !__Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(opts)
+            if !optional_string::__Cr_to_bool_const_a5a8d(opts)
                 || !__Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::__Cr_to_bool_const_a5a8d(
                     opts_2,
                 )
@@ -9119,7 +9351,7 @@ impl ParseWithDomainTuple_beac_Lambda_call_f9e5_Lambda {
             } else {
                 tuple_string_CopyableAny::ctor_string_CopyableAny_0(
                     t_1.p(),
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_a3bed(opts),
+                    optional_string::__Cr_op_deref_a3bed(opts),
                     __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::__Cr_op_deref_a3bed(opts_2),
                 );
                 __Cr_optional_695cf::<tuple_string_CopyableAny, __optional_move_base_tuple_string_CopyableAny_0>::ctor_tuple_string_CopyableAny_0(ret, t_1.live());
@@ -9130,19 +9362,15 @@ impl ParseWithDomainTuple_beac_Lambda_call_f9e5_Lambda {
 
 impl internal_ParseWithDomainTuple_Lambda_call_Lambda_118_4e2fb<ArbitraryImpl_string> {
     #[inline]
-    pub unsafe fn call_optional_string(
-        ret: *mut optional_tuple_string,
-        this: *const Self,
-        opts: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
-    ) {
+    pub unsafe fn call_optional_string(ret: *mut optional_tuple_string, this: *const Self, opts: *mut optional_string) {
         {
-            rt::temp!(t_1, __Cr_tuple_39ed7<string>);
-            if !__Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(opts) {
+            rt::temp!(t_1, __Cr_tuple_39ed7<basic_string<i8>>);
+            if !optional_string::__Cr_to_bool_const_a5a8d(opts) {
                 *ret = optional_tuple_string::__Cr_new_nullopt_t_77985(nullopt);
             } else {
-                __Cr_tuple_39ed7::<string>::ctor_string_0(
+                __Cr_tuple_39ed7::<basic_string<i8>>::ctor_string_0(
                     t_1.p(),
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_a3bed(opts),
+                    optional_string::__Cr_op_deref_a3bed(opts),
                 );
                 optional_tuple_string::ctor_tuple_string_0(ret, t_1.live());
             }
@@ -9156,18 +9384,18 @@ impl ParseWithDomainTuple_ArbitraryImpl_u8_2e74_Lambda_call_4321_Lambda {
         this: *const Self,
         mut opts: __Cr_optional_15d95<u8>,
         mut opts_2: __Cr_optional_15d95<usize>,
-    ) -> optional_tuple_u8_ElementOfImplCorpusType {
+    ) -> __Cr_optional_695cf<tuple_u8_ElementOfImplCorpusType, __optional_move_base_a7a2> {
         if !opts.__Cr_to_bool_const_b2e93() || !opts_2.__Cr_to_bool_const_b2e93() {
-            optional_tuple_u8_ElementOfImplCorpusType::__Cr_new_nullopt_t_5c5bd(nullopt)
+            __Cr_optional_695cf::<tuple_u8_ElementOfImplCorpusType, __optional_move_base_a7a2>::__Cr_new_nullopt_t_5c5bd(
+                nullopt,
+            )
         } else {
-            optional_tuple_u8_ElementOfImplCorpusType::__Cr_new_T_389_979e9(__Cr_tuple_273e7::<
-                u8,
-                ElementOfImplCorpusType,
-                __tuple_impl_2842,
-            >::new_u8_ElementOfImplCorpusType_0(
-                *__Cr_optional_15d95::<u8>::__Cr_op_deref_cb595(&raw mut opts),
-                *__Cr_optional_15d95::<usize>::__Cr_op_deref_cb595(&raw mut opts_2),
-            ))
+            __Cr_optional_695cf::<tuple_u8_ElementOfImplCorpusType, __optional_move_base_a7a2>::__Cr_new_T_389_979e9(
+                tuple_u8_ElementOfImplCorpusType::new_u8_ElementOfImplCorpusType_0(
+                    *__Cr_optional_15d95::<u8>::__Cr_op_deref_cb595(&raw mut opts),
+                    *__Cr_optional_15d95::<usize>::__Cr_op_deref_cb595(&raw mut opts_2),
+                ),
+            )
         }
     }
 }
@@ -9410,39 +9638,18 @@ impl ParseWithDomainTuple_f58d_Lambda_call_64af_Lambda {
         mut opts_2: __Cr_optional_15d95<usize>,
         mut opts_3: __Cr_optional_15d95<usize>,
         mut opts_4: __Cr_optional_15d95<usize>,
-        opts_5: *mut optional_tuple_CopyableAny_CopyableAny,
-        mut opts_6: optional_a58a,
+        opts_5: *mut __Cr_optional_695cf<
+            tuple_CopyableAny_CopyableAny,
+            __optional_move_base_tuple_CopyableAny_CopyableAny_0,
+        >,
+        mut opts_6: __Cr_optional_15d95<variant_ElementOfImplCorpusType_i32>,
         mut opts_7: __Cr_optional_15d95<u8>,
         mut opts_8: __Cr_optional_15d95<i32>,
         mut opts_9: __Cr_optional_15d95<bool>,
     ) {
         *ret = {
-            if !opts.__Cr_to_bool_const_b2e93()
-                || (!opts_2.__Cr_to_bool_const_b2e93()
-                    || (!opts_3.__Cr_to_bool_const_b2e93()
-                        || (!opts_4.__Cr_to_bool_const_b2e93()
-                            || (!optional_tuple_CopyableAny_CopyableAny::__Cr_to_bool_const_a5a8d(opts_5)
-                                || (!optional_a58a::__Cr_to_bool_const_7821f(&raw const opts_6)
-                                    || (!opts_7.__Cr_to_bool_const_b2e93()
-                                        || (!opts_8.__Cr_to_bool_const_b2e93()
-                                            || !opts_9.__Cr_to_bool_const_b2e93())))))))
-            {
-                __Cr_optional_695cf::<tuple_5abf, __optional_move_base_97d7>::__Cr_new_nullopt_t_77985(nullopt)
-            } else {
-                __Cr_optional_695cf::<tuple_5abf, __optional_move_base_97d7>::new_873d(
-                    &mut rt::scoped(tuple_5abf::new_2ade(
-                        *__Cr_optional_15d95::<usize>::__Cr_op_deref_cb595(&raw mut opts),
-                        *__Cr_optional_15d95::<usize>::__Cr_op_deref_cb595(&raw mut opts_2),
-                        *__Cr_optional_15d95::<usize>::__Cr_op_deref_cb595(&raw mut opts_3),
-                        *__Cr_optional_15d95::<usize>::__Cr_op_deref_cb595(&raw mut opts_4),
-                        optional_tuple_CopyableAny_CopyableAny::__Cr_op_deref_a3bed(opts_5),
-                        optional_a58a::__Cr_op_deref_de791(&raw mut opts_6),
-                        __Cr_optional_15d95::<u8>::__Cr_op_deref_cb595(&raw mut opts_7),
-                        __Cr_optional_15d95::<i32>::__Cr_op_deref_cb595(&raw mut opts_8),
-                        __Cr_optional_15d95::<bool>::__Cr_op_deref_cb595(&raw mut opts_9),
-                    ))
-                    .0,
-                )
+            if !opts.__Cr_to_bool_const_b2e93() || (!opts_2.__Cr_to_bool_const_b2e93() || (!opts_3.__Cr_to_bool_const_b2e93() || (!opts_4.__Cr_to_bool_const_b2e93() || (!__Cr_optional_695cf::<tuple_CopyableAny_CopyableAny, __optional_move_base_tuple_CopyableAny_CopyableAny_0>::__Cr_to_bool_const_a5a8d(opts_5) || (!__Cr_optional_15d95::<variant_ElementOfImplCorpusType_i32>::__Cr_to_bool_const_7821f(&raw const opts_6) || (!opts_7.__Cr_to_bool_const_b2e93() || (!opts_8.__Cr_to_bool_const_b2e93() || !opts_9.__Cr_to_bool_const_b2e93()))))))) { __Cr_optional_695cf::<tuple_5abf, __optional_move_base_97d7>::__Cr_new_nullopt_t_77985(nullopt) } else {
+                __Cr_optional_695cf::<tuple_5abf, __optional_move_base_97d7>::new_873d(&mut rt::scoped(tuple_5abf::new_2ade(*__Cr_optional_15d95::<usize>::__Cr_op_deref_cb595(&raw mut opts), *__Cr_optional_15d95::<usize>::__Cr_op_deref_cb595(&raw mut opts_2), *__Cr_optional_15d95::<usize>::__Cr_op_deref_cb595(&raw mut opts_3), *__Cr_optional_15d95::<usize>::__Cr_op_deref_cb595(&raw mut opts_4), __Cr_optional_695cf::<tuple_CopyableAny_CopyableAny, __optional_move_base_tuple_CopyableAny_CopyableAny_0>::__Cr_op_deref_a3bed(opts_5), __Cr_optional_15d95::<variant_ElementOfImplCorpusType_i32>::__Cr_op_deref_de791(&raw mut opts_6), __Cr_optional_15d95::<u8>::__Cr_op_deref_cb595(&raw mut opts_7), __Cr_optional_15d95::<i32>::__Cr_op_deref_cb595(&raw mut opts_8), __Cr_optional_15d95::<bool>::__Cr_op_deref_cb595(&raw mut opts_9))).0)
             }
         };
     }
@@ -9765,7 +9972,7 @@ impl internal_ParseWithDomainTuple_Lambda_call_Lambda_118_4e2fb<VariantOfImpl_8c
 impl<T: Copy>
     internal_ParseWithDomainTuple_Lambda_call_Lambda_118_7a351<
         InGrammarImpl_PatternNode,
-        Domain_Flags,
+        Domain<Flags<i32>>,
         Domain<__Cr_vector_a38e9<T, allocator<T>>>,
     >
 {

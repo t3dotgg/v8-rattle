@@ -35,7 +35,7 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__mutex::mutex::mutex;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::mutex::scoped_lock_mutex;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::x86_64_linux_gnu::bits::unistd::readlink;
 use crate::src::libplatform::default_platform::NewDefaultPlatform;
@@ -49,29 +49,29 @@ pub static g_initialized: rt::Global<bool> = rt::Global::new(false);
 
 pub static g_init_mutex: rt::Global<mutex> = rt::Global::zeroed();
 
-pub unsafe fn ExecutablePath(ret: *mut string) {
+pub unsafe fn ExecutablePath(ret: *mut basic_string<i8>) {
     rt::local!(buffer, [i8; 4096]);
     let n = readlink(c"/proc/self/exe".as_ptr(), buffer as *mut i8, size_of::<[i8; 4096]>() - 1);
     if n <= 0 {
-        string::ctor_0(ret, c"redline".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(ret, c"redline".as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     *(buffer as *mut i8).offset(n) = 0;
-    string::ctor_0(ret, buffer as *const i8, rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(ret, buffer as *const i8, rt::zeroed!(allocator<i8>));
 }
 
-pub unsafe fn ToStdString(ret: *mut string, isolate: *mut Isolate, value: Local<Value>) {
+pub unsafe fn ToStdString(ret: *mut basic_string<i8>, isolate: *mut Isolate, value: Local<Value>) {
     if value.base.base.IsEmpty() {
-        string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     rt::local!(utf8, String__Utf8Value);
     String__Utf8Value::ctor(utf8, isolate, value);
     let _utf8 = rt::guard(utf8);
     if String__Utf8Value::op_deref(utf8).is_null() {
-        string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
     } else {
-        string::ctor_i8_ptr(
+        <basic_string<i8>>::ctor_i8_ptr(
             ret,
             String__Utf8Value::op_deref(utf8),
             String__Utf8Value::length(utf8),
@@ -84,29 +84,29 @@ pub unsafe fn ToStdString(ret: *mut string, isolate: *mut Isolate, value: Local<
 /// snapshot). Idempotent; `flags` (e.g. "--allow-natives-syntax") are only
 /// applied by the first call because V8 freezes its flags afterwards.
 /// Returns false with a message if initialization fails.
-pub unsafe fn InitializeV8(flags: *const string, error: *mut string) -> bool {
+pub unsafe fn InitializeV8(flags: *const basic_string<i8>, error: *mut basic_string<i8>) -> bool {
     rt::local!(lock, scoped_lock_mutex);
     scoped_lock_mutex::ctor(lock, g_init_mutex.p());
     let _lock = rt::guard(lock);
     if *g_initialized.p() {
         return true;
     }
-    rt::local!(exe, string);
+    rt::local!(exe, basic_string<i8>);
     ExecutablePath(exe);
     let _exe = rt::guard(exe);
     // ICU data and the startup snapshot live next to the executable (as for
     // d8). Failing to find ICU is not fatal for parsing.
-    if !V8::InitializeICUDefaultLocation(string::__Cr_c_str_const_e0295(exe), std::ptr::null::<i8>()) {
+    if !V8::InitializeICUDefaultLocation(<basic_string<i8>>::__Cr_c_str_const_e0295(exe), std::ptr::null::<i8>()) {
         Log(
             log_level::kVerbose,
             *kLog.p(),
             c"ICU data not found next to %s; continuing without it".as_ptr(),
-            rt::va!(string::__Cr_c_str_const_e0295(exe)),
+            rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(exe)),
         );
     }
-    V8::InitializeExternalStartupData(string::__Cr_c_str_const_e0295(exe));
-    if !string::__Cr_empty_const_672c8(flags) {
-        V8::SetFlagsFromString(string::__Cr_c_str_const_e0295(flags));
+    V8::InitializeExternalStartupData(<basic_string<i8>>::__Cr_c_str_const_e0295(exe));
+    if !<basic_string<i8>>::__Cr_empty_const_672c8(flags) {
+        V8::SetFlagsFromString(<basic_string<i8>>::__Cr_c_str_const_e0295(flags));
     }
     // The oracle only parses; cached compiled scripts would just retain memory
     // (one isolate per worker, all in the same pointer-compression cage).
@@ -123,7 +123,7 @@ pub unsafe fn InitializeV8(flags: *const string, error: *mut string) -> bool {
     );
     V8::InitializePlatform(*g_platform.p());
     if !V8::Initialize() {
-        string::op_assign_i8_ptr(error, c"v8::V8::Initialize() failed".as_ptr());
+        <basic_string<i8>>::op_assign_i8_ptr(error, c"v8::V8::Initialize() failed".as_ptr());
         return false;
     }
     *g_initialized.p() = true;
@@ -131,7 +131,7 @@ pub unsafe fn InitializeV8(flags: *const string, error: *mut string) -> bool {
         log_level::kVerbose,
         *kLog.p(),
         c"V8 %s initialized in-process (flags: %s)".as_ptr(),
-        rt::va!(V8::GetVersion(), string::__Cr_c_str_const_e0295(flags)),
+        rt::va!(V8::GetVersion(), <basic_string<i8>>::__Cr_c_str_const_e0295(flags)),
     );
     true
 }
@@ -211,7 +211,7 @@ impl SyntaxChecker {
     pub unsafe fn Accepts(
         this: *mut Self,
         source: basic_string_view<i8, char_traits_i8>,
-        message: *mut string,
+        message: *mut basic_string<i8>,
     ) -> bool {
         let isolate = (*(*this).impl_.op_arrow()).isolate;
         let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate));
@@ -236,7 +236,7 @@ impl SyntaxChecker {
             &raw mut text,
         ) {
             if !message.is_null() {
-                string::op_assign_i8_ptr(message, c"source is too large or not valid UTF-8".as_ptr());
+                <basic_string<i8>>::op_assign_i8_ptr(message, c"source is too large or not valid UTF-8".as_ptr());
             }
             return false;
         }
@@ -283,15 +283,15 @@ impl SyntaxChecker {
             return true;
         }
         if !message.is_null() {
-            rt::local!(text_message, string);
-            string::ctor_0(text_message, c"SyntaxError".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::local!(text_message, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(text_message, c"SyntaxError".as_ptr(), rt::zeroed!(allocator<i8>));
             let _text_message = rt::guard(text_message);
             if TryCatch::HasCaught(try_catch) {
                 let v8_message = TryCatch::Message(try_catch);
                 {
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     ToStdString(t_2.p(), isolate, TryCatch::Exception(try_catch));
-                    string::__Cr_op_assign_string_ref_7549b(text_message, t_2.live());
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(text_message, t_2.live());
                 }
                 if !v8_message.base.base.IsEmpty() {
                     let line = Message::GetLineNumber(Local::<Message>::op_arrow(&raw const v8_message), context)
@@ -303,17 +303,17 @@ impl SyntaxChecker {
                     .FromMaybe(&-1)
                     .wrapping_add(1);
                     {
-                        rt::temp!(t_3, string);
+                        rt::temp!(t_3, basic_string<i8>);
                         StringPrintf(
                             t_3.p(),
                             c"%d:%d: %s".as_ptr(),
-                            rt::va!(line, column, string::__Cr_c_str_const_e0295(text_message)),
+                            rt::va!(line, column, <basic_string<i8>>::__Cr_c_str_const_e0295(text_message)),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(text_message, t_3.live());
+                        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(text_message, t_3.live());
                     }
                 }
             }
-            string::__Cr_op_assign_string_ref_d0e05(message, text_message);
+            <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(message, text_message);
         }
         false
     }

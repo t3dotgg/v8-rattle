@@ -13,7 +13,7 @@ use crate::lib::__vector::vector::{
     vector_CoverageBlock, vector_CoverageFunction, vector_CoverageScript, vector_ElementOfImplCorpusType,
     vector_Handle_JSFunction, vector_Handle_Script, vector_SharedFunctionInfoAndCount, vector_string,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::opaque::{AllowAllocationTag, HeapObjectSizeTag};
 use crate::src::ast::ast_source_ranges::SourceRange;
 use crate::src::base::hashmap::{
@@ -51,7 +51,7 @@ use crate::src::objects::oddball::Undefined;
 use crate::src::objects::script::{Script, Script_Iterator_, script_type};
 use crate::src::objects::shared_function_info::{SharedFunctionInfo, SharedFunctionInfo_ScriptIterator};
 use crate::src::objects::string::{InternalizedString, String_};
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::utils::utils::PrintF;
@@ -88,7 +88,7 @@ impl SharedToCounterMap {
     }
 
     #[inline]
-    pub unsafe fn Add(this: *mut Self, key: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>, count: u32) {
+    pub unsafe fn Add(this: *mut Self, key: internal_Tagged_c3d49<SharedFunctionInfo>, count: u32) {
         let entry = TemplateHashMapImpl_6320::LookupOrInsert_Lambda_Tagged_SharedFunctionInfo_ref(
             this as *mut TemplateHashMapImpl_6320,
             &raw const key,
@@ -117,7 +117,7 @@ impl SharedToCounterMap_Add_Lambda {
 
 impl SharedToCounterMap {
     #[inline]
-    pub unsafe fn Get(this: *mut Self, key: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>) -> u32 {
+    pub unsafe fn Get(this: *mut Self, key: internal_Tagged_c3d49<SharedFunctionInfo>) -> u32 {
         let entry = TemplateHashMapImpl_6320::Lookup_Tagged_SharedFunctionInfo_ref(
             this as *const TemplateHashMapImpl_6320,
             &raw const key,
@@ -130,12 +130,10 @@ impl SharedToCounterMap {
     }
 
     #[inline]
-    pub unsafe fn Hash(key: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>) -> u32 {
-        key.base.base.ptr() as u32
-    }
+    pub unsafe fn Hash(key: internal_Tagged_c3d49<SharedFunctionInfo>) -> u32 { key.base.base.ptr() as u32 }
 }
 
-pub unsafe fn StartPosition(info: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>) -> i32 {
+pub unsafe fn StartPosition(info: internal_Tagged_c3d49<SharedFunctionInfo>) -> i32 {
     let mut start = SharedFunctionInfo::function_token_position(info.op_arrow());
     if start == kNoSourcePosition {
         start = SharedFunctionInfo::StartPosition(info.op_arrow());
@@ -166,7 +164,7 @@ pub unsafe fn SortBlockData(v: *mut vector_CoverageBlock) {
 pub unsafe fn GetSortedBlockData(
     ret: *mut vector_CoverageBlock,
     isolate: *mut Isolate,
-    shared: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+    shared: internal_Tagged_c3d49<SharedFunctionInfo>,
 ) {
     let coverage_info =
         internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<CoverageInfo, Undefined>, CoverageInfo>(
@@ -493,10 +491,7 @@ pub unsafe fn ClampToBinary(function: *mut CoverageFunction) {
     }
 }
 
-pub unsafe fn ResetAllBlockCounts(
-    isolate: *mut Isolate,
-    shared: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
-) {
+pub unsafe fn ResetAllBlockCounts(isolate: *mut Isolate, shared: internal_Tagged_c3d49<SharedFunctionInfo>) {
     let coverage_info =
         internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<CoverageInfo, Undefined>, CoverageInfo>(
             DebugInfo::coverage_info(SharedFunctionInfo::GetDebugInfo(shared.op_arrow(), isolate).op_arrow()),
@@ -526,7 +521,7 @@ pub unsafe fn IsBinaryMode(mode: CoverageMode) -> bool {
 pub unsafe fn CollectBlockCoverageInternal(
     isolate: *mut Isolate,
     function: *mut CoverageFunction,
-    info: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+    info: internal_Tagged_c3d49<SharedFunctionInfo>,
     mode: CoverageMode,
 ) {
     // Functions with empty source ranges are not interesting to report. This can
@@ -584,7 +579,7 @@ pub unsafe fn CollectBlockCoverageInternal(
 pub unsafe fn CollectBlockCoverage(
     isolate: *mut Isolate,
     function: *mut CoverageFunction,
-    info: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+    info: internal_Tagged_c3d49<SharedFunctionInfo>,
     mode: CoverageMode,
 ) {
     CollectBlockCoverageInternal(isolate, function, info, mode);
@@ -594,7 +589,7 @@ pub unsafe fn CollectBlockCoverage(
 
 pub unsafe fn PrintBlockCoverage(
     function: *const CoverageFunction,
-    info: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+    info: internal_Tagged_c3d49<SharedFunctionInfo>,
     has_nonempty_source_range: bool,
     function_is_relevant: bool,
 ) {
@@ -926,7 +921,7 @@ impl Coverage {
             ) {
                 (*function).name = Factory::InternalizeUtf8String(
                     Isolate::factory(isolate),
-                    string::to_string_view(vector_string::op_index(&raw mut function_names, i_name)),
+                    <basic_string<i8>>::to_string_view(vector_string::op_index(&raw mut function_names, i_name)),
                 );
                 i_name = i_name.wrapping_add(1);
             }

@@ -17,11 +17,11 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::default_three_way_comparator::{
     __Cr___default_three_way_comparator_51a15, __Cr___default_three_way_comparator_958c5,
     __default_three_way_comparator_363a, __default_three_way_comparator_7e1f,
-    __default_three_way_comparator_pair_isize_isize_1b46, __default_three_way_comparator_pair_usize_usize_c0c0,
-    __default_three_way_comparator_string_view_string_view,
+    __default_three_way_comparator_const_i8_ptr_string, __default_three_way_comparator_pair_isize_isize_1b46,
+    __default_three_way_comparator_pair_usize_usize_c0c0, __default_three_way_comparator_string_view_string_view,
 };
 use crate::lib::__utility::pair::pair;
-use crate::lib::string::{op_cmp_i8_char_traits_i8_allocator_i8, string};
+use crate::lib::string::{basic_string, op_cmp_i8_char_traits_i8_allocator_i8};
 use crate::lib::string_view::{__Cr_op_cmp_i8_char_traits_i8_string_view_string_view_766_26d96, basic_string_view};
 use crate::lib::tuple::{tuple_SlotKind_i32_const_void_ptr, tuple_ValueNode_ptr_i32};
 use crate::src::compiler::node::Node;
@@ -110,9 +110,9 @@ impl __Cr___default_three_way_comparator_51a15<usize> {
     }
 }
 
-impl __Cr___default_three_way_comparator_958c5<*const i8, string> {
+impl __default_three_way_comparator_const_i8_ptr_string {
     #[inline]
-    pub unsafe fn call_i8_ptr_ref(__lhs: *const i8, __rhs: *const string) -> i32 {
+    pub unsafe fn call_i8_ptr_ref(__lhs: *const i8, __rhs: *const basic_string<i8>) -> i32 {
         let res = __Cr_op_cmp__CmpUnspecifiedParam_strong_ordering_170a7(
             _CmpUnspecifiedParam { _empty: 0 },
             op_cmp_i8_char_traits_i8_allocator_i8(__rhs, __lhs),

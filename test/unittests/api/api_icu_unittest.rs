@@ -11,12 +11,12 @@ use crate::include::v8_primitive::String_;
 use crate::include::v8_value::Value;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_4681_e3f9619b23074681, make_unique_T_712, unique_ptr_1c16};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::utypes::{U_SUCCESS, U_ZERO_ERROR};
 use crate::src::base::logging::V8_Fatal;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_ApiIcuTest;
-use crate::test_::unittests::test_utils::{WithContextMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithContextMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -28,7 +28,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegister
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ApiIcuTest {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -61,29 +61,23 @@ pub static ApiIcuTest_VTABLE: rt::Const<(rt::VTable<ApiIcuTest_vtable>,)> = rt::
 impl ApiIcuTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) = &raw const ApiIcuTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 
     #[inline]
     pub unsafe fn CheckLocaleSpecificValues(this: *mut Self, locale: *const i8, date: *const i8, number: *const i8) {
         rt::check!(
             Value::StrictEquals(
-                Local::<String_>::op_arrow(&WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    locale
-                )) as *const Value,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                Local::<String_>::op_arrow(&TestWithIsolate::NewString(this as *mut TestWithIsolate, locale))
+                    as *const Value,
+                TestWithIsolate::RunJS(
+                    this as *mut TestWithIsolate,
                     c"Intl.NumberFormat().resolvedOptions().locale".as_ptr()
                 )
             ),
@@ -92,12 +86,10 @@ impl ApiIcuTest {
         );
         rt::check!(
             Value::StrictEquals(
-                Local::<String_>::op_arrow(&WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    date
-                )) as *const Value,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                Local::<String_>::op_arrow(&TestWithIsolate::NewString(this as *mut TestWithIsolate, date))
+                    as *const Value,
+                TestWithIsolate::RunJS(
+                    this as *mut TestWithIsolate,
                     c"new Date('02/14/2020 13:45').toLocaleString()".as_ptr()
                 )
             ),
@@ -106,14 +98,9 @@ impl ApiIcuTest {
         );
         rt::check!(
             Value::StrictEquals(
-                Local::<String_>::op_arrow(&WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    number
-                )) as *const Value,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    c"Number(10000.3).toLocaleString()".as_ptr()
-                )
+                Local::<String_>::op_arrow(&TestWithIsolate::NewString(this as *mut TestWithIsolate, number))
+                    as *const Value,
+                TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"Number(10000.3).toLocaleString()".as_ptr())
             ),
             V8_Fatal,
             c"NewString(number)->StrictEquals( RunJS(\"Number(10000.3).toLocaleString()\"))"
@@ -139,18 +126,9 @@ impl ApiIcuTest {
     #[inline]
     pub unsafe fn CheckLocaleCaseMapping(this: *mut Self, locale_name: *const i8, expression: *const i8) {
         Self::SetIcuLocale(this, locale_name);
-        Isolate::LocaleConfigurationChangeNotification(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        Isolate::LocaleConfigurationChangeNotification(TestWithIsolate::isolate(this as *const TestWithIsolate));
         rt::check!(
-            Value::IsTrue(Local::<Value>::op_arrow(
-                &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    expression
-                )
-            )),
+            Value::IsTrue(Local::<Value>::op_arrow(&TestWithIsolate::RunJS(this as *mut TestWithIsolate, expression))),
             V8_Fatal,
             c"RunJS(expression)->IsTrue()"
         );
@@ -207,11 +185,7 @@ impl ApiIcuTest_LocaleConfigurationChangeNotification_Test {
         icu_78_ctor_Locale_ref_4c688(default_locale, getDefault());
         let _default_locale = rt::guard(default_locale);
         ApiIcuTest::SetIcuLocale(this as *mut ApiIcuTest, c"en_US".as_ptr());
-        Isolate::LocaleConfigurationChangeNotification(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        Isolate::LocaleConfigurationChangeNotification(TestWithIsolate::isolate(this as *const TestWithIsolate));
         ApiIcuTest::CheckLocaleSpecificValues(
             this as *mut ApiIcuTest,
             c"en-US".as_ptr(),
@@ -219,11 +193,7 @@ impl ApiIcuTest_LocaleConfigurationChangeNotification_Test {
             c"10,000.3".as_ptr(),
         );
         ApiIcuTest::SetIcuLocale(this as *mut ApiIcuTest, c"ru_RU".as_ptr());
-        Isolate::LocaleConfigurationChangeNotification(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        Isolate::LocaleConfigurationChangeNotification(TestWithIsolate::isolate(this as *const TestWithIsolate));
         ApiIcuTest::CheckLocaleSpecificValues(
             this as *mut ApiIcuTest,
             c"ru-RU".as_ptr(),
@@ -231,11 +201,7 @@ impl ApiIcuTest_LocaleConfigurationChangeNotification_Test {
             c"10 000,3".as_ptr(),
         );
         ApiIcuTest::SetIcuLocale(this as *mut ApiIcuTest, c"zh_CN".as_ptr());
-        Isolate::LocaleConfigurationChangeNotification(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        Isolate::LocaleConfigurationChangeNotification(TestWithIsolate::isolate(this as *const TestWithIsolate));
         ApiIcuTest::CheckLocaleSpecificValues(
             this as *mut ApiIcuTest,
             c"zh-CN".as_ptr(),
@@ -253,11 +219,11 @@ pub static ApiIcuTest_LocaleConfigurationChangeNotification_Test_test_info_: rt:
 
 pub unsafe fn start_ApiIcuTest_LocaleConfigurationChangeNotification_Test_test_info_() {
     *ApiIcuTest_LocaleConfigurationChangeNotification_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4681_e3f9619b23074681);
-        string::ctor_0(t_1.p(), c"ApiIcuTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ApiIcuTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LocaleConfigurationChangeNotification".as_ptr(),
@@ -267,7 +233,7 @@ pub unsafe fn start_ApiIcuTest_LocaleConfigurationChangeNotification_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/api-icu-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -393,11 +359,11 @@ pub static ApiIcuTest_LocaleConfigurationChangeNotificationCaseMapping_Test_test
 
 pub unsafe fn start_ApiIcuTest_LocaleConfigurationChangeNotificationCaseMapping_Test_test_info_() {
     *ApiIcuTest_LocaleConfigurationChangeNotificationCaseMapping_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1c16);
-        string::ctor_0(t_1.p(), c"ApiIcuTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ApiIcuTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LocaleConfigurationChangeNotificationCaseMapping".as_ptr(),
@@ -407,7 +373,7 @@ pub unsafe fn start_ApiIcuTest_LocaleConfigurationChangeNotificationCaseMapping_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/api-icu-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

@@ -21,7 +21,7 @@ use crate::lib::__tree::{__Cr___tree_node_c55ed, __Cr_op_ne_T_T_76893, __tree_co
 use crate::lib::__vector::vector::vector_void_ptr;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::set::set_BasePage_ptr;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::platform::platform::OS;
 use crate::src::heap::cppgc_internal::free_list::{FreeList, FreeList_Block};
@@ -517,7 +517,7 @@ impl ConcurrentSweeperTest_BackgroundSweepOfNormalPage_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_4, Message);
-                        rt::temp!(t_7, string);
+                        rt::temp!(t_7, basic_string<i8>);
                         rt::temp!(t_6, AssertHelper);
                         Message::ctor(t_4.p());
                         let a_5 = t_4.live() as *const Message;
@@ -530,7 +530,7 @@ impl ConcurrentSweeperTest_BackgroundSweepOfNormalPage_Test {
                                 _of: std::marker::PhantomData,
                             },
                             174,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_7.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -556,7 +556,7 @@ impl ConcurrentSweeperTest_BackgroundSweepOfNormalPage_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_8, Message);
-                        rt::temp!(t_11, string);
+                        rt::temp!(t_11, basic_string<i8>);
                         rt::temp!(t_10, AssertHelper);
                         Message::ctor(t_8.p());
                         let a_9 = t_8.live() as *const Message;
@@ -569,7 +569,7 @@ impl ConcurrentSweeperTest_BackgroundSweepOfNormalPage_Test {
                                 _of: std::marker::PhantomData,
                             },
                             177,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_11.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -629,7 +629,7 @@ impl ConcurrentSweeperTest_BackgroundSweepOfNormalPage_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_16, Message);
-                    rt::temp!(t_19, string);
+                    rt::temp!(t_19, basic_string<i8>);
                     rt::temp!(t_18, AssertHelper);
                     Message::ctor(t_16.p());
                     let a_17 = t_16.live() as *const Message;
@@ -642,7 +642,7 @@ impl ConcurrentSweeperTest_BackgroundSweepOfNormalPage_Test {
                             _of: std::marker::PhantomData,
                         },
                         183,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_19.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -687,7 +687,7 @@ impl ConcurrentSweeperTest_BackgroundSweepOfNormalPage_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_22, Message);
-                    rt::temp!(t_25, string);
+                    rt::temp!(t_25, basic_string<i8>);
                     rt::temp!(t_24, AssertHelper);
                     Message::ctor(t_22.p());
                     let a_23 = t_22.live() as *const Message;
@@ -700,7 +700,7 @@ impl ConcurrentSweeperTest_BackgroundSweepOfNormalPage_Test {
                             _of: std::marker::PhantomData,
                         },
                         189,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_25.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -723,11 +723,11 @@ pub static ConcurrentSweeperTest_BackgroundSweepOfNormalPage_Test_test_info_: rt
 
 pub unsafe fn start_ConcurrentSweeperTest_BackgroundSweepOfNormalPage_Test_test_info_() {
     *ConcurrentSweeperTest_BackgroundSweepOfNormalPage_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_bf47_2bf47);
-        string::ctor_0(t_1.p(), c"ConcurrentSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConcurrentSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BackgroundSweepOfNormalPage".as_ptr(),
@@ -737,7 +737,7 @@ pub unsafe fn start_ConcurrentSweeperTest_BackgroundSweepOfNormalPage_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -875,7 +875,7 @@ impl ConcurrentSweeperTest_BackgroundSweepOfLargePage_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_4, Message);
-                        rt::temp!(t_7, string);
+                        rt::temp!(t_7, basic_string<i8>);
                         rt::temp!(t_6, AssertHelper);
                         Message::ctor(t_4.p());
                         let a_5 = t_4.live() as *const Message;
@@ -888,7 +888,7 @@ impl ConcurrentSweeperTest_BackgroundSweepOfLargePage_Test {
                                 _of: std::marker::PhantomData,
                             },
                             215,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_7.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -914,7 +914,7 @@ impl ConcurrentSweeperTest_BackgroundSweepOfLargePage_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_8, Message);
-                        rt::temp!(t_11, string);
+                        rt::temp!(t_11, basic_string<i8>);
                         rt::temp!(t_10, AssertHelper);
                         Message::ctor(t_8.p());
                         let a_9 = t_8.live() as *const Message;
@@ -927,7 +927,7 @@ impl ConcurrentSweeperTest_BackgroundSweepOfLargePage_Test {
                                 _of: std::marker::PhantomData,
                             },
                             218,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_11.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -956,7 +956,7 @@ impl ConcurrentSweeperTest_BackgroundSweepOfLargePage_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_12, Message);
-                    rt::temp!(t_15, string);
+                    rt::temp!(t_15, basic_string<i8>);
                     rt::temp!(t_14, AssertHelper);
                     Message::ctor(t_12.p());
                     let a_13 = t_12.live() as *const Message;
@@ -969,7 +969,7 @@ impl ConcurrentSweeperTest_BackgroundSweepOfLargePage_Test {
                             _of: std::marker::PhantomData,
                         },
                         222,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_15.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -999,7 +999,7 @@ impl ConcurrentSweeperTest_BackgroundSweepOfLargePage_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_16, Message);
-                    rt::temp!(t_19, string);
+                    rt::temp!(t_19, basic_string<i8>);
                     rt::temp!(t_18, AssertHelper);
                     Message::ctor(t_16.p());
                     let a_17 = t_16.live() as *const Message;
@@ -1012,7 +1012,7 @@ impl ConcurrentSweeperTest_BackgroundSweepOfLargePage_Test {
                             _of: std::marker::PhantomData,
                         },
                         228,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_19.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1067,11 +1067,11 @@ pub static ConcurrentSweeperTest_BackgroundSweepOfLargePage_Test_test_info_: rt:
 
 pub unsafe fn start_ConcurrentSweeperTest_BackgroundSweepOfLargePage_Test_test_info_() {
     *ConcurrentSweeperTest_BackgroundSweepOfLargePage_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f63e);
-        string::ctor_0(t_1.p(), c"ConcurrentSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConcurrentSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BackgroundSweepOfLargePage".as_ptr(),
@@ -1081,7 +1081,7 @@ pub unsafe fn start_ConcurrentSweeperTest_BackgroundSweepOfLargePage_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1237,7 +1237,7 @@ impl ConcurrentSweeperTest_DeferredFinalizationOfNormalPage_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -1250,7 +1250,7 @@ impl ConcurrentSweeperTest_DeferredFinalizationOfNormalPage_Test {
                             _of: std::marker::PhantomData,
                         },
                         261,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1310,7 +1310,7 @@ impl ConcurrentSweeperTest_DeferredFinalizationOfNormalPage_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_11, Message);
-                    rt::temp!(t_14, string);
+                    rt::temp!(t_14, basic_string<i8>);
                     rt::temp!(t_13, AssertHelper);
                     Message::ctor(t_11.p());
                     let a_12 = t_11.live() as *const Message;
@@ -1323,7 +1323,7 @@ impl ConcurrentSweeperTest_DeferredFinalizationOfNormalPage_Test {
                             _of: std::marker::PhantomData,
                         },
                         270,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_14.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1374,11 +1374,11 @@ pub static ConcurrentSweeperTest_DeferredFinalizationOfNormalPage_Test_test_info
 
 pub unsafe fn start_ConcurrentSweeperTest_DeferredFinalizationOfNormalPage_Test_test_info_() {
     *ConcurrentSweeperTest_DeferredFinalizationOfNormalPage_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2038);
-        string::ctor_0(t_1.p(), c"ConcurrentSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConcurrentSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DeferredFinalizationOfNormalPage".as_ptr(),
@@ -1388,7 +1388,7 @@ pub unsafe fn start_ConcurrentSweeperTest_DeferredFinalizationOfNormalPage_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1581,7 +1581,7 @@ impl ConcurrentSweeperTest_DeferredFinalizationOfLargePage_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -1594,7 +1594,7 @@ impl ConcurrentSweeperTest_DeferredFinalizationOfLargePage_Test {
                             _of: std::marker::PhantomData,
                         },
                         298,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1617,11 +1617,11 @@ pub static ConcurrentSweeperTest_DeferredFinalizationOfLargePage_Test_test_info_
 
 pub unsafe fn start_ConcurrentSweeperTest_DeferredFinalizationOfLargePage_Test_test_info_() {
     *ConcurrentSweeperTest_DeferredFinalizationOfLargePage_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_cb84_7cb84);
-        string::ctor_0(t_1.p(), c"ConcurrentSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConcurrentSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DeferredFinalizationOfLargePage".as_ptr(),
@@ -1631,7 +1631,7 @@ pub unsafe fn start_ConcurrentSweeperTest_DeferredFinalizationOfLargePage_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1738,7 +1738,7 @@ impl ConcurrentSweeperTest_DestroyLargePageOnMainThread_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1751,7 +1751,7 @@ impl ConcurrentSweeperTest_DestroyLargePageOnMainThread_Test {
                             _of: std::marker::PhantomData,
                         },
                         320,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1774,11 +1774,11 @@ pub static ConcurrentSweeperTest_DestroyLargePageOnMainThread_Test_test_info_: r
 
 pub unsafe fn start_ConcurrentSweeperTest_DestroyLargePageOnMainThread_Test_test_info_() {
     *ConcurrentSweeperTest_DestroyLargePageOnMainThread_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f482);
-        string::ctor_0(t_1.p(), c"ConcurrentSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConcurrentSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DestroyLargePageOnMainThread".as_ptr(),
@@ -1788,7 +1788,7 @@ pub unsafe fn start_ConcurrentSweeperTest_DestroyLargePageOnMainThread_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1927,7 +1927,7 @@ impl ConcurrentSweeperTest_IncrementalSweeping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1940,7 +1940,7 @@ impl ConcurrentSweeperTest_IncrementalSweeping_Test {
                             _of: std::marker::PhantomData,
                         },
                         350,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1969,7 +1969,7 @@ impl ConcurrentSweeperTest_IncrementalSweeping_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_9, Message);
-                        rt::temp!(t_12, string);
+                        rt::temp!(t_12, basic_string<i8>);
                         rt::temp!(t_11, AssertHelper);
                         Message::ctor(t_9.p());
                         let a_10 = t_9.live() as *const Message;
@@ -1982,7 +1982,7 @@ impl ConcurrentSweeperTest_IncrementalSweeping_Test {
                                 _of: std::marker::PhantomData,
                             },
                             353,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_12.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2007,7 +2007,7 @@ impl ConcurrentSweeperTest_IncrementalSweeping_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_13, Message);
-                        rt::temp!(t_16, string);
+                        rt::temp!(t_16, basic_string<i8>);
                         rt::temp!(t_15, AssertHelper);
                         Message::ctor(t_13.p());
                         let a_14 = t_13.live() as *const Message;
@@ -2020,7 +2020,7 @@ impl ConcurrentSweeperTest_IncrementalSweeping_Test {
                                 _of: std::marker::PhantomData,
                             },
                             355,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_16.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2078,7 +2078,7 @@ impl ConcurrentSweeperTest_IncrementalSweeping_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_20, Message);
-                        rt::temp!(t_23, string);
+                        rt::temp!(t_23, basic_string<i8>);
                         rt::temp!(t_22, AssertHelper);
                         Message::ctor(t_20.p());
                         let a_21 = t_20.live() as *const Message;
@@ -2091,7 +2091,7 @@ impl ConcurrentSweeperTest_IncrementalSweeping_Test {
                                 _of: std::marker::PhantomData,
                             },
                             364,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_23.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2115,7 +2115,7 @@ impl ConcurrentSweeperTest_IncrementalSweeping_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_24, Message);
-                        rt::temp!(t_27, string);
+                        rt::temp!(t_27, basic_string<i8>);
                         rt::temp!(t_26, AssertHelper);
                         Message::ctor(t_24.p());
                         let a_25 = t_24.live() as *const Message;
@@ -2128,7 +2128,7 @@ impl ConcurrentSweeperTest_IncrementalSweeping_Test {
                                 _of: std::marker::PhantomData,
                             },
                             365,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_27.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2153,7 +2153,7 @@ impl ConcurrentSweeperTest_IncrementalSweeping_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_28, Message);
-                        rt::temp!(t_31, string);
+                        rt::temp!(t_31, basic_string<i8>);
                         rt::temp!(t_30, AssertHelper);
                         Message::ctor(t_28.p());
                         let a_29 = t_28.live() as *const Message;
@@ -2166,7 +2166,7 @@ impl ConcurrentSweeperTest_IncrementalSweeping_Test {
                                 _of: std::marker::PhantomData,
                             },
                             367,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_31.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2190,7 +2190,7 @@ impl ConcurrentSweeperTest_IncrementalSweeping_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_32, Message);
-                        rt::temp!(t_35, string);
+                        rt::temp!(t_35, basic_string<i8>);
                         rt::temp!(t_34, AssertHelper);
                         Message::ctor(t_32.p());
                         let a_33 = t_32.live() as *const Message;
@@ -2203,7 +2203,7 @@ impl ConcurrentSweeperTest_IncrementalSweeping_Test {
                                 _of: std::marker::PhantomData,
                             },
                             368,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_35.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2227,11 +2227,11 @@ pub static ConcurrentSweeperTest_IncrementalSweeping_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_ConcurrentSweeperTest_IncrementalSweeping_Test_test_info_() {
     *ConcurrentSweeperTest_IncrementalSweeping_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_417d);
-        string::ctor_0(t_1.p(), c"ConcurrentSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConcurrentSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IncrementalSweeping".as_ptr(),
@@ -2241,7 +2241,7 @@ pub unsafe fn start_ConcurrentSweeperTest_IncrementalSweeping_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2420,11 +2420,11 @@ pub static ConcurrentSweeperTest_SweepOnAllocationReturnEmptyPage_Test_test_info
 
 pub unsafe fn start_ConcurrentSweeperTest_SweepOnAllocationReturnEmptyPage_Test_test_info_() {
     *ConcurrentSweeperTest_SweepOnAllocationReturnEmptyPage_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4245);
-        string::ctor_0(t_1.p(), c"ConcurrentSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConcurrentSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SweepOnAllocationReturnEmptyPage".as_ptr(),
@@ -2434,7 +2434,7 @@ pub unsafe fn start_ConcurrentSweeperTest_SweepOnAllocationReturnEmptyPage_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

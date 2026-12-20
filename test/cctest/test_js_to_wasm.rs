@@ -24,13 +24,13 @@ use crate::lib::array::{
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::iomanip::{op_shl_char_traits_i8, op_shl_i8_char_traits_i8, setfill_i8, setw};
 use crate::lib::ios::{dec, hex};
-use crate::lib::span::span_Local_Value;
+use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::sstream::stringstream;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, string,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734,
 };
 use crate::lib::string_view::basic_string_view;
 use crate::opaque::SharedFlagTag;
@@ -106,7 +106,7 @@ pub unsafe fn CheckType_mutrtcvoid(result: Local<Value>) -> bool {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExportedFunction {
-    pub name: string,
+    pub name: basic_string<i8>,
     pub signature: *const Signature<ValueType>,
     pub locals: vector_ValueType,
     pub code: vector_JsType,
@@ -122,14 +122,14 @@ impl ExportedFunction {
     pub unsafe fn dtor(this: *mut Self) {
         vector_JsType::__Cr_dtor_6810b(&raw mut (*this).code);
         vector_ValueType::__Cr_dtor_6810b(&raw mut (*this).locals);
-        string::__Cr_dtor_8796b(&raw mut (*this).name);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).name);
     }
 }
 
 pub static k_nop: rt::Global<ExportedFunction> = rt::Global::zeroed();
 
 pub unsafe fn start_k_nop() {
-    string::ctor_0(&raw mut (*k_nop.p()).name, c"nop".as_ptr(), rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(&raw mut (*k_nop.p()).name, c"nop".as_ptr(), rt::zeroed!(allocator<i8>));
     (*k_nop.p()).signature = TestSignatures::v_v();
     (*k_nop.p()).locals = vector_ValueType::new();
     vector_JsType::__Cr_ctor_T_494ed(
@@ -142,7 +142,7 @@ pub unsafe fn start_k_nop() {
 pub static k_unreachable: rt::Global<ExportedFunction> = rt::Global::zeroed();
 
 pub unsafe fn start_k_unreachable() {
-    string::ctor_0(&raw mut (*k_unreachable.p()).name, c"unreachable".as_ptr(), rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(&raw mut (*k_unreachable.p()).name, c"unreachable".as_ptr(), rt::zeroed!(allocator<i8>));
     (*k_unreachable.p()).signature = TestSignatures::v_v();
     (*k_unreachable.p()).locals = vector_ValueType::new();
     vector_JsType::__Cr_ctor_T_494ed(
@@ -155,7 +155,7 @@ pub unsafe fn start_k_unreachable() {
 pub static k_i32_square: rt::Global<ExportedFunction> = rt::Global::zeroed();
 
 pub unsafe fn start_k_i32_square() {
-    string::ctor_0(&raw mut (*k_i32_square.p()).name, c"i32_square".as_ptr(), rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(&raw mut (*k_i32_square.p()).name, c"i32_square".as_ptr(), rt::zeroed!(allocator<i8>));
     (*k_i32_square.p()).signature = TestSignatures::i_i();
     (*k_i32_square.p()).locals = vector_ValueType::new();
     vector_JsType::__Cr_ctor_T_494ed(
@@ -172,7 +172,7 @@ pub unsafe fn start_k_i32_square() {
 pub static k_i64_square: rt::Global<ExportedFunction> = rt::Global::zeroed();
 
 pub unsafe fn start_k_i64_square() {
-    string::ctor_0(&raw mut (*k_i64_square.p()).name, c"i64_square".as_ptr(), rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(&raw mut (*k_i64_square.p()).name, c"i64_square".as_ptr(), rt::zeroed!(allocator<i8>));
     (*k_i64_square.p()).signature = TestSignatures::l_l();
     (*k_i64_square.p()).locals = vector_ValueType::new();
     vector_JsType::__Cr_ctor_T_494ed(
@@ -189,7 +189,11 @@ pub unsafe fn start_k_i64_square() {
 pub static k_externref_null_id: rt::Global<ExportedFunction> = rt::Global::zeroed();
 
 pub unsafe fn start_k_externref_null_id() {
-    string::ctor_0(&raw mut (*k_externref_null_id.p()).name, c"externref_null_id".as_ptr(), rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(
+        &raw mut (*k_externref_null_id.p()).name,
+        c"externref_null_id".as_ptr(),
+        rt::zeroed!(allocator<i8>),
+    );
     (*k_externref_null_id.p()).signature = TestSignatures::a_a();
     (*k_externref_null_id.p()).locals = vector_ValueType::new();
     vector_JsType::__Cr_ctor_T_494ed(
@@ -202,7 +206,7 @@ pub unsafe fn start_k_externref_null_id() {
 pub static k_f32_square: rt::Global<ExportedFunction> = rt::Global::zeroed();
 
 pub unsafe fn start_k_f32_square() {
-    string::ctor_0(&raw mut (*k_f32_square.p()).name, c"f32_square".as_ptr(), rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(&raw mut (*k_f32_square.p()).name, c"f32_square".as_ptr(), rt::zeroed!(allocator<i8>));
     (*k_f32_square.p()).signature = TestSignatures::f_f();
     (*k_f32_square.p()).locals = vector_ValueType::new();
     vector_JsType::__Cr_ctor_T_494ed(
@@ -219,7 +223,7 @@ pub unsafe fn start_k_f32_square() {
 pub static k_f64_square: rt::Global<ExportedFunction> = rt::Global::zeroed();
 
 pub unsafe fn start_k_f64_square() {
-    string::ctor_0(&raw mut (*k_f64_square.p()).name, c"f64_square".as_ptr(), rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(&raw mut (*k_f64_square.p()).name, c"f64_square".as_ptr(), rt::zeroed!(allocator<i8>));
     (*k_f64_square.p()).signature = TestSignatures::d_d();
     (*k_f64_square.p()).locals = vector_ValueType::new();
     vector_JsType::__Cr_ctor_T_494ed(
@@ -236,7 +240,7 @@ pub unsafe fn start_k_f64_square() {
 pub static k_void_square: rt::Global<ExportedFunction> = rt::Global::zeroed();
 
 pub unsafe fn start_k_void_square() {
-    string::ctor_0(&raw mut (*k_void_square.p()).name, c"void_square".as_ptr(), rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(&raw mut (*k_void_square.p()).name, c"void_square".as_ptr(), rt::zeroed!(allocator<i8>));
     (*k_void_square.p()).signature = TestSignatures::v_i();
     (*k_void_square.p()).locals = vector_ValueType::new();
     vector_JsType::__Cr_ctor_T_494ed(
@@ -253,7 +257,7 @@ pub unsafe fn start_k_void_square() {
 pub static k_add: rt::Global<ExportedFunction> = rt::Global::zeroed();
 
 pub unsafe fn start_k_add() {
-    string::ctor_0(&raw mut (*k_add.p()).name, c"add".as_ptr(), rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(&raw mut (*k_add.p()).name, c"add".as_ptr(), rt::zeroed!(allocator<i8>));
     (*k_add.p()).signature = TestSignatures::i_ii();
     (*k_add.p()).locals = vector_ValueType::new();
     vector_JsType::__Cr_ctor_T_494ed(
@@ -270,7 +274,7 @@ pub unsafe fn start_k_add() {
 pub static k_i64_add: rt::Global<ExportedFunction> = rt::Global::zeroed();
 
 pub unsafe fn start_k_i64_add() {
-    string::ctor_0(&raw mut (*k_i64_add.p()).name, c"i64_add".as_ptr(), rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(&raw mut (*k_i64_add.p()).name, c"i64_add".as_ptr(), rt::zeroed!(allocator<i8>));
     (*k_i64_add.p()).signature = TestSignatures::l_ll();
     (*k_i64_add.p()).locals = vector_ValueType::new();
     vector_JsType::__Cr_ctor_T_494ed(
@@ -287,7 +291,7 @@ pub unsafe fn start_k_i64_add() {
 pub static k_sum3: rt::Global<ExportedFunction> = rt::Global::zeroed();
 
 pub unsafe fn start_k_sum3() {
-    string::ctor_0(&raw mut (*k_sum3.p()).name, c"sum3".as_ptr(), rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(&raw mut (*k_sum3.p()).name, c"sum3".as_ptr(), rt::zeroed!(allocator<i8>));
     (*k_sum3.p()).signature = TestSignatures::i_iii();
     (*k_sum3.p()).locals = vector_ValueType::new();
     vector_JsType::__Cr_ctor_T_494ed(
@@ -312,7 +316,7 @@ pub unsafe fn start_k_sum3() {
 pub static k_no_args: rt::Global<ExportedFunction> = rt::Global::zeroed();
 
 pub unsafe fn start_k_no_args() {
-    string::ctor_0(&raw mut (*k_no_args.p()).name, c"no_args".as_ptr(), rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(&raw mut (*k_no_args.p()).name, c"no_args".as_ptr(), rt::zeroed!(allocator<i8>));
     (*k_no_args.p()).signature = TestSignatures::i_v();
     (*k_no_args.p()).locals = vector_ValueType::new();
     vector_JsType::__Cr_ctor_T_494ed(
@@ -335,7 +339,7 @@ pub unsafe fn start_k_no_args() {
 pub static k_load_i32: rt::Global<ExportedFunction> = rt::Global::zeroed();
 
 pub unsafe fn start_k_load_i32() {
-    string::ctor_0(&raw mut (*k_load_i32.p()).name, c"load_i32".as_ptr(), rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(&raw mut (*k_load_i32.p()).name, c"load_i32".as_ptr(), rt::zeroed!(allocator<i8>));
     (*k_load_i32.p()).signature = TestSignatures::i_i();
     (*k_load_i32.p()).locals = vector_ValueType::new();
     vector_JsType::__Cr_ctor_T_494ed(
@@ -352,7 +356,7 @@ pub unsafe fn start_k_load_i32() {
 pub static k_load_i64: rt::Global<ExportedFunction> = rt::Global::zeroed();
 
 pub unsafe fn start_k_load_i64() {
-    string::ctor_0(&raw mut (*k_load_i64.p()).name, c"load_i64".as_ptr(), rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(&raw mut (*k_load_i64.p()).name, c"load_i64".as_ptr(), rt::zeroed!(allocator<i8>));
     (*k_load_i64.p()).signature = TestSignatures::l_l();
     (*k_load_i64.p()).locals = vector_ValueType::new();
     vector_JsType::__Cr_ctor_T_494ed(
@@ -376,7 +380,7 @@ pub unsafe fn start_k_load_i64() {
 pub static k_load_f32: rt::Global<ExportedFunction> = rt::Global::zeroed();
 
 pub unsafe fn start_k_load_f32() {
-    string::ctor_0(&raw mut (*k_load_f32.p()).name, c"load_f32".as_ptr(), rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(&raw mut (*k_load_f32.p()).name, c"load_f32".as_ptr(), rt::zeroed!(allocator<i8>));
     (*k_load_f32.p()).signature = TestSignatures::f_f();
     (*k_load_f32.p()).locals = vector_ValueType::new();
     vector_JsType::__Cr_ctor_T_494ed(
@@ -400,7 +404,7 @@ pub unsafe fn start_k_load_f32() {
 pub static k_load_f64: rt::Global<ExportedFunction> = rt::Global::zeroed();
 
 pub unsafe fn start_k_load_f64() {
-    string::ctor_0(&raw mut (*k_load_f64.p()).name, c"load_f64".as_ptr(), rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(&raw mut (*k_load_f64.p()).name, c"load_f64".as_ptr(), rt::zeroed!(allocator<i8>));
     (*k_load_f64.p()).signature = TestSignatures::d_d();
     (*k_load_f64.p()).locals = vector_ValueType::new();
     vector_JsType::__Cr_ctor_T_494ed(
@@ -424,7 +428,7 @@ pub unsafe fn start_k_load_f64() {
 pub static k_store_i32: rt::Global<ExportedFunction> = rt::Global::zeroed();
 
 pub unsafe fn start_k_store_i32() {
-    string::ctor_0(&raw mut (*k_store_i32.p()).name, c"store_i32".as_ptr(), rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(&raw mut (*k_store_i32.p()).name, c"store_i32".as_ptr(), rt::zeroed!(allocator<i8>));
     (*k_store_i32.p()).signature = TestSignatures::v_ii();
     (*k_store_i32.p()).locals = vector_ValueType::new();
     vector_JsType::__Cr_ctor_T_494ed(
@@ -472,7 +476,7 @@ pub static i_iiiiiiiiii: rt::Global<Signature<ValueType>> = rt::Global::new(Sign
 pub static k_sum10: rt::Global<ExportedFunction> = rt::Global::zeroed();
 
 pub unsafe fn start_k_sum10() {
-    string::ctor_0(&raw mut (*k_sum10.p()).name, c"sum10".as_ptr(), rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(&raw mut (*k_sum10.p()).name, c"sum10".as_ptr(), rt::zeroed!(allocator<i8>));
     (*k_sum10.p()).signature = i_iiiiiiiiii.p();
     (*k_sum10.p()).locals = vector_ValueType::new();
     vector_JsType::__Cr_ctor_T_494ed(
@@ -535,7 +539,7 @@ pub static d_ilfd: rt::Global<Signature<ValueType>> = rt::Global::new(Signature:
 pub static k_sum_mixed: rt::Global<ExportedFunction> = rt::Global::zeroed();
 
 pub unsafe fn start_k_sum_mixed() {
-    string::ctor_0(&raw mut (*k_sum_mixed.p()).name, c"sum_mixed".as_ptr(), rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(&raw mut (*k_sum_mixed.p()).name, c"sum_mixed".as_ptr(), rt::zeroed!(allocator<i8>));
     (*k_sum_mixed.p()).signature = d_ilfd.p();
     (*k_sum_mixed.p()).locals = vector_ValueType::new();
     vector_JsType::__Cr_ctor_T_494ed(
@@ -574,7 +578,7 @@ pub static k_f32_square_deopt: rt::Global<ExportedFunction> = rt::Global::zeroed
 
 pub unsafe fn start_k_f32_square_deopt() {
     {
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             &raw mut (*k_f32_square_deopt.p()).name,
             c"f32_square_deopt".as_ptr(),
             rt::zeroed!(allocator<i8>),
@@ -655,7 +659,7 @@ pub static k_f64_square_deopt: rt::Global<ExportedFunction> = rt::Global::zeroed
 
 pub unsafe fn start_k_f64_square_deopt() {
     {
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             &raw mut (*k_f64_square_deopt.p()).name,
             c"f64_square_deopt".as_ptr(),
             rt::zeroed!(allocator<i8>),
@@ -735,7 +739,7 @@ pub static k_i32_square_deopt: rt::Global<ExportedFunction> = rt::Global::zeroed
 
 pub unsafe fn start_k_i32_square_deopt() {
     {
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             &raw mut (*k_i32_square_deopt.p()).name,
             c"i32_square_deopt".as_ptr(),
             rt::zeroed!(allocator<i8>),
@@ -816,7 +820,7 @@ pub static k_i64_square_deopt: rt::Global<ExportedFunction> = rt::Global::zeroed
 
 pub unsafe fn start_k_i64_square_deopt() {
     {
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             &raw mut (*k_i64_square_deopt.p()).name,
             c"i64_square_deopt".as_ptr(),
             rt::zeroed!(allocator<i8>),
@@ -896,7 +900,7 @@ pub static k_void_square_deopt: rt::Global<ExportedFunction> = rt::Global::zeroe
 
 pub unsafe fn start_k_void_square_deopt() {
     {
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             &raw mut (*k_void_square_deopt.p()).name,
             c"void_square_deopt".as_ptr(),
             rt::zeroed!(allocator<i8>),
@@ -1038,7 +1042,7 @@ impl FastJSWasmCallTester {
         WasmFunctionBuilder::Emit(func, kExprEnd);
         WasmModuleBuilder::AddExport_ImportExportKindCode(
             (*this).builder_,
-            string::to_string_view(&raw const (*exported_func).name),
+            <basic_string<i8>>::to_string_view(&raw const (*exported_func).name),
             kExternalFunction,
             WasmFunctionBuilder::func_index(func),
         );
@@ -1048,8 +1052,8 @@ impl FastJSWasmCallTester {
     #[inline]
     pub unsafe fn CallAndCheckWasmFunction_f64(
         this: *mut Self,
-        exported_function_name: *const string,
-        args: span_Local_Value,
+        exported_function_name: *const basic_string<i8>,
+        args: __Cr_span_af3c9<Local<Value>>,
         expected_result: *const f64,
         test_lazy_deopt: bool,
         test_ref_deopt: bool,
@@ -1074,8 +1078,8 @@ impl FastJSWasmCallTester {
     #[inline]
     pub unsafe fn CallAndCheckWasmFunction_f32(
         this: *mut Self,
-        exported_function_name: *const string,
-        args: span_Local_Value,
+        exported_function_name: *const basic_string<i8>,
+        args: __Cr_span_af3c9<Local<Value>>,
         expected_result: *const f32,
         test_lazy_deopt: bool,
         test_ref_deopt: bool,
@@ -1100,8 +1104,8 @@ impl FastJSWasmCallTester {
     #[inline]
     pub unsafe fn CallAndCheckWasmFunction_i32(
         this: *mut Self,
-        exported_function_name: *const string,
-        args: span_Local_Value,
+        exported_function_name: *const basic_string<i8>,
+        args: __Cr_span_af3c9<Local<Value>>,
         expected_result: *const i32,
         test_lazy_deopt: bool,
         test_ref_deopt: bool,
@@ -1126,8 +1130,8 @@ impl FastJSWasmCallTester {
     #[inline]
     pub unsafe fn CallAndCheckWasmFunction_mutrtcvoid(
         this: *mut Self,
-        exported_function_name: *const string,
-        args: span_Local_Value,
+        exported_function_name: *const basic_string<i8>,
+        args: __Cr_span_af3c9<Local<Value>>,
         expected_result: *const *mut rt::c_void,
         test_lazy_deopt: bool,
         test_ref_deopt: bool,
@@ -1155,8 +1159,8 @@ impl FastJSWasmCallTester {
     #[inline]
     pub unsafe fn CallAndCheckWasmFunction_Local_String_(
         this: *mut Self,
-        exported_function_name: *const string,
-        args: span_Local_Value,
+        exported_function_name: *const basic_string<i8>,
+        args: __Cr_span_af3c9<Local<Value>>,
         expected_result: *const Local<String_>,
         test_lazy_deopt: bool,
         test_ref_deopt: bool,
@@ -1180,8 +1184,8 @@ impl FastJSWasmCallTester {
     #[inline]
     pub unsafe fn CallAndCheckWasmGCFunction(
         this: *mut Self,
-        exported_function_name: *const string,
-        args: span_Local_Value,
+        exported_function_name: *const basic_string<i8>,
+        args: __Cr_span_af3c9<Local<Value>>,
         test_lazy_deopt: bool,
     ) {
         rt::local!(env, LocalContext);
@@ -1205,8 +1209,8 @@ impl FastJSWasmCallTester {
     #[inline]
     pub unsafe fn CallAndCheckWasmFunctionNaN(
         this: *mut Self,
-        exported_function_name: *const string,
-        args: span_Local_Value,
+        exported_function_name: *const basic_string<i8>,
+        args: __Cr_span_af3c9<Local<Value>>,
         test_lazy_deopt: bool,
     ) {
         rt::local!(env, LocalContext);
@@ -1229,8 +1233,8 @@ impl FastJSWasmCallTester {
     #[inline]
     pub unsafe fn CallAndCheckWasmFunctionBigInt(
         this: *mut Self,
-        exported_function_name: *const string,
-        args: span_Local_Value,
+        exported_function_name: *const basic_string<i8>,
+        args: __Cr_span_af3c9<Local<Value>>,
         expected_result: Local<BigInt>,
         test_lazy_deopt: bool,
     ) {
@@ -1260,8 +1264,8 @@ impl FastJSWasmCallTester {
     #[inline]
     pub unsafe fn CallAndCheckWasmFunction(
         this: *mut Self,
-        exported_function_name: *const string,
-        args: span_Local_Value,
+        exported_function_name: *const basic_string<i8>,
+        args: __Cr_span_af3c9<Local<Value>>,
         test_lazy_deopt: bool,
     ) {
         rt::local!(env, LocalContext);
@@ -1290,10 +1294,10 @@ impl FastJSWasmCallTester {
     #[inline]
     pub unsafe fn CallAndCheckWasmFunctionWithEagerDeopt_f32(
         this: *mut Self,
-        exported_function_name: *const string,
-        arg: *const string,
+        exported_function_name: *const basic_string<i8>,
+        arg: *const basic_string<i8>,
         expected_result: *const f32,
-        deopt_arg: *const string,
+        deopt_arg: *const basic_string<i8>,
     ) -> f32 {
         rt::local!(env, LocalContext);
         LocalContext::ctor(
@@ -1307,16 +1311,16 @@ impl FastJSWasmCallTester {
         rt::local!(try_catch, TryCatch);
         TryCatch::ctor(try_catch, isolate);
         let _try_catch = rt::guard(try_catch);
-        let mut js_code = rt::room!(string);
+        let mut js_code = rt::room!(basic_string<i8>);
         {
-            rt::temp!(t_8, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_8, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
                 {
@@ -1368,9 +1372,9 @@ impl FastJSWasmCallTester {
             Maybe::<f32>::v8_ToChecked_const_dd023(&ConvertJSValue_f32::Get(result_value, LocalContext::local(env)));
         let _cmp = CmpEQImpl_f32_f32(result, *expected_result);
         rt::check!(_cmp, V8_Fatal, c"result == expected_result");
-        let mut deopt_code = rt::room!(string);
+        let mut deopt_code = rt::room!(basic_string<i8>);
         {
-            rt::temp!(t_9, string);
+            rt::temp!(t_9, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8(t_9.p(), c"test(".as_ptr(), deopt_arg);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                 &raw mut deopt_code,
@@ -1379,7 +1383,7 @@ impl FastJSWasmCallTester {
             );
         }
         let _deopt_code = rt::guard(&raw mut deopt_code);
-        result_value = CompileRun(string::__Cr_c_str_const_e0295(&raw const deopt_code));
+        result_value = CompileRun(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const deopt_code));
         rt::check!(CheckType(result_value), V8_Fatal, c"CheckType<T>(result_value)");
         Maybe::<f32>::v8_ToChecked_const_dd023(&ConvertJSValue_f32::Get(result_value, LocalContext::local(env)))
     }
@@ -1388,7 +1392,7 @@ impl FastJSWasmCallTester {
     #[inline]
     pub unsafe fn CallAndCheckExceptionCaught(
         this: *mut Self,
-        exported_function_name: *const string,
+        exported_function_name: *const basic_string<i8>,
         arg: Local<Value>,
     ) {
         rt::local!(env, LocalContext);
@@ -1413,16 +1417,16 @@ impl FastJSWasmCallTester {
         rt::local!(try_catch, TryCatch);
         TryCatch::ctor(try_catch, isolate);
         let _try_catch = rt::guard(try_catch);
-        let mut js_code = rt::room!(string);
+        let mut js_code = rt::room!(basic_string<i8>);
         {
-            rt::temp!(t_8, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_8, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
                 {
@@ -1472,12 +1476,16 @@ impl FastJSWasmCallTester {
             );
         }
         let _js_code = rt::guard(&raw mut js_code);
-        CompileRun(string::__Cr_c_str_const_e0295(&raw const js_code));
+        CompileRun(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const js_code));
         rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         TryCatch::Reset(try_catch);
         {
-            rt::temp!(t_9, string);
-            string::ctor_0(t_9.p(), c"%OptimizeFunctionOnNextCall(test); test();".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_9, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(
+                t_9.p(),
+                c"%OptimizeFunctionOnNextCall(test); test();".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             Self::CompileRunWithJSWasmCallNodeObserver(this, t_9.live());
         }
         rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
@@ -1485,7 +1493,11 @@ impl FastJSWasmCallTester {
 
     /// Executes a test function with a try/catch.
     #[inline]
-    pub unsafe fn CallAndCheckWithTryCatch(this: *mut Self, exported_function_name: *const string, arg: Local<Value>) {
+    pub unsafe fn CallAndCheckWithTryCatch(
+        this: *mut Self,
+        exported_function_name: *const basic_string<i8>,
+        arg: Local<Value>,
+    ) {
         rt::local!(env, LocalContext);
         LocalContext::ctor(
             env,
@@ -1504,16 +1516,16 @@ impl FastJSWasmCallTester {
             V8_Fatal,
             c"(*env)->Global()->Set(env.local(), v8_str(\"arg\"), arg).FromJust()"
         );
-        let mut js_code = rt::room!(string);
+        let mut js_code = rt::room!(basic_string<i8>);
         {
-            rt::temp!(t_8, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_8, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
                 {
@@ -1563,7 +1575,7 @@ impl FastJSWasmCallTester {
             );
         }
         let _js_code = rt::guard(&raw mut js_code);
-        let result_value_interpreted = CompileRun(string::__Cr_c_str_const_e0295(&raw const js_code));
+        let result_value_interpreted = CompileRun(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const js_code));
         rt::check!(CheckType_i32(result_value_interpreted), V8_Fatal, c"CheckType<int32_t>(result_value_interpreted)");
         let result_interpreted = Maybe::<i32>::v8_ToChecked_const_dd023(&ConvertJSValue_i32::Get(
             result_value_interpreted,
@@ -1584,8 +1596,8 @@ impl FastJSWasmCallTester {
     #[inline]
     pub unsafe fn CallAndCheckWithTryCatch_void(
         this: *mut Self,
-        exported_function_name: *const string,
-        args: span_Local_Value,
+        exported_function_name: *const basic_string<i8>,
+        args: __Cr_span_af3c9<Local<Value>>,
     ) {
         rt::local!(env, LocalContext);
         LocalContext::ctor(
@@ -1597,9 +1609,9 @@ impl FastJSWasmCallTester {
         let _env = rt::guard(env);
         for i in 0..args.size() {
             rt::check!(!{
-                rt::temp!(t_2, string);
-                rt::temp!(t_1, string);
-                !Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local::<Object>::op_arrow(&Context::Global(LocalContext::op_deref(env))), LocalContext::local(env), Local::<Value>::new_T_373::<String_>(v8_str(string::__Cr_c_str_const_e0295({
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_1, basic_string<i8>);
+                !Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local::<Object>::op_arrow(&Context::Global(LocalContext::op_deref(env))), LocalContext::local(env), Local::<Value>::new_T_373::<String_>(v8_str(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     op_add_i8_char_traits_i8_allocator_i8_3740(t_1.p(), c"arg".as_ptr(), {
                         to_string_usize(t_2.p(), i);
                         t_2.live()
@@ -1608,21 +1620,21 @@ impl FastJSWasmCallTester {
                 }))), *args.__Cr_op_index_usize_const_83f89(i)))
             }, V8_Fatal, c"(*env) ->Global() ->Set(env.local(), v8_str((\"arg\" + std::to_string(i)).c_str()), args[i]) .FromJust()");
         }
-        let mut js_args = rt::room!(string);
+        let mut js_args = rt::room!(basic_string<i8>);
         Self::ArgsToString(&raw mut js_args, this, args.size());
         let _js_args = rt::guard(&raw mut js_args);
-        let mut js_code = rt::room!(string);
+        let mut js_code = rt::room!(basic_string<i8>);
         {
-            rt::temp!(t_12, string);
-            rt::temp!(t_11, string);
-            rt::temp!(t_10, string);
-            rt::temp!(t_9, string);
-            rt::temp!(t_8, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_12, basic_string<i8>);
+            rt::temp!(t_11, basic_string<i8>);
+            rt::temp!(t_10, basic_string<i8>);
+            rt::temp!(t_9, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_3.p(),
                 {
@@ -1683,7 +1695,7 @@ impl FastJSWasmCallTester {
             );
         }
         let _js_code = rt::guard(&raw mut js_code);
-        let result_value_interpreted = CompileRun(string::__Cr_c_str_const_e0295(&raw const js_code));
+        let result_value_interpreted = CompileRun(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const js_code));
         rt::check!(CheckType_i32(result_value_interpreted), V8_Fatal, c"CheckType<int32_t>(result_value_interpreted)");
         let result_interpreted = Maybe::<i32>::v8_ToChecked_const_dd023(&ConvertJSValue_i32::Get(
             result_value_interpreted,
@@ -1722,7 +1734,7 @@ impl FastJSWasmCallTester {
     /// of a JavaScript Uint8Array, that can be loaded with
     /// WebAssembly.Module(buf).
     #[inline]
-    pub unsafe fn WasmModuleAsJSArray(ret: *mut string, this: *mut Self) {
+    pub unsafe fn WasmModuleAsJSArray(ret: *mut basic_string<i8>, this: *mut Self) {
         let mut buffer = ZoneBuffer::new(&raw mut (*this).zone_, ZoneBuffer::kInitialSize);
         WasmModuleBuilder::WriteTo((*this).builder_, &raw mut buffer);
         rt::local!(string_stream, stringstream);
@@ -1782,16 +1794,16 @@ impl FastJSWasmCallTester {
     pub unsafe fn DoCallAndCheckWasmFunction(
         this: *mut Self,
         env: *mut LocalContext,
-        exported_function_name: *const string,
-        args: span_Local_Value,
+        exported_function_name: *const basic_string<i8>,
+        args: __Cr_span_af3c9<Local<Value>>,
         test_lazy_deopt: bool,
         test_ref_deopt: bool,
     ) -> Local<Value> {
         for i in 0..args.size() {
             rt::check!(!{
-                rt::temp!(t_2, string);
-                rt::temp!(t_1, string);
-                !Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local::<Object>::op_arrow(&Context::Global(LocalContext::op_deref(env))), LocalContext::local(env), Local::<Value>::new_T_373::<String_>(v8_str(string::__Cr_c_str_const_e0295({
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_1, basic_string<i8>);
+                !Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local::<Object>::op_arrow(&Context::Global(LocalContext::op_deref(env))), LocalContext::local(env), Local::<Value>::new_T_373::<String_>(v8_str(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     op_add_i8_char_traits_i8_allocator_i8_3740(t_1.p(), c"arg".as_ptr(), {
                         to_string_usize(t_2.p(), i);
                         t_2.live()
@@ -1800,10 +1812,10 @@ impl FastJSWasmCallTester {
                 }))), *args.__Cr_op_index_usize_const_83f89(i)))
             }, V8_Fatal, c"(*env) ->Global() ->Set(env.local(), v8_str((\"arg\" + std::to_string(i)).c_str()), args[i]) .FromJust()");
         }
-        let mut js_code = rt::room!(string);
+        let mut js_code = rt::room!(basic_string<i8>);
         {
-            rt::temp!(t_3, string);
-            rt::temp!(t_4, string);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
             if test_lazy_deopt {
                 Self::WasmModuleAsJSArray(t_3.p(), this);
                 Self::GetJSTestCodeWithLazyDeopt(
@@ -1825,7 +1837,10 @@ impl FastJSWasmCallTester {
     }
 
     #[inline]
-    pub unsafe fn CompileRunWithJSWasmCallNodeObserver(this: *mut Self, js_code: *const string) -> Local<Value> {
+    pub unsafe fn CompileRunWithJSWasmCallNodeObserver(
+        this: *mut Self,
+        js_code: *const basic_string<i8>,
+    ) -> Local<Value> {
         // Note: Make sure to not capture stack locations (e.g. `this`) here since
         // these lambdas are executed on another thread.
         let test_mode = (*this).test_mode_;
@@ -1849,7 +1864,7 @@ impl FastJSWasmCallTester {
         {
             let _scope =
                 rt::scoped(ObserveNodeScope::new(CcTest::i_isolate(), js_wasm_call_observer as *mut NodeObserver));
-            CompileRun(string::__Cr_c_str_const_e0295(js_code))
+            CompileRun(<basic_string<i8>>::__Cr_c_str_const_e0295(js_code))
         }
     }
 }
@@ -1908,29 +1923,29 @@ impl FastJSWasmCallTester {
     /// }
     #[inline]
     pub unsafe fn GetJSTestCode(
-        ret: *mut string,
+        ret: *mut basic_string<i8>,
         this: *mut Self,
-        wasm_module: *const string,
-        wasm_exported_function_name: *const string,
+        wasm_module: *const basic_string<i8>,
+        wasm_exported_function_name: *const basic_string<i8>,
         arity: usize,
     ) {
-        let mut js_args = rt::room!(string);
+        let mut js_args = rt::room!(basic_string<i8>);
         Self::ArgsToString(&raw mut js_args, this, arity);
         let _js_args = rt::guard(&raw mut js_args);
         {
-            rt::temp!(t_13, string);
-            rt::temp!(t_12, string);
-            rt::temp!(t_11, string);
-            rt::temp!(t_10, string);
-            rt::temp!(t_9, string);
-            rt::temp!(t_8, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_13, basic_string<i8>);
+            rt::temp!(t_12, basic_string<i8>);
+            rt::temp!(t_11, basic_string<i8>);
+            rt::temp!(t_10, basic_string<i8>);
+            rt::temp!(t_9, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
                 {
@@ -2014,11 +2029,11 @@ impl FastJSWasmCallTester {
     /// function.
     #[inline]
     pub unsafe fn GetJSTestCodeWithLazyDeopt(
-        ret: *mut string,
+        ret: *mut basic_string<i8>,
         this: *mut Self,
         env: *mut LocalContext,
-        wasm_module: *const string,
-        wasm_exported_function_name: *const string,
+        wasm_module: *const basic_string<i8>,
+        wasm_exported_function_name: *const basic_string<i8>,
         arity: usize,
         test_ref_deopt: bool,
     ) {
@@ -2031,20 +2046,20 @@ impl FastJSWasmCallTester {
             ));
             bigint_arg = Value::IsBigInt(Local::<Value>::op_arrow(&raw const arg0));
         }
-        let mut js_args = rt::room!(string);
+        let mut js_args = rt::room!(basic_string<i8>);
         Self::ArgsToString(&raw mut js_args, this, arity);
         let _js_args = rt::guard(&raw mut js_args);
         {
-            rt::temp!(t_9, string);
-            rt::temp!(t_8, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_10, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_9, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_10, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                 t_1.p(),
                 {
@@ -2101,16 +2116,16 @@ impl FastJSWasmCallTester {
         }
         let _code = rt::guard(ret);
         {
-            rt::temp!(t_14, string);
-            rt::temp!(t_13, string);
-            rt::temp!(t_12, string);
-            rt::temp!(t_17, string);
-            rt::temp!(t_16, string);
-            rt::temp!(t_15, string);
-            rt::temp!(t_20, string);
-            rt::temp!(t_19, string);
-            rt::temp!(t_18, string);
-            rt::temp!(t_11, string);
+            rt::temp!(t_14, basic_string<i8>);
+            rt::temp!(t_13, basic_string<i8>);
+            rt::temp!(t_12, basic_string<i8>);
+            rt::temp!(t_17, basic_string<i8>);
+            rt::temp!(t_16, basic_string<i8>);
+            rt::temp!(t_15, basic_string<i8>);
+            rt::temp!(t_20, basic_string<i8>);
+            rt::temp!(t_19, basic_string<i8>);
+            rt::temp!(t_18, basic_string<i8>);
+            rt::temp!(t_11, basic_string<i8>);
             if bigint_arg {
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     t_11.p(),
@@ -2193,13 +2208,13 @@ impl FastJSWasmCallTester {
                     c" + b)) + n;".as_ptr(),
                 );
             }
-            string::op_add_assign_string_ref(ret, t_11.live());
+            <basic_string<i8>>::op_add_assign_string_ref(ret, t_11.live());
         }
         {
-            rt::temp!(t_24, string);
-            rt::temp!(t_23, string);
-            rt::temp!(t_22, string);
-            rt::temp!(t_21, string);
+            rt::temp!(t_24, basic_string<i8>);
+            rt::temp!(t_23, basic_string<i8>);
+            rt::temp!(t_22, basic_string<i8>);
+            rt::temp!(t_21, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                 t_21.p(),
                 {
@@ -2226,7 +2241,7 @@ impl FastJSWasmCallTester {
                 },
                 c");".as_ptr(),
             );
-            string::op_add_assign_string_ref(ret, t_21.live());
+            <basic_string<i8>>::op_add_assign_string_ref(ret, t_21.live());
         }
         core::mem::forget(_code);
     }
@@ -2235,7 +2250,7 @@ impl FastJSWasmCallTester {
     /// function, in the form 'arg0, arg1, ..., argN-1'.
     /// The value of these args is set by GetJSTestCodeWithLazyDeopt.
     #[inline]
-    pub unsafe fn ArgsToString(ret: *mut string, this: *mut Self, arity: usize) {
+    pub unsafe fn ArgsToString(ret: *mut basic_string<i8>, this: *mut Self, arity: usize) {
         rt::local!(string_stream, stringstream);
         stringstream::ctor(string_stream);
         let _string_stream = rt::guard(string_stream);
@@ -2259,9 +2274,14 @@ pub unsafe fn TestTestFastJSWasmCall_Nop() {
     let _tester = rt::guard(tester);
     FastJSWasmCallTester::AddExportedFunction(tester, k_nop.p());
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"nop".as_ptr(), rt::zeroed!(allocator<i8>));
-        FastJSWasmCallTester::CallAndCheckWasmFunction(tester, t_1.live(), span_Local_Value::__Cr_new_eeca1(), false);
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"nop".as_ptr(), rt::zeroed!(allocator<i8>));
+        FastJSWasmCallTester::CallAndCheckWasmFunction(
+            tester,
+            t_1.live(),
+            <__Cr_span_af3c9<Local<Value>>>::__Cr_new_eeca1(),
+            false,
+        );
     }
 }
 
@@ -2289,12 +2309,12 @@ pub unsafe fn TestTestFastJSWasmCall_I32Arg() {
     FastJSWasmCallTester::AddExportedFunction(tester, k_i32_square.p());
     let mut args = __Cr_to_array_T_584_52ebd::<Value>(&mut [Local::<Value>::new_T_373::<Number>(v8_num(42.0))]);
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"i32_square".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"i32_square".as_ptr(), rt::zeroed!(allocator<i8>));
         FastJSWasmCallTester::CallAndCheckWasmFunction_i32(
             tester,
             t_1.live(),
-            span_Local_Value::__Cr_new_T_456_04e8d::<1>(&raw mut args),
+            <__Cr_span_af3c9<Local<Value>>>::__Cr_new_T_456_04e8d::<1>(&raw mut args),
             &(42 * 42),
             false,
             false,
@@ -2329,12 +2349,12 @@ pub unsafe fn TestTestFastJSWasmCall_I32ArgNotSmi() {
         Local::<Value>::new_T_373::<Integer>(v8_int(1)),
     ]);
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"add".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"add".as_ptr(), rt::zeroed!(allocator<i8>));
         FastJSWasmCallTester::CallAndCheckWasmFunction_i32(
             tester,
             t_1.live(),
-            span_Local_Value::__Cr_new_T_456_04e8d::<2>(&raw mut args),
+            <__Cr_span_af3c9<Local<Value>>>::__Cr_new_T_456_04e8d::<2>(&raw mut args),
             &i32::MIN,
             false,
             false,
@@ -2366,12 +2386,12 @@ pub unsafe fn TestTestFastJSWasmCall_F32Arg() {
     FastJSWasmCallTester::AddExportedFunction(tester, k_f32_square.p());
     let mut args = __Cr_to_array_T_584_52ebd::<Value>(&mut [Local::<Value>::new_T_373::<Number>(v8_num(42.0))]);
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"f32_square".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"f32_square".as_ptr(), rt::zeroed!(allocator<i8>));
         FastJSWasmCallTester::CallAndCheckWasmFunction_f32(
             tester,
             t_1.live(),
-            span_Local_Value::__Cr_new_T_456_04e8d::<1>(&raw mut args),
+            <__Cr_span_af3c9<Local<Value>>>::__Cr_new_T_456_04e8d::<1>(&raw mut args),
             &((42.0f64 * 42.0) as f32),
             false,
             false,
@@ -2403,12 +2423,12 @@ pub unsafe fn TestTestFastJSWasmCall_F64Arg() {
     FastJSWasmCallTester::AddExportedFunction(tester, k_f64_square.p());
     let mut args = __Cr_to_array_T_584_52ebd::<Value>(&mut [Local::<Value>::new_T_373::<Number>(v8_num(42.0))]);
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"f64_square".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"f64_square".as_ptr(), rt::zeroed!(allocator<i8>));
         FastJSWasmCallTester::CallAndCheckWasmFunction_f64(
             tester,
             t_1.live(),
-            span_Local_Value::__Cr_new_T_456_04e8d::<1>(&raw mut args),
+            <__Cr_span_af3c9<Local<Value>>>::__Cr_new_T_456_04e8d::<1>(&raw mut args),
             &(42.0 * 42.0),
             false,
             false,
@@ -2441,12 +2461,12 @@ pub unsafe fn TestTestFastJSWasmCall_I64Arg() {
     let mut args =
         __Cr_to_array_T_584_52ebd::<Value>(&mut [Local::<Value>::new_T_373::<BigInt>(v8_bigint(1234567890))]);
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"i64_square".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"i64_square".as_ptr(), rt::zeroed!(allocator<i8>));
         FastJSWasmCallTester::CallAndCheckWasmFunctionBigInt(
             tester,
             t_1.live(),
-            span_Local_Value::__Cr_new_T_456_04e8d::<1>(&raw mut args),
+            <__Cr_span_af3c9<Local<Value>>>::__Cr_new_T_456_04e8d::<1>(&raw mut args),
             v8_bigint((1234567890i64 * 1234567890) as isize),
             false,
         );
@@ -2480,12 +2500,12 @@ pub unsafe fn TestTestFastJSWasmCall_I64NegativeResult() {
         Local::<Value>::new_T_373::<BigInt>(v8_bigint(-2)),
     ]);
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"i64_add".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"i64_add".as_ptr(), rt::zeroed!(allocator<i8>));
         FastJSWasmCallTester::CallAndCheckWasmFunctionBigInt(
             tester,
             t_1.live(),
-            span_Local_Value::__Cr_new_T_456_04e8d::<2>(&raw mut args),
+            <__Cr_span_af3c9<Local<Value>>>::__Cr_new_T_456_04e8d::<2>(&raw mut args),
             v8_bigint(-1),
             false,
         );
@@ -2517,12 +2537,12 @@ pub unsafe fn TestTestFastJSWasmCall_ExternrefNullArg() {
     let v8_null = Null(CcTest::isolate());
     let mut args1 = __Cr_to_array_T_584_52ebd::<Value>(&mut [Local::<Value>::new_T_373::<Primitive>(v8_null)]);
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"externref_null_id".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"externref_null_id".as_ptr(), rt::zeroed!(allocator<i8>));
         FastJSWasmCallTester::CallAndCheckWasmFunction_mutrtcvoid(
             tester,
             t_1.live(),
-            span_Local_Value::__Cr_new_T_456_04e8d::<1>(&raw mut args1),
+            <__Cr_span_af3c9<Local<Value>>>::__Cr_new_T_456_04e8d::<1>(&raw mut args1),
             &std::ptr::null_mut::<rt::c_void>(),
             false,
             false,
@@ -2530,12 +2550,12 @@ pub unsafe fn TestTestFastJSWasmCall_ExternrefNullArg() {
     }
     let mut args2 = __Cr_to_array_T_584_52ebd::<Value>(&mut [Local::<Value>::new_T_373::<Number>(v8_num(42.0))]);
     {
-        rt::temp!(t_2, string);
-        string::ctor_0(t_2.p(), c"externref_null_id".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_2, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_2.p(), c"externref_null_id".as_ptr(), rt::zeroed!(allocator<i8>));
         FastJSWasmCallTester::CallAndCheckWasmFunction_i32(
             tester,
             t_2.live(),
-            span_Local_Value::__Cr_new_T_456_04e8d::<1>(&raw mut args2),
+            <__Cr_span_af3c9<Local<Value>>>::__Cr_new_T_456_04e8d::<1>(&raw mut args2),
             &42,
             false,
             false,
@@ -2543,12 +2563,12 @@ pub unsafe fn TestTestFastJSWasmCall_ExternrefNullArg() {
     }
     let mut args3 = __Cr_to_array_T_584_52ebd::<Value>(&mut [Local::<Value>::new_T_373::<BigInt>(v8_bigint(42))]);
     {
-        rt::temp!(t_3, string);
-        string::ctor_0(t_3.p(), c"externref_null_id".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_3, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_3.p(), c"externref_null_id".as_ptr(), rt::zeroed!(allocator<i8>));
         FastJSWasmCallTester::CallAndCheckWasmFunctionBigInt(
             tester,
             t_3.live(),
-            span_Local_Value::__Cr_new_T_456_04e8d::<1>(&raw mut args3),
+            <__Cr_span_af3c9<Local<Value>>>::__Cr_new_T_456_04e8d::<1>(&raw mut args3),
             v8_bigint(42),
             false,
         );
@@ -2556,12 +2576,12 @@ pub unsafe fn TestTestFastJSWasmCall_ExternrefNullArg() {
     let str_ = v8_str(c"test".as_ptr());
     let mut args4 = __Cr_to_array_T_584_52ebd::<Value>(&mut [Local::<Value>::new_T_373::<String_>(str_)]);
     {
-        rt::temp!(t_4, string);
-        string::ctor_0(t_4.p(), c"externref_null_id".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_4, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_4.p(), c"externref_null_id".as_ptr(), rt::zeroed!(allocator<i8>));
         FastJSWasmCallTester::CallAndCheckWasmFunction_Local_String_(
             tester,
             t_4.live(),
-            span_Local_Value::__Cr_new_T_456_04e8d::<1>(&raw mut args4),
+            <__Cr_span_af3c9<Local<Value>>>::__Cr_new_T_456_04e8d::<1>(&raw mut args4),
             &raw const str_,
             false,
             false,
@@ -2604,12 +2624,12 @@ pub unsafe fn TestTestFastJSWasmCall_MultipleArgs() {
         Local::<Value>::new_T_373::<Number>(v8_num(1e01)),
     ]);
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"sum10".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"sum10".as_ptr(), rt::zeroed!(allocator<i8>));
         FastJSWasmCallTester::CallAndCheckWasmFunction_i32(
             tester,
             t_1.live(),
-            span_Local_Value::__Cr_new_T_456_04e8d::<10>(&raw mut args),
+            <__Cr_span_af3c9<Local<Value>>>::__Cr_new_T_456_04e8d::<10>(&raw mut args),
             &55,
             false,
             false,
@@ -2646,12 +2666,12 @@ pub unsafe fn TestTestFastJSWasmCall_MixedArgs() {
         Local::<Value>::new_T_373::<Number>(v8_num(0.5)),
     ]);
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"sum_mixed".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"sum_mixed".as_ptr(), rt::zeroed!(allocator<i8>));
         FastJSWasmCallTester::CallAndCheckWasmFunction_f64(
             tester,
             t_1.live(),
-            span_Local_Value::__Cr_new_T_456_04e8d::<4>(&raw mut args),
+            <__Cr_span_af3c9<Local<Value>>>::__Cr_new_T_456_04e8d::<4>(&raw mut args),
             &((1u32 + 0x80000000 + 42) as f64 + 0.5),
             false,
             false,
@@ -2684,12 +2704,12 @@ pub unsafe fn TestTestFastJSWasmCall_MistypedArgs() {
     let mut args =
         __Cr_to_array_T_584_52ebd::<Value>(&mut [Local::<Value>::new_T_373::<String_>(v8_str(c"test".as_ptr()))]);
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"i32_square".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"i32_square".as_ptr(), rt::zeroed!(allocator<i8>));
         FastJSWasmCallTester::CallAndCheckWasmFunction_i32(
             tester,
             t_1.live(),
-            span_Local_Value::__Cr_new_T_456_04e8d::<1>(&raw mut args),
+            <__Cr_span_af3c9<Local<Value>>>::__Cr_new_T_456_04e8d::<1>(&raw mut args),
             &0,
             false,
             false,
@@ -2726,12 +2746,12 @@ pub unsafe fn TestTestFastJSWasmCall_MixedMistypedArgs() {
         Local::<Value>::new_T_373::<String_>(v8_str(c"gamma".as_ptr())),
     ]);
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"sum_mixed".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"sum_mixed".as_ptr(), rt::zeroed!(allocator<i8>));
         FastJSWasmCallTester::CallAndCheckWasmFunctionNaN(
             tester,
             t_1.live(),
-            span_Local_Value::__Cr_new_T_456_04e8d::<4>(&raw mut args),
+            <__Cr_span_af3c9<Local<Value>>>::__Cr_new_T_456_04e8d::<4>(&raw mut args),
             false,
         );
     }
@@ -2760,12 +2780,12 @@ pub unsafe fn TestTestFastJSWasmCall_NoArgs() {
     let _tester = rt::guard(tester);
     FastJSWasmCallTester::AddExportedFunction(tester, k_no_args.p());
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"no_args".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"no_args".as_ptr(), rt::zeroed!(allocator<i8>));
         FastJSWasmCallTester::CallAndCheckWasmFunction_i32(
             tester,
             t_1.live(),
-            span_Local_Value::__Cr_new_eeca1(),
+            <__Cr_span_af3c9<Local<Value>>>::__Cr_new_eeca1(),
             &42,
             false,
             false,
@@ -2797,12 +2817,12 @@ pub unsafe fn TestTestFastJSWasmCall_NoReturnTypes() {
     FastJSWasmCallTester::AddExportedFunction(tester, k_void_square.p());
     let mut args = __Cr_to_array_T_584_52ebd::<Value>(&mut [Local::<Value>::new_T_373::<Number>(v8_num(42.0))]);
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"void_square".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"void_square".as_ptr(), rt::zeroed!(allocator<i8>));
         FastJSWasmCallTester::CallAndCheckWasmFunction(
             tester,
             t_1.live(),
-            span_Local_Value::__Cr_new_T_456_04e8d::<1>(&raw mut args),
+            <__Cr_span_af3c9<Local<Value>>>::__Cr_new_T_456_04e8d::<1>(&raw mut args),
             false,
         );
     }
@@ -2835,12 +2855,12 @@ pub unsafe fn TestTestFastJSWasmCall_MismatchedArity() {
         Local::<Value>::new_T_373::<Number>(v8_num(2.0)),
     ]);
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"sum3".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"sum3".as_ptr(), rt::zeroed!(allocator<i8>));
         FastJSWasmCallTester::CallAndCheckWasmFunction_i32(
             tester,
             t_1.live(),
-            span_Local_Value::__Cr_new_T_456_04e8d::<2>(&raw mut args1),
+            <__Cr_span_af3c9<Local<Value>>>::__Cr_new_T_456_04e8d::<2>(&raw mut args1),
             &3,
             false,
             false,
@@ -2855,24 +2875,24 @@ pub unsafe fn TestTestFastJSWasmCall_MismatchedArity() {
         Local::<Value>::new_T_373::<Number>(v8_num(6.0)),
     ]);
     {
-        rt::temp!(t_2, string);
-        string::ctor_0(t_2.p(), c"sum3".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_2, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_2.p(), c"sum3".as_ptr(), rt::zeroed!(allocator<i8>));
         FastJSWasmCallTester::CallAndCheckWasmFunction_i32(
             tester,
             t_2.live(),
-            span_Local_Value::__Cr_new_T_456_04e8d::<6>(&raw mut args2),
+            <__Cr_span_af3c9<Local<Value>>>::__Cr_new_T_456_04e8d::<6>(&raw mut args2),
             &6,
             false,
             false,
         );
     }
     {
-        rt::temp!(t_3, string);
-        string::ctor_0(t_3.p(), c"sum3".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_3, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_3.p(), c"sum3".as_ptr(), rt::zeroed!(allocator<i8>));
         FastJSWasmCallTester::CallAndCheckWasmFunction_i32(
             tester,
             t_3.live(),
-            span_Local_Value::__Cr_new_eeca1(),
+            <__Cr_span_af3c9<Local<Value>>>::__Cr_new_eeca1(),
             &0,
             false,
             false,
@@ -2920,7 +2940,7 @@ pub unsafe fn TestTestFastJSWasmCall_LazyDeopt_RefResult() {
     // }
     if TestTestFastJSWasmCall_LazyDeopt_RefResult_k_ref_deopt_guard.begin() {
         {
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*TestTestFastJSWasmCall_LazyDeopt_RefResult_k_ref_deopt.p()).name,
                 c"ref_deopt".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -3002,12 +3022,12 @@ pub unsafe fn TestTestFastJSWasmCall_LazyDeopt_RefResult() {
     FastJSWasmCallTester::AddExportedFunction(tester, TestTestFastJSWasmCall_LazyDeopt_RefResult_k_ref_deopt.p());
     let mut args = __Cr_to_array_T_584_52ebd::<Value>(&mut [Local::<Value>::new_T_373::<Number>(v8_num(42.0))]);
     {
-        rt::temp!(t_3, string);
-        string::ctor_0(t_3.p(), c"ref_deopt".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_3, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_3.p(), c"ref_deopt".as_ptr(), rt::zeroed!(allocator<i8>));
         FastJSWasmCallTester::CallAndCheckWasmGCFunction(
             tester,
             t_3.live(),
-            span_Local_Value::__Cr_new_T_456_04e8d::<1>(&raw mut args),
+            <__Cr_span_af3c9<Local<Value>>>::__Cr_new_T_456_04e8d::<1>(&raw mut args),
             true,
         );
     }
@@ -3060,12 +3080,12 @@ pub unsafe fn TestTestFastJSWasmCall_LazyDeopt_I32Result() {
     FastJSWasmCallTester::AddExportedFunction(tester, k_i32_square_deopt.p());
     let mut args = __Cr_to_array_T_584_52ebd::<Value>(&mut [Local::<Value>::new_T_373::<Number>(v8_num(42.0))]);
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"i32_square_deopt".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"i32_square_deopt".as_ptr(), rt::zeroed!(allocator<i8>));
         FastJSWasmCallTester::CallAndCheckWasmFunction_i32(
             tester,
             t_1.live(),
-            span_Local_Value::__Cr_new_T_456_04e8d::<1>(&raw mut args),
+            <__Cr_span_af3c9<Local<Value>>>::__Cr_new_T_456_04e8d::<1>(&raw mut args),
             &(43 * 43 + 1),
             true,
             false,
@@ -3098,12 +3118,12 @@ pub unsafe fn TestTestFastJSWasmCall_LazyDeopt_I64Result() {
     FastJSWasmCallTester::AddExportedFunction(tester, k_i64_square_deopt.p());
     let mut args1 = __Cr_to_array_T_584_52ebd::<Value>(&mut [Local::<Value>::new_T_373::<BigInt>(v8_bigint(42))]);
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"i64_square_deopt".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"i64_square_deopt".as_ptr(), rt::zeroed!(allocator<i8>));
         FastJSWasmCallTester::CallAndCheckWasmFunctionBigInt(
             tester,
             t_1.live(),
-            span_Local_Value::__Cr_new_T_456_04e8d::<1>(&raw mut args1),
+            <__Cr_span_af3c9<Local<Value>>>::__Cr_new_T_456_04e8d::<1>(&raw mut args1),
             v8_bigint((43i32 * 43 + 1) as isize),
             true,
         );
@@ -3113,12 +3133,12 @@ pub unsafe fn TestTestFastJSWasmCall_LazyDeopt_I64Result() {
     let mut args2 =
         __Cr_to_array_T_584_52ebd::<Value>(&mut [Local::<Value>::new_T_373::<BigInt>(v8_bigint(1234567890))]);
     {
-        rt::temp!(t_2, string);
-        string::ctor_0(t_2.p(), c"i64_square_deopt".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_2, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_2.p(), c"i64_square_deopt".as_ptr(), rt::zeroed!(allocator<i8>));
         FastJSWasmCallTester::CallAndCheckWasmFunctionBigInt(
             tester,
             t_2.live(),
-            span_Local_Value::__Cr_new_T_456_04e8d::<1>(&raw mut args2),
+            <__Cr_span_af3c9<Local<Value>>>::__Cr_new_T_456_04e8d::<1>(&raw mut args2),
             /* (1234567890 + 1)*(1234567890 + 1)+1 */ v8_bigint(1524157877488187882),
             true,
         );
@@ -3150,12 +3170,12 @@ pub unsafe fn TestTestFastJSWasmCall_LazyDeopt_F32Result() {
     FastJSWasmCallTester::AddExportedFunction(tester, k_f32_square_deopt.p());
     let mut args = __Cr_to_array_T_584_52ebd::<Value>(&mut [Local::<Value>::new_T_373::<Number>(v8_num(42.0))]);
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"f32_square_deopt".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"f32_square_deopt".as_ptr(), rt::zeroed!(allocator<i8>));
         FastJSWasmCallTester::CallAndCheckWasmFunction_f32(
             tester,
             t_1.live(),
-            span_Local_Value::__Cr_new_T_456_04e8d::<1>(&raw mut args),
+            <__Cr_span_af3c9<Local<Value>>>::__Cr_new_T_456_04e8d::<1>(&raw mut args),
             &((43i32 * 43 + 1) as f32),
             true,
             false,
@@ -3188,12 +3208,12 @@ pub unsafe fn TestTestFastJSWasmCall_LazyDeopt_F64Result() {
     FastJSWasmCallTester::AddExportedFunction(tester, k_f64_square_deopt.p());
     let mut args = __Cr_to_array_T_584_52ebd::<Value>(&mut [Local::<Value>::new_T_373::<Number>(v8_num(42.0))]);
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"f64_square_deopt".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"f64_square_deopt".as_ptr(), rt::zeroed!(allocator<i8>));
         FastJSWasmCallTester::CallAndCheckWasmFunction_f32(
             tester,
             t_1.live(),
-            span_Local_Value::__Cr_new_T_456_04e8d::<1>(&raw mut args),
+            <__Cr_span_af3c9<Local<Value>>>::__Cr_new_T_456_04e8d::<1>(&raw mut args),
             &((43i32 * 43 + 1) as f32),
             true,
             false,
@@ -3226,12 +3246,12 @@ pub unsafe fn TestTestFastJSWasmCall_LazyDeopt_VoidResult() {
     FastJSWasmCallTester::AddExportedFunction(tester, k_void_square_deopt.p());
     let mut args = __Cr_to_array_T_584_52ebd::<Value>(&mut [Local::<Value>::new_T_373::<Number>(v8_num(42.0))]);
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"void_square_deopt".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"void_square_deopt".as_ptr(), rt::zeroed!(allocator<i8>));
         FastJSWasmCallTester::CallAndCheckWasmFunction(
             tester,
             t_1.live(),
-            span_Local_Value::__Cr_new_T_456_04e8d::<1>(&raw mut args),
+            <__Cr_span_af3c9<Local<Value>>>::__Cr_new_T_456_04e8d::<1>(&raw mut args),
             true,
         );
     }
@@ -3264,20 +3284,20 @@ pub unsafe fn TestTestFastJSWasmCall_EagerDeopt() {
     let _tester = rt::guard(tester);
     FastJSWasmCallTester::AddExportedFunction(tester, k_f32_square.p());
     let result_after_deopt: f32 = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
-        string::ctor_0(t_1.p(), c"f32_square".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"f32_square".as_ptr(), rt::zeroed!(allocator<i8>));
         FastJSWasmCallTester::CallAndCheckWasmFunctionWithEagerDeopt_f32(
             tester,
             t_1.live(),
             {
-                string::ctor_0(t_2.p(), c"42".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"42".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             },
             &((42.0f64 * 42.0) as f32),
             {
-                string::ctor_0(t_3.p(), c"{x:1,y:2}".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"{x:1,y:2}".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             },
         )
@@ -3312,9 +3332,13 @@ pub unsafe fn TestTestFastJSWasmCall_Unreachable() {
     let _tester = rt::guard(tester);
     FastJSWasmCallTester::AddExportedFunction(tester, k_unreachable.p());
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"unreachable".as_ptr(), rt::zeroed!(allocator<i8>));
-        FastJSWasmCallTester::CallAndCheckWithTryCatch_void(tester, t_1.live(), span_Local_Value::__Cr_new_eeca1());
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"unreachable".as_ptr(), rt::zeroed!(allocator<i8>));
+        FastJSWasmCallTester::CallAndCheckWithTryCatch_void(
+            tester,
+            t_1.live(),
+            <__Cr_span_af3c9<Local<Value>>>::__Cr_new_eeca1(),
+        );
     }
 }
 
@@ -3341,8 +3365,8 @@ pub unsafe fn TestTestFastJSWasmCall_Trap_i32() {
     let _tester = rt::guard(tester);
     FastJSWasmCallTester::AddExportedFunction(tester, k_load_i32.p());
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"load_i32".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"load_i32".as_ptr(), rt::zeroed!(allocator<i8>));
         FastJSWasmCallTester::CallAndCheckWithTryCatch(
             tester,
             t_1.live(),
@@ -3374,8 +3398,8 @@ pub unsafe fn TestTestFastJSWasmCall_Trap_i64() {
     let _tester = rt::guard(tester);
     FastJSWasmCallTester::AddExportedFunction(tester, k_load_i64.p());
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"load_i64".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"load_i64".as_ptr(), rt::zeroed!(allocator<i8>));
         FastJSWasmCallTester::CallAndCheckWithTryCatch(
             tester,
             t_1.live(),
@@ -3407,8 +3431,8 @@ pub unsafe fn TestTestFastJSWasmCall_Trap_f32() {
     let _tester = rt::guard(tester);
     FastJSWasmCallTester::AddExportedFunction(tester, k_load_f32.p());
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"load_f32".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"load_f32".as_ptr(), rt::zeroed!(allocator<i8>));
         FastJSWasmCallTester::CallAndCheckWithTryCatch(
             tester,
             t_1.live(),
@@ -3440,8 +3464,8 @@ pub unsafe fn TestTestFastJSWasmCall_Trap_f64() {
     let _tester = rt::guard(tester);
     FastJSWasmCallTester::AddExportedFunction(tester, k_load_f64.p());
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"load_f64".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"load_f64".as_ptr(), rt::zeroed!(allocator<i8>));
         FastJSWasmCallTester::CallAndCheckWithTryCatch(
             tester,
             t_1.live(),
@@ -3477,12 +3501,12 @@ pub unsafe fn TestTestFastJSWasmCall_Trap_void() {
         Local::<Value>::new_T_373::<Integer>(v8_int(42)),
     ]);
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"store_i32".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"store_i32".as_ptr(), rt::zeroed!(allocator<i8>));
         FastJSWasmCallTester::CallAndCheckWithTryCatch_void(
             tester,
             t_1.live(),
-            span_Local_Value::__Cr_new_T_456_04e8d::<2>(&raw mut args),
+            <__Cr_span_af3c9<Local<Value>>>::__Cr_new_T_456_04e8d::<2>(&raw mut args),
         );
     }
 }
@@ -3514,8 +3538,8 @@ pub unsafe fn TestTestFastJSWasmCall_I64ArgExpectsBigInt() {
     let _tester = rt::guard(tester);
     FastJSWasmCallTester::AddExportedFunction(tester, k_i64_square.p());
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"i64_square".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"i64_square".as_ptr(), rt::zeroed!(allocator<i8>));
         FastJSWasmCallTester::CallAndCheckExceptionCaught(
             tester,
             t_1.live(),
@@ -3547,8 +3571,8 @@ pub unsafe fn TestTestFastJSWasmCall_F32ArgDoesntExpectBigInt() {
     let _tester = rt::guard(tester);
     FastJSWasmCallTester::AddExportedFunction(tester, k_f32_square.p());
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"f32_square".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"f32_square".as_ptr(), rt::zeroed!(allocator<i8>));
         FastJSWasmCallTester::CallAndCheckExceptionCaught(
             tester,
             t_1.live(),
@@ -3580,8 +3604,8 @@ pub unsafe fn TestTestFastJSWasmCall_F64ArgDoesntExpectBigInt() {
     let _tester = rt::guard(tester);
     FastJSWasmCallTester::AddExportedFunction(tester, k_f64_square.p());
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"f64_square".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"f64_square".as_ptr(), rt::zeroed!(allocator<i8>));
         FastJSWasmCallTester::CallAndCheckExceptionCaught(
             tester,
             t_1.live(),
@@ -3613,8 +3637,8 @@ pub unsafe fn TestTestFastJSWasmCall_I32ArgDoesntExpectBigInt() {
     let _tester = rt::guard(tester);
     FastJSWasmCallTester::AddExportedFunction(tester, k_i32_square.p());
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"i32_square".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"i32_square".as_ptr(), rt::zeroed!(allocator<i8>));
         FastJSWasmCallTester::CallAndCheckExceptionCaught(
             tester,
             t_1.live(),

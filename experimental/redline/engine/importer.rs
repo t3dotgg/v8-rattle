@@ -17,33 +17,33 @@ use crate::lib::__memory::unique_ptr::{__Cr_default_delete_b7b17, op_eq, unique_
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::{__Cr_vector_Expression_ptr_1a37f, __Cr_vector_Statement_ptr_35b77, vector_string};
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722, string,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722,
 };
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 
 pub static kLog: rt::Const<[i8; 7]> = rt::Const::new(rt::chars(b"import"));
 
 /// If `statement` is `load("f")` or `d8.file.execute("f")`, returns "f".
-pub unsafe fn LoadedFile(ret: *mut string, statement: *const Statement) {
+pub unsafe fn LoadedFile(ret: *mut basic_string<i8>, statement: *const Statement) {
     let expression_statement =
         Node::As_const::<ExpressionStatement, { ExpressionStatement::kKind }>(statement as *const Node);
     if expression_statement.is_null() {
-        string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     let call = Node::As::<CallExpression, { CallExpression::kKind }>((*expression_statement).expression as *mut Node)
         as *const CallExpression;
     if call.is_null() || __Cr_vector_Expression_ptr_1a37f::size(&raw const (*call).arguments) != 1 {
-        string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     let argument = Node::As::<StringLiteral, { StringLiteral::kKind }>(
         *__Cr_vector_Expression_ptr_1a37f::op_index_const(&raw const (*call).arguments, 0) as *mut Node,
     ) as *const StringLiteral;
     if argument.is_null() {
-        string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     let callee = Node::As::<Identifier, { Identifier::kKind }>((*call).callee as *mut Node) as *const Identifier;
@@ -56,17 +56,17 @@ pub unsafe fn LoadedFile(ret: *mut string, statement: *const Statement) {
                 _of: std::marker::PhantomData,
             },
         ) {
-            string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
-        string::__Cr_ctor_string_ref_366d5(ret, &raw const (*argument).value);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, &raw const (*argument).value);
         return;
     }
     // d8.file.execute(...)
     let execute = Node::As::<MemberExpression, { MemberExpression::kKind }>((*call).callee as *mut Node)
         as *const MemberExpression;
     if execute.is_null() || (*execute).computed {
-        string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     let execute_name =
@@ -81,13 +81,13 @@ pub unsafe fn LoadedFile(ret: *mut string, statement: *const Statement) {
             },
         )
     {
-        string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     let file = Node::As::<MemberExpression, { MemberExpression::kKind }>((*execute).object as *mut Node)
         as *const MemberExpression;
     if file.is_null() || (*file).computed {
-        string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     let file_name = Node::As::<Identifier, { Identifier::kKind }>((*file).property as *mut Node) as *const Identifier;
@@ -111,31 +111,31 @@ pub unsafe fn LoadedFile(ret: *mut string, statement: *const Statement) {
             },
         )
     {
-        string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
-    string::__Cr_ctor_string_ref_366d5(ret, &raw const (*argument).value);
+    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, &raw const (*argument).value);
 }
 
-pub unsafe fn DirName(ret: *mut string, path: *const string) {
-    let slash = string::rfind(path, b'/' as i8, usize::MAX);
+pub unsafe fn DirName(ret: *mut basic_string<i8>, path: *const basic_string<i8>) {
+    let slash = <basic_string<i8>>::rfind(path, b'/' as i8, usize::MAX);
     if slash == usize::MAX {
-        string::ctor_0(ret, c".".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(ret, c".".as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     if slash == 0 {
-        string::ctor_0(ret, c"/".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(ret, c"/".as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
-    string::__Cr_substr_usize_usize_const_bd081(ret, path, 0, slash);
+    <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(ret, path, 0, slash);
 }
 
-pub unsafe fn EndsWith(text: *const string, suffix: *const i8) -> bool {
+pub unsafe fn EndsWith(text: *const basic_string<i8>, suffix: *const i8) -> bool {
     let n: usize = rt::strlen(suffix);
-    string::__Cr_size_const_a6eef(text) >= n
-        && string::compare_usize_usize_i8_ptr_const(
+    <basic_string<i8>>::__Cr_size_const_a6eef(text) >= n
+        && <basic_string<i8>>::compare_usize_usize_i8_ptr_const(
             text,
-            string::__Cr_size_const_a6eef(text).wrapping_sub(n),
+            <basic_string<i8>>::__Cr_size_const_a6eef(text).wrapping_sub(n),
             n,
             suffix,
         ) == 0
@@ -144,20 +144,22 @@ pub unsafe fn EndsWith(text: *const string, suffix: *const i8) -> bool {
 /// Finds the file a load() refers to: relative to the import root, then to
 /// the loading file, then to the current directory.
 pub unsafe fn Resolve(
-    file: *const string,
-    loader_path: *const string,
+    file: *const basic_string<i8>,
+    loader_path: *const basic_string<i8>,
     options: *const ImportOptions,
-    resolved: *mut string,
+    resolved: *mut basic_string<i8>,
 ) -> bool {
     let mut candidates = vector_string::new();
     let _candidates = rt::guard(&raw mut candidates);
-    if !string::__Cr_empty_const_672c8(file) && *string::__Cr_op_index_usize_const_95e27(file, 0) as u8 == b'/' {
+    if !<basic_string<i8>>::__Cr_empty_const_672c8(file)
+        && *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(file, 0) as u8 == b'/'
+    {
         vector_string::__Cr_push_back_string_ref_ccded(&raw mut candidates, file);
     } else {
-        if !string::__Cr_empty_const_672c8(&raw const (*options).root) {
+        if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*options).root) {
             {
-                rt::temp!(t_2, string);
-                rt::temp!(t_1, string);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_1, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                     t_1.p(),
                     {
@@ -174,9 +176,9 @@ pub unsafe fn Resolve(
             }
         }
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_3.p(),
                 {
@@ -200,7 +202,7 @@ pub unsafe fn Resolve(
         rt::each(vector_string::begin(&raw mut candidates).__i_, vector_string::end(&raw mut candidates).__i_)
     {
         if FileExists(candidate) {
-            string::__Cr_op_assign_string_ref_d0e05(resolved, candidate);
+            <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(resolved, candidate);
             return true;
         }
     }
@@ -211,7 +213,7 @@ pub unsafe fn Resolve(
 /// files' statements, recursively.
 pub unsafe fn InlineLoads(
     tree: *mut Tree,
-    path: *const string,
+    path: *const basic_string<i8>,
     options: *const ImportOptions,
     depth: i32,
     info: *mut ImportInfo,
@@ -219,10 +221,10 @@ pub unsafe fn InlineLoads(
     let body = &raw mut (*Tree::root(tree)).body;
     let mut i: usize = 0;
     while i < __Cr_vector_Statement_ptr_35b77::size(body) {
-        rt::local!(file, string);
+        rt::local!(file, basic_string<i8>);
         LoadedFile(file, *__Cr_vector_Statement_ptr_35b77::op_index(body, i));
         let _file = rt::guard(file);
-        if string::__Cr_empty_const_672c8(file) {
+        if <basic_string<i8>>::__Cr_empty_const_672c8(file) {
             i = i.wrapping_add(1);
             continue;
         }
@@ -236,18 +238,18 @@ pub unsafe fn InlineLoads(
         if EndsWith(file, c"mjsunit.js".as_ptr()) {
             continue;
         }
-        rt::local!(resolved, string);
-        string::ctor(resolved);
+        rt::local!(resolved, basic_string<i8>);
+        <basic_string<i8>>::ctor(resolved);
         let _resolved = rt::guard(resolved);
         if depth >= (*options).max_depth || !Resolve(file, path, options, resolved) {
             vector_string::__Cr_push_back_string_ref_ccded(&raw mut (*info).dropped, file);
             continue;
         }
-        rt::local!(source, string);
-        string::ctor(source);
+        rt::local!(source, basic_string<i8>);
+        <basic_string<i8>>::ctor(source);
         let _source = rt::guard(source);
-        rt::local!(error, string);
-        string::ctor(error);
+        rt::local!(error, basic_string<i8>);
+        <basic_string<i8>>::ctor(error);
         let _error = rt::guard(error);
         if !ReadFileToString(resolved, source, error) {
             vector_string::__Cr_push_back_string_ref_ccded(&raw mut (*info).dropped, file);
@@ -256,19 +258,20 @@ pub unsafe fn InlineLoads(
         rt::local!(parse_error, ParseError);
         ParseError::ctor(parse_error);
         let _parse_error = rt::guard(parse_error);
-        let mut loaded = Parser::ParseScript(string::to_string_view(source), &ParseOptions::new(), parse_error);
+        let mut loaded =
+            Parser::ParseScript(<basic_string<i8>>::to_string_view(source), &ParseOptions::new(), parse_error);
         let _loaded = rt::guard(&raw mut loaded);
         if op_eq::<Tree, __Cr_default_delete_b7b17<Tree>>(loaded, std::ptr::null_mut::<rt::c_void>()) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 Log(
                     log_level::kVerbose,
                     kLog.p() as *const i8,
                     c"%s: cannot inline %s: %s".as_ptr(),
                     rt::va!(
-                        string::__Cr_c_str_const_e0295(path),
-                        string::__Cr_c_str_const_e0295(resolved),
-                        string::__Cr_c_str_const_e0295({
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(path),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(resolved),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295({
                             ParseError::ToString(t_1.p(), parse_error);
                             t_1.live()
                         })
@@ -313,10 +316,10 @@ pub unsafe fn InlineLoads(
 /// provides), are removed. Returns nullptr with `error` on a parse error.
 pub unsafe fn ImportSource(
     source: basic_string_view<i8, char_traits_i8>,
-    path: *const string,
+    path: *const basic_string<i8>,
     options: *const ImportOptions,
     info: *mut ImportInfo,
-    error: *mut string,
+    error: *mut basic_string<i8>,
 ) -> unique_ptr_Tree {
     rt::local!(parse_error, ParseError);
     ParseError::ctor(parse_error);
@@ -325,9 +328,9 @@ pub unsafe fn ImportSource(
     let _tree = rt::guard(&raw mut tree);
     if op_eq::<Tree, __Cr_default_delete_b7b17<Tree>>(tree, std::ptr::null_mut::<rt::c_void>()) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             ParseError::ToString(t_1.p(), parse_error);
-            string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(error, t_1.live());
         }
         return unique_ptr_Tree::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
     }
@@ -340,7 +343,7 @@ pub unsafe fn ImportSource(
 pub struct ImportOptions {
     /// Directory that load("test/mjsunit/...") paths are relative to
     /// (usually the V8 checkout). Empty: the current directory.
-    pub root: string,
+    pub root: basic_string<i8>,
     /// Nesting limit for inlined files that load other files.
     pub max_depth: i32,
 }
@@ -353,12 +356,12 @@ impl rt::Destroy for ImportOptions {
 impl ImportOptions {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        string::ctor(&raw mut (*this).root);
+        <basic_string<i8>>::ctor(&raw mut (*this).root);
         (*this).max_depth = 4;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).root); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).root); }
 }
 
 #[repr(C)]

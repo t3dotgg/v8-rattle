@@ -47,7 +47,7 @@ use crate::src::objects::cell::Cell;
 use crate::src::objects::contexts::{Context, ScriptContextTable};
 use crate::src::objects::debug_objects::{DebugInfo, DebugScriptScopeInfo};
 use crate::src::objects::elements_kind::TERMINAL_FAST_ELEMENTS_KIND;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, kDefaultMode};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_object::{IsContext, IsJSObject_Tagged_HeapObject, IsNativeContext_Tagged_HeapObject};
 use crate::src::objects::hole::{OptimizedOut, TdzHole};
@@ -72,7 +72,7 @@ use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::source_text_module::SourceTextModule;
 use crate::src::objects::string::{InternalizedString, String_};
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::union::JSAny;
 
 impl ScopeIterator {
@@ -363,8 +363,8 @@ impl ScopeIterator {
     }
 
     pub unsafe fn UnwrapEvaluationContext_Tagged_Context(
-        context: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
-    ) -> internal_Tagged_c3d49<Context, Tagged_HeapObject> {
+        context: internal_Tagged_c3d49<Context>,
+    ) -> internal_Tagged_c3d49<Context> {
         if !Context::IsDebugEvaluateContext(context.op_arrow()) {
             return context;
         }
@@ -404,15 +404,15 @@ impl ScopeIterator {
             ),
         );
         // Fill in scope details.
-        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-            details.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+            details.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             Self::kScopeDetailsTypeIndex as u32,
             Smi::FromInt(Self::Type(this) as i32),
         );
         let scope_object =
             DirectHandle::<JSObject>::internal_new_T_674_f08ef(Self::ScopeObject(this, scope_iterator_mode::ALL));
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            details.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            details.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             Self::kScopeDetailsObjectIndex as u32,
             Tagged_Object::new_TaggedImpl_1_usize(scope_object.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
@@ -426,26 +426,29 @@ impl ScopeIterator {
             ));
         } else if Self::HasContext(this) {
             let closure_name = Self::GetFunctionDebugName(this);
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                details.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                details.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 Self::kScopeDetailsNameIndex as u32,
                 closure_name.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-                details.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                details.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 Self::kScopeDetailsStartPositionIndex as u32,
                 Smi::FromInt(Self::start_position(this)),
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-                details.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                details.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 Self::kScopeDetailsEndPositionIndex as u32,
                 Smi::FromInt(Self::end_position(this)),
             );
             if Self::InInnerScope(this) {
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     details.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     Self::kScopeDetailsFunctionIndex as u32,
                     Tagged_Object::new_TaggedImpl_1_usize((*this).function_.internal_op_deref_const_a21ff().base.base),
                     kDefaultMode,
@@ -1230,7 +1233,7 @@ impl ScopeIterator {
         );
         for i in 0..module_variable_count {
             let mut index: i32 = 0;
-            let mut raw_name = internal_Tagged_c3d49::<String_, Tagged_HeapObject>::new();
+            let mut raw_name = <internal_Tagged_c3d49<String_>>::new();
             ScopeInfo::ModuleVariable(
                 scope_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 i,
@@ -1349,7 +1352,7 @@ impl ScopeIterator {
             let fn_index = __Cr_get_T_610_04e97::<VariableAllocationInfo, i32>(&raw mut parts_2);
             if mode != scope_iterator_mode::STACK || *fn_alloc != variable_allocation_info::CONTEXT {
                 let name = DirectHandle::<String_>::internal_new_T_Isolate_ptr_439a9(
-                    internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<InternalizedString>(
+                    <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<InternalizedString>(
                         DebugScriptScope::function_variable_name(&Self::current_scope(this)),
                     ),
                     (*this).isolate_,
@@ -1411,9 +1414,7 @@ impl ScopeIterator {
                     if mode != scope_iterator_mode::STACK
                         || !String_::Equals(
                             name.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const String_,
-                            internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                                InternalizedString,
-                            >(
+                            <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<InternalizedString>(
                                 FactoryBase::<Factory>::internal_dot_new_target_string_ea579(Isolate::factory(
                                     (*this).isolate_,
                                 )
@@ -1459,8 +1460,8 @@ impl ScopeIterator {
                                 c"static_cast<uint32_t>(index) < parameters_and_registers->ulength().value()"
                             );
                             value = handle_Object(
-                                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                                    parameters_and_registers.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                                    parameters_and_registers.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                                     index as u32,
                                 ),
                                 (*this).isolate_,
@@ -1519,8 +1520,8 @@ impl ScopeIterator {
                                 c"static_cast<uint32_t>(index) < parameters_and_registers->ulength().value()"
                             );
                             value = handle_Object(
-                                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                                    parameters_and_registers.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                                    parameters_and_registers.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                                     index as u32,
                                 ),
                                 (*this).isolate_,
@@ -1799,9 +1800,9 @@ impl ScopeIterator {
                 // Names of variables introduced by eval are strings.
                 let key = Handle::<String_>::internal_new_T_Isolate_ptr_8d6f3(
                     internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
-                        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                             keys.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                as *const TaggedArrayBase_FixedArray_Object,
+                                as *const TaggedArrayBase<FixedArray, Object>,
                             i,
                         ),
                         SourceLocation::CurrentIfDebug(),
@@ -1898,13 +1899,7 @@ impl ScopeIterator {
                                 V8_Fatal,
                                 c"static_cast<uint32_t>(index) < parameters_and_registers->ulength().value()"
                             );
-                            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                                parameters_and_registers.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                    as *mut TaggedArrayBase_FixedArray_Object,
-                                index as u32,
-                                new_value.internal_op_deref_const_1a7e3(),
-                                kDefaultMode,
-                            );
+                            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(parameters_and_registers.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>, index as u32, new_value.internal_op_deref_const_1a7e3(), kDefaultMode);
                         } else {
                             let frame = Self::GetFrame(this);
                             if !JavaScriptFrame::is_unoptimized(frame) {
@@ -1948,9 +1943,9 @@ impl ScopeIterator {
                                 V8_Fatal,
                                 c"static_cast<uint32_t>(index) < parameters_and_registers->ulength().value()"
                             );
-                            let current_val = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                            let current_val = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                                 parameters_and_registers.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                    as *const TaggedArrayBase_FixedArray_Object,
+                                    as *const TaggedArrayBase<FixedArray, Object>,
                                 index as u32,
                             );
                             // Intentional: SetLocalVariableValue intentionally checks only
@@ -1984,13 +1979,7 @@ impl ScopeIterator {
                             if IsTheHole(current_val) || IsTdzHole(current_val) {
                                 return false;
                             }
-                            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                                parameters_and_registers.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                    as *mut TaggedArrayBase_FixedArray_Object,
-                                index as u32,
-                                new_value.internal_op_deref_const_1a7e3(),
-                                kDefaultMode,
-                            );
+                            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(parameters_and_registers.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>, index as u32, new_value.internal_op_deref_const_1a7e3(), kDefaultMode);
                         } else {
                             // Set the variable on the stack.
                             let frame = Self::GetFrame(this);

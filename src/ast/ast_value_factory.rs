@@ -51,7 +51,7 @@ use crate::src::objects::string::{
     InternalizedString, SeqOneByteString, SeqTwoByteString, SequentialStringKey, SharedStringAccessGuardIfNeeded,
     String_, String__FlatContent,
 };
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::roots::roots::GetReadOnlyRoots;
 use crate::src::strings::string_hasher::StringHasher;
 use crate::src::utils::memcopy::{
@@ -3942,6 +3942,7 @@ pub static internal_AstStringConstants_ctor_data_326_260da: rt::Const<[i8; 9]> =
 pub static internal_AstStringConstants_ctor_data_326_8349b: rt::Const<[i8; 9]> = rt::Const::new(rt::chars(b"function"));
 
 impl AstValueFactory {
+    #[inline(never)]
     pub unsafe fn GetOneByteStringInternal(this: *mut Self, literal: base_Vector_d161b<u8>) -> *const AstRawString {
         if literal.length() == 1 {
             let key = *literal.op_index(0);
@@ -3970,7 +3971,7 @@ impl AstValueFactory {
 
     pub unsafe fn GetString(
         this: *mut Self,
-        literal: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        literal: internal_Tagged_c3d49<String_>,
         access_guard: *const SharedStringAccessGuardIfNeeded,
     ) -> *const AstRawString {
         let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();

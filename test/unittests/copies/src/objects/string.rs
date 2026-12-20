@@ -13,7 +13,7 @@ use crate::src::objects::casting::{
     internal_Cast_T_SourceLocation_520_d4b93,
 };
 use crate::src::objects::string::{ConsString, InternalizedString, StringShape, String_, ThinString};
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 
 impl String_ {
     // Flattens the string.  Checks first inline to see if it is
@@ -42,7 +42,7 @@ impl String_ {
         string: DirectHandle<ConsString>,
         allocation: AllocationType,
     ) -> DirectHandle<Self> {
-        let mut s = internal_Tagged_c3d49::<Self, Tagged_HeapObject>::internal_new_T_768_2b277::<ConsString>(
+        let mut s = <internal_Tagged_c3d49<Self>>::internal_new_T_768_2b277::<ConsString>(
             string.internal_op_deref_const_6bcd5(),
         );
         let mut shape = StringShape::new_Tagged_String_(s);
@@ -68,7 +68,7 @@ impl String_ {
             shape = StringShape::new_Tagged_String_(s);
         }
         if shape.IsThin() {
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::internal_op_assign_T_758_80109::<InternalizedString>(
+            <internal_Tagged_c3d49<Self>>::internal_op_assign_T_758_80109::<InternalizedString>(
                 &raw mut s,
                 ThinString::actual(
                     internal_Cast_T_SourceLocation_520_d1ea1::<Self, ThinString>(s, SourceLocation::CurrentIfDebug())
@@ -85,7 +85,7 @@ impl String_ {
         string: Handle<ConsString>,
         allocation: AllocationType,
     ) -> Handle<Self> {
-        let mut s = internal_Tagged_c3d49::<Self, Tagged_HeapObject>::internal_new_T_768_2b277::<ConsString>(
+        let mut s = <internal_Tagged_c3d49<Self>>::internal_new_T_768_2b277::<ConsString>(
             string.internal_op_deref_const_a21ff(),
         );
         let mut shape = StringShape::new_Tagged_String_(s);
@@ -111,7 +111,7 @@ impl String_ {
             shape = StringShape::new_Tagged_String_(s);
         }
         if shape.IsThin() {
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::internal_op_assign_T_758_80109::<InternalizedString>(
+            <internal_Tagged_c3d49<Self>>::internal_op_assign_T_758_80109::<InternalizedString>(
                 &raw mut s,
                 ThinString::actual(
                     internal_Cast_T_SourceLocation_520_d1ea1::<Self, ThinString>(s, SourceLocation::CurrentIfDebug())

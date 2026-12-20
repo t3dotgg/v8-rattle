@@ -36,11 +36,12 @@ use crate::lib::__utility::scope_guard::{__make_scope_guard, __scope_guard};
 use crate::lib::stdexcept::{__Cr___throw_length_error_i8_ptr_ab1ed, __Cr___throw_out_of_range_i8_ptr_e8486};
 use crate::lib::string::{
     __concatenate_strings_i8_char_traits_i8_allocator_i8, __init_with_sentinel_tag, __uninitialized_size_tag,
-    basic_string___init_with_sentinel_Lambda, basic_string___long, string, string___init_with_size_cd14_Lambda,
-    string___init_with_size_const_u8_ptr_const_u8_ptr_Lambda, string___init_with_size_db41_Lambda, string___rep,
-    u16string, u16string___annotate_new_size, u16string___annotation_guard,
+    basic_string, basic_string___init_with_sentinel_Lambda, basic_string___long, basic_string___rep,
+    basic_string___short, string___init_with_size_cd14_Lambda,
+    string___init_with_size_const_u8_ptr_const_u8_ptr_Lambda, string___init_with_size_db41_Lambda, u16string,
+    u16string___annotate_new_size, u16string___annotation_guard,
     u16string___init_with_size_const_i8_ptr_const_i8_ptr_Lambda, u16string___init_with_size_u16_ptr_u16_ptr_Lambda,
-    u16string___rep, u16string___short,
+    u16string___rep,
 };
 use crate::lib::string_view::{basic_string_view, basic_string_view___assume_valid};
 use crate::src::copies::lib::__string::char_traits::{
@@ -620,7 +621,7 @@ impl u16string {
         if Self::__Cr___is_long_const_ec1c7(this) {
             Self::__Cr___reset_internal_buffer___rep_b3452(
                 this,
-                u16string___rep::new___short(rt::zeroed!(u16string___short)),
+                u16string___rep::new___short(rt::zeroed!(basic_string___short<u16, char_traits_u16>)),
             );
         }
         let str_was_short = !Self::__Cr___is_long_const_ec1c7(__str);
@@ -723,7 +724,7 @@ impl u16string {
     }
 }
 
-impl string {
+impl basic_string<i8> {
     #[inline]
     pub unsafe fn ctor_const_i8_ptr_const_i8_ptr(
         this: *mut Self,
@@ -778,7 +779,7 @@ impl string {
         } else {
             if !Self::__Cr___is_long_const_a7063(__str) {}
             (*this).__rep_ = (*__str).__rep_;
-            (*__str).__rep_ = rt::zeroed!(string___rep);
+            (*__str).__rep_ = rt::zeroed!(basic_string___rep<i8>);
             if !Self::__Cr___is_long_const_a7063(this) && this != __str {}
         }
     }
@@ -1022,7 +1023,7 @@ impl string {
     #[inline]
     pub unsafe fn ends_with_string_view(this: *const Self, __sv: basic_string_view<i8, char_traits_i8>) -> bool {
         basic_string_view::<i8, char_traits_i8>::new___assume_valid(
-            rt::zeroed!(basic_string_view___assume_valid<i8, char_traits_i8>),
+            rt::zeroed!(basic_string_view___assume_valid<i8>),
             Self::__Cr_data_const_40dc9(this),
             Self::__Cr_size_const_a6eef(this),
         )
@@ -1226,7 +1227,7 @@ impl string {
         mut __first: *const i8,
         __last: *const i8,
     ) {
-        (*this).__rep_ = rt::zeroed!(string___rep);
+        (*this).__rep_ = rt::zeroed!(basic_string___rep<i8>);
         let mut guard = rt::room!(__exception_guard_noexceptions<basic_string___init_with_sentinel_Lambda<*const i8>>);
         __Cr___make_exception_guard_T_135_366b1::<basic_string___init_with_sentinel_Lambda<*const i8>>(
             &raw mut guard,
@@ -1247,7 +1248,7 @@ impl string {
         mut __first: __wrap_iter<*mut i8>,
         __last: __wrap_iter<*mut i8>,
     ) {
-        (*this).__rep_ = rt::zeroed!(string___rep);
+        (*this).__rep_ = rt::zeroed!(basic_string___rep<i8>);
         let mut guard = rt::room!(__Cr___exception_guard_noexceptions_Lambda_3b5b2);
         __Cr___make_exception_guard_T_135_366b1::<basic_string___init_with_sentinel_Lambda<__wrap_iter<*mut i8>>>(
             &raw mut guard,
@@ -1269,7 +1270,7 @@ impl string {
         mut __first: __wrap_iter<*const i8>,
         __last: __wrap_iter<*const i8>,
     ) {
-        (*this).__rep_ = rt::zeroed!(string___rep);
+        (*this).__rep_ = rt::zeroed!(basic_string___rep<i8>);
         let mut guard = rt::room!(__Cr___exception_guard_noexceptions_Lambda_726c0);
         __Cr___make_exception_guard_T_135_366b1::<basic_string___init_with_sentinel_Lambda<__wrap_iter<*const i8>>>(
             &raw mut guard,
@@ -1291,7 +1292,7 @@ impl string {
         mut __first: __wrap_iter<*const u8>,
         __last: __wrap_iter<*const u8>,
     ) {
-        (*this).__rep_ = rt::zeroed!(string___rep);
+        (*this).__rep_ = rt::zeroed!(basic_string___rep<i8>);
         let mut guard = rt::room!(__Cr___exception_guard_noexceptions_Lambda_c1e83);
         __Cr___make_exception_guard_T_135_366b1::<basic_string___init_with_sentinel_Lambda<__wrap_iter<*const u8>>>(
             &raw mut guard,
@@ -1594,26 +1595,34 @@ pub unsafe fn op_add_u16_6043(ret: *mut u16string, __lhs: *const u16string, __rh
 }
 
 #[inline]
-pub unsafe fn op_add_i8_char_traits_i8_allocator_i8(ret: *mut string, __lhs: *const string, __rhs: i8) {
+pub unsafe fn op_add_i8_char_traits_i8_allocator_i8(
+    ret: *mut basic_string<i8>,
+    __lhs: *const basic_string<i8>,
+    __rhs: i8,
+) {
     __concatenate_strings_i8_char_traits_i8_allocator_i8(
         ret,
-        string::get_allocator(__lhs),
-        string::to_string_view(__lhs),
+        <basic_string<i8>>::get_allocator(__lhs),
+        <basic_string<i8>>::to_string_view(__lhs),
         basic_string_view::<i8, char_traits_i8>::new_T(&raw const __rhs, 1),
     );
 }
 
 #[inline]
 pub unsafe fn op_add_i8_char_traits_i8_allocator_i8_string_ref(
-    ret: *mut string,
-    __lhs: *const string,
-    __rhs: *mut string,
+    ret: *mut basic_string<i8>,
+    __lhs: *const basic_string<i8>,
+    __rhs: *mut basic_string<i8>,
 ) {
-    string::__Cr_ctor_string_ref_c350e(ret, string::insert_usize_string_ref(__rhs, 0, __lhs));
+    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(ret, <basic_string<i8>>::insert_usize_string_ref(__rhs, 0, __lhs));
 }
 
 #[inline]
-pub unsafe fn op_add_i8_char_traits_i8_allocator_i8_3759(ret: *mut string, __lhs: *mut string, __rhs: i8) {
-    string::push_back(__lhs, __rhs);
-    string::__Cr_ctor_string_ref_c350e(ret, __lhs);
+pub unsafe fn op_add_i8_char_traits_i8_allocator_i8_3759(
+    ret: *mut basic_string<i8>,
+    __lhs: *mut basic_string<i8>,
+    __rhs: i8,
+) {
+    <basic_string<i8>>::push_back(__lhs, __rhs);
+    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(ret, __lhs);
 }

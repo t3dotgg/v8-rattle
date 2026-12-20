@@ -36,17 +36,17 @@
 use crate::lib::third_party::abseil_cpp::absl::base::no_destructor::{NoDestructor, NoDestructor_PlacementImpl};
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::flat_hash_map_FastTypeIdType_a1b0;
 
-impl NoDestructor<flat_hash_map_FastTypeIdType_a1b0, 16> {
+impl NoDestructor<flat_hash_map_FastTypeIdType_a1b0> {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, x: *mut flat_hash_map_FastTypeIdType_a1b0) {
-        NoDestructor_PlacementImpl::<flat_hash_map_FastTypeIdType_a1b0, 16>::ctor_0358(&raw mut (*this).impl_, x);
+        <NoDestructor_PlacementImpl<flat_hash_map_FastTypeIdType_a1b0>>::ctor_0358(&raw mut (*this).impl_, x);
     }
 
     #[inline]
     pub unsafe fn op_arrow(this: *const Self) -> *const flat_hash_map_FastTypeIdType_a1b0 { Self::get_const(this) }
 }
 
-impl NoDestructor_PlacementImpl<flat_hash_map_FastTypeIdType_a1b0, 16> {
+impl NoDestructor_PlacementImpl<flat_hash_map_FastTypeIdType_a1b0> {
     #[inline]
     pub unsafe fn ctor_0358(this: *mut Self, args: *mut flat_hash_map_FastTypeIdType_a1b0) {
         rt::new_at(

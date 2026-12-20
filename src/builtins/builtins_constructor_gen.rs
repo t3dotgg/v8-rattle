@@ -74,13 +74,11 @@ use crate::src::codegen::tnode::{
 use crate::src::codegen::x64::macro_assembler_x64::MacroAssembler;
 use crate::src::common::globals::{
     AllocationSiteMode, ContextMode, EVAL_SCOPE, FUNCTION_SCOPE, ScopeType, TRACK_ALLOCATION_SITE, branch_hint,
-    context_mode, goto_hint, kTaggedSize,
+    context_mode, goto_hint, kMaxRegularHeapObjectSize, kTaggedSize,
 };
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssemblerVariable, CodeAssembler_CheckedNode_34a6,
-    CodeAssembler_CheckedNode_HeapObject_1, CodeAssembler_CheckedNode_JSObject_1,
-    CodeAssembler_CheckedNode_JSReceiver_1, CodeAssembler_CheckedNode_MaybeObject_1,
-    CodeAssembler_CheckedNode_Object_1, CodeAssembler_MessageWithSourceLocation, TypedCodeAssemblerVariable,
+    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssemblerVariable, CodeAssembler_CheckedNode,
+    CodeAssembler_MessageWithSourceLocation, TypedCodeAssemblerVariable,
 };
 use crate::src::objects::allocation_site::AllocationSite;
 use crate::src::objects::contexts::{Context, Context_Field, NativeContext};
@@ -1481,15 +1479,16 @@ impl FastNewClosureAssembler {
         // Get the function map in the current native context and set that
         // as the map of the allocated object.
         let native_context = CodeStubAssembler::LoadNativeContext(&raw mut (*this).base.base, context);
-        let function_map = CodeAssembler_CheckedNode_Object_1::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
-            &raw mut (*this).base.base.base_CodeAssembler,
-            TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_TNode_IntPtrT(
-                &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
-                TNode::<Context>::new_T::<NativeContext>(native_context),
-                function_map_index,
-            ),
-            rt::EMPTY.as_ptr(),
-        ));
+        let function_map =
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
+                &raw mut (*this).base.base.base_CodeAssembler,
+                TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_TNode_IntPtrT(
+                    &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
+                    TNode::<Context>::new_T::<NativeContext>(native_context),
+                    function_map_index,
+                ),
+                rt::EMPTY.as_ptr(),
+            ));
         // Create a new closure from the given function info in new space
         let instance_size_in_bytes = CodeStubAssembler::TimesTaggedSize_TNode_IntPtrT(
             &raw mut (*this).base.base,
@@ -1498,7 +1497,7 @@ impl FastNewClosureAssembler {
         let result = CodeStubAssembler::Allocate_TNode_IntPtrT(
             &raw mut (*this).base.base,
             instance_size_in_bytes,
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
         );
         CodeStubAssembler::StoreMapNoWriteBarrier_TNode_Map(&raw mut (*this).base.base, result, function_map);
         CodeStubAssembler::InitializeJSObjectBodyNoSlackTracking(
@@ -1557,6 +1556,7 @@ impl FastNewClosureAssembler {
             CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, done);
             CodeStubAssembler::Bind(&raw mut (*this).base.base, done);
         }
+        const { assert!(JSFunctionWithoutPrototype::kMinSize == 7 * kTaggedSize) };
         CodeStubAssembler::StoreObjectFieldNoWriteBarrier::<FeedbackCell, { internal_value_39b55 }>(
             &raw mut (*this).base.base,
             result,
@@ -1766,7 +1766,7 @@ impl ConstructorBuiltinsAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, call_runtime);
         TypedCodeAssemblerVariable::<JSObject>::op_assign(
             var_obj,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSObject(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_T_1410::<JSFunction, JSReceiver, Object>(
                     &raw mut (*this).base.base_CodeAssembler,
@@ -1804,7 +1804,7 @@ impl ConstructorBuiltinsAssembler {
             goto_hint::kNone,
         );
         let new_target_func =
-            CodeAssembler_CheckedNode_JSReceiver_1::to_TNode_JSFunctionWithPrototype_JSFunctionWithPrototype(
+            <CodeAssembler_CheckedNode<JSReceiver, true>>::to_TNode_JSFunctionWithPrototype_JSFunctionWithPrototype(
                 &mut CodeAssembler::Cast_T::<JSReceiver>(
                     &raw mut (*this).base.base_CodeAssembler,
                     new_target,
@@ -1842,7 +1842,7 @@ impl ConstructorBuiltinsAssembler {
             initial_map,
             __Cr_optional_15d95::<TNode<HeapObject>>::__Cr_new_nullopt_t_7c9c5(nullopt),
             __Cr_optional_15d95::<TNode<FixedArray>>::__Cr_new_nullopt_t_7c9c5(nullopt),
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
             CodeStubAssembler::kWithSlackTracking,
         )
     }
@@ -1874,7 +1874,7 @@ impl ConstructorBuiltinsAssembler {
             CodeStubAssembler::AllocateInNewSpace_TNode_IntPtrT(
                 this as *mut CodeStubAssembler,
                 size,
-                Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+                <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
             ),
         );
         let native_context = CodeStubAssembler::LoadNativeContext(this as *mut CodeStubAssembler, context);
@@ -1883,7 +1883,7 @@ impl ConstructorBuiltinsAssembler {
             FUNCTION_SCOPE => Context::FUNCTION_CONTEXT_MAP_INDEX,
             _ => rt::fatal!(V8_Fatal, c"unreachable code"),
         };
-        let map = CodeAssembler_CheckedNode_Object_1::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
+        let map = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
             &raw mut (*this).base.base_CodeAssembler,
             TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                 &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
@@ -2156,13 +2156,15 @@ impl ConstructorBuiltinsAssembler {
         );
         let _result = rt::guard(result);
         let feedback_vector =
-            CodeAssembler_CheckedNode_HeapObject_1::to_TNode_FeedbackVector(&mut CodeAssembler::Cast_T::<HeapObject>(
+            <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_FeedbackVector(&mut CodeAssembler::Cast_T::<
+                HeapObject,
+            >(
                 &raw mut (*this).base.base_CodeAssembler,
                 maybe_feedback_vector,
                 rt::EMPTY.as_ptr(),
             ));
         let literal_site =
-            CodeAssembler_CheckedNode_MaybeObject_1::to_TNode_Object(&mut CodeAssembler::Cast_T::<MaybeObject>(
+            <CodeAssembler_CheckedNode<MaybeObject, true>>::to_TNode_Object(&mut CodeAssembler::Cast_T::<MaybeObject>(
                 &raw mut (*this).base.base_CodeAssembler,
                 CodeStubAssembler::LoadFeedbackVectorSlot_TaggedIndex(
                     this as *mut CodeStubAssembler,
@@ -2181,22 +2183,19 @@ impl ConstructorBuiltinsAssembler {
             call_runtime,
             goto_hint::kNone,
         );
-        let boilerplate =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_RegExpBoilerplateDescription_RegExpBoilerplateDescription(
-                &mut CodeAssembler::Cast_T::<Object>(
-                    &raw mut (*this).base.base_CodeAssembler,
-                    literal_site,
-                    rt::EMPTY.as_ptr(),
-                ),
-            );
+        const { assert!(offset_of!(JSRegExp, data_) == JSObject::kHeaderSize as usize) };
+        const { assert!(offset_of!(JSRegExp, flags_) == offset_of!(JSRegExp, data_) + kTaggedSize as usize) };
+        const { assert!(JSRegExp::kHeaderSize as usize == offset_of!(JSRegExp, flags_) + kTaggedSize as usize) };
+        const { assert!(JSRegExp::kLastIndexOffset == JSRegExp::kHeaderSize) };
+        let boilerplate = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_RegExpBoilerplateDescription_RegExpBoilerplateDescription(&mut CodeAssembler::Cast_T::<Object>(&raw mut (*this).base.base_CodeAssembler, literal_site, rt::EMPTY.as_ptr()));
         let new_object = CodeStubAssembler::Allocate(
             this as *mut CodeStubAssembler,
             JSRegExp::Size(),
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
         );
         // Initialize Object fields.
         let regexp_function =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSFunction(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSFunction(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                     &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
@@ -2208,13 +2207,13 @@ impl ConstructorBuiltinsAssembler {
                 ),
                 rt::EMPTY.as_ptr(),
             ));
-        let initial_map = CodeAssembler_CheckedNode_34a6::to_TNode_Map(&mut CodeAssembler::Cast_T::<
-            Union_JSReceiver_Map_Tuple2_TheHole,
-        >(
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeStubAssembler::LoadJSFunctionPrototypeOrInitialMap(this as *mut CodeStubAssembler, regexp_function),
-            rt::EMPTY.as_ptr(),
-        ));
+        let initial_map = <CodeAssembler_CheckedNode<Union_JSReceiver_Map_Tuple2_TheHole, true>>::to_TNode_Map(
+            &mut CodeAssembler::Cast_T::<Union_JSReceiver_Map_Tuple2_TheHole>(
+                &raw mut (*this).base.base_CodeAssembler,
+                CodeStubAssembler::LoadJSFunctionPrototypeOrInitialMap(this as *mut CodeStubAssembler, regexp_function),
+                rt::EMPTY.as_ptr(),
+            ),
+        );
         CodeStubAssembler::StoreMapNoWriteBarrier_TNode_Map(this as *mut CodeStubAssembler, new_object, initial_map);
         // Initialize JSReceiver fields.
         CodeStubAssembler::StoreObjectFieldRoot(
@@ -2263,7 +2262,7 @@ impl ConstructorBuiltinsAssembler {
         );
         TypedCodeAssemblerVariable::<JSRegExp>::op_assign(
             result,
-            CodeAssembler_CheckedNode_HeapObject_1::to_TNode_JSRegExp(&mut CodeAssembler::Cast_T::<HeapObject>(
+            <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_JSRegExp(&mut CodeAssembler::Cast_T::<HeapObject>(
                 &raw mut (*this).base.base_CodeAssembler,
                 new_object,
                 rt::EMPTY.as_ptr(),
@@ -2273,7 +2272,7 @@ impl ConstructorBuiltinsAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, call_runtime);
         TypedCodeAssemblerVariable::<JSRegExp>::op_assign(
             result,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSRegExp(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSRegExp(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_T_TNode_Object_T_1410::<
                     HeapObject,
@@ -2305,7 +2304,7 @@ impl ConstructorBuiltinsAssembler {
         call_runtime: *mut CodeAssemblerLabel,
     ) -> TNode<JSArray> {
         let maybe_allocation_site =
-            CodeAssembler_CheckedNode_MaybeObject_1::to_TNode_Object(&mut CodeAssembler::Cast_T::<MaybeObject>(
+            <CodeAssembler_CheckedNode<MaybeObject, true>>::to_TNode_Object(&mut CodeAssembler::Cast_T::<MaybeObject>(
                 &raw mut (*this).base.base_CodeAssembler,
                 CodeStubAssembler::LoadFeedbackVectorSlot_TaggedIndex(
                     this as *mut CodeStubAssembler,
@@ -2325,13 +2324,13 @@ impl ConstructorBuiltinsAssembler {
             goto_hint::kNone,
         );
         let allocation_site =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_AllocationSite(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_AllocationSite(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 maybe_allocation_site,
                 rt::EMPTY.as_ptr(),
             ));
         let boilerplate =
-            CodeAssembler_CheckedNode_JSObject_1::to_TNode_JSArray(&mut CodeAssembler::Cast_T::<JSObject>(
+            <CodeAssembler_CheckedNode<JSObject, true>>::to_TNode_JSArray(&mut CodeAssembler::Cast_T::<JSObject>(
                 &raw mut (*this).base.base_CodeAssembler,
                 CodeStubAssembler::LoadBoilerplate(this as *mut CodeStubAssembler, allocation_site),
                 rt::EMPTY.as_ptr(),
@@ -2364,7 +2363,7 @@ impl ConstructorBuiltinsAssembler {
         // Array literals always have a valid AllocationSite to properly track
         // elements transitions.
         let maybe_allocation_site =
-            CodeAssembler_CheckedNode_MaybeObject_1::to_TNode_Object(&mut CodeAssembler::Cast_T::<MaybeObject>(
+            <CodeAssembler_CheckedNode<MaybeObject, true>>::to_TNode_Object(&mut CodeAssembler::Cast_T::<MaybeObject>(
                 &raw mut (*this).base.base_CodeAssembler,
                 CodeStubAssembler::LoadFeedbackVectorSlot_TaggedIndex(
                     this as *mut CodeStubAssembler,
@@ -2408,7 +2407,7 @@ impl ConstructorBuiltinsAssembler {
         );
         TypedCodeAssemblerVariable::<AllocationSite>::op_assign(
             allocation_site,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_AllocationSite(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_AllocationSite(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 maybe_allocation_site,
                 rt::EMPTY.as_ptr(),
@@ -2467,7 +2466,7 @@ impl ConstructorBuiltinsAssembler {
             zero_intptr,
             zero,
             __Cr_optional_15d95::<TNode<AllocationSite>>::__Cr_new_nullopt_t_7c9c5(nullopt),
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
         );
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base_CodeAssembler,
@@ -2499,7 +2498,7 @@ impl ConstructorBuiltinsAssembler {
         call_runtime: *mut CodeAssemblerLabel,
     ) -> TNode<HeapObject> {
         let maybe_allocation_site =
-            CodeAssembler_CheckedNode_MaybeObject_1::to_TNode_Object(&mut CodeAssembler::Cast_T::<MaybeObject>(
+            <CodeAssembler_CheckedNode<MaybeObject, true>>::to_TNode_Object(&mut CodeAssembler::Cast_T::<MaybeObject>(
                 &raw mut (*this).base.base_CodeAssembler,
                 CodeStubAssembler::LoadFeedbackVectorSlot_TaggedIndex(
                     this as *mut CodeStubAssembler,
@@ -2519,7 +2518,7 @@ impl ConstructorBuiltinsAssembler {
             goto_hint::kNone,
         );
         let allocation_site =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_AllocationSite(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_AllocationSite(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 maybe_allocation_site,
                 rt::EMPTY.as_ptr(),
@@ -2604,16 +2603,16 @@ impl ConstructorBuiltinsAssembler {
                     var_properties,
                     TNode::<HeapObject>::new_T::<NameDictionary>(CodeStubAssembler::CopyNameDictionary(
                         this as *mut CodeStubAssembler,
-                        CodeAssembler_CheckedNode_HeapObject_1::to_TNode_NameDictionary(&mut CodeAssembler::Cast_T::<
-                            HeapObject,
-                        >(
-                            &raw mut (*this).base.base_CodeAssembler,
-                            CodeStubAssembler::LoadSlowProperties(
-                                this as *mut CodeStubAssembler,
-                                TNode::<JSReceiver>::new_T::<JSObject>(boilerplate),
+                        <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_NameDictionary(
+                            &mut CodeAssembler::Cast_T::<HeapObject>(
+                                &raw mut (*this).base.base_CodeAssembler,
+                                CodeStubAssembler::LoadSlowProperties(
+                                    this as *mut CodeStubAssembler,
+                                    TNode::<JSReceiver>::new_T::<JSObject>(boilerplate),
+                                ),
+                                rt::EMPTY.as_ptr(),
                             ),
-                            rt::EMPTY.as_ptr(),
-                        )),
+                        ),
                         call_runtime,
                     )),
                 );
@@ -2694,7 +2693,7 @@ impl ConstructorBuiltinsAssembler {
                 CodeStubAssembler::CloneFixedArray(
                     this as *mut CodeStubAssembler,
                     boilerplate_elements,
-                    Flags::<i32, i32>::base_new_T_a7beb(flags),
+                    <Flags<i32>>::base_new_T_a7beb(flags),
                 ),
             );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, done);
@@ -2702,6 +2701,7 @@ impl ConstructorBuiltinsAssembler {
         }
         // Ensure new-space allocation for a fresh JSObject so we can skip write
         // barriers when copying all object fields.
+        const { assert!(JSObject::kMaxInstanceSize < kMaxRegularHeapObjectSize) };
         let instance_size = CodeStubAssembler::TimesTaggedSize_TNode_IntPtrT(
             this as *mut CodeStubAssembler,
             CodeStubAssembler::LoadMapInstanceSizeInWords(this as *mut CodeStubAssembler, boilerplate_map),
@@ -2711,7 +2711,7 @@ impl ConstructorBuiltinsAssembler {
             CodeStubAssembler::AllocateInNewSpace_TNode_IntPtrT(
                 this as *mut CodeStubAssembler,
                 instance_size,
-                Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+                <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
             ),
         );
         CodeAssembler::Comment(
@@ -2813,11 +2813,13 @@ impl ConstructorBuiltinsAssembler {
                 // number is mutable or not.
                 let field_map = CodeStubAssembler::LoadMap(
                     this as *mut CodeStubAssembler,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                        &raw mut (*this).base.base_CodeAssembler,
-                        field,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(
+                            &raw mut (*this).base.base_CodeAssembler,
+                            field,
+                            rt::EMPTY.as_ptr(),
+                        ),
+                    ),
                 );
                 CodeAssembler::GotoIf(
                     &raw mut (*this).base.base_CodeAssembler,
@@ -2950,6 +2952,7 @@ impl ConstructorBuiltinsAssembler {
         let native_context = CodeStubAssembler::LoadNativeContext(this as *mut CodeStubAssembler, context);
         let map = CodeStubAssembler::LoadObjectFunctionInitialMap(this as *mut CodeStubAssembler, native_context);
         // Ensure that slack tracking is disabled for the map.
+        const { assert!(Map::kNoSlackTracking == 0) };
         let empty_fixed_array = TNode::<FixedArray>::new_T::<ReadOnly<FixedArray>>(
             CodeStubAssembler::EmptyFixedArrayConstant(this as *mut CodeStubAssembler),
         );
@@ -2958,7 +2961,7 @@ impl ConstructorBuiltinsAssembler {
             map,
             __Cr_optional_15d95::<TNode<HeapObject>>::__Cr_new_T_389_224b1::<FixedArray>(empty_fixed_array),
             __Cr_optional_15d95::<TNode<FixedArray>>::__Cr_new_T_389_124fd(empty_fixed_array),
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
             CodeStubAssembler::kNoSlackTracking,
         );
         result
@@ -3048,7 +3051,7 @@ impl ConstructorBuiltinsAssembler_CopyMutableHeapNumbersInObject_Lambda {
         // number is mutable or not.
         let field_map = CodeStubAssembler::LoadMap(
             (*this).this_ as *mut CodeStubAssembler,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*(*this).this_).base.base_CodeAssembler,
                 field,
                 rt::EMPTY.as_ptr(),
@@ -3078,7 +3081,7 @@ impl ConstructorBuiltinsAssembler_CopyMutableHeapNumbersInObject_Lambda {
         CodeStubAssembler::Bind((*this).this_ as *mut CodeStubAssembler, copy_heap_number);
         let double_value = CodeStubAssembler::LoadHeapNumberValue(
             (*this).this_ as *mut CodeStubAssembler,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*(*this).this_).base.base_CodeAssembler,
                 field,
                 rt::EMPTY.as_ptr(),

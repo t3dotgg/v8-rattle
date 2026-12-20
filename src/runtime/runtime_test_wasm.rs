@@ -14,7 +14,7 @@ use crate::include::v8_primitive::{String_, new_string_type};
 use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_value::Value;
 use crate::include::v8_wasm::{CompiledWasmModule, WasmModuleObject};
-use crate::lib::__atomic::atomic::__atomic_base_i32_0;
+use crate::lib::__atomic::atomic::__Cr___atomic_base_65f19;
 use crate::lib::__atomic::memory_order::memory_order_seq_cst;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::{
@@ -22,7 +22,7 @@ use crate::lib::__vector::vector::{
 };
 use crate::lib::map::WasmCompileControlsMap;
 use crate::lib::sstream::ostringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::unordered_map::{
     __Cr_op_eq_T_T_7a4cb, __Cr_op_eq_T_T_95895, unordered_map_u32_FunctionTypeFeedback, unordered_map_u32_u32,
@@ -63,8 +63,8 @@ use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::code_kind;
 use crate::src::objects::elements_kind::TERMINAL_FAST_ELEMENTS_KIND;
 use crate::src::objects::fixed_array::{
-    FixedArray, TaggedArrayBase_FixedArray_Object, TaggedArrayBase_a8fc, TaggedArrayBase_bb52, TrustedFixedArray,
-    WeakArrayList, kDefaultMode,
+    FixedArray, TaggedArrayBase, TaggedArrayBase_a8fc, TaggedArrayBase_bb52, TrustedFixedArray, WeakArrayList,
+    kDefaultMode,
 };
 use crate::src::objects::fixed_array_base::{FixedArrayBase, TrustedFixedArrayBase};
 use crate::src::objects::heap_number::HeapNumber;
@@ -688,12 +688,9 @@ pub unsafe fn __RT_impl_Runtime_GenerateWasmCompilationHints(
             PrintF(c"\n".as_ptr(), rt::va!());
             let feedback_for_function = &raw mut (*it.op_arrow()).second;
             let mut num_slot: usize = 0;
-            while num_slot
-                < UniqueArray::<CallSiteFeedback, *mut CallSiteFeedback>::size(
-                    &raw const (*feedback_for_function).feedback_vector,
-                )
+            while num_slot < <UniqueArray<CallSiteFeedback>>::size(&raw const (*feedback_for_function).feedback_vector)
             {
-                let slot = UniqueArray::<CallSiteFeedback, *mut CallSiteFeedback>::base_op_index_usize_const_a2667(
+                let slot = <UniqueArray<CallSiteFeedback>>::base_op_index_usize_const_a2667(
                     &raw const (*feedback_for_function).feedback_vector,
                     num_slot,
                 );
@@ -715,11 +712,11 @@ pub unsafe fn __RT_impl_Runtime_GenerateWasmCompilationHints(
                         total_count_at_slot as f64 / (*feedback_for_function).num_invocations as f64
                     ),
                 );
-                if *UniqueArray::<u32, *mut u32>::base_op_index_usize_const_9276d(
+                if *<UniqueArray<u32>>::base_op_index_usize_const_9276d(
                     &raw const (*feedback_for_function).call_targets,
                     num_slot,
                 ) != FunctionTypeFeedback::kCallIndirect
-                    && *UniqueArray::<u32, *mut u32>::base_op_index_usize_const_9276d(
+                    && *<UniqueArray<u32>>::base_op_index_usize_const_9276d(
                         &raw const (*feedback_for_function).call_targets,
                         num_slot,
                     ) != FunctionTypeFeedback::kCallRef
@@ -865,9 +862,9 @@ pub unsafe fn __RT_impl_Runtime_GetWasmExceptionValues(args: Arguments<0>, isola
     );
     for i in 0..values_len {
         let mut value = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 values.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *const TaggedArrayBase_FixedArray_Object,
+                    as *const TaggedArrayBase<FixedArray, Object>,
                 i,
             ),
             isolate,
@@ -892,9 +889,9 @@ pub unsafe fn __RT_impl_Runtime_GetWasmExceptionValues(args: Arguments<0>, isola
             }
             value = WasmToJSObject(isolate, value, kUnshareStrings);
         }
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
             externalized_values.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *mut TaggedArrayBase_FixedArray_Object,
+                as *mut TaggedArrayBase<FixedArray, Object>,
             i,
             value.internal_op_deref_const_1a7e3(),
             kDefaultMode,
@@ -1051,10 +1048,10 @@ pub unsafe fn __RT_impl_Runtime_WasmTraceGlobal(args: Arguments<0>, isolate: *mu
         PrintGlobalTraceString(&raw const trace_entry, WasmFrame::native_module(frame), ss as *mut ostream);
         op_shl_char_traits_i8_i8_ptr(ss as *mut ostream, c"\n".as_ptr());
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             PrintF(
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     ostringstream::str__const(t_1.p(), ss);
                     t_1.live()
                 })),
@@ -1122,10 +1119,10 @@ pub unsafe fn __RT_impl_Runtime_WasmTraceMemory(args: Arguments<0>, isolate: *mu
         PrintMemoryTraceString(&raw const trace_entry, WasmFrame::native_module(frame), ss as *mut ostream);
         op_shl_char_traits_i8_i8_ptr(ss as *mut ostream, c"\n".as_ptr());
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             PrintF(
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     ostringstream::str__const(t_1.p(), ss);
                     t_1.live()
                 })),
@@ -1232,7 +1229,7 @@ pub unsafe fn CreateWasmObject(
     let _thrower = rt::guard(thrower);
     rt::local!(bytes, UniqueArray<u8, *const u8>);
     {
-        rt::temp!(t_1, UniqueArray<u8, *mut u8>);
+        rt::temp!(t_1, UniqueArray<u8>);
         base_UniqueCopyOf_T_189_36b79::<u8>(t_1.p(), module_bytes);
         UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(bytes, t_1.live());
     }
@@ -1290,7 +1287,7 @@ pub unsafe fn CreateWasmObject(
     WasmValue::ctor_isize(value, 0x7AADF00DBAADF00D);
     let type_index = ModuleTypeIndex { base: TypeIndex { index: 0 } };
     let map = internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
-        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
             WasmTrustedInstanceData::managed_object_maps(
                 WasmInstanceObject::trusted_data(
                     instance.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -1298,7 +1295,7 @@ pub unsafe fn CreateWasmObject(
                 )
                 .op_arrow(),
             )
-            .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             type_index.base.index,
         ),
         SourceLocation::CurrentIfDebug(),
@@ -1689,7 +1686,7 @@ pub unsafe fn __RT_impl_Runtime_WasmCompiledExportWrappersCount(
     args: Arguments<0>,
     isolate: *mut Isolate,
 ) -> Tagged_Object {
-    let count = __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
+    let count = <__Cr___atomic_base_65f19<i32>>::__Cr_load_memory_order_const_a0a8f(
         &raw const (*StatsCounter::GetInternalPointer(Counters::wasm_compiled_export_wrapper(Isolate::counters(
             isolate,
         ))))
@@ -1960,7 +1957,7 @@ pub unsafe fn __RT_impl_Runtime_WasmGenerateRandomModule(args: Arguments<0>, iso
     let _thrower = rt::guard(thrower);
     let maybe_module_object: MaybeDirectHandle<crate::src::wasm::wasm_objects::WasmModuleObject> = {
         rt::temp!(t_1, CompileTimeImports);
-        rt::temp!(t_3, UniqueArray<u8, *mut u8>);
+        rt::temp!(t_3, UniqueArray<u8>);
         rt::temp!(t_2, UniqueArray<u8, *const u8>);
         WasmEngine::SyncCompile(
             GetWasmEngine(),

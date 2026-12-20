@@ -65,7 +65,7 @@ use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_template::{FunctionTemplate, ObjectTemplate, Signature, Template, constructor_behavior};
 use crate::include::v8_unwinder::{EXTERNAL, GC, IDLE, LOGGING};
 use crate::include::v8_value::Value;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __atomic_base_i32_0, atomic_i32};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, atomic_i32};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{
@@ -81,9 +81,9 @@ use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, op_eq_i8_char_traits_i8_allocator_i8, string,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, op_eq_i8_char_traits_i8_allocator_i8,
     strstr_i8_ptr_i8_ptr_28cc0,
 };
 use crate::lib::string_view::basic_string_view;
@@ -142,7 +142,7 @@ use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSGlobalObject, JSReceiver};
 use crate::src::objects::name::Name;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::objects::union::JSAny;
 use crate::src::profiler::cpu_profiler::{ProfilerCodeObserver, ProfilerEventsProcessor, SamplingEventsProcessor};
 use crate::src::profiler::profile_generator::{
@@ -325,14 +325,11 @@ impl TestSetup {
     }
 }
 
-pub unsafe fn CreateCode(
-    isolate: *mut Isolate,
-    env: *mut LocalContext,
-) -> internal_Tagged_c3d49<AbstractCode, Tagged_HeapObject> {
+pub unsafe fn CreateCode(isolate: *mut Isolate, env: *mut LocalContext) -> internal_Tagged_c3d49<AbstractCode> {
     rt::local!(script, __Cr_array_b7f31<i8, 256>);
     rt::local!(name, __Cr_array_b7f31<i8, 32>);
     SNPrintF(
-        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<32>(name),
+        <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<32>(name),
         c"function_%d".as_ptr(),
         rt::va!({
             *CreateCode_counter.p() = (*CreateCode_counter.p()).wrapping_add(1);
@@ -340,7 +337,7 @@ pub unsafe fn CreateCode(
         }),
     );
     let name_start = __Cr_array_b7f31::<i8, 32>::data(name) as *const i8;
-    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<256>(script), c"function %s() {\nvar counter = 0;\nfor (var i = 0; i < %d; ++i) counter += i;\nreturn '%s_' + counter;\n}\n%s();\n".as_ptr(), rt::va!(name_start, *CreateCode_counter.p(), name_start, name_start));
+    SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<256>(script), c"function %s() {\nvar counter = 0;\nfor (var i = 0; i < %d; ++i) counter += i;\nreturn '%s_' + counter;\n}\n%s();\n".as_ptr(), rt::va!(name_start, *CreateCode_counter.p(), name_start, name_start));
     CompileRun(__Cr_array_b7f31::<i8, 256>::data(script));
     let fun = internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSFunction>(
         Utils::OpenDirectHandle_Function_ptr(
@@ -1536,8 +1533,8 @@ pub unsafe fn TotalHitCount(node: *const CpuProfileNode) -> u32 {
     hit_count
 }
 
-pub unsafe fn TotalHitCount_string_ref(node: *const CpuProfileNode, name: *const string) -> u32 {
-    if string::compare(name, CpuProfileNode::GetFunctionNameStr(node)) == 0 {
+pub unsafe fn TotalHitCount_string_ref(node: *const CpuProfileNode, name: *const basic_string<i8>) -> u32 {
+    if <basic_string<i8>>::compare(name, CpuProfileNode::GetFunctionNameStr(node)) == 0 {
         return TotalHitCount(node);
     }
     let mut hit_count: u32 = 0;
@@ -2681,18 +2678,18 @@ pub unsafe fn TickLines(optimize: bool) {
     let func_name: *const i8 = c"func".as_ptr();
     if optimize {
         SNPrintF(
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<64>(prepare_opt),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<64>(prepare_opt),
             c"%%PrepareFunctionForOptimization(%s);\n".as_ptr(),
             rt::va!(func_name),
         );
         SNPrintF(
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<64>(optimize_call),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<64>(optimize_call),
             c"%%OptimizeFunctionOnNextCall(%s);\n".as_ptr(),
             rt::va!(func_name),
         );
     } else if (*v8_flags.p()).sparkplug.to_bool() {
         SNPrintF(
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<64>(prepare_opt),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<64>(prepare_opt),
             c"%%CompileBaseline(%s);\n".as_ptr(),
             rt::va!(func_name),
         );
@@ -2701,7 +2698,7 @@ pub unsafe fn TickLines(optimize: bool) {
         *__Cr_array_b7f31::<i8, 64>::op_index(prepare_opt, 0) = 0;
         *__Cr_array_b7f31::<i8, 64>::op_index(optimize_call, 0) = 0;
     }
-    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<512>(script), c"function %s() {\n  var n = 0;\n  var m = 20;\n  while (m > 1) {\n    m--;\n    n += m * m * m;\n  }\n}\n%s%s();\n%s%s();\n".as_ptr(), rt::va!(func_name, __Cr_array_b7f31::<i8, 64>::data(prepare_opt), func_name, __Cr_array_b7f31::<i8, 64>::data(optimize_call), func_name));
+    SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<512>(script), c"function %s() {\n  var n = 0;\n  var m = 20;\n  while (m > 1) {\n    m--;\n    n += m * m * m;\n  }\n}\n%s%s();\n%s%s();\n".as_ptr(), rt::va!(func_name, __Cr_array_b7f31::<i8, 64>::data(prepare_opt), func_name, __Cr_array_b7f31::<i8, 64>::data(optimize_call), func_name));
     CompileRun(__Cr_array_b7f31::<i8, 512>::data(script));
     let func = internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSFunction>(
         Utils::OpenDirectHandle_Function_ptr(
@@ -2876,44 +2873,26 @@ pub unsafe fn TickLines(optimize: bool) {
     // Expect two hit source lines - #1 and #5.
     let _cmp = base_CmpEQImpl_T_T_424_88ed3(2, line_count);
     rt::check!(_cmp, V8_Fatal, c"2u == line_count");
-    let mut entries = rt::room!(UniqueArray<CpuProfileNode_LineTick, *mut CpuProfileNode_LineTick>);
-    UniqueArray::<CpuProfileNode_LineTick, *mut CpuProfileNode_LineTick>::base_NewForOverwrite_usize_e4919(
-        &raw mut entries,
-        line_count as usize,
-    );
+    let mut entries = rt::room!(UniqueArray<CpuProfileNode_LineTick>);
+    <UniqueArray<CpuProfileNode_LineTick>>::base_NewForOverwrite_usize_e4919(&raw mut entries, line_count as usize);
     let _entries = rt::guard(&raw mut entries);
     rt::check!(
         ProfileNode::GetLineTicks(
             func_node,
-            UniqueArray::<CpuProfileNode_LineTick, *mut CpuProfileNode_LineTick>::base_op_index_usize_const_9276d(
-                &raw const entries,
-                0
-            ),
+            <UniqueArray<CpuProfileNode_LineTick>>::base_op_index_usize_const_9276d(&raw const entries, 0),
             line_count
         ),
         V8_Fatal,
         c"func_node->GetLineTicks(&entries[0], line_count)"
     );
     let mut value: i32 = 0;
-    for i in 0..UniqueArray::<CpuProfileNode_LineTick, *mut CpuProfileNode_LineTick>::size(&raw const entries) {
-        if (*UniqueArray::<CpuProfileNode_LineTick, *mut CpuProfileNode_LineTick>::base_op_index_usize_const_9276d(
-            &raw const entries,
-            i,
-        ))
-        .line
+    for i in 0..<UniqueArray<CpuProfileNode_LineTick>>::size(&raw const entries) {
+        if (*<UniqueArray<CpuProfileNode_LineTick>>::base_op_index_usize_const_9276d(&raw const entries, i)).line
             == hit_line
-            && (*UniqueArray::<CpuProfileNode_LineTick, *mut CpuProfileNode_LineTick>::base_op_index_usize_const_9276d(
-                &raw const entries,
-                i,
-            ))
-            .column
+            && (*<UniqueArray<CpuProfileNode_LineTick>>::base_op_index_usize_const_9276d(&raw const entries, i)).column
                 == hit_col
         {
-            value =
-                (*UniqueArray::<CpuProfileNode_LineTick, *mut CpuProfileNode_LineTick>::base_op_index_usize_const_9276d(
-                    &raw const entries,
-                    i,
-                ))
+            value = (*<UniqueArray<CpuProfileNode_LineTick>>::base_op_index_usize_const_9276d(&raw const entries, i))
                 .hit_count as i32;
             break;
         }
@@ -4660,7 +4639,7 @@ pub unsafe fn TestCollectDeoptEvents() {
     for i in 0..3i32 {
         rt::local!(buffer, __Cr_array_b7f31<i8, 221>);
         SNPrintF(
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<221>(buffer),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<221>(buffer),
             TestCollectDeoptEvents_opt_source.p() as *const i8,
             rt::va!(i, i),
         );
@@ -5050,7 +5029,7 @@ pub unsafe fn start_register_test_DeoptUntrackedFunction() {
 #[derive(Clone, Copy)]
 pub struct CpuProfileEventChecker {
     pub base: TraceWriter,
-    pub result_json_: string,
+    pub result_json_: basic_string<i8>,
     pub profile_id_: usize,
 }
 
@@ -5083,27 +5062,27 @@ impl CpuProfileEventChecker {
     pub unsafe fn ctor(this: *mut Self) {
         *(this as *mut TraceWriter) = TraceWriter::new();
         (*this).base.vptr = &raw const CpuProfileEventChecker_VTABLE.0.0.slots as *const rt::Table;
-        string::ctor(&raw mut (*this).result_json_);
+        <basic_string<i8>>::ctor(&raw mut (*this).result_json_);
         (*this).profile_id_ = 0;
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const CpuProfileEventChecker_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_dtor_8796b(&raw mut (*this).result_json_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).result_json_);
         TraceWriter::dtor(this as *mut TraceWriter);
     }
 
     #[inline]
     pub unsafe fn AppendTraceEvent(this: *mut Self, trace_event: *mut TraceObject) {
         if {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), c"Profile".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"Profile".as_ptr(), rt::zeroed!(allocator<i8>));
             !op_eq_i8_char_traits_i8_allocator_i8(t_1.live(), TraceObject::name(trace_event))
                 && !op_eq_i8_char_traits_i8_allocator_i8(
                     {
-                        string::ctor_0(t_2.p(), c"ProfileChunk".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_2.p(), c"ProfileChunk".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_2.live()
                     },
                     TraceObject::name(trace_event),
@@ -5122,9 +5101,9 @@ impl CpuProfileEventChecker {
         rt::check!(_cmp, V8_Fatal, c"(static_cast<unsigned char>(8)) == trace_event->arg_types()[0]");
         (*this).profile_id_ = TraceObject::id(trace_event);
         let arg = (*TraceObject::arg_convertables(trace_event).add(0)).get();
-        string::op_add_assign_i8_ptr(
+        <basic_string<i8>>::op_add_assign_i8_ptr(
             &raw mut (*this).result_json_,
-            if string::__Cr_empty_const_672c8(&raw const (*this).result_json_) {
+            if <basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*this).result_json_) {
                 c"[".as_ptr()
             } else {
                 c",\n".as_ptr()
@@ -5137,14 +5116,16 @@ impl CpuProfileEventChecker {
     }
 
     #[inline]
-    pub unsafe fn Flush(this: *mut Self) { string::op_add_assign_i8_ptr(&raw mut (*this).result_json_, c"]".as_ptr()); }
+    pub unsafe fn Flush(this: *mut Self) {
+        <basic_string<i8>>::op_add_assign_i8_ptr(&raw mut (*this).result_json_, c"]".as_ptr());
+    }
 
     #[inline]
-    pub unsafe fn result_json(this: *const Self) -> *const string { &raw const (*this).result_json_ }
+    pub unsafe fn result_json(this: *const Self) -> *const basic_string<i8> { &raw const (*this).result_json_ }
 
     #[inline]
     pub unsafe fn Reset(this: *mut Self) {
-        string::clear(&raw mut (*this).result_json_);
+        <basic_string<i8>>::clear(&raw mut (*this).result_json_);
         (*this).profile_id_ = 0;
     }
 }
@@ -5175,10 +5156,10 @@ pub unsafe fn TestTracingCpuProfiler() {
             let trace_config =
                 rt::new_at(rt::operator_new(size_of::<TraceConfig>()) as *mut TraceConfig, TraceConfig::new());
             TraceConfig::AddIncludedCategory(trace_config, c"disabled-by-default-v8.cpu_profiler".as_ptr());
-            let mut test_code = rt::room!(string);
+            let mut test_code = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_5, string);
-                rt::temp!(t_4, string);
+                rt::temp!(t_5, basic_string<i8>);
+                rt::temp!(t_4, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(
                     t_4.p(),
                     c"\n        function foo() {\n          let s = 0;\n          const endTime = Date.now() + "
@@ -5192,18 +5173,24 @@ pub unsafe fn TestTracingCpuProfiler() {
             }
             let _test_code = rt::guard(&raw mut test_code);
             TracingController::StartTracing(tracing_controller, trace_config);
-            CompileRun(string::__Cr_c_str_const_e0295(&raw const test_code));
+            CompileRun(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const test_code));
             TracingController::StopTracing(tracing_controller);
-            rt::local!(profile_json, string);
-            string::__Cr_ctor_string_ref_366d5(profile_json, CpuProfileEventChecker::result_json(event_checker));
+            rt::local!(profile_json, basic_string<i8>);
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
+                profile_json,
+                CpuProfileEventChecker::result_json(event_checker),
+            );
             let _profile_json = rt::guard(profile_json);
             CpuProfileEventChecker::Reset(event_checker);
-            let _cmp = CmpLTImpl_u32_usize(0, string::__Cr_length_const_f9999(profile_json));
+            let _cmp = CmpLTImpl_u32_usize(0, <basic_string<i8>>::__Cr_length_const_f9999(profile_json));
             rt::check!(_cmp, V8_Fatal, c"0u < profile_json.length()");
-            rt::printf(c"Profile JSON: %s\n".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(profile_json)));
-            let mut profile_checker_code = rt::room!(string);
+            rt::printf(
+                c"Profile JSON: %s\n".as_ptr(),
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(profile_json)),
+            );
+            let mut profile_checker_code = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_6, string);
+                rt::temp!(t_6, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8(t_6.p(), c"\n        function checkProfile(json) {\n          const profile_header = json[0];\n          if (typeof profile_header['startTime'] !== 'number')\n            return false;\n          if (profile_header.source !== 'Internal')\n            return false;\n          if (!json.every(event => event.source === 'Internal'))\n            return false;\n          return json.some(event => (event.lines || []).some(line => line)) &&\n              json.filter(e => e.cpuProfile && e.cpuProfile.nodes)\n              .some(e => e.cpuProfile.nodes\n                  .some(n => n.callFrame.codeType == \"JS\"));\n        }\n        checkProfile(".as_ptr(), profile_json);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     &raw mut profile_checker_code,
@@ -5214,7 +5201,7 @@ pub unsafe fn TestTracingCpuProfiler() {
             let _profile_checker_code = rt::guard(&raw mut profile_checker_code);
             result = Value::IsTrue(Local::<Value>::op_arrow(&CompileRunChecked(
                 CcTest::isolate(),
-                string::__Cr_c_str_const_e0295(&raw const profile_checker_code),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const profile_checker_code),
             )));
         }
         run_duration = run_duration.wrapping_add(50);
@@ -5464,20 +5451,20 @@ pub unsafe fn TestCodeEntriesMemoryLeak() {
     rt::local!(context_scope, Context_Scope);
     Context_Scope::ctor(context_scope, env);
     let _context_scope = rt::guard(context_scope);
-    rt::local!(source, string);
-    string::ctor_0(source, c"function start() {}\n".as_ptr(), rt::zeroed!(allocator<i8>));
+    rt::local!(source, basic_string<i8>);
+    <basic_string<i8>>::ctor_0(source, c"function start() {}\n".as_ptr(), rt::zeroed!(allocator<i8>));
     let _source = rt::guard(source);
     for i in 0..1000i32 {
         {
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_5, string);
-            rt::temp!(t_8, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_9, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_9, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                 t_1.p(),
                 {
@@ -5527,10 +5514,10 @@ pub unsafe fn TestCodeEntriesMemoryLeak() {
                 },
                 c"();\n".as_ptr(),
             );
-            string::op_add_assign_string_ref(source, t_1.live());
+            <basic_string<i8>>::op_add_assign_string_ref(source, t_1.live());
         }
     }
-    CompileRun(string::__Cr_c_str_const_e0295(source));
+    CompileRun(<basic_string<i8>>::__Cr_c_str_const_e0295(source));
     let function = GetFunction(env, c"start".as_ptr());
     let mut helper = ProfilerHelper::new(env, kLazyLogging);
     let _helper = rt::guard(&raw mut helper);
@@ -6229,9 +6216,9 @@ impl UnlockingThread {
             CpuProfiler::StopProfiling(profiler, profile_name) as *const crate::include::v8_profiler::CpuProfile;
         let root = crate::include::v8_profiler::CpuProfile::GetTopDownRoot(profile);
         for number in 0..Self::maxThreads_ {
-            let mut maybeYield = rt::room!(string);
+            let mut maybeYield = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut maybeYield, c"maybeYield".as_ptr(), {
                     to_string_i32(t_1.p(), number);
                     t_1.live()
@@ -6475,8 +6462,8 @@ pub unsafe fn TestMaxSimultaneousProfiles() {
     let mut i: i32 = 2;
     while i <= CpuProfilesCollection::kMaxSimultaneousProfiles {
         let status: CpuProfilingStatus = {
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_5, CpuProfilingOptions);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                 t_3.p(),
@@ -6488,7 +6475,7 @@ pub unsafe fn TestMaxSimultaneousProfiles() {
             );
             CpuProfiler::StartProfiling_CpuProfilingOptions(
                 profiler,
-                v8_str(string::__Cr_c_str_const_e0295(t_3.live())),
+                v8_str(<basic_string<i8>>::__Cr_c_str_const_e0295(t_3.live())),
                 {
                     CpuProfilingOptions::ctor_CpuProfilingMode(
                         t_5.p(),
@@ -6533,8 +6520,8 @@ pub unsafe fn TestMaxSimultaneousProfiles() {
     let mut i: i32 = 1;
     while i <= CpuProfilesCollection::kMaxSimultaneousProfiles + 1 {
         {
-            rt::temp!(t_8, string);
-            rt::temp!(t_7, string);
+            rt::temp!(t_8, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                 t_7.p(),
                 {
@@ -6543,7 +6530,7 @@ pub unsafe fn TestMaxSimultaneousProfiles() {
                 },
                 c"us".as_ptr(),
             );
-            CpuProfiler::StopProfiling(profiler, v8_str(string::__Cr_c_str_const_e0295(t_7.live())));
+            CpuProfiler::StopProfiling(profiler, v8_str(<basic_string<i8>>::__Cr_c_str_const_e0295(t_7.live())));
         }
         i = i.wrapping_add(1);
     }
@@ -7818,7 +7805,7 @@ pub unsafe fn TestSampleContextExtractor() {
     );
     let _env = rt::guard(env);
     let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(env)));
-    __atomic_base_i32_0::store(&raw mut (*g_extractor_call_count.p()).base.base, 0, memory_order_relaxed);
+    <__Cr___atomic_base_65f19<i32>>::store(&raw mut (*g_extractor_call_count.p()).base.base, 0, memory_order_relaxed);
     InstallCollectSampleFunction(LocalContext::local(env));
     CompileRun(*sample_context_extractor_test_source.p());
     let function = GetFunction(LocalContext::local(env), c"start".as_ptr());
@@ -7856,7 +7843,7 @@ pub unsafe fn TestSampleContextExtractor() {
     // The extractor runs once per captured sample, including any that were
     // dropped before reaching the profile.
     let _cmp = CmpGEImpl_i32_i32(
-        __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<i32>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*g_extractor_call_count.p()).base.base,
             memory_order_relaxed,
         ),
@@ -8511,12 +8498,12 @@ pub unsafe fn start_register_test_DetailedSourcePositionAPI_Inlining() {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FastApiReceiver {
-    pub result_: Flags<u8, u8>,
+    pub result_: Flags<u8>,
 }
 
 impl FastApiReceiver {
     #[inline]
-    pub unsafe fn new() -> Self { Self { result_: Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kNotCalled) } }
+    pub unsafe fn new() -> Self { Self { result_: <Flags<u8>>::base_new_T_a7beb(api_checker_result::kNotCalled) } }
 
     #[inline]
     pub unsafe fn FastCallback(receiver_obj: Local<Object>, argument: i32, options: *mut FastApiCallbackOptions) {
@@ -8529,7 +8516,7 @@ impl FastApiReceiver {
         );
         let receiver =
             GetInternalField::<Self>(Local::<Object>::op_deref(&raw const receiver_obj), kFastApiReceiverTag);
-        Flags::<u8, u8>::base_op_or_assign_T_c7051(&raw mut (*receiver).result_, api_checker_result::kFastCalled);
+        <Flags<u8>>::base_op_or_assign_T_c7051(&raw mut (*receiver).result_, api_checker_result::kFastCalled);
         // Artificially slow down the callback with a predictable amount of time.
         // This ensures the test has a relatively stable run time on various
         // platforms and protects it from flakyness.
@@ -8555,7 +8542,7 @@ impl FastApiReceiver {
             return;
         }
         let receiver = GetInternalField::<Self>(receiver_obj, kFastApiReceiverTag);
-        Flags::<u8, u8>::base_op_or_assign_T_c7051(&raw mut (*receiver).result_, api_checker_result::kSlowCalled);
+        <Flags<u8>>::base_op_or_assign_T_c7051(&raw mut (*receiver).result_, api_checker_result::kSlowCalled);
     }
 
     #[inline]
@@ -9409,20 +9396,17 @@ pub unsafe fn TestCpuProfileJSONSerialization() {
     rt::check!(_cmp, V8_Fatal, c"stream.size() > 0");
     let _cmp = base_CmpEQImpl_T_T_424_52daf(1, TestJSONStream::eos_signaled(&raw mut stream));
     rt::check!(_cmp, V8_Fatal, c"1 == stream.eos_signaled()");
-    let mut json = rt::room!(UniqueArray<i8, *mut i8>);
-    UniqueArray::<i8, *mut i8>::base_NewForOverwrite_usize_e4919(
-        &raw mut json,
-        TestJSONStream::size(&raw mut stream) as usize,
-    );
+    let mut json = rt::room!(UniqueArray<i8>);
+    <UniqueArray<i8>>::base_NewForOverwrite_usize_e4919(&raw mut json, TestJSONStream::size(&raw mut stream) as usize);
     let _json = rt::guard(&raw mut json);
     TestJSONStream::WriteTo(
         &raw mut stream,
-        base_Vector_02473::<i8>::new_T_59(UniqueArray::<i8, *mut i8>::base_as_span_const_05b4d(&raw const json)),
+        base_Vector_02473::<i8>::new_T_59(<UniqueArray<i8>>::base_as_span_const_05b4d(&raw const json)),
     );
     // Verify that snapshot string is valid JSON.
     let json_res = rt::new_at(
         rt::operator_new(size_of::<OneByteResource>()) as *mut OneByteResource,
-        OneByteResource::new(base_Vector_02473::<i8>::new_T_59(UniqueArray::<i8, *mut i8>::base_as_span_const_05b4d(
+        OneByteResource::new(base_Vector_02473::<i8>::new_T_59(<UniqueArray<i8>>::base_as_span_const_05b4d(
             &raw const json,
         ))),
     );
@@ -9618,19 +9602,16 @@ pub unsafe fn TestCpuProfileJSONSerializationWithEscapedStrings() {
     rt::check!(_cmp, V8_Fatal, c"stream.size() > 0");
     let _cmp = base_CmpEQImpl_T_T_424_52daf(1, TestJSONStream::eos_signaled(&raw mut stream));
     rt::check!(_cmp, V8_Fatal, c"1 == stream.eos_signaled()");
-    let mut json = rt::room!(UniqueArray<i8, *mut i8>);
-    UniqueArray::<i8, *mut i8>::base_NewForOverwrite_usize_e4919(
-        &raw mut json,
-        TestJSONStream::size(&raw mut stream) as usize,
-    );
+    let mut json = rt::room!(UniqueArray<i8>);
+    <UniqueArray<i8>>::base_NewForOverwrite_usize_e4919(&raw mut json, TestJSONStream::size(&raw mut stream) as usize);
     let _json = rt::guard(&raw mut json);
     TestJSONStream::WriteTo(
         &raw mut stream,
-        base_Vector_02473::<i8>::new_T_59(UniqueArray::<i8, *mut i8>::base_as_span_const_05b4d(&raw const json)),
+        base_Vector_02473::<i8>::new_T_59(<UniqueArray<i8>>::base_as_span_const_05b4d(&raw const json)),
     );
     let json_res = rt::new_at(
         rt::operator_new(size_of::<OneByteResource>()) as *mut OneByteResource,
-        OneByteResource::new(base_Vector_02473::<i8>::new_T_59(UniqueArray::<i8, *mut i8>::base_as_span_const_05b4d(
+        OneByteResource::new(base_Vector_02473::<i8>::new_T_59(<UniqueArray<i8>>::base_as_span_const_05b4d(
             &raw const json,
         ))),
     );

@@ -223,68 +223,68 @@ pub const U_MULTIPLE_DECIMAL_SEPARATORS: UErrorCode = 65793;
 /// *< Typo: kept for backward compatibility. Use U_MULTIPLE_DECIMAL_SEPARATORS
 pub const U_MULTIPLE_DECIMAL_SEPERATORS: UErrorCode = U_MULTIPLE_DECIMAL_SEPARATORS;
 /// *< More than one exponent symbol in number pattern
-pub const U_MULTIPLE_EXPONENTIAL_SYMBOLS: UErrorCode = 65794;
+pub const U_MULTIPLE_EXPONENTIAL_SYMBOLS: UErrorCode = U_MULTIPLE_DECIMAL_SEPERATORS + 1;
 /// *< Grouping symbol in exponent pattern
-pub const U_MALFORMED_EXPONENTIAL_PATTERN: UErrorCode = 65795;
+pub const U_MALFORMED_EXPONENTIAL_PATTERN: UErrorCode = U_MULTIPLE_EXPONENTIAL_SYMBOLS + 1;
 /// *< More than one percent symbol in number pattern
-pub const U_MULTIPLE_PERCENT_SYMBOLS: UErrorCode = 65796;
+pub const U_MULTIPLE_PERCENT_SYMBOLS: UErrorCode = U_MALFORMED_EXPONENTIAL_PATTERN + 1;
 /// *< More than one permill symbol in number pattern
-pub const U_MULTIPLE_PERMILL_SYMBOLS: UErrorCode = 65797;
+pub const U_MULTIPLE_PERMILL_SYMBOLS: UErrorCode = U_MULTIPLE_PERCENT_SYMBOLS + 1;
 /// *< More than one pad symbol in number pattern
-pub const U_MULTIPLE_PAD_SPECIFIERS: UErrorCode = 65798;
+pub const U_MULTIPLE_PAD_SPECIFIERS: UErrorCode = U_MULTIPLE_PERMILL_SYMBOLS + 1;
 /// *< Syntax error in format pattern
-pub const U_PATTERN_SYNTAX_ERROR: UErrorCode = 65799;
+pub const U_PATTERN_SYNTAX_ERROR: UErrorCode = U_MULTIPLE_PAD_SPECIFIERS + 1;
 /// *< Pad symbol misplaced in number pattern
-pub const U_ILLEGAL_PAD_POSITION: UErrorCode = 65800;
+pub const U_ILLEGAL_PAD_POSITION: UErrorCode = U_PATTERN_SYNTAX_ERROR + 1;
 /// *< Braces do not match in message pattern
-pub const U_UNMATCHED_BRACES: UErrorCode = 65801;
+pub const U_UNMATCHED_BRACES: UErrorCode = U_ILLEGAL_PAD_POSITION + 1;
 /// *< UNUSED as of ICU 2.4
-pub const U_UNSUPPORTED_PROPERTY: UErrorCode = 65802;
+pub const U_UNSUPPORTED_PROPERTY: UErrorCode = U_UNMATCHED_BRACES + 1;
 /// *< UNUSED as of ICU 2.4
-pub const U_UNSUPPORTED_ATTRIBUTE: UErrorCode = 65803;
+pub const U_UNSUPPORTED_ATTRIBUTE: UErrorCode = U_UNSUPPORTED_PROPERTY + 1;
 /// *< Argument name and argument index mismatch in MessageFormat functions
-pub const U_ARGUMENT_TYPE_MISMATCH: UErrorCode = 65804;
+pub const U_ARGUMENT_TYPE_MISMATCH: UErrorCode = U_UNSUPPORTED_ATTRIBUTE + 1;
 /// *< Duplicate keyword in PluralFormat
-pub const U_DUPLICATE_KEYWORD: UErrorCode = 65805;
+pub const U_DUPLICATE_KEYWORD: UErrorCode = U_ARGUMENT_TYPE_MISMATCH + 1;
 /// *< Undefined Plural keyword
-pub const U_UNDEFINED_KEYWORD: UErrorCode = 65806;
+pub const U_UNDEFINED_KEYWORD: UErrorCode = U_DUPLICATE_KEYWORD + 1;
 /// *< Missing DEFAULT rule in plural rules
-pub const U_DEFAULT_KEYWORD_MISSING: UErrorCode = 65807;
+pub const U_DEFAULT_KEYWORD_MISSING: UErrorCode = U_UNDEFINED_KEYWORD + 1;
 /// *< Decimal number syntax error
-pub const U_DECIMAL_NUMBER_SYNTAX_ERROR: UErrorCode = 65808;
+pub const U_DECIMAL_NUMBER_SYNTAX_ERROR: UErrorCode = U_DEFAULT_KEYWORD_MISSING + 1;
 /// *< Cannot format a number exactly and rounding mode is ROUND_UNNECESSARY @stable ICU 4.8
-pub const U_FORMAT_INEXACT_ERROR: UErrorCode = 65809;
+pub const U_FORMAT_INEXACT_ERROR: UErrorCode = U_DECIMAL_NUMBER_SYNTAX_ERROR + 1;
 /// *< The argument to a NumberFormatter helper method was out of bounds; the bounds are usually 0 to 999. @stable ICU 61
-pub const U_NUMBER_ARG_OUTOFBOUNDS_ERROR: UErrorCode = 65810;
+pub const U_NUMBER_ARG_OUTOFBOUNDS_ERROR: UErrorCode = U_FORMAT_INEXACT_ERROR + 1;
 /// *< The number skeleton passed to C++ NumberFormatter or C UNumberFormatter was invalid or contained a syntax error. @stable ICU 62
-pub const U_NUMBER_SKELETON_SYNTAX_ERROR: UErrorCode = 65811;
+pub const U_NUMBER_SKELETON_SYNTAX_ERROR: UErrorCode = U_NUMBER_ARG_OUTOFBOUNDS_ERROR + 1;
 /// MessageFormat 2.0 errors
 /// *< A variable is referred to but not bound by any definition @internal ICU 75 technology preview @deprecated This API is for technology preview only.
-pub const U_MF_UNRESOLVED_VARIABLE_ERROR: UErrorCode = 65812;
+pub const U_MF_UNRESOLVED_VARIABLE_ERROR: UErrorCode = U_NUMBER_SKELETON_SYNTAX_ERROR + 1;
 /// *< Includes all syntax errors @internal ICU 75 technology preview @deprecated This API is for technology preview only.
-pub const U_MF_SYNTAX_ERROR: UErrorCode = 65813;
+pub const U_MF_SYNTAX_ERROR: UErrorCode = U_MF_UNRESOLVED_VARIABLE_ERROR + 1;
 /// *< An annotation refers to a function not defined by the standard or custom function registry @internal ICU 75 technology preview @deprecated This API is for technology preview only.
-pub const U_MF_UNKNOWN_FUNCTION_ERROR: UErrorCode = 65814;
+pub const U_MF_UNKNOWN_FUNCTION_ERROR: UErrorCode = U_MF_SYNTAX_ERROR + 1;
 /// *< In a match-construct, one or more variants had a different number of keys from the number of selectors @internal ICU 75 technology preview @deprecated This API is for technology preview only.
-pub const U_MF_VARIANT_KEY_MISMATCH_ERROR: UErrorCode = 65815;
+pub const U_MF_VARIANT_KEY_MISMATCH_ERROR: UErrorCode = U_MF_UNKNOWN_FUNCTION_ERROR + 1;
 /// *< Covers all runtime errors: for example, an internally inconsistent set of options. @internal ICU 75 technology preview @deprecated This API is for technology preview only.
-pub const U_MF_FORMATTING_ERROR: UErrorCode = 65816;
+pub const U_MF_FORMATTING_ERROR: UErrorCode = U_MF_VARIANT_KEY_MISMATCH_ERROR + 1;
 /// *< In a match-construct, the variants do not cover all possible values @internal ICU 75 technology preview @deprecated This API is for technology preview only.
-pub const U_MF_NONEXHAUSTIVE_PATTERN_ERROR: UErrorCode = 65817;
+pub const U_MF_NONEXHAUSTIVE_PATTERN_ERROR: UErrorCode = U_MF_FORMATTING_ERROR + 1;
 /// *< In an annotation, the same option name appears more than once @internal ICU 75 technology preview @deprecated This API is for technology preview only.
-pub const U_MF_DUPLICATE_OPTION_NAME_ERROR: UErrorCode = 65818;
+pub const U_MF_DUPLICATE_OPTION_NAME_ERROR: UErrorCode = U_MF_NONEXHAUSTIVE_PATTERN_ERROR + 1;
 /// *< A selector function is applied to an operand of the wrong type @internal ICU 75 technology preview @deprecated This API is for technology preview only.
-pub const U_MF_SELECTOR_ERROR: UErrorCode = 65819;
+pub const U_MF_SELECTOR_ERROR: UErrorCode = U_MF_DUPLICATE_OPTION_NAME_ERROR + 1;
 /// *< A selector expression evaluates to an unannotated operand. @internal ICU 75 technology preview @deprecated This API is for technology preview only.
-pub const U_MF_MISSING_SELECTOR_ANNOTATION_ERROR: UErrorCode = 65820;
+pub const U_MF_MISSING_SELECTOR_ANNOTATION_ERROR: UErrorCode = U_MF_SELECTOR_ERROR + 1;
 /// *< The same variable is declared in more than one .local or .input declaration. @internal ICU 75 technology preview @deprecated This API is for technology preview only.
-pub const U_MF_DUPLICATE_DECLARATION_ERROR: UErrorCode = 65821;
+pub const U_MF_DUPLICATE_DECLARATION_ERROR: UErrorCode = U_MF_MISSING_SELECTOR_ANNOTATION_ERROR + 1;
 /// *< An operand provided to a function does not have the required form for that function @internal ICU 75 technology preview @deprecated This API is for technology preview only.
-pub const U_MF_OPERAND_MISMATCH_ERROR: UErrorCode = 65822;
+pub const U_MF_OPERAND_MISMATCH_ERROR: UErrorCode = U_MF_DUPLICATE_DECLARATION_ERROR + 1;
 /// *< A message includes a variant with the same key list as another variant. @internal ICU 76 technology preview @deprecated This API is for technology preview only.
-pub const U_MF_DUPLICATE_VARIANT_ERROR: UErrorCode = 65823;
+pub const U_MF_DUPLICATE_VARIANT_ERROR: UErrorCode = U_MF_OPERAND_MISMATCH_ERROR + 1;
 /// *< An option value provided to a function does not have the required form for that option. @internal ICU 77 technology preview @deprecated This API is for technology preview only.
-pub const U_MF_BAD_OPTION: UErrorCode = 65824;
+pub const U_MF_BAD_OPTION: UErrorCode = U_MF_DUPLICATE_VARIANT_ERROR + 1;
 /// *
 /// One more than the highest normal formatting API error code.
 /// @deprecated ICU 58 The numeric value may change over time, see ICU ticket #12420.
@@ -360,17 +360,17 @@ pub const U_REGEX_OCTAL_TOO_BIG: UErrorCode = 66318;
 /// *< Missing closing bracket on a bracket expression.
 pub const U_REGEX_MISSING_CLOSE_BRACKET: UErrorCode = U_REGEX_SET_CONTAINS_STRING + 2;
 /// *< In a character range [x-y], x is greater than y.
-pub const U_REGEX_INVALID_RANGE: UErrorCode = 66320;
+pub const U_REGEX_INVALID_RANGE: UErrorCode = U_REGEX_MISSING_CLOSE_BRACKET + 1;
 /// *< Regular expression backtrack stack overflow.
-pub const U_REGEX_STACK_OVERFLOW: UErrorCode = 66321;
+pub const U_REGEX_STACK_OVERFLOW: UErrorCode = U_REGEX_INVALID_RANGE + 1;
 /// *< Maximum allowed match time exceeded
-pub const U_REGEX_TIME_OUT: UErrorCode = 66322;
+pub const U_REGEX_TIME_OUT: UErrorCode = U_REGEX_STACK_OVERFLOW + 1;
 /// *< Matching operation aborted by user callback fn.
-pub const U_REGEX_STOPPED_BY_CALLER: UErrorCode = 66323;
+pub const U_REGEX_STOPPED_BY_CALLER: UErrorCode = U_REGEX_TIME_OUT + 1;
 /// *< Pattern exceeds limits on size or complexity. @stable ICU 55
-pub const U_REGEX_PATTERN_TOO_BIG: UErrorCode = 66324;
+pub const U_REGEX_PATTERN_TOO_BIG: UErrorCode = U_REGEX_STOPPED_BY_CALLER + 1;
 /// *< Invalid capture group name. @stable ICU 55
-pub const U_REGEX_INVALID_CAPTURE_GROUP_NAME: UErrorCode = 66325;
+pub const U_REGEX_INVALID_CAPTURE_GROUP_NAME: UErrorCode = U_REGEX_PATTERN_TOO_BIG + 1;
 /// *
 /// One more than the highest normal regular expression error code.
 /// @deprecated ICU 58 The numeric value may change over time, see ICU ticket #12420.

@@ -31,8 +31,8 @@
 
 use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::lib::__memory::allocator::allocator;
-use crate::lib::__vector::vector::{vector_JsType, vector_string};
-use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8, strchr_i8_ptr_i32_83a14, string};
+use crate::lib::__vector::vector::vector_string;
+use crate::lib::string::{basic_string, op_eq_i8_char_traits_i8_allocator_i8, strchr_i8_ptr_i32_83a14};
 use crate::opaque::SharedFlagTag;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::codegen::machine_type::MachineType;
@@ -81,19 +81,22 @@ use crate::test_::unittests::heap::cppgc::tests::TestWithPlatform;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc_js::unified_heap_utils::WithUnifiedHeap;
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::heap::heap_utils::TestWithHeapInternals;
+use crate::test_::unittests::heap::heap_utils::{TestWithHeapInternals, WithHeapInternals};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::inner_pointer_resolution_unittest::WithInnerPointerResolutionMixin;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::heap::memory_measurement_unittest::WithMockPlatformMixin_TestWithPlatform;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::shared_heap_unittest::{SharedHeapTestBase, StateWithHandle, StateWithRawPointer};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::test_utils::{
-    WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin, WithIsolateMixin_SharedHeapEmptyTestPlatform,
-    WithIsolateMixin_TestJSSharedMemoryWithPlatform, WithIsolateMixin_TestWithPlatform, WithIsolateMixin_dc3d,
-    WithIsolateScopeMixin, WithZoneMixin,
+    TestWithIsolate, WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin, WithIsolateMixin,
+    WithIsolateScopeMixin, WithIsolateScopeMixin_d3d0, WithZoneMixin,
 };
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::wasm::function_body_decoder_unittest::FunctionBodyDecoderTestBase;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::wasm::streaming_compilation_unittest::WithMockPlatformMixin_WasmUninitializedTestBase;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::wasm::trap_handler_native_unittest::TrapHandlerStyle;
 #[cfg(feature = "unittests")]
@@ -106,6 +109,12 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     internal_Types_33b83, internal_Types_34443, internal_Types_40e03, internal_Types_4b3c1, internal_Types_587f9,
     internal_Types_7fff3, internal_Types_92f3f, internal_Types_c4e85, internal_Types_d6cc7, internal_Types_d7d49,
     internal_Types_e7ad7, internal_Types_eb993, internal_Types_fc36b,
+};
+#[cfg(feature = "unittests")]
+use crate::third_party::inspector_protocol::crdtp::cbor_test::AppendString8EntryToMapTest_AppendThreeEntries_Test;
+#[cfg(feature = "unittests")]
+use crate::third_party::inspector_protocol::crdtp::json_test::{
+    ConvertJSONToCBORTest_RoundTripValidJson16_Test, ConvertJSONToCBORTest_RoundTripValidJson_Test,
 };
 
 /// Returns the optimal edits to go from 'left' to 'right'.
@@ -150,7 +159,7 @@ pub const kReplace: EditType = 3;
 ///   RawType: the raw floating-point type (either float or double)
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FloatingPoint<RawType, T> {
+pub struct FloatingPoint<RawType, T = u32> {
     /// The bits that represent the number.
     pub bits_: T,
     pub _of: std::marker::PhantomData<RawType>,
@@ -416,10 +425,31 @@ pub type TestFactoryImpl_460d = TestFactoryImpl<WordTyperTest_WidenExponential_T
 #[cfg(feature = "unittests")]
 pub type TestFactoryImpl_460d_vtable = TestFactoryImpl_vtable<WordTyperTest_WidenExponential_Test<WordType<64>>>;
 
+#[cfg(feature = "unittests")]
+pub type TestFactoryImpl_f04e = TestFactoryImpl<AppendString8EntryToMapTest_AppendThreeEntries_Test<basic_string<i8>>>;
+
+#[cfg(feature = "unittests")]
+pub type TestFactoryImpl_f04e_vtable =
+    TestFactoryImpl_vtable<AppendString8EntryToMapTest_AppendThreeEntries_Test<basic_string<i8>>>;
+
+#[cfg(feature = "unittests")]
+pub type TestFactoryImpl_1c12 = TestFactoryImpl<ConvertJSONToCBORTest_RoundTripValidJson16_Test<basic_string<i8>>>;
+
+#[cfg(feature = "unittests")]
+pub type TestFactoryImpl_1c12_vtable =
+    TestFactoryImpl_vtable<ConvertJSONToCBORTest_RoundTripValidJson16_Test<basic_string<i8>>>;
+
+#[cfg(feature = "unittests")]
+pub type TestFactoryImpl_64ec = TestFactoryImpl<ConvertJSONToCBORTest_RoundTripValidJson_Test<basic_string<i8>>>;
+
+#[cfg(feature = "unittests")]
+pub type TestFactoryImpl_64ec_vtable =
+    TestFactoryImpl_vtable<ConvertJSONToCBORTest_RoundTripValidJson_Test<basic_string<i8>>>;
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeLocation {
-    pub file: string,
+    pub file: basic_string<i8>,
     pub line: i32,
 }
 
@@ -431,22 +461,22 @@ impl rt::Destroy for CodeLocation {
 impl CodeLocation {
     #[inline]
     pub unsafe fn internal_ctor_CodeLocation_ref_6ea72(this: *mut Self, p1: *const Self) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).file, &raw const (*p1).file);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).file, &raw const (*p1).file);
         (*this).line = (*p1).line;
     }
 
     #[inline]
     pub unsafe fn internal_ctor_CodeLocation_ref_1344c(this: *mut Self, p1: *mut Self) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).file, &raw mut (*p1).file);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).file, &raw mut (*p1).file);
         (*this).line = (*p1).line;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).file); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).file); }
 
     #[inline]
-    pub unsafe fn ctor_string(this: *mut Self, a_file: *mut string, a_line: i32) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).file, a_file);
+    pub unsafe fn ctor_string(this: *mut Self, a_file: *mut basic_string<i8>, a_line: i32) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).file, a_file);
         (*this).line = a_line;
     }
 }
@@ -529,12 +559,21 @@ pub type SuiteApiResolver_a141 = SuiteApiResolver<MinorGCTestForType_StickyBits_
 pub type SuiteApiResolver_983d = SuiteApiResolver<MinorGCTestForType_StickyBits_Test<SimpleGCed<64>>>;
 
 #[cfg(feature = "unittests")]
-pub type SuiteApiResolver_TestWithContext =
-    SuiteApiResolver<WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>>;
+pub type SuiteApiResolver_2e3c =
+    SuiteApiResolver<WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_TestWithPlatform>>>;
 
 #[cfg(feature = "unittests")]
-pub type SuiteApiResolver_TestShadowRealmWithContext =
-    SuiteApiResolver<WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_dc3d>>>;
+pub type SuiteApiResolver_79f0 =
+    SuiteApiResolver<WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>>;
+
+#[cfg(feature = "unittests")]
+pub type SuiteApiResolver_8af0 = SuiteApiResolver<
+    WithIsolateScopeMixin<
+        WithIsolateMixin<
+            crate::test_::unittests::wasm::wasm_metrics_unittest::WithMockPlatformMixin_WasmUninitializedTestBase,
+        >,
+    >,
+>;
 
 #[cfg(feature = "unittests")]
 pub type SuiteApiResolver_6d26 = SuiteApiResolver<SharedHeapTestBase<StateWithHandle, false>>;
@@ -553,22 +592,29 @@ pub type SuiteApiResolver_InnerPointerResolutionHeapTest =
     SuiteApiResolver<WithInnerPointerResolutionMixin<WithContextMixin<TestWithHeapInternals>>>;
 
 #[cfg(feature = "unittests")]
-pub type SuiteApiResolver_TestWithIsolate =
-    SuiteApiResolver<WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>>;
+pub type SuiteApiResolver_f313 =
+    SuiteApiResolver<WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>>;
 
 #[cfg(feature = "unittests")]
-pub type SuiteApiResolver_TestJSSharedMemoryWithIsolate =
-    SuiteApiResolver<WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>>;
+pub type SuiteApiResolver_TestWithNativeContext =
+    SuiteApiResolver<WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>>;
 
 #[cfg(feature = "unittests")]
-pub type SuiteApiResolver_65dd =
-    SuiteApiResolver<WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>>>;
+pub type SuiteApiResolver_0b05 =
+    SuiteApiResolver<WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixin_d3d0>>>;
 
 #[cfg(feature = "unittests")]
 pub type SuiteApiResolver_UnifiedHeapTest = SuiteApiResolver<WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>>;
 
 #[cfg(feature = "unittests")]
+pub type SuiteApiResolver_TestWithContextAndZone = SuiteApiResolver<WithZoneMixin<WithContextMixin<TestWithIsolate>>>;
+
+#[cfg(feature = "unittests")]
 pub type SuiteApiResolver_TestWithZone = SuiteApiResolver<WithZoneMixin<WithDefaultPlatformMixin<Test>>>;
+
+#[cfg(feature = "unittests")]
+pub type SuiteApiResolver_TestWithIsolateAndZone =
+    SuiteApiResolver<WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>>;
 
 #[cfg(feature = "unittests")]
 pub type SuiteApiResolver_aacc = SuiteApiResolver<FloatTyperTest_Divide_Test<FloatType<32>>>;
@@ -601,6 +647,19 @@ pub type SuiteApiResolver_FunctionBodyDecoderTest =
 #[cfg(feature = "unittests")]
 pub type SuiteApiResolver_WasmUninitializedTestBase =
     SuiteApiResolver<WithWasmTrapHandlerMixin<WithDefaultPlatformMixin<Test>>>;
+
+#[cfg(feature = "unittests")]
+pub type SuiteApiResolver_5e54 = SuiteApiResolver<WithWasmTrapHandlerMixin<WithInternalIsolateMixin<TestWithIsolate>>>;
+
+#[cfg(feature = "unittests")]
+pub type SuiteApiResolver_9743 =
+    SuiteApiResolver<AppendString8EntryToMapTest_AppendThreeEntries_Test<basic_string<i8>>>;
+
+#[cfg(feature = "unittests")]
+pub type SuiteApiResolver_e2b0 = SuiteApiResolver<ConvertJSONToCBORTest_RoundTripValidJson16_Test<basic_string<i8>>>;
+
+#[cfg(feature = "unittests")]
+pub type SuiteApiResolver_009d = SuiteApiResolver<ConvertJSONToCBORTest_RoundTripValidJson_Test<basic_string<i8>>>;
 
 impl<T: Copy> SuiteApiResolver<T> {
     #[cfg(feature = "testing")]
@@ -723,10 +782,10 @@ pub struct TypedTestSuitePState_RegisteredTest {
 
 impl TypedTestSuitePState {
     #[inline]
-    pub unsafe fn TestExists(self, test_name: *const string) -> bool { !self.FindTest(test_name).is_null() }
+    pub unsafe fn TestExists(self, test_name: *const basic_string<i8>) -> bool { !self.FindTest(test_name).is_null() }
 
     #[inline]
-    pub unsafe fn FindTest(self, test_name: *const string) -> *const TypedTestSuitePState_RegisteredTest {
+    pub unsafe fn FindTest(self, test_name: *const basic_string<i8>) -> *const TypedTestSuitePState_RegisteredTest {
         let mut it = self.registered_tests_ as *const TypedTestSuitePState_RegisteredTest;
         while !it.is_null() {
             if op_eq_i8_char_traits_i8_allocator_i8(test_name, (*it).name) {
@@ -757,12 +816,12 @@ pub unsafe fn SkipComma(str_: *const i8) -> *const i8 {
 /// Returns the prefix of 'str' before the first comma in it; returns
 /// the entire string if it contains no comma.
 #[inline]
-pub unsafe fn GetPrefixUntilComma(ret: *mut string, str_: *const i8) {
+pub unsafe fn GetPrefixUntilComma(ret: *mut basic_string<i8>, str_: *const i8) {
     let comma = strchr_i8_ptr_i32_83a14(str_, b',' as i32);
     if comma.is_null() {
-        string::ctor_0(ret, str_, rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(ret, str_, rt::zeroed!(allocator<i8>));
     } else {
-        string::ctor_const_i8_ptr_0(ret, str_, comma, rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_const_i8_ptr_0(ret, str_, comma, rt::zeroed!(allocator<i8>));
     }
 }
 
@@ -777,7 +836,7 @@ pub struct DefaultNameGenerator {
 impl DefaultNameGenerator {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn GetName(ret: *mut string, i: i32) { StreamableToString_i32(ret, &raw const i); }
+    pub unsafe fn GetName(ret: *mut basic_string<i8>, i: i32) { StreamableToString_i32(ret, &raw const i); }
 }
 
 #[cfg(feature = "unittests")]
@@ -787,7 +846,7 @@ pub unsafe fn internal_GenerateNamesRecursively_T_vector_string_ptr_i32_710_00ea
     i: i32,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         DefaultNameGenerator::GetName(t_1.p(), i);
         vector_string::__Cr_push_back_string_ref_206d1(result, t_1.live());
     }
@@ -800,7 +859,7 @@ pub unsafe fn internal_GenerateNamesRecursively_T_vector_string_ptr_i32_710_0848
     i: i32,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         DefaultNameGenerator::GetName(t_1.p(), i);
         vector_string::__Cr_push_back_string_ref_206d1(result, t_1.live());
     }
@@ -825,7 +884,7 @@ pub unsafe fn internal_GenerateNamesRecursively_T_vector_string_ptr_i32_710_3576
     i: i32,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         DefaultNameGenerator::GetName(t_1.p(), i);
         vector_string::__Cr_push_back_string_ref_206d1(result, t_1.live());
     }
@@ -856,7 +915,7 @@ pub unsafe fn internal_GenerateNamesRecursively_T_vector_string_ptr_i32_710_4c35
     i: i32,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         DefaultNameGenerator::GetName(t_1.p(), i);
         vector_string::__Cr_push_back_string_ref_206d1(result, t_1.live());
     }
@@ -898,7 +957,7 @@ pub unsafe fn internal_GenerateNamesRecursively_T_vector_string_ptr_i32_710_5828
     i: i32,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         DefaultNameGenerator::GetName(t_1.p(), i);
         vector_string::__Cr_push_back_string_ref_206d1(result, t_1.live());
     }
@@ -932,7 +991,7 @@ pub unsafe fn internal_GenerateNamesRecursively_T_vector_string_ptr_i32_710_af2b
     i: i32,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         DefaultNameGenerator::GetName(t_1.p(), i);
         vector_string::__Cr_push_back_string_ref_206d1(result, t_1.live());
     }
@@ -963,7 +1022,7 @@ pub unsafe fn internal_GenerateNamesRecursively_T_vector_string_ptr_i32_710_b8a1
     i: i32,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         DefaultNameGenerator::GetName(t_1.p(), i);
         vector_string::__Cr_push_back_string_ref_206d1(result, t_1.live());
     }
@@ -992,7 +1051,7 @@ pub unsafe fn internal_GenerateNamesRecursively_T_vector_string_ptr_i32_710_8212
     i: i32,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         DefaultNameGenerator::GetName(t_1.p(), i);
         vector_string::__Cr_push_back_string_ref_206d1(result, t_1.live());
     }
@@ -1019,7 +1078,7 @@ pub unsafe fn internal_GenerateNamesRecursively_T_vector_string_ptr_i32_710_b720
     i: i32,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         DefaultNameGenerator::GetName(t_1.p(), i);
         vector_string::__Cr_push_back_string_ref_206d1(result, t_1.live());
     }
@@ -1050,7 +1109,7 @@ pub unsafe fn internal_GenerateNamesRecursively_T_vector_string_ptr_i32_710_96d1
     i: i32,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         DefaultNameGenerator::GetName(t_1.p(), i);
         vector_string::__Cr_push_back_string_ref_206d1(result, t_1.live());
     }
@@ -1089,7 +1148,7 @@ pub unsafe fn internal_GenerateNamesRecursively_T_vector_string_ptr_i32_710_a26b
     i: i32,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         DefaultNameGenerator::GetName(t_1.p(), i);
         vector_string::__Cr_push_back_string_ref_206d1(result, t_1.live());
     }
@@ -1120,7 +1179,7 @@ pub unsafe fn internal_GenerateNamesRecursively_T_vector_string_ptr_i32_710_5ef4
     i: i32,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         DefaultNameGenerator::GetName(t_1.p(), i);
         vector_string::__Cr_push_back_string_ref_206d1(result, t_1.live());
     }
@@ -1157,7 +1216,7 @@ pub unsafe fn internal_GenerateNamesRecursively_T_vector_string_ptr_i32_710_52fc
     i: i32,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         DefaultNameGenerator::GetName(t_1.p(), i);
         vector_string::__Cr_push_back_string_ref_206d1(result, t_1.live());
     }
@@ -1181,7 +1240,7 @@ pub unsafe fn internal_GenerateNamesRecursively_T_vector_string_ptr_i32_710_8b92
     i: i32,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         DefaultNameGenerator::GetName(t_1.p(), i);
         vector_string::__Cr_push_back_string_ref_206d1(result, t_1.live());
     }
@@ -1212,7 +1271,7 @@ pub unsafe fn internal_GenerateNamesRecursively_T_vector_string_ptr_i32_710_e879
     i: i32,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         DefaultNameGenerator::GetName(t_1.p(), i);
         vector_string::__Cr_push_back_string_ref_206d1(result, t_1.live());
     }
@@ -1254,7 +1313,7 @@ pub unsafe fn internal_GenerateNamesRecursively_T_vector_string_ptr_i32_710_e52c
     i: i32,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         DefaultNameGenerator::GetName(t_1.p(), i);
         vector_string::__Cr_push_back_string_ref_206d1(result, t_1.live());
     }
@@ -1283,7 +1342,7 @@ pub unsafe fn internal_GenerateNamesRecursively_T_vector_string_ptr_i32_710_1c4a
     i: i32,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         DefaultNameGenerator::GetName(t_1.p(), i);
         vector_string::__Cr_push_back_string_ref_206d1(result, t_1.live());
     }
@@ -1313,7 +1372,7 @@ pub unsafe fn internal_GenerateNamesRecursively_T_vector_string_ptr_i32_710_d6a2
     i: i32,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         DefaultNameGenerator::GetName(t_1.p(), i);
         vector_string::__Cr_push_back_string_ref_206d1(result, t_1.live());
     }
@@ -1376,7 +1435,7 @@ pub type TypeParameterizedTest_UtilsTest_c6c3 =
 pub type TypeParameterizedTest_SpanTest_25ba = internal_TypeParameterizedTest_97c4b<internal_Types_d7d49<u8, u16>>;
 
 #[cfg(feature = "unittests")]
-pub type TypeParameterizedTest_2698 = internal_TypeParameterizedTest_97c4b<internal_Types_d7d49<vector_JsType, string>>;
+pub type TypeParameterizedTest_d3d6 = internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<basic_string<i8>>>;
 
 /// The base case for the compile time recursion.
 #[repr(C)]
@@ -1504,53 +1563,50 @@ pub type FlatTupleElemBase_8215 =
     FlatTupleElemBase<FlatTuple_SharedFlag_SharedFlag, 1, StrongAlias<SharedFlagTag, bool>>;
 
 #[cfg(feature = "unittests")]
-pub type FlatTupleElemBase_59c9 =
-    FlatTupleElemBase<internal_FlatTuple_6abb3<FlagAndName, FlatTupleBase_f06c>, 0, FlagAndName>;
+pub type FlatTupleElemBase_59c9 = FlatTupleElemBase<internal_FlatTuple_6abb3<FlagAndName>, 0, FlagAndName>;
 
 #[cfg(feature = "unittests")]
-pub type FlatTupleElemBase_e13e =
-    FlatTupleElemBase<internal_FlatTuple_6abb3<FlagAndName, FlatTupleBase_f06c>, 1, FlagAndName>;
+pub type FlatTupleElemBase_e13e = FlatTupleElemBase<internal_FlatTuple_6abb3<FlagAndName>, 1, FlagAndName>;
 
 #[cfg(feature = "unittests")]
-pub type FlatTupleElemBase_120c =
-    FlatTupleElemBase<internal_FlatTuple_6abb3<FlagAndName, FlatTupleBase_f06c>, 2, FlagAndName>;
+pub type FlatTupleElemBase_120c = FlatTupleElemBase<internal_FlatTuple_6abb3<FlagAndName>, 2, FlagAndName>;
 
 #[cfg(feature = "unittests")]
-pub type FlatTupleElemBase_0cb0 =
-    FlatTupleElemBase<internal_FlatTuple_6abb3<FlagAndName, FlatTupleBase_f06c>, 3, FlagAndName>;
+pub type FlatTupleElemBase_0cb0 = FlatTupleElemBase<internal_FlatTuple_6abb3<FlagAndName>, 3, FlagAndName>;
 
 #[cfg(feature = "unittests")]
-pub type FlatTupleElemBase_63de = FlatTupleElemBase<FlatTuple_MachineType_c497, 0, MachineType>;
+pub type FlatTupleElemBase_63de = FlatTupleElemBase<internal_FlatTuple_d9169<MachineType, MachineType>, 0, MachineType>;
 
 #[cfg(feature = "unittests")]
-pub type FlatTupleElemBase_939c = FlatTupleElemBase<FlatTuple_MachineType_c497, 10, MachineType>;
+pub type FlatTupleElemBase_939c =
+    FlatTupleElemBase<internal_FlatTuple_d9169<MachineType, MachineType>, 10, MachineType>;
 
 #[cfg(feature = "unittests")]
-pub type FlatTupleElemBase_8b26 = FlatTupleElemBase<FlatTuple_MachineType_c497, 1, MachineType>;
+pub type FlatTupleElemBase_8b26 = FlatTupleElemBase<internal_FlatTuple_d9169<MachineType, MachineType>, 1, MachineType>;
 
 #[cfg(feature = "unittests")]
-pub type FlatTupleElemBase_cda1 = FlatTupleElemBase<FlatTuple_MachineType_c497, 2, MachineType>;
+pub type FlatTupleElemBase_cda1 = FlatTupleElemBase<internal_FlatTuple_d9169<MachineType, MachineType>, 2, MachineType>;
 
 #[cfg(feature = "unittests")]
-pub type FlatTupleElemBase_4c8c = FlatTupleElemBase<FlatTuple_MachineType_c497, 3, MachineType>;
+pub type FlatTupleElemBase_4c8c = FlatTupleElemBase<internal_FlatTuple_d9169<MachineType, MachineType>, 3, MachineType>;
 
 #[cfg(feature = "unittests")]
-pub type FlatTupleElemBase_2e00 = FlatTupleElemBase<FlatTuple_MachineType_c497, 4, MachineType>;
+pub type FlatTupleElemBase_2e00 = FlatTupleElemBase<internal_FlatTuple_d9169<MachineType, MachineType>, 4, MachineType>;
 
 #[cfg(feature = "unittests")]
-pub type FlatTupleElemBase_0884 = FlatTupleElemBase<FlatTuple_MachineType_c497, 5, MachineType>;
+pub type FlatTupleElemBase_0884 = FlatTupleElemBase<internal_FlatTuple_d9169<MachineType, MachineType>, 5, MachineType>;
 
 #[cfg(feature = "unittests")]
-pub type FlatTupleElemBase_b718 = FlatTupleElemBase<FlatTuple_MachineType_c497, 6, MachineType>;
+pub type FlatTupleElemBase_b718 = FlatTupleElemBase<internal_FlatTuple_d9169<MachineType, MachineType>, 6, MachineType>;
 
 #[cfg(feature = "unittests")]
-pub type FlatTupleElemBase_ccb9 = FlatTupleElemBase<FlatTuple_MachineType_c497, 7, MachineType>;
+pub type FlatTupleElemBase_ccb9 = FlatTupleElemBase<internal_FlatTuple_d9169<MachineType, MachineType>, 7, MachineType>;
 
 #[cfg(feature = "unittests")]
-pub type FlatTupleElemBase_50c6 = FlatTupleElemBase<FlatTuple_MachineType_c497, 8, MachineType>;
+pub type FlatTupleElemBase_50c6 = FlatTupleElemBase<internal_FlatTuple_d9169<MachineType, MachineType>, 8, MachineType>;
 
 #[cfg(feature = "unittests")]
-pub type FlatTupleElemBase_96a0 = FlatTupleElemBase<FlatTuple_MachineType_c497, 9, MachineType>;
+pub type FlatTupleElemBase_96a0 = FlatTupleElemBase<internal_FlatTuple_d9169<MachineType, MachineType>, 9, MachineType>;
 
 #[cfg(feature = "unittests")]
 pub type FlatTupleElemBase_56d9 = FlatTupleElemBase<
@@ -1582,15 +1638,15 @@ pub type FlatTupleElemBase_9fb0 = FlatTupleElemBase<
 
 #[cfg(feature = "unittests")]
 pub type FlatTupleElemBase_b590 =
-    FlatTupleElemBase<internal_FlatTuple_9f48f<Runtime_FunctionId, FlatTupleBase_563e>, 0, Runtime_FunctionId>;
+    FlatTupleElemBase<internal_FlatTuple_9f48f<Runtime_FunctionId>, 0, Runtime_FunctionId>;
 
 #[cfg(feature = "unittests")]
 pub type FlatTupleElemBase_243e =
-    FlatTupleElemBase<internal_FlatTuple_9f48f<Runtime_FunctionId, FlatTupleBase_563e>, 1, Runtime_FunctionId>;
+    FlatTupleElemBase<internal_FlatTuple_9f48f<Runtime_FunctionId>, 1, Runtime_FunctionId>;
 
 #[cfg(feature = "unittests")]
 pub type FlatTupleElemBase_e673 =
-    FlatTupleElemBase<internal_FlatTuple_9f48f<Runtime_FunctionId, FlatTupleBase_563e>, 2, Runtime_FunctionId>;
+    FlatTupleElemBase<internal_FlatTuple_9f48f<Runtime_FunctionId>, 2, Runtime_FunctionId>;
 
 #[cfg(feature = "unittests")]
 pub type FlatTupleElemBase_2a47 =
@@ -1690,31 +1746,40 @@ pub type FlatTupleElemBase_353d = FlatTupleElemBase<FlatTuple_ca1e, 8, Independe
 pub type FlatTupleElemBase_11d8 = FlatTupleElemBase<FlatTuple_ca1e, 9, IndependentHeapType>;
 
 #[cfg(feature = "unittests")]
-pub type FlatTupleElemBase_a10b = FlatTupleElemBase<FlatTuple_f99f, 0, IndependentValueType>;
+pub type FlatTupleElemBase_a10b =
+    FlatTupleElemBase<internal_FlatTuple_38d85<IndependentValueType, IndependentHeapType>, 0, IndependentValueType>;
 
 #[cfg(feature = "unittests")]
-pub type FlatTupleElemBase_ed92 = FlatTupleElemBase<FlatTuple_f99f, 1, IndependentValueType>;
+pub type FlatTupleElemBase_ed92 =
+    FlatTupleElemBase<internal_FlatTuple_38d85<IndependentValueType, IndependentHeapType>, 1, IndependentValueType>;
 
 #[cfg(feature = "unittests")]
-pub type FlatTupleElemBase_6884 = FlatTupleElemBase<FlatTuple_f99f, 2, IndependentValueType>;
+pub type FlatTupleElemBase_6884 =
+    FlatTupleElemBase<internal_FlatTuple_38d85<IndependentValueType, IndependentHeapType>, 2, IndependentValueType>;
 
 #[cfg(feature = "unittests")]
-pub type FlatTupleElemBase_f70a = FlatTupleElemBase<FlatTuple_f99f, 3, IndependentValueType>;
+pub type FlatTupleElemBase_f70a =
+    FlatTupleElemBase<internal_FlatTuple_38d85<IndependentValueType, IndependentHeapType>, 3, IndependentValueType>;
 
 #[cfg(feature = "unittests")]
-pub type FlatTupleElemBase_901d = FlatTupleElemBase<FlatTuple_f99f, 4, IndependentValueType>;
+pub type FlatTupleElemBase_901d =
+    FlatTupleElemBase<internal_FlatTuple_38d85<IndependentValueType, IndependentHeapType>, 4, IndependentValueType>;
 
 #[cfg(feature = "unittests")]
-pub type FlatTupleElemBase_e2b0 = FlatTupleElemBase<FlatTuple_f99f, 5, IndependentHeapType>;
+pub type FlatTupleElemBase_e2b0 =
+    FlatTupleElemBase<internal_FlatTuple_38d85<IndependentValueType, IndependentHeapType>, 5, IndependentHeapType>;
 
 #[cfg(feature = "unittests")]
-pub type FlatTupleElemBase_fb4d = FlatTupleElemBase<FlatTuple_f99f, 6, IndependentHeapType>;
+pub type FlatTupleElemBase_fb4d =
+    FlatTupleElemBase<internal_FlatTuple_38d85<IndependentValueType, IndependentHeapType>, 6, IndependentHeapType>;
 
 #[cfg(feature = "unittests")]
-pub type FlatTupleElemBase_d719 = FlatTupleElemBase<FlatTuple_f99f, 7, IndependentHeapType>;
+pub type FlatTupleElemBase_d719 =
+    FlatTupleElemBase<internal_FlatTuple_38d85<IndependentValueType, IndependentHeapType>, 7, IndependentHeapType>;
 
 #[cfg(feature = "unittests")]
-pub type FlatTupleElemBase_3b7c = FlatTupleElemBase<FlatTuple_f99f, 8, IndependentHeapType>;
+pub type FlatTupleElemBase_3b7c =
+    FlatTupleElemBase<internal_FlatTuple_38d85<IndependentValueType, IndependentHeapType>, 8, IndependentHeapType>;
 
 #[cfg(feature = "unittests")]
 pub type FlatTupleElemBase_8f7f =
@@ -1730,7 +1795,7 @@ impl<Derived: Copy, const I: usize, Arg: Copy> FlatTupleElemBase<Derived, I, Arg
 }
 
 #[cfg(feature = "unittests")]
-impl<const I: usize> FlatTupleElemBase<internal_FlatTuple_6abb3<FlagAndName, FlatTupleBase_f06c>, I, FlagAndName> {
+impl<const I: usize> FlatTupleElemBase<internal_FlatTuple_6abb3<FlagAndName>, I, FlagAndName> {
     #[inline]
     pub unsafe fn new_FlagAndName_ref(p1: FlatTupleConstructTag, t: *mut FlagAndName) -> Self {
         Self { value: *t, _of: std::marker::PhantomData }
@@ -1753,9 +1818,10 @@ pub struct internal_FlatTuple_66f09<T0, T> {
     pub _of: std::marker::PhantomData<T0>,
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_FlatTuple_38d85<T0, T5, T> {
+pub struct internal_FlatTuple_38d85<T0, T5, T = FlatTupleBase_a9f8> {
     pub base: T,
     pub _of: std::marker::PhantomData<(T0, T5)>,
 }
@@ -1763,9 +1829,10 @@ pub struct internal_FlatTuple_38d85<T0, T5, T> {
 #[cfg(feature = "unittests")]
 pub type FlatTuple_i32_i32_i32_i32_1511 = internal_FlatTuple_38d85<i32, i32, FlatTupleBase_395a>;
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_FlatTuple_9f48f<T0, T> {
+pub struct internal_FlatTuple_9f48f<T0, T = FlatTupleBase_563e> {
     pub base: T,
     pub _of: std::marker::PhantomData<T0>,
 }
@@ -1774,25 +1841,21 @@ pub struct internal_FlatTuple_9f48f<T0, T> {
 pub type FlatTuple_SharedFlag_SharedFlag =
     internal_FlatTuple_66f09<StrongAlias<SharedFlagTag, bool>, FlatTupleBase_a441>;
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_FlatTuple_6abb3<T0, T> {
+pub struct internal_FlatTuple_6abb3<T0, T = FlatTupleBase_f06c> {
     pub base: T,
     pub _of: std::marker::PhantomData<T0>,
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_FlatTuple_d9169<T0, T5, T> {
+pub struct internal_FlatTuple_d9169<T0, T5, T = FlatTupleBase_cb6c> {
     pub base: T,
     pub _of: std::marker::PhantomData<(T0, T5)>,
 }
 
 #[cfg(feature = "unittests")]
-pub type FlatTuple_MachineType_c497 = internal_FlatTuple_d9169<MachineType, MachineType, FlatTupleBase_cb6c>;
-
-#[cfg(feature = "unittests")]
 pub type FlatTuple_ca1e = internal_FlatTuple_d9169<IndependentValueType, IndependentHeapType, FlatTupleBase_0f0a>;
-
-#[cfg(feature = "unittests")]
-pub type FlatTuple_f99f = internal_FlatTuple_38d85<IndependentValueType, IndependentHeapType, FlatTupleBase_a9f8>;

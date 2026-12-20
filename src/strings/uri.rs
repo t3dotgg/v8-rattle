@@ -239,12 +239,11 @@ impl Uri {
         let mut two_byte_buffer = vector_u16::new();
         let _two_byte_buffer = rt::guard(&raw mut two_byte_buffer);
         if !IntoOneAndTwoByte(uri, is_uri, &raw mut one_byte_buffer, &raw mut two_byte_buffer) {
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::NewError_DirectHandle_JSFunction_MessageTemplate_1052(
-                        Isolate::factory(isolate_2),
+                        Isolate::factory(isolate),
                         DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::uri_error_function(isolate)),
                         message_template::kURIMalformed,
                     )
@@ -561,12 +560,11 @@ impl Uri {
                 );
             }
             encode_status::kUriError => {
-                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate_2,
+                    isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::NewError_DirectHandle_JSFunction_MessageTemplate_1052(
-                            Isolate::factory(isolate_2),
+                            Isolate::factory(isolate),
                             DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::uri_error_function(isolate)),
                             message_template::kURIMalformed,
                         )
@@ -580,10 +578,9 @@ impl Uri {
                 return MaybeDirectHandle::<String_>::new_NullMaybeType(kNullMaybe);
             }
             encode_status::kAllocationFailure => {
-                let isolate_3 = isolate;
                 Isolate::Throw(
-                    isolate_3,
-                    Factory::NewInvalidStringLengthError(Isolate::factory(isolate_3)).internal_op_deref_const_1a7e3(),
+                    isolate,
+                    Factory::NewInvalidStringLengthError(Isolate::factory(isolate)).internal_op_deref_const_1a7e3(),
                     std::ptr::null_mut::<MessageLocation>(),
                     false,
                 );

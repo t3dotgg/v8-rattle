@@ -18,7 +18,7 @@ use crate::lib::__locale_dir::locale::{locale, use_facet_ctype_i8};
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::ios::{ios, ios_base};
 use crate::lib::streambuf::streambuf;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -117,7 +117,7 @@ impl iostream {
 
 pub unsafe fn getline_i8_char_traits_i8_allocator_i8_i8(
     __is: *mut istream,
-    __str: *mut string,
+    __str: *mut basic_string<i8>,
     __dlm: i8,
 ) -> *mut istream {
     let mut state = ios_base::goodbit;
@@ -128,7 +128,7 @@ pub unsafe fn getline_i8_char_traits_i8_allocator_i8_i8(
     'tried: {
         'caught: {
             rt::tried!();
-            string::clear(__str);
+            <basic_string<i8>>::clear(__str);
             let buffer: *mut streambuf = ios::rdbuf(rt::virtual_base_const::<istream, ios>(__is, -3));
             let mut next: i32 = streambuf::sgetc(buffer);
             while !char_traits_i8::__Cr_eq_int_type_i32_i32_c2e18(next, char_traits_i8::__Cr_eof_28de6()) {
@@ -153,10 +153,10 @@ pub unsafe fn getline_i8_char_traits_i8_allocator_i8_i8(
                 if !match_.is_null() {
                     last = match_;
                 }
-                let cap: usize =
-                    string::__Cr_max_size_const_cb217(__str).wrapping_sub(string::__Cr_size_const_a6eef(__str));
+                let cap: usize = <basic_string<i8>>::__Cr_max_size_const_cb217(__str)
+                    .wrapping_sub(<basic_string<i8>>::__Cr_size_const_a6eef(__str));
                 if cap > rt::ptr_diff(last, first) as usize {
-                    rt::ok!(string::append_const_i8_ptr_0(__str, first, last), break 'caught);
+                    rt::ok!(<basic_string<i8>>::append_const_i8_ptr_0(__str, first, last), break 'caught);
                     getline_i8_char_traits_i8_allocator_i8_Lambda::call(
                         &raw const bump_stream,
                         rt::ptr_diff(last, first),
@@ -166,7 +166,7 @@ pub unsafe fn getline_i8_char_traits_i8_allocator_i8_i8(
                         break;
                     }
                 } else {
-                    rt::ok!(string::append_i8_ptr_usize(__str, first, cap), break 'caught);
+                    rt::ok!(<basic_string<i8>>::append_i8_ptr_usize(__str, first, cap), break 'caught);
                     getline_i8_char_traits_i8_allocator_i8_Lambda::call(&raw const bump_stream, cap as isize);
                     state |= ios_base::failbit;
                     break;
@@ -175,7 +175,11 @@ pub unsafe fn getline_i8_char_traits_i8_allocator_i8_i8(
             }
             if char_traits_i8::__Cr_eq_int_type_i32_i32_c2e18(next, char_traits_i8::__Cr_eof_28de6()) {
                 state |= ios_base::eofbit
-                    | if string::__Cr_empty_const_672c8(__str) { ios_base::failbit } else { ios_base::goodbit };
+                    | if <basic_string<i8>>::__Cr_empty_const_672c8(__str) {
+                        ios_base::failbit
+                    } else {
+                        ios_base::goodbit
+                    };
             }
             break 'tried;
         }
@@ -214,7 +218,7 @@ impl getline_i8_char_traits_i8_allocator_i8_Lambda {
 }
 
 #[inline]
-pub unsafe fn getline_i8_char_traits_i8_allocator_i8(__is: *mut istream, __str: *mut string) -> *mut istream {
+pub unsafe fn getline_i8_char_traits_i8_allocator_i8(__is: *mut istream, __str: *mut basic_string<i8>) -> *mut istream {
     getline_i8_char_traits_i8_allocator_i8_i8(
         __is,
         __str,

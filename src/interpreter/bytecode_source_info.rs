@@ -7,11 +7,11 @@
 use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8, ostream};
 
 pub unsafe fn op_shl(os: *mut ostream, info: *const BytecodeSourceInfo) -> *mut ostream {
-    if (*info).is_valid() {
-        let description: i8 = if (*info).is_statement() { b'S' as i8 } else { b'E' as i8 };
+    if BytecodeSourceInfo::is_valid(info) {
+        let description: i8 = if BytecodeSourceInfo::is_statement(info) { b'S' as i8 } else { b'E' as i8 };
         op_shl_char_traits_i8(
             op_shl_char_traits_i8(
-                op_shl_char_traits_i8(ostream::op_shl_i32(os, (*info).source_position()), b' ' as i8),
+                op_shl_char_traits_i8(ostream::op_shl_i32(os, BytecodeSourceInfo::source_position(info)), b' ' as i8),
                 description,
             ),
             b'>' as i8,
@@ -85,16 +85,22 @@ impl BytecodeSourceInfo {
     }
 
     #[inline]
-    pub unsafe fn source_position(self) -> i32 { self.source_position_ }
+    pub unsafe fn source_position(this: *const Self) -> i32 { (*this).source_position_ }
 
     #[inline]
-    pub unsafe fn is_statement(self) -> bool { self.position_type_ == bytecode_source_info_position_type::kStatement }
+    pub unsafe fn is_statement(this: *const Self) -> bool {
+        (*this).position_type_ == bytecode_source_info_position_type::kStatement
+    }
 
     #[inline]
-    pub unsafe fn is_expression(self) -> bool { self.position_type_ == bytecode_source_info_position_type::kExpression }
+    pub unsafe fn is_expression(this: *const Self) -> bool {
+        (*this).position_type_ == bytecode_source_info_position_type::kExpression
+    }
 
     #[inline]
-    pub unsafe fn is_valid(self) -> bool { self.position_type_ != bytecode_source_info_position_type::kNone }
+    pub unsafe fn is_valid(this: *const Self) -> bool {
+        (*this).position_type_ != bytecode_source_info_position_type::kNone
+    }
 
     #[inline]
     pub unsafe fn set_invalid(this: *mut Self) {
@@ -103,16 +109,16 @@ impl BytecodeSourceInfo {
     }
 
     #[inline]
-    pub unsafe fn is_breakable(self) -> bool { self.is_breakable_ }
+    pub unsafe fn is_breakable(this: *const Self) -> bool { (*this).is_breakable_ }
 
     #[inline]
-    pub unsafe fn op_eq(self, other: Self) -> bool {
-        self.position_type_ == other.position_type_ && self.source_position_ == other.source_position_
+    pub unsafe fn op_eq(this: *const Self, other: *const Self) -> bool {
+        (*this).position_type_ == (*other).position_type_ && (*this).source_position_ == (*other).source_position_
     }
 
     #[inline]
-    pub unsafe fn op_ne(self, other: Self) -> bool {
-        self.position_type_ != other.position_type_ || self.source_position_ != other.source_position_
+    pub unsafe fn op_ne(this: *const Self, other: *const Self) -> bool {
+        (*this).position_type_ != (*other).position_type_ || (*this).source_position_ != (*other).source_position_
     }
 }
 

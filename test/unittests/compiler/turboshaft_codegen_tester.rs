@@ -240,8 +240,8 @@ impl DataHolder {
         (*this).descriptor_ = Linkage::GetSimplifiedCDescriptor(
             zone,
             CSignature::New(zone, return_type) as *const Signature<MachineType>,
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kInitializeRootRegister),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kInitializeRootRegister),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow),
         );
         PipelineData::InitializeGraphComponent(
             &raw mut (*this).ts_pipeline_data_,
@@ -288,8 +288,8 @@ impl DataHolder {
         (*this).descriptor_ = Linkage::GetSimplifiedCDescriptor(
             zone,
             CSignature::New_MachineType_d3fb(zone, return_type, p, p_5, p_6, p_7, p_8) as *const Signature<MachineType>,
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kInitializeRootRegister),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kInitializeRootRegister),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow),
         );
         PipelineData::InitializeGraphComponent(
             &raw mut (*this).ts_pipeline_data_,
@@ -335,8 +335,8 @@ impl DataHolder {
         (*this).descriptor_ = Linkage::GetSimplifiedCDescriptor(
             zone,
             CSignature::New_MachineType_0b6e(zone, return_type, p, p_5, p_6, p_7) as *const Signature<MachineType>,
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kInitializeRootRegister),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kInitializeRootRegister),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow),
         );
         PipelineData::InitializeGraphComponent(
             &raw mut (*this).ts_pipeline_data_,
@@ -381,8 +381,8 @@ impl DataHolder {
         (*this).descriptor_ = Linkage::GetSimplifiedCDescriptor(
             zone,
             CSignature::New_MachineType_26aa(zone, return_type, p, p_5, p_6) as *const Signature<MachineType>,
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kInitializeRootRegister),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kInitializeRootRegister),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow),
         );
         PipelineData::InitializeGraphComponent(
             &raw mut (*this).ts_pipeline_data_,
@@ -426,8 +426,8 @@ impl DataHolder {
         (*this).descriptor_ = Linkage::GetSimplifiedCDescriptor(
             zone,
             CSignature::New_MachineType_MachineType(zone, return_type, p, p_5) as *const Signature<MachineType>,
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kInitializeRootRegister),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kInitializeRootRegister),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow),
         );
         PipelineData::InitializeGraphComponent(
             &raw mut (*this).ts_pipeline_data_,
@@ -470,8 +470,8 @@ impl DataHolder {
         (*this).descriptor_ = Linkage::GetSimplifiedCDescriptor(
             zone,
             CSignature::New_MachineType(zone, return_type, p) as *const Signature<MachineType>,
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kInitializeRootRegister),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kInitializeRootRegister),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow),
         );
         PipelineData::InitializeGraphComponent(
             &raw mut (*this).ts_pipeline_data_,
@@ -505,7 +505,7 @@ pub struct RawMachineAssemblerTester_i32 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RawMachineAssemblerTester_vtable<ReturnType, T> {
+pub struct RawMachineAssemblerTester_vtable<ReturnType, T = RawMachineAssemblerTester_i32> {
     pub destroy: unsafe fn(*mut T),
     pub delete: unsafe fn(*mut T),
     pub Generate: unsafe fn(*mut T) -> usize,
@@ -517,21 +517,20 @@ impl rt::Destroy for RawMachineAssemblerTester_i32 {
     unsafe fn destroy(this: *mut RawMachineAssemblerTester_i32) { RawMachineAssemblerTester_i32::dtor(this) }
 }
 
-pub static RawMachineAssemblerTester_i32_VTABLE: rt::Const<(
-    rt::VTable<RawMachineAssemblerTester_vtable<i32, RawMachineAssemblerTester_i32>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: RawMachineAssemblerTester_vtable::<i32, RawMachineAssemblerTester_i32> {
-        destroy: RawMachineAssemblerTester_i32::dtor,
-        delete: |p0| unsafe {
-            RawMachineAssemblerTester_i32::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+pub static RawMachineAssemblerTester_i32_VTABLE: rt::Const<(rt::VTable<RawMachineAssemblerTester_vtable<i32>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: RawMachineAssemblerTester_vtable::<i32, RawMachineAssemblerTester_i32> {
+            destroy: RawMachineAssemblerTester_i32::dtor,
+            delete: |p0| unsafe {
+                RawMachineAssemblerTester_i32::dtor(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            Generate: RawMachineAssemblerTester_i32::Generate,
+            _of: std::marker::PhantomData,
         },
-        Generate: RawMachineAssemblerTester_i32::Generate,
-        _of: std::marker::PhantomData,
-    },
-},));
+    },));
 
 #[repr(C)]
 #[derive(Clone, Copy)]

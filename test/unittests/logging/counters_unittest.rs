@@ -4,7 +4,7 @@
 //
 // From test/unittests/logging/counters-unittest.cc
 
-use crate::lib::__atomic::atomic::__atomic_base_i32_0;
+use crate::lib::__atomic::atomic::__Cr___atomic_base_65f19;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_18f0_b18f0, make_unique_T_712, unique_ptr_00d5, unique_ptr_1099, unique_ptr_1367, unique_ptr_262d,
@@ -12,7 +12,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_a656, unique_ptr_c7a5, unique_ptr_de83, unique_ptr_f6e5,
 };
 use crate::lib::__vector::vector::vector_i32;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagValue, FlagValues, v8_flags};
@@ -186,7 +186,7 @@ impl SnapshotNativeCounterTest {
             V8_Fatal,
             c"isolate()->counters()->megamorphic_stub_cache_misses()->Enabled()"
         );
-        __atomic_base_i32_0::to_i32(
+        <__Cr___atomic_base_65f19<i32>>::to_i32(
             &raw const (*StatsCounter::GetInternalPointer(Counters::megamorphic_stub_cache_misses(Isolate::counters(
                 TestWithNativeContextAndCounters::isolate::<WithDefaultPlatformMixin<Test>, 1>(
                     this as *const TestWithNativeContextAndCounters,
@@ -208,7 +208,7 @@ impl SnapshotNativeCounterTest {
             V8_Fatal,
             c"isolate()->counters()->megamorphic_stub_cache_probes()->Enabled()"
         );
-        __atomic_base_i32_0::to_i32(
+        <__Cr___atomic_base_65f19<i32>>::to_i32(
             &raw const (*StatsCounter::GetInternalPointer(Counters::megamorphic_stub_cache_probes(Isolate::counters(
                 TestWithNativeContextAndCounters::isolate::<WithDefaultPlatformMixin<Test>, 1>(
                     this as *const TestWithNativeContextAndCounters,
@@ -230,7 +230,7 @@ impl SnapshotNativeCounterTest {
             V8_Fatal,
             c"isolate()->counters()->number_string_cache_double_misses()->Enabled()"
         );
-        __atomic_base_i32_0::to_i32(
+        <__Cr___atomic_base_65f19<i32>>::to_i32(
             &raw const (*StatsCounter::GetInternalPointer(Counters::number_string_cache_double_misses(
                 Isolate::counters(TestWithNativeContextAndCounters::isolate::<WithDefaultPlatformMixin<Test>, 1>(
                     this as *const TestWithNativeContextAndCounters,
@@ -252,7 +252,7 @@ impl SnapshotNativeCounterTest {
             V8_Fatal,
             c"isolate()->counters()->number_string_cache_double_probes()->Enabled()"
         );
-        __atomic_base_i32_0::to_i32(
+        <__Cr___atomic_base_65f19<i32>>::to_i32(
             &raw const (*StatsCounter::GetInternalPointer(Counters::number_string_cache_double_probes(
                 Isolate::counters(TestWithNativeContextAndCounters::isolate::<WithDefaultPlatformMixin<Test>, 1>(
                     this as *const TestWithNativeContextAndCounters,
@@ -274,7 +274,7 @@ impl SnapshotNativeCounterTest {
             V8_Fatal,
             c"isolate()->counters()->number_string_cache_smi_misses()->Enabled()"
         );
-        __atomic_base_i32_0::to_i32(
+        <__Cr___atomic_base_65f19<i32>>::to_i32(
             &raw const (*StatsCounter::GetInternalPointer(Counters::number_string_cache_smi_misses(
                 Isolate::counters(TestWithNativeContextAndCounters::isolate::<WithDefaultPlatformMixin<Test>, 1>(
                     this as *const TestWithNativeContextAndCounters,
@@ -296,7 +296,7 @@ impl SnapshotNativeCounterTest {
             V8_Fatal,
             c"isolate()->counters()->number_string_cache_smi_probes()->Enabled()"
         );
-        __atomic_base_i32_0::to_i32(
+        <__Cr___atomic_base_65f19<i32>>::to_i32(
             &raw const (*StatsCounter::GetInternalPointer(Counters::number_string_cache_smi_probes(
                 Isolate::counters(TestWithNativeContextAndCounters::isolate::<WithDefaultPlatformMixin<Test>, 1>(
                     this as *const TestWithNativeContextAndCounters,
@@ -318,7 +318,7 @@ impl SnapshotNativeCounterTest {
             V8_Fatal,
             c"isolate()->counters()->regexp_entry_native()->Enabled()"
         );
-        __atomic_base_i32_0::to_i32(
+        <__Cr___atomic_base_65f19<i32>>::to_i32(
             &raw const (*StatsCounter::GetInternalPointer(Counters::regexp_entry_native(Isolate::counters(
                 TestWithNativeContextAndCounters::isolate::<WithDefaultPlatformMixin<Test>, 1>(
                     this as *const TestWithNativeContextAndCounters,
@@ -340,7 +340,7 @@ impl SnapshotNativeCounterTest {
             V8_Fatal,
             c"isolate()->counters()->write_barriers()->Enabled()"
         );
-        __atomic_base_i32_0::to_i32(
+        <__Cr___atomic_base_65f19<i32>>::to_i32(
             &raw const (*StatsCounter::GetInternalPointer(Counters::write_barriers(Isolate::counters(
                 TestWithNativeContextAndCounters::isolate::<WithDefaultPlatformMixin<Test>, 1>(
                     this as *const TestWithNativeContextAndCounters,
@@ -481,11 +481,11 @@ pub static AggregatedMemoryHistogramTest_OneSample1_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_AggregatedMemoryHistogramTest_OneSample1_Test_test_info_() {
     *AggregatedMemoryHistogramTest_OneSample1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1099);
-        string::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OneSample1".as_ptr(),
@@ -495,7 +495,7 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_OneSample1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -643,11 +643,11 @@ pub static AggregatedMemoryHistogramTest_OneSample2_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_AggregatedMemoryHistogramTest_OneSample2_Test_test_info_() {
     *AggregatedMemoryHistogramTest_OneSample2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_33b7);
-        string::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OneSample2".as_ptr(),
@@ -657,7 +657,7 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_OneSample2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -807,11 +807,11 @@ pub static AggregatedMemoryHistogramTest_OneSample3_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_AggregatedMemoryHistogramTest_OneSample3_Test_test_info_() {
     *AggregatedMemoryHistogramTest_OneSample3_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_18f0_b18f0);
-        string::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OneSample3".as_ptr(),
@@ -821,7 +821,7 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_OneSample3_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -970,11 +970,11 @@ pub static AggregatedMemoryHistogramTest_OneSample4_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_AggregatedMemoryHistogramTest_OneSample4_Test_test_info_() {
     *AggregatedMemoryHistogramTest_OneSample4_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f6e5);
-        string::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OneSample4".as_ptr(),
@@ -984,7 +984,7 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_OneSample4_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1163,11 +1163,11 @@ pub static AggregatedMemoryHistogramTest_TwoSamples1_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_AggregatedMemoryHistogramTest_TwoSamples1_Test_test_info_() {
     *AggregatedMemoryHistogramTest_TwoSamples1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1367);
-        string::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TwoSamples1".as_ptr(),
@@ -1177,7 +1177,7 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_TwoSamples1_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1357,11 +1357,11 @@ pub static AggregatedMemoryHistogramTest_TwoSamples2_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_AggregatedMemoryHistogramTest_TwoSamples2_Test_test_info_() {
     *AggregatedMemoryHistogramTest_TwoSamples2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c7a5);
-        string::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TwoSamples2".as_ptr(),
@@ -1371,7 +1371,7 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_TwoSamples2_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1552,11 +1552,11 @@ pub static AggregatedMemoryHistogramTest_TwoSamples3_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_AggregatedMemoryHistogramTest_TwoSamples3_Test_test_info_() {
     *AggregatedMemoryHistogramTest_TwoSamples3_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a656);
-        string::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TwoSamples3".as_ptr(),
@@ -1566,7 +1566,7 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_TwoSamples3_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1745,11 +1745,11 @@ pub static AggregatedMemoryHistogramTest_TwoSamples4_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_AggregatedMemoryHistogramTest_TwoSamples4_Test_test_info_() {
     *AggregatedMemoryHistogramTest_TwoSamples4_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9ad7);
-        string::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TwoSamples4".as_ptr(),
@@ -1759,7 +1759,7 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_TwoSamples4_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1938,11 +1938,11 @@ pub static AggregatedMemoryHistogramTest_TwoSamples5_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_AggregatedMemoryHistogramTest_TwoSamples5_Test_test_info_() {
     *AggregatedMemoryHistogramTest_TwoSamples5_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_de83);
-        string::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TwoSamples5".as_ptr(),
@@ -1952,7 +1952,7 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_TwoSamples5_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2132,11 +2132,11 @@ pub static AggregatedMemoryHistogramTest_TwoSamples6_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_AggregatedMemoryHistogramTest_TwoSamples6_Test_test_info_() {
     *AggregatedMemoryHistogramTest_TwoSamples6_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6818);
-        string::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TwoSamples6".as_ptr(),
@@ -2146,7 +2146,7 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_TwoSamples6_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2327,11 +2327,11 @@ pub static AggregatedMemoryHistogramTest_TwoSamples7_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_AggregatedMemoryHistogramTest_TwoSamples7_Test_test_info_() {
     *AggregatedMemoryHistogramTest_TwoSamples7_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_262d);
-        string::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TwoSamples7".as_ptr(),
@@ -2341,7 +2341,7 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_TwoSamples7_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2522,11 +2522,11 @@ pub static AggregatedMemoryHistogramTest_TwoSamples8_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_AggregatedMemoryHistogramTest_TwoSamples8_Test_test_info_() {
     *AggregatedMemoryHistogramTest_TwoSamples8_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a61f);
-        string::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TwoSamples8".as_ptr(),
@@ -2536,7 +2536,7 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_TwoSamples8_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2692,11 +2692,11 @@ pub static AggregatedMemoryHistogramTest_ManySamples1_Test_test_info_: rt::Late<
 
 pub unsafe fn start_AggregatedMemoryHistogramTest_ManySamples1_Test_test_info_() {
     *AggregatedMemoryHistogramTest_ManySamples1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7163);
-        string::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ManySamples1".as_ptr(),
@@ -2706,7 +2706,7 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_ManySamples1_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2862,11 +2862,11 @@ pub static AggregatedMemoryHistogramTest_ManySamples2_Test_test_info_: rt::Late<
 
 pub unsafe fn start_AggregatedMemoryHistogramTest_ManySamples2_Test_test_info_() {
     *AggregatedMemoryHistogramTest_ManySamples2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_00d5);
-        string::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ManySamples2".as_ptr(),
@@ -2876,7 +2876,7 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_ManySamples2_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3028,11 +3028,11 @@ pub static SnapshotNativeCounterTest_WriteBarrier_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_SnapshotNativeCounterTest_WriteBarrier_Test_test_info_() {
     *SnapshotNativeCounterTest_WriteBarrier_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a5df);
-        string::ctor_0(t_1.p(), c"SnapshotNativeCounterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SnapshotNativeCounterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WriteBarrier".as_ptr(),
@@ -3042,7 +3042,7 @@ pub unsafe fn start_SnapshotNativeCounterTest_WriteBarrier_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

@@ -26,7 +26,7 @@ use crate::lib::__vector::vector::{
     vector_SwitchCase_ptr, vector_TemplateElement_ptr, vector_VariableDeclarator_ptr, vector_string_view,
 };
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, string};
+use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753};
 use crate::lib::string_view::basic_string_view;
 
 pub unsafe fn Id(t: *mut Tree, name: basic_string_view<i8, char_traits_i8>) -> *mut Identifier {
@@ -44,9 +44,9 @@ pub unsafe fn Num(t: *mut Tree, value: f64) -> *mut NumericLiteral {
 pub unsafe fn Str(t: *mut Tree, value: basic_string_view<i8, char_traits_i8>) -> *mut StringLiteral {
     let s = Tree::New_StringLiteral(t, -1, -1);
     {
-        rt::temp!(t_1, string);
-        string::ctor_string_view_0(t_1.p(), value, rt::zeroed!(allocator<i8>));
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*s).value, t_1.live());
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_string_view_0(t_1.p(), value, rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*s).value, t_1.live());
     }
     s
 }
@@ -74,17 +74,17 @@ pub unsafe fn Undefined(t: *mut Tree) -> *mut Identifier {
 pub unsafe fn BigInt(t: *mut Tree, digits: basic_string_view<i8, char_traits_i8>) -> *mut BigIntLiteral {
     let b = Tree::New_BigIntLiteral(t, -1, -1);
     {
-        rt::temp!(t_2, string);
-        rt::temp!(t_1, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_1, basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
             t_1.p(),
             {
-                string::ctor_string_view_0(t_2.p(), digits, rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_string_view_0(t_2.p(), digits, rt::zeroed!(allocator<i8>));
                 t_2.live()
             },
             c"n".as_ptr(),
         );
-        (*b).raw = Tree::Intern(t, string::to_string_view(t_1.live()));
+        (*b).raw = Tree::Intern(t, <basic_string<i8>>::to_string_view(t_1.live()));
     }
     b
 }
@@ -119,9 +119,13 @@ pub unsafe fn Template(
         let e = Tree::New_TemplateElement(t, -1, -1);
         (*e).raw = Tree::Intern(t, *vector_string_view::op_index(strings, i));
         {
-            rt::temp!(t_1, string);
-            string::ctor_string_view_0(t_1.p(), *vector_string_view::op_index(strings, i), rt::zeroed!(allocator<i8>));
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*e).cooked, t_1.live());
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_string_view_0(
+                t_1.p(),
+                *vector_string_view::op_index(strings, i),
+                rt::zeroed!(allocator<i8>),
+            );
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*e).cooked, t_1.live());
         }
         (*e).tail = i.wrapping_add(1) == vector_string_view::size(strings);
         vector_TemplateElement_ptr::__Cr_push_back_T_7444b(&raw mut (*tl).quasis, e);

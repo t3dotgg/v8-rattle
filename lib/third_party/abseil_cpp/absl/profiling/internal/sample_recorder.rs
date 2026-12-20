@@ -24,10 +24,7 @@
 // From third_party/abseil-cpp/absl/profiling/internal/sample_recorder.h
 
 use crate::imports::ForgetDeadlockInfo;
-use crate::lib::__atomic::atomic::{
-    __Cr___atomic_base_b8bb1, __Cr___atomic_base_fn_0_6aba9, __Cr_atomic_d82f7, __Cr_atomic_d8969,
-    __atomic_base_HashtablezInfo_ptr_0, __atomic_base_usize_0,
-};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, __Cr_atomic_d8969, atomic_usize};
 use crate::lib::__atomic::memory_order::{memory_order_acquire, memory_order_relaxed, memory_order_release};
 use crate::lib::third_party::abseil_cpp::absl::synchronization::mutex::{Mutex, MutexLock};
 use crate::third_party::abseil_cpp::absl::container::internal::hashtablez_sampler::HashtablezInfo;
@@ -65,9 +62,9 @@ impl Sample_HashtablezInfo {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HashtablezSampler {
-    pub dropped_samples_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    pub size_estimate_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    pub max_samples_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub dropped_samples_: atomic_usize,
+    pub size_estimate_: atomic_usize,
+    pub max_samples_: atomic_usize,
     /// Intrusive lock free linked lists for tracking samples.
     ///
     /// `all_` records all samples (they are never removed from this list) and is
@@ -100,10 +97,9 @@ pub struct HashtablezSampler {
 
 impl HashtablezSampler {
     pub unsafe fn ctor(this: *mut Self) {
-        (*this).dropped_samples_ = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
-        (*this).size_estimate_ = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
-        (*this).max_samples_ =
-            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d((1i32 << 20) as usize);
+        (*this).dropped_samples_ = atomic_usize::__Cr_new_T_c444d(0);
+        (*this).size_estimate_ = atomic_usize::__Cr_new_T_c444d(0);
+        (*this).max_samples_ = atomic_usize::__Cr_new_T_c444d((1i32 << 20) as usize);
         (*this).all_ = __Cr_atomic_d8969::<*mut HashtablezInfo>::new_T(std::ptr::null_mut::<HashtablezInfo>());
         HashtablezInfo::ctor(&raw mut (*this).graveyard_);
         (*this).dispose_ = __Cr_atomic_d8969::<Option<unsafe fn(*const HashtablezInfo)>>::new_T(None);
@@ -114,11 +110,11 @@ impl HashtablezSampler {
     }
 
     pub unsafe fn PushNew(this: *mut Self, sample: *mut HashtablezInfo) {
-        (*sample).base.next = __atomic_base_HashtablezInfo_ptr_0::__Cr_load_memory_order_const_a0a8f(
+        (*sample).base.next = <__Cr___atomic_base_65f19<*mut HashtablezInfo>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).all_.base,
             memory_order_relaxed,
         );
-        while !__atomic_base_HashtablezInfo_ptr_0::compare_exchange_weak_memory_order(
+        while !<__Cr___atomic_base_65f19<*mut HashtablezInfo>>::compare_exchange_weak_memory_order(
             &raw mut (*this).all_.base,
             &raw mut (*sample).base.next,
             sample,
@@ -128,10 +124,11 @@ impl HashtablezSampler {
     }
 
     pub unsafe fn PushDead(this: *mut Self, sample: *mut HashtablezInfo) {
-        let dispose = __Cr___atomic_base_fn_0_6aba9::__Cr_load_memory_order_const_a0a8f(
-            &raw const (*this).dispose_.base,
-            memory_order_relaxed,
-        );
+        let dispose =
+            <__Cr___atomic_base_65f19<Option<unsafe fn(*const HashtablezInfo)>>>::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*this).dispose_.base,
+                memory_order_relaxed,
+            );
         if dispose.is_some() {
             rt::known(dispose)(sample);
         }
@@ -198,7 +195,7 @@ impl HashtablezSampler {
             memory_order_relaxed,
         );
         if size
-            > __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            > <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).max_samples_.base.base,
                 memory_order_relaxed,
             )
@@ -251,11 +248,11 @@ impl HashtablezSampler {
     }
 
     pub unsafe fn SetMaxSamples(this: *mut Self, max: usize) {
-        __atomic_base_usize_0::store(&raw mut (*this).max_samples_.base.base, max, memory_order_release);
+        <__Cr___atomic_base_65f19<usize>>::store(&raw mut (*this).max_samples_.base.base, max, memory_order_release);
     }
 
     pub unsafe fn GetMaxSamples(this: *const Self) -> usize {
-        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).max_samples_.base.base,
             memory_order_acquire,
         )

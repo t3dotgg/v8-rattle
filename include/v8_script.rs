@@ -173,8 +173,7 @@ impl ScriptCompiler_CachedData {
     pub const kLengthMismatch: ScriptCompiler_CachedData_CompatibilityCheckResult = 8;
     pub const kReadOnlySnapshotChecksumMismatch: ScriptCompiler_CachedData_CompatibilityCheckResult = 9;
     /// This should always point at the last real enum value.
-    pub const kLast: ScriptCompiler_CachedData_CompatibilityCheckResult =
-        ScriptCompiler_CachedData::kReadOnlySnapshotChecksumMismatch;
+    pub const kLast: ScriptCompiler_CachedData_CompatibilityCheckResult = Self::kReadOnlySnapshotChecksumMismatch;
 }
 
 pub type ScriptCompiler_InMemoryCacheResult = i32;

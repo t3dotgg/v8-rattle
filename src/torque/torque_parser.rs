@@ -5,17 +5,21 @@
 // From src/torque/torque-parser.cc
 
 use crate::lib::__functional::operations::__Cr_less_755af;
-use crate::lib::__hash_table::{__hash_iterator, __hash_node_0dda};
+use crate::lib::__hash_table::__hash_iterator_8302;
 use crate::lib::__iterator::back_insert_iterator::back_inserter;
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::{
     __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_AnnotationParameter_0,
-    __optional_move_base_ImplicitParameters_0, __optional_move_base_ParseResult_0, __optional_move_base_string_0,
+    __optional_move_base_ImplicitParameters_0, __optional_move_base_ParseResult_0,
     __optional_storage_base_AnnotationParameter, __optional_storage_base_ParseResult, __optional_storage_base_string,
+    optional_string,
 };
-use crate::lib::__tree::{__Cr___tree_node_c55ed, __Cr_op_eq_T_T_750d1, __Cr_op_ne_T_T_76893, __tree_const_iterator_723c};
+use crate::lib::__tree::{
+    __Cr___tree_node_c55ed, __Cr_op_eq_T_T_750d1, __Cr_op_ne_T_T_76893, __tree_const_iterator_723c,
+    __tree_node_string_void_ptr,
+};
 use crate::lib::__utility::pair::{pair, pair_const_string_ab2a};
 use crate::lib::__vector::vector::{
     GenericParameters, LabelAndTypesVector, __Cr_vector_Entry_27391, __Cr_vector_Expression_ptr_8aae8,
@@ -31,10 +35,10 @@ use crate::lib::map::{__Cr_op_eq_T_T_70eaf, __map_const_iterator, map_string_adf
 use crate::lib::set::set_string;
 use crate::lib::stdexcept::{invalid_argument, out_of_range};
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, op_eq_i8_char_traits_i8_allocator_i8,
-    op_eq_i8_char_traits_i8_allocator_i8_string_ref, string,
+    op_eq_i8_char_traits_i8_allocator_i8_string_ref,
 };
 use crate::lib::unordered_map::{__Cr_op_eq_T_T_95895, __hash_map_iterator, unordered_map_string_bool};
 use crate::opaque::__value_type_string_5731;
@@ -106,7 +110,7 @@ use crate::third_party::libc__::src::src::string::{stod, stoi, stoull, to_string
 #[derive(Clone, Copy)]
 pub struct ExpressionWithSource {
     pub expression: *mut Expression,
-    pub source: string,
+    pub source: basic_string<i8>,
 }
 
 impl rt::Destroy for ExpressionWithSource {
@@ -118,11 +122,11 @@ impl ExpressionWithSource {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
         (*this).expression = (*p1).expression;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).source, &raw mut (*p1).source);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).source, &raw mut (*p1).source);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).source); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).source); }
 }
 
 #[repr(C)]
@@ -130,7 +134,7 @@ impl ExpressionWithSource {
 pub struct EnumEntry {
     pub name: *mut Identifier,
     pub type_: __Cr_optional_15d95<*mut TypeExpression>,
-    pub alias_entry: __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    pub alias_entry: optional_string,
 }
 
 impl rt::Destroy for EnumEntry {
@@ -143,16 +147,11 @@ impl EnumEntry {
     pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
         (*this).name = (*p1).name;
         (*this).type_ = (*p1).type_;
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_aba3b(
-            &raw mut (*this).alias_entry,
-            &raw mut (*p1).alias_entry,
-        );
+        optional_string::__Cr_ctor_optional_string_ref_aba3b(&raw mut (*this).alias_entry, &raw mut (*p1).alias_entry);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_dtor_32709(&raw mut (*this).alias_entry);
-    }
+    pub unsafe fn dtor(this: *mut Self) { optional_string::__Cr_dtor_32709(&raw mut (*this).alias_entry); }
 }
 
 #[repr(C)]
@@ -175,37 +174,41 @@ impl BuildFlags {
         (*this).build_flags_ = unordered_map_string_bool::new();
 
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             *unordered_map_string_bool::__Cr_op_index_string_ref_4ff6e(&raw mut (*this).build_flags_, {
-                string::ctor_0(t_1.p(), c"V8_EXTERNAL_CODE_SPACE".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"V8_EXTERNAL_CODE_SPACE".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }) = true;
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             *unordered_map_string_bool::__Cr_op_index_string_ref_4ff6e(&raw mut (*this).build_flags_, {
-                string::ctor_0(t_2.p(), c"TAGGED_SIZE_8_BYTES".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"TAGGED_SIZE_8_BYTES".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             }) = TargetArchitecture::TaggedSize() == 8;
         }
         {
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             *unordered_map_string_bool::__Cr_op_index_string_ref_4ff6e(&raw mut (*this).build_flags_, {
-                string::ctor_0(t_3.p(), c"V8_ENABLE_UNDEFINED_DOUBLE".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"V8_ENABLE_UNDEFINED_DOUBLE".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }) = true;
         }
         {
-            rt::temp!(t_4, string);
+            rt::temp!(t_4, basic_string<i8>);
             *unordered_map_string_bool::__Cr_op_index_string_ref_4ff6e(&raw mut (*this).build_flags_, {
-                string::ctor_0(t_4.p(), c"V8_ENABLE_EXPERIMENTAL_TSA_BUILTINS".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(
+                    t_4.p(),
+                    c"V8_ENABLE_EXPERIMENTAL_TSA_BUILTINS".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 t_4.live()
             }) = false;
         }
         {
-            rt::temp!(t_5, string);
+            rt::temp!(t_5, basic_string<i8>);
             *unordered_map_string_bool::__Cr_op_index_string_ref_4ff6e(&raw mut (*this).build_flags_, {
-                string::ctor_0(
+                <basic_string<i8>>::ctor_0(
                     t_5.p(),
                     c"V8_ENABLE_EXPERIMENTAL_TSA_BUILTINS_WITHOUT_TQ_TO_TSA".as_ptr(),
                     rt::zeroed!(allocator<i8>),
@@ -214,23 +217,27 @@ impl BuildFlags {
             }) = false;
         }
         {
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             *unordered_map_string_bool::__Cr_op_index_string_ref_4ff6e(&raw mut (*this).build_flags_, {
-                string::ctor_0(t_6.p(), c"V8_INTL_SUPPORT".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_6.p(), c"V8_INTL_SUPPORT".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_6.live()
             }) = true;
         }
         {
-            rt::temp!(t_7, string);
+            rt::temp!(t_7, basic_string<i8>);
             *unordered_map_string_bool::__Cr_op_index_string_ref_4ff6e(&raw mut (*this).build_flags_, {
-                string::ctor_0(t_7.p(), c"V8_ENABLE_SWISS_NAME_DICTIONARY".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(
+                    t_7.p(),
+                    c"V8_ENABLE_SWISS_NAME_DICTIONARY".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 t_7.live()
             }) = false;
         }
         {
-            rt::temp!(t_8, string);
+            rt::temp!(t_8, basic_string<i8>);
             *unordered_map_string_bool::__Cr_op_index_string_ref_4ff6e(&raw mut (*this).build_flags_, {
-                string::ctor_0(
+                <basic_string<i8>>::ctor_0(
                     t_8.p(),
                     c"V8_ENABLE_DESCRIPTOR_ARRAY_LOOKUP_TABLE".as_ptr(),
                     rt::zeroed!(allocator<i8>),
@@ -239,16 +246,20 @@ impl BuildFlags {
             }) = false;
         }
         {
-            rt::temp!(t_9, string);
+            rt::temp!(t_9, basic_string<i8>);
             *unordered_map_string_bool::__Cr_op_index_string_ref_4ff6e(&raw mut (*this).build_flags_, {
-                string::ctor_0(t_9.p(), c"V8_ENABLE_JAVASCRIPT_PROMISE_HOOKS".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(
+                    t_9.p(),
+                    c"V8_ENABLE_JAVASCRIPT_PROMISE_HOOKS".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 t_9.live()
             }) = false;
         }
         {
-            rt::temp!(t_10, string);
+            rt::temp!(t_10, basic_string<i8>);
             *unordered_map_string_bool::__Cr_op_index_string_ref_4ff6e(&raw mut (*this).build_flags_, {
-                string::ctor_0(
+                <basic_string<i8>>::ctor_0(
                     t_10.p(),
                     c"V8_ENABLE_CONTINUATION_PRESERVED_EMBEDDER_DATA".as_ptr(),
                     rt::zeroed!(allocator<i8>),
@@ -257,85 +268,96 @@ impl BuildFlags {
             }) = true;
         }
         {
-            rt::temp!(t_11, string);
+            rt::temp!(t_11, basic_string<i8>);
             *unordered_map_string_bool::__Cr_op_index_string_ref_4ff6e(&raw mut (*this).build_flags_, {
-                string::ctor_0(t_11.p(), c"TRUE_FOR_TESTING".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_11.p(), c"TRUE_FOR_TESTING".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_11.live()
             }) = true;
         }
         {
-            rt::temp!(t_12, string);
+            rt::temp!(t_12, basic_string<i8>);
             *unordered_map_string_bool::__Cr_op_index_string_ref_4ff6e(&raw mut (*this).build_flags_, {
-                string::ctor_0(t_12.p(), c"FALSE_FOR_TESTING".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_12.p(), c"FALSE_FOR_TESTING".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_12.live()
             }) = false;
         }
         {
-            rt::temp!(t_13, string);
+            rt::temp!(t_13, basic_string<i8>);
             *unordered_map_string_bool::__Cr_op_index_string_ref_4ff6e(&raw mut (*this).build_flags_, {
-                string::ctor_0(t_13.p(), c"V8_SCRIPTORMODULE_LEGACY_LIFETIME".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(
+                    t_13.p(),
+                    c"V8_SCRIPTORMODULE_LEGACY_LIFETIME".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 t_13.live()
             }) = false;
         }
         {
-            rt::temp!(t_14, string);
+            rt::temp!(t_14, basic_string<i8>);
             *unordered_map_string_bool::__Cr_op_index_string_ref_4ff6e(&raw mut (*this).build_flags_, {
-                string::ctor_0(t_14.p(), c"V8_ENABLE_WEBASSEMBLY".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_14.p(), c"V8_ENABLE_WEBASSEMBLY".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_14.live()
             }) = true;
         }
         {
-            rt::temp!(t_15, string);
+            rt::temp!(t_15, basic_string<i8>);
             *unordered_map_string_bool::__Cr_op_index_string_ref_4ff6e(&raw mut (*this).build_flags_, {
-                string::ctor_0(t_15.p(), c"WASM_CODE_POINTER_NEEDS_PADDING".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(
+                    t_15.p(),
+                    c"WASM_CODE_POINTER_NEEDS_PADDING".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 t_15.live()
             }) = TargetArchitecture::TaggedSize() == 8;
         }
         {
-            rt::temp!(t_16, string);
+            rt::temp!(t_16, basic_string<i8>);
             *unordered_map_string_bool::__Cr_op_index_string_ref_4ff6e(&raw mut (*this).build_flags_, {
-                string::ctor_0(t_16.p(), c"V8_ENABLE_SANDBOX".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_16.p(), c"V8_ENABLE_SANDBOX".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_16.live()
             }) = true;
         }
         {
-            rt::temp!(t_17, string);
+            rt::temp!(t_17, basic_string<i8>);
             *unordered_map_string_bool::__Cr_op_index_string_ref_4ff6e(&raw mut (*this).build_flags_, {
-                string::ctor_0(t_17.p(), c"DEBUG".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_17.p(), c"DEBUG".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_17.live()
             }) = false;
         }
         {
-            rt::temp!(t_18, string);
+            rt::temp!(t_18, basic_string<i8>);
             *unordered_map_string_bool::__Cr_op_index_string_ref_4ff6e(&raw mut (*this).build_flags_, {
-                string::ctor_0(t_18.p(), c"V8_ENABLE_DRUMBRAKE".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_18.p(), c"V8_ENABLE_DRUMBRAKE".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_18.live()
             }) = false;
         }
         {
-            rt::temp!(t_19, string);
+            rt::temp!(t_19, basic_string<i8>);
             *unordered_map_string_bool::__Cr_op_index_string_ref_4ff6e(&raw mut (*this).build_flags_, {
-                string::ctor_0(t_19.p(), c"V8_ENABLE_SEEDED_ARRAY_INDEX_HASH".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(
+                    t_19.p(),
+                    c"V8_ENABLE_SEEDED_ARRAY_INDEX_HASH".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 t_19.live()
             }) = false;
         }
         {
-            rt::temp!(t_20, string);
+            rt::temp!(t_20, basic_string<i8>);
             *unordered_map_string_bool::__Cr_op_index_string_ref_4ff6e(&raw mut (*this).build_flags_, {
-                string::ctor_0(t_20.p(), c"V8_IS_TSAN".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_20.p(), c"V8_IS_TSAN".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_20.live()
             }) = false;
         }
     }
 
     #[inline]
-    pub unsafe fn GetFlag(name: *const string, mut production: *const i8) -> bool {
-        let it: __hash_map_iterator<__hash_iterator<*mut __hash_node_0dda>> =
-            unordered_map_string_bool::__Cr_find_string_ref_afbfb(
-                &raw mut (*ContextualVariable::<Self, Self>::base_Get_227fb()).build_flags_,
-                name,
-            );
-        if __Cr_op_eq_T_T_95895::<string, bool>(
+    pub unsafe fn GetFlag(name: *const basic_string<i8>, mut production: *const i8) -> bool {
+        let it: __hash_map_iterator<__hash_iterator_8302> = unordered_map_string_bool::__Cr_find_string_ref_afbfb(
+            &raw mut (*ContextualVariable::<Self, Self>::base_Get_227fb()).build_flags_,
+            name,
+        );
+        if __Cr_op_eq_T_T_95895::<basic_string<i8>, bool>(
             it,
             unordered_map_string_bool::end(&raw mut (*ContextualVariable::<Self, Self>::base_Get_227fb()).build_flags_),
         ) {
@@ -536,9 +558,9 @@ pub unsafe fn AddGlobalDeclarations(
 }
 
 pub unsafe fn NamingConventionError_string_ref(
-    type_: *const string,
-    name: *const string,
-    convention: *const string,
+    type_: *const basic_string<i8>,
+    name: *const basic_string<i8>,
+    convention: *const basic_string<i8>,
     pos: SourcePosition,
 ) {
     {
@@ -561,7 +583,11 @@ pub unsafe fn NamingConventionError_string_ref(
     }
 }
 
-pub unsafe fn NamingConventionError(type_: *const string, name: *const Identifier, convention: *const string) {
+pub unsafe fn NamingConventionError(
+    type_: *const basic_string<i8>,
+    name: *const Identifier,
+    convention: *const basic_string<i8>,
+) {
     NamingConventionError_string_ref(type_, &raw const (*name).value, convention, (*name).base.pos);
 }
 
@@ -569,18 +595,18 @@ pub unsafe fn LintGenericParameters(parameters: *const GenericParameters) {
     for parameter in
         rt::values(GenericParameters::begin_const(parameters).__i_, GenericParameters::end_const(parameters).__i_)
     {
-        if !IsUpperCamelCase(string::to_string_view(&raw const (*parameter.name).value)) {
+        if !IsUpperCamelCase(<basic_string<i8>>::to_string_view(&raw const (*parameter.name).value)) {
             {
-                rt::temp!(t_1, string);
-                rt::temp!(t_2, string);
+                rt::temp!(t_1, basic_string<i8>);
+                rt::temp!(t_2, basic_string<i8>);
                 NamingConventionError(
                     {
-                        string::ctor_0(t_1.p(), c"Generic parameter".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_1.p(), c"Generic parameter".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_1.live()
                     },
                     parameter.name,
                     {
-                        string::ctor_0(t_2.p(), c"UpperCamelCase".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_2.p(), c"UpperCamelCase".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_2.live()
                     },
                 );
@@ -658,7 +684,7 @@ pub unsafe fn AddConstexpr(type_: *mut TypeExpression) -> *mut TypeExpression {
     }
     {
         rt::temp!(t_2, vector_string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_4, vector_TypeExpression_ptr);
         MakeNode_592d(
             {
@@ -715,14 +741,14 @@ pub unsafe fn MakeCall_IdentifierExpression_ptr(
                 continue;
             }
         }
-        let mut label_name = rt::room!(string);
+        let mut label_name = rt::room!(basic_string<i8>);
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                 &raw mut label_name,
                 {
-                    string::ctor_0(t_1.p(), c"__label".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"__label".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 {
@@ -734,9 +760,9 @@ pub unsafe fn MakeCall_IdentifierExpression_ptr(
         let _label_name = rt::guard(&raw mut label_name);
         label_id_count = label_id_count.wrapping_add(1);
         let label_id: *mut Identifier = {
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             MakeNode_Identifier_string({
-                string::__Cr_ctor_string_ref_366d5(t_3.p(), &raw const label_name);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_3.p(), &raw const label_name);
                 t_3.live()
             })
         };
@@ -1018,18 +1044,18 @@ pub unsafe fn MakeImplicitParameterList(
 }
 
 pub unsafe fn AddParameter(parameter_list: *mut ParameterList, param: *const NameAndTypeExpression) {
-    if !IsLowerCamelCase(string::to_string_view(&raw const (*(*param).name).value)) {
+    if !IsLowerCamelCase(<basic_string<i8>>::to_string_view(&raw const (*(*param).name).value)) {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
             NamingConventionError(
                 {
-                    string::ctor_0(t_1.p(), c"Parameter".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"Parameter".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 (*param).name,
                 {
-                    string::ctor_0(t_2.p(), c"lowerCamelCase".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"lowerCamelCase".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
             );
@@ -1141,8 +1167,8 @@ pub unsafe fn MakeParameterList_0_1(
         let mut explicit_params = rt::room!(vector_NameAndTypeExpression);
         ParseResultIterator::NextAs_vector_NameAndTypeExpression(&raw mut explicit_params, child_results);
         let _explicit_params = rt::guard(&raw mut explicit_params);
-        rt::local!(arguments_variable, string);
-        string::ctor_0(arguments_variable, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::local!(arguments_variable, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(arguments_variable, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         let _arguments_variable = rt::guard(arguments_variable);
         for param in rt::each(
             vector_NameAndTypeExpression::begin(&raw mut explicit_params).__i_,
@@ -1150,7 +1176,7 @@ pub unsafe fn MakeParameterList_0_1(
         ) {
             AddParameter(result, param);
         }
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*result).arguments_variable, arguments_variable);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*result).arguments_variable, arguments_variable);
     }
     *ret = {
         rt::temp!(t_1, ParameterList);
@@ -1267,12 +1293,12 @@ pub unsafe fn MakeParameterList_1_1(
         let mut explicit_params = rt::room!(vector_NameAndTypeExpression);
         ParseResultIterator::NextAs_vector_NameAndTypeExpression(&raw mut explicit_params, child_results);
         let _explicit_params = rt::guard(&raw mut explicit_params);
-        rt::local!(arguments_variable, string);
-        string::ctor_0(arguments_variable, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::local!(arguments_variable, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(arguments_variable, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         let _arguments_variable = rt::guard(arguments_variable);
         {
-            rt::temp!(t_1, string);
-            string::__Cr_op_assign_string_ref_7549b(arguments_variable, {
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(arguments_variable, {
                 ParseResultIterator::NextAs_string(t_1.p(), child_results);
                 t_1.live()
             });
@@ -1283,7 +1309,7 @@ pub unsafe fn MakeParameterList_1_1(
         ) {
             AddParameter(result, param);
         }
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*result).arguments_variable, arguments_variable);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*result).arguments_variable, arguments_variable);
     }
     *ret = {
         rt::temp!(t_2, ParameterList);
@@ -1302,8 +1328,8 @@ pub unsafe fn MakeAssertStatement(
     ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
     child_results: *mut ParseResultIterator,
 ) {
-    rt::local!(kind_string, string);
-    string::__Cr_ctor_string_ref_366d5(
+    rt::local!(kind_string, basic_string<i8>);
+    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
         kind_string,
         &raw const (*ParseResultIterator::NextAs_Identifier_ptr(child_results)).value,
     );
@@ -1323,9 +1349,9 @@ pub unsafe fn MakeAssertStatement(
         rt::fatal!(V8_Fatal, c"unreachable code")
     };
     let result: *mut Statement = {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MakeNode_AssertStatement_20bb(kind, expr_with_source.expression, {
-            string::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const expr_with_source.source);
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const expr_with_source.source);
             t_1.live()
         }) as *mut Statement
     };
@@ -1340,8 +1366,8 @@ pub unsafe fn MakeDebugStatement(
     ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
     child_results: *mut ParseResultIterator,
 ) {
-    rt::local!(kind, string);
-    string::__Cr_ctor_string_ref_366d5(
+    rt::local!(kind, basic_string<i8>);
+    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
         kind,
         &raw const (*ParseResultIterator::NextAs_Identifier_ptr(child_results)).value,
     );
@@ -1388,10 +1414,10 @@ pub unsafe fn MakeExternalMacro(
 ) {
     let enabled: bool = rt::ok!(ProcessIfAnnotation_ParseResultIterator_ptr(child_results));
     let transitioning: bool = ParseResultIterator::NextAs_bool(child_results);
-    let mut operator_name = rt::room!(__Cr_optional_695cf<string, __optional_move_base_string_0>);
+    let mut operator_name = rt::room!(optional_string);
     ParseResultIterator::NextAs_optional_string(&raw mut operator_name, child_results);
     let _operator_name = rt::guard(&raw mut operator_name);
-    let mut external_assembler_name = rt::room!(__Cr_optional_695cf<string, __optional_move_base_string_0>);
+    let mut external_assembler_name = rt::room!(optional_string);
     ParseResultIterator::NextAs_optional_string(&raw mut external_assembler_name, child_results);
     let _external_assembler_name = rt::guard(&raw mut external_assembler_name);
     let name: *mut Identifier = ParseResultIterator::NextAs_Identifier_ptr(child_results);
@@ -1410,8 +1436,8 @@ pub unsafe fn MakeExternalMacro(
     let _result = rt::guard(&raw mut result);
     if enabled {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, optional_string);
             rt::temp!(t_3, ParameterList);
             rt::temp!(t_4, LabelAndTypesVector);
             vector_Declaration_ptr::__Cr_op_assign_T_f66d3(
@@ -1420,23 +1446,23 @@ pub unsafe fn MakeExternalMacro(
                     __begin_: &[MakeNode_ef22(
                         transitioning,
                         {
-                            if __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(
-                                &raw const external_assembler_name,
-                            ) {
-                                string::__Cr_ctor_string_ref_366d5(
+                            if optional_string::__Cr_to_bool_const_a5a8d(&raw const external_assembler_name) {
+                                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
                                     t_1.p(),
-                                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_6c06b(
-                                        &raw mut external_assembler_name,
-                                    ),
+                                    optional_string::__Cr_op_deref_6c06b(&raw mut external_assembler_name),
                                 );
                             } else {
-                                string::ctor_0(t_1.p(), c"CodeStubAssembler".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(
+                                    t_1.p(),
+                                    c"CodeStubAssembler".as_ptr(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
                             }
                             t_1.live()
                         },
                         name,
                         {
-                            __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_c1eb7(t_2.p(), &raw const operator_name);
+                            optional_string::__Cr_ctor_optional_string_ref_c1eb7(t_2.p(), &raw const operator_name);
                             t_2.live()
                         },
                         {
@@ -1488,14 +1514,14 @@ pub unsafe fn MakeIntrinsicDeclaration(
     let body: __Cr_optional_15d95<*mut Statement> = ParseResultIterator::NextAs_optional_Statement_ptr(child_results);
     let declaration: *mut CallableDeclaration = if body.__Cr_to_bool_const_b2e93() {
         {
-            rt::temp!(t_2, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_2, optional_string);
             rt::temp!(t_1, ParameterList);
             rt::temp!(t_3, LabelAndTypesVector);
             MakeNode_e5f5(
                 false,
                 name,
                 {
-                    *t_2.p() = __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_5e35f();
+                    *t_2.p() = optional_string::__Cr_new_5e35f();
                     t_2.live()
                 },
                 {
@@ -1612,19 +1638,17 @@ impl AnnotationSet {
             if __optional_storage_base_AnnotationParameter::__Cr_has_value_const_c7ad7(
                 &raw const (*a).param.base.base.base.base.base,
             ) {
-                if __Cr_op_eq_T_T_750d1::<string, __Cr___tree_node_c55ed<string, string>>(
+                if __Cr_op_eq_T_T_750d1::<basic_string<i8>, __tree_node_string_void_ptr>(
                     set_string::__Cr_find_string_ref_const_e38d4(allowed_with_param, &raw const (*(*a).name).value),
-                    set_string::__Cr_end_const_3a711::<__Cr___tree_node_c55ed<string, string>>(allowed_with_param),
+                    set_string::__Cr_end_const_3a711::<__tree_node_string_void_ptr>(allowed_with_param),
                 ) {
                     let mut error_message: *const i8 =
-                        if __Cr_op_eq_T_T_750d1::<string, __Cr___tree_node_c55ed<string, string>>(
+                        if __Cr_op_eq_T_T_750d1::<basic_string<i8>, __tree_node_string_void_ptr>(
                             set_string::__Cr_find_string_ref_const_e38d4(
                                 allowed_without_param,
                                 &raw const (*(*a).name).value,
                             ),
-                            set_string::__Cr_end_const_3a711::<__Cr___tree_node_c55ed<string, string>>(
-                                allowed_without_param,
-                            ),
+                            set_string::__Cr_end_const_3a711::<__tree_node_string_void_ptr>(allowed_without_param),
                         ) {
                             c" is not allowed here".as_ptr()
                         } else {
@@ -1673,16 +1697,16 @@ impl AnnotationSet {
                     }
                 }
             } else {
-                if __Cr_op_eq_T_T_750d1::<string, __Cr___tree_node_c55ed<string, string>>(
+                if __Cr_op_eq_T_T_750d1::<basic_string<i8>, __tree_node_string_void_ptr>(
                     set_string::__Cr_find_string_ref_const_e38d4(allowed_without_param, &raw const (*(*a).name).value),
-                    set_string::__Cr_end_const_3a711::<__Cr___tree_node_c55ed<string, string>>(allowed_without_param),
+                    set_string::__Cr_end_const_3a711::<__tree_node_string_void_ptr>(allowed_without_param),
                 ) {
                     let mut error_message: *const i8 = if __Cr_op_eq_T_T_750d1::<
-                        string,
-                        __Cr___tree_node_c55ed<string, string>,
+                        basic_string<i8>,
+                        __tree_node_string_void_ptr,
                     >(
                         set_string::__Cr_find_string_ref_const_e38d4(allowed_with_param, &raw const (*(*a).name).value),
-                        set_string::__Cr_end_const_3a711::<__Cr___tree_node_c55ed<string, string>>(allowed_with_param),
+                        set_string::__Cr_end_const_3a711::<__tree_node_string_void_ptr>(allowed_with_param),
                     ) {
                         c" is not allowed here".as_ptr()
                     } else {
@@ -1727,23 +1751,19 @@ impl AnnotationSet {
     }
 
     #[inline]
-    pub unsafe fn Contains(this: *const Self, s: *const string) -> bool {
-        __Cr_op_ne_T_T_76893::<string, __Cr___tree_node_c55ed<string, string>>(
+    pub unsafe fn Contains(this: *const Self, s: *const basic_string<i8>) -> bool {
+        __Cr_op_ne_T_T_76893::<basic_string<i8>, __tree_node_string_void_ptr>(
             set_string::__Cr_find_string_ref_const_e38d4(&raw const (*this).set_, s),
-            set_string::__Cr_end_const_3a711::<__Cr___tree_node_c55ed<string, string>>(&raw const (*this).set_),
+            set_string::__Cr_end_const_3a711::<__tree_node_string_void_ptr>(&raw const (*this).set_),
         )
     }
 
     #[inline]
-    pub unsafe fn GetStringParam(
-        ret: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
-        this: *const Self,
-        s: *const string,
-    ) {
+    pub unsafe fn GetStringParam(ret: *mut optional_string, this: *const Self, s: *const basic_string<i8>) {
         let it: __map_const_iterator<__tree_const_iterator_723c> =
             map_string_adf1::__Cr_find_string_ref_const_e7039(&raw const (*this).map_, s);
         if __Cr_op_eq_T_T_70eaf::<
-            string,
+            basic_string<i8>,
             pair<AnnotationParameter, SourcePosition>,
             __Cr___tree_node_c55ed<__value_type_string_5731, pair_const_string_ab2a>,
         >(
@@ -1752,7 +1772,7 @@ impl AnnotationSet {
                 &raw const (*this).map_,
             ),
         ) {
-            *ret = __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_5e35f();
+            *ret = optional_string::__Cr_new_5e35f();
             return;
         }
         if (*__map_const_iterator::<__tree_const_iterator_723c>::__Cr_op_arrow_const_d574b(&raw const it))
@@ -1778,7 +1798,7 @@ impl AnnotationSet {
                 );
             }
         }
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_bcf1b(
+        optional_string::__Cr_ctor_string_ref_389_bcf1b(
             ret,
             &raw const (*__map_const_iterator::<__tree_const_iterator_723c>::__Cr_op_arrow_const_d574b(&raw const it))
                 .second
@@ -1788,11 +1808,11 @@ impl AnnotationSet {
     }
 
     #[inline]
-    pub unsafe fn GetIntParam(this: *const Self, s: *const string) -> __Cr_optional_15d95<i32> {
+    pub unsafe fn GetIntParam(this: *const Self, s: *const basic_string<i8>) -> __Cr_optional_15d95<i32> {
         let it: __map_const_iterator<__tree_const_iterator_723c> =
             map_string_adf1::__Cr_find_string_ref_const_e7039(&raw const (*this).map_, s);
         if __Cr_op_eq_T_T_70eaf::<
-            string,
+            basic_string<i8>,
             pair<AnnotationParameter, SourcePosition>,
             __Cr___tree_node_c55ed<__value_type_string_5731, pair_const_string_ab2a>,
         >(
@@ -1841,9 +1861,9 @@ pub unsafe fn MakeTorqueMacroDeclaration(
 ) {
     rt::local!(annotations, AnnotationSet);
     {
-        rt::temp!(t_2, [string; 2]);
+        rt::temp!(t_2, [basic_string<i8>; 2]);
         rt::temp!(t_1, set_string);
-        rt::temp!(t_5, [string; 2]);
+        rt::temp!(t_5, [basic_string<i8>; 2]);
         rt::temp!(t_4, set_string);
         AnnotationSet::ctor(
             annotations,
@@ -1851,38 +1871,46 @@ pub unsafe fn MakeTorqueMacroDeclaration(
             {
                 set_string::__Cr_ctor_initializer_list_string_less_string_ref_de157(
                     t_1.p(),
-                    initializer_list::<string> {
+                    initializer_list::<basic_string<i8>> {
                         __begin_: {
                             {
-                                let a_3 = t_2.p() as *mut string;
-                                string::ctor_0(a_3, *ANNOTATION_EXPORT.p(), rt::zeroed!(allocator<i8>));
+                                let a_3 = t_2.p() as *mut basic_string<i8>;
+                                <basic_string<i8>>::ctor_0(a_3, *ANNOTATION_EXPORT.p(), rt::zeroed!(allocator<i8>));
 
-                                string::ctor_0(a_3.add(1), *ANNOTATION_SUPPORTS_TSA.p(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(
+                                    a_3.add(1),
+                                    *ANNOTATION_SUPPORTS_TSA.p(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
                             }
                             t_2.live()
-                        } as *const string,
+                        } as *const basic_string<i8>,
                         __size_: 2,
                     },
-                    rt::zeroed!(__Cr_less_755af<string>),
+                    rt::zeroed!(__Cr_less_755af<basic_string<i8>>),
                 );
                 t_1.live()
             },
             {
                 set_string::__Cr_ctor_initializer_list_string_less_string_ref_de157(
                     t_4.p(),
-                    initializer_list::<string> {
+                    initializer_list::<basic_string<i8>> {
                         __begin_: {
                             {
-                                let a_6 = t_5.p() as *mut string;
-                                string::ctor_0(a_6, *ANNOTATION_IF.p(), rt::zeroed!(allocator<i8>));
+                                let a_6 = t_5.p() as *mut basic_string<i8>;
+                                <basic_string<i8>>::ctor_0(a_6, *ANNOTATION_IF.p(), rt::zeroed!(allocator<i8>));
 
-                                string::ctor_0(a_6.add(1), *ANNOTATION_IFNOT.p(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(
+                                    a_6.add(1),
+                                    *ANNOTATION_IFNOT.p(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
                             }
                             t_5.live()
-                        } as *const string,
+                        } as *const basic_string<i8>,
                         __size_: 2,
                     },
-                    rt::zeroed!(__Cr_less_755af<string>),
+                    rt::zeroed!(__Cr_less_755af<basic_string<i8>>),
                 );
                 t_4.live()
             },
@@ -1891,36 +1919,36 @@ pub unsafe fn MakeTorqueMacroDeclaration(
     let _annotations = rt::guard(annotations);
     let enabled: bool = rt::ok!(ProcessIfAnnotation(annotations));
     let export_to_csa: bool = {
-        rt::temp!(t_7, string);
+        rt::temp!(t_7, basic_string<i8>);
         AnnotationSet::Contains(annotations, {
-            string::ctor_0(t_7.p(), *ANNOTATION_EXPORT.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_7.p(), *ANNOTATION_EXPORT.p(), rt::zeroed!(allocator<i8>));
             t_7.live()
         })
     };
     let supports_tsa: bool = {
-        rt::temp!(t_8, string);
+        rt::temp!(t_8, basic_string<i8>);
         AnnotationSet::Contains(annotations, {
-            string::ctor_0(t_8.p(), *ANNOTATION_SUPPORTS_TSA.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_8.p(), *ANNOTATION_SUPPORTS_TSA.p(), rt::zeroed!(allocator<i8>));
             t_8.live()
         })
     };
     let transitioning: bool = ParseResultIterator::NextAs_bool(child_results);
-    let mut operator_name = rt::room!(__Cr_optional_695cf<string, __optional_move_base_string_0>);
+    let mut operator_name = rt::room!(optional_string);
     ParseResultIterator::NextAs_optional_string(&raw mut operator_name, child_results);
     let _operator_name = rt::guard(&raw mut operator_name);
     let name: *mut Identifier = ParseResultIterator::NextAs_Identifier_ptr(child_results);
-    if !IsUpperCamelCase(string::to_string_view(&raw const (*name).value)) {
+    if !IsUpperCamelCase(<basic_string<i8>>::to_string_view(&raw const (*name).value)) {
         {
-            rt::temp!(t_9, string);
-            rt::temp!(t_10, string);
+            rt::temp!(t_9, basic_string<i8>);
+            rt::temp!(t_10, basic_string<i8>);
             NamingConventionError(
                 {
-                    string::ctor_0(t_9.p(), c"Macro".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_9.p(), c"Macro".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_9.live()
                 },
                 name,
                 {
-                    string::ctor_0(t_10.p(), c"UpperCamelCase".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_10.p(), c"UpperCamelCase".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_10.live()
                 },
             );
@@ -1942,17 +1970,14 @@ pub unsafe fn MakeTorqueMacroDeclaration(
     let _result = rt::guard(&raw mut result);
     if enabled {
         let declaration: *mut CallableDeclaration = {
-            rt::temp!(t_11, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_11, optional_string);
             rt::temp!(t_12, ParameterList);
             rt::temp!(t_13, LabelAndTypesVector);
             MakeNode_e5f5(
                 transitioning,
                 name,
                 {
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_c1eb7(
-                        t_11.p(),
-                        &raw const operator_name,
-                    );
+                    optional_string::__Cr_ctor_optional_string_ref_c1eb7(t_11.p(), &raw const operator_name);
                     t_11.live()
                 },
                 {
@@ -2019,18 +2044,18 @@ pub unsafe fn MakeConstDeclaration(
 ) {
     let enabled: bool = rt::ok!(ProcessIfAnnotation_ParseResultIterator_ptr(child_results));
     let name: *mut Identifier = ParseResultIterator::NextAs_Identifier_ptr(child_results);
-    if !IsValidNamespaceConstName(string::to_string_view(&raw const (*name).value)) {
+    if !IsValidNamespaceConstName(<basic_string<i8>>::to_string_view(&raw const (*name).value)) {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
             NamingConventionError(
                 {
-                    string::ctor_0(t_1.p(), c"Constant".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"Constant".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 name,
                 {
-                    string::ctor_0(t_2.p(), c"kUpperCamelCase".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"kUpperCamelCase".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
             );
@@ -2066,13 +2091,13 @@ pub unsafe fn MakeExternConstDeclaration(
 ) {
     let name: *mut Identifier = ParseResultIterator::NextAs_Identifier_ptr(child_results);
     let type_: *mut TypeExpression = ParseResultIterator::NextAs_TypeExpression_ptr(child_results);
-    let mut literal = rt::room!(string);
+    let mut literal = rt::room!(basic_string<i8>);
     ParseResultIterator::NextAs_string(&raw mut literal, child_results);
     let _literal = rt::guard(&raw mut literal);
     let result: *mut Declaration = {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MakeNode_261a(name, type_, {
-            string::__Cr_ctor_string_ref_c350e(t_1.p(), &raw mut literal);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_1.p(), &raw mut literal);
             t_1.live()
         }) as *mut Declaration
     };
@@ -2122,16 +2147,16 @@ pub unsafe fn MakeAbstractTypeDeclaration(
     let name: *mut Identifier = ParseResultIterator::NextAs_Identifier_ptr(child_results);
     if !IsValidTypeName(&raw const (*name).value) {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
             NamingConventionError(
                 {
-                    string::ctor_0(t_1.p(), c"Type".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"Type".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 name,
                 {
-                    string::ctor_0(t_2.p(), c"UpperCamelCase".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"UpperCamelCase".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
             );
@@ -2142,23 +2167,20 @@ pub unsafe fn MakeAbstractTypeDeclaration(
     let _generic_parameters = rt::guard(&raw mut generic_parameters);
     let mut extends: __Cr_optional_15d95<*mut TypeExpression> =
         ParseResultIterator::NextAs_optional_TypeExpression_ptr(child_results);
-    let mut generates = rt::room!(__Cr_optional_695cf<string, __optional_move_base_string_0>);
+    let mut generates = rt::room!(optional_string);
     ParseResultIterator::NextAs_optional_string(&raw mut generates, child_results);
     let _generates = rt::guard(&raw mut generates);
-    let mut flags: Flags<i32, i32> = Flags::<i32, i32>::base_new_T_a7beb(abstract_type_flag::kNone);
+    let mut flags: Flags<i32> = <Flags<i32>>::base_new_T_a7beb(abstract_type_flag::kNone);
     if transient {
-        Flags::<i32, i32>::base_op_or_assign_T_4c4fb(&raw mut flags, abstract_type_flag::kTransient);
+        <Flags<i32>>::base_op_or_assign_T_4c4fb(&raw mut flags, abstract_type_flag::kTransient);
     }
     if use_parent_type_checker {
-        Flags::<i32, i32>::base_op_or_assign_T_4c4fb(&raw mut flags, abstract_type_flag::kUseParentTypeChecker);
+        <Flags<i32>>::base_op_or_assign_T_4c4fb(&raw mut flags, abstract_type_flag::kUseParentTypeChecker);
     }
     let type_decl: *mut TypeDeclaration = {
-        rt::temp!(t_3, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+        rt::temp!(t_3, optional_string);
         MakeNode_f8e1(name, flags, extends, {
-            __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_aba3b(
-                t_3.p(),
-                &raw mut generates,
-            );
+            optional_string::__Cr_ctor_optional_string_ref_aba3b(t_3.p(), &raw mut generates);
             t_3.live()
         }) as *mut TypeDeclaration
     };
@@ -2175,7 +2197,7 @@ pub unsafe fn MakeAbstractTypeDeclaration(
             ) as *mut Declaration;
         }
     }
-    let mut constexpr_generates = rt::room!(__Cr_optional_695cf<string, __optional_move_base_string_0>);
+    let mut constexpr_generates = rt::room!(optional_string);
     ParseResultIterator::NextAs_optional_string(&raw mut constexpr_generates, child_results);
     let _constexpr_generates = rt::guard(&raw mut constexpr_generates);
     rt::local!(result, vector_Declaration_ptr);
@@ -2187,12 +2209,10 @@ pub unsafe fn MakeAbstractTypeDeclaration(
         },
     );
     let _result = rt::guard(result);
-    if __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(
-        &raw const constexpr_generates,
-    ) {
+    if optional_string::__Cr_to_bool_const_a5a8d(&raw const constexpr_generates) {
         // Create a AbstractTypeDeclaration for the associated constexpr type.
         let constexpr_name: *mut Identifier = {
-            rt::temp!(t_5, string);
+            rt::temp!(t_5, basic_string<i8>);
             MakeNode_Identifier_string({
                 op_add_i8_char_traits_i8_allocator_i8(t_5.p(), *CONSTEXPR_TYPE_PREFIX.p(), &raw const (*name).value);
                 t_5.live()
@@ -2207,12 +2227,9 @@ pub unsafe fn MakeAbstractTypeDeclaration(
             ));
         }
         let constexpr_decl: *mut TypeDeclaration = {
-            rt::temp!(t_6, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_6, optional_string);
             MakeNode_f8e1(constexpr_name, op_or(flags, abstract_type_flag::kConstexpr), constexpr_extends, {
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_c1eb7(
-                    t_6.p(),
-                    &raw const constexpr_generates,
-                );
+                optional_string::__Cr_ctor_optional_string_ref_c1eb7(t_6.p(), &raw const constexpr_generates);
                 t_6.live()
             }) as *mut TypeDeclaration
         };
@@ -2241,22 +2258,22 @@ pub unsafe fn MakeMethodDeclaration(
     child_results: *mut ParseResultIterator,
 ) {
     let transitioning: bool = ParseResultIterator::NextAs_bool(child_results);
-    let mut operator_name = rt::room!(__Cr_optional_695cf<string, __optional_move_base_string_0>);
+    let mut operator_name = rt::room!(optional_string);
     ParseResultIterator::NextAs_optional_string(&raw mut operator_name, child_results);
     let _operator_name = rt::guard(&raw mut operator_name);
     let name: *mut Identifier = ParseResultIterator::NextAs_Identifier_ptr(child_results);
-    if !IsUpperCamelCase(string::to_string_view(&raw const (*name).value)) {
+    if !IsUpperCamelCase(<basic_string<i8>>::to_string_view(&raw const (*name).value)) {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
             NamingConventionError(
                 {
-                    string::ctor_0(t_1.p(), c"Method".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"Method".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 name,
                 {
-                    string::ctor_0(t_2.p(), c"UpperCamelCase".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"UpperCamelCase".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
             );
@@ -2271,17 +2288,14 @@ pub unsafe fn MakeMethodDeclaration(
     let _labels = rt::guard(&raw mut labels);
     let body: *mut Statement = ParseResultIterator::NextAs_Statement_ptr(child_results);
     let result: *mut Declaration = {
-        rt::temp!(t_3, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+        rt::temp!(t_3, optional_string);
         rt::temp!(t_4, ParameterList);
         rt::temp!(t_5, LabelAndTypesVector);
         MakeNode_30a5(
             transitioning,
             name,
             {
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_c1eb7(
-                    t_3.p(),
-                    &raw const operator_name,
-                );
+                optional_string::__Cr_ctor_optional_string_ref_c1eb7(t_3.p(), &raw const operator_name);
                 t_3.live()
             },
             {
@@ -2307,19 +2321,18 @@ pub unsafe fn MakeMethodDeclaration(
 
 pub unsafe fn ProcessIfAnnotation(annotations: *const AnnotationSet) -> bool {
     {
-        let mut condition = rt::room!(__Cr_optional_695cf<string, __optional_move_base_string_0>);
+        let mut condition = rt::room!(optional_string);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             AnnotationSet::GetStringParam(&raw mut condition, annotations, {
-                string::ctor_0(t_1.p(), *ANNOTATION_IF.p(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), *ANNOTATION_IF.p(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             });
         }
         let _condition = rt::guard(&raw mut condition);
-        if __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(&raw const condition)
-        {
+        if optional_string::__Cr_to_bool_const_a5a8d(&raw const condition) {
             if !rt::ok!(BuildFlags::GetFlag(
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_6c06b(&raw mut condition),
+                optional_string::__Cr_op_deref_6c06b(&raw mut condition),
                 *ANNOTATION_IF.p()
             )) {
                 return false;
@@ -2327,19 +2340,18 @@ pub unsafe fn ProcessIfAnnotation(annotations: *const AnnotationSet) -> bool {
         }
     }
     {
-        let mut condition = rt::room!(__Cr_optional_695cf<string, __optional_move_base_string_0>);
+        let mut condition = rt::room!(optional_string);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             AnnotationSet::GetStringParam(&raw mut condition, annotations, {
-                string::ctor_0(t_2.p(), *ANNOTATION_IFNOT.p(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), *ANNOTATION_IFNOT.p(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
         }
         let _condition_2 = rt::guard(&raw mut condition);
-        if __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(&raw const condition)
-        {
+        if optional_string::__Cr_to_bool_const_a5a8d(&raw const condition) {
             if rt::ok!(BuildFlags::GetFlag(
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_6c06b(&raw mut condition),
+                optional_string::__Cr_op_deref_6c06b(&raw mut condition),
                 *ANNOTATION_IFNOT.p()
             )) {
                 return false;
@@ -2353,7 +2365,7 @@ pub unsafe fn ProcessIfAnnotation_ParseResultIterator_ptr(child_results: *mut Pa
     rt::local!(annotations, AnnotationSet);
     {
         rt::temp!(t_1, set_string);
-        rt::temp!(t_3, [string; 2]);
+        rt::temp!(t_3, [basic_string<i8>; 2]);
         rt::temp!(t_2, set_string);
         AnnotationSet::ctor(
             annotations,
@@ -2365,19 +2377,23 @@ pub unsafe fn ProcessIfAnnotation_ParseResultIterator_ptr(child_results: *mut Pa
             {
                 set_string::__Cr_ctor_initializer_list_string_less_string_ref_de157(
                     t_2.p(),
-                    initializer_list::<string> {
+                    initializer_list::<basic_string<i8>> {
                         __begin_: {
                             {
-                                let a_4 = t_3.p() as *mut string;
-                                string::ctor_0(a_4, *ANNOTATION_IF.p(), rt::zeroed!(allocator<i8>));
+                                let a_4 = t_3.p() as *mut basic_string<i8>;
+                                <basic_string<i8>>::ctor_0(a_4, *ANNOTATION_IF.p(), rt::zeroed!(allocator<i8>));
 
-                                string::ctor_0(a_4.add(1), *ANNOTATION_IFNOT.p(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(
+                                    a_4.add(1),
+                                    *ANNOTATION_IFNOT.p(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
                             }
                             t_3.live()
-                        } as *const string,
+                        } as *const basic_string<i8>,
                         __size_: 2,
                     },
-                    rt::zeroed!(__Cr_less_755af<string>),
+                    rt::zeroed!(__Cr_less_755af<basic_string<i8>>),
                 );
                 t_2.live()
             },
@@ -2391,7 +2407,7 @@ pub unsafe fn YieldInt32(
     ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
     child_results: *mut ParseResultIterator,
 ) {
-    let mut value = rt::room!(string);
+    let mut value = rt::room!(basic_string<i8>);
     MatchedInput::ToString(&raw mut value, ParseResultIterator::matched_input(child_results));
     let _value = rt::guard(&raw mut value);
     let mut num_chars_converted: usize = 0;
@@ -2442,7 +2458,7 @@ pub unsafe fn YieldDouble(
     ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
     child_results: *mut ParseResultIterator,
 ) {
-    let mut value = rt::room!(string);
+    let mut value = rt::room!(basic_string<i8>);
     MatchedInput::ToString(&raw mut value, ParseResultIterator::matched_input(child_results));
     let _value = rt::guard(&raw mut value);
     let mut num_chars_converted: usize = 0;
@@ -2480,19 +2496,24 @@ pub unsafe fn YieldIntegerLiteral(
     ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
     child_results: *mut ParseResultIterator,
 ) {
-    let mut value = rt::room!(string);
+    let mut value = rt::room!(basic_string<i8>);
     MatchedInput::ToString(&raw mut value, ParseResultIterator::matched_input(child_results));
     let _value = rt::guard(&raw mut value);
     // Consume a leading minus.
     let mut negative = false;
-    if !string::__Cr_empty_const_672c8(&raw const value)
-        && *string::__Cr_op_index_usize_7901d(&raw mut value, 0) as u8 == b'-'
+    if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const value)
+        && *<basic_string<i8>>::__Cr_op_index_usize_7901d(&raw mut value, 0) as u8 == b'-'
     {
         negative = true;
         {
-            rt::temp!(t_1, string);
-            string::__Cr_op_assign_string_ref_7549b(&raw mut value, {
-                rt::ok!(string::__Cr_substr_usize_usize_const_bd081(t_1.p(), &raw const value, 1, usize::MAX));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut value, {
+                rt::ok!(<basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(
+                    t_1.p(),
+                    &raw const value,
+                    1,
+                    usize::MAX
+                ));
                 t_1.live()
             });
         }
@@ -2548,11 +2569,11 @@ pub unsafe fn MakeStringAnnotationParameter(
     ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
     child_results: *mut ParseResultIterator,
 ) {
-    let mut value = rt::room!(string);
+    let mut value = rt::room!(basic_string<i8>);
     ParseResultIterator::NextAs_string(&raw mut value, child_results);
     let _value = rt::guard(&raw mut value);
     let mut result = rt::room!(AnnotationParameter);
-    string::__Cr_ctor_string_ref_366d5(&raw mut result.string_value, &raw const value);
+    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut result.string_value, &raw const value);
     result.int_value = 0;
     result.is_int = false;
     let _result = rt::guard(&raw mut result);
@@ -2575,7 +2596,7 @@ pub unsafe fn MakeIntAnnotationParameter(
 ) {
     let value: i32 = ParseResultIterator::NextAs_i32(child_results);
     let mut result = rt::room!(AnnotationParameter);
-    string::ctor_0(&raw mut result.string_value, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(&raw mut result.string_value, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
     result.int_value = value;
     result.is_int = true;
     let _result = rt::guard(&raw mut result);
@@ -2594,9 +2615,9 @@ pub unsafe fn MakeIntAnnotationParameter(
 
 pub unsafe fn GetAnnotationValue(annotations: *const AnnotationSet, name: *const i8, default_value: i32) -> i32 {
     let mut opt_value: __Cr_optional_15d95<i32> = {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         AnnotationSet::GetIntParam(annotations, {
-            string::ctor_0(t_1.p(), name, rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), name, rt::zeroed!(allocator<i8>));
             t_1.live()
         })
     };
@@ -2613,9 +2634,9 @@ pub unsafe fn MakeTorqueBuiltinDeclaration(
 ) {
     rt::local!(annotations, AnnotationSet);
     {
-        rt::temp!(t_2, [string; 2]);
+        rt::temp!(t_2, [basic_string<i8>; 2]);
         rt::temp!(t_1, set_string);
-        rt::temp!(t_5, [string; 3]);
+        rt::temp!(t_5, [basic_string<i8>; 3]);
         rt::temp!(t_4, set_string);
         AnnotationSet::ctor(
             annotations,
@@ -2623,48 +2644,56 @@ pub unsafe fn MakeTorqueBuiltinDeclaration(
             {
                 set_string::__Cr_ctor_initializer_list_string_less_string_ref_de157(
                     t_1.p(),
-                    initializer_list::<string> {
+                    initializer_list::<basic_string<i8>> {
                         __begin_: {
                             {
-                                let a_3 = t_2.p() as *mut string;
-                                string::ctor_0(
+                                let a_3 = t_2.p() as *mut basic_string<i8>;
+                                <basic_string<i8>>::ctor_0(
                                     a_3,
                                     *ANNOTATION_CUSTOM_INTERFACE_DESCRIPTOR.p(),
                                     rt::zeroed!(allocator<i8>),
                                 );
 
-                                string::ctor_0(a_3.add(1), *ANNOTATION_SUPPORTS_TSA.p(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(
+                                    a_3.add(1),
+                                    *ANNOTATION_SUPPORTS_TSA.p(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
                             }
                             t_2.live()
-                        } as *const string,
+                        } as *const basic_string<i8>,
                         __size_: 2,
                     },
-                    rt::zeroed!(__Cr_less_755af<string>),
+                    rt::zeroed!(__Cr_less_755af<basic_string<i8>>),
                 );
                 t_1.live()
             },
             {
                 set_string::__Cr_ctor_initializer_list_string_less_string_ref_de157(
                     t_4.p(),
-                    initializer_list::<string> {
+                    initializer_list::<basic_string<i8>> {
                         __begin_: {
                             {
-                                let a_6 = t_5.p() as *mut string;
-                                string::ctor_0(a_6, *ANNOTATION_IF.p(), rt::zeroed!(allocator<i8>));
+                                let a_6 = t_5.p() as *mut basic_string<i8>;
+                                <basic_string<i8>>::ctor_0(a_6, *ANNOTATION_IF.p(), rt::zeroed!(allocator<i8>));
 
-                                string::ctor_0(a_6.add(1), *ANNOTATION_IFNOT.p(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(
+                                    a_6.add(1),
+                                    *ANNOTATION_IFNOT.p(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
 
-                                string::ctor_0(
+                                <basic_string<i8>>::ctor_0(
                                     a_6.add(2),
                                     *ANNOTATION_INCREMENT_USE_COUNTER.p(),
                                     rt::zeroed!(allocator<i8>),
                                 );
                             }
                             t_5.live()
-                        } as *const string,
+                        } as *const basic_string<i8>,
                         __size_: 3,
                     },
-                    rt::zeroed!(__Cr_less_755af<string>),
+                    rt::zeroed!(__Cr_less_755af<basic_string<i8>>),
                 );
                 t_4.live()
             },
@@ -2672,44 +2701,48 @@ pub unsafe fn MakeTorqueBuiltinDeclaration(
     }
     let _annotations = rt::guard(annotations);
     let has_custom_interface_descriptor: bool = {
-        rt::temp!(t_7, string);
+        rt::temp!(t_7, basic_string<i8>);
         AnnotationSet::Contains(annotations, {
-            string::ctor_0(t_7.p(), *ANNOTATION_CUSTOM_INTERFACE_DESCRIPTOR.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                t_7.p(),
+                *ANNOTATION_CUSTOM_INTERFACE_DESCRIPTOR.p(),
+                rt::zeroed!(allocator<i8>),
+            );
             t_7.live()
         })
     };
-    let mut use_counter_name = rt::room!(__Cr_optional_695cf<string, __optional_move_base_string_0>);
+    let mut use_counter_name = rt::room!(optional_string);
     {
-        rt::temp!(t_8, string);
+        rt::temp!(t_8, basic_string<i8>);
         AnnotationSet::GetStringParam(&raw mut use_counter_name, annotations, {
-            string::ctor_0(t_8.p(), *ANNOTATION_INCREMENT_USE_COUNTER.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_8.p(), *ANNOTATION_INCREMENT_USE_COUNTER.p(), rt::zeroed!(allocator<i8>));
             t_8.live()
         });
     }
     let _use_counter_name = rt::guard(&raw mut use_counter_name);
     let enabled: bool = rt::ok!(ProcessIfAnnotation(annotations));
     let supports_tsa: bool = {
-        rt::temp!(t_9, string);
+        rt::temp!(t_9, basic_string<i8>);
         AnnotationSet::Contains(annotations, {
-            string::ctor_0(t_9.p(), *ANNOTATION_SUPPORTS_TSA.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_9.p(), *ANNOTATION_SUPPORTS_TSA.p(), rt::zeroed!(allocator<i8>));
             t_9.live()
         })
     };
     let transitioning: bool = ParseResultIterator::NextAs_bool(child_results);
     let javascript_linkage: bool = ParseResultIterator::NextAs_bool(child_results);
     let name: *mut Identifier = ParseResultIterator::NextAs_Identifier_ptr(child_results);
-    if !IsUpperCamelCase(string::to_string_view(&raw const (*name).value)) {
+    if !IsUpperCamelCase(<basic_string<i8>>::to_string_view(&raw const (*name).value)) {
         {
-            rt::temp!(t_10, string);
-            rt::temp!(t_11, string);
+            rt::temp!(t_10, basic_string<i8>);
+            rt::temp!(t_11, basic_string<i8>);
             NamingConventionError(
                 {
-                    string::ctor_0(t_10.p(), c"Builtin".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_10.p(), c"Builtin".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_10.live()
                 },
                 name,
                 {
-                    string::ctor_0(t_11.p(), c"UpperCamelCase".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_11.p(), c"UpperCamelCase".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_11.live()
                 },
             );
@@ -2726,7 +2759,7 @@ pub unsafe fn MakeTorqueBuiltinDeclaration(
     let body: __Cr_optional_15d95<*mut Statement> = ParseResultIterator::NextAs_optional_Statement_ptr(child_results);
     let declaration: *mut CallableDeclaration = {
         rt::temp!(t_12, ParameterList);
-        rt::temp!(t_13, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+        rt::temp!(t_13, optional_string);
         MakeNode_731c(
             transitioning,
             javascript_linkage,
@@ -2739,10 +2772,7 @@ pub unsafe fn MakeTorqueBuiltinDeclaration(
             has_custom_interface_descriptor,
             supports_tsa,
             {
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_c1eb7(
-                    t_13.p(),
-                    &raw const use_counter_name,
-                );
+                optional_string::__Cr_ctor_optional_string_ref_c1eb7(t_13.p(), &raw const use_counter_name);
                 t_13.live()
             },
             body,
@@ -2762,10 +2792,7 @@ pub unsafe fn MakeTorqueBuiltinDeclaration(
             declaration,
         ) as *mut Declaration;
     }
-    if __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(
-        &raw const use_counter_name,
-    ) && !body.__Cr_to_bool_const_b2e93()
-    {
+    if optional_string::__Cr_to_bool_const_a5a8d(&raw const use_counter_name) && !body.__Cr_to_bool_const_b2e93() {
         {
             ReportError::<35>(c"@incrementUseCounter needs a body.".as_ptr() as *const [i8; 35]);
             return rt::nothing();
@@ -2821,9 +2848,9 @@ pub unsafe fn MakeClassDeclaration(
 ) {
     rt::local!(annotations, AnnotationSet);
     {
-        rt::temp!(t_2, [string; 11]);
+        rt::temp!(t_2, [basic_string<i8>; 11]);
         rt::temp!(t_1, set_string);
-        rt::temp!(t_5, [string; 2]);
+        rt::temp!(t_5, [basic_string<i8>; 2]);
         rt::temp!(t_4, set_string);
         AnnotationSet::ctor(
             annotations,
@@ -2831,132 +2858,144 @@ pub unsafe fn MakeClassDeclaration(
             {
                 set_string::__Cr_ctor_initializer_list_string_less_string_ref_de157(
                     t_1.p(),
-                    initializer_list::<string> {
+                    initializer_list::<basic_string<i8>> {
                         __begin_: {
                             {
-                                let a_3 = t_2.p() as *mut string;
-                                string::ctor_0(a_3, *ANNOTATION_ABSTRACT.p(), rt::zeroed!(allocator<i8>));
+                                let a_3 = t_2.p() as *mut basic_string<i8>;
+                                <basic_string<i8>>::ctor_0(a_3, *ANNOTATION_ABSTRACT.p(), rt::zeroed!(allocator<i8>));
 
-                                string::ctor_0(
+                                <basic_string<i8>>::ctor_0(
                                     a_3.add(1),
                                     *ANNOTATION_HAS_SAME_INSTANCE_TYPE_AS_PARENT.p(),
                                     rt::zeroed!(allocator<i8>),
                                 );
 
-                                string::ctor_0(
+                                <basic_string<i8>>::ctor_0(
                                     a_3.add(2),
                                     *ANNOTATION_DO_NOT_GENERATE_CPP_CLASS.p(),
                                     rt::zeroed!(allocator<i8>),
                                 );
 
-                                string::ctor_0(
+                                <basic_string<i8>>::ctor_0(
                                     a_3.add(3),
                                     *ANNOTATION_CUSTOM_CPP_CLASS.p(),
                                     rt::zeroed!(allocator<i8>),
                                 );
 
-                                string::ctor_0(a_3.add(4), *ANNOTATION_CUSTOM_MAP.p(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(
+                                    a_3.add(4),
+                                    *ANNOTATION_CUSTOM_MAP.p(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
 
-                                string::ctor_0(a_3.add(5), *ANNOTATION_EXPORT.p(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(
+                                    a_3.add(5),
+                                    *ANNOTATION_EXPORT.p(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
 
-                                string::ctor_0(
+                                <basic_string<i8>>::ctor_0(
                                     a_3.add(6),
                                     *ANNOTATION_DO_NOT_GENERATE_CAST.p(),
                                     rt::zeroed!(allocator<i8>),
                                 );
 
-                                string::ctor_0(
+                                <basic_string<i8>>::ctor_0(
                                     a_3.add(7),
                                     *ANNOTATION_DO_NOT_GENERATE_INSTANCE_TYPE_CHECK.p(),
                                     rt::zeroed!(allocator<i8>),
                                 );
 
-                                string::ctor_0(
+                                <basic_string<i8>>::ctor_0(
                                     a_3.add(8),
                                     *ANNOTATION_HIGHEST_INSTANCE_TYPE_WITHIN_PARENT.p(),
                                     rt::zeroed!(allocator<i8>),
                                 );
 
-                                string::ctor_0(
+                                <basic_string<i8>>::ctor_0(
                                     a_3.add(9),
                                     *ANNOTATION_LOWEST_INSTANCE_TYPE_WITHIN_PARENT.p(),
                                     rt::zeroed!(allocator<i8>),
                                 );
 
-                                string::ctor_0(
+                                <basic_string<i8>>::ctor_0(
                                     a_3.add(10),
                                     *ANNOTATION_CPP_OBJECT_LAYOUT_DEFINITION.p(),
                                     rt::zeroed!(allocator<i8>),
                                 );
                             }
                             t_2.live()
-                        } as *const string,
+                        } as *const basic_string<i8>,
                         __size_: 11,
                     },
-                    rt::zeroed!(__Cr_less_755af<string>),
+                    rt::zeroed!(__Cr_less_755af<basic_string<i8>>),
                 );
                 t_1.live()
             },
             {
                 set_string::__Cr_ctor_initializer_list_string_less_string_ref_de157(
                     t_4.p(),
-                    initializer_list::<string> {
+                    initializer_list::<basic_string<i8>> {
                         __begin_: {
                             {
-                                let a_6 = t_5.p() as *mut string;
-                                string::ctor_0(
+                                let a_6 = t_5.p() as *mut basic_string<i8>;
+                                <basic_string<i8>>::ctor_0(
                                     a_6,
                                     *ANNOTATION_RESERVE_BITS_IN_INSTANCE_TYPE.p(),
                                     rt::zeroed!(allocator<i8>),
                                 );
 
-                                string::ctor_0(
+                                <basic_string<i8>>::ctor_0(
                                     a_6.add(1),
                                     *ANNOTATION_INSTANCE_TYPE_VALUE.p(),
                                     rt::zeroed!(allocator<i8>),
                                 );
                             }
                             t_5.live()
-                        } as *const string,
+                        } as *const basic_string<i8>,
                         __size_: 2,
                     },
-                    rt::zeroed!(__Cr_less_755af<string>),
+                    rt::zeroed!(__Cr_less_755af<basic_string<i8>>),
                 );
                 t_4.live()
             },
         );
     }
     let _annotations = rt::guard(annotations);
-    let mut flags: Flags<i32, i32> = Flags::<i32, i32>::base_new_T_a7beb(class_flag::kNone);
+    let mut flags: Flags<i32> = <Flags<i32>>::base_new_T_a7beb(class_flag::kNone);
     if {
-        rt::temp!(t_7, string);
+        rt::temp!(t_7, basic_string<i8>);
         AnnotationSet::Contains(annotations, {
-            string::ctor_0(t_7.p(), *ANNOTATION_ABSTRACT.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_7.p(), *ANNOTATION_ABSTRACT.p(), rt::zeroed!(allocator<i8>));
             t_7.live()
         })
     } {
-        Flags::<i32, i32>::base_op_or_assign_T_4c4fb(&raw mut flags, class_flag::kAbstract);
+        <Flags<i32>>::base_op_or_assign_T_4c4fb(&raw mut flags, class_flag::kAbstract);
     }
     if {
-        rt::temp!(t_8, string);
+        rt::temp!(t_8, basic_string<i8>);
         AnnotationSet::Contains(annotations, {
-            string::ctor_0(t_8.p(), *ANNOTATION_HAS_SAME_INSTANCE_TYPE_AS_PARENT.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                t_8.p(),
+                *ANNOTATION_HAS_SAME_INSTANCE_TYPE_AS_PARENT.p(),
+                rt::zeroed!(allocator<i8>),
+            );
             t_8.live()
         })
     } {
-        Flags::<i32, i32>::base_op_or_assign_T_4c4fb(&raw mut flags, class_flag::kHasSameInstanceTypeAsParent);
+        <Flags<i32>>::base_op_or_assign_T_4c4fb(&raw mut flags, class_flag::kHasSameInstanceTypeAsParent);
     }
     let do_not_generate_cpp_class: bool = {
-        rt::temp!(t_9, string);
+        rt::temp!(t_9, basic_string<i8>);
         AnnotationSet::Contains(annotations, {
-            string::ctor_0(t_9.p(), *ANNOTATION_DO_NOT_GENERATE_CPP_CLASS.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_9.p(), *ANNOTATION_DO_NOT_GENERATE_CPP_CLASS.p(), rt::zeroed!(allocator<i8>));
             t_9.live()
         })
     };
     if {
-        rt::temp!(t_10, string);
+        rt::temp!(t_10, basic_string<i8>);
         AnnotationSet::Contains(annotations, {
-            string::ctor_0(t_10.p(), *ANNOTATION_CUSTOM_CPP_CLASS.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_10.p(), *ANNOTATION_CUSTOM_CPP_CLASS.p(), rt::zeroed!(allocator<i8>));
             t_10.live()
         })
     } {
@@ -2967,9 +3006,9 @@ pub unsafe fn MakeClassDeclaration(
         }
     }
     if {
-        rt::temp!(t_12, string);
+        rt::temp!(t_12, basic_string<i8>);
         AnnotationSet::Contains(annotations, {
-            string::ctor_0(t_12.p(), *ANNOTATION_CUSTOM_MAP.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_12.p(), *ANNOTATION_CUSTOM_MAP.p(), rt::zeroed!(allocator<i8>));
             t_12.live()
         })
     } {
@@ -2984,92 +3023,108 @@ pub unsafe fn MakeClassDeclaration(
         }
     }
     if {
-        rt::temp!(t_14, string);
+        rt::temp!(t_14, basic_string<i8>);
         AnnotationSet::Contains(annotations, {
-            string::ctor_0(t_14.p(), *ANNOTATION_DO_NOT_GENERATE_CAST.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_14.p(), *ANNOTATION_DO_NOT_GENERATE_CAST.p(), rt::zeroed!(allocator<i8>));
             t_14.live()
         })
     } {
-        Flags::<i32, i32>::base_op_or_assign_T_4c4fb(&raw mut flags, class_flag::kDoNotGenerateCast);
+        <Flags<i32>>::base_op_or_assign_T_4c4fb(&raw mut flags, class_flag::kDoNotGenerateCast);
     }
     if {
-        rt::temp!(t_15, string);
+        rt::temp!(t_15, basic_string<i8>);
         AnnotationSet::Contains(annotations, {
-            string::ctor_0(t_15.p(), *ANNOTATION_DO_NOT_GENERATE_INSTANCE_TYPE_CHECK.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                t_15.p(),
+                *ANNOTATION_DO_NOT_GENERATE_INSTANCE_TYPE_CHECK.p(),
+                rt::zeroed!(allocator<i8>),
+            );
             t_15.live()
         })
     } {
-        Flags::<i32, i32>::base_op_or_assign_T_4c4fb(&raw mut flags, class_flag::kDoNotGenerateInstanceTypeCheck);
+        <Flags<i32>>::base_op_or_assign_T_4c4fb(&raw mut flags, class_flag::kDoNotGenerateInstanceTypeCheck);
     }
     if {
-        rt::temp!(t_16, string);
+        rt::temp!(t_16, basic_string<i8>);
         AnnotationSet::Contains(annotations, {
-            string::ctor_0(t_16.p(), *ANNOTATION_EXPORT.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_16.p(), *ANNOTATION_EXPORT.p(), rt::zeroed!(allocator<i8>));
             t_16.live()
         })
     } {
-        Flags::<i32, i32>::base_op_or_assign_T_4c4fb(&raw mut flags, class_flag::kExport);
+        <Flags<i32>>::base_op_or_assign_T_4c4fb(&raw mut flags, class_flag::kExport);
     }
     if {
-        rt::temp!(t_17, string);
+        rt::temp!(t_17, basic_string<i8>);
         AnnotationSet::Contains(annotations, {
-            string::ctor_0(t_17.p(), *ANNOTATION_HIGHEST_INSTANCE_TYPE_WITHIN_PARENT.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                t_17.p(),
+                *ANNOTATION_HIGHEST_INSTANCE_TYPE_WITHIN_PARENT.p(),
+                rt::zeroed!(allocator<i8>),
+            );
             t_17.live()
         })
     } {
-        Flags::<i32, i32>::base_op_or_assign_T_4c4fb(&raw mut flags, class_flag::kHighestInstanceTypeWithinParent);
+        <Flags<i32>>::base_op_or_assign_T_4c4fb(&raw mut flags, class_flag::kHighestInstanceTypeWithinParent);
     }
     if {
-        rt::temp!(t_18, string);
+        rt::temp!(t_18, basic_string<i8>);
         AnnotationSet::Contains(annotations, {
-            string::ctor_0(t_18.p(), *ANNOTATION_LOWEST_INSTANCE_TYPE_WITHIN_PARENT.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                t_18.p(),
+                *ANNOTATION_LOWEST_INSTANCE_TYPE_WITHIN_PARENT.p(),
+                rt::zeroed!(allocator<i8>),
+            );
             t_18.live()
         })
     } {
-        Flags::<i32, i32>::base_op_or_assign_T_4c4fb(&raw mut flags, class_flag::kLowestInstanceTypeWithinParent);
+        <Flags<i32>>::base_op_or_assign_T_4c4fb(&raw mut flags, class_flag::kLowestInstanceTypeWithinParent);
     }
     if {
-        rt::temp!(t_19, string);
+        rt::temp!(t_19, basic_string<i8>);
         AnnotationSet::Contains(annotations, {
-            string::ctor_0(t_19.p(), *ANNOTATION_CPP_OBJECT_LAYOUT_DEFINITION.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                t_19.p(),
+                *ANNOTATION_CPP_OBJECT_LAYOUT_DEFINITION.p(),
+                rt::zeroed!(allocator<i8>),
+            );
             t_19.live()
         })
     } {
-        Flags::<i32, i32>::base_op_or_assign_T_4c4fb(&raw mut flags, class_flag::kCppObjectLayoutDefinition);
+        <Flags<i32>>::base_op_or_assign_T_4c4fb(&raw mut flags, class_flag::kCppObjectLayoutDefinition);
     }
     let is_extern: bool = ParseResultIterator::NextAs_bool(child_results);
     if is_extern {
-        Flags::<i32, i32>::base_op_or_assign_T_4c4fb(&raw mut flags, class_flag::kExtern);
+        <Flags<i32>>::base_op_or_assign_T_4c4fb(&raw mut flags, class_flag::kExtern);
     }
     let transient: bool = ParseResultIterator::NextAs_bool(child_results);
     if transient {
-        Flags::<i32, i32>::base_op_or_assign_T_4c4fb(&raw mut flags, class_flag::kTransient);
+        <Flags<i32>>::base_op_or_assign_T_4c4fb(&raw mut flags, class_flag::kTransient);
     }
-    rt::local!(kind, string);
-    string::__Cr_ctor_string_ref_366d5(
+    rt::local!(kind, basic_string<i8>);
+    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
         kind,
         &raw const (*ParseResultIterator::NextAs_Identifier_ptr(child_results)).value,
     );
     let _kind = rt::guard(kind);
     if op_eq_i8_char_traits_i8_allocator_i8(kind, c"shape".as_ptr()) {
-        Flags::<i32, i32>::base_op_or_assign_T_4c4fb(&raw mut flags, class_flag::kIsShape);
-        Flags::<i32, i32>::base_op_or_assign_T_4c4fb(&raw mut flags, class_flag::kTransient);
-        Flags::<i32, i32>::base_op_or_assign_T_4c4fb(&raw mut flags, class_flag::kHasSameInstanceTypeAsParent);
-        Flags::<i32, i32>::base_op_or_assign_T_4c4fb(&raw mut flags, class_flag::kDoNotGenerateCast);
+        <Flags<i32>>::base_op_or_assign_T_4c4fb(&raw mut flags, class_flag::kIsShape);
+        <Flags<i32>>::base_op_or_assign_T_4c4fb(&raw mut flags, class_flag::kTransient);
+        <Flags<i32>>::base_op_or_assign_T_4c4fb(&raw mut flags, class_flag::kHasSameInstanceTypeAsParent);
+        <Flags<i32>>::base_op_or_assign_T_4c4fb(&raw mut flags, class_flag::kDoNotGenerateCast);
     }
     let name: *mut Identifier = ParseResultIterator::NextAs_Identifier_ptr(child_results);
     if !IsValidTypeName(&raw const (*name).value) {
         {
-            rt::temp!(t_20, string);
-            rt::temp!(t_21, string);
+            rt::temp!(t_20, basic_string<i8>);
+            rt::temp!(t_21, basic_string<i8>);
             NamingConventionError(
                 {
-                    string::ctor_0(t_20.p(), c"Type".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_20.p(), c"Type".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_20.live()
                 },
                 name,
                 {
-                    string::ctor_0(t_21.p(), c"UpperCamelCase".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_21.p(), c"UpperCamelCase".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_21.live()
                 },
             );
@@ -3082,7 +3137,7 @@ pub unsafe fn MakeClassDeclaration(
             return rt::nothing();
         };
     }
-    let mut generates = rt::room!(__Cr_optional_695cf<string, __optional_move_base_string_0>);
+    let mut generates = rt::room!(optional_string);
     ParseResultIterator::NextAs_optional_string(&raw mut generates, child_results);
     let _generates = rt::guard(&raw mut generates);
     let mut body: __Cr_optional_15d95<*mut ClassBody> =
@@ -3101,12 +3156,12 @@ pub unsafe fn MakeClassDeclaration(
             &raw const (**__Cr_optional_15d95::<*mut ClassBody>::__Cr_op_deref_67575(&raw mut body)).fields,
         );
     } else {
-        Flags::<i32, i32>::base_op_or_assign_T_4c4fb(&raw mut flags, class_flag::kUndefinedLayout);
+        <Flags<i32>>::base_op_or_assign_T_4c4fb(&raw mut flags, class_flag::kUndefinedLayout);
     }
     let is_shape = base_op_and_T_T_10d27(flags, class_flag::kIsShape).to_i32() != 0;
     if is_extern && body.base.base.base.base.base.__Cr_has_value_const_bef97() && !is_shape {
         if !do_not_generate_cpp_class {
-            Flags::<i32, i32>::base_op_or_assign_T_4c4fb(&raw mut flags, class_flag::kGenerateCppClassDefinitions);
+            <Flags<i32>>::base_op_or_assign_T_4c4fb(&raw mut flags, class_flag::kGenerateCppClassDefinitions);
         }
     } else if do_not_generate_cpp_class {
         {
@@ -3127,7 +3182,7 @@ pub unsafe fn MakeClassDeclaration(
     let mut result: vector_Declaration_ptr = vector_Declaration_ptr::new();
     let _result = rt::guard(&raw mut result);
     {
-        rt::temp!(t_23, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+        rt::temp!(t_23, optional_string);
         rt::temp!(t_24, vector_Declaration_ptr);
         rt::temp!(t_25, vector_ClassFieldExpression);
         vector_Declaration_ptr::__Cr_push_back_T_208ff(
@@ -3137,10 +3192,7 @@ pub unsafe fn MakeClassDeclaration(
                 flags,
                 extends,
                 {
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_c1eb7(
-                        t_23.p(),
-                        &raw const generates,
-                    );
+                    optional_string::__Cr_ctor_optional_string_ref_c1eb7(t_23.p(), &raw const generates);
                     t_23.live()
                 },
                 {
@@ -3156,7 +3208,7 @@ pub unsafe fn MakeClassDeclaration(
         );
     }
     let constexpr_name: *mut Identifier = {
-        rt::temp!(t_26, string);
+        rt::temp!(t_26, basic_string<i8>);
         MakeNode_Identifier_string({
             op_add_i8_char_traits_i8_allocator_i8(t_26.p(), *CONSTEXPR_TYPE_PREFIX.p(), &raw const (*name).value);
             t_26.live()
@@ -3164,21 +3216,17 @@ pub unsafe fn MakeClassDeclaration(
     };
     (*constexpr_name).base.pos = (*name).base.pos;
     let constexpr_extends: *mut TypeExpression = rt::ok!(AddConstexpr(extends));
-    let mut abstract_type_flags: Flags<i32, i32> = Flags::<i32, i32>::base_new_T_a7beb(abstract_type_flag::kConstexpr);
+    let mut abstract_type_flags: Flags<i32> = <Flags<i32>>::base_new_T_a7beb(abstract_type_flag::kConstexpr);
     if transient {
-        Flags::<i32, i32>::base_op_or_assign_T_4c4fb(&raw mut abstract_type_flags, abstract_type_flag::kTransient);
+        <Flags<i32>>::base_op_or_assign_T_4c4fb(&raw mut abstract_type_flags, abstract_type_flag::kTransient);
     }
     let constexpr_decl: *mut TypeDeclaration = {
-        rt::temp!(t_27, string);
+        rt::temp!(t_27, basic_string<i8>);
         MakeNode_27a7(constexpr_name, abstract_type_flags, constexpr_extends, {
-            string::__Cr_ctor_string_ref_366d5(
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
                 t_27.p(),
-                if __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(
-                    &raw const generates,
-                ) {
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_6c06b(
-                        &raw mut generates,
-                    )
+                if optional_string::__Cr_to_bool_const_a5a8d(&raw const generates) {
+                    optional_string::__Cr_op_deref_6c06b(&raw mut generates)
                 } else {
                     &raw mut (*name).value
                 },
@@ -3223,15 +3271,19 @@ pub unsafe fn MakeClassDeclaration(
         ) as *mut TypeExpression;
         rt::local!(namespace_qualification, vector_string);
         {
-            rt::temp!(t_28, [string; 1]);
+            rt::temp!(t_28, [basic_string<i8>; 1]);
             vector_string::__Cr_ctor_initializer_list_string_bb016(
                 namespace_qualification,
-                initializer_list::<string> {
+                initializer_list::<basic_string<i8>> {
                     __begin_: {
-                        let a_29 = t_28.p() as *mut string;
-                        string::ctor_0(a_29, *TORQUE_INTERNAL_NAMESPACE_STRING.p(), rt::zeroed!(allocator<i8>));
+                        let a_29 = t_28.p() as *mut basic_string<i8>;
+                        <basic_string<i8>>::ctor_0(
+                            a_29,
+                            *TORQUE_INTERNAL_NAMESPACE_STRING.p(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_28.live()
-                    } as *const string,
+                    } as *const basic_string<i8>,
                     __size_: 1,
                 },
             );
@@ -3381,21 +3433,21 @@ pub unsafe fn MakeNamespaceDeclaration(
     ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
     child_results: *mut ParseResultIterator,
 ) {
-    let mut name = rt::room!(string);
+    let mut name = rt::room!(basic_string<i8>);
     ParseResultIterator::NextAs_string(&raw mut name, child_results);
     let _name = rt::guard(&raw mut name);
     if !IsSnakeCase(&raw const name) {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
             NamingConventionError_string_ref(
                 {
-                    string::ctor_0(t_1.p(), c"Namespace".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"Namespace".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 &raw const name,
                 {
-                    string::ctor_0(t_2.p(), c"snake_case".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"snake_case".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 *ContextualVariable::<CurrentSourcePosition, SourcePosition>::base_Get_1eb56(),
@@ -3406,11 +3458,11 @@ pub unsafe fn MakeNamespaceDeclaration(
     ParseResultIterator::NextAs_vector_Declaration_ptr(&raw mut declarations, child_results);
     let _declarations = rt::guard(&raw mut declarations);
     let result: *mut Declaration = {
-        rt::temp!(t_3, string);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_4, vector_Declaration_ptr);
         MakeNode_f048(
             {
-                string::__Cr_ctor_string_ref_c350e(t_3.p(), &raw mut name);
+                <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_3.p(), &raw mut name);
                 t_3.live()
             },
             {
@@ -3494,23 +3546,23 @@ pub unsafe fn MakeStructDeclaration(
     child_results: *mut ParseResultIterator,
 ) {
     let is_export: bool = HasExportAnnotation(child_results, c"Struct".as_ptr());
-    let mut flags: Flags<i32, i32> = Flags::<i32, i32>::base_new_T_a7beb(struct_flag::kNone);
+    let mut flags: Flags<i32> = <Flags<i32>>::base_new_T_a7beb(struct_flag::kNone);
     if is_export {
-        Flags::<i32, i32>::base_op_or_assign_T_4c4fb(&raw mut flags, struct_flag::kExport);
+        <Flags<i32>>::base_op_or_assign_T_4c4fb(&raw mut flags, struct_flag::kExport);
     }
     let name: *mut Identifier = ParseResultIterator::NextAs_Identifier_ptr(child_results);
     if !IsValidTypeName(&raw const (*name).value) {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
             NamingConventionError(
                 {
-                    string::ctor_0(t_1.p(), c"Struct".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"Struct".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 name,
                 {
-                    string::ctor_0(t_2.p(), c"UpperCamelCase".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"UpperCamelCase".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
             );
@@ -3553,7 +3605,7 @@ pub unsafe fn MakeBitFieldStructDeclaration(
     rt::local!(annotations, AnnotationSet);
     {
         rt::temp!(t_1, set_string);
-        rt::temp!(t_3, [string; 1]);
+        rt::temp!(t_3, [basic_string<i8>; 1]);
         rt::temp!(t_2, set_string);
         AnnotationSet::ctor(
             annotations,
@@ -3565,26 +3617,26 @@ pub unsafe fn MakeBitFieldStructDeclaration(
             {
                 set_string::__Cr_ctor_initializer_list_string_less_string_ref_de157(
                     t_2.p(),
-                    initializer_list::<string> {
+                    initializer_list::<basic_string<i8>> {
                         __begin_: {
-                            let a_4 = t_3.p() as *mut string;
-                            string::ctor_0(a_4, *ANNOTATION_CPP_SCOPE.p(), rt::zeroed!(allocator<i8>));
+                            let a_4 = t_3.p() as *mut basic_string<i8>;
+                            <basic_string<i8>>::ctor_0(a_4, *ANNOTATION_CPP_SCOPE.p(), rt::zeroed!(allocator<i8>));
                             t_3.live()
-                        } as *const string,
+                        } as *const basic_string<i8>,
                         __size_: 1,
                     },
-                    rt::zeroed!(__Cr_less_755af<string>),
+                    rt::zeroed!(__Cr_less_755af<basic_string<i8>>),
                 );
                 t_2.live()
             },
         );
     }
     let _annotations = rt::guard(annotations);
-    let mut cpp_scope = rt::room!(__Cr_optional_695cf<string, __optional_move_base_string_0>);
+    let mut cpp_scope = rt::room!(optional_string);
     {
-        rt::temp!(t_5, string);
+        rt::temp!(t_5, basic_string<i8>);
         AnnotationSet::GetStringParam(&raw mut cpp_scope, annotations, {
-            string::ctor_0(t_5.p(), *ANNOTATION_CPP_SCOPE.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_5.p(), *ANNOTATION_CPP_SCOPE.p(), rt::zeroed!(allocator<i8>));
             t_5.live()
         });
     }
@@ -3592,16 +3644,16 @@ pub unsafe fn MakeBitFieldStructDeclaration(
     let name: *mut Identifier = ParseResultIterator::NextAs_Identifier_ptr(child_results);
     if !IsValidTypeName(&raw const (*name).value) {
         {
-            rt::temp!(t_6, string);
-            rt::temp!(t_7, string);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
             NamingConventionError(
                 {
-                    string::ctor_0(t_6.p(), c"Bitfield struct".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"Bitfield struct".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 },
                 name,
                 {
-                    string::ctor_0(t_7.p(), c"UpperCamelCase".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_7.p(), c"UpperCamelCase".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_7.live()
                 },
             );
@@ -3613,7 +3665,7 @@ pub unsafe fn MakeBitFieldStructDeclaration(
     let _fields = rt::guard(&raw mut fields);
     let decl: *mut Declaration = {
         rt::temp!(t_9, vector_BitFieldDeclaration);
-        rt::temp!(t_8, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+        rt::temp!(t_8, optional_string);
         MakeNode_0864(
             name,
             extends,
@@ -3622,10 +3674,7 @@ pub unsafe fn MakeBitFieldStructDeclaration(
                 t_9.live()
             },
             {
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_aba3b(
-                    t_8.p(),
-                    &raw mut cpp_scope,
-                );
+                optional_string::__Cr_ctor_optional_string_ref_aba3b(t_8.p(), &raw mut cpp_scope);
                 t_8.live()
             },
         ) as *mut Declaration
@@ -3641,23 +3690,21 @@ pub unsafe fn MakeCppIncludeDeclaration(
     ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
     child_results: *mut ParseResultIterator,
 ) {
-    let mut include_selector = rt::room!(__Cr_optional_695cf<string, __optional_move_base_string_0>);
+    let mut include_selector = rt::room!(optional_string);
     ParseResultIterator::NextAs_optional_string(&raw mut include_selector, child_results);
     let _include_selector = rt::guard(&raw mut include_selector);
-    let mut include_path = rt::room!(string);
+    let mut include_path = rt::room!(basic_string<i8>);
     ParseResultIterator::NextAs_string(&raw mut include_path, child_results);
     let _include_path = rt::guard(&raw mut include_path);
     let mut selector = include_selector::kAny;
-    if __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(
-        &raw const include_selector,
-    ) {
+    if optional_string::__Cr_to_bool_const_a5a8d(&raw const include_selector) {
         if op_eq_i8_char_traits_i8_allocator_i8(
-            __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_value_585ec(&raw mut include_selector),
+            optional_string::__Cr_value_585ec(&raw mut include_selector),
             c"csa".as_ptr(),
         ) {
             selector = include_selector::kCSA;
         } else if op_eq_i8_char_traits_i8_allocator_i8(
-            __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_value_585ec(&raw mut include_selector),
+            optional_string::__Cr_value_585ec(&raw mut include_selector),
             c"tsa".as_ptr(),
         ) {
             selector = include_selector::kTSA;
@@ -3667,9 +3714,7 @@ pub unsafe fn MakeCppIncludeDeclaration(
                 torque_Error_i8_array_ref_string_ref_i8_array_ref_80_a32d1::<2, 34>(
                     t_1.p(),
                     c"'".as_ptr() as *const [i8; 2],
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_value_585ec(
-                        &raw mut include_selector,
-                    ),
+                    optional_string::__Cr_value_585ec(&raw mut include_selector),
                     c"' is not a valid include selector".as_ptr() as *const [i8; 34],
                 );
                 t_1.live();
@@ -3677,10 +3722,10 @@ pub unsafe fn MakeCppIncludeDeclaration(
         }
     }
     let result: *mut Declaration = {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         MakeNode_2dbc(
             {
-                string::__Cr_ctor_string_ref_c350e(t_2.p(), &raw mut include_path);
+                <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_2.p(), &raw mut include_path);
                 t_2.live()
             },
             selector,
@@ -3697,7 +3742,7 @@ pub unsafe fn ProcessTorqueImportDeclaration(
     ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
     child_results: *mut ParseResultIterator,
 ) {
-    let mut import_path = rt::room!(string);
+    let mut import_path = rt::room!(basic_string<i8>);
     ParseResultIterator::NextAs_string(&raw mut import_path, child_results);
     let _import_path = rt::guard(&raw mut import_path);
     if !SourceFileMap::FileRelativeToV8RootExists(&raw const import_path) {
@@ -3743,7 +3788,7 @@ pub unsafe fn MakeExternalBuiltin(
     rt::local!(annotations, AnnotationSet);
     {
         rt::temp!(t_1, set_string);
-        rt::temp!(t_3, [string; 2]);
+        rt::temp!(t_3, [basic_string<i8>; 2]);
         rt::temp!(t_2, set_string);
         AnnotationSet::ctor(
             annotations,
@@ -3755,19 +3800,23 @@ pub unsafe fn MakeExternalBuiltin(
             {
                 set_string::__Cr_ctor_initializer_list_string_less_string_ref_de157(
                     t_2.p(),
-                    initializer_list::<string> {
+                    initializer_list::<basic_string<i8>> {
                         __begin_: {
                             {
-                                let a_4 = t_3.p() as *mut string;
-                                string::ctor_0(a_4, *ANNOTATION_IF.p(), rt::zeroed!(allocator<i8>));
+                                let a_4 = t_3.p() as *mut basic_string<i8>;
+                                <basic_string<i8>>::ctor_0(a_4, *ANNOTATION_IF.p(), rt::zeroed!(allocator<i8>));
 
-                                string::ctor_0(a_4.add(1), *ANNOTATION_IFNOT.p(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(
+                                    a_4.add(1),
+                                    *ANNOTATION_IFNOT.p(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
                             }
                             t_3.live()
-                        } as *const string,
+                        } as *const basic_string<i8>,
                         __size_: 2,
                     },
-                    rt::zeroed!(__Cr_less_755af<string>),
+                    rt::zeroed!(__Cr_less_755af<basic_string<i8>>),
                 );
                 t_2.live()
             },
@@ -3855,8 +3904,8 @@ pub unsafe fn StringLiteralUnquoteAction(
     child_results: *mut ParseResultIterator,
 ) {
     *ret = {
-        rt::temp!(t_2, string);
-        rt::temp!(t_1, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_1, basic_string<i8>);
         rt::temp!(t_3, ParseResult);
         __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref({
             *t_3.p() = ParseResult::new_string({
@@ -3879,7 +3928,7 @@ pub unsafe fn MakeBasicTypeExpression(
     ParseResultIterator::NextAs_vector_string(&raw mut namespace_qualification, child_results);
     let _namespace_qualification = rt::guard(&raw mut namespace_qualification);
     let is_constexpr: bool = ParseResultIterator::NextAs_bool(child_results);
-    let mut name = rt::room!(string);
+    let mut name = rt::room!(basic_string<i8>);
     ParseResultIterator::NextAs_string(&raw mut name, child_results);
     let _name = rt::guard(&raw mut name);
     let mut generic_arguments = rt::room!(vector_TypeExpression_ptr);
@@ -3887,7 +3936,7 @@ pub unsafe fn MakeBasicTypeExpression(
     let _generic_arguments = rt::guard(&raw mut generic_arguments);
     let result: *mut TypeExpression = {
         rt::temp!(t_2, vector_string);
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::temp!(t_3, vector_TypeExpression_ptr);
         MakeNode_592d(
             {
@@ -3898,7 +3947,7 @@ pub unsafe fn MakeBasicTypeExpression(
                 if is_constexpr {
                     GetConstexprName(t_1.p(), &raw const name);
                 } else {
-                    string::__Cr_ctor_string_ref_c350e(t_1.p(), &raw mut name);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_1.p(), &raw mut name);
                 }
                 t_1.live()
             }),
@@ -3941,15 +3990,15 @@ pub unsafe fn MakeReferenceTypeExpression(
     let referenced_type: *mut TypeExpression = ParseResultIterator::NextAs_TypeExpression_ptr(child_results);
     rt::local!(namespace_qualification, vector_string);
     {
-        rt::temp!(t_1, [string; 1]);
+        rt::temp!(t_1, [basic_string<i8>; 1]);
         vector_string::__Cr_ctor_initializer_list_string_bb016(
             namespace_qualification,
-            initializer_list::<string> {
+            initializer_list::<basic_string<i8>> {
                 __begin_: {
-                    let a_2 = t_1.p() as *mut string;
-                    string::ctor_0(a_2, *TORQUE_INTERNAL_NAMESPACE_STRING.p(), rt::zeroed!(allocator<i8>));
+                    let a_2 = t_1.p() as *mut basic_string<i8>;
+                    <basic_string<i8>>::ctor_0(a_2, *TORQUE_INTERNAL_NAMESPACE_STRING.p(), rt::zeroed!(allocator<i8>));
                     t_1.live()
-                } as *const string,
+                } as *const basic_string<i8>,
                 __size_: 1,
             },
         );
@@ -4066,12 +4115,12 @@ pub unsafe fn MakeEnumDeclaration(
 ) {
     let is_extern: bool = ParseResultIterator::NextAs_bool(child_results);
     let name_identifier: *mut Identifier = ParseResultIterator::NextAs_Identifier_ptr(child_results);
-    rt::local!(name, string);
-    string::__Cr_ctor_string_ref_366d5(name, &raw const (*name_identifier).value);
+    rt::local!(name, basic_string<i8>);
+    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(name, &raw const (*name_identifier).value);
     let _name = rt::guard(name);
     let mut base_type_expression: __Cr_optional_15d95<*mut TypeExpression> =
         ParseResultIterator::NextAs_optional_TypeExpression_ptr(child_results);
-    let mut constexpr_generates_opt = rt::room!(__Cr_optional_695cf<string, __optional_move_base_string_0>);
+    let mut constexpr_generates_opt = rt::room!(optional_string);
     ParseResultIterator::NextAs_optional_string(&raw mut constexpr_generates_opt, child_results);
     let _constexpr_generates_opt = rt::guard(&raw mut constexpr_generates_opt);
     let mut entries = rt::room!(vector_EnumEntry);
@@ -4092,30 +4141,28 @@ pub unsafe fn MakeEnumDeclaration(
     }
     if !IsValidTypeName(name) {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
             NamingConventionError_string_ref(
                 {
-                    string::ctor_0(t_1.p(), c"Type".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"Type".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 name,
                 {
-                    string::ctor_0(t_2.p(), c"UpperCamelCase".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"UpperCamelCase".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 *ContextualVariable::<CurrentSourcePosition, SourcePosition>::base_Get_1eb56(),
             );
         }
     }
-    if __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(
-        &raw const constexpr_generates_opt,
-    ) && op_eq_i8_char_traits_i8_allocator_i8_string_ref(
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_6c06b(
-            &raw mut constexpr_generates_opt,
-        ),
-        name,
-    ) {
+    if optional_string::__Cr_to_bool_const_a5a8d(&raw const constexpr_generates_opt)
+        && op_eq_i8_char_traits_i8_allocator_i8_string_ref(
+            optional_string::__Cr_op_deref_6c06b(&raw mut constexpr_generates_opt),
+            name,
+        )
+    {
         {
             rt::temp!(t_3, MessageBuilder);
             Lint_i8_array_ref_string_ref_84::<41>(
@@ -4126,15 +4173,11 @@ pub unsafe fn MakeEnumDeclaration(
             t_3.live();
         }
     }
-    rt::local!(constexpr_generates, string);
-    string::__Cr_ctor_string_ref_366d5(
+    rt::local!(constexpr_generates, basic_string<i8>);
+    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
         constexpr_generates,
-        if __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(
-            &raw const constexpr_generates_opt,
-        ) {
-            __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_6c06b(
-                &raw mut constexpr_generates_opt,
-            )
+        if optional_string::__Cr_to_bool_const_a5a8d(&raw const constexpr_generates_opt) {
+            optional_string::__Cr_op_deref_6c06b(&raw mut constexpr_generates_opt)
         } else {
             name
         },
@@ -4182,13 +4225,13 @@ pub unsafe fn MakeEnumDeclaration(
             }
             vector_Declaration_ptr::__Cr_push_back_T_208ff(&raw mut result, type_decl as *mut Declaration);
             {
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 rt::temp!(t_5, vector_Declaration_ptr);
                 vector_Declaration_ptr::__Cr_push_back_T_208ff(
                     &raw mut result,
                     MakeNode_f048(
                         {
-                            string::__Cr_ctor_string_ref_366d5(t_4.p(), name);
+                            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_4.p(), name);
                             t_4.live()
                         },
                         {
@@ -4228,19 +4271,19 @@ pub unsafe fn MakeEnumDeclaration(
                     ) as *mut Declaration,
                 );
                 let entry_type: *mut BasicTypeExpression = {
-                    rt::temp!(t_7, [string; 1]);
+                    rt::temp!(t_7, [basic_string<i8>; 1]);
                     rt::temp!(t_6, vector_string);
                     rt::temp!(t_9, vector_TypeExpression_ptr);
                     MakeNode_592d(
                         {
                             vector_string::__Cr_ctor_initializer_list_string_bb016(
                                 t_6.p(),
-                                initializer_list::<string> {
+                                initializer_list::<basic_string<i8>> {
                                     __begin_: {
-                                        let a_8 = t_7.p() as *mut string;
-                                        string::__Cr_ctor_string_ref_366d5(a_8, name);
+                                        let a_8 = t_7.p() as *mut basic_string<i8>;
+                                        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(a_8, name);
                                         t_7.live()
-                                    } as *const string,
+                                    } as *const basic_string<i8>,
                                     __size_: 1,
                                 },
                             );
@@ -4260,13 +4303,13 @@ pub unsafe fn MakeEnumDeclaration(
                 }
             }
             {
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_11, vector_Declaration_ptr);
                 vector_Declaration_ptr::__Cr_push_back_T_208ff(
                     &raw mut result,
                     MakeNode_f048(
                         {
-                            string::__Cr_ctor_string_ref_366d5(t_10.p(), name);
+                            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_10.p(), name);
                             t_10.live()
                         },
                         {
@@ -4292,13 +4335,13 @@ pub unsafe fn MakeEnumDeclaration(
         //     type constexpr kEntry1 extends constexpr Enum;
         //   }
         let constexpr_type_identifier: *mut Identifier = {
-            rt::temp!(t_13, string);
-            rt::temp!(t_12, string);
+            rt::temp!(t_13, basic_string<i8>);
+            rt::temp!(t_12, basic_string<i8>);
             MakeNode_Identifier_string({
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                     t_12.p(),
                     {
-                        string::ctor_0(t_13.p(), *CONSTEXPR_TYPE_PREFIX.p(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_13.p(), *CONSTEXPR_TYPE_PREFIX.p(), rt::zeroed!(allocator<i8>));
                         t_13.live()
                     },
                     name,
@@ -4307,13 +4350,13 @@ pub unsafe fn MakeEnumDeclaration(
             })
         };
         let constexpr_type_expression: *mut TypeExpression = {
-            rt::temp!(t_15, string);
-            rt::temp!(t_14, string);
+            rt::temp!(t_15, basic_string<i8>);
+            rt::temp!(t_14, basic_string<i8>);
             MakeNode_809c(MakeNode_Identifier_string({
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                     t_14.p(),
                     {
-                        string::ctor_0(t_15.p(), *CONSTEXPR_TYPE_PREFIX.p(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_15.p(), *CONSTEXPR_TYPE_PREFIX.p(), rt::zeroed!(allocator<i8>));
                         t_15.live()
                     },
                     name,
@@ -4330,7 +4373,7 @@ pub unsafe fn MakeEnumDeclaration(
                 )));
         }
         {
-            rt::temp!(t_16, string);
+            rt::temp!(t_16, basic_string<i8>);
             vector_Declaration_ptr::__Cr_push_back_T_208ff(
                 &raw mut result,
                 MakeNode_f2ba(
@@ -4338,7 +4381,7 @@ pub unsafe fn MakeEnumDeclaration(
                     abstract_type_flag::kConstexpr,
                     base_constexpr_type_expression,
                     {
-                        string::__Cr_ctor_string_ref_366d5(t_16.p(), constexpr_generates);
+                        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_16.p(), constexpr_generates);
                         t_16.live()
                     },
                 ) as *mut Declaration,
@@ -4351,7 +4394,7 @@ pub unsafe fn MakeEnumDeclaration(
         if generate_nonconstexpr {
             {
                 rt::temp!(t_18, vector_string);
-                rt::temp!(t_17, string);
+                rt::temp!(t_17, basic_string<i8>);
                 rt::temp!(t_19, vector_TypeExpression_ptr);
                 type_expr = MakeNode_592d(
                     {
@@ -4359,7 +4402,7 @@ pub unsafe fn MakeEnumDeclaration(
                         t_18.live()
                     },
                     MakeNode_Identifier_string({
-                        string::__Cr_ctor_string_ref_366d5(t_17.p(), name);
+                        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_17.p(), name);
                         t_17.live()
                     }),
                     {
@@ -4451,18 +4494,18 @@ pub unsafe fn MakeEnumDeclaration(
         }
         rt::local!(enum_description, EnumDescription);
         {
-            rt::temp!(t_29, string);
-            rt::temp!(t_30, string);
+            rt::temp!(t_29, basic_string<i8>);
+            rt::temp!(t_30, basic_string<i8>);
             rt::temp!(t_31, __Cr_vector_Entry_27391);
             EnumDescription::ctor_SourcePosition(
                 enum_description,
                 *ContextualVariable::<CurrentSourcePosition, SourcePosition>::base_Get_1eb56(),
                 {
-                    string::__Cr_ctor_string_ref_366d5(t_29.p(), name);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_29.p(), name);
                     t_29.live()
                 },
                 {
-                    string::__Cr_ctor_string_ref_366d5(t_30.p(), constexpr_generates);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_30.p(), constexpr_generates);
                     t_30.live()
                 },
                 is_open,
@@ -4478,26 +4521,24 @@ pub unsafe fn MakeEnumDeclaration(
         for entry in
             rt::each(vector_EnumEntry::begin(&raw mut entries).__i_, vector_EnumEntry::end(&raw mut entries).__i_)
         {
-            rt::local!(entry_name, string);
-            string::__Cr_ctor_string_ref_366d5(entry_name, &raw const (*(*entry).name).value);
+            rt::local!(entry_name, basic_string<i8>);
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(entry_name, &raw const (*(*entry).name).value);
             let _entry_name = rt::guard(entry_name);
-            let mut entry_constexpr_type = rt::room!(string);
+            let mut entry_constexpr_type = rt::room!(basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8(
                 &raw mut entry_constexpr_type,
                 *CONSTEXPR_TYPE_PREFIX.p(),
                 entry_name,
             );
             let _entry_constexpr_type = rt::guard(&raw mut entry_constexpr_type);
-            rt::local!(alias_entry, string);
-            string::ctor(alias_entry);
+            rt::local!(alias_entry, basic_string<i8>);
+            <basic_string<i8>>::ctor(alias_entry);
             let _alias_entry = rt::guard(alias_entry);
-            if __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(
-                &raw const (*entry).alias_entry,
-            ) {
+            if optional_string::__Cr_to_bool_const_a5a8d(&raw const (*entry).alias_entry) {
                 {
-                    rt::temp!(t_33, string);
-                    rt::temp!(t_32, string);
-                    string::__Cr_op_assign_string_ref_7549b(alias_entry, {
+                    rt::temp!(t_33, basic_string<i8>);
+                    rt::temp!(t_32, basic_string<i8>);
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(alias_entry, {
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                             t_32.p(),
                             {
@@ -4508,17 +4549,15 @@ pub unsafe fn MakeEnumDeclaration(
                                 );
                                 t_33.live()
                             },
-                            __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_const_09ebd(
-                                &raw const (*entry).alias_entry,
-                            ),
+                            optional_string::__Cr_op_deref_const_09ebd(&raw const (*entry).alias_entry),
                         );
                         t_32.live()
                     });
                 }
             }
             {
-                rt::temp!(t_35, string);
-                rt::temp!(t_34, string);
+                rt::temp!(t_35, basic_string<i8>);
+                rt::temp!(t_34, basic_string<i8>);
                 __Cr_vector_Entry_27391::emplace_back_string_string_ref(
                     &raw mut (*enum_description).entries,
                     {
@@ -4540,19 +4579,19 @@ pub unsafe fn MakeEnumDeclaration(
                 );
             }
             {
-                rt::temp!(t_36, string);
-                rt::temp!(t_37, string);
+                rt::temp!(t_36, basic_string<i8>);
+                rt::temp!(t_37, basic_string<i8>);
                 vector_Declaration_ptr::__Cr_push_back_T_208ff(
                     &raw mut entry_decls,
                     MakeNode_2410(
                         MakeNode_Identifier_string({
-                            string::__Cr_ctor_string_ref_366d5(t_36.p(), &raw const entry_constexpr_type);
+                            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_36.p(), &raw const entry_constexpr_type);
                             t_36.live()
                         }),
                         abstract_type_flag::kConstexpr,
                         constexpr_type_expression,
                         {
-                            string::__Cr_ctor_string_ref_366d5(t_37.p(), constexpr_generates);
+                            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_37.p(), constexpr_generates);
                             t_37.live()
                         },
                     ) as *mut Declaration,
@@ -4587,7 +4626,7 @@ pub unsafe fn MakeEnumDeclaration(
                     }
                 }
                 let constexpr_constant_name: *mut Identifier = {
-                    rt::temp!(t_39, string);
+                    rt::temp!(t_39, basic_string<i8>);
                     MakeNode_Identifier_string({
                         op_add_i8_char_traits_i8_allocator_i8(t_39.p(), c"constexpr constant ".as_ptr(), entry_name);
                         t_39.live()
@@ -4595,10 +4634,10 @@ pub unsafe fn MakeEnumDeclaration(
                 };
                 {
                     rt::temp!(t_43, vector_string);
-                    rt::temp!(t_40, string);
+                    rt::temp!(t_40, basic_string<i8>);
                     rt::temp!(t_44, vector_TypeExpression_ptr);
-                    rt::temp!(t_42, string);
-                    rt::temp!(t_41, string);
+                    rt::temp!(t_42, basic_string<i8>);
+                    rt::temp!(t_41, basic_string<i8>);
                     vector_Declaration_ptr::__Cr_push_back_T_208ff(
                         &raw mut entry_decls,
                         MakeNode_2755(
@@ -4609,7 +4648,10 @@ pub unsafe fn MakeEnumDeclaration(
                                     t_43.live()
                                 },
                                 MakeNode_Identifier_string({
-                                    string::__Cr_ctor_string_ref_366d5(t_40.p(), &raw const entry_constexpr_type);
+                                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
+                                        t_40.p(),
+                                        &raw const entry_constexpr_type,
+                                    );
                                     t_40.live()
                                 }),
                                 {
@@ -4734,10 +4776,10 @@ pub unsafe fn MakeEnumDeclaration(
                 // }
                 {
                     rt::temp!(t_58, vector_string);
-                    rt::temp!(t_55, string);
+                    rt::temp!(t_55, basic_string<i8>);
                     rt::temp!(t_59, vector_TypeExpression_ptr);
-                    rt::temp!(t_57, string);
-                    rt::temp!(t_56, string);
+                    rt::temp!(t_57, basic_string<i8>);
+                    rt::temp!(t_56, basic_string<i8>);
                     vector_Declaration_ptr::__Cr_push_back_T_208ff(
                         &raw mut entry_decls,
                         MakeNode_2755(
@@ -4748,7 +4790,10 @@ pub unsafe fn MakeEnumDeclaration(
                                     t_58.live()
                                 },
                                 MakeNode_Identifier_string({
-                                    string::__Cr_ctor_string_ref_366d5(t_55.p(), &raw const entry_constexpr_type);
+                                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
+                                        t_55.p(),
+                                        &raw const entry_constexpr_type,
+                                    );
                                     t_55.live()
                                 }),
                                 {
@@ -4779,27 +4824,27 @@ pub unsafe fn MakeEnumDeclaration(
             //   : Enum::constexpr kEntry0): Enum
             if generate_nonconstexpr {
                 let entry_constexpr_type_expr: *mut TypeExpression = {
-                    rt::temp!(t_61, [string; 1]);
+                    rt::temp!(t_61, [basic_string<i8>; 1]);
                     rt::temp!(t_60, vector_string);
-                    rt::temp!(t_63, string);
+                    rt::temp!(t_63, basic_string<i8>);
                     rt::temp!(t_64, vector_TypeExpression_ptr);
                     MakeNode_592d(
                         {
                             vector_string::__Cr_ctor_initializer_list_string_bb016(
                                 t_60.p(),
-                                initializer_list::<string> {
+                                initializer_list::<basic_string<i8>> {
                                     __begin_: {
-                                        let a_62 = t_61.p() as *mut string;
-                                        string::__Cr_ctor_string_ref_366d5(a_62, name);
+                                        let a_62 = t_61.p() as *mut basic_string<i8>;
+                                        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(a_62, name);
                                         t_61.live()
-                                    } as *const string,
+                                    } as *const basic_string<i8>,
                                     __size_: 1,
                                 },
                             );
                             t_60.live()
                         },
                         MakeNode_Identifier_string({
-                            string::__Cr_ctor_string_ref_366d5(t_63.p(), &raw const entry_constexpr_type);
+                            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_63.p(), &raw const entry_constexpr_type);
                             t_63.live()
                         }),
                         {
@@ -4859,13 +4904,13 @@ pub unsafe fn MakeEnumDeclaration(
             }
         }
         {
-            rt::temp!(t_69, string);
+            rt::temp!(t_69, basic_string<i8>);
             rt::temp!(t_70, vector_Declaration_ptr);
             vector_Declaration_ptr::__Cr_push_back_T_208ff(
                 &raw mut result,
                 MakeNode_f048(
                     {
-                        string::__Cr_ctor_string_ref_366d5(t_69.p(), name);
+                        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_69.p(), name);
                         t_69.live()
                     },
                     {
@@ -5148,18 +5193,18 @@ pub unsafe fn MakeVarDeclarationStatement(
     let kind: *mut Identifier = ParseResultIterator::NextAs_Identifier_ptr(child_results);
     let const_qualified: bool = op_eq_i8_char_traits_i8_allocator_i8(&raw const (*kind).value, c"const".as_ptr());
     let name: *mut Identifier = ParseResultIterator::NextAs_Identifier_ptr(child_results);
-    if !IsLowerCamelCase(string::to_string_view(&raw const (*name).value)) {
+    if !IsLowerCamelCase(<basic_string<i8>>::to_string_view(&raw const (*name).value)) {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
             NamingConventionError(
                 {
-                    string::ctor_0(t_1.p(), c"Variable".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"Variable".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 name,
                 {
-                    string::ctor_0(t_2.p(), c"lowerCamelCase".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"lowerCamelCase".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
             );
@@ -5337,18 +5382,18 @@ pub unsafe fn MakeLabelBlock(
     child_results: *mut ParseResultIterator,
 ) {
     let label: *mut Identifier = ParseResultIterator::NextAs_Identifier_ptr(child_results);
-    if !IsUpperCamelCase(string::to_string_view(&raw const (*label).value)) {
+    if !IsUpperCamelCase(<basic_string<i8>>::to_string_view(&raw const (*label).value)) {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
             NamingConventionError(
                 {
-                    string::ctor_0(t_1.p(), c"Label".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"Label".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 label,
                 {
-                    string::ctor_0(t_2.p(), c"UpperCamelCase".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"UpperCamelCase".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
             );
@@ -5388,18 +5433,18 @@ pub unsafe fn MakeCatchBlock(
     for variable in
         rt::each(vector_string::begin(&raw mut parameter_names).__i_, vector_string::end(&raw mut parameter_names).__i_)
     {
-        if !IsLowerCamelCase(string::to_string_view(variable)) {
+        if !IsLowerCamelCase(<basic_string<i8>>::to_string_view(variable)) {
             {
-                rt::temp!(t_1, string);
-                rt::temp!(t_2, string);
+                rt::temp!(t_1, basic_string<i8>);
+                rt::temp!(t_2, basic_string<i8>);
                 NamingConventionError_string_ref(
                     {
-                        string::ctor_0(t_1.p(), c"Exception".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_1.p(), c"Exception".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_1.live()
                     },
                     variable,
                     {
-                        string::ctor_0(t_2.p(), c"lowerCamelCase".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_2.p(), c"lowerCamelCase".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_2.live()
                     },
                     *ContextualVariable::<CurrentSourcePosition, SourcePosition>::base_Get_1eb56(),
@@ -5417,11 +5462,14 @@ pub unsafe fn MakeCatchBlock(
     ParameterList::ctor(parameters);
     let _parameters = rt::guard(parameters);
     {
-        rt::temp!(t_3, string);
+        rt::temp!(t_3, basic_string<i8>);
         __Cr_vector_Identifier_ptr_91199::__Cr_push_back_T_208ff(
             &raw mut (*parameters).names,
             MakeNode_Identifier_string({
-                string::__Cr_ctor_string_ref_366d5(t_3.p(), vector_string::op_index(&raw mut parameter_names, 0));
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
+                    t_3.p(),
+                    vector_string::op_index(&raw mut parameter_names, 0),
+                );
                 t_3.live()
             }),
         );
@@ -5435,11 +5483,14 @@ pub unsafe fn MakeCatchBlock(
         ) as *mut TypeExpression,
     );
     {
-        rt::temp!(t_4, string);
+        rt::temp!(t_4, basic_string<i8>);
         __Cr_vector_Identifier_ptr_91199::__Cr_push_back_T_208ff(
             &raw mut (*parameters).names,
             MakeNode_Identifier_string({
-                string::__Cr_ctor_string_ref_366d5(t_4.p(), vector_string::op_index(&raw mut parameter_names, 1));
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
+                    t_4.p(),
+                    vector_string::op_index(&raw mut parameter_names, 1),
+                );
                 t_4.live()
             }),
         );
@@ -5503,13 +5554,13 @@ pub unsafe fn MakeIdentifier(
     ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
     child_results: *mut ParseResultIterator,
 ) {
-    let mut name = rt::room!(string);
+    let mut name = rt::room!(basic_string<i8>);
     ParseResultIterator::NextAs_string(&raw mut name, child_results);
     let _name = rt::guard(&raw mut name);
     let result: *mut Identifier = {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MakeNode_Identifier_string({
-            string::__Cr_ctor_string_ref_c350e(t_1.p(), &raw mut name);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_1.p(), &raw mut name);
             t_1.live()
         })
     };
@@ -5525,7 +5576,7 @@ pub unsafe fn MakeIdentifierFromMatchedInput(
     child_results: *mut ParseResultIterator,
 ) {
     *ret = {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::temp!(t_2, ParseResult);
         __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref({
             *t_2.p() = ParseResult::new_Identifier_ptr(MakeNode_Identifier_string({
@@ -5541,10 +5592,13 @@ pub unsafe fn MakeRightShiftIdentifier(
     ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
     child_results: *mut ParseResultIterator,
 ) {
-    let mut str_ = rt::room!(string);
+    let mut str_ = rt::room!(basic_string<i8>);
     MatchedInput::ToString(&raw mut str_, ParseResultIterator::matched_input(child_results));
     let _str = rt::guard(&raw mut str_);
-    for character in rt::values(string::__Cr_begin_97e26(&raw mut str_).__i_, string::end(&raw mut str_).__i_) {
+    for character in rt::values(
+        <basic_string<i8>>::__Cr_begin_97e26(&raw mut str_).__i_,
+        <basic_string<i8>>::end(&raw mut str_).__i_,
+    ) {
         if character as u8 != b'>' {
             {
                 ReportError::<53>(c"right-shift operators may not contain any whitespace".as_ptr() as *const [i8; 53]);
@@ -5553,11 +5607,11 @@ pub unsafe fn MakeRightShiftIdentifier(
         }
     }
     *ret = {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::temp!(t_2, ParseResult);
         __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref({
             *t_2.p() = ParseResult::new_Identifier_ptr(MakeNode_Identifier_string({
-                string::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const str_);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const str_);
                 t_1.live()
             }));
             t_2.live()
@@ -5575,12 +5629,14 @@ pub unsafe fn MakeNamespaceQualification(
     let _namespace_qualification = rt::guard(&raw mut namespace_qualification);
     if global_namespace {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             vector_string::__Cr_insert___wrap_iter_const_string_ptr_string_ref_4acb0(
                 &raw mut namespace_qualification,
-                __wrap_iter::<*const string>::new_T_56(vector_string::begin(&raw mut namespace_qualification)),
+                __wrap_iter::<*const basic_string<i8>>::new_T_56(vector_string::begin(
+                    &raw mut namespace_qualification,
+                )),
                 {
-                    string::ctor_0(t_1.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
             );
@@ -5700,19 +5756,16 @@ pub unsafe fn MakeAssignmentExpression(
     child_results: *mut ParseResultIterator,
 ) {
     let location: *mut Expression = ParseResultIterator::NextAs_Expression_ptr(child_results);
-    let mut op = rt::room!(__Cr_optional_695cf<string, __optional_move_base_string_0>);
+    let mut op = rt::room!(optional_string);
     ParseResultIterator::NextAs_optional_string(&raw mut op, child_results);
     let _op = rt::guard(&raw mut op);
     let value: *mut Expression = ParseResultIterator::NextAs_Expression_ptr(child_results);
     let result: *mut Expression = {
-        rt::temp!(t_1, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+        rt::temp!(t_1, optional_string);
         MakeNode_7ce7(
             location,
             {
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_aba3b(
-                    t_1.p(),
-                    &raw mut op,
-                );
+                optional_string::__Cr_ctor_optional_string_ref_aba3b(t_1.p(), &raw mut op);
                 t_1.live()
             },
             value,
@@ -5755,13 +5808,13 @@ pub unsafe fn MakeStringLiteralExpression(
     ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
     child_results: *mut ParseResultIterator,
 ) {
-    let mut literal = rt::room!(string);
+    let mut literal = rt::room!(basic_string<i8>);
     ParseResultIterator::NextAs_string(&raw mut literal, child_results);
     let _literal = rt::guard(&raw mut literal);
     let result: *mut Expression = {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MakeNode_StringLiteralExpression_string({
-            string::__Cr_ctor_string_ref_c350e(t_1.p(), &raw mut literal);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_1.p(), &raw mut literal);
             t_1.live()
         }) as *mut Expression
     };
@@ -5848,18 +5901,18 @@ pub unsafe fn MakeLabelAndTypes(
     child_results: *mut ParseResultIterator,
 ) {
     let name: *mut Identifier = ParseResultIterator::NextAs_Identifier_ptr(child_results);
-    if !IsUpperCamelCase(string::to_string_view(&raw const (*name).value)) {
+    if !IsUpperCamelCase(<basic_string<i8>>::to_string_view(&raw const (*name).value)) {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
             NamingConventionError(
                 {
-                    string::ctor_0(t_1.p(), c"Label".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"Label".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 name,
                 {
-                    string::ctor_0(t_2.p(), c"UpperCamelCase".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"UpperCamelCase".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
             );
@@ -5902,7 +5955,7 @@ pub unsafe fn MakeEnumEntry(
     rt::local!(annotations, AnnotationSet);
     {
         rt::temp!(t_1, set_string);
-        rt::temp!(t_3, [string; 1]);
+        rt::temp!(t_3, [basic_string<i8>; 1]);
         rt::temp!(t_2, set_string);
         AnnotationSet::ctor(
             annotations,
@@ -5914,15 +5967,19 @@ pub unsafe fn MakeEnumEntry(
             {
                 set_string::__Cr_ctor_initializer_list_string_less_string_ref_de157(
                     t_2.p(),
-                    initializer_list::<string> {
+                    initializer_list::<basic_string<i8>> {
                         __begin_: {
-                            let a_4 = t_3.p() as *mut string;
-                            string::ctor_0(a_4, *ANNOTATION_SAME_ENUM_VALUE_AS.p(), rt::zeroed!(allocator<i8>));
+                            let a_4 = t_3.p() as *mut basic_string<i8>;
+                            <basic_string<i8>>::ctor_0(
+                                a_4,
+                                *ANNOTATION_SAME_ENUM_VALUE_AS.p(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             t_3.live()
-                        } as *const string,
+                        } as *const basic_string<i8>,
                         __size_: 1,
                     },
-                    rt::zeroed!(__Cr_less_755af<string>),
+                    rt::zeroed!(__Cr_less_755af<basic_string<i8>>),
                 );
                 t_2.live()
             },
@@ -5930,11 +5987,11 @@ pub unsafe fn MakeEnumEntry(
     }
     let _annotations = rt::guard(annotations);
     let _conditions = rt::scoped(vector_ConditionalAnnotation::new());
-    let mut alias_entry = rt::room!(__Cr_optional_695cf<string, __optional_move_base_string_0>);
+    let mut alias_entry = rt::room!(optional_string);
     {
-        rt::temp!(t_5, string);
+        rt::temp!(t_5, basic_string<i8>);
         AnnotationSet::GetStringParam(&raw mut alias_entry, annotations, {
-            string::ctor_0(t_5.p(), *ANNOTATION_SAME_ENUM_VALUE_AS.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_5.p(), *ANNOTATION_SAME_ENUM_VALUE_AS.p(), rt::zeroed!(allocator<i8>));
             t_5.live()
         });
     }
@@ -5950,7 +6007,7 @@ pub unsafe fn MakeEnumEntry(
                 let v_7 = t_6.p();
                 (*v_7).name = name;
                 (*v_7).type_ = type_;
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_c1eb7(
+                optional_string::__Cr_ctor_optional_string_ref_c1eb7(
                     &raw mut (*v_7).alias_entry,
                     &raw const alias_entry,
                 );
@@ -6031,9 +6088,9 @@ pub unsafe fn MakeClassField(
 ) {
     rt::local!(annotations, AnnotationSet);
     {
-        rt::temp!(t_2, [string; 5]);
+        rt::temp!(t_2, [basic_string<i8>; 5]);
         rt::temp!(t_1, set_string);
-        rt::temp!(t_5, [string; 2]);
+        rt::temp!(t_5, [basic_string<i8>; 2]);
         rt::temp!(t_4, set_string);
         AnnotationSet::ctor(
             annotations,
@@ -6041,60 +6098,68 @@ pub unsafe fn MakeClassField(
             {
                 set_string::__Cr_ctor_initializer_list_string_less_string_ref_de157(
                     t_1.p(),
-                    initializer_list::<string> {
+                    initializer_list::<basic_string<i8>> {
                         __begin_: {
                             {
-                                let a_3 = t_2.p() as *mut string;
-                                string::ctor_0(a_3, *ANNOTATION_CPP_RELAXED_STORE.p(), rt::zeroed!(allocator<i8>));
+                                let a_3 = t_2.p() as *mut basic_string<i8>;
+                                <basic_string<i8>>::ctor_0(
+                                    a_3,
+                                    *ANNOTATION_CPP_RELAXED_STORE.p(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
 
-                                string::ctor_0(
+                                <basic_string<i8>>::ctor_0(
                                     a_3.add(1),
                                     *ANNOTATION_CPP_RELAXED_LOAD.p(),
                                     rt::zeroed!(allocator<i8>),
                                 );
 
-                                string::ctor_0(
+                                <basic_string<i8>>::ctor_0(
                                     a_3.add(2),
                                     *ANNOTATION_CPP_RELEASE_STORE.p(),
                                     rt::zeroed!(allocator<i8>),
                                 );
 
-                                string::ctor_0(
+                                <basic_string<i8>>::ctor_0(
                                     a_3.add(3),
                                     *ANNOTATION_CPP_ACQUIRE_LOAD.p(),
                                     rt::zeroed!(allocator<i8>),
                                 );
 
-                                string::ctor_0(
+                                <basic_string<i8>>::ctor_0(
                                     a_3.add(4),
                                     *ANNOTATION_CUSTOM_WEAK_MARKING.p(),
                                     rt::zeroed!(allocator<i8>),
                                 );
                             }
                             t_2.live()
-                        } as *const string,
+                        } as *const basic_string<i8>,
                         __size_: 5,
                     },
-                    rt::zeroed!(__Cr_less_755af<string>),
+                    rt::zeroed!(__Cr_less_755af<basic_string<i8>>),
                 );
                 t_1.live()
             },
             {
                 set_string::__Cr_ctor_initializer_list_string_less_string_ref_de157(
                     t_4.p(),
-                    initializer_list::<string> {
+                    initializer_list::<basic_string<i8>> {
                         __begin_: {
                             {
-                                let a_6 = t_5.p() as *mut string;
-                                string::ctor_0(a_6, *ANNOTATION_IF.p(), rt::zeroed!(allocator<i8>));
+                                let a_6 = t_5.p() as *mut basic_string<i8>;
+                                <basic_string<i8>>::ctor_0(a_6, *ANNOTATION_IF.p(), rt::zeroed!(allocator<i8>));
 
-                                string::ctor_0(a_6.add(1), *ANNOTATION_IFNOT.p(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(
+                                    a_6.add(1),
+                                    *ANNOTATION_IFNOT.p(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
                             }
                             t_5.live()
-                        } as *const string,
+                        } as *const basic_string<i8>,
                         __size_: 2,
                     },
-                    rt::zeroed!(__Cr_less_755af<string>),
+                    rt::zeroed!(__Cr_less_755af<basic_string<i8>>),
                 );
                 t_4.live()
             },
@@ -6103,17 +6168,17 @@ pub unsafe fn MakeClassField(
     let _annotations = rt::guard(annotations);
     let mut synchronization = field_synchronization::kNone;
     if {
-        rt::temp!(t_7, string);
+        rt::temp!(t_7, basic_string<i8>);
         AnnotationSet::Contains(annotations, {
-            string::ctor_0(t_7.p(), *ANNOTATION_CPP_RELEASE_STORE.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_7.p(), *ANNOTATION_CPP_RELEASE_STORE.p(), rt::zeroed!(allocator<i8>));
             t_7.live()
         })
     } {
         synchronization = field_synchronization::kAcquireRelease;
     } else if {
-        rt::temp!(t_8, string);
+        rt::temp!(t_8, basic_string<i8>);
         AnnotationSet::Contains(annotations, {
-            string::ctor_0(t_8.p(), *ANNOTATION_CPP_RELAXED_STORE.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_8.p(), *ANNOTATION_CPP_RELAXED_STORE.p(), rt::zeroed!(allocator<i8>));
             t_8.live()
         })
     } {
@@ -6121,17 +6186,17 @@ pub unsafe fn MakeClassField(
     }
     let mut read_synchronization = field_synchronization::kNone;
     if {
-        rt::temp!(t_9, string);
+        rt::temp!(t_9, basic_string<i8>);
         AnnotationSet::Contains(annotations, {
-            string::ctor_0(t_9.p(), *ANNOTATION_CPP_ACQUIRE_LOAD.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_9.p(), *ANNOTATION_CPP_ACQUIRE_LOAD.p(), rt::zeroed!(allocator<i8>));
             t_9.live()
         })
     } {
         read_synchronization = field_synchronization::kAcquireRelease;
     } else if {
-        rt::temp!(t_10, string);
+        rt::temp!(t_10, basic_string<i8>);
         AnnotationSet::Contains(annotations, {
-            string::ctor_0(t_10.p(), *ANNOTATION_CPP_RELAXED_LOAD.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_10.p(), *ANNOTATION_CPP_RELAXED_LOAD.p(), rt::zeroed!(allocator<i8>));
             t_10.live()
         })
     } {
@@ -6149,20 +6214,20 @@ pub unsafe fn MakeClassField(
     }
     let mut conditions: vector_ConditionalAnnotation = vector_ConditionalAnnotation::new();
     let _conditions = rt::guard(&raw mut conditions);
-    let mut if_condition = rt::room!(__Cr_optional_695cf<string, __optional_move_base_string_0>);
+    let mut if_condition = rt::room!(optional_string);
     {
-        rt::temp!(t_12, string);
+        rt::temp!(t_12, basic_string<i8>);
         AnnotationSet::GetStringParam(&raw mut if_condition, annotations, {
-            string::ctor_0(t_12.p(), *ANNOTATION_IF.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_12.p(), *ANNOTATION_IF.p(), rt::zeroed!(allocator<i8>));
             t_12.live()
         });
     }
     let _if_condition = rt::guard(&raw mut if_condition);
-    let mut ifnot_condition = rt::room!(__Cr_optional_695cf<string, __optional_move_base_string_0>);
+    let mut ifnot_condition = rt::room!(optional_string);
     {
-        rt::temp!(t_13, string);
+        rt::temp!(t_13, basic_string<i8>);
         AnnotationSet::GetStringParam(&raw mut ifnot_condition, annotations, {
-            string::ctor_0(t_13.p(), *ANNOTATION_IFNOT.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_13.p(), *ANNOTATION_IFNOT.p(), rt::zeroed!(allocator<i8>));
             t_13.live()
         });
     }
@@ -6172,11 +6237,9 @@ pub unsafe fn MakeClassField(
             rt::temp!(t_14, ConditionalAnnotation);
             vector_ConditionalAnnotation::push_back_ConditionalAnnotation_ref(&raw mut conditions, {
                 let v_15 = t_14.p();
-                string::__Cr_ctor_string_ref_366d5(
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
                     &raw mut (*v_15).condition,
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_6c06b(
-                        &raw mut if_condition,
-                    ),
+                    optional_string::__Cr_op_deref_6c06b(&raw mut if_condition),
                 );
                 (*v_15).type_ = conditional_annotation_type::kPositive;
                 t_14.live()
@@ -6188,11 +6251,9 @@ pub unsafe fn MakeClassField(
             rt::temp!(t_16, ConditionalAnnotation);
             vector_ConditionalAnnotation::push_back_ConditionalAnnotation_ref(&raw mut conditions, {
                 let v_17 = t_16.p();
-                string::__Cr_ctor_string_ref_366d5(
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
                     &raw mut (*v_17).condition,
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_6c06b(
-                        &raw mut ifnot_condition,
-                    ),
+                    optional_string::__Cr_op_deref_6c06b(&raw mut ifnot_condition),
                 );
                 (*v_17).type_ = conditional_annotation_type::kNegative;
                 t_16.live()
@@ -6200,9 +6261,9 @@ pub unsafe fn MakeClassField(
         }
     }
     let mut custom_weak_marking: bool = {
-        rt::temp!(t_18, string);
+        rt::temp!(t_18, basic_string<i8>);
         AnnotationSet::Contains(annotations, {
-            string::ctor_0(t_18.p(), *ANNOTATION_CUSTOM_WEAK_MARKING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_18.p(), *ANNOTATION_CUSTOM_WEAK_MARKING.p(), rt::zeroed!(allocator<i8>));
             t_18.live()
         })
     };
@@ -6416,14 +6477,14 @@ pub unsafe fn ExtractAssignmentOperator(
     child_results: *mut ParseResultIterator,
 ) {
     let op: *mut Identifier = ParseResultIterator::NextAs_Identifier_ptr(child_results);
-    rt::local!(result, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+    rt::local!(result, optional_string);
     {
-        rt::temp!(t_1, string);
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_f6363(result, {
-            string::ctor___wrap_iter_i8_ptr_0(
+        rt::temp!(t_1, basic_string<i8>);
+        optional_string::__Cr_ctor_string_ref_389_f6363(result, {
+            <basic_string<i8>>::ctor___wrap_iter_i8_ptr_0(
                 t_1.p(),
-                string::__Cr_begin_97e26(&raw mut (*op).value),
-                string::end(&raw mut (*op).value).__Cr_op_sub_isize_const_d33c5(1),
+                <basic_string<i8>>::__Cr_begin_97e26(&raw mut (*op).value),
+                <basic_string<i8>>::end(&raw mut (*op).value).__Cr_op_sub_isize_const_d33c5(1),
                 rt::zeroed!(allocator<i8>),
             );
             t_1.live()
@@ -6431,14 +6492,11 @@ pub unsafe fn ExtractAssignmentOperator(
     }
     let _result = rt::guard(result);
     *ret = {
-        rt::temp!(t_2, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+        rt::temp!(t_2, optional_string);
         rt::temp!(t_3, ParseResult);
         __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref({
             *t_3.p() = ParseResult::new_optional_string({
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_aba3b(
-                    t_2.p(),
-                    result,
-                );
+                optional_string::__Cr_ctor_optional_string_ref_aba3b(t_2.p(), result);
                 t_2.live()
             });
             t_3.live()
@@ -7798,10 +7856,10 @@ impl TorqueGrammar {
         {
             let mut t_6 = rt::room!([*mut Symbol; 1]);
             rt::temp!(t_1, vector_Symbol_ptr);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             let mut t_7 = rt::room!([*mut Symbol; 1]);
             rt::temp!(t_2, vector_Symbol_ptr);
-            rt::temp!(t_5, string);
+            rt::temp!(t_5, basic_string<i8>);
             let mut t_8 = rt::room!([*mut Symbol; 1]);
             rt::temp!(t_4, vector_Symbol_ptr);
             rt::temp!(t_9, [Rule; 3]);
@@ -7837,7 +7895,7 @@ impl TorqueGrammar {
                                         initializer_list::<*mut Symbol> {
                                             __begin_: {
                                                 t_7 = [Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(
+                                                    <basic_string<i8>>::ctor_0(
                                                         t_3.p(),
                                                         c"runtime".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
@@ -7861,7 +7919,7 @@ impl TorqueGrammar {
                                         initializer_list::<*mut Symbol> {
                                             __begin_: {
                                                 t_8 = [Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(
+                                                    <basic_string<i8>>::ctor_0(
                                                         t_5.p(),
                                                         c"type".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
@@ -8273,8 +8331,8 @@ impl TorqueGrammar {
         }
 
         {
-            rt::temp!(t_46, string);
-            rt::temp!(t_47, string);
+            rt::temp!(t_46, basic_string<i8>);
+            rt::temp!(t_47, basic_string<i8>);
             let mut t_48 = rt::room!([*mut Symbol; 3]);
             rt::temp!(t_45, vector_Symbol_ptr);
             rt::temp!(t_49, [Rule; 1]);
@@ -8290,12 +8348,20 @@ impl TorqueGrammar {
                                         __begin_: {
                                             t_48 = [
                                                 Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(t_46.p(), c"(".as_ptr(), rt::zeroed!(allocator<i8>));
+                                                    <basic_string<i8>>::ctor_0(
+                                                        t_46.p(),
+                                                        c"(".as_ptr(),
+                                                        rt::zeroed!(allocator<i8>),
+                                                    );
                                                     t_46.live()
                                                 }),
                                                 &raw mut (*this).annotationParameter,
                                                 Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(t_47.p(), c")".as_ptr(), rt::zeroed!(allocator<i8>));
+                                                    <basic_string<i8>>::ctor_0(
+                                                        t_47.p(),
+                                                        c")".as_ptr(),
+                                                        rt::zeroed!(allocator<i8>),
+                                                    );
                                                     t_47.live()
                                                 }),
                                             ];
@@ -8358,8 +8424,8 @@ impl TorqueGrammar {
             __Cr_optional_15d95::<*mut Symbol>::__Cr_new_192e9(),
         );
         {
-            rt::temp!(t_54, string);
-            rt::temp!(t_56, string);
+            rt::temp!(t_54, basic_string<i8>);
+            rt::temp!(t_56, basic_string<i8>);
             let mut t_57 = rt::room!([*mut Symbol; 2]);
             rt::temp!(t_55, vector_Symbol_ptr);
             let mut t_58 = rt::room!([*mut Symbol; 2]);
@@ -8379,7 +8445,7 @@ impl TorqueGrammar {
                                                 Grammar::CheckIf(
                                                     this as *mut Grammar,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_54.p(),
                                                             c"::".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -8397,7 +8463,7 @@ impl TorqueGrammar {
                                                                     t_57 = [
                                                                         &raw mut (*this).identifier,
                                                                         Grammar::Token(this as *mut Grammar, {
-                                                                            string::ctor_0(
+                                                                            <basic_string<i8>>::ctor_0(
                                                                                 t_56.p(),
                                                                                 c"::".as_ptr(),
                                                                                 rt::zeroed!(allocator<i8>),
@@ -8433,32 +8499,32 @@ impl TorqueGrammar {
         }
 
         (*this).typeList = {
-            rt::temp!(t_60, string);
+            rt::temp!(t_60, basic_string<i8>);
             Grammar::List_TypeExpression_ptr(
                 this as *mut Grammar,
                 &raw mut (*this).type_,
                 __Cr_optional_15d95::<*mut Symbol>::__Cr_new_T_389_124fd(Grammar::Token(this as *mut Grammar, {
-                    string::ctor_0(t_60.p(), c",".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_60.p(), c",".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_60.live()
                 })),
             )
         };
         {
-            rt::temp!(t_64, string);
-            rt::temp!(t_65, string);
+            rt::temp!(t_64, basic_string<i8>);
+            rt::temp!(t_65, basic_string<i8>);
             let mut t_76 = rt::room!([*mut Symbol; 3]);
             rt::temp!(t_63, vector_Symbol_ptr);
-            rt::temp!(t_67, string);
+            rt::temp!(t_67, basic_string<i8>);
             let mut t_77 = rt::room!([*mut Symbol; 4]);
             rt::temp!(t_66, vector_Symbol_ptr);
-            rt::temp!(t_69, string);
-            rt::temp!(t_70, string);
-            rt::temp!(t_71, string);
-            rt::temp!(t_72, string);
+            rt::temp!(t_69, basic_string<i8>);
+            rt::temp!(t_70, basic_string<i8>);
+            rt::temp!(t_71, basic_string<i8>);
+            rt::temp!(t_72, basic_string<i8>);
             let mut t_78 = rt::room!([*mut Symbol; 6]);
             rt::temp!(t_68, vector_Symbol_ptr);
-            rt::temp!(t_74, string);
-            rt::temp!(t_75, string);
+            rt::temp!(t_74, basic_string<i8>);
+            rt::temp!(t_75, basic_string<i8>);
             let mut t_79 = rt::room!([*mut Symbol; 3]);
             rt::temp!(t_73, vector_Symbol_ptr);
             rt::temp!(t_61, [Rule; 4]);
@@ -8476,7 +8542,7 @@ impl TorqueGrammar {
                                             __begin_: {
                                                 t_76 = [
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_64.p(),
                                                             c"(".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -8485,7 +8551,7 @@ impl TorqueGrammar {
                                                     }),
                                                     &raw mut (*this).type_,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_65.p(),
                                                             c")".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -8515,7 +8581,7 @@ impl TorqueGrammar {
                                                     Grammar::CheckIf(
                                                         this as *mut Grammar,
                                                         Grammar::Token(this as *mut Grammar, {
-                                                            string::ctor_0(
+                                                            <basic_string<i8>>::ctor_0(
                                                                 t_67.p(),
                                                                 c"constexpr".as_ptr(),
                                                                 rt::zeroed!(allocator<i8>),
@@ -8548,7 +8614,7 @@ impl TorqueGrammar {
                                             __begin_: {
                                                 t_78 = [
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_69.p(),
                                                             c"builtin".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -8556,7 +8622,7 @@ impl TorqueGrammar {
                                                         t_69.live()
                                                     }),
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_70.p(),
                                                             c"(".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -8565,7 +8631,7 @@ impl TorqueGrammar {
                                                     }),
                                                     (*this).typeList,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_71.p(),
                                                             c")".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -8573,7 +8639,7 @@ impl TorqueGrammar {
                                                         t_71.live()
                                                     }),
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_72.p(),
                                                             c"=>".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -8603,7 +8669,7 @@ impl TorqueGrammar {
                                                     Grammar::CheckIf(
                                                         this as *mut Grammar,
                                                         Grammar::Token(this as *mut Grammar, {
-                                                            string::ctor_0(
+                                                            <basic_string<i8>>::ctor_0(
                                                                 t_74.p(),
                                                                 c"const".as_ptr(),
                                                                 rt::zeroed!(allocator<i8>),
@@ -8612,7 +8678,7 @@ impl TorqueGrammar {
                                                         }),
                                                     ),
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_75.p(),
                                                             c"&".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -8642,7 +8708,7 @@ impl TorqueGrammar {
         {
             let mut t_83 = rt::room!([*mut Symbol; 1]);
             rt::temp!(t_80, vector_Symbol_ptr);
-            rt::temp!(t_82, string);
+            rt::temp!(t_82, basic_string<i8>);
             let mut t_84 = rt::room!([*mut Symbol; 3]);
             rt::temp!(t_81, vector_Symbol_ptr);
             rt::temp!(t_85, [Rule; 2]);
@@ -8677,7 +8743,7 @@ impl TorqueGrammar {
                                                 t_84 = [
                                                     &raw mut (*this).type_,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_82.p(),
                                                             c"|".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -8705,9 +8771,9 @@ impl TorqueGrammar {
         }
 
         {
-            rt::temp!(t_87, string);
-            rt::temp!(t_88, string);
-            rt::temp!(t_90, string);
+            rt::temp!(t_87, basic_string<i8>);
+            rt::temp!(t_88, basic_string<i8>);
+            rt::temp!(t_90, basic_string<i8>);
             let mut t_91 = rt::room!([*mut Symbol; 2]);
             rt::temp!(t_89, vector_Symbol_ptr);
             let mut t_92 = rt::room!([*mut Symbol; 4]);
@@ -8726,11 +8792,15 @@ impl TorqueGrammar {
                                             t_92 = [
                                                 &raw mut (*this).name,
                                                 Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(t_87.p(), c":".as_ptr(), rt::zeroed!(allocator<i8>));
+                                                    <basic_string<i8>>::ctor_0(
+                                                        t_87.p(),
+                                                        c":".as_ptr(),
+                                                        rt::zeroed!(allocator<i8>),
+                                                    );
                                                     t_87.live()
                                                 }),
                                                 Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(
+                                                    <basic_string<i8>>::ctor_0(
                                                         t_88.p(),
                                                         c"type".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
@@ -8746,7 +8816,7 @@ impl TorqueGrammar {
                                                                 __begin_: {
                                                                     t_91 = [
                                                                         Grammar::Token(this as *mut Grammar, {
-                                                                            string::ctor_0(
+                                                                            <basic_string<i8>>::ctor_0(
                                                                                 t_90.p(),
                                                                                 c"extends".as_ptr(),
                                                                                 rt::zeroed!(allocator<i8>),
@@ -8782,9 +8852,9 @@ impl TorqueGrammar {
         }
 
         {
-            rt::temp!(t_95, string);
-            rt::temp!(t_96, string);
-            rt::temp!(t_97, string);
+            rt::temp!(t_95, basic_string<i8>);
+            rt::temp!(t_96, basic_string<i8>);
+            rt::temp!(t_97, basic_string<i8>);
             let mut t_98 = rt::room!([*mut Symbol; 3]);
             rt::temp!(t_94, vector_Symbol_ptr);
             rt::temp!(t_99, [Rule; 1]);
@@ -8800,7 +8870,11 @@ impl TorqueGrammar {
                                         __begin_: {
                                             t_98 = [
                                                 Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(t_95.p(), c"<".as_ptr(), rt::zeroed!(allocator<i8>));
+                                                    <basic_string<i8>>::ctor_0(
+                                                        t_95.p(),
+                                                        c"<".as_ptr(),
+                                                        rt::zeroed!(allocator<i8>),
+                                                    );
                                                     t_95.live()
                                                 }),
                                                 Grammar::List_GenericParameter(
@@ -8808,7 +8882,7 @@ impl TorqueGrammar {
                                                     &raw mut (*this).genericParameter,
                                                     __Cr_optional_15d95::<*mut Symbol>::__Cr_new_T_389_124fd(
                                                         Grammar::Token(this as *mut Grammar, {
-                                                            string::ctor_0(
+                                                            <basic_string<i8>>::ctor_0(
                                                                 t_96.p(),
                                                                 c",".as_ptr(),
                                                                 rt::zeroed!(allocator<i8>),
@@ -8818,7 +8892,11 @@ impl TorqueGrammar {
                                                     ),
                                                 ),
                                                 Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(t_97.p(), c">".as_ptr(), rt::zeroed!(allocator<i8>));
+                                                    <basic_string<i8>>::ctor_0(
+                                                        t_97.p(),
+                                                        c">".as_ptr(),
+                                                        rt::zeroed!(allocator<i8>),
+                                                    );
                                                     t_97.live()
                                                 }),
                                             ];
@@ -8839,8 +8917,8 @@ impl TorqueGrammar {
         }
 
         {
-            rt::temp!(t_101, string);
-            rt::temp!(t_102, string);
+            rt::temp!(t_101, basic_string<i8>);
+            rt::temp!(t_102, basic_string<i8>);
             let mut t_103 = rt::room!([*mut Symbol; 3]);
             rt::temp!(t_100, vector_Symbol_ptr);
             rt::temp!(t_104, [Rule; 1]);
@@ -8856,7 +8934,7 @@ impl TorqueGrammar {
                                         __begin_: {
                                             t_103 = [
                                                 Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(
+                                                    <basic_string<i8>>::ctor_0(
                                                         t_101.p(),
                                                         c"<".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
@@ -8865,7 +8943,7 @@ impl TorqueGrammar {
                                                 }),
                                                 (*this).typeList,
                                                 Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(
+                                                    <basic_string<i8>>::ctor_0(
                                                         t_102.p(),
                                                         c">".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
@@ -8892,11 +8970,11 @@ impl TorqueGrammar {
         (*this).optionalGenericParameters =
             Grammar::Optional_vector_TypeExpression_ptr(this as *mut Grammar, &raw mut (*this).genericParameters);
         {
-            rt::temp!(t_106, string);
-            rt::temp!(t_108, [string; 2]);
+            rt::temp!(t_106, basic_string<i8>);
+            rt::temp!(t_108, [basic_string<i8>; 2]);
             rt::temp!(t_107, vector_string);
-            rt::temp!(t_110, string);
-            rt::temp!(t_111, string);
+            rt::temp!(t_110, basic_string<i8>);
+            rt::temp!(t_111, basic_string<i8>);
             let mut t_112 = rt::room!([*mut Symbol; 4]);
             rt::temp!(t_105, vector_Symbol_ptr);
             rt::temp!(t_113, [Rule; 1]);
@@ -8912,7 +8990,7 @@ impl TorqueGrammar {
                                         __begin_: {
                                             t_112 = [
                                                 Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(
+                                                    <basic_string<i8>>::ctor_0(
                                                         t_106.p(),
                                                         c"(".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
@@ -8922,17 +9000,17 @@ impl TorqueGrammar {
                                                 Self::OneOf(this, {
                                                     vector_string::__Cr_ctor_initializer_list_string_bb016(
                                                         t_107.p(),
-                                                        initializer_list::<string> {
+                                                        initializer_list::<basic_string<i8>> {
                                                             __begin_: {
                                                                 {
-                                                                    let a_109 = t_108.p() as *mut string;
-                                                                    string::ctor_0(
+                                                                    let a_109 = t_108.p() as *mut basic_string<i8>;
+                                                                    <basic_string<i8>>::ctor_0(
                                                                         a_109,
                                                                         c"implicit".as_ptr(),
                                                                         rt::zeroed!(allocator<i8>),
                                                                     );
 
-                                                                    string::ctor_0(
+                                                                    <basic_string<i8>>::ctor_0(
                                                                         a_109.add(1),
                                                                         c"js-implicit".as_ptr(),
                                                                         rt::zeroed!(allocator<i8>),
@@ -8940,7 +9018,7 @@ impl TorqueGrammar {
                                                                 }
                                                                 t_108.live()
                                                             }
-                                                                as *const string,
+                                                                as *const basic_string<i8>,
                                                             __size_: 2,
                                                         },
                                                     );
@@ -8951,7 +9029,7 @@ impl TorqueGrammar {
                                                     &raw mut (*this).nameAndType,
                                                     __Cr_optional_15d95::<*mut Symbol>::__Cr_new_T_389_124fd(
                                                         Grammar::Token(this as *mut Grammar, {
-                                                            string::ctor_0(
+                                                            <basic_string<i8>>::ctor_0(
                                                                 t_110.p(),
                                                                 c",".as_ptr(),
                                                                 rt::zeroed!(allocator<i8>),
@@ -8961,7 +9039,7 @@ impl TorqueGrammar {
                                                     ),
                                                 ),
                                                 Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(
+                                                    <basic_string<i8>>::ctor_0(
                                                         t_111.p(),
                                                         c")".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
@@ -8988,16 +9066,16 @@ impl TorqueGrammar {
         (*this).optionalImplicitParameterList =
             Grammar::Optional_ImplicitParameters(this as *mut Grammar, &raw mut (*this).implicitParameterList);
         {
-            rt::temp!(t_115, string);
-            rt::temp!(t_117, string);
+            rt::temp!(t_115, basic_string<i8>);
+            rt::temp!(t_117, basic_string<i8>);
             let mut t_123 = rt::room!([*mut Symbol; 2]);
             rt::temp!(t_116, vector_Symbol_ptr);
-            rt::temp!(t_118, string);
-            rt::temp!(t_119, string);
+            rt::temp!(t_118, basic_string<i8>);
+            rt::temp!(t_119, basic_string<i8>);
             let mut t_124 = rt::room!([*mut Symbol; 5]);
             rt::temp!(t_114, vector_Symbol_ptr);
-            rt::temp!(t_121, string);
-            rt::temp!(t_122, string);
+            rt::temp!(t_121, basic_string<i8>);
+            rt::temp!(t_122, basic_string<i8>);
             let mut t_125 = rt::room!([*mut Symbol; 4]);
             rt::temp!(t_120, vector_Symbol_ptr);
             rt::temp!(t_126, [Rule; 2]);
@@ -9015,7 +9093,7 @@ impl TorqueGrammar {
                                                 t_124 = [
                                                     (*this).optionalImplicitParameterList,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_115.p(),
                                                             c"(".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -9032,7 +9110,7 @@ impl TorqueGrammar {
                                                                         t_123 = [
                                                                             &raw mut (*this).type_,
                                                                             Grammar::Token(this as *mut Grammar, {
-                                                                                string::ctor_0(
+                                                                                <basic_string<i8>>::ctor_0(
                                                                                     t_117.p(),
                                                                                     c",".as_ptr(),
                                                                                     rt::zeroed!(allocator<i8>),
@@ -9051,7 +9129,7 @@ impl TorqueGrammar {
                                                         __Cr_optional_15d95::<*mut Symbol>::__Cr_new_192e9(),
                                                     ),
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_118.p(),
                                                             c"...".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -9059,7 +9137,7 @@ impl TorqueGrammar {
                                                         t_118.live()
                                                     }),
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_119.p(),
                                                             c")".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -9086,7 +9164,7 @@ impl TorqueGrammar {
                                                 t_125 = [
                                                     (*this).optionalImplicitParameterList,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_121.p(),
                                                             c"(".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -9095,7 +9173,7 @@ impl TorqueGrammar {
                                                     }),
                                                     (*this).typeList,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_122.p(),
                                                             c")".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -9122,8 +9200,8 @@ impl TorqueGrammar {
         }
 
         {
-            rt::temp!(t_129, string);
-            rt::temp!(t_130, string);
+            rt::temp!(t_129, basic_string<i8>);
+            rt::temp!(t_130, basic_string<i8>);
             let mut t_131 = rt::room!([*mut Symbol; 3]);
             rt::temp!(t_128, vector_Symbol_ptr);
             let mut t_132 = rt::room!([*mut Symbol; 2]);
@@ -9150,7 +9228,7 @@ impl TorqueGrammar {
                                                                 __begin_: {
                                                                     t_131 = [
                                                                         Grammar::Token(this as *mut Grammar, {
-                                                                            string::ctor_0(
+                                                                            <basic_string<i8>>::ctor_0(
                                                                                 t_129.p(),
                                                                                 c"(".as_ptr(),
                                                                                 rt::zeroed!(allocator<i8>),
@@ -9159,7 +9237,7 @@ impl TorqueGrammar {
                                                                         }),
                                                                         (*this).typeList,
                                                                         Grammar::Token(this as *mut Grammar, {
-                                                                            string::ctor_0(
+                                                                            <basic_string<i8>>::ctor_0(
                                                                                 t_130.p(),
                                                                                 c")".as_ptr(),
                                                                                 rt::zeroed!(allocator<i8>),
@@ -9194,7 +9272,7 @@ impl TorqueGrammar {
         }
 
         {
-            rt::temp!(t_135, string);
+            rt::temp!(t_135, basic_string<i8>);
             let mut t_136 = rt::room!([*mut Symbol; 2]);
             rt::temp!(t_134, vector_Symbol_ptr);
             rt::temp!(t_137, vector_Symbol_ptr);
@@ -9212,7 +9290,7 @@ impl TorqueGrammar {
                                             __begin_: {
                                                 t_136 = [
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_135.p(),
                                                             c":".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -9247,8 +9325,8 @@ impl TorqueGrammar {
         }
 
         (*this).optionalLabelList = {
-            rt::temp!(t_140, string);
-            rt::temp!(t_141, string);
+            rt::temp!(t_140, basic_string<i8>);
+            rt::temp!(t_141, basic_string<i8>);
             let mut t_142 = rt::room!([*mut Symbol; 2]);
             rt::temp!(t_139, vector_Symbol_ptr);
             Grammar::TryOrDefault_d8aa(
@@ -9260,7 +9338,11 @@ impl TorqueGrammar {
                             __begin_: {
                                 t_142 = [
                                     Grammar::Token(this as *mut Grammar, {
-                                        string::ctor_0(t_140.p(), c"labels".as_ptr(), rt::zeroed!(allocator<i8>));
+                                        <basic_string<i8>>::ctor_0(
+                                            t_140.p(),
+                                            c"labels".as_ptr(),
+                                            rt::zeroed!(allocator<i8>),
+                                        );
                                         t_140.live()
                                     }),
                                     Grammar::NonemptyList_LabelAndTypes(
@@ -9269,7 +9351,11 @@ impl TorqueGrammar {
                                         __Cr_optional_15d95::<*mut Symbol>::__Cr_new_T_389_124fd(Grammar::Token(
                                             this as *mut Grammar,
                                             {
-                                                string::ctor_0(t_141.p(), c",".as_ptr(), rt::zeroed!(allocator<i8>));
+                                                <basic_string<i8>>::ctor_0(
+                                                    t_141.p(),
+                                                    c",".as_ptr(),
+                                                    rt::zeroed!(allocator<i8>),
+                                                );
                                                 t_141.live()
                                             },
                                         )),
@@ -9285,8 +9371,8 @@ impl TorqueGrammar {
             )
         };
         (*this).optionalOtherwise = {
-            rt::temp!(t_144, string);
-            rt::temp!(t_145, string);
+            rt::temp!(t_144, basic_string<i8>);
+            rt::temp!(t_145, basic_string<i8>);
             let mut t_146 = rt::room!([*mut Symbol; 2]);
             rt::temp!(t_143, vector_Symbol_ptr);
             Grammar::TryOrDefault_4d4b(
@@ -9298,7 +9384,11 @@ impl TorqueGrammar {
                             __begin_: {
                                 t_146 = [
                                     Grammar::Token(this as *mut Grammar, {
-                                        string::ctor_0(t_144.p(), c"otherwise".as_ptr(), rt::zeroed!(allocator<i8>));
+                                        <basic_string<i8>>::ctor_0(
+                                            t_144.p(),
+                                            c"otherwise".as_ptr(),
+                                            rt::zeroed!(allocator<i8>),
+                                        );
                                         t_144.live()
                                     }),
                                     Grammar::NonemptyList_Statement_ptr(
@@ -9307,7 +9397,11 @@ impl TorqueGrammar {
                                         __Cr_optional_15d95::<*mut Symbol>::__Cr_new_T_389_124fd(Grammar::Token(
                                             this as *mut Grammar,
                                             {
-                                                string::ctor_0(t_145.p(), c",".as_ptr(), rt::zeroed!(allocator<i8>));
+                                                <basic_string<i8>>::ctor_0(
+                                                    t_145.p(),
+                                                    c",".as_ptr(),
+                                                    rt::zeroed!(allocator<i8>),
+                                                );
                                                 t_145.live()
                                             },
                                         )),
@@ -9323,7 +9417,7 @@ impl TorqueGrammar {
             )
         };
         {
-            rt::temp!(t_148, string);
+            rt::temp!(t_148, basic_string<i8>);
             let mut t_149 = rt::room!([*mut Symbol; 3]);
             rt::temp!(t_147, vector_Symbol_ptr);
             rt::temp!(t_150, [Rule; 1]);
@@ -9340,7 +9434,7 @@ impl TorqueGrammar {
                                             t_149 = [
                                                 &raw mut (*this).name,
                                                 Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(
+                                                    <basic_string<i8>>::ctor_0(
                                                         t_148.p(),
                                                         c":".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
@@ -9366,8 +9460,8 @@ impl TorqueGrammar {
         }
 
         (*this).optionalArraySpecifier = {
-            rt::temp!(t_152, string);
-            rt::temp!(t_153, string);
+            rt::temp!(t_152, basic_string<i8>);
+            rt::temp!(t_153, basic_string<i8>);
             let mut t_154 = rt::room!([*mut Symbol; 3]);
             rt::temp!(t_151, vector_Symbol_ptr);
             Grammar::Optional_Expression_ptr(
@@ -9379,12 +9473,20 @@ impl TorqueGrammar {
                             __begin_: {
                                 t_154 = [
                                     Grammar::Token(this as *mut Grammar, {
-                                        string::ctor_0(t_152.p(), c"[".as_ptr(), rt::zeroed!(allocator<i8>));
+                                        <basic_string<i8>>::ctor_0(
+                                            t_152.p(),
+                                            c"[".as_ptr(),
+                                            rt::zeroed!(allocator<i8>),
+                                        );
                                         t_152.live()
                                     }),
                                     (*this).expression,
                                     Grammar::Token(this as *mut Grammar, {
-                                        string::ctor_0(t_153.p(), c"]".as_ptr(), rt::zeroed!(allocator<i8>));
+                                        <basic_string<i8>>::ctor_0(
+                                            t_153.p(),
+                                            c"]".as_ptr(),
+                                            rt::zeroed!(allocator<i8>),
+                                        );
                                         t_153.live()
                                     }),
                                 ];
@@ -9398,11 +9500,11 @@ impl TorqueGrammar {
             )
         };
         {
-            rt::temp!(t_156, string);
-            rt::temp!(t_157, string);
-            rt::temp!(t_158, string);
-            rt::temp!(t_159, string);
-            rt::temp!(t_160, string);
+            rt::temp!(t_156, basic_string<i8>);
+            rt::temp!(t_157, basic_string<i8>);
+            rt::temp!(t_158, basic_string<i8>);
+            rt::temp!(t_159, basic_string<i8>);
+            rt::temp!(t_160, basic_string<i8>);
             let mut t_161 = rt::room!([*mut Symbol; 9]);
             rt::temp!(t_155, vector_Symbol_ptr);
             rt::temp!(t_162, [Rule; 1]);
@@ -9421,7 +9523,7 @@ impl TorqueGrammar {
                                                 Grammar::CheckIf(
                                                     this as *mut Grammar,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_156.p(),
                                                             c"weak".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -9432,7 +9534,7 @@ impl TorqueGrammar {
                                                 Grammar::CheckIf(
                                                     this as *mut Grammar,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_157.p(),
                                                             c"const".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -9444,7 +9546,7 @@ impl TorqueGrammar {
                                                 Grammar::CheckIf(
                                                     this as *mut Grammar,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_158.p(),
                                                             c"?".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -9454,7 +9556,7 @@ impl TorqueGrammar {
                                                 ),
                                                 (*this).optionalArraySpecifier,
                                                 Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(
+                                                    <basic_string<i8>>::ctor_0(
                                                         t_159.p(),
                                                         c":".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
@@ -9463,7 +9565,7 @@ impl TorqueGrammar {
                                                 }),
                                                 &raw mut (*this).type_,
                                                 Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(
+                                                    <basic_string<i8>>::ctor_0(
                                                         t_160.p(),
                                                         c";".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
@@ -9488,9 +9590,9 @@ impl TorqueGrammar {
         }
 
         {
-            rt::temp!(t_164, string);
-            rt::temp!(t_165, string);
-            rt::temp!(t_166, string);
+            rt::temp!(t_164, basic_string<i8>);
+            rt::temp!(t_165, basic_string<i8>);
+            rt::temp!(t_166, basic_string<i8>);
             let mut t_167 = rt::room!([*mut Symbol; 5]);
             rt::temp!(t_163, vector_Symbol_ptr);
             rt::temp!(t_168, [Rule; 1]);
@@ -9508,7 +9610,7 @@ impl TorqueGrammar {
                                                 Grammar::CheckIf(
                                                     this as *mut Grammar,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_164.p(),
                                                             c"const".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -9518,7 +9620,7 @@ impl TorqueGrammar {
                                                 ),
                                                 &raw mut (*this).name,
                                                 Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(
+                                                    <basic_string<i8>>::ctor_0(
                                                         t_165.p(),
                                                         c":".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
@@ -9527,7 +9629,7 @@ impl TorqueGrammar {
                                                 }),
                                                 &raw mut (*this).type_,
                                                 Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(
+                                                    <basic_string<i8>>::ctor_0(
                                                         t_166.p(),
                                                         c";".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
@@ -9552,13 +9654,13 @@ impl TorqueGrammar {
         }
 
         {
-            rt::temp!(t_170, string);
-            rt::temp!(t_171, string);
-            rt::temp!(t_172, string);
-            rt::temp!(t_174, string);
+            rt::temp!(t_170, basic_string<i8>);
+            rt::temp!(t_171, basic_string<i8>);
+            rt::temp!(t_172, basic_string<i8>);
+            rt::temp!(t_174, basic_string<i8>);
             let mut t_176 = rt::room!([*mut Symbol; 2]);
             rt::temp!(t_173, vector_Symbol_ptr);
-            rt::temp!(t_175, string);
+            rt::temp!(t_175, basic_string<i8>);
             let mut t_177 = rt::room!([*mut Symbol; 8]);
             rt::temp!(t_169, vector_Symbol_ptr);
             rt::temp!(t_178, [Rule; 1]);
@@ -9575,7 +9677,7 @@ impl TorqueGrammar {
                                             t_177 = [
                                                 &raw mut (*this).name,
                                                 Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(
+                                                    <basic_string<i8>>::ctor_0(
                                                         t_170.p(),
                                                         c":".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
@@ -9584,7 +9686,7 @@ impl TorqueGrammar {
                                                 }),
                                                 &raw mut (*this).type_,
                                                 Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(
+                                                    <basic_string<i8>>::ctor_0(
                                                         t_171.p(),
                                                         c":".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
@@ -9593,7 +9695,7 @@ impl TorqueGrammar {
                                                 }),
                                                 &raw mut (*this).int32Literal,
                                                 Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(
+                                                    <basic_string<i8>>::ctor_0(
                                                         t_172.p(),
                                                         c"bit".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
@@ -9609,7 +9711,7 @@ impl TorqueGrammar {
                                                                 __begin_: {
                                                                     t_176 = [
                                                                         Grammar::Token(this as *mut Grammar, {
-                                                                            string::ctor_0(
+                                                                            <basic_string<i8>>::ctor_0(
                                                                                 t_174.p(),
                                                                                 c"at".as_ptr(),
                                                                                 rt::zeroed!(allocator<i8>),
@@ -9628,7 +9730,7 @@ impl TorqueGrammar {
                                                     }),
                                                 ),
                                                 Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(
+                                                    <basic_string<i8>>::ctor_0(
                                                         t_175.p(),
                                                         c";".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
@@ -9653,9 +9755,9 @@ impl TorqueGrammar {
         }
 
         {
-            rt::temp!(t_180, string);
-            rt::temp!(t_181, string);
-            rt::temp!(t_182, string);
+            rt::temp!(t_180, basic_string<i8>);
+            rt::temp!(t_181, basic_string<i8>);
+            rt::temp!(t_182, basic_string<i8>);
             let mut t_183 = rt::room!([*mut Symbol; 4]);
             rt::temp!(t_179, vector_Symbol_ptr);
             rt::temp!(t_184, [Rule; 1]);
@@ -9672,7 +9774,7 @@ impl TorqueGrammar {
                                             t_183 = [
                                                 (*this).optionalImplicitParameterList,
                                                 Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(
+                                                    <basic_string<i8>>::ctor_0(
                                                         t_180.p(),
                                                         c"(".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
@@ -9684,7 +9786,7 @@ impl TorqueGrammar {
                                                     &raw mut (*this).nameAndType,
                                                     __Cr_optional_15d95::<*mut Symbol>::__Cr_new_T_389_124fd(
                                                         Grammar::Token(this as *mut Grammar, {
-                                                            string::ctor_0(
+                                                            <basic_string<i8>>::ctor_0(
                                                                 t_181.p(),
                                                                 c",".as_ptr(),
                                                                 rt::zeroed!(allocator<i8>),
@@ -9694,7 +9796,7 @@ impl TorqueGrammar {
                                                     ),
                                                 ),
                                                 Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(
+                                                    <basic_string<i8>>::ctor_0(
                                                         t_182.p(),
                                                         c")".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
@@ -9721,12 +9823,12 @@ impl TorqueGrammar {
         {
             let mut t_192 = rt::room!([*mut Symbol; 1]);
             rt::temp!(t_185, vector_Symbol_ptr);
-            rt::temp!(t_187, string);
-            rt::temp!(t_189, string);
+            rt::temp!(t_187, basic_string<i8>);
+            rt::temp!(t_189, basic_string<i8>);
             let mut t_193 = rt::room!([*mut Symbol; 2]);
             rt::temp!(t_188, vector_Symbol_ptr);
-            rt::temp!(t_190, string);
-            rt::temp!(t_191, string);
+            rt::temp!(t_190, basic_string<i8>);
+            rt::temp!(t_191, basic_string<i8>);
             let mut t_194 = rt::room!([*mut Symbol; 6]);
             rt::temp!(t_186, vector_Symbol_ptr);
             rt::temp!(t_195, [Rule; 2]);
@@ -9761,7 +9863,7 @@ impl TorqueGrammar {
                                                 t_194 = [
                                                     (*this).optionalImplicitParameterList,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_187.p(),
                                                             c"(".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -9778,7 +9880,7 @@ impl TorqueGrammar {
                                                                         t_193 = [
                                                                             &raw mut (*this).nameAndType,
                                                                             Grammar::Token(this as *mut Grammar, {
-                                                                                string::ctor_0(
+                                                                                <basic_string<i8>>::ctor_0(
                                                                                     t_189.p(),
                                                                                     c",".as_ptr(),
                                                                                     rt::zeroed!(allocator<i8>),
@@ -9797,7 +9899,7 @@ impl TorqueGrammar {
                                                         __Cr_optional_15d95::<*mut Symbol>::__Cr_new_192e9(),
                                                     ),
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_190.p(),
                                                             c"...".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -9806,7 +9908,7 @@ impl TorqueGrammar {
                                                     }),
                                                     &raw mut (*this).identifier,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_191.p(),
                                                             c")".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -9833,10 +9935,10 @@ impl TorqueGrammar {
         }
 
         {
-            rt::temp!(t_197, string);
+            rt::temp!(t_197, basic_string<i8>);
             let mut t_200 = rt::room!([*mut Symbol; 1]);
             rt::temp!(t_196, vector_Symbol_ptr);
-            rt::temp!(t_199, string);
+            rt::temp!(t_199, basic_string<i8>);
             let mut t_201 = rt::room!([*mut Symbol; 1]);
             rt::temp!(t_198, vector_Symbol_ptr);
             rt::temp!(t_202, [Rule; 2]);
@@ -9852,7 +9954,7 @@ impl TorqueGrammar {
                                         initializer_list::<*mut Symbol> {
                                             __begin_: {
                                                 t_200 = [Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(
+                                                    <basic_string<i8>>::ctor_0(
                                                         t_197.p(),
                                                         c"++".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
@@ -9876,7 +9978,7 @@ impl TorqueGrammar {
                                         initializer_list::<*mut Symbol> {
                                             __begin_: {
                                                 t_201 = [Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(
+                                                    <basic_string<i8>>::ctor_0(
                                                         t_199.p(),
                                                         c"--".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
@@ -9940,9 +10042,9 @@ impl TorqueGrammar {
         }
 
         {
-            rt::temp!(t_207, string);
-            rt::temp!(t_208, string);
-            rt::temp!(t_209, string);
+            rt::temp!(t_207, basic_string<i8>);
+            rt::temp!(t_208, basic_string<i8>);
+            rt::temp!(t_209, basic_string<i8>);
             let mut t_210 = rt::room!([*mut Symbol; 3]);
             rt::temp!(t_206, vector_Symbol_ptr);
             rt::temp!(t_211, [Rule; 1]);
@@ -9958,7 +10060,7 @@ impl TorqueGrammar {
                                         __begin_: {
                                             t_210 = [
                                                 Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(
+                                                    <basic_string<i8>>::ctor_0(
                                                         t_207.p(),
                                                         c"(".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
@@ -9970,7 +10072,7 @@ impl TorqueGrammar {
                                                     (*this).expression,
                                                     __Cr_optional_15d95::<*mut Symbol>::__Cr_new_T_389_124fd(
                                                         Grammar::Token(this as *mut Grammar, {
-                                                            string::ctor_0(
+                                                            <basic_string<i8>>::ctor_0(
                                                                 t_208.p(),
                                                                 c",".as_ptr(),
                                                                 rt::zeroed!(allocator<i8>),
@@ -9980,7 +10082,7 @@ impl TorqueGrammar {
                                                     ),
                                                 ),
                                                 Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(
+                                                    <basic_string<i8>>::ctor_0(
                                                         t_209.p(),
                                                         c")".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
@@ -10040,7 +10142,7 @@ impl TorqueGrammar {
         }
 
         {
-            rt::temp!(t_216, string);
+            rt::temp!(t_216, basic_string<i8>);
             let mut t_217 = rt::room!([*mut Symbol; 5]);
             rt::temp!(t_215, vector_Symbol_ptr);
             rt::temp!(t_218, [Rule; 1]);
@@ -10057,7 +10159,7 @@ impl TorqueGrammar {
                                             t_217 = [
                                                 &raw mut (*this).primaryExpression,
                                                 Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(
+                                                    <basic_string<i8>>::ctor_0(
                                                         t_216.p(),
                                                         c".".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
@@ -10085,7 +10187,7 @@ impl TorqueGrammar {
         }
 
         {
-            rt::temp!(t_220, string);
+            rt::temp!(t_220, basic_string<i8>);
             let mut t_222 = rt::room!([*mut Symbol; 3]);
             rt::temp!(t_219, vector_Symbol_ptr);
             let mut t_223 = rt::room!([*mut Symbol; 1]);
@@ -10105,7 +10207,7 @@ impl TorqueGrammar {
                                                 t_222 = [
                                                     &raw mut (*this).name,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_220.p(),
                                                             c":".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -10150,9 +10252,9 @@ impl TorqueGrammar {
         }
 
         {
-            rt::temp!(t_226, string);
-            rt::temp!(t_227, string);
-            rt::temp!(t_228, string);
+            rt::temp!(t_226, basic_string<i8>);
+            rt::temp!(t_227, basic_string<i8>);
+            rt::temp!(t_228, basic_string<i8>);
             let mut t_229 = rt::room!([*mut Symbol; 3]);
             rt::temp!(t_225, vector_Symbol_ptr);
             rt::temp!(t_230, [Rule; 1]);
@@ -10168,7 +10270,7 @@ impl TorqueGrammar {
                                         __begin_: {
                                             t_229 = [
                                                 Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(
+                                                    <basic_string<i8>>::ctor_0(
                                                         t_226.p(),
                                                         c"{".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
@@ -10180,7 +10282,7 @@ impl TorqueGrammar {
                                                     &raw mut (*this).namedExpression,
                                                     __Cr_optional_15d95::<*mut Symbol>::__Cr_new_T_389_124fd(
                                                         Grammar::Token(this as *mut Grammar, {
-                                                            string::ctor_0(
+                                                            <basic_string<i8>>::ctor_0(
                                                                 t_227.p(),
                                                                 c",".as_ptr(),
                                                                 rt::zeroed!(allocator<i8>),
@@ -10190,7 +10292,7 @@ impl TorqueGrammar {
                                                     ),
                                                 ),
                                                 Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(
+                                                    <basic_string<i8>>::ctor_0(
                                                         t_228.p(),
                                                         c"}".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
@@ -10253,10 +10355,10 @@ impl TorqueGrammar {
         }
 
         {
-            rt::temp!(t_235, string);
-            rt::temp!(t_237, string);
-            rt::temp!(t_238, string);
-            rt::temp!(t_239, string);
+            rt::temp!(t_235, basic_string<i8>);
+            rt::temp!(t_237, basic_string<i8>);
+            rt::temp!(t_238, basic_string<i8>);
+            rt::temp!(t_239, basic_string<i8>);
             let mut t_240 = rt::room!([*mut Symbol; 3]);
             rt::temp!(t_236, vector_Symbol_ptr);
             let mut t_241 = rt::room!([*mut Symbol; 4]);
@@ -10274,7 +10376,7 @@ impl TorqueGrammar {
                                         __begin_: {
                                             t_241 = [
                                                 Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(
+                                                    <basic_string<i8>>::ctor_0(
                                                         t_235.p(),
                                                         c"new".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
@@ -10290,7 +10392,7 @@ impl TorqueGrammar {
                                                                 __begin_: {
                                                                     t_240 = [
                                                                         Grammar::Token(this as *mut Grammar, {
-                                                                            string::ctor_0(
+                                                                            <basic_string<i8>>::ctor_0(
                                                                                 t_237.p(),
                                                                                 c"(".as_ptr(),
                                                                                 rt::zeroed!(allocator<i8>),
@@ -10298,7 +10400,7 @@ impl TorqueGrammar {
                                                                             t_237.live()
                                                                         }),
                                                                         Grammar::Token(this as *mut Grammar, {
-                                                                            string::ctor_0(
+                                                                            <basic_string<i8>>::ctor_0(
                                                                                 t_238.p(),
                                                                                 c"ClearPadding".as_ptr(),
                                                                                 rt::zeroed!(allocator<i8>),
@@ -10306,7 +10408,7 @@ impl TorqueGrammar {
                                                                             t_238.live()
                                                                         }),
                                                                         Grammar::Token(this as *mut Grammar, {
-                                                                            string::ctor_0(
+                                                                            <basic_string<i8>>::ctor_0(
                                                                                 t_239.p(),
                                                                                 c")".as_ptr(),
                                                                                 rt::zeroed!(allocator<i8>),
@@ -10351,14 +10453,14 @@ impl TorqueGrammar {
             rt::temp!(t_247, vector_Symbol_ptr);
             let mut t_267 = rt::room!([*mut Symbol; 1]);
             rt::temp!(t_248, vector_Symbol_ptr);
-            rt::temp!(t_250, string);
+            rt::temp!(t_250, basic_string<i8>);
             let mut t_268 = rt::room!([*mut Symbol; 3]);
             rt::temp!(t_249, vector_Symbol_ptr);
-            rt::temp!(t_252, string);
+            rt::temp!(t_252, basic_string<i8>);
             let mut t_269 = rt::room!([*mut Symbol; 3]);
             rt::temp!(t_251, vector_Symbol_ptr);
-            rt::temp!(t_254, string);
-            rt::temp!(t_255, string);
+            rt::temp!(t_254, basic_string<i8>);
+            rt::temp!(t_255, basic_string<i8>);
             let mut t_270 = rt::room!([*mut Symbol; 4]);
             rt::temp!(t_253, vector_Symbol_ptr);
             let mut t_271 = rt::room!([*mut Symbol; 1]);
@@ -10371,8 +10473,8 @@ impl TorqueGrammar {
             rt::temp!(t_259, vector_Symbol_ptr);
             let mut t_275 = rt::room!([*mut Symbol; 1]);
             rt::temp!(t_260, vector_Symbol_ptr);
-            rt::temp!(t_262, string);
-            rt::temp!(t_263, string);
+            rt::temp!(t_262, basic_string<i8>);
+            rt::temp!(t_263, basic_string<i8>);
             let mut t_276 = rt::room!([*mut Symbol; 3]);
             rt::temp!(t_261, vector_Symbol_ptr);
             rt::temp!(t_243, [Rule; 13]);
@@ -10463,7 +10565,7 @@ impl TorqueGrammar {
                                                 t_268 = [
                                                     &raw mut (*this).primaryExpression,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_250.p(),
                                                             c".".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -10492,7 +10594,7 @@ impl TorqueGrammar {
                                                 t_269 = [
                                                     &raw mut (*this).primaryExpression,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_252.p(),
                                                             c"->".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -10521,7 +10623,7 @@ impl TorqueGrammar {
                                                 t_270 = [
                                                     &raw mut (*this).primaryExpression,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_254.p(),
                                                             c"[".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -10530,7 +10632,7 @@ impl TorqueGrammar {
                                                     }),
                                                     (*this).expression,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_255.p(),
                                                             c"]".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -10647,7 +10749,7 @@ impl TorqueGrammar {
                                             __begin_: {
                                                 t_276 = [
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_262.p(),
                                                             c"(".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -10656,7 +10758,7 @@ impl TorqueGrammar {
                                                     }),
                                                     (*this).expression,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_263.p(),
                                                             c")".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -10685,14 +10787,14 @@ impl TorqueGrammar {
         {
             let mut t_290 = rt::room!([*mut Symbol; 1]);
             rt::temp!(t_279, vector_Symbol_ptr);
-            rt::temp!(t_282, [string; 5]);
+            rt::temp!(t_282, [basic_string<i8>; 5]);
             rt::temp!(t_281, vector_string);
             let mut t_291 = rt::room!([*mut Symbol; 2]);
             rt::temp!(t_280, vector_Symbol_ptr);
-            rt::temp!(t_285, string);
+            rt::temp!(t_285, basic_string<i8>);
             let mut t_292 = rt::room!([*mut Symbol; 2]);
             rt::temp!(t_284, vector_Symbol_ptr);
-            rt::temp!(t_287, string);
+            rt::temp!(t_287, basic_string<i8>);
             let mut t_293 = rt::room!([*mut Symbol; 2]);
             rt::temp!(t_286, vector_Symbol_ptr);
             let mut t_294 = rt::room!([*mut Symbol; 2]);
@@ -10734,35 +10836,35 @@ impl TorqueGrammar {
                                                     Self::OneOf(this, {
                                                         vector_string::__Cr_ctor_initializer_list_string_bb016(
                                                             t_281.p(),
-                                                            initializer_list::<string> {
+                                                            initializer_list::<basic_string<i8>> {
                                                                 __begin_: {
                                                                     {
-                                                                        let a_283 = t_282.p() as *mut string;
-                                                                        string::ctor_0(
+                                                                        let a_283 = t_282.p() as *mut basic_string<i8>;
+                                                                        <basic_string<i8>>::ctor_0(
                                                                             a_283,
                                                                             c"+".as_ptr(),
                                                                             rt::zeroed!(allocator<i8>),
                                                                         );
 
-                                                                        string::ctor_0(
+                                                                        <basic_string<i8>>::ctor_0(
                                                                             a_283.add(1),
                                                                             c"-".as_ptr(),
                                                                             rt::zeroed!(allocator<i8>),
                                                                         );
 
-                                                                        string::ctor_0(
+                                                                        <basic_string<i8>>::ctor_0(
                                                                             a_283.add(2),
                                                                             c"!".as_ptr(),
                                                                             rt::zeroed!(allocator<i8>),
                                                                         );
 
-                                                                        string::ctor_0(
+                                                                        <basic_string<i8>>::ctor_0(
                                                                             a_283.add(3),
                                                                             c"~".as_ptr(),
                                                                             rt::zeroed!(allocator<i8>),
                                                                         );
 
-                                                                        string::ctor_0(
+                                                                        <basic_string<i8>>::ctor_0(
                                                                             a_283.add(4),
                                                                             c"&".as_ptr(),
                                                                             rt::zeroed!(allocator<i8>),
@@ -10770,7 +10872,7 @@ impl TorqueGrammar {
                                                                     }
                                                                     t_282.live()
                                                                 }
-                                                                    as *const string,
+                                                                    as *const basic_string<i8>,
                                                                 __size_: 5,
                                                             },
                                                         );
@@ -10797,7 +10899,7 @@ impl TorqueGrammar {
                                             __begin_: {
                                                 t_292 = [
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_285.p(),
                                                             c"*".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -10825,7 +10927,7 @@ impl TorqueGrammar {
                                             __begin_: {
                                                 t_293 = [
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_287.p(),
                                                             c"...".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -10895,7 +10997,7 @@ impl TorqueGrammar {
         }
 
         (*this).multiplicativeExpression = {
-            rt::temp!(t_297, [string; 3]);
+            rt::temp!(t_297, [basic_string<i8>; 3]);
             rt::temp!(t_296, vector_string);
             Self::BinaryOperator(
                 this,
@@ -10903,18 +11005,18 @@ impl TorqueGrammar {
                 Self::OneOf(this, {
                     vector_string::__Cr_ctor_initializer_list_string_bb016(
                         t_296.p(),
-                        initializer_list::<string> {
+                        initializer_list::<basic_string<i8>> {
                             __begin_: {
                                 {
-                                    let a_298 = t_297.p() as *mut string;
-                                    string::ctor_0(a_298, c"*".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    let a_298 = t_297.p() as *mut basic_string<i8>;
+                                    <basic_string<i8>>::ctor_0(a_298, c"*".as_ptr(), rt::zeroed!(allocator<i8>));
 
-                                    string::ctor_0(a_298.add(1), c"/".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    <basic_string<i8>>::ctor_0(a_298.add(1), c"/".as_ptr(), rt::zeroed!(allocator<i8>));
 
-                                    string::ctor_0(a_298.add(2), c"%".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    <basic_string<i8>>::ctor_0(a_298.add(2), c"%".as_ptr(), rt::zeroed!(allocator<i8>));
                                 }
                                 t_297.live()
-                            } as *const string,
+                            } as *const basic_string<i8>,
                             __size_: 3,
                         },
                     );
@@ -10923,7 +11025,7 @@ impl TorqueGrammar {
             )
         };
         (*this).additiveExpression = {
-            rt::temp!(t_300, [string; 2]);
+            rt::temp!(t_300, [basic_string<i8>; 2]);
             rt::temp!(t_299, vector_string);
             Self::BinaryOperator(
                 this,
@@ -10931,16 +11033,16 @@ impl TorqueGrammar {
                 Self::OneOf(this, {
                     vector_string::__Cr_ctor_initializer_list_string_bb016(
                         t_299.p(),
-                        initializer_list::<string> {
+                        initializer_list::<basic_string<i8>> {
                             __begin_: {
                                 {
-                                    let a_301 = t_300.p() as *mut string;
-                                    string::ctor_0(a_301, c"+".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    let a_301 = t_300.p() as *mut basic_string<i8>;
+                                    <basic_string<i8>>::ctor_0(a_301, c"+".as_ptr(), rt::zeroed!(allocator<i8>));
 
-                                    string::ctor_0(a_301.add(1), c"-".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    <basic_string<i8>>::ctor_0(a_301.add(1), c"-".as_ptr(), rt::zeroed!(allocator<i8>));
                                 }
                                 t_300.live()
-                            } as *const string,
+                            } as *const basic_string<i8>,
                             __size_: 2,
                         },
                     );
@@ -10949,16 +11051,16 @@ impl TorqueGrammar {
             )
         };
         {
-            rt::temp!(t_303, string);
+            rt::temp!(t_303, basic_string<i8>);
             let mut t_311 = rt::room!([*mut Symbol; 1]);
             rt::temp!(t_302, vector_Symbol_ptr);
-            rt::temp!(t_305, string);
-            rt::temp!(t_306, string);
+            rt::temp!(t_305, basic_string<i8>);
+            rt::temp!(t_306, basic_string<i8>);
             let mut t_312 = rt::room!([*mut Symbol; 2]);
             rt::temp!(t_304, vector_Symbol_ptr);
-            rt::temp!(t_308, string);
-            rt::temp!(t_309, string);
-            rt::temp!(t_310, string);
+            rt::temp!(t_308, basic_string<i8>);
+            rt::temp!(t_309, basic_string<i8>);
+            rt::temp!(t_310, basic_string<i8>);
             let mut t_313 = rt::room!([*mut Symbol; 3]);
             rt::temp!(t_307, vector_Symbol_ptr);
             rt::temp!(t_314, [Rule; 3]);
@@ -10974,7 +11076,7 @@ impl TorqueGrammar {
                                         initializer_list::<*mut Symbol> {
                                             __begin_: {
                                                 t_311 = [Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(
+                                                    <basic_string<i8>>::ctor_0(
                                                         t_303.p(),
                                                         c"<<".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
@@ -10999,7 +11101,7 @@ impl TorqueGrammar {
                                             __begin_: {
                                                 t_312 = [
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_305.p(),
                                                             c">".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -11007,7 +11109,7 @@ impl TorqueGrammar {
                                                         t_305.live()
                                                     }),
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_306.p(),
                                                             c">".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -11033,7 +11135,7 @@ impl TorqueGrammar {
                                             __begin_: {
                                                 t_313 = [
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_308.p(),
                                                             c">".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -11041,7 +11143,7 @@ impl TorqueGrammar {
                                                         t_308.live()
                                                     }),
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_309.p(),
                                                             c">".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -11049,7 +11151,7 @@ impl TorqueGrammar {
                                                         t_309.live()
                                                     }),
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_310.p(),
                                                             c">".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -11080,7 +11182,7 @@ impl TorqueGrammar {
         {
             let mut t_320 = rt::room!([*mut Symbol; 1]);
             rt::temp!(t_315, vector_Symbol_ptr);
-            rt::temp!(t_318, [string; 4]);
+            rt::temp!(t_318, [basic_string<i8>; 4]);
             rt::temp!(t_317, vector_string);
             let mut t_321 = rt::room!([*mut Symbol; 3]);
             rt::temp!(t_316, vector_Symbol_ptr);
@@ -11118,29 +11220,29 @@ impl TorqueGrammar {
                                                     Self::OneOf(this, {
                                                         vector_string::__Cr_ctor_initializer_list_string_bb016(
                                                             t_317.p(),
-                                                            initializer_list::<string> {
+                                                            initializer_list::<basic_string<i8>> {
                                                                 __begin_: {
                                                                     {
-                                                                        let a_319 = t_318.p() as *mut string;
-                                                                        string::ctor_0(
+                                                                        let a_319 = t_318.p() as *mut basic_string<i8>;
+                                                                        <basic_string<i8>>::ctor_0(
                                                                             a_319,
                                                                             c"<".as_ptr(),
                                                                             rt::zeroed!(allocator<i8>),
                                                                         );
 
-                                                                        string::ctor_0(
+                                                                        <basic_string<i8>>::ctor_0(
                                                                             a_319.add(1),
                                                                             c">".as_ptr(),
                                                                             rt::zeroed!(allocator<i8>),
                                                                         );
 
-                                                                        string::ctor_0(
+                                                                        <basic_string<i8>>::ctor_0(
                                                                             a_319.add(2),
                                                                             c"<=".as_ptr(),
                                                                             rt::zeroed!(allocator<i8>),
                                                                         );
 
-                                                                        string::ctor_0(
+                                                                        <basic_string<i8>>::ctor_0(
                                                                             a_319.add(3),
                                                                             c">=".as_ptr(),
                                                                             rt::zeroed!(allocator<i8>),
@@ -11148,7 +11250,7 @@ impl TorqueGrammar {
                                                                     }
                                                                     t_318.live()
                                                                 }
-                                                                    as *const string,
+                                                                    as *const basic_string<i8>,
                                                                 __size_: 4,
                                                             },
                                                         );
@@ -11175,7 +11277,7 @@ impl TorqueGrammar {
         }
 
         (*this).equalityExpression = {
-            rt::temp!(t_324, [string; 2]);
+            rt::temp!(t_324, [basic_string<i8>; 2]);
             rt::temp!(t_323, vector_string);
             Self::BinaryOperator(
                 this,
@@ -11183,16 +11285,20 @@ impl TorqueGrammar {
                 Self::OneOf(this, {
                     vector_string::__Cr_ctor_initializer_list_string_bb016(
                         t_323.p(),
-                        initializer_list::<string> {
+                        initializer_list::<basic_string<i8>> {
                             __begin_: {
                                 {
-                                    let a_325 = t_324.p() as *mut string;
-                                    string::ctor_0(a_325, c"==".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    let a_325 = t_324.p() as *mut basic_string<i8>;
+                                    <basic_string<i8>>::ctor_0(a_325, c"==".as_ptr(), rt::zeroed!(allocator<i8>));
 
-                                    string::ctor_0(a_325.add(1), c"!=".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    <basic_string<i8>>::ctor_0(
+                                        a_325.add(1),
+                                        c"!=".as_ptr(),
+                                        rt::zeroed!(allocator<i8>),
+                                    );
                                 }
                                 t_324.live()
-                            } as *const string,
+                            } as *const basic_string<i8>,
                             __size_: 2,
                         },
                     );
@@ -11201,7 +11307,7 @@ impl TorqueGrammar {
             )
         };
         (*this).bitwiseExpression = {
-            rt::temp!(t_327, [string; 2]);
+            rt::temp!(t_327, [basic_string<i8>; 2]);
             rt::temp!(t_326, vector_string);
             Self::BinaryOperator(
                 this,
@@ -11209,16 +11315,16 @@ impl TorqueGrammar {
                 Self::OneOf(this, {
                     vector_string::__Cr_ctor_initializer_list_string_bb016(
                         t_326.p(),
-                        initializer_list::<string> {
+                        initializer_list::<basic_string<i8>> {
                             __begin_: {
                                 {
-                                    let a_328 = t_327.p() as *mut string;
-                                    string::ctor_0(a_328, c"&".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    let a_328 = t_327.p() as *mut basic_string<i8>;
+                                    <basic_string<i8>>::ctor_0(a_328, c"&".as_ptr(), rt::zeroed!(allocator<i8>));
 
-                                    string::ctor_0(a_328.add(1), c"|".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    <basic_string<i8>>::ctor_0(a_328.add(1), c"|".as_ptr(), rt::zeroed!(allocator<i8>));
                                 }
                                 t_327.live()
-                            } as *const string,
+                            } as *const basic_string<i8>,
                             __size_: 2,
                         },
                     );
@@ -11229,7 +11335,7 @@ impl TorqueGrammar {
         {
             let mut t_332 = rt::room!([*mut Symbol; 1]);
             rt::temp!(t_329, vector_Symbol_ptr);
-            rt::temp!(t_331, string);
+            rt::temp!(t_331, basic_string<i8>);
             let mut t_333 = rt::room!([*mut Symbol; 3]);
             rt::temp!(t_330, vector_Symbol_ptr);
             rt::temp!(t_334, [Rule; 2]);
@@ -11264,7 +11370,7 @@ impl TorqueGrammar {
                                                 t_333 = [
                                                     &raw mut (*this).logicalAndExpression,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_331.p(),
                                                             c"&&".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -11294,7 +11400,7 @@ impl TorqueGrammar {
         {
             let mut t_338 = rt::room!([*mut Symbol; 1]);
             rt::temp!(t_335, vector_Symbol_ptr);
-            rt::temp!(t_337, string);
+            rt::temp!(t_337, basic_string<i8>);
             let mut t_339 = rt::room!([*mut Symbol; 3]);
             rt::temp!(t_336, vector_Symbol_ptr);
             rt::temp!(t_340, [Rule; 2]);
@@ -11329,7 +11435,7 @@ impl TorqueGrammar {
                                                 t_339 = [
                                                     &raw mut (*this).logicalOrExpression,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_337.p(),
                                                             c"||".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -11359,8 +11465,8 @@ impl TorqueGrammar {
         {
             let mut t_345 = rt::room!([*mut Symbol; 1]);
             rt::temp!(t_341, vector_Symbol_ptr);
-            rt::temp!(t_343, string);
-            rt::temp!(t_344, string);
+            rt::temp!(t_343, basic_string<i8>);
+            rt::temp!(t_344, basic_string<i8>);
             let mut t_346 = rt::room!([*mut Symbol; 5]);
             rt::temp!(t_342, vector_Symbol_ptr);
             rt::temp!(t_347, [Rule; 2]);
@@ -11395,7 +11501,7 @@ impl TorqueGrammar {
                                                 t_346 = [
                                                     &raw mut (*this).logicalOrExpression,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_343.p(),
                                                             c"?".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -11404,7 +11510,7 @@ impl TorqueGrammar {
                                                     }),
                                                     (*this).expression,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_344.p(),
                                                             c":".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -11432,10 +11538,10 @@ impl TorqueGrammar {
         }
 
         {
-            rt::temp!(t_349, string);
+            rt::temp!(t_349, basic_string<i8>);
             let mut t_354 = rt::room!([*mut Symbol; 1]);
             rt::temp!(t_348, vector_Symbol_ptr);
-            rt::temp!(t_352, [string; 11]);
+            rt::temp!(t_352, [basic_string<i8>; 11]);
             rt::temp!(t_351, vector_string);
             let mut t_355 = rt::room!([*mut Symbol; 1]);
             rt::temp!(t_350, vector_Symbol_ptr);
@@ -11452,7 +11558,7 @@ impl TorqueGrammar {
                                         initializer_list::<*mut Symbol> {
                                             __begin_: {
                                                 t_354 = [Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(
+                                                    <basic_string<i8>>::ctor_0(
                                                         t_349.p(),
                                                         c"=".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
@@ -11478,71 +11584,71 @@ impl TorqueGrammar {
                                                 t_355 = [Self::OneOf(this, {
                                                     vector_string::__Cr_ctor_initializer_list_string_bb016(
                                                         t_351.p(),
-                                                        initializer_list::<string> {
+                                                        initializer_list::<basic_string<i8>> {
                                                             __begin_: {
                                                                 {
-                                                                    let a_353 = t_352.p() as *mut string;
-                                                                    string::ctor_0(
+                                                                    let a_353 = t_352.p() as *mut basic_string<i8>;
+                                                                    <basic_string<i8>>::ctor_0(
                                                                         a_353,
                                                                         c"*=".as_ptr(),
                                                                         rt::zeroed!(allocator<i8>),
                                                                     );
 
-                                                                    string::ctor_0(
+                                                                    <basic_string<i8>>::ctor_0(
                                                                         a_353.add(1),
                                                                         c"/=".as_ptr(),
                                                                         rt::zeroed!(allocator<i8>),
                                                                     );
 
-                                                                    string::ctor_0(
+                                                                    <basic_string<i8>>::ctor_0(
                                                                         a_353.add(2),
                                                                         c"%=".as_ptr(),
                                                                         rt::zeroed!(allocator<i8>),
                                                                     );
 
-                                                                    string::ctor_0(
+                                                                    <basic_string<i8>>::ctor_0(
                                                                         a_353.add(3),
                                                                         c"+=".as_ptr(),
                                                                         rt::zeroed!(allocator<i8>),
                                                                     );
 
-                                                                    string::ctor_0(
+                                                                    <basic_string<i8>>::ctor_0(
                                                                         a_353.add(4),
                                                                         c"-=".as_ptr(),
                                                                         rt::zeroed!(allocator<i8>),
                                                                     );
 
-                                                                    string::ctor_0(
+                                                                    <basic_string<i8>>::ctor_0(
                                                                         a_353.add(5),
                                                                         c"<<=".as_ptr(),
                                                                         rt::zeroed!(allocator<i8>),
                                                                     );
 
-                                                                    string::ctor_0(
+                                                                    <basic_string<i8>>::ctor_0(
                                                                         a_353.add(6),
                                                                         c">>=".as_ptr(),
                                                                         rt::zeroed!(allocator<i8>),
                                                                     );
 
-                                                                    string::ctor_0(
+                                                                    <basic_string<i8>>::ctor_0(
                                                                         a_353.add(7),
                                                                         c">>>=".as_ptr(),
                                                                         rt::zeroed!(allocator<i8>),
                                                                     );
 
-                                                                    string::ctor_0(
+                                                                    <basic_string<i8>>::ctor_0(
                                                                         a_353.add(8),
                                                                         c"&=".as_ptr(),
                                                                         rt::zeroed!(allocator<i8>),
                                                                     );
 
-                                                                    string::ctor_0(
+                                                                    <basic_string<i8>>::ctor_0(
                                                                         a_353.add(9),
                                                                         c"^=".as_ptr(),
                                                                         rt::zeroed!(allocator<i8>),
                                                                     );
 
-                                                                    string::ctor_0(
+                                                                    <basic_string<i8>>::ctor_0(
                                                                         a_353.add(10),
                                                                         c"|=".as_ptr(),
                                                                         rt::zeroed!(allocator<i8>),
@@ -11550,7 +11656,7 @@ impl TorqueGrammar {
                                                                 }
                                                                 t_352.live()
                                                             }
-                                                                as *const string,
+                                                                as *const basic_string<i8>,
                                                             __size_: 11,
                                                         },
                                                     );
@@ -11632,9 +11738,9 @@ impl TorqueGrammar {
         }
 
         {
-            rt::temp!(t_363, string);
-            rt::temp!(t_364, string);
-            rt::temp!(t_365, string);
+            rt::temp!(t_363, basic_string<i8>);
+            rt::temp!(t_364, basic_string<i8>);
+            rt::temp!(t_365, basic_string<i8>);
             let mut t_366 = rt::room!([*mut Symbol; 4]);
             rt::temp!(t_362, vector_Symbol_ptr);
             rt::temp!(t_367, [Rule; 1]);
@@ -11652,7 +11758,7 @@ impl TorqueGrammar {
                                                 Grammar::CheckIf(
                                                     this as *mut Grammar,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_363.p(),
                                                             c"deferred".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -11661,7 +11767,7 @@ impl TorqueGrammar {
                                                     }),
                                                 ),
                                                 Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(
+                                                    <basic_string<i8>>::ctor_0(
                                                         t_364.p(),
                                                         c"{".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
@@ -11674,7 +11780,7 @@ impl TorqueGrammar {
                                                     __Cr_optional_15d95::<*mut Symbol>::__Cr_new_192e9(),
                                                 ),
                                                 Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(
+                                                    <basic_string<i8>>::ctor_0(
                                                         t_365.p(),
                                                         c"}".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
@@ -11699,13 +11805,13 @@ impl TorqueGrammar {
         }
 
         {
-            rt::temp!(t_369, string);
+            rt::temp!(t_369, basic_string<i8>);
             let mut t_375 = rt::room!([*mut Symbol; 4]);
             rt::temp!(t_368, vector_Symbol_ptr);
-            rt::temp!(t_371, string);
-            rt::temp!(t_372, string);
-            rt::temp!(t_373, string);
-            rt::temp!(t_374, string);
+            rt::temp!(t_371, basic_string<i8>);
+            rt::temp!(t_372, basic_string<i8>);
+            rt::temp!(t_373, basic_string<i8>);
+            rt::temp!(t_374, basic_string<i8>);
             let mut t_376 = rt::room!([*mut Symbol; 5]);
             rt::temp!(t_370, vector_Symbol_ptr);
             rt::temp!(t_377, [Rule; 2]);
@@ -11722,7 +11828,7 @@ impl TorqueGrammar {
                                             __begin_: {
                                                 t_375 = [
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_369.p(),
                                                             c"label".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -11754,7 +11860,7 @@ impl TorqueGrammar {
                                             __begin_: {
                                                 t_376 = [
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_371.p(),
                                                             c"catch".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -11762,7 +11868,7 @@ impl TorqueGrammar {
                                                         t_371.live()
                                                     }),
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_372.p(),
                                                             c"(".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -11774,7 +11880,7 @@ impl TorqueGrammar {
                                                         &raw mut (*this).identifier,
                                                         __Cr_optional_15d95::<*mut Symbol>::__Cr_new_T_389_124fd(
                                                             Grammar::Token(this as *mut Grammar, {
-                                                                string::ctor_0(
+                                                                <basic_string<i8>>::ctor_0(
                                                                     t_373.p(),
                                                                     c",".as_ptr(),
                                                                     rt::zeroed!(allocator<i8>),
@@ -11784,7 +11890,7 @@ impl TorqueGrammar {
                                                         ),
                                                     ),
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_374.p(),
                                                             c")".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -11843,7 +11949,7 @@ impl TorqueGrammar {
         }
 
         (*this).optionalTypeSpecifier = {
-            rt::temp!(t_382, string);
+            rt::temp!(t_382, basic_string<i8>);
             let mut t_383 = rt::room!([*mut Symbol; 2]);
             rt::temp!(t_381, vector_Symbol_ptr);
             Grammar::Optional_TypeExpression_ptr(
@@ -11855,7 +11961,11 @@ impl TorqueGrammar {
                             __begin_: {
                                 t_383 = [
                                     Grammar::Token(this as *mut Grammar, {
-                                        string::ctor_0(t_382.p(), c":".as_ptr(), rt::zeroed!(allocator<i8>));
+                                        <basic_string<i8>>::ctor_0(
+                                            t_382.p(),
+                                            c":".as_ptr(),
+                                            rt::zeroed!(allocator<i8>),
+                                        );
                                         t_382.live()
                                     }),
                                     &raw mut (*this).type_,
@@ -11905,7 +12015,7 @@ impl TorqueGrammar {
         }
 
         {
-            rt::temp!(t_389, [string; 2]);
+            rt::temp!(t_389, [basic_string<i8>; 2]);
             rt::temp!(t_388, vector_string);
             let mut t_391 = rt::room!([*mut Symbol; 3]);
             rt::temp!(t_387, vector_Symbol_ptr);
@@ -11924,17 +12034,17 @@ impl TorqueGrammar {
                                                 Self::OneOf(this, {
                                                     vector_string::__Cr_ctor_initializer_list_string_bb016(
                                                         t_388.p(),
-                                                        initializer_list::<string> {
+                                                        initializer_list::<basic_string<i8>> {
                                                             __begin_: {
                                                                 {
-                                                                    let a_390 = t_389.p() as *mut string;
-                                                                    string::ctor_0(
+                                                                    let a_390 = t_389.p() as *mut basic_string<i8>;
+                                                                    <basic_string<i8>>::ctor_0(
                                                                         a_390,
                                                                         c"let".as_ptr(),
                                                                         rt::zeroed!(allocator<i8>),
                                                                     );
 
-                                                                    string::ctor_0(
+                                                                    <basic_string<i8>>::ctor_0(
                                                                         a_390.add(1),
                                                                         c"const".as_ptr(),
                                                                         rt::zeroed!(allocator<i8>),
@@ -11942,7 +12052,7 @@ impl TorqueGrammar {
                                                                 }
                                                                 t_389.live()
                                                             }
-                                                                as *const string,
+                                                                as *const basic_string<i8>,
                                                             __size_: 2,
                                                         },
                                                     );
@@ -11968,9 +12078,9 @@ impl TorqueGrammar {
         }
 
         {
-            rt::temp!(t_395, [string; 2]);
+            rt::temp!(t_395, [basic_string<i8>; 2]);
             rt::temp!(t_394, vector_string);
-            rt::temp!(t_397, string);
+            rt::temp!(t_397, basic_string<i8>);
             let mut t_398 = rt::room!([*mut Symbol; 5]);
             rt::temp!(t_393, vector_Symbol_ptr);
             rt::temp!(t_399, [Rule; 1]);
@@ -11988,17 +12098,17 @@ impl TorqueGrammar {
                                                 Self::OneOf(this, {
                                                     vector_string::__Cr_ctor_initializer_list_string_bb016(
                                                         t_394.p(),
-                                                        initializer_list::<string> {
+                                                        initializer_list::<basic_string<i8>> {
                                                             __begin_: {
                                                                 {
-                                                                    let a_396 = t_395.p() as *mut string;
-                                                                    string::ctor_0(
+                                                                    let a_396 = t_395.p() as *mut basic_string<i8>;
+                                                                    <basic_string<i8>>::ctor_0(
                                                                         a_396,
                                                                         c"let".as_ptr(),
                                                                         rt::zeroed!(allocator<i8>),
                                                                     );
 
-                                                                    string::ctor_0(
+                                                                    <basic_string<i8>>::ctor_0(
                                                                         a_396.add(1),
                                                                         c"const".as_ptr(),
                                                                         rt::zeroed!(allocator<i8>),
@@ -12006,7 +12116,7 @@ impl TorqueGrammar {
                                                                 }
                                                                 t_395.live()
                                                             }
-                                                                as *const string,
+                                                                as *const basic_string<i8>,
                                                             __size_: 2,
                                                         },
                                                     );
@@ -12015,7 +12125,7 @@ impl TorqueGrammar {
                                                 &raw mut (*this).name,
                                                 (*this).optionalTypeSpecifier,
                                                 Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(
+                                                    <basic_string<i8>>::ctor_0(
                                                         t_397.p(),
                                                         c"=".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
@@ -12043,22 +12153,22 @@ impl TorqueGrammar {
         {
             let mut t_417 = rt::room!([*mut Symbol; 1]);
             rt::temp!(t_402, vector_Symbol_ptr);
-            rt::temp!(t_404, string);
+            rt::temp!(t_404, basic_string<i8>);
             let mut t_418 = rt::room!([*mut Symbol; 2]);
             rt::temp!(t_403, vector_Symbol_ptr);
-            rt::temp!(t_406, string);
+            rt::temp!(t_406, basic_string<i8>);
             let mut t_419 = rt::room!([*mut Symbol; 2]);
             rt::temp!(t_405, vector_Symbol_ptr);
-            rt::temp!(t_408, string);
+            rt::temp!(t_408, basic_string<i8>);
             let mut t_420 = rt::room!([*mut Symbol; 1]);
             rt::temp!(t_407, vector_Symbol_ptr);
-            rt::temp!(t_410, string);
+            rt::temp!(t_410, basic_string<i8>);
             let mut t_421 = rt::room!([*mut Symbol; 1]);
             rt::temp!(t_409, vector_Symbol_ptr);
-            rt::temp!(t_412, string);
+            rt::temp!(t_412, basic_string<i8>);
             let mut t_422 = rt::room!([*mut Symbol; 3]);
             rt::temp!(t_411, vector_Symbol_ptr);
-            rt::temp!(t_415, [string; 2]);
+            rt::temp!(t_415, [basic_string<i8>; 2]);
             rt::temp!(t_414, vector_string);
             let mut t_423 = rt::room!([*mut Symbol; 1]);
             rt::temp!(t_413, vector_Symbol_ptr);
@@ -12095,7 +12205,7 @@ impl TorqueGrammar {
                                             __begin_: {
                                                 t_418 = [
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_404.p(),
                                                             c"return".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -12126,7 +12236,7 @@ impl TorqueGrammar {
                                             __begin_: {
                                                 t_419 = [
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_406.p(),
                                                             c"tail".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -12153,7 +12263,7 @@ impl TorqueGrammar {
                                         initializer_list::<*mut Symbol> {
                                             __begin_: {
                                                 t_420 = [Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(
+                                                    <basic_string<i8>>::ctor_0(
                                                         t_408.p(),
                                                         c"break".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
@@ -12178,7 +12288,7 @@ impl TorqueGrammar {
                                         initializer_list::<*mut Symbol> {
                                             __begin_: {
                                                 t_421 = [Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(
+                                                    <basic_string<i8>>::ctor_0(
                                                         t_410.p(),
                                                         c"continue".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
@@ -12204,7 +12314,7 @@ impl TorqueGrammar {
                                             __begin_: {
                                                 t_422 = [
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_412.p(),
                                                             c"goto".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -12237,17 +12347,17 @@ impl TorqueGrammar {
                                                 t_423 = [Self::OneOf(this, {
                                                     vector_string::__Cr_ctor_initializer_list_string_bb016(
                                                         t_414.p(),
-                                                        initializer_list::<string> {
+                                                        initializer_list::<basic_string<i8>> {
                                                             __begin_: {
                                                                 {
-                                                                    let a_416 = t_415.p() as *mut string;
-                                                                    string::ctor_0(
+                                                                    let a_416 = t_415.p() as *mut basic_string<i8>;
+                                                                    <basic_string<i8>>::ctor_0(
                                                                         a_416,
                                                                         c"debug".as_ptr(),
                                                                         rt::zeroed!(allocator<i8>),
                                                                     );
 
-                                                                    string::ctor_0(
+                                                                    <basic_string<i8>>::ctor_0(
                                                                         a_416.add(1),
                                                                         c"unreachable".as_ptr(),
                                                                         rt::zeroed!(allocator<i8>),
@@ -12255,7 +12365,7 @@ impl TorqueGrammar {
                                                                 }
                                                                 t_415.live()
                                                             }
-                                                                as *const string,
+                                                                as *const basic_string<i8>,
                                                             __size_: 2,
                                                         },
                                                     );
@@ -12282,51 +12392,51 @@ impl TorqueGrammar {
         {
             let mut t_465 = rt::room!([*mut Symbol; 1]);
             rt::temp!(t_426, vector_Symbol_ptr);
-            rt::temp!(t_428, string);
+            rt::temp!(t_428, basic_string<i8>);
             let mut t_466 = rt::room!([*mut Symbol; 2]);
             rt::temp!(t_427, vector_Symbol_ptr);
-            rt::temp!(t_430, string);
+            rt::temp!(t_430, basic_string<i8>);
             let mut t_467 = rt::room!([*mut Symbol; 2]);
             rt::temp!(t_429, vector_Symbol_ptr);
-            rt::temp!(t_432, string);
+            rt::temp!(t_432, basic_string<i8>);
             let mut t_468 = rt::room!([*mut Symbol; 2]);
             rt::temp!(t_431, vector_Symbol_ptr);
-            rt::temp!(t_434, string);
-            rt::temp!(t_435, string);
-            rt::temp!(t_436, string);
-            rt::temp!(t_437, string);
-            rt::temp!(t_439, string);
+            rt::temp!(t_434, basic_string<i8>);
+            rt::temp!(t_435, basic_string<i8>);
+            rt::temp!(t_436, basic_string<i8>);
+            rt::temp!(t_437, basic_string<i8>);
+            rt::temp!(t_439, basic_string<i8>);
             let mut t_469 = rt::room!([*mut Symbol; 2]);
             rt::temp!(t_438, vector_Symbol_ptr);
             let mut t_470 = rt::room!([*mut Symbol; 7]);
             rt::temp!(t_433, vector_Symbol_ptr);
-            rt::temp!(t_441, string);
-            rt::temp!(t_442, string);
-            rt::temp!(t_443, string);
-            rt::temp!(t_444, string);
-            rt::temp!(t_445, string);
+            rt::temp!(t_441, basic_string<i8>);
+            rt::temp!(t_442, basic_string<i8>);
+            rt::temp!(t_443, basic_string<i8>);
+            rt::temp!(t_444, basic_string<i8>);
+            rt::temp!(t_445, basic_string<i8>);
             let mut t_471 = rt::room!([*mut Symbol; 7]);
             rt::temp!(t_440, vector_Symbol_ptr);
-            rt::temp!(t_447, string);
+            rt::temp!(t_447, basic_string<i8>);
             let mut t_472 = rt::room!([*mut Symbol; 3]);
             rt::temp!(t_446, vector_Symbol_ptr);
-            rt::temp!(t_450, [string; 4]);
+            rt::temp!(t_450, [basic_string<i8>; 4]);
             rt::temp!(t_449, vector_string);
-            rt::temp!(t_452, string);
-            rt::temp!(t_453, string);
-            rt::temp!(t_454, string);
+            rt::temp!(t_452, basic_string<i8>);
+            rt::temp!(t_453, basic_string<i8>);
+            rt::temp!(t_454, basic_string<i8>);
             let mut t_473 = rt::room!([*mut Symbol; 5]);
             rt::temp!(t_448, vector_Symbol_ptr);
-            rt::temp!(t_456, string);
-            rt::temp!(t_457, string);
-            rt::temp!(t_458, string);
+            rt::temp!(t_456, basic_string<i8>);
+            rt::temp!(t_457, basic_string<i8>);
+            rt::temp!(t_458, basic_string<i8>);
             let mut t_474 = rt::room!([*mut Symbol; 5]);
             rt::temp!(t_455, vector_Symbol_ptr);
-            rt::temp!(t_460, string);
-            rt::temp!(t_461, string);
-            rt::temp!(t_462, string);
-            rt::temp!(t_463, string);
-            rt::temp!(t_464, string);
+            rt::temp!(t_460, basic_string<i8>);
+            rt::temp!(t_461, basic_string<i8>);
+            rt::temp!(t_462, basic_string<i8>);
+            rt::temp!(t_463, basic_string<i8>);
+            rt::temp!(t_464, basic_string<i8>);
             let mut t_475 = rt::room!([*mut Symbol; 9]);
             rt::temp!(t_459, vector_Symbol_ptr);
             rt::temp!(t_424, [Rule; 10]);
@@ -12363,7 +12473,7 @@ impl TorqueGrammar {
                                                 t_466 = [
                                                     &raw mut (*this).atomarStatement,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_428.p(),
                                                             c";".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -12391,7 +12501,7 @@ impl TorqueGrammar {
                                                 t_467 = [
                                                     &raw mut (*this).varDeclaration,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_430.p(),
                                                             c";".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -12419,7 +12529,7 @@ impl TorqueGrammar {
                                                 t_468 = [
                                                     &raw mut (*this).varDeclarationWithInitialization,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_432.p(),
                                                             c";".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -12446,7 +12556,7 @@ impl TorqueGrammar {
                                             __begin_: {
                                                 t_470 = [
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_434.p(),
                                                             c"if".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -12456,7 +12566,7 @@ impl TorqueGrammar {
                                                     Grammar::CheckIf(
                                                         this as *mut Grammar,
                                                         Grammar::Token(this as *mut Grammar, {
-                                                            string::ctor_0(
+                                                            <basic_string<i8>>::ctor_0(
                                                                 t_435.p(),
                                                                 c"constexpr".as_ptr(),
                                                                 rt::zeroed!(allocator<i8>),
@@ -12465,7 +12575,7 @@ impl TorqueGrammar {
                                                         }),
                                                     ),
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_436.p(),
                                                             c"(".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -12474,7 +12584,7 @@ impl TorqueGrammar {
                                                     }),
                                                     (*this).expression,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_437.p(),
                                                             c")".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -12491,7 +12601,7 @@ impl TorqueGrammar {
                                                                     __begin_: {
                                                                         t_469 = [
                                                                             Grammar::Token(this as *mut Grammar, {
-                                                                                string::ctor_0(
+                                                                                <basic_string<i8>>::ctor_0(
                                                                                     t_439.p(),
                                                                                     c"else".as_ptr(),
                                                                                     rt::zeroed!(allocator<i8>),
@@ -12529,7 +12639,7 @@ impl TorqueGrammar {
                                             __begin_: {
                                                 t_471 = [
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_441.p(),
                                                             c"typeswitch".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -12537,7 +12647,7 @@ impl TorqueGrammar {
                                                         t_441.live()
                                                     }),
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_442.p(),
                                                             c"(".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -12546,7 +12656,7 @@ impl TorqueGrammar {
                                                     }),
                                                     (*this).expression,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_443.p(),
                                                             c")".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -12554,7 +12664,7 @@ impl TorqueGrammar {
                                                         t_443.live()
                                                     }),
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_444.p(),
                                                             c"{".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -12567,7 +12677,7 @@ impl TorqueGrammar {
                                                         __Cr_optional_15d95::<*mut Symbol>::__Cr_new_192e9(),
                                                     ),
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_445.p(),
                                                             c"}".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -12594,7 +12704,7 @@ impl TorqueGrammar {
                                             __begin_: {
                                                 t_472 = [
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_447.p(),
                                                             c"try".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -12629,29 +12739,29 @@ impl TorqueGrammar {
                                                     Self::OneOf(this, {
                                                         vector_string::__Cr_ctor_initializer_list_string_bb016(
                                                             t_449.p(),
-                                                            initializer_list::<string> {
+                                                            initializer_list::<basic_string<i8>> {
                                                                 __begin_: {
                                                                     {
-                                                                        let a_451 = t_450.p() as *mut string;
-                                                                        string::ctor_0(
+                                                                        let a_451 = t_450.p() as *mut basic_string<i8>;
+                                                                        <basic_string<i8>>::ctor_0(
                                                                             a_451,
                                                                             c"dcheck".as_ptr(),
                                                                             rt::zeroed!(allocator<i8>),
                                                                         );
 
-                                                                        string::ctor_0(
+                                                                        <basic_string<i8>>::ctor_0(
                                                                             a_451.add(1),
                                                                             c"check".as_ptr(),
                                                                             rt::zeroed!(allocator<i8>),
                                                                         );
 
-                                                                        string::ctor_0(
+                                                                        <basic_string<i8>>::ctor_0(
                                                                             a_451.add(2),
                                                                             c"sbxcheck".as_ptr(),
                                                                             rt::zeroed!(allocator<i8>),
                                                                         );
 
-                                                                        string::ctor_0(
+                                                                        <basic_string<i8>>::ctor_0(
                                                                             a_451.add(3),
                                                                             c"static_assert".as_ptr(),
                                                                             rt::zeroed!(allocator<i8>),
@@ -12659,14 +12769,14 @@ impl TorqueGrammar {
                                                                     }
                                                                     t_450.live()
                                                                 }
-                                                                    as *const string,
+                                                                    as *const basic_string<i8>,
                                                                 __size_: 4,
                                                             },
                                                         );
                                                         t_449.live()
                                                     }),
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_452.p(),
                                                             c"(".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -12675,7 +12785,7 @@ impl TorqueGrammar {
                                                     }),
                                                     &raw mut (*this).expressionWithSource,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_453.p(),
                                                             c")".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -12683,7 +12793,7 @@ impl TorqueGrammar {
                                                         t_453.live()
                                                     }),
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_454.p(),
                                                             c";".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -12710,7 +12820,7 @@ impl TorqueGrammar {
                                             __begin_: {
                                                 t_474 = [
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_456.p(),
                                                             c"while".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -12718,7 +12828,7 @@ impl TorqueGrammar {
                                                         t_456.live()
                                                     }),
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_457.p(),
                                                             c"(".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -12727,7 +12837,7 @@ impl TorqueGrammar {
                                                     }),
                                                     (*this).expression,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_458.p(),
                                                             c")".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -12755,7 +12865,7 @@ impl TorqueGrammar {
                                             __begin_: {
                                                 t_475 = [
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_460.p(),
                                                             c"for".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -12763,7 +12873,7 @@ impl TorqueGrammar {
                                                         t_460.live()
                                                     }),
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_461.p(),
                                                             c"(".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -12775,7 +12885,7 @@ impl TorqueGrammar {
                                                         &raw mut (*this).varDeclarationWithInitialization,
                                                     ),
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_462.p(),
                                                             c";".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -12787,7 +12897,7 @@ impl TorqueGrammar {
                                                         (*this).expression,
                                                     ),
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_463.p(),
                                                             c";".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -12799,7 +12909,7 @@ impl TorqueGrammar {
                                                         (*this).expression,
                                                     ),
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_464.p(),
                                                             c")".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -12827,13 +12937,13 @@ impl TorqueGrammar {
         }
 
         {
-            rt::temp!(t_477, string);
-            rt::temp!(t_478, string);
-            rt::temp!(t_480, string);
+            rt::temp!(t_477, basic_string<i8>);
+            rt::temp!(t_478, basic_string<i8>);
+            rt::temp!(t_480, basic_string<i8>);
             let mut t_483 = rt::room!([*mut Symbol; 2]);
             rt::temp!(t_479, vector_Symbol_ptr);
-            rt::temp!(t_481, string);
-            rt::temp!(t_482, string);
+            rt::temp!(t_481, basic_string<i8>);
+            rt::temp!(t_482, basic_string<i8>);
             let mut t_484 = rt::room!([*mut Symbol; 7]);
             rt::temp!(t_476, vector_Symbol_ptr);
             rt::temp!(t_485, [Rule; 1]);
@@ -12849,7 +12959,7 @@ impl TorqueGrammar {
                                         __begin_: {
                                             t_484 = [
                                                 Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(
+                                                    <basic_string<i8>>::ctor_0(
                                                         t_477.p(),
                                                         c"case".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
@@ -12857,7 +12967,7 @@ impl TorqueGrammar {
                                                     t_477.live()
                                                 }),
                                                 Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(
+                                                    <basic_string<i8>>::ctor_0(
                                                         t_478.p(),
                                                         c"(".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
@@ -12874,7 +12984,7 @@ impl TorqueGrammar {
                                                                     t_483 = [
                                                                         &raw mut (*this).name,
                                                                         Grammar::Token(this as *mut Grammar, {
-                                                                            string::ctor_0(
+                                                                            <basic_string<i8>>::ctor_0(
                                                                                 t_480.p(),
                                                                                 c":".as_ptr(),
                                                                                 rt::zeroed!(allocator<i8>),
@@ -12893,7 +13003,7 @@ impl TorqueGrammar {
                                                 ),
                                                 &raw mut (*this).type_,
                                                 Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(
+                                                    <basic_string<i8>>::ctor_0(
                                                         t_481.p(),
                                                         c")".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
@@ -12901,7 +13011,7 @@ impl TorqueGrammar {
                                                     t_481.live()
                                                 }),
                                                 Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(
+                                                    <basic_string<i8>>::ctor_0(
                                                         t_482.p(),
                                                         c":".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
@@ -12929,7 +13039,7 @@ impl TorqueGrammar {
         {
             let mut t_489 = rt::room!([*mut Symbol; 1]);
             rt::temp!(t_486, vector_Symbol_ptr);
-            rt::temp!(t_488, string);
+            rt::temp!(t_488, basic_string<i8>);
             let mut t_490 = rt::room!([*mut Symbol; 1]);
             rt::temp!(t_487, vector_Symbol_ptr);
             rt::temp!(t_491, [Rule; 2]);
@@ -12962,7 +13072,7 @@ impl TorqueGrammar {
                                         initializer_list::<*mut Symbol> {
                                             __begin_: {
                                                 t_490 = [Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(
+                                                    <basic_string<i8>>::ctor_0(
                                                         t_488.p(),
                                                         c";".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
@@ -12988,11 +13098,11 @@ impl TorqueGrammar {
         }
 
         {
-            rt::temp!(t_493, string);
-            rt::temp!(t_495, string);
+            rt::temp!(t_493, basic_string<i8>);
+            rt::temp!(t_495, basic_string<i8>);
             let mut t_497 = rt::room!([*mut Symbol; 2]);
             rt::temp!(t_494, vector_Symbol_ptr);
-            rt::temp!(t_496, string);
+            rt::temp!(t_496, basic_string<i8>);
             let mut t_498 = rt::room!([*mut Symbol; 8]);
             rt::temp!(t_492, vector_Symbol_ptr);
             rt::temp!(t_499, [Rule; 1]);
@@ -13010,7 +13120,7 @@ impl TorqueGrammar {
                                                 Grammar::CheckIf(
                                                     this as *mut Grammar,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_493.p(),
                                                             c"transitioning".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -13027,7 +13137,7 @@ impl TorqueGrammar {
                                                                 __begin_: {
                                                                     t_497 = [
                                                                         Grammar::Token(this as *mut Grammar, {
-                                                                            string::ctor_0(
+                                                                            <basic_string<i8>>::ctor_0(
                                                                                 t_495.p(),
                                                                                 c"operator".as_ptr(),
                                                                                 rt::zeroed!(allocator<i8>),
@@ -13046,7 +13156,7 @@ impl TorqueGrammar {
                                                     }),
                                                 ),
                                                 Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(
+                                                    <basic_string<i8>>::ctor_0(
                                                         t_496.p(),
                                                         c"macro".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
@@ -13076,11 +13186,11 @@ impl TorqueGrammar {
         }
 
         {
-            rt::temp!(t_501, string);
-            rt::temp!(t_502, string);
+            rt::temp!(t_501, basic_string<i8>);
+            rt::temp!(t_502, basic_string<i8>);
             let mut t_505 = rt::room!([*mut Symbol; 4]);
             rt::temp!(t_500, vector_Symbol_ptr);
-            rt::temp!(t_504, string);
+            rt::temp!(t_504, basic_string<i8>);
             let mut t_506 = rt::room!([*mut Symbol; 1]);
             rt::temp!(t_503, vector_Symbol_ptr);
             rt::temp!(t_507, [Rule; 2]);
@@ -13097,7 +13207,7 @@ impl TorqueGrammar {
                                             __begin_: {
                                                 t_505 = [
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_501.p(),
                                                             c"{".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -13115,7 +13225,7 @@ impl TorqueGrammar {
                                                         __Cr_optional_15d95::<*mut Symbol>::__Cr_new_192e9(),
                                                     ),
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_502.p(),
                                                             c"}".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -13140,7 +13250,7 @@ impl TorqueGrammar {
                                         initializer_list::<*mut Symbol> {
                                             __begin_: {
                                                 t_506 = [Grammar::Token(this as *mut Grammar, {
-                                                    string::ctor_0(
+                                                    <basic_string<i8>>::ctor_0(
                                                         t_504.p(),
                                                         c";".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
@@ -13166,129 +13276,129 @@ impl TorqueGrammar {
         }
 
         {
-            rt::temp!(t_511, string);
-            rt::temp!(t_512, string);
-            rt::temp!(t_513, string);
-            rt::temp!(t_514, string);
+            rt::temp!(t_511, basic_string<i8>);
+            rt::temp!(t_512, basic_string<i8>);
+            rt::temp!(t_513, basic_string<i8>);
+            rt::temp!(t_514, basic_string<i8>);
             let mut t_608 = rt::room!([*mut Symbol; 8]);
             rt::temp!(t_510, vector_Symbol_ptr);
-            rt::temp!(t_516, string);
-            rt::temp!(t_517, string);
-            rt::temp!(t_518, string);
-            rt::temp!(t_519, string);
+            rt::temp!(t_516, basic_string<i8>);
+            rt::temp!(t_517, basic_string<i8>);
+            rt::temp!(t_518, basic_string<i8>);
+            rt::temp!(t_519, basic_string<i8>);
             let mut t_609 = rt::room!([*mut Symbol; 7]);
             rt::temp!(t_515, vector_Symbol_ptr);
-            rt::temp!(t_521, string);
-            rt::temp!(t_522, string);
-            rt::temp!(t_524, [string; 2]);
+            rt::temp!(t_521, basic_string<i8>);
+            rt::temp!(t_522, basic_string<i8>);
+            rt::temp!(t_524, [basic_string<i8>; 2]);
             rt::temp!(t_523, vector_string);
-            rt::temp!(t_526, string);
-            rt::temp!(t_528, string);
+            rt::temp!(t_526, basic_string<i8>);
+            rt::temp!(t_528, basic_string<i8>);
             let mut t_610 = rt::room!([*mut Symbol; 2]);
             rt::temp!(t_527, vector_Symbol_ptr);
             let mut t_611 = rt::room!([*mut Symbol; 9]);
             rt::temp!(t_520, vector_Symbol_ptr);
-            rt::temp!(t_530, string);
-            rt::temp!(t_531, string);
-            rt::temp!(t_532, string);
+            rt::temp!(t_530, basic_string<i8>);
+            rt::temp!(t_531, basic_string<i8>);
+            rt::temp!(t_532, basic_string<i8>);
             let mut t_612 = rt::room!([*mut Symbol; 8]);
             rt::temp!(t_529, vector_Symbol_ptr);
-            rt::temp!(t_534, string);
-            rt::temp!(t_535, string);
-            rt::temp!(t_536, string);
-            rt::temp!(t_537, string);
-            rt::temp!(t_538, string);
+            rt::temp!(t_534, basic_string<i8>);
+            rt::temp!(t_535, basic_string<i8>);
+            rt::temp!(t_536, basic_string<i8>);
+            rt::temp!(t_537, basic_string<i8>);
+            rt::temp!(t_538, basic_string<i8>);
             let mut t_613 = rt::room!([*mut Symbol; 9]);
             rt::temp!(t_533, vector_Symbol_ptr);
-            rt::temp!(t_540, string);
-            rt::temp!(t_541, string);
-            rt::temp!(t_543, string);
+            rt::temp!(t_540, basic_string<i8>);
+            rt::temp!(t_541, basic_string<i8>);
+            rt::temp!(t_543, basic_string<i8>);
             let mut t_614 = rt::room!([*mut Symbol; 2]);
             rt::temp!(t_542, vector_Symbol_ptr);
-            rt::temp!(t_545, string);
+            rt::temp!(t_545, basic_string<i8>);
             let mut t_615 = rt::room!([*mut Symbol; 2]);
             rt::temp!(t_544, vector_Symbol_ptr);
-            rt::temp!(t_547, string);
+            rt::temp!(t_547, basic_string<i8>);
             let mut t_616 = rt::room!([*mut Symbol; 2]);
             rt::temp!(t_546, vector_Symbol_ptr);
-            rt::temp!(t_548, string);
+            rt::temp!(t_548, basic_string<i8>);
             let mut t_617 = rt::room!([*mut Symbol; 9]);
             rt::temp!(t_539, vector_Symbol_ptr);
-            rt::temp!(t_550, string);
-            rt::temp!(t_551, string);
-            rt::temp!(t_552, string);
+            rt::temp!(t_550, basic_string<i8>);
+            rt::temp!(t_551, basic_string<i8>);
+            rt::temp!(t_552, basic_string<i8>);
             let mut t_618 = rt::room!([*mut Symbol; 6]);
             rt::temp!(t_549, vector_Symbol_ptr);
-            rt::temp!(t_554, string);
+            rt::temp!(t_554, basic_string<i8>);
             let mut t_619 = rt::room!([*mut Symbol; 6]);
             rt::temp!(t_553, vector_Symbol_ptr);
-            rt::temp!(t_556, string);
-            rt::temp!(t_557, string);
-            rt::temp!(t_559, string);
+            rt::temp!(t_556, basic_string<i8>);
+            rt::temp!(t_557, basic_string<i8>);
+            rt::temp!(t_559, basic_string<i8>);
             let mut t_620 = rt::room!([*mut Symbol; 2]);
             rt::temp!(t_558, vector_Symbol_ptr);
-            rt::temp!(t_560, string);
-            rt::temp!(t_562, string);
+            rt::temp!(t_560, basic_string<i8>);
+            rt::temp!(t_562, basic_string<i8>);
             let mut t_621 = rt::room!([*mut Symbol; 2]);
             rt::temp!(t_561, vector_Symbol_ptr);
-            rt::temp!(t_563, string);
+            rt::temp!(t_563, basic_string<i8>);
             let mut t_622 = rt::room!([*mut Symbol; 12]);
             rt::temp!(t_555, vector_Symbol_ptr);
-            rt::temp!(t_565, string);
-            rt::temp!(t_566, string);
-            rt::temp!(t_567, string);
-            rt::temp!(t_568, string);
-            rt::temp!(t_569, string);
+            rt::temp!(t_565, basic_string<i8>);
+            rt::temp!(t_566, basic_string<i8>);
+            rt::temp!(t_567, basic_string<i8>);
+            rt::temp!(t_568, basic_string<i8>);
+            rt::temp!(t_569, basic_string<i8>);
             let mut t_623 = rt::room!([*mut Symbol; 10]);
             rt::temp!(t_564, vector_Symbol_ptr);
-            rt::temp!(t_571, string);
-            rt::temp!(t_572, string);
-            rt::temp!(t_573, string);
-            rt::temp!(t_574, string);
+            rt::temp!(t_571, basic_string<i8>);
+            rt::temp!(t_572, basic_string<i8>);
+            rt::temp!(t_573, basic_string<i8>);
+            rt::temp!(t_574, basic_string<i8>);
             let mut t_624 = rt::room!([*mut Symbol; 7]);
             rt::temp!(t_570, vector_Symbol_ptr);
-            rt::temp!(t_576, string);
-            rt::temp!(t_578, string);
+            rt::temp!(t_576, basic_string<i8>);
+            rt::temp!(t_578, basic_string<i8>);
             let mut t_625 = rt::room!([*mut Symbol; 2]);
             rt::temp!(t_577, vector_Symbol_ptr);
-            rt::temp!(t_579, string);
+            rt::temp!(t_579, basic_string<i8>);
             let mut t_626 = rt::room!([*mut Symbol; 10]);
             rt::temp!(t_575, vector_Symbol_ptr);
-            rt::temp!(t_581, string);
-            rt::temp!(t_582, string);
-            rt::temp!(t_583, string);
+            rt::temp!(t_581, basic_string<i8>);
+            rt::temp!(t_582, basic_string<i8>);
+            rt::temp!(t_583, basic_string<i8>);
             let mut t_627 = rt::room!([*mut Symbol; 9]);
             rt::temp!(t_580, vector_Symbol_ptr);
-            rt::temp!(t_585, string);
+            rt::temp!(t_585, basic_string<i8>);
             let mut t_628 = rt::room!([*mut Symbol; 8]);
             rt::temp!(t_584, vector_Symbol_ptr);
-            rt::temp!(t_587, string);
-            rt::temp!(t_589, string);
-            rt::temp!(t_590, string);
+            rt::temp!(t_587, basic_string<i8>);
+            rt::temp!(t_589, basic_string<i8>);
+            rt::temp!(t_590, basic_string<i8>);
             let mut t_629 = rt::room!([*mut Symbol; 3]);
             rt::temp!(t_588, vector_Symbol_ptr);
             let mut t_630 = rt::room!([*mut Symbol; 3]);
             rt::temp!(t_586, vector_Symbol_ptr);
-            rt::temp!(t_592, string);
-            rt::temp!(t_593, string);
-            rt::temp!(t_595, string);
+            rt::temp!(t_592, basic_string<i8>);
+            rt::temp!(t_593, basic_string<i8>);
+            rt::temp!(t_595, basic_string<i8>);
             let mut t_631 = rt::room!([*mut Symbol; 2]);
             rt::temp!(t_594, vector_Symbol_ptr);
-            rt::temp!(t_597, string);
+            rt::temp!(t_597, basic_string<i8>);
             let mut t_632 = rt::room!([*mut Symbol; 2]);
             rt::temp!(t_596, vector_Symbol_ptr);
-            rt::temp!(t_598, string);
-            rt::temp!(t_599, string);
-            rt::temp!(t_601, string);
-            rt::temp!(t_602, string);
+            rt::temp!(t_598, basic_string<i8>);
+            rt::temp!(t_599, basic_string<i8>);
+            rt::temp!(t_601, basic_string<i8>);
+            rt::temp!(t_602, basic_string<i8>);
             let mut t_633 = rt::room!([*mut Symbol; 2]);
             rt::temp!(t_600, vector_Symbol_ptr);
-            rt::temp!(t_603, string);
+            rt::temp!(t_603, basic_string<i8>);
             let mut t_634 = rt::room!([*mut Symbol; 9]);
             rt::temp!(t_591, vector_Symbol_ptr);
-            rt::temp!(t_605, string);
-            rt::temp!(t_606, string);
-            rt::temp!(t_607, string);
+            rt::temp!(t_605, basic_string<i8>);
+            rt::temp!(t_606, basic_string<i8>);
+            rt::temp!(t_607, basic_string<i8>);
             let mut t_635 = rt::room!([*mut Symbol; 5]);
             rt::temp!(t_604, vector_Symbol_ptr);
             rt::temp!(t_508, [Rule; 17]);
@@ -13307,7 +13417,7 @@ impl TorqueGrammar {
                                                 t_608 = [
                                                     (*this).annotations,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_511.p(),
                                                             c"const".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -13316,7 +13426,7 @@ impl TorqueGrammar {
                                                     }),
                                                     &raw mut (*this).name,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_512.p(),
                                                             c":".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -13325,7 +13435,7 @@ impl TorqueGrammar {
                                                     }),
                                                     &raw mut (*this).type_,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_513.p(),
                                                             c"=".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -13334,7 +13444,7 @@ impl TorqueGrammar {
                                                     }),
                                                     (*this).expression,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_514.p(),
                                                             c";".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -13361,7 +13471,7 @@ impl TorqueGrammar {
                                             __begin_: {
                                                 t_609 = [
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_516.p(),
                                                             c"const".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -13370,7 +13480,7 @@ impl TorqueGrammar {
                                                     }),
                                                     &raw mut (*this).name,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_517.p(),
                                                             c":".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -13379,7 +13489,7 @@ impl TorqueGrammar {
                                                     }),
                                                     &raw mut (*this).type_,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_518.p(),
                                                             c"generates".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -13388,7 +13498,7 @@ impl TorqueGrammar {
                                                     }),
                                                     &raw mut (*this).externalString,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_519.p(),
                                                             c";".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -13418,7 +13528,7 @@ impl TorqueGrammar {
                                                     Grammar::CheckIf(
                                                         this as *mut Grammar,
                                                         Grammar::Token(this as *mut Grammar, {
-                                                            string::ctor_0(
+                                                            <basic_string<i8>>::ctor_0(
                                                                 t_521.p(),
                                                                 c"extern".as_ptr(),
                                                                 rt::zeroed!(allocator<i8>),
@@ -13429,7 +13539,7 @@ impl TorqueGrammar {
                                                     Grammar::CheckIf(
                                                         this as *mut Grammar,
                                                         Grammar::Token(this as *mut Grammar, {
-                                                            string::ctor_0(
+                                                            <basic_string<i8>>::ctor_0(
                                                                 t_522.p(),
                                                                 c"transient".as_ptr(),
                                                                 rt::zeroed!(allocator<i8>),
@@ -13440,17 +13550,17 @@ impl TorqueGrammar {
                                                     Self::OneOf(this, {
                                                         vector_string::__Cr_ctor_initializer_list_string_bb016(
                                                             t_523.p(),
-                                                            initializer_list::<string> {
+                                                            initializer_list::<basic_string<i8>> {
                                                                 __begin_: {
                                                                     {
-                                                                        let a_525 = t_524.p() as *mut string;
-                                                                        string::ctor_0(
+                                                                        let a_525 = t_524.p() as *mut basic_string<i8>;
+                                                                        <basic_string<i8>>::ctor_0(
                                                                             a_525,
                                                                             c"class".as_ptr(),
                                                                             rt::zeroed!(allocator<i8>),
                                                                         );
 
-                                                                        string::ctor_0(
+                                                                        <basic_string<i8>>::ctor_0(
                                                                             a_525.add(1),
                                                                             c"shape".as_ptr(),
                                                                             rt::zeroed!(allocator<i8>),
@@ -13458,7 +13568,7 @@ impl TorqueGrammar {
                                                                     }
                                                                     t_524.live()
                                                                 }
-                                                                    as *const string,
+                                                                    as *const basic_string<i8>,
                                                                 __size_: 2,
                                                             },
                                                         );
@@ -13466,7 +13576,7 @@ impl TorqueGrammar {
                                                     }),
                                                     &raw mut (*this).name,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_526.p(),
                                                             c"extends".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -13483,7 +13593,7 @@ impl TorqueGrammar {
                                                                     __begin_: {
                                                                         t_610 = [
                                                                             Grammar::Token(this as *mut Grammar, {
-                                                                                string::ctor_0(
+                                                                                <basic_string<i8>>::ctor_0(
                                                                                     t_528.p(),
                                                                                     c"generates".as_ptr(),
                                                                                     rt::zeroed!(allocator<i8>),
@@ -13523,7 +13633,7 @@ impl TorqueGrammar {
                                                 t_612 = [
                                                     (*this).annotations,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_530.p(),
                                                             c"struct".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -13536,7 +13646,7 @@ impl TorqueGrammar {
                                                         &raw mut (*this).genericParameters,
                                                     ),
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_531.p(),
                                                             c"{".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -13554,7 +13664,7 @@ impl TorqueGrammar {
                                                         __Cr_optional_15d95::<*mut Symbol>::__Cr_new_192e9(),
                                                     ),
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_532.p(),
                                                             c"}".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -13582,7 +13692,7 @@ impl TorqueGrammar {
                                                 t_613 = [
                                                     (*this).annotations,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_534.p(),
                                                             c"bitfield".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -13590,7 +13700,7 @@ impl TorqueGrammar {
                                                         t_534.live()
                                                     }),
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_535.p(),
                                                             c"struct".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -13599,7 +13709,7 @@ impl TorqueGrammar {
                                                     }),
                                                     &raw mut (*this).name,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_536.p(),
                                                             c"extends".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -13608,7 +13718,7 @@ impl TorqueGrammar {
                                                     }),
                                                     &raw mut (*this).type_,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_537.p(),
                                                             c"{".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -13621,7 +13731,7 @@ impl TorqueGrammar {
                                                         __Cr_optional_15d95::<*mut Symbol>::__Cr_new_192e9(),
                                                     ),
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_538.p(),
                                                             c"}".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -13651,7 +13761,7 @@ impl TorqueGrammar {
                                                     Grammar::CheckIf(
                                                         this as *mut Grammar,
                                                         Grammar::Token(this as *mut Grammar, {
-                                                            string::ctor_0(
+                                                            <basic_string<i8>>::ctor_0(
                                                                 t_540.p(),
                                                                 c"transient".as_ptr(),
                                                                 rt::zeroed!(allocator<i8>),
@@ -13660,7 +13770,7 @@ impl TorqueGrammar {
                                                         }),
                                                     ),
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_541.p(),
                                                             c"type".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -13681,7 +13791,7 @@ impl TorqueGrammar {
                                                                     __begin_: {
                                                                         t_614 = [
                                                                             Grammar::Token(this as *mut Grammar, {
-                                                                                string::ctor_0(
+                                                                                <basic_string<i8>>::ctor_0(
                                                                                     t_543.p(),
                                                                                     c"extends".as_ptr(),
                                                                                     rt::zeroed!(allocator<i8>),
@@ -13708,7 +13818,7 @@ impl TorqueGrammar {
                                                                     __begin_: {
                                                                         t_615 = [
                                                                             Grammar::Token(this as *mut Grammar, {
-                                                                                string::ctor_0(
+                                                                                <basic_string<i8>>::ctor_0(
                                                                                     t_545.p(),
                                                                                     c"generates".as_ptr(),
                                                                                     rt::zeroed!(allocator<i8>),
@@ -13735,7 +13845,7 @@ impl TorqueGrammar {
                                                                     __begin_: {
                                                                         t_616 = [
                                                                             Grammar::Token(this as *mut Grammar, {
-                                                                                string::ctor_0(
+                                                                                <basic_string<i8>>::ctor_0(
                                                                                     t_547.p(),
                                                                                     c"constexpr".as_ptr(),
                                                                                     rt::zeroed!(allocator<i8>),
@@ -13754,7 +13864,7 @@ impl TorqueGrammar {
                                                         }),
                                                     ),
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_548.p(),
                                                             c";".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -13782,7 +13892,7 @@ impl TorqueGrammar {
                                                 t_618 = [
                                                     (*this).annotations,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_550.p(),
                                                             c"type".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -13791,7 +13901,7 @@ impl TorqueGrammar {
                                                     }),
                                                     &raw mut (*this).name,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_551.p(),
                                                             c"=".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -13800,7 +13910,7 @@ impl TorqueGrammar {
                                                     }),
                                                     &raw mut (*this).type_,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_552.p(),
                                                             c";".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -13827,7 +13937,7 @@ impl TorqueGrammar {
                                             __begin_: {
                                                 t_619 = [
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_554.p(),
                                                             c"intrinsic".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -13863,7 +13973,7 @@ impl TorqueGrammar {
                                                 t_622 = [
                                                     (*this).annotations,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_556.p(),
                                                             c"extern".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -13873,7 +13983,7 @@ impl TorqueGrammar {
                                                     Grammar::CheckIf(
                                                         this as *mut Grammar,
                                                         Grammar::Token(this as *mut Grammar, {
-                                                            string::ctor_0(
+                                                            <basic_string<i8>>::ctor_0(
                                                                 t_557.p(),
                                                                 c"transitioning".as_ptr(),
                                                                 rt::zeroed!(allocator<i8>),
@@ -13890,7 +14000,7 @@ impl TorqueGrammar {
                                                                     __begin_: {
                                                                         t_620 = [
                                                                             Grammar::Token(this as *mut Grammar, {
-                                                                                string::ctor_0(
+                                                                                <basic_string<i8>>::ctor_0(
                                                                                     t_559.p(),
                                                                                     c"operator".as_ptr(),
                                                                                     rt::zeroed!(allocator<i8>),
@@ -13909,7 +14019,7 @@ impl TorqueGrammar {
                                                         }),
                                                     ),
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_560.p(),
                                                             c"macro".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -13926,7 +14036,7 @@ impl TorqueGrammar {
                                                                         t_621 = [
                                                                             &raw mut (*this).identifier,
                                                                             Grammar::Token(this as *mut Grammar, {
-                                                                                string::ctor_0(
+                                                                                <basic_string<i8>>::ctor_0(
                                                                                     t_562.p(),
                                                                                     c"::".as_ptr(),
                                                                                     rt::zeroed!(allocator<i8>),
@@ -13952,7 +14062,7 @@ impl TorqueGrammar {
                                                     &raw mut (*this).returnType,
                                                     (*this).optionalLabelList,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_563.p(),
                                                             c";".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -13980,7 +14090,7 @@ impl TorqueGrammar {
                                                 t_623 = [
                                                     (*this).annotations,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_565.p(),
                                                             c"extern".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -13990,7 +14100,7 @@ impl TorqueGrammar {
                                                     Grammar::CheckIf(
                                                         this as *mut Grammar,
                                                         Grammar::Token(this as *mut Grammar, {
-                                                            string::ctor_0(
+                                                            <basic_string<i8>>::ctor_0(
                                                                 t_566.p(),
                                                                 c"transitioning".as_ptr(),
                                                                 rt::zeroed!(allocator<i8>),
@@ -14001,7 +14111,7 @@ impl TorqueGrammar {
                                                     Grammar::CheckIf(
                                                         this as *mut Grammar,
                                                         Grammar::Token(this as *mut Grammar, {
-                                                            string::ctor_0(
+                                                            <basic_string<i8>>::ctor_0(
                                                                 t_567.p(),
                                                                 c"javascript".as_ptr(),
                                                                 rt::zeroed!(allocator<i8>),
@@ -14010,7 +14120,7 @@ impl TorqueGrammar {
                                                         }),
                                                     ),
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_568.p(),
                                                             c"builtin".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -14025,7 +14135,7 @@ impl TorqueGrammar {
                                                     &raw mut (*this).typeListMaybeVarArgs,
                                                     &raw mut (*this).returnType,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_569.p(),
                                                             c";".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -14052,7 +14162,7 @@ impl TorqueGrammar {
                                             __begin_: {
                                                 t_624 = [
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_571.p(),
                                                             c"extern".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -14062,7 +14172,7 @@ impl TorqueGrammar {
                                                     Grammar::CheckIf(
                                                         this as *mut Grammar,
                                                         Grammar::Token(this as *mut Grammar, {
-                                                            string::ctor_0(
+                                                            <basic_string<i8>>::ctor_0(
                                                                 t_572.p(),
                                                                 c"transitioning".as_ptr(),
                                                                 rt::zeroed!(allocator<i8>),
@@ -14071,7 +14181,7 @@ impl TorqueGrammar {
                                                         }),
                                                     ),
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_573.p(),
                                                             c"runtime".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -14082,7 +14192,7 @@ impl TorqueGrammar {
                                                     &raw mut (*this).typeListMaybeVarArgs,
                                                     &raw mut (*this).returnType,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_574.p(),
                                                             c";".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -14112,7 +14222,7 @@ impl TorqueGrammar {
                                                     Grammar::CheckIf(
                                                         this as *mut Grammar,
                                                         Grammar::Token(this as *mut Grammar, {
-                                                            string::ctor_0(
+                                                            <basic_string<i8>>::ctor_0(
                                                                 t_576.p(),
                                                                 c"transitioning".as_ptr(),
                                                                 rt::zeroed!(allocator<i8>),
@@ -14129,7 +14239,7 @@ impl TorqueGrammar {
                                                                     __begin_: {
                                                                         t_625 = [
                                                                             Grammar::Token(this as *mut Grammar, {
-                                                                                string::ctor_0(
+                                                                                <basic_string<i8>>::ctor_0(
                                                                                     t_578.p(),
                                                                                     c"operator".as_ptr(),
                                                                                     rt::zeroed!(allocator<i8>),
@@ -14148,7 +14258,7 @@ impl TorqueGrammar {
                                                         }),
                                                     ),
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_579.p(),
                                                             c"macro".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -14187,7 +14297,7 @@ impl TorqueGrammar {
                                                     Grammar::CheckIf(
                                                         this as *mut Grammar,
                                                         Grammar::Token(this as *mut Grammar, {
-                                                            string::ctor_0(
+                                                            <basic_string<i8>>::ctor_0(
                                                                 t_581.p(),
                                                                 c"transitioning".as_ptr(),
                                                                 rt::zeroed!(allocator<i8>),
@@ -14198,7 +14308,7 @@ impl TorqueGrammar {
                                                     Grammar::CheckIf(
                                                         this as *mut Grammar,
                                                         Grammar::Token(this as *mut Grammar, {
-                                                            string::ctor_0(
+                                                            <basic_string<i8>>::ctor_0(
                                                                 t_582.p(),
                                                                 c"javascript".as_ptr(),
                                                                 rt::zeroed!(allocator<i8>),
@@ -14207,7 +14317,7 @@ impl TorqueGrammar {
                                                         }),
                                                     ),
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_583.p(),
                                                             c"builtin".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -14245,7 +14355,7 @@ impl TorqueGrammar {
                                                     Grammar::CheckIf(
                                                         this as *mut Grammar,
                                                         Grammar::Token(this as *mut Grammar, {
-                                                            string::ctor_0(
+                                                            <basic_string<i8>>::ctor_0(
                                                                 t_585.p(),
                                                                 c"transitioning".as_ptr(),
                                                                 rt::zeroed!(allocator<i8>),
@@ -14279,7 +14389,7 @@ impl TorqueGrammar {
                                             __begin_: {
                                                 t_630 = [
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_587.p(),
                                                             c"#include".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -14295,7 +14405,7 @@ impl TorqueGrammar {
                                                                     __begin_: {
                                                                         t_629 = [
                                                                             Grammar::Token(this as *mut Grammar, {
-                                                                                string::ctor_0(
+                                                                                <basic_string<i8>>::ctor_0(
                                                                                     t_589.p(),
                                                                                     c"[".as_ptr(),
                                                                                     rt::zeroed!(allocator<i8>),
@@ -14304,7 +14414,7 @@ impl TorqueGrammar {
                                                                             }),
                                                                             &raw mut (*this).externalString,
                                                                             Grammar::Token(this as *mut Grammar, {
-                                                                                string::ctor_0(
+                                                                                <basic_string<i8>>::ctor_0(
                                                                                     t_590.p(),
                                                                                     c"]".as_ptr(),
                                                                                     rt::zeroed!(allocator<i8>),
@@ -14344,7 +14454,7 @@ impl TorqueGrammar {
                                                     Grammar::CheckIf(
                                                         this as *mut Grammar,
                                                         Grammar::Token(this as *mut Grammar, {
-                                                            string::ctor_0(
+                                                            <basic_string<i8>>::ctor_0(
                                                                 t_592.p(),
                                                                 c"extern".as_ptr(),
                                                                 rt::zeroed!(allocator<i8>),
@@ -14353,7 +14463,7 @@ impl TorqueGrammar {
                                                         }),
                                                     ),
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_593.p(),
                                                             c"enum".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -14370,7 +14480,7 @@ impl TorqueGrammar {
                                                                     __begin_: {
                                                                         t_631 = [
                                                                             Grammar::Token(this as *mut Grammar, {
-                                                                                string::ctor_0(
+                                                                                <basic_string<i8>>::ctor_0(
                                                                                     t_595.p(),
                                                                                     c"extends".as_ptr(),
                                                                                     rt::zeroed!(allocator<i8>),
@@ -14397,7 +14507,7 @@ impl TorqueGrammar {
                                                                     __begin_: {
                                                                         t_632 = [
                                                                             Grammar::Token(this as *mut Grammar, {
-                                                                                string::ctor_0(
+                                                                                <basic_string<i8>>::ctor_0(
                                                                                     t_597.p(),
                                                                                     c"constexpr".as_ptr(),
                                                                                     rt::zeroed!(allocator<i8>),
@@ -14416,7 +14526,7 @@ impl TorqueGrammar {
                                                         }),
                                                     ),
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_598.p(),
                                                             c"{".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -14428,7 +14538,7 @@ impl TorqueGrammar {
                                                         &raw mut (*this).enumEntry,
                                                         __Cr_optional_15d95::<*mut Symbol>::__Cr_new_T_389_124fd(
                                                             Grammar::Token(this as *mut Grammar, {
-                                                                string::ctor_0(
+                                                                <basic_string<i8>>::ctor_0(
                                                                     t_599.p(),
                                                                     c",".as_ptr(),
                                                                     rt::zeroed!(allocator<i8>),
@@ -14446,7 +14556,7 @@ impl TorqueGrammar {
                                                                     __begin_: {
                                                                         t_633 = [
                                                                             Grammar::Token(this as *mut Grammar, {
-                                                                                string::ctor_0(
+                                                                                <basic_string<i8>>::ctor_0(
                                                                                     t_601.p(),
                                                                                     c",".as_ptr(),
                                                                                     rt::zeroed!(allocator<i8>),
@@ -14454,7 +14564,7 @@ impl TorqueGrammar {
                                                                                 t_601.live()
                                                                             }),
                                                                             Grammar::Token(this as *mut Grammar, {
-                                                                                string::ctor_0(
+                                                                                <basic_string<i8>>::ctor_0(
                                                                                     t_602.p(),
                                                                                     c"...".as_ptr(),
                                                                                     rt::zeroed!(allocator<i8>),
@@ -14472,7 +14582,7 @@ impl TorqueGrammar {
                                                         }),
                                                     ),
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_603.p(),
                                                             c"}".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -14499,7 +14609,7 @@ impl TorqueGrammar {
                                             __begin_: {
                                                 t_635 = [
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_605.p(),
                                                             c"namespace".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -14508,7 +14618,7 @@ impl TorqueGrammar {
                                                     }),
                                                     &raw mut (*this).identifier,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_606.p(),
                                                             c"{".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -14517,7 +14627,7 @@ impl TorqueGrammar {
                                                     }),
                                                     &raw mut (*this).declarationList,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_607.p(),
                                                             c"}".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -14579,7 +14689,7 @@ impl TorqueGrammar {
         }
 
         {
-            rt::temp!(t_640, string);
+            rt::temp!(t_640, basic_string<i8>);
             let mut t_642 = rt::room!([*mut Symbol; 3]);
             rt::temp!(t_639, vector_Symbol_ptr);
             let mut t_643 = rt::room!([*mut Symbol; 2]);
@@ -14600,7 +14710,7 @@ impl TorqueGrammar {
                                                 t_642 = [
                                                     &raw mut (*this).file,
                                                     Grammar::Token(this as *mut Grammar, {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_640.p(),
                                                             c"import".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
@@ -14748,7 +14858,7 @@ impl TorqueGrammar {
 }
 
 /// Adds the parsed input to {CurrentAst}
-pub unsafe fn ParseTorque(input: *const string) {
+pub unsafe fn ParseTorque(input: *const basic_string<i8>) {
     rt::local!(build_flags_scope, ContextualVariable_Scope<BuildFlags, BuildFlags>);
     ContextualVariable_Scope::<BuildFlags, BuildFlags>::base_ctor_39_fa9cd(build_flags_scope);
     let _build_flags_scope = rt::guard(build_flags_scope);
@@ -14787,7 +14897,7 @@ pub static AnnotationGrammar_grammar_guard: rt::StaticGuard = rt::StaticGuard::n
 
 /// Parse a standalone Torque type or expression without adding a declaration
 /// to CurrentAst. Used for the Torque source in V8_TQ_* annotation arguments.
-pub unsafe fn ParseTorqueTypeExpression(input: *const string) -> *mut TypeExpression {
+pub unsafe fn ParseTorqueTypeExpression(input: *const basic_string<i8>) -> *mut TypeExpression {
     rt::local!(build_flags_scope, ContextualVariable_Scope<BuildFlags, BuildFlags>);
     ContextualVariable_Scope::<BuildFlags, BuildFlags>::base_ctor_39_fa9cd(build_flags_scope);
     let _build_flags_scope = rt::guard(build_flags_scope);
@@ -14815,7 +14925,7 @@ pub unsafe fn ParseTorqueTypeExpression(input: *const string) -> *mut TypeExpres
     )
 }
 
-pub unsafe fn ParseTorqueExpression(input: *const string) -> *mut Expression {
+pub unsafe fn ParseTorqueExpression(input: *const basic_string<i8>) -> *mut Expression {
     rt::local!(build_flags_scope, ContextualVariable_Scope<BuildFlags, BuildFlags>);
     ContextualVariable_Scope::<BuildFlags, BuildFlags>::base_ctor_39_fa9cd(build_flags_scope);
     let _build_flags_scope = rt::guard(build_flags_scope);

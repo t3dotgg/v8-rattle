@@ -22,7 +22,7 @@ use crate::src::base::small_vector::{
     SmallVector_MapRef_8, SmallVector_Snapshot_4, SmallVector_ValueNode_ptr_8, base_kInlineSize_b0ac7,
     base_kInlineSize_ff5f3,
 };
-use crate::src::base::threaded_list::{ThreadedListBase_Phi_EmptyBase, ThreadedListBase_Phi_EmptyBase_Iterator_};
+use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBase_Iterator_};
 use crate::src::base::vector::{base_VectorOf_T_256_5c07f, base_Vector_d161b};
 use crate::src::compiler::heap_refs::{
     HeapObjectRef, JSFunctionRef, MapRef, ObjectRef, OptionalRef, OptionalRef_ArrowOperatorHelper,
@@ -128,9 +128,10 @@ use crate::src::maglev::maglev_ir::{
     deopt_frame_frame_type, opcode, value_representation,
 };
 use crate::src::maglev::maglev_tracer::{TraceLogger, Tracer};
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object};
-use crate::src::objects::fixed_primitive_array::{PrimitiveArrayBase_FixedDoubleArray_f64, kMaxLength};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
+use crate::src::objects::fixed_primitive_array::{FixedDoubleArray, PrimitiveArrayBase, kMaxLength};
 use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::objects::Object;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_compact_set::{ZoneCompactSet, ZoneCompactSet_MapRef_const_iterator};
 use crate::src::zone::zone_containers::{
@@ -1593,7 +1594,7 @@ impl CandidateAnalyzer {
                 V8_Fatal,
                 c"index >= 0 && static_cast<uint32_t>(index) <= FixedArrayT::kMaxLength"
             );
-            let offset = TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(index);
+            let offset = <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(index);
             Self::ProcessFieldStore(
                 this,
                 node as *mut NodeBase,
@@ -1663,7 +1664,7 @@ impl CandidateAnalyzer {
                 V8_Fatal,
                 c"index >= 0 && static_cast<uint32_t>(index) <= FixedArrayT::kMaxLength"
             );
-            let offset = TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(index);
+            let offset = <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(index);
             Self::ProcessFieldStore(
                 this,
                 node as *mut NodeBase,
@@ -1738,7 +1739,7 @@ impl CandidateAnalyzer {
                 V8_Fatal,
                 c"index >= 0 && static_cast<uint32_t>(index) <= FixedArrayT::kMaxLength"
             );
-            let offset = PrimitiveArrayBase_FixedDoubleArray_f64::internal_OffsetOfElementAt_i32_73d83(index);
+            let offset = <PrimitiveArrayBase<FixedDoubleArray, f64>>::internal_OffsetOfElementAt_i32_73d83(index);
             Self::ProcessFieldStore(
                 this,
                 node as *mut NodeBase,
@@ -3197,10 +3198,10 @@ impl FieldValuesTracker {
             return;
         }
         let range_1 = BasicBlock::phis(loop_header);
-        let mut begin_1 = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(range_1);
-        let end_1 = ThreadedListBase_Phi_EmptyBase::end(range_1);
+        let mut begin_1 = <ThreadedListBase<Phi>>::base_begin_1acd5(range_1);
+        let end_1 = <ThreadedListBase<Phi>>::end(range_1);
         while !begin_1.op_eq(end_1) {
-            let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+            let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut begin_1);
             let alloc_ = EscapeAnalysisData::TryGetCandidateInlinedAllocation((*this).data_, Phi::backedge(phi), -1);
             if !alloc_.is_null() {
                 if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer_))).trace_escape_analysis
@@ -3229,7 +3230,7 @@ impl FieldValuesTracker {
                 }
                 EscapeAnalysisData::MarkAsEscaped((*this).data_, alloc_);
             }
-            ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut begin_1);
+            <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut begin_1);
         }
     }
 
@@ -19210,7 +19211,7 @@ impl Elider {
             &raw mut (*LoadFixedDoubleArrayElement::IndexInput(node).node()).base.base,
         );
         if !cst.is_null() {
-            let offset = PrimitiveArrayBase_FixedDoubleArray_f64::internal_OffsetOfElementAt_i32_73d83(
+            let offset = <PrimitiveArrayBase<FixedDoubleArray, f64>>::internal_OffsetOfElementAt_i32_73d83(
                 Int32Constant::value(cst),
             );
             return Self::ProcessLoad::<LoadFixedDoubleArrayElement>(

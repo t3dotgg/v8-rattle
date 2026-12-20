@@ -16,6 +16,8 @@ use crate::lib::__algorithm::in_out_result::__in_out_result;
 use crate::lib::__vector::vector_bool::vector_bool;
 use crate::lib::bitset::{__Cr___bitset_675f5, __Cr___bitset_eb375};
 use crate::opaque::{__iterator_pair, __single_iterator};
+#[cfg(feature = "unittests")]
+use crate::opaque::__iterator_pair_24da;
 
 // The `__x_mask` functions are designed to work exclusively with any unsigned `_StorageType`s, including small
 // integral types such as unsigned char/short, `uint8_t`, and `uint16_t`. To prevent undefined behavior or
@@ -111,21 +113,19 @@ impl<_Cp: Copy> __bit_const_reference<_Cp> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __bit_iterator<_Cp, const _IsConst: bool, T> {
+pub struct __bit_iterator<_Cp, const _IsConst: bool, T = *const usize> {
     pub __seg_: T,
     pub __ctz_: u32,
     pub _of: std::marker::PhantomData<_Cp>,
 }
 
-pub type __bit_iterator___bitset_1_8_1 = __bit_iterator<__Cr___bitset_675f5<8>, true, *const usize>;
+pub type __bit_iterator___bitset_1_8_1 = __bit_iterator<__Cr___bitset_675f5<8>, true>;
 
 pub type __bit_iterator___bitset_2_128_0 = __bit_iterator<__Cr___bitset_eb375<2, 128>, false, *mut usize>;
 
-pub type __bit_iterator___bitset_2_128_1 = __bit_iterator<__Cr___bitset_eb375<2, 128>, true, *const usize>;
+pub type __bit_iterator___bitset_2_128_1 = __bit_iterator<__Cr___bitset_eb375<2, 128>, true>;
 
 pub type __bit_iterator_vector_bool_0 = __bit_iterator<vector_bool, false, *mut usize>;
-
-pub type __bit_iterator_vector_bool_1 = __bit_iterator<vector_bool, true, *const usize>;
 
 impl<_Cp: Copy> __bit_iterator<_Cp, false, *mut usize> {
     #[inline]
@@ -149,7 +149,7 @@ impl<_Cp: Copy> __bit_iterator<_Cp, false, *mut usize> {
     }
 }
 
-impl<_Cp: Copy> __bit_iterator<_Cp, true, *const usize> {
+impl<_Cp: Copy> __bit_iterator<_Cp, true> {
     #[inline]
     pub unsafe fn __Cr_op_add_assign_isize_8f907(this: *mut Self, mut __n: isize) -> *mut Self {
         if __n >= 0 {
@@ -172,10 +172,7 @@ impl<_Cp: Copy> __bit_iterator<_Cp, true, *const usize> {
 }
 
 #[inline]
-pub unsafe fn op_sub<_Cp: Copy>(
-    __x: __bit_iterator<_Cp, true, *const usize>,
-    __y: __bit_iterator<_Cp, true, *const usize>,
-) -> isize {
+pub unsafe fn op_sub<_Cp: Copy>(__x: __bit_iterator<_Cp, true>, __y: __bit_iterator<_Cp, true>) -> isize {
     rt::ptr_diff(__x.__seg_, __y.__seg_)
         .wrapping_mul(64)
         .wrapping_add(__x.__ctz_ as isize)
@@ -194,10 +191,7 @@ pub unsafe fn op_sub___bit_iterator___bitset_2_128_0_ref(
 }
 
 #[inline]
-pub unsafe fn op_eq<_Cp: Copy>(
-    __x: __bit_iterator<_Cp, true, *const usize>,
-    __y: __bit_iterator<_Cp, true, *const usize>,
-) -> bool {
+pub unsafe fn op_eq<_Cp: Copy>(__x: __bit_iterator<_Cp, true>, __y: __bit_iterator<_Cp, true>) -> bool {
     __x.__seg_ == __y.__seg_ && __x.__ctz_ == __y.__ctz_
 }
 
@@ -288,10 +282,9 @@ pub type __specialized_algorithm___copy_e852 = __Cr___specialized_algorithm_d0ef
     __single_iterator<__bit_iterator___bitset_2_128_0>,
 >;
 
-pub type __specialized_algorithm___copy_14b5 = __Cr___specialized_algorithm_d0ef9<
-    __iterator_pair<__bit_iterator_vector_bool_1>,
-    __single_iterator<__bit_iterator_vector_bool_0>,
->;
+#[cfg(feature = "unittests")]
+pub type __specialized_algorithm___copy_14b5 =
+    __Cr___specialized_algorithm_d0ef9<__iterator_pair_24da, __single_iterator<__bit_iterator_vector_bool_0>>;
 
 impl __specialized_algorithm___copy_e852 {
     #[inline]

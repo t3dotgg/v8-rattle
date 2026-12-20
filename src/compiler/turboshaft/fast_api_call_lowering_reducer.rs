@@ -208,12 +208,12 @@ impl FastApiCallLoweringReducer<VariableReducer<EmitProjectionReducer_06b8>> {
                 Linkage::GetSimplifiedCDescriptor(
                     Assembler_3cdf::graph_zone(Self::Asm::<Assembler_3cdf>(this)),
                     SignatureBuilder_MachineSignature_MachineType::Get(&raw const builder),
-                    Flags::<u32, u32>::base_new_T_a7beb(if frame_state.base.valid() {
+                    <Flags<u32>>::base_new_T_a7beb(if frame_state.base.valid() {
                         CallDescriptor::kNeedsFrameState
                     } else {
                         CallDescriptor::kNoFlags
                     }),
-                    Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
+                    <Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow),
                 ),
                 StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true),
                 StrongAlias::<LazyDeoptOnThrowTag, bool>::base_new_T_68e01(false),
@@ -820,8 +820,8 @@ impl FastApiCallLoweringReducer<VariableReducer<EmitProjectionReducer_06b8>> {
         let call_descriptor = Linkage::GetSimplifiedCDescriptor(
             Assembler_3cdf::graph_zone(Self::Asm::<Assembler_3cdf>(this)),
             SignatureBuilder_MachineSignature_MachineType::Get(&raw const builder),
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow),
         );
         let handle = AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Call_V_CallTarget_initializer_list_OpIndex_TSCallDes_b33b7::<UntaggedUnion<Any, None_>>(&raw mut (*Self::Asm::<Assembler_3cdf>(this)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, V::<CallTarget>::new_OpIndex(allocate_and_initialize_young_external_pointer_table_entry), initializer_list::<OpIndex> { __begin_: &[isolate_ptr, pointer.base] as *const [OpIndex; 2] as *const OpIndex, __size_: 2 }, TSCallDescriptor::Create(call_descriptor, StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false), StrongAlias::<LazyDeoptOnThrowTag, bool>::base_new_T_68e01(false), Assembler_3cdf::graph_zone(Self::Asm::<Assembler_3cdf>(this)), std::ptr::null::<JSWasmCallParameters>()), OpEffects::new().CanCallAnything()).base;
         AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::InitializeField_HeapObject(
@@ -1075,12 +1075,12 @@ impl FastApiCallLoweringReducer<VariableReducer<SelectLoweringReducer_4c77>> {
                 Linkage::GetSimplifiedCDescriptor(
                     Assembler_GraphVisitor_bef9::graph_zone(Self::Asm::<Assembler_GraphVisitor_bef9>(this)),
                     SignatureBuilder_MachineSignature_MachineType::Get(&raw const builder),
-                    Flags::<u32, u32>::base_new_T_a7beb(if frame_state.base.valid() {
+                    <Flags<u32>>::base_new_T_a7beb(if frame_state.base.valid() {
                         CallDescriptor::kNeedsFrameState
                     } else {
                         CallDescriptor::kNoFlags
                     }),
-                    Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
+                    <Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow),
                 ),
                 StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true),
                 StrongAlias::<LazyDeoptOnThrowTag, bool>::base_new_T_68e01(false),
@@ -1782,8 +1782,8 @@ impl FastApiCallLoweringReducer<VariableReducer<SelectLoweringReducer_4c77>> {
         let call_descriptor = Linkage::GetSimplifiedCDescriptor(
             Assembler_GraphVisitor_bef9::graph_zone(Self::Asm::<Assembler_GraphVisitor_bef9>(this)),
             SignatureBuilder_MachineSignature_MachineType::Get(&raw const builder),
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow),
         );
         let handle = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Call_AnyOrNone_V_CallTarget_initializer_list_OpIndex_TSCallDes_477e1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, V::<CallTarget>::new_OpIndex(allocate_and_initialize_young_external_pointer_table_entry), initializer_list::<OpIndex> { __begin_: &[isolate_ptr, pointer.base] as *const [OpIndex; 2] as *const OpIndex, __size_: 2 }, TSCallDescriptor::Create(call_descriptor, StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false), StrongAlias::<LazyDeoptOnThrowTag, bool>::base_new_T_68e01(false), Assembler_GraphVisitor_bef9::graph_zone(Self::Asm::<Assembler_GraphVisitor_bef9>(this)), std::ptr::null::<JSWasmCallParameters>()), OpEffects::new().CanCallAnything()).base;
         AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_InitializeField_T_FieldAccess_ref_V_Any_3298_b681f::<HeapObject>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut external, &AccessBuilder::ForJSExternalObjectPointerHandle(), V::<Any>::new_OpIndex(handle));

@@ -6,21 +6,22 @@
 
 use crate::imports::strncmp;
 use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_3dab3, make_unique_T_712, unique_ptr_c525};
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_WasmFunction;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::codegen::signature::Signature;
 use crate::src::wasm::module_decoder::DecodeWasmModule;
 use crate::src::wasm::value_type::{ValueType, ValueTypeBase, kWasmI32, kWasmI32_};
 use crate::src::wasm::wasm_features::{WasmDetectedFeatures, WasmEnabledFeatures};
-use crate::src::wasm::wasm_module::WasmFunction;
+use crate::src::wasm::wasm_module::{WasmFunction, WasmModule};
 use crate::src::wasm::wasm_module_builder::{WasmModuleBuilder, wasm_module_builder_import_encoding};
 use crate::src::wasm::wasm_opcodes::{
     kExprCallFunction, kExprCatchAll, kExprEnd, kExprI32Const, kExprTry, kExprUnreachable,
 };
-use crate::src::wasm::wasm_result::Result__shared_ptr_WasmModule;
+use crate::src::wasm::wasm_result::Result_;
 use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_WasmCapiTest;
 use crate::test_::wasm_api_tests::wasm_api_test::WasmCapiTest;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -49,8 +50,8 @@ pub unsafe fn FailCallback(
     let store = env as *mut Store;
     let mut message = rt::room!(vec<i8>);
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"callback abort".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"callback abort".as_ptr(), rt::zeroed!(allocator<i8>));
         vec::<i8>::make_string(&raw mut message, t_1.live());
     }
     let _message = rt::guard(&raw mut message);
@@ -261,7 +262,7 @@ impl WasmCapiTest_Traps_Test {
         // Use internal machinery to parse the module to find the function offsets.
         // This makes the test more robust than hardcoding them.
         let mut unused_detected_features = WasmDetectedFeatures::new();
-        rt::local!(result, Result__shared_ptr_WasmModule);
+        rt::local!(result, Result_<shared_ptr<WasmModule>>);
         DecodeWasmModule(
             result,
             WasmEnabledFeatures::All(),
@@ -272,14 +273,14 @@ impl WasmCapiTest_Traps_Test {
         let _result = rt::guard(result);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(result)),
+                assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(result)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -292,7 +293,7 @@ impl WasmCapiTest_Traps_Test {
                             _of: std::marker::PhantomData,
                         },
                         70,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -309,15 +310,15 @@ impl WasmCapiTest_Traps_Test {
             }
         }
         let func1 = vector_WasmFunction::op_index(
-            &raw mut (*(*Result__shared_ptr_WasmModule::value_const(result)).op_arrow()).functions,
+            &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(result)).op_arrow()).functions,
             1,
         ) as *const WasmFunction;
         let func2 = vector_WasmFunction::op_index(
-            &raw mut (*(*Result__shared_ptr_WasmModule::value_const(result)).op_arrow()).functions,
+            &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(result)).op_arrow()).functions,
             2,
         ) as *const WasmFunction;
         let func3 = vector_WasmFunction::op_index(
-            &raw mut (*(*Result__shared_ptr_WasmModule::value_const(result)).op_arrow()).functions,
+            &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(result)).op_arrow()).functions,
             3,
         ) as *const WasmFunction;
         let func1_offset = (*func1).code.offset();
@@ -381,7 +382,7 @@ impl WasmCapiTest_Traps_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -394,7 +395,7 @@ impl WasmCapiTest_Traps_Test {
                             _of: std::marker::PhantomData,
                         },
                         85,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -538,7 +539,7 @@ impl WasmCapiTest_Traps_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -551,7 +552,7 @@ impl WasmCapiTest_Traps_Test {
                             _of: std::marker::PhantomData,
                         },
                         92,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -704,7 +705,7 @@ impl WasmCapiTest_Traps_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_47, Message);
-                    rt::temp!(t_50, string);
+                    rt::temp!(t_50, basic_string<i8>);
                     rt::temp!(t_49, AssertHelper);
                     Message::ctor(t_47.p());
                     let a_48 = t_47.live() as *const Message;
@@ -717,7 +718,7 @@ impl WasmCapiTest_Traps_Test {
                             _of: std::marker::PhantomData,
                         },
                         103,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_50.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -863,7 +864,7 @@ impl WasmCapiTest_Traps_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_64, Message);
-                    rt::temp!(t_67, string);
+                    rt::temp!(t_67, basic_string<i8>);
                     rt::temp!(t_66, AssertHelper);
                     Message::ctor(t_64.p());
                     let a_65 = t_64.live() as *const Message;
@@ -876,7 +877,7 @@ impl WasmCapiTest_Traps_Test {
                             _of: std::marker::PhantomData,
                         },
                         111,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_67.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -990,7 +991,7 @@ impl WasmCapiTest_Traps_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_77, Message);
-                    rt::temp!(t_80, string);
+                    rt::temp!(t_80, basic_string<i8>);
                     rt::temp!(t_79, AssertHelper);
                     Message::ctor(t_77.p());
                     let a_78 = t_77.live() as *const Message;
@@ -1003,7 +1004,7 @@ impl WasmCapiTest_Traps_Test {
                             _of: std::marker::PhantomData,
                         },
                         117,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_80.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1175,11 +1176,11 @@ pub static WasmCapiTest_Traps_Test_test_info_: rt::Late<*mut TestInfo> = rt::Lat
 
 pub unsafe fn start_WasmCapiTest_Traps_Test_test_info_() {
     *WasmCapiTest_Traps_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c525);
-        string::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Traps".as_ptr(),
@@ -1189,7 +1190,7 @@ pub unsafe fn start_WasmCapiTest_Traps_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/wasm-api-tests/traps.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

@@ -14,18 +14,20 @@ use crate::lib::__iterator::reverse_iterator::reverse_iterator;
 use crate::lib::__memory::pointer_traits::__Cr___static_fancy_pointer_cast_T_245_164bf;
 use crate::lib::__memory::unique_ptr::unique_ptr_InstanceTypeTree;
 use crate::lib::__tree::{
-    __Cr___tree_iterator_0cf1_a0cf1, __Cr___tree_iterator_0cf1_e0cf1, __tree_07ad, __tree_0a60, __tree_1524,
-    __tree_1b91, __tree_1cc0, __tree_2d39, __tree_31fe, __tree_336d, __tree_34ed, __tree_4121, __tree_4ebd,
-    __tree_5310, __tree_6eee, __tree_77e3, __tree_b174, __tree_const_iterator_22d6, __tree_const_iterator_2344,
-    __tree_d4a6, __tree_d7a3, __tree_e16a, __tree_ef20, __tree_end_node___tree_node_base_void_ptr_ptr,
-    __tree_iterator_00c8, __tree_iterator_1821, __tree_iterator_2608, __tree_iterator_3432, __tree_iterator_34c1,
-    __tree_iterator_3813, __tree_iterator_846b, __tree_iterator_a6cf, __tree_iterator_af2b, __tree_iterator_b06b,
-    __tree_iterator_b180, __tree_iterator_da91, __tree_iterator_ec79, __tree_node_1f21, __tree_node_626b,
-    __tree_node_a8af, __tree_node_base_void_ptr, __tree_node_d861,
+    __Cr___tree_iterator_0cf1_a0cf1, __Cr___tree_iterator_0cf1_e0cf1, __Cr___tree_node_c55ed, __tree_07ad, __tree_0a60,
+    __tree_1524, __tree_1b91, __tree_1cc0, __tree_2d39, __tree_31fe, __tree_336d, __tree_34ed, __tree_4121,
+    __tree_4ebd, __tree_5310, __tree_6eee, __tree_77e3, __tree_b174, __tree_const_iterator_22d6,
+    __tree_const_iterator_2344, __tree_d4a6, __tree_d7a3, __tree_e16a, __tree_ef20,
+    __tree_end_node___tree_node_base_void_ptr_ptr, __tree_iterator_00c8, __tree_iterator_1821, __tree_iterator_2608,
+    __tree_iterator_3432, __tree_iterator_34c1, __tree_iterator_3813, __tree_iterator_846b, __tree_iterator_a6cf,
+    __tree_iterator_af2b, __tree_iterator_b06b, __tree_iterator_b180, __tree_iterator_da91, __tree_iterator_ec79,
+    __tree_node_base_void_ptr,
 };
 use crate::lib::__utility::pair::{
-    __Cr_get_T_610_df36d, pair, pair_13c7, pair_b505, pair_const_string_ab2a, pair_d6d5, pair_ddf2, pair_fcb5,
-    pair_fe2e,
+    __Cr_get_T_610_df36d, pair, pair_13c7, pair_b505, pair_const_DefinitionLocation_string,
+    pair_const_ExternMacro_ptr_string, pair_const_string_JsonValue, pair_const_string_LocalValue,
+    pair_const_string_Symbol, pair_const_string_VisitResult, pair_const_string_ab2a, pair_const_string_const_string,
+    pair_d6d5, pair_ddf2, pair_fcb5, pair_fe2e,
 };
 use crate::lib::__utility::piecewise_construct::piecewise_construct_;
 use crate::lib::__vector::vector::vector_const_ExternMacro_ptr;
@@ -40,12 +42,15 @@ use crate::lib::map::{
 };
 use crate::lib::set::set_SourceId;
 use crate::lib::stdexcept::__Cr___throw_out_of_range_i8_ptr_10fbe;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::{__Cr_forward_as_tuple_T_1154_3845f, __Cr_forward_as_tuple_T_1154_70407, forward_as_tuple};
+use crate::opaque::{
+    __value_type_const_ExternMacro_ptr_string, __value_type_const_string_const_string, __value_type_string_Symbol,
+    __value_type_string_VisitResult,
+};
 use crate::src::torque::declarable::ExternMacro;
 use crate::src::torque::earley_parser::Symbol;
 use crate::src::torque::global_context::GlobalContext_PerFileStreams;
-use crate::src::torque::implementation_visitor::LocalValue;
 use crate::src::torque::instance_type_generator::InstanceTypeTree;
 use crate::src::torque::instructions::DefinitionLocation;
 use crate::src::torque::ls::json::JsonValue;
@@ -204,8 +209,8 @@ impl map_string_string {
     #[inline]
     pub unsafe fn __Cr_emplace_string_ref_string_ref_string_ref_string_ref_1185_31b63(
         this: *mut Self,
-        __args: *mut string,
-        __args_2: *const string,
+        __args: *mut basic_string<i8>,
+        __args_2: *const basic_string<i8>,
     ) -> pair_b505 {
         pair_b505::__Cr_new_T_185_7f1c3(
             __tree_2d39::__Cr___emplace_unique_string_ref_string_ref_string_ref_string_ref_1076_aff0e(
@@ -219,7 +224,7 @@ impl map_string_string {
     #[inline]
     pub unsafe fn __Cr_insert_pair_const_string_string_ref_54ac8(
         this: *mut Self,
-        __v: *mut pair<string, string>,
+        __v: *mut pair_const_string_const_string,
     ) -> pair_b505 {
         pair_b505::__Cr_new_T_185_7f1c3(
             __tree_2d39::__Cr___emplace_unique_pair_const_string_string_pair_const_string_string_ref_1076_50d0c(
@@ -230,19 +235,28 @@ impl map_string_string {
     }
 
     #[inline]
-    pub unsafe fn contains_string_ref(this: *const Self, __k: *const string) -> bool {
-        __Cr_op_ne_T_T_02a41::<string, string, __tree_node_1f21>(
+    pub unsafe fn contains_string_ref(this: *const Self, __k: *const basic_string<i8>) -> bool {
+        __Cr_op_ne_T_T_02a41::<
+            basic_string<i8>,
+            basic_string<i8>,
+            __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+        >(
             Self::__Cr_find_string_ref_const_e7039(this, __k),
-            Self::end_const::<__tree_node_1f21>(this),
+            Self::end_const::<
+                __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+            >(this),
         )
     }
 
-    pub unsafe fn __Cr_op_index_string_ref_a1574(this: *mut Self, __k: *const string) -> *mut string {
+    pub unsafe fn __Cr_op_index_string_ref_a1574(
+        this: *mut Self,
+        __k: *const basic_string<i8>,
+    ) -> *mut basic_string<i8> {
         &raw mut (*__tree_iterator_af2b::__Cr_op_arrow_const_e5f95(
             &__tree_2d39::__emplace_unique_6010(
                 &raw mut (*this).__tree_,
                 piecewise_construct_.p(),
-                &mut __Cr_forward_as_tuple_T_1154_3845f::<*const string>(__k),
+                &mut __Cr_forward_as_tuple_T_1154_3845f::<*const basic_string<i8>>(__k),
                 &mut forward_as_tuple(),
             )
             .first,
@@ -250,12 +264,12 @@ impl map_string_string {
         .second
     }
 
-    pub unsafe fn __Cr_op_index_string_ref_5a9b9(this: *mut Self, __k: *mut string) -> *mut string {
+    pub unsafe fn __Cr_op_index_string_ref_5a9b9(this: *mut Self, __k: *mut basic_string<i8>) -> *mut basic_string<i8> {
         &raw mut (*__tree_iterator_af2b::__Cr_op_arrow_const_e5f95(
             &__tree_2d39::__emplace_unique_10a2(
                 &raw mut (*this).__tree_,
                 piecewise_construct_.p(),
-                &mut __Cr_forward_as_tuple_T_1154_70407::<*mut string>(__k),
+                &mut __Cr_forward_as_tuple_T_1154_70407::<*mut basic_string<i8>>(__k),
                 &mut forward_as_tuple(),
             )
             .first,
@@ -296,13 +310,13 @@ impl map_string_map_string_SourcePosition {
 
     pub unsafe fn __Cr_op_index_string_ref_a90c4(
         this: *mut Self,
-        __k: *const string,
+        __k: *const basic_string<i8>,
     ) -> *mut map_string_SourcePosition {
         &raw mut (*__tree_iterator_ec79::__Cr_op_arrow_const_e5f95(
             &__tree_0a60::__emplace_unique_0d4b(
                 &raw mut (*this).__tree_,
                 piecewise_construct_.p(),
-                &mut __Cr_forward_as_tuple_T_1154_3845f::<*const string>(__k),
+                &mut __Cr_forward_as_tuple_T_1154_3845f::<*const basic_string<i8>>(__k),
                 &mut forward_as_tuple(),
             )
             .first,
@@ -327,13 +341,13 @@ impl map_string_a747 {
 
     pub unsafe fn __Cr_op_index_string_ref_f68ac(
         this: *mut Self,
-        __k: *const string,
+        __k: *const basic_string<i8>,
     ) -> *mut vector_const_ExternMacro_ptr {
         &raw mut (*__tree_iterator_34c1::__Cr_op_arrow_const_e5f95(
             &__tree_336d::__emplace_unique_9ad6(
                 &raw mut (*this).__tree_,
                 piecewise_construct_.p(),
-                &mut __Cr_forward_as_tuple_T_1154_3845f::<*const string>(__k),
+                &mut __Cr_forward_as_tuple_T_1154_3845f::<*const basic_string<i8>>(__k),
                 &mut forward_as_tuple(),
             )
             .first,
@@ -349,7 +363,7 @@ impl map_string_LocalValue {
     #[inline]
     pub unsafe fn insert_pair_const_string_LocalValue_ref(
         this: *mut Self,
-        __v: *mut pair<string, LocalValue>,
+        __v: *mut pair_const_string_LocalValue,
     ) -> pair_fcb5 {
         pair_fcb5::__Cr_new_T_185_7f1c3(__tree_4121::__emplace_unique_pair_const_string_LocalValue(
             &raw mut (*this).__tree_,
@@ -364,15 +378,17 @@ impl map_string_Symbol {
 
     #[inline]
     pub unsafe fn rend(this: *mut Self) -> reverse_iterator<__map_iterator<__tree_iterator_a6cf>> {
-        reverse_iterator::<__map_iterator<__tree_iterator_a6cf>>::new(Self::begin::<__tree_node_a8af>(this))
+        reverse_iterator::<__map_iterator<__tree_iterator_a6cf>>::new(Self::begin::<
+            __Cr___tree_node_c55ed<__value_type_string_Symbol, pair_const_string_Symbol>,
+        >(this))
     }
 
-    pub unsafe fn __Cr_op_index_string_ref_0a4ad(this: *mut Self, __k: *const string) -> *mut Symbol {
+    pub unsafe fn __Cr_op_index_string_ref_0a4ad(this: *mut Self, __k: *const basic_string<i8>) -> *mut Symbol {
         &raw mut (*__tree_iterator_a6cf::__Cr_op_arrow_const_e5f95(
             &__tree_1524::__emplace_unique_859f_piecewise_construct_t_ref(
                 &raw mut (*this).__tree_,
                 piecewise_construct_.p(),
-                &mut __Cr_forward_as_tuple_T_1154_3845f::<*const string>(__k),
+                &mut __Cr_forward_as_tuple_T_1154_3845f::<*const basic_string<i8>>(__k),
                 &mut forward_as_tuple(),
             )
             .first,
@@ -385,12 +401,12 @@ impl map_string_VisitResult {
     #[inline]
     pub unsafe fn __Cr_dtor_0c284(this: *mut Self) { __tree_1b91::__Cr_dtor_12fdf(&raw mut (*this).__tree_); }
 
-    pub unsafe fn __Cr_op_index_string_ref_7d670(this: *mut Self, __k: *const string) -> *mut VisitResult {
+    pub unsafe fn __Cr_op_index_string_ref_7d670(this: *mut Self, __k: *const basic_string<i8>) -> *mut VisitResult {
         &raw mut (*__tree_iterator_b06b::__Cr_op_arrow_const_e5f95(
             &__tree_1b91::__emplace_unique_89c7(
                 &raw mut (*this).__tree_,
                 piecewise_construct_.p(),
-                &mut __Cr_forward_as_tuple_T_1154_3845f::<*const string>(__k),
+                &mut __Cr_forward_as_tuple_T_1154_3845f::<*const basic_string<i8>>(__k),
                 &mut forward_as_tuple(),
             )
             .first,
@@ -398,7 +414,10 @@ impl map_string_VisitResult {
         .second
     }
 
-    pub unsafe fn __Cr_at_string_ref_const_52c90(this: *const Self, __k: *const string) -> *const VisitResult {
+    pub unsafe fn __Cr_at_string_ref_const_52c90(
+        this: *const Self,
+        __k: *const basic_string<i8>,
+    ) -> *const VisitResult {
         let mut parts: pair<*mut __tree_end_node___tree_node_base_void_ptr_ptr, *mut *mut __tree_node_base_void_ptr> =
             __tree_1b91::__Cr___find_equal_string_ref_const_1437_9d9e9(&raw const (*this).__tree_, __k);
         let child: *mut *mut __tree_node_base_void_ptr = __Cr_get_T_610_df36d::<
@@ -411,11 +430,7 @@ impl map_string_VisitResult {
                 return rt::nothing();
             };
         }
-        &raw const (*__tree_node_d861::__get_value(__Cr___static_fancy_pointer_cast_T_245_164bf::<
-            __tree_node_base_void_ptr,
-            __tree_node_d861,
-        >(*child)))
-        .second
+        &raw const (*__Cr___tree_node_c55ed::<__value_type_string_VisitResult, pair_const_string_VisitResult>::__get_value(__Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_base_void_ptr, __Cr___tree_node_c55ed<__value_type_string_VisitResult, pair_const_string_VisitResult>>(*child))).second
     }
 }
 
@@ -424,7 +439,7 @@ impl JsonObject {
     pub unsafe fn __Cr_dtor_86b70(this: *mut Self) { __tree_5310::__Cr_dtor_21b4a(&raw mut (*this).__tree_); }
 
     #[inline]
-    pub unsafe fn insert_pair_string_JsonValue_0(this: *mut Self, __p: *mut pair<string, JsonValue>) -> pair_d6d5 {
+    pub unsafe fn insert_pair_string_JsonValue_0(this: *mut Self, __p: *mut pair_const_string_JsonValue) -> pair_d6d5 {
         pair_d6d5::__Cr_new_T_185_7f1c3(__tree_5310::__emplace_unique_pair_string_JsonValue(
             &raw mut (*this).__tree_,
             __p,
@@ -441,12 +456,12 @@ impl JsonObject {
         )
     }
 
-    pub unsafe fn __Cr_op_index_string_ref_4071e(this: *mut Self, __k: *const string) -> *mut JsonValue {
+    pub unsafe fn __Cr_op_index_string_ref_4071e(this: *mut Self, __k: *const basic_string<i8>) -> *mut JsonValue {
         &raw mut (*__tree_iterator_1821::__Cr_op_arrow_const_e5f95(
             &__tree_5310::__emplace_unique_1ba2(
                 &raw mut (*this).__tree_,
                 piecewise_construct_.p(),
-                &mut __Cr_forward_as_tuple_T_1154_3845f::<*const string>(__k),
+                &mut __Cr_forward_as_tuple_T_1154_3845f::<*const basic_string<i8>>(__k),
                 &mut forward_as_tuple(),
             )
             .first,
@@ -454,12 +469,12 @@ impl JsonObject {
         .second
     }
 
-    pub unsafe fn __Cr_op_index_string_ref_b3dc1(this: *mut Self, __k: *mut string) -> *mut JsonValue {
+    pub unsafe fn __Cr_op_index_string_ref_b3dc1(this: *mut Self, __k: *mut basic_string<i8>) -> *mut JsonValue {
         &raw mut (*__tree_iterator_1821::__Cr_op_arrow_const_e5f95(
             &__tree_5310::__emplace_unique_7c25(
                 &raw mut (*this).__tree_,
                 piecewise_construct_.p(),
-                &mut __Cr_forward_as_tuple_T_1154_70407::<*mut string>(__k),
+                &mut __Cr_forward_as_tuple_T_1154_70407::<*mut basic_string<i8>>(__k),
                 &mut forward_as_tuple(),
             )
             .first,
@@ -556,7 +571,7 @@ impl map_DefinitionLocation_string {
     #[inline]
     pub unsafe fn insert_pair_DefinitionLocation_string_0(
         this: *mut Self,
-        __p: *mut pair<DefinitionLocation, string>,
+        __p: *mut pair_const_DefinitionLocation_string,
     ) -> pair_fe2e {
         pair_fe2e::__Cr_new_T_185_7f1c3(__tree_07ad::__emplace_unique_pair_DefinitionLocation_string(
             &raw mut (*this).__tree_,
@@ -578,13 +593,16 @@ impl map_DefinitionLocation_string {
 
 impl map_string_const_ClassType_ptr {
     #[inline]
-    pub unsafe fn __Cr_count_string_ref_const_4177f(this: *const Self, __k: *const string) -> usize {
+    pub unsafe fn __Cr_count_string_ref_const_4177f(this: *const Self, __k: *const basic_string<i8>) -> usize {
         __tree_b174::__Cr___count_unique_string_string_ref_const_2244_a6a47(&raw const (*this).__tree_, __k)
     }
 }
 
 impl map_const_ExternMacro_ptr_string {
-    pub unsafe fn op_index_ExternMacro_ptr_ref(this: *mut Self, __k: *const *const ExternMacro) -> *mut string {
+    pub unsafe fn op_index_ExternMacro_ptr_ref(
+        this: *mut Self,
+        __k: *const *const ExternMacro,
+    ) -> *mut basic_string<i8> {
         &raw mut (*__Cr___tree_iterator_0cf1_a0cf1::__Cr_op_arrow_const_e5f95(
             &__tree_34ed::__emplace_unique_30a0(
                 &raw mut (*this).__tree_,
@@ -597,7 +615,7 @@ impl map_const_ExternMacro_ptr_string {
         .second
     }
 
-    pub unsafe fn at_ExternMacro_ptr_ref(this: *mut Self, __k: *const *const ExternMacro) -> *mut string {
+    pub unsafe fn at_ExternMacro_ptr_ref(this: *mut Self, __k: *const *const ExternMacro) -> *mut basic_string<i8> {
         let mut parts: pair<*mut __tree_end_node___tree_node_base_void_ptr_ptr, *mut *mut __tree_node_base_void_ptr> =
             __tree_34ed::__find_equal_const_ExternMacro_ptr(&raw mut (*this).__tree_, __k);
         let child: *mut *mut __tree_node_base_void_ptr = __Cr_get_T_610_df36d::<
@@ -610,21 +628,17 @@ impl map_const_ExternMacro_ptr_string {
                 return rt::nothing();
             };
         }
-        &raw mut (*__tree_node_626b::__get_value(__Cr___static_fancy_pointer_cast_T_245_164bf::<
-            __tree_node_base_void_ptr,
-            __tree_node_626b,
-        >(*child)))
-        .second
+        &raw mut (*__Cr___tree_node_c55ed::<__value_type_const_ExternMacro_ptr_string, pair_const_ExternMacro_ptr_string>::__get_value(__Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_base_void_ptr, __Cr___tree_node_c55ed<__value_type_const_ExternMacro_ptr_string, pair_const_ExternMacro_ptr_string>>(*child))).second
     }
 }
 
 impl map_string_usize {
-    pub unsafe fn __Cr_op_index_string_ref_96505(this: *mut Self, __k: *const string) -> *mut usize {
+    pub unsafe fn __Cr_op_index_string_ref_96505(this: *mut Self, __k: *const basic_string<i8>) -> *mut usize {
         &raw mut (*__tree_iterator_846b::__Cr_op_arrow_const_e5f95(
             &__tree_6eee::__emplace_unique_332f(
                 &raw mut (*this).__tree_,
                 piecewise_construct_.p(),
-                &mut __Cr_forward_as_tuple_T_1154_3845f::<*const string>(__k),
+                &mut __Cr_forward_as_tuple_T_1154_3845f::<*const basic_string<i8>>(__k),
                 &mut forward_as_tuple(),
             )
             .first,

@@ -30,10 +30,9 @@ pub unsafe fn __RT_impl_Runtime_FormatList(args: Arguments<0>, isolate: *mut Iso
     let list_format = DirectHandle::<JSListFormat>::internal_new_T_674_f08ef(args.at::<JSListFormat>(0));
     let list = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(args.at::<FixedArray>(1));
     let mut result = DirectHandle::<String_>::new();
-    let isolate_2 = isolate;
     if !JSListFormat::FormatList(isolate, list_format, list).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
@@ -52,10 +51,9 @@ pub unsafe fn __RT_impl_Runtime_FormatListToParts(args: Arguments<0>, isolate: *
     let list_format = DirectHandle::<JSListFormat>::internal_new_T_674_f08ef(args.at::<JSListFormat>(0));
     let list = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(args.at::<FixedArray>(1));
     let mut result = DirectHandle::<JSArray>::new();
-    let isolate_2 = isolate;
     if !JSListFormat::FormatListToParts(isolate, list_format, list).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
@@ -72,12 +70,11 @@ pub unsafe fn __RT_impl_Runtime_StringToLowerCaseIntl(args: Arguments<0>, isolat
     let mut s = args.at::<String_>(0);
     s = String_::Flatten_String__Handle(isolate, s, allocation_type::kYoung);
     let mut result = Handle::<String_>::new();
-    let isolate_2 = isolate;
     if !Intl::ConvertToLower(isolate, DirectHandle::<String_>::internal_new_T_674_f08ef(s))
         .internal_To_T_const_80_722a3(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_a21ff().base.base)
@@ -94,12 +91,11 @@ pub unsafe fn __RT_impl_Runtime_StringToUpperCaseIntl(args: Arguments<0>, isolat
     let mut s = args.at::<String_>(0);
     s = String_::Flatten_String__Handle(isolate, s, allocation_type::kYoung);
     let mut result = DirectHandle::<String_>::new();
-    let isolate_2 = isolate;
     if !Intl::ConvertToUpper(isolate, DirectHandle::<String_>::internal_new_T_674_f08ef(s))
         .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
@@ -121,10 +117,9 @@ pub unsafe fn __RT_impl_Runtime_StringToLocaleLowerCase(args: Arguments<0>, isol
     let locale = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(1));
     Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kStringToLocaleLowerCase);
     let mut result = DirectHandle::<String_>::new();
-    let isolate_2 = isolate;
     if !Intl::StringLocaleConvertCase(isolate, s, false, locale).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)

@@ -48,14 +48,15 @@ use crate::src::codegen::tnode::{
 use crate::src::common::globals::{TypedArrayAccessMode, branch_hint, goto_hint, typed_array_access_mode};
 use crate::src::common::message_template::message_template;
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssembler_CheckedNode_Object_1,
-    TypedCodeAssemblerVariable,
+    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssembler_CheckedNode, TypedCodeAssemblerVariable,
 };
 use crate::src::objects::bigint::BigInt;
 use crate::src::objects::contexts::Context;
 use crate::src::objects::elements_kind::{
-    BIGINT64_ELEMENTS, BIGUINT64_ELEMENTS, INT16_ELEMENTS, INT32_ELEMENTS, INT8_ELEMENTS,
-    LAST_VALID_ATOMICS_TYPED_ARRAY_ELEMENTS_KIND, UINT16_ELEMENTS, UINT32_ELEMENTS, UINT8_ELEMENTS,
+    BIGINT64_ELEMENTS, BIGUINT64_ELEMENTS, FIRST_VALID_ATOMICS_TYPED_ARRAY_ELEMENTS_KIND, FLOAT16_ELEMENTS,
+    FLOAT32_ELEMENTS, FLOAT64_ELEMENTS, INT16_ELEMENTS, INT32_ELEMENTS, INT8_ELEMENTS,
+    LAST_VALID_ATOMICS_TYPED_ARRAY_ELEMENTS_KIND, UINT16_ELEMENTS, UINT32_ELEMENTS, UINT8_CLAMPED_ELEMENTS,
+    UINT8_ELEMENTS,
 };
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::js_array_buffer::{JSArrayBufferView, JSTypedArray};
@@ -171,7 +172,7 @@ impl SharedArrayBufferBuiltinsAssembler {
         // Fail if the array's instance type is not JSTypedArray.
         let map = CodeStubAssembler::LoadMap(
             this as *mut CodeStubAssembler,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 maybe_array,
                 rt::EMPTY.as_ptr(),
@@ -186,11 +187,12 @@ impl SharedArrayBufferBuiltinsAssembler {
             invalid,
             goto_hint::kNone,
         );
-        let array = CodeAssembler_CheckedNode_Object_1::to_TNode_JSTypedArray(&mut CodeAssembler::Cast_T::<Object>(
-            &raw mut (*this).base.base_CodeAssembler,
-            maybe_array,
-            rt::EMPTY.as_ptr(),
-        ));
+        let array =
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSTypedArray(&mut CodeAssembler::Cast_T::<Object>(
+                &raw mut (*this).base.base_CodeAssembler,
+                maybe_array,
+                rt::EMPTY.as_ptr(),
+            ));
         // Fail if the array's JSArrayBuffer is detached / out of bounds / immutable.
 
         rt::local!(ok, CodeAssemblerLabel);
@@ -207,6 +209,58 @@ impl SharedArrayBufferBuiltinsAssembler {
         // Fail if the array's element type is float16, float32, float64 or clamped.
 
         // clang-format off
+        const {
+            assert!(
+                INT8_ELEMENTS as i32 >= FIRST_VALID_ATOMICS_TYPED_ARRAY_ELEMENTS_KIND as i32
+                    && INT8_ELEMENTS as i32 <= LAST_VALID_ATOMICS_TYPED_ARRAY_ELEMENTS_KIND as i32
+            )
+        };
+        const {
+            assert!(
+                INT16_ELEMENTS as i32 >= FIRST_VALID_ATOMICS_TYPED_ARRAY_ELEMENTS_KIND as i32
+                    && INT16_ELEMENTS as i32 <= LAST_VALID_ATOMICS_TYPED_ARRAY_ELEMENTS_KIND as i32
+            )
+        };
+        const {
+            assert!(
+                INT32_ELEMENTS as i32 >= FIRST_VALID_ATOMICS_TYPED_ARRAY_ELEMENTS_KIND as i32
+                    && INT32_ELEMENTS as i32 <= LAST_VALID_ATOMICS_TYPED_ARRAY_ELEMENTS_KIND as i32
+            )
+        };
+        const {
+            assert!(
+                BIGINT64_ELEMENTS as i32 >= FIRST_VALID_ATOMICS_TYPED_ARRAY_ELEMENTS_KIND as i32
+                    && BIGINT64_ELEMENTS as i32 <= LAST_VALID_ATOMICS_TYPED_ARRAY_ELEMENTS_KIND as i32
+            )
+        };
+        const {
+            assert!(
+                UINT8_ELEMENTS as i32 >= FIRST_VALID_ATOMICS_TYPED_ARRAY_ELEMENTS_KIND as i32
+                    && UINT8_ELEMENTS as i32 <= LAST_VALID_ATOMICS_TYPED_ARRAY_ELEMENTS_KIND as i32
+            )
+        };
+        const {
+            assert!(
+                UINT16_ELEMENTS as i32 >= FIRST_VALID_ATOMICS_TYPED_ARRAY_ELEMENTS_KIND as i32
+                    && UINT16_ELEMENTS as i32 <= LAST_VALID_ATOMICS_TYPED_ARRAY_ELEMENTS_KIND as i32
+            )
+        };
+        const {
+            assert!(
+                UINT32_ELEMENTS as i32 >= FIRST_VALID_ATOMICS_TYPED_ARRAY_ELEMENTS_KIND as i32
+                    && UINT32_ELEMENTS as i32 <= LAST_VALID_ATOMICS_TYPED_ARRAY_ELEMENTS_KIND as i32
+            )
+        };
+        const {
+            assert!(
+                BIGUINT64_ELEMENTS as i32 >= FIRST_VALID_ATOMICS_TYPED_ARRAY_ELEMENTS_KIND as i32
+                    && BIGUINT64_ELEMENTS as i32 <= LAST_VALID_ATOMICS_TYPED_ARRAY_ELEMENTS_KIND as i32
+            )
+        };
+        const { assert!(FLOAT16_ELEMENTS as i32 >= LAST_VALID_ATOMICS_TYPED_ARRAY_ELEMENTS_KIND as i32) };
+        const { assert!(FLOAT32_ELEMENTS as i32 >= LAST_VALID_ATOMICS_TYPED_ARRAY_ELEMENTS_KIND as i32) };
+        const { assert!(FLOAT64_ELEMENTS as i32 >= LAST_VALID_ATOMICS_TYPED_ARRAY_ELEMENTS_KIND as i32) };
+        const { assert!(UINT8_CLAMPED_ELEMENTS as i32 >= LAST_VALID_ATOMICS_TYPED_ARRAY_ELEMENTS_KIND as i32) };
         // clang-format on
 
         let elements_kind = CodeStubAssembler::GetNonRabGsabElementsKind(
@@ -445,11 +499,12 @@ impl AtomicsLoadAssembler {
             validate_failed,
             typed_array_access_mode::kRead,
         );
-        let array = CodeAssembler_CheckedNode_Object_1::to_TNode_JSTypedArray(&mut CodeAssembler::Cast_T::<Object>(
-            &raw mut (*this).base.base.base_CodeAssembler,
-            maybe_array,
-            rt::EMPTY.as_ptr(),
-        ));
+        let array =
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSTypedArray(&mut CodeAssembler::Cast_T::<Object>(
+                &raw mut (*this).base.base.base_CodeAssembler,
+                maybe_array,
+                rt::EMPTY.as_ptr(),
+            ));
         let index_word = SharedArrayBufferBuiltinsAssembler::ValidateAtomicAccess(
             this as *mut SharedArrayBufferBuiltinsAssembler,
             array,
@@ -774,11 +829,12 @@ impl AtomicsStoreAssembler {
             validate_failed,
             typed_array_access_mode::kWrite,
         );
-        let array = CodeAssembler_CheckedNode_Object_1::to_TNode_JSTypedArray(&mut CodeAssembler::Cast_T::<Object>(
-            &raw mut (*this).base.base.base_CodeAssembler,
-            maybe_array,
-            rt::EMPTY.as_ptr(),
-        ));
+        let array =
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSTypedArray(&mut CodeAssembler::Cast_T::<Object>(
+                &raw mut (*this).base.base.base_CodeAssembler,
+                maybe_array,
+                rt::EMPTY.as_ptr(),
+            ));
         let index_word = SharedArrayBufferBuiltinsAssembler::ValidateAtomicAccess(
             this as *mut SharedArrayBufferBuiltinsAssembler,
             array,
@@ -807,6 +863,8 @@ impl AtomicsStoreAssembler {
         let _other = rt::guard(other);
         // 2. If typedArray.[[ContentType]] is ~bigint~, let coerced be ?
         // ToBigInt(value).
+        const { assert!(BIGINT64_ELEMENTS as i32 > INT32_ELEMENTS as i32) };
+        const { assert!(BIGUINT64_ELEMENTS as i32 > INT32_ELEMENTS as i32) };
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::Int32GreaterThan(
@@ -1094,11 +1152,12 @@ impl AtomicsExchangeAssembler {
             validate_failed,
             typed_array_access_mode::kWrite,
         );
-        let array = CodeAssembler_CheckedNode_Object_1::to_TNode_JSTypedArray(&mut CodeAssembler::Cast_T::<Object>(
-            &raw mut (*this).base.base.base_CodeAssembler,
-            maybe_array,
-            rt::EMPTY.as_ptr(),
-        ));
+        let array =
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSTypedArray(&mut CodeAssembler::Cast_T::<Object>(
+                &raw mut (*this).base.base.base_CodeAssembler,
+                maybe_array,
+                rt::EMPTY.as_ptr(),
+            ));
         let index_word = SharedArrayBufferBuiltinsAssembler::ValidateAtomicAccess(
             this as *mut SharedArrayBufferBuiltinsAssembler,
             array,
@@ -1142,6 +1201,8 @@ impl AtomicsExchangeAssembler {
         let _other = rt::guard(other);
         // 2. If typedArray.[[ContentType]] is ~bigint~, let coerced be ?
         // ToBigInt(value).
+        const { assert!(BIGINT64_ELEMENTS as i32 > INT32_ELEMENTS as i32) };
+        const { assert!(BIGUINT64_ELEMENTS as i32 > INT32_ELEMENTS as i32) };
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::Int32GreaterThan(
@@ -1553,11 +1614,12 @@ impl AtomicsCompareExchangeAssembler {
             validate_failed,
             typed_array_access_mode::kWrite,
         );
-        let array = CodeAssembler_CheckedNode_Object_1::to_TNode_JSTypedArray(&mut CodeAssembler::Cast_T::<Object>(
-            &raw mut (*this).base.base.base_CodeAssembler,
-            maybe_array,
-            rt::EMPTY.as_ptr(),
-        ));
+        let array =
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSTypedArray(&mut CodeAssembler::Cast_T::<Object>(
+                &raw mut (*this).base.base.base_CodeAssembler,
+                maybe_array,
+                rt::EMPTY.as_ptr(),
+            ));
         let index_word = SharedArrayBufferBuiltinsAssembler::ValidateAtomicAccess(
             this as *mut SharedArrayBufferBuiltinsAssembler,
             array,
@@ -1602,6 +1664,8 @@ impl AtomicsCompareExchangeAssembler {
         // 4. If typedArray.[[ContentType]] is ~bigint~, then
         //   a. Let expected be ? ToBigInt(expectedValue).
         //   b. Let replacement be ? ToBigInt(replacementValue).
+        const { assert!(BIGINT64_ELEMENTS as i32 > INT32_ELEMENTS as i32) };
+        const { assert!(BIGUINT64_ELEMENTS as i32 > INT32_ELEMENTS as i32) };
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::Int32GreaterThan(
@@ -2580,11 +2644,12 @@ impl SharedArrayBufferBuiltinsAssembler {
             validate_failed,
             access_mode,
         );
-        let array = CodeAssembler_CheckedNode_Object_1::to_TNode_JSTypedArray(&mut CodeAssembler::Cast_T::<Object>(
-            &raw mut (*this).base.base_CodeAssembler,
-            maybe_array,
-            rt::EMPTY.as_ptr(),
-        ));
+        let array =
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSTypedArray(&mut CodeAssembler::Cast_T::<Object>(
+                &raw mut (*this).base.base_CodeAssembler,
+                maybe_array,
+                rt::EMPTY.as_ptr(),
+            ));
         let index_word = Self::ValidateAtomicAccess(this, array, index, context, elements_kind);
         rt::local!(i8_, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(i8_, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
@@ -2618,6 +2683,8 @@ impl SharedArrayBufferBuiltinsAssembler {
         let _other = rt::guard(other);
         // 2. If typedArray.[[ContentType]] is ~bigint~, let coerced be ?
         // ToBigInt(value).
+        const { assert!(BIGINT64_ELEMENTS as i32 > INT32_ELEMENTS as i32) };
+        const { assert!(BIGUINT64_ELEMENTS as i32 > INT32_ELEMENTS as i32) };
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base_CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::Int32GreaterThan(

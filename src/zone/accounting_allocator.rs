@@ -7,15 +7,13 @@
 use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::include::v8_internal::{GB, KB};
 use crate::include::v8_platform::{PageAllocator, PageAllocator_AllocationHint};
-use crate::lib::__atomic::atomic::{
-    __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_ForceState_0, __atomic_base_usize_0,
-};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, atomic_usize};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__hash_table::{__Cr_op_ne_T_T_abc4b, __hash_const_iterator_9263};
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_VirtualMemory_0};
 use crate::lib::sstream::ostringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::unordered_set::unordered_set_const_Zone_ptr;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::macros::{IsAligned_usize_usize, RoundUp_usize};
@@ -165,9 +163,8 @@ impl AccountingAllocator {
     pub unsafe fn ctor_Isolate_ptr(this: *mut Self, isolate: *mut Isolate) {
         (*this).vptr = &raw const AccountingAllocator_VTABLE.0.0.slots as *const rt::Table;
         (*this).isolate_ = isolate;
-        (*this).current_memory_usage_ =
-            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
-        (*this).max_memory_usage_ = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).current_memory_usage_ = atomic_usize::__Cr_new_T_c444d(0);
+        (*this).max_memory_usage_ = atomic_usize::__Cr_new_T_c444d(0);
     }
 
     pub unsafe fn dtor(this: *mut Self) {
@@ -193,12 +190,12 @@ impl AccountingAllocator {
             memory_order_relaxed,
         )
         .wrapping_add(memory.count);
-        let mut max = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        let mut max = <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).max_memory_usage_.base.base,
             memory_order_relaxed,
         );
         while current > max
-            && !__atomic_base_usize_0::compare_exchange_weak(
+            && !<__Cr___atomic_base_65f19<usize>>::compare_exchange_weak(
                 &raw mut (*this).max_memory_usage_.base.base,
                 &raw mut max,
                 current,
@@ -252,7 +249,7 @@ impl TracingAccountingAllocator {
 
     pub unsafe fn UpdateMemoryTrafficAndReportMemoryUsage(this: *mut Self, memory_traffic_delta: usize) {
         if !(*v8_flags.p()).trace_zone_stats.to_bool()
-            && (__atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+            && (<__Cr___atomic_base_65f19<u32>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*TracingFlags_zone_stats.p()).base.base,
                 memory_order_relaxed,
             ) & TracingCategoryObserver::ENABLED_BY_TRACING)
@@ -268,16 +265,16 @@ impl TracingAccountingAllocator {
             return;
         }
         (*this).memory_traffic_since_last_report_ = 0;
-        rt::local!(trace_str, string);
+        rt::local!(trace_str, basic_string<i8>);
         Self::Dump(trace_str, this, true);
         let _trace_str = rt::guard(trace_str);
         if (*v8_flags.p()).trace_zone_stats.to_bool() {
             PrintF(
                 c"{\"type\": \"v8-zone-trace\", \"stats\": %s}\n".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295(trace_str)),
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(trace_str)),
             );
         }
-        if (__atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+        if (<__Cr___atomic_base_65f19<u32>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*TracingFlags_zone_stats.p()).base.base,
             memory_order_relaxed,
         ) & TracingCategoryObserver::ENABLED_BY_TRACING)
@@ -285,7 +282,7 @@ impl TracingAccountingAllocator {
         {}
     }
 
-    pub unsafe fn Dump(ret: *mut string, this: *mut Self, dump_details: bool) {
+    pub unsafe fn Dump(ret: *mut basic_string<i8>, this: *mut Self, dump_details: bool) {
         rt::local!(out, ostringstream);
         ostringstream::ctor(out);
         let _out = rt::guard(out);
@@ -443,8 +440,8 @@ pub struct AccountingAllocator_vtable {
 pub struct AccountingAllocator {
     pub vptr: *const rt::Table,
     pub isolate_: *mut Isolate,
-    pub current_memory_usage_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    pub max_memory_usage_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub current_memory_usage_: atomic_usize,
+    pub max_memory_usage_: atomic_usize,
 }
 
 impl rt::Destroy for AccountingAllocator {
@@ -471,7 +468,7 @@ pub static AccountingAllocator_VTABLE: rt::Const<(rt::VTable<AccountingAllocator
 impl AccountingAllocator {
     #[inline]
     pub unsafe fn GetCurrentMemoryUsage(this: *const Self) -> usize {
-        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).current_memory_usage_.base.base,
             memory_order_relaxed,
         )
@@ -479,7 +476,7 @@ impl AccountingAllocator {
 
     #[inline]
     pub unsafe fn GetMaxMemoryUsage(this: *const Self) -> usize {
-        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).max_memory_usage_.base.base,
             memory_order_relaxed,
         )
@@ -530,7 +527,7 @@ impl AccountingAllocator {
 #[derive(Clone, Copy)]
 pub struct TracingAccountingAllocator {
     pub base: AccountingAllocator,
-    pub nesting_depth_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub nesting_depth_: atomic_usize,
     pub mutex_: Mutex,
     pub active_zones_: unordered_set_const_Zone_ptr,
     /// This value is increased on both allocations and deallocations.
@@ -568,7 +565,7 @@ impl TracingAccountingAllocator {
     pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate) {
         AccountingAllocator::ctor_Isolate_ptr(this as *mut AccountingAllocator, isolate);
         (*this).base.vptr = &raw const TracingAccountingAllocator_VTABLE.0.0.slots as *const rt::Table;
-        (*this).nesting_depth_ = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).nesting_depth_ = atomic_usize::__Cr_new_T_c444d(0);
         Mutex::ctor(&raw mut (*this).mutex_);
         (*this).active_zones_ = unordered_set_const_Zone_ptr::new();
         (*this).memory_traffic_since_last_report_ = 0;

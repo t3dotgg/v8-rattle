@@ -40,7 +40,7 @@ use crate::lib::__iterator::wrap_iter::{__Cr_op_sub_T_T_218_cf9af, __wrap_iter};
 use crate::lib::__memory::unique_ptr::unique_ptr_WasmCode;
 use crate::lib::__utility::pair::pair;
 use crate::lib::deque::{__Cr_op_sub_T_T_f510f, __deque_iterator_31f5, __deque_iterator_933d};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::api::api::{FastIterateArray_Entry, FastIterateArray_Lambda};
 use crate::src::ast::variables::Variable;
 use crate::src::base::hashmap_entry::TemplateHashMapEntry_d008;
@@ -1161,7 +1161,11 @@ pub unsafe fn __make_heap_3be2(
 }
 
 #[inline]
-pub unsafe fn __make_heap_173d(__first: *mut string, __last: *mut string, __comp: *mut __Cr___less_9257e) {
+pub unsafe fn __make_heap_173d(
+    __first: *mut basic_string<i8>,
+    __last: *mut basic_string<i8>,
+    __comp: *mut __Cr___less_9257e,
+) {
     let comp_ref = __comp;
     let n: isize = rt::ptr_diff(__last, __first);
     let assume_both_children = false;

@@ -18,7 +18,7 @@ use crate::lib::__functional::operations::{
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::pair::{__Cr_op_eq_T_T_441_422bd, __Cr_op_eq_T_T_441_cbc8b, pair, pair_d290};
 use crate::lib::__variant::monostate::monostate;
-use crate::lib::string::{op_cmp_i8_char_traits_i8_allocator_i8_string_ref, string};
+use crate::lib::string::{basic_string, op_cmp_i8_char_traits_i8_allocator_i8_string_ref};
 use crate::lib::string_view::{__Cr_op_cmp_i8_char_traits_i8_string_view_string_view_766_26d96, basic_string_view};
 use crate::lib::tuple::tuple_ValueNode_ptr_i32;
 use crate::opaque::JSDispatchHandleAliasTag;
@@ -1171,9 +1171,13 @@ impl __Cr_less_755af<f64> {
     pub unsafe fn call_f64_ref(self, __x: f64, __y: f64) -> bool { __x < __y }
 }
 
-impl __Cr_less_755af<string> {
+impl __Cr_less_755af<basic_string<i8>> {
     #[inline]
-    pub unsafe fn __Cr_call_string_ref_string_ref_const_a9e2f(self, __x: *const string, __y: *const string) -> bool {
+    pub unsafe fn __Cr_call_string_ref_string_ref_const_a9e2f(
+        self,
+        __x: *const basic_string<i8>,
+        __y: *const basic_string<i8>,
+    ) -> bool {
         __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185(
             op_cmp_i8_char_traits_i8_allocator_i8_string_ref(__x, __y),
             _CmpUnspecifiedParam { _empty: 0 },
@@ -1282,8 +1286,8 @@ impl __Cr_less_8c751 {
     #[inline]
     pub unsafe fn call_6e4e(
         self,
-        __t: internal_Tagged_c3d49<AccessorPair, Tagged_HeapObject>,
-        __u: internal_Tagged_c3d49<AccessorPair, Tagged_HeapObject>,
+        __t: internal_Tagged_c3d49<AccessorPair>,
+        __u: internal_Tagged_c3d49<AccessorPair>,
     ) -> bool {
         __t.base.base.op_lt(__u.base.base)
     }

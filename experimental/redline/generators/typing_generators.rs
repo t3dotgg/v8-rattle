@@ -24,7 +24,7 @@ use crate::experimental::redline::fast::tree::Tree;
 use crate::experimental::redline::generators::codegen::{CodeGen, IsIdentifierName};
 use crate::experimental::redline::generators::generator::{GenContext, GeneratorSet, kNoRequirement, kRecursive};
 use crate::experimental::redline::generators::generators::FnGenerator;
-use crate::lib::__functional::function::{__Cr_function_703b7, __policy_storage};
+use crate::lib::__functional::function::__Cr_function_703b7;
 use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __Cr_op_eq_T_T_bc68b, __wrap_iter};
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::{
@@ -33,7 +33,7 @@ use crate::lib::__vector::vector::{
     vector_vector_Expression_ptr,
 };
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapPolicy_string_view_Binding_ptr;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::container_internal_raw_hash_set_60269;
@@ -45,11 +45,12 @@ impl ArgumentLists {
     pub unsafe fn ctor(
         this: *mut Self,
         cg: *mut CodeGen,
-        make: *mut __Cr_function_703b7<*mut __Cr_vector_Expression_ptr_1a37f, *const __policy_storage>,
+        make: *mut __Cr_function_703b7<*mut __Cr_vector_Expression_ptr_1a37f>,
         max_lists: i32,
     ) {
         (*this).cg_ = cg;
-        (*this).make_ = __Cr_function_703b7::<*mut __Cr_vector_Expression_ptr_1a37f, *const __policy_storage>::__Cr_new_function_fn_ref_9fa4c(make);
+        (*this).make_ =
+            <__Cr_function_703b7<*mut __Cr_vector_Expression_ptr_1a37f>>::__Cr_new_function_fn_ref_9fa4c(make);
         (*this).max_lists_ = max_lists.max(1) as usize;
         (*this).lists_ = vector_vector_Expression_ptr::new();
     }
@@ -84,7 +85,10 @@ impl ArgumentLists {
         {
             {
                 rt::temp!(t_1, __Cr_vector_Expression_ptr_1a37f);
-                __Cr_function_703b7::<*mut __Cr_vector_Expression_ptr_1a37f, *const __policy_storage>::__Cr_call_const_05d61(t_1.p(), &raw const (*this).make_);
+                <__Cr_function_703b7<*mut __Cr_vector_Expression_ptr_1a37f>>::__Cr_call_const_05d61(
+                    t_1.p(),
+                    &raw const (*this).make_,
+                );
                 vector_vector_Expression_ptr::__Cr_push_back_T_5c91b(&raw mut (*this).lists_, t_1.live());
             }
             // The stored list stays unused in the tree: each call gets a copy.
@@ -1720,20 +1724,20 @@ pub unsafe fn GenEvalCode(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __Cr
     }
     let mut options = PrintOptions::new();
     options.pretty = false;
-    rt::local!(source, string);
-    string::ctor(source);
+    rt::local!(source, basic_string<i8>);
+    <basic_string<i8>>::ctor(source);
     let _source = rt::guard(source);
     let mut begin_1 = __Cr_vector_Statement_ptr_35b77::begin(body);
     let end_1 = __Cr_vector_Statement_ptr_35b77::end(body);
     while !__Cr_op_eq_T_T_bc68b::<*mut Statement>(begin_1, end_1) {
         let statement = *begin_1.op_deref() as *const Statement;
-        if !string::__Cr_empty_const_672c8(source) {
-            string::op_add_assign(source, b' ' as i8);
+        if !<basic_string<i8>>::__Cr_empty_const_672c8(source) {
+            <basic_string<i8>>::op_add_assign(source, b' ' as i8);
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             Print(t_1.p(), statement as *const Node, &raw const options);
-            string::op_add_assign_string_ref(source, t_1.live());
+            <basic_string<i8>>::op_add_assign_string_ref(source, t_1.live());
         }
         __wrap_iter::<*mut *mut Statement>::__Cr_op_inc_0be8d(&raw mut begin_1);
     }
@@ -1772,7 +1776,7 @@ pub unsafe fn GenEvalCode(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __Cr
                     t_4.p(),
                     initializer_list::<*mut Expression> {
                         __begin_: {
-                            t_5 = [Str(t, string::to_string_view(source)) as *mut Expression];
+                            t_5 = [Str(t, <basic_string<i8>>::to_string_view(source)) as *mut Expression];
                             &raw const t_5
                         } as *const *mut Expression,
                         __size_: 1,
@@ -2096,7 +2100,7 @@ pub unsafe fn RegisterTypingGenerators(add: *const function_fn) {
 #[derive(Clone, Copy)]
 pub struct ArgumentLists {
     pub cg_: *mut CodeGen,
-    pub make_: __Cr_function_703b7<*mut __Cr_vector_Expression_ptr_1a37f, *const __policy_storage>,
+    pub make_: __Cr_function_703b7<*mut __Cr_vector_Expression_ptr_1a37f>,
     pub max_lists_: usize,
     pub lists_: vector_vector_Expression_ptr,
 }
@@ -2110,8 +2114,6 @@ impl ArgumentLists {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         vector_vector_Expression_ptr::__Cr_dtor_ac359(&raw mut (*this).lists_);
-        __Cr_function_703b7::<*mut __Cr_vector_Expression_ptr_1a37f, *const __policy_storage>::__Cr_dtor_b4cd3(
-            &raw mut (*this).make_,
-        );
+        <__Cr_function_703b7<*mut __Cr_vector_Expression_ptr_1a37f>>::__Cr_dtor_b4cd3(&raw mut (*this).make_);
     }
 }

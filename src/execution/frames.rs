@@ -6,17 +6,17 @@
 
 use crate::builtin_definitions::builtin;
 use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
-use crate::include::v8_internal::{kHeapObjectTag, kNullAddress, kSmiTag, kSmiTagMask, kSmiTagSize};
+use crate::include::v8_internal::{kHeapObjectTag, kHeapObjectTagMask, kNullAddress, kSmiTag, kSmiTagMask, kSmiTagSize};
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::{__Cr_optional_15d95, optional_Tagged_GcSafeCode};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::pair::{__Cr_get_T_610_df36d, pair_Tagged_Code_i32, pair_Tagged_GcSafeCode_i32};
 use crate::lib::__vector::vector::{
     vector_Handle_SharedFunctionInfo, vector_Tagged_SharedFunctionInfo, vector_WasmFunction,
 };
 use crate::lib::sstream::ostringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::tuple::{
     tuple_SourcePosition_i32, tuple_Tagged_AbstractCode_i32, tuple_Tagged_AbstractCode_ref_i32_ref,
@@ -124,9 +124,7 @@ use crate::src::objects::object_predicates::IsSmi_Tagged_Object;
 use crate::src::objects::objects::{Object, ObjectAddressForHashing, ShortPrint__IO_FILE_ptr};
 use crate::src::objects::oddball::Undefined;
 use crate::src::objects::oddball_predicates::IsUndefined;
-use crate::src::objects::scope_info::{
-    ScopeInfo, ScopeInfo_LocalNamesRange_Tagged_ScopeInfo, ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_, op_ne,
-};
+use crate::src::objects::scope_info::{ScopeInfo, ScopeInfo_LocalNamesRange, ScopeInfo_LocalNamesRange_Iterator_, op_ne};
 use crate::src::objects::script::{Script, Script_PositionInfo, script_offset_flag};
 use crate::src::objects::shared_function_info::{SharedFunctionInfo, SourceCodeOf, op_shl_SourceCodeOf_ref};
 use crate::src::objects::slots::{FullObjectSlot, SlotBase_FullObjectSlot_usize_8, internal_kSlotDataSize_e5c4a};
@@ -181,7 +179,7 @@ pub struct InnerPointerToCodeCache_Entry {
     pub inner_pointer: usize,
     /// TODO(jkummerow): The std::optional needs 8 bytes to store presence of
     /// the value; we could just use Smi::zero() as sentinel instead.
-    pub code: optional_Tagged_GcSafeCode,
+    pub code: __Cr_optional_15d95<internal_Tagged_c3d49<GcSafeCode>>,
     pub safepoint_kind: InnerPointerToCodeCache_Entry_Kind,
     pub safepoint_entry: SafepointEntry,
 }
@@ -207,7 +205,7 @@ impl InnerPointerToCodeCache_Entry {
     pub unsafe fn new() -> Self {
         Self {
             inner_pointer: kNullAddress,
-            code: optional_Tagged_GcSafeCode::__Cr_new_0c043(),
+            code: __Cr_optional_15d95::<internal_Tagged_c3d49<GcSafeCode>>::__Cr_new_0c043(),
             safepoint_kind: Self::kSafepoint,
             safepoint_entry: SafepointEntry::new(),
         }
@@ -605,7 +603,7 @@ impl ApiNamedAccessorExitFrame {
     }
 
     #[inline]
-    pub unsafe fn property_name(this: *const Self) -> internal_Tagged_c3d49<Name, Tagged_HeapObject> {
+    pub unsafe fn property_name(this: *const Self) -> internal_Tagged_c3d49<Name> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Name>(
             ApiAccessorExitFrame::property_key_slot(this as *const ApiAccessorExitFrame).op_deref(),
             SourceLocation::CurrentIfDebug(),
@@ -1539,7 +1537,7 @@ impl DebuggableStackFrameIterator {
 
     pub unsafe fn IsValidFrame(frame: *mut StackFrame) -> bool {
         if StackFrame::is_javascript(frame) {
-            let function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> =
+            let function: internal_Tagged_c3d49<JSFunction> =
                 JavaScriptFrame::function(frame as *const JavaScriptFrame);
             return SharedFunctionInfo::IsSubjectToDebugging(JSFunction::shared(function.op_arrow()).op_arrow());
         }
@@ -1587,7 +1585,7 @@ pub unsafe fn IsInterpreterFramePc(
         let istream = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<InstructionStream>(HeapObject::FromAddress(
             *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut istream_address),
         ));
-        let mut interpreter_entry_trampoline = internal_Tagged_c3d49::<Code, Tagged_HeapObject>::new();
+        let mut interpreter_entry_trampoline = <internal_Tagged_c3d49<Code>>::new();
         if !InstructionStream::TryGetCodeUnchecked(
             istream.op_arrow(),
             &raw mut interpreter_entry_trampoline,
@@ -1674,6 +1672,7 @@ impl StackFrameIteratorForProfiler {
             // kFunctionOffset, we check only that kFunctionOffset is within the stack
             // bounds and do a compile time check that kContextOffset slot is pushed on
             // the stack before kFunctionOffset.
+            const { assert!(StandardFrameConstants::kFunctionOffset < StandardFrameConstants::kContextOffset) };
             if Self::IsValidFramePointer(this, state.fp)
                 && Self::IsValidStackAddress(
                     this,
@@ -1735,6 +1734,7 @@ impl StackFrameIteratorForProfiler {
             // kFunctionOffset, we check only that kFunctionOffset is within the stack
             // bounds and do a compile time check that kContextOffset slot is pushed on
             // the stack before kFunctionOffset.
+            const { assert!(StandardFrameConstants::kFunctionOffset < StandardFrameConstants::kContextOffset) };
             let function_slot = fp.wrapping_add(StandardFrameConstants::kFunctionOffset as usize);
             if !can_lookup_frame_type {
                 type_ = StackFrame::NO_FRAME_TYPE;
@@ -1934,28 +1934,31 @@ impl StackFrameIteratorForProfilerForTesting {
 
 // -------------------------------------------------------------------------
 
-pub unsafe fn GetContainingCode(isolate: *mut Isolate, pc: usize) -> optional_Tagged_GcSafeCode {
+pub unsafe fn GetContainingCode(
+    isolate: *mut Isolate,
+    pc: usize,
+) -> __Cr_optional_15d95<internal_Tagged_c3d49<GcSafeCode>> {
     (*InnerPointerToCodeCache::GetCacheEntry(Isolate::inner_pointer_to_code_cache(isolate), pc)).code
 }
 
 impl StackFrame {
-    pub unsafe fn GcSafeLookupCode(this: *const Self) -> internal_Tagged_c3d49<GcSafeCode, Tagged_HeapObject> {
+    pub unsafe fn GcSafeLookupCode(this: *const Self) -> internal_Tagged_c3d49<GcSafeCode> {
         Self::GcSafeLookupCodeAndOffset(this).first
     }
 
     pub unsafe fn GcSafeLookupCodeAndOffset(this: *const Self) -> pair_Tagged_GcSafeCode_i32 {
         let pc = Self::maybe_unauthenticated_pc(this);
         let mut result = GetContainingCode(Self::isolate(this), pc);
-        let p_1 = optional_Tagged_GcSafeCode::__Cr_value_f7c19(&raw mut result);
+        let p_1 = __Cr_optional_15d95::<internal_Tagged_c3d49<GcSafeCode>>::__Cr_value_f7c19(&raw mut result);
         let a_2 = GcSafeCode::GetOffsetFromInstructionStart(
-            (*optional_Tagged_GcSafeCode::__Cr_value_f7c19(&raw mut result)).op_arrow(),
+            (*__Cr_optional_15d95::<internal_Tagged_c3d49<GcSafeCode>>::__Cr_value_f7c19(&raw mut result)).op_arrow(),
             Self::isolate(this),
             pc,
         );
         pair_Tagged_GcSafeCode_i32::__Cr_new_T_T_155_a811d(*p_1, a_2)
     }
 
-    pub unsafe fn LookupCode(this: *const Self) -> internal_Tagged_c3d49<Code, Tagged_HeapObject> {
+    pub unsafe fn LookupCode(this: *const Self) -> internal_Tagged_c3d49<Code> {
         internal_TrustedCast_T_SourceLocation_390_8b37f::<GcSafeCode, Code>(
             Self::GcSafeLookupCode(this),
             SourceLocation::CurrentIfDebug(),
@@ -1977,7 +1980,7 @@ impl StackFrame {
         this: *const Self,
         v: *mut RootVisitor,
         constant_pool_address: *mut usize,
-        holder: internal_Tagged_c3d49<GcSafeCode, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<GcSafeCode>,
     ) {
         // Visit.
         let mut visited_holder = holder;
@@ -2005,7 +2008,7 @@ impl StackFrame {
     }
 }
 
-pub unsafe fn ComputeBuiltinFrameType(code: internal_Tagged_c3d49<GcSafeCode, Tagged_HeapObject>) -> StackFrame_Type {
+pub unsafe fn ComputeBuiltinFrameType(code: internal_Tagged_c3d49<GcSafeCode>) -> StackFrame_Type {
     if GcSafeCode::is_interpreter_trampoline_builtin(code.op_arrow())
         || GcSafeCode::is_baseline_trampoline_builtin(code.op_arrow())
     {
@@ -2107,17 +2110,25 @@ impl StackFrameIterator {
         }
         let marker =
             *Memory::<isize>((*state).fp.wrapping_add(CommonFrameConstants::kContextOrFrameTypeOffset as usize));
-        match GcSafeCode::kind((*optional_Tagged_GcSafeCode::__Cr_value_f7c19(&raw mut lookup_result)).op_arrow()) {
+        match GcSafeCode::kind(
+            (*__Cr_optional_15d95::<internal_Tagged_c3d49<GcSafeCode>>::__Cr_value_f7c19(&raw mut lookup_result))
+                .op_arrow(),
+        ) {
             code_kind::BUILTIN | code_kind::FOR_TESTING | code_kind::FOR_TESTING_JS => 'switch: {
                 if StackFrame::IsTypeMarker(marker as usize) {
                     break 'switch;
                 }
-                return ComputeBuiltinFrameType(*optional_Tagged_GcSafeCode::__Cr_value_f7c19(&raw mut lookup_result));
+                return ComputeBuiltinFrameType(
+                    *__Cr_optional_15d95::<internal_Tagged_c3d49<GcSafeCode>>::__Cr_value_f7c19(&raw mut lookup_result),
+                );
             }
             code_kind::BASELINE => {
                 // Baseline code can be deoptimized by DiscardBaselineCodeVisitor.
                 if GcSafeCode::marked_for_deoptimization(
-                    (*optional_Tagged_GcSafeCode::__Cr_value_f7c19(&raw mut lookup_result)).op_arrow(),
+                    (*__Cr_optional_15d95::<internal_Tagged_c3d49<GcSafeCode>>::__Cr_value_f7c19(
+                        &raw mut lookup_result,
+                    ))
+                    .op_arrow(),
                 ) {
                     return StackFrame::INTERPRETED;
                 }
@@ -2136,7 +2147,10 @@ impl StackFrameIterator {
             code_kind::TURBOFAN_JS => return StackFrame::TURBOFAN_JS,
             code_kind::JS_TO_WASM_FUNCTION => {
                 if GcSafeCode::builtin_id(
-                    (*optional_Tagged_GcSafeCode::__Cr_value_f7c19(&raw mut lookup_result)).op_arrow(),
+                    (*__Cr_optional_15d95::<internal_Tagged_c3d49<GcSafeCode>>::__Cr_value_f7c19(
+                        &raw mut lookup_result,
+                    ))
+                    .op_arrow(),
                 ) == builtin::JSToWasmWrapperAsm
                 {
                     return StackFrame::JS_TO_WASM;
@@ -2392,7 +2406,7 @@ impl BuiltinExitFrame {
         this: *const Self,
         allow_allocation: StrongAlias<AllowAllocationTag, bool>,
     ) {
-        let mut code = internal_Tagged_c3d49::<Code, Tagged_HeapObject>::new();
+        let mut code = <internal_Tagged_c3d49<Code>>::new();
         let mut code_offset: i32 = -1;
         let mut t_2 = StackFrame::LookupCodeAndOffset(this as *const StackFrame);
         tuple_Tagged_Code_ref_i32_ref::op_assign_Tagged_Code_i32_0(
@@ -2412,7 +2426,7 @@ impl BuiltinExitFrame {
         FrameSummaries::ctor_FrameSummary(ret, &mut rt::scoped(FrameSummary::new_JavaScriptFrameSummary(*summary)).0);
     }
 
-    pub unsafe fn function(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::target_slot_object(this),
             SourceLocation::CurrentIfDebug(),
@@ -2528,7 +2542,7 @@ impl ApiCallbackExitFrame {
             FrameSummaries::ctor(ret);
             return;
         }
-        let mut code = internal_Tagged_c3d49::<Code, Tagged_HeapObject>::new();
+        let mut code = <internal_Tagged_c3d49<Code>>::new();
         let mut code_offset: i32 = -1;
         let mut t_2 = StackFrame::LookupCodeAndOffset(this as *const StackFrame);
         tuple_Tagged_Code_ref_i32_ref::op_assign_Tagged_Code_i32_0(
@@ -2972,7 +2986,7 @@ impl CommonFrame {
     }
 
     pub unsafe fn position(this: *const Self) -> i32 {
-        let mut code = internal_Tagged_c3d49::<Code, Tagged_HeapObject>::new();
+        let mut code = <internal_Tagged_c3d49<Code>>::new();
         let mut code_offset: i32 = -1;
         let mut t_2 = StackFrame::LookupCodeAndOffset(this as *const StackFrame);
         tuple_Tagged_Code_ref_i32_ref::op_assign_Tagged_Code_i32_0(
@@ -3130,7 +3144,7 @@ pub unsafe fn GetSafepointEntryFromCodeCache(
             table,
             isolate,
             inner_pointer,
-            *optional_Tagged_GcSafeCode::__Cr_value_f7c19(&raw mut (*entry).code),
+            *__Cr_optional_15d95::<internal_Tagged_c3d49<GcSafeCode>>::__Cr_value_f7c19(&raw mut (*entry).code),
         );
         let _table = rt::guard(table);
         InnerPointerToCodeCache_Entry::ToSafepoint(entry);
@@ -3148,7 +3162,7 @@ pub unsafe fn GetMaglevSafepointEntryFromCodeCache(
         InnerPointerToCodeCache_Entry::ToMaglevSafepoint(entry);
         *(*entry).maglev_safepoint_entry() = MaglevSafepointTable::FindEntry_Isolate_ptr(
             isolate,
-            *optional_Tagged_GcSafeCode::__Cr_value_f7c19(&raw mut (*entry).code),
+            *__Cr_optional_15d95::<internal_Tagged_c3d49<GcSafeCode>>::__Cr_value_f7c19(&raw mut (*entry).code),
             inner_pointer,
         );
     }
@@ -3482,7 +3496,7 @@ impl TypedFrame {
             V8_Fatal,
             c"entry->code.has_value()"
         );
-        let code = *optional_Tagged_GcSafeCode::__Cr_value_f7c19(&raw mut (*entry).code);
+        let code = *__Cr_optional_15d95::<internal_Tagged_c3d49<GcSafeCode>>::__Cr_value_f7c19(&raw mut (*entry).code);
         let is_generic_wasm_to_js = GcSafeCode::is_builtin(code.op_arrow())
             && GcSafeCode::builtin_id(code.op_arrow()) == builtin::WasmToJsWrapperCSA;
         // Optimized wasm-to-js frames map to the WasmFrame type.
@@ -3639,7 +3653,7 @@ impl MaglevFrame {
             V8_Fatal,
             c"entry->code.has_value()"
         );
-        let code = *optional_Tagged_GcSafeCode::__Cr_value_f7c19(&raw mut (*entry).code);
+        let code = *__Cr_optional_15d95::<internal_Tagged_c3d49<GcSafeCode>>::__Cr_value_f7c19(&raw mut (*entry).code);
         let maglev_safepoint_entry =
             *GetMaglevSafepointEntryFromCodeCache(StackFrame::isolate(this as *const StackFrame), inner_pointer, entry);
         // Fixed frame slots.
@@ -3774,10 +3788,7 @@ impl MaglevFrame {
 }
 
 impl CommonFrame {
-    pub unsafe fn HasTaggedOutgoingParams(
-        this: *const Self,
-        code_lookup: internal_Tagged_c3d49<GcSafeCode, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn HasTaggedOutgoingParams(this: *const Self, code_lookup: internal_Tagged_c3d49<GcSafeCode>) -> bool {
         // With inlined JS-to-Wasm calls, we can be in an OptimizedJSFrame and
         // directly call a Wasm function from JavaScript. In this case the Wasm frame
         // is responsible for visiting incoming potentially tagged parameters.
@@ -3808,7 +3819,7 @@ impl TurbofanStubWithContextFrame {
         if !code_lookup.base.base.base.base.base.__Cr_has_value_const_bef97() {
             return Tagged_HeapObject::new();
         }
-        (*optional_Tagged_GcSafeCode::__Cr_value_f7c19(&raw mut code_lookup)).base
+        (*__Cr_optional_15d95::<internal_Tagged_c3d49<GcSafeCode>>::__Cr_value_f7c19(&raw mut code_lookup)).base
     }
 }
 
@@ -3848,7 +3859,7 @@ impl CommonFrame {
             V8_Fatal,
             c"entry->code.has_value()"
         );
-        let code = *optional_Tagged_GcSafeCode::__Cr_value_f7c19(&raw mut (*entry).code);
+        let code = *__Cr_optional_15d95::<internal_Tagged_c3d49<GcSafeCode>>::__Cr_value_f7c19(&raw mut (*entry).code);
         let safepoint_entry =
             GetSafepointEntryFromCodeCache(StackFrame::isolate(this as *const StackFrame), inner_pointer, entry);
         // Determine the fixed header and spill slot area size.
@@ -3931,13 +3942,13 @@ impl StubFrame {
         if !code_lookup.base.base.base.base.base.__Cr_has_value_const_bef97() {
             return Tagged_HeapObject::new();
         }
-        (*optional_Tagged_GcSafeCode::__Cr_value_f7c19(&raw mut code_lookup)).base
+        (*__Cr_optional_15d95::<internal_Tagged_c3d49<GcSafeCode>>::__Cr_value_f7c19(&raw mut code_lookup)).base
     }
 
     /// Lookup exception handler for current {pc}, returns -1 if none found. Only
     /// TurboFan stub frames are supported.
     pub unsafe fn LookupExceptionHandlerInTable(this: *mut Self) -> i32 {
-        let mut code = internal_Tagged_c3d49::<Code, Tagged_HeapObject>::new();
+        let mut code = <internal_Tagged_c3d49<Code>>::new();
         let mut pc_offset: i32 = -1;
         let mut t_2 = StackFrame::LookupCodeAndOffset(this as *const StackFrame);
         tuple_Tagged_Code_ref_i32_ref::op_assign_Tagged_Code_i32_0(
@@ -4063,7 +4074,7 @@ impl JavaScriptFrame {
     /// Returns {AbstractCode, code offset} pair for this frame's PC value.
     pub unsafe fn GetActiveCodeAndOffset(this: *const Self) -> tuple_Tagged_AbstractCode_i32 {
         let mut code_offset: i32 = 0;
-        let abstract_code: internal_Tagged_c3d49<AbstractCode, Tagged_HeapObject> =
+        let abstract_code: internal_Tagged_c3d49<AbstractCode> =
             if StackFrame::is_interpreted(this as *const StackFrame) {
                 let iframe = InterpretedFrame::internal_cast_StackFrame_ptr_fd9ee(this as *const StackFrame);
                 code_offset = InterpretedFrame::GetBytecodeOffset(iframe);
@@ -4080,7 +4091,7 @@ impl JavaScriptFrame {
                     SourceLocation::CurrentIfDebug(),
                 )
             } else {
-                let mut code = internal_Tagged_c3d49::<Code, Tagged_HeapObject>::new();
+                let mut code = <internal_Tagged_c3d49<Code>>::new();
                 let mut pc_offset: i32 = -1;
                 let mut t_2 = StackFrame::LookupCodeAndOffset(this as *const StackFrame);
                 tuple_Tagged_Code_ref_i32_ref::op_assign_Tagged_Code_i32_0(
@@ -4105,7 +4116,7 @@ impl CommonFrameWithJSLinkage {
         this: *const Self,
         allow_allocation: StrongAlias<AllowAllocationTag, bool>,
     ) {
-        let mut gcsafe_code = internal_Tagged_c3d49::<GcSafeCode, Tagged_HeapObject>::new();
+        let mut gcsafe_code = <internal_Tagged_c3d49<GcSafeCode>>::new();
         let mut offset: i32 = -1;
         let mut t_2 = StackFrame::GcSafeLookupCodeAndOffset(this as *const StackFrame);
         tuple_Tagged_GcSafeCode_ref_i32_ref::op_assign_Tagged_GcSafeCode_i32_0(
@@ -4145,7 +4156,7 @@ impl CommonFrameWithJSLinkage {
 
 impl JavaScriptFrame {
     /// Accessors.
-    pub unsafe fn function(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::function_slot_object(this),
             SourceLocation::CurrentIfDebug(),
@@ -4177,7 +4188,7 @@ impl JavaScriptFrame {
         maybe_result
     }
 
-    pub unsafe fn script(this: *const Self) -> internal_Tagged_c3d49<Script, Tagged_HeapObject> {
+    pub unsafe fn script(this: *const Self) -> internal_Tagged_c3d49<Script> {
         internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
             SharedFunctionInfo::script(JSFunction::shared(Self::function(this).op_arrow()).op_arrow()),
             SourceLocation::CurrentIfDebug(),
@@ -4202,8 +4213,8 @@ impl CommonFrameWithJSLinkage {
 impl JavaScriptFrame {
     pub unsafe fn PrintFunctionAndOffset(
         isolate: *mut Isolate,
-        function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-        code: internal_Tagged_c3d49<AbstractCode, Tagged_HeapObject>,
+        function: internal_Tagged_c3d49<JSFunction>,
+        code: internal_Tagged_c3d49<AbstractCode>,
         code_offset: i32,
         file: *mut _IO_FILE,
         print_line_number: bool,
@@ -4258,9 +4269,9 @@ impl JavaScriptFrame {
                 if Self::IsConstructor(frame) {
                     PrintF__IO_FILE_ptr(file, c"new ".as_ptr(), rt::va!());
                 }
-                let function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> = Self::function(frame);
+                let function: internal_Tagged_c3d49<JSFunction> = Self::function(frame);
                 let mut code_offset: i32 = 0;
-                let mut code = internal_Tagged_c3d49::<AbstractCode, Tagged_HeapObject>::new();
+                let mut code = <internal_Tagged_c3d49<AbstractCode>>::new();
                 let mut t_2 = Self::GetActiveCodeAndOffset(frame);
                 tuple_Tagged_AbstractCode_ref_i32_ref::op_assign_Tagged_AbstractCode_i32_0(
                     &mut tie_Tagged_AbstractCode_i32(&raw mut code, &raw mut code_offset),
@@ -4297,8 +4308,8 @@ impl JavaScriptFrame {
 
     pub unsafe fn CollectFunctionAndOffsetForICStats(
         isolate: *mut Isolate,
-        function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-        code: internal_Tagged_c3d49<AbstractCode, Tagged_HeapObject>,
+        function: internal_Tagged_c3d49<JSFunction>,
+        code: internal_Tagged_c3d49<AbstractCode>,
         code_offset: i32,
     ) {
         let ic_stats = ICStats::instance();
@@ -4360,7 +4371,7 @@ impl JavaScriptFrame {
 }
 
 impl JavaScriptBuiltinContinuationFrame {
-    pub unsafe fn function(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         let offset = BuiltinContinuationFrameConstants::kFunctionOffset;
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Tagged_Object::new_usize(*Memory::<usize>(
@@ -4427,8 +4438,8 @@ impl FrameSummary_JavaScriptFrameSummary {
         this: *mut Self,
         isolate: *mut Isolate,
         receiver: Tagged_Object,
-        function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-        abstract_code: internal_Tagged_c3d49<AbstractCode, Tagged_HeapObject>,
+        function: internal_Tagged_c3d49<JSFunction>,
+        abstract_code: internal_Tagged_c3d49<AbstractCode>,
         code_offset: i32,
         is_constructor: bool,
     ) {
@@ -5074,7 +5085,7 @@ impl OptimizedJSFrame {
                     needs_full_walk = true;
                     break;
                 }
-                let abstract_code: internal_Tagged_c3d49<AbstractCode, Tagged_HeapObject>;
+                let abstract_code: internal_Tagged_c3d49<AbstractCode>;
                 let code_offset: i32;
                 if is_builtin_cont {
                     code_offset = 0;
@@ -5131,7 +5142,7 @@ impl OptimizedJSFrame {
     pub unsafe fn SummarizeFull(
         ret: *mut FrameSummaries,
         this: *const Self,
-        data: internal_Tagged_c3d49<DeoptimizationData, Tagged_HeapObject>,
+        data: internal_Tagged_c3d49<DeoptimizationData>,
         deopt_index: i32,
         allow_allocation: StrongAlias<AllowAllocationTag, bool>,
     ) {
@@ -5296,7 +5307,7 @@ impl OptimizedJSFrame {
         // We cannot perform exception prediction on optimized code. Instead, we need
         // to use FrameSummary to find the corresponding code offset in unoptimized
         // code to perform prediction there.
-        let mut code = internal_Tagged_c3d49::<Code, Tagged_HeapObject>::new();
+        let mut code = <internal_Tagged_c3d49<Code>>::new();
         let mut pc_offset: i32 = -1;
         let mut t_2 = StackFrame::LookupCodeAndOffset(this as *const StackFrame);
         tuple_Tagged_Code_ref_i32_ref::op_assign_Tagged_Code_i32_0(
@@ -5339,7 +5350,7 @@ impl OptimizedJSFrame {
 impl MaglevFrame {
     pub unsafe fn FindReturnPCForTrampoline(
         this: *const Self,
-        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        code: internal_Tagged_c3d49<Code>,
         trampoline_pc: i32,
     ) -> i32 {
         rt::local!(safepoints, MaglevSafepointTable);
@@ -5356,7 +5367,7 @@ impl MaglevFrame {
 impl TurbofanJSFrame {
     pub unsafe fn FindReturnPCForTrampoline(
         this: *const Self,
-        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        code: internal_Tagged_c3d49<Code>,
         trampoline_pc: i32,
     ) -> i32 {
         rt::local!(safepoints, SafepointTable);
@@ -5376,10 +5387,10 @@ impl OptimizedJSFrame {
     /// it from the frame.  Can be used without a live frame.
     pub unsafe fn GetDeoptimizationDataForPC(
         isolate: *mut Isolate,
-        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        code: internal_Tagged_c3d49<Code>,
         pc: usize,
         deopt_index: *mut i32,
-    ) -> internal_Tagged_c3d49<DeoptimizationData, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<DeoptimizationData> {
         if Code::is_maglevved(code.op_arrow()) {
             rt::local!(table, MaglevSafepointTable);
             MaglevSafepointTable::ctor_Isolate_ptr_usize_Tagged_Code(table, isolate, pc, code);
@@ -5399,14 +5410,14 @@ impl OptimizedJSFrame {
             }
         }
         *deopt_index = SafepointEntryBase::kNoDeoptIndex;
-        internal_Tagged_c3d49::<DeoptimizationData, Tagged_HeapObject>::new()
+        <internal_Tagged_c3d49<DeoptimizationData>>::new()
     }
 
     pub unsafe fn GetDeoptimizationData(
         this: *const Self,
-        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        code: internal_Tagged_c3d49<Code>,
         deopt_index: *mut i32,
-    ) -> internal_Tagged_c3d49<DeoptimizationData, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<DeoptimizationData> {
         let pc = StackFrame::maybe_unauthenticated_pc(this as *const StackFrame);
         Self::GetDeoptimizationDataForPC(StackFrame::isolate(this as *const StackFrame), code, pc, deopt_index)
     }
@@ -5502,7 +5513,7 @@ impl UnoptimizedJSFrame {
     }
 
     /// Returns the frame's current bytecode array.
-    pub unsafe fn GetBytecodeArray(this: *const Self) -> internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject> {
+    pub unsafe fn GetBytecodeArray(this: *const Self) -> internal_Tagged_c3d49<BytecodeArray> {
         let index = UnoptimizedFrameConstants::kBytecodeArrayExpressionIndex;
         internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb::<BytecodeArray>(
             CommonFrame::GetExpression(this as *const CommonFrame, index),
@@ -5518,7 +5529,7 @@ impl UnoptimizedJSFrame {
 /// into the frame linkage gap (saved FP / return address) between the context
 /// and parameters.
 pub unsafe fn IsValidInterpreterRegisterIndex(
-    bytecode_array: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+    bytecode_array: internal_Tagged_c3d49<BytecodeArray>,
     register_index: i32,
 ) -> bool {
     if register_index >= 0 {
@@ -5603,10 +5614,7 @@ impl InterpretedFrame {
 
     /// Updates the frame's BytecodeArray with |bytecode_array|. Used by the
     /// debugger to swap execution onto a BytecodeArray patched with breakpoints.
-    pub unsafe fn PatchBytecodeArray(
-        this: *mut Self,
-        bytecode_array: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn PatchBytecodeArray(this: *mut Self, bytecode_array: internal_Tagged_c3d49<BytecodeArray>) {
         let index = UnoptimizedFrameConstants::kBytecodeArrayExpressionIndex;
         CommonFrame::SetExpression(
             this as *mut CommonFrame,
@@ -5618,14 +5626,12 @@ impl InterpretedFrame {
     /// Returns the original (non-debug) BytecodeArray associated with this frame's
     /// SharedFunctionInfo after verifying that the frame's current BytecodeArray
     /// is consistent with it.
-    pub unsafe fn GetOriginalBytecodeArray(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject> {
+    pub unsafe fn GetOriginalBytecodeArray(this: *const Self) -> internal_Tagged_c3d49<BytecodeArray> {
         let mut bytecodes = SharedFunctionInfo::GetBytecodeArrays(
             JSFunction::shared(JavaScriptFrame::function(this as *const JavaScriptFrame).op_arrow()).op_arrow(),
             StackFrame::isolate(this as *const StackFrame),
         );
-        let p_1 = bytecodes.active() as *const internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>;
+        let p_1 = bytecodes.active() as *const internal_Tagged_c3d49<BytecodeArray>;
         let a_2 = UnoptimizedJSFrame::GetBytecodeArray(this as *const UnoptimizedJSFrame);
         let _cmp = base_CmpEQImpl_T_T_424_f7a63::<BytecodeArray, BytecodeArray>(*p_1, a_2);
         rt::check!(_cmp, V8_Fatal, c"bytecodes.active == GetBytecodeArray()");
@@ -5653,7 +5659,7 @@ impl BaselineFrame {
         ) as isize
     }
 
-    pub unsafe fn PatchContext(this: *mut Self, value: internal_Tagged_c3d49<Context, Tagged_HeapObject>) {
+    pub unsafe fn PatchContext(this: *mut Self, value: internal_Tagged_c3d49<Context>) {
         *Memory::<usize>(
             StackFrame::fp(this as *const StackFrame).wrapping_add(StandardFrameConstants::kContextOffset as usize),
         ) = value.base.base.ptr();
@@ -5661,7 +5667,7 @@ impl BaselineFrame {
 }
 
 impl BuiltinFrame {
-    pub unsafe fn function(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         let offset = BuiltinFrameConstants::kFunctionOffset;
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Tagged_Object::new_usize(*Memory::<usize>(
@@ -5816,7 +5822,7 @@ impl WasmFrame {
     }
 
     /// Accessors.
-    pub unsafe fn wasm_instance(this: *const Self) -> internal_Tagged_c3d49<WasmInstanceObject, Tagged_HeapObject> {
+    pub unsafe fn wasm_instance(this: *const Self) -> internal_Tagged_c3d49<WasmInstanceObject> {
         // TODO(42204563): Avoid crashing if the instance object is not available.
         rt::check!(
             WasmTrustedInstanceData::has_instance_object(
@@ -5830,9 +5836,7 @@ impl WasmFrame {
         )
     }
 
-    pub unsafe fn trusted_instance_data(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<WasmTrustedInstanceData, Tagged_HeapObject> {
+    pub unsafe fn trusted_instance_data(this: *const Self) -> internal_Tagged_c3d49<WasmTrustedInstanceData> {
         let trusted_data = Tagged_Object::new_usize(*Memory::<usize>(
             StackFrame::fp(this as *const StackFrame)
                 .wrapping_add(WasmFrameConstants::kWasmInstanceDataOffset as usize),
@@ -5849,13 +5853,13 @@ impl WasmFrame {
         )
     }
 
-    pub unsafe fn module_object(this: *const Self) -> internal_Tagged_c3d49<WasmModuleObject, Tagged_HeapObject> {
+    pub unsafe fn module_object(this: *const Self) -> internal_Tagged_c3d49<WasmModuleObject> {
         WasmTrustedInstanceData::module_object(
             ((**(this as *const *const WasmFrame_vtable)).trusted_instance_data)(this).op_arrow(),
         )
     }
 
-    pub unsafe fn script(this: *const Self) -> internal_Tagged_c3d49<Script, Tagged_HeapObject> {
+    pub unsafe fn script(this: *const Self) -> internal_Tagged_c3d49<Script> {
         WasmModuleObject::script(Self::module_object(this).op_arrow())
     }
 
@@ -6064,7 +6068,7 @@ impl WasmDebugBreakFrame {
 }
 
 impl WasmToJsFrame {
-    pub unsafe fn wasm_instance(this: *const Self) -> internal_Tagged_c3d49<WasmInstanceObject, Tagged_HeapObject> {
+    pub unsafe fn wasm_instance(this: *const Self) -> internal_Tagged_c3d49<WasmInstanceObject> {
         // WasmToJsFrames hold the {WasmImportData} object in the instance slot.
         // Load the instance from there.
         let import_data = internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb::<WasmImportData>(
@@ -6087,9 +6091,7 @@ impl WasmToJsFrame {
         )
     }
 
-    pub unsafe fn trusted_instance_data(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<WasmTrustedInstanceData, Tagged_HeapObject> {
+    pub unsafe fn trusted_instance_data(this: *const Self) -> internal_Tagged_c3d49<WasmTrustedInstanceData> {
         WasmInstanceObject::trusted_data(
             Self::wasm_instance(this).op_arrow(),
             IsolateForSandbox::new_Isolate(StackFrame::isolate(this as *const StackFrame)),
@@ -6293,10 +6295,7 @@ impl WasmLiftoffSetupFrame {
     }
 }
 
-pub unsafe fn PrintFunctionSource(
-    accumulator: *mut StringStream,
-    shared: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
-) {
+pub unsafe fn PrintFunctionSource(accumulator: *mut StringStream, shared: internal_Tagged_c3d49<SharedFunctionInfo>) {
     if (*v8_flags.p()).max_stack_trace_source_length.to_i32() != 0 {
         rt::local!(os, ostringstream);
         ostringstream::ctor(os);
@@ -6312,13 +6311,13 @@ pub unsafe fn PrintFunctionSource(
             c"\n-----------------------------------------\n".as_ptr(),
         );
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             ostringstream::str__const(t_1.p(), os);
             StringStream::Add(
                 accumulator,
-                basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(string::__Cr_c_str_const_e0295(
-                    t_1.live(),
-                )),
+                basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(t_1.live()),
+                ),
             );
         }
     }
@@ -6342,7 +6341,7 @@ impl JavaScriptFrame {
         }
         let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         let receiver: Tagged_Object = CommonFrameWithJSLinkage::receiver(this as *const CommonFrameWithJSLinkage);
-        let function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> = Self::function(this);
+        let function: internal_Tagged_c3d49<JSFunction> = Self::function(this);
         StringStream::PrintSecurityTokenIfChanged(
             accumulator,
             StackFrame::isolate(this as *const StackFrame),
@@ -6507,7 +6506,7 @@ impl JavaScriptFrame {
         let heap_locals_count = ScopeInfo::ContextLocalCount(scope_info.op_arrow());
         let expressions_count = CommonFrame::ComputeExpressionsCount(this as *const CommonFrame);
         // Try to get hold of the context of this frame.
-        let mut context = internal_Tagged_c3d49::<Context, Tagged_HeapObject>::new();
+        let mut context = <internal_Tagged_c3d49<Context>>::new();
         if IsContext(Self::context(this)) {
             context = internal_Cast_Tagged_Object_SourceLocation_520_19179::<Context>(
                 Self::context(this),
@@ -6529,10 +6528,14 @@ impl JavaScriptFrame {
             );
         }
         let range_1 = ScopeInfo::IterateLocalNames_Tagged_ScopeInfo(scope_info, no_gc);
-        let mut begin_1 = ScopeInfo_LocalNamesRange_Tagged_ScopeInfo::internal_begin_const_c7128(&raw const range_1);
-        let end_1 = ScopeInfo_LocalNamesRange_Tagged_ScopeInfo::internal_end_const_ca820(&raw const range_1);
-        while op_ne::<internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject>>(begin_1, end_1) {
-            let it = ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_::op_deref(&raw const begin_1);
+        let mut begin_1 = ScopeInfo_LocalNamesRange::<internal_Tagged_c3d49<ScopeInfo>>::internal_begin_const_c7128(
+            &raw const range_1,
+        );
+        let end_1 =
+            ScopeInfo_LocalNamesRange::<internal_Tagged_c3d49<ScopeInfo>>::internal_end_const_ca820(&raw const range_1);
+        while op_ne::<internal_Tagged_c3d49<ScopeInfo>>(begin_1, end_1) {
+            let it =
+                ScopeInfo_LocalNamesRange_Iterator_::<internal_Tagged_c3d49<ScopeInfo>>::op_deref(&raw const begin_1);
             StringStream::Add(
                 accumulator,
                 basic_string_view::<i8, char_traits_i8> {
@@ -6544,7 +6547,11 @@ impl JavaScriptFrame {
             StringStream::PrintName(
                 accumulator,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_::internal_name_const_4e7b9(it).base.base,
+                    ScopeInfo_LocalNamesRange_Iterator_::<internal_Tagged_c3d49<ScopeInfo>>::internal_name_const_4e7b9(
+                        it,
+                    )
+                    .base
+                    .base,
                 ),
             );
             StringStream::Add(
@@ -6556,8 +6563,11 @@ impl JavaScriptFrame {
                 },
             );
             if !context.base.is_null() {
-                let slot_index = (Context::MIN_CONTEXT_SLOTS as i32)
-                    .wrapping_add(ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_::internal_index_const_c7829(it));
+                let slot_index = (Context::MIN_CONTEXT_SLOTS as i32).wrapping_add(
+                    ScopeInfo_LocalNamesRange_Iterator_::<internal_Tagged_c3d49<ScopeInfo>>::internal_index_const_c7829(
+                        it,
+                    ),
+                );
                 if slot_index < Context::length(context.op_arrow()) {
                     StringStream::Add_Tagged_Object(
                         accumulator,
@@ -6596,7 +6606,9 @@ impl JavaScriptFrame {
                     _of: std::marker::PhantomData,
                 },
             );
-            ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_::internal_op_inc_9a0ba(&raw mut begin_1);
+            ScopeInfo_LocalNamesRange_Iterator_::<internal_Tagged_c3d49<ScopeInfo>>::internal_op_inc_9a0ba(
+                &raw mut begin_1,
+            );
         }
         // Print the expression stack.
         if 0 < expressions_count {
@@ -6762,7 +6774,7 @@ impl InnerPointerToCodeCache {
             // also queries the cache, we cannot update inner_pointer before the code
             // has been set. Otherwise, we risk trying to use a cache entry before
             // the code has been computed.
-            optional_Tagged_GcSafeCode::__Cr_op_assign_T_444_1bbeb(
+            __Cr_optional_15d95::<internal_Tagged_c3d49<GcSafeCode>>::__Cr_op_assign_T_444_1bbeb(
                 &raw mut (*entry).code,
                 Heap::GcSafeFindCodeForInnerPointer(Isolate::heap((*this).isolate_), inner_pointer),
             );
@@ -6999,6 +7011,8 @@ pub struct StackFrame {
     pub isolate_: *mut Isolate,
     pub state_: StackFrame_State,
 }
+const _: () = assert!((StackFrame::INNER_JSENTRY_FRAME as isize & kHeapObjectTagMask) != kHeapObjectTag as isize);
+const _: () = assert!((StackFrame::OUTERMOST_JSENTRY_FRAME as isize & kHeapObjectTagMask) != kHeapObjectTag as isize);
 
 pub static StackFrame_VTABLE: rt::Const<(rt::VTable<StackFrame_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
@@ -7130,6 +7144,8 @@ impl StackFrame {
     /// and should be converted back to a stack frame type using MarkerToType.
     #[inline]
     pub unsafe fn IsTypeMarker(function_or_marker: usize) -> bool {
+        const { assert!(kSmiTag == 0) };
+        const { assert!(usize::MAX >> kSmiTagSize > Self::NUMBER_OF_TYPES as usize) };
         (function_or_marker & kSmiTagMask as usize) == kSmiTag as usize
             && function_or_marker < ((Self::NUMBER_OF_TYPES as i32) << kSmiTagSize) as usize
     }
@@ -7152,6 +7168,7 @@ impl StackFrame {
 
     #[inline]
     pub unsafe fn is_optimized_js(this: *const Self) -> bool {
+        const { assert!(Self::TURBOFAN_JS as i32 == Self::MAGLEV as i32 + 1) };
         base_IsInRange_T_T_T_20_3e54d(
             ((**(this as *const *const StackFrame_vtable)).type_)(this),
             Self::MAGLEV,
@@ -7161,6 +7178,7 @@ impl StackFrame {
 
     #[inline]
     pub unsafe fn is_unoptimized_js(this: *const Self) -> bool {
+        const { assert!(Self::BASELINE as i32 == Self::INTERPRETED as i32 + 1) };
         base_IsInRange_T_T_T_20_3e54d(
             ((**(this as *const *const StackFrame_vtable)).type_)(this),
             Self::INTERPRETED,
@@ -7245,6 +7263,9 @@ impl StackFrame {
 
     #[inline]
     pub unsafe fn IsJavaScript(t: StackFrame_Type) -> bool {
+        const { assert!(Self::INTERPRETED as i32 + 1 == Self::BASELINE as i32) };
+        const { assert!(Self::BASELINE as i32 + 1 == Self::MAGLEV as i32) };
+        const { assert!(Self::MAGLEV as i32 + 1 == Self::TURBOFAN_JS as i32) };
         t as i32 >= Self::INTERPRETED as i32 && t as i32 <= Self::TURBOFAN_JS as i32
     }
 
@@ -7772,7 +7793,7 @@ pub struct CommonFrameWithJSLinkage_vtable {
     pub position: unsafe fn(*const CommonFrameWithJSLinkage) -> i32,
     pub Summarize: unsafe fn(*mut FrameSummaries, *const CommonFrameWithJSLinkage, u8),
     pub GetExpressionAddress: unsafe fn(*const CommonFrameWithJSLinkage, i32) -> usize,
-    pub function: unsafe fn(*const CommonFrameWithJSLinkage) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
+    pub function: unsafe fn(*const CommonFrameWithJSLinkage) -> internal_Tagged_c3d49<JSFunction>,
     pub receiver: unsafe fn(*const CommonFrameWithJSLinkage) -> Tagged_Object,
     pub GetParameter: unsafe fn(*const CommonFrameWithJSLinkage, i32) -> Tagged_Object,
     pub ComputeParametersCount: unsafe fn(*const CommonFrameWithJSLinkage) -> u32,
@@ -7830,7 +7851,7 @@ pub struct TypedFrameWithJSLinkage_vtable {
     pub position: unsafe fn(*const TypedFrameWithJSLinkage) -> i32,
     pub Summarize: unsafe fn(*mut FrameSummaries, *const TypedFrameWithJSLinkage, u8),
     pub GetExpressionAddress: unsafe fn(*const TypedFrameWithJSLinkage, i32) -> usize,
-    pub function: unsafe fn(*const TypedFrameWithJSLinkage) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
+    pub function: unsafe fn(*const TypedFrameWithJSLinkage) -> internal_Tagged_c3d49<JSFunction>,
     pub receiver: unsafe fn(*const TypedFrameWithJSLinkage) -> Tagged_Object,
     pub GetParameter: unsafe fn(*const TypedFrameWithJSLinkage, i32) -> Tagged_Object,
     pub ComputeParametersCount: unsafe fn(*const TypedFrameWithJSLinkage) -> u32,
@@ -7902,7 +7923,7 @@ pub struct JavaScriptFrame_vtable {
     pub position: unsafe fn(*const JavaScriptFrame) -> i32,
     pub Summarize: unsafe fn(*mut FrameSummaries, *const JavaScriptFrame, u8),
     pub GetExpressionAddress: unsafe fn(*const JavaScriptFrame, i32) -> usize,
-    pub function: unsafe fn(*const JavaScriptFrame) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
+    pub function: unsafe fn(*const JavaScriptFrame) -> internal_Tagged_c3d49<JSFunction>,
     pub receiver: unsafe fn(*const JavaScriptFrame) -> Tagged_Object,
     pub GetParameter: unsafe fn(*const JavaScriptFrame, i32) -> Tagged_Object,
     pub ComputeParametersCount: unsafe fn(*const JavaScriptFrame) -> u32,
@@ -8555,7 +8576,7 @@ pub struct OptimizedJSFrame_vtable {
     pub position: unsafe fn(*const OptimizedJSFrame) -> i32,
     pub Summarize: unsafe fn(*mut FrameSummaries, *const OptimizedJSFrame, u8),
     pub GetExpressionAddress: unsafe fn(*const OptimizedJSFrame, i32) -> usize,
-    pub function: unsafe fn(*const OptimizedJSFrame) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
+    pub function: unsafe fn(*const OptimizedJSFrame) -> internal_Tagged_c3d49<JSFunction>,
     pub receiver: unsafe fn(*const OptimizedJSFrame) -> Tagged_Object,
     pub GetParameter: unsafe fn(*const OptimizedJSFrame, i32) -> Tagged_Object,
     pub ComputeParametersCount: unsafe fn(*const OptimizedJSFrame) -> u32,
@@ -8625,7 +8646,7 @@ pub struct UnoptimizedJSFrame_vtable {
     pub position: unsafe fn(*const UnoptimizedJSFrame) -> i32,
     pub Summarize: unsafe fn(*mut FrameSummaries, *const UnoptimizedJSFrame, u8),
     pub GetExpressionAddress: unsafe fn(*const UnoptimizedJSFrame, i32) -> usize,
-    pub function: unsafe fn(*const UnoptimizedJSFrame) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
+    pub function: unsafe fn(*const UnoptimizedJSFrame) -> internal_Tagged_c3d49<JSFunction>,
     pub receiver: unsafe fn(*const UnoptimizedJSFrame) -> Tagged_Object,
     pub GetParameter: unsafe fn(*const UnoptimizedJSFrame, i32) -> Tagged_Object,
     pub ComputeParametersCount: unsafe fn(*const UnoptimizedJSFrame) -> u32,
@@ -8707,7 +8728,7 @@ pub struct InterpretedFrame_vtable {
     pub position: unsafe fn(*const InterpretedFrame) -> i32,
     pub Summarize: unsafe fn(*mut FrameSummaries, *const InterpretedFrame, u8),
     pub GetExpressionAddress: unsafe fn(*const InterpretedFrame, i32) -> usize,
-    pub function: unsafe fn(*const InterpretedFrame) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
+    pub function: unsafe fn(*const InterpretedFrame) -> internal_Tagged_c3d49<JSFunction>,
     pub receiver: unsafe fn(*const InterpretedFrame) -> Tagged_Object,
     pub GetParameter: unsafe fn(*const InterpretedFrame, i32) -> Tagged_Object,
     pub ComputeParametersCount: unsafe fn(*const InterpretedFrame) -> u32,
@@ -8793,7 +8814,7 @@ pub struct BaselineFrame_vtable {
     pub position: unsafe fn(*const BaselineFrame) -> i32,
     pub Summarize: unsafe fn(*mut FrameSummaries, *const BaselineFrame, u8),
     pub GetExpressionAddress: unsafe fn(*const BaselineFrame, i32) -> usize,
-    pub function: unsafe fn(*const BaselineFrame) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
+    pub function: unsafe fn(*const BaselineFrame) -> internal_Tagged_c3d49<JSFunction>,
     pub receiver: unsafe fn(*const BaselineFrame) -> Tagged_Object,
     pub GetParameter: unsafe fn(*const BaselineFrame, i32) -> Tagged_Object,
     pub ComputeParametersCount: unsafe fn(*const BaselineFrame) -> u32,
@@ -8879,7 +8900,7 @@ pub struct MaglevFrame_vtable {
     pub position: unsafe fn(*const MaglevFrame) -> i32,
     pub Summarize: unsafe fn(*mut FrameSummaries, *const MaglevFrame, u8),
     pub GetExpressionAddress: unsafe fn(*const MaglevFrame, i32) -> usize,
-    pub function: unsafe fn(*const MaglevFrame) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
+    pub function: unsafe fn(*const MaglevFrame) -> internal_Tagged_c3d49<JSFunction>,
     pub receiver: unsafe fn(*const MaglevFrame) -> Tagged_Object,
     pub GetParameter: unsafe fn(*const MaglevFrame, i32) -> Tagged_Object,
     pub ComputeParametersCount: unsafe fn(*const MaglevFrame) -> u32,
@@ -8959,7 +8980,7 @@ pub struct TurbofanJSFrame_vtable {
     pub position: unsafe fn(*const TurbofanJSFrame) -> i32,
     pub Summarize: unsafe fn(*mut FrameSummaries, *const TurbofanJSFrame, u8),
     pub GetExpressionAddress: unsafe fn(*const TurbofanJSFrame, i32) -> usize,
-    pub function: unsafe fn(*const TurbofanJSFrame) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
+    pub function: unsafe fn(*const TurbofanJSFrame) -> internal_Tagged_c3d49<JSFunction>,
     pub receiver: unsafe fn(*const TurbofanJSFrame) -> Tagged_Object,
     pub GetParameter: unsafe fn(*const TurbofanJSFrame, i32) -> Tagged_Object,
     pub ComputeParametersCount: unsafe fn(*const TurbofanJSFrame) -> u32,
@@ -9037,7 +9058,7 @@ pub struct BuiltinFrame_vtable {
     pub position: unsafe fn(*const BuiltinFrame) -> i32,
     pub Summarize: unsafe fn(*mut FrameSummaries, *const BuiltinFrame, u8),
     pub GetExpressionAddress: unsafe fn(*const BuiltinFrame, i32) -> usize,
-    pub function: unsafe fn(*const BuiltinFrame) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
+    pub function: unsafe fn(*const BuiltinFrame) -> internal_Tagged_c3d49<JSFunction>,
     pub receiver: unsafe fn(*const BuiltinFrame) -> Tagged_Object,
     pub GetParameter: unsafe fn(*const BuiltinFrame, i32) -> Tagged_Object,
     pub ComputeParametersCount: unsafe fn(*const BuiltinFrame) -> u32,
@@ -9109,9 +9130,8 @@ pub struct WasmFrame_vtable {
     pub position: unsafe fn(*const WasmFrame) -> i32,
     pub Summarize: unsafe fn(*mut FrameSummaries, *const WasmFrame, u8),
     pub GetExpressionAddress: unsafe fn(*const WasmFrame, i32) -> usize,
-    pub wasm_instance: unsafe fn(*const WasmFrame) -> internal_Tagged_c3d49<WasmInstanceObject, Tagged_HeapObject>,
-    pub trusted_instance_data:
-        unsafe fn(*const WasmFrame) -> internal_Tagged_c3d49<WasmTrustedInstanceData, Tagged_HeapObject>,
+    pub wasm_instance: unsafe fn(*const WasmFrame) -> internal_Tagged_c3d49<WasmInstanceObject>,
+    pub trusted_instance_data: unsafe fn(*const WasmFrame) -> internal_Tagged_c3d49<WasmTrustedInstanceData>,
     pub wasm_code: unsafe fn(*const WasmFrame) -> *mut WasmCode,
 }
 
@@ -9165,9 +9185,8 @@ pub struct WasmExitFrame_vtable {
     pub position: unsafe fn(*const WasmExitFrame) -> i32,
     pub Summarize: unsafe fn(*mut FrameSummaries, *const WasmExitFrame, u8),
     pub GetExpressionAddress: unsafe fn(*const WasmExitFrame, i32) -> usize,
-    pub wasm_instance: unsafe fn(*const WasmExitFrame) -> internal_Tagged_c3d49<WasmInstanceObject, Tagged_HeapObject>,
-    pub trusted_instance_data:
-        unsafe fn(*const WasmExitFrame) -> internal_Tagged_c3d49<WasmTrustedInstanceData, Tagged_HeapObject>,
+    pub wasm_instance: unsafe fn(*const WasmExitFrame) -> internal_Tagged_c3d49<WasmInstanceObject>,
+    pub trusted_instance_data: unsafe fn(*const WasmExitFrame) -> internal_Tagged_c3d49<WasmTrustedInstanceData>,
     pub wasm_code: unsafe fn(*const WasmExitFrame) -> *mut WasmCode,
 }
 
@@ -9263,9 +9282,8 @@ pub struct WasmToJsFrame_vtable {
     pub position: unsafe fn(*const WasmToJsFrame) -> i32,
     pub Summarize: unsafe fn(*mut FrameSummaries, *const WasmToJsFrame, u8),
     pub GetExpressionAddress: unsafe fn(*const WasmToJsFrame, i32) -> usize,
-    pub wasm_instance: unsafe fn(*const WasmToJsFrame) -> internal_Tagged_c3d49<WasmInstanceObject, Tagged_HeapObject>,
-    pub trusted_instance_data:
-        unsafe fn(*const WasmToJsFrame) -> internal_Tagged_c3d49<WasmTrustedInstanceData, Tagged_HeapObject>,
+    pub wasm_instance: unsafe fn(*const WasmToJsFrame) -> internal_Tagged_c3d49<WasmInstanceObject>,
+    pub trusted_instance_data: unsafe fn(*const WasmToJsFrame) -> internal_Tagged_c3d49<WasmTrustedInstanceData>,
     pub wasm_code: unsafe fn(*const WasmToJsFrame) -> *mut WasmCode,
 }
 
@@ -9803,8 +9821,7 @@ pub struct JavaScriptBuiltinContinuationFrame_vtable {
     pub position: unsafe fn(*const JavaScriptBuiltinContinuationFrame) -> i32,
     pub Summarize: unsafe fn(*mut FrameSummaries, *const JavaScriptBuiltinContinuationFrame, u8),
     pub GetExpressionAddress: unsafe fn(*const JavaScriptBuiltinContinuationFrame, i32) -> usize,
-    pub function:
-        unsafe fn(*const JavaScriptBuiltinContinuationFrame) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
+    pub function: unsafe fn(*const JavaScriptBuiltinContinuationFrame) -> internal_Tagged_c3d49<JSFunction>,
     pub receiver: unsafe fn(*const JavaScriptBuiltinContinuationFrame) -> Tagged_Object,
     pub GetParameter: unsafe fn(*const JavaScriptBuiltinContinuationFrame, i32) -> Tagged_Object,
     pub ComputeParametersCount: unsafe fn(*const JavaScriptBuiltinContinuationFrame) -> u32,
@@ -9878,9 +9895,7 @@ pub struct JavaScriptBuiltinContinuationWithCatchFrame_vtable {
     pub position: unsafe fn(*const JavaScriptBuiltinContinuationWithCatchFrame) -> i32,
     pub Summarize: unsafe fn(*mut FrameSummaries, *const JavaScriptBuiltinContinuationWithCatchFrame, u8),
     pub GetExpressionAddress: unsafe fn(*const JavaScriptBuiltinContinuationWithCatchFrame, i32) -> usize,
-    pub function: unsafe fn(
-        *const JavaScriptBuiltinContinuationWithCatchFrame,
-    ) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
+    pub function: unsafe fn(*const JavaScriptBuiltinContinuationWithCatchFrame) -> internal_Tagged_c3d49<JSFunction>,
     pub receiver: unsafe fn(*const JavaScriptBuiltinContinuationWithCatchFrame) -> Tagged_Object,
     pub GetParameter: unsafe fn(*const JavaScriptBuiltinContinuationWithCatchFrame, i32) -> Tagged_Object,
     pub ComputeParametersCount: unsafe fn(*const JavaScriptBuiltinContinuationWithCatchFrame) -> u32,

@@ -69,6 +69,7 @@ use crate::lib::__utility::pair::{
     pair_Isolate_ptr_3e0a, pair_Node_ptr_ZoneCompactSet_MapRef, pair_a1bc, pair_a41a, pair_af7f, pair_b314, pair_b505,
     pair_b5d2, pair_bc55, pair_c26d, pair_c35d, pair_cc80, pair_const_MapRef_ZoneVector_MapRef,
     pair_const_Node_ptr_e8ba, pair_const_Vector_const_u32_Tree_ptr, pair_const_pair_isize_isize_i32,
+    pair_const_string_OrderedStats, pair_const_string_PhaseStats, pair_const_string_const_string,
     pair_const_u32_NameMap, pair_const_usize_0dee, pair_d1c9, pair_d44d, pair_d632, pair_d660, pair_d741, pair_da25,
     pair_e197, pair_e2bc, pair_ea04, pair_ee4d, pair_f221, pair_f45c, pair_f4f5, pair_f571, pair_f590, pair_f75d,
     pair_fa6c, pair_fdb2, pair_ffea,
@@ -104,7 +105,7 @@ use crate::lib::map::{
     multimap_usize_i32,
 };
 use crate::lib::stdexcept::__Cr___throw_out_of_range_i8_ptr_e8486;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::third_party::icu::source::i18n::unicode::measunit::MeasureUnit;
 use crate::lib::tuple::{
     __Cr_forward_as_tuple_T_1154_3845f, __Cr_forward_as_tuple_T_1154_70407, forward_as_tuple,
@@ -145,9 +146,6 @@ use crate::src::compiler::schedule::BasicBlock;
 use crate::src::compiler::turboshaft::index::OpIndex;
 use crate::src::compiler::wasm_load_elimination::WasmLoadElimination_FieldOrElementValue;
 use crate::src::copies::lib::__algorithm::equal::{equal_647f, equal_89ea};
-use crate::src::diagnostics::compilation_statistics::{
-    CompilationStatistics_OrderedStats, CompilationStatistics_PhaseStats,
-};
 use crate::src::handles::handles::Handle;
 use crate::src::heap::base::stack::Stack_Segment;
 use crate::src::heap::cppgc_internal::page_memory::PageMemoryRegion;
@@ -397,14 +395,14 @@ impl map_string_string {
     }
 
     #[inline]
-    pub unsafe fn insert_pair_string_string_0(this: *mut Self, __p: *mut pair<string, string>) -> pair_b505 {
+    pub unsafe fn insert_pair_string_string_0(this: *mut Self, __p: *mut pair_const_string_const_string) -> pair_b505 {
         pair_b505::__Cr_new_T_185_7f1c3(__tree_2d39::__emplace_unique_pair_string_string(&raw mut (*this).__tree_, __p))
     }
 
     #[inline]
     pub unsafe fn __Cr_insert_pair_const_string_string_ref_87da0(
         this: *mut Self,
-        __v: *mut pair<string, string>,
+        __v: *mut pair_const_string_const_string,
     ) -> pair_b505 {
         pair_b505::__Cr_new_T_185_7f1c3(
             __tree_2d39::__Cr___emplace_unique_pair_const_string_string_pair_const_string_string_ref_1076_82d09(
@@ -507,12 +505,12 @@ impl map_const_string_MeasureUnit_less {
     #[inline]
     pub unsafe fn __Cr_dtor_d9f65(this: *mut Self) { __tree_315e::__Cr_dtor_b2fc7(&raw mut (*this).__tree_); }
 
-    pub unsafe fn __Cr_op_index_string_ref_cf1cf(this: *mut Self, __k: *const string) -> *mut MeasureUnit {
+    pub unsafe fn __Cr_op_index_string_ref_cf1cf(this: *mut Self, __k: *const basic_string<i8>) -> *mut MeasureUnit {
         &raw mut (*__tree_iterator_3d01::__Cr_op_arrow_const_e5f95(
             &__tree_315e::__emplace_unique_e50d(
                 &raw mut (*this).__tree_,
                 piecewise_construct_.p(),
-                &mut __Cr_forward_as_tuple_T_1154_70407::<*const string>(__k),
+                &mut __Cr_forward_as_tuple_T_1154_70407::<*const basic_string<i8>>(__k),
                 &mut forward_as_tuple(),
             )
             .first,
@@ -629,7 +627,7 @@ impl map_string_OrderedStats {
     #[inline]
     pub unsafe fn insert_pair_string_OrderedStats_0(
         this: *mut Self,
-        __p: *mut pair<string, CompilationStatistics_OrderedStats>,
+        __p: *mut pair_const_string_OrderedStats,
     ) -> pair_3821 {
         pair_3821::__Cr_new_T_185_7f1c3(__tree_6fc1::__emplace_unique_pair_string_OrderedStats(
             &raw mut (*this).__tree_,
@@ -645,7 +643,7 @@ impl map_string_PhaseStats {
     #[inline]
     pub unsafe fn insert_pair_string_PhaseStats_0(
         this: *mut Self,
-        __p: *mut pair<string, CompilationStatistics_PhaseStats>,
+        __p: *mut pair_const_string_PhaseStats,
     ) -> pair_d660 {
         pair_d660::__Cr_new_T_185_7f1c3(__tree_d41f::__emplace_unique_pair_string_PhaseStats(
             &raw mut (*this).__tree_,
@@ -753,7 +751,7 @@ impl map_Isolate_ptr_b792 {
     pub unsafe fn __Cr_op_index_Isolate_ptr_ref_03bcf(
         this: *mut Self,
         __k: *const *mut Isolate,
-    ) -> *mut shared_ptr<DefaultForegroundTaskRunner, *mut DefaultForegroundTaskRunner> {
+    ) -> *mut shared_ptr<DefaultForegroundTaskRunner> {
         &raw mut (*__tree_iterator_5bfd::__Cr_op_arrow_const_e5f95(
             &__tree_c0e8::__emplace_unique_2b65(
                 &raw mut (*this).__tree_,
@@ -2469,12 +2467,15 @@ impl map_i32_JumpInfo {
 }
 
 impl map_string_pair_usize_usize {
-    pub unsafe fn __Cr_op_index_string_ref_bba52(this: *mut Self, __k: *const string) -> *mut pair<usize, usize> {
+    pub unsafe fn __Cr_op_index_string_ref_bba52(
+        this: *mut Self,
+        __k: *const basic_string<i8>,
+    ) -> *mut pair<usize, usize> {
         &raw mut (*__tree_iterator_fd13::__Cr_op_arrow_const_e5f95(
             &__tree_d895::__emplace_unique_5db1(
                 &raw mut (*this).__tree_,
                 piecewise_construct_.p(),
-                &mut __Cr_forward_as_tuple_T_1154_3845f::<*const string>(__k),
+                &mut __Cr_forward_as_tuple_T_1154_3845f::<*const basic_string<i8>>(__k),
                 &mut forward_as_tuple(),
             )
             .first,
@@ -2484,12 +2485,12 @@ impl map_string_pair_usize_usize {
 }
 
 impl map_string_usize {
-    pub unsafe fn __Cr_op_index_string_ref_8ef5c(this: *mut Self, __k: *const string) -> *mut usize {
+    pub unsafe fn __Cr_op_index_string_ref_8ef5c(this: *mut Self, __k: *const basic_string<i8>) -> *mut usize {
         &raw mut (*__tree_iterator_846b::__Cr_op_arrow_const_e5f95(
             &__tree_6eee::__emplace_unique_fe02(
                 &raw mut (*this).__tree_,
                 piecewise_construct_.p(),
-                &mut __Cr_forward_as_tuple_T_1154_3845f::<*const string>(__k),
+                &mut __Cr_forward_as_tuple_T_1154_3845f::<*const basic_string<i8>>(__k),
                 &mut forward_as_tuple(),
             )
             .first,
@@ -2499,7 +2500,7 @@ impl map_string_usize {
 }
 
 impl map_u32_string {
-    pub unsafe fn __Cr_op_index_u32_ref_5dbd2(this: *mut Self, __k: *const u32) -> *mut string {
+    pub unsafe fn __Cr_op_index_u32_ref_5dbd2(this: *mut Self, __k: *const u32) -> *mut basic_string<i8> {
         &raw mut (*__tree_iterator_2329::__Cr_op_arrow_const_e5f95(
             &__tree_cf6a::__emplace_unique_8064(
                 &raw mut (*this).__tree_,

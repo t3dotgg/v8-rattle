@@ -33,8 +33,8 @@ use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr,
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__vector::vector::{vector_JsType, vector_string};
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722, string,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722,
 };
 use crate::opaque::SharedFlagTag;
 use crate::src::base::strong_alias::StrongAlias;
@@ -6753,32 +6753,34 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     FlatTupleElemBase_e13e, FlatTupleElemBase_e2b0, FlatTupleElemBase_e46c, FlatTupleElemBase_e673,
     FlatTupleElemBase_e73e, FlatTupleElemBase_ed92, FlatTupleElemBase_f70a, FlatTupleElemBase_f8db,
     FlatTupleElemBase_fa62, FlatTupleElemBase_fac3, FlatTupleElemBase_fb4d, FlatTupleElemBase_fdbd,
-    FlatTupleElemBase_fec8, FlatTuple_MachineType_c497, FlatTuple_SharedFlag_SharedFlag, FlatTuple_ca1e,
-    FlatTuple_f99f, FlatTuple_i32_i32_i32_i32_1511, GetNotDefaultOrNull, GetPrefixUntilComma,
-    RelationToSourceReference, SuiteApiResolver, SuiteApiResolver_1ba8, SuiteApiResolver_1e32, SuiteApiResolver_2bac,
-    SuiteApiResolver_527b, SuiteApiResolver_5bc9, SuiteApiResolver_717c, SuiteApiResolver_74bc, SuiteApiResolver_766e,
-    SuiteApiResolver_7968, SuiteApiResolver_7bd1, SuiteApiResolver_7ee9, SuiteApiResolver_895c, SuiteApiResolver_95b2,
-    SuiteApiResolver_96fc, SuiteApiResolver_983d, SuiteApiResolver_98a3, SuiteApiResolver_a13c, SuiteApiResolver_a141,
-    SuiteApiResolver_a768, SuiteApiResolver_a8c4, SuiteApiResolver_aacc, SuiteApiResolver_b410, SuiteApiResolver_ca29,
-    SuiteApiResolver_d276, SuiteApiResolver_df7f, SuiteApiResolver_fa1e, TestFactoryBase, TestFactoryImpl,
+    FlatTupleElemBase_fec8, FlatTuple_SharedFlag_SharedFlag, FlatTuple_ca1e, FlatTuple_i32_i32_i32_i32_1511,
+    GetNotDefaultOrNull, GetPrefixUntilComma, RelationToSourceReference, SuiteApiResolver, SuiteApiResolver_009d,
+    SuiteApiResolver_1ba8, SuiteApiResolver_1e32, SuiteApiResolver_2bac, SuiteApiResolver_527b, SuiteApiResolver_5bc9,
+    SuiteApiResolver_717c, SuiteApiResolver_74bc, SuiteApiResolver_766e, SuiteApiResolver_7968, SuiteApiResolver_7bd1,
+    SuiteApiResolver_7ee9, SuiteApiResolver_895c, SuiteApiResolver_95b2, SuiteApiResolver_96fc, SuiteApiResolver_9743,
+    SuiteApiResolver_983d, SuiteApiResolver_98a3, SuiteApiResolver_a13c, SuiteApiResolver_a141, SuiteApiResolver_a768,
+    SuiteApiResolver_a8c4, SuiteApiResolver_aacc, SuiteApiResolver_b410, SuiteApiResolver_ca29, SuiteApiResolver_d276,
+    SuiteApiResolver_df7f, SuiteApiResolver_e2b0, SuiteApiResolver_fa1e, TestFactoryBase, TestFactoryImpl,
     TestFactoryImpl_01d7, TestFactoryImpl_01d7_vtable, TestFactoryImpl_0265, TestFactoryImpl_0265_vtable,
     TestFactoryImpl_1935, TestFactoryImpl_1935_vtable, TestFactoryImpl_1a2e, TestFactoryImpl_1a2e_vtable,
-    TestFactoryImpl_1de6, TestFactoryImpl_1de6_vtable, TestFactoryImpl_1fe3, TestFactoryImpl_1fe3_vtable,
-    TestFactoryImpl_211f, TestFactoryImpl_211f_vtable, TestFactoryImpl_2894, TestFactoryImpl_2894_vtable,
-    TestFactoryImpl_29dc, TestFactoryImpl_29dc_vtable, TestFactoryImpl_3adb, TestFactoryImpl_3adb_vtable,
-    TestFactoryImpl_460d, TestFactoryImpl_460d_vtable, TestFactoryImpl_5666, TestFactoryImpl_5666_vtable,
-    TestFactoryImpl_6480, TestFactoryImpl_6480_vtable, TestFactoryImpl_6cf5, TestFactoryImpl_6cf5_vtable,
+    TestFactoryImpl_1c12, TestFactoryImpl_1c12_vtable, TestFactoryImpl_1de6, TestFactoryImpl_1de6_vtable,
+    TestFactoryImpl_1fe3, TestFactoryImpl_1fe3_vtable, TestFactoryImpl_211f, TestFactoryImpl_211f_vtable,
+    TestFactoryImpl_2894, TestFactoryImpl_2894_vtable, TestFactoryImpl_29dc, TestFactoryImpl_29dc_vtable,
+    TestFactoryImpl_3adb, TestFactoryImpl_3adb_vtable, TestFactoryImpl_460d, TestFactoryImpl_460d_vtable,
+    TestFactoryImpl_5666, TestFactoryImpl_5666_vtable, TestFactoryImpl_6480, TestFactoryImpl_6480_vtable,
+    TestFactoryImpl_64ec, TestFactoryImpl_64ec_vtable, TestFactoryImpl_6cf5, TestFactoryImpl_6cf5_vtable,
     TestFactoryImpl_781a, TestFactoryImpl_781a_vtable, TestFactoryImpl_8d26, TestFactoryImpl_8d26_vtable,
     TestFactoryImpl_a0af, TestFactoryImpl_a0af_vtable, TestFactoryImpl_adab, TestFactoryImpl_adab_vtable,
     TestFactoryImpl_c16b, TestFactoryImpl_c16b_vtable, TestFactoryImpl_d2e6, TestFactoryImpl_d2e6_vtable,
     TestFactoryImpl_d917, TestFactoryImpl_d917_vtable, TestFactoryImpl_e01a, TestFactoryImpl_e01a_vtable,
     TestFactoryImpl_e093, TestFactoryImpl_e093_vtable, TestFactoryImpl_e0cf, TestFactoryImpl_e0cf_vtable,
-    TestFactoryImpl_ecf9, TestFactoryImpl_ecf9_vtable, TestFactoryImpl_fe92, TestFactoryImpl_fe92_vtable,
-    TestFactoryImpl_vtable, TypeParameterizedTest_2698, TypeParameterizedTest_27ca, TypeParameterizedTest_42a1,
-    TypeParameterizedTest_FloatTyperTest_bc87, TypeParameterizedTest_HashingTest_8ef0,
+    TestFactoryImpl_ecf9, TestFactoryImpl_ecf9_vtable, TestFactoryImpl_f04e, TestFactoryImpl_f04e_vtable,
+    TestFactoryImpl_fe92, TestFactoryImpl_fe92_vtable, TestFactoryImpl_vtable, TypeParameterizedTest_27ca,
+    TypeParameterizedTest_42a1, TypeParameterizedTest_FloatTyperTest_bc87, TypeParameterizedTest_HashingTest_8ef0,
     TypeParameterizedTest_SpanTest_25ba, TypeParameterizedTest_UtilsTest_c6c3,
-    TypeParameterizedTest_WordTyperTest_5d9b, internal_FlatTuple_66f09, internal_FlatTuple_6abb3,
-    internal_FlatTuple_9f48f, internal_GenerateNamesRecursively_T_vector_string_ptr_i32_710_1c4a5,
+    TypeParameterizedTest_WordTyperTest_5d9b, TypeParameterizedTest_d3d6, internal_FlatTuple_38d85,
+    internal_FlatTuple_66f09, internal_FlatTuple_6abb3, internal_FlatTuple_9f48f, internal_FlatTuple_d9169,
+    internal_GenerateNamesRecursively_T_vector_string_ptr_i32_710_1c4a5,
     internal_GenerateNamesRecursively_T_vector_string_ptr_i32_710_96d17, internal_TypeParameterizedTest_5692f,
     internal_TypeParameterizedTest_97c4b,
 };
@@ -6796,7 +6798,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     Types_u32_isize_usize_8df7, Types_u32_isize_usize_c7ba, Types_u32_isize_usize_f32_f64, Types_u64_i8_u8_i16_7e9d,
     Types_u64_i8_u8_i16_f5e0, Types_u8_i16_u16_i32_0122, Types_u8_i16_u16_i32_4ba8, Types_u8_i16_u16_i32_a488,
     Types_u8_i16_u16_i32_u32_isize_usize, Types_usize_f32_f64, Types_usize_i64_u64_i8_2638,
-    Types_usize_i64_u64_i8_bf1c, gtest_type_params_MinorGCTestForType_, internal_Types_02d3f,
+    Types_usize_i64_u64_i8_bf1c, Types_vector_u8_string, gtest_type_params_MinorGCTestForType_, internal_Types_02d3f,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{IsTrue, MakeAndRegisterTestInfo};
 use crate::third_party::inspector_protocol::crdtp::cbor_test::{
@@ -365603,24 +365605,22 @@ impl TestFactoryImpl<UberDispatcherTest_MethodNotFound_Test> {
     }
 }
 
-pub static TestFactoryImpl_f04e_VTABLE: rt::Const<(
-    rt::VTable<TestFactoryImpl_vtable<AppendString8EntryToMapTest_AppendThreeEntries_Test<string>>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: TestFactoryImpl_vtable::<AppendString8EntryToMapTest_AppendThreeEntries_Test<string>> {
-        destroy: TestFactoryImpl::<AppendString8EntryToMapTest_AppendThreeEntries_Test<string>>::internal_dtor_d21f1,
-        delete: |p0| unsafe {
-            TestFactoryImpl::<AppendString8EntryToMapTest_AppendThreeEntries_Test<string>>::internal_dtor_d21f1(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+pub static TestFactoryImpl_f04e_VTABLE: rt::Const<(rt::VTable<TestFactoryImpl_f04e_vtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: TestFactoryImpl_f04e_vtable {
+            destroy: TestFactoryImpl_f04e::internal_dtor_d21f1,
+            delete: |p0| unsafe {
+                TestFactoryImpl_f04e::internal_dtor_d21f1(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            CreateTest: TestFactoryImpl_f04e::internal_CreateTest_60c39,
+            _of: std::marker::PhantomData,
         },
-        CreateTest:
-            TestFactoryImpl::<AppendString8EntryToMapTest_AppendThreeEntries_Test<string>>::internal_CreateTest_60c39,
-        _of: std::marker::PhantomData,
-    },
-},));
+    },));
 
-impl TestFactoryImpl<AppendString8EntryToMapTest_AppendThreeEntries_Test<string>> {
+impl TestFactoryImpl_f04e {
     #[inline]
     pub unsafe fn internal_new_a5dbf() -> Self {
         let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
@@ -365633,9 +365633,9 @@ impl TestFactoryImpl<AppendString8EntryToMapTest_AppendThreeEntries_Test<string>
 
     #[inline]
     pub unsafe fn internal_CreateTest_60c39(this: *mut Self) -> *mut Test {
-        let p_1 = rt::operator_new(size_of::<AppendString8EntryToMapTest_AppendThreeEntries_Test<string>>())
-            as *mut AppendString8EntryToMapTest_AppendThreeEntries_Test<string>;
-        AppendString8EntryToMapTest_AppendThreeEntries_Test::<string>::cbor_ctor_34b28(p_1);
+        let p_1 = rt::operator_new(size_of::<AppendString8EntryToMapTest_AppendThreeEntries_Test<basic_string<i8>>>())
+            as *mut AppendString8EntryToMapTest_AppendThreeEntries_Test<basic_string<i8>>;
+        AppendString8EntryToMapTest_AppendThreeEntries_Test::<basic_string<i8>>::cbor_ctor_34b28(p_1);
         p_1 as *mut Test
     }
 }
@@ -368619,27 +368619,22 @@ impl TestFactoryImpl<ParseCBORTest_UnsupportedValueError_Test> {
     }
 }
 
-pub static TestFactoryImpl_1c12_VTABLE: rt::Const<(
-    rt::VTable<TestFactoryImpl_vtable<ConvertJSONToCBORTest_RoundTripValidJson16_Test<string>>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: TestFactoryImpl_vtable::<ConvertJSONToCBORTest_RoundTripValidJson16_Test<string>> {
-        destroy:
-            TestFactoryImpl::<ConvertJSONToCBORTest_RoundTripValidJson16_Test<string>>::internal_dtor_9bd578d1106c02db,
-        delete: |p0| unsafe {
-            TestFactoryImpl::<ConvertJSONToCBORTest_RoundTripValidJson16_Test<string>>::internal_dtor_9bd578d1106c02db(
-                p0,
-            );
-            rt::operator_delete(p0 as *mut rt::c_void);
+pub static TestFactoryImpl_1c12_VTABLE: rt::Const<(rt::VTable<TestFactoryImpl_1c12_vtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: TestFactoryImpl_1c12_vtable {
+            destroy: TestFactoryImpl_1c12::internal_dtor_9bd578d1106c02db,
+            delete: |p0| unsafe {
+                TestFactoryImpl_1c12::internal_dtor_9bd578d1106c02db(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            CreateTest: TestFactoryImpl_1c12::internal_CreateTest_1333d,
+            _of: std::marker::PhantomData,
         },
-        CreateTest:
-            TestFactoryImpl::<ConvertJSONToCBORTest_RoundTripValidJson16_Test<string>>::internal_CreateTest_1333d,
-        _of: std::marker::PhantomData,
-    },
-},));
+    },));
 
-impl TestFactoryImpl<ConvertJSONToCBORTest_RoundTripValidJson16_Test<string>> {
+impl TestFactoryImpl_1c12 {
     #[inline]
     pub unsafe fn internal_new_95c68() -> Self {
         let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
@@ -368654,9 +368649,9 @@ impl TestFactoryImpl<ConvertJSONToCBORTest_RoundTripValidJson16_Test<string>> {
 
     #[inline]
     pub unsafe fn internal_CreateTest_1333d(this: *mut Self) -> *mut Test {
-        let p_1 = rt::operator_new(size_of::<ConvertJSONToCBORTest_RoundTripValidJson16_Test<string>>())
-            as *mut ConvertJSONToCBORTest_RoundTripValidJson16_Test<string>;
-        ConvertJSONToCBORTest_RoundTripValidJson16_Test::<string>::json_ctor_64d65(p_1);
+        let p_1 = rt::operator_new(size_of::<ConvertJSONToCBORTest_RoundTripValidJson16_Test<basic_string<i8>>>())
+            as *mut ConvertJSONToCBORTest_RoundTripValidJson16_Test<basic_string<i8>>;
+        ConvertJSONToCBORTest_RoundTripValidJson16_Test::<basic_string<i8>>::json_ctor_64d65(p_1);
         p_1 as *mut Test
     }
 }
@@ -368698,23 +368693,22 @@ impl TestFactoryImpl<ConvertJSONToCBORTest_RoundTripValidJson16_Test<vector_JsTy
     }
 }
 
-pub static TestFactoryImpl_64ec_VTABLE: rt::Const<(
-    rt::VTable<TestFactoryImpl_vtable<ConvertJSONToCBORTest_RoundTripValidJson_Test<string>>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: TestFactoryImpl_vtable::<ConvertJSONToCBORTest_RoundTripValidJson_Test<string>> {
-        destroy: TestFactoryImpl::<ConvertJSONToCBORTest_RoundTripValidJson_Test<string>>::internal_dtor_46911,
-        delete: |p0| unsafe {
-            TestFactoryImpl::<ConvertJSONToCBORTest_RoundTripValidJson_Test<string>>::internal_dtor_46911(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+pub static TestFactoryImpl_64ec_VTABLE: rt::Const<(rt::VTable<TestFactoryImpl_64ec_vtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: TestFactoryImpl_64ec_vtable {
+            destroy: TestFactoryImpl_64ec::internal_dtor_46911,
+            delete: |p0| unsafe {
+                TestFactoryImpl_64ec::internal_dtor_46911(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            CreateTest: TestFactoryImpl_64ec::internal_CreateTest_bcced,
+            _of: std::marker::PhantomData,
         },
-        CreateTest: TestFactoryImpl::<ConvertJSONToCBORTest_RoundTripValidJson_Test<string>>::internal_CreateTest_bcced,
-        _of: std::marker::PhantomData,
-    },
-},));
+    },));
 
-impl TestFactoryImpl<ConvertJSONToCBORTest_RoundTripValidJson_Test<string>> {
+impl TestFactoryImpl_64ec {
     #[inline]
     pub unsafe fn internal_new_03a9a() -> Self {
         let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
@@ -368727,9 +368721,9 @@ impl TestFactoryImpl<ConvertJSONToCBORTest_RoundTripValidJson_Test<string>> {
 
     #[inline]
     pub unsafe fn internal_CreateTest_bcced(this: *mut Self) -> *mut Test {
-        let p_1 = rt::operator_new(size_of::<ConvertJSONToCBORTest_RoundTripValidJson_Test<string>>())
-            as *mut ConvertJSONToCBORTest_RoundTripValidJson_Test<string>;
-        ConvertJSONToCBORTest_RoundTripValidJson_Test::<string>::json_ctor_774f5(p_1);
+        let p_1 = rt::operator_new(size_of::<ConvertJSONToCBORTest_RoundTripValidJson_Test<basic_string<i8>>>())
+            as *mut ConvertJSONToCBORTest_RoundTripValidJson_Test<basic_string<i8>>;
+        ConvertJSONToCBORTest_RoundTripValidJson_Test::<basic_string<i8>>::json_ctor_774f5(p_1);
         p_1 as *mut Test
     }
 }
@@ -370947,7 +370941,7 @@ impl SuiteApiResolver<SourcePositionTest> {
 
 pub unsafe fn GenerateNamesRecursively_8777(p1: Types_i8_u8_i16_u16_425d, result: *mut vector_string, i: i32) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         DefaultNameGenerator::GetName(t_1.p(), i);
         vector_string::__Cr_push_back_string_ref_206d1(result, t_1.live());
     }
@@ -370956,7 +370950,7 @@ pub unsafe fn GenerateNamesRecursively_8777(p1: Types_i8_u8_i16_u16_425d, result
 
 pub unsafe fn GenerateNamesRecursively_8432(p1: Types_u8_i16_u16_i32_a488, result: *mut vector_string, i: i32) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         DefaultNameGenerator::GetName(t_1.p(), i);
         vector_string::__Cr_push_back_string_ref_206d1(result, t_1.live());
     }
@@ -371031,14 +371025,14 @@ impl TypeParameterizedTest_42a1 {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -371052,7 +371046,7 @@ impl TypeParameterizedTest_42a1 {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -371071,14 +371065,14 @@ impl TypeParameterizedTest_42a1 {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
@@ -371089,11 +371083,11 @@ impl TypeParameterizedTest_42a1 {
                 },
                 GetTypeId_MinorGCTestForType_Large(),
                 SuiteApiResolver_895c::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver_895c::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -371129,14 +371123,14 @@ impl TypeParameterizedTest_42a1 {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -371150,7 +371144,7 @@ impl TypeParameterizedTest_42a1 {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -371169,14 +371163,14 @@ impl TypeParameterizedTest_42a1 {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
@@ -371187,11 +371181,11 @@ impl TypeParameterizedTest_42a1 {
                 },
                 GetTypeId_MinorGCTestForType_Large(),
                 SuiteApiResolver_527b::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver_527b::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -371227,14 +371221,14 @@ impl TypeParameterizedTest_42a1 {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -371248,7 +371242,7 @@ impl TypeParameterizedTest_42a1 {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -371267,14 +371261,14 @@ impl TypeParameterizedTest_42a1 {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
@@ -371285,11 +371279,11 @@ impl TypeParameterizedTest_42a1 {
                 },
                 GetTypeId_MinorGCTestForType_Large(),
                 SuiteApiResolver_766e::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver_766e::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -371325,14 +371319,14 @@ impl TypeParameterizedTest_42a1 {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -371346,7 +371340,7 @@ impl TypeParameterizedTest_42a1 {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -371365,14 +371359,14 @@ impl TypeParameterizedTest_42a1 {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
@@ -371383,11 +371377,11 @@ impl TypeParameterizedTest_42a1 {
                 },
                 GetTypeId_MinorGCTestForType_Large(),
                 SuiteApiResolver_98a3::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver_98a3::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -371423,14 +371417,14 @@ impl TypeParameterizedTest_42a1 {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -371444,7 +371438,7 @@ impl TypeParameterizedTest_42a1 {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -371463,14 +371457,14 @@ impl TypeParameterizedTest_42a1 {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
@@ -371481,11 +371475,11 @@ impl TypeParameterizedTest_42a1 {
                 },
                 GetTypeId_MinorGCTestForType_Large(),
                 SuiteApiResolver_74bc::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver_74bc::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -371521,14 +371515,14 @@ impl TypeParameterizedTest_42a1 {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -371542,7 +371536,7 @@ impl TypeParameterizedTest_42a1 {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -371561,14 +371555,14 @@ impl TypeParameterizedTest_42a1 {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
@@ -371579,11 +371573,11 @@ impl TypeParameterizedTest_42a1 {
                 },
                 GetTypeId_MinorGCTestForType_Large(),
                 SuiteApiResolver_7bd1::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver_7bd1::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -371619,14 +371613,14 @@ impl TypeParameterizedTest_42a1 {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -371640,7 +371634,7 @@ impl TypeParameterizedTest_42a1 {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -371659,14 +371653,14 @@ impl TypeParameterizedTest_42a1 {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
@@ -371677,11 +371671,11 @@ impl TypeParameterizedTest_42a1 {
                 },
                 GetTypeId_MinorGCTestForType_Large(),
                 SuiteApiResolver_1ba8::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver_1ba8::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -371717,14 +371711,14 @@ impl TypeParameterizedTest_42a1 {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -371738,7 +371732,7 @@ impl TypeParameterizedTest_42a1 {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -371757,14 +371751,14 @@ impl TypeParameterizedTest_42a1 {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
@@ -371775,11 +371769,11 @@ impl TypeParameterizedTest_42a1 {
                 },
                 GetTypeId_MinorGCTestForType_Large(),
                 SuiteApiResolver_7ee9::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver_7ee9::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -371815,14 +371809,14 @@ impl TypeParameterizedTest_42a1 {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -371836,7 +371830,7 @@ impl TypeParameterizedTest_42a1 {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -371855,14 +371849,14 @@ impl TypeParameterizedTest_42a1 {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
@@ -371873,11 +371867,11 @@ impl TypeParameterizedTest_42a1 {
                 },
                 GetTypeId_MinorGCTestForType_Large(),
                 SuiteApiResolver_a141::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver_a141::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -371915,14 +371909,14 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -371936,7 +371930,7 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -371955,14 +371949,14 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
@@ -371973,11 +371967,11 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
                 },
                 GetTypeId_MinorGCTestForType_Small(),
                 SuiteApiResolver_df7f::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver_df7f::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -372013,14 +372007,14 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -372034,7 +372028,7 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -372053,14 +372047,14 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
@@ -372071,11 +372065,11 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
                 },
                 GetTypeId_MinorGCTestForType_Small(),
                 SuiteApiResolver_2bac::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver_2bac::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -372111,14 +372105,14 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -372132,7 +372126,7 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -372151,14 +372145,14 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
@@ -372169,11 +372163,11 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
                 },
                 GetTypeId_MinorGCTestForType_Small(),
                 SuiteApiResolver_1e32::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver_1e32::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -372209,14 +372203,14 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -372230,7 +372224,7 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -372249,14 +372243,14 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
@@ -372267,11 +372261,11 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
                 },
                 GetTypeId_MinorGCTestForType_Small(),
                 SuiteApiResolver_95b2::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver_95b2::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -372307,14 +372301,14 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -372328,7 +372322,7 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -372347,14 +372341,14 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
@@ -372365,11 +372359,11 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
                 },
                 GetTypeId_MinorGCTestForType_Small(),
                 SuiteApiResolver_ca29::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver_ca29::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -372405,14 +372399,14 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -372426,7 +372420,7 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -372445,14 +372439,14 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
@@ -372463,11 +372457,11 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
                 },
                 GetTypeId_MinorGCTestForType_Small(),
                 SuiteApiResolver_a768::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver_a768::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -372503,14 +372497,14 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -372524,7 +372518,7 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -372543,14 +372537,14 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
@@ -372561,11 +372555,11 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
                 },
                 GetTypeId_MinorGCTestForType_Small(),
                 SuiteApiResolver_717c::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver_717c::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -372601,14 +372595,14 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -372622,7 +372616,7 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -372641,14 +372635,14 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
@@ -372659,11 +372653,11 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
                 },
                 GetTypeId_MinorGCTestForType_Small(),
                 SuiteApiResolver_5bc9::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver_5bc9::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -372699,14 +372693,14 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -372720,7 +372714,7 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -372739,14 +372733,14 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
@@ -372757,11 +372751,11 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
                 },
                 GetTypeId_MinorGCTestForType_Small(),
                 SuiteApiResolver_983d::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver_983d::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -372799,14 +372793,14 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<f64>> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -372820,7 +372814,7 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<f64>> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -372837,19 +372831,19 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<f64>> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_f64(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_f64(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<f64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<f64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<f64>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<f64>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<f64>>::internal_new_01b21()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_f64(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<f64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<f64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<f64>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<f64>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<f64>>::internal_new_01b21()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -372878,14 +372872,14 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<f64>> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -372899,7 +372893,7 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<f64>> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -372918,14 +372912,14 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<f64>> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_f64(t_8.p());
                     t_8.live()
                 }),
@@ -372936,11 +372930,11 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<f64>> {
                 },
                 GetTypeId_HashingTest_f64(),
                 SuiteApiResolver::<HashingTest_BitEqualTo_Test<f64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<HashingTest_BitEqualTo_Test<f64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -372977,14 +372971,14 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<f64>> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -372998,7 +372992,7 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<f64>> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -373015,19 +373009,19 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<f64>> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_f64(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_f64(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<f64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<f64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<f64>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<f64>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<f64>>::internal_new_608d6()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_f64(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<f64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<f64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<f64>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<f64>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<f64>>::internal_new_608d6()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -373056,14 +373050,14 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<f64>> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -373077,7 +373071,7 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<f64>> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -373094,19 +373088,19 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<f64>> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_f64(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_f64(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<f64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<f64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<f64>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<f64>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<f64>>::internal_new_a819a()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_f64(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<f64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<f64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<f64>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<f64>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<f64>>::internal_new_a819a()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -373135,14 +373129,14 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<f64>> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -373156,7 +373150,7 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<f64>> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -373175,14 +373169,14 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<f64>> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_f64(t_8.p());
                     t_8.live()
                 }),
@@ -373193,11 +373187,11 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<f64>> {
                 },
                 GetTypeId_HashingTest_f64(),
                 SuiteApiResolver::<HashingTest_HashIsOkish_Test<f64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<HashingTest_HashIsOkish_Test<f64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -373234,14 +373228,14 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<f64>> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -373255,7 +373249,7 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<f64>> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -373272,19 +373266,19 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<f64>> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_f64(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_f64(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<f64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<f64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<f64>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<f64>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<f64>>::internal_new_5f356()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_f64(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<f64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<f64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<f64>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<f64>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<f64>>::internal_new_5f356()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -373313,14 +373307,14 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<f64>> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -373334,7 +373328,7 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<f64>> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -373351,19 +373345,19 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<f64>> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_f64(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_f64(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<f64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<f64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<f64>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<f64>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<f64>>::internal_new_00b2f()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_f64(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<f64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<f64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<f64>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<f64>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<f64>>::internal_new_00b2f()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -373392,14 +373386,14 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<f64>> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -373413,7 +373407,7 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<f64>> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -373430,19 +373424,19 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<f64>> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_f64(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_f64(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<f64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<f64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<f64>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<f64>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<f64>>::internal_new_0d091()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_f64(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<f64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<f64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<f64>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<f64>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<f64>>::internal_new_0d091()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -373473,14 +373467,14 @@ impl TypeParameterizedTest_HashingTest_8ef0 {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -373494,7 +373488,7 @@ impl TypeParameterizedTest_HashingTest_8ef0 {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -373511,19 +373505,19 @@ impl TypeParameterizedTest_HashingTest_8ef0 {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_f32(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_f32(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<f32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<f32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<f32>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<f32>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<f32>>::internal_new_ce1f1()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_f32(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<f32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<f32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<f32>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<f32>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<f32>>::internal_new_ce1f1()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -373545,14 +373539,14 @@ impl TypeParameterizedTest_HashingTest_8ef0 {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -373566,7 +373560,7 @@ impl TypeParameterizedTest_HashingTest_8ef0 {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -373585,14 +373579,14 @@ impl TypeParameterizedTest_HashingTest_8ef0 {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_f32(t_8.p());
                     t_8.live()
                 }),
@@ -373603,11 +373597,11 @@ impl TypeParameterizedTest_HashingTest_8ef0 {
                 },
                 GetTypeId_HashingTest_f32(),
                 SuiteApiResolver::<HashingTest_BitEqualTo_Test<f32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<HashingTest_BitEqualTo_Test<f32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -373637,14 +373631,14 @@ impl TypeParameterizedTest_HashingTest_8ef0 {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -373658,7 +373652,7 @@ impl TypeParameterizedTest_HashingTest_8ef0 {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -373675,19 +373669,19 @@ impl TypeParameterizedTest_HashingTest_8ef0 {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_f32(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_f32(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<f32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<f32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<f32>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<f32>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<f32>>::internal_new_7c01f()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_f32(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<f32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<f32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<f32>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<f32>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<f32>>::internal_new_7c01f()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -373709,14 +373703,14 @@ impl TypeParameterizedTest_HashingTest_8ef0 {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -373730,7 +373724,7 @@ impl TypeParameterizedTest_HashingTest_8ef0 {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -373747,19 +373741,19 @@ impl TypeParameterizedTest_HashingTest_8ef0 {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_f32(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_f32(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<f32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<f32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<f32>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<f32>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<f32>>::internal_new_eb6c7()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_f32(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<f32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<f32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<f32>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<f32>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<f32>>::internal_new_eb6c7()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -373781,14 +373775,14 @@ impl TypeParameterizedTest_HashingTest_8ef0 {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -373802,7 +373796,7 @@ impl TypeParameterizedTest_HashingTest_8ef0 {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -373821,14 +373815,14 @@ impl TypeParameterizedTest_HashingTest_8ef0 {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_f32(t_8.p());
                     t_8.live()
                 }),
@@ -373839,11 +373833,11 @@ impl TypeParameterizedTest_HashingTest_8ef0 {
                 },
                 GetTypeId_HashingTest_f32(),
                 SuiteApiResolver::<HashingTest_HashIsOkish_Test<f32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<HashingTest_HashIsOkish_Test<f32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -373873,14 +373867,14 @@ impl TypeParameterizedTest_HashingTest_8ef0 {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -373894,7 +373888,7 @@ impl TypeParameterizedTest_HashingTest_8ef0 {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -373911,19 +373905,19 @@ impl TypeParameterizedTest_HashingTest_8ef0 {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_f32(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_f32(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<f32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<f32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<f32>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<f32>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<f32>>::internal_new_8a1d9()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_f32(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<f32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<f32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<f32>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<f32>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<f32>>::internal_new_8a1d9()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -373945,14 +373939,14 @@ impl TypeParameterizedTest_HashingTest_8ef0 {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -373966,7 +373960,7 @@ impl TypeParameterizedTest_HashingTest_8ef0 {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -373983,19 +373977,19 @@ impl TypeParameterizedTest_HashingTest_8ef0 {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_f32(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_f32(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<f32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<f32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<f32>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<f32>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<f32>>::internal_new_58d74()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_f32(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<f32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<f32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<f32>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<f32>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<f32>>::internal_new_58d74()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -374017,14 +374011,14 @@ impl TypeParameterizedTest_HashingTest_8ef0 {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -374038,7 +374032,7 @@ impl TypeParameterizedTest_HashingTest_8ef0 {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -374055,19 +374049,19 @@ impl TypeParameterizedTest_HashingTest_8ef0 {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_f32(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_f32(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<f32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<f32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<f32>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<f32>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<f32>>::internal_new_7f283()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_f32(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<f32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<f32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<f32>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<f32>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<f32>>::internal_new_7f283()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -374091,14 +374085,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize_f32_f64> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -374112,7 +374106,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize_f32_f64> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -374129,19 +374123,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize_f32_f64> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_i32(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_i32(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<i32>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<i32>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<i32>>::internal_new_52438()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_i32(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<i32>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<i32>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<i32>>::internal_new_52438()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -374163,14 +374157,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize_f32_f64> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -374184,7 +374178,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize_f32_f64> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -374203,14 +374197,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize_f32_f64> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_i32(t_8.p());
                     t_8.live()
                 }),
@@ -374221,11 +374215,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize_f32_f64> {
                 },
                 GetTypeId_HashingTest_i32(),
                 SuiteApiResolver::<HashingTest_BitEqualTo_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<HashingTest_BitEqualTo_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -374255,14 +374249,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize_f32_f64> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -374276,7 +374270,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize_f32_f64> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -374293,19 +374287,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize_f32_f64> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_i32(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_i32(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<i32>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<i32>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<i32>>::internal_new_22e0d()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_i32(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<i32>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<i32>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<i32>>::internal_new_22e0d()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -374327,14 +374321,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize_f32_f64> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -374348,7 +374342,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize_f32_f64> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -374365,19 +374359,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize_f32_f64> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_i32(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_i32(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<i32>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<i32>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<i32>>::internal_new_6cea7()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_i32(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<i32>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<i32>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<i32>>::internal_new_6cea7()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -374399,14 +374393,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize_f32_f64> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -374420,7 +374414,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize_f32_f64> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -374439,14 +374433,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize_f32_f64> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_i32(t_8.p());
                     t_8.live()
                 }),
@@ -374457,11 +374451,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize_f32_f64> {
                 },
                 GetTypeId_HashingTest_i32(),
                 SuiteApiResolver::<HashingTest_HashIsOkish_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<HashingTest_HashIsOkish_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -374491,14 +374485,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize_f32_f64> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -374512,7 +374506,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize_f32_f64> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -374529,19 +374523,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize_f32_f64> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_i32(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_i32(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<i32>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<i32>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<i32>>::internal_new_7d99e()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_i32(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<i32>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<i32>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<i32>>::internal_new_7d99e()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -374563,14 +374557,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize_f32_f64> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -374584,7 +374578,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize_f32_f64> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -374601,19 +374595,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize_f32_f64> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_i32(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_i32(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<i32>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<i32>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<i32>>::internal_new_bc5ae()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_i32(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<i32>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<i32>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<i32>>::internal_new_bc5ae()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -374635,14 +374629,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize_f32_f64> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -374656,7 +374650,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize_f32_f64> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -374673,19 +374667,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize_f32_f64> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_i32(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_i32(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<i32>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<i32>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<i32>>::internal_new_32b2a()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_i32(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<i32>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<i32>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<i32>>::internal_new_32b2a()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -374709,14 +374703,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_a525> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -374730,7 +374724,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_a525> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -374747,19 +374741,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_a525> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_i32(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_i32(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<i32>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<i32>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<i32>>::internal_new_52438()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_i32(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<i32>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<i32>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<i32>>::internal_new_52438()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -374781,14 +374775,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_a525> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -374802,7 +374796,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_a525> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -374821,14 +374815,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_a525> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_i32(t_8.p());
                     t_8.live()
                 }),
@@ -374839,11 +374833,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_a525> {
                 },
                 GetTypeId_HashingTest_i32(),
                 SuiteApiResolver::<HashingTest_BitEqualTo_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<HashingTest_BitEqualTo_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -374873,14 +374867,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_a525> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -374894,7 +374888,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_a525> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -374911,19 +374905,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_a525> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_i32(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_i32(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<i32>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<i32>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<i32>>::internal_new_22e0d()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_i32(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<i32>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<i32>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<i32>>::internal_new_22e0d()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -374945,14 +374939,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_a525> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -374966,7 +374960,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_a525> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -374983,19 +374977,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_a525> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_i32(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_i32(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<i32>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<i32>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<i32>>::internal_new_6cea7()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_i32(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<i32>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<i32>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<i32>>::internal_new_6cea7()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -375017,14 +375011,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_a525> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -375038,7 +375032,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_a525> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -375057,14 +375051,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_a525> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_i32(t_8.p());
                     t_8.live()
                 }),
@@ -375075,11 +375069,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_a525> {
                 },
                 GetTypeId_HashingTest_i32(),
                 SuiteApiResolver::<HashingTest_HashIsOkish_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<HashingTest_HashIsOkish_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -375109,14 +375103,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_a525> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -375130,7 +375124,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_a525> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -375147,19 +375141,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_a525> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_i32(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_i32(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<i32>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<i32>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<i32>>::internal_new_7d99e()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_i32(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<i32>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<i32>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<i32>>::internal_new_7d99e()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -375181,14 +375175,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_a525> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -375202,7 +375196,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_a525> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -375219,19 +375213,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_a525> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_i32(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_i32(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<i32>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<i32>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<i32>>::internal_new_bc5ae()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_i32(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<i32>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<i32>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<i32>>::internal_new_bc5ae()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -375253,14 +375247,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_a525> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -375274,7 +375268,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_a525> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -375291,19 +375285,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_a525> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_i32(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_i32(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<i32>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<i32>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<i32>>::internal_new_32b2a()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_i32(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<i32>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<i32>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<i32>>::internal_new_32b2a()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -375327,14 +375321,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_7ba2> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -375348,7 +375342,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_7ba2> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -375365,19 +375359,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_7ba2> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_i64(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_i64(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<i64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<i64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<i64>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<i64>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<i64>>::internal_new_a6e56760a533c4f5()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_i64(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<i64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<i64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<i64>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<i64>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<i64>>::internal_new_a6e56760a533c4f5()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -375399,14 +375393,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_7ba2> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -375420,7 +375414,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_7ba2> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -375439,14 +375433,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_7ba2> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_i64(t_8.p());
                     t_8.live()
                 }),
@@ -375457,11 +375451,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_7ba2> {
                 },
                 GetTypeId_HashingTest_i64(),
                 SuiteApiResolver::<HashingTest_BitEqualTo_Test<i64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<HashingTest_BitEqualTo_Test<i64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -375491,14 +375485,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_7ba2> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -375512,7 +375506,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_7ba2> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -375529,19 +375523,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_7ba2> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_i64(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_i64(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<i64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<i64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<i64>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<i64>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<i64>>::internal_new_3441e()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_i64(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<i64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<i64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<i64>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<i64>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<i64>>::internal_new_3441e()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -375563,14 +375557,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_7ba2> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -375584,7 +375578,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_7ba2> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -375601,19 +375595,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_7ba2> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_i64(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_i64(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<i64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<i64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<i64>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<i64>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<i64>>::internal_new_713dc()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_i64(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<i64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<i64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<i64>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<i64>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<i64>>::internal_new_713dc()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -375635,14 +375629,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_7ba2> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -375656,7 +375650,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_7ba2> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -375675,14 +375669,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_7ba2> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_i64(t_8.p());
                     t_8.live()
                 }),
@@ -375693,11 +375687,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_7ba2> {
                 },
                 GetTypeId_HashingTest_i64(),
                 SuiteApiResolver::<HashingTest_HashIsOkish_Test<i64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<HashingTest_HashIsOkish_Test<i64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -375727,14 +375721,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_7ba2> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -375748,7 +375742,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_7ba2> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -375765,19 +375759,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_7ba2> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_i64(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_i64(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<i64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<i64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<i64>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<i64>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<i64>>::internal_new_0426d()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_i64(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<i64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<i64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<i64>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<i64>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<i64>>::internal_new_0426d()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -375799,14 +375793,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_7ba2> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -375820,7 +375814,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_7ba2> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -375837,19 +375831,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_7ba2> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_i64(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_i64(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<i64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<i64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<i64>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<i64>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<i64>>::internal_new_b647c()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_i64(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<i64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<i64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<i64>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<i64>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<i64>>::internal_new_b647c()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -375871,14 +375865,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_7ba2> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -375892,7 +375886,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_7ba2> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -375909,19 +375903,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_7ba2> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_i64(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_i64(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<i64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<i64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<i64>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<i64>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<i64>>::internal_new_e6566()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_i64(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<i64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<i64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<i64>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<i64>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<i64>>::internal_new_e6566()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -375945,14 +375939,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_f32_f64> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -375966,7 +375960,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_f32_f64> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -375983,19 +375977,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_f32_f64> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_isize(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<isize>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<isize>>::internal_new_b64b6()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<isize>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<isize>>::internal_new_b64b6()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -376017,14 +376011,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_f32_f64> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -376038,7 +376032,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_f32_f64> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -376055,19 +376049,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_f32_f64> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_isize(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_BitEqualTo_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualTo_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualTo_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualTo_Test<isize>>, TestFactoryImpl::<HashingTest_BitEqualTo_Test<isize>>::internal_new_b1a72()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_BitEqualTo_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualTo_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualTo_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualTo_Test<isize>>, TestFactoryImpl::<HashingTest_BitEqualTo_Test<isize>>::internal_new_b1a72()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -376089,14 +376083,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_f32_f64> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -376110,7 +376104,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_f32_f64> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -376127,19 +376121,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_f32_f64> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_isize(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<isize>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<isize>>::internal_new_c9389()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<isize>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<isize>>::internal_new_c9389()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -376161,14 +376155,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_f32_f64> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -376182,7 +376176,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_f32_f64> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -376199,19 +376193,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_f32_f64> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_isize(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<isize>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<isize>>::internal_new_84243()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<isize>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<isize>>::internal_new_84243()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -376233,14 +376227,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_f32_f64> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -376254,7 +376248,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_f32_f64> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -376271,19 +376265,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_f32_f64> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_isize(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_HashIsOkish_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsOkish_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsOkish_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_HashIsOkish_Test<isize>>, TestFactoryImpl::<HashingTest_HashIsOkish_Test<isize>>::internal_new_7c13a()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_HashIsOkish_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsOkish_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsOkish_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_HashIsOkish_Test<isize>>, TestFactoryImpl::<HashingTest_HashIsOkish_Test<isize>>::internal_new_7c13a()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -376305,14 +376299,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_f32_f64> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -376326,7 +376320,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_f32_f64> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -376343,19 +376337,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_f32_f64> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_isize(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<isize>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<isize>>::internal_new_0c17f()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<isize>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<isize>>::internal_new_0c17f()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -376377,14 +376371,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_f32_f64> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -376398,7 +376392,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_f32_f64> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -376415,19 +376409,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_f32_f64> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_isize(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<isize>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<isize>>::internal_new_62bbc()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<isize>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<isize>>::internal_new_62bbc()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -376449,14 +376443,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_f32_f64> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -376470,7 +376464,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_f32_f64> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -376487,19 +376481,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_f32_f64> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_isize(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<isize>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<isize>>::internal_new_4f1a7()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<isize>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<isize>>::internal_new_4f1a7()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -376523,14 +376517,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_i64_0b86> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -376544,7 +376538,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_i64_0b86> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -376561,19 +376555,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_i64_0b86> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_isize(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<isize>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<isize>>::internal_new_b64b6()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<isize>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<isize>>::internal_new_b64b6()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -376595,14 +376589,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_i64_0b86> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -376616,7 +376610,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_i64_0b86> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -376633,19 +376627,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_i64_0b86> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_isize(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_BitEqualTo_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualTo_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualTo_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualTo_Test<isize>>, TestFactoryImpl::<HashingTest_BitEqualTo_Test<isize>>::internal_new_b1a72()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_BitEqualTo_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualTo_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualTo_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualTo_Test<isize>>, TestFactoryImpl::<HashingTest_BitEqualTo_Test<isize>>::internal_new_b1a72()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -376667,14 +376661,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_i64_0b86> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -376688,7 +376682,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_i64_0b86> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -376705,19 +376699,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_i64_0b86> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_isize(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<isize>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<isize>>::internal_new_c9389()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<isize>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<isize>>::internal_new_c9389()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -376739,14 +376733,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_i64_0b86> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -376760,7 +376754,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_i64_0b86> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -376777,19 +376771,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_i64_0b86> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_isize(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<isize>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<isize>>::internal_new_84243()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<isize>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<isize>>::internal_new_84243()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -376811,14 +376805,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_i64_0b86> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -376832,7 +376826,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_i64_0b86> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -376849,19 +376843,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_i64_0b86> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_isize(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_HashIsOkish_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsOkish_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsOkish_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_HashIsOkish_Test<isize>>, TestFactoryImpl::<HashingTest_HashIsOkish_Test<isize>>::internal_new_7c13a()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_HashIsOkish_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsOkish_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsOkish_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_HashIsOkish_Test<isize>>, TestFactoryImpl::<HashingTest_HashIsOkish_Test<isize>>::internal_new_7c13a()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -376883,14 +376877,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_i64_0b86> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -376904,7 +376898,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_i64_0b86> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -376921,19 +376915,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_i64_0b86> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_isize(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<isize>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<isize>>::internal_new_0c17f()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<isize>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<isize>>::internal_new_0c17f()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -376955,14 +376949,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_i64_0b86> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -376976,7 +376970,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_i64_0b86> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -376993,19 +376987,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_i64_0b86> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_isize(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<isize>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<isize>>::internal_new_62bbc()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<isize>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<isize>>::internal_new_62bbc()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -377027,14 +377021,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_i64_0b86> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -377048,7 +377042,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_i64_0b86> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -377065,19 +377059,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_i64_0b86> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_isize(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<isize>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<isize>>::internal_new_4f1a7()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<isize>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<isize>>::internal_new_4f1a7()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -377101,14 +377095,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_3085> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -377122,7 +377116,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_3085> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -377139,19 +377133,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_3085> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_i16(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_i16(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<i16>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<i16>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<i16>>::internal_new_6c7b6()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_i16(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<i16>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<i16>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<i16>>::internal_new_6c7b6()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -377173,14 +377167,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_3085> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -377194,7 +377188,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_3085> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -377213,14 +377207,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_3085> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_i16(t_8.p());
                     t_8.live()
                 }),
@@ -377231,11 +377225,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_3085> {
                 },
                 GetTypeId_HashingTest_i16(),
                 SuiteApiResolver::<HashingTest_BitEqualTo_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<HashingTest_BitEqualTo_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -377265,14 +377259,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_3085> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -377286,7 +377280,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_3085> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -377303,19 +377297,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_3085> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_i16(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_i16(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<i16>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<i16>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<i16>>::internal_new_3fc0b()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_i16(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<i16>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<i16>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<i16>>::internal_new_3fc0b()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -377337,14 +377331,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_3085> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -377358,7 +377352,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_3085> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -377375,19 +377369,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_3085> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_i16(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_i16(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<i16>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<i16>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<i16>>::internal_new_23822()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_i16(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<i16>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<i16>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<i16>>::internal_new_23822()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -377409,14 +377403,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_3085> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -377430,7 +377424,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_3085> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -377449,14 +377443,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_3085> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_i16(t_8.p());
                     t_8.live()
                 }),
@@ -377467,11 +377461,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_3085> {
                 },
                 GetTypeId_HashingTest_i16(),
                 SuiteApiResolver::<HashingTest_HashIsOkish_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<HashingTest_HashIsOkish_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -377501,14 +377495,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_3085> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -377522,7 +377516,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_3085> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -377539,19 +377533,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_3085> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_i16(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_i16(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<i16>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<i16>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<i16>>::internal_new_30cfe()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_i16(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<i16>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<i16>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<i16>>::internal_new_30cfe()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -377573,14 +377567,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_3085> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -377594,7 +377588,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_3085> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -377611,19 +377605,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_3085> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_i16(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_i16(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<i16>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<i16>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<i16>>::internal_new_6bd8f()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_i16(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<i16>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<i16>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<i16>>::internal_new_6bd8f()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -377645,14 +377639,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_3085> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -377666,7 +377660,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_3085> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -377683,19 +377677,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_3085> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_i16(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_i16(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<i16>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<i16>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<i16>>::internal_new_bc38a()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_i16(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<i16>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<i16>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<i16>>::internal_new_bc38a()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -377719,14 +377713,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_af59> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -377740,7 +377734,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_af59> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -377757,19 +377751,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_af59> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_i16(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_i16(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<i16>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<i16>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<i16>>::internal_new_6c7b6()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_i16(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<i16>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<i16>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<i16>>::internal_new_6c7b6()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -377791,14 +377785,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_af59> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -377812,7 +377806,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_af59> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -377831,14 +377825,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_af59> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_i16(t_8.p());
                     t_8.live()
                 }),
@@ -377849,11 +377843,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_af59> {
                 },
                 GetTypeId_HashingTest_i16(),
                 SuiteApiResolver::<HashingTest_BitEqualTo_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<HashingTest_BitEqualTo_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -377883,14 +377877,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_af59> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -377904,7 +377898,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_af59> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -377921,19 +377915,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_af59> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_i16(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_i16(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<i16>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<i16>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<i16>>::internal_new_3fc0b()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_i16(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<i16>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<i16>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<i16>>::internal_new_3fc0b()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -377955,14 +377949,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_af59> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -377976,7 +377970,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_af59> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -377993,19 +377987,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_af59> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_i16(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_i16(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<i16>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<i16>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<i16>>::internal_new_23822()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_i16(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<i16>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<i16>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<i16>>::internal_new_23822()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -378027,14 +378021,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_af59> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -378048,7 +378042,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_af59> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -378067,14 +378061,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_af59> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_i16(t_8.p());
                     t_8.live()
                 }),
@@ -378085,11 +378079,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_af59> {
                 },
                 GetTypeId_HashingTest_i16(),
                 SuiteApiResolver::<HashingTest_HashIsOkish_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<HashingTest_HashIsOkish_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -378119,14 +378113,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_af59> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -378140,7 +378134,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_af59> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -378157,19 +378151,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_af59> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_i16(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_i16(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<i16>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<i16>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<i16>>::internal_new_30cfe()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_i16(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<i16>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<i16>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<i16>>::internal_new_30cfe()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -378191,14 +378185,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_af59> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -378212,7 +378206,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_af59> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -378229,19 +378223,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_af59> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_i16(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_i16(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<i16>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<i16>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<i16>>::internal_new_6bd8f()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_i16(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<i16>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<i16>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<i16>>::internal_new_6bd8f()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -378263,14 +378257,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_af59> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -378284,7 +378278,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_af59> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -378301,19 +378295,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_af59> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_i16(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_i16(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<i16>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<i16>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<i16>>::internal_new_bc38a()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_i16(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<i16>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<i16>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<i16>>::internal_new_bc38a()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -378337,14 +378331,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_156c> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -378358,7 +378352,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_156c> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -378375,19 +378369,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_156c> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_i8(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_i8(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<i8>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<i8>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<i8>>::internal_new_2100199701ec68ea()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_i8(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<i8>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<i8>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<i8>>::internal_new_2100199701ec68ea()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -378409,14 +378403,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_156c> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -378430,7 +378424,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_156c> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -378449,14 +378443,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_156c> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_i8(t_8.p());
                     t_8.live()
                 }),
@@ -378467,11 +378461,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_156c> {
                 },
                 GetTypeId_HashingTest_i8(),
                 SuiteApiResolver::<HashingTest_BitEqualTo_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<HashingTest_BitEqualTo_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -378501,14 +378495,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_156c> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -378522,7 +378516,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_156c> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -378539,19 +378533,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_156c> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_i8(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_i8(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<i8>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<i8>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<i8>>::internal_new_6d053()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_i8(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<i8>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<i8>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<i8>>::internal_new_6d053()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -378573,14 +378567,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_156c> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -378594,7 +378588,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_156c> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -378611,19 +378605,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_156c> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_i8(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_i8(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<i8>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<i8>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<i8>>::internal_new_02759()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_i8(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<i8>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<i8>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<i8>>::internal_new_02759()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -378645,14 +378639,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_156c> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -378666,7 +378660,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_156c> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -378685,14 +378679,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_156c> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_i8(t_8.p());
                     t_8.live()
                 }),
@@ -378703,11 +378697,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_156c> {
                 },
                 GetTypeId_HashingTest_i8(),
                 SuiteApiResolver::<HashingTest_HashIsOkish_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<HashingTest_HashIsOkish_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -378737,14 +378731,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_156c> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -378758,7 +378752,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_156c> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -378775,19 +378769,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_156c> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_i8(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_i8(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<i8>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<i8>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<i8>>::internal_new_42ece()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_i8(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<i8>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<i8>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<i8>>::internal_new_42ece()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -378809,14 +378803,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_156c> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -378830,7 +378824,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_156c> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -378847,19 +378841,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_156c> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_i8(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_i8(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<i8>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<i8>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<i8>>::internal_new_aec04()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_i8(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<i8>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<i8>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<i8>>::internal_new_aec04()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -378881,14 +378875,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_156c> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -378902,7 +378896,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_156c> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -378919,19 +378913,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_156c> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_i8(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_i8(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<i8>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<i8>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<i8>>::internal_new_f035d()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_i8(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<i8>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<i8>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<i8>>::internal_new_f035d()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -378955,14 +378949,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_425d> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -378976,7 +378970,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_425d> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -378993,19 +378987,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_425d> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_i8(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_i8(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<i8>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<i8>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<i8>>::internal_new_2100199701ec68ea()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_i8(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<i8>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<i8>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<i8>>::internal_new_2100199701ec68ea()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -379027,14 +379021,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_425d> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -379048,7 +379042,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_425d> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -379067,14 +379061,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_425d> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_i8(t_8.p());
                     t_8.live()
                 }),
@@ -379085,11 +379079,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_425d> {
                 },
                 GetTypeId_HashingTest_i8(),
                 SuiteApiResolver::<HashingTest_BitEqualTo_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<HashingTest_BitEqualTo_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -379119,14 +379113,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_425d> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -379140,7 +379134,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_425d> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -379157,19 +379151,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_425d> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_i8(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_i8(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<i8>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<i8>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<i8>>::internal_new_6d053()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_i8(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<i8>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<i8>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<i8>>::internal_new_6d053()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -379191,14 +379185,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_425d> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -379212,7 +379206,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_425d> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -379229,19 +379223,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_425d> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_i8(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_i8(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<i8>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<i8>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<i8>>::internal_new_02759()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_i8(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<i8>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<i8>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<i8>>::internal_new_02759()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -379263,14 +379257,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_425d> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -379284,7 +379278,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_425d> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -379303,14 +379297,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_425d> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_i8(t_8.p());
                     t_8.live()
                 }),
@@ -379321,11 +379315,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_425d> {
                 },
                 GetTypeId_HashingTest_i8(),
                 SuiteApiResolver::<HashingTest_HashIsOkish_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<HashingTest_HashIsOkish_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -379355,14 +379349,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_425d> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -379376,7 +379370,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_425d> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -379393,19 +379387,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_425d> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_i8(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_i8(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<i8>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<i8>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<i8>>::internal_new_42ece()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_i8(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<i8>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<i8>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<i8>>::internal_new_42ece()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -379427,14 +379421,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_425d> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -379448,7 +379442,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_425d> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -379465,19 +379459,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_425d> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_i8(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_i8(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<i8>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<i8>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<i8>>::internal_new_aec04()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_i8(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<i8>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<i8>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<i8>>::internal_new_aec04()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -379499,14 +379493,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_425d> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -379520,7 +379514,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_425d> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -379537,19 +379531,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_425d> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_i8(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_i8(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<i8>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<i8>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<i8>>::internal_new_f035d()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_i8(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<i8>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<i8>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<i8>>::internal_new_f035d()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -379573,14 +379567,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_0122> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -379594,7 +379588,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_0122> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -379611,19 +379605,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_0122> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_u8(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_u8(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<u8>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<u8>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<u8>>::internal_new_4dea4()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_u8(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<u8>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<u8>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<u8>>::internal_new_4dea4()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -379645,14 +379639,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_0122> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -379666,7 +379660,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_0122> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -379685,14 +379679,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_0122> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_u8(t_8.p());
                     t_8.live()
                 }),
@@ -379703,11 +379697,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_0122> {
                 },
                 GetTypeId_HashingTest_u8(),
                 SuiteApiResolver::<HashingTest_BitEqualTo_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<HashingTest_BitEqualTo_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -379737,14 +379731,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_0122> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -379758,7 +379752,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_0122> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -379775,19 +379769,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_0122> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_u8(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_u8(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<u8>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<u8>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<u8>>::internal_new_2d82ec491e244484()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_u8(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<u8>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<u8>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<u8>>::internal_new_2d82ec491e244484()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -379809,14 +379803,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_0122> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -379830,7 +379824,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_0122> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -379847,19 +379841,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_0122> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_u8(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_u8(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<u8>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<u8>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<u8>>::internal_new_3e288()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_u8(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<u8>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<u8>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<u8>>::internal_new_3e288()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -379881,14 +379875,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_0122> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -379902,7 +379896,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_0122> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -379921,14 +379915,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_0122> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_u8(t_8.p());
                     t_8.live()
                 }),
@@ -379939,11 +379933,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_0122> {
                 },
                 GetTypeId_HashingTest_u8(),
                 SuiteApiResolver::<HashingTest_HashIsOkish_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<HashingTest_HashIsOkish_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -379973,14 +379967,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_0122> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -379994,7 +379988,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_0122> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -380011,19 +380005,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_0122> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_u8(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_u8(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<u8>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<u8>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<u8>>::internal_new_9fa4d()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_u8(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<u8>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<u8>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<u8>>::internal_new_9fa4d()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -380045,14 +380039,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_0122> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -380066,7 +380060,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_0122> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -380083,19 +380077,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_0122> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_u8(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_u8(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<u8>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<u8>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<u8>>::internal_new_053ea()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_u8(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<u8>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<u8>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<u8>>::internal_new_053ea()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -380117,14 +380111,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_0122> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -380138,7 +380132,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_0122> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -380155,19 +380149,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_0122> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_u8(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_u8(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<u8>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<u8>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<u8>>::internal_new_bed38()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_u8(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<u8>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<u8>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<u8>>::internal_new_bed38()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -380191,14 +380185,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_a488> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -380212,7 +380206,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_a488> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -380229,19 +380223,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_a488> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_u8(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_u8(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<u8>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<u8>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<u8>>::internal_new_4dea4()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_u8(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<u8>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<u8>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<u8>>::internal_new_4dea4()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -380263,14 +380257,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_a488> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -380284,7 +380278,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_a488> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -380303,14 +380297,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_a488> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_u8(t_8.p());
                     t_8.live()
                 }),
@@ -380321,11 +380315,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_a488> {
                 },
                 GetTypeId_HashingTest_u8(),
                 SuiteApiResolver::<HashingTest_BitEqualTo_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<HashingTest_BitEqualTo_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -380355,14 +380349,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_a488> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -380376,7 +380370,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_a488> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -380393,19 +380387,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_a488> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_u8(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_u8(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<u8>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<u8>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<u8>>::internal_new_2d82ec491e244484()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_u8(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<u8>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<u8>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<u8>>::internal_new_2d82ec491e244484()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -380427,14 +380421,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_a488> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -380448,7 +380442,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_a488> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -380465,19 +380459,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_a488> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_u8(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_u8(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<u8>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<u8>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<u8>>::internal_new_3e288()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_u8(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<u8>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<u8>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<u8>>::internal_new_3e288()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -380499,14 +380493,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_a488> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -380520,7 +380514,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_a488> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -380539,14 +380533,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_a488> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_u8(t_8.p());
                     t_8.live()
                 }),
@@ -380557,11 +380551,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_a488> {
                 },
                 GetTypeId_HashingTest_u8(),
                 SuiteApiResolver::<HashingTest_HashIsOkish_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<HashingTest_HashIsOkish_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -380591,14 +380585,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_a488> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -380612,7 +380606,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_a488> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -380629,19 +380623,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_a488> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_u8(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_u8(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<u8>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<u8>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<u8>>::internal_new_9fa4d()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_u8(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<u8>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<u8>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<u8>>::internal_new_9fa4d()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -380663,14 +380657,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_a488> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -380684,7 +380678,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_a488> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -380701,19 +380695,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_a488> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_u8(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_u8(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<u8>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<u8>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<u8>>::internal_new_053ea()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_u8(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<u8>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<u8>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<u8>>::internal_new_053ea()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -380735,14 +380729,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_a488> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -380756,7 +380750,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_a488> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -380773,19 +380767,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_a488> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_u8(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_u8(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<u8>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<u8>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<u8>>::internal_new_bed38()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_u8(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<u8>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<u8>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<u8>>::internal_new_bed38()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -380809,14 +380803,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_f32_f64> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -380830,7 +380824,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_f32_f64> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -380847,19 +380841,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_f32_f64> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_u32(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_u32(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<u32>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<u32>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<u32>>::internal_new_d2bc1()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_u32(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<u32>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<u32>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<u32>>::internal_new_d2bc1()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -380881,14 +380875,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_f32_f64> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -380902,7 +380896,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_f32_f64> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -380921,14 +380915,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_f32_f64> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_u32(t_8.p());
                     t_8.live()
                 }),
@@ -380939,11 +380933,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_f32_f64> {
                 },
                 GetTypeId_HashingTest_u32(),
                 SuiteApiResolver::<HashingTest_BitEqualTo_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<HashingTest_BitEqualTo_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -380973,14 +380967,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_f32_f64> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -380994,7 +380988,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_f32_f64> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -381011,19 +381005,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_f32_f64> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_u32(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_u32(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<u32>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<u32>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<u32>>::internal_new_2779f()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_u32(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<u32>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<u32>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<u32>>::internal_new_2779f()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -381045,14 +381039,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_f32_f64> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -381066,7 +381060,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_f32_f64> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -381083,19 +381077,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_f32_f64> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_u32(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_u32(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<u32>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<u32>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<u32>>::internal_new_a1dfc()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_u32(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<u32>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<u32>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<u32>>::internal_new_a1dfc()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -381117,14 +381111,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_f32_f64> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -381138,7 +381132,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_f32_f64> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -381157,14 +381151,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_f32_f64> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_u32(t_8.p());
                     t_8.live()
                 }),
@@ -381175,11 +381169,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_f32_f64> {
                 },
                 GetTypeId_HashingTest_u32(),
                 SuiteApiResolver::<HashingTest_HashIsOkish_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<HashingTest_HashIsOkish_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -381209,14 +381203,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_f32_f64> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -381230,7 +381224,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_f32_f64> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -381247,19 +381241,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_f32_f64> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_u32(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_u32(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<u32>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<u32>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<u32>>::internal_new_d2d99()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_u32(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<u32>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<u32>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<u32>>::internal_new_d2d99()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -381281,14 +381275,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_f32_f64> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -381302,7 +381296,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_f32_f64> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -381319,19 +381313,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_f32_f64> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_u32(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_u32(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<u32>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<u32>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<u32>>::internal_new_0a70a()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_u32(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<u32>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<u32>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<u32>>::internal_new_0a70a()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -381353,14 +381347,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_f32_f64> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -381374,7 +381368,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_f32_f64> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -381391,19 +381385,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_f32_f64> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_u32(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_u32(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<u32>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<u32>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<u32>>::internal_new_11dd5()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_u32(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<u32>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<u32>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<u32>>::internal_new_11dd5()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -381427,14 +381421,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_c7ba> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -381448,7 +381442,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_c7ba> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -381465,19 +381459,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_c7ba> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_u32(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_u32(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<u32>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<u32>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<u32>>::internal_new_d2bc1()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_u32(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<u32>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<u32>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<u32>>::internal_new_d2bc1()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -381499,14 +381493,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_c7ba> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -381520,7 +381514,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_c7ba> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -381539,14 +381533,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_c7ba> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_u32(t_8.p());
                     t_8.live()
                 }),
@@ -381557,11 +381551,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_c7ba> {
                 },
                 GetTypeId_HashingTest_u32(),
                 SuiteApiResolver::<HashingTest_BitEqualTo_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<HashingTest_BitEqualTo_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -381591,14 +381585,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_c7ba> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -381612,7 +381606,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_c7ba> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -381629,19 +381623,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_c7ba> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_u32(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_u32(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<u32>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<u32>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<u32>>::internal_new_2779f()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_u32(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<u32>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<u32>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<u32>>::internal_new_2779f()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -381663,14 +381657,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_c7ba> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -381684,7 +381678,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_c7ba> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -381701,19 +381695,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_c7ba> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_u32(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_u32(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<u32>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<u32>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<u32>>::internal_new_a1dfc()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_u32(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<u32>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<u32>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<u32>>::internal_new_a1dfc()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -381735,14 +381729,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_c7ba> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -381756,7 +381750,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_c7ba> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -381775,14 +381769,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_c7ba> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_u32(t_8.p());
                     t_8.live()
                 }),
@@ -381793,11 +381787,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_c7ba> {
                 },
                 GetTypeId_HashingTest_u32(),
                 SuiteApiResolver::<HashingTest_HashIsOkish_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<HashingTest_HashIsOkish_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -381827,14 +381821,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_c7ba> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -381848,7 +381842,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_c7ba> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -381865,19 +381859,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_c7ba> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_u32(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_u32(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<u32>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<u32>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<u32>>::internal_new_d2d99()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_u32(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<u32>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<u32>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<u32>>::internal_new_d2d99()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -381899,14 +381893,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_c7ba> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -381920,7 +381914,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_c7ba> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -381937,19 +381931,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_c7ba> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_u32(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_u32(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<u32>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<u32>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<u32>>::internal_new_0a70a()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_u32(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<u32>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<u32>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<u32>>::internal_new_0a70a()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -381971,14 +381965,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_c7ba> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -381992,7 +381986,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_c7ba> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -382009,19 +382003,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_c7ba> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_u32(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_u32(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<u32>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<u32>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<u32>>::internal_new_11dd5()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_u32(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<u32>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<u32>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<u32>>::internal_new_11dd5()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -382045,14 +382039,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_7e9d> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -382066,7 +382060,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_7e9d> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -382083,19 +382077,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_7e9d> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_u64(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_u64(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<u64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<u64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<u64>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<u64>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<u64>>::internal_new_d2a27()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_u64(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<u64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<u64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<u64>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<u64>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<u64>>::internal_new_d2a27()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -382117,14 +382111,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_7e9d> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -382138,7 +382132,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_7e9d> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -382157,14 +382151,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_7e9d> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_u64(t_8.p());
                     t_8.live()
                 }),
@@ -382175,11 +382169,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_7e9d> {
                 },
                 GetTypeId_HashingTest_u64(),
                 SuiteApiResolver::<HashingTest_BitEqualTo_Test<u64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<HashingTest_BitEqualTo_Test<u64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -382209,14 +382203,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_7e9d> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -382230,7 +382224,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_7e9d> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -382247,19 +382241,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_7e9d> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_u64(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_u64(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<u64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<u64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<u64>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<u64>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<u64>>::internal_new_6b9fc()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_u64(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<u64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<u64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<u64>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<u64>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<u64>>::internal_new_6b9fc()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -382281,14 +382275,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_7e9d> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -382302,7 +382296,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_7e9d> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -382319,19 +382313,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_7e9d> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_u64(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_u64(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<u64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<u64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<u64>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<u64>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<u64>>::internal_new_5b015377b7888eed()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_u64(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<u64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<u64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<u64>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<u64>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<u64>>::internal_new_5b015377b7888eed()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -382353,14 +382347,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_7e9d> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -382374,7 +382368,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_7e9d> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -382393,14 +382387,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_7e9d> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_u64(t_8.p());
                     t_8.live()
                 }),
@@ -382411,11 +382405,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_7e9d> {
                 },
                 GetTypeId_HashingTest_u64(),
                 SuiteApiResolver::<HashingTest_HashIsOkish_Test<u64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<HashingTest_HashIsOkish_Test<u64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -382445,14 +382439,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_7e9d> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -382466,7 +382460,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_7e9d> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -382483,19 +382477,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_7e9d> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_u64(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_u64(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<u64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<u64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<u64>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<u64>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<u64>>::internal_new_b9968()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_u64(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<u64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<u64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<u64>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<u64>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<u64>>::internal_new_b9968()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -382517,14 +382511,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_7e9d> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -382538,7 +382532,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_7e9d> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -382555,19 +382549,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_7e9d> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_u64(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_u64(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<u64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<u64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<u64>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<u64>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<u64>>::internal_new_58355()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_u64(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<u64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<u64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<u64>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<u64>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<u64>>::internal_new_58355()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -382589,14 +382583,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_7e9d> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -382610,7 +382604,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_7e9d> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -382627,19 +382621,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_7e9d> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_u64(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_u64(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<u64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<u64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<u64>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<u64>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<u64>>::internal_new_790cc()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_u64(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<u64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<u64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<u64>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<u64>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<u64>>::internal_new_790cc()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -382663,14 +382657,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_f32_f64> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -382684,7 +382678,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_f32_f64> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -382701,19 +382695,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_f32_f64> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_usize(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<usize>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<usize>>::internal_new_1b5a9()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<usize>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<usize>>::internal_new_1b5a9()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -382735,14 +382729,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_f32_f64> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -382756,7 +382750,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_f32_f64> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -382773,19 +382767,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_f32_f64> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_usize(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_BitEqualTo_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualTo_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualTo_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualTo_Test<usize>>, TestFactoryImpl::<HashingTest_BitEqualTo_Test<usize>>::internal_new_9e304()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_BitEqualTo_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualTo_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualTo_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualTo_Test<usize>>, TestFactoryImpl::<HashingTest_BitEqualTo_Test<usize>>::internal_new_9e304()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -382807,14 +382801,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_f32_f64> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -382828,7 +382822,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_f32_f64> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -382845,19 +382839,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_f32_f64> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_usize(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<usize>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<usize>>::internal_new_7b488()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<usize>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<usize>>::internal_new_7b488()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -382879,14 +382873,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_f32_f64> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -382900,7 +382894,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_f32_f64> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -382917,19 +382911,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_f32_f64> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_usize(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<usize>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<usize>>::internal_new_5eb4a()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<usize>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<usize>>::internal_new_5eb4a()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -382951,14 +382945,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_f32_f64> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -382972,7 +382966,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_f32_f64> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -382989,19 +382983,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_f32_f64> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_usize(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_HashIsOkish_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsOkish_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsOkish_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_HashIsOkish_Test<usize>>, TestFactoryImpl::<HashingTest_HashIsOkish_Test<usize>>::internal_new_d7ccb()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_HashIsOkish_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsOkish_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsOkish_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_HashIsOkish_Test<usize>>, TestFactoryImpl::<HashingTest_HashIsOkish_Test<usize>>::internal_new_d7ccb()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -383023,14 +383017,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_f32_f64> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -383044,7 +383038,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_f32_f64> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -383061,19 +383055,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_f32_f64> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_usize(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<usize>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<usize>>::internal_new_63528()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<usize>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<usize>>::internal_new_63528()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -383095,14 +383089,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_f32_f64> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -383116,7 +383110,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_f32_f64> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -383133,19 +383127,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_f32_f64> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_usize(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<usize>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<usize>>::internal_new_30329()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<usize>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<usize>>::internal_new_30329()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -383167,14 +383161,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_f32_f64> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -383188,7 +383182,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_f32_f64> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -383205,19 +383199,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_f32_f64> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_usize(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<usize>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<usize>>::internal_new_03684()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<usize>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<usize>>::internal_new_03684()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -383241,14 +383235,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_i64_u64_i8_2638> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -383262,7 +383256,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_i64_u64_i8_2638> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -383279,19 +383273,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_i64_u64_i8_2638> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_usize(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<usize>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<usize>>::internal_new_1b5a9()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<usize>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<usize>>::internal_new_1b5a9()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -383313,14 +383307,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_i64_u64_i8_2638> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -383334,7 +383328,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_i64_u64_i8_2638> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -383351,19 +383345,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_i64_u64_i8_2638> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_usize(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_BitEqualTo_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualTo_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualTo_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualTo_Test<usize>>, TestFactoryImpl::<HashingTest_BitEqualTo_Test<usize>>::internal_new_9e304()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_BitEqualTo_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualTo_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualTo_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualTo_Test<usize>>, TestFactoryImpl::<HashingTest_BitEqualTo_Test<usize>>::internal_new_9e304()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -383385,14 +383379,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_i64_u64_i8_2638> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -383406,7 +383400,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_i64_u64_i8_2638> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -383423,19 +383417,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_i64_u64_i8_2638> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_usize(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<usize>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<usize>>::internal_new_7b488()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<usize>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<usize>>::internal_new_7b488()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -383457,14 +383451,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_i64_u64_i8_2638> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -383478,7 +383472,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_i64_u64_i8_2638> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -383495,19 +383489,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_i64_u64_i8_2638> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_usize(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<usize>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<usize>>::internal_new_5eb4a()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<usize>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<usize>>::internal_new_5eb4a()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -383529,14 +383523,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_i64_u64_i8_2638> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -383550,7 +383544,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_i64_u64_i8_2638> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -383567,19 +383561,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_i64_u64_i8_2638> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_usize(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_HashIsOkish_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsOkish_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsOkish_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_HashIsOkish_Test<usize>>, TestFactoryImpl::<HashingTest_HashIsOkish_Test<usize>>::internal_new_d7ccb()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_HashIsOkish_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsOkish_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsOkish_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_HashIsOkish_Test<usize>>, TestFactoryImpl::<HashingTest_HashIsOkish_Test<usize>>::internal_new_d7ccb()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -383601,14 +383595,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_i64_u64_i8_2638> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -383622,7 +383616,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_i64_u64_i8_2638> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -383639,19 +383633,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_i64_u64_i8_2638> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_usize(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<usize>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<usize>>::internal_new_63528()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<usize>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<usize>>::internal_new_63528()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -383673,14 +383667,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_i64_u64_i8_2638> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -383694,7 +383688,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_i64_u64_i8_2638> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -383711,19 +383705,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_i64_u64_i8_2638> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_usize(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<usize>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<usize>>::internal_new_30329()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<usize>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<usize>>::internal_new_30329()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -383745,14 +383739,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_i64_u64_i8_2638> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -383766,7 +383760,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_i64_u64_i8_2638> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -383783,19 +383777,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_i64_u64_i8_2638> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_usize(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<usize>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<usize>>::internal_new_03684()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<usize>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<usize>>::internal_new_03684()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -383819,14 +383813,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize_f32_f64>
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -383840,7 +383834,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize_f32_f64>
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -383857,19 +383851,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize_f32_f64>
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_u16(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_u16(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<u16>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<u16>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<u16>>::internal_new_37e6b()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_u16(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<u16>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<u16>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<u16>>::internal_new_37e6b()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -383891,14 +383885,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize_f32_f64>
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -383912,7 +383906,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize_f32_f64>
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -383931,14 +383925,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize_f32_f64>
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_u16(t_8.p());
                     t_8.live()
                 }),
@@ -383949,11 +383943,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize_f32_f64>
                 },
                 GetTypeId_HashingTest_u16(),
                 SuiteApiResolver::<HashingTest_BitEqualTo_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<HashingTest_BitEqualTo_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -383983,14 +383977,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize_f32_f64>
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -384004,7 +383998,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize_f32_f64>
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -384021,19 +384015,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize_f32_f64>
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_u16(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_u16(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<u16>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<u16>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<u16>>::internal_new_ecea8()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_u16(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<u16>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<u16>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<u16>>::internal_new_ecea8()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -384055,14 +384049,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize_f32_f64>
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -384076,7 +384070,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize_f32_f64>
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -384093,19 +384087,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize_f32_f64>
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_u16(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_u16(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<u16>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<u16>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<u16>>::internal_new_2e549()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_u16(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<u16>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<u16>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<u16>>::internal_new_2e549()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -384127,14 +384121,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize_f32_f64>
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -384148,7 +384142,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize_f32_f64>
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -384167,14 +384161,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize_f32_f64>
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_u16(t_8.p());
                     t_8.live()
                 }),
@@ -384185,11 +384179,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize_f32_f64>
                 },
                 GetTypeId_HashingTest_u16(),
                 SuiteApiResolver::<HashingTest_HashIsOkish_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<HashingTest_HashIsOkish_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -384219,14 +384213,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize_f32_f64>
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -384240,7 +384234,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize_f32_f64>
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -384257,19 +384251,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize_f32_f64>
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_u16(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_u16(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<u16>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<u16>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<u16>>::internal_new_1895e()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_u16(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<u16>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<u16>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<u16>>::internal_new_1895e()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -384291,14 +384285,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize_f32_f64>
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -384312,7 +384306,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize_f32_f64>
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -384329,19 +384323,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize_f32_f64>
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_u16(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_u16(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<u16>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<u16>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<u16>>::internal_new_38496()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_u16(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<u16>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<u16>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<u16>>::internal_new_38496()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -384363,14 +384357,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize_f32_f64>
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -384384,7 +384378,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize_f32_f64>
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -384401,19 +384395,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize_f32_f64>
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_u16(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_u16(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<u16>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<u16>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<u16>>::internal_new_7ef6a()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_u16(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<u16>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<u16>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<u16>>::internal_new_7ef6a()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -384437,14 +384431,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_1762> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -384458,7 +384452,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_1762> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -384475,19 +384469,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_1762> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_u16(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_u16(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<u16>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<u16>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<u16>>::internal_new_37e6b()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_u16(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<u16>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<u16>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<u16>>::internal_new_37e6b()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -384509,14 +384503,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_1762> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -384530,7 +384524,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_1762> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -384549,14 +384543,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_1762> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_u16(t_8.p());
                     t_8.live()
                 }),
@@ -384567,11 +384561,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_1762> {
                 },
                 GetTypeId_HashingTest_u16(),
                 SuiteApiResolver::<HashingTest_BitEqualTo_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<HashingTest_BitEqualTo_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -384601,14 +384595,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_1762> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -384622,7 +384616,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_1762> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -384639,19 +384633,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_1762> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_u16(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_u16(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<u16>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<u16>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<u16>>::internal_new_ecea8()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_u16(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<u16>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<u16>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<u16>>::internal_new_ecea8()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -384673,14 +384667,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_1762> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -384694,7 +384688,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_1762> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -384711,19 +384705,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_1762> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_u16(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_u16(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<u16>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<u16>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<u16>>::internal_new_2e549()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_u16(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<u16>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<u16>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<u16>>::internal_new_2e549()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -384745,14 +384739,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_1762> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -384766,7 +384760,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_1762> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -384785,14 +384779,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_1762> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_u16(t_8.p());
                     t_8.live()
                 }),
@@ -384803,11 +384797,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_1762> {
                 },
                 GetTypeId_HashingTest_u16(),
                 SuiteApiResolver::<HashingTest_HashIsOkish_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<HashingTest_HashIsOkish_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -384837,14 +384831,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_1762> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -384858,7 +384852,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_1762> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -384875,19 +384869,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_1762> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_u16(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_u16(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<u16>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<u16>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<u16>>::internal_new_1895e()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_u16(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<u16>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<u16>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<u16>>::internal_new_1895e()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -384909,14 +384903,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_1762> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -384930,7 +384924,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_1762> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -384947,19 +384941,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_1762> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_u16(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_u16(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<u16>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<u16>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<u16>>::internal_new_38496()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_u16(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<u16>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<u16>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<u16>>::internal_new_38496()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -384981,14 +384975,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_1762> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -385002,7 +384996,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_1762> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -385019,19 +385013,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_1762> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName_u16(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_HashingTest_u16(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<u16>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<u16>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<u16>>::internal_new_7ef6a()) as *mut TestFactoryBase);
+            }, GetTypeId_HashingTest_u16(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<u16>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<u16>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<u16>>::internal_new_7ef6a()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -385055,14 +385049,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_Float32Type_Float64Type> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -385076,7 +385070,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_Float32Type_Float64Type> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -385095,14 +385089,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_Float32Type_Float64Type> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
@@ -385113,11 +385107,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_Float32Type_Float64Type> {
                 },
                 GetTypeId_FloatTyperTest_Float32Type(),
                 SuiteApiResolver_aacc::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver_aacc::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -385146,14 +385140,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_Float32Type_Float64Type> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -385167,7 +385161,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_Float32Type_Float64Type> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -385186,14 +385180,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_Float32Type_Float64Type> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
@@ -385204,11 +385198,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_Float32Type_Float64Type> {
                 },
                 GetTypeId_FloatTyperTest_Float32Type(),
                 SuiteApiResolver_96fc::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver_96fc::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -385239,14 +385233,14 @@ impl TypeParameterizedTest_FloatTyperTest_bc87 {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -385260,7 +385254,7 @@ impl TypeParameterizedTest_FloatTyperTest_bc87 {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -385279,14 +385273,14 @@ impl TypeParameterizedTest_FloatTyperTest_bc87 {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
@@ -385297,11 +385291,11 @@ impl TypeParameterizedTest_FloatTyperTest_bc87 {
                 },
                 GetTypeId_FloatTyperTest_Float64Type(),
                 SuiteApiResolver_a13c::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver_a13c::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -385337,14 +385331,14 @@ impl TypeParameterizedTest_FloatTyperTest_bc87 {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -385358,7 +385352,7 @@ impl TypeParameterizedTest_FloatTyperTest_bc87 {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -385377,14 +385371,14 @@ impl TypeParameterizedTest_FloatTyperTest_bc87 {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
@@ -385395,11 +385389,11 @@ impl TypeParameterizedTest_FloatTyperTest_bc87 {
                 },
                 GetTypeId_FloatTyperTest_Float64Type(),
                 SuiteApiResolver_b410::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver_b410::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -385437,14 +385431,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_Word32Type_Word64Type> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -385458,7 +385452,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_Word32Type_Word64Type> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -385477,14 +385471,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_Word32Type_Word64Type> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
@@ -385495,11 +385489,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_Word32Type_Word64Type> {
                 },
                 GetTypeId_WordTyperTest_Word32Type(),
                 SuiteApiResolver_7968::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver_7968::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -385528,14 +385522,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_Word32Type_Word64Type> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -385549,7 +385543,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_Word32Type_Word64Type> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -385568,14 +385562,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_Word32Type_Word64Type> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
@@ -385586,11 +385580,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_Word32Type_Word64Type> {
                 },
                 GetTypeId_WordTyperTest_Word32Type(),
                 SuiteApiResolver_fa1e::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver_fa1e::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -385621,14 +385615,14 @@ impl TypeParameterizedTest_WordTyperTest_5d9b {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -385642,7 +385636,7 @@ impl TypeParameterizedTest_WordTyperTest_5d9b {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -385661,14 +385655,14 @@ impl TypeParameterizedTest_WordTyperTest_5d9b {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
@@ -385679,11 +385673,11 @@ impl TypeParameterizedTest_WordTyperTest_5d9b {
                 },
                 GetTypeId_WordTyperTest_Word64Type(),
                 SuiteApiResolver_a8c4::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver_a8c4::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -385719,14 +385713,14 @@ impl TypeParameterizedTest_WordTyperTest_5d9b {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -385740,7 +385734,7 @@ impl TypeParameterizedTest_WordTyperTest_5d9b {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -385759,14 +385753,14 @@ impl TypeParameterizedTest_WordTyperTest_5d9b {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
@@ -385777,11 +385771,11 @@ impl TypeParameterizedTest_WordTyperTest_5d9b {
                 },
                 GetTypeId_WordTyperTest_Word64Type(),
                 SuiteApiResolver_d276::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver_d276::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -385819,14 +385813,14 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<GroupPortableImpl
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -385840,7 +385834,7 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<GroupPortableImpl
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -385857,19 +385851,19 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<GroupPortableImpl
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_189a(), SuiteApiResolver::<SwissTableGroupTest_EmptyGroup_Test<GroupPortableImpl>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<SwissTableGroupTest_EmptyGroup_Test<GroupPortableImpl>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<SwissTableGroupTest_EmptyGroup_Test<GroupPortableImpl>>>()) as *mut TestFactoryImpl<SwissTableGroupTest_EmptyGroup_Test<GroupPortableImpl>>, TestFactoryImpl::<SwissTableGroupTest_EmptyGroup_Test<GroupPortableImpl>>::internal_new_8a3c1()) as *mut TestFactoryBase);
+            }, GetTypeId_189a(), SuiteApiResolver::<SwissTableGroupTest_EmptyGroup_Test<GroupPortableImpl>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<SwissTableGroupTest_EmptyGroup_Test<GroupPortableImpl>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<SwissTableGroupTest_EmptyGroup_Test<GroupPortableImpl>>>()) as *mut TestFactoryImpl<SwissTableGroupTest_EmptyGroup_Test<GroupPortableImpl>>, TestFactoryImpl::<SwissTableGroupTest_EmptyGroup_Test<GroupPortableImpl>>::internal_new_8a3c1()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -385898,14 +385892,14 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<GroupPortableImpl
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -385919,7 +385913,7 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<GroupPortableImpl
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -385936,19 +385930,19 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<GroupPortableImpl
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_189a(), SuiteApiResolver::<SwissTableGroupTest_MatchEmpty_Test<GroupPortableImpl>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<SwissTableGroupTest_MatchEmpty_Test<GroupPortableImpl>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<SwissTableGroupTest_MatchEmpty_Test<GroupPortableImpl>>>()) as *mut TestFactoryImpl<SwissTableGroupTest_MatchEmpty_Test<GroupPortableImpl>>, TestFactoryImpl::<SwissTableGroupTest_MatchEmpty_Test<GroupPortableImpl>>::internal_new_d36bf()) as *mut TestFactoryBase);
+            }, GetTypeId_189a(), SuiteApiResolver::<SwissTableGroupTest_MatchEmpty_Test<GroupPortableImpl>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<SwissTableGroupTest_MatchEmpty_Test<GroupPortableImpl>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<SwissTableGroupTest_MatchEmpty_Test<GroupPortableImpl>>>()) as *mut TestFactoryImpl<SwissTableGroupTest_MatchEmpty_Test<GroupPortableImpl>>, TestFactoryImpl::<SwissTableGroupTest_MatchEmpty_Test<GroupPortableImpl>>::internal_new_d36bf()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -385977,14 +385971,14 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<GroupPortableImpl
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -385998,7 +385992,7 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<GroupPortableImpl
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -386015,19 +386009,19 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<GroupPortableImpl
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_189a(), SuiteApiResolver::<SwissTableGroupTest_Match_Test<GroupPortableImpl>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<SwissTableGroupTest_Match_Test<GroupPortableImpl>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<SwissTableGroupTest_Match_Test<GroupPortableImpl>>>()) as *mut TestFactoryImpl<SwissTableGroupTest_Match_Test<GroupPortableImpl>>, TestFactoryImpl::<SwissTableGroupTest_Match_Test<GroupPortableImpl>>::internal_new_748b5()) as *mut TestFactoryBase);
+            }, GetTypeId_189a(), SuiteApiResolver::<SwissTableGroupTest_Match_Test<GroupPortableImpl>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<SwissTableGroupTest_Match_Test<GroupPortableImpl>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<SwissTableGroupTest_Match_Test<GroupPortableImpl>>>()) as *mut TestFactoryImpl<SwissTableGroupTest_Match_Test<GroupPortableImpl>>, TestFactoryImpl::<SwissTableGroupTest_Match_Test<GroupPortableImpl>>::internal_new_748b5()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -386058,14 +386052,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_GroupSse2Impl_383c> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -386079,7 +386073,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_GroupSse2Impl_383c> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -386096,19 +386090,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_GroupSse2Impl_383c> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_a5d1(), SuiteApiResolver::<SwissTableGroupTest_EmptyGroup_Test<GroupSse2Impl>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<SwissTableGroupTest_EmptyGroup_Test<GroupSse2Impl>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<SwissTableGroupTest_EmptyGroup_Test<GroupSse2Impl>>>()) as *mut TestFactoryImpl<SwissTableGroupTest_EmptyGroup_Test<GroupSse2Impl>>, TestFactoryImpl::<SwissTableGroupTest_EmptyGroup_Test<GroupSse2Impl>>::internal_new_d2f88()) as *mut TestFactoryBase);
+            }, GetTypeId_a5d1(), SuiteApiResolver::<SwissTableGroupTest_EmptyGroup_Test<GroupSse2Impl>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<SwissTableGroupTest_EmptyGroup_Test<GroupSse2Impl>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<SwissTableGroupTest_EmptyGroup_Test<GroupSse2Impl>>>()) as *mut TestFactoryImpl<SwissTableGroupTest_EmptyGroup_Test<GroupSse2Impl>>, TestFactoryImpl::<SwissTableGroupTest_EmptyGroup_Test<GroupSse2Impl>>::internal_new_d2f88()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -386137,14 +386131,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_GroupSse2Impl_383c> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -386158,7 +386152,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_GroupSse2Impl_383c> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -386175,19 +386169,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_GroupSse2Impl_383c> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_a5d1(), SuiteApiResolver::<SwissTableGroupTest_MatchEmpty_Test<GroupSse2Impl>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<SwissTableGroupTest_MatchEmpty_Test<GroupSse2Impl>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<SwissTableGroupTest_MatchEmpty_Test<GroupSse2Impl>>>()) as *mut TestFactoryImpl<SwissTableGroupTest_MatchEmpty_Test<GroupSse2Impl>>, TestFactoryImpl::<SwissTableGroupTest_MatchEmpty_Test<GroupSse2Impl>>::internal_new_c6ebb()) as *mut TestFactoryBase);
+            }, GetTypeId_a5d1(), SuiteApiResolver::<SwissTableGroupTest_MatchEmpty_Test<GroupSse2Impl>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<SwissTableGroupTest_MatchEmpty_Test<GroupSse2Impl>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<SwissTableGroupTest_MatchEmpty_Test<GroupSse2Impl>>>()) as *mut TestFactoryImpl<SwissTableGroupTest_MatchEmpty_Test<GroupSse2Impl>>, TestFactoryImpl::<SwissTableGroupTest_MatchEmpty_Test<GroupSse2Impl>>::internal_new_c6ebb()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -386216,14 +386210,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_GroupSse2Impl_383c> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -386237,7 +386231,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_GroupSse2Impl_383c> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -386254,19 +386248,19 @@ impl internal_TypeParameterizedTest_97c4b<Types_GroupSse2Impl_383c> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_a5d1(), SuiteApiResolver::<SwissTableGroupTest_Match_Test<GroupSse2Impl>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<SwissTableGroupTest_Match_Test<GroupSse2Impl>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<SwissTableGroupTest_Match_Test<GroupSse2Impl>>>()) as *mut TestFactoryImpl<SwissTableGroupTest_Match_Test<GroupSse2Impl>>, TestFactoryImpl::<SwissTableGroupTest_Match_Test<GroupSse2Impl>>::internal_new_35d65()) as *mut TestFactoryBase);
+            }, GetTypeId_a5d1(), SuiteApiResolver::<SwissTableGroupTest_Match_Test<GroupSse2Impl>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<SwissTableGroupTest_Match_Test<GroupSse2Impl>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<SwissTableGroupTest_Match_Test<GroupSse2Impl>>>()) as *mut TestFactoryImpl<SwissTableGroupTest_Match_Test<GroupSse2Impl>>, TestFactoryImpl::<SwissTableGroupTest_Match_Test<GroupSse2Impl>>::internal_new_35d65()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -386297,14 +386291,14 @@ impl TypeParameterizedTest_27ca {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -386318,7 +386312,7 @@ impl TypeParameterizedTest_27ca {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -386335,19 +386329,19 @@ impl TypeParameterizedTest_27ca {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_eacc(), SuiteApiResolver::<SwissTableGroupTest_EmptyGroup_Test<GroupSse2Polyfill>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<SwissTableGroupTest_EmptyGroup_Test<GroupSse2Polyfill>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<SwissTableGroupTest_EmptyGroup_Test<GroupSse2Polyfill>>>()) as *mut TestFactoryImpl<SwissTableGroupTest_EmptyGroup_Test<GroupSse2Polyfill>>, TestFactoryImpl::<SwissTableGroupTest_EmptyGroup_Test<GroupSse2Polyfill>>::internal_new_cac77()) as *mut TestFactoryBase);
+            }, GetTypeId_eacc(), SuiteApiResolver::<SwissTableGroupTest_EmptyGroup_Test<GroupSse2Polyfill>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<SwissTableGroupTest_EmptyGroup_Test<GroupSse2Polyfill>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<SwissTableGroupTest_EmptyGroup_Test<GroupSse2Polyfill>>>()) as *mut TestFactoryImpl<SwissTableGroupTest_EmptyGroup_Test<GroupSse2Polyfill>>, TestFactoryImpl::<SwissTableGroupTest_EmptyGroup_Test<GroupSse2Polyfill>>::internal_new_cac77()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -386369,14 +386363,14 @@ impl TypeParameterizedTest_27ca {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -386390,7 +386384,7 @@ impl TypeParameterizedTest_27ca {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -386407,19 +386401,19 @@ impl TypeParameterizedTest_27ca {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_eacc(), SuiteApiResolver::<SwissTableGroupTest_MatchEmpty_Test<GroupSse2Polyfill>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<SwissTableGroupTest_MatchEmpty_Test<GroupSse2Polyfill>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<SwissTableGroupTest_MatchEmpty_Test<GroupSse2Polyfill>>>()) as *mut TestFactoryImpl<SwissTableGroupTest_MatchEmpty_Test<GroupSse2Polyfill>>, TestFactoryImpl::<SwissTableGroupTest_MatchEmpty_Test<GroupSse2Polyfill>>::internal_new_13dc1()) as *mut TestFactoryBase);
+            }, GetTypeId_eacc(), SuiteApiResolver::<SwissTableGroupTest_MatchEmpty_Test<GroupSse2Polyfill>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<SwissTableGroupTest_MatchEmpty_Test<GroupSse2Polyfill>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<SwissTableGroupTest_MatchEmpty_Test<GroupSse2Polyfill>>>()) as *mut TestFactoryImpl<SwissTableGroupTest_MatchEmpty_Test<GroupSse2Polyfill>>, TestFactoryImpl::<SwissTableGroupTest_MatchEmpty_Test<GroupSse2Polyfill>>::internal_new_13dc1()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -386441,14 +386435,14 @@ impl TypeParameterizedTest_27ca {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -386462,7 +386456,7 @@ impl TypeParameterizedTest_27ca {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -386479,19 +386473,19 @@ impl TypeParameterizedTest_27ca {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_eacc(), SuiteApiResolver::<SwissTableGroupTest_Match_Test<GroupSse2Polyfill>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<SwissTableGroupTest_Match_Test<GroupSse2Polyfill>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<SwissTableGroupTest_Match_Test<GroupSse2Polyfill>>>()) as *mut TestFactoryImpl<SwissTableGroupTest_Match_Test<GroupSse2Polyfill>>, TestFactoryImpl::<SwissTableGroupTest_Match_Test<GroupSse2Polyfill>>::internal_new_1700b()) as *mut TestFactoryBase);
+            }, GetTypeId_eacc(), SuiteApiResolver::<SwissTableGroupTest_Match_Test<GroupSse2Polyfill>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<SwissTableGroupTest_Match_Test<GroupSse2Polyfill>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<SwissTableGroupTest_Match_Test<GroupSse2Polyfill>>>()) as *mut TestFactoryImpl<SwissTableGroupTest_Match_Test<GroupSse2Polyfill>>, TestFactoryImpl::<SwissTableGroupTest_Match_Test<GroupSse2Polyfill>>::internal_new_1700b()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -386515,14 +386509,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_dfe4> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -386536,7 +386530,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_dfe4> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -386555,14 +386549,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_dfe4> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_i32(t_8.p());
                     t_8.live()
                 }),
@@ -386573,11 +386567,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_dfe4> {
                 },
                 GetTypeId_UtilsTest_i32(),
                 SuiteApiResolver::<UtilsTest_SaturateAdd_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<UtilsTest_SaturateAdd_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -386607,14 +386601,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_dfe4> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -386628,7 +386622,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_dfe4> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -386647,14 +386641,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_dfe4> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_i32(t_8.p());
                     t_8.live()
                 }),
@@ -386665,11 +386659,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_dfe4> {
                 },
                 GetTypeId_UtilsTest_i32(),
                 SuiteApiResolver::<UtilsTest_SaturateSub_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<UtilsTest_SaturateSub_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -386701,14 +386695,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -386722,7 +386716,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -386741,14 +386735,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_i32(t_8.p());
                     t_8.live()
                 }),
@@ -386759,11 +386753,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize> {
                 },
                 GetTypeId_UtilsTest_i32(),
                 SuiteApiResolver::<UtilsTest_SaturateAdd_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<UtilsTest_SaturateAdd_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -386793,14 +386787,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -386814,7 +386808,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -386833,14 +386827,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_i32(t_8.p());
                     t_8.live()
                 }),
@@ -386851,11 +386845,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize> {
                 },
                 GetTypeId_UtilsTest_i32(),
                 SuiteApiResolver::<UtilsTest_SaturateSub_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<UtilsTest_SaturateSub_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -386887,14 +386881,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_a7f2> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -386908,7 +386902,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_a7f2> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -386927,14 +386921,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_a7f2> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_i64(t_8.p());
                     t_8.live()
                 }),
@@ -386945,11 +386939,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_a7f2> {
                 },
                 GetTypeId_UtilsTest_i64(),
                 SuiteApiResolver::<UtilsTest_SaturateAdd_Test<i64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<UtilsTest_SaturateAdd_Test<i64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -386979,14 +386973,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_a7f2> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -387000,7 +386994,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_a7f2> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -387019,14 +387013,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_a7f2> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_i64(t_8.p());
                     t_8.live()
                 }),
@@ -387037,11 +387031,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_a7f2> {
                 },
                 GetTypeId_UtilsTest_i64(),
                 SuiteApiResolver::<UtilsTest_SaturateSub_Test<i64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<UtilsTest_SaturateSub_Test<i64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -387073,14 +387067,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_i64_ef7e> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -387094,7 +387088,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_i64_ef7e> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -387113,14 +387107,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_i64_ef7e> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_isize(t_8.p());
                     t_8.live()
                 }),
@@ -387131,11 +387125,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_i64_ef7e> {
                 },
                 GetTypeId_UtilsTest_isize(),
                 SuiteApiResolver::<UtilsTest_SaturateAdd_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<UtilsTest_SaturateAdd_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -387165,14 +387159,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_i64_ef7e> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -387186,7 +387180,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_i64_ef7e> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -387205,14 +387199,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_i64_ef7e> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_isize(t_8.p());
                     t_8.live()
                 }),
@@ -387223,11 +387217,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_i64_ef7e> {
                 },
                 GetTypeId_UtilsTest_isize(),
                 SuiteApiResolver::<UtilsTest_SaturateSub_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<UtilsTest_SaturateSub_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -387259,14 +387253,14 @@ impl TypeParameterizedTest_UtilsTest_c6c3 {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -387280,7 +387274,7 @@ impl TypeParameterizedTest_UtilsTest_c6c3 {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -387299,14 +387293,14 @@ impl TypeParameterizedTest_UtilsTest_c6c3 {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_isize(t_8.p());
                     t_8.live()
                 }),
@@ -387317,11 +387311,11 @@ impl TypeParameterizedTest_UtilsTest_c6c3 {
                 },
                 GetTypeId_UtilsTest_isize(),
                 SuiteApiResolver::<UtilsTest_SaturateAdd_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<UtilsTest_SaturateAdd_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -387351,14 +387345,14 @@ impl TypeParameterizedTest_UtilsTest_c6c3 {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -387372,7 +387366,7 @@ impl TypeParameterizedTest_UtilsTest_c6c3 {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -387391,14 +387385,14 @@ impl TypeParameterizedTest_UtilsTest_c6c3 {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_isize(t_8.p());
                     t_8.live()
                 }),
@@ -387409,11 +387403,11 @@ impl TypeParameterizedTest_UtilsTest_c6c3 {
                 },
                 GetTypeId_UtilsTest_isize(),
                 SuiteApiResolver::<UtilsTest_SaturateSub_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<UtilsTest_SaturateSub_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -387445,14 +387439,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_00bf> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -387466,7 +387460,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_00bf> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -387485,14 +387479,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_00bf> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_i16(t_8.p());
                     t_8.live()
                 }),
@@ -387503,11 +387497,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_00bf> {
                 },
                 GetTypeId_UtilsTest_i16(),
                 SuiteApiResolver::<UtilsTest_SaturateAdd_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<UtilsTest_SaturateAdd_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -387537,14 +387531,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_00bf> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -387558,7 +387552,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_00bf> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -387577,14 +387571,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_00bf> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_i16(t_8.p());
                     t_8.live()
                 }),
@@ -387595,11 +387589,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_00bf> {
                 },
                 GetTypeId_UtilsTest_i16(),
                 SuiteApiResolver::<UtilsTest_SaturateSub_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<UtilsTest_SaturateSub_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -387631,14 +387625,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_isize_usize> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -387652,7 +387646,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_isize_usize> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -387671,14 +387665,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_isize_usize> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_i16(t_8.p());
                     t_8.live()
                 }),
@@ -387689,11 +387683,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_isize_usize> {
                 },
                 GetTypeId_UtilsTest_i16(),
                 SuiteApiResolver::<UtilsTest_SaturateAdd_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<UtilsTest_SaturateAdd_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -387723,14 +387717,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_isize_usize> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -387744,7 +387738,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_isize_usize> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -387763,14 +387757,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_isize_usize> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_i16(t_8.p());
                     t_8.live()
                 }),
@@ -387781,11 +387775,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_isize_usize> {
                 },
                 GetTypeId_UtilsTest_i16(),
                 SuiteApiResolver::<UtilsTest_SaturateSub_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<UtilsTest_SaturateSub_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -387817,14 +387811,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_d9f0> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -387838,7 +387832,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_d9f0> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -387857,14 +387851,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_d9f0> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_i8(t_8.p());
                     t_8.live()
                 }),
@@ -387875,11 +387869,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_d9f0> {
                 },
                 GetTypeId_UtilsTest_i8(),
                 SuiteApiResolver::<UtilsTest_SaturateAdd_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<UtilsTest_SaturateAdd_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -387909,14 +387903,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_d9f0> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -387930,7 +387924,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_d9f0> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -387949,14 +387943,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_d9f0> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_i8(t_8.p());
                     t_8.live()
                 }),
@@ -387967,11 +387961,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_d9f0> {
                 },
                 GetTypeId_UtilsTest_i8(),
                 SuiteApiResolver::<UtilsTest_SaturateSub_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<UtilsTest_SaturateSub_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -388003,14 +387997,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_05e1> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -388024,7 +388018,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_05e1> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -388043,14 +388037,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_05e1> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_i8(t_8.p());
                     t_8.live()
                 }),
@@ -388061,11 +388055,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_05e1> {
                 },
                 GetTypeId_UtilsTest_i8(),
                 SuiteApiResolver::<UtilsTest_SaturateAdd_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<UtilsTest_SaturateAdd_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -388095,14 +388089,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_05e1> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -388116,7 +388110,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_05e1> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -388135,14 +388129,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_05e1> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_i8(t_8.p());
                     t_8.live()
                 }),
@@ -388153,11 +388147,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_05e1> {
                 },
                 GetTypeId_UtilsTest_i8(),
                 SuiteApiResolver::<UtilsTest_SaturateSub_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<UtilsTest_SaturateSub_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -388189,14 +388183,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_4ba8> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -388210,7 +388204,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_4ba8> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -388229,14 +388223,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_4ba8> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_u8(t_8.p());
                     t_8.live()
                 }),
@@ -388247,11 +388241,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_4ba8> {
                 },
                 GetTypeId_UtilsTest_u8(),
                 SuiteApiResolver::<UtilsTest_SaturateAdd_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<UtilsTest_SaturateAdd_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -388281,14 +388275,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_4ba8> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -388302,7 +388296,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_4ba8> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -388321,14 +388315,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_4ba8> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_u8(t_8.p());
                     t_8.live()
                 }),
@@ -388339,11 +388333,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_4ba8> {
                 },
                 GetTypeId_UtilsTest_u8(),
                 SuiteApiResolver::<UtilsTest_SaturateSub_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<UtilsTest_SaturateSub_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -388375,14 +388369,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_u32_isize_usize> 
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -388396,7 +388390,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_u32_isize_usize> 
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -388415,14 +388409,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_u32_isize_usize> 
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_u8(t_8.p());
                     t_8.live()
                 }),
@@ -388433,11 +388427,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_u32_isize_usize> 
                 },
                 GetTypeId_UtilsTest_u8(),
                 SuiteApiResolver::<UtilsTest_SaturateAdd_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<UtilsTest_SaturateAdd_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -388467,14 +388461,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_u32_isize_usize> 
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -388488,7 +388482,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_u32_isize_usize> 
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -388507,14 +388501,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_u32_isize_usize> 
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_u8(t_8.p());
                     t_8.live()
                 }),
@@ -388525,11 +388519,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_u32_isize_usize> 
                 },
                 GetTypeId_UtilsTest_u8(),
                 SuiteApiResolver::<UtilsTest_SaturateSub_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<UtilsTest_SaturateSub_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -388561,14 +388555,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_8df7> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -388582,7 +388576,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_8df7> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -388601,14 +388595,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_8df7> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_u32(t_8.p());
                     t_8.live()
                 }),
@@ -388619,11 +388613,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_8df7> {
                 },
                 GetTypeId_UtilsTest_u32(),
                 SuiteApiResolver::<UtilsTest_SaturateAdd_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<UtilsTest_SaturateAdd_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -388653,14 +388647,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_8df7> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -388674,7 +388668,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_8df7> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -388693,14 +388687,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_8df7> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_u32(t_8.p());
                     t_8.live()
                 }),
@@ -388711,11 +388705,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_8df7> {
                 },
                 GetTypeId_UtilsTest_u32(),
                 SuiteApiResolver::<UtilsTest_SaturateSub_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<UtilsTest_SaturateSub_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -388747,14 +388741,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -388768,7 +388762,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -388787,14 +388781,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_u32(t_8.p());
                     t_8.live()
                 }),
@@ -388805,11 +388799,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize> {
                 },
                 GetTypeId_UtilsTest_u32(),
                 SuiteApiResolver::<UtilsTest_SaturateAdd_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<UtilsTest_SaturateAdd_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -388839,14 +388833,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -388860,7 +388854,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -388879,14 +388873,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_u32(t_8.p());
                     t_8.live()
                 }),
@@ -388897,11 +388891,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize> {
                 },
                 GetTypeId_UtilsTest_u32(),
                 SuiteApiResolver::<UtilsTest_SaturateSub_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<UtilsTest_SaturateSub_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -388933,14 +388927,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_f5e0> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -388954,7 +388948,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_f5e0> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -388973,14 +388967,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_f5e0> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_u64(t_8.p());
                     t_8.live()
                 }),
@@ -388991,11 +388985,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_f5e0> {
                 },
                 GetTypeId_UtilsTest_u64(),
                 SuiteApiResolver::<UtilsTest_SaturateAdd_Test<u64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<UtilsTest_SaturateAdd_Test<u64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -389025,14 +389019,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_f5e0> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -389046,7 +389040,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_f5e0> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -389065,14 +389059,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_f5e0> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_u64(t_8.p());
                     t_8.live()
                 }),
@@ -389083,11 +389077,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_f5e0> {
                 },
                 GetTypeId_UtilsTest_u64(),
                 SuiteApiResolver::<UtilsTest_SaturateSub_Test<u64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<UtilsTest_SaturateSub_Test<u64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -389119,14 +389113,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_i64_u64_i8_bf1c> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -389140,7 +389134,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_i64_u64_i8_bf1c> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -389159,14 +389153,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_i64_u64_i8_bf1c> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_usize(t_8.p());
                     t_8.live()
                 }),
@@ -389177,11 +389171,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_i64_u64_i8_bf1c> {
                 },
                 GetTypeId_UtilsTest_usize(),
                 SuiteApiResolver::<UtilsTest_SaturateAdd_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<UtilsTest_SaturateAdd_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -389211,14 +389205,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_i64_u64_i8_bf1c> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -389232,7 +389226,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_i64_u64_i8_bf1c> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -389251,14 +389245,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_i64_u64_i8_bf1c> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_usize(t_8.p());
                     t_8.live()
                 }),
@@ -389269,11 +389263,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_i64_u64_i8_bf1c> {
                 },
                 GetTypeId_UtilsTest_usize(),
                 SuiteApiResolver::<UtilsTest_SaturateSub_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<UtilsTest_SaturateSub_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -389305,14 +389299,14 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<usize>> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -389326,7 +389320,7 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<usize>> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -389345,14 +389339,14 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<usize>> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_usize(t_8.p());
                     t_8.live()
                 }),
@@ -389363,11 +389357,11 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<usize>> {
                 },
                 GetTypeId_UtilsTest_usize(),
                 SuiteApiResolver::<UtilsTest_SaturateAdd_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<UtilsTest_SaturateAdd_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -389404,14 +389398,14 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<usize>> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -389425,7 +389419,7 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<usize>> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -389444,14 +389438,14 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<usize>> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_usize(t_8.p());
                     t_8.live()
                 }),
@@ -389462,11 +389456,11 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<usize>> {
                 },
                 GetTypeId_UtilsTest_usize(),
                 SuiteApiResolver::<UtilsTest_SaturateSub_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<UtilsTest_SaturateSub_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -389505,14 +389499,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_43bb> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -389526,7 +389520,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_43bb> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -389545,14 +389539,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_43bb> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_u16(t_8.p());
                     t_8.live()
                 }),
@@ -389563,11 +389557,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_43bb> {
                 },
                 GetTypeId_UtilsTest_u16(),
                 SuiteApiResolver::<UtilsTest_SaturateAdd_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<UtilsTest_SaturateAdd_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -389597,14 +389591,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_43bb> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -389618,7 +389612,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_43bb> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -389637,14 +389631,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_43bb> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_u16(t_8.p());
                     t_8.live()
                 }),
@@ -389655,11 +389649,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_43bb> {
                 },
                 GetTypeId_UtilsTest_u16(),
                 SuiteApiResolver::<UtilsTest_SaturateSub_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<UtilsTest_SaturateSub_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -389691,14 +389685,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -389712,7 +389706,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -389731,14 +389725,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_u16(t_8.p());
                     t_8.live()
                 }),
@@ -389749,11 +389743,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize> {
                 },
                 GetTypeId_UtilsTest_u16(),
                 SuiteApiResolver::<UtilsTest_SaturateAdd_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<UtilsTest_SaturateAdd_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -389783,14 +389777,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -389804,7 +389798,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -389823,14 +389817,14 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_u16(t_8.p());
                     t_8.live()
                 }),
@@ -389841,11 +389835,11 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize> {
                 },
                 GetTypeId_UtilsTest_u16(),
                 SuiteApiResolver::<UtilsTest_SaturateSub_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<UtilsTest_SaturateSub_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -389877,14 +389871,14 @@ impl TypeParameterizedTest_SpanTest_25ba {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -389898,7 +389892,7 @@ impl TypeParameterizedTest_SpanTest_25ba {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -389917,14 +389911,14 @@ impl TypeParameterizedTest_SpanTest_25ba {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_u8(t_8.p());
                     t_8.live()
                 }),
@@ -389935,11 +389929,11 @@ impl TypeParameterizedTest_SpanTest_25ba {
                 },
                 GetTypeId_SpanTest_u8(),
                 SuiteApiResolver::<SpanTest_Empty_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<SpanTest_Empty_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -389969,14 +389963,14 @@ impl TypeParameterizedTest_SpanTest_25ba {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -389990,7 +389984,7 @@ impl TypeParameterizedTest_SpanTest_25ba {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -390009,14 +390003,14 @@ impl TypeParameterizedTest_SpanTest_25ba {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_u8(t_8.p());
                     t_8.live()
                 }),
@@ -390027,11 +390021,11 @@ impl TypeParameterizedTest_SpanTest_25ba {
                 },
                 GetTypeId_SpanTest_u8(),
                 SuiteApiResolver::<SpanTest_FiveItems_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<SpanTest_FiveItems_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -390061,14 +390055,14 @@ impl TypeParameterizedTest_SpanTest_25ba {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -390082,7 +390076,7 @@ impl TypeParameterizedTest_SpanTest_25ba {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -390101,14 +390095,14 @@ impl TypeParameterizedTest_SpanTest_25ba {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_u8(t_8.p());
                     t_8.live()
                 }),
@@ -390119,11 +390113,11 @@ impl TypeParameterizedTest_SpanTest_25ba {
                 },
                 GetTypeId_SpanTest_u8(),
                 SuiteApiResolver::<SpanTest_SingleItem_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<SpanTest_SingleItem_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -390155,14 +390149,14 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<u16>> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -390176,7 +390170,7 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<u16>> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -390195,14 +390189,14 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<u16>> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_u16(t_8.p());
                     t_8.live()
                 }),
@@ -390213,11 +390207,11 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<u16>> {
                 },
                 GetTypeId_SpanTest_u16(),
                 SuiteApiResolver::<SpanTest_Empty_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<SpanTest_Empty_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -390254,14 +390248,14 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<u16>> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -390275,7 +390269,7 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<u16>> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -390294,14 +390288,14 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<u16>> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_u16(t_8.p());
                     t_8.live()
                 }),
@@ -390312,11 +390306,11 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<u16>> {
                 },
                 GetTypeId_SpanTest_u16(),
                 SuiteApiResolver::<SpanTest_FiveItems_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<SpanTest_FiveItems_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -390353,14 +390347,14 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<u16>> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -390374,7 +390368,7 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<u16>> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -390393,14 +390387,14 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<u16>> {
             );
             MakeAndRegisterTestInfo(
                 t_1.live(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StripTrailingSpaces(t_6.p(), {
                         GetPrefixUntilComma(t_7.p(), test_names);
                         t_7.live()
                     });
                     t_6.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     GetTypeName_u16(t_8.p());
                     t_8.live()
                 }),
@@ -390411,11 +390405,11 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<u16>> {
                 },
                 GetTypeId_SpanTest_u16(),
                 SuiteApiResolver::<SpanTest_SingleItem_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 SuiteApiResolver::<SpanTest_SingleItem_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    string::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
                     (*code_location).line,
                 ),
                 rt::new_at(
@@ -390441,7 +390435,7 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<u16>> {
     }
 }
 
-impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<string>> {
+impl TypeParameterizedTest_d3d6 {
     #[inline]
     pub unsafe fn internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_2b139(
         prefix: *const i8,
@@ -390454,14 +390448,14 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<string>> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -390475,7 +390469,7 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<string>> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -390492,19 +390486,38 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<string>> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
-                StripTrailingSpaces(t_6.p(), {
-                    GetPrefixUntilComma(t_7.p(), test_names);
-                    t_7.live()
-                });
-                t_6.live()
-            }), string::__Cr_c_str_const_e0295({
-                GetTypeName(t_8.p());
-                t_8.live()
-            }), /* No value parameter. */ std::ptr::null::<i8>(), {
-                CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
-                t_9.live()
-            }, GetTypeId_a0b2(), SuiteApiResolver::<AppendString8EntryToMapTest_AppendThreeEntries_Test<string>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<AppendString8EntryToMapTest_AppendThreeEntries_Test<string>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<AppendString8EntryToMapTest_AppendThreeEntries_Test<string>>>()) as *mut TestFactoryImpl<AppendString8EntryToMapTest_AppendThreeEntries_Test<string>>, TestFactoryImpl::<AppendString8EntryToMapTest_AppendThreeEntries_Test<string>>::internal_new_a5dbf()) as *mut TestFactoryBase);
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
+                    StripTrailingSpaces(t_6.p(), {
+                        GetPrefixUntilComma(t_7.p(), test_names);
+                        t_7.live()
+                    });
+                    t_6.live()
+                }),
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
+                    GetTypeName(t_8.p());
+                    t_8.live()
+                }),
+                /* No value parameter. */ std::ptr::null::<i8>(),
+                {
+                    CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
+                    t_9.live()
+                },
+                GetTypeId_a0b2(),
+                SuiteApiResolver_9743::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    (*code_location).line,
+                ),
+                SuiteApiResolver_9743::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    (*code_location).line,
+                ),
+                rt::new_at(
+                    rt::operator_new(size_of::<TestFactoryImpl_f04e>()) as *mut TestFactoryImpl_f04e,
+                    TestFactoryImpl_f04e::internal_new_a5dbf(),
+                ) as *mut TestFactoryBase,
+            );
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -390533,14 +390546,14 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<string>> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -390554,7 +390567,7 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<string>> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -390571,19 +390584,38 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<string>> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
-                StripTrailingSpaces(t_6.p(), {
-                    GetPrefixUntilComma(t_7.p(), test_names);
-                    t_7.live()
-                });
-                t_6.live()
-            }), string::__Cr_c_str_const_e0295({
-                GetTypeName(t_8.p());
-                t_8.live()
-            }), /* No value parameter. */ std::ptr::null::<i8>(), {
-                CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
-                t_9.live()
-            }, GetTypeId_ConvertJSONToCBORTest_string(), SuiteApiResolver::<ConvertJSONToCBORTest_RoundTripValidJson16_Test<string>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<ConvertJSONToCBORTest_RoundTripValidJson16_Test<string>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<ConvertJSONToCBORTest_RoundTripValidJson16_Test<string>>>()) as *mut TestFactoryImpl<ConvertJSONToCBORTest_RoundTripValidJson16_Test<string>>, TestFactoryImpl::<ConvertJSONToCBORTest_RoundTripValidJson16_Test<string>>::internal_new_95c68()) as *mut TestFactoryBase);
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
+                    StripTrailingSpaces(t_6.p(), {
+                        GetPrefixUntilComma(t_7.p(), test_names);
+                        t_7.live()
+                    });
+                    t_6.live()
+                }),
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
+                    GetTypeName(t_8.p());
+                    t_8.live()
+                }),
+                /* No value parameter. */ std::ptr::null::<i8>(),
+                {
+                    CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
+                    t_9.live()
+                },
+                GetTypeId_ConvertJSONToCBORTest_string(),
+                SuiteApiResolver_e2b0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    (*code_location).line,
+                ),
+                SuiteApiResolver_e2b0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    (*code_location).line,
+                ),
+                rt::new_at(
+                    rt::operator_new(size_of::<TestFactoryImpl_1c12>()) as *mut TestFactoryImpl_1c12,
+                    TestFactoryImpl_1c12::internal_new_95c68(),
+                ) as *mut TestFactoryBase,
+            );
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -390612,14 +390644,14 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<string>> {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -390633,7 +390665,7 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<string>> {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -390650,19 +390682,38 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<string>> {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
-                StripTrailingSpaces(t_6.p(), {
-                    GetPrefixUntilComma(t_7.p(), test_names);
-                    t_7.live()
-                });
-                t_6.live()
-            }), string::__Cr_c_str_const_e0295({
-                GetTypeName(t_8.p());
-                t_8.live()
-            }), /* No value parameter. */ std::ptr::null::<i8>(), {
-                CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
-                t_9.live()
-            }, GetTypeId_ConvertJSONToCBORTest_string(), SuiteApiResolver::<ConvertJSONToCBORTest_RoundTripValidJson_Test<string>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<ConvertJSONToCBORTest_RoundTripValidJson_Test<string>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<ConvertJSONToCBORTest_RoundTripValidJson_Test<string>>>()) as *mut TestFactoryImpl<ConvertJSONToCBORTest_RoundTripValidJson_Test<string>>, TestFactoryImpl::<ConvertJSONToCBORTest_RoundTripValidJson_Test<string>>::internal_new_03a9a()) as *mut TestFactoryBase);
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
+                    StripTrailingSpaces(t_6.p(), {
+                        GetPrefixUntilComma(t_7.p(), test_names);
+                        t_7.live()
+                    });
+                    t_6.live()
+                }),
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
+                    GetTypeName(t_8.p());
+                    t_8.live()
+                }),
+                /* No value parameter. */ std::ptr::null::<i8>(),
+                {
+                    CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
+                    t_9.live()
+                },
+                GetTypeId_ConvertJSONToCBORTest_string(),
+                SuiteApiResolver_009d::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    (*code_location).line,
+                ),
+                SuiteApiResolver_009d::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file),
+                    (*code_location).line,
+                ),
+                rt::new_at(
+                    rt::operator_new(size_of::<TestFactoryImpl_64ec>()) as *mut TestFactoryImpl_64ec,
+                    TestFactoryImpl_64ec::internal_new_03a9a(),
+                ) as *mut TestFactoryBase,
+            );
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
@@ -390680,7 +390731,7 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<string>> {
     }
 }
 
-impl TypeParameterizedTest_2698 {
+impl internal_TypeParameterizedTest_97c4b<Types_vector_u8_string> {
     #[inline]
     pub unsafe fn internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_e1813(
         prefix: *const i8,
@@ -390693,14 +390744,14 @@ impl TypeParameterizedTest_2698 {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -390714,7 +390765,7 @@ impl TypeParameterizedTest_2698 {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -390731,25 +390782,32 @@ impl TypeParameterizedTest_2698 {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_2d03(), SuiteApiResolver::<AppendString8EntryToMapTest_AppendThreeEntries_Test<vector_JsType>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<AppendString8EntryToMapTest_AppendThreeEntries_Test<vector_JsType>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<AppendString8EntryToMapTest_AppendThreeEntries_Test<vector_JsType>>>()) as *mut TestFactoryImpl<AppendString8EntryToMapTest_AppendThreeEntries_Test<vector_JsType>>, TestFactoryImpl::<AppendString8EntryToMapTest_AppendThreeEntries_Test<vector_JsType>>::internal_new_30d16()) as *mut TestFactoryBase);
+            }, GetTypeId_2d03(), SuiteApiResolver::<AppendString8EntryToMapTest_AppendThreeEntries_Test<vector_JsType>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<AppendString8EntryToMapTest_AppendThreeEntries_Test<vector_JsType>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<AppendString8EntryToMapTest_AppendThreeEntries_Test<vector_JsType>>>()) as *mut TestFactoryImpl<AppendString8EntryToMapTest_AppendThreeEntries_Test<vector_JsType>>, TestFactoryImpl::<AppendString8EntryToMapTest_AppendThreeEntries_Test<vector_JsType>>::internal_new_30d16()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
             rt::temp!(t_11, CodeLocation);
             CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_11.p(), code_location);
-            internal_TypeParameterizedTest_97c4b::<internal_Types_02d3f<string>>::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_2b139(prefix, t_11.live(), case_name, test_names, index.wrapping_add(1), type_names)
+            TypeParameterizedTest_d3d6::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_2b139(
+                prefix,
+                t_11.live(),
+                case_name,
+                test_names,
+                index.wrapping_add(1),
+                type_names,
+            )
         }
     }
 
@@ -390765,14 +390823,14 @@ impl TypeParameterizedTest_2698 {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -390786,7 +390844,7 @@ impl TypeParameterizedTest_2698 {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -390803,25 +390861,32 @@ impl TypeParameterizedTest_2698 {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_ConvertJSONToCBORTest_vector_u8(), SuiteApiResolver::<ConvertJSONToCBORTest_RoundTripValidJson16_Test<vector_JsType>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<ConvertJSONToCBORTest_RoundTripValidJson16_Test<vector_JsType>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<ConvertJSONToCBORTest_RoundTripValidJson16_Test<vector_JsType>>>()) as *mut TestFactoryImpl<ConvertJSONToCBORTest_RoundTripValidJson16_Test<vector_JsType>>, TestFactoryImpl::<ConvertJSONToCBORTest_RoundTripValidJson16_Test<vector_JsType>>::internal_new_27f9e()) as *mut TestFactoryBase);
+            }, GetTypeId_ConvertJSONToCBORTest_vector_u8(), SuiteApiResolver::<ConvertJSONToCBORTest_RoundTripValidJson16_Test<vector_JsType>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<ConvertJSONToCBORTest_RoundTripValidJson16_Test<vector_JsType>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<ConvertJSONToCBORTest_RoundTripValidJson16_Test<vector_JsType>>>()) as *mut TestFactoryImpl<ConvertJSONToCBORTest_RoundTripValidJson16_Test<vector_JsType>>, TestFactoryImpl::<ConvertJSONToCBORTest_RoundTripValidJson16_Test<vector_JsType>>::internal_new_27f9e()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
             rt::temp!(t_11, CodeLocation);
             CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_11.p(), code_location);
-            internal_TypeParameterizedTest_97c4b::<internal_Types_02d3f<string>>::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_fb083(prefix, t_11.live(), case_name, test_names, index.wrapping_add(1), type_names)
+            TypeParameterizedTest_d3d6::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_fb083(
+                prefix,
+                t_11.live(),
+                case_name,
+                test_names,
+                index.wrapping_add(1),
+                type_names,
+            )
         }
     }
 
@@ -390837,14 +390902,14 @@ impl TypeParameterizedTest_2698 {
         // First, registers the first type-parameterized test in the type
         // list.
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, CodeLocation);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -390858,7 +390923,7 @@ impl TypeParameterizedTest_2698 {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_4.p(),
                                         {
-                                            string::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_5.p(), prefix, rt::zeroed!(allocator<i8>));
                                             t_5.live()
                                         },
                                         if *prefix.add(0) == 0 { rt::EMPTY.as_ptr() } else { c"/".as_ptr() },
@@ -390875,25 +390940,32 @@ impl TypeParameterizedTest_2698 {
                 },
                 vector_string::op_index_const(type_names, index as usize),
             );
-            MakeAndRegisterTestInfo(t_1.live(), string::__Cr_c_str_const_e0295({
+            MakeAndRegisterTestInfo(t_1.live(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 StripTrailingSpaces(t_6.p(), {
                     GetPrefixUntilComma(t_7.p(), test_names);
                     t_7.live()
                 });
                 t_6.live()
-            }), string::__Cr_c_str_const_e0295({
+            }), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 GetTypeName(t_8.p());
                 t_8.live()
             }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
-            }, GetTypeId_ConvertJSONToCBORTest_vector_u8(), SuiteApiResolver::<ConvertJSONToCBORTest_RoundTripValidJson_Test<vector_JsType>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<ConvertJSONToCBORTest_RoundTripValidJson_Test<vector_JsType>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<ConvertJSONToCBORTest_RoundTripValidJson_Test<vector_JsType>>>()) as *mut TestFactoryImpl<ConvertJSONToCBORTest_RoundTripValidJson_Test<vector_JsType>>, TestFactoryImpl::<ConvertJSONToCBORTest_RoundTripValidJson_Test<vector_JsType>>::internal_new_d2f50()) as *mut TestFactoryBase);
+            }, GetTypeId_ConvertJSONToCBORTest_vector_u8(), SuiteApiResolver::<ConvertJSONToCBORTest_RoundTripValidJson_Test<vector_JsType>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<ConvertJSONToCBORTest_RoundTripValidJson_Test<vector_JsType>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<ConvertJSONToCBORTest_RoundTripValidJson_Test<vector_JsType>>>()) as *mut TestFactoryImpl<ConvertJSONToCBORTest_RoundTripValidJson_Test<vector_JsType>>, TestFactoryImpl::<ConvertJSONToCBORTest_RoundTripValidJson_Test<vector_JsType>>::internal_new_d2f50()) as *mut TestFactoryBase);
         }
         // Next, recurses (at compile time) with the tail of the type list.
         {
             rt::temp!(t_11, CodeLocation);
             CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_11.p(), code_location);
-            internal_TypeParameterizedTest_97c4b::<internal_Types_02d3f<string>>::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_b99dd(prefix, t_11.live(), case_name, test_names, index.wrapping_add(1), type_names)
+            TypeParameterizedTest_d3d6::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_b99dd(
+                prefix,
+                t_11.live(),
+                case_name,
+                test_names,
+                index.wrapping_add(1),
+                type_names,
+            )
         }
     }
 }
@@ -391872,7 +391944,7 @@ impl FlatTuple_SharedFlag_SharedFlag {
     }
 }
 
-impl internal_FlatTuple_6abb3<FlagAndName, FlatTupleBase_f06c> {
+impl internal_FlatTuple_6abb3<FlagAndName> {
     #[inline]
     pub unsafe fn new_FlagAndName_a1c3(
         tag: FlatTupleConstructTag,
@@ -391888,7 +391960,7 @@ impl internal_FlatTuple_6abb3<FlagAndName, FlatTupleBase_f06c> {
     }
 }
 
-impl FlatTuple_MachineType_c497 {
+impl internal_FlatTuple_d9169<MachineType, MachineType> {
     #[inline]
     pub unsafe fn new_MachineType_45cb(
         tag: FlatTupleConstructTag,
@@ -391926,7 +391998,7 @@ impl internal_FlatTuple_6abb3<MicrotaskQueueTestConfig, FlatTupleBase_a171> {
     }
 }
 
-impl internal_FlatTuple_9f48f<Runtime_FunctionId, FlatTupleBase_563e> {
+impl internal_FlatTuple_9f48f<Runtime_FunctionId> {
     #[inline]
     pub unsafe fn new_FunctionId_FunctionId_FunctionId(
         tag: FlatTupleConstructTag,
@@ -392028,7 +392100,7 @@ impl FlatTuple_ca1e {
     }
 }
 
-impl FlatTuple_f99f {
+impl internal_FlatTuple_38d85<IndependentValueType, IndependentHeapType> {
     #[inline]
     pub unsafe fn new_186e(
         tag: FlatTupleConstructTag,

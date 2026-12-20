@@ -19,7 +19,7 @@ impl BytecodeNode {
         if this == other {
             return true;
         } else if Self::bytecode(this) != Self::bytecode(other)
-            || (*Self::source_info(this)).op_ne(*Self::source_info(other))
+            || BytecodeSourceInfo::op_ne(Self::source_info(this), Self::source_info(other))
         {
             return false;
         } else {
@@ -51,22 +51,22 @@ pub struct BytecodeNode {
 
 impl BytecodeNode {
     #[inline(always)]
-    pub unsafe fn new(bytecode: Bytecode, source_info: BytecodeSourceInfo) -> Self {
+    pub unsafe fn new(bytecode: Bytecode, source_info: *mut BytecodeSourceInfo) -> Self {
         Self {
             bytecode_: bytecode,
             operands_: rt::room!([u32; 5]),
             operand_count_: 0,
             operand_scale_: operand_scale::kSingle,
-            source_info_: source_info,
+            source_info_: *source_info,
         }
     }
 
     #[inline(always)]
-    pub unsafe fn ctor(this: *mut Self, bytecode: Bytecode, operand0: u32, source_info: BytecodeSourceInfo) {
+    pub unsafe fn ctor(this: *mut Self, bytecode: Bytecode, operand0: u32, source_info: *mut BytecodeSourceInfo) {
         (*this).bytecode_ = bytecode;
         (*this).operand_count_ = 1;
         (*this).operand_scale_ = operand_scale::kSingle;
-        (*this).source_info_ = source_info;
+        (*this).source_info_ = *source_info;
         Self::SetOperand(this, 0, operand0);
     }
 
@@ -76,12 +76,12 @@ impl BytecodeNode {
         bytecode: Bytecode,
         operand0: u32,
         operand1: u32,
-        source_info: BytecodeSourceInfo,
+        source_info: *mut BytecodeSourceInfo,
     ) {
         (*this).bytecode_ = bytecode;
         (*this).operand_count_ = 2;
         (*this).operand_scale_ = operand_scale::kSingle;
-        (*this).source_info_ = source_info;
+        (*this).source_info_ = *source_info;
         Self::SetOperand(this, 0, operand0);
         Self::SetOperand(this, 1, operand1);
     }
@@ -93,12 +93,12 @@ impl BytecodeNode {
         operand0: u32,
         operand1: u32,
         operand2: u32,
-        source_info: BytecodeSourceInfo,
+        source_info: *mut BytecodeSourceInfo,
     ) {
         (*this).bytecode_ = bytecode;
         (*this).operand_count_ = 3;
         (*this).operand_scale_ = operand_scale::kSingle;
-        (*this).source_info_ = source_info;
+        (*this).source_info_ = *source_info;
         Self::SetOperand(this, 0, operand0);
         Self::SetOperand(this, 1, operand1);
         Self::SetOperand(this, 2, operand2);
@@ -112,12 +112,12 @@ impl BytecodeNode {
         operand1: u32,
         operand2: u32,
         operand3: u32,
-        source_info: BytecodeSourceInfo,
+        source_info: *mut BytecodeSourceInfo,
     ) {
         (*this).bytecode_ = bytecode;
         (*this).operand_count_ = 4;
         (*this).operand_scale_ = operand_scale::kSingle;
-        (*this).source_info_ = source_info;
+        (*this).source_info_ = *source_info;
         Self::SetOperand(this, 0, operand0);
         Self::SetOperand(this, 1, operand1);
         Self::SetOperand(this, 2, operand2);
@@ -125,18 +125,18 @@ impl BytecodeNode {
     }
 
     #[inline(always)]
-    pub unsafe fn Ldar_u32(source_info: BytecodeSourceInfo, operands: u32) -> Self {
-        Self::Create_BytecodeSourceInfo_u32_157::<11, 15>(source_info, operands)
+    pub unsafe fn Ldar_u32(source_info: *mut BytecodeSourceInfo, operands: u32) -> Self {
+        Self::Create_BytecodeSourceInfo_u32_157::<11, 15>(&mut { *source_info }, operands)
     }
 
     #[inline(always)]
-    pub unsafe fn Mov_u32_u32(source_info: BytecodeSourceInfo, operands: u32, operands_3: u32) -> Self {
-        Self::Create_BytecodeSourceInfo_u32_u32_167::<28, 15, 18>(source_info, operands, operands_3)
+    pub unsafe fn Mov_u32_u32(source_info: *mut BytecodeSourceInfo, operands: u32, operands_3: u32) -> Self {
+        Self::Create_BytecodeSourceInfo_u32_u32_167::<28, 15, 18>(&mut { *source_info }, operands, operands_3)
     }
 
     #[inline(always)]
-    pub unsafe fn Star_u32(source_info: BytecodeSourceInfo, operands: u32) -> Self {
-        Self::Create_BytecodeSourceInfo_u32_157::<27, 18>(source_info, operands)
+    pub unsafe fn Star_u32(source_info: *mut BytecodeSourceInfo, operands: u32) -> Self {
+        Self::Create_BytecodeSourceInfo_u32_157::<27, 18>(&mut { *source_info }, operands)
     }
 
     #[inline]
@@ -160,8 +160,8 @@ impl BytecodeNode {
     pub unsafe fn source_info(this: *const Self) -> *const BytecodeSourceInfo { &raw const (*this).source_info_ }
 
     #[inline]
-    pub unsafe fn set_source_info(this: *mut Self, source_info: BytecodeSourceInfo) {
-        (*this).source_info_ = source_info;
+    pub unsafe fn set_source_info(this: *mut Self, source_info: *mut BytecodeSourceInfo) {
+        (*this).source_info_ = *source_info;
     }
 
     #[inline]
@@ -172,7 +172,7 @@ impl BytecodeNode {
         bytecode: Bytecode,
         operand_count: i32,
         operand_scale: OperandScale,
-        source_info: BytecodeSourceInfo,
+        source_info: *mut BytecodeSourceInfo,
         operand0: u32,
         operand1: u32,
         operand2: u32,
@@ -184,7 +184,7 @@ impl BytecodeNode {
             operands_: rt::room!([u32; 5]),
             operand_count_: operand_count,
             operand_scale_: operand_scale,
-            source_info_: source_info,
+            source_info_: *source_info,
         };
         this.operands_[0] = operand0;
         this.operands_[1] = operand1;
@@ -195,18 +195,18 @@ impl BytecodeNode {
     }
 
     #[inline(always)]
-    pub unsafe fn Create<const BYTECODE: u8>(source_info: BytecodeSourceInfo) -> Self {
-        Self::new_i32(BYTECODE, 0, operand_scale::kSingle, source_info, 0, 0, 0, 0, 0)
+    pub unsafe fn Create<const BYTECODE: u8>(source_info: *mut BytecodeSourceInfo) -> Self {
+        Self::new_i32(BYTECODE, 0, operand_scale::kSingle, &mut { *source_info }, 0, 0, 0, 0, 0)
     }
 
     #[inline(always)]
     pub unsafe fn Create_BytecodeSourceInfo_u32_157<const BYTECODE: u8, const OPERAND0_TYPE: u8>(
-        source_info: BytecodeSourceInfo,
+        source_info: *mut BytecodeSourceInfo,
         operand0: u32,
     ) -> Self {
         let mut scale = operand_scale::kSingle;
         scale = scale.max(Self::ScaleForOperand::<OPERAND0_TYPE>(operand0));
-        Self::new_i32(BYTECODE, 1, scale, source_info, operand0, 0, 0, 0, 0)
+        Self::new_i32(BYTECODE, 1, scale, &mut { *source_info }, operand0, 0, 0, 0, 0)
     }
 
     #[inline(always)]
@@ -215,14 +215,14 @@ impl BytecodeNode {
         const OPERAND0_TYPE: u8,
         const OPERAND1_TYPE: u8,
     >(
-        source_info: BytecodeSourceInfo,
+        source_info: *mut BytecodeSourceInfo,
         operand0: u32,
         operand1: u32,
     ) -> Self {
         let mut scale = operand_scale::kSingle;
         scale = scale.max(Self::ScaleForOperand::<OPERAND0_TYPE>(operand0));
         scale = scale.max(Self::ScaleForOperand::<OPERAND1_TYPE>(operand1));
-        Self::new_i32(BYTECODE, 2, scale, source_info, operand0, operand1, 0, 0, 0)
+        Self::new_i32(BYTECODE, 2, scale, &mut { *source_info }, operand0, operand1, 0, 0, 0)
     }
 
     #[inline(always)]
@@ -232,7 +232,7 @@ impl BytecodeNode {
         const OPERAND1_TYPE: u8,
         const OPERAND2_TYPE: u8,
     >(
-        source_info: BytecodeSourceInfo,
+        source_info: *mut BytecodeSourceInfo,
         operand0: u32,
         operand1: u32,
         operand2: u32,
@@ -241,7 +241,7 @@ impl BytecodeNode {
         scale = scale.max(Self::ScaleForOperand::<OPERAND0_TYPE>(operand0));
         scale = scale.max(Self::ScaleForOperand::<OPERAND1_TYPE>(operand1));
         scale = scale.max(Self::ScaleForOperand::<OPERAND2_TYPE>(operand2));
-        Self::new_i32(BYTECODE, 3, scale, source_info, operand0, operand1, operand2, 0, 0)
+        Self::new_i32(BYTECODE, 3, scale, &mut { *source_info }, operand0, operand1, operand2, 0, 0)
     }
 
     #[inline(always)]
@@ -252,7 +252,7 @@ impl BytecodeNode {
         const OPERAND2_TYPE: u8,
         const OPERAND3_TYPE: u8,
     >(
-        source_info: BytecodeSourceInfo,
+        source_info: *mut BytecodeSourceInfo,
         operand0: u32,
         operand1: u32,
         operand2: u32,
@@ -263,7 +263,7 @@ impl BytecodeNode {
         scale = scale.max(Self::ScaleForOperand::<OPERAND1_TYPE>(operand1));
         scale = scale.max(Self::ScaleForOperand::<OPERAND2_TYPE>(operand2));
         scale = scale.max(Self::ScaleForOperand::<OPERAND3_TYPE>(operand3));
-        Self::new_i32(BYTECODE, 4, scale, source_info, operand0, operand1, operand2, operand3, 0)
+        Self::new_i32(BYTECODE, 4, scale, &mut { *source_info }, operand0, operand1, operand2, operand3, 0)
     }
 
     #[inline(always)]
@@ -272,7 +272,7 @@ impl BytecodeNode {
         const OPERAND1_TYPE: u8,
         const OPERAND2_TYPE: u8,
     >(
-        source_info: BytecodeSourceInfo,
+        source_info: *mut BytecodeSourceInfo,
         operand0: u32,
         operand1: u32,
         operand2: u32,
@@ -285,7 +285,7 @@ impl BytecodeNode {
         scale = scale.max(Self::ScaleForOperand::<OPERAND2_TYPE>(operand2));
         scale = scale.max(Self::ScaleForOperand::<15>(operand3));
         scale = scale.max(Self::ScaleForOperand::<9>(operand4));
-        Self::new_i32(BYTECODE, 5, scale, source_info, operand0, operand1, operand2, operand3, operand4)
+        Self::new_i32(BYTECODE, 5, scale, &mut { *source_info }, operand0, operand1, operand2, operand3, operand4)
     }
 
     #[inline(always)]

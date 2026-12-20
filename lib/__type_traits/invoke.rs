@@ -13,7 +13,7 @@ use crate::copies::lib::__ostream::basic_ostream::ostream;
 use crate::lib::__algorithm::all_of::{__all_of_Lambda, __all_of_b2a9_Lambda};
 use crate::lib::__algorithm::comp::{__Cr___less_9257e, __equal_to};
 use crate::lib::__algorithm::find::__find_generic_Lambda;
-use crate::lib::__functional::function::{__Cr_function_3d7ed, __Cr_function_703b7, __Cr_function_8eaa9, __policy_storage};
+use crate::lib::__functional::function::{__Cr_function_3d7ed, __Cr_function_703b7, __Cr_function_8eaa9};
 use crate::lib::__functional::identity::{__identity, identity};
 use crate::lib::__functional::operations::__Cr_equal_to_ba65a;
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
@@ -26,7 +26,7 @@ use crate::lib::__vector::vector::{__Cr_vector_a38e9, vector__ConstructTransacti
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::list::{__Cr_list_f801f, list_tuple_i8};
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::strings::cord::Cord;
 use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_5e5fd, __Cr_tuple_78ba7, __Cr_tuple_ae173};
@@ -114,7 +114,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of
     internal_AggregateOfImpl_5d043, internal_AggregateOfImpl_Init_Lambda_67_36627,
 };
 #[cfg(feature = "unittests")]
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::{Domain, Domain_Flags};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::Domain;
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_impl::{
     ASTNode_NodeCount_Lambda, InGrammarImpl_PatternNode,
@@ -157,11 +157,22 @@ use crate::include::v8_persistent_handle::Global;
 #[cfg(feature = "v8")]
 use crate::lib::__functional::ranges_operations::less;
 #[cfg(feature = "v8")]
+use crate::lib::__memory::unique_ptr::{
+    unique_ptr_Duration, unique_ptr_Instant, unique_ptr_ParsedDate, unique_ptr_ParsedDateTime,
+    unique_ptr_ParsedZonedDateTime, unique_ptr_PlainTime,
+};
+#[cfg(feature = "v8")]
 use crate::lib::__variant::monostate::monostate;
 #[cfg(feature = "v8")]
 use crate::lib::array::__Cr_array_92459;
 #[cfg(feature = "v8")]
 use crate::lib::third_party::abseil_cpp::absl::strings::str_format::FormatRawSink;
+#[cfg(feature = "v8")]
+use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::OwnedRelativeTo::temporal_rs_OwnedRelativeTo;
+#[cfg(feature = "v8")]
+use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::TemporalError::temporal_rs_TemporalError;
+#[cfg(feature = "v8")]
+use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::result;
 #[cfg(feature = "v8")]
 use crate::lib::tuple::{
     tuple_StandardCharacterSet_u32, tuple_i16_Label_ptr, tuple_i16_i16_3642, tuple_i16_i16_const_u8_ptr_i32_u32_u32,
@@ -176,8 +187,7 @@ use crate::lib::tuple::{
 use crate::lib::variant::{
     __alt, __convert_to_bool, __ctor___generic_construct_Lambda, __dtor___destroy_Lambda, __variant___value_visitor,
     __variant_detail___base_0c6d9, __variant_detail___copy_constructor_f4995,
-    __variant_detail___move_constructor_0d429, __variant_detail___traits_3951b, __variant_detail___union_79a2d,
-    __variant_detail___union_8360d, __variant_detail___union_c1de9, __variant_detail___union_d70fb,
+    __variant_detail___move_constructor_0d429, __variant_detail___traits_3951b, __variant_detail___union_d70fb,
     variant_i8_ElementOfImplCorpusType,
 };
 #[cfg(feature = "v8")]
@@ -204,9 +214,7 @@ use crate::src::compiler::backend::instruction_selector_impl::{CaseInfo, SwitchI
 #[cfg(feature = "v8")]
 use crate::src::compiler::backend::register_allocator::{LiveRange, LiveRangeOrdering};
 #[cfg(feature = "v8")]
-use crate::src::compiler::code_assembler::{
-    CodeAssemblerLabel, CodeAssembler_CheckedNode_Object_1, TypedCodeAssemblerVariable,
-};
+use crate::src::compiler::code_assembler::{CodeAssemblerLabel, CodeAssembler_CheckedNode, TypedCodeAssemblerVariable};
 #[cfg(feature = "v8")]
 use crate::src::compiler::heap_refs::MapRef;
 #[cfg(feature = "v8")]
@@ -255,7 +263,7 @@ use crate::src::maglev::maglev_graph_builder::{
     MaglevGraphBuilder_BuildVirtualArgumentsObject_Lambda_14135, MaglevGraphBuilder_TryBuildNamedAccess_Lambda,
     MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_6385,
     MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_6389,
-    MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_6390, Subgraph_MaglevGraphBuilder,
+    MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_6390,
 };
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_graph_optimizer::{MaglevGraphOptimizer, Subgraph_MaglevGraphOptimizer};
@@ -270,10 +278,10 @@ use crate::src::maglev::maglev_known_node_aspects::KnownMapsMerger_RequestedMaps
 use crate::src::maglev::maglev_post_hoc_optimizations_processors::CommonSubexpressionEliminationProcessor_TryCSE_Lambda;
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_reducer::{
-    BranchResult, MaglevReducer_BuildFloat64Sign_Lambda_4546, MaglevReducer_BuildFloat64Sign_Lambda_call_Lambda_4553,
-    MaglevReducer_BuildFloat64Sign_Lambda_call_Lambda_4556, MaglevReducer_BuildInt32Sign_Lambda_4527,
-    MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4534, MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4535,
-    MaglevReducer_FlushNodesToBlock_Lambda, MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    BranchResult, MaglevReducer_BranchBuilder, MaglevReducer_BuildFloat64Sign_Lambda_4546,
+    MaglevReducer_BuildFloat64Sign_Lambda_call_Lambda_4553, MaglevReducer_BuildFloat64Sign_Lambda_call_Lambda_4556,
+    MaglevReducer_BuildInt32Sign_Lambda_4527, MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4534,
+    MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4535, MaglevReducer_FlushNodesToBlock_Lambda,
     MaglevReducer_TryFoldTestUndetectable_Lambda, MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1383,
     MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1379,
     MaglevReducer_TryReduceMapIteratorCreation_Lambda, MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6768,
@@ -301,7 +309,7 @@ use crate::src::objects::smi::Smi;
 #[cfg(feature = "v8")]
 use crate::src::objects::string::String_;
 #[cfg(feature = "v8")]
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 #[cfg(feature = "v8")]
 use crate::src::objects::union::JSAny;
 #[cfg(feature = "v8")]
@@ -354,10 +362,10 @@ use crate::third_party::inspector_protocol::crdtp::json::JSONEncoder_HandleStrin
 #[cfg(feature = "redline")]
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_T_88_853d9<T: Copy>(
-    __args: *mut Selector_PickRelated_Lambda<T, *mut T>,
+    __args: *mut Selector_PickRelated_Lambda<T>,
     __args_2: *const T,
 ) -> bool {
-    Selector_PickRelated_Lambda::<T, *mut T>::call(__args, __args_2)
+    <Selector_PickRelated_Lambda<T>>::call(__args, __args_2)
 }
 
 #[cfg(feature = "redline")]
@@ -840,7 +848,7 @@ pub unsafe fn __invoke_Lambda_ref_TNode_Context_ref_TNode_HeapObject_r<const N: 
     __args: *mut UnaryOpAssemblerImpl_IncrementOrDecrement_Lambda_254<N>,
     __args_2: TNode<Context>,
     __args_3: TNode<HeapObject>,
-) -> CodeAssembler_CheckedNode_Object_1 {
+) -> CodeAssembler_CheckedNode<Object, true> {
     UnaryOpAssemblerImpl_IncrementOrDecrement_Lambda_254::<N>::call(__args, __args_2, __args_3)
 }
 
@@ -980,7 +988,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_MapRef_ref_88_360c7<T: Copy>(
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __invoke_Lambda_ref_i8_ptr_ref_88<T: Copy>(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     __args: *mut GetKeywordValuesFromLocale_Lambda<T>,
     __args_2: *const i8,
 ) {
@@ -1916,21 +1924,21 @@ pub unsafe fn __invoke_Lambda(__args: *mut BadStatusOrAccess_InitWhat_Lambda) {
 pub unsafe fn __invoke_Lambda_ref_InGrammarImpl_PatternNode_ref_Domain<T: Copy, U: Copy>(
     ret: *mut tuple_ASTNode_CopyableAny_CopyableAny,
     __args: *mut internal_AggregateOfImpl_Init_Lambda_67_36627<
-        __Cr_tuple_5e5fd<string, Flags<i32, i32>, __Cr_vector_a38e9<T, allocator<T>>, U>,
+        __Cr_tuple_5e5fd<basic_string<i8>, Flags<i32>, __Cr_vector_a38e9<T, allocator<T>>, U>,
         0,
         InGrammarImpl_PatternNode,
-        Domain_Flags,
+        Domain<Flags<i32>>,
         Domain<__Cr_vector_a38e9<T, allocator<T>>>,
     >,
     __args_2: *mut InGrammarImpl_PatternNode,
-    __args_3: *mut Domain_Flags,
+    __args_3: *mut Domain<Flags<i32>>,
     __args_4: *mut Domain<__Cr_vector_a38e9<T, allocator<T>>>,
 ) {
     internal_AggregateOfImpl_Init_Lambda_67_36627::<
-        __Cr_tuple_5e5fd<string, Flags<i32, i32>, __Cr_vector_a38e9<T, allocator<T>>, U>,
+        __Cr_tuple_5e5fd<basic_string<i8>, Flags<i32>, __Cr_vector_a38e9<T, allocator<T>>, U>,
         0,
         InGrammarImpl_PatternNode,
-        Domain_Flags,
+        Domain<Flags<i32>>,
         Domain<__Cr_vector_a38e9<T, allocator<T>>>,
     >::call(ret, __args, __args_2, __args_3, __args_4);
 }
@@ -1984,13 +1992,16 @@ pub unsafe fn __invoke_Lambda_ref_T_T_i32_ref_bool_ref_88<T: Copy, U: Copy, V: C
 pub unsafe fn __invoke_Lambda_ref_string_ref_Flags_ref_T_88<T: Copy, U: Copy, V: Copy>(
     __args: *mut FixtureDriver_Test_Lambda_267<
         T,
-        __Cr_tuple_5e5fd<string, Flags<i32, i32>, __Cr_vector_a38e9<U, allocator<U>>, V>,
+        __Cr_tuple_5e5fd<basic_string<i8>, Flags<i32>, __Cr_vector_a38e9<U, allocator<U>>, V>,
     >,
-    __args_2: *mut string,
-    __args_3: *mut Flags<i32, i32>,
+    __args_2: *mut basic_string<i8>,
+    __args_3: *mut Flags<i32>,
     __args_4: *mut __Cr_vector_a38e9<U, allocator<U>>,
 ) {
-    FixtureDriver_Test_Lambda_267::<T, __Cr_tuple_5e5fd<string, Flags<i32, i32>, __Cr_vector_a38e9<U, allocator<U>>, V>>::call_string_ref(__args, __args_2, __args_3, __args_4);
+    FixtureDriver_Test_Lambda_267::<
+        T,
+        __Cr_tuple_5e5fd<basic_string<i8>, Flags<i32>, __Cr_vector_a38e9<U, allocator<U>>, V>,
+    >::call_string_ref(__args, __args_2, __args_3, __args_4);
 }
 
 #[cfg(feature = "unittests")]
@@ -2278,10 +2289,10 @@ pub unsafe fn __invoke_Lambda_ref_pair_fn_void_ptr_ref_88<T: Copy>(
 
 #[inline]
 pub unsafe fn __invoke_Lambda_ref_string_ref_88<const N: usize>(
-    __args: *mut __find_generic_Lambda<*mut string, [i8; N]>,
-    __args_2: *mut string,
+    __args: *mut __find_generic_Lambda<*mut basic_string<i8>, [i8; N]>,
+    __args_2: *mut basic_string<i8>,
 ) -> bool {
-    __find_generic_Lambda::<*mut string, [i8; N]>::call_string_ref_const_55(__args, __args_2)
+    __find_generic_Lambda::<*mut basic_string<i8>, [i8; N]>::call_string_ref_const_55(__args, __args_2)
 }
 
 #[cfg(feature = "v8")]
@@ -2347,7 +2358,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_T_88_ebe9f<T: Copy, const N: usize, U: Co
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_T_88_500c7<T: Copy, const N: usize>(
     __args: *mut __dtor___destroy_Lambda<T>,
-    __args_2: *mut __alt<N, string>,
+    __args_2: *mut __alt<N, basic_string<i8>>,
 ) {
     __dtor___destroy_Lambda::<T>::__variant_detail_call_T_const_797_b96f9::<N>(__args, __args_2);
 }
@@ -2378,24 +2389,7 @@ pub unsafe fn __invoke_Lambda_ref___alt_0_ElementOfImplCorpusType_ref_<T: Copy, 
             list_ff33,
             list_tuple_i8,
             __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_d70fb<
-                0,
-                list_ff33,
-                list_tuple_i8,
-                __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_c1de9<
-                    1,
-                    list_ff33,
-                    list_tuple_i8,
-                    __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_8360d<
-                        2,
-                        list_tuple_i8,
-                        __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                    >,
-                >,
-            >,
+            __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
         >,
     >,
     __args_2: __alt<0, ElementOfImplCorpusType>,
@@ -2414,24 +2408,7 @@ pub unsafe fn __invoke_Lambda_ref___alt_0_ElementOfImplCorpusType_ref_<T: Copy, 
             list_ff33,
             list_tuple_i8,
             __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_d70fb<
-                0,
-                list_ff33,
-                list_tuple_i8,
-                __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_c1de9<
-                    1,
-                    list_ff33,
-                    list_tuple_i8,
-                    __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_8360d<
-                        2,
-                        list_tuple_i8,
-                        __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                    >,
-                >,
-            >,
+            __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
         >,
     >::call___alt_0_ElementOfImplCorpusType_ref(__args, __args_2);
 }
@@ -2477,24 +2454,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref___alt_1_82e1_ref_88_6d07b<T: Copy>(
                 list_ff33,
                 list_tuple_i8,
                 __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_d70fb<
-                    0,
-                    list_ff33,
-                    list_tuple_i8,
-                    __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_c1de9<
-                        1,
-                        list_ff33,
-                        list_tuple_i8,
-                        __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_8360d<
-                            2,
-                            list_tuple_i8,
-                            __Cr_vector_a38e9<T, allocator<T>>,
-                            __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                        >,
-                    >,
-                >,
+                __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
             >,
         >,
         __variant_detail___base_0c6d9<
@@ -2503,24 +2463,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref___alt_1_82e1_ref_88_6d07b<T: Copy>(
             list_ff33,
             list_tuple_i8,
             __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_d70fb<
-                0,
-                list_ff33,
-                list_tuple_i8,
-                __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_c1de9<
-                    1,
-                    list_ff33,
-                    list_tuple_i8,
-                    __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_8360d<
-                        2,
-                        list_tuple_i8,
-                        __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                    >,
-                >,
-            >,
+            __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
         >,
     >,
     __args_2: *const __alt<1, list_ff33>,
@@ -2545,24 +2488,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref___alt_1_82e1_ref_88_6d07b<T: Copy>(
                 list_ff33,
                 list_tuple_i8,
                 __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_d70fb<
-                    0,
-                    list_ff33,
-                    list_tuple_i8,
-                    __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_c1de9<
-                        1,
-                        list_ff33,
-                        list_tuple_i8,
-                        __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_8360d<
-                            2,
-                            list_tuple_i8,
-                            __Cr_vector_a38e9<T, allocator<T>>,
-                            __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                        >,
-                    >,
-                >,
+                __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
             >,
         >,
         __variant_detail___base_0c6d9<
@@ -2571,24 +2497,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref___alt_1_82e1_ref_88_6d07b<T: Copy>(
             list_ff33,
             list_tuple_i8,
             __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_d70fb<
-                0,
-                list_ff33,
-                list_tuple_i8,
-                __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_c1de9<
-                    1,
-                    list_ff33,
-                    list_tuple_i8,
-                    __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_8360d<
-                        2,
-                        list_tuple_i8,
-                        __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                    >,
-                >,
-            >,
+            __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
         >,
     >::__variant_detail_call___alt_1_82e1_ref_const_834_11817(__args, __args_2);
 }
@@ -2634,24 +2543,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref___alt_2_list_tuple_i8_ref_88_b85b9<T: Cop
                 list_ff33,
                 list_tuple_i8,
                 __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_d70fb<
-                    0,
-                    list_ff33,
-                    list_tuple_i8,
-                    __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_c1de9<
-                        1,
-                        list_ff33,
-                        list_tuple_i8,
-                        __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_8360d<
-                            2,
-                            list_tuple_i8,
-                            __Cr_vector_a38e9<T, allocator<T>>,
-                            __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                        >,
-                    >,
-                >,
+                __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
             >,
         >,
         __variant_detail___base_0c6d9<
@@ -2660,24 +2552,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref___alt_2_list_tuple_i8_ref_88_b85b9<T: Cop
             list_ff33,
             list_tuple_i8,
             __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_d70fb<
-                0,
-                list_ff33,
-                list_tuple_i8,
-                __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_c1de9<
-                    1,
-                    list_ff33,
-                    list_tuple_i8,
-                    __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_8360d<
-                        2,
-                        list_tuple_i8,
-                        __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                    >,
-                >,
-            >,
+            __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
         >,
     >,
     __args_2: *const __alt<2, list_tuple_i8>,
@@ -2702,24 +2577,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref___alt_2_list_tuple_i8_ref_88_b85b9<T: Cop
                 list_ff33,
                 list_tuple_i8,
                 __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_d70fb<
-                    0,
-                    list_ff33,
-                    list_tuple_i8,
-                    __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_c1de9<
-                        1,
-                        list_ff33,
-                        list_tuple_i8,
-                        __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_8360d<
-                            2,
-                            list_tuple_i8,
-                            __Cr_vector_a38e9<T, allocator<T>>,
-                            __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                        >,
-                    >,
-                >,
+                __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
             >,
         >,
         __variant_detail___base_0c6d9<
@@ -2728,24 +2586,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref___alt_2_list_tuple_i8_ref_88_b85b9<T: Cop
             list_ff33,
             list_tuple_i8,
             __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_d70fb<
-                0,
-                list_ff33,
-                list_tuple_i8,
-                __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_c1de9<
-                    1,
-                    list_ff33,
-                    list_tuple_i8,
-                    __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_8360d<
-                        2,
-                        list_tuple_i8,
-                        __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                    >,
-                >,
-            >,
+            __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
         >,
     >::__variant_detail_call___alt_2_list_tuple_i8_ref_const_834_3089f(__args, __args_2);
 }
@@ -2773,24 +2614,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_T_88_88903<T: Copy>(
                 list_ff33,
                 list_tuple_i8,
                 __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_d70fb<
-                    0,
-                    list_ff33,
-                    list_tuple_i8,
-                    __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_c1de9<
-                        1,
-                        list_ff33,
-                        list_tuple_i8,
-                        __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_8360d<
-                            2,
-                            list_tuple_i8,
-                            __Cr_vector_a38e9<T, allocator<T>>,
-                            __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                        >,
-                    >,
-                >,
+                __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
             >,
         >,
         __variant_detail___base_0c6d9<
@@ -2799,24 +2623,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_T_88_88903<T: Copy>(
             list_ff33,
             list_tuple_i8,
             __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_d70fb<
-                0,
-                list_ff33,
-                list_tuple_i8,
-                __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_c1de9<
-                    1,
-                    list_ff33,
-                    list_tuple_i8,
-                    __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_8360d<
-                        2,
-                        list_tuple_i8,
-                        __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                    >,
-                >,
-            >,
+            __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
         >,
     >,
     __args_2: *const __alt<3, __Cr_vector_a38e9<T, allocator<T>>>,
@@ -2843,24 +2650,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_T_88_88903<T: Copy>(
                 list_ff33,
                 list_tuple_i8,
                 __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_d70fb<
-                    0,
-                    list_ff33,
-                    list_tuple_i8,
-                    __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_c1de9<
-                        1,
-                        list_ff33,
-                        list_tuple_i8,
-                        __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_8360d<
-                            2,
-                            list_tuple_i8,
-                            __Cr_vector_a38e9<T, allocator<T>>,
-                            __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                        >,
-                    >,
-                >,
+                __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
             >,
         >,
         __variant_detail___base_0c6d9<
@@ -2869,24 +2659,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_T_88_88903<T: Copy>(
             list_ff33,
             list_tuple_i8,
             __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_d70fb<
-                0,
-                list_ff33,
-                list_tuple_i8,
-                __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_c1de9<
-                    1,
-                    list_ff33,
-                    list_tuple_i8,
-                    __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_8360d<
-                        2,
-                        list_tuple_i8,
-                        __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                    >,
-                >,
-            >,
+            __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
         >,
     >::__variant_detail_call_T_const_834_88033(__args, __args_2);
 }
@@ -2914,24 +2687,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref___alt_1_82e1_ref_88_11227<T: Copy>(
                 list_ff33,
                 list_tuple_i8,
                 __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_d70fb<
-                    0,
-                    list_ff33,
-                    list_tuple_i8,
-                    __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_c1de9<
-                        1,
-                        list_ff33,
-                        list_tuple_i8,
-                        __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_8360d<
-                            2,
-                            list_tuple_i8,
-                            __Cr_vector_a38e9<T, allocator<T>>,
-                            __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                        >,
-                    >,
-                >,
+                __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
             >,
         >,
         __variant_detail___base_0c6d9<
@@ -2940,24 +2696,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref___alt_1_82e1_ref_88_11227<T: Copy>(
             list_ff33,
             list_tuple_i8,
             __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_d70fb<
-                0,
-                list_ff33,
-                list_tuple_i8,
-                __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_c1de9<
-                    1,
-                    list_ff33,
-                    list_tuple_i8,
-                    __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_8360d<
-                        2,
-                        list_tuple_i8,
-                        __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                    >,
-                >,
-            >,
+            __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
         >,
     >,
     __args_2: *mut __alt<1, list_ff33>,
@@ -2982,24 +2721,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref___alt_1_82e1_ref_88_11227<T: Copy>(
                 list_ff33,
                 list_tuple_i8,
                 __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_d70fb<
-                    0,
-                    list_ff33,
-                    list_tuple_i8,
-                    __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_c1de9<
-                        1,
-                        list_ff33,
-                        list_tuple_i8,
-                        __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_8360d<
-                            2,
-                            list_tuple_i8,
-                            __Cr_vector_a38e9<T, allocator<T>>,
-                            __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                        >,
-                    >,
-                >,
+                __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
             >,
         >,
         __variant_detail___base_0c6d9<
@@ -3008,24 +2730,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref___alt_1_82e1_ref_88_11227<T: Copy>(
             list_ff33,
             list_tuple_i8,
             __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_d70fb<
-                0,
-                list_ff33,
-                list_tuple_i8,
-                __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_c1de9<
-                    1,
-                    list_ff33,
-                    list_tuple_i8,
-                    __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_8360d<
-                        2,
-                        list_tuple_i8,
-                        __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                    >,
-                >,
-            >,
+            __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
         >,
     >::__variant_detail_call___alt_1_82e1_ref_const_834_d3b5f(__args, __args_2);
 }
@@ -3053,24 +2758,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref___alt_2_list_tuple_i8_ref_88_9992b<T: Cop
                 list_ff33,
                 list_tuple_i8,
                 __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_d70fb<
-                    0,
-                    list_ff33,
-                    list_tuple_i8,
-                    __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_c1de9<
-                        1,
-                        list_ff33,
-                        list_tuple_i8,
-                        __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_8360d<
-                            2,
-                            list_tuple_i8,
-                            __Cr_vector_a38e9<T, allocator<T>>,
-                            __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                        >,
-                    >,
-                >,
+                __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
             >,
         >,
         __variant_detail___base_0c6d9<
@@ -3079,24 +2767,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref___alt_2_list_tuple_i8_ref_88_9992b<T: Cop
             list_ff33,
             list_tuple_i8,
             __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_d70fb<
-                0,
-                list_ff33,
-                list_tuple_i8,
-                __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_c1de9<
-                    1,
-                    list_ff33,
-                    list_tuple_i8,
-                    __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_8360d<
-                        2,
-                        list_tuple_i8,
-                        __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                    >,
-                >,
-            >,
+            __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
         >,
     >,
     __args_2: *mut __alt<2, list_tuple_i8>,
@@ -3121,24 +2792,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref___alt_2_list_tuple_i8_ref_88_9992b<T: Cop
                 list_ff33,
                 list_tuple_i8,
                 __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_d70fb<
-                    0,
-                    list_ff33,
-                    list_tuple_i8,
-                    __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_c1de9<
-                        1,
-                        list_ff33,
-                        list_tuple_i8,
-                        __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_8360d<
-                            2,
-                            list_tuple_i8,
-                            __Cr_vector_a38e9<T, allocator<T>>,
-                            __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                        >,
-                    >,
-                >,
+                __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
             >,
         >,
         __variant_detail___base_0c6d9<
@@ -3147,24 +2801,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref___alt_2_list_tuple_i8_ref_88_9992b<T: Cop
             list_ff33,
             list_tuple_i8,
             __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_d70fb<
-                0,
-                list_ff33,
-                list_tuple_i8,
-                __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_c1de9<
-                    1,
-                    list_ff33,
-                    list_tuple_i8,
-                    __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_8360d<
-                        2,
-                        list_tuple_i8,
-                        __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                    >,
-                >,
-            >,
+            __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
         >,
     >::__variant_detail_call___alt_2_list_tuple_i8_ref_const_834_c9b4d(__args, __args_2);
 }
@@ -3192,24 +2829,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_T_88_f43e9<T: Copy>(
                 list_ff33,
                 list_tuple_i8,
                 __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_d70fb<
-                    0,
-                    list_ff33,
-                    list_tuple_i8,
-                    __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_c1de9<
-                        1,
-                        list_ff33,
-                        list_tuple_i8,
-                        __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_8360d<
-                            2,
-                            list_tuple_i8,
-                            __Cr_vector_a38e9<T, allocator<T>>,
-                            __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                        >,
-                    >,
-                >,
+                __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
             >,
         >,
         __variant_detail___base_0c6d9<
@@ -3218,24 +2838,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_T_88_f43e9<T: Copy>(
             list_ff33,
             list_tuple_i8,
             __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_d70fb<
-                0,
-                list_ff33,
-                list_tuple_i8,
-                __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_c1de9<
-                    1,
-                    list_ff33,
-                    list_tuple_i8,
-                    __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_8360d<
-                        2,
-                        list_tuple_i8,
-                        __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                    >,
-                >,
-            >,
+            __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
         >,
     >,
     __args_2: *mut __alt<3, __Cr_vector_a38e9<T, allocator<T>>>,
@@ -3260,24 +2863,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_T_88_f43e9<T: Copy>(
                 list_ff33,
                 list_tuple_i8,
                 __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_d70fb<
-                    0,
-                    list_ff33,
-                    list_tuple_i8,
-                    __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_c1de9<
-                        1,
-                        list_ff33,
-                        list_tuple_i8,
-                        __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_8360d<
-                            2,
-                            list_tuple_i8,
-                            __Cr_vector_a38e9<T, allocator<T>>,
-                            __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                        >,
-                    >,
-                >,
+                __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
             >,
         >,
         __variant_detail___base_0c6d9<
@@ -3286,24 +2872,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_T_88_f43e9<T: Copy>(
             list_ff33,
             list_tuple_i8,
             __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_d70fb<
-                0,
-                list_ff33,
-                list_tuple_i8,
-                __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_c1de9<
-                    1,
-                    list_ff33,
-                    list_tuple_i8,
-                    __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_8360d<
-                        2,
-                        list_tuple_i8,
-                        __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                    >,
-                >,
-            >,
+            __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
         >,
     >::__variant_detail_call_T_const_834_7633b(__args, __args_2);
 }
@@ -3311,30 +2880,28 @@ pub unsafe fn __Cr___invoke_Lambda_ref_T_88_f43e9<T: Copy>(
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __Cr___invoke_T_usize_ref_88_0e48f<T: Copy>(
-    __args: *mut HashKey<HashEq_Hash<*const T>, *const T, true, 0, *const T>,
+    __args: *mut HashKey<HashEq_Hash<*const T>, *const T, true, 0>,
     __args_2: usize,
 ) -> usize {
-    HashKey::<HashEq_Hash<*const T>, *const T, true, 0, *const T>::container_internal_call_usize_const_0187f(
-        __args, __args_2,
-    )
+    <HashKey<HashEq_Hash<*const T>, *const T, true, 0>>::container_internal_call_usize_const_0187f(__args, __args_2)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __Cr___invoke_T_usize_ref_88_1a151<T: Copy, U: Copy>(
-    __args: *mut HashKey<HashEq_Hash<T>, *mut U, true, 0, *mut U>,
+    __args: *mut HashKey<HashEq_Hash<T>, *mut U, true, 0>,
     __args_2: usize,
 ) -> usize {
-    HashKey::<HashEq_Hash<T>, *mut U, true, 0, *mut U>::container_internal_call_usize_const_0d767(__args, __args_2)
+    <HashKey<HashEq_Hash<T>, *mut U, true, 0>>::container_internal_call_usize_const_0d767(__args, __args_2)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __Cr___invoke_T_usize_ref_88_520a1<T: Copy, U: Copy>(
-    __args: *mut HashKey<HashEq_Hash<*mut T>, *mut U, true, 0, *mut U>,
+    __args: *mut HashKey<HashEq_Hash<*mut T>, *mut U, true, 0>,
     __args_2: usize,
 ) -> usize {
-    HashKey::<HashEq_Hash<*mut T>, *mut U, true, 0, *mut U>::container_internal_call_usize_const_e73c3(__args, __args_2)
+    <HashKey<HashEq_Hash<*mut T>, *mut U, true, 0>>::container_internal_call_usize_const_e73c3(__args, __args_2)
 }
 
 #[cfg(feature = "unittests")]
@@ -3361,31 +2928,21 @@ pub unsafe fn __Cr___invoke_T_usize_ref_88_99105<T: Copy>(
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __Cr___invoke_T_usize_ref_88_4b34d<T: Copy>(
-    __args: *mut HashKey<Hash<V<T>>, V<T>, true, 0, V<T>>,
+    __args: *mut HashKey<Hash<V<T>>, V<T>, true, 0>,
     __args_2: usize,
 ) -> usize {
-    HashKey::<Hash<V<T>>, V<T>, true, 0, V<T>>::container_internal_call_usize_const_8c05b(__args, __args_2)
+    <HashKey<Hash<V<T>>, V<T>, true, 0>>::container_internal_call_usize_const_8c05b(__args, __args_2)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __Cr___invoke_T_usize_ref_88_605ed<T: Copy>(
-    __args: *mut HashKey<
-        Object_Hasher,
-        internal_Tagged_c3d49<T, Tagged_HeapObject>,
-        false,
-        8,
-        internal_Tagged_c3d49<T, Tagged_HeapObject>,
-    >,
+    __args: *mut HashKey<Object_Hasher, internal_Tagged_c3d49<T>, false, 8>,
     __args_2: usize,
 ) -> usize {
-    HashKey::<
-        Object_Hasher,
-        internal_Tagged_c3d49<T, Tagged_HeapObject>,
-        false,
-        8,
-        internal_Tagged_c3d49<T, Tagged_HeapObject>,
-    >::container_internal_call_usize_const_51e7b(__args, __args_2)
+    <HashKey<Object_Hasher, internal_Tagged_c3d49<T>, false, 8>>::container_internal_call_usize_const_51e7b(
+        __args, __args_2,
+    )
 }
 
 #[inline]
@@ -3414,7 +2971,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_88_0a249<T: Copy>(
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_BranchBuilder_ref_88_ad021<const N: u8>(
     __args: *const MaglevGraphBuilder_BuildVirtualArgumentsObject_Lambda_14129<N>,
-    __args_2: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    __args_2: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     MaglevGraphBuilder_BuildVirtualArgumentsObject_Lambda_14129::<N>::call(__args, __args_2)
 }
@@ -3447,7 +3004,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_88_10663<T: Copy>(
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_BranchBuilder_ref_88_4f4d3<T: Copy>(
     __args: *const MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_6385<*mut T>,
-    __args_2: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    __args_2: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_6385::<*mut T>::call(__args, __args_2)
 }
@@ -3471,17 +3028,9 @@ pub unsafe fn __Cr___invoke_Lambda_ref_88_a9de5<T: Copy>(
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_88_0827f<T: Copy>(
-    __args: *const maglev_MaglevReducer_TryWithArrayIterationArgs_Lambda_call_Lambda_1122_81c59<
-        MaglevGraphBuilder,
-        T,
-        Subgraph_MaglevGraphBuilder,
-    >,
+    __args: *const maglev_MaglevReducer_TryWithArrayIterationArgs_Lambda_call_Lambda_1122_81c59<MaglevGraphBuilder, T>,
 ) -> ReduceResult {
-    maglev_MaglevReducer_TryWithArrayIterationArgs_Lambda_call_Lambda_1122_81c59::<
-        MaglevGraphBuilder,
-        T,
-        Subgraph_MaglevGraphBuilder,
-    >::maglev_call_const_d2919(__args)
+    <maglev_MaglevReducer_TryWithArrayIterationArgs_Lambda_call_Lambda_1122_81c59<MaglevGraphBuilder, T>>::maglev_call_const_d2919(__args)
 }
 
 #[cfg(feature = "v8")]
@@ -3916,11 +3465,8 @@ pub unsafe fn __invoke_fn_ref_FormattedStringPart_i8_array_ref_Formatt<
 }
 
 #[inline]
-pub unsafe fn __invoke_function_fn_ref<T: Copy>(
-    ret: *mut T,
-    __args: *mut __Cr_function_703b7<*mut T, *const __policy_storage>,
-) {
-    __Cr_function_703b7::<*mut T, *const __policy_storage>::__Cr_call_const_05d61(ret, __args);
+pub unsafe fn __invoke_function_fn_ref<T: Copy>(ret: *mut T, __args: *mut __Cr_function_703b7<*mut T>) {
+    <__Cr_function_703b7<*mut T>>::__Cr_call_const_05d61(ret, __args);
 }
 
 #[inline]
@@ -4170,13 +3716,41 @@ pub struct __invoke_void_return_wrapper<_Ret> {
 }
 
 #[cfg(feature = "v8")]
+pub type __invoke_void_return_wrapper_8360 =
+    __invoke_void_return_wrapper<result<unique_ptr_Duration, temporal_rs_TemporalError>>;
+
+#[cfg(feature = "v8")]
+pub type __invoke_void_return_wrapper_6dfc =
+    __invoke_void_return_wrapper<result<unique_ptr_Instant, temporal_rs_TemporalError>>;
+
+#[cfg(feature = "v8")]
+pub type __invoke_void_return_wrapper_b309 =
+    __invoke_void_return_wrapper<result<unique_ptr_ParsedDate, temporal_rs_TemporalError>>;
+
+#[cfg(feature = "v8")]
+pub type __invoke_void_return_wrapper_ca8b =
+    __invoke_void_return_wrapper<result<unique_ptr_ParsedDateTime, temporal_rs_TemporalError>>;
+
+#[cfg(feature = "v8")]
+pub type __invoke_void_return_wrapper_db5c =
+    __invoke_void_return_wrapper<result<unique_ptr_ParsedZonedDateTime, temporal_rs_TemporalError>>;
+
+#[cfg(feature = "v8")]
+pub type __invoke_void_return_wrapper_2ce7 =
+    __invoke_void_return_wrapper<result<unique_ptr_PlainTime, temporal_rs_TemporalError>>;
+
+#[cfg(feature = "v8")]
+pub type __invoke_void_return_wrapper_852d =
+    __invoke_void_return_wrapper<result<temporal_rs_OwnedRelativeTo, temporal_rs_TemporalError>>;
+
+#[cfg(feature = "v8")]
 pub type __invoke_void_return_wrapper_V_Word32_0 = __invoke_void_return_wrapper<V<WordWithBits<32>>>;
 
 impl __invoke_void_return_wrapper<bool> {
     #[cfg(feature = "redline")]
     #[inline]
     pub unsafe fn __call_Lambda_ref_T_341<T: Copy>(
-        __args: *mut Selector_PickRelated_Lambda<T, *mut T>,
+        __args: *mut Selector_PickRelated_Lambda<T>,
         __args_2: *const T,
     ) -> bool {
         __Cr___invoke_Lambda_ref_T_88_853d9::<T>(__args, __args_2)
@@ -4248,11 +3822,11 @@ impl<_Ret: Copy> __invoke_void_return_wrapper<_Ret> {
     }
 }
 
-impl __invoke_void_return_wrapper<string> {
+impl __invoke_void_return_wrapper<basic_string<i8>> {
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn __call_i8_ptr_ref<T: Copy>(
-        ret: *mut string,
+        ret: *mut basic_string<i8>,
         __args: *mut GetKeywordValuesFromLocale_Lambda<T>,
         __args_2: *const i8,
     ) {
@@ -4313,7 +3887,7 @@ impl __invoke_void_return_wrapper<TNode<HeapObject>> {
         __args_2: TNode<Context>,
         __args_3: TNode<HeapObject>,
     ) -> TNode<HeapObject> {
-        CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
             &mut __invoke_Lambda_ref_TNode_Context_ref_TNode_HeapObject_r::<N>(__args, __args_2, __args_3),
         )
     }
@@ -4524,7 +4098,7 @@ impl __invoke_void_return_wrapper_void_1 {
 #[cfg(feature = "redline")]
 #[inline]
 pub unsafe fn __invoke_r_Lambda_ref_T_355<T: Copy>(
-    __args: *mut Selector_PickRelated_Lambda<T, *mut T>,
+    __args: *mut Selector_PickRelated_Lambda<T>,
     __args_2: *const T,
 ) -> bool {
     __invoke_void_return_wrapper::<bool>::__call_Lambda_ref_T_341::<T>(__args, __args_2)
@@ -4590,11 +4164,11 @@ pub unsafe fn __invoke_r_fn_ref_T_T_355<_Args1: Copy, _Args2: Copy, _Ret: Copy>(
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __invoke_r_i8_ptr_ref<T: Copy>(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     __args: *mut GetKeywordValuesFromLocale_Lambda<T>,
     __args_2: *const i8,
 ) {
-    __invoke_void_return_wrapper::<string>::__call_i8_ptr_ref::<T>(ret, __args, __args_2);
+    __invoke_void_return_wrapper::<basic_string<i8>>::__call_i8_ptr_ref::<T>(ret, __args, __args_2);
 }
 
 #[cfg(feature = "unittests")]

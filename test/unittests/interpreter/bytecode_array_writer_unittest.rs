@@ -9,7 +9,7 @@ use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_a97d_ba97d, make_unique_T_712, unique_ptr_4134, unique_ptr_7c90, unique_ptr_96b3,
     unique_ptr_DeathTest, unique_ptr_fb1d,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::opaque::HeapObjectSizeTag;
 use crate::src::base::logging::{
     CmpEQImpl_bool_bool, CmpEQImpl_usize_usize, V8_Fatal, base_CmpEQImpl_T_T_424_16181, base_CmpEQImpl_T_T_424_52daf,
@@ -41,8 +41,7 @@ use crate::src::objects::smi::Smi;
 use crate::src::zone::zone_containers::ZoneVector;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_BytecodeArrayWriterUnittest;
 use crate::test_::unittests::test_utils::{
-    TestWithIsolateAndZone, WithDefaultPlatformMixin, WithInternalIsolateMixin, WithIsolateMixin_TestWithPlatform,
-    WithIsolateScopeMixin,
+    TestWithIsolate, WithDefaultPlatformMixin, WithInternalIsolateMixin, WithZoneMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -64,7 +63,7 @@ use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeArrayWriterUnittest {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
     pub constant_array_builder_: ConstantArrayBuilder,
     pub bytecode_array_writer_: BytecodeArrayWriter,
 }
@@ -100,15 +99,21 @@ pub static BytecodeArrayWriterUnittest_VTABLE: rt::Const<(rt::VTable<BytecodeArr
 impl BytecodeArrayWriterUnittest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) = &raw const BytecodeArrayWriterUnittest_VTABLE.0.0.slots as *const rt::Table;
         ConstantArrayBuilder::ctor(
             &raw mut (*this).constant_array_builder_,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
         );
         BytecodeArrayWriter::ctor(
             &raw mut (*this).bytecode_array_writer_,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             &raw mut (*this).constant_array_builder_,
             SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS,
         );
@@ -118,7 +123,9 @@ impl BytecodeArrayWriterUnittest {
     pub unsafe fn dtor(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const BytecodeArrayWriterUnittest_VTABLE.0.0.slots as *const rt::Table;
         ConstantArrayBuilder::dtor(&raw mut (*this).constant_array_builder_);
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 
     #[inline]
@@ -134,8 +141,8 @@ impl BytecodeArrayWriterUnittest {
         &raw mut (*this).constant_array_builder_
     }
 
-    pub unsafe fn Write(this: *mut Self, bytecode: Bytecode, info: BytecodeSourceInfo) {
-        let mut node = BytecodeNode::new(bytecode, info);
+    pub unsafe fn Write(this: *mut Self, bytecode: Bytecode, info: *mut BytecodeSourceInfo) {
+        let mut node = BytecodeNode::new(bytecode, &mut { *info });
         BytecodeArrayWriter::Write(Self::writer(this), &raw mut node);
     }
 
@@ -143,10 +150,10 @@ impl BytecodeArrayWriterUnittest {
         this: *mut Self,
         bytecode: Bytecode,
         operand0: u32,
-        info: BytecodeSourceInfo,
+        info: *mut BytecodeSourceInfo,
     ) {
         rt::local!(node, BytecodeNode);
-        BytecodeNode::ctor(node, bytecode, operand0, info);
+        BytecodeNode::ctor(node, bytecode, operand0, &mut { *info });
         BytecodeArrayWriter::Write(Self::writer(this), node);
     }
 
@@ -155,10 +162,10 @@ impl BytecodeArrayWriterUnittest {
         bytecode: Bytecode,
         operand0: u32,
         operand1: u32,
-        info: BytecodeSourceInfo,
+        info: *mut BytecodeSourceInfo,
     ) {
         rt::local!(node, BytecodeNode);
-        BytecodeNode::ctor_Bytecode_u32_u32_BytecodeSourceInfo(node, bytecode, operand0, operand1, info);
+        BytecodeNode::ctor_Bytecode_u32_u32_BytecodeSourceInfo(node, bytecode, operand0, operand1, &mut { *info });
         BytecodeArrayWriter::Write(Self::writer(this), node);
     }
 
@@ -168,10 +175,17 @@ impl BytecodeArrayWriterUnittest {
         operand0: u32,
         operand1: u32,
         operand2: u32,
-        info: BytecodeSourceInfo,
+        info: *mut BytecodeSourceInfo,
     ) {
         rt::local!(node, BytecodeNode);
-        BytecodeNode::ctor_Bytecode_u32_u32_u32_BytecodeSourceInfo(node, bytecode, operand0, operand1, operand2, info);
+        BytecodeNode::ctor_Bytecode_u32_u32_u32_BytecodeSourceInfo(
+            node,
+            bytecode,
+            operand0,
+            operand1,
+            operand2,
+            &mut { *info },
+        );
         BytecodeArrayWriter::Write(Self::writer(this), node);
     }
 
@@ -182,18 +196,29 @@ impl BytecodeArrayWriterUnittest {
         operand1: u32,
         operand2: u32,
         operand3: u32,
-        info: BytecodeSourceInfo,
+        info: *mut BytecodeSourceInfo,
     ) {
         rt::local!(node, BytecodeNode);
         BytecodeNode::ctor_Bytecode_u32_u32_u32_u32_BytecodeSourceInfo(
-            node, bytecode, operand0, operand1, operand2, operand3, info,
+            node,
+            bytecode,
+            operand0,
+            operand1,
+            operand2,
+            operand3,
+            &mut { *info },
         );
         BytecodeArrayWriter::Write(Self::writer(this), node);
     }
 
-    pub unsafe fn WriteJump(this: *mut Self, bytecode: Bytecode, label: *mut BytecodeLabel, info: BytecodeSourceInfo) {
+    pub unsafe fn WriteJump(
+        this: *mut Self,
+        bytecode: Bytecode,
+        label: *mut BytecodeLabel,
+        info: *mut BytecodeSourceInfo,
+    ) {
         rt::local!(node, BytecodeNode);
-        BytecodeNode::ctor(node, bytecode, 0, info);
+        BytecodeNode::ctor(node, bytecode, 0, &mut { *info });
         BytecodeArrayWriter::WriteJump(Self::writer(this), node, label);
     }
 
@@ -203,10 +228,12 @@ impl BytecodeArrayWriterUnittest {
         label: *mut BytecodeLabel,
         operand1: u32,
         operand2: u32,
-        info: BytecodeSourceInfo,
+        info: *mut BytecodeSourceInfo,
     ) {
         rt::local!(node, BytecodeNode);
-        BytecodeNode::ctor_Bytecode_u32_u32_u32_BytecodeSourceInfo(node, bytecode, 0, operand1, operand2, info);
+        BytecodeNode::ctor_Bytecode_u32_u32_u32_BytecodeSourceInfo(node, bytecode, 0, operand1, operand2, &mut {
+            *info
+        });
         BytecodeArrayWriter::WriteJump(Self::writer(this), node, label);
     }
 
@@ -216,7 +243,7 @@ impl BytecodeArrayWriterUnittest {
         loop_header: *mut BytecodeLoopHeader,
         depth: i32,
         feedback_index: i32,
-        info: BytecodeSourceInfo,
+        info: *mut BytecodeSourceInfo,
     ) {
         rt::local!(node, BytecodeNode);
         BytecodeNode::ctor_Bytecode_u32_u32_u32_BytecodeSourceInfo(
@@ -225,7 +252,7 @@ impl BytecodeArrayWriterUnittest {
             0,
             depth as u32,
             feedback_index as u32,
-            info,
+            &mut { *info },
         );
         BytecodeArrayWriter::WriteJumpLoop(Self::writer(this), node, loop_header);
     }
@@ -285,7 +312,7 @@ impl BytecodeArrayWriterUnittest_SimpleExample_Test {
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kLdaSmi,
             127,
-            BytecodeSourceInfo::new_i32(55, true, true),
+            &mut BytecodeSourceInfo::new_i32(55, true, true),
         );
         let _cmp = CmpEQImpl_usize_u32(
             ZoneVector::<u8>::size(BytecodeArrayWriterUnittest::bytecodes(this as *mut BytecodeArrayWriterUnittest)),
@@ -296,7 +323,7 @@ impl BytecodeArrayWriterUnittest_SimpleExample_Test {
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kStar,
             Register::new(20).ToOperand() as u32,
-            BytecodeSourceInfo::new(),
+            &mut BytecodeSourceInfo::new(),
         );
         let _cmp = CmpEQImpl_usize_u32(
             ZoneVector::<u8>::size(BytecodeArrayWriterUnittest::bytecodes(this as *mut BytecodeArrayWriterUnittest)),
@@ -307,7 +334,7 @@ impl BytecodeArrayWriterUnittest_SimpleExample_Test {
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kLdar,
             Register::new(200).ToOperand() as u32,
-            BytecodeSourceInfo::new(),
+            &mut BytecodeSourceInfo::new(),
         );
         let _cmp = CmpEQImpl_usize_u32(
             ZoneVector::<u8>::size(BytecodeArrayWriterUnittest::bytecodes(this as *mut BytecodeArrayWriterUnittest)),
@@ -317,7 +344,7 @@ impl BytecodeArrayWriterUnittest_SimpleExample_Test {
         BytecodeArrayWriterUnittest::Write(
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kReturn,
-            BytecodeSourceInfo::new_i32(70, true, true),
+            &mut BytecodeSourceInfo::new_i32(70, true, true),
         );
         let _cmp = CmpEQImpl_usize_u32(
             ZoneVector::<u8>::size(BytecodeArrayWriterUnittest::bytecodes(this as *mut BytecodeArrayWriterUnittest)),
@@ -342,22 +369,15 @@ impl BytecodeArrayWriterUnittest_SimpleExample_Test {
         let bytecode_array =
             DirectHandle::<BytecodeArray>::internal_new_T_674_f08ef(BytecodeArrayWriter::ToBytecodeArray_Isolate(
                 BytecodeArrayWriterUnittest::writer(this as *mut BytecodeArrayWriterUnittest),
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
                 ),
                 201,
                 kJSArgcReceiverSlots as u16,
                 0,
                 DirectHandle::<TrustedByteArray>::internal_new_T_674_f08ef(Factory::empty_trusted_byte_array(
-                    WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::factory::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        >,
+                    WithInternalIsolateMixin::<TestWithIsolate>::factory::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithInternalIsolateMixin<TestWithIsolate>,
                     ),
                 )),
             ));
@@ -365,11 +385,8 @@ impl BytecodeArrayWriterUnittest_SimpleExample_Test {
             bytecode_array.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             BytecodeArrayWriter::ToSourcePositionTable_Isolate(
                 BytecodeArrayWriterUnittest::writer(this as *mut BytecodeArrayWriterUnittest),
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
                 ),
             )
             .internal_op_deref_const_6bcd5(),
@@ -419,11 +436,11 @@ pub static BytecodeArrayWriterUnittest_SimpleExample_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_BytecodeArrayWriterUnittest_SimpleExample_Test_test_info_() {
     *BytecodeArrayWriterUnittest_SimpleExample_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_96b3);
-        string::ctor_0(t_1.p(), c"BytecodeArrayWriterUnittest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeArrayWriterUnittest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimpleExample".as_ptr(),
@@ -433,7 +450,7 @@ pub unsafe fn start_BytecodeArrayWriterUnittest_SimpleExample_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-array-writer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -550,50 +567,50 @@ impl BytecodeArrayWriterUnittest_ComplexExample_Test {
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kLdaConstant,
             0,
-            BytecodeSourceInfo::new_i32(42, true, true),
+            &mut BytecodeSourceInfo::new_i32(42, true, true),
         );
         BytecodeArrayWriterUnittest::Write_Bytecode_u32_u32_BytecodeSourceInfo(
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kAdd,
             Register::new(1).ToOperand() as u32,
             1,
-            BytecodeSourceInfo::new_i32(42, false, true),
+            &mut BytecodeSourceInfo::new_i32(42, false, true),
         );
         BytecodeArrayWriterUnittest::WriteJump(
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kJumpIfUndefined,
             &raw mut jump_end_1,
-            BytecodeSourceInfo::new_i32(68, true, true),
+            &mut BytecodeSourceInfo::new_i32(68, true, true),
         );
         BytecodeArrayWriterUnittest::WriteJump(
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kJumpIfNull,
             &raw mut jump_end_2,
-            BytecodeSourceInfo::new(),
+            &mut BytecodeSourceInfo::new(),
         );
         BytecodeArrayWriterUnittest::Write_Bytecode_u32_BytecodeSourceInfo(
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kToObject,
             Register::new(3).ToOperand() as u32,
-            BytecodeSourceInfo::new(),
+            &mut BytecodeSourceInfo::new(),
         );
         BytecodeArrayWriterUnittest::Write_Bytecode_u32_u32_BytecodeSourceInfo(
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kForInPrepare,
             Register::new(3).ToOperand() as u32,
             4,
-            BytecodeSourceInfo::new(),
+            &mut BytecodeSourceInfo::new(),
         );
         BytecodeArrayWriterUnittest::Write(
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kLdaZero,
-            BytecodeSourceInfo::new(),
+            &mut BytecodeSourceInfo::new(),
         );
         BytecodeArrayWriterUnittest::Write_Bytecode_u32_BytecodeSourceInfo(
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kStar,
             Register::new(7).ToOperand() as u32,
-            BytecodeSourceInfo::new(),
+            &mut BytecodeSourceInfo::new(),
         );
         BytecodeArrayWriter::BindLoopHeader(
             BytecodeArrayWriterUnittest::writer(this as *mut BytecodeArrayWriterUnittest),
@@ -605,7 +622,7 @@ impl BytecodeArrayWriterUnittest_ComplexExample_Test {
             &raw mut jump_end_3,
             Register::new(7).ToOperand() as u32,
             Register::new(6).ToOperand() as u32,
-            BytecodeSourceInfo::new_i32(63, true, true),
+            &mut BytecodeSourceInfo::new_i32(63, true, true),
         );
         BytecodeArrayWriterUnittest::Write_Bytecode_u32_u32_u32_u32_BytecodeSourceInfo(
             this as *mut BytecodeArrayWriterUnittest,
@@ -614,36 +631,36 @@ impl BytecodeArrayWriterUnittest_ComplexExample_Test {
             Register::new(7).ToOperand() as u32,
             Register::new(4).ToOperand() as u32,
             1,
-            BytecodeSourceInfo::new(),
+            &mut BytecodeSourceInfo::new(),
         );
         BytecodeArrayWriterUnittest::WriteJump(
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kJumpIfUndefined,
             &raw mut jump_for_in,
-            BytecodeSourceInfo::new(),
+            &mut BytecodeSourceInfo::new(),
         );
         BytecodeArrayWriterUnittest::Write_Bytecode_u32_BytecodeSourceInfo(
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kStar,
             Register::new(0).ToOperand() as u32,
-            BytecodeSourceInfo::new(),
+            &mut BytecodeSourceInfo::new(),
         );
         BytecodeArrayWriterUnittest::Write_Bytecode_u32_BytecodeSourceInfo(
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kLdar,
             Register::new(0).ToOperand() as u32,
-            BytecodeSourceInfo::new(),
+            &mut BytecodeSourceInfo::new(),
         );
         BytecodeArrayWriterUnittest::Write_Bytecode_u32_BytecodeSourceInfo(
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kStar,
             Register::new(2).ToOperand() as u32,
-            BytecodeSourceInfo::new(),
+            &mut BytecodeSourceInfo::new(),
         );
         BytecodeArrayWriterUnittest::Write(
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kReturn,
-            BytecodeSourceInfo::new_i32(85, true, true),
+            &mut BytecodeSourceInfo::new_i32(85, true, true),
         );
         BytecodeArrayWriter::BindLabel(
             BytecodeArrayWriterUnittest::writer(this as *mut BytecodeArrayWriterUnittest),
@@ -653,7 +670,7 @@ impl BytecodeArrayWriterUnittest_ComplexExample_Test {
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kForInStep,
             Register::new(7).ToOperand() as u32,
-            BytecodeSourceInfo::new(),
+            &mut BytecodeSourceInfo::new(),
         );
         BytecodeArrayWriterUnittest::WriteJumpLoop(
             this as *mut BytecodeArrayWriterUnittest,
@@ -661,7 +678,7 @@ impl BytecodeArrayWriterUnittest_ComplexExample_Test {
             &raw mut loop_header,
             0,
             0,
-            BytecodeSourceInfo::new(),
+            &mut BytecodeSourceInfo::new(),
         );
         BytecodeArrayWriter::BindLabel(
             BytecodeArrayWriterUnittest::writer(this as *mut BytecodeArrayWriterUnittest),
@@ -678,12 +695,12 @@ impl BytecodeArrayWriterUnittest_ComplexExample_Test {
         BytecodeArrayWriterUnittest::Write(
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kLdaUndefined,
-            BytecodeSourceInfo::new(),
+            &mut BytecodeSourceInfo::new(),
         );
         BytecodeArrayWriterUnittest::Write(
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kReturn,
-            BytecodeSourceInfo::new_i32(85, true, true),
+            &mut BytecodeSourceInfo::new_i32(85, true, true),
         );
         let _cmp = CmpEQImpl_usize_usize(
             ZoneVector::<u8>::size(BytecodeArrayWriterUnittest::bytecodes(this as *mut BytecodeArrayWriterUnittest)),
@@ -704,22 +721,15 @@ impl BytecodeArrayWriterUnittest_ComplexExample_Test {
         let bytecode_array =
             DirectHandle::<BytecodeArray>::internal_new_T_674_f08ef(BytecodeArrayWriter::ToBytecodeArray_Isolate(
                 BytecodeArrayWriterUnittest::writer(this as *mut BytecodeArrayWriterUnittest),
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
                 ),
                 8,
                 kJSArgcReceiverSlots as u16,
                 0,
                 DirectHandle::<TrustedByteArray>::internal_new_T_674_f08ef(Factory::empty_trusted_byte_array(
-                    WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::factory::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        >,
+                    WithInternalIsolateMixin::<TestWithIsolate>::factory::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithInternalIsolateMixin<TestWithIsolate>,
                     ),
                 )),
             ));
@@ -727,11 +737,8 @@ impl BytecodeArrayWriterUnittest_ComplexExample_Test {
             bytecode_array.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             BytecodeArrayWriter::ToSourcePositionTable_Isolate(
                 BytecodeArrayWriterUnittest::writer(this as *mut BytecodeArrayWriterUnittest),
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
                 ),
             )
             .internal_op_deref_const_6bcd5(),
@@ -776,11 +783,11 @@ pub static BytecodeArrayWriterUnittest_ComplexExample_Test_test_info_: rt::Late<
 
 pub unsafe fn start_BytecodeArrayWriterUnittest_ComplexExample_Test_test_info_() {
     *BytecodeArrayWriterUnittest_ComplexExample_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a97d_ba97d);
-        string::ctor_0(t_1.p(), c"BytecodeArrayWriterUnittest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeArrayWriterUnittest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ComplexExample".as_ptr(),
@@ -790,7 +797,7 @@ pub unsafe fn start_BytecodeArrayWriterUnittest_ComplexExample_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-array-writer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -941,47 +948,47 @@ impl BytecodeArrayWriterUnittest_ElideNoneffectfulBytecodes_Test {
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kLdaSmi,
             127,
-            BytecodeSourceInfo::new_i32(55, true, true),
+            &mut BytecodeSourceInfo::new_i32(55, true, true),
         ); // Should be elided.
         BytecodeArrayWriterUnittest::Write_Bytecode_u32_BytecodeSourceInfo(
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kLdar,
             Register::new(20).ToOperand() as u32,
-            BytecodeSourceInfo::new(),
+            &mut BytecodeSourceInfo::new(),
         );
         BytecodeArrayWriterUnittest::Write_Bytecode_u32_BytecodeSourceInfo(
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kStar,
             Register::new(20).ToOperand() as u32,
-            BytecodeSourceInfo::new(),
+            &mut BytecodeSourceInfo::new(),
         );
         BytecodeArrayWriterUnittest::Write_Bytecode_u32_BytecodeSourceInfo(
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kLdar,
             Register::new(20).ToOperand() as u32,
-            BytecodeSourceInfo::new(),
+            &mut BytecodeSourceInfo::new(),
         ); // Should be elided.
         BytecodeArrayWriterUnittest::Write(
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kCreateMappedArguments,
-            BytecodeSourceInfo::new(),
+            &mut BytecodeSourceInfo::new(),
         );
         BytecodeArrayWriterUnittest::Write_Bytecode_u32_BytecodeSourceInfo(
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kLdaSmi,
             127,
-            BytecodeSourceInfo::new_i32(60, false, true),
+            &mut BytecodeSourceInfo::new_i32(60, false, true),
         ); // Not elided due to source info.
         BytecodeArrayWriterUnittest::Write_Bytecode_u32_BytecodeSourceInfo(
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kLdar,
             Register::new(20).ToOperand() as u32,
-            BytecodeSourceInfo::new_i32(70, true, true),
+            &mut BytecodeSourceInfo::new_i32(70, true, true),
         );
         BytecodeArrayWriterUnittest::Write(
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kReturn,
-            BytecodeSourceInfo::new_i32(75, true, true),
+            &mut BytecodeSourceInfo::new_i32(75, true, true),
         );
         let _cmp = CmpEQImpl_usize_usize(
             ZoneVector::<u8>::size(BytecodeArrayWriterUnittest::bytecodes(this as *mut BytecodeArrayWriterUnittest)),
@@ -1002,22 +1009,15 @@ impl BytecodeArrayWriterUnittest_ElideNoneffectfulBytecodes_Test {
         let bytecode_array =
             DirectHandle::<BytecodeArray>::internal_new_T_674_f08ef(BytecodeArrayWriter::ToBytecodeArray_Isolate(
                 BytecodeArrayWriterUnittest::writer(this as *mut BytecodeArrayWriterUnittest),
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
                 ),
                 21,
                 kJSArgcReceiverSlots as u16,
                 0,
                 DirectHandle::<TrustedByteArray>::internal_new_T_674_f08ef(Factory::empty_trusted_byte_array(
-                    WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::factory::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        >,
+                    WithInternalIsolateMixin::<TestWithIsolate>::factory::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithInternalIsolateMixin<TestWithIsolate>,
                     ),
                 )),
             ));
@@ -1025,11 +1025,8 @@ impl BytecodeArrayWriterUnittest_ElideNoneffectfulBytecodes_Test {
             bytecode_array.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             BytecodeArrayWriter::ToSourcePositionTable_Isolate(
                 BytecodeArrayWriterUnittest::writer(this as *mut BytecodeArrayWriterUnittest),
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
                 ),
             )
             .internal_op_deref_const_6bcd5(),
@@ -1075,11 +1072,11 @@ pub static BytecodeArrayWriterUnittest_ElideNoneffectfulBytecodes_Test_test_info
 
 pub unsafe fn start_BytecodeArrayWriterUnittest_ElideNoneffectfulBytecodes_Test_test_info_() {
     *BytecodeArrayWriterUnittest_ElideNoneffectfulBytecodes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4134);
-        string::ctor_0(t_1.p(), c"BytecodeArrayWriterUnittest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeArrayWriterUnittest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ElideNoneffectfulBytecodes".as_ptr(),
@@ -1089,7 +1086,7 @@ pub unsafe fn start_BytecodeArrayWriterUnittest_ElideNoneffectfulBytecodes_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-array-writer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1209,25 +1206,25 @@ impl BytecodeArrayWriterUnittest_DeadcodeElimination_Test {
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kLdaSmi,
             127,
-            BytecodeSourceInfo::new_i32(55, true, true),
+            &mut BytecodeSourceInfo::new_i32(55, true, true),
         );
         BytecodeArrayWriterUnittest::WriteJump(
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kJump,
             &raw mut after_jump,
-            BytecodeSourceInfo::new(),
+            &mut BytecodeSourceInfo::new(),
         );
         BytecodeArrayWriterUnittest::Write_Bytecode_u32_BytecodeSourceInfo(
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kLdaSmi,
             127,
-            BytecodeSourceInfo::new(),
+            &mut BytecodeSourceInfo::new(),
         ); // Dead code.
         BytecodeArrayWriterUnittest::WriteJump(
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kJumpIfFalse,
             &raw mut after_conditional_jump,
-            BytecodeSourceInfo::new(),
+            &mut BytecodeSourceInfo::new(),
         ); // Dead code.
         BytecodeArrayWriter::BindLabel(
             BytecodeArrayWriterUnittest::writer(this as *mut BytecodeArrayWriterUnittest),
@@ -1244,24 +1241,24 @@ impl BytecodeArrayWriterUnittest_DeadcodeElimination_Test {
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kLdaSmi,
             127,
-            BytecodeSourceInfo::new_i32(65, true, true),
+            &mut BytecodeSourceInfo::new_i32(65, true, true),
         );
         BytecodeArrayWriterUnittest::WriteJump(
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kJumpIfFalse,
             &raw mut after_return,
-            BytecodeSourceInfo::new(),
+            &mut BytecodeSourceInfo::new(),
         );
         BytecodeArrayWriterUnittest::Write(
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kReturn,
-            BytecodeSourceInfo::new_i32(75, true, true),
+            &mut BytecodeSourceInfo::new_i32(75, true, true),
         );
         BytecodeArrayWriterUnittest::Write_Bytecode_u32_BytecodeSourceInfo(
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kLdaSmi,
             127,
-            BytecodeSourceInfo::new_i32(100, true, true),
+            &mut BytecodeSourceInfo::new_i32(100, true, true),
         ); // Dead code.
         BytecodeArrayWriter::BindLabel(
             BytecodeArrayWriterUnittest::writer(this as *mut BytecodeArrayWriterUnittest),
@@ -1271,18 +1268,18 @@ impl BytecodeArrayWriterUnittest_DeadcodeElimination_Test {
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kJumpIfFalse,
             &raw mut after_throw,
-            BytecodeSourceInfo::new(),
+            &mut BytecodeSourceInfo::new(),
         );
         BytecodeArrayWriterUnittest::Write(
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kThrow,
-            BytecodeSourceInfo::new(),
+            &mut BytecodeSourceInfo::new(),
         );
         BytecodeArrayWriterUnittest::Write_Bytecode_u32_BytecodeSourceInfo(
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kLdaSmi,
             127,
-            BytecodeSourceInfo::new(),
+            &mut BytecodeSourceInfo::new(),
         ); // Dead code.
         BytecodeArrayWriter::BindLabel(
             BytecodeArrayWriterUnittest::writer(this as *mut BytecodeArrayWriterUnittest),
@@ -1292,18 +1289,18 @@ impl BytecodeArrayWriterUnittest_DeadcodeElimination_Test {
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kJumpIfFalse,
             &raw mut after_rethrow,
-            BytecodeSourceInfo::new(),
+            &mut BytecodeSourceInfo::new(),
         );
         BytecodeArrayWriterUnittest::Write(
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kReThrow,
-            BytecodeSourceInfo::new(),
+            &mut BytecodeSourceInfo::new(),
         );
         BytecodeArrayWriterUnittest::Write_Bytecode_u32_BytecodeSourceInfo(
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kLdaSmi,
             127,
-            BytecodeSourceInfo::new(),
+            &mut BytecodeSourceInfo::new(),
         ); // Dead code.
         BytecodeArrayWriter::BindLabel(
             BytecodeArrayWriterUnittest::writer(this as *mut BytecodeArrayWriterUnittest),
@@ -1312,7 +1309,7 @@ impl BytecodeArrayWriterUnittest_DeadcodeElimination_Test {
         BytecodeArrayWriterUnittest::Write(
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kReturn,
-            BytecodeSourceInfo::new(),
+            &mut BytecodeSourceInfo::new(),
         );
         let _cmp = CmpEQImpl_usize_usize(
             ZoneVector::<u8>::size(BytecodeArrayWriterUnittest::bytecodes(this as *mut BytecodeArrayWriterUnittest)),
@@ -1333,22 +1330,15 @@ impl BytecodeArrayWriterUnittest_DeadcodeElimination_Test {
         let bytecode_array =
             DirectHandle::<BytecodeArray>::internal_new_T_674_f08ef(BytecodeArrayWriter::ToBytecodeArray_Isolate(
                 BytecodeArrayWriterUnittest::writer(this as *mut BytecodeArrayWriterUnittest),
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
                 ),
                 0,
                 kJSArgcReceiverSlots as u16,
                 0,
                 DirectHandle::<TrustedByteArray>::internal_new_T_674_f08ef(Factory::empty_trusted_byte_array(
-                    WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::factory::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        >,
+                    WithInternalIsolateMixin::<TestWithIsolate>::factory::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithInternalIsolateMixin<TestWithIsolate>,
                     ),
                 )),
             ));
@@ -1356,11 +1346,8 @@ impl BytecodeArrayWriterUnittest_DeadcodeElimination_Test {
             bytecode_array.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             BytecodeArrayWriter::ToSourcePositionTable_Isolate(
                 BytecodeArrayWriterUnittest::writer(this as *mut BytecodeArrayWriterUnittest),
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
                 ),
             )
             .internal_op_deref_const_6bcd5(),
@@ -1406,11 +1393,11 @@ pub static BytecodeArrayWriterUnittest_DeadcodeElimination_Test_test_info_: rt::
 
 pub unsafe fn start_BytecodeArrayWriterUnittest_DeadcodeElimination_Test_test_info_() {
     *BytecodeArrayWriterUnittest_DeadcodeElimination_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7c90);
-        string::ctor_0(t_1.p(), c"BytecodeArrayWriterUnittest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeArrayWriterUnittest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DeadcodeElimination".as_ptr(),
@@ -1420,7 +1407,7 @@ pub unsafe fn start_BytecodeArrayWriterUnittest_DeadcodeElimination_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-array-writer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1531,18 +1518,20 @@ impl BytecodeArrayWriterUnittest_HandlerTableBuilderOverflowCheck_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
         rt::local!(builder, HandlerTableBuilder);
-        HandlerTableBuilder::ctor(builder, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
+        HandlerTableBuilder::ctor(
+            builder,
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
+        );
         let handler_id = HandlerTableBuilder::NewHandlerEntry(builder);
         HandlerTableBuilder::SetTryRegionStart(builder, handler_id, 0);
         HandlerTableBuilder::SetTryRegionEnd(builder, handler_id, 10);
         HandlerTableBuilder::SetHandlerTarget(builder, handler_id, HandlerTable::kLazyDeopt as usize);
         let table = HandlerTableBuilder::ToHandlerTable_Isolate(
             builder,
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
         );
         let _cmp = CmpGTImpl_u32_u32(
@@ -1553,7 +1542,12 @@ impl BytecodeArrayWriterUnittest_HandlerTableBuilderOverflowCheck_Test {
         );
         rt::check!(_cmp, V8_Fatal, c"table->length().value() > 0u");
         rt::local!(invalid_builder, HandlerTableBuilder);
-        HandlerTableBuilder::ctor(invalid_builder, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
+        HandlerTableBuilder::ctor(
+            invalid_builder,
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
+        );
         let invalid_handler_id = HandlerTableBuilder::NewHandlerEntry(invalid_builder);
         HandlerTableBuilder::SetTryRegionStart(invalid_builder, invalid_handler_id, 0);
         HandlerTableBuilder::SetTryRegionEnd(invalid_builder, invalid_handler_id, 10);
@@ -1596,7 +1590,15 @@ impl BytecodeArrayWriterUnittest_HandlerTableBuilderOverflowCheck_Test {
                         DeathTest::EXECUTE_TEST => {
                             let _gtest_sentinel = rt::scoped(DeathTest_ReturnSentinel::new(gtest_dt));
                             if AlwaysTrue() {
-                                HandlerTableBuilder::ToHandlerTable_Isolate(invalid_builder, WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>));
+                                HandlerTableBuilder::ToHandlerTable_Isolate(
+                                    invalid_builder,
+                                    WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
+                                        WithDefaultPlatformMixin<Test>,
+                                        0,
+                                    >(
+                                        this as *const WithInternalIsolateMixin<TestWithIsolate>
+                                    ),
+                                );
                             }
                             DeathTestImpl::Abort(gtest_dt as *mut DeathTestImpl, DeathTest::TEST_DID_NOT_DIE);
                         }
@@ -1631,11 +1633,11 @@ pub static BytecodeArrayWriterUnittest_HandlerTableBuilderOverflowCheck_Test_tes
 
 pub unsafe fn start_BytecodeArrayWriterUnittest_HandlerTableBuilderOverflowCheck_Test_test_info_() {
     *BytecodeArrayWriterUnittest_HandlerTableBuilderOverflowCheck_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fb1d);
-        string::ctor_0(t_1.p(), c"BytecodeArrayWriterUnittest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeArrayWriterUnittest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"HandlerTableBuilderOverflowCheck".as_ptr(),
@@ -1645,7 +1647,7 @@ pub unsafe fn start_BytecodeArrayWriterUnittest_HandlerTableBuilderOverflowCheck
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-array-writer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

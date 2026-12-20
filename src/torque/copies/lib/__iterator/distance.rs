@@ -9,23 +9,21 @@
 //
 // From third_party/libc++/src/include/__iterator/distance.h
 
-use crate::lib::__iterator::reverse_iterator::reverse_iterator;
-use crate::lib::__iterator::wrap_iter::__wrap_iter;
-use crate::lib::string::string;
+use crate::lib::__iterator::reverse_iterator::reverse_iterator___wrap_iter_string_ptr;
 use crate::src::torque::copies::lib::__iterator::reverse_iterator::op_sub_45a0;
 
 #[inline]
 pub unsafe fn __distance_fa2e(
-    __first: reverse_iterator<__wrap_iter<*mut string>>,
-    __last: reverse_iterator<__wrap_iter<*mut string>>,
+    __first: reverse_iterator___wrap_iter_string_ptr,
+    __last: reverse_iterator___wrap_iter_string_ptr,
 ) -> isize {
     op_sub_45a0(__last, __first)
 }
 
 #[inline]
 pub unsafe fn distance_ab68(
-    __first: reverse_iterator<__wrap_iter<*mut string>>,
-    __last: reverse_iterator<__wrap_iter<*mut string>>,
+    __first: reverse_iterator___wrap_iter_string_ptr,
+    __last: reverse_iterator___wrap_iter_string_ptr,
 ) -> isize {
     __distance_fa2e(__first, __last)
 }

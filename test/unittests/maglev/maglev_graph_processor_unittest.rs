@@ -13,7 +13,7 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_string;
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagValue, v8_flags};
@@ -42,7 +42,9 @@ use crate::src::roots::roots::root_index;
 use crate::src::utils::utils::BytecodeOffset;
 use crate::src::zone::zone_containers::ZoneVector;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_MaglevGraphProcessorTest;
-use crate::test_::unittests::test_utils::{TestWithNativeContext, WithDefaultPlatformMixin, WithZoneMixin};
+use crate::test_::unittests::test_utils::{
+    TestWithIsolate, TestWithNativeContextAndZone, WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin,
+};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -59,7 +61,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAsserti
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaglevGraphProcessorTest {
-    pub base: WithZoneMixin<TestWithNativeContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 #[repr(C)]
@@ -93,13 +95,13 @@ pub static MaglevGraphProcessorTest_VTABLE: rt::Const<(rt::VTable<MaglevGraphPro
 impl MaglevGraphProcessorTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) = &raw const MaglevGraphProcessorTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
     }
 
     #[inline]
@@ -108,16 +110,23 @@ impl MaglevGraphProcessorTest {
         body: *mut MaglevGraphProcessorTest_LoopHeaderAvailableExpressions_Test_TestBody_Lambda,
     ) {
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-            this as *const TestWithNativeContext,
-        )));
+        let _scope =
+            rt::scoped(HandleScope::new(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
+            )));
         let script: *const i8 = c"\n      function f(a) { return a; }\n      %PrepareFunctionForOptimization(f);\n      f(1);\n      (f)\n    ".as_ptr();
-        let function = TestWithNativeContext::RunJS::<JSFunction, WithDefaultPlatformMixin<Test>, 0>(
-            this as *mut TestWithNativeContext,
-            script,
-        );
+        let function = WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS::<
+            JSFunction,
+            WithDefaultPlatformMixin<Test>,
+            0,
+        >(this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>, script);
         let mut info = MaglevCompilationInfo::New(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             function,
             BytecodeOffset::None_(),
         );
@@ -126,14 +135,19 @@ impl MaglevGraphProcessorTest {
         rt::local!(persistent_scope, PersistentHandlesScope);
         PersistentHandlesScope::ctor(
             persistent_scope,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
         );
         let _persistent_scope = rt::guard(persistent_scope);
         rt::local!(graph_builder, MaglevGraphBuilder);
         MaglevGraphBuilder::ctor(
             graph_builder,
-            Isolate::AsLocalIsolate(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                this as *const TestWithNativeContext,
+            Isolate::AsLocalIsolate(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
             )),
             MaglevCompilationInfo::toplevel_compilation_unit(info.op_arrow()),
             graph,
@@ -149,7 +163,7 @@ impl MaglevGraphProcessorTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -162,7 +176,7 @@ impl MaglevGraphProcessorTest {
                             _of: std::marker::PhantomData,
                         },
                         43,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -206,7 +220,7 @@ impl MaglevGraphProcessorTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -219,7 +233,7 @@ impl MaglevGraphProcessorTest {
                             _of: std::marker::PhantomData,
                         },
                         51,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -251,16 +265,23 @@ impl MaglevGraphProcessorTest {
         body: *mut MaglevGraphProcessorTest_SubgraphBufferStashingNodesFromBefore_Test_TestBody_Lambda,
     ) {
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-            this as *const TestWithNativeContext,
-        )));
+        let _scope =
+            rt::scoped(HandleScope::new(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
+            )));
         let script: *const i8 = c"\n      function f(a) { return a; }\n      %PrepareFunctionForOptimization(f);\n      f(1);\n      (f)\n    ".as_ptr();
-        let function = TestWithNativeContext::RunJS::<JSFunction, WithDefaultPlatformMixin<Test>, 0>(
-            this as *mut TestWithNativeContext,
-            script,
-        );
+        let function = WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS::<
+            JSFunction,
+            WithDefaultPlatformMixin<Test>,
+            0,
+        >(this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>, script);
         let mut info = MaglevCompilationInfo::New(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             function,
             BytecodeOffset::None_(),
         );
@@ -269,14 +290,19 @@ impl MaglevGraphProcessorTest {
         rt::local!(persistent_scope, PersistentHandlesScope);
         PersistentHandlesScope::ctor(
             persistent_scope,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
         );
         let _persistent_scope = rt::guard(persistent_scope);
         rt::local!(graph_builder, MaglevGraphBuilder);
         MaglevGraphBuilder::ctor(
             graph_builder,
-            Isolate::AsLocalIsolate(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                this as *const TestWithNativeContext,
+            Isolate::AsLocalIsolate(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
             )),
             MaglevCompilationInfo::toplevel_compilation_unit(info.op_arrow()),
             graph,
@@ -292,7 +318,7 @@ impl MaglevGraphProcessorTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -305,7 +331,7 @@ impl MaglevGraphProcessorTest {
                             _of: std::marker::PhantomData,
                         },
                         43,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -349,7 +375,7 @@ impl MaglevGraphProcessorTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -362,7 +388,7 @@ impl MaglevGraphProcessorTest {
                             _of: std::marker::PhantomData,
                         },
                         51,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -394,16 +420,23 @@ impl MaglevGraphProcessorTest {
         body: *mut MaglevGraphProcessorTest_SubgraphBufferStashingNestedParentAndChild_Test_TestBody_Lambda,
     ) {
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-            this as *const TestWithNativeContext,
-        )));
+        let _scope =
+            rt::scoped(HandleScope::new(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
+            )));
         let script: *const i8 = c"\n      function f(a) { return a; }\n      %PrepareFunctionForOptimization(f);\n      f(1);\n      (f)\n    ".as_ptr();
-        let function = TestWithNativeContext::RunJS::<JSFunction, WithDefaultPlatformMixin<Test>, 0>(
-            this as *mut TestWithNativeContext,
-            script,
-        );
+        let function = WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS::<
+            JSFunction,
+            WithDefaultPlatformMixin<Test>,
+            0,
+        >(this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>, script);
         let mut info = MaglevCompilationInfo::New(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             function,
             BytecodeOffset::None_(),
         );
@@ -412,14 +445,19 @@ impl MaglevGraphProcessorTest {
         rt::local!(persistent_scope, PersistentHandlesScope);
         PersistentHandlesScope::ctor(
             persistent_scope,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
         );
         let _persistent_scope = rt::guard(persistent_scope);
         rt::local!(graph_builder, MaglevGraphBuilder);
         MaglevGraphBuilder::ctor(
             graph_builder,
-            Isolate::AsLocalIsolate(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                this as *const TestWithNativeContext,
+            Isolate::AsLocalIsolate(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
             )),
             MaglevCompilationInfo::toplevel_compilation_unit(info.op_arrow()),
             graph,
@@ -435,7 +473,7 @@ impl MaglevGraphProcessorTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -448,7 +486,7 @@ impl MaglevGraphProcessorTest {
                             _of: std::marker::PhantomData,
                         },
                         43,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -492,7 +530,7 @@ impl MaglevGraphProcessorTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -505,7 +543,7 @@ impl MaglevGraphProcessorTest {
                             _of: std::marker::PhantomData,
                         },
                         51,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -539,16 +577,23 @@ impl MaglevGraphProcessorTest {
         body: *mut MaglevGraphProcessorTest_SubgraphEmptyTopLevelWithNestedNonEmpty_Test_TestBody_Lambda,
     ) {
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-            this as *const TestWithNativeContext,
-        )));
+        let _scope =
+            rt::scoped(HandleScope::new(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
+            )));
         let script: *const i8 = c"\n      function f(a) { return a; }\n      %PrepareFunctionForOptimization(f);\n      f(1);\n      (f)\n    ".as_ptr();
-        let function = TestWithNativeContext::RunJS::<JSFunction, WithDefaultPlatformMixin<Test>, 0>(
-            this as *mut TestWithNativeContext,
-            script,
-        );
+        let function = WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS::<
+            JSFunction,
+            WithDefaultPlatformMixin<Test>,
+            0,
+        >(this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>, script);
         let mut info = MaglevCompilationInfo::New(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             function,
             BytecodeOffset::None_(),
         );
@@ -557,14 +602,19 @@ impl MaglevGraphProcessorTest {
         rt::local!(persistent_scope, PersistentHandlesScope);
         PersistentHandlesScope::ctor(
             persistent_scope,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
         );
         let _persistent_scope = rt::guard(persistent_scope);
         rt::local!(graph_builder, MaglevGraphBuilder);
         MaglevGraphBuilder::ctor(
             graph_builder,
-            Isolate::AsLocalIsolate(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                this as *const TestWithNativeContext,
+            Isolate::AsLocalIsolate(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
             )),
             MaglevCompilationInfo::toplevel_compilation_unit(info.op_arrow()),
             graph,
@@ -580,7 +630,7 @@ impl MaglevGraphProcessorTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -593,7 +643,7 @@ impl MaglevGraphProcessorTest {
                             _of: std::marker::PhantomData,
                         },
                         43,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -637,7 +687,7 @@ impl MaglevGraphProcessorTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -650,7 +700,7 @@ impl MaglevGraphProcessorTest {
                             _of: std::marker::PhantomData,
                         },
                         51,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -684,16 +734,23 @@ impl MaglevGraphProcessorTest {
         body: *mut MaglevGraphProcessorTest_SubgraphAbruptExit_Test_TestBody_Lambda,
     ) {
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-            this as *const TestWithNativeContext,
-        )));
+        let _scope =
+            rt::scoped(HandleScope::new(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
+            )));
         let script: *const i8 = c"\n      function f(a) { return a; }\n      %PrepareFunctionForOptimization(f);\n      f(1);\n      (f)\n    ".as_ptr();
-        let function = TestWithNativeContext::RunJS::<JSFunction, WithDefaultPlatformMixin<Test>, 0>(
-            this as *mut TestWithNativeContext,
-            script,
-        );
+        let function = WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS::<
+            JSFunction,
+            WithDefaultPlatformMixin<Test>,
+            0,
+        >(this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>, script);
         let mut info = MaglevCompilationInfo::New(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             function,
             BytecodeOffset::None_(),
         );
@@ -702,14 +759,19 @@ impl MaglevGraphProcessorTest {
         rt::local!(persistent_scope, PersistentHandlesScope);
         PersistentHandlesScope::ctor(
             persistent_scope,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
         );
         let _persistent_scope = rt::guard(persistent_scope);
         rt::local!(graph_builder, MaglevGraphBuilder);
         MaglevGraphBuilder::ctor(
             graph_builder,
-            Isolate::AsLocalIsolate(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                this as *const TestWithNativeContext,
+            Isolate::AsLocalIsolate(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
             )),
             MaglevCompilationInfo::toplevel_compilation_unit(info.op_arrow()),
             graph,
@@ -725,7 +787,7 @@ impl MaglevGraphProcessorTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -738,7 +800,7 @@ impl MaglevGraphProcessorTest {
                             _of: std::marker::PhantomData,
                         },
                         43,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -782,7 +844,7 @@ impl MaglevGraphProcessorTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -795,7 +857,7 @@ impl MaglevGraphProcessorTest {
                             _of: std::marker::PhantomData,
                         },
                         51,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -854,9 +916,9 @@ impl FirstBackwardProcessor {
     #[inline]
     pub unsafe fn PreProcessGraph(this: *mut Self, graph: *mut Graph) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).recorder_).log, {
-                string::ctor_0(t_1.p(), c"First::PreProcessGraph".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"First::PreProcessGraph".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             });
         }
@@ -865,9 +927,9 @@ impl FirstBackwardProcessor {
     #[inline]
     pub unsafe fn PostProcessGraph(this: *mut Self, graph: *mut Graph) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).recorder_).log, {
-                string::ctor_0(t_1.p(), c"First::PostProcessGraph".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"First::PostProcessGraph".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             });
         }
@@ -876,9 +938,13 @@ impl FirstBackwardProcessor {
     #[inline]
     pub unsafe fn PreProcessBasicBlock(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).recorder_).log, {
-                string::ctor_0(t_1.p(), c"First::PreProcessBasicBlock".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(
+                    t_1.p(),
+                    c"First::PreProcessBasicBlock".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 t_1.live()
             });
         }
@@ -888,9 +954,13 @@ impl FirstBackwardProcessor {
     #[inline]
     pub unsafe fn PostProcessBasicBlock(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).recorder_).log, {
-                string::ctor_0(t_1.p(), c"First::PostProcessBasicBlock".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(
+                    t_1.p(),
+                    c"First::PostProcessBasicBlock".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 t_1.live()
             });
         }
@@ -900,9 +970,9 @@ impl FirstBackwardProcessor {
     #[inline]
     pub unsafe fn Process<NodeT: Copy>(this: *mut Self, node: *mut NodeT) -> ProcessResult {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).recorder_).log, {
-                string::ctor_0(t_1.p(), c"First::Process".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"First::Process".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             });
         }
@@ -923,9 +993,9 @@ impl SecondBackwardProcessor {
     #[inline]
     pub unsafe fn PreProcessGraph(this: *mut Self, graph: *mut Graph) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).recorder_).log, {
-                string::ctor_0(t_1.p(), c"Second::PreProcessGraph".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"Second::PreProcessGraph".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             });
         }
@@ -934,9 +1004,9 @@ impl SecondBackwardProcessor {
     #[inline]
     pub unsafe fn PostProcessGraph(this: *mut Self, graph: *mut Graph) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).recorder_).log, {
-                string::ctor_0(t_1.p(), c"Second::PostProcessGraph".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"Second::PostProcessGraph".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             });
         }
@@ -945,9 +1015,13 @@ impl SecondBackwardProcessor {
     #[inline]
     pub unsafe fn PreProcessBasicBlock(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).recorder_).log, {
-                string::ctor_0(t_1.p(), c"Second::PreProcessBasicBlock".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(
+                    t_1.p(),
+                    c"Second::PreProcessBasicBlock".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 t_1.live()
             });
         }
@@ -957,9 +1031,13 @@ impl SecondBackwardProcessor {
     #[inline]
     pub unsafe fn PostProcessBasicBlock(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).recorder_).log, {
-                string::ctor_0(t_1.p(), c"Second::PostProcessBasicBlock".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(
+                    t_1.p(),
+                    c"Second::PostProcessBasicBlock".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 t_1.live()
             });
         }
@@ -969,9 +1047,9 @@ impl SecondBackwardProcessor {
     #[inline]
     pub unsafe fn Process<NodeT: Copy>(this: *mut Self, node: *mut NodeT) -> ProcessResult {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).recorder_).log, {
-                string::ctor_0(t_1.p(), c"Second::Process".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"Second::Process".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             });
         }
@@ -1027,16 +1105,23 @@ impl MaglevGraphProcessorTest_GraphBackwardMultiProcessorOrder_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-            this as *const TestWithNativeContext,
-        )));
+        let _scope =
+            rt::scoped(HandleScope::new(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
+            )));
         let script: *const i8 = c"\n    function f(a, b) { return a + b; }\n    %PrepareFunctionForOptimization(f);\n    f(1, 2);\n    (f)\n  ".as_ptr();
-        let function = TestWithNativeContext::RunJS::<JSFunction, WithDefaultPlatformMixin<Test>, 0>(
-            this as *mut TestWithNativeContext,
-            script,
-        );
+        let function = WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS::<
+            JSFunction,
+            WithDefaultPlatformMixin<Test>,
+            0,
+        >(this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>, script);
         let mut info = MaglevCompilationInfo::New(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             function,
             BytecodeOffset::None_(),
         );
@@ -1045,14 +1130,19 @@ impl MaglevGraphProcessorTest_GraphBackwardMultiProcessorOrder_Test {
         rt::local!(persistent_scope, PersistentHandlesScope);
         PersistentHandlesScope::ctor(
             persistent_scope,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
         );
         let _persistent_scope = rt::guard(persistent_scope);
         rt::local!(graph_builder, MaglevGraphBuilder);
         MaglevGraphBuilder::ctor(
             graph_builder,
-            Isolate::AsLocalIsolate(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                this as *const TestWithNativeContext,
+            Isolate::AsLocalIsolate(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
             )),
             MaglevCompilationInfo::toplevel_compilation_unit(info.op_arrow()),
             graph,
@@ -1068,7 +1158,7 @@ impl MaglevGraphProcessorTest_GraphBackwardMultiProcessorOrder_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1081,7 +1171,7 @@ impl MaglevGraphProcessorTest_GraphBackwardMultiProcessorOrder_Test {
                             _of: std::marker::PhantomData,
                         },
                         145,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1113,7 +1203,7 @@ impl MaglevGraphProcessorTest_GraphBackwardMultiProcessorOrder_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1126,7 +1216,7 @@ impl MaglevGraphProcessorTest_GraphBackwardMultiProcessorOrder_Test {
                             _of: std::marker::PhantomData,
                         },
                         153,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1237,11 +1327,11 @@ pub static MaglevGraphProcessorTest_GraphBackwardMultiProcessorOrder_Test_test_i
 
 pub unsafe fn start_MaglevGraphProcessorTest_GraphBackwardMultiProcessorOrder_Test_test_info_() {
     *MaglevGraphProcessorTest_GraphBackwardMultiProcessorOrder_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_594b_6594b);
-        string::ctor_0(t_1.p(), c"MaglevGraphProcessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MaglevGraphProcessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GraphBackwardMultiProcessorOrder".as_ptr(),
@@ -1251,7 +1341,7 @@ pub unsafe fn start_MaglevGraphProcessorTest_GraphBackwardMultiProcessorOrder_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1347,11 +1437,11 @@ pub static MaglevGraphProcessorTest_LoopHeaderAvailableExpressions_Test_test_inf
 
 pub unsafe fn start_MaglevGraphProcessorTest_LoopHeaderAvailableExpressions_Test_test_info_() {
     *MaglevGraphProcessorTest_LoopHeaderAvailableExpressions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_705c);
-        string::ctor_0(t_1.p(), c"MaglevGraphProcessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MaglevGraphProcessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoopHeaderAvailableExpressions".as_ptr(),
@@ -1361,7 +1451,7 @@ pub unsafe fn start_MaglevGraphProcessorTest_LoopHeaderAvailableExpressions_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1459,9 +1549,7 @@ impl MaglevGraphProcessorTest_LoopHeaderAvailableExpressions_Test_TestBody_Lambd
                         KnownNodeAspects::MergeForLoop(
                             forward.op_arrow(),
                             backedge.op_deref(),
-                            WithZoneMixin::<TestWithNativeContext>::zone(
-                                (*this).this_ as *mut WithZoneMixin<TestWithNativeContext>,
-                            ),
+                            TestWithNativeContextAndZone::zone((*this).this_ as *mut TestWithNativeContextAndZone),
                             std::ptr::null::<LoopEffects>(),
                             loop_has_effects,
                         );
@@ -1598,11 +1686,11 @@ pub static MaglevGraphProcessorTest_SubgraphBufferStashingNodesFromBefore_Test_t
 
 pub unsafe fn start_MaglevGraphProcessorTest_SubgraphBufferStashingNodesFromBefore_Test_test_info_() {
     *MaglevGraphProcessorTest_SubgraphBufferStashingNodesFromBefore_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1ff0);
-        string::ctor_0(t_1.p(), c"MaglevGraphProcessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MaglevGraphProcessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SubgraphBufferStashingNodesFromBefore".as_ptr(),
@@ -1612,7 +1700,7 @@ pub unsafe fn start_MaglevGraphProcessorTest_SubgraphBufferStashingNodesFromBefo
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1798,11 +1886,11 @@ pub static MaglevGraphProcessorTest_SubgraphBufferStashingNestedParentAndChild_T
 
 pub unsafe fn start_MaglevGraphProcessorTest_SubgraphBufferStashingNestedParentAndChild_Test_test_info_() {
     *MaglevGraphProcessorTest_SubgraphBufferStashingNestedParentAndChild_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1c5a);
-        string::ctor_0(t_1.p(), c"MaglevGraphProcessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MaglevGraphProcessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SubgraphBufferStashingNestedParentAndChild".as_ptr(),
@@ -1812,7 +1900,7 @@ pub unsafe fn start_MaglevGraphProcessorTest_SubgraphBufferStashingNestedParentA
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1890,7 +1978,7 @@ impl MaglevGraphProcessorTest_SubgraphBufferStashingNestedParentAndChild_Test_Te
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1903,7 +1991,7 @@ impl MaglevGraphProcessorTest_SubgraphBufferStashingNestedParentAndChild_Test_Te
                             _of: std::marker::PhantomData,
                         },
                         235,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1981,11 +2069,11 @@ pub static MaglevGraphProcessorTest_SubgraphEmptyTopLevelWithNestedNonEmpty_Test
 
 pub unsafe fn start_MaglevGraphProcessorTest_SubgraphEmptyTopLevelWithNestedNonEmpty_Test_test_info_() {
     *MaglevGraphProcessorTest_SubgraphEmptyTopLevelWithNestedNonEmpty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f570);
-        string::ctor_0(t_1.p(), c"MaglevGraphProcessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MaglevGraphProcessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SubgraphEmptyTopLevelWithNestedNonEmpty".as_ptr(),
@@ -1995,7 +2083,7 @@ pub unsafe fn start_MaglevGraphProcessorTest_SubgraphEmptyTopLevelWithNestedNonE
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2103,7 +2191,7 @@ impl MaglevGraphProcessorTest_SubgraphEmptyTopLevelWithNestedNonEmpty_Test_TestB
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -2116,7 +2204,7 @@ impl MaglevGraphProcessorTest_SubgraphEmptyTopLevelWithNestedNonEmpty_Test_TestB
                             _of: std::marker::PhantomData,
                         },
                         260,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2191,11 +2279,11 @@ pub static MaglevGraphProcessorTest_SubgraphAbruptExit_Test_test_info_: rt::Late
 
 pub unsafe fn start_MaglevGraphProcessorTest_SubgraphAbruptExit_Test_test_info_() {
     *MaglevGraphProcessorTest_SubgraphAbruptExit_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_2088_22088);
-        string::ctor_0(t_1.p(), c"MaglevGraphProcessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MaglevGraphProcessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SubgraphAbruptExit".as_ptr(),
@@ -2205,7 +2293,7 @@ pub unsafe fn start_MaglevGraphProcessorTest_SubgraphAbruptExit_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

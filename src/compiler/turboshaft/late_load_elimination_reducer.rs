@@ -8,10 +8,13 @@ use crate::builtin_definitions::builtin;
 use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::imports::cout;
 use crate::lib::__functional::operations::__Cr_equal_to_7c429;
-use crate::lib::__optional::optional::{__Cr___optional_storage_base_Snapshot_90d5f, __Cr_optional_15d95};
+use crate::lib::__optional::optional::{
+    __Cr___optional_storage_base_Snapshot_90d5f, __Cr_optional_15d95, optional_SnapshotTableKey_bool_NoKeyData,
+};
 use crate::lib::__tree::{__tree_iterator_96fd, __tree_node_97bc};
 use crate::lib::__utility::pair::{
-    __Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, __Cr_get_T_616_631ff, __Cr_get_T_616_81f49, pair, pair_const_i32_9ae8,
+    __Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, __Cr_get_T_616_631ff, __Cr_get_T_616_81f49, pair,
+    pair_const_OpIndex_0ba2, pair_const_i32_9ae8,
 };
 use crate::lib::map::{__Cr_op_eq_T_T_414b9, __Cr_op_ne_T_T_c0603, __map_iterator, map_OpIndex_5337};
 use crate::src::base::container_utils::{all_equal_Vector_const_OpIndex, all_of_Vector_const_bool};
@@ -56,9 +59,9 @@ use crate::src::compiler::turboshaft::sidetable::{
     FixedBlockSidetable, FixedOpIndexSidetable, detail_FixedSidetable_optional_Snapshot_BlockIndex_93324,
 };
 use crate::src::compiler::turboshaft::snapshot_table::{
-    ChangeTrackingSnapshotTable_24f2, NoChangeCallback, NoKeyData, SnapshotTableKey_MapMaskAndOr_NoKeyData,
-    SnapshotTableKey_bool_NoKeyData, SnapshotTable_MapMaskAndOr, SnapshotTable_Snapshot, SnapshotTable_bool,
-    turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, turboshaft_SnapshotTable_OpIndex_KeyData_c8e9b,
+    ChangeTrackingSnapshotTable_24f2, NoChangeCallback, NoKeyData, SnapshotTable, SnapshotTableKey,
+    SnapshotTable_Snapshot, turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776,
+    turboshaft_SnapshotTable_OpIndex_KeyData_c8e9b,
 };
 use crate::src::compiler::turboshaft::snapshot_table_opindex::SparseOpIndexSnapshotTable;
 use crate::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapter;
@@ -74,10 +77,14 @@ use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_compact_set::{ZoneCompactSet, ZoneCompactSet_MapRef_const_iterator};
 use crate::src::zone::zone_containers::{
     ZoneAbslFlatHashMap_MemoryAddress_a987, ZoneAbslFlatHashMap_OpIndex_BaseData_77c1, ZoneAbslFlatHashMap_i32_7138,
-    internal_ZoneVector_Snapshot_1d13f, internal_ZoneVector_Snapshot_c8fb9, internal_ZoneVector_Snapshot_e0308,
+    ZoneVector, internal_ZoneVector_Snapshot_c8fb9,
 };
-use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapPolicy, FlatHashMapPolicy_i32_2a0c};
-use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{map_slot_type, map_slot_type_i32_ec83};
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
+    FlatHashMapPolicy, FlatHashMapPolicy_OpIndex_2593, FlatHashMapPolicy_i32_2a0c,
+};
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
+    map_slot_type, map_slot_type_OpIndex_10c9, map_slot_type_i32_ec83,
+};
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     container_internal_op_eq_iterator_ref_iterator_ref_929b3, container_internal_op_ne_iterator_ref_iterator_ref_258f9,
     raw_hash_set_5e65, raw_hash_set_5e65_iterator, raw_hash_set_6103_iterator, raw_hash_set_78a6,
@@ -166,7 +173,7 @@ impl LateLoadEliminationAnalyzer {
                                 &raw mut (*this).block_to_snapshot_mapping_.base,
                                 Block::index(loop_1st_pred),
                             );
-                        SnapshotTable_bool::StartNewSnapshot(
+                        <SnapshotTable<bool>>::StartNewSnapshot(
                             &raw mut (*this).non_aliasing_objects_.base,
                             (*__Cr_optional_15d95::<LateLoadEliminationAnalyzer_Snapshot>::__Cr_op_arrow_35013(
                                 &raw mut pred_snapshots,
@@ -174,7 +181,7 @@ impl LateLoadEliminationAnalyzer {
                             .alias_snapshot,
                             &NoChangeCallback { _empty: 0 },
                         );
-                        SnapshotTable_MapMaskAndOr::StartNewSnapshot(
+                        <SnapshotTable<MapMaskAndOr>>::StartNewSnapshot(
                             &raw mut (*this).object_maps_.base,
                             (*__Cr_optional_15d95::<LateLoadEliminationAnalyzer_Snapshot>::__Cr_op_arrow_35013(
                                 &raw mut pred_snapshots,
@@ -625,15 +632,15 @@ impl LateLoadEliminationAnalyzer {
         let mut begin_1 = SparseOpIndexSnapshotTable::<MapMaskAndOr>::begin(&raw mut (*this).object_maps_);
         let end_1 = SparseOpIndexSnapshotTable::<MapMaskAndOr>::end(&raw mut (*this).object_maps_);
         while container_internal_op_ne_iterator_ref_iterator_ref_258f9::<
-            FlatHashMapPolicy<OpIndex, SnapshotTableKey_MapMaskAndOr_NoKeyData>,
+            FlatHashMapPolicy_OpIndex_2593,
             Hash<OpIndex>,
             __Cr_equal_to_7c429<OpIndex>,
-            pair<OpIndex, SnapshotTableKey_MapMaskAndOr_NoKeyData>,
-            map_slot_type<OpIndex, SnapshotTableKey_MapMaskAndOr_NoKeyData>,
+            pair_const_OpIndex_0ba2,
+            map_slot_type_OpIndex_10c9,
         >(&raw const begin_1, &raw const end_1)
         {
             let it = *raw_hash_set_6103_iterator::container_internal_op_deref_const_30d7d(&raw const begin_1);
-            SnapshotTable_MapMaskAndOr::Set_SnapshotTableKey_MapMaskAndOr_NoKeyData(
+            <SnapshotTable<MapMaskAndOr>>::Set_SnapshotTableKey_MapMaskAndOr_NoKeyData(
                 &raw mut (*this).object_maps_.base,
                 it.second,
                 MapMaskAndOr { or_: 0, and_: u64::MAX as usize },
@@ -723,14 +730,14 @@ impl LateLoadEliminationAnalyzer {
         let mut key =
             SparseOpIndexSnapshotTable::<bool>::TryGetKeyFor(&raw const (*this).non_aliasing_objects_, op_idx);
         if key.base.base.base.base.base.__Cr_has_value_const_bef97()
-            && *SnapshotTable_bool::turboshaft_Get_T_const_c099d(
+            && *<SnapshotTable<bool>>::turboshaft_Get_T_const_c099d(
                 &raw const (*this).non_aliasing_objects_.base,
-                *__Cr_optional_15d95::<SnapshotTableKey_bool_NoKeyData>::__Cr_op_deref_67575(&raw mut key),
+                *optional_SnapshotTableKey_bool_NoKeyData::__Cr_op_deref_67575(&raw mut key),
             )
         {
-            SnapshotTable_bool::Set_SnapshotTableKey_bool_NoKeyData(
+            <SnapshotTable<bool>>::Set_SnapshotTableKey_bool_NoKeyData(
                 &raw mut (*this).non_aliasing_objects_.base,
-                *__Cr_optional_15d95::<SnapshotTableKey_bool_NoKeyData>::__Cr_op_deref_67575(&raw mut key),
+                *optional_SnapshotTableKey_bool_NoKeyData::__Cr_op_deref_67575(&raw mut key),
                 false,
             );
         }
@@ -848,8 +855,8 @@ impl LateLoadEliminationAnalyzer {
 
     pub unsafe fn FinishBlock(this: *mut Self, block: *const Block) {
         let mut t_2 = LateLoadEliminationAnalyzer_Snapshot {
-            alias_snapshot: SnapshotTable_bool::turboshaft_Seal_94597(&raw mut (*this).non_aliasing_objects_.base),
-            maps_snapshot: SnapshotTable_MapMaskAndOr::turboshaft_Seal_94597(&raw mut (*this).object_maps_.base),
+            alias_snapshot: <SnapshotTable<bool>>::turboshaft_Seal_94597(&raw mut (*this).non_aliasing_objects_.base),
+            maps_snapshot: <SnapshotTable<MapMaskAndOr>>::turboshaft_Seal_94597(&raw mut (*this).object_maps_.base),
             memory_snapshot: turboshaft_SnapshotTable_OpIndex_KeyData_c8e9b::turboshaft_Seal_6d017(
                 &raw mut (*this).memory_.base.base,
             ),
@@ -869,16 +876,16 @@ impl LateLoadEliminationAnalyzer {
     /// modifications. If the snapshots are unchanged, we discard them and don't
     /// revisit the loop.
     pub unsafe fn SealAndDiscard(this: *mut Self) {
-        SnapshotTable_bool::turboshaft_Seal_94597(&raw mut (*this).non_aliasing_objects_.base);
-        SnapshotTable_MapMaskAndOr::turboshaft_Seal_94597(&raw mut (*this).object_maps_.base);
+        <SnapshotTable<bool>>::turboshaft_Seal_94597(&raw mut (*this).non_aliasing_objects_.base);
+        <SnapshotTable<MapMaskAndOr>>::turboshaft_Seal_94597(&raw mut (*this).object_maps_.base);
         turboshaft_SnapshotTable_OpIndex_KeyData_c8e9b::turboshaft_Seal_6d017(&raw mut (*this).memory_.base.base);
     }
 
     pub unsafe fn StoreLoopSnapshotInForwardPredecessor(this: *mut Self, loop_header: *const Block) {
         let non_aliasing_snapshot =
-            SnapshotTable_bool::turboshaft_Seal_94597(&raw mut (*this).non_aliasing_objects_.base);
+            <SnapshotTable<bool>>::turboshaft_Seal_94597(&raw mut (*this).non_aliasing_objects_.base);
         let object_maps_snapshot =
-            SnapshotTable_MapMaskAndOr::turboshaft_Seal_94597(&raw mut (*this).object_maps_.base);
+            <SnapshotTable<MapMaskAndOr>>::turboshaft_Seal_94597(&raw mut (*this).object_maps_.base);
         let memory_snapshot =
             turboshaft_SnapshotTable_OpIndex_KeyData_c8e9b::turboshaft_Seal_6d017(&raw mut (*this).memory_.base.base);
         __Cr_optional_15d95::<LateLoadEliminationAnalyzer_Snapshot>::__Cr_op_assign_T_444_0ee33(
@@ -892,12 +899,12 @@ impl LateLoadEliminationAnalyzer {
                 memory_snapshot,
             },
         );
-        SnapshotTable_bool::StartNewSnapshot(
+        <SnapshotTable<bool>>::StartNewSnapshot(
             &raw mut (*this).non_aliasing_objects_.base,
             non_aliasing_snapshot,
             &NoChangeCallback { _empty: 0 },
         );
-        SnapshotTable_MapMaskAndOr::StartNewSnapshot(
+        <SnapshotTable<MapMaskAndOr>>::StartNewSnapshot(
             &raw mut (*this).object_maps_.base,
             object_maps_snapshot,
             &NoChangeCallback { _empty: 0 },
@@ -923,8 +930,10 @@ impl LateLoadEliminationAnalyzer {
     /// true if {block} is a loop that should be revisited.
     pub unsafe fn BeginBlock_0(this: *mut Self, block: *const Block) -> bool {
         // Collect the snapshots of all predecessors.
-        internal_ZoneVector_Snapshot_1d13f::internal_clear_b4641(&raw mut (*this).predecessor_alias_snapshots_);
-        internal_ZoneVector_Snapshot_e0308::internal_clear_b4641(&raw mut (*this).predecessor_maps_snapshots_);
+        ZoneVector::<SnapshotTable_Snapshot<bool>>::internal_clear_b4641(&raw mut (*this).predecessor_alias_snapshots_);
+        ZoneVector::<SnapshotTable_Snapshot<MapMaskAndOr>>::internal_clear_b4641(
+            &raw mut (*this).predecessor_maps_snapshots_,
+        );
         internal_ZoneVector_Snapshot_c8fb9::internal_clear_b4641(&raw mut (*this).predecessor_memory_snapshots_);
         let range_1 = Block::PredecessorsIterable(block);
         let mut begin_1 = range_1.begin();
@@ -949,7 +958,7 @@ impl LateLoadEliminationAnalyzer {
                 // is, then it's fine: if the backedge of the outer-loop was more
                 // restrictive than its forward incoming edge, then the forward incoming
                 // edge of the inner loop should reflect this restriction.
-                internal_ZoneVector_Snapshot_1d13f::internal_push_back_T_8c5cf(
+                ZoneVector::<SnapshotTable_Snapshot<bool>>::internal_push_back_T_8c5cf(
                     &raw mut (*this).predecessor_alias_snapshots_,
                     &raw const (*__Cr_optional_15d95::<LateLoadEliminationAnalyzer_Snapshot>::__Cr_op_arrow_35013(
                         &raw mut pred_snapshots,
@@ -963,7 +972,7 @@ impl LateLoadEliminationAnalyzer {
                     ))
                     .memory_snapshot,
                 );
-                internal_ZoneVector_Snapshot_e0308::internal_push_back_T_8c5cf(
+                ZoneVector::<SnapshotTable_Snapshot<MapMaskAndOr>>::internal_push_back_T_8c5cf(
                     &raw mut (*this).predecessor_maps_snapshots_,
                     &raw const (*__Cr_optional_15d95::<LateLoadEliminationAnalyzer_Snapshot>::__Cr_op_arrow_35013(
                         &raw mut pred_snapshots,
@@ -981,11 +990,11 @@ impl LateLoadEliminationAnalyzer {
         let merge_aliases = LateLoadEliminationAnalyzer_BeginBlock_Lambda_807::<false> {
             loop_needs_revisit: &raw mut loop_needs_revisit,
         };
-        SnapshotTable_bool::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_e0eba(&raw mut (*this).non_aliasing_objects_.base, base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<bool, NoKeyData>>(&raw mut (*this).predecessor_alias_snapshots_).to_Vector_const_Snapshot(), &raw const merge_aliases, &NoChangeCallback { _empty: 0 });
+        <SnapshotTable<bool>>::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_e0eba(&raw mut (*this).non_aliasing_objects_.base, base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<bool>>(&raw mut (*this).predecessor_alias_snapshots_).to_Vector_const_Snapshot(), &raw const merge_aliases, &NoChangeCallback { _empty: 0 });
         let merge_maps = LateLoadEliminationAnalyzer_BeginBlock_Lambda_821::<false> {
             loop_needs_revisit: &raw mut loop_needs_revisit,
         };
-        SnapshotTable_MapMaskAndOr::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_c2d2b(&raw mut (*this).object_maps_.base, base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<MapMaskAndOr, NoKeyData>>(&raw mut (*this).predecessor_maps_snapshots_).to_Vector_const_Snapshot(), &raw const merge_maps, &NoChangeCallback { _empty: 0 });
+        <SnapshotTable<MapMaskAndOr>>::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_c2d2b(&raw mut (*this).object_maps_.base, base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<MapMaskAndOr>>(&raw mut (*this).predecessor_maps_snapshots_).to_Vector_const_Snapshot(), &raw const merge_maps, &NoChangeCallback { _empty: 0 });
         // Merging for {memory_} means setting values to Invalid unless all
         // predecessors have the same value.
         // TODO(dmercadier): we could insert of Phis during the pass to merge existing
@@ -1011,8 +1020,10 @@ impl LateLoadEliminationAnalyzer {
 
     pub unsafe fn BeginBlock_1(this: *mut Self, block: *const Block) -> bool {
         // Collect the snapshots of all predecessors.
-        internal_ZoneVector_Snapshot_1d13f::internal_clear_b4641(&raw mut (*this).predecessor_alias_snapshots_);
-        internal_ZoneVector_Snapshot_e0308::internal_clear_b4641(&raw mut (*this).predecessor_maps_snapshots_);
+        ZoneVector::<SnapshotTable_Snapshot<bool>>::internal_clear_b4641(&raw mut (*this).predecessor_alias_snapshots_);
+        ZoneVector::<SnapshotTable_Snapshot<MapMaskAndOr>>::internal_clear_b4641(
+            &raw mut (*this).predecessor_maps_snapshots_,
+        );
         internal_ZoneVector_Snapshot_c8fb9::internal_clear_b4641(&raw mut (*this).predecessor_memory_snapshots_);
         let range_1 = Block::PredecessorsIterable(block);
         let mut begin_1 = range_1.begin();
@@ -1037,7 +1048,7 @@ impl LateLoadEliminationAnalyzer {
                 // is, then it's fine: if the backedge of the outer-loop was more
                 // restrictive than its forward incoming edge, then the forward incoming
                 // edge of the inner loop should reflect this restriction.
-                internal_ZoneVector_Snapshot_1d13f::internal_push_back_T_8c5cf(
+                ZoneVector::<SnapshotTable_Snapshot<bool>>::internal_push_back_T_8c5cf(
                     &raw mut (*this).predecessor_alias_snapshots_,
                     &raw const (*__Cr_optional_15d95::<LateLoadEliminationAnalyzer_Snapshot>::__Cr_op_arrow_35013(
                         &raw mut pred_snapshots,
@@ -1051,7 +1062,7 @@ impl LateLoadEliminationAnalyzer {
                     ))
                     .memory_snapshot,
                 );
-                internal_ZoneVector_Snapshot_e0308::internal_push_back_T_8c5cf(
+                ZoneVector::<SnapshotTable_Snapshot<MapMaskAndOr>>::internal_push_back_T_8c5cf(
                     &raw mut (*this).predecessor_maps_snapshots_,
                     &raw const (*__Cr_optional_15d95::<LateLoadEliminationAnalyzer_Snapshot>::__Cr_op_arrow_35013(
                         &raw mut pred_snapshots,
@@ -1069,11 +1080,11 @@ impl LateLoadEliminationAnalyzer {
         let merge_aliases = LateLoadEliminationAnalyzer_BeginBlock_Lambda_807::<true> {
             loop_needs_revisit: &raw mut loop_needs_revisit,
         };
-        SnapshotTable_bool::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_7bed4(&raw mut (*this).non_aliasing_objects_.base, base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<bool, NoKeyData>>(&raw mut (*this).predecessor_alias_snapshots_).to_Vector_const_Snapshot(), &raw const merge_aliases, &NoChangeCallback { _empty: 0 });
+        <SnapshotTable<bool>>::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_7bed4(&raw mut (*this).non_aliasing_objects_.base, base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<bool>>(&raw mut (*this).predecessor_alias_snapshots_).to_Vector_const_Snapshot(), &raw const merge_aliases, &NoChangeCallback { _empty: 0 });
         let merge_maps = LateLoadEliminationAnalyzer_BeginBlock_Lambda_821::<true> {
             loop_needs_revisit: &raw mut loop_needs_revisit,
         };
-        SnapshotTable_MapMaskAndOr::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_dfa20(&raw mut (*this).object_maps_.base, base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<MapMaskAndOr, NoKeyData>>(&raw mut (*this).predecessor_maps_snapshots_).to_Vector_const_Snapshot(), &raw const merge_maps, &NoChangeCallback { _empty: 0 });
+        <SnapshotTable<MapMaskAndOr>>::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_dfa20(&raw mut (*this).object_maps_.base, base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<MapMaskAndOr>>(&raw mut (*this).predecessor_maps_snapshots_).to_Vector_const_Snapshot(), &raw const merge_maps, &NoChangeCallback { _empty: 0 });
         // Merging for {memory_} means setting values to Invalid unless all
         // predecessors have the same value.
         // TODO(dmercadier): we could insert of Phis during the pass to merge existing
@@ -1110,7 +1121,7 @@ impl LateLoadEliminationAnalyzer_BeginBlock_Lambda_807<false> {
     #[inline]
     pub unsafe fn turboshaft_call_SnapshotTableKey_bool_NoKeyData_Vector_const_bo_28e93(
         this: *const Self,
-        key: SnapshotTableKey_bool_NoKeyData,
+        key: SnapshotTableKey<bool, NoKeyData>,
         predecessors: base_Vector_d161b<bool>,
     ) -> bool {
         all_of_Vector_const_bool(predecessors)
@@ -1121,7 +1132,7 @@ impl LateLoadEliminationAnalyzer_BeginBlock_Lambda_807<true> {
     #[inline]
     pub unsafe fn turboshaft_call_SnapshotTableKey_bool_NoKeyData_Vector_const_bo_32125(
         this: *const Self,
-        key: SnapshotTableKey_bool_NoKeyData,
+        key: SnapshotTableKey<bool, NoKeyData>,
         predecessors: base_Vector_d161b<bool>,
     ) -> bool {
         if *predecessors.op_index(1) && !*predecessors.op_index(0) {
@@ -1143,7 +1154,7 @@ impl LateLoadEliminationAnalyzer_BeginBlock_Lambda_821<true> {
     #[inline]
     pub unsafe fn turboshaft_call_SnapshotTableKey_MapMaskAndOr_NoKeyData_Vector__6d66a(
         this: *const Self,
-        key: SnapshotTableKey_MapMaskAndOr_NoKeyData,
+        key: SnapshotTableKey<MapMaskAndOr, NoKeyData>,
         predecessors: base_Vector_d161b<MapMaskAndOr>,
     ) -> MapMaskAndOr {
         let mut minmax = MapMaskAndOr::new();
@@ -1167,7 +1178,7 @@ impl LateLoadEliminationAnalyzer_BeginBlock_Lambda_821<false> {
     #[inline]
     pub unsafe fn turboshaft_call_SnapshotTableKey_MapMaskAndOr_NoKeyData_Vector__fca60(
         this: *const Self,
-        key: SnapshotTableKey_MapMaskAndOr_NoKeyData,
+        key: SnapshotTableKey<MapMaskAndOr, NoKeyData>,
         predecessors: base_Vector_d161b<MapMaskAndOr>,
     ) -> MapMaskAndOr {
         let mut minmax = MapMaskAndOr::new();
@@ -2234,8 +2245,8 @@ pub struct LateLoadEliminationAnalyzer {
     /// {predecessor_alias_napshots_}, {predecessor_maps_snapshots_} and
     /// {predecessor_memory_snapshots_} are used as temporary vectors when starting
     /// to process a block. We store them as members to avoid reallocation.
-    pub predecessor_alias_snapshots_: internal_ZoneVector_Snapshot_1d13f,
-    pub predecessor_maps_snapshots_: internal_ZoneVector_Snapshot_e0308,
+    pub predecessor_alias_snapshots_: ZoneVector<SnapshotTable_Snapshot<bool>>,
+    pub predecessor_maps_snapshots_: ZoneVector<SnapshotTable_Snapshot<MapMaskAndOr>>,
     pub predecessor_memory_snapshots_: internal_ZoneVector_Snapshot_c8fb9,
 }
 
@@ -2297,8 +2308,8 @@ impl LateLoadEliminationAnalyzer {
         >::turboshaft_new_usize_Zone_ptr_b5543(
             Graph::block_count(graph) as usize, phase_zone
         );
-        (*this).predecessor_alias_snapshots_ = internal_ZoneVector_Snapshot_1d13f::new(phase_zone);
-        (*this).predecessor_maps_snapshots_ = internal_ZoneVector_Snapshot_e0308::new(phase_zone);
+        (*this).predecessor_alias_snapshots_ = ZoneVector::<SnapshotTable_Snapshot<bool>>::new(phase_zone);
+        (*this).predecessor_maps_snapshots_ = ZoneVector::<SnapshotTable_Snapshot<MapMaskAndOr>>::new(phase_zone);
         (*this).predecessor_memory_snapshots_ = internal_ZoneVector_Snapshot_c8fb9::new(phase_zone);
     }
 
@@ -2311,8 +2322,8 @@ impl LateLoadEliminationAnalyzer {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LateLoadEliminationAnalyzer_Snapshot {
-    pub alias_snapshot: SnapshotTable_Snapshot<bool, NoKeyData>,
-    pub maps_snapshot: SnapshotTable_Snapshot<MapMaskAndOr, NoKeyData>,
+    pub alias_snapshot: SnapshotTable_Snapshot<bool>,
+    pub maps_snapshot: SnapshotTable_Snapshot<MapMaskAndOr>,
     pub memory_snapshot: SnapshotTable_Snapshot<OpIndex, KeyData>,
 }
 

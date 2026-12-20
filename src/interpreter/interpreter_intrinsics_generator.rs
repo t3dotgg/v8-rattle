@@ -18,7 +18,7 @@ use crate::src::codegen::tnode::{
 };
 use crate::src::common::globals::goto_hint;
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerLabel, CodeAssembler_CheckedNode_Object_1, TypedCodeAssemblerVariable,
+    CodeAssembler, CodeAssemblerLabel, CodeAssembler_CheckedNode, TypedCodeAssemblerVariable,
 };
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::FlagValues;
@@ -518,7 +518,7 @@ impl IntrinsicsGenerator {
         // (resume_mode_ == kNextTrySkipAlloc).
         let mode = CodeStubAssembler::LoadObjectField(
             (*this).assembler_ as *mut CodeStubAssembler,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 (*this).assembler_ as *mut CodeAssembler,
                 generator,
                 rt::EMPTY.as_ptr(),
@@ -542,7 +542,7 @@ impl IntrinsicsGenerator {
         // Skip allocation: ack handshake and return bare value.
         CodeStubAssembler::StoreObjectField(
             (*this).assembler_ as *mut CodeStubAssembler,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 (*this).assembler_ as *mut CodeAssembler,
                 generator,
                 rt::EMPTY.as_ptr(),
@@ -589,11 +589,12 @@ impl IntrinsicsGenerator {
         context: TNode<Context>,
         arg_count: i32,
     ) -> TNode<Object> {
-        let sync_iterator = CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
-            (*this).assembler_ as *mut CodeAssembler,
-            InterpreterAssembler::LoadRegisterFromRegisterList((*this).assembler_, args, 0),
-            rt::EMPTY.as_ptr(),
-        ));
+        let sync_iterator =
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
+                (*this).assembler_ as *mut CodeAssembler,
+                InterpreterAssembler::LoadRegisterFromRegisterList((*this).assembler_, args, 0),
+                rt::EMPTY.as_ptr(),
+            ));
         TNode::<Object>::new_T::<JSAny>(CodeStubAssembler::CreateAsyncFromSyncIterator(
             (*this).assembler_ as *mut CodeStubAssembler,
             context,
@@ -616,12 +617,13 @@ impl IntrinsicsGenerator {
         context: TNode<Context>,
         arg_count: i32,
     ) -> TNode<Object> {
-        let generator =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSGeneratorObject(&mut CodeAssembler::Cast_T::<Object>(
+        let generator = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSGeneratorObject(
+            &mut CodeAssembler::Cast_T::<Object>(
                 (*this).assembler_ as *mut CodeAssembler,
                 InterpreterAssembler::LoadRegisterFromRegisterList((*this).assembler_, args, 0),
                 rt::EMPTY.as_ptr(),
-            ));
+            ),
+        );
         let value = CodeStubAssembler::LoadObjectField(
             (*this).assembler_ as *mut CodeStubAssembler,
             TNode::<HeapObject>::new_T::<JSGeneratorObject>(generator),
@@ -636,12 +638,13 @@ impl IntrinsicsGenerator {
         context: TNode<Context>,
         arg_count: i32,
     ) -> TNode<Object> {
-        let generator =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSGeneratorObject(&mut CodeAssembler::Cast_T::<Object>(
+        let generator = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSGeneratorObject(
+            &mut CodeAssembler::Cast_T::<Object>(
                 (*this).assembler_ as *mut CodeAssembler,
                 InterpreterAssembler::LoadRegisterFromRegisterList((*this).assembler_, args, 0),
                 rt::EMPTY.as_ptr(),
-            ));
+            ),
+        );
         CodeStubAssembler::StoreObjectFieldNoWriteBarrier::<
             Smi,
             { internal_MachineRepresentationOf_01265::<Smi>::value },

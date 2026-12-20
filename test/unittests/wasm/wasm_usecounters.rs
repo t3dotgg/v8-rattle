@@ -9,7 +9,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__utility::pair::pair;
 use crate::lib::initializer_list::{initializer_list, initializer_list_pair_const_UseCounterFeature_i32};
 use crate::lib::map::map_u32_i32;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::opaque::SharedFlagTag;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::strong_alias::StrongAlias;
@@ -33,7 +33,10 @@ use crate::test_::unittests::copies::third_party::googletest::src::googlemock::i
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::TestWithParam_CompileType;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::FlatTupleBase_f6db;
-use crate::test_::unittests::test_utils::{WithDefaultPlatformMixin, WithInternalIsolateMixin_3017, WithZoneMixin};
+use crate::test_::unittests::test_utils::{
+    WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin, WithIsolateScopeMixin_b68d,
+    WithZoneMixin_fcdb,
+};
 use crate::test_::unittests::wasm::wasm_compile_module::WasmCompileHelper;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::PredicateFormatterFromMatcher;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -58,7 +61,7 @@ pub const kStreaming: CompileType = 2;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmUseCounterTest {
-    pub base: WithZoneMixin<WithInternalIsolateMixin_3017>,
+    pub base: WithZoneMixin_fcdb,
     pub buffer_: ZoneBuffer,
     pub scope_: HandleScope,
     pub builder_: WasmModuleBuilder,
@@ -117,39 +120,30 @@ impl WasmUseCounterTest {
             &raw const WasmUseCounterTest_VTABLE.0.1.slots as *const rt::Table;
         WasmModuleBuilder::dtor(&raw mut (*this).builder_);
         HandleScope::dtor(&raw mut (*this).scope_);
-        WithZoneMixin::<WithInternalIsolateMixin_3017>::internal_dtor_f7245(
-            this as *mut WithZoneMixin<WithInternalIsolateMixin_3017>,
-        );
+        WithZoneMixin_fcdb::internal_dtor_f7245(this as *mut WithZoneMixin_fcdb);
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixin_3017>::internal_ctor_6a75e(
-            this as *mut WithZoneMixin<WithInternalIsolateMixin_3017>,
-        );
+        WithZoneMixin_fcdb::internal_ctor_6a75e(this as *mut WithZoneMixin_fcdb);
         *(this as *mut *const rt::Table) = &raw const WasmUseCounterTest_VTABLE.0.0.slots as *const rt::Table;
         (*this).base.base.base.base.base.base.base.base_WithParamInterface_CompileType.vptr =
             &raw const WasmUseCounterTest_VTABLE.0.1.slots as *const rt::Table;
-        (*this).buffer_ = ZoneBuffer::new(
-            WithZoneMixin::<WithInternalIsolateMixin_3017>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixin_3017>,
-            ),
-            ZoneBuffer::kInitialSize,
-        );
-        (*this).scope_ = HandleScope::new(WithInternalIsolateMixin_3017::isolate::<
-            WithDefaultPlatformMixin<TestWithParam_CompileType>,
-            0,
-        >(this as *const WithInternalIsolateMixin_3017));
-        WasmModuleBuilder::ctor(
-            &raw mut (*this).builder_,
-            WithZoneMixin::<WithInternalIsolateMixin_3017>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixin_3017>,
-            ),
-        );
+        (*this).buffer_ =
+            ZoneBuffer::new(WithZoneMixin_fcdb::zone(this as *mut WithZoneMixin_fcdb), ZoneBuffer::kInitialSize);
+        (*this).scope_ =
+            HandleScope::new(WithInternalIsolateMixin::<WithContextMixin<WithIsolateScopeMixin_b68d>>::isolate::<
+                WithDefaultPlatformMixin<TestWithParam_CompileType>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixin_b68d>>
+            ));
+        WasmModuleBuilder::ctor(&raw mut (*this).builder_, WithZoneMixin_fcdb::zone(this as *mut WithZoneMixin_fcdb));
         Isolate::SetUseCounterCallback(
-            WithInternalIsolateMixin_3017::isolate::<WithDefaultPlatformMixin<TestWithParam_CompileType>, 0>(
-                this as *const WithInternalIsolateMixin_3017,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<WithIsolateScopeMixin_b68d>>::isolate::<
+                WithDefaultPlatformMixin<TestWithParam_CompileType>,
+                0,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixin_b68d>>),
             WasmUseCounterTest_ctor_Lambda::to_fn(&WasmUseCounterTest_ctor_Lambda { _empty: 0 }),
         );
     }
@@ -207,7 +201,7 @@ impl WasmUseCounterTest {
     pub unsafe fn Compile(this: *mut Self) {
         rt::local!(bytes, UniqueArray<u8, *const u8>);
         {
-            rt::temp!(t_1, UniqueArray<u8, *mut u8>);
+            rt::temp!(t_1, UniqueArray<u8>);
             UniqueCopyOf_ZoneBuffer(t_1.p(), &raw const (*this).buffer_);
             UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(bytes, t_1.live());
         }
@@ -216,8 +210,11 @@ impl WasmUseCounterTest {
             kSync => {
                 rt::temp!(t_2, UniqueArray<u8, *const u8>);
                 WasmCompileHelper::SyncCompile(
-                    WithInternalIsolateMixin_3017::isolate::<WithDefaultPlatformMixin<TestWithParam_CompileType>, 0>(
-                        this as *const WithInternalIsolateMixin_3017,
+                    WithInternalIsolateMixin::<WithContextMixin<WithIsolateScopeMixin_b68d>>::isolate::<
+                        WithDefaultPlatformMixin<TestWithParam_CompileType>,
+                        0,
+                    >(
+                        this as *const WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixin_b68d>>
                     ),
                     {
                         UniqueArray::<u8, *const u8>::base_ctor_T_79_54fb1(t_2.p(), bytes);
@@ -228,8 +225,11 @@ impl WasmUseCounterTest {
             kAsync => {
                 rt::temp!(t_3, UniqueArray<u8, *const u8>);
                 WasmCompileHelper::AsyncCompile(
-                    WithInternalIsolateMixin_3017::isolate::<WithDefaultPlatformMixin<TestWithParam_CompileType>, 0>(
-                        this as *const WithInternalIsolateMixin_3017,
+                    WithInternalIsolateMixin::<WithContextMixin<WithIsolateScopeMixin_b68d>>::isolate::<
+                        WithDefaultPlatformMixin<TestWithParam_CompileType>,
+                        0,
+                    >(
+                        this as *const WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixin_b68d>>
                     ),
                     {
                         UniqueArray::<u8, *const u8>::base_ctor_T_79_54fb1(t_3.p(), bytes);
@@ -239,8 +239,11 @@ impl WasmUseCounterTest {
             }
             kStreaming => {
                 WasmCompileHelper::StreamingCompile(
-                    WithInternalIsolateMixin_3017::isolate::<WithDefaultPlatformMixin<TestWithParam_CompileType>, 0>(
-                        this as *const WithInternalIsolateMixin_3017,
+                    WithInternalIsolateMixin::<WithContextMixin<WithIsolateScopeMixin_b68d>>::isolate::<
+                        WithDefaultPlatformMixin<TestWithParam_CompileType>,
+                        0,
+                    >(
+                        this as *const WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixin_b68d>>
                     ),
                     base_Vector_d161b::<u8>::base_new_T_59_857cb(
                         UniqueArray::<u8, *const u8>::base_as_span_const_38485(bytes),
@@ -305,18 +308,18 @@ pub static WasmUseCounterTest_GetUseCounterMap_global_use_counter_map: rt::Globa
 
 pub static WasmUseCounterTest_GetUseCounterMap_global_use_counter_map_guard: rt::StaticGuard = rt::StaticGuard::new();
 
-pub unsafe fn PrintCompileType(ret: *mut string, compile_type: TestParamInfo<CompileType>) {
+pub unsafe fn PrintCompileType(ret: *mut basic_string<i8>, compile_type: TestParamInfo<CompileType>) {
     match compile_type.param {
         kSync => {
-            string::ctor_0(ret, c"Sync".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"Sync".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         kAsync => {
-            string::ctor_0(ret, c"Async".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"Async".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         kStreaming => {
-            string::ctor_0(ret, c"Streaming".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"Streaming".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         _ => {}
@@ -325,7 +328,7 @@ pub unsafe fn PrintCompileType(ret: *mut string, compile_type: TestParamInfo<Com
 }
 
 pub unsafe fn gtest_CompileTypesWasmUseCounterTest_EvalGenerateName_(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     info: *const TestParamInfo<CompileType>,
 ) {
     AlwaysFalse();
@@ -343,22 +346,22 @@ pub static gtest_CompileTypesWasmUseCounterTest_dummy_: rt::Global<i32> = rt::Gl
 
 pub unsafe fn start_gtest_CompileTypesWasmUseCounterTest_dummy_() {
     *gtest_CompileTypesWasmUseCounterTest_dummy_.p() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, string);
+        rt::temp!(t_4, basic_string<i8>);
         ParameterizedTestSuiteInfo::<WasmUseCounterTest, CompileType>::AddTestSuiteInstantiation(
             ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_WasmUseCounterTest(
                 UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
                 {
-                    string::ctor_0(t_1.p(), c"WasmUseCounterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"WasmUseCounterTest".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/wasm-usecounters.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -371,7 +374,7 @@ pub unsafe fn start_gtest_CompileTypesWasmUseCounterTest_dummy_() {
                 },
             ),
             {
-                string::ctor_0(t_4.p(), c"CompileTypes".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_4.p(), c"CompileTypes".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_4.live()
             },
             Some(gtest_CompileTypesWasmUseCounterTest_EvalGenerator_),
@@ -442,23 +445,23 @@ impl WasmUseCounterTest_SimpleModule_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<WasmUseCounterTest, CompileType>::AddTestPattern_TestMetaFactoryBase_CompileType_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_WasmUseCounterTest(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"WasmUseCounterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"WasmUseCounterTest".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/wasm/wasm-usecounters.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/wasm/wasm-usecounters.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 99);
                 t_2.live()
             }), c"WasmUseCounterTest".as_ptr(), c"SimpleModule".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, CompileType>>()) as *mut TestMetaFactory<Self, CompileType>, TestMetaFactory::<Self, CompileType>::internal_new_8aee3()) as *mut TestMetaFactoryBase<CompileType>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/wasm/wasm-usecounters.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/wasm/wasm-usecounters.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 99);
                 t_5.live()
@@ -563,23 +566,23 @@ impl WasmUseCounterTest_Memory64_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<WasmUseCounterTest, CompileType>::AddTestPattern_TestMetaFactoryBase_CompileType_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_WasmUseCounterTest(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"WasmUseCounterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"WasmUseCounterTest".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/wasm/wasm-usecounters.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/wasm/wasm-usecounters.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 105);
                 t_2.live()
             }), c"WasmUseCounterTest".as_ptr(), c"Memory64".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, CompileType>>()) as *mut TestMetaFactory<Self, CompileType>, TestMetaFactory::<Self, CompileType>::internal_new_81c4f()) as *mut TestMetaFactoryBase<CompileType>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/wasm/wasm-usecounters.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/wasm/wasm-usecounters.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 105);
                 t_5.live()
@@ -691,23 +694,23 @@ impl WasmUseCounterTest_Memory64_Twice_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<WasmUseCounterTest, CompileType>::AddTestPattern_TestMetaFactoryBase_CompileType_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_WasmUseCounterTest(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"WasmUseCounterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"WasmUseCounterTest".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/wasm/wasm-usecounters.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/wasm/wasm-usecounters.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 112);
                 t_2.live()
             }), c"WasmUseCounterTest".as_ptr(), c"Memory64_Twice".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, CompileType>>()) as *mut TestMetaFactory<Self, CompileType>, TestMetaFactory::<Self, CompileType>::internal_new_21346()) as *mut TestMetaFactoryBase<CompileType>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/wasm/wasm-usecounters.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/wasm/wasm-usecounters.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 112);
                 t_5.live()
@@ -821,23 +824,23 @@ impl WasmUseCounterTest_Memory64AndRefTypes_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<WasmUseCounterTest, CompileType>::AddTestPattern_TestMetaFactoryBase_CompileType_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_WasmUseCounterTest(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"WasmUseCounterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"WasmUseCounterTest".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/wasm/wasm-usecounters.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/wasm/wasm-usecounters.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 120);
                 t_2.live()
             }), c"WasmUseCounterTest".as_ptr(), c"Memory64AndRefTypes".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, CompileType>>()) as *mut TestMetaFactory<Self, CompileType>, TestMetaFactory::<Self, CompileType>::internal_new_2b03a()) as *mut TestMetaFactoryBase<CompileType>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/wasm/wasm-usecounters.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/wasm/wasm-usecounters.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 120);
                 t_5.live()
@@ -951,23 +954,23 @@ impl WasmUseCounterTest_RefTest_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<WasmUseCounterTest, CompileType>::AddTestPattern_TestMetaFactoryBase_CompileType_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_WasmUseCounterTest(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"WasmUseCounterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"WasmUseCounterTest".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/wasm/wasm-usecounters.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/wasm/wasm-usecounters.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 129);
                 t_2.live()
             }), c"WasmUseCounterTest".as_ptr(), c"RefTest".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, CompileType>>()) as *mut TestMetaFactory<Self, CompileType>, TestMetaFactory::<Self, CompileType>::internal_new_80c1d()) as *mut TestMetaFactoryBase<CompileType>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/wasm/wasm-usecounters.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/wasm/wasm-usecounters.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 129);
                 t_5.live()
@@ -978,9 +981,7 @@ impl WasmUseCounterTest_RefTest_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut type_builder = StructTypeBase_BuilderImpl_StructType_ValueType_Zone::new(
-            WithZoneMixin::<WithInternalIsolateMixin_3017>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixin_3017>,
-            ),
+            WithZoneMixin_fcdb::zone(this as *mut WithZoneMixin_fcdb),
             1,
             false,
             StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
@@ -1114,23 +1115,23 @@ impl WasmUseCounterTest_StructNew_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<WasmUseCounterTest, CompileType>::AddTestPattern_TestMetaFactoryBase_CompileType_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_WasmUseCounterTest(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"WasmUseCounterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"WasmUseCounterTest".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/wasm/wasm-usecounters.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/wasm/wasm-usecounters.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 142);
                 t_2.live()
             }), c"WasmUseCounterTest".as_ptr(), c"StructNew".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, CompileType>>()) as *mut TestMetaFactory<Self, CompileType>, TestMetaFactory::<Self, CompileType>::internal_new_527fe()) as *mut TestMetaFactoryBase<CompileType>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/wasm/wasm-usecounters.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/wasm/wasm-usecounters.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 142);
                 t_5.live()
@@ -1141,9 +1142,7 @@ impl WasmUseCounterTest_StructNew_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut type_builder = StructTypeBase_BuilderImpl_StructType_ValueType_Zone::new(
-            WithZoneMixin::<WithInternalIsolateMixin_3017>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixin_3017>,
-            ),
+            WithZoneMixin_fcdb::zone(this as *mut WithZoneMixin_fcdb),
             1,
             false,
             StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),

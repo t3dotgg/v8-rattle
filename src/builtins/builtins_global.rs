@@ -20,7 +20,7 @@ use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSGlobalProxy, JSObject};
 use crate::src::objects::objects::Object;
 use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::strings::uri::Uri;
 
@@ -36,19 +36,17 @@ impl CppBuiltin {
 pub unsafe fn Builtin_Impl_GlobalDecodeURI(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut encoded_uri = DirectHandle::<String_>::new();
-    let isolate_2 = isolate;
     if !Object::ToString_Object_Handle(isolate, args.atOrUndefined(isolate, 1))
         .internal_To_T_const_85_50569(&raw mut encoded_uri)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     let mut result = DirectHandle::<String_>::new();
-    let isolate_3 = isolate;
     if !Uri::DecodeUri(isolate, encoded_uri).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
@@ -66,19 +64,17 @@ impl CppBuiltin {
 pub unsafe fn Builtin_Impl_GlobalDecodeURIComponent(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut encoded_uri_component = DirectHandle::<String_>::new();
-    let isolate_2 = isolate;
     if !Object::ToString_Object_Handle(isolate, args.atOrUndefined(isolate, 1))
         .internal_To_T_const_85_50569(&raw mut encoded_uri_component)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     let mut result = DirectHandle::<String_>::new();
-    let isolate_3 = isolate;
     if !Uri::DecodeUriComponent(isolate, encoded_uri_component).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
@@ -96,19 +92,17 @@ impl CppBuiltin {
 pub unsafe fn Builtin_Impl_GlobalEncodeURI(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut uri = DirectHandle::<String_>::new();
-    let isolate_2 = isolate;
     if !Object::ToString_Object_Handle(isolate, args.atOrUndefined(isolate, 1))
         .internal_To_T_const_85_50569(&raw mut uri)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     let mut result = DirectHandle::<String_>::new();
-    let isolate_3 = isolate;
     if !Uri::EncodeUri(isolate, uri).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
@@ -126,19 +120,17 @@ impl CppBuiltin {
 pub unsafe fn Builtin_Impl_GlobalEncodeURIComponent(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut uri_component = DirectHandle::<String_>::new();
-    let isolate_2 = isolate;
     if !Object::ToString_Object_Handle(isolate, args.atOrUndefined(isolate, 1))
         .internal_To_T_const_85_50569(&raw mut uri_component)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     let mut result = DirectHandle::<String_>::new();
-    let isolate_3 = isolate;
     if !Uri::EncodeUriComponent(isolate, uri_component).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
@@ -156,19 +148,17 @@ impl CppBuiltin {
 pub unsafe fn Builtin_Impl_GlobalEscape(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut string = Handle::<String_>::new();
-    let isolate_2 = isolate;
     if !Object::ToString_Object_Handle(isolate, args.atOrUndefined(isolate, 1))
         .internal_To_T_const_80_722a3(&raw mut string)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     let mut result = DirectHandle::<String_>::new();
-    let isolate_3 = isolate;
     if !Uri::Escape(isolate, string).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
@@ -186,19 +176,17 @@ impl CppBuiltin {
 pub unsafe fn Builtin_Impl_GlobalUnescape(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut string = Handle::<String_>::new();
-    let isolate_2 = isolate;
     if !Object::ToString_Object_Handle(isolate, args.atOrUndefined(isolate, 1))
         .internal_To_T_const_80_722a3(&raw mut string)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     let mut result = DirectHandle::<String_>::new();
-    let isolate_3 = isolate;
     if !Uri::Unescape(isolate, string).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
@@ -218,9 +206,9 @@ pub unsafe fn Builtin_Impl_GlobalEval(args: BuiltinArguments, isolate: *mut Isol
     let x = args.atOrUndefined(isolate, 1);
     let target = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(args.target());
     let target_global_proxy = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-        internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalProxy>(
-            JSFunction::global_proxy(target.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-        ),
+        <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalProxy>(JSFunction::global_proxy(
+            target.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+        )),
         isolate,
     );
     if !Builtins::AllowDynamicFunction(isolate, target, target_global_proxy) {
@@ -251,7 +239,6 @@ pub unsafe fn Builtin_Impl_GlobalEval(args: BuiltinArguments, isolate: *mut Isol
         return x.internal_op_deref_const_2e33d();
     }
     let mut function = DirectHandle::<JSFunction>::new();
-    let isolate_2 = isolate;
     if !Compiler::GetFunctionFromValidatedString(
         isolate,
         internal_direct_handle_T_Isolate_ptr_140_6c2a3::<NativeContext>(
@@ -265,11 +252,10 @@ pub unsafe fn Builtin_Impl_GlobalEval(args: BuiltinArguments, isolate: *mut Isol
     .internal_To_T_const_289_0bbc7(&raw mut function)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     let mut result = Handle::<Object>::new();
-    let isolate_3 = isolate;
     if !Execution::Call(
         isolate,
         DirectHandle::<Object>::new_T_669::<JSFunction>(function),
@@ -279,7 +265,7 @@ pub unsafe fn Builtin_Impl_GlobalEval(args: BuiltinArguments, isolate: *mut Isol
     .internal_To_T_const_80_722a3(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     result.internal_op_deref_const_2e33d()

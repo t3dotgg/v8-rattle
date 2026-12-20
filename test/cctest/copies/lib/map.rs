@@ -18,7 +18,7 @@ use crate::lib::map::{
     __map_const_iterator, __map_iterator, map_const_void_ptr_CodeEventEntry, map_i32_usize, map_string_CcTest_ptr,
     map_string_SymbolInfo, multimap_usize_CodeEntryMapInfo,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::test_::cctest::cctest::CcTest;
 use crate::test_::cctest::test_disasm_regex_helper::RegexParser_SymbolInfo;
 use crate::test_::cctest::test_sampler_api::SamplingTestHelper_CodeEventEntry;
@@ -86,7 +86,7 @@ impl map_string_SymbolInfo {
     #[inline]
     pub unsafe fn emplace_string_ref_SymbolInfo(
         this: *mut Self,
-        __args: *const string,
+        __args: *const basic_string<i8>,
         __args_2: *mut RegexParser_SymbolInfo,
     ) -> pair_7df4 {
         pair_7df4::__Cr_new_T_185_7f1c3(__tree_70e7::__emplace_unique_string_ref_SymbolInfo(
@@ -101,7 +101,7 @@ impl map_string_CcTest_ptr {
     #[inline]
     pub unsafe fn emplace_string_CcTest_ptr(
         this: *mut Self,
-        __args: *mut string,
+        __args: *mut basic_string<i8>,
         __args_2: *mut *mut CcTest,
     ) -> pair_fd39 {
         pair_fd39::__Cr_new_T_185_7f1c3(__tree_0e0f::__emplace_unique_string_CcTest_ptr(

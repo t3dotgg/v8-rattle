@@ -13,14 +13,18 @@ use crate::imports::usleep;
 use crate::lib::__memory::unique_ptr::{unique_ptr_CoverageMap, unique_ptr_ReprlChild, unique_ptr_ScriptRunner};
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_BigO;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 
 pub static kLog: rt::Const<*const i8> = rt::Const::new(c"runner".as_ptr());
 
 impl ScriptRunner {
     /// `id` must be unique per process (it names the shared memory object).
-    pub unsafe fn Create(options: *const TargetOptions, id: i32, error: *mut string) -> unique_ptr_ScriptRunner {
+    pub unsafe fn Create(
+        options: *const TargetOptions,
+        id: i32,
+        error: *mut basic_string<i8>,
+    ) -> unique_ptr_ScriptRunner {
         let mut runner: unique_ptr_ScriptRunner = {
             rt::temp!(t_2, TargetOptions);
             let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
@@ -81,7 +85,7 @@ impl ScriptRunner {
 
     /// Starts the target, verifies the REPRL handshake and that the target
     /// publishes coverage information. Must be called once before Run().
-    pub unsafe fn Initialize(this: *mut Self, error: *mut string) -> bool {
+    pub unsafe fn Initialize(this: *mut Self, error: *mut basic_string<i8>) -> bool {
         if (*this).initialized_ {
             return true;
         }
@@ -104,7 +108,7 @@ impl ScriptRunner {
         }
         if !Execution::succeeded(execution) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StringPrintf(
                     t_1.p(),
                     c"The target cannot even run an empty script (%s, exit code %d, signal %d). stderr: %s".as_ptr(),
@@ -112,10 +116,10 @@ impl ScriptRunner {
                         OutcomeName((*execution).outcome),
                         (*execution).exit_code,
                         (*execution).signal,
-                        string::__Cr_c_str_const_e0295(&raw const (*execution).stderr_output)
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*execution).stderr_output)
                     ),
                 );
-                string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(error, t_1.live());
             }
             return false;
         }
@@ -161,7 +165,7 @@ impl ScriptRunner {
         script: basic_string_view<i8, char_traits_i8>,
         timeout_us: usize,
         execution: *mut Execution,
-        error: *mut string,
+        error: *mut basic_string<i8>,
     ) -> bool {
         if ReprlChild::Execute((*this).child_.op_arrow(), script, timeout_us, execution, error) {
             CoverageMap::Refresh((*this).coverage_.op_arrow());
@@ -175,7 +179,7 @@ impl ScriptRunner {
             log_level::kWarning,
             *kLog.p(),
             c"Script execution failed: %s. Retrying with a fresh target.".as_ptr(),
-            rt::va!(string::__Cr_c_str_const_e0295(error)),
+            rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(error)),
         );
         usleep((100i32 * 1000) as u32);
         ReprlChild::Kill((*this).child_.op_arrow());
@@ -198,7 +202,7 @@ impl ScriptRunner {
         this: *mut Self,
         script: basic_string_view<i8, char_traits_i8>,
         result: *mut ScriptRunner_Result_,
-        error: *mut string,
+        error: *mut basic_string<i8>,
     ) -> bool {
         Self::Run_usize(this, script, (*this).options_.timeout_us, result, error)
     }
@@ -208,7 +212,7 @@ impl ScriptRunner {
         script: basic_string_view<i8, char_traits_i8>,
         timeout_us: usize,
         result: *mut ScriptRunner_Result_,
-        error: *mut string,
+        error: *mut basic_string<i8>,
     ) -> bool {
         {
             rt::temp!(t_1, ScriptRunner_Result_);
@@ -244,7 +248,7 @@ impl ScriptRunner {
         script: basic_string_view<i8, char_traits_i8>,
         timeout_us: usize,
         execution: *mut Execution,
-        error: *mut string,
+        error: *mut basic_string<i8>,
     ) -> bool {
         CoverageMap::ClearBitmap((*this).coverage_.op_arrow());
         if !Self::ExecuteWithRetry(this, script, timeout_us, execution, error) {

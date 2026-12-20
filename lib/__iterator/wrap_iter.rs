@@ -11,38 +11,31 @@
 
 use crate::lib::__compare::ordering::strong_ordering;
 use crate::lib::__memory::shared_ptr::shared_ptr;
+use crate::lib::__optional::optional::__Cr_optional_695cf;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::vector_i32;
 use crate::lib::array::__Cr_array_b7f31;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
+use crate::lib::tuple::__Cr_tuple_39ed7;
 use crate::opaque::SharedFlagTag;
-use crate::src::base::flags::Flags;
-#[cfg(feature = "redline")]
-use crate::experimental::redline::base::json_parser::JsonValue;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::core_::builder::Builder_Slot;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::core_::program::Program;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::fast::ast::Statement;
-#[cfg(feature = "shell")]
-use crate::src::d8::d8::Counter;
 #[cfg(feature = "testing")]
 use crate::lib::__filesystem::path::path;
-#[cfg(feature = "testing")]
-use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::ExpectationBase;
 #[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::Matcher;
 #[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::ParameterizedTestSuiteInfo_InstantiationInfo;
 #[cfg(feature = "torque_base")]
-use crate::src::torque::declarable::GenericCallable;
-#[cfg(feature = "torque_base")]
 use crate::src::torque::source_positions::SourcePosition;
 #[cfg(feature = "unittests")]
-use crate::lib::json::value::Value;
+use crate::lib::__optional::optional::__optional_move_base_ASTNode_0;
 #[cfg(feature = "unittests")]
 use crate::lib::third_party::abseil_cpp::absl::functional::any_invocable::AnyInvocable;
 #[cfg(feature = "unittests")]
@@ -109,7 +102,9 @@ use crate::test_::unittests::wasm::trap_handler_native_unittest::{TrapHandlerSty
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::wasm::wasm_usecounters::{CompileType, WasmUseCounterTest};
 #[cfg(feature = "unittests")]
-use crate::third_party::re2::src::re2::regexp::Regexp;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_impl::ASTNode;
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::DictionaryEntry;
 #[cfg(feature = "v8")]
 use crate::include::cppgc::cross_thread_persistent::BasicCrossThreadPersistent;
 #[cfg(feature = "v8")]
@@ -120,8 +115,6 @@ use crate::include::cppgc::internal::pointer_policies::{
 use crate::include::cppgc::persistent::BasicPersistent;
 #[cfg(feature = "v8")]
 use crate::include::cppgc::visitor::EphemeronPair;
-#[cfg(feature = "v8")]
-use crate::include::v8_array_buffer::BackingStore;
 #[cfg(feature = "v8")]
 use crate::include::v8_unwinder::JSEntryStub;
 #[cfg(feature = "v8")]
@@ -163,10 +156,6 @@ use crate::src::heap::normal_page::NormalPage;
 #[cfg(feature = "v8")]
 use crate::src::inspector::string_16::String16;
 #[cfg(feature = "v8")]
-use crate::src::inspector::v8_debugger_script::V8DebuggerScript;
-#[cfg(feature = "v8")]
-use crate::src::inspector::v8_stack_trace_impl::{AsyncStackTrace, StackFrame};
-#[cfg(feature = "v8")]
 use crate::src::maglev::hamt::HAMT_Iterator__StackEntry;
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_graph_builder::{MaglevGraphBuilder, MaglevGraphBuilder_MaglevSubGraphBuilder};
@@ -177,13 +166,7 @@ use crate::src::maglev::maglev_range::Range;
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_reducer::SubgraphBase_Variable;
 #[cfg(feature = "v8")]
-use crate::src::objects::contexts::Context;
-#[cfg(feature = "v8")]
-use crate::src::objects::fixed_array::WeakArrayList;
-#[cfg(feature = "v8")]
-use crate::src::objects::shared_function_info::SharedFunctionInfo;
-#[cfg(feature = "v8")]
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::Tagged_HeapObject;
 #[cfg(feature = "v8")]
 use crate::src::parsing::parser::Parser;
 #[cfg(feature = "v8")]
@@ -200,10 +183,6 @@ use crate::src::sandbox::js_dispatch_table::JSDispatchEntry;
 use crate::src::sandbox::segmented_table::SegmentedTable_Segment;
 #[cfg(feature = "v8")]
 use crate::src::sandbox::trusted_pointer_table::TrustedPointerTableEntry;
-#[cfg(feature = "v8")]
-use crate::src::wasm::streaming_decoder::StreamingDecoder_SectionBuffer;
-#[cfg(feature = "v8")]
-use crate::src::wasm::wasm_code_manager::NativeModule;
 #[cfg(feature = "v8")]
 use crate::src::wasm::wasm_module::AddressType;
 #[cfg(feature = "v8")]
@@ -223,6 +202,9 @@ pub type __wrap_iter_4e76 = __wrap_iter<*const EphemeronPair<EphemeronKey, Ephem
 
 #[cfg(feature = "v8")]
 pub type __wrap_iter_0ecf = __wrap_iter<*const BasicPersistent<MicrotaskQueue, WeakPersistentPolicy>>;
+
+#[cfg(feature = "unittests")]
+pub type __wrap_iter_const_DictionaryEntry_string_ptr = __wrap_iter<*const DictionaryEntry<basic_string<i8>>>;
 
 pub type __wrap_iter_const_array_i32_4_ptr = __wrap_iter<*const __Cr_array_b7f31<i32, 4>>;
 
@@ -249,18 +231,6 @@ pub type __wrap_iter_const_pair_i32_i32_ptr = __wrap_iter<*const pair<i32, i32>>
 
 pub type __wrap_iter_const_pair_i32_usize_ptr = __wrap_iter<*const pair<i32, usize>>;
 
-#[cfg(feature = "unittests")]
-pub type __wrap_iter_const_pair_string_Value_ptr = __wrap_iter<*const pair<string, Value>>;
-
-pub type __wrap_iter_const_pair_string_f64_ptr = __wrap_iter<*const pair<string, f64>>;
-
-#[cfg(feature = "redline")]
-pub type __wrap_iter_const_pair_string_JsonValue_ptr = __wrap_iter<*const pair<string, JsonValue>>;
-
-pub type __wrap_iter_const_pair_string_string_ptr = __wrap_iter<*const pair<string, string>>;
-
-pub type __wrap_iter_const_pair_string_usize_ptr = __wrap_iter<*const pair<string, usize>>;
-
 pub type __wrap_iter_const_pair_u32_f64_ptr = __wrap_iter<*const pair<u32, f64>>;
 
 pub type __wrap_iter_const_pair_u32_u8_ptr = __wrap_iter<*const pair<u32, u8>>;
@@ -269,27 +239,12 @@ pub type __wrap_iter_const_pair_u32_u32_ptr = __wrap_iter<*const pair<u32, u32>>
 
 pub type __wrap_iter_const_pair_usize_usize_ptr = __wrap_iter<*const pair<usize, usize>>;
 
-#[cfg(feature = "torque_base")]
-pub type __wrap_iter_1bdd = __wrap_iter<*const pair<*mut GenericCallable, string>>;
-
-#[cfg(feature = "testing")]
-pub type __wrap_iter_7f91 = __wrap_iter<*const shared_ptr<ExpectationBase, *mut ExpectationBase>>;
-
-#[cfg(feature = "shell")]
-pub type __wrap_iter_7663 = __wrap_iter<*const shared_ptr<BackingStore, *mut BackingStore>>;
-
-#[cfg(feature = "v8")]
-pub type __wrap_iter_const_shared_ptr_StackFrame_ptr = __wrap_iter<*const shared_ptr<StackFrame, *mut StackFrame>>;
-
-#[cfg(feature = "v8")]
-pub type __wrap_iter_1b8f = __wrap_iter<*const shared_ptr<V8DebuggerScript, *mut V8DebuggerScript>>;
-
 pub type __wrap_iter_const_string_view_ptr = __wrap_iter<*const basic_string_view<i8, char_traits_i8>>;
 
-#[cfg(feature = "unittests")]
-pub type __wrap_iter_const_Matcher_Node_ptr_ptr = __wrap_iter<*const Matcher<*mut Node, *mut Node>>;
+pub type __wrap_iter_const_tuple_string_ptr = __wrap_iter<*const __Cr_tuple_39ed7<basic_string<i8>>>;
 
-pub type __wrap_iter_const_Flags_ptr = __wrap_iter<*const Flags<i32, i32>>;
+#[cfg(feature = "unittests")]
+pub type __wrap_iter_const_Matcher_Node_ptr_ref_ptr = __wrap_iter<*const Matcher<*const *mut Node, *mut Node>>;
 
 #[cfg(feature = "unittests")]
 pub type __wrap_iter_const_SharedFlag_ptr = __wrap_iter<*const StrongAlias<SharedFlagTag, bool>>;
@@ -311,6 +266,9 @@ pub type __wrap_iter_4768 = __wrap_iter<*mut BasicPersistent<GCed, WeakPersisten
 
 #[cfg(feature = "v8")]
 pub type __wrap_iter_eba5 = __wrap_iter<*mut BasicPersistent<MicrotaskQueue, WeakPersistentPolicy>>;
+
+#[cfg(feature = "unittests")]
+pub type __wrap_iter_DictionaryEntry_string_ptr = __wrap_iter<*mut DictionaryEntry<basic_string<i8>>>;
 
 #[cfg(feature = "v8")]
 pub type __wrap_iter_Local_ptr = __wrap_iter<*mut Worklist_Local<Tagged_HeapObject, 64>>;
@@ -335,6 +293,10 @@ pub type __wrap_iter_array_usize_8_ptr = __wrap_iter<*mut __Cr_array_b7f31<usize
 
 pub type __wrap_iter_array_u16_16_ptr = __wrap_iter<*mut __Cr_array_b7f31<u16, 16>>;
 
+#[cfg(feature = "unittests")]
+pub type __wrap_iter_optional_ASTNode_ptr =
+    __wrap_iter<*mut __Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>>;
+
 pub type __wrap_iter_14cf = __wrap_iter<*mut pair<*const rt::c_void, *const rt::c_void>>;
 
 #[cfg(feature = "unittests")]
@@ -352,23 +314,6 @@ pub type __wrap_iter_pair_i32_String16_ptr = __wrap_iter<*mut pair<i32, String16
 
 #[cfg(feature = "redline")]
 pub type __wrap_iter_pair_Slot_Statement_ptr_ptr = __wrap_iter<*mut pair<Builder_Slot, *mut Statement>>;
-
-pub type __wrap_iter_pair_string_f64_ptr = __wrap_iter<*mut pair<string, f64>>;
-
-#[cfg(feature = "unittests")]
-pub type __wrap_iter_pair_string_Regexp_ptr_ptr = __wrap_iter<*mut pair<string, *mut Regexp>>;
-
-#[cfg(feature = "redline")]
-pub type __Cr___wrap_iter_pair_string_JsonValue_ptr_e37e7 = __wrap_iter<*mut pair<string, JsonValue>>;
-
-pub type __wrap_iter_pair_string_string_ptr = __wrap_iter<*mut pair<string, string>>;
-
-#[cfg(feature = "shell")]
-pub type __wrap_iter_pair_string_Counter_ptr_ptr = __wrap_iter<*mut pair<string, *mut Counter>>;
-
-#[cfg(feature = "torque_base")]
-pub type __Cr___wrap_iter_pair_string_JsonValue_ptr_f9f35 =
-    __wrap_iter<*mut pair<string, crate::src::torque::ls::json::JsonValue>>;
 
 pub type __wrap_iter_pair_vector_i32_vector_i32_ptr = __wrap_iter<*mut pair<vector_i32, vector_i32>>;
 
@@ -415,27 +360,6 @@ pub type __wrap_iter_2cb0 = __wrap_iter<*mut pair<String16, unique_ptr_Dictionar
 #[cfg(feature = "redline")]
 pub type __wrap_iter_ProgramPtr_ptr = __wrap_iter<*mut shared_ptr<Program, *const Program>>;
 
-#[cfg(feature = "testing")]
-pub type __wrap_iter_shared_ptr_ExpectationBase_ptr =
-    __wrap_iter<*mut shared_ptr<ExpectationBase, *mut ExpectationBase>>;
-
-#[cfg(feature = "v8")]
-pub type __wrap_iter_shared_ptr_BackingStore_ptr = __wrap_iter<*mut shared_ptr<BackingStore, *mut BackingStore>>;
-
-#[cfg(feature = "v8")]
-pub type __wrap_iter_shared_ptr_NativeModule_ptr = __wrap_iter<*mut shared_ptr<NativeModule, *mut NativeModule>>;
-
-#[cfg(feature = "v8")]
-pub type __wrap_iter_shared_ptr_SectionBuffer_ptr =
-    __wrap_iter<*mut shared_ptr<StreamingDecoder_SectionBuffer, *mut StreamingDecoder_SectionBuffer>>;
-
-#[cfg(feature = "v8")]
-pub type __wrap_iter_shared_ptr_AsyncStackTrace_ptr =
-    __wrap_iter<*mut shared_ptr<AsyncStackTrace, *mut AsyncStackTrace>>;
-
-#[cfg(feature = "v8")]
-pub type __wrap_iter_shared_ptr_StackFrame_ptr = __wrap_iter<*mut shared_ptr<StackFrame, *mut StackFrame>>;
-
 pub type __wrap_iter_string_view_ptr = __wrap_iter<*mut basic_string_view<i8, char_traits_i8>>;
 
 #[cfg(feature = "unittests")]
@@ -447,6 +371,9 @@ pub type __wrap_iter_Matcher_u32_ref_ptr = __wrap_iter<*mut Matcher<*const u32, 
 #[cfg(feature = "unittests")]
 pub type __wrap_iter_Matcher_BasicBlock_ptr_ref_ptr =
     __wrap_iter<*mut Matcher<*const *mut BasicBlock, *mut BasicBlock>>;
+
+#[cfg(feature = "unittests")]
+pub type __wrap_iter_Matcher_Node_ptr_ref_ptr = __wrap_iter<*mut Matcher<*const *mut Node, *mut Node>>;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___wrap_iter_InstantiationInfo_ptr_df1ff =
@@ -652,17 +579,6 @@ pub type __Cr___wrap_iter_Segment_ptr_34fd3 = __wrap_iter<*mut SegmentedTable_Se
 #[cfg(feature = "v8")]
 pub type __Cr___wrap_iter_Segment_ptr_da278 =
     __wrap_iter<*mut SegmentedTable_Segment<TrustedPointerTableEntry, 67108864>>;
-
-#[cfg(feature = "v8")]
-pub type __wrap_iter_Tagged_Context_ptr = __wrap_iter<*mut internal_Tagged_c3d49<Context, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type __wrap_iter_Tagged_SharedFunctionInfo_ptr =
-    __wrap_iter<*mut internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type __wrap_iter_Tagged_WeakArrayList_ptr =
-    __wrap_iter<*mut internal_Tagged_c3d49<WeakArrayList, Tagged_HeapObject>>;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___wrap_iter_StackEntry_ptr_50ee5 = __wrap_iter<*mut HAMT_Iterator__StackEntry<i32, i32>>;

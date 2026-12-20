@@ -7,7 +7,7 @@
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_0e5b, unique_ptr_417f};
 use crate::lib::list::list_d9b3;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_T_T_424_88ed3};
 use crate::src::codegen::machine_type::{MachineType, machine_representation};
 use crate::src::common::globals::branch_hint;
@@ -22,14 +22,12 @@ use crate::test_::common::call_tester::CallHelper;
 use crate::test_::common::flag_utils::FlagScope;
 use crate::test_::unittests::compiler::codegen_tester::RawMachineAssemblerTester_i32;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithIsolateAndZone;
-use crate::test_::unittests::test_utils::{
-    TestWithIsolateAndZone, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithInternalIsolateMixin, WithZoneMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver_TestWithIsolateAndZone, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -134,7 +132,7 @@ impl BasicBlockProfilerTester {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BasicBlockProfilerTest_ProfileDiamond_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -169,7 +167,9 @@ pub static BasicBlockProfilerTest_ProfileDiamond_Test_VTABLE: rt::Const<(
 impl BasicBlockProfilerTest_ProfileDiamond_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const BasicBlockProfilerTest_ProfileDiamond_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -178,10 +178,10 @@ impl BasicBlockProfilerTest_ProfileDiamond_Test {
         rt::local!(m, BasicBlockProfilerTester);
         BasicBlockProfilerTester::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let mut blocka = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
@@ -244,11 +244,11 @@ pub static BasicBlockProfilerTest_ProfileDiamond_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_BasicBlockProfilerTest_ProfileDiamond_Test_test_info_() {
     *BasicBlockProfilerTest_ProfileDiamond_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0e5b);
-        string::ctor_0(t_1.p(), c"BasicBlockProfilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BasicBlockProfilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ProfileDiamond".as_ptr(),
@@ -258,7 +258,7 @@ pub unsafe fn start_BasicBlockProfilerTest_ProfileDiamond_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/basic-block-profiler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -270,11 +270,11 @@ pub unsafe fn start_BasicBlockProfilerTest_ProfileDiamond_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/basic-block-profiler-unittest.cc".as_ptr(),
                 57,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/basic-block-profiler-unittest.cc".as_ptr(),
                 57,
             ),
@@ -291,14 +291,16 @@ pub unsafe fn start_BasicBlockProfilerTest_ProfileDiamond_Test_test_info_() {
 impl BasicBlockProfilerTest_ProfileDiamond_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BasicBlockProfilerTest_ProfileLoop_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -333,7 +335,9 @@ pub static BasicBlockProfilerTest_ProfileLoop_Test_VTABLE: rt::Const<(
 impl BasicBlockProfilerTest_ProfileLoop_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const BasicBlockProfilerTest_ProfileLoop_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -342,10 +346,10 @@ impl BasicBlockProfilerTest_ProfileLoop_Test {
         rt::local!(m, BasicBlockProfilerTester);
         BasicBlockProfilerTester::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let mut header = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
@@ -415,11 +419,11 @@ pub static BasicBlockProfilerTest_ProfileLoop_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_BasicBlockProfilerTest_ProfileLoop_Test_test_info_() {
     *BasicBlockProfilerTest_ProfileLoop_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_417f);
-            string::ctor_0(t_1.p(), c"BasicBlockProfilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"BasicBlockProfilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ProfileLoop".as_ptr(),
@@ -429,7 +433,7 @@ pub unsafe fn start_BasicBlockProfilerTest_ProfileLoop_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/basic-block-profiler-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -441,11 +445,11 @@ pub unsafe fn start_BasicBlockProfilerTest_ProfileLoop_Test_test_info_() {
                     t_2.live()
                 },
                 GetTypeId_TestWithIsolateAndZone(),
-                SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                     c"../../test/unittests/compiler/basic-block-profiler-unittest.cc".as_ptr(),
                     117,
                 ),
-                SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                     c"../../test/unittests/compiler/basic-block-profiler-unittest.cc".as_ptr(),
                     117,
                 ),
@@ -462,6 +466,8 @@ pub unsafe fn start_BasicBlockProfilerTest_ProfileLoop_Test_test_info_() {
 impl BasicBlockProfilerTest_ProfileLoop_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }

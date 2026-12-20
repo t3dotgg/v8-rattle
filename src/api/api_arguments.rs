@@ -103,7 +103,7 @@ impl PropertyCallbackArguments {
 
     /// Set property key and a respective frame type (named vs. indexed).
     #[inline]
-    pub unsafe fn set_property_key_Tagged_Name(this: *mut Self, name: internal_Tagged_c3d49<Name, Tagged_HeapObject>) {
+    pub unsafe fn set_property_key_Tagged_Name(this: *mut Self, name: internal_Tagged_c3d49<Name>) {
         (*this).values_[0] = HeapObject::ptr(name.op_arrow() as *const HeapObject);
         (*this).values_[2] = Smi::FromInt(StackFrame::API_NAMED_ACCESSOR_EXIT as i32).base.ptr();
     }
@@ -130,7 +130,7 @@ impl FunctionCallbackArguments {
     pub unsafe fn ctor_usize(
         this: *mut Self,
         isolate: *mut Isolate,
-        target: internal_Tagged_c3d49<FunctionTemplateInfo, Tagged_HeapObject>,
+        target: internal_Tagged_c3d49<FunctionTemplateInfo>,
         receiver: Tagged_Object,
         args: base_Vector_d161b<usize>,
     ) {
@@ -151,7 +151,7 @@ impl FunctionCallbackArguments {
     pub unsafe fn ctor_DirectHandle_Object(
         this: *mut Self,
         isolate: *mut Isolate,
-        target: internal_Tagged_c3d49<FunctionTemplateInfo, Tagged_HeapObject>,
+        target: internal_Tagged_c3d49<FunctionTemplateInfo>,
         receiver: Tagged_Object,
         args: base_Vector_d161b<DirectHandle<Object>>,
     ) {
@@ -173,7 +173,7 @@ impl FunctionCallbackArguments {
     pub unsafe fn ctor_usize_Tagged_HeapObject(
         this: *mut Self,
         isolate: *mut Isolate,
-        target: internal_Tagged_c3d49<FunctionTemplateInfo, Tagged_HeapObject>,
+        target: internal_Tagged_c3d49<FunctionTemplateInfo>,
         new_target: Tagged_HeapObject,
         receiver: Tagged_Object,
         args: base_Vector_d161b<usize>,
@@ -195,7 +195,7 @@ impl FunctionCallbackArguments {
     pub unsafe fn ctor_DirectHandle_Object_Tagged_HeapObject(
         this: *mut Self,
         isolate: *mut Isolate,
-        target: internal_Tagged_c3d49<FunctionTemplateInfo, Tagged_HeapObject>,
+        target: internal_Tagged_c3d49<FunctionTemplateInfo>,
         new_target: Tagged_HeapObject,
         receiver: Tagged_Object,
         args: base_Vector_d161b<DirectHandle<Object>>,
@@ -217,7 +217,7 @@ impl FunctionCallbackArguments {
     pub unsafe fn Initialize_0_usize(
         this: *mut Self,
         isolate: *mut Isolate,
-        target: internal_Tagged_c3d49<FunctionTemplateInfo, Tagged_HeapObject>,
+        target: internal_Tagged_c3d49<FunctionTemplateInfo>,
         new_target: Tagged_Object,
         receiver: Tagged_Object,
         args: base_Vector_d161b<usize>,
@@ -263,7 +263,7 @@ impl FunctionCallbackArguments {
     pub unsafe fn Initialize_0_DirectHandle_Object(
         this: *mut Self,
         isolate: *mut Isolate,
-        target: internal_Tagged_c3d49<FunctionTemplateInfo, Tagged_HeapObject>,
+        target: internal_Tagged_c3d49<FunctionTemplateInfo>,
         new_target: Tagged_Object,
         receiver: Tagged_Object,
         args: base_Vector_d161b<DirectHandle<Object>>,
@@ -309,7 +309,7 @@ impl FunctionCallbackArguments {
     pub unsafe fn Initialize_1_usize(
         this: *mut Self,
         isolate: *mut Isolate,
-        target: internal_Tagged_c3d49<FunctionTemplateInfo, Tagged_HeapObject>,
+        target: internal_Tagged_c3d49<FunctionTemplateInfo>,
         new_target: Tagged_Object,
         receiver: Tagged_Object,
         args: base_Vector_d161b<usize>,
@@ -356,7 +356,7 @@ impl FunctionCallbackArguments {
     pub unsafe fn Initialize_1_DirectHandle_Object(
         this: *mut Self,
         isolate: *mut Isolate,
-        target: internal_Tagged_c3d49<FunctionTemplateInfo, Tagged_HeapObject>,
+        target: internal_Tagged_c3d49<FunctionTemplateInfo>,
         new_target: Tagged_Object,
         receiver: Tagged_Object,
         args: base_Vector_d161b<DirectHandle<Object>>,
@@ -415,7 +415,7 @@ impl FunctionCallbackArguments {
     pub unsafe fn CallOrConstruct(
         this: *mut Self,
         isolate: *mut Isolate,
-        function: internal_Tagged_c3d49<FunctionTemplateInfo, Tagged_HeapObject>,
+        function: internal_Tagged_c3d49<FunctionTemplateInfo>,
         is_construct: bool,
     ) -> internal_Tagged_351e1<JSAny, Tagged_Object> {
         let f: Option<unsafe fn(*const FunctionCallbackInfo<Value>)> = rt::fn_from_address(
@@ -459,11 +459,7 @@ impl PropertyCallbackArguments {
     /// CallXXX(..). In debug mode these slots are zapped, so GC should be able
     /// to detect misuse of this object.
     #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, holder: internal_Tagged_c3d49<JSObject>) {
         Relocatable::ctor(this as *mut Relocatable, isolate);
         (*this).base.vptr = &raw const PropertyCallbackArguments_VTABLE.0.0.slots as *const rt::Table;
         Self::Initialize(this, isolate, holder);
@@ -473,7 +469,7 @@ impl PropertyCallbackArguments {
     pub unsafe fn ctor_Maybe_ShouldThrow(
         this: *mut Self,
         isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
         should_throw: Maybe<u32>,
     ) {
         Relocatable::ctor(this as *mut Relocatable, isolate);
@@ -491,11 +487,7 @@ impl PropertyCallbackArguments {
     }
 
     #[inline]
-    pub unsafe fn Initialize(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn Initialize(this: *mut Self, isolate: *mut Isolate, holder: internal_Tagged_c3d49<JSObject>) {
         (*this).values_[5] = isolate as usize;
         (*this).values_[8] = holder.base.base.ptr();
         // Make sure the Isolate slot is safe to visit by GC (Isolate pointer

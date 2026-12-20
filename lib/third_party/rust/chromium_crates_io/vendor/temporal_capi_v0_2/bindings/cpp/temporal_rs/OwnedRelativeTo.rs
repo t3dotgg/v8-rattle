@@ -10,7 +10,7 @@ use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::TemporalError::{capi_TemporalError,
 temporal_rs_TemporalError};
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::{DiplomatString16View,
-DiplomatStringView, Err_, Ok_, result_OwnedRelativeTo_TemporalError};
+DiplomatStringView, Err_, Ok_, result};
 use crate::opaque::{PlainDate, ZonedDateTime};
 
 #[repr(C)]
@@ -96,7 +96,7 @@ impl temporal_rs_OwnedRelativeTo_from_utf16_with_provider_result {
 impl temporal_rs_OwnedRelativeTo {
     #[inline]
     pub unsafe fn from_utf8_with_provider(
-        ret: *mut result_OwnedRelativeTo_TemporalError,
+        ret: *mut result<Self, temporal_rs_TemporalError>,
         s: basic_string_view<i8, char_traits_i8>,
         p: *const Provider,
     ) {
@@ -106,14 +106,14 @@ impl temporal_rs_OwnedRelativeTo {
         );
         *ret = {
             if result.is_ok {
-                result_OwnedRelativeTo_TemporalError::new_Ok__OwnedRelativeTo_ref(
+                <result<Self, temporal_rs_TemporalError>>::new_Ok__OwnedRelativeTo_ref(
                     &mut rt::scoped(Ok_::<Self>::new_OwnedRelativeTo_ref(
                         &mut rt::scoped(Self::FromFFI(*result.ok())).0,
                     ))
                     .0,
                 )
             } else {
-                result_OwnedRelativeTo_TemporalError::diplomat_new_Err__TemporalError_ref_3c7b1(&mut Err_::<
+                <result<Self, temporal_rs_TemporalError>>::diplomat_new_Err__TemporalError_ref_3c7b1(&mut Err_::<
                     temporal_rs_TemporalError,
                 >::new(
                     &mut temporal_rs_TemporalError::FromFFI(*result.err()),
@@ -124,7 +124,7 @@ impl temporal_rs_OwnedRelativeTo {
 
     #[inline]
     pub unsafe fn from_utf16_with_provider(
-        ret: *mut result_OwnedRelativeTo_TemporalError,
+        ret: *mut result<Self, temporal_rs_TemporalError>,
         s: basic_string_view<u16, char_traits_u16>,
         p: *const Provider,
     ) {
@@ -134,14 +134,14 @@ impl temporal_rs_OwnedRelativeTo {
         );
         *ret = {
             if result.is_ok {
-                result_OwnedRelativeTo_TemporalError::new_Ok__OwnedRelativeTo_ref(
+                <result<Self, temporal_rs_TemporalError>>::new_Ok__OwnedRelativeTo_ref(
                     &mut rt::scoped(Ok_::<Self>::new_OwnedRelativeTo_ref(
                         &mut rt::scoped(Self::FromFFI(*result.ok())).0,
                     ))
                     .0,
                 )
             } else {
-                result_OwnedRelativeTo_TemporalError::diplomat_new_Err__TemporalError_ref_3c7b1(&mut Err_::<
+                <result<Self, temporal_rs_TemporalError>>::diplomat_new_Err__TemporalError_ref_3c7b1(&mut Err_::<
                     temporal_rs_TemporalError,
                 >::new(
                     &mut temporal_rs_TemporalError::FromFFI(*result.err()),

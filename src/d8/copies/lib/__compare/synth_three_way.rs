@@ -10,11 +10,15 @@
 
 use crate::lib::__compare::ordering::strong_ordering;
 use crate::lib::__compare::synth_three_way::Lambda;
-use crate::lib::string::{op_cmp_i8_char_traits_i8_allocator_i8_string_ref, string};
+use crate::lib::string::{basic_string, op_cmp_i8_char_traits_i8_allocator_i8_string_ref};
 
 impl Lambda {
     #[inline]
-    pub unsafe fn call_string_string(this: *const Self, __t: *const string, __u: *const string) -> strong_ordering {
+    pub unsafe fn call_string_string(
+        this: *const Self,
+        __t: *const basic_string<i8>,
+        __u: *const basic_string<i8>,
+    ) -> strong_ordering {
         op_cmp_i8_char_traits_i8_allocator_i8_string_ref(__t, __u)
     }
 }

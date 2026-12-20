@@ -11,7 +11,7 @@
 
 use crate::lib::__memory::construct_at::__Cr_construct_at_T_T_35_d9053;
 use crate::lib::__utility::in_place::in_place_index_t;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::variant::{__union_1_0_i32_string, variant_i32_string};
 use crate::src::execution::isolate::Isolate;
 use crate::test_::fuzzer::wasm::async_::{AsyncFuzzerResolver, AsyncFuzzerResolver_vtable};
@@ -23,7 +23,7 @@ use crate::test_::fuzzer::wasm::streaming::{TestResolver, TestResolver_vtable};
 pub unsafe fn construct_at_5a2b(
     __location: *mut __union_1_0_i32_string,
     p1: in_place_index_t<1>,
-    __args: *mut string,
+    __args: *mut basic_string<i8>,
 ) -> *mut __union_1_0_i32_string {
     __union_1_0_i32_string::ctor_1_string(__location, p1, __args);
     __location
@@ -60,7 +60,7 @@ pub unsafe fn __construct_at_a22f(
 pub unsafe fn __construct_at_5e3b(
     __location: *mut __union_1_0_i32_string,
     __args: in_place_index_t<1>,
-    __args_3: *mut string,
+    __args_3: *mut basic_string<i8>,
 ) -> *mut __union_1_0_i32_string {
     construct_at_5a2b(__location, __args, __args_3)
 }

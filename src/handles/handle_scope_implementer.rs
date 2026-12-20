@@ -14,28 +14,27 @@ use crate::src::handles::handles::{DirectHandle, internal_direct_handle_T_Isolat
 use crate::src::handles::persistent_handles::PersistentHandles;
 use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::slots::FullObjectSlot;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::visitors::{RootVisitor, RootVisitor_vtable, root};
 use crate::src::utils::allocation::{NewArray, internal_DeleteArray_T_63_f1433};
-use crate::src::utils::detachable_vector::{
-    DetachableVector, DetachableVectorBase, DetachableVector_Tagged_Context, DetachableVector_Tagged_NativeContext,
-};
+use crate::src::utils::detachable_vector::{DetachableVector, DetachableVectorBase};
 use crate::src::utils::memcopy::MemCopy;
 use rt::offset_of;
 
 impl HandleScopeImplementer {
     #[inline]
-    pub unsafe fn SaveContext(this: *mut Self, context: internal_Tagged_c3d49<Context, Tagged_HeapObject>) {
-        DetachableVector_Tagged_Context::internal_push_back_T_a034f(
+    pub unsafe fn SaveContext(this: *mut Self, context: internal_Tagged_c3d49<Context>) {
+        DetachableVector::<internal_Tagged_c3d49<Context>>::internal_push_back_T_a034f(
             &raw mut (*this).saved_contexts_,
             &raw const context,
         );
     }
 
     #[inline]
-    pub unsafe fn RestoreContext(this: *mut Self) -> internal_Tagged_c3d49<Context, Tagged_HeapObject> {
-        let last_context = *DetachableVector_Tagged_Context::back(&raw const (*this).saved_contexts_);
+    pub unsafe fn RestoreContext(this: *mut Self) -> internal_Tagged_c3d49<Context> {
+        let last_context =
+            *DetachableVector::<internal_Tagged_c3d49<Context>>::back(&raw const (*this).saved_contexts_);
         DetachableVectorBase::pop_back(&raw mut (*this).saved_contexts_.base);
         last_context
     }
@@ -46,9 +45,9 @@ impl HandleScopeImplementer {
         Isolate::set_last_entered_context(
             Isolate::FromHandleScopeImplementer(this),
             if DetachableVectorBase::empty(&raw const (*this).entered_contexts_.base) {
-                internal_Tagged_c3d49::<NativeContext, Tagged_HeapObject>::new()
+                <internal_Tagged_c3d49<NativeContext>>::new()
             } else {
-                *DetachableVector_Tagged_NativeContext::back(&raw const (*this).entered_contexts_)
+                *DetachableVector::<internal_Tagged_c3d49<NativeContext>>::back(&raw const (*this).entered_contexts_)
             },
         );
     }
@@ -70,12 +69,9 @@ impl HandleScopeImplementer_EnteredContextRewindScope {
 
 impl HandleScopeImplementer {
     #[inline]
-    pub unsafe fn LastEnteredContextWas(
-        this: *mut Self,
-        context: internal_Tagged_c3d49<NativeContext, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn LastEnteredContextWas(this: *mut Self, context: internal_Tagged_c3d49<NativeContext>) -> bool {
         !DetachableVectorBase::empty(&raw const (*this).entered_contexts_.base)
-            && (*DetachableVector_Tagged_NativeContext::back(&raw const (*this).entered_contexts_))
+            && (*DetachableVector::<internal_Tagged_c3d49<NativeContext>>::back(&raw const (*this).entered_contexts_))
                 .base
                 .base
                 .op_eq::<1>(context.base.base)
@@ -110,8 +106,8 @@ impl HandleScopeImplementer {
     }
 
     #[inline]
-    pub unsafe fn EnterContext(this: *mut Self, context: internal_Tagged_c3d49<NativeContext, Tagged_HeapObject>) {
-        DetachableVector_Tagged_NativeContext::internal_push_back_T_a034f(
+    pub unsafe fn EnterContext(this: *mut Self, context: internal_Tagged_c3d49<NativeContext>) {
+        DetachableVector::<internal_Tagged_c3d49<NativeContext>>::internal_push_back_T_a034f(
             &raw mut (*this).entered_contexts_,
             &raw const context,
         );
@@ -126,7 +122,7 @@ impl HandleScopeImplementer {
             return DirectHandle::<NativeContext>::new();
         }
         internal_direct_handle_T_Isolate_ptr_140_6c2a3::<NativeContext>(
-            *DetachableVector_Tagged_NativeContext::back(&raw const (*this).entered_contexts_),
+            *DetachableVector::<internal_Tagged_c3d49<NativeContext>>::back(&raw const (*this).entered_contexts_),
             Isolate::FromHandleScopeImplementer(this),
         )
     }
@@ -139,14 +135,14 @@ impl HandleScopeImplementer {
         (*this).last_handle_before_persistent_block_ = *HandleScopeImplementer_kInvalidLastHandle.p();
         Isolate::set_last_entered_context(
             Isolate::FromHandleScopeImplementer(this),
-            internal_Tagged_c3d49::<NativeContext, Tagged_HeapObject>::new(),
+            <internal_Tagged_c3d49<NativeContext>>::new(),
         );
     }
 
     pub unsafe fn Free(this: *mut Self) {
         DetachableVector::<*mut usize>::free(&raw mut (*this).blocks_);
-        DetachableVector_Tagged_NativeContext::free(&raw mut (*this).entered_contexts_);
-        DetachableVector_Tagged_Context::free(&raw mut (*this).saved_contexts_);
+        DetachableVector::<internal_Tagged_c3d49<NativeContext>>::free(&raw mut (*this).entered_contexts_);
+        DetachableVector::<internal_Tagged_c3d49<Context>>::free(&raw mut (*this).saved_contexts_);
         if !(*this).spare_.is_null() {
             internal_DeleteArray_T_63_f1433::<usize>((*this).spare_);
             (*this).spare_ = std::ptr::null_mut::<usize>();
@@ -178,9 +174,9 @@ impl HandleScopeImplementer {
         Isolate::set_last_entered_context(
             Isolate::FromHandleScopeImplementer(this),
             if DetachableVectorBase::empty(&raw const (*this).entered_contexts_.base) {
-                internal_Tagged_c3d49::<NativeContext, Tagged_HeapObject>::new()
+                <internal_Tagged_c3d49<NativeContext>>::new()
             } else {
-                *DetachableVector_Tagged_NativeContext::back(&raw const (*this).entered_contexts_)
+                *DetachableVector::<internal_Tagged_c3d49<NativeContext>>::back(&raw const (*this).entered_contexts_)
             },
         );
         storage.offset(Self::ArchiveSpacePerThread() as isize)
@@ -229,11 +225,14 @@ impl HandleScopeImplementer {
                 rt::same_bytes(FullObjectSlot::new_usize_ptr((*this).handle_scope_data_.next)),
             );
         }
-        DetachableVector_Tagged_Context::internal_shrink_to_fit_d46e5(&raw mut (*this).saved_contexts_);
+        DetachableVector::<internal_Tagged_c3d49<Context>>::internal_shrink_to_fit_d46e5(
+            &raw mut (*this).saved_contexts_,
+        );
         if !DetachableVectorBase::empty(&raw const (*this).saved_contexts_.base) {
-            let start = FullObjectSlot::new_TaggedImpl_1_usize_ptr(DetachableVector_Tagged_Context::front(
-                &raw const (*this).saved_contexts_,
-            ) as *mut TaggedImpl<1, usize>);
+            let start = FullObjectSlot::new_TaggedImpl_1_usize_ptr(
+                DetachableVector::<internal_Tagged_c3d49<Context>>::front(&raw const (*this).saved_contexts_)
+                    as *mut TaggedImpl<1, usize>,
+            );
             ((**(v as *const *const RootVisitor_vtable)).VisitRootPointers)(
                 v,
                 root::kHandleScope,
@@ -244,10 +243,14 @@ impl HandleScopeImplementer {
                 ) as u32)),
             );
         }
-        DetachableVector_Tagged_NativeContext::internal_shrink_to_fit_d46e5(&raw mut (*this).entered_contexts_);
+        DetachableVector::<internal_Tagged_c3d49<NativeContext>>::internal_shrink_to_fit_d46e5(
+            &raw mut (*this).entered_contexts_,
+        );
         if !DetachableVectorBase::empty(&raw const (*this).entered_contexts_.base) {
-            let start = FullObjectSlot::new_TaggedImpl_1_usize_ptr(DetachableVector_Tagged_NativeContext::front(
-                &raw const (*this).entered_contexts_,
+            let start = FullObjectSlot::new_TaggedImpl_1_usize_ptr(DetachableVector::<
+                internal_Tagged_c3d49<NativeContext>,
+            >::front(
+                &raw const (*this).entered_contexts_
             ) as *mut TaggedImpl<1, usize>);
             ((**(v as *const *const RootVisitor_vtable)).VisitRootPointers)(
                 v,
@@ -322,9 +325,9 @@ impl HandleScopeImplementer {
 pub struct HandleScopeImplementer {
     pub blocks_: DetachableVector<*mut usize>,
     /// Used as a stack to keep track of entered contexts.
-    pub entered_contexts_: DetachableVector_Tagged_NativeContext,
+    pub entered_contexts_: DetachableVector<internal_Tagged_c3d49<NativeContext>>,
     /// Used as a stack to keep track of saved contexts.
-    pub saved_contexts_: DetachableVector_Tagged_Context,
+    pub saved_contexts_: DetachableVector<internal_Tagged_c3d49<Context>>,
     pub spare_: *mut usize,
     pub last_handle_before_persistent_block_: *mut usize,
     /// This is only used for threading support.
@@ -354,8 +357,8 @@ impl HandleScopeImplementer {
     pub unsafe fn new() -> Self {
         Self {
             blocks_: DetachableVector::<*mut usize>::new(),
-            entered_contexts_: DetachableVector_Tagged_NativeContext::new(),
-            saved_contexts_: DetachableVector_Tagged_Context::new(),
+            entered_contexts_: DetachableVector::<internal_Tagged_c3d49<NativeContext>>::new(),
+            saved_contexts_: DetachableVector::<internal_Tagged_c3d49<Context>>::new(),
             spare_: std::ptr::null_mut::<usize>(),
             last_handle_before_persistent_block_: *HandleScopeImplementer_kInvalidLastHandle.p(),
             handle_scope_data_: rt::room!(HandleScopeData),
@@ -365,8 +368,8 @@ impl HandleScopeImplementer {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         internal_DeleteArray_T_63_f1433::<usize>((*this).spare_);
-        DetachableVector_Tagged_Context::dtor(&raw mut (*this).saved_contexts_);
-        DetachableVector_Tagged_NativeContext::dtor(&raw mut (*this).entered_contexts_);
+        DetachableVector::<internal_Tagged_c3d49<Context>>::dtor(&raw mut (*this).saved_contexts_);
+        DetachableVector::<internal_Tagged_c3d49<NativeContext>>::dtor(&raw mut (*this).entered_contexts_);
         DetachableVector::<*mut usize>::dtor(&raw mut (*this).blocks_);
     }
 

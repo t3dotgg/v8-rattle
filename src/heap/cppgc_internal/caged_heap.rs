@@ -17,7 +17,7 @@ use crate::lib::__memory::unique_ptr::unique_ptr_BoundedPageAllocator;
 use crate::lib::source_location::{
     __Cr_source_location___impl_value_38a23, __Cr_source_location___impl_value_eeb33, source_location,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::bounded_page_allocator::{BoundedPageAllocator, page_freeing_mode, page_initialization_mode};
 use crate::src::base::lazy_instance::LeakyObject;
 use crate::src::base::logging::V8_Fatal;
@@ -120,11 +120,15 @@ impl CagedHeap {
             }
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             FatalOutOfMemoryHandler::call(
                 GetGlobalOOMHandler(),
                 {
-                    string::ctor_0(t_1.p(), c"Oilpan: CagedHeap reservation.".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(
+                        t_1.p(),
+                        c"Oilpan: CagedHeap reservation.".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_1.live()
                 },
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_38a23.p() }),
@@ -240,11 +244,11 @@ impl CagedHeap {
             PageAllocator::kReadWrite,
         ) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 FatalOutOfMemoryHandler::call(
                     GetGlobalOOMHandler(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_1.p(),
                             c"Oilpan: CagedHeap commit CageHeapLocalData.".as_ptr(),
                             rt::zeroed!(allocator<i8>),

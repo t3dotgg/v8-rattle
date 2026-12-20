@@ -8,15 +8,13 @@ use crate::include::v8_internal::MB;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_5755, unique_ptr_de31, unique_ptr_e16b};
 use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::common::globals::heap_growing_mode;
 use crate::src::execution::isolate::Isolate;
 use crate::src::heap::heap::Heap;
 use crate::src::heap::heap_controller::{BaseControllerTrait, MemoryController, V8HeapTrait};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::internal_GetTypeId_TestWithIsolate_417_06a64;
-use crate::test_::unittests::test_utils::{
-    WithInternalIsolateMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithInternalIsolateMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, CmpHelperFloatingPointEQ_f64, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -24,7 +22,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_TestWithIsolate, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -62,7 +60,7 @@ pub unsafe fn CheckEqualRounded(mut expected: f64, mut actual: f64) {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MemoryControllerTest_HeapGrowingFactor_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -97,8 +95,8 @@ pub static MemoryControllerTest_HeapGrowingFactor_Test_VTABLE: rt::Const<(
 impl MemoryControllerTest_HeapGrowingFactor_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const MemoryControllerTest_HeapGrowingFactor_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -180,55 +178,29 @@ pub static MemoryControllerTest_HeapGrowingFactor_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_MemoryControllerTest_HeapGrowingFactor_Test_test_info_() {
     *MemoryControllerTest_HeapGrowingFactor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_de31);
-        string::ctor_0(t_1.p(), c"MemoryControllerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"HeapGrowingFactor".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/heap-controller-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    41,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/heap/heap-controller-unittest.cc".as_ptr(),
-                41,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/heap/heap-controller-unittest.cc".as_ptr(),
-                41,
-            ),
-            unique_ptr_de31::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MemoryControllerTest_HeapGrowingFactor_Test>>(
-                    TestFactoryImpl::<MemoryControllerTest_HeapGrowingFactor_Test>::internal_new_4e3cc(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MemoryControllerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"HeapGrowingFactor".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/heap-controller-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 41);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/heap-controller-unittest.cc".as_ptr(), 41), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/heap-controller-unittest.cc".as_ptr(), 41), unique_ptr_de31::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<MemoryControllerTest_HeapGrowingFactor_Test>>(TestFactoryImpl::<MemoryControllerTest_HeapGrowingFactor_Test>::internal_new_4e3cc());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl MemoryControllerTest_HeapGrowingFactor_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -236,7 +208,7 @@ impl MemoryControllerTest_HeapGrowingFactor_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MemoryControllerTest_MaxHeapGrowingFactor_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -272,8 +244,8 @@ pub static MemoryControllerTest_MaxHeapGrowingFactor_Test_VTABLE: rt::Const<(
 impl MemoryControllerTest_MaxHeapGrowingFactor_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const MemoryControllerTest_MaxHeapGrowingFactor_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -305,55 +277,29 @@ pub static MemoryControllerTest_MaxHeapGrowingFactor_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_MemoryControllerTest_MaxHeapGrowingFactor_Test_test_info_() {
     *MemoryControllerTest_MaxHeapGrowingFactor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5755);
-        string::ctor_0(t_1.p(), c"MemoryControllerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"MaxHeapGrowingFactor".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/heap-controller-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    55,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/heap/heap-controller-unittest.cc".as_ptr(),
-                55,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/heap/heap-controller-unittest.cc".as_ptr(),
-                55,
-            ),
-            unique_ptr_5755::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MemoryControllerTest_MaxHeapGrowingFactor_Test>>(
-                    TestFactoryImpl::<MemoryControllerTest_MaxHeapGrowingFactor_Test>::internal_new_6114b(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MemoryControllerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"MaxHeapGrowingFactor".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/heap-controller-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 55);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/heap-controller-unittest.cc".as_ptr(), 55), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/heap-controller-unittest.cc".as_ptr(), 55), unique_ptr_5755::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<MemoryControllerTest_MaxHeapGrowingFactor_Test>>(TestFactoryImpl::<MemoryControllerTest_MaxHeapGrowingFactor_Test>::internal_new_6114b());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl MemoryControllerTest_MaxHeapGrowingFactor_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -361,7 +307,7 @@ impl MemoryControllerTest_MaxHeapGrowingFactor_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MemoryControllerTest_OldGenerationAllocationLimit_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -398,23 +344,21 @@ pub static MemoryControllerTest_OldGenerationAllocationLimit_Test_VTABLE: rt::Co
 impl MemoryControllerTest_OldGenerationAllocationLimit_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const MemoryControllerTest_OldGenerationAllocationLimit_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let heap = Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let heap = Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let old_gen_size = (128 * MB) as usize;
         let max_old_generation_size = (512 * MB) as usize;
         let gc_speed: f64 = 1e02;
         let mutator_speed: f64 = 1.0;
         let new_space_capacity = (16 * MB) as usize;
-        let mut factor = MemoryController::<V8HeapTrait>::internal_GrowingFactor_Isolate_ptr_usize_usize_optional_f64_f64_HeapGr_73963(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), Heap::physical_memory(heap), max_old_generation_size, __Cr_optional_15d95::<f64>::__Cr_new_T_389_124fd(gc_speed), mutator_speed, heap_growing_mode::kDefault);
+        let mut factor = MemoryController::<V8HeapTrait>::internal_GrowingFactor_Isolate_ptr_usize_usize_optional_f64_f64_HeapGr_73963(TestWithIsolate::i_isolate(this as *const TestWithIsolate), Heap::physical_memory(heap), max_old_generation_size, __Cr_optional_15d95::<f64>::__Cr_new_T_389_124fd(gc_speed), mutator_speed, heap_growing_mode::kDefault);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(&raw mut gtest_ar, c"static_cast<size_t>(old_gen_size * factor + new_space_capacity)".as_ptr(), c"V8HeapTrait::BoundAllocationLimit( old_gen_size, old_gen_size * factor, 0u, max_old_generation_size, new_space_capacity)".as_ptr(), &rt::f64_to_usize(old_gen_size as f64 * factor + new_space_capacity as f64), &V8HeapTrait::BoundAllocationLimit(old_gen_size, rt::f64_to_usize(old_gen_size as f64 * factor), 0, max_old_generation_size, new_space_capacity));
@@ -467,55 +411,29 @@ pub static MemoryControllerTest_OldGenerationAllocationLimit_Test_test_info_: rt
 
 pub unsafe fn start_MemoryControllerTest_OldGenerationAllocationLimit_Test_test_info_() {
     *MemoryControllerTest_OldGenerationAllocationLimit_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e16b);
-        string::ctor_0(t_1.p(), c"MemoryControllerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"OldGenerationAllocationLimit".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/heap-controller-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    74,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/heap/heap-controller-unittest.cc".as_ptr(),
-                74,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/heap/heap-controller-unittest.cc".as_ptr(),
-                74,
-            ),
-            unique_ptr_e16b::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MemoryControllerTest_OldGenerationAllocationLimit_Test>>(
-                    TestFactoryImpl::<MemoryControllerTest_OldGenerationAllocationLimit_Test>::internal_new_118a8(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MemoryControllerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"OldGenerationAllocationLimit".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/heap-controller-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 74);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/heap-controller-unittest.cc".as_ptr(), 74), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/heap-controller-unittest.cc".as_ptr(), 74), unique_ptr_e16b::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<MemoryControllerTest_OldGenerationAllocationLimit_Test>>(TestFactoryImpl::<MemoryControllerTest_OldGenerationAllocationLimit_Test>::internal_new_118a8());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl MemoryControllerTest_OldGenerationAllocationLimit_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }

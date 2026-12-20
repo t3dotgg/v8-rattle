@@ -13,7 +13,7 @@ use crate::include::libplatform::v8_tracing::{
 use crate::include::v8_platform::{
     ConvertableToTraceFormat, TracingController_TraceStateObserver, TracingController_vtable,
 };
-use crate::lib::__atomic::atomic::{__Cr_atomic_d82f7, __atomic_base_bool_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr_atomic_d82f7};
 use crate::lib::__atomic::memory_order::memory_order_seq_cst;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{
@@ -25,8 +25,9 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__vector::vector::{vector_ElementOfImplCorpusType, vector_string};
 use crate::lib::sstream::ostringstream;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8_3740, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, string,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8_3740,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734,
 };
 use crate::src::base::atomicops::{Acquire_Load_isize, Relaxed_Load_i8, Release_Store_isize};
 use crate::src::base::logging::{
@@ -204,11 +205,11 @@ pub static PlatformTracingTest_TestTraceConfig_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_PlatformTracingTest_TestTraceConfig_Test_test_info_() {
     *PlatformTracingTest_TestTraceConfig_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_ffd4);
-            string::ctor_0(t_1.p(), c"PlatformTracingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"PlatformTracingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TestTraceConfig".as_ptr(),
@@ -218,7 +219,7 @@ pub unsafe fn start_PlatformTracingTest_TestTraceConfig_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/libplatform/tracing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -327,21 +328,21 @@ impl PlatformTracingTest_TestTraceObject_Test {
             base_CmpEQImpl_T_T_424_16181(category_enabled_flag, *TraceObject::category_enabled_flag(trace_object));
         rt::check!(_cmp, V8_Fatal, c"category_enabled_flag == *trace_object.category_enabled_flag()");
         let _cmp: bool = {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), c"Test.Trace".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"Test.Trace".as_ptr(), rt::zeroed!(allocator<i8>));
             CmpEQImpl_string_ref_string_ref(t_1.live(), {
-                string::ctor_0(t_2.p(), TraceObject::name(trace_object), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), TraceObject::name(trace_object), rt::zeroed!(allocator<i8>));
                 t_2.live()
             })
         };
         rt::check!(_cmp, V8_Fatal, c"std::string(\"Test.Trace\") == std::string(trace_object.name())");
         let _cmp: bool = {
-            rt::temp!(t_3, string);
-            rt::temp!(t_4, string);
-            string::ctor_0(t_3.p(), c"Test.Scope".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_3.p(), c"Test.Scope".as_ptr(), rt::zeroed!(allocator<i8>));
             CmpEQImpl_string_ref_string_ref(t_3.live(), {
-                string::ctor_0(t_4.p(), TraceObject::scope(trace_object), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_4.p(), TraceObject::scope(trace_object), rt::zeroed!(allocator<i8>));
                 t_4.live()
             })
         };
@@ -358,11 +359,11 @@ pub static PlatformTracingTest_TestTraceObject_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_PlatformTracingTest_TestTraceObject_Test_test_info_() {
     *PlatformTracingTest_TestTraceObject_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_aba9);
-            string::ctor_0(t_1.p(), c"PlatformTracingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"PlatformTracingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TestTraceObject".as_ptr(),
@@ -372,7 +373,7 @@ pub unsafe fn start_PlatformTracingTest_TestTraceObject_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/libplatform/tracing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -419,7 +420,7 @@ pub struct ConvertableToTraceFormatMock {
 pub struct ConvertableToTraceFormatMock_vtable {
     pub destroy: unsafe fn(*mut ConvertableToTraceFormatMock),
     pub delete: unsafe fn(*mut ConvertableToTraceFormatMock),
-    pub AppendAsTraceFormat: unsafe fn(*const ConvertableToTraceFormatMock, *mut string),
+    pub AppendAsTraceFormat: unsafe fn(*const ConvertableToTraceFormatMock, *mut basic_string<i8>),
 }
 
 pub static ConvertableToTraceFormatMock_VTABLE: rt::Const<(rt::VTable<ConvertableToTraceFormatMock_vtable>,)> =
@@ -448,14 +449,14 @@ impl ConvertableToTraceFormatMock {
     }
 
     #[inline]
-    pub unsafe fn AppendAsTraceFormat(this: *const Self, out: *mut string) {
+    pub unsafe fn AppendAsTraceFormat(this: *const Self, out: *mut basic_string<i8>) {
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                 t_1.p(),
                 {
@@ -484,7 +485,7 @@ impl ConvertableToTraceFormatMock {
                 },
                 c"]".as_ptr(),
             );
-            string::op_add_assign_string_ref(out, t_1.live());
+            <basic_string<i8>>::op_add_assign_string_ref(out, t_1.live());
         }
     }
 }
@@ -540,8 +541,8 @@ impl MockTraceWriter {
         let name: *const i8 =
             if !TraceObject::name(trace_event).is_null() { TraceObject::name(trace_event) } else { rt::EMPTY.as_ptr() };
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), name, rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), name, rt::zeroed!(allocator<i8>));
             vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*this).events_, t_1.live());
         }
     }
@@ -608,20 +609,23 @@ impl PlatformTracingTest_TestTraceBufferRingBuffer_Test {
         let writer =
             rt::new_at(rt::operator_new(size_of::<MockTraceWriter>()) as *mut MockTraceWriter, MockTraceWriter::new());
         let ring_buffer = TraceBuffer::CreateTraceBufferRingBuffer(2, writer as *mut TraceWriter);
-        rt::local!(names, [string; 129]);
-        rt::construct_array(names as *mut string, rt::len(names), |e_2| string::ctor(e_2));
+        rt::local!(names, [basic_string<i8>; 129]);
+        rt::construct_array(names as *mut basic_string<i8>, rt::len(names), |e_2| <basic_string<i8>>::ctor(e_2));
         let _names = rt::guard(names);
         for i in 0..HANDLES_COUNT {
             {
-                rt::temp!(t_4, string);
-                rt::temp!(t_3, string);
-                string::__Cr_op_assign_string_ref_7549b((names as *mut string).offset(i as isize), {
-                    op_add_i8_char_traits_i8_allocator_i8_3740(t_3.p(), c"Test.EventNo".as_ptr(), {
-                        to_string_i32(t_4.p(), i);
-                        t_4.live()
-                    });
-                    t_3.live()
-                });
+                rt::temp!(t_4, basic_string<i8>);
+                rt::temp!(t_3, basic_string<i8>);
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
+                    (names as *mut basic_string<i8>).offset(i as isize),
+                    {
+                        op_add_i8_char_traits_i8_allocator_i8_3740(t_3.p(), c"Test.EventNo".as_ptr(), {
+                            to_string_i32(t_4.p(), i);
+                            t_4.live()
+                        });
+                        t_3.live()
+                    },
+                );
             }
         }
         rt::local!(handles, vector_ElementOfImplCorpusType);
@@ -639,7 +643,7 @@ impl PlatformTracingTest_TestTraceBufferRingBuffer_Test {
                 trace_object,
                 b'X' as i8,
                 &raw const category_enabled_flag,
-                string::__Cr_c_str_const_e0295((names as *mut string).add(i)),
+                <basic_string<i8>>::__Cr_c_str_const_e0295((names as *mut basic_string<i8>).add(i)),
                 c"Test.Scope".as_ptr(),
                 42,
                 123,
@@ -660,9 +664,9 @@ impl PlatformTracingTest_TestTraceBufferRingBuffer_Test {
             let _cmp = CmpEQImpl_i8_i8(b'X' as i8, TraceObject::phase(trace_object));
             rt::check!(_cmp, V8_Fatal, c"'X' == trace_object->phase()");
             let _cmp: bool = {
-                rt::temp!(t_5, string);
-                CmpEQImpl_string_ref_string_ref((names as *mut string).add(i), {
-                    string::ctor_0(t_5.p(), TraceObject::name(trace_object), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_5, basic_string<i8>);
+                CmpEQImpl_string_ref_string_ref((names as *mut basic_string<i8>).add(i), {
+                    <basic_string<i8>>::ctor_0(t_5.p(), TraceObject::name(trace_object), rt::zeroed!(allocator<i8>));
                     t_5.live()
                 })
             };
@@ -695,9 +699,9 @@ impl PlatformTracingTest_TestTraceBufferRingBuffer_Test {
             let _cmp = CmpEQImpl_i8_i8(b'X' as i8, TraceObject::phase(trace_object));
             rt::check!(_cmp, V8_Fatal, c"'X' == trace_object->phase()");
             let _cmp: bool = {
-                rt::temp!(t_6, string);
-                CmpEQImpl_string_ref_string_ref((names as *mut string).add(i), {
-                    string::ctor_0(t_6.p(), TraceObject::name(trace_object), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_6, basic_string<i8>);
+                CmpEQImpl_string_ref_string_ref((names as *mut basic_string<i8>).add(i), {
+                    <basic_string<i8>>::ctor_0(t_6.p(), TraceObject::name(trace_object), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 })
             };
@@ -716,7 +720,7 @@ impl PlatformTracingTest_TestTraceBufferRingBuffer_Test {
         rt::check!(_cmp, V8_Fatal, c"TraceBufferChunk::kChunkSize + 1 == events.size()");
         for i in TraceBufferChunk::kChunkSize..vector_ElementOfImplCorpusType::size(handles) {
             let _cmp = CmpEQImpl_string_ref_string_ref(
-                (names as *mut string).add(i),
+                (names as *mut basic_string<i8>).add(i),
                 vector_string::op_index(&raw mut events, i.wrapping_sub(TraceBufferChunk::kChunkSize)),
             );
             rt::check!(_cmp, V8_Fatal, c"names[i] == events[i - TraceBufferChunk::kChunkSize]");
@@ -731,11 +735,11 @@ pub static PlatformTracingTest_TestTraceBufferRingBuffer_Test_test_info_: rt::La
 
 pub unsafe fn start_PlatformTracingTest_TestTraceBufferRingBuffer_Test_test_info_() {
     *PlatformTracingTest_TestTraceBufferRingBuffer_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_2b85_42b85);
-        string::ctor_0(t_1.p(), c"PlatformTracingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PlatformTracingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestTraceBufferRingBuffer".as_ptr(),
@@ -745,7 +749,7 @@ pub unsafe fn start_PlatformTracingTest_TestTraceBufferRingBuffer_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libplatform/tracing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -905,11 +909,11 @@ impl PlatformTracingTest_TestJSONTraceWriter_Test {
         let _stream = rt::guard(stream);
         let writer = TraceWriter::CreateJSONTraceWriter(stream as *mut ostream);
         PopulateJSONWriter(writer);
-        let mut trace_str = rt::room!(string);
+        let mut trace_str = rt::room!(basic_string<i8>);
         ostringstream::str__const(&raw mut trace_str, stream);
         let _trace_str = rt::guard(&raw mut trace_str);
-        rt::local!(expected_trace_str, string);
-        string::ctor_0(expected_trace_str, c"{\"traceEvents\":[{\"pid\":11,\"tid\":22,\"ts\":100,\"tts\":50,\"ph\":\"X\",\"cat\":\"v8-cat\",\"name\":\"Test0\",\"dur\":33,\"tdur\":44,\"id\":\"0x2a\",\"args\":{}},{\"pid\":55,\"tid\":66,\"ts\":110,\"tts\":55,\"ph\":\"Y\",\"cat\":\"v8-cat\",\"name\":\"Test1\",\"dur\":77,\"tdur\":88,\"bind_id\":\"0x5678\",\"flow_in\":true,\"flow_out\":true,\"args\":{}}]}".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::local!(expected_trace_str, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(expected_trace_str, c"{\"traceEvents\":[{\"pid\":11,\"tid\":22,\"ts\":100,\"tts\":50,\"ph\":\"X\",\"cat\":\"v8-cat\",\"name\":\"Test0\",\"dur\":33,\"tdur\":44,\"id\":\"0x2a\",\"args\":{}},{\"pid\":55,\"tid\":66,\"ts\":110,\"tts\":55,\"ph\":\"Y\",\"cat\":\"v8-cat\",\"name\":\"Test1\",\"dur\":77,\"tdur\":88,\"bind_id\":\"0x5678\",\"flow_in\":true,\"flow_out\":true,\"args\":{}}]}".as_ptr(), rt::zeroed!(allocator<i8>));
         let _expected_trace_str = rt::guard(expected_trace_str);
         let _cmp = CmpEQImpl_string_ref_string_ref(expected_trace_str, &raw const trace_str);
         rt::check!(_cmp, V8_Fatal, c"expected_trace_str == trace_str");
@@ -920,11 +924,11 @@ pub static PlatformTracingTest_TestJSONTraceWriter_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_PlatformTracingTest_TestJSONTraceWriter_Test_test_info_() {
     *PlatformTracingTest_TestJSONTraceWriter_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_67ab);
-        string::ctor_0(t_1.p(), c"PlatformTracingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PlatformTracingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestJSONTraceWriter".as_ptr(),
@@ -934,7 +938,7 @@ pub unsafe fn start_PlatformTracingTest_TestJSONTraceWriter_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libplatform/tracing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1019,16 +1023,16 @@ impl PlatformTracingTest_TestJSONTraceWriterWithCustomtag_Test {
         ostringstream::ctor(stream);
         let _stream = rt::guard(stream);
         let writer: *mut TraceWriter = {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"customTag".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"customTag".as_ptr(), rt::zeroed!(allocator<i8>));
             TraceWriter::CreateJSONTraceWriter_string_ref(stream as *mut ostream, t_1.live())
         };
         PopulateJSONWriter(writer);
-        let mut trace_str = rt::room!(string);
+        let mut trace_str = rt::room!(basic_string<i8>);
         ostringstream::str__const(&raw mut trace_str, stream);
         let _trace_str = rt::guard(&raw mut trace_str);
-        rt::local!(expected_trace_str, string);
-        string::ctor_0(expected_trace_str, c"{\"customTag\":[{\"pid\":11,\"tid\":22,\"ts\":100,\"tts\":50,\"ph\":\"X\",\"cat\":\"v8-cat\",\"name\":\"Test0\",\"dur\":33,\"tdur\":44,\"id\":\"0x2a\",\"args\":{}},{\"pid\":55,\"tid\":66,\"ts\":110,\"tts\":55,\"ph\":\"Y\",\"cat\":\"v8-cat\",\"name\":\"Test1\",\"dur\":77,\"tdur\":88,\"bind_id\":\"0x5678\",\"flow_in\":true,\"flow_out\":true,\"args\":{}}]}".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::local!(expected_trace_str, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(expected_trace_str, c"{\"customTag\":[{\"pid\":11,\"tid\":22,\"ts\":100,\"tts\":50,\"ph\":\"X\",\"cat\":\"v8-cat\",\"name\":\"Test0\",\"dur\":33,\"tdur\":44,\"id\":\"0x2a\",\"args\":{}},{\"pid\":55,\"tid\":66,\"ts\":110,\"tts\":55,\"ph\":\"Y\",\"cat\":\"v8-cat\",\"name\":\"Test1\",\"dur\":77,\"tdur\":88,\"bind_id\":\"0x5678\",\"flow_in\":true,\"flow_out\":true,\"args\":{}}]}".as_ptr(), rt::zeroed!(allocator<i8>));
         let _expected_trace_str = rt::guard(expected_trace_str);
         let _cmp = CmpEQImpl_string_ref_string_ref(expected_trace_str, &raw const trace_str);
         rt::check!(_cmp, V8_Fatal, c"expected_trace_str == trace_str");
@@ -1040,11 +1044,11 @@ pub static PlatformTracingTest_TestJSONTraceWriterWithCustomtag_Test_test_info_:
 
 pub unsafe fn start_PlatformTracingTest_TestJSONTraceWriterWithCustomtag_Test_test_info_() {
     *PlatformTracingTest_TestJSONTraceWriterWithCustomtag_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0a02);
-        string::ctor_0(t_1.p(), c"PlatformTracingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PlatformTracingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestJSONTraceWriterWithCustomtag".as_ptr(),
@@ -1054,7 +1058,7 @@ pub unsafe fn start_PlatformTracingTest_TestJSONTraceWriterWithCustomtag_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libplatform/tracing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1093,23 +1097,26 @@ impl PlatformTracingTest_TestJSONTraceWriterWithCustomtag_Test {
 
 pub unsafe fn GetJSONStrings(
     ret_: *mut vector_string,
-    str_: *const string,
-    param: *const string,
-    start_delim: *const string,
-    end_delim: *const string,
+    str_: *const basic_string<i8>,
+    param: *const basic_string<i8>,
+    start_delim: *const basic_string<i8>,
+    end_delim: *const basic_string<i8>,
 ) {
-    let mut pos = string::find_string_ref(str_, param, 0);
+    let mut pos = <basic_string<i8>>::find_string_ref(str_, param, 0);
     while pos != usize::MAX {
-        let start_pos =
-            string::find_string_ref(str_, start_delim, pos.wrapping_add(string::__Cr_length_const_f9999(param)));
-        let end_pos = string::find_string_ref(str_, end_delim, start_pos.wrapping_add(1));
+        let start_pos = <basic_string<i8>>::find_string_ref(
+            str_,
+            start_delim,
+            pos.wrapping_add(<basic_string<i8>>::__Cr_length_const_f9999(param)),
+        );
+        let end_pos = <basic_string<i8>>::find_string_ref(str_, end_delim, start_pos.wrapping_add(1));
         let _cmp = CmpNEImpl_usize_usize(start_pos, usize::MAX);
         rt::check!(_cmp, V8_Fatal, c"start_pos != std::string::npos");
         let _cmp = CmpNEImpl_usize_usize(end_pos, usize::MAX);
         rt::check!(_cmp, V8_Fatal, c"end_pos != std::string::npos");
         {
-            rt::temp!(t_1, string);
-            string::__Cr_substr_usize_usize_const_bd081(
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(
                 t_1.p(),
                 str_,
                 start_pos.wrapping_add(1),
@@ -1117,7 +1124,7 @@ pub unsafe fn GetJSONStrings(
             );
             vector_string::__Cr_push_back_string_ref_206d1(ret_, t_1.live());
         }
-        pos = string::find_string_ref(str_, param, pos.wrapping_add(1));
+        pos = <basic_string<i8>>::find_string_ref(str_, param, pos.wrapping_add(1));
     }
 }
 
@@ -1314,9 +1321,9 @@ impl PlatformTracingTest_TestTracingController_Test {
         };
         rt::check!(_cmp, V8_Fatal, c"2u == writer->events().size()");
         let _cmp: bool = {
-            rt::temp!(t_7, string);
+            rt::temp!(t_7, basic_string<i8>);
             rt::temp!(t_8, vector_string);
-            string::ctor_0(t_7.p(), c"v8.Test".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_7.p(), c"v8.Test".as_ptr(), rt::zeroed!(allocator<i8>));
             CmpEQImpl_string_ref_string_ref(
                 t_7.live(),
                 vector_string::op_index(
@@ -1330,9 +1337,9 @@ impl PlatformTracingTest_TestTracingController_Test {
         };
         rt::check!(_cmp, V8_Fatal, c"std::string(\"v8.Test\") == writer->events()[0]");
         let _cmp: bool = {
-            rt::temp!(t_9, string);
+            rt::temp!(t_9, basic_string<i8>);
             rt::temp!(t_10, vector_string);
-            string::ctor_0(t_9.p(), c"v8.Test3".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_9.p(), c"v8.Test3".as_ptr(), rt::zeroed!(allocator<i8>));
             CmpEQImpl_string_ref_string_ref(
                 t_9.live(),
                 vector_string::op_index(
@@ -1353,11 +1360,11 @@ pub static PlatformTracingTest_TestTracingController_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_PlatformTracingTest_TestTracingController_Test_test_info_() {
     *PlatformTracingTest_TestTracingController_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_514d_091c223b460d514d);
-        string::ctor_0(t_1.p(), c"PlatformTracingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PlatformTracingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestTracingController".as_ptr(),
@@ -1367,7 +1374,7 @@ pub unsafe fn start_PlatformTracingTest_TestTracingController_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libplatform/tracing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1482,11 +1489,11 @@ impl PlatformTracingTest_TestTracingControllerMultipleArgsAndCopy_Test {
         let jj5: f64 = -f64::INFINITY;
         let kk = &raw mut aa as *mut rt::c_void;
         let mut ll: *const i8 = c"100".as_ptr();
-        rt::local!(mm, string);
-        string::ctor_0(mm, c"INIT".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::local!(mm, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(mm, c"INIT".as_ptr(), rt::zeroed!(allocator<i8>));
         let _mm = rt::guard(mm);
-        rt::local!(mmm, string);
-        string::ctor_0(mmm, c"\"INIT\"".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::local!(mmm, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(mmm, c"\"INIT\"".as_ptr(), rt::zeroed!(allocator<i8>));
         let _mmm = rt::guard(mmm);
         // Create a scope for the tracing controller to terminate the trace writer.
         {
@@ -2136,7 +2143,7 @@ impl PlatformTracingTest_TestTracingControllerMultipleArgsAndCopy_Test {
                         kNoId,
                         0,
                         c"mm".as_ptr(),
-                        &mut TraceStringWithCopy::new(string::__Cr_c_str_const_e0295(mmm)),
+                        &mut TraceStringWithCopy::new(<basic_string<i8>>::__Cr_c_str_const_e0295(mmm)),
                     );
                     ScopedTracer::Initialize(
                         &raw mut trace_event_unique_tracer325,
@@ -2208,9 +2215,9 @@ impl PlatformTracingTest_TestTracingControllerMultipleArgsAndCopy_Test {
                         kNoId,
                         0,
                         c"mm1".as_ptr(),
-                        &mut TraceStringWithCopy::new(string::__Cr_c_str_const_e0295(mm)),
+                        &mut TraceStringWithCopy::new(<basic_string<i8>>::__Cr_c_str_const_e0295(mm)),
                         c"mm2".as_ptr(),
-                        &mut TraceStringWithCopy::new(string::__Cr_c_str_const_e0295(mmm)),
+                        &mut TraceStringWithCopy::new(<basic_string<i8>>::__Cr_c_str_const_e0295(mmm)),
                     );
                     ScopedTracer::Initialize(
                         &raw mut trace_event_unique_tracer329,
@@ -2238,7 +2245,7 @@ impl PlatformTracingTest_TestTracingControllerMultipleArgsAndCopy_Test {
                     AddTraceEvent(
                         b'I' as i8,
                         trace_event_unique_category_group_enabled332,
-                        string::__Cr_c_str_const_e0295(mm),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(mm),
                         std::ptr::null::<i8>(),
                         kNoId,
                         kNoId,
@@ -2263,19 +2270,19 @@ impl PlatformTracingTest_TestTracingControllerMultipleArgsAndCopy_Test {
                     AddTraceEvent_const_i8_ptr_const_i8_ptr(
                         b'I' as i8,
                         trace_event_unique_category_group_enabled334,
-                        string::__Cr_c_str_const_e0295(mm),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(mm),
                         std::ptr::null::<i8>(),
                         kNoId,
                         kNoId,
                         (1 << 0) | (2 << 2),
                         c"mm1".as_ptr(),
-                        string::__Cr_c_str_const_e0295(mm),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(mm),
                         c"mm2".as_ptr(),
-                        &mut string::__Cr_c_str_const_e0295(mmm),
+                        &mut <basic_string<i8>>::__Cr_c_str_const_e0295(mmm),
                     );
                 }
-                string::op_assign_i8_ptr(mm, c"CHANGED".as_ptr());
-                string::op_assign_i8_ptr(mmm, c"CHANGED".as_ptr());
+                <basic_string<i8>>::op_assign_i8_ptr(mm, c"CHANGED".as_ptr());
+                <basic_string<i8>>::op_assign_i8_ptr(mmm, c"CHANGED".as_ptr());
                 let mut trace_event_unique_category_group_enabled339 = Acquire_Load_isize(PlatformTracingTest_TestTracingControllerMultipleArgsAndCopy_Test_TestBody_trace_event_unique_atomic339.p()) as usize as *const u8;
                 if trace_event_unique_category_group_enabled339.is_null() {
                     let this_24 = TraceEventHelper::GetTracingController();
@@ -2349,7 +2356,7 @@ impl PlatformTracingTest_TestTracingControllerMultipleArgsAndCopy_Test {
             TracingController::StopTracing(tracing_controller);
             V8::SetPlatformForTesting(old_platform);
         }
-        let mut trace_str = rt::room!(string);
+        let mut trace_str = rt::room!(basic_string<i8>);
         ostringstream::str__const(&raw mut trace_str, stream);
         let _trace_str = rt::guard(&raw mut trace_str);
         let mut all_args = vector_string::new();
@@ -2359,58 +2366,58 @@ impl PlatformTracingTest_TestTracingControllerMultipleArgsAndCopy_Test {
         let mut all_cats = vector_string::new();
         let _all_cats = rt::guard(&raw mut all_cats);
         {
-            rt::temp!(t_29, string);
-            rt::temp!(t_30, string);
-            rt::temp!(t_31, string);
-            string::ctor_0(t_29.p(), c"\"args\"".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_29, basic_string<i8>);
+            rt::temp!(t_30, basic_string<i8>);
+            rt::temp!(t_31, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_29.p(), c"\"args\"".as_ptr(), rt::zeroed!(allocator<i8>));
             GetJSONStrings(
                 &raw mut all_args,
                 &raw const trace_str,
                 t_29.live(),
                 {
-                    string::ctor_0(t_30.p(), c"{".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_30.p(), c"{".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_30.live()
                 },
                 {
-                    string::ctor_0(t_31.p(), c"}".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_31.p(), c"}".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_31.live()
                 },
             );
         }
         {
-            rt::temp!(t_32, string);
-            rt::temp!(t_33, string);
-            rt::temp!(t_34, string);
-            string::ctor_0(t_32.p(), c"\"name\"".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_32, basic_string<i8>);
+            rt::temp!(t_33, basic_string<i8>);
+            rt::temp!(t_34, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_32.p(), c"\"name\"".as_ptr(), rt::zeroed!(allocator<i8>));
             GetJSONStrings(
                 &raw mut all_names,
                 &raw const trace_str,
                 t_32.live(),
                 {
-                    string::ctor_0(t_33.p(), c"\"".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_33.p(), c"\"".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_33.live()
                 },
                 {
-                    string::ctor_0(t_34.p(), c"\"".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_34.p(), c"\"".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_34.live()
                 },
             );
         }
         {
-            rt::temp!(t_35, string);
-            rt::temp!(t_36, string);
-            rt::temp!(t_37, string);
-            string::ctor_0(t_35.p(), c"\"cat\"".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_35, basic_string<i8>);
+            rt::temp!(t_36, basic_string<i8>);
+            rt::temp!(t_37, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_35.p(), c"\"cat\"".as_ptr(), rt::zeroed!(allocator<i8>));
             GetJSONStrings(
                 &raw mut all_cats,
                 &raw const trace_str,
                 t_35.live(),
                 {
-                    string::ctor_0(t_36.p(), c"\"".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_36.p(), c"\"".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_36.live()
                 },
                 {
-                    string::ctor_0(t_37.p(), c"\"".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_37.p(), c"\"".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_37.live()
                 },
             );
@@ -2481,7 +2488,7 @@ impl PlatformTracingTest_TestTracingControllerMultipleArgsAndCopy_Test {
             c"\"".as_ptr(),
         );
         let _cmp: bool = {
-            rt::temp!(t_38, string);
+            rt::temp!(t_38, basic_string<i8>);
             CmpEQImpl_string_ref_string_ref(vector_string::op_index(&raw mut all_args, 15), {
                 ostringstream::str__const(t_38.p(), pointer_stream);
                 t_38.live()
@@ -2546,11 +2553,11 @@ pub static PlatformTracingTest_TestTracingControllerMultipleArgsAndCopy_Test_tes
 
 pub unsafe fn start_PlatformTracingTest_TestTracingControllerMultipleArgsAndCopy_Test_test_info_() {
     *PlatformTracingTest_TestTracingControllerMultipleArgsAndCopy_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6deb);
-        string::ctor_0(t_1.p(), c"PlatformTracingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PlatformTracingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestTracingControllerMultipleArgsAndCopy".as_ptr(),
@@ -2560,7 +2567,7 @@ pub unsafe fn start_PlatformTracingTest_TestTracingControllerMultipleArgsAndCopy
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libplatform/tracing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2858,11 +2865,11 @@ pub static PlatformTracingTest_TracingObservers_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_PlatformTracingTest_TracingObservers_Test_test_info_() {
     *PlatformTracingTest_TracingObservers_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_98f2);
-            string::ctor_0(t_1.p(), c"PlatformTracingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"PlatformTracingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TracingObservers".as_ptr(),
@@ -2872,7 +2879,7 @@ pub unsafe fn start_PlatformTracingTest_TracingObservers_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/libplatform/tracing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2913,7 +2920,7 @@ impl PlatformTracingTest_TracingObservers_Test {
 #[derive(Clone, Copy)]
 pub struct TraceWritingThread {
     pub base: Thread,
-    pub stopped_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+    pub stopped_: __Cr_atomic_d82f7<bool>,
     pub tracing_controller_: *mut TracingController,
 }
 
@@ -2956,13 +2963,13 @@ impl TraceWritingThread {
     pub unsafe fn ctor(this: *mut Self, tracing_controller: *mut TracingController) {
         Thread::ctor(this as *mut Thread, &Thread_Options::new_i8_ptr_i32(c"TraceWritingThread".as_ptr(), 0));
         (*this).base.vptr = &raw const TraceWritingThread_VTABLE.0.0.slots as *const rt::Table;
-        (*this).stopped_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
+        (*this).stopped_ = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
         (*this).tracing_controller_ = tracing_controller;
     }
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        while !__atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+        while !<__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).stopped_.base,
             memory_order_seq_cst,
         ) {
@@ -3042,7 +3049,7 @@ pub static TraceWritingThread_Run_trace_event_unique_atomic485: rt::Global<isize
 impl TraceWritingThread {
     #[inline]
     pub unsafe fn Stop(this: *mut Self) {
-        __atomic_base_bool_0::store(&raw mut (*this).stopped_.base, true, memory_order_seq_cst);
+        <__Cr___atomic_base_65f19<bool>>::store(&raw mut (*this).stopped_.base, true, memory_order_seq_cst);
     }
 }
 
@@ -3206,11 +3213,11 @@ pub static PlatformTracingTest_AddTraceEventMultiThreaded_Test_test_info_: rt::L
 
 pub unsafe fn start_PlatformTracingTest_AddTraceEventMultiThreaded_Test_test_info_() {
     *PlatformTracingTest_AddTraceEventMultiThreaded_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f5b0);
-        string::ctor_0(t_1.p(), c"PlatformTracingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PlatformTracingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AddTraceEventMultiThreaded".as_ptr(),
@@ -3220,7 +3227,7 @@ pub unsafe fn start_PlatformTracingTest_AddTraceEventMultiThreaded_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libplatform/tracing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

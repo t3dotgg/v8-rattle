@@ -22,7 +22,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__vector::vector::{vector_pair_u32_string, vector_string};
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8, string};
+use crate::lib::string::{basic_string, op_eq_i8_char_traits_i8_allocator_i8};
 use crate::src::api::api::{Utils, ValidateCallbackInfo_Value_PropertyCallbackInfo_Value_ref};
 use crate::src::base::logging::{
     CmpEQImpl_usize_usize, V8_Fatal, base_CmpEQImpl_T_T_424_16181, base_CmpEQImpl_T_T_424_52daf,
@@ -42,14 +42,12 @@ use crate::test_::shared::copies::src::base::logging::CmpEQImpl_string_ref_strin
 use crate::test_::unittests::copies::src::base::logging::CmpEQImpl_string_ref_const_i8_ptr;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithContext;
 use crate::test_::unittests::interpreter::interpreter_tester::CompileRun;
-use crate::test_::unittests::test_utils::{
-    WithContextMixin, WithDefaultPlatformMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithContextMixin, WithDefaultPlatformMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_TestWithContext, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 use crate::third_party::libc__::src::src::string::{to_string_f64, to_string_isize};
@@ -57,7 +55,7 @@ use crate::third_party::libc__::src::src::string::{to_string_f64, to_string_isiz
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArrayTest_IterateEmpty_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -91,22 +89,13 @@ pub static ArrayTest_IterateEmpty_Test_VTABLE: rt::Const<(rt::VTable<ArrayTest_I
 impl ArrayTest_IterateEmpty_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) = &raw const ArrayTest_IterateEmpty_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
-        let array = Array::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            0,
-        );
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let array = Array::New(TestWithIsolate::isolate(this as *const TestWithIsolate), 0);
         let unreachable_callback =
             ArrayTest_IterateEmpty_Test_TestBody_Lambda::to_fn(&ArrayTest_IterateEmpty_Test_TestBody_Lambda {
                 _empty: 0,
@@ -114,10 +103,8 @@ impl ArrayTest_IterateEmpty_Test {
         rt::check!(
             Array::Iterate(
                 Local::<Array>::op_arrow(&raw const array),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
                 unreachable_callback,
                 std::ptr::null_mut::<rt::c_void>()
@@ -133,11 +120,11 @@ pub static ArrayTest_IterateEmpty_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_ArrayTest_IterateEmpty_Test_test_info_() {
     *ArrayTest_IterateEmpty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_abcc);
-        string::ctor_0(t_1.p(), c"ArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IterateEmpty".as_ptr(),
@@ -147,7 +134,7 @@ pub unsafe fn start_ArrayTest_IterateEmpty_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -159,11 +146,11 @@ pub unsafe fn start_ArrayTest_IterateEmpty_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(),
                 23,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(),
                 23,
             ),
@@ -181,9 +168,7 @@ pub unsafe fn start_ArrayTest_IterateEmpty_Test_test_info_() {
 impl ArrayTest_IterateEmpty_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -222,7 +207,7 @@ impl ArrayTest_IterateEmpty_Test_TestBody_Lambda {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArrayTest_IterateOneElement_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -256,67 +241,35 @@ pub static ArrayTest_IterateOneElement_Test_VTABLE: rt::Const<(rt::VTable<ArrayT
 impl ArrayTest_IterateOneElement_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ArrayTest_IterateOneElement_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
-        let smi_array = Array::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            0,
-        );
-        let double_array = Array::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            0,
-        );
-        let object_array = Array::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            0,
-        );
-        let dictionary_array = Array::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            0,
-        );
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let smi_array = Array::New(TestWithIsolate::isolate(this as *const TestWithIsolate), 0);
+        let double_array = Array::New(TestWithIsolate::isolate(this as *const TestWithIsolate), 0);
+        let object_array = Array::New(TestWithIsolate::isolate(this as *const TestWithIsolate), 0);
+        let dictionary_array = Array::New(TestWithIsolate::isolate(this as *const TestWithIsolate), 0);
         let mut data = ArrayTest_IterateOneElement_Test_TestBody_Data {
             sentinel: 42,
-            context: WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(
-                this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            context: WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
             ),
-            isolate: WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            isolate: TestWithIsolate::isolate(this as *const TestWithIsolate),
             invocation_count: 0,
         };
         let kSmi = Local::<Value>::new_T_373::<Number>(Number::New_i32(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             333,
         ));
         let kIndex: u32 = 3;
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set(
                 Local::<Array>::op_arrow(&raw const smi_array) as *mut Object,
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
                 kIndex,
                 kSmi
@@ -330,10 +283,8 @@ impl ArrayTest_IterateOneElement_Test {
         rt::check!(
             Array::Iterate(
                 Local::<Array>::op_arrow(&raw const smi_array),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
                 smi_callback,
                 &raw mut data as *mut rt::c_void
@@ -345,18 +296,14 @@ impl ArrayTest_IterateOneElement_Test {
         let _cmp = base_CmpEQImpl_T_i32_455_c5fa3(kIndex.wrapping_add(1), data.invocation_count);
         rt::check!(_cmp, V8_Fatal, c"kIndex + 1 == data.invocation_count");
         let kDouble = Local::<Value>::new_T_373::<Number>(Number::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             1.5,
         ));
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set(
                 Local::<Array>::op_arrow(&raw const double_array) as *mut Object,
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
                 kIndex,
                 kDouble
@@ -370,10 +317,8 @@ impl ArrayTest_IterateOneElement_Test {
         rt::check!(
             Array::Iterate(
                 Local::<Array>::op_arrow(&raw const double_array),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
                 double_callback,
                 &raw mut data as *mut rt::c_void
@@ -384,19 +329,15 @@ impl ArrayTest_IterateOneElement_Test {
         );
         // An "object" in the ElementsKind sense.
         let kObject = Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<4, 4>(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             c"foo".as_ptr() as *const [i8; 4],
             new_string_type::kNormal,
         ));
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set(
                 Local::<Array>::op_arrow(&raw const object_array) as *mut Object,
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
                 kIndex,
                 kObject
@@ -410,10 +351,8 @@ impl ArrayTest_IterateOneElement_Test {
         rt::check!(
             Array::Iterate(
                 Local::<Array>::op_arrow(&raw const object_array),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
                 object_callback,
                 &raw mut data as *mut rt::c_void
@@ -423,19 +362,15 @@ impl ArrayTest_IterateOneElement_Test {
             c"object_array->Iterate(context(), object_callback, &data).IsJust()"
         );
         let zero = String_::NewFromUtf8Literal_i8_array_ref::<2, 2>(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             c"0".as_ptr() as *const [i8; 2],
             new_string_type::kNormal,
         );
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::DefineOwnProperty(
                 Local::<Array>::op_arrow(&raw const dictionary_array) as *mut Object,
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
                 Local::<Name>::new_T_373::<String_>(zero),
                 kSmi,
@@ -450,10 +385,8 @@ impl ArrayTest_IterateOneElement_Test {
         rt::check!(
             Array::Iterate(
                 Local::<Array>::op_arrow(&raw const dictionary_array),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
                 dictionary_callback,
                 &raw mut data as *mut rt::c_void
@@ -469,11 +402,11 @@ pub static ArrayTest_IterateOneElement_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_ArrayTest_IterateOneElement_Test_test_info_() {
     *ArrayTest_IterateOneElement_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_11a3);
-        string::ctor_0(t_1.p(), c"ArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IterateOneElement".as_ptr(),
@@ -483,7 +416,7 @@ pub unsafe fn start_ArrayTest_IterateOneElement_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -495,11 +428,11 @@ pub unsafe fn start_ArrayTest_IterateOneElement_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(),
                 33,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(),
                 33,
             ),
@@ -517,9 +450,7 @@ pub unsafe fn start_ArrayTest_IterateOneElement_Test_test_info_() {
 impl ArrayTest_IterateOneElement_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -780,7 +711,7 @@ pub unsafe fn GetElement_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArrayTest_IterateAccessorElements_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -815,49 +746,32 @@ pub static ArrayTest_IterateAccessorElements_Test_VTABLE: rt::Const<(
 impl ArrayTest_IterateAccessorElements_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ArrayTest_IterateAccessorElements_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         // {SetAccessor} doesn't automatically set the length.
-        let array = Array::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            1,
-        );
+        let array = Array::New(TestWithIsolate::isolate(this as *const TestWithIsolate), 1);
         let mut data = ArrayTest_IterateAccessorElements_Test_TestBody_Data {
             sentinel: 42,
-            context: WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(
-                this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            context: WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
             ),
-            isolate: WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            isolate: TestWithIsolate::isolate(this as *const TestWithIsolate),
         };
         let zero = String_::NewFromUtf8Literal_i8_array_ref::<2, 2>(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             c"0".as_ptr() as *const [i8; 2],
             new_string_type::kNormal,
         );
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::SetNativeDataProperty(
                 Local::<Array>::op_arrow(&raw const array) as *mut Object,
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
                 Local::<Name>::new_T_373::<String_>(zero),
                 Some(GetElement_plain),
@@ -876,10 +790,8 @@ impl ArrayTest_IterateAccessorElements_Test {
         rt::check!(
             Array::Iterate(
                 Local::<Array>::op_arrow(&raw const array),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
                 callback,
                 &raw mut data as *mut rt::c_void
@@ -899,11 +811,11 @@ pub static ArrayTest_IterateAccessorElements_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_ArrayTest_IterateAccessorElements_Test_test_info_() {
     *ArrayTest_IterateAccessorElements_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_a002);
-            string::ctor_0(t_1.p(), c"ArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"IterateAccessorElements".as_ptr(),
@@ -913,7 +825,7 @@ pub unsafe fn start_ArrayTest_IterateAccessorElements_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -925,11 +837,11 @@ pub unsafe fn start_ArrayTest_IterateAccessorElements_Test_test_info_() {
                     t_2.live()
                 },
                 GetTypeId_TestWithContext(),
-                SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                     c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(),
                     123,
                 ),
-                SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                     c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(),
                     123,
                 ),
@@ -946,9 +858,7 @@ pub unsafe fn start_ArrayTest_IterateAccessorElements_Test_test_info_() {
 impl ArrayTest_IterateAccessorElements_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -1007,7 +917,7 @@ impl ArrayTest_IterateAccessorElements_Test_TestBody_Lambda {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArrayTest_IterateEarlyTermination_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1042,36 +952,23 @@ pub static ArrayTest_IterateEarlyTermination_Test_VTABLE: rt::Const<(
 impl ArrayTest_IterateEarlyTermination_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ArrayTest_IterateEarlyTermination_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
-        let array = Array::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            0,
-        );
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let array = Array::New(TestWithIsolate::isolate(this as *const TestWithIsolate), 0);
         let kValue = Local::<Value>::new_T_373::<Number>(Number::New_i32(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             333,
         ));
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set(
                 Local::<Array>::op_arrow(&raw const array) as *mut Object,
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
                 0,
                 kValue
@@ -1082,10 +979,8 @@ impl ArrayTest_IterateEarlyTermination_Test {
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set(
                 Local::<Array>::op_arrow(&raw const array) as *mut Object,
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
                 1,
                 kValue
@@ -1096,10 +991,8 @@ impl ArrayTest_IterateEarlyTermination_Test {
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set(
                 Local::<Array>::op_arrow(&raw const array) as *mut Object,
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
                 2,
                 kValue
@@ -1113,10 +1006,8 @@ impl ArrayTest_IterateEarlyTermination_Test {
         rt::check!(
             Array::Iterate(
                 Local::<Array>::op_arrow(&raw const array),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
                 exception_callback,
                 std::ptr::null_mut::<rt::c_void>()
@@ -1131,10 +1022,8 @@ impl ArrayTest_IterateEarlyTermination_Test {
         rt::check!(
             Array::Iterate(
                 Local::<Array>::op_arrow(&raw const array),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
                 break_callback,
                 std::ptr::null_mut::<rt::c_void>()
@@ -1151,11 +1040,11 @@ pub static ArrayTest_IterateEarlyTermination_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_ArrayTest_IterateEarlyTermination_Test_test_info_() {
     *ArrayTest_IterateEarlyTermination_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_68d8);
-            string::ctor_0(t_1.p(), c"ArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"IterateEarlyTermination".as_ptr(),
@@ -1165,7 +1054,7 @@ pub unsafe fn start_ArrayTest_IterateEarlyTermination_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1177,11 +1066,11 @@ pub unsafe fn start_ArrayTest_IterateEarlyTermination_Test_test_info_() {
                     t_2.live()
                 },
                 GetTypeId_TestWithContext(),
-                SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                     c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(),
                     147,
                 ),
-                SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                     c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(),
                     147,
                 ),
@@ -1198,9 +1087,7 @@ pub unsafe fn start_ArrayTest_IterateEarlyTermination_Test_test_info_() {
 impl ArrayTest_IterateEarlyTermination_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -1275,7 +1162,7 @@ impl ArrayTest_IterateEarlyTermination_Test_TestBody_Lambda_163 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArrayTest_IterateWithUndefined_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1310,9 +1197,7 @@ pub static ArrayTest_IterateWithUndefined_Test_VTABLE: rt::Const<(
 impl ArrayTest_IterateWithUndefined_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ArrayTest_IterateWithUndefined_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1326,10 +1211,8 @@ impl ArrayTest_IterateWithUndefined_Test {
             c"array->IsArray()"
         );
         let mut data = ArrayTest_IterateWithUndefined_Test_TestBody_Data {
-            context: WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(
-                this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            context: WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
             ),
         };
         let callback = ArrayTest_IterateWithUndefined_Test_TestBody_Lambda::to_fn(
@@ -1338,10 +1221,8 @@ impl ArrayTest_IterateWithUndefined_Test {
         rt::check!(
             Array::Iterate(
                 Local::<Array>::op_arrow(&raw const array),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
                 callback,
                 &raw mut data as *mut rt::c_void
@@ -1357,11 +1238,11 @@ pub static ArrayTest_IterateWithUndefined_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_ArrayTest_IterateWithUndefined_Test_test_info_() {
     *ArrayTest_IterateWithUndefined_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e437);
-        string::ctor_0(t_1.p(), c"ArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IterateWithUndefined".as_ptr(),
@@ -1371,7 +1252,7 @@ pub unsafe fn start_ArrayTest_IterateWithUndefined_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1383,11 +1264,11 @@ pub unsafe fn start_ArrayTest_IterateWithUndefined_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(),
                 170,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(),
                 170,
             ),
@@ -1406,9 +1287,7 @@ pub unsafe fn start_ArrayTest_IterateWithUndefined_Test_test_info_() {
 impl ArrayTest_IterateWithUndefined_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -1486,7 +1365,7 @@ impl ArrayTest_IterateWithUndefined_Test_TestBody_Lambda {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArrayTest_IteratorAttributeChangeShouldNotInvalidateArrayIteratorProtectCell_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1523,9 +1402,7 @@ pub static ArrayTest_IteratorAttributeChangeShouldNotInvalidateArrayIteratorProt
 impl ArrayTest_IteratorAttributeChangeShouldNotInvalidateArrayIteratorProtectCell_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ArrayTest_IteratorAttributeChangeShouldNotInvalidateArrayIteratorProtectCell_Test_VTABLE
                 .0
@@ -1534,10 +1411,7 @@ impl ArrayTest_IteratorAttributeChangeShouldNotInvalidateArrayIteratorProtectCel
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _handle_scope =
-            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
+        let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let result = CompileRun(
             ArrayTest_IteratorAttributeChangeShouldNotInvalidateArrayIteratorProtectCell_Test_TestBody_source.p()
                 as *const i8,
@@ -1562,11 +1436,11 @@ pub static ArrayTest_IteratorAttributeChangeShouldNotInvalidateArrayIteratorProt
 
 pub unsafe fn start_ArrayTest_IteratorAttributeChangeShouldNotInvalidateArrayIteratorProtectCell_Test_test_info_() {
     *ArrayTest_IteratorAttributeChangeShouldNotInvalidateArrayIteratorProtectCell_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a757_0a757);
-        string::ctor_0(t_1.p(), c"ArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IteratorAttributeChangeShouldNotInvalidateArrayIteratorProtectCell".as_ptr(),
@@ -1576,7 +1450,7 @@ pub unsafe fn start_ArrayTest_IteratorAttributeChangeShouldNotInvalidateArrayIte
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1588,11 +1462,11 @@ pub unsafe fn start_ArrayTest_IteratorAttributeChangeShouldNotInvalidateArrayIte
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(),
                 202,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(),
                 202,
             ),
@@ -1611,9 +1485,7 @@ pub unsafe fn start_ArrayTest_IteratorAttributeChangeShouldNotInvalidateArrayIte
 impl ArrayTest_IteratorAttributeChangeShouldNotInvalidateArrayIteratorProtectCell_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -1622,7 +1494,7 @@ pub static ArrayTest_IteratorAttributeChangeShouldNotInvalidateArrayIteratorProt
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArrayTest_IteratorValueChangeShouldInvalidateArrayIteratorProtectCell_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1659,19 +1531,14 @@ pub static ArrayTest_IteratorValueChangeShouldInvalidateArrayIteratorProtectCell
 impl ArrayTest_IteratorValueChangeShouldInvalidateArrayIteratorProtectCell_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ArrayTest_IteratorValueChangeShouldInvalidateArrayIteratorProtectCell_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _handle_scope =
-            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
+        let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let result =
             CompileRun(ArrayTest_IteratorValueChangeShouldInvalidateArrayIteratorProtectCell_Test_TestBody_source.p()
                 as *const i8);
@@ -1695,11 +1562,11 @@ pub static ArrayTest_IteratorValueChangeShouldInvalidateArrayIteratorProtectCell
 
 pub unsafe fn start_ArrayTest_IteratorValueChangeShouldInvalidateArrayIteratorProtectCell_Test_test_info_() {
     *ArrayTest_IteratorValueChangeShouldInvalidateArrayIteratorProtectCell_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1604_b1604);
-        string::ctor_0(t_1.p(), c"ArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IteratorValueChangeShouldInvalidateArrayIteratorProtectCell".as_ptr(),
@@ -1709,7 +1576,7 @@ pub unsafe fn start_ArrayTest_IteratorValueChangeShouldInvalidateArrayIteratorPr
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1721,11 +1588,11 @@ pub unsafe fn start_ArrayTest_IteratorValueChangeShouldInvalidateArrayIteratorPr
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(),
                 226,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(),
                 226,
             ),
@@ -1744,9 +1611,7 @@ pub unsafe fn start_ArrayTest_IteratorValueChangeShouldInvalidateArrayIteratorPr
 impl ArrayTest_IteratorValueChangeShouldInvalidateArrayIteratorProtectCell_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -1755,7 +1620,7 @@ pub static ArrayTest_IteratorValueChangeShouldInvalidateArrayIteratorProtectCell
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArrayTest_IterateWithGC_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1789,17 +1654,13 @@ pub static ArrayTest_IterateWithGC_Test_VTABLE: rt::Const<(rt::VTable<ArrayTest_
 impl ArrayTest_IterateWithGC_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) = &raw const ArrayTest_IterateWithGC_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).expose_gc, true);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         // PACKED_SMI_ELEMENTS
         // HOLEY_SMI_ELEMENTS
         // PACKED_ELEMENTS
@@ -1817,249 +1678,249 @@ impl ArrayTest_IterateWithGC_Test {
         // Empty array (PACKED_SMI_ELEMENTS, length 0)
         rt::local!(test_cases, [ArrayTest_IterateWithGC_Test_TestBody_ArrayTestCase; 21]);
         {
-            rt::temp!(t_1, [string; 3]);
-            rt::temp!(t_4, [string; 3]);
-            rt::temp!(t_7, [string; 3]);
-            rt::temp!(t_10, [string; 3]);
-            rt::temp!(t_13, [string; 3]);
-            rt::temp!(t_16, [string; 3]);
-            rt::temp!(t_19, [string; 3]);
-            rt::temp!(t_22, [string; 3]);
-            rt::temp!(t_25, [string; 3]);
-            rt::temp!(t_28, [string; 3]);
-            rt::temp!(t_31, [string; 3]);
-            rt::temp!(t_34, [string; 3]);
-            rt::temp!(t_37, [string; 3]);
-            rt::temp!(t_40, [string; 3]);
-            rt::temp!(t_43, [string; 3]);
-            rt::temp!(t_46, [string; 3]);
-            rt::temp!(t_49, [string; 3]);
-            rt::temp!(t_52, [string; 3]);
-            rt::temp!(t_55, [string; 2]);
-            rt::temp!(t_58, [string; 3]);
+            rt::temp!(t_1, [basic_string<i8>; 3]);
+            rt::temp!(t_4, [basic_string<i8>; 3]);
+            rt::temp!(t_7, [basic_string<i8>; 3]);
+            rt::temp!(t_10, [basic_string<i8>; 3]);
+            rt::temp!(t_13, [basic_string<i8>; 3]);
+            rt::temp!(t_16, [basic_string<i8>; 3]);
+            rt::temp!(t_19, [basic_string<i8>; 3]);
+            rt::temp!(t_22, [basic_string<i8>; 3]);
+            rt::temp!(t_25, [basic_string<i8>; 3]);
+            rt::temp!(t_28, [basic_string<i8>; 3]);
+            rt::temp!(t_31, [basic_string<i8>; 3]);
+            rt::temp!(t_34, [basic_string<i8>; 3]);
+            rt::temp!(t_37, [basic_string<i8>; 3]);
+            rt::temp!(t_40, [basic_string<i8>; 3]);
+            rt::temp!(t_43, [basic_string<i8>; 3]);
+            rt::temp!(t_46, [basic_string<i8>; 3]);
+            rt::temp!(t_49, [basic_string<i8>; 3]);
+            rt::temp!(t_52, [basic_string<i8>; 3]);
+            rt::temp!(t_55, [basic_string<i8>; 2]);
+            rt::temp!(t_58, [basic_string<i8>; 3]);
             (*(test_cases as *mut ArrayTest_IterateWithGC_Test_TestBody_ArrayTestCase)).js_source =
                 c"[10, 20, 30]".as_ptr();
             (*(test_cases as *mut ArrayTest_IterateWithGC_Test_TestBody_ArrayTestCase)).expected_kind =
                 PACKED_SMI_ELEMENTS;
-            let a_2 = t_1.p() as *mut string;
-            string::ctor_0(a_2, c"10".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(1), c"20".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(2), c"30".as_ptr(), rt::zeroed!(allocator<i8>));
+            let a_2 = t_1.p() as *mut basic_string<i8>;
+            <basic_string<i8>>::ctor_0(a_2, c"10".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(1), c"20".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(2), c"30".as_ptr(), rt::zeroed!(allocator<i8>));
             vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                 &raw mut (*(test_cases as *mut ArrayTest_IterateWithGC_Test_TestBody_ArrayTestCase)).expected_values,
-                initializer_list::<string> { __begin_: t_1.live() as *const string, __size_: 3 },
+                initializer_list::<basic_string<i8>> { __begin_: t_1.live() as *const basic_string<i8>, __size_: 3 },
             );
             let v_3 = (test_cases as *mut ArrayTest_IterateWithGC_Test_TestBody_ArrayTestCase).add(1);
             (*v_3).js_source = c"(() => { const a = [10, 20, 30]; delete a[1]; return a; })()".as_ptr();
             (*v_3).expected_kind = HOLEY_SMI_ELEMENTS;
-            let a_5 = t_4.p() as *mut string;
-            string::ctor_0(a_5, c"10".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_5.add(1), c"undefined".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_5.add(2), c"30".as_ptr(), rt::zeroed!(allocator<i8>));
+            let a_5 = t_4.p() as *mut basic_string<i8>;
+            <basic_string<i8>>::ctor_0(a_5, c"10".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_5.add(1), c"undefined".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_5.add(2), c"30".as_ptr(), rt::zeroed!(allocator<i8>));
             vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                 &raw mut (*v_3).expected_values,
-                initializer_list::<string> { __begin_: t_4.live() as *const string, __size_: 3 },
+                initializer_list::<basic_string<i8>> { __begin_: t_4.live() as *const basic_string<i8>, __size_: 3 },
             );
             let v_6 = (test_cases as *mut ArrayTest_IterateWithGC_Test_TestBody_ArrayTestCase).add(2);
             (*v_6).js_source = c"['foo', 'bar', 'baz']".as_ptr();
             (*v_6).expected_kind = PACKED_ELEMENTS;
-            let a_8 = t_7.p() as *mut string;
-            string::ctor_0(a_8, c"foo".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_8.add(1), c"bar".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_8.add(2), c"baz".as_ptr(), rt::zeroed!(allocator<i8>));
+            let a_8 = t_7.p() as *mut basic_string<i8>;
+            <basic_string<i8>>::ctor_0(a_8, c"foo".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_8.add(1), c"bar".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_8.add(2), c"baz".as_ptr(), rt::zeroed!(allocator<i8>));
             vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                 &raw mut (*v_6).expected_values,
-                initializer_list::<string> { __begin_: t_7.live() as *const string, __size_: 3 },
+                initializer_list::<basic_string<i8>> { __begin_: t_7.live() as *const basic_string<i8>, __size_: 3 },
             );
             let v_9 = (test_cases as *mut ArrayTest_IterateWithGC_Test_TestBody_ArrayTestCase).add(3);
             (*v_9).js_source = c"(() => { const a = ['foo', 'bar', 'baz']; delete a[1]; return a; })()".as_ptr();
             (*v_9).expected_kind = HOLEY_ELEMENTS;
-            let a_11 = t_10.p() as *mut string;
-            string::ctor_0(a_11, c"foo".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_11.add(1), c"undefined".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_11.add(2), c"baz".as_ptr(), rt::zeroed!(allocator<i8>));
+            let a_11 = t_10.p() as *mut basic_string<i8>;
+            <basic_string<i8>>::ctor_0(a_11, c"foo".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_11.add(1), c"undefined".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_11.add(2), c"baz".as_ptr(), rt::zeroed!(allocator<i8>));
             vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                 &raw mut (*v_9).expected_values,
-                initializer_list::<string> { __begin_: t_10.live() as *const string, __size_: 3 },
+                initializer_list::<basic_string<i8>> { __begin_: t_10.live() as *const basic_string<i8>, __size_: 3 },
             );
             let v_12 = (test_cases as *mut ArrayTest_IterateWithGC_Test_TestBody_ArrayTestCase).add(4);
             (*v_12).js_source = c"[1.5, 2.5, 3.5]".as_ptr();
             (*v_12).expected_kind = PACKED_DOUBLE_ELEMENTS;
-            let a_14 = t_13.p() as *mut string;
-            string::ctor_0(a_14, c"1.5".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_14.add(1), c"2.5".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_14.add(2), c"3.5".as_ptr(), rt::zeroed!(allocator<i8>));
+            let a_14 = t_13.p() as *mut basic_string<i8>;
+            <basic_string<i8>>::ctor_0(a_14, c"1.5".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_14.add(1), c"2.5".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_14.add(2), c"3.5".as_ptr(), rt::zeroed!(allocator<i8>));
             vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                 &raw mut (*v_12).expected_values,
-                initializer_list::<string> { __begin_: t_13.live() as *const string, __size_: 3 },
+                initializer_list::<basic_string<i8>> { __begin_: t_13.live() as *const basic_string<i8>, __size_: 3 },
             );
             let v_15 = (test_cases as *mut ArrayTest_IterateWithGC_Test_TestBody_ArrayTestCase).add(5);
             (*v_15).js_source = c"(() => { const a = [1.5, 2.5, 3.5]; delete a[1]; return a; })()".as_ptr();
             (*v_15).expected_kind = HOLEY_DOUBLE_ELEMENTS;
-            let a_17 = t_16.p() as *mut string;
-            string::ctor_0(a_17, c"1.5".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_17.add(1), c"undefined".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_17.add(2), c"3.5".as_ptr(), rt::zeroed!(allocator<i8>));
+            let a_17 = t_16.p() as *mut basic_string<i8>;
+            <basic_string<i8>>::ctor_0(a_17, c"1.5".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_17.add(1), c"undefined".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_17.add(2), c"3.5".as_ptr(), rt::zeroed!(allocator<i8>));
             vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                 &raw mut (*v_15).expected_values,
-                initializer_list::<string> { __begin_: t_16.live() as *const string, __size_: 3 },
+                initializer_list::<basic_string<i8>> { __begin_: t_16.live() as *const basic_string<i8>, __size_: 3 },
             );
             let v_18 = (test_cases as *mut ArrayTest_IterateWithGC_Test_TestBody_ArrayTestCase).add(6);
             (*v_18).js_source = c"Object.preventExtensions(['a', 'b', 'c'])".as_ptr();
             (*v_18).expected_kind = PACKED_NONEXTENSIBLE_ELEMENTS;
-            let a_20 = t_19.p() as *mut string;
-            string::ctor_0(a_20, c"a".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_20.add(1), c"b".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_20.add(2), c"c".as_ptr(), rt::zeroed!(allocator<i8>));
+            let a_20 = t_19.p() as *mut basic_string<i8>;
+            <basic_string<i8>>::ctor_0(a_20, c"a".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_20.add(1), c"b".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_20.add(2), c"c".as_ptr(), rt::zeroed!(allocator<i8>));
             vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                 &raw mut (*v_18).expected_values,
-                initializer_list::<string> { __begin_: t_19.live() as *const string, __size_: 3 },
+                initializer_list::<basic_string<i8>> { __begin_: t_19.live() as *const basic_string<i8>, __size_: 3 },
             );
             let v_21 = (test_cases as *mut ArrayTest_IterateWithGC_Test_TestBody_ArrayTestCase).add(7);
             (*v_21).js_source = c"Object.preventExtensions([10, 20, 30])".as_ptr();
             (*v_21).expected_kind = PACKED_NONEXTENSIBLE_ELEMENTS;
-            let a_23 = t_22.p() as *mut string;
-            string::ctor_0(a_23, c"10".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_23.add(1), c"20".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_23.add(2), c"30".as_ptr(), rt::zeroed!(allocator<i8>));
+            let a_23 = t_22.p() as *mut basic_string<i8>;
+            <basic_string<i8>>::ctor_0(a_23, c"10".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_23.add(1), c"20".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_23.add(2), c"30".as_ptr(), rt::zeroed!(allocator<i8>));
             vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                 &raw mut (*v_21).expected_values,
-                initializer_list::<string> { __begin_: t_22.live() as *const string, __size_: 3 },
+                initializer_list::<basic_string<i8>> { __begin_: t_22.live() as *const basic_string<i8>, __size_: 3 },
             );
             let v_24 = (test_cases as *mut ArrayTest_IterateWithGC_Test_TestBody_ArrayTestCase).add(8);
             (*v_24).js_source =
                 c"(() => { const a = ['a', 'b', 'c']; delete a[1]; return Object.preventExtensions(a); })()".as_ptr();
             (*v_24).expected_kind = HOLEY_NONEXTENSIBLE_ELEMENTS;
-            let a_26 = t_25.p() as *mut string;
-            string::ctor_0(a_26, c"a".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_26.add(1), c"undefined".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_26.add(2), c"c".as_ptr(), rt::zeroed!(allocator<i8>));
+            let a_26 = t_25.p() as *mut basic_string<i8>;
+            <basic_string<i8>>::ctor_0(a_26, c"a".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_26.add(1), c"undefined".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_26.add(2), c"c".as_ptr(), rt::zeroed!(allocator<i8>));
             vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                 &raw mut (*v_24).expected_values,
-                initializer_list::<string> { __begin_: t_25.live() as *const string, __size_: 3 },
+                initializer_list::<basic_string<i8>> { __begin_: t_25.live() as *const basic_string<i8>, __size_: 3 },
             );
             let v_27 = (test_cases as *mut ArrayTest_IterateWithGC_Test_TestBody_ArrayTestCase).add(9);
             (*v_27).js_source =
                 c"(() => { const a = [10, 20, 30]; delete a[1]; return Object.preventExtensions(a); })()".as_ptr();
             (*v_27).expected_kind = HOLEY_NONEXTENSIBLE_ELEMENTS;
-            let a_29 = t_28.p() as *mut string;
-            string::ctor_0(a_29, c"10".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_29.add(1), c"undefined".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_29.add(2), c"30".as_ptr(), rt::zeroed!(allocator<i8>));
+            let a_29 = t_28.p() as *mut basic_string<i8>;
+            <basic_string<i8>>::ctor_0(a_29, c"10".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_29.add(1), c"undefined".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_29.add(2), c"30".as_ptr(), rt::zeroed!(allocator<i8>));
             vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                 &raw mut (*v_27).expected_values,
-                initializer_list::<string> { __begin_: t_28.live() as *const string, __size_: 3 },
+                initializer_list::<basic_string<i8>> { __begin_: t_28.live() as *const basic_string<i8>, __size_: 3 },
             );
             let v_30 = (test_cases as *mut ArrayTest_IterateWithGC_Test_TestBody_ArrayTestCase).add(10);
             (*v_30).js_source = c"Object.seal(['a', 'b', 'c'])".as_ptr();
             (*v_30).expected_kind = PACKED_SEALED_ELEMENTS;
-            let a_32 = t_31.p() as *mut string;
-            string::ctor_0(a_32, c"a".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_32.add(1), c"b".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_32.add(2), c"c".as_ptr(), rt::zeroed!(allocator<i8>));
+            let a_32 = t_31.p() as *mut basic_string<i8>;
+            <basic_string<i8>>::ctor_0(a_32, c"a".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_32.add(1), c"b".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_32.add(2), c"c".as_ptr(), rt::zeroed!(allocator<i8>));
             vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                 &raw mut (*v_30).expected_values,
-                initializer_list::<string> { __begin_: t_31.live() as *const string, __size_: 3 },
+                initializer_list::<basic_string<i8>> { __begin_: t_31.live() as *const basic_string<i8>, __size_: 3 },
             );
             let v_33 = (test_cases as *mut ArrayTest_IterateWithGC_Test_TestBody_ArrayTestCase).add(11);
             (*v_33).js_source = c"Object.seal([10, 20, 30])".as_ptr();
             (*v_33).expected_kind = PACKED_SEALED_ELEMENTS;
-            let a_35 = t_34.p() as *mut string;
-            string::ctor_0(a_35, c"10".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_35.add(1), c"20".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_35.add(2), c"30".as_ptr(), rt::zeroed!(allocator<i8>));
+            let a_35 = t_34.p() as *mut basic_string<i8>;
+            <basic_string<i8>>::ctor_0(a_35, c"10".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_35.add(1), c"20".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_35.add(2), c"30".as_ptr(), rt::zeroed!(allocator<i8>));
             vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                 &raw mut (*v_33).expected_values,
-                initializer_list::<string> { __begin_: t_34.live() as *const string, __size_: 3 },
+                initializer_list::<basic_string<i8>> { __begin_: t_34.live() as *const basic_string<i8>, __size_: 3 },
             );
             let v_36 = (test_cases as *mut ArrayTest_IterateWithGC_Test_TestBody_ArrayTestCase).add(12);
             (*v_36).js_source =
                 c"(() => { const a = ['a', 'b', 'c']; delete a[1]; return Object.seal(a); })()".as_ptr();
             (*v_36).expected_kind = HOLEY_SEALED_ELEMENTS;
-            let a_38 = t_37.p() as *mut string;
-            string::ctor_0(a_38, c"a".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_38.add(1), c"undefined".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_38.add(2), c"c".as_ptr(), rt::zeroed!(allocator<i8>));
+            let a_38 = t_37.p() as *mut basic_string<i8>;
+            <basic_string<i8>>::ctor_0(a_38, c"a".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_38.add(1), c"undefined".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_38.add(2), c"c".as_ptr(), rt::zeroed!(allocator<i8>));
             vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                 &raw mut (*v_36).expected_values,
-                initializer_list::<string> { __begin_: t_37.live() as *const string, __size_: 3 },
+                initializer_list::<basic_string<i8>> { __begin_: t_37.live() as *const basic_string<i8>, __size_: 3 },
             );
             let v_39 = (test_cases as *mut ArrayTest_IterateWithGC_Test_TestBody_ArrayTestCase).add(13);
             (*v_39).js_source = c"(() => { const a = [10, 20, 30]; delete a[1]; return Object.seal(a); })()".as_ptr();
             (*v_39).expected_kind = HOLEY_SEALED_ELEMENTS;
-            let a_41 = t_40.p() as *mut string;
-            string::ctor_0(a_41, c"10".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_41.add(1), c"undefined".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_41.add(2), c"30".as_ptr(), rt::zeroed!(allocator<i8>));
+            let a_41 = t_40.p() as *mut basic_string<i8>;
+            <basic_string<i8>>::ctor_0(a_41, c"10".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_41.add(1), c"undefined".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_41.add(2), c"30".as_ptr(), rt::zeroed!(allocator<i8>));
             vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                 &raw mut (*v_39).expected_values,
-                initializer_list::<string> { __begin_: t_40.live() as *const string, __size_: 3 },
+                initializer_list::<basic_string<i8>> { __begin_: t_40.live() as *const basic_string<i8>, __size_: 3 },
             );
             let v_42 = (test_cases as *mut ArrayTest_IterateWithGC_Test_TestBody_ArrayTestCase).add(14);
             (*v_42).js_source = c"Object.freeze(['a', 'b', 'c'])".as_ptr();
             (*v_42).expected_kind = PACKED_FROZEN_ELEMENTS;
-            let a_44 = t_43.p() as *mut string;
-            string::ctor_0(a_44, c"a".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_44.add(1), c"b".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_44.add(2), c"c".as_ptr(), rt::zeroed!(allocator<i8>));
+            let a_44 = t_43.p() as *mut basic_string<i8>;
+            <basic_string<i8>>::ctor_0(a_44, c"a".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_44.add(1), c"b".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_44.add(2), c"c".as_ptr(), rt::zeroed!(allocator<i8>));
             vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                 &raw mut (*v_42).expected_values,
-                initializer_list::<string> { __begin_: t_43.live() as *const string, __size_: 3 },
+                initializer_list::<basic_string<i8>> { __begin_: t_43.live() as *const basic_string<i8>, __size_: 3 },
             );
             let v_45 = (test_cases as *mut ArrayTest_IterateWithGC_Test_TestBody_ArrayTestCase).add(15);
             (*v_45).js_source = c"Object.freeze([10, 20, 30])".as_ptr();
             (*v_45).expected_kind = PACKED_FROZEN_ELEMENTS;
-            let a_47 = t_46.p() as *mut string;
-            string::ctor_0(a_47, c"10".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_47.add(1), c"20".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_47.add(2), c"30".as_ptr(), rt::zeroed!(allocator<i8>));
+            let a_47 = t_46.p() as *mut basic_string<i8>;
+            <basic_string<i8>>::ctor_0(a_47, c"10".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_47.add(1), c"20".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_47.add(2), c"30".as_ptr(), rt::zeroed!(allocator<i8>));
             vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                 &raw mut (*v_45).expected_values,
-                initializer_list::<string> { __begin_: t_46.live() as *const string, __size_: 3 },
+                initializer_list::<basic_string<i8>> { __begin_: t_46.live() as *const basic_string<i8>, __size_: 3 },
             );
             let v_48 = (test_cases as *mut ArrayTest_IterateWithGC_Test_TestBody_ArrayTestCase).add(16);
             (*v_48).js_source =
                 c"(() => { const a = ['a', 'b', 'c']; delete a[1]; return Object.freeze(a); })()".as_ptr();
             (*v_48).expected_kind = HOLEY_FROZEN_ELEMENTS;
-            let a_50 = t_49.p() as *mut string;
-            string::ctor_0(a_50, c"a".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_50.add(1), c"undefined".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_50.add(2), c"c".as_ptr(), rt::zeroed!(allocator<i8>));
+            let a_50 = t_49.p() as *mut basic_string<i8>;
+            <basic_string<i8>>::ctor_0(a_50, c"a".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_50.add(1), c"undefined".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_50.add(2), c"c".as_ptr(), rt::zeroed!(allocator<i8>));
             vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                 &raw mut (*v_48).expected_values,
-                initializer_list::<string> { __begin_: t_49.live() as *const string, __size_: 3 },
+                initializer_list::<basic_string<i8>> { __begin_: t_49.live() as *const basic_string<i8>, __size_: 3 },
             );
             let v_51 = (test_cases as *mut ArrayTest_IterateWithGC_Test_TestBody_ArrayTestCase).add(17);
             (*v_51).js_source = c"(() => { const a = [10, 20, 30]; delete a[1]; return Object.freeze(a); })()".as_ptr();
             (*v_51).expected_kind = HOLEY_FROZEN_ELEMENTS;
-            let a_53 = t_52.p() as *mut string;
-            string::ctor_0(a_53, c"10".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_53.add(1), c"undefined".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_53.add(2), c"30".as_ptr(), rt::zeroed!(allocator<i8>));
+            let a_53 = t_52.p() as *mut basic_string<i8>;
+            <basic_string<i8>>::ctor_0(a_53, c"10".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_53.add(1), c"undefined".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_53.add(2), c"30".as_ptr(), rt::zeroed!(allocator<i8>));
             vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                 &raw mut (*v_51).expected_values,
-                initializer_list::<string> { __begin_: t_52.live() as *const string, __size_: 3 },
+                initializer_list::<basic_string<i8>> { __begin_: t_52.live() as *const basic_string<i8>, __size_: 3 },
             );
             let v_54 = (test_cases as *mut ArrayTest_IterateWithGC_Test_TestBody_ArrayTestCase).add(18);
             (*v_54).js_source = c"(() => { const a = []; a[0] = 'a'; a[10000] = 'b'; return a; })()".as_ptr();
             (*v_54).expected_kind = DICTIONARY_ELEMENTS;
-            let a_56 = t_55.p() as *mut string;
-            string::ctor_0(a_56, c"a".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_56.add(1), c"b".as_ptr(), rt::zeroed!(allocator<i8>));
+            let a_56 = t_55.p() as *mut basic_string<i8>;
+            <basic_string<i8>>::ctor_0(a_56, c"a".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_56.add(1), c"b".as_ptr(), rt::zeroed!(allocator<i8>));
             vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                 &raw mut (*v_54).expected_values,
-                initializer_list::<string> { __begin_: t_55.live() as *const string, __size_: 2 },
+                initializer_list::<basic_string<i8>> { __begin_: t_55.live() as *const basic_string<i8>, __size_: 2 },
             );
             let v_57 = (test_cases as *mut ArrayTest_IterateWithGC_Test_TestBody_ArrayTestCase).add(19);
             (*v_57).js_source = c"(() => { const a = [10, 20, 30]; Object.defineProperty(a, '0', {value: 10, configurable: false, writable: false}); return a; })()".as_ptr();
             (*v_57).expected_kind = DICTIONARY_ELEMENTS;
-            let a_59 = t_58.p() as *mut string;
-            string::ctor_0(a_59, c"10".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_59.add(1), c"20".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_59.add(2), c"30".as_ptr(), rt::zeroed!(allocator<i8>));
+            let a_59 = t_58.p() as *mut basic_string<i8>;
+            <basic_string<i8>>::ctor_0(a_59, c"10".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_59.add(1), c"20".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_59.add(2), c"30".as_ptr(), rt::zeroed!(allocator<i8>));
             vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                 &raw mut (*v_57).expected_values,
-                initializer_list::<string> { __begin_: t_58.live() as *const string, __size_: 3 },
+                initializer_list::<basic_string<i8>> { __begin_: t_58.live() as *const basic_string<i8>, __size_: 3 },
             );
             *(test_cases as *mut ArrayTest_IterateWithGC_Test_TestBody_ArrayTestCase).add(20) =
                 ArrayTest_IterateWithGC_Test_TestBody_ArrayTestCase {
@@ -2070,11 +1931,8 @@ impl ArrayTest_IterateWithGC_Test {
         }
         let _test_cases = rt::guard(test_cases);
         for tc in rt::each_in(test_cases) {
-            let array = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                (*tc).js_source,
-            )
-            .v8_As_const_432_fa655::<Array>();
+            let array =
+                TestWithIsolate::RunJS(this as *mut TestWithIsolate, (*tc).js_source).v8_As_const_432_fa655::<Array>();
             rt::check!(
                 Value::IsArray(Local::<Array>::op_arrow(&raw const array) as *const Value),
                 V8_Fatal,
@@ -2089,13 +1947,9 @@ impl ArrayTest_IterateWithGC_Test {
             );
             rt::check!(_cmp, V8_Fatal, c"i_array->GetElementsKind() == tc.expected_kind");
             let mut data = ArrayTest_IterateWithGC_Test_TestBody_IterationData {
-                isolate: WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-                context: WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                isolate: TestWithIsolate::isolate(this as *const TestWithIsolate),
+                context: WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
                 visited: vector_pair_u32_string::new(),
             };
@@ -2107,10 +1961,8 @@ impl ArrayTest_IterateWithGC_Test {
             rt::check!(
                 Array::Iterate(
                     Local::<Array>::op_arrow(&raw const array),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>
                     ),
                     callback,
                     &raw mut data as *mut rt::c_void
@@ -2179,11 +2031,11 @@ pub static ArrayTest_IterateWithGC_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_ArrayTest_IterateWithGC_Test_test_info_() {
     *ArrayTest_IterateWithGC_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_213e);
-        string::ctor_0(t_1.p(), c"ArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IterateWithGC".as_ptr(),
@@ -2193,7 +2045,7 @@ pub unsafe fn start_ArrayTest_IterateWithGC_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2205,11 +2057,11 @@ pub unsafe fn start_ArrayTest_IterateWithGC_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(),
                 248,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/v8-array-unittest.cc".as_ptr(),
                 248,
             ),
@@ -2227,9 +2079,7 @@ pub unsafe fn start_ArrayTest_IterateWithGC_Test_test_info_() {
 impl ArrayTest_IterateWithGC_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -2311,33 +2161,33 @@ impl ArrayTest_IterateWithGC_Test_TestBody_Lambda {
             new_string_type::kNormal,
         );
         rt::check!(!allocated_str.base.base.IsEmpty(), V8_Fatal, c"!allocated_str.IsEmpty()");
-        rt::local!(val_str, string);
-        string::ctor(val_str);
+        rt::local!(val_str, basic_string<i8>);
+        <basic_string<i8>>::ctor(val_str);
         let _val_str = rt::guard(val_str);
         if Value::IsUndefined(Local::<Value>::op_arrow(&raw const element)) {
-            string::op_assign_i8_ptr(val_str, c"undefined".as_ptr());
+            <basic_string<i8>>::op_assign_i8_ptr(val_str, c"undefined".as_ptr());
         } else if Value::IsNumber(Local::<Value>::op_arrow(&raw const element)) {
             let val = Number::Value(Local::<Number>::op_arrow(&element.v8_As_const_432_fa655::<Number>()));
             if val == rt::f64_to_isize(val) as f64 {
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     to_string_isize(t_1.p(), rt::f64_to_isize(val));
-                    string::__Cr_op_assign_string_ref_7549b(val_str, t_1.live());
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(val_str, t_1.live());
                 }
             } else {
                 {
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     to_string_f64(t_2.p(), val);
-                    string::__Cr_op_assign_string_ref_7549b(val_str, t_2.live());
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(val_str, t_2.live());
                 }
                 // Strip trailing zeroes for clean comparison with "1.5", "2.5", "3.5"
-                string::erase_usize(
+                <basic_string<i8>>::erase_usize(
                     val_str,
-                    string::find_last_not_of(val_str, b'0' as i8, usize::MAX).wrapping_add(1),
+                    <basic_string<i8>>::find_last_not_of(val_str, b'0' as i8, usize::MAX).wrapping_add(1),
                     usize::MAX,
                 );
-                if *string::back(val_str) as u8 == b'.' {
-                    string::pop_back(val_str);
+                if *<basic_string<i8>>::back(val_str) as u8 == b'.' {
+                    <basic_string<i8>>::pop_back(val_str);
                 }
             }
         } else if Value::IsString(Local::<Value>::op_arrow(&raw const element)) {
@@ -2348,9 +2198,9 @@ impl ArrayTest_IterateWithGC_Test_TestBody_Lambda {
                 Local::<Value>::new_T_373::<String_>(element.v8_As_const_432_fa655::<String_>()),
             );
             let _utf8 = rt::guard(utf8);
-            string::op_assign_i8_ptr(val_str, String__Utf8Value::op_deref(utf8));
+            <basic_string<i8>>::op_assign_i8_ptr(val_str, String__Utf8Value::op_deref(utf8));
         } else {
-            string::op_assign_i8_ptr(val_str, c"unknown".as_ptr());
+            <basic_string<i8>>::op_assign_i8_ptr(val_str, c"unknown".as_ptr());
         }
         vector_pair_u32_string::emplace_back_u32_ref_string_ref(&raw mut (*d).visited, &raw mut index, val_str);
         array_callback_result::kContinue

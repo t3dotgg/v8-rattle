@@ -40,7 +40,7 @@ use crate::src::objects::property_details::{
     DONT_DELETE, DONT_ENUM, NONE, PropertyAttributes, PropertyDetails, READ_ONLY, property_kind, property_location,
 };
 use crate::src::objects::string::{InternalizedString, String_};
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_351e1, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_351e1, internal_Tagged_c3d49};
 use crate::src::objects::union::{JSAny, Union_Smi_57b0, Union_Smi_HeapNumber_7edb, Union_Smi_HeapNumber_912c};
 use crate::src::roots::roots::ReadOnlyRoots;
 
@@ -153,10 +153,7 @@ pub unsafe fn ToPropertyDescriptorFastPath(
                 isolate,
                 rt::bit_cast(obj),
                 details.representation(),
-                FieldIndex::ForDetails(
-                    rt::bit_cast::<usize, internal_Tagged_c3d49<Map, Tagged_HeapObject>>(map),
-                    details,
-                ),
+                FieldIndex::ForDetails(rt::bit_cast::<usize, internal_Tagged_c3d49<Map>>(map), details),
             ));
             object = object_of(obj);
             map = object_at(object, 0);

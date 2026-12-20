@@ -8,7 +8,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_b704, unique_ptr_d2fc};
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::opaque::SharedFlagTag;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_i32_T_443_64a3b};
 use crate::src::base::strong_alias::StrongAlias;
@@ -121,11 +121,11 @@ pub static FuzzerStepsTest_FuzzerStepsPrefixedOpcode_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_FuzzerStepsTest_FuzzerStepsPrefixedOpcode_Test_test_info_() {
     *FuzzerStepsTest_FuzzerStepsPrefixedOpcode_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b704);
-        string::ctor_0(t_1.p(), c"FuzzerStepsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FuzzerStepsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FuzzerStepsPrefixedOpcode".as_ptr(),
@@ -135,7 +135,7 @@ pub unsafe fn start_FuzzerStepsTest_FuzzerStepsPrefixedOpcode_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/fuzzer-steps-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -258,11 +258,11 @@ pub static FuzzerStepsTest_FuzzerStepsNonPrefixedOpcode_Test_test_info_: rt::Lat
 
 pub unsafe fn start_FuzzerStepsTest_FuzzerStepsNonPrefixedOpcode_Test_test_info_() {
     *FuzzerStepsTest_FuzzerStepsNonPrefixedOpcode_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d2fc);
-        string::ctor_0(t_1.p(), c"FuzzerStepsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FuzzerStepsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FuzzerStepsNonPrefixedOpcode".as_ptr(),
@@ -272,7 +272,7 @@ pub unsafe fn start_FuzzerStepsTest_FuzzerStepsNonPrefixedOpcode_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/fuzzer-steps-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

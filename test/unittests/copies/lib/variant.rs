@@ -32,7 +32,7 @@ use crate::lib::__variant::monostate::monostate;
 use crate::lib::__vector::vector::{__Cr_vector_Edge_d92ad, vector_ASTNode, vector_IRObject, vector_JsType, vector_u16};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::list::{list_CopyableAny, list_c801, list_ff33, list_tuple_i8, list_tuple_string_CopyableAny};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::{__Cr_tuple_39ed7, tuple_4b37, tuple_7018, tuple_7caf, tuple_cefd, tuple_f893};
 use crate::lib::variant::{
     __Cr___farray_fn_2_929a3, __Cr___farray_fn_2_b0dc8, __Cr___farray_fn_2_b1117, __Cr___farray_fn_3_2d0cd,
@@ -47,9 +47,9 @@ use crate::lib::variant::{
     __Cr___holds_alternative_T_1340_d75c1, __Cr_get_T_1362_0bc79, __Cr_get_T_1362_c6f39, __Cr_get_T_1378_1c6b7,
     __Cr_get_T_1378_52a39, __Cr_get_T_1378_a4a37, __access___base, __access___union, __access___variant, __alt,
     __alt_0_3cbf, __alt_0_tuple_ElementOfImplCorpusType, __alt_1_3b78, __alt_1_67f6, __alt_1_tuple_list_CopyableAny,
-    __alt_2_56a9, __alt_2_81b2, __assignment_0557, __assignment_09bf, __assignment_4429, __assignment_4ba6,
-    __assignment_5254, __assignment_5254___generic_assign_dbd6_Lambda, __assignment_60f8, __assignment_7871,
-    __assignment_7f76, __assignment_8063, __assignment_93cb, __assignment_9978, __assignment_a117,
+    __alt_2_56a9, __alt_2_81b2, __alt_3_string, __assignment_0557, __assignment_09bf, __assignment_4429,
+    __assignment_4ba6, __assignment_5254, __assignment_5254___generic_assign_dbd6_Lambda, __assignment_60f8,
+    __assignment_7871, __assignment_7f76, __assignment_8063, __assignment_93cb, __assignment_a117,
     __assignment_a117___generic_assign_5ec1_Lambda, __assignment_a117___generic_assign_d70a_Lambda, __assignment_fcfa,
     __base_0_668b, __base_0_NumType_RefType, __base_0_af66, __base_0_f023, __base_0_i8_ElementOfImplCorpusType,
     __base_1_2ded, __base_1_49a7, __base_1_9e50, __base_1_9fc3, __base_1_CopyableAny_5146, __base_1_CopyableAny_c312,
@@ -80,16 +80,16 @@ use crate::lib::variant::{
     __union_0_0_GenericKind_u32, __union_0_0_i8_ElementOfImplCorpusType, __union_0_1_4488, __union_1_0_48b1,
     __union_1_0_CopyableAny_6f70, __union_1_0_FunctionType_3b3d, __union_1_0_monostate_959e, __union_1_1_1539,
     __union_1_1_176d, __union_1_1_CopyableAny_8b23, __union_1_1_StructType_ArrayType, __union_1_1_a35c,
-    __union_1_1_usize_f64_07af, __union_1_1_vector_Edge_vector_ASTNode, __union_1_2_0fdc, __union_1_2_ArrayType,
+    __union_1_1_usize_f64_07af, __union_1_1_vector_Edge_vector_ASTNode, __union_1_2_0fdc,
     __union_1_2_CopyableAny_CopyableAny, __union_1_2_f64_string_vector_IRObject, __union_1_2_fcb4,
-    __union_1_2_vector_ASTNode, __union_1_3_CopyableAny, __union_1_3_string_vector_IRObject,
-    __union_1_4_vector_IRObject, __valueless_t, __variant_detail___copy_constructor_de01d,
+    __union_1_3_CopyableAny, __union_1_3_string_vector_IRObject, __union_1_4_vector_IRObject, __valueless_t,
+    __variant_detail___assignment_9978_c9978, __variant_detail___copy_constructor_de01d,
     __variant_detail___copy_constructor_f4995, __variant_detail___dtor_c42bd, __variant_detail___dtor_ec50d,
     __variant_detail___move_constructor_0d429, __variant_detail___move_constructor_6a859,
-    __variant_detail___traits_1b87b, __visitation___base, __visitation___base___dispatcher_0b739,
-    __visitation___base___dispatcher_281e9, variant_00fe, variant_37e9, variant_CopyableAny_dc04,
-    variant_CopyableAny_f486, variant_FunctionType_a37b, variant_GenericKind_u32, variant_d3fa, variant_e1d0,
-    variant_ede0, variant_i8_ElementOfImplCorpusType, variant_monostate_0335,
+    __variant_detail___traits_1b87b, __variant_detail___union_79a2d, __visitation___base,
+    __visitation___base___dispatcher_0b739, __visitation___base___dispatcher_281e9, variant_00fe, variant_37e9,
+    variant_CopyableAny_dc04, variant_CopyableAny_f486, variant_FunctionType_a37b, variant_GenericKind_u32,
+    variant_d3fa, variant_e1d0, variant_ede0, variant_i8_ElementOfImplCorpusType, variant_monostate_0335,
 };
 use crate::src::copies::lib::__utility::in_place::{in_place_index_0, in_place_index_1, in_place_index_2, in_place_index_3};
 use crate::src::wasm::value_type::{GenericKind, RefTypeKind, ValueType};
@@ -260,7 +260,7 @@ impl __access___union {
         Self::__access___get_alt_T_in_place_index_t_0_476_8b569::<
             1,
             f64,
-            string,
+            basic_string<i8>,
             IRObject,
             __union_1_2_f64_string_vector_IRObject,
         >(&raw const (*__v).__tail, in_place_index_0)
@@ -278,7 +278,7 @@ impl __access___union {
     pub unsafe fn __get_alt_4044(
         __v: *const __union_1_0_monostate_3ca4,
         p2: in_place_index_t<3>,
-    ) -> *const __alt<3, string> {
+    ) -> *const __alt_3_string {
         Self::__get_alt_4d92(&raw const (*__v).__tail, in_place_index_2)
     }
 
@@ -333,7 +333,7 @@ impl __access___union {
         __v: *const __union_1_1_usize_f64_07af,
         p2: in_place_index_t<1>,
     ) -> *const __alt<2, f64> {
-        Self::__access___get_alt_T_in_place_index_t_0_476_7310b::<2, f64, string, vector_IRObject, 3, 4, 5>(
+        Self::__access___get_alt_T_in_place_index_t_0_476_7310b::<2, f64, basic_string<i8>, vector_IRObject, 3, 4, 5>(
             &raw const (*__v).__tail,
             in_place_index_0,
         )
@@ -343,8 +343,8 @@ impl __access___union {
     pub unsafe fn __get_alt_4d92(
         __v: *const __union_1_1_usize_f64_07af,
         p2: in_place_index_t<2>,
-    ) -> *const __alt<3, string> {
-        Self::__access___get_alt_T_in_place_index_t_1_481_2013f::<2, f64, string, vector_IRObject, 3, 4, 5>(
+    ) -> *const __alt_3_string {
+        Self::__access___get_alt_T_in_place_index_t_1_481_2013f::<2, f64, basic_string<i8>, vector_IRObject, 3, 4, 5>(
             &raw const (*__v).__tail,
             in_place_index_1,
         )
@@ -355,7 +355,7 @@ impl __access___union {
         __v: *const __union_1_1_usize_f64_07af,
         p2: in_place_index_t<3>,
     ) -> *const __alt<4, vector_IRObject> {
-        Self::__access___get_alt_T_in_place_index_t_2_481_b5e09::<2, f64, string, vector_IRObject, 3, 4, 5>(
+        Self::__access___get_alt_T_in_place_index_t_2_481_b5e09::<2, f64, basic_string<i8>, vector_IRObject, 3, 4, 5>(
             &raw const (*__v).__tail,
             in_place_index_2,
         )
@@ -915,7 +915,7 @@ impl __access___base {
     }
 
     #[inline]
-    pub unsafe fn __get_alt_3_7252(__v: *const __base_1_monostate_a896) -> *const __alt<3, string> {
+    pub unsafe fn __get_alt_3_7252(__v: *const __base_1_monostate_a896) -> *const __alt_3_string {
         __access___union::__get_alt_4044(&raw const (*__v).__data, in_place_index_3)
     }
 
@@ -928,7 +928,7 @@ impl __access___base {
     }
 
     #[inline]
-    pub unsafe fn __get_alt_3_8359(__v: *const __impl_monostate_usize_382a) -> *const __alt<3, string> {
+    pub unsafe fn __get_alt_3_8359(__v: *const __impl_monostate_usize_382a) -> *const __alt_3_string {
         __access___union::__get_alt_4044(
             &raw const (*__v).base.base.base.base.base.base.base.base.__data,
             in_place_index_3,
@@ -944,7 +944,7 @@ impl __access___base {
     }
 
     #[inline]
-    pub unsafe fn __get_alt_3_a98f(__v: *mut __assignment_09bf) -> *mut __alt<3, string> {
+    pub unsafe fn __get_alt_3_a98f(__v: *mut __assignment_09bf) -> *mut __alt_3_string {
         __access___union::__access___get_alt___union_1_0_monostate_3ca4_ref_in_place_index_t_b956d(
             &raw mut (*__v).base.base.base.base.base.__data,
             in_place_index_3,
@@ -960,7 +960,7 @@ impl __access___base {
     }
 
     #[inline]
-    pub unsafe fn __get_alt_3_274a(__v: *mut __impl_monostate_usize_382a) -> *mut __alt<3, string> {
+    pub unsafe fn __get_alt_3_274a(__v: *mut __impl_monostate_usize_382a) -> *mut __alt_3_string {
         __access___union::__access___get_alt___union_1_0_monostate_3ca4_ref_in_place_index_t_b956d(
             &raw mut (*__v).base.base.base.base.base.base.base.base.__data,
             in_place_index_3,
@@ -1268,7 +1268,7 @@ impl __access___variant {
     }
 
     #[inline]
-    pub unsafe fn __get_alt_3_34e9(__v: *const variant_monostate_usize_0d8c) -> *const __alt<3, string> {
+    pub unsafe fn __get_alt_3_34e9(__v: *const variant_monostate_usize_0d8c) -> *const __alt_3_string {
         __access___base::__get_alt_3_8359(&raw const (*__v).__impl_)
     }
 
@@ -1278,7 +1278,7 @@ impl __access___variant {
     }
 
     #[inline]
-    pub unsafe fn __get_alt_3_07df(__v: *mut variant_monostate_usize_0d8c) -> *mut __alt<3, string> {
+    pub unsafe fn __get_alt_3_07df(__v: *mut variant_monostate_usize_0d8c) -> *mut __alt_3_string {
         __access___base::__get_alt_3_274a(&raw mut (*__v).__impl_)
     }
 
@@ -3592,13 +3592,17 @@ impl __alt<2, f64> {
     pub unsafe fn __variant_detail_new_in_place_t_684_cce09(p1: in_place_t) -> Self { Self { __value: 0.0 } }
 }
 
-impl __alt<3, string> {
+impl __alt_3_string {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: in_place_t) { string::ctor(&raw mut (*this).__value); }
+    pub unsafe fn ctor(this: *mut Self, p1: in_place_t) { <basic_string<i8>>::ctor(&raw mut (*this).__value); }
 
     #[inline]
-    pub unsafe fn ctor_string_ref_in_place_t_string_ref_684(this: *mut Self, p1: in_place_t, __args: *const string) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).__value, __args);
+    pub unsafe fn ctor_string_ref_in_place_t_string_ref_684(
+        this: *mut Self,
+        p1: in_place_t,
+        __args: *const basic_string<i8>,
+    ) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).__value, __args);
     }
 }
 
@@ -3854,12 +3858,12 @@ impl __union_1_0_monostate_3ca4 {
     }
 
     #[inline]
-    pub unsafe fn ctor_3_string_ref(this: *mut Self, p1: in_place_index_t<3>, __args: *const string) {
+    pub unsafe fn ctor_3_string_ref(this: *mut Self, p1: in_place_index_t<3>, __args: *const basic_string<i8>) {
         __union_1_1_usize_f64_07af::ctor_2_string_ref(&raw mut (*this).__tail, in_place_index_2, __args);
     }
 
     #[inline]
-    pub unsafe fn ctor_3_string(this: *mut Self, p1: in_place_index_t<3>, __args: *mut string) {
+    pub unsafe fn ctor_3_string(this: *mut Self, p1: in_place_index_t<3>, __args: *mut basic_string<i8>) {
         __union_1_1_usize_f64_07af::ctor_2_string(&raw mut (*this).__tail, in_place_index_2, __args);
     }
 
@@ -4189,7 +4193,7 @@ impl __union_1_1_vector_Edge_vector_ASTNode {
         p1: in_place_index_t<1>,
         __args: *const vector_ASTNode,
     ) {
-        __union_1_2_vector_ASTNode::__variant_detail_ctor_vector_ASTNode_ref_in_place_index_t_0_vector_ASTNode_ref_726_f11ce((*this).__tail(), in_place_index_0, __args);
+        <__variant_detail___union_79a2d<2, vector_ASTNode>>::__variant_detail_ctor_vector_ASTNode_ref_in_place_index_t_0_vector_ASTNode_ref_726_f11ce((*this).__tail(), in_place_index_0, __args);
     }
 
     #[inline]
@@ -4198,7 +4202,11 @@ impl __union_1_1_vector_Edge_vector_ASTNode {
         p1: in_place_index_t<1>,
         __args: initializer_list<ASTNode>,
     ) {
-        __union_1_2_vector_ASTNode::ctor_initializer_list_ASTNode_ref((*this).__tail(), in_place_index_0, __args);
+        <__variant_detail___union_79a2d<2, vector_ASTNode>>::ctor_initializer_list_ASTNode_ref(
+            (*this).__tail(),
+            in_place_index_0,
+            __args,
+        );
     }
 
     #[inline]
@@ -4207,7 +4215,7 @@ impl __union_1_1_vector_Edge_vector_ASTNode {
         p1: in_place_index_t<1>,
         __args: *mut vector_ASTNode,
     ) {
-        __union_1_2_vector_ASTNode::__variant_detail_ctor_vector_ASTNode_ref_in_place_index_t_0_vector_ASTNode_ref_726_41b27((*this).__tail(), in_place_index_0, __args);
+        <__variant_detail___union_79a2d<2, vector_ASTNode>>::__variant_detail_ctor_vector_ASTNode_ref_in_place_index_t_0_vector_ASTNode_ref_726_41b27((*this).__tail(), in_place_index_0, __args);
     }
 
     #[inline]
@@ -4253,12 +4261,12 @@ impl __union_1_1_usize_f64_07af {
     }
 
     #[inline]
-    pub unsafe fn ctor_2_string_ref(this: *mut Self, p1: in_place_index_t<2>, __args: *const string) {
+    pub unsafe fn ctor_2_string_ref(this: *mut Self, p1: in_place_index_t<2>, __args: *const basic_string<i8>) {
         __union_1_2_f64_string_vector_IRObject::ctor_1_string_ref(&raw mut (*this).__tail, in_place_index_1, __args);
     }
 
     #[inline]
-    pub unsafe fn ctor_2_string(this: *mut Self, p1: in_place_index_t<2>, __args: *mut string) {
+    pub unsafe fn ctor_2_string(this: *mut Self, p1: in_place_index_t<2>, __args: *mut basic_string<i8>) {
         __union_1_2_f64_string_vector_IRObject::ctor_1_string(&raw mut (*this).__tail, in_place_index_1, __args);
     }
 
@@ -4306,7 +4314,10 @@ impl __union_1_1_StructType_ArrayType {
     pub unsafe fn new_1_ArrayType_ref(p1: in_place_index_t<1>, __args: *const ArrayType) -> Self {
         let mut this = Self { bytes: [0; 4], _of: std::marker::PhantomData };
         *this.__tail() =
-            __union_1_2_ArrayType::__variant_detail_new_in_place_index_t_0_T_726_7a98d(in_place_index_0, __args);
+            <__variant_detail___union_79a2d<2, ArrayType>>::__variant_detail_new_in_place_index_t_0_T_726_7a98d(
+                in_place_index_0,
+                __args,
+            );
         this
     }
 
@@ -4325,12 +4336,12 @@ impl __union_1_1_StructType_ArrayType {
 
 impl __union_1_2_f64_string_vector_IRObject {
     #[inline]
-    pub unsafe fn ctor_1_string_ref(this: *mut Self, p1: in_place_index_t<1>, __args: *const string) {
+    pub unsafe fn ctor_1_string_ref(this: *mut Self, p1: in_place_index_t<1>, __args: *const basic_string<i8>) {
         __union_1_3_string_vector_IRObject::ctor_string_ref(&raw mut (*this).__tail, in_place_index_0, __args);
     }
 
     #[inline]
-    pub unsafe fn ctor_1_string(this: *mut Self, p1: in_place_index_t<1>, __args: *mut string) {
+    pub unsafe fn ctor_1_string(this: *mut Self, p1: in_place_index_t<1>, __args: *mut basic_string<i8>) {
         __union_1_3_string_vector_IRObject::ctor_string(&raw mut (*this).__tail, in_place_index_0, __args);
     }
 
@@ -4412,7 +4423,7 @@ impl __union_1_2_0fdc {
     }
 }
 
-impl __union_1_2_vector_ASTNode {
+impl __variant_detail___union_79a2d<2, vector_ASTNode> {
     #[inline]
     pub unsafe fn __variant_detail_ctor_vector_ASTNode_ref_in_place_index_t_0_vector_ASTNode_ref_726_f11ce(
         this: *mut Self,
@@ -4477,17 +4488,17 @@ impl __union_1_3_string_vector_IRObject {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: in_place_index_t<0>) {
-        __alt::<3, string>::ctor(&raw mut (*this).__head, in_place);
+        __alt_3_string::ctor(&raw mut (*this).__head, in_place);
     }
 
     #[inline]
-    pub unsafe fn ctor_string_ref(this: *mut Self, p1: in_place_index_t<0>, __args: *const string) {
-        __alt::<3, string>::ctor_string_ref_in_place_t_string_ref_684(&raw mut (*this).__head, in_place, __args);
+    pub unsafe fn ctor_string_ref(this: *mut Self, p1: in_place_index_t<0>, __args: *const basic_string<i8>) {
+        __alt_3_string::ctor_string_ref_in_place_t_string_ref_684(&raw mut (*this).__head, in_place, __args);
     }
 
     #[inline]
-    pub unsafe fn ctor_string(this: *mut Self, p1: in_place_index_t<0>, __args: *mut string) {
-        __alt::<3, string>::ctor_in_place_t_string_ref_684(&raw mut (*this).__head, in_place, __args);
+    pub unsafe fn ctor_string(this: *mut Self, p1: in_place_index_t<0>, __args: *mut basic_string<i8>) {
+        __alt_3_string::ctor_in_place_t_string_ref_684(&raw mut (*this).__head, in_place, __args);
     }
 }
 
@@ -4578,13 +4589,13 @@ impl __base_1_monostate_a896 {
     }
 
     #[inline]
-    pub unsafe fn ctor_3_string_ref(this: *mut Self, p1: in_place_index_t<3>, __args: *const string) {
+    pub unsafe fn ctor_3_string_ref(this: *mut Self, p1: in_place_index_t<3>, __args: *const basic_string<i8>) {
         __union_1_0_monostate_3ca4::ctor_3_string_ref(&raw mut (*this).__data, in_place_index_3, __args);
         (*this).__index = 3;
     }
 
     #[inline]
-    pub unsafe fn ctor_3_string(this: *mut Self, p1: in_place_index_t<3>, __args: *mut string) {
+    pub unsafe fn ctor_3_string(this: *mut Self, p1: in_place_index_t<3>, __args: *mut basic_string<i8>) {
         __union_1_0_monostate_3ca4::ctor_3_string(&raw mut (*this).__data, in_place_index_3, __args);
         (*this).__index = 3;
     }
@@ -5064,7 +5075,7 @@ impl __variant_detail___dtor_ec50d<__traits_monostate_usize_26d2, __base_1_monos
     pub unsafe fn __variant_detail_ctor_in_place_index_t_3_string_ref_c7b58(
         this: *mut Self,
         p1: in_place_index_t<3>,
-        p2: *const string,
+        p2: *const basic_string<i8>,
     ) {
         __base_1_monostate_a896::ctor_3_string_ref(this as *mut __base_1_monostate_a896, p1, p2);
     }
@@ -5073,7 +5084,7 @@ impl __variant_detail___dtor_ec50d<__traits_monostate_usize_26d2, __base_1_monos
     pub unsafe fn __variant_detail_ctor_in_place_index_t_3_string_ref_10a80(
         this: *mut Self,
         p1: in_place_index_t<3>,
-        p2: *mut string,
+        p2: *mut basic_string<i8>,
     ) {
         __base_1_monostate_a896::ctor_3_string(this as *mut __base_1_monostate_a896, p1, p2);
     }
@@ -5638,7 +5649,7 @@ impl __ctor_fefc {
     pub unsafe fn __variant_detail_ctor_in_place_index_t_3_string_ref_5df33(
         this: *mut Self,
         p1: in_place_index_t<3>,
-        p2: *const string,
+        p2: *const basic_string<i8>,
     ) {
         __variant_detail___dtor_ec50d::<__traits_monostate_usize_26d2, __base_1_monostate_a896>::__variant_detail_ctor_in_place_index_t_3_string_ref_c7b58(this as *mut __variant_detail___dtor_ec50d<__traits_monostate_usize_26d2, __base_1_monostate_a896>, p1, p2);
     }
@@ -5647,7 +5658,7 @@ impl __ctor_fefc {
     pub unsafe fn __variant_detail_ctor_in_place_index_t_3_string_ref_982e9(
         this: *mut Self,
         p1: in_place_index_t<3>,
-        p2: *mut string,
+        p2: *mut basic_string<i8>,
     ) {
         __variant_detail___dtor_ec50d::<__traits_monostate_usize_26d2, __base_1_monostate_a896>::__variant_detail_ctor_in_place_index_t_3_string_ref_10a80(this as *mut __variant_detail___dtor_ec50d<__traits_monostate_usize_26d2, __base_1_monostate_a896>, p1, p2);
     }
@@ -6111,7 +6122,7 @@ impl __ctor_aca6___generic_construct_1a17_Lambda {
 
 impl __ctor_fefc___generic_construct_9641_Lambda {
     #[inline]
-    pub unsafe fn call___alt_3_string_ref(this: *const Self, __rhs_alt: *const __alt<3, string>) {
+    pub unsafe fn call___alt_3_string_ref(this: *const Self, __rhs_alt: *const __alt_3_string) {
         __construct_at_3d2c(
             &raw mut (*(*this).__lhs).base.base.__data,
             in_place_index_3,
@@ -6131,7 +6142,7 @@ impl __ctor_fefc___generic_construct_9641_Lambda {
 
 impl __ctor_fefc___generic_construct_30a9_Lambda {
     #[inline]
-    pub unsafe fn call___alt_3_string(this: *const Self, __rhs_alt: *mut __alt<3, string>) {
+    pub unsafe fn call___alt_3_string(this: *const Self, __rhs_alt: *mut __alt_3_string) {
         __construct_at_f65e(
             &raw mut (*(*this).__lhs).base.base.__data,
             in_place_index_3,
@@ -6515,7 +6526,7 @@ impl __variant_detail___move_constructor_0d429<__traits_monostate_usize_26d2, __
     pub unsafe fn __variant_detail_ctor_in_place_index_t_3_string_ref_9c99a(
         this: *mut Self,
         p1: in_place_index_t<3>,
-        p2: *const string,
+        p2: *const basic_string<i8>,
     ) {
         __ctor_fefc::__variant_detail_ctor_in_place_index_t_3_string_ref_5df33(this as *mut __ctor_fefc, p1, p2);
     }
@@ -6524,7 +6535,7 @@ impl __variant_detail___move_constructor_0d429<__traits_monostate_usize_26d2, __
     pub unsafe fn __variant_detail_ctor_in_place_index_t_3_string_ref_f44c2(
         this: *mut Self,
         p1: in_place_index_t<3>,
-        p2: *mut string,
+        p2: *mut basic_string<i8>,
     ) {
         __ctor_fefc::__variant_detail_ctor_in_place_index_t_3_string_ref_982e9(this as *mut __ctor_fefc, p1, p2);
     }
@@ -6894,7 +6905,7 @@ impl __variant_detail___copy_constructor_f4995<__traits_monostate_usize_26d2, __
     pub unsafe fn __variant_detail_ctor_in_place_index_t_3_string_ref_5d054(
         this: *mut Self,
         p1: in_place_index_t<3>,
-        p2: *const string,
+        p2: *const basic_string<i8>,
     ) {
         __variant_detail___move_constructor_0d429::<__traits_monostate_usize_26d2, __base_1_monostate_a896>::__variant_detail_ctor_in_place_index_t_3_string_ref_9c99a(this as *mut __variant_detail___move_constructor_0d429<__traits_monostate_usize_26d2, __base_1_monostate_a896>, p1, p2);
     }
@@ -6903,7 +6914,7 @@ impl __variant_detail___copy_constructor_f4995<__traits_monostate_usize_26d2, __
     pub unsafe fn __variant_detail_ctor_in_place_index_t_3_string_ref_44a17(
         this: *mut Self,
         p1: in_place_index_t<3>,
-        p2: *mut string,
+        p2: *mut basic_string<i8>,
     ) {
         __variant_detail___move_constructor_0d429::<__traits_monostate_usize_26d2, __base_1_monostate_a896>::__variant_detail_ctor_in_place_index_t_3_string_ref_f44c2(this as *mut __variant_detail___move_constructor_0d429<__traits_monostate_usize_26d2, __base_1_monostate_a896>, p1, p2);
     }
@@ -7390,7 +7401,7 @@ impl __assignment_fcfa {
     }
 }
 
-impl __assignment_9978 {
+impl __variant_detail___assignment_9978_c9978 {
     #[inline]
     pub unsafe fn __variant_detail_ctor___assignment_9978_ref_bab43(this: *mut Self, p1: *const Self) {
         __variant_detail___copy_constructor_f4995::<__traits_7b04, __base_1_9e50>::__variant_detail_ctor___copy_constructor_ba1f_ref_89ceb(this as *mut __variant_detail___copy_constructor_f4995<__traits_7b04, __base_1_9e50>, p1 as *const __variant_detail___copy_constructor_f4995<__traits_7b04, __base_1_9e50>);
@@ -7792,7 +7803,7 @@ impl __assignment_09bf {
     pub unsafe fn __variant_detail_ctor_in_place_index_t_3_string_ref_4e934(
         this: *mut Self,
         p1: in_place_index_t<3>,
-        p2: *const string,
+        p2: *const basic_string<i8>,
     ) {
         __variant_detail___copy_constructor_f4995::<__traits_monostate_usize_26d2, __base_1_monostate_a896>::__variant_detail_ctor_in_place_index_t_3_string_ref_5d054(this as *mut __variant_detail___copy_constructor_f4995<__traits_monostate_usize_26d2, __base_1_monostate_a896>, p1, p2);
     }
@@ -7801,7 +7812,7 @@ impl __assignment_09bf {
     pub unsafe fn __variant_detail_ctor_in_place_index_t_3_string_ref_3f7a7(
         this: *mut Self,
         p1: in_place_index_t<3>,
-        p2: *mut string,
+        p2: *mut basic_string<i8>,
     ) {
         __variant_detail___copy_constructor_f4995::<__traits_monostate_usize_26d2, __base_1_monostate_a896>::__variant_detail_ctor_in_place_index_t_3_string_ref_44a17(this as *mut __variant_detail___copy_constructor_f4995<__traits_monostate_usize_26d2, __base_1_monostate_a896>, p1, p2);
     }
@@ -7828,7 +7839,7 @@ impl __assignment_09bf {
     }
 
     #[inline]
-    pub unsafe fn __emplace_3(this: *mut Self) -> *mut string {
+    pub unsafe fn __emplace_3(this: *mut Self) -> *mut basic_string<i8> {
         __variant_detail___dtor_ec50d::<__traits_monostate_usize_26d2, __base_1_monostate_a896>::__variant_detail___destroy_32f72(&raw mut (*this).base.base.base.base);
         __construct_at_c01d(&raw mut (*this).base.base.base.base.base.__data, in_place_index_3);
         (*this).base.base.base.base.base.__index = 3;
@@ -8382,23 +8393,25 @@ impl __move_assignment_7272 {
 impl __move_assignment_601e {
     #[inline]
     pub unsafe fn __variant_detail_ctor___move_assignment_601e_ref_9fdc9(this: *mut Self, p1: *const Self) {
-        __assignment_9978::__variant_detail_ctor___assignment_9978_ref_bab43(
-            this as *mut __assignment_9978,
-            p1 as *const __assignment_9978,
+        __variant_detail___assignment_9978_c9978::__variant_detail_ctor___assignment_9978_ref_bab43(
+            this as *mut __variant_detail___assignment_9978_c9978,
+            p1 as *const __variant_detail___assignment_9978_c9978,
         );
     }
 
     #[inline]
     pub unsafe fn __variant_detail_ctor___move_assignment_601e_ref_36c01(this: *mut Self, p1: *mut Self) {
-        __assignment_9978::__variant_detail_ctor___assignment_9978_ref_1b6f6(
-            this as *mut __assignment_9978,
-            p1 as *mut __assignment_9978,
+        __variant_detail___assignment_9978_c9978::__variant_detail_ctor___assignment_9978_ref_1b6f6(
+            this as *mut __variant_detail___assignment_9978_c9978,
+            p1 as *mut __variant_detail___assignment_9978_c9978,
         );
     }
 
     #[inline]
     pub unsafe fn __variant_detail_dtor_9ca66(this: *mut Self) {
-        __assignment_9978::__variant_detail_dtor_e9b56(this as *mut __assignment_9978);
+        __variant_detail___assignment_9978_c9978::__variant_detail_dtor_e9b56(
+            this as *mut __variant_detail___assignment_9978_c9978,
+        );
     }
 }
 
@@ -8495,7 +8508,7 @@ impl __move_assignment_bfff {
     pub unsafe fn __variant_detail_ctor_in_place_index_t_3_string_ref_239e1(
         this: *mut Self,
         p1: in_place_index_t<3>,
-        p2: *const string,
+        p2: *const basic_string<i8>,
     ) {
         __assignment_09bf::__variant_detail_ctor_in_place_index_t_3_string_ref_4e934(
             this as *mut __assignment_09bf,
@@ -8508,7 +8521,7 @@ impl __move_assignment_bfff {
     pub unsafe fn __variant_detail_ctor_in_place_index_t_3_string_ref_8aeb9(
         this: *mut Self,
         p1: in_place_index_t<3>,
-        p2: *mut string,
+        p2: *mut basic_string<i8>,
     ) {
         __assignment_09bf::__variant_detail_ctor_in_place_index_t_3_string_ref_3f7a7(
             this as *mut __assignment_09bf,
@@ -9017,7 +9030,7 @@ impl __copy_assignment_9ed2 {
     pub unsafe fn __variant_detail_ctor_in_place_index_t_3_string_ref_78d66(
         this: *mut Self,
         p1: in_place_index_t<3>,
-        p2: *const string,
+        p2: *const basic_string<i8>,
     ) {
         __move_assignment_bfff::__variant_detail_ctor_in_place_index_t_3_string_ref_239e1(
             this as *mut __move_assignment_bfff,
@@ -9030,7 +9043,7 @@ impl __copy_assignment_9ed2 {
     pub unsafe fn __variant_detail_ctor_in_place_index_t_3_string_ref_1b517(
         this: *mut Self,
         p1: in_place_index_t<3>,
-        p2: *mut string,
+        p2: *mut basic_string<i8>,
     ) {
         __move_assignment_bfff::__variant_detail_ctor_in_place_index_t_3_string_ref_8aeb9(
             this as *mut __move_assignment_bfff,
@@ -9554,7 +9567,7 @@ impl __impl_monostate_usize_382a {
     pub unsafe fn __variant_detail_ctor_in_place_index_t_3_string_ref_e2183(
         this: *mut Self,
         p1: in_place_index_t<3>,
-        p2: *const string,
+        p2: *const basic_string<i8>,
     ) {
         __copy_assignment_9ed2::__variant_detail_ctor_in_place_index_t_3_string_ref_78d66(
             this as *mut __copy_assignment_9ed2,
@@ -9568,7 +9581,7 @@ impl __impl_monostate_usize_382a {
     pub unsafe fn __variant_detail_ctor_in_place_index_t_3_string_ref_654e3(
         this: *mut Self,
         p1: in_place_index_t<3>,
-        p2: *mut string,
+        p2: *mut basic_string<i8>,
     ) {
         __copy_assignment_9ed2::__variant_detail_ctor_in_place_index_t_3_string_ref_1b517(
             this as *mut __copy_assignment_9ed2,
@@ -9965,7 +9978,7 @@ impl variant_monostate_usize_0d8c {
     }
 
     #[inline]
-    pub unsafe fn ctor_string_ref_0_0_0_string_3_0(this: *mut Self, __arg: *const string) {
+    pub unsafe fn ctor_string_ref_0_0_0_string_3_0(this: *mut Self, __arg: *const basic_string<i8>) {
         __impl_monostate_usize_382a::__variant_detail_ctor_in_place_index_t_3_string_ref_e2183(
             &raw mut (*this).__impl_,
             in_place_index_3,
@@ -9979,7 +9992,7 @@ impl variant_monostate_usize_0d8c {
     }
 
     #[inline]
-    pub unsafe fn ctor_string_0_0_0_string_3_0(this: *mut Self, __arg: *mut string) {
+    pub unsafe fn ctor_string_0_0_0_string_3_0(this: *mut Self, __arg: *mut basic_string<i8>) {
         __impl_monostate_usize_382a::__variant_detail_ctor_in_place_index_t_3_string_ref_654e3(
             &raw mut (*this).__impl_,
             in_place_index_3,
@@ -10001,7 +10014,7 @@ impl variant_monostate_usize_0d8c {
     }
 
     #[inline]
-    pub unsafe fn emplace_string_3_0(this: *mut Self) -> *mut string {
+    pub unsafe fn emplace_string_3_0(this: *mut Self) -> *mut basic_string<i8> {
         __assignment_09bf::__emplace_3(&raw mut (*this).__impl_.base.base.base)
     }
 
@@ -10254,20 +10267,17 @@ impl variant_e1d0 {
         this: *mut Self,
         __args: *mut ElementOfImplCorpusType,
     ) -> *mut ElementOfImplCorpusType {
-        __assignment_9978::__variant_detail___emplace_0_ElementOfImplCorpusType_ElementOfImplCorpusType_ref_926_f400e(
-            &raw mut (*this).__impl_.base.base.base,
-            __args,
-        )
+        __variant_detail___assignment_9978_c9978::__variant_detail___emplace_0_ElementOfImplCorpusType_ElementOfImplCorpusType_ref_926_f400e(&raw mut (*this).__impl_.base.base.base, __args)
     }
 
     #[inline]
     pub unsafe fn emplace_1_26b9(this: *mut Self, __args: *mut list_ff33) -> *mut list_ff33 {
-        __assignment_9978::__emplace_1_b050(&raw mut (*this).__impl_.base.base.base, __args)
+        __variant_detail___assignment_9978_c9978::__emplace_1_b050(&raw mut (*this).__impl_.base.base.base, __args)
     }
 
     #[inline]
     pub unsafe fn emplace_2_list_tuple_i8_f673(this: *mut Self, __args: *mut list_tuple_i8) -> *mut list_tuple_i8 {
-        __assignment_9978::__variant_detail___emplace_2_list_tuple_i8_list_tuple_i8_ref_926_0d62f(
+        __variant_detail___assignment_9978_c9978::__variant_detail___emplace_2_list_tuple_i8_list_tuple_i8_ref_926_0d62f(
             &raw mut (*this).__impl_.base.base.base,
             __args,
         )
@@ -10275,7 +10285,10 @@ impl variant_e1d0 {
 
     #[inline]
     pub unsafe fn emplace_3_vector_u16_0_vector_u16_0(this: *mut Self, __args: *mut vector_u16) -> *mut vector_u16 {
-        __assignment_9978::__emplace_3_vector_u16(&raw mut (*this).__impl_.base.base.base, __args)
+        __variant_detail___assignment_9978_c9978::__emplace_3_vector_u16(
+            &raw mut (*this).__impl_.base.base.base,
+            __args,
+        )
     }
 }
 
@@ -11289,7 +11302,7 @@ pub unsafe fn __generic_get_3_214b(__v: *mut variant_CopyableAny_dc04) -> *mut C
 }
 
 #[inline]
-pub unsafe fn __generic_get_3_36c4(__v: *mut variant_monostate_usize_0d8c) -> *mut string {
+pub unsafe fn __generic_get_3_36c4(__v: *mut variant_monostate_usize_0d8c) -> *mut basic_string<i8> {
     if !__holds_alternative_variant_monostate_usize_0d8c_ref::<3>(__v) {
         if variant_monostate_usize_0d8c::valueless_by_exception(__v) {
             __throw_bad_variant_access(c"std::get: variant is valueless".as_ptr());
@@ -11397,7 +11410,9 @@ pub unsafe fn get_3_CopyableAny_0ef2(__v: *mut variant_CopyableAny_dc04) -> *mut
 }
 
 #[inline]
-pub unsafe fn get_3_monostate_da32(__v: *mut variant_monostate_usize_0d8c) -> *mut string { __generic_get_3_36c4(__v) }
+pub unsafe fn get_3_monostate_da32(__v: *mut variant_monostate_usize_0d8c) -> *mut basic_string<i8> {
+    __generic_get_3_36c4(__v)
+}
 
 #[inline]
 pub unsafe fn get_4_monostate_8b5e(__v: *mut variant_monostate_usize_0d8c) -> *mut vector_IRObject {
@@ -11510,7 +11525,7 @@ pub unsafe fn get_3_CopyableAny_505c(__v: *const variant_CopyableAny_dc04) -> *c
 pub unsafe fn get_f64_monostate_555e(__v: *mut variant_monostate_usize_0d8c) -> *mut f64 { get_2_monostate_bda9(__v) }
 
 #[inline]
-pub unsafe fn get_string_monostate_5b5a(__v: *mut variant_monostate_usize_0d8c) -> *mut string {
+pub unsafe fn get_string_monostate_5b5a(__v: *mut variant_monostate_usize_0d8c) -> *mut basic_string<i8> {
     get_3_monostate_da32(__v)
 }
 
@@ -11626,11 +11641,11 @@ pub unsafe fn __generic_get_if_2_f2ea(__v: *const variant_monostate_usize_0d8c) 
 }
 
 #[inline]
-pub unsafe fn __generic_get_if_3_631b(__v: *const variant_monostate_usize_0d8c) -> *const string {
+pub unsafe fn __generic_get_if_3_631b(__v: *const variant_monostate_usize_0d8c) -> *const basic_string<i8> {
     if !__v.is_null() && __holds_alternative_variant_monostate_usize_0d8c_ref::<3>(__v) {
         &raw const (*__access___variant::__get_alt_3_34e9(__v)).__value
     } else {
-        std::ptr::null::<string>()
+        std::ptr::null::<basic_string<i8>>()
     }
 }
 
@@ -11674,7 +11689,7 @@ pub unsafe fn get_if_2_monostate_1e65(__v: *const variant_monostate_usize_0d8c) 
 }
 
 #[inline]
-pub unsafe fn get_if_3_monostate_ee07(__v: *const variant_monostate_usize_0d8c) -> *const string {
+pub unsafe fn get_if_3_monostate_ee07(__v: *const variant_monostate_usize_0d8c) -> *const basic_string<i8> {
     __generic_get_if_3_631b(__v)
 }
 
@@ -11699,7 +11714,7 @@ pub unsafe fn get_if_f64_monostate_ab77(__v: *const variant_monostate_usize_0d8c
 }
 
 #[inline]
-pub unsafe fn get_if_string_monostate_92ff(__v: *const variant_monostate_usize_0d8c) -> *const string {
+pub unsafe fn get_if_string_monostate_92ff(__v: *const variant_monostate_usize_0d8c) -> *const basic_string<i8> {
     get_if_3_monostate_ee07(__v)
 }
 

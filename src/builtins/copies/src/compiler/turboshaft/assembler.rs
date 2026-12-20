@@ -16,7 +16,7 @@ use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__utility::integer_sequence::integer_sequence_usize_0;
 use crate::lib::sstream::ostringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::{
     __Cr_get_T_1086_a7505, __Cr_get_T_1102_891b9, __Cr_tuple_39ed7, __Cr_tuple_ae173, tuple_V_Float64, tuple_V_Word32,
     tuple_bool_LoopLabel_Label, tuple_bool_V_BigInt, tuple_bool_V_Boolean, tuple_bool_V_Float64, tuple_bool_V_Number,
@@ -6227,13 +6227,17 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>> {
     }
 
     #[inline]
-    pub unsafe fn turboshaft_Comment_string_ref_130b7(this: *mut Self, message: *const string) {
-        let length = string::__Cr_length_const_f9999(message).wrapping_add(1);
+    pub unsafe fn turboshaft_Comment_string_ref_130b7(this: *mut Self, message: *const basic_string<i8>) {
+        let length = <basic_string<i8>>::__Cr_length_const_f9999(message).wrapping_add(1);
         let zone_buffer = Zone::AllocateArray::<i8>(
             ZoneWithName::op_arrow(PipelineData::compilation_zone(Assembler_e670::data(Self::Asm(this)))),
             length,
         );
-        MemCopy(zone_buffer as *mut rt::c_void, string::__Cr_c_str_const_e0295(message) as *const rt::c_void, length);
+        MemCopy(
+            zone_buffer as *mut rt::c_void,
+            <basic_string<i8>>::__Cr_c_str_const_e0295(message) as *const rt::c_void,
+            length,
+        );
         Self::turboshaft_Comment_i8_ptr_5b84b(this, zone_buffer);
     }
 
@@ -6254,7 +6258,7 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>> {
         }
         if message.loc.to_bool() {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(s as *mut ostream, c" - ".as_ptr()),
                     {
@@ -6265,7 +6269,7 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>> {
             }
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             ostringstream::str_(t_2.p(), s);
             Self::turboshaft_Comment_string_ref_130b7(this, t_2.live());
         }

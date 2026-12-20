@@ -30,7 +30,7 @@ impl RootsSerializer {
     pub unsafe fn ctor(
         this: *mut Self,
         isolate: *mut Isolate,
-        flags: Flags<u32, u32>,
+        flags: Flags<u32>,
         first_root_to_be_serialized: RootIndex,
     ) {
         Serializer::ctor(this as *mut Serializer, isolate, flags);

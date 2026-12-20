@@ -16,11 +16,9 @@
 
 use crate::experimental::fuzztests::modules_fuzztest::DefaultExportKind;
 use crate::lib::__memory::allocator::allocator;
-use crate::lib::__optional::optional::{__Cr_optional_15d95, optional_DictionaryEntry_string};
+use crate::lib::__optional::optional::optional_DictionaryEntry_string;
 use crate::lib::__vector::vector::{
-    __Cr_vector_Edge_d92ad, __Cr_vector_Value_e452e, __Cr_vector_a38e9, vector_BigO, vector_FuzzExtMulPairwiseTree,
-    vector_JsType, vector_Nullability, vector_ValueType, vector_i32, vector_i8, vector_u16, vector_vector_u16,
-    vector_vector_u8,
+    __Cr_vector_Edge_d92ad, __Cr_vector_a38e9, vector_BigO, vector_JsType, vector_i32, vector_u16,
 };
 use crate::lib::__vector::vector_bool::vector_bool;
 use crate::lib::array::__Cr_array_b7f31;
@@ -30,19 +28,20 @@ use crate::lib::list::{
     list_i32, list_tuple_ElementOfImplCorpusType_u8, list_tuple_i8, list_tuple_string_CopyableAny,
     list_tuple_u8_ElementOfImplCorpusType,
 };
-use crate::lib::string::string;
+use crate::lib::map::map_string_Value;
+use crate::lib::string::basic_string;
 use crate::lib::third_party::abseil_cpp::absl::strings::str_format::FormatRawSink;
 use crate::lib::tuple::{
-    __Cr_tuple_273e7, __Cr_tuple_39ed7, tuple_1705, tuple_225c, tuple_292b, tuple_4b37, tuple_59c5, tuple_5abf,
-    tuple_5bd2, tuple_7018, tuple_7caf, tuple_8356, tuple_8723, tuple_ASTNode_CopyableAny_CopyableAny,
-    tuple_CopyableAny_7dda, tuple_CopyableAny_aefe, tuple_ElementOfImplCorpusType_u8, tuple_array_i32_4, tuple_b38f,
-    tuple_c20e, tuple_cefd, tuple_d73d, tuple_f893, tuple_fff1, tuple_i32_i32_tuple_i32, tuple_i32_i32_vector_u8,
-    tuple_i32_i32_vector_u8_bool, tuple_list_i32_list_i32, tuple_string_CopyableAny, tuple_string_string,
-    tuple_vector_i32_i32,
+    __Cr_tuple_39ed7, tuple_1705, tuple_225c, tuple_292b, tuple_4b37, tuple_59c5, tuple_5abf, tuple_5bd2, tuple_7018,
+    tuple_7caf, tuple_8356, tuple_8723, tuple_ASTNode_CopyableAny_CopyableAny, tuple_CopyableAny_7dda,
+    tuple_CopyableAny_CopyableAny, tuple_CopyableAny_aefe, tuple_ElementOfImplCorpusType_u8, tuple_array_i32_4,
+    tuple_b38f, tuple_c20e, tuple_cefd, tuple_d73d, tuple_f893, tuple_fff1, tuple_i32_i32_tuple_i32,
+    tuple_i32_i32_vector_u8, tuple_i32_i32_vector_u8_bool, tuple_list_i32_list_i32, tuple_string_CopyableAny,
+    tuple_string_string, tuple_u8_ElementOfImplCorpusType, tuple_vector_i32_i32,
 };
 use crate::lib::variant::{
-    __Cr_variant_38731, __union_0_0_ElementOfImplCorpusType_i32, variant_00fe, variant_37e9, variant_CopyableAny_dc04,
-    variant_CopyableAny_f486, variant_ElementOfImplCorpusType_u32, variant_ExitCodeT_SignalT, variant_d3fa,
+    variant_00fe, variant_37e9, variant_CopyableAny_dc04, variant_CopyableAny_f486,
+    variant_ElementOfImplCorpusType_i32, variant_ElementOfImplCorpusType_u32, variant_ExitCodeT_SignalT, variant_d3fa,
     variant_e1d0, variant_ede0, variant_i8_ElementOfImplCorpusType,
 };
 use crate::opaque::SharedFlagTag;
@@ -50,7 +49,6 @@ use crate::src::base::strong_alias::StrongAlias;
 use crate::src::regexp::regexp_flags::Flag;
 use crate::src::wasm::value_type::{Nullability, ValueType};
 use crate::test_::unittests::copies::lib::list::list_24c3;
-use crate::test_::unittests::copies::lib::tuple::{__tuple_impl_2842, __tuple_impl_d752};
 use crate::test_::unittests::copies::lib::variant::{variant_09ab, variant_1f78};
 use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::{
     ElementOfImpl_DriverActionKind, ElementOfImpl_EdgeKind, ElementOfImpl_GenericKind, ElementOfImpl_OpKind,
@@ -83,20 +81,20 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_im
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::bit_flag_combination_of_impl::BitFlagCombinationOfImpl_Flag;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::{
-    AssociativeContainerOfImpl_map_string_Value_0029, AssociativeContainerOfImpl_set_i32_InRangeImpl_i32,
-    ContainerOfImplBase, ContainerOfImplBase_0466, ContainerOfImplBase_128c, ContainerOfImplBase_1da4,
-    ContainerOfImplBase_2a4c, ContainerOfImplBase_3040, ContainerOfImplBase_3ae1, ContainerOfImplBase_4c38,
-    ContainerOfImplBase_72c1, ContainerOfImplBase_7eda, ContainerOfImplBase_7ef9, ContainerOfImplBase_806d,
-    ContainerOfImplBase_89a0, ContainerOfImplBase_911b, ContainerOfImplBase_9389, ContainerOfImplBase_c3e7,
-    ContainerOfImplBase_d4a7, ContainerOfImplBase_db18, ContainerOfImplBase_eb73, SequenceContainerOfImpl,
-    SequenceContainerOfImpl_0fef, SequenceContainerOfImpl_4edc, SequenceContainerOfImpl_6df2,
-    SequenceContainerOfImpl_cccd, SequenceContainerOfImpl_vector_EdgeSpec_0b25,
-    SequenceContainerOfImpl_vector_FieldType_ad7d, SequenceContainerOfImpl_vector_Module_Domain_Module,
-    SequenceContainerOfImpl_vector_StmtSpec_3667, SequenceContainerOfImpl_vector_SubType_db79,
-    SequenceContainerOfImpl_vector_ValType_dc8a, SequenceContainerOfImpl_vector_i32_InRangeImpl_i32,
-    SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16, SequenceContainerOfImpl_vector_u16_fa3a,
-    SequenceContainerOfImpl_vector_u16_fd77, SequenceContainerOfImpl_vector_u8_7bbb,
-    SequenceContainerOfImpl_vector_u8_8317, SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8,
+    AssociativeContainerOfImpl, AssociativeContainerOfImpl_set_i32_InRangeImpl_i32, ContainerOfImplBase,
+    ContainerOfImplBase_0466, ContainerOfImplBase_128c, ContainerOfImplBase_1da4, ContainerOfImplBase_2a4c,
+    ContainerOfImplBase_3040, ContainerOfImplBase_3ae1, ContainerOfImplBase_4c38, ContainerOfImplBase_72c1,
+    ContainerOfImplBase_7eda, ContainerOfImplBase_7ef9, ContainerOfImplBase_806d, ContainerOfImplBase_89a0,
+    ContainerOfImplBase_911b, ContainerOfImplBase_9389, ContainerOfImplBase_c3e7, ContainerOfImplBase_d4a7,
+    ContainerOfImplBase_db18, ContainerOfImplBase_eb73, SequenceContainerOfImpl, SequenceContainerOfImpl_0fef,
+    SequenceContainerOfImpl_4edc, SequenceContainerOfImpl_6df2, SequenceContainerOfImpl_cccd,
+    SequenceContainerOfImpl_vector_EdgeSpec_0b25, SequenceContainerOfImpl_vector_FieldType_ad7d,
+    SequenceContainerOfImpl_vector_Module_Domain_Module, SequenceContainerOfImpl_vector_StmtSpec_3667,
+    SequenceContainerOfImpl_vector_SubType_db79, SequenceContainerOfImpl_vector_ValType_dc8a,
+    SequenceContainerOfImpl_vector_i32_InRangeImpl_i32, SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16,
+    SequenceContainerOfImpl_vector_u16_fa3a, SequenceContainerOfImpl_vector_u16_fd77,
+    SequenceContainerOfImpl_vector_u8_7bbb, SequenceContainerOfImpl_vector_u8_8317,
+    SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::{Domain, GenericPrinter};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::{
@@ -136,18 +134,18 @@ use crate::third_party::fuzztest::src::fuzztest::internal::type_support::{
     AggregatePrinter_59c2, AggregatePrinter_5e45, AggregatePrinter_6002, AggregatePrinter_69c2, AggregatePrinter_70d8,
     AggregatePrinter_8164, AggregatePrinter_9136, AggregatePrinter_9d32, AggregatePrinter_9fb8, AggregatePrinter_a05a,
     AggregatePrinter_d1b5, AggregatePrinter_d3af, AggregatePrinter_da80, AggregatePrinter_f425, AggregatePrinter_fd57,
-    AggregatePrinter_fe15, AutodetectAggregatePrinter, ContainerPrinter, ContainerPrinter_66ba, ContainerPrinter_c091,
-    ContainerPrinter_e6b8, FloatingPrinter, IntegralPrinter, MappedPrinter_Lambda_1552, MappedPrinter_Lambda_4ce7,
-    MappedPrinter_Lambda_6af3, MappedPrinter_Lambda_82ab, MappedPrinter_Lambda_83de, MappedPrinter_Lambda_8b28,
-    MappedPrinter_Lambda_9663, MappedPrinter_Lambda_ArbitraryImpl_bool, MappedPrinter_Lambda_ArbitraryImpl_f64,
-    MappedPrinter_Lambda_ArbitraryImpl_string, MappedPrinter_Lambda_ArbitraryImpl_u32,
-    MappedPrinter_Lambda_InRangeImpl_i32, MappedPrinter_Lambda_c74d, MappedPrinter_fn_Domain_Value,
-    MappedPrinter_fn_b300, MappedPrinter_fn_e17f, UnknownPrinter, VariantPrinter_13de, VariantPrinter_1b4b,
-    VariantPrinter_250b, VariantPrinter_456d, VariantPrinter_70a0, VariantPrinter_Domain_Value_ad88,
-    VariantPrinter_Domain_Value_c3ea, VariantPrinter_InRangeImpl_i8_ElementOfImpl_i8, VariantPrinter_a002,
-    VariantPrinter_b0fb, VariantPrinter_c13d, VariantPrinter_e039, VariantPrinter_f640, VariantPrinter_fecb,
-    internal_AggregatePrinter_93c9b, internal_MappedPrinter_895f1, internal_MappedPrinter_Lambda_InRangeImpl_i8_6c4ec,
-    internal_MappedPrinter_Lambda_InRangeImpl_i8_f3bdf,
+    AggregatePrinter_fe15, AutodetectAggregatePrinter, ContainerPrinter, ContainerPrinter_5806, ContainerPrinter_66ba,
+    ContainerPrinter_c091, ContainerPrinter_e6b8, FloatingPrinter, IntegralPrinter, MappedPrinter_Lambda_1552,
+    MappedPrinter_Lambda_4ce7, MappedPrinter_Lambda_6af3, MappedPrinter_Lambda_82ab, MappedPrinter_Lambda_83de,
+    MappedPrinter_Lambda_8b28, MappedPrinter_Lambda_9663, MappedPrinter_Lambda_ArbitraryImpl_bool,
+    MappedPrinter_Lambda_ArbitraryImpl_f64, MappedPrinter_Lambda_ArbitraryImpl_string,
+    MappedPrinter_Lambda_ArbitraryImpl_u32, MappedPrinter_Lambda_InRangeImpl_i32, MappedPrinter_Lambda_c74d,
+    MappedPrinter_fn_Domain_Value, MappedPrinter_fn_b300, MappedPrinter_fn_e17f, UnknownPrinter, VariantPrinter_13de,
+    VariantPrinter_1b4b, VariantPrinter_250b, VariantPrinter_456d, VariantPrinter_70a0,
+    VariantPrinter_Domain_Value_ad88, VariantPrinter_Domain_Value_c3ea, VariantPrinter_InRangeImpl_i8_ElementOfImpl_i8,
+    VariantPrinter_a002, VariantPrinter_b0fb, VariantPrinter_c13d, VariantPrinter_e039, VariantPrinter_f640,
+    VariantPrinter_fecb, internal_AggregatePrinter_93c9b, internal_MappedPrinter_895f1,
+    internal_MappedPrinter_Lambda_InRangeImpl_i8_6c4ec, internal_MappedPrinter_Lambda_InRangeImpl_i8_f3bdf,
 };
 
 /// The mode that determines how a domain printer's formatting function should
@@ -216,7 +214,7 @@ pub unsafe fn PrintValue_4ae1(
 
 pub unsafe fn PrintValue_98cb(
     domain: *const AggregateOfImpl_array_Simd128_2_fa4c,
-    corpus_value: *const __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
+    corpus_value: *const tuple_CopyableAny_CopyableAny,
     out: FormatRawSink,
     mode: PrintMode,
 ) {
@@ -356,7 +354,7 @@ pub unsafe fn PrintValue_92aa(
 
 pub unsafe fn PrintValue_1cbd(
     domain: *const AggregateOfImpl_tuple_string_0_cf4a,
-    corpus_value: *const __Cr_tuple_39ed7<string>,
+    corpus_value: *const __Cr_tuple_39ed7<basic_string<i8>>,
     out: FormatRawSink,
     mode: PrintMode,
 ) {
@@ -481,7 +479,7 @@ pub unsafe fn PrintValue_46a0(
 
 pub unsafe fn PrintValue_74c8(
     domain: *const AggregateOfImpl_EdgeSpec_1_4dbe,
-    corpus_value: *const __Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>,
+    corpus_value: *const tuple_u8_ElementOfImplCorpusType,
     out: FormatRawSink,
     mode: PrintMode,
 ) {
@@ -671,58 +669,70 @@ pub unsafe fn PrintValue_ArbitraryImpl_i32(
 
 pub unsafe fn PrintValue<Domain: Copy, T: Copy>(
     domain: *const Domain,
-    corpus_value: *const string,
+    corpus_value: *const basic_string<i8>,
     out: FormatRawSink,
     mode: PrintMode,
 ) {
     let printer = ContainerOfImplBase::<
-        SequenceContainerOfImpl<string, T, string, ContainerDictionary<string>, optional_DictionaryEntry_string>,
-        string,
+        SequenceContainerOfImpl<
+            basic_string<i8>,
+            T,
+            basic_string<i8>,
+            ContainerDictionary<basic_string<i8>>,
+            optional_DictionaryEntry_string,
+        >,
+        basic_string<i8>,
         T,
-        string,
-        ContainerDictionary<string>,
+        basic_string<i8>,
+        ContainerDictionary<basic_string<i8>>,
         optional_DictionaryEntry_string,
     >::internal_GetPrinter_const_99025(
         domain
             as *const ContainerOfImplBase<
                 SequenceContainerOfImpl<
-                    string,
+                    basic_string<i8>,
                     T,
-                    string,
-                    ContainerDictionary<string>,
+                    basic_string<i8>,
+                    ContainerDictionary<basic_string<i8>>,
                     optional_DictionaryEntry_string,
                 >,
-                string,
+                basic_string<i8>,
                 T,
-                string,
-                ContainerDictionary<string>,
+                basic_string<i8>,
+                ContainerDictionary<basic_string<i8>>,
                 optional_DictionaryEntry_string,
             >,
     );
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         ContainerOfImplBase::<
-            SequenceContainerOfImpl<string, T, string, ContainerDictionary<string>, optional_DictionaryEntry_string>,
-            string,
+            SequenceContainerOfImpl<
+                basic_string<i8>,
+                T,
+                basic_string<i8>,
+                ContainerDictionary<basic_string<i8>>,
+                optional_DictionaryEntry_string,
+            >,
+            basic_string<i8>,
             T,
-            string,
-            ContainerDictionary<string>,
+            basic_string<i8>,
+            ContainerDictionary<basic_string<i8>>,
             optional_DictionaryEntry_string,
         >::GetValue_string_ref(
             t_1.p(),
             domain
                 as *const ContainerOfImplBase<
                     SequenceContainerOfImpl<
-                        string,
+                        basic_string<i8>,
                         T,
-                        string,
-                        ContainerDictionary<string>,
+                        basic_string<i8>,
+                        ContainerDictionary<basic_string<i8>>,
                         optional_DictionaryEntry_string,
                     >,
-                    string,
+                    basic_string<i8>,
                     T,
-                    string,
-                    ContainerDictionary<string>,
+                    basic_string<i8>,
+                    ContainerDictionary<basic_string<i8>>,
                     optional_DictionaryEntry_string,
                 >,
             corpus_value,
@@ -777,13 +787,18 @@ pub unsafe fn PrintValue_ArbitraryImpl_u16(
 }
 
 pub unsafe fn PrintValue_ba5f(
-    domain: *const AssociativeContainerOfImpl_map_string_Value_0029,
+    domain: *const AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>,
     corpus_value: *const list_tuple_string_CopyableAny,
     out: FormatRawSink,
     mode: PrintMode,
 ) {
     let printer = ContainerOfImplBase_7ef9::internal_GetPrinter_const_951c7(domain as *const ContainerOfImplBase_7ef9);
-    ContainerPrinter::<AssociativeContainerOfImpl_map_string_Value_0029, AggregateOfImpl_22b7>::PrintCorpusValue_list_tuple_string_CopyableAny_ref(&raw const printer, corpus_value, out, mode);
+    ContainerPrinter_5806::PrintCorpusValue_list_tuple_string_CopyableAny_ref(
+        &raw const printer,
+        corpus_value,
+        out,
+        mode,
+    );
 }
 
 pub unsafe fn PrintValue_e06d(
@@ -812,19 +827,15 @@ pub unsafe fn PrintValue_BitFlagCombinationOfImpl_Flag(
 }
 
 pub unsafe fn PrintValue_ElementOfImpl_Value(
-    domain: *const ElementOfImpl<Value, __Cr_vector_Value_e452e>,
+    domain: *const ElementOfImpl<Value>,
     corpus_value: ElementOfImplCorpusType,
     out: FormatRawSink,
     mode: PrintMode,
 ) {
-    let mut printer = ElementOfImpl::<Value, __Cr_vector_Value_e452e>::internal_GetPrinter_const_deb33(domain);
+    let mut printer = <ElementOfImpl<Value>>::internal_GetPrinter_const_deb33(domain);
     {
         rt::temp!(t_1, Value);
-        ElementOfImpl::<Value, __Cr_vector_Value_e452e>::internal_GetValue_ElementOfImplCorpusType_const_8e0af(
-            t_1.p(),
-            domain,
-            corpus_value,
-        );
+        <ElementOfImpl<Value>>::internal_GetValue_ElementOfImplCorpusType_const_8e0af(t_1.p(), domain, corpus_value);
         UnknownPrinter::PrintUserValue::<Value>(&raw mut printer, t_1.live(), out, mode);
     }
 }
@@ -845,45 +856,45 @@ pub unsafe fn PrintValue_ElementOfImpl_bool(
 }
 
 pub unsafe fn PrintValue_ElementOfImpl_i8(
-    domain: *const ElementOfImpl<i8, vector_i8>,
+    domain: *const ElementOfImpl<i8>,
     corpus_value: ElementOfImplCorpusType,
     out: FormatRawSink,
     mode: PrintMode,
 ) {
-    let printer = ElementOfImpl::<i8, vector_i8>::internal_GetPrinter_const_42c09(domain);
+    let printer = <ElementOfImpl<i8>>::internal_GetPrinter_const_42c09(domain);
     IntegralPrinter::PrintUserValue(
         &raw const printer,
-        ElementOfImpl::<i8, vector_i8>::internal_GetValue_ElementOfImplCorpusType_const_b261d(domain, corpus_value),
+        <ElementOfImpl<i8>>::internal_GetValue_ElementOfImplCorpusType_const_b261d(domain, corpus_value),
         out,
         mode,
     );
 }
 
 pub unsafe fn PrintValue_ElementOfImpl_i32(
-    domain: *const ElementOfImpl<i32, vector_i32>,
+    domain: *const ElementOfImpl<i32>,
     corpus_value: ElementOfImplCorpusType,
     out: FormatRawSink,
     mode: PrintMode,
 ) {
-    let printer = ElementOfImpl::<i32, vector_i32>::internal_GetPrinter_const_42c09(domain);
+    let printer = <ElementOfImpl<i32>>::internal_GetPrinter_const_42c09(domain);
     IntegralPrinter::PrintUserValue_i32(
         &raw const printer,
-        ElementOfImpl::<i32, vector_i32>::internal_GetValue_ElementOfImplCorpusType_const_b261d(domain, corpus_value),
+        <ElementOfImpl<i32>>::internal_GetValue_ElementOfImplCorpusType_const_b261d(domain, corpus_value),
         out,
         mode,
     );
 }
 
 pub unsafe fn PrintValue_ElementOfImpl_vector_u8(
-    domain: *const ElementOfImpl<vector_JsType, vector_vector_u8>,
+    domain: *const ElementOfImpl<vector_JsType>,
     corpus_value: ElementOfImplCorpusType,
     out: FormatRawSink,
     mode: PrintMode,
 ) {
-    let printer = ElementOfImpl::<vector_JsType, vector_vector_u8>::internal_GetPrinter_const_b2067(domain);
+    let printer = <ElementOfImpl<vector_JsType>>::internal_GetPrinter_const_b2067(domain);
     {
         rt::temp!(t_1, vector_JsType);
-        ElementOfImpl::<vector_JsType, vector_vector_u8>::internal_GetValue_ElementOfImplCorpusType_const_2afcb(
+        <ElementOfImpl<vector_JsType>>::internal_GetValue_ElementOfImplCorpusType_const_2afcb(
             t_1.p(),
             domain,
             corpus_value,
@@ -893,15 +904,15 @@ pub unsafe fn PrintValue_ElementOfImpl_vector_u8(
 }
 
 pub unsafe fn PrintValue_ElementOfImpl_vector_u16(
-    domain: *const ElementOfImpl<vector_u16, vector_vector_u16>,
+    domain: *const ElementOfImpl<vector_u16>,
     corpus_value: ElementOfImplCorpusType,
     out: FormatRawSink,
     mode: PrintMode,
 ) {
-    let mut printer = ElementOfImpl::<vector_u16, vector_vector_u16>::internal_GetPrinter_const_deb33(domain);
+    let mut printer = <ElementOfImpl<vector_u16>>::internal_GetPrinter_const_deb33(domain);
     {
         rt::temp!(t_1, vector_u16);
-        ElementOfImpl::<vector_u16, vector_vector_u16>::internal_GetValue_ElementOfImplCorpusType_const_2afcb(
+        <ElementOfImpl<vector_u16>>::internal_GetValue_ElementOfImplCorpusType_const_2afcb(
             t_1.p(),
             domain,
             corpus_value,
@@ -1049,14 +1060,21 @@ pub unsafe fn PrintValue_ElementOfImpl_SharedFlag(
 }
 
 pub unsafe fn PrintValue_b9b8(
-    domain: *const ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>,
+    domain: *const ElementOfImpl<FuzzExtMulPairwiseTree>,
     corpus_value: ElementOfImplCorpusType,
     out: FormatRawSink,
     mode: PrintMode,
 ) {
-    let mut printer =
-        ElementOfImpl::<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>::internal_GetPrinter_const_717d1(domain);
-    AutodetectAggregatePrinter::PrintUserValue_FuzzExtMulPairwiseTree(&raw mut printer, &ElementOfImpl::<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>::internal_GetValue_ElementOfImplCorpusType_const_b261d(domain, corpus_value), out, mode);
+    let mut printer = <ElementOfImpl<FuzzExtMulPairwiseTree>>::internal_GetPrinter_const_717d1(domain);
+    AutodetectAggregatePrinter::PrintUserValue_FuzzExtMulPairwiseTree(
+        &raw mut printer,
+        &<ElementOfImpl<FuzzExtMulPairwiseTree>>::internal_GetValue_ElementOfImplCorpusType_const_b261d(
+            domain,
+            corpus_value,
+        ),
+        out,
+        mode,
+    );
 }
 
 pub unsafe fn PrintValue_ElementOfImpl_GenericKind(
@@ -1075,36 +1093,30 @@ pub unsafe fn PrintValue_ElementOfImpl_GenericKind(
 }
 
 pub unsafe fn PrintValue_ElementOfImpl_Nullability(
-    domain: *const ElementOfImpl<Nullability, vector_Nullability>,
+    domain: *const ElementOfImpl<Nullability>,
     corpus_value: ElementOfImplCorpusType,
     out: FormatRawSink,
     mode: PrintMode,
 ) {
-    let printer = ElementOfImpl::<Nullability, vector_Nullability>::internal_GetPrinter_const_42c09(domain);
+    let printer = <ElementOfImpl<Nullability>>::internal_GetPrinter_const_42c09(domain);
     IntegralPrinter::PrintUserValue_Nullability(
         &raw const printer,
-        ElementOfImpl::<Nullability, vector_Nullability>::internal_GetValue_ElementOfImplCorpusType_const_b261d(
-            domain,
-            corpus_value,
-        ),
+        <ElementOfImpl<Nullability>>::internal_GetValue_ElementOfImplCorpusType_const_b261d(domain, corpus_value),
         out,
         mode,
     );
 }
 
 pub unsafe fn PrintValue_ElementOfImpl_ValueType(
-    domain: *const ElementOfImpl<ValueType, vector_ValueType>,
+    domain: *const ElementOfImpl<ValueType>,
     corpus_value: ElementOfImplCorpusType,
     out: FormatRawSink,
     mode: PrintMode,
 ) {
-    let mut printer = ElementOfImpl::<ValueType, vector_ValueType>::internal_GetPrinter_const_717d1(domain);
+    let mut printer = <ElementOfImpl<ValueType>>::internal_GetPrinter_const_717d1(domain);
     AutodetectAggregatePrinter::PrintUserValue_ValueType(
         &raw mut printer,
-        &ElementOfImpl::<ValueType, vector_ValueType>::internal_GetValue_ElementOfImplCorpusType_const_b261d(
-            domain,
-            corpus_value,
-        ),
+        &<ElementOfImpl<ValueType>>::internal_GetValue_ElementOfImplCorpusType_const_b261d(domain, corpus_value),
         out,
         mode,
     );
@@ -1203,7 +1215,7 @@ pub unsafe fn PrintValue_InRegexpImpl(
 ) {
     let printer = InRegexpImpl::GetPrinter(domain);
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         InRegexpImpl::GetValue(t_1.p(), domain, corpus_value);
         printer.PrintUserValue_string(t_1.live(), out, mode);
     }
@@ -1231,7 +1243,7 @@ pub unsafe fn PrintValue_MapImpl_Lambda_ArbitraryImpl_f64(
 
 pub unsafe fn PrintValue_bee8(
     domain: *const MapImpl_Lambda_ArbitraryImpl_string,
-    corpus_value: *const __Cr_tuple_39ed7<string>,
+    corpus_value: *const __Cr_tuple_39ed7<basic_string<i8>>,
     out: FormatRawSink,
     mode: PrintMode,
 ) {
@@ -1441,7 +1453,7 @@ pub unsafe fn PrintValue_6e67(
 
 pub unsafe fn PrintValue_95aa(
     domain: *const OneOfImpl_2538,
-    corpus_value: *const __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
+    corpus_value: *const variant_ElementOfImplCorpusType_i32,
     out: FormatRawSink,
     mode: PrintMode,
 ) {
@@ -1530,55 +1542,27 @@ pub unsafe fn PrintValue_b212(
 }
 
 pub unsafe fn PrintValue_list_CopyableAny_ref<T: Copy>(
-    domain: *const SequenceContainerOfImpl<
-        __Cr_vector_a38e9<T, allocator<T>>,
-        Domain<T>,
-        list_CopyableAny,
-        bool,
-        __Cr_optional_15d95<bool>,
-    >,
+    domain: *const SequenceContainerOfImpl<__Cr_vector_a38e9<T, allocator<T>>, Domain<T>, list_CopyableAny>,
     corpus_value: *const list_CopyableAny,
     out: FormatRawSink,
     mode: PrintMode,
 ) {
-    let printer = ContainerOfImplBase::<
-        SequenceContainerOfImpl<
-            __Cr_vector_a38e9<T, allocator<T>>,
-            Domain<T>,
-            list_CopyableAny,
-            bool,
-            __Cr_optional_15d95<bool>,
-        >,
+    let printer = <ContainerOfImplBase<
+        SequenceContainerOfImpl<__Cr_vector_a38e9<T, allocator<T>>, Domain<T>, list_CopyableAny>,
         __Cr_vector_a38e9<T, allocator<T>>,
         Domain<T>,
         list_CopyableAny,
-        bool,
-        __Cr_optional_15d95<bool>,
-    >::internal_GetPrinter_const_951c7(
+    >>::internal_GetPrinter_const_951c7(
         domain
             as *const ContainerOfImplBase<
-                SequenceContainerOfImpl<
-                    __Cr_vector_a38e9<T, allocator<T>>,
-                    Domain<T>,
-                    list_CopyableAny,
-                    bool,
-                    __Cr_optional_15d95<bool>,
-                >,
+                SequenceContainerOfImpl<__Cr_vector_a38e9<T, allocator<T>>, Domain<T>, list_CopyableAny>,
                 __Cr_vector_a38e9<T, allocator<T>>,
                 Domain<T>,
                 list_CopyableAny,
-                bool,
-                __Cr_optional_15d95<bool>,
             >,
     );
     ContainerPrinter::<
-        SequenceContainerOfImpl<
-            __Cr_vector_a38e9<T, allocator<T>>,
-            Domain<T>,
-            list_CopyableAny,
-            bool,
-            __Cr_optional_15d95<bool>,
-        >,
+        SequenceContainerOfImpl<__Cr_vector_a38e9<T, allocator<T>>, Domain<T>, list_CopyableAny>,
         Domain<T>,
     >::PrintCorpusValue_list_CopyableAny_ref(&raw const printer, corpus_value, out, mode);
 }
@@ -1811,7 +1795,7 @@ pub unsafe fn PrintValue_InGrammarImpl_PatternNode(
 ) {
     let printer = InGrammarImpl_PatternNode::GetPrinter(domain);
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         InGrammarImpl_PatternNode::GetValue(t_1.p(), domain, corpus_value);
         printer.PrintUserValue_string(t_1.live(), out, mode);
     }

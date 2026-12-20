@@ -38,7 +38,7 @@ use crate::lib::__vector::vector::{
     vector_unique_ptr_FunctionCoverage, vector_unique_ptr_PositionTickInfo, vector_unique_ptr_ProfileNode,
     vector_unique_ptr_ScriptCoverage,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::atomicops::Relaxed_AtomicIncrement_i32;
 use crate::src::base::platform::time::{TimeDelta, TimeTicks};
 use crate::src::debug::debug_interface::{Coverage, Coverage_BlockData, Coverage_FunctionData, Coverage_ScriptData, Script};
@@ -539,8 +539,8 @@ impl V8ProfilerAgentImpl {
     pub unsafe fn setSamplingInterval(ret: *mut DispatchResponse, this: *mut Self, interval: i32) {
         if !(*this).m_profiler.is_null() {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
                     t_1.p(),
                     c"Cannot change sampling interval when profiling.".as_ptr(),
                     rt::zeroed!(allocator<i8>),
@@ -551,8 +551,8 @@ impl V8ProfilerAgentImpl {
         }
         if interval <= 0 {
             {
-                rt::temp!(t_2, string);
-                string::ctor_0(t_2.p(), c"Invalid sampling interval".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_2, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_2.p(), c"Invalid sampling interval".as_ptr(), rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_2.live());
             }
             return;
@@ -669,8 +669,8 @@ impl V8ProfilerAgentImpl {
         }
         if !(*this).m_enabled {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"Profiler is not enabled".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), c"Profiler is not enabled".as_ptr(), rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
@@ -702,8 +702,12 @@ impl V8ProfilerAgentImpl {
     pub unsafe fn stop(ret: *mut DispatchResponse, this: *mut Self, profile: *mut unique_ptr_Profile) {
         if !(*this).m_recordingCPUProfile {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"No recording profiles found".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_1.p(),
+                    c"No recording profiles found".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
@@ -716,8 +720,8 @@ impl V8ProfilerAgentImpl {
             unique_ptr_Profile::op_assign_unique_ptr_Profile_ref(profile, &raw mut cpuProfile);
             if !(*profile).to_bool() {
                 {
-                    rt::temp!(t_2, string);
-                    string::ctor_0(t_2.p(), c"Profile is not found".as_ptr(), rt::zeroed!(allocator<i8>));
+                    rt::temp!(t_2, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"Profile is not found".as_ptr(), rt::zeroed!(allocator<i8>));
                     DispatchResponse::ServerError(ret, t_2.live());
                 }
                 return;
@@ -755,8 +759,8 @@ impl V8ProfilerAgentImpl {
     ) {
         if !(*this).m_enabled {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"Profiler is not enabled".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), c"Profiler is not enabled".as_ptr(), rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
@@ -828,8 +832,8 @@ impl V8ProfilerAgentImpl {
     pub unsafe fn stopPreciseCoverage(ret: *mut DispatchResponse, this: *mut Self) {
         if !(*this).m_enabled {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"Profiler is not enabled".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), c"Profiler is not enabled".as_ptr(), rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
@@ -1043,8 +1047,12 @@ impl V8ProfilerAgentImpl {
             )
         } {
             {
-                rt::temp!(t_2, string);
-                string::ctor_0(t_2.p(), c"Precise coverage has not been started.".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_2, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_2.p(),
+                    c"Precise coverage has not been started.".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 DispatchResponse::ServerError(ret, t_2.live());
             }
             return;

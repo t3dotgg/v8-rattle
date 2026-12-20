@@ -11,12 +11,12 @@
 
 use crate::include::v8_debug::{StackTrace_ScriptData, StackTrace_ScriptIdAndContext};
 use crate::include::v8_isolate::{Isolate, IsolateGroup};
-use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::allocator::{allocator, allocator_ba38};
 use crate::lib::__memory::allocator_traits::allocator_traits;
 use crate::lib::__memory::unique_ptr::{unique_ptr_ApiTestFuzzer, unique_ptr_MockTraceObject};
-use crate::lib::__tree::{__tree_node_5fd7, __tree_node_98ed};
-use crate::lib::__utility::pair::pair;
-use crate::lib::string::string;
+use crate::lib::__tree::__tree_node_5fd7;
+use crate::lib::__utility::pair::{pair, pair_const_string_SymbolInfo};
+use crate::lib::string::basic_string;
 use crate::test_::cctest::copies::lib::__memory::construct_at::{
     __construct_at_12b4, __construct_at_7e26, __construct_at_8a4a, __construct_at_DummyAllocator_6c6e,
     __construct_at_MetricsRecorder_5daf, __construct_at_NullptrAllocator_9f82, __construct_at_Resolver_Resolver_ptr,
@@ -176,22 +176,19 @@ impl allocator_traits<allocator<__tree_node_5fd7>> {
     }
 }
 
-impl allocator_traits<allocator<__tree_node_98ed>> {
+impl allocator_traits<allocator_ba38> {
     #[inline]
     pub unsafe fn construct_09ad(
-        p1: allocator<__tree_node_98ed>,
-        __p: *mut pair<string, RegexParser_SymbolInfo>,
-        __args: *const string,
+        p1: allocator_ba38,
+        __p: *mut pair_const_string_SymbolInfo,
+        __args: *const basic_string<i8>,
         __args_4: *mut RegexParser_SymbolInfo,
     ) {
         __construct_at_12b4(__p, __args, __args_4);
     }
 
     #[inline]
-    pub unsafe fn destroy_pair_const_string_SymbolInfo_0(
-        p1: allocator<__tree_node_98ed>,
-        __p: *mut pair<string, RegexParser_SymbolInfo>,
-    ) {
+    pub unsafe fn destroy_pair_const_string_SymbolInfo_0(p1: allocator_ba38, __p: *mut pair_const_string_SymbolInfo) {
         __destroy_at_pair_const_string_SymbolInfo(__p);
     }
 }
@@ -219,7 +216,7 @@ impl allocator_traits<allocator<RegexParser_SymbolVectorElem>> {
         p1: allocator<RegexParser_SymbolVectorElem>,
         __p: *mut RegexParser_SymbolVectorElem,
         __args: bool,
-        __args_4: *const string,
+        __args_4: *const basic_string<i8>,
     ) {
         __construct_at_SymbolVectorElem_3624(__p, __args, __args_4);
     }

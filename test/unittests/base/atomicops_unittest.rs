@@ -32,7 +32,7 @@ use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_a29e_da29e, make_unique_T_712, unique_ptr_183b, unique_ptr_1b48, unique_ptr_5f60, unique_ptr_6fdf,
     unique_ptr_ee7e, unique_ptr_f0b6, unique_ptr_ff24,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::atomicops::{
     Acquire_Load_i32, Acquire_Load_isize, Relaxed_AtomicIncrement_i32, Relaxed_AtomicIncrement_isize,
     Relaxed_CompareAndSwap_i32, Relaxed_CompareAndSwap_isize, Relaxed_Load_i32, Relaxed_Load_i8, Relaxed_Load_isize,
@@ -611,11 +611,11 @@ pub static Atomicops_AtomicIncrement_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_Atomicops_AtomicIncrement_Test_test_info_() {
     *Atomicops_AtomicIncrement_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5f60);
-        string::ctor_0(t_1.p(), c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AtomicIncrement".as_ptr(),
@@ -625,7 +625,7 @@ pub unsafe fn start_Atomicops_AtomicIncrement_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -712,11 +712,11 @@ pub static Atomicops_CompareAndSwap_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_Atomicops_CompareAndSwap_Test_test_info_() {
     *Atomicops_CompareAndSwap_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_183b);
-        string::ctor_0(t_1.p(), c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompareAndSwap".as_ptr(),
@@ -726,7 +726,7 @@ pub unsafe fn start_Atomicops_CompareAndSwap_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -813,11 +813,11 @@ pub static Atomicops_AtomicExchange_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_Atomicops_AtomicExchange_Test_test_info_() {
     *Atomicops_AtomicExchange_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a29e_da29e);
-        string::ctor_0(t_1.p(), c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AtomicExchange".as_ptr(),
@@ -827,7 +827,7 @@ pub unsafe fn start_Atomicops_AtomicExchange_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -915,11 +915,11 @@ pub static Atomicops_AtomicIncrementBounds_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_Atomicops_AtomicIncrementBounds_Test_test_info_() {
     *Atomicops_AtomicIncrementBounds_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1b48);
-        string::ctor_0(t_1.p(), c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AtomicIncrementBounds".as_ptr(),
@@ -929,7 +929,7 @@ pub unsafe fn start_Atomicops_AtomicIncrementBounds_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1018,11 +1018,11 @@ pub static Atomicops_Store_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::
 
 pub unsafe fn start_Atomicops_Store_Test_test_info_() {
     *Atomicops_Store_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6fdf);
-        string::ctor_0(t_1.p(), c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Store".as_ptr(),
@@ -1032,7 +1032,7 @@ pub unsafe fn start_Atomicops_Store_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1120,11 +1120,11 @@ pub static Atomicops_Load_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::z
 
 pub unsafe fn start_Atomicops_Load_Test_test_info_() {
     *Atomicops_Load_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ee7e);
-        string::ctor_0(t_1.p(), c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Load".as_ptr(),
@@ -1134,7 +1134,7 @@ pub unsafe fn start_Atomicops_Load_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1241,11 +1241,11 @@ pub static Atomicops_Relaxed_Memmove_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_Atomicops_Relaxed_Memmove_Test_test_info_() {
     *Atomicops_Relaxed_Memmove_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ff24);
-        string::ctor_0(t_1.p(), c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Relaxed_Memmove".as_ptr(),
@@ -1255,7 +1255,7 @@ pub unsafe fn start_Atomicops_Relaxed_Memmove_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1364,11 +1364,11 @@ pub static Atomicops_Relaxed_Memcmp_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_Atomicops_Relaxed_Memcmp_Test_test_info_() {
     *Atomicops_Relaxed_Memcmp_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f0b6);
-        string::ctor_0(t_1.p(), c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Atomicops".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Relaxed_Memcmp".as_ptr(),
@@ -1378,7 +1378,7 @@ pub unsafe fn start_Atomicops_Relaxed_Memcmp_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/atomicops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

@@ -80,7 +80,8 @@ use crate::lib::map::{
 };
 use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8_3740, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, string,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8_3740,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
 };
 use crate::lib::unordered_map::{
     __Cr_op_eq_T_T_95895, __hash_map_iterator, unordered_map_String16_4913, unordered_map_String16_vector_i32,
@@ -768,16 +769,24 @@ pub unsafe fn getOrCreateObject(object: *mut DictionaryValue, key: *const String
 pub unsafe fn isValidPosition(ret: *mut DispatchResponse, position: *mut ScriptPosition) {
     if ScriptPosition::getLineNumber(position) < 0 {
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"Position missing 'line' or 'line' < 0.".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(
+                t_1.p(),
+                c"Position missing 'line' or 'line' < 0.".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             DispatchResponse::ServerError(ret, t_1.live());
         }
         return;
     }
     if ScriptPosition::getColumnNumber(position) < 0 {
         {
-            rt::temp!(t_2, string);
-            string::ctor_0(t_2.p(), c"Position missing 'column' or 'column' < 0.".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(
+                t_2.p(),
+                c"Position missing 'column' or 'column' < 0.".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             DispatchResponse::ServerError(ret, t_2.live());
         }
         return;
@@ -802,8 +811,8 @@ pub unsafe fn isValidRangeOfPositions(ret: *mut DispatchResponse, positions: *co
                 break 'next;
             }
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
                     t_1.p(),
                     c"Input positions array is not sorted or contains duplicate values.".as_ptr(),
                     rt::zeroed!(allocator<i8>),
@@ -982,8 +991,8 @@ impl V8DebuggerAgentImpl {
     ) {
         if (*this).m_enableState == Self::kStopping {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"Debugger is stopping".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), c"Debugger is stopping".as_ptr(), rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
@@ -1025,8 +1034,12 @@ impl V8DebuggerAgentImpl {
             V8InspectorSessionImpl::contextGroupId((*this).m_session),
         ) {
             {
-                rt::temp!(t_6, string);
-                string::ctor_0(t_6.p(), c"Script execution is prohibited".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_6, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_6.p(),
+                    c"Script execution is prohibited".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 DispatchResponse::ServerError(ret, t_6.live());
             }
             return;
@@ -1385,8 +1398,8 @@ impl V8DebuggerAgentImpl {
     ) {
         if !Self::enabled(this) {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), kDebuggerNotEnabled.p() as *const i8, rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), kDebuggerNotEnabled.p() as *const i8, rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
@@ -1422,8 +1435,8 @@ impl V8DebuggerAgentImpl {
         );
         if specified != 1 {
             {
-                rt::temp!(t_2, string);
-                string::ctor_0(
+                rt::temp!(t_2, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
                     t_2.p(),
                     c"Either url or urlRegex or scriptHash must be specified.".as_ptr(),
                     rt::zeroed!(allocator<i8>),
@@ -1437,8 +1450,12 @@ impl V8DebuggerAgentImpl {
             columnNumber = *__Cr_optional_15d95::<i32>::__Cr_value_f7c19(&raw mut optionalColumnNumber);
             if columnNumber < 0 {
                 {
-                    rt::temp!(t_3, string);
-                    string::ctor_0(t_3.p(), c"Incorrect column number".as_ptr(), rt::zeroed!(allocator<i8>));
+                    rt::temp!(t_3, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(
+                        t_3.p(),
+                        c"Incorrect column number".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     DispatchResponse::ServerError(ret, t_3.live());
                 }
                 return;
@@ -1507,8 +1524,8 @@ impl V8DebuggerAgentImpl {
             map_String16_BreakpointInfo::end::<__tree_node_3e1f>(&raw mut (*this).m_urlBreakpoints),
         ) {
             {
-                rt::temp!(t_5, string);
-                string::ctor_0(
+                rt::temp!(t_5, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
                     t_5.p(),
                     c"Breakpoint at specified location already exists.".as_ptr(),
                     rt::zeroed!(allocator<i8>),
@@ -1528,7 +1545,7 @@ impl V8DebuggerAgentImpl {
         );
         let mut begin_1 = unordered_map_String16_4913::begin(&raw mut (*this).m_scripts);
         let end_1 = unordered_map_String16_4913::end(&raw mut (*this).m_scripts);
-        while !__Cr_op_eq_T_T_95895::<String16, shared_ptr<V8DebuggerScript, *mut V8DebuggerScript>>(begin_1, end_1) {
+        while !__Cr_op_eq_T_T_95895::<String16, shared_ptr<V8DebuggerScript>>(begin_1, end_1) {
             let scriptIter = begin_1.op_deref() as *const pair_const_String16_041c;
             vector_String16::__Cr_push_back_String16_ref_5dfd9(&raw mut allScriptIds, &raw const (*scriptIter).first);
             __hash_map_iterator::<__hash_iterator_d951>::op_inc(&raw mut begin_1);
@@ -1539,14 +1556,14 @@ impl V8DebuggerAgentImpl {
             vector_String16::begin(&raw mut allScriptIds).__i_,
             vector_String16::end(&raw mut allScriptIds).__i_,
         ) {
-            let mut script = shared_ptr::<V8DebuggerScript, *mut V8DebuggerScript>::__Cr_new_2f63b();
+            let mut script = <shared_ptr<V8DebuggerScript>>::__Cr_new_2f63b();
             let _script = rt::guard(&raw mut script);
             {
                 rt::local!(no_gc, DisallowGarbageCollectionScope);
                 DisallowGarbageCollectionScope::ctor(no_gc);
                 let _no_gc = rt::guard(no_gc);
                 if !Self::getScriptById(this, scriptId, no_gc).is_null() {
-                    shared_ptr::<V8DebuggerScript, *mut V8DebuggerScript>::__Cr_op_assign_T_ad9e7(
+                    <shared_ptr<V8DebuggerScript>>::__Cr_op_assign_T_ad9e7(
                         &raw mut script,
                         *unordered_map_String16_4913::at_String16_ref(&raw mut (*this).m_scripts, scriptId),
                     );
@@ -1562,8 +1579,8 @@ impl V8DebuggerAgentImpl {
             }
             if !Self::enabled(this) {
                 {
-                    rt::temp!(t_6, string);
-                    string::ctor_0(
+                    rt::temp!(t_6, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(
                         t_6.p(),
                         c"Debugger domain disabled during setBreakpoint".as_ptr(),
                         rt::zeroed!(allocator<i8>),
@@ -1593,8 +1610,8 @@ impl V8DebuggerAgentImpl {
             let _location = rt::guard(&raw mut location);
             if !Self::enabled(this) {
                 {
-                    rt::temp!(t_7, string);
-                    string::ctor_0(
+                    rt::temp!(t_7, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(
                         t_7.p(),
                         c"Debugger domain disabled during setBreakpoint".as_ptr(),
                         rt::zeroed!(allocator<i8>),
@@ -1684,8 +1701,8 @@ impl V8DebuggerAgentImpl {
         let _breakpointId = rt::guard(breakpointId);
         if !Self::enabled(this) {
             {
-                rt::temp!(t_2, string);
-                string::ctor_0(t_2.p(), kDebuggerNotEnabled.p() as *const i8, rt::zeroed!(allocator<i8>));
+                rt::temp!(t_2, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_2.p(), kDebuggerNotEnabled.p() as *const i8, rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_2.live());
             }
             return;
@@ -1698,8 +1715,8 @@ impl V8DebuggerAgentImpl {
             unordered_map_String16_vector_i32::end(&raw mut (*this).m_breakpointIdToDebuggerBreakpointIds),
         ) {
             {
-                rt::temp!(t_3, string);
-                string::ctor_0(
+                rt::temp!(t_3, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
                     t_3.p(),
                     c"Breakpoint at specified location already exists.".as_ptr(),
                     rt::zeroed!(allocator<i8>),
@@ -1736,8 +1753,12 @@ impl V8DebuggerAgentImpl {
         }
         if !(*actualLocation).to_bool() {
             {
-                rt::temp!(t_8, string);
-                string::ctor_0(t_8.p(), c"Could not resolve breakpoint".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_8, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_8.p(),
+                    c"Could not resolve breakpoint".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 DispatchResponse::ServerError(ret, t_8.live());
             }
             return;
@@ -1755,8 +1776,8 @@ impl V8DebuggerAgentImpl {
     ) {
         if !Self::enabled(this) {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), kDebuggerNotEnabled.p() as *const i8, rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), kDebuggerNotEnabled.p() as *const i8, rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
@@ -1773,8 +1794,12 @@ impl V8DebuggerAgentImpl {
         }
         if !Value::IsFunction(Local::<Value>::op_arrow(&InjectedScript_ObjectScope::object(scope))) {
             {
-                rt::temp!(t_2, string);
-                string::ctor_0(t_2.p(), c"Could not find function with given id".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_2, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_2.p(),
+                    c"Could not find function with given id".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 DispatchResponse::ServerError(ret, t_2.live());
             }
             return;
@@ -1791,8 +1816,8 @@ impl V8DebuggerAgentImpl {
             unordered_map_String16_vector_i32::end(&raw mut (*this).m_breakpointIdToDebuggerBreakpointIds),
         ) {
             {
-                rt::temp!(t_3, string);
-                string::ctor_0(
+                rt::temp!(t_3, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
                     t_3.p(),
                     c"Breakpoint at specified location already exists.".as_ptr(),
                     rt::zeroed!(allocator<i8>),
@@ -1829,8 +1854,8 @@ impl V8DebuggerAgentImpl {
     ) {
         if !Self::enabled(this) {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), kDebuggerNotEnabled.p() as *const i8, rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), kDebuggerNotEnabled.p() as *const i8, rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
@@ -1847,8 +1872,8 @@ impl V8DebuggerAgentImpl {
         };
         if !DictionaryValue::get(breakpoints, breakpointId).is_null() {
             {
-                rt::temp!(t_3, string);
-                string::ctor_0(
+                rt::temp!(t_3, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
                     t_3.p(),
                     c"Instrumentation breakpoint is already enabled.".as_ptr(),
                     rt::zeroed!(allocator<i8>),
@@ -1865,8 +1890,8 @@ impl V8DebuggerAgentImpl {
     pub unsafe fn removeBreakpoint(ret: *mut DispatchResponse, this: *mut Self, breakpointId: *const String16) {
         if !Self::enabled(this) {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), kDebuggerNotEnabled.p() as *const i8, rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), kDebuggerNotEnabled.p() as *const i8, rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
@@ -1941,7 +1966,7 @@ impl V8DebuggerAgentImpl {
         );
         let mut begin_1 = unordered_map_String16_4913::begin(&raw mut (*this).m_scripts);
         let end_1 = unordered_map_String16_4913::end(&raw mut (*this).m_scripts);
-        while !__Cr_op_eq_T_T_95895::<String16, shared_ptr<V8DebuggerScript, *mut V8DebuggerScript>>(begin_1, end_1) {
+        while !__Cr_op_eq_T_T_95895::<String16, shared_ptr<V8DebuggerScript>>(begin_1, end_1) {
             let scriptIter = begin_1.op_deref() as *const pair_const_String16_041c;
             vector_String16::__Cr_push_back_String16_ref_5dfd9(&raw mut allScriptIds, &raw const (*scriptIter).first);
             __hash_map_iterator::<__hash_iterator_d951>::op_inc(&raw mut begin_1);
@@ -1953,14 +1978,14 @@ impl V8DebuggerAgentImpl {
             vector_String16::begin(&raw mut allScriptIds).__i_,
             vector_String16::end(&raw mut allScriptIds).__i_,
         ) {
-            let mut script = shared_ptr::<V8DebuggerScript, *mut V8DebuggerScript>::__Cr_new_2f63b();
+            let mut script = <shared_ptr<V8DebuggerScript>>::__Cr_new_2f63b();
             let _script = rt::guard(&raw mut script);
             {
                 rt::local!(no_gc, DisallowGarbageCollectionScope);
                 DisallowGarbageCollectionScope::ctor(no_gc);
                 let _no_gc = rt::guard(no_gc);
                 if !Self::getScriptById(this, scriptId, no_gc).is_null() {
-                    shared_ptr::<V8DebuggerScript, *mut V8DebuggerScript>::__Cr_op_assign_T_ad9e7(
+                    <shared_ptr<V8DebuggerScript>>::__Cr_op_assign_T_ad9e7(
                         &raw mut script,
                         *unordered_map_String16_4913::at_String16_ref(&raw mut (*this).m_scripts, scriptId),
                     );
@@ -1976,8 +2001,8 @@ impl V8DebuggerAgentImpl {
             }
             if !Self::enabled(this) {
                 {
-                    rt::temp!(t_4, string);
-                    string::ctor_0(
+                    rt::temp!(t_4, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(
                         t_4.p(),
                         c"Debugger domain disabled during removeBreakpoint".as_ptr(),
                         rt::zeroed!(allocator<i8>),
@@ -2046,8 +2071,8 @@ impl V8DebuggerAgentImpl {
             || crate::gen_::src::inspector::protocol::Debugger::Location::getColumnNumber(start.op_arrow(), 0) < 0
         {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
                     t_1.p(),
                     c"start.lineNumber and start.columnNumber should be >= 0".as_ptr(),
                     rt::zeroed!(allocator<i8>),
@@ -2071,8 +2096,8 @@ impl V8DebuggerAgentImpl {
                 String16::op_ne(t_2.live(), &raw const scriptId)
             } {
                 {
-                    rt::temp!(t_3, string);
-                    string::ctor_0(
+                    rt::temp!(t_3, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(
                         t_3.p(),
                         c"Locations should contain the same scriptId".as_ptr(),
                         rt::zeroed!(allocator<i8>),
@@ -2085,8 +2110,8 @@ impl V8DebuggerAgentImpl {
             let column = crate::gen_::src::inspector::protocol::Debugger::Location::getColumnNumber(end.op_arrow(), 0);
             if line < 0 || column < 0 {
                 {
-                    rt::temp!(t_4, string);
-                    string::ctor_0(
+                    rt::temp!(t_4, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(
                         t_4.p(),
                         c"end.lineNumber and end.columnNumber should be >= 0".as_ptr(),
                         rt::zeroed!(allocator<i8>),
@@ -2101,14 +2126,14 @@ impl V8DebuggerAgentImpl {
                 *v8End = *t_5;
             }
         }
-        let mut script = shared_ptr::<V8DebuggerScript, *mut V8DebuggerScript>::__Cr_new_2f63b();
+        let mut script = <shared_ptr<V8DebuggerScript>>::__Cr_new_2f63b();
         let _script = rt::guard(&raw mut script);
         {
             rt::local!(no_gc, DisallowGarbageCollectionScope);
             DisallowGarbageCollectionScope::ctor(no_gc);
             let _no_gc = rt::guard(no_gc);
             if !Self::getScriptById(this, &raw const scriptId, no_gc).is_null() {
-                shared_ptr::<V8DebuggerScript, *mut V8DebuggerScript>::__Cr_op_assign_T_ad9e7(
+                <shared_ptr<V8DebuggerScript>>::__Cr_op_assign_T_ad9e7(
                     &raw mut script,
                     *unordered_map_String16_4913::at_String16_ref(&raw mut (*this).m_scripts, &raw const scriptId),
                 );
@@ -2116,8 +2141,8 @@ impl V8DebuggerAgentImpl {
         }
         if !script.__Cr_to_bool_const_8afed() {
             {
-                rt::temp!(t_6, string);
-                string::ctor_0(t_6.p(), c"Script not found".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_6, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_6.p(), c"Script not found".as_ptr(), rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_6.live());
             }
             return;
@@ -2131,8 +2156,12 @@ impl V8DebuggerAgentImpl {
             let _inspected = rt::guard(&raw mut inspected);
             if !inspected.__Cr_to_bool_const_8afed() {
                 {
-                    rt::temp!(t_7, string);
-                    string::ctor_0(t_7.p(), c"Cannot retrive script context".as_ptr(), rt::zeroed!(allocator<i8>));
+                    rt::temp!(t_7, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(
+                        t_7.p(),
+                        c"Cannot retrive script context".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     DispatchResponse::ServerError(ret, t_7.live());
                 }
                 return;
@@ -2216,21 +2245,21 @@ impl V8DebuggerAgentImpl {
         let _location = rt::guard(&raw mut location);
         if !Self::enabled(this) {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), kDebuggerNotEnabled.p() as *const i8, rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), kDebuggerNotEnabled.p() as *const i8, rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
         }
         if !Self::isPaused(this) {
             {
-                rt::temp!(t_2, string);
-                string::ctor_0(t_2.p(), kDebuggerNotPaused.p() as *const i8, rt::zeroed!(allocator<i8>));
+                rt::temp!(t_2, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_2.p(), kDebuggerNotPaused.p() as *const i8, rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_2.live());
             }
             return;
         }
-        let mut script = shared_ptr::<V8DebuggerScript, *mut V8DebuggerScript>::__Cr_new_2f63b();
+        let mut script = <shared_ptr<V8DebuggerScript>>::__Cr_new_2f63b();
         let _script = rt::guard(&raw mut script);
         {
             rt::local!(no_gc, DisallowGarbageCollectionScope);
@@ -2247,7 +2276,7 @@ impl V8DebuggerAgentImpl {
                         t_4.p(),
                         location.op_arrow(),
                     );
-                    shared_ptr::<V8DebuggerScript, *mut V8DebuggerScript>::__Cr_op_assign_T_ad9e7(
+                    <shared_ptr<V8DebuggerScript>>::__Cr_op_assign_T_ad9e7(
                         &raw mut script,
                         *unordered_map_String16_4913::at_String16_ref(&raw mut (*this).m_scripts, t_4.live()),
                     );
@@ -2256,8 +2285,12 @@ impl V8DebuggerAgentImpl {
         }
         if !script.__Cr_to_bool_const_8afed() {
             {
-                rt::temp!(t_5, string);
-                string::ctor_0(t_5.p(), c"Cannot continue to specified location".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_5, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_5.p(),
+                    c"Cannot continue to specified location".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 DispatchResponse::ServerError(ret, t_5.live());
             }
             return;
@@ -2267,8 +2300,12 @@ impl V8DebuggerAgentImpl {
         let _inspected = rt::guard(&raw mut inspected);
         if !inspected.__Cr_to_bool_const_8afed() {
             {
-                rt::temp!(t_6, string);
-                string::ctor_0(t_6.p(), c"Cannot continue to specified location".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_6, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_6.p(),
+                    c"Cannot continue to specified location".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 DispatchResponse::ServerError(ret, t_6.live());
             }
             return;
@@ -2320,8 +2357,8 @@ impl V8DebuggerAgentImpl {
         };
         if !isOk {
             {
-                rt::temp!(t_2, string);
-                string::ctor_0(t_2.p(), c"Invalid stack trace id".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_2, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_2.p(), c"Invalid stack trace id".as_ptr(), rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_2.live());
             }
             return;
@@ -2343,8 +2380,8 @@ impl V8DebuggerAgentImpl {
         };
         if !V8DebuggerId::isValid(&raw const debuggerId) {
             {
-                rt::temp!(t_6, string);
-                string::ctor_0(t_6.p(), c"Invalid stack trace id".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_6, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_6.p(), c"Invalid stack trace id".as_ptr(), rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_6.live());
             }
             return;
@@ -2357,8 +2394,8 @@ impl V8DebuggerAgentImpl {
         );
         if V8StackTraceId::IsInvalid(v8StackTraceId) {
             {
-                rt::temp!(t_7, string);
-                string::ctor_0(t_7.p(), c"Invalid stack trace id".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_7, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_7.p(), c"Invalid stack trace id".as_ptr(), rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_7.live());
             }
             return;
@@ -2371,8 +2408,12 @@ impl V8DebuggerAgentImpl {
         let _stack = rt::guard(&raw mut stack);
         if !stack.__Cr_to_bool_const_8afed() {
             {
-                rt::temp!(t_8, string);
-                string::ctor_0(t_8.p(), c"Stack trace with given id is not found".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_8, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_8.p(),
+                    c"Stack trace with given id is not found".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 DispatchResponse::ServerError(ret, t_8.live());
             }
             return;
@@ -2395,14 +2436,14 @@ impl V8DebuggerAgentImpl {
         start: *const Location,
         end: *const Location,
     ) -> bool {
-        let mut script = shared_ptr::<V8DebuggerScript, *mut V8DebuggerScript>::__Cr_new_2f63b();
+        let mut script = <shared_ptr<V8DebuggerScript>>::__Cr_new_2f63b();
         let _script = rt::guard(&raw mut script);
         {
             rt::local!(no_gc, DisallowGarbageCollectionScope);
             DisallowGarbageCollectionScope::ctor(no_gc);
             let _no_gc = rt::guard(no_gc);
             if !Self::getScriptById(this, scriptId, no_gc).is_null() {
-                shared_ptr::<V8DebuggerScript, *mut V8DebuggerScript>::__Cr_op_assign_T_ad9e7(
+                <shared_ptr<V8DebuggerScript>>::__Cr_op_assign_T_ad9e7(
                     &raw mut script,
                     *unordered_map_String16_4913::at_String16_ref(&raw mut (*this).m_scripts, scriptId),
                 );
@@ -2516,14 +2557,14 @@ impl V8DebuggerAgentImpl {
         columnNumber: i32,
     ) -> unique_ptr_Location {
         let _handles = rt::scoped(HandleScope::new((*this).m_isolate));
-        let mut script = shared_ptr::<V8DebuggerScript, *mut V8DebuggerScript>::__Cr_new_2f63b();
+        let mut script = <shared_ptr<V8DebuggerScript>>::__Cr_new_2f63b();
         let _script = rt::guard(&raw mut script);
         {
             rt::local!(no_gc, DisallowGarbageCollectionScope);
             DisallowGarbageCollectionScope::ctor(no_gc);
             let _no_gc = rt::guard(no_gc);
             if !Self::getScriptById(this, scriptId, no_gc).is_null() {
-                shared_ptr::<V8DebuggerScript, *mut V8DebuggerScript>::__Cr_op_assign_T_ad9e7(
+                <shared_ptr<V8DebuggerScript>>::__Cr_op_assign_T_ad9e7(
                     &raw mut script,
                     *unordered_map_String16_4913::at_String16_ref(&raw mut (*this).m_scripts, scriptId),
                 );
@@ -2614,14 +2655,14 @@ impl V8DebuggerAgentImpl {
         results: *mut unique_ptr_vector_unique_ptr_SearchMatch,
     ) {
         let _handles = rt::scoped(HandleScope::new((*this).m_isolate));
-        let mut script = shared_ptr::<V8DebuggerScript, *mut V8DebuggerScript>::__Cr_new_2f63b();
+        let mut script = <shared_ptr<V8DebuggerScript>>::__Cr_new_2f63b();
         let _script = rt::guard(&raw mut script);
         {
             rt::local!(no_gc, DisallowGarbageCollectionScope);
             DisallowGarbageCollectionScope::ctor(no_gc);
             let _no_gc = rt::guard(no_gc);
             if !Self::getScriptById(this, scriptId, no_gc).is_null() {
-                shared_ptr::<V8DebuggerScript, *mut V8DebuggerScript>::__Cr_op_assign_T_ad9e7(
+                <shared_ptr<V8DebuggerScript>>::__Cr_op_assign_T_ad9e7(
                     &raw mut script,
                     *unordered_map_String16_4913::at_String16_ref(&raw mut (*this).m_scripts, scriptId),
                 );
@@ -2629,8 +2670,8 @@ impl V8DebuggerAgentImpl {
         }
         if !script.__Cr_to_bool_const_8afed() {
             {
-                rt::temp!(t_2, string);
-                rt::temp!(t_1, string);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_1, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(t_1.p(), c"No script for id: ".as_ptr(), {
                     String16::utf8(t_2.p(), scriptId);
                     t_2.live()
@@ -2683,15 +2724,15 @@ impl V8DebuggerAgentImpl {
     ) {
         if !Self::enabled(this) {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), kDebuggerNotEnabled.p() as *const i8, rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), kDebuggerNotEnabled.p() as *const i8, rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
         }
         {
-            rt::temp!(t_2, string);
-            string::ctor_0(
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(
                 t_2.p(),
                 c"setScriptSource functionality no longer available".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -2711,16 +2752,16 @@ impl V8DebuggerAgentImpl {
     ) {
         if !Self::isPaused(this) {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), kDebuggerNotPaused.p() as *const i8, rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), kDebuggerNotPaused.p() as *const i8, rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
         }
         if !__optional_storage_base_String16::__Cr_has_value_const_c7ad7(&raw const (*mode).base.base.base.base.base) {
             {
-                rt::temp!(t_2, string);
-                string::ctor_0(
+                rt::temp!(t_2, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
                     t_2.p(),
                     c"Restarting frame without 'mode' not supported".as_ptr(),
                     rt::zeroed!(allocator<i8>),
@@ -2737,8 +2778,12 @@ impl V8DebuggerAgentImpl {
             })
         } {
             {
-                rt::temp!(t_4, string);
-                string::ctor_0(t_4.p(), c"'StepInto' is the only valid mode".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_4, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_4.p(),
+                    c"'StepInto' is the only valid mode".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 DispatchResponse::InvalidParams(ret, t_4.live());
             }
             return;
@@ -2760,8 +2805,8 @@ impl V8DebuggerAgentImpl {
             callFrameOrdinal,
         ) {
             {
-                rt::temp!(t_5, string);
-                string::ctor_0(t_5.p(), c"Restarting frame failed".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_5, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_5.p(), c"Restarting frame failed".as_ptr(), rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_5.live());
             }
             return;
@@ -2793,20 +2838,20 @@ impl V8DebuggerAgentImpl {
     ) {
         if !Self::enabled(this) {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), kDebuggerNotEnabled.p() as *const i8, rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), kDebuggerNotEnabled.p() as *const i8, rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
         }
-        let mut script = shared_ptr::<V8DebuggerScript, *mut V8DebuggerScript>::__Cr_new_2f63b();
+        let mut script = <shared_ptr<V8DebuggerScript>>::__Cr_new_2f63b();
         let _script = rt::guard(&raw mut script);
         {
             rt::local!(no_gc, DisallowGarbageCollectionScope);
             DisallowGarbageCollectionScope::ctor(no_gc);
             let _no_gc = rt::guard(no_gc);
             if !Self::getScriptById(this, scriptId, no_gc).is_null() {
-                shared_ptr::<V8DebuggerScript, *mut V8DebuggerScript>::__Cr_op_assign_T_ad9e7(
+                <shared_ptr<V8DebuggerScript>>::__Cr_op_assign_T_ad9e7(
                     &raw mut script,
                     *unordered_map_String16_4913::at_String16_ref(&raw mut (*this).m_scripts, scriptId),
                 );
@@ -2843,8 +2888,8 @@ impl V8DebuggerAgentImpl {
                 return;
             }
             {
-                rt::temp!(t_3, string);
-                rt::temp!(t_2, string);
+                rt::temp!(t_3, basic_string<i8>);
+                rt::temp!(t_2, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(t_2.p(), c"No script for id: ".as_ptr(), {
                     String16::utf8(t_3.p(), scriptId);
                     t_3.live()
@@ -2867,8 +2912,8 @@ impl V8DebuggerAgentImpl {
         } {
             if vector_JsType::empty(&raw const bytecode_bytes) {
                 {
-                    rt::temp!(t_6, string);
-                    string::ctor_0(
+                    rt::temp!(t_6, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(
                         t_6.p(),
                         kWasmBytecodeExceedsTransferLimit.p() as *const i8,
                         rt::zeroed!(allocator<i8>),
@@ -3062,20 +3107,20 @@ impl V8DebuggerAgentImpl {
     ) {
         if !Self::enabled(this) {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), kDebuggerNotEnabled.p() as *const i8, rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), kDebuggerNotEnabled.p() as *const i8, rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
         }
-        let mut script = shared_ptr::<V8DebuggerScript, *mut V8DebuggerScript>::__Cr_new_2f63b();
+        let mut script = <shared_ptr<V8DebuggerScript>>::__Cr_new_2f63b();
         let _script = rt::guard(&raw mut script);
         {
             rt::local!(no_gc, DisallowGarbageCollectionScope);
             DisallowGarbageCollectionScope::ctor(no_gc);
             let _no_gc = rt::guard(no_gc);
             if !Self::getScriptById(this, in_scriptId, no_gc).is_null() {
-                shared_ptr::<V8DebuggerScript, *mut V8DebuggerScript>::__Cr_op_assign_T_ad9e7(
+                <shared_ptr<V8DebuggerScript>>::__Cr_op_assign_T_ad9e7(
                     &raw mut script,
                     *unordered_map_String16_4913::at_String16_ref(&raw mut (*this).m_scripts, in_scriptId),
                 );
@@ -3088,9 +3133,9 @@ impl V8DebuggerAgentImpl {
         if script.__Cr_to_bool_const_8afed() {
             if V8DebuggerScript::getLanguage(script.op_arrow()) != v8_debugger_script_language::WebAssembly {
                 {
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_2, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         t_2.p(),
                         {
@@ -3128,8 +3173,8 @@ impl V8DebuggerAgentImpl {
                 ),
             ) {
                 {
-                    rt::temp!(t_6, string);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_6, basic_string<i8>);
+                    rt::temp!(t_5, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_3740(t_5.p(), c"No script for id: ".as_ptr(), {
                         String16::utf8(t_6.p(), in_scriptId);
                         t_6.live()
@@ -3207,8 +3252,8 @@ impl V8DebuggerAgentImpl {
     ) {
         if !Self::enabled(this) {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), kDebuggerNotEnabled.p() as *const i8, rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), kDebuggerNotEnabled.p() as *const i8, rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
@@ -3219,8 +3264,8 @@ impl V8DebuggerAgentImpl {
             map_String16_0b86::end::<__tree_node_b6a4>(&raw mut (*this).m_wasmDisassemblies),
         ) {
             {
-                rt::temp!(t_3, string);
-                rt::temp!(t_2, string);
+                rt::temp!(t_3, basic_string<i8>);
+                rt::temp!(t_2, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(t_2.p(), c"No chunks available for stream ".as_ptr(), {
                     String16::utf8(t_3.p(), in_streamId);
                     t_3.live()
@@ -3278,20 +3323,20 @@ impl V8DebuggerAgentImpl {
     ) {
         if !Self::enabled(this) {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), kDebuggerNotEnabled.p() as *const i8, rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), kDebuggerNotEnabled.p() as *const i8, rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
         }
-        let mut script = shared_ptr::<V8DebuggerScript, *mut V8DebuggerScript>::__Cr_new_2f63b();
+        let mut script = <shared_ptr<V8DebuggerScript>>::__Cr_new_2f63b();
         let _script = rt::guard(&raw mut script);
         {
             rt::local!(no_gc, DisallowGarbageCollectionScope);
             DisallowGarbageCollectionScope::ctor(no_gc);
             let _no_gc = rt::guard(no_gc);
             if !Self::getScriptById(this, scriptId, no_gc).is_null() {
-                shared_ptr::<V8DebuggerScript, *mut V8DebuggerScript>::__Cr_op_assign_T_ad9e7(
+                <shared_ptr<V8DebuggerScript>>::__Cr_op_assign_T_ad9e7(
                     &raw mut script,
                     *unordered_map_String16_4913::at_String16_ref(&raw mut (*this).m_scripts, scriptId),
                 );
@@ -3299,8 +3344,8 @@ impl V8DebuggerAgentImpl {
         }
         if !script.__Cr_to_bool_const_8afed() {
             {
-                rt::temp!(t_3, string);
-                rt::temp!(t_2, string);
+                rt::temp!(t_3, basic_string<i8>);
+                rt::temp!(t_2, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(t_2.p(), c"No script for id: ".as_ptr(), {
                     String16::utf8(t_3.p(), scriptId);
                     t_3.live()
@@ -3317,9 +3362,9 @@ impl V8DebuggerAgentImpl {
             !Maybe::<vector_JsType>::MoveTo_vector_u8_ptr(t_4.live(), &raw mut bytes)
         } {
             {
-                rt::temp!(t_7, string);
-                rt::temp!(t_6, string);
-                rt::temp!(t_5, string);
+                rt::temp!(t_7, basic_string<i8>);
+                rt::temp!(t_6, basic_string<i8>);
+                rt::temp!(t_5, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     t_5.p(),
                     {
@@ -3337,8 +3382,12 @@ impl V8DebuggerAgentImpl {
         }
         if vector_JsType::empty(&raw const bytes) {
             {
-                rt::temp!(t_8, string);
-                string::ctor_0(t_8.p(), kWasmBytecodeExceedsTransferLimit.p() as *const i8, rt::zeroed!(allocator<i8>));
+                rt::temp!(t_8, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_8.p(),
+                    kWasmBytecodeExceedsTransferLimit.p() as *const i8,
+                    rt::zeroed!(allocator<i8>),
+                );
                 DispatchResponse::ServerError(ret, t_8.live());
             }
             return;
@@ -3412,8 +3461,8 @@ impl V8DebuggerAgentImpl {
     pub unsafe fn pause(ret: *mut DispatchResponse, this: *mut Self) {
         if !Self::enabled(this) {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), kDebuggerNotEnabled.p() as *const i8, rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), kDebuggerNotEnabled.p() as *const i8, rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
@@ -3454,8 +3503,8 @@ impl V8DebuggerAgentImpl {
     pub unsafe fn resume(ret: *mut DispatchResponse, this: *mut Self, terminateOnResume: __Cr_optional_15d95<bool>) {
         if !Self::isPaused(this) {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), kDebuggerNotPaused.p() as *const i8, rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), kDebuggerNotPaused.p() as *const i8, rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
@@ -3464,8 +3513,8 @@ impl V8DebuggerAgentImpl {
             && V8InspectorSessionImpl::clientTrustLevel((*this).m_session) != V8Inspector::kFullyTrusted
         {
             {
-                rt::temp!(t_2, string);
-                string::ctor_0(
+                rt::temp!(t_2, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
                     t_2.p(),
                     c"`terminateOnResume` is not allowed for untrusted clients".as_ptr(),
                     rt::zeroed!(allocator<i8>),
@@ -3501,8 +3550,8 @@ impl V8DebuggerAgentImpl {
         let _inEnterRanges = rt::guard(&raw mut inEnterRanges);
         if !Self::isPaused(this) {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), kDebuggerNotPaused.p() as *const i8, rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), kDebuggerNotPaused.p() as *const i8, rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
@@ -3561,8 +3610,8 @@ impl V8DebuggerAgentImpl {
         let _inSkipList = rt::guard(&raw mut inSkipList);
         if !Self::isPaused(this) {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), kDebuggerNotPaused.p() as *const i8, rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), kDebuggerNotPaused.p() as *const i8, rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
@@ -3596,8 +3645,8 @@ impl V8DebuggerAgentImpl {
     pub unsafe fn stepOut(ret: *mut DispatchResponse, this: *mut Self) {
         if !Self::isPaused(this) {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), kDebuggerNotPaused.p() as *const i8, rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), kDebuggerNotPaused.p() as *const i8, rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
@@ -3628,8 +3677,8 @@ impl V8DebuggerAgentImpl {
     pub unsafe fn setPauseOnExceptions(ret: *mut DispatchResponse, this: *mut Self, stringPauseState: *const String16) {
         if !Self::enabled(this) {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), kDebuggerNotEnabled.p() as *const i8, rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), kDebuggerNotEnabled.p() as *const i8, rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
@@ -3660,8 +3709,8 @@ impl V8DebuggerAgentImpl {
             BreakOnUncaughtException
         } else {
             {
-                rt::temp!(t_7, string);
-                rt::temp!(t_6, string);
+                rt::temp!(t_7, basic_string<i8>);
+                rt::temp!(t_6, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(t_6.p(), c"Unknown pause on exceptions mode: ".as_ptr(), {
                     String16::utf8(t_7.p(), stringPauseState);
                     t_7.live()
@@ -3709,8 +3758,8 @@ impl V8DebuggerAgentImpl {
     ) {
         if !Self::isPaused(this) {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), kDebuggerNotPaused.p() as *const i8, rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), kDebuggerNotPaused.p() as *const i8, rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
@@ -3729,8 +3778,12 @@ impl V8DebuggerAgentImpl {
             InjectedScript_Scope::installCommandLineAPI(scope as *mut InjectedScript_Scope);
             if TryCatch::HasCaught(InjectedScript_Scope::tryCatch(scope as *const InjectedScript_Scope)) {
                 {
-                    rt::temp!(t_2, string);
-                    string::ctor_0(t_2.p(), c"Failed to install command line API".as_ptr(), rt::zeroed!(allocator<i8>));
+                    rt::temp!(t_2, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(
+                        t_2.p(),
+                        c"Failed to install command line API".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     DispatchResponse::ServerError(ret, t_2.live());
                 }
                 return;
@@ -3745,8 +3798,8 @@ impl V8DebuggerAgentImpl {
         let this_3 = it.op_arrow() as *const StackTraceIterator;
         if DebugStackTraceIterator::Done(this_3 as *const DebugStackTraceIterator) {
             {
-                rt::temp!(t_4, string);
-                string::ctor_0(
+                rt::temp!(t_4, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
                     t_4.p(),
                     c"Could not find call frame with given id".as_ptr(),
                     rt::zeroed!(allocator<i8>),
@@ -3775,8 +3828,8 @@ impl V8DebuggerAgentImpl {
                 ((**(this_8 as *const *const ScopeIterator_vtable)).Done)(this_8)
             } {
                 {
-                    rt::temp!(t_9, string);
-                    string::ctor_0(
+                    rt::temp!(t_9, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(
                         t_9.p(),
                         c"Could not find scope with given number".as_ptr(),
                         rt::zeroed!(allocator<i8>),
@@ -3898,16 +3951,16 @@ impl V8DebuggerAgentImpl {
         let _newValueArgument = rt::guard(&raw mut newValueArgument);
         if !Self::enabled(this) {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), kDebuggerNotEnabled.p() as *const i8, rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), kDebuggerNotEnabled.p() as *const i8, rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
         }
         if !Self::isPaused(this) {
             {
-                rt::temp!(t_2, string);
-                string::ctor_0(t_2.p(), kDebuggerNotPaused.p() as *const i8, rt::zeroed!(allocator<i8>));
+                rt::temp!(t_2, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_2.p(), kDebuggerNotPaused.p() as *const i8, rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_2.live());
             }
             return;
@@ -3943,8 +3996,8 @@ impl V8DebuggerAgentImpl {
         let this_4 = it.op_arrow() as *const StackTraceIterator;
         if DebugStackTraceIterator::Done(this_4 as *const DebugStackTraceIterator) {
             {
-                rt::temp!(t_5, string);
-                string::ctor_0(
+                rt::temp!(t_5, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
                     t_5.p(),
                     c"Could not find call frame with given id".as_ptr(),
                     rt::zeroed!(allocator<i8>),
@@ -3971,8 +4024,8 @@ impl V8DebuggerAgentImpl {
             ((**(this_9 as *const *const ScopeIterator_vtable)).Done)(this_9)
         } {
             {
-                rt::temp!(t_10, string);
-                string::ctor_0(
+                rt::temp!(t_10, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
                     t_10.p(),
                     c"Could not find scope with given number".as_ptr(),
                     rt::zeroed!(allocator<i8>),
@@ -4002,16 +4055,16 @@ impl V8DebuggerAgentImpl {
         let _protocolNewValue = rt::guard(&raw mut protocolNewValue);
         if !Self::enabled(this) {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), kDebuggerNotEnabled.p() as *const i8, rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), kDebuggerNotEnabled.p() as *const i8, rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
         }
         if !Self::isPaused(this) {
             {
-                rt::temp!(t_2, string);
-                string::ctor_0(t_2.p(), kDebuggerNotPaused.p() as *const i8, rt::zeroed!(allocator<i8>));
+                rt::temp!(t_2, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_2.p(), kDebuggerNotPaused.p() as *const i8, rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_2.live());
             }
             return;
@@ -4022,8 +4075,12 @@ impl V8DebuggerAgentImpl {
         let this_3 = iterator.op_arrow() as *const StackTraceIterator;
         if DebugStackTraceIterator::Done(this_3 as *const DebugStackTraceIterator) {
             {
-                rt::temp!(t_4, string);
-                string::ctor_0(t_4.p(), c"Could not find top call frame".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_4, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_4.p(),
+                    c"Could not find top call frame".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 DispatchResponse::ServerError(ret, t_4.live());
             }
             return;
@@ -4031,8 +4088,8 @@ impl V8DebuggerAgentImpl {
         let this_5 = iterator.op_arrow() as *const StackTraceIterator;
         if DebugStackTraceIterator::GetReturnValue(this_5 as *const DebugStackTraceIterator).base.base.IsEmpty() {
             {
-                rt::temp!(t_6, string);
-                string::ctor_0(
+                rt::temp!(t_6, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
                     t_6.p(),
                     c"Could not update return value at non-return position".as_ptr(),
                     rt::zeroed!(allocator<i8>),
@@ -4077,8 +4134,8 @@ impl V8DebuggerAgentImpl {
         if !Self::enabled(this) && !V8RuntimeAgentImpl::enabled(V8InspectorSessionImpl::runtimeAgent((*this).m_session))
         {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), kDebuggerNotEnabled.p() as *const i8, rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), kDebuggerNotEnabled.p() as *const i8, rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
@@ -4198,8 +4255,8 @@ impl V8DebuggerAgentImpl {
         let _regex = rt::guard(&raw mut regex);
         if !V8Regex::isValid(regex.op_arrow()) {
             {
-                rt::temp!(t_3, string);
-                rt::temp!(t_2, string);
+                rt::temp!(t_3, basic_string<i8>);
+                rt::temp!(t_2, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(t_2.p(), c"Pattern parser error: ".as_ptr(), {
                     String16::utf8(t_3.p(), V8Regex::errorMessage(regex.op_arrow()));
                     t_3.live()
@@ -4215,7 +4272,7 @@ impl V8DebuggerAgentImpl {
     pub unsafe fn resetBlackboxedStateCache(this: *mut Self) {
         let mut begin_1 = unordered_map_String16_4913::begin(&raw mut (*this).m_scripts);
         let end_1 = unordered_map_String16_4913::end(&raw mut (*this).m_scripts);
-        while !__Cr_op_eq_T_T_95895::<String16, shared_ptr<V8DebuggerScript, *mut V8DebuggerScript>>(begin_1, end_1) {
+        while !__Cr_op_eq_T_T_95895::<String16, shared_ptr<V8DebuggerScript>>(begin_1, end_1) {
             let it = begin_1.op_deref() as *const pair_const_String16_041c;
             V8DebuggerScript::resetBlackboxedStateCache((*it).second.op_arrow());
             __hash_map_iterator::<__hash_iterator_d951>::op_inc(&raw mut begin_1);
@@ -4229,14 +4286,14 @@ impl V8DebuggerAgentImpl {
         mut inPositions: unique_ptr_vector_unique_ptr_ScriptPosition,
     ) {
         let _inPositions = rt::guard(&raw mut inPositions);
-        let mut script = shared_ptr::<V8DebuggerScript, *mut V8DebuggerScript>::__Cr_new_2f63b();
+        let mut script = <shared_ptr<V8DebuggerScript>>::__Cr_new_2f63b();
         let _script = rt::guard(&raw mut script);
         {
             rt::local!(no_gc, DisallowGarbageCollectionScope);
             DisallowGarbageCollectionScope::ctor(no_gc);
             let _no_gc = rt::guard(no_gc);
             if !Self::getScriptById(this, scriptId, no_gc).is_null() {
-                shared_ptr::<V8DebuggerScript, *mut V8DebuggerScript>::__Cr_op_assign_T_ad9e7(
+                <shared_ptr<V8DebuggerScript>>::__Cr_op_assign_T_ad9e7(
                     &raw mut script,
                     *unordered_map_String16_4913::at_String16_ref(&raw mut (*this).m_scripts, scriptId),
                 );
@@ -4244,8 +4301,8 @@ impl V8DebuggerAgentImpl {
         }
         if !script.__Cr_to_bool_const_8afed() {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"No script with passed id.".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), c"No script with passed id.".as_ptr(), rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
@@ -4324,9 +4381,9 @@ impl V8DebuggerAgentImpl {
             {
                 let this_2 = iterator.op_arrow() as *const StackTraceIterator;
                 let contextId: i32 = DebugStackTraceIterator::GetContextId(this_2 as *const DebugStackTraceIterator);
-                let mut injectedScript = shared_ptr::<InjectedScript, *mut InjectedScript>::__Cr_new_2f63b();
+                let mut injectedScript = <shared_ptr<InjectedScript>>::__Cr_new_2f63b();
                 let _injectedScript = rt::guard(&raw mut injectedScript);
-                let mut inspectedContext = shared_ptr::<InspectedContext, *mut InspectedContext>::__Cr_new_2f63b();
+                let mut inspectedContext = <shared_ptr<InspectedContext>>::__Cr_new_2f63b();
                 let _inspectedContext = rt::guard(&raw mut inspectedContext);
                 if contextId != 0 {
                     {
@@ -4804,7 +4861,7 @@ impl V8DebuggerAgentImpl {
                 __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(V8DebuggerScript::codeOffset(script.op_arrow()));
             getDebugSymbols(script.op_deref(), &raw mut debugSymbols);
         }
-        shared_ptr::<V8DebuggerScript, *mut V8DebuggerScript>::op_assign_V8DebuggerScript_c62d(
+        <shared_ptr<V8DebuggerScript>>::op_assign_V8DebuggerScript_c62d(
             unordered_map_String16_4913::__Cr_op_index_String16_ref_e2d8a(&raw mut (*this).m_scripts, scriptId),
             &raw mut script,
         );
@@ -5142,7 +5199,7 @@ impl V8DebuggerAgentImpl {
                 let script = unordered_map_String16_4913::__Cr_op_index_String16_ref_e2d8a(
                     &raw mut (*this).m_scripts,
                     &raw const scriptId,
-                ) as *const shared_ptr<V8DebuggerScript, *mut V8DebuggerScript>;
+                ) as *const shared_ptr<V8DebuggerScript>;
                 unique_ptr_DictionaryValue::op_assign_unique_ptr_DictionaryValue_ref(
                     &raw mut breakAuxData,
                     &mut rt::scoped(DictionaryValue::create()).0,
@@ -5235,9 +5292,9 @@ impl V8DebuggerAgentImpl {
                 vector_b469::push_back_pair_String16_5977_ref(&raw mut hitReasons, t_4.live());
             }
         } else if breakReasons.base_contains_T_const_4261d(break_reason::kException) {
-            let mut injectedScript = shared_ptr::<InjectedScript, *mut InjectedScript>::__Cr_new_2f63b();
+            let mut injectedScript = <shared_ptr<InjectedScript>>::__Cr_new_2f63b();
             let _injectedScript = rt::guard(&raw mut injectedScript);
-            let mut inspectedContext = shared_ptr::<InspectedContext, *mut InspectedContext>::__Cr_new_2f63b();
+            let mut inspectedContext = <shared_ptr<InspectedContext>>::__Cr_new_2f63b();
             let _inspectedContext = rt::guard(&raw mut inspectedContext);
             {
                 rt::temp!(t_7, DispatchResponse);
@@ -5681,7 +5738,7 @@ impl V8DebuggerAgentImpl {
         p2: *const DisallowGarbageCollectionScope,
     ) -> *mut V8DebuggerScript {
         let it = unordered_map_String16_4913::find_String16_ref(&raw mut (*this).m_scripts, scriptId);
-        if __Cr_op_eq_T_T_95895::<String16, shared_ptr<V8DebuggerScript, *mut V8DebuggerScript>>(
+        if __Cr_op_eq_T_T_95895::<String16, shared_ptr<V8DebuggerScript>>(
             it,
             unordered_map_String16_4913::end(&raw mut (*this).m_scripts),
         ) {
@@ -5710,13 +5767,17 @@ impl V8DebuggerAgentImpl {
             LocationRange::getScriptId(&raw mut scriptId, (*range).op_arrow());
             let _scriptId = rt::guard(&raw mut scriptId);
             let it = unordered_map_String16_4913::find_String16_ref(&raw mut (*this).m_scripts, &raw const scriptId);
-            if __Cr_op_eq_T_T_95895::<String16, shared_ptr<V8DebuggerScript, *mut V8DebuggerScript>>(
+            if __Cr_op_eq_T_T_95895::<String16, shared_ptr<V8DebuggerScript>>(
                 it,
                 unordered_map_String16_4913::end(&raw mut (*this).m_scripts),
             ) {
                 {
-                    rt::temp!(t_1, string);
-                    string::ctor_0(t_1.p(), c"No script with passed id.".as_ptr(), rt::zeroed!(allocator<i8>));
+                    rt::temp!(t_1, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(
+                        t_1.p(),
+                        c"No script with passed id.".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     DispatchResponse::ServerError(ret, t_1.live());
                 }
                 return;

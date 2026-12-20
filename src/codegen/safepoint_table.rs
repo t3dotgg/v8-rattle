@@ -24,14 +24,16 @@ use crate::src::base::memory::{Memory, base_WriteUnalignedValue_usize_T_53_e5471
 use crate::src::base::unique_array::{UniqueArray, base_UniqueCopyOf_T_189_36b79};
 use crate::src::base::vector::base_Vector_d161b;
 use crate::src::codegen::assembler::AssemblerBase;
-use crate::src::codegen::safepoint_table_base::{SafepointEntryBase, SafepointTableBuilderBase};
+use crate::src::codegen::safepoint_table_base::{
+    SafepointEntryBase, SafepointTableBuilderBase, kSafepointTableStackSlotsOffset,
+};
 use crate::src::codegen::x64::assembler_x64::Assembler;
-use crate::src::common::globals::{kBitsPerByte, kMaxUInt32, kSystemPointerSize, kUInt32Size};
+use crate::src::common::globals::{kBitsPerByte, kIntSize, kMaxUInt32, kSystemPointerSize, kUInt32Size};
 use crate::src::copies::base::bits::CountLeadingZeros_usize_64;
 use crate::src::execution::isolate::Isolate;
 use crate::src::objects::code::{Code, GcSafeCode};
 use crate::src::objects::instruction_stream::InstructionStream;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::utils::bit_vector::{BitVector, BitVector_IteratorBase, BitVector_ReverseIterator, GrowableBitVector};
 use crate::src::wasm::wasm_code_manager::WasmCode;
 use crate::src::zone::zone::Zone;
@@ -53,7 +55,7 @@ impl SafepointTable {
         this: *mut Self,
         isolate: *mut Isolate,
         pc: usize,
-        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        code: internal_Tagged_c3d49<Code>,
     ) {
         Self::ctor_usize(
             this,
@@ -66,7 +68,7 @@ impl SafepointTable {
         this: *mut Self,
         isolate: *mut Isolate,
         pc: usize,
-        code: internal_Tagged_c3d49<GcSafeCode, Tagged_HeapObject>,
+        code: internal_Tagged_c3d49<GcSafeCode>,
     ) {
         Self::ctor_usize(
             this,
@@ -236,7 +238,7 @@ impl EncodeSafepointEntry_Lambda {
 }
 
 /// Updates {ptr} as it consumes input.
-pub unsafe fn DecodeSafepointEntry_0(ptr: *mut *const u8, tagged_slots: *mut UniqueArray<u8, *mut u8>) {
+pub unsafe fn DecodeSafepointEntry_0(ptr: *mut *const u8, tagged_slots: *mut UniqueArray<u8>) {
     let first_byte = **ptr;
     if first_byte == 0 {
         *ptr = (*ptr).add(1);
@@ -261,13 +263,13 @@ pub unsafe fn DecodeSafepointEntry_0(ptr: *mut *const u8, tagged_slots: *mut Uni
     }
 }
 
-pub unsafe fn DecodeSafepointEntry_1(ptr: *mut *const u8, tagged_slots: *mut UniqueArray<u8, *mut u8>) {
+pub unsafe fn DecodeSafepointEntry_1(ptr: *mut *const u8, tagged_slots: *mut UniqueArray<u8>) {
     let first_byte = **ptr;
     if first_byte == 0 {
         *ptr = (*ptr).add(1);
         return;
     }
-    let mut cursor = UniqueArray::<u8, *mut u8>::data(tagged_slots);
+    let mut cursor = <UniqueArray<u8>>::data(tagged_slots);
     // Just skip the right number of bytes if actual decoding is not requested.
     // Full encoding.
     if (first_byte & 1) == 0 {
@@ -757,6 +759,9 @@ impl SafepointTableBuilder {
         let start_offset = AssemblerBase::pc_offset(assembler as *const AssemblerBase);
         SafepointTableBuilderBase::set_safepoint_table_offset(this as *mut SafepointTableBuilderBase, start_offset);
         // Emit the table header.
+        const { assert!(SafepointTable::kStackSlotsOffset == 0 * kIntSize) };
+        const { assert!(SafepointTable::kConfigOffset == 1 * kIntSize) };
+        const { assert!(SafepointTable::kHeaderSize == 2 * kIntSize) };
         Assembler::dd(assembler, stack_slot_count as u32);
         let config_offset = AssemblerBase::pc_offset(assembler as *const AssemblerBase);
         Assembler::dd(assembler, 0); // For "config", will be patched later.
@@ -936,7 +941,7 @@ pub unsafe fn CompareAndCreateXorPatch(
 pub struct SafepointEntry {
     pub base: SafepointEntryBase,
     pub tagged_register_indexes_: u32,
-    pub tagged_slots_: UniqueArray<u8, *mut u8>,
+    pub tagged_slots_: UniqueArray<u8>,
 }
 
 impl SafepointEntry {
@@ -945,14 +950,14 @@ impl SafepointEntry {
         Self {
             base: SafepointEntryBase::new(),
             tagged_register_indexes_: 0,
-            tagged_slots_: UniqueArray::<u8, *mut u8>::base_new_491a7(),
+            tagged_slots_: <UniqueArray<u8>>::base_new_491a7(),
         }
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         Self::ReleaseData(this);
-        UniqueArray::<u8, *mut u8>::base_dtor_4cf7b(&raw mut (*this).tagged_slots_);
+        <UniqueArray<u8>>::base_dtor_4cf7b(&raw mut (*this).tagged_slots_);
     }
 
     #[inline]
@@ -960,7 +965,7 @@ impl SafepointEntry {
 
     #[inline]
     pub unsafe fn tagged_slots(this: *const Self) -> base_Vector_d161b<u8> {
-        base_Vector_d161b::<u8>::base_new_T_59_166bb(UniqueArray::<u8, *mut u8>::base_as_span_const_05b4d(
+        base_Vector_d161b::<u8>::base_new_T_59_166bb(<UniqueArray<u8>>::base_as_span_const_05b4d(
             &raw const (*this).tagged_slots_,
         ))
     }
@@ -968,7 +973,7 @@ impl SafepointEntry {
     /// For clearing cache entries.
     #[inline]
     pub unsafe fn ReleaseData(this: *mut Self) {
-        &mut rt::scoped(UniqueArray::<u8, *mut u8>::base_ReleaseData_a075d(&raw mut (*this).tagged_slots_)).0
+        &mut rt::scoped(<UniqueArray<u8>>::base_ReleaseData_a075d(&raw mut (*this).tagged_slots_)).0
             as *mut unique_ptr_u8_array;
     }
 
@@ -976,12 +981,12 @@ impl SafepointEntry {
     pub unsafe fn CopyFrom(this: *mut Self, src: *const Self) {
         *(this as *mut SafepointEntryBase) = (*src).base;
         (*this).tagged_register_indexes_ = (*src).tagged_register_indexes_;
-        &mut rt::scoped(UniqueArray::<u8, *mut u8>::base_ReleaseData_a075d(&raw mut (*this).tagged_slots_)).0
+        &mut rt::scoped(<UniqueArray<u8>>::base_ReleaseData_a075d(&raw mut (*this).tagged_slots_)).0
             as *mut unique_ptr_u8_array;
         {
-            rt::temp!(t_1, UniqueArray<u8, *mut u8>);
+            rt::temp!(t_1, UniqueArray<u8>);
             base_UniqueCopyOf_T_189_36b79::<u8>(t_1.p(), Self::tagged_slots(src));
-            UniqueArray::<u8, *mut u8>::base_op_assign_T_85_a9415(&raw mut (*this).tagged_slots_, t_1.live());
+            <UniqueArray<u8>>::base_op_assign_T_85_a9415(&raw mut (*this).tagged_slots_, t_1.live());
         }
     }
 
@@ -989,16 +994,16 @@ impl SafepointEntry {
     pub unsafe fn ResetTaggedSlots(this: *mut Self, num_tagged_slots: u32) {
         let num_bytes =
             (num_tagged_slots.wrapping_add(kBitsPerByte as u32).wrapping_sub(1) / kBitsPerByte as u32) as usize;
-        if UniqueArray::<u8, *mut u8>::size(&raw const (*this).tagged_slots_) == 0 {
+        if <UniqueArray<u8>>::size(&raw const (*this).tagged_slots_) == 0 {
             {
-                rt::temp!(t_1, UniqueArray<u8, *mut u8>);
-                UniqueArray::<u8, *mut u8>::base_New_usize_ecb4d(t_1.p(), num_bytes);
-                UniqueArray::<u8, *mut u8>::base_op_assign_T_85_a9415(&raw mut (*this).tagged_slots_, t_1.live());
+                rt::temp!(t_1, UniqueArray<u8>);
+                <UniqueArray<u8>>::base_New_usize_ecb4d(t_1.p(), num_bytes);
+                <UniqueArray<u8>>::base_op_assign_T_85_a9415(&raw mut (*this).tagged_slots_, t_1.live());
             }
         } else {
             fill_u8_ptr_i32(
-                UniqueArray::<u8, *mut u8>::begin(&raw const (*this).tagged_slots_),
-                UniqueArray::<u8, *mut u8>::base_end_const_b725b(&raw const (*this).tagged_slots_),
+                <UniqueArray<u8>>::begin(&raw const (*this).tagged_slots_),
+                <UniqueArray<u8>>::base_end_const_b725b(&raw const (*this).tagged_slots_),
                 &0,
             );
         }
@@ -1033,6 +1038,7 @@ pub struct SafepointTable {
     /// that.
     pub next_pc_: i32,
 }
+const _: () = assert!(SafepointTable::kStackSlotsOffset == kSafepointTableStackSlotsOffset);
 
 impl rt::Destroy for SafepointTable {
     #[inline(always)]
@@ -1057,12 +1063,11 @@ impl SafepointTable {
     pub const FIELD_LIST_StartOffset: SafepointTable_Enum = 0 - 1;
     pub const kStackSlotsOffset: SafepointTable_Enum = 0;
     pub const kStackSlotsOffsetEnd: SafepointTable_Enum =
-        (SafepointTable::kStackSlotsOffset as usize + size_of::<u32>() - 1) as i32;
-    pub const kConfigOffset: SafepointTable_Enum = 4;
-    pub const kConfigOffsetEnd: SafepointTable_Enum =
-        (SafepointTable::kConfigOffset as usize + kUInt32Size as usize - 1) as i32;
-    pub const kHeaderSize: SafepointTable_Enum = 8;
-    pub const kHeaderSizeEnd: SafepointTable_Enum = (SafepointTable::kHeaderSize as usize + 0 - 1) as i32;
+        (Self::kStackSlotsOffset as usize + size_of::<u32>() - 1) as i32;
+    pub const kConfigOffset: SafepointTable_Enum = Self::kStackSlotsOffsetEnd + 1;
+    pub const kConfigOffsetEnd: SafepointTable_Enum = (Self::kConfigOffset as usize + kUInt32Size as usize - 1) as i32;
+    pub const kHeaderSize: SafepointTable_Enum = Self::kConfigOffsetEnd + 1;
+    pub const kHeaderSizeEnd: SafepointTable_Enum = (Self::kHeaderSize as usize + 0 - 1) as i32;
 
     #[inline]
     pub unsafe fn has_more(this: *const Self) -> bool { (*this).ptr_ < (*this).end_ }

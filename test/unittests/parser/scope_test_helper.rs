@@ -12,8 +12,8 @@ use crate::src::base::logging::{
     CmpGEImpl, V8_Fatal, base_CmpEQImpl_T_T_424_16181, base_CmpEQImpl_T_T_424_2e9a3, base_CmpEQImpl_T_T_424_3247d,
     base_CmpEQImpl_T_T_424_52daf,
 };
-use crate::src::base::threaded_list::{ThreadedListBase_Variable_EmptyBase, ThreadedListBase_Variable_EmptyBase_Iterator_};
-use crate::src::common::globals::variable_mode;
+use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBase_Iterator_};
+use crate::src::common::globals::{kMaybeAssigned, kNotAssigned, variable_mode};
 use crate::src::parsing::preparse_data::PreparseDataBuilder;
 
 #[repr(C)]
@@ -56,27 +56,27 @@ impl ScopeTestHelper {
                 );
             }
         }
-        let mut baseline_local = ThreadedListBase_Variable_EmptyBase::base_begin_1acd5(Scope::locals(baseline));
-        let mut scope_local = ThreadedListBase_Variable_EmptyBase::base_begin_1acd5(Scope::locals(scope));
+        let mut baseline_local = <ThreadedListBase<Variable>>::base_begin_1acd5(Scope::locals(baseline));
+        let mut scope_local = <ThreadedListBase<Variable>>::base_begin_1acd5(Scope::locals(scope));
         while !{
-            let a_1 = ThreadedListBase_Variable_EmptyBase::end(Scope::locals(baseline));
+            let a_1 = <ThreadedListBase<Variable>>::end(Scope::locals(baseline));
             baseline_local.op_eq(a_1)
         } {
-            if Variable::mode(ThreadedListBase_Variable_EmptyBase_Iterator_::op_arrow(&raw mut scope_local))
+            if Variable::mode(<ThreadedListBase_Iterator_<Variable>>::op_arrow(&raw mut scope_local))
                 == variable_mode::kVar
-                || Variable::mode(ThreadedListBase_Variable_EmptyBase_Iterator_::op_arrow(&raw mut scope_local))
+                || Variable::mode(<ThreadedListBase_Iterator_<Variable>>::op_arrow(&raw mut scope_local))
                     == variable_mode::kLet
-                || Variable::mode(ThreadedListBase_Variable_EmptyBase_Iterator_::op_arrow(&raw mut scope_local))
+                || Variable::mode(<ThreadedListBase_Iterator_<Variable>>::op_arrow(&raw mut scope_local))
                     == variable_mode::kConst
             {
                 Self::CompareVariables(
-                    *ThreadedListBase_Variable_EmptyBase_Iterator_::op_deref(&raw mut baseline_local),
-                    *ThreadedListBase_Variable_EmptyBase_Iterator_::op_deref(&raw mut scope_local),
+                    *<ThreadedListBase_Iterator_<Variable>>::op_deref(&raw mut baseline_local),
+                    *<ThreadedListBase_Iterator_<Variable>>::op_deref(&raw mut scope_local),
                     precise_maybe_assigned,
                 );
             }
-            ThreadedListBase_Variable_EmptyBase_Iterator_::base_op_inc_b3c1c(&raw mut baseline_local);
-            ThreadedListBase_Variable_EmptyBase_Iterator_::base_op_inc_b3c1c(&raw mut scope_local);
+            <ThreadedListBase_Iterator_<Variable>>::base_op_inc_b3c1c(&raw mut baseline_local);
+            <ThreadedListBase_Iterator_<Variable>>::base_op_inc_b3c1c(&raw mut scope_local);
         }
         let mut baseline_inner = Scope::inner_scope(baseline);
         let mut scope_inner = Scope::inner_scope(scope);
@@ -120,6 +120,7 @@ impl ScopeTestHelper {
             );
             rt::check!(_cmp, V8_Fatal, c"scope_local->maybe_assigned() == baseline_local->maybe_assigned()");
         } else {
+            const { assert!(kMaybeAssigned as i32 > kNotAssigned as i32) };
             let _cmp = CmpGEImpl(Variable::maybe_assigned(scope_local), Variable::maybe_assigned(baseline_local));
             rt::check!(_cmp, V8_Fatal, c"scope_local->maybe_assigned() >= baseline_local->maybe_assigned()");
         }

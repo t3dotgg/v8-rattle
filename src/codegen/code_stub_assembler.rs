@@ -14,19 +14,20 @@ use crate::gen_::torque_generated::csa_types::{
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
 use crate::imports::{fileno, stderr, stdout, strncmp, strtol};
 use crate::include::v8_internal::{
-    ExternalPointerTag, Internals, IsSharedExternalPointerType, SmiValuesAre31Bits, SmiValuesAre32Bits, TagRange,
+    ExternalPointerTag, GB, Internals, IsSharedExternalPointerType, SmiValuesAre31Bits, SmiValuesAre32Bits, TagRange,
     kBoundedSizeMask, kBoundedSizeShift, kCppHeapPointerIndexShift, kCppHeapPointerPayloadShift,
     kCppHeapPointerTagMask, kCppHeapPointerTagShift, kExternalPointerIndexShift, kExternalPointerMarkBit,
     kExternalPointerPayloadMask, kExternalPointerTagMask, kExternalPointerTagShift, kExternalStringResourceDataTag,
     kFunctionTemplateInfoCallbackTag, kHeapObjectReferenceTagMask, kHeapObjectTag, kHeapObjectTagMask,
     kNullTrustedPointerHandle, kRequiresTypedArrayAccessMasks, kSmiShiftSize, kSmiTagMask, kSmiTagSize, kSmiValueSize,
-    kTrustedPointerHandleShift, kTrustedPointerTableEntrySizeLog2, kWeakHeapObjectTag,
+    kTrustedPointerHandleShift, kTrustedPointerTableEntrySizeLog2, kTrustedPointerTableReservationSize,
+    kWeakHeapObjectTag,
 };
 use crate::include::v8_sandbox::CppHeapPointerTag;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__functional::function::{
-    __Cr_function_02e11, __Cr_function_703b7, __Cr_function_7c2b3, __Cr_function_92f59, __Cr_function_fn_12ddf,
-    __Cr_function_fn_3cf56, __Cr_function_fn_8e18e, __Cr_function_fn_964f8, __Cr_function_fn_d0930,
+    __Cr_function_703b7, __Cr_function_7c2b3, __Cr_function_92f59, __Cr_function_fn_12ddf, __Cr_function_fn_3cf56,
+    __Cr_function_fn_662ab, __Cr_function_fn_8e18e, __Cr_function_fn_964f8, __Cr_function_fn_d0930,
     __Cr_function_fn_d1e8e, __Cr_function_fn_d1ffb, __Cr_function_fn_d36d8, __Cr_function_fn_dc6de, __policy_storage,
 };
 use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_92fb3, reverse_iterator};
@@ -46,7 +47,7 @@ use crate::lib::initializer_list::{initializer_list, initializer_list_a159};
 use crate::lib::source_location::source_location;
 use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::sstream::stringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::tuple::{tuple_TNode_JSAny_TNode_Map, tuple_d86c};
 use crate::opaque::{DestroySourceTag, IsKnownTaggedPointerTag, JSDispatchHandleAliasTag, LoopUnrollingModeTag};
@@ -284,30 +285,26 @@ use crate::src::common::globals::{
     StoreModeCanGrow, StoreModeHandlesCOW, StoreModeIgnoresTypeArrayOOB, TypeOfFeedback, TypeOfFeedback_Result_,
     TypedArrayAccessMode, allocation_type, binary_operation_feedback_type_index, branch_hint,
     compare_operation_feedback_type_index, convert_receiver_mode, for_in_feedback, goto_hint, int31_t, iteration_kind,
-    kAdditiveSafeIntegerFeedbackBitLength, kClearedWeakHeapObjectLower32, kDoubleAligned, kDoubleAlignmentMask,
-    kDoubleSize, kDoubleSizeLog2, kEnumerationOrder, kHoleNanInt64, kHoleNanLower32, kHoleNanUpper32,
-    kIeeeDoubleExponentWordOffset, kIeeeDoubleMantissaWordOffset, kInt32Size, kInt64Size, kInvalidDispatchHandle_,
-    kJSArgcReceiverSlots, kJSDispatchHandleShift, kJSDispatchTableEntrySizeLog2, kMaxInt31, kMaxRegularHeapObjectSize,
-    kMaxSafeInteger, kMaxSafeIntegerUint64, kMaxUInt16, kMinAdditiveSafeIntegerFeedback, kMinInt, kNotAssigned,
-    kNotInterceptedSentinel, kObjectAlignment, kObjectAlignmentMask, kOneByteSize, kPreallocatedNumberStringTableSize,
-    kScopeInfoMaxInlinedLocalNamesSize, kSmiSignMask, kSystemPointerSize, kSystemPointerSizeLog2, kTaggedAligned,
-    kTaggedSize, kTaggedSizeLog2, kUndefinedNanInt64, kUndefinedNanLower32, kUndefinedNanUpper32, kUnsupported,
-    kWeakHeapObjectMask, primitive_type, to_primitive_hint, typed_array_access_mode,
+    kAdditiveSafeIntegerFeedbackBitLength, kBitsPerByte, kClearedWeakHeapObjectLower32, kDoubleAligned,
+    kDoubleAlignmentMask, kDoubleSize, kDoubleSizeLog2, kEnumerationOrder, kHoleNanInt64, kHoleNanLower32,
+    kHoleNanUpper32, kIeeeDoubleExponentWordOffset, kIeeeDoubleMantissaWordOffset, kInt32Size, kInt64Size, kIntptrSize,
+    kInvalidDispatchHandle_, kJSArgcReceiverSlots, kJSDispatchHandleShift, kJSDispatchTableEntrySizeLog2,
+    kJSDispatchTableReservationSize, kMaxInt31, kMaxRegularHeapObjectSize, kMaxSafeInteger, kMaxSafeIntegerUint64,
+    kMaxUInt16, kMaxUInt32, kMinAdditiveSafeIntegerFeedback, kMinInt, kNotAssigned, kNotInterceptedSentinel,
+    kObjectAlignment, kObjectAlignmentMask, kOneByteSize, kPreallocatedNumberStringTableSize,
+    kScopeInfoMaxInlinedLocalNamesSize, kSizetSize, kSmiSignMask, kSystemPointerSize, kSystemPointerSizeLog2,
+    kTaggedAligned, kTaggedSize, kTaggedSizeLog2, kUndefinedNanInt64, kUndefinedNanLower32, kUndefinedNanUpper32,
+    kUnsupported, kWeakHeapObjectMask, primitive_type, to_primitive_hint, typed_array_access_mode,
 };
 use crate::src::common::message_template::{MessageTemplate, message_template};
 use crate::src::common::operation::{Operation, operation};
 use crate::src::compiler::code_assembler::{
     CheckBounds, CodeAssembler, CodeAssemblerExceptionHandlerLabel, CodeAssemblerLabel, CodeAssemblerState,
-    CodeAssemblerVariable, CodeAssembler_CheckedNode_312b, CodeAssembler_CheckedNode_34a6,
-    CodeAssembler_CheckedNode_FixedArrayBase_1, CodeAssembler_CheckedNode_HeapObject_1,
-    CodeAssembler_CheckedNode_JSAnyOrSharedFunctionInfo_1, CodeAssembler_CheckedNode_JSAny_1,
-    CodeAssembler_CheckedNode_JSObject_1, CodeAssembler_CheckedNode_JSPrototype_1,
-    CodeAssembler_CheckedNode_JSReceiver_1, CodeAssembler_CheckedNode_MaybeObject_1, CodeAssembler_CheckedNode_Name_1,
-    CodeAssembler_CheckedNode_Number_1, CodeAssembler_CheckedNode_Numeric_1, CodeAssembler_CheckedNode_Object_0,
-    CodeAssembler_CheckedNode_Object_1, CodeAssembler_CheckedNode_String__1, CodeAssembler_CheckedNode_e9e8,
-    CodeAssembler_MessageWithSourceLocation, NeedsBoundsCheck, ScopedExceptionHandler, StoreToObjectWriteBarrier,
-    TypedCodeAssemblerVariable, TypedCodeAssemblerVariable_67d7, TypedCodeAssemblerVariable_Number,
-    TypedCodeAssemblerVariable_Union_FixedArray_PropertyArray, check_bounds, store_to_object_write_barrier,
+    CodeAssemblerVariable, CodeAssembler_CheckedNode, CodeAssembler_CheckedNode_JSPrototype_1,
+    CodeAssembler_CheckedNode_Number_1, CodeAssembler_MessageWithSourceLocation, NeedsBoundsCheck,
+    ScopedExceptionHandler, StoreToObjectWriteBarrier, TypedCodeAssemblerVariable, TypedCodeAssemblerVariable_67d7,
+    TypedCodeAssemblerVariable_Number, TypedCodeAssemblerVariable_Union_FixedArray_PropertyArray, check_bounds,
+    store_to_object_write_barrier,
 };
 use crate::src::copies::base::bits::IsPowerOfTwo_isize;
 use crate::src::copies::base::logging::{CmpEQImpl_isize_isize, CmpLEImpl_isize_isize, CmpLEImpl_u32_u32};
@@ -339,7 +336,7 @@ use crate::src::numbers::integer_literal::{IntegerLiteral, op_add, op_eq, op_or,
 use crate::src::numbers::math_random::MathRandom_State;
 use crate::src::objects::allocation_site::{AllocationSite, AllocationSiteCache, AllocationSiteCache_Entry};
 use crate::src::objects::api_callbacks::{AccessCheckInfo, InterceptorInfo};
-use crate::src::objects::arguments::{JSArgumentsObject, JSStrictArgumentsObject};
+use crate::src::objects::arguments::{JSArgumentsObject, JSSloppyArgumentsObject, JSStrictArgumentsObject};
 use crate::src::objects::bigint::{BigInt, BigIntBase};
 use crate::src::objects::bytecode_array::{BytecodeArray, BytecodeWrapper};
 use crate::src::objects::casting::{
@@ -354,24 +351,25 @@ use crate::src::objects::dependent_code::DependentCode;
 use crate::src::objects::descriptor_array::{DescriptorArray, EnumCache};
 use crate::src::objects::dictionary::{
     BaseNameDictionary, GlobalDictionary, GlobalDictionaryShape, NameDictionary, NameDictionaryShape, NumberDictionary,
-    NumberDictionaryShape, SimpleNameDictionary, SimpleNameDictionaryShape, kNextEnumerationIndexIndex,
+    NumberDictionaryShape, SimpleNameDictionary, SimpleNameDictionaryShape, kDoHashSpreading,
+    kNextEnumerationIndexIndex,
 };
 use crate::src::objects::elements_kind::{
     BIGINT64_ELEMENTS, BIGUINT64_ELEMENTS, DICTIONARY_ELEMENTS, ElementsKind, ElementsKindToByteSize,
-    ElementsKindToShiftSize, ElementsKindToString, FAST_STRING_WRAPPER_ELEMENTS, FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND,
-    FLOAT16_ELEMENTS, FLOAT32_ELEMENTS, FLOAT64_ELEMENTS, GetCorrespondingNonRabGsabElementsKind,
-    GetInitialFastElementsKind, HOLEY_DOUBLE_ELEMENTS, HOLEY_ELEMENTS, HOLEY_FROZEN_ELEMENTS,
-    HOLEY_NONEXTENSIBLE_ELEMENTS, HOLEY_SEALED_ELEMENTS, HOLEY_SMI_ELEMENTS, INT16_ELEMENTS, INT32_ELEMENTS,
-    INT8_ELEMENTS, IsDoubleElementsKind, IsFastElementsKind, IsFastPackedElementsKind, IsHoleyElementsKind,
-    IsNonextensibleElementsKind, IsObjectElementsKind, IsRabGsabTypedArrayElementsKind, IsSealedElementsKind,
-    IsSimpleMapChangeTransition, IsSmiElementsKind, IsSmiOrObjectElementsKind, IsTypedArrayElementsKind,
-    IsTypedArrayOrRabGsabTypedArrayElementsKind, LAST_FAST_ELEMENTS_KIND, NO_ELEMENTS, PACKED_DOUBLE_ELEMENTS,
-    PACKED_ELEMENTS, PACKED_FROZEN_ELEMENTS, PACKED_NONEXTENSIBLE_ELEMENTS, PACKED_SEALED_ELEMENTS,
-    PACKED_SMI_ELEMENTS, RAB_GSAB_BIGINT64_ELEMENTS, RAB_GSAB_BIGUINT64_ELEMENTS, RAB_GSAB_FLOAT16_ELEMENTS,
-    RAB_GSAB_FLOAT32_ELEMENTS, RAB_GSAB_FLOAT64_ELEMENTS, RAB_GSAB_INT16_ELEMENTS, RAB_GSAB_INT32_ELEMENTS,
-    RAB_GSAB_INT8_ELEMENTS, RAB_GSAB_UINT16_ELEMENTS, RAB_GSAB_UINT32_ELEMENTS, RAB_GSAB_UINT8_CLAMPED_ELEMENTS,
-    RAB_GSAB_UINT8_ELEMENTS, SLOW_STRING_WRAPPER_ELEMENTS, SYSTEM_POINTER_ELEMENTS, TERMINAL_FAST_ELEMENTS_KIND,
-    UINT16_ELEMENTS, UINT32_ELEMENTS, UINT8_CLAMPED_ELEMENTS, UINT8_ELEMENTS,
+    ElementsKindToShiftSize, ElementsKindToString, FAST_STRING_WRAPPER_ELEMENTS, FIRST_ELEMENTS_KIND,
+    FIRST_FAST_ELEMENTS_KIND, FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND, FLOAT16_ELEMENTS, FLOAT32_ELEMENTS,
+    FLOAT64_ELEMENTS, GetCorrespondingNonRabGsabElementsKind, GetInitialFastElementsKind, HOLEY_DOUBLE_ELEMENTS,
+    HOLEY_ELEMENTS, HOLEY_FROZEN_ELEMENTS, HOLEY_NONEXTENSIBLE_ELEMENTS, HOLEY_SEALED_ELEMENTS, HOLEY_SMI_ELEMENTS,
+    INT16_ELEMENTS, INT32_ELEMENTS, INT8_ELEMENTS, IsDoubleElementsKind, IsFastElementsKind, IsFastPackedElementsKind,
+    IsHoleyElementsKind, IsNonextensibleElementsKind, IsObjectElementsKind, IsRabGsabTypedArrayElementsKind,
+    IsSealedElementsKind, IsSimpleMapChangeTransition, IsSmiElementsKind, IsSmiOrObjectElementsKind,
+    IsTypedArrayElementsKind, IsTypedArrayOrRabGsabTypedArrayElementsKind, LAST_FAST_ELEMENTS_KIND, NO_ELEMENTS,
+    PACKED_DOUBLE_ELEMENTS, PACKED_ELEMENTS, PACKED_FROZEN_ELEMENTS, PACKED_NONEXTENSIBLE_ELEMENTS,
+    PACKED_SEALED_ELEMENTS, PACKED_SMI_ELEMENTS, RAB_GSAB_BIGINT64_ELEMENTS, RAB_GSAB_BIGUINT64_ELEMENTS,
+    RAB_GSAB_FLOAT16_ELEMENTS, RAB_GSAB_FLOAT32_ELEMENTS, RAB_GSAB_FLOAT64_ELEMENTS, RAB_GSAB_INT16_ELEMENTS,
+    RAB_GSAB_INT32_ELEMENTS, RAB_GSAB_INT8_ELEMENTS, RAB_GSAB_UINT16_ELEMENTS, RAB_GSAB_UINT32_ELEMENTS,
+    RAB_GSAB_UINT8_CLAMPED_ELEMENTS, RAB_GSAB_UINT8_ELEMENTS, SLOW_STRING_WRAPPER_ELEMENTS, SYSTEM_POINTER_ELEMENTS,
+    TERMINAL_FAST_ELEMENTS_KIND, UINT16_ELEMENTS, UINT32_ELEMENTS, UINT8_CLAMPED_ELEMENTS, UINT8_ELEMENTS,
 };
 use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::feedback_vector::{
@@ -379,11 +377,11 @@ use crate::src::objects::feedback_vector::{
     update_feedback_mode,
 };
 use crate::src::objects::fixed_array::{
-    ArrayList, FixedArray, TaggedArrayBase_ArrayList_Object_HeapObject, TaggedArrayBase_FixedArray_Object,
-    TaggedArrayBase_RegExpMatchInfo_Smi, TrustedFixedArray, WeakArrayList, WeakFixedArray, kMaxCapacity,
+    ArrayList, FixedArray, TaggedArrayBase, TaggedArrayBase_ArrayList_Object_HeapObject, TrustedFixedArray,
+    WeakArrayList, WeakFixedArray, kMaxCapacity,
 };
 use crate::src::objects::fixed_array_base::FixedArrayBase;
-use crate::src::objects::fixed_primitive_array::{ByteArray, FixedDoubleArray, PrimitiveArrayBase_ByteArray_u8};
+use crate::src::objects::fixed_primitive_array::{ByteArray, FixedDoubleArray, PrimitiveArrayBase};
 use crate::src::objects::foreign::Foreign;
 use crate::src::objects::function_kind::function_kind;
 use crate::src::objects::hash_table::{
@@ -396,10 +394,11 @@ use crate::src::objects::hole::{
 };
 use crate::src::objects::instance_type::{
     InstanceType, PROPERTY_DICTIONARY_TYPE, UniqueMapOfInstanceType, kConsStringTag, kExternalStringTag,
-    kInternalizedTag, kIsIndirectStringMask, kIsNotInternalizedMask, kIsNotStringMask, kOneByteStringMapBit,
-    kOneByteStringTag, kSeqOneByteStringTag, kSeqStringTag, kSharedStringMask, kSharedStringTag, kStringEncodingMask,
-    kStringMapEncodingMask, kStringRepresentationAndEncodingMask, kStringRepresentationMask, kStringTag,
-    kThinStringTagBit, kUncachedExternalStringMask, kUniqueMapRangeOfStringType,
+    kInternalizedTag, kIsIndirectStringMask, kIsNotInternalizedMask, kIsNotStringMask, kNotInternalizedTag,
+    kOneByteStringMapBit, kOneByteStringTag, kSeqOneByteStringTag, kSeqStringTag, kSharedStringMask, kSharedStringTag,
+    kStringEncodingMask, kStringMapEncodingMask, kStringRepresentationAndEncodingMask, kStringRepresentationMask,
+    kStringTag, kThinStringTagBit, kTwoByteStringMapBit, kTwoByteStringTag, kUncachedExternalStringMask,
+    kUncachedExternalStringTag, kUniqueMapRangeOfStringType,
 };
 use crate::src::objects::instance_type_checker::kStringMapUpperBound;
 use crate::src::objects::js_array::{JSArray, JSArrayIterator};
@@ -1062,7 +1061,7 @@ impl CodeStubAssembler {
     }
 
     pub unsafe fn GetNumberOfElements<Dictionary: Copy>(this: *mut Self, dictionary: TNode<Dictionary>) -> TNode<Smi> {
-        CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             Self::LoadFixedArrayElement(
                 this,
@@ -1269,7 +1268,7 @@ impl CodeStubAssembler {
         new_target: TNode<JSReceiver>,
         args: TNode<T>,
     ) -> TNode<JSReceiver> {
-        CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<JSAny>(
+        <CodeAssembler_CheckedNode<JSAny, true>>::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<JSAny>(
             this as *mut CodeAssembler,
             CodeAssembler::ConstructJS_TNode_Object(
                 this as *mut CodeAssembler,
@@ -1364,7 +1363,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             Self::StoreMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -1554,7 +1553,7 @@ impl CodeStubAssembler {
     #[inline]
     pub unsafe fn GetCapacity<Dictionary: Copy>(this: *mut Self, dictionary: TNode<Dictionary>) -> TNode<Smi> {
         // Not supposed to be used for SwissNameDictionary.
-        CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             Self::UnsafeLoadFixedArrayElement(
                 this,
@@ -1916,7 +1915,7 @@ impl CodeStubAssembler {
             goto_hint::kNone,
         );
         // This fastcase requires that the source object has fast properties.
-        let source_property_array = CodeAssembler_CheckedNode_Object_1::to_TNode_PropertyArray(
+        let source_property_array = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_PropertyArray(
             &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, source_properties, rt::EMPTY.as_ptr()),
         );
         let length = Self::LoadPropertyArrayLength(this, source_property_array);
@@ -1960,7 +1959,7 @@ impl CodeStubAssembler {
         );
         let source_elements = Self::LoadElements(
             this,
-            CodeAssembler_CheckedNode_HeapObject_1::to_TNode_JSObject(&mut CodeAssembler::Cast_T::<HeapObject>(
+            <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_JSObject(&mut CodeAssembler::Cast_T::<HeapObject>(
                 this as *mut CodeAssembler,
                 object,
                 rt::EMPTY.as_ptr(),
@@ -1979,19 +1978,19 @@ impl CodeStubAssembler {
         );
         TypedCodeAssemblerVariable::<FixedArray>::op_assign(
             var_elements,
-            CodeAssembler_CheckedNode_FixedArrayBase_1::to_TNode_FixedArray(
-                &mut CodeAssembler::Cast_T::<FixedArrayBase>(
-                    this as *mut CodeAssembler,
-                    Self::CloneFixedArray(
-                        this,
-                        source_elements,
-                        Flags::<i32, i32>::base_new_T_a7beb(
-                            code_stub_assembler_extract_fixed_array_flag::kAllFixedArraysDontCopyCOW,
-                        ),
+            <CodeAssembler_CheckedNode<FixedArrayBase, true>>::to_TNode_FixedArray(&mut CodeAssembler::Cast_T::<
+                FixedArrayBase,
+            >(
+                this as *mut CodeAssembler,
+                Self::CloneFixedArray(
+                    this,
+                    source_elements,
+                    <Flags<i32>>::base_new_T_a7beb(
+                        code_stub_assembler_extract_fixed_array_flag::kAllFixedArraysDontCopyCOW,
                     ),
-                    rt::EMPTY.as_ptr(),
                 ),
-            ),
+                rt::EMPTY.as_ptr(),
+            )),
         );
         CodeAssembler::Goto(this as *mut CodeAssembler, done_copy_elements);
         Self::Bind(this, done_copy_elements);
@@ -2162,7 +2161,7 @@ impl CodeStubAssembler {
             goto_hint::kNone,
         );
         // This fastcase requires that the source object has fast properties.
-        let source_property_array = CodeAssembler_CheckedNode_Object_1::to_TNode_PropertyArray(
+        let source_property_array = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_PropertyArray(
             &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, source_properties, rt::EMPTY.as_ptr()),
         );
         let length = Self::LoadPropertyArrayLength(this, source_property_array);
@@ -2206,7 +2205,7 @@ impl CodeStubAssembler {
         );
         let source_elements = Self::LoadElements(
             this,
-            CodeAssembler_CheckedNode_HeapObject_1::to_TNode_JSObject(&mut CodeAssembler::Cast_T::<HeapObject>(
+            <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_JSObject(&mut CodeAssembler::Cast_T::<HeapObject>(
                 this as *mut CodeAssembler,
                 object,
                 rt::EMPTY.as_ptr(),
@@ -2225,19 +2224,19 @@ impl CodeStubAssembler {
         );
         TypedCodeAssemblerVariable::<FixedArray>::op_assign(
             var_elements,
-            CodeAssembler_CheckedNode_FixedArrayBase_1::to_TNode_FixedArray(
-                &mut CodeAssembler::Cast_T::<FixedArrayBase>(
-                    this as *mut CodeAssembler,
-                    Self::CloneFixedArray(
-                        this,
-                        source_elements,
-                        Flags::<i32, i32>::base_new_T_a7beb(
-                            code_stub_assembler_extract_fixed_array_flag::kAllFixedArraysDontCopyCOW,
-                        ),
+            <CodeAssembler_CheckedNode<FixedArrayBase, true>>::to_TNode_FixedArray(&mut CodeAssembler::Cast_T::<
+                FixedArrayBase,
+            >(
+                this as *mut CodeAssembler,
+                Self::CloneFixedArray(
+                    this,
+                    source_elements,
+                    <Flags<i32>>::base_new_T_a7beb(
+                        code_stub_assembler_extract_fixed_array_flag::kAllFixedArraysDontCopyCOW,
                     ),
-                    rt::EMPTY.as_ptr(),
                 ),
-            ),
+                rt::EMPTY.as_ptr(),
+            )),
         );
         CodeAssembler::Goto(this as *mut CodeAssembler, done_copy_elements);
         Self::Bind(this, done_copy_elements);
@@ -2859,7 +2858,7 @@ impl CodeStubAssembler {
             ),
         );
         let call_count =
-            CodeAssembler_CheckedNode_MaybeObject_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<MaybeObject>(
+            <CodeAssembler_CheckedNode<MaybeObject, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<MaybeObject>(
                 this as *mut CodeAssembler,
                 Self::LoadFeedbackVectorSlot::<UintPtrT>(this, feedback_vector, slot_id, kTaggedSize),
                 rt::EMPTY.as_ptr(),
@@ -2942,14 +2941,14 @@ impl CodeStubAssembler {
             }
             reverse_iterator::<__wrap_iter_const_pair_const_i8_ptr_i32_ptr>::__Cr_op_inc_51e05(&raw mut begin_1);
         }
-        let mut files_and_lines_text = rt::room!(string);
+        let mut files_and_lines_text = rt::room!(basic_string<i8>);
         stringstream::str__const(&raw mut files_and_lines_text, stream);
         let _files_and_lines_text = rt::guard(&raw mut files_and_lines_text);
-        if !string::__Cr_empty_const_672c8(&raw const files_and_lines_text) {
+        if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const files_and_lines_text) {
             SNPrintF(
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(chars),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(chars),
                 c"%s%s".as_ptr(),
-                rt::va!(message, string::__Cr_c_str_const_e0295(&raw const files_and_lines_text)),
+                rt::va!(message, <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const files_and_lines_text)),
             );
             message = __Cr_array_b7f31::<i8, 1024>::data(chars);
         }
@@ -10347,6 +10346,7 @@ impl CodeStubAssembler {
     }
 
     pub unsafe fn SmiFromInt32(this: *mut Self, value: TNode<Int32T>) -> TNode<Smi> {
+        const { assert!(kSmiShiftSize + kSmiTagSize == 1, "Use shifting instead of add") };
         CodeAssembler::BitcastWordToTaggedSigned(
             this as *mut CodeAssembler,
             TNode::<WordT>::new_T::<UintPtrT>(CodeAssembler::ChangeUint32ToWord(
@@ -11369,7 +11369,7 @@ impl CodeStubAssembler {
         );
         let isolate_ptr =
             CodeAssembler::ExternalConstant(this as *mut CodeAssembler, ExternalReference::isolate_address());
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Smi(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Smi(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::CallCFunction_Node_ptr_optional_MachineType_T_T_T_1647::<ExternalReference, Smi, Smi>(
                 this as *mut CodeAssembler,
@@ -11394,7 +11394,7 @@ impl CodeStubAssembler {
         );
         let isolate_ptr =
             CodeAssembler::ExternalConstant(this as *mut CodeAssembler, ExternalReference::isolate_address());
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Object(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Object(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::CallCFunction_Node_ptr_optional_MachineType_T_T_1647::<ExternalReference, SharedFunctionInfo>(
                 this as *mut CodeAssembler,
@@ -11453,6 +11453,7 @@ impl CodeStubAssembler {
 
     /// Check a value for smi-ness
     pub unsafe fn TaggedIsSmi(this: *mut Self, a: TNode<MaybeObject>) -> TNode<BoolT> {
+        const { assert!(kSmiTagMask < kMaxUInt32 as isize) };
         CodeAssembler::Word32Equal_TNode_Word32T(
             this as *mut CodeAssembler,
             TNode::<Word32T>::new_T::<Int32T>(CodeAssembler::Word32And_TNode_Int32T(
@@ -11479,6 +11480,7 @@ impl CodeStubAssembler {
 
     /// Check a value for HeapObject-ness (for a heap object tag bit).
     pub unsafe fn TaggedIsStrongHeapObject(this: *mut Self, a: TNode<MaybeObject>) -> TNode<BoolT> {
+        const { assert!(kHeapObjectTagMask < kMaxUInt32 as isize) };
         CodeAssembler::Word32Equal_TNode_Word32T(
             this as *mut CodeAssembler,
             TNode::<Word32T>::new_T::<Int32T>(CodeAssembler::Word32And_TNode_Int32T(
@@ -11526,6 +11528,7 @@ impl CodeStubAssembler {
     }
 
     pub unsafe fn TaggedIsNotInterceptedSentinel(this: *mut Self, a: TNode<Object>) -> TNode<BoolT> {
+        const { assert!(kNotInterceptedSentinel == kHeapObjectTag as u32) };
         CodeAssembler::Word32Equal_TNode_Word32T(
             this as *mut CodeAssembler,
             TNode::<Word32T>::new_T::<Int32T>(Self::TruncateIntPtrToInt32(
@@ -11679,11 +11682,12 @@ impl CodeStubAssembler {
             if_false,
             goto_hint::kNone,
         );
+        const { assert!(instance_types::LAST_JS_RECEIVER_TYPE as i32 == instance_types::LAST_TYPE as i32) };
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(Self::IsJSReceiver(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     object,
                     rt::EMPTY.as_ptr(),
@@ -11816,7 +11820,7 @@ impl CodeStubAssembler {
         let cell_value = TNode::<MaybeObject>::new_T::<Union_HeapObject_Smi_Weak_HeapObject>(
             TorqueGeneratedExportedMacrosAssembler::LoadCellMaybeValue(
                 &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_Cell(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Cell(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     validity_cell,
                     rt::EMPTY.as_ptr(),
@@ -11876,7 +11880,7 @@ impl CodeStubAssembler {
     pub unsafe fn AllocateRaw(
         this: *mut Self,
         size_in_bytes: TNode<IntPtrT>,
-        flags: Flags<u8, u8>,
+        flags: Flags<u8>,
         top_address: TNode<RawPtrT>,
         limit_address: TNode<RawPtrT>,
     ) -> TNode<HeapObject> {
@@ -12156,7 +12160,7 @@ impl CodeStubAssembler {
     pub unsafe fn AllocateRawUnaligned(
         this: *mut Self,
         size_in_bytes: TNode<IntPtrT>,
-        flags: Flags<u8, u8>,
+        flags: Flags<u8>,
         top_address: TNode<RawPtrT>,
         limit_address: TNode<RawPtrT>,
     ) -> TNode<HeapObject> {
@@ -12166,7 +12170,7 @@ impl CodeStubAssembler {
     pub unsafe fn AllocateRawDoubleAligned(
         this: *mut Self,
         size_in_bytes: TNode<IntPtrT>,
-        flags: Flags<u8, u8>,
+        flags: Flags<u8>,
         top_address: TNode<RawPtrT>,
         limit_address: TNode<RawPtrT>,
     ) -> TNode<HeapObject> {
@@ -12188,7 +12192,7 @@ impl CodeStubAssembler {
     pub unsafe fn AllocateInNewSpace_TNode_IntPtrT(
         this: *mut Self,
         size_in_bytes: TNode<IntPtrT>,
-        flags: Flags<u8, u8>,
+        flags: Flags<u8>,
     ) -> TNode<HeapObject> {
         Self::Allocate_TNode_IntPtrT(this, size_in_bytes, flags)
     }
@@ -12196,7 +12200,7 @@ impl CodeStubAssembler {
     pub unsafe fn Allocate_TNode_IntPtrT(
         this: *mut Self,
         size_in_bytes: TNode<IntPtrT>,
-        mut flags: Flags<u8, u8>,
+        mut flags: Flags<u8>,
     ) -> TNode<HeapObject> {
         CodeAssembler::Comment(
             this as *mut CodeAssembler,
@@ -12206,7 +12210,7 @@ impl CodeStubAssembler {
             ),
         );
         if FlagValues::single_generation.to_bool() {
-            Flags::<u8, u8>::base_op_or_assign_T_c7051(&raw mut flags, code_stub_assembler_allocation_flag::kOld);
+            <Flags<u8>>::base_op_or_assign_T_c7051(&raw mut flags, code_stub_assembler_allocation_flag::kOld);
         }
         let new_space =
             base_op_and_T_T_da37f(flags, code_stub_assembler_allocation_flag::kOld).base_op_lnot_const_f94f3();
@@ -12254,7 +12258,7 @@ impl CodeStubAssembler {
         }
     }
 
-    pub unsafe fn AllocateInNewSpace(this: *mut Self, size_in_bytes: i32, flags: Flags<u8, u8>) -> TNode<HeapObject> {
+    pub unsafe fn AllocateInNewSpace(this: *mut Self, size_in_bytes: i32, flags: Flags<u8>) -> TNode<HeapObject> {
         rt::check!(
             flags.base_op_eq_T_const_847c7(code_stub_assembler_allocation_flag::kNone)
                 || flags.base_op_eq_T_const_847c7(code_stub_assembler_allocation_flag::kDoubleAlignment),
@@ -12268,7 +12272,7 @@ impl CodeStubAssembler {
         )
     }
 
-    pub unsafe fn Allocate(this: *mut Self, size_in_bytes: i32, flags: Flags<u8, u8>) -> TNode<HeapObject> {
+    pub unsafe fn Allocate(this: *mut Self, size_in_bytes: i32, flags: Flags<u8>) -> TNode<HeapObject> {
         Self::Allocate_TNode_IntPtrT(
             this,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, size_in_bytes as isize),
@@ -12318,17 +12322,26 @@ impl CodeStubAssembler {
                 goto_hint::kNone,
             );
         }
-        let value_heapobject =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                this as *mut CodeAssembler,
-                value,
-                rt::EMPTY.as_ptr(),
-            ));
+        let value_heapobject = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+            &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, value, rt::EMPTY.as_ptr()),
+        );
         if !skip_smi_and_static_root_check {
             // Check if {object} is a falsey root or the true value.
             // Undefined is the first root, so it's the smallest possible pointer
             // value, which means we don't have to subtract it for the range check.
             ReadOnlyRoots::new_Isolate_ptr(CodeAssembler::isolate(this as *const CodeAssembler));
+            const {
+                assert!(
+                    crate::static_roots::UndefinedValue as usize + size_of::<Undefined>()
+                        == crate::static_roots::NullValue as usize
+                )
+            };
+            const {
+                assert!(
+                    crate::static_roots::FalseValue as usize + size_of::<False>()
+                        == crate::static_roots::TrueValue as usize
+                )
+            };
             let object_as_word32 = TNode::<Word32T>::new_T::<Int32T>(Self::TruncateIntPtrToInt32(
                 this,
                 CodeAssembler::BitcastTaggedToWord(
@@ -12429,7 +12442,7 @@ impl CodeStubAssembler {
             branch_hint::kNone,
         );
         Self::Bind(this, if_bigint);
-        let bigint = CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
+        let bigint = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             value,
             rt::EMPTY.as_ptr(),
@@ -12881,6 +12894,7 @@ impl CodeStubAssembler {
         );
         // We're using a 32-bit shift here to reduce code size, but for that we need
         // to be sure that the offset will always fit into a 32-bit integer.
+        const { assert!(kJSDispatchTableReservationSize as u64 <= 4 * GB as u64) };
         let offset = CodeAssembler::ChangeUint32ToWord(
             this as *mut CodeAssembler,
             TNode::<Word32T>::new_T::<Uint32T>(CodeAssembler::Word32Shl_TNode_Uint32T(
@@ -13109,6 +13123,7 @@ impl CodeStubAssembler {
         );
         // We're using a 32-bit shift here to reduce code size, but for that we need
         // to be sure that the offset will always fit into a 32-bit integer.
+        const { assert!(kTrustedPointerTableReservationSize as u64 <= 4 * GB as u64) };
         let offset = CodeAssembler::ChangeUint32ToWord(
             this as *mut CodeAssembler,
             TNode::<Word32T>::new_T::<Uint32T>(CodeAssembler::Word32Shl_TNode_Uint32T(
@@ -13485,7 +13500,7 @@ impl CodeStubAssembler {
             ),
         );
         if skip_empty_check {
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 properties,
                 rt::EMPTY.as_ptr(),
@@ -13539,7 +13554,7 @@ pub struct CodeStubAssembler_LoadFastProperties_Lambda_2518 {
 
 impl CodeStubAssembler_LoadFastProperties_Lambda_2518 {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> CodeAssembler_CheckedNode_Object_1 {
+    pub unsafe fn call(this: *const Self) -> CodeAssembler_CheckedNode<Object, true> {
         CodeAssembler::Cast_T::<Object>((*this).this_ as *mut CodeAssembler, (*this).properties, rt::EMPTY.as_ptr())
     }
 }
@@ -13600,11 +13615,12 @@ pub struct CodeStubAssembler_LoadSlowProperties_Lambda_2533 {
 impl CodeStubAssembler_LoadSlowProperties_Lambda_2533 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<HeapObject> {
-        let dict = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-            (*this).this_ as *mut CodeAssembler,
-            (*this).properties,
-            rt::EMPTY.as_ptr(),
-        ));
+        let dict =
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                (*this).this_ as *mut CodeAssembler,
+                (*this).properties,
+                rt::EMPTY.as_ptr(),
+            ));
         dict
     }
 }
@@ -13617,6 +13633,7 @@ impl CodeStubAssembler {
         array: TNode<JSArgumentsObject>,
     ) -> TNode<Object> {
         let offset = JSStrictArgumentsObject::kLengthOffset;
+        const { assert!(JSStrictArgumentsObject::kLengthOffset == JSSloppyArgumentsObject::kLengthOffset) };
         Self::LoadObjectField(this, TNode::<HeapObject>::new_T::<JSArgumentsObject>(array), offset)
     }
 
@@ -13942,7 +13959,7 @@ impl CodeStubAssembler {
         );
         let is_map_type = Self::IsMap(
             this,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 TypedCodeAssemblerVariable::<Object>::value(result),
                 rt::EMPTY.as_ptr(),
@@ -13958,7 +13975,7 @@ impl CodeStubAssembler {
             result,
             Self::LoadObjectField(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     TypedCodeAssemblerVariable::<Object>::value(result),
                     rt::EMPTY.as_ptr(),
@@ -13982,15 +13999,16 @@ impl CodeStubAssembler {
 
     /// Load the back-pointer of a Map.
     pub unsafe fn LoadMapBackPointer(this: *mut Self, map: TNode<Map>) -> TNode<Object> {
-        let object = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-            this as *mut CodeAssembler,
-            Self::LoadObjectField(
-                this,
-                TNode::<HeapObject>::new_T::<Map>(map),
-                offset_of!(Map, constructor_or_back_pointer_or_native_context_) as i32,
-            ),
-            rt::EMPTY.as_ptr(),
-        ));
+        let object =
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                this as *mut CodeAssembler,
+                Self::LoadObjectField(
+                    this,
+                    TNode::<HeapObject>::new_T::<Map>(map),
+                    offset_of!(Map, constructor_or_back_pointer_or_native_context_) as i32,
+                ),
+                rt::EMPTY.as_ptr(),
+            ));
         {
             rt::temp!(t_1, __Cr_function_7c2b3<TNode<Object>>);
             rt::temp!(t_2, __Cr_function_7c2b3<TNode<Object>>);
@@ -14119,11 +14137,12 @@ impl CodeStubAssembler {
             if_smi,
             goto_hint::kNone,
         );
-        let properties = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-            this as *mut CodeAssembler,
-            raw_properties_or_hash,
-            rt::EMPTY.as_ptr(),
-        ));
+        let properties =
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                this as *mut CodeAssembler,
+                raw_properties_or_hash,
+                rt::EMPTY.as_ptr(),
+            ));
         let properties_instance_type = Self::LoadInstanceType(this, properties);
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
@@ -14157,7 +14176,7 @@ impl CodeStubAssembler {
             var_hash,
             Self::PositiveSmiToUint32(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     raw_properties_or_hash,
                     rt::EMPTY.as_ptr(),
@@ -14181,17 +14200,17 @@ impl CodeStubAssembler {
             var_hash,
             Self::PositiveSmiToUint32(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     Self::LoadFixedArrayElement(
                         this,
-                        CodeAssembler_CheckedNode_HeapObject_1::to_TNode_FixedArray(&mut CodeAssembler::Cast_T::<
-                            HeapObject,
-                        >(
-                            this as *mut CodeAssembler,
-                            properties,
-                            rt::EMPTY.as_ptr(),
-                        )),
+                        <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_FixedArray(
+                            &mut CodeAssembler::Cast_T::<HeapObject>(
+                                this as *mut CodeAssembler,
+                                properties,
+                                rt::EMPTY.as_ptr(),
+                            ),
+                        ),
                         BaseNameDictionary::<NameDictionary, NameDictionaryShape>::internal_kObjectHashIndex_7dd9c,
                         0,
                     ),
@@ -14331,9 +14350,10 @@ impl CodeStubAssembler {
             if_cleared,
             goto_hint::kNone,
         );
-        let object_ref = CodeAssembler_CheckedNode_MaybeObject_1::to_TNode_HeapObjectReference_HeapObjectReference(
-            &mut CodeAssembler::Cast_T::<MaybeObject>(this as *mut CodeAssembler, maybe_object, rt::EMPTY.as_ptr()),
-        );
+        let object_ref =
+            <CodeAssembler_CheckedNode<MaybeObject, true>>::to_TNode_HeapObjectReference_HeapObjectReference(
+                &mut CodeAssembler::Cast_T::<MaybeObject>(this as *mut CodeAssembler, maybe_object, rt::EMPTY.as_ptr()),
+            );
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(Self::IsStrong_TNode_HeapObjectReference(this, object_ref)),
@@ -14348,7 +14368,7 @@ impl CodeStubAssembler {
         Self::Bind(this, inner_if_smi);
         TypedCodeAssemblerVariable::<Object>::op_assign(
             extracted,
-            CodeAssembler_CheckedNode_MaybeObject_1::to_TNode_Object(&mut CodeAssembler::Cast_T::<MaybeObject>(
+            <CodeAssembler_CheckedNode<MaybeObject, true>>::to_TNode_Object(&mut CodeAssembler::Cast_T::<MaybeObject>(
                 this as *mut CodeAssembler,
                 maybe_object,
                 rt::EMPTY.as_ptr(),
@@ -14358,7 +14378,7 @@ impl CodeStubAssembler {
         Self::Bind(this, inner_if_strong);
         TypedCodeAssemblerVariable::<Object>::op_assign(
             extracted,
-            CodeAssembler_CheckedNode_MaybeObject_1::to_TNode_Object(&mut CodeAssembler::Cast_T::<MaybeObject>(
+            <CodeAssembler_CheckedNode<MaybeObject, true>>::to_TNode_Object(&mut CodeAssembler::Cast_T::<MaybeObject>(
                 this as *mut CodeAssembler,
                 maybe_object,
                 rt::EMPTY.as_ptr(),
@@ -14416,7 +14436,7 @@ impl CodeStubAssembler {
             if_not_strong,
             goto_hint::kNone,
         );
-        CodeAssembler_CheckedNode_MaybeObject_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<MaybeObject>(
+        <CodeAssembler_CheckedNode<MaybeObject, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<MaybeObject>(
             this as *mut CodeAssembler,
             value,
             rt::EMPTY.as_ptr(),
@@ -14803,7 +14823,7 @@ impl CodeStubAssembler {
             index,
             additional_offset,
         );
-        CodeAssembler_CheckedNode_MaybeObject_1::to_TNode_Object(&mut CodeAssembler::Cast_T::<MaybeObject>(
+        <CodeAssembler_CheckedNode<MaybeObject, true>>::to_TNode_Object(&mut CodeAssembler::Cast_T::<MaybeObject>(
             this as *mut CodeAssembler,
             element,
             rt::EMPTY.as_ptr(),
@@ -14828,7 +14848,7 @@ impl CodeStubAssembler {
             index,
             additional_offset,
         );
-        CodeAssembler_CheckedNode_MaybeObject_1::to_TNode_Object(&mut CodeAssembler::Cast_T::<MaybeObject>(
+        <CodeAssembler_CheckedNode<MaybeObject, true>>::to_TNode_Object(&mut CodeAssembler::Cast_T::<MaybeObject>(
             this as *mut CodeAssembler,
             element,
             rt::EMPTY.as_ptr(),
@@ -14853,7 +14873,7 @@ impl CodeStubAssembler {
             index,
             additional_offset,
         );
-        CodeAssembler_CheckedNode_MaybeObject_1::to_TNode_Object(&mut CodeAssembler::Cast_T::<MaybeObject>(
+        <CodeAssembler_CheckedNode<MaybeObject, true>>::to_TNode_Object(&mut CodeAssembler::Cast_T::<MaybeObject>(
             this as *mut CodeAssembler,
             element,
             rt::EMPTY.as_ptr(),
@@ -14883,7 +14903,7 @@ impl CodeStubAssembler {
             index,
             additional_offset,
         );
-        CodeAssembler_CheckedNode_MaybeObject_1::to_TNode_Object(&mut CodeAssembler::Cast_T::<MaybeObject>(
+        <CodeAssembler_CheckedNode<MaybeObject, true>>::to_TNode_Object(&mut CodeAssembler::Cast_T::<MaybeObject>(
             this as *mut CodeAssembler,
             element,
             rt::EMPTY.as_ptr(),
@@ -14956,7 +14976,7 @@ impl CodeStubAssembler {
         index: TNode<IntPtrT>,
     ) -> TNode<Object> {
         let additional_offset: i32 = 0;
-        CodeAssembler_CheckedNode_MaybeObject_1::to_TNode_Object(&mut CodeAssembler::Cast_T::<MaybeObject>(
+        <CodeAssembler_CheckedNode<MaybeObject, true>>::to_TNode_Object(&mut CodeAssembler::Cast_T::<MaybeObject>(
             this as *mut CodeAssembler,
             Self::internal_LoadArrayElement_T_i32_T_i32_3096_a0579::<PropertyArray, IntPtrT>(
                 this,
@@ -16000,7 +16020,7 @@ impl CodeStubAssembler {
             var_result,
             Self::LoadFixedArrayElement_IntPtrT(
                 this,
-                CodeAssembler_CheckedNode_FixedArrayBase_1::to_TNode_FixedArray(&mut CodeAssembler::Cast_T::<
+                <CodeAssembler_CheckedNode<FixedArrayBase, true>>::to_TNode_FixedArray(&mut CodeAssembler::Cast_T::<
                     FixedArrayBase,
                 >(
                     this as *mut CodeAssembler,
@@ -16018,7 +16038,7 @@ impl CodeStubAssembler {
             var_result,
             Self::LoadFixedArrayElement_IntPtrT(
                 this,
-                CodeAssembler_CheckedNode_FixedArrayBase_1::to_TNode_FixedArray(&mut CodeAssembler::Cast_T::<
+                <CodeAssembler_CheckedNode<FixedArrayBase, true>>::to_TNode_FixedArray(&mut CodeAssembler::Cast_T::<
                     FixedArrayBase,
                 >(
                     this as *mut CodeAssembler,
@@ -16051,7 +16071,7 @@ impl CodeStubAssembler {
                 this,
                 Self::LoadFixedDoubleArrayElement(
                     this,
-                    CodeAssembler_CheckedNode_FixedArrayBase_1::to_TNode_FixedDoubleArray(
+                    <CodeAssembler_CheckedNode<FixedArrayBase, true>>::to_TNode_FixedDoubleArray(
                         &mut CodeAssembler::Cast_T::<FixedArrayBase>(
                             this as *mut CodeAssembler,
                             elements,
@@ -16073,13 +16093,13 @@ impl CodeStubAssembler {
             let _if_undefined = rt::guard(if_undefined);
             let float_value = Self::LoadFixedDoubleArrayElement(
                 this,
-                CodeAssembler_CheckedNode_FixedArrayBase_1::to_TNode_FixedDoubleArray(&mut CodeAssembler::Cast_T::<
-                    FixedArrayBase,
-                >(
-                    this as *mut CodeAssembler,
-                    elements,
-                    rt::EMPTY.as_ptr(),
-                )),
+                <CodeAssembler_CheckedNode<FixedArrayBase, true>>::to_TNode_FixedDoubleArray(
+                    &mut CodeAssembler::Cast_T::<FixedArrayBase>(
+                        this as *mut CodeAssembler,
+                        elements,
+                        rt::EMPTY.as_ptr(),
+                    ),
+                ),
                 index,
                 if_undefined,
                 if_hole,
@@ -16102,13 +16122,13 @@ impl CodeStubAssembler {
             var_result,
             TNode::<Object>::new_T::<JSAny>(Self::BasicLoadNumberDictionaryElement(
                 this,
-                CodeAssembler_CheckedNode_FixedArrayBase_1::to_TNode_NumberDictionary(&mut CodeAssembler::Cast_T::<
-                    FixedArrayBase,
-                >(
-                    this as *mut CodeAssembler,
-                    elements,
-                    rt::EMPTY.as_ptr(),
-                )),
+                <CodeAssembler_CheckedNode<FixedArrayBase, true>>::to_TNode_NumberDictionary(
+                    &mut CodeAssembler::Cast_T::<FixedArrayBase>(
+                        this as *mut CodeAssembler,
+                        elements,
+                        rt::EMPTY.as_ptr(),
+                    ),
+                ),
                 index,
                 if_accessor,
                 if_hole,
@@ -16213,6 +16233,7 @@ impl CodeStubAssembler {
                 )),
             )
         } else {
+            const { assert!(kUndefinedNanUpper32 != kHoleNanUpper32) };
             let bits_upper = CodeAssembler::Float64ExtractHighWord32(this as *mut CodeAssembler, value);
             CodeAssembler::Word32Equal_TNode_Word32T(
                 this as *mut CodeAssembler,
@@ -16266,7 +16287,7 @@ impl CodeStubAssembler {
 
     /// ScopeInfo:
     pub unsafe fn LoadScopeInfo(this: *mut Self, context: TNode<Context>) -> TNode<ScopeInfo> {
-        CodeAssembler_CheckedNode_Object_1::to_TNode_ScopeInfo(&mut CodeAssembler::Cast_T::<Object>(
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_ScopeInfo(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                 &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
@@ -16520,7 +16541,9 @@ impl CodeStubAssembler {
         }
         Self::Bind(this, hashtable);
         let table =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_NameToIndexHashTable(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_NameToIndexHashTable(&mut CodeAssembler::Cast_T::<
+                Object,
+            >(
                 this as *mut CodeAssembler,
                 Self::LoadObjectField_TNode_IntPtrT(
                     this,
@@ -16587,7 +16610,7 @@ impl CodeStubAssembler {
             names_offset,
             Self::TimesTaggedSize_TNode_IntPtrT(this, names_slots),
         );
-        let info = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+        let info = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             Self::LoadObjectField_TNode_IntPtrT(
                 this,
@@ -16709,7 +16732,7 @@ impl CodeStubAssembler {
 
     pub unsafe fn LoadNativeContext(this: *mut Self, context: TNode<Context>) -> TNode<NativeContext> {
         let map = Self::LoadMap(this, TNode::<HeapObject>::new_T::<Context>(context));
-        CodeAssembler_CheckedNode_Object_1::to_TNode_NativeContext(&mut CodeAssembler::Cast_T::<Object>(
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_NativeContext(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             Self::LoadObjectField(
                 this,
@@ -16723,7 +16746,7 @@ impl CodeStubAssembler {
     /// Calling this is only valid if there's a module context in the chain.
     pub unsafe fn LoadModuleContext(this: *mut Self, context: TNode<Context>) -> TNode<Context> {
         let native_context = Self::LoadNativeContext(this, context);
-        let module_map = CodeAssembler_CheckedNode_Object_1::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
+        let module_map = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                 &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
@@ -16759,11 +16782,13 @@ impl CodeStubAssembler {
                 this,
                 TNode::<Union_Smi_Object_aab6>::new_T::<Map>(Self::LoadMap(
                     this,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                        this as *mut CodeAssembler,
-                        TypedCodeAssemblerVariable::<Object>::value(cur_context),
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(
+                            this as *mut CodeAssembler,
+                            TypedCodeAssemblerVariable::<Object>::value(cur_context),
+                            rt::EMPTY.as_ptr(),
+                        ),
+                    ),
                 )),
                 TNode::<Union_Smi_Object_aab6>::new_T::<Map>(module_map),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_9df96.p() }),
@@ -16775,7 +16800,7 @@ impl CodeStubAssembler {
             cur_context,
             TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                 &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_Context(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Context(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     TypedCodeAssemblerVariable::<Object>::value(cur_context),
                     rt::EMPTY.as_ptr(),
@@ -16793,15 +16818,16 @@ impl CodeStubAssembler {
 
     pub unsafe fn GetImportMetaObject(this: *mut Self, context: TNode<Context>) -> TNode<Object> {
         let module_context = Self::LoadModuleContext(this, context);
-        let module = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-            this as *mut CodeAssembler,
-            TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
-                &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
-                module_context,
-                Context::EXTENSION_INDEX as i32,
-            ),
-            rt::EMPTY.as_ptr(),
-        ));
+        let module =
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                this as *mut CodeAssembler,
+                TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
+                    &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
+                    module_context,
+                    Context::EXTENSION_INDEX as i32,
+                ),
+                rt::EMPTY.as_ptr(),
+            ));
         let import_meta = Self::LoadObjectField(this, module, offset_of!(SourceTextModule, import_meta_) as i32);
         rt::local!(return_value, TypedCodeAssemblerVariable<Object>);
         TypedCodeAssemblerVariable::<Object>::ctor_T::<{ PhiMachineRepresentationOf_Object }>(
@@ -16839,7 +16865,7 @@ impl CodeStubAssembler {
     /// Loads the initial map of the Object constructor.
     pub unsafe fn LoadObjectFunctionInitialMap(this: *mut Self, native_context: TNode<NativeContext>) -> TNode<Map> {
         let object_function =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSFunction(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSFunction(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                     &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
@@ -16848,11 +16874,13 @@ impl CodeStubAssembler {
                 ),
                 rt::EMPTY.as_ptr(),
             ));
-        CodeAssembler_CheckedNode_34a6::to_TNode_Map(&mut CodeAssembler::Cast_T::<Union_JSReceiver_Map_Tuple2_TheHole>(
-            this as *mut CodeAssembler,
-            Self::LoadJSFunctionPrototypeOrInitialMap(this, object_function),
-            rt::EMPTY.as_ptr(),
-        ))
+        <CodeAssembler_CheckedNode<Union_JSReceiver_Map_Tuple2_TheHole, true>>::to_TNode_Map(
+            &mut CodeAssembler::Cast_T::<Union_JSReceiver_Map_Tuple2_TheHole>(
+                this as *mut CodeAssembler,
+                Self::LoadJSFunctionPrototypeOrInitialMap(this, object_function),
+                rt::EMPTY.as_ptr(),
+            ),
+        )
     }
 
     pub unsafe fn LoadCachedMap(
@@ -16861,21 +16889,23 @@ impl CodeStubAssembler {
         number_of_properties: TNode<IntPtrT>,
         runtime: *mut CodeAssemblerLabel,
     ) -> TNode<Map> {
-        let cache = CodeAssembler_CheckedNode_Object_1::to_TNode_WeakFixedArray(&mut CodeAssembler::Cast_T::<Object>(
-            this as *mut CodeAssembler,
-            TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
-                &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
-                TNode::<Context>::new_T::<NativeContext>(native_context),
-                Context::MAP_CACHE_INDEX as i32,
-            ),
-            rt::EMPTY.as_ptr(),
-        ));
+        let cache =
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_WeakFixedArray(&mut CodeAssembler::Cast_T::<Object>(
+                this as *mut CodeAssembler,
+                TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
+                    &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
+                    TNode::<Context>::new_T::<NativeContext>(native_context),
+                    Context::MAP_CACHE_INDEX as i32,
+                ),
+                rt::EMPTY.as_ptr(),
+            ));
         let value = Self::LoadWeakFixedArrayElement(this, cache, number_of_properties, 0);
-        let result = CodeAssembler_CheckedNode_HeapObject_1::to_TNode_Map(&mut CodeAssembler::Cast_T::<HeapObject>(
-            this as *mut CodeAssembler,
-            Self::GetHeapObjectAssumeWeak_CodeAssemblerLabel_ptr(this, value, runtime),
-            rt::EMPTY.as_ptr(),
-        ));
+        let result =
+            <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_Map(&mut CodeAssembler::Cast_T::<HeapObject>(
+                this as *mut CodeAssembler,
+                Self::GetHeapObjectAssumeWeak_CodeAssemblerLabel_ptr(this, value, runtime),
+                rt::EMPTY.as_ptr(),
+            ));
         result
     }
 
@@ -16883,7 +16913,7 @@ impl CodeStubAssembler {
         this: *mut Self,
         native_context: TNode<NativeContext>,
     ) -> TNode<Map> {
-        let map = CodeAssembler_CheckedNode_Object_1::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
+        let map = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                 &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
@@ -16982,7 +17012,7 @@ impl CodeStubAssembler {
         this: *mut Self,
         function: TNode<JSFunction>,
     ) -> TNode<Union_JSReceiver_Map_Tuple2_TheHole> {
-        CodeAssembler_CheckedNode_Object_1::to_TNode_616a_c320(&mut CodeAssembler::Cast_T::<Object>(
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_616a_c320(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             Self::LoadObjectField(
                 this,
@@ -17057,20 +17087,20 @@ impl CodeStubAssembler {
         Self::Bind(this, is_map);
         TypedCodeAssemblerVariable::<Map>::op_assign(
             var_result,
-            CodeAssembler_CheckedNode_34a6::to_TNode_Map(&mut CodeAssembler::Cast_T::<
-                Union_JSReceiver_Map_Tuple2_TheHole,
-            >(
-                this as *mut CodeAssembler,
-                proto_or_map,
-                rt::EMPTY.as_ptr(),
-            )),
+            <CodeAssembler_CheckedNode<Union_JSReceiver_Map_Tuple2_TheHole, true>>::to_TNode_Map(
+                &mut CodeAssembler::Cast_T::<Union_JSReceiver_Map_Tuple2_TheHole>(
+                    this as *mut CodeAssembler,
+                    proto_or_map,
+                    rt::EMPTY.as_ptr(),
+                ),
+            ),
         );
         CodeAssembler::Goto(this as *mut CodeAssembler, done);
         Self::Bind(this, is_tuple2);
         // The function is in non-instance prototoype mode, Tuple2::value1_
         // contains the initial map or instance prototype.
         let map_or_hole =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 Self::LoadObjectField(
                     this,
@@ -17087,7 +17117,7 @@ impl CodeStubAssembler {
         );
         TypedCodeAssemblerVariable::<Map>::op_assign(
             var_result,
-            CodeAssembler_CheckedNode_HeapObject_1::to_TNode_Map(&mut CodeAssembler::Cast_T::<HeapObject>(
+            <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_Map(&mut CodeAssembler::Cast_T::<HeapObject>(
                 this as *mut CodeAssembler,
                 map_or_hole,
                 rt::EMPTY.as_ptr(),
@@ -17160,13 +17190,13 @@ impl CodeStubAssembler {
         );
         TypedCodeAssemblerVariable::<JSAny>::op_assign(
             var_result,
-            CodeAssembler_CheckedNode_34a6::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<
-                Union_JSReceiver_Map_Tuple2_TheHole,
-            >(
-                this as *mut CodeAssembler,
-                proto_or_map,
-                rt::EMPTY.as_ptr(),
-            )),
+            <CodeAssembler_CheckedNode<Union_JSReceiver_Map_Tuple2_TheHole, true>>::to_TNode_JSAny(
+                &mut CodeAssembler::Cast_T::<Union_JSReceiver_Map_Tuple2_TheHole>(
+                    this as *mut CodeAssembler,
+                    proto_or_map,
+                    rt::EMPTY.as_ptr(),
+                ),
+            ),
         );
         CodeAssembler::Goto(this as *mut CodeAssembler, done);
         Self::Bind(this, is_map);
@@ -17174,13 +17204,13 @@ impl CodeStubAssembler {
             var_result,
             TNode::<JSAny>::new_T::<internal_Union_e13b5<JSReceiver, Null>>(Self::LoadMapPrototype(
                 this,
-                CodeAssembler_CheckedNode_34a6::to_TNode_Map(&mut CodeAssembler::Cast_T::<
-                    Union_JSReceiver_Map_Tuple2_TheHole,
-                >(
-                    this as *mut CodeAssembler,
-                    proto_or_map,
-                    rt::EMPTY.as_ptr(),
-                )),
+                <CodeAssembler_CheckedNode<Union_JSReceiver_Map_Tuple2_TheHole, true>>::to_TNode_Map(
+                    &mut CodeAssembler::Cast_T::<Union_JSReceiver_Map_Tuple2_TheHole>(
+                        this as *mut CodeAssembler,
+                        proto_or_map,
+                        rt::EMPTY.as_ptr(),
+                    ),
+                ),
             )),
         );
         CodeAssembler::Goto(this as *mut CodeAssembler, done);
@@ -17188,7 +17218,7 @@ impl CodeStubAssembler {
         // This is a non-instance prototype case, Tuple2::value2_ contains the
         // non-instance prototype value.
         let non_instance_prototype =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 Self::LoadObjectField(
                     this,
@@ -17483,6 +17513,7 @@ impl CodeStubAssembler {
 
     /// Store the floating point value of a HeapNumber.
     pub unsafe fn StoreHeapNumberValue(this: *mut Self, object: TNode_7ba5, value: TNode<Float64T>) {
+        const { assert!(offset_of!(HeapNumber, value_) == offset_of!(UninitializedHeapNumber, value_)) };
         Self::StoreObjectFieldNoWriteBarrier::<
             Float64T,
             { internal_MachineRepresentationOf_8e5b1::<Float64T>::internal_value_1c25c },
@@ -17625,7 +17656,7 @@ impl CodeStubAssembler {
         Self::StoreMapNoWriteBarrier_TNode_Map(
             this,
             object,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 Self::LoadRoot(this, map_root_index),
                 rt::EMPTY.as_ptr(),
@@ -17644,7 +17675,7 @@ impl CodeStubAssembler {
             Self::StoreMap(
                 this,
                 object,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     root,
                     rt::EMPTY.as_ptr(),
@@ -18146,7 +18177,7 @@ impl CodeStubAssembler {
                 index,
                 Self::ChangeNumberToFloat64(
                     this,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_Number(&mut CodeAssembler::Cast_T::<Object>(
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Number(&mut CodeAssembler::Cast_T::<Object>(
                         this as *mut CodeAssembler,
                         value,
                         rt::EMPTY.as_ptr(),
@@ -18171,7 +18202,7 @@ impl CodeStubAssembler {
                 index,
                 Self::ChangeNumberToFloat64(
                     this,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_Number(&mut CodeAssembler::Cast_T::<Object>(
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Number(&mut CodeAssembler::Cast_T::<Object>(
                         this as *mut CodeAssembler,
                         value,
                         rt::EMPTY.as_ptr(),
@@ -18248,29 +18279,27 @@ impl CodeStubAssembler {
         let result = Self::Allocate(
             this,
             size_of::<Cell>() as i32,
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
         );
         Self::StoreMapNoWriteBarrier(this, result, root_index::kCellMap);
-        let cell = CodeAssembler_CheckedNode_HeapObject_1::to_TNode_Cell(&mut CodeAssembler::Cast_T::<HeapObject>(
-            this as *mut CodeAssembler,
-            result,
-            rt::EMPTY.as_ptr(),
-        ));
+        let cell = <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_Cell(
+            &mut CodeAssembler::Cast_T::<HeapObject>(this as *mut CodeAssembler, result, rt::EMPTY.as_ptr()),
+        );
         Self::StoreCellValue(this, cell, value, mode);
         cell
     }
 
     pub unsafe fn LoadCellValue(this: *mut Self, cell: TNode<Cell>) -> TNode<Object> {
-        CodeAssembler_CheckedNode_e9e8::to_TNode_Object(&mut CodeAssembler::Cast_T::<
-            Union_HeapObject_Smi_Weak_HeapObject,
-        >(
-            this as *mut CodeAssembler,
-            TorqueGeneratedExportedMacrosAssembler::LoadCellMaybeValue(
-                &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
-                cell,
+        <CodeAssembler_CheckedNode<Union_HeapObject_Smi_Weak_HeapObject, true>>::to_TNode_Object(
+            &mut CodeAssembler::Cast_T::<Union_HeapObject_Smi_Weak_HeapObject>(
+                this as *mut CodeAssembler,
+                TorqueGeneratedExportedMacrosAssembler::LoadCellMaybeValue(
+                    &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
+                    cell,
+                ),
+                rt::EMPTY.as_ptr(),
             ),
-            rt::EMPTY.as_ptr(),
-        ))
+        )
     }
 
     pub unsafe fn StoreCellValue(this: *mut Self, cell: TNode<Cell>, value: TNode<Object>, mode: WriteBarrierMode) {
@@ -18298,7 +18327,7 @@ impl CodeStubAssembler {
         let result = Self::Allocate(
             this,
             size_of::<HeapNumber>() as i32,
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
         );
         let heap_map_index = root_index::kHeapNumberMap;
         Self::StoreMapNoWriteBarrier(this, result, heap_map_index);
@@ -18308,10 +18337,11 @@ impl CodeStubAssembler {
     pub unsafe fn AllocateUninitializedHeapNumber(this: *mut Self) -> TNode<UninitializedHeapNumber> {
         // TODO(ishell, v8:8875): This requires double unaligned allocation when
         // enabling USE_ALLOCATION_ALIGNMENT_HEAP_NUMBER_BOOL.
+        const { assert!(size_of::<HeapNumber>() == size_of::<UninitializedHeapNumber>()) };
         let result = Self::Allocate(
             this,
             size_of::<UninitializedHeapNumber>() as i32,
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
         );
         Self::StoreMapNoWriteBarrier(this, result, root_index::kUninitializedHeapNumberMap);
         Self::StoreObjectFieldNoWriteBarrier::<
@@ -18352,7 +18382,7 @@ impl CodeStubAssembler {
         let result = Self::Allocate(
             this,
             size_of::<ContextCell>() as i32,
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
         );
         Self::StoreMapNoWriteBarrier(this, result, root_index::kContextCellMap);
         Self::StoreObjectFieldNoWriteBarrier::<Object, { internal_value_ba666 }>(
@@ -18465,7 +18495,7 @@ impl CodeStubAssembler {
         let raw_result = Self::Allocate_TNode_IntPtrT(
             this,
             size,
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
         );
         Self::StoreMapNoWriteBarrier(this, raw_result, root_index::kBigIntMap);
         CodeAssembler::UncheckedCast::<HeapObject, BigInt>(this as *mut CodeAssembler, raw_result)
@@ -18560,7 +18590,7 @@ impl CodeStubAssembler {
     pub unsafe fn AllocateNonEmptyByteArray(
         this: *mut Self,
         length: TNode<UintPtrT>,
-        flags: Flags<u8, u8>,
+        flags: Flags<u8>,
     ) -> TNode<ByteArray> {
         CodeAssembler::Comment(
             this as *mut CodeAssembler,
@@ -18600,7 +18630,7 @@ impl CodeStubAssembler {
                 )),
             ),
         );
-        CodeAssembler_CheckedNode_HeapObject_1::to_TNode_ByteArray(&mut CodeAssembler::Cast_T::<HeapObject>(
+        <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_ByteArray(&mut CodeAssembler::Cast_T::<HeapObject>(
             this as *mut CodeAssembler,
             result,
             rt::EMPTY.as_ptr(),
@@ -18608,11 +18638,7 @@ impl CodeStubAssembler {
     }
 
     /// Allocate a ByteArray with the given length.
-    pub unsafe fn AllocateByteArray(
-        this: *mut Self,
-        length: TNode<UintPtrT>,
-        flags: Flags<u8, u8>,
-    ) -> TNode<ByteArray> {
+    pub unsafe fn AllocateByteArray(this: *mut Self, length: TNode<UintPtrT>, flags: Flags<u8>) -> TNode<ByteArray> {
         // TODO(ishell): unify with AllocateNonEmptyByteArray().
 
         CodeAssembler::Comment(
@@ -18716,7 +18742,7 @@ impl CodeStubAssembler {
         );
         CodeAssembler::Goto(this as *mut CodeAssembler, if_join);
         Self::Bind(this, if_join);
-        CodeAssembler_CheckedNode_Object_1::to_TNode_ByteArray(&mut CodeAssembler::Cast_T::<Object>(
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_ByteArray(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             TypedCodeAssemblerVariable::<Object>::value(var_result),
             rt::EMPTY.as_ptr(),
@@ -18725,7 +18751,7 @@ impl CodeStubAssembler {
 
     /// Allocate a SeqOneByteString with the given length.
     /// LINT.IfChange
-    pub unsafe fn AllocateSeqOneByteString(this: *mut Self, length: u32, flags: Flags<u8, u8>) -> TNode<String_> {
+    pub unsafe fn AllocateSeqOneByteString(this: *mut Self, length: u32, flags: Flags<u8>) -> TNode<String_> {
         CodeAssembler::Comment(
             this as *mut CodeAssembler,
             CodeAssembler_MessageWithSourceLocation::new(
@@ -18763,7 +18789,7 @@ impl CodeStubAssembler {
             offset_of!(SeqOneByteString, base.base.base.raw_hash_field_) as i32,
             CodeAssembler::Int32Constant(this as *mut CodeAssembler, Name::kEmptyHashField),
         );
-        CodeAssembler_CheckedNode_HeapObject_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<HeapObject>(
+        <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_String_(&mut CodeAssembler::Cast_T::<HeapObject>(
             this as *mut CodeAssembler,
             result,
             rt::EMPTY.as_ptr(),
@@ -18827,7 +18853,7 @@ impl CodeStubAssembler_IsZeroOrContext_Lambda_4967 {
     pub unsafe fn call(this: *const Self) -> TNode<BoolT> {
         TorqueGeneratedExportedMacrosAssembler::IsContext(
             &raw mut (*(*this).this_).base_TorqueGeneratedExportedMacrosAssembler,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 (*this).this_ as *mut CodeAssembler,
                 (*this).object,
                 rt::EMPTY.as_ptr(),
@@ -18848,7 +18874,7 @@ impl CodeStubAssembler {
 
     /// Allocate a SeqTwoByteString with the given length.
     /// LINT.IfChange
-    pub unsafe fn AllocateSeqTwoByteString(this: *mut Self, length: u32, flags: Flags<u8, u8>) -> TNode<String_> {
+    pub unsafe fn AllocateSeqTwoByteString(this: *mut Self, length: u32, flags: Flags<u8>) -> TNode<String_> {
         CodeAssembler::Comment(
             this as *mut CodeAssembler,
             CodeAssembler_MessageWithSourceLocation::new(
@@ -18886,7 +18912,7 @@ impl CodeStubAssembler {
             offset_of!(SeqTwoByteString, base.base.base.raw_hash_field_) as i32,
             CodeAssembler::Int32Constant(this as *mut CodeAssembler, Name::kEmptyHashField),
         );
-        CodeAssembler_CheckedNode_HeapObject_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<HeapObject>(
+        <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_String_(&mut CodeAssembler::Cast_T::<HeapObject>(
             this as *mut CodeAssembler,
             result,
             rt::EMPTY.as_ptr(),
@@ -18905,7 +18931,7 @@ impl CodeStubAssembler {
         let result = Self::Allocate(
             this,
             size_of::<SlicedString>() as i32,
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
         );
         Self::StoreMapNoWriteBarrier(this, result, map_root_index);
         Self::StoreObjectFieldNoWriteBarrier::<Int32T, { internal_value_7e54b }>(
@@ -18932,7 +18958,7 @@ impl CodeStubAssembler {
             offset_of!(SlicedString, offset_) as i32,
             offset,
         );
-        CodeAssembler_CheckedNode_HeapObject_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<HeapObject>(
+        <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_String_(&mut CodeAssembler::Cast_T::<HeapObject>(
             this as *mut CodeAssembler,
             result,
             rt::EMPTY.as_ptr(),
@@ -18966,14 +18992,14 @@ impl CodeStubAssembler {
         Self::AllocateNameDictionary_TNode_IntPtrT(
             this,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, at_least_space_for as isize),
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
         )
     }
 
     pub unsafe fn AllocateNameDictionary_TNode_IntPtrT(
         this: *mut Self,
         at_least_space_for: TNode<IntPtrT>,
-        flags: Flags<u8, u8>,
+        flags: Flags<u8>,
     ) -> TNode<NameDictionary> {
         let capacity = Self::HashTableComputeCapacity(this, at_least_space_for);
         Self::AllocateNameDictionaryWithCapacity(this, capacity, flags)
@@ -18982,7 +19008,7 @@ impl CodeStubAssembler {
     pub unsafe fn AllocateNameDictionaryWithCapacity(
         this: *mut Self,
         capacity: TNode<IntPtrT>,
-        flags: Flags<u8, u8>,
+        flags: Flags<u8>,
     ) -> TNode<NameDictionary> {
         let length = Self::EntryToIndex::<
             { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
@@ -19085,7 +19111,7 @@ impl CodeStubAssembler {
             result_word,
             CodeAssembler::IntPtrConstant(
                 this as *mut CodeAssembler,
-                TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(
+                <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(
                     HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd,
                 )
                 .wrapping_sub(kHeapObjectTag) as isize,
@@ -19113,7 +19139,7 @@ impl CodeStubAssembler {
     pub unsafe fn AllocatePropertyDictionary_TNode_IntPtrT(
         this: *mut Self,
         at_least_space_for: TNode<IntPtrT>,
-        flags: Flags<u8, u8>,
+        flags: Flags<u8>,
     ) -> TNode<NameDictionary> {
         let dict = TNode::<HeapObject>::new_T::<NameDictionary>(Self::AllocateNameDictionary_TNode_IntPtrT(
             this,
@@ -19126,7 +19152,7 @@ impl CodeStubAssembler {
     pub unsafe fn AllocatePropertyDictionaryWithCapacity(
         this: *mut Self,
         capacity: TNode<IntPtrT>,
-        flags: Flags<u8, u8>,
+        flags: Flags<u8>,
     ) -> TNode<NameDictionary> {
         let dict = TNode::<HeapObject>::new_T::<NameDictionary>(Self::AllocateNameDictionaryWithCapacity(
             this, capacity, flags,
@@ -19141,14 +19167,14 @@ impl CodeStubAssembler {
         Self::AllocateSimpleNameDictionary_TNode_IntPtrT(
             this,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, at_least_space_for as isize),
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
         )
     }
 
     pub unsafe fn AllocateSimpleNameDictionary_TNode_IntPtrT(
         this: *mut Self,
         at_least_space_for: TNode<IntPtrT>,
-        flags: Flags<u8, u8>,
+        flags: Flags<u8>,
     ) -> TNode<SimpleNameDictionary> {
         let capacity = Self::HashTableComputeCapacity(this, at_least_space_for);
         Self::AllocateSimpleNameDictionaryWithCapacity(this, capacity, flags)
@@ -19157,7 +19183,7 @@ impl CodeStubAssembler {
     pub unsafe fn AllocateSimpleNameDictionaryWithCapacity(
         this: *mut Self,
         capacity: TNode<IntPtrT>,
-        flags: Flags<u8, u8>,
+        flags: Flags<u8>,
     ) -> TNode<SimpleNameDictionary> {
         let length = Self::EntryToIndex::<
             { HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::internal_kEntrySize_ee09f },
@@ -19226,7 +19252,7 @@ impl CodeStubAssembler {
             result_word,
             CodeAssembler::IntPtrConstant(
                 this as *mut CodeAssembler,
-                TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(
+                <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(
                     HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::internal_kElementsStartIndex_862f2,
                 )
                 .wrapping_sub(kHeapObjectTag) as isize,
@@ -19275,7 +19301,7 @@ impl CodeStubAssembler {
         let properties = Self::AllocateNameDictionaryWithCapacity(
             this,
             capacity,
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
         );
         let length = Self::LoadFixedArrayBaseLength(this, TNode::<FixedArrayBase>::new_T::<NameDictionary>(dictionary));
         Self::CopyFixedArrayElements_IntPtrT(
@@ -19344,19 +19370,20 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
             OrderedHashMap::GetMap(Isolate::roots_table(CodeAssembler::isolate(this as *const CodeAssembler))),
         );
-        let table = CodeAssembler_CheckedNode_FixedArrayBase_1::to_TNode_OrderedHashMap(&mut CodeAssembler::Cast_T::<
-            FixedArrayBase,
-        >(
-            this as *mut CodeAssembler,
-            Self::AllocateFixedArray_IntPtrT(
-                this,
-                elements_kind,
-                fixed_array_length,
-                Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
-                __Cr_optional_15d95::<TNode<Map>>::__Cr_new_T_389_124fd(fixed_array_map),
-            ),
-            rt::EMPTY.as_ptr(),
-        ));
+        let table =
+            <CodeAssembler_CheckedNode<FixedArrayBase, true>>::to_TNode_OrderedHashMap(&mut CodeAssembler::Cast_T::<
+                FixedArrayBase,
+            >(
+                this as *mut CodeAssembler,
+                Self::AllocateFixedArray_IntPtrT(
+                    this,
+                    elements_kind,
+                    fixed_array_length,
+                    <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+                    __Cr_optional_15d95::<TNode<Map>>::__Cr_new_T_389_124fd(fixed_array_map),
+                ),
+                rt::EMPTY.as_ptr(),
+            ));
         CodeAssembler::Comment(
             this as *mut CodeAssembler,
             CodeAssembler_MessageWithSourceLocation::new(
@@ -19450,7 +19477,7 @@ impl CodeStubAssembler {
                 object_address,
                 CodeAssembler::IntPtrConstant(
                     this as *mut CodeAssembler,
-                    TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(OrderedHashTable::<
+                    <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(OrderedHashTable::<
                         OrderedHashMap,
                         2,
                     >::HashTableStartIndex::<
@@ -19540,19 +19567,20 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
             OrderedHashSet::GetMap(Isolate::roots_table(CodeAssembler::isolate(this as *const CodeAssembler))),
         );
-        let table = CodeAssembler_CheckedNode_FixedArrayBase_1::to_TNode_OrderedHashSet(&mut CodeAssembler::Cast_T::<
-            FixedArrayBase,
-        >(
-            this as *mut CodeAssembler,
-            Self::AllocateFixedArray_IntPtrT(
-                this,
-                elements_kind,
-                fixed_array_length,
-                Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
-                __Cr_optional_15d95::<TNode<Map>>::__Cr_new_T_389_124fd(fixed_array_map),
-            ),
-            rt::EMPTY.as_ptr(),
-        ));
+        let table =
+            <CodeAssembler_CheckedNode<FixedArrayBase, true>>::to_TNode_OrderedHashSet(&mut CodeAssembler::Cast_T::<
+                FixedArrayBase,
+            >(
+                this as *mut CodeAssembler,
+                Self::AllocateFixedArray_IntPtrT(
+                    this,
+                    elements_kind,
+                    fixed_array_length,
+                    <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+                    __Cr_optional_15d95::<TNode<Map>>::__Cr_new_T_389_124fd(fixed_array_map),
+                ),
+                rt::EMPTY.as_ptr(),
+            ));
         CodeAssembler::Comment(
             this as *mut CodeAssembler,
             CodeAssembler_MessageWithSourceLocation::new(
@@ -19646,7 +19674,7 @@ impl CodeStubAssembler {
                 object_address,
                 CodeAssembler::IntPtrConstant(
                     this as *mut CodeAssembler,
-                    TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(OrderedHashTable::<
+                    <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(OrderedHashTable::<
                         OrderedHashSet,
                         1,
                     >::HashTableStartIndex::<
@@ -19737,19 +19765,20 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
             OrderedNameDictionary::GetMap(Isolate::roots_table(CodeAssembler::isolate(this as *const CodeAssembler))),
         );
-        let table = CodeAssembler_CheckedNode_FixedArrayBase_1::to_TNode_OrderedNameDictionary_OrderedNameDictionary(
-            &mut CodeAssembler::Cast_T::<FixedArrayBase>(
-                this as *mut CodeAssembler,
-                Self::AllocateFixedArray_IntPtrT(
-                    this,
-                    elements_kind,
-                    fixed_array_length,
-                    Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
-                    __Cr_optional_15d95::<TNode<Map>>::__Cr_new_T_389_124fd(fixed_array_map),
+        let table =
+            <CodeAssembler_CheckedNode<FixedArrayBase, true>>::to_TNode_OrderedNameDictionary_OrderedNameDictionary(
+                &mut CodeAssembler::Cast_T::<FixedArrayBase>(
+                    this as *mut CodeAssembler,
+                    Self::AllocateFixedArray_IntPtrT(
+                        this,
+                        elements_kind,
+                        fixed_array_length,
+                        <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+                        __Cr_optional_15d95::<TNode<Map>>::__Cr_new_T_389_124fd(fixed_array_map),
+                    ),
+                    rt::EMPTY.as_ptr(),
                 ),
-                rt::EMPTY.as_ptr(),
-            ),
-        );
+            );
         CodeAssembler::Comment(
             this as *mut CodeAssembler,
             CodeAssembler_MessageWithSourceLocation::new(
@@ -19850,7 +19879,7 @@ impl CodeStubAssembler {
                 object_address,
                 CodeAssembler::IntPtrConstant(
                     this as *mut CodeAssembler,
-                    TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(OrderedHashTable::<
+                    <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(OrderedHashTable::<
                         OrderedNameDictionary,
                         3,
                     >::HashTableStartIndex::<
@@ -19954,14 +19983,14 @@ impl CodeStubAssembler {
         map: TNode<Map>,
         properties: __Cr_optional_15d95<TNode<HeapObject>>,
         elements: __Cr_optional_15d95<TNode<FixedArray>>,
-        flags: Flags<u8, u8>,
+        flags: Flags<u8>,
         slack_tracking_mode: CodeStubAssembler_SlackTrackingMode,
     ) -> TNode<JSObject> {
         let instance_size = Self::TimesTaggedSize_TNode_IntPtrT(this, Self::LoadMapInstanceSizeInWords(this, map));
         let object = Self::AllocateInNewSpace_TNode_IntPtrT(this, instance_size, flags);
         Self::StoreMapNoWriteBarrier_TNode_Map(this, object, map);
         Self::InitializeJSObjectFromMap(this, object, map, instance_size, properties, elements, slack_tracking_mode);
-        CodeAssembler_CheckedNode_HeapObject_1::to_TNode_JSObject(&mut CodeAssembler::Cast_T::<HeapObject>(
+        <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_JSObject(&mut CodeAssembler::Cast_T::<HeapObject>(
             this as *mut CodeAssembler,
             object,
             rt::EMPTY.as_ptr(),
@@ -20028,6 +20057,7 @@ impl CodeStubAssembler {
         instance_size: TNode<IntPtrT>,
         start_offset: i32,
     ) {
+        const { assert!(Map::kNoSlackTracking == 0) };
         Self::InitializeFieldsWithRoot(
             this,
             object,
@@ -20062,6 +20092,7 @@ impl CodeStubAssembler {
         rt::local!(complete, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(complete, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
         let _complete = rt::guard(complete);
+        const { assert!(Map::kNoSlackTracking == 0) };
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(Self::internal_IsSetWord32_TNode_Word32T_3401_342b1::<
@@ -20134,6 +20165,7 @@ impl CodeStubAssembler {
             used_size,
             root_index::kUndefinedValue,
         );
+        const { assert!(Map::kNoSlackTracking == 0) };
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(Self::IsClearWord32_3492::<{ base_kMask_06b60 }>(this, new_bit_field3)),
@@ -20148,6 +20180,7 @@ impl CodeStubAssembler {
             Word32T,
             { internal_MachineRepresentationOf_4e7d9::<Word32T>::internal_value_9ee1e },
         >(this, TNode::<HeapObject>::new_T::<Map>(map), offset_of!(Map, bit_field3_) as i32, new_bit_field3);
+        const { assert!(Map::kSlackTrackingCounterEnd == 1) };
         CodeAssembler::Goto(this as *mut CodeAssembler, end);
         // Finalize the instance size.
         Self::Bind(this, complete);
@@ -20319,7 +20352,7 @@ impl CodeStubAssembler {
         length: TNode<Smi>,
         allocation_site: __Cr_optional_15d95<TNode<AllocationSite>>,
         capacity: TNode<IntPtrT>,
-        allocation_flags: Flags<u8, u8>,
+        allocation_flags: Flags<u8>,
         array_header_size: i32,
     ) -> pair_TNode_JSArray_1f9d {
         CodeAssembler::Comment(
@@ -20447,7 +20480,7 @@ impl CodeStubAssembler {
             if Self::IsDoubleElementsKind(this, kind) {
                 Self::FillEntireFixedDoubleArrayWithZero(
                     this,
-                    CodeAssembler_CheckedNode_FixedArrayBase_1::to_TNode_FixedDoubleArray(
+                    <CodeAssembler_CheckedNode<FixedArrayBase, true>>::to_TNode_FixedDoubleArray(
                         &mut CodeAssembler::Cast_T::<FixedArrayBase>(
                             this as *mut CodeAssembler,
                             TypedCodeAssemblerVariable::<FixedArrayBase>::value(elements),
@@ -20460,13 +20493,13 @@ impl CodeStubAssembler {
                 Self::FillEntireFixedArrayWithSmiZero(
                     this,
                     kind,
-                    CodeAssembler_CheckedNode_FixedArrayBase_1::to_TNode_FixedArray(&mut CodeAssembler::Cast_T::<
-                        FixedArrayBase,
-                    >(
-                        this as *mut CodeAssembler,
-                        TypedCodeAssemblerVariable::<FixedArrayBase>::value(elements),
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<FixedArrayBase, true>>::to_TNode_FixedArray(
+                        &mut CodeAssembler::Cast_T::<FixedArrayBase>(
+                            this as *mut CodeAssembler,
+                            TypedCodeAssemblerVariable::<FixedArrayBase>::value(elements),
+                            rt::EMPTY.as_ptr(),
+                        ),
+                    ),
                     capacity,
                 );
             }
@@ -20501,6 +20534,7 @@ impl CodeStubAssembler {
                 TypedCodeAssemblerVariable::<FixedArrayBase>::value(elements),
             );
             // Setup elements object.
+            const { assert!(FixedArrayBase::kHeaderSize == (2 * kTaggedSize) as u32) };
             let elements_map_index: RootIndex = if Self::IsDoubleElementsKind(this, kind) {
                 root_index::kFixedDoubleArrayMap
             } else {
@@ -20661,6 +20695,7 @@ impl CodeStubAssembler {
             TypedCodeAssemblerVariable::<FixedArrayBase>::value(elements),
         );
         // Setup elements object.
+        const { assert!(FixedArrayBase::kHeaderSize == (2 * kTaggedSize) as u32) };
         let elements_map_index: RootIndex = if Self::IsDoubleElementsKind(this, kind) {
             root_index::kFixedDoubleArrayMap
         } else {
@@ -20701,7 +20736,7 @@ impl CodeStubAssembler {
         let array = Self::AllocateInNewSpace_TNode_IntPtrT(
             this,
             size_in_bytes,
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
         );
         Self::StoreMapNoWriteBarrier_TNode_Map(this, array, array_map);
         Self::StoreObjectFieldNoWriteBarrier::<Smi, { internal_MachineRepresentationOf_01265::<Smi>::value }>(
@@ -20716,9 +20751,12 @@ impl CodeStubAssembler {
             offset_of!(JSArray, base.base.properties_or_hash_) as i32,
             root_index::kEmptyFixedArray,
         );
-        let js_array = CodeAssembler_CheckedNode_HeapObject_1::to_TNode_JSArray(
-            &mut CodeAssembler::Cast_T::<HeapObject>(this as *mut CodeAssembler, array, rt::EMPTY.as_ptr()),
-        );
+        let js_array =
+            <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_JSArray(&mut CodeAssembler::Cast_T::<HeapObject>(
+                this as *mut CodeAssembler,
+                array,
+                rt::EMPTY.as_ptr(),
+            ));
         if allocation_site.__Cr_to_bool_const_b2e93() {
             Self::RecordAllocationSiteInCache(
                 this,
@@ -20737,7 +20775,7 @@ impl CodeStubAssembler {
         capacity: TNode<IntPtrT>,
         length: TNode<Smi>,
         allocation_site: __Cr_optional_15d95<TNode<AllocationSite>>,
-        allocation_flags: Flags<u8, u8>,
+        allocation_flags: Flags<u8>,
     ) -> TNode<JSArray> {
         let mut array = TNode::<JSArray>::new();
         let mut elements = TNode::<FixedArrayBase>::new();
@@ -20860,7 +20898,7 @@ impl CodeStubAssembler {
             __Cr_optional_15d95::<TNode<IntPtrT>>::__Cr_new_T_389_124fd(begin),
             __Cr_optional_15d95::<TNode<IntPtrT>>::__Cr_new_T_389_124fd(count),
             __Cr_optional_15d95::<TNode<IntPtrT>>::__Cr_new_nullopt_t_7c9c5(nullopt),
-            Flags::<i32, i32>::base_new_T_a7beb(code_stub_assembler_extract_fixed_array_flag::kAllFixedArrays),
+            <Flags<i32>>::base_new_T_a7beb(code_stub_assembler_extract_fixed_array_flag::kAllFixedArrays),
             std::ptr::null_mut::<TypedCodeAssemblerVariable<BoolT>>(),
             __Cr_optional_15d95::<TNode<Int32T>>::__Cr_new_T_389_124fd(elements_kind),
         );
@@ -20951,9 +20989,7 @@ impl CodeStubAssembler {
                 )),
             )),
             __Cr_optional_15d95::<TNode<IntPtrT>>::__Cr_new_nullopt_t_7c9c5(nullopt),
-            Flags::<i32, i32>::base_new_T_a7beb(
-                code_stub_assembler_extract_fixed_array_flag::kAllFixedArraysDontCopyCOW,
-            ),
+            <Flags<i32>>::base_new_T_a7beb(code_stub_assembler_extract_fixed_array_flag::kAllFixedArraysDontCopyCOW),
             std::ptr::null_mut::<TypedCodeAssemblerVariable<BoolT>>(),
             __Cr_optional_15d95::<TNode<Int32T>>::__Cr_new_T_389_124fd(TypedCodeAssemblerVariable::<Int32T>::value(
                 var_elements_kind,
@@ -20992,7 +21028,7 @@ impl CodeStubAssembler {
                     )),
                 )),
                 __Cr_optional_15d95::<TNode<IntPtrT>>::__Cr_new_nullopt_t_7c9c5(nullopt),
-                Flags::<i32, i32>::base_new_T_a7beb(code_stub_assembler_extract_fixed_array_flag::kAllFixedArrays),
+                <Flags<i32>>::base_new_T_a7beb(code_stub_assembler_extract_fixed_array_flag::kAllFixedArrays),
                 var_holes_converted,
                 __Cr_optional_15d95::<TNode<Int32T>>::__Cr_new_nullopt_t_7c9c5(nullopt),
             );
@@ -21079,7 +21115,7 @@ impl CodeStubAssembler {
         this: *mut Self,
         kind: ElementsKind,
         capacity: TNode<IntPtrT>,
-        mut flags: Flags<u8, u8>,
+        mut flags: Flags<u8>,
         mut fixed_array_map: __Cr_optional_15d95<TNode<Map>>,
     ) -> TNode<FixedArrayBase> {
         CodeAssembler::Comment(
@@ -21123,7 +21159,7 @@ impl CodeStubAssembler {
         }
         let total_size = Self::GetFixedArrayAllocationSize_IntPtrT(this, capacity, kind);
         if Self::IsDoubleElementsKind(this, kind) {
-            Flags::<u8, u8>::base_op_or_assign_T_c7051(
+            <Flags<u8>>::base_op_or_assign_T_c7051(
                 &raw mut flags,
                 code_stub_assembler_allocation_flag::kDoubleAlignment,
             );
@@ -21173,7 +21209,7 @@ impl CodeStubAssembler {
         this: *mut Self,
         kind: ElementsKind,
         capacity: TNode<Smi>,
-        mut flags: Flags<u8, u8>,
+        mut flags: Flags<u8>,
         mut fixed_array_map: __Cr_optional_15d95<TNode<Map>>,
     ) -> TNode<FixedArrayBase> {
         CodeAssembler::Comment(
@@ -21217,7 +21253,7 @@ impl CodeStubAssembler {
         }
         let total_size = Self::GetFixedArrayAllocationSize_Smi(this, capacity, kind);
         if Self::IsDoubleElementsKind(this, kind) {
-            Flags::<u8, u8>::base_op_or_assign_T_c7051(
+            <Flags<u8>>::base_op_or_assign_T_c7051(
                 &raw mut flags,
                 code_stub_assembler_allocation_flag::kDoubleAlignment,
             );
@@ -21293,8 +21329,8 @@ impl CodeStubAssembler {
         capacity: TNode<IntPtrT>,
         source_map: TNode<Map>,
         from_kind: ElementsKind,
-        allocation_flags: Flags<u8, u8>,
-        extract_flags: Flags<i32, i32>,
+        allocation_flags: Flags<u8>,
+        extract_flags: Flags<i32>,
         convert_holes: CodeStubAssembler_HoleConversionMode,
         var_holes_converted: *mut TypedCodeAssemblerVariable<BoolT>,
         source_elements_kind: __Cr_optional_15d95<TNode<Int32T>>,
@@ -21480,8 +21516,8 @@ impl CodeStubAssembler {
         capacity: TNode<Smi>,
         source_map: TNode<Map>,
         from_kind: ElementsKind,
-        allocation_flags: Flags<u8, u8>,
-        extract_flags: Flags<i32, i32>,
+        allocation_flags: Flags<u8>,
+        extract_flags: Flags<i32>,
         convert_holes: CodeStubAssembler_HoleConversionMode,
         var_holes_converted: *mut TypedCodeAssemblerVariable<BoolT>,
         source_elements_kind: __Cr_optional_15d95<TNode<Int32T>>,
@@ -21692,8 +21728,8 @@ impl CodeStubAssembler {
         capacity: TNode<IntPtrT>,
         fixed_array_map: TNode<Map>,
         var_holes_converted: *mut TypedCodeAssemblerVariable<BoolT>,
-        allocation_flags: Flags<u8, u8>,
-        extract_flags: Flags<i32, i32>,
+        allocation_flags: Flags<u8>,
+        extract_flags: Flags<i32>,
     ) -> TNode<FixedArrayBase> {
         rt::local!(var_result, TypedCodeAssemblerVariable<FixedArrayBase>);
         TypedCodeAssemblerVariable::<FixedArrayBase>::ctor::<{ PhiMachineRepresentationOf_FixedArrayBase }>(
@@ -21871,8 +21907,8 @@ impl CodeStubAssembler {
         capacity: TNode<Smi>,
         fixed_array_map: TNode<Map>,
         var_holes_converted: *mut TypedCodeAssemblerVariable<BoolT>,
-        allocation_flags: Flags<u8, u8>,
-        extract_flags: Flags<i32, i32>,
+        allocation_flags: Flags<u8>,
+        extract_flags: Flags<i32>,
     ) -> TNode<FixedArrayBase> {
         rt::local!(var_result, TypedCodeAssemblerVariable<FixedArrayBase>);
         TypedCodeAssemblerVariable::<FixedArrayBase>::ctor::<{ PhiMachineRepresentationOf_FixedArrayBase }>(
@@ -22076,7 +22112,7 @@ impl CodeStubAssembler {
         mut first: __Cr_optional_15d95<TNode<IntPtrT>>,
         mut count: __Cr_optional_15d95<TNode<IntPtrT>>,
         mut capacity: __Cr_optional_15d95<TNode<IntPtrT>>,
-        extract_flags: Flags<i32, i32>,
+        extract_flags: Flags<i32>,
         var_holes_converted: *mut TypedCodeAssemblerVariable<BoolT>,
         source_elements_kind: __Cr_optional_15d95<TNode<Int32T>>,
     ) -> TNode<FixedArrayBase> {
@@ -22178,7 +22214,7 @@ impl CodeStubAssembler {
                 *__Cr_optional_15d95::<TNode<IntPtrT>>::__Cr_op_deref_67575(&raw mut capacity),
                 source_map,
                 PACKED_ELEMENTS,
-                Flags::<u8, u8>::base_new_T_a7beb(allocation_flags),
+                <Flags<u8>>::base_new_T_a7beb(allocation_flags),
                 extract_flags,
                 convert_holes,
                 var_holes_converted,
@@ -22211,7 +22247,7 @@ impl CodeStubAssembler {
                     *__Cr_optional_15d95::<TNode<IntPtrT>>::__Cr_op_deref_67575(&raw mut capacity),
                     source_map,
                     var_holes_converted,
-                    Flags::<u8, u8>::base_new_T_a7beb(allocation_flags),
+                    <Flags<u8>>::base_new_T_a7beb(allocation_flags),
                     extract_flags,
                 );
                 TypedCodeAssemblerVariable::<FixedArrayBase>::op_assign(var_result, to_elements);
@@ -22224,7 +22260,7 @@ impl CodeStubAssembler {
                     this,
                     kind,
                     *__Cr_optional_15d95::<TNode<IntPtrT>>::__Cr_op_deref_67575(&raw mut capacity),
-                    Flags::<u8, u8>::base_new_T_a7beb(allocation_flags),
+                    <Flags<u8>>::base_new_T_a7beb(allocation_flags),
                     __Cr_optional_15d95::<TNode<Map>>::__Cr_new_T_389_124fd(source_map),
                 );
                 Self::FillFixedArrayWithValue_IntPtrT_TNode_FixedArrayBase(
@@ -22278,7 +22314,7 @@ impl CodeStubAssembler {
         mut first: __Cr_optional_15d95<TNode<Smi>>,
         mut count: __Cr_optional_15d95<TNode<Smi>>,
         mut capacity: __Cr_optional_15d95<TNode<Smi>>,
-        extract_flags: Flags<i32, i32>,
+        extract_flags: Flags<i32>,
         var_holes_converted: *mut TypedCodeAssemblerVariable<BoolT>,
         source_elements_kind: __Cr_optional_15d95<TNode<Int32T>>,
     ) -> TNode<FixedArrayBase> {
@@ -22377,7 +22413,7 @@ impl CodeStubAssembler {
                 *__Cr_optional_15d95::<TNode<Smi>>::__Cr_op_deref_67575(&raw mut capacity),
                 source_map,
                 PACKED_ELEMENTS,
-                Flags::<u8, u8>::base_new_T_a7beb(allocation_flags),
+                <Flags<u8>>::base_new_T_a7beb(allocation_flags),
                 extract_flags,
                 convert_holes,
                 var_holes_converted,
@@ -22410,7 +22446,7 @@ impl CodeStubAssembler {
                     *__Cr_optional_15d95::<TNode<Smi>>::__Cr_op_deref_67575(&raw mut capacity),
                     source_map,
                     var_holes_converted,
-                    Flags::<u8, u8>::base_new_T_a7beb(allocation_flags),
+                    <Flags<u8>>::base_new_T_a7beb(allocation_flags),
                     extract_flags,
                 );
                 TypedCodeAssemblerVariable::<FixedArrayBase>::op_assign(var_result, to_elements);
@@ -22423,7 +22459,7 @@ impl CodeStubAssembler {
                     this,
                     kind,
                     *__Cr_optional_15d95::<TNode<Smi>>::__Cr_op_deref_67575(&raw mut capacity),
-                    Flags::<u8, u8>::base_new_T_a7beb(allocation_flags),
+                    <Flags<u8>>::base_new_T_a7beb(allocation_flags),
                     __Cr_optional_15d95::<TNode<Map>>::__Cr_new_T_389_124fd(source_map),
                 );
                 Self::FillFixedArrayWithValue_Smi(
@@ -22491,13 +22527,18 @@ impl CodeStubAssembler {
         let array = Self::Allocate_TNode_IntPtrT(
             this,
             total_size,
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
         );
         let map_index = root_index::kPropertyArrayMap;
         Self::StoreMapNoWriteBarrier(this, array, map_index);
-        let property_array = CodeAssembler_CheckedNode_HeapObject_1::to_TNode_PropertyArray(
-            &mut CodeAssembler::Cast_T::<HeapObject>(this as *mut CodeAssembler, array, rt::EMPTY.as_ptr()),
-        );
+        let property_array =
+            <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_PropertyArray(&mut CodeAssembler::Cast_T::<
+                HeapObject,
+            >(
+                this as *mut CodeAssembler,
+                array,
+                rt::EMPTY.as_ptr(),
+            ));
         Self::InitializePropertyArrayLength(this, property_array, capacity);
         property_array
     }
@@ -22511,7 +22552,7 @@ impl CodeStubAssembler {
         let kind = PACKED_ELEMENTS;
         let value = TNode::<Undefined>::new_T::<ReadOnly<Undefined>>(Self::UndefinedConstant(this));
         {
-            rt::temp!(t_1, __Cr_function_02e11<*const __policy_storage, *mut TNode<HeapObject>, *mut TNode<IntPtrT>>);
+            rt::temp!(t_1, __Cr_function_fn_662ab);
             Self::BuildFastArrayForEach_IntPtrT(
                 this,
                 TNode::<Union_FixedArray_1b7b>::new_T::<PropertyArray>(array),
@@ -22519,7 +22560,10 @@ impl CodeStubAssembler {
                 from_index,
                 to_index,
                 {
-                    __Cr_function_02e11::<*const __policy_storage, *mut TNode<HeapObject>, *mut TNode<IntPtrT>>::__Cr_ctor_Lambda_void_Lambda_647_705d8(t_1.p(), CodeStubAssembler_FillPropertyArrayWithUndefined_Lambda { this_: this, value });
+                    __Cr_function_fn_662ab::__Cr_ctor_Lambda_void_Lambda_647_705d8(
+                        t_1.p(),
+                        CodeStubAssembler_FillPropertyArrayWithUndefined_Lambda { this_: this, value },
+                    );
                     t_1.live()
                 },
                 Self::kLoopUnrolling,
@@ -22563,10 +22607,7 @@ impl CodeStubAssembler {
         if Self::IsDoubleElementsKind(this, kind) {
             if value_root_index == root_index::kTheHoleValue {
                 {
-                    rt::temp!(
-                        t_1,
-                        __Cr_function_02e11<*const __policy_storage, *mut TNode<HeapObject>, *mut TNode<IntPtrT>>
-                    );
+                    rt::temp!(t_1, __Cr_function_fn_662ab);
                     Self::BuildFastArrayForEach_IntPtrT(
                         this,
                         TNode::<Union_FixedArray_1b7b>::new_T::<FixedArrayBase>(array),
@@ -22574,7 +22615,13 @@ impl CodeStubAssembler {
                         from_index,
                         to_index,
                         {
-                            __Cr_function_02e11::<*const __policy_storage, *mut TNode<HeapObject>, *mut TNode<IntPtrT>>::__Cr_ctor_Lambda_void_Lambda_647_cc534(t_1.p(), CodeStubAssembler_FillFixedArrayWithValue_Lambda_6412::<IntPtrT> { this_: this, _of: std::marker::PhantomData });
+                            __Cr_function_fn_662ab::__Cr_ctor_Lambda_void_Lambda_647_cc534(
+                                t_1.p(),
+                                CodeStubAssembler_FillFixedArrayWithValue_Lambda_6412::<IntPtrT> {
+                                    this_: this,
+                                    _of: std::marker::PhantomData,
+                                },
+                            );
                             t_1.live()
                         },
                         Self::kLoopUnrolling,
@@ -22583,10 +22630,7 @@ impl CodeStubAssembler {
                 }
             } else {
                 {
-                    rt::temp!(
-                        t_2,
-                        __Cr_function_02e11<*const __policy_storage, *mut TNode<HeapObject>, *mut TNode<IntPtrT>>
-                    );
+                    rt::temp!(t_2, __Cr_function_fn_662ab);
                     Self::BuildFastArrayForEach_IntPtrT(
                         this,
                         TNode::<Union_FixedArray_1b7b>::new_T::<FixedArrayBase>(array),
@@ -22594,7 +22638,13 @@ impl CodeStubAssembler {
                         from_index,
                         to_index,
                         {
-                            __Cr_function_02e11::<*const __policy_storage, *mut TNode<HeapObject>, *mut TNode<IntPtrT>>::__Cr_ctor_Lambda_void_Lambda_647_c8e1b(t_2.p(), CodeStubAssembler_FillFixedArrayWithValue_Lambda_6421::<IntPtrT> { this_: this, _of: std::marker::PhantomData });
+                            __Cr_function_fn_662ab::__Cr_ctor_Lambda_void_Lambda_647_c8e1b(
+                                t_2.p(),
+                                CodeStubAssembler_FillFixedArrayWithValue_Lambda_6421::<IntPtrT> {
+                                    this_: this,
+                                    _of: std::marker::PhantomData,
+                                },
+                            );
                             t_2.live()
                         },
                         Self::kLoopUnrolling,
@@ -22605,10 +22655,7 @@ impl CodeStubAssembler {
         } else {
             let value = Self::LoadRoot(this, value_root_index);
             {
-                rt::temp!(
-                    t_3,
-                    __Cr_function_02e11<*const __policy_storage, *mut TNode<HeapObject>, *mut TNode<IntPtrT>>
-                );
+                rt::temp!(t_3, __Cr_function_fn_662ab);
                 Self::BuildFastArrayForEach_IntPtrT(
                     this,
                     TNode::<Union_FixedArray_1b7b>::new_T::<FixedArrayBase>(array),
@@ -22616,7 +22663,14 @@ impl CodeStubAssembler {
                     from_index,
                     to_index,
                     {
-                        __Cr_function_02e11::<*const __policy_storage, *mut TNode<HeapObject>, *mut TNode<IntPtrT>>::__Cr_ctor_Lambda_void_Lambda_647_6735c(t_3.p(), CodeStubAssembler_FillFixedArrayWithValue_Lambda_6433::<IntPtrT> { this_: this, value, _of: std::marker::PhantomData });
+                        __Cr_function_fn_662ab::__Cr_ctor_Lambda_void_Lambda_647_6735c(
+                            t_3.p(),
+                            CodeStubAssembler_FillFixedArrayWithValue_Lambda_6433::<IntPtrT> {
+                                this_: this,
+                                value,
+                                _of: std::marker::PhantomData,
+                            },
+                        );
                         t_3.live()
                     },
                     Self::kLoopUnrolling,
@@ -22639,10 +22693,7 @@ impl CodeStubAssembler {
         if Self::IsDoubleElementsKind(this, kind) {
             if value_root_index == root_index::kTheHoleValue {
                 {
-                    rt::temp!(
-                        t_1,
-                        __Cr_function_02e11<*const __policy_storage, *mut TNode<HeapObject>, *mut TNode<IntPtrT>>
-                    );
+                    rt::temp!(t_1, __Cr_function_fn_662ab);
                     Self::BuildFastArrayForEach_Smi(
                         this,
                         TNode::<Union_FixedArray_1b7b>::new_T::<FixedArrayBase>(array),
@@ -22650,7 +22701,13 @@ impl CodeStubAssembler {
                         from_index,
                         to_index,
                         {
-                            __Cr_function_02e11::<*const __policy_storage, *mut TNode<HeapObject>, *mut TNode<IntPtrT>>::__Cr_ctor_Lambda_void_Lambda_647_91c62(t_1.p(), CodeStubAssembler_FillFixedArrayWithValue_Lambda_6412::<Smi> { this_: this, _of: std::marker::PhantomData });
+                            __Cr_function_fn_662ab::__Cr_ctor_Lambda_void_Lambda_647_91c62(
+                                t_1.p(),
+                                CodeStubAssembler_FillFixedArrayWithValue_Lambda_6412::<Smi> {
+                                    this_: this,
+                                    _of: std::marker::PhantomData,
+                                },
+                            );
                             t_1.live()
                         },
                         Self::kLoopUnrolling,
@@ -22659,10 +22716,7 @@ impl CodeStubAssembler {
                 }
             } else {
                 {
-                    rt::temp!(
-                        t_2,
-                        __Cr_function_02e11<*const __policy_storage, *mut TNode<HeapObject>, *mut TNode<IntPtrT>>
-                    );
+                    rt::temp!(t_2, __Cr_function_fn_662ab);
                     Self::BuildFastArrayForEach_Smi(
                         this,
                         TNode::<Union_FixedArray_1b7b>::new_T::<FixedArrayBase>(array),
@@ -22670,7 +22724,13 @@ impl CodeStubAssembler {
                         from_index,
                         to_index,
                         {
-                            __Cr_function_02e11::<*const __policy_storage, *mut TNode<HeapObject>, *mut TNode<IntPtrT>>::__Cr_ctor_Lambda_void_Lambda_647_8a6d7(t_2.p(), CodeStubAssembler_FillFixedArrayWithValue_Lambda_6421::<Smi> { this_: this, _of: std::marker::PhantomData });
+                            __Cr_function_fn_662ab::__Cr_ctor_Lambda_void_Lambda_647_8a6d7(
+                                t_2.p(),
+                                CodeStubAssembler_FillFixedArrayWithValue_Lambda_6421::<Smi> {
+                                    this_: this,
+                                    _of: std::marker::PhantomData,
+                                },
+                            );
                             t_2.live()
                         },
                         Self::kLoopUnrolling,
@@ -22681,10 +22741,7 @@ impl CodeStubAssembler {
         } else {
             let value = Self::LoadRoot(this, value_root_index);
             {
-                rt::temp!(
-                    t_3,
-                    __Cr_function_02e11<*const __policy_storage, *mut TNode<HeapObject>, *mut TNode<IntPtrT>>
-                );
+                rt::temp!(t_3, __Cr_function_fn_662ab);
                 Self::BuildFastArrayForEach_Smi(
                     this,
                     TNode::<Union_FixedArray_1b7b>::new_T::<FixedArrayBase>(array),
@@ -22692,7 +22749,14 @@ impl CodeStubAssembler {
                     from_index,
                     to_index,
                     {
-                        __Cr_function_02e11::<*const __policy_storage, *mut TNode<HeapObject>, *mut TNode<IntPtrT>>::__Cr_ctor_Lambda_void_Lambda_647_83ec1(t_3.p(), CodeStubAssembler_FillFixedArrayWithValue_Lambda_6433::<Smi> { this_: this, value, _of: std::marker::PhantomData });
+                        __Cr_function_fn_662ab::__Cr_ctor_Lambda_void_Lambda_647_83ec1(
+                            t_3.p(),
+                            CodeStubAssembler_FillFixedArrayWithValue_Lambda_6433::<Smi> {
+                                this_: this,
+                                value,
+                                _of: std::marker::PhantomData,
+                            },
+                        );
                         t_3.live()
                     },
                     Self::kLoopUnrolling,
@@ -22777,6 +22841,7 @@ impl CodeStubAssembler {
                 double_hole.to_Node_ptr(),
             );
         } else {
+            const { assert!(kHoleNanLower32 == kHoleNanUpper32) };
             CodeAssembler::StoreNoWriteBarrier_Node_ptr(
                 this as *mut CodeAssembler,
                 machine_representation::kWord32,
@@ -22823,6 +22888,7 @@ impl CodeStubAssembler {
                 double_undefined.to_Node_ptr(),
             );
         } else {
+            const { assert!(kUndefinedNanLower32 == kUndefinedNanUpper32) };
             CodeAssembler::StoreNoWriteBarrier_Node_ptr(
                 this as *mut CodeAssembler,
                 machine_representation::kWord32,
@@ -22906,6 +22972,7 @@ impl CodeStubAssembler {
         // Call out to memset to perform initialization.
         let memset =
             CodeAssembler::ExternalConstant(this as *mut CodeAssembler, ExternalReference::libc_memset_function());
+        const { assert!(kSizetSize == kIntptrSize) };
         CodeAssembler::CallCFunction_Node_ptr_optional_MachineType_T_T_T_1647::<IntPtrT, IntPtrT, IntPtrT>(
             this as *mut CodeAssembler,
             memset.to_Node_ptr(),
@@ -22947,6 +23014,7 @@ impl CodeStubAssembler {
         // Call out to memset to perform initialization.
         let memset =
             CodeAssembler::ExternalConstant(this as *mut CodeAssembler, ExternalReference::libc_memset_function());
+        const { assert!(kSizetSize == kIntptrSize) };
         CodeAssembler::CallCFunction_Node_ptr_optional_MachineType_T_T_T_1647::<IntPtrT, IntPtrT, IntPtrT>(
             this as *mut CodeAssembler,
             memset.to_Node_ptr(),
@@ -23083,10 +23151,7 @@ impl CodeStubAssembler {
                 Self::Bind(this, iterate_forward);
                 // Make a loop for the stores.
                 {
-                    rt::temp!(
-                        t_1,
-                        __Cr_function_02e11<*const __policy_storage, *mut TNode<HeapObject>, *mut TNode<IntPtrT>>
-                    );
+                    rt::temp!(t_1, __Cr_function_fn_662ab);
                     Self::BuildFastArrayForEach_IntPtrT(
                         this,
                         TNode::<Union_FixedArray_1b7b>::new_T::<FixedArrayBase>(elements),
@@ -23094,7 +23159,7 @@ impl CodeStubAssembler {
                         begin,
                         end,
                         {
-                            __Cr_function_02e11::<*const __policy_storage, *mut TNode<HeapObject>, *mut TNode<IntPtrT>>::__Cr_ctor_Lambda_void_Lambda_647_8d120(t_1.p(), loop_body);
+                            __Cr_function_fn_662ab::__Cr_ctor_Lambda_void_Lambda_647_8d120(t_1.p(), loop_body);
                             t_1.live()
                         },
                         Self::kLoopUnrolling,
@@ -23104,10 +23169,7 @@ impl CodeStubAssembler {
                 CodeAssembler::Goto(this as *mut CodeAssembler, finished);
                 Self::Bind(this, iterate_backward);
                 {
-                    rt::temp!(
-                        t_2,
-                        __Cr_function_02e11<*const __policy_storage, *mut TNode<HeapObject>, *mut TNode<IntPtrT>>
-                    );
+                    rt::temp!(t_2, __Cr_function_fn_662ab);
                     Self::BuildFastArrayForEach_IntPtrT(
                         this,
                         TNode::<Union_FixedArray_1b7b>::new_T::<FixedArrayBase>(elements),
@@ -23115,7 +23177,7 @@ impl CodeStubAssembler {
                         begin,
                         end,
                         {
-                            __Cr_function_02e11::<*const __policy_storage, *mut TNode<HeapObject>, *mut TNode<IntPtrT>>::__Cr_ctor_Lambda_void_Lambda_647_8d120(t_2.p(), loop_body);
+                            __Cr_function_fn_662ab::__Cr_ctor_Lambda_void_Lambda_647_8d120(t_2.p(), loop_body);
                             t_2.live()
                         },
                         Self::kLoopUnrolling,
@@ -23242,10 +23304,7 @@ impl CodeStubAssembler {
                 CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, ElementsKindToByteSize(kind) as isize),
             );
             {
-                rt::temp!(
-                    t_1,
-                    __Cr_function_02e11<*const __policy_storage, *mut TNode<HeapObject>, *mut TNode<IntPtrT>>
-                );
+                rt::temp!(t_1, __Cr_function_fn_662ab);
                 Self::BuildFastArrayForEach_IntPtrT(
                     this,
                     TNode::<Union_FixedArray_1b7b>::new_T::<FixedArrayBase>(src_elements),
@@ -23253,7 +23312,15 @@ impl CodeStubAssembler {
                     begin,
                     end,
                     {
-                        __Cr_function_02e11::<*const __policy_storage, *mut TNode<HeapObject>, *mut TNode<IntPtrT>>::__Cr_ctor_Lambda_void_Lambda_647_83507(t_1.p(), CodeStubAssembler_CopyElements_Lambda { this_: this, delta: &raw const delta, write_barrier: &raw mut write_barrier, dst_elements: &raw mut dst_elements });
+                        __Cr_function_fn_662ab::__Cr_ctor_Lambda_void_Lambda_647_83507(
+                            t_1.p(),
+                            CodeStubAssembler_CopyElements_Lambda {
+                                this_: this,
+                                delta: &raw const delta,
+                                write_barrier: &raw mut write_barrier,
+                                dst_elements: &raw mut dst_elements,
+                            },
+                        );
                         t_1.live()
                     },
                     Self::kLoopUnrolling,
@@ -24252,7 +24319,7 @@ impl CodeStubAssembler {
         let start = CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, 0);
         let kind = PACKED_ELEMENTS;
         {
-            rt::temp!(t_1, __Cr_function_02e11<*const __policy_storage, *mut TNode<HeapObject>, *mut TNode<IntPtrT>>);
+            rt::temp!(t_1, __Cr_function_fn_662ab);
             Self::BuildFastArrayForEach_IntPtrT(
                 this,
                 TNode::<Union_FixedArray_1b7b>::new_T::<HeapObject>(from_array),
@@ -24260,7 +24327,15 @@ impl CodeStubAssembler {
                 start,
                 property_count,
                 {
-                    __Cr_function_02e11::<*const __policy_storage, *mut TNode<HeapObject>, *mut TNode<IntPtrT>>::__Cr_ctor_Lambda_void_Lambda_647_c50a3(t_1.p(), CodeStubAssembler_CopyPropertyArrayValues_Lambda { this_: this, to_array, needs_write_barrier, destroy_source });
+                    __Cr_function_fn_662ab::__Cr_ctor_Lambda_void_Lambda_647_c50a3(
+                        t_1.p(),
+                        CodeStubAssembler_CopyPropertyArrayValues_Lambda {
+                            this_: this,
+                            to_array,
+                            needs_write_barrier,
+                            destroy_source,
+                        },
+                    );
                     t_1.live()
                 },
                 Self::kLoopUnrolling,
@@ -24297,11 +24372,13 @@ impl CodeStubAssembler_CopyPropertyArrayValues_Lambda {
         if !*StrongAlias::<DestroySourceTag, bool>::to_bool_ref(&raw const (*this).destroy_source) {
             value = TNode::<Union_Smi_Object_aab6>::new_T::<Object>(CodeStubAssembler::CloneIfMutablePrimitive(
                 (*this).this_,
-                CodeAssembler_CheckedNode_312b::to_TNode_Object(&mut CodeAssembler::Cast_T::<Union_Smi_Object_aab6>(
-                    (*this).this_ as *mut CodeAssembler,
-                    value,
-                    rt::EMPTY.as_ptr(),
-                )),
+                <CodeAssembler_CheckedNode<Union_Smi_Object_aab6, true>>::to_TNode_Object(
+                    &mut CodeAssembler::Cast_T::<Union_Smi_Object_aab6>(
+                        (*this).this_ as *mut CodeAssembler,
+                        value,
+                        rt::EMPTY.as_ptr(),
+                    ),
+                ),
             ));
         }
         if (*this).needs_write_barrier {
@@ -24338,7 +24415,7 @@ impl CodeStubAssembler {
     pub unsafe fn CloneFixedArray(
         this: *mut Self,
         source: TNode<FixedArrayBase>,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
     ) -> TNode<FixedArrayBase> {
         Self::ExtractFixedArray_IntPtrT(
             this,
@@ -24460,7 +24537,7 @@ impl CodeStubAssembler {
             if Self::IsSmiElementsKind(this, from_kind) {
                 return Self::SmiToFloat64(
                     this,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                         this as *mut CodeAssembler,
                         value,
                         rt::EMPTY.as_ptr(),
@@ -24469,7 +24546,7 @@ impl CodeStubAssembler {
             }
             Self::LoadHeapNumberValue(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     value,
                     rt::EMPTY.as_ptr(),
@@ -24603,7 +24680,7 @@ impl CodeStubAssembler {
             this,
             to_kind,
             new_capacity,
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
             __Cr_optional_15d95::<TNode<Map>>::__Cr_new_nullopt_t_7c9c5(nullopt),
         );
         // Copy the elements from the old elements store to the new.
@@ -24662,7 +24739,7 @@ impl CodeStubAssembler {
             acc_intptr,
             Self::SmiUntag(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     acc,
                     rt::EMPTY.as_ptr(),
@@ -24675,7 +24752,7 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                 &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     acc,
                     rt::EMPTY.as_ptr(),
@@ -24686,7 +24763,7 @@ impl CodeStubAssembler {
         );
         let value = Self::LoadHeapNumberValue(
             this,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 acc,
                 rt::EMPTY.as_ptr(),
@@ -24756,7 +24833,7 @@ impl CodeStubAssembler_TryTaggedToFloat64_Lambda_7218 {
     pub unsafe fn call(this: *const Self) -> TNode<Float64T> {
         CodeStubAssembler::SmiToFloat64(
             (*this).this_,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                 (*this).this_ as *mut CodeAssembler,
                 *(*this).value,
                 rt::EMPTY.as_ptr(),
@@ -24793,7 +24870,7 @@ impl CodeStubAssembler_TryTaggedToFloat64_Lambda_7219 {
             (*this).this_ as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                 &raw mut (*(*this).this_).base_TorqueGeneratedExportedMacrosAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     (*this).this_ as *mut CodeAssembler,
                     *(*this).value,
                     rt::EMPTY.as_ptr(),
@@ -24804,7 +24881,7 @@ impl CodeStubAssembler_TryTaggedToFloat64_Lambda_7219 {
         );
         CodeStubAssembler::LoadHeapNumberValue(
             (*this).this_,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 (*this).this_ as *mut CodeAssembler,
                 *(*this).value,
                 rt::EMPTY.as_ptr(),
@@ -25073,7 +25150,7 @@ impl CodeStubAssembler {
                 var_word32,
                 TNode::<Word32T>::new_T::<Int32T>(Self::SmiToInt32(
                     this,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                         this as *mut CodeAssembler,
                         value,
                         rt::EMPTY.as_ptr(),
@@ -25106,7 +25183,7 @@ impl CodeStubAssembler {
             rt::local!(check_if_smi, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(check_if_smi, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
             let _check_if_smi = rt::guard(check_if_smi);
-            let value_heap_object = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(
+            let value_heap_object = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
                 &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, value, rt::EMPTY.as_ptr()),
             );
             let map = Self::LoadMap(this, value_heap_object);
@@ -25239,11 +25316,9 @@ impl CodeStubAssembler {
                 var_word32,
                 TNode::<Word32T>::new_T::<Int32T>(Self::TruncateHeapNumberValueToWord32(
                     this,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapNumber(&mut CodeAssembler::Cast_T::<Object>(
-                        this as *mut CodeAssembler,
-                        value,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapNumber(
+                        &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, value, rt::EMPTY.as_ptr()),
+                    ),
                 )),
             );
             Self::CombineFeedback(this, (*feedback).var_feedback, BinaryOperationFeedback::kNumber as i32);
@@ -25253,17 +25328,17 @@ impl CodeStubAssembler {
                     Self::Bind(this, maybe_bigint64);
                     Self::GotoIfLargeBigInt(
                         this,
-                        CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
-                            this as *mut CodeAssembler,
-                            value,
-                            rt::EMPTY.as_ptr(),
-                        )),
+                        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_BigInt(
+                            &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, value, rt::EMPTY.as_ptr()),
+                        ),
                         is_bigint,
                     );
                     if !var_maybe_bigint.is_null() {
                         TypedCodeAssemblerVariable::<BigInt>::op_assign(
                             var_maybe_bigint,
-                            CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
+                            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<
+                                Object,
+                            >(
                                 this as *mut CodeAssembler,
                                 value,
                                 rt::EMPTY.as_ptr(),
@@ -25277,11 +25352,9 @@ impl CodeStubAssembler {
                 if !var_maybe_bigint.is_null() {
                     TypedCodeAssemblerVariable::<BigInt>::op_assign(
                         var_maybe_bigint,
-                        CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
-                            this as *mut CodeAssembler,
-                            value,
-                            rt::EMPTY.as_ptr(),
-                        )),
+                        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_BigInt(
+                            &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, value, rt::EMPTY.as_ptr()),
+                        ),
                     );
                 }
                 Self::CombineFeedback(this, (*feedback).var_feedback, BinaryOperationFeedback::kBigInt as i32);
@@ -25303,7 +25376,7 @@ impl CodeStubAssembler {
                 var_word32,
                 TNode::<Word32T>::new_T::<Int32T>(Self::SmiToInt32(
                     this,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                         this as *mut CodeAssembler,
                         value,
                         rt::EMPTY.as_ptr(),
@@ -25382,7 +25455,7 @@ impl CodeStubAssembler {
                 var_word32,
                 TNode::<Word32T>::new_T::<Int32T>(Self::SmiToInt32(
                     this,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                         this as *mut CodeAssembler,
                         value,
                         rt::EMPTY.as_ptr(),
@@ -25415,7 +25488,7 @@ impl CodeStubAssembler {
             rt::local!(check_if_smi, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(check_if_smi, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
             let _check_if_smi = rt::guard(check_if_smi);
-            let value_heap_object = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(
+            let value_heap_object = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
                 &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, value, rt::EMPTY.as_ptr()),
             );
             let map = Self::LoadMap(this, value_heap_object);
@@ -25548,11 +25621,9 @@ impl CodeStubAssembler {
                 var_word32,
                 TNode::<Word32T>::new_T::<Int32T>(Self::TruncateHeapNumberValueToWord32(
                     this,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapNumber(&mut CodeAssembler::Cast_T::<Object>(
-                        this as *mut CodeAssembler,
-                        value,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapNumber(
+                        &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, value, rt::EMPTY.as_ptr()),
+                    ),
                 )),
             );
             Self::CombineFeedback(this, (*feedback).var_feedback, BinaryOperationFeedback::kNumber as i32);
@@ -25562,17 +25633,17 @@ impl CodeStubAssembler {
                     Self::Bind(this, maybe_bigint64);
                     Self::GotoIfLargeBigInt(
                         this,
-                        CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
-                            this as *mut CodeAssembler,
-                            value,
-                            rt::EMPTY.as_ptr(),
-                        )),
+                        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_BigInt(
+                            &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, value, rt::EMPTY.as_ptr()),
+                        ),
                         is_bigint,
                     );
                     if !var_maybe_bigint.is_null() {
                         TypedCodeAssemblerVariable::<BigInt>::op_assign(
                             var_maybe_bigint,
-                            CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
+                            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<
+                                Object,
+                            >(
                                 this as *mut CodeAssembler,
                                 value,
                                 rt::EMPTY.as_ptr(),
@@ -25586,11 +25657,9 @@ impl CodeStubAssembler {
                 if !var_maybe_bigint.is_null() {
                     TypedCodeAssemblerVariable::<BigInt>::op_assign(
                         var_maybe_bigint,
-                        CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
-                            this as *mut CodeAssembler,
-                            value,
-                            rt::EMPTY.as_ptr(),
-                        )),
+                        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_BigInt(
+                            &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, value, rt::EMPTY.as_ptr()),
+                        ),
                     );
                 }
                 Self::CombineFeedback(this, (*feedback).var_feedback, BinaryOperationFeedback::kBigInt as i32);
@@ -25612,7 +25681,7 @@ impl CodeStubAssembler {
                 var_word32,
                 TNode::<Word32T>::new_T::<Int32T>(Self::SmiToInt32(
                     this,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                         this as *mut CodeAssembler,
                         value,
                         rt::EMPTY.as_ptr(),
@@ -26918,14 +26987,13 @@ impl CodeStubAssembler {
         Self::Bind(this, if_valueisnotsmi);
         {
             // Load the instance type of the {value}.
-            let value_instance_type = Self::LoadInstanceType(
-                this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                    this as *mut CodeAssembler,
-                    value,
-                    rt::EMPTY.as_ptr(),
-                )),
-            );
+            let value_instance_type =
+                Self::LoadInstanceType(
+                    this,
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, value, rt::EMPTY.as_ptr()),
+                    ),
+                );
             // Check if the {value} is already String.
             rt::local!(if_valueisnotstring, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(if_valueisnotstring, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
@@ -26992,7 +27060,7 @@ impl CodeStubAssembler {
         );
         CodeAssembler::Goto(this as *mut CodeAssembler, if_valueisstring);
         Self::Bind(this, if_valueisstring);
-        CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             TypedCodeAssemblerVariable::<Object>::value(var_value),
             rt::EMPTY.as_ptr(),
@@ -27191,7 +27259,7 @@ impl CodeStubAssembler_ChangeTaggedNonSmiToInt32_Lambda_8025 {
     pub unsafe fn call(this: *const Self) -> TNode<Int32T> {
         CodeStubAssembler::TruncateNumberToWord32(
             (*this).this_,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_Number(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Number(&mut CodeAssembler::Cast_T::<Object>(
                 (*this).this_ as *mut CodeAssembler,
                 CodeAssembler::CallBuiltin::<HeapObject>(
                     (*this).this_ as *mut CodeAssembler,
@@ -27233,7 +27301,7 @@ impl CodeStubAssembler {
             var_result,
             Self::SmiToFloat64(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     input,
                     rt::EMPTY.as_ptr(),
@@ -27251,7 +27319,9 @@ impl CodeStubAssembler {
                     this,
                     TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                         &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
-                        CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<
+                            Object,
+                        >(
                             this as *mut CodeAssembler,
                             input,
                             rt::EMPTY.as_ptr(),
@@ -27293,7 +27363,7 @@ impl CodeStubAssembler_ChangeTaggedToFloat64_Lambda_8043 {
     pub unsafe fn call(this: *const Self) -> TNode<Float64T> {
         CodeStubAssembler::LoadHeapNumberValue(
             (*this).this_,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 (*this).this_ as *mut CodeAssembler,
                 (*this).input,
                 rt::EMPTY.as_ptr(),
@@ -27315,7 +27385,7 @@ impl CodeStubAssembler_ChangeTaggedToFloat64_Lambda_8044 {
     pub unsafe fn call(this: *const Self) -> TNode<Float64T> {
         CodeStubAssembler::ChangeNumberToFloat64(
             (*this).this_,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_Number(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Number(&mut CodeAssembler::Cast_T::<Object>(
                 (*this).this_ as *mut CodeAssembler,
                 CodeAssembler::CallBuiltin::<Object>(
                     (*this).this_ as *mut CodeAssembler,
@@ -27387,11 +27457,12 @@ impl CodeStubAssembler {
                 if primitive_type == primitive_type::kNumber { done_loop } else { done_throw },
                 goto_hint::kNone,
             );
-            let value = CodeAssembler_CheckedNode_JSAny_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<JSAny>(
-                this as *mut CodeAssembler,
-                TypedCodeAssemblerVariable::<JSAny>::value(var_value),
-                rt::EMPTY.as_ptr(),
-            ));
+            let value =
+                <CodeAssembler_CheckedNode<JSAny, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<JSAny>(
+                    this as *mut CodeAssembler,
+                    TypedCodeAssemblerVariable::<JSAny>::value(var_value),
+                    rt::EMPTY.as_ptr(),
+                ));
             // Load the map of the {value}.
             let value_map = Self::LoadMap(this, value);
             // Load the instance type of the {value}.
@@ -27422,7 +27493,7 @@ impl CodeStubAssembler {
             // Load the actual value from the {value}.
             TypedCodeAssemblerVariable::<JSAny>::op_assign(
                 var_value,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     Self::LoadObjectField(this, value, offset_of!(JSPrimitiveWrapper, value_) as i32),
                     rt::EMPTY.as_ptr(),
@@ -27539,7 +27610,7 @@ impl CodeStubAssembler {
         // Load the instance type of the {value}.
         let map = Self::LoadMap(
             this,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 value,
                 rt::EMPTY.as_ptr(),
@@ -27600,7 +27671,7 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(Self::JSAnyIsNotPrimitive(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     value,
                     rt::EMPTY.as_ptr(),
@@ -27652,7 +27723,7 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(Self::IsCallable(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     value,
                     rt::EMPTY.as_ptr(),
@@ -27693,7 +27764,7 @@ impl CodeStubAssembler {
         // Load the instance type of the {value}.
         let map = Self::LoadMap(
             this,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 value,
                 rt::EMPTY.as_ptr(),
@@ -28517,6 +28588,7 @@ impl CodeStubAssembler {
     }
 
     pub unsafe fn IsSpecialReceiverInstanceType(this: *mut Self, instance_type: TNode<Int32T>) -> TNode<BoolT> {
+        const { assert!(instance_types::JS_GLOBAL_OBJECT_TYPE as i32 <= instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32) };
         CodeAssembler::Int32LessThanOrEqual(
             this as *mut CodeAssembler,
             TNode::<Word32T>::new_T::<Int32T>(instance_type),
@@ -28539,6 +28611,7 @@ impl CodeStubAssembler {
     }
 
     pub unsafe fn IsStringInstanceType(this: *mut Self, instance_type: TNode<Int32T>) -> TNode<BoolT> {
+        const { assert!(instance_types::INTERNALIZED_TWO_BYTE_STRING_TYPE as i32 == instance_types::FIRST_TYPE as i32) };
         CodeAssembler::Int32LessThan(
             this as *mut CodeAssembler,
             TNode::<Word32T>::new_T::<Int32T>(instance_type),
@@ -28614,6 +28687,7 @@ impl CodeStubAssembler {
     }
 
     pub unsafe fn IsIndirectStringInstanceType(this: *mut Self, instance_type: TNode<Int32T>) -> TNode<BoolT> {
+        const { assert!(kIsIndirectStringMask == 1) };
         CodeAssembler::UncheckedCast::<Int32T, BoolT>(
             this as *mut CodeAssembler,
             CodeAssembler::Word32And_TNode_Int32T(
@@ -28640,10 +28714,12 @@ impl CodeStubAssembler {
     }
 
     pub unsafe fn IsUncachedExternalStringInstanceType(this: *mut Self, instance_type: TNode<Int32T>) -> TNode<BoolT> {
+        const { assert!(kUncachedExternalStringTag != 0) };
         Self::IsSetWord32(this, TNode::<Word32T>::new_T::<Int32T>(instance_type), kUncachedExternalStringMask)
     }
 
     pub unsafe fn IsJSReceiverInstanceType(this: *mut Self, instance_type: TNode<Int32T>) -> TNode<BoolT> {
+        const { assert!(instance_types::LAST_JS_RECEIVER_TYPE as i32 == instance_types::LAST_TYPE as i32) };
         CodeAssembler::Int32GreaterThanOrEqual(
             this as *mut CodeAssembler,
             TNode::<Word32T>::new_T::<Int32T>(instance_type),
@@ -28707,6 +28783,282 @@ impl CodeStubAssembler {
     }
 
     pub unsafe fn IsOneByteStringMap(this: *mut Self, map: TNode<Map>) -> TNode<BoolT> {
+        const {
+            assert!(
+                ((instance_types::SHARED_SEQ_ONE_BYTE_STRING_TYPE as u32 & kStringEncodingMask) == kOneByteStringTag)
+                    as i32
+                    == ((crate::static_roots::SharedSeqOneByteStringMap & kStringMapEncodingMask)
+                        == kOneByteStringMapBit) as i32
+            )
+        };
+        const {
+            assert!(
+                ((instance_types::SHARED_SEQ_ONE_BYTE_STRING_TYPE as u32 & kStringEncodingMask) == kTwoByteStringTag)
+                    as i32
+                    == ((crate::static_roots::SharedSeqOneByteStringMap & kStringMapEncodingMask)
+                        == kTwoByteStringMapBit) as i32
+            )
+        };
+        const {
+            assert!(
+                ((instance_types::SEQ_TWO_BYTE_STRING_TYPE as u32 & kStringEncodingMask) == kOneByteStringTag) as i32
+                    == ((crate::static_roots::SeqTwoByteStringMap & kStringMapEncodingMask) == kOneByteStringMapBit)
+                        as i32
+            )
+        };
+        const {
+            assert!(
+                ((instance_types::SEQ_TWO_BYTE_STRING_TYPE as u32 & kStringEncodingMask) == kTwoByteStringTag) as i32
+                    == ((crate::static_roots::SeqTwoByteStringMap & kStringMapEncodingMask) == kTwoByteStringMapBit)
+                        as i32
+            )
+        };
+        const {
+            assert!(
+                ((instance_types::SEQ_ONE_BYTE_STRING_TYPE as u32 & kStringEncodingMask) == kOneByteStringTag) as i32
+                    == ((crate::static_roots::SeqOneByteStringMap & kStringMapEncodingMask) == kOneByteStringMapBit)
+                        as i32
+            )
+        };
+        const {
+            assert!(
+                ((instance_types::SEQ_ONE_BYTE_STRING_TYPE as u32 & kStringEncodingMask) == kTwoByteStringTag) as i32
+                    == ((crate::static_roots::SeqOneByteStringMap & kStringMapEncodingMask) == kTwoByteStringMapBit)
+                        as i32
+            )
+        };
+        const {
+            assert!(
+                ((instance_types::INTERNALIZED_TWO_BYTE_STRING_TYPE as u32 & kStringEncodingMask) == kOneByteStringTag)
+                    as i32
+                    == ((crate::static_roots::InternalizedTwoByteStringMap & kStringMapEncodingMask)
+                        == kOneByteStringMapBit) as i32
+            )
+        };
+        const {
+            assert!(
+                ((instance_types::INTERNALIZED_TWO_BYTE_STRING_TYPE as u32 & kStringEncodingMask) == kTwoByteStringTag)
+                    as i32
+                    == ((crate::static_roots::InternalizedTwoByteStringMap & kStringMapEncodingMask)
+                        == kTwoByteStringMapBit) as i32
+            )
+        };
+        const {
+            assert!(
+                ((instance_types::INTERNALIZED_ONE_BYTE_STRING_TYPE as u32 & kStringEncodingMask) == kOneByteStringTag)
+                    as i32
+                    == ((crate::static_roots::InternalizedOneByteStringMap & kStringMapEncodingMask)
+                        == kOneByteStringMapBit) as i32
+            )
+        };
+        const {
+            assert!(
+                ((instance_types::INTERNALIZED_ONE_BYTE_STRING_TYPE as u32 & kStringEncodingMask) == kTwoByteStringTag)
+                    as i32
+                    == ((crate::static_roots::InternalizedOneByteStringMap & kStringMapEncodingMask)
+                        == kTwoByteStringMapBit) as i32
+            )
+        };
+        const {
+            assert!(
+                ((instance_types::EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE as u32 & kStringEncodingMask)
+                    == kOneByteStringTag) as i32
+                    == ((crate::static_roots::ExternalInternalizedTwoByteStringMap & kStringMapEncodingMask)
+                        == kOneByteStringMapBit) as i32
+            )
+        };
+        const {
+            assert!(
+                ((instance_types::EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE as u32 & kStringEncodingMask)
+                    == kTwoByteStringTag) as i32
+                    == ((crate::static_roots::ExternalInternalizedTwoByteStringMap & kStringMapEncodingMask)
+                        == kTwoByteStringMapBit) as i32
+            )
+        };
+        const {
+            assert!(
+                ((instance_types::UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE as u32 & kStringEncodingMask)
+                    == kOneByteStringTag) as i32
+                    == ((crate::static_roots::UncachedExternalInternalizedTwoByteStringMap & kStringMapEncodingMask)
+                        == kOneByteStringMapBit) as i32
+            )
+        };
+        const {
+            assert!(
+                ((instance_types::UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE as u32 & kStringEncodingMask)
+                    == kTwoByteStringTag) as i32
+                    == ((crate::static_roots::UncachedExternalInternalizedTwoByteStringMap & kStringMapEncodingMask)
+                        == kTwoByteStringMapBit) as i32
+            )
+        };
+        const {
+            assert!(
+                ((instance_types::UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE as u32 & kStringEncodingMask)
+                    == kOneByteStringTag) as i32
+                    == ((crate::static_roots::UncachedExternalInternalizedOneByteStringMap & kStringMapEncodingMask)
+                        == kOneByteStringMapBit) as i32
+            )
+        };
+        const {
+            assert!(
+                ((instance_types::UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE as u32 & kStringEncodingMask)
+                    == kTwoByteStringTag) as i32
+                    == ((crate::static_roots::UncachedExternalInternalizedOneByteStringMap & kStringMapEncodingMask)
+                        == kTwoByteStringMapBit) as i32
+            )
+        };
+        const {
+            assert!(
+                ((instance_types::SHARED_UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE as u32 & kStringEncodingMask)
+                    == kOneByteStringTag) as i32
+                    == ((crate::static_roots::SharedUncachedExternalTwoByteStringMap & kStringMapEncodingMask)
+                        == kOneByteStringMapBit) as i32
+            )
+        };
+        const {
+            assert!(
+                ((instance_types::SHARED_UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE as u32 & kStringEncodingMask)
+                    == kTwoByteStringTag) as i32
+                    == ((crate::static_roots::SharedUncachedExternalTwoByteStringMap & kStringMapEncodingMask)
+                        == kTwoByteStringMapBit) as i32
+            )
+        };
+        const {
+            assert!(
+                ((instance_types::SHARED_UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE as u32 & kStringEncodingMask)
+                    == kOneByteStringTag) as i32
+                    == ((crate::static_roots::SharedUncachedExternalOneByteStringMap & kStringMapEncodingMask)
+                        == kOneByteStringMapBit) as i32
+            )
+        };
+        const {
+            assert!(
+                ((instance_types::SHARED_UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE as u32 & kStringEncodingMask)
+                    == kTwoByteStringTag) as i32
+                    == ((crate::static_roots::SharedUncachedExternalOneByteStringMap & kStringMapEncodingMask)
+                        == kTwoByteStringMapBit) as i32
+            )
+        };
+        const {
+            assert!(
+                ((instance_types::SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE as u32 & kStringEncodingMask)
+                    == kOneByteStringTag) as i32
+                    == ((crate::static_roots::SharedExternalOneByteStringMap & kStringMapEncodingMask)
+                        == kOneByteStringMapBit) as i32
+            )
+        };
+        const {
+            assert!(
+                ((instance_types::SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE as u32 & kStringEncodingMask)
+                    == kTwoByteStringTag) as i32
+                    == ((crate::static_roots::SharedExternalOneByteStringMap & kStringMapEncodingMask)
+                        == kTwoByteStringMapBit) as i32
+            )
+        };
+        const {
+            assert!(
+                ((instance_types::EXTERNAL_ONE_BYTE_STRING_TYPE as u32 & kStringEncodingMask) == kOneByteStringTag)
+                    as i32
+                    == ((crate::static_roots::ExternalOneByteStringMap & kStringMapEncodingMask)
+                        == kOneByteStringMapBit) as i32
+            )
+        };
+        const {
+            assert!(
+                ((instance_types::EXTERNAL_ONE_BYTE_STRING_TYPE as u32 & kStringEncodingMask) == kTwoByteStringTag)
+                    as i32
+                    == ((crate::static_roots::ExternalOneByteStringMap & kStringMapEncodingMask)
+                        == kTwoByteStringMapBit) as i32
+            )
+        };
+        const {
+            assert!(
+                ((instance_types::CONS_TWO_BYTE_STRING_TYPE as u32 & kStringEncodingMask) == kOneByteStringTag) as i32
+                    == ((crate::static_roots::ConsTwoByteStringMap & kStringMapEncodingMask) == kOneByteStringMapBit)
+                        as i32
+            )
+        };
+        const {
+            assert!(
+                ((instance_types::CONS_TWO_BYTE_STRING_TYPE as u32 & kStringEncodingMask) == kTwoByteStringTag) as i32
+                    == ((crate::static_roots::ConsTwoByteStringMap & kStringMapEncodingMask) == kTwoByteStringMapBit)
+                        as i32
+            )
+        };
+        const {
+            assert!(
+                ((instance_types::CONS_ONE_BYTE_STRING_TYPE as u32 & kStringEncodingMask) == kOneByteStringTag) as i32
+                    == ((crate::static_roots::ConsOneByteStringMap & kStringMapEncodingMask) == kOneByteStringMapBit)
+                        as i32
+            )
+        };
+        const {
+            assert!(
+                ((instance_types::CONS_ONE_BYTE_STRING_TYPE as u32 & kStringEncodingMask) == kTwoByteStringTag) as i32
+                    == ((crate::static_roots::ConsOneByteStringMap & kStringMapEncodingMask) == kTwoByteStringMapBit)
+                        as i32
+            )
+        };
+        const {
+            assert!(
+                ((instance_types::SLICED_TWO_BYTE_STRING_TYPE as u32 & kStringEncodingMask) == kOneByteStringTag)
+                    as i32
+                    == ((crate::static_roots::SlicedTwoByteStringMap & kStringMapEncodingMask) == kOneByteStringMapBit)
+                        as i32
+            )
+        };
+        const {
+            assert!(
+                ((instance_types::SLICED_TWO_BYTE_STRING_TYPE as u32 & kStringEncodingMask) == kTwoByteStringTag)
+                    as i32
+                    == ((crate::static_roots::SlicedTwoByteStringMap & kStringMapEncodingMask) == kTwoByteStringMapBit)
+                        as i32
+            )
+        };
+        const {
+            assert!(
+                ((instance_types::SLICED_ONE_BYTE_STRING_TYPE as u32 & kStringEncodingMask) == kOneByteStringTag)
+                    as i32
+                    == ((crate::static_roots::SlicedOneByteStringMap & kStringMapEncodingMask) == kOneByteStringMapBit)
+                        as i32
+            )
+        };
+        const {
+            assert!(
+                ((instance_types::SLICED_ONE_BYTE_STRING_TYPE as u32 & kStringEncodingMask) == kTwoByteStringTag)
+                    as i32
+                    == ((crate::static_roots::SlicedOneByteStringMap & kStringMapEncodingMask) == kTwoByteStringMapBit)
+                        as i32
+            )
+        };
+        const {
+            assert!(
+                ((instance_types::THIN_TWO_BYTE_STRING_TYPE as u32 & kStringEncodingMask) == kOneByteStringTag) as i32
+                    == ((crate::static_roots::ThinTwoByteStringMap & kStringMapEncodingMask) == kOneByteStringMapBit)
+                        as i32
+            )
+        };
+        const {
+            assert!(
+                ((instance_types::THIN_TWO_BYTE_STRING_TYPE as u32 & kStringEncodingMask) == kTwoByteStringTag) as i32
+                    == ((crate::static_roots::ThinTwoByteStringMap & kStringMapEncodingMask) == kTwoByteStringMapBit)
+                        as i32
+            )
+        };
+        const {
+            assert!(
+                ((instance_types::THIN_ONE_BYTE_STRING_TYPE as u32 & kStringEncodingMask) == kOneByteStringTag) as i32
+                    == ((crate::static_roots::ThinOneByteStringMap & kStringMapEncodingMask) == kOneByteStringMapBit)
+                        as i32
+            )
+        };
+        const {
+            assert!(
+                ((instance_types::THIN_ONE_BYTE_STRING_TYPE as u32 & kStringEncodingMask) == kTwoByteStringTag) as i32
+                    == ((crate::static_roots::ThinOneByteStringMap & kStringMapEncodingMask) == kTwoByteStringMapBit)
+                        as i32
+            )
+        };
         CodeAssembler::Word32Equal_TNode_Word32T(
             this as *mut CodeAssembler,
             TNode::<Word32T>::new_T::<Int32T>(CodeAssembler::Word32And_TNode_Int32T(
@@ -28825,6 +29177,7 @@ impl CodeStubAssembler {
     }
 
     pub unsafe fn IsJSObjectInstanceType(this: *mut Self, instance_type: TNode<Int32T>) -> TNode<BoolT> {
+        const { assert!(instance_types::LAST_JS_OBJECT_TYPE as i32 == instance_types::LAST_TYPE as i32) };
         CodeAssembler::Int32GreaterThanOrEqual(
             this as *mut CodeAssembler,
             TNode::<Word32T>::new_T::<Int32T>(instance_type),
@@ -29196,6 +29549,7 @@ impl CodeStubAssembler {
     pub unsafe fn IsName(this: *mut Self, object: TNode<HeapObject>) -> TNode<BoolT> {
         let map = Self::LoadMap(this, object);
         let map_as_word32 = CodeAssembler::ReinterpretCast::<Word32T>(this as *mut CodeAssembler, map.to_Node_ptr());
+        const { assert!(kStringMapUpperBound + Map::kSize as u32 == crate::static_roots::SymbolMap) };
         CodeAssembler::Uint32LessThanOrEqual(
             this as *mut CodeAssembler,
             map_as_word32,
@@ -29253,6 +29607,7 @@ impl CodeStubAssembler {
     }
 
     pub unsafe fn IsInternalizedStringInstanceType(this: *mut Self, instance_type: TNode<Int32T>) -> TNode<BoolT> {
+        const { assert!(kNotInternalizedTag != 0) };
         CodeAssembler::Word32Equal_TNode_Word32T(
             this as *mut CodeAssembler,
             TNode::<Word32T>::new_T::<Int32T>(CodeAssembler::Word32And_TNode_Int32T(
@@ -29414,7 +29769,7 @@ impl CodeStubAssembler_IsUniqueNameNoIndex_Lambda_9144 {
             (*this).this_,
             TNode::<Word32T>::new_T::<Uint32T>(TorqueGeneratedExportedMacrosAssembler::LoadNameRawHashField(
                 &raw mut (*(*this).this_).base_TorqueGeneratedExportedMacrosAssembler,
-                CodeAssembler_CheckedNode_HeapObject_1::to_TNode_Name(&mut CodeAssembler::Cast_T::<HeapObject>(
+                <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_Name(&mut CodeAssembler::Cast_T::<HeapObject>(
                     (*this).this_ as *mut CodeAssembler,
                     (*this).object,
                     rt::EMPTY.as_ptr(),
@@ -29488,7 +29843,7 @@ impl CodeStubAssembler_IsUniqueNameNoCachedIndex_Lambda_9163 {
             (*this).this_,
             TNode::<Word32T>::new_T::<Uint32T>(TorqueGeneratedExportedMacrosAssembler::LoadNameRawHashField(
                 &raw mut (*(*this).this_).base_TorqueGeneratedExportedMacrosAssembler,
-                CodeAssembler_CheckedNode_HeapObject_1::to_TNode_Name(&mut CodeAssembler::Cast_T::<HeapObject>(
+                <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_Name(&mut CodeAssembler::Cast_T::<HeapObject>(
                     (*this).this_ as *mut CodeAssembler,
                     (*this).object,
                     rt::EMPTY.as_ptr(),
@@ -29603,14 +29958,13 @@ impl CodeStubAssembler {
             not_lazy_closure,
             goto_hint::kNone,
         );
-        let heap_object =
-            CodeAssembler_CheckedNode_JSAnyOrSharedFunctionInfo_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<
-                JSAnyOrSharedFunctionInfo,
-            >(
+        let heap_object = <CodeAssembler_CheckedNode<JSAnyOrSharedFunctionInfo, true>>::to_TNode_HeapObject(
+            &mut CodeAssembler::Cast_T::<JSAnyOrSharedFunctionInfo>(
                 this as *mut CodeAssembler,
                 value,
                 rt::EMPTY.as_ptr(),
-            ));
+            ),
+        );
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsSharedFunctionInfo(
@@ -29879,19 +30233,23 @@ impl CodeStubAssembler_IsNumeric_Lambda_9362 {
                 (*this).this_ as *mut CodeAssembler,
                 TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                     &raw mut (*(*this).this_).base_TorqueGeneratedExportedMacrosAssembler,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                        (*this).this_ as *mut CodeAssembler,
-                        (*this).object,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(
+                            (*this).this_ as *mut CodeAssembler,
+                            (*this).object,
+                            rt::EMPTY.as_ptr(),
+                        ),
+                    ),
                 ),
                 CodeStubAssembler::IsBigInt(
                     (*this).this_,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                        (*this).this_ as *mut CodeAssembler,
-                        (*this).object,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(
+                            (*this).this_ as *mut CodeAssembler,
+                            (*this).object,
+                            rt::EMPTY.as_ptr(),
+                        ),
+                    ),
                 ),
             ),
         )
@@ -30216,7 +30574,7 @@ impl CodeStubAssembler_IsSafeInteger_Lambda_9421 {
             (*this).this_,
             TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                 &raw mut (*(*this).this_).base_TorqueGeneratedExportedMacrosAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     (*this).this_ as *mut CodeAssembler,
                     (*this).number,
                     rt::EMPTY.as_ptr(),
@@ -30400,7 +30758,7 @@ impl CodeStubAssembler_IsInteger_Lambda_9452 {
             (*this).this_,
             TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                 &raw mut (*(*this).this_).base_TorqueGeneratedExportedMacrosAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     (*this).this_ as *mut CodeAssembler,
                     (*this).number,
                     rt::EMPTY.as_ptr(),
@@ -30649,7 +31007,7 @@ impl CodeStubAssembler {
             to_direct,
             CodeAssembler::state(this as *mut CodeAssembler),
             string,
-            Flags::<u32, u32>::base_new_fa6b1(),
+            <Flags<u32>>::base_new_fa6b1(),
         );
         let _to_direct = rt::guard(to_direct);
         ToDirectStringAssembler::TryToDirect(to_direct, if_runtime);
@@ -30713,7 +31071,7 @@ impl CodeStubAssembler {
                 this as *mut CodeAssembler,
                 Self::SmiToInt32(
                     this,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                         this as *mut CodeAssembler,
                         result,
                         rt::EMPTY.as_ptr(),
@@ -30740,7 +31098,7 @@ impl CodeStubAssembler {
             single_char_string_table_size as u32,
             std::ptr::null_mut::<CodeAssemblerLabel>(),
         );
-        CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             entry,
             rt::EMPTY.as_ptr(),
@@ -30796,7 +31154,7 @@ impl CodeStubAssembler {
         let result = Self::AllocateSeqTwoByteString(
             this,
             1,
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
         );
         CodeAssembler::StoreNoWriteBarrier_Node_ptr(
             this as *mut CodeAssembler,
@@ -30817,12 +31175,7 @@ impl CodeStubAssembler {
 }
 
 impl ToDirectStringAssembler {
-    pub unsafe fn ctor(
-        this: *mut Self,
-        state: *mut CodeAssemblerState,
-        string: TNode<String_>,
-        flags: Flags<u32, u32>,
-    ) {
+    pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, string: TNode<String_>, flags: Flags<u32>) {
         CodeStubAssembler::ctor(this as *mut CodeStubAssembler, state);
         TypedCodeAssemblerVariable::<String_>::ctor_T::<{ PhiMachineRepresentationOf_String_ }>(
             &raw mut (*this).var_string_,
@@ -31076,7 +31429,7 @@ impl ToDirectStringAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, flatten_in_runtime);
         TypedCodeAssemblerVariable::<String_>::op_assign(
             &raw mut (*this).var_string_,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_1410::<String_, Object>(
                     this as *mut CodeAssembler,
@@ -31202,13 +31555,12 @@ impl ToDirectStringAssembler {
             goto_hint::kNone,
         );
         let string = TypedCodeAssemblerVariable::<String_>::value(&raw const (*this).var_string_);
-        let mut result =
-            CodeStubAssembler::LoadExternalStringResourceDataPtr(
-                this as *mut CodeStubAssembler,
-                CodeAssembler_CheckedNode_String__1::to_TNode_ExternalString_ExternalString(
-                    &mut CodeAssembler::Cast_T::<String_>(this as *mut CodeAssembler, string, rt::EMPTY.as_ptr()),
-                ),
-            );
+        let mut result = CodeStubAssembler::LoadExternalStringResourceDataPtr(
+            this as *mut CodeStubAssembler,
+            <CodeAssembler_CheckedNode<String_, true>>::to_TNode_ExternalString_ExternalString(
+                &mut CodeAssembler::Cast_T::<String_>(this as *mut CodeAssembler, string, rt::EMPTY.as_ptr()),
+            ),
+        );
         if ptr_kind == Self::PTR_TO_STRING {
             result = CodeAssembler::RawPtrSub(
                 this as *mut CodeAssembler,
@@ -31270,7 +31622,7 @@ impl CodeStubAssembler {
         Self::Bind(this, runtime);
         TypedCodeAssemblerVariable_Number::op_assign(
             var_result,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_Number(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Number(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_1410::<String_, Object>(
                     this as *mut CodeAssembler,
@@ -31361,18 +31713,19 @@ impl CodeStubAssembler {
             bailout,
             goto_hint::kNone,
         );
-        let table = CodeAssembler_CheckedNode_Object_1::to_TNode_FixedArray(&mut CodeAssembler::Cast_T::<Object>(
-            this as *mut CodeAssembler,
-            Self::LoadRoot(this, root_index::kPreallocatedNumberStringTable),
-            rt::EMPTY.as_ptr(),
-        ));
+        let table =
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_FixedArray(&mut CodeAssembler::Cast_T::<Object>(
+                this as *mut CodeAssembler,
+                Self::LoadRoot(this, root_index::kPreallocatedNumberStringTable),
+                rt::EMPTY.as_ptr(),
+            ));
         let result = Self::UnsafeLoadFixedArrayElement_TNode_IntPtrT(
             this,
             table,
             CodeAssembler::ChangeInt32ToIntPtr(this as *mut CodeAssembler, TNode::<Word32T>::new_T::<Int32T>(value)),
             0,
         );
-        CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             result,
             rt::EMPTY.as_ptr(),
@@ -31481,7 +31834,7 @@ impl CodeStubAssembler {
             if_empty_entry,
             goto_hint::kNone,
         );
-        CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             maybe_value,
             rt::EMPTY.as_ptr(),
@@ -31621,14 +31974,13 @@ impl CodeStubAssembler {
         Self::Bind(this, query_cache);
         Self::IncrementCounter(this, Counters::number_string_cache_smi_probes(counters), 1);
         // Load the number string cache.
-        let cache =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_SmiStringCache_SmiStringCache(&mut CodeAssembler::Cast_T::<
-                Object,
-            >(
+        let cache = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_SmiStringCache_SmiStringCache(
+            &mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 Self::LoadRoot(this, root_index::kSmiStringCache),
                 rt::EMPTY.as_ptr(),
-            ));
+            ),
+        );
         // Make the hash mask from the length of the number string cache. It
         // contains two elements (number and string) for each cache entry.
         let cache_length = Self::LoadFixedArrayBaseLengthAsUint32(
@@ -31661,6 +32013,7 @@ impl CodeStubAssembler {
                 CodeAssembler::Int32Add_TNode_Word32T(this as *mut CodeAssembler, hash, hash),
             )),
         );
+        const { assert!(SmiStringCache::kEntryKeyIndex == 0) };
         let smi_key = Self::UnsafeLoadFixedArrayElement_TNode_IntPtrT(
             this,
             TNode::<FixedArray>::new_T::<SmiStringCache>(cache),
@@ -31682,9 +32035,10 @@ impl CodeStubAssembler {
             goto_hint::kNone,
         );
         // Smi match, return value from cache entry.
+        const { assert!(SmiStringCache::kEntryValueIndex == 1) };
         TypedCodeAssemblerVariable::<String_>::op_assign(
             result,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 Self::UnsafeLoadFixedArrayElement_TNode_IntPtrT(
                     this,
@@ -31748,6 +32102,8 @@ impl CodeStubAssembler {
                 ),
             );
             // Store string into cache.
+            const { assert!(SmiStringCache::kEntryKeyIndex == 0) };
+            const { assert!(SmiStringCache::kEntryValueIndex == 1) };
             Self::UnsafeStoreFixedArrayElement_TNode_FixedArray_TNode_IntPtrT_TNode_Object_Wri(
                 this,
                 TNode::<FixedArray>::new_T::<SmiStringCache>(cache),
@@ -31799,7 +32155,7 @@ impl CodeStubAssembler {
         let _done = rt::guard(done);
         Self::IncrementCounter(this, Counters::number_string_cache_double_probes(counters), 1);
         // Load the number string cache.
-        let cache = CodeAssembler_CheckedNode_Object_1::to_TNode_DoubleStringCache_DoubleStringCache(
+        let cache = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_DoubleStringCache_DoubleStringCache(
             &mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 Self::LoadRoot(this, root_index::kDoubleStringCache),
@@ -31891,7 +32247,7 @@ impl CodeStubAssembler {
         // No cache entry, go to the runtime.
         TypedCodeAssemblerVariable::<String_>::op_assign(
             result,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_1410::<
                     internal_Union_e13b5<Smi, HeapNumber>,
@@ -31942,7 +32298,7 @@ impl CodeStubAssembler {
         );
         TypedCodeAssemblerVariable::<String_>::op_assign(
             result,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 CodeAssembler::CallRuntime::<Object>(
                     this as *mut CodeAssembler,
@@ -32044,7 +32400,7 @@ impl CodeStubAssembler {
             // we're done.
             TypedCodeAssemblerVariable::<Numeric>::op_assign(
                 var_result,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_Numeric(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Numeric(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     result,
                     rt::EMPTY.as_ptr(),
@@ -32056,7 +32412,7 @@ impl CodeStubAssembler {
             // Number/Numeric.
             TypedCodeAssemblerVariable::<HeapObject>::op_assign(
                 var_input,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     result,
                     rt::EMPTY.as_ptr(),
@@ -32115,7 +32471,9 @@ impl CodeStubAssembler {
             if mode == object_conversion::kToNumeric {
                 TypedCodeAssemblerVariable::<Numeric>::op_assign(
                     var_result,
-                    CodeAssembler_CheckedNode_HeapObject_1::to_TNode_Numeric(&mut CodeAssembler::Cast_T::<HeapObject>(
+                    <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_Numeric(&mut CodeAssembler::Cast_T::<
+                        HeapObject,
+                    >(
                         this as *mut CodeAssembler,
                         TypedCodeAssemblerVariable::<HeapObject>::value(var_input),
                         rt::EMPTY.as_ptr(),
@@ -32127,7 +32485,7 @@ impl CodeStubAssembler {
             } else {
                 TypedCodeAssemblerVariable::<Numeric>::op_assign(
                     var_result,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_Numeric(&mut CodeAssembler::Cast_T::<Object>(
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Numeric(&mut CodeAssembler::Cast_T::<Object>(
                         this as *mut CodeAssembler,
                         CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_1410::<HeapObject, Object>(
                             this as *mut CodeAssembler,
@@ -32150,7 +32508,7 @@ impl CodeStubAssembler {
                 if mode == object_conversion::kToNumber { Runtime::kToNumber } else { Runtime::kToNumeric };
             TypedCodeAssemblerVariable::<Numeric>::op_assign(
                 var_result,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_Numeric(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Numeric(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_1410::<HeapObject, Object>(
                         this as *mut CodeAssembler,
@@ -32174,7 +32532,7 @@ impl CodeStubAssembler {
         input: TNode<HeapObject>,
         bigint_handling: CodeStubAssembler_BigIntHandling,
     ) -> TNode_Number {
-        CodeAssembler_CheckedNode_Numeric_1::to_TNode_Number(&mut CodeAssembler::Cast_T::<Numeric>(
+        <CodeAssembler_CheckedNode<Numeric, true>>::to_TNode_Number(&mut CodeAssembler::Cast_T::<Numeric>(
             this as *mut CodeAssembler,
             Self::NonNumberToNumberOrNumeric(this, context, input, object_conversion::kToNumber, bigint_handling),
             rt::EMPTY.as_ptr(),
@@ -32229,11 +32587,9 @@ impl CodeStubAssembler {
             var_result,
             Self::StringToNumber(
                 this,
-                CodeAssembler_CheckedNode_HeapObject_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<HeapObject>(
-                    this as *mut CodeAssembler,
-                    input,
-                    rt::EMPTY.as_ptr(),
-                )),
+                <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_String_(
+                    &mut CodeAssembler::Cast_T::<HeapObject>(this as *mut CodeAssembler, input, rt::EMPTY.as_ptr()),
+                ),
             ),
         );
         CodeAssembler::Goto(this as *mut CodeAssembler, done);
@@ -32270,7 +32626,7 @@ impl CodeStubAssembler {
             t_1.p(),
             CodeStubAssembler_ToNumber_Lambda { context },
         );
-        CodeAssembler_CheckedNode_Numeric_1::to_TNode_Number(&mut CodeAssembler::Cast_T::<Numeric>(
+        <CodeAssembler_CheckedNode<Numeric, true>>::to_TNode_Number(&mut CodeAssembler::Cast_T::<Numeric>(
             this as *mut CodeAssembler,
             Self::ToNumberOrNumeric(
                 this,
@@ -32318,7 +32674,7 @@ impl CodeStubAssembler {
         );
         TypedCodeAssemblerVariable_Number::op_assign(
             var_result,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_Number(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Number(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 input,
                 rt::EMPTY.as_ptr(),
@@ -32335,7 +32691,9 @@ impl CodeStubAssembler {
                     this,
                     TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                         &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
-                        CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<
+                            Object,
+                        >(
                             this as *mut CodeAssembler,
                             input,
                             rt::EMPTY.as_ptr(),
@@ -32374,7 +32732,7 @@ pub struct CodeStubAssembler_ToNumber_Inline_Lambda_10361 {
 
 impl CodeStubAssembler_ToNumber_Inline_Lambda_10361 {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> CodeAssembler_CheckedNode_Object_1 {
+    pub unsafe fn call(this: *const Self) -> CodeAssembler_CheckedNode<Object, true> {
         CodeAssembler::Cast_T::<Object>((*this).this_ as *mut CodeAssembler, (*this).input, rt::EMPTY.as_ptr())
     }
 }
@@ -32389,7 +32747,7 @@ pub struct CodeStubAssembler_ToNumber_Inline_Lambda_10362 {
 
 impl CodeStubAssembler_ToNumber_Inline_Lambda_10362 {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> CodeAssembler_CheckedNode_Object_1 {
+    pub unsafe fn call(this: *const Self) -> CodeAssembler_CheckedNode<Object, true> {
         CodeAssembler::Cast_T::<Object>(
             (*this).this_ as *mut CodeAssembler,
             CodeAssembler::CallBuiltin::<Object>(
@@ -32430,7 +32788,7 @@ impl CodeStubAssembler {
             not_smi,
             goto_hint::kNone,
         );
-        let input_smi = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+        let input_smi = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             input,
             rt::EMPTY.as_ptr(),
@@ -32451,7 +32809,7 @@ impl CodeStubAssembler {
             rt::local!(not_heap_number, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(not_heap_number, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
             let _not_heap_number = rt::guard(not_heap_number);
-            let input_ho = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(
+            let input_ho = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
                 &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, input, rt::EMPTY.as_ptr()),
             );
             CodeAssembler::GotoIfNot(
@@ -32464,7 +32822,9 @@ impl CodeStubAssembler {
                 goto_hint::kNone,
             );
             let input_hn =
-                CodeAssembler_CheckedNode_HeapObject_1::to_TNode_HeapNumber(&mut CodeAssembler::Cast_T::<HeapObject>(
+                <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_HeapNumber(&mut CodeAssembler::Cast_T::<
+                    HeapObject,
+                >(
                     this as *mut CodeAssembler,
                     input_ho,
                     rt::EMPTY.as_ptr(),
@@ -32497,7 +32857,9 @@ impl CodeStubAssembler {
                 );
                 TypedCodeAssemblerVariable::<Numeric>::op_assign(
                     var_result,
-                    CodeAssembler_CheckedNode_HeapObject_1::to_TNode_Numeric(&mut CodeAssembler::Cast_T::<HeapObject>(
+                    <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_Numeric(&mut CodeAssembler::Cast_T::<
+                        HeapObject,
+                    >(
                         this as *mut CodeAssembler,
                         input_ho,
                         rt::EMPTY.as_ptr(),
@@ -32562,7 +32924,7 @@ impl CodeStubAssembler {
             not_smi,
             goto_hint::kNone,
         );
-        let input_smi = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+        let input_smi = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             input,
             rt::EMPTY.as_ptr(),
@@ -32574,7 +32936,7 @@ impl CodeStubAssembler {
             rt::local!(not_heap_number, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(not_heap_number, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
             let _not_heap_number = rt::guard(not_heap_number);
-            let input_ho = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(
+            let input_ho = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
                 &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, input, rt::EMPTY.as_ptr()),
             );
             CodeAssembler::GotoIfNot(
@@ -32587,7 +32949,9 @@ impl CodeStubAssembler {
                 goto_hint::kNone,
             );
             let input_hn =
-                CodeAssembler_CheckedNode_HeapObject_1::to_TNode_HeapNumber(&mut CodeAssembler::Cast_T::<HeapObject>(
+                <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_HeapNumber(&mut CodeAssembler::Cast_T::<
+                    HeapObject,
+                >(
                     this as *mut CodeAssembler,
                     input_ho,
                     rt::EMPTY.as_ptr(),
@@ -32632,7 +32996,7 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(Self::IsBigInt(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     input,
                     rt::EMPTY.as_ptr(),
@@ -32643,7 +33007,7 @@ impl CodeStubAssembler {
         );
         TypedCodeAssemblerVariable::<BigInt>::op_assign(
             var_result,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 CodeAssembler::CallRuntime_FunctionId_TNode_Object_TNode_Object_1410::<Object>(
                     this as *mut CodeAssembler,
@@ -32658,7 +33022,7 @@ impl CodeStubAssembler {
         Self::Bind(this, if_bigint);
         TypedCodeAssemblerVariable::<BigInt>::op_assign(
             var_result,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 input,
                 rt::EMPTY.as_ptr(),
@@ -32709,7 +33073,7 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(Self::IsBigInt(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     input,
                     rt::EMPTY.as_ptr(),
@@ -32722,7 +33086,7 @@ impl CodeStubAssembler {
         Self::Bind(this, if_bigint);
         TypedCodeAssemblerVariable::<BigInt>::op_assign(
             var_result,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 input,
                 rt::EMPTY.as_ptr(),
@@ -32732,7 +33096,7 @@ impl CodeStubAssembler {
         Self::Bind(this, if_not_bigint);
         TypedCodeAssemblerVariable::<BigInt>::op_assign(
             var_result,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 CodeAssembler::CallRuntime_FunctionId_TNode_Object_TNode_Object_1410::<Object>(
                     this as *mut CodeAssembler,
@@ -32782,12 +33146,9 @@ impl CodeStubAssembler {
             is_smi,
             goto_hint::kNone,
         );
-        let heap_object_value =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                this as *mut CodeAssembler,
-                value,
-                rt::EMPTY.as_ptr(),
-            ));
+        let heap_object_value = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+            &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, value, rt::EMPTY.as_ptr()),
+        );
         let map = Self::LoadMap(this, heap_object_value);
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
@@ -32835,16 +33196,17 @@ impl CodeStubAssembler {
             is_oddball,
             goto_hint::kNone,
         );
-        let numeric_value = CodeAssembler_CheckedNode_Object_1::to_TNode_Numeric(&mut CodeAssembler::Cast_T::<Object>(
-            this as *mut CodeAssembler,
-            CodeAssembler::CallBuiltin::<HeapObject>(
+        let numeric_value =
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Numeric(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
-                builtin::NonNumberToNumeric,
-                TNode::<Object>::new_T::<Context>(context),
-                heap_object_value,
-            ),
-            rt::EMPTY.as_ptr(),
-        ));
+                CodeAssembler::CallBuiltin::<HeapObject>(
+                    this as *mut CodeAssembler,
+                    builtin::NonNumberToNumeric,
+                    TNode::<Object>::new_T::<Context>(context),
+                    heap_object_value,
+                ),
+                rt::EMPTY.as_ptr(),
+            ));
         Self::OverwriteFeedback(this, var_feedback, BinaryOperationFeedback::kAny as i32);
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
@@ -32859,7 +33221,7 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(Self::IsBigInt(
                 this,
-                CodeAssembler_CheckedNode_Numeric_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Numeric>(
+                <CodeAssembler_CheckedNode<Numeric, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Numeric>(
                     this as *mut CodeAssembler,
                     numeric_value,
                     rt::EMPTY.as_ptr(),
@@ -32870,7 +33232,7 @@ impl CodeStubAssembler {
         );
         TypedCodeAssemblerVariable::<BigInt>::op_assign(
             var_bigint,
-            CodeAssembler_CheckedNode_Numeric_1::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Numeric>(
+            <CodeAssembler_CheckedNode<Numeric, true>>::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Numeric>(
                 this as *mut CodeAssembler,
                 numeric_value,
                 rt::EMPTY.as_ptr(),
@@ -32887,7 +33249,7 @@ impl CodeStubAssembler {
             Self::Bind(this, maybe_bigint64);
             Self::GotoIfLargeBigInt(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     value,
                     rt::EMPTY.as_ptr(),
@@ -32896,7 +33258,7 @@ impl CodeStubAssembler {
             );
             TypedCodeAssemblerVariable::<BigInt>::op_assign(
                 var_bigint,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     value,
                     rt::EMPTY.as_ptr(),
@@ -32908,7 +33270,7 @@ impl CodeStubAssembler {
         Self::Bind(this, is_bigint);
         TypedCodeAssemblerVariable::<BigInt>::op_assign(
             var_bigint,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 value,
                 rt::EMPTY.as_ptr(),
@@ -33123,7 +33485,7 @@ impl CodeStubAssembler {
             CodeAssembler::Goto(this as *mut CodeAssembler, out);
         }
         Self::Bind(this, out);
-        CodeAssembler_CheckedNode_Object_1::to_TNode_Number(&mut CodeAssembler::Cast_T::<Object>(
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Number(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             TypedCodeAssemblerVariable::<Object>::value(var_result),
             rt::EMPTY.as_ptr(),
@@ -33155,7 +33517,7 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(Self::IsString(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     input,
                     rt::EMPTY.as_ptr(),
@@ -33177,7 +33539,7 @@ impl CodeStubAssembler {
         );
         CodeAssembler::Goto(this as *mut CodeAssembler, out);
         Self::Bind(this, out);
-        CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             TypedCodeAssemblerVariable::<Object>::value(var_result),
             rt::EMPTY.as_ptr(),
@@ -33185,7 +33547,7 @@ impl CodeStubAssembler {
     }
 
     pub unsafe fn ToObject(this: *mut Self, context: TNode<Context>, input: TNode<Object>) -> TNode<JSReceiver> {
-        CodeAssembler_CheckedNode_Object_1::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<Object>(
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             CodeAssembler::CallBuiltin::<Object>(
                 this as *mut CodeAssembler,
@@ -33219,7 +33581,7 @@ impl CodeStubAssembler {
         Self::Bind(this, if_isreceiver);
         TypedCodeAssemblerVariable::<JSReceiver>::op_assign(
             result,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 input,
                 rt::EMPTY.as_ptr(),
@@ -33257,7 +33619,7 @@ impl CodeStubAssembler {
         Self::Bind(this, if_isreceiver);
         TypedCodeAssemblerVariable::<JSReceiver>::op_assign(
             result,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 input,
                 rt::EMPTY.as_ptr(),
@@ -33290,7 +33652,7 @@ impl CodeStubAssembler {
         Self::Bind(this, if_null_or_undefined);
         let native_context = Self::LoadNativeContext(this, context);
         let global_proxy =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSGlobalProxy(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSGlobalProxy(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                     &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
@@ -33350,7 +33712,7 @@ impl CodeStubAssembler_ToLength_Inline_Lambda_10749 {
     pub unsafe fn call(this: *const Self) -> TNode<Smi> {
         CodeStubAssembler::SmiMax(
             (*this).this_,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                 (*this).this_ as *mut CodeAssembler,
                 (*this).input,
                 rt::EMPTY.as_ptr(),
@@ -33370,7 +33732,7 @@ pub struct CodeStubAssembler_ToLength_Inline_Lambda_10750 {
 
 impl CodeStubAssembler_ToLength_Inline_Lambda_10750 {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> CodeAssembler_CheckedNode_Object_1 {
+    pub unsafe fn call(this: *const Self) -> CodeAssembler_CheckedNode<Object, true> {
         CodeAssembler::Cast_T::<Object>(
             (*this).this_ as *mut CodeAssembler,
             CodeAssembler::CallBuiltin::<Object>(
@@ -33670,6 +34032,7 @@ impl CodeStubAssembler {
                 goto_hint::kNone,
             );
             // Miss if |key| is not a String.
+            const { assert!(instance_types::FIRST_NAME_TYPE as i32 == instance_types::FIRST_TYPE as i32) };
             CodeAssembler::Branch_TNode_IntegralT(
                 this as *mut CodeAssembler,
                 TNode::<IntegralT>::new_T::<BoolT>(Self::IsStringInstanceType(
@@ -33684,7 +34047,7 @@ impl CodeStubAssembler {
             Self::Bind(this, if_symbol);
             TypedCodeAssemblerVariable::<Name>::op_assign(
                 var_unique,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_Name(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Name(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     key,
                     rt::EMPTY.as_ptr(),
@@ -33705,7 +34068,7 @@ impl CodeStubAssembler {
                 let _if_has_cached_index = rt::guard(if_has_cached_index);
                 let raw_hash_field = TorqueGeneratedExportedMacrosAssembler::LoadNameRawHashField(
                     &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_Name(&mut CodeAssembler::Cast_T::<Object>(
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Name(&mut CodeAssembler::Cast_T::<Object>(
                         this as *mut CodeAssembler,
                         key,
                         rt::EMPTY.as_ptr(),
@@ -33747,6 +34110,7 @@ impl CodeStubAssembler {
                     goto_hint::kNone,
                 );
                 // Finally, check if |key| is internalized.
+                const { assert!(kNotInternalizedTag != 0) };
                 CodeAssembler::GotoIf(
                     this as *mut CodeAssembler,
                     TNode::<IntegralT>::new_T::<BoolT>(Self::IsSetWord32(
@@ -33761,7 +34125,7 @@ impl CodeStubAssembler {
                 );
                 TypedCodeAssemblerVariable::<Name>::op_assign(
                     var_unique,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_Name(&mut CodeAssembler::Cast_T::<Object>(
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Name(&mut CodeAssembler::Cast_T::<Object>(
                         this as *mut CodeAssembler,
                         key,
                         rt::EMPTY.as_ptr(),
@@ -33773,7 +34137,9 @@ impl CodeStubAssembler {
                     var_unique,
                     TNode::<Name>::new_T::<String_>(Self::LoadObjectField_String_(
                         this,
-                        CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<
+                            Object,
+                        >(
                             this as *mut CodeAssembler,
                             key,
                             rt::EMPTY.as_ptr(),
@@ -33813,11 +34179,9 @@ impl CodeStubAssembler {
                 var_unique,
                 TNode::<Name>::new_T::<String_>(Self::LoadObjectField_String_(
                     this,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                        this as *mut CodeAssembler,
-                        key,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, key, rt::EMPTY.as_ptr()),
+                    ),
                     offset_of!(Oddball, to_string_) as i32,
                 )),
             );
@@ -33956,7 +34320,7 @@ impl CodeStubAssembler {
         );
         let isolate_ptr =
             CodeAssembler::ExternalConstant(this as *mut CodeAssembler, ExternalReference::isolate_address());
-        let result = CodeAssembler_CheckedNode_Object_0::to_TNode_Object(&mut CodeAssembler::Cast(
+        let result = <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Object(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::CallCFunction_Node_ptr_optional_MachineType_T_T_1647::<ExternalReference, String_>(
                 this as *mut CodeAssembler,
@@ -33984,7 +34348,7 @@ impl CodeStubAssembler {
         );
         let word_result = Self::SmiUntag(
             this,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 result,
                 rt::EMPTY.as_ptr(),
@@ -34021,7 +34385,7 @@ impl CodeStubAssembler {
         Self::Bind(this, internalized);
         TypedCodeAssemblerVariable::<Name>::op_assign(
             var_internalized,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_Name(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Name(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 result,
                 rt::EMPTY.as_ptr(),
@@ -34083,7 +34447,7 @@ impl CodeStubAssembler {
         container: TNode<DescriptorArray>,
         key_index: TNode<IntPtrT>,
     ) -> TNode<Name> {
-        CodeAssembler_CheckedNode_HeapObject_1::to_TNode_Name(&mut CodeAssembler::Cast_T::<HeapObject>(
+        <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_Name(&mut CodeAssembler::Cast_T::<HeapObject>(
             this as *mut CodeAssembler,
             Self::LoadDescriptorArrayElement_HeapObject(this, container, key_index, 0),
             rt::EMPTY.as_ptr(),
@@ -34140,7 +34504,7 @@ impl CodeStubAssembler {
         container: TNode<DescriptorArray>,
         descriptor_entry: TNode<IntPtrT>,
     ) -> TNode<Name> {
-        CodeAssembler_CheckedNode_HeapObject_1::to_TNode_Name(&mut CodeAssembler::Cast_T::<HeapObject>(
+        <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_Name(&mut CodeAssembler::Cast_T::<HeapObject>(
             this as *mut CodeAssembler,
             Self::LoadDescriptorArrayElement_HeapObject(
                 this,
@@ -34157,7 +34521,7 @@ impl CodeStubAssembler {
         container: TNode<DescriptorArray>,
         descriptor_entry: i32,
     ) -> TNode<Name> {
-        CodeAssembler_CheckedNode_HeapObject_1::to_TNode_Name(&mut CodeAssembler::Cast_T::<HeapObject>(
+        <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_Name(&mut CodeAssembler::Cast_T::<HeapObject>(
             this as *mut CodeAssembler,
             Self::LoadDescriptorArrayElement_HeapObject(
                 this,
@@ -34472,10 +34836,15 @@ impl CodeStubAssembler {
     pub unsafe fn LoadName_NameDictionary(this: *mut Self, key: TNode<HeapObject>) -> TNode<HeapObject> { key }
 
     pub unsafe fn LoadName_GlobalDictionary(this: *mut Self, key: TNode<HeapObject>) -> TNode<HeapObject> {
-        let property_cell = CodeAssembler_CheckedNode_HeapObject_1::to_TNode_PropertyCell(
-            &mut CodeAssembler::Cast_T::<HeapObject>(this as *mut CodeAssembler, key, rt::EMPTY.as_ptr()),
-        );
-        CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+        let property_cell =
+            <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_PropertyCell(&mut CodeAssembler::Cast_T::<
+                HeapObject,
+            >(
+                this as *mut CodeAssembler,
+                key,
+                rt::EMPTY.as_ptr(),
+            ));
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             Self::LoadObjectField(
                 this,
@@ -34525,7 +34894,7 @@ impl CodeStubAssembler {
             Self::kFindExisting,
         );
         Self::Bind(this, index_found);
-        let value = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+        let value = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             Self::LoadValueByKeyIndex_T::<NameToIndexHashTable, { NameToIndexHashTable::kEntryValueIndex }>(
                 this,
@@ -34640,7 +35009,7 @@ impl CodeStubAssembler {
                 TypedCodeAssemblerVariable::<IntPtrT>::op_assign(var_name_index, index);
             }
             let mut current =
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     Self::UnsafeLoadFixedArrayElement_TNode_IntPtrT(
                         this,
@@ -34827,7 +35196,7 @@ impl CodeStubAssembler {
                 TypedCodeAssemblerVariable::<IntPtrT>::op_assign(var_name_index, index);
             }
             let mut current =
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     Self::UnsafeLoadFixedArrayElement_TNode_IntPtrT(
                         this,
@@ -35014,7 +35383,7 @@ impl CodeStubAssembler {
                 TypedCodeAssemblerVariable::<IntPtrT>::op_assign(var_name_index, index);
             }
             let mut current =
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     Self::UnsafeLoadFixedArrayElement_TNode_IntPtrT(
                         this,
@@ -35201,7 +35570,7 @@ impl CodeStubAssembler {
                 TypedCodeAssemblerVariable::<IntPtrT>::op_assign(var_name_index, index);
             }
             let mut current =
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     Self::UnsafeLoadFixedArrayElement_TNode_IntPtrT(
                         this,
@@ -35348,6 +35717,7 @@ impl CodeStubAssembler {
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_7ac38.p() }),
             ),
         );
+        const { assert!(!kDoHashSpreading) };
         let capacity = Self::PositiveSmiUntag(this, Self::GetCapacity::<NumberDictionary>(this, dictionary));
         let mask = CodeAssembler::IntPtrSub_TNode_IntPtrT(
             this as *mut CodeAssembler,
@@ -35443,7 +35813,7 @@ impl CodeStubAssembler {
                 Self::Bind(this, if_currentissmi);
                 let current_value = Self::SmiUntag(
                     this,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                         this as *mut CodeAssembler,
                         current,
                         rt::EMPTY.as_ptr(),
@@ -35477,11 +35847,9 @@ impl CodeStubAssembler {
                 // Current must be the Number.
                 let current_value = Self::LoadHeapNumberValue(
                     this,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                        this as *mut CodeAssembler,
-                        current,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, current, rt::EMPTY.as_ptr()),
+                    ),
                 );
                 CodeAssembler::Branch_TNode_IntegralT(
                     this as *mut CodeAssembler,
@@ -35560,7 +35928,7 @@ impl CodeStubAssembler {
             goto_hint::kNone,
         );
         // Finally, load the value.
-        CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             Self::LoadValueByKeyIndex_T::<NumberDictionary, { NumberDictionary::kEntryValueIndex }>(
                 this, dictionary, index,
@@ -35834,7 +36202,7 @@ impl CodeStubAssembler {
         this: *mut Self,
         dictionary: TNode<NameDictionary>,
     ) -> TNode<Smi> {
-        CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             Self::LoadFixedArrayElement(
                 this,
@@ -36016,12 +36384,9 @@ impl CodeStubAssembler_LookupLinear_Lambda<DescriptorArray> {
             name_index,
             0,
         );
-        let candidate_name =
-            CodeAssembler_CheckedNode_MaybeObject_1::to_TNode_Name(&mut CodeAssembler::Cast_T::<MaybeObject>(
-                (*this).this_ as *mut CodeAssembler,
-                element,
-                rt::EMPTY.as_ptr(),
-            ));
+        let candidate_name = <CodeAssembler_CheckedNode<MaybeObject, true>>::to_TNode_Name(
+            &mut CodeAssembler::Cast_T::<MaybeObject>((*this).this_ as *mut CodeAssembler, element, rt::EMPTY.as_ptr()),
+        );
         TypedCodeAssemblerVariable::<IntPtrT>::op_assign((*this).var_name_index, name_index);
         CodeAssembler::GotoIf(
             (*this).this_ as *mut CodeAssembler,
@@ -36047,12 +36412,9 @@ impl CodeStubAssembler_LookupLinear_Lambda<TransitionArray> {
             name_index,
             0,
         );
-        let candidate_name =
-            CodeAssembler_CheckedNode_MaybeObject_1::to_TNode_Name(&mut CodeAssembler::Cast_T::<MaybeObject>(
-                (*this).this_ as *mut CodeAssembler,
-                element,
-                rt::EMPTY.as_ptr(),
-            ));
+        let candidate_name = <CodeAssembler_CheckedNode<MaybeObject, true>>::to_TNode_Name(
+            &mut CodeAssembler::Cast_T::<MaybeObject>((*this).this_ as *mut CodeAssembler, element, rt::EMPTY.as_ptr()),
+        );
         TypedCodeAssemblerVariable::<IntPtrT>::op_assign((*this).var_name_index, name_index);
         CodeAssembler::GotoIf(
             (*this).this_ as *mut CodeAssembler,
@@ -36222,7 +36584,7 @@ impl CodeStubAssembler {
             Self::EntryIndexToIndex::<{ DescriptorArray::kEntrySize }>(this, entry_index),
             key_offset,
         );
-        CodeAssembler_CheckedNode_MaybeObject_1::to_TNode_Name(&mut CodeAssembler::Cast_T::<MaybeObject>(
+        <CodeAssembler_CheckedNode<MaybeObject, true>>::to_TNode_Name(&mut CodeAssembler::Cast_T::<MaybeObject>(
             this as *mut CodeAssembler,
             element,
             rt::EMPTY.as_ptr(),
@@ -36242,7 +36604,7 @@ impl CodeStubAssembler {
             Self::EntryIndexToIndex::<{ TransitionArray::kEntrySize }>(this, entry_index),
             key_offset,
         );
-        CodeAssembler_CheckedNode_MaybeObject_1::to_TNode_Name(&mut CodeAssembler::Cast_T::<MaybeObject>(
+        <CodeAssembler_CheckedNode<MaybeObject, true>>::to_TNode_Name(&mut CodeAssembler::Cast_T::<MaybeObject>(
             this as *mut CodeAssembler,
             element,
             rt::EMPTY.as_ptr(),
@@ -37102,7 +37464,7 @@ impl CodeStubAssembler_ForEachEnumerableOwnProperty_Lambda {
             );
             CodeStubAssembler::Bind((*this).this_, if_found_fast);
             let descriptors =
-                CodeAssembler_CheckedNode_HeapObject_1::to_TNode_DescriptorArray(&mut CodeAssembler::Cast_T::<
+                <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_DescriptorArray(&mut CodeAssembler::Cast_T::<
                     HeapObject,
                 >(
                     (*this).this_ as *mut CodeAssembler,
@@ -37136,13 +37498,14 @@ impl CodeStubAssembler_ForEachEnumerableOwnProperty_Lambda {
             );
             CodeAssembler::Goto((*this).this_ as *mut CodeAssembler, if_found);
             CodeStubAssembler::Bind((*this).this_, if_found_dict);
-            let dictionary = CodeAssembler_CheckedNode_HeapObject_1::to_TNode_NameDictionary(
-                &mut CodeAssembler::Cast_T::<HeapObject>(
+            let dictionary =
+                <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_NameDictionary(&mut CodeAssembler::Cast_T::<
+                    HeapObject,
+                >(
                     (*this).this_ as *mut CodeAssembler,
                     TypedCodeAssemblerVariable::<HeapObject>::value(var_meta_storage),
                     rt::EMPTY.as_ptr(),
-                ),
-            );
+                ));
             let entry = TypedCodeAssemblerVariable::<IntPtrT>::value(var_entry);
             let details = CodeStubAssembler::LoadDetailsByKeyIndex_T::<
                 NameDictionary,
@@ -37317,7 +37680,7 @@ impl CodeStubAssembler {
         Self::Bind(this, loop_);
         TypedCodeAssemblerVariable::<HeapObject>::op_assign(
             var_maybe_constructor,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 Self::LoadObjectField(
                     this,
@@ -37380,7 +37743,7 @@ impl CodeStubAssembler {
             if_bailout,
             goto_hint::kNone,
         );
-        CodeAssembler_CheckedNode_Object_1::to_TNode_NativeContext(&mut CodeAssembler::Cast_T::<Object>(
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_NativeContext(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             maybe_context,
             rt::EMPTY.as_ptr(),
@@ -37409,7 +37772,7 @@ impl CodeStubAssembler {
             &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
             meta_map,
         );
-        CodeAssembler_CheckedNode_Object_1::to_TNode_NativeContext(&mut CodeAssembler::Cast_T::<Object>(
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_NativeContext(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             maybe_context,
             rt::EMPTY.as_ptr(),
@@ -37516,20 +37879,22 @@ impl CodeStubAssembler {
         );
         CodeAssembler::Goto(this as *mut CodeAssembler, if_simple_case);
         Self::Bind(this, if_proxy);
-        let proxy = CodeAssembler_CheckedNode_JSReceiver_1::to_TNode_JSProxy(&mut CodeAssembler::Cast_T::<JSReceiver>(
-            this as *mut CodeAssembler,
-            TypedCodeAssemblerVariable::<JSReceiver>::value(current),
-            rt::EMPTY.as_ptr(),
-        ));
-        let handler = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-            this as *mut CodeAssembler,
-            Self::LoadObjectField(
-                this,
-                TNode::<HeapObject>::new_T::<JSProxy>(proxy),
-                offset_of!(JSProxy, handler_) as i32,
-            ),
-            rt::EMPTY.as_ptr(),
-        ));
+        let proxy =
+            <CodeAssembler_CheckedNode<JSReceiver, true>>::to_TNode_JSProxy(&mut CodeAssembler::Cast_T::<JSReceiver>(
+                this as *mut CodeAssembler,
+                TypedCodeAssemblerVariable::<JSReceiver>::value(current),
+                rt::EMPTY.as_ptr(),
+            ));
+        let handler =
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                this as *mut CodeAssembler,
+                Self::LoadObjectField(
+                    this,
+                    TNode::<HeapObject>::new_T::<JSProxy>(proxy),
+                    offset_of!(JSProxy, handler_) as i32,
+                ),
+                rt::EMPTY.as_ptr(),
+            ));
         // Proxy is revoked.
         CodeAssembler::GotoIfNot(
             this as *mut CodeAssembler,
@@ -37537,55 +37902,59 @@ impl CodeStubAssembler {
             proxy_revoked,
             goto_hint::kNone,
         );
-        let target = CodeAssembler_CheckedNode_Object_1::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<Object>(
-            this as *mut CodeAssembler,
-            Self::LoadObjectField(
-                this,
-                TNode::<HeapObject>::new_T::<JSProxy>(proxy),
-                offset_of!(JSProxy, target_) as i32,
-            ),
-            rt::EMPTY.as_ptr(),
-        ));
+        let target =
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<Object>(
+                this as *mut CodeAssembler,
+                Self::LoadObjectField(
+                    this,
+                    TNode::<HeapObject>::new_T::<JSProxy>(proxy),
+                    offset_of!(JSProxy, target_) as i32,
+                ),
+                rt::EMPTY.as_ptr(),
+            ));
         TypedCodeAssemblerVariable::<JSReceiver>::op_assign(current, target);
         CodeAssembler::Goto(this as *mut CodeAssembler, loop_);
         Self::Bind(this, proxy_revoked);
         Self::ThrowTypeError(this, context, message_template::kProxyRevoked, c"apply".as_ptr(), std::ptr::null::<i8>());
         Self::Bind(this, if_bound_function);
-        let bound_function = CodeAssembler_CheckedNode_JSReceiver_1::to_TNode_JSBoundFunction_JSBoundFunction(
+        let bound_function = <CodeAssembler_CheckedNode<JSReceiver, true>>::to_TNode_JSBoundFunction_JSBoundFunction(
             &mut CodeAssembler::Cast_T::<JSReceiver>(
                 this as *mut CodeAssembler,
                 TypedCodeAssemblerVariable::<JSReceiver>::value(current),
                 rt::EMPTY.as_ptr(),
             ),
         );
-        let target = CodeAssembler_CheckedNode_Object_1::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<Object>(
-            this as *mut CodeAssembler,
-            Self::LoadObjectField(
-                this,
-                TNode::<HeapObject>::new_T::<JSBoundFunction>(bound_function),
-                offset_of!(JSBoundFunction, bound_target_function_) as i32,
-            ),
-            rt::EMPTY.as_ptr(),
-        ));
+        let target =
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<Object>(
+                this as *mut CodeAssembler,
+                Self::LoadObjectField(
+                    this,
+                    TNode::<HeapObject>::new_T::<JSBoundFunction>(bound_function),
+                    offset_of!(JSBoundFunction, bound_target_function_) as i32,
+                ),
+                rt::EMPTY.as_ptr(),
+            ));
         TypedCodeAssemblerVariable::<JSReceiver>::op_assign(current, target);
         CodeAssembler::Goto(this as *mut CodeAssembler, loop_);
         Self::Bind(this, if_wrapped_function);
-        let wrapped_function = CodeAssembler_CheckedNode_JSReceiver_1::to_TNode_JSWrappedFunction(
-            &mut CodeAssembler::Cast_T::<JSReceiver>(
+        let wrapped_function =
+            <CodeAssembler_CheckedNode<JSReceiver, true>>::to_TNode_JSWrappedFunction(&mut CodeAssembler::Cast_T::<
+                JSReceiver,
+            >(
                 this as *mut CodeAssembler,
                 TypedCodeAssemblerVariable::<JSReceiver>::value(current),
                 rt::EMPTY.as_ptr(),
-            ),
-        );
-        let target = CodeAssembler_CheckedNode_Object_1::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<Object>(
-            this as *mut CodeAssembler,
-            Self::LoadObjectField(
-                this,
-                TNode::<HeapObject>::new_T::<JSWrappedFunction>(wrapped_function),
-                offset_of!(JSWrappedFunction, wrapped_target_function_) as i32,
-            ),
-            rt::EMPTY.as_ptr(),
-        ));
+            ));
+        let target =
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<Object>(
+                this as *mut CodeAssembler,
+                Self::LoadObjectField(
+                    this,
+                    TNode::<HeapObject>::new_T::<JSWrappedFunction>(wrapped_function),
+                    offset_of!(JSWrappedFunction, wrapped_target_function_) as i32,
+                ),
+                rt::EMPTY.as_ptr(),
+            ));
         TypedCodeAssemblerVariable::<JSReceiver>::op_assign(current, target);
         CodeAssembler::Goto(this as *mut CodeAssembler, loop_);
         Self::Bind(this, if_simple_case);
@@ -37831,7 +38200,9 @@ impl CodeStubAssembler {
         Self::DescriptorLookup(this, unique_name, descriptors, bit_field3, if_found_fast, var_name_index, if_not_found);
         Self::Bind(this, if_isslowmap);
         let dictionary =
-            CodeAssembler_CheckedNode_HeapObject_1::to_TNode_NameDictionary(&mut CodeAssembler::Cast_T::<HeapObject>(
+            <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_NameDictionary(&mut CodeAssembler::Cast_T::<
+                HeapObject,
+            >(
                 this as *mut CodeAssembler,
                 Self::LoadSlowProperties(this, TNode::<JSReceiver>::new_T::<JSObject>(object)),
                 rt::EMPTY.as_ptr(),
@@ -37888,7 +38259,7 @@ impl CodeStubAssembler {
         );
         Self::TryLookupPropertyInSimpleObject(
             this,
-            CodeAssembler_CheckedNode_HeapObject_1::to_TNode_JSObject(&mut CodeAssembler::Cast_T::<HeapObject>(
+            <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_JSObject(&mut CodeAssembler::Cast_T::<HeapObject>(
                 this as *mut CodeAssembler,
                 object,
                 rt::EMPTY.as_ptr(),
@@ -37927,22 +38298,23 @@ impl CodeStubAssembler {
             if_bailout,
             goto_hint::kNone,
         );
-        let dictionary = CodeAssembler_CheckedNode_HeapObject_1::to_TNode_GlobalDictionary(
-            &mut CodeAssembler::Cast_T::<HeapObject>(
+        let dictionary =
+            <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_GlobalDictionary(&mut CodeAssembler::Cast_T::<
+                HeapObject,
+            >(
                 this as *mut CodeAssembler,
                 Self::LoadSlowProperties(
                     this,
-                    CodeAssembler_CheckedNode_HeapObject_1::to_TNode_JSReceiver(
-                        &mut CodeAssembler::Cast_T::<HeapObject>(
-                            this as *mut CodeAssembler,
-                            object,
-                            rt::EMPTY.as_ptr(),
-                        ),
-                    ),
+                    <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<
+                        HeapObject,
+                    >(
+                        this as *mut CodeAssembler,
+                        object,
+                        rt::EMPTY.as_ptr(),
+                    )),
                 ),
                 rt::EMPTY.as_ptr(),
-            ),
-        );
+            ));
         TypedCodeAssemblerVariable::<HeapObject>::op_assign(
             var_meta_storage,
             TNode::<HeapObject>::new_T::<GlobalDictionary>(dictionary),
@@ -38022,7 +38394,7 @@ impl CodeStubAssembler {
             // Check if the property cell is not deleted.
             Self::LoadPropertyFromGlobalDictionary(
                 this,
-                CodeAssembler_CheckedNode_HeapObject_1::to_TNode_GlobalDictionary(&mut CodeAssembler::Cast_T::<
+                <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_GlobalDictionary(&mut CodeAssembler::Cast_T::<
                     HeapObject,
                 >(
                     this as *mut CodeAssembler,
@@ -38116,7 +38488,7 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(Self::IsJSReceiver(
                 this,
-                CodeAssembler_CheckedNode_JSAny_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<JSAny>(
+                <CodeAssembler_CheckedNode<JSAny, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<JSAny>(
                     this as *mut CodeAssembler,
                     sync_iterator,
                     rt::EMPTY.as_ptr(),
@@ -38138,7 +38510,7 @@ impl CodeStubAssembler {
             TNode::<JSAny>::new_T::<JSObject>(Self::CreateAsyncFromSyncIterator_TNode_JSReceiver(
                 this,
                 context,
-                CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<JSAny>(
+                <CodeAssembler_CheckedNode<JSAny, true>>::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<JSAny>(
                     this as *mut CodeAssembler,
                     sync_iterator,
                     rt::EMPTY.as_ptr(),
@@ -38169,7 +38541,7 @@ impl CodeStubAssembler {
         next: TNode<Object>,
     ) -> TNode<JSObject> {
         let native_context = Self::LoadNativeContext(this, context);
-        let map = CodeAssembler_CheckedNode_Object_1::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
+        let map = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                 &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
@@ -38183,7 +38555,7 @@ impl CodeStubAssembler {
             map,
             __Cr_optional_15d95::<TNode<HeapObject>>::__Cr_new_nullopt_t_7c9c5(nullopt),
             __Cr_optional_15d95::<TNode<FixedArray>>::__Cr_new_nullopt_t_7c9c5(nullopt),
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
             Self::kNoSlackTracking,
         );
         Self::StoreObjectFieldNoWriteBarrier::<JSReceiver, { internal_value_39b55 }>(
@@ -38300,13 +38672,13 @@ impl CodeStubAssembler {
                 var_storage,
                 Self::LoadFastProperties(
                     this,
-                    CodeAssembler_CheckedNode_HeapObject_1::to_TNode_JSReceiver(
-                        &mut CodeAssembler::Cast_T::<HeapObject>(
-                            this as *mut CodeAssembler,
-                            object,
-                            rt::EMPTY.as_ptr(),
-                        ),
-                    ),
+                    <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<
+                        HeapObject,
+                    >(
+                        this as *mut CodeAssembler,
+                        object,
+                        rt::EMPTY.as_ptr(),
+                    )),
                     true,
                 ),
             );
@@ -38351,11 +38723,13 @@ impl CodeStubAssembler {
                 Self::Bind(this, if_double);
                 let double_value = Self::LoadHeapNumberValue(
                     this,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                        this as *mut CodeAssembler,
-                        TypedCodeAssemblerVariable::<Object>::value(var_value),
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(
+                            this as *mut CodeAssembler,
+                            TypedCodeAssemblerVariable::<Object>::value(var_value),
+                            rt::EMPTY.as_ptr(),
+                        ),
+                    ),
                 );
                 TypedCodeAssemblerVariable::<Object>::op_assign(
                     var_value,
@@ -38462,7 +38836,7 @@ impl CodeStubAssembler {
             ),
         );
         let property_cell =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_PropertyCell(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_PropertyCell(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 Self::LoadFixedArrayElement_IntPtrT(
                     this,
@@ -38566,7 +38940,7 @@ impl CodeStubAssembler {
         Self::Bind(this, if_data);
         Self::GotoIfLazyClosure(
             this,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSAnyOrSharedFunctionInfo_JSAnyOrSharedFunctionInfo(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSAnyOrSharedFunctionInfo_JSAnyOrSharedFunctionInfo(
                 &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, value, rt::EMPTY.as_ptr()),
             ),
             if_bailout,
@@ -38578,7 +38952,7 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsAccessorPair(
                 &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     value,
                     rt::EMPTY.as_ptr(),
@@ -38599,14 +38973,15 @@ impl CodeStubAssembler {
                 CodeAssemblerLabel::kNonDeferred,
             );
             let _if_function_template_info = rt::guard(if_function_template_info);
-            let accessor_pair = CodeAssembler_CheckedNode_Object_1::to_TNode_AccessorPair(
+            let accessor_pair = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_AccessorPair(
                 &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, value, rt::EMPTY.as_ptr()),
             );
-            let getter = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                this as *mut CodeAssembler,
-                Self::LoadAccessorPairGetter(this, accessor_pair),
-                rt::EMPTY.as_ptr(),
-            ));
+            let getter =
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                    this as *mut CodeAssembler,
+                    Self::LoadAccessorPairGetter(this, accessor_pair),
+                    rt::EMPTY.as_ptr(),
+                ));
             let getter_map = Self::LoadMap(this, getter);
             CodeAssembler::GotoIf(
                 this as *mut CodeAssembler,
@@ -38672,7 +39047,7 @@ impl CodeStubAssembler {
                 let mut js_receiver = TNode::<JSReceiver>::new();
                 match expected_receiver_mode {
                     Self::kExpectingJSReceiver => {
-                        js_receiver = CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSReceiver(
+                        js_receiver = <CodeAssembler_CheckedNode<JSAny, true>>::to_TNode_JSReceiver(
                             &mut CodeAssembler::Cast_T::<JSAny>(
                                 this as *mut CodeAssembler,
                                 receiver,
@@ -38793,12 +39168,13 @@ impl CodeStubAssembler {
                 if_bailout,
                 goto_hint::kNone,
             );
-            let array =
-                CodeAssembler_CheckedNode_JSReceiver_1::to_TNode_JSArray(&mut CodeAssembler::Cast_T::<JSReceiver>(
-                    this as *mut CodeAssembler,
-                    *__Cr_optional_15d95::<TNode<JSReceiver>>::__Cr_op_deref_67575(&raw mut holder),
-                    rt::EMPTY.as_ptr(),
-                ));
+            let array = <CodeAssembler_CheckedNode<JSReceiver, true>>::to_TNode_JSArray(&mut CodeAssembler::Cast_T::<
+                JSReceiver,
+            >(
+                this as *mut CodeAssembler,
+                *__Cr_optional_15d95::<TNode<JSReceiver>>::__Cr_op_deref_67575(&raw mut holder),
+                rt::EMPTY.as_ptr(),
+            ));
             TypedCodeAssemblerVariable::<Object>::op_assign(
                 var_value,
                 TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(
@@ -38823,7 +39199,9 @@ impl CodeStubAssembler {
                 goto_hint::kNone,
             );
             let function =
-                CodeAssembler_CheckedNode_JSReceiver_1::to_TNode_JSFunction(&mut CodeAssembler::Cast_T::<JSReceiver>(
+                <CodeAssembler_CheckedNode<JSReceiver, true>>::to_TNode_JSFunction(&mut CodeAssembler::Cast_T::<
+                    JSReceiver,
+                >(
                     this as *mut CodeAssembler,
                     *__Cr_optional_15d95::<TNode<JSReceiver>>::__Cr_op_deref_67575(&raw mut holder),
                     rt::EMPTY.as_ptr(),
@@ -38861,13 +39239,13 @@ impl CodeStubAssembler {
             );
             let holder_value = Self::LoadJSPrimitiveWrapperValue(
                 this,
-                CodeAssembler_CheckedNode_JSReceiver_1::to_TNode_JSPrimitiveWrapper(&mut CodeAssembler::Cast_T::<
-                    JSReceiver,
-                >(
-                    this as *mut CodeAssembler,
-                    *__Cr_optional_15d95::<TNode<JSReceiver>>::__Cr_op_deref_67575(&raw mut holder),
-                    rt::EMPTY.as_ptr(),
-                )),
+                <CodeAssembler_CheckedNode<JSReceiver, true>>::to_TNode_JSPrimitiveWrapper(
+                    &mut CodeAssembler::Cast_T::<JSReceiver>(
+                        this as *mut CodeAssembler,
+                        *__Cr_optional_15d95::<TNode<JSReceiver>>::__Cr_op_deref_67575(&raw mut holder),
+                        rt::EMPTY.as_ptr(),
+                    ),
+                ),
             );
             CodeAssembler::GotoIfNot(
                 this as *mut CodeAssembler,
@@ -38882,11 +39260,13 @@ impl CodeStubAssembler {
                 this as *mut CodeAssembler,
                 TNode::<IntegralT>::new_T::<BoolT>(Self::IsString(
                     this,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                        this as *mut CodeAssembler,
-                        holder_value,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(
+                            this as *mut CodeAssembler,
+                            holder_value,
+                            rt::EMPTY.as_ptr(),
+                        ),
+                    ),
                 )),
                 if_bailout,
                 goto_hint::kNone,
@@ -38895,7 +39275,7 @@ impl CodeStubAssembler {
                 var_value,
                 TNode::<Object>::new_T::<Smi>(Self::LoadStringLengthAsSmi(
                     this,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
                         this as *mut CodeAssembler,
                         holder_value,
                         rt::EMPTY.as_ptr(),
@@ -39031,7 +39411,9 @@ impl CodeStubAssembler {
         );
         Self::Bind(this, if_found_fast);
         let descriptors =
-            CodeAssembler_CheckedNode_HeapObject_1::to_TNode_DescriptorArray(&mut CodeAssembler::Cast_T::<HeapObject>(
+            <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_DescriptorArray(&mut CodeAssembler::Cast_T::<
+                HeapObject,
+            >(
                 this as *mut CodeAssembler,
                 TypedCodeAssemblerVariable::<HeapObject>::value(var_meta_storage),
                 rt::EMPTY.as_ptr(),
@@ -39049,7 +39431,9 @@ impl CodeStubAssembler {
         CodeAssembler::Goto(this as *mut CodeAssembler, if_found);
         Self::Bind(this, if_found_dict);
         let dictionary =
-            CodeAssembler_CheckedNode_HeapObject_1::to_TNode_NameDictionary(&mut CodeAssembler::Cast_T::<HeapObject>(
+            <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_NameDictionary(&mut CodeAssembler::Cast_T::<
+                HeapObject,
+            >(
                 this as *mut CodeAssembler,
                 TypedCodeAssemblerVariable::<HeapObject>::value(var_meta_storage),
                 rt::EMPTY.as_ptr(),
@@ -39058,13 +39442,14 @@ impl CodeStubAssembler {
         Self::LoadPropertyFromDictionary_NameDictionary(this, dictionary, entry, var_details, var_value);
         CodeAssembler::Goto(this as *mut CodeAssembler, if_found);
         Self::Bind(this, if_found_global);
-        let dictionary = CodeAssembler_CheckedNode_HeapObject_1::to_TNode_GlobalDictionary(
-            &mut CodeAssembler::Cast_T::<HeapObject>(
+        let dictionary =
+            <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_GlobalDictionary(&mut CodeAssembler::Cast_T::<
+                HeapObject,
+            >(
                 this as *mut CodeAssembler,
                 TypedCodeAssemblerVariable::<HeapObject>::value(var_meta_storage),
                 rt::EMPTY.as_ptr(),
-            ),
-        );
+            ));
         let entry = TypedCodeAssemblerVariable::<IntPtrT>::value(var_entry);
         Self::LoadPropertyFromGlobalDictionary(this, dictionary, entry, var_details, var_value, if_not_found);
         CodeAssembler::Goto(this as *mut CodeAssembler, if_found);
@@ -39181,7 +39566,7 @@ impl CodeStubAssembler {
             rt::local!(store_fields, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(store_fields, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
             let _store_fields = rt::guard(store_fields);
-            let accessor_pair = CodeAssembler_CheckedNode_Object_1::to_TNode_AccessorPair(
+            let accessor_pair = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_AccessorPair(
                 &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, value, rt::EMPTY.as_ptr()),
             );
             let BailoutIfTemplateInfo = CodeStubAssembler_InitializePropertyDescriptorObject_Lambda {
@@ -39189,13 +39574,13 @@ impl CodeStubAssembler {
                 if_bailout: &raw mut if_bailout,
             };
             let mut getter =
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     Self::LoadAccessorPairGetter(this, accessor_pair),
                     rt::EMPTY.as_ptr(),
                 ));
             let mut setter =
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     Self::LoadAccessorPairSetter(this, accessor_pair),
                     rt::EMPTY.as_ptr(),
@@ -39396,7 +39781,7 @@ impl CodeStubAssembler {
         let result = Self::Allocate(
             this,
             size_of::<PropertyDescriptorObject>() as i32,
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
         );
         let map = Self::GetInstanceTypeMap(this, instance_types::PROPERTY_DESCRIPTOR_OBJECT_TYPE);
         Self::StoreMapNoWriteBarrier_TNode_Map(this, result, map);
@@ -39426,7 +39811,7 @@ impl CodeStubAssembler {
             offset_of!(PropertyDescriptorObject, set_) as i32,
             the_hole,
         );
-        CodeAssembler_CheckedNode_HeapObject_1::to_TNode_PropertyDescriptorObject(&mut CodeAssembler::Cast_T::<
+        <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_PropertyDescriptorObject(&mut CodeAssembler::Cast_T::<
             HeapObject,
         >(
             this as *mut CodeAssembler,
@@ -39672,11 +40057,9 @@ impl CodeStubAssembler {
             // TODO(pthier): Support swiss dictionaries.
             let flags = Self::GetNameDictionaryFlags_NameDictionary(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_NameDictionary(&mut CodeAssembler::Cast_T::<Object>(
-                    this as *mut CodeAssembler,
-                    properties,
-                    rt::EMPTY.as_ptr(),
-                )),
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_NameDictionary(
+                    &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, properties, rt::EMPTY.as_ptr()),
+                ),
             );
             CodeAssembler::GotoIf(
                 this as *mut CodeAssembler,
@@ -39867,20 +40250,23 @@ impl CodeStubAssembler {
             rt::len(&raw const values),
         );
         Self::Bind(this, if_isobjectorsmi);
-        let elements = CodeAssembler_CheckedNode_FixedArrayBase_1::to_TNode_FixedArray(&mut CodeAssembler::Cast_T::<
-            FixedArrayBase,
-        >(
-            this as *mut CodeAssembler,
-            Self::LoadElements(
-                this,
-                CodeAssembler_CheckedNode_HeapObject_1::to_TNode_JSObject(&mut CodeAssembler::Cast_T::<HeapObject>(
-                    this as *mut CodeAssembler,
-                    object,
-                    rt::EMPTY.as_ptr(),
-                )),
-            ),
-            rt::EMPTY.as_ptr(),
-        ));
+        let elements =
+            <CodeAssembler_CheckedNode<FixedArrayBase, true>>::to_TNode_FixedArray(&mut CodeAssembler::Cast_T::<
+                FixedArrayBase,
+            >(
+                this as *mut CodeAssembler,
+                Self::LoadElements(
+                    this,
+                    <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_JSObject(&mut CodeAssembler::Cast_T::<
+                        HeapObject,
+                    >(
+                        this as *mut CodeAssembler,
+                        object,
+                        rt::EMPTY.as_ptr(),
+                    )),
+                ),
+                rt::EMPTY.as_ptr(),
+            ));
         let length = Self::LoadFixedArrayBaseLength(this, TNode::<FixedArrayBase>::new_T::<FixedArray>(elements));
         CodeAssembler::GotoIfNot(
             this as *mut CodeAssembler,
@@ -39909,7 +40295,7 @@ impl CodeStubAssembler {
         Self::Bind(this, if_isdouble);
         let elements = Self::LoadElements(
             this,
-            CodeAssembler_CheckedNode_HeapObject_1::to_TNode_JSObject(&mut CodeAssembler::Cast_T::<HeapObject>(
+            <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_JSObject(&mut CodeAssembler::Cast_T::<HeapObject>(
                 this as *mut CodeAssembler,
                 object,
                 rt::EMPTY.as_ptr(),
@@ -39929,7 +40315,7 @@ impl CodeStubAssembler {
         // Check if the element is a double hole, but don't load it.
         Self::LoadFixedDoubleArrayElement(
             this,
-            CodeAssembler_CheckedNode_FixedArrayBase_1::to_TNode_FixedDoubleArray(&mut CodeAssembler::Cast_T::<
+            <CodeAssembler_CheckedNode<FixedArrayBase, true>>::to_TNode_FixedDoubleArray(&mut CodeAssembler::Cast_T::<
                 FixedArrayBase,
             >(
                 this as *mut CodeAssembler,
@@ -39977,14 +40363,12 @@ impl CodeStubAssembler {
                 this as *mut CodeAssembler,
             );
             let _var_entry = rt::guard(var_entry);
-            let elements =
-                CodeAssembler_CheckedNode_FixedArrayBase_1::to_TNode_NumberDictionary(&mut CodeAssembler::Cast_T::<
-                    FixedArrayBase,
-                >(
+            let elements = <CodeAssembler_CheckedNode<FixedArrayBase, true>>::to_TNode_NumberDictionary(
+                &mut CodeAssembler::Cast_T::<FixedArrayBase>(
                     this as *mut CodeAssembler,
                     Self::LoadElements(
                         this,
-                        CodeAssembler_CheckedNode_HeapObject_1::to_TNode_JSObject(&mut CodeAssembler::Cast_T::<
+                        <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_JSObject(&mut CodeAssembler::Cast_T::<
                             HeapObject,
                         >(
                             this as *mut CodeAssembler,
@@ -39993,21 +40377,18 @@ impl CodeStubAssembler {
                         )),
                     ),
                     rt::EMPTY.as_ptr(),
-                ));
+                ),
+            );
             Self::NumberDictionaryLookup(this, elements, intptr_index, if_found, var_entry, if_not_found);
         }
         Self::Bind(this, if_isfaststringwrapper);
-        let string = CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
+        let string = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             Self::LoadJSPrimitiveWrapperValue(
                 this,
-                CodeAssembler_CheckedNode_HeapObject_1::to_TNode_JSPrimitiveWrapper(&mut CodeAssembler::Cast_T::<
-                    HeapObject,
-                >(
-                    this as *mut CodeAssembler,
-                    object,
-                    rt::EMPTY.as_ptr(),
-                )),
+                <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_JSPrimitiveWrapper(
+                    &mut CodeAssembler::Cast_T::<HeapObject>(this as *mut CodeAssembler, object, rt::EMPTY.as_ptr()),
+                ),
             ),
             rt::EMPTY.as_ptr(),
         ));
@@ -40024,17 +40405,13 @@ impl CodeStubAssembler {
         );
         CodeAssembler::Goto(this as *mut CodeAssembler, if_isobjectorsmi);
         Self::Bind(this, if_isslowstringwrapper);
-        let string = CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
+        let string = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             Self::LoadJSPrimitiveWrapperValue(
                 this,
-                CodeAssembler_CheckedNode_HeapObject_1::to_TNode_JSPrimitiveWrapper(&mut CodeAssembler::Cast_T::<
-                    HeapObject,
-                >(
-                    this as *mut CodeAssembler,
-                    object,
-                    rt::EMPTY.as_ptr(),
-                )),
+                <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_JSPrimitiveWrapper(
+                    &mut CodeAssembler::Cast_T::<HeapObject>(this as *mut CodeAssembler, object, rt::EMPTY.as_ptr()),
+                ),
             ),
             rt::EMPTY.as_ptr(),
         ));
@@ -40051,12 +40428,13 @@ impl CodeStubAssembler {
         );
         CodeAssembler::Goto(this as *mut CodeAssembler, if_isdictionary);
         Self::Bind(this, if_typedarray);
-        let buffer = Self::LoadJSArrayBufferViewBuffer(
-            this,
-            CodeAssembler_CheckedNode_HeapObject_1::to_TNode_JSArrayBufferView(
-                &mut CodeAssembler::Cast_T::<HeapObject>(this as *mut CodeAssembler, object, rt::EMPTY.as_ptr()),
-            ),
-        );
+        let buffer =
+            Self::LoadJSArrayBufferViewBuffer(
+                this,
+                <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_JSArrayBufferView(
+                    &mut CodeAssembler::Cast_T::<HeapObject>(this as *mut CodeAssembler, object, rt::EMPTY.as_ptr()),
+                ),
+            );
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsDetachedBuffer(
@@ -40066,14 +40444,17 @@ impl CodeStubAssembler {
             if_absent,
             goto_hint::kNone,
         );
-        let length =
-            Self::LoadJSTypedArrayLength(
-                this,
-                CodeAssembler_CheckedNode_HeapObject_1::to_TNode_JSTypedArray(
-                    &mut CodeAssembler::Cast_T::<HeapObject>(this as *mut CodeAssembler, object, rt::EMPTY.as_ptr()),
-                ),
-                __Cr_optional_15d95::<TNode<Int32T>>::__Cr_new_nullopt_t_7c9c5(nullopt),
-            );
+        let length = Self::LoadJSTypedArrayLength(
+            this,
+            <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_JSTypedArray(&mut CodeAssembler::Cast_T::<
+                HeapObject,
+            >(
+                this as *mut CodeAssembler,
+                object,
+                rt::EMPTY.as_ptr(),
+            )),
+            __Cr_optional_15d95::<TNode<Int32T>>::__Cr_new_nullopt_t_7c9c5(nullopt),
+        );
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::UintPtrLessThan(
@@ -40086,23 +40467,27 @@ impl CodeStubAssembler {
             branch_hint::kNone,
         );
         Self::Bind(this, if_rab_gsab_typedarray);
-        let buffer = Self::LoadJSArrayBufferViewBuffer(
-            this,
-            CodeAssembler_CheckedNode_HeapObject_1::to_TNode_JSArrayBufferView(
-                &mut CodeAssembler::Cast_T::<HeapObject>(this as *mut CodeAssembler, object, rt::EMPTY.as_ptr()),
-            ),
-        );
-        let length =
-            Self::LoadVariableLengthJSTypedArrayLength(
+        let buffer =
+            Self::LoadJSArrayBufferViewBuffer(
                 this,
-                CodeAssembler_CheckedNode_HeapObject_1::to_TNode_JSTypedArray(
+                <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_JSArrayBufferView(
                     &mut CodeAssembler::Cast_T::<HeapObject>(this as *mut CodeAssembler, object, rt::EMPTY.as_ptr()),
                 ),
-                buffer,
-                typed_array_access_mode::kRead,
-                if_absent,
-                __Cr_optional_15d95::<TNode<Int32T>>::__Cr_new_nullopt_t_7c9c5(nullopt),
             );
+        let length = Self::LoadVariableLengthJSTypedArrayLength(
+            this,
+            <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_JSTypedArray(&mut CodeAssembler::Cast_T::<
+                HeapObject,
+            >(
+                this as *mut CodeAssembler,
+                object,
+                rt::EMPTY.as_ptr(),
+            )),
+            buffer,
+            typed_array_access_mode::kRead,
+            if_absent,
+            __Cr_optional_15d95::<TNode<Int32T>>::__Cr_new_nullopt_t_7c9c5(nullopt),
+        );
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::UintPtrLessThan(
@@ -40289,11 +40674,9 @@ impl CodeStubAssembler {
             if_bailout,
             goto_hint::kNone,
         );
-        let object = CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSAnyNotSmi(&mut CodeAssembler::Cast_T::<JSAny>(
-            this as *mut CodeAssembler,
-            object_arg,
-            rt::EMPTY.as_ptr(),
-        ));
+        let object = <CodeAssembler_CheckedNode<JSAny, true>>::to_TNode_JSAnyNotSmi(
+            &mut CodeAssembler::Cast_T::<JSAny>(this as *mut CodeAssembler, object_arg, rt::EMPTY.as_ptr()),
+        );
         let map = Self::LoadMap(this, TNode::<HeapObject>::new_T::<JSAnyNotSmi>(object));
         let instance_type = Self::LoadMapInstanceType(this, map);
         {
@@ -40406,11 +40789,9 @@ impl CodeStubAssembler {
                 let _check_integer_indexed_exotic = rt::guard(check_integer_indexed_exotic);
                 __Cr_function_92f59::<Name>::call(
                     lookup_property_in_holder,
-                    CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSAnyNotSmi(&mut CodeAssembler::Cast_T::<JSAny>(
-                        this as *mut CodeAssembler,
-                        receiver,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<JSAny, true>>::to_TNode_JSAnyNotSmi(
+                        &mut CodeAssembler::Cast_T::<JSAny>(this as *mut CodeAssembler, receiver, rt::EMPTY.as_ptr()),
+                    ),
                     TypedCodeAssemblerVariable::<JSAnyNotSmi>::value(var_holder),
                     holder_map,
                     holder_instance_type,
@@ -40437,7 +40818,7 @@ impl CodeStubAssembler {
                 );
                 Self::BranchIfMaybeSpecialIndex(
                     this,
-                    CodeAssembler_CheckedNode_Name_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Name>(
+                    <CodeAssembler_CheckedNode<Name, true>>::to_TNode_String_(&mut CodeAssembler::Cast_T::<Name>(
                         this as *mut CodeAssembler,
                         TypedCodeAssemblerVariable::<Name>::value(var_unique),
                         rt::EMPTY.as_ptr(),
@@ -40452,7 +40833,7 @@ impl CodeStubAssembler {
                         this as *mut CodeAssembler,
                         TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsPrivateSymbol(
                             &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
-                            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(
+                            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
                                 &mut CodeAssembler::Cast_T::<Object>(
                                     this as *mut CodeAssembler,
                                     key,
@@ -40539,11 +40920,9 @@ impl CodeStubAssembler {
                 let _next_proto_2 = rt::guard(next_proto);
                 __Cr_function_92f59::<IntPtrT>::call(
                     lookup_element_in_holder,
-                    CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSAnyNotSmi(&mut CodeAssembler::Cast_T::<JSAny>(
-                        this as *mut CodeAssembler,
-                        receiver,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<JSAny, true>>::to_TNode_JSAnyNotSmi(
+                        &mut CodeAssembler::Cast_T::<JSAny>(this as *mut CodeAssembler, receiver, rt::EMPTY.as_ptr()),
+                    ),
                     TypedCodeAssemblerVariable::<JSAnyNotSmi>::value(var_holder),
                     TypedCodeAssemblerVariable::<Map>::value(var_holder_map),
                     TypedCodeAssemblerVariable::<Int32T>::value(var_holder_instance_type),
@@ -40720,7 +41099,7 @@ impl CodeStubAssembler {
         // Fallback to the runtime implementation.
         TypedCodeAssemblerVariable::<Boolean>::op_assign(
             var_result,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_Boolean(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Boolean(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_TNode_Object_1410::<HeapObject, Object>(
                     this as *mut CodeAssembler,
@@ -40791,11 +41170,12 @@ impl CodeStubAssembler {
             goto_hint::kNone,
         );
         // Load map of {callable}.
-        let callable = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-            this as *mut CodeAssembler,
-            callable_maybe_smi,
-            rt::EMPTY.as_ptr(),
-        ));
+        let callable =
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                this as *mut CodeAssembler,
+                callable_maybe_smi,
+                rt::EMPTY.as_ptr(),
+            ));
         let callable_map = Self::LoadMap(this, callable);
         // Goto runtime if {callable} is not a JSFunction with prototype. This
         // check already implies GotoIfPrototypeRequiresRuntimeLookup and makes
@@ -40816,11 +41196,9 @@ impl CodeStubAssembler {
             return_false,
             goto_hint::kNone,
         );
-        let object = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-            this as *mut CodeAssembler,
-            object_maybe_smi,
-            rt::EMPTY.as_ptr(),
-        ));
+        let object = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+            &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, object_maybe_smi, rt::EMPTY.as_ptr()),
+        );
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(Self::JSAnyIsPrimitive(this, object)),
@@ -40829,17 +41207,17 @@ impl CodeStubAssembler {
         );
         // Throw TypeError in case of non-instance prototype.
         let maybe_callable_prototype =
-            CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSPrototype(&mut CodeAssembler::Cast_T::<JSAny>(
+            <CodeAssembler_CheckedNode<JSAny, true>>::to_TNode_JSPrototype(&mut CodeAssembler::Cast_T::<JSAny>(
                 this as *mut CodeAssembler,
                 Self::LoadJSFunctionPrototype(
                     this,
-                    CodeAssembler_CheckedNode_HeapObject_1::to_TNode_JSFunction(
-                        &mut CodeAssembler::Cast_T::<HeapObject>(
-                            this as *mut CodeAssembler,
-                            callable,
-                            rt::EMPTY.as_ptr(),
-                        ),
-                    ),
+                    <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_JSFunction(&mut CodeAssembler::Cast_T::<
+                        HeapObject,
+                    >(
+                        this as *mut CodeAssembler,
+                        callable,
+                        rt::EMPTY.as_ptr(),
+                    )),
                     return_runtime,
                     if_non_instance_prototype,
                     var_non_instance_prototype,
@@ -40892,7 +41270,7 @@ impl CodeStubAssembler {
         // Fallback to the runtime implementation.
         TypedCodeAssemblerVariable::<Boolean>::op_assign(
             var_result,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_Boolean(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Boolean(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 CodeAssembler::compiler_CallRuntime_FunctionId_TNode_Object_TNode_Object_TNode_Obje_f2713::<Object>(
                     this as *mut CodeAssembler,
@@ -41117,11 +41495,9 @@ impl CodeStubAssembler {
             if_no_feedback_vector,
             goto_hint::kNone,
         );
-        CodeAssembler_CheckedNode_HeapObject_1::to_TNode_FeedbackVector(&mut CodeAssembler::Cast_T::<HeapObject>(
-            this as *mut CodeAssembler,
-            maybe_vector,
-            rt::EMPTY.as_ptr(),
-        ))
+        <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_FeedbackVector(
+            &mut CodeAssembler::Cast_T::<HeapObject>(this as *mut CodeAssembler, maybe_vector, rt::EMPTY.as_ptr()),
+        )
     }
 
     /// Load the ClosureFeedbackCellArray that contains the feedback cells
@@ -41156,14 +41532,16 @@ impl CodeStubAssembler {
         );
         // Load FeedbackCellArray from feedback vector.
         let vector =
-            CodeAssembler_CheckedNode_HeapObject_1::to_TNode_FeedbackVector(&mut CodeAssembler::Cast_T::<HeapObject>(
+            <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_FeedbackVector(&mut CodeAssembler::Cast_T::<
+                HeapObject,
+            >(
                 this as *mut CodeAssembler,
                 TypedCodeAssemblerVariable::<HeapObject>::value(feedback_cell_array),
                 rt::EMPTY.as_ptr(),
             ));
         TypedCodeAssemblerVariable::<HeapObject>::op_assign(
             feedback_cell_array,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 Self::LoadObjectField(
                     this,
@@ -41175,7 +41553,7 @@ impl CodeStubAssembler {
         );
         CodeAssembler::Goto(this as *mut CodeAssembler, end);
         Self::Bind(this, end);
-        CodeAssembler_CheckedNode_HeapObject_1::to_TNode_ClosureFeedbackCellArray(&mut CodeAssembler::Cast_T::<
+        <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_ClosureFeedbackCellArray(&mut CodeAssembler::Cast_T::<
             HeapObject,
         >(
             this as *mut CodeAssembler,
@@ -41186,16 +41564,19 @@ impl CodeStubAssembler {
 
     /// Load type feedback vector from the stub caller's frame.
     pub unsafe fn LoadFeedbackVectorForStub(this: *mut Self) -> TNode<FeedbackVector> {
-        let function = CodeAssembler_CheckedNode_Object_1::to_TNode_JSFunction(&mut CodeAssembler::Cast_T::<Object>(
-            this as *mut CodeAssembler,
-            Self::LoadFromParentFrame(this, StandardFrameConstants::kFunctionOffset),
-            rt::EMPTY.as_ptr(),
-        ));
-        CodeAssembler_CheckedNode_HeapObject_1::to_TNode_FeedbackVector(&mut CodeAssembler::Cast_T::<HeapObject>(
-            this as *mut CodeAssembler,
-            Self::LoadFeedbackVector(this, function),
-            rt::EMPTY.as_ptr(),
-        ))
+        let function =
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSFunction(&mut CodeAssembler::Cast_T::<Object>(
+                this as *mut CodeAssembler,
+                Self::LoadFromParentFrame(this, StandardFrameConstants::kFunctionOffset),
+                rt::EMPTY.as_ptr(),
+            ));
+        <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_FeedbackVector(
+            &mut CodeAssembler::Cast_T::<HeapObject>(
+                this as *mut CodeAssembler,
+                Self::LoadFeedbackVector(this, function),
+                rt::EMPTY.as_ptr(),
+            ),
+        )
     }
 
     pub unsafe fn LoadBytecodeArrayFromBaseline(this: *mut Self) -> TNode<BytecodeArray> {
@@ -41208,7 +41589,7 @@ impl CodeStubAssembler {
     }
 
     pub unsafe fn LoadFeedbackVectorFromBaseline(this: *mut Self) -> TNode<FeedbackVector> {
-        CodeAssembler_CheckedNode_Object_1::to_TNode_FeedbackVector(&mut CodeAssembler::Cast_T::<Object>(
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_FeedbackVector(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             Self::LoadFromParentFrame(this, UnoptimizedFrameConstants::kFeedbackVectorFromFp),
             rt::EMPTY.as_ptr(),
@@ -41216,7 +41597,7 @@ impl CodeStubAssembler {
     }
 
     pub unsafe fn LoadContextFromBaseline(this: *mut Self) -> TNode<Context> {
-        CodeAssembler_CheckedNode_Object_1::to_TNode_Context(&mut CodeAssembler::Cast_T::<Object>(
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Context(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             Self::LoadFromParentFrame(this, StandardFrameConstants::kContextOffset),
             rt::EMPTY.as_ptr(),
@@ -41228,23 +41609,26 @@ impl CodeStubAssembler {
     pub unsafe fn LoadFeedbackVectorForStubWithTrampoline(this: *mut Self) -> TNode<FeedbackVector> {
         let frame_pointer = CodeAssembler::LoadParentFramePointer(this as *mut CodeAssembler);
         let parent_frame_pointer = CodeAssembler::Load_RawPtrT(this as *mut CodeAssembler, frame_pointer.to_Node_ptr());
-        let function = CodeAssembler_CheckedNode_Object_1::to_TNode_JSFunction(&mut CodeAssembler::Cast_T::<Object>(
-            this as *mut CodeAssembler,
-            CodeAssembler::LoadFullTagged_TNode_IntPtrT(
+        let function =
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSFunction(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
-                parent_frame_pointer.to_Node_ptr(),
-                CodeAssembler::IntPtrConstant(
+                CodeAssembler::LoadFullTagged_TNode_IntPtrT(
                     this as *mut CodeAssembler,
-                    StandardFrameConstants::kFunctionOffset as isize,
+                    parent_frame_pointer.to_Node_ptr(),
+                    CodeAssembler::IntPtrConstant(
+                        this as *mut CodeAssembler,
+                        StandardFrameConstants::kFunctionOffset as isize,
+                    ),
                 ),
+                rt::EMPTY.as_ptr(),
+            ));
+        <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_FeedbackVector(
+            &mut CodeAssembler::Cast_T::<HeapObject>(
+                this as *mut CodeAssembler,
+                Self::LoadFeedbackVector(this, function),
+                rt::EMPTY.as_ptr(),
             ),
-            rt::EMPTY.as_ptr(),
-        ));
-        CodeAssembler_CheckedNode_HeapObject_1::to_TNode_FeedbackVector(&mut CodeAssembler::Cast_T::<HeapObject>(
-            this as *mut CodeAssembler,
-            Self::LoadFeedbackVector(this, function),
-            rt::EMPTY.as_ptr(),
-        ))
+        )
     }
 
     pub unsafe fn UpdateFeedback_TNode_HeapObject(
@@ -41262,13 +41646,13 @@ impl CodeStubAssembler {
                 Self::UpdateFeedback(
                     this,
                     feedback,
-                    CodeAssembler_CheckedNode_HeapObject_1::to_TNode_FeedbackVector(&mut CodeAssembler::Cast_T::<
-                        HeapObject,
-                    >(
-                        this as *mut CodeAssembler,
-                        maybe_feedback_vector,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_FeedbackVector(
+                        &mut CodeAssembler::Cast_T::<HeapObject>(
+                            this as *mut CodeAssembler,
+                            maybe_feedback_vector,
+                            rt::EMPTY.as_ptr(),
+                        ),
+                    ),
                     slot_id,
                 );
             }
@@ -41301,7 +41685,9 @@ impl CodeStubAssembler {
         Self::UpdateFeedback(
             this,
             feedback,
-            CodeAssembler_CheckedNode_HeapObject_1::to_TNode_FeedbackVector(&mut CodeAssembler::Cast_T::<HeapObject>(
+            <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_FeedbackVector(&mut CodeAssembler::Cast_T::<
+                HeapObject,
+            >(
                 this as *mut CodeAssembler,
                 maybe_vector,
                 rt::EMPTY.as_ptr(),
@@ -41325,12 +41711,9 @@ impl CodeStubAssembler {
         // vector nodes are initialized with a smi 0, so we can simply OR
         // our new feedback in place.
         let feedback_element = Self::LoadFeedbackVectorSlot::<UintPtrT>(this, feedback_vector, slot_id, 0);
-        let previous_feedback =
-            CodeAssembler_CheckedNode_MaybeObject_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<MaybeObject>(
-                this as *mut CodeAssembler,
-                feedback_element,
-                rt::EMPTY.as_ptr(),
-            ));
+        let previous_feedback = <CodeAssembler_CheckedNode<MaybeObject, true>>::to_TNode_Smi(
+            &mut CodeAssembler::Cast_T::<MaybeObject>(this as *mut CodeAssembler, feedback_element, rt::EMPTY.as_ptr()),
+        );
         let combined_feedback = Self::SmiOr(this, previous_feedback, feedback);
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
@@ -41756,11 +42139,12 @@ impl CodeStubAssembler {
             branch_hint::kNone,
         );
         Self::Bind(this, if_smi);
-        let mut smi_receiver = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
-            this as *mut CodeAssembler,
-            unsanitized_receiver,
-            rt::EMPTY.as_ptr(),
-        ));
+        let mut smi_receiver =
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+                this as *mut CodeAssembler,
+                unsanitized_receiver,
+                rt::EMPTY.as_ptr(),
+            ));
         // TODO(ishell): add SanitizeSmi instruction.
         let smi_payload = CodeAssembler::Unsigned(
             this as *mut CodeAssembler,
@@ -41794,7 +42178,7 @@ impl CodeStubAssembler {
         );
         CodeAssembler::Goto(this as *mut CodeAssembler, done);
         Self::Bind(this, if_not_smi);
-        let ho_receiver = CodeAssembler_CheckedNode_Object_1::to_TNode_JSAnyNotSmi(
+        let ho_receiver = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSAnyNotSmi(
             &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, unsanitized_receiver, rt::EMPTY.as_ptr()),
         );
         TypedCodeAssemblerVariable::<JSAny>::op_assign(receiver, TNode::<JSAny>::new_T::<JSAnyNotSmi>(ho_receiver));
@@ -41844,7 +42228,7 @@ impl CodeStubAssembler {
         );
         let instance_type = TNode::<Int32T>::new_T::<Uint16T>(Self::LoadInstanceType(
             this,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 key,
                 rt::EMPTY.as_ptr(),
@@ -41865,7 +42249,7 @@ impl CodeStubAssembler {
             var_intptr_key,
             Self::SmiUntag(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     key,
                     rt::EMPTY.as_ptr(),
@@ -41876,7 +42260,7 @@ impl CodeStubAssembler {
         Self::Bind(this, key_is_heapnumber);
         let value = Self::LoadHeapNumberValue(
             this,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 key,
                 rt::EMPTY.as_ptr(),
@@ -41923,17 +42307,18 @@ impl CodeStubAssembler {
         context_index: TNode<IntPtrT>,
     ) -> TNode<Context> {
         let native_context = Self::LoadNativeContext(this, context);
-        let script_context_table = CodeAssembler_CheckedNode_Object_1::to_TNode_ScriptContextTable_ScriptContextTable(
-            &mut CodeAssembler::Cast_T::<Object>(
-                this as *mut CodeAssembler,
-                TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
-                    &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
-                    TNode::<Context>::new_T::<NativeContext>(native_context),
-                    Context::SCRIPT_CONTEXT_TABLE_INDEX as i32,
+        let script_context_table =
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_ScriptContextTable_ScriptContextTable(
+                &mut CodeAssembler::Cast_T::<Object>(
+                    this as *mut CodeAssembler,
+                    TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
+                        &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
+                        TNode::<Context>::new_T::<NativeContext>(native_context),
+                        Context::SCRIPT_CONTEXT_TABLE_INDEX as i32,
+                    ),
+                    rt::EMPTY.as_ptr(),
                 ),
-                rt::EMPTY.as_ptr(),
-            ),
-        );
+            );
         Self::LoadArrayElement_ScriptContextTable_IntPtrT(this, script_context_table, context_index, 0)
     }
 }
@@ -42051,14 +42436,12 @@ impl CodeStubAssembler {
         if IsTypedArrayElementsKind(kind) {
             Self::StoreElementTypedArray::<FixedArrayBase, IntPtrT, Object>(this, elements, kind, index, value);
         } else if Self::IsSmiElementsKind(this, kind) {
-            let smi_value = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
-                this as *mut CodeAssembler,
-                value,
-                rt::EMPTY.as_ptr(),
-            ));
+            let smi_value = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(
+                &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, value, rt::EMPTY.as_ptr()),
+            );
             Self::StoreFixedArrayElement_IntPtrT(
                 this,
-                CodeAssembler_CheckedNode_FixedArrayBase_1::to_TNode_FixedArray(&mut CodeAssembler::Cast_T::<
+                <CodeAssembler_CheckedNode<FixedArrayBase, true>>::to_TNode_FixedArray(&mut CodeAssembler::Cast_T::<
                     FixedArrayBase,
                 >(
                     this as *mut CodeAssembler,
@@ -42072,7 +42455,7 @@ impl CodeStubAssembler {
         } else {
             Self::StoreFixedArrayElement_IntPtrT_TNode_Object(
                 this,
-                CodeAssembler_CheckedNode_FixedArrayBase_1::to_TNode_FixedArray(&mut CodeAssembler::Cast_T::<
+                <CodeAssembler_CheckedNode<FixedArrayBase, true>>::to_TNode_FixedArray(&mut CodeAssembler::Cast_T::<
                     FixedArrayBase,
                 >(
                     this as *mut CodeAssembler,
@@ -42097,7 +42480,7 @@ impl CodeStubAssembler {
     ) {
         Self::StoreFixedDoubleArrayElement_IntPtrT(
             this,
-            CodeAssembler_CheckedNode_FixedArrayBase_1::to_TNode_FixedDoubleArray(&mut CodeAssembler::Cast_T::<
+            <CodeAssembler_CheckedNode<FixedArrayBase, true>>::to_TNode_FixedDoubleArray(&mut CodeAssembler::Cast_T::<
                 FixedArrayBase,
             >(
                 this as *mut CodeAssembler,
@@ -42319,7 +42702,7 @@ impl CodeStubAssembler {
         // same layout as the HeapNumber for the HeapNumber::value field. This
         // way we can also properly optimize stores of oddballs to typed arrays.
         let heap_object =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 TypedCodeAssemblerVariable::<Object>::value(var_input),
                 rt::EMPTY.as_ptr(),
@@ -42333,6 +42716,7 @@ impl CodeStubAssembler {
             if_heapnumber_or_oddball,
             goto_hint::kNone,
         );
+        const { assert!(offset_of!(HeapNumber, value_) as i32 as usize == offset_of!(Oddball, to_number_raw_)) };
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(Self::HasInstanceType(this, heap_object, instance_types::ODDBALL_TYPE)),
@@ -42368,7 +42752,7 @@ impl CodeStubAssembler {
         Self::Bind(this, if_smi);
         let value = Self::SmiToInt32(
             this,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 TypedCodeAssemblerVariable::<Object>::value(var_input),
                 rt::EMPTY.as_ptr(),
@@ -42471,7 +42855,7 @@ impl CodeStubAssembler {
         // same layout as the HeapNumber for the HeapNumber::value field. This
         // way we can also properly optimize stores of oddballs to typed arrays.
         let heap_object =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 TypedCodeAssemblerVariable::<Object>::value(var_input),
                 rt::EMPTY.as_ptr(),
@@ -42485,6 +42869,7 @@ impl CodeStubAssembler {
             if_heapnumber_or_oddball,
             goto_hint::kNone,
         );
+        const { assert!(offset_of!(HeapNumber, value_) as i32 as usize == offset_of!(Oddball, to_number_raw_)) };
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(Self::HasInstanceType(this, heap_object, instance_types::ODDBALL_TYPE)),
@@ -42502,7 +42887,7 @@ impl CodeStubAssembler {
         Self::Bind(this, if_smi);
         let value = Self::SmiToInt32(
             this,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 TypedCodeAssemblerVariable::<Object>::value(var_input),
                 rt::EMPTY.as_ptr(),
@@ -42590,7 +42975,7 @@ impl CodeStubAssembler {
         // same layout as the HeapNumber for the HeapNumber::value field. This
         // way we can also properly optimize stores of oddballs to typed arrays.
         let heap_object =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 TypedCodeAssemblerVariable::<Object>::value(var_input),
                 rt::EMPTY.as_ptr(),
@@ -42604,6 +42989,7 @@ impl CodeStubAssembler {
             if_heapnumber_or_oddball,
             goto_hint::kNone,
         );
+        const { assert!(offset_of!(HeapNumber, value_) as i32 as usize == offset_of!(Oddball, to_number_raw_)) };
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(Self::HasInstanceType(this, heap_object, instance_types::ODDBALL_TYPE)),
@@ -42621,7 +43007,7 @@ impl CodeStubAssembler {
         Self::Bind(this, if_smi);
         let value = Self::SmiToInt32(
             this,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 TypedCodeAssemblerVariable::<Object>::value(var_input),
                 rt::EMPTY.as_ptr(),
@@ -42712,7 +43098,7 @@ impl CodeStubAssembler {
         // same layout as the HeapNumber for the HeapNumber::value field. This
         // way we can also properly optimize stores of oddballs to typed arrays.
         let heap_object =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 TypedCodeAssemblerVariable::<Object>::value(var_input),
                 rt::EMPTY.as_ptr(),
@@ -42726,6 +43112,7 @@ impl CodeStubAssembler {
             if_heapnumber_or_oddball,
             goto_hint::kNone,
         );
+        const { assert!(offset_of!(HeapNumber, value_) as i32 as usize == offset_of!(Oddball, to_number_raw_)) };
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(Self::HasInstanceType(this, heap_object, instance_types::ODDBALL_TYPE)),
@@ -42742,7 +43129,7 @@ impl CodeStubAssembler {
         Self::Bind(this, if_smi);
         let value = Self::SmiToInt32(
             this,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 TypedCodeAssemblerVariable::<Object>::value(var_input),
                 rt::EMPTY.as_ptr(),
@@ -43016,7 +43403,7 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                 &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     value,
                     rt::EMPTY.as_ptr(),
@@ -43066,7 +43453,7 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                 &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     value,
                     rt::EMPTY.as_ptr(),
@@ -43116,7 +43503,7 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                 &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     value,
                     rt::EMPTY.as_ptr(),
@@ -43750,9 +44137,14 @@ impl CodeStubAssembler {
         // TODO(rmcilroy): TNodify the converted value once this function and
         // StoreElement are templated based on the type elements_kind type.
         if IsTypedArrayOrRabGsabTypedArrayElementsKind(elements_kind) {
-            let typed_array = CodeAssembler_CheckedNode_JSObject_1::to_TNode_JSTypedArray(
-                &mut CodeAssembler::Cast_T::<JSObject>(this as *mut CodeAssembler, object, rt::EMPTY.as_ptr()),
-            );
+            let typed_array =
+                <CodeAssembler_CheckedNode<JSObject, true>>::to_TNode_JSTypedArray(&mut CodeAssembler::Cast_T::<
+                    JSObject,
+                >(
+                    this as *mut CodeAssembler,
+                    object,
+                    rt::EMPTY.as_ptr(),
+                ));
             match elements_kind {
                 UINT8_ELEMENTS
                 | INT8_ELEMENTS
@@ -43950,7 +44342,7 @@ impl CodeStubAssembler {
         if elements_kind == HOLEY_SEALED_ELEMENTS || elements_kind == HOLEY_NONEXTENSIBLE_ELEMENTS {
             let target_value = Self::LoadFixedArrayElement_IntPtrT(
                 this,
-                CodeAssembler_CheckedNode_FixedArrayBase_1::to_TNode_FixedArray(&mut CodeAssembler::Cast_T::<
+                <CodeAssembler_CheckedNode<FixedArrayBase, true>>::to_TNode_FixedArray(&mut CodeAssembler::Cast_T::<
                     FixedArrayBase,
                 >(
                     this as *mut CodeAssembler,
@@ -44057,7 +44449,9 @@ impl CodeStubAssembler_EmitElementStore_Lambda_14908 {
                     (*this).this_ as *mut CodeAssembler,
                     TorqueGeneratedExportedMacrosAssembler::LoadJSArrayLength(
                         &raw mut (*(*this).this_).base_TorqueGeneratedExportedMacrosAssembler,
-                        CodeAssembler_CheckedNode_JSObject_1::to_TNode_JSArray(&mut CodeAssembler::Cast_T::<JSObject>(
+                        <CodeAssembler_CheckedNode<JSObject, true>>::to_TNode_JSArray(&mut CodeAssembler::Cast_T::<
+                            JSObject,
+                        >(
                             (*this).this_ as *mut CodeAssembler,
                             (*this).object,
                             rt::EMPTY.as_ptr(),
@@ -44192,7 +44586,7 @@ impl CodeStubAssembler {
                 bailout,
                 goto_hint::kNone,
             );
-            let new_elements = CodeAssembler_CheckedNode_Object_1::to_TNode_FixedArrayBase(
+            let new_elements = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_FixedArrayBase(
                 &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, maybe_elements, rt::EMPTY.as_ptr()),
             );
             TypedCodeAssemblerVariable::<FixedArrayBase>::op_assign(checked_elements, new_elements);
@@ -44367,7 +44761,7 @@ impl CodeStubAssembler_TransitionElementsKind_Lambda_15072 {
             (*this).this_,
             CodeStubAssembler::LoadFastJSArrayLength(
                 (*this).this_,
-                CodeAssembler_CheckedNode_JSObject_1::to_TNode_JSArray(&mut CodeAssembler::Cast_T::<JSObject>(
+                <CodeAssembler_CheckedNode<JSObject, true>>::to_TNode_JSArray(&mut CodeAssembler::Cast_T::<JSObject>(
                     (*this).this_ as *mut CodeAssembler,
                     (*this).object,
                     rt::EMPTY.as_ptr(),
@@ -44425,6 +44819,7 @@ impl CodeStubAssembler {
                 )),
             ),
         );
+        const { assert!(size_of::<AllocationSiteCache_Entry>() == (2 * kSystemPointerSize) as usize) };
         let entry_offset = CodeAssembler::WordShl_TNode_IntPtrT(
             this as *mut CodeAssembler,
             index,
@@ -44456,6 +44851,8 @@ impl CodeStubAssembler {
         let object_word =
             CodeAssembler::BitcastTaggedToWord(this as *mut CodeAssembler, TNode::<Object>::new_T::<JSArray>(object));
         let entry = Self::GetAllocationSiteCacheEntry(this, TNode::<HeapObject>::new_T::<JSArray>(object));
+        const { assert!(offset_of!(AllocationSiteCache_Entry, object) == 0) };
+        const { assert!(offset_of!(AllocationSiteCache_Entry, site) == kSystemPointerSize as usize) };
         CodeAssembler::StoreNoWriteBarrier(
             this as *mut CodeAssembler,
             MachineType::PointerRepresentation(),
@@ -44504,6 +44901,7 @@ impl CodeStubAssembler {
         let object_word =
             CodeAssembler::BitcastTaggedToWord(this as *mut CodeAssembler, TNode::<Object>::new_T::<JSObject>(object));
         let entry = Self::GetAllocationSiteCacheEntry(this, TNode::<HeapObject>::new_T::<JSObject>(object));
+        const { assert!(offset_of!(AllocationSiteCache_Entry, object) == 0) };
         let cached_object = CodeAssembler::Load_IntPtrT(this as *mut CodeAssembler, entry.to_Node_ptr());
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
@@ -44573,6 +44971,7 @@ impl CodeStubAssembler {
                 ),
             )),
         );
+        const { assert!(offset_of!(IsolateGroup_BasePageTableEntry, metadata_) == 0) };
         let metadata = CodeAssembler::Load_IntPtrT_TNode_WordT(
             this as *mut CodeAssembler,
             table.to_Node_ptr(),
@@ -44660,7 +45059,7 @@ impl CodeStubAssembler {
         let site = Self::Allocate_TNode_IntPtrT(
             this,
             size,
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kOld),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kOld),
         );
         Self::StoreMapNoWriteBarrier(this, site, root_index::kAllocationSiteMap);
         // Should match AllocationSite::Initialize.
@@ -44699,11 +45098,9 @@ impl CodeStubAssembler {
             UPDATE_WRITE_BARRIER,
             0,
         );
-        CodeAssembler_CheckedNode_HeapObject_1::to_TNode_AllocationSite(&mut CodeAssembler::Cast_T::<HeapObject>(
-            this as *mut CodeAssembler,
-            site,
-            rt::EMPTY.as_ptr(),
-        ))
+        <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_AllocationSite(
+            &mut CodeAssembler::Cast_T::<HeapObject>(this as *mut CodeAssembler, site, rt::EMPTY.as_ptr()),
+        )
     }
 
     /// Store a weak in-place reference into the FeedbackVector.
@@ -44731,28 +45128,30 @@ impl CodeStubAssembler {
     }
 
     pub unsafe fn LoadTransitionInfo(this: *mut Self, allocation_site: TNode<AllocationSite>) -> TNode<Smi> {
-        let transition_info = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
-            this as *mut CodeAssembler,
-            Self::LoadObjectField(
-                this,
-                TNode::<HeapObject>::new_T::<AllocationSite>(allocation_site),
-                offset_of!(AllocationSite, transition_info_or_boilerplate_) as i32,
-            ),
-            rt::EMPTY.as_ptr(),
-        ));
+        let transition_info =
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+                this as *mut CodeAssembler,
+                Self::LoadObjectField(
+                    this,
+                    TNode::<HeapObject>::new_T::<AllocationSite>(allocation_site),
+                    offset_of!(AllocationSite, transition_info_or_boilerplate_) as i32,
+                ),
+                rt::EMPTY.as_ptr(),
+            ));
         transition_info
     }
 
     pub unsafe fn LoadBoilerplate(this: *mut Self, allocation_site: TNode<AllocationSite>) -> TNode<JSObject> {
-        let boilerplate = CodeAssembler_CheckedNode_Object_1::to_TNode_JSObject(&mut CodeAssembler::Cast_T::<Object>(
-            this as *mut CodeAssembler,
-            Self::LoadObjectField(
-                this,
-                TNode::<HeapObject>::new_T::<AllocationSite>(allocation_site),
-                offset_of!(AllocationSite, transition_info_or_boilerplate_) as i32,
-            ),
-            rt::EMPTY.as_ptr(),
-        ));
+        let boilerplate =
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSObject(&mut CodeAssembler::Cast_T::<Object>(
+                this as *mut CodeAssembler,
+                Self::LoadObjectField(
+                    this,
+                    TNode::<HeapObject>::new_T::<AllocationSite>(allocation_site),
+                    offset_of!(AllocationSite, transition_info_or_boilerplate_) as i32,
+                ),
+                rt::EMPTY.as_ptr(),
+            ));
         boilerplate
     }
 
@@ -45558,7 +45957,7 @@ impl CodeStubAssembler {
         kind: ElementsKind,
         first_element_inclusive: TNode<IntPtrT>,
         last_element_exclusive: TNode<IntPtrT>,
-        body: *const __Cr_function_02e11<*const __policy_storage, *mut TNode<HeapObject>, *mut TNode<IntPtrT>>,
+        body: *const __Cr_function_fn_662ab,
         loop_unrolling_mode: StrongAlias<LoopUnrollingModeTag, bool>,
         direction: CodeStubAssembler_ForEachDirection,
     ) {
@@ -45587,7 +45986,11 @@ impl CodeStubAssembler {
                             kind,
                             FixedArray::OffsetOfDataStart_FixedArray().wrapping_sub(kHeapObjectTag),
                         );
-                        __Cr_function_02e11::<*const __policy_storage, *mut TNode<HeapObject>, *mut TNode<IntPtrT>>::__Cr_call_T_T_const_ad0fb(body, TNode::<HeapObject>::new_T::<Union_FixedArray_1b7b>(array), offset);
+                        __Cr_function_fn_662ab::__Cr_call_T_T_const_ad0fb(
+                            body,
+                            TNode::<HeapObject>::new_T::<Union_FixedArray_1b7b>(array),
+                            offset,
+                        );
                         i = i.wrapping_add(1);
                     }
                 } else {
@@ -45600,7 +46003,11 @@ impl CodeStubAssembler {
                             kind,
                             FixedArray::OffsetOfDataStart_FixedArray().wrapping_sub(kHeapObjectTag),
                         );
-                        __Cr_function_02e11::<*const __policy_storage, *mut TNode<HeapObject>, *mut TNode<IntPtrT>>::__Cr_call_T_T_const_ad0fb(body, TNode::<HeapObject>::new_T::<Union_FixedArray_1b7b>(array), offset);
+                        __Cr_function_fn_662ab::__Cr_call_T_T_const_ad0fb(
+                            body,
+                            TNode::<HeapObject>::new_T::<Union_FixedArray_1b7b>(array),
+                            offset,
+                        );
                         i = i.wrapping_sub(1);
                     }
                 }
@@ -45661,7 +46068,7 @@ impl CodeStubAssembler {
         kind: ElementsKind,
         first_element_inclusive: TNode<Smi>,
         last_element_exclusive: TNode<Smi>,
-        body: *const __Cr_function_02e11<*const __policy_storage, *mut TNode<HeapObject>, *mut TNode<IntPtrT>>,
+        body: *const __Cr_function_fn_662ab,
         loop_unrolling_mode: StrongAlias<LoopUnrollingModeTag, bool>,
         direction: CodeStubAssembler_ForEachDirection,
     ) {
@@ -45684,7 +46091,11 @@ impl CodeStubAssembler {
                             kind,
                             FixedArray::OffsetOfDataStart_FixedArray().wrapping_sub(kHeapObjectTag),
                         );
-                        __Cr_function_02e11::<*const __policy_storage, *mut TNode<HeapObject>, *mut TNode<IntPtrT>>::__Cr_call_T_T_const_ad0fb(body, TNode::<HeapObject>::new_T::<Union_FixedArray_1b7b>(array), offset);
+                        __Cr_function_fn_662ab::__Cr_call_T_T_const_ad0fb(
+                            body,
+                            TNode::<HeapObject>::new_T::<Union_FixedArray_1b7b>(array),
+                            offset,
+                        );
                         i = i.wrapping_add(1);
                     }
                 } else {
@@ -45697,7 +46108,11 @@ impl CodeStubAssembler {
                             kind,
                             FixedArray::OffsetOfDataStart_FixedArray().wrapping_sub(kHeapObjectTag),
                         );
-                        __Cr_function_02e11::<*const __policy_storage, *mut TNode<HeapObject>, *mut TNode<IntPtrT>>::__Cr_call_T_T_const_ad0fb(body, TNode::<HeapObject>::new_T::<Union_FixedArray_1b7b>(array), offset);
+                        __Cr_function_fn_662ab::__Cr_call_T_T_const_ad0fb(
+                            body,
+                            TNode::<HeapObject>::new_T::<Union_FixedArray_1b7b>(array),
+                            offset,
+                        );
                         i = i.wrapping_sub(1);
                     }
                 }
@@ -45756,7 +46171,7 @@ impl CodeStubAssembler {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeStubAssembler_BuildFastArrayForEach_Lambda<TIndex> {
-    pub body: *const __Cr_function_02e11<*const __policy_storage, *mut TNode<HeapObject>, *mut TNode<IntPtrT>>,
+    pub body: *const __Cr_function_fn_662ab,
     pub array: *mut TNode<Union_FixedArray_1b7b>,
     pub _of: std::marker::PhantomData<TIndex>,
 }
@@ -45764,7 +46179,11 @@ pub struct CodeStubAssembler_BuildFastArrayForEach_Lambda<TIndex> {
 impl<TIndex: Copy> CodeStubAssembler_BuildFastArrayForEach_Lambda<TIndex> {
     #[inline]
     pub unsafe fn call(this: *const Self, offset: TNode<IntPtrT>) {
-        __Cr_function_02e11::<*const __policy_storage, *mut TNode<HeapObject>, *mut TNode<IntPtrT>>::__Cr_call_T_T_const_ad0fb((*this).body, TNode::<HeapObject>::new_T::<Union_FixedArray_1b7b>(*(*this).array), offset);
+        __Cr_function_fn_662ab::__Cr_call_T_T_const_ad0fb(
+            (*this).body,
+            TNode::<HeapObject>::new_T::<Union_FixedArray_1b7b>(*(*this).array),
+            offset,
+        );
     }
 }
 
@@ -46389,7 +46808,7 @@ impl CodeStubAssembler {
         );
         TypedCodeAssemblerVariable::<Context>::op_assign(
             cur_context,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_Context(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Context(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                     &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
@@ -46436,7 +46855,7 @@ impl CodeStubAssembler {
         let _right_raw = rt::guard(right_raw);
         Self::BigIntToRawBytes_TypedCodeAssemblerVariable_UintPtrT_ptr(
             this,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 *left,
                 rt::EMPTY.as_ptr(),
@@ -46446,7 +46865,7 @@ impl CodeStubAssembler {
         );
         Self::BigIntToRawBytes_TypedCodeAssemblerVariable_UintPtrT_ptr(
             this,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 *right,
                 rt::EMPTY.as_ptr(),
@@ -46596,11 +47015,12 @@ impl CodeStubAssembler {
             );
             Self::Bind(this, if_left_smi);
             {
-                let smi_left = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
-                    this as *mut CodeAssembler,
-                    left,
-                    rt::EMPTY.as_ptr(),
-                ));
+                let smi_left =
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+                        this as *mut CodeAssembler,
+                        left,
+                        rt::EMPTY.as_ptr(),
+                    ));
                 rt::local!(if_right_smi, CodeAssemblerLabel);
                 CodeAssemblerLabel::ctor(if_right_smi, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
                 let _if_right_smi = rt::guard(if_right_smi);
@@ -46632,11 +47052,9 @@ impl CodeStubAssembler {
                 );
                 let right_map = Self::LoadMap(
                     this,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                        this as *mut CodeAssembler,
-                        right,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, right, rt::EMPTY.as_ptr()),
+                    ),
                 );
                 CodeAssembler::GotoIf(
                     this as *mut CodeAssembler,
@@ -46675,11 +47093,12 @@ impl CodeStubAssembler {
                     branch_hint::kNone,
                 );
                 Self::Bind(this, if_right_smi);
-                let smi_right = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
-                    this as *mut CodeAssembler,
-                    right,
-                    rt::EMPTY.as_ptr(),
-                ));
+                let smi_right =
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+                        this as *mut CodeAssembler,
+                        right,
+                        rt::EMPTY.as_ptr(),
+                    ));
                 Self::CombineFeedback(this, var_type_feedback, CompareOperationFeedback::kSignedSmall as i32);
                 match op {
                     operation::kLessThan => {
@@ -46705,7 +47124,9 @@ impl CodeStubAssembler {
                     var_right_float,
                     Self::LoadHeapNumberValue(
                         this,
-                        CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<
+                            Object,
+                        >(
                             this as *mut CodeAssembler,
                             right,
                             rt::EMPTY.as_ptr(),
@@ -46717,7 +47138,7 @@ impl CodeStubAssembler {
                 Self::OverwriteFeedback(this, var_type_feedback, CompareOperationFeedback::kAny as i32);
                 TypedCodeAssemblerVariable::<Boolean>::op_assign(
                     var_result,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_Boolean(&mut CodeAssembler::Cast_T::<Object>(
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Boolean(&mut CodeAssembler::Cast_T::<Object>(
                         this as *mut CodeAssembler,
                         CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_TNode_Object_TNode_Ob::<Smi, Object>(
                             this as *mut CodeAssembler,
@@ -46769,11 +47190,9 @@ impl CodeStubAssembler {
             {
                 let left_map = Self::LoadMap(
                     this,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                        this as *mut CodeAssembler,
-                        left,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, left, rt::EMPTY.as_ptr()),
+                    ),
                 );
                 rt::local!(if_right_smi, CodeAssemblerLabel);
                 CodeAssemblerLabel::ctor(if_right_smi, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
@@ -46843,7 +47262,7 @@ impl CodeStubAssembler {
                         var_left_float,
                         Self::LoadHeapNumberValue(
                             this,
-                            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(
+                            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
                                 &mut CodeAssembler::Cast_T::<Object>(
                                     this as *mut CodeAssembler,
                                     left,
@@ -46856,11 +47275,13 @@ impl CodeStubAssembler {
                         var_right_float,
                         Self::SmiToFloat64(
                             this,
-                            CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
-                                this as *mut CodeAssembler,
-                                right,
-                                rt::EMPTY.as_ptr(),
-                            )),
+                            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(
+                                &mut CodeAssembler::Cast_T::<Object>(
+                                    this as *mut CodeAssembler,
+                                    right,
+                                    rt::EMPTY.as_ptr(),
+                                ),
+                            ),
                         ),
                     );
                     CodeAssembler::Goto(this as *mut CodeAssembler, do_float_comparison);
@@ -46868,18 +47289,20 @@ impl CodeStubAssembler {
                     Self::OverwriteFeedback(this, var_type_feedback, CompareOperationFeedback::kAny as i32);
                     TypedCodeAssemblerVariable::<Boolean>::op_assign(
                         var_result,
-                        CodeAssembler_CheckedNode_Object_1::to_TNode_Boolean(&mut CodeAssembler::Cast_T::<Object>(
-                            this as *mut CodeAssembler,
-                            CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_TNode_Object_TNode_Ob::<Smi, Object>(
+                        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Boolean(
+                            &mut CodeAssembler::Cast_T::<Object>(
                                 this as *mut CodeAssembler,
-                                Runtime::kBigIntCompareToNumber,
-                                TNode::<Object>::new_T::<Smi>(Self::NoContextConstant(this)),
-                                CodeAssembler::compiler_SmiConstant_T_668_e27d9(this as *mut CodeAssembler, op),
-                                left,
-                                right,
+                                CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_TNode_Object_TNode_Ob::<Smi, Object>(
+                                    this as *mut CodeAssembler,
+                                    Runtime::kBigIntCompareToNumber,
+                                    TNode::<Object>::new_T::<Smi>(Self::NoContextConstant(this)),
+                                    CodeAssembler::compiler_SmiConstant_T_668_e27d9(this as *mut CodeAssembler, op),
+                                    left,
+                                    right,
+                                ),
+                                rt::EMPTY.as_ptr(),
                             ),
-                            rt::EMPTY.as_ptr(),
-                        )),
+                        ),
                     );
                     CodeAssembler::Goto(this as *mut CodeAssembler, end);
                     Self::Bind(this, if_left_not_numeric);
@@ -46920,7 +47343,9 @@ impl CodeStubAssembler {
                 {
                     let right_map = Self::LoadMap(
                         this,
-                        CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<
+                            Object,
+                        >(
                             this as *mut CodeAssembler,
                             right,
                             rt::EMPTY.as_ptr(),
@@ -47042,26 +47467,26 @@ impl CodeStubAssembler {
                             var_left_float,
                             Self::LoadHeapNumberValue(
                                 this,
-                                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<
-                                    Object,
-                                >(
-                                    this as *mut CodeAssembler,
-                                    left,
-                                    rt::EMPTY.as_ptr(),
-                                )),
+                                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                                    &mut CodeAssembler::Cast_T::<Object>(
+                                        this as *mut CodeAssembler,
+                                        left,
+                                        rt::EMPTY.as_ptr(),
+                                    ),
+                                ),
                             ),
                         );
                         TypedCodeAssemblerVariable::<Float64T>::op_assign(
                             var_right_float,
                             Self::LoadHeapNumberValue(
                                 this,
-                                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<
-                                    Object,
-                                >(
-                                    this as *mut CodeAssembler,
-                                    right,
-                                    rt::EMPTY.as_ptr(),
-                                )),
+                                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                                    &mut CodeAssembler::Cast_T::<Object>(
+                                        this as *mut CodeAssembler,
+                                        right,
+                                        rt::EMPTY.as_ptr(),
+                                    ),
+                                ),
                             ),
                         );
                         CodeAssembler::Goto(this as *mut CodeAssembler, do_float_comparison);
@@ -47069,7 +47494,9 @@ impl CodeStubAssembler {
                         Self::OverwriteFeedback(this, var_type_feedback, CompareOperationFeedback::kAny as i32);
                         TypedCodeAssemblerVariable::<Boolean>::op_assign(
                             var_result,
-                            CodeAssembler_CheckedNode_Object_1::to_TNode_Boolean(&mut CodeAssembler::Cast_T::<Object>(
+                            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Boolean(&mut CodeAssembler::Cast_T::<
+                                Object,
+                            >(
                                 this as *mut CodeAssembler,
                                 CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_TNode_Object_TNode_Ob::<Smi, Object>(
                                     this as *mut CodeAssembler,
@@ -47186,7 +47613,9 @@ impl CodeStubAssembler {
                         Self::OverwriteFeedback(this, var_type_feedback, CompareOperationFeedback::kAny as i32);
                         TypedCodeAssemblerVariable::<Boolean>::op_assign(
                             var_result,
-                            CodeAssembler_CheckedNode_Object_1::to_TNode_Boolean(&mut CodeAssembler::Cast_T::<Object>(
+                            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Boolean(&mut CodeAssembler::Cast_T::<
+                                Object,
+                            >(
                                 this as *mut CodeAssembler,
                                 CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_TNode_Object_TNode_Ob::<Smi, Object>(
                                     this as *mut CodeAssembler,
@@ -47211,7 +47640,7 @@ impl CodeStubAssembler {
                             let _if_both_bigint = rt::guard(if_both_bigint);
                             Self::GotoIfLargeBigInt(
                                 this,
-                                CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt(
+                                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_BigInt(
                                     &mut CodeAssembler::Cast_T::<Object>(
                                         this as *mut CodeAssembler,
                                         left,
@@ -47222,7 +47651,7 @@ impl CodeStubAssembler {
                             );
                             Self::GotoIfLargeBigInt(
                                 this,
-                                CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt(
+                                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_BigInt(
                                     &mut CodeAssembler::Cast_T::<Object>(
                                         this as *mut CodeAssembler,
                                         right,
@@ -47245,7 +47674,9 @@ impl CodeStubAssembler {
                         Self::CombineFeedback(this, var_type_feedback, CompareOperationFeedback::kBigInt as i32);
                         TypedCodeAssemblerVariable::<Boolean>::op_assign(
                             var_result,
-                            CodeAssembler_CheckedNode_Object_1::to_TNode_Boolean(&mut CodeAssembler::Cast_T::<Object>(
+                            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Boolean(&mut CodeAssembler::Cast_T::<
+                                Object,
+                            >(
                                 this as *mut CodeAssembler,
                                 CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_1449::<Object, Object, Object>(
                                     this as *mut CodeAssembler,
@@ -47262,7 +47693,9 @@ impl CodeStubAssembler {
                         Self::OverwriteFeedback(this, var_type_feedback, CompareOperationFeedback::kAny as i32);
                         TypedCodeAssemblerVariable::<Boolean>::op_assign(
                             var_result,
-                            CodeAssembler_CheckedNode_Object_1::to_TNode_Boolean(&mut CodeAssembler::Cast_T::<Object>(
+                            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Boolean(&mut CodeAssembler::Cast_T::<
+                                Object,
+                            >(
                                 this as *mut CodeAssembler,
                                 CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_TNode_Object_TNode_Ob::<Smi, Object>(
                                     this as *mut CodeAssembler,
@@ -47324,7 +47757,9 @@ impl CodeStubAssembler {
                         };
                         TypedCodeAssemblerVariable::<Boolean>::op_assign(
                             var_result,
-                            CodeAssembler_CheckedNode_Object_1::to_TNode_Boolean(&mut CodeAssembler::Cast_T::<Object>(
+                            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Boolean(&mut CodeAssembler::Cast_T::<
+                                Object,
+                            >(
                                 this as *mut CodeAssembler,
                                 CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_1449::<Object, Object, Object>(
                                     this as *mut CodeAssembler,
@@ -47344,6 +47779,11 @@ impl CodeStubAssembler {
                             // a BigInt, otherwise call ToPrimitive(right, hint Number) if
                             // {right} is a receiver, or ToNumeric(left) and then
                             // ToNumeric(right) in the other cases.
+                            const {
+                                assert!(
+                                    instance_types::LAST_JS_RECEIVER_TYPE as i32 == instance_types::LAST_TYPE as i32
+                                )
+                            };
                             rt::local!(if_right_bigint, CodeAssemblerLabel);
                             CodeAssemblerLabel::ctor(
                                 if_right_bigint,
@@ -47402,26 +47842,26 @@ impl CodeStubAssembler {
                             Self::Bind(this, if_right_bigint);
                             TypedCodeAssemblerVariable::<Boolean>::op_assign(
                                 var_result,
-                                CodeAssembler_CheckedNode_Object_1::to_TNode_Boolean(&mut CodeAssembler::Cast_T::<
-                                    Object,
-                                >(
-                                    this as *mut CodeAssembler,
-                                    CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_TNode_Object_TNode_Ob::<
-                                        Smi,
-                                        Object,
-                                    >(
+                                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Boolean(
+                                    &mut CodeAssembler::Cast_T::<Object>(
                                         this as *mut CodeAssembler,
-                                        Runtime::kBigIntCompareToString,
-                                        TNode::<Object>::new_T::<Smi>(Self::NoContextConstant(this)),
-                                        CodeAssembler::compiler_SmiConstant_T_668_e27d9(
+                                        CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_TNode_Object_TNode_Ob::<
+                                            Smi,
+                                            Object,
+                                        >(
                                             this as *mut CodeAssembler,
-                                            Reverse(op),
+                                            Runtime::kBigIntCompareToString,
+                                            TNode::<Object>::new_T::<Smi>(Self::NoContextConstant(this)),
+                                            CodeAssembler::compiler_SmiConstant_T_668_e27d9(
+                                                this as *mut CodeAssembler,
+                                                Reverse(op),
+                                            ),
+                                            right,
+                                            left,
                                         ),
-                                        right,
-                                        left,
+                                        rt::EMPTY.as_ptr(),
                                     ),
-                                    rt::EMPTY.as_ptr(),
-                                )),
+                                ),
                             );
                             CodeAssembler::Goto(this as *mut CodeAssembler, end);
                             Self::Bind(this, if_right_receiver);
@@ -47590,6 +48030,7 @@ impl CodeStubAssembler {
                         // If {left} is a receiver, call ToPrimitive(left, hint Number).
                         // Otherwise call ToNumeric(right) and then ToNumeric(left), the
                         // order here is important as it's observable by user code.
+                        const { assert!(instance_types::LAST_JS_RECEIVER_TYPE as i32 == instance_types::LAST_TYPE as i32) };
                         rt::local!(if_left_receiver, CodeAssemblerLabel);
                         CodeAssemblerLabel::ctor(
                             if_left_receiver,
@@ -48033,7 +48474,7 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(Self::IsString(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     lhs,
                     rt::EMPTY.as_ptr(),
@@ -48074,7 +48515,7 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(Self::IsString(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     rhs,
                     rt::EMPTY.as_ptr(),
@@ -48085,12 +48526,12 @@ impl CodeStubAssembler {
         );
         Self::BranchIfStringEqual(
             this,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 lhs,
                 rt::EMPTY.as_ptr(),
             )),
-            CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 rhs,
                 rt::EMPTY.as_ptr(),
@@ -48149,12 +48590,9 @@ impl CodeStubAssembler {
             fallback,
             goto_hint::kNone,
         );
-        let lhs_heapobject =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                this as *mut CodeAssembler,
-                lhs,
-                rt::EMPTY.as_ptr(),
-            ));
+        let lhs_heapobject = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+            &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, lhs, rt::EMPTY.as_ptr()),
+        );
         CodeAssembler::GotoIfNot(
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(__Cr_function_fn_d36d8::__Cr_call_T_const_bc355(
@@ -48192,12 +48630,9 @@ impl CodeStubAssembler {
             fallback,
             goto_hint::kNone,
         );
-        let rhs_heapobject =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                this as *mut CodeAssembler,
-                rhs,
-                rt::EMPTY.as_ptr(),
-            ));
+        let rhs_heapobject = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+            &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, rhs, rt::EMPTY.as_ptr()),
+        );
         CodeAssembler::GotoIfNot(
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(__Cr_function_fn_d36d8::__Cr_call_T_const_bc355(
@@ -48278,7 +48713,7 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                 &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     lhs,
                     rt::EMPTY.as_ptr(),
@@ -48291,7 +48726,7 @@ impl CodeStubAssembler {
         // the left and the right hand side reference exactly the same value.
         let value = Self::LoadHeapNumberValue(
             this,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 lhs,
                 rt::EMPTY.as_ptr(),
@@ -48324,31 +48759,28 @@ impl CodeStubAssembler {
                 this as *mut CodeAssembler,
                 TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                     &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                        this as *mut CodeAssembler,
-                        rhs,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, rhs, rt::EMPTY.as_ptr()),
+                    ),
                 )),
                 fallback,
                 goto_hint::kNone,
             );
             let l_value = Self::SmiToFloat64(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     lhs,
                     rt::EMPTY.as_ptr(),
                 )),
             );
-            let r_value = Self::LoadHeapNumberValue(
-                this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                    this as *mut CodeAssembler,
-                    rhs,
-                    rt::EMPTY.as_ptr(),
-                )),
-            );
+            let r_value =
+                Self::LoadHeapNumberValue(
+                    this,
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, rhs, rt::EMPTY.as_ptr()),
+                    ),
+                );
             CodeAssembler::Branch_TNode_IntegralT(
                 this as *mut CodeAssembler,
                 TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::Float64Equal(
@@ -48366,7 +48798,9 @@ impl CodeStubAssembler {
                     this as *mut CodeAssembler,
                     TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                         &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
-                        CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<
+                            Object,
+                        >(
                             this as *mut CodeAssembler,
                             lhs,
                             rt::EMPTY.as_ptr(),
@@ -48377,11 +48811,9 @@ impl CodeStubAssembler {
                 );
                 let l_value = Self::LoadHeapNumberValue(
                     this,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                        this as *mut CodeAssembler,
-                        lhs,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, lhs, rt::EMPTY.as_ptr()),
+                    ),
                 );
                 rt::local!(rhs_is_smi, CodeAssemblerLabel);
                 CodeAssemblerLabel::ctor(rhs_is_smi, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
@@ -48402,7 +48834,7 @@ impl CodeStubAssembler {
                 Self::Bind(this, rhs_is_smi);
                 let r_value = Self::SmiToFloat64(
                     this,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                         this as *mut CodeAssembler,
                         rhs,
                         rt::EMPTY.as_ptr(),
@@ -48424,7 +48856,9 @@ impl CodeStubAssembler {
                     this as *mut CodeAssembler,
                     TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                         &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
-                        CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<
+                            Object,
+                        >(
                             this as *mut CodeAssembler,
                             rhs,
                             rt::EMPTY.as_ptr(),
@@ -48435,11 +48869,9 @@ impl CodeStubAssembler {
                 );
                 let r_value = Self::LoadHeapNumberValue(
                     this,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                        this as *mut CodeAssembler,
-                        rhs,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, rhs, rt::EMPTY.as_ptr()),
+                    ),
                 );
                 CodeAssembler::Branch_TNode_IntegralT(
                     this as *mut CodeAssembler,
@@ -49117,12 +49549,12 @@ impl CodeStubAssembler {
             fallback,
             goto_hint::kNone,
         );
-        let smi_left = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+        let smi_left = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             lhs,
             rt::EMPTY.as_ptr(),
         ));
-        let smi_right = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+        let smi_right = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             rhs,
             rt::EMPTY.as_ptr(),
@@ -49244,12 +49676,12 @@ impl CodeStubAssembler {
                 branch_hint::kNone,
             );
             Self::Bind(this, if_rhs_smi);
-            let l_smi = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+            let l_smi = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 lhs,
                 rt::EMPTY.as_ptr(),
             ));
-            let r_smi = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+            let r_smi = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 rhs,
                 rt::EMPTY.as_ptr(),
@@ -49276,11 +49708,9 @@ impl CodeStubAssembler {
                 this as *mut CodeAssembler,
                 TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                     &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                        this as *mut CodeAssembler,
-                        rhs,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, rhs, rt::EMPTY.as_ptr()),
+                    ),
                 )),
                 fallback,
                 goto_hint::kNone,
@@ -49289,7 +49719,7 @@ impl CodeStubAssembler {
                 l_value,
                 Self::SmiToFloat64(
                     this,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                         this as *mut CodeAssembler,
                         lhs,
                         rt::EMPTY.as_ptr(),
@@ -49300,11 +49730,9 @@ impl CodeStubAssembler {
                 r_value,
                 Self::LoadHeapNumberValue(
                     this,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                        this as *mut CodeAssembler,
-                        rhs,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, rhs, rt::EMPTY.as_ptr()),
+                    ),
                 ),
             );
             CodeAssembler::Goto(this as *mut CodeAssembler, do_float_comparison);
@@ -49315,11 +49743,9 @@ impl CodeStubAssembler {
                 this as *mut CodeAssembler,
                 TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                     &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                        this as *mut CodeAssembler,
-                        lhs,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, lhs, rt::EMPTY.as_ptr()),
+                    ),
                 )),
                 fallback,
                 goto_hint::kNone,
@@ -49328,11 +49754,9 @@ impl CodeStubAssembler {
                 l_value,
                 Self::LoadHeapNumberValue(
                     this,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                        this as *mut CodeAssembler,
-                        lhs,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, lhs, rt::EMPTY.as_ptr()),
+                    ),
                 ),
             );
             rt::local!(if_rhs_smi, CodeAssemblerLabel);
@@ -49353,7 +49777,7 @@ impl CodeStubAssembler {
                 r_value,
                 Self::SmiToFloat64(
                     this,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                         this as *mut CodeAssembler,
                         rhs,
                         rt::EMPTY.as_ptr(),
@@ -49366,11 +49790,9 @@ impl CodeStubAssembler {
                 this as *mut CodeAssembler,
                 TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                     &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                        this as *mut CodeAssembler,
-                        rhs,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, rhs, rt::EMPTY.as_ptr()),
+                    ),
                 )),
                 fallback,
                 goto_hint::kNone,
@@ -49379,11 +49801,9 @@ impl CodeStubAssembler {
                 r_value,
                 Self::LoadHeapNumberValue(
                     this,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                        this as *mut CodeAssembler,
-                        rhs,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, rhs, rt::EMPTY.as_ptr()),
+                    ),
                 ),
             );
             CodeAssembler::Goto(this as *mut CodeAssembler, do_float_comparison);
@@ -49605,12 +50025,12 @@ impl CodeStubAssembler {
             fallback,
             goto_hint::kNone,
         );
-        let lhs_smi = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+        let lhs_smi = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             lhs,
             rt::EMPTY.as_ptr(),
         ));
-        let rhs_smi = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+        let rhs_smi = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             rhs,
             rt::EMPTY.as_ptr(),
@@ -49727,16 +50147,18 @@ impl CodeStubAssembler {
                 branch_hint::kNone,
             );
             Self::Bind(this, rhs_smi);
-            let lhs_smi_node = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
-                this as *mut CodeAssembler,
-                lhs,
-                rt::EMPTY.as_ptr(),
-            ));
-            let rhs_smi_node = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
-                this as *mut CodeAssembler,
-                rhs,
-                rt::EMPTY.as_ptr(),
-            ));
+            let lhs_smi_node =
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+                    this as *mut CodeAssembler,
+                    lhs,
+                    rt::EMPTY.as_ptr(),
+                ));
+            let rhs_smi_node =
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+                    this as *mut CodeAssembler,
+                    rhs,
+                    rt::EMPTY.as_ptr(),
+                ));
             if op == operation::kModulus {
                 TypedCodeAssemblerVariable::<Object>::op_assign(
                     var_result,
@@ -49815,11 +50237,9 @@ impl CodeStubAssembler {
                 this as *mut CodeAssembler,
                 TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                     &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                        this as *mut CodeAssembler,
-                        rhs,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, rhs, rt::EMPTY.as_ptr()),
+                    ),
                 )),
                 fallback,
                 goto_hint::kNone,
@@ -49828,7 +50248,7 @@ impl CodeStubAssembler {
                 var_lhs_f64,
                 Self::SmiToFloat64(
                     this,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                         this as *mut CodeAssembler,
                         lhs,
                         rt::EMPTY.as_ptr(),
@@ -49839,11 +50259,9 @@ impl CodeStubAssembler {
                 var_rhs_f64,
                 Self::LoadHeapNumberValue(
                     this,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                        this as *mut CodeAssembler,
-                        rhs,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, rhs, rt::EMPTY.as_ptr()),
+                    ),
                 ),
             );
             CodeAssembler::Goto(this as *mut CodeAssembler, do_float);
@@ -49854,11 +50272,9 @@ impl CodeStubAssembler {
                 this as *mut CodeAssembler,
                 TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                     &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                        this as *mut CodeAssembler,
-                        lhs,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, lhs, rt::EMPTY.as_ptr()),
+                    ),
                 )),
                 fallback,
                 goto_hint::kNone,
@@ -49867,11 +50283,9 @@ impl CodeStubAssembler {
                 var_lhs_f64,
                 Self::LoadHeapNumberValue(
                     this,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                        this as *mut CodeAssembler,
-                        lhs,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, lhs, rt::EMPTY.as_ptr()),
+                    ),
                 ),
             );
             rt::local!(rhs_smi, CodeAssemblerLabel);
@@ -49892,7 +50306,7 @@ impl CodeStubAssembler {
                 var_rhs_f64,
                 Self::SmiToFloat64(
                     this,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                         this as *mut CodeAssembler,
                         rhs,
                         rt::EMPTY.as_ptr(),
@@ -49905,11 +50319,9 @@ impl CodeStubAssembler {
                 this as *mut CodeAssembler,
                 TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                     &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                        this as *mut CodeAssembler,
-                        rhs,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, rhs, rt::EMPTY.as_ptr()),
+                    ),
                 )),
                 fallback,
                 goto_hint::kNone,
@@ -49918,11 +50330,9 @@ impl CodeStubAssembler {
                 var_rhs_f64,
                 Self::LoadHeapNumberValue(
                     this,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                        this as *mut CodeAssembler,
-                        rhs,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, rhs, rt::EMPTY.as_ptr()),
+                    ),
                 ),
             );
             CodeAssembler::Goto(this as *mut CodeAssembler, do_float);
@@ -50001,12 +50411,9 @@ impl CodeStubAssembler {
             fallback,
             goto_hint::kNone,
         );
-        let lhs_heap_object =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                this as *mut CodeAssembler,
-                lhs,
-                rt::EMPTY.as_ptr(),
-            ));
+        let lhs_heap_object = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+            &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, lhs, rt::EMPTY.as_ptr()),
+        );
         CodeAssembler::GotoIfNot(
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(Self::IsString(this, lhs_heap_object)),
@@ -50019,12 +50426,9 @@ impl CodeStubAssembler {
             fallback,
             goto_hint::kNone,
         );
-        let rhs_heap_object =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                this as *mut CodeAssembler,
-                rhs,
-                rt::EMPTY.as_ptr(),
-            ));
+        let rhs_heap_object = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+            &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, rhs, rt::EMPTY.as_ptr()),
+        );
         CodeAssembler::GotoIfNot(
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(Self::IsString(this, rhs_heap_object)),
@@ -50032,13 +50436,13 @@ impl CodeStubAssembler {
             goto_hint::kNone,
         );
         let lhs_string =
-            CodeAssembler_CheckedNode_HeapObject_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<HeapObject>(
+            <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_String_(&mut CodeAssembler::Cast_T::<HeapObject>(
                 this as *mut CodeAssembler,
                 lhs_heap_object,
                 rt::EMPTY.as_ptr(),
             ));
         let rhs_string =
-            CodeAssembler_CheckedNode_HeapObject_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<HeapObject>(
+            <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_String_(&mut CodeAssembler::Cast_T::<HeapObject>(
                 this as *mut CodeAssembler,
                 rhs_heap_object,
                 rt::EMPTY.as_ptr(),
@@ -50537,7 +50941,7 @@ impl CodeStubAssembler {
             fallback,
             goto_hint::kNone,
         );
-        let smi = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+        let smi = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             value,
             rt::EMPTY.as_ptr(),
@@ -50659,7 +51063,7 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                 &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     value,
                     rt::EMPTY.as_ptr(),
@@ -50672,7 +51076,7 @@ impl CodeStubAssembler {
             var_float,
             Self::LoadHeapNumberValue(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     value,
                     rt::EMPTY.as_ptr(),
@@ -50682,7 +51086,7 @@ impl CodeStubAssembler {
         CodeAssembler::Goto(this as *mut CodeAssembler, do_float);
         Self::Bind(this, if_smi);
         {
-            let smi = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+            let smi = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 value,
                 rt::EMPTY.as_ptr(),
@@ -50952,12 +51356,9 @@ impl CodeStubAssembler {
             if_smi,
             goto_hint::kNone,
         );
-        let value_heapobject =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                this as *mut CodeAssembler,
-                value,
-                rt::EMPTY.as_ptr(),
-            ));
+        let value_heapobject = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+            &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, value, rt::EMPTY.as_ptr()),
+        );
         let value_map = Self::LoadMap(this, value_heapobject);
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
@@ -51044,7 +51445,9 @@ impl CodeStubAssembler {
                 let _if_large_bigint = rt::guard(if_large_bigint);
                 Self::GotoIfLargeBigInt(
                     this,
-                    CodeAssembler_CheckedNode_HeapObject_1::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<HeapObject>(
+                    <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<
+                        HeapObject,
+                    >(
                         this as *mut CodeAssembler,
                         value_heapobject,
                         rt::EMPTY.as_ptr(),
@@ -51259,7 +51662,9 @@ impl CodeStubAssembler {
                 {
                     let right_map = Self::LoadMap(
                         this,
-                        CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<
+                            Object,
+                        >(
                             this as *mut CodeAssembler,
                             right,
                             rt::EMPTY.as_ptr(),
@@ -51351,18 +51756,20 @@ impl CodeStubAssembler {
                         var_left_float,
                         Self::SmiToFloat64(
                             this,
-                            CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
-                                this as *mut CodeAssembler,
-                                left,
-                                rt::EMPTY.as_ptr(),
-                            )),
+                            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(
+                                &mut CodeAssembler::Cast_T::<Object>(
+                                    this as *mut CodeAssembler,
+                                    left,
+                                    rt::EMPTY.as_ptr(),
+                                ),
+                            ),
                         ),
                     );
                     TypedCodeAssemblerVariable::<Float64T>::op_assign(
                         var_right_float,
                         Self::LoadHeapNumberValue(
                             this,
-                            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(
+                            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
                                 &mut CodeAssembler::Cast_T::<Object>(
                                     this as *mut CodeAssembler,
                                     right,
@@ -51401,13 +51808,13 @@ impl CodeStubAssembler {
                             var_right,
                             Self::LoadObjectField(
                                 this,
-                                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<
-                                    Object,
-                                >(
-                                    this as *mut CodeAssembler,
-                                    right,
-                                    rt::EMPTY.as_ptr(),
-                                )),
+                                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                                    &mut CodeAssembler::Cast_T::<Object>(
+                                        this as *mut CodeAssembler,
+                                        right,
+                                        rt::EMPTY.as_ptr(),
+                                    ),
+                                ),
                                 offset_of!(Oddball, to_number_) as i32,
                             ),
                         );
@@ -51415,22 +51822,7 @@ impl CodeStubAssembler {
                     }
                     Self::Bind(this, if_right_bigint);
                     Self::CombineFeedback(this, var_type_feedback, CompareOperationFeedback::kBigInt as i32);
-                    TypedCodeAssemblerVariable::<Boolean>::op_assign(
-                        result,
-                        CodeAssembler_CheckedNode_Object_1::to_TNode_Boolean(&mut CodeAssembler::Cast_T::<Object>(
-                            this as *mut CodeAssembler,
-                            CodeAssembler::compiler_CallRuntime_FunctionId_TNode_Object_TNode_Object_TNode_Obje_f2713::<
-                                Object,
-                            >(
-                                this as *mut CodeAssembler,
-                                Runtime::kBigIntEqualToNumber,
-                                TNode::<Object>::new_T::<Smi>(Self::NoContextConstant(this)),
-                                right,
-                                left,
-                            ),
-                            rt::EMPTY.as_ptr(),
-                        )),
-                    );
+                    TypedCodeAssemblerVariable::<Boolean>::op_assign(result, <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Boolean(&mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, CodeAssembler::compiler_CallRuntime_FunctionId_TNode_Object_TNode_Object_TNode_Obje_f2713::<Object>(this as *mut CodeAssembler, Runtime::kBigIntEqualToNumber, TNode::<Object>::new_T::<Smi>(Self::NoContextConstant(this)), right, left), rt::EMPTY.as_ptr())));
                     CodeAssembler::Goto(this as *mut CodeAssembler, end);
                     Self::Bind(this, if_right_receiver);
                     Self::CombineFeedback(this, var_type_feedback, CompareOperationFeedback::kReceiver as i32);
@@ -51481,19 +51873,15 @@ impl CodeStubAssembler {
                 let _if_left_receiver = rt::guard(if_left_receiver);
                 let left_map = Self::LoadMap(
                     this,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                        this as *mut CodeAssembler,
-                        left,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, left, rt::EMPTY.as_ptr()),
+                    ),
                 );
                 let right_map = Self::LoadMap(
                     this,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                        this as *mut CodeAssembler,
-                        right,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, right, rt::EMPTY.as_ptr()),
+                    ),
                 );
                 let left_type = Self::LoadMapInstanceType(this, left_map);
                 let right_type = Self::LoadMapInstanceType(this, right_map);
@@ -51563,16 +51951,12 @@ impl CodeStubAssembler {
                     let _combine_feedback = rt::guard(combine_feedback);
                     Self::BranchIfStringEqual(
                         this,
-                        CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
-                            this as *mut CodeAssembler,
-                            left,
-                            rt::EMPTY.as_ptr(),
-                        )),
-                        CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
-                            this as *mut CodeAssembler,
-                            right,
-                            rt::EMPTY.as_ptr(),
-                        )),
+                        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_String_(
+                            &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, left, rt::EMPTY.as_ptr()),
+                        ),
+                        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_String_(
+                            &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, right, rt::EMPTY.as_ptr()),
+                        ),
                         combine_feedback,
                         combine_feedback,
                         result,
@@ -51613,7 +51997,7 @@ impl CodeStubAssembler {
                         var_left_float,
                         Self::LoadHeapNumberValue(
                             this,
-                            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(
+                            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
                                 &mut CodeAssembler::Cast_T::<Object>(
                                     this as *mut CodeAssembler,
                                     left,
@@ -51626,7 +52010,7 @@ impl CodeStubAssembler {
                         var_right_float,
                         Self::LoadHeapNumberValue(
                             this,
-                            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(
+                            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
                                 &mut CodeAssembler::Cast_T::<Object>(
                                     this as *mut CodeAssembler,
                                     right,
@@ -51712,7 +52096,7 @@ impl CodeStubAssembler {
                                 var_right,
                                 Self::LoadObjectField(
                                     this,
-                                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(
+                                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
                                         &mut CodeAssembler::Cast_T::<Object>(
                                             this as *mut CodeAssembler,
                                             right,
@@ -51813,22 +52197,7 @@ impl CodeStubAssembler {
                     Self::CombineFeedback(this, var_type_feedback, CompareOperationFeedback::kNumber as i32);
                     // OverwriteFeedback(var_type_feedback,
                     // CompareOperationFeedback::kAny);
-                    TypedCodeAssemblerVariable::<Boolean>::op_assign(
-                        result,
-                        CodeAssembler_CheckedNode_Object_1::to_TNode_Boolean(&mut CodeAssembler::Cast_T::<Object>(
-                            this as *mut CodeAssembler,
-                            CodeAssembler::compiler_CallRuntime_FunctionId_TNode_Object_TNode_Object_TNode_Obje_f2713::<
-                                Object,
-                            >(
-                                this as *mut CodeAssembler,
-                                Runtime::kBigIntEqualToNumber,
-                                TNode::<Object>::new_T::<Smi>(Self::NoContextConstant(this)),
-                                left,
-                                right,
-                            ),
-                            rt::EMPTY.as_ptr(),
-                        )),
-                    );
+                    TypedCodeAssemblerVariable::<Boolean>::op_assign(result, <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Boolean(&mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, CodeAssembler::compiler_CallRuntime_FunctionId_TNode_Object_TNode_Object_TNode_Obje_f2713::<Object>(this as *mut CodeAssembler, Runtime::kBigIntEqualToNumber, TNode::<Object>::new_T::<Smi>(Self::NoContextConstant(this)), left, right), rt::EMPTY.as_ptr())));
                     CodeAssembler::Goto(this as *mut CodeAssembler, end);
                     Self::Bind(this, if_right_bigint);
                     if CodeAssembler::Is64(this as *const CodeAssembler) {
@@ -51841,7 +52210,9 @@ impl CodeStubAssembler {
                         let _if_both_bigint = rt::guard(if_both_bigint);
                         Self::GotoIfLargeBigInt(
                             this,
-                            CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
+                            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<
+                                Object,
+                            >(
                                 this as *mut CodeAssembler,
                                 left,
                                 rt::EMPTY.as_ptr(),
@@ -51850,7 +52221,9 @@ impl CodeStubAssembler {
                         );
                         Self::GotoIfLargeBigInt(
                             this,
-                            CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
+                            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<
+                                Object,
+                            >(
                                 this as *mut CodeAssembler,
                                 right,
                                 rt::EMPTY.as_ptr(),
@@ -51871,39 +52244,26 @@ impl CodeStubAssembler {
                     Self::CombineFeedback(this, var_type_feedback, CompareOperationFeedback::kBigInt as i32);
                     TypedCodeAssemblerVariable::<Boolean>::op_assign(
                         result,
-                        CodeAssembler_CheckedNode_Object_1::to_TNode_Boolean(&mut CodeAssembler::Cast_T::<Object>(
-                            this as *mut CodeAssembler,
-                            CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_1449::<Object, Object, Object>(
+                        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Boolean(
+                            &mut CodeAssembler::Cast_T::<Object>(
                                 this as *mut CodeAssembler,
-                                builtin::BigIntEqual,
-                                TNode::<Object>::new_T::<Smi>(Self::NoContextConstant(this)),
-                                left,
-                                right,
+                                CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_1449::<Object, Object, Object>(
+                                    this as *mut CodeAssembler,
+                                    builtin::BigIntEqual,
+                                    TNode::<Object>::new_T::<Smi>(Self::NoContextConstant(this)),
+                                    left,
+                                    right,
+                                ),
+                                rt::EMPTY.as_ptr(),
                             ),
-                            rt::EMPTY.as_ptr(),
-                        )),
+                        ),
                     );
                     CodeAssembler::Goto(this as *mut CodeAssembler, end);
                     Self::Bind(this, if_right_string);
                     // OverwriteFeedback(var_type_feedback,
                     // CompareOperationFeedback::kAny);
                     Self::CombineFeedback(this, var_type_feedback, CompareOperationFeedback::kString as i32);
-                    TypedCodeAssemblerVariable::<Boolean>::op_assign(
-                        result,
-                        CodeAssembler_CheckedNode_Object_1::to_TNode_Boolean(&mut CodeAssembler::Cast_T::<Object>(
-                            this as *mut CodeAssembler,
-                            CodeAssembler::compiler_CallRuntime_FunctionId_TNode_Object_TNode_Object_TNode_Obje_f2713::<
-                                Object,
-                            >(
-                                this as *mut CodeAssembler,
-                                Runtime::kBigIntEqualToString,
-                                TNode::<Object>::new_T::<Smi>(Self::NoContextConstant(this)),
-                                left,
-                                right,
-                            ),
-                            rt::EMPTY.as_ptr(),
-                        )),
-                    );
+                    TypedCodeAssemblerVariable::<Boolean>::op_assign(result, <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Boolean(&mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, CodeAssembler::compiler_CallRuntime_FunctionId_TNode_Object_TNode_Object_TNode_Obje_f2713::<Object>(this as *mut CodeAssembler, Runtime::kBigIntEqualToString, TNode::<Object>::new_T::<Smi>(Self::NoContextConstant(this)), left, right), rt::EMPTY.as_ptr())));
                     CodeAssembler::Goto(this as *mut CodeAssembler, end);
                     Self::Bind(this, if_right_boolean);
                     // OverwriteFeedback(var_type_feedback,
@@ -51913,7 +52273,7 @@ impl CodeStubAssembler {
                         var_right,
                         Self::LoadObjectField(
                             this,
-                            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(
+                            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
                                 &mut CodeAssembler::Cast_T::<Object>(
                                     this as *mut CodeAssembler,
                                     right,
@@ -52082,7 +52442,7 @@ impl CodeStubAssembler {
                         var_left,
                         Self::LoadObjectField(
                             this,
-                            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(
+                            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
                                 &mut CodeAssembler::Cast_T::<Object>(
                                     this as *mut CodeAssembler,
                                     left,
@@ -52241,11 +52601,9 @@ impl CodeStubAssembler {
             if !var_type_feedback.is_null() {
                 let right_map = Self::LoadMap(
                     this,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                        this as *mut CodeAssembler,
-                        right,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, right, rt::EMPTY.as_ptr()),
+                    ),
                 );
                 let right_type = Self::LoadMapInstanceType(this, right_map);
                 Self::CombineFeedback_TNode_Smi(
@@ -52418,11 +52776,9 @@ impl CodeStubAssembler {
                 // Load the map of {lhs}.
                 let lhs_map = Self::LoadMap(
                     this,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                        this as *mut CodeAssembler,
-                        lhs,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, lhs, rt::EMPTY.as_ptr()),
+                    ),
                 );
                 // Check if {lhs} is a HeapNumber.
                 rt::local!(if_lhsisnumber, CodeAssemblerLabel);
@@ -52475,7 +52831,9 @@ impl CodeStubAssembler {
                     // Convert {lhs} and {rhs} to floating point values.
                     let lhs_value = Self::LoadHeapNumberValue(
                         this,
-                        CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<
+                            Object,
+                        >(
                             this as *mut CodeAssembler,
                             lhs,
                             rt::EMPTY.as_ptr(),
@@ -52483,7 +52841,7 @@ impl CodeStubAssembler {
                     );
                     let rhs_value = Self::SmiToFloat64(
                         this,
-                        CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+                        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                             this as *mut CodeAssembler,
                             rhs,
                             rt::EMPTY.as_ptr(),
@@ -52504,7 +52862,7 @@ impl CodeStubAssembler {
                     );
                     Self::Bind(this, if_rhsisnotsmi);
                     {
-                        let rhs_ho = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(
+                        let rhs_ho = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
                             &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, rhs, rt::EMPTY.as_ptr()),
                         );
                         // Load the map of {rhs}.
@@ -52541,7 +52899,7 @@ impl CodeStubAssembler {
                         // Convert {lhs} and {rhs} to floating point values.
                         let lhs_value = Self::LoadHeapNumberValue(
                             this,
-                            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(
+                            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
                                 &mut CodeAssembler::Cast_T::<Object>(
                                     this as *mut CodeAssembler,
                                     lhs,
@@ -52551,7 +52909,7 @@ impl CodeStubAssembler {
                         );
                         let rhs_value = Self::LoadHeapNumberValue(
                             this,
-                            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(
+                            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
                                 &mut CodeAssembler::Cast_T::<Object>(
                                     this as *mut CodeAssembler,
                                     rhs,
@@ -52608,13 +52966,13 @@ impl CodeStubAssembler {
                         if !var_type_feedback.is_null() {
                             rhs_map = Self::LoadMap(
                                 this,
-                                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<
-                                    Object,
-                                >(
-                                    this as *mut CodeAssembler,
-                                    rhs,
-                                    rt::EMPTY.as_ptr(),
-                                )),
+                                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                                    &mut CodeAssembler::Cast_T::<Object>(
+                                        this as *mut CodeAssembler,
+                                        rhs,
+                                        rt::EMPTY.as_ptr(),
+                                    ),
+                                ),
                             );
                             rhs_instance_type = Self::LoadMapInstanceType(this, rhs_map);
                         }
@@ -52651,7 +53009,7 @@ impl CodeStubAssembler {
                                 // The instance type was not loaded before, so load it now.
                                 rhs_instance_type = Self::LoadInstanceType(
                                     this,
-                                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(
+                                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
                                         &mut CodeAssembler::Cast_T::<Object>(
                                             this as *mut CodeAssembler,
                                             rhs,
@@ -52702,20 +53060,20 @@ impl CodeStubAssembler {
                             }
                             Self::BranchIfStringEqual(
                                 this,
-                                CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<
-                                    Object,
-                                >(
-                                    this as *mut CodeAssembler,
-                                    lhs,
-                                    rt::EMPTY.as_ptr(),
-                                )),
-                                CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<
-                                    Object,
-                                >(
-                                    this as *mut CodeAssembler,
-                                    rhs,
-                                    rt::EMPTY.as_ptr(),
-                                )),
+                                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_String_(
+                                    &mut CodeAssembler::Cast_T::<Object>(
+                                        this as *mut CodeAssembler,
+                                        lhs,
+                                        rt::EMPTY.as_ptr(),
+                                    ),
+                                ),
+                                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_String_(
+                                    &mut CodeAssembler::Cast_T::<Object>(
+                                        this as *mut CodeAssembler,
+                                        rhs,
+                                        rt::EMPTY.as_ptr(),
+                                    ),
+                                ),
                                 end,
                                 end,
                                 result,
@@ -52772,7 +53130,7 @@ impl CodeStubAssembler {
                                     // The instance type was not loaded before, so load it now.
                                     rhs_instance_type = Self::LoadInstanceType(
                                         this,
-                                        CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(
+                                        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
                                             &mut CodeAssembler::Cast_T::<Object>(
                                                 this as *mut CodeAssembler,
                                                 rhs,
@@ -52817,7 +53175,7 @@ impl CodeStubAssembler {
                                     let _if_both_bigint = rt::guard(if_both_bigint);
                                     Self::GotoIfLargeBigInt(
                                         this,
-                                        CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt(
+                                        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_BigInt(
                                             &mut CodeAssembler::Cast_T::<Object>(
                                                 this as *mut CodeAssembler,
                                                 lhs,
@@ -52828,7 +53186,7 @@ impl CodeStubAssembler {
                                     );
                                     Self::GotoIfLargeBigInt(
                                         this,
-                                        CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt(
+                                        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_BigInt(
                                             &mut CodeAssembler::Cast_T::<Object>(
                                                 this as *mut CodeAssembler,
                                                 rhs,
@@ -52859,23 +53217,23 @@ impl CodeStubAssembler {
                                 );
                                 TypedCodeAssemblerVariable::<Boolean>::op_assign(
                                     result,
-                                    CodeAssembler_CheckedNode_Object_1::to_TNode_Boolean(&mut CodeAssembler::Cast_T::<
-                                        Object,
-                                    >(
-                                        this as *mut CodeAssembler,
-                                        CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_1449::<
-                                            Object,
-                                            Object,
-                                            Object,
-                                        >(
+                                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Boolean(
+                                        &mut CodeAssembler::Cast_T::<Object>(
                                             this as *mut CodeAssembler,
-                                            builtin::BigIntEqual,
-                                            TNode::<Object>::new_T::<Smi>(Self::NoContextConstant(this)),
-                                            lhs,
-                                            rhs,
+                                            CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_1449::<
+                                                Object,
+                                                Object,
+                                                Object,
+                                            >(
+                                                this as *mut CodeAssembler,
+                                                builtin::BigIntEqual,
+                                                TNode::<Object>::new_T::<Smi>(Self::NoContextConstant(this)),
+                                                lhs,
+                                                rhs,
+                                            ),
+                                            rt::EMPTY.as_ptr(),
                                         ),
-                                        rt::EMPTY.as_ptr(),
-                                    )),
+                                    ),
                                 );
                                 CodeAssembler::Goto(this as *mut CodeAssembler, end);
                                 Self::Bind(this, if_rhsisnotbigint);
@@ -53006,6 +53364,12 @@ impl CodeStubAssembler {
                                         if_not_equivalent_types,
                                         goto_hint::kNone,
                                     );
+                                    const {
+                                        assert!(
+                                            instance_types::LAST_PRIMITIVE_HEAP_OBJECT_TYPE as i32
+                                                == instance_types::ODDBALL_TYPE as i32
+                                        )
+                                    };
                                     CodeAssembler::GotoIf(
                                         this as *mut CodeAssembler,
                                         TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::Int32LessThan(
@@ -53089,11 +53453,9 @@ impl CodeStubAssembler {
                 // Load the map of the {rhs}.
                 let mut rhs_map = Self::LoadMap(
                     this,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                        this as *mut CodeAssembler,
-                        rhs,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, rhs, rt::EMPTY.as_ptr()),
+                    ),
                 );
                 // The {rhs} could be a HeapNumber with the same value as {lhs}.
                 CodeAssembler::GotoIfNot(
@@ -53111,7 +53473,7 @@ impl CodeStubAssembler {
                 // Convert {lhs} and {rhs} to floating point values.
                 let lhs_value = Self::SmiToFloat64(
                     this,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                         this as *mut CodeAssembler,
                         lhs,
                         rt::EMPTY.as_ptr(),
@@ -53119,11 +53481,9 @@ impl CodeStubAssembler {
                 );
                 let rhs_value = Self::LoadHeapNumberValue(
                     this,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                        this as *mut CodeAssembler,
-                        rhs,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, rhs, rt::EMPTY.as_ptr()),
+                    ),
                 );
                 Self::CombineFeedback(this, var_type_feedback, CompareOperationFeedback::kNumber as i32);
                 // Perform a floating point comparison of {lhs} and {rhs}.
@@ -53197,7 +53557,7 @@ impl CodeStubAssembler {
         }
         CodeAssembler::Goto(this as *mut CodeAssembler, if_false);
         Self::Bind(this, length_equal);
-        let value = CodeAssembler_CheckedNode_Object_1::to_TNode_Boolean(&mut CodeAssembler::Cast_T::<Object>(
+        let value = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Boolean(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_1449::<String_, String_, IntPtrT, Object>(
                 this as *mut CodeAssembler,
@@ -53383,7 +53743,7 @@ impl CodeStubAssembler_BranchIfSameValue_Lambda_18144 {
             (*this).this_ as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                 &raw mut (*(*this).this_).base_TorqueGeneratedExportedMacrosAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     (*this).this_ as *mut CodeAssembler,
                     *(*this).rhs,
                     rt::EMPTY.as_ptr(),
@@ -53396,7 +53756,7 @@ impl CodeStubAssembler_BranchIfSameValue_Lambda_18144 {
             (*this).var_lhs_value,
             CodeStubAssembler::SmiToFloat64(
                 (*this).this_,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                     (*this).this_ as *mut CodeAssembler,
                     *(*this).lhs,
                     rt::EMPTY.as_ptr(),
@@ -53407,7 +53767,7 @@ impl CodeStubAssembler_BranchIfSameValue_Lambda_18144 {
             (*this).var_rhs_value,
             CodeStubAssembler::LoadHeapNumberValue(
                 (*this).this_,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     (*this).this_ as *mut CodeAssembler,
                     *(*this).rhs,
                     rt::EMPTY.as_ptr(),
@@ -53441,7 +53801,7 @@ impl CodeStubAssembler_BranchIfSameValue_Lambda_18157 {
             (*this).this_ as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                 &raw mut (*(*this).this_).base_TorqueGeneratedExportedMacrosAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     (*this).this_ as *mut CodeAssembler,
                     *(*this).lhs,
                     rt::EMPTY.as_ptr(),
@@ -53454,7 +53814,7 @@ impl CodeStubAssembler_BranchIfSameValue_Lambda_18157 {
             (*this).var_lhs_value,
             CodeStubAssembler::LoadHeapNumberValue(
                 (*this).this_,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     (*this).this_ as *mut CodeAssembler,
                     *(*this).lhs,
                     rt::EMPTY.as_ptr(),
@@ -53465,7 +53825,7 @@ impl CodeStubAssembler_BranchIfSameValue_Lambda_18157 {
             (*this).var_rhs_value,
             CodeStubAssembler::SmiToFloat64(
                 (*this).this_,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                     (*this).this_ as *mut CodeAssembler,
                     *(*this).rhs,
                     rt::EMPTY.as_ptr(),
@@ -53512,7 +53872,7 @@ impl CodeStubAssembler_BranchIfSameValue_Lambda_18165 {
         let _if_lhsisbigint = rt::guard(if_lhsisbigint);
         let lhs_map = CodeStubAssembler::LoadMap(
             (*this).this_,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 (*this).this_ as *mut CodeAssembler,
                 *(*this).lhs,
                 rt::EMPTY.as_ptr(),
@@ -53555,7 +53915,7 @@ impl CodeStubAssembler_BranchIfSameValue_Lambda_18165 {
             (*this).this_ as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                 &raw mut (*(*this).this_).base_TorqueGeneratedExportedMacrosAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     (*this).this_ as *mut CodeAssembler,
                     *(*this).rhs,
                     rt::EMPTY.as_ptr(),
@@ -53568,7 +53928,7 @@ impl CodeStubAssembler_BranchIfSameValue_Lambda_18165 {
             (*this).var_lhs_value,
             CodeStubAssembler::LoadHeapNumberValue(
                 (*this).this_,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     (*this).this_ as *mut CodeAssembler,
                     *(*this).lhs,
                     rt::EMPTY.as_ptr(),
@@ -53579,7 +53939,7 @@ impl CodeStubAssembler_BranchIfSameValue_Lambda_18165 {
             (*this).var_rhs_value,
             CodeStubAssembler::LoadHeapNumberValue(
                 (*this).this_,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     (*this).this_ as *mut CodeAssembler,
                     *(*this).rhs,
                     rt::EMPTY.as_ptr(),
@@ -53595,23 +53955,25 @@ impl CodeStubAssembler_BranchIfSameValue_Lambda_18165 {
                 (*this).this_ as *mut CodeAssembler,
                 TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsString(
                     (*this).this_,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                        (*this).this_ as *mut CodeAssembler,
-                        *(*this).rhs,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(
+                            (*this).this_ as *mut CodeAssembler,
+                            *(*this).rhs,
+                            rt::EMPTY.as_ptr(),
+                        ),
+                    ),
                 )),
                 *(*this).if_false,
                 goto_hint::kNone,
             );
             CodeStubAssembler::BranchIfStringEqual(
                 (*this).this_,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
                     (*this).this_ as *mut CodeAssembler,
                     *(*this).lhs,
                     rt::EMPTY.as_ptr(),
                 )),
-                CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
                     (*this).this_ as *mut CodeAssembler,
                     *(*this).rhs,
                     rt::EMPTY.as_ptr(),
@@ -53625,11 +53987,13 @@ impl CodeStubAssembler_BranchIfSameValue_Lambda_18165 {
                 (*this).this_ as *mut CodeAssembler,
                 TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsBigInt(
                     (*this).this_,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                        (*this).this_ as *mut CodeAssembler,
-                        *(*this).rhs,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(
+                            (*this).this_ as *mut CodeAssembler,
+                            *(*this).rhs,
+                            rt::EMPTY.as_ptr(),
+                        ),
+                    ),
                 )),
                 *(*this).if_false,
                 goto_hint::kNone,
@@ -53782,7 +54146,7 @@ impl CodeStubAssembler {
         );
         let _result = rt::guard(result);
         Self::Bind(this, if_proxy);
-        let name = CodeAssembler_CheckedNode_Object_1::to_TNode_Name(&mut CodeAssembler::Cast_T::<Object>(
+        let name = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Name(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             CodeAssembler::CallBuiltin::<Object>(
                 this as *mut CodeAssembler,
@@ -53805,7 +54169,7 @@ impl CodeStubAssembler {
                 );
                 TypedCodeAssemblerVariable::<Boolean>::op_assign(
                     result,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_Boolean(&mut CodeAssembler::Cast_T::<Object>(
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Boolean(&mut CodeAssembler::Cast_T::<Object>(
                         this as *mut CodeAssembler,
                         CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_1449::<JSAny, Name, Object>(
                             this as *mut CodeAssembler,
@@ -53849,7 +54213,7 @@ impl CodeStubAssembler {
         }
         TypedCodeAssemblerVariable::<Boolean>::op_assign(
             result,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_Boolean(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Boolean(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_TNode_Object_1410::<JSAny, Object>(
                     this as *mut CodeAssembler,
@@ -53993,7 +54357,7 @@ impl CodeStubAssembler {
         Self::Bind(this, if_fast);
         // Load the enumeration length and cache from the {enumerator}.
         let map_enumerator =
-            CodeAssembler_CheckedNode_HeapObject_1::to_TNode_Map(&mut CodeAssembler::Cast_T::<HeapObject>(
+            <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_Map(&mut CodeAssembler::Cast_T::<HeapObject>(
                 this as *mut CodeAssembler,
                 enumerator,
                 rt::EMPTY.as_ptr(),
@@ -54033,14 +54397,9 @@ impl CodeStubAssembler {
         TypedCodeAssemblerVariable::<Smi>::op_assign(cache_length, Self::SmiFromUint32(this, enum_length));
         CodeAssembler::Goto(this as *mut CodeAssembler, out);
         Self::Bind(this, if_holder);
-        let holder =
-            CodeAssembler_CheckedNode_HeapObject_1::to_TNode_ForInEnumeratorHolder(&mut CodeAssembler::Cast_T::<
-                HeapObject,
-            >(
-                this as *mut CodeAssembler,
-                enumerator,
-                rt::EMPTY.as_ptr(),
-            ));
+        let holder = <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_ForInEnumeratorHolder(
+            &mut CodeAssembler::Cast_T::<HeapObject>(this as *mut CodeAssembler, enumerator, rt::EMPTY.as_ptr()),
+        );
         // Record the fact that we are using a ForInEnumeratorHolder.
         Self::UpdateFeedback_TNode_HeapObject(
             this,
@@ -54064,7 +54423,7 @@ impl CodeStubAssembler {
         CodeAssembler::Goto(this as *mut CodeAssembler, out);
         Self::Bind(this, if_slow);
         // The {enumerator} is a FixedArray with all the keys to iterate.
-        let array_enumerator = CodeAssembler_CheckedNode_HeapObject_1::to_TNode_FixedArray(
+        let array_enumerator = <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_FixedArray(
             &mut CodeAssembler::Cast_T::<HeapObject>(this as *mut CodeAssembler, enumerator, rt::EMPTY.as_ptr()),
         );
         // Record the fact that we hit the for-in slow-path.
@@ -54146,11 +54505,12 @@ impl CodeStubAssembler {
             branch_hint::kNone,
         );
         Self::Bind(this, if_array);
-        let array = CodeAssembler_CheckedNode_HeapObject_1::to_TNode_JSArray(&mut CodeAssembler::Cast_T::<HeapObject>(
-            this as *mut CodeAssembler,
-            receiver,
-            rt::EMPTY.as_ptr(),
-        ));
+        let array =
+            <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_JSArray(&mut CodeAssembler::Cast_T::<HeapObject>(
+                this as *mut CodeAssembler,
+                receiver,
+                rt::EMPTY.as_ptr(),
+            ));
         TypedCodeAssemblerVariable::<BoolT>::op_assign(
             result,
             Self::TaggedEqual(
@@ -54164,7 +54524,7 @@ impl CodeStubAssembler {
         Self::Bind(this, if_not_array);
         let elements = Self::LoadElements(
             this,
-            CodeAssembler_CheckedNode_HeapObject_1::to_TNode_JSObject(&mut CodeAssembler::Cast_T::<HeapObject>(
+            <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_JSObject(&mut CodeAssembler::Cast_T::<HeapObject>(
                 this as *mut CodeAssembler,
                 receiver,
                 rt::EMPTY.as_ptr(),
@@ -54231,12 +54591,9 @@ impl CodeStubAssembler {
             return_smi,
             goto_hint::kNone,
         );
-        let value_heap_object =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                this as *mut CodeAssembler,
-                value,
-                rt::EMPTY.as_ptr(),
-            ));
+        let value_heap_object = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+            &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, value, rt::EMPTY.as_ptr()),
+        );
         let map = Self::LoadMap(this, value_heap_object);
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
@@ -54357,7 +54714,7 @@ impl CodeStubAssembler {
         CodeStubAssembler_Typeof_Lambda::call(&raw const UpdateFeedback, TypeOfFeedback::kNumber);
         CodeAssembler::Goto(this as *mut CodeAssembler, return_result);
         Self::Bind(this, if_oddball);
-        let type_ = CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
+        let type_ = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             Self::LoadObjectField(this, value_heap_object, offset_of!(Oddball, type_of_) as i32),
             rt::EMPTY.as_ptr(),
@@ -54517,7 +54874,7 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(Self::IsJSFunction(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     TypedCodeAssemblerVariable::<Object>::value(constructor),
                     rt::EMPTY.as_ptr(),
@@ -54529,7 +54886,7 @@ impl CodeStubAssembler {
         // If there are class fields, bail out. TODO(v8:13091): Handle them here.
         let shared_function_info = Self::LoadObjectField_SharedFunctionInfo(
             this,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 TypedCodeAssemblerVariable::<Object>::value(constructor),
                 rt::EMPTY.as_ptr(),
@@ -54557,7 +54914,7 @@ impl CodeStubAssembler {
         // If there are private methods, bail out. TODO(v8:13091): Handle them here.
         let function_context = TorqueGeneratedExportedMacrosAssembler::LoadJSFunctionContext(
             &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSFunction(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSFunction(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 TypedCodeAssemblerVariable::<Object>::value(constructor),
                 rt::EMPTY.as_ptr(),
@@ -54572,7 +54929,7 @@ impl CodeStubAssembler {
         );
         let function_kind = Self::LoadFunctionKind(
             this,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSFunction(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSFunction(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 TypedCodeAssemblerVariable::<Object>::value(constructor),
                 rt::EMPTY.as_ptr(),
@@ -54606,7 +54963,7 @@ impl CodeStubAssembler {
             constructor,
             TNode::<Object>::new_T::<HeapObject>(Self::GetSuperConstructor(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_JSFunction(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSFunction(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     TypedCodeAssemblerVariable::<Object>::value(constructor),
                     rt::EMPTY.as_ptr(),
@@ -54697,11 +55054,9 @@ impl CodeStubAssembler {
                 this,
                 Self::LoadMap(
                     this,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                        this as *mut CodeAssembler,
-                        species,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, species, rt::EMPTY.as_ptr()),
+                    ),
                 ),
             )),
             throw_error,
@@ -54709,7 +55064,7 @@ impl CodeStubAssembler {
         );
         TypedCodeAssemblerVariable::<JSReceiver>::op_assign(
             var_result,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 species,
                 rt::EMPTY.as_ptr(),
@@ -54778,7 +55133,7 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(Self::IsJSReceiver(
                 this,
-                CodeAssembler_CheckedNode_JSAny_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<JSAny>(
+                <CodeAssembler_CheckedNode<JSAny, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<JSAny>(
                     this as *mut CodeAssembler,
                     callable,
                     rt::EMPTY.as_ptr(),
@@ -54799,7 +55154,7 @@ impl CodeStubAssembler {
         // that case without any additional checking.
         let native_context = Self::LoadNativeContext(this, context);
         let function_has_instance =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSFunction(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSFunction(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                     &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
@@ -54823,7 +55178,7 @@ impl CodeStubAssembler {
         // Builtins::Call().
         TypedCodeAssemblerVariable::<Boolean>::op_assign(
             var_result,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_Boolean(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Boolean(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 CodeAssembler::CallJSBuiltin_TNode_Object(
                     this as *mut CodeAssembler,
@@ -54881,7 +55236,7 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(Self::IsCallable(
                 this,
-                CodeAssembler_CheckedNode_JSAny_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<JSAny>(
+                <CodeAssembler_CheckedNode<JSAny, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<JSAny>(
                     this as *mut CodeAssembler,
                     callable,
                     rt::EMPTY.as_ptr(),
@@ -54893,7 +55248,7 @@ impl CodeStubAssembler {
         // Use the OrdinaryHasInstance algorithm.
         TypedCodeAssemblerVariable::<Boolean>::op_assign(
             var_result,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_Boolean(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Boolean(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_1449::<JSAny, Object, Object>(
                     this as *mut CodeAssembler,
@@ -55263,7 +55618,7 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                 &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     input,
                     rt::EMPTY.as_ptr(),
@@ -55294,7 +55649,7 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                 &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     input,
                     rt::EMPTY.as_ptr(),
@@ -55332,7 +55687,7 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                 &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     input,
                     rt::EMPTY.as_ptr(),
@@ -55364,7 +55719,7 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                 &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     input,
                     rt::EMPTY.as_ptr(),
@@ -55529,7 +55884,7 @@ impl CodeStubAssembler {
         done: TNode<Boolean>,
     ) -> TNode<JSObject> {
         let native_context = Self::LoadNativeContext(this, context);
-        let map = CodeAssembler_CheckedNode_Object_1::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
+        let map = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                 &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
@@ -55541,7 +55896,7 @@ impl CodeStubAssembler {
         let result = Self::Allocate(
             this,
             JSIteratorResult::kSize as i32,
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
         );
         Self::StoreMapNoWriteBarrier_TNode_Map(this, result, map);
         Self::StoreObjectFieldRoot(
@@ -55563,7 +55918,7 @@ impl CodeStubAssembler {
             JSIteratorResult::kDoneOffset as i32,
             done,
         );
-        CodeAssembler_CheckedNode_HeapObject_1::to_TNode_JSObject(&mut CodeAssembler::Cast_T::<HeapObject>(
+        <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_JSObject(&mut CodeAssembler::Cast_T::<HeapObject>(
             this as *mut CodeAssembler,
             result,
             rt::EMPTY.as_ptr(),
@@ -55585,7 +55940,7 @@ impl CodeStubAssembler {
             Self::Allocate(
                 this,
                 elements_size,
-                Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+                <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
             ),
         );
         Self::StoreObjectFieldRoot(
@@ -55609,7 +55964,7 @@ impl CodeStubAssembler {
             UPDATE_WRITE_BARRIER,
             check_bounds::kAlways,
         );
-        let array_map = CodeAssembler_CheckedNode_Object_1::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
+        let array_map = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                 &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
@@ -55621,7 +55976,7 @@ impl CodeStubAssembler {
         let array = Self::Allocate(
             this,
             JSArray::kHeaderSize,
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
         );
         Self::StoreMapNoWriteBarrier_TNode_Map(this, array, array_map);
         Self::StoreObjectFieldRoot(
@@ -55642,7 +55997,7 @@ impl CodeStubAssembler {
             offset_of!(JSArray, length_) as i32,
             length_smi,
         );
-        CodeAssembler_CheckedNode_HeapObject_1::to_TNode_JSArray(&mut CodeAssembler::Cast_T::<HeapObject>(
+        <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_JSArray(&mut CodeAssembler::Cast_T::<HeapObject>(
             this as *mut CodeAssembler,
             array,
             rt::EMPTY.as_ptr(),
@@ -55658,19 +56013,20 @@ impl CodeStubAssembler {
     ) -> TNode<JSObject> {
         let native_context = Self::LoadNativeContext(this, context);
         let array = Self::AllocateJSIteratorResultValueForEntry(this, context, key, value);
-        let iterator_map = CodeAssembler_CheckedNode_Object_1::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
-            this as *mut CodeAssembler,
-            TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
-                &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
-                TNode::<Context>::new_T::<NativeContext>(native_context),
-                Context::ITERATOR_RESULT_MAP_INDEX as i32,
-            ),
-            rt::EMPTY.as_ptr(),
-        ));
+        let iterator_map =
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
+                this as *mut CodeAssembler,
+                TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
+                    &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
+                    TNode::<Context>::new_T::<NativeContext>(native_context),
+                    Context::ITERATOR_RESULT_MAP_INDEX as i32,
+                ),
+                rt::EMPTY.as_ptr(),
+            ));
         let result = Self::Allocate(
             this,
             JSIteratorResult::kSize as i32,
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
         );
         Self::StoreMapNoWriteBarrier_TNode_Map(this, result, iterator_map);
         Self::StoreObjectFieldRoot(
@@ -55687,7 +56043,7 @@ impl CodeStubAssembler {
             array,
         );
         Self::StoreObjectFieldRoot(this, result, JSIteratorResult::kDoneOffset as i32, root_index::kFalseValue);
-        CodeAssembler_CheckedNode_HeapObject_1::to_TNode_JSObject(&mut CodeAssembler::Cast_T::<HeapObject>(
+        <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_JSObject(&mut CodeAssembler::Cast_T::<HeapObject>(
             this as *mut CodeAssembler,
             result,
             rt::EMPTY.as_ptr(),
@@ -55829,7 +56185,7 @@ impl CodeStubAssembler {
             rt::temp!(t_1, __Cr_function_7c2b3<TNode<JSAny>>);
             TorqueGeneratedExportedMacrosAssembler::CollectCallFeedback(
                 &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     next_method,
                     rt::EMPTY.as_ptr(),
@@ -55853,7 +56209,7 @@ impl CodeStubAssembler {
             context,
             next_method,
             convert_receiver_mode::kAny,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 iterator,
                 rt::EMPTY.as_ptr(),
@@ -55876,7 +56232,7 @@ impl CodeStubAssembler {
         CodeAssembler::Unreachable(this as *mut CodeAssembler);
         Self::Bind(this, if_js_receiver);
         // TODO(rezvan): Add the fast path for JSIteratorResult.
-        let result_receiver = CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSReceiver(
+        let result_receiver = <CodeAssembler_CheckedNode<JSAny, true>>::to_TNode_JSReceiver(
             &mut CodeAssembler::Cast_T::<JSAny>(this as *mut CodeAssembler, result, rt::EMPTY.as_ptr()),
         );
         rt::local!(var_done, TypedCodeAssemblerVariable<Object>);
@@ -56014,7 +56370,7 @@ impl CodeStubAssembler {
             Self::Bind(this, use_load_ic_for_value);
             TypedCodeAssemblerVariable::<Union_Smi_HeapNumber_912c>::op_assign(
                 var_value,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_e828_f7a4(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_e828_f7a4(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_T_1449::<
                         JSReceiver,
@@ -56080,7 +56436,7 @@ pub struct CodeStubAssembler_CallIteratorNext_Lambda {
 
 impl CodeStubAssembler_CallIteratorNext_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> CodeAssembler_CheckedNode_Object_1 {
+    pub unsafe fn call(this: *const Self) -> CodeAssembler_CheckedNode<Object, true> {
         CodeAssembler::Cast_T::<Object>((*this).this_ as *mut CodeAssembler, (*this).iterator, rt::EMPTY.as_ptr())
     }
 }
@@ -56113,7 +56469,7 @@ impl CodeStubAssembler {
         // the iterator record in bytecode generator (BuildGetIterator).
         let is_array_iterator = Self::IsJSArrayIterator(
             this,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 object,
                 rt::EMPTY.as_ptr(),
@@ -56141,7 +56497,7 @@ impl CodeStubAssembler {
         );
         // Fast path for JSArrayIterator.
         {
-            let array_iterator = CodeAssembler_CheckedNode_Object_1::to_TNode_JSArrayIterator_JSArrayIterator(
+            let array_iterator = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSArrayIterator_JSArrayIterator(
                 &mut CodeAssembler::Cast_T::<Object>(this as *mut CodeAssembler, object, rt::EMPTY.as_ptr()),
             );
             let iterated_object = Self::LoadObjectField_JSReceiver(
@@ -56218,7 +56574,7 @@ impl CodeStubAssembler {
                 rt::temp!(t_1, __Cr_function_7c2b3<TNode<JSAny>>);
                 TorqueGeneratedExportedMacrosAssembler::CollectCallFeedback(
                     &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
                         this as *mut CodeAssembler,
                         next,
                         rt::EMPTY.as_ptr(),
@@ -56247,12 +56603,13 @@ impl CodeStubAssembler {
                 slow_path,
                 goto_hint::kNone,
             );
-            let iterated_array =
-                CodeAssembler_CheckedNode_JSReceiver_1::to_TNode_JSArray(&mut CodeAssembler::Cast_T::<JSReceiver>(
+            let iterated_array = <CodeAssembler_CheckedNode<JSReceiver, true>>::to_TNode_JSArray(
+                &mut CodeAssembler::Cast_T::<JSReceiver>(
                     this as *mut CodeAssembler,
                     iterated_object,
                     rt::EMPTY.as_ptr(),
-                ));
+                ),
+            );
             let map = Self::LoadMap(this, TNode::<HeapObject>::new_T::<JSArray>(iterated_array));
             let elements_kind = Self::LoadMapElementsKind(this, map);
             CodeAssembler::GotoIfNot(
@@ -56367,17 +56724,17 @@ impl CodeStubAssembler {
             Self::Bind(this, if_smi_or_object);
             TypedCodeAssemblerVariable::<JSAny>::op_assign(
                 var_element_value,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     Self::LoadFixedArrayElement_Smi(
                         this,
-                        CodeAssembler_CheckedNode_FixedArrayBase_1::to_TNode_FixedArray(&mut CodeAssembler::Cast_T::<
-                            FixedArrayBase,
-                        >(
-                            this as *mut CodeAssembler,
-                            elements,
-                            rt::EMPTY.as_ptr(),
-                        )),
+                        <CodeAssembler_CheckedNode<FixedArrayBase, true>>::to_TNode_FixedArray(
+                            &mut CodeAssembler::Cast_T::<FixedArrayBase>(
+                                this as *mut CodeAssembler,
+                                elements,
+                                rt::EMPTY.as_ptr(),
+                            ),
+                        ),
                         smi_index,
                         0,
                         check_bounds::kAlways,
@@ -56402,13 +56759,13 @@ impl CodeStubAssembler {
             Self::Bind(this, if_double);
             let value = Self::LoadFixedDoubleArrayElement(
                 this,
-                CodeAssembler_CheckedNode_FixedArrayBase_1::to_TNode_FixedDoubleArray(&mut CodeAssembler::Cast_T::<
-                    FixedArrayBase,
-                >(
-                    this as *mut CodeAssembler,
-                    elements,
-                    rt::EMPTY.as_ptr(),
-                )),
+                <CodeAssembler_CheckedNode<FixedArrayBase, true>>::to_TNode_FixedDoubleArray(
+                    &mut CodeAssembler::Cast_T::<FixedArrayBase>(
+                        this as *mut CodeAssembler,
+                        elements,
+                        rt::EMPTY.as_ptr(),
+                    ),
+                ),
                 Self::SmiToIntPtr(this, smi_index),
                 slow_path,
                 slow_path,
@@ -56491,7 +56848,7 @@ pub struct CodeStubAssembler_ForOfNextHelper_Lambda {
 
 impl CodeStubAssembler_ForOfNextHelper_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> CodeAssembler_CheckedNode_Object_1 {
+    pub unsafe fn call(this: *const Self) -> CodeAssembler_CheckedNode<Object, true> {
         CodeAssembler::Cast_T::<Object>((*this).this_ as *mut CodeAssembler, (*this).object, rt::EMPTY.as_ptr())
     }
 }
@@ -56505,7 +56862,7 @@ impl CodeStubAssembler {
         reject: TNode<Object>,
     ) -> TNode<JSObject> {
         let native_context = Self::LoadNativeContext(this, context);
-        let map = CodeAssembler_CheckedNode_Object_1::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
+        let map = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                 &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
@@ -56517,7 +56874,7 @@ impl CodeStubAssembler {
         let result = Self::Allocate(
             this,
             JSPromiseWithResolversResult::kSize as i32,
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
         );
         Self::StoreMapNoWriteBarrier_TNode_Map(this, result, map);
         Self::StoreObjectFieldRoot(
@@ -56545,7 +56902,7 @@ impl CodeStubAssembler {
             JSPromiseWithResolversResult::kRejectOffset as i32,
             reject,
         );
-        CodeAssembler_CheckedNode_HeapObject_1::to_TNode_JSObject(&mut CodeAssembler::Cast_T::<HeapObject>(
+        <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_JSObject(&mut CodeAssembler::Cast_T::<HeapObject>(
             this as *mut CodeAssembler,
             result,
             rt::EMPTY.as_ptr(),
@@ -56559,7 +56916,7 @@ impl CodeStubAssembler {
         len: TNode_Number,
     ) -> TNode<JSReceiver> {
         let constructor =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 CodeAssembler::CallRuntime_FunctionId_TNode_Object_TNode_Object_1410::<Object>(
                     this as *mut CodeAssembler,
@@ -57312,7 +57669,7 @@ impl CodeStubAssembler {
         );
         CodeAssembler::Goto(this as *mut CodeAssembler, done);
         Self::Bind(this, done);
-        CodeAssembler_CheckedNode_Object_1::to_TNode_JSArrayBuffer(&mut CodeAssembler::Cast_T::<Object>(
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSArrayBuffer(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             TypedCodeAssemblerVariable::<Object>::value(var_result),
             rt::EMPTY.as_ptr(),
@@ -57353,7 +57710,7 @@ impl CodeStubArguments {
 
     pub unsafe fn GetReceiver(this: *const Self) -> TNode<JSAny> {
         let offset = -kSystemPointerSize as isize;
-        CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
             (*this).assembler_ as *mut CodeAssembler,
             CodeAssembler::LoadFullTagged_TNode_IntPtrT(
                 (*this).assembler_ as *mut CodeAssembler,
@@ -57391,7 +57748,7 @@ impl CodeStubArguments {
             (*this).assembler_,
             CodeStubAssembler::UintPtrOrSmiLessThan((*this).assembler_, index, Self::GetLengthWithoutReceiver(this)),
         );
-        CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
             (*this).assembler_ as *mut CodeAssembler,
             CodeAssembler::LoadFullTagged(
                 (*this).assembler_ as *mut CodeAssembler,
@@ -57520,7 +57877,7 @@ pub struct CodeStubArguments_ForEach_Lambda {
 impl CodeStubArguments_ForEach_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, current: TNode<RawPtrT>) {
-        let arg = CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
+        let arg = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
             (*(*this).this_).assembler_ as *mut CodeAssembler,
             CodeAssembler::LoadFullTagged((*(*this).this_).assembler_ as *mut CodeAssembler, current.to_Node_ptr()),
             rt::EMPTY.as_ptr(),
@@ -57595,6 +57952,7 @@ impl CodeStubArguments {
 
 impl CodeStubAssembler {
     pub unsafe fn IsFastElementsKind_TNode_Int32T(this: *mut Self, elements_kind: TNode<Int32T>) -> TNode<BoolT> {
+        const { assert!(FIRST_ELEMENTS_KIND as i32 == FIRST_FAST_ELEMENTS_KIND as i32) };
         CodeAssembler::Uint32LessThanOrEqual(
             this as *mut CodeAssembler,
             TNode::<Word32T>::new_T::<Int32T>(elements_kind),
@@ -57606,8 +57964,12 @@ impl CodeStubAssembler {
     }
 
     pub unsafe fn IsFastPackedElementsKind_TNode_Int32T(this: *mut Self, elements_kind: TNode<Int32T>) -> TNode<BoolT> {
+        const { assert!(FIRST_ELEMENTS_KIND as i32 == FIRST_FAST_ELEMENTS_KIND as i32) };
         // ElementsKind values that are even are packed. See
         // internal::IsFastPackedElementsKind.
+        const { assert!((!(PACKED_SMI_ELEMENTS as i32) & 1) == 1) };
+        const { assert!((!(PACKED_ELEMENTS as i32) & 1) == 1) };
+        const { assert!((!(PACKED_DOUBLE_ELEMENTS as i32) & 1) == 1) };
         CodeAssembler::Word32And_TNode_BoolT(
             this as *mut CodeAssembler,
             Self::IsNotSetWord32(this, TNode::<Word32T>::new_T::<Int32T>(elements_kind), 1),
@@ -57619,6 +57981,11 @@ impl CodeStubAssembler {
         this: *mut Self,
         elements_kind: TNode<Int32T>,
     ) -> TNode<BoolT> {
+        const { assert!(FIRST_ELEMENTS_KIND as i32 == FIRST_FAST_ELEMENTS_KIND as i32) };
+        const { assert!(LAST_FAST_ELEMENTS_KIND as i32 + 1 == PACKED_NONEXTENSIBLE_ELEMENTS as i32) };
+        const { assert!(PACKED_NONEXTENSIBLE_ELEMENTS as i32 + 1 == HOLEY_NONEXTENSIBLE_ELEMENTS as i32) };
+        const { assert!(HOLEY_NONEXTENSIBLE_ELEMENTS as i32 + 1 == PACKED_SEALED_ELEMENTS as i32) };
+        const { assert!(PACKED_SEALED_ELEMENTS as i32 + 1 == HOLEY_SEALED_ELEMENTS as i32) };
         CodeAssembler::Uint32LessThanOrEqual(
             this as *mut CodeAssembler,
             TNode::<Word32T>::new_T::<Int32T>(elements_kind),
@@ -57630,6 +57997,9 @@ impl CodeStubAssembler {
     }
 
     pub unsafe fn IsDoubleElementsKind_TNode_Int32T(this: *mut Self, elements_kind: TNode<Int32T>) -> TNode<BoolT> {
+        const { assert!(FIRST_ELEMENTS_KIND as i32 == FIRST_FAST_ELEMENTS_KIND as i32) };
+        const { assert!((PACKED_DOUBLE_ELEMENTS as i32 & 1) == 0) };
+        const { assert!(PACKED_DOUBLE_ELEMENTS as i32 + 1 == HOLEY_DOUBLE_ELEMENTS as i32) };
         CodeAssembler::Word32Equal_TNode_Word32T(
             this as *mut CodeAssembler,
             CodeAssembler::Word32Shr_TNode_Word32T(
@@ -57645,6 +58015,9 @@ impl CodeStubAssembler {
     }
 
     pub unsafe fn IsFastSmiOrTaggedElementsKind(this: *mut Self, elements_kind: TNode<Int32T>) -> TNode<BoolT> {
+        const { assert!(FIRST_ELEMENTS_KIND as i32 == FIRST_FAST_ELEMENTS_KIND as i32) };
+        const { assert!(PACKED_DOUBLE_ELEMENTS as i32 > TERMINAL_FAST_ELEMENTS_KIND as i32) };
+        const { assert!(HOLEY_DOUBLE_ELEMENTS as i32 > TERMINAL_FAST_ELEMENTS_KIND as i32) };
         CodeAssembler::Uint32LessThanOrEqual(
             this as *mut CodeAssembler,
             TNode::<Word32T>::new_T::<Int32T>(elements_kind),
@@ -57667,10 +58040,19 @@ impl CodeStubAssembler {
     }
 
     pub unsafe fn IsHoleyFastElementsKind(this: *mut Self, elements_kind: TNode<Int32T>) -> TNode<BoolT> {
+        const { assert!(HOLEY_SMI_ELEMENTS as i32 == (PACKED_SMI_ELEMENTS as i32 | 1)) };
+        const { assert!(HOLEY_ELEMENTS as i32 == (PACKED_ELEMENTS as i32 | 1)) };
+        const { assert!(HOLEY_DOUBLE_ELEMENTS as i32 == (PACKED_DOUBLE_ELEMENTS as i32 | 1)) };
         Self::IsSetWord32(this, TNode::<Word32T>::new_T::<Int32T>(elements_kind), 1)
     }
 
     pub unsafe fn IsHoleyFastElementsKindForRead(this: *mut Self, elements_kind: TNode<Int32T>) -> TNode<BoolT> {
+        const { assert!(HOLEY_SMI_ELEMENTS as i32 == (PACKED_SMI_ELEMENTS as i32 | 1)) };
+        const { assert!(HOLEY_ELEMENTS as i32 == (PACKED_ELEMENTS as i32 | 1)) };
+        const { assert!(HOLEY_DOUBLE_ELEMENTS as i32 == (PACKED_DOUBLE_ELEMENTS as i32 | 1)) };
+        const { assert!(HOLEY_NONEXTENSIBLE_ELEMENTS as i32 == (PACKED_NONEXTENSIBLE_ELEMENTS as i32 | 1)) };
+        const { assert!(HOLEY_SEALED_ELEMENTS as i32 == (PACKED_SEALED_ELEMENTS as i32 | 1)) };
+        const { assert!(HOLEY_FROZEN_ELEMENTS as i32 == (PACKED_FROZEN_ELEMENTS as i32 | 1)) };
         Self::IsSetWord32(this, TNode::<Word32T>::new_T::<Int32T>(elements_kind), 1)
     }
 
@@ -57914,7 +58296,7 @@ impl CodeStubAssembler {
     ) {
         let data_type = Self::LoadInstanceType(
             this,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 value,
                 rt::EMPTY.as_ptr(),
@@ -58153,7 +58535,7 @@ impl CodeStubAssembler {
                     this as *mut CodeAssembler,
                     TNode::<IntegralT>::new_T::<BoolT>(Self::SmiEqual(
                         this,
-                        CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+                        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                             this as *mut CodeAssembler,
                             untrusted_sfi_data,
                             rt::EMPTY.as_ptr(),
@@ -58171,7 +58553,7 @@ impl CodeStubAssembler {
                 sfi_code,
                 Self::LoadBuiltin(
                     this,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                         this as *mut CodeAssembler,
                         untrusted_sfi_data,
                         rt::EMPTY.as_ptr(),
@@ -58183,7 +58565,7 @@ impl CodeStubAssembler {
             Self::Bind(this, check_instance_type);
             let data_type = Self::LoadInstanceType(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     untrusted_sfi_data,
                     rt::EMPTY.as_ptr(),
@@ -58280,6 +58662,7 @@ impl CodeStubAssembler {
     }
 
     pub unsafe fn IsMarkedForDeoptimization(this: *mut Self, code: TNode<Code>) -> TNode<BoolT> {
+        const { assert!((Code::kFlagsOffsetEnd as i32 + 1 - Code::kFlagsOffset as i32) * kBitsPerByte == 32) };
         Self::internal_IsSetWord32_TNode_Word32T_3401_342b1::<{ BitField_bool_7_1::base_kMask_b92b5 }>(
             this,
             TNode::<Word32T>::new_T::<Int32T>(Self::LoadObjectField_Int32T(
@@ -58311,7 +58694,7 @@ impl CodeStubAssembler {
         } else {
             Self::LoadNativeContext(this, context)
         };
-        let map = CodeAssembler_CheckedNode_Object_1::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
+        let map = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                 &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
@@ -58323,8 +58706,9 @@ impl CodeStubAssembler {
         let fun = Self::Allocate(
             this,
             JSFunctionWithoutPrototype::kMinSize,
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
         );
+        const { assert!(JSFunctionWithoutPrototype::kMinSize == 7 * kTaggedSize) };
         Self::StoreMapNoWriteBarrier_TNode_Map(this, fun, map);
         Self::StoreObjectFieldRoot(
             this,
@@ -58361,7 +58745,7 @@ impl CodeStubAssembler {
             offset_of!(JSFunction, dispatch_handle_) as i32,
             dispatch_handle,
         );
-        CodeAssembler_CheckedNode_HeapObject_1::to_TNode_JSFunction(&mut CodeAssembler::Cast_T::<HeapObject>(
+        <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_JSFunction(&mut CodeAssembler::Cast_T::<HeapObject>(
             this as *mut CodeAssembler,
             fun,
             rt::EMPTY.as_ptr(),
@@ -58416,6 +58800,7 @@ impl CodeStubAssembler {
             // The following relies on the elements only aliasing with JSProxy::target,
             // which is a JavaScript value and hence cannot be confused with an elements
             // backing store.
+            const { assert!(offset_of!(JSObject, elements_) as i32 == offset_of!(JSProxy, target_) as i32) };
             let object_elements = Self::LoadObjectField(
                 this,
                 TNode::<HeapObject>::new_T::<JSReceiver>(TypedCodeAssemblerVariable::<JSReceiver>::value(var_object)),
@@ -58453,11 +58838,13 @@ impl CodeStubAssembler {
             );
             let object_length = TorqueGeneratedExportedMacrosAssembler::LoadJSArrayLength(
                 &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
-                CodeAssembler_CheckedNode_JSReceiver_1::to_TNode_JSArray(&mut CodeAssembler::Cast_T::<JSReceiver>(
-                    this as *mut CodeAssembler,
-                    TypedCodeAssemblerVariable::<JSReceiver>::value(var_object),
-                    rt::EMPTY.as_ptr(),
-                )),
+                <CodeAssembler_CheckedNode<JSReceiver, true>>::to_TNode_JSArray(
+                    &mut CodeAssembler::Cast_T::<JSReceiver>(
+                        this as *mut CodeAssembler,
+                        TypedCodeAssemblerVariable::<JSReceiver>::value(var_object),
+                        rt::EMPTY.as_ptr(),
+                    ),
+                ),
             );
             CodeAssembler::Branch_TNode_IntegralT(
                 this as *mut CodeAssembler,
@@ -58493,7 +58880,9 @@ impl CodeStubAssembler {
             // For all {object}s but the {receiver}, check that the cache is empty.
             TypedCodeAssemblerVariable::<JSReceiver>::op_assign(
                 var_object,
-                CodeAssembler_CheckedNode_HeapObject_1::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<HeapObject>(
+                <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<
+                    HeapObject,
+                >(
                     this as *mut CodeAssembler,
                     object,
                     rt::EMPTY.as_ptr(),
@@ -58562,6 +58951,7 @@ impl CodeStubAssembler {
         // https://gcc.gnu.org/bugzilla/show_bug.cgi?id=85149
         // TODO(miladfarca): Use `if constexpr` once all compilers handle this
         // properly.
+        const { assert!(HashTableBase::kNumberOfElementsIndex == HashTableBase::kNumberOfElementsIndex) };
         let length = Self::GetNumberOfElements::<HashTableBase>(
             this,
             CodeAssembler::UncheckedCast::<HeapObject, HashTableBase>(this as *mut CodeAssembler, properties),
@@ -58624,15 +59014,18 @@ impl CodeStubAssembler {
     pub unsafe fn PrintErr(this: *mut Self, s: *const i8) { Self::PrintToStream(this, s, fileno(*stderr.p())); }
 
     pub unsafe fn PrintToStream(this: *mut Self, s: *const i8, stream: i32) {
-        rt::local!(formatted, string);
-        string::ctor_0(formatted, s, rt::zeroed!(allocator<i8>));
+        rt::local!(formatted, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(formatted, s, rt::zeroed!(allocator<i8>));
         let _formatted = rt::guard(formatted);
-        string::op_add_assign(formatted, b'\n' as i8);
+        <basic_string<i8>>::op_add_assign(formatted, b'\n' as i8);
         CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_T_1410::<String_, Smi, Object>(
             this as *mut CodeAssembler,
             Runtime::kGlobalPrint,
             TNode::<Object>::new_T::<Smi>(Self::NoContextConstant(this)),
-            CodeAssembler::StringConstant(this as *mut CodeAssembler, string::__Cr_c_str_const_e0295(formatted)),
+            CodeAssembler::StringConstant(
+                this as *mut CodeAssembler,
+                <basic_string<i8>>::__Cr_c_str_const_e0295(formatted),
+            ),
             CodeAssembler::SmiConstant(this as *mut CodeAssembler, stream),
         );
     }
@@ -58759,16 +59152,16 @@ impl CodeStubAssembler {
         stream: i32,
     ) {
         if !prefix.is_null() {
-            rt::local!(formatted, string);
-            string::ctor_0(formatted, prefix, rt::zeroed!(allocator<i8>));
+            rt::local!(formatted, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(formatted, prefix, rt::zeroed!(allocator<i8>));
             let _formatted = rt::guard(formatted);
-            string::op_add_assign_i8_ptr(formatted, c": ".as_ptr());
+            <basic_string<i8>>::op_add_assign_i8_ptr(formatted, c": ".as_ptr());
             let string = Handle::<String_>::new_T_172::<InternalizedString>(
                 FactoryBase::<Factory>::internal_InternalizeString_string_view_d7074(
                     Isolate::factory(CodeAssembler::isolate(this as *const CodeAssembler)) as *mut FactoryBase<Factory>,
-                    basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(string::__Cr_c_str_const_e0295(
-                        formatted,
-                    )),
+                    basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(formatted),
+                    ),
                 ),
             );
             CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_T_1410::<String_, Smi, Object>(
@@ -58794,16 +59187,16 @@ impl CodeStubAssembler {
 
     pub unsafe fn PrintToStream_TNode_Uint32T(this: *mut Self, prefix: *const i8, value: TNode<Uint32T>, stream: i32) {
         if !prefix.is_null() {
-            rt::local!(formatted, string);
-            string::ctor_0(formatted, prefix, rt::zeroed!(allocator<i8>));
+            rt::local!(formatted, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(formatted, prefix, rt::zeroed!(allocator<i8>));
             let _formatted = rt::guard(formatted);
-            string::op_add_assign_i8_ptr(formatted, c": ".as_ptr());
+            <basic_string<i8>>::op_add_assign_i8_ptr(formatted, c": ".as_ptr());
             let string = Handle::<String_>::new_T_172::<InternalizedString>(
                 FactoryBase::<Factory>::internal_InternalizeString_string_view_d7074(
                     Isolate::factory(CodeAssembler::isolate(this as *const CodeAssembler)) as *mut FactoryBase<Factory>,
-                    basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(string::__Cr_c_str_const_e0295(
-                        formatted,
-                    )),
+                    basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(formatted),
+                    ),
                 ),
             );
             CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_T_1410::<String_, Smi, Object>(
@@ -58859,16 +59252,16 @@ impl CodeStubAssembler {
         stream: i32,
     ) {
         if !prefix.is_null() {
-            rt::local!(formatted, string);
-            string::ctor_0(formatted, prefix, rt::zeroed!(allocator<i8>));
+            rt::local!(formatted, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(formatted, prefix, rt::zeroed!(allocator<i8>));
             let _formatted = rt::guard(formatted);
-            string::op_add_assign_i8_ptr(formatted, c": ".as_ptr());
+            <basic_string<i8>>::op_add_assign_i8_ptr(formatted, c": ".as_ptr());
             let string = Handle::<String_>::new_T_172::<InternalizedString>(
                 FactoryBase::<Factory>::internal_InternalizeString_string_view_d7074(
                     Isolate::factory(CodeAssembler::isolate(this as *const CodeAssembler)) as *mut FactoryBase<Factory>,
-                    basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(string::__Cr_c_str_const_e0295(
-                        formatted,
-                    )),
+                    basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(formatted),
+                    ),
                 ),
             );
             CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_T_1410::<String_, Smi, Object>(
@@ -59095,19 +59488,19 @@ impl CodeStubAssembler {
     ) {
         let mut prefix_string = TNode::<Object>::new_T::<ReadOnly<Undefined>>(Self::UndefinedConstant(this));
         if !prefix.is_null() {
-            rt::local!(formatted, string);
-            string::ctor_0(formatted, prefix, rt::zeroed!(allocator<i8>));
+            rt::local!(formatted, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(formatted, prefix, rt::zeroed!(allocator<i8>));
             let _formatted = rt::guard(formatted);
-            string::op_add_assign_i8_ptr(formatted, c": ".as_ptr());
+            <basic_string<i8>>::op_add_assign_i8_ptr(formatted, c": ".as_ptr());
             prefix_string = TNode::<Object>::new_T::<InternalizedString>(CodeAssembler::HeapConstantNoHole::<
                 InternalizedString,
             >(
                 this as *mut CodeAssembler,
                 FactoryBase::<Factory>::internal_InternalizeString_string_view_d7074(
                     Isolate::factory(CodeAssembler::isolate(this as *const CodeAssembler)) as *mut FactoryBase<Factory>,
-                    basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(string::__Cr_c_str_const_e0295(
-                        formatted,
-                    )),
+                    basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(formatted),
+                    ),
                 ),
             ));
         }
@@ -59159,16 +59552,16 @@ impl CodeStubAssembler {
         stream: i32,
     ) {
         if !prefix.is_null() {
-            rt::local!(formatted, string);
-            string::ctor_0(formatted, prefix, rt::zeroed!(allocator<i8>));
+            rt::local!(formatted, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(formatted, prefix, rt::zeroed!(allocator<i8>));
             let _formatted = rt::guard(formatted);
-            string::op_add_assign_i8_ptr(formatted, c": ".as_ptr());
+            <basic_string<i8>>::op_add_assign_i8_ptr(formatted, c": ".as_ptr());
             let string = Handle::<String_>::new_T_172::<InternalizedString>(
                 FactoryBase::<Factory>::internal_InternalizeString_string_view_d7074(
                     Isolate::factory(CodeAssembler::isolate(this as *const CodeAssembler)) as *mut FactoryBase<Factory>,
-                    basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(string::__Cr_c_str_const_e0295(
-                        formatted,
-                    )),
+                    basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(formatted),
+                    ),
                 ),
             );
             CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_T_1410::<String_, Smi, Object>(
@@ -59371,7 +59764,7 @@ impl CodeStubAssembler {
         Self::Bind(this, runtime);
         let native_context = Self::LoadNativeContext(this, context);
         let array_function =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSFunction(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSFunction(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                     &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
@@ -59382,7 +59775,7 @@ impl CodeStubAssembler {
             ));
         TypedCodeAssemblerVariable::<JSArray>::op_assign(
             array,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSArray(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSArray(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 Self::CallRuntimeNewArray(
                     this,
@@ -59404,7 +59797,7 @@ impl CodeStubAssembler {
             length,
             rt::EMPTY.as_ptr(),
         ));
-        let array_map = CodeAssembler_CheckedNode_Object_1::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
+        let array_map = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                 &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
@@ -59424,7 +59817,7 @@ impl CodeStubAssembler {
                 array_map,
                 length_smi,
                 CodeAssembler::SmiConstant(this as *mut CodeAssembler, 0),
-                Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+                <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
             ),
         );
         CodeAssembler::Goto(this as *mut CodeAssembler, done);
@@ -59461,7 +59854,7 @@ impl CodeStubAssembler {
             CodeAssembler::ExternalConstant(this as *mut CodeAssembler, ExternalReference::isolate_address());
         let type_tagged = MachineType::AnyTagged();
         let type_ptr = MachineType::Pointer();
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Smi(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Smi(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::CallCFunction_Node_ptr_optional_MachineType_T_T_1647::<ExternalReference, NativeContext>(
                 this as *mut CodeAssembler,
@@ -59483,17 +59876,17 @@ impl CodeStubAssembler {
         ToDirectStringAssembler::ctor(
             to_direct,
             CodeAssembler::state(this as *mut CodeAssembler),
-            CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
                 this as *mut CodeAssembler,
                 value,
                 rt::EMPTY.as_ptr(),
             )),
-            Flags::<u32, u32>::base_new_fa6b1(),
+            <Flags<u32>>::base_new_fa6b1(),
         );
         let _to_direct = rt::guard(to_direct);
         ToDirectStringAssembler::TryToDirect(to_direct, fail);
         ToDirectStringAssembler::PointerToData(to_direct, fail);
-        CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             value,
             rt::EMPTY.as_ptr(),
@@ -59505,7 +59898,7 @@ impl PrototypeCheckAssembler {
     pub unsafe fn ctor(
         this: *mut Self,
         state: *mut CodeAssemblerState,
-        flags: Flags<u32, u32>,
+        flags: Flags<u32>,
         native_context: TNode<NativeContext>,
         initial_prototype_map: TNode<Map>,
         properties: base_Vector_02473<PrototypeCheckAssembler_DescriptorIndexNameValue>,
@@ -60378,7 +60771,7 @@ impl CodeStubAssembler {
                 this as *mut CodeAssembler,
                 TNode::<WordT>::new_T::<IntPtrT>(meta_table_payload_size),
             ),
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
         );
         CodeAssembler::Comment(
             this as *mut CodeAssembler,
@@ -60396,7 +60789,7 @@ impl CodeStubAssembler {
             Self::Allocate_TNode_IntPtrT(
                 this,
                 total_size,
-                Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+                <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
             ),
         );
         Self::StoreMapNoWriteBarrier(
@@ -60475,6 +60868,8 @@ impl CodeStubAssembler {
             ctrl_table_size_bytes,
         );
         // |ctrl_table_size_bytes| (= capacity + kGroupWidth) is divisible by four:
+        const { assert!(SwissNameDictionary::kGroupWidth % 4 == 0) };
+        const { assert!(SwissNameDictionary::kInitialCapacity % 4 == 0) };
         // TODO(v8:11330) For all capacities except 4, we know that
         // |ctrl_table_size_bytes| is divisible by 8. Consider initializing the ctrl
         // table with WordTs in those cases. Alternatively, always initialize as many
@@ -60631,7 +61026,7 @@ impl CodeStubAssembler {
                 this as *mut CodeAssembler,
                 TNode::<WordT>::new_T::<IntPtrT>(meta_table_payload_size),
             ),
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
         );
         CodeAssembler::Comment(
             this as *mut CodeAssembler,
@@ -60649,7 +61044,7 @@ impl CodeStubAssembler {
             Self::Allocate_TNode_IntPtrT(
                 this,
                 total_size,
-                Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+                <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
             ),
         );
         Self::StoreMapNoWriteBarrier(
@@ -61074,7 +61469,7 @@ impl CodeStubAssembler {
             SwissNameDictionary::kDataTableKeyEntryIndex as i32,
         );
         // TODO(v8:11330) Consider using LoadObjectField here.
-        CodeAssembler_CheckedNode_Object_1::to_TNode_Name(&mut CodeAssembler::Cast_T::<Object>(
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Name(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             CodeAssembler::Load_Object_TNode_WordT(
                 this as *mut CodeAssembler,
@@ -61126,6 +61521,8 @@ impl CodeStubAssembler {
         key: TNode<Object>,
         value: TNode<Object>,
     ) {
+        const { assert!(SwissNameDictionary::kDataTableKeyEntryIndex == 0) };
+        const { assert!(SwissNameDictionary::kDataTableValueEntryIndex == 1) };
         // TODO(v8:11330) Consider using StoreObjectField here.
         let key_offset_minus_tag = Self::SwissNameDictionaryOffsetIntoDataTableMT(
             this,
@@ -61359,7 +61756,7 @@ impl CodeStubAssembler {
         let array = Self::Allocate_TNode_IntPtrT(
             this,
             total_size,
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
         );
         let map_index = root_index::kArrayListMap;
         Self::StoreMapNoWriteBarrier(this, array, map_index);
@@ -61605,23 +62002,24 @@ impl CodeStubAssembler {
                 TNode::<Word32T>::new_T::<Uint32T>(Self::ArrayListGetLength(this, array)),
             )),
         );
-        let elements = CodeAssembler_CheckedNode_FixedArrayBase_1::to_TNode_FixedArray(&mut CodeAssembler::Cast_T::<
-            FixedArrayBase,
-        >(
-            this as *mut CodeAssembler,
-            Self::AllocateFixedArray_IntPtrT(
-                this,
-                CodeStubAssembler_ArrayListElements_kind,
-                length,
-                Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
-                __Cr_optional_15d95::<TNode<Map>>::__Cr_new_nullopt_t_7c9c5(nullopt),
-            ),
-            rt::EMPTY.as_ptr(),
-        ));
+        let elements =
+            <CodeAssembler_CheckedNode<FixedArrayBase, true>>::to_TNode_FixedArray(&mut CodeAssembler::Cast_T::<
+                FixedArrayBase,
+            >(
+                this as *mut CodeAssembler,
+                Self::AllocateFixedArray_IntPtrT(
+                    this,
+                    CodeStubAssembler_ArrayListElements_kind,
+                    length,
+                    <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+                    __Cr_optional_15d95::<TNode<Map>>::__Cr_new_nullopt_t_7c9c5(nullopt),
+                ),
+                rt::EMPTY.as_ptr(),
+            ));
         Self::CopyRange_Object(
             this,
             TNode::<HeapObject>::new_T::<FixedArray>(elements),
-            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(0),
+            <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(0),
             TNode::<HeapObject>::new_T::<ArrayList>(array),
             TaggedArrayBase_ArrayList_Object_HeapObject::internal_OffsetOfElementAt_i32_c54c0(0),
             length,
@@ -61635,7 +62033,7 @@ pub const CodeStubAssembler_ArrayListElements_kind: ElementsKind = PACKED_ELEMEN
 
 impl CodeStubAssembler {
     pub unsafe fn LoadMathRandomState(this: *mut Self, state: TNode<ByteArray>) -> TorqueStructXorShift128State {
-        let offset = PrimitiveArrayBase_ByteArray_u8::internal_OffsetOfElementAt_i32_f163e(0);
+        let offset = <PrimitiveArrayBase<ByteArray, u8>>::internal_OffsetOfElementAt_i32_f163e(0);
         let s0 = Self::LoadObjectField_Uint64T(
             this,
             TNode::<HeapObject>::new_T::<ByteArray>(state),
@@ -61650,7 +62048,7 @@ impl CodeStubAssembler {
     }
 
     pub unsafe fn StoreMathRandomState(this: *mut Self, state: TNode<ByteArray>, value: TorqueStructXorShift128State) {
-        let offset = PrimitiveArrayBase_ByteArray_u8::internal_OffsetOfElementAt_i32_f163e(0);
+        let offset = <PrimitiveArrayBase<ByteArray, u8>>::internal_OffsetOfElementAt_i32_f163e(0);
         Self::StoreObjectFieldNoWriteBarrier::<Uint64T, { internal_value_159b2 }>(
             this,
             TNode::<HeapObject>::new_T::<ByteArray>(state),
@@ -61981,7 +62379,7 @@ impl CodeStubAssembler {
             fail,
             goto_hint::kNone,
         );
-        CodeAssembler_CheckedNode_HeapObject_1::to_TNode_JSCallable(&mut CodeAssembler::Cast_T::<HeapObject>(
+        <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_JSCallable(&mut CodeAssembler::Cast_T::<HeapObject>(
             this as *mut CodeAssembler,
             heap_object,
             rt::EMPTY.as_ptr(),
@@ -62000,7 +62398,7 @@ impl CodeStubAssembler {
             fail,
             goto_hint::kNone,
         );
-        CodeAssembler_CheckedNode_HeapObject_1::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<HeapObject>(
+        <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<HeapObject>(
             this as *mut CodeAssembler,
             heap_object,
             rt::EMPTY.as_ptr(),
@@ -63172,7 +63570,7 @@ impl CodeStubAssembler {
         target: TNode<JSReceiver>,
         new_target: TNode<JSReceiver>,
     ) -> TNode<JSReceiver> {
-        CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<JSAny>(
+        <CodeAssembler_CheckedNode<JSAny, true>>::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<JSAny>(
             this as *mut CodeAssembler,
             CodeAssembler::ConstructJS(
                 this as *mut CodeAssembler,
@@ -63195,7 +63593,7 @@ impl CodeStubAssembler {
         args_5: TNode<JSAny>,
         args_6: TNode<JSAny>,
     ) -> TNode<JSReceiver> {
-        CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<JSAny>(
+        <CodeAssembler_CheckedNode<JSAny, true>>::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<JSAny>(
             this as *mut CodeAssembler,
             CodeAssembler::ConstructJS_TNode_Object_491d(
                 this as *mut CodeAssembler,
@@ -63220,7 +63618,7 @@ impl CodeStubAssembler {
         args: TNode<JSAny>,
         args_5: TNode<JSAny>,
     ) -> TNode<JSReceiver> {
-        CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<JSAny>(
+        <CodeAssembler_CheckedNode<JSAny, true>>::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<JSAny>(
             this as *mut CodeAssembler,
             CodeAssembler::ConstructJS_TNode_Object_TNode_Object(
                 this as *mut CodeAssembler,
@@ -64006,7 +64404,7 @@ impl CodeStubAssembler {
         object: TNode<TrustedObject>,
         offset: i32,
     ) -> TNode<HeapObject> {
-        CodeAssembler_CheckedNode_Object_0::to_TNode_HeapObject(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_HeapObject(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadProtectedPointerFromObject(
                 this as *mut CodeAssembler,
@@ -64245,7 +64643,7 @@ impl CodeStubAssembler {
         let raw_offset =
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, offset.wrapping_sub(kHeapObjectTag) as isize);
         // Load a tagged field.
-        CodeAssembler_CheckedNode_Object_0::to_TNode_AsyncGeneratorRequest(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_AsyncGeneratorRequest(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(
                 this as *mut CodeAssembler,
@@ -64263,7 +64661,7 @@ impl CodeStubAssembler {
         let raw_offset =
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, offset.wrapping_sub(kHeapObjectTag) as isize);
         // Load a tagged field.
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Context(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Context(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(
                 this as *mut CodeAssembler,
@@ -64285,7 +64683,7 @@ impl CodeStubAssembler {
         let raw_offset =
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, offset.wrapping_sub(kHeapObjectTag) as isize);
         // Load a tagged field.
-        CodeAssembler_CheckedNode_Object_0::to_TNode_DescriptorArray(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_DescriptorArray(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(
                 this as *mut CodeAssembler,
@@ -64307,7 +64705,7 @@ impl CodeStubAssembler {
         let raw_offset =
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, offset.wrapping_sub(kHeapObjectTag) as isize);
         // Load a tagged field.
-        CodeAssembler_CheckedNode_Object_0::to_TNode_EnumCache_EnumCache(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_EnumCache_EnumCache(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(
                 this as *mut CodeAssembler,
@@ -64329,7 +64727,7 @@ impl CodeStubAssembler {
         let raw_offset =
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, offset.wrapping_sub(kHeapObjectTag) as isize);
         // Load a tagged field.
-        CodeAssembler_CheckedNode_Object_0::to_TNode_FeedbackCell_FeedbackCell(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_FeedbackCell_FeedbackCell(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(
                 this as *mut CodeAssembler,
@@ -64351,7 +64749,7 @@ impl CodeStubAssembler {
         let raw_offset =
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, offset.wrapping_sub(kHeapObjectTag) as isize);
         // Load a tagged field.
-        CodeAssembler_CheckedNode_Object_0::to_TNode_FixedArray(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_FixedArray(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(
                 this as *mut CodeAssembler,
@@ -64373,7 +64771,7 @@ impl CodeStubAssembler {
         let raw_offset =
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, offset.wrapping_sub(kHeapObjectTag) as isize);
         // Load a tagged field.
-        CodeAssembler_CheckedNode_Object_0::to_TNode_FixedArrayBase(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_FixedArrayBase(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(
                 this as *mut CodeAssembler,
@@ -64412,7 +64810,7 @@ impl CodeStubAssembler {
         let raw_offset =
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, offset.wrapping_sub(kHeapObjectTag) as isize);
         // Load a tagged field.
-        CodeAssembler_CheckedNode_Object_0::to_TNode_HeapObject(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_HeapObject(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(
                 this as *mut CodeAssembler,
@@ -64485,7 +64883,7 @@ impl CodeStubAssembler {
         let raw_offset =
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, offset.wrapping_sub(kHeapObjectTag) as isize);
         // Load a tagged field.
-        CodeAssembler_CheckedNode_Object_0::to_TNode_JSArrayBuffer(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSArrayBuffer(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(
                 this as *mut CodeAssembler,
@@ -64528,7 +64926,7 @@ impl CodeStubAssembler {
         let raw_offset =
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, offset.wrapping_sub(kHeapObjectTag) as isize);
         // Load a tagged field.
-        CodeAssembler_CheckedNode_Object_0::to_TNode_JSFunction(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSFunction(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(
                 this as *mut CodeAssembler,
@@ -64550,7 +64948,7 @@ impl CodeStubAssembler {
         let raw_offset =
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, offset.wrapping_sub(kHeapObjectTag) as isize);
         // Load a tagged field.
-        CodeAssembler_CheckedNode_Object_0::to_TNode_JSPromise(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSPromise(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(
                 this as *mut CodeAssembler,
@@ -64572,7 +64970,7 @@ impl CodeStubAssembler {
         let raw_offset =
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, offset.wrapping_sub(kHeapObjectTag) as isize);
         // Load a tagged field.
-        CodeAssembler_CheckedNode_Object_0::to_TNode_JSReceiver(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSReceiver(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(
                 this as *mut CodeAssembler,
@@ -64594,7 +64992,7 @@ impl CodeStubAssembler {
         if offset as usize == offset_of!(HeapObject, map_) {
             machine_type = MachineType::MapInHeader();
         }
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Map(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Map(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(
                 this as *mut CodeAssembler,
@@ -64612,7 +65010,7 @@ impl CodeStubAssembler {
         let raw_offset =
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, offset.wrapping_sub(kHeapObjectTag) as isize);
         // Load a tagged field.
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Module_Module(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Module_Module(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(
                 this as *mut CodeAssembler,
@@ -64634,7 +65032,7 @@ impl CodeStubAssembler {
         let raw_offset =
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, offset.wrapping_sub(kHeapObjectTag) as isize);
         // Load a tagged field.
-        CodeAssembler_CheckedNode_Object_0::to_TNode_NativeContext(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_NativeContext(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(
                 this as *mut CodeAssembler,
@@ -64652,7 +65050,7 @@ impl CodeStubAssembler {
         let raw_offset =
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, offset.wrapping_sub(kHeapObjectTag) as isize);
         // Load a tagged field.
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Object(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Object(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(
                 this as *mut CodeAssembler,
@@ -64674,7 +65072,7 @@ impl CodeStubAssembler {
         let raw_offset =
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, offset.wrapping_sub(kHeapObjectTag) as isize);
         // Load a tagged field.
-        CodeAssembler_CheckedNode_Object_0::to_TNode_ObjectHashTable_ObjectHashTable(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_ObjectHashTable_ObjectHashTable(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(
                 this as *mut CodeAssembler,
@@ -64696,7 +65094,7 @@ impl CodeStubAssembler {
         let raw_offset =
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, offset.wrapping_sub(kHeapObjectTag) as isize);
         // Load a tagged field.
-        CodeAssembler_CheckedNode_Object_0::to_TNode_OrderedHashMap(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_OrderedHashMap(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(
                 this as *mut CodeAssembler,
@@ -64718,7 +65116,7 @@ impl CodeStubAssembler {
         let raw_offset =
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, offset.wrapping_sub(kHeapObjectTag) as isize);
         // Load a tagged field.
-        CodeAssembler_CheckedNode_Object_0::to_TNode_OrderedHashSet(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_OrderedHashSet(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(
                 this as *mut CodeAssembler,
@@ -64757,7 +65155,7 @@ impl CodeStubAssembler {
         let raw_offset =
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, offset.wrapping_sub(kHeapObjectTag) as isize);
         // Load a tagged field.
-        CodeAssembler_CheckedNode_Object_0::to_TNode_SharedFunctionInfo(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_SharedFunctionInfo(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(
                 this as *mut CodeAssembler,
@@ -64775,7 +65173,7 @@ impl CodeStubAssembler {
         let raw_offset =
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, offset.wrapping_sub(kHeapObjectTag) as isize);
         // Load a tagged field.
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Smi(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Smi(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(
                 this as *mut CodeAssembler,
@@ -64793,7 +65191,7 @@ impl CodeStubAssembler {
         let raw_offset =
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, offset.wrapping_sub(kHeapObjectTag) as isize);
         // Load a tagged field.
-        CodeAssembler_CheckedNode_Object_0::to_TNode_String_(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_String_(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(
                 this as *mut CodeAssembler,
@@ -64921,7 +65319,7 @@ impl CodeStubAssembler {
         let raw_offset =
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, offset.wrapping_sub(kHeapObjectTag) as isize);
         // Load a tagged field.
-        CodeAssembler_CheckedNode_Object_0::to_TNode_JSPrototype(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSPrototype(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(
                 this as *mut CodeAssembler,
@@ -64939,7 +65337,7 @@ impl CodeStubAssembler {
         let raw_offset =
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, offset.wrapping_sub(kHeapObjectTag) as isize);
         // Load a tagged field.
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Number(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Number(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(
                 this as *mut CodeAssembler,
@@ -65202,7 +65600,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -65215,7 +65613,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_ArrayList(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_ArrayList(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -65227,7 +65625,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -65240,7 +65638,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Boolean(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Boolean(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -65252,7 +65650,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -65265,7 +65663,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_ByteArray(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_ByteArray(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -65280,7 +65678,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -65293,7 +65691,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_BytecodeWrapper_BytecodeWrapper(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_BytecodeWrapper_BytecodeWrapper(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -65305,7 +65703,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -65318,7 +65716,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Cell(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Cell(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -65333,7 +65731,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -65349,7 +65747,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_ClosureFeedbackCellArray(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_ClosureFeedbackCellArray(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -65361,7 +65759,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -65374,7 +65772,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Context(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Context(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -65389,7 +65787,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -65402,11 +65800,18 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_CppGCManagedBase_CppGCManagedBase(&mut CodeAssembler::Cast(
-            this as *mut CodeAssembler,
-            CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
-            rt::EMPTY.as_ptr(),
-        ))
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_CppGCManagedBase_CppGCManagedBase(
+            &mut CodeAssembler::Cast(
+                this as *mut CodeAssembler,
+                CodeAssembler::LoadFromObject(
+                    this as *mut CodeAssembler,
+                    internal_value_378da,
+                    reference.object,
+                    offset,
+                ),
+                rt::EMPTY.as_ptr(),
+            ),
+        )
     }
 
     #[inline]
@@ -65414,7 +65819,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -65427,7 +65832,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_EnumCache_EnumCache(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_EnumCache_EnumCache(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -65442,7 +65847,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -65455,7 +65860,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_FeedbackCell_FeedbackCell(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_FeedbackCell_FeedbackCell(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -65470,7 +65875,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -65483,7 +65888,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_FixedArray(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_FixedArray(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -65498,7 +65903,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -65511,7 +65916,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_FixedArrayBase(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_FixedArrayBase(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -65523,7 +65928,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -65536,7 +65941,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Foreign_Foreign(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Foreign_Foreign(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -65551,7 +65956,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -65564,7 +65969,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_HeapObject(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_HeapObject(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(
                 this as *mut CodeAssembler,
@@ -65584,7 +65989,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -65597,7 +66002,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_InterceptorInfo(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_InterceptorInfo(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -65612,7 +66017,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -65625,11 +66030,18 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_InternalizedString_InternalizedString(&mut CodeAssembler::Cast(
-            this as *mut CodeAssembler,
-            CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
-            rt::EMPTY.as_ptr(),
-        ))
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_InternalizedString_InternalizedString(
+            &mut CodeAssembler::Cast(
+                this as *mut CodeAssembler,
+                CodeAssembler::LoadFromObject(
+                    this as *mut CodeAssembler,
+                    internal_value_378da,
+                    reference.object,
+                    offset,
+                ),
+                rt::EMPTY.as_ptr(),
+            ),
+        )
     }
 
     #[inline]
@@ -65637,7 +66049,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -65650,7 +66062,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_JSArray(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSArray(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -65665,7 +66077,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -65678,7 +66090,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_JSArrayBuffer(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSArrayBuffer(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -65693,7 +66105,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -65709,7 +66121,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_JSFinalizationRegistry_JSFinalizationRegistry(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSFinalizationRegistry_JSFinalizationRegistry(
             &mut CodeAssembler::Cast(
                 this as *mut CodeAssembler,
                 CodeAssembler::LoadFromObject(
@@ -65731,7 +66143,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -65744,7 +66156,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_JSFunction(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSFunction(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -65759,7 +66171,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -65772,7 +66184,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_JSGeneratorObject(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSGeneratorObject(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -65787,7 +66199,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -65800,7 +66212,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_JSGlobalProxy(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSGlobalProxy(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -65812,7 +66224,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -65825,7 +66237,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_JSObject(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSObject(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -65837,7 +66249,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -65850,7 +66262,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_JSPromise(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSPromise(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -65865,7 +66277,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -65878,7 +66290,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_JSReceiver(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSReceiver(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -65890,7 +66302,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -65903,7 +66315,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Map(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Map(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -65915,7 +66327,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -65928,7 +66340,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Module_Module(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Module_Module(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -65940,7 +66352,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -65953,7 +66365,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Name(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Name(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -65968,7 +66380,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -65984,7 +66396,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_NameToIndexHashTable(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_NameToIndexHashTable(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -65999,7 +66411,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -66012,7 +66424,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_NativeContext(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_NativeContext(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -66024,7 +66436,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -66037,7 +66449,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Object(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Object(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(
                 this as *mut CodeAssembler,
@@ -66057,7 +66469,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -66073,7 +66485,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_ObjectBoilerplateDescription(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_ObjectBoilerplateDescription(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -66088,7 +66500,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -66101,7 +66513,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_ObjectHashTable_ObjectHashTable(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_ObjectHashTable_ObjectHashTable(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -66116,7 +66528,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -66129,7 +66541,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_PreparseData_PreparseData(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_PreparseData_PreparseData(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -66144,7 +66556,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -66157,11 +66569,18 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_PromiseCapability_PromiseCapability(&mut CodeAssembler::Cast(
-            this as *mut CodeAssembler,
-            CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
-            rt::EMPTY.as_ptr(),
-        ))
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_PromiseCapability_PromiseCapability(
+            &mut CodeAssembler::Cast(
+                this as *mut CodeAssembler,
+                CodeAssembler::LoadFromObject(
+                    this as *mut CodeAssembler,
+                    internal_value_378da,
+                    reference.object,
+                    offset,
+                ),
+                rt::EMPTY.as_ptr(),
+            ),
+        )
     }
 
     #[inline]
@@ -66172,7 +66591,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -66185,11 +66604,18 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_RegExpDataWrapper_RegExpDataWrapper(&mut CodeAssembler::Cast(
-            this as *mut CodeAssembler,
-            CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
-            rt::EMPTY.as_ptr(),
-        ))
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_RegExpDataWrapper_RegExpDataWrapper(
+            &mut CodeAssembler::Cast(
+                this as *mut CodeAssembler,
+                CodeAssembler::LoadFromObject(
+                    this as *mut CodeAssembler,
+                    internal_value_378da,
+                    reference.object,
+                    offset,
+                ),
+                rt::EMPTY.as_ptr(),
+            ),
+        )
     }
 
     #[inline]
@@ -66200,7 +66626,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -66213,7 +66639,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_RegExpMatchInfo(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_RegExpMatchInfo(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -66225,7 +66651,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -66238,7 +66664,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_ScopeInfo(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_ScopeInfo(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -66250,7 +66676,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -66263,7 +66689,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Script_Script(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Script_Script(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -66278,7 +66704,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -66291,7 +66717,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_SharedFunctionInfo(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_SharedFunctionInfo(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -66303,7 +66729,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -66316,7 +66742,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Smi(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Smi(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(
                 this as *mut CodeAssembler,
@@ -66336,7 +66762,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -66349,7 +66775,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_StackTraceInfo_StackTraceInfo(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_StackTraceInfo_StackTraceInfo(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -66361,7 +66787,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -66374,7 +66800,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_String_(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_String_(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -66389,7 +66815,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -66402,7 +66828,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_TurbofanType_TurbofanType(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_TurbofanType_TurbofanType(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -66417,7 +66843,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -66433,18 +66859,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Union_AccessCheckInfo_Undefined_Union_AccessCheckInfo_Undefined(
-            &mut CodeAssembler::Cast(
-                this as *mut CodeAssembler,
-                CodeAssembler::LoadFromObject(
-                    this as *mut CodeAssembler,
-                    internal_value_784b7,
-                    reference.object,
-                    offset,
-                ),
-                rt::EMPTY.as_ptr(),
-            ),
-        )
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Union_AccessCheckInfo_Undefined_Union_AccessCheckInfo_Undefined(&mut CodeAssembler::Cast(this as *mut CodeAssembler, CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_784b7, reference.object, offset), rt::EMPTY.as_ptr()))
     }
 
     #[inline]
@@ -66455,7 +66870,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -66471,7 +66886,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Union_ArrayList_Undefined_Union_ArrayList_Undefined(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Union_ArrayList_Undefined_Union_ArrayList_Undefined(
             &mut CodeAssembler::Cast(
                 this as *mut CodeAssembler,
                 CodeAssembler::LoadFromObject(
@@ -66490,7 +66905,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -66506,7 +66921,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_1747_0aca(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_1747_0aca(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_784b7, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -66521,7 +66936,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -66537,7 +66952,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_78c1_2512(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_78c1_2512(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_3bd4d, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -66552,7 +66967,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -66568,7 +66983,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_3a06_b19c(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_3a06_b19c(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_3bd4d, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -66583,7 +66998,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -66599,7 +67014,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_9d0c_42e2(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_9d0c_42e2(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_3bd4d, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -66614,7 +67029,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -66630,7 +67045,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_7b04_00e3(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_7b04_00e3(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_3bd4d, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -66645,7 +67060,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -66661,7 +67076,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_9250_3f77(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_9250_3f77(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_3bd4d, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -66676,7 +67091,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -66692,7 +67107,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_3537_86e7(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_3537_86e7(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_3bd4d, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -66707,7 +67122,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -66723,7 +67138,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_0bb9_139f(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_0bb9_139f(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_784b7, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -66738,7 +67153,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -66754,7 +67169,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Union_ByteArray_FixedArray_Union_ByteArray_FixedArray(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Union_ByteArray_FixedArray_Union_ByteArray_FixedArray(
             &mut CodeAssembler::Cast(
                 this as *mut CodeAssembler,
                 CodeAssembler::LoadFromObject(
@@ -66776,7 +67191,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -66792,11 +67207,18 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Union_ByteArray_Smi_Union_ByteArray_Smi(&mut CodeAssembler::Cast(
-            this as *mut CodeAssembler,
-            CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_3bd4d, reference.object, offset),
-            rt::EMPTY.as_ptr(),
-        ))
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Union_ByteArray_Smi_Union_ByteArray_Smi(
+            &mut CodeAssembler::Cast(
+                this as *mut CodeAssembler,
+                CodeAssembler::LoadFromObject(
+                    this as *mut CodeAssembler,
+                    internal_value_3bd4d,
+                    reference.object,
+                    offset,
+                ),
+                rt::EMPTY.as_ptr(),
+            ),
+        )
     }
 
     #[inline]
@@ -66807,7 +67229,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -66823,7 +67245,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Union_Cell_Smi_Union_Cell_Smi(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Union_Cell_Smi_Union_Cell_Smi(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_3bd4d, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -66838,7 +67260,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -66854,7 +67276,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Union_Cell_Undefined_Union_Cell_Undefined(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Union_Cell_Undefined_Union_Cell_Undefined(
             &mut CodeAssembler::Cast(
                 this as *mut CodeAssembler,
                 CodeAssembler::LoadFromObject(
@@ -66873,7 +67295,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -66886,7 +67308,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_4989_464e(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_4989_464e(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_784b7, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -66901,7 +67323,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -66917,7 +67339,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Union_Code_Smi_Union_Code_Smi(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Union_Code_Smi_Union_Code_Smi(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_3bd4d, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -66932,7 +67354,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -66948,7 +67370,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Union_CoverageInfo_Undefined_Union_CoverageInfo_Undefined(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Union_CoverageInfo_Undefined_Union_CoverageInfo_Undefined(
             &mut CodeAssembler::Cast(
                 this as *mut CodeAssembler,
                 CodeAssembler::LoadFromObject(
@@ -66970,7 +67392,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -66986,7 +67408,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Union_CppGCManagedBase_Smi_Union_CppGCManagedBase_Smi(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Union_CppGCManagedBase_Smi_Union_CppGCManagedBase_Smi(
             &mut CodeAssembler::Cast(
                 this as *mut CodeAssembler,
                 CodeAssembler::LoadFromObject(
@@ -67008,7 +67430,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -67024,18 +67446,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Union_DescriptorArray_WasmStruct_Union_DescriptorArray_WasmStruct(
-            &mut CodeAssembler::Cast(
-                this as *mut CodeAssembler,
-                CodeAssembler::LoadFromObject(
-                    this as *mut CodeAssembler,
-                    internal_value_784b7,
-                    reference.object,
-                    offset,
-                ),
-                rt::EMPTY.as_ptr(),
-            ),
-        )
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Union_DescriptorArray_WasmStruct_Union_DescriptorArray_WasmStruct(&mut CodeAssembler::Cast(this as *mut CodeAssembler, CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_784b7, reference.object, offset), rt::EMPTY.as_ptr()))
     }
 
     #[inline]
@@ -67046,7 +67457,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -67062,7 +67473,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_3a19_1ac1(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_3a19_1ac1(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_784b7, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -67077,7 +67488,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -67093,7 +67504,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_231a_194d(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_231a_194d(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_784b7, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -67108,7 +67519,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -67124,18 +67535,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Union_FixedArray_Smi_Undefined_Union_FixedArray_Smi_Undefined(
-            &mut CodeAssembler::Cast(
-                this as *mut CodeAssembler,
-                CodeAssembler::LoadFromObject(
-                    this as *mut CodeAssembler,
-                    internal_value_3bd4d,
-                    reference.object,
-                    offset,
-                ),
-                rt::EMPTY.as_ptr(),
-            ),
-        )
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Union_FixedArray_Smi_Undefined_Union_FixedArray_Smi_Undefined(&mut CodeAssembler::Cast(this as *mut CodeAssembler, CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_3bd4d, reference.object, offset), rt::EMPTY.as_ptr()))
     }
 
     #[inline]
@@ -67146,7 +67546,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -67162,7 +67562,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Union_FixedArray_Smi_Union_FixedArray_Smi(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Union_FixedArray_Smi_Union_FixedArray_Smi(
             &mut CodeAssembler::Cast(
                 this as *mut CodeAssembler,
                 CodeAssembler::LoadFromObject(
@@ -67184,7 +67584,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -67200,7 +67600,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Union_FixedArray_Undefined_Union_FixedArray_Undefined(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Union_FixedArray_Undefined_Union_FixedArray_Undefined(
             &mut CodeAssembler::Cast(
                 this as *mut CodeAssembler,
                 CodeAssembler::LoadFromObject(
@@ -67222,7 +67622,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -67238,7 +67638,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_f673_9bb6(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_f673_9bb6(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_3bd4d, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -67253,7 +67653,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -67269,18 +67669,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Union_FixedDoubleArray_Undefined_Union_FixedDoubleArray_Undefined(
-            &mut CodeAssembler::Cast(
-                this as *mut CodeAssembler,
-                CodeAssembler::LoadFromObject(
-                    this as *mut CodeAssembler,
-                    internal_value_784b7,
-                    reference.object,
-                    offset,
-                ),
-                rt::EMPTY.as_ptr(),
-            ),
-        )
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Union_FixedDoubleArray_Undefined_Union_FixedDoubleArray_Undefined(&mut CodeAssembler::Cast(this as *mut CodeAssembler, CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_784b7, reference.object, offset), rt::EMPTY.as_ptr()))
     }
 
     #[inline]
@@ -67291,7 +67680,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -67307,7 +67696,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Union_Foreign_Smi_Undefined_Union_Foreign_Smi_Undefined(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Union_Foreign_Smi_Undefined_Union_Foreign_Smi_Undefined(
             &mut CodeAssembler::Cast(
                 this as *mut CodeAssembler,
                 CodeAssembler::LoadFromObject(
@@ -67326,7 +67715,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -67342,7 +67731,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_3794_cf1c(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_3794_cf1c(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_784b7, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -67354,7 +67743,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -67370,7 +67759,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_82bf_1dd2(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_82bf_1dd2(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_784b7, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -67385,7 +67774,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -67401,7 +67790,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Union_HeapNumber_Smi_Union_HeapNumber_Smi(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Union_HeapNumber_Smi_Union_HeapNumber_Smi(
             &mut CodeAssembler::Cast(
                 this as *mut CodeAssembler,
                 CodeAssembler::LoadFromObject(
@@ -67423,7 +67812,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -67439,7 +67828,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_9acf_ad14(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_9acf_ad14(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_3bd4d, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -67454,7 +67843,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -67470,18 +67859,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Union_InterceptorInfo_Undefined_Union_InterceptorInfo_Undefined(
-            &mut CodeAssembler::Cast(
-                this as *mut CodeAssembler,
-                CodeAssembler::LoadFromObject(
-                    this as *mut CodeAssembler,
-                    internal_value_784b7,
-                    reference.object,
-                    offset,
-                ),
-                rt::EMPTY.as_ptr(),
-            ),
-        )
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Union_InterceptorInfo_Undefined_Union_InterceptorInfo_Undefined(&mut CodeAssembler::Cast(this as *mut CodeAssembler, CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_784b7, reference.object, offset), rt::EMPTY.as_ptr()))
     }
 
     #[inline]
@@ -67492,7 +67870,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -67508,7 +67886,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Union_JSArrayBuffer_Undefined_Union_JSArrayBuffer_Undefined(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Union_JSArrayBuffer_Undefined_Union_JSArrayBuffer_Undefined(
             &mut CodeAssembler::Cast(
                 this as *mut CodeAssembler,
                 CodeAssembler::LoadFromObject(
@@ -67530,7 +67908,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -67546,7 +67924,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_edde_b4ed(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_edde_b4ed(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_784b7, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -67561,7 +67939,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -67577,7 +67955,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_86fa_3e92(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_86fa_3e92(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_784b7, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -67592,7 +67970,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -67605,7 +67983,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_JSCallable(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSCallable(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_784b7, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -67617,7 +67995,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -67633,7 +68011,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_a011_0984(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_a011_0984(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_784b7, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -67648,7 +68026,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -67664,7 +68042,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_7419_8855(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_7419_8855(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_784b7, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -67679,7 +68057,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -67695,7 +68073,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Union_JSFunction_Smi_Union_JSFunction_Smi(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Union_JSFunction_Smi_Union_JSFunction_Smi(
             &mut CodeAssembler::Cast(
                 this as *mut CodeAssembler,
                 CodeAssembler::LoadFromObject(
@@ -67717,7 +68095,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -67733,7 +68111,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Union_JSFunction_Undefined_Union_JSFunction_Undefined(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Union_JSFunction_Undefined_Union_JSFunction_Undefined(
             &mut CodeAssembler::Cast(
                 this as *mut CodeAssembler,
                 CodeAssembler::LoadFromObject(
@@ -67752,7 +68130,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -67768,7 +68146,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_2846_8e4e(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_2846_8e4e(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_784b7, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -67783,7 +68161,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -67799,7 +68177,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Union_JSObject_TheHole_Union_JSObject_TheHole(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Union_JSObject_TheHole_Union_JSObject_TheHole(
             &mut CodeAssembler::Cast(
                 this as *mut CodeAssembler,
                 CodeAssembler::LoadFromObject(
@@ -67821,7 +68199,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -67837,11 +68215,18 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_JSObjectOrUndefined_JSObjectOrUndefined(&mut CodeAssembler::Cast(
-            this as *mut CodeAssembler,
-            CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_784b7, reference.object, offset),
-            rt::EMPTY.as_ptr(),
-        ))
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSObjectOrUndefined_JSObjectOrUndefined(
+            &mut CodeAssembler::Cast(
+                this as *mut CodeAssembler,
+                CodeAssembler::LoadFromObject(
+                    this as *mut CodeAssembler,
+                    internal_value_784b7,
+                    reference.object,
+                    offset,
+                ),
+                rt::EMPTY.as_ptr(),
+            ),
+        )
     }
 
     #[inline]
@@ -67852,7 +68237,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -67868,7 +68253,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_d8df_1320(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_d8df_1320(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_784b7, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -67883,7 +68268,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -67899,7 +68284,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Union_JSPromise_Undefined_Union_JSPromise_Undefined(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Union_JSPromise_Undefined_Union_JSPromise_Undefined(
             &mut CodeAssembler::Cast(
                 this as *mut CodeAssembler,
                 CodeAssembler::LoadFromObject(
@@ -67921,7 +68306,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -67937,11 +68322,18 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Union_JSProxy_Null_Union_JSProxy_Null(&mut CodeAssembler::Cast(
-            this as *mut CodeAssembler,
-            CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_784b7, reference.object, offset),
-            rt::EMPTY.as_ptr(),
-        ))
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Union_JSProxy_Null_Union_JSProxy_Null(
+            &mut CodeAssembler::Cast(
+                this as *mut CodeAssembler,
+                CodeAssembler::LoadFromObject(
+                    this as *mut CodeAssembler,
+                    internal_value_784b7,
+                    reference.object,
+                    offset,
+                ),
+                rt::EMPTY.as_ptr(),
+            ),
+        )
     }
 
     #[inline]
@@ -67952,7 +68344,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -67968,7 +68360,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_JSPrototype(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSPrototype(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_784b7, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -67983,7 +68375,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -67999,7 +68391,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_809c_8f8d(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_809c_8f8d(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_784b7, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -68014,7 +68406,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -68030,7 +68422,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Union_JSReceiver_Undefined_Union_JSReceiver_Undefined(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Union_JSReceiver_Undefined_Union_JSReceiver_Undefined(
             &mut CodeAssembler::Cast(
                 this as *mut CodeAssembler,
                 CodeAssembler::LoadFromObject(
@@ -68052,7 +68444,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -68068,7 +68460,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Union_LoadHandler_Smi_Union_LoadHandler_Smi(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Union_LoadHandler_Smi_Union_LoadHandler_Smi(
             &mut CodeAssembler::Cast(
                 this as *mut CodeAssembler,
                 CodeAssembler::LoadFromObject(
@@ -68090,7 +68482,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -68106,7 +68498,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Union_Map_WeakArrayList_Union_Map_WeakArrayList(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Union_Map_WeakArrayList_Union_Map_WeakArrayList(
             &mut CodeAssembler::Cast(
                 this as *mut CodeAssembler,
                 CodeAssembler::LoadFromObject(
@@ -68128,7 +68520,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -68144,7 +68536,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Union_Name_Undefined_Union_Name_Undefined(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Union_Name_Undefined_Union_Name_Undefined(
             &mut CodeAssembler::Cast(
                 this as *mut CodeAssembler,
                 CodeAssembler::LoadFromObject(
@@ -68166,7 +68558,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -68182,18 +68574,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Union_Null_WasmCustomMapWrapper_Union_Null_WasmCustomMapWrapper(
-            &mut CodeAssembler::Cast(
-                this as *mut CodeAssembler,
-                CodeAssembler::LoadFromObject(
-                    this as *mut CodeAssembler,
-                    internal_value_784b7,
-                    reference.object,
-                    offset,
-                ),
-                rt::EMPTY.as_ptr(),
-            ),
-        )
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Union_Null_WasmCustomMapWrapper_Union_Null_WasmCustomMapWrapper(&mut CodeAssembler::Cast(this as *mut CodeAssembler, CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_784b7, reference.object, offset), rt::EMPTY.as_ptr()))
     }
 
     #[inline]
@@ -68201,7 +68582,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -68217,7 +68598,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_915d_c58a(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_915d_c58a(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_784b7, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -68232,7 +68613,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -68248,7 +68629,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Union_PromiseReaction_Smi_Union_PromiseReaction_Smi(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Union_PromiseReaction_Smi_Union_PromiseReaction_Smi(
             &mut CodeAssembler::Cast(
                 this as *mut CodeAssembler,
                 CodeAssembler::LoadFromObject(
@@ -68267,7 +68648,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -68283,7 +68664,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_5144_9a46(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_5144_9a46(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_784b7, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -68298,7 +68679,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -68314,7 +68695,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Union_ScopeInfo_Smi_String__Union_ScopeInfo_Smi_String_(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Union_ScopeInfo_Smi_String__Union_ScopeInfo_Smi_String_(
             &mut CodeAssembler::Cast(
                 this as *mut CodeAssembler,
                 CodeAssembler::LoadFromObject(
@@ -68336,7 +68717,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -68352,7 +68733,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Union_ScopeInfo_Undefined_Union_ScopeInfo_Undefined(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Union_ScopeInfo_Undefined_Union_ScopeInfo_Undefined(
             &mut CodeAssembler::Cast(
                 this as *mut CodeAssembler,
                 CodeAssembler::LoadFromObject(
@@ -68374,7 +68755,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -68390,18 +68771,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Union_Script_SharedFunctionInfo_Union_Script_SharedFunctionInfo(
-            &mut CodeAssembler::Cast(
-                this as *mut CodeAssembler,
-                CodeAssembler::LoadFromObject(
-                    this as *mut CodeAssembler,
-                    internal_value_784b7,
-                    reference.object,
-                    offset,
-                ),
-                rt::EMPTY.as_ptr(),
-            ),
-        )
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Union_Script_SharedFunctionInfo_Union_Script_SharedFunctionInfo(&mut CodeAssembler::Cast(this as *mut CodeAssembler, CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_784b7, reference.object, offset), rt::EMPTY.as_ptr()))
     }
 
     #[inline]
@@ -68412,7 +68782,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -68428,7 +68798,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Union_Script_Undefined_Union_Script_Undefined(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Union_Script_Undefined_Union_Script_Undefined(
             &mut CodeAssembler::Cast(
                 this as *mut CodeAssembler,
                 CodeAssembler::LoadFromObject(
@@ -68450,7 +68820,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -68466,7 +68836,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Union_SharedFunctionInfo_Smi_Union_SharedFunctionInfo_Smi(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Union_SharedFunctionInfo_Smi_Union_SharedFunctionInfo_Smi(
             &mut CodeAssembler::Cast(
                 this as *mut CodeAssembler,
                 CodeAssembler::LoadFromObject(
@@ -68485,7 +68855,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -68501,7 +68871,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_4ac6_54fe(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_4ac6_54fe(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_784b7, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -68513,7 +68883,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -68526,7 +68896,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_JSAny(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSAny(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_3bd4d, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -68538,7 +68908,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -68554,7 +68924,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Number(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Number(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_3bd4d, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -68569,7 +68939,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -68585,11 +68955,18 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Union_Smi_TheHole_Union_Smi_TheHole(&mut CodeAssembler::Cast(
-            this as *mut CodeAssembler,
-            CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_3bd4d, reference.object, offset),
-            rt::EMPTY.as_ptr(),
-        ))
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Union_Smi_TheHole_Union_Smi_TheHole(
+            &mut CodeAssembler::Cast(
+                this as *mut CodeAssembler,
+                CodeAssembler::LoadFromObject(
+                    this as *mut CodeAssembler,
+                    internal_value_3bd4d,
+                    reference.object,
+                    offset,
+                ),
+                rt::EMPTY.as_ptr(),
+            ),
+        )
     }
 
     #[inline]
@@ -68600,7 +68977,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -68616,11 +68993,18 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Union_Smi_Undefined_Union_Smi_Undefined(&mut CodeAssembler::Cast(
-            this as *mut CodeAssembler,
-            CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_3bd4d, reference.object, offset),
-            rt::EMPTY.as_ptr(),
-        ))
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Union_Smi_Undefined_Union_Smi_Undefined(
+            &mut CodeAssembler::Cast(
+                this as *mut CodeAssembler,
+                CodeAssembler::LoadFromObject(
+                    this as *mut CodeAssembler,
+                    internal_value_3bd4d,
+                    reference.object,
+                    offset,
+                ),
+                rt::EMPTY.as_ptr(),
+            ),
+        )
     }
 
     #[inline]
@@ -68631,7 +69015,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -68647,7 +69031,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Union_Smi_WeakArrayList_Union_Smi_WeakArrayList(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Union_Smi_WeakArrayList_Union_Smi_WeakArrayList(
             &mut CodeAssembler::Cast(
                 this as *mut CodeAssembler,
                 CodeAssembler::LoadFromObject(
@@ -68669,7 +69053,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -68685,18 +69069,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Union_SourceTextModule_TheHole_Union_SourceTextModule_TheHole(
-            &mut CodeAssembler::Cast(
-                this as *mut CodeAssembler,
-                CodeAssembler::LoadFromObject(
-                    this as *mut CodeAssembler,
-                    internal_value_784b7,
-                    reference.object,
-                    offset,
-                ),
-                rt::EMPTY.as_ptr(),
-            ),
-        )
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Union_SourceTextModule_TheHole_Union_SourceTextModule_TheHole(&mut CodeAssembler::Cast(this as *mut CodeAssembler, CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_784b7, reference.object, offset), rt::EMPTY.as_ptr()))
     }
 
     #[inline]
@@ -68707,7 +69080,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -68723,7 +69096,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Union_StackTraceInfo_TheHole_Union_StackTraceInfo_TheHole(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Union_StackTraceInfo_TheHole_Union_StackTraceInfo_TheHole(
             &mut CodeAssembler::Cast(
                 this as *mut CodeAssembler,
                 CodeAssembler::LoadFromObject(
@@ -68745,7 +69118,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -68761,7 +69134,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Union_String__Undefined_Union_String__Undefined(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Union_String__Undefined_Union_String__Undefined(
             &mut CodeAssembler::Cast(
                 this as *mut CodeAssembler,
                 CodeAssembler::LoadFromObject(
@@ -68783,7 +69156,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -68799,7 +69172,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Union_Undefined_WeakArrayList_Union_Undefined_WeakArrayList(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Union_Undefined_WeakArrayList_Union_Undefined_WeakArrayList(
             &mut CodeAssembler::Cast(
                 this as *mut CodeAssembler,
                 CodeAssembler::LoadFromObject(
@@ -68821,7 +69194,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -68837,7 +69210,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Union_Undefined_WeakCell_Union_Undefined_WeakCell(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Union_Undefined_WeakCell_Union_Undefined_WeakCell(
             &mut CodeAssembler::Cast(
                 this as *mut CodeAssembler,
                 CodeAssembler::LoadFromObject(
@@ -68856,7 +69229,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -68872,7 +69245,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_b1e8_5dfc(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_b1e8_5dfc(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_784b7, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -68887,7 +69260,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -68900,7 +69273,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_WasmCustomMap_WasmCustomMap(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_WasmCustomMap_WasmCustomMap(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -68915,7 +69288,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -68928,7 +69301,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_WasmFuncRef_WasmFuncRef(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_WasmFuncRef_WasmFuncRef(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -68943,7 +69316,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -68956,11 +69329,18 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_WasmModuleObject_WasmModuleObject(&mut CodeAssembler::Cast(
-            this as *mut CodeAssembler,
-            CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
-            rt::EMPTY.as_ptr(),
-        ))
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_WasmModuleObject_WasmModuleObject(
+            &mut CodeAssembler::Cast(
+                this as *mut CodeAssembler,
+                CodeAssembler::LoadFromObject(
+                    this as *mut CodeAssembler,
+                    internal_value_378da,
+                    reference.object,
+                    offset,
+                ),
+                rt::EMPTY.as_ptr(),
+            ),
+        )
     }
 
     #[inline]
@@ -68971,7 +69351,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -68984,7 +69364,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_WasmStackObject_WasmStackObject(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_WasmStackObject_WasmStackObject(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -68999,7 +69379,7 @@ impl CodeStubAssembler {
         if CodeAssembler::IsMapOffsetConstant(this as *mut CodeAssembler, reference.offset.to_Node_ptr()) {
             let map = Self::LoadMap(
                 this,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     reference.object,
                     rt::EMPTY.as_ptr(),
@@ -69012,7 +69392,7 @@ impl CodeStubAssembler {
             reference.offset,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, kHeapObjectTag as isize),
         );
-        CodeAssembler_CheckedNode_Object_0::to_TNode_WeakArrayList_WeakArrayList(&mut CodeAssembler::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_WeakArrayList_WeakArrayList(&mut CodeAssembler::Cast(
             this as *mut CodeAssembler,
             CodeAssembler::LoadFromObject(this as *mut CodeAssembler, internal_value_378da, reference.object, offset),
             rt::EMPTY.as_ptr(),
@@ -69720,7 +70100,7 @@ impl CodeStubAssembler {
         // TODO(jgruber): This is just a barebones implementation taken from
         // StoreFixedArrayOrPropertyArrayElement. We can make it more robust and
         // generic if needed.
-        let offset = TaggedArrayBase_RegExpMatchInfo_Smi::internal_OffsetOfElementAt_i32_afcaa(index);
+        let offset = <TaggedArrayBase<RegExpMatchInfo, Smi>>::internal_OffsetOfElementAt_i32_afcaa(index);
         if barrier_mode == UNSAFE_SKIP_WRITE_BARRIER {
             Self::UnsafeStoreObjectFieldNoWriteBarrier(
                 this,
@@ -69860,7 +70240,7 @@ impl CodeStubAssembler {
         capacity: TNode<Smi>,
         length: TNode<Smi>,
         allocation_site: __Cr_optional_15d95<TNode<AllocationSite>>,
-        allocation_flags: Flags<u8, u8>,
+        allocation_flags: Flags<u8>,
     ) -> TNode<JSArray> {
         Self::internal_AllocateJSArray_ElementsKind_TNode_Map_TNode_IntPtrT_TNode_Smi__909cd(
             this,
@@ -69880,7 +70260,7 @@ impl CodeStubAssembler {
         array_map: TNode<Map>,
         capacity: TNode<Smi>,
         length: TNode<Smi>,
-        allocation_flags: Flags<u8, u8>,
+        allocation_flags: Flags<u8>,
     ) -> TNode<JSArray> {
         Self::internal_AllocateJSArray_ElementsKind_TNode_Map_TNode_IntPtrT_TNode_Smi__909cd(
             this,
@@ -69900,7 +70280,7 @@ impl CodeStubAssembler {
         array_map: TNode<Map>,
         capacity: TNode<IntPtrT>,
         length: TNode<Smi>,
-        allocation_flags: Flags<u8, u8>,
+        allocation_flags: Flags<u8>,
     ) -> TNode<JSArray> {
         Self::internal_AllocateJSArray_ElementsKind_TNode_Map_TNode_IntPtrT_TNode_Smi__909cd(
             this,
@@ -69950,7 +70330,7 @@ impl CodeStubAssembler {
                 this,
                 PACKED_ELEMENTS,
                 capacity,
-                Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+                <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
                 __Cr_optional_15d95::<TNode<Map>>::__Cr_new_nullopt_t_7c9c5(nullopt),
             ),
         );
@@ -69966,7 +70346,7 @@ impl CodeStubAssembler {
                 this,
                 PACKED_DOUBLE_ELEMENTS,
                 capacity,
-                Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+                <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
                 __Cr_optional_15d95::<TNode<Map>>::__Cr_new_nullopt_t_7c9c5(nullopt),
             ),
         );
@@ -69978,7 +70358,7 @@ impl CodeStubAssembler {
     pub unsafe fn AllocateFixedArrayWithHoles(
         this: *mut Self,
         capacity: TNode<IntPtrT>,
-        flags: Flags<u8, u8>,
+        flags: Flags<u8>,
     ) -> TNode<FixedArray> {
         let result = CodeAssembler::UncheckedCast::<FixedArrayBase, FixedArray>(
             this as *mut CodeAssembler,
@@ -70005,7 +70385,7 @@ impl CodeStubAssembler {
     pub unsafe fn AllocateFixedDoubleArrayWithHoles(
         this: *mut Self,
         capacity: TNode<IntPtrT>,
-        flags: Flags<u8, u8>,
+        flags: Flags<u8>,
     ) -> TNode<FixedDoubleArray> {
         let result = CodeAssembler::UncheckedCast::<FixedArrayBase, FixedDoubleArray>(
             this as *mut CodeAssembler,
@@ -70605,7 +70985,7 @@ impl CodeStubAssembler {
         dictionary: TNode<NameDictionary>,
     ) -> TNode<Smi> {
         // Not supposed to be used for SwissNameDictionary.
-        CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             Self::LoadFixedArrayElement(
                 this,
@@ -70639,7 +71019,7 @@ impl CodeStubAssembler {
         this: *mut Self,
         dictionary: TNode<NameDictionary>,
     ) -> TNode<Smi> {
-        CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             Self::LoadFixedArrayElement(
                 this,
@@ -71084,7 +71464,7 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsAccessorPair(
                 &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     this as *mut CodeAssembler,
                     value,
                     rt::EMPTY.as_ptr(),
@@ -71296,7 +71676,7 @@ impl CodeStubAssembler {
         message: MessageTemplate,
         context: TNode<Context>,
     ) -> TNode<HeapObject> {
-        CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_1410::<Smi, Object>(
                 this as *mut CodeAssembler,
@@ -71316,7 +71696,7 @@ impl CodeStubAssembler {
         args: TNode<String_>,
         args_4: TNode<Object>,
     ) -> TNode<HeapObject> {
-        CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_T_TNode_Object_1410::<Smi, String_>(
                 this as *mut CodeAssembler,
@@ -71337,7 +71717,7 @@ impl CodeStubAssembler {
         context: TNode<Context>,
         args: TNode<JSAny>,
     ) -> TNode<HeapObject> {
-        CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
             CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_T_1410::<Smi, JSAny, Object>(
                 this as *mut CodeAssembler,
@@ -71630,7 +72010,7 @@ pub struct ToDirectStringAssembler {
     pub var_map_: TypedCodeAssemblerVariable<Map>,
     pub var_offset_: TypedCodeAssemblerVariable<IntPtrT>,
     pub var_is_external_: TypedCodeAssemblerVariable<Word32T>,
-    pub flags_: Flags<u32, u32>,
+    pub flags_: Flags<u32>,
 }
 
 impl rt::Destroy for ToDirectStringAssembler {
@@ -71695,7 +72075,7 @@ impl ToDirectStringAssembler {
 #[derive(Clone, Copy)]
 pub struct PrototypeCheckAssembler {
     pub base: CodeStubAssembler,
-    pub flags_: Flags<u32, u32>,
+    pub flags_: Flags<u32>,
     pub native_context_: TNode<NativeContext>,
     pub initial_prototype_map_: TNode<Map>,
     pub properties_: base_Vector_02473<PrototypeCheckAssembler_DescriptorIndexNameValue>,
@@ -71715,8 +72095,8 @@ pub type PrototypeCheckAssembler_Flag = u32;
 impl PrototypeCheckAssembler {
     pub const kCheckPrototypePropertyConstness: PrototypeCheckAssembler_Flag = 1 << 0;
     pub const kCheckPrototypePropertyIdentity: PrototypeCheckAssembler_Flag = 1 << 1;
-    pub const kCheckFull: PrototypeCheckAssembler_Flag = PrototypeCheckAssembler::kCheckPrototypePropertyConstness
-        | PrototypeCheckAssembler::kCheckPrototypePropertyIdentity;
+    pub const kCheckFull: PrototypeCheckAssembler_Flag =
+        Self::kCheckPrototypePropertyConstness | Self::kCheckPrototypePropertyIdentity;
 }
 
 /// A tuple describing a relevant property. It contains the descriptor index of
@@ -71732,8 +72112,8 @@ pub struct PrototypeCheckAssembler_DescriptorIndexNameValue {
 }
 
 #[inline]
-pub unsafe fn op_not(val: CodeStubAssembler_AllocationFlag) -> Flags<u8, u8> {
-    Flags::<u8, u8>::base_new_T_a7beb(val).base_op_not_const_9256f()
+pub unsafe fn op_not(val: CodeStubAssembler_AllocationFlag) -> Flags<u8> {
+    <Flags<u8>>::base_new_T_a7beb(val).base_op_not_const_9256f()
 }
 
 impl CodeStubAssembler {

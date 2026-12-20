@@ -15,19 +15,18 @@
 // From third_party/abseil-cpp/absl/container/internal/common_policy_traits.h
 
 use crate::lib::__memory::allocator::{
-    allocator_1d69, allocator_4abe, allocator_5983, allocator_bcf2, allocator_pair_const_NodeBase_ptr_NodeInfo,
-    allocator_pair_const_i32_GapMoveTargets, allocator_pair_const_string_HeapEntry_ptr,
+    allocator, allocator_1d69, allocator_4abe, allocator_5983, allocator_bcf2,
+    allocator_pair_const_NodeBase_ptr_NodeInfo, allocator_pair_const_i32_GapMoveTargets,
     allocator_pair_const_u32_RegallocLoopInfo, allocator_pair_const_u32_SmallVector_u8_8,
 };
 use crate::lib::__memory::unique_ptr::unique_ptr_TypedSlots;
 use crate::lib::__type_traits::integral_constant::integral_constant;
 use crate::lib::__utility::pair::{
-    pair, pair_BasicBlock_ptr_MaybeSnapshot, pair_NodeBase_ptr_Snapshot, pair_const_BlockIndex_035c,
-    pair_const_OpIndex_ZoneVector_OpIndex, pair_const_i32_9ae8,
+    pair, pair_BasicBlock_ptr_MaybeSnapshot, pair_NodeBase_ptr_Snapshot, pair_Phi_ptr_13cd, pair_const_BlockIndex_035c,
+    pair_const_OpIndex_ZoneVector_OpIndex, pair_const_i32_9ae8, pair_const_string_HeapEntry_ptr,
 };
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
 use crate::lib::__vector::vector::{vector_PooledPage, vector_PooledVirtualMemory};
-use crate::lib::string::string;
 use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_ae173};
 use crate::src::base::doubly_threaded_list::DoublyThreadedList;
 use crate::src::base::small_vector::{SmallVector_Tagged_HeapObject_1, SmallVector_u8_8, base_kInlineSize_ff5f3};
@@ -36,7 +35,7 @@ use crate::src::compiler::turboshaft::index::{BlockIndex, OpIndex};
 use crate::src::compiler::turboshaft::late_load_elimination_reducer::{BaseData, OffsetListTraits};
 use crate::src::compiler::turboshaft::operations::AllocateOp;
 use crate::src::compiler::turboshaft::snapshot_table::{
-    SnapshotTableKey_ValueNode_ptr_NoKeyData, SnapshotTable_Snapshot, turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776,
+    SnapshotTable_Snapshot, turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776,
 };
 use crate::src::execution::isolate::Isolate;
 use crate::src::heap::mutable_page::MutablePage;
@@ -131,29 +130,30 @@ use crate::src::profiler::heap_snapshot_generator::HeapEntry;
 use crate::src::wasm::turboshaft_graph_interface::TurboshaftGraphBuildingInterface_BlockPhis;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_allocator::{
-    ZoneAllocator, ZoneAllocator_1b93, ZoneAllocator_3672, ZoneAllocator_6e76, ZoneAllocator_7189, ZoneAllocator_f68d,
+    ZoneAllocator, ZoneAllocator_1b93, ZoneAllocator_3672, ZoneAllocator_6e76, ZoneAllocator_7189,
     ZoneAllocator_pair_const_AllocateOp_ptr_u32, ZoneAllocator_pair_const_Block_ptr_BlockPhis,
     ZoneAllocator_pair_const_OpIndex_BlockIndex, internal_ZoneAllocator_pair_const_OpIndex_BaseData_9e3c9,
 };
 use crate::src::zone::zone_containers::ZoneVector_pair_Phi_ptr_Key;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
     FlatHashMapPolicy, FlatHashMapPolicy_BasicBlock_ptr_MaybeSnapshot, FlatHashMapPolicy_BlockIndex_6995,
-    FlatHashMapPolicy_NodeBase_ptr_Snapshot, FlatHashMapPolicy_OpIndex_ZoneVector_OpIndex, FlatHashMapPolicy_i32_2a0c,
+    FlatHashMapPolicy_NodeBase_ptr_Snapshot, FlatHashMapPolicy_OpIndex_ZoneVector_OpIndex,
+    FlatHashMapPolicy_Phi_ptr_04f0, FlatHashMapPolicy_i32_2a0c, FlatHashMapPolicy_string_HeapEntry_ptr,
 };
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetPolicy;
 use crate::third_party::abseil_cpp::absl::container::internal::common_policy_traits::{
-    common_policy_traits, common_policy_traits_03ea, common_policy_traits_1ae7, common_policy_traits_1ae7_Rank2,
-    common_policy_traits_313e, common_policy_traits_322b, common_policy_traits_322b_Rank2, common_policy_traits_3486,
-    common_policy_traits_488b, common_policy_traits_5079, common_policy_traits_5b46, common_policy_traits_5b46_Rank2,
-    common_policy_traits_7196, common_policy_traits_85b7, common_policy_traits_85b7_Rank2, common_policy_traits_8aae,
-    common_policy_traits_9679, common_policy_traits_9ac8, common_policy_traits_Rank2, common_policy_traits_afba,
-    common_policy_traits_afba_Rank2, common_policy_traits_c855, common_policy_traits_cfd5,
-    common_policy_traits_cfd5_Rank2, common_policy_traits_e33d, common_policy_traits_e33d_Rank2,
-    common_policy_traits_fbd0,
+    common_policy_traits, common_policy_traits_1ae7, common_policy_traits_1ae7_Rank2, common_policy_traits_322b,
+    common_policy_traits_322b_Rank2, common_policy_traits_3486, common_policy_traits_488b, common_policy_traits_5079,
+    common_policy_traits_5b46, common_policy_traits_5b46_Rank2, common_policy_traits_7196, common_policy_traits_85b7,
+    common_policy_traits_85b7_Rank2, common_policy_traits_8aae, common_policy_traits_9679, common_policy_traits_9ac8,
+    common_policy_traits_Rank2, common_policy_traits_afba, common_policy_traits_afba_Rank2, common_policy_traits_c855,
+    common_policy_traits_cfd5, common_policy_traits_cfd5_Rank2, common_policy_traits_e33d,
+    common_policy_traits_e33d_Rank2, common_policy_traits_fbd0,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
     map_slot_policy, map_slot_type, map_slot_type_BasicBlock_ptr_MaybeSnapshot, map_slot_type_BlockIndex_f6c8,
-    map_slot_type_NodeBase_ptr_Snapshot, map_slot_type_OpIndex_ZoneVector_OpIndex, map_slot_type_i32_ec83,
+    map_slot_type_NodeBase_ptr_Snapshot, map_slot_type_OpIndex_ZoneVector_OpIndex, map_slot_type_Phi_ptr_2336,
+    map_slot_type_i32_ec83, map_slot_type_string_HeapEntry_ptr,
 };
 
 impl common_policy_traits_c855 {
@@ -301,23 +301,23 @@ impl common_policy_traits_afba {
     }
 }
 
-impl common_policy_traits_03ea {
+impl common_policy_traits<FlatHashMapPolicy_string_HeapEntry_ptr> {
     #[inline]
     pub unsafe fn construct_1199(
-        alloc_: *mut allocator_pair_const_string_HeapEntry_ptr,
-        slot: *mut map_slot_type<string, *mut HeapEntry>,
+        alloc_: *mut allocator<pair_const_string_HeapEntry_ptr>,
+        slot: *mut map_slot_type_string_HeapEntry_ptr,
         args: *const *const i8,
         args_4: *mut *mut HeapEntry,
     ) {
-        FlatHashMapPolicy::<string, *mut HeapEntry>::construct_a91d(alloc_, slot, args, args_4);
+        FlatHashMapPolicy_string_HeapEntry_ptr::construct_a91d(alloc_, slot, args, args_4);
     }
 
     #[inline]
     pub unsafe fn destroy_2b41(
-        alloc_: *mut allocator_pair_const_string_HeapEntry_ptr,
-        slot: *mut map_slot_type<string, *mut HeapEntry>,
+        alloc_: *mut allocator<pair_const_string_HeapEntry_ptr>,
+        slot: *mut map_slot_type_string_HeapEntry_ptr,
     ) -> integral_constant<bool> {
-        FlatHashMapPolicy::<string, *mut HeapEntry>::destroy_3ea2(alloc_, slot)
+        FlatHashMapPolicy_string_HeapEntry_ptr::destroy_3ea2(alloc_, slot)
     }
 }
 
@@ -4474,18 +4474,16 @@ impl common_policy_traits<FlatHashMapPolicy_NodeBase_ptr_Snapshot> {
     }
 }
 
-impl common_policy_traits_313e {
+impl common_policy_traits<FlatHashMapPolicy_Phi_ptr_04f0> {
     #[inline]
     pub unsafe fn construct_e0a5(
-        alloc_: *mut ZoneAllocator_f68d,
-        slot: *mut map_slot_type<*mut Phi, SnapshotTableKey_ValueNode_ptr_NoKeyData>,
+        alloc_: *mut ZoneAllocator<pair_Phi_ptr_13cd>,
+        slot: *mut map_slot_type_Phi_ptr_2336,
         args: *const piecewise_construct_t,
         args_4: *mut __Cr_tuple_39ed7<*mut *mut Phi>,
         args_5: *mut __Cr_tuple_ae173,
     ) {
-        FlatHashMapPolicy::<*mut Phi, SnapshotTableKey_ValueNode_ptr_NoKeyData>::construct_3caf(
-            alloc_, slot, args, args_4, args_5,
-        );
+        FlatHashMapPolicy_Phi_ptr_04f0::construct_3caf(alloc_, slot, args, args_4, args_5);
     }
 }
 

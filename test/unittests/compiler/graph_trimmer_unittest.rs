@@ -8,7 +8,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{
     make_unique_T_712, unique_ptr_6c0a, unique_ptr_6d4d, unique_ptr_9030, unique_ptr_cf3e,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::{__Cr_tuple_39ed7, tuple_Node_ptr_Node_ptr};
 use crate::src::base::flags::Flags;
 use crate::src::compiler::common_operator::CommonOperatorBuilder;
@@ -22,7 +22,7 @@ use crate::test_::unittests::copies::third_party::googletest::src::googlemock::i
     ElementsAre_mutrtcvoid, UnorderedElementsAre_Node_ptr_Node_ptr,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_GraphTrimmerTest;
-use crate::test_::unittests::test_utils::{TestWithNativeContext, WithZoneMixin};
+use crate::test_::unittests::test_utils::TestWithNativeContextAndZone;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
     ElementsAre, ElementsAreMatcher, PredicateFormatterFromMatcher, PredicateFormatterFromMatcher_3f99,
     PredicateFormatterFromMatcher_efc4, UnorderedElementsAreMatcher,
@@ -88,7 +88,7 @@ impl GraphTrimmerTest {
         rt::local!(trimmer, GraphTrimmer);
         GraphTrimmer::ctor(
             trimmer,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             GraphTest::graph(this as *mut GraphTest),
         );
         let _trimmer = rt::guard(trimmer);
@@ -104,7 +104,7 @@ impl GraphTrimmerTest {
         rt::local!(trimmer, GraphTrimmer);
         GraphTrimmer::ctor(
             trimmer,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             GraphTest::graph(this as *mut GraphTest),
         );
         let _trimmer = rt::guard(trimmer);
@@ -118,7 +118,7 @@ pub unsafe fn start_kDead0() {
     Operator::ctor(
         kDead0.start(),
         IrOpcode::kDead as u16,
-        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+        <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
         c"Dead0".as_ptr(),
         0,
         0,
@@ -135,7 +135,7 @@ pub unsafe fn start_kLive0() {
     Operator::ctor(
         kLive0.start(),
         IrOpcode::kDead as u16,
-        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+        <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
         c"Live0".as_ptr(),
         0,
         0,
@@ -289,11 +289,11 @@ pub static GraphTrimmerTest_Empty_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 pub unsafe fn start_GraphTrimmerTest_Empty_Test_test_info_() {
     *GraphTrimmerTest_Empty_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_6d4d);
-            string::ctor_0(t_1.p(), c"GraphTrimmerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"GraphTrimmerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Empty".as_ptr(),
@@ -303,7 +303,7 @@ pub unsafe fn start_GraphTrimmerTest_Empty_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/graph-trimmer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -459,11 +459,11 @@ pub static GraphTrimmerTest_DeadUseOfStart_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_GraphTrimmerTest_DeadUseOfStart_Test_test_info_() {
     *GraphTrimmerTest_DeadUseOfStart_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cf3e);
-        string::ctor_0(t_1.p(), c"GraphTrimmerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GraphTrimmerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DeadUseOfStart".as_ptr(),
@@ -473,7 +473,7 @@ pub unsafe fn start_GraphTrimmerTest_DeadUseOfStart_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/graph-trimmer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -664,11 +664,11 @@ pub static GraphTrimmerTest_DeadAndLiveUsesOfStart_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_GraphTrimmerTest_DeadAndLiveUsesOfStart_Test_test_info_() {
     *GraphTrimmerTest_DeadAndLiveUsesOfStart_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6c0a);
-        string::ctor_0(t_1.p(), c"GraphTrimmerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GraphTrimmerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DeadAndLiveUsesOfStart".as_ptr(),
@@ -678,7 +678,7 @@ pub unsafe fn start_GraphTrimmerTest_DeadAndLiveUsesOfStart_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/graph-trimmer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -802,11 +802,11 @@ pub static GraphTrimmerTest_Roots_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_GraphTrimmerTest_Roots_Test_test_info_() {
     *GraphTrimmerTest_Roots_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9030);
-        string::ctor_0(t_1.p(), c"GraphTrimmerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GraphTrimmerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Roots".as_ptr(),
@@ -816,7 +816,7 @@ pub unsafe fn start_GraphTrimmerTest_Roots_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/graph-trimmer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

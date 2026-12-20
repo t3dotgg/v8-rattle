@@ -28,11 +28,8 @@ use crate::src::compiler::linkage::{CallDescriptor, Linkage, op_shl_CallDescript
 use crate::src::compiler::node::{Node, NodeWrapper};
 use crate::src::compiler::opcodes::{IrOpcode, IrOpcode_Value};
 use crate::src::compiler::operator::{
-    OpParameter, Operator, Operator1_AtomicMemoryOrder, Operator1_BranchParameters, Operator1_DeoptimizeParameters,
-    Operator1_FeedbackSource, Operator1_LoadTrustedPointerParameters, Operator1_ParameterInfo,
-    Operator1_SparseInputMask, Operator1_const_CallDescriptor_ptr, Operator1_i32, Operator1_usize,
-    Operator_PrintVerbosity, compiler_OpEqualTo_47585, compiler_OpEqualTo_686cf, compiler_OpHash_b52b5,
-    compiler_OpHash_e91c9, op_or, operator_print_verbosity,
+    OpParameter, Operator, Operator1, Operator_PrintVerbosity, compiler_OpEqualTo_47585, compiler_OpEqualTo_686cf,
+    compiler_OpHash_b52b5, compiler_OpHash_e91c9, op_or, operator_print_verbosity,
 };
 use crate::src::compiler::turbofan_types::Type;
 use crate::src::compiler::use_info::UseInfo;
@@ -699,7 +696,7 @@ pub unsafe fn op_shl_LoadTrustedPointerParameters(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoadTrustedPointerOperator {
-    pub base: Operator1_LoadTrustedPointerParameters,
+    pub base: Operator1<LoadTrustedPointerParameters>,
 }
 
 #[repr(C)]
@@ -724,29 +721,25 @@ pub static LoadTrustedPointerOperator_VTABLE: rt::Const<(rt::VTable<LoadTrustedP
                 ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<LoadTrustedPointerOperator>());
             },
             Equals: |p0, p1| unsafe {
-                Operator1_LoadTrustedPointerParameters::compiler_Equals_Operator_ptr_const_39a66(
-                    p0 as *const Operator1_LoadTrustedPointerParameters,
+                <Operator1<LoadTrustedPointerParameters>>::compiler_Equals_Operator_ptr_const_39a66(
+                    p0 as *const Operator1<LoadTrustedPointerParameters>,
                     p1,
                 )
             },
             HashCode: |p0| unsafe {
-                Operator1_LoadTrustedPointerParameters::compiler_HashCode_const_06820(
-                    p0 as *const Operator1_LoadTrustedPointerParameters,
+                <Operator1<LoadTrustedPointerParameters>>::compiler_HashCode_const_06820(
+                    p0 as *const Operator1<LoadTrustedPointerParameters>,
                 )
             },
             PrintToImpl: |p0, p1, p2| unsafe {
-                Operator1_LoadTrustedPointerParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1a517(
-                    p0 as *const Operator1_LoadTrustedPointerParameters,
+                <Operator1<LoadTrustedPointerParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1a517(
+                    p0 as *const Operator1<LoadTrustedPointerParameters>,
                     p1,
                     p2,
                 )
             },
             PrintParameter: |p0, p1, p2| unsafe {
-                Operator1_LoadTrustedPointerParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_cbc10(
-                    p0 as *const Operator1_LoadTrustedPointerParameters,
-                    p1,
-                    p2,
-                )
+                <Operator1<LoadTrustedPointerParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_cbc10(p0 as *const Operator1<LoadTrustedPointerParameters>, p1, p2)
             },
         },
     },));
@@ -754,17 +747,17 @@ pub static LoadTrustedPointerOperator_VTABLE: rt::Const<(rt::VTable<LoadTrustedP
 impl LoadTrustedPointerOperator {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Operator1_LoadTrustedPointerParameters::compiler_dtor_228b3(
-            this as *mut Operator1_LoadTrustedPointerParameters,
+        <Operator1<LoadTrustedPointerParameters>>::compiler_dtor_228b3(
+            this as *mut Operator1<LoadTrustedPointerParameters>,
         );
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, offset: i32, tag: TagRange) {
-        Operator1_LoadTrustedPointerParameters::ctor_LoadTrustedPointerParameters(
-            this as *mut Operator1_LoadTrustedPointerParameters,
+        <Operator1<LoadTrustedPointerParameters>>::ctor_LoadTrustedPointerParameters(
+            this as *mut Operator1<LoadTrustedPointerParameters>,
             IrOpcode::kLoadTrustedPointer as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable),
             c"LoadTrustedPointer".as_ptr(),
             1,
             1,
@@ -1214,7 +1207,7 @@ impl CommonOperatorGlobalCache_CheckpointOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kCheckpoint as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kKontrol),
             c"Checkpoint".as_ptr(),
             0,
             1,
@@ -1270,7 +1263,7 @@ impl CommonOperatorGlobalCache_DeadOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kDead as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kFoldable),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kFoldable),
             c"Dead".as_ptr(),
             0,
             0,
@@ -1326,7 +1319,7 @@ impl CommonOperatorGlobalCache_FinishRegionOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kFinishRegion as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kKontrol),
             c"FinishRegion".as_ptr(),
             1,
             1,
@@ -1383,7 +1376,7 @@ impl CommonOperatorGlobalCache_IfExceptionOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kIfException as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kKontrol),
             c"IfException".as_ptr(),
             0,
             1,
@@ -1439,7 +1432,7 @@ impl CommonOperatorGlobalCache_IfFalseOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kIfFalse as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kKontrol),
             c"IfFalse".as_ptr(),
             0,
             0,
@@ -1495,7 +1488,7 @@ impl CommonOperatorGlobalCache_IfSuccessOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kIfSuccess as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kKontrol),
             c"IfSuccess".as_ptr(),
             0,
             0,
@@ -1550,7 +1543,7 @@ impl CommonOperatorGlobalCache_IfTrueOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kIfTrue as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kKontrol),
             c"IfTrue".as_ptr(),
             0,
             0,
@@ -1606,7 +1599,7 @@ impl CommonOperatorGlobalCache_LoopExitEffectOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kLoopExitEffect as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow),
             c"LoopExitEffect".as_ptr(),
             0,
             1,
@@ -1663,7 +1656,7 @@ impl CommonOperatorGlobalCache_LoopExitOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kLoopExit as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kKontrol),
             c"LoopExit".as_ptr(),
             0,
             0,
@@ -1718,7 +1711,7 @@ impl CommonOperatorGlobalCache_PlugOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kPlug as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"Plug".as_ptr(),
             0,
             0,
@@ -1773,7 +1766,7 @@ impl CommonOperatorGlobalCache_RetainOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kRetain as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kKontrol),
             c"Retain".as_ptr(),
             1,
             1,
@@ -1829,7 +1822,7 @@ impl CommonOperatorGlobalCache_TerminateOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kTerminate as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kKontrol),
             c"Terminate".as_ptr(),
             0,
             1,
@@ -1884,7 +1877,7 @@ impl CommonOperatorGlobalCache_ThrowOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kThrow as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kKontrol),
             c"Throw".as_ptr(),
             0,
             1,
@@ -1940,7 +1933,7 @@ impl CommonOperatorGlobalCache_UnreachableOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kUnreachable as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kFoldable),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kFoldable),
             c"Unreachable".as_ptr(),
             0,
             1,
@@ -2001,7 +1994,7 @@ impl CommonOperatorGlobalCache_EndOperator<1> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kEnd as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             /* name */ c"End".as_ptr(),
             0,
             0,
@@ -2040,7 +2033,7 @@ impl CommonOperatorGlobalCache_EndOperator<2> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kEnd as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             /* name */ c"End".as_ptr(),
             0,
             0,
@@ -2079,7 +2072,7 @@ impl CommonOperatorGlobalCache_EndOperator<3> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kEnd as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             /* name */ c"End".as_ptr(),
             0,
             0,
@@ -2118,7 +2111,7 @@ impl CommonOperatorGlobalCache_EndOperator<4> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kEnd as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             /* name */ c"End".as_ptr(),
             0,
             0,
@@ -2157,7 +2150,7 @@ impl CommonOperatorGlobalCache_EndOperator<5> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kEnd as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             /* name */ c"End".as_ptr(),
             0,
             0,
@@ -2196,7 +2189,7 @@ impl CommonOperatorGlobalCache_EndOperator<6> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kEnd as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             /* name */ c"End".as_ptr(),
             0,
             0,
@@ -2235,7 +2228,7 @@ impl CommonOperatorGlobalCache_EndOperator<7> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kEnd as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             /* name */ c"End".as_ptr(),
             0,
             0,
@@ -2274,7 +2267,7 @@ impl CommonOperatorGlobalCache_EndOperator<8> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kEnd as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             /* name */ c"End".as_ptr(),
             0,
             0,
@@ -2334,7 +2327,7 @@ impl CommonOperatorGlobalCache_ReturnOperator<1> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kReturn as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoThrow),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kNoThrow),
             /* name */ c"Return".as_ptr(),
             1 + 1,
             1,
@@ -2373,7 +2366,7 @@ impl CommonOperatorGlobalCache_ReturnOperator<2> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kReturn as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoThrow),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kNoThrow),
             /* name */ c"Return".as_ptr(),
             2 + 1,
             1,
@@ -2412,7 +2405,7 @@ impl CommonOperatorGlobalCache_ReturnOperator<3> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kReturn as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoThrow),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kNoThrow),
             /* name */ c"Return".as_ptr(),
             3 + 1,
             1,
@@ -2451,7 +2444,7 @@ impl CommonOperatorGlobalCache_ReturnOperator<4> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kReturn as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoThrow),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kNoThrow),
             /* name */ c"Return".as_ptr(),
             4 + 1,
             1,
@@ -2467,7 +2460,7 @@ impl CommonOperatorGlobalCache_ReturnOperator<4> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CommonOperatorGlobalCache_BranchOperator<const SEMANTICS: i32, const HINT: u8> {
-    pub base: Operator1_BranchParameters,
+    pub base: Operator1<BranchParameters>,
 }
 
 #[repr(C)]
@@ -2501,24 +2494,24 @@ pub static CommonOperatorGlobalCache_BranchOperator_0_2_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_BranchOperator<0, 2>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_BranchParameters::compiler_Equals_Operator_ptr_const_37331(
-                p0 as *const Operator1_BranchParameters,
+            <Operator1<BranchParameters>>::compiler_Equals_Operator_ptr_const_37331(
+                p0 as *const Operator1<BranchParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_BranchParameters::compiler_HashCode_const_3aadb(p0 as *const Operator1_BranchParameters)
+            <Operator1<BranchParameters>>::compiler_HashCode_const_3aadb(p0 as *const Operator1<BranchParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_BranchParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_5f09c(
-                p0 as *const Operator1_BranchParameters,
+            <Operator1<BranchParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_5f09c(
+                p0 as *const Operator1<BranchParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_BranchParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_cb8ee(
-                p0 as *const Operator1_BranchParameters,
+            <Operator1<BranchParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_cb8ee(
+                p0 as *const Operator1<BranchParameters>,
                 p1,
                 p2,
             )
@@ -2529,16 +2522,16 @@ pub static CommonOperatorGlobalCache_BranchOperator_0_2_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_BranchOperator<0, 2> {
     #[inline]
     pub unsafe fn compiler_dtor_77125(this: *mut Self) {
-        Operator1_BranchParameters::compiler_dtor_73284(this as *mut Operator1_BranchParameters);
+        <Operator1<BranchParameters>>::compiler_dtor_73284(this as *mut Operator1<BranchParameters>);
     }
 
     /// parameter
     #[inline]
     pub unsafe fn compiler_ctor_3a99a(this: *mut Self) {
-        Operator1_BranchParameters::ctor_BranchParameters(
-            this as *mut Operator1_BranchParameters,
+        <Operator1<BranchParameters>>::ctor_BranchParameters(
+            this as *mut Operator1<BranchParameters>,
             IrOpcode::kBranch as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             /* name */ c"Branch".as_ptr(),
             1,
             0,
@@ -2565,24 +2558,24 @@ pub static CommonOperatorGlobalCache_BranchOperator_0_0_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_BranchOperator<0, 0>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_BranchParameters::compiler_Equals_Operator_ptr_const_37331(
-                p0 as *const Operator1_BranchParameters,
+            <Operator1<BranchParameters>>::compiler_Equals_Operator_ptr_const_37331(
+                p0 as *const Operator1<BranchParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_BranchParameters::compiler_HashCode_const_3aadb(p0 as *const Operator1_BranchParameters)
+            <Operator1<BranchParameters>>::compiler_HashCode_const_3aadb(p0 as *const Operator1<BranchParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_BranchParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_5f09c(
-                p0 as *const Operator1_BranchParameters,
+            <Operator1<BranchParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_5f09c(
+                p0 as *const Operator1<BranchParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_BranchParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_cb8ee(
-                p0 as *const Operator1_BranchParameters,
+            <Operator1<BranchParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_cb8ee(
+                p0 as *const Operator1<BranchParameters>,
                 p1,
                 p2,
             )
@@ -2593,15 +2586,15 @@ pub static CommonOperatorGlobalCache_BranchOperator_0_0_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_BranchOperator<0, 0> {
     #[inline]
     pub unsafe fn compiler_dtor_a22cb(this: *mut Self) {
-        Operator1_BranchParameters::compiler_dtor_73284(this as *mut Operator1_BranchParameters);
+        <Operator1<BranchParameters>>::compiler_dtor_73284(this as *mut Operator1<BranchParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_51bbf(this: *mut Self) {
-        Operator1_BranchParameters::ctor_BranchParameters(
-            this as *mut Operator1_BranchParameters,
+        <Operator1<BranchParameters>>::ctor_BranchParameters(
+            this as *mut Operator1<BranchParameters>,
             IrOpcode::kBranch as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             /* name */ c"Branch".as_ptr(),
             1,
             0,
@@ -2628,24 +2621,24 @@ pub static CommonOperatorGlobalCache_BranchOperator_0_1_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_BranchOperator<0, 1>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_BranchParameters::compiler_Equals_Operator_ptr_const_37331(
-                p0 as *const Operator1_BranchParameters,
+            <Operator1<BranchParameters>>::compiler_Equals_Operator_ptr_const_37331(
+                p0 as *const Operator1<BranchParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_BranchParameters::compiler_HashCode_const_3aadb(p0 as *const Operator1_BranchParameters)
+            <Operator1<BranchParameters>>::compiler_HashCode_const_3aadb(p0 as *const Operator1<BranchParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_BranchParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_5f09c(
-                p0 as *const Operator1_BranchParameters,
+            <Operator1<BranchParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_5f09c(
+                p0 as *const Operator1<BranchParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_BranchParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_cb8ee(
-                p0 as *const Operator1_BranchParameters,
+            <Operator1<BranchParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_cb8ee(
+                p0 as *const Operator1<BranchParameters>,
                 p1,
                 p2,
             )
@@ -2656,15 +2649,15 @@ pub static CommonOperatorGlobalCache_BranchOperator_0_1_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_BranchOperator<0, 1> {
     #[inline]
     pub unsafe fn compiler_dtor_b2aef(this: *mut Self) {
-        Operator1_BranchParameters::compiler_dtor_73284(this as *mut Operator1_BranchParameters);
+        <Operator1<BranchParameters>>::compiler_dtor_73284(this as *mut Operator1<BranchParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_f2c1c(this: *mut Self) {
-        Operator1_BranchParameters::ctor_BranchParameters(
-            this as *mut Operator1_BranchParameters,
+        <Operator1<BranchParameters>>::ctor_BranchParameters(
+            this as *mut Operator1<BranchParameters>,
             IrOpcode::kBranch as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             /* name */ c"Branch".as_ptr(),
             1,
             0,
@@ -2691,24 +2684,24 @@ pub static CommonOperatorGlobalCache_BranchOperator_1_2_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_BranchOperator<1, 2>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_BranchParameters::compiler_Equals_Operator_ptr_const_37331(
-                p0 as *const Operator1_BranchParameters,
+            <Operator1<BranchParameters>>::compiler_Equals_Operator_ptr_const_37331(
+                p0 as *const Operator1<BranchParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_BranchParameters::compiler_HashCode_const_3aadb(p0 as *const Operator1_BranchParameters)
+            <Operator1<BranchParameters>>::compiler_HashCode_const_3aadb(p0 as *const Operator1<BranchParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_BranchParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_5f09c(
-                p0 as *const Operator1_BranchParameters,
+            <Operator1<BranchParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_5f09c(
+                p0 as *const Operator1<BranchParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_BranchParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_cb8ee(
-                p0 as *const Operator1_BranchParameters,
+            <Operator1<BranchParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_cb8ee(
+                p0 as *const Operator1<BranchParameters>,
                 p1,
                 p2,
             )
@@ -2719,15 +2712,15 @@ pub static CommonOperatorGlobalCache_BranchOperator_1_2_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_BranchOperator<1, 2> {
     #[inline]
     pub unsafe fn compiler_dtor_dde4b(this: *mut Self) {
-        Operator1_BranchParameters::compiler_dtor_73284(this as *mut Operator1_BranchParameters);
+        <Operator1<BranchParameters>>::compiler_dtor_73284(this as *mut Operator1<BranchParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_23a9b(this: *mut Self) {
-        Operator1_BranchParameters::ctor_BranchParameters(
-            this as *mut Operator1_BranchParameters,
+        <Operator1<BranchParameters>>::ctor_BranchParameters(
+            this as *mut Operator1<BranchParameters>,
             IrOpcode::kBranch as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             /* name */ c"Branch".as_ptr(),
             1,
             0,
@@ -2754,24 +2747,24 @@ pub static CommonOperatorGlobalCache_BranchOperator_1_0_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_BranchOperator<1, 0>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_BranchParameters::compiler_Equals_Operator_ptr_const_37331(
-                p0 as *const Operator1_BranchParameters,
+            <Operator1<BranchParameters>>::compiler_Equals_Operator_ptr_const_37331(
+                p0 as *const Operator1<BranchParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_BranchParameters::compiler_HashCode_const_3aadb(p0 as *const Operator1_BranchParameters)
+            <Operator1<BranchParameters>>::compiler_HashCode_const_3aadb(p0 as *const Operator1<BranchParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_BranchParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_5f09c(
-                p0 as *const Operator1_BranchParameters,
+            <Operator1<BranchParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_5f09c(
+                p0 as *const Operator1<BranchParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_BranchParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_cb8ee(
-                p0 as *const Operator1_BranchParameters,
+            <Operator1<BranchParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_cb8ee(
+                p0 as *const Operator1<BranchParameters>,
                 p1,
                 p2,
             )
@@ -2782,15 +2775,15 @@ pub static CommonOperatorGlobalCache_BranchOperator_1_0_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_BranchOperator<1, 0> {
     #[inline]
     pub unsafe fn compiler_dtor_ed16c(this: *mut Self) {
-        Operator1_BranchParameters::compiler_dtor_73284(this as *mut Operator1_BranchParameters);
+        <Operator1<BranchParameters>>::compiler_dtor_73284(this as *mut Operator1<BranchParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_653f8(this: *mut Self) {
-        Operator1_BranchParameters::ctor_BranchParameters(
-            this as *mut Operator1_BranchParameters,
+        <Operator1<BranchParameters>>::ctor_BranchParameters(
+            this as *mut Operator1<BranchParameters>,
             IrOpcode::kBranch as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             /* name */ c"Branch".as_ptr(),
             1,
             0,
@@ -2817,24 +2810,24 @@ pub static CommonOperatorGlobalCache_BranchOperator_1_1_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_BranchOperator<1, 1>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_BranchParameters::compiler_Equals_Operator_ptr_const_37331(
-                p0 as *const Operator1_BranchParameters,
+            <Operator1<BranchParameters>>::compiler_Equals_Operator_ptr_const_37331(
+                p0 as *const Operator1<BranchParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_BranchParameters::compiler_HashCode_const_3aadb(p0 as *const Operator1_BranchParameters)
+            <Operator1<BranchParameters>>::compiler_HashCode_const_3aadb(p0 as *const Operator1<BranchParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_BranchParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_5f09c(
-                p0 as *const Operator1_BranchParameters,
+            <Operator1<BranchParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_5f09c(
+                p0 as *const Operator1<BranchParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_BranchParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_cb8ee(
-                p0 as *const Operator1_BranchParameters,
+            <Operator1<BranchParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_cb8ee(
+                p0 as *const Operator1<BranchParameters>,
                 p1,
                 p2,
             )
@@ -2845,15 +2838,15 @@ pub static CommonOperatorGlobalCache_BranchOperator_1_1_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_BranchOperator<1, 1> {
     #[inline]
     pub unsafe fn compiler_dtor_9aaa9(this: *mut Self) {
-        Operator1_BranchParameters::compiler_dtor_73284(this as *mut Operator1_BranchParameters);
+        <Operator1<BranchParameters>>::compiler_dtor_73284(this as *mut Operator1<BranchParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_33c1d(this: *mut Self) {
-        Operator1_BranchParameters::ctor_BranchParameters(
-            this as *mut Operator1_BranchParameters,
+        <Operator1<BranchParameters>>::ctor_BranchParameters(
+            this as *mut Operator1<BranchParameters>,
             IrOpcode::kBranch as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             /* name */ c"Branch".as_ptr(),
             1,
             0,
@@ -2880,24 +2873,24 @@ pub static CommonOperatorGlobalCache_BranchOperator_2_2_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_BranchOperator<2, 2>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_BranchParameters::compiler_Equals_Operator_ptr_const_37331(
-                p0 as *const Operator1_BranchParameters,
+            <Operator1<BranchParameters>>::compiler_Equals_Operator_ptr_const_37331(
+                p0 as *const Operator1<BranchParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_BranchParameters::compiler_HashCode_const_3aadb(p0 as *const Operator1_BranchParameters)
+            <Operator1<BranchParameters>>::compiler_HashCode_const_3aadb(p0 as *const Operator1<BranchParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_BranchParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_5f09c(
-                p0 as *const Operator1_BranchParameters,
+            <Operator1<BranchParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_5f09c(
+                p0 as *const Operator1<BranchParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_BranchParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_cb8ee(
-                p0 as *const Operator1_BranchParameters,
+            <Operator1<BranchParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_cb8ee(
+                p0 as *const Operator1<BranchParameters>,
                 p1,
                 p2,
             )
@@ -2908,15 +2901,15 @@ pub static CommonOperatorGlobalCache_BranchOperator_2_2_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_BranchOperator<2, 2> {
     #[inline]
     pub unsafe fn compiler_dtor_7e27f(this: *mut Self) {
-        Operator1_BranchParameters::compiler_dtor_73284(this as *mut Operator1_BranchParameters);
+        <Operator1<BranchParameters>>::compiler_dtor_73284(this as *mut Operator1<BranchParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_80a94(this: *mut Self) {
-        Operator1_BranchParameters::ctor_BranchParameters(
-            this as *mut Operator1_BranchParameters,
+        <Operator1<BranchParameters>>::ctor_BranchParameters(
+            this as *mut Operator1<BranchParameters>,
             IrOpcode::kBranch as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             /* name */ c"Branch".as_ptr(),
             1,
             0,
@@ -2943,24 +2936,24 @@ pub static CommonOperatorGlobalCache_BranchOperator_2_0_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_BranchOperator<2, 0>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_BranchParameters::compiler_Equals_Operator_ptr_const_37331(
-                p0 as *const Operator1_BranchParameters,
+            <Operator1<BranchParameters>>::compiler_Equals_Operator_ptr_const_37331(
+                p0 as *const Operator1<BranchParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_BranchParameters::compiler_HashCode_const_3aadb(p0 as *const Operator1_BranchParameters)
+            <Operator1<BranchParameters>>::compiler_HashCode_const_3aadb(p0 as *const Operator1<BranchParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_BranchParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_5f09c(
-                p0 as *const Operator1_BranchParameters,
+            <Operator1<BranchParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_5f09c(
+                p0 as *const Operator1<BranchParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_BranchParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_cb8ee(
-                p0 as *const Operator1_BranchParameters,
+            <Operator1<BranchParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_cb8ee(
+                p0 as *const Operator1<BranchParameters>,
                 p1,
                 p2,
             )
@@ -2971,15 +2964,15 @@ pub static CommonOperatorGlobalCache_BranchOperator_2_0_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_BranchOperator<2, 0> {
     #[inline]
     pub unsafe fn compiler_dtor_8298b(this: *mut Self) {
-        Operator1_BranchParameters::compiler_dtor_73284(this as *mut Operator1_BranchParameters);
+        <Operator1<BranchParameters>>::compiler_dtor_73284(this as *mut Operator1<BranchParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_164ad(this: *mut Self) {
-        Operator1_BranchParameters::ctor_BranchParameters(
-            this as *mut Operator1_BranchParameters,
+        <Operator1<BranchParameters>>::ctor_BranchParameters(
+            this as *mut Operator1<BranchParameters>,
             IrOpcode::kBranch as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             /* name */ c"Branch".as_ptr(),
             1,
             0,
@@ -3006,24 +2999,24 @@ pub static CommonOperatorGlobalCache_BranchOperator_2_1_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_BranchOperator<2, 1>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_BranchParameters::compiler_Equals_Operator_ptr_const_37331(
-                p0 as *const Operator1_BranchParameters,
+            <Operator1<BranchParameters>>::compiler_Equals_Operator_ptr_const_37331(
+                p0 as *const Operator1<BranchParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_BranchParameters::compiler_HashCode_const_3aadb(p0 as *const Operator1_BranchParameters)
+            <Operator1<BranchParameters>>::compiler_HashCode_const_3aadb(p0 as *const Operator1<BranchParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_BranchParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_5f09c(
-                p0 as *const Operator1_BranchParameters,
+            <Operator1<BranchParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_5f09c(
+                p0 as *const Operator1<BranchParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_BranchParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_cb8ee(
-                p0 as *const Operator1_BranchParameters,
+            <Operator1<BranchParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_cb8ee(
+                p0 as *const Operator1<BranchParameters>,
                 p1,
                 p2,
             )
@@ -3034,15 +3027,15 @@ pub static CommonOperatorGlobalCache_BranchOperator_2_1_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_BranchOperator<2, 1> {
     #[inline]
     pub unsafe fn compiler_dtor_8f359(this: *mut Self) {
-        Operator1_BranchParameters::compiler_dtor_73284(this as *mut Operator1_BranchParameters);
+        <Operator1<BranchParameters>>::compiler_dtor_73284(this as *mut Operator1<BranchParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_18b6a(this: *mut Self) {
-        Operator1_BranchParameters::ctor_BranchParameters(
-            this as *mut Operator1_BranchParameters,
+        <Operator1<BranchParameters>>::ctor_BranchParameters(
+            this as *mut Operator1<BranchParameters>,
             IrOpcode::kBranch as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             /* name */ c"Branch".as_ptr(),
             1,
             0,
@@ -3105,7 +3098,7 @@ impl CommonOperatorGlobalCache_EffectPhiOperator<1> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kEffectPhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             /* name */ c"EffectPhi".as_ptr(),
             0,
             1,
@@ -3145,7 +3138,7 @@ impl CommonOperatorGlobalCache_EffectPhiOperator<2> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kEffectPhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             /* name */ c"EffectPhi".as_ptr(),
             0,
             2,
@@ -3185,7 +3178,7 @@ impl CommonOperatorGlobalCache_EffectPhiOperator<3> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kEffectPhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             /* name */ c"EffectPhi".as_ptr(),
             0,
             3,
@@ -3225,7 +3218,7 @@ impl CommonOperatorGlobalCache_EffectPhiOperator<4> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kEffectPhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             /* name */ c"EffectPhi".as_ptr(),
             0,
             4,
@@ -3265,7 +3258,7 @@ impl CommonOperatorGlobalCache_EffectPhiOperator<5> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kEffectPhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             /* name */ c"EffectPhi".as_ptr(),
             0,
             5,
@@ -3305,7 +3298,7 @@ impl CommonOperatorGlobalCache_EffectPhiOperator<6> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kEffectPhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             /* name */ c"EffectPhi".as_ptr(),
             0,
             6,
@@ -3322,7 +3315,7 @@ impl CommonOperatorGlobalCache_EffectPhiOperator<6> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CommonOperatorGlobalCache_BeginRegionOperator<const kRegionObservability: u8> {
-    pub base: Operator1_AtomicMemoryOrder,
+    pub base: Operator1<u8>,
 }
 
 #[repr(C)]
@@ -3357,24 +3350,19 @@ pub static CommonOperatorGlobalCache_BeginRegionOperator_1_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_BeginRegionOperator<1>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_846f2(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_846f2(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_cc3f2(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_cc3f2(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_99749(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_99749(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4f34a(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4f34a(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -3385,16 +3373,16 @@ pub static CommonOperatorGlobalCache_BeginRegionOperator_1_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_BeginRegionOperator<1> {
     #[inline]
     pub unsafe fn compiler_dtor_53da7(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_4d66d(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_4d66d(this as *mut Operator1<u8>);
     }
 
     /// parameter
     #[inline]
     pub unsafe fn compiler_ctor_64741(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_RegionObservability(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_RegionObservability(
+            this as *mut Operator1<u8>,
             IrOpcode::kBeginRegion as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             /* name */ c"BeginRegion".as_ptr(),
             0,
             1,
@@ -3421,24 +3409,19 @@ pub static CommonOperatorGlobalCache_BeginRegionOperator_0_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_BeginRegionOperator<0>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_846f2(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_846f2(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_cc3f2(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_cc3f2(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_99749(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_99749(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4f34a(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4f34a(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -3449,15 +3432,15 @@ pub static CommonOperatorGlobalCache_BeginRegionOperator_0_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_BeginRegionOperator<0> {
     #[inline]
     pub unsafe fn compiler_dtor_96894(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_4d66d(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_4d66d(this as *mut Operator1<u8>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_4d126(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_RegionObservability(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_RegionObservability(
+            this as *mut Operator1<u8>,
             IrOpcode::kBeginRegion as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             /* name */ c"BeginRegion".as_ptr(),
             0,
             1,
@@ -3475,7 +3458,7 @@ impl CommonOperatorGlobalCache_BeginRegionOperator<0> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CommonOperatorGlobalCache_LoopOperator<const kInputCount: usize> {
-    pub base: Operator1_FeedbackSource,
+    pub base: Operator1<FeedbackSource>,
 }
 
 #[repr(C)]
@@ -3503,24 +3486,24 @@ pub static CommonOperatorGlobalCache_LoopOperator_1_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_LoopOperator<1>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_FeedbackSource::compiler_Equals_Operator_ptr_const_36fd0(
-                p0 as *const Operator1_FeedbackSource,
+            <Operator1<FeedbackSource>>::compiler_Equals_Operator_ptr_const_36fd0(
+                p0 as *const Operator1<FeedbackSource>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_FeedbackSource::compiler_HashCode_const_db0bd(p0 as *const Operator1_FeedbackSource)
+            <Operator1<FeedbackSource>>::compiler_HashCode_const_db0bd(p0 as *const Operator1<FeedbackSource>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_FeedbackSource::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_a8ccd(
-                p0 as *const Operator1_FeedbackSource,
+            <Operator1<FeedbackSource>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_a8ccd(
+                p0 as *const Operator1<FeedbackSource>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_FeedbackSource::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_47f3f(
-                p0 as *const Operator1_FeedbackSource,
+            <Operator1<FeedbackSource>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_47f3f(
+                p0 as *const Operator1<FeedbackSource>,
                 p1,
                 p2,
             )
@@ -3531,16 +3514,16 @@ pub static CommonOperatorGlobalCache_LoopOperator_1_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_LoopOperator<1> {
     #[inline]
     pub unsafe fn compiler_dtor_295c5(this: *mut Self) {
-        Operator1_FeedbackSource::compiler_dtor_a1eb1(this as *mut Operator1_FeedbackSource);
+        <Operator1<FeedbackSource>>::compiler_dtor_a1eb1(this as *mut Operator1<FeedbackSource>);
     }
 
     /// counts
     #[inline]
     pub unsafe fn compiler_ctor_6d14d(this: *mut Self) {
-        Operator1_FeedbackSource::ctor_FeedbackSource(
-            this as *mut Operator1_FeedbackSource,
+        <Operator1<FeedbackSource>>::ctor_FeedbackSource(
+            this as *mut Operator1<FeedbackSource>,
             IrOpcode::kLoop as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             /* name */ c"Loop".as_ptr(),
             0,
             0,
@@ -3567,24 +3550,24 @@ pub static CommonOperatorGlobalCache_LoopOperator_2_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_LoopOperator<2>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_FeedbackSource::compiler_Equals_Operator_ptr_const_36fd0(
-                p0 as *const Operator1_FeedbackSource,
+            <Operator1<FeedbackSource>>::compiler_Equals_Operator_ptr_const_36fd0(
+                p0 as *const Operator1<FeedbackSource>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_FeedbackSource::compiler_HashCode_const_db0bd(p0 as *const Operator1_FeedbackSource)
+            <Operator1<FeedbackSource>>::compiler_HashCode_const_db0bd(p0 as *const Operator1<FeedbackSource>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_FeedbackSource::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_a8ccd(
-                p0 as *const Operator1_FeedbackSource,
+            <Operator1<FeedbackSource>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_a8ccd(
+                p0 as *const Operator1<FeedbackSource>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_FeedbackSource::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_47f3f(
-                p0 as *const Operator1_FeedbackSource,
+            <Operator1<FeedbackSource>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_47f3f(
+                p0 as *const Operator1<FeedbackSource>,
                 p1,
                 p2,
             )
@@ -3595,15 +3578,15 @@ pub static CommonOperatorGlobalCache_LoopOperator_2_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_LoopOperator<2> {
     #[inline]
     pub unsafe fn compiler_dtor_b6e1a(this: *mut Self) {
-        Operator1_FeedbackSource::compiler_dtor_a1eb1(this as *mut Operator1_FeedbackSource);
+        <Operator1<FeedbackSource>>::compiler_dtor_a1eb1(this as *mut Operator1<FeedbackSource>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_d674e(this: *mut Self) {
-        Operator1_FeedbackSource::ctor_FeedbackSource(
-            this as *mut Operator1_FeedbackSource,
+        <Operator1<FeedbackSource>>::ctor_FeedbackSource(
+            this as *mut Operator1<FeedbackSource>,
             IrOpcode::kLoop as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             /* name */ c"Loop".as_ptr(),
             0,
             0,
@@ -3662,7 +3645,7 @@ impl CommonOperatorGlobalCache_MergeOperator<1> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kMerge as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             /* name */ c"Merge".as_ptr(),
             0,
             0,
@@ -3701,7 +3684,7 @@ impl CommonOperatorGlobalCache_MergeOperator<2> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kMerge as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             /* name */ c"Merge".as_ptr(),
             0,
             0,
@@ -3740,7 +3723,7 @@ impl CommonOperatorGlobalCache_MergeOperator<3> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kMerge as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             /* name */ c"Merge".as_ptr(),
             0,
             0,
@@ -3779,7 +3762,7 @@ impl CommonOperatorGlobalCache_MergeOperator<4> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kMerge as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             /* name */ c"Merge".as_ptr(),
             0,
             0,
@@ -3818,7 +3801,7 @@ impl CommonOperatorGlobalCache_MergeOperator<5> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kMerge as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             /* name */ c"Merge".as_ptr(),
             0,
             0,
@@ -3857,7 +3840,7 @@ impl CommonOperatorGlobalCache_MergeOperator<6> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kMerge as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             /* name */ c"Merge".as_ptr(),
             0,
             0,
@@ -3896,7 +3879,7 @@ impl CommonOperatorGlobalCache_MergeOperator<7> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kMerge as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             /* name */ c"Merge".as_ptr(),
             0,
             0,
@@ -3935,7 +3918,7 @@ impl CommonOperatorGlobalCache_MergeOperator<8> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kMerge as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             /* name */ c"Merge".as_ptr(),
             0,
             0,
@@ -3951,7 +3934,7 @@ impl CommonOperatorGlobalCache_MergeOperator<8> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CommonOperatorGlobalCache_LoopExitValueOperator_9 {
-    pub base: Operator1_AtomicMemoryOrder,
+    pub base: Operator1<u8>,
 }
 
 #[repr(C)]
@@ -3982,24 +3965,19 @@ pub static CommonOperatorGlobalCache_LoopExitValueOperator_9_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_83e0d(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_83e0d(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_7c438(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_7c438(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d31dd(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d31dd(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_0513e(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_0513e(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -4009,16 +3987,14 @@ pub static CommonOperatorGlobalCache_LoopExitValueOperator_9_VTABLE: rt::Const<(
 
 impl CommonOperatorGlobalCache_LoopExitValueOperator_9 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_9f43a(this as *mut Operator1_AtomicMemoryOrder);
-    }
+    pub unsafe fn dtor(this: *mut Self) { <Operator1<u8>>::compiler_dtor_9f43a(this as *mut Operator1<u8>); }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_MachineRepresentation(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_MachineRepresentation(
+            this as *mut Operator1<u8>,
             IrOpcode::kLoopExitValue as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kPure),
             c"LoopExitValue".as_ptr(),
             1,
             0,
@@ -4036,7 +4012,7 @@ impl CommonOperatorGlobalCache_LoopExitValueOperator_9 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CommonOperatorGlobalCache_DeoptimizeOperator<const kReason: u8> {
-    pub base: Operator1_DeoptimizeParameters,
+    pub base: Operator1<DeoptimizeParameters>,
 }
 
 #[repr(C)]
@@ -4064,24 +4040,26 @@ pub static CommonOperatorGlobalCache_DeoptimizeOperator_19_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_DeoptimizeOperator<19>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_DeoptimizeParameters::compiler_Equals_Operator_ptr_const_b7bfa(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_Equals_Operator_ptr_const_b7bfa(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_DeoptimizeParameters::compiler_HashCode_const_34d9b(p0 as *const Operator1_DeoptimizeParameters)
+            <Operator1<DeoptimizeParameters>>::compiler_HashCode_const_34d9b(
+                p0 as *const Operator1<DeoptimizeParameters>,
+            )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
                 p2,
             )
@@ -4092,13 +4070,13 @@ pub static CommonOperatorGlobalCache_DeoptimizeOperator_19_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_DeoptimizeOperator<19> {
     #[inline]
     pub unsafe fn compiler_dtor_1a31a(this: *mut Self) {
-        Operator1_DeoptimizeParameters::compiler_dtor_cdbfd(this as *mut Operator1_DeoptimizeParameters);
+        <Operator1<DeoptimizeParameters>>::compiler_dtor_cdbfd(this as *mut Operator1<DeoptimizeParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_65fcc(this: *mut Self) {
-        Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
-            this as *mut Operator1_DeoptimizeParameters,
+        <Operator1<DeoptimizeParameters>>::ctor_DeoptimizeParameters(
+            this as *mut Operator1<DeoptimizeParameters>,
             /* opcode */ IrOpcode::kDeoptimize as u16,
             op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             /* name */ c"Deoptimize".as_ptr(),
@@ -4127,24 +4105,26 @@ pub static CommonOperatorGlobalCache_DeoptimizeOperator_20_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_DeoptimizeOperator<20>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_DeoptimizeParameters::compiler_Equals_Operator_ptr_const_b7bfa(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_Equals_Operator_ptr_const_b7bfa(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_DeoptimizeParameters::compiler_HashCode_const_34d9b(p0 as *const Operator1_DeoptimizeParameters)
+            <Operator1<DeoptimizeParameters>>::compiler_HashCode_const_34d9b(
+                p0 as *const Operator1<DeoptimizeParameters>,
+            )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
                 p2,
             )
@@ -4155,13 +4135,13 @@ pub static CommonOperatorGlobalCache_DeoptimizeOperator_20_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_DeoptimizeOperator<20> {
     #[inline]
     pub unsafe fn compiler_dtor_2e7a3(this: *mut Self) {
-        Operator1_DeoptimizeParameters::compiler_dtor_cdbfd(this as *mut Operator1_DeoptimizeParameters);
+        <Operator1<DeoptimizeParameters>>::compiler_dtor_cdbfd(this as *mut Operator1<DeoptimizeParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_78355(this: *mut Self) {
-        Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
-            this as *mut Operator1_DeoptimizeParameters,
+        <Operator1<DeoptimizeParameters>>::ctor_DeoptimizeParameters(
+            this as *mut Operator1<DeoptimizeParameters>,
             /* opcode */ IrOpcode::kDeoptimize as u16,
             op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             /* name */ c"Deoptimize".as_ptr(),
@@ -4190,24 +4170,26 @@ pub static CommonOperatorGlobalCache_DeoptimizeOperator_29_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_DeoptimizeOperator<29>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_DeoptimizeParameters::compiler_Equals_Operator_ptr_const_b7bfa(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_Equals_Operator_ptr_const_b7bfa(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_DeoptimizeParameters::compiler_HashCode_const_34d9b(p0 as *const Operator1_DeoptimizeParameters)
+            <Operator1<DeoptimizeParameters>>::compiler_HashCode_const_34d9b(
+                p0 as *const Operator1<DeoptimizeParameters>,
+            )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
                 p2,
             )
@@ -4218,13 +4200,13 @@ pub static CommonOperatorGlobalCache_DeoptimizeOperator_29_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_DeoptimizeOperator<29> {
     #[inline]
     pub unsafe fn compiler_dtor_80a6c(this: *mut Self) {
-        Operator1_DeoptimizeParameters::compiler_dtor_cdbfd(this as *mut Operator1_DeoptimizeParameters);
+        <Operator1<DeoptimizeParameters>>::compiler_dtor_cdbfd(this as *mut Operator1<DeoptimizeParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_cee9f(this: *mut Self) {
-        Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
-            this as *mut Operator1_DeoptimizeParameters,
+        <Operator1<DeoptimizeParameters>>::ctor_DeoptimizeParameters(
+            this as *mut Operator1<DeoptimizeParameters>,
             /* opcode */ IrOpcode::kDeoptimize as u16,
             op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             /* name */ c"Deoptimize".as_ptr(),
@@ -4253,24 +4235,26 @@ pub static CommonOperatorGlobalCache_DeoptimizeOperator_64_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_DeoptimizeOperator<64>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_DeoptimizeParameters::compiler_Equals_Operator_ptr_const_b7bfa(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_Equals_Operator_ptr_const_b7bfa(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_DeoptimizeParameters::compiler_HashCode_const_34d9b(p0 as *const Operator1_DeoptimizeParameters)
+            <Operator1<DeoptimizeParameters>>::compiler_HashCode_const_34d9b(
+                p0 as *const Operator1<DeoptimizeParameters>,
+            )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
                 p2,
             )
@@ -4281,13 +4265,13 @@ pub static CommonOperatorGlobalCache_DeoptimizeOperator_64_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_DeoptimizeOperator<64> {
     #[inline]
     pub unsafe fn compiler_dtor_a62b1(this: *mut Self) {
-        Operator1_DeoptimizeParameters::compiler_dtor_cdbfd(this as *mut Operator1_DeoptimizeParameters);
+        <Operator1<DeoptimizeParameters>>::compiler_dtor_cdbfd(this as *mut Operator1<DeoptimizeParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_84a56(this: *mut Self) {
-        Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
-            this as *mut Operator1_DeoptimizeParameters,
+        <Operator1<DeoptimizeParameters>>::ctor_DeoptimizeParameters(
+            this as *mut Operator1<DeoptimizeParameters>,
             /* opcode */ IrOpcode::kDeoptimize as u16,
             op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             /* name */ c"Deoptimize".as_ptr(),
@@ -4307,7 +4291,7 @@ impl CommonOperatorGlobalCache_DeoptimizeOperator<64> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CommonOperatorGlobalCache_DeoptimizeIfOperator<const kReason: u8> {
-    pub base: Operator1_DeoptimizeParameters,
+    pub base: Operator1<DeoptimizeParameters>,
 }
 
 #[repr(C)]
@@ -4344,24 +4328,26 @@ pub static CommonOperatorGlobalCache_DeoptimizeIfOperator_7_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_DeoptimizeParameters::compiler_Equals_Operator_ptr_const_b7bfa(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_Equals_Operator_ptr_const_b7bfa(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_DeoptimizeParameters::compiler_HashCode_const_34d9b(p0 as *const Operator1_DeoptimizeParameters)
+            <Operator1<DeoptimizeParameters>>::compiler_HashCode_const_34d9b(
+                p0 as *const Operator1<DeoptimizeParameters>,
+            )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
                 p2,
             )
@@ -4372,13 +4358,13 @@ pub static CommonOperatorGlobalCache_DeoptimizeIfOperator_7_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_DeoptimizeIfOperator<7> {
     #[inline]
     pub unsafe fn compiler_dtor_9ae45(this: *mut Self) {
-        Operator1_DeoptimizeParameters::compiler_dtor_cdbfd(this as *mut Operator1_DeoptimizeParameters);
+        <Operator1<DeoptimizeParameters>>::compiler_dtor_cdbfd(this as *mut Operator1<DeoptimizeParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_3bf04(this: *mut Self) {
-        Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
-            this as *mut Operator1_DeoptimizeParameters,
+        <Operator1<DeoptimizeParameters>>::ctor_DeoptimizeParameters(
+            this as *mut Operator1<DeoptimizeParameters>,
             /* opcode */ IrOpcode::kDeoptimizeIf as u16,
             op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             /* name */ c"DeoptimizeIf".as_ptr(),
@@ -4410,24 +4396,26 @@ pub static CommonOperatorGlobalCache_DeoptimizeIfOperator_9_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_DeoptimizeParameters::compiler_Equals_Operator_ptr_const_b7bfa(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_Equals_Operator_ptr_const_b7bfa(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_DeoptimizeParameters::compiler_HashCode_const_34d9b(p0 as *const Operator1_DeoptimizeParameters)
+            <Operator1<DeoptimizeParameters>>::compiler_HashCode_const_34d9b(
+                p0 as *const Operator1<DeoptimizeParameters>,
+            )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
                 p2,
             )
@@ -4438,13 +4426,13 @@ pub static CommonOperatorGlobalCache_DeoptimizeIfOperator_9_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_DeoptimizeIfOperator<9> {
     #[inline]
     pub unsafe fn compiler_dtor_d2fb5(this: *mut Self) {
-        Operator1_DeoptimizeParameters::compiler_dtor_cdbfd(this as *mut Operator1_DeoptimizeParameters);
+        <Operator1<DeoptimizeParameters>>::compiler_dtor_cdbfd(this as *mut Operator1<DeoptimizeParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_60209(this: *mut Self) {
-        Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
-            this as *mut Operator1_DeoptimizeParameters,
+        <Operator1<DeoptimizeParameters>>::ctor_DeoptimizeParameters(
+            this as *mut Operator1<DeoptimizeParameters>,
             /* opcode */ IrOpcode::kDeoptimizeIf as u16,
             op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             /* name */ c"DeoptimizeIf".as_ptr(),
@@ -4476,24 +4464,26 @@ pub static CommonOperatorGlobalCache_DeoptimizeIfOperator_29_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_DeoptimizeParameters::compiler_Equals_Operator_ptr_const_b7bfa(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_Equals_Operator_ptr_const_b7bfa(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_DeoptimizeParameters::compiler_HashCode_const_34d9b(p0 as *const Operator1_DeoptimizeParameters)
+            <Operator1<DeoptimizeParameters>>::compiler_HashCode_const_34d9b(
+                p0 as *const Operator1<DeoptimizeParameters>,
+            )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
                 p2,
             )
@@ -4504,13 +4494,13 @@ pub static CommonOperatorGlobalCache_DeoptimizeIfOperator_29_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_DeoptimizeIfOperator<29> {
     #[inline]
     pub unsafe fn compiler_dtor_85e9e(this: *mut Self) {
-        Operator1_DeoptimizeParameters::compiler_dtor_cdbfd(this as *mut Operator1_DeoptimizeParameters);
+        <Operator1<DeoptimizeParameters>>::compiler_dtor_cdbfd(this as *mut Operator1<DeoptimizeParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_0866a(this: *mut Self) {
-        Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
-            this as *mut Operator1_DeoptimizeParameters,
+        <Operator1<DeoptimizeParameters>>::ctor_DeoptimizeParameters(
+            this as *mut Operator1<DeoptimizeParameters>,
             /* opcode */ IrOpcode::kDeoptimizeIf as u16,
             op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             /* name */ c"DeoptimizeIf".as_ptr(),
@@ -4542,24 +4532,26 @@ pub static CommonOperatorGlobalCache_DeoptimizeIfOperator_51_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_DeoptimizeParameters::compiler_Equals_Operator_ptr_const_b7bfa(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_Equals_Operator_ptr_const_b7bfa(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_DeoptimizeParameters::compiler_HashCode_const_34d9b(p0 as *const Operator1_DeoptimizeParameters)
+            <Operator1<DeoptimizeParameters>>::compiler_HashCode_const_34d9b(
+                p0 as *const Operator1<DeoptimizeParameters>,
+            )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
                 p2,
             )
@@ -4570,13 +4562,13 @@ pub static CommonOperatorGlobalCache_DeoptimizeIfOperator_51_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_DeoptimizeIfOperator<51> {
     #[inline]
     pub unsafe fn compiler_dtor_7ac40(this: *mut Self) {
-        Operator1_DeoptimizeParameters::compiler_dtor_cdbfd(this as *mut Operator1_DeoptimizeParameters);
+        <Operator1<DeoptimizeParameters>>::compiler_dtor_cdbfd(this as *mut Operator1<DeoptimizeParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_2b926(this: *mut Self) {
-        Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
-            this as *mut Operator1_DeoptimizeParameters,
+        <Operator1<DeoptimizeParameters>>::ctor_DeoptimizeParameters(
+            this as *mut Operator1<DeoptimizeParameters>,
             /* opcode */ IrOpcode::kDeoptimizeIf as u16,
             op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             /* name */ c"DeoptimizeIf".as_ptr(),
@@ -4608,24 +4600,26 @@ pub static CommonOperatorGlobalCache_DeoptimizeIfOperator_53_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_DeoptimizeParameters::compiler_Equals_Operator_ptr_const_b7bfa(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_Equals_Operator_ptr_const_b7bfa(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_DeoptimizeParameters::compiler_HashCode_const_34d9b(p0 as *const Operator1_DeoptimizeParameters)
+            <Operator1<DeoptimizeParameters>>::compiler_HashCode_const_34d9b(
+                p0 as *const Operator1<DeoptimizeParameters>,
+            )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
                 p2,
             )
@@ -4636,13 +4630,13 @@ pub static CommonOperatorGlobalCache_DeoptimizeIfOperator_53_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_DeoptimizeIfOperator<53> {
     #[inline]
     pub unsafe fn compiler_dtor_5f073(this: *mut Self) {
-        Operator1_DeoptimizeParameters::compiler_dtor_cdbfd(this as *mut Operator1_DeoptimizeParameters);
+        <Operator1<DeoptimizeParameters>>::compiler_dtor_cdbfd(this as *mut Operator1<DeoptimizeParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_cb792(this: *mut Self) {
-        Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
-            this as *mut Operator1_DeoptimizeParameters,
+        <Operator1<DeoptimizeParameters>>::ctor_DeoptimizeParameters(
+            this as *mut Operator1<DeoptimizeParameters>,
             /* opcode */ IrOpcode::kDeoptimizeIf as u16,
             op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             /* name */ c"DeoptimizeIf".as_ptr(),
@@ -4662,7 +4656,7 @@ impl CommonOperatorGlobalCache_DeoptimizeIfOperator<53> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CommonOperatorGlobalCache_DeoptimizeUnlessOperator<const kReason: u8> {
-    pub base: Operator1_DeoptimizeParameters,
+    pub base: Operator1<DeoptimizeParameters>,
 }
 
 #[repr(C)]
@@ -4699,24 +4693,26 @@ pub static CommonOperatorGlobalCache_DeoptimizeUnlessOperator_27_VTABLE: rt::Con
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_DeoptimizeParameters::compiler_Equals_Operator_ptr_const_b7bfa(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_Equals_Operator_ptr_const_b7bfa(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_DeoptimizeParameters::compiler_HashCode_const_34d9b(p0 as *const Operator1_DeoptimizeParameters)
+            <Operator1<DeoptimizeParameters>>::compiler_HashCode_const_34d9b(
+                p0 as *const Operator1<DeoptimizeParameters>,
+            )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
                 p2,
             )
@@ -4727,13 +4723,13 @@ pub static CommonOperatorGlobalCache_DeoptimizeUnlessOperator_27_VTABLE: rt::Con
 impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator<27> {
     #[inline]
     pub unsafe fn compiler_dtor_f05ac(this: *mut Self) {
-        Operator1_DeoptimizeParameters::compiler_dtor_cdbfd(this as *mut Operator1_DeoptimizeParameters);
+        <Operator1<DeoptimizeParameters>>::compiler_dtor_cdbfd(this as *mut Operator1<DeoptimizeParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_91b02(this: *mut Self) {
-        Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
-            this as *mut Operator1_DeoptimizeParameters,
+        <Operator1<DeoptimizeParameters>>::ctor_DeoptimizeParameters(
+            this as *mut Operator1<DeoptimizeParameters>,
             /* opcode */ IrOpcode::kDeoptimizeUnless as u16,
             op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             /* name */ c"DeoptimizeUnless".as_ptr(),
@@ -4765,24 +4761,26 @@ pub static CommonOperatorGlobalCache_DeoptimizeUnlessOperator_28_VTABLE: rt::Con
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_DeoptimizeParameters::compiler_Equals_Operator_ptr_const_b7bfa(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_Equals_Operator_ptr_const_b7bfa(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_DeoptimizeParameters::compiler_HashCode_const_34d9b(p0 as *const Operator1_DeoptimizeParameters)
+            <Operator1<DeoptimizeParameters>>::compiler_HashCode_const_34d9b(
+                p0 as *const Operator1<DeoptimizeParameters>,
+            )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
                 p2,
             )
@@ -4793,13 +4791,13 @@ pub static CommonOperatorGlobalCache_DeoptimizeUnlessOperator_28_VTABLE: rt::Con
 impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator<28> {
     #[inline]
     pub unsafe fn compiler_dtor_fcc9d(this: *mut Self) {
-        Operator1_DeoptimizeParameters::compiler_dtor_cdbfd(this as *mut Operator1_DeoptimizeParameters);
+        <Operator1<DeoptimizeParameters>>::compiler_dtor_cdbfd(this as *mut Operator1<DeoptimizeParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_42e20(this: *mut Self) {
-        Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
-            this as *mut Operator1_DeoptimizeParameters,
+        <Operator1<DeoptimizeParameters>>::ctor_DeoptimizeParameters(
+            this as *mut Operator1<DeoptimizeParameters>,
             /* opcode */ IrOpcode::kDeoptimizeUnless as u16,
             op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             /* name */ c"DeoptimizeUnless".as_ptr(),
@@ -4831,24 +4829,26 @@ pub static CommonOperatorGlobalCache_DeoptimizeUnlessOperator_33_VTABLE: rt::Con
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_DeoptimizeParameters::compiler_Equals_Operator_ptr_const_b7bfa(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_Equals_Operator_ptr_const_b7bfa(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_DeoptimizeParameters::compiler_HashCode_const_34d9b(p0 as *const Operator1_DeoptimizeParameters)
+            <Operator1<DeoptimizeParameters>>::compiler_HashCode_const_34d9b(
+                p0 as *const Operator1<DeoptimizeParameters>,
+            )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
                 p2,
             )
@@ -4859,13 +4859,13 @@ pub static CommonOperatorGlobalCache_DeoptimizeUnlessOperator_33_VTABLE: rt::Con
 impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator<33> {
     #[inline]
     pub unsafe fn compiler_dtor_79fb8(this: *mut Self) {
-        Operator1_DeoptimizeParameters::compiler_dtor_cdbfd(this as *mut Operator1_DeoptimizeParameters);
+        <Operator1<DeoptimizeParameters>>::compiler_dtor_cdbfd(this as *mut Operator1<DeoptimizeParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_25826(this: *mut Self) {
-        Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
-            this as *mut Operator1_DeoptimizeParameters,
+        <Operator1<DeoptimizeParameters>>::ctor_DeoptimizeParameters(
+            this as *mut Operator1<DeoptimizeParameters>,
             /* opcode */ IrOpcode::kDeoptimizeUnless as u16,
             op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             /* name */ c"DeoptimizeUnless".as_ptr(),
@@ -4897,24 +4897,26 @@ pub static CommonOperatorGlobalCache_DeoptimizeUnlessOperator_39_VTABLE: rt::Con
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_DeoptimizeParameters::compiler_Equals_Operator_ptr_const_b7bfa(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_Equals_Operator_ptr_const_b7bfa(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_DeoptimizeParameters::compiler_HashCode_const_34d9b(p0 as *const Operator1_DeoptimizeParameters)
+            <Operator1<DeoptimizeParameters>>::compiler_HashCode_const_34d9b(
+                p0 as *const Operator1<DeoptimizeParameters>,
+            )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
                 p2,
             )
@@ -4925,13 +4927,13 @@ pub static CommonOperatorGlobalCache_DeoptimizeUnlessOperator_39_VTABLE: rt::Con
 impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator<39> {
     #[inline]
     pub unsafe fn compiler_dtor_52c00(this: *mut Self) {
-        Operator1_DeoptimizeParameters::compiler_dtor_cdbfd(this as *mut Operator1_DeoptimizeParameters);
+        <Operator1<DeoptimizeParameters>>::compiler_dtor_cdbfd(this as *mut Operator1<DeoptimizeParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_d0a04(this: *mut Self) {
-        Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
-            this as *mut Operator1_DeoptimizeParameters,
+        <Operator1<DeoptimizeParameters>>::ctor_DeoptimizeParameters(
+            this as *mut Operator1<DeoptimizeParameters>,
             /* opcode */ IrOpcode::kDeoptimizeUnless as u16,
             op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             /* name */ c"DeoptimizeUnless".as_ptr(),
@@ -4963,24 +4965,26 @@ pub static CommonOperatorGlobalCache_DeoptimizeUnlessOperator_40_VTABLE: rt::Con
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_DeoptimizeParameters::compiler_Equals_Operator_ptr_const_b7bfa(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_Equals_Operator_ptr_const_b7bfa(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_DeoptimizeParameters::compiler_HashCode_const_34d9b(p0 as *const Operator1_DeoptimizeParameters)
+            <Operator1<DeoptimizeParameters>>::compiler_HashCode_const_34d9b(
+                p0 as *const Operator1<DeoptimizeParameters>,
+            )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
                 p2,
             )
@@ -4991,13 +4995,13 @@ pub static CommonOperatorGlobalCache_DeoptimizeUnlessOperator_40_VTABLE: rt::Con
 impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator<40> {
     #[inline]
     pub unsafe fn compiler_dtor_0b2a2(this: *mut Self) {
-        Operator1_DeoptimizeParameters::compiler_dtor_cdbfd(this as *mut Operator1_DeoptimizeParameters);
+        <Operator1<DeoptimizeParameters>>::compiler_dtor_cdbfd(this as *mut Operator1<DeoptimizeParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_36765(this: *mut Self) {
-        Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
-            this as *mut Operator1_DeoptimizeParameters,
+        <Operator1<DeoptimizeParameters>>::ctor_DeoptimizeParameters(
+            this as *mut Operator1<DeoptimizeParameters>,
             /* opcode */ IrOpcode::kDeoptimizeUnless as u16,
             op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             /* name */ c"DeoptimizeUnless".as_ptr(),
@@ -5029,24 +5033,26 @@ pub static CommonOperatorGlobalCache_DeoptimizeUnlessOperator_0_VTABLE: rt::Cons
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_DeoptimizeParameters::compiler_Equals_Operator_ptr_const_b7bfa(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_Equals_Operator_ptr_const_b7bfa(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_DeoptimizeParameters::compiler_HashCode_const_34d9b(p0 as *const Operator1_DeoptimizeParameters)
+            <Operator1<DeoptimizeParameters>>::compiler_HashCode_const_34d9b(
+                p0 as *const Operator1<DeoptimizeParameters>,
+            )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
                 p2,
             )
@@ -5057,13 +5063,13 @@ pub static CommonOperatorGlobalCache_DeoptimizeUnlessOperator_0_VTABLE: rt::Cons
 impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator<0> {
     #[inline]
     pub unsafe fn compiler_dtor_5d19b(this: *mut Self) {
-        Operator1_DeoptimizeParameters::compiler_dtor_cdbfd(this as *mut Operator1_DeoptimizeParameters);
+        <Operator1<DeoptimizeParameters>>::compiler_dtor_cdbfd(this as *mut Operator1<DeoptimizeParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_4d5f0(this: *mut Self) {
-        Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
-            this as *mut Operator1_DeoptimizeParameters,
+        <Operator1<DeoptimizeParameters>>::ctor_DeoptimizeParameters(
+            this as *mut Operator1<DeoptimizeParameters>,
             /* opcode */ IrOpcode::kDeoptimizeUnless as u16,
             op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             /* name */ c"DeoptimizeUnless".as_ptr(),
@@ -5095,24 +5101,26 @@ pub static CommonOperatorGlobalCache_DeoptimizeUnlessOperator_63_VTABLE: rt::Con
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_DeoptimizeParameters::compiler_Equals_Operator_ptr_const_b7bfa(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_Equals_Operator_ptr_const_b7bfa(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_DeoptimizeParameters::compiler_HashCode_const_34d9b(p0 as *const Operator1_DeoptimizeParameters)
+            <Operator1<DeoptimizeParameters>>::compiler_HashCode_const_34d9b(
+                p0 as *const Operator1<DeoptimizeParameters>,
+            )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
                 p2,
             )
@@ -5123,13 +5131,13 @@ pub static CommonOperatorGlobalCache_DeoptimizeUnlessOperator_63_VTABLE: rt::Con
 impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator<63> {
     #[inline]
     pub unsafe fn compiler_dtor_44eba(this: *mut Self) {
-        Operator1_DeoptimizeParameters::compiler_dtor_cdbfd(this as *mut Operator1_DeoptimizeParameters);
+        <Operator1<DeoptimizeParameters>>::compiler_dtor_cdbfd(this as *mut Operator1<DeoptimizeParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_5950f(this: *mut Self) {
-        Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
-            this as *mut Operator1_DeoptimizeParameters,
+        <Operator1<DeoptimizeParameters>>::ctor_DeoptimizeParameters(
+            this as *mut Operator1<DeoptimizeParameters>,
             /* opcode */ IrOpcode::kDeoptimizeUnless as u16,
             op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             /* name */ c"DeoptimizeUnless".as_ptr(),
@@ -5161,24 +5169,26 @@ pub static CommonOperatorGlobalCache_DeoptimizeUnlessOperator_64_VTABLE: rt::Con
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_DeoptimizeParameters::compiler_Equals_Operator_ptr_const_b7bfa(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_Equals_Operator_ptr_const_b7bfa(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_DeoptimizeParameters::compiler_HashCode_const_34d9b(p0 as *const Operator1_DeoptimizeParameters)
+            <Operator1<DeoptimizeParameters>>::compiler_HashCode_const_34d9b(
+                p0 as *const Operator1<DeoptimizeParameters>,
+            )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e4019(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_DeoptimizeParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
-                p0 as *const Operator1_DeoptimizeParameters,
+            <Operator1<DeoptimizeParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_ea6f9(
+                p0 as *const Operator1<DeoptimizeParameters>,
                 p1,
                 p2,
             )
@@ -5189,13 +5199,13 @@ pub static CommonOperatorGlobalCache_DeoptimizeUnlessOperator_64_VTABLE: rt::Con
 impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator<64> {
     #[inline]
     pub unsafe fn compiler_dtor_9760e(this: *mut Self) {
-        Operator1_DeoptimizeParameters::compiler_dtor_cdbfd(this as *mut Operator1_DeoptimizeParameters);
+        <Operator1<DeoptimizeParameters>>::compiler_dtor_cdbfd(this as *mut Operator1<DeoptimizeParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_29d97(this: *mut Self) {
-        Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
-            this as *mut Operator1_DeoptimizeParameters,
+        <Operator1<DeoptimizeParameters>>::ctor_DeoptimizeParameters(
+            this as *mut Operator1<DeoptimizeParameters>,
             /* opcode */ IrOpcode::kDeoptimizeUnless as u16,
             op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             /* name */ c"DeoptimizeUnless".as_ptr(),
@@ -5215,7 +5225,7 @@ impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator<64> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CommonOperatorGlobalCache_TrapIfOperator<const TRAP_ID: i32, const HAS_FRAME_STATE: bool> {
-    pub base: Operator1_i32,
+    pub base: Operator1<i32>,
 }
 
 #[repr(C)]
@@ -5253,19 +5263,19 @@ pub static CommonOperatorGlobalCache_TrapIfOperator_1525_0_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+            <Operator1<i32>>::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1<i32>, p1)
         },
-        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        HashCode: |p0| unsafe { <Operator1<i32>>::compiler_HashCode_const_89b45(p0 as *const Operator1<i32>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
@@ -5276,14 +5286,14 @@ pub static CommonOperatorGlobalCache_TrapIfOperator_1525_0_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_TrapIfOperator<1525, false> {
     #[inline]
     pub unsafe fn compiler_dtor_c81e6(this: *mut Self) {
-        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+        <Operator1<i32>>::compiler_dtor_efe08(this as *mut Operator1<i32>);
     }
 
     /// parameter
     #[inline]
     pub unsafe fn compiler_ctor_f3542(this: *mut Self) {
-        Operator1_i32::ctor_TrapId(
-            this as *mut Operator1_i32,
+        <Operator1<i32>>::ctor_TrapId(
+            this as *mut Operator1<i32>,
             /* opcode */ IrOpcode::kTrapIf as u16,
             op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             /* name */ c"TrapIf".as_ptr(),
@@ -5315,19 +5325,19 @@ pub static CommonOperatorGlobalCache_TrapIfOperator_1525_1_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+            <Operator1<i32>>::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1<i32>, p1)
         },
-        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        HashCode: |p0| unsafe { <Operator1<i32>>::compiler_HashCode_const_89b45(p0 as *const Operator1<i32>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
@@ -5338,13 +5348,13 @@ pub static CommonOperatorGlobalCache_TrapIfOperator_1525_1_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_TrapIfOperator<1525, true> {
     #[inline]
     pub unsafe fn compiler_dtor_41a90(this: *mut Self) {
-        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+        <Operator1<i32>>::compiler_dtor_efe08(this as *mut Operator1<i32>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_1b334(this: *mut Self) {
-        Operator1_i32::ctor_TrapId(
-            this as *mut Operator1_i32,
+        <Operator1<i32>>::ctor_TrapId(
+            this as *mut Operator1<i32>,
             /* opcode */ IrOpcode::kTrapIf as u16,
             op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             /* name */ c"TrapIf".as_ptr(),
@@ -5376,19 +5386,19 @@ pub static CommonOperatorGlobalCache_TrapIfOperator_1527_0_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+            <Operator1<i32>>::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1<i32>, p1)
         },
-        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        HashCode: |p0| unsafe { <Operator1<i32>>::compiler_HashCode_const_89b45(p0 as *const Operator1<i32>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
@@ -5399,13 +5409,13 @@ pub static CommonOperatorGlobalCache_TrapIfOperator_1527_0_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_TrapIfOperator<1527, false> {
     #[inline]
     pub unsafe fn compiler_dtor_4044e(this: *mut Self) {
-        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+        <Operator1<i32>>::compiler_dtor_efe08(this as *mut Operator1<i32>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_f1539(this: *mut Self) {
-        Operator1_i32::ctor_TrapId(
-            this as *mut Operator1_i32,
+        <Operator1<i32>>::ctor_TrapId(
+            this as *mut Operator1<i32>,
             /* opcode */ IrOpcode::kTrapIf as u16,
             op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             /* name */ c"TrapIf".as_ptr(),
@@ -5437,19 +5447,19 @@ pub static CommonOperatorGlobalCache_TrapIfOperator_1527_1_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+            <Operator1<i32>>::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1<i32>, p1)
         },
-        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        HashCode: |p0| unsafe { <Operator1<i32>>::compiler_HashCode_const_89b45(p0 as *const Operator1<i32>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
@@ -5460,13 +5470,13 @@ pub static CommonOperatorGlobalCache_TrapIfOperator_1527_1_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_TrapIfOperator<1527, true> {
     #[inline]
     pub unsafe fn compiler_dtor_d235a(this: *mut Self) {
-        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+        <Operator1<i32>>::compiler_dtor_efe08(this as *mut Operator1<i32>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_85150(this: *mut Self) {
-        Operator1_i32::ctor_TrapId(
-            this as *mut Operator1_i32,
+        <Operator1<i32>>::ctor_TrapId(
+            this as *mut Operator1<i32>,
             /* opcode */ IrOpcode::kTrapIf as u16,
             op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             /* name */ c"TrapIf".as_ptr(),
@@ -5486,7 +5496,7 @@ impl CommonOperatorGlobalCache_TrapIfOperator<1527, true> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CommonOperatorGlobalCache_TrapUnlessOperator<const TRAP_ID: i32, const HAS_FRAME_STATE: bool> {
-    pub base: Operator1_i32,
+    pub base: Operator1<i32>,
 }
 
 #[repr(C)]
@@ -5526,19 +5536,19 @@ pub static CommonOperatorGlobalCache_TrapUnlessOperator_1524_0_VTABLE: rt::Const
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+            <Operator1<i32>>::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1<i32>, p1)
         },
-        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        HashCode: |p0| unsafe { <Operator1<i32>>::compiler_HashCode_const_89b45(p0 as *const Operator1<i32>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
@@ -5549,14 +5559,14 @@ pub static CommonOperatorGlobalCache_TrapUnlessOperator_1524_0_VTABLE: rt::Const
 impl CommonOperatorGlobalCache_TrapUnlessOperator<1524, false> {
     #[inline]
     pub unsafe fn compiler_dtor_e1d12(this: *mut Self) {
-        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+        <Operator1<i32>>::compiler_dtor_efe08(this as *mut Operator1<i32>);
     }
 
     /// parameter
     #[inline]
     pub unsafe fn compiler_ctor_3efe0(this: *mut Self) {
-        Operator1_i32::ctor_TrapId(
-            this as *mut Operator1_i32,
+        <Operator1<i32>>::ctor_TrapId(
+            this as *mut Operator1<i32>,
             /* opcode */ IrOpcode::kTrapUnless as u16,
             op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             /* name */ c"TrapUnless".as_ptr(),
@@ -5588,19 +5598,19 @@ pub static CommonOperatorGlobalCache_TrapUnlessOperator_1524_1_VTABLE: rt::Const
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+            <Operator1<i32>>::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1<i32>, p1)
         },
-        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        HashCode: |p0| unsafe { <Operator1<i32>>::compiler_HashCode_const_89b45(p0 as *const Operator1<i32>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
@@ -5611,13 +5621,13 @@ pub static CommonOperatorGlobalCache_TrapUnlessOperator_1524_1_VTABLE: rt::Const
 impl CommonOperatorGlobalCache_TrapUnlessOperator<1524, true> {
     #[inline]
     pub unsafe fn compiler_dtor_89b60(this: *mut Self) {
-        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+        <Operator1<i32>>::compiler_dtor_efe08(this as *mut Operator1<i32>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_d601b(this: *mut Self) {
-        Operator1_i32::ctor_TrapId(
-            this as *mut Operator1_i32,
+        <Operator1<i32>>::ctor_TrapId(
+            this as *mut Operator1<i32>,
             /* opcode */ IrOpcode::kTrapUnless as u16,
             op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             /* name */ c"TrapUnless".as_ptr(),
@@ -5649,19 +5659,19 @@ pub static CommonOperatorGlobalCache_TrapUnlessOperator_1525_0_VTABLE: rt::Const
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+            <Operator1<i32>>::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1<i32>, p1)
         },
-        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        HashCode: |p0| unsafe { <Operator1<i32>>::compiler_HashCode_const_89b45(p0 as *const Operator1<i32>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
@@ -5672,13 +5682,13 @@ pub static CommonOperatorGlobalCache_TrapUnlessOperator_1525_0_VTABLE: rt::Const
 impl CommonOperatorGlobalCache_TrapUnlessOperator<1525, false> {
     #[inline]
     pub unsafe fn compiler_dtor_ea310(this: *mut Self) {
-        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+        <Operator1<i32>>::compiler_dtor_efe08(this as *mut Operator1<i32>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_aacc7(this: *mut Self) {
-        Operator1_i32::ctor_TrapId(
-            this as *mut Operator1_i32,
+        <Operator1<i32>>::ctor_TrapId(
+            this as *mut Operator1<i32>,
             /* opcode */ IrOpcode::kTrapUnless as u16,
             op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             /* name */ c"TrapUnless".as_ptr(),
@@ -5710,19 +5720,19 @@ pub static CommonOperatorGlobalCache_TrapUnlessOperator_1525_1_VTABLE: rt::Const
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+            <Operator1<i32>>::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1<i32>, p1)
         },
-        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        HashCode: |p0| unsafe { <Operator1<i32>>::compiler_HashCode_const_89b45(p0 as *const Operator1<i32>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
@@ -5733,13 +5743,13 @@ pub static CommonOperatorGlobalCache_TrapUnlessOperator_1525_1_VTABLE: rt::Const
 impl CommonOperatorGlobalCache_TrapUnlessOperator<1525, true> {
     #[inline]
     pub unsafe fn compiler_dtor_2d3c4(this: *mut Self) {
-        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+        <Operator1<i32>>::compiler_dtor_efe08(this as *mut Operator1<i32>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_3ec3b(this: *mut Self) {
-        Operator1_i32::ctor_TrapId(
-            this as *mut Operator1_i32,
+        <Operator1<i32>>::ctor_TrapId(
+            this as *mut Operator1<i32>,
             /* opcode */ IrOpcode::kTrapUnless as u16,
             op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             /* name */ c"TrapUnless".as_ptr(),
@@ -5771,19 +5781,19 @@ pub static CommonOperatorGlobalCache_TrapUnlessOperator_1527_0_VTABLE: rt::Const
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+            <Operator1<i32>>::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1<i32>, p1)
         },
-        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        HashCode: |p0| unsafe { <Operator1<i32>>::compiler_HashCode_const_89b45(p0 as *const Operator1<i32>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
@@ -5794,13 +5804,13 @@ pub static CommonOperatorGlobalCache_TrapUnlessOperator_1527_0_VTABLE: rt::Const
 impl CommonOperatorGlobalCache_TrapUnlessOperator<1527, false> {
     #[inline]
     pub unsafe fn compiler_dtor_a2fa4(this: *mut Self) {
-        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+        <Operator1<i32>>::compiler_dtor_efe08(this as *mut Operator1<i32>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_c4f4b(this: *mut Self) {
-        Operator1_i32::ctor_TrapId(
-            this as *mut Operator1_i32,
+        <Operator1<i32>>::ctor_TrapId(
+            this as *mut Operator1<i32>,
             /* opcode */ IrOpcode::kTrapUnless as u16,
             op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             /* name */ c"TrapUnless".as_ptr(),
@@ -5832,19 +5842,19 @@ pub static CommonOperatorGlobalCache_TrapUnlessOperator_1527_1_VTABLE: rt::Const
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+            <Operator1<i32>>::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1<i32>, p1)
         },
-        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        HashCode: |p0| unsafe { <Operator1<i32>>::compiler_HashCode_const_89b45(p0 as *const Operator1<i32>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
@@ -5855,13 +5865,13 @@ pub static CommonOperatorGlobalCache_TrapUnlessOperator_1527_1_VTABLE: rt::Const
 impl CommonOperatorGlobalCache_TrapUnlessOperator<1527, true> {
     #[inline]
     pub unsafe fn compiler_dtor_f49bf(this: *mut Self) {
-        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+        <Operator1<i32>>::compiler_dtor_efe08(this as *mut Operator1<i32>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_1c0f4(this: *mut Self) {
-        Operator1_i32::ctor_TrapId(
-            this as *mut Operator1_i32,
+        <Operator1<i32>>::ctor_TrapId(
+            this as *mut Operator1<i32>,
             /* opcode */ IrOpcode::kTrapUnless as u16,
             op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             /* name */ c"TrapUnless".as_ptr(),
@@ -5893,19 +5903,19 @@ pub static CommonOperatorGlobalCache_TrapUnlessOperator_1528_0_VTABLE: rt::Const
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+            <Operator1<i32>>::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1<i32>, p1)
         },
-        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        HashCode: |p0| unsafe { <Operator1<i32>>::compiler_HashCode_const_89b45(p0 as *const Operator1<i32>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
@@ -5916,13 +5926,13 @@ pub static CommonOperatorGlobalCache_TrapUnlessOperator_1528_0_VTABLE: rt::Const
 impl CommonOperatorGlobalCache_TrapUnlessOperator<1528, false> {
     #[inline]
     pub unsafe fn compiler_dtor_09e8d(this: *mut Self) {
-        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+        <Operator1<i32>>::compiler_dtor_efe08(this as *mut Operator1<i32>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_1dd3f(this: *mut Self) {
-        Operator1_i32::ctor_TrapId(
-            this as *mut Operator1_i32,
+        <Operator1<i32>>::ctor_TrapId(
+            this as *mut Operator1<i32>,
             /* opcode */ IrOpcode::kTrapUnless as u16,
             op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             /* name */ c"TrapUnless".as_ptr(),
@@ -5954,19 +5964,19 @@ pub static CommonOperatorGlobalCache_TrapUnlessOperator_1528_1_VTABLE: rt::Const
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+            <Operator1<i32>>::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1<i32>, p1)
         },
-        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        HashCode: |p0| unsafe { <Operator1<i32>>::compiler_HashCode_const_89b45(p0 as *const Operator1<i32>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
@@ -5977,13 +5987,13 @@ pub static CommonOperatorGlobalCache_TrapUnlessOperator_1528_1_VTABLE: rt::Const
 impl CommonOperatorGlobalCache_TrapUnlessOperator<1528, true> {
     #[inline]
     pub unsafe fn compiler_dtor_42f02(this: *mut Self) {
-        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+        <Operator1<i32>>::compiler_dtor_efe08(this as *mut Operator1<i32>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_48936(this: *mut Self) {
-        Operator1_i32::ctor_TrapId(
-            this as *mut Operator1_i32,
+        <Operator1<i32>>::ctor_TrapId(
+            this as *mut Operator1<i32>,
             /* opcode */ IrOpcode::kTrapUnless as u16,
             op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             /* name */ c"TrapUnless".as_ptr(),
@@ -6015,19 +6025,19 @@ pub static CommonOperatorGlobalCache_TrapUnlessOperator_1522_0_VTABLE: rt::Const
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+            <Operator1<i32>>::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1<i32>, p1)
         },
-        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        HashCode: |p0| unsafe { <Operator1<i32>>::compiler_HashCode_const_89b45(p0 as *const Operator1<i32>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
@@ -6038,13 +6048,13 @@ pub static CommonOperatorGlobalCache_TrapUnlessOperator_1522_0_VTABLE: rt::Const
 impl CommonOperatorGlobalCache_TrapUnlessOperator<1522, false> {
     #[inline]
     pub unsafe fn compiler_dtor_48e58(this: *mut Self) {
-        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+        <Operator1<i32>>::compiler_dtor_efe08(this as *mut Operator1<i32>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_66a1f(this: *mut Self) {
-        Operator1_i32::ctor_TrapId(
-            this as *mut Operator1_i32,
+        <Operator1<i32>>::ctor_TrapId(
+            this as *mut Operator1<i32>,
             /* opcode */ IrOpcode::kTrapUnless as u16,
             op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             /* name */ c"TrapUnless".as_ptr(),
@@ -6076,19 +6086,19 @@ pub static CommonOperatorGlobalCache_TrapUnlessOperator_1522_1_VTABLE: rt::Const
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+            <Operator1<i32>>::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1<i32>, p1)
         },
-        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        HashCode: |p0| unsafe { <Operator1<i32>>::compiler_HashCode_const_89b45(p0 as *const Operator1<i32>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
@@ -6099,13 +6109,13 @@ pub static CommonOperatorGlobalCache_TrapUnlessOperator_1522_1_VTABLE: rt::Const
 impl CommonOperatorGlobalCache_TrapUnlessOperator<1522, true> {
     #[inline]
     pub unsafe fn compiler_dtor_e1fc4(this: *mut Self) {
-        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+        <Operator1<i32>>::compiler_dtor_efe08(this as *mut Operator1<i32>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_2a56f(this: *mut Self) {
-        Operator1_i32::ctor_TrapId(
-            this as *mut Operator1_i32,
+        <Operator1<i32>>::ctor_TrapId(
+            this as *mut Operator1<i32>,
             /* opcode */ IrOpcode::kTrapUnless as u16,
             op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             /* name */ c"TrapUnless".as_ptr(),
@@ -6137,19 +6147,19 @@ pub static CommonOperatorGlobalCache_TrapUnlessOperator_1529_0_VTABLE: rt::Const
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+            <Operator1<i32>>::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1<i32>, p1)
         },
-        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        HashCode: |p0| unsafe { <Operator1<i32>>::compiler_HashCode_const_89b45(p0 as *const Operator1<i32>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
@@ -6160,13 +6170,13 @@ pub static CommonOperatorGlobalCache_TrapUnlessOperator_1529_0_VTABLE: rt::Const
 impl CommonOperatorGlobalCache_TrapUnlessOperator<1529, false> {
     #[inline]
     pub unsafe fn compiler_dtor_2f642(this: *mut Self) {
-        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+        <Operator1<i32>>::compiler_dtor_efe08(this as *mut Operator1<i32>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_a0bd8(this: *mut Self) {
-        Operator1_i32::ctor_TrapId(
-            this as *mut Operator1_i32,
+        <Operator1<i32>>::ctor_TrapId(
+            this as *mut Operator1<i32>,
             /* opcode */ IrOpcode::kTrapUnless as u16,
             op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             /* name */ c"TrapUnless".as_ptr(),
@@ -6198,19 +6208,19 @@ pub static CommonOperatorGlobalCache_TrapUnlessOperator_1529_1_VTABLE: rt::Const
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+            <Operator1<i32>>::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1<i32>, p1)
         },
-        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        HashCode: |p0| unsafe { <Operator1<i32>>::compiler_HashCode_const_89b45(p0 as *const Operator1<i32>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
@@ -6221,13 +6231,13 @@ pub static CommonOperatorGlobalCache_TrapUnlessOperator_1529_1_VTABLE: rt::Const
 impl CommonOperatorGlobalCache_TrapUnlessOperator<1529, true> {
     #[inline]
     pub unsafe fn compiler_dtor_f0e14(this: *mut Self) {
-        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+        <Operator1<i32>>::compiler_dtor_efe08(this as *mut Operator1<i32>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_52263(this: *mut Self) {
-        Operator1_i32::ctor_TrapId(
-            this as *mut Operator1_i32,
+        <Operator1<i32>>::ctor_TrapId(
+            this as *mut Operator1<i32>,
             /* opcode */ IrOpcode::kTrapUnless as u16,
             op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             /* name */ c"TrapUnless".as_ptr(),
@@ -6259,19 +6269,19 @@ pub static CommonOperatorGlobalCache_TrapUnlessOperator_1526_0_VTABLE: rt::Const
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+            <Operator1<i32>>::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1<i32>, p1)
         },
-        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        HashCode: |p0| unsafe { <Operator1<i32>>::compiler_HashCode_const_89b45(p0 as *const Operator1<i32>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
@@ -6282,13 +6292,13 @@ pub static CommonOperatorGlobalCache_TrapUnlessOperator_1526_0_VTABLE: rt::Const
 impl CommonOperatorGlobalCache_TrapUnlessOperator<1526, false> {
     #[inline]
     pub unsafe fn compiler_dtor_5f750(this: *mut Self) {
-        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+        <Operator1<i32>>::compiler_dtor_efe08(this as *mut Operator1<i32>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_bcee3(this: *mut Self) {
-        Operator1_i32::ctor_TrapId(
-            this as *mut Operator1_i32,
+        <Operator1<i32>>::ctor_TrapId(
+            this as *mut Operator1<i32>,
             /* opcode */ IrOpcode::kTrapUnless as u16,
             op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             /* name */ c"TrapUnless".as_ptr(),
@@ -6320,19 +6330,19 @@ pub static CommonOperatorGlobalCache_TrapUnlessOperator_1526_1_VTABLE: rt::Const
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+            <Operator1<i32>>::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1<i32>, p1)
         },
-        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        HashCode: |p0| unsafe { <Operator1<i32>>::compiler_HashCode_const_89b45(p0 as *const Operator1<i32>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
@@ -6343,13 +6353,13 @@ pub static CommonOperatorGlobalCache_TrapUnlessOperator_1526_1_VTABLE: rt::Const
 impl CommonOperatorGlobalCache_TrapUnlessOperator<1526, true> {
     #[inline]
     pub unsafe fn compiler_dtor_5956a(this: *mut Self) {
-        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+        <Operator1<i32>>::compiler_dtor_efe08(this as *mut Operator1<i32>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_17e52(this: *mut Self) {
-        Operator1_i32::ctor_TrapId(
-            this as *mut Operator1_i32,
+        <Operator1<i32>>::ctor_TrapId(
+            this as *mut Operator1<i32>,
             /* opcode */ IrOpcode::kTrapUnless as u16,
             op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             /* name */ c"TrapUnless".as_ptr(),
@@ -6381,19 +6391,19 @@ pub static CommonOperatorGlobalCache_TrapUnlessOperator_1532_0_VTABLE: rt::Const
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+            <Operator1<i32>>::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1<i32>, p1)
         },
-        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        HashCode: |p0| unsafe { <Operator1<i32>>::compiler_HashCode_const_89b45(p0 as *const Operator1<i32>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
@@ -6404,13 +6414,13 @@ pub static CommonOperatorGlobalCache_TrapUnlessOperator_1532_0_VTABLE: rt::Const
 impl CommonOperatorGlobalCache_TrapUnlessOperator<1532, false> {
     #[inline]
     pub unsafe fn compiler_dtor_da82f(this: *mut Self) {
-        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+        <Operator1<i32>>::compiler_dtor_efe08(this as *mut Operator1<i32>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_fb8ac(this: *mut Self) {
-        Operator1_i32::ctor_TrapId(
-            this as *mut Operator1_i32,
+        <Operator1<i32>>::ctor_TrapId(
+            this as *mut Operator1<i32>,
             /* opcode */ IrOpcode::kTrapUnless as u16,
             op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             /* name */ c"TrapUnless".as_ptr(),
@@ -6442,19 +6452,19 @@ pub static CommonOperatorGlobalCache_TrapUnlessOperator_1532_1_VTABLE: rt::Const
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+            <Operator1<i32>>::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1<i32>, p1)
         },
-        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        HashCode: |p0| unsafe { <Operator1<i32>>::compiler_HashCode_const_89b45(p0 as *const Operator1<i32>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
@@ -6465,13 +6475,13 @@ pub static CommonOperatorGlobalCache_TrapUnlessOperator_1532_1_VTABLE: rt::Const
 impl CommonOperatorGlobalCache_TrapUnlessOperator<1532, true> {
     #[inline]
     pub unsafe fn compiler_dtor_bebf8(this: *mut Self) {
-        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+        <Operator1<i32>>::compiler_dtor_efe08(this as *mut Operator1<i32>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_a2e7b(this: *mut Self) {
-        Operator1_i32::ctor_TrapId(
-            this as *mut Operator1_i32,
+        <Operator1<i32>>::ctor_TrapId(
+            this as *mut Operator1<i32>,
             /* opcode */ IrOpcode::kTrapUnless as u16,
             op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             /* name */ c"TrapUnless".as_ptr(),
@@ -6503,19 +6513,19 @@ pub static CommonOperatorGlobalCache_TrapUnlessOperator_1520_0_VTABLE: rt::Const
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+            <Operator1<i32>>::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1<i32>, p1)
         },
-        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        HashCode: |p0| unsafe { <Operator1<i32>>::compiler_HashCode_const_89b45(p0 as *const Operator1<i32>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
@@ -6526,13 +6536,13 @@ pub static CommonOperatorGlobalCache_TrapUnlessOperator_1520_0_VTABLE: rt::Const
 impl CommonOperatorGlobalCache_TrapUnlessOperator<1520, false> {
     #[inline]
     pub unsafe fn compiler_dtor_f0341(this: *mut Self) {
-        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+        <Operator1<i32>>::compiler_dtor_efe08(this as *mut Operator1<i32>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_ce0da(this: *mut Self) {
-        Operator1_i32::ctor_TrapId(
-            this as *mut Operator1_i32,
+        <Operator1<i32>>::ctor_TrapId(
+            this as *mut Operator1<i32>,
             /* opcode */ IrOpcode::kTrapUnless as u16,
             op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             /* name */ c"TrapUnless".as_ptr(),
@@ -6564,19 +6574,19 @@ pub static CommonOperatorGlobalCache_TrapUnlessOperator_1520_1_VTABLE: rt::Const
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_i32::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1_i32, p1)
+            <Operator1<i32>>::compiler_Equals_Operator_ptr_const_d9169(p0 as *const Operator1<i32>, p1)
         },
-        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_89b45(p0 as *const Operator1_i32) },
+        HashCode: |p0| unsafe { <Operator1<i32>>::compiler_HashCode_const_89b45(p0 as *const Operator1<i32>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_96813(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_de588(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
@@ -6587,13 +6597,13 @@ pub static CommonOperatorGlobalCache_TrapUnlessOperator_1520_1_VTABLE: rt::Const
 impl CommonOperatorGlobalCache_TrapUnlessOperator<1520, true> {
     #[inline]
     pub unsafe fn compiler_dtor_f0226(this: *mut Self) {
-        Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
+        <Operator1<i32>>::compiler_dtor_efe08(this as *mut Operator1<i32>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_cb5b5(this: *mut Self) {
-        Operator1_i32::ctor_TrapId(
-            this as *mut Operator1_i32,
+        <Operator1<i32>>::ctor_TrapId(
+            this as *mut Operator1<i32>,
             /* opcode */ IrOpcode::kTrapUnless as u16,
             op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             /* name */ c"TrapUnless".as_ptr(),
@@ -6613,7 +6623,7 @@ impl CommonOperatorGlobalCache_TrapUnlessOperator<1520, true> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CommonOperatorGlobalCache_PhiOperator<const kRep: u8, const kInputCount: i32> {
-    pub base: Operator1_AtomicMemoryOrder,
+    pub base: Operator1<u8>,
 }
 
 #[repr(C)]
@@ -6647,24 +6657,19 @@ pub static CommonOperatorGlobalCache_PhiOperator_1_2_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_PhiOperator<1, 2>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_83e0d(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_83e0d(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_7c438(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_7c438(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d31dd(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d31dd(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_0513e(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_0513e(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -6675,16 +6680,16 @@ pub static CommonOperatorGlobalCache_PhiOperator_1_2_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_PhiOperator<1, 2> {
     #[inline]
     pub unsafe fn compiler_dtor_20316(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_9f43a(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_9f43a(this as *mut Operator1<u8>);
     }
 
     /// parameter
     #[inline]
     pub unsafe fn compiler_ctor_5bf8c(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_MachineRepresentation(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_MachineRepresentation(
+            this as *mut Operator1<u8>,
             IrOpcode::kPhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             /* name */ c"Phi".as_ptr(),
             2,
             0,
@@ -6711,24 +6716,19 @@ pub static CommonOperatorGlobalCache_PhiOperator_18_2_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_PhiOperator<18, 2>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_83e0d(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_83e0d(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_7c438(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_7c438(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d31dd(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d31dd(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_0513e(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_0513e(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -6739,15 +6739,15 @@ pub static CommonOperatorGlobalCache_PhiOperator_18_2_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_PhiOperator<18, 2> {
     #[inline]
     pub unsafe fn compiler_dtor_44474(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_9f43a(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_9f43a(this as *mut Operator1<u8>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_a294f(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_MachineRepresentation(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_MachineRepresentation(
+            this as *mut Operator1<u8>,
             IrOpcode::kPhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             /* name */ c"Phi".as_ptr(),
             2,
             0,
@@ -6774,24 +6774,19 @@ pub static CommonOperatorGlobalCache_PhiOperator_9_1_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_PhiOperator<9, 1>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_83e0d(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_83e0d(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_7c438(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_7c438(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d31dd(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d31dd(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_0513e(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_0513e(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -6802,15 +6797,15 @@ pub static CommonOperatorGlobalCache_PhiOperator_9_1_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_PhiOperator<9, 1> {
     #[inline]
     pub unsafe fn compiler_dtor_c8e83(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_9f43a(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_9f43a(this as *mut Operator1<u8>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_859a4(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_MachineRepresentation(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_MachineRepresentation(
+            this as *mut Operator1<u8>,
             IrOpcode::kPhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             /* name */ c"Phi".as_ptr(),
             1,
             0,
@@ -6837,24 +6832,19 @@ pub static CommonOperatorGlobalCache_PhiOperator_9_2_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_PhiOperator<9, 2>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_83e0d(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_83e0d(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_7c438(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_7c438(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d31dd(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d31dd(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_0513e(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_0513e(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -6865,15 +6855,15 @@ pub static CommonOperatorGlobalCache_PhiOperator_9_2_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_PhiOperator<9, 2> {
     #[inline]
     pub unsafe fn compiler_dtor_c39fc(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_9f43a(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_9f43a(this as *mut Operator1<u8>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_1ac92(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_MachineRepresentation(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_MachineRepresentation(
+            this as *mut Operator1<u8>,
             IrOpcode::kPhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             /* name */ c"Phi".as_ptr(),
             2,
             0,
@@ -6900,24 +6890,19 @@ pub static CommonOperatorGlobalCache_PhiOperator_9_3_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_PhiOperator<9, 3>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_83e0d(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_83e0d(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_7c438(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_7c438(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d31dd(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d31dd(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_0513e(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_0513e(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -6928,15 +6913,15 @@ pub static CommonOperatorGlobalCache_PhiOperator_9_3_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_PhiOperator<9, 3> {
     #[inline]
     pub unsafe fn compiler_dtor_41d0e(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_9f43a(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_9f43a(this as *mut Operator1<u8>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_180ca(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_MachineRepresentation(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_MachineRepresentation(
+            this as *mut Operator1<u8>,
             IrOpcode::kPhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             /* name */ c"Phi".as_ptr(),
             3,
             0,
@@ -6963,24 +6948,19 @@ pub static CommonOperatorGlobalCache_PhiOperator_9_4_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_PhiOperator<9, 4>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_83e0d(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_83e0d(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_7c438(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_7c438(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d31dd(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d31dd(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_0513e(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_0513e(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -6991,15 +6971,15 @@ pub static CommonOperatorGlobalCache_PhiOperator_9_4_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_PhiOperator<9, 4> {
     #[inline]
     pub unsafe fn compiler_dtor_75301(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_9f43a(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_9f43a(this as *mut Operator1<u8>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_511cc(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_MachineRepresentation(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_MachineRepresentation(
+            this as *mut Operator1<u8>,
             IrOpcode::kPhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             /* name */ c"Phi".as_ptr(),
             4,
             0,
@@ -7026,24 +7006,19 @@ pub static CommonOperatorGlobalCache_PhiOperator_9_5_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_PhiOperator<9, 5>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_83e0d(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_83e0d(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_7c438(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_7c438(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d31dd(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d31dd(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_0513e(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_0513e(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -7054,15 +7029,15 @@ pub static CommonOperatorGlobalCache_PhiOperator_9_5_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_PhiOperator<9, 5> {
     #[inline]
     pub unsafe fn compiler_dtor_fb040(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_9f43a(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_9f43a(this as *mut Operator1<u8>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_48f31(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_MachineRepresentation(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_MachineRepresentation(
+            this as *mut Operator1<u8>,
             IrOpcode::kPhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             /* name */ c"Phi".as_ptr(),
             5,
             0,
@@ -7089,24 +7064,19 @@ pub static CommonOperatorGlobalCache_PhiOperator_9_6_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_PhiOperator<9, 6>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_83e0d(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_83e0d(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_7c438(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_7c438(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d31dd(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d31dd(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_0513e(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_0513e(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -7117,15 +7087,15 @@ pub static CommonOperatorGlobalCache_PhiOperator_9_6_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_PhiOperator<9, 6> {
     #[inline]
     pub unsafe fn compiler_dtor_6865f(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_9f43a(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_9f43a(this as *mut Operator1<u8>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_9b517(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_MachineRepresentation(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_MachineRepresentation(
+            this as *mut Operator1<u8>,
             IrOpcode::kPhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             /* name */ c"Phi".as_ptr(),
             6,
             0,
@@ -7152,24 +7122,19 @@ pub static CommonOperatorGlobalCache_PhiOperator_4_2_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_PhiOperator<4, 2>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_83e0d(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_83e0d(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_7c438(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_7c438(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d31dd(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d31dd(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_0513e(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_0513e(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -7180,15 +7145,15 @@ pub static CommonOperatorGlobalCache_PhiOperator_4_2_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_PhiOperator<4, 2> {
     #[inline]
     pub unsafe fn compiler_dtor_32adf(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_9f43a(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_9f43a(this as *mut Operator1<u8>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_e2a98(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_MachineRepresentation(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_MachineRepresentation(
+            this as *mut Operator1<u8>,
             IrOpcode::kPhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             /* name */ c"Phi".as_ptr(),
             2,
             0,
@@ -7254,7 +7219,7 @@ impl CommonOperatorGlobalCache_InductionVariablePhiOperator<4> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kInductionVariablePhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             /* name */ c"InductionVariablePhi".as_ptr(),
             4,
             0,
@@ -7297,7 +7262,7 @@ impl CommonOperatorGlobalCache_InductionVariablePhiOperator<5> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kInductionVariablePhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             /* name */ c"InductionVariablePhi".as_ptr(),
             5,
             0,
@@ -7340,7 +7305,7 @@ impl CommonOperatorGlobalCache_InductionVariablePhiOperator<6> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kInductionVariablePhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             /* name */ c"InductionVariablePhi".as_ptr(),
             6,
             0,
@@ -7383,7 +7348,7 @@ impl CommonOperatorGlobalCache_InductionVariablePhiOperator<7> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kInductionVariablePhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             /* name */ c"InductionVariablePhi".as_ptr(),
             7,
             0,
@@ -7400,7 +7365,7 @@ impl CommonOperatorGlobalCache_InductionVariablePhiOperator<7> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CommonOperatorGlobalCache_ParameterOperator<const kIndex: i32> {
-    pub base: Operator1_ParameterInfo,
+    pub base: Operator1<ParameterInfo>,
 }
 
 #[repr(C)]
@@ -7428,21 +7393,24 @@ pub static CommonOperatorGlobalCache_ParameterOperator_0_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_ParameterOperator<0>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_ParameterInfo::compiler_Equals_Operator_ptr_const_78065(p0 as *const Operator1_ParameterInfo, p1)
+            <Operator1<ParameterInfo>>::compiler_Equals_Operator_ptr_const_78065(
+                p0 as *const Operator1<ParameterInfo>,
+                p1,
+            )
         },
         HashCode: |p0| unsafe {
-            Operator1_ParameterInfo::compiler_HashCode_const_647d6(p0 as *const Operator1_ParameterInfo)
+            <Operator1<ParameterInfo>>::compiler_HashCode_const_647d6(p0 as *const Operator1<ParameterInfo>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_ParameterInfo::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_06d5b(
-                p0 as *const Operator1_ParameterInfo,
+            <Operator1<ParameterInfo>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_06d5b(
+                p0 as *const Operator1<ParameterInfo>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_ParameterInfo::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_595ac(
-                p0 as *const Operator1_ParameterInfo,
+            <Operator1<ParameterInfo>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_595ac(
+                p0 as *const Operator1<ParameterInfo>,
                 p1,
                 p2,
             )
@@ -7453,16 +7421,16 @@ pub static CommonOperatorGlobalCache_ParameterOperator_0_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_ParameterOperator<0> {
     #[inline]
     pub unsafe fn compiler_dtor_7bd27(this: *mut Self) {
-        Operator1_ParameterInfo::compiler_dtor_05981(this as *mut Operator1_ParameterInfo);
+        <Operator1<ParameterInfo>>::compiler_dtor_05981(this as *mut Operator1<ParameterInfo>);
     }
 
     /// parameter and name
     #[inline]
     pub unsafe fn compiler_ctor_5a3cf(this: *mut Self) {
-        Operator1_ParameterInfo::ctor_ParameterInfo(
-            this as *mut Operator1_ParameterInfo,
+        <Operator1<ParameterInfo>>::ctor_ParameterInfo(
+            this as *mut Operator1<ParameterInfo>,
             IrOpcode::kParameter as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             /* name */ c"Parameter".as_ptr(),
             1,
             0,
@@ -7489,21 +7457,24 @@ pub static CommonOperatorGlobalCache_ParameterOperator_1_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_ParameterOperator<1>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_ParameterInfo::compiler_Equals_Operator_ptr_const_78065(p0 as *const Operator1_ParameterInfo, p1)
+            <Operator1<ParameterInfo>>::compiler_Equals_Operator_ptr_const_78065(
+                p0 as *const Operator1<ParameterInfo>,
+                p1,
+            )
         },
         HashCode: |p0| unsafe {
-            Operator1_ParameterInfo::compiler_HashCode_const_647d6(p0 as *const Operator1_ParameterInfo)
+            <Operator1<ParameterInfo>>::compiler_HashCode_const_647d6(p0 as *const Operator1<ParameterInfo>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_ParameterInfo::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_06d5b(
-                p0 as *const Operator1_ParameterInfo,
+            <Operator1<ParameterInfo>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_06d5b(
+                p0 as *const Operator1<ParameterInfo>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_ParameterInfo::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_595ac(
-                p0 as *const Operator1_ParameterInfo,
+            <Operator1<ParameterInfo>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_595ac(
+                p0 as *const Operator1<ParameterInfo>,
                 p1,
                 p2,
             )
@@ -7514,15 +7485,15 @@ pub static CommonOperatorGlobalCache_ParameterOperator_1_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_ParameterOperator<1> {
     #[inline]
     pub unsafe fn compiler_dtor_7c79e(this: *mut Self) {
-        Operator1_ParameterInfo::compiler_dtor_05981(this as *mut Operator1_ParameterInfo);
+        <Operator1<ParameterInfo>>::compiler_dtor_05981(this as *mut Operator1<ParameterInfo>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_5f3f5(this: *mut Self) {
-        Operator1_ParameterInfo::ctor_ParameterInfo(
-            this as *mut Operator1_ParameterInfo,
+        <Operator1<ParameterInfo>>::ctor_ParameterInfo(
+            this as *mut Operator1<ParameterInfo>,
             IrOpcode::kParameter as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             /* name */ c"Parameter".as_ptr(),
             1,
             0,
@@ -7549,21 +7520,24 @@ pub static CommonOperatorGlobalCache_ParameterOperator_2_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_ParameterOperator<2>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_ParameterInfo::compiler_Equals_Operator_ptr_const_78065(p0 as *const Operator1_ParameterInfo, p1)
+            <Operator1<ParameterInfo>>::compiler_Equals_Operator_ptr_const_78065(
+                p0 as *const Operator1<ParameterInfo>,
+                p1,
+            )
         },
         HashCode: |p0| unsafe {
-            Operator1_ParameterInfo::compiler_HashCode_const_647d6(p0 as *const Operator1_ParameterInfo)
+            <Operator1<ParameterInfo>>::compiler_HashCode_const_647d6(p0 as *const Operator1<ParameterInfo>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_ParameterInfo::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_06d5b(
-                p0 as *const Operator1_ParameterInfo,
+            <Operator1<ParameterInfo>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_06d5b(
+                p0 as *const Operator1<ParameterInfo>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_ParameterInfo::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_595ac(
-                p0 as *const Operator1_ParameterInfo,
+            <Operator1<ParameterInfo>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_595ac(
+                p0 as *const Operator1<ParameterInfo>,
                 p1,
                 p2,
             )
@@ -7574,15 +7548,15 @@ pub static CommonOperatorGlobalCache_ParameterOperator_2_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_ParameterOperator<2> {
     #[inline]
     pub unsafe fn compiler_dtor_56b03(this: *mut Self) {
-        Operator1_ParameterInfo::compiler_dtor_05981(this as *mut Operator1_ParameterInfo);
+        <Operator1<ParameterInfo>>::compiler_dtor_05981(this as *mut Operator1<ParameterInfo>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_c3a8c(this: *mut Self) {
-        Operator1_ParameterInfo::ctor_ParameterInfo(
-            this as *mut Operator1_ParameterInfo,
+        <Operator1<ParameterInfo>>::ctor_ParameterInfo(
+            this as *mut Operator1<ParameterInfo>,
             IrOpcode::kParameter as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             /* name */ c"Parameter".as_ptr(),
             1,
             0,
@@ -7609,21 +7583,24 @@ pub static CommonOperatorGlobalCache_ParameterOperator_3_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_ParameterOperator<3>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_ParameterInfo::compiler_Equals_Operator_ptr_const_78065(p0 as *const Operator1_ParameterInfo, p1)
+            <Operator1<ParameterInfo>>::compiler_Equals_Operator_ptr_const_78065(
+                p0 as *const Operator1<ParameterInfo>,
+                p1,
+            )
         },
         HashCode: |p0| unsafe {
-            Operator1_ParameterInfo::compiler_HashCode_const_647d6(p0 as *const Operator1_ParameterInfo)
+            <Operator1<ParameterInfo>>::compiler_HashCode_const_647d6(p0 as *const Operator1<ParameterInfo>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_ParameterInfo::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_06d5b(
-                p0 as *const Operator1_ParameterInfo,
+            <Operator1<ParameterInfo>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_06d5b(
+                p0 as *const Operator1<ParameterInfo>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_ParameterInfo::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_595ac(
-                p0 as *const Operator1_ParameterInfo,
+            <Operator1<ParameterInfo>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_595ac(
+                p0 as *const Operator1<ParameterInfo>,
                 p1,
                 p2,
             )
@@ -7634,15 +7611,15 @@ pub static CommonOperatorGlobalCache_ParameterOperator_3_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_ParameterOperator<3> {
     #[inline]
     pub unsafe fn compiler_dtor_15d4c(this: *mut Self) {
-        Operator1_ParameterInfo::compiler_dtor_05981(this as *mut Operator1_ParameterInfo);
+        <Operator1<ParameterInfo>>::compiler_dtor_05981(this as *mut Operator1<ParameterInfo>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_37557(this: *mut Self) {
-        Operator1_ParameterInfo::ctor_ParameterInfo(
-            this as *mut Operator1_ParameterInfo,
+        <Operator1<ParameterInfo>>::ctor_ParameterInfo(
+            this as *mut Operator1<ParameterInfo>,
             IrOpcode::kParameter as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             /* name */ c"Parameter".as_ptr(),
             1,
             0,
@@ -7669,21 +7646,24 @@ pub static CommonOperatorGlobalCache_ParameterOperator_4_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_ParameterOperator<4>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_ParameterInfo::compiler_Equals_Operator_ptr_const_78065(p0 as *const Operator1_ParameterInfo, p1)
+            <Operator1<ParameterInfo>>::compiler_Equals_Operator_ptr_const_78065(
+                p0 as *const Operator1<ParameterInfo>,
+                p1,
+            )
         },
         HashCode: |p0| unsafe {
-            Operator1_ParameterInfo::compiler_HashCode_const_647d6(p0 as *const Operator1_ParameterInfo)
+            <Operator1<ParameterInfo>>::compiler_HashCode_const_647d6(p0 as *const Operator1<ParameterInfo>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_ParameterInfo::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_06d5b(
-                p0 as *const Operator1_ParameterInfo,
+            <Operator1<ParameterInfo>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_06d5b(
+                p0 as *const Operator1<ParameterInfo>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_ParameterInfo::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_595ac(
-                p0 as *const Operator1_ParameterInfo,
+            <Operator1<ParameterInfo>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_595ac(
+                p0 as *const Operator1<ParameterInfo>,
                 p1,
                 p2,
             )
@@ -7694,15 +7674,15 @@ pub static CommonOperatorGlobalCache_ParameterOperator_4_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_ParameterOperator<4> {
     #[inline]
     pub unsafe fn compiler_dtor_9f297(this: *mut Self) {
-        Operator1_ParameterInfo::compiler_dtor_05981(this as *mut Operator1_ParameterInfo);
+        <Operator1<ParameterInfo>>::compiler_dtor_05981(this as *mut Operator1<ParameterInfo>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_6d272(this: *mut Self) {
-        Operator1_ParameterInfo::ctor_ParameterInfo(
-            this as *mut Operator1_ParameterInfo,
+        <Operator1<ParameterInfo>>::ctor_ParameterInfo(
+            this as *mut Operator1<ParameterInfo>,
             IrOpcode::kParameter as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             /* name */ c"Parameter".as_ptr(),
             1,
             0,
@@ -7729,21 +7709,24 @@ pub static CommonOperatorGlobalCache_ParameterOperator_5_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_ParameterOperator<5>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_ParameterInfo::compiler_Equals_Operator_ptr_const_78065(p0 as *const Operator1_ParameterInfo, p1)
+            <Operator1<ParameterInfo>>::compiler_Equals_Operator_ptr_const_78065(
+                p0 as *const Operator1<ParameterInfo>,
+                p1,
+            )
         },
         HashCode: |p0| unsafe {
-            Operator1_ParameterInfo::compiler_HashCode_const_647d6(p0 as *const Operator1_ParameterInfo)
+            <Operator1<ParameterInfo>>::compiler_HashCode_const_647d6(p0 as *const Operator1<ParameterInfo>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_ParameterInfo::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_06d5b(
-                p0 as *const Operator1_ParameterInfo,
+            <Operator1<ParameterInfo>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_06d5b(
+                p0 as *const Operator1<ParameterInfo>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_ParameterInfo::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_595ac(
-                p0 as *const Operator1_ParameterInfo,
+            <Operator1<ParameterInfo>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_595ac(
+                p0 as *const Operator1<ParameterInfo>,
                 p1,
                 p2,
             )
@@ -7754,15 +7737,15 @@ pub static CommonOperatorGlobalCache_ParameterOperator_5_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_ParameterOperator<5> {
     #[inline]
     pub unsafe fn compiler_dtor_04980(this: *mut Self) {
-        Operator1_ParameterInfo::compiler_dtor_05981(this as *mut Operator1_ParameterInfo);
+        <Operator1<ParameterInfo>>::compiler_dtor_05981(this as *mut Operator1<ParameterInfo>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_ad689(this: *mut Self) {
-        Operator1_ParameterInfo::ctor_ParameterInfo(
-            this as *mut Operator1_ParameterInfo,
+        <Operator1<ParameterInfo>>::ctor_ParameterInfo(
+            this as *mut Operator1<ParameterInfo>,
             IrOpcode::kParameter as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             /* name */ c"Parameter".as_ptr(),
             1,
             0,
@@ -7789,21 +7772,24 @@ pub static CommonOperatorGlobalCache_ParameterOperator_6_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_ParameterOperator<6>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_ParameterInfo::compiler_Equals_Operator_ptr_const_78065(p0 as *const Operator1_ParameterInfo, p1)
+            <Operator1<ParameterInfo>>::compiler_Equals_Operator_ptr_const_78065(
+                p0 as *const Operator1<ParameterInfo>,
+                p1,
+            )
         },
         HashCode: |p0| unsafe {
-            Operator1_ParameterInfo::compiler_HashCode_const_647d6(p0 as *const Operator1_ParameterInfo)
+            <Operator1<ParameterInfo>>::compiler_HashCode_const_647d6(p0 as *const Operator1<ParameterInfo>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_ParameterInfo::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_06d5b(
-                p0 as *const Operator1_ParameterInfo,
+            <Operator1<ParameterInfo>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_06d5b(
+                p0 as *const Operator1<ParameterInfo>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_ParameterInfo::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_595ac(
-                p0 as *const Operator1_ParameterInfo,
+            <Operator1<ParameterInfo>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_595ac(
+                p0 as *const Operator1<ParameterInfo>,
                 p1,
                 p2,
             )
@@ -7814,15 +7800,15 @@ pub static CommonOperatorGlobalCache_ParameterOperator_6_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_ParameterOperator<6> {
     #[inline]
     pub unsafe fn compiler_dtor_5f039(this: *mut Self) {
-        Operator1_ParameterInfo::compiler_dtor_05981(this as *mut Operator1_ParameterInfo);
+        <Operator1<ParameterInfo>>::compiler_dtor_05981(this as *mut Operator1<ParameterInfo>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_79479(this: *mut Self) {
-        Operator1_ParameterInfo::ctor_ParameterInfo(
-            this as *mut Operator1_ParameterInfo,
+        <Operator1<ParameterInfo>>::ctor_ParameterInfo(
+            this as *mut Operator1<ParameterInfo>,
             IrOpcode::kParameter as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             /* name */ c"Parameter".as_ptr(),
             1,
             0,
@@ -7840,7 +7826,7 @@ impl CommonOperatorGlobalCache_ParameterOperator<6> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CommonOperatorGlobalCache_ProjectionOperator<const kIndex: usize> {
-    pub base: Operator1_usize,
+    pub base: Operator1<usize>,
 }
 
 #[repr(C)]
@@ -7868,19 +7854,19 @@ pub static CommonOperatorGlobalCache_ProjectionOperator_0_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_ProjectionOperator<0>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_usize::compiler_Equals_Operator_ptr_const_e1ecd(p0 as *const Operator1_usize, p1)
+            <Operator1<usize>>::compiler_Equals_Operator_ptr_const_e1ecd(p0 as *const Operator1<usize>, p1)
         },
-        HashCode: |p0| unsafe { Operator1_usize::compiler_HashCode_const_3b9dd(p0 as *const Operator1_usize) },
+        HashCode: |p0| unsafe { <Operator1<usize>>::compiler_HashCode_const_3b9dd(p0 as *const Operator1<usize>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_usize::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_2e270(
-                p0 as *const Operator1_usize,
+            <Operator1<usize>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_2e270(
+                p0 as *const Operator1<usize>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_usize::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_e5168(
-                p0 as *const Operator1_usize,
+            <Operator1<usize>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_e5168(
+                p0 as *const Operator1<usize>,
                 p1,
                 p2,
             )
@@ -7891,16 +7877,16 @@ pub static CommonOperatorGlobalCache_ProjectionOperator_0_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_ProjectionOperator<0> {
     #[inline]
     pub unsafe fn compiler_dtor_3d370(this: *mut Self) {
-        Operator1_usize::compiler_dtor_4cc6d(this as *mut Operator1_usize);
+        <Operator1<usize>>::compiler_dtor_4cc6d(this as *mut Operator1<usize>);
     }
 
     /// parameter
     #[inline]
     pub unsafe fn compiler_ctor_46172(this: *mut Self) {
-        Operator1_usize::ctor_usize(
-            this as *mut Operator1_usize,
+        <Operator1<usize>>::ctor_usize(
+            this as *mut Operator1<usize>,
             /* opcode */ IrOpcode::kProjection as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* flags */ Operator::kPure),
             /* name */ c"Projection".as_ptr(),
             1,
             0,
@@ -7927,19 +7913,19 @@ pub static CommonOperatorGlobalCache_ProjectionOperator_1_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_ProjectionOperator<1>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_usize::compiler_Equals_Operator_ptr_const_e1ecd(p0 as *const Operator1_usize, p1)
+            <Operator1<usize>>::compiler_Equals_Operator_ptr_const_e1ecd(p0 as *const Operator1<usize>, p1)
         },
-        HashCode: |p0| unsafe { Operator1_usize::compiler_HashCode_const_3b9dd(p0 as *const Operator1_usize) },
+        HashCode: |p0| unsafe { <Operator1<usize>>::compiler_HashCode_const_3b9dd(p0 as *const Operator1<usize>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_usize::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_2e270(
-                p0 as *const Operator1_usize,
+            <Operator1<usize>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_2e270(
+                p0 as *const Operator1<usize>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_usize::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_e5168(
-                p0 as *const Operator1_usize,
+            <Operator1<usize>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_e5168(
+                p0 as *const Operator1<usize>,
                 p1,
                 p2,
             )
@@ -7950,15 +7936,15 @@ pub static CommonOperatorGlobalCache_ProjectionOperator_1_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_ProjectionOperator<1> {
     #[inline]
     pub unsafe fn compiler_dtor_fb1c7(this: *mut Self) {
-        Operator1_usize::compiler_dtor_4cc6d(this as *mut Operator1_usize);
+        <Operator1<usize>>::compiler_dtor_4cc6d(this as *mut Operator1<usize>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_b67c8(this: *mut Self) {
-        Operator1_usize::ctor_usize(
-            this as *mut Operator1_usize,
+        <Operator1<usize>>::ctor_usize(
+            this as *mut Operator1<usize>,
             /* opcode */ IrOpcode::kProjection as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* flags */ Operator::kPure),
             /* name */ c"Projection".as_ptr(),
             1,
             0,
@@ -7976,7 +7962,7 @@ impl CommonOperatorGlobalCache_ProjectionOperator<1> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CommonOperatorGlobalCache_StateValuesOperator<const kInputCount: i32> {
-    pub base: Operator1_SparseInputMask,
+    pub base: Operator1<SparseInputMask>,
 }
 
 #[repr(C)]
@@ -8010,24 +7996,24 @@ pub static CommonOperatorGlobalCache_StateValuesOperator_0_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_StateValuesOperator<0>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_SparseInputMask::compiler_Equals_Operator_ptr_const_543d9(
-                p0 as *const Operator1_SparseInputMask,
+            <Operator1<SparseInputMask>>::compiler_Equals_Operator_ptr_const_543d9(
+                p0 as *const Operator1<SparseInputMask>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_SparseInputMask::compiler_HashCode_const_7661e(p0 as *const Operator1_SparseInputMask)
+            <Operator1<SparseInputMask>>::compiler_HashCode_const_7661e(p0 as *const Operator1<SparseInputMask>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25a4c(
-                p0 as *const Operator1_SparseInputMask,
+            <Operator1<SparseInputMask>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25a4c(
+                p0 as *const Operator1<SparseInputMask>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_2df0e(
-                p0 as *const Operator1_SparseInputMask,
+            <Operator1<SparseInputMask>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_2df0e(
+                p0 as *const Operator1<SparseInputMask>,
                 p1,
                 p2,
             )
@@ -8038,16 +8024,16 @@ pub static CommonOperatorGlobalCache_StateValuesOperator_0_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_StateValuesOperator<0> {
     #[inline]
     pub unsafe fn compiler_dtor_036a3(this: *mut Self) {
-        Operator1_SparseInputMask::compiler_dtor_d749f(this as *mut Operator1_SparseInputMask);
+        <Operator1<SparseInputMask>>::compiler_dtor_d749f(this as *mut Operator1<SparseInputMask>);
     }
 
     /// parameter
     #[inline]
     pub unsafe fn compiler_ctor_6a1db(this: *mut Self) {
-        Operator1_SparseInputMask::ctor_SparseInputMask(
-            this as *mut Operator1_SparseInputMask,
+        <Operator1<SparseInputMask>>::ctor_SparseInputMask(
+            this as *mut Operator1<SparseInputMask>,
             /* opcode */ IrOpcode::kStateValues as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* flags */ Operator::kPure),
             /* name */ c"StateValues".as_ptr(),
             0,
             0,
@@ -8077,24 +8063,24 @@ pub static CommonOperatorGlobalCache_StateValuesOperator_10_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_SparseInputMask::compiler_Equals_Operator_ptr_const_543d9(
-                p0 as *const Operator1_SparseInputMask,
+            <Operator1<SparseInputMask>>::compiler_Equals_Operator_ptr_const_543d9(
+                p0 as *const Operator1<SparseInputMask>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_SparseInputMask::compiler_HashCode_const_7661e(p0 as *const Operator1_SparseInputMask)
+            <Operator1<SparseInputMask>>::compiler_HashCode_const_7661e(p0 as *const Operator1<SparseInputMask>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25a4c(
-                p0 as *const Operator1_SparseInputMask,
+            <Operator1<SparseInputMask>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25a4c(
+                p0 as *const Operator1<SparseInputMask>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_2df0e(
-                p0 as *const Operator1_SparseInputMask,
+            <Operator1<SparseInputMask>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_2df0e(
+                p0 as *const Operator1<SparseInputMask>,
                 p1,
                 p2,
             )
@@ -8105,15 +8091,15 @@ pub static CommonOperatorGlobalCache_StateValuesOperator_10_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_StateValuesOperator<10> {
     #[inline]
     pub unsafe fn compiler_dtor_bdb42(this: *mut Self) {
-        Operator1_SparseInputMask::compiler_dtor_d749f(this as *mut Operator1_SparseInputMask);
+        <Operator1<SparseInputMask>>::compiler_dtor_d749f(this as *mut Operator1<SparseInputMask>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_c53ad(this: *mut Self) {
-        Operator1_SparseInputMask::ctor_SparseInputMask(
-            this as *mut Operator1_SparseInputMask,
+        <Operator1<SparseInputMask>>::ctor_SparseInputMask(
+            this as *mut Operator1<SparseInputMask>,
             /* opcode */ IrOpcode::kStateValues as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* flags */ Operator::kPure),
             /* name */ c"StateValues".as_ptr(),
             10,
             0,
@@ -8143,24 +8129,24 @@ pub static CommonOperatorGlobalCache_StateValuesOperator_11_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_SparseInputMask::compiler_Equals_Operator_ptr_const_543d9(
-                p0 as *const Operator1_SparseInputMask,
+            <Operator1<SparseInputMask>>::compiler_Equals_Operator_ptr_const_543d9(
+                p0 as *const Operator1<SparseInputMask>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_SparseInputMask::compiler_HashCode_const_7661e(p0 as *const Operator1_SparseInputMask)
+            <Operator1<SparseInputMask>>::compiler_HashCode_const_7661e(p0 as *const Operator1<SparseInputMask>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25a4c(
-                p0 as *const Operator1_SparseInputMask,
+            <Operator1<SparseInputMask>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25a4c(
+                p0 as *const Operator1<SparseInputMask>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_2df0e(
-                p0 as *const Operator1_SparseInputMask,
+            <Operator1<SparseInputMask>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_2df0e(
+                p0 as *const Operator1<SparseInputMask>,
                 p1,
                 p2,
             )
@@ -8171,15 +8157,15 @@ pub static CommonOperatorGlobalCache_StateValuesOperator_11_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_StateValuesOperator<11> {
     #[inline]
     pub unsafe fn compiler_dtor_7ce44(this: *mut Self) {
-        Operator1_SparseInputMask::compiler_dtor_d749f(this as *mut Operator1_SparseInputMask);
+        <Operator1<SparseInputMask>>::compiler_dtor_d749f(this as *mut Operator1<SparseInputMask>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_f61c0(this: *mut Self) {
-        Operator1_SparseInputMask::ctor_SparseInputMask(
-            this as *mut Operator1_SparseInputMask,
+        <Operator1<SparseInputMask>>::ctor_SparseInputMask(
+            this as *mut Operator1<SparseInputMask>,
             /* opcode */ IrOpcode::kStateValues as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* flags */ Operator::kPure),
             /* name */ c"StateValues".as_ptr(),
             11,
             0,
@@ -8209,24 +8195,24 @@ pub static CommonOperatorGlobalCache_StateValuesOperator_12_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_SparseInputMask::compiler_Equals_Operator_ptr_const_543d9(
-                p0 as *const Operator1_SparseInputMask,
+            <Operator1<SparseInputMask>>::compiler_Equals_Operator_ptr_const_543d9(
+                p0 as *const Operator1<SparseInputMask>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_SparseInputMask::compiler_HashCode_const_7661e(p0 as *const Operator1_SparseInputMask)
+            <Operator1<SparseInputMask>>::compiler_HashCode_const_7661e(p0 as *const Operator1<SparseInputMask>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25a4c(
-                p0 as *const Operator1_SparseInputMask,
+            <Operator1<SparseInputMask>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25a4c(
+                p0 as *const Operator1<SparseInputMask>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_2df0e(
-                p0 as *const Operator1_SparseInputMask,
+            <Operator1<SparseInputMask>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_2df0e(
+                p0 as *const Operator1<SparseInputMask>,
                 p1,
                 p2,
             )
@@ -8237,15 +8223,15 @@ pub static CommonOperatorGlobalCache_StateValuesOperator_12_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_StateValuesOperator<12> {
     #[inline]
     pub unsafe fn compiler_dtor_bd96f(this: *mut Self) {
-        Operator1_SparseInputMask::compiler_dtor_d749f(this as *mut Operator1_SparseInputMask);
+        <Operator1<SparseInputMask>>::compiler_dtor_d749f(this as *mut Operator1<SparseInputMask>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_75b93(this: *mut Self) {
-        Operator1_SparseInputMask::ctor_SparseInputMask(
-            this as *mut Operator1_SparseInputMask,
+        <Operator1<SparseInputMask>>::ctor_SparseInputMask(
+            this as *mut Operator1<SparseInputMask>,
             /* opcode */ IrOpcode::kStateValues as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* flags */ Operator::kPure),
             /* name */ c"StateValues".as_ptr(),
             12,
             0,
@@ -8275,24 +8261,24 @@ pub static CommonOperatorGlobalCache_StateValuesOperator_13_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_SparseInputMask::compiler_Equals_Operator_ptr_const_543d9(
-                p0 as *const Operator1_SparseInputMask,
+            <Operator1<SparseInputMask>>::compiler_Equals_Operator_ptr_const_543d9(
+                p0 as *const Operator1<SparseInputMask>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_SparseInputMask::compiler_HashCode_const_7661e(p0 as *const Operator1_SparseInputMask)
+            <Operator1<SparseInputMask>>::compiler_HashCode_const_7661e(p0 as *const Operator1<SparseInputMask>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25a4c(
-                p0 as *const Operator1_SparseInputMask,
+            <Operator1<SparseInputMask>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25a4c(
+                p0 as *const Operator1<SparseInputMask>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_2df0e(
-                p0 as *const Operator1_SparseInputMask,
+            <Operator1<SparseInputMask>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_2df0e(
+                p0 as *const Operator1<SparseInputMask>,
                 p1,
                 p2,
             )
@@ -8303,15 +8289,15 @@ pub static CommonOperatorGlobalCache_StateValuesOperator_13_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_StateValuesOperator<13> {
     #[inline]
     pub unsafe fn compiler_dtor_d2e78(this: *mut Self) {
-        Operator1_SparseInputMask::compiler_dtor_d749f(this as *mut Operator1_SparseInputMask);
+        <Operator1<SparseInputMask>>::compiler_dtor_d749f(this as *mut Operator1<SparseInputMask>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_f11c8(this: *mut Self) {
-        Operator1_SparseInputMask::ctor_SparseInputMask(
-            this as *mut Operator1_SparseInputMask,
+        <Operator1<SparseInputMask>>::ctor_SparseInputMask(
+            this as *mut Operator1<SparseInputMask>,
             /* opcode */ IrOpcode::kStateValues as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* flags */ Operator::kPure),
             /* name */ c"StateValues".as_ptr(),
             13,
             0,
@@ -8341,24 +8327,24 @@ pub static CommonOperatorGlobalCache_StateValuesOperator_14_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_SparseInputMask::compiler_Equals_Operator_ptr_const_543d9(
-                p0 as *const Operator1_SparseInputMask,
+            <Operator1<SparseInputMask>>::compiler_Equals_Operator_ptr_const_543d9(
+                p0 as *const Operator1<SparseInputMask>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_SparseInputMask::compiler_HashCode_const_7661e(p0 as *const Operator1_SparseInputMask)
+            <Operator1<SparseInputMask>>::compiler_HashCode_const_7661e(p0 as *const Operator1<SparseInputMask>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25a4c(
-                p0 as *const Operator1_SparseInputMask,
+            <Operator1<SparseInputMask>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25a4c(
+                p0 as *const Operator1<SparseInputMask>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_2df0e(
-                p0 as *const Operator1_SparseInputMask,
+            <Operator1<SparseInputMask>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_2df0e(
+                p0 as *const Operator1<SparseInputMask>,
                 p1,
                 p2,
             )
@@ -8369,15 +8355,15 @@ pub static CommonOperatorGlobalCache_StateValuesOperator_14_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_StateValuesOperator<14> {
     #[inline]
     pub unsafe fn compiler_dtor_06686(this: *mut Self) {
-        Operator1_SparseInputMask::compiler_dtor_d749f(this as *mut Operator1_SparseInputMask);
+        <Operator1<SparseInputMask>>::compiler_dtor_d749f(this as *mut Operator1<SparseInputMask>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_55b38(this: *mut Self) {
-        Operator1_SparseInputMask::ctor_SparseInputMask(
-            this as *mut Operator1_SparseInputMask,
+        <Operator1<SparseInputMask>>::ctor_SparseInputMask(
+            this as *mut Operator1<SparseInputMask>,
             /* opcode */ IrOpcode::kStateValues as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* flags */ Operator::kPure),
             /* name */ c"StateValues".as_ptr(),
             14,
             0,
@@ -8404,24 +8390,24 @@ pub static CommonOperatorGlobalCache_StateValuesOperator_1_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_StateValuesOperator<1>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_SparseInputMask::compiler_Equals_Operator_ptr_const_543d9(
-                p0 as *const Operator1_SparseInputMask,
+            <Operator1<SparseInputMask>>::compiler_Equals_Operator_ptr_const_543d9(
+                p0 as *const Operator1<SparseInputMask>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_SparseInputMask::compiler_HashCode_const_7661e(p0 as *const Operator1_SparseInputMask)
+            <Operator1<SparseInputMask>>::compiler_HashCode_const_7661e(p0 as *const Operator1<SparseInputMask>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25a4c(
-                p0 as *const Operator1_SparseInputMask,
+            <Operator1<SparseInputMask>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25a4c(
+                p0 as *const Operator1<SparseInputMask>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_2df0e(
-                p0 as *const Operator1_SparseInputMask,
+            <Operator1<SparseInputMask>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_2df0e(
+                p0 as *const Operator1<SparseInputMask>,
                 p1,
                 p2,
             )
@@ -8432,15 +8418,15 @@ pub static CommonOperatorGlobalCache_StateValuesOperator_1_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_StateValuesOperator<1> {
     #[inline]
     pub unsafe fn compiler_dtor_fb629(this: *mut Self) {
-        Operator1_SparseInputMask::compiler_dtor_d749f(this as *mut Operator1_SparseInputMask);
+        <Operator1<SparseInputMask>>::compiler_dtor_d749f(this as *mut Operator1<SparseInputMask>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_4b57d(this: *mut Self) {
-        Operator1_SparseInputMask::ctor_SparseInputMask(
-            this as *mut Operator1_SparseInputMask,
+        <Operator1<SparseInputMask>>::ctor_SparseInputMask(
+            this as *mut Operator1<SparseInputMask>,
             /* opcode */ IrOpcode::kStateValues as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* flags */ Operator::kPure),
             /* name */ c"StateValues".as_ptr(),
             1,
             0,
@@ -8467,24 +8453,24 @@ pub static CommonOperatorGlobalCache_StateValuesOperator_2_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_StateValuesOperator<2>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_SparseInputMask::compiler_Equals_Operator_ptr_const_543d9(
-                p0 as *const Operator1_SparseInputMask,
+            <Operator1<SparseInputMask>>::compiler_Equals_Operator_ptr_const_543d9(
+                p0 as *const Operator1<SparseInputMask>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_SparseInputMask::compiler_HashCode_const_7661e(p0 as *const Operator1_SparseInputMask)
+            <Operator1<SparseInputMask>>::compiler_HashCode_const_7661e(p0 as *const Operator1<SparseInputMask>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25a4c(
-                p0 as *const Operator1_SparseInputMask,
+            <Operator1<SparseInputMask>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25a4c(
+                p0 as *const Operator1<SparseInputMask>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_2df0e(
-                p0 as *const Operator1_SparseInputMask,
+            <Operator1<SparseInputMask>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_2df0e(
+                p0 as *const Operator1<SparseInputMask>,
                 p1,
                 p2,
             )
@@ -8495,15 +8481,15 @@ pub static CommonOperatorGlobalCache_StateValuesOperator_2_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_StateValuesOperator<2> {
     #[inline]
     pub unsafe fn compiler_dtor_8dd84(this: *mut Self) {
-        Operator1_SparseInputMask::compiler_dtor_d749f(this as *mut Operator1_SparseInputMask);
+        <Operator1<SparseInputMask>>::compiler_dtor_d749f(this as *mut Operator1<SparseInputMask>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_dbb82(this: *mut Self) {
-        Operator1_SparseInputMask::ctor_SparseInputMask(
-            this as *mut Operator1_SparseInputMask,
+        <Operator1<SparseInputMask>>::ctor_SparseInputMask(
+            this as *mut Operator1<SparseInputMask>,
             /* opcode */ IrOpcode::kStateValues as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* flags */ Operator::kPure),
             /* name */ c"StateValues".as_ptr(),
             2,
             0,
@@ -8530,24 +8516,24 @@ pub static CommonOperatorGlobalCache_StateValuesOperator_3_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_StateValuesOperator<3>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_SparseInputMask::compiler_Equals_Operator_ptr_const_543d9(
-                p0 as *const Operator1_SparseInputMask,
+            <Operator1<SparseInputMask>>::compiler_Equals_Operator_ptr_const_543d9(
+                p0 as *const Operator1<SparseInputMask>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_SparseInputMask::compiler_HashCode_const_7661e(p0 as *const Operator1_SparseInputMask)
+            <Operator1<SparseInputMask>>::compiler_HashCode_const_7661e(p0 as *const Operator1<SparseInputMask>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25a4c(
-                p0 as *const Operator1_SparseInputMask,
+            <Operator1<SparseInputMask>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25a4c(
+                p0 as *const Operator1<SparseInputMask>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_2df0e(
-                p0 as *const Operator1_SparseInputMask,
+            <Operator1<SparseInputMask>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_2df0e(
+                p0 as *const Operator1<SparseInputMask>,
                 p1,
                 p2,
             )
@@ -8558,15 +8544,15 @@ pub static CommonOperatorGlobalCache_StateValuesOperator_3_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_StateValuesOperator<3> {
     #[inline]
     pub unsafe fn compiler_dtor_06e0c(this: *mut Self) {
-        Operator1_SparseInputMask::compiler_dtor_d749f(this as *mut Operator1_SparseInputMask);
+        <Operator1<SparseInputMask>>::compiler_dtor_d749f(this as *mut Operator1<SparseInputMask>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_c404a(this: *mut Self) {
-        Operator1_SparseInputMask::ctor_SparseInputMask(
-            this as *mut Operator1_SparseInputMask,
+        <Operator1<SparseInputMask>>::ctor_SparseInputMask(
+            this as *mut Operator1<SparseInputMask>,
             /* opcode */ IrOpcode::kStateValues as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* flags */ Operator::kPure),
             /* name */ c"StateValues".as_ptr(),
             3,
             0,
@@ -8593,24 +8579,24 @@ pub static CommonOperatorGlobalCache_StateValuesOperator_4_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_StateValuesOperator<4>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_SparseInputMask::compiler_Equals_Operator_ptr_const_543d9(
-                p0 as *const Operator1_SparseInputMask,
+            <Operator1<SparseInputMask>>::compiler_Equals_Operator_ptr_const_543d9(
+                p0 as *const Operator1<SparseInputMask>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_SparseInputMask::compiler_HashCode_const_7661e(p0 as *const Operator1_SparseInputMask)
+            <Operator1<SparseInputMask>>::compiler_HashCode_const_7661e(p0 as *const Operator1<SparseInputMask>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25a4c(
-                p0 as *const Operator1_SparseInputMask,
+            <Operator1<SparseInputMask>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25a4c(
+                p0 as *const Operator1<SparseInputMask>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_2df0e(
-                p0 as *const Operator1_SparseInputMask,
+            <Operator1<SparseInputMask>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_2df0e(
+                p0 as *const Operator1<SparseInputMask>,
                 p1,
                 p2,
             )
@@ -8621,15 +8607,15 @@ pub static CommonOperatorGlobalCache_StateValuesOperator_4_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_StateValuesOperator<4> {
     #[inline]
     pub unsafe fn compiler_dtor_c187a(this: *mut Self) {
-        Operator1_SparseInputMask::compiler_dtor_d749f(this as *mut Operator1_SparseInputMask);
+        <Operator1<SparseInputMask>>::compiler_dtor_d749f(this as *mut Operator1<SparseInputMask>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_bbae1(this: *mut Self) {
-        Operator1_SparseInputMask::ctor_SparseInputMask(
-            this as *mut Operator1_SparseInputMask,
+        <Operator1<SparseInputMask>>::ctor_SparseInputMask(
+            this as *mut Operator1<SparseInputMask>,
             /* opcode */ IrOpcode::kStateValues as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* flags */ Operator::kPure),
             /* name */ c"StateValues".as_ptr(),
             4,
             0,
@@ -8656,24 +8642,24 @@ pub static CommonOperatorGlobalCache_StateValuesOperator_5_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_StateValuesOperator<5>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_SparseInputMask::compiler_Equals_Operator_ptr_const_543d9(
-                p0 as *const Operator1_SparseInputMask,
+            <Operator1<SparseInputMask>>::compiler_Equals_Operator_ptr_const_543d9(
+                p0 as *const Operator1<SparseInputMask>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_SparseInputMask::compiler_HashCode_const_7661e(p0 as *const Operator1_SparseInputMask)
+            <Operator1<SparseInputMask>>::compiler_HashCode_const_7661e(p0 as *const Operator1<SparseInputMask>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25a4c(
-                p0 as *const Operator1_SparseInputMask,
+            <Operator1<SparseInputMask>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25a4c(
+                p0 as *const Operator1<SparseInputMask>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_2df0e(
-                p0 as *const Operator1_SparseInputMask,
+            <Operator1<SparseInputMask>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_2df0e(
+                p0 as *const Operator1<SparseInputMask>,
                 p1,
                 p2,
             )
@@ -8684,15 +8670,15 @@ pub static CommonOperatorGlobalCache_StateValuesOperator_5_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_StateValuesOperator<5> {
     #[inline]
     pub unsafe fn compiler_dtor_9b2ae(this: *mut Self) {
-        Operator1_SparseInputMask::compiler_dtor_d749f(this as *mut Operator1_SparseInputMask);
+        <Operator1<SparseInputMask>>::compiler_dtor_d749f(this as *mut Operator1<SparseInputMask>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_6d0cd(this: *mut Self) {
-        Operator1_SparseInputMask::ctor_SparseInputMask(
-            this as *mut Operator1_SparseInputMask,
+        <Operator1<SparseInputMask>>::ctor_SparseInputMask(
+            this as *mut Operator1<SparseInputMask>,
             /* opcode */ IrOpcode::kStateValues as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* flags */ Operator::kPure),
             /* name */ c"StateValues".as_ptr(),
             5,
             0,
@@ -8719,24 +8705,24 @@ pub static CommonOperatorGlobalCache_StateValuesOperator_6_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_StateValuesOperator<6>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_SparseInputMask::compiler_Equals_Operator_ptr_const_543d9(
-                p0 as *const Operator1_SparseInputMask,
+            <Operator1<SparseInputMask>>::compiler_Equals_Operator_ptr_const_543d9(
+                p0 as *const Operator1<SparseInputMask>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_SparseInputMask::compiler_HashCode_const_7661e(p0 as *const Operator1_SparseInputMask)
+            <Operator1<SparseInputMask>>::compiler_HashCode_const_7661e(p0 as *const Operator1<SparseInputMask>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25a4c(
-                p0 as *const Operator1_SparseInputMask,
+            <Operator1<SparseInputMask>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25a4c(
+                p0 as *const Operator1<SparseInputMask>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_2df0e(
-                p0 as *const Operator1_SparseInputMask,
+            <Operator1<SparseInputMask>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_2df0e(
+                p0 as *const Operator1<SparseInputMask>,
                 p1,
                 p2,
             )
@@ -8747,15 +8733,15 @@ pub static CommonOperatorGlobalCache_StateValuesOperator_6_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_StateValuesOperator<6> {
     #[inline]
     pub unsafe fn compiler_dtor_6f3a0(this: *mut Self) {
-        Operator1_SparseInputMask::compiler_dtor_d749f(this as *mut Operator1_SparseInputMask);
+        <Operator1<SparseInputMask>>::compiler_dtor_d749f(this as *mut Operator1<SparseInputMask>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_07b0c(this: *mut Self) {
-        Operator1_SparseInputMask::ctor_SparseInputMask(
-            this as *mut Operator1_SparseInputMask,
+        <Operator1<SparseInputMask>>::ctor_SparseInputMask(
+            this as *mut Operator1<SparseInputMask>,
             /* opcode */ IrOpcode::kStateValues as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* flags */ Operator::kPure),
             /* name */ c"StateValues".as_ptr(),
             6,
             0,
@@ -8782,24 +8768,24 @@ pub static CommonOperatorGlobalCache_StateValuesOperator_7_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_StateValuesOperator<7>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_SparseInputMask::compiler_Equals_Operator_ptr_const_543d9(
-                p0 as *const Operator1_SparseInputMask,
+            <Operator1<SparseInputMask>>::compiler_Equals_Operator_ptr_const_543d9(
+                p0 as *const Operator1<SparseInputMask>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_SparseInputMask::compiler_HashCode_const_7661e(p0 as *const Operator1_SparseInputMask)
+            <Operator1<SparseInputMask>>::compiler_HashCode_const_7661e(p0 as *const Operator1<SparseInputMask>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25a4c(
-                p0 as *const Operator1_SparseInputMask,
+            <Operator1<SparseInputMask>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25a4c(
+                p0 as *const Operator1<SparseInputMask>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_2df0e(
-                p0 as *const Operator1_SparseInputMask,
+            <Operator1<SparseInputMask>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_2df0e(
+                p0 as *const Operator1<SparseInputMask>,
                 p1,
                 p2,
             )
@@ -8810,15 +8796,15 @@ pub static CommonOperatorGlobalCache_StateValuesOperator_7_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_StateValuesOperator<7> {
     #[inline]
     pub unsafe fn compiler_dtor_264ca(this: *mut Self) {
-        Operator1_SparseInputMask::compiler_dtor_d749f(this as *mut Operator1_SparseInputMask);
+        <Operator1<SparseInputMask>>::compiler_dtor_d749f(this as *mut Operator1<SparseInputMask>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_a5431(this: *mut Self) {
-        Operator1_SparseInputMask::ctor_SparseInputMask(
-            this as *mut Operator1_SparseInputMask,
+        <Operator1<SparseInputMask>>::ctor_SparseInputMask(
+            this as *mut Operator1<SparseInputMask>,
             /* opcode */ IrOpcode::kStateValues as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* flags */ Operator::kPure),
             /* name */ c"StateValues".as_ptr(),
             7,
             0,
@@ -8845,24 +8831,24 @@ pub static CommonOperatorGlobalCache_StateValuesOperator_8_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorGlobalCache_StateValuesOperator<8>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_SparseInputMask::compiler_Equals_Operator_ptr_const_543d9(
-                p0 as *const Operator1_SparseInputMask,
+            <Operator1<SparseInputMask>>::compiler_Equals_Operator_ptr_const_543d9(
+                p0 as *const Operator1<SparseInputMask>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_SparseInputMask::compiler_HashCode_const_7661e(p0 as *const Operator1_SparseInputMask)
+            <Operator1<SparseInputMask>>::compiler_HashCode_const_7661e(p0 as *const Operator1<SparseInputMask>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25a4c(
-                p0 as *const Operator1_SparseInputMask,
+            <Operator1<SparseInputMask>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25a4c(
+                p0 as *const Operator1<SparseInputMask>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_SparseInputMask::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_2df0e(
-                p0 as *const Operator1_SparseInputMask,
+            <Operator1<SparseInputMask>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_2df0e(
+                p0 as *const Operator1<SparseInputMask>,
                 p1,
                 p2,
             )
@@ -8873,15 +8859,15 @@ pub static CommonOperatorGlobalCache_StateValuesOperator_8_VTABLE: rt::Const<(
 impl CommonOperatorGlobalCache_StateValuesOperator<8> {
     #[inline]
     pub unsafe fn compiler_dtor_98d0d(this: *mut Self) {
-        Operator1_SparseInputMask::compiler_dtor_d749f(this as *mut Operator1_SparseInputMask);
+        <Operator1<SparseInputMask>>::compiler_dtor_d749f(this as *mut Operator1<SparseInputMask>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_36095(this: *mut Self) {
-        Operator1_SparseInputMask::ctor_SparseInputMask(
-            this as *mut Operator1_SparseInputMask,
+        <Operator1<SparseInputMask>>::ctor_SparseInputMask(
+            this as *mut Operator1<SparseInputMask>,
             /* opcode */ IrOpcode::kStateValues as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* flags */ Operator::kPure),
             /* name */ c"StateValues".as_ptr(),
             8,
             0,
@@ -8993,7 +8979,7 @@ impl CommonOperatorBuilder {
         Zone::New_Operator(
             Self::zone(this),
             IrOpcode::kEnd as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             c"End".as_ptr(),
             0,
             0,
@@ -9019,7 +9005,7 @@ impl CommonOperatorBuilder {
         Zone::New_Operator(
             Self::zone(this),
             IrOpcode::kReturn as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoThrow),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kNoThrow),
             c"Return".as_ptr(),
             value_input_count.wrapping_add(1) as usize,
             1,
@@ -9037,7 +9023,7 @@ impl CommonOperatorBuilder {
         Zone::New_Operator(
             Self::zone(this),
             IrOpcode::kMajorGCForCompilerTesting as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kFoldable),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kFoldable),
             c"MajorGCForCompilerTesting".as_ptr(),
             0,
             1,
@@ -9052,7 +9038,7 @@ impl CommonOperatorBuilder {
         Zone::New_Operator1_const_i8_ptr(
             Self::zone(this),
             IrOpcode::kStaticAssert as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kFoldable),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kFoldable),
             c"StaticAssert".as_ptr(),
             1,
             1,
@@ -9075,7 +9061,7 @@ impl CommonOperatorBuilder {
         Zone::New_cbcf(
             Self::zone(this),
             IrOpcode::kSLVerifierHint as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"SLVerifierHint".as_ptr(),
             1,
             0,
@@ -9420,7 +9406,7 @@ impl CommonOperatorBuilder {
         Zone::New_Operator(
             Self::zone(this),
             IrOpcode::kSwitch as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             c"Switch".as_ptr(),
             1,
             0,
@@ -9439,7 +9425,7 @@ impl CommonOperatorBuilder {
         Zone::New_Operator1_IfValueParameters(
             Self::zone(this),
             IrOpcode::kIfValue as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             c"IfValue".as_ptr(),
             0,
             0,
@@ -9459,7 +9445,7 @@ impl CommonOperatorBuilder {
         Zone::New_Operator1_BranchHint(
             Self::zone(this),
             IrOpcode::kIfDefault as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             c"IfDefault".as_ptr(),
             0,
             0,
@@ -9505,7 +9491,7 @@ impl CommonOperatorBuilder {
         Zone::New_Operator1_FeedbackSource(
             Self::zone(this),
             IrOpcode::kLoop as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             c"Loop".as_ptr(),
             0,
             0,
@@ -9536,7 +9522,7 @@ impl CommonOperatorBuilder {
         Zone::New_Operator(
             Self::zone(this),
             IrOpcode::kMerge as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             c"Merge".as_ptr(),
             0,
             0,
@@ -9559,7 +9545,7 @@ impl CommonOperatorBuilder {
                 Zone::New_Operator1_MachineRepresentation(
                     Self::zone(this),
                     IrOpcode::kLoopExitValue as u16,
-                    Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+                    <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
                     c"LoopExitValue".as_ptr(),
                     1,
                     0,
@@ -9594,7 +9580,7 @@ impl CommonOperatorBuilder {
         Zone::New_Operator1_ParameterInfo(
             Self::zone(this),
             IrOpcode::kParameter as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"Parameter".as_ptr(),
             1,
             0,
@@ -9614,7 +9600,7 @@ impl CommonOperatorBuilder {
         Zone::New_Operator1_i32(
             Self::zone(this),
             IrOpcode::kOsrValue as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
             c"OsrValue".as_ptr(),
             0,
             0,
@@ -9634,7 +9620,7 @@ impl CommonOperatorBuilder {
         Zone::New_Operator1_i32(
             Self::zone(this),
             IrOpcode::kInt32Constant as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"Int32Constant".as_ptr(),
             0,
             0,
@@ -9654,7 +9640,7 @@ impl CommonOperatorBuilder {
         Zone::New_Operator1_isize(
             Self::zone(this),
             IrOpcode::kInt64Constant as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"Int64Constant".as_ptr(),
             0,
             0,
@@ -9674,7 +9660,7 @@ impl CommonOperatorBuilder {
         Zone::New_Operator1_i32(
             Self::zone(this),
             IrOpcode::kTaggedIndexConstant as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"TaggedIndexConstant".as_ptr(),
             0,
             0,
@@ -9694,7 +9680,7 @@ impl CommonOperatorBuilder {
         Zone::New_Operator1_f32(
             Self::zone(this),
             IrOpcode::kFloat32Constant as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"Float32Constant".as_ptr(),
             0,
             0,
@@ -9721,7 +9707,7 @@ impl CommonOperatorBuilder {
         Zone::New_Operator1_Float64(
             Self::zone(this),
             IrOpcode::kFloat64Constant as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"Float64Constant".as_ptr(),
             0,
             0,
@@ -9741,7 +9727,7 @@ impl CommonOperatorBuilder {
         Zone::New_Operator1_ExternalReference(
             Self::zone(this),
             IrOpcode::kExternalConstant as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"ExternalConstant".as_ptr(),
             0,
             0,
@@ -9761,7 +9747,7 @@ impl CommonOperatorBuilder {
         Zone::New_Operator1_f64(
             Self::zone(this),
             IrOpcode::kNumberConstant as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"NumberConstant".as_ptr(),
             0,
             0,
@@ -9781,7 +9767,7 @@ impl CommonOperatorBuilder {
         Zone::New_Operator1_isize(
             Self::zone(this),
             IrOpcode::kPointerConstant as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"PointerConstant".as_ptr(),
             0,
             0,
@@ -9801,7 +9787,7 @@ impl CommonOperatorBuilder {
         Zone::New_Operator1_Handle_HeapObject(
             Self::zone(this),
             IrOpcode::kHeapConstant as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"HeapConstant".as_ptr(),
             0,
             0,
@@ -9821,7 +9807,7 @@ impl CommonOperatorBuilder {
         Zone::New_Operator1_Handle_HeapObject(
             Self::zone(this),
             IrOpcode::kCompressedHeapConstant as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"CompressedHeapConstant".as_ptr(),
             0,
             0,
@@ -9841,7 +9827,7 @@ impl CommonOperatorBuilder {
         Zone::New_Operator1_Handle_HeapObject(
             Self::zone(this),
             IrOpcode::kTrustedHeapConstant as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"TrustedHeapConstant".as_ptr(),
             0,
             0,
@@ -9875,7 +9861,7 @@ impl CommonOperatorBuilder {
         Zone::New_da73(
             Self::zone(this),
             IrOpcode::kRelocatableInt32Constant as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"RelocatableInt32Constant".as_ptr(),
             0,
             0,
@@ -9895,7 +9881,7 @@ impl CommonOperatorBuilder {
         Zone::New_da73(
             Self::zone(this),
             IrOpcode::kRelocatableInt64Constant as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"RelocatableInt64Constant".as_ptr(),
             0,
             0,
@@ -9915,7 +9901,7 @@ impl CommonOperatorBuilder {
         Zone::New_Operator1_u32(
             Self::zone(this),
             IrOpcode::kObjectId as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"ObjectId".as_ptr(),
             0,
             0,
@@ -9940,7 +9926,7 @@ impl CommonOperatorBuilder {
         Zone::New_Operator1_SelectParameters(
             Self::zone(this),
             IrOpcode::kSelect as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"Select".as_ptr(),
             3,
             0,
@@ -9988,7 +9974,7 @@ impl CommonOperatorBuilder {
         Zone::New_Operator1_MachineRepresentation(
             Self::zone(this),
             IrOpcode::kPhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"Phi".as_ptr(),
             value_input_count as usize,
             0,
@@ -10008,7 +9994,7 @@ impl CommonOperatorBuilder {
         Zone::New_Operator1_Type(
             Self::zone(this),
             IrOpcode::kTypeGuard as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"TypeGuard".as_ptr(),
             1,
             1,
@@ -10024,7 +10010,7 @@ impl CommonOperatorBuilder {
         Zone::New_Operator1_UseInfo(
             Self::zone(this),
             IrOpcode::kEnterMachineGraph as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kPure),
             c"EnterMachineGraph".as_ptr(),
             1,
             0,
@@ -10044,7 +10030,7 @@ impl CommonOperatorBuilder {
         Zone::New_6d34(
             Self::zone(this),
             IrOpcode::kExitMachineGraph as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kPure),
             c"ExitMachineGraph".as_ptr(),
             1,
             0,
@@ -10073,7 +10059,7 @@ impl CommonOperatorBuilder {
         Zone::New_Operator(
             Self::zone(this),
             IrOpcode::kEffectPhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             c"EffectPhi".as_ptr(),
             0,
             effect_input_count as usize,
@@ -10099,7 +10085,7 @@ impl CommonOperatorBuilder {
         Zone::New_Operator(
             Self::zone(this),
             IrOpcode::kInductionVariablePhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"InductionVariablePhi".as_ptr(),
             input_count as usize,
             0,
@@ -10151,7 +10137,7 @@ impl CommonOperatorBuilder {
         Zone::New_Operator1_SparseInputMask(
             Self::zone(this),
             IrOpcode::kStateValues as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"StateValues".as_ptr(),
             arguments as usize,
             0,
@@ -10175,7 +10161,7 @@ impl CommonOperatorBuilder {
         Zone::New_Operator1_TypedStateValueInfo(
             Self::zone(this),
             IrOpcode::kTypedStateValues as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"TypedStateValues".as_ptr(),
             ZoneVector::<MachineType>::size(types) as i32 as usize,
             0,
@@ -10195,7 +10181,7 @@ impl CommonOperatorBuilder {
         Zone::New_Operator1_CreateArgumentsType(
             Self::zone(this),
             IrOpcode::kArgumentsElementsState as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"ArgumentsElementsState".as_ptr(),
             0,
             0,
@@ -10214,7 +10200,7 @@ impl CommonOperatorBuilder {
         Zone::New_Operator(
             Self::zone(this),
             IrOpcode::kArgumentsLengthState as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"ArgumentsLengthState".as_ptr(),
             0,
             0,
@@ -10239,7 +10225,7 @@ impl CommonOperatorBuilder {
         Zone::New_Operator1_ObjectStateInfo(
             Self::zone(this),
             IrOpcode::kObjectState as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"ObjectState".as_ptr(),
             pointer_slots as usize,
             0,
@@ -10263,7 +10249,7 @@ impl CommonOperatorBuilder {
         Zone::New_Operator1_TypedObjectStateInfo(
             Self::zone(this),
             IrOpcode::kTypedObjectState as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"TypedObjectState".as_ptr(),
             ZoneVector::<MachineType>::size(types) as i32 as usize,
             0,
@@ -10314,7 +10300,7 @@ impl CommonOperatorBuilder {
         Zone::New_Operator1_FrameStateInfo(
             Self::zone(this),
             IrOpcode::kFrameState as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"FrameState".as_ptr(),
             5,
             0,
@@ -10334,7 +10320,7 @@ impl CommonOperatorBuilder {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CommonOperatorBuilder_Call_CallOperator {
-    pub base: Operator1_const_CallDescriptor_ptr,
+    pub base: Operator1<*const CallDescriptor>,
 }
 
 #[repr(C)]
@@ -10361,19 +10347,19 @@ pub static CommonOperatorBuilder_Call_CallOperator_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorBuilder_Call_CallOperator>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_const_CallDescriptor_ptr::compiler_Equals_Operator_ptr_const_6e902(
-                p0 as *const Operator1_const_CallDescriptor_ptr,
+            <Operator1<*const CallDescriptor>>::compiler_Equals_Operator_ptr_const_6e902(
+                p0 as *const Operator1<*const CallDescriptor>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_const_CallDescriptor_ptr::compiler_HashCode_const_ba32d(
-                p0 as *const Operator1_const_CallDescriptor_ptr,
+            <Operator1<*const CallDescriptor>>::compiler_HashCode_const_ba32d(
+                p0 as *const Operator1<*const CallDescriptor>,
             )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_const_CallDescriptor_ptr::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_c576f(
-                p0 as *const Operator1_const_CallDescriptor_ptr,
+            <Operator1<*const CallDescriptor>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_c576f(
+                p0 as *const Operator1<*const CallDescriptor>,
                 p1,
                 p2,
             )
@@ -10385,13 +10371,13 @@ pub static CommonOperatorBuilder_Call_CallOperator_VTABLE: rt::Const<(
 impl CommonOperatorBuilder_Call_CallOperator {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Operator1_const_CallDescriptor_ptr::compiler_dtor_f22ec(this as *mut Operator1_const_CallDescriptor_ptr);
+        <Operator1<*const CallDescriptor>>::compiler_dtor_f22ec(this as *mut Operator1<*const CallDescriptor>);
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, call_descriptor: *const CallDescriptor) {
-        Operator1_const_CallDescriptor_ptr::ctor_CallDescriptor_ptr(
-            this as *mut Operator1_const_CallDescriptor_ptr,
+        <Operator1<*const CallDescriptor>>::ctor_CallDescriptor_ptr(
+            this as *mut Operator1<*const CallDescriptor>,
             IrOpcode::kCall as u16,
             CallDescriptor::properties(call_descriptor),
             c"Call".as_ptr(),
@@ -10412,7 +10398,7 @@ impl CommonOperatorBuilder_Call_CallOperator {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_CallDescriptor_ref(
                 op_shl_char_traits_i8_i8_ptr(os, c"[".as_ptr()),
-                *Operator1_const_CallDescriptor_ptr::parameter(this as *const Operator1_const_CallDescriptor_ptr),
+                *<Operator1<*const CallDescriptor>>::parameter(this as *const Operator1<*const CallDescriptor>),
             ),
             c"]".as_ptr(),
         );
@@ -10428,7 +10414,7 @@ impl CommonOperatorBuilder {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CommonOperatorBuilder_TailCall_TailCallOperator {
-    pub base: Operator1_const_CallDescriptor_ptr,
+    pub base: Operator1<*const CallDescriptor>,
 }
 
 #[repr(C)]
@@ -10456,19 +10442,19 @@ pub static CommonOperatorBuilder_TailCall_TailCallOperator_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<CommonOperatorBuilder_TailCall_TailCallOperator>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_const_CallDescriptor_ptr::compiler_Equals_Operator_ptr_const_6e902(
-                p0 as *const Operator1_const_CallDescriptor_ptr,
+            <Operator1<*const CallDescriptor>>::compiler_Equals_Operator_ptr_const_6e902(
+                p0 as *const Operator1<*const CallDescriptor>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_const_CallDescriptor_ptr::compiler_HashCode_const_ba32d(
-                p0 as *const Operator1_const_CallDescriptor_ptr,
+            <Operator1<*const CallDescriptor>>::compiler_HashCode_const_ba32d(
+                p0 as *const Operator1<*const CallDescriptor>,
             )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_const_CallDescriptor_ptr::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_c576f(
-                p0 as *const Operator1_const_CallDescriptor_ptr,
+            <Operator1<*const CallDescriptor>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_c576f(
+                p0 as *const Operator1<*const CallDescriptor>,
                 p1,
                 p2,
             )
@@ -10480,13 +10466,13 @@ pub static CommonOperatorBuilder_TailCall_TailCallOperator_VTABLE: rt::Const<(
 impl CommonOperatorBuilder_TailCall_TailCallOperator {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Operator1_const_CallDescriptor_ptr::compiler_dtor_f22ec(this as *mut Operator1_const_CallDescriptor_ptr);
+        <Operator1<*const CallDescriptor>>::compiler_dtor_f22ec(this as *mut Operator1<*const CallDescriptor>);
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, call_descriptor: *const CallDescriptor) {
-        Operator1_const_CallDescriptor_ptr::ctor_CallDescriptor_ptr(
-            this as *mut Operator1_const_CallDescriptor_ptr,
+        <Operator1<*const CallDescriptor>>::ctor_CallDescriptor_ptr(
+            this as *mut Operator1<*const CallDescriptor>,
             IrOpcode::kTailCall as u16,
             base_op_or_T_T_62dcf(CallDescriptor::properties(call_descriptor), Operator::kNoThrow),
             c"TailCall".as_ptr(),
@@ -10507,7 +10493,7 @@ impl CommonOperatorBuilder_TailCall_TailCallOperator {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_CallDescriptor_ref(
                 op_shl_char_traits_i8_i8_ptr(os, c"[".as_ptr()),
-                *Operator1_const_CallDescriptor_ptr::parameter(this as *const Operator1_const_CallDescriptor_ptr),
+                *<Operator1<*const CallDescriptor>>::parameter(this as *const Operator1<*const CallDescriptor>),
             ),
             c"]".as_ptr(),
         );
@@ -10530,7 +10516,7 @@ impl CommonOperatorBuilder {
         Zone::New_Operator1_usize(
             Self::zone(this),
             IrOpcode::kProjection as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* flags */ Operator::kPure),
             c"Projection".as_ptr(),
             1,
             0,
@@ -10605,7 +10591,7 @@ impl CommonOperatorBuilder {
         Zone::New_Operator1_MachineRepresentation(
             Self::zone(this),
             IrOpcode::kDeadValue as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"DeadValue".as_ptr(),
             value_input_count as usize,
             0,
@@ -11161,6 +11147,7 @@ impl StartNode {
         let kArgCount: i32 = 1;
         let kDispatchHandle: i32 = 1;
         let kContext: i32 = 1;
+        const { assert!(1 + 1 + 1 + 1 + 1 == Self::kExtraOutputCount) };
         // Checking related linkage methods here since they rely on Start node
         // layout.
         argc.wrapping_add(kClosure)

@@ -180,7 +180,7 @@ impl ObjectPreProcessor {
     }
 
     #[inline]
-    pub unsafe fn PreProcessAccessorInfo(this: *mut Self, o: internal_Tagged_c3d49<AccessorInfo, Tagged_HeapObject>) {
+    pub unsafe fn PreProcessAccessorInfo(this: *mut Self, o: internal_Tagged_c3d49<AccessorInfo>) {
         Self::EncodeExternalPointerSlot_usize(
             this,
             HeapObject::RawExternalPointerField(
@@ -201,10 +201,7 @@ impl ObjectPreProcessor {
     }
 
     #[inline]
-    pub unsafe fn PreProcessInterceptorInfo(
-        this: *mut Self,
-        o: internal_Tagged_c3d49<InterceptorInfo, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn PreProcessInterceptorInfo(this: *mut Self, o: internal_Tagged_c3d49<InterceptorInfo>) {
         let is_named = InterceptorInfo::is_named(o.op_arrow());
         if is_named {
             Self::EncodeExternalPointerSlot_usize(
@@ -359,19 +356,13 @@ impl ObjectPreProcessor {
     }
 
     #[inline]
-    pub unsafe fn PreProcessJSExternalObject(
-        this: *mut Self,
-        o: internal_Tagged_c3d49<JSExternalObject, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn PreProcessJSExternalObject(this: *mut Self, o: internal_Tagged_c3d49<JSExternalObject>) {
         let value_slot = ExternalPointerSlot::new_T(&raw mut (*o.op_arrow()).value_, kExternalObjectValueTagRange);
         Self::EncodeExternalPointerSlotWithTagRange(this, value_slot);
     }
 
     #[inline]
-    pub unsafe fn PreProcessFunctionTemplateInfo(
-        this: *mut Self,
-        o: internal_Tagged_c3d49<FunctionTemplateInfo, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn PreProcessFunctionTemplateInfo(this: *mut Self, o: internal_Tagged_c3d49<FunctionTemplateInfo>) {
         Self::EncodeExternalPointerSlot_usize(
             this,
             ExternalPointerSlot::new_58_58(&raw mut (*o.op_arrow()).callback_),
@@ -380,7 +371,7 @@ impl ObjectPreProcessor {
     }
 
     #[inline]
-    pub unsafe fn PreProcessCode(this: *mut Self, o: internal_Tagged_c3d49<Code, Tagged_HeapObject>) {
+    pub unsafe fn PreProcessCode(this: *mut Self, o: internal_Tagged_c3d49<Code>) {
         // Clear disabled builtin flag to make snapshot state predictable.
         if Code::is_builtin(o.op_arrow()) {
             Code::set_is_disabled_builtin(o.op_arrow(), false);
@@ -589,13 +580,13 @@ impl ReadOnlyHeapImageSerializer {
     ) -> __Cr_optional_15d95<ReadOnlyHeapImageSerializer_UnmappedBody> {
         // We must check for WasmNull before any of the other TryCast<...> below
         // attempt to load obj's instance type.
-        let mut wasm_null = internal_Tagged_c3d49::<WasmNull, Tagged_HeapObject>::new();
+        let mut wasm_null = <internal_Tagged_c3d49<WasmNull>>::new();
         if TryCast_WasmNull_HeapObject_Tagged(obj, &raw mut wasm_null) {
             return __Cr_optional_15d95::<ReadOnlyHeapImageSerializer_UnmappedBody>::__Cr_new_T_389_124fd(
                 ReadOnlyHeapImageSerializer_UnmappedBody { start: wasm_null.base.address(), size: WasmNull::kSize },
             );
         }
-        let mut free_space = internal_Tagged_c3d49::<FreeSpace, Tagged_HeapObject>::new();
+        let mut free_space = <internal_Tagged_c3d49<FreeSpace>>::new();
         if TryCast_FreeSpace_HeapObject_Tagged(obj, &raw mut free_space) {
             return __Cr_optional_15d95::<ReadOnlyHeapImageSerializer_UnmappedBody>::__Cr_new_T_389_124fd(
                 ReadOnlyHeapImageSerializer_UnmappedBody {
@@ -604,7 +595,7 @@ impl ReadOnlyHeapImageSerializer {
                 },
             );
         }
-        let mut hole = internal_Tagged_c3d49::<Hole, Tagged_HeapObject>::new();
+        let mut hole = <internal_Tagged_c3d49<Hole>>::new();
         if TryCast_Hole_HeapObject_Tagged(obj, &raw mut hole) {
             return __Cr_optional_15d95::<ReadOnlyHeapImageSerializer_UnmappedBody>::__Cr_new_T_389_124fd(
                 ReadOnlyHeapImageSerializer_UnmappedBody {
@@ -770,7 +761,7 @@ impl ReadOnlyHeapImageSerializer {
 }
 
 impl ReadOnlySerializer {
-    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, flags: Flags<u32, u32>) {
+    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, flags: Flags<u32>) {
         RootsSerializer::ctor(this as *mut RootsSerializer, isolate, flags, root_index::kFirstReadOnlyRoot);
         *(this as *mut *const rt::Table) = &raw const ReadOnlySerializer_VTABLE.0.0.slots as *const rt::Table;
     }

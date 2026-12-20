@@ -19,7 +19,7 @@ use crate::src::builtins::builtins::{Builtin, Builtins, op_inc};
 use crate::src::codegen::flush_instruction_cache::FlushInstructionCache_void_ptr;
 use crate::src::codegen::reloc_info::{FLUSH_ICACHE_IF_NEEDED, RelocInfo, RelocIterator, RelocIteratorBase, kAllModesMask};
 use crate::src::codegen::x64::constants_x64::kMaxPCRelativeCodeRangeInMB;
-use crate::src::common::globals::kSizetSize;
+use crate::src::common::globals::{kSizetSize, kUInt32Size};
 use crate::src::copies::base::logging::{CmpEQImpl_usize_i32, CmpNEImpl_u32_i32};
 use crate::src::copies::base::macros::RoundUp_u32;
 use crate::src::diagnostics::basic_block_profiler::BuiltinsCallGraph;
@@ -29,11 +29,12 @@ use crate::src::heap::code_range::CodeRange;
 use crate::src::heap::heap::Heap;
 use crate::src::init::isolate_group::IsolateGroup;
 use crate::src::objects::code::Code;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::snapshot::snapshot_utils::Checksum;
 use crate::src::snapshot::sort_builtins::BuiltinsSorter;
 use crate::src::utils::allocation::{AllocatePages, FreePages, GetPlatformPageAllocator, SetPermissions_void_ptr};
 use crate::src::utils::utils::{PrintF, ZapCode};
+use rt::offset_of;
 
 impl EmbeddedData {
     // Include the non-inl header before the rest of the headers.
@@ -268,6 +269,7 @@ impl OffHeapInstructionStream {
 }
 
 pub unsafe fn FinalizeEmbeddedCodeTargets(isolate: *mut Isolate, blob: *mut EmbeddedData) {
+    const { assert!(Builtins::kAllBuiltinsAreIsolateIndependent) };
     let mut builtin = Builtins::kFirst;
     while builtin <= Builtins::kLast {
         {
@@ -304,7 +306,7 @@ pub unsafe fn FinalizeEmbeddedCodeTargets(isolate: *mut Isolate, blob: *mut Embe
 
 pub const FinalizeEmbeddedCodeTargets_kRelocMask: i32 = 6;
 
-pub unsafe fn EnsureRelocatable(code: internal_Tagged_c3d49<Code, Tagged_HeapObject>) {
+pub unsafe fn EnsureRelocatable(code: internal_Tagged_c3d49<Code>) {
     if Code::relocation_size(code.op_arrow()) == 0 {
         return;
     }
@@ -341,6 +343,7 @@ impl EmbeddedData {
         let mut saw_unsafe_builtin = false;
         let mut raw_code_size: u32 = 0;
         let mut raw_data_size: u32 = 0;
+        const { assert!(Builtins::kAllBuiltinsAreIsolateIndependent) };
         let mut reordered_builtins = vector_i32::new();
         let _reordered_builtins = rt::guard(&raw mut reordered_builtins);
         if (*v8_flags.p()).reorder_builtins.to_bool() && BuiltinsCallGraph::all_hash_matched(BuiltinsCallGraph::Get()) {
@@ -434,6 +437,7 @@ impl EmbeddedData {
         );
         // .. and the variable-size data section.
         let raw_metadata_start = blob_data.offset(Self::RawMetadataOffset() as isize);
+        const { assert!(Builtins::kAllBuiltinsAreIsolateIndependent) };
         let mut builtin = Builtins::kFirst;
         while builtin <= Builtins::kLast {
             let code = Builtins::code(builtins, builtin);
@@ -449,6 +453,7 @@ impl EmbeddedData {
         rt::check!(kMaxPCRelativeCodeRangeInMB == 0 || raw_code_size as usize <= kMaxPCRelativeCodeRangeInMB * MB as usize, V8_Fatal, c"kMaxPCRelativeCodeRangeInMB implies static_cast<size_t>(raw_code_size) <= kMaxPCRelativeCodeRangeInMB * MB");
         // .. and the variable-size code section.
         let raw_code_start = blob_code.offset(Self::RawCodeOffset() as isize);
+        const { assert!(Builtins::kAllBuiltinsAreIsolateIndependent) };
         let mut builtin = Builtins::kFirst;
         while builtin <= Builtins::kLast {
             let code = Builtins::code(builtins, builtin);
@@ -507,6 +512,7 @@ impl EmbeddedData {
     pub unsafe fn PrintStatistics(this: *const Self) {
         let kCount = crate::builtin_definitions::COUNT;
         rt::local!(sizes, [i32; crate::builtin_definitions::COUNT as usize]);
+        const { assert!(Builtins::kAllBuiltinsAreIsolateIndependent) };
         for i in 0..kCount {
             *(sizes as *mut i32).offset(i as isize) = Self::InstructionSizeOf(this, Builtins::FromInt(i)) as i32;
         }
@@ -549,6 +555,11 @@ pub struct EmbeddedData {
     pub data_: *const u8,
     pub data_size_: u32,
 }
+const _: () = assert!(offset_of!(EmbeddedData_LayoutDescription, instruction_offset) == (0 * kUInt32Size) as usize);
+const _: () = assert!(offset_of!(EmbeddedData_LayoutDescription, instruction_length) == (1 * kUInt32Size) as usize);
+const _: () = assert!(offset_of!(EmbeddedData_LayoutDescription, metadata_offset) == (2 * kUInt32Size) as usize);
+const _: () = assert!(offset_of!(EmbeddedData_BuiltinLookupEntry, end_offset) == (0 * kUInt32Size) as usize);
+const _: () = assert!(offset_of!(EmbeddedData_BuiltinLookupEntry, builtin_id) == (1 * kUInt32Size) as usize);
 
 impl EmbeddedData {
     /// Returns the global embedded blob (usually physically located in .text and

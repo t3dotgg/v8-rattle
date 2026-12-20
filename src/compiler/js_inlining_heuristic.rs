@@ -422,9 +422,9 @@ impl JSInliningHeuristic {
             return Reducer::NoChange();
         }
         // Check if we already saw that {node} before, and if so, just skip it.
-        if __Cr_op_ne_T_T_76893::<u32, __Cr___tree_node_51565<u32, u32>>(
+        if __Cr_op_ne_T_T_76893::<u32, __Cr___tree_node_51565<u32>>(
             set_u32_less_u32_ZoneAllocator_u32::find_u32_ref(&raw mut (*this).seen_.base, &Node::id(node)),
-            set_u32_less_u32_ZoneAllocator_u32::__Cr_end_fab3b::<__Cr___tree_node_51565<u32, u32>>(
+            set_u32_less_u32_ZoneAllocator_u32::__Cr_end_fab3b::<__Cr___tree_node_51565<u32>>(
                 &raw mut (*this).seen_.base,
             ),
         ) {

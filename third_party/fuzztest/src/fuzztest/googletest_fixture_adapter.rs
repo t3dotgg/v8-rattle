@@ -17,8 +17,7 @@
 use crate::experimental::fuzztests::modules_fuzztest::ModuleGraphTest;
 use crate::test_::unittests::compiler::simplified_lowering_unittest::SimplifiedLoweringTest;
 use crate::test_::unittests::test_utils::{
-    TestWithNativeContext, WithContextMixin, WithDefaultPlatformMixin, WithIsolateMixin_TestWithPlatform,
-    WithIsolateScopeMixin, WithZoneMixin,
+    TestWithIsolate, WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin, WithZoneMixin,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::fixture_driver::{PerFuzzTestFixture, PerFuzzTestFixture_vtable};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{Test, Test_Setup_should_be_spelled_SetUp};
@@ -136,14 +135,12 @@ impl GoogleTestFixtureAdapter_ModuleGraphTest_a649 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GoogleTestFixtureAdapter_TestWithContext_c75b {
-    pub base_TestWithContext: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base_TestWithContext: WithContextMixin<TestWithIsolate>,
     pub base_PerFuzzTestFixture: PerFuzzTestFixture,
 }
 
-pub type GoogleTestFixtureAdapter_TestWithContext_c75b_vtable = GoogleTestFixtureAdapter_vtable<
-    WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-    GoogleTestFixtureAdapter_TestWithContext_c75b,
->;
+pub type GoogleTestFixtureAdapter_TestWithContext_c75b_vtable =
+    GoogleTestFixtureAdapter_vtable<WithContextMixin<TestWithIsolate>, GoogleTestFixtureAdapter_TestWithContext_c75b>;
 
 pub static GoogleTestFixtureAdapter_TestWithContext_c75b_VTABLE: rt::Const<(
     rt::VTableOf<GoogleTestFixtureAdapter_TestWithContext_c75b_vtable, 1>,
@@ -204,9 +201,7 @@ pub static GoogleTestFixtureAdapter_TestWithContext_c75b_VTT: rt::Const<[*const 
 impl GoogleTestFixtureAdapter_TestWithContext_c75b {
     #[inline]
     pub unsafe fn ctor_base(this: *mut Self, vtt: *const *const rt::Table) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(1);
     }
@@ -219,9 +214,7 @@ impl GoogleTestFixtureAdapter_TestWithContext_c75b {
 
     #[inline]
     pub unsafe fn dtor_base(this: *mut Self, vtt: *const *const rt::Table) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 
     #[inline]
@@ -344,19 +337,24 @@ impl GoogleTestFixtureAdapter_TestWithPlatform_a22b {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GoogleTestFixtureAdapter_14c1 {
-    pub base_TestWithNativeContext: TestWithNativeContext,
+    pub base_TestWithNativeContext: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
     pub base_PerFuzzTestFixture: PerFuzzTestFixture,
 }
 
+pub type GoogleTestFixtureAdapter_14c1_vtable = GoogleTestFixtureAdapter_vtable<
+    WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+    GoogleTestFixtureAdapter_14c1,
+>;
+
 pub static GoogleTestFixtureAdapter_14c1_VTABLE: rt::Const<(
-    rt::VTableOf<GoogleTestFixtureAdapter_vtable<TestWithNativeContext, GoogleTestFixtureAdapter_14c1>, 1>,
+    rt::VTableOf<GoogleTestFixtureAdapter_14c1_vtable, 1>,
     rt::VTableOf<PerFuzzTestFixture_vtable, 3>,
 )> = rt::Const::new((
     rt::VTableOf {
         offsets: [88],
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: GoogleTestFixtureAdapter_vtable::<TestWithNativeContext, GoogleTestFixtureAdapter_14c1> {
+        slots: GoogleTestFixtureAdapter_14c1_vtable {
             destroy: GoogleTestFixtureAdapter_14c1::dtor,
             delete: |p0| unsafe {
                 GoogleTestFixtureAdapter_14c1::dtor(p0);
@@ -399,7 +397,9 @@ pub static GoogleTestFixtureAdapter_14c1_VTT: rt::Const<[*const rt::Table; 2]> =
 impl GoogleTestFixtureAdapter_14c1 {
     #[inline]
     pub unsafe fn ctor_base(this: *mut Self, vtt: *const *const rt::Table) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(1);
     }
@@ -412,7 +412,9 @@ impl GoogleTestFixtureAdapter_14c1 {
 
     #[inline]
     pub unsafe fn dtor_base(this: *mut Self, vtt: *const *const rt::Table) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 
     #[inline]

@@ -17,7 +17,7 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::{vector_ElementOfImplCorpusType, vector_PageStatistics, vector_SpaceStatistics};
 use crate::lib::source_location::source_location;
-use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8, string};
+use crate::lib::string::{basic_string, op_eq_i8_char_traits_i8_allocator_i8};
 use crate::lib::string_view::basic_string_view;
 use crate::src::heap::cppgc_internal::globals::{kPageSizeLog2_, kPageSize_};
 use crate::src::heap::cppgc_internal::heap::Heap;
@@ -268,7 +268,7 @@ impl HeapStatisticsCollectorTest_EmptyHeapBriefStatisitcs_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -281,7 +281,7 @@ impl HeapStatisticsCollectorTest_EmptyHeapBriefStatisitcs_Test {
                             _of: std::marker::PhantomData,
                         },
                         28,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -304,11 +304,11 @@ pub static HeapStatisticsCollectorTest_EmptyHeapBriefStatisitcs_Test_test_info_:
 
 pub unsafe fn start_HeapStatisticsCollectorTest_EmptyHeapBriefStatisitcs_Test_test_info_() {
     *HeapStatisticsCollectorTest_EmptyHeapBriefStatisitcs_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9e95);
-        string::ctor_0(t_1.p(), c"HeapStatisticsCollectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapStatisticsCollectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EmptyHeapBriefStatisitcs".as_ptr(),
@@ -318,7 +318,7 @@ pub unsafe fn start_HeapStatisticsCollectorTest_EmptyHeapBriefStatisitcs_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -613,7 +613,7 @@ impl HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_22, Message);
-                        rt::temp!(t_25, string);
+                        rt::temp!(t_25, basic_string<i8>);
                         rt::temp!(t_24, AssertHelper);
                         Message::ctor(t_22.p());
                         let a_23 = t_22.live() as *const Message;
@@ -627,7 +627,7 @@ impl HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test {
                                 _of: std::marker::PhantomData,
                             },
                             44,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_25.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -655,7 +655,7 @@ impl HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_26, Message);
-                            rt::temp!(t_29, string);
+                            rt::temp!(t_29, basic_string<i8>);
                             rt::temp!(t_28, AssertHelper);
                             Message::ctor(t_26.p());
                             let a_27 = t_26.live() as *const Message;
@@ -669,7 +669,7 @@ impl HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 47,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_29.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -695,7 +695,7 @@ impl HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_30, Message);
-                            rt::temp!(t_33, string);
+                            rt::temp!(t_33, basic_string<i8>);
                             rt::temp!(t_32, AssertHelper);
                             Message::ctor(t_30.p());
                             let a_31 = t_30.live() as *const Message;
@@ -709,7 +709,7 @@ impl HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 48,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_33.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -735,7 +735,7 @@ impl HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_34, Message);
-                            rt::temp!(t_37, string);
+                            rt::temp!(t_37, basic_string<i8>);
                             rt::temp!(t_36, AssertHelper);
                             Message::ctor(t_34.p());
                             let a_35 = t_34.live() as *const Message;
@@ -749,7 +749,7 @@ impl HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 49,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_37.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -856,11 +856,11 @@ pub static HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test_test_inf
 
 pub unsafe fn start_HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test_test_info_() {
     *HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_aed6);
-        string::ctor_0(t_1.p(), c"HeapStatisticsCollectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapStatisticsCollectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EmptyHeapDetailedStatisitcs".as_ptr(),
@@ -870,7 +870,7 @@ pub unsafe fn start_HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1255,7 +1255,7 @@ impl HeapStatisticsCollectorTest_NonEmptyNormalPage_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_31, Message);
-                        rt::temp!(t_34, string);
+                        rt::temp!(t_34, basic_string<i8>);
                         rt::temp!(t_33, AssertHelper);
                         Message::ctor(t_31.p());
                         let a_32 = t_31.live() as *const Message;
@@ -1269,7 +1269,7 @@ impl HeapStatisticsCollectorTest_NonEmptyNormalPage_Test {
                                 _of: std::marker::PhantomData,
                             },
                             92,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_34.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1487,7 +1487,7 @@ impl HeapStatisticsCollectorTest_NonEmptyNormalPage_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_56, Message);
-                    rt::temp!(t_59, string);
+                    rt::temp!(t_59, basic_string<i8>);
                     rt::temp!(t_58, AssertHelper);
                     Message::ctor(t_56.p());
                     let a_57 = t_56.live() as *const Message;
@@ -1500,7 +1500,7 @@ impl HeapStatisticsCollectorTest_NonEmptyNormalPage_Test {
                             _of: std::marker::PhantomData,
                         },
                         102,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_59.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1522,11 +1522,11 @@ pub static HeapStatisticsCollectorTest_NonEmptyNormalPage_Test_test_info_: rt::L
 
 pub unsafe fn start_HeapStatisticsCollectorTest_NonEmptyNormalPage_Test_test_info_() {
     *HeapStatisticsCollectorTest_NonEmptyNormalPage_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c0d6);
-        string::ctor_0(t_1.p(), c"HeapStatisticsCollectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapStatisticsCollectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NonEmptyNormalPage".as_ptr(),
@@ -1536,7 +1536,7 @@ pub unsafe fn start_HeapStatisticsCollectorTest_NonEmptyNormalPage_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1891,7 +1891,7 @@ impl HeapStatisticsCollectorTest_NonEmptyLargePage_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_28, Message);
-                        rt::temp!(t_31, string);
+                        rt::temp!(t_31, basic_string<i8>);
                         rt::temp!(t_30, AssertHelper);
                         Message::ctor(t_28.p());
                         let a_29 = t_28.live() as *const Message;
@@ -1905,7 +1905,7 @@ impl HeapStatisticsCollectorTest_NonEmptyLargePage_Test {
                                 _of: std::marker::PhantomData,
                             },
                             130,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_31.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2123,7 +2123,7 @@ impl HeapStatisticsCollectorTest_NonEmptyLargePage_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_53, Message);
-                    rt::temp!(t_56, string);
+                    rt::temp!(t_56, basic_string<i8>);
                     rt::temp!(t_55, AssertHelper);
                     Message::ctor(t_53.p());
                     let a_54 = t_53.live() as *const Message;
@@ -2136,7 +2136,7 @@ impl HeapStatisticsCollectorTest_NonEmptyLargePage_Test {
                             _of: std::marker::PhantomData,
                         },
                         142,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_56.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2158,11 +2158,11 @@ pub static HeapStatisticsCollectorTest_NonEmptyLargePage_Test_test_info_: rt::La
 
 pub unsafe fn start_HeapStatisticsCollectorTest_NonEmptyLargePage_Test_test_info_() {
     *HeapStatisticsCollectorTest_NonEmptyLargePage_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c248);
-        string::ctor_0(t_1.p(), c"HeapStatisticsCollectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapStatisticsCollectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NonEmptyLargePage".as_ptr(),
@@ -2172,7 +2172,7 @@ pub unsafe fn start_HeapStatisticsCollectorTest_NonEmptyLargePage_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2351,11 +2351,11 @@ pub static HeapStatisticsCollectorTest_BriefStatisticsWithDiscardingOnNormalPage
 
 pub unsafe fn start_HeapStatisticsCollectorTest_BriefStatisticsWithDiscardingOnNormalPage_Test_test_info_() {
     *HeapStatisticsCollectorTest_BriefStatisticsWithDiscardingOnNormalPage_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_59d4);
-        string::ctor_0(t_1.p(), c"HeapStatisticsCollectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapStatisticsCollectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BriefStatisticsWithDiscardingOnNormalPage".as_ptr(),
@@ -2365,7 +2365,7 @@ pub unsafe fn start_HeapStatisticsCollectorTest_BriefStatisticsWithDiscardingOnN
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2726,11 +2726,11 @@ pub static HeapStatisticsCollectorTest_BriefStatisticsWithoutDiscardingOnNormalP
 
 pub unsafe fn start_HeapStatisticsCollectorTest_BriefStatisticsWithoutDiscardingOnNormalPage_Test_test_info_() {
     *HeapStatisticsCollectorTest_BriefStatisticsWithoutDiscardingOnNormalPage_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dec1);
-        string::ctor_0(t_1.p(), c"HeapStatisticsCollectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapStatisticsCollectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BriefStatisticsWithoutDiscardingOnNormalPage".as_ptr(),
@@ -2740,7 +2740,7 @@ pub unsafe fn start_HeapStatisticsCollectorTest_BriefStatisticsWithoutDiscarding
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2978,7 +2978,7 @@ impl HeapStatisticsCollectorTest_DetailedStatisticsWithDiscardingOnNormalPage_Te
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -2991,7 +2991,7 @@ impl HeapStatisticsCollectorTest_DetailedStatisticsWithDiscardingOnNormalPage_Te
                             _of: std::marker::PhantomData,
                         },
                         223,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3015,11 +3015,11 @@ pub static HeapStatisticsCollectorTest_DetailedStatisticsWithDiscardingOnNormalP
 
 pub unsafe fn start_HeapStatisticsCollectorTest_DetailedStatisticsWithDiscardingOnNormalPage_Test_test_info_() {
     *HeapStatisticsCollectorTest_DetailedStatisticsWithDiscardingOnNormalPage_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_59fa_b59fa);
-        string::ctor_0(t_1.p(), c"HeapStatisticsCollectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapStatisticsCollectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DetailedStatisticsWithDiscardingOnNormalPage".as_ptr(),
@@ -3029,7 +3029,7 @@ pub unsafe fn start_HeapStatisticsCollectorTest_DetailedStatisticsWithDiscarding
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

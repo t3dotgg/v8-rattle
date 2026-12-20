@@ -14,7 +14,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_2d48, unique_ptr_a880, unique_ptr_cf9f, unique_ptr_u32,
 };
 use crate::lib::__vector::vector::vector_unique_ptr_u32;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{
     V8_Fatal, base_CmpEQImpl_T_T_424_88ed3, base_CmpEQImpl_i32_T_443_64a3b, base_CmpNEImpl_T_T_425_f95b9,
 };
@@ -30,7 +30,7 @@ use crate::src::sandbox::external_pointer_table::{
 use crate::src::sandbox::segmented_table::SegmentedTable;
 use crate::test_::unittests::copies::src::base::logging::CmpEQImpl_DummyAddress_ref_usize;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_PointerTableTest;
-use crate::test_::unittests::test_utils::{WithContextMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithContextMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -42,7 +42,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegister
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PointerTableTest {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -75,16 +75,12 @@ pub static PointerTableTest_VTABLE: rt::Const<(rt::VTable<PointerTableTest_vtabl
 impl PointerTableTest {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) = &raw const PointerTableTest_VTABLE.0.0.slots as *const rt::Table;
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).stress_compaction, true);
     }
@@ -92,7 +88,7 @@ impl PointerTableTest {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct PointerTableTest_SpaceScope<Table, T> {
+pub struct PointerTableTest_SpaceScope<Table, T = ExternalPointerTable_Space> {
     pub table_: *mut Table,
     pub space_: T,
 }
@@ -104,10 +100,10 @@ impl rt::Destroy for PointerTableTest_SpaceScope<CppHeapPointerTable, CppHeapPoi
     }
 }
 
-impl rt::Destroy for PointerTableTest_SpaceScope<ExternalPointerTable, ExternalPointerTable_Space> {
+impl rt::Destroy for PointerTableTest_SpaceScope<ExternalPointerTable> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut PointerTableTest_SpaceScope<ExternalPointerTable, ExternalPointerTable_Space>) {
-        PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::internal_dtor_55155(this)
+    unsafe fn destroy(this: *mut PointerTableTest_SpaceScope<ExternalPointerTable>) {
+        <PointerTableTest_SpaceScope<ExternalPointerTable>>::internal_dtor_55155(this)
     }
 }
 
@@ -128,7 +124,7 @@ impl PointerTableTest_SpaceScope<CppHeapPointerTable, CppHeapPointerTable_Space>
     }
 }
 
-impl PointerTableTest_SpaceScope<ExternalPointerTable, ExternalPointerTable_Space> {
+impl PointerTableTest_SpaceScope<ExternalPointerTable> {
     #[inline]
     pub unsafe fn ctor_ExternalPointerTable_ptr(this: *mut Self, table: *mut ExternalPointerTable) {
         (*this).table_ = table;
@@ -364,14 +360,9 @@ impl PointerTableTest_ExternalPointerTableCompaction_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let table =
-            Isolate::external_pointer_table(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ));
-        rt::local!(space, PointerTableTest_SpaceScope<ExternalPointerTable, ExternalPointerTable_Space>);
-        PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::ctor_ExternalPointerTable_ptr(
-            space, table,
-        );
+        let table = Isolate::external_pointer_table(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        rt::local!(space, PointerTableTest_SpaceScope<ExternalPointerTable>);
+        <PointerTableTest_SpaceScope<ExternalPointerTable>>::ctor_ExternalPointerTable_ptr(space, table);
         let _space = rt::guard(space);
         let val1 = DummyAddress::new();
         let val2 = DummyAddress::new();
@@ -380,7 +371,7 @@ impl PointerTableTest_ExternalPointerTableCompaction_Test {
         let _dead_handle = rt::scoped(PointerTableTest::AllocateEntry_2f0d(
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::get(space),
+            <PointerTableTest_SpaceScope<ExternalPointerTable>>::get(space),
             DummyAddress::to_usize(&raw const val1),
             kLastExternalTypeTag,
         ));
@@ -389,7 +380,7 @@ impl PointerTableTest_ExternalPointerTableCompaction_Test {
             &raw mut handles,
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::get(space),
+            <PointerTableTest_SpaceScope<ExternalPointerTable>>::get(space),
             DummyAddress::to_usize(&raw const val1),
             kLastExternalTypeTag,
         );
@@ -398,7 +389,7 @@ impl PointerTableTest_ExternalPointerTableCompaction_Test {
         let mut target_loc = PointerTableTest::AllocateEntry_2f0d(
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::get(space),
+            <PointerTableTest_SpaceScope<ExternalPointerTable>>::get(space),
             DummyAddress::to_usize(&raw const val2),
             kLastExternalTypeTag,
         );
@@ -406,7 +397,7 @@ impl PointerTableTest_ExternalPointerTableCompaction_Test {
         let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
             2,
             ExternalEntityTable_Space::<ExternalPointerTableEntry, 536870912>::NumSegmentsForTesting(
-                PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::op_arrow(space)
+                <PointerTableTest_SpaceScope<ExternalPointerTable>>::op_arrow(space)
                     as *mut ExternalEntityTable_Space<ExternalPointerTableEntry, 536870912>,
             ),
         );
@@ -417,35 +408,33 @@ impl PointerTableTest_ExternalPointerTableCompaction_Test {
         PointerTableTest::MarkAll_ExternalPointerTable_ref(
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::get(space),
+            <PointerTableTest_SpaceScope<ExternalPointerTable>>::get(space),
             &raw const handles,
             TagRange::new(kLastExternalTypeTag),
         );
         ExternalPointerTable::Mark(
             table,
-            PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::get(space),
+            <PointerTableTest_SpaceScope<ExternalPointerTable>>::get(space),
             *target_loc.op_deref(),
             target_loc.get() as usize,
             TagRange::new(kLastExternalTypeTag),
         );
         ExternalPointerTable::SweepAndCompact(
             table,
-            PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::get(space),
-            Isolate::counters(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            <PointerTableTest_SpaceScope<ExternalPointerTable>>::get(space),
+            Isolate::counters(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
         );
         let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
             2,
             ExternalEntityTable_Space::<ExternalPointerTableEntry, 536870912>::NumSegmentsForTesting(
-                PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::op_arrow(space)
+                <PointerTableTest_SpaceScope<ExternalPointerTable>>::op_arrow(space)
                     as *mut ExternalEntityTable_Space<ExternalPointerTableEntry, 536870912>,
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"2 == space->NumSegmentsForTesting()");
         let _cmp = CmpGEImpl_u32_u32(
             ExternalEntityTable_Space::<ExternalPointerTableEntry, 536870912>::freelist_length(
-                PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::op_arrow(space)
+                <PointerTableTest_SpaceScope<ExternalPointerTable>>::op_arrow(space)
                     as *const ExternalEntityTable_Space<ExternalPointerTableEntry, 536870912>,
             ),
             1,
@@ -456,11 +445,11 @@ impl PointerTableTest_ExternalPointerTableCompaction_Test {
             { ExternalEntityTable::<ExternalPointerTableEntry, 536870912>::internal_kEntriesPerSegment_3e019 },
             { ExternalEntityTable::<ExternalPointerTableEntry, 536870912>::internal_kEntrySize_12022 },
             { SegmentedTable::<ExternalPointerTableEntry, 536870912>::internal_kEntriesPerSegment_23567 },
-        >(PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::op_arrow(space)
+        >(<PointerTableTest_SpaceScope<ExternalPointerTable>>::op_arrow(space)
             as *mut CompactibleExternalEntityTable_Space<ExternalPointerTableEntry>);
         rt::check!(
             CompactibleExternalEntityTable_Space::<ExternalPointerTableEntry>::IsCompacting(
-                PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::op_arrow(space)
+                <PointerTableTest_SpaceScope<ExternalPointerTable>>::op_arrow(space)
                     as *const CompactibleExternalEntityTable_Space<ExternalPointerTableEntry>
             ),
             V8_Fatal,
@@ -469,13 +458,13 @@ impl PointerTableTest_ExternalPointerTableCompaction_Test {
         PointerTableTest::MarkAll_ExternalPointerTable_ref(
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::get(space),
+            <PointerTableTest_SpaceScope<ExternalPointerTable>>::get(space),
             &raw const handles,
             TagRange::new(kLastExternalTypeTag),
         );
         ExternalPointerTable::Mark(
             table,
-            PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::get(space),
+            <PointerTableTest_SpaceScope<ExternalPointerTable>>::get(space),
             *target_loc.op_deref(),
             target_loc.get() as usize,
             TagRange::new(kLastExternalTypeTag),
@@ -484,15 +473,13 @@ impl PointerTableTest_ExternalPointerTableCompaction_Test {
         // deallocate the second segment.
         ExternalPointerTable::SweepAndCompact(
             table,
-            PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::get(space),
-            Isolate::counters(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            <PointerTableTest_SpaceScope<ExternalPointerTable>>::get(space),
+            Isolate::counters(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
         );
         let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
             1,
             ExternalEntityTable_Space::<ExternalPointerTableEntry, 536870912>::NumSegmentsForTesting(
-                PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::op_arrow(space)
+                <PointerTableTest_SpaceScope<ExternalPointerTable>>::op_arrow(space)
                     as *mut ExternalEntityTable_Space<ExternalPointerTableEntry, 536870912>,
             ),
         );
@@ -512,11 +499,11 @@ pub static PointerTableTest_ExternalPointerTableCompaction_Test_test_info_: rt::
 
 pub unsafe fn start_PointerTableTest_ExternalPointerTableCompaction_Test_test_info_() {
     *PointerTableTest_ExternalPointerTableCompaction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_fc3c_4fc3c);
-        string::ctor_0(t_1.p(), c"PointerTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PointerTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ExternalPointerTableCompaction".as_ptr(),
@@ -526,7 +513,7 @@ pub unsafe fn start_PointerTableTest_ExternalPointerTableCompaction_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/pointer-table-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -606,10 +593,7 @@ impl PointerTableTest_CppHeapPointerTableCompaction_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let table =
-            Isolate::cpp_heap_pointer_table(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ));
+        let table = Isolate::cpp_heap_pointer_table(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         rt::local!(space, PointerTableTest_SpaceScope<CppHeapPointerTable, CppHeapPointerTable_Space>);
         PointerTableTest_SpaceScope::<CppHeapPointerTable, CppHeapPointerTable_Space>::ctor(space, table);
         let _space = rt::guard(space);
@@ -669,9 +653,7 @@ impl PointerTableTest_CppHeapPointerTableCompaction_Test {
         CppHeapPointerTable::SweepAndCompact(
             table,
             PointerTableTest_SpaceScope::<CppHeapPointerTable, CppHeapPointerTable_Space>::get(space),
-            Isolate::counters(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::counters(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
         );
         let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
             2,
@@ -721,9 +703,7 @@ impl PointerTableTest_CppHeapPointerTableCompaction_Test {
         CppHeapPointerTable::SweepAndCompact(
             table,
             PointerTableTest_SpaceScope::<CppHeapPointerTable, CppHeapPointerTable_Space>::get(space),
-            Isolate::counters(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::counters(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
         );
         let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
             1,
@@ -751,11 +731,11 @@ pub static PointerTableTest_CppHeapPointerTableCompaction_Test_test_info_: rt::L
 
 pub unsafe fn start_PointerTableTest_CppHeapPointerTableCompaction_Test_test_info_() {
     *PointerTableTest_CppHeapPointerTableCompaction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2d48);
-        string::ctor_0(t_1.p(), c"PointerTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PointerTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CppHeapPointerTableCompaction".as_ptr(),
@@ -765,7 +745,7 @@ pub unsafe fn start_PointerTableTest_CppHeapPointerTableCompaction_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/pointer-table-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -846,10 +826,7 @@ impl PointerTableTest_CppHeapPointerTableFieldInvalidation_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let table =
-            Isolate::cpp_heap_pointer_table(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ));
+        let table = Isolate::cpp_heap_pointer_table(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         rt::local!(space, PointerTableTest_SpaceScope<CppHeapPointerTable, CppHeapPointerTable_Space>);
         PointerTableTest_SpaceScope::<CppHeapPointerTable, CppHeapPointerTable_Space>::ctor(space, table);
         let _space = rt::guard(space);
@@ -907,9 +884,7 @@ impl PointerTableTest_CppHeapPointerTableFieldInvalidation_Test {
         CppHeapPointerTable::SweepAndCompact(
             table,
             PointerTableTest_SpaceScope::<CppHeapPointerTable, CppHeapPointerTable_Space>::get(space),
-            Isolate::counters(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::counters(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
         );
         let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
             2,
@@ -965,9 +940,7 @@ impl PointerTableTest_CppHeapPointerTableFieldInvalidation_Test {
         CppHeapPointerTable::SweepAndCompact(
             table,
             PointerTableTest_SpaceScope::<CppHeapPointerTable, CppHeapPointerTable_Space>::get(space),
-            Isolate::counters(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::counters(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
         );
         // Because target_loc evacuation bailed out, its old entry on segment 2 is
         // dead and segment 2 is deallocated.
@@ -989,11 +962,11 @@ pub static PointerTableTest_CppHeapPointerTableFieldInvalidation_Test_test_info_
 
 pub unsafe fn start_PointerTableTest_CppHeapPointerTableFieldInvalidation_Test_test_info_() {
     *PointerTableTest_CppHeapPointerTableFieldInvalidation_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_10e3_110e3);
-        string::ctor_0(t_1.p(), c"PointerTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PointerTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CppHeapPointerTableFieldInvalidation".as_ptr(),
@@ -1003,7 +976,7 @@ pub unsafe fn start_PointerTableTest_CppHeapPointerTableFieldInvalidation_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/pointer-table-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1087,10 +1060,7 @@ impl PointerTableTest_CppHeapPointerTableHandleOverwriteBailouts_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let table =
-            Isolate::cpp_heap_pointer_table(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ));
+        let table = Isolate::cpp_heap_pointer_table(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         rt::local!(space, PointerTableTest_SpaceScope<CppHeapPointerTable, CppHeapPointerTable_Space>);
         PointerTableTest_SpaceScope::<CppHeapPointerTable, CppHeapPointerTable_Space>::ctor(space, table);
         let _space = rt::guard(space);
@@ -1169,9 +1139,7 @@ impl PointerTableTest_CppHeapPointerTableHandleOverwriteBailouts_Test {
         CppHeapPointerTable::SweepAndCompact(
             table,
             PointerTableTest_SpaceScope::<CppHeapPointerTable, CppHeapPointerTable_Space>::get(space),
-            Isolate::counters(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::counters(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
         );
         let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
             2,
@@ -1234,9 +1202,7 @@ impl PointerTableTest_CppHeapPointerTableHandleOverwriteBailouts_Test {
         CppHeapPointerTable::SweepAndCompact(
             table,
             PointerTableTest_SpaceScope::<CppHeapPointerTable, CppHeapPointerTable_Space>::get(space),
-            Isolate::counters(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::counters(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
         );
         let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
             1,
@@ -1271,11 +1237,11 @@ pub static PointerTableTest_CppHeapPointerTableHandleOverwriteBailouts_Test_test
 
 pub unsafe fn start_PointerTableTest_CppHeapPointerTableHandleOverwriteBailouts_Test_test_info_() {
     *PointerTableTest_CppHeapPointerTableHandleOverwriteBailouts_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4dc6_b4dc6);
-        string::ctor_0(t_1.p(), c"PointerTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PointerTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CppHeapPointerTableHandleOverwriteBailouts".as_ptr(),
@@ -1285,7 +1251,7 @@ pub unsafe fn start_PointerTableTest_CppHeapPointerTableHandleOverwriteBailouts_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/pointer-table-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1368,14 +1334,9 @@ impl PointerTableTest_ExternalPointerTableFieldInvalidation_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let table =
-            Isolate::external_pointer_table(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ));
-        rt::local!(space, PointerTableTest_SpaceScope<ExternalPointerTable, ExternalPointerTable_Space>);
-        PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::ctor_ExternalPointerTable_ptr(
-            space, table,
-        );
+        let table = Isolate::external_pointer_table(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        rt::local!(space, PointerTableTest_SpaceScope<ExternalPointerTable>);
+        <PointerTableTest_SpaceScope<ExternalPointerTable>>::ctor_ExternalPointerTable_ptr(space, table);
         let _space = rt::guard(space);
         let val = DummyAddress::new();
         // Allocate one entry that will be dead (unmarked) to leave a free slot in the
@@ -1383,7 +1344,7 @@ impl PointerTableTest_ExternalPointerTableFieldInvalidation_Test {
         let _dead_handle = rt::scoped(PointerTableTest::AllocateEntry_2f0d(
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::get(space),
+            <PointerTableTest_SpaceScope<ExternalPointerTable>>::get(space),
             DummyAddress::to_usize(&raw const val),
             kLastExternalTypeTag,
         ));
@@ -1392,7 +1353,7 @@ impl PointerTableTest_ExternalPointerTableFieldInvalidation_Test {
             &raw mut handles,
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::get(space),
+            <PointerTableTest_SpaceScope<ExternalPointerTable>>::get(space),
             DummyAddress::to_usize(&raw const val),
             kLastExternalTypeTag,
         );
@@ -1401,7 +1362,7 @@ impl PointerTableTest_ExternalPointerTableFieldInvalidation_Test {
         let mut target_loc = PointerTableTest::AllocateEntry_2f0d(
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::get(space),
+            <PointerTableTest_SpaceScope<ExternalPointerTable>>::get(space),
             DummyAddress::to_usize(&raw const val),
             kLastExternalTypeTag,
         );
@@ -1409,7 +1370,7 @@ impl PointerTableTest_ExternalPointerTableFieldInvalidation_Test {
         let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
             2,
             ExternalEntityTable_Space::<ExternalPointerTableEntry, 536870912>::NumSegmentsForTesting(
-                PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::op_arrow(space)
+                <PointerTableTest_SpaceScope<ExternalPointerTable>>::op_arrow(space)
                     as *mut ExternalEntityTable_Space<ExternalPointerTableEntry, 536870912>,
             ),
         );
@@ -1419,35 +1380,33 @@ impl PointerTableTest_ExternalPointerTableFieldInvalidation_Test {
         PointerTableTest::MarkAll_ExternalPointerTable_ref(
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::get(space),
+            <PointerTableTest_SpaceScope<ExternalPointerTable>>::get(space),
             &raw const handles,
             TagRange::new(kLastExternalTypeTag),
         );
         ExternalPointerTable::Mark(
             table,
-            PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::get(space),
+            <PointerTableTest_SpaceScope<ExternalPointerTable>>::get(space),
             *target_loc.op_deref(),
             target_loc.get() as usize,
             TagRange::new(kLastExternalTypeTag),
         );
         ExternalPointerTable::SweepAndCompact(
             table,
-            PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::get(space),
-            Isolate::counters(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            <PointerTableTest_SpaceScope<ExternalPointerTable>>::get(space),
+            Isolate::counters(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
         );
         let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
             2,
             ExternalEntityTable_Space::<ExternalPointerTableEntry, 536870912>::NumSegmentsForTesting(
-                PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::op_arrow(space)
+                <PointerTableTest_SpaceScope<ExternalPointerTable>>::op_arrow(space)
                     as *mut ExternalEntityTable_Space<ExternalPointerTableEntry, 536870912>,
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"2 == space->NumSegmentsForTesting()");
         let _cmp = CmpGEImpl_u32_u32(
             ExternalEntityTable_Space::<ExternalPointerTableEntry, 536870912>::freelist_length(
-                PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::op_arrow(space)
+                <PointerTableTest_SpaceScope<ExternalPointerTable>>::op_arrow(space)
                     as *const ExternalEntityTable_Space<ExternalPointerTableEntry, 536870912>,
             ),
             1,
@@ -1459,11 +1418,11 @@ impl PointerTableTest_ExternalPointerTableFieldInvalidation_Test {
             { ExternalEntityTable::<ExternalPointerTableEntry, 536870912>::internal_kEntriesPerSegment_3e019 },
             { ExternalEntityTable::<ExternalPointerTableEntry, 536870912>::internal_kEntrySize_12022 },
             { SegmentedTable::<ExternalPointerTableEntry, 536870912>::internal_kEntriesPerSegment_23567 },
-        >(PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::op_arrow(space)
+        >(<PointerTableTest_SpaceScope<ExternalPointerTable>>::op_arrow(space)
             as *mut CompactibleExternalEntityTable_Space<ExternalPointerTableEntry>);
         rt::check!(
             CompactibleExternalEntityTable_Space::<ExternalPointerTableEntry>::IsCompacting(
-                PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::op_arrow(space)
+                <PointerTableTest_SpaceScope<ExternalPointerTable>>::op_arrow(space)
                     as *const CompactibleExternalEntityTable_Space<ExternalPointerTableEntry>
             ),
             V8_Fatal,
@@ -1472,20 +1431,20 @@ impl PointerTableTest_ExternalPointerTableFieldInvalidation_Test {
         PointerTableTest::MarkAll_ExternalPointerTable_ref(
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::get(space),
+            <PointerTableTest_SpaceScope<ExternalPointerTable>>::get(space),
             &raw const handles,
             TagRange::new(kLastExternalTypeTag),
         );
         ExternalPointerTable::Mark(
             table,
-            PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::get(space),
+            <PointerTableTest_SpaceScope<ExternalPointerTable>>::get(space),
             *target_loc.op_deref(),
             target_loc.get() as usize,
             TagRange::new(kLastExternalTypeTag),
         );
         // Invalidate the field pointing to target_loc before sweeping.
         ExternalPointerTable_Space::NotifyExternalPointerFieldInvalidated(
-            PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::op_arrow(space),
+            <PointerTableTest_SpaceScope<ExternalPointerTable>>::op_arrow(space),
             target_loc.get() as usize,
             TagRange::new(kLastExternalTypeTag),
         );
@@ -1493,17 +1452,15 @@ impl PointerTableTest_ExternalPointerTableFieldInvalidation_Test {
         // invalidated.
         ExternalPointerTable::SweepAndCompact(
             table,
-            PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::get(space),
-            Isolate::counters(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            <PointerTableTest_SpaceScope<ExternalPointerTable>>::get(space),
+            Isolate::counters(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
         );
         // Because target_loc evacuation bailed out, its old entry on segment 2 is
         // dead and segment 2 is deallocated.
         let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
             1,
             ExternalEntityTable_Space::<ExternalPointerTableEntry, 536870912>::NumSegmentsForTesting(
-                PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::op_arrow(space)
+                <PointerTableTest_SpaceScope<ExternalPointerTable>>::op_arrow(space)
                     as *mut ExternalEntityTable_Space<ExternalPointerTableEntry, 536870912>,
             ),
         );
@@ -1518,11 +1475,11 @@ pub static PointerTableTest_ExternalPointerTableFieldInvalidation_Test_test_info
 
 pub unsafe fn start_PointerTableTest_ExternalPointerTableFieldInvalidation_Test_test_info_() {
     *PointerTableTest_ExternalPointerTableFieldInvalidation_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a880);
-        string::ctor_0(t_1.p(), c"PointerTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PointerTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ExternalPointerTableFieldInvalidation".as_ptr(),
@@ -1532,7 +1489,7 @@ pub unsafe fn start_PointerTableTest_ExternalPointerTableFieldInvalidation_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/pointer-table-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1616,14 +1573,9 @@ impl PointerTableTest_ExternalPointerTableHandleOverwriteBailouts_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let table =
-            Isolate::external_pointer_table(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ));
-        rt::local!(space, PointerTableTest_SpaceScope<ExternalPointerTable, ExternalPointerTable_Space>);
-        PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::ctor_ExternalPointerTable_ptr(
-            space, table,
-        );
+        let table = Isolate::external_pointer_table(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        rt::local!(space, PointerTableTest_SpaceScope<ExternalPointerTable>);
+        <PointerTableTest_SpaceScope<ExternalPointerTable>>::ctor_ExternalPointerTable_ptr(space, table);
         let _space = rt::guard(space);
         let val1 = DummyAddress::new();
         let val2 = DummyAddress::new();
@@ -1632,14 +1584,14 @@ impl PointerTableTest_ExternalPointerTableHandleOverwriteBailouts_Test {
         let _dead_handle1 = rt::scoped(PointerTableTest::AllocateEntry_2f0d(
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::get(space),
+            <PointerTableTest_SpaceScope<ExternalPointerTable>>::get(space),
             DummyAddress::to_usize(&raw const val1),
             kLastExternalTypeTag,
         ));
         let _dead_handle2 = rt::scoped(PointerTableTest::AllocateEntry_2f0d(
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::get(space),
+            <PointerTableTest_SpaceScope<ExternalPointerTable>>::get(space),
             DummyAddress::to_usize(&raw const val1),
             kLastExternalTypeTag,
         ));
@@ -1648,7 +1600,7 @@ impl PointerTableTest_ExternalPointerTableHandleOverwriteBailouts_Test {
             &raw mut handles,
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::get(space),
+            <PointerTableTest_SpaceScope<ExternalPointerTable>>::get(space),
             DummyAddress::to_usize(&raw const val1),
             kLastExternalTypeTag,
         );
@@ -1657,7 +1609,7 @@ impl PointerTableTest_ExternalPointerTableHandleOverwriteBailouts_Test {
         let mut target_loc_null = PointerTableTest::AllocateEntry_2f0d(
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::get(space),
+            <PointerTableTest_SpaceScope<ExternalPointerTable>>::get(space),
             DummyAddress::to_usize(&raw const val2),
             kLastExternalTypeTag,
         );
@@ -1665,7 +1617,7 @@ impl PointerTableTest_ExternalPointerTableHandleOverwriteBailouts_Test {
         let mut target_loc_valid = PointerTableTest::AllocateEntry_2f0d(
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::get(space),
+            <PointerTableTest_SpaceScope<ExternalPointerTable>>::get(space),
             DummyAddress::to_usize(&raw const val2),
             kLastExternalTypeTag,
         );
@@ -1673,7 +1625,7 @@ impl PointerTableTest_ExternalPointerTableHandleOverwriteBailouts_Test {
         let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
             2,
             ExternalEntityTable_Space::<ExternalPointerTableEntry, 536870912>::NumSegmentsForTesting(
-                PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::op_arrow(space)
+                <PointerTableTest_SpaceScope<ExternalPointerTable>>::op_arrow(space)
                     as *mut ExternalEntityTable_Space<ExternalPointerTableEntry, 536870912>,
             ),
         );
@@ -1682,42 +1634,40 @@ impl PointerTableTest_ExternalPointerTableHandleOverwriteBailouts_Test {
         PointerTableTest::MarkAll_ExternalPointerTable_ref(
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::get(space),
+            <PointerTableTest_SpaceScope<ExternalPointerTable>>::get(space),
             &raw const handles,
             TagRange::new(kLastExternalTypeTag),
         );
         ExternalPointerTable::Mark(
             table,
-            PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::get(space),
+            <PointerTableTest_SpaceScope<ExternalPointerTable>>::get(space),
             *target_loc_null.op_deref(),
             target_loc_null.get() as usize,
             TagRange::new(kLastExternalTypeTag),
         );
         ExternalPointerTable::Mark(
             table,
-            PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::get(space),
+            <PointerTableTest_SpaceScope<ExternalPointerTable>>::get(space),
             *target_loc_valid.op_deref(),
             target_loc_valid.get() as usize,
             TagRange::new(kLastExternalTypeTag),
         );
         ExternalPointerTable::SweepAndCompact(
             table,
-            PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::get(space),
-            Isolate::counters(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            <PointerTableTest_SpaceScope<ExternalPointerTable>>::get(space),
+            Isolate::counters(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
         );
         let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
             2,
             ExternalEntityTable_Space::<ExternalPointerTableEntry, 536870912>::NumSegmentsForTesting(
-                PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::op_arrow(space)
+                <PointerTableTest_SpaceScope<ExternalPointerTable>>::op_arrow(space)
                     as *mut ExternalEntityTable_Space<ExternalPointerTableEntry, 536870912>,
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"2 == space->NumSegmentsForTesting()");
         let _cmp = CmpGEImpl_u32_u32(
             ExternalEntityTable_Space::<ExternalPointerTableEntry, 536870912>::freelist_length(
-                PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::op_arrow(space)
+                <PointerTableTest_SpaceScope<ExternalPointerTable>>::op_arrow(space)
                     as *const ExternalEntityTable_Space<ExternalPointerTableEntry, 536870912>,
             ),
             2,
@@ -1728,11 +1678,11 @@ impl PointerTableTest_ExternalPointerTableHandleOverwriteBailouts_Test {
             { ExternalEntityTable::<ExternalPointerTableEntry, 536870912>::internal_kEntriesPerSegment_3e019 },
             { ExternalEntityTable::<ExternalPointerTableEntry, 536870912>::internal_kEntrySize_12022 },
             { SegmentedTable::<ExternalPointerTableEntry, 536870912>::internal_kEntriesPerSegment_23567 },
-        >(PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::op_arrow(space)
+        >(<PointerTableTest_SpaceScope<ExternalPointerTable>>::op_arrow(space)
             as *mut CompactibleExternalEntityTable_Space<ExternalPointerTableEntry>);
         rt::check!(
             CompactibleExternalEntityTable_Space::<ExternalPointerTableEntry>::IsCompacting(
-                PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::op_arrow(space)
+                <PointerTableTest_SpaceScope<ExternalPointerTable>>::op_arrow(space)
                     as *const CompactibleExternalEntityTable_Space<ExternalPointerTableEntry>
             ),
             V8_Fatal,
@@ -1741,20 +1691,20 @@ impl PointerTableTest_ExternalPointerTableHandleOverwriteBailouts_Test {
         PointerTableTest::MarkAll_ExternalPointerTable_ref(
             this as *mut PointerTableTest,
             table,
-            PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::get(space),
+            <PointerTableTest_SpaceScope<ExternalPointerTable>>::get(space),
             &raw const handles,
             TagRange::new(kLastExternalTypeTag),
         );
         ExternalPointerTable::Mark(
             table,
-            PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::get(space),
+            <PointerTableTest_SpaceScope<ExternalPointerTable>>::get(space),
             *target_loc_null.op_deref(),
             target_loc_null.get() as usize,
             TagRange::new(kLastExternalTypeTag),
         );
         ExternalPointerTable::Mark(
             table,
-            PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::get(space),
+            <PointerTableTest_SpaceScope<ExternalPointerTable>>::get(space),
             *target_loc_valid.op_deref(),
             target_loc_valid.get() as usize,
             TagRange::new(kLastExternalTypeTag),
@@ -1770,15 +1720,13 @@ impl PointerTableTest_ExternalPointerTableHandleOverwriteBailouts_Test {
         // both entries.
         ExternalPointerTable::SweepAndCompact(
             table,
-            PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::get(space),
-            Isolate::counters(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            <PointerTableTest_SpaceScope<ExternalPointerTable>>::get(space),
+            Isolate::counters(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
         );
         let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
             1,
             ExternalEntityTable_Space::<ExternalPointerTableEntry, 536870912>::NumSegmentsForTesting(
-                PointerTableTest_SpaceScope::<ExternalPointerTable, ExternalPointerTable_Space>::op_arrow(space)
+                <PointerTableTest_SpaceScope<ExternalPointerTable>>::op_arrow(space)
                     as *mut ExternalEntityTable_Space<ExternalPointerTableEntry, 536870912>,
             ),
         );
@@ -1800,11 +1748,11 @@ pub static PointerTableTest_ExternalPointerTableHandleOverwriteBailouts_Test_tes
 
 pub unsafe fn start_PointerTableTest_ExternalPointerTableHandleOverwriteBailouts_Test_test_info_() {
     *PointerTableTest_ExternalPointerTableHandleOverwriteBailouts_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cf9f);
-        string::ctor_0(t_1.p(), c"PointerTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PointerTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ExternalPointerTableHandleOverwriteBailouts".as_ptr(),
@@ -1814,7 +1762,7 @@ pub unsafe fn start_PointerTableTest_ExternalPointerTableHandleOverwriteBailouts
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/pointer-table-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

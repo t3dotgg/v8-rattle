@@ -8,9 +8,7 @@ use crate::include::v8_platform::{
     JobDelegate, JobHandle, JobTask, JobTask_vtable, Platform, Task, TaskPriority, task_priority,
 };
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__atomic::atomic::{
-    __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_ForceState_0, __atomic_base_bool_0,
-};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, atomic_u32};
 use crate::lib::__atomic::memory_order::{memory_order_acquire, memory_order_relaxed, memory_order_release};
 use crate::lib::__memory::shared_ptr::{__Cr_op_eq_T_mutrtcvoid_1005_5d793, enable_shared_from_this, shared_ptr, weak_ptr};
 use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_JobTask_1a2db, __Cr_unique_ptr_Task_abff1};
@@ -26,6 +24,12 @@ pub const kMaxWorkersPerJob: usize = 32;
 impl DefaultJobState_JobDelegate {
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const DefaultJobState_JobDelegate_VTABLE.0.0.slots as *const rt::Table;
+        const {
+            assert!(
+                Self::kInvalidTaskId as usize >= kMaxWorkersPerJob,
+                "kInvalidTaskId must be outside of the range of valid task_ids [0, kMaxWorkersPerJob)"
+            )
+        };
         if (*this).task_id_ != Self::kInvalidTaskId {
             DefaultJobState::ReleaseTaskId((*this).outer_, (*this).task_id_);
         }
@@ -56,10 +60,10 @@ impl DefaultJobState {
         (*this).priority_ = priority;
         (*this).active_workers_ = 0;
         (*this).pending_tasks_ = 0;
-        (*this).is_canceled_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
+        (*this).is_canceled_ = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
         (*this).num_worker_threads_ = num_worker_threads.min(kMaxWorkersPerJob);
         ConditionVariable::ctor(&raw mut (*this).worker_released_condition_);
-        (*this).assigned_task_ids_ = __Cr_atomic_d82f7::<u32, __Cr___atomic_base_b8bb1<u32>>::__Cr_new_T_c444d(0);
+        (*this).assigned_task_ids_ = atomic_u32::__Cr_new_T_c444d(0);
     }
 
     pub unsafe fn dtor(this: *mut Self) {
@@ -71,7 +75,7 @@ impl DefaultJobState {
     }
 
     pub unsafe fn NotifyConcurrencyIncrease(this: *mut Self) {
-        if __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+        if <__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).is_canceled_.base,
             memory_order_relaxed,
         ) {
@@ -106,7 +110,13 @@ impl DefaultJobState {
     }
 
     pub unsafe fn AcquireTaskId(this: *mut Self) -> u8 {
-        let mut assigned_task_ids = __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+        const {
+            assert!(
+                kMaxWorkersPerJob <= size_of::<atomic_u32>() * 8,
+                "TaskId bitfield isn't big enough to fit kMaxWorkersPerJob."
+            )
+        };
+        let mut assigned_task_ids = <__Cr___atomic_base_65f19<u32>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).assigned_task_ids_.base.base,
             memory_order_relaxed,
         );
@@ -120,7 +130,7 @@ impl DefaultJobState {
             // |assigned_task_ids|.
             task_id = CountTrailingZeros32(!assigned_task_ids) as u8;
             new_assigned_task_ids = assigned_task_ids | 1u32.wrapping_shl(task_id as u32);
-            if __atomic_base_ForceState_0::compare_exchange_weak_memory_order(
+            if <__Cr___atomic_base_65f19<u32>>::compare_exchange_weak_memory_order(
                 &raw mut (*this).assigned_task_ids_.base.base,
                 &raw mut assigned_task_ids,
                 new_assigned_task_ids,
@@ -219,7 +229,11 @@ impl DefaultJobState_Join_Lambda {
         }
         // The job is done (max_concurrency dropped to zero).
         (*(*this).this_).active_workers_ = 0;
-        __atomic_base_bool_0::store(&raw mut (*(*this).this_).is_canceled_.base, true, memory_order_relaxed);
+        <__Cr___atomic_base_65f19<bool>>::store(
+            &raw mut (*(*this).this_).is_canceled_.base,
+            true,
+            memory_order_relaxed,
+        );
         0
     }
 }
@@ -228,7 +242,7 @@ impl DefaultJobState {
     pub unsafe fn CancelAndWait(this: *mut Self) {
         {
             let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
-            __atomic_base_bool_0::store(&raw mut (*this).is_canceled_.base, true, memory_order_relaxed);
+            <__Cr___atomic_base_65f19<bool>>::store(&raw mut (*this).is_canceled_.base, true, memory_order_relaxed);
             while (*this).active_workers_ > 0 {
                 ConditionVariable::Wait(&raw mut (*this).worker_released_condition_, &raw mut (*this).mutex_);
             }
@@ -236,7 +250,7 @@ impl DefaultJobState {
     }
 
     pub unsafe fn CancelAndDetach(this: *mut Self) {
-        __atomic_base_bool_0::store(&raw mut (*this).is_canceled_.base, true, memory_order_relaxed);
+        <__Cr___atomic_base_65f19<bool>>::store(&raw mut (*this).is_canceled_.base, true, memory_order_relaxed);
     }
 
     pub unsafe fn IsActive(this: *mut Self) -> bool {
@@ -252,7 +266,7 @@ impl DefaultJobState {
     pub unsafe fn CanRunFirstTask(this: *mut Self) -> bool {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         (*this).pending_tasks_ = (*this).pending_tasks_.wrapping_sub(1);
-        if __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+        if <__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).is_canceled_.base,
             memory_order_relaxed,
         ) {
@@ -273,7 +287,7 @@ impl DefaultJobState {
         let priority: TaskPriority = {
             let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
             let max_concurrency = Self::CappedMaxConcurrency(this, (*this).active_workers_.wrapping_sub(1));
-            if __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+            if <__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).is_canceled_.base,
                 memory_order_relaxed,
             ) || (*this).active_workers_ > max_concurrency
@@ -337,24 +351,24 @@ impl DefaultJobState {
 }
 
 impl DefaultJobHandle {
-    pub unsafe fn ctor(this: *mut Self, mut state: shared_ptr<DefaultJobState, *mut DefaultJobState>) {
+    pub unsafe fn ctor(this: *mut Self, mut state: shared_ptr<DefaultJobState>) {
         let _state = rt::guard(&raw mut state);
         *(this as *mut JobHandle) = JobHandle::new();
         (*this).base.vptr = &raw const DefaultJobHandle_VTABLE.0.0.slots as *const rt::Table;
-        (*this).state_ = shared_ptr::<DefaultJobState, *mut DefaultJobState>::__Cr_new_T_8c1f9(&raw mut state);
+        (*this).state_ = <shared_ptr<DefaultJobState>>::__Cr_new_T_8c1f9(&raw mut state);
     }
 
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const DefaultJobHandle_VTABLE.0.0.slots as *const rt::Table;
-        shared_ptr::<DefaultJobState, *mut DefaultJobState>::dtor(&raw mut (*this).state_);
+        <shared_ptr<DefaultJobState>>::dtor(&raw mut (*this).state_);
         JobHandle::dtor(this as *mut JobHandle);
     }
 
     pub unsafe fn Join(this: *mut Self) {
         DefaultJobState::Join((*this).state_.op_arrow());
-        shared_ptr::<DefaultJobState, *mut DefaultJobState>::__Cr_op_assign_T_9eac1(
+        <shared_ptr<DefaultJobState>>::__Cr_op_assign_T_9eac1(
             &raw mut (*this).state_,
-            &mut rt::scoped(shared_ptr::<DefaultJobState, *mut DefaultJobState>::__Cr_new_mutrtcvoid_870db(
+            &mut rt::scoped(<shared_ptr<DefaultJobState>>::__Cr_new_mutrtcvoid_870db(
                 std::ptr::null_mut::<rt::c_void>(),
             ))
             .0,
@@ -363,9 +377,9 @@ impl DefaultJobHandle {
 
     pub unsafe fn Cancel(this: *mut Self) {
         DefaultJobState::CancelAndWait((*this).state_.op_arrow());
-        shared_ptr::<DefaultJobState, *mut DefaultJobState>::__Cr_op_assign_T_9eac1(
+        <shared_ptr<DefaultJobState>>::__Cr_op_assign_T_9eac1(
             &raw mut (*this).state_,
-            &mut rt::scoped(shared_ptr::<DefaultJobState, *mut DefaultJobState>::__Cr_new_mutrtcvoid_870db(
+            &mut rt::scoped(<shared_ptr<DefaultJobState>>::__Cr_new_mutrtcvoid_870db(
                 std::ptr::null_mut::<rt::c_void>(),
             ))
             .0,
@@ -374,9 +388,9 @@ impl DefaultJobHandle {
 
     pub unsafe fn CancelAndDetach(this: *mut Self) {
         DefaultJobState::CancelAndDetach((*this).state_.op_arrow());
-        shared_ptr::<DefaultJobState, *mut DefaultJobState>::__Cr_op_assign_T_9eac1(
+        <shared_ptr<DefaultJobState>>::__Cr_op_assign_T_9eac1(
             &raw mut (*this).state_,
-            &mut rt::scoped(shared_ptr::<DefaultJobState, *mut DefaultJobState>::__Cr_new_mutrtcvoid_870db(
+            &mut rt::scoped(<shared_ptr<DefaultJobState>>::__Cr_new_mutrtcvoid_870db(
                 std::ptr::null_mut::<rt::c_void>(),
             ))
             .0,
@@ -412,12 +426,12 @@ pub struct DefaultJobState {
     /// Number of posted tasks that aren't running this job yet.
     pub pending_tasks_: usize,
     /// Indicates if the job is canceled.
-    pub is_canceled_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+    pub is_canceled_: __Cr_atomic_d82f7<bool>,
     /// Number of worker threads available to schedule the worker task.
     pub num_worker_threads_: usize,
     /// Signaled when a worker returns.
     pub worker_released_condition_: ConditionVariable,
-    pub assigned_task_ids_: __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
+    pub assigned_task_ids_: atomic_u32,
 }
 
 pub static DefaultJobState_VTABLE: rt::Const<(rt::VTable<DefaultJobState_vtable>,)> = rt::Const::new((rt::VTable {
@@ -493,7 +507,7 @@ impl DefaultJobState_JobDelegate {
         // not call {ShouldYield} again. This resembles a similar DCHECK in the
         // gin platform.
         // Thread-safe but may return an outdated result.
-        (*this).was_told_to_yield_ |= __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+        (*this).was_told_to_yield_ |= <__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*(*this).outer_).is_canceled_.base,
             memory_order_relaxed,
         );
@@ -510,7 +524,7 @@ impl DefaultJobState_JobDelegate {
 #[derive(Clone, Copy)]
 pub struct DefaultJobHandle {
     pub base: JobHandle,
-    pub state_: shared_ptr<DefaultJobState, *mut DefaultJobState>,
+    pub state_: shared_ptr<DefaultJobState>,
 }
 
 #[repr(C)]

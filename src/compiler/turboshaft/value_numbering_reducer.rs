@@ -956,7 +956,7 @@ impl ValueNumberingReducer<TypeInferenceReducer_7c92> {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(Assembler_GraphVisitor_18f2::output_graph(Self::Asm::<
@@ -27586,7 +27586,7 @@ impl ValueNumberingReducer_ee82 {
         args_2: V<EagerFrameState>,
         args_3: OptionalV<Map>,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(Assembler_728f::output_graph(Self::Asm::<Assembler_728f>(this)));
@@ -36643,7 +36643,7 @@ impl ValueNumberingReducer_ed69 {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(Assembler_ee4f::output_graph(Self::Asm::<Assembler_ee4f>(this)));
@@ -36670,7 +36670,7 @@ impl ValueNumberingReducer_ed69 {
         args_2: V<EagerFrameState>,
         args_3: OptionalV<Map>,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(Assembler_ee4f::output_graph(Self::Asm::<Assembler_ee4f>(this)));
@@ -50660,7 +50660,7 @@ impl ValueNumberingReducer_d617 {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(Assembler_GraphVisitor_a18e::output_graph(Self::Asm::<
@@ -70687,7 +70687,7 @@ impl ValueNumberingReducer_584f {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(Assembler_GraphVisitor_81c9::output_graph(Self::Asm::<
@@ -90554,7 +90554,7 @@ impl ValueNumberingReducer_490a {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(Assembler_GraphVisitor_83cf::output_graph(Self::Asm::<
@@ -110336,7 +110336,7 @@ impl ValueNumberingReducer_60ea {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(Assembler_GraphVisitor_0103::output_graph(Self::Asm::<
@@ -129929,7 +129929,7 @@ impl ValueNumberingReducer_22df {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(Assembler_GraphVisitor_ba3d::output_graph(Self::Asm::<
@@ -149989,7 +149989,7 @@ impl ValueNumberingReducer_5969 {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(Assembler_GraphVisitor_23d7::output_graph(Self::Asm::<
@@ -169982,7 +169982,7 @@ impl ValueNumberingReducer_d082 {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(Assembler_GraphVisitor_8128::output_graph(Self::Asm::<
@@ -189795,7 +189795,7 @@ impl ValueNumberingReducer_6aca {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(Assembler_GraphVisitor_9720::output_graph(Self::Asm::<
@@ -209855,7 +209855,7 @@ impl ValueNumberingReducer_dc90 {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(Assembler_GraphVisitor_0a00::output_graph(Self::Asm::<
@@ -229843,7 +229843,7 @@ impl ValueNumberingReducer_6f0a {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(Assembler_GraphVisitor_5b86::output_graph(Self::Asm::<
@@ -249920,7 +249920,7 @@ impl ValueNumberingReducer_eec5 {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(Assembler_GraphVisitor_9ab6::output_graph(Self::Asm::<
@@ -269998,7 +269998,7 @@ impl ValueNumberingReducer_8925 {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(Assembler_GraphVisitor_1865::output_graph(Self::Asm::<
@@ -289789,7 +289789,7 @@ impl ValueNumberingReducer_5545 {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(Assembler_GraphVisitor_7bc5::output_graph(Self::Asm::<
@@ -309897,7 +309897,7 @@ impl ValueNumberingReducer_5f26 {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(Assembler_GraphVisitor_46d9::output_graph(Self::Asm::<
@@ -329737,7 +329737,7 @@ impl ValueNumberingReducer_0d5c {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(Assembler_GraphVisitor_242c::output_graph(Self::Asm::<

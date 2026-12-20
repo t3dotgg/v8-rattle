@@ -19,9 +19,8 @@ use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcode;
 use crate::src::compiler::operator::{OpParameter, Operator, compiler_OpEqualTo_686cf, compiler_OpHash_b52b5};
 use crate::src::compiler::persistent_map::{
-    PersistentMap_Node_ptr_FieldOrElementValue_iterator, PersistentMap_Node_ptr_b61d,
-    PersistentMap_Node_ptr_b61d_iterator, PersistentMap_i32_5ccd, PersistentMap_i32_5ccd_iterator,
-    compiler_PersistentMap_7e2e3,
+    PersistentMap_Node_ptr_b61d, PersistentMap_Node_ptr_b61d_iterator, PersistentMap_i32_5ccd,
+    PersistentMap_i32_5ccd_iterator, PersistentMap_iterator, compiler_PersistentMap_7e2e3,
 };
 use crate::src::compiler::simplified_operator::WasmFieldInfo;
 use crate::src::compiler::turbofan_graph::TFGraph;
@@ -722,16 +721,12 @@ impl WasmLoadElimination_HalfState {
         let mut begin_1 = compiler_PersistentMap_7e2e3::<*mut Node, WasmLoadElimination_FieldOrElementValue>::compiler_begin_const_a5194(same_index_map);
         let end_1 =
             compiler_PersistentMap_7e2e3::<*mut Node, WasmLoadElimination_FieldOrElementValue>::end(same_index_map);
-        while PersistentMap_Node_ptr_FieldOrElementValue_iterator::compiler_op_ne_iterator_ref_const_38d34(
-            &raw const begin_1,
-            &raw const end_1,
-        ) {
-            let pair =
-                PersistentMap_Node_ptr_FieldOrElementValue_iterator::compiler_op_deref_const_b4d11(&raw const begin_1);
+        while <PersistentMap_iterator<*mut Node, WasmLoadElimination_FieldOrElementValue>>::compiler_op_ne_iterator_ref_const_38d34(&raw const begin_1, &raw const end_1) {
+            let pair = <PersistentMap_iterator<*mut Node, WasmLoadElimination_FieldOrElementValue>>::compiler_op_deref_const_b4d11(&raw const begin_1);
             if MayAlias(pair.first, object) {
                 compiler_PersistentMap_7e2e3::<*mut Node, WasmLoadElimination_FieldOrElementValue>::Set_Node_ptr_FieldOrElementValue(&raw mut new_map, pair.first, WasmLoadElimination_FieldOrElementValue::new());
             }
-            PersistentMap_Node_ptr_FieldOrElementValue_iterator::compiler_op_inc_5161e(&raw mut begin_1);
+            <PersistentMap_iterator<*mut Node, WasmLoadElimination_FieldOrElementValue>>::compiler_op_inc_5161e(&raw mut begin_1);
         }
         let result = Zone::internal_New_T_102_41a51::<Self>((*this).zone_, *this);
         PersistentMap_i32_5ccd::Set_i32(&raw mut (*result).fields_, field_index, new_map);
@@ -842,17 +837,12 @@ impl WasmLoadElimination_HalfState {
             let end_2 = compiler_PersistentMap_7e2e3::<*mut Node, WasmLoadElimination_FieldOrElementValue>::end(
                 &raw const to_map.second,
             );
-            while PersistentMap_Node_ptr_FieldOrElementValue_iterator::compiler_op_ne_iterator_ref_const_38d34(
-                &raw const begin_2,
-                &raw const end_2,
-            ) {
-                let value = PersistentMap_Node_ptr_FieldOrElementValue_iterator::compiler_op_deref_const_b4d11(
-                    &raw const begin_2,
-                );
+            while <PersistentMap_iterator<*mut Node, WasmLoadElimination_FieldOrElementValue>>::compiler_op_ne_iterator_ref_const_38d34(&raw const begin_2, &raw const end_2) {
+                let value = <PersistentMap_iterator<*mut Node, WasmLoadElimination_FieldOrElementValue>>::compiler_op_deref_const_b4d11(&raw const begin_2);
                 if (*compiler_PersistentMap_7e2e3::<*mut Node, WasmLoadElimination_FieldOrElementValue>::Get_Node_ptr_ref(current_map, &raw const value.first)).op_ne(value.second) {
                     compiler_PersistentMap_7e2e3::<*mut Node, WasmLoadElimination_FieldOrElementValue>::Set_Node_ptr_FieldOrElementValue(&raw mut to_map_copy, value.first, empty);
                 }
-                PersistentMap_Node_ptr_FieldOrElementValue_iterator::compiler_op_inc_5161e(&raw mut begin_2);
+                <PersistentMap_iterator<*mut Node, WasmLoadElimination_FieldOrElementValue>>::compiler_op_inc_5161e(&raw mut begin_2);
             }
             PersistentMap_i32_5ccd::Set_i32(&raw mut (*this).fields_, key, to_map_copy);
             PersistentMap_i32_5ccd_iterator::compiler_op_inc_399a0(&raw mut begin_1);

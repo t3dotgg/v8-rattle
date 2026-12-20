@@ -10,7 +10,7 @@
 
 use crate::third_party::llvm_libc::src::src::__support::CPP::array::array;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{
-    FPBits_f32, FPBits_f64, FPLayout_1, FPLayout_2, FPRepImpl_2_FPBits_f64, FPRepSem_2_FPBits_f64, FPStorage,
+    FPBits, FPBits_f64, FPLayout_1, FPLayout_2, FPRepImpl_2_FPBits_f64, FPRepSem_2_FPBits_f64, FPStorage,
 };
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add;
 use crate::third_party::llvm_libc::src::src::__support::big_int::{BigInt, WORD_SIZE, countl_zero_1281, op_and, op_ge};
@@ -29,7 +29,7 @@ use crate::third_party::llvm_libc::src::src::__support::sign::{Sign, op_eq, op_n
 /// inputs are normal.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DyadicFloat<const Bits: usize, const N: usize> {
+pub struct DyadicFloat<const Bits: usize, const N: usize = 2> {
     pub sign: Sign,
     pub exponent: i32,
     pub mantissa: BigInt<Bits, N>,
@@ -44,7 +44,7 @@ impl<const Bits: usize, const N: usize> DyadicFloat<Bits, N> {
     }
 }
 
-impl DyadicFloat<128, 2> {
+impl DyadicFloat<128> {
     #[inline]
     pub unsafe fn fputil_ctor_f64_0_f64_115_6b3a0(this: *mut Self, x: f64) {
         (*this).sign = Sign::POS;
@@ -70,7 +70,7 @@ impl DyadicFloat<128, 2> {
         (*this).sign = Sign::POS;
         (*this).exponent = 0;
         BigInt::<128, 2>::ctor::<{ BigInt::<128, 2>::__llvm_libc_cr_WORD_COUNT_20684 }>(&raw mut (*this).mantissa, 0);
-        let x_bits = FPBits_f32::new_f32_0(x);
+        let x_bits = <FPBits<f32>>::new_f32_0(x);
         (*this).sign = x_bits.base.base.base.internal_sign_const_029e3();
         (*this).exponent =
             x_bits.base.internal_get_explicit_exponent_const_1b004().wrapping_sub(FPLayout_1::FRACTION_LEN);
@@ -489,7 +489,7 @@ impl DyadicFloat<256, 4> {
 /// we don't need to normalize the inputs again in this function.  If the
 /// inputs are not normalized, the results might lose precision significantly.
 #[inline]
-pub unsafe fn quick_add_128(mut a: DyadicFloat<128, 2>, mut b: DyadicFloat<128, 2>) -> DyadicFloat<128, 2> {
+pub unsafe fn quick_add_128(mut a: DyadicFloat<128>, mut b: DyadicFloat<128>) -> DyadicFloat<128> {
     if BigInt::<128, 2>::is_zero(&raw const a.mantissa) {
         return b;
     }
@@ -498,12 +498,12 @@ pub unsafe fn quick_add_128(mut a: DyadicFloat<128, 2>, mut b: DyadicFloat<128, 
     }
     // Align exponents
     if a.exponent > b.exponent {
-        DyadicFloat::<128, 2>::fputil_shift_right_u32_ad7cc(&raw mut b, a.exponent.wrapping_sub(b.exponent) as u32);
+        <DyadicFloat<128>>::fputil_shift_right_u32_ad7cc(&raw mut b, a.exponent.wrapping_sub(b.exponent) as u32);
     } else if b.exponent > a.exponent {
-        DyadicFloat::<128, 2>::fputil_shift_right_u32_ad7cc(&raw mut a, b.exponent.wrapping_sub(a.exponent) as u32);
+        <DyadicFloat<128>>::fputil_shift_right_u32_ad7cc(&raw mut a, b.exponent.wrapping_sub(a.exponent) as u32);
     }
-    rt::local!(result, DyadicFloat<128, 2>);
-    DyadicFloat::<128, 2>::ctor::<{ BigInt::<128, 2>::__llvm_libc_cr_WORD_COUNT_20684 }>(result);
+    rt::local!(result, DyadicFloat<128>);
+    <DyadicFloat<128>>::ctor::<{ BigInt::<128, 2>::__llvm_libc_cr_WORD_COUNT_20684 }>(result);
     if op_eq(a.sign, b.sign) {
         // Addition
         (*result).sign = a.sign;
@@ -511,7 +511,7 @@ pub unsafe fn quick_add_128(mut a: DyadicFloat<128, 2>, mut b: DyadicFloat<128, 
         (*result).mantissa = a.mantissa;
         if BigInt::<128, 2>::add_overflow(&raw mut (*result).mantissa, &raw const b.mantissa) != 0 {
             // Mantissa addition overflow.
-            DyadicFloat::<128, 2>::fputil_shift_right_u32_ad7cc(result, 1);
+            <DyadicFloat<128>>::fputil_shift_right_u32_ad7cc(result, 1);
             *array::<2>::op_index(
                 &raw mut (*result).mantissa.val,
                 BigInt::<128, 2>::__llvm_libc_cr_WORD_COUNT_20684 - 1,
@@ -533,7 +533,7 @@ pub unsafe fn quick_add_128(mut a: DyadicFloat<128, 2>, mut b: DyadicFloat<128, 
         (*result).exponent = b.exponent;
         (*result).mantissa = b.mantissa.__llvm_libc_cr_op_sub_BigInt_128_0_ref_const_37126(&raw const a.mantissa);
     }
-    *DyadicFloat::<128, 2>::fputil_normalize_9d48a(result)
+    *<DyadicFloat<128>>::fputil_normalize_9d48a(result)
 }
 
 #[inline]
@@ -601,9 +601,9 @@ pub unsafe fn quick_add_256(mut a: DyadicFloat<256, 4>, mut b: DyadicFloat<256, 
 /// we don't need to normalize the inputs again in this function.  If the
 /// inputs are not normalized, the results might lose precision significantly.
 #[inline]
-pub unsafe fn quick_mul_128(a: *const DyadicFloat<128, 2>, b: *const DyadicFloat<128, 2>) -> DyadicFloat<128, 2> {
-    rt::local!(result, DyadicFloat<128, 2>);
-    DyadicFloat::<128, 2>::ctor::<{ BigInt::<128, 2>::__llvm_libc_cr_WORD_COUNT_20684 }>(result);
+pub unsafe fn quick_mul_128(a: *const DyadicFloat<128>, b: *const DyadicFloat<128>) -> DyadicFloat<128> {
+    rt::local!(result, DyadicFloat<128>);
+    <DyadicFloat<128>>::ctor::<{ BigInt::<128, 2>::__llvm_libc_cr_WORD_COUNT_20684 }>(result);
     (*result).sign = if op_ne((*a).sign, (*b).sign) { Sign::NEG } else { Sign::POS };
     (*result).exponent = (*a).exponent.wrapping_add((*b).exponent).wrapping_add(128);
     if !(BigInt::<128, 2>::is_zero(&raw const (*a).mantissa) || BigInt::<128, 2>::is_zero(&raw const (*b).mantissa)) {
@@ -617,7 +617,7 @@ pub unsafe fn quick_mul_128(a: *const DyadicFloat<128, 2>, b: *const DyadicFloat
         .wrapping_shr((WORD_SIZE - 1) as u32)
             == 0
         {
-            DyadicFloat::<128, 2>::fputil_shift_left_u32_df56b(result, 1);
+            <DyadicFloat<128>>::fputil_shift_left_u32_df56b(result, 1);
         }
     } else {
         {
@@ -661,9 +661,9 @@ pub unsafe fn quick_mul_256(a: *const DyadicFloat<256, 4>, b: *const DyadicFloat
 /// Simple polynomial approximation.
 #[inline]
 pub unsafe fn multiply_add_128(
-    a: *const DyadicFloat<128, 2>,
-    b: *const DyadicFloat<128, 2>,
-    c: *const DyadicFloat<128, 2>,
-) -> DyadicFloat<128, 2> {
+    a: *const DyadicFloat<128>,
+    b: *const DyadicFloat<128>,
+    c: *const DyadicFloat<128>,
+) -> DyadicFloat<128> {
     quick_add_128(*c, quick_mul_128(a, b))
 }

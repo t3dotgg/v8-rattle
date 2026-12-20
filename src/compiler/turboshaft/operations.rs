@@ -36,24 +36,23 @@ use crate::lib::iomanip::{op_shl_i8_char_traits_i8, setfill_i8, setw};
 use crate::lib::ios::{dec, hex};
 use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::sstream::stringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::{
-    __Cr___tuple_impl_babb9, __Cr_get_T_1086_a7505, __Cr_get_T_1094_2d401,
-    __Cr_get_tuple_Kind_FloatRepresentation_ref_1086_211e1, __Cr_get_tuple_Kind_FloatRepresentation_ref_1086_c2b97,
-    __Cr_get_tuple_Kind_FloatRepresentation_ref_1094_8a647, __Cr_get_tuple_Kind_FloatRepresentation_ref_1094_bbfff,
-    __Cr_get_tuple_Kind_Kind_ref_1086_57e67, __Cr_get_tuple_Kind_Kind_ref_1086_c5a51,
-    __Cr_get_tuple_Kind_Kind_ref_1094_5c3b7, __Cr_get_tuple_Kind_Kind_ref_1094_82bab,
-    __Cr_get_tuple_Kind_LazyDeoptOnThrow_ref_1086_0fb69, __Cr_get_tuple_Kind_LazyDeoptOnThrow_ref_1086_11e77,
-    __Cr_get_tuple_Kind_LazyDeoptOnThrow_ref_1094_2e8b7, __Cr_get_tuple_Kind_LazyDeoptOnThrow_ref_1094_c7cdb,
-    __Cr_get_tuple_Kind_TransformKind_i32_ref_1086_14c5f, __Cr_get_tuple_Kind_TransformKind_i32_ref_1086_79021,
-    __Cr_get_tuple_Kind_TransformKind_i32_ref_1086_96595, __Cr_get_tuple_Kind_TransformKind_i32_ref_1094_bc3b3,
-    __Cr_get_tuple_Kind_TransformKind_i32_ref_1094_d1ff1, __Cr_get_tuple_Kind_TransformKind_i32_ref_1094_f604d,
-    __Cr_get_tuple_Kind_WordRepresentation_ref_1086_b3e77, __Cr_get_tuple_Kind_WordRepresentation_ref_1086_e59cf,
-    __Cr_get_tuple_Kind_WordRepresentation_ref_1094_18307, __Cr_get_tuple_Kind_WordRepresentation_ref_1094_da9d5,
-    __Cr_get_tuple_Kind_i32_ref_1094_7adef, __Cr_get_tuple_Kind_i32_ref_1094_ca7c3,
-    __Cr_get_tuple_Kind_u8_ref_1086_1d1f1, __Cr_get_tuple_Kind_u8_ref_1086_60593,
-    __Cr_get_tuple_Kind_u8_ref_1094_cc069, __Cr_get_tuple_Kind_u8_ref_1094_ed567,
-    __Cr_get_tuple_UntaggedKind_InputAssumptions_ref_1086_c34d5,
+    __Cr_get_T_1086_a7505, __Cr_get_T_1094_2d401, __Cr_get_tuple_Kind_FloatRepresentation_ref_1086_211e1,
+    __Cr_get_tuple_Kind_FloatRepresentation_ref_1086_c2b97, __Cr_get_tuple_Kind_FloatRepresentation_ref_1094_8a647,
+    __Cr_get_tuple_Kind_FloatRepresentation_ref_1094_bbfff, __Cr_get_tuple_Kind_Kind_ref_1086_57e67,
+    __Cr_get_tuple_Kind_Kind_ref_1086_c5a51, __Cr_get_tuple_Kind_Kind_ref_1094_5c3b7,
+    __Cr_get_tuple_Kind_Kind_ref_1094_82bab, __Cr_get_tuple_Kind_LazyDeoptOnThrow_ref_1086_0fb69,
+    __Cr_get_tuple_Kind_LazyDeoptOnThrow_ref_1086_11e77, __Cr_get_tuple_Kind_LazyDeoptOnThrow_ref_1094_2e8b7,
+    __Cr_get_tuple_Kind_LazyDeoptOnThrow_ref_1094_c7cdb, __Cr_get_tuple_Kind_TransformKind_i32_ref_1086_14c5f,
+    __Cr_get_tuple_Kind_TransformKind_i32_ref_1086_79021, __Cr_get_tuple_Kind_TransformKind_i32_ref_1086_96595,
+    __Cr_get_tuple_Kind_TransformKind_i32_ref_1094_bc3b3, __Cr_get_tuple_Kind_TransformKind_i32_ref_1094_d1ff1,
+    __Cr_get_tuple_Kind_TransformKind_i32_ref_1094_f604d, __Cr_get_tuple_Kind_WordRepresentation_ref_1086_b3e77,
+    __Cr_get_tuple_Kind_WordRepresentation_ref_1086_e59cf, __Cr_get_tuple_Kind_WordRepresentation_ref_1094_18307,
+    __Cr_get_tuple_Kind_WordRepresentation_ref_1094_da9d5, __Cr_get_tuple_Kind_i32_ref_1094_7adef,
+    __Cr_get_tuple_Kind_i32_ref_1094_ca7c3, __Cr_get_tuple_Kind_u8_ref_1086_1d1f1,
+    __Cr_get_tuple_Kind_u8_ref_1086_60593, __Cr_get_tuple_Kind_u8_ref_1094_cc069,
+    __Cr_get_tuple_Kind_u8_ref_1094_ed567, __Cr_get_tuple_UntaggedKind_InputAssumptions_ref_1086_c34d5,
     __Cr_get_tuple_UntaggedKind_InputAssumptions_ref_1086_ce833,
     __Cr_get_tuple_UntaggedKind_InputAssumptions_ref_1094_90cd7,
     __Cr_get_tuple_UntaggedKind_InputAssumptions_ref_1094_b5deb, __Cr_tuple_39ed7, __Cr_tuple_Kind_Kind_86261,
@@ -717,8 +716,8 @@ pub unsafe fn op_shl_OperationPrintStyle(os: *mut ostream, styled_op: OperationP
     let op = styled_op.op;
     op_shl_char_traits_i8_i8_ptr(os, OpcodeName((*op).opcode));
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), styled_op.op_index_prefix, rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), styled_op.op_index_prefix, rt::zeroed!(allocator<i8>));
         Operation::PrintInputs(op, os, t_1.live());
     }
     Operation::PrintOptions(op, os);
@@ -1077,7 +1076,7 @@ pub unsafe fn turboshaft_op_shl_ostream_ref_Kind_22c03(os: *mut ostream, kind: F
 }
 
 impl Operation {
-    pub unsafe fn PrintInputs(this: *const Self, os: *mut ostream, op_index_prefix: *const string) {
+    pub unsafe fn PrintInputs(this: *const Self, os: *mut ostream, op_index_prefix: *const basic_string<i8>) {
         match (*this).opcode {
             opcode::kCheckException => {
                 OperationT::<CheckExceptionOp>::turboshaft_PrintInputs_ostream_ref_string_ref_const_e2939(
@@ -3560,7 +3559,7 @@ impl LoadOp {
         (*this).loaded_rep.ToMachineType()
     }
 
-    pub unsafe fn PrintInputs(this: *const Self, os: *mut ostream, op_index_prefix: *const string) {
+    pub unsafe fn PrintInputs(this: *const Self, os: *mut ostream, op_index_prefix: *const basic_string<i8>) {
         ostream::op_shl_u32(
             op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(os, c" *(".as_ptr()), op_index_prefix),
             Self::base(this).id(),
@@ -3625,7 +3624,7 @@ impl LoadOp {
 }
 
 impl AtomicRMWOp {
-    pub unsafe fn PrintInputs(this: *const Self, os: *mut ostream, op_index_prefix: *const string) {
+    pub unsafe fn PrintInputs(this: *const Self, os: *mut ostream, op_index_prefix: *const basic_string<i8>) {
         op_shl_char_traits_i8(
             op_shl_BinOp(
                 op_shl_char_traits_i8_i8_ptr(
@@ -3705,7 +3704,7 @@ impl AtomicRMWOp {
 }
 
 impl AtomicWord32PairOp {
-    pub unsafe fn PrintInputs(this: *const Self, os: *mut ostream, op_index_prefix: *const string) {
+    pub unsafe fn PrintInputs(this: *const Self, os: *mut ostream, op_index_prefix: *const basic_string<i8>) {
         ostream::op_shl_u32(
             op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(os, c" *(".as_ptr()), op_index_prefix),
             Self::base(this).base.id(),
@@ -3819,7 +3818,7 @@ impl WasmIncCoverageCounterOp {
 }
 
 impl StoreOp {
-    pub unsafe fn PrintInputs(this: *const Self, os: *mut ostream, op_index_prefix: *const string) {
+    pub unsafe fn PrintInputs(this: *const Self, os: *mut ostream, op_index_prefix: *const basic_string<i8>) {
         ostream::op_shl_u32(
             op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(os, c" *(".as_ptr()), op_index_prefix),
             Self::base(this).id(),
@@ -6389,7 +6388,7 @@ impl ArraySetOp {
 }
 
 impl Operation {
-    pub unsafe fn ToString(ret: *mut string, this: *const Self) {
+    pub unsafe fn ToString(ret: *mut basic_string<i8>, this: *const Self) {
         rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
@@ -8268,7 +8267,7 @@ pub unsafe fn OptionEquals_usize(a: usize, b: usize) -> bool { a == b }
 
 pub unsafe fn detail_OptionEquals_T_T_1111_a89ef(a: u16, b: u16) -> bool { a == b }
 
-pub unsafe fn OptionEquals_CheckMapsFlags(a: Flags<u8, u8>, b: Flags<u8, u8>) -> bool { a.base_op_eq_T_const_291fb(b) }
+pub unsafe fn OptionEquals_CheckMapsFlags(a: Flags<u8>, b: Flags<u8>) -> bool { a.base_op_eq_T_const_291fb(b) }
 
 pub unsafe fn OptionEquals_SharedFlag(
     a: StrongAlias<SharedFlagTag, bool>,
@@ -9601,7 +9600,7 @@ impl OperationT<AssertNotNullOp> {
     pub unsafe fn turboshaft_PrintInputs_ostream_ref_string_ref_const_27626(
         this: *const Self,
         os: *mut ostream,
-        op_index_prefix: *const string,
+        op_index_prefix: *const basic_string<i8>,
     ) {
         op_shl_char_traits_i8_i8_ptr(os, c"(".as_ptr());
         let mut first = true;
@@ -11070,7 +11069,7 @@ impl OperationT<CheckMapsOp> {
         args_4: V<EagerFrameState>,
         args_5: OptionalV<Map>,
         args_6: ZoneCompactSet<MapRef>,
-        args_7: Flags<u8, u8>,
+        args_7: Flags<u8>,
         args_8: FeedbackSource,
     ) -> *mut CheckMapsOp {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
@@ -11131,7 +11130,7 @@ impl OperationT<CheckMapsOp> {
     pub unsafe fn turboshaft_PrintInputs_ostream_ref_string_ref_const_0deb9(
         this: *const Self,
         os: *mut ostream,
-        op_index_prefix: *const string,
+        op_index_prefix: *const basic_string<i8>,
     ) {
         op_shl_char_traits_i8_i8_ptr(os, c"(".as_ptr());
         let mut first = true;
@@ -11544,7 +11543,7 @@ impl OperationT<CompareMapsOp> {
     pub unsafe fn turboshaft_PrintInputs_ostream_ref_string_ref_const_fddc0(
         this: *const Self,
         os: *mut ostream,
-        op_index_prefix: *const string,
+        op_index_prefix: *const basic_string<i8>,
     ) {
         op_shl_char_traits_i8_i8_ptr(os, c"(".as_ptr());
         let mut first = true;
@@ -12952,7 +12951,7 @@ impl OperationT<DebugPrintOp> {
     pub unsafe fn turboshaft_PrintInputs_ostream_ref_string_ref_const_2aa2f(
         this: *const Self,
         os: *mut ostream,
-        op_index_prefix: *const string,
+        op_index_prefix: *const basic_string<i8>,
     ) {
         op_shl_char_traits_i8_i8_ptr(os, c"(".as_ptr());
         let mut first = true;
@@ -13419,7 +13418,7 @@ impl OperationT<FastApiCallOp> {
     pub unsafe fn turboshaft_PrintInputs_ostream_ref_string_ref_const_f3e3a(
         this: *const Self,
         os: *mut ostream,
-        op_index_prefix: *const string,
+        op_index_prefix: *const basic_string<i8>,
     ) {
         op_shl_char_traits_i8_i8_ptr(os, c"(".as_ptr());
         let mut first = true;
@@ -14085,7 +14084,7 @@ impl OperationT<FrameStateOp> {
     pub unsafe fn turboshaft_PrintInputs_ostream_ref_string_ref_const_0341d(
         this: *const Self,
         os: *mut ostream,
-        op_index_prefix: *const string,
+        op_index_prefix: *const basic_string<i8>,
     ) {
         op_shl_char_traits_i8_i8_ptr(os, c"(".as_ptr());
         let mut first = true;
@@ -15918,7 +15917,7 @@ impl OperationT<MakeTupleOp> {
     pub unsafe fn turboshaft_PrintInputs_ostream_ref_string_ref_const_8b56b(
         this: *const Self,
         os: *mut ostream,
-        op_index_prefix: *const string,
+        op_index_prefix: *const basic_string<i8>,
     ) {
         op_shl_char_traits_i8_i8_ptr(os, c"(".as_ptr());
         let mut first = true;
@@ -17603,7 +17602,7 @@ impl OperationT<PhiOp> {
     pub unsafe fn turboshaft_PrintInputs_ostream_ref_string_ref_const_f6427(
         this: *const Self,
         os: *mut ostream,
-        op_index_prefix: *const string,
+        op_index_prefix: *const basic_string<i8>,
     ) {
         op_shl_char_traits_i8_i8_ptr(os, c"(".as_ptr());
         let mut first = true;
@@ -18110,7 +18109,7 @@ impl OperationT<ReturnOp> {
     pub unsafe fn turboshaft_PrintInputs_ostream_ref_string_ref_const_093ce(
         this: *const Self,
         os: *mut ostream,
-        op_index_prefix: *const string,
+        op_index_prefix: *const basic_string<i8>,
     ) {
         op_shl_char_traits_i8_i8_ptr(os, c"(".as_ptr());
         let mut first = true;
@@ -22651,7 +22650,7 @@ impl OperationT<StringLocaleCompareIntlOp> {
     pub unsafe fn turboshaft_PrintInputs_ostream_ref_string_ref_const_011c9(
         this: *const Self,
         os: *mut ostream,
-        op_index_prefix: *const string,
+        op_index_prefix: *const basic_string<i8>,
     ) {
         op_shl_char_traits_i8_i8_ptr(os, c"(".as_ptr());
         let mut first = true;
@@ -23281,7 +23280,7 @@ impl OperationT<TailCallOp> {
     pub unsafe fn turboshaft_PrintInputs_ostream_ref_string_ref_const_2ed58(
         this: *const Self,
         os: *mut ostream,
-        op_index_prefix: *const string,
+        op_index_prefix: *const basic_string<i8>,
     ) {
         op_shl_char_traits_i8_i8_ptr(os, c"(".as_ptr());
         let mut first = true;
@@ -23849,7 +23848,7 @@ impl OperationT<TrapIfOp> {
     pub unsafe fn turboshaft_PrintInputs_ostream_ref_string_ref_const_54513(
         this: *const Self,
         os: *mut ostream,
-        op_index_prefix: *const string,
+        op_index_prefix: *const basic_string<i8>,
     ) {
         op_shl_char_traits_i8_i8_ptr(os, c"(".as_ptr());
         let mut first = true;
@@ -24929,7 +24928,7 @@ impl OperationT<WasmTrapOp> {
     pub unsafe fn turboshaft_PrintInputs_ostream_ref_string_ref_const_85370(
         this: *const Self,
         os: *mut ostream,
-        op_index_prefix: *const string,
+        op_index_prefix: *const basic_string<i8>,
     ) {
         op_shl_char_traits_i8_i8_ptr(os, c"(".as_ptr());
         let mut first = true;
@@ -25169,7 +25168,7 @@ impl OperationT<WasmTypeCastOp> {
     pub unsafe fn turboshaft_PrintInputs_ostream_ref_string_ref_const_1e4d6(
         this: *const Self,
         os: *mut ostream,
-        op_index_prefix: *const string,
+        op_index_prefix: *const basic_string<i8>,
     ) {
         op_shl_char_traits_i8_i8_ptr(os, c"(".as_ptr());
         let mut first = true;
@@ -25303,7 +25302,7 @@ impl OperationT<WasmTypeCheckOp> {
     pub unsafe fn turboshaft_PrintInputs_ostream_ref_string_ref_const_a6adb(
         this: *const Self,
         os: *mut ostream,
-        op_index_prefix: *const string,
+        op_index_prefix: *const basic_string<i8>,
     ) {
         op_shl_char_traits_i8_i8_ptr(os, c"(".as_ptr());
         let mut first = true;
@@ -26254,7 +26253,7 @@ impl<Derived: Copy> OperationT<Derived> {
     pub unsafe fn turboshaft_PrintInputs_ostream_ref_string_ref_const_e2939(
         this: *const Self,
         os: *mut ostream,
-        op_index_prefix: *const string,
+        op_index_prefix: *const basic_string<i8>,
     ) {
         op_shl_char_traits_i8_i8_ptr(os, c"(".as_ptr());
         let mut first = true;
@@ -26273,7 +26272,7 @@ impl<Derived: Copy> OperationT<Derived> {
     pub unsafe fn turboshaft_PrintInputs_ostream_ref_string_ref_const_bc771(
         this: *const Self,
         os: *mut ostream,
-        op_index_prefix: *const string,
+        op_index_prefix: *const basic_string<i8>,
     ) {
         op_shl_char_traits_i8_i8_ptr(os, c"(".as_ptr());
         let mut first = true;
@@ -26292,7 +26291,7 @@ impl<Derived: Copy> OperationT<Derived> {
     pub unsafe fn turboshaft_PrintInputs_ostream_ref_string_ref_const_a4e17(
         this: *const Self,
         os: *mut ostream,
-        op_index_prefix: *const string,
+        op_index_prefix: *const basic_string<i8>,
     ) {
         op_shl_char_traits_i8_i8_ptr(os, c"(".as_ptr());
         let mut first = true;
@@ -26311,7 +26310,7 @@ impl<Derived: Copy> OperationT<Derived> {
     pub unsafe fn turboshaft_PrintInputs_ostream_ref_string_ref_const_5b807(
         this: *const Self,
         os: *mut ostream,
-        op_index_prefix: *const string,
+        op_index_prefix: *const basic_string<i8>,
     ) {
         op_shl_char_traits_i8_i8_ptr(os, c"(".as_ptr());
         let mut first = true;
@@ -26330,7 +26329,7 @@ impl<Derived: Copy> OperationT<Derived> {
     pub unsafe fn turboshaft_PrintInputs_ostream_ref_string_ref_const_833f7(
         this: *const Self,
         os: *mut ostream,
-        op_index_prefix: *const string,
+        op_index_prefix: *const basic_string<i8>,
     ) {
         op_shl_char_traits_i8_i8_ptr(os, c"(".as_ptr());
         let mut first = true;
@@ -26349,7 +26348,7 @@ impl<Derived: Copy> OperationT<Derived> {
     pub unsafe fn turboshaft_PrintInputs_ostream_ref_string_ref_const_1980f(
         this: *const Self,
         os: *mut ostream,
-        op_index_prefix: *const string,
+        op_index_prefix: *const basic_string<i8>,
     ) {
         op_shl_char_traits_i8_i8_ptr(os, c"(".as_ptr());
         let mut first = true;
@@ -26661,7 +26660,7 @@ impl OperationT<ArrayAtomicRMWOp> {
     pub unsafe fn turboshaft_PrintInputs_ostream_ref_string_ref_const_56347(
         this: *const Self,
         os: *mut ostream,
-        op_index_prefix: *const string,
+        op_index_prefix: *const basic_string<i8>,
     ) {
         op_shl_char_traits_i8_i8_ptr(os, c"(".as_ptr());
         let mut first = true;
@@ -26829,7 +26828,7 @@ impl OperationT<ArrayLengthOp> {
     pub unsafe fn turboshaft_PrintInputs_ostream_ref_string_ref_const_22e23(
         this: *const Self,
         os: *mut ostream,
-        op_index_prefix: *const string,
+        op_index_prefix: *const basic_string<i8>,
     ) {
         op_shl_char_traits_i8_i8_ptr(os, c"(".as_ptr());
         let mut first = true;
@@ -27165,7 +27164,7 @@ impl OperationT<CallOp> {
     pub unsafe fn turboshaft_PrintInputs_ostream_ref_string_ref_const_ebe1b(
         this: *const Self,
         os: *mut ostream,
-        op_index_prefix: *const string,
+        op_index_prefix: *const basic_string<i8>,
     ) {
         op_shl_char_traits_i8_i8_ptr(os, c"(".as_ptr());
         let mut first = true;
@@ -27277,7 +27276,7 @@ impl OperationT<JSStackCheckOp> {
     pub unsafe fn turboshaft_PrintInputs_ostream_ref_string_ref_const_7bca9(
         this: *const Self,
         os: *mut ostream,
-        op_index_prefix: *const string,
+        op_index_prefix: *const basic_string<i8>,
     ) {
         op_shl_char_traits_i8_i8_ptr(os, c"(".as_ptr());
         let mut first = true;
@@ -27613,7 +27612,7 @@ impl OperationT<StructAtomicRMWOp> {
     pub unsafe fn turboshaft_PrintInputs_ostream_ref_string_ref_const_a2105(
         this: *const Self,
         os: *mut ostream,
-        op_index_prefix: *const string,
+        op_index_prefix: *const basic_string<i8>,
     ) {
         op_shl_char_traits_i8_i8_ptr(os, c"(".as_ptr());
         let mut first = true;
@@ -27793,7 +27792,7 @@ impl OperationT<StructGetOp> {
     pub unsafe fn turboshaft_PrintInputs_ostream_ref_string_ref_const_6f7f2(
         this: *const Self,
         os: *mut ostream,
-        op_index_prefix: *const string,
+        op_index_prefix: *const basic_string<i8>,
     ) {
         op_shl_char_traits_i8_i8_ptr(os, c"(".as_ptr());
         let mut first = true;
@@ -27913,7 +27912,7 @@ impl OperationT<StructSetOp> {
     pub unsafe fn turboshaft_PrintInputs_ostream_ref_string_ref_const_76466(
         this: *const Self,
         os: *mut ostream,
-        op_index_prefix: *const string,
+        op_index_prefix: *const basic_string<i8>,
     ) {
         op_shl_char_traits_i8_i8_ptr(os, c"(".as_ptr());
         let mut first = true;
@@ -176166,7 +176165,7 @@ pub static RepVector_4_1_0_rep_array: rt::Const<__Cr_array_b7f31<RegisterReprese
         ],
     });
 
-pub static RepVector_rep_array: rt::Const<__Cr_array_8103f<RegisterRepresentation, 1>> = rt::Const::new(rt::zeroed());
+pub static RepVector_rep_array: rt::Const<__Cr_array_8103f<RegisterRepresentation>> = rt::Const::new(rt::zeroed());
 
 pub unsafe fn MaybeRepVector() -> base_Vector_d161b<MaybeRegisterRepresentation> {
     base_VectorOf_T_256_a7b35::<MaybeRegisterRepresentation>(*MaybeRepVector_rep_array.p())
@@ -176520,7 +176519,7 @@ pub static MaybeRepVector_8_rep_array: rt::Const<__Cr_array_b7f31<MaybeRegisterR
 pub static MaybeRepVector_0_rep_array: rt::Const<__Cr_array_b7f31<MaybeRegisterRepresentation, 1>> =
     rt::Const::new(rt::zeroed());
 
-pub static MaybeRepVector_rep_array: rt::Const<__Cr_array_8103f<MaybeRegisterRepresentation, 1>> =
+pub static MaybeRepVector_rep_array: rt::Const<__Cr_array_8103f<MaybeRegisterRepresentation>> =
     rt::Const::new(rt::zeroed());
 
 /// DeadOp is a special operation that can be used by analyzers to mark
@@ -178009,7 +178008,7 @@ impl ChangeOp {
                 {
                     return crate::src::compiler::turboshaft::utils::op_eq(
                         reverse_kind,
-                        turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+                        <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                             &change_op_kind::kSignedFloatTruncateOverflowToMin,
                             &change_op_kind::kJSFloatTruncate,
                         ),
@@ -178028,7 +178027,7 @@ impl ChangeOp {
                 {
                     return crate::src::compiler::turboshaft::utils::op_eq(
                         reverse_kind,
-                        turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+                        <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                             &change_op_kind::kUnsignedFloatTruncateOverflowToMin,
                             &change_op_kind::kJSFloatTruncate,
                         ),
@@ -190775,7 +190774,7 @@ impl CompareMapsOp {
 #[derive(Clone, Copy)]
 pub struct CheckMapsOp {
     pub base: OperationT<CheckMapsOp>,
-    pub flags: Flags<u8, u8>,
+    pub flags: Flags<u8>,
     pub maps: ZoneCompactSet<MapRef>,
     pub feedback: FeedbackSource,
 }
@@ -190834,7 +190833,7 @@ impl CheckMapsOp {
         frame_state: V<EagerFrameState>,
         map: OptionalV<Map>,
         maps: ZoneCompactSet<MapRef>,
-        flags: Flags<u8, u8>,
+        flags: Flags<u8>,
         feedback: FeedbackSource,
     ) {
         *(this as *mut OperationT<Self>) = OperationT::<Self>::new::<{ OperationT::<Self>::turboshaft_opcode_21f9e }>(
@@ -191333,7 +191332,7 @@ impl CheckMapsOp {
         frame_state: V<EagerFrameState>,
         map: OptionalV<Map>,
         maps: ZoneCompactSet<MapRef>,
-        flags: Flags<u8, u8>,
+        flags: Flags<u8>,
         feedback: FeedbackSource,
     ) -> *mut Self {
         OperationT::<Self>::New_V_HeapObject_3a3d(
@@ -207197,6 +207196,7 @@ impl Operation {
         let size =
             *(kOperationSizeDividedBySizeofOpIndexTable.p() as *const usize).offset(OpcodeIndex(opcode) as isize);
         let r: usize = size_of::<usize>() / size_of::<OpIndex>();
+        const { assert!(size_of::<usize>() % size_of::<OpIndex>() == 0) };
         ((size_of::<usize>() / size_of::<OpIndex>() - 1).wrapping_add(size).wrapping_add(input_count) / r).max(2)
     }
 }
@@ -208752,7 +208752,7 @@ pub unsafe fn input_count_T_11227<T: Copy>(p1: T) -> usize { 0 }
 pub unsafe fn input_count_T_11237<T: Copy>(p1: T) -> usize { 0 }
 
 #[inline]
-pub unsafe fn input_count_CheckMapsFlag(p1: Flags<u8, u8>) -> usize { 0 }
+pub unsafe fn input_count_CheckMapsFlag(p1: Flags<u8>) -> usize { 0 }
 
 #[inline]
 pub unsafe fn input_count_Block_ptr(p1: *const Block) -> usize { 0 }
@@ -209289,7 +209289,7 @@ pub unsafe fn CreateOperation_CheckMapsOp_ccb6(
     args_3: V<EagerFrameState>,
     args_4: OptionalV<Map>,
     args_5: ZoneCompactSet<MapRef>,
-    args_6: Flags<u8, u8>,
+    args_6: Flags<u8>,
     args_7: FeedbackSource,
 ) -> *mut CheckMapsOp {
     let input_count = input_count_OpIndex(args.base)

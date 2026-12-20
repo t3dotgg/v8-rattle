@@ -22,7 +22,7 @@ use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_template::ObjectTemplate;
 use crate::include::v8_traced_handle::{TracedReference, TracedReferenceBase};
 use crate::include::v8_value::Value;
-use crate::lib::__atomic::atomic::{__Cr_atomic_d82f7, __atomic_base_bool_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr_atomic_d82f7};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{
@@ -33,7 +33,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_TracedReference_Object;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::V8_Fatal;
@@ -145,7 +145,7 @@ impl TracedReferenceTest_ResetFromLocal_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -158,7 +158,7 @@ impl TracedReferenceTest_ResetFromLocal_Test {
                                 _of: std::marker::PhantomData,
                             },
                             37,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -217,7 +217,7 @@ impl TracedReferenceTest_ResetFromLocal_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_8, Message);
-                        rt::temp!(t_11, string);
+                        rt::temp!(t_11, basic_string<i8>);
                         rt::temp!(t_10, AssertHelper);
                         Message::ctor(t_8.p());
                         let a_9 = t_8.live() as *const Message;
@@ -230,7 +230,7 @@ impl TracedReferenceTest_ResetFromLocal_Test {
                                 _of: std::marker::PhantomData,
                             },
                             40,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_11.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -288,11 +288,11 @@ pub static TracedReferenceTest_ResetFromLocal_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_TracedReferenceTest_ResetFromLocal_Test_test_info_() {
     *TracedReferenceTest_ResetFromLocal_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_6777_16777);
-            string::ctor_0(t_1.p(), c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ResetFromLocal".as_ptr(),
@@ -302,7 +302,7 @@ pub unsafe fn start_TracedReferenceTest_ResetFromLocal_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -420,7 +420,7 @@ impl TracedReferenceTest_ConstructFromLocal_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -433,7 +433,7 @@ impl TracedReferenceTest_ConstructFromLocal_Test {
                                 _of: std::marker::PhantomData,
                             },
                             53,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -490,11 +490,11 @@ pub static TracedReferenceTest_ConstructFromLocal_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_TracedReferenceTest_ConstructFromLocal_Test_test_info_() {
     *TracedReferenceTest_ConstructFromLocal_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f1bc);
-        string::ctor_0(t_1.p(), c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConstructFromLocal".as_ptr(),
@@ -504,7 +504,7 @@ pub unsafe fn start_TracedReferenceTest_ConstructFromLocal_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -621,7 +621,7 @@ impl TracedReferenceTest_Reset_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -634,7 +634,7 @@ impl TracedReferenceTest_Reset_Test {
                                 _of: std::marker::PhantomData,
                             },
                             66,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -686,7 +686,7 @@ impl TracedReferenceTest_Reset_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_8, Message);
-                        rt::temp!(t_11, string);
+                        rt::temp!(t_11, basic_string<i8>);
                         rt::temp!(t_10, AssertHelper);
                         Message::ctor(t_8.p());
                         let a_9 = t_8.live() as *const Message;
@@ -699,7 +699,7 @@ impl TracedReferenceTest_Reset_Test {
                                 _of: std::marker::PhantomData,
                             },
                             69,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_11.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -750,11 +750,11 @@ pub static TracedReferenceTest_Reset_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_TracedReferenceTest_Reset_Test_test_info_() {
     *TracedReferenceTest_Reset_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a28b);
-        string::ctor_0(t_1.p(), c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Reset".as_ptr(),
@@ -764,7 +764,7 @@ pub unsafe fn start_TracedReferenceTest_Reset_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -973,11 +973,11 @@ pub static TracedReferenceTest_Copy_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_TracedReferenceTest_Copy_Test_test_info_() {
     *TracedReferenceTest_Copy_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d3d9);
-        string::ctor_0(t_1.p(), c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Copy".as_ptr(),
@@ -987,7 +987,7 @@ pub unsafe fn start_TracedReferenceTest_Copy_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1198,11 +1198,11 @@ pub static TracedReferenceTest_CopyHeterogenous_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_TracedReferenceTest_CopyHeterogenous_Test_test_info_() {
     *TracedReferenceTest_CopyHeterogenous_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_9b6b_89b6b);
-            string::ctor_0(t_1.p(), c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"CopyHeterogenous".as_ptr(),
@@ -1212,7 +1212,7 @@ pub unsafe fn start_TracedReferenceTest_CopyHeterogenous_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1333,7 +1333,7 @@ impl TracedReferenceTest_Move_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -1346,7 +1346,7 @@ impl TracedReferenceTest_Move_Test {
                                 _of: std::marker::PhantomData,
                             },
                             116,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1370,7 +1370,7 @@ impl TracedReferenceTest_Move_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_5, Message);
-                        rt::temp!(t_8, string);
+                        rt::temp!(t_8, basic_string<i8>);
                         rt::temp!(t_7, AssertHelper);
                         Message::ctor(t_5.p());
                         let a_6 = t_5.live() as *const Message;
@@ -1383,7 +1383,7 @@ impl TracedReferenceTest_Move_Test {
                                 _of: std::marker::PhantomData,
                             },
                             117,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_8.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1440,11 +1440,11 @@ pub static TracedReferenceTest_Move_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_TracedReferenceTest_Move_Test_test_info_() {
     *TracedReferenceTest_Move_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8dd4);
-        string::ctor_0(t_1.p(), c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Move".as_ptr(),
@@ -1454,7 +1454,7 @@ pub unsafe fn start_TracedReferenceTest_Move_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1585,7 +1585,7 @@ impl TracedReferenceTest_MoveHeterogenous_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -1598,7 +1598,7 @@ impl TracedReferenceTest_MoveHeterogenous_Test {
                                 _of: std::marker::PhantomData,
                             },
                             133,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1649,7 +1649,7 @@ impl TracedReferenceTest_MoveHeterogenous_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_8, Message);
-                        rt::temp!(t_11, string);
+                        rt::temp!(t_11, basic_string<i8>);
                         rt::temp!(t_10, AssertHelper);
                         Message::ctor(t_8.p());
                         let a_9 = t_8.live() as *const Message;
@@ -1662,7 +1662,7 @@ impl TracedReferenceTest_MoveHeterogenous_Test {
                                 _of: std::marker::PhantomData,
                             },
                             135,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_11.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1720,11 +1720,11 @@ pub static TracedReferenceTest_MoveHeterogenous_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_TracedReferenceTest_MoveHeterogenous_Test_test_info_() {
     *TracedReferenceTest_MoveHeterogenous_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_7a24);
-            string::ctor_0(t_1.p(), c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"MoveHeterogenous".as_ptr(),
@@ -1734,7 +1734,7 @@ pub unsafe fn start_TracedReferenceTest_MoveHeterogenous_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1990,11 +1990,11 @@ pub static TracedReferenceTest_Equality_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_TracedReferenceTest_Equality_Test_test_info_() {
     *TracedReferenceTest_Equality_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6e60);
-        string::ctor_0(t_1.p(), c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Equality".as_ptr(),
@@ -2004,7 +2004,7 @@ pub unsafe fn start_TracedReferenceTest_Equality_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2261,11 +2261,11 @@ pub static TracedReferenceTest_EqualityHeterogenous_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_TracedReferenceTest_EqualityHeterogenous_Test_test_info_() {
     *TracedReferenceTest_EqualityHeterogenous_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e388);
-        string::ctor_0(t_1.p(), c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EqualityHeterogenous".as_ptr(),
@@ -2275,7 +2275,7 @@ pub unsafe fn start_TracedReferenceTest_EqualityHeterogenous_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2572,11 +2572,11 @@ pub static TracedReferenceTest_TracedReferenceTrace_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_TracedReferenceTest_TracedReferenceTrace_Test_test_info_() {
     *TracedReferenceTest_TracedReferenceTrace_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0640);
-        string::ctor_0(t_1.p(), c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TracedReferenceTrace".as_ptr(),
@@ -2586,7 +2586,7 @@ pub unsafe fn start_TracedReferenceTest_TracedReferenceTrace_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2731,7 +2731,7 @@ impl TracedReferenceTest_NoWriteBarrierOnConstruction_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_4, Message);
-                        rt::temp!(t_7, string);
+                        rt::temp!(t_7, basic_string<i8>);
                         rt::temp!(t_6, AssertHelper);
                         Message::ctor(t_4.p());
                         let a_5 = t_4.live() as *const Message;
@@ -2744,7 +2744,7 @@ impl TracedReferenceTest_NoWriteBarrierOnConstruction_Test {
                                 _of: std::marker::PhantomData,
                             },
                             231,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_7.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2784,7 +2784,7 @@ impl TracedReferenceTest_NoWriteBarrierOnConstruction_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_8, Message);
-                        rt::temp!(t_11, string);
+                        rt::temp!(t_11, basic_string<i8>);
                         rt::temp!(t_10, AssertHelper);
                         Message::ctor(t_8.p());
                         let a_9 = t_8.live() as *const Message;
@@ -2797,7 +2797,7 @@ impl TracedReferenceTest_NoWriteBarrierOnConstruction_Test {
                                 _of: std::marker::PhantomData,
                             },
                             236,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_11.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2828,11 +2828,11 @@ pub static TracedReferenceTest_NoWriteBarrierOnConstruction_Test_test_info_: rt:
 
 pub unsafe fn start_TracedReferenceTest_NoWriteBarrierOnConstruction_Test_test_info_() {
     *TracedReferenceTest_NoWriteBarrierOnConstruction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a33b);
-        string::ctor_0(t_1.p(), c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoWriteBarrierOnConstruction".as_ptr(),
@@ -2842,7 +2842,7 @@ pub unsafe fn start_TracedReferenceTest_NoWriteBarrierOnConstruction_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2988,7 +2988,7 @@ impl TracedReferenceTest_WriteBarrierForOnHeapReset_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_4, Message);
-                        rt::temp!(t_7, string);
+                        rt::temp!(t_7, basic_string<i8>);
                         rt::temp!(t_6, AssertHelper);
                         Message::ctor(t_4.p());
                         let a_5 = t_4.live() as *const Message;
@@ -3001,7 +3001,7 @@ impl TracedReferenceTest_WriteBarrierForOnHeapReset_Test {
                                 _of: std::marker::PhantomData,
                             },
                             255,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_7.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3041,7 +3041,7 @@ impl TracedReferenceTest_WriteBarrierForOnHeapReset_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_8, Message);
-                        rt::temp!(t_11, string);
+                        rt::temp!(t_11, basic_string<i8>);
                         rt::temp!(t_10, AssertHelper);
                         Message::ctor(t_8.p());
                         let a_9 = t_8.live() as *const Message;
@@ -3054,7 +3054,7 @@ impl TracedReferenceTest_WriteBarrierForOnHeapReset_Test {
                                 _of: std::marker::PhantomData,
                             },
                             258,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_11.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3084,11 +3084,11 @@ pub static TracedReferenceTest_WriteBarrierForOnHeapReset_Test_test_info_: rt::L
 
 pub unsafe fn start_TracedReferenceTest_WriteBarrierForOnHeapReset_Test_test_info_() {
     *TracedReferenceTest_WriteBarrierForOnHeapReset_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9c04);
-        string::ctor_0(t_1.p(), c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WriteBarrierForOnHeapReset".as_ptr(),
@@ -3098,7 +3098,7 @@ pub unsafe fn start_TracedReferenceTest_WriteBarrierForOnHeapReset_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3243,7 +3243,7 @@ impl TracedReferenceTest_WriteBarrierForOnStackReset_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_4, Message);
-                        rt::temp!(t_7, string);
+                        rt::temp!(t_7, basic_string<i8>);
                         rt::temp!(t_6, AssertHelper);
                         Message::ctor(t_4.p());
                         let a_5 = t_4.live() as *const Message;
@@ -3256,7 +3256,7 @@ impl TracedReferenceTest_WriteBarrierForOnStackReset_Test {
                                 _of: std::marker::PhantomData,
                             },
                             277,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_7.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3296,7 +3296,7 @@ impl TracedReferenceTest_WriteBarrierForOnStackReset_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_8, Message);
-                        rt::temp!(t_11, string);
+                        rt::temp!(t_11, basic_string<i8>);
                         rt::temp!(t_10, AssertHelper);
                         Message::ctor(t_8.p());
                         let a_9 = t_8.live() as *const Message;
@@ -3309,7 +3309,7 @@ impl TracedReferenceTest_WriteBarrierForOnStackReset_Test {
                                 _of: std::marker::PhantomData,
                             },
                             280,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_11.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3340,11 +3340,11 @@ pub static TracedReferenceTest_WriteBarrierForOnStackReset_Test_test_info_: rt::
 
 pub unsafe fn start_TracedReferenceTest_WriteBarrierForOnStackReset_Test_test_info_() {
     *TracedReferenceTest_WriteBarrierForOnStackReset_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b807);
-        string::ctor_0(t_1.p(), c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WriteBarrierForOnStackReset".as_ptr(),
@@ -3354,7 +3354,7 @@ pub unsafe fn start_TracedReferenceTest_WriteBarrierForOnStackReset_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3507,7 +3507,7 @@ impl TracedReferenceTest_WriteBarrierOnHeapCopy_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_4, Message);
-                        rt::temp!(t_7, string);
+                        rt::temp!(t_7, basic_string<i8>);
                         rt::temp!(t_6, AssertHelper);
                         Message::ctor(t_4.p());
                         let a_5 = t_4.live() as *const Message;
@@ -3520,7 +3520,7 @@ impl TracedReferenceTest_WriteBarrierOnHeapCopy_Test {
                                 _of: std::marker::PhantomData,
                             },
                             301,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_7.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3546,7 +3546,7 @@ impl TracedReferenceTest_WriteBarrierOnHeapCopy_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_8, Message);
-                        rt::temp!(t_11, string);
+                        rt::temp!(t_11, basic_string<i8>);
                         rt::temp!(t_10, AssertHelper);
                         Message::ctor(t_8.p());
                         let a_9 = t_8.live() as *const Message;
@@ -3559,7 +3559,7 @@ impl TracedReferenceTest_WriteBarrierOnHeapCopy_Test {
                                 _of: std::marker::PhantomData,
                             },
                             303,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_11.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3591,7 +3591,7 @@ impl TracedReferenceTest_WriteBarrierOnHeapCopy_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_12, Message);
-                        rt::temp!(t_15, string);
+                        rt::temp!(t_15, basic_string<i8>);
                         rt::temp!(t_14, AssertHelper);
                         Message::ctor(t_12.p());
                         let a_13 = t_12.live() as *const Message;
@@ -3604,7 +3604,7 @@ impl TracedReferenceTest_WriteBarrierOnHeapCopy_Test {
                                 _of: std::marker::PhantomData,
                             },
                             305,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_15.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3634,11 +3634,11 @@ pub static TracedReferenceTest_WriteBarrierOnHeapCopy_Test_test_info_: rt::Late<
 
 pub unsafe fn start_TracedReferenceTest_WriteBarrierOnHeapCopy_Test_test_info_() {
     *TracedReferenceTest_WriteBarrierOnHeapCopy_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dfb7);
-        string::ctor_0(t_1.p(), c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WriteBarrierOnHeapCopy".as_ptr(),
@@ -3648,7 +3648,7 @@ pub unsafe fn start_TracedReferenceTest_WriteBarrierOnHeapCopy_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3800,7 +3800,7 @@ impl TracedReferenceTest_WriteBarrierForOnStackCopy_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_4, Message);
-                        rt::temp!(t_7, string);
+                        rt::temp!(t_7, basic_string<i8>);
                         rt::temp!(t_6, AssertHelper);
                         Message::ctor(t_4.p());
                         let a_5 = t_4.live() as *const Message;
@@ -3813,7 +3813,7 @@ impl TracedReferenceTest_WriteBarrierForOnStackCopy_Test {
                                 _of: std::marker::PhantomData,
                             },
                             326,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_7.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3839,7 +3839,7 @@ impl TracedReferenceTest_WriteBarrierForOnStackCopy_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_8, Message);
-                        rt::temp!(t_11, string);
+                        rt::temp!(t_11, basic_string<i8>);
                         rt::temp!(t_10, AssertHelper);
                         Message::ctor(t_8.p());
                         let a_9 = t_8.live() as *const Message;
@@ -3852,7 +3852,7 @@ impl TracedReferenceTest_WriteBarrierForOnStackCopy_Test {
                                 _of: std::marker::PhantomData,
                             },
                             328,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_11.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3884,7 +3884,7 @@ impl TracedReferenceTest_WriteBarrierForOnStackCopy_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_12, Message);
-                        rt::temp!(t_15, string);
+                        rt::temp!(t_15, basic_string<i8>);
                         rt::temp!(t_14, AssertHelper);
                         Message::ctor(t_12.p());
                         let a_13 = t_12.live() as *const Message;
@@ -3897,7 +3897,7 @@ impl TracedReferenceTest_WriteBarrierForOnStackCopy_Test {
                                 _of: std::marker::PhantomData,
                             },
                             330,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_15.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3927,11 +3927,11 @@ pub static TracedReferenceTest_WriteBarrierForOnStackCopy_Test_test_info_: rt::L
 
 pub unsafe fn start_TracedReferenceTest_WriteBarrierForOnStackCopy_Test_test_info_() {
     *TracedReferenceTest_WriteBarrierForOnStackCopy_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c69c);
-        string::ctor_0(t_1.p(), c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WriteBarrierForOnStackCopy".as_ptr(),
@@ -3941,7 +3941,7 @@ pub unsafe fn start_TracedReferenceTest_WriteBarrierForOnStackCopy_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4094,7 +4094,7 @@ impl TracedReferenceTest_WriteBarrierForOnHeapMove_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_4, Message);
-                        rt::temp!(t_7, string);
+                        rt::temp!(t_7, basic_string<i8>);
                         rt::temp!(t_6, AssertHelper);
                         Message::ctor(t_4.p());
                         let a_5 = t_4.live() as *const Message;
@@ -4107,7 +4107,7 @@ impl TracedReferenceTest_WriteBarrierForOnHeapMove_Test {
                                 _of: std::marker::PhantomData,
                             },
                             351,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_7.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4133,7 +4133,7 @@ impl TracedReferenceTest_WriteBarrierForOnHeapMove_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_8, Message);
-                        rt::temp!(t_11, string);
+                        rt::temp!(t_11, basic_string<i8>);
                         rt::temp!(t_10, AssertHelper);
                         Message::ctor(t_8.p());
                         let a_9 = t_8.live() as *const Message;
@@ -4146,7 +4146,7 @@ impl TracedReferenceTest_WriteBarrierForOnHeapMove_Test {
                                 _of: std::marker::PhantomData,
                             },
                             353,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_11.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4179,7 +4179,7 @@ impl TracedReferenceTest_WriteBarrierForOnHeapMove_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_12, Message);
-                        rt::temp!(t_15, string);
+                        rt::temp!(t_15, basic_string<i8>);
                         rt::temp!(t_14, AssertHelper);
                         Message::ctor(t_12.p());
                         let a_13 = t_12.live() as *const Message;
@@ -4192,7 +4192,7 @@ impl TracedReferenceTest_WriteBarrierForOnHeapMove_Test {
                                 _of: std::marker::PhantomData,
                             },
                             355,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_15.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4222,11 +4222,11 @@ pub static TracedReferenceTest_WriteBarrierForOnHeapMove_Test_test_info_: rt::La
 
 pub unsafe fn start_TracedReferenceTest_WriteBarrierForOnHeapMove_Test_test_info_() {
     *TracedReferenceTest_WriteBarrierForOnHeapMove_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f09e);
-        string::ctor_0(t_1.p(), c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WriteBarrierForOnHeapMove".as_ptr(),
@@ -4236,7 +4236,7 @@ pub unsafe fn start_TracedReferenceTest_WriteBarrierForOnHeapMove_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4388,7 +4388,7 @@ impl TracedReferenceTest_WriteBarrierForOnStackMove_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_4, Message);
-                        rt::temp!(t_7, string);
+                        rt::temp!(t_7, basic_string<i8>);
                         rt::temp!(t_6, AssertHelper);
                         Message::ctor(t_4.p());
                         let a_5 = t_4.live() as *const Message;
@@ -4401,7 +4401,7 @@ impl TracedReferenceTest_WriteBarrierForOnStackMove_Test {
                                 _of: std::marker::PhantomData,
                             },
                             376,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_7.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4427,7 +4427,7 @@ impl TracedReferenceTest_WriteBarrierForOnStackMove_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_8, Message);
-                        rt::temp!(t_11, string);
+                        rt::temp!(t_11, basic_string<i8>);
                         rt::temp!(t_10, AssertHelper);
                         Message::ctor(t_8.p());
                         let a_9 = t_8.live() as *const Message;
@@ -4440,7 +4440,7 @@ impl TracedReferenceTest_WriteBarrierForOnStackMove_Test {
                                 _of: std::marker::PhantomData,
                             },
                             378,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_11.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4473,7 +4473,7 @@ impl TracedReferenceTest_WriteBarrierForOnStackMove_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_12, Message);
-                        rt::temp!(t_15, string);
+                        rt::temp!(t_15, basic_string<i8>);
                         rt::temp!(t_14, AssertHelper);
                         Message::ctor(t_12.p());
                         let a_13 = t_12.live() as *const Message;
@@ -4486,7 +4486,7 @@ impl TracedReferenceTest_WriteBarrierForOnStackMove_Test {
                                 _of: std::marker::PhantomData,
                             },
                             380,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_15.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4516,11 +4516,11 @@ pub static TracedReferenceTest_WriteBarrierForOnStackMove_Test_test_info_: rt::L
 
 pub unsafe fn start_TracedReferenceTest_WriteBarrierForOnStackMove_Test_test_info_() {
     *TracedReferenceTest_WriteBarrierForOnStackMove_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7e51);
-        string::ctor_0(t_1.p(), c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TracedReferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WriteBarrierForOnStackMove".as_ptr(),
@@ -4530,7 +4530,7 @@ pub unsafe fn start_TracedReferenceTest_WriteBarrierForOnStackMove_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4701,7 +4701,7 @@ impl TracedReferencePreFinalizerTest_PreFinalizerResetDoesNotDoubleFreeNode_Test
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -4714,7 +4714,7 @@ impl TracedReferencePreFinalizerTest_PreFinalizerResetDoesNotDoubleFreeNode_Test
                             _of: std::marker::PhantomData,
                         },
                         435,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4829,11 +4829,11 @@ pub static TracedReferencePreFinalizerTest_PreFinalizerResetDoesNotDoubleFreeNod
 
 pub unsafe fn start_TracedReferencePreFinalizerTest_PreFinalizerResetDoesNotDoubleFreeNode_Test_test_info_() {
     *TracedReferencePreFinalizerTest_PreFinalizerResetDoesNotDoubleFreeNode_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9f8a);
-        string::ctor_0(t_1.p(), c"TracedReferencePreFinalizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TracedReferencePreFinalizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PreFinalizerResetDoesNotDoubleFreeNode".as_ptr(),
@@ -4843,7 +4843,7 @@ pub unsafe fn start_TracedReferencePreFinalizerTest_PreFinalizerResetDoesNotDoub
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4890,7 +4890,7 @@ pub struct ConcurrentMarkerThread {
     pub base: Thread,
     pub visitor_: *mut Visitor,
     pub refs_: *const vector_TracedReference_Object,
-    pub stop_: *mut __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+    pub stop_: *mut __Cr_atomic_d82f7<bool>,
 }
 
 #[repr(C)]
@@ -4933,7 +4933,7 @@ impl ConcurrentMarkerThread {
         this: *mut Self,
         visitor: *mut Visitor,
         refs: *const vector_TracedReference_Object,
-        stop: *mut __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+        stop: *mut __Cr_atomic_d82f7<bool>,
     ) {
         Thread::ctor(this as *mut Thread, &Thread_Options::new_i8_ptr_i32(c"ConcurrentMarkerThread".as_ptr(), 0));
         (*this).base.vptr = &raw const ConcurrentMarkerThread_VTABLE.0.0.slots as *const rt::Table;
@@ -4944,8 +4944,8 @@ impl ConcurrentMarkerThread {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        while !__atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
-            (*this).stop_ as *const __atomic_base_bool_0,
+        while !<__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
+            (*this).stop_ as *const __Cr___atomic_base_65f19<bool>,
             memory_order_relaxed,
         ) {
             for ref_ in rt::each(
@@ -5030,7 +5030,7 @@ impl TracedReferenceUnifiedHeapTest_Regress40059554_Test {
             TracedReferenceBase::Reset(&raw mut (*ref_).base.base);
         }
         TestWithHeapInternals::SimulateIncrementalMarking(this as *mut TestWithHeapInternals, false);
-        let mut stop = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
+        let mut stop = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
         rt::local!(marker_thread, ConcurrentMarkerThread);
         ConcurrentMarkerThread::ctor(
             marker_thread,
@@ -5059,7 +5059,7 @@ impl TracedReferenceUnifiedHeapTest_Regress40059554_Test {
         }
         // Anything below this point is just cleanup. The crash would have already
         // ocurred before the concurrent thread is stopped.
-        __atomic_base_bool_0::store(&raw mut stop.base, true, memory_order_relaxed);
+        <__Cr___atomic_base_65f19<bool>>::store(&raw mut stop.base, true, memory_order_relaxed);
         Thread::Join(marker_thread as *mut Thread);
         for ref_ in
             rt::each(vector_TracedReference_Object::begin(refs).__i_, vector_TracedReference_Object::end(refs).__i_)
@@ -5082,11 +5082,11 @@ pub static TracedReferenceUnifiedHeapTest_Regress40059554_Test_test_info_: rt::L
 
 pub unsafe fn start_TracedReferenceUnifiedHeapTest_Regress40059554_Test_test_info_() {
     *TracedReferenceUnifiedHeapTest_Regress40059554_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a25f);
-        string::ctor_0(t_1.p(), c"TracedReferenceUnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TracedReferenceUnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Regress40059554".as_ptr(),
@@ -5096,7 +5096,7 @@ pub unsafe fn start_TracedReferenceUnifiedHeapTest_Regress40059554_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/traced-reference-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

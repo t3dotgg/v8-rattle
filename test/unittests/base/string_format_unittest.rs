@@ -10,7 +10,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_6621, unique_ptr_9ca2, unique_ptr_d1b9, unique_ptr_d68b,
 };
 use crate::lib::array::__Cr_array_b7f31;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::string_format::{
     FormattedString_i32, FormattedString_i8_array_i32, FormattedString_i8_array_i32_84de,
     FormattedString_i8_array_i32_i8_array, FormattedString_i8_array_i32_i8_array_usize, FormattedString_u32,
@@ -181,11 +181,11 @@ pub static FormattedStringTest_Empty_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_FormattedStringTest_Empty_Test_test_info_() {
     *FormattedStringTest_Empty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5408);
-        string::ctor_0(t_1.p(), c"FormattedStringTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FormattedStringTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Empty".as_ptr(),
@@ -195,7 +195,7 @@ pub unsafe fn start_FormattedStringTest_Empty_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/string-format-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -339,11 +339,11 @@ pub static FormattedStringTest_SingleString_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_FormattedStringTest_SingleString_Test_test_info_() {
     *FormattedStringTest_SingleString_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2f96);
-        string::ctor_0(t_1.p(), c"FormattedStringTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FormattedStringTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleString".as_ptr(),
@@ -353,7 +353,7 @@ pub unsafe fn start_FormattedStringTest_SingleString_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/string-format-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -534,11 +534,11 @@ pub static FormattedStringTest_Int_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_FormattedStringTest_Int_Test_test_info_() {
     *FormattedStringTest_Int_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6621);
-        string::ctor_0(t_1.p(), c"FormattedStringTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FormattedStringTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int".as_ptr(),
@@ -548,7 +548,7 @@ pub unsafe fn start_FormattedStringTest_Int_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/string-format-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -698,11 +698,11 @@ pub static FormattedStringTest_MaxInt_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_FormattedStringTest_MaxInt_Test_test_info_() {
     *FormattedStringTest_MaxInt_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d1b9);
-        string::ctor_0(t_1.p(), c"FormattedStringTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FormattedStringTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MaxInt".as_ptr(),
@@ -712,7 +712,7 @@ pub unsafe fn start_FormattedStringTest_MaxInt_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/string-format-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -861,11 +861,11 @@ pub static FormattedStringTest_MinInt_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_FormattedStringTest_MinInt_Test_test_info_() {
     *FormattedStringTest_MinInt_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1a94);
-        string::ctor_0(t_1.p(), c"FormattedStringTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FormattedStringTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MinInt".as_ptr(),
@@ -875,7 +875,7 @@ pub unsafe fn start_FormattedStringTest_MinInt_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/string-format-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1052,11 +1052,11 @@ pub static FormattedStringTest_SizeT_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_FormattedStringTest_SizeT_Test_test_info_() {
     *FormattedStringTest_SizeT_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d68b);
-        string::ctor_0(t_1.p(), c"FormattedStringTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FormattedStringTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SizeT".as_ptr(),
@@ -1066,7 +1066,7 @@ pub unsafe fn start_FormattedStringTest_SizeT_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/string-format-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1217,11 +1217,11 @@ pub static FormattedStringTest_MaxSizeT_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_FormattedStringTest_MaxSizeT_Test_test_info_() {
     *FormattedStringTest_MaxSizeT_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_419d_c419d);
-        string::ctor_0(t_1.p(), c"FormattedStringTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FormattedStringTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MaxSizeT".as_ptr(),
@@ -1231,7 +1231,7 @@ pub unsafe fn start_FormattedStringTest_MaxSizeT_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/string-format-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1427,11 +1427,11 @@ pub static FormattedStringTest_Combination_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_FormattedStringTest_Combination_Test_test_info_() {
     *FormattedStringTest_Combination_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5ccd);
-        string::ctor_0(t_1.p(), c"FormattedStringTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FormattedStringTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Combination".as_ptr(),
@@ -1441,7 +1441,7 @@ pub unsafe fn start_FormattedStringTest_Combination_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/string-format-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1627,11 +1627,11 @@ pub static FormattedStringTest_Uint32AndUint64_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_FormattedStringTest_Uint32AndUint64_Test_test_info_() {
     *FormattedStringTest_Uint32AndUint64_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_9ca2);
-            string::ctor_0(t_1.p(), c"FormattedStringTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FormattedStringTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Uint32AndUint64".as_ptr(),
@@ -1641,7 +1641,7 @@ pub unsafe fn start_FormattedStringTest_Uint32AndUint64_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/base/string-format-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),

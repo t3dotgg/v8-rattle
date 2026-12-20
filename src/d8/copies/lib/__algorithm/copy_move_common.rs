@@ -22,23 +22,23 @@ use crate::lib::__algorithm::unwrap_range::{
 use crate::lib::__iterator::ostream_iterator::ostream_iterator_string;
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::__memory::unique_ptr::unique_ptr_SerializationData;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::tuple_Global_Promise_67ea;
 
 #[inline]
 pub unsafe fn __copy_move_unwrap_iters___copy_impl_c0b1(
-    __first: __wrap_iter<*mut string>,
-    __last: __wrap_iter<*mut string>,
+    __first: __wrap_iter<*mut basic_string<i8>>,
+    __last: __wrap_iter<*mut basic_string<i8>>,
     __out_first: ostream_iterator_string,
 ) -> __in_out_result_e94b {
-    let range = __Cr___unwrap_range_T_T_35_4158b::<*mut string>(__first, __last);
+    let range = __Cr___unwrap_range_T_T_35_4158b::<*mut basic_string<i8>>(__first, __last);
     let result = rt::zeroed!(__copy_impl).call_string_ptr_199e(
         range.first,
         range.second,
         __Cr___unwrap_iter_T_62_4b333::<ostream_iterator_string>(__out_first),
     );
     __in_out_result_e94b {
-        __in_: __Cr___rewrap_range_T_T_46_4586f::<string>(__first, result.__in_),
+        __in_: __Cr___rewrap_range_T_T_46_4586f::<basic_string<i8>>(__first, result.__in_),
         __out_: __Cr___rewrap_iter_T_T_75_2e6a1::<ostream_iterator_string>(__out_first, result.__out_),
     }
 }

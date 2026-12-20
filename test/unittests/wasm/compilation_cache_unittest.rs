@@ -16,7 +16,7 @@ use crate::include::v8_snapshot::{
 use crate::include::v8_template::ObjectTemplate;
 use crate::include::v8_value::Value;
 use crate::include::v8_wasm::WasmStreaming_ModuleCachingInterface;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __atomic_base_i32_0, atomic_i32};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, atomic_i32};
 use crate::lib::__atomic::memory_order::memory_order_seq_cst;
 use crate::lib::__functional::function::{__Cr_function_703b7, __Cr_function_fn_32a6d, __policy_storage};
 use crate::lib::__memory::allocator::allocator;
@@ -27,7 +27,7 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_shared_ptr_NativeModule;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::{CmpEQImpl_i32_usize, V8_Fatal, base_CmpEQImpl_T_T_424_a67a9, base_CmpNEImpl_T_T_425_71631};
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
@@ -155,8 +155,8 @@ impl TestResolver {
 #[derive(Clone, Copy)]
 pub struct StreamTester {
     pub internal_scope_: HandleScope,
-    pub stream_: shared_ptr<StreamingDecoder, *mut StreamingDecoder>,
-    pub test_resolver_: shared_ptr<TestResolver, *mut TestResolver>,
+    pub stream_: shared_ptr<StreamingDecoder>,
+    pub test_resolver_: shared_ptr<TestResolver>,
 }
 
 impl rt::Destroy for StreamTester {
@@ -167,21 +167,21 @@ impl rt::Destroy for StreamTester {
 impl StreamTester {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        shared_ptr::<TestResolver, *mut TestResolver>::dtor(&raw mut (*this).test_resolver_);
-        shared_ptr::<StreamingDecoder, *mut StreamingDecoder>::dtor(&raw mut (*this).stream_);
+        <shared_ptr<TestResolver>>::dtor(&raw mut (*this).test_resolver_);
+        <shared_ptr<StreamingDecoder>>::dtor(&raw mut (*this).stream_);
         HandleScope::dtor(&raw mut (*this).internal_scope_);
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, mut test_resolver: shared_ptr<TestResolver, *mut TestResolver>) {
+    pub unsafe fn ctor(this: *mut Self, mut test_resolver: shared_ptr<TestResolver>) {
         let _test_resolver = rt::guard(&raw mut test_resolver);
         (*this).internal_scope_ = HandleScope::new(WasmExecutionTestBase::current_i_isolate());
-        (*this).stream_ = shared_ptr::<StreamingDecoder, *mut StreamingDecoder>::__Cr_new_2f63b();
-        (*this).test_resolver_ = shared_ptr::<TestResolver, *mut TestResolver>::__Cr_new_T_d58d3(test_resolver);
+        (*this).stream_ = <shared_ptr<StreamingDecoder>>::__Cr_new_2f63b();
+        (*this).test_resolver_ = <shared_ptr<TestResolver>>::__Cr_new_T_d58d3(test_resolver);
         let i_isolate = WasmExecutionTestBase::current_i_isolate();
         {
             rt::temp!(t_1, CompileTimeImports);
-            rt::temp!(t_2, shared_ptr<StreamingDecoder, *mut StreamingDecoder>);
+            rt::temp!(t_2, shared_ptr<StreamingDecoder>);
             *t_2.p() = WasmEngine::StartStreamingCompilation(
                 GetWasmEngine(),
                 WasmEnabledFeatures::FromIsolate(i_isolate),
@@ -190,14 +190,9 @@ impl StreamTester {
                     t_1.live()
                 },
                 c"WebAssembly.compileStreaming()".as_ptr(),
-                shared_ptr::<CompilationResultResolver, *mut CompilationResultResolver>::__Cr_new_T_407_d4e4d::<
-                    TestResolver,
-                >((*this).test_resolver_),
+                <shared_ptr<CompilationResultResolver>>::__Cr_new_T_407_d4e4d::<TestResolver>((*this).test_resolver_),
             );
-            shared_ptr::<StreamingDecoder, *mut StreamingDecoder>::__Cr_op_assign_T_9eac1(
-                &raw mut (*this).stream_,
-                t_2.live(),
-            );
+            <shared_ptr<StreamingDecoder>>::__Cr_op_assign_T_9eac1(&raw mut (*this).stream_, t_2.live());
         }
         StreamingDecoder::InitializeIsolateSpecificInfo((*this).stream_.op_arrow(), i_isolate);
     }
@@ -242,7 +237,7 @@ pub unsafe fn SyncCompile(bytes: base_Vector_d161b<u8>) -> CppGCManaged_Ptr<Nati
     let enabled_features = WasmEnabledFeatures::FromIsolate(WasmExecutionTestBase::current_i_isolate());
     let module: DirectHandle<WasmModuleObject> = {
         rt::temp!(t_1, CompileTimeImports);
-        rt::temp!(t_3, UniqueArray<u8, *mut u8>);
+        rt::temp!(t_3, UniqueArray<u8>);
         rt::temp!(t_2, UniqueArray<u8, *const u8>);
         WasmEngine::SyncCompile(
             GetWasmEngine(),
@@ -367,7 +362,7 @@ impl CompilationCacheTest_TestAsyncCache_Test {
         let _resolverB = rt::guard(&raw mut resolverB);
         {
             rt::temp!(t_1, CompileTimeImports);
-            rt::temp!(t_3, UniqueArray<u8, *mut u8>);
+            rt::temp!(t_3, UniqueArray<u8>);
             rt::temp!(t_2, UniqueArray<u8, *const u8>);
             WasmEngine::AsyncCompile(
                 GetWasmEngine(),
@@ -377,9 +372,7 @@ impl CompilationCacheTest_TestAsyncCache_Test {
                     CompileTimeImports::ctor(t_1.p());
                     t_1.live()
                 },
-                shared_ptr::<CompilationResultResolver, *mut CompilationResultResolver>::__Cr_new_T_407_d4e4d::<
-                    TestResolver,
-                >(resolverA1),
+                <shared_ptr<CompilationResultResolver>>::__Cr_new_T_407_d4e4d::<TestResolver>(resolverA1),
                 {
                     UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(t_2.p(), {
                         UniqueCopyOf_ZoneBuffer(t_3.p(), &raw const bufferA);
@@ -392,7 +385,7 @@ impl CompilationCacheTest_TestAsyncCache_Test {
         }
         {
             rt::temp!(t_4, CompileTimeImports);
-            rt::temp!(t_6, UniqueArray<u8, *mut u8>);
+            rt::temp!(t_6, UniqueArray<u8>);
             rt::temp!(t_5, UniqueArray<u8, *const u8>);
             WasmEngine::AsyncCompile(
                 GetWasmEngine(),
@@ -402,9 +395,7 @@ impl CompilationCacheTest_TestAsyncCache_Test {
                     CompileTimeImports::ctor(t_4.p());
                     t_4.live()
                 },
-                shared_ptr::<CompilationResultResolver, *mut CompilationResultResolver>::__Cr_new_T_407_d4e4d::<
-                    TestResolver,
-                >(resolverA2),
+                <shared_ptr<CompilationResultResolver>>::__Cr_new_T_407_d4e4d::<TestResolver>(resolverA2),
                 {
                     UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(t_5.p(), {
                         UniqueCopyOf_ZoneBuffer(t_6.p(), &raw const bufferA);
@@ -417,7 +408,7 @@ impl CompilationCacheTest_TestAsyncCache_Test {
         }
         {
             rt::temp!(t_7, CompileTimeImports);
-            rt::temp!(t_9, UniqueArray<u8, *mut u8>);
+            rt::temp!(t_9, UniqueArray<u8>);
             rt::temp!(t_8, UniqueArray<u8, *const u8>);
             WasmEngine::AsyncCompile(
                 GetWasmEngine(),
@@ -427,9 +418,7 @@ impl CompilationCacheTest_TestAsyncCache_Test {
                     CompileTimeImports::ctor(t_7.p());
                     t_7.live()
                 },
-                shared_ptr::<CompilationResultResolver, *mut CompilationResultResolver>::__Cr_new_T_407_d4e4d::<
-                    TestResolver,
-                >(resolverB),
+                <shared_ptr<CompilationResultResolver>>::__Cr_new_T_407_d4e4d::<TestResolver>(resolverB),
                 {
                     UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(t_8.p(), {
                         UniqueCopyOf_ZoneBuffer(t_9.p(), &raw const bufferB);
@@ -440,7 +429,7 @@ impl CompilationCacheTest_TestAsyncCache_Test {
                 c"WebAssembly.compile".as_ptr(),
             );
         }
-        while __atomic_base_i32_0::to_i32(&raw const pending.base.base) > 0 {
+        while <__Cr___atomic_base_65f19<i32>>::to_i32(&raw const pending.base.base) > 0 {
             PumpMessageLoop(
                 V8::GetCurrentPlatform(),
                 WasmExecutionTestBase::current_isolate(),
@@ -465,11 +454,11 @@ pub static CompilationCacheTest_TestAsyncCache_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_CompilationCacheTest_TestAsyncCache_Test_test_info_() {
     *CompilationCacheTest_TestAsyncCache_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_7494);
-            string::ctor_0(t_1.p(), c"CompilationCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"CompilationCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TestAsyncCache".as_ptr(),
@@ -479,7 +468,7 @@ pub unsafe fn start_CompilationCacheTest_TestAsyncCache_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/compilation-cache-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -567,13 +556,13 @@ impl CompilationCacheTest_TestStreamingCache_Test {
         let mut resolverB = make_shared_TestResolver_atomic_i32_ptr_0(&raw mut pending);
         let _resolverB = rt::guard(&raw mut resolverB);
         rt::local!(testerA1, StreamTester);
-        StreamTester::ctor(testerA1, shared_ptr::<TestResolver, *mut TestResolver>::__Cr_new_T_d58d3(resolverA1));
+        StreamTester::ctor(testerA1, <shared_ptr<TestResolver>>::__Cr_new_T_d58d3(resolverA1));
         let _testerA1 = rt::guard(testerA1);
         rt::local!(testerA2, StreamTester);
-        StreamTester::ctor(testerA2, shared_ptr::<TestResolver, *mut TestResolver>::__Cr_new_T_d58d3(resolverA2));
+        StreamTester::ctor(testerA2, <shared_ptr<TestResolver>>::__Cr_new_T_d58d3(resolverA2));
         let _testerA2 = rt::guard(testerA2);
         rt::local!(testerB, StreamTester);
-        StreamTester::ctor(testerB, shared_ptr::<TestResolver, *mut TestResolver>::__Cr_new_T_d58d3(resolverB));
+        StreamTester::ctor(testerB, <shared_ptr<TestResolver>>::__Cr_new_T_d58d3(resolverB));
         let _testerB = rt::guard(testerB);
         // Start receiving kPrefix bytes.
         StreamTester::OnBytesReceived(testerA1, kPrefix.p() as *const u8, kPrefixSize);
@@ -586,7 +575,7 @@ impl CompilationCacheTest_TestStreamingCache_Test {
         StreamTester::FinishStream(testerA2);
         StreamTester::OnBytesReceived(testerB, kFunctionB.p() as *const u8, kFunctionSize);
         StreamTester::FinishStream(testerB);
-        while __atomic_base_i32_0::to_i32(&raw const pending.base.base) > 0 {
+        while <__Cr___atomic_base_65f19<i32>>::to_i32(&raw const pending.base.base) > 0 {
             PumpMessageLoop(
                 V8::GetCurrentPlatform(),
                 WasmExecutionTestBase::current_isolate(),
@@ -607,11 +596,11 @@ pub static CompilationCacheTest_TestStreamingCache_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_CompilationCacheTest_TestStreamingCache_Test_test_info_() {
     *CompilationCacheTest_TestStreamingCache_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4220);
-        string::ctor_0(t_1.p(), c"CompilationCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CompilationCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestStreamingCache".as_ptr(),
@@ -621,7 +610,7 @@ pub unsafe fn start_CompilationCacheTest_TestStreamingCache_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/compilation-cache-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -706,33 +695,33 @@ impl CompilationCacheTest_TestStreamingAndSyncCache_Test {
         let mut resolver = make_shared_TestResolver_atomic_i32_ptr_0(&raw mut pending);
         let _resolver = rt::guard(&raw mut resolver);
         rt::local!(tester, StreamTester);
-        StreamTester::ctor(tester, shared_ptr::<TestResolver, *mut TestResolver>::__Cr_new_T_d58d3(resolver));
+        StreamTester::ctor(tester, <shared_ptr<TestResolver>>::__Cr_new_T_d58d3(resolver));
         let _tester = rt::guard(tester);
         StreamTester::OnBytesReceived(tester, kPrefix.p() as *const u8, kPrefixSize);
         // Compile the same module synchronously to make sure we don't deadlock
         // waiting for streaming compilation to finish.
-        let mut full_bytes = rt::room!(UniqueArray<u8, *mut u8>);
-        UniqueArray::<u8, *mut u8>::base_New_usize_ecb4d(&raw mut full_bytes, kPrefixSize + kFunctionSize);
+        let mut full_bytes = rt::room!(UniqueArray<u8>);
+        <UniqueArray<u8>>::base_New_usize_ecb4d(&raw mut full_bytes, kPrefixSize + kFunctionSize);
         let _full_bytes = rt::guard(&raw mut full_bytes);
         rt::memcpy_inline(
-            UniqueArray::<u8, *mut u8>::begin(&raw const full_bytes) as *mut rt::c_void,
+            <UniqueArray<u8>>::begin(&raw const full_bytes) as *mut rt::c_void,
             kPrefix.p() as *const rt::c_void,
             kPrefixSize,
         );
         rt::memcpy_inline(
-            UniqueArray::<u8, *mut u8>::begin(&raw const full_bytes).add(kPrefixSize) as *mut rt::c_void,
+            <UniqueArray<u8>>::begin(&raw const full_bytes).add(kPrefixSize) as *mut rt::c_void,
             kFunctionA.p() as *const rt::c_void,
             kFunctionSize,
         );
         let mut native_module_sync = SyncCompile(base_Vector_d161b::<u8>::base_new_T_59_166bb(
-            UniqueArray::<u8, *mut u8>::base_as_span_const_05b4d(&raw const full_bytes),
+            <UniqueArray<u8>>::base_as_span_const_05b4d(&raw const full_bytes),
         ));
         let _native_module_sync = rt::guard(&raw mut native_module_sync);
         // Streaming compilation should just discard its native module now and use the
         // one inserted in the cache by sync compilation.
         StreamTester::OnBytesReceived(tester, kFunctionA.p() as *const u8, kFunctionSize);
         StreamTester::FinishStream(tester);
-        while __atomic_base_i32_0::to_i32(&raw const pending.base.base) > 0 {
+        while <__Cr___atomic_base_65f19<i32>>::to_i32(&raw const pending.base.base) > 0 {
             PumpMessageLoop(
                 V8::GetCurrentPlatform(),
                 WasmExecutionTestBase::current_isolate(),
@@ -752,11 +741,11 @@ pub static CompilationCacheTest_TestStreamingAndSyncCache_Test_test_info_: rt::L
 
 pub unsafe fn start_CompilationCacheTest_TestStreamingAndSyncCache_Test_test_info_() {
     *CompilationCacheTest_TestStreamingAndSyncCache_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6ac4);
-        string::ctor_0(t_1.p(), c"CompilationCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CompilationCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestStreamingAndSyncCache".as_ptr(),
@@ -766,7 +755,7 @@ pub unsafe fn start_CompilationCacheTest_TestStreamingAndSyncCache_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/compilation-cache-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -920,16 +909,16 @@ impl TestModuleSharingBetweenIsolates_ShareModuleThread {
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             )));
-            let mut full_bytes = rt::room!(UniqueArray<u8, *mut u8>);
-            UniqueArray::<u8, *mut u8>::base_New_usize_ecb4d(&raw mut full_bytes, kPrefixSize + kFunctionSize);
+            let mut full_bytes = rt::room!(UniqueArray<u8>);
+            <UniqueArray<u8>>::base_New_usize_ecb4d(&raw mut full_bytes, kPrefixSize + kFunctionSize);
             let _full_bytes = rt::guard(&raw mut full_bytes);
             rt::memcpy_inline(
-                UniqueArray::<u8, *mut u8>::begin(&raw const full_bytes) as *mut rt::c_void,
+                <UniqueArray<u8>>::begin(&raw const full_bytes) as *mut rt::c_void,
                 kPrefix.p() as *const rt::c_void,
                 kPrefixSize,
             );
             rt::memcpy_inline(
-                UniqueArray::<u8, *mut u8>::begin(&raw const full_bytes).add(kPrefixSize) as *mut rt::c_void,
+                <UniqueArray<u8>>::begin(&raw const full_bytes).add(kPrefixSize) as *mut rt::c_void,
                 kFunctionA.p() as *const rt::c_void,
                 kFunctionSize,
             );
@@ -998,7 +987,7 @@ pub struct TestModuleSharingBetweenIsolates_Lambda {
 
 impl TestModuleSharingBetweenIsolates_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, mut module: shared_ptr<NativeModule, *mut NativeModule>) {
+    pub unsafe fn call(this: *const Self, mut module: shared_ptr<NativeModule>) {
         let _module = rt::guard(&raw mut module);
         let _guard = rt::scoped(LockGuard::<Mutex>::new((*this).mutex));
         vector_shared_ptr_NativeModule::__Cr_emplace_back_T_1091_0c095((*this).modules, &raw mut module);
@@ -1070,11 +1059,11 @@ pub static CompilationCacheUninitializedTest_TwoIsolatesShareNativeModule_Test_t
 
 pub unsafe fn start_CompilationCacheUninitializedTest_TwoIsolatesShareNativeModule_Test_test_info_() {
     *CompilationCacheUninitializedTest_TwoIsolatesShareNativeModule_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d7ef);
-        string::ctor_0(t_1.p(), c"CompilationCacheUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CompilationCacheUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TwoIsolatesShareNativeModule".as_ptr(),
@@ -1084,7 +1073,7 @@ pub unsafe fn start_CompilationCacheUninitializedTest_TwoIsolatesShareNativeModu
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/compilation-cache-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1194,11 +1183,11 @@ pub static CompilationCacheUninitializedTest_TwoIsolatesShareNativeModuleWithPku
 
 pub unsafe fn start_CompilationCacheUninitializedTest_TwoIsolatesShareNativeModuleWithPku_Test_test_info_() {
     *CompilationCacheUninitializedTest_TwoIsolatesShareNativeModuleWithPku_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4bad);
-        string::ctor_0(t_1.p(), c"CompilationCacheUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CompilationCacheUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TwoIsolatesShareNativeModuleWithPku".as_ptr(),
@@ -1208,7 +1197,7 @@ pub unsafe fn start_CompilationCacheUninitializedTest_TwoIsolatesShareNativeModu
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/compilation-cache-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

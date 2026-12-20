@@ -77,7 +77,7 @@ use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::casting::CheckedCast_Code_HeapObject_DirectHandle;
 use crate::src::objects::code::Code;
 use crate::src::objects::fixed_array_base::{FixedArrayBase, TrustedFixedArrayBase};
-use crate::src::objects::fixed_primitive_array::{ByteArray, PrimitiveArrayBase_ByteArray_u8, TrustedByteArray};
+use crate::src::objects::fixed_primitive_array::{ByteArray, PrimitiveArrayBase, TrustedByteArray};
 use crate::src::objects::js_regexp::RegExpData;
 use crate::src::regexp::regexp_ast::StandardCharacterSet;
 use crate::src::regexp::regexp_bytecode_iterator::BytecodeIterator;
@@ -145,7 +145,7 @@ impl CodeGenerator {
     pub unsafe fn Assemble(
         this: *mut Self,
         re_data: DirectHandle<RegExpData>,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
     ) -> CodeGenerator_Result_ {
         Self::PreVisitBytecodes(this);
         BytecodeIterator::reset(&raw mut (*this).iter_);
@@ -1586,8 +1586,8 @@ pub unsafe fn CreateBitTableByteArray(
             nibble_table.internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
         ));
         rt::memset(
-            PrimitiveArrayBase_ByteArray_u8::internal_begin_d7ccd(
-                nibble_table.internal_op_arrow_const_e867b().op_arrow() as *mut PrimitiveArrayBase_ByteArray_u8,
+            <PrimitiveArrayBase<ByteArray, u8>>::internal_begin_d7ccd(
+                nibble_table.internal_op_arrow_const_e867b().op_arrow() as *mut PrimitiveArrayBase<ByteArray, u8>,
             ) as *mut rt::c_void,
             0i32,
             nibble_table_len as usize,
@@ -1599,21 +1599,21 @@ pub unsafe fn CreateBitTableByteArray(
             let bit_set = (byte as i32 & 1i32.wrapping_shl(j as u32)) != 0;
             // bit_index is the ASCII char code that we want to check against.
             let bit_index = i.wrapping_mul(kBitsPerByte).wrapping_add(j);
-            PrimitiveArrayBase_ByteArray_u8::set(
-                table.internal_op_arrow_const_e867b().op_arrow() as *mut PrimitiveArrayBase_ByteArray_u8,
+            <PrimitiveArrayBase<ByteArray, u8>>::set(
+                table.internal_op_arrow_const_e867b().op_arrow() as *mut PrimitiveArrayBase<ByteArray, u8>,
                 bit_index,
                 bit_set as u8,
             );
             if fill_nibble_table && bit_set {
                 let lo_nibble = bit_index & 0x0f;
                 let hi_nibble = (bit_index >> 4) & 7;
-                let mut row = PrimitiveArrayBase_ByteArray_u8::internal_get_i32_const_ed5bf(
-                    nibble_table.internal_op_arrow_const_e867b().op_arrow() as *const PrimitiveArrayBase_ByteArray_u8,
+                let mut row = <PrimitiveArrayBase<ByteArray, u8>>::internal_get_i32_const_ed5bf(
+                    nibble_table.internal_op_arrow_const_e867b().op_arrow() as *const PrimitiveArrayBase<ByteArray, u8>,
                     lo_nibble,
                 ) as i32;
                 row |= 1i32.wrapping_shl(hi_nibble as u32);
-                PrimitiveArrayBase_ByteArray_u8::set(
-                    nibble_table.internal_op_arrow_const_e867b().op_arrow() as *mut PrimitiveArrayBase_ByteArray_u8,
+                <PrimitiveArrayBase<ByteArray, u8>>::set(
+                    nibble_table.internal_op_arrow_const_e867b().op_arrow() as *mut PrimitiveArrayBase<ByteArray, u8>,
                     lo_nibble,
                     row as u8,
                 );
@@ -1911,6 +1911,7 @@ impl CodeGenerator {
             (*this).masm_,
             *advance_by as i32,
         ) {
+            const { assert!(RegExpMacroAssembler::kTableSize == 128) };
             nibble_table = FactoryBase::<Factory>::internal_NewByteArray_u32_AllocationType_AllocationAlignment_c0cd6(
                 Isolate::factory((*this).isolate_) as *mut FactoryBase<Factory>,
                 (RegExpMacroAssembler::kTableSize / kBitsPerByte) as u32,
@@ -2131,6 +2132,7 @@ impl CodeGenerator {
             (*this).masm_,
             *bc0_advance_by as i32,
         ) {
+            const { assert!(RegExpMacroAssembler::kTableSize == 128) };
             nibble_table = FactoryBase::<Factory>::internal_NewByteArray_u32_AllocationType_AllocationAlignment_c0cd6(
                 Isolate::factory((*this).isolate_) as *mut FactoryBase<Factory>,
                 (RegExpMacroAssembler::kTableSize / kBitsPerByte) as u32,

@@ -18,7 +18,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_f08d, unique_ptr_f582, unique_ptr_fbbe,
 };
 use crate::lib::__ostream::basic_ostream::op_shl_StdoutStream_AsRPO_0;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::flags::Flags;
 use crate::src::base::iterator::iterator_range;
 use crate::src::base::logging::{
@@ -45,9 +45,7 @@ use crate::src::flags::flags::v8_flags;
 use crate::src::utils::ostreams::StdoutStream;
 use crate::src::zone::zone::Zone;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_LoopAnalysisTest;
-use crate::test_::unittests::test_utils::{
-    TestWithIsolateAndZone, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithInternalIsolateMixin, WithZoneMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -62,7 +60,7 @@ pub unsafe fn start_kIntAdd() {
     Operator::ctor(
         kIntAdd.p(),
         IrOpcode::kInt32Add as u16,
-        Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+        <Flags<u8>>::base_new_T_a7beb(Operator::kPure),
         c"Int32Add".as_ptr(),
         2,
         0,
@@ -79,7 +77,7 @@ pub unsafe fn start_kIntLt() {
     Operator::ctor(
         kIntLt.p(),
         IrOpcode::kInt32LessThan as u16,
-        Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+        <Flags<u8>>::base_new_T_a7beb(Operator::kPure),
         c"Int32LessThan".as_ptr(),
         2,
         0,
@@ -96,7 +94,7 @@ pub unsafe fn start_kStore() {
     Operator::ctor(
         kStore.p(),
         IrOpcode::kStore as u16,
-        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+        <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
         c"Store".as_ptr(),
         1,
         1,
@@ -456,7 +454,7 @@ impl StoreLoop {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoopAnalysisTest {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -489,13 +487,17 @@ pub static LoopAnalysisTest_VTABLE: rt::Const<(rt::VTable<LoopAnalysisTest_vtabl
 impl LoopAnalysisTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) = &raw const LoopAnalysisTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 
     #[inline]
@@ -506,10 +508,10 @@ impl LoopAnalysisTest {
                 rt::local!(t, LoopFinderTester);
                 LoopFinderTester::ctor(
                     t,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 );
                 let _t = rt::guard(t);
                 let p1 = MachineGraph::Int32Constant(&raw mut (*t).jsgraph.base, 11);
@@ -648,10 +650,10 @@ impl LoopAnalysisTest {
         rt::local!(t, LoopFinderTester);
         LoopFinderTester::ctor(
             t,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(t);
         let p1a = MachineGraph::Int32Constant(&raw mut (*t).jsgraph.base, 11);
@@ -830,10 +832,10 @@ impl LoopAnalysisTest {
         rt::local!(t, LoopFinderTester);
         LoopFinderTester::ctor(
             t,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(t);
         let nodes = Zone::AllocateArray::<*mut Node>(LoopFinderTester::zone(t), count.wrapping_mul(4) as usize);
@@ -905,10 +907,10 @@ impl LoopAnalysisTest {
         rt::local!(t, LoopFinderTester);
         LoopFinderTester::ctor(
             t,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(t);
         let nodes = Zone::AllocateArray::<*mut Node>(LoopFinderTester::zone(t), count.wrapping_mul(5) as usize);
@@ -1033,10 +1035,10 @@ impl LoopAnalysisTest_LaLoop1_Test {
         rt::local!(t, LoopFinderTester);
         LoopFinderTester::ctor(
             t,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(t);
         rt::local!(w, While);
@@ -1054,11 +1056,11 @@ pub static LoopAnalysisTest_LaLoop1_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_LoopAnalysisTest_LaLoop1_Test_test_info_() {
     *LoopAnalysisTest_LaLoop1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_02a1);
-        string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LaLoop1".as_ptr(),
@@ -1068,7 +1070,7 @@ pub unsafe fn start_LoopAnalysisTest_LaLoop1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1151,10 +1153,10 @@ impl LoopAnalysisTest_LaLoop1phi_Test {
         rt::local!(t, LoopFinderTester);
         LoopFinderTester::ctor(
             t,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(t);
         rt::local!(w, While);
@@ -1179,11 +1181,11 @@ pub static LoopAnalysisTest_LaLoop1phi_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_LoopAnalysisTest_LaLoop1phi_Test_test_info_() {
     *LoopAnalysisTest_LaLoop1phi_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b45f);
-        string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LaLoop1phi".as_ptr(),
@@ -1193,7 +1195,7 @@ pub unsafe fn start_LoopAnalysisTest_LaLoop1phi_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1276,10 +1278,10 @@ impl LoopAnalysisTest_LaLoop1c_Test {
         rt::local!(t, LoopFinderTester);
         LoopFinderTester::ctor(
             t,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(t);
         rt::local!(w, While);
@@ -1298,11 +1300,11 @@ pub static LoopAnalysisTest_LaLoop1c_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_LoopAnalysisTest_LaLoop1c_Test_test_info_() {
     *LoopAnalysisTest_LaLoop1c_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_0318_f0318);
-        string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LaLoop1c".as_ptr(),
@@ -1312,7 +1314,7 @@ pub unsafe fn start_LoopAnalysisTest_LaLoop1c_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1395,10 +1397,10 @@ impl LoopAnalysisTest_LaLoop1e_Test {
         rt::local!(t, LoopFinderTester);
         LoopFinderTester::ctor(
             t,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(t);
         rt::local!(w, While);
@@ -1417,11 +1419,11 @@ pub static LoopAnalysisTest_LaLoop1e_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_LoopAnalysisTest_LaLoop1e_Test_test_info_() {
     *LoopAnalysisTest_LaLoop1e_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2d54);
-        string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LaLoop1e".as_ptr(),
@@ -1431,7 +1433,7 @@ pub unsafe fn start_LoopAnalysisTest_LaLoop1e_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1514,10 +1516,10 @@ impl LoopAnalysisTest_LaLoop1d_Test {
         rt::local!(t, LoopFinderTester);
         LoopFinderTester::ctor(
             t,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(t);
         rt::local!(w, While);
@@ -1542,11 +1544,11 @@ pub static LoopAnalysisTest_LaLoop1d_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_LoopAnalysisTest_LaLoop1d_Test_test_info_() {
     *LoopAnalysisTest_LaLoop1d_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ef28);
-        string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LaLoop1d".as_ptr(),
@@ -1556,7 +1558,7 @@ pub unsafe fn start_LoopAnalysisTest_LaLoop1d_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1639,10 +1641,10 @@ impl LoopAnalysisTest_LaLoop2_Test {
         rt::local!(t, LoopFinderTester);
         LoopFinderTester::ctor(
             t,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(t);
         rt::local!(w1, While);
@@ -1670,11 +1672,11 @@ pub static LoopAnalysisTest_LaLoop2_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_LoopAnalysisTest_LaLoop2_Test_test_info_() {
     *LoopAnalysisTest_LaLoop2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_34ef);
-        string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LaLoop2".as_ptr(),
@@ -1684,7 +1686,7 @@ pub unsafe fn start_LoopAnalysisTest_LaLoop2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1767,10 +1769,10 @@ impl LoopAnalysisTest_LaLoop2c_Test {
         rt::local!(t, LoopFinderTester);
         LoopFinderTester::ctor(
             t,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(t);
         rt::local!(w1, While);
@@ -1805,11 +1807,11 @@ pub static LoopAnalysisTest_LaLoop2c_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_LoopAnalysisTest_LaLoop2c_Test_test_info_() {
     *LoopAnalysisTest_LaLoop2c_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_efc9);
-        string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LaLoop2c".as_ptr(),
@@ -1819,7 +1821,7 @@ pub unsafe fn start_LoopAnalysisTest_LaLoop2c_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1903,10 +1905,10 @@ impl LoopAnalysisTest_LaLoop2cc_Test {
             rt::local!(t, LoopFinderTester);
             LoopFinderTester::ctor(
                 t,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _t = rt::guard(t);
             rt::local!(w1, While);
@@ -1956,11 +1958,11 @@ pub static LoopAnalysisTest_LaLoop2cc_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_LoopAnalysisTest_LaLoop2cc_Test_test_info_() {
     *LoopAnalysisTest_LaLoop2cc_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_29e3);
-        string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LaLoop2cc".as_ptr(),
@@ -1970,7 +1972,7 @@ pub unsafe fn start_LoopAnalysisTest_LaLoop2cc_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2054,10 +2056,10 @@ impl LoopAnalysisTest_LaNestedLoop1_Test {
         rt::local!(t, LoopFinderTester);
         LoopFinderTester::ctor(
             t,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(t);
         rt::local!(w1, While);
@@ -2082,11 +2084,11 @@ pub static LoopAnalysisTest_LaNestedLoop1_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_LoopAnalysisTest_LaNestedLoop1_Test_test_info_() {
     *LoopAnalysisTest_LaNestedLoop1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b289);
-        string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LaNestedLoop1".as_ptr(),
@@ -2096,7 +2098,7 @@ pub unsafe fn start_LoopAnalysisTest_LaNestedLoop1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2181,10 +2183,10 @@ impl LoopAnalysisTest_LaNestedLoop1c_Test {
         rt::local!(t, LoopFinderTester);
         LoopFinderTester::ctor(
             t,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(t);
         rt::local!(w1, While);
@@ -2212,11 +2214,11 @@ pub static LoopAnalysisTest_LaNestedLoop1c_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_LoopAnalysisTest_LaNestedLoop1c_Test_test_info_() {
     *LoopAnalysisTest_LaNestedLoop1c_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_34a2);
-        string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LaNestedLoop1c".as_ptr(),
@@ -2226,7 +2228,7 @@ pub unsafe fn start_LoopAnalysisTest_LaNestedLoop1c_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2311,10 +2313,10 @@ impl LoopAnalysisTest_LaNestedLoop1x_Test {
         rt::local!(t, LoopFinderTester);
         LoopFinderTester::ctor(
             t,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(t);
         rt::local!(w1, While);
@@ -2348,11 +2350,11 @@ pub static LoopAnalysisTest_LaNestedLoop1x_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_LoopAnalysisTest_LaNestedLoop1x_Test_test_info_() {
     *LoopAnalysisTest_LaNestedLoop1x_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_947f);
-        string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LaNestedLoop1x".as_ptr(),
@@ -2362,7 +2364,7 @@ pub unsafe fn start_LoopAnalysisTest_LaNestedLoop1x_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2447,10 +2449,10 @@ impl LoopAnalysisTest_LaNestedLoop2_Test {
         rt::local!(t, LoopFinderTester);
         LoopFinderTester::ctor(
             t,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(t);
         rt::local!(w1, While);
@@ -2494,11 +2496,11 @@ pub static LoopAnalysisTest_LaNestedLoop2_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_LoopAnalysisTest_LaNestedLoop2_Test_test_info_() {
     *LoopAnalysisTest_LaNestedLoop2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ede1);
-        string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LaNestedLoop2".as_ptr(),
@@ -2508,7 +2510,7 @@ pub unsafe fn start_LoopAnalysisTest_LaNestedLoop2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2593,10 +2595,10 @@ impl LoopAnalysisTest_LaNestedLoop3_Test {
         rt::local!(t, LoopFinderTester);
         LoopFinderTester::ctor(
             t,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(t);
         rt::local!(w1, While);
@@ -2640,11 +2642,11 @@ pub static LoopAnalysisTest_LaNestedLoop3_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_LoopAnalysisTest_LaNestedLoop3_Test_test_info_() {
     *LoopAnalysisTest_LaNestedLoop3_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c594);
-        string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LaNestedLoop3".as_ptr(),
@@ -2654,7 +2656,7 @@ pub unsafe fn start_LoopAnalysisTest_LaNestedLoop3_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2739,10 +2741,10 @@ impl LoopAnalysisTest_LaNestedLoop3c_Test {
         rt::local!(t, LoopFinderTester);
         LoopFinderTester::ctor(
             t,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(t);
         rt::local!(w1, While);
@@ -2797,11 +2799,11 @@ pub static LoopAnalysisTest_LaNestedLoop3c_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_LoopAnalysisTest_LaNestedLoop3c_Test_test_info_() {
     *LoopAnalysisTest_LaNestedLoop3c_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6223_96223);
-        string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LaNestedLoop3c".as_ptr(),
@@ -2811,7 +2813,7 @@ pub unsafe fn start_LoopAnalysisTest_LaNestedLoop3c_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2900,10 +2902,10 @@ impl LoopAnalysisTest_LaMultipleExit1_Test {
             rt::local!(t, LoopFinderTester);
             LoopFinderTester::ctor(
                 t,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _t = rt::guard(t);
             let cond = (*t).p0;
@@ -2967,11 +2969,11 @@ pub static LoopAnalysisTest_LaMultipleExit1_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_LoopAnalysisTest_LaMultipleExit1_Test_test_info_() {
     *LoopAnalysisTest_LaMultipleExit1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7ca7);
-        string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LaMultipleExit1".as_ptr(),
@@ -2981,7 +2983,7 @@ pub unsafe fn start_LoopAnalysisTest_LaMultipleExit1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3070,10 +3072,10 @@ impl LoopAnalysisTest_LaMultipleBackedge1_Test {
             rt::local!(t, LoopFinderTester);
             LoopFinderTester::ctor(
                 t,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _t = rt::guard(t);
             let mut j: i32 = 0;
@@ -3138,11 +3140,11 @@ pub static LoopAnalysisTest_LaMultipleBackedge1_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_LoopAnalysisTest_LaMultipleBackedge1_Test_test_info_() {
     *LoopAnalysisTest_LaMultipleBackedge1_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_bfcc);
-            string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"LaMultipleBackedge1".as_ptr(),
@@ -3152,7 +3154,7 @@ pub unsafe fn start_LoopAnalysisTest_LaMultipleBackedge1_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -3238,10 +3240,10 @@ impl LoopAnalysisTest_LaEdgeMatrix1_Test {
                     rt::local!(t, LoopFinderTester);
                     LoopFinderTester::ctor(
                         t,
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                         ),
-                        TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                     );
                     let _t = rt::guard(t);
                     let p1 = MachineGraph::Int32Constant(&raw mut (*t).jsgraph.base, 11);
@@ -3318,11 +3320,11 @@ pub static LoopAnalysisTest_LaEdgeMatrix1_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_LoopAnalysisTest_LaEdgeMatrix1_Test_test_info_() {
     *LoopAnalysisTest_LaEdgeMatrix1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0246);
-        string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LaEdgeMatrix1".as_ptr(),
@@ -3332,7 +3334,7 @@ pub unsafe fn start_LoopAnalysisTest_LaEdgeMatrix1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3419,11 +3421,11 @@ pub static LoopAnalysisTest_LaEdgeMatrix2_0_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_LoopAnalysisTest_LaEdgeMatrix2_0_Test_test_info_() {
     *LoopAnalysisTest_LaEdgeMatrix2_0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6556);
-        string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LaEdgeMatrix2_0".as_ptr(),
@@ -3433,7 +3435,7 @@ pub unsafe fn start_LoopAnalysisTest_LaEdgeMatrix2_0_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3520,11 +3522,11 @@ pub static LoopAnalysisTest_LaEdgeMatrix2_1_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_LoopAnalysisTest_LaEdgeMatrix2_1_Test_test_info_() {
     *LoopAnalysisTest_LaEdgeMatrix2_1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a875);
-        string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LaEdgeMatrix2_1".as_ptr(),
@@ -3534,7 +3536,7 @@ pub unsafe fn start_LoopAnalysisTest_LaEdgeMatrix2_1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3621,11 +3623,11 @@ pub static LoopAnalysisTest_LaEdgeMatrix2_2_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_LoopAnalysisTest_LaEdgeMatrix2_2_Test_test_info_() {
     *LoopAnalysisTest_LaEdgeMatrix2_2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fbbe);
-        string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LaEdgeMatrix2_2".as_ptr(),
@@ -3635,7 +3637,7 @@ pub unsafe fn start_LoopAnalysisTest_LaEdgeMatrix2_2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3722,11 +3724,11 @@ pub static LoopAnalysisTest_LaEdgeMatrix2_3_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_LoopAnalysisTest_LaEdgeMatrix2_3_Test_test_info_() {
     *LoopAnalysisTest_LaEdgeMatrix2_3_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9114);
-        string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LaEdgeMatrix2_3".as_ptr(),
@@ -3736,7 +3738,7 @@ pub unsafe fn start_LoopAnalysisTest_LaEdgeMatrix2_3_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3823,11 +3825,11 @@ pub static LoopAnalysisTest_LaEdgeMatrix2_4_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_LoopAnalysisTest_LaEdgeMatrix2_4_Test_test_info_() {
     *LoopAnalysisTest_LaEdgeMatrix2_4_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f08d);
-        string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LaEdgeMatrix2_4".as_ptr(),
@@ -3837,7 +3839,7 @@ pub unsafe fn start_LoopAnalysisTest_LaEdgeMatrix2_4_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3926,11 +3928,11 @@ pub static LoopAnalysisTest_LaEdgeMatrix3_0_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_LoopAnalysisTest_LaEdgeMatrix3_0_Test_test_info_() {
     *LoopAnalysisTest_LaEdgeMatrix3_0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_f4ec_4f4ec);
-        string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LaEdgeMatrix3_0".as_ptr(),
@@ -3940,7 +3942,7 @@ pub unsafe fn start_LoopAnalysisTest_LaEdgeMatrix3_0_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4027,11 +4029,11 @@ pub static LoopAnalysisTest_LaEdgeMatrix3_1_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_LoopAnalysisTest_LaEdgeMatrix3_1_Test_test_info_() {
     *LoopAnalysisTest_LaEdgeMatrix3_1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6187);
-        string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LaEdgeMatrix3_1".as_ptr(),
@@ -4041,7 +4043,7 @@ pub unsafe fn start_LoopAnalysisTest_LaEdgeMatrix3_1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4128,11 +4130,11 @@ pub static LoopAnalysisTest_LaEdgeMatrix3_2_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_LoopAnalysisTest_LaEdgeMatrix3_2_Test_test_info_() {
     *LoopAnalysisTest_LaEdgeMatrix3_2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9bce);
-        string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LaEdgeMatrix3_2".as_ptr(),
@@ -4142,7 +4144,7 @@ pub unsafe fn start_LoopAnalysisTest_LaEdgeMatrix3_2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4229,11 +4231,11 @@ pub static LoopAnalysisTest_LaEdgeMatrix3_3_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_LoopAnalysisTest_LaEdgeMatrix3_3_Test_test_info_() {
     *LoopAnalysisTest_LaEdgeMatrix3_3_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5fde);
-        string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LaEdgeMatrix3_3".as_ptr(),
@@ -4243,7 +4245,7 @@ pub unsafe fn start_LoopAnalysisTest_LaEdgeMatrix3_3_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4330,11 +4332,11 @@ pub static LoopAnalysisTest_LaEdgeMatrix3_4_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_LoopAnalysisTest_LaEdgeMatrix3_4_Test_test_info_() {
     *LoopAnalysisTest_LaEdgeMatrix3_4_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0282);
-        string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LaEdgeMatrix3_4".as_ptr(),
@@ -4344,7 +4346,7 @@ pub unsafe fn start_LoopAnalysisTest_LaEdgeMatrix3_4_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4431,11 +4433,11 @@ pub static LoopAnalysisTest_LaEdgeMatrix3_5_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_LoopAnalysisTest_LaEdgeMatrix3_5_Test_test_info_() {
     *LoopAnalysisTest_LaEdgeMatrix3_5_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8c9a);
-        string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LaEdgeMatrix3_5".as_ptr(),
@@ -4445,7 +4447,7 @@ pub unsafe fn start_LoopAnalysisTest_LaEdgeMatrix3_5_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4535,11 +4537,11 @@ pub static LoopAnalysisTest_LaManyChained_30_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_LoopAnalysisTest_LaManyChained_30_Test_test_info_() {
     *LoopAnalysisTest_LaManyChained_30_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_b1d6);
-            string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"LaManyChained_30".as_ptr(),
@@ -4549,7 +4551,7 @@ pub unsafe fn start_LoopAnalysisTest_LaManyChained_30_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4637,11 +4639,11 @@ pub static LoopAnalysisTest_LaManyChained_31_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_LoopAnalysisTest_LaManyChained_31_Test_test_info_() {
     *LoopAnalysisTest_LaManyChained_31_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_fe56_bfe56);
-            string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"LaManyChained_31".as_ptr(),
@@ -4651,7 +4653,7 @@ pub unsafe fn start_LoopAnalysisTest_LaManyChained_31_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4739,11 +4741,11 @@ pub static LoopAnalysisTest_LaManyChained_32_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_LoopAnalysisTest_LaManyChained_32_Test_test_info_() {
     *LoopAnalysisTest_LaManyChained_32_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_df3e);
-            string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"LaManyChained_32".as_ptr(),
@@ -4753,7 +4755,7 @@ pub unsafe fn start_LoopAnalysisTest_LaManyChained_32_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4841,11 +4843,11 @@ pub static LoopAnalysisTest_LaManyChained_33_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_LoopAnalysisTest_LaManyChained_33_Test_test_info_() {
     *LoopAnalysisTest_LaManyChained_33_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_8e2d);
-            string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"LaManyChained_33".as_ptr(),
@@ -4855,7 +4857,7 @@ pub unsafe fn start_LoopAnalysisTest_LaManyChained_33_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4943,11 +4945,11 @@ pub static LoopAnalysisTest_LaManyChained_34_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_LoopAnalysisTest_LaManyChained_34_Test_test_info_() {
     *LoopAnalysisTest_LaManyChained_34_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_d23d);
-            string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"LaManyChained_34".as_ptr(),
@@ -4957,7 +4959,7 @@ pub unsafe fn start_LoopAnalysisTest_LaManyChained_34_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -5045,11 +5047,11 @@ pub static LoopAnalysisTest_LaManyChained_62_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_LoopAnalysisTest_LaManyChained_62_Test_test_info_() {
     *LoopAnalysisTest_LaManyChained_62_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_d914);
-            string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"LaManyChained_62".as_ptr(),
@@ -5059,7 +5061,7 @@ pub unsafe fn start_LoopAnalysisTest_LaManyChained_62_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -5147,11 +5149,11 @@ pub static LoopAnalysisTest_LaManyChained_63_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_LoopAnalysisTest_LaManyChained_63_Test_test_info_() {
     *LoopAnalysisTest_LaManyChained_63_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_56d5);
-            string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"LaManyChained_63".as_ptr(),
@@ -5161,7 +5163,7 @@ pub unsafe fn start_LoopAnalysisTest_LaManyChained_63_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -5249,11 +5251,11 @@ pub static LoopAnalysisTest_LaManyChained_64_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_LoopAnalysisTest_LaManyChained_64_Test_test_info_() {
     *LoopAnalysisTest_LaManyChained_64_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_dd24);
-            string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"LaManyChained_64".as_ptr(),
@@ -5263,7 +5265,7 @@ pub unsafe fn start_LoopAnalysisTest_LaManyChained_64_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -5350,11 +5352,11 @@ pub static LoopAnalysisTest_LaManyNested_30_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_LoopAnalysisTest_LaManyNested_30_Test_test_info_() {
     *LoopAnalysisTest_LaManyNested_30_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_87f2);
-        string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LaManyNested_30".as_ptr(),
@@ -5364,7 +5366,7 @@ pub unsafe fn start_LoopAnalysisTest_LaManyNested_30_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5453,11 +5455,11 @@ pub static LoopAnalysisTest_LaManyNested_31_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_LoopAnalysisTest_LaManyNested_31_Test_test_info_() {
     *LoopAnalysisTest_LaManyNested_31_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f582);
-        string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LaManyNested_31".as_ptr(),
@@ -5467,7 +5469,7 @@ pub unsafe fn start_LoopAnalysisTest_LaManyNested_31_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5556,11 +5558,11 @@ pub static LoopAnalysisTest_LaManyNested_32_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_LoopAnalysisTest_LaManyNested_32_Test_test_info_() {
     *LoopAnalysisTest_LaManyNested_32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3476);
-        string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LaManyNested_32".as_ptr(),
@@ -5570,7 +5572,7 @@ pub unsafe fn start_LoopAnalysisTest_LaManyNested_32_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5659,11 +5661,11 @@ pub static LoopAnalysisTest_LaManyNested_33_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_LoopAnalysisTest_LaManyNested_33_Test_test_info_() {
     *LoopAnalysisTest_LaManyNested_33_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ce8f);
-        string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LaManyNested_33".as_ptr(),
@@ -5673,7 +5675,7 @@ pub unsafe fn start_LoopAnalysisTest_LaManyNested_33_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5762,11 +5764,11 @@ pub static LoopAnalysisTest_LaManyNested_34_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_LoopAnalysisTest_LaManyNested_34_Test_test_info_() {
     *LoopAnalysisTest_LaManyNested_34_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d930);
-        string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LaManyNested_34".as_ptr(),
@@ -5776,7 +5778,7 @@ pub unsafe fn start_LoopAnalysisTest_LaManyNested_34_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5865,11 +5867,11 @@ pub static LoopAnalysisTest_LaManyNested_62_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_LoopAnalysisTest_LaManyNested_62_Test_test_info_() {
     *LoopAnalysisTest_LaManyNested_62_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_298b_6298b);
-        string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LaManyNested_62".as_ptr(),
@@ -5879,7 +5881,7 @@ pub unsafe fn start_LoopAnalysisTest_LaManyNested_62_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5968,11 +5970,11 @@ pub static LoopAnalysisTest_LaManyNested_63_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_LoopAnalysisTest_LaManyNested_63_Test_test_info_() {
     *LoopAnalysisTest_LaManyNested_63_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_546c_c4b974218753546c);
-        string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LaManyNested_63".as_ptr(),
@@ -5982,7 +5984,7 @@ pub unsafe fn start_LoopAnalysisTest_LaManyNested_63_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6071,11 +6073,11 @@ pub static LoopAnalysisTest_LaManyNested_64_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_LoopAnalysisTest_LaManyNested_64_Test_test_info_() {
     *LoopAnalysisTest_LaManyNested_64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_25aa);
-        string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LaManyNested_64".as_ptr(),
@@ -6085,7 +6087,7 @@ pub unsafe fn start_LoopAnalysisTest_LaManyNested_64_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6169,10 +6171,10 @@ impl LoopAnalysisTest_LaPhiTangle_Test {
         rt::local!(t, LoopFinderTester);
         LoopFinderTester::ctor(
             t,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(t);
     }
@@ -6182,11 +6184,11 @@ pub static LoopAnalysisTest_LaPhiTangle_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_LoopAnalysisTest_LaPhiTangle_Test_test_info_() {
     *LoopAnalysisTest_LaPhiTangle_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_164b);
-        string::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoopAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LaPhiTangle".as_ptr(),
@@ -6196,7 +6198,7 @@ pub unsafe fn start_LoopAnalysisTest_LaPhiTangle_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

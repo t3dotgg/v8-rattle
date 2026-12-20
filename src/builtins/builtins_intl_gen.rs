@@ -51,8 +51,8 @@ use crate::src::codegen::tnode::{
 };
 use crate::src::common::globals::{goto_hint, kCharSize};
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssemblerVariable, CodeAssembler_CheckedNode_Object_0,
-    CodeAssembler_CheckedNode_Object_1, TypedCodeAssemblerVariable,
+    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssemblerVariable, CodeAssembler_CheckedNode,
+    TypedCodeAssemblerVariable,
 };
 use crate::src::execution::isolate_data_fields::isolate_field_id;
 use crate::src::objects::contexts::Context;
@@ -606,7 +606,7 @@ impl IntlBuiltinsAssembler {
             to_direct,
             CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler),
             string,
-            Flags::<u32, u32>::base_new_T_a7beb(ToDirectStringAssembler::kDontUnpackSlicedStrings),
+            <Flags<u32>>::base_new_T_a7beb(ToDirectStringAssembler::kDontUnpackSlicedStrings),
         );
         let _to_direct = rt::guard(to_direct);
         ToDirectStringAssembler::TryToDirect(to_direct, runtime);
@@ -655,11 +655,13 @@ impl IntlBuiltinsAssembler {
                 &raw mut (*this).base.base_CodeAssembler,
                 TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsString(
                     this as *mut CodeStubAssembler,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                        &raw mut (*this).base.base_CodeAssembler,
-                        maybe_locales,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(
+                            &raw mut (*this).base.base_CodeAssembler,
+                            maybe_locales,
+                            rt::EMPTY.as_ptr(),
+                        ),
+                    ),
                 )),
                 runtime,
                 goto_hint::kNone,
@@ -668,17 +670,21 @@ impl IntlBuiltinsAssembler {
                 &raw mut (*this).base.base_CodeAssembler,
                 TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsSeqOneByteString(
                     this as *mut CodeStubAssembler,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                        &raw mut (*this).base.base_CodeAssembler,
-                        maybe_locales,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(
+                            &raw mut (*this).base.base_CodeAssembler,
+                            maybe_locales,
+                            rt::EMPTY.as_ptr(),
+                        ),
+                    ),
                 )),
                 runtime,
                 goto_hint::kNone,
             );
             let locale =
-                CodeAssembler_CheckedNode_Object_1::to_TNode_SeqOneByteString(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_SeqOneByteString(&mut CodeAssembler::Cast_T::<
+                    Object,
+                >(
                     &raw mut (*this).base.base_CodeAssembler,
                     maybe_locales,
                     rt::EMPTY.as_ptr(),
@@ -932,7 +938,7 @@ impl IntlBuiltinsAssembler {
             ExternalReference::intl_convert_one_byte_to_lower(),
         );
         let type_tagged = MachineType::AnyTagged();
-        let result = CodeAssembler_CheckedNode_Object_0::to_TNode_String_(&mut CodeAssembler::Cast(
+        let result = <CodeAssembler_CheckedNode<Object, false>>::to_TNode_String_(&mut CodeAssembler::Cast(
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssembler::CallCFunction_Node_ptr_optional_MachineType_T_T_1647::<String_, String_>(
                 &raw mut (*this).base.base_CodeAssembler,
@@ -1040,7 +1046,7 @@ impl IntlBuiltinsAssembler {
             instance_types::JS_LIST_FORMAT_TYPE,
             method_name,
         );
-        let list_format = CodeAssembler_CheckedNode_Object_1::to_TNode_JSListFormat_JSListFormat(
+        let list_format = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSListFormat_JSListFormat(
             &mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 receiver,

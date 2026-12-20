@@ -10,11 +10,11 @@ use crate::include::v8_platform::{PageAllocator, PageAllocator_AllocationHint};
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__algorithm::find::__Cr_find_T_T_T_232_a6d55;
 use crate::lib::__atomic::atomic::{
-    __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_EnumSet_Flag_u16_0, __atomic_base_ForceState_0,
-    __atomic_base_usize_0, atomic_EnumSet_Flag_u16,
+    __Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, __atomic_base_EnumSet_Flag_u16_0, atomic_EnumSet_Flag_u16,
+    atomic_u32, atomic_usize,
 };
 use crate::lib::__atomic::memory_order::{memory_order, memory_order_relaxed, memory_order_seq_cst};
-use crate::lib::__atomic::support::__cxx_atomic_impl_ForceState;
+use crate::lib::__atomic::support::__cxx_atomic_impl;
 use crate::lib::__atomic::support::c11::__Cr___cxx_atomic_base_impl_4cd1b;
 use crate::lib::__functional::function::__Cr_function_8eaa9;
 use crate::lib::__hash_table::__hash_iterator_0910;
@@ -72,19 +72,18 @@ use crate::src::wasm::wasm_objects::WasmMemoryObject;
 
 pub const kFullGuardSize32: usize = 8 * GB as usize;
 
-pub static next_backing_store_id_: rt::Global<__Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>> =
-    rt::Global::new(__Cr_atomic_d82f7::<u32, __Cr___atomic_base_b8bb1<u32>> {
-        base: __Cr___atomic_base_b8bb1::<u32> {
-            base: __atomic_base_ForceState_0 {
-                __a_: __cxx_atomic_impl_ForceState {
-                    base: __Cr___cxx_atomic_base_impl_4cd1b::<u32> { __a_value: 1 },
-                    _of: std::marker::PhantomData,
-                },
+pub static next_backing_store_id_: rt::Global<atomic_u32> = rt::Global::new(atomic_u32 {
+    base: __Cr___atomic_base_b8bb1::<u32> {
+        base: __Cr___atomic_base_65f19::<u32, __Cr___cxx_atomic_base_impl_4cd1b<u32>> {
+            __a_: __cxx_atomic_impl::<u32, __Cr___cxx_atomic_base_impl_4cd1b<u32>> {
+                base: __Cr___cxx_atomic_base_impl_4cd1b::<u32> { __a_value: 1 },
                 _of: std::marker::PhantomData,
             },
+            _of: std::marker::PhantomData,
         },
-        _of: std::marker::PhantomData,
-    });
+    },
+    _of: std::marker::PhantomData,
+});
 
 /// Allocation results are reported to UMA
 ///
@@ -130,6 +129,7 @@ impl BackingStore {
             if is_wasm_memory64 {
                 return kMaxMemory64Size;
             } else {
+                const { assert!(kFullGuardSize32 >= 4 * GB as usize) };
                 return kFullGuardSize32;
             }
         }
@@ -176,8 +176,7 @@ impl BackingStore {
         empty_deleter: StrongAlias<EmptyDeleterTag, bool>,
     ) {
         (*this).buffer_start_ = buffer_start;
-        (*this).byte_length_ =
-            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(byte_length);
+        (*this).byte_length_ = atomic_usize::__Cr_new_T_c444d(byte_length);
         (*this).max_byte_length_ = max_byte_length;
         (*this).byte_capacity_ = byte_capacity;
         (*this).id_ = __Cr___atomic_base_b8bb1::<u32>::fetch_add_u32(
@@ -284,7 +283,7 @@ impl BackingStore {
                 }
                 rt::known((*(*this).type_specific_data_.deleter()).callback)(
                     (*this).buffer_start_,
-                    __atomic_base_usize_0::to_usize(&raw const (*this).byte_length_.base.base),
+                    <__Cr___atomic_base_65f19<usize>>::to_usize(&raw const (*this).byte_length_.base.base),
                     (*(*this).type_specific_data_.deleter()).data,
                 );
                 break 'body;
@@ -305,7 +304,7 @@ impl BackingStore {
             ((**(allocator as *const *const ArrayBuffer_Allocator_vtable)).Free)(
                 allocator,
                 (*this).buffer_start_,
-                __atomic_base_usize_0::to_usize(&raw const (*this).byte_length_.base.base),
+                <__Cr___atomic_base_65f19<usize>>::to_usize(&raw const (*this).byte_length_.base.base),
             );
         }
         BackingStore_TypeSpecificData::dtor(&raw mut (*this).type_specific_data_);
@@ -332,7 +331,7 @@ impl BackingStore_dtor_ClearSharedAllocator {
         if !BackingStore::holds_shared_ptr_to_allocator((*this).bs) {
             return;
         }
-        shared_ptr::<ArrayBuffer_Allocator, *mut ArrayBuffer_Allocator>::dtor(
+        <shared_ptr<ArrayBuffer_Allocator>>::dtor(
             &raw mut (*(*this).bs).type_specific_data_.v8_api_array_buffer_allocator_shared,
         );
     }
@@ -462,9 +461,7 @@ impl BackingStore {
                 Self::set_flag(this, Self::kHoldsSharedPtrToAllocater);
                 rt::new_at(
                     &raw mut (*this).type_specific_data_.v8_api_array_buffer_allocator_shared,
-                    shared_ptr::<ArrayBuffer_Allocator, *mut ArrayBuffer_Allocator>::__Cr_new_T_8c1f9(
-                        &raw mut allocator_shared,
-                    ),
+                    <shared_ptr<ArrayBuffer_Allocator>>::__Cr_new_T_8c1f9(&raw mut allocator_shared),
                 );
             } else {
                 *(*this).type_specific_data_.v8_api_array_buffer_allocator() = Isolate::array_buffer_allocator(isolate);
@@ -828,13 +825,13 @@ impl BackingStore {
         {
             return __Cr_unique_ptr_BackingStore_43bf7::new_157();
         }
-        if __atomic_base_usize_0::to_usize(&raw const (*this).byte_length_.base.base) > 0 {
+        if <__Cr___atomic_base_65f19<usize>>::to_usize(&raw const (*this).byte_length_.base.base) > 0 {
             // If the allocation was successful, then the new buffer must be at least
             // as big as the old one.
             rt::memcpy(
                 Self::buffer_start(new_backing_store.op_arrow()),
                 (*this).buffer_start_,
-                __atomic_base_usize_0::to_usize(&raw const (*this).byte_length_.base.base),
+                <__Cr___atomic_base_65f19<usize>>::to_usize(&raw const (*this).byte_length_.base.base),
             );
         }
         __Cr_unique_ptr_BackingStore_43bf7::new(&raw mut new_backing_store)
@@ -883,7 +880,7 @@ impl BackingStore {
                 &mut &raw mut (*Self::get_shared_wasm_memory_data(this)).grow_mutex_,
             );
         }
-        let old_length = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        let old_length = <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).byte_length_.base.base,
             memory_order_seq_cst,
         );
@@ -913,7 +910,11 @@ impl BackingStore {
             WasmEngine::set_had_nondeterminism();
             return __Cr_optional_15d95::<usize>::__Cr_new_2e22f();
         }
-        __atomic_base_usize_0::store(&raw mut (*this).byte_length_.base.base, new_length, memory_order_seq_cst);
+        <__Cr___atomic_base_65f19<usize>>::store(
+            &raw mut (*this).byte_length_.base.base,
+            new_length,
+            memory_order_seq_cst,
+        );
         __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(current_pages)
     }
 
@@ -978,7 +979,7 @@ impl BackingStore {
         // an in-sandbox corruption from bypassing bounds checks.
         let _cmp = CmpLEImpl_usize_usize(new_byte_length, (*this).max_byte_length_);
         rt::check!(_cmp, V8_Fatal, c"new_byte_length <= max_byte_length_");
-        if new_byte_length < __atomic_base_usize_0::to_usize(&raw const (*this).byte_length_.base.base) {
+        if new_byte_length < <__Cr___atomic_base_65f19<usize>>::to_usize(&raw const (*this).byte_length_.base.base) {
             // Zero the memory so that in case the buffer is grown later, we have
             // zeroed the contents already. This is especially needed for the portion of
             // the memory we're not going to decommit below (since it belongs to a
@@ -988,13 +989,13 @@ impl BackingStore {
             rt::memset(
                 ((*this).buffer_start_ as *mut u8).add(new_byte_length) as *mut rt::c_void,
                 0i32,
-                __atomic_base_usize_0::to_usize(&raw const (*this).byte_length_.base.base)
+                <__Cr___atomic_base_65f19<usize>>::to_usize(&raw const (*this).byte_length_.base.base)
                     .wrapping_sub(new_byte_length),
             );
             // Check if we can un-commit some pages.
             let mut old_committed_pages: usize = 0;
             round_return_value = RoundUpToPageSize(
-                __atomic_base_usize_0::to_usize(&raw const (*this).byte_length_.base.base),
+                <__Cr___atomic_base_65f19<usize>>::to_usize(&raw const (*this).byte_length_.base.base),
                 page_size,
                 JSArrayBuffer::kMaxByteLength,
                 &raw mut old_committed_pages,
@@ -1014,13 +1015,10 @@ impl BackingStore {
             // Changing the byte length wouldn't strictly speaking be needed, since
             // the JSArrayBuffer already stores the updated length. This is to keep
             // the BackingStore and JSArrayBuffer in sync.
-            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::op_assign(
-                &raw mut (*this).byte_length_,
-                new_byte_length,
-            );
+            atomic_usize::op_assign(&raw mut (*this).byte_length_, new_byte_length);
             return Self::kSuccess;
         }
-        if new_byte_length == __atomic_base_usize_0::to_usize(&raw const (*this).byte_length_.base.base) {
+        if new_byte_length == <__Cr___atomic_base_65f19<usize>>::to_usize(&raw const (*this).byte_length_.base.base) {
             // i::SetPermissions with size 0 fails on some platforms, so special
             // handling for the case byte_length_ == new_byte_length == 0 is required.
             return Self::kSuccess;
@@ -1034,10 +1032,7 @@ impl BackingStore {
         ) {
             return Self::kFailure;
         }
-        __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::op_assign(
-            &raw mut (*this).byte_length_,
-            new_byte_length,
-        );
+        atomic_usize::op_assign(&raw mut (*this).byte_length_, new_byte_length);
         Self::kSuccess
     }
 
@@ -1064,7 +1059,7 @@ impl BackingStore {
         // implementation below doesn't throw in that case - instead, it retries and
         // succeeds. If the larger grow finishes first though, the smaller grow must
         // throw.
-        let mut old_byte_length = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        let mut old_byte_length = <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).byte_length_.base.base,
             memory_order_seq_cst,
         );
@@ -1090,7 +1085,7 @@ impl BackingStore {
                 return Self::kFailure;
             }
             // compare_exchange_weak updates old_byte_length.
-            if __atomic_base_usize_0::compare_exchange_weak(
+            if <__Cr___atomic_base_65f19<usize>>::compare_exchange_weak(
                 &raw mut (*this).byte_length_.base.base,
                 &raw mut old_byte_length,
                 new_byte_length,
@@ -1298,7 +1293,7 @@ impl GlobalBackingStoreRegistry {
     /// (under the registry lock).
     pub unsafe fn AddSharedWasmMemoryObject(
         isolate: *mut Isolate,
-        mut backing_store: shared_ptr<BackingStore, *mut BackingStore>,
+        mut backing_store: shared_ptr<BackingStore>,
         memory_object: DirectHandle<WasmMemoryObject>,
     ) {
         let _backing_store = rt::guard(&raw mut backing_store);
@@ -1403,7 +1398,7 @@ impl GlobalBackingStoreRegistry {
                 obj,
                 SourceLocation::CurrentIfDebug(),
             );
-            let mut shared_ab = internal_Tagged_c3d49::<JSArrayBuffer, Tagged_HeapObject>::new();
+            let mut shared_ab = <internal_Tagged_c3d49<JSArrayBuffer>>::new();
             if TryCast_JSArrayBuffer_dde0(WasmMemoryObject::array_buffer(memory_object.op_arrow()), &raw mut shared_ab)
                 && !*StrongAlias::<ResizableFlagTag, bool>::to_bool_ref(&JSArrayBuffer::is_resizable_by_js(
                     shared_ab.op_arrow(),
@@ -1459,7 +1454,7 @@ pub mod grow_mode {
 #[derive(Clone, Copy)]
 pub struct BackingStore {
     pub buffer_start_: *mut rt::c_void,
-    pub byte_length_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub byte_length_: atomic_usize,
     /// Max byte length of the corresponding JSArrayBuffer(s).
     pub max_byte_length_: usize,
     /// Amount of the memory allocated
@@ -1488,7 +1483,7 @@ impl BackingStore {
 
     #[inline]
     pub unsafe fn byte_length(this: *const Self, memory_order: memory_order) -> usize {
-        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).byte_length_.base.base,
             memory_order,
         )
@@ -1498,11 +1493,7 @@ impl BackingStore {
     /// memories to observe dynamic growth directly from JIT code without writing
     /// to trusted space.
     #[inline]
-    pub unsafe fn byte_length_address(
-        this: *const Self,
-    ) -> *const __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>> {
-        &raw const (*this).byte_length_
-    }
+    pub unsafe fn byte_length_address(this: *const Self) -> *const atomic_usize { &raw const (*this).byte_length_ }
 
     #[inline]
     pub unsafe fn max_byte_length(this: *const Self) -> usize { (*this).max_byte_length_ }
@@ -1676,7 +1667,7 @@ pub struct BackingStore_TypeSpecificData {
     /// Holds a shared_ptr to the ArrayBuffer::Allocator instance, if requested
     /// so by the embedder through setting
     /// Isolate::CreateParams::array_buffer_allocator_shared.
-    pub v8_api_array_buffer_allocator_shared: shared_ptr<ArrayBuffer_Allocator, *mut ArrayBuffer_Allocator>,
+    pub v8_api_array_buffer_allocator_shared: shared_ptr<ArrayBuffer_Allocator>,
 }
 
 impl BackingStore_TypeSpecificData {
@@ -1706,9 +1697,7 @@ impl BackingStore_TypeSpecificData {
 impl BackingStore_TypeSpecificData {
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self {
-            v8_api_array_buffer_allocator_shared: rt::room!(shared_ptr<ArrayBuffer_Allocator, *mut ArrayBuffer_Allocator>),
-        };
+        let mut this = Self { v8_api_array_buffer_allocator_shared: rt::room!(shared_ptr<ArrayBuffer_Allocator>) };
         *this.v8_api_array_buffer_allocator() = std::ptr::null_mut::<ArrayBuffer_Allocator>();
         this
     }

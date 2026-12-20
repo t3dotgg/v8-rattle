@@ -19,10 +19,12 @@ use crate::copies::lib::__ostream::basic_ostream::{
     op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
 };
 use crate::lib::__memory::allocator::allocator;
-use crate::lib::__tree::{__tree_const_iterator_f38d, __tree_node_8d61};
+use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_const_iterator_f38d};
+use crate::lib::__utility::pair::pair_const_string_Counter;
 use crate::lib::__vector::vector::vector_Run;
 use crate::lib::map::{UserCounters, __Cr_op_ne_T_T_02a41, __map_const_iterator};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
+use crate::opaque::__value_type_string_Counter;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::counter::Counter;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::reporter::{
     BenchmarkReporter, BenchmarkReporter_Context, BenchmarkReporter_Run, ConsoleReporter, GetTimeUnitString,
@@ -51,7 +53,7 @@ impl ConsoleReporter {
     }
 
     pub unsafe fn PrintHeader(this: *mut Self, run: *const BenchmarkReporter_Run) {
-        rt::local!(str_, string);
+        rt::local!(str_, basic_string<i8>);
         FormatString(
             str_,
             c"%-*s %13s %15s %12s".as_ptr(),
@@ -66,31 +68,40 @@ impl ConsoleReporter {
         let _str = rt::guard(str_);
         if !UserCounters::empty(&raw const (*run).counters) {
             if ((*this).output_options_ & Self::OO_Tabular) != 0 {
-                let mut begin_1 = UserCounters::begin_const::<__tree_node_8d61>(&raw const (*run).counters);
-                let end_1 = UserCounters::end_const::<__tree_node_8d61>(&raw const (*run).counters);
-                while __Cr_op_ne_T_T_02a41::<string, Counter, __tree_node_8d61>(begin_1, end_1) {
+                let mut begin_1 = UserCounters::begin_const::<
+                    __Cr___tree_node_c55ed<__value_type_string_Counter, pair_const_string_Counter>,
+                >(&raw const (*run).counters);
+                let end_1 = UserCounters::end_const::<
+                    __Cr___tree_node_c55ed<__value_type_string_Counter, pair_const_string_Counter>,
+                >(&raw const (*run).counters);
+                while __Cr_op_ne_T_T_02a41::<
+                    basic_string<i8>,
+                    Counter,
+                    __Cr___tree_node_c55ed<__value_type_string_Counter, pair_const_string_Counter>,
+                >(begin_1, end_1)
+                {
                     let c = __map_const_iterator::<__tree_const_iterator_f38d>::__Cr_op_deref_const_ff0ab(
                         &raw const begin_1,
                     );
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         FormatString(
                             t_1.p(),
                             c" %10s".as_ptr(),
-                            rt::va!(string::__Cr_c_str_const_e0295(&raw const (*c).first)),
+                            rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*c).first)),
                         );
-                        string::op_add_assign_string_ref(str_, t_1.live());
+                        <basic_string<i8>>::op_add_assign_string_ref(str_, t_1.live());
                     }
                     __map_const_iterator::<__tree_const_iterator_f38d>::op_inc(&raw mut begin_1);
                 }
             } else {
-                string::op_add_assign_i8_ptr(str_, c" UserCounters...".as_ptr());
+                <basic_string<i8>>::op_add_assign_i8_ptr(str_, c" UserCounters...".as_ptr());
             }
         }
-        rt::local!(line, string);
-        string::ctor_0_usize_i8_allocator_i8_ref_1051(
+        rt::local!(line, basic_string<i8>);
+        <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(
             line,
-            string::__Cr_length_const_f9999(str_),
+            <basic_string<i8>>::__Cr_length_const_f9999(str_),
             b'-' as i8,
             rt::zeroed!(allocator<i8>),
         );
@@ -145,13 +156,13 @@ pub unsafe fn IgnoreColorPrint(out: *mut ostream, p2: LogColor, fmt: *const i8, 
     let mut args = rt::room!([__va_list_tag; 1]);
     rt::va_start(&raw mut args as *mut rt::VaList, va_);
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         FormatString___va_list_tag_ptr(t_1.p(), fmt, &raw mut args as *mut __va_list_tag);
         op_shl_i8_char_traits_i8_allocator_i8(out, t_1.live());
     }
 }
 
-pub unsafe fn FormatTime(ret: *mut string, time: f64) {
+pub unsafe fn FormatTime(ret: *mut basic_string<i8>, time: f64) {
     // For the time columns of the console printer 13 digits are reserved. One of
     // them is a space and max two of them are the time unit (e.g ns). That puts
     // us at 10 digits usable for the number.
@@ -186,14 +197,14 @@ impl ConsoleReporter {
         let name_color: LogColor =
             if (*result).report_big_o || (*result).report_rms { COLOR_BLUE } else { COLOR_GREEN };
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             rt::known(printer)(
                 Out,
                 name_color,
                 c"%-*s ".as_ptr(),
                 rt::va!(
                     (*this).name_field_width_ as i32,
-                    string::__Cr_c_str_const_e0295({
+                    <basic_string<i8>>::__Cr_c_str_const_e0295({
                         BenchmarkReporter_Run::benchmark_name(t_1.p(), result);
                         t_1.live()
                     })
@@ -205,7 +216,7 @@ impl ConsoleReporter {
                 Out,
                 COLOR_RED,
                 c"ERROR OCCURRED: '%s'".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295(&raw const (*result).skip_message)),
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*result).skip_message)),
             );
             rt::known(printer)(Out, COLOR_DEFAULT, c"\n".as_ptr(), rt::va!());
             return;
@@ -215,21 +226,21 @@ impl ConsoleReporter {
                 Out,
                 COLOR_WHITE,
                 c"SKIPPED: '%s'".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295(&raw const (*result).skip_message)),
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*result).skip_message)),
             );
             rt::known(printer)(Out, COLOR_DEFAULT, c"\n".as_ptr(), rt::va!());
             return;
         }
         let real_time = BenchmarkReporter_Run::GetAdjustedRealTime(result);
         let cpu_time = BenchmarkReporter_Run::GetAdjustedCPUTime(result);
-        rt::local!(real_time_str, string);
+        rt::local!(real_time_str, basic_string<i8>);
         FormatTime(real_time_str, real_time);
         let _real_time_str = rt::guard(real_time_str);
-        rt::local!(cpu_time_str, string);
+        rt::local!(cpu_time_str, basic_string<i8>);
         FormatTime(cpu_time_str, cpu_time);
         let _cpu_time_str = rt::guard(cpu_time_str);
         if (*result).report_big_o {
-            rt::local!(big_o, string);
+            rt::local!(big_o, basic_string<i8>);
             GetBigOString(big_o, (*result).complexity);
             let _big_o = rt::guard(big_o);
             rt::known(printer)(
@@ -238,9 +249,9 @@ impl ConsoleReporter {
                 c"%10.2f %-4s %10.2f %-4s ".as_ptr(),
                 rt::va!(
                     real_time,
-                    string::__Cr_c_str_const_e0295(big_o),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(big_o),
                     cpu_time,
-                    string::__Cr_c_str_const_e0295(big_o)
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(big_o)
                 ),
             );
         } else if (*result).report_rms {
@@ -257,9 +268,9 @@ impl ConsoleReporter {
                 COLOR_YELLOW,
                 c"%s %-4s %s %-4s ".as_ptr(),
                 rt::va!(
-                    string::__Cr_c_str_const_e0295(real_time_str),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(real_time_str),
                     timeLabel,
-                    string::__Cr_c_str_const_e0295(cpu_time_str),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(cpu_time_str),
                     timeLabel
                 ),
             );
@@ -279,35 +290,44 @@ impl ConsoleReporter {
         if !(*result).report_big_o && !(*result).report_rms {
             rt::known(printer)(Out, COLOR_CYAN, c"%10lld".as_ptr(), rt::va!((*result).iterations));
         }
-        let mut begin_1 = UserCounters::begin_const::<__tree_node_8d61>(&raw const (*result).counters);
-        let end_1 = UserCounters::end_const::<__tree_node_8d61>(&raw const (*result).counters);
-        while __Cr_op_ne_T_T_02a41::<string, Counter, __tree_node_8d61>(begin_1, end_1) {
+        let mut begin_1 = UserCounters::begin_const::<
+            __Cr___tree_node_c55ed<__value_type_string_Counter, pair_const_string_Counter>,
+        >(&raw const (*result).counters);
+        let end_1 = UserCounters::end_const::<
+            __Cr___tree_node_c55ed<__value_type_string_Counter, pair_const_string_Counter>,
+        >(&raw const (*result).counters);
+        while __Cr_op_ne_T_T_02a41::<
+            basic_string<i8>,
+            Counter,
+            __Cr___tree_node_c55ed<__value_type_string_Counter, pair_const_string_Counter>,
+        >(begin_1, end_1)
+        {
             {
                 let c =
                     __map_const_iterator::<__tree_const_iterator_f38d>::__Cr_op_deref_const_ff0ab(&raw const begin_1);
-                let cNameLen = string::__Cr_length_const_f9999(&raw const (*c).first).max(10);
-                rt::local!(s, string);
-                string::ctor(s);
+                let cNameLen = <basic_string<i8>>::__Cr_length_const_f9999(&raw const (*c).first).max(10);
+                rt::local!(s, basic_string<i8>);
+                <basic_string<i8>>::ctor(s);
                 let _s = rt::guard(s);
                 let mut unit: *const i8 = rt::EMPTY.as_ptr();
                 if (*result).run_type == BenchmarkReporter_Run::RT_Aggregate && (*result).aggregate_unit == kPercentage
                 {
                     {
-                        rt::temp!(t_2, string);
+                        rt::temp!(t_2, basic_string<i8>);
                         StrFormat(t_2.p(), c"%.2f".as_ptr(), rt::va!(100.0 * (*c).second.value));
-                        string::__Cr_op_assign_string_ref_7549b(s, t_2.live());
+                        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(s, t_2.live());
                     }
                     unit = c"%".as_ptr();
                 } else {
                     {
-                        rt::temp!(t_3, string);
+                        rt::temp!(t_3, basic_string<i8>);
                         HumanReadableNumber(
                             t_3.p(),
                             (*c).second.value,
                             (*c).second.oneK,
                             ((*c).second.flags & Counter::kStringifyExponent) != 0,
                         );
-                        string::__Cr_op_assign_string_ref_7549b(s, t_3.live());
+                        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(s, t_3.live());
                     }
                     if ((*c).second.flags & Counter::kIsRate) != 0 {
                         unit = if ((*c).second.flags & Counter::kInvert) != 0 { c"s".as_ptr() } else { c"/s".as_ptr() };
@@ -320,7 +340,7 @@ impl ConsoleReporter {
                         c" %*s%s".as_ptr(),
                         rt::va!(
                             cNameLen.wrapping_sub(rt::strlen(unit)) as i32,
-                            string::__Cr_c_str_const_e0295(s),
+                            <basic_string<i8>>::__Cr_c_str_const_e0295(s),
                             unit
                         ),
                     );
@@ -330,8 +350,8 @@ impl ConsoleReporter {
                         COLOR_DEFAULT,
                         c" %s=%s%s".as_ptr(),
                         rt::va!(
-                            string::__Cr_c_str_const_e0295(&raw const (*c).first),
-                            string::__Cr_c_str_const_e0295(s),
+                            <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*c).first),
+                            <basic_string<i8>>::__Cr_c_str_const_e0295(s),
                             unit
                         ),
                     );
@@ -339,12 +359,12 @@ impl ConsoleReporter {
             }
             __map_const_iterator::<__tree_const_iterator_f38d>::op_inc(&raw mut begin_1);
         }
-        if !string::__Cr_empty_const_672c8(&raw const (*result).report_label) {
+        if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*result).report_label) {
             rt::known(printer)(
                 Out,
                 COLOR_DEFAULT,
                 c" %s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295(&raw const (*result).report_label)),
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*result).report_label)),
             );
         }
         rt::known(printer)(Out, COLOR_DEFAULT, c"\n".as_ptr(), rt::va!());

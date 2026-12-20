@@ -9,12 +9,14 @@
 //
 // From third_party/libc++/src/include/__memory/unique_ptr.h
 
-use crate::lib::__hash_table::{__hash_node_destructor, __hash_node_e5e0};
-use crate::lib::__memory::allocator::allocator;
+use crate::lib::__hash_table::{__hash_node, __hash_node_destructor};
+use crate::lib::__memory::allocator::allocator_9bfc;
 use crate::lib::__memory::unique_ptr::{
     __Cr_default_delete_b7b17, __Cr_unique_ptr_Block_484a5, unique_ptr_039c, unique_ptr_9f69,
     unique_ptr_CodeAssemblerLabel, unique_ptr_Handler, unique_ptr_fa8e,
 };
+use crate::lib::__utility::pair::pair_const_string_757d;
+use crate::opaque::__hash_value_type_string_67a5;
 use crate::src::builtins::torque_runtime::{Block, Handler};
 use crate::src::compiler::code_assembler::{CodeAssembler, CodeAssemblerLabel, CodeAssemblerLabel_Type};
 
@@ -81,18 +83,21 @@ impl rt::Destroy for unique_ptr_Handler {
 impl unique_ptr_9f69 {
     #[inline]
     pub unsafe fn __Cr_dtor_7fd8c(this: *mut Self) {
-        Self::reset___hash_node_e5e0_ptr(this, std::ptr::null_mut::<__hash_node_e5e0>());
+        Self::reset___hash_node_e5e0_ptr(
+            this,
+            std::ptr::null_mut::<__hash_node<__hash_value_type_string_67a5, pair_const_string_757d>>(),
+        );
     }
 
     #[inline]
-    pub unsafe fn reset___hash_node_e5e0_ptr(this: *mut Self, __p: *mut __hash_node_e5e0) {
+    pub unsafe fn reset___hash_node_e5e0_ptr(
+        this: *mut Self,
+        __p: *mut __hash_node<__hash_value_type_string_67a5, pair_const_string_757d>,
+    ) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            __hash_node_destructor::<allocator<__hash_node_e5e0>>::call___hash_node_e5e0_ptr(
-                &raw mut (*this).__deleter_,
-                tmp,
-            );
+            __hash_node_destructor::<allocator_9bfc>::call___hash_node_e5e0_ptr(&raw mut (*this).__deleter_, tmp);
         }
     }
 }

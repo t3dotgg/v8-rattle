@@ -21,7 +21,7 @@ use crate::lib::__memory::unique_ptr::{unique_ptr_FuzzTestFuzzer, unique_ptr_voi
 use crate::lib::__new::launder::launder;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_Module;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::random::bit_gen_ref::BitGenRef;
 use crate::lib::third_party::abseil_cpp::absl::types::span::Span;
@@ -54,7 +54,9 @@ use crate::test_::unittests::copies::lib::__functional::invoke::{
     __Cr_invoke_Lambda_ref_FuzzTest_ref_Lambda_ref_FuzzTest_ref_28_fd441, invoke_Lambda_ref_6f9b,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_type_erasure::TypedDomainConcept;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_type_erasure::{
+    TypedDomainConcept, TypedDomainConcept_tuple_string,
+};
 use crate::third_party::fuzztest::src::fuzztest::internal::registry::{
     RegistrationToken_GetFuzzTestFuzzerFactory_0d37_Lambda, RegistrationToken_GetFuzzTestFuzzerFactory_3218_Lambda,
     RegistrationToken_GetFuzzTestFuzzerFactory_4c18_Lambda, RegistrationToken_GetFuzzTestFuzzerFactory_6b27_Lambda,
@@ -227,7 +229,7 @@ pub unsafe fn internal_any_invocable_InvokeR_void_Lambda_Lambda_ref_117_774d2(
 pub unsafe fn InvokeR_void_Lambda_ref_f25d(
     f: *const Runtime_ctor_Lambda_244,
     args: basic_string_view<i8, char_traits_i8>,
-    args_3: Span<string, *const string>,
+    args_3: Span<basic_string<i8>>,
 ) {
     invoke_Lambda_ref_6f9b(f, args, args_3);
 }
@@ -327,7 +329,7 @@ pub unsafe fn internal_any_invocable_LocalInvoker_0_void_Lambda_ref_TypeErasedSt
 pub unsafe fn LocalInvoker_0_void_2931_plain(
     p0: *mut TypeErasedState,
     p1: *mut basic_string_view<i8, char_traits_i8>,
-    p2: *mut Span<string, *const string>,
+    p2: *mut Span<basic_string<i8>>,
 ) {
     LocalInvoker_0_void_2931(p0, *p1, *p2)
 }
@@ -335,7 +337,7 @@ pub unsafe fn LocalInvoker_0_void_2931_plain(
 pub unsafe fn LocalInvoker_0_void_2931(
     state: *mut TypeErasedState,
     args: basic_string_view<i8, char_traits_i8>,
-    args_3: Span<string, *const string>,
+    args_3: Span<basic_string<i8>>,
 ) {
     let f = ObjectInLocalStorage::<Runtime_ctor_Lambda_244>(state);
     InvokeR_void_Lambda_ref_f25d(f, args, args_3);
@@ -909,14 +911,10 @@ pub unsafe fn internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCa
         function_to_call::dispose => {
             if !((*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_9c4a_Lambda).is_null() {
                 RegistrationToken_GetFuzzTestFuzzerFactory_9c4a_Lambda::dtor::<
+                    unsafe fn(*mut __Cr_tuple_39ed7<basic_string<i8>>, *mut TypedDomainConcept_tuple_string, BitGenRef),
                     unsafe fn(
-                        *mut __Cr_tuple_39ed7<string>,
-                        *mut TypedDomainConcept<__Cr_tuple_39ed7<string>>,
-                        BitGenRef,
-                    ),
-                    unsafe fn(
-                        *mut __Cr_tuple_39ed7<string>,
-                        *const TypedDomainConcept<__Cr_tuple_39ed7<string>>,
+                        *mut __Cr_tuple_39ed7<basic_string<i8>>,
+                        *const TypedDomainConcept_tuple_string,
                         *const CopyableAny,
                     ),
                 >((*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_9c4a_Lambda);
@@ -943,14 +941,10 @@ pub unsafe fn internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCa
         function_to_call::dispose => {
             if !((*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_bd2d_Lambda).is_null() {
                 RegistrationToken_GetFuzzTestFuzzerFactory_bd2d_Lambda::dtor::<
+                    unsafe fn(*mut __Cr_tuple_39ed7<basic_string<i8>>, *mut TypedDomainConcept_tuple_string, BitGenRef),
                     unsafe fn(
-                        *mut __Cr_tuple_39ed7<string>,
-                        *mut TypedDomainConcept<__Cr_tuple_39ed7<string>>,
-                        BitGenRef,
-                    ),
-                    unsafe fn(
-                        *mut __Cr_tuple_39ed7<string>,
-                        *const TypedDomainConcept<__Cr_tuple_39ed7<string>>,
+                        *mut __Cr_tuple_39ed7<basic_string<i8>>,
+                        *const TypedDomainConcept_tuple_string,
                         *const CopyableAny,
                     ),
                 >((*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_bd2d_Lambda);
@@ -1114,7 +1108,7 @@ pub struct CoreImpl_0_void_ce91 {
     pub state_: TypeErasedState,
     pub manager_: Option<unsafe fn(FunctionToCall, *mut TypeErasedState, *mut TypeErasedState)>,
     pub invoker_: Option<
-        unsafe fn(*mut TypeErasedState, *mut basic_string_view<i8, char_traits_i8>, *mut Span<string, *const string>),
+        unsafe fn(*mut TypeErasedState, *mut basic_string_view<i8, char_traits_i8>, *mut Span<basic_string<i8>>),
     >,
 }
 
@@ -2142,9 +2136,8 @@ impl Impl<CoreImpl_0_void_ce91> {
     #[inline]
     pub unsafe fn internal_any_invocable_ExtractInvoker_const_855ac(
         this: *const Self,
-    ) -> Option<
-        unsafe fn(*mut TypeErasedState, *mut basic_string_view<i8, char_traits_i8>, *mut Span<string, *const string>),
-    > {
+    ) -> Option<unsafe fn(*mut TypeErasedState, *mut basic_string_view<i8, char_traits_i8>, *mut Span<basic_string<i8>>)>
+    {
         let invoker = (*this).base.invoker_;
         invoker
     }
@@ -2167,7 +2160,7 @@ impl Impl<CoreImpl_0_void_ce91> {
     pub unsafe fn call_string_view(
         this: *const Self,
         mut args: basic_string_view<i8, char_traits_i8>,
-        mut args_2: Span<string, *const string>,
+        mut args_2: Span<basic_string<i8>>,
     ) {
         rt::known(Self::internal_any_invocable_ExtractInvoker_const_855ac(this))(
             &raw const (*this).base.state_ as *mut TypeErasedState,

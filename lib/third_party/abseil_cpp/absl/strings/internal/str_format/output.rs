@@ -22,15 +22,15 @@
 
 use crate::copies::lib::__ostream::basic_ostream::ostream;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::strings::str_format::FormatSink;
 use crate::third_party::fuzztest::src::fuzztest::internal::runtime::FILESink;
 
 /// Provide RawSink integration with common types from the STL.
 #[inline]
-pub unsafe fn AbslFormatFlush(out: *mut string, s: basic_string_view<i8, char_traits_i8>) {
-    string::append_i8_ptr_usize(out, s.data(), s.size());
+pub unsafe fn AbslFormatFlush(out: *mut basic_string<i8>, s: basic_string_view<i8, char_traits_i8>) {
+    <basic_string<i8>>::append_i8_ptr_usize(out, s.data(), s.size());
 }
 
 #[inline]
@@ -52,6 +52,6 @@ pub unsafe fn InvokeFlush_ostream(out: *mut ostream, s: basic_string_view<i8, ch
     AbslFormatFlush_ostream_ptr(out, s);
 }
 
-pub unsafe fn InvokeFlush_string(out: *mut string, s: basic_string_view<i8, char_traits_i8>) {
+pub unsafe fn InvokeFlush_string(out: *mut basic_string<i8>, s: basic_string_view<i8, char_traits_i8>) {
     AbslFormatFlush(out, s);
 }

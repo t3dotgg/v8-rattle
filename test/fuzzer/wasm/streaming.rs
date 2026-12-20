@@ -14,7 +14,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::shared_ptr::{shared_ptr, weak_ptr};
 use crate::lib::__memory::unique_ptr::unique_ptr_i8_array;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8_string_ref, string};
+use crate::lib::string::{basic_string, op_eq_i8_char_traits_i8_allocator_i8_string_ref};
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_88ed3};
 use crate::src::base::unique_array::{UniqueArray, base_UniqueCopyOf_T_189_36b79};
@@ -46,7 +46,7 @@ use crate::test_::fuzzer::fuzzer_support::FuzzerSupport;
 #[derive(Clone, Copy)]
 pub struct CompilationResult {
     pub failed: bool,
-    pub error_message: string,
+    pub error_message: basic_string<i8>,
     /// If successful:
     pub imported_functions: u32,
     pub declared_functions: u32,
@@ -61,7 +61,7 @@ impl CompilationResult {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         (*this).failed = false;
-        string::ctor(&raw mut (*this).error_message);
+        <basic_string<i8>>::ctor(&raw mut (*this).error_message);
         (*this).imported_functions = 0;
         (*this).declared_functions = 0;
     }
@@ -69,7 +69,7 @@ impl CompilationResult {
     #[inline]
     pub unsafe fn ctor_CompilationResult_ref(this: *mut Self, p1: *mut Self) {
         (*this).failed = (*p1).failed;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).error_message, &raw mut (*p1).error_message);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).error_message, &raw mut (*p1).error_message);
         (*this).imported_functions = (*p1).imported_functions;
         (*this).declared_functions = (*p1).declared_functions;
     }
@@ -77,19 +77,22 @@ impl CompilationResult {
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
         (*this).failed = (*p1).failed;
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).error_message, &raw mut (*p1).error_message);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
+            &raw mut (*this).error_message,
+            &raw mut (*p1).error_message,
+        );
         (*this).imported_functions = (*p1).imported_functions;
         (*this).declared_functions = (*p1).declared_functions;
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).error_message); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).error_message); }
 
     #[inline]
-    pub unsafe fn ForFailure(ret: *mut Self, error_message: *mut string) {
+    pub unsafe fn ForFailure(ret: *mut Self, error_message: *mut basic_string<i8>) {
         (*ret).failed = true;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*ret).error_message, error_message);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*ret).error_message, error_message);
         (*ret).imported_functions = 0;
         (*ret).declared_functions = 0;
     }
@@ -97,7 +100,7 @@ impl CompilationResult {
     #[inline]
     pub unsafe fn ForSuccess(ret: *mut Self, module: *const WasmModule) {
         (*ret).failed = false;
-        string::ctor(&raw mut (*ret).error_message);
+        <basic_string<i8>>::ctor(&raw mut (*ret).error_message);
         (*ret).imported_functions = (*module).num_imported_functions;
         (*ret).declared_functions = (*module).num_declared_functions;
     }
@@ -119,7 +122,7 @@ pub struct TestResolver {
     pub isolate_: *mut Isolate,
     pub done_: bool,
     pub failed_: bool,
-    pub error_message_: string,
+    pub error_message_: basic_string<i8>,
     pub native_module_: CppGCManaged_Ptr<NativeModule>,
 }
 
@@ -142,7 +145,7 @@ impl TestResolver {
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const TestResolver_VTABLE.0.0.slots as *const rt::Table;
         CppGCManaged_Ptr::<NativeModule>::dtor(&raw mut (*this).native_module_);
-        string::__Cr_dtor_8796b(&raw mut (*this).error_message_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).error_message_);
         CompilationResultResolver::dtor(this as *mut CompilationResultResolver);
     }
 
@@ -153,7 +156,7 @@ impl TestResolver {
         (*this).isolate_ = isolate;
         (*this).done_ = false;
         (*this).failed_ = false;
-        string::ctor(&raw mut (*this).error_message_);
+        <basic_string<i8>>::ctor(&raw mut (*this).error_message_);
         (*this).native_module_ = CppGCManaged_Ptr::<NativeModule>::new();
     }
 
@@ -174,7 +177,7 @@ impl TestResolver {
         (*this).done_ = true;
         (*this).failed_ = true;
         let str_ = Object::ToString_JSAny_DirectHandle((*this).isolate_, error_reason).ToHandleChecked();
-        string::assign(
+        <basic_string<i8>>::assign(
             &raw mut (*this).error_message_,
             rt::scoped(String_::ToCString(
                 str_.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -197,12 +200,12 @@ impl TestResolver {
     }
 
     #[inline]
-    pub unsafe fn shared_native_module(this: *mut Self) -> shared_ptr<NativeModule, *mut NativeModule> {
+    pub unsafe fn shared_native_module(this: *mut Self) -> shared_ptr<NativeModule> {
         CppGCManaged_Ptr::<NativeModule>::internal_as_shared_ptr_0c017(&raw mut (*this).native_module_)
     }
 
     #[inline]
-    pub unsafe fn error_message(this: *const Self) -> *const string { &raw const (*this).error_message_ }
+    pub unsafe fn error_message(this: *const Self) -> *const basic_string<i8> { &raw const (*this).error_message_ }
 }
 
 pub unsafe fn CompileStreaming(
@@ -223,7 +226,7 @@ pub unsafe fn CompileStreaming(
         let _handle_scope = rt::scoped(HandleScope::new(i_isolate));
         let mut resolver = make_shared_TestResolver_Isolate_ptr_ref_0(i_isolate);
         let _resolver = rt::guard(&raw mut resolver);
-        let mut stream: shared_ptr<StreamingDecoder, *mut StreamingDecoder> = {
+        let mut stream: shared_ptr<StreamingDecoder> = {
             rt::temp!(t_1, CompileTimeImports);
             WasmEngine::StartStreamingCompilation(
                 GetWasmEngine(),
@@ -233,9 +236,7 @@ pub unsafe fn CompileStreaming(
                     t_1.live()
                 },
                 c"wasm-streaming-fuzzer".as_ptr(),
-                shared_ptr::<CompilationResultResolver, *mut CompilationResultResolver>::__Cr_new_T_407_d4e4d::<
-                    TestResolver,
-                >(resolver),
+                <shared_ptr<CompilationResultResolver>>::__Cr_new_T_407_d4e4d::<TestResolver>(resolver),
             )
         };
         let _stream = rt::guard(&raw mut stream);
@@ -253,8 +254,11 @@ pub unsafe fn CompileStreaming(
         }
         if TestResolver::failed(resolver.op_arrow()) {
             {
-                rt::temp!(t_2, string);
-                string::__Cr_ctor_string_ref_366d5(t_2.p(), TestResolver::error_message(resolver.op_arrow()));
+                rt::temp!(t_2, basic_string<i8>);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
+                    t_2.p(),
+                    TestResolver::error_message(resolver.op_arrow()),
+                );
                 CompilationResult::ForFailure(ret, t_2.live());
             }
             return;
@@ -307,7 +311,7 @@ pub unsafe fn CompileSync(
     let _result = rt::guard(result);
     if {
         rt::temp!(t_1, CompileTimeImports);
-        rt::temp!(t_3, UniqueArray<u8, *mut u8>);
+        rt::temp!(t_3, UniqueArray<u8>);
         rt::temp!(t_2, UniqueArray<u8, *const u8>);
         !WasmEngine::SyncCompile(
             GetWasmEngine(),
@@ -334,8 +338,8 @@ pub unsafe fn CompileSync(
         let error_msg = Object::ToString_Object_DirectHandle(isolate, error).ToHandleChecked();
         {
             rt::temp!(t_5, unique_ptr_i8_array);
-            rt::temp!(t_4, string);
-            string::ctor_0(
+            rt::temp!(t_4, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(
                 t_4.p(),
                 (*{
                     *t_5.p() = String_::ToCString(
@@ -398,9 +402,9 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
     let _sync_result = rt::guard(sync_result);
     if (*streaming_result).failed != (*sync_result).failed {
         let error_msg: *const i8 = if (*streaming_result).failed {
-            string::__Cr_c_str_const_e0295(&raw const (*streaming_result).error_message)
+            <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*streaming_result).error_message)
         } else {
-            string::__Cr_c_str_const_e0295(&raw const (*sync_result).error_message)
+            <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*sync_result).error_message)
         };
         V8_Fatal(
             c"Streaming compilation did%s fail, sync compilation did%s. Error message: %s\n".as_ptr(),
@@ -418,8 +422,8 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
         V8_Fatal(
             c"Error messages differ:\nstreaming: %s\n     sync: %s".as_ptr(),
             rt::va!(
-                string::__Cr_c_str_const_e0295(&raw const (*streaming_result).error_message),
-                string::__Cr_c_str_const_e0295(&raw const (*sync_result).error_message)
+                <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*streaming_result).error_message),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*sync_result).error_message)
             ),
         );
     }

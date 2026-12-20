@@ -4880,9 +4880,9 @@ impl RepresentationSelector {
             != 0;
         // Conversions, if requested and needed, will be handled by the
         // representation changer, not by the lower-level Checked*Bounds operators.
-        let mut new_flags = Flags::<u8, u8>::without(
+        let mut new_flags = <Flags<u8>>::without(
             &CheckBoundsParameters::flags(p),
-            Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
+            <Flags<u8>>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
         );
         if Type::Is(&raw const length_type, Type::Unsigned31()) {
             if Type::Is(&raw const index_type, Type::Integral32())
@@ -4914,7 +4914,7 @@ impl RepresentationSelector {
                         // the index is within the bounds of [0.0, length[.
                         // TODO(neis): Move this into TypedOptimization?
                         if FlagValues::turbo_typer_hardening.to_bool() {
-                            Flags::<u8, u8>::base_op_or_assign_T_c7051(
+                            <Flags<u8>>::base_op_or_assign_T_c7051(
                                 &raw mut new_flags,
                                 check_bounds_flag::kAbortOnOutOfBounds,
                             );
@@ -5059,9 +5059,9 @@ impl RepresentationSelector {
             != 0;
         // Conversions, if requested and needed, will be handled by the
         // representation changer, not by the lower-level Checked*Bounds operators.
-        let mut new_flags = Flags::<u8, u8>::without(
+        let mut new_flags = <Flags<u8>>::without(
             &CheckBoundsParameters::flags(p),
-            Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
+            <Flags<u8>>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
         );
         if Type::Is(&raw const length_type, Type::Unsigned31()) {
             if Type::Is(&raw const index_type, Type::Integral32())
@@ -5093,7 +5093,7 @@ impl RepresentationSelector {
                         // the index is within the bounds of [0.0, length[.
                         // TODO(neis): Move this into TypedOptimization?
                         if FlagValues::turbo_typer_hardening.to_bool() {
-                            Flags::<u8, u8>::base_op_or_assign_T_c7051(
+                            <Flags<u8>>::base_op_or_assign_T_c7051(
                                 &raw mut new_flags,
                                 check_bounds_flag::kAbortOnOutOfBounds,
                             );
@@ -5238,9 +5238,9 @@ impl RepresentationSelector {
             != 0;
         // Conversions, if requested and needed, will be handled by the
         // representation changer, not by the lower-level Checked*Bounds operators.
-        let mut new_flags = Flags::<u8, u8>::without(
+        let mut new_flags = <Flags<u8>>::without(
             &CheckBoundsParameters::flags(p),
-            Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
+            <Flags<u8>>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
         );
         if Type::Is(&raw const length_type, Type::Unsigned31()) {
             if Type::Is(&raw const index_type, Type::Integral32())
@@ -5272,7 +5272,7 @@ impl RepresentationSelector {
                         // the index is within the bounds of [0.0, length[.
                         // TODO(neis): Move this into TypedOptimization?
                         if FlagValues::turbo_typer_hardening.to_bool() {
-                            Flags::<u8, u8>::base_op_or_assign_T_c7051(
+                            <Flags<u8>>::base_op_or_assign_T_c7051(
                                 &raw mut new_flags,
                                 check_bounds_flag::kAbortOnOutOfBounds,
                             );
@@ -18177,9 +18177,9 @@ impl SimplifiedLowering {
         (*this).to_number_code_ = SetOncePointer::<Node, *mut Node>::internal_new_4c5be();
         (*this).to_number_convert_big_int_code_ = SetOncePointer::<Node, *mut Node>::internal_new_4c5be();
         (*this).to_numeric_code_ = SetOncePointer::<Node, *mut Node>::internal_new_4c5be();
-        (*this).to_number_operator_ = SetOncePointer::<Operator, *const Operator>::internal_new_1aefd();
-        (*this).to_number_convert_big_int_operator_ = SetOncePointer::<Operator, *const Operator>::internal_new_1aefd();
-        (*this).to_numeric_operator_ = SetOncePointer::<Operator, *const Operator>::internal_new_1aefd();
+        (*this).to_number_operator_ = <SetOncePointer<Operator>>::internal_new_1aefd();
+        (*this).to_number_convert_big_int_operator_ = <SetOncePointer<Operator>>::internal_new_1aefd();
+        (*this).to_numeric_operator_ = <SetOncePointer<Operator>>::internal_new_1aefd();
         (*this).source_positions_ = source_positions;
         (*this).node_origins_ = node_origins;
         (*this).tick_counter_ = tick_counter;
@@ -19469,16 +19469,16 @@ impl SimplifiedLowering {
     pub unsafe fn ToNumberOperator(this: *mut Self) -> *const Operator {
         if !(*this).to_number_operator_.internal_is_set_const_6db27() {
             let callable = Builtins::CallableFor(Self::isolate(this), builtin::ToNumber);
-            let flags = Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState);
+            let flags = <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState);
             let call_descriptor = Linkage::GetStubCallDescriptor(
                 TFGraph::zone(Self::graph(this)),
                 &callable.descriptor(),
                 callable.descriptor().GetStackParameterCount(),
                 flags,
-                Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
                 stub_call_mode::kCallCodeObject,
             );
-            SetOncePointer::<Operator, *const Operator>::set(
+            <SetOncePointer<Operator>>::set(
                 &raw mut (*this).to_number_operator_,
                 CommonOperatorBuilder::Call(Self::common(this), call_descriptor),
             );
@@ -19489,16 +19489,16 @@ impl SimplifiedLowering {
     pub unsafe fn ToNumberConvertBigIntOperator(this: *mut Self) -> *const Operator {
         if !(*this).to_number_convert_big_int_operator_.internal_is_set_const_6db27() {
             let callable = Builtins::CallableFor(Self::isolate(this), builtin::ToNumberConvertBigInt);
-            let flags = Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState);
+            let flags = <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState);
             let call_descriptor = Linkage::GetStubCallDescriptor(
                 TFGraph::zone(Self::graph(this)),
                 &callable.descriptor(),
                 callable.descriptor().GetStackParameterCount(),
                 flags,
-                Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
                 stub_call_mode::kCallCodeObject,
             );
-            SetOncePointer::<Operator, *const Operator>::set(
+            <SetOncePointer<Operator>>::set(
                 &raw mut (*this).to_number_convert_big_int_operator_,
                 CommonOperatorBuilder::Call(Self::common(this), call_descriptor),
             );
@@ -19509,16 +19509,16 @@ impl SimplifiedLowering {
     pub unsafe fn ToNumericOperator(this: *mut Self) -> *const Operator {
         if !(*this).to_numeric_operator_.internal_is_set_const_6db27() {
             let callable = Builtins::CallableFor(Self::isolate(this), builtin::ToNumeric);
-            let flags = Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState);
+            let flags = <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState);
             let call_descriptor = Linkage::GetStubCallDescriptor(
                 TFGraph::zone(Self::graph(this)),
                 &callable.descriptor(),
                 callable.descriptor().GetStackParameterCount(),
                 flags,
-                Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
                 stub_call_mode::kCallCodeObject,
             );
-            SetOncePointer::<Operator, *const Operator>::set(
+            <SetOncePointer<Operator>>::set(
                 &raw mut (*this).to_numeric_operator_,
                 CommonOperatorBuilder::Call(Self::common(this), call_descriptor),
             );
@@ -19549,9 +19549,9 @@ pub struct SimplifiedLowering {
     pub to_number_code_: SetOncePointer<Node, *mut Node>,
     pub to_number_convert_big_int_code_: SetOncePointer<Node, *mut Node>,
     pub to_numeric_code_: SetOncePointer<Node, *mut Node>,
-    pub to_number_operator_: SetOncePointer<Operator, *const Operator>,
-    pub to_number_convert_big_int_operator_: SetOncePointer<Operator, *const Operator>,
-    pub to_numeric_operator_: SetOncePointer<Operator, *const Operator>,
+    pub to_number_operator_: SetOncePointer<Operator>,
+    pub to_number_convert_big_int_operator_: SetOncePointer<Operator>,
+    pub to_numeric_operator_: SetOncePointer<Operator>,
     /// TODO(danno): SimplifiedLowering shouldn't know anything about the source
     /// positions table, but must for now since there currently is no other way to
     /// pass down source position information to nodes created during

@@ -63,12 +63,12 @@ use crate::lib::__utility::pair::{
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::sstream::ostringstream;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, op_cmp_i8_char_traits_i8_allocator_i8_string_ref,
-    op_eq_i8_char_traits_i8_allocator_i8_string_ref, string,
+    op_eq_i8_char_traits_i8_allocator_i8_string_ref,
 };
 use crate::lib::string_view::basic_string_view;
 use crate::lib::tuple::{make_tuple_i8_array_ref_i8_array_ref_Handle_Smi_ref_1148, tuple_const_i8_ptr_c33f};
@@ -139,7 +139,7 @@ use crate::src::objects::oddball::{Boolean, False, IsBoolean, Null, True, Undefi
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, String_};
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::union::{JSAny, internal_Union_e13b5};
 use crate::src::parsing::token::{Token, Token_Value};
 use crate::src::roots::roots::ReadOnlyRoots;
@@ -163,8 +163,8 @@ use crate::test_::unittests::interpreter::interpreter_tester::{
     InterpreterTester_kFunctionName,
 };
 use crate::test_::unittests::test_utils::{
-    FakeCodeEventLogger, TestWithIsolateAndZone, WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin,
-    WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
+    FakeCodeEventLogger, TestWithIsolate, WithContextMixin_TestWithIsolateAndZone, WithDefaultPlatformMixin,
+    WithInternalIsolateMixin, WithZoneMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -177,7 +177,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegister
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InterpreterTest {
-    pub base: WithContextMixin<TestWithIsolateAndZone>,
+    pub base: WithContextMixin_TestWithIsolateAndZone,
 }
 
 #[repr(C)]
@@ -210,17 +210,13 @@ pub static InterpreterTest_VTABLE: rt::Const<(rt::VTable<InterpreterTest_vtable>
 impl InterpreterTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolateAndZone>::v8_ctor_20f5d(
-            this as *mut WithContextMixin<TestWithIsolateAndZone>,
-        );
+        WithContextMixin_TestWithIsolateAndZone::v8_ctor_20f5d(this as *mut WithContextMixin_TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) = &raw const InterpreterTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolateAndZone>::v8_dtor_2c367(
-            this as *mut WithContextMixin<TestWithIsolateAndZone>,
-        );
+        WithContextMixin_TestWithIsolateAndZone::v8_dtor_2c367(this as *mut WithContextMixin_TestWithIsolateAndZone);
     }
 
     #[inline]
@@ -232,9 +228,7 @@ impl InterpreterTest {
         rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor_Handle_BytecodeArray(
             tester,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             bytecode_array,
             feedback_metadata,
             InterpreterTester_kFunctionName.p() as *const i8,
@@ -294,16 +288,17 @@ impl InterpreterTest_InterpreterReturn_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let undefined_value =
-            Handle::<Object>::new_T_172::<Undefined>(FactoryBase::<Factory>::internal_undefined_value_cd139(
-                Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )) as *mut FactoryBase<Factory>,
-            ));
+        let undefined_value = Handle::<Object>::new_T_172::<Undefined>(
+            FactoryBase::<Factory>::internal_undefined_value_cd139(Isolate::factory(TestWithIsolate::i_isolate(
+                this as *const TestWithIsolate,
+            )) as *mut FactoryBase<Factory>),
+        );
         rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             1,
             0,
             std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -313,9 +308,7 @@ impl InterpreterTest_InterpreterReturn_Test {
         BytecodeArrayBuilder::Return(builder);
         let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         let return_val = InterpreterTest::RunBytecode(
             this as *mut InterpreterTest,
@@ -335,11 +328,11 @@ pub static InterpreterTest_InterpreterReturn_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_InterpreterTest_InterpreterReturn_Test_test_info_() {
     *InterpreterTest_InterpreterReturn_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_2331_c2331);
-            string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"InterpreterReturn".as_ptr(),
@@ -349,7 +342,7 @@ pub unsafe fn start_InterpreterTest_InterpreterReturn_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -428,16 +421,17 @@ impl InterpreterTest_InterpreterLoadUndefined_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let undefined_value =
-            Handle::<Object>::new_T_172::<Undefined>(FactoryBase::<Factory>::internal_undefined_value_cd139(
-                Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )) as *mut FactoryBase<Factory>,
-            ));
+        let undefined_value = Handle::<Object>::new_T_172::<Undefined>(
+            FactoryBase::<Factory>::internal_undefined_value_cd139(Isolate::factory(TestWithIsolate::i_isolate(
+                this as *const TestWithIsolate,
+            )) as *mut FactoryBase<Factory>),
+        );
         rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             1,
             0,
             std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -447,9 +441,7 @@ impl InterpreterTest_InterpreterLoadUndefined_Test {
         BytecodeArrayBuilder::Return(BytecodeArrayBuilder::LoadUndefined(builder));
         let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         let return_val = InterpreterTest::RunBytecode(
             this as *mut InterpreterTest,
@@ -468,11 +460,11 @@ pub static InterpreterTest_InterpreterLoadUndefined_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_InterpreterTest_InterpreterLoadUndefined_Test_test_info_() {
     *InterpreterTest_InterpreterLoadUndefined_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2d7a);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterLoadUndefined".as_ptr(),
@@ -482,7 +474,7 @@ pub unsafe fn start_InterpreterTest_InterpreterLoadUndefined_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -562,14 +554,14 @@ impl InterpreterTest_InterpreterLoadNull_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let null_value = Handle::<Object>::new_T_172::<Null>(FactoryBase::<Factory>::internal_null_value_df4cf(
-            Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )) as *mut FactoryBase<Factory>,
+            Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate)) as *mut FactoryBase<Factory>,
         ));
         rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             1,
             0,
             std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -579,9 +571,7 @@ impl InterpreterTest_InterpreterLoadNull_Test {
         BytecodeArrayBuilder::Return(BytecodeArrayBuilder::LoadNull(builder));
         let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         let return_val = InterpreterTest::RunBytecode(
             this as *mut InterpreterTest,
@@ -601,11 +591,11 @@ pub static InterpreterTest_InterpreterLoadNull_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_InterpreterTest_InterpreterLoadNull_Test_test_info_() {
     *InterpreterTest_InterpreterLoadNull_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_4e46);
-            string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"InterpreterLoadNull".as_ptr(),
@@ -615,7 +605,7 @@ pub unsafe fn start_InterpreterTest_InterpreterLoadNull_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -694,16 +684,17 @@ impl InterpreterTest_InterpreterLoadTheHole_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let the_hole_value =
-            Handle::<Object>::new_T_172::<TheHole>(FactoryBase::<Factory>::internal_the_hole_value_53af7(
-                Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )) as *mut FactoryBase<Factory>,
-            ));
+        let the_hole_value = Handle::<Object>::new_T_172::<TheHole>(
+            FactoryBase::<Factory>::internal_the_hole_value_53af7(Isolate::factory(TestWithIsolate::i_isolate(
+                this as *const TestWithIsolate,
+            )) as *mut FactoryBase<Factory>),
+        );
         rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             1,
             0,
             std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -713,9 +704,7 @@ impl InterpreterTest_InterpreterLoadTheHole_Test {
         BytecodeArrayBuilder::Return(BytecodeArrayBuilder::LoadTheHole(builder));
         let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         let return_val = InterpreterTest::RunBytecode(
             this as *mut InterpreterTest,
@@ -734,11 +723,11 @@ pub static InterpreterTest_InterpreterLoadTheHole_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_InterpreterTest_InterpreterLoadTheHole_Test_test_info_() {
     *InterpreterTest_InterpreterLoadTheHole_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_2943_32943);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterLoadTheHole".as_ptr(),
@@ -748,7 +737,7 @@ pub unsafe fn start_InterpreterTest_InterpreterLoadTheHole_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -828,14 +817,14 @@ impl InterpreterTest_InterpreterLoadTrue_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let true_value = Handle::<Object>::new_T_172::<True>(FactoryBase::<Factory>::internal_true_value_175bd(
-            Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )) as *mut FactoryBase<Factory>,
+            Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate)) as *mut FactoryBase<Factory>,
         ));
         rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             1,
             0,
             std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -845,9 +834,7 @@ impl InterpreterTest_InterpreterLoadTrue_Test {
         BytecodeArrayBuilder::Return(BytecodeArrayBuilder::LoadTrue(builder));
         let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         let return_val = InterpreterTest::RunBytecode(
             this as *mut InterpreterTest,
@@ -867,11 +854,11 @@ pub static InterpreterTest_InterpreterLoadTrue_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_InterpreterTest_InterpreterLoadTrue_Test_test_info_() {
     *InterpreterTest_InterpreterLoadTrue_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_0491);
-            string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"InterpreterLoadTrue".as_ptr(),
@@ -881,7 +868,7 @@ pub unsafe fn start_InterpreterTest_InterpreterLoadTrue_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -961,14 +948,14 @@ impl InterpreterTest_InterpreterLoadFalse_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let false_value = Handle::<Object>::new_T_172::<False>(FactoryBase::<Factory>::internal_false_value_4ebcb(
-            Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )) as *mut FactoryBase<Factory>,
+            Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate)) as *mut FactoryBase<Factory>,
         ));
         rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             1,
             0,
             std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -978,9 +965,7 @@ impl InterpreterTest_InterpreterLoadFalse_Test {
         BytecodeArrayBuilder::Return(BytecodeArrayBuilder::LoadFalse(builder));
         let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         let return_val = InterpreterTest::RunBytecode(
             this as *mut InterpreterTest,
@@ -1000,11 +985,11 @@ pub static InterpreterTest_InterpreterLoadFalse_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_InterpreterTest_InterpreterLoadFalse_Test_test_info_() {
     *InterpreterTest_InterpreterLoadFalse_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_4ee6);
-            string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"InterpreterLoadFalse".as_ptr(),
@@ -1014,7 +999,7 @@ pub unsafe fn start_InterpreterTest_InterpreterLoadFalse_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1098,7 +1083,9 @@ impl InterpreterTest_InterpreterLoadLiteral_Test {
             rt::local!(builder, BytecodeArrayBuilder);
             BytecodeArrayBuilder::ctor(
                 builder,
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                ),
                 1,
                 0,
                 std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -1108,9 +1095,7 @@ impl InterpreterTest_InterpreterLoadLiteral_Test {
             BytecodeArrayBuilder::Return(BytecodeArrayBuilder::LoadLiteral_Tagged_Smi(builder, Smi::FromInt(i)));
             let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
                 builder,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             );
             let return_val = InterpreterTest::RunBytecode(
                 this as *mut InterpreterTest,
@@ -1128,7 +1113,9 @@ impl InterpreterTest_InterpreterLoadLiteral_Test {
             rt::local!(builder, BytecodeArrayBuilder);
             BytecodeArrayBuilder::ctor(
                 builder,
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                ),
                 1,
                 0,
                 std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -1141,9 +1128,7 @@ impl InterpreterTest_InterpreterLoadLiteral_Test {
             ));
             let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
                 builder,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             );
             let return_val = InterpreterTest::RunBytecode(
                 this as *mut InterpreterTest,
@@ -1161,19 +1146,19 @@ impl InterpreterTest_InterpreterLoadLiteral_Test {
             rt::local!(ast_factory, AstValueFactory);
             AstValueFactory::ctor(
                 ast_factory,
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-                Isolate::ast_string_constants(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )),
-                HashSeed::new_Isolate_ptr(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                ),
+                Isolate::ast_string_constants(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
+                HashSeed::new_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             );
             let _ast_factory = rt::guard(ast_factory);
             rt::local!(builder, BytecodeArrayBuilder);
             BytecodeArrayBuilder::ctor(
                 builder,
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                ),
                 1,
                 0,
                 std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -1183,15 +1168,11 @@ impl InterpreterTest_InterpreterLoadLiteral_Test {
             BytecodeArrayBuilder::Return(BytecodeArrayBuilder::LoadLiteral(builder, -2.1e19));
             AstValueFactory::Internalize_Isolate(
                 ast_factory,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             );
             let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
                 builder,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             );
             let return_val = InterpreterTest::RunBytecode(
                 this as *mut InterpreterTest,
@@ -1215,19 +1196,19 @@ impl InterpreterTest_InterpreterLoadLiteral_Test {
             rt::local!(ast_factory, AstValueFactory);
             AstValueFactory::ctor(
                 ast_factory,
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-                Isolate::ast_string_constants(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )),
-                HashSeed::new_Isolate_ptr(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                ),
+                Isolate::ast_string_constants(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
+                HashSeed::new_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             );
             let _ast_factory_2 = rt::guard(ast_factory);
             rt::local!(builder, BytecodeArrayBuilder);
             BytecodeArrayBuilder::ctor(
                 builder,
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                ),
                 1,
                 0,
                 std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -1238,15 +1219,11 @@ impl InterpreterTest_InterpreterLoadLiteral_Test {
             BytecodeArrayBuilder::Return(BytecodeArrayBuilder::LoadLiteral_AstRawString_ptr(builder, raw_string));
             AstValueFactory::Internalize_Isolate(
                 ast_factory,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             );
             let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
                 builder,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             );
             let return_val = InterpreterTest::RunBytecode(
                 this as *mut InterpreterTest,
@@ -1260,7 +1237,7 @@ impl InterpreterTest_InterpreterLoadLiteral_Test {
                         SourceLocation::CurrentIfDebug()
                     )
                     .op_arrow(),
-                    internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<InternalizedString>(
+                    <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<InternalizedString>(
                         AstRawString::string(raw_string).internal_op_deref_const_a21ff()
                     )
                 ),
@@ -1275,11 +1252,11 @@ pub static InterpreterTest_InterpreterLoadLiteral_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_InterpreterTest_InterpreterLoadLiteral_Test_test_info_() {
     *InterpreterTest_InterpreterLoadLiteral_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fb34);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterLoadLiteral".as_ptr(),
@@ -1289,7 +1266,7 @@ pub unsafe fn start_InterpreterTest_InterpreterLoadLiteral_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1370,9 +1347,7 @@ impl InterpreterTest_InterpreterLoadStoreRegisters_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let true_value = Handle::<Object>::new_T_172::<True>(FactoryBase::<Factory>::internal_true_value_175bd(
-            Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )) as *mut FactoryBase<Factory>,
+            Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate)) as *mut FactoryBase<Factory>,
         ));
         let mut i: i32 = 0;
         while i <= kMaxInt8 {
@@ -1380,7 +1355,9 @@ impl InterpreterTest_InterpreterLoadStoreRegisters_Test {
                 rt::local!(builder, BytecodeArrayBuilder);
                 BytecodeArrayBuilder::ctor(
                     builder,
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                    ),
                     1,
                     i.wrapping_add(1),
                     std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -1397,9 +1374,7 @@ impl InterpreterTest_InterpreterLoadStoreRegisters_Test {
                 ));
                 let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
                     builder,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 );
                 let return_val = InterpreterTest::RunBytecode(
                     this as *mut InterpreterTest,
@@ -1421,11 +1396,11 @@ pub static InterpreterTest_InterpreterLoadStoreRegisters_Test_test_info_: rt::La
 
 pub unsafe fn start_InterpreterTest_InterpreterLoadStoreRegisters_Test_test_info_() {
     *InterpreterTest_InterpreterLoadStoreRegisters_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_13de_213de);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterLoadStoreRegisters".as_ptr(),
@@ -1435,7 +1410,7 @@ pub unsafe fn start_InterpreterTest_InterpreterLoadStoreRegisters_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1566,14 +1541,13 @@ impl InterpreterTest_InterpreterShiftOpsSmi_Test {
                 let mut o: usize = 0;
                 while o < rt::len(kShiftOperators.p()) {
                     {
-                        let factory =
-                            Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ));
+                        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
                         rt::local!(builder, BytecodeArrayBuilder);
                         BytecodeArrayBuilder::ctor(
                             builder,
-                            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                            ),
                             1,
                             1,
                             std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -1597,16 +1571,12 @@ impl InterpreterTest_InterpreterShiftOpsSmi_Test {
                         ));
                         let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
                             builder,
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
+                            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         );
                         rt::local!(tester, InterpreterTester);
                         InterpreterTester::ctor_Handle_BytecodeArray(
                             tester,
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
+                            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                             bytecode_array,
                             MaybeHandle::<FeedbackMetadata>::new(),
                             InterpreterTester_kFunctionName.p() as *const i8,
@@ -1645,11 +1615,11 @@ pub static InterpreterTest_InterpreterShiftOpsSmi_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_InterpreterTest_InterpreterShiftOpsSmi_Test_test_info_() {
     *InterpreterTest_InterpreterShiftOpsSmi_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ca5e);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterShiftOpsSmi".as_ptr(),
@@ -1659,7 +1629,7 @@ pub unsafe fn start_InterpreterTest_InterpreterShiftOpsSmi_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1747,14 +1717,13 @@ impl InterpreterTest_InterpreterBinaryOpsSmi_Test {
                 let mut o: usize = 0;
                 while o < rt::len(kArithmeticOperators.p()) {
                     {
-                        let factory =
-                            Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ));
+                        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
                         rt::local!(builder, BytecodeArrayBuilder);
                         BytecodeArrayBuilder::ctor(
                             builder,
-                            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                            ),
                             1,
                             1,
                             std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -1778,16 +1747,12 @@ impl InterpreterTest_InterpreterBinaryOpsSmi_Test {
                         ));
                         let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
                             builder,
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
+                            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         );
                         rt::local!(tester, InterpreterTester);
                         InterpreterTester::ctor_Handle_BytecodeArray(
                             tester,
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
+                            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                             bytecode_array,
                             MaybeHandle::<FeedbackMetadata>::new(),
                             InterpreterTester_kFunctionName.p() as *const i8,
@@ -1826,11 +1791,11 @@ pub static InterpreterTest_InterpreterBinaryOpsSmi_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_InterpreterTest_InterpreterBinaryOpsSmi_Test_test_info_() {
     *InterpreterTest_InterpreterBinaryOpsSmi_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_137f);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterBinaryOpsSmi".as_ptr(),
@@ -1840,7 +1805,7 @@ pub unsafe fn start_InterpreterTest_InterpreterBinaryOpsSmi_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1929,14 +1894,13 @@ impl InterpreterTest_InterpreterBinaryOpsHeapNumber_Test {
                 let mut o: usize = 0;
                 while o < rt::len(kArithmeticOperators.p()) {
                     {
-                        let factory =
-                            Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ));
+                        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
                         rt::local!(builder, BytecodeArrayBuilder);
                         BytecodeArrayBuilder::ctor(
                             builder,
-                            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                            ),
                             1,
                             1,
                             std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -1960,16 +1924,12 @@ impl InterpreterTest_InterpreterBinaryOpsHeapNumber_Test {
                         ));
                         let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
                             builder,
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
+                            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         );
                         rt::local!(tester, InterpreterTester);
                         InterpreterTester::ctor_Handle_BytecodeArray(
                             tester,
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
+                            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                             bytecode_array,
                             MaybeHandle::<FeedbackMetadata>::new(),
                             InterpreterTester_kFunctionName.p() as *const i8,
@@ -2008,11 +1968,11 @@ pub static InterpreterTest_InterpreterBinaryOpsHeapNumber_Test_test_info_: rt::L
 
 pub unsafe fn start_InterpreterTest_InterpreterBinaryOpsHeapNumber_Test_test_info_() {
     *InterpreterTest_InterpreterBinaryOpsHeapNumber_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_aa5a);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterBinaryOpsHeapNumber".as_ptr(),
@@ -2022,7 +1982,7 @@ pub unsafe fn start_InterpreterTest_InterpreterBinaryOpsHeapNumber_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2119,7 +2079,9 @@ impl InterpreterTest_InterpreterBinaryOpsBigInt_Test {
                         rt::local!(builder, BytecodeArrayBuilder);
                         BytecodeArrayBuilder::ctor(
                             builder,
-                            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                            ),
                             1,
                             1,
                             std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -2145,16 +2107,12 @@ impl InterpreterTest_InterpreterBinaryOpsBigInt_Test {
                         ));
                         let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
                             builder,
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
+                            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         );
                         rt::local!(tester, InterpreterTester);
                         InterpreterTester::ctor_Handle_BytecodeArray(
                             tester,
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
+                            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                             bytecode_array,
                             MaybeHandle::<FeedbackMetadata>::new(),
                             InterpreterTester_kFunctionName.p() as *const i8,
@@ -2192,11 +2150,11 @@ pub static InterpreterTest_InterpreterBinaryOpsBigInt_Test_test_info_: rt::Late<
 
 pub unsafe fn start_InterpreterTest_InterpreterBinaryOpsBigInt_Test_test_info_() {
     *InterpreterTest_InterpreterBinaryOpsBigInt_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9a40);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterBinaryOpsBigInt".as_ptr(),
@@ -2206,7 +2164,7 @@ pub unsafe fn start_InterpreterTest_InterpreterBinaryOpsBigInt_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2368,19 +2326,15 @@ impl InterpreterTest_InterpreterStringAdd_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         rt::local!(ast_factory, AstValueFactory);
         AstValueFactory::ctor(
             ast_factory,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-            Isolate::ast_string_constants(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
-            HashSeed::new_Isolate_ptr(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
+            Isolate::ast_string_constants(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
+            HashSeed::new_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
         );
         let _ast_factory = rt::guard(ast_factory);
         let mut test_cases: [InterpreterTest_InterpreterStringAdd_Test_TestBody_TestCase; 8] = [
@@ -2480,19 +2434,16 @@ impl InterpreterTest_InterpreterStringAdd_Test {
                 expected_feedback: BinaryOperationFeedback::kAny as i32,
             },
         ];
-        AstValueFactory::Internalize_Isolate(
-            ast_factory,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        AstValueFactory::Internalize_Isolate(ast_factory, TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let mut i: usize = 0;
         while i < rt::len(&raw const test_cases) {
             {
                 rt::local!(builder, BytecodeArrayBuilder);
                 BytecodeArrayBuilder::ctor(
                     builder,
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                    ),
                     1,
                     1,
                     std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -2525,16 +2476,12 @@ impl InterpreterTest_InterpreterStringAdd_Test {
                 ));
                 let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
                     builder,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 );
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor_Handle_BytecodeArray(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     bytecode_array,
                     MaybeHandle::<FeedbackMetadata>::new(),
                     InterpreterTester_kFunctionName.p() as *const i8,
@@ -2579,11 +2526,11 @@ pub static InterpreterTest_InterpreterStringAdd_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_InterpreterTest_InterpreterStringAdd_Test_test_info_() {
     *InterpreterTest_InterpreterStringAdd_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_801f);
-            string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"InterpreterStringAdd".as_ptr(),
@@ -2593,7 +2540,7 @@ pub unsafe fn start_InterpreterTest_InterpreterStringAdd_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2685,7 +2632,9 @@ impl InterpreterTest_InterpreterReceiverParameter_Test {
         rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             1,
             0,
             std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -2698,17 +2647,13 @@ impl InterpreterTest_InterpreterReceiverParameter_Test {
         ));
         let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         let object = InterpreterTester::NewObject(c"({ val : 123 })".as_ptr());
         rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor_Handle_BytecodeArray(
             tester,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             bytecode_array,
             MaybeHandle::<FeedbackMetadata>::new(),
             InterpreterTester_kFunctionName.p() as *const i8,
@@ -2731,11 +2676,11 @@ pub static InterpreterTest_InterpreterReceiverParameter_Test_test_info_: rt::Lat
 
 pub unsafe fn start_InterpreterTest_InterpreterReceiverParameter_Test_test_info_() {
     *InterpreterTest_InterpreterReceiverParameter_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4df6);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterReceiverParameter".as_ptr(),
@@ -2745,7 +2690,7 @@ pub unsafe fn start_InterpreterTest_InterpreterReceiverParameter_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2827,7 +2772,9 @@ impl InterpreterTest_InterpreterParameter0_Test {
         rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             2,
             0,
             std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -2840,16 +2787,12 @@ impl InterpreterTest_InterpreterParameter0_Test {
         ));
         let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor_Handle_BytecodeArray(
             tester,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             bytecode_array,
             MaybeHandle::<FeedbackMetadata>::new(),
             InterpreterTester_kFunctionName.p() as *const i8,
@@ -2859,9 +2802,7 @@ impl InterpreterTest_InterpreterParameter0_Test {
         InterpreterTester::GetCallable_Handle_Object(&raw mut callable, tester);
         // Check for heap objects.
         let true_value = Handle::<Object>::new_T_172::<True>(FactoryBase::<Factory>::internal_true_value_175bd(
-            Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )) as *mut FactoryBase<Factory>,
+            Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate)) as *mut FactoryBase<Factory>,
         ));
         let mut return_val = DirectHandle::<Object>::internal_new_T_674_f08ef(
             InterpreterCallableUndefinedReceiver_Handle_Object::call(&raw mut callable, true_value).ToHandleChecked(),
@@ -2877,9 +2818,7 @@ impl InterpreterTest_InterpreterParameter0_Test {
                 &raw mut callable,
                 Handle::<Object>::new_T_172::<Smi>(Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(
                     Smi::FromInt(3),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 )),
             )
             .ToHandleChecked(),
@@ -2896,11 +2835,11 @@ pub static InterpreterTest_InterpreterParameter0_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_InterpreterTest_InterpreterParameter0_Test_test_info_() {
     *InterpreterTest_InterpreterParameter0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_96ed);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterParameter0".as_ptr(),
@@ -2910,7 +2849,7 @@ pub unsafe fn start_InterpreterTest_InterpreterParameter0_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2992,19 +2931,19 @@ impl InterpreterTest_InterpreterParameter8_Test {
         rt::local!(ast_factory, AstValueFactory);
         AstValueFactory::ctor(
             ast_factory,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-            Isolate::ast_string_constants(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
-            HashSeed::new_Isolate_ptr(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
+            Isolate::ast_string_constants(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
+            HashSeed::new_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
         );
         let _ast_factory = rt::guard(ast_factory);
         rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             8,
             0,
             std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -3050,24 +2989,15 @@ impl InterpreterTest_InterpreterParameter8_Test {
             BytecodeArrayBuilder::Parameter(builder, 6),
             kFeedbackIsEmbedded,
         ));
-        AstValueFactory::Internalize_Isolate(
-            ast_factory,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        AstValueFactory::Internalize_Isolate(ast_factory, TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor_Handle_BytecodeArray(
             tester,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             bytecode_array,
             MaybeHandle::<FeedbackMetadata>::new(),
             InterpreterTester_kFunctionName.p() as *const i8,
@@ -3077,51 +3007,35 @@ impl InterpreterTest_InterpreterParameter8_Test {
         InterpreterTester::GetCallableWithReceiver_Handle_Object_39da(&raw mut callable, tester);
         let arg1 = DirectHandle::<Smi>::new_Tagged_Smi_Isolate_ptr(
             Smi::FromInt(1),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         let arg2 = Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(
             Smi::FromInt(2),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         let arg3 = Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(
             Smi::FromInt(3),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         let arg4 = Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(
             Smi::FromInt(4),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         let arg5 = Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(
             Smi::FromInt(5),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         let arg6 = Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(
             Smi::FromInt(6),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         let arg7 = Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(
             Smi::FromInt(7),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         let arg8 = Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(
             Smi::FromInt(8),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         // Check for Smis.
         let return_val = DirectHandle::<Object>::internal_new_T_674_f08ef(
@@ -3150,11 +3064,11 @@ pub static InterpreterTest_InterpreterParameter8_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_InterpreterTest_InterpreterParameter8_Test_test_info_() {
     *InterpreterTest_InterpreterParameter8_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a615);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterParameter8".as_ptr(),
@@ -3164,7 +3078,7 @@ pub unsafe fn start_InterpreterTest_InterpreterParameter8_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3247,13 +3161,11 @@ impl InterpreterTest_InterpreterBinaryOpTypeFeedback_Test {
         rt::local!(ast_factory, AstValueFactory);
         AstValueFactory::ctor(
             ast_factory,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-            Isolate::ast_string_constants(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
-            HashSeed::new_Isolate_ptr(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
+            Isolate::ast_string_constants(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
+            HashSeed::new_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
         );
         let _ast_factory = rt::guard(ast_factory);
         // ADD
@@ -3268,9 +3180,7 @@ impl InterpreterTest_InterpreterBinaryOpTypeFeedback_Test {
                 arg2: LiteralForTest::new_i32(3),
                 result: Handle::<Object>::new_T_172::<Smi>(Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(
                     Smi::FromInt(5),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 )),
                 feedback: BinaryOperationFeedback::kSignedSmall as i32,
             },
@@ -3279,9 +3189,8 @@ impl InterpreterTest_InterpreterBinaryOpTypeFeedback_Test {
                 arg1: LiteralForTest::new_i32(Smi::kMaxValue),
                 arg2: LiteralForTest::new_i32(1),
                 result: Handle::<Object>::new_T_172::<HeapNumber>(FactoryBase::<Factory>::NewHeapNumber::<0>(
-                    Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    )) as *mut FactoryBase<Factory>,
+                    Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                        as *mut FactoryBase<Factory>,
                     Smi::kMaxValue as f64 + 1.0,
                 )),
                 feedback: if (*v8_flags.p()).additive_safe_int_feedback.to_bool() {
@@ -3295,9 +3204,8 @@ impl InterpreterTest_InterpreterBinaryOpTypeFeedback_Test {
                 arg1: LiteralForTest::new(3.1415),
                 arg2: LiteralForTest::new_i32(3),
                 result: Handle::<Object>::new_T_172::<HeapNumber>(FactoryBase::<Factory>::NewHeapNumber::<0>(
-                    Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    )) as *mut FactoryBase<Factory>,
+                    Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                        as *mut FactoryBase<Factory>,
                     3.1415 + 3.0,
                 )),
                 feedback: BinaryOperationFeedback::kNumber as i32,
@@ -3307,9 +3215,8 @@ impl InterpreterTest_InterpreterBinaryOpTypeFeedback_Test {
                 arg1: LiteralForTest::new(3.1415),
                 arg2: LiteralForTest::new(1.4142),
                 result: Handle::<Object>::new_T_172::<HeapNumber>(FactoryBase::<Factory>::NewHeapNumber::<0>(
-                    Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    )) as *mut FactoryBase<Factory>,
+                    Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                        as *mut FactoryBase<Factory>,
                     3.1415 + 1.4142,
                 )),
                 feedback: BinaryOperationFeedback::kNumber as i32,
@@ -3326,9 +3233,8 @@ impl InterpreterTest_InterpreterBinaryOpTypeFeedback_Test {
                 )),
                 result: Handle::<Object>::new_T_172::<String_>(
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                        Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        )) as *mut FactoryBase<Factory>,
+                        Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                            as *mut FactoryBase<Factory>,
                         c"foobar".as_ptr(),
                         allocation_type::kYoung,
                     ),
@@ -3344,9 +3250,8 @@ impl InterpreterTest_InterpreterBinaryOpTypeFeedback_Test {
                 )),
                 result: Handle::<Object>::new_T_172::<String_>(
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                        Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        )) as *mut FactoryBase<Factory>,
+                        Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                            as *mut FactoryBase<Factory>,
                         c"22".as_ptr(),
                         allocation_type::kYoung,
                     ),
@@ -3359,9 +3264,7 @@ impl InterpreterTest_InterpreterBinaryOpTypeFeedback_Test {
                 arg2: LiteralForTest::new_i32(3),
                 result: Handle::<Object>::new_T_172::<Smi>(Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(
                     Smi::FromInt(-1),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 )),
                 feedback: BinaryOperationFeedback::kSignedSmall as i32,
             },
@@ -3370,9 +3273,8 @@ impl InterpreterTest_InterpreterBinaryOpTypeFeedback_Test {
                 arg1: LiteralForTest::new_i32(Smi::kMinValue),
                 arg2: LiteralForTest::new_i32(1),
                 result: Handle::<Object>::new_T_172::<HeapNumber>(FactoryBase::<Factory>::NewHeapNumber::<0>(
-                    Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    )) as *mut FactoryBase<Factory>,
+                    Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                        as *mut FactoryBase<Factory>,
                     Smi::kMinValue as f64 - 1.0,
                 )),
                 feedback: BinaryOperationFeedback::kNumber as i32,
@@ -3382,9 +3284,8 @@ impl InterpreterTest_InterpreterBinaryOpTypeFeedback_Test {
                 arg1: LiteralForTest::new(3.1415),
                 arg2: LiteralForTest::new_i32(3),
                 result: Handle::<Object>::new_T_172::<HeapNumber>(FactoryBase::<Factory>::NewHeapNumber::<0>(
-                    Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    )) as *mut FactoryBase<Factory>,
+                    Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                        as *mut FactoryBase<Factory>,
                     3.1415 - 3.0,
                 )),
                 feedback: BinaryOperationFeedback::kNumber as i32,
@@ -3394,9 +3295,8 @@ impl InterpreterTest_InterpreterBinaryOpTypeFeedback_Test {
                 arg1: LiteralForTest::new(3.1415),
                 arg2: LiteralForTest::new(1.4142),
                 result: Handle::<Object>::new_T_172::<HeapNumber>(FactoryBase::<Factory>::NewHeapNumber::<0>(
-                    Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    )) as *mut FactoryBase<Factory>,
+                    Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                        as *mut FactoryBase<Factory>,
                     3.1415 - 1.4142,
                 )),
                 feedback: BinaryOperationFeedback::kNumber as i32,
@@ -3410,9 +3310,7 @@ impl InterpreterTest_InterpreterBinaryOpTypeFeedback_Test {
                 )),
                 result: Handle::<Object>::new_T_172::<Smi>(Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(
                     Smi::FromInt(1),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 )),
                 feedback: BinaryOperationFeedback::kAny as i32,
             },
@@ -3422,9 +3320,7 @@ impl InterpreterTest_InterpreterBinaryOpTypeFeedback_Test {
                 arg2: LiteralForTest::new_i32(3),
                 result: Handle::<Object>::new_T_172::<Smi>(Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(
                     Smi::FromInt(6),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 )),
                 feedback: BinaryOperationFeedback::kSignedSmall as i32,
             },
@@ -3433,9 +3329,8 @@ impl InterpreterTest_InterpreterBinaryOpTypeFeedback_Test {
                 arg1: LiteralForTest::new_i32(Smi::kMinValue),
                 arg2: LiteralForTest::new_i32(2),
                 result: Handle::<Object>::new_T_172::<HeapNumber>(FactoryBase::<Factory>::NewHeapNumber::<0>(
-                    Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    )) as *mut FactoryBase<Factory>,
+                    Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                        as *mut FactoryBase<Factory>,
                     Smi::kMinValue as f64 * 2.0,
                 )),
                 feedback: BinaryOperationFeedback::kNumber as i32,
@@ -3445,9 +3340,8 @@ impl InterpreterTest_InterpreterBinaryOpTypeFeedback_Test {
                 arg1: LiteralForTest::new(3.1415),
                 arg2: LiteralForTest::new_i32(3),
                 result: Handle::<Object>::new_T_172::<HeapNumber>(FactoryBase::<Factory>::NewHeapNumber::<0>(
-                    Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    )) as *mut FactoryBase<Factory>,
+                    Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                        as *mut FactoryBase<Factory>,
                     3.0 * 3.1415,
                 )),
                 feedback: BinaryOperationFeedback::kNumber as i32,
@@ -3457,9 +3351,8 @@ impl InterpreterTest_InterpreterBinaryOpTypeFeedback_Test {
                 arg1: LiteralForTest::new(3.1415),
                 arg2: LiteralForTest::new(1.4142),
                 result: Handle::<Object>::new_T_172::<HeapNumber>(FactoryBase::<Factory>::NewHeapNumber::<0>(
-                    Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    )) as *mut FactoryBase<Factory>,
+                    Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                        as *mut FactoryBase<Factory>,
                     3.1415 * 1.4142,
                 )),
                 feedback: BinaryOperationFeedback::kNumber as i32,
@@ -3473,9 +3366,7 @@ impl InterpreterTest_InterpreterBinaryOpTypeFeedback_Test {
                 )),
                 result: Handle::<Object>::new_T_172::<Smi>(Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(
                     Smi::FromInt(2),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 )),
                 feedback: BinaryOperationFeedback::kAny as i32,
             },
@@ -3485,9 +3376,7 @@ impl InterpreterTest_InterpreterBinaryOpTypeFeedback_Test {
                 arg2: LiteralForTest::new_i32(3),
                 result: Handle::<Object>::new_T_172::<Smi>(Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(
                     Smi::FromInt(2),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 )),
                 feedback: BinaryOperationFeedback::kSignedSmall as i32,
             },
@@ -3496,9 +3385,8 @@ impl InterpreterTest_InterpreterBinaryOpTypeFeedback_Test {
                 arg1: LiteralForTest::new_i32(3),
                 arg2: LiteralForTest::new_i32(2),
                 result: Handle::<Object>::new_T_172::<HeapNumber>(FactoryBase::<Factory>::NewHeapNumber::<0>(
-                    Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    )) as *mut FactoryBase<Factory>,
+                    Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                        as *mut FactoryBase<Factory>,
                     3.0 / 2.0,
                 )),
                 feedback: BinaryOperationFeedback::kSignedSmallInputs as i32,
@@ -3508,9 +3396,8 @@ impl InterpreterTest_InterpreterBinaryOpTypeFeedback_Test {
                 arg1: LiteralForTest::new(3.1415),
                 arg2: LiteralForTest::new_i32(3),
                 result: Handle::<Object>::new_T_172::<HeapNumber>(FactoryBase::<Factory>::NewHeapNumber::<0>(
-                    Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    )) as *mut FactoryBase<Factory>,
+                    Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                        as *mut FactoryBase<Factory>,
                     3.1415 / 3.0,
                 )),
                 feedback: BinaryOperationFeedback::kNumber as i32,
@@ -3520,9 +3407,8 @@ impl InterpreterTest_InterpreterBinaryOpTypeFeedback_Test {
                 arg1: LiteralForTest::new(3.1415),
                 arg2: LiteralForTest::new(-f64::INFINITY),
                 result: Handle::<Object>::new_T_172::<HeapNumber>(FactoryBase::<Factory>::NewHeapNumber::<0>(
-                    Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    )) as *mut FactoryBase<Factory>,
+                    Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                        as *mut FactoryBase<Factory>,
                     -0.0,
                 )),
                 feedback: BinaryOperationFeedback::kNumber as i32,
@@ -3536,9 +3422,7 @@ impl InterpreterTest_InterpreterBinaryOpTypeFeedback_Test {
                 )),
                 result: Handle::<Object>::new_T_172::<Smi>(Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(
                     Smi::FromInt(2),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 )),
                 feedback: BinaryOperationFeedback::kAny as i32,
             },
@@ -3548,9 +3432,7 @@ impl InterpreterTest_InterpreterBinaryOpTypeFeedback_Test {
                 arg2: LiteralForTest::new_i32(3),
                 result: Handle::<Object>::new_T_172::<Smi>(Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(
                     Smi::FromInt(2),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 )),
                 feedback: BinaryOperationFeedback::kSignedSmall as i32,
             },
@@ -3559,9 +3441,8 @@ impl InterpreterTest_InterpreterBinaryOpTypeFeedback_Test {
                 arg1: LiteralForTest::new_i32(-4),
                 arg2: LiteralForTest::new_i32(2),
                 result: Handle::<Object>::new_T_172::<HeapNumber>(FactoryBase::<Factory>::NewHeapNumber::<0>(
-                    Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    )) as *mut FactoryBase<Factory>,
+                    Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                        as *mut FactoryBase<Factory>,
                     -0.0,
                 )),
                 feedback: BinaryOperationFeedback::kNumber as i32,
@@ -3571,9 +3452,8 @@ impl InterpreterTest_InterpreterBinaryOpTypeFeedback_Test {
                 arg1: LiteralForTest::new(3.1415),
                 arg2: LiteralForTest::new_i32(3),
                 result: Handle::<Object>::new_T_172::<HeapNumber>(FactoryBase::<Factory>::NewHeapNumber::<0>(
-                    Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    )) as *mut FactoryBase<Factory>,
+                    Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                        as *mut FactoryBase<Factory>,
                     rt::math::fmod(3.1415f64, 3.0f64),
                 )),
                 feedback: BinaryOperationFeedback::kNumber as i32,
@@ -3583,9 +3463,8 @@ impl InterpreterTest_InterpreterBinaryOpTypeFeedback_Test {
                 arg1: LiteralForTest::new(-3.1415),
                 arg2: LiteralForTest::new(-1.4142),
                 result: Handle::<Object>::new_T_172::<HeapNumber>(FactoryBase::<Factory>::NewHeapNumber::<0>(
-                    Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    )) as *mut FactoryBase<Factory>,
+                    Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                        as *mut FactoryBase<Factory>,
                     rt::math::fmod(-3.1415f64, -1.4142f64),
                 )),
                 feedback: BinaryOperationFeedback::kNumber as i32,
@@ -3599,24 +3478,19 @@ impl InterpreterTest_InterpreterBinaryOpTypeFeedback_Test {
                 )),
                 result: Handle::<Object>::new_T_172::<Smi>(Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(
                     Smi::FromInt(1),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 )),
                 feedback: BinaryOperationFeedback::kAny as i32,
             },
         ];
-        AstValueFactory::Internalize_Isolate(
-            ast_factory,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        AstValueFactory::Internalize_Isolate(ast_factory, TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         for test_case in rt::each_in(&raw const kTestCases) {
             rt::local!(builder, BytecodeArrayBuilder);
             BytecodeArrayBuilder::ctor(
                 builder,
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                ),
                 1,
                 1,
                 std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -3636,16 +3510,12 @@ impl InterpreterTest_InterpreterBinaryOpTypeFeedback_Test {
             ));
             let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
                 builder,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             );
             rt::local!(tester, InterpreterTester);
             InterpreterTester::ctor_Handle_BytecodeArray(
                 tester,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 bytecode_array,
                 MaybeHandle::<FeedbackMetadata>::new(),
                 InterpreterTester_kFunctionName.p() as *const i8,
@@ -3666,9 +3536,7 @@ impl InterpreterTest_InterpreterBinaryOpTypeFeedback_Test {
             rt::check!(_cmp, V8_Fatal, c"test_case.feedback == embedded_feedback");
             rt::check!(
                 Maybe::<bool>::v8_ToChecked_const_dd023(&Object::Equals(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     DirectHandle::<Object>::internal_new_T_674_f08ef((*test_case).result),
                     return_val
                 )),
@@ -3684,11 +3552,11 @@ pub static InterpreterTest_InterpreterBinaryOpTypeFeedback_Test_test_info_: rt::
 
 pub unsafe fn start_InterpreterTest_InterpreterBinaryOpTypeFeedback_Test_test_info_() {
     *InterpreterTest_InterpreterBinaryOpTypeFeedback_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_411c);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterBinaryOpTypeFeedback".as_ptr(),
@@ -3698,7 +3566,7 @@ pub unsafe fn start_InterpreterTest_InterpreterBinaryOpTypeFeedback_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3792,13 +3660,11 @@ impl InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test {
         rt::local!(ast_factory, AstValueFactory);
         AstValueFactory::ctor(
             ast_factory,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-            Isolate::ast_string_constants(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
-            HashSeed::new_Isolate_ptr(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
+            Isolate::ast_string_constants(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
+            HashSeed::new_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
         );
         let _ast_factory = rt::guard(ast_factory);
         // ADD
@@ -3814,9 +3680,7 @@ impl InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test {
                 arg2: 42,
                 result: Handle::<Object>::new_T_172::<Smi>(Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(
                     Smi::FromInt(44),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 )),
                 feedback: BinaryOperationFeedback::kSignedSmall as i32,
             },
@@ -3825,9 +3689,8 @@ impl InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test {
                 arg1: LiteralForTest::new_i32(2),
                 arg2: Smi::kMaxValue,
                 result: Handle::<Object>::new_T_172::<HeapNumber>(FactoryBase::<Factory>::NewHeapNumber::<0>(
-                    Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    )) as *mut FactoryBase<Factory>,
+                    Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                        as *mut FactoryBase<Factory>,
                     Smi::kMaxValue as f64 + 2.0,
                 )),
                 feedback: if (*v8_flags.p()).additive_safe_int_feedback.to_bool() {
@@ -3841,9 +3704,8 @@ impl InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test {
                 arg1: LiteralForTest::new(3.1415),
                 arg2: 2,
                 result: Handle::<Object>::new_T_172::<HeapNumber>(FactoryBase::<Factory>::NewHeapNumber::<0>(
-                    Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    )) as *mut FactoryBase<Factory>,
+                    Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                        as *mut FactoryBase<Factory>,
                     3.1415 + 2.0,
                 )),
                 feedback: BinaryOperationFeedback::kNumber as i32,
@@ -3857,9 +3719,8 @@ impl InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test {
                 arg2: 2,
                 result: Handle::<Object>::new_T_172::<String_>(
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                        Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        )) as *mut FactoryBase<Factory>,
+                        Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                            as *mut FactoryBase<Factory>,
                         c"22".as_ptr(),
                         allocation_type::kYoung,
                     ),
@@ -3872,9 +3733,7 @@ impl InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test {
                 arg2: 42,
                 result: Handle::<Object>::new_T_172::<Smi>(Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(
                     Smi::FromInt(-40),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 )),
                 feedback: BinaryOperationFeedback::kSignedSmall as i32,
             },
@@ -3883,9 +3742,8 @@ impl InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test {
                 arg1: LiteralForTest::new_i32(Smi::kMinValue),
                 arg2: 1,
                 result: Handle::<Object>::new_T_172::<HeapNumber>(FactoryBase::<Factory>::NewHeapNumber::<0>(
-                    Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    )) as *mut FactoryBase<Factory>,
+                    Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                        as *mut FactoryBase<Factory>,
                     Smi::kMinValue as f64 - 1.0,
                 )),
                 feedback: BinaryOperationFeedback::kNumber as i32,
@@ -3895,9 +3753,8 @@ impl InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test {
                 arg1: LiteralForTest::new(3.1415),
                 arg2: 2,
                 result: Handle::<Object>::new_T_172::<HeapNumber>(FactoryBase::<Factory>::NewHeapNumber::<0>(
-                    Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    )) as *mut FactoryBase<Factory>,
+                    Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                        as *mut FactoryBase<Factory>,
                     3.1415 - 2.0,
                 )),
                 feedback: BinaryOperationFeedback::kNumber as i32,
@@ -3911,9 +3768,7 @@ impl InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test {
                 arg2: 2,
                 result: Handle::<Object>::new_T_172::<Smi>(Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(
                     Smi::zero(),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 )),
                 feedback: BinaryOperationFeedback::kAny as i32,
             },
@@ -3923,9 +3778,7 @@ impl InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test {
                 arg2: 1,
                 result: Handle::<Object>::new_T_172::<Smi>(Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(
                     Smi::FromInt(5),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 )),
                 feedback: BinaryOperationFeedback::kSignedSmall as i32,
             },
@@ -3935,9 +3788,7 @@ impl InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test {
                 arg2: 8,
                 result: Handle::<Object>::new_T_172::<Smi>(Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(
                     Smi::FromInt(11),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 )),
                 feedback: BinaryOperationFeedback::kNumber as i32,
             },
@@ -3950,9 +3801,7 @@ impl InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test {
                 arg2: 1,
                 result: Handle::<Object>::new_T_172::<Smi>(Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(
                     Smi::FromInt(3),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 )),
                 feedback: BinaryOperationFeedback::kAny as i32,
             },
@@ -3962,9 +3811,7 @@ impl InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test {
                 arg2: 1,
                 result: Handle::<Object>::new_T_172::<Smi>(Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(
                     Smi::FromInt(1),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 )),
                 feedback: BinaryOperationFeedback::kSignedSmall as i32,
             },
@@ -3974,9 +3821,7 @@ impl InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test {
                 arg2: 2,
                 result: Handle::<Object>::new_T_172::<Smi>(Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(
                     Smi::FromInt(2),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 )),
                 feedback: BinaryOperationFeedback::kNumber as i32,
             },
@@ -3989,9 +3834,7 @@ impl InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test {
                 arg2: 1,
                 result: Handle::<Object>::new_T_172::<Smi>(Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(
                     Smi::zero(),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 )),
                 feedback: BinaryOperationFeedback::kAny as i32,
             },
@@ -4001,9 +3844,7 @@ impl InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test {
                 arg2: 1,
                 result: Handle::<Object>::new_T_172::<Smi>(Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(
                     Smi::FromInt(6),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 )),
                 feedback: BinaryOperationFeedback::kSignedSmall as i32,
             },
@@ -4013,9 +3854,7 @@ impl InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test {
                 arg2: 2,
                 result: Handle::<Object>::new_T_172::<Smi>(Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(
                     Smi::FromInt(12),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 )),
                 feedback: BinaryOperationFeedback::kNumber as i32,
             },
@@ -4028,9 +3867,7 @@ impl InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test {
                 arg2: 1,
                 result: Handle::<Object>::new_T_172::<Smi>(Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(
                     Smi::FromInt(4),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 )),
                 feedback: BinaryOperationFeedback::kAny as i32,
             },
@@ -4040,9 +3877,7 @@ impl InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test {
                 arg2: 1,
                 result: Handle::<Object>::new_T_172::<Smi>(Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(
                     Smi::FromInt(1),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 )),
                 feedback: BinaryOperationFeedback::kSignedSmall as i32,
             },
@@ -4052,9 +3887,7 @@ impl InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test {
                 arg2: 2,
                 result: Handle::<Object>::new_T_172::<Smi>(Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(
                     Smi::zero(),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 )),
                 feedback: BinaryOperationFeedback::kNumber as i32,
             },
@@ -4067,24 +3900,19 @@ impl InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test {
                 arg2: 1,
                 result: Handle::<Object>::new_T_172::<Smi>(Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(
                     Smi::FromInt(1),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 )),
                 feedback: BinaryOperationFeedback::kAny as i32,
             },
         ];
-        AstValueFactory::Internalize_Isolate(
-            ast_factory,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        AstValueFactory::Internalize_Isolate(ast_factory, TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         for test_case in rt::each_in(&raw const kTestCases) {
             rt::local!(builder, BytecodeArrayBuilder);
             BytecodeArrayBuilder::ctor(
                 builder,
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                ),
                 1,
                 1,
                 std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -4106,16 +3934,12 @@ impl InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test {
             ));
             let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
                 builder,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             );
             rt::local!(tester, InterpreterTester);
             InterpreterTester::ctor_Handle_BytecodeArray(
                 tester,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 bytecode_array,
                 MaybeHandle::<FeedbackMetadata>::new(),
                 InterpreterTester_kFunctionName.p() as *const i8,
@@ -4136,9 +3960,7 @@ impl InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test {
             rt::check!(_cmp, V8_Fatal, c"test_case.feedback == embedded_feedback");
             rt::check!(
                 Maybe::<bool>::v8_ToChecked_const_dd023(&Object::Equals(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     DirectHandle::<Object>::internal_new_T_674_f08ef((*test_case).result),
                     return_val
                 )),
@@ -4154,11 +3976,11 @@ pub static InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test_test_info_: r
 
 pub unsafe fn start_InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test_test_info_() {
     *InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_312a);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterBinaryOpSmiTypeFeedback".as_ptr(),
@@ -4168,7 +3990,7 @@ pub unsafe fn start_InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4260,39 +4082,27 @@ impl InterpreterTest_InterpreterUnaryOpFeedback_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let smi_one = Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(
             Smi::FromInt(1),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         let smi_max = Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(
             Smi::FromInt(Smi::kMaxValue),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         let smi_min = Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(
             Smi::FromInt(Smi::kMinValue),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         let number = FactoryBase::<Factory>::NewHeapNumber::<0>(
-            Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )) as *mut FactoryBase<Factory>,
+            Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate)) as *mut FactoryBase<Factory>,
             2.1,
         );
         let bigint = BigInt::FromNumber(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             DirectHandle::<Object>::internal_new_T_674_84c5b::<Smi>(smi_max),
         )
         .ToHandleChecked();
         let str_ = FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-            Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )) as *mut FactoryBase<Factory>,
+            Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate)) as *mut FactoryBase<Factory>,
             c"42".as_ptr(),
             allocation_type::kYoung,
         );
@@ -4327,7 +4137,9 @@ impl InterpreterTest_InterpreterUnaryOpFeedback_Test {
             rt::local!(builder, BytecodeArrayBuilder);
             BytecodeArrayBuilder::ctor(
                 builder,
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                ),
                 6,
                 0,
                 std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -4372,9 +4184,7 @@ impl InterpreterTest_InterpreterUnaryOpFeedback_Test {
             ));
             let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
                 builder,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             );
             // Walk the built bytecode array to recover the exact unary-op offsets;
             // the register optimizer may defer Ldar emissions so
@@ -4403,9 +4213,7 @@ impl InterpreterTest_InterpreterUnaryOpFeedback_Test {
             rt::local!(tester, InterpreterTester);
             InterpreterTester::ctor_Handle_BytecodeArray(
                 tester,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 bytecode_array,
                 MaybeHandle::<FeedbackMetadata>::new(),
                 InterpreterTester_kFunctionName.p() as *const i8,
@@ -4470,11 +4278,11 @@ pub static InterpreterTest_InterpreterUnaryOpFeedback_Test_test_info_: rt::Late<
 
 pub unsafe fn start_InterpreterTest_InterpreterUnaryOpFeedback_Test_test_info_() {
     *InterpreterTest_InterpreterUnaryOpFeedback_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_34e3);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterUnaryOpFeedback".as_ptr(),
@@ -4484,7 +4292,7 @@ pub unsafe fn start_InterpreterTest_InterpreterUnaryOpFeedback_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4581,7 +4389,9 @@ impl InterpreterTest_InterpreterBitwiseTypeFeedback_Test {
             rt::local!(builder, BytecodeArrayBuilder);
             BytecodeArrayBuilder::ctor(
                 builder,
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                ),
                 5,
                 0,
                 std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -4609,9 +4419,7 @@ impl InterpreterTest_InterpreterBitwiseTypeFeedback_Test {
             ));
             let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
                 builder,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             );
             // Walk the built bytecode array to recover the exact binop offsets; the
             // register optimizer may defer Ldar emissions so `current_bytecode_size()`
@@ -4639,9 +4447,7 @@ impl InterpreterTest_InterpreterBitwiseTypeFeedback_Test {
             rt::local!(tester, InterpreterTester);
             InterpreterTester::ctor_Handle_BytecodeArray(
                 tester,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 bytecode_array,
                 MaybeHandle::<FeedbackMetadata>::new(),
                 InterpreterTester_kFunctionName.p() as *const i8,
@@ -4651,26 +4457,20 @@ impl InterpreterTest_InterpreterBitwiseTypeFeedback_Test {
             InterpreterTester::GetCallable_Handle_Object_f317(&raw mut callable, tester);
             let arg1 = Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(
                 Smi::FromInt(2),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             );
             let arg2 = Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(
                 Smi::FromInt(2),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             );
             let arg3 = FactoryBase::<Factory>::NewHeapNumber::<0>(
-                Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )) as *mut FactoryBase<Factory>,
+                Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                    as *mut FactoryBase<Factory>,
                 2.2,
             );
             let arg4 = FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )) as *mut FactoryBase<Factory>,
+                Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                    as *mut FactoryBase<Factory>,
                 c"2".as_ptr(),
                 allocation_type::kYoung,
             );
@@ -4705,11 +4505,11 @@ pub static InterpreterTest_InterpreterBitwiseTypeFeedback_Test_test_info_: rt::L
 
 pub unsafe fn start_InterpreterTest_InterpreterBitwiseTypeFeedback_Test_test_info_() {
     *InterpreterTest_InterpreterBitwiseTypeFeedback_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_accf);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterBitwiseTypeFeedback".as_ptr(),
@@ -4719,7 +4519,7 @@ pub unsafe fn start_InterpreterTest_InterpreterBitwiseTypeFeedback_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4806,7 +4606,9 @@ impl InterpreterTest_InterpreterParameter1Assign_Test {
         rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             1,
             0,
             std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -4822,16 +4624,12 @@ impl InterpreterTest_InterpreterParameter1Assign_Test {
         ));
         let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor_Handle_BytecodeArray(
             tester,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             bytecode_array,
             MaybeHandle::<FeedbackMetadata>::new(),
             InterpreterTester_kFunctionName.p() as *const i8,
@@ -4844,9 +4642,7 @@ impl InterpreterTest_InterpreterParameter1Assign_Test {
                 &raw mut callable,
                 DirectHandle::<Object>::new_T_669::<Smi>(DirectHandle::<Smi>::new_Tagged_Smi_Isolate_ptr(
                     Smi::FromInt(3),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 )),
             )
             .ToHandleChecked(),
@@ -4863,11 +4659,11 @@ pub static InterpreterTest_InterpreterParameter1Assign_Test_test_info_: rt::Late
 
 pub unsafe fn start_InterpreterTest_InterpreterParameter1Assign_Test_test_info_() {
     *InterpreterTest_InterpreterParameter1Assign_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b379);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterParameter1Assign".as_ptr(),
@@ -4877,7 +4673,7 @@ pub unsafe fn start_InterpreterTest_InterpreterParameter1Assign_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4957,10 +4753,10 @@ impl InterpreterTest_InterpreterLoadGlobal_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // Test loading a global.
-        let mut source = rt::room!(string);
+        let mut source = rt::room!(basic_string<i8>);
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_3740(t_1.p(), c"var global = 321;\nfunction ".as_ptr(), {
                 InterpreterTester::function_name(t_2.p());
                 t_2.live()
@@ -4975,10 +4771,8 @@ impl InterpreterTest_InterpreterLoadGlobal_Test {
         rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor(
             tester,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            string::__Cr_c_str_const_e0295(&raw const source),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const source),
             InterpreterTester_kFunctionName.p() as *const i8,
         );
         let _tester = rt::guard(tester);
@@ -4999,11 +4793,11 @@ pub static InterpreterTest_InterpreterLoadGlobal_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_InterpreterTest_InterpreterLoadGlobal_Test_test_info_() {
     *InterpreterTest_InterpreterLoadGlobal_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cf0c);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterLoadGlobal".as_ptr(),
@@ -5013,7 +4807,7 @@ pub unsafe fn start_InterpreterTest_InterpreterLoadGlobal_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5092,14 +4886,12 @@ impl InterpreterTest_InterpreterStoreGlobal_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         // Test storing to a global.
-        let mut source = rt::room!(string);
+        let mut source = rt::room!(basic_string<i8>);
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_3740(t_1.p(), c"var global = 321;\nfunction ".as_ptr(), {
                 InterpreterTester::function_name(t_2.p());
                 t_2.live()
@@ -5114,10 +4906,8 @@ impl InterpreterTest_InterpreterStoreGlobal_Test {
         rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor(
             tester,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            string::__Cr_c_str_const_e0295(&raw const source),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const source),
             InterpreterTester_kFunctionName.p() as *const i8,
         );
         let _tester = rt::guard(tester);
@@ -5134,13 +4924,9 @@ impl InterpreterTest_InterpreterStoreGlobal_Test {
         ));
         let global_obj = DirectHandle::<Object>::internal_new_T_674_f08ef(
             Object::GetProperty_Isolate_ptr(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 DirectHandle::<JSAny>::internal_new_T_674_84c5b::<JSGlobalObject>(Isolate::global_object(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 )),
                 DirectHandle::<Name>::new_T_669::<String_>(name),
             )
@@ -5158,11 +4944,11 @@ pub static InterpreterTest_InterpreterStoreGlobal_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_InterpreterTest_InterpreterStoreGlobal_Test_test_info_() {
     *InterpreterTest_InterpreterStoreGlobal_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_14b7);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterStoreGlobal".as_ptr(),
@@ -5172,7 +4958,7 @@ pub unsafe fn start_InterpreterTest_InterpreterStoreGlobal_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5252,10 +5038,10 @@ impl InterpreterTest_InterpreterCallGlobal_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // Test calling a global function.
-        let mut source = rt::room!(string);
+        let mut source = rt::room!(basic_string<i8>);
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_3740(
                 t_1.p(),
                 c"function g_add(a, b) { return a + b; }\nfunction ".as_ptr(),
@@ -5274,10 +5060,8 @@ impl InterpreterTest_InterpreterCallGlobal_Test {
         rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor(
             tester,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            string::__Cr_c_str_const_e0295(&raw const source),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const source),
             InterpreterTester_kFunctionName.p() as *const i8,
         );
         let _tester = rt::guard(tester);
@@ -5298,11 +5082,11 @@ pub static InterpreterTest_InterpreterCallGlobal_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_InterpreterTest_InterpreterCallGlobal_Test_test_info_() {
     *InterpreterTest_InterpreterCallGlobal_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e446);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterCallGlobal".as_ptr(),
@@ -5312,7 +5096,7 @@ pub unsafe fn start_InterpreterTest_InterpreterCallGlobal_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5393,10 +5177,10 @@ impl InterpreterTest_InterpreterLoadUnallocated_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // Test loading an unallocated global.
-        let mut source = rt::room!(string);
+        let mut source = rt::room!(basic_string<i8>);
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_3740(t_1.p(), c"unallocated = 123;\nfunction ".as_ptr(), {
                 InterpreterTester::function_name(t_2.p());
                 t_2.live()
@@ -5411,10 +5195,8 @@ impl InterpreterTest_InterpreterLoadUnallocated_Test {
         rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor(
             tester,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            string::__Cr_c_str_const_e0295(&raw const source),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const source),
             InterpreterTester_kFunctionName.p() as *const i8,
         );
         let _tester = rt::guard(tester);
@@ -5435,11 +5217,11 @@ pub static InterpreterTest_InterpreterLoadUnallocated_Test_test_info_: rt::Late<
 
 pub unsafe fn start_InterpreterTest_InterpreterLoadUnallocated_Test_test_info_() {
     *InterpreterTest_InterpreterLoadUnallocated_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bf95);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterLoadUnallocated".as_ptr(),
@@ -5449,7 +5231,7 @@ pub unsafe fn start_InterpreterTest_InterpreterLoadUnallocated_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5529,14 +5311,12 @@ impl InterpreterTest_InterpreterStoreUnallocated_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         // Test storing to an unallocated global.
-        let mut source = rt::room!(string);
+        let mut source = rt::room!(basic_string<i8>);
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_3740(t_1.p(), c"unallocated = 321;\nfunction ".as_ptr(), {
                 InterpreterTester::function_name(t_2.p());
                 t_2.live()
@@ -5551,10 +5331,8 @@ impl InterpreterTest_InterpreterStoreUnallocated_Test {
         rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor(
             tester,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            string::__Cr_c_str_const_e0295(&raw const source),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const source),
             InterpreterTester_kFunctionName.p() as *const i8,
         );
         let _tester = rt::guard(tester);
@@ -5571,13 +5349,9 @@ impl InterpreterTest_InterpreterStoreUnallocated_Test {
         ));
         let global_obj = DirectHandle::<Object>::internal_new_T_674_f08ef(
             Object::GetProperty_Isolate_ptr(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 DirectHandle::<JSAny>::internal_new_T_674_84c5b::<JSGlobalObject>(Isolate::global_object(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 )),
                 DirectHandle::<Name>::new_T_669::<String_>(name),
             )
@@ -5595,11 +5369,11 @@ pub static InterpreterTest_InterpreterStoreUnallocated_Test_test_info_: rt::Late
 
 pub unsafe fn start_InterpreterTest_InterpreterStoreUnallocated_Test_test_info_() {
     *InterpreterTest_InterpreterStoreUnallocated_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b2c6);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterStoreUnallocated".as_ptr(),
@@ -5609,7 +5383,7 @@ pub unsafe fn start_InterpreterTest_InterpreterStoreUnallocated_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5692,29 +5466,30 @@ impl InterpreterTest_InterpreterLoadNamedProperty_Test {
         rt::local!(ast_factory, AstValueFactory);
         AstValueFactory::ctor(
             ast_factory,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-            Isolate::ast_string_constants(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
-            HashSeed::new_Isolate_ptr(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
+            Isolate::ast_string_constants(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
+            HashSeed::new_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
         );
         let _ast_factory = rt::guard(ast_factory);
         rt::local!(feedback_spec, FeedbackVectorSpec);
-        FeedbackVectorSpec::ctor(feedback_spec, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
-        let slot = FeedbackVectorSpec::AddLoadICSlot(feedback_spec);
-        let metadata = FeedbackMetadata::New_Isolate(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+        FeedbackVectorSpec::ctor(
             feedback_spec,
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
         );
+        let slot = FeedbackVectorSpec::AddLoadICSlot(feedback_spec);
+        let metadata =
+            FeedbackMetadata::New_Isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate), feedback_spec);
         let name = AstValueFactory::GetOneByteString(ast_factory, c"val".as_ptr());
         rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             1,
             0,
             feedback_spec,
@@ -5727,24 +5502,15 @@ impl InterpreterTest_InterpreterLoadNamedProperty_Test {
             name,
             GetIndex(slot),
         ));
-        AstValueFactory::Internalize_Isolate(
-            ast_factory,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        AstValueFactory::Internalize_Isolate(ast_factory, TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor_Handle_BytecodeArray(
             tester,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             bytecode_array,
             MaybeHandle::<FeedbackMetadata>::new_T_39::<FeedbackMetadata>(metadata),
             InterpreterTester_kFunctionName.p() as *const i8,
@@ -5829,11 +5595,11 @@ pub static InterpreterTest_InterpreterLoadNamedProperty_Test_test_info_: rt::Lat
 
 pub unsafe fn start_InterpreterTest_InterpreterLoadNamedProperty_Test_test_info_() {
     *InterpreterTest_InterpreterLoadNamedProperty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6363);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterLoadNamedProperty".as_ptr(),
@@ -5843,7 +5609,7 @@ pub unsafe fn start_InterpreterTest_InterpreterLoadNamedProperty_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5926,29 +5692,30 @@ impl InterpreterTest_InterpreterLoadKeyedProperty_Test {
         rt::local!(ast_factory, AstValueFactory);
         AstValueFactory::ctor(
             ast_factory,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-            Isolate::ast_string_constants(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
-            HashSeed::new_Isolate_ptr(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
+            Isolate::ast_string_constants(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
+            HashSeed::new_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
         );
         let _ast_factory = rt::guard(ast_factory);
         rt::local!(feedback_spec, FeedbackVectorSpec);
-        FeedbackVectorSpec::ctor(feedback_spec, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
-        let slot = FeedbackVectorSpec::AddKeyedLoadICSlot(feedback_spec);
-        let metadata = FeedbackMetadata::New_Isolate(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+        FeedbackVectorSpec::ctor(
             feedback_spec,
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
         );
+        let slot = FeedbackVectorSpec::AddKeyedLoadICSlot(feedback_spec);
+        let metadata =
+            FeedbackMetadata::New_Isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate), feedback_spec);
         let key = AstValueFactory::GetOneByteString(ast_factory, c"key".as_ptr());
         rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             1,
             1,
             feedback_spec,
@@ -5960,24 +5727,15 @@ impl InterpreterTest_InterpreterLoadKeyedProperty_Test {
             BytecodeArrayBuilder::Receiver(builder),
             GetIndex(slot),
         ));
-        AstValueFactory::Internalize_Isolate(
-            ast_factory,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        AstValueFactory::Internalize_Isolate(ast_factory, TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor_Handle_BytecodeArray(
             tester,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             bytecode_array,
             MaybeHandle::<FeedbackMetadata>::new_T_39::<FeedbackMetadata>(metadata),
             InterpreterTester_kFunctionName.p() as *const i8,
@@ -6036,11 +5794,11 @@ pub static InterpreterTest_InterpreterLoadKeyedProperty_Test_test_info_: rt::Lat
 
 pub unsafe fn start_InterpreterTest_InterpreterLoadKeyedProperty_Test_test_info_() {
     *InterpreterTest_InterpreterLoadKeyedProperty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bc69);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterLoadKeyedProperty".as_ptr(),
@@ -6050,7 +5808,7 @@ pub unsafe fn start_InterpreterTest_InterpreterLoadKeyedProperty_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6133,29 +5891,30 @@ impl InterpreterTest_InterpreterSetNamedProperty_Test {
         rt::local!(ast_factory, AstValueFactory);
         AstValueFactory::ctor(
             ast_factory,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-            Isolate::ast_string_constants(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
-            HashSeed::new_Isolate_ptr(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
+            Isolate::ast_string_constants(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
+            HashSeed::new_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
         );
         let _ast_factory = rt::guard(ast_factory);
         rt::local!(feedback_spec, FeedbackVectorSpec);
-        FeedbackVectorSpec::ctor(feedback_spec, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
-        let slot = FeedbackVectorSpec::AddStoreICSlot(feedback_spec, language_mode::kStrict);
-        let metadata = FeedbackMetadata::New_Isolate(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+        FeedbackVectorSpec::ctor(
             feedback_spec,
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
         );
+        let slot = FeedbackVectorSpec::AddStoreICSlot(feedback_spec, language_mode::kStrict);
+        let metadata =
+            FeedbackMetadata::New_Isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate), feedback_spec);
         let name = AstValueFactory::GetOneByteString(ast_factory, c"val".as_ptr());
         rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             1,
             0,
             feedback_spec,
@@ -6169,24 +5928,15 @@ impl InterpreterTest_InterpreterSetNamedProperty_Test {
             GetIndex(slot),
             language_mode::kStrict,
         ));
-        AstValueFactory::Internalize_Isolate(
-            ast_factory,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        AstValueFactory::Internalize_Isolate(ast_factory, TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor_Handle_BytecodeArray(
             tester,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             bytecode_array,
             MaybeHandle::<FeedbackMetadata>::new_T_39::<FeedbackMetadata>(metadata),
             InterpreterTester_kFunctionName.p() as *const i8,
@@ -6202,9 +5952,7 @@ impl InterpreterTest_InterpreterSetNamedProperty_Test {
             .ToHandleChecked();
         rt::check!(
             Runtime::GetObjectProperty(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 object,
                 DirectHandle::<Object>::internal_new_T_674_84c5b::<InternalizedString>(AstRawString::string(name)),
                 DirectHandle::<JSAny>::new(),
@@ -6224,9 +5972,7 @@ impl InterpreterTest_InterpreterSetNamedProperty_Test {
             .ToHandleChecked();
         rt::check!(
             Runtime::GetObjectProperty(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 object,
                 DirectHandle::<Object>::internal_new_T_674_84c5b::<InternalizedString>(AstRawString::string(name)),
                 DirectHandle::<JSAny>::new(),
@@ -6249,9 +5995,7 @@ impl InterpreterTest_InterpreterSetNamedProperty_Test {
             .ToHandleChecked();
         rt::check!(
             Runtime::GetObjectProperty(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 object2,
                 DirectHandle::<Object>::internal_new_T_674_84c5b::<InternalizedString>(AstRawString::string(name)),
                 DirectHandle::<JSAny>::new(),
@@ -6284,9 +6028,7 @@ impl InterpreterTest_InterpreterSetNamedProperty_Test {
             .ToHandleChecked();
         rt::check!(
             Runtime::GetObjectProperty(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 object5,
                 DirectHandle::<Object>::internal_new_T_674_84c5b::<InternalizedString>(AstRawString::string(name)),
                 DirectHandle::<JSAny>::new(),
@@ -6308,11 +6050,11 @@ pub static InterpreterTest_InterpreterSetNamedProperty_Test_test_info_: rt::Late
 
 pub unsafe fn start_InterpreterTest_InterpreterSetNamedProperty_Test_test_info_() {
     *InterpreterTest_InterpreterSetNamedProperty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ba9e);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterSetNamedProperty".as_ptr(),
@@ -6322,7 +6064,7 @@ pub unsafe fn start_InterpreterTest_InterpreterSetNamedProperty_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6405,29 +6147,30 @@ impl InterpreterTest_InterpreterSetKeyedProperty_Test {
         rt::local!(ast_factory, AstValueFactory);
         AstValueFactory::ctor(
             ast_factory,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-            Isolate::ast_string_constants(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
-            HashSeed::new_Isolate_ptr(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
+            Isolate::ast_string_constants(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
+            HashSeed::new_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
         );
         let _ast_factory = rt::guard(ast_factory);
         rt::local!(feedback_spec, FeedbackVectorSpec);
-        FeedbackVectorSpec::ctor(feedback_spec, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
-        let slot = FeedbackVectorSpec::AddKeyedStoreICSlot(feedback_spec, language_mode::kSloppy);
-        let metadata = FeedbackMetadata::New_Isolate(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+        FeedbackVectorSpec::ctor(
             feedback_spec,
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
         );
+        let slot = FeedbackVectorSpec::AddKeyedStoreICSlot(feedback_spec, language_mode::kSloppy);
+        let metadata =
+            FeedbackMetadata::New_Isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate), feedback_spec);
         let name = AstValueFactory::GetOneByteString(ast_factory, c"val".as_ptr());
         rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             1,
             1,
             feedback_spec,
@@ -6447,24 +6190,15 @@ impl InterpreterTest_InterpreterSetKeyedProperty_Test {
             GetIndex(slot),
             language_mode::kSloppy,
         ));
-        AstValueFactory::Internalize_Isolate(
-            ast_factory,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        AstValueFactory::Internalize_Isolate(ast_factory, TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor_Handle_BytecodeArray(
             tester,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             bytecode_array,
             MaybeHandle::<FeedbackMetadata>::new_T_39::<FeedbackMetadata>(metadata),
             InterpreterTester_kFunctionName.p() as *const i8,
@@ -6480,9 +6214,7 @@ impl InterpreterTest_InterpreterSetKeyedProperty_Test {
             .ToHandleChecked();
         rt::check!(
             Runtime::GetObjectProperty(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 object,
                 DirectHandle::<Object>::internal_new_T_674_84c5b::<InternalizedString>(AstRawString::string(name)),
                 DirectHandle::<JSAny>::new(),
@@ -6502,9 +6234,7 @@ impl InterpreterTest_InterpreterSetKeyedProperty_Test {
             .ToHandleChecked();
         rt::check!(
             Runtime::GetObjectProperty(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 object,
                 DirectHandle::<Object>::internal_new_T_674_84c5b::<InternalizedString>(AstRawString::string(name)),
                 DirectHandle::<JSAny>::new(),
@@ -6527,9 +6257,7 @@ impl InterpreterTest_InterpreterSetKeyedProperty_Test {
             .ToHandleChecked();
         rt::check!(
             Runtime::GetObjectProperty(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 object2,
                 DirectHandle::<Object>::internal_new_T_674_84c5b::<InternalizedString>(AstRawString::string(name)),
                 DirectHandle::<JSAny>::new(),
@@ -6551,11 +6279,11 @@ pub static InterpreterTest_InterpreterSetKeyedProperty_Test_test_info_: rt::Late
 
 pub unsafe fn start_InterpreterTest_InterpreterSetKeyedProperty_Test_test_info_() {
     *InterpreterTest_InterpreterSetKeyedProperty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_81d9_881d9);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterSetKeyedProperty".as_ptr(),
@@ -6565,7 +6293,7 @@ pub unsafe fn start_InterpreterTest_InterpreterSetKeyedProperty_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6644,19 +6372,18 @@ impl InterpreterTest_InterpreterCall_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         rt::local!(feedback_spec, FeedbackVectorSpec);
-        FeedbackVectorSpec::ctor(feedback_spec, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
+        FeedbackVectorSpec::ctor(
+            feedback_spec,
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
+        );
         let slot = FeedbackVectorSpec::AddLoadICSlot(feedback_spec);
         let call_slot = FeedbackVectorSpec::AddCallICSlot(feedback_spec);
-        let metadata = FeedbackMetadata::New_Isolate(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            feedback_spec,
-        );
+        let metadata =
+            FeedbackMetadata::New_Isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate), feedback_spec);
         let slot_index = GetIndex(slot);
         let call_slot_index = GetIndex(call_slot);
         // Check with no args.
@@ -6664,20 +6391,20 @@ impl InterpreterTest_InterpreterCall_Test {
             rt::local!(ast_factory, AstValueFactory);
             AstValueFactory::ctor(
                 ast_factory,
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-                Isolate::ast_string_constants(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )),
-                HashSeed::new_Isolate_ptr(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                ),
+                Isolate::ast_string_constants(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
+                HashSeed::new_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             );
             let _ast_factory = rt::guard(ast_factory);
             let name = AstValueFactory::GetOneByteString(ast_factory, c"func".as_ptr());
             rt::local!(builder, BytecodeArrayBuilder);
             BytecodeArrayBuilder::ctor(
                 builder,
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                ),
                 1,
                 1,
                 feedback_spec,
@@ -6703,22 +6430,16 @@ impl InterpreterTest_InterpreterCall_Test {
             BytecodeArrayBuilder::Return(builder);
             AstValueFactory::Internalize_Isolate(
                 ast_factory,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             );
             let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
                 builder,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             );
             rt::local!(tester, InterpreterTester);
             InterpreterTester::ctor_Handle_BytecodeArray(
                 tester,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 bytecode_array,
                 MaybeHandle::<FeedbackMetadata>::new_T_39::<FeedbackMetadata>(metadata),
                 InterpreterTester_kFunctionName.p() as *const i8,
@@ -6747,20 +6468,20 @@ impl InterpreterTest_InterpreterCall_Test {
             rt::local!(ast_factory, AstValueFactory);
             AstValueFactory::ctor(
                 ast_factory,
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-                Isolate::ast_string_constants(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )),
-                HashSeed::new_Isolate_ptr(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                ),
+                Isolate::ast_string_constants(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
+                HashSeed::new_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             );
             let _ast_factory_2 = rt::guard(ast_factory);
             let name = AstValueFactory::GetOneByteString(ast_factory, c"func".as_ptr());
             rt::local!(builder, BytecodeArrayBuilder);
             BytecodeArrayBuilder::ctor(
                 builder,
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                ),
                 1,
                 1,
                 feedback_spec,
@@ -6786,22 +6507,16 @@ impl InterpreterTest_InterpreterCall_Test {
             BytecodeArrayBuilder::Return(builder);
             AstValueFactory::Internalize_Isolate(
                 ast_factory,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             );
             let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
                 builder,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             );
             rt::local!(tester, InterpreterTester);
             InterpreterTester::ctor_Handle_BytecodeArray(
                 tester,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 bytecode_array,
                 MaybeHandle::<FeedbackMetadata>::new_T_39::<FeedbackMetadata>(metadata),
                 InterpreterTester_kFunctionName.p() as *const i8,
@@ -6830,20 +6545,20 @@ impl InterpreterTest_InterpreterCall_Test {
             rt::local!(ast_factory, AstValueFactory);
             AstValueFactory::ctor(
                 ast_factory,
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-                Isolate::ast_string_constants(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )),
-                HashSeed::new_Isolate_ptr(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                ),
+                Isolate::ast_string_constants(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
+                HashSeed::new_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             );
             let _ast_factory_3 = rt::guard(ast_factory);
             let name = AstValueFactory::GetOneByteString(ast_factory, c"func".as_ptr());
             rt::local!(builder, BytecodeArrayBuilder);
             BytecodeArrayBuilder::ctor(
                 builder,
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                ),
                 1,
                 4,
                 feedback_spec,
@@ -6883,22 +6598,16 @@ impl InterpreterTest_InterpreterCall_Test {
             BytecodeArrayBuilder::Return(builder);
             AstValueFactory::Internalize_Isolate(
                 ast_factory,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             );
             let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
                 builder,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             );
             rt::local!(tester, InterpreterTester);
             InterpreterTester::ctor_Handle_BytecodeArray(
                 tester,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 bytecode_array,
                 MaybeHandle::<FeedbackMetadata>::new_T_39::<FeedbackMetadata>(metadata),
                 InterpreterTester_kFunctionName.p() as *const i8,
@@ -6930,20 +6639,20 @@ impl InterpreterTest_InterpreterCall_Test {
             rt::local!(ast_factory, AstValueFactory);
             AstValueFactory::ctor(
                 ast_factory,
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-                Isolate::ast_string_constants(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )),
-                HashSeed::new_Isolate_ptr(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                ),
+                Isolate::ast_string_constants(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
+                HashSeed::new_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             );
             let _ast_factory_4 = rt::guard(ast_factory);
             let name = AstValueFactory::GetOneByteString(ast_factory, c"func".as_ptr());
             rt::local!(builder, BytecodeArrayBuilder);
             BytecodeArrayBuilder::ctor(
                 builder,
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                ),
                 1,
                 12,
                 feedback_spec,
@@ -6958,22 +6667,16 @@ impl InterpreterTest_InterpreterCall_Test {
             BytecodeArrayBuilder::Return(builder);
             AstValueFactory::Internalize_Isolate(
                 ast_factory,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             );
             let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
                 builder,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             );
             rt::local!(tester, InterpreterTester);
             InterpreterTester::ctor_Handle_BytecodeArray(
                 tester,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 bytecode_array,
                 MaybeHandle::<FeedbackMetadata>::new_T_39::<FeedbackMetadata>(metadata),
                 InterpreterTester_kFunctionName.p() as *const i8,
@@ -7016,11 +6719,11 @@ pub static InterpreterTest_InterpreterCall_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_InterpreterTest_InterpreterCall_Test_test_info_() {
     *InterpreterTest_InterpreterCall_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6165);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterCall".as_ptr(),
@@ -7030,7 +6733,7 @@ pub unsafe fn start_InterpreterTest_InterpreterCall_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7153,11 +6856,18 @@ impl InterpreterTest_InterpreterJumps_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(feedback_spec, FeedbackVectorSpec);
-        FeedbackVectorSpec::ctor(feedback_spec, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
+        FeedbackVectorSpec::ctor(
+            feedback_spec,
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
+        );
         rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             1,
             2,
             feedback_spec,
@@ -7165,12 +6875,8 @@ impl InterpreterTest_InterpreterJumps_Test {
         );
         let _builder = rt::guard(builder);
         let slot2 = FeedbackVectorSpec::AddJumpLoopSlot(feedback_spec);
-        let metadata = FeedbackMetadata::New_Isolate(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            feedback_spec,
-        );
+        let metadata =
+            FeedbackMetadata::New_Isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate), feedback_spec);
         let reg = Register::new(0);
         let scratch = Register::new(1);
         let mut loop_header = BytecodeLoopHeader::new();
@@ -7204,9 +6910,7 @@ impl InterpreterTest_InterpreterJumps_Test {
         ));
         let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         let return_value = InterpreterTest::RunBytecode(
             this as *mut InterpreterTest,
@@ -7222,11 +6926,11 @@ pub static InterpreterTest_InterpreterJumps_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_InterpreterTest_InterpreterJumps_Test_test_info_() {
     *InterpreterTest_InterpreterJumps_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1d11);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterJumps".as_ptr(),
@@ -7236,7 +6940,7 @@ pub unsafe fn start_InterpreterTest_InterpreterJumps_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7321,7 +7025,9 @@ impl InterpreterTest_InterpreterConditionalJumps_Test {
         rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             1,
             2,
             std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -7372,9 +7078,7 @@ impl InterpreterTest_InterpreterConditionalJumps_Test {
         ));
         let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         let return_value = InterpreterTest::RunBytecode(
             this as *mut InterpreterTest,
@@ -7390,11 +7094,11 @@ pub static InterpreterTest_InterpreterConditionalJumps_Test_test_info_: rt::Late
 
 pub unsafe fn start_InterpreterTest_InterpreterConditionalJumps_Test_test_info_() {
     *InterpreterTest_InterpreterConditionalJumps_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0381);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterConditionalJumps".as_ptr(),
@@ -7404,7 +7108,7 @@ pub unsafe fn start_InterpreterTest_InterpreterConditionalJumps_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7489,7 +7193,9 @@ impl InterpreterTest_InterpreterConditionalJumps2_Test {
         rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             1,
             2,
             std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -7540,9 +7246,7 @@ impl InterpreterTest_InterpreterConditionalJumps2_Test {
         ));
         let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         let return_value = InterpreterTest::RunBytecode(
             this as *mut InterpreterTest,
@@ -7558,11 +7262,11 @@ pub static InterpreterTest_InterpreterConditionalJumps2_Test_test_info_: rt::Lat
 
 pub unsafe fn start_InterpreterTest_InterpreterConditionalJumps2_Test_test_info_() {
     *InterpreterTest_InterpreterConditionalJumps2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1134_01134);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterConditionalJumps2".as_ptr(),
@@ -7572,7 +7276,7 @@ pub unsafe fn start_InterpreterTest_InterpreterConditionalJumps2_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7657,19 +7361,19 @@ impl InterpreterTest_InterpreterJumpConstantWith16BitOperand_Test {
         rt::local!(ast_factory, AstValueFactory);
         AstValueFactory::ctor(
             ast_factory,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-            Isolate::ast_string_constants(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
-            HashSeed::new_Isolate_ptr(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
+            Isolate::ast_string_constants(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
+            HashSeed::new_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
         );
         let _ast_factory = rt::guard(ast_factory);
         rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             1,
             257,
             std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -7708,17 +7412,10 @@ impl InterpreterTest_InterpreterJumpConstantWith16BitOperand_Test {
         BytecodeArrayBuilder::Bind(builder, &raw mut done);
         BytecodeArrayBuilder::LoadAccumulatorWithRegister(builder, reg);
         BytecodeArrayBuilder::Return(builder);
-        AstValueFactory::Internalize_Isolate(
-            ast_factory,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        AstValueFactory::Internalize_Isolate(ast_factory, TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         {
             rt::local!(iterator, BytecodeArrayIterator);
@@ -7762,11 +7459,11 @@ pub static InterpreterTest_InterpreterJumpConstantWith16BitOperand_Test_test_inf
 
 pub unsafe fn start_InterpreterTest_InterpreterJumpConstantWith16BitOperand_Test_test_info_() {
     *InterpreterTest_InterpreterJumpConstantWith16BitOperand_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8af8);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterJumpConstantWith16BitOperand".as_ptr(),
@@ -7776,7 +7473,7 @@ pub unsafe fn start_InterpreterTest_InterpreterJumpConstantWith16BitOperand_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7861,19 +7558,19 @@ impl InterpreterTest_InterpreterJumpWith32BitOperand_Test {
         rt::local!(ast_factory, AstValueFactory);
         AstValueFactory::ctor(
             ast_factory,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-            Isolate::ast_string_constants(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
-            HashSeed::new_Isolate_ptr(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
+            Isolate::ast_string_constants(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
+            HashSeed::new_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
         );
         let _ast_factory = rt::guard(ast_factory);
         rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             1,
             1,
             std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -7895,17 +7592,10 @@ impl InterpreterTest_InterpreterJumpWith32BitOperand_Test {
         BytecodeArrayBuilder::LoadLiteral_Tagged_Smi(builder, Smi::zero());
         BytecodeArrayBuilder::Bind(builder, &raw mut done);
         BytecodeArrayBuilder::Return(builder);
-        AstValueFactory::Internalize_Isolate(
-            ast_factory,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        AstValueFactory::Internalize_Isolate(ast_factory, TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         {
             rt::local!(iterator, BytecodeArrayIterator);
@@ -7949,11 +7639,11 @@ pub static InterpreterTest_InterpreterJumpWith32BitOperand_Test_test_info_: rt::
 
 pub unsafe fn start_InterpreterTest_InterpreterJumpWith32BitOperand_Test_test_info_() {
     *InterpreterTest_InterpreterJumpWith32BitOperand_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6aff);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterJumpWith32BitOperand".as_ptr(),
@@ -7963,7 +7653,7 @@ pub unsafe fn start_InterpreterTest_InterpreterJumpWith32BitOperand_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8049,7 +7739,12 @@ pub unsafe fn CompareC_i32(op: Token_Value, lhs: i32, rhs: i32, types_differed: 
     }
 }
 
-pub unsafe fn CompareC_string(op: Token_Value, lhs: *mut string, rhs: *mut string, types_differed: bool) -> bool {
+pub unsafe fn CompareC_string(
+    op: Token_Value,
+    lhs: *mut basic_string<i8>,
+    rhs: *mut basic_string<i8>,
+    types_differed: bool,
+) -> bool {
     match op {
         Token::kEq => op_eq_i8_char_traits_i8_allocator_i8_string_ref(lhs, rhs),
         Token::kNotEq => !op_eq_i8_char_traits_i8_allocator_i8_string_ref(lhs, rhs),
@@ -8134,12 +7829,16 @@ impl InterpreterTest_InterpreterSmiComparisons_Test {
                         rt::local!(feedback_spec, FeedbackVectorSpec);
                         FeedbackVectorSpec::ctor(
                             feedback_spec,
-                            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                            ),
                         );
                         rt::local!(builder, BytecodeArrayBuilder);
                         BytecodeArrayBuilder::ctor(
                             builder,
-                            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                            ),
                             1,
                             1,
                             feedback_spec,
@@ -8166,16 +7865,12 @@ impl InterpreterTest_InterpreterSmiComparisons_Test {
                         ));
                         let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
                             builder,
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
+                            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         );
                         rt::local!(tester, InterpreterTester);
                         InterpreterTester::ctor_Handle_BytecodeArray(
                             tester,
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
+                            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                             bytecode_array,
                             MaybeHandle::<FeedbackMetadata>::new(),
                             InterpreterTester_kFunctionName.p() as *const i8,
@@ -8194,9 +7889,7 @@ impl InterpreterTest_InterpreterSmiComparisons_Test {
                         let _cmp = CmpEQImpl_bool_bool(
                             Object::BooleanValue::<Isolate>(
                                 return_value.internal_op_deref_const_1a7e3(),
-                                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                ),
+                                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                             ),
                             CompareC_i32(
                                 comparison,
@@ -8231,11 +7924,11 @@ pub static InterpreterTest_InterpreterSmiComparisons_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_InterpreterTest_InterpreterSmiComparisons_Test_test_info_() {
     *InterpreterTest_InterpreterSmiComparisons_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_2d5b_f2d5b);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterSmiComparisons".as_ptr(),
@@ -8245,7 +7938,7 @@ pub unsafe fn start_InterpreterTest_InterpreterSmiComparisons_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8338,28 +8031,26 @@ impl InterpreterTest_InterpreterHeapNumberComparisons_Test {
                         rt::local!(ast_factory, AstValueFactory);
                         AstValueFactory::ctor(
                             ast_factory,
-                            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-                            Isolate::ast_string_constants(
-                                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                ),
+                            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                             ),
-                            HashSeed::new_Isolate_ptr(
-                                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                ),
-                            ),
+                            Isolate::ast_string_constants(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
+                            HashSeed::new_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                         );
                         let _ast_factory = rt::guard(ast_factory);
                         rt::local!(feedback_spec, FeedbackVectorSpec);
                         FeedbackVectorSpec::ctor(
                             feedback_spec,
-                            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                            ),
                         );
                         rt::local!(builder, BytecodeArrayBuilder);
                         BytecodeArrayBuilder::ctor(
                             builder,
-                            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                            ),
                             1,
                             1,
                             feedback_spec,
@@ -8383,22 +8074,16 @@ impl InterpreterTest_InterpreterHeapNumberComparisons_Test {
                         ));
                         AstValueFactory::Internalize_Isolate(
                             ast_factory,
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
+                            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         );
                         let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
                             builder,
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
+                            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         );
                         rt::local!(tester, InterpreterTester);
                         InterpreterTester::ctor_Handle_BytecodeArray(
                             tester,
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
+                            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                             bytecode_array,
                             MaybeHandle::<FeedbackMetadata>::new(),
                             InterpreterTester_kFunctionName.p() as *const i8,
@@ -8417,9 +8102,7 @@ impl InterpreterTest_InterpreterHeapNumberComparisons_Test {
                         let _cmp = CmpEQImpl_bool_bool(
                             Object::BooleanValue::<Isolate>(
                                 return_value.internal_op_deref_const_1a7e3(),
-                                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                ),
+                                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                             ),
                             CompareC_f64(
                                 comparison,
@@ -8455,11 +8138,11 @@ pub static InterpreterTest_InterpreterHeapNumberComparisons_Test_test_info_: rt:
 
 pub unsafe fn start_InterpreterTest_InterpreterHeapNumberComparisons_Test_test_info_() {
     *InterpreterTest_InterpreterHeapNumberComparisons_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_71cc);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterHeapNumberComparisons".as_ptr(),
@@ -8469,7 +8152,7 @@ pub unsafe fn start_InterpreterTest_InterpreterHeapNumberComparisons_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8566,28 +8249,26 @@ impl InterpreterTest_InterpreterBigIntComparisons_Test {
                         rt::local!(ast_factory, AstValueFactory);
                         AstValueFactory::ctor(
                             ast_factory,
-                            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-                            Isolate::ast_string_constants(
-                                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                ),
+                            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                             ),
-                            HashSeed::new_Isolate_ptr(
-                                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                ),
-                            ),
+                            Isolate::ast_string_constants(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
+                            HashSeed::new_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                         );
                         let _ast_factory = rt::guard(ast_factory);
                         rt::local!(feedback_spec, FeedbackVectorSpec);
                         FeedbackVectorSpec::ctor(
                             feedback_spec,
-                            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                            ),
                         );
                         rt::local!(builder, BytecodeArrayBuilder);
                         BytecodeArrayBuilder::ctor(
                             builder,
-                            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                            ),
                             1,
                             1,
                             feedback_spec,
@@ -8614,22 +8295,16 @@ impl InterpreterTest_InterpreterBigIntComparisons_Test {
                         ));
                         AstValueFactory::Internalize_Isolate(
                             ast_factory,
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
+                            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         );
                         let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
                             builder,
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
+                            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         );
                         rt::local!(tester, InterpreterTester);
                         InterpreterTester::ctor_Handle_BytecodeArray(
                             tester,
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
+                            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                             bytecode_array,
                             MaybeHandle::<FeedbackMetadata>::new(),
                             InterpreterTester_kFunctionName.p() as *const i8,
@@ -8666,11 +8341,11 @@ pub static InterpreterTest_InterpreterBigIntComparisons_Test_test_info_: rt::Lat
 
 pub unsafe fn start_InterpreterTest_InterpreterBigIntComparisons_Test_test_info_() {
     *InterpreterTest_InterpreterBigIntComparisons_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c0e3);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterBigIntComparisons".as_ptr(),
@@ -8680,7 +8355,7 @@ pub unsafe fn start_InterpreterTest_InterpreterBigIntComparisons_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8760,13 +8435,29 @@ impl InterpreterTest_InterpreterStringComparisons_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(inputs, [string; 6]);
-        string::ctor_0(inputs as *mut string, c"A".as_ptr(), rt::zeroed!(allocator<i8>));
-        string::ctor_0((inputs as *mut string).add(1), c"abc".as_ptr(), rt::zeroed!(allocator<i8>));
-        string::ctor_0((inputs as *mut string).add(2), c"z".as_ptr(), rt::zeroed!(allocator<i8>));
-        string::ctor_0((inputs as *mut string).add(3), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
-        string::ctor_0((inputs as *mut string).add(4), c"Foo!".as_ptr(), rt::zeroed!(allocator<i8>));
-        string::ctor_0((inputs as *mut string).add(5), c"Foo".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::local!(inputs, [basic_string<i8>; 6]);
+        <basic_string<i8>>::ctor_0(inputs as *mut basic_string<i8>, c"A".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            (inputs as *mut basic_string<i8>).add(1),
+            c"abc".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
+        <basic_string<i8>>::ctor_0((inputs as *mut basic_string<i8>).add(2), c"z".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            (inputs as *mut basic_string<i8>).add(3),
+            rt::EMPTY.as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
+        <basic_string<i8>>::ctor_0(
+            (inputs as *mut basic_string<i8>).add(4),
+            c"Foo!".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
+        <basic_string<i8>>::ctor_0(
+            (inputs as *mut basic_string<i8>).add(5),
+            c"Foo".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         let _inputs = rt::guard(inputs);
         let mut c: usize = 0;
         while c < rt::len(kComparisonTypes.p()) {
@@ -8779,30 +8470,28 @@ impl InterpreterTest_InterpreterStringComparisons_Test {
                         rt::local!(ast_factory, AstValueFactory);
                         AstValueFactory::ctor(
                             ast_factory,
-                            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-                            Isolate::ast_string_constants(
-                                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                ),
+                            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                             ),
-                            HashSeed::new_Isolate_ptr(
-                                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                ),
-                            ),
+                            Isolate::ast_string_constants(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
+                            HashSeed::new_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                         );
                         let _ast_factory = rt::guard(ast_factory);
-                        let lhs = string::__Cr_c_str_const_e0295((inputs as *mut string).add(i));
-                        let rhs = string::__Cr_c_str_const_e0295((inputs as *mut string).add(j));
+                        let lhs = <basic_string<i8>>::__Cr_c_str_const_e0295((inputs as *mut basic_string<i8>).add(i));
+                        let rhs = <basic_string<i8>>::__Cr_c_str_const_e0295((inputs as *mut basic_string<i8>).add(j));
                         rt::local!(feedback_spec, FeedbackVectorSpec);
                         FeedbackVectorSpec::ctor(
                             feedback_spec,
-                            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                            ),
                         );
                         rt::local!(builder, BytecodeArrayBuilder);
                         BytecodeArrayBuilder::ctor(
                             builder,
-                            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                            ),
                             1,
                             1,
                             feedback_spec,
@@ -8829,22 +8518,16 @@ impl InterpreterTest_InterpreterStringComparisons_Test {
                         ));
                         AstValueFactory::Internalize_Isolate(
                             ast_factory,
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
+                            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         );
                         let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
                             builder,
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
+                            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         );
                         rt::local!(tester, InterpreterTester);
                         InterpreterTester::ctor_Handle_BytecodeArray(
                             tester,
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
+                            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                             bytecode_array,
                             MaybeHandle::<FeedbackMetadata>::new(),
                             InterpreterTester_kFunctionName.p() as *const i8,
@@ -8861,23 +8544,27 @@ impl InterpreterTest_InterpreterStringComparisons_Test {
                             c"IsBoolean(*return_value)"
                         );
                         let _cmp: bool = {
-                            rt::temp!(t_1, string);
-                            rt::temp!(t_2, string);
+                            rt::temp!(t_1, basic_string<i8>);
+                            rt::temp!(t_2, basic_string<i8>);
                             CmpEQImpl_bool_bool(
                                 Object::BooleanValue::<Isolate>(
                                     return_value.internal_op_deref_const_1a7e3(),
-                                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                    ),
+                                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                                 ),
                                 CompareC_string(
                                     comparison,
                                     {
-                                        string::__Cr_ctor_string_ref_366d5(t_1.p(), (inputs as *mut string).add(i));
+                                        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
+                                            t_1.p(),
+                                            (inputs as *mut basic_string<i8>).add(i),
+                                        );
                                         t_1.live()
                                     },
                                     {
-                                        string::__Cr_ctor_string_ref_366d5(t_2.p(), (inputs as *mut string).add(j));
+                                        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
+                                            t_2.p(),
+                                            (inputs as *mut basic_string<i8>).add(j),
+                                        );
                                         t_2.live()
                                     },
                                     false,
@@ -8912,11 +8599,11 @@ pub static InterpreterTest_InterpreterStringComparisons_Test_test_info_: rt::Lat
 
 pub unsafe fn start_InterpreterTest_InterpreterStringComparisons_Test_test_info_() {
     *InterpreterTest_InterpreterStringComparisons_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ecf0);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterStringComparisons".as_ptr(),
@@ -8926,7 +8613,7 @@ pub unsafe fn start_InterpreterTest_InterpreterStringComparisons_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9082,23 +8769,23 @@ impl InterpreterTest_InterpreterMixedComparisons_Test {
                                     rt::local!(ast_factory, AstValueFactory);
                                     AstValueFactory::ctor(
                                         ast_factory,
-                                        TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-                                        Isolate::ast_string_constants(WithIsolateScopeMixin::<
-                                            WithIsolateMixin_TestWithPlatform,
-                                        >::i_isolate(
-                                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                                        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                                            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                                        ),
+                                        Isolate::ast_string_constants(TestWithIsolate::i_isolate(
+                                            this as *const TestWithIsolate,
                                         )),
-                                        HashSeed::new_Isolate_ptr(WithIsolateScopeMixin::<
-                                            WithIsolateMixin_TestWithPlatform,
-                                        >::i_isolate(
-                                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                                        HashSeed::new_Isolate_ptr(TestWithIsolate::i_isolate(
+                                            this as *const TestWithIsolate,
                                         )),
                                     );
                                     let _ast_factory = rt::guard(ast_factory);
                                     rt::local!(builder, BytecodeArrayBuilder);
                                     BytecodeArrayBuilder::ctor(
                                         builder,
-                                        TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                                        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                                            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                                        ),
                                         1,
                                         0,
                                         std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -9158,22 +8845,16 @@ impl InterpreterTest_InterpreterMixedComparisons_Test {
                                     ));
                                     AstValueFactory::Internalize_Isolate(
                                         ast_factory,
-                                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                        ),
+                                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                                     );
                                     let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
                                         builder,
-                                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                        ),
+                                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                                     );
                                     rt::local!(tester, InterpreterTester);
                                     InterpreterTester::ctor_Handle_BytecodeArray(
                                         tester,
-                                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                        ),
+                                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                                         bytecode_array,
                                         MaybeHandle::<FeedbackMetadata>::new(),
                                         InterpreterTester_kFunctionName.p() as *const i8,
@@ -9192,9 +8873,7 @@ impl InterpreterTest_InterpreterMixedComparisons_Test {
                                     let _cmp = CmpEQImpl_bool_bool(
                                         Object::BooleanValue::<Isolate>(
                                             return_value.internal_op_deref_const_1a7e3(),
-                                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                            ),
+                                            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                                         ),
                                         CompareC_f64(comparison, lhs, rhs, true),
                                     );
@@ -9227,11 +8906,11 @@ pub static InterpreterTest_InterpreterMixedComparisons_Test_test_info_: rt::Late
 
 pub unsafe fn start_InterpreterTest_InterpreterMixedComparisons_Test_test_info_() {
     *InterpreterTest_InterpreterMixedComparisons_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4dd9);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterMixedComparisons".as_ptr(),
@@ -9241,7 +8920,7 @@ pub unsafe fn start_InterpreterTest_InterpreterMixedComparisons_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9329,16 +9008,12 @@ impl InterpreterTest_InterpreterStrictNotEqual_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let code_snippet: *const i8 = c"function f(lhs, rhs) {\n  return lhs !== rhs;\n}\nf(0, 0);\n".as_ptr();
         rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor(
             tester,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             code_snippet,
             InterpreterTester_kFunctionName.p() as *const i8,
         );
@@ -9381,9 +9056,7 @@ impl InterpreterTest_InterpreterStrictNotEqual_Test {
                 let _cmp = CmpEQImpl_bool_bool(
                     Object::BooleanValue::<Isolate>(
                         return_value.internal_op_deref_const_1a7e3(),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     ),
                     CompareC_f64(Token::kNotEqStrict, lhs, rhs, true),
                 );
@@ -9429,9 +9102,7 @@ impl InterpreterTest_InterpreterStrictNotEqual_Test {
                 let _cmp = CmpEQImpl_bool_bool(
                     Object::BooleanValue::<Isolate>(
                         return_value.internal_op_deref_const_1a7e3(),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     ),
                     CompareC_const_i8_ptr(
                         Token::kNotEqStrict,
@@ -9479,9 +9150,7 @@ impl InterpreterTest_InterpreterStrictNotEqual_Test {
                 let _cmp = CmpEQImpl_bool_bool(
                     Object::BooleanValue::<Isolate>(
                         return_value.internal_op_deref_const_1a7e3(),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     ),
                     CompareC_f64(
                         Token::kNotEqStrict,
@@ -9502,11 +9171,11 @@ pub static InterpreterTest_InterpreterStrictNotEqual_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_InterpreterTest_InterpreterStrictNotEqual_Test_test_info_() {
     *InterpreterTest_InterpreterStrictNotEqual_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_009a);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterStrictNotEqual".as_ptr(),
@@ -9516,7 +9185,7 @@ pub unsafe fn start_InterpreterTest_InterpreterStrictNotEqual_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9595,10 +9264,8 @@ impl InterpreterTest_InterpreterCompareTypeOf_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
-        let mut inputs: [pair_Handle_Object_LiteralFlag; 12] = [pair_Handle_Object_LiteralFlag::new_LiteralFlag_ref::<Smi>(handle_Smi(Smi::FromInt(24), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)), test_type_of_flags_literal_flag::kNumber), pair_Handle_Object_LiteralFlag::new_LiteralFlag_ref::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumber::<0>(factory as *mut FactoryBase<Factory>, 2.5), test_type_of_flags_literal_flag::kNumber), pair_Handle_Object_LiteralFlag::new_LiteralFlag_ref::<String_>(FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(factory as *mut FactoryBase<Factory>, c"foo".as_ptr(), allocation_type::kYoung), test_type_of_flags_literal_flag::kString), pair_Handle_Object_LiteralFlag::new_LiteralFlag_ref::<String_>(FactoryBase::<Factory>::internal_NewConsString_Handle_Handle_String__Handle_String__AllocationType_81_5233d(factory as *mut FactoryBase<Factory>, FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(factory as *mut FactoryBase<Factory>, c"foo".as_ptr(), allocation_type::kYoung), FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(factory as *mut FactoryBase<Factory>, c"bar".as_ptr(), allocation_type::kYoung), allocation_type::kYoung).ToHandleChecked(), test_type_of_flags_literal_flag::kString), pair_Handle_Object_LiteralFlag::new_LiteralFlag_ref::<InternalizedString>(FactoryBase::<Factory>::internal_prototype_string_dca74(factory as *mut FactoryBase<Factory>), test_type_of_flags_literal_flag::kString), pair_Handle_Object_LiteralFlag::new_LiteralFlag_ref::<Symbol>(Factory::NewSymbol(factory, allocation_type::kOld), test_type_of_flags_literal_flag::kSymbol), pair_Handle_Object_LiteralFlag::new_LiteralFlag_ref::<True>(FactoryBase::<Factory>::internal_true_value_175bd(factory as *mut FactoryBase<Factory>), test_type_of_flags_literal_flag::kBoolean), pair_Handle_Object_LiteralFlag::new_LiteralFlag_ref::<False>(FactoryBase::<Factory>::internal_false_value_4ebcb(factory as *mut FactoryBase<Factory>), test_type_of_flags_literal_flag::kBoolean), pair_Handle_Object_LiteralFlag::new_LiteralFlag_ref::<Undefined>(FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>), test_type_of_flags_literal_flag::kUndefined), pair_Handle_Object_LiteralFlag::new_LiteralFlag_ref::<JSAny>(InterpreterTester::NewObject(c"(function() { return function() {}; })();".as_ptr()), test_type_of_flags_literal_flag::kFunction), pair_Handle_Object_LiteralFlag::new_LiteralFlag_ref::<JSAny>(InterpreterTester::NewObject(c"new Object();".as_ptr()), test_type_of_flags_literal_flag::kObject), pair_Handle_Object_LiteralFlag::new_LiteralFlag_ref::<Null>(FactoryBase::<Factory>::internal_null_value_df4cf(factory as *mut FactoryBase<Factory>), test_type_of_flags_literal_flag::kObject)];
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let mut inputs: [pair_Handle_Object_LiteralFlag; 12] = [pair_Handle_Object_LiteralFlag::new_LiteralFlag_ref::<Smi>(handle_Smi(Smi::FromInt(24), TestWithIsolate::i_isolate(this as *const TestWithIsolate)), test_type_of_flags_literal_flag::kNumber), pair_Handle_Object_LiteralFlag::new_LiteralFlag_ref::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumber::<0>(factory as *mut FactoryBase<Factory>, 2.5), test_type_of_flags_literal_flag::kNumber), pair_Handle_Object_LiteralFlag::new_LiteralFlag_ref::<String_>(FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(factory as *mut FactoryBase<Factory>, c"foo".as_ptr(), allocation_type::kYoung), test_type_of_flags_literal_flag::kString), pair_Handle_Object_LiteralFlag::new_LiteralFlag_ref::<String_>(FactoryBase::<Factory>::internal_NewConsString_Handle_Handle_String__Handle_String__AllocationType_81_5233d(factory as *mut FactoryBase<Factory>, FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(factory as *mut FactoryBase<Factory>, c"foo".as_ptr(), allocation_type::kYoung), FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(factory as *mut FactoryBase<Factory>, c"bar".as_ptr(), allocation_type::kYoung), allocation_type::kYoung).ToHandleChecked(), test_type_of_flags_literal_flag::kString), pair_Handle_Object_LiteralFlag::new_LiteralFlag_ref::<InternalizedString>(FactoryBase::<Factory>::internal_prototype_string_dca74(factory as *mut FactoryBase<Factory>), test_type_of_flags_literal_flag::kString), pair_Handle_Object_LiteralFlag::new_LiteralFlag_ref::<Symbol>(Factory::NewSymbol(factory, allocation_type::kOld), test_type_of_flags_literal_flag::kSymbol), pair_Handle_Object_LiteralFlag::new_LiteralFlag_ref::<True>(FactoryBase::<Factory>::internal_true_value_175bd(factory as *mut FactoryBase<Factory>), test_type_of_flags_literal_flag::kBoolean), pair_Handle_Object_LiteralFlag::new_LiteralFlag_ref::<False>(FactoryBase::<Factory>::internal_false_value_4ebcb(factory as *mut FactoryBase<Factory>), test_type_of_flags_literal_flag::kBoolean), pair_Handle_Object_LiteralFlag::new_LiteralFlag_ref::<Undefined>(FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>), test_type_of_flags_literal_flag::kUndefined), pair_Handle_Object_LiteralFlag::new_LiteralFlag_ref::<JSAny>(InterpreterTester::NewObject(c"(function() { return function() {}; })();".as_ptr()), test_type_of_flags_literal_flag::kFunction), pair_Handle_Object_LiteralFlag::new_LiteralFlag_ref::<JSAny>(InterpreterTester::NewObject(c"new Object();".as_ptr()), test_type_of_flags_literal_flag::kObject), pair_Handle_Object_LiteralFlag::new_LiteralFlag_ref::<Null>(FactoryBase::<Factory>::internal_null_value_df4cf(factory as *mut FactoryBase<Factory>), test_type_of_flags_literal_flag::kObject)];
         let mut l: usize = 0;
         while l < rt::len(InterpreterTest_InterpreterCompareTypeOf_Test_TestBody_kLiterals.p()) {
             'next: {
@@ -9611,7 +9278,9 @@ impl InterpreterTest_InterpreterCompareTypeOf_Test {
                 rt::local!(builder, BytecodeArrayBuilder);
                 BytecodeArrayBuilder::ctor(
                     builder,
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                    ),
                     2,
                     0,
                     std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -9629,16 +9298,12 @@ impl InterpreterTest_InterpreterCompareTypeOf_Test {
                 ));
                 let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
                     builder,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 );
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor_Handle_BytecodeArray(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     bytecode_array,
                     MaybeHandle::<FeedbackMetadata>::new(),
                     InterpreterTester_kFunctionName.p() as *const i8,
@@ -9663,9 +9328,7 @@ impl InterpreterTest_InterpreterCompareTypeOf_Test {
                     let _cmp = CmpEQImpl_bool_bool(
                         Object::BooleanValue::<Isolate>(
                             return_value.internal_op_deref_const_1a7e3(),
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
+                            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         ),
                         (*(&raw mut inputs as *mut pair_Handle_Object_LiteralFlag).add(i)).second == literal_flag,
                     );
@@ -9686,11 +9349,11 @@ pub static InterpreterTest_InterpreterCompareTypeOf_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_InterpreterTest_InterpreterCompareTypeOf_Test_test_info_() {
     *InterpreterTest_InterpreterCompareTypeOf_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e5fe);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterCompareTypeOf".as_ptr(),
@@ -9700,7 +9363,7 @@ pub unsafe fn start_InterpreterTest_InterpreterCompareTypeOf_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9793,9 +9456,7 @@ impl InterpreterTest_InterpreterInstanceOf_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let name = DirectHandle::<String_>::internal_new_T_674_f08ef(
             FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                 factory as *mut FactoryBase<Factory>,
@@ -9824,12 +9485,16 @@ impl InterpreterTest_InterpreterInstanceOf_Test {
                 rt::local!(feedback_spec, FeedbackVectorSpec);
                 FeedbackVectorSpec::ctor(
                     feedback_spec,
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                    ),
                 );
                 rt::local!(builder, BytecodeArrayBuilder);
                 BytecodeArrayBuilder::ctor(
                     builder,
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                    ),
                     1,
                     1,
                     feedback_spec,
@@ -9849,9 +9514,7 @@ impl InterpreterTest_InterpreterInstanceOf_Test {
                 );
                 let slot = FeedbackVectorSpec::AddInstanceOfSlot(feedback_spec);
                 let metadata = FeedbackMetadata::New_Isolate(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     feedback_spec,
                 );
                 let func_entry = BytecodeArrayBuilder::AllocateDeferredConstantPoolEntry(builder);
@@ -9868,9 +9531,7 @@ impl InterpreterTest_InterpreterInstanceOf_Test {
                 ));
                 let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
                     builder,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 );
                 let return_value = InterpreterTest::RunBytecode(
                     this as *mut InterpreterTest,
@@ -9885,9 +9546,7 @@ impl InterpreterTest_InterpreterInstanceOf_Test {
                 let _cmp = CmpEQImpl_bool_bool(
                     Object::BooleanValue::<Isolate>(
                         return_value.internal_op_deref_const_1a7e3(),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     ),
                     expected_value,
                 );
@@ -9902,11 +9561,11 @@ pub static InterpreterTest_InterpreterInstanceOf_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_InterpreterTest_InterpreterInstanceOf_Test_test_info_() {
     *InterpreterTest_InterpreterInstanceOf_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_de67);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterInstanceOf".as_ptr(),
@@ -9916,7 +9575,7 @@ pub unsafe fn start_InterpreterTest_InterpreterInstanceOf_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9995,9 +9654,7 @@ impl InterpreterTest_InterpreterTestIn_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         // Allocate an array
         let array = Factory::NewJSArray(factory, 0, PACKED_SMI_ELEMENTS, allocation_type::kYoung);
         // Check for these properties on the array object
@@ -10008,27 +9665,27 @@ impl InterpreterTest_InterpreterTestIn_Test {
                 rt::local!(ast_factory, AstValueFactory);
                 AstValueFactory::ctor(
                     ast_factory,
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-                    Isolate::ast_string_constants(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    HashSeed::new_Isolate_ptr(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    )),
+                    Isolate::ast_string_constants(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
+                    HashSeed::new_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 );
                 let _ast_factory = rt::guard(ast_factory);
                 let expected_value = i == 0;
                 rt::local!(feedback_spec, FeedbackVectorSpec);
                 FeedbackVectorSpec::ctor(
                     feedback_spec,
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                    ),
                 );
                 rt::local!(builder, BytecodeArrayBuilder);
                 BytecodeArrayBuilder::ctor(
                     builder,
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                    ),
                     1,
                     1,
                     feedback_spec,
@@ -10045,9 +9702,7 @@ impl InterpreterTest_InterpreterTestIn_Test {
                 );
                 let slot = FeedbackVectorSpec::AddKeyedHasICSlot(feedback_spec);
                 let metadata = FeedbackMetadata::New_Isolate(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     feedback_spec,
                 );
                 let array_entry = BytecodeArrayBuilder::AllocateDeferredConstantPoolEntry(builder);
@@ -10064,15 +9719,11 @@ impl InterpreterTest_InterpreterTestIn_Test {
                 ));
                 AstValueFactory::Internalize_Isolate(
                     ast_factory,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 );
                 let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
                     builder,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 );
                 let return_value = InterpreterTest::RunBytecode(
                     this as *mut InterpreterTest,
@@ -10087,9 +9738,7 @@ impl InterpreterTest_InterpreterTestIn_Test {
                 let _cmp = CmpEQImpl_bool_bool(
                     Object::BooleanValue::<Isolate>(
                         return_value.internal_op_deref_const_1a7e3(),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     ),
                     expected_value,
                 );
@@ -10105,11 +9754,11 @@ pub static InterpreterTest_InterpreterTestIn_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_InterpreterTest_InterpreterTestIn_Test_test_info_() {
     *InterpreterTest_InterpreterTestIn_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_2e2c);
-            string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"InterpreterTestIn".as_ptr(),
@@ -10119,7 +9768,7 @@ pub unsafe fn start_InterpreterTest_InterpreterTestIn_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -10203,7 +9852,9 @@ impl InterpreterTest_InterpreterUnaryNot_Test {
             rt::local!(builder, BytecodeArrayBuilder);
             BytecodeArrayBuilder::ctor(
                 builder,
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                ),
                 1,
                 0,
                 std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -10217,9 +9868,7 @@ impl InterpreterTest_InterpreterUnaryNot_Test {
             BytecodeArrayBuilder::Return(builder);
             let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
                 builder,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             );
             let return_value = InterpreterTest::RunBytecode(
                 this as *mut InterpreterTest,
@@ -10230,9 +9879,7 @@ impl InterpreterTest_InterpreterUnaryNot_Test {
             let _cmp = CmpEQImpl_bool_bool(
                 Object::BooleanValue::<Isolate>(
                     return_value.internal_op_deref_const_1a7e3(),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 ),
                 expected_value,
             );
@@ -10246,11 +9893,11 @@ pub static InterpreterTest_InterpreterUnaryNot_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_InterpreterTest_InterpreterUnaryNot_Test_test_info_() {
     *InterpreterTest_InterpreterUnaryNot_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_b9b6);
-            string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"InterpreterUnaryNot".as_ptr(),
@@ -10260,7 +9907,7 @@ pub unsafe fn start_InterpreterTest_InterpreterUnaryNot_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -10343,13 +9990,11 @@ impl InterpreterTest_InterpreterUnaryNotNonBoolean_Test {
         rt::local!(ast_factory, AstValueFactory);
         AstValueFactory::ctor(
             ast_factory,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-            Isolate::ast_string_constants(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
-            HashSeed::new_Isolate_ptr(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
+            Isolate::ast_string_constants(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
+            HashSeed::new_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
         );
         let _ast_factory = rt::guard(ast_factory);
         let mut object_type_tuples: [pair<LiteralForTest, bool>; 8] = [
@@ -10380,19 +10025,16 @@ impl InterpreterTest_InterpreterUnaryNotNonBoolean_Test {
                 true,
             ),
         ];
-        AstValueFactory::Internalize_Isolate(
-            ast_factory,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        AstValueFactory::Internalize_Isolate(ast_factory, TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let mut i: usize = 0;
         while i < rt::len(&raw const object_type_tuples) {
             {
                 rt::local!(builder, BytecodeArrayBuilder);
                 BytecodeArrayBuilder::ctor(
                     builder,
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                    ),
                     1,
                     0,
                     std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -10409,9 +10051,7 @@ impl InterpreterTest_InterpreterUnaryNotNonBoolean_Test {
                 ));
                 let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
                     builder,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 );
                 let return_value = InterpreterTest::RunBytecode(
                     this as *mut InterpreterTest,
@@ -10426,9 +10066,7 @@ impl InterpreterTest_InterpreterUnaryNotNonBoolean_Test {
                 let _cmp = CmpEQImpl_bool_bool(
                     Object::BooleanValue::<Isolate>(
                         return_value.internal_op_deref_const_1a7e3(),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     ),
                     (*(&raw mut object_type_tuples as *mut pair<LiteralForTest, bool>).add(i)).second,
                 );
@@ -10447,11 +10085,11 @@ pub static InterpreterTest_InterpreterUnaryNotNonBoolean_Test_test_info_: rt::La
 
 pub unsafe fn start_InterpreterTest_InterpreterUnaryNotNonBoolean_Test_test_info_() {
     *InterpreterTest_InterpreterUnaryNotNonBoolean_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_49c7);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterUnaryNotNonBoolean".as_ptr(),
@@ -10461,7 +10099,7 @@ pub unsafe fn start_InterpreterTest_InterpreterUnaryNotNonBoolean_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10577,7 +10215,7 @@ impl InterpreterTest_InterpreterTypeof_Test {
         let mut i: usize = 0;
         while i < rt::len(&raw const typeof_vals) {
             {
-                rt::local!(source, string);
+                rt::local!(source, basic_string<i8>);
                 InterpreterTester::SourceForBody(
                     source,
                     (*(&raw mut typeof_vals as *mut pair<*const i8, *const i8>).add(i)).first,
@@ -10586,10 +10224,8 @@ impl InterpreterTest_InterpreterTypeof_Test {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    string::__Cr_c_str_const_e0295(source),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
                 let _tester = rt::guard(tester);
@@ -10627,11 +10263,11 @@ pub static InterpreterTest_InterpreterTypeof_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_InterpreterTest_InterpreterTypeof_Test_test_info_() {
     *InterpreterTest_InterpreterTypeof_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_b99d);
-            string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"InterpreterTypeof".as_ptr(),
@@ -10641,7 +10277,7 @@ pub unsafe fn start_InterpreterTest_InterpreterTypeof_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -10723,7 +10359,9 @@ impl InterpreterTest_InterpreterCallRuntime_Test {
         rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             1,
             2,
             std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -10747,9 +10385,7 @@ impl InterpreterTest_InterpreterCallRuntime_Test {
         ));
         let bytecode_array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         let return_val = InterpreterTest::RunBytecode(
             this as *mut InterpreterTest,
@@ -10768,11 +10404,11 @@ pub static InterpreterTest_InterpreterCallRuntime_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_InterpreterTest_InterpreterCallRuntime_Test_test_info_() {
     *InterpreterTest_InterpreterCallRuntime_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9b22);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterCallRuntime".as_ptr(),
@@ -10782,7 +10418,7 @@ pub unsafe fn start_InterpreterTest_InterpreterCallRuntime_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10863,10 +10499,10 @@ impl InterpreterTest_InterpreterFunctionLiteral_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // Test calling a function literal.
-        let mut source = rt::room!(string);
+        let mut source = rt::room!(basic_string<i8>);
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_3740(t_1.p(), c"function ".as_ptr(), {
                 InterpreterTester::function_name(t_2.p());
                 t_2.live()
@@ -10881,10 +10517,8 @@ impl InterpreterTest_InterpreterFunctionLiteral_Test {
         rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor(
             tester,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            string::__Cr_c_str_const_e0295(&raw const source),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const source),
             InterpreterTester_kFunctionName.p() as *const i8,
         );
         let _tester = rt::guard(tester);
@@ -10895,9 +10529,7 @@ impl InterpreterTest_InterpreterFunctionLiteral_Test {
                 &raw mut callable,
                 Handle::<Object>::new_T_172::<Smi>(Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(
                     Smi::FromInt(3),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 )),
             )
             .ToHandleChecked(),
@@ -10914,11 +10546,11 @@ pub static InterpreterTest_InterpreterFunctionLiteral_Test_test_info_: rt::Late<
 
 pub unsafe fn start_InterpreterTest_InterpreterFunctionLiteral_Test_test_info_() {
     *InterpreterTest_InterpreterFunctionLiteral_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_e676_2e676);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterFunctionLiteral".as_ptr(),
@@ -10928,7 +10560,7 @@ pub unsafe fn start_InterpreterTest_InterpreterFunctionLiteral_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11008,9 +10640,7 @@ impl InterpreterTest_InterpreterRegExpLiterals_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let mut literals: [pair_const_i8_ptr_Handle_Object; 5] = [
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Null>(make_pair_i8_array_ref_T_525::<
                 32,
@@ -11067,7 +10697,7 @@ impl InterpreterTest_InterpreterRegExpLiterals_Test {
         let mut i: usize = 0;
         while i < rt::len(&raw const literals) {
             {
-                rt::local!(source, string);
+                rt::local!(source, basic_string<i8>);
                 InterpreterTester::SourceForBody(
                     source,
                     (*(&raw mut literals as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
@@ -11076,10 +10706,8 @@ impl InterpreterTest_InterpreterRegExpLiterals_Test {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    string::__Cr_c_str_const_e0295(source),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
                 let _tester = rt::guard(tester);
@@ -11108,11 +10736,11 @@ pub static InterpreterTest_InterpreterRegExpLiterals_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_InterpreterTest_InterpreterRegExpLiterals_Test_test_info_() {
     *InterpreterTest_InterpreterRegExpLiterals_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e81a);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterRegExpLiterals".as_ptr(),
@@ -11122,7 +10750,7 @@ pub unsafe fn start_InterpreterTest_InterpreterRegExpLiterals_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11201,9 +10829,7 @@ impl InterpreterTest_InterpreterArrayLiterals_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let mut literals: [pair_const_i8_ptr_Handle_Object; 6] = [
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Undefined>(make_pair_i8_array_ref_T_525::<
                 15,
@@ -11215,12 +10841,7 @@ impl InterpreterTest_InterpreterArrayLiterals_Test {
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<22, Handle<Smi>>(
                     c"return [1, 3, 2][1];\n".as_ptr() as *const [i8; 22],
-                    handle_Smi(
-                        Smi::FromInt(3),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(3), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<
@@ -11237,12 +10858,7 @@ impl InterpreterTest_InterpreterArrayLiterals_Test {
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<50, Handle<Smi>>(
                     c"var a = 100; return [a, a + 1, a + 2, a + 3][2];\n".as_ptr() as *const [i8; 50],
-                    handle_Smi(
-                        Smi::FromInt(102),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(102), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<
@@ -11271,7 +10887,7 @@ impl InterpreterTest_InterpreterArrayLiterals_Test {
         let mut i: usize = 0;
         while i < rt::len(&raw const literals) {
             {
-                rt::local!(source, string);
+                rt::local!(source, basic_string<i8>);
                 InterpreterTester::SourceForBody(
                     source,
                     (*(&raw mut literals as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
@@ -11280,10 +10896,8 @@ impl InterpreterTest_InterpreterArrayLiterals_Test {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    string::__Cr_c_str_const_e0295(source),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
                 let _tester = rt::guard(tester);
@@ -11312,11 +10926,11 @@ pub static InterpreterTest_InterpreterArrayLiterals_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_InterpreterTest_InterpreterArrayLiterals_Test_test_info_() {
     *InterpreterTest_InterpreterArrayLiterals_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f096);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterArrayLiterals".as_ptr(),
@@ -11326,7 +10940,7 @@ pub unsafe fn start_InterpreterTest_InterpreterArrayLiterals_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11406,14 +11020,12 @@ impl InterpreterTest_InterpreterObjectLiterals_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
-        let mut literals: [pair_const_i8_ptr_Handle_Object; 14] = [pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Undefined>(make_pair_i8_array_ref_T_525::<17, Handle<Undefined>>(c"return { }.name;".as_ptr() as *const [i8; 17], FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<42, Handle<String_>>(c"return { name: 'string', val: 9.2 }.name;".as_ptr() as *const [i8; 42], Factory::NewStringFromStaticChars::<7>(factory, c"string".as_ptr() as *const [i8; 7], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<51, Handle<Smi>>(c"var a = 15; return { name: 'string', val: a }.val;".as_ptr() as *const [i8; 51], handle_Smi(Smi::FromInt(15), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<46, Handle<Smi>>(c"var a = 5; return { val: a, val: a + 1 }.val;".as_ptr() as *const [i8; 46], handle_Smi(Smi::FromInt(6), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<54, Handle<String_>>(c"return { func: function() { return 'test' } }.func();".as_ptr() as *const [i8; 54], Factory::NewStringFromStaticChars::<5>(factory, c"test".as_ptr() as *const [i8; 5], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<52, Handle<String_>>(c"return { func(a) { return a + 'st'; } }.func('te');".as_ptr() as *const [i8; 52], Factory::NewStringFromStaticChars::<5>(factory, c"test".as_ptr() as *const [i8; 5], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<37, Handle<Smi>>(c"return { get a() { return 22; } }.a;".as_ptr() as *const [i8; 37], handle_Smi(Smi::FromInt(22), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<115, Handle<String_>>(c"var a = { get b() { return this.x + 't'; },\n          set b(val) { this.x = val + 's' } };\na.b = 'te';\nreturn a.b;".as_ptr() as *const [i8; 115], Factory::NewStringFromStaticChars::<5>(factory, c"test".as_ptr() as *const [i8; 5], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<33, Handle<Smi>>(c"var a = 123; return { 1: a }[1];".as_ptr() as *const [i8; 33], handle_Smi(Smi::FromInt(123), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Null>(make_pair_i8_array_ref_T_525::<51, Handle<Null>>(c"return Object.getPrototypeOf({ __proto__: null });".as_ptr() as *const [i8; 51], FactoryBase::<Factory>::internal_null_value_df4cf(factory as *mut FactoryBase<Factory>))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<40, Handle<Smi>>(c"var a = 'test'; return { [a]: 1 }.test;".as_ptr() as *const [i8; 40], handle_Smi(Smi::FromInt(1), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<56, Handle<String_>>(c"var a = 'test'; return { b: a, [a]: a + 'ing' }['test']".as_ptr() as *const [i8; 56], Factory::NewStringFromStaticChars::<8>(factory, c"testing".as_ptr() as *const [i8; 8], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<101, Handle<String_>>(c"var a = 'proto_str';\nvar b = { [a]: 1, __proto__: { var : a } };\nreturn Object.getPrototypeOf(b).var".as_ptr() as *const [i8; 101], Factory::NewStringFromStaticChars::<10>(factory, c"proto_str".as_ptr() as *const [i8; 10], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<68, Handle<Smi>>(c"var n = 'name';\nreturn { [n]: 'val', get a() { return 987 } }['a'];".as_ptr() as *const [i8; 68], handle_Smi(Smi::FromInt(987), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))))];
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let mut literals: [pair_const_i8_ptr_Handle_Object; 14] = [pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Undefined>(make_pair_i8_array_ref_T_525::<17, Handle<Undefined>>(c"return { }.name;".as_ptr() as *const [i8; 17], FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<42, Handle<String_>>(c"return { name: 'string', val: 9.2 }.name;".as_ptr() as *const [i8; 42], Factory::NewStringFromStaticChars::<7>(factory, c"string".as_ptr() as *const [i8; 7], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<51, Handle<Smi>>(c"var a = 15; return { name: 'string', val: a }.val;".as_ptr() as *const [i8; 51], handle_Smi(Smi::FromInt(15), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<46, Handle<Smi>>(c"var a = 5; return { val: a, val: a + 1 }.val;".as_ptr() as *const [i8; 46], handle_Smi(Smi::FromInt(6), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<54, Handle<String_>>(c"return { func: function() { return 'test' } }.func();".as_ptr() as *const [i8; 54], Factory::NewStringFromStaticChars::<5>(factory, c"test".as_ptr() as *const [i8; 5], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<52, Handle<String_>>(c"return { func(a) { return a + 'st'; } }.func('te');".as_ptr() as *const [i8; 52], Factory::NewStringFromStaticChars::<5>(factory, c"test".as_ptr() as *const [i8; 5], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<37, Handle<Smi>>(c"return { get a() { return 22; } }.a;".as_ptr() as *const [i8; 37], handle_Smi(Smi::FromInt(22), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<115, Handle<String_>>(c"var a = { get b() { return this.x + 't'; },\n          set b(val) { this.x = val + 's' } };\na.b = 'te';\nreturn a.b;".as_ptr() as *const [i8; 115], Factory::NewStringFromStaticChars::<5>(factory, c"test".as_ptr() as *const [i8; 5], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<33, Handle<Smi>>(c"var a = 123; return { 1: a }[1];".as_ptr() as *const [i8; 33], handle_Smi(Smi::FromInt(123), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Null>(make_pair_i8_array_ref_T_525::<51, Handle<Null>>(c"return Object.getPrototypeOf({ __proto__: null });".as_ptr() as *const [i8; 51], FactoryBase::<Factory>::internal_null_value_df4cf(factory as *mut FactoryBase<Factory>))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<40, Handle<Smi>>(c"var a = 'test'; return { [a]: 1 }.test;".as_ptr() as *const [i8; 40], handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<56, Handle<String_>>(c"var a = 'test'; return { b: a, [a]: a + 'ing' }['test']".as_ptr() as *const [i8; 56], Factory::NewStringFromStaticChars::<8>(factory, c"testing".as_ptr() as *const [i8; 8], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<101, Handle<String_>>(c"var a = 'proto_str';\nvar b = { [a]: 1, __proto__: { var : a } };\nreturn Object.getPrototypeOf(b).var".as_ptr() as *const [i8; 101], Factory::NewStringFromStaticChars::<10>(factory, c"proto_str".as_ptr() as *const [i8; 10], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<68, Handle<Smi>>(c"var n = 'name';\nreturn { [n]: 'val', get a() { return 987 } }['a'];".as_ptr() as *const [i8; 68], handle_Smi(Smi::FromInt(987), TestWithIsolate::i_isolate(this as *const TestWithIsolate))))];
         let mut i: usize = 0;
         while i < rt::len(&raw const literals) {
             {
-                rt::local!(source, string);
+                rt::local!(source, basic_string<i8>);
                 InterpreterTester::SourceForBody(
                     source,
                     (*(&raw mut literals as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
@@ -11422,10 +11034,8 @@ impl InterpreterTest_InterpreterObjectLiterals_Test {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    string::__Cr_c_str_const_e0295(source),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
                 let _tester = rt::guard(tester);
@@ -11454,11 +11064,11 @@ pub static InterpreterTest_InterpreterObjectLiterals_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_InterpreterTest_InterpreterObjectLiterals_Test_test_info_() {
     *InterpreterTest_InterpreterObjectLiterals_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_baec);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterObjectLiterals".as_ptr(),
@@ -11468,7 +11078,7 @@ pub unsafe fn start_InterpreterTest_InterpreterObjectLiterals_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11547,10 +11157,10 @@ impl InterpreterTest_InterpreterConstruct_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut source = rt::room!(string);
+        let mut source = rt::room!(basic_string<i8>);
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_3740(
                 t_1.p(),
                 c"function counter() { this.count = 0; }\nfunction ".as_ptr(),
@@ -11569,10 +11179,8 @@ impl InterpreterTest_InterpreterConstruct_Test {
         rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor(
             tester,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            string::__Cr_c_str_const_e0295(&raw const source),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const source),
             InterpreterTester_kFunctionName.p() as *const i8,
         );
         let _tester = rt::guard(tester);
@@ -11594,11 +11202,11 @@ pub static InterpreterTest_InterpreterConstruct_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_InterpreterTest_InterpreterConstruct_Test_test_info_() {
     *InterpreterTest_InterpreterConstruct_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_6f91_06f91);
-            string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"InterpreterConstruct".as_ptr(),
@@ -11608,7 +11216,7 @@ pub unsafe fn start_InterpreterTest_InterpreterConstruct_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -11689,10 +11297,10 @@ impl InterpreterTest_InterpreterConstructWithArgument_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut source = rt::room!(string);
+        let mut source = rt::room!(basic_string<i8>);
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_3740(
                 t_1.p(),
                 c"function counter(arg0) { this.count = 17; this.x = arg0; }\nfunction ".as_ptr(),
@@ -11711,10 +11319,8 @@ impl InterpreterTest_InterpreterConstructWithArgument_Test {
         rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor(
             tester,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            string::__Cr_c_str_const_e0295(&raw const source),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const source),
             InterpreterTester_kFunctionName.p() as *const i8,
         );
         let _tester = rt::guard(tester);
@@ -11736,11 +11342,11 @@ pub static InterpreterTest_InterpreterConstructWithArgument_Test_test_info_: rt:
 
 pub unsafe fn start_InterpreterTest_InterpreterConstructWithArgument_Test_test_info_() {
     *InterpreterTest_InterpreterConstructWithArgument_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_c78c_bc78c);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterConstructWithArgument".as_ptr(),
@@ -11750,7 +11356,7 @@ pub unsafe fn start_InterpreterTest_InterpreterConstructWithArgument_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11829,10 +11435,10 @@ impl InterpreterTest_InterpreterConstructWithArguments_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut source = rt::room!(string);
+        let mut source = rt::room!(basic_string<i8>);
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_3740(
                 t_1.p(),
                 c"function counter(arg0, arg1) {\n  this.count = 7; this.x = arg0; this.y = arg1;\n}\nfunction "
@@ -11852,10 +11458,8 @@ impl InterpreterTest_InterpreterConstructWithArguments_Test {
         rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor(
             tester,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            string::__Cr_c_str_const_e0295(&raw const source),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const source),
             InterpreterTester_kFunctionName.p() as *const i8,
         );
         let _tester = rt::guard(tester);
@@ -11877,11 +11481,11 @@ pub static InterpreterTest_InterpreterConstructWithArguments_Test_test_info_: rt
 
 pub unsafe fn start_InterpreterTest_InterpreterConstructWithArguments_Test_test_info_() {
     *InterpreterTest_InterpreterConstructWithArguments_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_120d);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterConstructWithArguments".as_ptr(),
@@ -11891,7 +11495,7 @@ pub unsafe fn start_InterpreterTest_InterpreterConstructWithArguments_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11986,19 +11590,14 @@ impl InterpreterTest_InterpreterContextVariables_Test {
             let mut t_7 = rt::room!(pair_const_i8_ptr_Handle_Smi);
             let mut t_8 = rt::room!(pair_const_i8_ptr_Handle_Smi);
             let mut t_9 = rt::room!(pair_const_i8_ptr_Handle_Smi);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
             let mut t_10 = rt::room!(Handle<Smi>);
             rt::temp!(t_1, pair_string_Handle_Smi);
             let mut t_5 = make_pair_i8_array_ref_T_525::<44, Handle<Smi>>(
                 c"var a; (function() { a = 1; })(); return a;".as_ptr() as *const [i8; 44],
-                handle_Smi(
-                    Smi::FromInt(1),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             );
             pair_string_Handle_Object::ctor_const_i8_ptr_Handle_Smi_0(
                 context_vars as *mut pair_string_Handle_Object,
@@ -12009,12 +11608,7 @@ impl InterpreterTest_InterpreterContextVariables_Test {
                 {
                     t_6 = make_pair_i8_array_ref_T_525::<45, Handle<Smi>>(
                         c"var a = 10; (function() { a; })(); return a;".as_ptr() as *const [i8; 45],
-                        handle_Smi(
-                            Smi::FromInt(10),
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
-                        ),
+                        handle_Smi(Smi::FromInt(10), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                     );
                     &raw mut t_6
                 },
@@ -12025,12 +11619,7 @@ impl InterpreterTest_InterpreterContextVariables_Test {
                     t_7 = make_pair_i8_array_ref_T_525::<65, Handle<Smi>>(
                         c"var a = 20; var b = 30;\nreturn (function() { return a + b; })();".as_ptr()
                             as *const [i8; 65],
-                        handle_Smi(
-                            Smi::FromInt(50),
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
-                        ),
+                        handle_Smi(Smi::FromInt(50), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                     );
                     &raw mut t_7
                 },
@@ -12041,12 +11630,7 @@ impl InterpreterTest_InterpreterContextVariables_Test {
                     t_8 = make_pair_i8_array_ref_T_525::<81, Handle<Smi>>(
                         c"'use strict'; let a = 1;\n{ let b = 2; return (function() { return a + b; })(); }".as_ptr()
                             as *const [i8; 81],
-                        handle_Smi(
-                            Smi::FromInt(3),
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
-                        ),
+                        handle_Smi(Smi::FromInt(3), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                     );
                     &raw mut t_8
                 },
@@ -12057,12 +11641,7 @@ impl InterpreterTest_InterpreterContextVariables_Test {
                     t_9 = make_pair_i8_array_ref_T_525::<89, Handle<Smi>>(
                         c"'use strict'; let a = 10;\n{ let b = 20; var c = function() { [a, b] };\n  return a + b; }"
                             .as_ptr() as *const [i8; 89],
-                        handle_Smi(
-                            Smi::FromInt(30),
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
-                        ),
+                        handle_Smi(Smi::FromInt(30), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                     );
                     &raw mut t_9
                 },
@@ -12089,9 +11668,7 @@ impl InterpreterTest_InterpreterContextVariables_Test {
                         {
                             t_10 = handle_Smi(
                                 Smi::FromInt(100),
-                                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                ),
+                                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                             );
                             &raw mut t_10
                         },
@@ -12104,10 +11681,10 @@ impl InterpreterTest_InterpreterContextVariables_Test {
         let mut i: usize = 0;
         while i < rt::len(context_vars) {
             {
-                rt::local!(source, string);
+                rt::local!(source, basic_string<i8>);
                 InterpreterTester::SourceForBody(
                     source,
-                    string::__Cr_c_str_const_e0295(
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(
                         &raw const (*(context_vars as *mut pair_string_Handle_Object).add(i)).first,
                     ),
                 );
@@ -12115,10 +11692,8 @@ impl InterpreterTest_InterpreterContextVariables_Test {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    string::__Cr_c_str_const_e0295(source),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
                 let _tester = rt::guard(tester);
@@ -12147,11 +11722,11 @@ pub static InterpreterTest_InterpreterContextVariables_Test_test_info_: rt::Late
 
 pub unsafe fn start_InterpreterTest_InterpreterContextVariables_Test_test_info_() {
     *InterpreterTest_InterpreterContextVariables_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b32f);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterContextVariables".as_ptr(),
@@ -12161,7 +11736,7 @@ pub unsafe fn start_InterpreterTest_InterpreterContextVariables_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12245,46 +11820,31 @@ impl InterpreterTest_InterpreterContextParameters_Test {
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<40, Handle<Smi>>(
                     c"return (function() { return arg1; })();".as_ptr() as *const [i8; 40],
-                    handle_Smi(
-                        Smi::FromInt(1),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<43, Handle<Smi>>(
                     c"(function() { arg1 = 4; })(); return arg1;".as_ptr() as *const [i8; 43],
-                    handle_Smi(
-                        Smi::FromInt(4),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(4), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<53, Handle<Smi>>(
                     c"(function() { arg3 = arg2 - arg1; })(); return arg3;".as_ptr() as *const [i8; 53],
-                    handle_Smi(
-                        Smi::FromInt(1),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
         ];
         let mut i: usize = 0;
         while i < rt::len(&raw const context_params) {
             {
-                let mut source = rt::room!(string);
+                let mut source = rt::room!(basic_string<i8>);
                 {
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_1, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         t_1.p(),
                         {
@@ -12313,10 +11873,8 @@ impl InterpreterTest_InterpreterContextParameters_Test {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    string::__Cr_c_str_const_e0295(&raw const source),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
                 let _tester = rt::guard(tester);
@@ -12324,21 +11882,15 @@ impl InterpreterTest_InterpreterContextParameters_Test {
                 InterpreterTester::GetCallable_Handle_Object_9e5b(&raw mut callable, tester);
                 let a1 = Handle::<Object>::new_T_172::<Smi>(handle_Smi(
                     Smi::FromInt(1),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 ));
                 let a2 = Handle::<Object>::new_T_172::<Smi>(handle_Smi(
                     Smi::FromInt(2),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 ));
                 let a3 = Handle::<Object>::new_T_172::<Smi>(handle_Smi(
                     Smi::FromInt(3),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 ));
                 let return_value = DirectHandle::<Object>::internal_new_T_674_f08ef(
                     InterpreterCallableUndefinedReceiver_Handle_Object_aa7c::call(&raw mut callable, a1, a2, a3)
@@ -12364,11 +11916,11 @@ pub static InterpreterTest_InterpreterContextParameters_Test_test_info_: rt::Lat
 
 pub unsafe fn start_InterpreterTest_InterpreterContextParameters_Test_test_info_() {
     *InterpreterTest_InterpreterContextParameters_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e384);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterContextParameters".as_ptr(),
@@ -12378,7 +11930,7 @@ pub unsafe fn start_InterpreterTest_InterpreterContextParameters_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12463,43 +12015,33 @@ impl InterpreterTest_InterpreterOuterContextVariables_Test {
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<28, Handle<Smi>>(
                     c"return outerVar * innerArg;".as_ptr() as *const [i8; 28],
-                    handle_Smi(
-                        Smi::FromInt(200),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(200), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<37, Handle<Smi>>(
                     c"outerVar = innerArg; return outerVar".as_ptr() as *const [i8; 37],
-                    handle_Smi(
-                        Smi::FromInt(20),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(20), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
         ];
-        rt::local!(header, string);
-        string::ctor_0(
+        rt::local!(header, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(
             header,
             c"function Outer() {  var outerVar = 10;  function Inner(innerArg) {    this.innerFunc = function() { "
                 .as_ptr(),
             rt::zeroed!(allocator<i8>),
         );
         let _header = rt::guard(header);
-        rt::local!(footer, string);
-        string::ctor_0(footer, c"  }}  this.getInnerFunc = function() { return new Inner(20).innerFunc; }}var f = new Outer().getInnerFunc();".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::local!(footer, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(footer, c"  }}  this.getInnerFunc = function() { return new Inner(20).innerFunc; }}var f = new Outer().getInnerFunc();".as_ptr(), rt::zeroed!(allocator<i8>));
         let _footer = rt::guard(footer);
         let mut i: usize = 0;
         while i < rt::len(&raw const context_vars) {
             {
-                let mut source = rt::room!(string);
+                let mut source = rt::room!(basic_string<i8>);
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                         t_1.p(),
                         header,
@@ -12515,10 +12057,8 @@ impl InterpreterTest_InterpreterOuterContextVariables_Test {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    string::__Cr_c_str_const_e0295(&raw const source),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const source),
                     c"*".as_ptr(),
                 );
                 let _tester = rt::guard(tester);
@@ -12548,11 +12088,11 @@ pub static InterpreterTest_InterpreterOuterContextVariables_Test_test_info_: rt:
 
 pub unsafe fn start_InterpreterTest_InterpreterOuterContextVariables_Test_test_info_() {
     *InterpreterTest_InterpreterOuterContextVariables_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3c1c);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterOuterContextVariables".as_ptr(),
@@ -12562,7 +12102,7 @@ pub unsafe fn start_InterpreterTest_InterpreterOuterContextVariables_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12641,9 +12181,7 @@ impl InterpreterTest_InterpreterComma_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let mut literals: [pair_const_i8_ptr_Handle_Object; 6] = [
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Undefined>(make_pair_i8_array_ref_T_525::<
                 21,
@@ -12655,12 +12193,7 @@ impl InterpreterTest_InterpreterComma_Test {
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<21, Handle<Smi>>(
                     c"return 'a', 2.2, 3;\n".as_ptr() as *const [i8; 21],
-                    handle_Smi(
-                        Smi::FromInt(3),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(3), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<
@@ -12683,30 +12216,20 @@ impl InterpreterTest_InterpreterComma_Test {
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<36, Handle<Smi>>(
                     c"var a = 10; return b = a, b = b+1;\n".as_ptr() as *const [i8; 36],
-                    handle_Smi(
-                        Smi::FromInt(11),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(11), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<44, Handle<Smi>>(
                     c"var a = 10; return b = a, b = b+1, b + 10;\n".as_ptr() as *const [i8; 44],
-                    handle_Smi(
-                        Smi::FromInt(21),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(21), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
         ];
         let mut i: usize = 0;
         while i < rt::len(&raw const literals) {
             {
-                rt::local!(source, string);
+                rt::local!(source, basic_string<i8>);
                 InterpreterTester::SourceForBody(
                     source,
                     (*(&raw mut literals as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
@@ -12715,10 +12238,8 @@ impl InterpreterTest_InterpreterComma_Test {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    string::__Cr_c_str_const_e0295(source),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
                 let _tester = rt::guard(tester);
@@ -12747,11 +12268,11 @@ pub static InterpreterTest_InterpreterComma_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_InterpreterTest_InterpreterComma_Test_test_info_() {
     *InterpreterTest_InterpreterComma_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3436);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterComma".as_ptr(),
@@ -12761,7 +12282,7 @@ pub unsafe fn start_InterpreterTest_InterpreterComma_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12842,9 +12363,7 @@ impl InterpreterTest_InterpreterLogicalOr_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let mut literals: [pair_const_i8_ptr_Handle_Object; 6] = [
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Undefined>(make_pair_i8_array_ref_T_525::<
                 26,
@@ -12856,12 +12375,7 @@ impl InterpreterTest_InterpreterLogicalOr_Test {
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<31, Handle<Smi>>(
                     c"var a, b = 10; return a || b;\n".as_ptr() as *const [i8; 31],
-                    handle_Smi(
-                        Smi::FromInt(10),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(10), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<
@@ -12903,7 +12417,7 @@ impl InterpreterTest_InterpreterLogicalOr_Test {
         let mut i: usize = 0;
         while i < rt::len(&raw const literals) {
             {
-                rt::local!(source, string);
+                rt::local!(source, basic_string<i8>);
                 InterpreterTester::SourceForBody(
                     source,
                     (*(&raw mut literals as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
@@ -12912,10 +12426,8 @@ impl InterpreterTest_InterpreterLogicalOr_Test {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    string::__Cr_c_str_const_e0295(source),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
                 let _tester = rt::guard(tester);
@@ -12945,11 +12457,11 @@ pub static InterpreterTest_InterpreterLogicalOr_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_InterpreterTest_InterpreterLogicalOr_Test_test_info_() {
     *InterpreterTest_InterpreterLogicalOr_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_5265);
-            string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"InterpreterLogicalOr".as_ptr(),
@@ -12959,7 +12471,7 @@ pub unsafe fn start_InterpreterTest_InterpreterLogicalOr_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -13038,9 +12550,7 @@ impl InterpreterTest_InterpreterLogicalAnd_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let mut literals: [pair_const_i8_ptr_Handle_Object; 8] = [
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Undefined>(make_pair_i8_array_ref_T_525::<
                 31,
@@ -13052,34 +12562,19 @@ impl InterpreterTest_InterpreterLogicalAnd_Test {
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<39, Handle<Smi>>(
                     c"var a = 0, b = 10; return a && b / a;\n".as_ptr() as *const [i8; 39],
-                    handle_Smi(
-                        Smi::zero(),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::zero(), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<37, Handle<Smi>>(
                     c"var a = '0', b = 10; return a && b;\n".as_ptr() as *const [i8; 37],
-                    handle_Smi(
-                        Smi::FromInt(10),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(10), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<20, Handle<Smi>>(
                     c"return 0.0 && 3.2;\n".as_ptr() as *const [i8; 20],
-                    handle_Smi(
-                        Smi::zero(),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::zero(), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<
@@ -13107,12 +12602,7 @@ impl InterpreterTest_InterpreterLogicalAnd_Test {
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<43, Handle<Smi>>(
                     c"var x = 1, y = 3; return x && 0 + 1 || y;\n".as_ptr() as *const [i8; 43],
-                    handle_Smi(
-                        Smi::FromInt(1),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<True>(make_pair_i8_array_ref_T_525::<
@@ -13126,7 +12616,7 @@ impl InterpreterTest_InterpreterLogicalAnd_Test {
         let mut i: usize = 0;
         while i < rt::len(&raw const literals) {
             {
-                rt::local!(source, string);
+                rt::local!(source, basic_string<i8>);
                 InterpreterTester::SourceForBody(
                     source,
                     (*(&raw mut literals as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
@@ -13135,10 +12625,8 @@ impl InterpreterTest_InterpreterLogicalAnd_Test {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    string::__Cr_c_str_const_e0295(source),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
                 let _tester = rt::guard(tester);
@@ -13167,11 +12655,11 @@ pub static InterpreterTest_InterpreterLogicalAnd_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_InterpreterTest_InterpreterLogicalAnd_Test_test_info_() {
     *InterpreterTest_InterpreterLogicalAnd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1cfc_61cfc);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterLogicalAnd".as_ptr(),
@@ -13181,7 +12669,7 @@ pub unsafe fn start_InterpreterTest_InterpreterLogicalAnd_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13260,11 +12748,11 @@ impl InterpreterTest_InterpreterTryCatch_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut catches: [pair_const_i8_ptr_Handle_Object; 4] = [pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<55, Handle<Smi>>(c"var a = 1; try { a = 2 } catch(e) { a = 3 }; return a;".as_ptr() as *const [i8; 55], handle_Smi(Smi::FromInt(2), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<53, Handle<Smi>>(c"var a; try { undef.x } catch(e) { a = 2 }; return a;".as_ptr() as *const [i8; 53], handle_Smi(Smi::FromInt(2), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<57, Handle<Smi>>(c"var a; try { throw 1 } catch(e) { a = e + 2 }; return a;".as_ptr() as *const [i8; 57], handle_Smi(Smi::FromInt(3), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<103, Handle<Smi>>(c"var a; try { throw 1 } catch(e) { a = e + 2 };       try { throw a } catch(e) { a = e + 3 }; return a;".as_ptr() as *const [i8; 103], handle_Smi(Smi::FromInt(6), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))))];
+        let mut catches: [pair_const_i8_ptr_Handle_Object; 4] = [pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<55, Handle<Smi>>(c"var a = 1; try { a = 2 } catch(e) { a = 3 }; return a;".as_ptr() as *const [i8; 55], handle_Smi(Smi::FromInt(2), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<53, Handle<Smi>>(c"var a; try { undef.x } catch(e) { a = 2 }; return a;".as_ptr() as *const [i8; 53], handle_Smi(Smi::FromInt(2), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<57, Handle<Smi>>(c"var a; try { throw 1 } catch(e) { a = e + 2 }; return a;".as_ptr() as *const [i8; 57], handle_Smi(Smi::FromInt(3), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<103, Handle<Smi>>(c"var a; try { throw 1 } catch(e) { a = e + 2 };       try { throw a } catch(e) { a = e + 3 }; return a;".as_ptr() as *const [i8; 103], handle_Smi(Smi::FromInt(6), TestWithIsolate::i_isolate(this as *const TestWithIsolate))))];
         let mut i: usize = 0;
         while i < rt::len(&raw const catches) {
             {
-                rt::local!(source, string);
+                rt::local!(source, basic_string<i8>);
                 InterpreterTester::SourceForBody(
                     source,
                     (*(&raw mut catches as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
@@ -13273,10 +12761,8 @@ impl InterpreterTest_InterpreterTryCatch_Test {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    string::__Cr_c_str_const_e0295(source),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
                 let _tester = rt::guard(tester);
@@ -13306,11 +12792,11 @@ pub static InterpreterTest_InterpreterTryCatch_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_InterpreterTest_InterpreterTryCatch_Test_test_info_() {
     *InterpreterTest_InterpreterTryCatch_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_2dbc);
-            string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"InterpreterTryCatch".as_ptr(),
@@ -13320,7 +12806,7 @@ pub unsafe fn start_InterpreterTest_InterpreterTryCatch_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -13399,15 +12885,13 @@ impl InterpreterTest_InterpreterTryFinally_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let mut finallies: [pair_const_i8_ptr_Handle_Object; 9] = [pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<64, Handle<String_>>(c"var a = 1; try { a = a + 1; } finally { a = a + 2; }; return a;".as_ptr() as *const [i8; 64], Factory::NewStringFromStaticChars::<3>(factory, c"R4".as_ptr() as *const [i8; 3], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<66, Handle<String_>>(c"var a = 1; try { a = 2; return 23; } finally { a = 3 }; return a;".as_ptr() as *const [i8; 66], Factory::NewStringFromStaticChars::<4>(factory, c"R23".as_ptr() as *const [i8; 4], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<65, Handle<String_>>(c"var a = 1; try { a = 2; throw 23; } finally { a = 3 }; return a;".as_ptr() as *const [i8; 65], Factory::NewStringFromStaticChars::<4>(factory, c"E23".as_ptr() as *const [i8; 4], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<59, Handle<String_>>(c"var a = 1; try { a = 2; throw 23; } finally { return a; };".as_ptr() as *const [i8; 59], Factory::NewStringFromStaticChars::<3>(factory, c"R2".as_ptr() as *const [i8; 3], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<59, Handle<String_>>(c"var a = 1; try { a = 2; throw 23; } finally { throw 42; };".as_ptr() as *const [i8; 59], Factory::NewStringFromStaticChars::<4>(factory, c"E42".as_ptr() as *const [i8; 4], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<103, Handle<String_>>(c"var a = 1; for (var i = 10; i < 20; i += 5) {  try { a = 2; break; } finally { a = 3; }} return a + i;".as_ptr() as *const [i8; 103], Factory::NewStringFromStaticChars::<4>(factory, c"R13".as_ptr() as *const [i8; 4], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<106, Handle<String_>>(c"var a = 1; for (var i = 10; i < 20; i += 5) {  try { a = 2; continue; } finally { a = 3; }} return a + i;".as_ptr() as *const [i8; 106], Factory::NewStringFromStaticChars::<4>(factory, c"R23".as_ptr() as *const [i8; 4], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<104, Handle<String_>>(c"var a = 1; try { a = 2;  try { a = 3; throw 23; } finally { a = 4; }} catch(e) { a = a + e; } return a;".as_ptr() as *const [i8; 104], Factory::NewStringFromStaticChars::<4>(factory, c"R27".as_ptr() as *const [i8; 4], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<152, Handle<String_>>(c"var func_name;function tcf2(a) {  try { throw new Error('boom');}   catch(e) {return 153; }   finally {func_name = tcf2.name;}}tcf2();return func_name;".as_ptr() as *const [i8; 152], Factory::NewStringFromStaticChars::<6>(factory, c"Rtcf2".as_ptr() as *const [i8; 6], allocation_type::kYoung)))];
         let try_wrapper: *const i8 = c"(function() { try { return 'R' + f() } catch(e) { return 'E' + e }})()".as_ptr();
         let mut i: usize = 0;
         while i < rt::len(&raw const finallies) {
             {
-                rt::local!(source, string);
+                rt::local!(source, basic_string<i8>);
                 InterpreterTester::SourceForBody(
                     source,
                     (*(&raw mut finallies as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
@@ -13416,10 +12900,8 @@ impl InterpreterTest_InterpreterTryFinally_Test {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    string::__Cr_c_str_const_e0295(source),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
                 let _tester = rt::guard(tester);
@@ -13452,11 +12934,11 @@ pub static InterpreterTest_InterpreterTryFinally_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_InterpreterTest_InterpreterTryFinally_Test_test_info_() {
     *InterpreterTest_InterpreterTryFinally_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b854);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterTryFinally".as_ptr(),
@@ -13466,7 +12948,7 @@ pub unsafe fn start_InterpreterTest_InterpreterTryFinally_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13545,9 +13027,7 @@ impl InterpreterTest_InterpreterThrow_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let mut throws: [pair_const_i8_ptr_Handle_Object; 6] = [
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Undefined>(make_pair_i8_array_ref_T_525::<
                 18,
@@ -13559,12 +13039,7 @@ impl InterpreterTest_InterpreterThrow_Test {
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<10, Handle<Smi>>(
                     c"throw 1;\n".as_ptr() as *const [i8; 10],
-                    handle_Smi(
-                        Smi::FromInt(1),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<
@@ -13612,7 +13087,7 @@ impl InterpreterTest_InterpreterThrow_Test {
         let mut i: usize = 0;
         while i < rt::len(&raw const throws) {
             {
-                rt::local!(source, string);
+                rt::local!(source, basic_string<i8>);
                 InterpreterTester::SourceForBody(
                     source,
                     (*(&raw mut throws as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
@@ -13621,10 +13096,8 @@ impl InterpreterTest_InterpreterThrow_Test {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    string::__Cr_c_str_const_e0295(source),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
                 let _tester = rt::guard(tester);
@@ -13657,11 +13130,11 @@ pub static InterpreterTest_InterpreterThrow_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_InterpreterTest_InterpreterThrow_Test_test_info_() {
     *InterpreterTest_InterpreterThrow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cf6f);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterThrow".as_ptr(),
@@ -13671,7 +13144,7 @@ pub unsafe fn start_InterpreterTest_InterpreterThrow_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13753,52 +13226,30 @@ impl InterpreterTest_InterpreterCountOperators_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let mut count_ops: [pair_const_i8_ptr_Handle_Object; 21] = [
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<23, Handle<Smi>>(
                     c"var a = 1; return ++a;".as_ptr() as *const [i8; 23],
-                    handle_Smi(
-                        Smi::FromInt(2),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(2), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<23, Handle<Smi>>(
                     c"var a = 1; return a++;".as_ptr() as *const [i8; 23],
-                    handle_Smi(
-                        Smi::FromInt(1),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<23, Handle<Smi>>(
                     c"var a = 5; return --a;".as_ptr() as *const [i8; 23],
-                    handle_Smi(
-                        Smi::FromInt(4),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(4), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<23, Handle<Smi>>(
                     c"var a = 5; return a--;".as_ptr() as *const [i8; 23],
-                    handle_Smi(
-                        Smi::FromInt(5),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(5), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<HeapNumber>(make_pair_i8_array_ref_T_525::<
@@ -13825,163 +13276,93 @@ impl InterpreterTest_InterpreterCountOperators_Test {
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<26, Handle<Smi>>(
                     c"var a = true; return ++a;".as_ptr() as *const [i8; 26],
-                    handle_Smi(
-                        Smi::FromInt(2),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(2), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<27, Handle<Smi>>(
                     c"var a = false; return a--;".as_ptr() as *const [i8; 27],
-                    handle_Smi(
-                        Smi::zero(),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::zero(), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<37, Handle<Smi>>(
                     c"var a = { val: 11 }; return ++a.val;".as_ptr() as *const [i8; 37],
-                    handle_Smi(
-                        Smi::FromInt(12),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(12), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<37, Handle<Smi>>(
                     c"var a = { val: 11 }; return a.val--;".as_ptr() as *const [i8; 37],
-                    handle_Smi(
-                        Smi::FromInt(11),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(11), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<37, Handle<Smi>>(
                     c"var a = { val: 11 }; return ++a.val;".as_ptr() as *const [i8; 37],
-                    handle_Smi(
-                        Smi::FromInt(12),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(12), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<57, Handle<Smi>>(
                     c"var name = 'val'; var a = { val: 22 }; return --a[name];".as_ptr() as *const [i8; 57],
-                    handle_Smi(
-                        Smi::FromInt(21),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(21), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<57, Handle<Smi>>(
                     c"var name = 'val'; var a = { val: 22 }; return a[name]++;".as_ptr() as *const [i8; 57],
-                    handle_Smi(
-                        Smi::FromInt(22),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(22), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<49, Handle<Smi>>(
                     c"var a = 1; (function() { a = 2 })(); return ++a;".as_ptr() as *const [i8; 49],
-                    handle_Smi(
-                        Smi::FromInt(3),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(3), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<49, Handle<Smi>>(
                     c"var a = 1; (function() { a = 2 })(); return a--;".as_ptr() as *const [i8; 49],
-                    handle_Smi(
-                        Smi::FromInt(2),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(2), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<36, Handle<Smi>>(
                     c"var i = 5; while(i--) {}; return i;".as_ptr() as *const [i8; 36],
-                    handle_Smi(
-                        Smi::FromInt(-1),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(-1), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<53, Handle<Smi>>(
                     c"var i = 1; if(i--) { return 1; } else { return 2; };".as_ptr() as *const [i8; 53],
-                    handle_Smi(
-                        Smi::FromInt(1),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<43, Handle<Smi>>(
                     c"var i = -2; do {} while(i++) {}; return i;".as_ptr() as *const [i8; 43],
-                    handle_Smi(
-                        Smi::FromInt(1),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<38, Handle<Smi>>(
                     c"var i = -1; for(; i++; ) {}; return i".as_ptr() as *const [i8; 38],
-                    handle_Smi(
-                        Smi::FromInt(1),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<70, Handle<Smi>>(
                     c"var i = 20; switch(i++) {\n  case 20: return 1;\n  default: return 2;\n}".as_ptr()
                         as *const [i8; 70],
-                    handle_Smi(
-                        Smi::FromInt(1),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
         ];
         let mut i: usize = 0;
         while i < rt::len(&raw const count_ops) {
             {
-                rt::local!(source, string);
+                rt::local!(source, basic_string<i8>);
                 InterpreterTester::SourceForBody(
                     source,
                     (*(&raw mut count_ops as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
@@ -13990,10 +13371,8 @@ impl InterpreterTest_InterpreterCountOperators_Test {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    string::__Cr_c_str_const_e0295(source),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
                 let _tester = rt::guard(tester);
@@ -14022,11 +13401,11 @@ pub static InterpreterTest_InterpreterCountOperators_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_InterpreterTest_InterpreterCountOperators_Test_test_info_() {
     *InterpreterTest_InterpreterCountOperators_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8f21);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterCountOperators".as_ptr(),
@@ -14036,7 +13415,7 @@ pub unsafe fn start_InterpreterTest_InterpreterCountOperators_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14120,67 +13499,37 @@ impl InterpreterTest_InterpreterGlobalCountOperators_Test {
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<50, Handle<Smi>>(
                     c"var global = 100;function f(){ return ++global; }".as_ptr() as *const [i8; 50],
-                    handle_Smi(
-                        Smi::FromInt(101),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(101), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<51, Handle<Smi>>(
                     c"var global = 100; function f(){ return --global; }".as_ptr() as *const [i8; 51],
-                    handle_Smi(
-                        Smi::FromInt(99),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(99), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<51, Handle<Smi>>(
                     c"var global = 100; function f(){ return global++; }".as_ptr() as *const [i8; 51],
-                    handle_Smi(
-                        Smi::FromInt(100),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(100), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<57, Handle<Smi>>(
                     c"unallocated = 200; function f(){ return ++unallocated; }".as_ptr() as *const [i8; 57],
-                    handle_Smi(
-                        Smi::FromInt(201),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(201), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<57, Handle<Smi>>(
                     c"unallocated = 200; function f(){ return --unallocated; }".as_ptr() as *const [i8; 57],
-                    handle_Smi(
-                        Smi::FromInt(199),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(199), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<57, Handle<Smi>>(
                     c"unallocated = 200; function f(){ return unallocated++; }".as_ptr() as *const [i8; 57],
-                    handle_Smi(
-                        Smi::FromInt(200),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(200), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
         ];
@@ -14190,9 +13539,7 @@ impl InterpreterTest_InterpreterGlobalCountOperators_Test {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     (*(&raw mut count_ops as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
@@ -14223,11 +13570,11 @@ pub static InterpreterTest_InterpreterGlobalCountOperators_Test_test_info_: rt::
 
 pub unsafe fn start_InterpreterTest_InterpreterGlobalCountOperators_Test_test_info_() {
     *InterpreterTest_InterpreterGlobalCountOperators_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0508);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterGlobalCountOperators".as_ptr(),
@@ -14237,7 +13584,7 @@ pub unsafe fn start_InterpreterTest_InterpreterGlobalCountOperators_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14317,26 +13664,20 @@ impl InterpreterTest_InterpreterCompoundExpressions_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let mut compound_expr: [pair_const_i8_ptr_Handle_Object; 5] = [
             make_pair_i8_array_ref_T_525::<29, Handle<Object>>(
                 c"var a = 1; a += 2; return a;".as_ptr() as *const [i8; 29],
                 Handle::<Object>::new_Tagged_Object_Isolate_ptr(
                     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(3).base),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 ),
             ),
             make_pair_i8_array_ref_T_525::<30, Handle<Object>>(
                 c"var a = 10; a /= 2; return a;".as_ptr() as *const [i8; 30],
                 Handle::<Object>::new_Tagged_Object_Isolate_ptr(
                     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(5).base),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<
@@ -14354,25 +13695,21 @@ impl InterpreterTest_InterpreterCompoundExpressions_Test {
                 c"var a = { val: 2 }; a.val *= 2; return a.val;".as_ptr() as *const [i8; 46],
                 Handle::<Object>::new_Tagged_Object_Isolate_ptr(
                     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(4).base),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 ),
             ),
             make_pair_i8_array_ref_T_525::<58, Handle<Object>>(
                 c"var a = 1; (function f() { a = 2; })(); a += 24;return a;".as_ptr() as *const [i8; 58],
                 Handle::<Object>::new_Tagged_Object_Isolate_ptr(
                     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(26).base),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 ),
             ),
         ];
         let mut i: usize = 0;
         while i < rt::len(&raw const compound_expr) {
             {
-                rt::local!(source, string);
+                rt::local!(source, basic_string<i8>);
                 InterpreterTester::SourceForBody(
                     source,
                     (*(&raw mut compound_expr as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
@@ -14381,10 +13718,8 @@ impl InterpreterTest_InterpreterCompoundExpressions_Test {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    string::__Cr_c_str_const_e0295(source),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
                 let _tester = rt::guard(tester);
@@ -14413,11 +13748,11 @@ pub static InterpreterTest_InterpreterCompoundExpressions_Test_test_info_: rt::L
 
 pub unsafe fn start_InterpreterTest_InterpreterCompoundExpressions_Test_test_info_() {
     *InterpreterTest_InterpreterCompoundExpressions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_e992_1e992);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterCompoundExpressions".as_ptr(),
@@ -14427,7 +13762,7 @@ pub unsafe fn start_InterpreterTest_InterpreterCompoundExpressions_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14513,9 +13848,7 @@ impl InterpreterTest_InterpreterGlobalCompoundExpressions_Test {
                 c"var global = 100;function f() { global += 20; return global; }".as_ptr() as *const [i8; 63],
                 Handle::<Object>::new_Tagged_Object_Isolate_ptr(
                     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(120).base),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 ),
             ),
             make_pair_i8_array_ref_T_525::<74, Handle<Object>>(
@@ -14523,9 +13856,7 @@ impl InterpreterTest_InterpreterGlobalCompoundExpressions_Test {
                     as *const [i8; 74],
                 Handle::<Object>::new_Tagged_Object_Isolate_ptr(
                     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(80).base),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 ),
             ),
         ];
@@ -14535,9 +13866,7 @@ impl InterpreterTest_InterpreterGlobalCompoundExpressions_Test {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     (*(&raw mut compound_expr as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
@@ -14568,11 +13897,11 @@ pub static InterpreterTest_InterpreterGlobalCompoundExpressions_Test_test_info_:
 
 pub unsafe fn start_InterpreterTest_InterpreterGlobalCompoundExpressions_Test_test_info_() {
     *InterpreterTest_InterpreterGlobalCompoundExpressions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9491);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterGlobalCompoundExpressions".as_ptr(),
@@ -14582,7 +13911,7 @@ pub unsafe fn start_InterpreterTest_InterpreterGlobalCompoundExpressions_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14664,9 +13993,7 @@ impl InterpreterTest_InterpreterCreateArguments_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         // Check arguments are mapped in sloppy mode and unmapped in strict.
         // Check arguments for duplicate parameters in sloppy mode.
         // check rest parameters
@@ -14747,9 +14074,7 @@ impl InterpreterTest_InterpreterCreateArguments_Test {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     (*(&raw mut create_args as *mut pair<*const i8, i32>).add(i)).first,
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
@@ -14776,9 +14101,7 @@ impl InterpreterTest_InterpreterCreateArguments_Test {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     (*(&raw mut create_args as *mut pair<*const i8, i32>).add(i)).first,
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
@@ -14790,9 +14113,7 @@ impl InterpreterTest_InterpreterCreateArguments_Test {
                         &raw mut callable,
                         Handle::<Object>::new_T_172::<Smi>(handle_Smi(
                             Smi::FromInt(40),
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
+                            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         )),
                     )
                     .ToHandleChecked(),
@@ -14827,29 +14148,21 @@ impl InterpreterTest_InterpreterCreateArguments_Test {
                 let mut args: [Handle<Object>; 3] = [
                     Handle::<Object>::new_T_172::<Smi>(handle_Smi(
                         Smi::FromInt(40),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     )),
                     Handle::<Object>::new_T_172::<Smi>(handle_Smi(
                         Smi::FromInt(60),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     )),
                     Handle::<Object>::new_T_172::<Smi>(handle_Smi(
                         Smi::FromInt(80),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     )),
                 ];
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     (*(&raw mut create_args as *mut pair<*const i8, i32>).add(i)).first,
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
@@ -14885,11 +14198,11 @@ pub static InterpreterTest_InterpreterCreateArguments_Test_test_info_: rt::Late<
 
 pub unsafe fn start_InterpreterTest_InterpreterCreateArguments_Test_test_info_() {
     *InterpreterTest_InterpreterCreateArguments_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_047a_5047a);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterCreateArguments".as_ptr(),
@@ -14899,7 +14212,7 @@ pub unsafe fn start_InterpreterTest_InterpreterCreateArguments_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14982,96 +14295,56 @@ impl InterpreterTest_InterpreterConditional_Test {
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<21, Handle<Smi>>(
                     c"return true ? 2 : 3;".as_ptr() as *const [i8; 21],
-                    handle_Smi(
-                        Smi::FromInt(2),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(2), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<22, Handle<Smi>>(
                     c"return false ? 2 : 3;".as_ptr() as *const [i8; 22],
-                    handle_Smi(
-                        Smi::FromInt(3),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(3), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<31, Handle<Smi>>(
                     c"var a = 1; return a ? 20 : 30;".as_ptr() as *const [i8; 31],
-                    handle_Smi(
-                        Smi::FromInt(20),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(20), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<31, Handle<Smi>>(
                     c"var a = 1; return a ? 20 : 30;".as_ptr() as *const [i8; 31],
-                    handle_Smi(
-                        Smi::FromInt(20),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(20), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<38, Handle<Smi>>(
                     c"var a = 'string'; return a ? 20 : 30;".as_ptr() as *const [i8; 38],
-                    handle_Smi(
-                        Smi::FromInt(20),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(20), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<39, Handle<Smi>>(
                     c"var a = undefined; return a ? 20 : 30;".as_ptr() as *const [i8; 39],
-                    handle_Smi(
-                        Smi::FromInt(30),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(30), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<26, Handle<Smi>>(
                     c"return 1 ? 2 ? 3 : 4 : 5;".as_ptr() as *const [i8; 26],
-                    handle_Smi(
-                        Smi::FromInt(3),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(3), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(
                 make_pair_i8_array_ref_T_525::<26, Handle<Smi>>(
                     c"return 0 ? 2 ? 3 : 4 : 5;".as_ptr() as *const [i8; 26],
-                    handle_Smi(
-                        Smi::FromInt(5),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(5), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
         ];
         let mut i: usize = 0;
         while i < rt::len(&raw const conditional) {
             {
-                rt::local!(source, string);
+                rt::local!(source, basic_string<i8>);
                 InterpreterTester::SourceForBody(
                     source,
                     (*(&raw mut conditional as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
@@ -15080,10 +14353,8 @@ impl InterpreterTest_InterpreterConditional_Test {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    string::__Cr_c_str_const_e0295(source),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
                 let _tester = rt::guard(tester);
@@ -15112,11 +14383,11 @@ pub static InterpreterTest_InterpreterConditional_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_InterpreterTest_InterpreterConditional_Test_test_info_() {
     *InterpreterTest_InterpreterConditional_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a45f);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterConditional".as_ptr(),
@@ -15126,7 +14397,7 @@ pub unsafe fn start_InterpreterTest_InterpreterConditional_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -15205,9 +14476,7 @@ impl InterpreterTest_InterpreterDelete_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         // Tests for delete for local variables that work both in strict
         // and sloppy modes
         let mut test_delete: [pair_const_i8_ptr_Handle_Object; 8] = [
@@ -15280,7 +14549,7 @@ impl InterpreterTest_InterpreterDelete_Test {
         let mut i: usize = 0;
         while i < rt::len(&raw const test_delete) {
             {
-                rt::local!(source, string);
+                rt::local!(source, basic_string<i8>);
                 InterpreterTester::SourceForBody(
                     source,
                     (*(&raw mut test_delete as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
@@ -15289,10 +14558,8 @@ impl InterpreterTest_InterpreterDelete_Test {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    string::__Cr_c_str_const_e0295(source),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
                 let _tester = rt::guard(tester);
@@ -15318,11 +14585,11 @@ impl InterpreterTest_InterpreterDelete_Test {
         let mut i: usize = 0;
         while i < rt::len(&raw const test_delete) {
             {
-                let mut strict_test = rt::room!(string);
+                let mut strict_test = rt::room!(basic_string<i8>);
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut strict_test, c"'use strict'; ".as_ptr(), {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_1.p(),
                             (*(&raw mut test_delete as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                             rt::zeroed!(allocator<i8>),
@@ -15331,16 +14598,17 @@ impl InterpreterTest_InterpreterDelete_Test {
                     });
                 }
                 let _strict_test = rt::guard(&raw mut strict_test);
-                rt::local!(source, string);
-                InterpreterTester::SourceForBody(source, string::__Cr_c_str_const_e0295(&raw const strict_test));
+                rt::local!(source, basic_string<i8>);
+                InterpreterTester::SourceForBody(
+                    source,
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const strict_test),
+                );
                 let _source_2 = rt::guard(source);
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    string::__Cr_c_str_const_e0295(source),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
                 let _tester_2 = rt::guard(tester);
@@ -15370,11 +14638,11 @@ pub static InterpreterTest_InterpreterDelete_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_InterpreterTest_InterpreterDelete_Test_test_info_() {
     *InterpreterTest_InterpreterDelete_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_10ed_210ed);
-            string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"InterpreterDelete".as_ptr(),
@@ -15384,7 +14652,7 @@ pub unsafe fn start_InterpreterTest_InterpreterDelete_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -15466,19 +14734,17 @@ impl InterpreterTest_InterpreterDeleteSloppyUnqualifiedIdentifier_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         // These tests generate a syntax error for strict mode. We don't
         // test for it here.
         // TODO(mythria) When try-catch is implemented change the tests to check
         // if delete actually deletes
         // "try{return a.x;} catch(e) {return b;}\n"
-        let mut test_delete: [pair_const_i8_ptr_Handle_Object; 3] = [make_pair_i8_array_ref_T_525::<141, Handle<Object>>(c"var sloppy_a = { x:10, y:'abc'};\nvar sloppy_b = delete sloppy_a;\nif (delete sloppy_a) {\n  return undefined;\n} else {\n  return sloppy_a.x;\n}\n".as_ptr() as *const [i8; 141], Handle::<Object>::new_Tagged_Object_Isolate_ptr(Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(10).base), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Boolean>(make_pair_i8_array_ref_T_525::<78, Handle<Boolean>>(c"sloppy_a = { x:10, y:'abc'};\nvar sloppy_b = delete sloppy_a;\nreturn sloppy_b;".as_ptr() as *const [i8; 78], FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(factory as *mut FactoryBase<Factory>, true))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Boolean>(make_pair_i8_array_ref_T_525::<78, Handle<Boolean>>(c"sloppy_a = { x:10, y:'abc'};\nvar sloppy_b = delete sloppy_c;\nreturn sloppy_b;".as_ptr() as *const [i8; 78], FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(factory as *mut FactoryBase<Factory>, true)))];
+        let mut test_delete: [pair_const_i8_ptr_Handle_Object; 3] = [make_pair_i8_array_ref_T_525::<141, Handle<Object>>(c"var sloppy_a = { x:10, y:'abc'};\nvar sloppy_b = delete sloppy_a;\nif (delete sloppy_a) {\n  return undefined;\n} else {\n  return sloppy_a.x;\n}\n".as_ptr() as *const [i8; 141], Handle::<Object>::new_Tagged_Object_Isolate_ptr(Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(10).base), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Boolean>(make_pair_i8_array_ref_T_525::<78, Handle<Boolean>>(c"sloppy_a = { x:10, y:'abc'};\nvar sloppy_b = delete sloppy_a;\nreturn sloppy_b;".as_ptr() as *const [i8; 78], FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(factory as *mut FactoryBase<Factory>, true))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Boolean>(make_pair_i8_array_ref_T_525::<78, Handle<Boolean>>(c"sloppy_a = { x:10, y:'abc'};\nvar sloppy_b = delete sloppy_c;\nreturn sloppy_b;".as_ptr() as *const [i8; 78], FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(factory as *mut FactoryBase<Factory>, true)))];
         let mut i: usize = 0;
         while i < rt::len(&raw const test_delete) {
             {
-                rt::local!(source, string);
+                rt::local!(source, basic_string<i8>);
                 InterpreterTester::SourceForBody(
                     source,
                     (*(&raw mut test_delete as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
@@ -15487,10 +14753,8 @@ impl InterpreterTest_InterpreterDeleteSloppyUnqualifiedIdentifier_Test {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    string::__Cr_c_str_const_e0295(source),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
                 let _tester = rt::guard(tester);
@@ -15520,11 +14784,11 @@ pub static InterpreterTest_InterpreterDeleteSloppyUnqualifiedIdentifier_Test_tes
 
 pub unsafe fn start_InterpreterTest_InterpreterDeleteSloppyUnqualifiedIdentifier_Test_test_info_() {
     *InterpreterTest_InterpreterDeleteSloppyUnqualifiedIdentifier_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c6f4);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterDeleteSloppyUnqualifiedIdentifier".as_ptr(),
@@ -15534,7 +14798,7 @@ pub unsafe fn start_InterpreterTest_InterpreterDeleteSloppyUnqualifiedIdentifier
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -15615,19 +14879,15 @@ impl InterpreterTest_InterpreterGlobalDelete_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
-        let mut test_global_delete: [pair_const_i8_ptr_Handle_Object; 7] = [pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Undefined>(make_pair_i8_array_ref_T_525::<86, Handle<Undefined>>(c"var a = { x:10, y:'abc', z:30.2 };\nfunction f() {\n  delete a.x;\n  return a.x;\n}\nf();\n".as_ptr() as *const [i8; 86], FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>))), make_pair_i8_array_ref_T_525::<88, Handle<Object>>(c"var b = {1:10, 2:'abc', 3:30.2 };\nfunction f() {\n  delete b[2];\n  return b[1];\n }\nf();\n".as_ptr() as *const [i8; 88], Handle::<Object>::new_Tagged_Object_Isolate_ptr(Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(10).base), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), make_pair_i8_array_ref_T_525::<102, Handle<Object>>(c"var c = { x:10, y:'abc', z:30.2 };\nfunction f() {\n   var d = c;\n   delete d.y;\n   return d.x;\n}\nf();\n".as_ptr() as *const [i8; 102], Handle::<Object>::new_Tagged_Object_Isolate_ptr(Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(10).base), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Boolean>(make_pair_i8_array_ref_T_525::<65, Handle<Boolean>>(c"e = { x:10, y:'abc' };\nfunction f() {\n  return delete e;\n}\nf();\n".as_ptr() as *const [i8; 65], FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(factory as *mut FactoryBase<Factory>, true))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Boolean>(make_pair_i8_array_ref_T_525::<69, Handle<Boolean>>(c"var g = { x:10, y:'abc' };\nfunction f() {\n  return delete g;\n}\nf();\n".as_ptr() as *const [i8; 69], FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(factory as *mut FactoryBase<Factory>, false))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Boolean>(make_pair_i8_array_ref_T_525::<89, Handle<Boolean>>(c"function f() {\n  var obj = {h:10, f1() {return delete this;}};\n  return obj.f1();\n}\nf();".as_ptr() as *const [i8; 89], FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(factory as *mut FactoryBase<Factory>, true))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Boolean>(make_pair_i8_array_ref_T_525::<147, Handle<Boolean>>(c"function f() {\n  var obj = {h:10,\n             f1() {\n              'use strict';\n              return delete this.h;}};\n  return obj.f1();\n}\nf();".as_ptr() as *const [i8; 147], FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(factory as *mut FactoryBase<Factory>, true)))];
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let mut test_global_delete: [pair_const_i8_ptr_Handle_Object; 7] = [pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Undefined>(make_pair_i8_array_ref_T_525::<86, Handle<Undefined>>(c"var a = { x:10, y:'abc', z:30.2 };\nfunction f() {\n  delete a.x;\n  return a.x;\n}\nf();\n".as_ptr() as *const [i8; 86], FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>))), make_pair_i8_array_ref_T_525::<88, Handle<Object>>(c"var b = {1:10, 2:'abc', 3:30.2 };\nfunction f() {\n  delete b[2];\n  return b[1];\n }\nf();\n".as_ptr() as *const [i8; 88], Handle::<Object>::new_Tagged_Object_Isolate_ptr(Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(10).base), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), make_pair_i8_array_ref_T_525::<102, Handle<Object>>(c"var c = { x:10, y:'abc', z:30.2 };\nfunction f() {\n   var d = c;\n   delete d.y;\n   return d.x;\n}\nf();\n".as_ptr() as *const [i8; 102], Handle::<Object>::new_Tagged_Object_Isolate_ptr(Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(10).base), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Boolean>(make_pair_i8_array_ref_T_525::<65, Handle<Boolean>>(c"e = { x:10, y:'abc' };\nfunction f() {\n  return delete e;\n}\nf();\n".as_ptr() as *const [i8; 65], FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(factory as *mut FactoryBase<Factory>, true))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Boolean>(make_pair_i8_array_ref_T_525::<69, Handle<Boolean>>(c"var g = { x:10, y:'abc' };\nfunction f() {\n  return delete g;\n}\nf();\n".as_ptr() as *const [i8; 69], FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(factory as *mut FactoryBase<Factory>, false))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Boolean>(make_pair_i8_array_ref_T_525::<89, Handle<Boolean>>(c"function f() {\n  var obj = {h:10, f1() {return delete this;}};\n  return obj.f1();\n}\nf();".as_ptr() as *const [i8; 89], FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(factory as *mut FactoryBase<Factory>, true))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Boolean>(make_pair_i8_array_ref_T_525::<147, Handle<Boolean>>(c"function f() {\n  var obj = {h:10,\n             f1() {\n              'use strict';\n              return delete this.h;}};\n  return obj.f1();\n}\nf();".as_ptr() as *const [i8; 147], FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(factory as *mut FactoryBase<Factory>, true)))];
         let mut i: usize = 0;
         while i < rt::len(&raw const test_global_delete) {
             {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     (*(&raw mut test_global_delete as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
@@ -15657,11 +14917,11 @@ pub static InterpreterTest_InterpreterGlobalDelete_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_InterpreterTest_InterpreterGlobalDelete_Test_test_info_() {
     *InterpreterTest_InterpreterGlobalDelete_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_839e);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterGlobalDelete".as_ptr(),
@@ -15671,7 +14931,7 @@ pub unsafe fn start_InterpreterTest_InterpreterGlobalDelete_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -15750,14 +15010,12 @@ impl InterpreterTest_InterpreterBasicLoops_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
-        let mut loops: [pair_const_i8_ptr_Handle_Object; 11] = [pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<HeapNumber>(make_pair_i8_array_ref_T_525::<75, Handle<HeapNumber>>(c"var a = 10; var b = 1;\nwhile (a) {\n  b = b * 2;\n  a = a - 1;\n};\nreturn b;\n".as_ptr() as *const [i8; 75], FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, 1024.0))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<70, Handle<Smi>>(c"var a = 1; var b = 1;\ndo {\n  b = b * 2;\n  --a;\n} while(a);\nreturn b;\n".as_ptr() as *const [i8; 70], handle_Smi(Smi::FromInt(2), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<HeapNumber>(make_pair_i8_array_ref_T_525::<61, Handle<HeapNumber>>(c"var b = 1;\nfor ( var a = 10; a; a--) {\n  b *= 2;\n}\nreturn b;".as_ptr() as *const [i8; 61], FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, 1024.0))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<HeapNumber>(make_pair_i8_array_ref_T_525::<79, Handle<HeapNumber>>(c"var a = 10; var b = 1;\nwhile (a > 0) {\n  b = b * 2;\n  a = a - 1;\n};\nreturn b;\n".as_ptr() as *const [i8; 79], FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, 1024.0))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<70, Handle<Smi>>(c"var a = 1; var b = 1;\ndo {\n  b = b * 2;\n  --a;\n} while(a);\nreturn b;\n".as_ptr() as *const [i8; 70], handle_Smi(Smi::FromInt(2), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<HeapNumber>(make_pair_i8_array_ref_T_525::<65, Handle<HeapNumber>>(c"var b = 1;\nfor ( var a = 10; a > 0; a--) {\n  b *= 2;\n}\nreturn b;".as_ptr() as *const [i8; 65], FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, 1024.0))), make_pair_i8_array_ref_T_525::<78, Handle<Object>>(c"var a = 10; var b = 1;\nwhile (false) {\n  b = b * 2;\n  a = a - 1;\n}\nreturn b;\n".as_ptr() as *const [i8; 78], Handle::<Object>::new_Tagged_Object_Isolate_ptr(Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(1).base), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<HeapNumber>(make_pair_i8_array_ref_T_525::<108, Handle<HeapNumber>>(c"var a = 10; var b = 1;\nwhile (true) {\n  b = b * 2;\n  a = a - 1;\n  if (a == 0) break;  continue;}\nreturn b;\n".as_ptr() as *const [i8; 108], FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, 1024.0))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<HeapNumber>(make_pair_i8_array_ref_T_525::<100, Handle<HeapNumber>>(c"var a = 10; var b = 1;\ndo {\n  b = b * 2;\n  a = a - 1;\n  if (a == 0) break;} while(true);\nreturn b;\n".as_ptr() as *const [i8; 100], FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, 1024.0))), make_pair_i8_array_ref_T_525::<101, Handle<Object>>(c"var a = 10; var b = 1;\ndo {\n  b = b * 2;\n  a = a - 1;\n  if (a == 0) break;} while(false);\nreturn b;\n".as_ptr() as *const [i8; 101], Handle::<Object>::new_Tagged_Object_Isolate_ptr(Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(2).base), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), make_pair_i8_array_ref_T_525::<81, Handle<Object>>(c"var a = 10; var b = 1;\nfor ( a = 1, b = 30; false; ) {\n  b = b * 2;\n}\nreturn b;\n".as_ptr() as *const [i8; 81], Handle::<Object>::new_Tagged_Object_Isolate_ptr(Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(30).base), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))];
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let mut loops: [pair_const_i8_ptr_Handle_Object; 11] = [pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<HeapNumber>(make_pair_i8_array_ref_T_525::<75, Handle<HeapNumber>>(c"var a = 10; var b = 1;\nwhile (a) {\n  b = b * 2;\n  a = a - 1;\n};\nreturn b;\n".as_ptr() as *const [i8; 75], FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, 1024.0))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<70, Handle<Smi>>(c"var a = 1; var b = 1;\ndo {\n  b = b * 2;\n  --a;\n} while(a);\nreturn b;\n".as_ptr() as *const [i8; 70], handle_Smi(Smi::FromInt(2), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<HeapNumber>(make_pair_i8_array_ref_T_525::<61, Handle<HeapNumber>>(c"var b = 1;\nfor ( var a = 10; a; a--) {\n  b *= 2;\n}\nreturn b;".as_ptr() as *const [i8; 61], FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, 1024.0))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<HeapNumber>(make_pair_i8_array_ref_T_525::<79, Handle<HeapNumber>>(c"var a = 10; var b = 1;\nwhile (a > 0) {\n  b = b * 2;\n  a = a - 1;\n};\nreturn b;\n".as_ptr() as *const [i8; 79], FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, 1024.0))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<70, Handle<Smi>>(c"var a = 1; var b = 1;\ndo {\n  b = b * 2;\n  --a;\n} while(a);\nreturn b;\n".as_ptr() as *const [i8; 70], handle_Smi(Smi::FromInt(2), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<HeapNumber>(make_pair_i8_array_ref_T_525::<65, Handle<HeapNumber>>(c"var b = 1;\nfor ( var a = 10; a > 0; a--) {\n  b *= 2;\n}\nreturn b;".as_ptr() as *const [i8; 65], FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, 1024.0))), make_pair_i8_array_ref_T_525::<78, Handle<Object>>(c"var a = 10; var b = 1;\nwhile (false) {\n  b = b * 2;\n  a = a - 1;\n}\nreturn b;\n".as_ptr() as *const [i8; 78], Handle::<Object>::new_Tagged_Object_Isolate_ptr(Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(1).base), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<HeapNumber>(make_pair_i8_array_ref_T_525::<108, Handle<HeapNumber>>(c"var a = 10; var b = 1;\nwhile (true) {\n  b = b * 2;\n  a = a - 1;\n  if (a == 0) break;  continue;}\nreturn b;\n".as_ptr() as *const [i8; 108], FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, 1024.0))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<HeapNumber>(make_pair_i8_array_ref_T_525::<100, Handle<HeapNumber>>(c"var a = 10; var b = 1;\ndo {\n  b = b * 2;\n  a = a - 1;\n  if (a == 0) break;} while(true);\nreturn b;\n".as_ptr() as *const [i8; 100], FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, 1024.0))), make_pair_i8_array_ref_T_525::<101, Handle<Object>>(c"var a = 10; var b = 1;\ndo {\n  b = b * 2;\n  a = a - 1;\n  if (a == 0) break;} while(false);\nreturn b;\n".as_ptr() as *const [i8; 101], Handle::<Object>::new_Tagged_Object_Isolate_ptr(Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(2).base), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), make_pair_i8_array_ref_T_525::<81, Handle<Object>>(c"var a = 10; var b = 1;\nfor ( a = 1, b = 30; false; ) {\n  b = b * 2;\n}\nreturn b;\n".as_ptr() as *const [i8; 81], Handle::<Object>::new_Tagged_Object_Isolate_ptr(Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(30).base), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))];
         let mut i: usize = 0;
         while i < rt::len(&raw const loops) {
             {
-                rt::local!(source, string);
+                rt::local!(source, basic_string<i8>);
                 InterpreterTester::SourceForBody(
                     source,
                     (*(&raw mut loops as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
@@ -15766,10 +15024,8 @@ impl InterpreterTest_InterpreterBasicLoops_Test {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    string::__Cr_c_str_const_e0295(source),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
                 let _tester = rt::guard(tester);
@@ -15798,11 +15054,11 @@ pub static InterpreterTest_InterpreterBasicLoops_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_InterpreterTest_InterpreterBasicLoops_Test_test_info_() {
     *InterpreterTest_InterpreterBasicLoops_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_22d4);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterBasicLoops".as_ptr(),
@@ -15812,7 +15068,7 @@ pub unsafe fn start_InterpreterTest_InterpreterBasicLoops_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -15940,26 +15196,27 @@ impl InterpreterTest_InterpreterForIn_Test {
                     ostringstream::ctor(body_os);
                     let _body_os = rt::guard(body_os);
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         ostringstream::str__const(t_1.p(), wide_os);
                         op_shl_char_traits_i8_i8_ptr(
                             op_shl_i8_char_traits_i8_allocator_i8(body_os as *mut ostream, t_1.live()),
                             (*(&raw mut for_in_samples as *mut pair<*const i8, i32>).add(i)).first,
                         );
                     }
-                    let mut body = rt::room!(string);
+                    let mut body = rt::room!(basic_string<i8>);
                     ostringstream::str__const(&raw mut body, body_os);
                     let _body = rt::guard(&raw mut body);
-                    rt::local!(function, string);
-                    InterpreterTester::SourceForBody(function, string::__Cr_c_str_const_e0295(&raw const body));
+                    rt::local!(function, basic_string<i8>);
+                    InterpreterTester::SourceForBody(
+                        function,
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const body),
+                    );
                     let _function = rt::guard(function);
                     rt::local!(tester, InterpreterTester);
                     InterpreterTester::ctor(
                         tester,
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                        string::__Cr_c_str_const_e0295(function),
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(function),
                         InterpreterTester_kFunctionName.p() as *const i8,
                     );
                     let _tester = rt::guard(tester);
@@ -15988,11 +15245,11 @@ pub static InterpreterTest_InterpreterForIn_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_InterpreterTest_InterpreterForIn_Test_test_info_() {
     *InterpreterTest_InterpreterForIn_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_20b8);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterForIn".as_ptr(),
@@ -16002,7 +15259,7 @@ pub unsafe fn start_InterpreterTest_InterpreterForIn_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16083,19 +15340,15 @@ impl InterpreterTest_InterpreterForOf_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
-        let mut for_of: [pair_const_i8_ptr_Handle_Object; 12] = [pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<81, Smi>(c"function f() {\n  var r = 0;\n  for (var a of [0,6,7,9]) { r += a; }\n  return r;\n}".as_ptr() as *const [i8; 81], handle_Smi(Smi::FromInt(22), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<84, String_>(c"function f() {\n  var r = '';\n  for (var a of 'foobar') { r = a + r; }\n  return r;\n}".as_ptr() as *const [i8; 84], Factory::NewStringFromStaticChars::<7>(factory, c"raboof".as_ptr() as *const [i8; 7], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<108, Smi>(c"function f() {\n  var a = [1, 2, 3];\n  a.name = 4;\n  var r = 0;\n  for (var x of a) { r += x; }\n  return r;\n}".as_ptr() as *const [i8; 108], handle_Smi(Smi::FromInt(6), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<112, String_>(c"function f() {\n  var r = '';\n  var data = [1, 2, 3]; \n  for (a of data) { delete data[0]; r += a; } return r; }".as_ptr() as *const [i8; 112], Factory::NewStringFromStaticChars::<4>(factory, c"123".as_ptr() as *const [i8; 4], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<112, String_>(c"function f() {\n  var r = '';\n  var data = [1, 2, 3]; \n  for (a of data) { delete data[2]; r += a; } return r; }".as_ptr() as *const [i8; 112], Factory::NewStringFromStaticChars::<12>(factory, c"12undefined".as_ptr() as *const [i8; 12], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<109, String_>(c"function f() {\n  var r = '';\n  var data = [1, 2, 3]; \n  for (a of data) { delete data; r += a; } return r; }".as_ptr() as *const [i8; 109], Factory::NewStringFromStaticChars::<4>(factory, c"123".as_ptr() as *const [i8; 4], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<133, String_>(c"function f() {\n  var r = '';\n  var input = 'foobar';\n  for (var a of input) {\n    if (a == 'b') break;\n    r += a;\n  }\n  return r;\n}".as_ptr() as *const [i8; 133], Factory::NewStringFromStaticChars::<4>(factory, c"foo".as_ptr() as *const [i8; 4], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<136, String_>(c"function f() {\n  var r = '';\n  var input = 'foobar';\n  for (var a of input) {\n    if (a == 'b') continue;\n    r += a;\n  }\n  return r;\n}".as_ptr() as *const [i8; 136], Factory::NewStringFromStaticChars::<6>(factory, c"fooar".as_ptr() as *const [i8; 6], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<116, String_>(c"function f() {\n  var r = '';\n  var data = [1, 2, 3, 4]; \n  for (a of data) { data[2] = 567; r += a; }\n  return r;\n}".as_ptr() as *const [i8; 116], Factory::NewStringFromStaticChars::<7>(factory, c"125674".as_ptr() as *const [i8; 7], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<116, String_>(c"function f() {\n  var r = '';\n  var data = [1, 2, 3, 4]; \n  for (a of data) { data[4] = 567; r += a; }\n  return r;\n}".as_ptr() as *const [i8; 116], Factory::NewStringFromStaticChars::<8>(factory, c"1234567".as_ptr() as *const [i8; 8], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<116, String_>(c"function f() {\n  var r = '';\n  var data = [1, 2, 3, 4]; \n  for (a of data) { data[5] = 567; r += a; }\n  return r;\n}".as_ptr() as *const [i8; 116], Factory::NewStringFromStaticChars::<17>(factory, c"1234undefined567".as_ptr() as *const [i8; 17], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<346, String_>(c"function f() {\n  var r = '';\n  var obj = new Object();\n  obj[Symbol.iterator] = function() { return {\n    index: 3,\n    data: ['a', 'b', 'c', 'd'],    next: function() {      return {        done: this.index == -1,\n        value: this.index < 0 ? undefined : this.data[this.index--]\n      }\n    }\n    }}\n  for (a of obj) { r += a }\n  return r;\n}".as_ptr() as *const [i8; 346], Factory::NewStringFromStaticChars::<5>(factory, c"dcba".as_ptr() as *const [i8; 5], allocation_type::kYoung))];
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let mut for_of: [pair_const_i8_ptr_Handle_Object; 12] = [pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<81, Smi>(c"function f() {\n  var r = 0;\n  for (var a of [0,6,7,9]) { r += a; }\n  return r;\n}".as_ptr() as *const [i8; 81], handle_Smi(Smi::FromInt(22), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<84, String_>(c"function f() {\n  var r = '';\n  for (var a of 'foobar') { r = a + r; }\n  return r;\n}".as_ptr() as *const [i8; 84], Factory::NewStringFromStaticChars::<7>(factory, c"raboof".as_ptr() as *const [i8; 7], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<108, Smi>(c"function f() {\n  var a = [1, 2, 3];\n  a.name = 4;\n  var r = 0;\n  for (var x of a) { r += x; }\n  return r;\n}".as_ptr() as *const [i8; 108], handle_Smi(Smi::FromInt(6), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<112, String_>(c"function f() {\n  var r = '';\n  var data = [1, 2, 3]; \n  for (a of data) { delete data[0]; r += a; } return r; }".as_ptr() as *const [i8; 112], Factory::NewStringFromStaticChars::<4>(factory, c"123".as_ptr() as *const [i8; 4], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<112, String_>(c"function f() {\n  var r = '';\n  var data = [1, 2, 3]; \n  for (a of data) { delete data[2]; r += a; } return r; }".as_ptr() as *const [i8; 112], Factory::NewStringFromStaticChars::<12>(factory, c"12undefined".as_ptr() as *const [i8; 12], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<109, String_>(c"function f() {\n  var r = '';\n  var data = [1, 2, 3]; \n  for (a of data) { delete data; r += a; } return r; }".as_ptr() as *const [i8; 109], Factory::NewStringFromStaticChars::<4>(factory, c"123".as_ptr() as *const [i8; 4], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<133, String_>(c"function f() {\n  var r = '';\n  var input = 'foobar';\n  for (var a of input) {\n    if (a == 'b') break;\n    r += a;\n  }\n  return r;\n}".as_ptr() as *const [i8; 133], Factory::NewStringFromStaticChars::<4>(factory, c"foo".as_ptr() as *const [i8; 4], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<136, String_>(c"function f() {\n  var r = '';\n  var input = 'foobar';\n  for (var a of input) {\n    if (a == 'b') continue;\n    r += a;\n  }\n  return r;\n}".as_ptr() as *const [i8; 136], Factory::NewStringFromStaticChars::<6>(factory, c"fooar".as_ptr() as *const [i8; 6], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<116, String_>(c"function f() {\n  var r = '';\n  var data = [1, 2, 3, 4]; \n  for (a of data) { data[2] = 567; r += a; }\n  return r;\n}".as_ptr() as *const [i8; 116], Factory::NewStringFromStaticChars::<7>(factory, c"125674".as_ptr() as *const [i8; 7], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<116, String_>(c"function f() {\n  var r = '';\n  var data = [1, 2, 3, 4]; \n  for (a of data) { data[4] = 567; r += a; }\n  return r;\n}".as_ptr() as *const [i8; 116], Factory::NewStringFromStaticChars::<8>(factory, c"1234567".as_ptr() as *const [i8; 8], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<116, String_>(c"function f() {\n  var r = '';\n  var data = [1, 2, 3, 4]; \n  for (a of data) { data[5] = 567; r += a; }\n  return r;\n}".as_ptr() as *const [i8; 116], Factory::NewStringFromStaticChars::<17>(factory, c"1234undefined567".as_ptr() as *const [i8; 17], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<346, String_>(c"function f() {\n  var r = '';\n  var obj = new Object();\n  obj[Symbol.iterator] = function() { return {\n    index: 3,\n    data: ['a', 'b', 'c', 'd'],    next: function() {      return {        done: this.index == -1,\n        value: this.index < 0 ? undefined : this.data[this.index--]\n      }\n    }\n    }}\n  for (a of obj) { r += a }\n  return r;\n}".as_ptr() as *const [i8; 346], Factory::NewStringFromStaticChars::<5>(factory, c"dcba".as_ptr() as *const [i8; 5], allocation_type::kYoung))];
         let mut i: usize = 0;
         while i < rt::len(&raw const for_of) {
             {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     (*(&raw mut for_of as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
@@ -16125,11 +15378,11 @@ pub static InterpreterTest_InterpreterForOf_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_InterpreterTest_InterpreterForOf_Test_test_info_() {
     *InterpreterTest_InterpreterForOf_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3b3e);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterForOf".as_ptr(),
@@ -16139,7 +15392,7 @@ pub unsafe fn start_InterpreterTest_InterpreterForOf_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16220,14 +15473,12 @@ impl InterpreterTest_InterpreterSwitch_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
-        let mut switch_ops: [pair_const_i8_ptr_Handle_Object; 8] = [pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<64, Handle<Smi>>(c"var a = 1;\nswitch(a) {\n case 1: return 2;\n case 2: return 3;\n}\n".as_ptr() as *const [i8; 64], handle_Smi(Smi::FromInt(2), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<81, Handle<Smi>>(c"var a = 1;\nswitch(a) {\n case 2: a = 2; break;\n case 1: a = 3; break;\n}\nreturn a;".as_ptr() as *const [i8; 81], handle_Smi(Smi::FromInt(3), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<90, Handle<Smi>>(c"var a = 1;\nswitch(a) {\n case 1: a = 2; // fall-through\n case 2: a = 3; break;\n}\nreturn a;".as_ptr() as *const [i8; 90], handle_Smi(Smi::FromInt(3), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Undefined>(make_pair_i8_array_ref_T_525::<87, Handle<Undefined>>(c"var a = 100;\nswitch(a) {\n case 1: return 100;\n case 2: return 200;\n}\nreturn undefined;".as_ptr() as *const [i8; 87], FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<109, Handle<Smi>>(c"var a = 100;\nswitch(a) {\n case 1: return 100;\n case 2: return 200;\n default: return 300;\n}\nreturn undefined;".as_ptr() as *const [i8; 109], handle_Smi(Smi::FromInt(300), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<108, Handle<Smi>>(c"var a = 100;\nswitch(typeof(a)) {\n case 'string': return 1;\n case 'number': return 2;\n default: return 3;\n}\n".as_ptr() as *const [i8; 108], handle_Smi(Smi::FromInt(2), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<123, Handle<Smi>>(c"var a = 100;\nswitch(a) {\n case a += 20: return 1;\n case a -= 10: return 2;\n case a -= 10: return 3;\n default: return 3;\n}\n".as_ptr() as *const [i8; 123], handle_Smi(Smi::FromInt(3), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<164, Handle<Smi>>(c"var a = 1;\nswitch(a) {\n case 1: \n   switch(a + 1) {\n      case 2 : a += 1; break;\n      default : a += 2; break;\n   }  // fall-through\n case 2: a += 3;\n}\nreturn a;".as_ptr() as *const [i8; 164], handle_Smi(Smi::FromInt(5), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))))];
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let mut switch_ops: [pair_const_i8_ptr_Handle_Object; 8] = [pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<64, Handle<Smi>>(c"var a = 1;\nswitch(a) {\n case 1: return 2;\n case 2: return 3;\n}\n".as_ptr() as *const [i8; 64], handle_Smi(Smi::FromInt(2), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<81, Handle<Smi>>(c"var a = 1;\nswitch(a) {\n case 2: a = 2; break;\n case 1: a = 3; break;\n}\nreturn a;".as_ptr() as *const [i8; 81], handle_Smi(Smi::FromInt(3), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<90, Handle<Smi>>(c"var a = 1;\nswitch(a) {\n case 1: a = 2; // fall-through\n case 2: a = 3; break;\n}\nreturn a;".as_ptr() as *const [i8; 90], handle_Smi(Smi::FromInt(3), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Undefined>(make_pair_i8_array_ref_T_525::<87, Handle<Undefined>>(c"var a = 100;\nswitch(a) {\n case 1: return 100;\n case 2: return 200;\n}\nreturn undefined;".as_ptr() as *const [i8; 87], FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<109, Handle<Smi>>(c"var a = 100;\nswitch(a) {\n case 1: return 100;\n case 2: return 200;\n default: return 300;\n}\nreturn undefined;".as_ptr() as *const [i8; 109], handle_Smi(Smi::FromInt(300), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<108, Handle<Smi>>(c"var a = 100;\nswitch(typeof(a)) {\n case 'string': return 1;\n case 'number': return 2;\n default: return 3;\n}\n".as_ptr() as *const [i8; 108], handle_Smi(Smi::FromInt(2), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<123, Handle<Smi>>(c"var a = 100;\nswitch(a) {\n case a += 20: return 1;\n case a -= 10: return 2;\n case a -= 10: return 3;\n default: return 3;\n}\n".as_ptr() as *const [i8; 123], handle_Smi(Smi::FromInt(3), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<164, Handle<Smi>>(c"var a = 1;\nswitch(a) {\n case 1: \n   switch(a + 1) {\n      case 2 : a += 1; break;\n      default : a += 2; break;\n   }  // fall-through\n case 2: a += 3;\n}\nreturn a;".as_ptr() as *const [i8; 164], handle_Smi(Smi::FromInt(5), TestWithIsolate::i_isolate(this as *const TestWithIsolate))))];
         let mut i: usize = 0;
         while i < rt::len(&raw const switch_ops) {
             {
-                rt::local!(source, string);
+                rt::local!(source, basic_string<i8>);
                 InterpreterTester::SourceForBody(
                     source,
                     (*(&raw mut switch_ops as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
@@ -16236,10 +15487,8 @@ impl InterpreterTest_InterpreterSwitch_Test {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    string::__Cr_c_str_const_e0295(source),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
                 let _tester = rt::guard(tester);
@@ -16269,11 +15518,11 @@ pub static InterpreterTest_InterpreterSwitch_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_InterpreterTest_InterpreterSwitch_Test_test_info_() {
     *InterpreterTest_InterpreterSwitch_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_6d55_76d55);
-            string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"InterpreterSwitch".as_ptr(),
@@ -16283,7 +15532,7 @@ pub unsafe fn start_InterpreterTest_InterpreterSwitch_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -16362,19 +15611,15 @@ impl InterpreterTest_InterpreterSloppyThis_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
-        let mut sloppy_this: [pair_const_i8_ptr_Handle_Object; 5] = [pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<64, Handle<Smi>>(c"var global_val = 100;\nfunction f() { return this.global_val; }\n".as_ptr() as *const [i8; 64], handle_Smi(Smi::FromInt(100), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<93, Handle<Smi>>(c"var global_val = 110;\nfunction g() { return this.global_val; };function f() { return g(); }\n".as_ptr() as *const [i8; 93], handle_Smi(Smi::FromInt(110), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<106, Handle<Smi>>(c"var global_val = 110;\nfunction g() { return this.global_val };function f() { 'use strict'; return g(); }\n".as_ptr() as *const [i8; 106], handle_Smi(Smi::FromInt(110), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Undefined>(make_pair_i8_array_ref_T_525::<45, Handle<Undefined>>(c"function f() { 'use strict'; return this; }\n".as_ptr() as *const [i8; 45], FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Undefined>(make_pair_i8_array_ref_T_525::<74, Handle<Undefined>>(c"function g() { 'use strict'; return this; };function f() { return g(); }\n".as_ptr() as *const [i8; 74], FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>)))];
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let mut sloppy_this: [pair_const_i8_ptr_Handle_Object; 5] = [pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<64, Handle<Smi>>(c"var global_val = 100;\nfunction f() { return this.global_val; }\n".as_ptr() as *const [i8; 64], handle_Smi(Smi::FromInt(100), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<93, Handle<Smi>>(c"var global_val = 110;\nfunction g() { return this.global_val; };function f() { return g(); }\n".as_ptr() as *const [i8; 93], handle_Smi(Smi::FromInt(110), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<106, Handle<Smi>>(c"var global_val = 110;\nfunction g() { return this.global_val };function f() { 'use strict'; return g(); }\n".as_ptr() as *const [i8; 106], handle_Smi(Smi::FromInt(110), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Undefined>(make_pair_i8_array_ref_T_525::<45, Handle<Undefined>>(c"function f() { 'use strict'; return this; }\n".as_ptr() as *const [i8; 45], FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Undefined>(make_pair_i8_array_ref_T_525::<74, Handle<Undefined>>(c"function g() { 'use strict'; return this; };function f() { return g(); }\n".as_ptr() as *const [i8; 74], FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>)))];
         let mut i: usize = 0;
         while i < rt::len(&raw const sloppy_this) {
             {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     (*(&raw mut sloppy_this as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
@@ -16404,11 +15649,11 @@ pub static InterpreterTest_InterpreterSloppyThis_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_InterpreterTest_InterpreterSloppyThis_Test_test_info_() {
     *InterpreterTest_InterpreterSloppyThis_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ab97);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterSloppyThis".as_ptr(),
@@ -16418,7 +15663,7 @@ pub unsafe fn start_InterpreterTest_InterpreterSloppyThis_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16497,15 +15742,11 @@ impl InterpreterTest_InterpreterThisFunction_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor(
             tester,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"var f;\n f = function f() { return f.name; }".as_ptr(),
             InterpreterTester_kFunctionName.p() as *const i8,
         );
@@ -16539,11 +15780,11 @@ pub static InterpreterTest_InterpreterThisFunction_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_InterpreterTest_InterpreterThisFunction_Test_test_info_() {
     *InterpreterTest_InterpreterThisFunction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e330);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterThisFunction".as_ptr(),
@@ -16553,7 +15794,7 @@ pub unsafe fn start_InterpreterTest_InterpreterThisFunction_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16632,17 +15873,13 @@ impl InterpreterTest_InterpreterNewTarget_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         // TODO(rmcilroy): Add tests that we get the original constructor for
         // superclass constructors once we have class support.
         rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor(
             tester,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"function f() { this.a = new.target; }".as_ptr(),
             InterpreterTester_kFunctionName.p() as *const i8,
         );
@@ -16680,11 +15917,11 @@ pub static InterpreterTest_InterpreterNewTarget_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_InterpreterTest_InterpreterNewTarget_Test_test_info_() {
     *InterpreterTest_InterpreterNewTarget_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_de93);
-            string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"InterpreterNewTarget".as_ptr(),
@@ -16694,7 +15931,7 @@ pub unsafe fn start_InterpreterTest_InterpreterNewTarget_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -16805,9 +16042,7 @@ impl InterpreterTest_InterpreterAssignmentInExpressions_Test {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     (*(&raw mut samples as *mut pair<*const i8, i32>).add(i)).first,
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
@@ -16819,9 +16054,7 @@ impl InterpreterTest_InterpreterAssignmentInExpressions_Test {
                         &raw mut callable,
                         Handle::<Object>::new_T_172::<Smi>(handle_Smi(
                             Smi::FromInt(arg_value),
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
+                            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         )),
                     )
                     .ToHandleChecked(),
@@ -16846,11 +16079,11 @@ pub static InterpreterTest_InterpreterAssignmentInExpressions_Test_test_info_: r
 
 pub unsafe fn start_InterpreterTest_InterpreterAssignmentInExpressions_Test_test_info_() {
     *InterpreterTest_InterpreterAssignmentInExpressions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6e8d);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterAssignmentInExpressions".as_ptr(),
@@ -16860,7 +16093,7 @@ pub unsafe fn start_InterpreterTest_InterpreterAssignmentInExpressions_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16939,9 +16172,7 @@ impl InterpreterTest_InterpreterToName_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let mut to_name_tests: [pair_const_i8_ptr_Handle_Object; 8] = [
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<53, internal_Union_e13b5<Smi, HeapNumber>>(
                 c"var a = 'val'; var obj = {[a] : 10}; return obj.val;".as_ptr() as *const [i8; 53],
@@ -16982,7 +16213,7 @@ impl InterpreterTest_InterpreterToName_Test {
         let mut i: usize = 0;
         while i < rt::len(&raw const to_name_tests) {
             {
-                rt::local!(source, string);
+                rt::local!(source, basic_string<i8>);
                 InterpreterTester::SourceForBody(
                     source,
                     (*(&raw mut to_name_tests as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
@@ -16991,10 +16222,8 @@ impl InterpreterTest_InterpreterToName_Test {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    string::__Cr_c_str_const_e0295(source),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
                 let _tester = rt::guard(tester);
@@ -17024,11 +16253,11 @@ pub static InterpreterTest_InterpreterToName_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_InterpreterTest_InterpreterToName_Test_test_info_() {
     *InterpreterTest_InterpreterToName_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_de03);
-            string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"InterpreterToName".as_ptr(),
@@ -17038,7 +16267,7 @@ pub unsafe fn start_InterpreterTest_InterpreterToName_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -17118,9 +16347,7 @@ impl InterpreterTest_TemporaryRegisterAllocation_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let mut reg_tests: [pair_const_i8_ptr_Handle_Object; 2] = [pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<106, internal_Union_e13b5<Smi, HeapNumber>>(c"function add(a, b, c) {   return a + b + c;}function f() {  var a = 10, b = 10;   return add(a, b++, b);}".as_ptr() as *const [i8; 106], FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 31)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<131, internal_Union_e13b5<Smi, HeapNumber>>(c"function add(a, b, c, d) {  return a + b + c + d;}function f() {  var x = 10, y = 20, z = 30;  return x + add(x, (y= x++), x, z);}".as_ptr() as *const [i8; 131], FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 71))];
         let mut i: usize = 0;
         while i < rt::len(&raw const reg_tests) {
@@ -17128,9 +16355,7 @@ impl InterpreterTest_TemporaryRegisterAllocation_Test {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     (*(&raw mut reg_tests as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
@@ -17160,11 +16385,11 @@ pub static InterpreterTest_TemporaryRegisterAllocation_Test_test_info_: rt::Late
 
 pub unsafe fn start_InterpreterTest_TemporaryRegisterAllocation_Test_test_info_() {
     *InterpreterTest_TemporaryRegisterAllocation_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_d961_dd961);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TemporaryRegisterAllocation".as_ptr(),
@@ -17174,7 +16399,7 @@ pub unsafe fn start_InterpreterTest_TemporaryRegisterAllocation_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17253,21 +16478,14 @@ impl InterpreterTest_InterpreterLookupSlot_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         // TODO(mythria): Add more tests when we have support for eval/with.
         let function_prologue: *const i8 = c"var f;var x = 1;function f1() {  eval(\"function t() {".as_ptr();
         let function_epilogue: *const i8 = c"        }; f = t;\");}f1();".as_ptr();
         let mut lookup_slot: [pair_const_i8_ptr_Handle_Object; 5] = [
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<10, Smi>(
                 c"return x;".as_ptr() as *const [i8; 10],
-                handle_Smi(
-                    Smi::FromInt(1),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<17, String_>(
                 c"return typeof x;".as_ptr() as *const [i8; 17],
@@ -17287,40 +16505,30 @@ impl InterpreterTest_InterpreterLookupSlot_Test {
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<18, Smi>(
                 c"x = 10; return x;".as_ptr() as *const [i8; 18],
-                handle_Smi(
-                    Smi::FromInt(10),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(10), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<32, Smi>(
                 c"'use strict'; x = 20; return x;".as_ptr() as *const [i8; 32],
-                handle_Smi(
-                    Smi::FromInt(20),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(20), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
         ];
         let mut i: usize = 0;
         while i < rt::len(&raw const lookup_slot) {
             {
-                let mut script = rt::room!(string);
+                let mut script = rt::room!(basic_string<i8>);
                 {
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_1, string);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_1, basic_string<i8>);
+                    rt::temp!(t_4, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                         t_1.p(),
                         {
-                            string::ctor_0(t_2.p(), function_prologue, rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(t_2.p(), function_prologue, rt::zeroed!(allocator<i8>));
                             t_2.live()
                         },
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 (*(&raw mut lookup_slot as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                                 rt::zeroed!(allocator<i8>),
@@ -17329,7 +16537,7 @@ impl InterpreterTest_InterpreterLookupSlot_Test {
                         },
                     );
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(&raw mut script, t_1.live(), {
-                        string::ctor_0(t_4.p(), function_epilogue, rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_4.p(), function_epilogue, rt::zeroed!(allocator<i8>));
                         t_4.live()
                     });
                 }
@@ -17337,10 +16545,8 @@ impl InterpreterTest_InterpreterLookupSlot_Test {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    string::__Cr_c_str_const_e0295(&raw const script),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const script),
                     c"t".as_ptr(),
                 );
                 let _tester = rt::guard(tester);
@@ -17369,11 +16575,11 @@ pub static InterpreterTest_InterpreterLookupSlot_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_InterpreterTest_InterpreterLookupSlot_Test_test_info_() {
     *InterpreterTest_InterpreterLookupSlot_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_3053_c3053);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterLookupSlot".as_ptr(),
@@ -17383,7 +16589,7 @@ pub unsafe fn start_InterpreterTest_InterpreterLookupSlot_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17473,88 +16679,58 @@ impl InterpreterTest_InterpreterLookupContextSlot_Test {
                 &mut make_tuple_i8_array_ref_i8_array_ref_Handle_Smi_ref_1148::<11, 20>(
                     c"var x = 0;".as_ptr() as *const [i8; 11],
                     c"eval(''); return x;".as_ptr() as *const [i8; 20],
-                    handle_Smi(
-                        Smi::zero(),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::zero(), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             tuple_const_i8_ptr_c33f::new_const_i8_ptr_8542(
                 &mut make_tuple_i8_array_ref_i8_array_ref_Handle_Smi_ref_1148::<11, 29>(
                     c"var x = 0;".as_ptr() as *const [i8; 11],
                     c"eval('var x = 1'); return x;".as_ptr() as *const [i8; 29],
-                    handle_Smi(
-                        Smi::FromInt(1),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             tuple_const_i8_ptr_c33f::new_const_i8_ptr_8542(
                 &mut make_tuple_i8_array_ref_i8_array_ref_Handle_Smi_ref_1148::<11, 43>(
                     c"var x = 0;".as_ptr() as *const [i8; 11],
                     c"'use strict'; eval('var x = 1'); return x;".as_ptr() as *const [i8; 43],
-                    handle_Smi(
-                        Smi::zero(),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::zero(), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             tuple_const_i8_ptr_c33f::new_const_i8_ptr_8542(
                 &mut make_tuple_i8_array_ref_i8_array_ref_Handle_Smi_ref_1148::<21, 10>(
                     c"var x = 0; eval('');".as_ptr() as *const [i8; 21],
                     c"return x;".as_ptr() as *const [i8; 10],
-                    handle_Smi(
-                        Smi::zero(),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::zero(), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             tuple_const_i8_ptr_c33f::new_const_i8_ptr_8542(
                 &mut make_tuple_i8_array_ref_i8_array_ref_Handle_Smi_ref_1148::<30, 10>(
                     c"var x = 0; eval('var x = 1');".as_ptr() as *const [i8; 30],
                     c"return x;".as_ptr() as *const [i8; 10],
-                    handle_Smi(
-                        Smi::FromInt(1),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             tuple_const_i8_ptr_c33f::new_const_i8_ptr_8542(
                 &mut make_tuple_i8_array_ref_i8_array_ref_Handle_Smi_ref_1148::<44, 10>(
                     c"'use strict'; var x = 0; eval('var x = 1');".as_ptr() as *const [i8; 44],
                     c"return x;".as_ptr() as *const [i8; 10],
-                    handle_Smi(
-                        Smi::zero(),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::zero(), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
         ];
         let mut i: usize = 0;
         while i < rt::len(&raw const lookup_slot) {
             {
-                let mut body = rt::room!(string);
+                let mut body = rt::room!(basic_string<i8>);
                 {
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_5, string);
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_6, string);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_7, string);
-                    rt::temp!(t_1, string);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t_5, basic_string<i8>);
+                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_6, basic_string<i8>);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_7, basic_string<i8>);
+                    rt::temp!(t_1, basic_string<i8>);
+                    rt::temp!(t_8, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                         t_1.p(),
                         {
@@ -17564,7 +16740,7 @@ impl InterpreterTest_InterpreterLookupContextSlot_Test {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                                         t_3.p(),
                                         {
-                                            string::ctor_0(
+                                            <basic_string<i8>>::ctor_0(
                                                 t_4.p(),
                                                 *get_0_const_i8_ptr_4ed7(
                                                     (&raw mut lookup_slot as *mut tuple_const_i8_ptr_c33f).add(i),
@@ -17574,7 +16750,7 @@ impl InterpreterTest_InterpreterLookupContextSlot_Test {
                                             t_4.live()
                                         },
                                         {
-                                            string::ctor_0(
+                                            <basic_string<i8>>::ctor_0(
                                                 t_5.p(),
                                                 inner_function_prologue,
                                                 rt::zeroed!(allocator<i8>),
@@ -17585,7 +16761,7 @@ impl InterpreterTest_InterpreterLookupContextSlot_Test {
                                     t_3.live()
                                 },
                                 {
-                                    string::ctor_0(
+                                    <basic_string<i8>>::ctor_0(
                                         t_6.p(),
                                         *get_1_const_i8_ptr_3af3(
                                             (&raw mut lookup_slot as *mut tuple_const_i8_ptr_c33f).add(i),
@@ -17598,26 +16774,24 @@ impl InterpreterTest_InterpreterLookupContextSlot_Test {
                             t_2.live()
                         },
                         {
-                            string::ctor_0(t_7.p(), inner_function_epilogue, rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(t_7.p(), inner_function_epilogue, rt::zeroed!(allocator<i8>));
                             t_7.live()
                         },
                     );
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(&raw mut body, t_1.live(), {
-                        string::ctor_0(t_8.p(), outer_function_epilogue, rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_8.p(), outer_function_epilogue, rt::zeroed!(allocator<i8>));
                         t_8.live()
                     });
                 }
                 let _body = rt::guard(&raw mut body);
-                rt::local!(script, string);
-                InterpreterTester::SourceForBody(script, string::__Cr_c_str_const_e0295(&raw const body));
+                rt::local!(script, basic_string<i8>);
+                InterpreterTester::SourceForBody(script, <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const body));
                 let _script = rt::guard(script);
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    string::__Cr_c_str_const_e0295(script),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(script),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
                 let _tester = rt::guard(tester);
@@ -17645,11 +16819,11 @@ pub static InterpreterTest_InterpreterLookupContextSlot_Test_test_info_: rt::Lat
 
 pub unsafe fn start_InterpreterTest_InterpreterLookupContextSlot_Test_test_info_() {
     *InterpreterTest_InterpreterLookupContextSlot_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1c38);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterLookupContextSlot".as_ptr(),
@@ -17659,7 +16833,7 @@ pub unsafe fn start_InterpreterTest_InterpreterLookupContextSlot_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17749,88 +16923,58 @@ impl InterpreterTest_InterpreterLookupGlobalSlot_Test {
                 &mut make_tuple_i8_array_ref_i8_array_ref_Handle_Smi_ref_1148::<7, 20>(
                     c"x = 0;".as_ptr() as *const [i8; 7],
                     c"eval(''); return x;".as_ptr() as *const [i8; 20],
-                    handle_Smi(
-                        Smi::zero(),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::zero(), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             tuple_const_i8_ptr_c33f::new_const_i8_ptr_8542(
                 &mut make_tuple_i8_array_ref_i8_array_ref_Handle_Smi_ref_1148::<7, 29>(
                     c"x = 0;".as_ptr() as *const [i8; 7],
                     c"eval('var x = 1'); return x;".as_ptr() as *const [i8; 29],
-                    handle_Smi(
-                        Smi::FromInt(1),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             tuple_const_i8_ptr_c33f::new_const_i8_ptr_8542(
                 &mut make_tuple_i8_array_ref_i8_array_ref_Handle_Smi_ref_1148::<7, 43>(
                     c"x = 0;".as_ptr() as *const [i8; 7],
                     c"'use strict'; eval('var x = 1'); return x;".as_ptr() as *const [i8; 43],
-                    handle_Smi(
-                        Smi::zero(),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::zero(), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             tuple_const_i8_ptr_c33f::new_const_i8_ptr_8542(
                 &mut make_tuple_i8_array_ref_i8_array_ref_Handle_Smi_ref_1148::<17, 10>(
                     c"x = 0; eval('');".as_ptr() as *const [i8; 17],
                     c"return x;".as_ptr() as *const [i8; 10],
-                    handle_Smi(
-                        Smi::zero(),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::zero(), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             tuple_const_i8_ptr_c33f::new_const_i8_ptr_8542(
                 &mut make_tuple_i8_array_ref_i8_array_ref_Handle_Smi_ref_1148::<26, 10>(
                     c"x = 0; eval('var x = 1');".as_ptr() as *const [i8; 26],
                     c"return x;".as_ptr() as *const [i8; 10],
-                    handle_Smi(
-                        Smi::FromInt(1),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
             tuple_const_i8_ptr_c33f::new_const_i8_ptr_8542(
                 &mut make_tuple_i8_array_ref_i8_array_ref_Handle_Smi_ref_1148::<40, 10>(
                     c"'use strict'; x = 0; eval('var x = 1');".as_ptr() as *const [i8; 40],
                     c"return x;".as_ptr() as *const [i8; 10],
-                    handle_Smi(
-                        Smi::zero(),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    handle_Smi(Smi::zero(), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 ),
             ),
         ];
         let mut i: usize = 0;
         while i < rt::len(&raw const lookup_slot) {
             {
-                let mut body = rt::room!(string);
+                let mut body = rt::room!(basic_string<i8>);
                 {
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_5, string);
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_6, string);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_7, string);
-                    rt::temp!(t_1, string);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t_5, basic_string<i8>);
+                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_6, basic_string<i8>);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_7, basic_string<i8>);
+                    rt::temp!(t_1, basic_string<i8>);
+                    rt::temp!(t_8, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                         t_1.p(),
                         {
@@ -17840,7 +16984,7 @@ impl InterpreterTest_InterpreterLookupGlobalSlot_Test {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                                         t_3.p(),
                                         {
-                                            string::ctor_0(
+                                            <basic_string<i8>>::ctor_0(
                                                 t_4.p(),
                                                 *get_0_const_i8_ptr_4ed7(
                                                     (&raw mut lookup_slot as *mut tuple_const_i8_ptr_c33f).add(i),
@@ -17850,7 +16994,7 @@ impl InterpreterTest_InterpreterLookupGlobalSlot_Test {
                                             t_4.live()
                                         },
                                         {
-                                            string::ctor_0(
+                                            <basic_string<i8>>::ctor_0(
                                                 t_5.p(),
                                                 inner_function_prologue,
                                                 rt::zeroed!(allocator<i8>),
@@ -17861,7 +17005,7 @@ impl InterpreterTest_InterpreterLookupGlobalSlot_Test {
                                     t_3.live()
                                 },
                                 {
-                                    string::ctor_0(
+                                    <basic_string<i8>>::ctor_0(
                                         t_6.p(),
                                         *get_1_const_i8_ptr_3af3(
                                             (&raw mut lookup_slot as *mut tuple_const_i8_ptr_c33f).add(i),
@@ -17874,26 +17018,24 @@ impl InterpreterTest_InterpreterLookupGlobalSlot_Test {
                             t_2.live()
                         },
                         {
-                            string::ctor_0(t_7.p(), inner_function_epilogue, rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(t_7.p(), inner_function_epilogue, rt::zeroed!(allocator<i8>));
                             t_7.live()
                         },
                     );
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(&raw mut body, t_1.live(), {
-                        string::ctor_0(t_8.p(), outer_function_epilogue, rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_8.p(), outer_function_epilogue, rt::zeroed!(allocator<i8>));
                         t_8.live()
                     });
                 }
                 let _body = rt::guard(&raw mut body);
-                rt::local!(script, string);
-                InterpreterTester::SourceForBody(script, string::__Cr_c_str_const_e0295(&raw const body));
+                rt::local!(script, basic_string<i8>);
+                InterpreterTester::SourceForBody(script, <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const body));
                 let _script = rt::guard(script);
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    string::__Cr_c_str_const_e0295(script),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(script),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
                 let _tester = rt::guard(tester);
@@ -17921,11 +17063,11 @@ pub static InterpreterTest_InterpreterLookupGlobalSlot_Test_test_info_: rt::Late
 
 pub unsafe fn start_InterpreterTest_InterpreterLookupGlobalSlot_Test_test_info_() {
     *InterpreterTest_InterpreterLookupGlobalSlot_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_48fd);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterLookupGlobalSlot".as_ptr(),
@@ -17935,7 +17077,7 @@ pub unsafe fn start_InterpreterTest_InterpreterLookupGlobalSlot_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -18018,38 +17160,23 @@ impl InterpreterTest_InterpreterCallLookupSlot_Test {
         let mut call_lookup: [pair_const_i8_ptr_Handle_Object; 3] = [
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<50, Smi>(
                 c"g = function(){ return 2 }; eval(''); return g();".as_ptr() as *const [i8; 50],
-                handle_Smi(
-                    Smi::FromInt(2),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(2), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<75, Smi>(
                 c"g = function(){ return 2 }; eval('g = function() {return 3}');\nreturn g();".as_ptr()
                     as *const [i8; 75],
-                handle_Smi(
-                    Smi::FromInt(3),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(3), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<92, Smi>(
                 c"g = { x: function(){ return this.y }, y: 20 };\neval('g = { x: g.x, y: 30 }');\nreturn g.x();"
                     .as_ptr() as *const [i8; 92],
-                handle_Smi(
-                    Smi::FromInt(30),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(30), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
         ];
         let mut i: usize = 0;
         while i < rt::len(&raw const call_lookup) {
             {
-                rt::local!(source, string);
+                rt::local!(source, basic_string<i8>);
                 InterpreterTester::SourceForBody(
                     source,
                     (*(&raw mut call_lookup as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
@@ -18058,10 +17185,8 @@ impl InterpreterTest_InterpreterCallLookupSlot_Test {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    string::__Cr_c_str_const_e0295(source),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
                 let _tester = rt::guard(tester);
@@ -18090,11 +17215,11 @@ pub static InterpreterTest_InterpreterCallLookupSlot_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_InterpreterTest_InterpreterCallLookupSlot_Test_test_info_() {
     *InterpreterTest_InterpreterCallLookupSlot_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_18d3_d18d3);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterCallLookupSlot".as_ptr(),
@@ -18104,7 +17229,7 @@ pub unsafe fn start_InterpreterTest_InterpreterCallLookupSlot_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -18184,9 +17309,7 @@ impl InterpreterTest_InterpreterLookupSlotWide_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let function_prologue: *const i8 = c"var f;var x = 1;function f1() {  eval(\"function t() {".as_ptr();
         let function_epilogue: *const i8 = c"        }; f = t;\");}f1();".as_ptr();
         rt::local!(str_, ostringstream);
@@ -18202,19 +17325,19 @@ impl InterpreterTest_InterpreterLookupSlotWide_Test {
                 c";".as_ptr(),
             );
         }
-        let mut init_function_body = rt::room!(string);
+        let mut init_function_body = rt::room!(basic_string<i8>);
         ostringstream::str__const(&raw mut init_function_body, str_);
         let _init_function_body = rt::guard(&raw mut init_function_body);
         let mut lookup_slot = rt::room!([pair_string_Handle_Object; 4]);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             let mut t_6 = rt::room!(Handle<Smi>);
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             let mut t_7 = rt::room!(Handle<String_>);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             let mut t_8 = rt::room!(Handle<Smi>);
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                 t_1.p(),
                 &raw const init_function_body,
@@ -18224,12 +17347,7 @@ impl InterpreterTest_InterpreterLookupSlotWide_Test {
                 &raw mut lookup_slot as *mut pair_string_Handle_Object,
                 t_1.live(),
                 {
-                    t_6 = handle_Smi(
-                        Smi::FromInt(1),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    );
+                    t_6 = handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate));
                     &raw mut t_6
                 },
             );
@@ -18263,12 +17381,7 @@ impl InterpreterTest_InterpreterLookupSlotWide_Test {
                     t_3.live()
                 },
                 {
-                    t_8 = handle_Smi(
-                        Smi::FromInt(10),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    );
+                    t_8 = handle_Smi(Smi::FromInt(10), TestWithIsolate::i_isolate(this as *const TestWithIsolate));
                     &raw mut t_8
                 },
             );
@@ -18289,33 +17402,28 @@ impl InterpreterTest_InterpreterLookupSlotWide_Test {
                     );
                     t_4.live()
                 },
-                &mut handle_Smi(
-                    Smi::FromInt(20),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                &mut handle_Smi(Smi::FromInt(20), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             );
         }
         let _lookup_slot = rt::guard(&raw mut lookup_slot);
         let mut i: usize = 0;
         while i < rt::len(&raw const lookup_slot) {
             {
-                let mut script = rt::room!(string);
+                let mut script = rt::room!(basic_string<i8>);
                 {
-                    rt::temp!(t_10, string);
-                    rt::temp!(t_9, string);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_10, basic_string<i8>);
+                    rt::temp!(t_9, basic_string<i8>);
+                    rt::temp!(t_11, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                         t_9.p(),
                         {
-                            string::ctor_0(t_10.p(), function_prologue, rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(t_10.p(), function_prologue, rt::zeroed!(allocator<i8>));
                             t_10.live()
                         },
                         &raw const (*(&raw mut lookup_slot as *mut pair_string_Handle_Object).add(i)).first,
                     );
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(&raw mut script, t_9.live(), {
-                        string::ctor_0(t_11.p(), function_epilogue, rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_11.p(), function_epilogue, rt::zeroed!(allocator<i8>));
                         t_11.live()
                     });
                 }
@@ -18323,10 +17431,8 @@ impl InterpreterTest_InterpreterLookupSlotWide_Test {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    string::__Cr_c_str_const_e0295(&raw const script),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const script),
                     c"t".as_ptr(),
                 );
                 let _tester = rt::guard(tester);
@@ -18355,11 +17461,11 @@ pub static InterpreterTest_InterpreterLookupSlotWide_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_InterpreterTest_InterpreterLookupSlotWide_Test_test_info_() {
     *InterpreterTest_InterpreterLookupSlotWide_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_84ef);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterLookupSlotWide".as_ptr(),
@@ -18369,7 +17475,7 @@ pub unsafe fn start_InterpreterTest_InterpreterLookupSlotWide_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -18449,9 +17555,7 @@ impl InterpreterTest_InterpreterDeleteLookupSlot_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         // TODO(mythria): Add more tests when we have support for eval/with.
         let function_prologue: *const i8 =
             c"var f;var x = 1;y = 10;var obj = {val:10};var z = 30;function f1() {  var z = 20;  eval(\"function t() {"
@@ -18482,20 +17586,20 @@ impl InterpreterTest_InterpreterDeleteLookupSlot_Test {
         let mut i: usize = 0;
         while i < rt::len(&raw const delete_lookup_slot) {
             {
-                let mut script = rt::room!(string);
+                let mut script = rt::room!(basic_string<i8>);
                 {
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_1, string);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_1, basic_string<i8>);
+                    rt::temp!(t_4, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                         t_1.p(),
                         {
-                            string::ctor_0(t_2.p(), function_prologue, rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(t_2.p(), function_prologue, rt::zeroed!(allocator<i8>));
                             t_2.live()
                         },
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 (*(&raw mut delete_lookup_slot as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                                 rt::zeroed!(allocator<i8>),
@@ -18504,7 +17608,7 @@ impl InterpreterTest_InterpreterDeleteLookupSlot_Test {
                         },
                     );
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(&raw mut script, t_1.live(), {
-                        string::ctor_0(t_4.p(), function_epilogue, rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_4.p(), function_epilogue, rt::zeroed!(allocator<i8>));
                         t_4.live()
                     });
                 }
@@ -18512,10 +17616,8 @@ impl InterpreterTest_InterpreterDeleteLookupSlot_Test {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    string::__Cr_c_str_const_e0295(&raw const script),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const script),
                     c"t".as_ptr(),
                 );
                 let _tester = rt::guard(tester);
@@ -18544,11 +17646,11 @@ pub static InterpreterTest_InterpreterDeleteLookupSlot_Test_test_info_: rt::Late
 
 pub unsafe fn start_InterpreterTest_InterpreterDeleteLookupSlot_Test_test_info_() {
     *InterpreterTest_InterpreterDeleteLookupSlot_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4db5);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterDeleteLookupSlot".as_ptr(),
@@ -18558,7 +17660,7 @@ pub unsafe fn start_InterpreterTest_InterpreterDeleteLookupSlot_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -18639,9 +17741,7 @@ impl InterpreterTest_JumpWithConstantsAndWideConstants_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let kStep: i32 = 13;
         let mut constants: i32 = 11;
         while constants < 256i32.wrapping_add(3i32.wrapping_mul(kStep)) {
@@ -18660,14 +17760,14 @@ impl InterpreterTest_JumpWithConstantsAndWideConstants_Test {
                         c"';\n".as_ptr(),
                     );
                 }
-                let mut filler = rt::room!(string);
+                let mut filler = rt::room!(basic_string<i8>);
                 ostringstream::str__const(&raw mut filler, filler_os);
                 let _filler = rt::guard(&raw mut filler);
                 rt::local!(script_os, ostringstream);
                 ostringstream::ctor(script_os);
                 let _script_os = rt::guard(script_os);
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     op_shl_char_traits_i8_i8_ptr(
                         op_shl_i8_char_traits_i8_allocator_i8(
                             op_shl_char_traits_i8_i8_ptr(script_os as *mut ostream, c"function ".as_ptr()),
@@ -18712,17 +17812,15 @@ impl InterpreterTest_JumpWithConstantsAndWideConstants_Test {
                 op_shl_char_traits_i8_i8_ptr(script_os as *mut ostream, c"  }\n".as_ptr());
                 op_shl_char_traits_i8_i8_ptr(script_os as *mut ostream, c"  return i;\n".as_ptr());
                 op_shl_char_traits_i8_i8_ptr(script_os as *mut ostream, c"}\n".as_ptr());
-                let mut script = rt::room!(string);
+                let mut script = rt::room!(basic_string<i8>);
                 ostringstream::str__const(&raw mut script, script_os);
                 let _script = rt::guard(&raw mut script);
                 for a in 0..3i32 {
                     rt::local!(tester, InterpreterTester);
                     InterpreterTester::ctor(
                         tester,
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                        string::__Cr_c_str_const_e0295(&raw const script),
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const script),
                         InterpreterTester_kFunctionName.p() as *const i8,
                     );
                     let _tester = rt::guard(tester);
@@ -18757,11 +17855,11 @@ pub static InterpreterTest_JumpWithConstantsAndWideConstants_Test_test_info_: rt
 
 pub unsafe fn start_InterpreterTest_JumpWithConstantsAndWideConstants_Test_test_info_() {
     *InterpreterTest_JumpWithConstantsAndWideConstants_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_047a_b047a);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"JumpWithConstantsAndWideConstants".as_ptr(),
@@ -18771,7 +17869,7 @@ pub unsafe fn start_InterpreterTest_JumpWithConstantsAndWideConstants_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -18853,100 +17951,48 @@ impl InterpreterTest_InterpreterEval_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let mut eval: [pair_const_i8_ptr_Handle_Object; 16] = [
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<19, Smi>(
                 c"return eval('1;');".as_ptr() as *const [i8; 19],
-                handle_Smi(
-                    Smi::FromInt(1),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<26, Smi>(
                 c"return eval('100 * 20;');".as_ptr() as *const [i8; 26],
-                handle_Smi(
-                    Smi::FromInt(2000),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(2000), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<36, Smi>(
                 c"var x = 10; return eval('x + 20;');".as_ptr() as *const [i8; 36],
-                handle_Smi(
-                    Smi::FromInt(30),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(30), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<39, Smi>(
                 c"var x = 10; eval('x = 33;'); return x;".as_ptr() as *const [i8; 39],
-                handle_Smi(
-                    Smi::FromInt(33),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(33), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<79, Smi>(
                 c"'use strict'; var x = 20; var z = 0;\neval('var x = 33; z = x;'); return x + z;".as_ptr()
                     as *const [i8; 79],
-                handle_Smi(
-                    Smi::FromInt(53),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(53), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<59, Smi>(
                 c"eval('var x = 33;'); eval('var y = x + 20'); return x + y;".as_ptr() as *const [i8; 59],
-                handle_Smi(
-                    Smi::FromInt(86),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(86), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<64, Smi>(
                 c"var x = 1; eval('for(i = 0; i < 10; i++) x = x + 1;'); return x".as_ptr() as *const [i8; 64],
-                handle_Smi(
-                    Smi::FromInt(11),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(11), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<43, Smi>(
                 c"var x = 10; eval('var x = 20;'); return x;".as_ptr() as *const [i8; 43],
-                handle_Smi(
-                    Smi::FromInt(20),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(20), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<55, Smi>(
                 c"var x = 1; eval('\"use strict\"; var x = 2;'); return x;".as_ptr() as *const [i8; 55],
-                handle_Smi(
-                    Smi::FromInt(1),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<55, Smi>(
                 c"'use strict'; var x = 1; eval('var x = 2;'); return x;".as_ptr() as *const [i8; 55],
-                handle_Smi(
-                    Smi::FromInt(1),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<46, String_>(
                 c"var x = 10; eval('x + 20;'); return typeof x;".as_ptr() as *const [i8; 46],
@@ -19000,7 +18046,7 @@ impl InterpreterTest_InterpreterEval_Test {
         let mut i: usize = 0;
         while i < rt::len(&raw const eval) {
             {
-                rt::local!(source, string);
+                rt::local!(source, basic_string<i8>);
                 InterpreterTester::SourceForBody(
                     source,
                     (*(&raw mut eval as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
@@ -19009,10 +18055,8 @@ impl InterpreterTest_InterpreterEval_Test {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    string::__Cr_c_str_const_e0295(source),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
                 let _tester = rt::guard(tester);
@@ -19041,11 +18085,11 @@ pub static InterpreterTest_InterpreterEval_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_InterpreterTest_InterpreterEval_Test_test_info_() {
     *InterpreterTest_InterpreterEval_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_fde8_4fde8);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterEval".as_ptr(),
@@ -19055,7 +18099,7 @@ pub unsafe fn start_InterpreterTest_InterpreterEval_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -19139,41 +18183,26 @@ impl InterpreterTest_InterpreterEvalParams_Test {
         let mut eval_params: [pair_const_i8_ptr_Handle_Object; 3] = [
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<36, Smi>(
                 c"var x = 10; return eval('x + p1;');".as_ptr() as *const [i8; 36],
-                handle_Smi(
-                    Smi::FromInt(30),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(30), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<40, Smi>(
                 c"var x = 10; eval('p1 = x;'); return p1;".as_ptr() as *const [i8; 40],
-                handle_Smi(
-                    Smi::FromInt(10),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(10), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<70, Smi>(
                 c"var a = 10;function inner() { return eval('a + p1;');}return inner();".as_ptr() as *const [i8; 70],
-                handle_Smi(
-                    Smi::FromInt(30),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(30), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
         ];
         let mut i: usize = 0;
         while i < rt::len(&raw const eval_params) {
             {
-                let mut source = rt::room!(string);
+                let mut source = rt::room!(basic_string<i8>);
                 {
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_1, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         t_1.p(),
                         {
@@ -19202,10 +18231,8 @@ impl InterpreterTest_InterpreterEvalParams_Test {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    string::__Cr_c_str_const_e0295(&raw const source),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
                 let _tester = rt::guard(tester);
@@ -19216,9 +18243,7 @@ impl InterpreterTest_InterpreterEvalParams_Test {
                         &raw mut callable,
                         Handle::<Object>::new_T_172::<Smi>(handle_Smi(
                             Smi::FromInt(20),
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
+                            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         )),
                     )
                     .ToHandleChecked(),
@@ -19243,11 +18268,11 @@ pub static InterpreterTest_InterpreterEvalParams_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_InterpreterTest_InterpreterEvalParams_Test_test_info_() {
     *InterpreterTest_InterpreterEvalParams_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c2c5);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterEvalParams".as_ptr(),
@@ -19257,7 +18282,7 @@ pub unsafe fn start_InterpreterTest_InterpreterEvalParams_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -19336,19 +18361,15 @@ impl InterpreterTest_InterpreterEvalGlobal_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
-        let mut eval_global: [pair_const_i8_ptr_Handle_Object; 2] = [pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<118, Smi>(c"function add_global() { eval('function test() { z = 33; }; test()'); };function f() { add_global(); return z; }; f();".as_ptr() as *const [i8; 118], handle_Smi(Smi::FromInt(33), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<164, String_>(c"function add_global() {\n eval('\"use strict\"; function test() { y = 33; };      try { test() } catch(e) {}');\n}\nfunction f() { add_global(); return typeof y; } f();".as_ptr() as *const [i8; 164], Factory::NewStringFromStaticChars::<10>(factory, c"undefined".as_ptr() as *const [i8; 10], allocation_type::kYoung))];
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let mut eval_global: [pair_const_i8_ptr_Handle_Object; 2] = [pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<118, Smi>(c"function add_global() { eval('function test() { z = 33; }; test()'); };function f() { add_global(); return z; }; f();".as_ptr() as *const [i8; 118], handle_Smi(Smi::FromInt(33), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<164, String_>(c"function add_global() {\n eval('\"use strict\"; function test() { y = 33; };      try { test() } catch(e) {}');\n}\nfunction f() { add_global(); return typeof y; } f();".as_ptr() as *const [i8; 164], Factory::NewStringFromStaticChars::<10>(factory, c"undefined".as_ptr() as *const [i8; 10], allocation_type::kYoung))];
         let mut i: usize = 0;
         while i < rt::len(&raw const eval_global) {
             {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     (*(&raw mut eval_global as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                     c"test".as_ptr(),
                 );
@@ -19378,11 +18399,11 @@ pub static InterpreterTest_InterpreterEvalGlobal_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_InterpreterTest_InterpreterEvalGlobal_Test_test_info_() {
     *InterpreterTest_InterpreterEvalGlobal_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6066);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterEvalGlobal".as_ptr(),
@@ -19392,7 +18413,7 @@ pub unsafe fn start_InterpreterTest_InterpreterEvalGlobal_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -19472,20 +18493,16 @@ impl InterpreterTest_InterpreterEvalVariableDecl_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         // TODO(mythria): Add tests with const declarations.
-        let mut eval_global: [pair_const_i8_ptr_Handle_Object; 7] = [pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<53, Smi>(c"function f() { eval('var x = 10; x++;'); return x; }".as_ptr() as *const [i8; 53], handle_Smi(Smi::FromInt(11), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<65, Smi>(c"function f() { var x = 20; eval('var x = 10; x++;'); return x; }".as_ptr() as *const [i8; 65], handle_Smi(Smi::FromInt(11), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<79, Smi>(c"function f() { var x = 20; eval('\"use strict\"; var x = 10; x++;'); return x; }".as_ptr() as *const [i8; 79], handle_Smi(Smi::FromInt(20), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<75, Smi>(c"function f() { var y = 30; eval('var x = {1:20}; x[2]=y;'); return x[2]; }".as_ptr() as *const [i8; 75], handle_Smi(Smi::FromInt(30), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<64, String_>(c"function f() { eval('var x = {name:\"test\"};'); return x.name; }".as_ptr() as *const [i8; 64], Factory::NewStringFromStaticChars::<5>(factory, c"test".as_ptr() as *const [i8; 5], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<94, String_>(c"function f() {  eval('var x = [{name:\"test\"}, {type:\"cc\"}];');  return x[1].type+x[0].name; }".as_ptr() as *const [i8; 94], Factory::NewStringFromStaticChars::<7>(factory, c"cctest".as_ptr() as *const [i8; 7], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<162, Smi>(c"function f() {\n var x = 3;\n var get_eval_x;\n eval('\"use strict\";       var x = 20;       get_eval_x = function func() {return x;};');\n return get_eval_x() + x;\n}".as_ptr() as *const [i8; 162], handle_Smi(Smi::FromInt(23), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))];
+        let mut eval_global: [pair_const_i8_ptr_Handle_Object; 7] = [pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<53, Smi>(c"function f() { eval('var x = 10; x++;'); return x; }".as_ptr() as *const [i8; 53], handle_Smi(Smi::FromInt(11), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<65, Smi>(c"function f() { var x = 20; eval('var x = 10; x++;'); return x; }".as_ptr() as *const [i8; 65], handle_Smi(Smi::FromInt(11), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<79, Smi>(c"function f() { var x = 20; eval('\"use strict\"; var x = 10; x++;'); return x; }".as_ptr() as *const [i8; 79], handle_Smi(Smi::FromInt(20), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<75, Smi>(c"function f() { var y = 30; eval('var x = {1:20}; x[2]=y;'); return x[2]; }".as_ptr() as *const [i8; 75], handle_Smi(Smi::FromInt(30), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<64, String_>(c"function f() { eval('var x = {name:\"test\"};'); return x.name; }".as_ptr() as *const [i8; 64], Factory::NewStringFromStaticChars::<5>(factory, c"test".as_ptr() as *const [i8; 5], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<94, String_>(c"function f() {  eval('var x = [{name:\"test\"}, {type:\"cc\"}];');  return x[1].type+x[0].name; }".as_ptr() as *const [i8; 94], Factory::NewStringFromStaticChars::<7>(factory, c"cctest".as_ptr() as *const [i8; 7], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<162, Smi>(c"function f() {\n var x = 3;\n var get_eval_x;\n eval('\"use strict\";       var x = 20;       get_eval_x = function func() {return x;};');\n return get_eval_x() + x;\n}".as_ptr() as *const [i8; 162], handle_Smi(Smi::FromInt(23), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))];
         let mut i: usize = 0;
         while i < rt::len(&raw const eval_global) {
             {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     (*(&raw mut eval_global as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                     c"*".as_ptr(),
                 );
@@ -19515,11 +18532,11 @@ pub static InterpreterTest_InterpreterEvalVariableDecl_Test_test_info_: rt::Late
 
 pub unsafe fn start_InterpreterTest_InterpreterEvalVariableDecl_Test_test_info_() {
     *InterpreterTest_InterpreterEvalVariableDecl_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f660);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterEvalVariableDecl".as_ptr(),
@@ -19529,7 +18546,7 @@ pub unsafe fn start_InterpreterTest_InterpreterEvalVariableDecl_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -19609,16 +18626,14 @@ impl InterpreterTest_InterpreterEvalFunctionDecl_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut eval_func_decl: [pair_const_i8_ptr_Handle_Object; 1] = [pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<108, Smi>(c"function f() {\n var x = 3;\n eval('var x = 20;       function get_x() {return x;};');\n return get_x() + x;\n}".as_ptr() as *const [i8; 108], handle_Smi(Smi::FromInt(40), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))];
+        let mut eval_func_decl: [pair_const_i8_ptr_Handle_Object; 1] = [pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<108, Smi>(c"function f() {\n var x = 3;\n eval('var x = 20;       function get_x() {return x;};');\n return get_x() + x;\n}".as_ptr() as *const [i8; 108], handle_Smi(Smi::FromInt(40), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))];
         let mut i: usize = 0;
         while i < rt::len(&raw const eval_func_decl) {
             {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     (*(&raw mut eval_func_decl as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                     c"*".as_ptr(),
                 );
@@ -19648,11 +18663,11 @@ pub static InterpreterTest_InterpreterEvalFunctionDecl_Test_test_info_: rt::Late
 
 pub unsafe fn start_InterpreterTest_InterpreterEvalFunctionDecl_Test_test_info_() {
     *InterpreterTest_InterpreterEvalFunctionDecl_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d032);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterEvalFunctionDecl".as_ptr(),
@@ -19662,7 +18677,7 @@ pub unsafe fn start_InterpreterTest_InterpreterEvalFunctionDecl_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -19747,7 +18762,7 @@ impl InterpreterTest_InterpreterWideRegisterArithmetic_Test {
         ostringstream::ctor(os);
         let _os = rt::guard(os);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"function ".as_ptr()),
@@ -19843,16 +18858,14 @@ impl InterpreterTest_InterpreterWideRegisterArithmetic_Test {
         }
         op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"  return retval;\n".as_ptr());
         op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"}\n".as_ptr());
-        let mut source = rt::room!(string);
+        let mut source = rt::room!(basic_string<i8>);
         ostringstream::str__const(&raw mut source, os);
         let _source = rt::guard(&raw mut source);
         rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor(
             tester,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            string::__Cr_c_str_const_e0295(&raw const source),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const source),
             InterpreterTester_kFunctionName.p() as *const i8,
         );
         let _tester = rt::guard(tester);
@@ -19861,9 +18874,7 @@ impl InterpreterTest_InterpreterWideRegisterArithmetic_Test {
         for i in 0..InterpreterTest_InterpreterWideRegisterArithmetic_Test_TestBody_kMaxRegisterForTest {
             let arg = Handle::<Object>::new_T_172::<Smi>(handle_Smi(
                 Smi::FromInt(i as i32),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             ));
             let return_value = DirectHandle::<Object>::internal_new_T_674_f08ef(
                 InterpreterCallableUndefinedReceiver_Handle_Object::call(&raw mut callable, arg).ToHandleChecked(),
@@ -19882,11 +18893,11 @@ pub static InterpreterTest_InterpreterWideRegisterArithmetic_Test_test_info_: rt
 
 pub unsafe fn start_InterpreterTest_InterpreterWideRegisterArithmetic_Test_test_info_() {
     *InterpreterTest_InterpreterWideRegisterArithmetic_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_17f1);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterWideRegisterArithmetic".as_ptr(),
@@ -19896,7 +18907,7 @@ pub unsafe fn start_InterpreterTest_InterpreterWideRegisterArithmetic_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -20016,20 +19027,18 @@ impl InterpreterTest_InterpreterCallWideRegisters_Test {
                     i = i.wrapping_add(1);
                 }
                 op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c");".as_ptr());
-                rt::local!(source, string);
+                rt::local!(source, basic_string<i8>);
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     ostringstream::str__const(t_1.p(), os);
-                    InterpreterTester::SourceForBody(source, string::__Cr_c_str_const_e0295(t_1.live()));
+                    InterpreterTester::SourceForBody(source, <basic_string<i8>>::__Cr_c_str_const_e0295(t_1.live()));
                 }
                 let _source = rt::guard(source);
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    string::__Cr_c_str_const_e0295(source),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
                 let _tester = rt::guard(tester);
@@ -20066,11 +19075,11 @@ pub static InterpreterTest_InterpreterCallWideRegisters_Test_test_info_: rt::Lat
 
 pub unsafe fn start_InterpreterTest_InterpreterCallWideRegisters_Test_test_info_() {
     *InterpreterTest_InterpreterCallWideRegisters_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cc97);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterCallWideRegisters".as_ptr(),
@@ -20080,7 +19089,7 @@ pub unsafe fn start_InterpreterTest_InterpreterCallWideRegisters_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -20172,7 +19181,7 @@ impl InterpreterTest_InterpreterWideParametersPickOne_Test {
             ostringstream::ctor(os);
             let _os = rt::guard(os);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(
                         op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"function ".as_ptr()),
@@ -20209,16 +19218,14 @@ impl InterpreterTest_InterpreterWideParametersPickOne_Test {
             }
             op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c");".as_ptr());
             op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"}\n".as_ptr());
-            let mut source = rt::room!(string);
+            let mut source = rt::room!(basic_string<i8>);
             ostringstream::str__const(&raw mut source, os);
             let _source = rt::guard(&raw mut source);
             rt::local!(tester, InterpreterTester);
             InterpreterTester::ctor(
                 tester,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-                string::__Cr_c_str_const_e0295(&raw const source),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const source),
                 c"*".as_ptr(),
             );
             let _tester = rt::guard(tester);
@@ -20226,9 +19233,7 @@ impl InterpreterTest_InterpreterWideParametersPickOne_Test {
             InterpreterTester::GetCallable_Handle_Object(&raw mut callable, tester);
             let arg = Handle::<Object>::new_T_172::<Smi>(handle_Smi(
                 Smi::FromInt(0xAA55),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             ));
             let return_value = DirectHandle::<Object>::internal_new_T_674_f08ef(
                 InterpreterCallableUndefinedReceiver_Handle_Object::call(&raw mut callable, arg).ToHandleChecked(),
@@ -20246,11 +19251,11 @@ pub static InterpreterTest_InterpreterWideParametersPickOne_Test_test_info_: rt:
 
 pub unsafe fn start_InterpreterTest_InterpreterWideParametersPickOne_Test_test_info_() {
     *InterpreterTest_InterpreterWideParametersPickOne_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_235b);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterWideParametersPickOne".as_ptr(),
@@ -20260,7 +19265,7 @@ pub unsafe fn start_InterpreterTest_InterpreterWideParametersPickOne_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -20347,7 +19352,7 @@ impl InterpreterTest_InterpreterWideParametersSummation_Test {
         ostringstream::ctor(os);
         let _os = rt::guard(os);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"function ".as_ptr()),
@@ -20411,16 +19416,14 @@ impl InterpreterTest_InterpreterWideParametersSummation_Test {
         }
         op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c");".as_ptr());
         op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"}\n".as_ptr());
-        let mut source = rt::room!(string);
+        let mut source = rt::room!(basic_string<i8>);
         ostringstream::str__const(&raw mut source, os);
         let _source = rt::guard(&raw mut source);
         rt::local!(tester, InterpreterTester);
         InterpreterTester::ctor(
             tester,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            string::__Cr_c_str_const_e0295(&raw const source),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const source),
             c"*".as_ptr(),
         );
         let _tester = rt::guard(tester);
@@ -20430,9 +19433,7 @@ impl InterpreterTest_InterpreterWideParametersSummation_Test {
         while i < *InterpreterTest_InterpreterWideParametersSummation_Test_TestBody_kParameterCount.p() {
             let arg = Handle::<Object>::new_T_172::<Smi>(handle_Smi(
                 Smi::FromInt(i),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             ));
             let return_value = DirectHandle::<Object>::internal_new_T_674_f08ef(
                 InterpreterCallableUndefinedReceiver_Handle_Object::call(&raw mut callable, arg).ToHandleChecked(),
@@ -20453,11 +19454,11 @@ pub static InterpreterTest_InterpreterWideParametersSummation_Test_test_info_: r
 
 pub unsafe fn start_InterpreterTest_InterpreterWideParametersSummation_Test_test_info_() {
     *InterpreterTest_InterpreterWideParametersSummation_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d225);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterWideParametersSummation".as_ptr(),
@@ -20467,7 +19468,7 @@ pub unsafe fn start_InterpreterTest_InterpreterWideParametersSummation_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -20555,47 +19556,27 @@ impl InterpreterTest_InterpreterWithStatement_Test {
         let mut with_stmt: [pair_const_i8_ptr_Handle_Object; 4] = [
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<23, Smi>(
                 c"with({x:42}) return x;".as_ptr() as *const [i8; 23],
-                handle_Smi(
-                    Smi::FromInt(42),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(42), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<34, Smi>(
                 c"with({}) { var y = 10; return y;}".as_ptr() as *const [i8; 34],
-                handle_Smi(
-                    Smi::FromInt(10),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(10), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<85, Smi>(
                 c"var y = {x:42}; function inner() {   var x = 20;   with(y) return x;}return inner();".as_ptr()
                     as *const [i8; 85],
-                handle_Smi(
-                    Smi::FromInt(42),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(42), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<87, Smi>(
                 c"var y = {x:42}; function inner(o) {   var x = 20;   with(o) return x;}return inner(y);".as_ptr()
                     as *const [i8; 87],
-                handle_Smi(
-                    Smi::FromInt(42),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(42), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
         ];
         let mut i: usize = 0;
         while i < rt::len(&raw const with_stmt) {
             {
-                rt::local!(source, string);
+                rt::local!(source, basic_string<i8>);
                 InterpreterTester::SourceForBody(
                     source,
                     (*(&raw mut with_stmt as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
@@ -20604,10 +19585,8 @@ impl InterpreterTest_InterpreterWithStatement_Test {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    string::__Cr_c_str_const_e0295(source),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
                 let _tester = rt::guard(tester);
@@ -20636,11 +19615,11 @@ pub static InterpreterTest_InterpreterWithStatement_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_InterpreterTest_InterpreterWithStatement_Test_test_info_() {
     *InterpreterTest_InterpreterWithStatement_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2e6e);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterWithStatement".as_ptr(),
@@ -20650,7 +19629,7 @@ pub unsafe fn start_InterpreterTest_InterpreterWithStatement_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -20729,11 +19708,11 @@ impl InterpreterTest_InterpreterClassLiterals_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut examples: [pair_const_i8_ptr_Handle_Object; 7] = [pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<104, Smi>(c"class C {\n  constructor(x) { this.x_ = x; }\n  method() { return this.x_; }\n}\nreturn new C(99).method();".as_ptr() as *const [i8; 104], handle_Smi(Smi::FromInt(99), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<115, Smi>(c"class C {\n  constructor(x) { this.x_ = x; }\n  static static_method(x) { return x; }\n}\nreturn C.static_method(101);".as_ptr() as *const [i8; 115], handle_Smi(Smi::FromInt(101), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<55, Smi>(c"class C {\n  get x() { return 102; }\n}\nreturn new C().x".as_ptr() as *const [i8; 55], handle_Smi(Smi::FromInt(102), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<56, Smi>(c"class C {\n  static get x() { return 103; }\n}\nreturn C.x".as_ptr() as *const [i8; 56], handle_Smi(Smi::FromInt(103), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<148, Smi>(c"class C {\n  constructor() { this.x_ = 0; }  set x(value) { this.x_ = value; }\n  get x() { return this.x_; }\n}\nvar c = new C();c.x = 104;return c.x;".as_ptr() as *const [i8; 148], handle_Smi(Smi::FromInt(104), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<112, Smi>(c"var x = 0;class C {\n  static set x(value) { x = value; }\n  static get x() { return x; }\n}\nC.x = 105;return C.x;".as_ptr() as *const [i8; 112], handle_Smi(Smi::FromInt(105), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<78, Smi>(c"var method = 'f';class C {\n  [method]() { return 106; }\n}\nreturn new C().f();".as_ptr() as *const [i8; 78], handle_Smi(Smi::FromInt(106), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))];
+        let mut examples: [pair_const_i8_ptr_Handle_Object; 7] = [pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<104, Smi>(c"class C {\n  constructor(x) { this.x_ = x; }\n  method() { return this.x_; }\n}\nreturn new C(99).method();".as_ptr() as *const [i8; 104], handle_Smi(Smi::FromInt(99), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<115, Smi>(c"class C {\n  constructor(x) { this.x_ = x; }\n  static static_method(x) { return x; }\n}\nreturn C.static_method(101);".as_ptr() as *const [i8; 115], handle_Smi(Smi::FromInt(101), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<55, Smi>(c"class C {\n  get x() { return 102; }\n}\nreturn new C().x".as_ptr() as *const [i8; 55], handle_Smi(Smi::FromInt(102), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<56, Smi>(c"class C {\n  static get x() { return 103; }\n}\nreturn C.x".as_ptr() as *const [i8; 56], handle_Smi(Smi::FromInt(103), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<148, Smi>(c"class C {\n  constructor() { this.x_ = 0; }  set x(value) { this.x_ = value; }\n  get x() { return this.x_; }\n}\nvar c = new C();c.x = 104;return c.x;".as_ptr() as *const [i8; 148], handle_Smi(Smi::FromInt(104), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<112, Smi>(c"var x = 0;class C {\n  static set x(value) { x = value; }\n  static get x() { return x; }\n}\nC.x = 105;return C.x;".as_ptr() as *const [i8; 112], handle_Smi(Smi::FromInt(105), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<78, Smi>(c"var method = 'f';class C {\n  [method]() { return 106; }\n}\nreturn new C().f();".as_ptr() as *const [i8; 78], handle_Smi(Smi::FromInt(106), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))];
         let mut i: usize = 0;
         while i < rt::len(&raw const examples) {
             {
-                rt::local!(source, string);
+                rt::local!(source, basic_string<i8>);
                 InterpreterTester::SourceForBody(
                     source,
                     (*(&raw mut examples as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
@@ -20742,10 +19721,8 @@ impl InterpreterTest_InterpreterClassLiterals_Test {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    string::__Cr_c_str_const_e0295(source),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(source),
                     c"*".as_ptr(),
                 );
                 let _tester = rt::guard(tester);
@@ -20774,11 +19751,11 @@ pub static InterpreterTest_InterpreterClassLiterals_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_InterpreterTest_InterpreterClassLiterals_Test_test_info_() {
     *InterpreterTest_InterpreterClassLiterals_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dcd2);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterClassLiterals".as_ptr(),
@@ -20788,7 +19765,7 @@ pub unsafe fn start_InterpreterTest_InterpreterClassLiterals_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -20868,11 +19845,11 @@ impl InterpreterTest_InterpreterClassAndSuperClass_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut examples: [pair_const_i8_ptr_Handle_Object; 5] = [pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<222, Smi>(c"class A {\n  constructor(x) { this.x_ = x; }\n  method() { return this.x_; }\n}\nclass B extends A {\n   constructor(x, y) { super(x); this.y_ = y; }\n   method() { return super.method() + 1; }\n}\nreturn new B(998, 0).method();\n".as_ptr() as *const [i8; 222], handle_Smi(Smi::FromInt(999), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<197, Smi>(c"class A {\n  constructor() { this.x_ = 2; this.y_ = 3; }\n}\nclass B extends A {\n  constructor() { super(); }  method() { this.x_++; this.y_++; return this.x_ + this.y_; }\n}\nreturn new B().method();\n".as_ptr() as *const [i8; 197], handle_Smi(Smi::FromInt(7), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<138, Smi>(c"var calls = 0;\nclass B {}\nB.prototype.x = 42;\nclass C extends B {\n  constructor() {\n    super();\n    calls++;\n  }\n}\nnew C;\nreturn calls;\n".as_ptr() as *const [i8; 138], handle_Smi(Smi::FromInt(1), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<168, Smi>(c"class A {\n  method() { return 1; }\n  get x() { return 2; }\n}\nclass B extends A {\n  method() { return super.x === 2 ? super.method() : -1; }\n}\nreturn new B().method();\n".as_ptr() as *const [i8; 168], handle_Smi(Smi::FromInt(1), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<77, Smi>(c"var object = { setY(v) { super.y = v; }};\nobject.setY(10);\nreturn object.y;\n".as_ptr() as *const [i8; 77], handle_Smi(Smi::FromInt(10), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))];
+        let mut examples: [pair_const_i8_ptr_Handle_Object; 5] = [pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<222, Smi>(c"class A {\n  constructor(x) { this.x_ = x; }\n  method() { return this.x_; }\n}\nclass B extends A {\n   constructor(x, y) { super(x); this.y_ = y; }\n   method() { return super.method() + 1; }\n}\nreturn new B(998, 0).method();\n".as_ptr() as *const [i8; 222], handle_Smi(Smi::FromInt(999), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<197, Smi>(c"class A {\n  constructor() { this.x_ = 2; this.y_ = 3; }\n}\nclass B extends A {\n  constructor() { super(); }  method() { this.x_++; this.y_++; return this.x_ + this.y_; }\n}\nreturn new B().method();\n".as_ptr() as *const [i8; 197], handle_Smi(Smi::FromInt(7), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<138, Smi>(c"var calls = 0;\nclass B {}\nB.prototype.x = 42;\nclass C extends B {\n  constructor() {\n    super();\n    calls++;\n  }\n}\nnew C;\nreturn calls;\n".as_ptr() as *const [i8; 138], handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<168, Smi>(c"class A {\n  method() { return 1; }\n  get x() { return 2; }\n}\nclass B extends A {\n  method() { return super.x === 2 ? super.method() : -1; }\n}\nreturn new B().method();\n".as_ptr() as *const [i8; 168], handle_Smi(Smi::FromInt(1), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<77, Smi>(c"var object = { setY(v) { super.y = v; }};\nobject.setY(10);\nreturn object.y;\n".as_ptr() as *const [i8; 77], handle_Smi(Smi::FromInt(10), TestWithIsolate::i_isolate(this as *const TestWithIsolate)))];
         let mut i: usize = 0;
         while i < rt::len(&raw const examples) {
             {
-                rt::local!(source, string);
+                rt::local!(source, basic_string<i8>);
                 InterpreterTester::SourceForBody(
                     source,
                     (*(&raw mut examples as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
@@ -20881,10 +19858,8 @@ impl InterpreterTest_InterpreterClassAndSuperClass_Test {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    string::__Cr_c_str_const_e0295(source),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(source),
                     c"*".as_ptr(),
                 );
                 let _tester = rt::guard(tester);
@@ -20913,11 +19888,11 @@ pub static InterpreterTest_InterpreterClassAndSuperClass_Test_test_info_: rt::La
 
 pub unsafe fn start_InterpreterTest_InterpreterClassAndSuperClass_Test_test_info_() {
     *InterpreterTest_InterpreterClassAndSuperClass_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b5d4);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterClassAndSuperClass".as_ptr(),
@@ -20927,7 +19902,7 @@ pub unsafe fn start_InterpreterTest_InterpreterClassAndSuperClass_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -21007,46 +19982,24 @@ impl InterpreterTest_InterpreterConstDeclaration_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         // const declarations are block scoped.
         let mut const_decl: [pair_const_i8_ptr_Handle_Object; 12] = [
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<23, Smi>(
                 c"const x = 3; return x;".as_ptr() as *const [i8; 23],
-                handle_Smi(
-                    Smi::FromInt(3),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(3), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<34, Smi>(
                 c"let x = 10; x = x + 20; return x;".as_ptr() as *const [i8; 34],
-                handle_Smi(
-                    Smi::FromInt(30),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(30), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<30, Smi>(
                 c"let x = 10; x = 20; return x;".as_ptr() as *const [i8; 30],
-                handle_Smi(
-                    Smi::FromInt(20),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(20), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<25, Smi>(
                 c"let x; x = 20; return x;".as_ptr() as *const [i8; 25],
-                handle_Smi(
-                    Smi::FromInt(20),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(20), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<17, Undefined>(
                 c"let x; return x;".as_ptr() as *const [i8; 17],
@@ -21054,74 +20007,39 @@ impl InterpreterTest_InterpreterConstDeclaration_Test {
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<38, Smi>(
                 c"var x = 10; { let x = 30; } return x;".as_ptr() as *const [i8; 38],
-                handle_Smi(
-                    Smi::FromInt(10),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(10), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<38, Smi>(
                 c"let x = 10; { let x = 20; } return x;".as_ptr() as *const [i8; 38],
-                handle_Smi(
-                    Smi::FromInt(10),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(10), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<43, Smi>(
                 c"var x = 10; eval('let x = 20;'); return x;".as_ptr() as *const [i8; 43],
-                handle_Smi(
-                    Smi::FromInt(10),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(10), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<45, Smi>(
                 c"var x = 10; eval('const x = 20;'); return x;".as_ptr() as *const [i8; 45],
-                handle_Smi(
-                    Smi::FromInt(10),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(10), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<40, Smi>(
                 c"var x = 10; { const x = 20; } return x;".as_ptr() as *const [i8; 40],
-                handle_Smi(
-                    Smi::FromInt(10),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(10), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<50, Smi>(
                 c"var x = 10; { const x = 20; return x;} return -1;".as_ptr() as *const [i8; 50],
-                handle_Smi(
-                    Smi::FromInt(20),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(20), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<82, Smi>(
                 c"var a = 10;\nfor (var i = 0; i < 10; ++i) {\n const x = i;\n a = a + x;\n}\nreturn a;\n".as_ptr()
                     as *const [i8; 82],
-                handle_Smi(
-                    Smi::FromInt(55),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(55), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
         ];
         // Tests for sloppy mode.
         let mut i: usize = 0;
         while i < rt::len(&raw const const_decl) {
             {
-                rt::local!(source, string);
+                rt::local!(source, basic_string<i8>);
                 InterpreterTester::SourceForBody(
                     source,
                     (*(&raw mut const_decl as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
@@ -21130,10 +20048,8 @@ impl InterpreterTest_InterpreterConstDeclaration_Test {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    string::__Cr_c_str_const_e0295(source),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
                 let _tester = rt::guard(tester);
@@ -21159,11 +20075,11 @@ impl InterpreterTest_InterpreterConstDeclaration_Test {
         let mut i: usize = 0;
         while i < rt::len(&raw const const_decl) {
             {
-                let mut strict_body = rt::room!(string);
+                let mut strict_body = rt::room!(basic_string<i8>);
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut strict_body, c"'use strict'; ".as_ptr(), {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_1.p(),
                             (*(&raw mut const_decl as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                             rt::zeroed!(allocator<i8>),
@@ -21172,16 +20088,17 @@ impl InterpreterTest_InterpreterConstDeclaration_Test {
                     });
                 }
                 let _strict_body = rt::guard(&raw mut strict_body);
-                rt::local!(source, string);
-                InterpreterTester::SourceForBody(source, string::__Cr_c_str_const_e0295(&raw const strict_body));
+                rt::local!(source, basic_string<i8>);
+                InterpreterTester::SourceForBody(
+                    source,
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const strict_body),
+                );
                 let _source_2 = rt::guard(source);
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    string::__Cr_c_str_const_e0295(source),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
                 let _tester_2 = rt::guard(tester);
@@ -21210,11 +20127,11 @@ pub static InterpreterTest_InterpreterConstDeclaration_Test_test_info_: rt::Late
 
 pub unsafe fn start_InterpreterTest_InterpreterConstDeclaration_Test_test_info_() {
     *InterpreterTest_InterpreterConstDeclaration_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_111c);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterConstDeclaration".as_ptr(),
@@ -21224,7 +20141,7 @@ pub unsafe fn start_InterpreterTest_InterpreterConstDeclaration_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -21305,36 +20222,19 @@ impl InterpreterTest_InterpreterConstDeclarationLookupSlots_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let mut const_decl: [pair_const_i8_ptr_Handle_Object; 4] = [
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<50, Smi>(
                 c"const x = 3; function f1() {return x;}; return x;".as_ptr() as *const [i8; 50],
-                handle_Smi(
-                    Smi::FromInt(3),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(3), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<61, Smi>(
                 c"let x = 10; x = x + 20; function f1() {return x;}; return x;".as_ptr() as *const [i8; 61],
-                handle_Smi(
-                    Smi::FromInt(30),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(30), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<52, Smi>(
                 c"let x; x = 20; function f1() {return x;}; return x;".as_ptr() as *const [i8; 52],
-                handle_Smi(
-                    Smi::FromInt(20),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(20), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<44, Undefined>(
                 c"let x; function f1() {return x;}; return x;".as_ptr() as *const [i8; 44],
@@ -21345,7 +20245,7 @@ impl InterpreterTest_InterpreterConstDeclarationLookupSlots_Test {
         let mut i: usize = 0;
         while i < rt::len(&raw const const_decl) {
             {
-                rt::local!(source, string);
+                rt::local!(source, basic_string<i8>);
                 InterpreterTester::SourceForBody(
                     source,
                     (*(&raw mut const_decl as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
@@ -21354,10 +20254,8 @@ impl InterpreterTest_InterpreterConstDeclarationLookupSlots_Test {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    string::__Cr_c_str_const_e0295(source),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
                 let _tester = rt::guard(tester);
@@ -21383,11 +20281,11 @@ impl InterpreterTest_InterpreterConstDeclarationLookupSlots_Test {
         let mut i: usize = 0;
         while i < rt::len(&raw const const_decl) {
             {
-                let mut strict_body = rt::room!(string);
+                let mut strict_body = rt::room!(basic_string<i8>);
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut strict_body, c"'use strict'; ".as_ptr(), {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_1.p(),
                             (*(&raw mut const_decl as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                             rt::zeroed!(allocator<i8>),
@@ -21396,16 +20294,17 @@ impl InterpreterTest_InterpreterConstDeclarationLookupSlots_Test {
                     });
                 }
                 let _strict_body = rt::guard(&raw mut strict_body);
-                rt::local!(source, string);
-                InterpreterTester::SourceForBody(source, string::__Cr_c_str_const_e0295(&raw const strict_body));
+                rt::local!(source, basic_string<i8>);
+                InterpreterTester::SourceForBody(
+                    source,
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const strict_body),
+                );
                 let _source_2 = rt::guard(source);
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    string::__Cr_c_str_const_e0295(source),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
                 let _tester_2 = rt::guard(tester);
@@ -21435,11 +20334,11 @@ pub static InterpreterTest_InterpreterConstDeclarationLookupSlots_Test_test_info
 
 pub unsafe fn start_InterpreterTest_InterpreterConstDeclarationLookupSlots_Test_test_info_() {
     *InterpreterTest_InterpreterConstDeclarationLookupSlots_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7ce7);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterConstDeclarationLookupSlots".as_ptr(),
@@ -21449,7 +20348,7 @@ pub unsafe fn start_InterpreterTest_InterpreterConstDeclarationLookupSlots_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -21537,76 +20436,46 @@ impl InterpreterTest_InterpreterConstInLookupContextChain_Test {
         let mut const_decl: [pair_const_i8_ptr_Handle_Object; 6] = [
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<19, Smi>(
                 c"return outerConst;".as_ptr() as *const [i8; 19],
-                handle_Smi(
-                    Smi::FromInt(10),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(10), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<17, Smi>(
                 c"return outerLet;".as_ptr() as *const [i8; 17],
-                handle_Smi(
-                    Smi::FromInt(20),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(20), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<32, Smi>(
                 c"outerLet = 30; return outerLet;".as_ptr() as *const [i8; 32],
-                handle_Smi(
-                    Smi::FromInt(30),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(30), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<36, Smi>(
                 c"var outerLet = 40; return outerLet;".as_ptr() as *const [i8; 36],
-                handle_Smi(
-                    Smi::FromInt(40),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(40), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<40, Smi>(
                 c"var outerConst = 50; return outerConst;".as_ptr() as *const [i8; 40],
-                handle_Smi(
-                    Smi::FromInt(50),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(50), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<48, Smi>(
                 c"try { outerConst = 30 } catch(e) { return -1; }".as_ptr() as *const [i8; 48],
-                handle_Smi(
-                    Smi::FromInt(-1),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                ),
+                handle_Smi(Smi::FromInt(-1), TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             ),
         ];
         let mut i: usize = 0;
         while i < rt::len(&raw const const_decl) {
             {
-                let mut script = rt::room!(string);
+                let mut script = rt::room!(basic_string<i8>);
                 {
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_1, string);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_1, basic_string<i8>);
+                    rt::temp!(t_4, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                         t_1.p(),
                         {
-                            string::ctor_0(t_2.p(), prologue, rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(t_2.p(), prologue, rt::zeroed!(allocator<i8>));
                             t_2.live()
                         },
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 (*(&raw mut const_decl as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
                                 rt::zeroed!(allocator<i8>),
@@ -21615,7 +20484,7 @@ impl InterpreterTest_InterpreterConstInLookupContextChain_Test {
                         },
                     );
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(&raw mut script, t_1.live(), {
-                        string::ctor_0(t_4.p(), epilogue, rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_4.p(), epilogue, rt::zeroed!(allocator<i8>));
                         t_4.live()
                     });
                 }
@@ -21623,10 +20492,8 @@ impl InterpreterTest_InterpreterConstInLookupContextChain_Test {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    string::__Cr_c_str_const_e0295(&raw const script),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const script),
                     c"*".as_ptr(),
                 );
                 let _tester = rt::guard(tester);
@@ -21656,11 +20523,11 @@ pub static InterpreterTest_InterpreterConstInLookupContextChain_Test_test_info_:
 
 pub unsafe fn start_InterpreterTest_InterpreterConstInLookupContextChain_Test_test_info_() {
     *InterpreterTest_InterpreterConstInLookupContextChain_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ec68);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterConstInLookupContextChain".as_ptr(),
@@ -21670,7 +20537,7 @@ pub unsafe fn start_InterpreterTest_InterpreterConstInLookupContextChain_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -21783,7 +20650,7 @@ impl InterpreterTest_InterpreterIllegalConstDeclaration_Test {
         let mut i: usize = 0;
         while i < rt::len(&raw const const_decl) {
             {
-                rt::local!(source, string);
+                rt::local!(source, basic_string<i8>);
                 InterpreterTester::SourceForBody(
                     source,
                     (*(&raw mut const_decl as *mut pair<*const i8, *const i8>).add(i)).first,
@@ -21792,24 +20659,22 @@ impl InterpreterTest_InterpreterIllegalConstDeclaration_Test {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    string::__Cr_c_str_const_e0295(source),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
                 let _tester = rt::guard(tester);
                 let message =
                     Message::Get(Local::<Message>::op_arrow(&InterpreterTester::CheckThrowsReturnMessage(tester)));
-                let expected_string = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                let expected_string = TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
                     (*(&raw mut const_decl as *mut pair<*const i8, *const i8>).add(i)).second,
                 );
                 rt::check!(
                     Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
                         Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const message) as *const Value,
-                        WithContextMixin::<TestWithIsolateAndZone>::context::<WithDefaultPlatformMixin<Test>>(
-                            this as *const WithContextMixin<TestWithIsolateAndZone>
+                        WithContextMixin_TestWithIsolateAndZone::context::<WithDefaultPlatformMixin<Test>>(
+                            this as *const WithContextMixin_TestWithIsolateAndZone
                         ),
                         Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(expected_string)
                     )),
@@ -21823,11 +20688,11 @@ impl InterpreterTest_InterpreterIllegalConstDeclaration_Test {
         let mut i: usize = 0;
         while i < rt::len(&raw const const_decl) {
             {
-                let mut strict_body = rt::room!(string);
+                let mut strict_body = rt::room!(basic_string<i8>);
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut strict_body, c"'use strict'; ".as_ptr(), {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_1.p(),
                             (*(&raw mut const_decl as *mut pair<*const i8, *const i8>).add(i)).first,
                             rt::zeroed!(allocator<i8>),
@@ -21836,30 +20701,31 @@ impl InterpreterTest_InterpreterIllegalConstDeclaration_Test {
                     });
                 }
                 let _strict_body = rt::guard(&raw mut strict_body);
-                rt::local!(source, string);
-                InterpreterTester::SourceForBody(source, string::__Cr_c_str_const_e0295(&raw const strict_body));
+                rt::local!(source, basic_string<i8>);
+                InterpreterTester::SourceForBody(
+                    source,
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const strict_body),
+                );
                 let _source_2 = rt::guard(source);
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    string::__Cr_c_str_const_e0295(source),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
                 let _tester_2 = rt::guard(tester);
                 let message =
                     Message::Get(Local::<Message>::op_arrow(&InterpreterTester::CheckThrowsReturnMessage(tester)));
-                let expected_string = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                let expected_string = TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
                     (*(&raw mut const_decl as *mut pair<*const i8, *const i8>).add(i)).second,
                 );
                 rt::check!(
                     Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
                         Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const message) as *const Value,
-                        WithContextMixin::<TestWithIsolateAndZone>::context::<WithDefaultPlatformMixin<Test>>(
-                            this as *const WithContextMixin<TestWithIsolateAndZone>
+                        WithContextMixin_TestWithIsolateAndZone::context::<WithDefaultPlatformMixin<Test>>(
+                            this as *const WithContextMixin_TestWithIsolateAndZone
                         ),
                         Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(expected_string)
                     )),
@@ -21877,11 +20743,11 @@ pub static InterpreterTest_InterpreterIllegalConstDeclaration_Test_test_info_: r
 
 pub unsafe fn start_InterpreterTest_InterpreterIllegalConstDeclaration_Test_test_info_() {
     *InterpreterTest_InterpreterIllegalConstDeclaration_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bab5);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterIllegalConstDeclaration".as_ptr(),
@@ -21891,7 +20757,7 @@ pub unsafe fn start_InterpreterTest_InterpreterIllegalConstDeclaration_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -21970,9 +20836,7 @@ impl InterpreterTest_InterpreterGenerators_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let mut tests: [pair_const_i8_ptr_Handle_Object; 3] = [
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<43, Undefined>(
                 c"function* f() { }; return f().next().value".as_ptr() as *const [i8; 43],
@@ -21990,7 +20854,7 @@ impl InterpreterTest_InterpreterGenerators_Test {
         let mut i: usize = 0;
         while i < rt::len(&raw const tests) {
             {
-                rt::local!(source, string);
+                rt::local!(source, basic_string<i8>);
                 InterpreterTester::SourceForBody(
                     source,
                     (*(&raw mut tests as *mut pair_const_i8_ptr_Handle_Object).add(i)).first,
@@ -21999,10 +20863,8 @@ impl InterpreterTest_InterpreterGenerators_Test {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
                     tester,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    string::__Cr_c_str_const_e0295(source),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(source),
                     InterpreterTester_kFunctionName.p() as *const i8,
                 );
                 let _tester = rt::guard(tester);
@@ -22031,11 +20893,11 @@ pub static InterpreterTest_InterpreterGenerators_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_InterpreterTest_InterpreterGenerators_Test_test_info_() {
     *InterpreterTest_InterpreterGenerators_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_96d5_196d5);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterGenerators".as_ptr(),
@@ -22045,7 +20907,7 @@ pub unsafe fn start_InterpreterTest_InterpreterGenerators_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -22130,19 +20992,12 @@ impl InterpreterTest_InterpreterWithNativeStack_Test {
             return;
         }
         rt::local!(code_event_logger, FakeCodeEventLogger);
-        FakeCodeEventLogger::ctor(
-            code_event_logger,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        FakeCodeEventLogger::ctor(code_event_logger, TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let _code_event_logger = rt::guard(code_event_logger);
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).interpreted_frames_native_stack, true);
         rt::check!(
             Logger::AddListener(
-                Isolate::logger(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                )),
+                Isolate::logger(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 &raw mut (*code_event_logger).base.base
             ),
             V8_Fatal,
@@ -22151,18 +21006,13 @@ impl InterpreterTest_InterpreterWithNativeStack_Test {
         let source_text: *const i8 = c"function testInterpreterWithNativeStack(a,b) { return a + b };".as_ptr();
         let o = DirectHandle::<Object>::new_T_669::<JSFunction>(Utils::v8_OpenDirectHandle_Script_ptr_bool_c5fad(
             Local::<Script>::op_deref(&MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
-                WithContextMixin::<TestWithIsolateAndZone>::context::<WithDefaultPlatformMixin<Test>>(
-                    this as *const WithContextMixin<TestWithIsolateAndZone>,
+                WithContextMixin_TestWithIsolateAndZone::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin_TestWithIsolateAndZone,
                 ),
                 MaybeLocal::<crate::include::v8_primitive::String_>::ToLocalChecked(
                     &mut crate::include::v8_primitive::String_::NewFromUtf8(
-                        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                            WithDefaultPlatformMixin<Test>,
-                            0,
-                        >(
-                            this as *const WithInternalIsolateMixin<
-                                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            >,
+                        WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                            this as *const WithInternalIsolateMixin<TestWithIsolate>,
                         ) as *mut crate::include::v8_isolate::Isolate,
                         source_text,
                         new_string_type::kNormal,
@@ -22183,14 +21033,10 @@ impl InterpreterTest_InterpreterWithNativeStack_Test {
         );
         let code = SharedFunctionInfo::GetCode(
             JSFunction::shared(f.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         let interpreter_entry_trampoline = DirectHandle::<Code>::internal_new_T_674_f08ef(Builtins::code_handle(
-            Isolate::builtins(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::builtins(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             builtin::InterpreterEntryTrampoline,
         ));
         rt::check!(IsCode_Tagged_HeapObject(code.base), V8_Fatal, c"IsCode(code)");
@@ -22208,9 +21054,7 @@ impl InterpreterTest_InterpreterWithNativeStack_Test {
         rt::check!(_cmp, V8_Fatal, c"code.address() != interpreter_entry_trampoline->address()");
         rt::check!(
             Logger::RemoveListener(
-                Isolate::logger(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                )),
+                Isolate::logger(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 &raw mut (*code_event_logger).base.base
             ),
             V8_Fatal,
@@ -22223,11 +21067,11 @@ pub static InterpreterTest_InterpreterWithNativeStack_Test_test_info_: rt::Late<
 
 pub unsafe fn start_InterpreterTest_InterpreterWithNativeStack_Test_test_info_() {
     *InterpreterTest_InterpreterWithNativeStack_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9af2);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterWithNativeStack".as_ptr(),
@@ -22237,7 +21081,7 @@ pub unsafe fn start_InterpreterTest_InterpreterWithNativeStack_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -22317,9 +21161,7 @@ impl InterpreterTest_InterpreterGetBytecodeHandler_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let interpreter = Isolate::interpreter(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let interpreter = Isolate::interpreter(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         // Test that single-width bytecode handlers deserializer correctly.
         let wide_handler = Interpreter::GetBytecodeHandler(interpreter, bytecode::kWide, operand_scale::kSingle);
         let _cmp = base_CmpEQImpl_T_T_424_100d3(Code::builtin_id(wide_handler.op_arrow()), builtin::WideHandler);
@@ -22343,11 +21185,11 @@ pub static InterpreterTest_InterpreterGetBytecodeHandler_Test_test_info_: rt::La
 
 pub unsafe fn start_InterpreterTest_InterpreterGetBytecodeHandler_Test_test_info_() {
     *InterpreterTest_InterpreterGetBytecodeHandler_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c673);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterGetBytecodeHandler".as_ptr(),
@@ -22357,7 +21199,7 @@ pub unsafe fn start_InterpreterTest_InterpreterGetBytecodeHandler_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -22450,20 +21292,14 @@ impl InterpreterTest_InterpreterCollectSourcePositions_Test {
         );
         let sfi = DirectHandle::<SharedFunctionInfo>::internal_new_T_Isolate_ptr_439a9(
             JSFunction::shared(function.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         let bytecode_array = DirectHandle::<BytecodeArray>::internal_new_T_Isolate_ptr_439a9(
             SharedFunctionInfo::GetBytecodeArray_Isolate(
                 sfi.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         rt::check!(
             !BytecodeArray::HasSourcePositionTable(
@@ -22472,12 +21308,7 @@ impl InterpreterTest_InterpreterCollectSourcePositions_Test {
             V8_Fatal,
             c"!bytecode_array->HasSourcePositionTable()"
         );
-        Compiler::CollectSourcePositions(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            sfi,
-        );
+        Compiler::CollectSourcePositions(TestWithIsolate::i_isolate(this as *const TestWithIsolate), sfi);
         let source_position_table =
             BytecodeArray::SourcePositionTable(bytecode_array.op_arrow().internal_op_arrow_const_e867b().op_arrow());
         rt::check!(
@@ -22500,11 +21331,11 @@ pub static InterpreterTest_InterpreterCollectSourcePositions_Test_test_info_: rt
 
 pub unsafe fn start_InterpreterTest_InterpreterCollectSourcePositions_Test_test_info_() {
     *InterpreterTest_InterpreterCollectSourcePositions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6e8e);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterCollectSourcePositions".as_ptr(),
@@ -22514,7 +21345,7 @@ pub unsafe fn start_InterpreterTest_InterpreterCollectSourcePositions_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -22608,20 +21439,14 @@ impl InterpreterTest_InterpreterCollectSourcePositions_StackOverflow_Test {
         );
         let sfi = DirectHandle::<SharedFunctionInfo>::internal_new_T_Isolate_ptr_439a9(
             JSFunction::shared(function.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         let bytecode_array = DirectHandle::<BytecodeArray>::internal_new_T_Isolate_ptr_439a9(
             SharedFunctionInfo::GetBytecodeArray_Isolate(
                 sfi.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         rt::check!(
             !BytecodeArray::HasSourcePositionTable(
@@ -22632,23 +21457,13 @@ impl InterpreterTest_InterpreterCollectSourcePositions_StackOverflow_Test {
         );
         // Make the stack limit the same as the current position so recompilation
         // overflows.
-        let previous_limit = StackGuard::real_climit(Isolate::stack_guard(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let previous_limit =
+            StackGuard::real_climit(Isolate::stack_guard(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         StackGuard::SetStackLimit(
-            Isolate::stack_guard(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::stack_guard(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             GetCurrentStackPosition(),
         );
-        Compiler::CollectSourcePositions(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            sfi,
-        );
+        Compiler::CollectSourcePositions(TestWithIsolate::i_isolate(this as *const TestWithIsolate), sfi);
         // Stack overflowed so source position table can be returned but is empty.
         let mut source_position_table =
             BytecodeArray::SourcePositionTable(bytecode_array.op_arrow().internal_op_arrow_const_e867b().op_arrow());
@@ -22668,17 +21483,10 @@ impl InterpreterTest_InterpreterCollectSourcePositions_StackOverflow_Test {
         rt::check!(_cmp, V8_Fatal, c"source_position_table->length().value() == 0u");
         // Reset the stack limit and try again.
         StackGuard::SetStackLimit(
-            Isolate::stack_guard(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::stack_guard(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             previous_limit,
         );
-        Compiler::CollectSourcePositions(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            sfi,
-        );
+        Compiler::CollectSourcePositions(TestWithIsolate::i_isolate(this as *const TestWithIsolate), sfi);
         source_position_table =
             BytecodeArray::SourcePositionTable(bytecode_array.op_arrow().internal_op_arrow_const_e867b().op_arrow());
         rt::check!(
@@ -22701,11 +21509,11 @@ pub static InterpreterTest_InterpreterCollectSourcePositions_StackOverflow_Test_
 
 pub unsafe fn start_InterpreterTest_InterpreterCollectSourcePositions_StackOverflow_Test_test_info_() {
     *InterpreterTest_InterpreterCollectSourcePositions_StackOverflow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c399);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterCollectSourcePositions_StackOverflow".as_ptr(),
@@ -22715,7 +21523,7 @@ pub unsafe fn start_InterpreterTest_InterpreterCollectSourcePositions_StackOverf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -22815,21 +21623,15 @@ impl InterpreterTest_InterpreterCollectSourcePositions_ThrowFrom1stFrame_Test {
             ));
         let sfi = DirectHandle::<SharedFunctionInfo>::internal_new_T_Isolate_ptr_439a9(
             JSFunction::shared(function.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         // This is the bytecode for the top-level iife.
         let bytecode_array = DirectHandle::<BytecodeArray>::internal_new_T_Isolate_ptr_439a9(
             SharedFunctionInfo::GetBytecodeArray_Isolate(
                 sfi.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         rt::check!(
             !BytecodeArray::HasSourcePositionTable(
@@ -22842,23 +21644,17 @@ impl InterpreterTest_InterpreterCollectSourcePositions_ThrowFrom1stFrame_Test {
             rt::local!(try_catch, TryCatch);
             TryCatch::ctor(
                 try_catch,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ) as *mut crate::include::v8_isolate::Isolate,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate) as *mut crate::include::v8_isolate::Isolate,
             );
             let _try_catch = rt::guard(try_catch);
             let result = MaybeDirectHandle::<Object>::internal_new_T_271_1b3f5(Execution::Call(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 DirectHandle::<Object>::new_T_669::<JSFunction>(function),
                 DirectHandle::<Object>::internal_new_T_674_84c5b::<Undefined>(
-                    FactoryBase::<Factory>::internal_undefined_value_cd139(Isolate::factory(WithIsolateScopeMixin::<
-                        WithIsolateMixin_TestWithPlatform,
-                    >::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ))
-                        as *mut FactoryBase<Factory>),
+                    FactoryBase::<Factory>::internal_undefined_value_cd139(
+                        Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                            as *mut FactoryBase<Factory>,
+                    ),
                 ),
                 base_Vector_d161b::<DirectHandle<Object>>::new(),
             ));
@@ -22883,11 +21679,11 @@ pub static InterpreterTest_InterpreterCollectSourcePositions_ThrowFrom1stFrame_T
 
 pub unsafe fn start_InterpreterTest_InterpreterCollectSourcePositions_ThrowFrom1stFrame_Test_test_info_() {
     *InterpreterTest_InterpreterCollectSourcePositions_ThrowFrom1stFrame_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ab9c);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterCollectSourcePositions_ThrowFrom1stFrame".as_ptr(),
@@ -22897,7 +21693,7 @@ pub unsafe fn start_InterpreterTest_InterpreterCollectSourcePositions_ThrowFrom1
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -22997,21 +21793,15 @@ impl InterpreterTest_InterpreterCollectSourcePositions_ThrowFrom2ndFrame_Test {
             ));
         let sfi = DirectHandle::<SharedFunctionInfo>::internal_new_T_Isolate_ptr_439a9(
             JSFunction::shared(function.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         // This is the bytecode for the top-level iife.
         let bytecode_array = DirectHandle::<BytecodeArray>::internal_new_T_Isolate_ptr_439a9(
             SharedFunctionInfo::GetBytecodeArray_Isolate(
                 sfi.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         rt::check!(
             !BytecodeArray::HasSourcePositionTable(
@@ -23024,23 +21814,17 @@ impl InterpreterTest_InterpreterCollectSourcePositions_ThrowFrom2ndFrame_Test {
             rt::local!(try_catch, TryCatch);
             TryCatch::ctor(
                 try_catch,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ) as *mut crate::include::v8_isolate::Isolate,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate) as *mut crate::include::v8_isolate::Isolate,
             );
             let _try_catch = rt::guard(try_catch);
             let result = MaybeDirectHandle::<Object>::internal_new_T_271_1b3f5(Execution::Call(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 DirectHandle::<Object>::new_T_669::<JSFunction>(function),
                 DirectHandle::<Object>::internal_new_T_674_84c5b::<Undefined>(
-                    FactoryBase::<Factory>::internal_undefined_value_cd139(Isolate::factory(WithIsolateScopeMixin::<
-                        WithIsolateMixin_TestWithPlatform,
-                    >::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ))
-                        as *mut FactoryBase<Factory>),
+                    FactoryBase::<Factory>::internal_undefined_value_cd139(
+                        Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                            as *mut FactoryBase<Factory>,
+                    ),
                 ),
                 base_Vector_d161b::<DirectHandle<Object>>::new(),
             ));
@@ -23065,11 +21849,11 @@ pub static InterpreterTest_InterpreterCollectSourcePositions_ThrowFrom2ndFrame_T
 
 pub unsafe fn start_InterpreterTest_InterpreterCollectSourcePositions_ThrowFrom2ndFrame_Test_test_info_() {
     *InterpreterTest_InterpreterCollectSourcePositions_ThrowFrom2ndFrame_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a1c8);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterCollectSourcePositions_ThrowFrom2ndFrame".as_ptr(),
@@ -23079,7 +21863,7 @@ pub unsafe fn start_InterpreterTest_InterpreterCollectSourcePositions_ThrowFrom2
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -23119,11 +21903,11 @@ impl InterpreterTest_InterpreterCollectSourcePositions_ThrowFrom2ndFrame_Test {
 pub unsafe fn CheckStringEqual(expected_ptr: *const i8, actual_ptr: *const i8) {
     rt::check!(!expected_ptr.is_null(), V8_Fatal, c"(expected_ptr) != nullptr");
     rt::check!(!actual_ptr.is_null(), V8_Fatal, c"(actual_ptr) != nullptr");
-    rt::local!(expected, string);
-    string::ctor_0(expected, expected_ptr, rt::zeroed!(allocator<i8>));
+    rt::local!(expected, basic_string<i8>);
+    <basic_string<i8>>::ctor_0(expected, expected_ptr, rt::zeroed!(allocator<i8>));
     let _expected = rt::guard(expected);
-    rt::local!(actual, string);
-    string::ctor_0(actual, actual_ptr, rt::zeroed!(allocator<i8>));
+    rt::local!(actual, basic_string<i8>);
+    <basic_string<i8>>::ctor_0(actual, actual_ptr, rt::zeroed!(allocator<i8>));
     let _actual = rt::guard(actual);
     let _cmp = CmpEQImpl_string_ref_string_ref(expected, actual);
     rt::check!(_cmp, V8_Fatal, c"expected == actual");
@@ -23208,20 +21992,14 @@ impl InterpreterTest_InterpreterCollectSourcePositions_GenerateStackTrace_Test {
             ));
         let sfi = DirectHandle::<SharedFunctionInfo>::internal_new_T_Isolate_ptr_439a9(
             JSFunction::shared(function.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         let bytecode_array = DirectHandle::<BytecodeArray>::internal_new_T_Isolate_ptr_439a9(
             SharedFunctionInfo::GetBytecodeArray_Isolate(
                 sfi.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         rt::check!(
             !BytecodeArray::HasSourcePositionTable(
@@ -23232,17 +22010,13 @@ impl InterpreterTest_InterpreterCollectSourcePositions_GenerateStackTrace_Test {
         );
         let result = DirectHandle::<Object>::internal_new_T_674_f08ef(
             Execution::Call(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 DirectHandle::<Object>::new_T_669::<JSFunction>(function),
                 DirectHandle::<Object>::internal_new_T_674_84c5b::<Undefined>(
-                    FactoryBase::<Factory>::internal_undefined_value_cd139(Isolate::factory(WithIsolateScopeMixin::<
-                        WithIsolateMixin_TestWithPlatform,
-                    >::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ))
-                        as *mut FactoryBase<Factory>),
+                    FactoryBase::<Factory>::internal_undefined_value_cd139(
+                        Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                            as *mut FactoryBase<Factory>,
+                    ),
                 ),
                 base_Vector_d161b::<DirectHandle<Object>>::new(),
             )
@@ -23272,11 +22046,11 @@ pub static InterpreterTest_InterpreterCollectSourcePositions_GenerateStackTrace_
 
 pub unsafe fn start_InterpreterTest_InterpreterCollectSourcePositions_GenerateStackTrace_Test_test_info_() {
     *InterpreterTest_InterpreterCollectSourcePositions_GenerateStackTrace_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2136);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterCollectSourcePositions_GenerateStackTrace".as_ptr(),
@@ -23286,7 +22060,7 @@ pub unsafe fn start_InterpreterTest_InterpreterCollectSourcePositions_GenerateSt
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -23369,9 +22143,7 @@ impl InterpreterTest_InterpreterLookupNameOfBytecodeHandler_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let interpreter = Isolate::interpreter(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let interpreter = Isolate::interpreter(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let ldaLookupSlot =
             Interpreter::GetBytecodeHandler(interpreter, bytecode::kLdaLookupSlot, operand_scale::kSingle);
         CheckStringEqual(c"LdaLookupSlotHandler".as_ptr(), Builtins::name(Code::builtin_id(ldaLookupSlot.op_arrow())));
@@ -23395,11 +22167,11 @@ pub static InterpreterTest_InterpreterLookupNameOfBytecodeHandler_Test_test_info
 
 pub unsafe fn start_InterpreterTest_InterpreterLookupNameOfBytecodeHandler_Test_test_info_() {
     *InterpreterTest_InterpreterLookupNameOfBytecodeHandler_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8b79);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterpreterLookupNameOfBytecodeHandler".as_ptr(),
@@ -23409,7 +22181,7 @@ pub unsafe fn start_InterpreterTest_InterpreterLookupNameOfBytecodeHandler_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -23500,9 +22272,8 @@ impl InterpreterTest_UnoptimizedFrameSlotAlignment_Test {
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).always_sparkplug, false);
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).sparkplug, true);
         *InterpreterTest_UnoptimizedFrameSlotAlignment_Test_TestBody_callback_count.p() = 0;
-        let v8_isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ) as *mut crate::include::v8_isolate::Isolate;
+        let v8_isolate =
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate) as *mut crate::include::v8_isolate::Isolate;
         let check_frame_tmpl = FunctionTemplate::New(
             v8_isolate,
             InterpreterTest_UnoptimizedFrameSlotAlignment_Test_TestBody_Lambda::to_fn(
@@ -23521,12 +22292,12 @@ impl InterpreterTest_UnoptimizedFrameSlotAlignment_Test {
         Maybe::<bool>::v8_FromJust_d919d(
             &mut crate::include::v8_object::Object::Set_Local_Context_Local_Value_Local_Value(
                 Local::<crate::include::v8_object::Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(
-                    &WithContextMixin::<TestWithIsolateAndZone>::context::<WithDefaultPlatformMixin<Test>>(
-                        this as *const WithContextMixin<TestWithIsolateAndZone>,
+                    &WithContextMixin_TestWithIsolateAndZone::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin_TestWithIsolateAndZone,
                     ),
                 ))),
-                WithContextMixin::<TestWithIsolateAndZone>::context::<WithDefaultPlatformMixin<Test>>(
-                    this as *const WithContextMixin<TestWithIsolateAndZone>,
+                WithContextMixin_TestWithIsolateAndZone::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin_TestWithIsolateAndZone,
                 ),
                 Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(MaybeLocal::<
                     crate::include::v8_primitive::String_,
@@ -23541,8 +22312,8 @@ impl InterpreterTest_UnoptimizedFrameSlotAlignment_Test {
                 Local::<Value>::new_T_373::<Function>(MaybeLocal::<Function>::ToLocalChecked(
                     &mut FunctionTemplate::GetFunction(
                         Local::<FunctionTemplate>::op_arrow(&raw const check_frame_tmpl),
-                        WithContextMixin::<TestWithIsolateAndZone>::context::<WithDefaultPlatformMixin<Test>>(
-                            this as *const WithContextMixin<TestWithIsolateAndZone>,
+                        WithContextMixin_TestWithIsolateAndZone::context::<WithDefaultPlatformMixin<Test>>(
+                            this as *const WithContextMixin_TestWithIsolateAndZone,
                         ),
                     ),
                 )),
@@ -23565,33 +22336,25 @@ impl InterpreterTest_UnoptimizedFrameSlotAlignment_Test {
                 BytecodeArray::register_count(
                     SharedFunctionInfo::GetBytecodeArray_Isolate(
                         JSFunction::shared(func.internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     )
                     .op_arrow(),
                 );
             let mut args: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::new_T_669::<Smi>(direct_handle_Smi(
                 Smi::FromInt(41),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             ))];
             // 1. Call in Ignition (func starts with InterpreterEntryTrampoline).
             *InterpreterTest_UnoptimizedFrameSlotAlignment_Test_TestBody_expected_frame_type.p() =
                 StackFrame::INTERPRETED;
             Execution::Call(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 DirectHandle::<Object>::internal_new_T_674_84c5b::<JSFunction>(func),
                 DirectHandle::<Object>::internal_new_T_674_84c5b::<Undefined>(
-                    FactoryBase::<Factory>::internal_undefined_value_cd139(Isolate::factory(WithIsolateScopeMixin::<
-                        WithIsolateMixin_TestWithPlatform,
-                    >::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ))
-                        as *mut FactoryBase<Factory>),
+                    FactoryBase::<Factory>::internal_undefined_value_cd139(
+                        Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                            as *mut FactoryBase<Factory>,
+                    ),
                 ),
                 base_VectorOf_T_usize_249_a1b3f::<DirectHandle<Object>>(&raw mut args as *mut DirectHandle<Object>, 1)
                     .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
@@ -23600,22 +22363,16 @@ impl InterpreterTest_UnoptimizedFrameSlotAlignment_Test {
             // 2. Compile to Sparkplug and call again (func now has BASELINE code).
             let mut is_compiled_scope = SharedFunctionInfo::is_compiled_scope_Isolate(
                 JSFunction::shared(func.internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             );
             JSFunction::EnsureFeedbackVector(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 DirectHandle::<JSFunction>::internal_new_T_674_f08ef(func),
                 &raw mut is_compiled_scope,
             );
             rt::check!(
                 Compiler::CompileBaseline(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     DirectHandle::<JSFunction>::internal_new_T_674_f08ef(func),
                     Compiler::CLEAR_EXCEPTION,
                     &raw mut is_compiled_scope
@@ -23625,17 +22382,13 @@ impl InterpreterTest_UnoptimizedFrameSlotAlignment_Test {
             );
             *InterpreterTest_UnoptimizedFrameSlotAlignment_Test_TestBody_expected_frame_type.p() = StackFrame::BASELINE;
             Execution::Call(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 DirectHandle::<Object>::internal_new_T_674_84c5b::<JSFunction>(func),
                 DirectHandle::<Object>::internal_new_T_674_84c5b::<Undefined>(
-                    FactoryBase::<Factory>::internal_undefined_value_cd139(Isolate::factory(WithIsolateScopeMixin::<
-                        WithIsolateMixin_TestWithPlatform,
-                    >::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ))
-                        as *mut FactoryBase<Factory>),
+                    FactoryBase::<Factory>::internal_undefined_value_cd139(
+                        Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                            as *mut FactoryBase<Factory>,
+                    ),
                 ),
                 base_VectorOf_T_usize_249_a1b3f::<DirectHandle<Object>>(&raw mut args as *mut DirectHandle<Object>, 1)
                     .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
@@ -23654,11 +22407,11 @@ pub static InterpreterTest_UnoptimizedFrameSlotAlignment_Test_test_info_: rt::La
 
 pub unsafe fn start_InterpreterTest_UnoptimizedFrameSlotAlignment_Test_test_info_() {
     *InterpreterTest_UnoptimizedFrameSlotAlignment_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2932);
-        string::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterpreterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UnoptimizedFrameSlotAlignment".as_ptr(),
@@ -23668,7 +22421,7 @@ pub unsafe fn start_InterpreterTest_UnoptimizedFrameSlotAlignment_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/interpreter-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

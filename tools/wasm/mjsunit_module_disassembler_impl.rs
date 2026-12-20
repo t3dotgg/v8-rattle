@@ -1819,7 +1819,7 @@ pub unsafe fn PrefixName(prefix_opcode: WasmOpcode) -> *const i8 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MjsunitFunctionDis {
-    pub base: WasmDecoder<Decoder_FullValidationTag, 0>,
+    pub base: WasmDecoder<Decoder_FullValidationTag>,
     pub names_: *mut MjsunitNamesProvider,
     pub indentation_: Indentation,
     pub current_opcode_: WasmOpcode,
@@ -1855,9 +1855,7 @@ pub static MjsunitFunctionDis_VTABLE: rt::Const<(rt::VTable<MjsunitFunctionDis_v
 impl MjsunitFunctionDis {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WasmDecoder::<Decoder_FullValidationTag, 0>::wasm_dtor_d87e2(
-            this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
-        );
+        <WasmDecoder<Decoder_FullValidationTag>>::wasm_dtor_d87e2(this as *mut WasmDecoder<Decoder_FullValidationTag>);
     }
 
     #[inline]
@@ -1874,8 +1872,8 @@ impl MjsunitFunctionDis {
         mjsunit_names: *mut MjsunitNamesProvider,
         indentation: Indentation,
     ) {
-        WasmDecoder::<Decoder_FullValidationTag, 0>::wasm_ctor_Zone_ptr_WasmModule_ptr_WasmEnabledFeatures_Was_75e10(
-            this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+        <WasmDecoder<Decoder_FullValidationTag>>::wasm_ctor_Zone_ptr_WasmModule_ptr_WasmEnabledFeatures_Was_75e10(
+            this as *mut WasmDecoder<Decoder_FullValidationTag>,
             zone,
             module,
             WasmEnabledFeatures::All(),
@@ -1974,8 +1972,8 @@ impl MjsunitFunctionDis {
             return;
         }
         // Emit the locals.
-        let locals_length = WasmDecoder::<Decoder_FullValidationTag, 0>::wasm_DecodeLocals_u8_ptr_7ae77(
-            this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+        let locals_length = <WasmDecoder<Decoder_FullValidationTag>>::wasm_DecodeLocals_u8_ptr_7ae77(
+            this as *mut WasmDecoder<Decoder_FullValidationTag>,
             (*this).base.base.pc_,
         );
         if Decoder::failed(this as *const Decoder) {
@@ -2165,7 +2163,7 @@ impl MjsunitFunctionDis {
                 let mut imm = ImmF32Immediate::new_FullValidationTag(
                     this as *mut Decoder,
                     (*this).base.base.pc_.add(1),
-                    WasmDecoder::<Decoder_FullValidationTag, 0>::wasm_validate_11251,
+                    <WasmDecoder<Decoder_FullValidationTag>>::wasm_validate_11251,
                 );
                 PrintF32Const(out, &raw mut imm);
                 return;
@@ -2174,7 +2172,7 @@ impl MjsunitFunctionDis {
                 let mut imm = ImmF64Immediate::new_FullValidationTag(
                     this as *mut Decoder,
                     (*this).base.base.pc_.add(1),
-                    WasmDecoder::<Decoder_FullValidationTag, 0>::wasm_validate_11251,
+                    <WasmDecoder<Decoder_FullValidationTag>>::wasm_validate_11251,
                 );
                 PrintF64Const(out, &raw mut imm);
                 return;
@@ -2185,7 +2183,7 @@ impl MjsunitFunctionDis {
                     imm,
                     this as *mut Decoder,
                     (*this).base.base.pc_.add(1),
-                    WasmDecoder::<Decoder_FullValidationTag, 0>::wasm_validate_11251,
+                    <WasmDecoder<Decoder_FullValidationTag>>::wasm_validate_11251,
                 );
                 if length == 2u32.wrapping_add((*imm).length) {
                     PrintI64Const(out, imm);
@@ -2758,8 +2756,8 @@ impl MjsunitFunctionDis {
     #[inline]
     pub unsafe fn PrintMjsunitImmediatesAndGetLength(this: *mut Self, out: *mut StringBuilder) -> u32 {
         let mut imm_printer = MjsunitImmediatesPrinter_FullValidationTag::new(out, this);
-        WasmDecoder::<Decoder_FullValidationTag, 0>::OpcodeLength_c262(
-            this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+        <WasmDecoder<Decoder_FullValidationTag>>::OpcodeLength_c262(
+            this as *mut WasmDecoder<Decoder_FullValidationTag>,
             (*this).base.base.pc_,
             &raw mut imm_printer,
         )

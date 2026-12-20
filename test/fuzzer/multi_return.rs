@@ -158,17 +158,14 @@ pub unsafe fn CreateRandomCallDescriptor(
     )
 }
 
-pub unsafe fn AllocateNativeModule(
-    isolate: *mut Isolate,
-    code_size: usize,
-) -> shared_ptr<NativeModule, *mut NativeModule> {
+pub unsafe fn AllocateNativeModule(isolate: *mut Isolate, code_size: usize) -> shared_ptr<NativeModule> {
     let mut module = make_shared_WasmModule_0();
     let _module = rt::guard(&raw mut module);
     (*module.op_arrow()).num_declared_functions = 1;
     // We have to add the code object to a NativeModule, because the
     // WasmCallDescriptor assumes that code is on the native heap and not
     // within a code object.
-    let mut native_module: shared_ptr<NativeModule, *mut NativeModule> = {
+    let mut native_module: shared_ptr<NativeModule> = {
         rt::temp!(t_1, CompileTimeImports);
         WasmEngine::NewNativeModule(
             GetWasmEngine(),
@@ -373,8 +370,8 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
     let wrapper_desc = Linkage::GetSimplifiedCDescriptor(
         zone,
         SignatureBuilder_MachineSignature_MachineType::Get(&raw const sig_builder),
-        Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kInitializeRootRegister),
-        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
+        <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kInitializeRootRegister),
+        <Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow),
     );
     rt::local!(caller, RawMachineAssembler);
     RawMachineAssembler::ctor(
@@ -456,12 +453,11 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
         )
         .ToHandleChecked(),
     );
-    let mut fn_ =
-        internal_GeneratedCode_f6563::<i32, unsafe fn() -> i32>::internal_FromCode_Isolate_ptr_Tagged_Code_be08f(
-            i_isolate,
-            wrapper_code.internal_op_deref_const_6bcd5(),
-        );
-    let result = internal_GeneratedCode_f6563::<i32, unsafe fn() -> i32>::internal_Call_4eda5(&raw mut fn_);
+    let mut fn_ = <internal_GeneratedCode_f6563<i32>>::internal_FromCode_Isolate_ptr_Tagged_Code_be08f(
+        i_isolate,
+        wrapper_code.internal_op_deref_const_6bcd5(),
+    );
+    let result = <internal_GeneratedCode_f6563<i32>>::internal_Call_4eda5(&raw mut fn_);
     WasmCodePointerTable::FreeEntry(GetProcessWideWasmCodePointerTable(), code_pointer);
     let _cmp = base_CmpEQImpl_T_T_424_52daf(expect, result);
     rt::check!(_cmp, V8_Fatal, c"expect == result");

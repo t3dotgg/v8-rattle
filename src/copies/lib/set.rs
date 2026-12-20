@@ -46,7 +46,7 @@ use crate::lib::set::{
     set_i32_less_i32_ZoneIntAllocator, set_shared_ptr_NativeModule, set_string, set_string_view, set_u16, set_u32,
     set_u32_less_u32_ZoneAllocator_u32, set_u8, set_usize, set_void_ptr,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::tuple::tuple_ValueNode_ptr_i32;
 use crate::src::ast::modules::SourceTextModuleDescriptor_AstModuleRequest;
@@ -71,7 +71,7 @@ use crate::src::maglev::maglev_ir::{InlinedAllocation, PropertyKey, ValueNode};
 use crate::src::objects::elements_kind::ElementsKind;
 use crate::src::objects::source_text_module::SourceTextModule;
 use crate::src::objects::struct_::AccessorPair;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::sandbox::external_pointer_table::ExternalPointerTableEntry;
 use crate::src::sandbox::segmented_table::SegmentedTable_Segment;
 use crate::src::zone::zone_allocator::ZoneAllocator;
@@ -291,8 +291,8 @@ impl set_string {
     #[inline]
     pub unsafe fn __Cr_ctor_initializer_list_string_less_string_ref_e0677(
         this: *mut Self,
-        __il: initializer_list<string>,
-        __comp: __Cr_less_755af<string>,
+        __il: initializer_list<basic_string<i8>>,
+        __comp: __Cr_less_755af<basic_string<i8>>,
     ) {
         __tree_string_f36e::__Cr_ctor_T_fc3e7(&raw mut (*this).__tree_, __comp);
         Self::__Cr_insert_const_string_ptr_string_ptr_string_ptr_783_85d29(this, __il.begin(), __il.end());
@@ -310,7 +310,7 @@ impl set_string {
     #[inline]
     pub unsafe fn __Cr_insert_string_ref_b454c(
         this: *mut Self,
-        __v: *const string,
+        __v: *const basic_string<i8>,
     ) -> pair<__tree_const_iterator_string_3d7e, bool> {
         pair::<__tree_const_iterator_string_3d7e, bool>::__Cr_new_T_185_989d9(
             __tree_string_f36e::__Cr___emplace_unique_string_ref_string_ref_1076_27d9c(&raw mut (*this).__tree_, __v),
@@ -320,8 +320,8 @@ impl set_string {
     #[inline]
     pub unsafe fn __Cr_insert_const_string_ptr_string_ptr_string_ptr_783_85d29(
         this: *mut Self,
-        __first: *const string,
-        __last: *const string,
+        __first: *const basic_string<i8>,
+        __last: *const basic_string<i8>,
     ) {
         __tree_string_f36e::__insert_range_unique_const_string_ptr_eb1e(&raw mut (*this).__tree_, __first, __last);
     }
@@ -329,7 +329,7 @@ impl set_string {
     #[inline]
     pub unsafe fn __Cr_insert_string_ref_2a76d(
         this: *mut Self,
-        __v: *mut string,
+        __v: *mut basic_string<i8>,
     ) -> pair<__tree_const_iterator_string_3d7e, bool> {
         pair::<__tree_const_iterator_string_3d7e, bool>::__Cr_new_T_185_989d9(
             __tree_string_f36e::__Cr___emplace_unique_string_string_ref_1076_f4709(&raw mut (*this).__tree_, __v),
@@ -339,7 +339,7 @@ impl set_string {
     #[inline]
     pub unsafe fn __Cr_find_string_ref_const_cbb86(
         this: *const Self,
-        __k: *const string,
+        __k: *const basic_string<i8>,
     ) -> __tree_const_iterator_string_3d7e {
         __tree_string_f36e::__Cr_find_string_string_ref_const_1267_61917(&raw const (*this).__tree_, __k)
     }
@@ -364,7 +364,7 @@ impl set_string {
     }
 
     #[inline]
-    pub unsafe fn count_string_ref(this: *const Self, __k: *const string) -> usize {
+    pub unsafe fn count_string_ref(this: *const Self, __k: *const basic_string<i8>) -> usize {
         __tree_string_f36e::__Cr___count_unique_string_string_ref_const_2244_0b357(&raw const (*this).__tree_, __k)
     }
 }
@@ -514,7 +514,7 @@ impl __Cr_set_Segment_6c00f {
 impl set_i32 {
     #[inline]
     pub unsafe fn __Cr_cbegin_const_7fecb(this: *const Self) -> __tree_const_iterator_i32_50d3 {
-        Self::__Cr_begin_const_c3da7::<__Cr___tree_node_51565<i32, i32>>(this)
+        Self::__Cr_begin_const_c3da7::<__Cr___tree_node_51565<i32>>(this)
     }
 
     #[inline]
@@ -653,7 +653,7 @@ impl set_Tagged_AccessorPair {
     #[inline]
     pub unsafe fn insert_Tagged_AccessorPair_ref(
         this: *mut Self,
-        __v: *const internal_Tagged_c3d49<AccessorPair, Tagged_HeapObject>,
+        __v: *const internal_Tagged_c3d49<AccessorPair>,
     ) -> pair<__tree_const_iterator_0a46, bool> {
         pair::<__tree_const_iterator_0a46, bool>::__Cr_new_T_185_989d9(
             __tree_16d0::__emplace_unique_Tagged_AccessorPair_ref(&raw mut (*this).__tree_, __v),
@@ -663,7 +663,7 @@ impl set_Tagged_AccessorPair {
     #[inline]
     pub unsafe fn find_Tagged_AccessorPair_ref(
         this: *mut Self,
-        __k: *const internal_Tagged_c3d49<AccessorPair, Tagged_HeapObject>,
+        __k: *const internal_Tagged_c3d49<AccessorPair>,
     ) -> __tree_const_iterator_0a46 {
         __tree_const_iterator_0a46::__Cr_new_T_f762f(__tree_16d0::find_Tagged_AccessorPair(
             &raw mut (*this).__tree_,
@@ -949,9 +949,9 @@ impl set_RpoNumber {
 
     #[inline]
     pub unsafe fn contains_RpoNumber_ref(this: *const Self, __k: *const RpoNumber) -> bool {
-        __Cr_op_ne_T_T_76893::<RpoNumber, __Cr___tree_node_51565<RpoNumber, RpoNumber>>(
+        __Cr_op_ne_T_T_76893::<RpoNumber, __Cr___tree_node_51565<RpoNumber>>(
             Self::find_RpoNumber_ref(this, __k),
-            Self::__Cr_end_const_3a711::<__Cr___tree_node_51565<RpoNumber, RpoNumber>>(this),
+            Self::__Cr_end_const_3a711::<__Cr___tree_node_51565<RpoNumber>>(this),
         )
     }
 }

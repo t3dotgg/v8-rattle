@@ -15,7 +15,7 @@ use crate::lib::__functional::operations::{
 };
 use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::vector_const_Type_ptr;
-use crate::lib::string::{op_cmp_i8_char_traits_i8_allocator_i8_string_ref, string};
+use crate::lib::string::{basic_string, op_cmp_i8_char_traits_i8_allocator_i8_string_ref};
 use crate::src::torque::copies::lib::__utility::pair::op_eq_usize_Symbol_ptr_3289;
 use crate::src::torque::copies::lib::__vector::comparison::op_eq_const_Type_ptr_2185;
 use crate::src::torque::earley_parser::{Item, Symbol};
@@ -69,9 +69,13 @@ impl __Cr_equal_to_7c429<UnionType> {
     }
 }
 
-impl __Cr_less_755af<string> {
+impl __Cr_less_755af<basic_string<i8>> {
     #[inline]
-    pub unsafe fn __Cr_call_string_ref_string_ref_const_50c87(self, __x: *const string, __y: *const string) -> bool {
+    pub unsafe fn __Cr_call_string_ref_string_ref_const_50c87(
+        self,
+        __x: *const basic_string<i8>,
+        __y: *const basic_string<i8>,
+    ) -> bool {
         __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_bcef6(
             op_cmp_i8_char_traits_i8_allocator_i8_string_ref(__x, __y),
             _CmpUnspecifiedParam { _empty: 0 },

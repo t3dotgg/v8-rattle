@@ -14,7 +14,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_const_iterator_Region_ptr_f53d};
 use crate::lib::set::{set_Region_ptr_AddressEndOrder, set_usize};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::address_region::AddressRegion;
 use crate::src::base::logging::{
     CmpEQImpl_usize_usize, CmpLEImpl_usize_usize, CmpLTImpl_usize_usize, CmpNEImpl_usize_usize, V8_Fatal,
@@ -148,11 +148,11 @@ pub static RegionAllocatorTest_SimpleAllocateRegionAt_Test_test_info_: rt::Late<
 
 pub unsafe fn start_RegionAllocatorTest_SimpleAllocateRegionAt_Test_test_info_() {
     *RegionAllocatorTest_SimpleAllocateRegionAt_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b905);
-        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimpleAllocateRegionAt".as_ptr(),
@@ -162,7 +162,7 @@ pub unsafe fn start_RegionAllocatorTest_SimpleAllocateRegionAt_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -293,11 +293,11 @@ pub static RegionAllocatorTest_SimpleAllocateRegion_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_RegionAllocatorTest_SimpleAllocateRegion_Test_test_info_() {
     *RegionAllocatorTest_SimpleAllocateRegion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d3c7);
-        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimpleAllocateRegion".as_ptr(),
@@ -307,7 +307,7 @@ pub unsafe fn start_RegionAllocatorTest_SimpleAllocateRegion_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -412,11 +412,11 @@ pub static RegionAllocatorTest_SimpleAllocateAlignedRegion_Test_test_info_: rt::
 
 pub unsafe fn start_RegionAllocatorTest_SimpleAllocateAlignedRegion_Test_test_info_() {
     *RegionAllocatorTest_SimpleAllocateAlignedRegion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e824);
-        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimpleAllocateAlignedRegion".as_ptr(),
@@ -426,7 +426,7 @@ pub unsafe fn start_RegionAllocatorTest_SimpleAllocateAlignedRegion_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -569,11 +569,11 @@ pub static RegionAllocatorTest_AllocateRegionRandom_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_RegionAllocatorTest_AllocateRegionRandom_Test_test_info_() {
     *RegionAllocatorTest_AllocateRegionRandom_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bb98);
-        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllocateRegionRandom".as_ptr(),
@@ -583,7 +583,7 @@ pub unsafe fn start_RegionAllocatorTest_AllocateRegionRandom_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -716,11 +716,11 @@ pub static RegionAllocatorTest_AllocateBigRegions_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RegionAllocatorTest_AllocateBigRegions_Test_test_info_() {
     *RegionAllocatorTest_AllocateBigRegions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7ca4);
-        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllocateBigRegions".as_ptr(),
@@ -730,7 +730,7 @@ pub unsafe fn start_RegionAllocatorTest_AllocateBigRegions_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -883,11 +883,11 @@ pub static RegionAllocatorTest_MergeLeftToRightCoalecsingRegions_Test_test_info_
 
 pub unsafe fn start_RegionAllocatorTest_MergeLeftToRightCoalecsingRegions_Test_test_info_() {
     *RegionAllocatorTest_MergeLeftToRightCoalecsingRegions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d4b7);
-        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MergeLeftToRightCoalecsingRegions".as_ptr(),
@@ -897,7 +897,7 @@ pub unsafe fn start_RegionAllocatorTest_MergeLeftToRightCoalecsingRegions_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1076,11 +1076,11 @@ pub static RegionAllocatorTest_MergeRightToLeftCoalecsingRegions_Test_test_info_
 
 pub unsafe fn start_RegionAllocatorTest_MergeRightToLeftCoalecsingRegions_Test_test_info_() {
     *RegionAllocatorTest_MergeRightToLeftCoalecsingRegions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ea1a);
-        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MergeRightToLeftCoalecsingRegions".as_ptr(),
@@ -1090,7 +1090,7 @@ pub unsafe fn start_RegionAllocatorTest_MergeRightToLeftCoalecsingRegions_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1257,11 +1257,11 @@ pub static RegionAllocatorTest_Fragmentation_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_RegionAllocatorTest_Fragmentation_Test_test_info_() {
     *RegionAllocatorTest_Fragmentation_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_6366);
-            string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Fragmentation".as_ptr(),
@@ -1271,7 +1271,7 @@ pub unsafe fn start_RegionAllocatorTest_Fragmentation_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1455,11 +1455,11 @@ pub static RegionAllocatorTest_FindRegion_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_RegionAllocatorTest_FindRegion_Test_test_info_() {
     *RegionAllocatorTest_FindRegion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4619);
-        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FindRegion".as_ptr(),
@@ -1469,7 +1469,7 @@ pub unsafe fn start_RegionAllocatorTest_FindRegion_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1598,11 +1598,11 @@ pub static RegionAllocatorTest_TrimRegion_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_RegionAllocatorTest_TrimRegion_Test_test_info_() {
     *RegionAllocatorTest_TrimRegion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b7af);
-        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TrimRegion".as_ptr(),
@@ -1612,7 +1612,7 @@ pub unsafe fn start_RegionAllocatorTest_TrimRegion_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1795,11 +1795,11 @@ pub static RegionAllocatorTest_FreeRegionReportsMergedFreeRegion_Test_test_info_
 
 pub unsafe fn start_RegionAllocatorTest_FreeRegionReportsMergedFreeRegion_Test_test_info_() {
     *RegionAllocatorTest_FreeRegionReportsMergedFreeRegion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4b1d);
-        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FreeRegionReportsMergedFreeRegion".as_ptr(),
@@ -1809,7 +1809,7 @@ pub unsafe fn start_RegionAllocatorTest_FreeRegionReportsMergedFreeRegion_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1967,11 +1967,11 @@ pub static RegionAllocatorTest_TryGrowRegion_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_RegionAllocatorTest_TryGrowRegion_Test_test_info_() {
     *RegionAllocatorTest_TryGrowRegion_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_2aeb);
-            string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TryGrowRegion".as_ptr(),
@@ -1981,7 +1981,7 @@ pub unsafe fn start_RegionAllocatorTest_TryGrowRegion_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2116,11 +2116,11 @@ pub static RegionAllocatorTest_TryGrowRegionLimitedByOtherRegion_Test_test_info_
 
 pub unsafe fn start_RegionAllocatorTest_TryGrowRegionLimitedByOtherRegion_Test_test_info_() {
     *RegionAllocatorTest_TryGrowRegionLimitedByOtherRegion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5732);
-        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TryGrowRegionLimitedByOtherRegion".as_ptr(),
@@ -2130,7 +2130,7 @@ pub unsafe fn start_RegionAllocatorTest_TryGrowRegionLimitedByOtherRegion_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2294,11 +2294,11 @@ pub static RegionAllocatorTest_AllocatRegionWithGrowingHint_Test_test_info_: rt:
 
 pub unsafe fn start_RegionAllocatorTest_AllocatRegionWithGrowingHint_Test_test_info_() {
     *RegionAllocatorTest_AllocatRegionWithGrowingHint_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f5a2);
-        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllocatRegionWithGrowingHint".as_ptr(),
@@ -2308,7 +2308,7 @@ pub unsafe fn start_RegionAllocatorTest_AllocatRegionWithGrowingHint_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2432,11 +2432,11 @@ pub static RegionAllocatorTest_AllocateExcluded_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_RegionAllocatorTest_AllocateExcluded_Test_test_info_() {
     *RegionAllocatorTest_AllocateExcluded_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_5495);
-            string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"AllocateExcluded".as_ptr(),
@@ -2446,7 +2446,7 @@ pub unsafe fn start_RegionAllocatorTest_AllocateExcluded_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2570,11 +2570,11 @@ pub static RegionAllocatorTest_GetLargestFreeRegionSize_Test_test_info_: rt::Lat
 
 pub unsafe fn start_RegionAllocatorTest_GetLargestFreeRegionSize_Test_test_info_() {
     *RegionAllocatorTest_GetLargestFreeRegionSize_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5707);
-        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetLargestFreeRegionSize".as_ptr(),
@@ -2584,7 +2584,7 @@ pub unsafe fn start_RegionAllocatorTest_GetLargestFreeRegionSize_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2726,11 +2726,11 @@ pub static RegionAllocatorTest_InvalidAllocationSizes_Test_test_info_: rt::Late<
 
 pub unsafe fn start_RegionAllocatorTest_InvalidAllocationSizes_Test_test_info_() {
     *RegionAllocatorTest_InvalidAllocationSizes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_646a);
-        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InvalidAllocationSizes".as_ptr(),
@@ -2740,7 +2740,7 @@ pub unsafe fn start_RegionAllocatorTest_InvalidAllocationSizes_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2918,11 +2918,11 @@ pub static RegionAllocatorTest_InvalidTrimAndGrow_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RegionAllocatorTest_InvalidTrimAndGrow_Test_test_info_() {
     *RegionAllocatorTest_InvalidTrimAndGrow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_f0b4_ff0b4);
-        string::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InvalidTrimAndGrow".as_ptr(),
@@ -2932,7 +2932,7 @@ pub unsafe fn start_RegionAllocatorTest_InvalidTrimAndGrow_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

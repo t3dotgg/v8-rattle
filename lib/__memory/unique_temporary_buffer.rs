@@ -53,7 +53,7 @@ impl<_Tp: Copy> __temporary_buffer_deleter<_Tp> {
 #[inline]
 pub unsafe fn __allocate_unique_temporary_buffer<_Tp: Copy>(
     mut __count: isize,
-) -> __Cr_unique_ptr_b539b<_Tp, __temporary_buffer_deleter<_Tp>, _Tp> {
+) -> __Cr_unique_ptr_b539b<_Tp, __temporary_buffer_deleter<_Tp>> {
     let mut ptr: *mut _Tp = std::ptr::null_mut::<_Tp>();
     let max_count = ((!0isize ^ (1 << (size_of::<isize>() * 8 - 1))) as usize / size_of::<_Tp>()) as isize;
     if __count > max_count {
@@ -71,7 +71,7 @@ pub unsafe fn __allocate_unique_temporary_buffer<_Tp: Copy>(
         }
         __count = __count / 2;
     }
-    __Cr_unique_ptr_b539b::<_Tp, __temporary_buffer_deleter<_Tp>, _Tp>::new_T_T_176(
+    <__Cr_unique_ptr_b539b<_Tp, __temporary_buffer_deleter<_Tp>>>::new_T_T_176(
         ptr,
         __temporary_buffer_deleter::<_Tp>::new_isize(__count),
     )

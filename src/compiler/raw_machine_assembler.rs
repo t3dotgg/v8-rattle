@@ -14,7 +14,7 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::{__Cr_vector_BasicBlock_ptr_8c753, __Cr_vector_Node_ptr_6063a, vector_LoopHeader};
 use crate::lib::initializer_list::{initializer_list, initializer_list_pair_MachineType_Node_ptr};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::opaque::SharedFlagTag;
 use crate::src::base::enum_set::EnumSet;
@@ -1130,10 +1130,14 @@ impl RawMachineAssembler {
         (*this).current_block_ = std::ptr::null_mut::<BasicBlock>();
     }
 
-    pub unsafe fn Comment(this: *mut Self, msg: *const string) {
-        let length = string::__Cr_length_const_f9999(msg).wrapping_add(1);
+    pub unsafe fn Comment(this: *mut Self, msg: *const basic_string<i8>) {
+        let length = <basic_string<i8>>::__Cr_length_const_f9999(msg).wrapping_add(1);
         let zone_buffer = Zone::AllocateArray::<i8>(Self::zone(this), length);
-        MemCopy(zone_buffer as *mut rt::c_void, string::__Cr_c_str_const_e0295(msg) as *const rt::c_void, length);
+        MemCopy(
+            zone_buffer as *mut rt::c_void,
+            <basic_string<i8>>::__Cr_c_str_const_e0295(msg) as *const rt::c_void,
+            length,
+        );
         Self::AddNode(this, MachineOperatorBuilder::Comment(Self::machine(this), zone_buffer));
     }
 
@@ -1217,21 +1221,21 @@ pub unsafe fn CallCFunctionImpl(
         SignatureBuilder_MachineSignature_MachineType::AddParam(&raw mut builder, (*arg).first);
     }
     let caller_saved_fp_regs = caller_saved_regs && mode == save_fp_regs_mode::kSave;
-    let mut flags = Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags);
+    let mut flags = <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags);
     if caller_saved_regs {
-        Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut flags, CallDescriptor::kCallerSavedRegisters);
+        <Flags<u32>>::base_op_or_assign_T_1775b(&raw mut flags, CallDescriptor::kCallerSavedRegisters);
     }
     if caller_saved_fp_regs {
-        Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut flags, CallDescriptor::kCallerSavedFPRegisters);
+        <Flags<u32>>::base_op_or_assign_T_1775b(&raw mut flags, CallDescriptor::kCallerSavedFPRegisters);
     }
     if no_function_descriptor != 0 {
-        Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut flags, CallDescriptor::kNoFunctionDescriptor);
+        <Flags<u32>>::base_op_or_assign_T_1775b(&raw mut flags, CallDescriptor::kNoFunctionDescriptor);
     }
     let call_descriptor = Linkage::GetSimplifiedCDescriptor(
         RawMachineAssembler::zone(rasm),
         SignatureBuilder_MachineSignature_MachineType::Get(&raw const builder),
         flags,
-        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
+        <Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow),
     );
     rt::local!(nodes, SmallVector_Node_ptr_10);
     SmallVector_Node_ptr_10::ctor_usize_T::<{ base_kInlineSize_ce903 }>(

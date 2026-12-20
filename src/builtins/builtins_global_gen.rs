@@ -21,7 +21,7 @@ use crate::src::codegen::code_stub_assembler::CodeStubAssembler;
 use crate::src::codegen::tnode::{BoolT, IntegralT, PhiMachineRepresentationOf_Object, TNode};
 use crate::src::common::globals::{branch_hint, goto_hint};
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssemblerVariable, CodeAssembler_CheckedNode_Object_1,
+    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssemblerVariable, CodeAssembler_CheckedNode,
     TypedCodeAssemblerVariable,
 };
 use crate::src::objects::contexts::Context;
@@ -118,7 +118,7 @@ impl GlobalIsFiniteAssembler {
                 return_true,
                 goto_hint::kNone,
             );
-            let num_heap_object = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(
+            let num_heap_object = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
                 &mut CodeAssembler::Cast_T::<Object>(&raw mut (*this).base.base_CodeAssembler, num, rt::EMPTY.as_ptr()),
             );
             // Check if {num_heap_object} is a HeapNumber.
@@ -297,7 +297,7 @@ impl GlobalIsNaNAssembler {
                 return_false,
                 goto_hint::kNone,
             );
-            let num_heap_object = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(
+            let num_heap_object = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
                 &mut CodeAssembler::Cast_T::<Object>(&raw mut (*this).base.base_CodeAssembler, num, rt::EMPTY.as_ptr()),
             );
             // Check if {num_heap_object} is a HeapNumber.

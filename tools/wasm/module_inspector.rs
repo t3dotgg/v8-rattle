@@ -10,7 +10,7 @@ use crate::copies::lib::__ostream::basic_ostream::{
 use crate::imports::{__errno_location, cerr, cin, cout, isatty, strcmp, strncmp, strtol};
 use crate::include::libplatform::libplatform::{idle_task_support, in_process_stack_dumping, priority_mode};
 use crate::include::v8_initialization::V8;
-use crate::lib::__atomic::atomic::__atomic_base_ForceState_0;
+use crate::lib::__atomic::atomic::__Cr___atomic_base_65f19;
 use crate::lib::__hash_table::{__hash_iterator, __hash_node_06fd};
 use crate::lib::__iterator::istreambuf_iterator::istreambuf_iterator_i8;
 use crate::lib::__memory::allocator::allocator;
@@ -43,7 +43,7 @@ use crate::lib::map::{
     map_i32_u32, map_u32_u32,
 };
 use crate::lib::set::set_u32;
-use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8, string};
+use crate::lib::string::{basic_string, op_eq_i8_char_traits_i8_allocator_i8};
 use crate::lib::string_view::basic_string_view;
 use crate::lib::unordered_map::{__Cr_op_eq_T_T_95895, __hash_map_iterator, unordered_map_WasmOpcode_Entry};
 use crate::opaque::SharedFlagTag;
@@ -80,7 +80,7 @@ use crate::src::wasm::wasm_opcodes::{
     WasmOpcode, WasmOpcodes, kExprBlock, kExprEnd, kExprGlobalGet, kExprI32Const, kExprIf, kExprLocalGet, kExprLoop,
     kExprTry,
 };
-use crate::src::wasm::wasm_result::{Result__shared_ptr_WasmModule, WasmError};
+use crate::src::wasm::wasm_result::{Result_, WasmError};
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
 use crate::test_::common::copies::lib::__algorithm::sort::{
@@ -574,8 +574,8 @@ impl ExtendedFunctionDis {
             MultiLineStringBuilder::NextLine(out, Decoder::pc_offset(this as *const Decoder));
         }
         // Decode and print locals.
-        WasmDecoder::<Decoder_FullValidationTag, 0>::wasm_DecodeLocals_u8_ptr_7ae77(
-            this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+        <WasmDecoder<Decoder_FullValidationTag>>::wasm_DecodeLocals_u8_ptr_7ae77(
+            this as *mut WasmDecoder<Decoder_FullValidationTag>,
             (*(this as *mut Decoder)).pc_,
         );
         if Decoder::failed(this as *const Decoder) {
@@ -758,8 +758,8 @@ impl ExtendedFunctionDis {
 
     #[inline]
     pub unsafe fn CollectInstructionStats(this: *mut Self, stats: *mut InstructionStatistics) {
-        let locals_length = WasmDecoder::<Decoder_FullValidationTag, 0>::wasm_DecodeLocals_u8_ptr_7ae77(
-            this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+        let locals_length = <WasmDecoder<Decoder_FullValidationTag>>::wasm_DecodeLocals_u8_ptr_7ae77(
+            this as *mut WasmDecoder<Decoder_FullValidationTag>,
             (*(this as *mut Decoder)).pc_,
         );
         if Decoder::failed(this as *const Decoder) {
@@ -767,9 +767,7 @@ impl ExtendedFunctionDis {
         }
         InstructionStatistics::RecordLocals(
             stats,
-            WasmDecoder::<Decoder_FullValidationTag, 0>::num_locals(
-                this as *const WasmDecoder<Decoder_FullValidationTag, 0>,
-            ),
+            <WasmDecoder<Decoder_FullValidationTag>>::num_locals(this as *const WasmDecoder<Decoder_FullValidationTag>),
             locals_length,
         );
         Decoder::consume_bytes(this as *mut Decoder, locals_length, c"skip".as_ptr());
@@ -795,8 +793,8 @@ impl ExtendedFunctionDis {
                 );
                 InstructionStatistics::RecordImmediate(stats, opcode, (*imm).index as i32);
             }
-            let length = WasmDecoder::<Decoder_FullValidationTag, 0>::OpcodeLength_WasmDecoder_FullValidationTag_ptr(
-                this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+            let length = <WasmDecoder<Decoder_FullValidationTag>>::OpcodeLength_WasmDecoder_FullValidationTag_ptr(
+                this as *mut WasmDecoder<Decoder_FullValidationTag>,
                 (*(this as *mut Decoder)).pc_,
             );
             InstructionStatistics::Record(stats, opcode, length);
@@ -1017,7 +1015,7 @@ impl HexDumpModuleDis {
         MultiLineStringBuilder::NextLine((*this).out_, 0);
         let kNoVerifyFunctions = false;
         {
-            rt::temp!(t_3, Result__shared_ptr_WasmModule);
+            rt::temp!(t_3, Result_<shared_ptr<WasmModule>>);
             ModuleDecoderImpl::DecodeModule(t_3.p(), &raw mut (*this).decoder_.base, kNoVerifyFunctions);
             t_3.live();
         }
@@ -1640,7 +1638,7 @@ pub struct FormatConverter {
     pub print_offsets_: bool,
     pub raw_bytes_: vector_JsType,
     pub wire_bytes_: ModuleWireBytes,
-    pub module_: shared_ptr<WasmModule, *mut WasmModule>,
+    pub module_: shared_ptr<WasmModule>,
     pub offsets_provider_: unique_ptr_OffsetsProvider,
     pub names_provider_: unique_ptr_NamesProvider,
 }
@@ -1655,7 +1653,7 @@ impl FormatConverter {
     pub unsafe fn dtor(this: *mut Self) {
         unique_ptr_NamesProvider::__Cr_dtor_bf69e(&raw mut (*this).names_provider_);
         unique_ptr_OffsetsProvider::__Cr_dtor_d0fb4(&raw mut (*this).offsets_provider_);
-        shared_ptr::<WasmModule, *mut WasmModule>::dtor(&raw mut (*this).module_);
+        <shared_ptr<WasmModule>>::dtor(&raw mut (*this).module_);
         vector_JsType::__Cr_dtor_6810b(&raw mut (*this).raw_bytes_);
         FormatConverter_Output::dtor(&raw mut (*this).output_);
         AccountingAllocator::dtor(&raw mut (*this).allocator_);
@@ -1677,15 +1675,15 @@ impl FormatConverter {
         (*this).print_offsets_ = print_offsets;
         (*this).raw_bytes_ = vector_JsType::new();
         (*this).wire_bytes_ = ModuleWireBytes::new(base_Vector_d161b::<u8>::new());
-        (*this).module_ = shared_ptr::<WasmModule, *mut WasmModule>::__Cr_new_2f63b();
+        (*this).module_ = <shared_ptr<WasmModule>>::__Cr_new_2f63b();
         (*this).offsets_provider_ = unique_ptr_OffsetsProvider::new_157();
         (*this).names_provider_ = unique_ptr_NamesProvider::new_157();
         if !FormatConverter_Output::ok(&raw mut (*this).output_) {
             return;
         }
         if {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), input, rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), input, rt::zeroed!(allocator<i8>));
             !Self::LoadFile(this, t_1.live())
         } {
             return;
@@ -1696,11 +1694,11 @@ impl FormatConverter {
             &raw mut (*this).offsets_provider_,
             &mut rt::scoped(AllocateOffsetsProvider()).0,
         );
-        rt::local!(result, Result__shared_ptr_WasmModule);
+        rt::local!(result, Result_<shared_ptr<WasmModule>>);
         DecodeWasmModuleForDisassembler(result, Self::raw_bytes(this), (*this).offsets_provider_.get() as *mut ITracer);
         let _result = rt::guard(result);
-        if Result__shared_ptr_WasmModule::failed(result) {
-            let error = Result__shared_ptr_WasmModule::error_const(result);
+        if Result_::<shared_ptr<WasmModule>>::failed(result) {
+            let error = Result_::<shared_ptr<WasmModule>>::error_const(result);
             op_shl_char_traits_i8_i8_ptr(
                 ostream::op_shl_u32(
                     op_shl_char_traits_i8_i8_ptr(
@@ -1717,9 +1715,9 @@ impl FormatConverter {
             return;
         }
         (*this).status_ = Self::kModuleReady;
-        shared_ptr::<WasmModule, *mut WasmModule>::__Cr_op_assign_T_ad9e7(
+        <shared_ptr<WasmModule>>::__Cr_op_assign_T_ad9e7(
             &raw mut (*this).module_,
-            *Result__shared_ptr_WasmModule::value_const(result),
+            *Result_::<shared_ptr<WasmModule>>::value_const(result),
         );
         unique_ptr_NamesProvider::op_assign_unique_ptr_NamesProvider_ref(
             &raw mut (*this).names_provider_,
@@ -1734,11 +1732,11 @@ impl FormatConverter {
     pub unsafe fn ListFunctions(this: *mut Self) {
         let m = Self::module(this);
         let num_functions = vector_WasmFunction::size(&raw const (*m).functions) as u32;
-        let small_function_percentage =
-            __atomic_base_ForceState_0::to_u32(&raw const (*(*this).module_.op_arrow()).num_small_functions.base.base)
-                as f64
-                * 100.0
-                / (*(*this).module_.op_arrow()).num_declared_functions as f64;
+        let small_function_percentage = <__Cr___atomic_base_65f19<u32>>::to_u32(
+            &raw const (*(*this).module_.op_arrow()).num_small_functions.base.base,
+        ) as f64
+            * 100.0
+            / (*(*this).module_.op_arrow()).num_declared_functions as f64;
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_f64(
                 op_shl_char_traits_i8_i8_ptr(
@@ -1778,8 +1776,13 @@ impl FormatConverter {
             if StringBuilder::length(sb) == 0 {
                 continue;
             }
-            rt::local!(name, string);
-            string::ctor_i8_ptr(name, StringBuilder::start(sb), StringBuilder::length(sb), rt::zeroed!(allocator<i8>));
+            rt::local!(name, basic_string<i8>);
+            <basic_string<i8>>::ctor_i8_ptr(
+                name,
+                StringBuilder::start(sb),
+                StringBuilder::length(sb),
+                rt::zeroed!(allocator<i8>),
+            );
             let _name = rt::guard(name);
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(
@@ -2286,9 +2289,9 @@ impl FormatConverter {
         );
         let _md = rt::guard(md);
         let range_1 = FunctionBodyDisassembler::used_types(d as *mut FunctionBodyDisassembler);
-        let mut begin_1 = set_u32::__Cr_begin_23251::<__Cr___tree_node_51565<u32, u32>>(range_1);
-        let end_1 = set_u32::__Cr_end_f4c17::<__Cr___tree_node_51565<u32, u32>>(range_1);
-        while __Cr_op_ne_T_T_76893::<u32, __Cr___tree_node_51565<u32, u32>>(begin_1, end_1) {
+        let mut begin_1 = set_u32::__Cr_begin_23251::<__Cr___tree_node_51565<u32>>(range_1);
+        let end_1 = set_u32::__Cr_end_f4c17::<__Cr___tree_node_51565<u32>>(range_1);
+        while __Cr_op_ne_T_T_76893::<u32, __Cr___tree_node_51565<u32>>(begin_1, end_1) {
             let type_index = *__tree_const_iterator_u32_9018::__Cr_op_deref_const_d92db(&raw const begin_1);
             ModuleDisassembler::PrintTypeDefinition(
                 md,
@@ -2448,7 +2451,7 @@ impl FormatConverter_Output {
 
 impl FormatConverter {
     #[inline]
-    pub unsafe fn LoadFile(this: *mut Self, path: *mut string) -> bool {
+    pub unsafe fn LoadFile(this: *mut Self, path: *mut basic_string<i8>) -> bool {
         if op_eq_i8_char_traits_i8_allocator_i8(path, c"-".as_ptr()) {
             return Self::LoadFileFromStream(this, cin.p());
         }

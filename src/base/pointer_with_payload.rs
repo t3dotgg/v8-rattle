@@ -14,7 +14,7 @@ use crate::src::maglev::maglev_regalloc_data::RegisterStateFlags;
 use crate::src::parsing::func_name_inferrer::FuncNameInferrer_NameType;
 use crate::src::parsing::parser::Parser;
 use crate::src::parsing::parser_base::ParserBase_FunctionState;
-use crate::src::parsing::preparser::{PreParser, PreParserStatement};
+use crate::src::parsing::preparser::PreParser;
 use crate::src::zone::zone_compact_set::ZoneCompactSet_Tag;
 
 /// PointerWithPayload combines a PointerType* an a small PayloadType into
@@ -46,7 +46,7 @@ pub type base_PointerWithPayload_FunctionState_bool_1_bb246 =
     PointerWithPayload<ParserBase_FunctionState<Parser, *mut BreakableStatement>, bool, 1>;
 
 pub type base_PointerWithPayload_FunctionState_bool_1_4ba62 =
-    PointerWithPayload<ParserBase_FunctionState<PreParser, PreParserStatement>, bool, 1>;
+    PointerWithPayload<ParserBase_FunctionState<PreParser>, bool, 1>;
 
 pub type PointerWithPayload_Node_Kind_3 = PointerWithPayload<Node, MaybeReduceResult_Kind, 3>;
 

@@ -7,14 +7,14 @@
 use crate::lib::__vector::comparison::op_eq;
 use crate::lib::__vector::vector::vector_i32;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::torque::utils::{
     BottomOffset, MessageBuilder, Stack, StackRange, ToString_i8_array_ref_40, TorqueMessage_Kind, torque_message_kind,
 };
 
 pub unsafe fn Message_i8_array_ref(ret: *mut MessageBuilder, kind: TorqueMessage_Kind, args: *const [i8; 13]) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         ToString_i8_array_ref_40::<13>(t_1.p(), args);
         MessageBuilder::ctor(ret, t_1.live(), kind);
     }

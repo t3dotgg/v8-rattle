@@ -40,14 +40,15 @@ use crate::lib::__functional::operations::__Cr_equal_to_ba65a;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_25e6_125e6, __Cr_unique_ptr_37d2_737d2, __Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_b9cf3,
-    unique_ptr_13c8, unique_ptr_1407, unique_ptr_2fe9, unique_ptr_3617, unique_ptr_6717, unique_ptr_6735,
-    unique_ptr_715f, unique_ptr_9360, unique_ptr_IdleTask, unique_ptr_ce25, unique_ptr_f038, unique_ptr_f767,
+    unique_ptr_13c8, unique_ptr_1407, unique_ptr_17cf, unique_ptr_2fe9, unique_ptr_3617, unique_ptr_5eb2,
+    unique_ptr_6717, unique_ptr_6735, unique_ptr_715f, unique_ptr_9360, unique_ptr_IdleTask, unique_ptr_ce25,
+    unique_ptr_f038, unique_ptr_f767,
 };
 use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::{vector_JsType, vector_i32, vector_string, vector_u16};
 use crate::lib::map::map_u32_i32;
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::{
     __Cr_tuple_39ed7, __Cr_tuple_ae173, tuple_122e, tuple_FunctionRef_fn, tuple_Isolate_ptr_8b82,
     tuple_Isolate_ptr_Local_Object, tuple_Isolate_ptr_u32, tuple_Node_ptr_458a, tuple_Node_ptr_Node_ptr,
@@ -76,7 +77,7 @@ use crate::src::objects::contexts::Context;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::swiss_hash_table_helpers::{BitMask_u32_16, BitMask_usize_8_3};
+use crate::src::objects::swiss_hash_table_helpers::{BitMask, BitMask_usize_8_3};
 use crate::src::tasks::cancelable_task::TryAbortResult;
 use crate::src::zone::zone_containers::ZoneVector;
 use crate::test_::unittests::copies::lib::tuple::{
@@ -121,12 +122,11 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
 use crate::testing::gmock_support::BitEqMatcherP_gmock_Impl;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
     AnyOfMatcherImpl, AnythingMatcher, ContainsMatcherImpl, ElementsAreMatcherImpl,
-    ElementsAreMatcherImpl_BasicBlock_ref, ElementsAreMatcherImpl_Inputs_ref,
-    ElementsAreMatcherImpl_Vector_const_i32_ref, ElementsAreMatcherImpl_Vector_i32_ref,
-    ElementsAreMatcherImpl_ZoneVector_BasicBlock_ptr_ref, ElementsAreMatcherImpl_span_const_i32_ref,
-    ElementsAreMatcherImpl_span_i32_ref, ElementsAreMatcherImpl_u32_array_ref, ElementsAreMatcherImpl_vector_u16_ref,
-    ElementsAreMatcherImpl_vector_u8_ref, FloatingEqMatcher_Impl, IsNullMatcher, MatcherCastImpl_5863_Impl,
-    MatcherCastImpl_5c36_Impl, MatcherCastImpl_Status_ref_Matcher_Status_Impl,
+    ElementsAreMatcherImpl_BasicBlock_ref, ElementsAreMatcherImpl_BitMask_u32_16_ref,
+    ElementsAreMatcherImpl_Inputs_ref, ElementsAreMatcherImpl_ZoneVector_BasicBlock_ptr_ref,
+    ElementsAreMatcherImpl_span_const_i32_ref, ElementsAreMatcherImpl_u32_array_ref,
+    ElementsAreMatcherImpl_vector_u16_ref, ElementsAreMatcherImpl_vector_u8_ref, FloatingEqMatcher_Impl, IsNullMatcher,
+    MatcherCastImpl_5863_Impl, MatcherCastImpl_5c36_Impl, MatcherCastImpl_Status_ref_Matcher_Status_Impl,
     MatcherCastImpl_TNode_Int32T_ref_3515_Impl, MatcherCastImpl_TNode_Object_ref_239f_Impl,
     MatcherCastImpl_TNode_Smi_ref_Matcher_Node_ptr_Impl, MatcherCastImpl_a6ab_Impl, MatcherCastImpl_f366_Impl,
 };
@@ -134,18 +134,16 @@ use crate::third_party::googletest::src::googlemock::include::gmock::gmock_more_
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
     ComparisonBase, ComparisonBase_57a1, ContainsRegex, Eq, EqMatcher, EqMatcher_pair_const_UseCounterFeature_i32,
     MatchResultListener, Matcher, MatcherBase, MatcherBase_BasicBlock_ptr_ref_ValuePolicy_EqMatcher_BasicBlock_ptr_1,
-    MatcherBase_BasicBlock_ref_ValuePolicy_3cca, MatcherBase_BitMask_u32_16_ref_ValuePolicy_b5b5,
-    MatcherBase_BitMask_usize_8_3_ref_ValuePolicy_170d, MatcherBase_Buffer,
+    MatcherBase_BasicBlock_ref_ValuePolicy_3cca, MatcherBase_BitMask_u32_16_ref, MatcherBase_BitMask_u32_16_ref_Buffer,
+    MatcherBase_BitMask_u32_16_ref_VTable, MatcherBase_BitMask_u32_16_ref_ValuePolicy_b5b5,
+    MatcherBase_BitMask_u32_16_ref_vtable, MatcherBase_BitMask_usize_8_3_ref_ValuePolicy_170d, MatcherBase_Buffer,
     MatcherBase_EmbedderStackState_ref_ValuePolicy_EqMatcher_EmbedderStackState_1,
     MatcherBase_ExternalReference_ValuePolicy_EqMatcher_ExternalReference_1,
     MatcherBase_FieldAccess_ValuePolicy_EqMatcher_FieldAccess_0, MatcherBase_FunctionRef_fn,
-    MatcherBase_FunctionRef_fn_vtable, MatcherBase_GCConfig_ValuePolicy_6bc2, MatcherBase_Handle_HeapObject,
-    MatcherBase_Handle_HeapObject_VTable, MatcherBase_Handle_HeapObject_ValuePolicy_EqMatcher_Handle_HeapObject_1,
-    MatcherBase_Handle_HeapObject_vtable, MatcherBase_Inputs_ref_ValuePolicy_d4d2,
-    MatcherBase_Isolate_ptr_ValuePolicy_EqMatcher_Isolate_ptr_1, MatcherBase_Local_Object,
-    MatcherBase_Local_Object_VTable, MatcherBase_Local_Object_ValuePolicy_AnythingMatcher_1,
-    MatcherBase_Local_Object_vtable, MatcherBase_Local_SharedArrayBuffer, MatcherBase_Local_SharedArrayBuffer_VTable,
-    MatcherBase_Local_SharedArrayBuffer_ValuePolicy_3a53, MatcherBase_Local_SharedArrayBuffer_vtable,
+    MatcherBase_FunctionRef_fn_vtable, MatcherBase_GCConfig_ValuePolicy_6bc2,
+    MatcherBase_Handle_HeapObject_ValuePolicy_EqMatcher_Handle_HeapObject_1, MatcherBase_Inputs_ref_ValuePolicy_d4d2,
+    MatcherBase_Isolate_ptr_ValuePolicy_EqMatcher_Isolate_ptr_1,
+    MatcherBase_Local_Object_ValuePolicy_AnythingMatcher_1, MatcherBase_Local_SharedArrayBuffer_ValuePolicy_3a53,
     MatcherBase_Local_Value_ref, MatcherBase_Local_Value_ref_VTable, MatcherBase_Local_Value_ref_ValuePolicy_c088,
     MatcherBase_Local_Value_ref_vtable, MatcherBase_MachineRepresentation_ValuePolicy_6b90,
     MatcherBase_MachineType_ValuePolicy_EqMatcher_MachineType_1, MatcherBase_Node_ptr_ValuePolicy_8422,
@@ -188,8 +186,8 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_match
     MatcherBase_map_UseCounterFeature_i32_ref_ValuePolicy_165a, MatcherBase_span_const_i32_ref,
     MatcherBase_span_const_i32_ref_Buffer, MatcherBase_span_const_i32_ref_VTable,
     MatcherBase_span_const_i32_ref_ValuePolicy_9eca, MatcherBase_span_const_i32_ref_vtable, MatcherBase_span_i32_ref,
-    MatcherBase_span_i32_ref_Buffer, MatcherBase_span_i32_ref_VTable, MatcherBase_span_i32_ref_ValuePolicy_0a41,
-    MatcherBase_span_i32_ref_vtable, MatcherBase_string_ref_VTABLE,
+    MatcherBase_span_i32_ref_VTable, MatcherBase_span_i32_ref_ValuePolicy_0a41, MatcherBase_span_i32_ref_vtable,
+    MatcherBase_string_ref, MatcherBase_string_ref_VTABLE, MatcherBase_string_ref_VTable,
     MatcherBase_string_ref_ValuePolicy_EqMatcher_const_i8_ptr_1, MatcherBase_string_ref_ValuePolicy_EqMatcher_string_0,
     MatcherBase_string_ref_ValuePolicy_c6c1, MatcherBase_tuple_EmbedderStackState_ref,
     MatcherBase_tuple_EmbedderStackState_ref_vtable, MatcherBase_tuple_GCConfig_ref,
@@ -210,29 +208,22 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_match
     MatcherBase_usize_ref_ValuePolicy_EqMatcher_u32_1, MatcherBase_vector_i32_ref_ValuePolicy_5312,
     MatcherBase_vector_string_ref_ValuePolicy_9315, MatcherBase_vector_u16_ref_ValuePolicy_65a0,
     MatcherBase_vector_u8_ref_ValuePolicy_b07c, MatcherBase_vtable, MatcherDescriberInterface,
-    MatcherDescriberInterface_vtable, MatcherInterface, MatcherInterface_span_const_i32_ref,
-    MatcherInterface_span_const_i32_ref_vtable, MatcherInterface_span_i32_ref, MatcherInterface_span_i32_ref_vtable,
-    MatcherInterface_vtable, Matcher_5065_vtable, Matcher_BasicBlock_ptr_ref_vtable, Matcher_BasicBlock_ref_vtable,
-    Matcher_BitMask_u32_16_ref_vtable, Matcher_BitMask_usize_8_3_ref_vtable, Matcher_ContextAccess_vtable,
-    Matcher_ElementAccess_vtable, Matcher_EmbedderStackState_ref_vtable, Matcher_EmbedderStackState_vtable,
-    Matcher_ExternalReference_vtable, Matcher_FieldAccess_vtable, Matcher_FunctionRef_fn,
-    Matcher_FunctionRef_fn_vtable, Matcher_GCConfig_vtable, Matcher_Handle_HeapObject,
-    Matcher_Handle_HeapObject_vtable, Matcher_IfValueParameters_vtable, Matcher_Inputs_ref_vtable,
-    Matcher_Isolate_ptr_vtable, Matcher_Local_Object, Matcher_Local_Object_vtable, Matcher_Local_SharedArrayBuffer,
-    Matcher_Local_SharedArrayBuffer_vtable, Matcher_Local_Value_ref, Matcher_Local_Value_ref_vtable,
-    Matcher_MachineRepresentation_vtable, Matcher_MachineType_vtable, Matcher_Node_ptr_ref_vtable,
-    Matcher_Node_ptr_vtable, Matcher_ObjectAccess_vtable, Matcher_SourceLocation_ref_vtable,
-    Matcher_StackSlotRepresentation_vtable, Matcher_Status_ref_vtable, Matcher_Status_vtable,
-    Matcher_StoreRepresentation_vtable, Matcher_TNode_Context_ref, Matcher_TNode_Context_ref_vtable,
-    Matcher_TNode_Int32T_ref, Matcher_TNode_Int32T_ref_vtable, Matcher_TNode_IntPtrT_ref,
-    Matcher_TNode_IntPtrT_ref_vtable, Matcher_TNode_Object_ref, Matcher_TNode_Object_ref_vtable, Matcher_TNode_Smi_ref,
-    Matcher_TNode_Smi_ref_vtable, Matcher_TNode_Uint32T_ref, Matcher_TNode_Uint32T_ref_vtable,
-    Matcher_TNode_UintPtrT_ref, Matcher_TNode_UintPtrT_ref_vtable, Matcher_Uses_ref_vtable,
-    Matcher_Vector_const_i32_ref, Matcher_Vector_const_i32_ref_vtable, Matcher_Vector_i32_ref,
-    Matcher_Vector_i32_ref_vtable, Matcher_ZoneVector_BasicBlock_ptr_ref, Matcher_ZoneVector_BasicBlock_ptr_ref_vtable,
+    MatcherDescriberInterface_vtable, MatcherInterface, MatcherInterface_BitMask_u32_16_ref,
+    MatcherInterface_BitMask_u32_16_ref_vtable, MatcherInterface_span_const_i32_ref,
+    MatcherInterface_span_const_i32_ref_vtable, MatcherInterface_vtable, Matcher_5065_vtable,
+    Matcher_BasicBlock_ptr_ref_vtable, Matcher_BasicBlock_ref_vtable, Matcher_BitMask_u32_16_ref,
+    Matcher_BitMask_u32_16_ref_vtable, Matcher_BitMask_usize_8_3_ref_vtable, Matcher_EmbedderStackState_ref_vtable,
+    Matcher_FunctionRef_fn, Matcher_FunctionRef_fn_vtable, Matcher_Inputs_ref_vtable, Matcher_Local_Value_ref,
+    Matcher_Local_Value_ref_vtable, Matcher_Node_ptr_ref_vtable, Matcher_SourceLocation_ref_vtable,
+    Matcher_Status_ref_vtable, Matcher_TNode_Context_ref, Matcher_TNode_Context_ref_vtable, Matcher_TNode_Int32T_ref,
+    Matcher_TNode_Int32T_ref_vtable, Matcher_TNode_IntPtrT_ref, Matcher_TNode_IntPtrT_ref_vtable,
+    Matcher_TNode_Object_ref, Matcher_TNode_Object_ref_vtable, Matcher_TNode_Smi_ref, Matcher_TNode_Smi_ref_vtable,
+    Matcher_TNode_Uint32T_ref, Matcher_TNode_Uint32T_ref_vtable, Matcher_TNode_UintPtrT_ref,
+    Matcher_TNode_UintPtrT_ref_vtable, Matcher_Uses_ref_vtable, Matcher_Vector_const_i32_ref,
+    Matcher_Vector_const_i32_ref_vtable, Matcher_Vector_i32_ref, Matcher_Vector_i32_ref_vtable,
+    Matcher_ZoneVector_BasicBlock_ptr_ref, Matcher_ZoneVector_BasicBlock_ptr_ref_vtable,
     Matcher_ZoneVector_Node_ptr_ref, Matcher_ZoneVector_Node_ptr_ref_vtable, Matcher_aa53_vtable, Matcher_ce2f_vtable,
-    Matcher_const_CallDescriptor_ptr_vtable, Matcher_d043_vtable, Matcher_f32_vtable, Matcher_f37d,
-    Matcher_f37d_vtable, Matcher_f64_ref_vtable, Matcher_f64_vtable, Matcher_i8_ptr_ref_vtable, Matcher_isize_vtable,
+    Matcher_d043_vtable, Matcher_f37d, Matcher_f37d_vtable, Matcher_f64_ref_vtable, Matcher_i8_ptr_ref_vtable,
     Matcher_map_UseCounterFeature_i32_ref_vtable, Matcher_span_const_i32_ref, Matcher_span_const_i32_ref_vtable,
     Matcher_span_i32_ref, Matcher_span_i32_ref_vtable, Matcher_string_ref, Matcher_string_ref_VTABLE,
     Matcher_tuple_EmbedderStackState_ref, Matcher_tuple_GCConfig_ref, Matcher_tuple_GCConfig_ref_vtable,
@@ -240,17 +231,22 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_match
     Matcher_tuple_Node_ptr_Node_ptr_ref_vtable, Matcher_tuple_Node_ptr_ref, Matcher_tuple_Node_ptr_ref_vtable,
     Matcher_tuple_f64_ref, Matcher_tuple_f64_ref_vtable, Matcher_tuple_ref_vtable, Matcher_tuple_usize_ref,
     Matcher_tuple_usize_ref_vtable, Matcher_u16_ref_vtable, Matcher_u32_array_ref, Matcher_u32_array_ref_vtable,
-    Matcher_u32_ref_vtable, Matcher_u32_vtable, Matcher_u8_ref_vtable, Matcher_unique_ptr_IdleTask_vtable,
-    Matcher_unique_ptr_Task_ref_vtable, Matcher_unique_ptr_Task_vtable, Matcher_unordered_set_string_ref_vtable,
-    Matcher_usize_ref_vtable, Matcher_usize_vtable, Matcher_vector_i32_ref_vtable, Matcher_vector_string_ref_vtable,
-    Matcher_vector_u16_ref_vtable, Matcher_vector_u8_ref_vtable, Matcher_vtable, MatchesRegexMatcher,
-    PolymorphicMatcher, PolymorphicMatcher_MonomorphicImpl, PolymorphicMatcher_MonomorphicImpl_vtable, SharedPayload,
-    SharedPayloadBase, SharedPayload_00cb, SharedPayload_044f, SharedPayload_0b6d, SharedPayload_140d,
-    SharedPayload_1889, SharedPayload_1eda, SharedPayload_2252, SharedPayload_2378, SharedPayload_32e9,
-    SharedPayload_3406, SharedPayload_3718, SharedPayload_5138, SharedPayload_551a, SharedPayload_60af,
-    SharedPayload_61e5, SharedPayload_668e, SharedPayload_8aaf, SharedPayload_afc0, SharedPayload_bd61,
-    SharedPayload_c22c, SharedPayload_c27c, SharedPayload_c653, SharedPayload_d78c,
-    internal_MatcherBase_ValuePolicy_60423,
+    Matcher_u32_ref_vtable, Matcher_u8_ref_vtable, Matcher_unique_ptr_Task_ref_vtable,
+    Matcher_unordered_set_string_ref_vtable, Matcher_usize_ref_vtable, Matcher_vector_i32_ref_vtable,
+    Matcher_vector_string_ref_vtable, Matcher_vector_u16_ref_vtable, Matcher_vector_u8_ref_vtable, Matcher_vtable,
+    MatchesRegexMatcher, PolymorphicMatcher, PolymorphicMatcher_EndsWithMatcher_string_MonomorphicImpl_string_ref,
+    PolymorphicMatcher_EndsWithMatcher_string_MonomorphicImpl_string_ref_vtable,
+    PolymorphicMatcher_HasSubstrMatcher_string_MonomorphicImpl_string_ref,
+    PolymorphicMatcher_HasSubstrMatcher_string_MonomorphicImpl_string_ref_vtable,
+    PolymorphicMatcher_MatchesRegexMatcher_MonomorphicImpl_string_ref,
+    PolymorphicMatcher_MatchesRegexMatcher_MonomorphicImpl_string_ref_vtable, PolymorphicMatcher_MonomorphicImpl,
+    PolymorphicMatcher_MonomorphicImpl_vtable, PolymorphicMatcher_StartsWithMatcher_string_MonomorphicImpl_string_ref,
+    PolymorphicMatcher_StartsWithMatcher_string_MonomorphicImpl_string_ref_vtable, SharedPayload, SharedPayloadBase,
+    SharedPayload_00cb, SharedPayload_044f, SharedPayload_0b6d, SharedPayload_1889, SharedPayload_1eda,
+    SharedPayload_2252, SharedPayload_2378, SharedPayload_32e9, SharedPayload_3406, SharedPayload_3718,
+    SharedPayload_5138, SharedPayload_551a, SharedPayload_60af, SharedPayload_61e5, SharedPayload_668e,
+    SharedPayload_8aaf, SharedPayload_EqMatcher_string, SharedPayload_afc0, SharedPayload_c22c, SharedPayload_c27c,
+    SharedPayload_c653, SharedPayload_d78c, internal_MatcherBase_ValuePolicy_60423,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_printers::{
     UniversalPrint_f32, UniversalPrint_f64, UniversalPrint_mutrtcvoid, UniversalPrint_u32, UniversalPrint_usize,
@@ -647,25 +643,26 @@ impl MatcherInterface_span_const_i32_ref {
     }
 }
 
-pub static MatcherInterface_span_i32_ref_VTABLE: rt::Const<(rt::VTable<MatcherInterface_span_i32_ref_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: MatcherInterface_span_i32_ref_vtable {
-            destroy: MatcherInterface_span_i32_ref::testing_dtor_b24c0,
-            delete: |p0| unsafe {
-                MatcherInterface_span_i32_ref::testing_dtor_b24c0(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            DescribeTo: |p0, p1| rt::pure_virtual(),
-            DescribeNegationTo: |p0, p1| unsafe {
-                MatcherDescriberInterface::DescribeNegationTo(p0 as *const MatcherDescriberInterface, p1)
-            },
-            MatchAndExplain: |p0, p1, p2| rt::pure_virtual(),
+pub static MatcherInterface_span_i32_ref_VTABLE: rt::Const<(
+    rt::VTable<MatcherInterface_vtable<*const __Cr_span_af3c9<i32>>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: MatcherInterface_vtable::<*const __Cr_span_af3c9<i32>> {
+        destroy: MatcherInterface::<*const __Cr_span_af3c9<i32>>::testing_dtor_b24c0,
+        delete: |p0| unsafe {
+            MatcherInterface::<*const __Cr_span_af3c9<i32>>::testing_dtor_b24c0(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        DescribeTo: |p0, p1| rt::pure_virtual(),
+        DescribeNegationTo: |p0, p1| unsafe {
+            MatcherDescriberInterface::DescribeNegationTo(p0 as *const MatcherDescriberInterface, p1)
+        },
+        MatchAndExplain: |p0, p1, p2| rt::pure_virtual(),
+    },
+},));
 
-impl MatcherInterface_span_i32_ref {
+impl MatcherInterface<*const __Cr_span_af3c9<i32>> {
     #[inline]
     pub unsafe fn testing_new_2bcf0() -> Self {
         let mut this = Self { base: MatcherDescriberInterface::new(), _of: std::marker::PhantomData };
@@ -679,25 +676,26 @@ impl MatcherInterface_span_i32_ref {
     }
 }
 
-pub static MatcherInterface_string_ref_VTABLE: rt::Const<(rt::VTable<MatcherInterface_vtable<*const string>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: MatcherInterface_vtable::<*const string> {
-            destroy: MatcherInterface::<*const string>::testing_dtor_6dda5,
-            delete: |p0| unsafe {
-                MatcherInterface::<*const string>::testing_dtor_6dda5(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            DescribeTo: |p0, p1| rt::pure_virtual(),
-            DescribeNegationTo: |p0, p1| unsafe {
-                MatcherDescriberInterface::DescribeNegationTo(p0 as *const MatcherDescriberInterface, p1)
-            },
-            MatchAndExplain: |p0, p1, p2| rt::pure_virtual(),
+pub static MatcherInterface_string_ref_VTABLE: rt::Const<(
+    rt::VTable<MatcherInterface_vtable<*const basic_string<i8>>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: MatcherInterface_vtable::<*const basic_string<i8>> {
+        destroy: MatcherInterface::<*const basic_string<i8>>::testing_dtor_6dda5,
+        delete: |p0| unsafe {
+            MatcherInterface::<*const basic_string<i8>>::testing_dtor_6dda5(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        DescribeTo: |p0, p1| rt::pure_virtual(),
+        DescribeNegationTo: |p0, p1| unsafe {
+            MatcherDescriberInterface::DescribeNegationTo(p0 as *const MatcherDescriberInterface, p1)
+        },
+        MatchAndExplain: |p0, p1, p2| rt::pure_virtual(),
+    },
+},));
 
-impl MatcherInterface<*const string> {
+impl MatcherInterface<*const basic_string<i8>> {
     #[inline]
     pub unsafe fn testing_new_ba011() -> Self {
         let mut this = Self { base: MatcherDescriberInterface::new(), _of: std::marker::PhantomData };
@@ -1452,14 +1450,14 @@ impl MatcherInterface<*const Node_Uses> {
 }
 
 pub static MatcherInterface_BitMask_u32_16_ref_VTABLE: rt::Const<(
-    rt::VTable<MatcherInterface_vtable<*const BitMask_u32_16>>,
+    rt::VTable<MatcherInterface_BitMask_u32_16_ref_vtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: MatcherInterface_vtable::<*const BitMask_u32_16> {
-        destroy: MatcherInterface::<*const BitMask_u32_16>::testing_dtor_15db2,
+    slots: MatcherInterface_BitMask_u32_16_ref_vtable {
+        destroy: MatcherInterface_BitMask_u32_16_ref::testing_dtor_15db2,
         delete: |p0| unsafe {
-            MatcherInterface::<*const BitMask_u32_16>::testing_dtor_15db2(p0);
+            MatcherInterface_BitMask_u32_16_ref::testing_dtor_15db2(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         DescribeTo: |p0, p1| rt::pure_virtual(),
@@ -1470,7 +1468,7 @@ pub static MatcherInterface_BitMask_u32_16_ref_VTABLE: rt::Const<(
     },
 },));
 
-impl MatcherInterface<*const BitMask_u32_16> {
+impl MatcherInterface_BitMask_u32_16_ref {
     #[inline]
     pub unsafe fn testing_new_53b59() -> Self {
         let mut this = Self { base: MatcherDescriberInterface::new(), _of: std::marker::PhantomData };
@@ -1677,11 +1675,11 @@ impl MatcherInterface<Status> {
     }
 }
 
-impl SharedPayload<EqMatcher<string>> {
+impl SharedPayload_EqMatcher_string {
     #[inline]
-    pub unsafe fn internal_ctor_EqMatcher_string_ref_83400(this: *mut Self, v: *const EqMatcher<string>) {
+    pub unsafe fn internal_ctor_EqMatcher_string_ref_83400(this: *mut Self, v: *const EqMatcher<basic_string<i8>>) {
         *(this as *mut SharedPayloadBase) = SharedPayloadBase::new();
-        EqMatcher::<string>::internal_ctor_EqMatcher_string_ref_d464f(&raw mut (*this).value, v);
+        EqMatcher::<basic_string<i8>>::internal_ctor_EqMatcher_string_ref_d464f(&raw mut (*this).value, v);
     }
 }
 
@@ -1777,7 +1775,7 @@ impl SharedPayload<__Cr_unique_ptr_b9cf3<MatcherInterface_span_const_i32_ref>> {
     }
 }
 
-impl SharedPayload<__Cr_unique_ptr_b9cf3<MatcherInterface_span_i32_ref>> {
+impl SharedPayload<unique_ptr_5eb2> {
     #[inline]
     pub unsafe fn internal_Destroy_SharedPayloadBase_ptr_af3a0(shared: *mut SharedPayloadBase) {
         if !(shared as *mut Self).is_null() {
@@ -1787,7 +1785,7 @@ impl SharedPayload<__Cr_unique_ptr_b9cf3<MatcherInterface_span_i32_ref>> {
     }
 }
 
-impl SharedPayload_140d {
+impl SharedPayload<unique_ptr_17cf> {
     #[inline]
     pub unsafe fn internal_Destroy_SharedPayloadBase_ptr_d4976(shared: *mut SharedPayloadBase) {
         if !(shared as *mut Self).is_null() {
@@ -2017,7 +2015,7 @@ impl SharedPayload_8aaf {
     }
 }
 
-impl SharedPayload_bd61 {
+impl SharedPayload<__Cr_unique_ptr_b9cf3<MatcherInterface_BitMask_u32_16_ref>> {
     #[inline]
     pub unsafe fn internal_Destroy_SharedPayloadBase_ptr_3b1a2(shared: *mut SharedPayloadBase) {
         if !(shared as *mut Self).is_null() {
@@ -2819,12 +2817,22 @@ pub static MatcherBase_BasicBlock_ref_VTABLE: rt::Const<(
     },
 },));
 
-pub static MatcherBase_const_CallDescriptor_ptr_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<*const CallDescriptor, *const CallDescriptor>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: MatcherBase_vtable::<*const CallDescriptor, *const CallDescriptor> { destroy: MatcherBase::<*const CallDescriptor, *const CallDescriptor>::internal_dtor_c913a, delete: |p0| unsafe {
-        MatcherBase::<*const CallDescriptor, *const CallDescriptor>::internal_dtor_c913a(p0);
-        rt::operator_delete(p0 as *mut rt::c_void);
-    }, DescribeTo: MatcherBase::<*const CallDescriptor, *const CallDescriptor>::internal_DescribeTo_ostream_ptr_const_a1041, DescribeNegationTo: MatcherBase::<*const CallDescriptor, *const CallDescriptor>::internal_DescribeNegationTo_ostream_ptr_const_da5ad, _of: std::marker::PhantomData } },
-));
+pub static MatcherBase_const_CallDescriptor_ptr_VTABLE: rt::Const<(
+    rt::VTable<MatcherBase_vtable<*const CallDescriptor>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: MatcherBase_vtable::<*const CallDescriptor, *const CallDescriptor> {
+        destroy: <MatcherBase<*const CallDescriptor>>::internal_dtor_c913a,
+        delete: |p0| unsafe {
+            <MatcherBase<*const CallDescriptor>>::internal_dtor_c913a(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        DescribeTo: <MatcherBase<*const CallDescriptor>>::internal_DescribeTo_ostream_ptr_const_a1041,
+        DescribeNegationTo: <MatcherBase<*const CallDescriptor>>::internal_DescribeNegationTo_ostream_ptr_const_da5ad,
+        _of: std::marker::PhantomData,
+    },
+},));
 
 pub static MatcherBase_Inputs_ref_VTABLE: rt::Const<
     (rt::VTable<MatcherBase_vtable<*const Node_Inputs, Node_Inputs>>,),
@@ -2861,23 +2869,21 @@ pub static MatcherBase_Uses_ref_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable
         },
     },));
 
-pub static MatcherBase_BitMask_u32_16_ref_VTABLE: rt::Const<(
-    rt::VTable<MatcherBase_vtable<*const BitMask_u32_16, BitMask_u32_16>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: MatcherBase_vtable::<*const BitMask_u32_16, BitMask_u32_16> {
-        destroy: MatcherBase::<*const BitMask_u32_16, BitMask_u32_16>::internal_dtor_cc040,
-        delete: |p0| unsafe {
-            MatcherBase::<*const BitMask_u32_16, BitMask_u32_16>::internal_dtor_cc040(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+pub static MatcherBase_BitMask_u32_16_ref_VTABLE: rt::Const<(rt::VTable<MatcherBase_BitMask_u32_16_ref_vtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: MatcherBase_BitMask_u32_16_ref_vtable {
+            destroy: MatcherBase_BitMask_u32_16_ref::internal_dtor_cc040,
+            delete: |p0| unsafe {
+                MatcherBase_BitMask_u32_16_ref::internal_dtor_cc040(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            DescribeTo: MatcherBase_BitMask_u32_16_ref::internal_DescribeTo_ostream_ptr_const_fd60a,
+            DescribeNegationTo: MatcherBase_BitMask_u32_16_ref::internal_DescribeNegationTo_ostream_ptr_const_df23f,
+            _of: std::marker::PhantomData,
         },
-        DescribeTo: MatcherBase::<*const BitMask_u32_16, BitMask_u32_16>::internal_DescribeTo_ostream_ptr_const_fd60a,
-        DescribeNegationTo:
-            MatcherBase::<*const BitMask_u32_16, BitMask_u32_16>::internal_DescribeNegationTo_ostream_ptr_const_df23f,
-        _of: std::marker::PhantomData,
-    },
-},));
+    },));
 
 pub static MatcherBase_BitMask_usize_8_3_ref_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<*const BitMask_usize_8_3, BitMask_usize_8_3>>, )> = rt::Const::new((
     rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: MatcherBase_vtable::<*const BitMask_usize_8_3, BitMask_usize_8_3> { destroy: MatcherBase::<*const BitMask_usize_8_3, BitMask_usize_8_3>::internal_dtor_0b3cd, delete: |p0| unsafe {
@@ -2903,206 +2909,213 @@ pub static MatcherBase_Status_ref_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtab
         },
     },));
 
-pub static MatcherBase_EmbedderStackState_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<i32, i32>>,)> =
+pub static MatcherBase_EmbedderStackState_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<i32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
         slots: MatcherBase_vtable::<i32, i32> {
-            destroy: MatcherBase::<i32, i32>::internal_dtor_2a840,
+            destroy: <MatcherBase<i32>>::internal_dtor_2a840,
             delete: |p0| unsafe {
-                MatcherBase::<i32, i32>::internal_dtor_2a840(p0);
+                <MatcherBase<i32>>::internal_dtor_2a840(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            DescribeTo: MatcherBase::<i32, i32>::internal_DescribeTo_ostream_ptr_const_c46a2,
-            DescribeNegationTo: MatcherBase::<i32, i32>::internal_DescribeNegationTo_ostream_ptr_const_617ab,
+            DescribeTo: <MatcherBase<i32>>::internal_DescribeTo_ostream_ptr_const_c46a2,
+            DescribeNegationTo: <MatcherBase<i32>>::internal_DescribeNegationTo_ostream_ptr_const_617ab,
             _of: std::marker::PhantomData,
         },
     },));
 
-pub static MatcherBase_GCConfig_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<GCConfig, GCConfig>>,)> =
+pub static MatcherBase_GCConfig_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<GCConfig>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
         slots: MatcherBase_vtable::<GCConfig, GCConfig> {
-            destroy: MatcherBase::<GCConfig, GCConfig>::internal_dtor_842ce,
+            destroy: <MatcherBase<GCConfig>>::internal_dtor_842ce,
             delete: |p0| unsafe {
-                MatcherBase::<GCConfig, GCConfig>::internal_dtor_842ce(p0);
+                <MatcherBase<GCConfig>>::internal_dtor_842ce(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            DescribeTo: MatcherBase::<GCConfig, GCConfig>::internal_DescribeTo_ostream_ptr_const_8c4ed,
-            DescribeNegationTo: MatcherBase::<GCConfig, GCConfig>::internal_DescribeNegationTo_ostream_ptr_const_9591a,
+            DescribeTo: <MatcherBase<GCConfig>>::internal_DescribeTo_ostream_ptr_const_8c4ed,
+            DescribeNegationTo: <MatcherBase<GCConfig>>::internal_DescribeNegationTo_ostream_ptr_const_9591a,
             _of: std::marker::PhantomData,
         },
     },));
 
-pub static MatcherBase_f64_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<f64, f64>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: MatcherBase_vtable::<f64, f64> {
-            destroy: MatcherBase::<f64, f64>::internal_dtor_8dfd0,
-            delete: |p0| unsafe {
-                MatcherBase::<f64, f64>::internal_dtor_8dfd0(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            DescribeTo: MatcherBase::<f64, f64>::internal_DescribeTo_ostream_ptr_const_e98bfb8c1ac2199f,
-            DescribeNegationTo: MatcherBase::<f64, f64>::internal_DescribeNegationTo_ostream_ptr_const_c2ee5,
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-pub static MatcherBase_f32_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<f32, f32>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: MatcherBase_vtable::<f32, f32> {
-            destroy: MatcherBase::<f32, f32>::internal_dtor_5580e,
-            delete: |p0| unsafe {
-                MatcherBase::<f32, f32>::internal_dtor_5580e(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            DescribeTo: MatcherBase::<f32, f32>::internal_DescribeTo_ostream_ptr_const_8b0ff,
-            DescribeNegationTo: MatcherBase::<f32, f32>::internal_DescribeNegationTo_ostream_ptr_const_1657e,
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-pub static MatcherBase_i32_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<i32, i32>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: MatcherBase_vtable::<i32, i32> {
-            destroy: MatcherBase::<i32, i32>::internal_dtor_c1061,
-            delete: |p0| unsafe {
-                MatcherBase::<i32, i32>::internal_dtor_c1061(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            DescribeTo: MatcherBase::<i32, i32>::internal_DescribeTo_ostream_ptr_const_a6d1b,
-            DescribeNegationTo: MatcherBase::<i32, i32>::internal_DescribeNegationTo_ostream_ptr_const_709b3,
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-pub static MatcherBase_isize_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<isize, isize>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: MatcherBase_vtable::<isize, isize> {
-            destroy: MatcherBase::<isize, isize>::internal_dtor_11663,
-            delete: |p0| unsafe {
-                MatcherBase::<isize, isize>::internal_dtor_11663(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            DescribeTo: MatcherBase::<isize, isize>::internal_DescribeTo_ostream_ptr_const_90c97,
-            DescribeNegationTo: MatcherBase::<isize, isize>::internal_DescribeNegationTo_ostream_ptr_const_5080e,
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-pub static MatcherBase_unique_ptr_IdleTask_VTABLE: rt::Const<(
-    rt::VTable<MatcherBase_vtable<unique_ptr_IdleTask, unique_ptr_IdleTask>>,
-)> = rt::Const::new((rt::VTable {
+pub static MatcherBase_f64_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<f64>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: MatcherBase_vtable::<unique_ptr_IdleTask, unique_ptr_IdleTask> {
-        destroy: MatcherBase::<unique_ptr_IdleTask, unique_ptr_IdleTask>::internal_dtor_869e1,
+    slots: MatcherBase_vtable::<f64, f64> {
+        destroy: <MatcherBase<f64>>::internal_dtor_8dfd0,
         delete: |p0| unsafe {
-            MatcherBase::<unique_ptr_IdleTask, unique_ptr_IdleTask>::internal_dtor_869e1(p0);
+            <MatcherBase<f64>>::internal_dtor_8dfd0(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        DescribeTo:
-            MatcherBase::<unique_ptr_IdleTask, unique_ptr_IdleTask>::internal_DescribeTo_ostream_ptr_const_83221,
-        DescribeNegationTo:
-            MatcherBase::<unique_ptr_IdleTask, unique_ptr_IdleTask>::internal_DescribeNegationTo_ostream_ptr_const_e2c10,
+        DescribeTo: <MatcherBase<f64>>::internal_DescribeTo_ostream_ptr_const_e98bfb8c1ac2199f,
+        DescribeNegationTo: <MatcherBase<f64>>::internal_DescribeNegationTo_ostream_ptr_const_c2ee5,
         _of: std::marker::PhantomData,
     },
 },));
 
-pub static MatcherBase_unique_ptr_Task_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: MatcherBase_vtable::<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1> { destroy: MatcherBase::<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>::internal_dtor_bbd9b, delete: |p0| unsafe {
-        MatcherBase::<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>::internal_dtor_bbd9b(p0);
-        rt::operator_delete(p0 as *mut rt::c_void);
-    }, DescribeTo: MatcherBase::<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>::internal_DescribeTo_ostream_ptr_const_e020f, DescribeNegationTo: MatcherBase::<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>::internal_DescribeNegationTo_ostream_ptr_const_f5307, _of: std::marker::PhantomData } },
-));
+pub static MatcherBase_f32_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<f32>>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: MatcherBase_vtable::<f32, f32> {
+        destroy: <MatcherBase<f32>>::internal_dtor_5580e,
+        delete: |p0| unsafe {
+            <MatcherBase<f32>>::internal_dtor_5580e(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        DescribeTo: <MatcherBase<f32>>::internal_DescribeTo_ostream_ptr_const_8b0ff,
+        DescribeNegationTo: <MatcherBase<f32>>::internal_DescribeNegationTo_ostream_ptr_const_1657e,
+        _of: std::marker::PhantomData,
+    },
+},));
 
-pub static MatcherBase_u32_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<u32, u32>>,)> =
+pub static MatcherBase_i32_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<i32>>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: MatcherBase_vtable::<i32, i32> {
+        destroy: <MatcherBase<i32>>::internal_dtor_c1061,
+        delete: |p0| unsafe {
+            <MatcherBase<i32>>::internal_dtor_c1061(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        DescribeTo: <MatcherBase<i32>>::internal_DescribeTo_ostream_ptr_const_a6d1b,
+        DescribeNegationTo: <MatcherBase<i32>>::internal_DescribeNegationTo_ostream_ptr_const_709b3,
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static MatcherBase_isize_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<isize>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: MatcherBase_vtable::<u32, u32> {
-            destroy: MatcherBase::<u32, u32>::internal_dtor_2a259,
+        slots: MatcherBase_vtable::<isize, isize> {
+            destroy: <MatcherBase<isize>>::internal_dtor_11663,
             delete: |p0| unsafe {
-                MatcherBase::<u32, u32>::internal_dtor_2a259(p0);
+                <MatcherBase<isize>>::internal_dtor_11663(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            DescribeTo: MatcherBase::<u32, u32>::internal_DescribeTo_ostream_ptr_const_0badd,
-            DescribeNegationTo: MatcherBase::<u32, u32>::internal_DescribeNegationTo_ostream_ptr_const_65c30,
+            DescribeTo: <MatcherBase<isize>>::internal_DescribeTo_ostream_ptr_const_90c97,
+            DescribeNegationTo: <MatcherBase<isize>>::internal_DescribeNegationTo_ostream_ptr_const_5080e,
             _of: std::marker::PhantomData,
         },
     },));
 
-pub static MatcherBase_usize_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<usize, usize>>,)> =
+pub static MatcherBase_unique_ptr_IdleTask_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<unique_ptr_IdleTask>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: MatcherBase_vtable::<unique_ptr_IdleTask, unique_ptr_IdleTask> {
+            destroy: <MatcherBase<unique_ptr_IdleTask>>::internal_dtor_869e1,
+            delete: |p0| unsafe {
+                <MatcherBase<unique_ptr_IdleTask>>::internal_dtor_869e1(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            DescribeTo: <MatcherBase<unique_ptr_IdleTask>>::internal_DescribeTo_ostream_ptr_const_83221,
+            DescribeNegationTo: <MatcherBase<unique_ptr_IdleTask>>::internal_DescribeNegationTo_ostream_ptr_const_e2c10,
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+pub static MatcherBase_unique_ptr_Task_VTABLE: rt::Const<
+    (rt::VTable<MatcherBase_vtable<__Cr_unique_ptr_Task_abff1>>,),
+> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: MatcherBase_vtable::<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1> {
+        destroy: <MatcherBase<__Cr_unique_ptr_Task_abff1>>::internal_dtor_bbd9b,
+        delete: |p0| unsafe {
+            <MatcherBase<__Cr_unique_ptr_Task_abff1>>::internal_dtor_bbd9b(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        DescribeTo: <MatcherBase<__Cr_unique_ptr_Task_abff1>>::internal_DescribeTo_ostream_ptr_const_e020f,
+        DescribeNegationTo:
+            <MatcherBase<__Cr_unique_ptr_Task_abff1>>::internal_DescribeNegationTo_ostream_ptr_const_f5307,
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static MatcherBase_u32_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<u32>>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: MatcherBase_vtable::<u32, u32> {
+        destroy: <MatcherBase<u32>>::internal_dtor_2a259,
+        delete: |p0| unsafe {
+            <MatcherBase<u32>>::internal_dtor_2a259(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        DescribeTo: <MatcherBase<u32>>::internal_DescribeTo_ostream_ptr_const_0badd,
+        DescribeNegationTo: <MatcherBase<u32>>::internal_DescribeNegationTo_ostream_ptr_const_65c30,
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static MatcherBase_usize_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<usize>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
         slots: MatcherBase_vtable::<usize, usize> {
-            destroy: MatcherBase::<usize, usize>::internal_dtor_d87bc,
+            destroy: <MatcherBase<usize>>::internal_dtor_d87bc,
             delete: |p0| unsafe {
-                MatcherBase::<usize, usize>::internal_dtor_d87bc(p0);
+                <MatcherBase<usize>>::internal_dtor_d87bc(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            DescribeTo: MatcherBase::<usize, usize>::internal_DescribeTo_ostream_ptr_const_74edb,
-            DescribeNegationTo: MatcherBase::<usize, usize>::internal_DescribeNegationTo_ostream_ptr_const_9af45,
+            DescribeTo: <MatcherBase<usize>>::internal_DescribeTo_ostream_ptr_const_74edb,
+            DescribeNegationTo: <MatcherBase<usize>>::internal_DescribeNegationTo_ostream_ptr_const_9af45,
             _of: std::marker::PhantomData,
         },
     },));
 
-pub static MatcherBase_Isolate_ptr_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<*mut Isolate, *mut Isolate>>,)> =
+pub static MatcherBase_Isolate_ptr_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<*mut Isolate>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
         slots: MatcherBase_vtable::<*mut Isolate, *mut Isolate> {
-            destroy: MatcherBase::<*mut Isolate, *mut Isolate>::internal_dtor_f893f,
+            destroy: <MatcherBase<*mut Isolate>>::internal_dtor_f893f,
             delete: |p0| unsafe {
-                MatcherBase::<*mut Isolate, *mut Isolate>::internal_dtor_f893f(p0);
+                <MatcherBase<*mut Isolate>>::internal_dtor_f893f(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            DescribeTo: MatcherBase::<*mut Isolate, *mut Isolate>::internal_DescribeTo_ostream_ptr_const_fdbe1,
-            DescribeNegationTo:
-                MatcherBase::<*mut Isolate, *mut Isolate>::internal_DescribeNegationTo_ostream_ptr_const_5257a,
+            DescribeTo: <MatcherBase<*mut Isolate>>::internal_DescribeTo_ostream_ptr_const_fdbe1,
+            DescribeNegationTo: <MatcherBase<*mut Isolate>>::internal_DescribeNegationTo_ostream_ptr_const_5257a,
             _of: std::marker::PhantomData,
         },
     },));
 
-pub static MatcherBase_Local_Object_VTABLE: rt::Const<(rt::VTable<MatcherBase_Local_Object_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: MatcherBase_Local_Object_vtable {
-            destroy: MatcherBase_Local_Object::internal_dtor_2b280,
-            delete: |p0| unsafe {
-                MatcherBase_Local_Object::internal_dtor_2b280(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            DescribeTo: MatcherBase_Local_Object::internal_DescribeTo_ostream_ptr_const_3357f,
-            DescribeNegationTo: MatcherBase_Local_Object::internal_DescribeNegationTo_ostream_ptr_const_43067,
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-pub static MatcherBase_Local_SharedArrayBuffer_VTABLE: rt::Const<(
-    rt::VTable<MatcherBase_Local_SharedArrayBuffer_vtable>,
+pub static MatcherBase_Local_Object_VTABLE: rt::Const<(
+    rt::VTable<MatcherBase_vtable<Local<crate::include::v8_object::Object>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: MatcherBase_Local_SharedArrayBuffer_vtable {
-        destroy: MatcherBase_Local_SharedArrayBuffer::internal_dtor_98089,
+    slots: MatcherBase_vtable::<Local<crate::include::v8_object::Object>, Local<crate::include::v8_object::Object>> {
+        destroy: <MatcherBase<Local<crate::include::v8_object::Object>>>::internal_dtor_2b280,
         delete: |p0| unsafe {
-            MatcherBase_Local_SharedArrayBuffer::internal_dtor_98089(p0);
+            <MatcherBase<Local<crate::include::v8_object::Object>>>::internal_dtor_2b280(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        DescribeTo: MatcherBase_Local_SharedArrayBuffer::internal_DescribeTo_ostream_ptr_const_f21e0,
-        DescribeNegationTo: MatcherBase_Local_SharedArrayBuffer::internal_DescribeNegationTo_ostream_ptr_const_5e0ce,
+        DescribeTo:
+            <MatcherBase<Local<crate::include::v8_object::Object>>>::internal_DescribeTo_ostream_ptr_const_3357f,
+        DescribeNegationTo:
+            <MatcherBase<Local<crate::include::v8_object::Object>>>::internal_DescribeNegationTo_ostream_ptr_const_43067,
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static MatcherBase_Local_SharedArrayBuffer_VTABLE: rt::Const<(
+    rt::VTable<MatcherBase_vtable<Local<SharedArrayBuffer>>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: MatcherBase_vtable::<Local<SharedArrayBuffer>, Local<SharedArrayBuffer>> {
+        destroy: <MatcherBase<Local<SharedArrayBuffer>>>::internal_dtor_98089,
+        delete: |p0| unsafe {
+            <MatcherBase<Local<SharedArrayBuffer>>>::internal_dtor_98089(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        DescribeTo: <MatcherBase<Local<SharedArrayBuffer>>>::internal_DescribeTo_ostream_ptr_const_f21e0,
+        DescribeNegationTo:
+            <MatcherBase<Local<SharedArrayBuffer>>>::internal_DescribeNegationTo_ostream_ptr_const_5e0ce,
         _of: std::marker::PhantomData,
     },
 },));
@@ -3123,69 +3136,66 @@ pub static MatcherBase_FunctionRef_fn_VTABLE: rt::Const<(rt::VTable<MatcherBase_
         },
     },));
 
-pub static MatcherBase_ExternalReference_VTABLE: rt::Const<(
-    rt::VTable<MatcherBase_vtable<ExternalReference, ExternalReference>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: MatcherBase_vtable::<ExternalReference, ExternalReference> {
-        destroy: MatcherBase::<ExternalReference, ExternalReference>::internal_dtor_a7c24,
-        delete: |p0| unsafe {
-            MatcherBase::<ExternalReference, ExternalReference>::internal_dtor_a7c24(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        DescribeTo: MatcherBase::<ExternalReference, ExternalReference>::internal_DescribeTo_ostream_ptr_const_66107,
-        DescribeNegationTo:
-            MatcherBase::<ExternalReference, ExternalReference>::internal_DescribeNegationTo_ostream_ptr_const_47b5b,
-        _of: std::marker::PhantomData,
-    },
-},));
-
-pub static MatcherBase_Handle_HeapObject_VTABLE: rt::Const<(rt::VTable<MatcherBase_Handle_HeapObject_vtable>,)> =
+pub static MatcherBase_ExternalReference_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<ExternalReference>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: MatcherBase_Handle_HeapObject_vtable {
-            destroy: MatcherBase_Handle_HeapObject::internal_dtor_0c0a2,
+        slots: MatcherBase_vtable::<ExternalReference, ExternalReference> {
+            destroy: <MatcherBase<ExternalReference>>::internal_dtor_a7c24,
             delete: |p0| unsafe {
-                MatcherBase_Handle_HeapObject::internal_dtor_0c0a2(p0);
+                <MatcherBase<ExternalReference>>::internal_dtor_a7c24(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            DescribeTo: MatcherBase_Handle_HeapObject::internal_DescribeTo_ostream_ptr_const_145cd,
-            DescribeNegationTo: MatcherBase_Handle_HeapObject::internal_DescribeNegationTo_ostream_ptr_const_f590a,
+            DescribeTo: <MatcherBase<ExternalReference>>::internal_DescribeTo_ostream_ptr_const_66107,
+            DescribeNegationTo: <MatcherBase<ExternalReference>>::internal_DescribeNegationTo_ostream_ptr_const_47b5b,
             _of: std::marker::PhantomData,
         },
     },));
 
-pub static MatcherBase_MachineRepresentation_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<u8, u8>>,)> =
+pub static MatcherBase_Handle_HeapObject_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<Handle<HeapObject>>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: MatcherBase_vtable::<Handle<HeapObject>, Handle<HeapObject>> {
+            destroy: <MatcherBase<Handle<HeapObject>>>::internal_dtor_0c0a2,
+            delete: |p0| unsafe {
+                <MatcherBase<Handle<HeapObject>>>::internal_dtor_0c0a2(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            DescribeTo: <MatcherBase<Handle<HeapObject>>>::internal_DescribeTo_ostream_ptr_const_145cd,
+            DescribeNegationTo: <MatcherBase<Handle<HeapObject>>>::internal_DescribeNegationTo_ostream_ptr_const_f590a,
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+pub static MatcherBase_MachineRepresentation_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<u8>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
         slots: MatcherBase_vtable::<u8, u8> {
-            destroy: MatcherBase::<u8, u8>::internal_dtor_2f768,
+            destroy: <MatcherBase<u8>>::internal_dtor_2f768,
             delete: |p0| unsafe {
-                MatcherBase::<u8, u8>::internal_dtor_2f768(p0);
+                <MatcherBase<u8>>::internal_dtor_2f768(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            DescribeTo: MatcherBase::<u8, u8>::internal_DescribeTo_ostream_ptr_const_08f95,
-            DescribeNegationTo: MatcherBase::<u8, u8>::internal_DescribeNegationTo_ostream_ptr_const_3dae3,
+            DescribeTo: <MatcherBase<u8>>::internal_DescribeTo_ostream_ptr_const_08f95,
+            DescribeNegationTo: <MatcherBase<u8>>::internal_DescribeNegationTo_ostream_ptr_const_3dae3,
             _of: std::marker::PhantomData,
         },
     },));
 
-pub static MatcherBase_MachineType_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<MachineType, MachineType>>,)> =
+pub static MatcherBase_MachineType_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<MachineType>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
         slots: MatcherBase_vtable::<MachineType, MachineType> {
-            destroy: MatcherBase::<MachineType, MachineType>::internal_dtor_fee01,
+            destroy: <MatcherBase<MachineType>>::internal_dtor_fee01,
             delete: |p0| unsafe {
-                MatcherBase::<MachineType, MachineType>::internal_dtor_fee01(p0);
+                <MatcherBase<MachineType>>::internal_dtor_fee01(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            DescribeTo: MatcherBase::<MachineType, MachineType>::internal_DescribeTo_ostream_ptr_const_87c54,
-            DescribeNegationTo:
-                MatcherBase::<MachineType, MachineType>::internal_DescribeNegationTo_ostream_ptr_const_45f3f,
+            DescribeTo: <MatcherBase<MachineType>>::internal_DescribeTo_ostream_ptr_const_87c54,
+            DescribeNegationTo: <MatcherBase<MachineType>>::internal_DescribeNegationTo_ostream_ptr_const_45f3f,
             _of: std::marker::PhantomData,
         },
     },));
@@ -3208,90 +3218,82 @@ pub static MatcherBase_BasicBlock_ptr_ref_VTABLE: rt::Const<(
     },
 },));
 
-pub static MatcherBase_ContextAccess_VTABLE: rt::Const<
-    (rt::VTable<MatcherBase_vtable<ContextAccess, ContextAccess>>,),
-> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: MatcherBase_vtable::<ContextAccess, ContextAccess> {
-        destroy: MatcherBase::<ContextAccess, ContextAccess>::internal_dtor_caa37,
-        delete: |p0| unsafe {
-            MatcherBase::<ContextAccess, ContextAccess>::internal_dtor_caa37(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        DescribeTo: MatcherBase::<ContextAccess, ContextAccess>::internal_DescribeTo_ostream_ptr_const_2f6b9,
-        DescribeNegationTo:
-            MatcherBase::<ContextAccess, ContextAccess>::internal_DescribeNegationTo_ostream_ptr_const_c0f34,
-        _of: std::marker::PhantomData,
-    },
-},));
-
-pub static MatcherBase_ElementAccess_VTABLE: rt::Const<
-    (rt::VTable<MatcherBase_vtable<ElementAccess, ElementAccess>>,),
-> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: MatcherBase_vtable::<ElementAccess, ElementAccess> {
-        destroy: MatcherBase::<ElementAccess, ElementAccess>::internal_dtor_99c2d,
-        delete: |p0| unsafe {
-            MatcherBase::<ElementAccess, ElementAccess>::internal_dtor_99c2d(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        DescribeTo: MatcherBase::<ElementAccess, ElementAccess>::internal_DescribeTo_ostream_ptr_const_3a6d5,
-        DescribeNegationTo:
-            MatcherBase::<ElementAccess, ElementAccess>::internal_DescribeNegationTo_ostream_ptr_const_eaec4,
-        _of: std::marker::PhantomData,
-    },
-},));
-
-pub static MatcherBase_FieldAccess_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<FieldAccess, FieldAccess>>,)> =
+pub static MatcherBase_ContextAccess_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<ContextAccess>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: MatcherBase_vtable::<FieldAccess, FieldAccess> {
-            destroy: MatcherBase::<FieldAccess, FieldAccess>::internal_dtor_661a6,
+        slots: MatcherBase_vtable::<ContextAccess, ContextAccess> {
+            destroy: <MatcherBase<ContextAccess>>::internal_dtor_caa37,
             delete: |p0| unsafe {
-                MatcherBase::<FieldAccess, FieldAccess>::internal_dtor_661a6(p0);
+                <MatcherBase<ContextAccess>>::internal_dtor_caa37(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            DescribeTo: MatcherBase::<FieldAccess, FieldAccess>::internal_DescribeTo_ostream_ptr_const_50a98,
-            DescribeNegationTo:
-                MatcherBase::<FieldAccess, FieldAccess>::internal_DescribeNegationTo_ostream_ptr_const_b2e96,
+            DescribeTo: <MatcherBase<ContextAccess>>::internal_DescribeTo_ostream_ptr_const_2f6b9,
+            DescribeNegationTo: <MatcherBase<ContextAccess>>::internal_DescribeNegationTo_ostream_ptr_const_c0f34,
             _of: std::marker::PhantomData,
         },
     },));
 
-pub static MatcherBase_IfValueParameters_VTABLE: rt::Const<(
-    rt::VTable<MatcherBase_vtable<IfValueParameters, IfValueParameters>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: MatcherBase_vtable::<IfValueParameters, IfValueParameters> {
-        destroy: MatcherBase::<IfValueParameters, IfValueParameters>::internal_dtor_c03bf,
-        delete: |p0| unsafe {
-            MatcherBase::<IfValueParameters, IfValueParameters>::internal_dtor_c03bf(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+pub static MatcherBase_ElementAccess_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<ElementAccess>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: MatcherBase_vtable::<ElementAccess, ElementAccess> {
+            destroy: <MatcherBase<ElementAccess>>::internal_dtor_99c2d,
+            delete: |p0| unsafe {
+                <MatcherBase<ElementAccess>>::internal_dtor_99c2d(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            DescribeTo: <MatcherBase<ElementAccess>>::internal_DescribeTo_ostream_ptr_const_3a6d5,
+            DescribeNegationTo: <MatcherBase<ElementAccess>>::internal_DescribeNegationTo_ostream_ptr_const_eaec4,
+            _of: std::marker::PhantomData,
         },
-        DescribeTo: MatcherBase::<IfValueParameters, IfValueParameters>::internal_DescribeTo_ostream_ptr_const_478ca,
-        DescribeNegationTo:
-            MatcherBase::<IfValueParameters, IfValueParameters>::internal_DescribeNegationTo_ostream_ptr_const_b668e,
-        _of: std::marker::PhantomData,
-    },
-},));
+    },));
 
-pub static MatcherBase_Node_ptr_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<*mut Node, *mut Node>>,)> =
+pub static MatcherBase_FieldAccess_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<FieldAccess>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: MatcherBase_vtable::<FieldAccess, FieldAccess> {
+            destroy: <MatcherBase<FieldAccess>>::internal_dtor_661a6,
+            delete: |p0| unsafe {
+                <MatcherBase<FieldAccess>>::internal_dtor_661a6(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            DescribeTo: <MatcherBase<FieldAccess>>::internal_DescribeTo_ostream_ptr_const_50a98,
+            DescribeNegationTo: <MatcherBase<FieldAccess>>::internal_DescribeNegationTo_ostream_ptr_const_b2e96,
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+pub static MatcherBase_IfValueParameters_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<IfValueParameters>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: MatcherBase_vtable::<IfValueParameters, IfValueParameters> {
+            destroy: <MatcherBase<IfValueParameters>>::internal_dtor_c03bf,
+            delete: |p0| unsafe {
+                <MatcherBase<IfValueParameters>>::internal_dtor_c03bf(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            DescribeTo: <MatcherBase<IfValueParameters>>::internal_DescribeTo_ostream_ptr_const_478ca,
+            DescribeNegationTo: <MatcherBase<IfValueParameters>>::internal_DescribeNegationTo_ostream_ptr_const_b668e,
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+pub static MatcherBase_Node_ptr_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<*mut Node>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
         slots: MatcherBase_vtable::<*mut Node, *mut Node> {
-            destroy: MatcherBase::<*mut Node, *mut Node>::internal_dtor_636d0,
+            destroy: <MatcherBase<*mut Node>>::internal_dtor_636d0,
             delete: |p0| unsafe {
-                MatcherBase::<*mut Node, *mut Node>::internal_dtor_636d0(p0);
+                <MatcherBase<*mut Node>>::internal_dtor_636d0(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            DescribeTo: MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f,
-            DescribeNegationTo:
-                MatcherBase::<*mut Node, *mut Node>::internal_DescribeNegationTo_ostream_ptr_const_85b07,
+            DescribeTo: <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f,
+            DescribeNegationTo: <MatcherBase<*mut Node>>::internal_DescribeNegationTo_ostream_ptr_const_85b07,
             _of: std::marker::PhantomData,
         },
     },));
@@ -3313,77 +3315,83 @@ pub static MatcherBase_Node_ptr_ref_VTABLE: rt::Const<(rt::VTable<MatcherBase_vt
         },
     },));
 
-pub static MatcherBase_NumberOperationHint_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<u8, u8>>,)> =
+pub static MatcherBase_NumberOperationHint_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<u8>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
         slots: MatcherBase_vtable::<u8, u8> {
-            destroy: MatcherBase::<u8, u8>::internal_dtor_96564,
+            destroy: <MatcherBase<u8>>::internal_dtor_96564,
             delete: |p0| unsafe {
-                MatcherBase::<u8, u8>::internal_dtor_96564(p0);
+                <MatcherBase<u8>>::internal_dtor_96564(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            DescribeTo: MatcherBase::<u8, u8>::internal_DescribeTo_ostream_ptr_const_8d4b5,
-            DescribeNegationTo: MatcherBase::<u8, u8>::internal_DescribeNegationTo_ostream_ptr_const_b83c9,
+            DescribeTo: <MatcherBase<u8>>::internal_DescribeTo_ostream_ptr_const_8d4b5,
+            DescribeNegationTo: <MatcherBase<u8>>::internal_DescribeNegationTo_ostream_ptr_const_b83c9,
             _of: std::marker::PhantomData,
         },
     },));
 
-pub static MatcherBase_ObjectAccess_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<ObjectAccess, ObjectAccess>>,)> =
+pub static MatcherBase_ObjectAccess_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<ObjectAccess>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
         slots: MatcherBase_vtable::<ObjectAccess, ObjectAccess> {
-            destroy: MatcherBase::<ObjectAccess, ObjectAccess>::internal_dtor_57c92,
+            destroy: <MatcherBase<ObjectAccess>>::internal_dtor_57c92,
             delete: |p0| unsafe {
-                MatcherBase::<ObjectAccess, ObjectAccess>::internal_dtor_57c92(p0);
+                <MatcherBase<ObjectAccess>>::internal_dtor_57c92(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            DescribeTo: MatcherBase::<ObjectAccess, ObjectAccess>::internal_DescribeTo_ostream_ptr_const_5eb74,
-            DescribeNegationTo:
-                MatcherBase::<ObjectAccess, ObjectAccess>::internal_DescribeNegationTo_ostream_ptr_const_2213c,
+            DescribeTo: <MatcherBase<ObjectAccess>>::internal_DescribeTo_ostream_ptr_const_5eb74,
+            DescribeNegationTo: <MatcherBase<ObjectAccess>>::internal_DescribeNegationTo_ostream_ptr_const_2213c,
             _of: std::marker::PhantomData,
         },
     },));
 
-pub static MatcherBase_StackSlotRepresentation_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<StackSlotRepresentation, StackSlotRepresentation>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: MatcherBase_vtable::<StackSlotRepresentation, StackSlotRepresentation> { destroy: MatcherBase::<StackSlotRepresentation, StackSlotRepresentation>::internal_dtor_52fee, delete: |p0| unsafe {
-        MatcherBase::<StackSlotRepresentation, StackSlotRepresentation>::internal_dtor_52fee(p0);
-        rt::operator_delete(p0 as *mut rt::c_void);
-    }, DescribeTo: MatcherBase::<StackSlotRepresentation, StackSlotRepresentation>::internal_DescribeTo_ostream_ptr_const_4514c, DescribeNegationTo: MatcherBase::<StackSlotRepresentation, StackSlotRepresentation>::internal_DescribeNegationTo_ostream_ptr_const_848f1, _of: std::marker::PhantomData } },
-));
-
-pub static MatcherBase_StoreRepresentation_VTABLE: rt::Const<(
-    rt::VTable<MatcherBase_vtable<StoreRepresentation, StoreRepresentation>>,
+pub static MatcherBase_StackSlotRepresentation_VTABLE: rt::Const<(
+    rt::VTable<MatcherBase_vtable<StackSlotRepresentation>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: MatcherBase_vtable::<StoreRepresentation, StoreRepresentation> {
-        destroy: MatcherBase::<StoreRepresentation, StoreRepresentation>::internal_dtor_70304,
+    slots: MatcherBase_vtable::<StackSlotRepresentation, StackSlotRepresentation> {
+        destroy: <MatcherBase<StackSlotRepresentation>>::internal_dtor_52fee,
         delete: |p0| unsafe {
-            MatcherBase::<StoreRepresentation, StoreRepresentation>::internal_dtor_70304(p0);
+            <MatcherBase<StackSlotRepresentation>>::internal_dtor_52fee(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        DescribeTo:
-            MatcherBase::<StoreRepresentation, StoreRepresentation>::internal_DescribeTo_ostream_ptr_const_c0d37,
-        DescribeNegationTo:
-            MatcherBase::<StoreRepresentation, StoreRepresentation>::internal_DescribeNegationTo_ostream_ptr_const_0c42e,
+        DescribeTo: <MatcherBase<StackSlotRepresentation>>::internal_DescribeTo_ostream_ptr_const_4514c,
+        DescribeNegationTo: <MatcherBase<StackSlotRepresentation>>::internal_DescribeNegationTo_ostream_ptr_const_848f1,
         _of: std::marker::PhantomData,
     },
 },));
 
-pub static MatcherBase_Status_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<Status, Status>>,)> =
+pub static MatcherBase_StoreRepresentation_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<StoreRepresentation>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: MatcherBase_vtable::<StoreRepresentation, StoreRepresentation> {
+            destroy: <MatcherBase<StoreRepresentation>>::internal_dtor_70304,
+            delete: |p0| unsafe {
+                <MatcherBase<StoreRepresentation>>::internal_dtor_70304(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            DescribeTo: <MatcherBase<StoreRepresentation>>::internal_DescribeTo_ostream_ptr_const_c0d37,
+            DescribeNegationTo: <MatcherBase<StoreRepresentation>>::internal_DescribeNegationTo_ostream_ptr_const_0c42e,
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+pub static MatcherBase_Status_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<Status>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
         slots: MatcherBase_vtable::<Status, Status> {
-            destroy: MatcherBase::<Status, Status>::internal_dtor_fa72e,
+            destroy: <MatcherBase<Status>>::internal_dtor_fa72e,
             delete: |p0| unsafe {
-                MatcherBase::<Status, Status>::internal_dtor_fa72e(p0);
+                <MatcherBase<Status>>::internal_dtor_fa72e(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            DescribeTo: MatcherBase::<Status, Status>::internal_DescribeTo_ostream_ptr_const_2fc9f,
-            DescribeNegationTo: MatcherBase::<Status, Status>::internal_DescribeNegationTo_ostream_ptr_const_7403e,
+            DescribeTo: <MatcherBase<Status>>::internal_DescribeTo_ostream_ptr_const_2fc9f,
+            DescribeNegationTo: <MatcherBase<Status>>::internal_DescribeNegationTo_ostream_ptr_const_7403e,
             _of: std::marker::PhantomData,
         },
     },));
@@ -3815,8 +3823,8 @@ impl MatcherBase<*const i32, i32> {
         listener: *mut MatchResultListener,
     ) -> bool {
         let this_1 = MatcherBase_i32_ref_ValuePolicy_d6da::Get::<TryAbortResult>(m);
-        AnyOfMatcherImpl::<*const TryAbortResult, Matcher_TryAbortResult_ref>::MatchAndExplain_TryAbortResult_ref(
-            this_1 as *const AnyOfMatcherImpl<*const TryAbortResult, Matcher_TryAbortResult_ref>,
+        <AnyOfMatcherImpl<*const TryAbortResult>>::MatchAndExplain_TryAbortResult_ref(
+            this_1 as *const AnyOfMatcherImpl<*const TryAbortResult>,
             value,
             listener,
         )
@@ -3885,7 +3893,10 @@ impl MatcherBase<*const i32, i32> {
         } else {
             let this_2 =
                 MatcherBase_i32_ref_ValuePolicy_d6da::Get::<TryAbortResult>(m) as *const MatcherDescriberInterface;
-            AnyOfMatcherImpl::<*const TryAbortResult, Matcher_TryAbortResult_ref>::internal_DescribeTo_ostream_ptr_const_ff2fe(this_2 as *const AnyOfMatcherImpl<*const TryAbortResult, Matcher_TryAbortResult_ref>, os);
+            <AnyOfMatcherImpl<*const TryAbortResult>>::internal_DescribeTo_ostream_ptr_const_ff2fe(
+                this_2 as *const AnyOfMatcherImpl<*const TryAbortResult>,
+                os,
+            );
         }
     }
 
@@ -4639,11 +4650,11 @@ impl MatcherBase_span_i32_ref {
     }
 
     #[inline]
-    pub unsafe fn ctor_span_i32_ref(this: *mut Self, mut impl_: *const MatcherInterface_span_i32_ref) {
+    pub unsafe fn ctor_span_i32_ref(this: *mut Self, mut impl_: *const MatcherInterface<*const __Cr_span_af3c9<i32>>) {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = &raw const MatcherBase_span_i32_ref_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_span_i32_ref_VTable>();
-        (*this).buffer_ = rt::zeroed!(MatcherBase_span_i32_ref_Buffer);
+        (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*const __Cr_span_af3c9<i32>>);
         Self::Init_e544(this, &raw mut impl_);
     }
 
@@ -4657,12 +4668,12 @@ impl MatcherBase_span_i32_ref {
     #[inline]
     pub unsafe fn MatchAndExplainImpl_7081(
         m: *const Self,
-        value: *const __Cr_span_af3c9<i32, *mut i32>,
+        value: *const __Cr_span_af3c9<i32>,
         listener: *mut MatchResultListener,
     ) -> bool {
-        let this_1 = MatcherBase_span_i32_ref_ValuePolicy_0a41::Get::<__Cr_span_af3c9<i32, *mut i32>>(m);
-        ElementsAreMatcherImpl_span_i32_ref::MatchAndExplain_span_i32_ref(
-            this_1 as *const ElementsAreMatcherImpl_span_i32_ref,
+        let this_1 = MatcherBase_span_i32_ref_ValuePolicy_0a41::Get::<__Cr_span_af3c9<i32>>(m);
+        <ElementsAreMatcherImpl<*const __Cr_span_af3c9<i32>>>::MatchAndExplain_span_i32_ref(
+            this_1 as *const ElementsAreMatcherImpl<*const __Cr_span_af3c9<i32>>,
             value,
             listener,
         )
@@ -4671,14 +4682,14 @@ impl MatcherBase_span_i32_ref {
     #[inline]
     pub unsafe fn DescribeImpl_e777(m: *const Self, os: *mut ostream, negation: bool) {
         if negation {
-            let this_1 = MatcherBase_span_i32_ref_ValuePolicy_0a41::Get::<__Cr_span_af3c9<i32, *mut i32>>(m)
+            let this_1 = MatcherBase_span_i32_ref_ValuePolicy_0a41::Get::<__Cr_span_af3c9<i32>>(m)
                 as *const MatcherDescriberInterface;
             ((**(this_1 as *const *const MatcherDescriberInterface_vtable)).DescribeNegationTo)(this_1, os);
         } else {
-            let this_2 = MatcherBase_span_i32_ref_ValuePolicy_0a41::Get::<__Cr_span_af3c9<i32, *mut i32>>(m)
+            let this_2 = MatcherBase_span_i32_ref_ValuePolicy_0a41::Get::<__Cr_span_af3c9<i32>>(m)
                 as *const MatcherDescriberInterface;
-            ElementsAreMatcherImpl_span_i32_ref::internal_DescribeTo_ostream_ptr_const_78503(
-                this_2 as *const ElementsAreMatcherImpl_span_i32_ref,
+            <ElementsAreMatcherImpl<*const __Cr_span_af3c9<i32>>>::internal_DescribeTo_ostream_ptr_const_78503(
+                this_2 as *const ElementsAreMatcherImpl<*const __Cr_span_af3c9<i32>>,
                 os,
             );
         }
@@ -4692,10 +4703,8 @@ impl MatcherBase_span_i32_ref {
         // from the impl, but some users really want to get their impl back when
         // they call GetDescriber().
         // We use std::get on a tuple as a workaround of not having `if constexpr`.
-        *get_1_70bc(&mut make_tuple_fc61(
-            m,
-            MatcherBase_span_i32_ref_ValuePolicy_0a41::Get::<__Cr_span_af3c9<i32, *mut i32>>(m),
-        )) as *const MatcherDescriberInterface
+        *get_1_70bc(&mut make_tuple_fc61(m, MatcherBase_span_i32_ref_ValuePolicy_0a41::Get::<__Cr_span_af3c9<i32>>(m)))
+            as *const MatcherDescriberInterface
     }
 
     #[inline]
@@ -4704,9 +4713,9 @@ impl MatcherBase_span_i32_ref {
     }
 
     #[inline]
-    pub unsafe fn Init_e544(this: *mut Self, m: *mut *const MatcherInterface_span_i32_ref) {
+    pub unsafe fn Init_e544(this: *mut Self, m: *mut *const MatcherInterface<*const __Cr_span_af3c9<i32>>) {
         (*this).vtable_ = Self::GetVTable_64c9(this);
-        MatcherBase_span_i32_ref_ValuePolicy_0a41::Init::<__Cr_span_af3c9<i32, *mut i32>>(this, *m);
+        MatcherBase_span_i32_ref_ValuePolicy_0a41::Init::<__Cr_span_af3c9<i32>>(this, *m);
     }
 }
 
@@ -6755,8 +6764,8 @@ impl MatcherBase<*const vector_i32, vector_i32> {
         listener: *mut MatchResultListener,
     ) -> bool {
         let this_1 = MatcherBase_vector_i32_ref_ValuePolicy_5312::Get::<vector_i32>(m);
-        ElementsAreMatcherImpl::<*const vector_i32, Matcher_i32_ref>::MatchAndExplain_vector_i32_ref(
-            this_1 as *const ElementsAreMatcherImpl<*const vector_i32, Matcher_i32_ref>,
+        <ElementsAreMatcherImpl<*const vector_i32>>::MatchAndExplain_vector_i32_ref(
+            this_1 as *const ElementsAreMatcherImpl<*const vector_i32>,
             value,
             listener,
         )
@@ -6771,8 +6780,8 @@ impl MatcherBase<*const vector_i32, vector_i32> {
         } else {
             let this_2 =
                 MatcherBase_vector_i32_ref_ValuePolicy_5312::Get::<vector_i32>(m) as *const MatcherDescriberInterface;
-            ElementsAreMatcherImpl::<*const vector_i32, Matcher_i32_ref>::internal_DescribeTo_ostream_ptr_const_df626(
-                this_2 as *const ElementsAreMatcherImpl<*const vector_i32, Matcher_i32_ref>,
+            <ElementsAreMatcherImpl<*const vector_i32>>::internal_DescribeTo_ostream_ptr_const_df626(
+                this_2 as *const ElementsAreMatcherImpl<*const vector_i32>,
                 os,
             );
         }
@@ -8139,8 +8148,8 @@ impl MatcherBase_Vector_const_i32_ref {
         listener: *mut MatchResultListener,
     ) -> bool {
         let this_1 = MatcherBase_Vector_const_i32_ref_ValuePolicy_0de7::Get::<base_Vector_d161b<i32>>(m);
-        ElementsAreMatcherImpl_Vector_const_i32_ref::MatchAndExplain_Vector_const_i32_ref(
-            this_1 as *const ElementsAreMatcherImpl_Vector_const_i32_ref,
+        <ElementsAreMatcherImpl<*const base_Vector_d161b<i32>>>::MatchAndExplain_Vector_const_i32_ref(
+            this_1 as *const ElementsAreMatcherImpl<*const base_Vector_d161b<i32>>,
             value,
             listener,
         )
@@ -8155,8 +8164,8 @@ impl MatcherBase_Vector_const_i32_ref {
         } else {
             let this_2 = MatcherBase_Vector_const_i32_ref_ValuePolicy_0de7::Get::<base_Vector_d161b<i32>>(m)
                 as *const MatcherDescriberInterface;
-            ElementsAreMatcherImpl_Vector_const_i32_ref::internal_DescribeTo_ostream_ptr_const_bfff0(
-                this_2 as *const ElementsAreMatcherImpl_Vector_const_i32_ref,
+            <ElementsAreMatcherImpl<*const base_Vector_d161b<i32>>>::internal_DescribeTo_ostream_ptr_const_bfff0(
+                this_2 as *const ElementsAreMatcherImpl<*const base_Vector_d161b<i32>>,
                 os,
             );
         }
@@ -8255,8 +8264,8 @@ impl MatcherBase_Vector_i32_ref {
         listener: *mut MatchResultListener,
     ) -> bool {
         let this_1 = MatcherBase_Vector_i32_ref_ValuePolicy_35c7::Get::<base_Vector_02473<i32>>(m);
-        ElementsAreMatcherImpl_Vector_i32_ref::MatchAndExplain_Vector_i32_ref(
-            this_1 as *const ElementsAreMatcherImpl_Vector_i32_ref,
+        <ElementsAreMatcherImpl<*const base_Vector_02473<i32>>>::MatchAndExplain_Vector_i32_ref(
+            this_1 as *const ElementsAreMatcherImpl<*const base_Vector_02473<i32>>,
             value,
             listener,
         )
@@ -8271,8 +8280,8 @@ impl MatcherBase_Vector_i32_ref {
         } else {
             let this_2 = MatcherBase_Vector_i32_ref_ValuePolicy_35c7::Get::<base_Vector_02473<i32>>(m)
                 as *const MatcherDescriberInterface;
-            ElementsAreMatcherImpl_Vector_i32_ref::internal_DescribeTo_ostream_ptr_const_aa17c(
-                this_2 as *const ElementsAreMatcherImpl_Vector_i32_ref,
+            <ElementsAreMatcherImpl<*const base_Vector_02473<i32>>>::internal_DescribeTo_ostream_ptr_const_aa17c(
+                this_2 as *const ElementsAreMatcherImpl<*const base_Vector_02473<i32>>,
                 os,
             );
         }
@@ -9426,7 +9435,7 @@ impl MatcherBase<*const BasicBlock, BasicBlock> {
     }
 }
 
-impl MatcherBase<*const CallDescriptor, *const CallDescriptor> {
+impl MatcherBase<*const CallDescriptor> {
     #[inline]
     pub unsafe fn internal_DescribeTo_ostream_ptr_const_a1041(this: *const Self, os: *mut ostream) {
         if !IsTrue(!(*this).vtable_.is_null()) {
@@ -9474,7 +9483,7 @@ impl MatcherBase<*const CallDescriptor, *const CallDescriptor> {
     ) {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = &raw const MatcherBase_const_CallDescriptor_ptr_VTABLE.0.0.slots as *const rt::Table;
-        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*const CallDescriptor, *const CallDescriptor>>();
+        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*const CallDescriptor>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*const CallDescriptor>);
         // NOLINT
         Self::internal_Init_AnythingMatcher_ref_AnythingMatcher_ref_439_d17e9(this, m);
@@ -9551,7 +9560,7 @@ impl MatcherBase<*const CallDescriptor, *const CallDescriptor> {
     #[inline]
     pub unsafe fn internal_GetVTable_ValuePolicy_AnythingMatcher_1_367_2016e(
         this: *mut Self,
-    ) -> *const MatcherBase_VTable<*const CallDescriptor, *const CallDescriptor> {
+    ) -> *const MatcherBase_VTable<*const CallDescriptor> {
         MatcherBase_const_CallDescriptor_ptr_GetVTable_ValuePolicy_AnythingMatcher_1_kVTable.p()
     }
 
@@ -9782,7 +9791,7 @@ impl MatcherBase<*const Node_Uses, Node_Uses> {
     }
 }
 
-impl MatcherBase<*const BitMask_u32_16, BitMask_u32_16> {
+impl MatcherBase_BitMask_u32_16_ref {
     #[inline]
     pub unsafe fn internal_DescribeTo_ostream_ptr_const_fd60a(this: *const Self, os: *mut ostream) {
         if !IsTrue(!(*this).vtable_.is_null()) {
@@ -9824,11 +9833,11 @@ impl MatcherBase<*const BitMask_u32_16, BitMask_u32_16> {
     }
 
     #[inline]
-    pub unsafe fn ctor_BitMask_u32_16_ref(this: *mut Self, mut impl_: *const MatcherInterface<*const BitMask_u32_16>) {
+    pub unsafe fn ctor_BitMask_u32_16_ref(this: *mut Self, mut impl_: *const MatcherInterface_BitMask_u32_16_ref) {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = &raw const MatcherBase_BitMask_u32_16_ref_VTABLE.0.0.slots as *const rt::Table;
-        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*const BitMask_u32_16, BitMask_u32_16>>();
-        (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*const BitMask_u32_16>);
+        (*this).vtable_ = std::ptr::null::<MatcherBase_BitMask_u32_16_ref_VTable>();
+        (*this).buffer_ = rt::zeroed!(MatcherBase_BitMask_u32_16_ref_Buffer);
         Self::Init_8f53(this, &raw mut impl_);
     }
 
@@ -9842,12 +9851,12 @@ impl MatcherBase<*const BitMask_u32_16, BitMask_u32_16> {
     #[inline]
     pub unsafe fn MatchAndExplainImpl_a1ae(
         m: *const Self,
-        value: *const BitMask_u32_16,
+        value: *const BitMask<u32, 16>,
         listener: *mut MatchResultListener,
     ) -> bool {
-        let this_1 = MatcherBase_BitMask_u32_16_ref_ValuePolicy_b5b5::Get::<BitMask_u32_16>(m);
-        ElementsAreMatcherImpl::<*const BitMask_u32_16, Matcher_i32_ref>::MatchAndExplain_BitMask_u32_16_ref(
-            this_1 as *const ElementsAreMatcherImpl<*const BitMask_u32_16, Matcher_i32_ref>,
+        let this_1 = MatcherBase_BitMask_u32_16_ref_ValuePolicy_b5b5::Get::<BitMask<u32, 16>>(m);
+        ElementsAreMatcherImpl_BitMask_u32_16_ref::MatchAndExplain_BitMask_u32_16_ref(
+            this_1 as *const ElementsAreMatcherImpl_BitMask_u32_16_ref,
             value,
             listener,
         )
@@ -9856,13 +9865,16 @@ impl MatcherBase<*const BitMask_u32_16, BitMask_u32_16> {
     #[inline]
     pub unsafe fn DescribeImpl_4fed(m: *const Self, os: *mut ostream, negation: bool) {
         if negation {
-            let this_1 = MatcherBase_BitMask_u32_16_ref_ValuePolicy_b5b5::Get::<BitMask_u32_16>(m)
+            let this_1 = MatcherBase_BitMask_u32_16_ref_ValuePolicy_b5b5::Get::<BitMask<u32, 16>>(m)
                 as *const MatcherDescriberInterface;
             ((**(this_1 as *const *const MatcherDescriberInterface_vtable)).DescribeNegationTo)(this_1, os);
         } else {
-            let this_2 = MatcherBase_BitMask_u32_16_ref_ValuePolicy_b5b5::Get::<BitMask_u32_16>(m)
+            let this_2 = MatcherBase_BitMask_u32_16_ref_ValuePolicy_b5b5::Get::<BitMask<u32, 16>>(m)
                 as *const MatcherDescriberInterface;
-            ElementsAreMatcherImpl::<*const BitMask_u32_16, Matcher_i32_ref>::internal_DescribeTo_ostream_ptr_const_8b958(this_2 as *const ElementsAreMatcherImpl<*const BitMask_u32_16, Matcher_i32_ref>, os);
+            ElementsAreMatcherImpl_BitMask_u32_16_ref::internal_DescribeTo_ostream_ptr_const_8b958(
+                this_2 as *const ElementsAreMatcherImpl_BitMask_u32_16_ref,
+                os,
+            );
         }
     }
 
@@ -9874,19 +9886,21 @@ impl MatcherBase<*const BitMask_u32_16, BitMask_u32_16> {
         // from the impl, but some users really want to get their impl back when
         // they call GetDescriber().
         // We use std::get on a tuple as a workaround of not having `if constexpr`.
-        *get_1_fcdb(&mut make_tuple_bfeb(m, MatcherBase_BitMask_u32_16_ref_ValuePolicy_b5b5::Get::<BitMask_u32_16>(m)))
-            as *const MatcherDescriberInterface
+        *get_1_fcdb(&mut make_tuple_bfeb(
+            m,
+            MatcherBase_BitMask_u32_16_ref_ValuePolicy_b5b5::Get::<BitMask<u32, 16>>(m),
+        )) as *const MatcherDescriberInterface
     }
 
     #[inline]
-    pub unsafe fn GetVTable_1108(this: *mut Self) -> *const MatcherBase_VTable<*const BitMask_u32_16, BitMask_u32_16> {
+    pub unsafe fn GetVTable_1108(this: *mut Self) -> *const MatcherBase_BitMask_u32_16_ref_VTable {
         MatcherBase_BitMask_u32_16_ref_GetVTable_1108_kVTable.p()
     }
 
     #[inline]
-    pub unsafe fn Init_8f53(this: *mut Self, m: *mut *const MatcherInterface<*const BitMask_u32_16>) {
+    pub unsafe fn Init_8f53(this: *mut Self, m: *mut *const MatcherInterface_BitMask_u32_16_ref) {
         (*this).vtable_ = Self::GetVTable_1108(this);
-        MatcherBase_BitMask_u32_16_ref_ValuePolicy_b5b5::Init::<BitMask_u32_16>(this, *m);
+        MatcherBase_BitMask_u32_16_ref_ValuePolicy_b5b5::Init::<BitMask<u32, 16>>(this, *m);
     }
 }
 
@@ -9957,8 +9971,8 @@ impl MatcherBase<*const BitMask_usize_8_3, BitMask_usize_8_3> {
         listener: *mut MatchResultListener,
     ) -> bool {
         let this_1 = MatcherBase_BitMask_usize_8_3_ref_ValuePolicy_170d::Get::<BitMask_usize_8_3>(m);
-        ElementsAreMatcherImpl::<*const BitMask_usize_8_3, Matcher_i32_ref>::MatchAndExplain_BitMask_usize_8_3_ref(
-            this_1 as *const ElementsAreMatcherImpl<*const BitMask_usize_8_3, Matcher_i32_ref>,
+        <ElementsAreMatcherImpl<*const BitMask_usize_8_3>>::MatchAndExplain_BitMask_usize_8_3_ref(
+            this_1 as *const ElementsAreMatcherImpl<*const BitMask_usize_8_3>,
             value,
             listener,
         )
@@ -9973,7 +9987,10 @@ impl MatcherBase<*const BitMask_usize_8_3, BitMask_usize_8_3> {
         } else {
             let this_2 = MatcherBase_BitMask_usize_8_3_ref_ValuePolicy_170d::Get::<BitMask_usize_8_3>(m)
                 as *const MatcherDescriberInterface;
-            ElementsAreMatcherImpl::<*const BitMask_usize_8_3, Matcher_i32_ref>::internal_DescribeTo_ostream_ptr_const_564af(this_2 as *const ElementsAreMatcherImpl<*const BitMask_usize_8_3, Matcher_i32_ref>, os);
+            <ElementsAreMatcherImpl<*const BitMask_usize_8_3>>::internal_DescribeTo_ostream_ptr_const_564af(
+                this_2 as *const ElementsAreMatcherImpl<*const BitMask_usize_8_3>,
+                os,
+            );
         }
     }
 
@@ -10114,7 +10131,7 @@ impl MatcherBase<*const Status, Status> {
     }
 }
 
-impl MatcherBase<i32, i32> {
+impl MatcherBase<i32> {
     #[inline]
     pub unsafe fn internal_DescribeTo_ostream_ptr_const_c46a2(this: *const Self, os: *mut ostream) {
         if !IsTrue(!(*this).vtable_.is_null()) {
@@ -10199,7 +10216,7 @@ impl MatcherBase<i32, i32> {
     pub unsafe fn internal_new_c1614() -> Self {
         let mut this = Self {
             base: MatcherDescriberInterface::new(),
-            vtable_: std::ptr::null::<MatcherBase_VTable<i32, i32>>(),
+            vtable_: std::ptr::null::<MatcherBase_VTable<i32>>(),
             buffer_: rt::zeroed!(MatcherBase_Buffer<i32>),
             _of: std::marker::PhantomData,
         };
@@ -10214,7 +10231,7 @@ impl MatcherBase<i32, i32> {
     ) {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = &raw const MatcherBase_i32_VTABLE.0.0.slots as *const rt::Table;
-        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<i32, i32>>();
+        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<i32>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<i32>);
         // NOLINT
         Self::internal_Init_EqMatcher_i32_EqMatcher_i32_ref_439_170fc(this, m);
@@ -10302,7 +10319,7 @@ impl MatcherBase<i32, i32> {
     #[inline]
     pub unsafe fn internal_GetVTable_ValuePolicy_EqMatcher_i32_1_367_2768b(
         this: *mut Self,
-    ) -> *const MatcherBase_VTable<i32, i32> {
+    ) -> *const MatcherBase_VTable<i32> {
         MatcherBase_i32_GetVTable_ValuePolicy_EqMatcher_i32_1_kVTable.p()
     }
 
@@ -10313,7 +10330,7 @@ impl MatcherBase<i32, i32> {
     }
 }
 
-impl MatcherBase<GCConfig, GCConfig> {
+impl MatcherBase<GCConfig> {
     #[inline]
     pub unsafe fn internal_DescribeTo_ostream_ptr_const_8c4ed(this: *const Self, os: *mut ostream) {
         if !IsTrue(!(*this).vtable_.is_null()) {
@@ -10358,7 +10375,7 @@ impl MatcherBase<GCConfig, GCConfig> {
     pub unsafe fn ctor_GCConfig_ref(this: *mut Self, mut impl_: *const MatcherInterface<*const GCConfig>) {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = &raw const MatcherBase_GCConfig_VTABLE.0.0.slots as *const rt::Table;
-        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<GCConfig, GCConfig>>();
+        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<GCConfig>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<GCConfig>);
         Self::Init_32c7(this, &raw mut impl_);
     }
@@ -10370,7 +10387,7 @@ impl MatcherBase<GCConfig, GCConfig> {
     ) {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = &raw const MatcherBase_GCConfig_VTABLE.0.0.slots as *const rt::Table;
-        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<GCConfig, GCConfig>>();
+        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<GCConfig>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<GCConfig>);
         // NOLINT
         Self::internal_Init_AnythingMatcher_ref_AnythingMatcher_ref_439_f3396(this, m);
@@ -10400,7 +10417,7 @@ impl MatcherBase<GCConfig, GCConfig> {
             _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const MatcherBase_GCConfig_VTABLE.0.0.slots as *const rt::Table;
-        (*other).vtable_ = std::ptr::null::<MatcherBase_VTable<GCConfig, GCConfig>>();
+        (*other).vtable_ = std::ptr::null::<MatcherBase_VTable<GCConfig>>();
         this
     }
 
@@ -10485,14 +10502,14 @@ impl MatcherBase<GCConfig, GCConfig> {
     }
 
     #[inline]
-    pub unsafe fn GetVTable_7fd3(this: *mut Self) -> *const MatcherBase_VTable<GCConfig, GCConfig> {
+    pub unsafe fn GetVTable_7fd3(this: *mut Self) -> *const MatcherBase_VTable<GCConfig> {
         MatcherBase_GCConfig_GetVTable_7fd3_kVTable.p()
     }
 
     #[inline]
     pub unsafe fn internal_GetVTable_ValuePolicy_AnythingMatcher_1_367_3ea48(
         this: *mut Self,
-    ) -> *const MatcherBase_VTable<GCConfig, GCConfig> {
+    ) -> *const MatcherBase_VTable<GCConfig> {
         MatcherBase_GCConfig_GetVTable_ValuePolicy_AnythingMatcher_1_kVTable.p()
     }
 
@@ -10512,7 +10529,7 @@ impl MatcherBase<GCConfig, GCConfig> {
     }
 }
 
-impl MatcherBase<f64, f64> {
+impl MatcherBase<f64> {
     #[inline]
     pub unsafe fn internal_DescribeTo_ostream_ptr_const_e98bfb8c1ac2199f(this: *const Self, os: *mut ostream) {
         if !IsTrue(!(*this).vtable_.is_null()) {
@@ -10557,7 +10574,7 @@ impl MatcherBase<f64, f64> {
     pub unsafe fn internal_new_1b263() -> Self {
         let mut this = Self {
             base: MatcherDescriberInterface::new(),
-            vtable_: std::ptr::null::<MatcherBase_VTable<f64, f64>>(),
+            vtable_: std::ptr::null::<MatcherBase_VTable<f64>>(),
             buffer_: rt::zeroed!(MatcherBase_Buffer<f64>),
             _of: std::marker::PhantomData,
         };
@@ -10572,7 +10589,7 @@ impl MatcherBase<f64, f64> {
     ) {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = &raw const MatcherBase_f64_VTABLE.0.0.slots as *const rt::Table;
-        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<f64, f64>>();
+        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<f64>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<f64>);
         Self::internal_Init_MatcherInterface_f64_ref_ptr_ref_MatcherInterface_f64_ref_ptr_ref_439_cc96c(
             this,
@@ -10584,7 +10601,7 @@ impl MatcherBase<f64, f64> {
     pub unsafe fn ctor_f64(this: *mut Self, mut impl_: *const MatcherInterface<f64>) {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = &raw const MatcherBase_f64_VTABLE.0.0.slots as *const rt::Table;
-        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<f64, f64>>();
+        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<f64>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<f64>);
         Self::Init_MatcherInterface_f64_ptr_ref(this, &raw mut impl_);
     }
@@ -10596,7 +10613,7 @@ impl MatcherBase<f64, f64> {
     ) {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = &raw const MatcherBase_f64_VTABLE.0.0.slots as *const rt::Table;
-        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<f64, f64>>();
+        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<f64>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<f64>);
         // NOLINT
         Self::internal_Init_EqMatcher_f64_EqMatcher_f64_ref_439_714ce(this, m);
@@ -10626,7 +10643,7 @@ impl MatcherBase<f64, f64> {
             _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const MatcherBase_f64_VTABLE.0.0.slots as *const rt::Table;
-        (*other).vtable_ = std::ptr::null::<MatcherBase_VTable<f64, f64>>();
+        (*other).vtable_ = std::ptr::null::<MatcherBase_VTable<f64>>();
         this
     }
 
@@ -10750,19 +10767,19 @@ impl MatcherBase<f64, f64> {
     }
 
     #[inline]
-    pub unsafe fn GetVTable_eae6(this: *mut Self) -> *const MatcherBase_VTable<f64, f64> {
+    pub unsafe fn GetVTable_eae6(this: *mut Self) -> *const MatcherBase_VTable<f64> {
         MatcherBase_f64_GetVTable_eae6_kVTable.p()
     }
 
     #[inline]
-    pub unsafe fn GetVTable_7894(this: *mut Self) -> *const MatcherBase_VTable<f64, f64> {
+    pub unsafe fn GetVTable_7894(this: *mut Self) -> *const MatcherBase_VTable<f64> {
         MatcherBase_f64_GetVTable_7894_kVTable.p()
     }
 
     #[inline]
     pub unsafe fn internal_GetVTable_ValuePolicy_EqMatcher_f64_1_367_eb9e1(
         this: *mut Self,
-    ) -> *const MatcherBase_VTable<f64, f64> {
+    ) -> *const MatcherBase_VTable<f64> {
         MatcherBase_f64_GetVTable_ValuePolicy_EqMatcher_f64_1_kVTable.p()
     }
 
@@ -10788,7 +10805,7 @@ impl MatcherBase<f64, f64> {
     }
 }
 
-impl MatcherBase<f32, f32> {
+impl MatcherBase<f32> {
     #[inline]
     pub unsafe fn internal_DescribeTo_ostream_ptr_const_8b0ff(this: *const Self, os: *mut ostream) {
         if !IsTrue(!(*this).vtable_.is_null()) {
@@ -10833,7 +10850,7 @@ impl MatcherBase<f32, f32> {
     pub unsafe fn internal_new_9a6a0() -> Self {
         let mut this = Self {
             base: MatcherDescriberInterface::new(),
-            vtable_: std::ptr::null::<MatcherBase_VTable<f32, f32>>(),
+            vtable_: std::ptr::null::<MatcherBase_VTable<f32>>(),
             buffer_: rt::zeroed!(MatcherBase_Buffer<f32>),
             _of: std::marker::PhantomData,
         };
@@ -10845,7 +10862,7 @@ impl MatcherBase<f32, f32> {
     pub unsafe fn ctor_f32_ref(this: *mut Self, mut impl_: *const MatcherInterface<*const f32>) {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = &raw const MatcherBase_f32_VTABLE.0.0.slots as *const rt::Table;
-        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<f32, f32>>();
+        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<f32>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<f32>);
         Self::Init_MatcherInterface_f32_ref_ptr_ref(this, &raw mut impl_);
     }
@@ -10854,7 +10871,7 @@ impl MatcherBase<f32, f32> {
     pub unsafe fn ctor_EqMatcher_f32_void(this: *mut Self, m: *mut EqMatcher<f32>) {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = &raw const MatcherBase_f32_VTABLE.0.0.slots as *const rt::Table;
-        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<f32, f32>>();
+        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<f32>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<f32>);
         // NOLINT
         Self::Init_EqMatcher_f32(this, m);
@@ -10971,12 +10988,12 @@ impl MatcherBase<f32, f32> {
     }
 
     #[inline]
-    pub unsafe fn GetVTable_2ab8(this: *mut Self) -> *const MatcherBase_VTable<f32, f32> {
+    pub unsafe fn GetVTable_2ab8(this: *mut Self) -> *const MatcherBase_VTable<f32> {
         MatcherBase_f32_GetVTable_2ab8_kVTable.p()
     }
 
     #[inline]
-    pub unsafe fn GetVTable_ValuePolicy_EqMatcher_f32_1(this: *mut Self) -> *const MatcherBase_VTable<f32, f32> {
+    pub unsafe fn GetVTable_ValuePolicy_EqMatcher_f32_1(this: *mut Self) -> *const MatcherBase_VTable<f32> {
         MatcherBase_f32_GetVTable_ValuePolicy_EqMatcher_f32_1_kVTable.p()
     }
 
@@ -10993,7 +11010,7 @@ impl MatcherBase<f32, f32> {
     }
 }
 
-impl MatcherBase<isize, isize> {
+impl MatcherBase<isize> {
     #[inline]
     pub unsafe fn internal_DescribeTo_ostream_ptr_const_90c97(this: *const Self, os: *mut ostream) {
         if !IsTrue(!(*this).vtable_.is_null()) {
@@ -11038,7 +11055,7 @@ impl MatcherBase<isize, isize> {
     pub unsafe fn internal_new_e9766() -> Self {
         let mut this = Self {
             base: MatcherDescriberInterface::new(),
-            vtable_: std::ptr::null::<MatcherBase_VTable<isize, isize>>(),
+            vtable_: std::ptr::null::<MatcherBase_VTable<isize>>(),
             buffer_: rt::zeroed!(MatcherBase_Buffer<isize>),
             _of: std::marker::PhantomData,
         };
@@ -11050,7 +11067,7 @@ impl MatcherBase<isize, isize> {
     pub unsafe fn ctor_EqMatcher_isize_void(this: *mut Self, m: *mut EqMatcher<isize>) {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = &raw const MatcherBase_isize_VTABLE.0.0.slots as *const rt::Table;
-        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<isize, isize>>();
+        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<isize>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<isize>);
         // NOLINT
         Self::Init_EqMatcher_isize(this, m);
@@ -11127,7 +11144,7 @@ impl MatcherBase<isize, isize> {
     }
 
     #[inline]
-    pub unsafe fn GetVTable_ValuePolicy_EqMatcher_isize_1(this: *mut Self) -> *const MatcherBase_VTable<isize, isize> {
+    pub unsafe fn GetVTable_ValuePolicy_EqMatcher_isize_1(this: *mut Self) -> *const MatcherBase_VTable<isize> {
         MatcherBase_isize_GetVTable_ValuePolicy_EqMatcher_isize_1_kVTable.p()
     }
 
@@ -11138,7 +11155,7 @@ impl MatcherBase<isize, isize> {
     }
 }
 
-impl MatcherBase<unique_ptr_IdleTask, unique_ptr_IdleTask> {
+impl MatcherBase<unique_ptr_IdleTask> {
     #[inline]
     pub unsafe fn internal_DescribeTo_ostream_ptr_const_83221(this: *const Self, os: *mut ostream) {
         if !IsTrue(!(*this).vtable_.is_null()) {
@@ -11202,7 +11219,7 @@ impl MatcherBase<unique_ptr_IdleTask, unique_ptr_IdleTask> {
     }
 }
 
-impl MatcherBase<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1> {
+impl MatcherBase<__Cr_unique_ptr_Task_abff1> {
     #[inline]
     pub unsafe fn internal_DescribeTo_ostream_ptr_const_e020f(this: *const Self, os: *mut ostream) {
         if !IsTrue(!(*this).vtable_.is_null()) {
@@ -11250,8 +11267,7 @@ impl MatcherBase<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1> {
     ) {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = &raw const MatcherBase_unique_ptr_Task_VTABLE.0.0.slots as *const rt::Table;
-        (*this).vtable_ =
-            std::ptr::null::<MatcherBase_VTable<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>>();
+        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<__Cr_unique_ptr_Task_abff1>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<__Cr_unique_ptr_Task_abff1>);
         // NOLINT
         Self::internal_Init_AnythingMatcher_ref_AnythingMatcher_ref_439_01a35(this, m);
@@ -11281,8 +11297,7 @@ impl MatcherBase<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1> {
             _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const MatcherBase_unique_ptr_Task_VTABLE.0.0.slots as *const rt::Table;
-        (*other).vtable_ =
-            std::ptr::null::<MatcherBase_VTable<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>>();
+        (*other).vtable_ = std::ptr::null::<MatcherBase_VTable<__Cr_unique_ptr_Task_abff1>>();
         this
     }
 
@@ -11345,7 +11360,7 @@ impl MatcherBase<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1> {
     #[inline]
     pub unsafe fn internal_GetVTable_ValuePolicy_AnythingMatcher_1_367_0b799(
         this: *mut Self,
-    ) -> *const MatcherBase_VTable<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1> {
+    ) -> *const MatcherBase_VTable<__Cr_unique_ptr_Task_abff1> {
         MatcherBase_unique_ptr_Task_GetVTable_ValuePolicy_AnythingMatcher_1_kVTable.p()
     }
 
@@ -11361,7 +11376,7 @@ impl MatcherBase<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1> {
     }
 }
 
-impl MatcherBase<u32, u32> {
+impl MatcherBase<u32> {
     #[inline]
     pub unsafe fn internal_DescribeTo_ostream_ptr_const_0badd(this: *const Self, os: *mut ostream) {
         if !IsTrue(!(*this).vtable_.is_null()) {
@@ -11406,7 +11421,7 @@ impl MatcherBase<u32, u32> {
     pub unsafe fn internal_new_e0ea1() -> Self {
         let mut this = Self {
             base: MatcherDescriberInterface::new(),
-            vtable_: std::ptr::null::<MatcherBase_VTable<u32, u32>>(),
+            vtable_: std::ptr::null::<MatcherBase_VTable<u32>>(),
             buffer_: rt::zeroed!(MatcherBase_Buffer<u32>),
             _of: std::marker::PhantomData,
         };
@@ -11421,7 +11436,7 @@ impl MatcherBase<u32, u32> {
     ) {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = &raw const MatcherBase_u32_VTABLE.0.0.slots as *const rt::Table;
-        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<u32, u32>>();
+        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<u32>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<u32>);
         // NOLINT
         Self::internal_Init_EqMatcher_u32_EqMatcher_u32_ref_439_cc8d4(this, m);
@@ -11451,7 +11466,7 @@ impl MatcherBase<u32, u32> {
             _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const MatcherBase_u32_VTABLE.0.0.slots as *const rt::Table;
-        (*other).vtable_ = std::ptr::null::<MatcherBase_VTable<u32, u32>>();
+        (*other).vtable_ = std::ptr::null::<MatcherBase_VTable<u32>>();
         this
     }
 
@@ -11500,7 +11515,7 @@ impl MatcherBase<u32, u32> {
     #[inline]
     pub unsafe fn internal_GetVTable_ValuePolicy_EqMatcher_u32_1_367_e6abf(
         this: *mut Self,
-    ) -> *const MatcherBase_VTable<u32, u32> {
+    ) -> *const MatcherBase_VTable<u32> {
         MatcherBase_u32_GetVTable_ValuePolicy_EqMatcher_u32_1_kVTable.p()
     }
 
@@ -11511,7 +11526,7 @@ impl MatcherBase<u32, u32> {
     }
 }
 
-impl MatcherBase<usize, usize> {
+impl MatcherBase<usize> {
     #[inline]
     pub unsafe fn internal_DescribeTo_ostream_ptr_const_74edb(this: *const Self, os: *mut ostream) {
         if !IsTrue(!(*this).vtable_.is_null()) {
@@ -11556,7 +11571,7 @@ impl MatcherBase<usize, usize> {
     pub unsafe fn internal_new_9ba2f() -> Self {
         let mut this = Self {
             base: MatcherDescriberInterface::new(),
-            vtable_: std::ptr::null::<MatcherBase_VTable<usize, usize>>(),
+            vtable_: std::ptr::null::<MatcherBase_VTable<usize>>(),
             buffer_: rt::zeroed!(MatcherBase_Buffer<usize>),
             _of: std::marker::PhantomData,
         };
@@ -11568,7 +11583,7 @@ impl MatcherBase<usize, usize> {
     pub unsafe fn ctor_EqMatcher_usize_void(this: *mut Self, m: *mut EqMatcher<usize>) {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = &raw const MatcherBase_usize_VTABLE.0.0.slots as *const rt::Table;
-        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<usize, usize>>();
+        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<usize>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<usize>);
         // NOLINT
         Self::Init_EqMatcher_usize(this, m);
@@ -11598,7 +11613,7 @@ impl MatcherBase<usize, usize> {
             _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const MatcherBase_usize_VTABLE.0.0.slots as *const rt::Table;
-        (*other).vtable_ = std::ptr::null::<MatcherBase_VTable<usize, usize>>();
+        (*other).vtable_ = std::ptr::null::<MatcherBase_VTable<usize>>();
         this
     }
 
@@ -11658,7 +11673,7 @@ impl MatcherBase<usize, usize> {
     }
 
     #[inline]
-    pub unsafe fn GetVTable_ValuePolicy_EqMatcher_usize_1(this: *mut Self) -> *const MatcherBase_VTable<usize, usize> {
+    pub unsafe fn GetVTable_ValuePolicy_EqMatcher_usize_1(this: *mut Self) -> *const MatcherBase_VTable<usize> {
         MatcherBase_usize_GetVTable_ValuePolicy_EqMatcher_usize_1_kVTable.p()
     }
 
@@ -11669,7 +11684,7 @@ impl MatcherBase<usize, usize> {
     }
 }
 
-impl MatcherBase<*mut Isolate, *mut Isolate> {
+impl MatcherBase<*mut Isolate> {
     #[inline]
     pub unsafe fn internal_DescribeTo_ostream_ptr_const_fdbe1(this: *const Self, os: *mut ostream) {
         if !IsTrue(!(*this).vtable_.is_null()) {
@@ -11714,7 +11729,7 @@ impl MatcherBase<*mut Isolate, *mut Isolate> {
     pub unsafe fn internal_new_4834f() -> Self {
         let mut this = Self {
             base: MatcherDescriberInterface::new(),
-            vtable_: std::ptr::null::<MatcherBase_VTable<*mut Isolate, *mut Isolate>>(),
+            vtable_: std::ptr::null::<MatcherBase_VTable<*mut Isolate>>(),
             buffer_: rt::zeroed!(MatcherBase_Buffer<*mut Isolate>),
             _of: std::marker::PhantomData,
         };
@@ -11729,7 +11744,7 @@ impl MatcherBase<*mut Isolate, *mut Isolate> {
     ) {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = &raw const MatcherBase_Isolate_ptr_VTABLE.0.0.slots as *const rt::Table;
-        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*mut Isolate, *mut Isolate>>();
+        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*mut Isolate>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*mut Isolate>);
         // NOLINT
         Self::internal_Init_AnythingMatcher_ref_AnythingMatcher_ref_439_3d5bd(this, m);
@@ -11739,7 +11754,7 @@ impl MatcherBase<*mut Isolate, *mut Isolate> {
     pub unsafe fn ctor_EqMatcher_Isolate_ptr_void(this: *mut Self, m: *mut EqMatcher<*mut Isolate>) {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = &raw const MatcherBase_Isolate_ptr_VTABLE.0.0.slots as *const rt::Table;
-        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*mut Isolate, *mut Isolate>>();
+        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*mut Isolate>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*mut Isolate>);
         // NOLINT
         Self::Init_EqMatcher_Isolate_ptr(this, m);
@@ -11769,7 +11784,7 @@ impl MatcherBase<*mut Isolate, *mut Isolate> {
             _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const MatcherBase_Isolate_ptr_VTABLE.0.0.slots as *const rt::Table;
-        (*other).vtable_ = std::ptr::null::<MatcherBase_VTable<*mut Isolate, *mut Isolate>>();
+        (*other).vtable_ = std::ptr::null::<MatcherBase_VTable<*mut Isolate>>();
         this
     }
 
@@ -11863,12 +11878,12 @@ impl MatcherBase<*mut Isolate, *mut Isolate> {
     #[inline]
     pub unsafe fn internal_GetVTable_ValuePolicy_AnythingMatcher_1_367_ef572(
         this: *mut Self,
-    ) -> *const MatcherBase_VTable<*mut Isolate, *mut Isolate> {
+    ) -> *const MatcherBase_VTable<*mut Isolate> {
         MatcherBase_Isolate_ptr_GetVTable_ValuePolicy_AnythingMatcher_1_kVTable.p()
     }
 
     #[inline]
-    pub unsafe fn GetVTable_dd6d(this: *mut Self) -> *const MatcherBase_VTable<*mut Isolate, *mut Isolate> {
+    pub unsafe fn GetVTable_dd6d(this: *mut Self) -> *const MatcherBase_VTable<*mut Isolate> {
         MatcherBase_Isolate_ptr_GetVTable_dd6d_kVTable.p()
     }
 
@@ -11890,7 +11905,7 @@ impl MatcherBase<*mut Isolate, *mut Isolate> {
     }
 }
 
-impl MatcherBase_Local_Object {
+impl MatcherBase<Local<crate::include::v8_object::Object>> {
     #[inline]
     pub unsafe fn internal_DescribeTo_ostream_ptr_const_3357f(this: *const Self, os: *mut ostream) {
         if !IsTrue(!(*this).vtable_.is_null()) {
@@ -11938,7 +11953,7 @@ impl MatcherBase_Local_Object {
     ) {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = &raw const MatcherBase_Local_Object_VTABLE.0.0.slots as *const rt::Table;
-        (*this).vtable_ = std::ptr::null::<MatcherBase_Local_Object_VTable>();
+        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<Local<crate::include::v8_object::Object>>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<Local<crate::include::v8_object::Object>>);
         // NOLINT
         Self::internal_Init_AnythingMatcher_ref_AnythingMatcher_ref_439_00c67(this, m);
@@ -11968,7 +11983,7 @@ impl MatcherBase_Local_Object {
             _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const MatcherBase_Local_Object_VTABLE.0.0.slots as *const rt::Table;
-        (*other).vtable_ = std::ptr::null::<MatcherBase_Local_Object_VTable>();
+        (*other).vtable_ = std::ptr::null::<MatcherBase_VTable<Local<crate::include::v8_object::Object>>>();
         this
     }
 
@@ -12030,7 +12045,7 @@ impl MatcherBase_Local_Object {
     #[inline]
     pub unsafe fn internal_GetVTable_ValuePolicy_AnythingMatcher_1_367_0093d(
         this: *mut Self,
-    ) -> *const MatcherBase_Local_Object_VTable {
+    ) -> *const MatcherBase_VTable<Local<crate::include::v8_object::Object>> {
         MatcherBase_Local_Object_GetVTable_ValuePolicy_AnythingMatcher_1_kVTable.p()
     }
 
@@ -12046,7 +12061,7 @@ impl MatcherBase_Local_Object {
     }
 }
 
-impl MatcherBase_Local_SharedArrayBuffer {
+impl MatcherBase<Local<SharedArrayBuffer>> {
     #[inline]
     pub unsafe fn internal_DescribeTo_ostream_ptr_const_f21e0(this: *const Self, os: *mut ostream) {
         if !IsTrue(!(*this).vtable_.is_null()) {
@@ -12091,7 +12106,7 @@ impl MatcherBase_Local_SharedArrayBuffer {
     pub unsafe fn internal_new_f0625() -> Self {
         let mut this = Self {
             base: MatcherDescriberInterface::new(),
-            vtable_: std::ptr::null::<MatcherBase_Local_SharedArrayBuffer_VTable>(),
+            vtable_: std::ptr::null::<MatcherBase_VTable<Local<SharedArrayBuffer>>>(),
             buffer_: rt::zeroed!(MatcherBase_Buffer<Local<SharedArrayBuffer>>),
             _of: std::marker::PhantomData,
         };
@@ -12103,7 +12118,7 @@ impl MatcherBase_Local_SharedArrayBuffer {
     pub unsafe fn ctor_a453(this: *mut Self, m: *mut EqMatcher<Local<SharedArrayBuffer>>) {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = &raw const MatcherBase_Local_SharedArrayBuffer_VTABLE.0.0.slots as *const rt::Table;
-        (*this).vtable_ = std::ptr::null::<MatcherBase_Local_SharedArrayBuffer_VTable>();
+        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<Local<SharedArrayBuffer>>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<Local<SharedArrayBuffer>>);
         // NOLINT
         Self::Init_36ea(this, m);
@@ -12133,7 +12148,7 @@ impl MatcherBase_Local_SharedArrayBuffer {
             _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const MatcherBase_Local_SharedArrayBuffer_VTABLE.0.0.slots as *const rt::Table;
-        (*other).vtable_ = std::ptr::null::<MatcherBase_Local_SharedArrayBuffer_VTable>();
+        (*other).vtable_ = std::ptr::null::<MatcherBase_VTable<Local<SharedArrayBuffer>>>();
         this
     }
 
@@ -12190,7 +12205,7 @@ impl MatcherBase_Local_SharedArrayBuffer {
     }
 
     #[inline]
-    pub unsafe fn GetVTable_103d(this: *mut Self) -> *const MatcherBase_Local_SharedArrayBuffer_VTable {
+    pub unsafe fn GetVTable_103d(this: *mut Self) -> *const MatcherBase_VTable<Local<SharedArrayBuffer>> {
         MatcherBase_Local_SharedArrayBuffer_GetVTable_103d_kVTable.p()
     }
 
@@ -12265,7 +12280,7 @@ impl MatcherBase_FunctionRef_fn {
     }
 }
 
-impl MatcherBase<ExternalReference, ExternalReference> {
+impl MatcherBase<ExternalReference> {
     #[inline]
     pub unsafe fn internal_DescribeTo_ostream_ptr_const_66107(this: *const Self, os: *mut ostream) {
         if !IsTrue(!(*this).vtable_.is_null()) {
@@ -12310,7 +12325,7 @@ impl MatcherBase<ExternalReference, ExternalReference> {
     pub unsafe fn internal_new_f3768() -> Self {
         let mut this = Self {
             base: MatcherDescriberInterface::new(),
-            vtable_: std::ptr::null::<MatcherBase_VTable<ExternalReference, ExternalReference>>(),
+            vtable_: std::ptr::null::<MatcherBase_VTable<ExternalReference>>(),
             buffer_: rt::zeroed!(MatcherBase_Buffer<ExternalReference>),
             _of: std::marker::PhantomData,
         };
@@ -12322,7 +12337,7 @@ impl MatcherBase<ExternalReference, ExternalReference> {
     pub unsafe fn ctor_EqMatcher_ExternalReference_void(this: *mut Self, m: *mut EqMatcher<ExternalReference>) {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = &raw const MatcherBase_ExternalReference_VTABLE.0.0.slots as *const rt::Table;
-        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<ExternalReference, ExternalReference>>();
+        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<ExternalReference>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<ExternalReference>);
         // NOLINT
         Self::Init_EqMatcher_ExternalReference(this, m);
@@ -12404,7 +12419,7 @@ impl MatcherBase<ExternalReference, ExternalReference> {
     }
 
     #[inline]
-    pub unsafe fn GetVTable_28de(this: *mut Self) -> *const MatcherBase_VTable<ExternalReference, ExternalReference> {
+    pub unsafe fn GetVTable_28de(this: *mut Self) -> *const MatcherBase_VTable<ExternalReference> {
         MatcherBase_ExternalReference_GetVTable_28de_kVTable.p()
     }
 
@@ -12415,7 +12430,7 @@ impl MatcherBase<ExternalReference, ExternalReference> {
     }
 }
 
-impl MatcherBase_Handle_HeapObject {
+impl MatcherBase<Handle<HeapObject>> {
     #[inline]
     pub unsafe fn internal_DescribeTo_ostream_ptr_const_145cd(this: *const Self, os: *mut ostream) {
         if !IsTrue(!(*this).vtable_.is_null()) {
@@ -12460,7 +12475,7 @@ impl MatcherBase_Handle_HeapObject {
     pub unsafe fn internal_new_3847d() -> Self {
         let mut this = Self {
             base: MatcherDescriberInterface::new(),
-            vtable_: std::ptr::null::<MatcherBase_Handle_HeapObject_VTable>(),
+            vtable_: std::ptr::null::<MatcherBase_VTable<Handle<HeapObject>>>(),
             buffer_: rt::zeroed!(MatcherBase_Buffer<Handle<HeapObject>>),
             _of: std::marker::PhantomData,
         };
@@ -12472,7 +12487,7 @@ impl MatcherBase_Handle_HeapObject {
     pub unsafe fn ctor_EqMatcher_Handle_HeapObject_void(this: *mut Self, m: *mut EqMatcher<Handle<HeapObject>>) {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = &raw const MatcherBase_Handle_HeapObject_VTABLE.0.0.slots as *const rt::Table;
-        (*this).vtable_ = std::ptr::null::<MatcherBase_Handle_HeapObject_VTable>();
+        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<Handle<HeapObject>>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<Handle<HeapObject>>);
         // NOLINT
         Self::Init_EqMatcher_Handle_HeapObject(this, m);
@@ -12554,7 +12569,7 @@ impl MatcherBase_Handle_HeapObject {
     }
 
     #[inline]
-    pub unsafe fn GetVTable_2553(this: *mut Self) -> *const MatcherBase_Handle_HeapObject_VTable {
+    pub unsafe fn GetVTable_2553(this: *mut Self) -> *const MatcherBase_VTable<Handle<HeapObject>> {
         MatcherBase_Handle_HeapObject_GetVTable_2553_kVTable.p()
     }
 
@@ -12565,7 +12580,7 @@ impl MatcherBase_Handle_HeapObject {
     }
 }
 
-impl MatcherBase<u8, u8> {
+impl MatcherBase<u8> {
     #[inline]
     pub unsafe fn internal_DescribeTo_ostream_ptr_const_08f95(this: *const Self, os: *mut ostream) {
         if !IsTrue(!(*this).vtable_.is_null()) {
@@ -12650,7 +12665,7 @@ impl MatcherBase<u8, u8> {
     pub unsafe fn internal_new_55310() -> Self {
         let mut this = Self {
             base: MatcherDescriberInterface::new(),
-            vtable_: std::ptr::null::<MatcherBase_VTable<u8, u8>>(),
+            vtable_: std::ptr::null::<MatcherBase_VTable<u8>>(),
             buffer_: rt::zeroed!(MatcherBase_Buffer<u8>),
             _of: std::marker::PhantomData,
         };
@@ -12662,7 +12677,7 @@ impl MatcherBase<u8, u8> {
     pub unsafe fn internal_new_0b168() -> Self {
         let mut this = Self {
             base: MatcherDescriberInterface::new(),
-            vtable_: std::ptr::null::<MatcherBase_VTable<u8, u8>>(),
+            vtable_: std::ptr::null::<MatcherBase_VTable<u8>>(),
             buffer_: rt::zeroed!(MatcherBase_Buffer<u8>),
             _of: std::marker::PhantomData,
         };
@@ -12674,7 +12689,7 @@ impl MatcherBase<u8, u8> {
     pub unsafe fn ctor_5758(this: *mut Self, m: *mut EqMatcher<u8>) {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = &raw const MatcherBase_MachineRepresentation_VTABLE.0.0.slots as *const rt::Table;
-        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<u8, u8>>();
+        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<u8>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<u8>);
         // NOLINT
         Self::Init_EqMatcher_MachineRepresentation(this, m);
@@ -12684,7 +12699,7 @@ impl MatcherBase<u8, u8> {
     pub unsafe fn ctor_aeb9(this: *mut Self, m: *mut EqMatcher<u8>) {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = &raw const MatcherBase_NumberOperationHint_VTABLE.0.0.slots as *const rt::Table;
-        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<u8, u8>>();
+        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<u8>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<u8>);
         // NOLINT
         Self::Init_EqMatcher_NumberOperationHint(this, m);
@@ -12813,12 +12828,12 @@ impl MatcherBase<u8, u8> {
     }
 
     #[inline]
-    pub unsafe fn GetVTable_486a(this: *mut Self) -> *const MatcherBase_VTable<u8, u8> {
+    pub unsafe fn GetVTable_486a(this: *mut Self) -> *const MatcherBase_VTable<u8> {
         MatcherBase_MachineRepresentation_GetVTable_486a_kVTable.p()
     }
 
     #[inline]
-    pub unsafe fn GetVTable_5c42(this: *mut Self) -> *const MatcherBase_VTable<u8, u8> {
+    pub unsafe fn GetVTable_5c42(this: *mut Self) -> *const MatcherBase_VTable<u8> {
         MatcherBase_NumberOperationHint_GetVTable_5c42_kVTable.p()
     }
 
@@ -12835,7 +12850,7 @@ impl MatcherBase<u8, u8> {
     }
 }
 
-impl MatcherBase<MachineType, MachineType> {
+impl MatcherBase<MachineType> {
     #[inline]
     pub unsafe fn internal_DescribeTo_ostream_ptr_const_87c54(this: *const Self, os: *mut ostream) {
         if !IsTrue(!(*this).vtable_.is_null()) {
@@ -12880,7 +12895,7 @@ impl MatcherBase<MachineType, MachineType> {
     pub unsafe fn internal_new_0cbb2() -> Self {
         let mut this = Self {
             base: MatcherDescriberInterface::new(),
-            vtable_: std::ptr::null::<MatcherBase_VTable<MachineType, MachineType>>(),
+            vtable_: std::ptr::null::<MatcherBase_VTable<MachineType>>(),
             buffer_: rt::zeroed!(MatcherBase_Buffer<MachineType>),
             _of: std::marker::PhantomData,
         };
@@ -12892,7 +12907,7 @@ impl MatcherBase<MachineType, MachineType> {
     pub unsafe fn ctor_EqMatcher_MachineType_void(this: *mut Self, m: *mut EqMatcher<MachineType>) {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = &raw const MatcherBase_MachineType_VTABLE.0.0.slots as *const rt::Table;
-        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<MachineType, MachineType>>();
+        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<MachineType>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<MachineType>);
         // NOLINT
         Self::Init_EqMatcher_MachineType(this, m);
@@ -12974,7 +12989,7 @@ impl MatcherBase<MachineType, MachineType> {
     }
 
     #[inline]
-    pub unsafe fn GetVTable_44ea(this: *mut Self) -> *const MatcherBase_VTable<MachineType, MachineType> {
+    pub unsafe fn GetVTable_44ea(this: *mut Self) -> *const MatcherBase_VTable<MachineType> {
         MatcherBase_MachineType_GetVTable_44ea_kVTable.p()
     }
 
@@ -13136,7 +13151,7 @@ impl MatcherBase<*const *mut BasicBlock, *mut BasicBlock> {
     }
 }
 
-impl MatcherBase<ContextAccess, ContextAccess> {
+impl MatcherBase<ContextAccess> {
     #[inline]
     pub unsafe fn internal_DescribeTo_ostream_ptr_const_2f6b9(this: *const Self, os: *mut ostream) {
         if !IsTrue(!(*this).vtable_.is_null()) {
@@ -13200,7 +13215,7 @@ impl MatcherBase<ContextAccess, ContextAccess> {
     }
 }
 
-impl MatcherBase<ElementAccess, ElementAccess> {
+impl MatcherBase<ElementAccess> {
     #[inline]
     pub unsafe fn internal_DescribeTo_ostream_ptr_const_3a6d5(this: *const Self, os: *mut ostream) {
         if !IsTrue(!(*this).vtable_.is_null()) {
@@ -13264,7 +13279,7 @@ impl MatcherBase<ElementAccess, ElementAccess> {
     }
 }
 
-impl MatcherBase<FieldAccess, FieldAccess> {
+impl MatcherBase<FieldAccess> {
     #[inline]
     pub unsafe fn internal_DescribeTo_ostream_ptr_const_50a98(this: *const Self, os: *mut ostream) {
         if !IsTrue(!(*this).vtable_.is_null()) {
@@ -13309,7 +13324,7 @@ impl MatcherBase<FieldAccess, FieldAccess> {
     pub unsafe fn internal_new_e6baa() -> Self {
         let mut this = Self {
             base: MatcherDescriberInterface::new(),
-            vtable_: std::ptr::null::<MatcherBase_VTable<FieldAccess, FieldAccess>>(),
+            vtable_: std::ptr::null::<MatcherBase_VTable<FieldAccess>>(),
             buffer_: rt::zeroed!(MatcherBase_Buffer<FieldAccess>),
             _of: std::marker::PhantomData,
         };
@@ -13321,7 +13336,7 @@ impl MatcherBase<FieldAccess, FieldAccess> {
     pub unsafe fn ctor_EqMatcher_FieldAccess_void(this: *mut Self, m: *mut EqMatcher<FieldAccess>) {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = &raw const MatcherBase_FieldAccess_VTABLE.0.0.slots as *const rt::Table;
-        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<FieldAccess, FieldAccess>>();
+        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<FieldAccess>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<FieldAccess>);
         // NOLINT
         Self::Init_EqMatcher_FieldAccess(this, m);
@@ -13395,7 +13410,7 @@ impl MatcherBase<FieldAccess, FieldAccess> {
     }
 
     #[inline]
-    pub unsafe fn GetVTable_aef3(this: *mut Self) -> *const MatcherBase_VTable<FieldAccess, FieldAccess> {
+    pub unsafe fn GetVTable_aef3(this: *mut Self) -> *const MatcherBase_VTable<FieldAccess> {
         MatcherBase_FieldAccess_GetVTable_aef3_kVTable.p()
     }
 
@@ -13406,7 +13421,7 @@ impl MatcherBase<FieldAccess, FieldAccess> {
     }
 }
 
-impl MatcherBase<IfValueParameters, IfValueParameters> {
+impl MatcherBase<IfValueParameters> {
     #[inline]
     pub unsafe fn internal_DescribeTo_ostream_ptr_const_478ca(this: *const Self, os: *mut ostream) {
         if !IsTrue(!(*this).vtable_.is_null()) {
@@ -13470,7 +13485,7 @@ impl MatcherBase<IfValueParameters, IfValueParameters> {
     }
 }
 
-impl MatcherBase<*mut Node, *mut Node> {
+impl MatcherBase<*mut Node> {
     #[inline]
     pub unsafe fn internal_DescribeTo_ostream_ptr_const_4da4f(this: *const Self, os: *mut ostream) {
         if !IsTrue(!(*this).vtable_.is_null()) {
@@ -13515,7 +13530,7 @@ impl MatcherBase<*mut Node, *mut Node> {
     pub unsafe fn internal_new_baafd() -> Self {
         let mut this = Self {
             base: MatcherDescriberInterface::new(),
-            vtable_: std::ptr::null::<MatcherBase_VTable<*mut Node, *mut Node>>(),
+            vtable_: std::ptr::null::<MatcherBase_VTable<*mut Node>>(),
             buffer_: rt::zeroed!(MatcherBase_Buffer<*mut Node>),
             _of: std::marker::PhantomData,
         };
@@ -13527,7 +13542,7 @@ impl MatcherBase<*mut Node, *mut Node> {
     pub unsafe fn ctor_Node_ptr(this: *mut Self, mut impl_: *const MatcherInterface<*mut Node>) {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = &raw const MatcherBase_Node_ptr_VTABLE.0.0.slots as *const rt::Table;
-        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*mut Node, *mut Node>>();
+        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*mut Node>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*mut Node>);
         Self::Init_51c9(this, &raw mut impl_);
     }
@@ -13539,7 +13554,7 @@ impl MatcherBase<*mut Node, *mut Node> {
     ) {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = &raw const MatcherBase_Node_ptr_VTABLE.0.0.slots as *const rt::Table;
-        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*mut Node, *mut Node>>();
+        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*mut Node>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*mut Node>);
         Self::Init_371c(this, &raw mut impl_);
     }
@@ -13551,7 +13566,7 @@ impl MatcherBase<*mut Node, *mut Node> {
     ) {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = &raw const MatcherBase_Node_ptr_VTABLE.0.0.slots as *const rt::Table;
-        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*mut Node, *mut Node>>();
+        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*mut Node>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*mut Node>);
         // NOLINT
         Self::internal_Init_AnythingMatcher_ref_AnythingMatcher_ref_439_8b304(this, m);
@@ -13564,7 +13579,7 @@ impl MatcherBase<*mut Node, *mut Node> {
     ) {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = &raw const MatcherBase_Node_ptr_VTABLE.0.0.slots as *const rt::Table;
-        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*mut Node, *mut Node>>();
+        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*mut Node>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*mut Node>);
         // NOLINT
         Self::internal_Init_EqMatcher_mutrtcvoid_EqMatcher_mutrtcvoid_ref_439_da452(this, m);
@@ -13574,7 +13589,7 @@ impl MatcherBase<*mut Node, *mut Node> {
     pub unsafe fn ctor_EqMatcher_TNode_Context_void(this: *mut Self, m: *mut EqMatcher<TNode<Context>>) {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = &raw const MatcherBase_Node_ptr_VTABLE.0.0.slots as *const rt::Table;
-        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*mut Node, *mut Node>>();
+        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*mut Node>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*mut Node>);
         // NOLINT
         Self::Init_EqMatcher_TNode_Context(this, m);
@@ -13584,7 +13599,7 @@ impl MatcherBase<*mut Node, *mut Node> {
     pub unsafe fn ctor_EqMatcher_TNode_HeapObject_void(this: *mut Self, m: *mut EqMatcher<TNode<HeapObject>>) {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = &raw const MatcherBase_Node_ptr_VTABLE.0.0.slots as *const rt::Table;
-        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*mut Node, *mut Node>>();
+        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*mut Node>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*mut Node>);
         // NOLINT
         Self::Init_EqMatcher_TNode_HeapObject(this, m);
@@ -13594,7 +13609,7 @@ impl MatcherBase<*mut Node, *mut Node> {
     pub unsafe fn ctor_EqMatcher_TNode_IntPtrT_void(this: *mut Self, m: *mut EqMatcher<TNode<IntPtrT>>) {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = &raw const MatcherBase_Node_ptr_VTABLE.0.0.slots as *const rt::Table;
-        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*mut Node, *mut Node>>();
+        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*mut Node>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*mut Node>);
         // NOLINT
         Self::Init_EqMatcher_TNode_IntPtrT(this, m);
@@ -13604,7 +13619,7 @@ impl MatcherBase<*mut Node, *mut Node> {
     pub unsafe fn ctor_EqMatcher_TNode_Object_void(this: *mut Self, m: *mut EqMatcher<TNode<Object>>) {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = &raw const MatcherBase_Node_ptr_VTABLE.0.0.slots as *const rt::Table;
-        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*mut Node, *mut Node>>();
+        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*mut Node>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*mut Node>);
         // NOLINT
         Self::Init_EqMatcher_TNode_Object(this, m);
@@ -13614,7 +13629,7 @@ impl MatcherBase<*mut Node, *mut Node> {
     pub unsafe fn ctor_EqMatcher_TNode_Uint32T_void(this: *mut Self, m: *mut EqMatcher<TNode<Uint32T>>) {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = &raw const MatcherBase_Node_ptr_VTABLE.0.0.slots as *const rt::Table;
-        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*mut Node, *mut Node>>();
+        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*mut Node>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*mut Node>);
         // NOLINT
         Self::Init_EqMatcher_TNode_Uint32T(this, m);
@@ -13624,7 +13639,7 @@ impl MatcherBase<*mut Node, *mut Node> {
     pub unsafe fn ctor_EqMatcher_TNode_Word32T_void(this: *mut Self, m: *mut EqMatcher<TNode<Word32T>>) {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = &raw const MatcherBase_Node_ptr_VTABLE.0.0.slots as *const rt::Table;
-        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*mut Node, *mut Node>>();
+        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*mut Node>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*mut Node>);
         // NOLINT
         Self::Init_EqMatcher_TNode_Word32T(this, m);
@@ -13637,7 +13652,7 @@ impl MatcherBase<*mut Node, *mut Node> {
     ) {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = &raw const MatcherBase_Node_ptr_VTABLE.0.0.slots as *const rt::Table;
-        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*mut Node, *mut Node>>();
+        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*mut Node>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*mut Node>);
         // NOLINT
         Self::internal_Init_EqMatcher_Node_ptr_EqMatcher_Node_ptr_ref_439_799f3(this, m);
@@ -13667,7 +13682,7 @@ impl MatcherBase<*mut Node, *mut Node> {
             _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const MatcherBase_Node_ptr_VTABLE.0.0.slots as *const rt::Table;
-        (*other).vtable_ = std::ptr::null::<MatcherBase_VTable<*mut Node, *mut Node>>();
+        (*other).vtable_ = std::ptr::null::<MatcherBase_VTable<*mut Node>>();
         this
     }
 
@@ -14097,61 +14112,61 @@ impl MatcherBase<*mut Node, *mut Node> {
     }
 
     #[inline]
-    pub unsafe fn GetVTable_4bb0(this: *mut Self) -> *const MatcherBase_VTable<*mut Node, *mut Node> {
+    pub unsafe fn GetVTable_4bb0(this: *mut Self) -> *const MatcherBase_VTable<*mut Node> {
         MatcherBase_Node_ptr_GetVTable_4bb0_kVTable.p()
     }
 
     #[inline]
-    pub unsafe fn GetVTable_0c0b(this: *mut Self) -> *const MatcherBase_VTable<*mut Node, *mut Node> {
+    pub unsafe fn GetVTable_0c0b(this: *mut Self) -> *const MatcherBase_VTable<*mut Node> {
         MatcherBase_Node_ptr_GetVTable_0c0b_kVTable.p()
     }
 
     #[inline]
     pub unsafe fn internal_GetVTable_ValuePolicy_AnythingMatcher_1_367_18df9(
         this: *mut Self,
-    ) -> *const MatcherBase_VTable<*mut Node, *mut Node> {
+    ) -> *const MatcherBase_VTable<*mut Node> {
         MatcherBase_Node_ptr_GetVTable_ValuePolicy_AnythingMatcher_1_kVTable.p()
     }
 
     #[inline]
-    pub unsafe fn GetVTable_8625(this: *mut Self) -> *const MatcherBase_VTable<*mut Node, *mut Node> {
+    pub unsafe fn GetVTable_8625(this: *mut Self) -> *const MatcherBase_VTable<*mut Node> {
         MatcherBase_Node_ptr_GetVTable_8625_kVTable.p()
     }
 
     #[inline]
-    pub unsafe fn GetVTable_d07e(this: *mut Self) -> *const MatcherBase_VTable<*mut Node, *mut Node> {
+    pub unsafe fn GetVTable_d07e(this: *mut Self) -> *const MatcherBase_VTable<*mut Node> {
         MatcherBase_Node_ptr_GetVTable_d07e_kVTable.p()
     }
 
     #[inline]
-    pub unsafe fn GetVTable_c966(this: *mut Self) -> *const MatcherBase_VTable<*mut Node, *mut Node> {
+    pub unsafe fn GetVTable_c966(this: *mut Self) -> *const MatcherBase_VTable<*mut Node> {
         MatcherBase_Node_ptr_GetVTable_c966_kVTable.p()
     }
 
     #[inline]
-    pub unsafe fn GetVTable_454d(this: *mut Self) -> *const MatcherBase_VTable<*mut Node, *mut Node> {
+    pub unsafe fn GetVTable_454d(this: *mut Self) -> *const MatcherBase_VTable<*mut Node> {
         MatcherBase_Node_ptr_GetVTable_454d_kVTable.p()
     }
 
     #[inline]
-    pub unsafe fn GetVTable_db9b(this: *mut Self) -> *const MatcherBase_VTable<*mut Node, *mut Node> {
+    pub unsafe fn GetVTable_db9b(this: *mut Self) -> *const MatcherBase_VTable<*mut Node> {
         MatcherBase_Node_ptr_GetVTable_db9b_kVTable.p()
     }
 
     #[inline]
-    pub unsafe fn GetVTable_bb91(this: *mut Self) -> *const MatcherBase_VTable<*mut Node, *mut Node> {
+    pub unsafe fn GetVTable_bb91(this: *mut Self) -> *const MatcherBase_VTable<*mut Node> {
         MatcherBase_Node_ptr_GetVTable_bb91_kVTable.p()
     }
 
     #[inline]
-    pub unsafe fn GetVTable_735d(this: *mut Self) -> *const MatcherBase_VTable<*mut Node, *mut Node> {
+    pub unsafe fn GetVTable_735d(this: *mut Self) -> *const MatcherBase_VTable<*mut Node> {
         MatcherBase_Node_ptr_GetVTable_735d_kVTable.p()
     }
 
     #[inline]
     pub unsafe fn internal_GetVTable_ValuePolicy_EqMatcher_Node_ptr_1_367_e9956(
         this: *mut Self,
-    ) -> *const MatcherBase_VTable<*mut Node, *mut Node> {
+    ) -> *const MatcherBase_VTable<*mut Node> {
         MatcherBase_Node_ptr_GetVTable_ValuePolicy_EqMatcher_Node_ptr_1_kVTable.p()
     }
 
@@ -14522,7 +14537,7 @@ impl MatcherBase<*const *mut Node, *mut Node> {
     }
 }
 
-impl MatcherBase<ObjectAccess, ObjectAccess> {
+impl MatcherBase<ObjectAccess> {
     #[inline]
     pub unsafe fn internal_DescribeTo_ostream_ptr_const_5eb74(this: *const Self, os: *mut ostream) {
         if !IsTrue(!(*this).vtable_.is_null()) {
@@ -14586,7 +14601,7 @@ impl MatcherBase<ObjectAccess, ObjectAccess> {
     }
 }
 
-impl MatcherBase<StackSlotRepresentation, StackSlotRepresentation> {
+impl MatcherBase<StackSlotRepresentation> {
     #[inline]
     pub unsafe fn internal_DescribeTo_ostream_ptr_const_4514c(this: *const Self, os: *mut ostream) {
         if !IsTrue(!(*this).vtable_.is_null()) {
@@ -14650,7 +14665,7 @@ impl MatcherBase<StackSlotRepresentation, StackSlotRepresentation> {
     }
 }
 
-impl MatcherBase<StoreRepresentation, StoreRepresentation> {
+impl MatcherBase<StoreRepresentation> {
     #[inline]
     pub unsafe fn internal_DescribeTo_ostream_ptr_const_c0d37(this: *const Self, os: *mut ostream) {
         if !IsTrue(!(*this).vtable_.is_null()) {
@@ -14695,7 +14710,7 @@ impl MatcherBase<StoreRepresentation, StoreRepresentation> {
     pub unsafe fn internal_new_03f78() -> Self {
         let mut this = Self {
             base: MatcherDescriberInterface::new(),
-            vtable_: std::ptr::null::<MatcherBase_VTable<StoreRepresentation, StoreRepresentation>>(),
+            vtable_: std::ptr::null::<MatcherBase_VTable<StoreRepresentation>>(),
             buffer_: rt::zeroed!(MatcherBase_Buffer<StoreRepresentation>),
             _of: std::marker::PhantomData,
         };
@@ -14707,7 +14722,7 @@ impl MatcherBase<StoreRepresentation, StoreRepresentation> {
     pub unsafe fn ctor_856d(this: *mut Self, m: *mut EqMatcher<StoreRepresentation>) {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = &raw const MatcherBase_StoreRepresentation_VTABLE.0.0.slots as *const rt::Table;
-        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<StoreRepresentation, StoreRepresentation>>();
+        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<StoreRepresentation>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<StoreRepresentation>);
         // NOLINT
         Self::Init_EqMatcher_StoreRepresentation(this, m);
@@ -14791,9 +14806,7 @@ impl MatcherBase<StoreRepresentation, StoreRepresentation> {
     }
 
     #[inline]
-    pub unsafe fn GetVTable_974c(
-        this: *mut Self,
-    ) -> *const MatcherBase_VTable<StoreRepresentation, StoreRepresentation> {
+    pub unsafe fn GetVTable_974c(this: *mut Self) -> *const MatcherBase_VTable<StoreRepresentation> {
         MatcherBase_StoreRepresentation_GetVTable_974c_kVTable.p()
     }
 
@@ -14806,7 +14819,7 @@ impl MatcherBase<StoreRepresentation, StoreRepresentation> {
     }
 }
 
-impl MatcherBase<Status, Status> {
+impl MatcherBase<Status> {
     #[inline]
     pub unsafe fn internal_DescribeTo_ostream_ptr_const_2fc9f(this: *const Self, os: *mut ostream) {
         if !IsTrue(!(*this).vtable_.is_null()) {
@@ -14851,7 +14864,7 @@ impl MatcherBase<Status, Status> {
     pub unsafe fn ctor_Status(this: *mut Self, mut impl_: *const MatcherInterface<Status>) {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = &raw const MatcherBase_Status_VTABLE.0.0.slots as *const rt::Table;
-        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<Status, Status>>();
+        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<Status>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<Status>);
         Self::Init_MatcherInterface_Status_ptr_ref(this, &raw mut impl_);
     }
@@ -14880,7 +14893,7 @@ impl MatcherBase<Status, Status> {
             _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const MatcherBase_Status_VTABLE.0.0.slots as *const rt::Table;
-        (*other).vtable_ = std::ptr::null::<MatcherBase_VTable<Status, Status>>();
+        (*other).vtable_ = std::ptr::null::<MatcherBase_VTable<Status>>();
         this
     }
 
@@ -14923,7 +14936,7 @@ impl MatcherBase<Status, Status> {
     }
 
     #[inline]
-    pub unsafe fn GetVTable_a927(this: *mut Self) -> *const MatcherBase_VTable<Status, Status> {
+    pub unsafe fn GetVTable_a927(this: *mut Self) -> *const MatcherBase_VTable<Status> {
         MatcherBase_Status_GetVTable_a927_kVTable.p()
     }
 
@@ -14934,13 +14947,13 @@ impl MatcherBase<Status, Status> {
     }
 }
 
-impl MatcherBase<*const string, string> {
+impl MatcherBase_string_ref {
     #[inline]
-    pub unsafe fn ctor_string_ref(this: *mut Self, mut impl_: *const MatcherInterface<*const string>) {
+    pub unsafe fn ctor_string_ref(this: *mut Self, mut impl_: *const MatcherInterface<*const basic_string<i8>>) {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = &raw const MatcherBase_string_ref_VTABLE.0.0.slots as *const rt::Table;
-        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*const string, string>>();
-        (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*const string>);
+        (*this).vtable_ = std::ptr::null::<MatcherBase_string_ref_VTable>();
+        (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*const basic_string<i8>>);
         Self::Init_27ba(this, &raw mut impl_);
     }
 
@@ -14948,18 +14961,18 @@ impl MatcherBase<*const string, string> {
     pub unsafe fn ctor_EqMatcher_const_i8_ptr_ref_void(this: *mut Self, m: *const EqMatcher<*const i8>) {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = &raw const MatcherBase_string_ref_VTABLE.0.0.slots as *const rt::Table;
-        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*const string, string>>();
-        (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*const string>);
+        (*this).vtable_ = std::ptr::null::<MatcherBase_string_ref_VTable>();
+        (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*const basic_string<i8>>);
         // NOLINT
         Self::Init_EqMatcher_const_i8_ptr_ref(this, m);
     }
 
     #[inline]
-    pub unsafe fn ctor_EqMatcher_string_ref_void(this: *mut Self, m: *const EqMatcher<string>) {
+    pub unsafe fn ctor_EqMatcher_string_ref_void(this: *mut Self, m: *const EqMatcher<basic_string<i8>>) {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
         (*this).base.vptr = &raw const MatcherBase_string_ref_VTABLE.0.0.slots as *const rt::Table;
-        (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*const string, string>>();
-        (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*const string>);
+        (*this).vtable_ = std::ptr::null::<MatcherBase_string_ref_VTable>();
+        (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*const basic_string<i8>>);
         // NOLINT
         Self::Init_EqMatcher_string_ref(this, m);
     }
@@ -14982,11 +14995,11 @@ impl MatcherBase<*const string, string> {
     #[inline]
     pub unsafe fn MatchAndExplainImpl_5468(
         m: *const Self,
-        value: *const string,
+        value: *const basic_string<i8>,
         listener: *mut MatchResultListener,
     ) -> bool {
         ComparisonBase::<*const i8>::internal_MatchAndExplain_string_string_ref_ostream_ptr_const_698_336d0(
-            MatcherBase_string_ref_ValuePolicy_EqMatcher_const_i8_ptr_1::Get::<string>(m)
+            MatcherBase_string_ref_ValuePolicy_EqMatcher_const_i8_ptr_1::Get::<basic_string<i8>>(m)
                 as *const ComparisonBase<*const i8>,
             value,
             MatchResultListener::stream(listener),
@@ -14996,20 +15009,24 @@ impl MatcherBase<*const string, string> {
     #[inline]
     pub unsafe fn MatchAndExplainImpl_489d(
         m: *const Self,
-        value: *const string,
+        value: *const basic_string<i8>,
         listener: *mut MatchResultListener,
     ) -> bool {
-        let this_1 = MatcherBase_string_ref_ValuePolicy_c6c1::Get::<string>(m);
-        ((**(this_1 as *const *const MatcherInterface_vtable<*const string>)).MatchAndExplain)(this_1, value, listener)
+        let this_1 = MatcherBase_string_ref_ValuePolicy_c6c1::Get::<basic_string<i8>>(m);
+        ((**(this_1 as *const *const MatcherInterface_vtable<*const basic_string<i8>>)).MatchAndExplain)(
+            this_1, value, listener,
+        )
     }
 
     #[inline]
     pub unsafe fn DescribeImpl_0e54(m: *const Self, os: *mut ostream, negation: bool) {
         if negation {
-            let this_1 = MatcherBase_string_ref_ValuePolicy_c6c1::Get::<string>(m) as *const MatcherDescriberInterface;
+            let this_1 =
+                MatcherBase_string_ref_ValuePolicy_c6c1::Get::<basic_string<i8>>(m) as *const MatcherDescriberInterface;
             ((**(this_1 as *const *const MatcherDescriberInterface_vtable)).DescribeNegationTo)(this_1, os);
         } else {
-            let this_2 = MatcherBase_string_ref_ValuePolicy_c6c1::Get::<string>(m) as *const MatcherDescriberInterface;
+            let this_2 =
+                MatcherBase_string_ref_ValuePolicy_c6c1::Get::<basic_string<i8>>(m) as *const MatcherDescriberInterface;
             ((**(this_2 as *const *const MatcherDescriberInterface_vtable)).DescribeTo)(this_2, os);
         }
     }
@@ -15018,13 +15035,13 @@ impl MatcherBase<*const string, string> {
     pub unsafe fn DescribeImpl_26ff(m: *const Self, os: *mut ostream, negation: bool) {
         if negation {
             ComparisonBase::<*const i8>::internal_DescribeNegationTo_ostream_ptr_const_338b8(
-                MatcherBase_string_ref_ValuePolicy_EqMatcher_const_i8_ptr_1::Get::<string>(m)
+                MatcherBase_string_ref_ValuePolicy_EqMatcher_const_i8_ptr_1::Get::<basic_string<i8>>(m)
                     as *const ComparisonBase<*const i8>,
                 os,
             );
         } else {
             ComparisonBase::<*const i8>::internal_DescribeTo_ostream_ptr_const_0e8f1(
-                MatcherBase_string_ref_ValuePolicy_EqMatcher_const_i8_ptr_1::Get::<string>(m)
+                MatcherBase_string_ref_ValuePolicy_EqMatcher_const_i8_ptr_1::Get::<basic_string<i8>>(m)
                     as *const ComparisonBase<*const i8>,
                 os,
             );
@@ -15039,7 +15056,7 @@ impl MatcherBase<*const string, string> {
         // from the impl, but some users really want to get their impl back when
         // they call GetDescriber().
         // We use std::get on a tuple as a workaround of not having `if constexpr`.
-        *get_1_c3f9(&mut make_tuple_e6ce(m, MatcherBase_string_ref_ValuePolicy_c6c1::Get::<string>(m)))
+        *get_1_c3f9(&mut make_tuple_e6ce(m, MatcherBase_string_ref_ValuePolicy_c6c1::Get::<basic_string<i8>>(m)))
             as *const MatcherDescriberInterface
     }
 
@@ -15053,34 +15070,34 @@ impl MatcherBase<*const string, string> {
         // We use std::get on a tuple as a workaround of not having `if constexpr`.
         *get_0_08ac(&mut make_tuple_e30f(
             m,
-            MatcherBase_string_ref_ValuePolicy_EqMatcher_const_i8_ptr_1::Get::<string>(m),
+            MatcherBase_string_ref_ValuePolicy_EqMatcher_const_i8_ptr_1::Get::<basic_string<i8>>(m),
         )) as *const MatcherDescriberInterface
     }
 
     #[inline]
-    pub unsafe fn GetVTable_5e53(this: *mut Self) -> *const MatcherBase_VTable<*const string, string> {
+    pub unsafe fn GetVTable_5e53(this: *mut Self) -> *const MatcherBase_string_ref_VTable {
         MatcherBase_string_ref_GetVTable_5e53_kVTable.p()
     }
 
     #[inline]
-    pub unsafe fn GetVTable_f7cf(this: *mut Self) -> *const MatcherBase_VTable<*const string, string> {
+    pub unsafe fn GetVTable_f7cf(this: *mut Self) -> *const MatcherBase_string_ref_VTable {
         MatcherBase_string_ref_GetVTable_f7cf_kVTable.p()
     }
 
     #[inline]
-    pub unsafe fn Init_27ba(this: *mut Self, m: *mut *const MatcherInterface<*const string>) {
+    pub unsafe fn Init_27ba(this: *mut Self, m: *mut *const MatcherInterface<*const basic_string<i8>>) {
         (*this).vtable_ = Self::GetVTable_5e53(this);
-        MatcherBase_string_ref_ValuePolicy_c6c1::Init::<string>(this, *m);
+        MatcherBase_string_ref_ValuePolicy_c6c1::Init::<basic_string<i8>>(this, *m);
     }
 
     #[inline]
     pub unsafe fn Init_EqMatcher_const_i8_ptr_ref(this: *mut Self, m: *const EqMatcher<*const i8>) {
         (*this).vtable_ = Self::GetVTable_f7cf(this);
-        MatcherBase_string_ref_ValuePolicy_EqMatcher_const_i8_ptr_1::Init::<string>(this, *m);
+        MatcherBase_string_ref_ValuePolicy_EqMatcher_const_i8_ptr_1::Init::<basic_string<i8>>(this, *m);
     }
 
     #[inline]
-    pub unsafe fn Init_EqMatcher_string_ref(this: *mut Self, m: *const EqMatcher<string>) {
+    pub unsafe fn Init_EqMatcher_string_ref(this: *mut Self, m: *const EqMatcher<basic_string<i8>>) {
         (*this).vtable_ = Self::internal_GetVTable_ValuePolicy_EqMatcher_string_0_367_5829b(this);
         MatcherBase_string_ref_ValuePolicy_EqMatcher_string_0::Init_EqMatcher_string_ref(this, m);
     }
@@ -15097,7 +15114,7 @@ pub static MatcherBase_EmbedderStackState_ref_GetVTable_269d_kVTable: rt::Const<
         _of: std::marker::PhantomData,
     });
 
-pub static MatcherBase_unique_ptr_Task_GetVTable_ValuePolicy_AnythingMatcher_1_kVTable: rt::Const<MatcherBase_VTable<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>> = rt::Const::new(MatcherBase_VTable::<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1> { match_and_explain: Some(MatcherBase::<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>::MatchAndExplainImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_unique_ptr_Task_ref), describe: Some(MatcherBase::<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>::DescribeImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_unique_ptr_Task_ref), get_describer: Some(MatcherBase::<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>::GetDescriberImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_unique_ptr_Task_ref), shared_destroy: None, _of: std::marker::PhantomData });
+pub static MatcherBase_unique_ptr_Task_GetVTable_ValuePolicy_AnythingMatcher_1_kVTable: rt::Const<MatcherBase_VTable<__Cr_unique_ptr_Task_abff1>> = rt::Const::new(MatcherBase_VTable::<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1> { match_and_explain: Some(<MatcherBase<__Cr_unique_ptr_Task_abff1>>::MatchAndExplainImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_unique_ptr_Task_ref), describe: Some(<MatcherBase<__Cr_unique_ptr_Task_abff1>>::DescribeImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_unique_ptr_Task_ref), get_describer: Some(<MatcherBase<__Cr_unique_ptr_Task_abff1>>::GetDescriberImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_unique_ptr_Task_ref), shared_destroy: None, _of: std::marker::PhantomData });
 
 pub static MatcherBase_BasicBlock_ptr_ref_GetVTable_e09c_kVTable: rt::Const<
     MatcherBase_VTable<*const *mut BasicBlock, *mut BasicBlock>,
@@ -15144,15 +15161,14 @@ pub static MatcherBase_u8_ref_GetVTable_ValuePolicy_EqMatcher_u8_1_kVTable: rt::
     _of: std::marker::PhantomData,
 });
 
-pub static MatcherBase_isize_GetVTable_ValuePolicy_EqMatcher_isize_1_kVTable: rt::Const<
-    MatcherBase_VTable<isize, isize>,
-> = rt::Const::new(MatcherBase_VTable::<isize, isize> {
-    match_and_explain: Some(MatcherBase::<isize, isize>::MatchAndExplainImpl_ValuePolicy_EqMatcher_isize_1_plain),
-    describe: Some(MatcherBase::<isize, isize>::DescribeImpl_ValuePolicy_EqMatcher_isize_1),
-    get_describer: Some(MatcherBase::<isize, isize>::GetDescriberImpl_ValuePolicy_EqMatcher_isize_1),
-    shared_destroy: None,
-    _of: std::marker::PhantomData,
-});
+pub static MatcherBase_isize_GetVTable_ValuePolicy_EqMatcher_isize_1_kVTable: rt::Const<MatcherBase_VTable<isize>> =
+    rt::Const::new(MatcherBase_VTable::<isize, isize> {
+        match_and_explain: Some(<MatcherBase<isize>>::MatchAndExplainImpl_ValuePolicy_EqMatcher_isize_1_plain),
+        describe: Some(<MatcherBase<isize>>::DescribeImpl_ValuePolicy_EqMatcher_isize_1),
+        get_describer: Some(<MatcherBase<isize>>::GetDescriberImpl_ValuePolicy_EqMatcher_isize_1),
+        shared_destroy: None,
+        _of: std::marker::PhantomData,
+    });
 
 pub static MatcherBase_tuple_Isolate_ptr_u32_ref_GetVTable_ValuePolicy_AnythingMatcher_1_kVTable: rt::Const<MatcherBase_VTable<*const tuple_Isolate_ptr_u32, tuple_Isolate_ptr_u32>> = rt::Const::new(MatcherBase_VTable::<*const tuple_Isolate_ptr_u32, tuple_Isolate_ptr_u32> { match_and_explain: Some(MatcherBase::<*const tuple_Isolate_ptr_u32, tuple_Isolate_ptr_u32>::MatchAndExplainImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_tuple_Isolate_ptr_u32_ref_ref), describe: Some(MatcherBase::<*const tuple_Isolate_ptr_u32, tuple_Isolate_ptr_u32>::DescribeImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_tuple_Isolate_ptr_u32_ref_ref), get_describer: Some(MatcherBase::<*const tuple_Isolate_ptr_u32, tuple_Isolate_ptr_u32>::GetDescriberImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_tuple_Isolate_ptr_u32_ref_ref), shared_destroy: None, _of: std::marker::PhantomData });
 
@@ -15166,11 +15182,11 @@ pub static MatcherBase_ZoneVector_Node_ptr_ref_GetVTable_6fef_kVTable: rt::Const
     _of: std::marker::PhantomData,
 });
 
-pub static MatcherBase_Handle_HeapObject_GetVTable_2553_kVTable: rt::Const<MatcherBase_Handle_HeapObject_VTable> =
-    rt::Const::new(MatcherBase_Handle_HeapObject_VTable {
-        match_and_explain: Some(MatcherBase_Handle_HeapObject::MatchAndExplainImpl_dc26_plain),
-        describe: Some(MatcherBase_Handle_HeapObject::DescribeImpl_011a),
-        get_describer: Some(MatcherBase_Handle_HeapObject::GetDescriberImpl_8ae8),
+pub static MatcherBase_Handle_HeapObject_GetVTable_2553_kVTable: rt::Const<MatcherBase_VTable<Handle<HeapObject>>> =
+    rt::Const::new(MatcherBase_VTable::<Handle<HeapObject>, Handle<HeapObject>> {
+        match_and_explain: Some(<MatcherBase<Handle<HeapObject>>>::MatchAndExplainImpl_dc26_plain),
+        describe: Some(<MatcherBase<Handle<HeapObject>>>::DescribeImpl_011a),
+        get_describer: Some(<MatcherBase<Handle<HeapObject>>>::GetDescriberImpl_8ae8),
         shared_destroy: None,
         _of: std::marker::PhantomData,
     });
@@ -15185,11 +15201,11 @@ pub static MatcherBase_BasicBlock_ref_GetVTable_87b6_kVTable: rt::Const<
     _of: std::marker::PhantomData,
 });
 
-pub static MatcherBase_MachineType_GetVTable_44ea_kVTable: rt::Const<MatcherBase_VTable<MachineType, MachineType>> =
+pub static MatcherBase_MachineType_GetVTable_44ea_kVTable: rt::Const<MatcherBase_VTable<MachineType>> =
     rt::Const::new(MatcherBase_VTable::<MachineType, MachineType> {
-        match_and_explain: Some(MatcherBase::<MachineType, MachineType>::MatchAndExplainImpl_22a7_plain),
-        describe: Some(MatcherBase::<MachineType, MachineType>::DescribeImpl_25b7),
-        get_describer: Some(MatcherBase::<MachineType, MachineType>::GetDescriberImpl_88df),
+        match_and_explain: Some(<MatcherBase<MachineType>>::MatchAndExplainImpl_22a7_plain),
+        describe: Some(<MatcherBase<MachineType>>::DescribeImpl_25b7),
+        get_describer: Some(<MatcherBase<MachineType>>::GetDescriberImpl_88df),
         shared_destroy: None,
         _of: std::marker::PhantomData,
     });
@@ -15213,11 +15229,11 @@ pub static MatcherBase_ZoneVector_BasicBlock_ptr_ref_GetVTable_e9dd_kVTable: rt:
     _of: std::marker::PhantomData,
 });
 
-pub static MatcherBase_Status_GetVTable_a927_kVTable: rt::Const<MatcherBase_VTable<Status, Status>> =
+pub static MatcherBase_Status_GetVTable_a927_kVTable: rt::Const<MatcherBase_VTable<Status>> =
     rt::Const::new(MatcherBase_VTable::<Status, Status> {
-        match_and_explain: Some(MatcherBase::<Status, Status>::MatchAndExplainImpl_8b5b_plain),
-        describe: Some(MatcherBase::<Status, Status>::DescribeImpl_1a41),
-        get_describer: Some(MatcherBase::<Status, Status>::GetDescriberImpl_35dd),
+        match_and_explain: Some(<MatcherBase<Status>>::MatchAndExplainImpl_8b5b_plain),
+        describe: Some(<MatcherBase<Status>>::DescribeImpl_1a41),
+        get_describer: Some(<MatcherBase<Status>>::GetDescriberImpl_35dd),
         shared_destroy: Some(SharedPayload_2252::internal_Destroy_SharedPayloadBase_ptr_4507e),
         _of: std::marker::PhantomData,
     });
@@ -15233,76 +15249,74 @@ pub static MatcherBase_vector_u16_ref_GetVTable_ae80_kVTable: rt::Const<
 });
 
 pub static MatcherBase_GCConfig_GetVTable_ValuePolicy_AnythingMatcher_1_kVTable: rt::Const<
-    MatcherBase_VTable<GCConfig, GCConfig>,
+    MatcherBase_VTable<GCConfig>,
 > = rt::Const::new(MatcherBase_VTable::<GCConfig, GCConfig> {
     match_and_explain: Some(
-        MatcherBase::<GCConfig, GCConfig>::MatchAndExplainImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_GCConfig_ref,
+        <MatcherBase<GCConfig>>::MatchAndExplainImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_GCConfig_ref,
     ),
-    describe: Some(
-        MatcherBase::<GCConfig, GCConfig>::DescribeImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_GCConfig_ref,
-    ),
+    describe: Some(<MatcherBase<GCConfig>>::DescribeImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_GCConfig_ref),
     get_describer: Some(
-        MatcherBase::<GCConfig, GCConfig>::GetDescriberImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_GCConfig_ref,
+        <MatcherBase<GCConfig>>::GetDescriberImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_GCConfig_ref,
     ),
     shared_destroy: None,
     _of: std::marker::PhantomData,
 });
 
-pub static MatcherBase_GCConfig_GetVTable_7fd3_kVTable: rt::Const<MatcherBase_VTable<GCConfig, GCConfig>> =
+pub static MatcherBase_GCConfig_GetVTable_7fd3_kVTable: rt::Const<MatcherBase_VTable<GCConfig>> =
     rt::Const::new(MatcherBase_VTable::<GCConfig, GCConfig> {
-        match_and_explain: Some(MatcherBase::<GCConfig, GCConfig>::MatchAndExplainImpl_f0ba),
-        describe: Some(MatcherBase::<GCConfig, GCConfig>::DescribeImpl_2fdd),
-        get_describer: Some(MatcherBase::<GCConfig, GCConfig>::GetDescriberImpl_f7a6),
+        match_and_explain: Some(<MatcherBase<GCConfig>>::MatchAndExplainImpl_f0ba),
+        describe: Some(<MatcherBase<GCConfig>>::DescribeImpl_2fdd),
+        get_describer: Some(<MatcherBase<GCConfig>>::GetDescriberImpl_f7a6),
         shared_destroy: Some(SharedPayload_5138::internal_Destroy_SharedPayloadBase_ptr_a07d0),
         _of: std::marker::PhantomData,
     });
 
 pub static MatcherBase_Local_SharedArrayBuffer_GetVTable_103d_kVTable: rt::Const<
-    MatcherBase_Local_SharedArrayBuffer_VTable,
-> = rt::Const::new(MatcherBase_Local_SharedArrayBuffer_VTable {
-    match_and_explain: Some(MatcherBase_Local_SharedArrayBuffer::MatchAndExplainImpl_2ac4),
-    describe: Some(MatcherBase_Local_SharedArrayBuffer::DescribeImpl_654a),
-    get_describer: Some(MatcherBase_Local_SharedArrayBuffer::GetDescriberImpl_03fa),
+    MatcherBase_VTable<Local<SharedArrayBuffer>>,
+> = rt::Const::new(MatcherBase_VTable::<Local<SharedArrayBuffer>, Local<SharedArrayBuffer>> {
+    match_and_explain: Some(<MatcherBase<Local<SharedArrayBuffer>>>::MatchAndExplainImpl_2ac4),
+    describe: Some(<MatcherBase<Local<SharedArrayBuffer>>>::DescribeImpl_654a),
+    get_describer: Some(<MatcherBase<Local<SharedArrayBuffer>>>::GetDescriberImpl_03fa),
     shared_destroy: None,
     _of: std::marker::PhantomData,
 });
 
 pub static MatcherBase_tuple_Node_ptr_ref_GetVTable_ValuePolicy_AnythingMatcher_1_kVTable: rt::Const<MatcherBase_tuple_Node_ptr_ref_VTable> = rt::Const::new(MatcherBase_tuple_Node_ptr_ref_VTable { match_and_explain: Some(MatcherBase_tuple_Node_ptr_ref::MatchAndExplainImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_tuple_Node_ptr_ref_ref), describe: Some(MatcherBase_tuple_Node_ptr_ref::DescribeImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_tuple_Node_ptr_ref_ref), get_describer: Some(MatcherBase_tuple_Node_ptr_ref::GetDescriberImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_tuple_Node_ptr_ref_ref), shared_destroy: None, _of: std::marker::PhantomData });
 
-pub static MatcherBase_FieldAccess_GetVTable_aef3_kVTable: rt::Const<MatcherBase_VTable<FieldAccess, FieldAccess>> =
+pub static MatcherBase_FieldAccess_GetVTable_aef3_kVTable: rt::Const<MatcherBase_VTable<FieldAccess>> =
     rt::Const::new(MatcherBase_VTable::<FieldAccess, FieldAccess> {
-        match_and_explain: Some(MatcherBase::<FieldAccess, FieldAccess>::MatchAndExplainImpl_c73f),
-        describe: Some(MatcherBase::<FieldAccess, FieldAccess>::DescribeImpl_a668),
-        get_describer: Some(MatcherBase::<FieldAccess, FieldAccess>::GetDescriberImpl_60aa),
+        match_and_explain: Some(<MatcherBase<FieldAccess>>::MatchAndExplainImpl_c73f),
+        describe: Some(<MatcherBase<FieldAccess>>::DescribeImpl_a668),
+        get_describer: Some(<MatcherBase<FieldAccess>>::GetDescriberImpl_60aa),
         shared_destroy: Some(SharedPayload::<EqMatcher<FieldAccess>>::internal_Destroy_SharedPayloadBase_ptr_2d310),
         _of: std::marker::PhantomData,
     });
 
 pub static MatcherBase_tuple_Node_ptr_Node_ptr_ref_GetVTable_ValuePolicy_AnythingMatcher_1_kVTable: rt::Const<MatcherBase_VTable<*const tuple_Node_ptr_Node_ptr, tuple_Node_ptr_Node_ptr>> = rt::Const::new(MatcherBase_VTable::<*const tuple_Node_ptr_Node_ptr, tuple_Node_ptr_Node_ptr> { match_and_explain: Some(MatcherBase::<*const tuple_Node_ptr_Node_ptr, tuple_Node_ptr_Node_ptr>::MatchAndExplainImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_tuple_Node_ptr_Node_ptr_ref_ref), describe: Some(MatcherBase::<*const tuple_Node_ptr_Node_ptr, tuple_Node_ptr_Node_ptr>::DescribeImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_tuple_Node_ptr_Node_ptr_ref_ref), get_describer: Some(MatcherBase::<*const tuple_Node_ptr_Node_ptr, tuple_Node_ptr_Node_ptr>::GetDescriberImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_tuple_Node_ptr_Node_ptr_ref_ref), shared_destroy: None, _of: std::marker::PhantomData });
 
-pub static MatcherBase_f64_GetVTable_ValuePolicy_EqMatcher_f64_1_kVTable: rt::Const<MatcherBase_VTable<f64, f64>> =
+pub static MatcherBase_f64_GetVTable_ValuePolicy_EqMatcher_f64_1_kVTable: rt::Const<MatcherBase_VTable<f64>> =
     rt::Const::new(MatcherBase_VTable::<f64, f64> {
-        match_and_explain: Some(MatcherBase::<f64, f64>::MatchAndExplainImpl_ValuePolicy_EqMatcher_f64_1_plain),
-        describe: Some(MatcherBase::<f64, f64>::DescribeImpl_ValuePolicy_EqMatcher_f64_1),
-        get_describer: Some(MatcherBase::<f64, f64>::GetDescriberImpl_ValuePolicy_EqMatcher_f64_1),
+        match_and_explain: Some(<MatcherBase<f64>>::MatchAndExplainImpl_ValuePolicy_EqMatcher_f64_1_plain),
+        describe: Some(<MatcherBase<f64>>::DescribeImpl_ValuePolicy_EqMatcher_f64_1),
+        get_describer: Some(<MatcherBase<f64>>::GetDescriberImpl_ValuePolicy_EqMatcher_f64_1),
         shared_destroy: None,
         _of: std::marker::PhantomData,
     });
 
-pub static MatcherBase_f64_GetVTable_eae6_kVTable: rt::Const<MatcherBase_VTable<f64, f64>> =
+pub static MatcherBase_f64_GetVTable_eae6_kVTable: rt::Const<MatcherBase_VTable<f64>> =
     rt::Const::new(MatcherBase_VTable::<f64, f64> {
-        match_and_explain: Some(MatcherBase::<f64, f64>::MatchAndExplainImpl_2f24),
-        describe: Some(MatcherBase::<f64, f64>::DescribeImpl_004b),
-        get_describer: Some(MatcherBase::<f64, f64>::GetDescriberImpl_8d1f),
+        match_and_explain: Some(<MatcherBase<f64>>::MatchAndExplainImpl_2f24),
+        describe: Some(<MatcherBase<f64>>::DescribeImpl_004b),
+        get_describer: Some(<MatcherBase<f64>>::GetDescriberImpl_8d1f),
         shared_destroy: Some(SharedPayload_3406::internal_Destroy_SharedPayloadBase_ptr_2e868),
         _of: std::marker::PhantomData,
     });
 
-pub static MatcherBase_f64_GetVTable_7894_kVTable: rt::Const<MatcherBase_VTable<f64, f64>> =
+pub static MatcherBase_f64_GetVTable_7894_kVTable: rt::Const<MatcherBase_VTable<f64>> =
     rt::Const::new(MatcherBase_VTable::<f64, f64> {
-        match_and_explain: Some(MatcherBase::<f64, f64>::MatchAndExplainImpl_ef32_plain),
-        describe: Some(MatcherBase::<f64, f64>::DescribeImpl_f9b5),
-        get_describer: Some(MatcherBase::<f64, f64>::GetDescriberImpl_031a),
+        match_and_explain: Some(<MatcherBase<f64>>::MatchAndExplainImpl_ef32_plain),
+        describe: Some(<MatcherBase<f64>>::DescribeImpl_f9b5),
+        get_describer: Some(<MatcherBase<f64>>::GetDescriberImpl_031a),
         shared_destroy: Some(SharedPayload_32e9::internal_Destroy_SharedPayloadBase_ptr_19e49),
         _of: std::marker::PhantomData,
     });
@@ -15325,15 +15339,14 @@ pub static MatcherBase_TryAbortResult_ref_GetVTable_200d_kVTable: rt::Const<Matc
         _of: std::marker::PhantomData,
     });
 
-pub static MatcherBase_StoreRepresentation_GetVTable_974c_kVTable: rt::Const<
-    MatcherBase_VTable<StoreRepresentation, StoreRepresentation>,
-> = rt::Const::new(MatcherBase_VTable::<StoreRepresentation, StoreRepresentation> {
-    match_and_explain: Some(MatcherBase::<StoreRepresentation, StoreRepresentation>::MatchAndExplainImpl_22ac_plain),
-    describe: Some(MatcherBase::<StoreRepresentation, StoreRepresentation>::DescribeImpl_128b),
-    get_describer: Some(MatcherBase::<StoreRepresentation, StoreRepresentation>::GetDescriberImpl_efd1),
-    shared_destroy: None,
-    _of: std::marker::PhantomData,
-});
+pub static MatcherBase_StoreRepresentation_GetVTable_974c_kVTable: rt::Const<MatcherBase_VTable<StoreRepresentation>> =
+    rt::Const::new(MatcherBase_VTable::<StoreRepresentation, StoreRepresentation> {
+        match_and_explain: Some(<MatcherBase<StoreRepresentation>>::MatchAndExplainImpl_22ac_plain),
+        describe: Some(<MatcherBase<StoreRepresentation>>::DescribeImpl_128b),
+        get_describer: Some(<MatcherBase<StoreRepresentation>>::GetDescriberImpl_efd1),
+        shared_destroy: None,
+        _of: std::marker::PhantomData,
+    });
 
 pub static MatcherBase_Vector_const_i32_ref_GetVTable_c4e8_kVTable: rt::Const<MatcherBase_Vector_const_i32_ref_VTable> =
     rt::Const::new(MatcherBase_Vector_const_i32_ref_VTable {
@@ -15371,13 +15384,25 @@ pub static MatcherBase_TNode_Context_ref_GetVTable_5784_kVTable: rt::Const<Match
         _of: std::marker::PhantomData,
     });
 
-pub static MatcherBase_Isolate_ptr_GetVTable_ValuePolicy_AnythingMatcher_1_kVTable: rt::Const<MatcherBase_VTable<*mut Isolate, *mut Isolate>> = rt::Const::new(MatcherBase_VTable::<*mut Isolate, *mut Isolate> { match_and_explain: Some(MatcherBase::<*mut Isolate, *mut Isolate>::MatchAndExplainImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_Isolate_ptr_ref), describe: Some(MatcherBase::<*mut Isolate, *mut Isolate>::DescribeImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_Isolate_ptr_ref), get_describer: Some(MatcherBase::<*mut Isolate, *mut Isolate>::GetDescriberImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_Isolate_ptr_ref), shared_destroy: None, _of: std::marker::PhantomData });
+pub static MatcherBase_Isolate_ptr_GetVTable_ValuePolicy_AnythingMatcher_1_kVTable: rt::Const<
+    MatcherBase_VTable<*mut Isolate>,
+> = rt::Const::new(MatcherBase_VTable::<*mut Isolate, *mut Isolate> {
+    match_and_explain: Some(
+        <MatcherBase<*mut Isolate>>::MatchAndExplainImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_Isolate_ptr_ref,
+    ),
+    describe: Some(<MatcherBase<*mut Isolate>>::DescribeImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_Isolate_ptr_ref),
+    get_describer: Some(
+        <MatcherBase<*mut Isolate>>::GetDescriberImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_Isolate_ptr_ref,
+    ),
+    shared_destroy: None,
+    _of: std::marker::PhantomData,
+});
 
-pub static MatcherBase_Isolate_ptr_GetVTable_dd6d_kVTable: rt::Const<MatcherBase_VTable<*mut Isolate, *mut Isolate>> =
+pub static MatcherBase_Isolate_ptr_GetVTable_dd6d_kVTable: rt::Const<MatcherBase_VTable<*mut Isolate>> =
     rt::Const::new(MatcherBase_VTable::<*mut Isolate, *mut Isolate> {
-        match_and_explain: Some(MatcherBase::<*mut Isolate, *mut Isolate>::MatchAndExplainImpl_350a_plain),
-        describe: Some(MatcherBase::<*mut Isolate, *mut Isolate>::DescribeImpl_acb6),
-        get_describer: Some(MatcherBase::<*mut Isolate, *mut Isolate>::GetDescriberImpl_f4dc),
+        match_and_explain: Some(<MatcherBase<*mut Isolate>>::MatchAndExplainImpl_350a_plain),
+        describe: Some(<MatcherBase<*mut Isolate>>::DescribeImpl_acb6),
+        get_describer: Some(<MatcherBase<*mut Isolate>>::GetDescriberImpl_f4dc),
         shared_destroy: None,
         _of: std::marker::PhantomData,
     });
@@ -15426,7 +15451,14 @@ pub static MatcherBase_vector_string_ref_GetVTable_c303_kVTable: rt::Const<
     _of: std::marker::PhantomData,
 });
 
-pub static MatcherBase_span_i32_ref_GetVTable_64c9_kVTable: rt::Const<MatcherBase_span_i32_ref_VTable> = rt::Const::new(MatcherBase_span_i32_ref_VTable { match_and_explain: Some(MatcherBase_span_i32_ref::MatchAndExplainImpl_7081), describe: Some(MatcherBase_span_i32_ref::DescribeImpl_e777), get_describer: Some(MatcherBase_span_i32_ref::GetDescriberImpl_6e77), shared_destroy: Some(SharedPayload::<__Cr_unique_ptr_b9cf3<MatcherInterface_span_i32_ref>>::internal_Destroy_SharedPayloadBase_ptr_af3a0), _of: std::marker::PhantomData });
+pub static MatcherBase_span_i32_ref_GetVTable_64c9_kVTable: rt::Const<MatcherBase_span_i32_ref_VTable> =
+    rt::Const::new(MatcherBase_span_i32_ref_VTable {
+        match_and_explain: Some(MatcherBase_span_i32_ref::MatchAndExplainImpl_7081),
+        describe: Some(MatcherBase_span_i32_ref::DescribeImpl_e777),
+        get_describer: Some(MatcherBase_span_i32_ref::GetDescriberImpl_6e77),
+        shared_destroy: Some(SharedPayload::<unique_ptr_5eb2>::internal_Destroy_SharedPayloadBase_ptr_af3a0),
+        _of: std::marker::PhantomData,
+    });
 
 pub static MatcherBase_vector_i32_ref_GetVTable_dac5_kVTable: rt::Const<
     MatcherBase_VTable<*const vector_i32, vector_i32>,
@@ -15478,111 +15510,107 @@ pub static MatcherBase_BitMask_usize_8_3_ref_GetVTable_435e_kVTable: rt::Const<
     _of: std::marker::PhantomData,
 });
 
-pub static MatcherBase_Node_ptr_GetVTable_4bb0_kVTable: rt::Const<MatcherBase_VTable<*mut Node, *mut Node>> =
+pub static MatcherBase_Node_ptr_GetVTable_4bb0_kVTable: rt::Const<MatcherBase_VTable<*mut Node>> =
     rt::Const::new(MatcherBase_VTable::<*mut Node, *mut Node> {
-        match_and_explain: Some(MatcherBase::<*mut Node, *mut Node>::MatchAndExplainImpl_e823_plain),
-        describe: Some(MatcherBase::<*mut Node, *mut Node>::DescribeImpl_dfd6),
-        get_describer: Some(MatcherBase::<*mut Node, *mut Node>::GetDescriberImpl_5aea),
+        match_and_explain: Some(<MatcherBase<*mut Node>>::MatchAndExplainImpl_e823_plain),
+        describe: Some(<MatcherBase<*mut Node>>::DescribeImpl_dfd6),
+        get_describer: Some(<MatcherBase<*mut Node>>::GetDescriberImpl_5aea),
         shared_destroy: Some(SharedPayload_c22c::internal_Destroy_SharedPayloadBase_ptr_dd27a),
         _of: std::marker::PhantomData,
     });
 
-pub static MatcherBase_Node_ptr_GetVTable_d07e_kVTable: rt::Const<MatcherBase_VTable<*mut Node, *mut Node>> =
+pub static MatcherBase_Node_ptr_GetVTable_d07e_kVTable: rt::Const<MatcherBase_VTable<*mut Node>> =
     rt::Const::new(MatcherBase_VTable::<*mut Node, *mut Node> {
-        match_and_explain: Some(MatcherBase::<*mut Node, *mut Node>::MatchAndExplainImpl_28ab_plain),
-        describe: Some(MatcherBase::<*mut Node, *mut Node>::DescribeImpl_5d5a),
-        get_describer: Some(MatcherBase::<*mut Node, *mut Node>::GetDescriberImpl_30c0),
+        match_and_explain: Some(<MatcherBase<*mut Node>>::MatchAndExplainImpl_28ab_plain),
+        describe: Some(<MatcherBase<*mut Node>>::DescribeImpl_5d5a),
+        get_describer: Some(<MatcherBase<*mut Node>>::GetDescriberImpl_30c0),
         shared_destroy: None,
         _of: std::marker::PhantomData,
     });
 
-pub static MatcherBase_Node_ptr_GetVTable_bb91_kVTable: rt::Const<MatcherBase_VTable<*mut Node, *mut Node>> =
+pub static MatcherBase_Node_ptr_GetVTable_bb91_kVTable: rt::Const<MatcherBase_VTable<*mut Node>> =
     rt::Const::new(MatcherBase_VTable::<*mut Node, *mut Node> {
-        match_and_explain: Some(MatcherBase::<*mut Node, *mut Node>::MatchAndExplainImpl_1d72_plain),
-        describe: Some(MatcherBase::<*mut Node, *mut Node>::DescribeImpl_f6c8),
-        get_describer: Some(MatcherBase::<*mut Node, *mut Node>::GetDescriberImpl_661a),
+        match_and_explain: Some(<MatcherBase<*mut Node>>::MatchAndExplainImpl_1d72_plain),
+        describe: Some(<MatcherBase<*mut Node>>::DescribeImpl_f6c8),
+        get_describer: Some(<MatcherBase<*mut Node>>::GetDescriberImpl_661a),
         shared_destroy: None,
         _of: std::marker::PhantomData,
     });
 
 pub static MatcherBase_Node_ptr_GetVTable_ValuePolicy_AnythingMatcher_1_kVTable: rt::Const<
-    MatcherBase_VTable<*mut Node, *mut Node>,
+    MatcherBase_VTable<*mut Node>,
 > = rt::Const::new(MatcherBase_VTable::<*mut Node, *mut Node> {
     match_and_explain: Some(
-        MatcherBase::<*mut Node, *mut Node>::MatchAndExplainImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_Node_ptr_ref,
+        <MatcherBase<*mut Node>>::MatchAndExplainImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_Node_ptr_ref,
     ),
-    describe: Some(
-        MatcherBase::<*mut Node, *mut Node>::DescribeImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_Node_ptr_ref,
-    ),
+    describe: Some(<MatcherBase<*mut Node>>::DescribeImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_Node_ptr_ref),
     get_describer: Some(
-        MatcherBase::<*mut Node, *mut Node>::GetDescriberImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_Node_ptr_ref,
+        <MatcherBase<*mut Node>>::GetDescriberImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_Node_ptr_ref,
     ),
     shared_destroy: None,
     _of: std::marker::PhantomData,
 });
 
-pub static MatcherBase_Node_ptr_GetVTable_735d_kVTable: rt::Const<MatcherBase_VTable<*mut Node, *mut Node>> =
+pub static MatcherBase_Node_ptr_GetVTable_735d_kVTable: rt::Const<MatcherBase_VTable<*mut Node>> =
     rt::Const::new(MatcherBase_VTable::<*mut Node, *mut Node> {
-        match_and_explain: Some(MatcherBase::<*mut Node, *mut Node>::MatchAndExplainImpl_1723_plain),
-        describe: Some(MatcherBase::<*mut Node, *mut Node>::DescribeImpl_c32d),
-        get_describer: Some(MatcherBase::<*mut Node, *mut Node>::GetDescriberImpl_aaf0),
+        match_and_explain: Some(<MatcherBase<*mut Node>>::MatchAndExplainImpl_1723_plain),
+        describe: Some(<MatcherBase<*mut Node>>::DescribeImpl_c32d),
+        get_describer: Some(<MatcherBase<*mut Node>>::GetDescriberImpl_aaf0),
         shared_destroy: None,
         _of: std::marker::PhantomData,
     });
 
-pub static MatcherBase_Node_ptr_GetVTable_454d_kVTable: rt::Const<MatcherBase_VTable<*mut Node, *mut Node>> =
+pub static MatcherBase_Node_ptr_GetVTable_454d_kVTable: rt::Const<MatcherBase_VTable<*mut Node>> =
     rt::Const::new(MatcherBase_VTable::<*mut Node, *mut Node> {
-        match_and_explain: Some(MatcherBase::<*mut Node, *mut Node>::MatchAndExplainImpl_2530_plain),
-        describe: Some(MatcherBase::<*mut Node, *mut Node>::DescribeImpl_b7a0),
-        get_describer: Some(MatcherBase::<*mut Node, *mut Node>::GetDescriberImpl_88a6),
+        match_and_explain: Some(<MatcherBase<*mut Node>>::MatchAndExplainImpl_2530_plain),
+        describe: Some(<MatcherBase<*mut Node>>::DescribeImpl_b7a0),
+        get_describer: Some(<MatcherBase<*mut Node>>::GetDescriberImpl_88a6),
         shared_destroy: None,
         _of: std::marker::PhantomData,
     });
 
 pub static MatcherBase_Node_ptr_GetVTable_ValuePolicy_EqMatcher_Node_ptr_1_kVTable: rt::Const<
-    MatcherBase_VTable<*mut Node, *mut Node>,
+    MatcherBase_VTable<*mut Node>,
 > = rt::Const::new(MatcherBase_VTable::<*mut Node, *mut Node> {
-    match_and_explain: Some(
-        MatcherBase::<*mut Node, *mut Node>::MatchAndExplainImpl_ValuePolicy_EqMatcher_Node_ptr_1_plain,
-    ),
-    describe: Some(MatcherBase::<*mut Node, *mut Node>::DescribeImpl_ValuePolicy_EqMatcher_Node_ptr_1),
-    get_describer: Some(MatcherBase::<*mut Node, *mut Node>::GetDescriberImpl_ValuePolicy_EqMatcher_Node_ptr_1),
+    match_and_explain: Some(<MatcherBase<*mut Node>>::MatchAndExplainImpl_ValuePolicy_EqMatcher_Node_ptr_1_plain),
+    describe: Some(<MatcherBase<*mut Node>>::DescribeImpl_ValuePolicy_EqMatcher_Node_ptr_1),
+    get_describer: Some(<MatcherBase<*mut Node>>::GetDescriberImpl_ValuePolicy_EqMatcher_Node_ptr_1),
     shared_destroy: None,
     _of: std::marker::PhantomData,
 });
 
-pub static MatcherBase_Node_ptr_GetVTable_0c0b_kVTable: rt::Const<MatcherBase_VTable<*mut Node, *mut Node>> =
+pub static MatcherBase_Node_ptr_GetVTable_0c0b_kVTable: rt::Const<MatcherBase_VTable<*mut Node>> =
     rt::Const::new(MatcherBase_VTable::<*mut Node, *mut Node> {
-        match_and_explain: Some(MatcherBase::<*mut Node, *mut Node>::MatchAndExplainImpl_3823),
-        describe: Some(MatcherBase::<*mut Node, *mut Node>::DescribeImpl_5097),
-        get_describer: Some(MatcherBase::<*mut Node, *mut Node>::GetDescriberImpl_4b9f),
+        match_and_explain: Some(<MatcherBase<*mut Node>>::MatchAndExplainImpl_3823),
+        describe: Some(<MatcherBase<*mut Node>>::DescribeImpl_5097),
+        get_describer: Some(<MatcherBase<*mut Node>>::GetDescriberImpl_4b9f),
         shared_destroy: Some(SharedPayload_c653::internal_Destroy_SharedPayloadBase_ptr_43673),
         _of: std::marker::PhantomData,
     });
 
-pub static MatcherBase_Node_ptr_GetVTable_8625_kVTable: rt::Const<MatcherBase_VTable<*mut Node, *mut Node>> =
+pub static MatcherBase_Node_ptr_GetVTable_8625_kVTable: rt::Const<MatcherBase_VTable<*mut Node>> =
     rt::Const::new(MatcherBase_VTable::<*mut Node, *mut Node> {
-        match_and_explain: Some(MatcherBase::<*mut Node, *mut Node>::MatchAndExplainImpl_6151_plain),
-        describe: Some(MatcherBase::<*mut Node, *mut Node>::DescribeImpl_1c29),
-        get_describer: Some(MatcherBase::<*mut Node, *mut Node>::GetDescriberImpl_ed5c),
+        match_and_explain: Some(<MatcherBase<*mut Node>>::MatchAndExplainImpl_6151_plain),
+        describe: Some(<MatcherBase<*mut Node>>::DescribeImpl_1c29),
+        get_describer: Some(<MatcherBase<*mut Node>>::GetDescriberImpl_ed5c),
         shared_destroy: None,
         _of: std::marker::PhantomData,
     });
 
-pub static MatcherBase_Node_ptr_GetVTable_db9b_kVTable: rt::Const<MatcherBase_VTable<*mut Node, *mut Node>> =
+pub static MatcherBase_Node_ptr_GetVTable_db9b_kVTable: rt::Const<MatcherBase_VTable<*mut Node>> =
     rt::Const::new(MatcherBase_VTable::<*mut Node, *mut Node> {
-        match_and_explain: Some(MatcherBase::<*mut Node, *mut Node>::MatchAndExplainImpl_a8cc_plain),
-        describe: Some(MatcherBase::<*mut Node, *mut Node>::DescribeImpl_4637),
-        get_describer: Some(MatcherBase::<*mut Node, *mut Node>::GetDescriberImpl_e3a1),
+        match_and_explain: Some(<MatcherBase<*mut Node>>::MatchAndExplainImpl_a8cc_plain),
+        describe: Some(<MatcherBase<*mut Node>>::DescribeImpl_4637),
+        get_describer: Some(<MatcherBase<*mut Node>>::GetDescriberImpl_e3a1),
         shared_destroy: None,
         _of: std::marker::PhantomData,
     });
 
-pub static MatcherBase_Node_ptr_GetVTable_c966_kVTable: rt::Const<MatcherBase_VTable<*mut Node, *mut Node>> =
+pub static MatcherBase_Node_ptr_GetVTable_c966_kVTable: rt::Const<MatcherBase_VTable<*mut Node>> =
     rt::Const::new(MatcherBase_VTable::<*mut Node, *mut Node> {
-        match_and_explain: Some(MatcherBase::<*mut Node, *mut Node>::MatchAndExplainImpl_07d7_plain),
-        describe: Some(MatcherBase::<*mut Node, *mut Node>::DescribeImpl_37e1),
-        get_describer: Some(MatcherBase::<*mut Node, *mut Node>::GetDescriberImpl_1953),
+        match_and_explain: Some(<MatcherBase<*mut Node>>::MatchAndExplainImpl_07d7_plain),
+        describe: Some(<MatcherBase<*mut Node>>::DescribeImpl_37e1),
+        get_describer: Some(<MatcherBase<*mut Node>>::GetDescriberImpl_1953),
         shared_destroy: None,
         _of: std::marker::PhantomData,
     });
@@ -15596,38 +15624,25 @@ pub static MatcherBase_TNode_UintPtrT_ref_GetVTable_faea_kVTable: rt::Const<Matc
         _of: std::marker::PhantomData,
     });
 
-pub static MatcherBase_usize_GetVTable_ValuePolicy_EqMatcher_usize_1_kVTable: rt::Const<
-    MatcherBase_VTable<usize, usize>,
-> = rt::Const::new(MatcherBase_VTable::<usize, usize> {
-    match_and_explain: Some(MatcherBase::<usize, usize>::MatchAndExplainImpl_ValuePolicy_EqMatcher_usize_1_plain),
-    describe: Some(MatcherBase::<usize, usize>::DescribeImpl_ValuePolicy_EqMatcher_usize_1),
-    get_describer: Some(MatcherBase::<usize, usize>::GetDescriberImpl_ValuePolicy_EqMatcher_usize_1),
-    shared_destroy: None,
-    _of: std::marker::PhantomData,
-});
-
-pub static MatcherBase_u32_GetVTable_ValuePolicy_EqMatcher_u32_1_kVTable: rt::Const<MatcherBase_VTable<u32, u32>> =
-    rt::Const::new(MatcherBase_VTable::<u32, u32> {
-        match_and_explain: Some(MatcherBase::<u32, u32>::MatchAndExplainImpl_ValuePolicy_EqMatcher_u32_1_plain),
-        describe: Some(MatcherBase::<u32, u32>::DescribeImpl_ValuePolicy_EqMatcher_u32_1),
-        get_describer: Some(MatcherBase::<u32, u32>::GetDescriberImpl_ValuePolicy_EqMatcher_u32_1),
+pub static MatcherBase_usize_GetVTable_ValuePolicy_EqMatcher_usize_1_kVTable: rt::Const<MatcherBase_VTable<usize>> =
+    rt::Const::new(MatcherBase_VTable::<usize, usize> {
+        match_and_explain: Some(<MatcherBase<usize>>::MatchAndExplainImpl_ValuePolicy_EqMatcher_usize_1_plain),
+        describe: Some(<MatcherBase<usize>>::DescribeImpl_ValuePolicy_EqMatcher_usize_1),
+        get_describer: Some(<MatcherBase<usize>>::GetDescriberImpl_ValuePolicy_EqMatcher_usize_1),
         shared_destroy: None,
         _of: std::marker::PhantomData,
     });
 
-pub static MatcherBase_Local_Object_GetVTable_ValuePolicy_AnythingMatcher_1_kVTable: rt::Const<
-    MatcherBase_Local_Object_VTable,
-> = rt::Const::new(MatcherBase_Local_Object_VTable {
-    match_and_explain: Some(
-        MatcherBase_Local_Object::MatchAndExplainImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_Local_Object_ref,
-    ),
-    describe: Some(MatcherBase_Local_Object::DescribeImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_Local_Object_ref),
-    get_describer: Some(
-        MatcherBase_Local_Object::GetDescriberImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_Local_Object_ref,
-    ),
-    shared_destroy: None,
-    _of: std::marker::PhantomData,
-});
+pub static MatcherBase_u32_GetVTable_ValuePolicy_EqMatcher_u32_1_kVTable: rt::Const<MatcherBase_VTable<u32>> =
+    rt::Const::new(MatcherBase_VTable::<u32, u32> {
+        match_and_explain: Some(<MatcherBase<u32>>::MatchAndExplainImpl_ValuePolicy_EqMatcher_u32_1_plain),
+        describe: Some(<MatcherBase<u32>>::DescribeImpl_ValuePolicy_EqMatcher_u32_1),
+        get_describer: Some(<MatcherBase<u32>>::GetDescriberImpl_ValuePolicy_EqMatcher_u32_1),
+        shared_destroy: None,
+        _of: std::marker::PhantomData,
+    });
+
+pub static MatcherBase_Local_Object_GetVTable_ValuePolicy_AnythingMatcher_1_kVTable: rt::Const<MatcherBase_VTable<Local<crate::include::v8_object::Object>>> = rt::Const::new(MatcherBase_VTable::<Local<crate::include::v8_object::Object>, Local<crate::include::v8_object::Object>> { match_and_explain: Some(<MatcherBase<Local<crate::include::v8_object::Object>>>::MatchAndExplainImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_Local_Object_ref), describe: Some(<MatcherBase<Local<crate::include::v8_object::Object>>>::DescribeImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_Local_Object_ref), get_describer: Some(<MatcherBase<Local<crate::include::v8_object::Object>>>::GetDescriberImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_Local_Object_ref), shared_destroy: None, _of: std::marker::PhantomData });
 
 pub static MatcherBase_i32_ref_GetVTable_ValuePolicy_EqMatcher_i32_1_kVTable: rt::Const<
     MatcherBase_VTable<*const i32, i32>,
@@ -15654,11 +15669,11 @@ pub static MatcherBase_i32_ref_GetVTable_305a_kVTable: rt::Const<MatcherBase_VTa
 
 pub static MatcherBase_d8e1_GetVTable_ValuePolicy_AnythingMatcher_1_kVTable: rt::Const<MatcherBase_VTable<*const tuple_Isolate_ptr_Local_Object, tuple_Isolate_ptr_Local_Object>> = rt::Const::new(MatcherBase_VTable::<*const tuple_Isolate_ptr_Local_Object, tuple_Isolate_ptr_Local_Object> { match_and_explain: Some(MatcherBase::<*const tuple_Isolate_ptr_Local_Object, tuple_Isolate_ptr_Local_Object>::MatchAndExplainImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_d8e1_ref), describe: Some(MatcherBase::<*const tuple_Isolate_ptr_Local_Object, tuple_Isolate_ptr_Local_Object>::DescribeImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_d8e1_ref), get_describer: Some(MatcherBase::<*const tuple_Isolate_ptr_Local_Object, tuple_Isolate_ptr_Local_Object>::GetDescriberImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_d8e1_ref), shared_destroy: None, _of: std::marker::PhantomData });
 
-pub static MatcherBase_MachineRepresentation_GetVTable_486a_kVTable: rt::Const<MatcherBase_VTable<u8, u8>> =
+pub static MatcherBase_MachineRepresentation_GetVTable_486a_kVTable: rt::Const<MatcherBase_VTable<u8>> =
     rt::Const::new(MatcherBase_VTable::<u8, u8> {
-        match_and_explain: Some(MatcherBase::<u8, u8>::MatchAndExplainImpl_921c_plain),
-        describe: Some(MatcherBase::<u8, u8>::DescribeImpl_87b9),
-        get_describer: Some(MatcherBase::<u8, u8>::GetDescriberImpl_c365),
+        match_and_explain: Some(<MatcherBase<u8>>::MatchAndExplainImpl_921c_plain),
+        describe: Some(<MatcherBase<u8>>::DescribeImpl_87b9),
+        get_describer: Some(<MatcherBase<u8>>::GetDescriberImpl_c365),
         shared_destroy: None,
         _of: std::marker::PhantomData,
     });
@@ -15676,20 +15691,20 @@ pub static MatcherBase_Uses_ref_GetVTable_40b4_kVTable: rt::Const<MatcherBase_VT
 
 pub static MatcherBase_usize_ref_GetVTable_ValuePolicy_EqMatcher_u32_1_kVTable: rt::Const<MatcherBase_VTable<*const usize, usize>> = rt::Const::new(MatcherBase_VTable::<*const usize, usize> { match_and_explain: Some(MatcherBase::<*const usize, usize>::MatchAndExplainImpl_ValuePolicy_EqMatcher_u32_1_plain_MatcherBase_usize_ref_ref), describe: Some(MatcherBase::<*const usize, usize>::DescribeImpl_ValuePolicy_EqMatcher_u32_1_MatcherBase_usize_ref_ref), get_describer: Some(MatcherBase::<*const usize, usize>::GetDescriberImpl_ValuePolicy_EqMatcher_u32_1_MatcherBase_usize_ref_ref), shared_destroy: None, _of: std::marker::PhantomData });
 
-pub static MatcherBase_string_ref_GetVTable_5e53_kVTable: rt::Const<MatcherBase_VTable<*const string, string>> =
-    rt::Const::new(MatcherBase_VTable::<*const string, string> {
-        match_and_explain: Some(MatcherBase::<*const string, string>::MatchAndExplainImpl_489d),
-        describe: Some(MatcherBase::<*const string, string>::DescribeImpl_0e54),
-        get_describer: Some(MatcherBase::<*const string, string>::GetDescriberImpl_545c),
-        shared_destroy: Some(SharedPayload_140d::internal_Destroy_SharedPayloadBase_ptr_d4976),
+pub static MatcherBase_string_ref_GetVTable_5e53_kVTable: rt::Const<MatcherBase_string_ref_VTable> =
+    rt::Const::new(MatcherBase_string_ref_VTable {
+        match_and_explain: Some(MatcherBase_string_ref::MatchAndExplainImpl_489d),
+        describe: Some(MatcherBase_string_ref::DescribeImpl_0e54),
+        get_describer: Some(MatcherBase_string_ref::GetDescriberImpl_545c),
+        shared_destroy: Some(SharedPayload::<unique_ptr_17cf>::internal_Destroy_SharedPayloadBase_ptr_d4976),
         _of: std::marker::PhantomData,
     });
 
-pub static MatcherBase_string_ref_GetVTable_f7cf_kVTable: rt::Const<MatcherBase_VTable<*const string, string>> =
-    rt::Const::new(MatcherBase_VTable::<*const string, string> {
-        match_and_explain: Some(MatcherBase::<*const string, string>::MatchAndExplainImpl_5468),
-        describe: Some(MatcherBase::<*const string, string>::DescribeImpl_26ff),
-        get_describer: Some(MatcherBase::<*const string, string>::GetDescriberImpl_bc70),
+pub static MatcherBase_string_ref_GetVTable_f7cf_kVTable: rt::Const<MatcherBase_string_ref_VTable> =
+    rt::Const::new(MatcherBase_string_ref_VTable {
+        match_and_explain: Some(MatcherBase_string_ref::MatchAndExplainImpl_5468),
+        describe: Some(MatcherBase_string_ref::DescribeImpl_26ff),
+        get_describer: Some(MatcherBase_string_ref::GetDescriberImpl_bc70),
         shared_destroy: None,
         _of: std::marker::PhantomData,
     });
@@ -15714,15 +15729,7 @@ pub static MatcherBase_Node_ptr_ref_GetVTable_ca26_kVTable: rt::Const<MatcherBas
 
 pub static MatcherBase_Node_ptr_ref_GetVTable_ValuePolicy_EqMatcher_Node_ptr_1_kVTable: rt::Const<MatcherBase_VTable<*const *mut Node, *mut Node>> = rt::Const::new(MatcherBase_VTable::<*const *mut Node, *mut Node> { match_and_explain: Some(MatcherBase::<*const *mut Node, *mut Node>::MatchAndExplainImpl_ValuePolicy_EqMatcher_Node_ptr_1_plain_MatcherBase_Node_ptr_ref_ref), describe: Some(MatcherBase::<*const *mut Node, *mut Node>::DescribeImpl_ValuePolicy_EqMatcher_Node_ptr_1_MatcherBase_Node_ptr_ref_ref), get_describer: Some(MatcherBase::<*const *mut Node, *mut Node>::GetDescriberImpl_ValuePolicy_EqMatcher_Node_ptr_1_MatcherBase_Node_ptr_ref_ref), shared_destroy: None, _of: std::marker::PhantomData });
 
-pub static MatcherBase_BitMask_u32_16_ref_GetVTable_1108_kVTable: rt::Const<
-    MatcherBase_VTable<*const BitMask_u32_16, BitMask_u32_16>,
-> = rt::Const::new(MatcherBase_VTable::<*const BitMask_u32_16, BitMask_u32_16> {
-    match_and_explain: Some(MatcherBase::<*const BitMask_u32_16, BitMask_u32_16>::MatchAndExplainImpl_a1ae),
-    describe: Some(MatcherBase::<*const BitMask_u32_16, BitMask_u32_16>::DescribeImpl_4fed),
-    get_describer: Some(MatcherBase::<*const BitMask_u32_16, BitMask_u32_16>::GetDescriberImpl_7ffd),
-    shared_destroy: Some(SharedPayload_bd61::internal_Destroy_SharedPayloadBase_ptr_3b1a2),
-    _of: std::marker::PhantomData,
-});
+pub static MatcherBase_BitMask_u32_16_ref_GetVTable_1108_kVTable: rt::Const<MatcherBase_BitMask_u32_16_ref_VTable> = rt::Const::new(MatcherBase_BitMask_u32_16_ref_VTable { match_and_explain: Some(MatcherBase_BitMask_u32_16_ref::MatchAndExplainImpl_a1ae), describe: Some(MatcherBase_BitMask_u32_16_ref::DescribeImpl_4fed), get_describer: Some(MatcherBase_BitMask_u32_16_ref::GetDescriberImpl_7ffd), shared_destroy: Some(SharedPayload::<__Cr_unique_ptr_b9cf3<MatcherInterface_BitMask_u32_16_ref>>::internal_Destroy_SharedPayloadBase_ptr_3b1a2), _of: std::marker::PhantomData });
 
 pub static MatcherBase_unique_ptr_Task_ref_GetVTable_a609_kVTable: rt::Const<
     MatcherBase_VTable<*const __Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>,
@@ -15759,15 +15766,14 @@ pub static MatcherBase_TNode_Smi_ref_GetVTable_d4f0_kVTable: rt::Const<MatcherBa
         _of: std::marker::PhantomData,
     });
 
-pub static MatcherBase_ExternalReference_GetVTable_28de_kVTable: rt::Const<
-    MatcherBase_VTable<ExternalReference, ExternalReference>,
-> = rt::Const::new(MatcherBase_VTable::<ExternalReference, ExternalReference> {
-    match_and_explain: Some(MatcherBase::<ExternalReference, ExternalReference>::MatchAndExplainImpl_2c20_plain),
-    describe: Some(MatcherBase::<ExternalReference, ExternalReference>::DescribeImpl_32bc),
-    get_describer: Some(MatcherBase::<ExternalReference, ExternalReference>::GetDescriberImpl_3aa6),
-    shared_destroy: None,
-    _of: std::marker::PhantomData,
-});
+pub static MatcherBase_ExternalReference_GetVTable_28de_kVTable: rt::Const<MatcherBase_VTable<ExternalReference>> =
+    rt::Const::new(MatcherBase_VTable::<ExternalReference, ExternalReference> {
+        match_and_explain: Some(<MatcherBase<ExternalReference>>::MatchAndExplainImpl_2c20_plain),
+        describe: Some(<MatcherBase<ExternalReference>>::DescribeImpl_32bc),
+        get_describer: Some(<MatcherBase<ExternalReference>>::GetDescriberImpl_3aa6),
+        shared_destroy: None,
+        _of: std::marker::PhantomData,
+    });
 
 pub static MatcherBase_map_UseCounterFeature_i32_ref_GetVTable_b6cb_kVTable: rt::Const<
     MatcherBase_VTable<*const map_u32_i32, map_u32_i32>,
@@ -15779,20 +15785,20 @@ pub static MatcherBase_map_UseCounterFeature_i32_ref_GetVTable_b6cb_kVTable: rt:
     _of: std::marker::PhantomData,
 });
 
-pub static MatcherBase_f32_GetVTable_ValuePolicy_EqMatcher_f32_1_kVTable: rt::Const<MatcherBase_VTable<f32, f32>> =
+pub static MatcherBase_f32_GetVTable_ValuePolicy_EqMatcher_f32_1_kVTable: rt::Const<MatcherBase_VTable<f32>> =
     rt::Const::new(MatcherBase_VTable::<f32, f32> {
-        match_and_explain: Some(MatcherBase::<f32, f32>::MatchAndExplainImpl_ValuePolicy_EqMatcher_f32_1_plain),
-        describe: Some(MatcherBase::<f32, f32>::DescribeImpl_ValuePolicy_EqMatcher_f32_1),
-        get_describer: Some(MatcherBase::<f32, f32>::GetDescriberImpl_ValuePolicy_EqMatcher_f32_1),
+        match_and_explain: Some(<MatcherBase<f32>>::MatchAndExplainImpl_ValuePolicy_EqMatcher_f32_1_plain),
+        describe: Some(<MatcherBase<f32>>::DescribeImpl_ValuePolicy_EqMatcher_f32_1),
+        get_describer: Some(<MatcherBase<f32>>::GetDescriberImpl_ValuePolicy_EqMatcher_f32_1),
         shared_destroy: None,
         _of: std::marker::PhantomData,
     });
 
-pub static MatcherBase_f32_GetVTable_2ab8_kVTable: rt::Const<MatcherBase_VTable<f32, f32>> =
+pub static MatcherBase_f32_GetVTable_2ab8_kVTable: rt::Const<MatcherBase_VTable<f32>> =
     rt::Const::new(MatcherBase_VTable::<f32, f32> {
-        match_and_explain: Some(MatcherBase::<f32, f32>::MatchAndExplainImpl_aed1),
-        describe: Some(MatcherBase::<f32, f32>::DescribeImpl_23c8),
-        get_describer: Some(MatcherBase::<f32, f32>::GetDescriberImpl_fb2c),
+        match_and_explain: Some(<MatcherBase<f32>>::MatchAndExplainImpl_aed1),
+        describe: Some(<MatcherBase<f32>>::DescribeImpl_23c8),
+        get_describer: Some(<MatcherBase<f32>>::GetDescriberImpl_fb2c),
         shared_destroy: Some(SharedPayload_afc0::internal_Destroy_SharedPayloadBase_ptr_2f351),
         _of: std::marker::PhantomData,
     });
@@ -15807,17 +15813,17 @@ pub static MatcherBase_Inputs_ref_GetVTable_86bd_kVTable: rt::Const<
     _of: std::marker::PhantomData,
 });
 
-pub static MatcherBase_const_CallDescriptor_ptr_GetVTable_ValuePolicy_AnythingMatcher_1_kVTable: rt::Const<MatcherBase_VTable<*const CallDescriptor, *const CallDescriptor>> = rt::Const::new(MatcherBase_VTable::<*const CallDescriptor, *const CallDescriptor> { match_and_explain: Some(MatcherBase::<*const CallDescriptor, *const CallDescriptor>::MatchAndExplainImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_const_CallDescriptor_ptr_ref), describe: Some(MatcherBase::<*const CallDescriptor, *const CallDescriptor>::DescribeImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_const_CallDescriptor_ptr_ref), get_describer: Some(MatcherBase::<*const CallDescriptor, *const CallDescriptor>::GetDescriberImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_const_CallDescriptor_ptr_ref), shared_destroy: None, _of: std::marker::PhantomData });
+pub static MatcherBase_const_CallDescriptor_ptr_GetVTable_ValuePolicy_AnythingMatcher_1_kVTable: rt::Const<MatcherBase_VTable<*const CallDescriptor>> = rt::Const::new(MatcherBase_VTable::<*const CallDescriptor, *const CallDescriptor> { match_and_explain: Some(<MatcherBase<*const CallDescriptor>>::MatchAndExplainImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_const_CallDescriptor_ptr_ref), describe: Some(<MatcherBase<*const CallDescriptor>>::DescribeImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_const_CallDescriptor_ptr_ref), get_describer: Some(<MatcherBase<*const CallDescriptor>>::GetDescriberImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_const_CallDescriptor_ptr_ref), shared_destroy: None, _of: std::marker::PhantomData });
 
 pub static MatcherBase_c2c4_GetVTable_ValuePolicy_AnythingMatcher_1_kVTable: rt::Const<MatcherBase_VTable<*const tuple_Isolate_ptr_8b82, tuple_Isolate_ptr_8b82>> = rt::Const::new(MatcherBase_VTable::<*const tuple_Isolate_ptr_8b82, tuple_Isolate_ptr_8b82> { match_and_explain: Some(MatcherBase::<*const tuple_Isolate_ptr_8b82, tuple_Isolate_ptr_8b82>::MatchAndExplainImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_c2c4_ref), describe: Some(MatcherBase::<*const tuple_Isolate_ptr_8b82, tuple_Isolate_ptr_8b82>::DescribeImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_c2c4_ref), get_describer: Some(MatcherBase::<*const tuple_Isolate_ptr_8b82, tuple_Isolate_ptr_8b82>::GetDescriberImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_c2c4_ref), shared_destroy: None, _of: std::marker::PhantomData });
 
 pub static MatcherBase_tuple_GCConfig_ref_GetVTable_ValuePolicy_AnythingMatcher_1_kVTable: rt::Const<MatcherBase_tuple_GCConfig_ref_VTable> = rt::Const::new(MatcherBase_tuple_GCConfig_ref_VTable { match_and_explain: Some(MatcherBase_tuple_GCConfig_ref::MatchAndExplainImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_tuple_GCConfig_ref_ref), describe: Some(MatcherBase_tuple_GCConfig_ref::DescribeImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_tuple_GCConfig_ref_ref), get_describer: Some(MatcherBase_tuple_GCConfig_ref::GetDescriberImpl_ValuePolicy_AnythingMatcher_1_MatcherBase_tuple_GCConfig_ref_ref), shared_destroy: None, _of: std::marker::PhantomData });
 
-pub static MatcherBase_i32_GetVTable_ValuePolicy_EqMatcher_i32_1_kVTable: rt::Const<MatcherBase_VTable<i32, i32>> =
+pub static MatcherBase_i32_GetVTable_ValuePolicy_EqMatcher_i32_1_kVTable: rt::Const<MatcherBase_VTable<i32>> =
     rt::Const::new(MatcherBase_VTable::<i32, i32> {
-        match_and_explain: Some(MatcherBase::<i32, i32>::MatchAndExplainImpl_ValuePolicy_EqMatcher_i32_1_plain),
-        describe: Some(MatcherBase::<i32, i32>::DescribeImpl_ValuePolicy_EqMatcher_i32_1),
-        get_describer: Some(MatcherBase::<i32, i32>::GetDescriberImpl_ValuePolicy_EqMatcher_i32_1),
+        match_and_explain: Some(<MatcherBase<i32>>::MatchAndExplainImpl_ValuePolicy_EqMatcher_i32_1_plain),
+        describe: Some(<MatcherBase<i32>>::DescribeImpl_ValuePolicy_EqMatcher_i32_1),
+        get_describer: Some(<MatcherBase<i32>>::GetDescriberImpl_ValuePolicy_EqMatcher_i32_1),
         shared_destroy: None,
         _of: std::marker::PhantomData,
     });
@@ -15863,11 +15869,11 @@ pub static MatcherBase_TNode_Uint32T_ref_GetVTable_fb7c_kVTable: rt::Const<Match
         _of: std::marker::PhantomData,
     });
 
-pub static MatcherBase_NumberOperationHint_GetVTable_5c42_kVTable: rt::Const<MatcherBase_VTable<u8, u8>> =
+pub static MatcherBase_NumberOperationHint_GetVTable_5c42_kVTable: rt::Const<MatcherBase_VTable<u8>> =
     rt::Const::new(MatcherBase_VTable::<u8, u8> {
-        match_and_explain: Some(MatcherBase::<u8, u8>::MatchAndExplainImpl_a06e_plain),
-        describe: Some(MatcherBase::<u8, u8>::DescribeImpl_a8db),
-        get_describer: Some(MatcherBase::<u8, u8>::GetDescriberImpl_e164),
+        match_and_explain: Some(<MatcherBase<u8>>::MatchAndExplainImpl_a06e_plain),
+        describe: Some(<MatcherBase<u8>>::DescribeImpl_a8db),
+        get_describer: Some(<MatcherBase<u8>>::GetDescriberImpl_e164),
         shared_destroy: None,
         _of: std::marker::PhantomData,
     });
@@ -15900,20 +15906,16 @@ pub static MatcherBase_vector_u8_ref_GetVTable_32f2_kVTable: rt::Const<
 
 impl MatcherBase_string_ref_ValuePolicy_EqMatcher_string_0 {
     #[inline]
-    pub unsafe fn Init_EqMatcher_string_ref(m: *mut MatcherBase<*const string, string>, arg: *const EqMatcher<string>) {
-        let p_1 =
-            rt::operator_new(size_of::<SharedPayload<EqMatcher<string>>>()) as *mut SharedPayload<EqMatcher<string>>;
-        SharedPayload::<EqMatcher<string>>::internal_ctor_EqMatcher_string_ref_83400(p_1, arg);
+    pub unsafe fn Init_EqMatcher_string_ref(m: *mut MatcherBase_string_ref, arg: *const EqMatcher<basic_string<i8>>) {
+        let p_1 = rt::operator_new(size_of::<SharedPayload_EqMatcher_string>()) as *mut SharedPayload_EqMatcher_string;
+        SharedPayload_EqMatcher_string::internal_ctor_EqMatcher_string_ref_83400(p_1, arg);
         *(*m).buffer_.shared() = p_1 as *mut SharedPayloadBase;
     }
 }
 
 impl MatcherBase_FieldAccess_ValuePolicy_EqMatcher_FieldAccess_0 {
     #[inline]
-    pub unsafe fn Init_EqMatcher_FieldAccess(
-        m: *mut MatcherBase<FieldAccess, FieldAccess>,
-        arg: *mut EqMatcher<FieldAccess>,
-    ) {
+    pub unsafe fn Init_EqMatcher_FieldAccess(m: *mut MatcherBase<FieldAccess>, arg: *mut EqMatcher<FieldAccess>) {
         *(*m).buffer_.shared() = rt::new_at(
             rt::operator_new(size_of::<SharedPayload<EqMatcher<FieldAccess>>>())
                 as *mut SharedPayload<EqMatcher<FieldAccess>>,
@@ -16434,7 +16436,10 @@ impl Matcher_span_i32_ref {
     }
 
     #[inline]
-    pub unsafe fn ctor_MatcherInterface_span_i32_ref_ptr(this: *mut Self, impl_: *const MatcherInterface_span_i32_ref) {
+    pub unsafe fn ctor_MatcherInterface_span_i32_ref_ptr(
+        this: *mut Self,
+        impl_: *const MatcherInterface<*const __Cr_span_af3c9<i32>>,
+    ) {
         MatcherBase_span_i32_ref::ctor_span_i32_ref(this as *mut MatcherBase_span_i32_ref, impl_);
         (*this).base.base.vptr = &raw const Matcher_span_i32_ref_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -18387,49 +18392,55 @@ impl Matcher<*const BasicBlock, BasicBlock> {
     }
 }
 
-impl rt::Destroy for Matcher<*const CallDescriptor, *const CallDescriptor> {
+impl rt::Destroy for Matcher<*const CallDescriptor> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Matcher<*const CallDescriptor, *const CallDescriptor>) {
-        Matcher::<*const CallDescriptor, *const CallDescriptor>::testing_dtor_88c4d(this)
+    unsafe fn destroy(this: *mut Matcher<*const CallDescriptor>) {
+        <Matcher<*const CallDescriptor>>::testing_dtor_88c4d(this)
     }
 }
 
-pub static Matcher_const_CallDescriptor_ptr_VTABLE: rt::Const<(rt::VTable<Matcher_const_CallDescriptor_ptr_vtable>,)> =
+pub static Matcher_const_CallDescriptor_ptr_VTABLE: rt::Const<(rt::VTable<Matcher_vtable<*const CallDescriptor>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: Matcher_const_CallDescriptor_ptr_vtable {
-            destroy: Matcher::<*const CallDescriptor, *const CallDescriptor>::testing_dtor_88c4d,
+        slots: Matcher_vtable::<*const CallDescriptor, Matcher<*const CallDescriptor>> {
+            destroy: <Matcher<*const CallDescriptor>>::testing_dtor_88c4d,
             delete: |p0| unsafe {
-                Matcher::<*const CallDescriptor, *const CallDescriptor>::testing_dtor_88c4d(p0);
+                <Matcher<*const CallDescriptor>>::testing_dtor_88c4d(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             DescribeTo: |p0, p1| unsafe {
-                MatcherBase::<*const CallDescriptor, *const CallDescriptor>::internal_DescribeTo_ostream_ptr_const_a1041(
-                    p0 as *const MatcherBase<*const CallDescriptor, *const CallDescriptor>,
+                <MatcherBase<*const CallDescriptor>>::internal_DescribeTo_ostream_ptr_const_a1041(
+                    p0 as *const MatcherBase<*const CallDescriptor>,
                     p1,
                 )
             },
             DescribeNegationTo: |p0, p1| unsafe {
-                MatcherBase::<*const CallDescriptor, *const CallDescriptor>::internal_DescribeNegationTo_ostream_ptr_const_da5ad(p0 as *const MatcherBase<*const CallDescriptor, *const CallDescriptor>, p1)
+                <MatcherBase<*const CallDescriptor>>::internal_DescribeNegationTo_ostream_ptr_const_da5ad(
+                    p0 as *const MatcherBase<*const CallDescriptor>,
+                    p1,
+                )
             },
             _of: std::marker::PhantomData,
         },
     },));
 
-impl Matcher<*const CallDescriptor, *const CallDescriptor> {
+impl Matcher<*const CallDescriptor> {
     #[inline]
     pub unsafe fn new_Matcher_const_CallDescriptor_ptr_ref(p1: *const Self) -> Self {
-        let mut this = Self { base: MatcherBase::<*const CallDescriptor, *const CallDescriptor>::new_MatcherBase_const_CallDescriptor_ptr_ref(p1 as *const MatcherBase<*const CallDescriptor, *const CallDescriptor>), _of: std::marker::PhantomData };
+        let mut this = Self {
+            base: <MatcherBase<*const CallDescriptor>>::new_MatcherBase_const_CallDescriptor_ptr_ref(
+                p1 as *const MatcherBase<*const CallDescriptor>,
+            ),
+            _of: std::marker::PhantomData,
+        };
         this.base.base.vptr = &raw const Matcher_const_CallDescriptor_ptr_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
     pub unsafe fn testing_dtor_88c4d(this: *mut Self) {
-        MatcherBase::<*const CallDescriptor, *const CallDescriptor>::internal_dtor_c913a(
-            this as *mut MatcherBase<*const CallDescriptor, *const CallDescriptor>,
-        );
+        <MatcherBase<*const CallDescriptor>>::internal_dtor_c913a(this as *mut MatcherBase<*const CallDescriptor>);
     }
 
     #[inline]
@@ -18437,7 +18448,10 @@ impl Matcher<*const CallDescriptor, *const CallDescriptor> {
         this: *mut Self,
         m: *const AnythingMatcher,
     ) {
-        MatcherBase::<*const CallDescriptor, *const CallDescriptor>::internal_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_276_f0ab4(this as *mut MatcherBase<*const CallDescriptor, *const CallDescriptor>, m);
+        <MatcherBase<*const CallDescriptor>>::internal_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_276_f0ab4(
+            this as *mut MatcherBase<*const CallDescriptor>,
+            m,
+        );
         (*this).base.base.vptr = &raw const Matcher_const_CallDescriptor_ptr_VTABLE.0.0.slots as *const rt::Table;
     }
 }
@@ -18549,11 +18563,9 @@ impl Matcher<*const Node_Uses, Node_Uses> {
     }
 }
 
-impl rt::Destroy for Matcher<*const BitMask_u32_16, BitMask_u32_16> {
+impl rt::Destroy for Matcher_BitMask_u32_16_ref {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Matcher<*const BitMask_u32_16, BitMask_u32_16>) {
-        Matcher::<*const BitMask_u32_16, BitMask_u32_16>::testing_dtor_4bbc3(this)
-    }
+    unsafe fn destroy(this: *mut Matcher_BitMask_u32_16_ref) { Matcher_BitMask_u32_16_ref::testing_dtor_4bbc3(this) }
 }
 
 pub static Matcher_BitMask_u32_16_ref_VTABLE: rt::Const<(rt::VTable<Matcher_BitMask_u32_16_ref_vtable>,)> =
@@ -18561,41 +18573,39 @@ pub static Matcher_BitMask_u32_16_ref_VTABLE: rt::Const<(rt::VTable<Matcher_BitM
         offset_to_top: 0,
         type_info: std::ptr::null(),
         slots: Matcher_BitMask_u32_16_ref_vtable {
-            destroy: Matcher::<*const BitMask_u32_16, BitMask_u32_16>::testing_dtor_4bbc3,
+            destroy: Matcher_BitMask_u32_16_ref::testing_dtor_4bbc3,
             delete: |p0| unsafe {
-                Matcher::<*const BitMask_u32_16, BitMask_u32_16>::testing_dtor_4bbc3(p0);
+                Matcher_BitMask_u32_16_ref::testing_dtor_4bbc3(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             DescribeTo: |p0, p1| unsafe {
-                MatcherBase::<*const BitMask_u32_16, BitMask_u32_16>::internal_DescribeTo_ostream_ptr_const_fd60a(
-                    p0 as *const MatcherBase<*const BitMask_u32_16, BitMask_u32_16>,
+                MatcherBase_BitMask_u32_16_ref::internal_DescribeTo_ostream_ptr_const_fd60a(
+                    p0 as *const MatcherBase_BitMask_u32_16_ref,
                     p1,
                 )
             },
             DescribeNegationTo: |p0, p1| unsafe {
-                MatcherBase::<*const BitMask_u32_16, BitMask_u32_16>::internal_DescribeNegationTo_ostream_ptr_const_df23f(p0 as *const MatcherBase<*const BitMask_u32_16, BitMask_u32_16>, p1)
+                MatcherBase_BitMask_u32_16_ref::internal_DescribeNegationTo_ostream_ptr_const_df23f(
+                    p0 as *const MatcherBase_BitMask_u32_16_ref,
+                    p1,
+                )
             },
             _of: std::marker::PhantomData,
         },
     },));
 
-impl Matcher<*const BitMask_u32_16, BitMask_u32_16> {
+impl Matcher_BitMask_u32_16_ref {
     #[inline]
     pub unsafe fn testing_dtor_4bbc3(this: *mut Self) {
-        MatcherBase::<*const BitMask_u32_16, BitMask_u32_16>::internal_dtor_cc040(
-            this as *mut MatcherBase<*const BitMask_u32_16, BitMask_u32_16>,
-        );
+        MatcherBase_BitMask_u32_16_ref::internal_dtor_cc040(this as *mut MatcherBase_BitMask_u32_16_ref);
     }
 
     #[inline]
     pub unsafe fn ctor_MatcherInterface_BitMask_u32_16_ref_ptr(
         this: *mut Self,
-        impl_: *const MatcherInterface<*const BitMask_u32_16>,
+        impl_: *const MatcherInterface_BitMask_u32_16_ref,
     ) {
-        MatcherBase::<*const BitMask_u32_16, BitMask_u32_16>::ctor_BitMask_u32_16_ref(
-            this as *mut MatcherBase<*const BitMask_u32_16, BitMask_u32_16>,
-            impl_,
-        );
+        MatcherBase_BitMask_u32_16_ref::ctor_BitMask_u32_16_ref(this as *mut MatcherBase_BitMask_u32_16_ref, impl_);
         (*this).base.base.vptr = &raw const Matcher_BitMask_u32_16_ref_VTABLE.0.0.slots as *const rt::Table;
     }
 }
@@ -18697,32 +18707,29 @@ impl Matcher<*const Status, Status> {
     }
 }
 
-impl rt::Destroy for Matcher<EmbedderStackState, EmbedderStackState> {
+impl rt::Destroy for Matcher<EmbedderStackState> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Matcher<EmbedderStackState, EmbedderStackState>) {
-        Matcher::<EmbedderStackState, EmbedderStackState>::testing_dtor_0dd08(this)
+    unsafe fn destroy(this: *mut Matcher<EmbedderStackState>) {
+        <Matcher<EmbedderStackState>>::testing_dtor_0dd08(this)
     }
 }
 
-pub static Matcher_EmbedderStackState_VTABLE: rt::Const<(rt::VTable<Matcher_EmbedderStackState_vtable>,)> =
+pub static Matcher_EmbedderStackState_VTABLE: rt::Const<(rt::VTable<Matcher_vtable<EmbedderStackState>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: Matcher_EmbedderStackState_vtable {
-            destroy: Matcher::<EmbedderStackState, EmbedderStackState>::testing_dtor_0dd08,
+        slots: Matcher_vtable::<EmbedderStackState, Matcher<EmbedderStackState>> {
+            destroy: <Matcher<EmbedderStackState>>::testing_dtor_0dd08,
             delete: |p0| unsafe {
-                Matcher::<EmbedderStackState, EmbedderStackState>::testing_dtor_0dd08(p0);
+                <Matcher<EmbedderStackState>>::testing_dtor_0dd08(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             DescribeTo: |p0, p1| unsafe {
-                MatcherBase::<i32, i32>::internal_DescribeTo_ostream_ptr_const_c46a2(
-                    p0 as *const MatcherBase<i32, i32>,
-                    p1,
-                )
+                <MatcherBase<i32>>::internal_DescribeTo_ostream_ptr_const_c46a2(p0 as *const MatcherBase<i32>, p1)
             },
             DescribeNegationTo: |p0, p1| unsafe {
-                MatcherBase::<i32, i32>::internal_DescribeNegationTo_ostream_ptr_const_617ab(
-                    p0 as *const MatcherBase<i32, i32>,
+                <MatcherBase<i32>>::internal_DescribeNegationTo_ostream_ptr_const_617ab(
+                    p0 as *const MatcherBase<i32>,
                     p1,
                 )
             },
@@ -18730,11 +18737,11 @@ pub static Matcher_EmbedderStackState_VTABLE: rt::Const<(rt::VTable<Matcher_Embe
         },
     },));
 
-impl Matcher<EmbedderStackState, EmbedderStackState> {
+impl Matcher<EmbedderStackState> {
     #[inline]
     pub unsafe fn new_Matcher_EmbedderStackState_ref(p1: *const Self) -> Self {
         let mut this = Self {
-            base: MatcherBase::<i32, i32>::new_MatcherBase_EmbedderStackState_ref(p1 as *const MatcherBase<i32, i32>),
+            base: <MatcherBase<i32>>::new_MatcherBase_EmbedderStackState_ref(p1 as *const MatcherBase<i32>),
             _of: std::marker::PhantomData,
         };
         this.base.base.vptr = &raw const Matcher_EmbedderStackState_VTABLE.0.0.slots as *const rt::Table;
@@ -18743,35 +18750,30 @@ impl Matcher<EmbedderStackState, EmbedderStackState> {
 
     #[inline]
     pub unsafe fn testing_dtor_0dd08(this: *mut Self) {
-        MatcherBase::<i32, i32>::internal_dtor_2a840(this as *mut MatcherBase<i32, i32>);
+        <MatcherBase<i32>>::internal_dtor_2a840(this as *mut MatcherBase<i32>);
     }
 }
 
-impl rt::Destroy for Matcher<GCConfig, GCConfig> {
+impl rt::Destroy for Matcher<GCConfig> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Matcher<GCConfig, GCConfig>) {
-        Matcher::<GCConfig, GCConfig>::testing_dtor_d15ac(this)
-    }
+    unsafe fn destroy(this: *mut Matcher<GCConfig>) { <Matcher<GCConfig>>::testing_dtor_d15ac(this) }
 }
 
-pub static Matcher_GCConfig_VTABLE: rt::Const<(rt::VTable<Matcher_GCConfig_vtable>,)> = rt::Const::new((rt::VTable {
+pub static Matcher_GCConfig_VTABLE: rt::Const<(rt::VTable<Matcher_vtable<GCConfig>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: Matcher_GCConfig_vtable {
-        destroy: Matcher::<GCConfig, GCConfig>::testing_dtor_d15ac,
+    slots: Matcher_vtable::<GCConfig, Matcher<GCConfig>> {
+        destroy: <Matcher<GCConfig>>::testing_dtor_d15ac,
         delete: |p0| unsafe {
-            Matcher::<GCConfig, GCConfig>::testing_dtor_d15ac(p0);
+            <Matcher<GCConfig>>::testing_dtor_d15ac(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         DescribeTo: |p0, p1| unsafe {
-            MatcherBase::<GCConfig, GCConfig>::internal_DescribeTo_ostream_ptr_const_8c4ed(
-                p0 as *const MatcherBase<GCConfig, GCConfig>,
-                p1,
-            )
+            <MatcherBase<GCConfig>>::internal_DescribeTo_ostream_ptr_const_8c4ed(p0 as *const MatcherBase<GCConfig>, p1)
         },
         DescribeNegationTo: |p0, p1| unsafe {
-            MatcherBase::<GCConfig, GCConfig>::internal_DescribeNegationTo_ostream_ptr_const_9591a(
-                p0 as *const MatcherBase<GCConfig, GCConfig>,
+            <MatcherBase<GCConfig>>::internal_DescribeNegationTo_ostream_ptr_const_9591a(
+                p0 as *const MatcherBase<GCConfig>,
                 p1,
             )
         },
@@ -18779,12 +18781,12 @@ pub static Matcher_GCConfig_VTABLE: rt::Const<(rt::VTable<Matcher_GCConfig_vtabl
     },
 },));
 
-impl Matcher<GCConfig, GCConfig> {
+impl Matcher<GCConfig> {
     #[inline]
     pub unsafe fn testing_new_Matcher_GCConfig_ref_d6235(p1: *const Self) -> Self {
         let mut this = Self {
-            base: MatcherBase::<GCConfig, GCConfig>::internal_new_MatcherBase_GCConfig_ref_fc3b7(
-                p1 as *const MatcherBase<GCConfig, GCConfig>,
+            base: <MatcherBase<GCConfig>>::internal_new_MatcherBase_GCConfig_ref_fc3b7(
+                p1 as *const MatcherBase<GCConfig>,
             ),
             _of: std::marker::PhantomData,
         };
@@ -18795,8 +18797,8 @@ impl Matcher<GCConfig, GCConfig> {
     #[inline]
     pub unsafe fn testing_new_Matcher_GCConfig_ref_a1e3f(p1: *mut Self) -> Self {
         let mut this = Self {
-            base: MatcherBase::<GCConfig, GCConfig>::internal_new_MatcherBase_GCConfig_ref_45af2(
-                p1 as *mut MatcherBase<GCConfig, GCConfig>,
+            base: <MatcherBase<GCConfig>>::internal_new_MatcherBase_GCConfig_ref_45af2(
+                p1 as *mut MatcherBase<GCConfig>,
             ),
             _of: std::marker::PhantomData,
         };
@@ -18806,7 +18808,7 @@ impl Matcher<GCConfig, GCConfig> {
 
     #[inline]
     pub unsafe fn testing_dtor_d15ac(this: *mut Self) {
-        MatcherBase::<GCConfig, GCConfig>::internal_dtor_842ce(this as *mut MatcherBase<GCConfig, GCConfig>);
+        <MatcherBase<GCConfig>>::internal_dtor_842ce(this as *mut MatcherBase<GCConfig>);
     }
 
     #[inline]
@@ -18814,7 +18816,7 @@ impl Matcher<GCConfig, GCConfig> {
         this: *mut Self,
         impl_: *const MatcherInterface<*const GCConfig>,
     ) {
-        MatcherBase::<GCConfig, GCConfig>::ctor_GCConfig_ref(this as *mut MatcherBase<GCConfig, GCConfig>, impl_);
+        <MatcherBase<GCConfig>>::ctor_GCConfig_ref(this as *mut MatcherBase<GCConfig>, impl_);
         (*this).base.base.vptr = &raw const Matcher_GCConfig_VTABLE.0.0.slots as *const rt::Table;
     }
 
@@ -18823,49 +18825,46 @@ impl Matcher<GCConfig, GCConfig> {
         this: *mut Self,
         m: *const AnythingMatcher,
     ) {
-        MatcherBase::<GCConfig, GCConfig>::internal_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_276_693e5(
-            this as *mut MatcherBase<GCConfig, GCConfig>,
+        <MatcherBase<GCConfig>>::internal_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_276_693e5(
+            this as *mut MatcherBase<GCConfig>,
             m,
         );
         (*this).base.base.vptr = &raw const Matcher_GCConfig_VTABLE.0.0.slots as *const rt::Table;
     }
 }
 
-impl rt::Destroy for Matcher<f64, f64> {
+impl rt::Destroy for Matcher<f64> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Matcher<f64, f64>) { Matcher::<f64, f64>::testing_dtor_bd852(this) }
+    unsafe fn destroy(this: *mut Matcher<f64>) { <Matcher<f64>>::testing_dtor_bd852(this) }
 }
 
-pub static Matcher_f64_VTABLE: rt::Const<(rt::VTable<Matcher_f64_vtable>,)> = rt::Const::new((rt::VTable {
+pub static Matcher_f64_VTABLE: rt::Const<(rt::VTable<Matcher_vtable<f64>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: Matcher_f64_vtable {
-        destroy: Matcher::<f64, f64>::testing_dtor_bd852,
+    slots: Matcher_vtable::<f64, Matcher<f64>> {
+        destroy: <Matcher<f64>>::testing_dtor_bd852,
         delete: |p0| unsafe {
-            Matcher::<f64, f64>::testing_dtor_bd852(p0);
+            <Matcher<f64>>::testing_dtor_bd852(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         DescribeTo: |p0, p1| unsafe {
-            MatcherBase::<f64, f64>::internal_DescribeTo_ostream_ptr_const_e98bfb8c1ac2199f(
-                p0 as *const MatcherBase<f64, f64>,
+            <MatcherBase<f64>>::internal_DescribeTo_ostream_ptr_const_e98bfb8c1ac2199f(
+                p0 as *const MatcherBase<f64>,
                 p1,
             )
         },
         DescribeNegationTo: |p0, p1| unsafe {
-            MatcherBase::<f64, f64>::internal_DescribeNegationTo_ostream_ptr_const_c2ee5(
-                p0 as *const MatcherBase<f64, f64>,
-                p1,
-            )
+            <MatcherBase<f64>>::internal_DescribeNegationTo_ostream_ptr_const_c2ee5(p0 as *const MatcherBase<f64>, p1)
         },
         _of: std::marker::PhantomData,
     },
 },));
 
-impl Matcher<f64, f64> {
+impl Matcher<f64> {
     #[inline]
     pub unsafe fn testing_new_Matcher_f64_ref_5f21a(p1: *const Self) -> Self {
         let mut this = Self {
-            base: MatcherBase::<f64, f64>::internal_new_MatcherBase_f64_ref_4abb4(p1 as *const MatcherBase<f64, f64>),
+            base: <MatcherBase<f64>>::internal_new_MatcherBase_f64_ref_4abb4(p1 as *const MatcherBase<f64>),
             _of: std::marker::PhantomData,
         };
         this.base.base.vptr = &raw const Matcher_f64_VTABLE.0.0.slots as *const rt::Table;
@@ -18875,7 +18874,7 @@ impl Matcher<f64, f64> {
     #[inline]
     pub unsafe fn testing_new_Matcher_f64_ref_bbf56(p1: *mut Self) -> Self {
         let mut this = Self {
-            base: MatcherBase::<f64, f64>::internal_new_MatcherBase_f64_ref_84386(p1 as *mut MatcherBase<f64, f64>),
+            base: <MatcherBase<f64>>::internal_new_MatcherBase_f64_ref_84386(p1 as *mut MatcherBase<f64>),
             _of: std::marker::PhantomData,
         };
         this.base.base.vptr = &raw const Matcher_f64_VTABLE.0.0.slots as *const rt::Table;
@@ -18884,7 +18883,7 @@ impl Matcher<f64, f64> {
 
     #[inline]
     pub unsafe fn testing_dtor_bd852(this: *mut Self) {
-        MatcherBase::<f64, f64>::internal_dtor_8dfd0(this as *mut MatcherBase<f64, f64>);
+        <MatcherBase<f64>>::internal_dtor_8dfd0(this as *mut MatcherBase<f64>);
     }
 
     #[inline]
@@ -18892,8 +18891,8 @@ impl Matcher<f64, f64> {
         this: *mut Self,
         impl_: *const MatcherInterface<*const f64>,
     ) {
-        MatcherBase::<f64, f64>::internal_ctor_f64_ref_MatcherInterface_f64_ref_ptr_269_89a03(
-            this as *mut MatcherBase<f64, f64>,
+        <MatcherBase<f64>>::internal_ctor_f64_ref_MatcherInterface_f64_ref_ptr_269_89a03(
+            this as *mut MatcherBase<f64>,
             impl_,
         );
         (*this).base.base.vptr = &raw const Matcher_f64_VTABLE.0.0.slots as *const rt::Table;
@@ -18905,21 +18904,21 @@ impl Matcher<f64, f64> {
         impl_: *const MatcherInterface<f64>,
         p2: *mut rt::c_void,
     ) {
-        MatcherBase::<f64, f64>::ctor_f64(this as *mut MatcherBase<f64, f64>, impl_);
+        <MatcherBase<f64>>::ctor_f64(this as *mut MatcherBase<f64>, impl_);
         (*this).base.base.vptr = &raw const Matcher_f64_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
     pub unsafe fn testing_ctor_EqMatcher_f64_void_EqMatcher_f64_ref_475_3ace8(this: *mut Self, m: *mut EqMatcher<f64>) {
-        MatcherBase::<f64, f64>::internal_ctor_EqMatcher_f64_void_EqMatcher_f64_ref_276_e2dd6(
-            this as *mut MatcherBase<f64, f64>,
+        <MatcherBase<f64>>::internal_ctor_EqMatcher_f64_void_EqMatcher_f64_ref_276_e2dd6(
+            this as *mut MatcherBase<f64>,
             m,
         );
         (*this).base.base.vptr = &raw const Matcher_f64_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn ctor_f64(this: *mut Self, value: f64) {
-        *(this as *mut MatcherBase<f64, f64>) = MatcherBase::<f64, f64>::internal_new_1b263();
+        *(this as *mut MatcherBase<f64>) = <MatcherBase<f64>>::internal_new_1b263();
         (*this).base.base.vptr = &raw const Matcher_f64_VTABLE.0.0.slots as *const rt::Table;
         {
             let mut t_2 = rt::room!(EqMatcher<f64>);
@@ -18933,38 +18932,35 @@ impl Matcher<f64, f64> {
     }
 }
 
-impl rt::Destroy for Matcher<f32, f32> {
+impl rt::Destroy for Matcher<f32> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Matcher<f32, f32>) { Matcher::<f32, f32>::testing_dtor_2ee0a(this) }
+    unsafe fn destroy(this: *mut Matcher<f32>) { <Matcher<f32>>::testing_dtor_2ee0a(this) }
 }
 
-pub static Matcher_f32_VTABLE: rt::Const<(rt::VTable<Matcher_f32_vtable>,)> = rt::Const::new((rt::VTable {
+pub static Matcher_f32_VTABLE: rt::Const<(rt::VTable<Matcher_vtable<f32>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: Matcher_f32_vtable {
-        destroy: Matcher::<f32, f32>::testing_dtor_2ee0a,
+    slots: Matcher_vtable::<f32, Matcher<f32>> {
+        destroy: <Matcher<f32>>::testing_dtor_2ee0a,
         delete: |p0| unsafe {
-            Matcher::<f32, f32>::testing_dtor_2ee0a(p0);
+            <Matcher<f32>>::testing_dtor_2ee0a(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         DescribeTo: |p0, p1| unsafe {
-            MatcherBase::<f32, f32>::internal_DescribeTo_ostream_ptr_const_8b0ff(p0 as *const MatcherBase<f32, f32>, p1)
+            <MatcherBase<f32>>::internal_DescribeTo_ostream_ptr_const_8b0ff(p0 as *const MatcherBase<f32>, p1)
         },
         DescribeNegationTo: |p0, p1| unsafe {
-            MatcherBase::<f32, f32>::internal_DescribeNegationTo_ostream_ptr_const_1657e(
-                p0 as *const MatcherBase<f32, f32>,
-                p1,
-            )
+            <MatcherBase<f32>>::internal_DescribeNegationTo_ostream_ptr_const_1657e(p0 as *const MatcherBase<f32>, p1)
         },
         _of: std::marker::PhantomData,
     },
 },));
 
-impl Matcher<f32, f32> {
+impl Matcher<f32> {
     #[inline]
     pub unsafe fn new_Matcher_f32_ref(p1: *const Self) -> Self {
         let mut this = Self {
-            base: MatcherBase::<f32, f32>::new_MatcherBase_f32_ref(p1 as *const MatcherBase<f32, f32>),
+            base: <MatcherBase<f32>>::new_MatcherBase_f32_ref(p1 as *const MatcherBase<f32>),
             _of: std::marker::PhantomData,
         };
         this.base.base.vptr = &raw const Matcher_f32_VTABLE.0.0.slots as *const rt::Table;
@@ -18973,23 +18969,23 @@ impl Matcher<f32, f32> {
 
     #[inline]
     pub unsafe fn testing_dtor_2ee0a(this: *mut Self) {
-        MatcherBase::<f32, f32>::internal_dtor_5580e(this as *mut MatcherBase<f32, f32>);
+        <MatcherBase<f32>>::internal_dtor_5580e(this as *mut MatcherBase<f32>);
     }
 
     #[inline]
     pub unsafe fn ctor_MatcherInterface_f32_ref_ptr(this: *mut Self, impl_: *const MatcherInterface<*const f32>) {
-        MatcherBase::<f32, f32>::ctor_f32_ref(this as *mut MatcherBase<f32, f32>, impl_);
+        <MatcherBase<f32>>::ctor_f32_ref(this as *mut MatcherBase<f32>, impl_);
         (*this).base.base.vptr = &raw const Matcher_f32_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
     pub unsafe fn ctor_EqMatcher_f32_void(this: *mut Self, m: *mut EqMatcher<f32>) {
-        MatcherBase::<f32, f32>::ctor_EqMatcher_f32_void(this as *mut MatcherBase<f32, f32>, m);
+        <MatcherBase<f32>>::ctor_EqMatcher_f32_void(this as *mut MatcherBase<f32>, m);
         (*this).base.base.vptr = &raw const Matcher_f32_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn ctor(this: *mut Self, value: f32) {
-        *(this as *mut MatcherBase<f32, f32>) = MatcherBase::<f32, f32>::internal_new_9a6a0();
+        *(this as *mut MatcherBase<f32>) = <MatcherBase<f32>>::internal_new_9a6a0();
         (*this).base.base.vptr = &raw const Matcher_f32_VTABLE.0.0.slots as *const rt::Table;
         {
             let mut t_2 = rt::room!(EqMatcher<f32>);
@@ -19006,7 +19002,7 @@ impl Matcher<f32, f32> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Matcher_i32 {
-    pub base: MatcherBase<i32, i32>,
+    pub base: MatcherBase<i32>,
 }
 
 impl rt::Destroy for Matcher_i32 {
@@ -19025,14 +19021,11 @@ pub static Matcher_i32_VTABLE: rt::Const<(rt::VTable<Matcher_vtable<i32, Matcher
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             DescribeTo: |p0, p1| unsafe {
-                MatcherBase::<i32, i32>::internal_DescribeTo_ostream_ptr_const_a6d1b(
-                    p0 as *const MatcherBase<i32, i32>,
-                    p1,
-                )
+                <MatcherBase<i32>>::internal_DescribeTo_ostream_ptr_const_a6d1b(p0 as *const MatcherBase<i32>, p1)
             },
             DescribeNegationTo: |p0, p1| unsafe {
-                MatcherBase::<i32, i32>::internal_DescribeNegationTo_ostream_ptr_const_709b3(
-                    p0 as *const MatcherBase<i32, i32>,
+                <MatcherBase<i32>>::internal_DescribeNegationTo_ostream_ptr_const_709b3(
+                    p0 as *const MatcherBase<i32>,
                     p1,
                 )
             },
@@ -19043,34 +19036,31 @@ pub static Matcher_i32_VTABLE: rt::Const<(rt::VTable<Matcher_vtable<i32, Matcher
 impl Matcher_i32 {
     #[inline]
     pub unsafe fn new(p1: *const Self) -> Self {
-        let mut this =
-            Self { base: MatcherBase::<i32, i32>::new_MatcherBase_i32_ref(p1 as *const MatcherBase<i32, i32>) };
+        let mut this = Self { base: <MatcherBase<i32>>::new_MatcherBase_i32_ref(p1 as *const MatcherBase<i32>) };
         this.base.base.vptr = &raw const Matcher_i32_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
-        MatcherBase::<i32, i32>::op_assign(this as *mut MatcherBase<i32, i32>, p1 as *mut MatcherBase<i32, i32>);
+        <MatcherBase<i32>>::op_assign(this as *mut MatcherBase<i32>, p1 as *mut MatcherBase<i32>);
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        MatcherBase::<i32, i32>::internal_dtor_c1061(this as *mut MatcherBase<i32, i32>);
-    }
+    pub unsafe fn dtor(this: *mut Self) { <MatcherBase<i32>>::internal_dtor_c1061(this as *mut MatcherBase<i32>); }
 
     #[inline]
     pub unsafe fn ctor_EqMatcher_i32_void(this: *mut Self, m: *mut EqMatcher<i32>) {
-        MatcherBase::<i32, i32>::internal_ctor_EqMatcher_i32_void_EqMatcher_i32_ref_276_add06(
-            this as *mut MatcherBase<i32, i32>,
+        <MatcherBase<i32>>::internal_ctor_EqMatcher_i32_void_EqMatcher_i32_ref_276_add06(
+            this as *mut MatcherBase<i32>,
             m,
         );
         (*this).base.base.vptr = &raw const Matcher_i32_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn ctor(this: *mut Self, value: i32) {
-        *(this as *mut MatcherBase<i32, i32>) = MatcherBase::<i32, i32>::internal_new_c1614();
+        *(this as *mut MatcherBase<i32>) = <MatcherBase<i32>>::internal_new_c1614();
         (*this).base.base.vptr = &raw const Matcher_i32_VTABLE.0.0.slots as *const rt::Table;
         {
             let mut t_2 = rt::room!(EqMatcher<i32>);
@@ -19084,29 +19074,26 @@ impl Matcher_i32 {
     }
 }
 
-impl rt::Destroy for Matcher<isize, isize> {
+impl rt::Destroy for Matcher<isize> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Matcher<isize, isize>) { Matcher::<isize, isize>::testing_dtor_bbd55(this) }
+    unsafe fn destroy(this: *mut Matcher<isize>) { <Matcher<isize>>::testing_dtor_bbd55(this) }
 }
 
-pub static Matcher_isize_VTABLE: rt::Const<(rt::VTable<Matcher_isize_vtable>,)> = rt::Const::new((rt::VTable {
+pub static Matcher_isize_VTABLE: rt::Const<(rt::VTable<Matcher_vtable<isize>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: Matcher_isize_vtable {
-        destroy: Matcher::<isize, isize>::testing_dtor_bbd55,
+    slots: Matcher_vtable::<isize, Matcher<isize>> {
+        destroy: <Matcher<isize>>::testing_dtor_bbd55,
         delete: |p0| unsafe {
-            Matcher::<isize, isize>::testing_dtor_bbd55(p0);
+            <Matcher<isize>>::testing_dtor_bbd55(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         DescribeTo: |p0, p1| unsafe {
-            MatcherBase::<isize, isize>::internal_DescribeTo_ostream_ptr_const_90c97(
-                p0 as *const MatcherBase<isize, isize>,
-                p1,
-            )
+            <MatcherBase<isize>>::internal_DescribeTo_ostream_ptr_const_90c97(p0 as *const MatcherBase<isize>, p1)
         },
         DescribeNegationTo: |p0, p1| unsafe {
-            MatcherBase::<isize, isize>::internal_DescribeNegationTo_ostream_ptr_const_5080e(
-                p0 as *const MatcherBase<isize, isize>,
+            <MatcherBase<isize>>::internal_DescribeNegationTo_ostream_ptr_const_5080e(
+                p0 as *const MatcherBase<isize>,
                 p1,
             )
         },
@@ -19114,11 +19101,11 @@ pub static Matcher_isize_VTABLE: rt::Const<(rt::VTable<Matcher_isize_vtable>,)> 
     },
 },));
 
-impl Matcher<isize, isize> {
+impl Matcher<isize> {
     #[inline]
     pub unsafe fn new_Matcher_isize_ref(p1: *const Self) -> Self {
         let mut this = Self {
-            base: MatcherBase::<isize, isize>::new_MatcherBase_isize_ref(p1 as *const MatcherBase<isize, isize>),
+            base: <MatcherBase<isize>>::new_MatcherBase_isize_ref(p1 as *const MatcherBase<isize>),
             _of: std::marker::PhantomData,
         };
         this.base.base.vptr = &raw const Matcher_isize_VTABLE.0.0.slots as *const rt::Table;
@@ -19127,17 +19114,17 @@ impl Matcher<isize, isize> {
 
     #[inline]
     pub unsafe fn testing_dtor_bbd55(this: *mut Self) {
-        MatcherBase::<isize, isize>::internal_dtor_11663(this as *mut MatcherBase<isize, isize>);
+        <MatcherBase<isize>>::internal_dtor_11663(this as *mut MatcherBase<isize>);
     }
 
     #[inline]
     pub unsafe fn ctor_EqMatcher_isize_void(this: *mut Self, m: *mut EqMatcher<isize>) {
-        MatcherBase::<isize, isize>::ctor_EqMatcher_isize_void(this as *mut MatcherBase<isize, isize>, m);
+        <MatcherBase<isize>>::ctor_EqMatcher_isize_void(this as *mut MatcherBase<isize>, m);
         (*this).base.base.vptr = &raw const Matcher_isize_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn ctor_isize(this: *mut Self, value: isize) {
-        *(this as *mut MatcherBase<isize, isize>) = MatcherBase::<isize, isize>::internal_new_e9766();
+        *(this as *mut MatcherBase<isize>) = <MatcherBase<isize>>::internal_new_e9766();
         (*this).base.base.vptr = &raw const Matcher_isize_VTABLE.0.0.slots as *const rt::Table;
         {
             let mut t_2 = rt::room!(EqMatcher<isize>);
@@ -19151,42 +19138,45 @@ impl Matcher<isize, isize> {
     }
 }
 
-impl rt::Destroy for Matcher<unique_ptr_IdleTask, unique_ptr_IdleTask> {
+impl rt::Destroy for Matcher<unique_ptr_IdleTask> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Matcher<unique_ptr_IdleTask, unique_ptr_IdleTask>) {
-        Matcher::<unique_ptr_IdleTask, unique_ptr_IdleTask>::testing_dtor_37a18(this)
+    unsafe fn destroy(this: *mut Matcher<unique_ptr_IdleTask>) {
+        <Matcher<unique_ptr_IdleTask>>::testing_dtor_37a18(this)
     }
 }
 
-pub static Matcher_unique_ptr_IdleTask_VTABLE: rt::Const<(rt::VTable<Matcher_unique_ptr_IdleTask_vtable>,)> =
+pub static Matcher_unique_ptr_IdleTask_VTABLE: rt::Const<(rt::VTable<Matcher_vtable<unique_ptr_IdleTask>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: Matcher_unique_ptr_IdleTask_vtable {
-            destroy: Matcher::<unique_ptr_IdleTask, unique_ptr_IdleTask>::testing_dtor_37a18,
+        slots: Matcher_vtable::<unique_ptr_IdleTask, Matcher<unique_ptr_IdleTask>> {
+            destroy: <Matcher<unique_ptr_IdleTask>>::testing_dtor_37a18,
             delete: |p0| unsafe {
-                Matcher::<unique_ptr_IdleTask, unique_ptr_IdleTask>::testing_dtor_37a18(p0);
+                <Matcher<unique_ptr_IdleTask>>::testing_dtor_37a18(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             DescribeTo: |p0, p1| unsafe {
-                MatcherBase::<unique_ptr_IdleTask, unique_ptr_IdleTask>::internal_DescribeTo_ostream_ptr_const_83221(
-                    p0 as *const MatcherBase<unique_ptr_IdleTask, unique_ptr_IdleTask>,
+                <MatcherBase<unique_ptr_IdleTask>>::internal_DescribeTo_ostream_ptr_const_83221(
+                    p0 as *const MatcherBase<unique_ptr_IdleTask>,
                     p1,
                 )
             },
             DescribeNegationTo: |p0, p1| unsafe {
-                MatcherBase::<unique_ptr_IdleTask, unique_ptr_IdleTask>::internal_DescribeNegationTo_ostream_ptr_const_e2c10(p0 as *const MatcherBase<unique_ptr_IdleTask, unique_ptr_IdleTask>, p1)
+                <MatcherBase<unique_ptr_IdleTask>>::internal_DescribeNegationTo_ostream_ptr_const_e2c10(
+                    p0 as *const MatcherBase<unique_ptr_IdleTask>,
+                    p1,
+                )
             },
             _of: std::marker::PhantomData,
         },
     },));
 
-impl Matcher<unique_ptr_IdleTask, unique_ptr_IdleTask> {
+impl Matcher<unique_ptr_IdleTask> {
     #[inline]
     pub unsafe fn new_Matcher_unique_ptr_IdleTask_ref(p1: *const Self) -> Self {
         let mut this = Self {
-            base: MatcherBase::<unique_ptr_IdleTask, unique_ptr_IdleTask>::new_MatcherBase_unique_ptr_IdleTask_ref(
-                p1 as *const MatcherBase<unique_ptr_IdleTask, unique_ptr_IdleTask>,
+            base: <MatcherBase<unique_ptr_IdleTask>>::new_MatcherBase_unique_ptr_IdleTask_ref(
+                p1 as *const MatcherBase<unique_ptr_IdleTask>,
             ),
             _of: std::marker::PhantomData,
         };
@@ -19196,59 +19186,72 @@ impl Matcher<unique_ptr_IdleTask, unique_ptr_IdleTask> {
 
     #[inline]
     pub unsafe fn testing_dtor_37a18(this: *mut Self) {
-        MatcherBase::<unique_ptr_IdleTask, unique_ptr_IdleTask>::internal_dtor_869e1(
-            this as *mut MatcherBase<unique_ptr_IdleTask, unique_ptr_IdleTask>,
-        );
+        <MatcherBase<unique_ptr_IdleTask>>::internal_dtor_869e1(this as *mut MatcherBase<unique_ptr_IdleTask>);
     }
 }
 
-impl rt::Destroy for Matcher<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1> {
+impl rt::Destroy for Matcher<__Cr_unique_ptr_Task_abff1> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Matcher<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>) {
-        Matcher::<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>::testing_dtor_bffb8(this)
+    unsafe fn destroy(this: *mut Matcher<__Cr_unique_ptr_Task_abff1>) {
+        <Matcher<__Cr_unique_ptr_Task_abff1>>::testing_dtor_bffb8(this)
     }
 }
 
-pub static Matcher_unique_ptr_Task_VTABLE: rt::Const<(rt::VTable<Matcher_unique_ptr_Task_vtable>,)> = rt::Const::new((
-    rt::VTable {
+pub static Matcher_unique_ptr_Task_VTABLE: rt::Const<(rt::VTable<Matcher_vtable<__Cr_unique_ptr_Task_abff1>>,)> =
+    rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: Matcher_unique_ptr_Task_vtable {
-            destroy: Matcher::<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>::testing_dtor_bffb8,
+        slots: Matcher_vtable::<__Cr_unique_ptr_Task_abff1, Matcher<__Cr_unique_ptr_Task_abff1>> {
+            destroy: <Matcher<__Cr_unique_ptr_Task_abff1>>::testing_dtor_bffb8,
             delete: |p0| unsafe {
-                Matcher::<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>::testing_dtor_bffb8(p0);
+                <Matcher<__Cr_unique_ptr_Task_abff1>>::testing_dtor_bffb8(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             DescribeTo: |p0, p1| unsafe {
-                MatcherBase::<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>::internal_DescribeTo_ostream_ptr_const_e020f(p0 as *const MatcherBase<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>, p1)
+                <MatcherBase<__Cr_unique_ptr_Task_abff1>>::internal_DescribeTo_ostream_ptr_const_e020f(
+                    p0 as *const MatcherBase<__Cr_unique_ptr_Task_abff1>,
+                    p1,
+                )
             },
             DescribeNegationTo: |p0, p1| unsafe {
-                MatcherBase::<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>::internal_DescribeNegationTo_ostream_ptr_const_f5307(p0 as *const MatcherBase<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>, p1)
+                <MatcherBase<__Cr_unique_ptr_Task_abff1>>::internal_DescribeNegationTo_ostream_ptr_const_f5307(
+                    p0 as *const MatcherBase<__Cr_unique_ptr_Task_abff1>,
+                    p1,
+                )
             },
             _of: std::marker::PhantomData,
         },
-    },
-));
+    },));
 
-impl Matcher<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1> {
+impl Matcher<__Cr_unique_ptr_Task_abff1> {
     #[inline]
     pub unsafe fn testing_new_Matcher_unique_ptr_Task_ref_5db39(p1: *const Self) -> Self {
-        let mut this = Self { base: MatcherBase::<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>::internal_new_MatcherBase_unique_ptr_Task_ref_534c5(p1 as *const MatcherBase<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>), _of: std::marker::PhantomData };
+        let mut this = Self {
+            base: <MatcherBase<__Cr_unique_ptr_Task_abff1>>::internal_new_MatcherBase_unique_ptr_Task_ref_534c5(
+                p1 as *const MatcherBase<__Cr_unique_ptr_Task_abff1>,
+            ),
+            _of: std::marker::PhantomData,
+        };
         this.base.base.vptr = &raw const Matcher_unique_ptr_Task_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
     pub unsafe fn testing_new_Matcher_unique_ptr_Task_ref_befec(p1: *mut Self) -> Self {
-        let mut this = Self { base: MatcherBase::<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>::internal_new_MatcherBase_unique_ptr_Task_ref_b5d40(p1 as *mut MatcherBase<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>), _of: std::marker::PhantomData };
+        let mut this = Self {
+            base: <MatcherBase<__Cr_unique_ptr_Task_abff1>>::internal_new_MatcherBase_unique_ptr_Task_ref_b5d40(
+                p1 as *mut MatcherBase<__Cr_unique_ptr_Task_abff1>,
+            ),
+            _of: std::marker::PhantomData,
+        };
         this.base.base.vptr = &raw const Matcher_unique_ptr_Task_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
     pub unsafe fn testing_dtor_bffb8(this: *mut Self) {
-        MatcherBase::<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>::internal_dtor_bbd9b(
-            this as *mut MatcherBase<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>,
+        <MatcherBase<__Cr_unique_ptr_Task_abff1>>::internal_dtor_bbd9b(
+            this as *mut MatcherBase<__Cr_unique_ptr_Task_abff1>,
         );
     }
 
@@ -19257,43 +19260,43 @@ impl Matcher<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1> {
         this: *mut Self,
         m: *const AnythingMatcher,
     ) {
-        MatcherBase::<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>::internal_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_276_b85a7(this as *mut MatcherBase<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>, m);
+        <MatcherBase<__Cr_unique_ptr_Task_abff1>>::internal_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_276_b85a7(
+            this as *mut MatcherBase<__Cr_unique_ptr_Task_abff1>,
+            m,
+        );
         (*this).base.base.vptr = &raw const Matcher_unique_ptr_Task_VTABLE.0.0.slots as *const rt::Table;
     }
 }
 
-impl rt::Destroy for Matcher<u32, u32> {
+impl rt::Destroy for Matcher<u32> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Matcher<u32, u32>) { Matcher::<u32, u32>::testing_dtor_004e8(this) }
+    unsafe fn destroy(this: *mut Matcher<u32>) { <Matcher<u32>>::testing_dtor_004e8(this) }
 }
 
-pub static Matcher_u32_VTABLE: rt::Const<(rt::VTable<Matcher_u32_vtable>,)> = rt::Const::new((rt::VTable {
+pub static Matcher_u32_VTABLE: rt::Const<(rt::VTable<Matcher_vtable<u32>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: Matcher_u32_vtable {
-        destroy: Matcher::<u32, u32>::testing_dtor_004e8,
+    slots: Matcher_vtable::<u32, Matcher<u32>> {
+        destroy: <Matcher<u32>>::testing_dtor_004e8,
         delete: |p0| unsafe {
-            Matcher::<u32, u32>::testing_dtor_004e8(p0);
+            <Matcher<u32>>::testing_dtor_004e8(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         DescribeTo: |p0, p1| unsafe {
-            MatcherBase::<u32, u32>::internal_DescribeTo_ostream_ptr_const_0badd(p0 as *const MatcherBase<u32, u32>, p1)
+            <MatcherBase<u32>>::internal_DescribeTo_ostream_ptr_const_0badd(p0 as *const MatcherBase<u32>, p1)
         },
         DescribeNegationTo: |p0, p1| unsafe {
-            MatcherBase::<u32, u32>::internal_DescribeNegationTo_ostream_ptr_const_65c30(
-                p0 as *const MatcherBase<u32, u32>,
-                p1,
-            )
+            <MatcherBase<u32>>::internal_DescribeNegationTo_ostream_ptr_const_65c30(p0 as *const MatcherBase<u32>, p1)
         },
         _of: std::marker::PhantomData,
     },
 },));
 
-impl Matcher<u32, u32> {
+impl Matcher<u32> {
     #[inline]
     pub unsafe fn testing_new_Matcher_u32_ref_06193(p1: *const Self) -> Self {
         let mut this = Self {
-            base: MatcherBase::<u32, u32>::internal_new_MatcherBase_u32_ref_857cb(p1 as *const MatcherBase<u32, u32>),
+            base: <MatcherBase<u32>>::internal_new_MatcherBase_u32_ref_857cb(p1 as *const MatcherBase<u32>),
             _of: std::marker::PhantomData,
         };
         this.base.base.vptr = &raw const Matcher_u32_VTABLE.0.0.slots as *const rt::Table;
@@ -19303,7 +19306,7 @@ impl Matcher<u32, u32> {
     #[inline]
     pub unsafe fn testing_new_Matcher_u32_ref_3ed24(p1: *mut Self) -> Self {
         let mut this = Self {
-            base: MatcherBase::<u32, u32>::internal_new_MatcherBase_u32_ref_2f798(p1 as *mut MatcherBase<u32, u32>),
+            base: <MatcherBase<u32>>::internal_new_MatcherBase_u32_ref_2f798(p1 as *mut MatcherBase<u32>),
             _of: std::marker::PhantomData,
         };
         this.base.base.vptr = &raw const Matcher_u32_VTABLE.0.0.slots as *const rt::Table;
@@ -19312,20 +19315,20 @@ impl Matcher<u32, u32> {
 
     #[inline]
     pub unsafe fn testing_dtor_004e8(this: *mut Self) {
-        MatcherBase::<u32, u32>::internal_dtor_2a259(this as *mut MatcherBase<u32, u32>);
+        <MatcherBase<u32>>::internal_dtor_2a259(this as *mut MatcherBase<u32>);
     }
 
     #[inline]
     pub unsafe fn testing_ctor_EqMatcher_u32_void_EqMatcher_u32_ref_475_75f04(this: *mut Self, m: *mut EqMatcher<u32>) {
-        MatcherBase::<u32, u32>::internal_ctor_EqMatcher_u32_void_EqMatcher_u32_ref_276_1f559(
-            this as *mut MatcherBase<u32, u32>,
+        <MatcherBase<u32>>::internal_ctor_EqMatcher_u32_void_EqMatcher_u32_ref_276_1f559(
+            this as *mut MatcherBase<u32>,
             m,
         );
         (*this).base.base.vptr = &raw const Matcher_u32_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn ctor_u32(this: *mut Self, value: u32) {
-        *(this as *mut MatcherBase<u32, u32>) = MatcherBase::<u32, u32>::internal_new_e0ea1();
+        *(this as *mut MatcherBase<u32>) = <MatcherBase<u32>>::internal_new_e0ea1();
         (*this).base.base.vptr = &raw const Matcher_u32_VTABLE.0.0.slots as *const rt::Table;
         {
             let mut t_2 = rt::room!(EqMatcher<u32>);
@@ -19339,29 +19342,26 @@ impl Matcher<u32, u32> {
     }
 }
 
-impl rt::Destroy for Matcher<usize, usize> {
+impl rt::Destroy for Matcher<usize> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Matcher<usize, usize>) { Matcher::<usize, usize>::testing_dtor_aa797(this) }
+    unsafe fn destroy(this: *mut Matcher<usize>) { <Matcher<usize>>::testing_dtor_aa797(this) }
 }
 
-pub static Matcher_usize_VTABLE: rt::Const<(rt::VTable<Matcher_usize_vtable>,)> = rt::Const::new((rt::VTable {
+pub static Matcher_usize_VTABLE: rt::Const<(rt::VTable<Matcher_vtable<usize>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: Matcher_usize_vtable {
-        destroy: Matcher::<usize, usize>::testing_dtor_aa797,
+    slots: Matcher_vtable::<usize, Matcher<usize>> {
+        destroy: <Matcher<usize>>::testing_dtor_aa797,
         delete: |p0| unsafe {
-            Matcher::<usize, usize>::testing_dtor_aa797(p0);
+            <Matcher<usize>>::testing_dtor_aa797(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         DescribeTo: |p0, p1| unsafe {
-            MatcherBase::<usize, usize>::internal_DescribeTo_ostream_ptr_const_74edb(
-                p0 as *const MatcherBase<usize, usize>,
-                p1,
-            )
+            <MatcherBase<usize>>::internal_DescribeTo_ostream_ptr_const_74edb(p0 as *const MatcherBase<usize>, p1)
         },
         DescribeNegationTo: |p0, p1| unsafe {
-            MatcherBase::<usize, usize>::internal_DescribeNegationTo_ostream_ptr_const_9af45(
-                p0 as *const MatcherBase<usize, usize>,
+            <MatcherBase<usize>>::internal_DescribeNegationTo_ostream_ptr_const_9af45(
+                p0 as *const MatcherBase<usize>,
                 p1,
             )
         },
@@ -19369,13 +19369,11 @@ pub static Matcher_usize_VTABLE: rt::Const<(rt::VTable<Matcher_usize_vtable>,)> 
     },
 },));
 
-impl Matcher<usize, usize> {
+impl Matcher<usize> {
     #[inline]
     pub unsafe fn testing_new_Matcher_usize_ref_a379f(p1: *const Self) -> Self {
         let mut this = Self {
-            base: MatcherBase::<usize, usize>::internal_new_MatcherBase_usize_ref_70d88(
-                p1 as *const MatcherBase<usize, usize>,
-            ),
+            base: <MatcherBase<usize>>::internal_new_MatcherBase_usize_ref_70d88(p1 as *const MatcherBase<usize>),
             _of: std::marker::PhantomData,
         };
         this.base.base.vptr = &raw const Matcher_usize_VTABLE.0.0.slots as *const rt::Table;
@@ -19385,9 +19383,7 @@ impl Matcher<usize, usize> {
     #[inline]
     pub unsafe fn testing_new_Matcher_usize_ref_5ad28(p1: *mut Self) -> Self {
         let mut this = Self {
-            base: MatcherBase::<usize, usize>::internal_new_MatcherBase_usize_ref_b35d0(
-                p1 as *mut MatcherBase<usize, usize>,
-            ),
+            base: <MatcherBase<usize>>::internal_new_MatcherBase_usize_ref_b35d0(p1 as *mut MatcherBase<usize>),
             _of: std::marker::PhantomData,
         };
         this.base.base.vptr = &raw const Matcher_usize_VTABLE.0.0.slots as *const rt::Table;
@@ -19396,17 +19392,17 @@ impl Matcher<usize, usize> {
 
     #[inline]
     pub unsafe fn testing_dtor_aa797(this: *mut Self) {
-        MatcherBase::<usize, usize>::internal_dtor_d87bc(this as *mut MatcherBase<usize, usize>);
+        <MatcherBase<usize>>::internal_dtor_d87bc(this as *mut MatcherBase<usize>);
     }
 
     #[inline]
     pub unsafe fn ctor_EqMatcher_usize_void(this: *mut Self, m: *mut EqMatcher<usize>) {
-        MatcherBase::<usize, usize>::ctor_EqMatcher_usize_void(this as *mut MatcherBase<usize, usize>, m);
+        <MatcherBase<usize>>::ctor_EqMatcher_usize_void(this as *mut MatcherBase<usize>, m);
         (*this).base.base.vptr = &raw const Matcher_usize_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn ctor_usize(this: *mut Self, value: usize) {
-        *(this as *mut MatcherBase<usize, usize>) = MatcherBase::<usize, usize>::internal_new_9ba2f();
+        *(this as *mut MatcherBase<usize>) = <MatcherBase<usize>>::internal_new_9ba2f();
         (*this).base.base.vptr = &raw const Matcher_usize_VTABLE.0.0.slots as *const rt::Table;
         {
             let mut t_2 = rt::room!(EqMatcher<usize>);
@@ -19420,32 +19416,30 @@ impl Matcher<usize, usize> {
     }
 }
 
-impl rt::Destroy for Matcher<*mut Isolate, *mut Isolate> {
+impl rt::Destroy for Matcher<*mut Isolate> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Matcher<*mut Isolate, *mut Isolate>) {
-        Matcher::<*mut Isolate, *mut Isolate>::testing_dtor_b1757(this)
-    }
+    unsafe fn destroy(this: *mut Matcher<*mut Isolate>) { <Matcher<*mut Isolate>>::testing_dtor_b1757(this) }
 }
 
-pub static Matcher_Isolate_ptr_VTABLE: rt::Const<(rt::VTable<Matcher_Isolate_ptr_vtable>,)> =
+pub static Matcher_Isolate_ptr_VTABLE: rt::Const<(rt::VTable<Matcher_vtable<*mut Isolate>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: Matcher_Isolate_ptr_vtable {
-            destroy: Matcher::<*mut Isolate, *mut Isolate>::testing_dtor_b1757,
+        slots: Matcher_vtable::<*mut Isolate, Matcher<*mut Isolate>> {
+            destroy: <Matcher<*mut Isolate>>::testing_dtor_b1757,
             delete: |p0| unsafe {
-                Matcher::<*mut Isolate, *mut Isolate>::testing_dtor_b1757(p0);
+                <Matcher<*mut Isolate>>::testing_dtor_b1757(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             DescribeTo: |p0, p1| unsafe {
-                MatcherBase::<*mut Isolate, *mut Isolate>::internal_DescribeTo_ostream_ptr_const_fdbe1(
-                    p0 as *const MatcherBase<*mut Isolate, *mut Isolate>,
+                <MatcherBase<*mut Isolate>>::internal_DescribeTo_ostream_ptr_const_fdbe1(
+                    p0 as *const MatcherBase<*mut Isolate>,
                     p1,
                 )
             },
             DescribeNegationTo: |p0, p1| unsafe {
-                MatcherBase::<*mut Isolate, *mut Isolate>::internal_DescribeNegationTo_ostream_ptr_const_5257a(
-                    p0 as *const MatcherBase<*mut Isolate, *mut Isolate>,
+                <MatcherBase<*mut Isolate>>::internal_DescribeNegationTo_ostream_ptr_const_5257a(
+                    p0 as *const MatcherBase<*mut Isolate>,
                     p1,
                 )
             },
@@ -19453,12 +19447,12 @@ pub static Matcher_Isolate_ptr_VTABLE: rt::Const<(rt::VTable<Matcher_Isolate_ptr
         },
     },));
 
-impl Matcher<*mut Isolate, *mut Isolate> {
+impl Matcher<*mut Isolate> {
     #[inline]
     pub unsafe fn testing_new_Matcher_Isolate_ptr_ref_95d1f(p1: *const Self) -> Self {
         let mut this = Self {
-            base: MatcherBase::<*mut Isolate, *mut Isolate>::internal_new_MatcherBase_Isolate_ptr_ref_ce9f3(
-                p1 as *const MatcherBase<*mut Isolate, *mut Isolate>,
+            base: <MatcherBase<*mut Isolate>>::internal_new_MatcherBase_Isolate_ptr_ref_ce9f3(
+                p1 as *const MatcherBase<*mut Isolate>,
             ),
             _of: std::marker::PhantomData,
         };
@@ -19469,8 +19463,8 @@ impl Matcher<*mut Isolate, *mut Isolate> {
     #[inline]
     pub unsafe fn testing_new_Matcher_Isolate_ptr_ref_481d7(p1: *mut Self) -> Self {
         let mut this = Self {
-            base: MatcherBase::<*mut Isolate, *mut Isolate>::internal_new_MatcherBase_Isolate_ptr_ref_372cf(
-                p1 as *mut MatcherBase<*mut Isolate, *mut Isolate>,
+            base: <MatcherBase<*mut Isolate>>::internal_new_MatcherBase_Isolate_ptr_ref_372cf(
+                p1 as *mut MatcherBase<*mut Isolate>,
             ),
             _of: std::marker::PhantomData,
         };
@@ -19480,9 +19474,7 @@ impl Matcher<*mut Isolate, *mut Isolate> {
 
     #[inline]
     pub unsafe fn testing_dtor_b1757(this: *mut Self) {
-        MatcherBase::<*mut Isolate, *mut Isolate>::internal_dtor_f893f(
-            this as *mut MatcherBase<*mut Isolate, *mut Isolate>,
-        );
+        <MatcherBase<*mut Isolate>>::internal_dtor_f893f(this as *mut MatcherBase<*mut Isolate>);
     }
 
     #[inline]
@@ -19490,8 +19482,8 @@ impl Matcher<*mut Isolate, *mut Isolate> {
         this: *mut Self,
         m: *const AnythingMatcher,
     ) {
-        MatcherBase::<*mut Isolate, *mut Isolate>::internal_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_276_18c94(
-            this as *mut MatcherBase<*mut Isolate, *mut Isolate>,
+        <MatcherBase<*mut Isolate>>::internal_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_276_18c94(
+            this as *mut MatcherBase<*mut Isolate>,
             m,
         );
         (*this).base.base.vptr = &raw const Matcher_Isolate_ptr_VTABLE.0.0.slots as *const rt::Table;
@@ -19499,16 +19491,12 @@ impl Matcher<*mut Isolate, *mut Isolate> {
 
     #[inline]
     pub unsafe fn ctor_EqMatcher_Isolate_ptr_void(this: *mut Self, m: *mut EqMatcher<*mut Isolate>) {
-        MatcherBase::<*mut Isolate, *mut Isolate>::ctor_EqMatcher_Isolate_ptr_void(
-            this as *mut MatcherBase<*mut Isolate, *mut Isolate>,
-            m,
-        );
+        <MatcherBase<*mut Isolate>>::ctor_EqMatcher_Isolate_ptr_void(this as *mut MatcherBase<*mut Isolate>, m);
         (*this).base.base.vptr = &raw const Matcher_Isolate_ptr_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn ctor_Isolate_ptr(this: *mut Self, value: *mut Isolate) {
-        *(this as *mut MatcherBase<*mut Isolate, *mut Isolate>) =
-            MatcherBase::<*mut Isolate, *mut Isolate>::internal_new_4834f();
+        *(this as *mut MatcherBase<*mut Isolate>) = <MatcherBase<*mut Isolate>>::internal_new_4834f();
         (*this).base.base.vptr = &raw const Matcher_Isolate_ptr_VTABLE.0.0.slots as *const rt::Table;
         {
             let mut t_2 = rt::room!(EqMatcher<*mut Isolate>);
@@ -19522,44 +19510,51 @@ impl Matcher<*mut Isolate, *mut Isolate> {
     }
 }
 
-impl rt::Destroy for Matcher_Local_Object {
+impl rt::Destroy for Matcher<Local<crate::include::v8_object::Object>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Matcher_Local_Object) { Matcher_Local_Object::testing_dtor_899b5(this) }
+    unsafe fn destroy(this: *mut Matcher<Local<crate::include::v8_object::Object>>) {
+        <Matcher<Local<crate::include::v8_object::Object>>>::testing_dtor_899b5(this)
+    }
 }
 
-pub static Matcher_Local_Object_VTABLE: rt::Const<(rt::VTable<Matcher_Local_Object_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: Matcher_Local_Object_vtable {
-            destroy: Matcher_Local_Object::testing_dtor_899b5,
-            delete: |p0| unsafe {
-                Matcher_Local_Object::testing_dtor_899b5(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            DescribeTo: |p0, p1| unsafe {
-                MatcherBase_Local_Object::internal_DescribeTo_ostream_ptr_const_3357f(
-                    p0 as *const MatcherBase_Local_Object,
-                    p1,
-                )
-            },
-            DescribeNegationTo: |p0, p1| unsafe {
-                MatcherBase_Local_Object::internal_DescribeNegationTo_ostream_ptr_const_43067(
-                    p0 as *const MatcherBase_Local_Object,
-                    p1,
-                )
-            },
-            _of: std::marker::PhantomData,
+pub static Matcher_Local_Object_VTABLE: rt::Const<(
+    rt::VTable<Matcher_vtable<Local<crate::include::v8_object::Object>>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: Matcher_vtable::<
+        Local<crate::include::v8_object::Object>,
+        Matcher<Local<crate::include::v8_object::Object>>,
+    > {
+        destroy: <Matcher<Local<crate::include::v8_object::Object>>>::testing_dtor_899b5,
+        delete: |p0| unsafe {
+            <Matcher<Local<crate::include::v8_object::Object>>>::testing_dtor_899b5(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        DescribeTo: |p0, p1| unsafe {
+            <MatcherBase<Local<crate::include::v8_object::Object>>>::internal_DescribeTo_ostream_ptr_const_3357f(
+                p0 as *const MatcherBase<Local<crate::include::v8_object::Object>>,
+                p1,
+            )
+        },
+        DescribeNegationTo: |p0, p1| unsafe {
+            <MatcherBase<Local<crate::include::v8_object::Object>>>::internal_DescribeNegationTo_ostream_ptr_const_43067(
+                p0 as *const MatcherBase<Local<crate::include::v8_object::Object>>,
+                p1,
+            )
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
 
-impl Matcher_Local_Object {
+impl Matcher<Local<crate::include::v8_object::Object>> {
     #[inline]
     pub unsafe fn testing_new_Matcher_Local_Object_ref_c426d(p1: *const Self) -> Self {
         let mut this = Self {
-            base: MatcherBase_Local_Object::internal_new_MatcherBase_Local_Object_ref_5616f(
-                p1 as *const MatcherBase_Local_Object,
-            ),
+            base:
+                <MatcherBase<Local<crate::include::v8_object::Object>>>::internal_new_MatcherBase_Local_Object_ref_5616f(
+                    p1 as *const MatcherBase<Local<crate::include::v8_object::Object>>,
+                ),
             _of: std::marker::PhantomData,
         };
         this.base.base.vptr = &raw const Matcher_Local_Object_VTABLE.0.0.slots as *const rt::Table;
@@ -19569,9 +19564,10 @@ impl Matcher_Local_Object {
     #[inline]
     pub unsafe fn testing_new_Matcher_Local_Object_ref_ce27f(p1: *mut Self) -> Self {
         let mut this = Self {
-            base: MatcherBase_Local_Object::internal_new_MatcherBase_Local_Object_ref_9c9f0(
-                p1 as *mut MatcherBase_Local_Object,
-            ),
+            base:
+                <MatcherBase<Local<crate::include::v8_object::Object>>>::internal_new_MatcherBase_Local_Object_ref_9c9f0(
+                    p1 as *mut MatcherBase<Local<crate::include::v8_object::Object>>,
+                ),
             _of: std::marker::PhantomData,
         };
         this.base.base.vptr = &raw const Matcher_Local_Object_VTABLE.0.0.slots as *const rt::Table;
@@ -19580,7 +19576,9 @@ impl Matcher_Local_Object {
 
     #[inline]
     pub unsafe fn testing_dtor_899b5(this: *mut Self) {
-        MatcherBase_Local_Object::internal_dtor_2b280(this as *mut MatcherBase_Local_Object);
+        <MatcherBase<Local<crate::include::v8_object::Object>>>::internal_dtor_2b280(
+            this as *mut MatcherBase<Local<crate::include::v8_object::Object>>,
+        );
     }
 
     #[inline]
@@ -19588,40 +19586,37 @@ impl Matcher_Local_Object {
         this: *mut Self,
         m: *const AnythingMatcher,
     ) {
-        MatcherBase_Local_Object::internal_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_276_bd2ea(
-            this as *mut MatcherBase_Local_Object,
-            m,
-        );
+        <MatcherBase<Local<crate::include::v8_object::Object>>>::internal_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_276_bd2ea(this as *mut MatcherBase<Local<crate::include::v8_object::Object>>, m);
         (*this).base.base.vptr = &raw const Matcher_Local_Object_VTABLE.0.0.slots as *const rt::Table;
     }
 }
 
-impl rt::Destroy for Matcher_Local_SharedArrayBuffer {
+impl rt::Destroy for Matcher<Local<SharedArrayBuffer>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Matcher_Local_SharedArrayBuffer) {
-        Matcher_Local_SharedArrayBuffer::testing_dtor_0aa1b(this)
+    unsafe fn destroy(this: *mut Matcher<Local<SharedArrayBuffer>>) {
+        <Matcher<Local<SharedArrayBuffer>>>::testing_dtor_0aa1b(this)
     }
 }
 
-pub static Matcher_Local_SharedArrayBuffer_VTABLE: rt::Const<(rt::VTable<Matcher_Local_SharedArrayBuffer_vtable>,)> =
+pub static Matcher_Local_SharedArrayBuffer_VTABLE: rt::Const<(rt::VTable<Matcher_vtable<Local<SharedArrayBuffer>>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: Matcher_Local_SharedArrayBuffer_vtable {
-            destroy: Matcher_Local_SharedArrayBuffer::testing_dtor_0aa1b,
+        slots: Matcher_vtable::<Local<SharedArrayBuffer>, Matcher<Local<SharedArrayBuffer>>> {
+            destroy: <Matcher<Local<SharedArrayBuffer>>>::testing_dtor_0aa1b,
             delete: |p0| unsafe {
-                Matcher_Local_SharedArrayBuffer::testing_dtor_0aa1b(p0);
+                <Matcher<Local<SharedArrayBuffer>>>::testing_dtor_0aa1b(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             DescribeTo: |p0, p1| unsafe {
-                MatcherBase_Local_SharedArrayBuffer::internal_DescribeTo_ostream_ptr_const_f21e0(
-                    p0 as *const MatcherBase_Local_SharedArrayBuffer,
+                <MatcherBase<Local<SharedArrayBuffer>>>::internal_DescribeTo_ostream_ptr_const_f21e0(
+                    p0 as *const MatcherBase<Local<SharedArrayBuffer>>,
                     p1,
                 )
             },
             DescribeNegationTo: |p0, p1| unsafe {
-                MatcherBase_Local_SharedArrayBuffer::internal_DescribeNegationTo_ostream_ptr_const_5e0ce(
-                    p0 as *const MatcherBase_Local_SharedArrayBuffer,
+                <MatcherBase<Local<SharedArrayBuffer>>>::internal_DescribeNegationTo_ostream_ptr_const_5e0ce(
+                    p0 as *const MatcherBase<Local<SharedArrayBuffer>>,
                     p1,
                 )
             },
@@ -19629,12 +19624,12 @@ pub static Matcher_Local_SharedArrayBuffer_VTABLE: rt::Const<(rt::VTable<Matcher
         },
     },));
 
-impl Matcher_Local_SharedArrayBuffer {
+impl Matcher<Local<SharedArrayBuffer>> {
     #[inline]
     pub unsafe fn testing_new_Matcher_Local_SharedArrayBuffer_ref_dd89d(p1: *const Self) -> Self {
         let mut this = Self {
-            base: MatcherBase_Local_SharedArrayBuffer::internal_new_MatcherBase_Local_SharedArrayBuffer_ref_24463(
-                p1 as *const MatcherBase_Local_SharedArrayBuffer,
+            base: <MatcherBase<Local<SharedArrayBuffer>>>::internal_new_MatcherBase_Local_SharedArrayBuffer_ref_24463(
+                p1 as *const MatcherBase<Local<SharedArrayBuffer>>,
             ),
             _of: std::marker::PhantomData,
         };
@@ -19645,8 +19640,8 @@ impl Matcher_Local_SharedArrayBuffer {
     #[inline]
     pub unsafe fn testing_new_Matcher_Local_SharedArrayBuffer_ref_903a4(p1: *mut Self) -> Self {
         let mut this = Self {
-            base: MatcherBase_Local_SharedArrayBuffer::internal_new_MatcherBase_Local_SharedArrayBuffer_ref_09791(
-                p1 as *mut MatcherBase_Local_SharedArrayBuffer,
+            base: <MatcherBase<Local<SharedArrayBuffer>>>::internal_new_MatcherBase_Local_SharedArrayBuffer_ref_09791(
+                p1 as *mut MatcherBase<Local<SharedArrayBuffer>>,
             ),
             _of: std::marker::PhantomData,
         };
@@ -19656,17 +19651,20 @@ impl Matcher_Local_SharedArrayBuffer {
 
     #[inline]
     pub unsafe fn testing_dtor_0aa1b(this: *mut Self) {
-        MatcherBase_Local_SharedArrayBuffer::internal_dtor_98089(this as *mut MatcherBase_Local_SharedArrayBuffer);
+        <MatcherBase<Local<SharedArrayBuffer>>>::internal_dtor_98089(
+            this as *mut MatcherBase<Local<SharedArrayBuffer>>,
+        );
     }
 
     #[inline]
     pub unsafe fn ctor_12c4(this: *mut Self, m: *mut EqMatcher<Local<SharedArrayBuffer>>) {
-        MatcherBase_Local_SharedArrayBuffer::ctor_a453(this as *mut MatcherBase_Local_SharedArrayBuffer, m);
+        <MatcherBase<Local<SharedArrayBuffer>>>::ctor_a453(this as *mut MatcherBase<Local<SharedArrayBuffer>>, m);
         (*this).base.base.vptr = &raw const Matcher_Local_SharedArrayBuffer_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn ctor_Local_SharedArrayBuffer(this: *mut Self, value: Local<SharedArrayBuffer>) {
-        *(this as *mut MatcherBase_Local_SharedArrayBuffer) = MatcherBase_Local_SharedArrayBuffer::internal_new_f0625();
+        *(this as *mut MatcherBase<Local<SharedArrayBuffer>>) =
+            <MatcherBase<Local<SharedArrayBuffer>>>::internal_new_f0625();
         (*this).base.base.vptr = &raw const Matcher_Local_SharedArrayBuffer_VTABLE.0.0.slots as *const rt::Table;
         {
             let mut t_2 = rt::room!(EqMatcher<Local<SharedArrayBuffer>>);
@@ -19730,32 +19728,30 @@ impl Matcher_FunctionRef_fn {
     }
 }
 
-impl rt::Destroy for Matcher<ExternalReference, ExternalReference> {
+impl rt::Destroy for Matcher<ExternalReference> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Matcher<ExternalReference, ExternalReference>) {
-        Matcher::<ExternalReference, ExternalReference>::testing_dtor_44f87(this)
-    }
+    unsafe fn destroy(this: *mut Matcher<ExternalReference>) { <Matcher<ExternalReference>>::testing_dtor_44f87(this) }
 }
 
-pub static Matcher_ExternalReference_VTABLE: rt::Const<(rt::VTable<Matcher_ExternalReference_vtable>,)> =
+pub static Matcher_ExternalReference_VTABLE: rt::Const<(rt::VTable<Matcher_vtable<ExternalReference>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: Matcher_ExternalReference_vtable {
-            destroy: Matcher::<ExternalReference, ExternalReference>::testing_dtor_44f87,
+        slots: Matcher_vtable::<ExternalReference, Matcher<ExternalReference>> {
+            destroy: <Matcher<ExternalReference>>::testing_dtor_44f87,
             delete: |p0| unsafe {
-                Matcher::<ExternalReference, ExternalReference>::testing_dtor_44f87(p0);
+                <Matcher<ExternalReference>>::testing_dtor_44f87(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             DescribeTo: |p0, p1| unsafe {
-                MatcherBase::<ExternalReference, ExternalReference>::internal_DescribeTo_ostream_ptr_const_66107(
-                    p0 as *const MatcherBase<ExternalReference, ExternalReference>,
+                <MatcherBase<ExternalReference>>::internal_DescribeTo_ostream_ptr_const_66107(
+                    p0 as *const MatcherBase<ExternalReference>,
                     p1,
                 )
             },
             DescribeNegationTo: |p0, p1| unsafe {
-                MatcherBase::<ExternalReference, ExternalReference>::internal_DescribeNegationTo_ostream_ptr_const_47b5b(
-                    p0 as *const MatcherBase<ExternalReference, ExternalReference>,
+                <MatcherBase<ExternalReference>>::internal_DescribeNegationTo_ostream_ptr_const_47b5b(
+                    p0 as *const MatcherBase<ExternalReference>,
                     p1,
                 )
             },
@@ -19763,12 +19759,12 @@ pub static Matcher_ExternalReference_VTABLE: rt::Const<(rt::VTable<Matcher_Exter
         },
     },));
 
-impl Matcher<ExternalReference, ExternalReference> {
+impl Matcher<ExternalReference> {
     #[inline]
     pub unsafe fn new_Matcher_ExternalReference_ref(p1: *const Self) -> Self {
         let mut this = Self {
-            base: MatcherBase::<ExternalReference, ExternalReference>::new_MatcherBase_ExternalReference_ref(
-                p1 as *const MatcherBase<ExternalReference, ExternalReference>,
+            base: <MatcherBase<ExternalReference>>::new_MatcherBase_ExternalReference_ref(
+                p1 as *const MatcherBase<ExternalReference>,
             ),
             _of: std::marker::PhantomData,
         };
@@ -19778,23 +19774,20 @@ impl Matcher<ExternalReference, ExternalReference> {
 
     #[inline]
     pub unsafe fn testing_dtor_44f87(this: *mut Self) {
-        MatcherBase::<ExternalReference, ExternalReference>::internal_dtor_a7c24(
-            this as *mut MatcherBase<ExternalReference, ExternalReference>,
-        );
+        <MatcherBase<ExternalReference>>::internal_dtor_a7c24(this as *mut MatcherBase<ExternalReference>);
     }
 
     #[inline]
     pub unsafe fn ctor_EqMatcher_ExternalReference_void(this: *mut Self, m: *mut EqMatcher<ExternalReference>) {
-        MatcherBase::<ExternalReference, ExternalReference>::ctor_EqMatcher_ExternalReference_void(
-            this as *mut MatcherBase<ExternalReference, ExternalReference>,
+        <MatcherBase<ExternalReference>>::ctor_EqMatcher_ExternalReference_void(
+            this as *mut MatcherBase<ExternalReference>,
             m,
         );
         (*this).base.base.vptr = &raw const Matcher_ExternalReference_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn ctor_ExternalReference(this: *mut Self, value: ExternalReference) {
-        *(this as *mut MatcherBase<ExternalReference, ExternalReference>) =
-            MatcherBase::<ExternalReference, ExternalReference>::internal_new_f3768();
+        *(this as *mut MatcherBase<ExternalReference>) = <MatcherBase<ExternalReference>>::internal_new_f3768();
         (*this).base.base.vptr = &raw const Matcher_ExternalReference_VTABLE.0.0.slots as *const rt::Table;
         {
             let mut t_2 = rt::room!(EqMatcher<ExternalReference>);
@@ -19808,30 +19801,32 @@ impl Matcher<ExternalReference, ExternalReference> {
     }
 }
 
-impl rt::Destroy for Matcher_Handle_HeapObject {
+impl rt::Destroy for Matcher<Handle<HeapObject>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Matcher_Handle_HeapObject) { Matcher_Handle_HeapObject::testing_dtor_91d19(this) }
+    unsafe fn destroy(this: *mut Matcher<Handle<HeapObject>>) {
+        <Matcher<Handle<HeapObject>>>::testing_dtor_91d19(this)
+    }
 }
 
-pub static Matcher_Handle_HeapObject_VTABLE: rt::Const<(rt::VTable<Matcher_Handle_HeapObject_vtable>,)> =
+pub static Matcher_Handle_HeapObject_VTABLE: rt::Const<(rt::VTable<Matcher_vtable<Handle<HeapObject>>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: Matcher_Handle_HeapObject_vtable {
-            destroy: Matcher_Handle_HeapObject::testing_dtor_91d19,
+        slots: Matcher_vtable::<Handle<HeapObject>, Matcher<Handle<HeapObject>>> {
+            destroy: <Matcher<Handle<HeapObject>>>::testing_dtor_91d19,
             delete: |p0| unsafe {
-                Matcher_Handle_HeapObject::testing_dtor_91d19(p0);
+                <Matcher<Handle<HeapObject>>>::testing_dtor_91d19(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             DescribeTo: |p0, p1| unsafe {
-                MatcherBase_Handle_HeapObject::internal_DescribeTo_ostream_ptr_const_145cd(
-                    p0 as *const MatcherBase_Handle_HeapObject,
+                <MatcherBase<Handle<HeapObject>>>::internal_DescribeTo_ostream_ptr_const_145cd(
+                    p0 as *const MatcherBase<Handle<HeapObject>>,
                     p1,
                 )
             },
             DescribeNegationTo: |p0, p1| unsafe {
-                MatcherBase_Handle_HeapObject::internal_DescribeNegationTo_ostream_ptr_const_f590a(
-                    p0 as *const MatcherBase_Handle_HeapObject,
+                <MatcherBase<Handle<HeapObject>>>::internal_DescribeNegationTo_ostream_ptr_const_f590a(
+                    p0 as *const MatcherBase<Handle<HeapObject>>,
                     p1,
                 )
             },
@@ -19839,12 +19834,12 @@ pub static Matcher_Handle_HeapObject_VTABLE: rt::Const<(rt::VTable<Matcher_Handl
         },
     },));
 
-impl Matcher_Handle_HeapObject {
+impl Matcher<Handle<HeapObject>> {
     #[inline]
     pub unsafe fn new_Matcher_Handle_HeapObject_ref(p1: *const Self) -> Self {
         let mut this = Self {
-            base: MatcherBase_Handle_HeapObject::new_MatcherBase_Handle_HeapObject_ref(
-                p1 as *const MatcherBase_Handle_HeapObject,
+            base: <MatcherBase<Handle<HeapObject>>>::new_MatcherBase_Handle_HeapObject_ref(
+                p1 as *const MatcherBase<Handle<HeapObject>>,
             ),
             _of: std::marker::PhantomData,
         };
@@ -19854,20 +19849,20 @@ impl Matcher_Handle_HeapObject {
 
     #[inline]
     pub unsafe fn testing_dtor_91d19(this: *mut Self) {
-        MatcherBase_Handle_HeapObject::internal_dtor_0c0a2(this as *mut MatcherBase_Handle_HeapObject);
+        <MatcherBase<Handle<HeapObject>>>::internal_dtor_0c0a2(this as *mut MatcherBase<Handle<HeapObject>>);
     }
 
     #[inline]
     pub unsafe fn ctor_EqMatcher_Handle_HeapObject_void(this: *mut Self, m: *mut EqMatcher<Handle<HeapObject>>) {
-        MatcherBase_Handle_HeapObject::ctor_EqMatcher_Handle_HeapObject_void(
-            this as *mut MatcherBase_Handle_HeapObject,
+        <MatcherBase<Handle<HeapObject>>>::ctor_EqMatcher_Handle_HeapObject_void(
+            this as *mut MatcherBase<Handle<HeapObject>>,
             m,
         );
         (*this).base.base.vptr = &raw const Matcher_Handle_HeapObject_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn ctor_Handle_HeapObject(this: *mut Self, value: Handle<HeapObject>) {
-        *(this as *mut MatcherBase_Handle_HeapObject) = MatcherBase_Handle_HeapObject::internal_new_3847d();
+        *(this as *mut MatcherBase<Handle<HeapObject>>) = <MatcherBase<Handle<HeapObject>>>::internal_new_3847d();
         (*this).base.base.vptr = &raw const Matcher_Handle_HeapObject_VTABLE.0.0.slots as *const rt::Table;
         {
             let mut t_2 = rt::room!(EqMatcher<Handle<HeapObject>>);
@@ -19881,41 +19876,38 @@ impl Matcher_Handle_HeapObject {
     }
 }
 
-impl rt::Destroy for Matcher<MachineRepresentation, MachineRepresentation> {
+impl rt::Destroy for Matcher<MachineRepresentation> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Matcher<MachineRepresentation, MachineRepresentation>) {
-        Matcher::<MachineRepresentation, MachineRepresentation>::testing_dtor_f0842(this)
+    unsafe fn destroy(this: *mut Matcher<MachineRepresentation>) {
+        <Matcher<MachineRepresentation>>::testing_dtor_f0842(this)
     }
 }
 
-pub static Matcher_MachineRepresentation_VTABLE: rt::Const<(rt::VTable<Matcher_MachineRepresentation_vtable>,)> =
+pub static Matcher_MachineRepresentation_VTABLE: rt::Const<(rt::VTable<Matcher_vtable<MachineRepresentation>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: Matcher_MachineRepresentation_vtable {
-            destroy: Matcher::<MachineRepresentation, MachineRepresentation>::testing_dtor_f0842,
+        slots: Matcher_vtable::<MachineRepresentation, Matcher<MachineRepresentation>> {
+            destroy: <Matcher<MachineRepresentation>>::testing_dtor_f0842,
             delete: |p0| unsafe {
-                Matcher::<MachineRepresentation, MachineRepresentation>::testing_dtor_f0842(p0);
+                <Matcher<MachineRepresentation>>::testing_dtor_f0842(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             DescribeTo: |p0, p1| unsafe {
-                MatcherBase::<u8, u8>::internal_DescribeTo_ostream_ptr_const_08f95(p0 as *const MatcherBase<u8, u8>, p1)
+                <MatcherBase<u8>>::internal_DescribeTo_ostream_ptr_const_08f95(p0 as *const MatcherBase<u8>, p1)
             },
             DescribeNegationTo: |p0, p1| unsafe {
-                MatcherBase::<u8, u8>::internal_DescribeNegationTo_ostream_ptr_const_3dae3(
-                    p0 as *const MatcherBase<u8, u8>,
-                    p1,
-                )
+                <MatcherBase<u8>>::internal_DescribeNegationTo_ostream_ptr_const_3dae3(p0 as *const MatcherBase<u8>, p1)
             },
             _of: std::marker::PhantomData,
         },
     },));
 
-impl Matcher<MachineRepresentation, MachineRepresentation> {
+impl Matcher<MachineRepresentation> {
     #[inline]
     pub unsafe fn new_Matcher_MachineRepresentation_ref(p1: *const Self) -> Self {
         let mut this = Self {
-            base: MatcherBase::<u8, u8>::new_MatcherBase_MachineRepresentation_ref(p1 as *const MatcherBase<u8, u8>),
+            base: <MatcherBase<u8>>::new_MatcherBase_MachineRepresentation_ref(p1 as *const MatcherBase<u8>),
             _of: std::marker::PhantomData,
         };
         this.base.base.vptr = &raw const Matcher_MachineRepresentation_VTABLE.0.0.slots as *const rt::Table;
@@ -19924,17 +19916,17 @@ impl Matcher<MachineRepresentation, MachineRepresentation> {
 
     #[inline]
     pub unsafe fn testing_dtor_f0842(this: *mut Self) {
-        MatcherBase::<u8, u8>::internal_dtor_2f768(this as *mut MatcherBase<u8, u8>);
+        <MatcherBase<u8>>::internal_dtor_2f768(this as *mut MatcherBase<u8>);
     }
 
     #[inline]
     pub unsafe fn ctor_f6f7(this: *mut Self, m: *mut EqMatcher<u8>) {
-        MatcherBase::<u8, u8>::ctor_5758(this as *mut MatcherBase<u8, u8>, m);
+        <MatcherBase<u8>>::ctor_5758(this as *mut MatcherBase<u8>, m);
         (*this).base.base.vptr = &raw const Matcher_MachineRepresentation_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn ctor_MachineRepresentation(this: *mut Self, value: MachineRepresentation) {
-        *(this as *mut MatcherBase<u8, u8>) = MatcherBase::<u8, u8>::internal_new_55310();
+        *(this as *mut MatcherBase<u8>) = <MatcherBase<u8>>::internal_new_55310();
         (*this).base.base.vptr = &raw const Matcher_MachineRepresentation_VTABLE.0.0.slots as *const rt::Table;
         {
             let mut t_2 = rt::room!(EqMatcher<u8>);
@@ -19948,32 +19940,30 @@ impl Matcher<MachineRepresentation, MachineRepresentation> {
     }
 }
 
-impl rt::Destroy for Matcher<MachineType, MachineType> {
+impl rt::Destroy for Matcher<MachineType> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Matcher<MachineType, MachineType>) {
-        Matcher::<MachineType, MachineType>::testing_dtor_9f0ac(this)
-    }
+    unsafe fn destroy(this: *mut Matcher<MachineType>) { <Matcher<MachineType>>::testing_dtor_9f0ac(this) }
 }
 
-pub static Matcher_MachineType_VTABLE: rt::Const<(rt::VTable<Matcher_MachineType_vtable>,)> =
+pub static Matcher_MachineType_VTABLE: rt::Const<(rt::VTable<Matcher_vtable<MachineType>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: Matcher_MachineType_vtable {
-            destroy: Matcher::<MachineType, MachineType>::testing_dtor_9f0ac,
+        slots: Matcher_vtable::<MachineType, Matcher<MachineType>> {
+            destroy: <Matcher<MachineType>>::testing_dtor_9f0ac,
             delete: |p0| unsafe {
-                Matcher::<MachineType, MachineType>::testing_dtor_9f0ac(p0);
+                <Matcher<MachineType>>::testing_dtor_9f0ac(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             DescribeTo: |p0, p1| unsafe {
-                MatcherBase::<MachineType, MachineType>::internal_DescribeTo_ostream_ptr_const_87c54(
-                    p0 as *const MatcherBase<MachineType, MachineType>,
+                <MatcherBase<MachineType>>::internal_DescribeTo_ostream_ptr_const_87c54(
+                    p0 as *const MatcherBase<MachineType>,
                     p1,
                 )
             },
             DescribeNegationTo: |p0, p1| unsafe {
-                MatcherBase::<MachineType, MachineType>::internal_DescribeNegationTo_ostream_ptr_const_45f3f(
-                    p0 as *const MatcherBase<MachineType, MachineType>,
+                <MatcherBase<MachineType>>::internal_DescribeNegationTo_ostream_ptr_const_45f3f(
+                    p0 as *const MatcherBase<MachineType>,
                     p1,
                 )
             },
@@ -19981,13 +19971,11 @@ pub static Matcher_MachineType_VTABLE: rt::Const<(rt::VTable<Matcher_MachineType
         },
     },));
 
-impl Matcher<MachineType, MachineType> {
+impl Matcher<MachineType> {
     #[inline]
     pub unsafe fn new_Matcher_MachineType_ref(p1: *const Self) -> Self {
         let mut this = Self {
-            base: MatcherBase::<MachineType, MachineType>::new_MatcherBase_MachineType_ref(
-                p1 as *const MatcherBase<MachineType, MachineType>,
-            ),
+            base: <MatcherBase<MachineType>>::new_MatcherBase_MachineType_ref(p1 as *const MatcherBase<MachineType>),
             _of: std::marker::PhantomData,
         };
         this.base.base.vptr = &raw const Matcher_MachineType_VTABLE.0.0.slots as *const rt::Table;
@@ -19996,23 +19984,17 @@ impl Matcher<MachineType, MachineType> {
 
     #[inline]
     pub unsafe fn testing_dtor_9f0ac(this: *mut Self) {
-        MatcherBase::<MachineType, MachineType>::internal_dtor_fee01(
-            this as *mut MatcherBase<MachineType, MachineType>,
-        );
+        <MatcherBase<MachineType>>::internal_dtor_fee01(this as *mut MatcherBase<MachineType>);
     }
 
     #[inline]
     pub unsafe fn ctor_EqMatcher_MachineType_void(this: *mut Self, m: *mut EqMatcher<MachineType>) {
-        MatcherBase::<MachineType, MachineType>::ctor_EqMatcher_MachineType_void(
-            this as *mut MatcherBase<MachineType, MachineType>,
-            m,
-        );
+        <MatcherBase<MachineType>>::ctor_EqMatcher_MachineType_void(this as *mut MatcherBase<MachineType>, m);
         (*this).base.base.vptr = &raw const Matcher_MachineType_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn ctor_MachineType(this: *mut Self, value: MachineType) {
-        *(this as *mut MatcherBase<MachineType, MachineType>) =
-            MatcherBase::<MachineType, MachineType>::internal_new_0cbb2();
+        *(this as *mut MatcherBase<MachineType>) = <MatcherBase<MachineType>>::internal_new_0cbb2();
         (*this).base.base.vptr = &raw const Matcher_MachineType_VTABLE.0.0.slots as *const rt::Table;
         {
             let mut t_2 = rt::room!(EqMatcher<MachineType>);
@@ -20103,25 +20085,25 @@ impl Matcher<*const *mut BasicBlock, *mut BasicBlock> {
     }
 }
 
-pub static Matcher_ContextAccess_VTABLE: rt::Const<(rt::VTable<Matcher_ContextAccess_vtable>,)> =
+pub static Matcher_ContextAccess_VTABLE: rt::Const<(rt::VTable<Matcher_vtable<ContextAccess>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: Matcher_ContextAccess_vtable {
-            destroy: Matcher::<ContextAccess, ContextAccess>::testing_dtor_5b1d6,
+        slots: Matcher_vtable::<ContextAccess, Matcher<ContextAccess>> {
+            destroy: <Matcher<ContextAccess>>::testing_dtor_5b1d6,
             delete: |p0| unsafe {
-                Matcher::<ContextAccess, ContextAccess>::testing_dtor_5b1d6(p0);
+                <Matcher<ContextAccess>>::testing_dtor_5b1d6(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             DescribeTo: |p0, p1| unsafe {
-                MatcherBase::<ContextAccess, ContextAccess>::internal_DescribeTo_ostream_ptr_const_2f6b9(
-                    p0 as *const MatcherBase<ContextAccess, ContextAccess>,
+                <MatcherBase<ContextAccess>>::internal_DescribeTo_ostream_ptr_const_2f6b9(
+                    p0 as *const MatcherBase<ContextAccess>,
                     p1,
                 )
             },
             DescribeNegationTo: |p0, p1| unsafe {
-                MatcherBase::<ContextAccess, ContextAccess>::internal_DescribeNegationTo_ostream_ptr_const_c0f34(
-                    p0 as *const MatcherBase<ContextAccess, ContextAccess>,
+                <MatcherBase<ContextAccess>>::internal_DescribeNegationTo_ostream_ptr_const_c0f34(
+                    p0 as *const MatcherBase<ContextAccess>,
                     p1,
                 )
             },
@@ -20129,12 +20111,12 @@ pub static Matcher_ContextAccess_VTABLE: rt::Const<(rt::VTable<Matcher_ContextAc
         },
     },));
 
-impl Matcher<ContextAccess, ContextAccess> {
+impl Matcher<ContextAccess> {
     #[inline]
     pub unsafe fn new_Matcher_ContextAccess_ref(p1: *const Self) -> Self {
         let mut this = Self {
-            base: MatcherBase::<ContextAccess, ContextAccess>::new_MatcherBase_ContextAccess_ref(
-                p1 as *const MatcherBase<ContextAccess, ContextAccess>,
+            base: <MatcherBase<ContextAccess>>::new_MatcherBase_ContextAccess_ref(
+                p1 as *const MatcherBase<ContextAccess>,
             ),
             _of: std::marker::PhantomData,
         };
@@ -20144,31 +20126,29 @@ impl Matcher<ContextAccess, ContextAccess> {
 
     #[inline]
     pub unsafe fn testing_dtor_5b1d6(this: *mut Self) {
-        MatcherBase::<ContextAccess, ContextAccess>::internal_dtor_caa37(
-            this as *mut MatcherBase<ContextAccess, ContextAccess>,
-        );
+        <MatcherBase<ContextAccess>>::internal_dtor_caa37(this as *mut MatcherBase<ContextAccess>);
     }
 }
 
-pub static Matcher_ElementAccess_VTABLE: rt::Const<(rt::VTable<Matcher_ElementAccess_vtable>,)> =
+pub static Matcher_ElementAccess_VTABLE: rt::Const<(rt::VTable<Matcher_vtable<ElementAccess>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: Matcher_ElementAccess_vtable {
-            destroy: Matcher::<ElementAccess, ElementAccess>::testing_dtor_0c022,
+        slots: Matcher_vtable::<ElementAccess, Matcher<ElementAccess>> {
+            destroy: <Matcher<ElementAccess>>::testing_dtor_0c022,
             delete: |p0| unsafe {
-                Matcher::<ElementAccess, ElementAccess>::testing_dtor_0c022(p0);
+                <Matcher<ElementAccess>>::testing_dtor_0c022(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             DescribeTo: |p0, p1| unsafe {
-                MatcherBase::<ElementAccess, ElementAccess>::internal_DescribeTo_ostream_ptr_const_3a6d5(
-                    p0 as *const MatcherBase<ElementAccess, ElementAccess>,
+                <MatcherBase<ElementAccess>>::internal_DescribeTo_ostream_ptr_const_3a6d5(
+                    p0 as *const MatcherBase<ElementAccess>,
                     p1,
                 )
             },
             DescribeNegationTo: |p0, p1| unsafe {
-                MatcherBase::<ElementAccess, ElementAccess>::internal_DescribeNegationTo_ostream_ptr_const_eaec4(
-                    p0 as *const MatcherBase<ElementAccess, ElementAccess>,
+                <MatcherBase<ElementAccess>>::internal_DescribeNegationTo_ostream_ptr_const_eaec4(
+                    p0 as *const MatcherBase<ElementAccess>,
                     p1,
                 )
             },
@@ -20176,12 +20156,12 @@ pub static Matcher_ElementAccess_VTABLE: rt::Const<(rt::VTable<Matcher_ElementAc
         },
     },));
 
-impl Matcher<ElementAccess, ElementAccess> {
+impl Matcher<ElementAccess> {
     #[inline]
     pub unsafe fn new_Matcher_ElementAccess_ref(p1: *const Self) -> Self {
         let mut this = Self {
-            base: MatcherBase::<ElementAccess, ElementAccess>::new_MatcherBase_ElementAccess_ref(
-                p1 as *const MatcherBase<ElementAccess, ElementAccess>,
+            base: <MatcherBase<ElementAccess>>::new_MatcherBase_ElementAccess_ref(
+                p1 as *const MatcherBase<ElementAccess>,
             ),
             _of: std::marker::PhantomData,
         };
@@ -20191,38 +20171,34 @@ impl Matcher<ElementAccess, ElementAccess> {
 
     #[inline]
     pub unsafe fn testing_dtor_0c022(this: *mut Self) {
-        MatcherBase::<ElementAccess, ElementAccess>::internal_dtor_99c2d(
-            this as *mut MatcherBase<ElementAccess, ElementAccess>,
-        );
+        <MatcherBase<ElementAccess>>::internal_dtor_99c2d(this as *mut MatcherBase<ElementAccess>);
     }
 }
 
-impl rt::Destroy for Matcher<FieldAccess, FieldAccess> {
+impl rt::Destroy for Matcher<FieldAccess> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Matcher<FieldAccess, FieldAccess>) {
-        Matcher::<FieldAccess, FieldAccess>::testing_dtor_5acd9(this)
-    }
+    unsafe fn destroy(this: *mut Matcher<FieldAccess>) { <Matcher<FieldAccess>>::testing_dtor_5acd9(this) }
 }
 
-pub static Matcher_FieldAccess_VTABLE: rt::Const<(rt::VTable<Matcher_FieldAccess_vtable>,)> =
+pub static Matcher_FieldAccess_VTABLE: rt::Const<(rt::VTable<Matcher_vtable<FieldAccess>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: Matcher_FieldAccess_vtable {
-            destroy: Matcher::<FieldAccess, FieldAccess>::testing_dtor_5acd9,
+        slots: Matcher_vtable::<FieldAccess, Matcher<FieldAccess>> {
+            destroy: <Matcher<FieldAccess>>::testing_dtor_5acd9,
             delete: |p0| unsafe {
-                Matcher::<FieldAccess, FieldAccess>::testing_dtor_5acd9(p0);
+                <Matcher<FieldAccess>>::testing_dtor_5acd9(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             DescribeTo: |p0, p1| unsafe {
-                MatcherBase::<FieldAccess, FieldAccess>::internal_DescribeTo_ostream_ptr_const_50a98(
-                    p0 as *const MatcherBase<FieldAccess, FieldAccess>,
+                <MatcherBase<FieldAccess>>::internal_DescribeTo_ostream_ptr_const_50a98(
+                    p0 as *const MatcherBase<FieldAccess>,
                     p1,
                 )
             },
             DescribeNegationTo: |p0, p1| unsafe {
-                MatcherBase::<FieldAccess, FieldAccess>::internal_DescribeNegationTo_ostream_ptr_const_b2e96(
-                    p0 as *const MatcherBase<FieldAccess, FieldAccess>,
+                <MatcherBase<FieldAccess>>::internal_DescribeNegationTo_ostream_ptr_const_b2e96(
+                    p0 as *const MatcherBase<FieldAccess>,
                     p1,
                 )
             },
@@ -20230,13 +20206,11 @@ pub static Matcher_FieldAccess_VTABLE: rt::Const<(rt::VTable<Matcher_FieldAccess
         },
     },));
 
-impl Matcher<FieldAccess, FieldAccess> {
+impl Matcher<FieldAccess> {
     #[inline]
     pub unsafe fn new_Matcher_FieldAccess_ref(p1: *const Self) -> Self {
         let mut this = Self {
-            base: MatcherBase::<FieldAccess, FieldAccess>::new_MatcherBase_FieldAccess_ref(
-                p1 as *const MatcherBase<FieldAccess, FieldAccess>,
-            ),
+            base: <MatcherBase<FieldAccess>>::new_MatcherBase_FieldAccess_ref(p1 as *const MatcherBase<FieldAccess>),
             _of: std::marker::PhantomData,
         };
         this.base.base.vptr = &raw const Matcher_FieldAccess_VTABLE.0.0.slots as *const rt::Table;
@@ -20245,23 +20219,17 @@ impl Matcher<FieldAccess, FieldAccess> {
 
     #[inline]
     pub unsafe fn testing_dtor_5acd9(this: *mut Self) {
-        MatcherBase::<FieldAccess, FieldAccess>::internal_dtor_661a6(
-            this as *mut MatcherBase<FieldAccess, FieldAccess>,
-        );
+        <MatcherBase<FieldAccess>>::internal_dtor_661a6(this as *mut MatcherBase<FieldAccess>);
     }
 
     #[inline]
     pub unsafe fn ctor_EqMatcher_FieldAccess_void(this: *mut Self, m: *mut EqMatcher<FieldAccess>) {
-        MatcherBase::<FieldAccess, FieldAccess>::ctor_EqMatcher_FieldAccess_void(
-            this as *mut MatcherBase<FieldAccess, FieldAccess>,
-            m,
-        );
+        <MatcherBase<FieldAccess>>::ctor_EqMatcher_FieldAccess_void(this as *mut MatcherBase<FieldAccess>, m);
         (*this).base.base.vptr = &raw const Matcher_FieldAccess_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn ctor_FieldAccess(this: *mut Self, value: FieldAccess) {
-        *(this as *mut MatcherBase<FieldAccess, FieldAccess>) =
-            MatcherBase::<FieldAccess, FieldAccess>::internal_new_e6baa();
+        *(this as *mut MatcherBase<FieldAccess>) = <MatcherBase<FieldAccess>>::internal_new_e6baa();
         (*this).base.base.vptr = &raw const Matcher_FieldAccess_VTABLE.0.0.slots as *const rt::Table;
         {
             let mut t_2 = rt::room!(EqMatcher<FieldAccess>);
@@ -20275,25 +20243,25 @@ impl Matcher<FieldAccess, FieldAccess> {
     }
 }
 
-pub static Matcher_IfValueParameters_VTABLE: rt::Const<(rt::VTable<Matcher_IfValueParameters_vtable>,)> =
+pub static Matcher_IfValueParameters_VTABLE: rt::Const<(rt::VTable<Matcher_vtable<IfValueParameters>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: Matcher_IfValueParameters_vtable {
-            destroy: Matcher::<IfValueParameters, IfValueParameters>::testing_dtor_8e66d,
+        slots: Matcher_vtable::<IfValueParameters, Matcher<IfValueParameters>> {
+            destroy: <Matcher<IfValueParameters>>::testing_dtor_8e66d,
             delete: |p0| unsafe {
-                Matcher::<IfValueParameters, IfValueParameters>::testing_dtor_8e66d(p0);
+                <Matcher<IfValueParameters>>::testing_dtor_8e66d(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             DescribeTo: |p0, p1| unsafe {
-                MatcherBase::<IfValueParameters, IfValueParameters>::internal_DescribeTo_ostream_ptr_const_478ca(
-                    p0 as *const MatcherBase<IfValueParameters, IfValueParameters>,
+                <MatcherBase<IfValueParameters>>::internal_DescribeTo_ostream_ptr_const_478ca(
+                    p0 as *const MatcherBase<IfValueParameters>,
                     p1,
                 )
             },
             DescribeNegationTo: |p0, p1| unsafe {
-                MatcherBase::<IfValueParameters, IfValueParameters>::internal_DescribeNegationTo_ostream_ptr_const_b668e(
-                    p0 as *const MatcherBase<IfValueParameters, IfValueParameters>,
+                <MatcherBase<IfValueParameters>>::internal_DescribeNegationTo_ostream_ptr_const_b668e(
+                    p0 as *const MatcherBase<IfValueParameters>,
                     p1,
                 )
             },
@@ -20301,12 +20269,12 @@ pub static Matcher_IfValueParameters_VTABLE: rt::Const<(rt::VTable<Matcher_IfVal
         },
     },));
 
-impl Matcher<IfValueParameters, IfValueParameters> {
+impl Matcher<IfValueParameters> {
     #[inline]
     pub unsafe fn new_Matcher_IfValueParameters_ref(p1: *const Self) -> Self {
         let mut this = Self {
-            base: MatcherBase::<IfValueParameters, IfValueParameters>::new_MatcherBase_IfValueParameters_ref(
-                p1 as *const MatcherBase<IfValueParameters, IfValueParameters>,
+            base: <MatcherBase<IfValueParameters>>::new_MatcherBase_IfValueParameters_ref(
+                p1 as *const MatcherBase<IfValueParameters>,
             ),
             _of: std::marker::PhantomData,
         };
@@ -20316,50 +20284,47 @@ impl Matcher<IfValueParameters, IfValueParameters> {
 
     #[inline]
     pub unsafe fn testing_dtor_8e66d(this: *mut Self) {
-        MatcherBase::<IfValueParameters, IfValueParameters>::internal_dtor_c03bf(
-            this as *mut MatcherBase<IfValueParameters, IfValueParameters>,
-        );
+        <MatcherBase<IfValueParameters>>::internal_dtor_c03bf(this as *mut MatcherBase<IfValueParameters>);
     }
 }
 
-impl rt::Destroy for Matcher<*mut Node, *mut Node> {
+impl rt::Destroy for Matcher<*mut Node> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Matcher<*mut Node, *mut Node>) {
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(this)
-    }
+    unsafe fn destroy(this: *mut Matcher<*mut Node>) { <Matcher<*mut Node>>::testing_dtor_e5e6e(this) }
 }
 
-pub static Matcher_Node_ptr_VTABLE: rt::Const<(rt::VTable<Matcher_Node_ptr_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: Matcher_Node_ptr_vtable {
-        destroy: Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e,
-        delete: |p0| unsafe {
-            Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+pub static Matcher_Node_ptr_VTABLE: rt::Const<(rt::VTable<Matcher_vtable<*mut Node>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: Matcher_vtable::<*mut Node, Matcher<*mut Node>> {
+            destroy: <Matcher<*mut Node>>::testing_dtor_e5e6e,
+            delete: |p0| unsafe {
+                <Matcher<*mut Node>>::testing_dtor_e5e6e(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            DescribeTo: |p0, p1| unsafe {
+                <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
+                    p0 as *const MatcherBase<*mut Node>,
+                    p1,
+                )
+            },
+            DescribeNegationTo: |p0, p1| unsafe {
+                <MatcherBase<*mut Node>>::internal_DescribeNegationTo_ostream_ptr_const_85b07(
+                    p0 as *const MatcherBase<*mut Node>,
+                    p1,
+                )
+            },
+            _of: std::marker::PhantomData,
         },
-        DescribeTo: |p0, p1| unsafe {
-            MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
-                p0 as *const MatcherBase<*mut Node, *mut Node>,
-                p1,
-            )
-        },
-        DescribeNegationTo: |p0, p1| unsafe {
-            MatcherBase::<*mut Node, *mut Node>::internal_DescribeNegationTo_ostream_ptr_const_85b07(
-                p0 as *const MatcherBase<*mut Node, *mut Node>,
-                p1,
-            )
-        },
-        _of: std::marker::PhantomData,
-    },
-},));
+    },));
 
-impl Matcher<*mut Node, *mut Node> {
+impl Matcher<*mut Node> {
     #[inline]
     pub unsafe fn testing_new_Matcher_Node_ptr_ref_ed5f4(p1: *const Self) -> Self {
         let mut this = Self {
-            base: MatcherBase::<*mut Node, *mut Node>::internal_new_MatcherBase_Node_ptr_ref_4995e(
-                p1 as *const MatcherBase<*mut Node, *mut Node>,
+            base: <MatcherBase<*mut Node>>::internal_new_MatcherBase_Node_ptr_ref_4995e(
+                p1 as *const MatcherBase<*mut Node>,
             ),
             _of: std::marker::PhantomData,
         };
@@ -20370,8 +20335,8 @@ impl Matcher<*mut Node, *mut Node> {
     #[inline]
     pub unsafe fn testing_new_Matcher_Node_ptr_ref_171d8(p1: *mut Self) -> Self {
         let mut this = Self {
-            base: MatcherBase::<*mut Node, *mut Node>::internal_new_MatcherBase_Node_ptr_ref_7403a(
-                p1 as *mut MatcherBase<*mut Node, *mut Node>,
+            base: <MatcherBase<*mut Node>>::internal_new_MatcherBase_Node_ptr_ref_7403a(
+                p1 as *mut MatcherBase<*mut Node>,
             ),
             _of: std::marker::PhantomData,
         };
@@ -20381,7 +20346,7 @@ impl Matcher<*mut Node, *mut Node> {
 
     #[inline]
     pub unsafe fn testing_dtor_e5e6e(this: *mut Self) {
-        MatcherBase::<*mut Node, *mut Node>::internal_dtor_636d0(this as *mut MatcherBase<*mut Node, *mut Node>);
+        <MatcherBase<*mut Node>>::internal_dtor_636d0(this as *mut MatcherBase<*mut Node>);
     }
 
     /// Constructs a null matcher.  Needed for storing Matcher objects in STL
@@ -20390,8 +20355,7 @@ impl Matcher<*mut Node, *mut Node> {
     /// NOLINT
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this =
-            Self { base: MatcherBase::<*mut Node, *mut Node>::internal_new_baafd(), _of: std::marker::PhantomData };
+        let mut this = Self { base: <MatcherBase<*mut Node>>::internal_new_baafd(), _of: std::marker::PhantomData };
         this.base.base.vptr = &raw const Matcher_Node_ptr_VTABLE.0.0.slots as *const rt::Table;
         this
     }
@@ -20401,8 +20365,8 @@ impl Matcher<*mut Node, *mut Node> {
         this: *mut Self,
         impl_: *const MatcherInterface<*const *mut Node>,
     ) {
-        MatcherBase::<*mut Node, *mut Node>::internal_ctor_Node_ptr_ref_MatcherInterface_Node_ptr_ref_ptr_269_81a08(
-            this as *mut MatcherBase<*mut Node, *mut Node>,
+        <MatcherBase<*mut Node>>::internal_ctor_Node_ptr_ref_MatcherInterface_Node_ptr_ref_ptr_269_81a08(
+            this as *mut MatcherBase<*mut Node>,
             impl_,
         );
         (*this).base.base.vptr = &raw const Matcher_Node_ptr_VTABLE.0.0.slots as *const rt::Table;
@@ -20414,7 +20378,7 @@ impl Matcher<*mut Node, *mut Node> {
         impl_: *const MatcherInterface<*mut Node>,
         p2: *mut rt::c_void,
     ) {
-        MatcherBase::<*mut Node, *mut Node>::ctor_Node_ptr(this as *mut MatcherBase<*mut Node, *mut Node>, impl_);
+        <MatcherBase<*mut Node>>::ctor_Node_ptr(this as *mut MatcherBase<*mut Node>, impl_);
         (*this).base.base.vptr = &raw const Matcher_Node_ptr_VTABLE.0.0.slots as *const rt::Table;
     }
 
@@ -20423,8 +20387,8 @@ impl Matcher<*mut Node, *mut Node> {
         this: *mut Self,
         m: *const AnythingMatcher,
     ) {
-        MatcherBase::<*mut Node, *mut Node>::internal_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_276_83834(
-            this as *mut MatcherBase<*mut Node, *mut Node>,
+        <MatcherBase<*mut Node>>::internal_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_276_83834(
+            this as *mut MatcherBase<*mut Node>,
             m,
         );
         (*this).base.base.vptr = &raw const Matcher_Node_ptr_VTABLE.0.0.slots as *const rt::Table;
@@ -20435,8 +20399,8 @@ impl Matcher<*mut Node, *mut Node> {
         this: *mut Self,
         m: *mut EqMatcher<*mut rt::c_void>,
     ) {
-        MatcherBase::<*mut Node, *mut Node>::internal_ctor_EqMatcher_mutrtcvoid_void_EqMatcher_mutrtcvoid_ref_276_8ed27(
-            this as *mut MatcherBase<*mut Node, *mut Node>,
+        <MatcherBase<*mut Node>>::internal_ctor_EqMatcher_mutrtcvoid_void_EqMatcher_mutrtcvoid_ref_276_8ed27(
+            this as *mut MatcherBase<*mut Node>,
             m,
         );
         (*this).base.base.vptr = &raw const Matcher_Node_ptr_VTABLE.0.0.slots as *const rt::Table;
@@ -20444,55 +20408,37 @@ impl Matcher<*mut Node, *mut Node> {
 
     #[inline]
     pub unsafe fn ctor_EqMatcher_TNode_Context_void(this: *mut Self, m: *mut EqMatcher<TNode<Context>>) {
-        MatcherBase::<*mut Node, *mut Node>::ctor_EqMatcher_TNode_Context_void(
-            this as *mut MatcherBase<*mut Node, *mut Node>,
-            m,
-        );
+        <MatcherBase<*mut Node>>::ctor_EqMatcher_TNode_Context_void(this as *mut MatcherBase<*mut Node>, m);
         (*this).base.base.vptr = &raw const Matcher_Node_ptr_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
     pub unsafe fn ctor_EqMatcher_TNode_HeapObject_void(this: *mut Self, m: *mut EqMatcher<TNode<HeapObject>>) {
-        MatcherBase::<*mut Node, *mut Node>::ctor_EqMatcher_TNode_HeapObject_void(
-            this as *mut MatcherBase<*mut Node, *mut Node>,
-            m,
-        );
+        <MatcherBase<*mut Node>>::ctor_EqMatcher_TNode_HeapObject_void(this as *mut MatcherBase<*mut Node>, m);
         (*this).base.base.vptr = &raw const Matcher_Node_ptr_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
     pub unsafe fn ctor_EqMatcher_TNode_IntPtrT_void(this: *mut Self, m: *mut EqMatcher<TNode<IntPtrT>>) {
-        MatcherBase::<*mut Node, *mut Node>::ctor_EqMatcher_TNode_IntPtrT_void(
-            this as *mut MatcherBase<*mut Node, *mut Node>,
-            m,
-        );
+        <MatcherBase<*mut Node>>::ctor_EqMatcher_TNode_IntPtrT_void(this as *mut MatcherBase<*mut Node>, m);
         (*this).base.base.vptr = &raw const Matcher_Node_ptr_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
     pub unsafe fn ctor_EqMatcher_TNode_Object_void(this: *mut Self, m: *mut EqMatcher<TNode<Object>>) {
-        MatcherBase::<*mut Node, *mut Node>::ctor_EqMatcher_TNode_Object_void(
-            this as *mut MatcherBase<*mut Node, *mut Node>,
-            m,
-        );
+        <MatcherBase<*mut Node>>::ctor_EqMatcher_TNode_Object_void(this as *mut MatcherBase<*mut Node>, m);
         (*this).base.base.vptr = &raw const Matcher_Node_ptr_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
     pub unsafe fn ctor_EqMatcher_TNode_Uint32T_void(this: *mut Self, m: *mut EqMatcher<TNode<Uint32T>>) {
-        MatcherBase::<*mut Node, *mut Node>::ctor_EqMatcher_TNode_Uint32T_void(
-            this as *mut MatcherBase<*mut Node, *mut Node>,
-            m,
-        );
+        <MatcherBase<*mut Node>>::ctor_EqMatcher_TNode_Uint32T_void(this as *mut MatcherBase<*mut Node>, m);
         (*this).base.base.vptr = &raw const Matcher_Node_ptr_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
     pub unsafe fn ctor_EqMatcher_TNode_Word32T_void(this: *mut Self, m: *mut EqMatcher<TNode<Word32T>>) {
-        MatcherBase::<*mut Node, *mut Node>::ctor_EqMatcher_TNode_Word32T_void(
-            this as *mut MatcherBase<*mut Node, *mut Node>,
-            m,
-        );
+        <MatcherBase<*mut Node>>::ctor_EqMatcher_TNode_Word32T_void(this as *mut MatcherBase<*mut Node>, m);
         (*this).base.base.vptr = &raw const Matcher_Node_ptr_VTABLE.0.0.slots as *const rt::Table;
     }
 
@@ -20501,15 +20447,15 @@ impl Matcher<*mut Node, *mut Node> {
         this: *mut Self,
         m: *mut EqMatcher<*mut Node>,
     ) {
-        MatcherBase::<*mut Node, *mut Node>::internal_ctor_EqMatcher_Node_ptr_void_EqMatcher_Node_ptr_ref_276_b13af(
-            this as *mut MatcherBase<*mut Node, *mut Node>,
+        <MatcherBase<*mut Node>>::internal_ctor_EqMatcher_Node_ptr_void_EqMatcher_Node_ptr_ref_276_b13af(
+            this as *mut MatcherBase<*mut Node>,
             m,
         );
         (*this).base.base.vptr = &raw const Matcher_Node_ptr_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn ctor_Node_ptr(this: *mut Self, value: *mut Node) {
-        *(this as *mut MatcherBase<*mut Node, *mut Node>) = MatcherBase::<*mut Node, *mut Node>::internal_new_baafd();
+        *(this as *mut MatcherBase<*mut Node>) = <MatcherBase<*mut Node>>::internal_new_baafd();
         (*this).base.base.vptr = &raw const Matcher_Node_ptr_VTABLE.0.0.slots as *const rt::Table;
         {
             let mut t_2 = rt::room!(EqMatcher<*mut Node>);
@@ -20532,7 +20478,7 @@ impl Matcher<*mut Node, *mut Node> {
         p1: *mut rt::c_void,
         p2: *mut rt::c_void,
     ) {
-        *(this as *mut MatcherBase<*mut Node, *mut Node>) = MatcherBase::<*mut Node, *mut Node>::internal_new_baafd();
+        *(this as *mut MatcherBase<*mut Node>) = <MatcherBase<*mut Node>>::internal_new_baafd();
         (*this).base.base.vptr = &raw const Matcher_Node_ptr_VTABLE.0.0.slots as *const rt::Table;
         {
             let mut t_2 = rt::room!(EqMatcher<*mut rt::c_void>);
@@ -20676,7 +20622,7 @@ impl Matcher<*const *mut Node, *mut Node> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Matcher_NumberOperationHint {
-    pub base: MatcherBase<u8, u8>,
+    pub base: MatcherBase<u8>,
 }
 
 impl rt::Destroy for Matcher_NumberOperationHint {
@@ -20696,13 +20642,10 @@ pub static Matcher_NumberOperationHint_VTABLE: rt::Const<(
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         DescribeTo: |p0, p1| unsafe {
-            MatcherBase::<u8, u8>::internal_DescribeTo_ostream_ptr_const_8d4b5(p0 as *const MatcherBase<u8, u8>, p1)
+            <MatcherBase<u8>>::internal_DescribeTo_ostream_ptr_const_8d4b5(p0 as *const MatcherBase<u8>, p1)
         },
         DescribeNegationTo: |p0, p1| unsafe {
-            MatcherBase::<u8, u8>::internal_DescribeNegationTo_ostream_ptr_const_b83c9(
-                p0 as *const MatcherBase<u8, u8>,
-                p1,
-            )
+            <MatcherBase<u8>>::internal_DescribeNegationTo_ostream_ptr_const_b83c9(p0 as *const MatcherBase<u8>, p1)
         },
         _of: std::marker::PhantomData,
     },
@@ -20711,32 +20654,29 @@ pub static Matcher_NumberOperationHint_VTABLE: rt::Const<(
 impl Matcher_NumberOperationHint {
     #[inline]
     pub unsafe fn new(p1: *const Self) -> Self {
-        let mut this = Self {
-            base: MatcherBase::<u8, u8>::new_MatcherBase_NumberOperationHint_ref(p1 as *const MatcherBase<u8, u8>),
-        };
+        let mut this =
+            Self { base: <MatcherBase<u8>>::new_MatcherBase_NumberOperationHint_ref(p1 as *const MatcherBase<u8>) };
         this.base.base.vptr = &raw const Matcher_NumberOperationHint_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
-        MatcherBase::<u8, u8>::op_assign(this as *mut MatcherBase<u8, u8>, p1 as *mut MatcherBase<u8, u8>);
+        <MatcherBase<u8>>::op_assign(this as *mut MatcherBase<u8>, p1 as *mut MatcherBase<u8>);
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        MatcherBase::<u8, u8>::internal_dtor_96564(this as *mut MatcherBase<u8, u8>);
-    }
+    pub unsafe fn dtor(this: *mut Self) { <MatcherBase<u8>>::internal_dtor_96564(this as *mut MatcherBase<u8>); }
 
     #[inline]
     pub unsafe fn ctor_39c4(this: *mut Self, m: *mut EqMatcher<u8>) {
-        MatcherBase::<u8, u8>::ctor_aeb9(this as *mut MatcherBase<u8, u8>, m);
+        <MatcherBase<u8>>::ctor_aeb9(this as *mut MatcherBase<u8>, m);
         (*this).base.base.vptr = &raw const Matcher_NumberOperationHint_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn ctor(this: *mut Self, value: NumberOperationHint) {
-        *(this as *mut MatcherBase<u8, u8>) = MatcherBase::<u8, u8>::internal_new_0b168();
+        *(this as *mut MatcherBase<u8>) = <MatcherBase<u8>>::internal_new_0b168();
         (*this).base.base.vptr = &raw const Matcher_NumberOperationHint_VTABLE.0.0.slots as *const rt::Table;
         {
             let mut t_2 = rt::room!(EqMatcher<u8>);
@@ -20750,25 +20690,25 @@ impl Matcher_NumberOperationHint {
     }
 }
 
-pub static Matcher_ObjectAccess_VTABLE: rt::Const<(rt::VTable<Matcher_ObjectAccess_vtable>,)> =
+pub static Matcher_ObjectAccess_VTABLE: rt::Const<(rt::VTable<Matcher_vtable<ObjectAccess>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: Matcher_ObjectAccess_vtable {
-            destroy: Matcher::<ObjectAccess, ObjectAccess>::testing_dtor_5d4e3,
+        slots: Matcher_vtable::<ObjectAccess, Matcher<ObjectAccess>> {
+            destroy: <Matcher<ObjectAccess>>::testing_dtor_5d4e3,
             delete: |p0| unsafe {
-                Matcher::<ObjectAccess, ObjectAccess>::testing_dtor_5d4e3(p0);
+                <Matcher<ObjectAccess>>::testing_dtor_5d4e3(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             DescribeTo: |p0, p1| unsafe {
-                MatcherBase::<ObjectAccess, ObjectAccess>::internal_DescribeTo_ostream_ptr_const_5eb74(
-                    p0 as *const MatcherBase<ObjectAccess, ObjectAccess>,
+                <MatcherBase<ObjectAccess>>::internal_DescribeTo_ostream_ptr_const_5eb74(
+                    p0 as *const MatcherBase<ObjectAccess>,
                     p1,
                 )
             },
             DescribeNegationTo: |p0, p1| unsafe {
-                MatcherBase::<ObjectAccess, ObjectAccess>::internal_DescribeNegationTo_ostream_ptr_const_2213c(
-                    p0 as *const MatcherBase<ObjectAccess, ObjectAccess>,
+                <MatcherBase<ObjectAccess>>::internal_DescribeNegationTo_ostream_ptr_const_2213c(
+                    p0 as *const MatcherBase<ObjectAccess>,
                     p1,
                 )
             },
@@ -20776,13 +20716,11 @@ pub static Matcher_ObjectAccess_VTABLE: rt::Const<(rt::VTable<Matcher_ObjectAcce
         },
     },));
 
-impl Matcher<ObjectAccess, ObjectAccess> {
+impl Matcher<ObjectAccess> {
     #[inline]
     pub unsafe fn new_Matcher_ObjectAccess_ref(p1: *const Self) -> Self {
         let mut this = Self {
-            base: MatcherBase::<ObjectAccess, ObjectAccess>::new_MatcherBase_ObjectAccess_ref(
-                p1 as *const MatcherBase<ObjectAccess, ObjectAccess>,
-            ),
+            base: <MatcherBase<ObjectAccess>>::new_MatcherBase_ObjectAccess_ref(p1 as *const MatcherBase<ObjectAccess>),
             _of: std::marker::PhantomData,
         };
         this.base.base.vptr = &raw const Matcher_ObjectAccess_VTABLE.0.0.slots as *const rt::Table;
@@ -20791,84 +20729,94 @@ impl Matcher<ObjectAccess, ObjectAccess> {
 
     #[inline]
     pub unsafe fn testing_dtor_5d4e3(this: *mut Self) {
-        MatcherBase::<ObjectAccess, ObjectAccess>::internal_dtor_57c92(
-            this as *mut MatcherBase<ObjectAccess, ObjectAccess>,
-        );
+        <MatcherBase<ObjectAccess>>::internal_dtor_57c92(this as *mut MatcherBase<ObjectAccess>);
     }
 }
 
-pub static Matcher_StackSlotRepresentation_VTABLE: rt::Const<(rt::VTable<Matcher_StackSlotRepresentation_vtable>,)> =
+pub static Matcher_StackSlotRepresentation_VTABLE: rt::Const<(rt::VTable<Matcher_vtable<StackSlotRepresentation>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: Matcher_StackSlotRepresentation_vtable {
-            destroy: Matcher::<StackSlotRepresentation, StackSlotRepresentation>::testing_dtor_483a0,
+        slots: Matcher_vtable::<StackSlotRepresentation, Matcher<StackSlotRepresentation>> {
+            destroy: <Matcher<StackSlotRepresentation>>::testing_dtor_483a0,
             delete: |p0| unsafe {
-                Matcher::<StackSlotRepresentation, StackSlotRepresentation>::testing_dtor_483a0(p0);
+                <Matcher<StackSlotRepresentation>>::testing_dtor_483a0(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             DescribeTo: |p0, p1| unsafe {
-                MatcherBase::<StackSlotRepresentation, StackSlotRepresentation>::internal_DescribeTo_ostream_ptr_const_4514c(p0 as *const MatcherBase<StackSlotRepresentation, StackSlotRepresentation>, p1)
+                <MatcherBase<StackSlotRepresentation>>::internal_DescribeTo_ostream_ptr_const_4514c(
+                    p0 as *const MatcherBase<StackSlotRepresentation>,
+                    p1,
+                )
             },
             DescribeNegationTo: |p0, p1| unsafe {
-                MatcherBase::<StackSlotRepresentation, StackSlotRepresentation>::internal_DescribeNegationTo_ostream_ptr_const_848f1(p0 as *const MatcherBase<StackSlotRepresentation, StackSlotRepresentation>, p1)
+                <MatcherBase<StackSlotRepresentation>>::internal_DescribeNegationTo_ostream_ptr_const_848f1(
+                    p0 as *const MatcherBase<StackSlotRepresentation>,
+                    p1,
+                )
             },
             _of: std::marker::PhantomData,
         },
     },));
 
-impl Matcher<StackSlotRepresentation, StackSlotRepresentation> {
+impl Matcher<StackSlotRepresentation> {
     #[inline]
     pub unsafe fn new_Matcher_StackSlotRepresentation_ref(p1: *const Self) -> Self {
-        let mut this = Self { base: MatcherBase::<StackSlotRepresentation, StackSlotRepresentation>::new_MatcherBase_StackSlotRepresentation_ref(p1 as *const MatcherBase<StackSlotRepresentation, StackSlotRepresentation>), _of: std::marker::PhantomData };
+        let mut this = Self {
+            base: <MatcherBase<StackSlotRepresentation>>::new_MatcherBase_StackSlotRepresentation_ref(
+                p1 as *const MatcherBase<StackSlotRepresentation>,
+            ),
+            _of: std::marker::PhantomData,
+        };
         this.base.base.vptr = &raw const Matcher_StackSlotRepresentation_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
     pub unsafe fn testing_dtor_483a0(this: *mut Self) {
-        MatcherBase::<StackSlotRepresentation, StackSlotRepresentation>::internal_dtor_52fee(
-            this as *mut MatcherBase<StackSlotRepresentation, StackSlotRepresentation>,
-        );
+        <MatcherBase<StackSlotRepresentation>>::internal_dtor_52fee(this as *mut MatcherBase<StackSlotRepresentation>);
     }
 }
 
-impl rt::Destroy for Matcher<StoreRepresentation, StoreRepresentation> {
+impl rt::Destroy for Matcher<StoreRepresentation> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Matcher<StoreRepresentation, StoreRepresentation>) {
-        Matcher::<StoreRepresentation, StoreRepresentation>::testing_dtor_9f932(this)
+    unsafe fn destroy(this: *mut Matcher<StoreRepresentation>) {
+        <Matcher<StoreRepresentation>>::testing_dtor_9f932(this)
     }
 }
 
-pub static Matcher_StoreRepresentation_VTABLE: rt::Const<(rt::VTable<Matcher_StoreRepresentation_vtable>,)> =
+pub static Matcher_StoreRepresentation_VTABLE: rt::Const<(rt::VTable<Matcher_vtable<StoreRepresentation>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: Matcher_StoreRepresentation_vtable {
-            destroy: Matcher::<StoreRepresentation, StoreRepresentation>::testing_dtor_9f932,
+        slots: Matcher_vtable::<StoreRepresentation, Matcher<StoreRepresentation>> {
+            destroy: <Matcher<StoreRepresentation>>::testing_dtor_9f932,
             delete: |p0| unsafe {
-                Matcher::<StoreRepresentation, StoreRepresentation>::testing_dtor_9f932(p0);
+                <Matcher<StoreRepresentation>>::testing_dtor_9f932(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             DescribeTo: |p0, p1| unsafe {
-                MatcherBase::<StoreRepresentation, StoreRepresentation>::internal_DescribeTo_ostream_ptr_const_c0d37(
-                    p0 as *const MatcherBase<StoreRepresentation, StoreRepresentation>,
+                <MatcherBase<StoreRepresentation>>::internal_DescribeTo_ostream_ptr_const_c0d37(
+                    p0 as *const MatcherBase<StoreRepresentation>,
                     p1,
                 )
             },
             DescribeNegationTo: |p0, p1| unsafe {
-                MatcherBase::<StoreRepresentation, StoreRepresentation>::internal_DescribeNegationTo_ostream_ptr_const_0c42e(p0 as *const MatcherBase<StoreRepresentation, StoreRepresentation>, p1)
+                <MatcherBase<StoreRepresentation>>::internal_DescribeNegationTo_ostream_ptr_const_0c42e(
+                    p0 as *const MatcherBase<StoreRepresentation>,
+                    p1,
+                )
             },
             _of: std::marker::PhantomData,
         },
     },));
 
-impl Matcher<StoreRepresentation, StoreRepresentation> {
+impl Matcher<StoreRepresentation> {
     #[inline]
     pub unsafe fn new_Matcher_StoreRepresentation_ref(p1: *const Self) -> Self {
         let mut this = Self {
-            base: MatcherBase::<StoreRepresentation, StoreRepresentation>::new_MatcherBase_StoreRepresentation_ref(
-                p1 as *const MatcherBase<StoreRepresentation, StoreRepresentation>,
+            base: <MatcherBase<StoreRepresentation>>::new_MatcherBase_StoreRepresentation_ref(
+                p1 as *const MatcherBase<StoreRepresentation>,
             ),
             _of: std::marker::PhantomData,
         };
@@ -20878,23 +20826,17 @@ impl Matcher<StoreRepresentation, StoreRepresentation> {
 
     #[inline]
     pub unsafe fn testing_dtor_9f932(this: *mut Self) {
-        MatcherBase::<StoreRepresentation, StoreRepresentation>::internal_dtor_70304(
-            this as *mut MatcherBase<StoreRepresentation, StoreRepresentation>,
-        );
+        <MatcherBase<StoreRepresentation>>::internal_dtor_70304(this as *mut MatcherBase<StoreRepresentation>);
     }
 
     #[inline]
     pub unsafe fn ctor_848b(this: *mut Self, m: *mut EqMatcher<StoreRepresentation>) {
-        MatcherBase::<StoreRepresentation, StoreRepresentation>::ctor_856d(
-            this as *mut MatcherBase<StoreRepresentation, StoreRepresentation>,
-            m,
-        );
+        <MatcherBase<StoreRepresentation>>::ctor_856d(this as *mut MatcherBase<StoreRepresentation>, m);
         (*this).base.base.vptr = &raw const Matcher_StoreRepresentation_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn ctor_StoreRepresentation(this: *mut Self, value: StoreRepresentation) {
-        *(this as *mut MatcherBase<StoreRepresentation, StoreRepresentation>) =
-            MatcherBase::<StoreRepresentation, StoreRepresentation>::internal_new_03f78();
+        *(this as *mut MatcherBase<StoreRepresentation>) = <MatcherBase<StoreRepresentation>>::internal_new_03f78();
         (*this).base.base.vptr = &raw const Matcher_StoreRepresentation_VTABLE.0.0.slots as *const rt::Table;
         {
             let mut t_2 = rt::room!(EqMatcher<StoreRepresentation>);
@@ -20908,29 +20850,26 @@ impl Matcher<StoreRepresentation, StoreRepresentation> {
     }
 }
 
-impl rt::Destroy for Matcher<Status, Status> {
+impl rt::Destroy for Matcher<Status> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Matcher<Status, Status>) { Matcher::<Status, Status>::testing_dtor_7adda(this) }
+    unsafe fn destroy(this: *mut Matcher<Status>) { <Matcher<Status>>::testing_dtor_7adda(this) }
 }
 
-pub static Matcher_Status_VTABLE: rt::Const<(rt::VTable<Matcher_Status_vtable>,)> = rt::Const::new((rt::VTable {
+pub static Matcher_Status_VTABLE: rt::Const<(rt::VTable<Matcher_vtable<Status>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: Matcher_Status_vtable {
-        destroy: Matcher::<Status, Status>::testing_dtor_7adda,
+    slots: Matcher_vtable::<Status, Matcher<Status>> {
+        destroy: <Matcher<Status>>::testing_dtor_7adda,
         delete: |p0| unsafe {
-            Matcher::<Status, Status>::testing_dtor_7adda(p0);
+            <Matcher<Status>>::testing_dtor_7adda(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         DescribeTo: |p0, p1| unsafe {
-            MatcherBase::<Status, Status>::internal_DescribeTo_ostream_ptr_const_2fc9f(
-                p0 as *const MatcherBase<Status, Status>,
-                p1,
-            )
+            <MatcherBase<Status>>::internal_DescribeTo_ostream_ptr_const_2fc9f(p0 as *const MatcherBase<Status>, p1)
         },
         DescribeNegationTo: |p0, p1| unsafe {
-            MatcherBase::<Status, Status>::internal_DescribeNegationTo_ostream_ptr_const_7403e(
-                p0 as *const MatcherBase<Status, Status>,
+            <MatcherBase<Status>>::internal_DescribeNegationTo_ostream_ptr_const_7403e(
+                p0 as *const MatcherBase<Status>,
                 p1,
             )
         },
@@ -20938,13 +20877,11 @@ pub static Matcher_Status_VTABLE: rt::Const<(rt::VTable<Matcher_Status_vtable>,)
     },
 },));
 
-impl Matcher<Status, Status> {
+impl Matcher<Status> {
     #[inline]
     pub unsafe fn testing_new_Matcher_Status_ref_f886a(p1: *const Self) -> Self {
         let mut this = Self {
-            base: MatcherBase::<Status, Status>::internal_new_MatcherBase_Status_ref_75bc9(
-                p1 as *const MatcherBase<Status, Status>,
-            ),
+            base: <MatcherBase<Status>>::internal_new_MatcherBase_Status_ref_75bc9(p1 as *const MatcherBase<Status>),
             _of: std::marker::PhantomData,
         };
         this.base.base.vptr = &raw const Matcher_Status_VTABLE.0.0.slots as *const rt::Table;
@@ -20954,9 +20891,7 @@ impl Matcher<Status, Status> {
     #[inline]
     pub unsafe fn testing_new_Matcher_Status_ref_12767(p1: *mut Self) -> Self {
         let mut this = Self {
-            base: MatcherBase::<Status, Status>::internal_new_MatcherBase_Status_ref_a012f(
-                p1 as *mut MatcherBase<Status, Status>,
-            ),
+            base: <MatcherBase<Status>>::internal_new_MatcherBase_Status_ref_a012f(p1 as *mut MatcherBase<Status>),
             _of: std::marker::PhantomData,
         };
         this.base.base.vptr = &raw const Matcher_Status_VTABLE.0.0.slots as *const rt::Table;
@@ -20965,12 +20900,12 @@ impl Matcher<Status, Status> {
 
     #[inline]
     pub unsafe fn testing_dtor_7adda(this: *mut Self) {
-        MatcherBase::<Status, Status>::internal_dtor_fa72e(this as *mut MatcherBase<Status, Status>);
+        <MatcherBase<Status>>::internal_dtor_fa72e(this as *mut MatcherBase<Status>);
     }
 
     #[inline]
     pub unsafe fn ctor_Status(this: *mut Self, impl_: *const MatcherInterface<Status>, p2: *mut rt::c_void) {
-        MatcherBase::<Status, Status>::ctor_Status(this as *mut MatcherBase<Status, Status>, impl_);
+        <MatcherBase<Status>>::ctor_Status(this as *mut MatcherBase<Status>, impl_);
         (*this).base.base.vptr = &raw const Matcher_Status_VTABLE.0.0.slots as *const rt::Table;
     }
 }
@@ -20978,19 +20913,13 @@ impl Matcher<Status, Status> {
 impl Matcher_string_ref {
     #[inline]
     pub unsafe fn ctor_EqMatcher_const_i8_ptr_ref_void(this: *mut Self, m: *const EqMatcher<*const i8>) {
-        MatcherBase::<*const string, string>::ctor_EqMatcher_const_i8_ptr_ref_void(
-            this as *mut MatcherBase<*const string, string>,
-            m,
-        );
+        MatcherBase_string_ref::ctor_EqMatcher_const_i8_ptr_ref_void(this as *mut MatcherBase_string_ref, m);
         (*this).base.base.vptr = &raw const Matcher_string_ref_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn ctor_EqMatcher_string_ref_void(this: *mut Self, m: *const EqMatcher<string>) {
-        MatcherBase::<*const string, string>::ctor_EqMatcher_string_ref_void(
-            this as *mut MatcherBase<*const string, string>,
-            m,
-        );
+    pub unsafe fn ctor_EqMatcher_string_ref_void(this: *mut Self, m: *const EqMatcher<basic_string<i8>>) {
+        MatcherBase_string_ref::ctor_EqMatcher_string_ref_void(this as *mut MatcherBase_string_ref, m);
         (*this).base.base.vptr = &raw const Matcher_string_ref_VTABLE.0.0.slots as *const rt::Table;
     }
 }
@@ -21044,14 +20973,13 @@ impl PolymorphicMatcher<EndsWithMatcher_string> {
         ret: *mut Matcher_string_ref,
         this: *const Self,
     ) {
-        let p_1 =
-            rt::operator_new(size_of::<PolymorphicMatcher_MonomorphicImpl<EndsWithMatcher_string, *const string>>())
-                as *mut PolymorphicMatcher_MonomorphicImpl<EndsWithMatcher_string, *const string>;
-        PolymorphicMatcher_MonomorphicImpl::<EndsWithMatcher_string, *const string>::ctor(
-            p_1,
-            &raw const (*this).impl_,
+        let p_1 = rt::operator_new(size_of::<PolymorphicMatcher_EndsWithMatcher_string_MonomorphicImpl_string_ref>())
+            as *mut PolymorphicMatcher_EndsWithMatcher_string_MonomorphicImpl_string_ref;
+        PolymorphicMatcher_EndsWithMatcher_string_MonomorphicImpl_string_ref::ctor(p_1, &raw const (*this).impl_);
+        Matcher_string_ref::ctor_MatcherInterface_string_ref_ptr(
+            ret,
+            p_1 as *const MatcherInterface<*const basic_string<i8>>,
         );
-        Matcher_string_ref::ctor_MatcherInterface_string_ref_ptr(ret, p_1 as *const MatcherInterface<*const string>);
     }
 }
 
@@ -21077,13 +21005,13 @@ impl PolymorphicMatcher<FieldMatcher_GCConfig_EmbedderStackState> {
     }
 
     #[inline]
-    pub unsafe fn to_Matcher_GCConfig_GCConfig(ret: *mut Matcher<GCConfig, GCConfig>, this: *const Self) {
+    pub unsafe fn to_Matcher_GCConfig_GCConfig(ret: *mut Matcher<GCConfig>, this: *const Self) {
         let p_1 = rt::operator_new(size_of::<
             PolymorphicMatcher_MonomorphicImpl<FieldMatcher_GCConfig_EmbedderStackState, *const GCConfig>,
         >())
             as *mut PolymorphicMatcher_MonomorphicImpl<FieldMatcher_GCConfig_EmbedderStackState, *const GCConfig>;
         PolymorphicMatcher_MonomorphicImpl::<FieldMatcher_GCConfig_EmbedderStackState, *const GCConfig>::ctor_FieldMatcher_GCConfig_EmbedderStackState_ref(p_1, &raw const (*this).impl_);
-        Matcher::<GCConfig, GCConfig>::ctor_MatcherInterface_GCConfig_ref_ptr(
+        <Matcher<GCConfig>>::ctor_MatcherInterface_GCConfig_ref_ptr(
             ret,
             p_1 as *const MatcherInterface<*const GCConfig>,
         );
@@ -21127,14 +21055,16 @@ impl PolymorphicMatcher<HasSubstrMatcher_string> {
         ret: *mut Matcher_string_ref,
         this: *const Self,
     ) {
-        let p_1 =
-            rt::operator_new(size_of::<PolymorphicMatcher_MonomorphicImpl<HasSubstrMatcher_string, *const string>>())
-                as *mut PolymorphicMatcher_MonomorphicImpl<HasSubstrMatcher_string, *const string>;
-        PolymorphicMatcher_MonomorphicImpl::<HasSubstrMatcher_string, *const string>::ctor_HasSubstrMatcher_string_ref(
+        let p_1 = rt::operator_new(size_of::<PolymorphicMatcher_HasSubstrMatcher_string_MonomorphicImpl_string_ref>())
+            as *mut PolymorphicMatcher_HasSubstrMatcher_string_MonomorphicImpl_string_ref;
+        PolymorphicMatcher_HasSubstrMatcher_string_MonomorphicImpl_string_ref::ctor_HasSubstrMatcher_string_ref(
             p_1,
             &raw const (*this).impl_,
         );
-        Matcher_string_ref::ctor_MatcherInterface_string_ref_ptr(ret, p_1 as *const MatcherInterface<*const string>);
+        Matcher_string_ref::ctor_MatcherInterface_string_ref_ptr(
+            ret,
+            p_1 as *const MatcherInterface<*const basic_string<i8>>,
+        );
     }
 }
 
@@ -21162,12 +21092,12 @@ impl PolymorphicMatcher<MatchesRegexMatcher> {
         Matcher_string_ref::ctor_MatcherInterface_string_ref_ptr(
             ret,
             rt::new_at(
-                rt::operator_new(size_of::<PolymorphicMatcher_MonomorphicImpl<MatchesRegexMatcher, *const string>>())
-                    as *mut PolymorphicMatcher_MonomorphicImpl<MatchesRegexMatcher, *const string>,
-                PolymorphicMatcher_MonomorphicImpl::<MatchesRegexMatcher, *const string>::new_MatchesRegexMatcher_ref(
+                rt::operator_new(size_of::<PolymorphicMatcher_MatchesRegexMatcher_MonomorphicImpl_string_ref>())
+                    as *mut PolymorphicMatcher_MatchesRegexMatcher_MonomorphicImpl_string_ref,
+                PolymorphicMatcher_MatchesRegexMatcher_MonomorphicImpl_string_ref::new_MatchesRegexMatcher_ref(
                     &raw const (*this).impl_,
                 ),
-            ) as *const MatcherInterface<*const string>,
+            ) as *const MatcherInterface<*const basic_string<i8>>,
         );
     }
 }
@@ -21201,11 +21131,16 @@ impl PolymorphicMatcher<StartsWithMatcher_string> {
         ret: *mut Matcher_string_ref,
         this: *const Self,
     ) {
-        let p_1 =
-            rt::operator_new(size_of::<PolymorphicMatcher_MonomorphicImpl<StartsWithMatcher_string, *const string>>())
-                as *mut PolymorphicMatcher_MonomorphicImpl<StartsWithMatcher_string, *const string>;
-        PolymorphicMatcher_MonomorphicImpl::<StartsWithMatcher_string, *const string>::ctor_StartsWithMatcher_string_ref(p_1, &raw const (*this).impl_);
-        Matcher_string_ref::ctor_MatcherInterface_string_ref_ptr(ret, p_1 as *const MatcherInterface<*const string>);
+        let p_1 = rt::operator_new(size_of::<PolymorphicMatcher_StartsWithMatcher_string_MonomorphicImpl_string_ref>())
+            as *mut PolymorphicMatcher_StartsWithMatcher_string_MonomorphicImpl_string_ref;
+        PolymorphicMatcher_StartsWithMatcher_string_MonomorphicImpl_string_ref::ctor_StartsWithMatcher_string_ref(
+            p_1,
+            &raw const (*this).impl_,
+        );
+        Matcher_string_ref::ctor_MatcherInterface_string_ref_ptr(
+            ret,
+            p_1 as *const MatcherInterface<*const basic_string<i8>>,
+        );
     }
 }
 
@@ -21274,26 +21209,29 @@ impl PolymorphicMatcher<IsNullMatcher> {
     }
 }
 
-pub static PolymorphicMatcher_EndsWithMatcher_string_MonomorphicImpl_string_ref_VTABLE: rt::Const<(rt::VTable<PolymorphicMatcher_MonomorphicImpl_vtable<EndsWithMatcher_string, *const string>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: PolymorphicMatcher_MonomorphicImpl_vtable::<EndsWithMatcher_string, *const string> { destroy: PolymorphicMatcher_MonomorphicImpl::<EndsWithMatcher_string, *const string>::testing_dtor_9fe5b, delete: |p0| unsafe {
-        PolymorphicMatcher_MonomorphicImpl::<EndsWithMatcher_string, *const string>::testing_dtor_9fe5b(p0);
+pub static PolymorphicMatcher_EndsWithMatcher_string_MonomorphicImpl_string_ref_VTABLE: rt::Const<(rt::VTable<PolymorphicMatcher_EndsWithMatcher_string_MonomorphicImpl_string_ref_vtable>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: PolymorphicMatcher_EndsWithMatcher_string_MonomorphicImpl_string_ref_vtable { destroy: PolymorphicMatcher_EndsWithMatcher_string_MonomorphicImpl_string_ref::testing_dtor_9fe5b, delete: |p0| unsafe {
+        PolymorphicMatcher_EndsWithMatcher_string_MonomorphicImpl_string_ref::testing_dtor_9fe5b(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, DescribeTo: PolymorphicMatcher_MonomorphicImpl::<EndsWithMatcher_string, *const string>::testing_DescribeTo_ostream_ptr_const_abd79, DescribeNegationTo: PolymorphicMatcher_MonomorphicImpl::<EndsWithMatcher_string, *const string>::testing_DescribeNegationTo_ostream_ptr_const_7a6db, MatchAndExplain: PolymorphicMatcher_MonomorphicImpl::<EndsWithMatcher_string, *const string>::testing_MatchAndExplain_string_ref_MatchResultListener_ptr_const_32816 } },
+    }, DescribeTo: PolymorphicMatcher_EndsWithMatcher_string_MonomorphicImpl_string_ref::testing_DescribeTo_ostream_ptr_const_abd79, DescribeNegationTo: PolymorphicMatcher_EndsWithMatcher_string_MonomorphicImpl_string_ref::testing_DescribeNegationTo_ostream_ptr_const_7a6db, MatchAndExplain: PolymorphicMatcher_EndsWithMatcher_string_MonomorphicImpl_string_ref::testing_MatchAndExplain_string_ref_MatchResultListener_ptr_const_32816 } },
 ));
 
-impl PolymorphicMatcher_MonomorphicImpl<EndsWithMatcher_string, *const string> {
+impl PolymorphicMatcher_EndsWithMatcher_string_MonomorphicImpl_string_ref {
     #[inline]
     pub unsafe fn testing_dtor_9fe5b(this: *mut Self) {
         (*this).base.base.vptr =
             &raw const PolymorphicMatcher_EndsWithMatcher_string_MonomorphicImpl_string_ref_VTABLE.0.0.slots
                 as *const rt::Table;
         EndsWithMatcher_string::dtor(&raw mut (*this).impl_);
-        MatcherInterface::<*const string>::testing_dtor_6dda5(this as *mut MatcherInterface<*const string>);
+        MatcherInterface::<*const basic_string<i8>>::testing_dtor_6dda5(
+            this as *mut MatcherInterface<*const basic_string<i8>>,
+        );
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, impl_: *const EndsWithMatcher_string) {
-        *(this as *mut MatcherInterface<*const string>) = MatcherInterface::<*const string>::testing_new_ba011();
+        *(this as *mut MatcherInterface<*const basic_string<i8>>) =
+            MatcherInterface::<*const basic_string<i8>>::testing_new_ba011();
         (*this).base.base.vptr =
             &raw const PolymorphicMatcher_EndsWithMatcher_string_MonomorphicImpl_string_ref_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -21313,7 +21251,7 @@ impl PolymorphicMatcher_MonomorphicImpl<EndsWithMatcher_string, *const string> {
     #[inline]
     pub unsafe fn testing_MatchAndExplain_string_ref_MatchResultListener_ptr_const_32816(
         this: *const Self,
-        x: *const string,
+        x: *const basic_string<i8>,
         listener: *mut MatchResultListener,
     ) -> bool {
         EndsWithMatcher_string::MatchAndExplain_string(&raw const (*this).impl_, x, listener)
@@ -21394,26 +21332,29 @@ impl PolymorphicMatcher_MonomorphicImpl<FieldMatcher_GCConfig_EmbedderStackState
     }
 }
 
-pub static PolymorphicMatcher_HasSubstrMatcher_string_MonomorphicImpl_string_ref_VTABLE: rt::Const<(rt::VTable<PolymorphicMatcher_MonomorphicImpl_vtable<HasSubstrMatcher_string, *const string>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: PolymorphicMatcher_MonomorphicImpl_vtable::<HasSubstrMatcher_string, *const string> { destroy: PolymorphicMatcher_MonomorphicImpl::<HasSubstrMatcher_string, *const string>::testing_dtor_0c005, delete: |p0| unsafe {
-        PolymorphicMatcher_MonomorphicImpl::<HasSubstrMatcher_string, *const string>::testing_dtor_0c005(p0);
+pub static PolymorphicMatcher_HasSubstrMatcher_string_MonomorphicImpl_string_ref_VTABLE: rt::Const<(rt::VTable<PolymorphicMatcher_HasSubstrMatcher_string_MonomorphicImpl_string_ref_vtable>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: PolymorphicMatcher_HasSubstrMatcher_string_MonomorphicImpl_string_ref_vtable { destroy: PolymorphicMatcher_HasSubstrMatcher_string_MonomorphicImpl_string_ref::testing_dtor_0c005, delete: |p0| unsafe {
+        PolymorphicMatcher_HasSubstrMatcher_string_MonomorphicImpl_string_ref::testing_dtor_0c005(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, DescribeTo: PolymorphicMatcher_MonomorphicImpl::<HasSubstrMatcher_string, *const string>::testing_DescribeTo_ostream_ptr_const_ac4fb, DescribeNegationTo: PolymorphicMatcher_MonomorphicImpl::<HasSubstrMatcher_string, *const string>::testing_DescribeNegationTo_ostream_ptr_const_5e4fc, MatchAndExplain: PolymorphicMatcher_MonomorphicImpl::<HasSubstrMatcher_string, *const string>::testing_MatchAndExplain_string_ref_MatchResultListener_ptr_const_29df3 } },
+    }, DescribeTo: PolymorphicMatcher_HasSubstrMatcher_string_MonomorphicImpl_string_ref::testing_DescribeTo_ostream_ptr_const_ac4fb, DescribeNegationTo: PolymorphicMatcher_HasSubstrMatcher_string_MonomorphicImpl_string_ref::testing_DescribeNegationTo_ostream_ptr_const_5e4fc, MatchAndExplain: PolymorphicMatcher_HasSubstrMatcher_string_MonomorphicImpl_string_ref::testing_MatchAndExplain_string_ref_MatchResultListener_ptr_const_29df3 } },
 ));
 
-impl PolymorphicMatcher_MonomorphicImpl<HasSubstrMatcher_string, *const string> {
+impl PolymorphicMatcher_HasSubstrMatcher_string_MonomorphicImpl_string_ref {
     #[inline]
     pub unsafe fn testing_dtor_0c005(this: *mut Self) {
         (*this).base.base.vptr =
             &raw const PolymorphicMatcher_HasSubstrMatcher_string_MonomorphicImpl_string_ref_VTABLE.0.0.slots
                 as *const rt::Table;
         HasSubstrMatcher_string::dtor(&raw mut (*this).impl_);
-        MatcherInterface::<*const string>::testing_dtor_6dda5(this as *mut MatcherInterface<*const string>);
+        MatcherInterface::<*const basic_string<i8>>::testing_dtor_6dda5(
+            this as *mut MatcherInterface<*const basic_string<i8>>,
+        );
     }
 
     #[inline]
     pub unsafe fn ctor_HasSubstrMatcher_string_ref(this: *mut Self, impl_: *const HasSubstrMatcher_string) {
-        *(this as *mut MatcherInterface<*const string>) = MatcherInterface::<*const string>::testing_new_ba011();
+        *(this as *mut MatcherInterface<*const basic_string<i8>>) =
+            MatcherInterface::<*const basic_string<i8>>::testing_new_ba011();
         (*this).base.base.vptr =
             &raw const PolymorphicMatcher_HasSubstrMatcher_string_MonomorphicImpl_string_ref_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -21433,7 +21374,7 @@ impl PolymorphicMatcher_MonomorphicImpl<HasSubstrMatcher_string, *const string> 
     #[inline]
     pub unsafe fn testing_MatchAndExplain_string_ref_MatchResultListener_ptr_const_29df3(
         this: *const Self,
-        x: *const string,
+        x: *const basic_string<i8>,
         listener: *mut MatchResultListener,
     ) -> bool {
         HasSubstrMatcher_string::MatchAndExplain_string(&raw const (*this).impl_, x, listener)
@@ -21581,27 +21522,29 @@ impl PolymorphicMatcher_MonomorphicImpl<IsNullMatcher, *const *mut Node> {
     }
 }
 
-pub static PolymorphicMatcher_MatchesRegexMatcher_MonomorphicImpl_string_ref_VTABLE: rt::Const<(rt::VTable<PolymorphicMatcher_MonomorphicImpl_vtable<MatchesRegexMatcher, *const string>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: PolymorphicMatcher_MonomorphicImpl_vtable::<MatchesRegexMatcher, *const string> { destroy: PolymorphicMatcher_MonomorphicImpl::<MatchesRegexMatcher, *const string>::testing_dtor_7768a, delete: |p0| unsafe {
-        PolymorphicMatcher_MonomorphicImpl::<MatchesRegexMatcher, *const string>::testing_dtor_7768a(p0);
+pub static PolymorphicMatcher_MatchesRegexMatcher_MonomorphicImpl_string_ref_VTABLE: rt::Const<(rt::VTable<PolymorphicMatcher_MatchesRegexMatcher_MonomorphicImpl_string_ref_vtable>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: PolymorphicMatcher_MatchesRegexMatcher_MonomorphicImpl_string_ref_vtable { destroy: PolymorphicMatcher_MatchesRegexMatcher_MonomorphicImpl_string_ref::testing_dtor_7768a, delete: |p0| unsafe {
+        PolymorphicMatcher_MatchesRegexMatcher_MonomorphicImpl_string_ref::testing_dtor_7768a(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, DescribeTo: PolymorphicMatcher_MonomorphicImpl::<MatchesRegexMatcher, *const string>::testing_DescribeTo_ostream_ptr_const_6939d, DescribeNegationTo: PolymorphicMatcher_MonomorphicImpl::<MatchesRegexMatcher, *const string>::testing_DescribeNegationTo_ostream_ptr_const_2d071, MatchAndExplain: PolymorphicMatcher_MonomorphicImpl::<MatchesRegexMatcher, *const string>::testing_MatchAndExplain_string_ref_MatchResultListener_ptr_const_5b152 } },
+    }, DescribeTo: PolymorphicMatcher_MatchesRegexMatcher_MonomorphicImpl_string_ref::testing_DescribeTo_ostream_ptr_const_6939d, DescribeNegationTo: PolymorphicMatcher_MatchesRegexMatcher_MonomorphicImpl_string_ref::testing_DescribeNegationTo_ostream_ptr_const_2d071, MatchAndExplain: PolymorphicMatcher_MatchesRegexMatcher_MonomorphicImpl_string_ref::testing_MatchAndExplain_string_ref_MatchResultListener_ptr_const_5b152 } },
 ));
 
-impl PolymorphicMatcher_MonomorphicImpl<MatchesRegexMatcher, *const string> {
+impl PolymorphicMatcher_MatchesRegexMatcher_MonomorphicImpl_string_ref {
     #[inline]
     pub unsafe fn testing_dtor_7768a(this: *mut Self) {
         (*this).base.base.vptr =
             &raw const PolymorphicMatcher_MatchesRegexMatcher_MonomorphicImpl_string_ref_VTABLE.0.0.slots
                 as *const rt::Table;
         MatchesRegexMatcher::dtor(&raw mut (*this).impl_);
-        MatcherInterface::<*const string>::testing_dtor_6dda5(this as *mut MatcherInterface<*const string>);
+        MatcherInterface::<*const basic_string<i8>>::testing_dtor_6dda5(
+            this as *mut MatcherInterface<*const basic_string<i8>>,
+        );
     }
 
     #[inline]
     pub unsafe fn new_MatchesRegexMatcher_ref(impl_: *const MatchesRegexMatcher) -> Self {
         let mut this = Self {
-            base: MatcherInterface::<*const string>::testing_new_ba011(),
+            base: MatcherInterface::<*const basic_string<i8>>::testing_new_ba011(),
             impl_: MatchesRegexMatcher::new(impl_),
             _of: std::marker::PhantomData,
         };
@@ -21624,33 +21567,36 @@ impl PolymorphicMatcher_MonomorphicImpl<MatchesRegexMatcher, *const string> {
     #[inline]
     pub unsafe fn testing_MatchAndExplain_string_ref_MatchResultListener_ptr_const_5b152(
         this: *const Self,
-        x: *const string,
+        x: *const basic_string<i8>,
         listener: *mut MatchResultListener,
     ) -> bool {
         MatchesRegexMatcher::MatchAndExplain_string(&raw const (*this).impl_, x, listener)
     }
 }
 
-pub static PolymorphicMatcher_StartsWithMatcher_string_MonomorphicImpl_string_ref_VTABLE: rt::Const<(rt::VTable<PolymorphicMatcher_MonomorphicImpl_vtable<StartsWithMatcher_string, *const string>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: PolymorphicMatcher_MonomorphicImpl_vtable::<StartsWithMatcher_string, *const string> { destroy: PolymorphicMatcher_MonomorphicImpl::<StartsWithMatcher_string, *const string>::testing_dtor_0baaa, delete: |p0| unsafe {
-        PolymorphicMatcher_MonomorphicImpl::<StartsWithMatcher_string, *const string>::testing_dtor_0baaa(p0);
+pub static PolymorphicMatcher_StartsWithMatcher_string_MonomorphicImpl_string_ref_VTABLE: rt::Const<(rt::VTable<PolymorphicMatcher_StartsWithMatcher_string_MonomorphicImpl_string_ref_vtable>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: PolymorphicMatcher_StartsWithMatcher_string_MonomorphicImpl_string_ref_vtable { destroy: PolymorphicMatcher_StartsWithMatcher_string_MonomorphicImpl_string_ref::testing_dtor_0baaa, delete: |p0| unsafe {
+        PolymorphicMatcher_StartsWithMatcher_string_MonomorphicImpl_string_ref::testing_dtor_0baaa(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, DescribeTo: PolymorphicMatcher_MonomorphicImpl::<StartsWithMatcher_string, *const string>::testing_DescribeTo_ostream_ptr_const_5e428, DescribeNegationTo: PolymorphicMatcher_MonomorphicImpl::<StartsWithMatcher_string, *const string>::testing_DescribeNegationTo_ostream_ptr_const_62687, MatchAndExplain: PolymorphicMatcher_MonomorphicImpl::<StartsWithMatcher_string, *const string>::testing_MatchAndExplain_string_ref_MatchResultListener_ptr_const_cecd8 } },
+    }, DescribeTo: PolymorphicMatcher_StartsWithMatcher_string_MonomorphicImpl_string_ref::testing_DescribeTo_ostream_ptr_const_5e428, DescribeNegationTo: PolymorphicMatcher_StartsWithMatcher_string_MonomorphicImpl_string_ref::testing_DescribeNegationTo_ostream_ptr_const_62687, MatchAndExplain: PolymorphicMatcher_StartsWithMatcher_string_MonomorphicImpl_string_ref::testing_MatchAndExplain_string_ref_MatchResultListener_ptr_const_cecd8 } },
 ));
 
-impl PolymorphicMatcher_MonomorphicImpl<StartsWithMatcher_string, *const string> {
+impl PolymorphicMatcher_StartsWithMatcher_string_MonomorphicImpl_string_ref {
     #[inline]
     pub unsafe fn testing_dtor_0baaa(this: *mut Self) {
         (*this).base.base.vptr =
             &raw const PolymorphicMatcher_StartsWithMatcher_string_MonomorphicImpl_string_ref_VTABLE.0.0.slots
                 as *const rt::Table;
         StartsWithMatcher_string::dtor(&raw mut (*this).impl_);
-        MatcherInterface::<*const string>::testing_dtor_6dda5(this as *mut MatcherInterface<*const string>);
+        MatcherInterface::<*const basic_string<i8>>::testing_dtor_6dda5(
+            this as *mut MatcherInterface<*const basic_string<i8>>,
+        );
     }
 
     #[inline]
     pub unsafe fn ctor_StartsWithMatcher_string_ref(this: *mut Self, impl_: *const StartsWithMatcher_string) {
-        *(this as *mut MatcherInterface<*const string>) = MatcherInterface::<*const string>::testing_new_ba011();
+        *(this as *mut MatcherInterface<*const basic_string<i8>>) =
+            MatcherInterface::<*const basic_string<i8>>::testing_new_ba011();
         (*this).base.base.vptr =
             &raw const PolymorphicMatcher_StartsWithMatcher_string_MonomorphicImpl_string_ref_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -21670,7 +21616,7 @@ impl PolymorphicMatcher_MonomorphicImpl<StartsWithMatcher_string, *const string>
     #[inline]
     pub unsafe fn testing_MatchAndExplain_string_ref_MatchResultListener_ptr_const_cecd8(
         this: *const Self,
-        x: *const string,
+        x: *const basic_string<i8>,
         listener: *mut MatchResultListener,
     ) -> bool {
         StartsWithMatcher_string::MatchAndExplain_string(&raw const (*this).impl_, x, listener)
@@ -21731,13 +21677,13 @@ pub unsafe fn MakeMatcher_f64_ref(ret: *mut Matcher<*const f64, f64>, impl_: *co
 }
 
 #[inline]
-pub unsafe fn MakeMatcher_f64(ret: *mut Matcher<f64, f64>, impl_: *const MatcherInterface<f64>) {
-    Matcher::<f64, f64>::ctor_f64_MatcherInterface_f64_ptr_void_ptr_469(ret, impl_, std::ptr::null_mut::<rt::c_void>());
+pub unsafe fn MakeMatcher_f64(ret: *mut Matcher<f64>, impl_: *const MatcherInterface<f64>) {
+    <Matcher<f64>>::ctor_f64_MatcherInterface_f64_ptr_void_ptr_469(ret, impl_, std::ptr::null_mut::<rt::c_void>());
 }
 
 #[inline]
-pub unsafe fn MakeMatcher_Node_ptr(ret: *mut Matcher<*mut Node, *mut Node>, impl_: *const MatcherInterface<*mut Node>) {
-    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr_MatcherInterface_Node_ptr_ptr_void_ptr_469(
+pub unsafe fn MakeMatcher_Node_ptr(ret: *mut Matcher<*mut Node>, impl_: *const MatcherInterface<*mut Node>) {
+    <Matcher<*mut Node>>::ctor_Node_ptr_MatcherInterface_Node_ptr_ptr_void_ptr_469(
         ret,
         impl_,
         std::ptr::null_mut::<rt::c_void>(),
@@ -21745,8 +21691,8 @@ pub unsafe fn MakeMatcher_Node_ptr(ret: *mut Matcher<*mut Node, *mut Node>, impl
 }
 
 #[inline]
-pub unsafe fn MakeMatcher_Status(ret: *mut Matcher<Status, Status>, impl_: *const MatcherInterface<Status>) {
-    Matcher::<Status, Status>::ctor_Status(ret, impl_, std::ptr::null_mut::<rt::c_void>());
+pub unsafe fn MakeMatcher_Status(ret: *mut Matcher<Status>, impl_: *const MatcherInterface<Status>) {
+    <Matcher<Status>>::ctor_Status(ret, impl_, std::ptr::null_mut::<rt::c_void>());
 }
 
 /// Creates a polymorphic matcher from its implementation.  This is
@@ -21805,13 +21751,13 @@ pub unsafe fn MakePolymorphicMatcher_StrEqualityMatcher_string(
     PolymorphicMatcher::<StrEqualityMatcher_string>::ctor_StrEqualityMatcher_string_ref(ret, impl_);
 }
 
-impl ComparisonBase<string> {
+impl ComparisonBase<basic_string<i8>> {
     #[inline]
     pub unsafe fn internal_ctor_ComparisonBase_EqMatcher_string_string_equal_to_657bb(
         this: *mut Self,
         p1: *const Self,
     ) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).rhs_, &raw const (*p1).rhs_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).rhs_, &raw const (*p1).rhs_);
     }
 }
 
@@ -21874,7 +21820,7 @@ impl ComparisonBase<*const i8> {
     #[inline]
     pub unsafe fn internal_MatchAndExplain_string_string_ref_ostream_ptr_const_698_336d0(
         this: *const Self,
-        lhs: *const string,
+        lhs: *const basic_string<i8>,
         p2: *mut ostream,
     ) -> bool {
         rt::zeroed!(__Cr_equal_to_ba65a).call_string_ref_i8_ptr_ref(lhs, (*this).rhs_)
@@ -22230,12 +22176,12 @@ impl ComparisonBase<u8> {
     }
 }
 
-impl EqMatcher<string> {
+impl EqMatcher<basic_string<i8>> {
     #[inline]
     pub unsafe fn internal_ctor_EqMatcher_string_ref_d464f(this: *mut Self, p1: *const Self) {
-        ComparisonBase::<string>::internal_ctor_ComparisonBase_EqMatcher_string_string_equal_to_657bb(
-            this as *mut ComparisonBase<string>,
-            p1 as *const ComparisonBase<string>,
+        ComparisonBase::<basic_string<i8>>::internal_ctor_ComparisonBase_EqMatcher_string_string_equal_to_657bb(
+            this as *mut ComparisonBase<basic_string<i8>>,
+            p1 as *const ComparisonBase<basic_string<i8>>,
         );
     }
 }
@@ -22260,9 +22206,13 @@ impl MatchesRegexMatcher {
     /// This is a template, not just a plain function with const std::string&,
     /// because std::string_view has some interfering non-explicit constructors.
     #[inline]
-    pub unsafe fn MatchAndExplain_string(this: *const Self, s: *const string, p2: *mut MatchResultListener) -> bool {
-        rt::local!(s2, string);
-        string::__Cr_ctor_string_ref_366d5(s2, s);
+    pub unsafe fn MatchAndExplain_string(
+        this: *const Self,
+        s: *const basic_string<i8>,
+        p2: *mut MatchResultListener,
+    ) -> bool {
+        rt::local!(s2, basic_string<i8>);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(s2, s);
         let _s2 = rt::guard(s2);
         if (*this).full_match_ {
             RE::FullMatch_string_ref(s2, (*this).regex_.op_deref())
@@ -22273,17 +22223,17 @@ impl MatchesRegexMatcher {
 }
 
 pub unsafe fn ContainsRegex_const_i8_ptr(regex: *const i8) -> PolymorphicMatcher<MatchesRegexMatcher> {
-    rt::temp!(t_2, string);
+    rt::temp!(t_2, basic_string<i8>);
     let p_1 = rt::operator_new(size_of::<RE>()) as *mut RE;
-    string::ctor_0(t_2.p(), regex, rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(t_2.p(), regex, rt::zeroed!(allocator<i8>));
     RE::ctor(p_1, t_2.live());
     ContainsRegex(p_1)
 }
 
-pub unsafe fn ContainsRegex_string(regex: *const string) -> PolymorphicMatcher<MatchesRegexMatcher> {
-    rt::temp!(t_2, string);
+pub unsafe fn ContainsRegex_string(regex: *const basic_string<i8>) -> PolymorphicMatcher<MatchesRegexMatcher> {
+    rt::temp!(t_2, basic_string<i8>);
     let p_1 = rt::operator_new(size_of::<RE>()) as *mut RE;
-    string::__Cr_ctor_string_ref_366d5(t_2.p(), regex);
+    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), regex);
     RE::ctor(p_1, t_2.live());
     ContainsRegex(p_1)
 }

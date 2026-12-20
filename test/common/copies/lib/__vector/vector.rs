@@ -19,7 +19,7 @@ use crate::lib::__iterator::wrap_iter::{
     __Cr_op_cmp_T_T_200_6820b, __Cr_op_eq_T_T_1f82b, __Cr_op_sub_T_T_218_d2053, __Cr_op_sub_T_T_218_e6543, __wrap_iter,
 };
 use crate::lib::__memory::allocator::{allocator, allocator_pair_WasmValue_WasmValue};
-use crate::lib::__memory::allocator_traits::allocator_traits;
+use crate::lib::__memory::allocator_traits::{allocator_traits, allocator_traits_allocator_string};
 use crate::lib::__memory::temp_value::__temp_value;
 use crate::lib::__memory::unique_ptr::unique_ptr_SetupGlobalTask;
 use crate::lib::__split_buffer::{
@@ -55,7 +55,7 @@ use crate::lib::__vector::vector::{
     vector_vector_EditType__ConstructTransaction, vector_vector_f64, vector_vector_f64__ConstructTransaction,
 };
 use crate::lib::map::__map_iterator;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::wasm::string_builder_multiline::LabelInfo;
 use crate::src::wasm::wasm_value::WasmValue;
 use crate::test_::common::copies::lib::__algorithm::move_::move__a37a;
@@ -308,22 +308,22 @@ impl vector_string {
     #[inline]
     pub unsafe fn __Cr_ctor___wrap_iter_const_string_ptr_0___wrap_iter_const_string_ptr___wrap_iter_const__d0983(
         this: *mut Self,
-        __first: __wrap_iter<*const string>,
-        __last: __wrap_iter<*const string>,
+        __first: __wrap_iter<*const basic_string<i8>>,
+        __last: __wrap_iter<*const basic_string<i8>>,
     ) {
         (*this).__layout_ = __vector_layout_string_allocator_string::new();
-        let n = __Cr_distance_T_T_73_c1179::<string>(__first, __last) as usize;
+        let n = __Cr_distance_T_T_73_c1179::<basic_string<i8>>(__first, __last) as usize;
         Self::__init_with_size_1b83(this, __first, __last, n);
     }
 
     #[inline]
     pub unsafe fn __Cr___emplace_back_assume_capacity_string_string_ref_473_0c434(
         this: *mut Self,
-        __args: *mut string,
+        __args: *mut basic_string<i8>,
     ) {
         let mut tx = vector_string__ConstructTransaction::__Cr_new_T_usize_f0ae5(this, 1);
         let _tx = rt::guard(&raw mut tx);
-        allocator_traits::<allocator<string>>::__Cr_construct_T_string_ptr_string_ref_361_1effb(
+        allocator_traits_allocator_string::__Cr_construct_T_string_ptr_string_ref_361_1effb(
             *__vector_layout_string_allocator_string::__alloc(&raw mut (*this).__layout_),
             tx.__pos_,
             __args,
@@ -334,9 +334,9 @@ impl vector_string {
     #[inline]
     pub unsafe fn __Cr_insert___wrap_iter_const_string_ptr_string_ref_39802(
         this: *mut Self,
-        __position: __wrap_iter<*const string>,
-        __x: *mut string,
-    ) -> __wrap_iter<*mut string> {
+        __position: __wrap_iter<*const basic_string<i8>>,
+        __x: *mut basic_string<i8>,
+    ) -> __wrap_iter<*mut basic_string<i8>> {
         Self::__Cr_emplace_string___wrap_iter_const_string_ptr_string_ref_1147_02295(this, __position, __x)
     }
 
@@ -362,8 +362,8 @@ impl vector_string {
     #[inline]
     pub unsafe fn __init_with_size_1b83(
         this: *mut Self,
-        __first: __wrap_iter<*const string>,
-        __last: __wrap_iter<*const string>,
+        __first: __wrap_iter<*const basic_string<i8>>,
+        __last: __wrap_iter<*const basic_string<i8>>,
         __n: usize,
     ) {
         let mut guard = rt::room!(__exception_guard_noexceptions<vector_string___destroy_vector>);
@@ -398,29 +398,29 @@ impl vector_string {
     #[inline]
     pub unsafe fn __Cr_emplace_string___wrap_iter_const_string_ptr_string_ref_1147_02295(
         this: *mut Self,
-        __position: __wrap_iter<*const string>,
-        __args: *mut string,
-    ) -> __wrap_iter<*mut string> {
+        __position: __wrap_iter<*const basic_string<i8>>,
+        __args: *mut basic_string<i8>,
+    ) -> __wrap_iter<*mut basic_string<i8>> {
         let mut p = __vector_layout_string_allocator_string::__begin_ptr(&raw mut (*this).__layout_)
-            .offset(__Cr_op_sub_T_T_218_e6543::<string>(__position, Self::begin(this)));
+            .offset(__Cr_op_sub_T_T_218_e6543::<basic_string<i8>>(__position, Self::begin(this)));
         if Self::size(this) != Self::capacity(this) {
             let end = __vector_layout_string_allocator_string::__end_ptr(&raw mut (*this).__layout_);
             if p == end {
                 Self::__Cr___emplace_back_assume_capacity_string_string_ref_473_0c434(this, __args);
             } else {
-                rt::local!(tmp, __temp_value<string>);
-                __temp_value::<string>::__Cr_ctor_string_allocator_string_ref_string_ref_47_86fdf(
+                rt::local!(tmp, __temp_value<basic_string<i8>>);
+                __temp_value::<basic_string<i8>>::__Cr_ctor_string_allocator_string_ref_string_ref_47_86fdf(
                     tmp,
                     __vector_layout_string_allocator_string::__alloc(&raw mut (*this).__layout_),
                     __args,
                 );
                 let _tmp = rt::guard(tmp);
                 Self::__Cr___move_range_string_ptr_string_ptr_string_ptr_af230(this, p, end, p.add(1));
-                string::__Cr_op_assign_string_ref_7549b(p, __temp_value::<string>::get(tmp));
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(p, __temp_value::<basic_string<i8>>::get(tmp));
             }
         } else {
-            rt::local!(v, __Cr___split_buffer_03b59<string>);
-            __Cr___split_buffer_03b59::<string>::__Cr_ctor_usize_usize_T_32af3(
+            rt::local!(v, __Cr___split_buffer_03b59<basic_string<i8>>);
+            __Cr___split_buffer_03b59::<basic_string<i8>>::__Cr_ctor_usize_usize_T_32af3(
                 v,
                 Self::__Cr___recommend_usize_const_c7cfd(this, Self::size(this).wrapping_add(1)),
                 rt::ptr_diff(p, __vector_layout_string_allocator_string::__begin_ptr(&raw mut (*this).__layout_))
@@ -428,9 +428,9 @@ impl vector_string {
                 *__vector_layout_string_allocator_string::__alloc(&raw mut (*this).__layout_),
             );
             let _v = rt::guard(v);
-            __Cr___split_buffer_03b59::<string>::__Cr_emplace_back_string_string_ref_943_f1d06(v, __args);
+            __Cr___split_buffer_03b59::<basic_string<i8>>::__Cr_emplace_back_string_string_ref_943_f1d06(v, __args);
             p = __vector_layout_string_allocator_string::__Cr___relocate_with_pivot_T_T_a74f3::<
-                __Cr___split_buffer_03b59<string>,
+                __Cr___split_buffer_03b59<basic_string<i8>>,
             >(&raw mut (*this).__layout_, v, p);
         }
         Self::__make_iter(this, p)

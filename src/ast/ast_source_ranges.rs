@@ -14,7 +14,7 @@ use crate::src::ast::ast::{
 use crate::src::base::logging::V8_Fatal;
 use crate::src::common::globals::kNoSourcePosition;
 use crate::src::zone::zone::{Zone, ZoneObject};
-use crate::src::zone::zone_containers::{ZoneMap_ZoneObject_ptr_f517, ZoneVector};
+use crate::src::zone::zone_containers::{ZoneVector, internal_ZoneMap_b5bd3};
 
 /// Specifies a range within the source code. {start} is 0-based and inclusive,
 /// {end} is 0-based and exclusive.
@@ -24,6 +24,7 @@ pub struct SourceRange {
     pub start: i32,
     pub end: i32,
 }
+const _: () = assert!(SourceRange::kFunctionLiteralSourcePosition == kNoSourcePosition - 1);
 
 impl SourceRange {
     #[inline]
@@ -1107,13 +1108,13 @@ impl TryFinallyStatementSourceRanges {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SourceRangeMap {
-    pub map_: ZoneMap_ZoneObject_ptr_f517,
+    pub map_: internal_ZoneMap_b5bd3<*mut ZoneObject, *mut AstNodeSourceRanges>,
 }
 
 impl SourceRangeMap {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, zone: *mut Zone) {
-        ZoneMap_ZoneObject_ptr_f517::ctor(&raw mut (*this).map_, zone);
+        <internal_ZoneMap_b5bd3<*mut ZoneObject, *mut AstNodeSourceRanges>>::ctor(&raw mut (*this).map_, zone);
     }
 
     #[inline]

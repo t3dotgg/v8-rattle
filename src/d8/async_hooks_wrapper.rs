@@ -403,7 +403,7 @@ impl AsyncHooks {
         >(CppGCManaged::<AsyncHooksWrap>::Create_shared_ptr_AsyncHooksWrap(
             v8_isolate as *mut crate::src::execution::isolate::Isolate,
             size_of::<AsyncHooksWrap>(),
-            shared_ptr::<AsyncHooksWrap, *mut AsyncHooksWrap>::__Cr_new_T_d58d3(wrap),
+            <shared_ptr<AsyncHooksWrap>>::__Cr_new_T_d58d3(wrap),
             allocation_type::kYoung,
         ));
         Object::SetInternalField(
@@ -505,7 +505,7 @@ impl AsyncHooks {
                 let mut i: usize = 0;
                 while i < vector_shared_ptr_AsyncHooksWrap::size(&raw const (*hooks).async_wraps_) {
                     {
-                        let mut wrap = shared_ptr::<AsyncHooksWrap, *mut AsyncHooksWrap>::__Cr_new_T_d58d3(
+                        let mut wrap = <shared_ptr<AsyncHooksWrap>>::__Cr_new_T_d58d3(
                             *vector_shared_ptr_AsyncHooksWrap::op_index(&raw mut (*hooks).async_wraps_, i),
                         );
                         let _wrap = rt::guard(&raw mut wrap);

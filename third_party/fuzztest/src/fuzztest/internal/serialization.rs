@@ -19,11 +19,12 @@ use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::{
-    __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_IRObject_0, __optional_move_base_string_0,
+    __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_IRObject_0,
     __optional_move_base_tuple_i32_i32_vector_u8_0, __optional_move_base_tuple_i32_i32_vector_u8_bool_0,
     __optional_move_base_tuple_string_string_0, __optional_move_base_tuple_vector_i32_i32_0,
     __optional_move_base_vector_i32_0, __optional_move_base_vector_u16_0, __optional_move_base_vector_u8_0,
-    optional_array_i32_4, optional_array_u8_16, optional_string_view, optional_tuple_i32, optional_tuple_string,
+    optional_array_i32_4, optional_array_u8_16, optional_string, optional_string_view, optional_tuple_i32,
+    optional_tuple_string,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__type_traits::integral_constant::integral_constant;
@@ -32,7 +33,7 @@ use crate::lib::__vector::vector::{vector_IRObject, vector_JsType, vector_i32, v
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::ctype::{isalnum, isprint, isspace};
 use crate::lib::limits::numeric_limits_f64_max_digits10_;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_format::bind::{
     FormatSpecTemplate_655355_262148_262148, str_format_internal_FormatSpecTemplate_19611,
@@ -42,8 +43,8 @@ use crate::lib::third_party::abseil_cpp::absl::strings::str_cat::AlphaNum;
 use crate::lib::third_party::abseil_cpp::absl::types::span::Span;
 use crate::lib::tuple::{
     __Cr_tuple_39ed7, tuple_i32_i32_vector_u8, tuple_i32_i32_vector_u8_bool, tuple_optional_i32_3e04,
-    tuple_optional_i32_7fe4, tuple_optional_i32_85e9, tuple_optional_string, tuple_optional_string_optional_string,
-    tuple_optional_u8_0002, tuple_optional_vector_i32_optional_i32, tuple_string_string, tuple_vector_i32_i32,
+    tuple_optional_i32_7fe4, tuple_optional_i32_85e9, tuple_optional_string_optional_string, tuple_optional_u8_0002,
+    tuple_optional_vector_i32_optional_i32, tuple_string_string, tuple_vector_i32_i32,
 };
 use crate::lib::variant::holds_alternative_variant_monostate_usize_0d8c_ref;
 use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::strings::numbers::SimpleAtoi_usize;
@@ -76,7 +77,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::meta::{
 #[derive(Clone, Copy)]
 pub struct OutputVisitor {
     pub indent: i32,
-    pub out: *mut string,
+    pub out: *mut basic_string<i8>,
 }
 
 impl OutputVisitor {
@@ -103,11 +104,14 @@ impl OutputVisitor {
     }
 
     #[inline]
-    pub unsafe fn call_string_ref(this: *const Self, value: *const string) {
+    pub unsafe fn call_string_ref(this: *const Self, value: *const basic_string<i8>) {
         StrAppend((*this).out, &AlphaNum::new(c"s: \"".as_ptr()));
-        for c in rt::values(string::__Cr_begin_const_a7072(value).__i_, string::__Cr_end_const_83253(value).__i_) {
+        for c in rt::values(
+            <basic_string<i8>>::__Cr_begin_const_a7072(value).__i_,
+            <basic_string<i8>>::__Cr_end_const_83253(value).__i_,
+        ) {
             if isprint(c as i32) != 0 && c != 92 && c as u8 != b'"' {
-                string::append_usize_i8((*this).out, 1, c);
+                <basic_string<i8>>::append_usize_i8((*this).out, 1, c);
             } else {
                 StrAppendFormat_i8(
                     (*this).out,
@@ -193,7 +197,10 @@ pub unsafe fn ReadScalar_usize_ref(out: *mut usize, value: basic_string_view<i8,
 
 pub unsafe fn ReadScalar(out: *mut f64, value: basic_string_view<i8, char_traits_i8>) -> bool { SimpleAtod(value, out) }
 
-pub unsafe fn ReadScalar_string_ref(out: *mut string, mut value: basic_string_view<i8, char_traits_i8>) -> bool {
+pub unsafe fn ReadScalar_string_ref(
+    out: *mut basic_string<i8>,
+    mut value: basic_string_view<i8, char_traits_i8>,
+) -> bool {
     if value.empty() || *value.op_index(0) as u8 != b'"' {
         return false;
     }
@@ -204,7 +211,7 @@ pub unsafe fn ReadScalar_string_ref(out: *mut string, mut value: basic_string_vi
     basic_string_view::<i8, char_traits_i8>::remove_suffix(&raw mut value, 1);
     while !value.empty() {
         if *value.op_index(0) != 92 {
-            string::op_add_assign(out, *value.op_index(0));
+            <basic_string<i8>>::op_add_assign(out, *value.op_index(0));
             basic_string_view::<i8, char_traits_i8>::remove_prefix(&raw mut value, 1);
         } else {
             let mut v: u32 = 0;
@@ -220,7 +227,7 @@ pub unsafe fn ReadScalar_string_ref(out: *mut string, mut value: basic_string_vi
             if v > 255 {
                 return false;
             }
-            string::op_add_assign(out, v as i8);
+            <basic_string<i8>>::op_add_assign(out, v as i8);
             basic_string_view::<i8, char_traits_i8>::remove_prefix(&raw mut value, 4);
         }
     }
@@ -396,14 +403,14 @@ impl BinaryOutputVisitor {
     }
 
     #[inline]
-    pub unsafe fn call_string_ref(this: *const Self, value: *const string) {
-        let size = string::__Cr_size_const_a6eef(value);
+    pub unsafe fn call_string_ref(this: *const Self, value: *const basic_string<i8>) {
+        let size = <basic_string<i8>>::__Cr_size_const_a6eef(value);
         if !(*this).buf.is_null() {
             *(*this).buf.add(*(*this).offset) = binary_format_header::kString;
             ((*this).buf.add(*(*this).offset).add(1) as *mut usize).write_unaligned(size);
             rt::memcpy(
                 (*this).buf.add(*(*this).offset).add(1).add(size_of::<usize>()) as *mut rt::c_void,
-                string::__Cr_data_const_40dc9(value) as *const rt::c_void,
+                <basic_string<i8>>::__Cr_data_const_40dc9(value) as *const rt::c_void,
                 size,
             );
         }
@@ -491,10 +498,10 @@ pub unsafe fn BinaryParse(obj: *mut IRObject, buf: *mut BinaryParseBuf, recursio
                 return false;
             }
             {
-                rt::temp!(t_1, string);
-                string::ctor_i8_ptr(t_1.p(), (*buf).str_, str_size, rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_i8_ptr(t_1.p(), (*buf).str_, str_size, rt::zeroed!(allocator<i8>));
                 let a_2 = t_1.live();
-                string::__Cr_op_assign_string_ref_7549b(IRObject::MutableScalar_string(obj), a_2);
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(IRObject::MutableScalar_string(obj), a_2);
             }
             BinaryParseBuf::Advance(buf, str_size);
             return true;
@@ -535,7 +542,7 @@ pub unsafe fn IsInBinaryFormat(str_: basic_string_view<i8, char_traits_i8>) -> b
 
 /// Serializes `obj` as a string. This is used to persist the object on
 /// files for reproducing bugs later.
-pub unsafe fn SerializeIRObject(ret: *mut string, obj: *const IRObject, binary_format: bool) {
+pub unsafe fn SerializeIRObject(ret: *mut basic_string<i8>, obj: *const IRObject, binary_format: bool) {
     if binary_format {
         let mut offset: usize = 11;
         // Determine the output size before writing to the output to avoid
@@ -545,18 +552,18 @@ pub unsafe fn SerializeIRObject(ret: *mut string, obj: *const IRObject, binary_f
             obj,
             &mut BinaryOutputVisitor { buf: std::ptr::null_mut::<i8>(), offset: &raw mut offset },
         );
-        string::ctor(ret);
+        <basic_string<i8>>::ctor(ret);
         let _out = rt::guard(ret);
-        string::__Cr_resize_usize_e5ae4(ret, offset);
+        <basic_string<i8>>::__Cr_resize_usize_e5ae4(ret, offset);
         rt::memcpy_inline(
-            string::__Cr_data_2ff9e(ret) as *mut rt::c_void,
+            <basic_string<i8>>::__Cr_data_2ff9e(ret) as *mut rt::c_void,
             (*kBinaryHeader.p()).data() as *const rt::c_void,
             11usize,
         );
         offset = 11;
         IRObject::visit_BinaryOutputVisitor(
             obj,
-            &mut BinaryOutputVisitor { buf: string::__Cr_data_2ff9e(ret), offset: &raw mut offset },
+            &mut BinaryOutputVisitor { buf: <basic_string<i8>>::__Cr_data_2ff9e(ret), offset: &raw mut offset },
         );
         core::mem::forget(_out);
         return;
@@ -847,7 +854,7 @@ impl IRObject {
     }
 
     #[inline]
-    pub unsafe fn MutableScalar_string(this: *mut Self) -> *mut string {
+    pub unsafe fn MutableScalar_string(this: *mut Self) -> *mut basic_string<i8> {
         if !holds_alternative_variant_monostate_usize_0d8c_ref::<3>(&raw const (*this).value_) {
             variant_monostate_usize_0d8c::emplace_string_3_0(&raw mut (*this).value_);
         }
@@ -864,19 +871,17 @@ impl IRObject {
 
     /// If this node contains subs, return it as a Span. Otherwise, nullopt.
     #[inline]
-    pub unsafe fn Subs(this: *const Self) -> __Cr_optional_15d95<Span<Self, *const Self>> {
+    pub unsafe fn Subs(this: *const Self) -> __Cr_optional_15d95<Span<Self>> {
         let i = get_if_vector_IRObject_648c(&raw const (*this).value_);
         if !i.is_null() {
-            return __Cr_optional_15d95::<Span<Self, *const Self>>::new_vector_IRObject_ref_0(i);
+            return __Cr_optional_15d95::<Span<Self>>::new_vector_IRObject_ref_0(i);
         }
         // The empty vector is serialized the same way as the monostate: nothing.
         // Handle that case too.
         if holds_alternative_variant_monostate_usize_0d8c_ref::<0>(&raw const (*this).value_) {
-            return __Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_new_T_389_124fd(
-                Span::<Self, *const Self>::absl_new_a6873(),
-            );
+            return __Cr_optional_15d95::<Span<Self>>::__Cr_new_T_389_124fd(<Span<Self>>::absl_new_a6873());
         }
-        __Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_new_nullopt_t_7c9c5(nullopt)
+        __Cr_optional_15d95::<Span<Self>>::__Cr_new_nullopt_t_7c9c5(nullopt)
     }
 
     /// Set this node to contain subs, and return a reference to the vector of
@@ -920,7 +925,7 @@ impl IRObject {
     }
 
     #[inline]
-    pub unsafe fn FromCorpus_string(ret: *mut Self, value: *const string) {
+    pub unsafe fn FromCorpus_string(ret: *mut Self, value: *const basic_string<i8>) {
         {
             rt::temp!(t_1, variant_monostate_usize_0d8c);
             variant_monostate_usize_0d8c::ctor_string_ref_0_0_0_string_3_0(t_1.p(), value);
@@ -972,11 +977,11 @@ impl IRObject {
     }
 
     #[inline]
-    pub unsafe fn FromCorpus_tuple_string(ret: *mut Self, value: *const __Cr_tuple_39ed7<string>) {
+    pub unsafe fn FromCorpus_tuple_string(ret: *mut Self, value: *const __Cr_tuple_39ed7<basic_string<i8>>) {
         // Must be a tuple like object.
         __Cr_apply_Lambda_tuple_string_ref_Lambda_ref_tuple_string_ref_1370_e80ac(
             ret,
-            &mut IRObject_FromCorpus_Lambda::<__Cr_tuple_39ed7<string>> { _empty: 0, _of: std::marker::PhantomData },
+            &mut IRObject_FromCorpus_tuple_string_Lambda { _empty: 0, _of: std::marker::PhantomData },
             value,
         );
     }
@@ -1010,10 +1015,10 @@ impl IRObject {
     #[inline]
     pub unsafe fn FromCorpus_vector_u8(ret: *mut Self, value: *const vector_JsType) {
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::temp!(t_1, variant_monostate_usize_0d8c);
             variant_monostate_usize_0d8c::ctor_string_0_0_0_string_3_0(t_1.p(), {
-                string::ctor_i8_ptr(
+                <basic_string<i8>>::ctor_i8_ptr(
                     t_2.p(),
                     vector_JsType::data_const(value) as *const i8,
                     vector_JsType::size(value),
@@ -1061,6 +1066,8 @@ pub struct IRObject_FromCorpus_Lambda<T> {
 pub type IRObject_FromCorpus_array_i32_4_Lambda = IRObject_FromCorpus_Lambda<__Cr_array_b7f31<i32, 4>>;
 
 pub type IRObject_FromCorpus_array_u8_16_Lambda = IRObject_FromCorpus_Lambda<__Cr_array_b7f31<u8, 16>>;
+
+pub type IRObject_FromCorpus_tuple_string_Lambda = IRObject_FromCorpus_Lambda<__Cr_tuple_39ed7<basic_string<i8>>>;
 
 impl IRObject_FromCorpus_array_i32_4_Lambda {
     #[inline]
@@ -1255,8 +1262,8 @@ impl IRObject_FromCorpus_Lambda<tuple_string_string> {
     pub unsafe fn call_string_string(
         ret: *mut IRObject,
         this: *const Self,
-        elem: *const string,
-        elem_2: *const string,
+        elem: *const basic_string<i8>,
+        elem_2: *const basic_string<i8>,
     ) {
         let mut obj = IRObject::new();
         let _obj = rt::guard(&raw mut obj);
@@ -1274,9 +1281,9 @@ impl IRObject_FromCorpus_Lambda<tuple_string_string> {
     }
 }
 
-impl IRObject_FromCorpus_Lambda<__Cr_tuple_39ed7<string>> {
+impl IRObject_FromCorpus_tuple_string_Lambda {
     #[inline]
-    pub unsafe fn call_string(ret: *mut IRObject, this: *const Self, elem: *const string) {
+    pub unsafe fn call_string(ret: *mut IRObject, this: *const Self, elem: *const basic_string<i8>) {
         let mut obj = IRObject::new();
         let _obj = rt::guard(&raw mut obj);
         let v = IRObject::MutableSubs(&raw mut obj);
@@ -1374,12 +1381,12 @@ impl IRObject {
     pub unsafe fn ToCorpus_array_i32_4(this: *const Self) -> optional_array_i32_4 {
         // Must be a tuple like object.
         let mut elems = Self::Subs(this);
-        if !__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_to_bool_const_7821f(&raw const elems)
-            || (*__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_op_arrow_35013(&raw mut elems)).size() != 4
+        if !__Cr_optional_15d95::<Span<Self>>::__Cr_to_bool_const_7821f(&raw const elems)
+            || (*__Cr_optional_15d95::<Span<Self>>::__Cr_op_arrow_35013(&raw mut elems)).size() != 4
         {
             return optional_array_i32_4::__Cr_new_nullopt_t_7c9c5(nullopt);
         }
-        let mut it = (*__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_op_arrow_35013(&raw mut elems)).begin();
+        let mut it = (*__Cr_optional_15d95::<Span<Self>>::__Cr_op_arrow_35013(&raw mut elems)).begin();
         let mut parts = internal_ApplyIndex_4_Lambda_Lambda_54_d0517(IRObject_ToCorpus_array_i32_4_Lambda_311 {
             it: &raw mut it,
             _of: std::marker::PhantomData,
@@ -1394,12 +1401,12 @@ impl IRObject {
     pub unsafe fn ToCorpus_array_u8_16(this: *const Self) -> optional_array_u8_16 {
         // Must be a tuple like object.
         let mut elems = Self::Subs(this);
-        if !__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_to_bool_const_7821f(&raw const elems)
-            || (*__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_op_arrow_35013(&raw mut elems)).size() != 16
+        if !__Cr_optional_15d95::<Span<Self>>::__Cr_to_bool_const_7821f(&raw const elems)
+            || (*__Cr_optional_15d95::<Span<Self>>::__Cr_op_arrow_35013(&raw mut elems)).size() != 16
         {
             return optional_array_u8_16::__Cr_new_nullopt_t_7c9c5(nullopt);
         }
-        let mut it = (*__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_op_arrow_35013(&raw mut elems)).begin();
+        let mut it = (*__Cr_optional_15d95::<Span<Self>>::__Cr_op_arrow_35013(&raw mut elems)).begin();
         let mut parts = internal_ApplyIndex_16_Lambda_Lambda_54_3242e(IRObject_ToCorpus_array_u8_16_Lambda_311 {
             it: &raw mut it,
             _of: std::marker::PhantomData,
@@ -1411,27 +1418,21 @@ impl IRObject {
     }
 
     #[inline]
-    pub unsafe fn ToCorpus_string(
-        ret: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
-        this: *const Self,
-    ) {
+    pub unsafe fn ToCorpus_string(ret: *mut optional_string, this: *const Self) {
         let mut v = Self::GetScalar_string(this);
         if optional_string_view::__Cr_to_bool_const_7821f(&raw const v) {
             {
-                rt::temp!(t_1, string);
-                string::ctor_string_view_0(
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_string_view_0(
                     t_1.p(),
                     *optional_string_view::__Cr_op_deref_c7901(&raw mut v),
                     rt::zeroed!(allocator<i8>),
                 );
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_f6363(
-                    ret,
-                    t_1.live(),
-                );
+                optional_string::__Cr_ctor_string_ref_389_f6363(ret, t_1.live());
             }
             return;
         }
-        *ret = __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(nullopt);
+        *ret = optional_string::__Cr_new_nullopt_t_77985(nullopt);
     }
 
     #[inline]
@@ -1444,8 +1445,8 @@ impl IRObject {
     ) {
         // Must be a tuple like object.
         let mut elems = Self::Subs(this);
-        if !__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_to_bool_const_7821f(&raw const elems)
-            || (*__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_op_arrow_35013(&raw mut elems)).size() != 4
+        if !__Cr_optional_15d95::<Span<Self>>::__Cr_to_bool_const_7821f(&raw const elems)
+            || (*__Cr_optional_15d95::<Span<Self>>::__Cr_op_arrow_35013(&raw mut elems)).size() != 4
         {
             *ret = __Cr_optional_695cf::<
                 tuple_i32_i32_vector_u8_bool,
@@ -1453,7 +1454,7 @@ impl IRObject {
             >::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
-        let mut it = (*__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_op_arrow_35013(&raw mut elems)).begin();
+        let mut it = (*__Cr_optional_15d95::<Span<Self>>::__Cr_op_arrow_35013(&raw mut elems)).begin();
         let mut parts = rt::room!(tuple_optional_i32_3e04);
         internal_ApplyIndex_4_Lambda_Lambda_54_77423(
             &raw mut parts,
@@ -1480,13 +1481,13 @@ impl IRObject {
     ) {
         // Must be a tuple like object.
         let mut elems = Self::Subs(this);
-        if !__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_to_bool_const_7821f(&raw const elems)
-            || (*__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_op_arrow_35013(&raw mut elems)).size() != 3
+        if !__Cr_optional_15d95::<Span<Self>>::__Cr_to_bool_const_7821f(&raw const elems)
+            || (*__Cr_optional_15d95::<Span<Self>>::__Cr_op_arrow_35013(&raw mut elems)).size() != 3
         {
             *ret = __Cr_optional_695cf::<tuple_i32_i32_vector_u8, __optional_move_base_tuple_i32_i32_vector_u8_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
-        let mut it = (*__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_op_arrow_35013(&raw mut elems)).begin();
+        let mut it = (*__Cr_optional_15d95::<Span<Self>>::__Cr_op_arrow_35013(&raw mut elems)).begin();
         let mut parts = rt::room!(tuple_optional_i32_85e9);
         internal_ApplyIndex_3_Lambda_Lambda_54_e0f84(
             &raw mut parts,
@@ -1504,12 +1505,12 @@ impl IRObject {
     pub unsafe fn ToCorpus_tuple_i32(this: *const Self) -> optional_tuple_i32 {
         // Must be a tuple like object.
         let mut elems = Self::Subs(this);
-        if !__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_to_bool_const_7821f(&raw const elems)
-            || (*__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_op_arrow_35013(&raw mut elems)).size() != 1
+        if !__Cr_optional_15d95::<Span<Self>>::__Cr_to_bool_const_7821f(&raw const elems)
+            || (*__Cr_optional_15d95::<Span<Self>>::__Cr_op_arrow_35013(&raw mut elems)).size() != 1
         {
             return optional_tuple_i32::__Cr_new_nullopt_t_5c5bd(nullopt);
         }
-        let mut it = (*__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_op_arrow_35013(&raw mut elems)).begin();
+        let mut it = (*__Cr_optional_15d95::<Span<Self>>::__Cr_op_arrow_35013(&raw mut elems)).begin();
         let mut parts =
             internal_ApplyIndex_1_Lambda_Lambda_54_4ff9b(IRObject_ToCorpus_Lambda_311::<__Cr_tuple_39ed7<i32>> {
                 it: &raw mut it,
@@ -1528,13 +1529,13 @@ impl IRObject {
     ) {
         // Must be a tuple like object.
         let mut elems = Self::Subs(this);
-        if !__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_to_bool_const_7821f(&raw const elems)
-            || (*__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_op_arrow_35013(&raw mut elems)).size() != 2
+        if !__Cr_optional_15d95::<Span<Self>>::__Cr_to_bool_const_7821f(&raw const elems)
+            || (*__Cr_optional_15d95::<Span<Self>>::__Cr_op_arrow_35013(&raw mut elems)).size() != 2
         {
             *ret = __Cr_optional_695cf::<tuple_string_string, __optional_move_base_tuple_string_string_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
-        let mut it = (*__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_op_arrow_35013(&raw mut elems)).begin();
+        let mut it = (*__Cr_optional_15d95::<Span<Self>>::__Cr_op_arrow_35013(&raw mut elems)).begin();
         let mut parts = rt::room!(tuple_optional_string_optional_string);
         internal_ApplyIndex_2_Lambda_Lambda_54_1f74a(
             &raw mut parts,
@@ -1552,22 +1553,22 @@ impl IRObject {
     pub unsafe fn ToCorpus_tuple_string(ret: *mut optional_tuple_string, this: *const Self) {
         // Must be a tuple like object.
         let mut elems = Self::Subs(this);
-        if !__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_to_bool_const_7821f(&raw const elems)
-            || (*__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_op_arrow_35013(&raw mut elems)).size() != 1
+        if !__Cr_optional_15d95::<Span<Self>>::__Cr_to_bool_const_7821f(&raw const elems)
+            || (*__Cr_optional_15d95::<Span<Self>>::__Cr_op_arrow_35013(&raw mut elems)).size() != 1
         {
             *ret = optional_tuple_string::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
-        let mut it = (*__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_op_arrow_35013(&raw mut elems)).begin();
-        let mut parts = rt::room!(tuple_optional_string);
+        let mut it = (*__Cr_optional_15d95::<Span<Self>>::__Cr_op_arrow_35013(&raw mut elems)).begin();
+        let mut parts = rt::room!(__Cr_tuple_39ed7<optional_string>);
         internal_ApplyIndex_1_Lambda_Lambda_54_3a0f8(
             &raw mut parts,
-            IRObject_ToCorpus_Lambda_311::<__Cr_tuple_39ed7<string>> { it: &raw mut it, _of: std::marker::PhantomData },
+            IRObject_ToCorpus_tuple_string_Lambda_311 { it: &raw mut it, _of: std::marker::PhantomData },
         );
         let _parts = rt::guard(&raw mut parts);
         apply_Lambda_tuple_optional_string_ref(
             ret,
-            &mut IRObject_ToCorpus_Lambda_315::<__Cr_tuple_39ed7<string>> { _empty: 0, _of: std::marker::PhantomData },
+            &mut IRObject_ToCorpus_tuple_string_Lambda_315 { _empty: 0, _of: std::marker::PhantomData },
             &raw mut parts,
         );
     }
@@ -1579,13 +1580,13 @@ impl IRObject {
     ) {
         // Must be a tuple like object.
         let mut elems = Self::Subs(this);
-        if !__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_to_bool_const_7821f(&raw const elems)
-            || (*__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_op_arrow_35013(&raw mut elems)).size() != 2
+        if !__Cr_optional_15d95::<Span<Self>>::__Cr_to_bool_const_7821f(&raw const elems)
+            || (*__Cr_optional_15d95::<Span<Self>>::__Cr_op_arrow_35013(&raw mut elems)).size() != 2
         {
             *ret = __Cr_optional_695cf::<tuple_vector_i32_i32, __optional_move_base_tuple_vector_i32_i32_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
-        let mut it = (*__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_op_arrow_35013(&raw mut elems)).begin();
+        let mut it = (*__Cr_optional_15d95::<Span<Self>>::__Cr_op_arrow_35013(&raw mut elems)).begin();
         let mut parts = rt::room!(tuple_optional_vector_i32_optional_i32);
         internal_ApplyIndex_2_Lambda_Lambda_54_e6b62(
             &raw mut parts,
@@ -1605,14 +1606,14 @@ impl IRObject {
         this: *const Self,
     ) {
         let mut elems = Self::Subs(this);
-        if !__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_to_bool_const_7821f(&raw const elems) {
+        if !__Cr_optional_15d95::<Span<Self>>::__Cr_to_bool_const_7821f(&raw const elems) {
             *ret =
                 __Cr_optional_695cf::<vector_i32, __optional_move_base_vector_i32_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
         let mut out = vector_i32::new();
         let _out = rt::guard(&raw mut out);
-        let range_1 = __Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_op_deref_c7901(&raw mut elems);
+        let range_1 = __Cr_optional_15d95::<Span<Self>>::__Cr_op_deref_c7901(&raw mut elems);
         for elem in rt::each((*range_1).begin(), (*range_1).end()) {
             let mut inner = Self::ToCorpus_i32(elem);
             if inner.__Cr_to_bool_const_b2e93() {
@@ -1640,12 +1641,12 @@ impl IRObject {
         if !v.is_null() {
             let mut out = vector_JsType::new();
             let _out = rt::guard(&raw mut out);
-            vector_JsType::__Cr_resize_usize_cfbe3(&raw mut out, string::__Cr_size_const_a6eef(v));
-            if !string::__Cr_empty_const_672c8(v) {
+            vector_JsType::__Cr_resize_usize_cfbe3(&raw mut out, <basic_string<i8>>::__Cr_size_const_a6eef(v));
+            if !<basic_string<i8>>::__Cr_empty_const_672c8(v) {
                 rt::memcpy(
                     vector_JsType::data(&raw mut out) as *mut rt::c_void,
-                    string::__Cr_data_const_40dc9(v) as *const rt::c_void,
-                    string::__Cr_size_const_a6eef(v),
+                    <basic_string<i8>>::__Cr_data_const_40dc9(v) as *const rt::c_void,
+                    <basic_string<i8>>::__Cr_size_const_a6eef(v),
                 );
             }
             *ret = __Cr_optional_695cf::<vector_JsType, __optional_move_base_vector_u8_0>::__Cr_new_T_389_1142f(
@@ -1654,7 +1655,7 @@ impl IRObject {
             return;
         }
         let mut elems = Self::Subs(this);
-        if !__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_to_bool_const_7821f(&raw const elems) {
+        if !__Cr_optional_15d95::<Span<Self>>::__Cr_to_bool_const_7821f(&raw const elems) {
             *ret = __Cr_optional_695cf::<vector_JsType, __optional_move_base_vector_u8_0>::__Cr_new_nullopt_t_77985(
                 nullopt,
             );
@@ -1662,7 +1663,7 @@ impl IRObject {
         }
         let mut out = vector_JsType::new();
         let _out_2 = rt::guard(&raw mut out);
-        let range_1 = __Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_op_deref_c7901(&raw mut elems);
+        let range_1 = __Cr_optional_15d95::<Span<Self>>::__Cr_op_deref_c7901(&raw mut elems);
         for elem in rt::each((*range_1).begin(), (*range_1).end()) {
             let mut inner = Self::ToCorpus_u8(elem);
             if inner.__Cr_to_bool_const_b2e93() {
@@ -1688,14 +1689,14 @@ impl IRObject {
         this: *const Self,
     ) {
         let mut elems = Self::Subs(this);
-        if !__Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_to_bool_const_7821f(&raw const elems) {
+        if !__Cr_optional_15d95::<Span<Self>>::__Cr_to_bool_const_7821f(&raw const elems) {
             *ret =
                 __Cr_optional_695cf::<vector_u16, __optional_move_base_vector_u16_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
         let mut out = vector_u16::new();
         let _out = rt::guard(&raw mut out);
-        let range_1 = __Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_op_deref_c7901(&raw mut elems);
+        let range_1 = __Cr_optional_15d95::<Span<Self>>::__Cr_op_deref_c7901(&raw mut elems);
         for elem in rt::each((*range_1).begin(), (*range_1).end()) {
             let mut inner = Self::ToCorpus_u16(elem);
             if inner.__Cr_to_bool_const_b2e93() {
@@ -1778,6 +1779,8 @@ pub struct IRObject_ToCorpus_Lambda_311<T> {
 }
 
 pub type IRObject_ToCorpus_array_i32_4_Lambda_311 = IRObject_ToCorpus_Lambda_311<__Cr_array_b7f31<i32, 4>>;
+
+pub type IRObject_ToCorpus_tuple_string_Lambda_311 = IRObject_ToCorpus_Lambda_311<__Cr_tuple_39ed7<basic_string<i8>>>;
 
 pub type IRObject_ToCorpus_array_u8_16_Lambda_311 = IRObject_ToCorpus_Lambda_311<__Cr_array_b7f31<u8, 16>>;
 
@@ -2028,8 +2031,8 @@ impl IRObject_ToCorpus_Lambda_311<tuple_string_string> {
         I_2: integral_constant<usize>,
     ) {
         {
-            rt::temp!(t_1, __Cr_optional_695cf<string, __optional_move_base_string_0>);
-            rt::temp!(t_3, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_1, optional_string);
+            rt::temp!(t_3, optional_string);
             IRObject::ToCorpus_string(t_1.p(), {
                 let v_2 = *(*this).it;
                 *(*this).it = v_2.add(1);
@@ -2047,21 +2050,21 @@ impl IRObject_ToCorpus_Lambda_311<tuple_string_string> {
     }
 }
 
-impl IRObject_ToCorpus_Lambda_311<__Cr_tuple_39ed7<string>> {
+impl IRObject_ToCorpus_tuple_string_Lambda_311 {
     #[inline]
     pub unsafe fn no_adl_call_integral_constant_usize_0_integral_constant_usize_0_const_311_aad63(
-        ret: *mut tuple_optional_string,
+        ret: *mut __Cr_tuple_39ed7<optional_string>,
         this: *const Self,
         I: integral_constant<usize>,
     ) {
         {
-            rt::temp!(t_1, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_1, optional_string);
             IRObject::ToCorpus_string(t_1.p(), {
                 let v_2 = *(*this).it;
                 *(*this).it = v_2.add(1);
                 v_2
             });
-            tuple_optional_string::ctor_optional_string_0(ret, t_1.live());
+            __Cr_tuple_39ed7::<optional_string>::ctor_optional_string_0(ret, t_1.live());
         }
     }
 }
@@ -2088,6 +2091,8 @@ pub struct IRObject_ToCorpus_Lambda_315<T> {
 pub type IRObject_ToCorpus_array_u8_16_Lambda_315 = IRObject_ToCorpus_Lambda_315<__Cr_array_b7f31<u8, 16>>;
 
 pub type IRObject_ToCorpus_array_i32_4_Lambda_315 = IRObject_ToCorpus_Lambda_315<__Cr_array_b7f31<i32, 4>>;
+
+pub type IRObject_ToCorpus_tuple_string_Lambda_315 = IRObject_ToCorpus_Lambda_315<__Cr_tuple_39ed7<basic_string<i8>>>;
 
 impl IRObject_ToCorpus_array_i32_4_Lambda_315 {
     #[inline]
@@ -2189,12 +2194,10 @@ impl IRObject_ToCorpus_Lambda_315<tuple_string_string> {
     pub unsafe fn call_optional_string_optional_string(
         ret: *mut __Cr_optional_695cf<tuple_string_string, __optional_move_base_tuple_string_string_0>,
         this: *const Self,
-        part: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
-        part_2: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+        part: *mut optional_string,
+        part_2: *mut optional_string,
     ) {
-        if !__Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(part)
-            || !__Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(part_2)
-        {
+        if !optional_string::__Cr_to_bool_const_a5a8d(part) || !optional_string::__Cr_to_bool_const_a5a8d(part_2) {
             *ret = __Cr_optional_695cf::<tuple_string_string, __optional_move_base_tuple_string_string_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
@@ -2202,31 +2205,24 @@ impl IRObject_ToCorpus_Lambda_315<tuple_string_string> {
             rt::temp!(t_1, tuple_string_string);
             tuple_string_string::ctor_string_string_0(
                 t_1.p(),
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_a3bed(part),
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_a3bed(part_2),
+                optional_string::__Cr_op_deref_a3bed(part),
+                optional_string::__Cr_op_deref_a3bed(part_2),
             );
             __Cr_optional_695cf::<tuple_string_string, __optional_move_base_tuple_string_string_0>::ctor_tuple_string_string_0(ret, t_1.live());
         }
     }
 }
 
-impl IRObject_ToCorpus_Lambda_315<__Cr_tuple_39ed7<string>> {
+impl IRObject_ToCorpus_tuple_string_Lambda_315 {
     #[inline]
-    pub unsafe fn call_optional_string(
-        ret: *mut optional_tuple_string,
-        this: *const Self,
-        part: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
-    ) {
-        if !__Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(part) {
+    pub unsafe fn call_optional_string(ret: *mut optional_tuple_string, this: *const Self, part: *mut optional_string) {
+        if !optional_string::__Cr_to_bool_const_a5a8d(part) {
             *ret = optional_tuple_string::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
         {
-            rt::temp!(t_1, __Cr_tuple_39ed7<string>);
-            __Cr_tuple_39ed7::<string>::ctor_string_0(
-                t_1.p(),
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_a3bed(part),
-            );
+            rt::temp!(t_1, __Cr_tuple_39ed7<basic_string<i8>>);
+            __Cr_tuple_39ed7::<basic_string<i8>>::ctor_string_0(t_1.p(), optional_string::__Cr_op_deref_a3bed(part));
             optional_tuple_string::ctor_tuple_string_0(ret, t_1.live());
         }
     }

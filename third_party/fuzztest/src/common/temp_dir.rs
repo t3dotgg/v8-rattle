@@ -5,7 +5,7 @@ use crate::lib::__filesystem::operations::{is_directory, remove_all, temp_direct
 use crate::lib::__filesystem::path::{op_div, path};
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__system_error::error_code::error_code;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
 use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
@@ -28,7 +28,7 @@ impl TempDir {
             }
             {
                 rt::temp!(t_2, LogMessageFatal);
-                rt::temp!(t_3, string);
+                rt::temp!(t_3, basic_string<i8>);
                 if error.to_bool() {
                     ctor_i8_ptr_i32_i8_ptr(
                         t_2.p(),
@@ -62,7 +62,7 @@ impl TempDir {
         {
             let mut t_6 = rt::room!(AlphaNum);
             let mut t_7 = rt::room!(AlphaNum);
-            rt::temp!(t_5, string);
+            rt::temp!(t_5, basic_string<i8>);
             rt::temp!(t_4, path);
             path::ctor_string_ref(
                 t_4.p(),
@@ -86,9 +86,9 @@ impl TempDir {
         }
         let _path_template = rt::guard(&raw mut path_template);
         {
-            rt::temp!(t_8, string);
+            rt::temp!(t_8, basic_string<i8>);
             path::string(t_8.p(), &raw const path_template);
-            path::op_assign_i8_ptr(&raw mut (*this).path_, &mkdtemp(string::__Cr_data_2ff9e(t_8.live())));
+            path::op_assign_i8_ptr(&raw mut (*this).path_, &mkdtemp(<basic_string<i8>>::__Cr_data_2ff9e(t_8.live())));
         }
         {
             rt::temp!(t_9, LogMessageFatal);
@@ -110,7 +110,7 @@ impl TempDir {
         // TODO(b/432413085): Convert to FUZZTEST_CHECK once the bug is fixed.
         {
             rt::temp!(t_1, LogMessage);
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             if error.to_bool() {
                 ctor_i8_ptr_i32_ErrorTag(t_1.p(), c"../../third_party/fuzztest/src/common/temp_dir.cc".as_ptr(), 38);
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(op_shl(

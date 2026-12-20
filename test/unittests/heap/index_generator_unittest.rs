@@ -7,7 +7,7 @@
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_54c6, unique_ptr_cbb2};
 use crate::lib::__optional::nullopt_t::nullopt_;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::heap::index_generator::IndexGenerator;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -99,11 +99,11 @@ pub static IndexGeneratorTest_Empty_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_IndexGeneratorTest_Empty_Test_test_info_() {
     *IndexGeneratorTest_Empty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cbb2);
-        string::ctor_0(t_1.p(), c"IndexGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IndexGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Empty".as_ptr(),
@@ -113,7 +113,7 @@ pub unsafe fn start_IndexGeneratorTest_Empty_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/index-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -525,11 +525,11 @@ pub static IndexGeneratorTest_GetNext_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_IndexGeneratorTest_GetNext_Test_test_info_() {
     *IndexGeneratorTest_GetNext_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_54c6);
-        string::ctor_0(t_1.p(), c"IndexGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IndexGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetNext".as_ptr(),
@@ -539,7 +539,7 @@ pub unsafe fn start_IndexGeneratorTest_GetNext_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/index-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

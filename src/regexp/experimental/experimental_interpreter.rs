@@ -10,9 +10,9 @@ use crate::lib::__algorithm::fill::__Cr_fill_T_T_T_57_ecb6f;
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::{
     __Cr___optional_destruct_base_48189, __Cr___optional_storage_base_InterpreterThread_c42cc,
-    __Cr___optional_storage_base_InterpreterThread_cefc9, __Cr_optional_15d95, __Cr_optional_695cf,
-    __optional_move_base_ZoneList_bool_0, __optional_storage_base, __optional_storage_base_Vector_usize,
-    __optional_storage_base_ZoneList_bool, optional_ZoneVector_ZoneVector_bool,
+    __Cr___optional_storage_base_InterpreterThread_cefc9, __Cr_optional_15d95, __optional_storage_base,
+    __optional_storage_base_Vector_usize, __optional_storage_base_ZoneList_bool, optional_ZoneList_bool,
+    optional_ZoneVector_ZoneVector_bool,
 };
 use crate::lib::stack::{stack_i32_ZoneDeque_i32, stack_usize_ZoneDeque_usize};
 use crate::opaque::HeapObjectSizeTag;
@@ -29,7 +29,7 @@ use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
 use crate::src::objects::fixed_primitive_array::{PrimitiveArrayBase_TrustedByteArray_4388, TrustedByteArray};
 use crate::src::objects::oddball_predicates::IsExceptionHole;
 use crate::src::objects::string::{String_, String__FlatContent};
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::regexp::experimental::experimental_bytecode::Instruction;
 use crate::src::regexp::regexp::{RegExp, RegExp_CallOrigin};
 use crate::src::regexp::regexp_ast::{Assertion_Type, Lookaround, Lookaround_Type, assertion_type};
@@ -125,7 +125,7 @@ pub unsafe fn SatisfiesAssertion_u16(type_: Assertion_Type, context: base_Vector
 }
 
 pub unsafe fn ToInstructionVector(
-    raw_bytes: internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
+    raw_bytes: internal_Tagged_c3d49<TrustedByteArray>,
     no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
 ) -> base_Vector_02473<Instruction> {
     let inst_begin = PrimitiveArrayBase_TrustedByteArray_4388::internal_begin_61dbb(
@@ -139,7 +139,7 @@ pub unsafe fn ToInstructionVector(
 }
 
 pub unsafe fn ToCharacterVector_u8(
-    str_: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    str_: internal_Tagged_c3d49<String_>,
     no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
 ) -> base_Vector_d161b<u8> {
     let mut content = rt::room!(String__FlatContent);
@@ -148,7 +148,7 @@ pub unsafe fn ToCharacterVector_u8(
 }
 
 pub unsafe fn ToCharacterVector_u16(
-    str_: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    str_: internal_Tagged_c3d49<String_>,
     no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
 ) -> base_Vector_d161b<u16> {
     let mut content = rt::room!(String__FlatContent);
@@ -346,13 +346,13 @@ pub struct NfaInterpreter<Character> {
     pub isolate_: *mut Isolate,
     pub call_origin_: RegExp_CallOrigin,
     pub no_gc_: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
-    pub bytecode_object_: internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
+    pub bytecode_object_: internal_Tagged_c3d49<TrustedByteArray>,
     pub bytecode_: base_Vector_d161b<Instruction>,
     /// Number of registers used per thread.
     pub register_count_per_match_: i32,
     /// Number of quantifiers in the regexp.
     pub quantifier_count_: i32,
-    pub input_object_: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    pub input_object_: internal_Tagged_c3d49<String_>,
     pub input_: base_Vector_d161b<Character>,
     pub input_index_: i32,
     /// Global clock counting the total of executed instructions.
@@ -393,7 +393,7 @@ pub struct NfaInterpreter<Character> {
     /// Truth table for the lookbehinds. lookbehind_table_[k] indicates whether
     /// the lookbehind of index k did complete a match on the current position.
     /// Only used when `only_captureless_lookbehinds_` is true.
-    pub lookbehind_table_: __Cr_optional_695cf<ZoneList<bool>, __optional_move_base_ZoneList_bool_0>,
+    pub lookbehind_table_: optional_ZoneList_bool,
     /// This indicates whether the regexp only contains captureless lookbehinds. In
     /// that case, it can benefit from a huge optimization, and is available
     /// without the `--experimental_regexp_engine_capture_group_opt` flag.
@@ -963,9 +963,9 @@ impl NfaInterpreter<u8> {
         this: *mut Self,
         isolate: *mut Isolate,
         call_origin: RegExp_CallOrigin,
-        bytecode: internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
+        bytecode: internal_Tagged_c3d49<TrustedByteArray>,
         register_count_per_match: i32,
-        input: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        input: internal_Tagged_c3d49<String_>,
         input_index: i32,
         zone: *mut Zone,
     ) {
@@ -1006,10 +1006,7 @@ impl NfaInterpreter<u8> {
             __Cr_optional_15d95::<NfaInterpreter_InterpreterThread<u8>>::__Cr_new_nullopt_t_7c9c5(nullopt);
         (*this).lookarounds_ = ZoneList::<NfaInterpreter_LookaroundInfo<u8>>::new_i32(0, zone);
         (*this).lookaround_table_ = optional_ZoneVector_ZoneVector_bool::__Cr_new_nullopt_t_77985(nullopt);
-        (*this).lookbehind_table_ =
-            __Cr_optional_695cf::<ZoneList<bool>, __optional_move_base_ZoneList_bool_0>::__Cr_new_nullopt_t_9c70a(
-                nullopt,
-            );
+        (*this).lookbehind_table_ = optional_ZoneList_bool::__Cr_new_nullopt_t_9c70a(nullopt);
         (*this).only_captureless_lookbehinds_ = true;
         (*this).reverse_ = false;
         (*this).current_lookaround_ = -1;
@@ -1089,15 +1086,13 @@ impl NfaInterpreter<u8> {
         }
         // Iniitializes the lookaround truth table and required allocators.
         if (*this).only_captureless_lookbehinds_ {
-            __Cr_optional_695cf::<ZoneList<bool>, __optional_move_base_ZoneList_bool_0>::emplace_i32_ref(
+            optional_ZoneList_bool::emplace_i32_ref(
                 &raw mut (*this).lookbehind_table_,
                 &mut ZoneList::<NfaInterpreter_LookaroundInfo<u8>>::length(&raw const (*this).lookarounds_),
                 &raw mut (*this).zone_,
             );
             ZoneList::<bool>::AddBlock(
-                __Cr_optional_695cf::<ZoneList<bool>, __optional_move_base_ZoneList_bool_0>::__Cr_op_arrow_92809(
-                    &raw mut (*this).lookbehind_table_,
-                ),
+                optional_ZoneList_bool::__Cr_op_arrow_92809(&raw mut (*this).lookbehind_table_),
                 false,
                 ZoneList::<NfaInterpreter_LookaroundInfo<u8>>::length(&raw const (*this).lookarounds_),
                 (*this).zone_,
@@ -1379,7 +1374,15 @@ impl NfaInterpreter<u8> {
             if __optional_storage_base_ZoneList_bool::__Cr_has_value_const_8f61d(
                 &raw const (*this).lookbehind_table_.base.base.base.base.base,
             ) {
-                __Cr_fill_T_T_T_57_ecb6f::<bool>(ZoneList::<bool>::begin(__Cr_optional_695cf::<ZoneList<bool>, __optional_move_base_ZoneList_bool_0>::__Cr_op_arrow_92809(&raw mut (*this).lookbehind_table_)), ZoneList::<bool>::end(__Cr_optional_695cf::<ZoneList<bool>, __optional_move_base_ZoneList_bool_0>::__Cr_op_arrow_92809(&raw mut (*this).lookbehind_table_)), &false);
+                __Cr_fill_T_T_T_57_ecb6f::<bool>(
+                    ZoneList::<bool>::begin(optional_ZoneList_bool::__Cr_op_arrow_92809(
+                        &raw mut (*this).lookbehind_table_,
+                    )),
+                    ZoneList::<bool>::end(optional_ZoneList_bool::__Cr_op_arrow_92809(
+                        &raw mut (*this).lookbehind_table_,
+                    )),
+                    &false,
+                );
             }
             if (*this).reverse_ {
                 (*this).input_index_ = (*this).input_index_.wrapping_sub(1);
@@ -1774,15 +1777,16 @@ impl NfaInterpreter<u8> {
                     } else {
                         let _cmp = CmpLTImpl_u32_u32(
                             *inst.payload.lookaround_id() as u32,
-                            ZoneList::<bool>::length(__Cr_optional_695cf::<
-                                ZoneList<bool>,
-                                __optional_move_base_ZoneList_bool_0,
-                            >::__Cr_op_arrow_92809(
-                                &raw mut (*this).lookbehind_table_
+                            ZoneList::<bool>::length(optional_ZoneList_bool::__Cr_op_arrow_92809(
+                                &raw mut (*this).lookbehind_table_,
                             )) as u32,
                         );
                         rt::check!(_cmp, V8_Fatal, c"static_cast<std::make_unsigned_t<decltype(inst.payload.lookaround_id)>>(inst.payload.lookaround_id) < static_cast<std::make_unsigned_t<decltype(lookbehind_table_->length())>>(lookbehind_table_->length())");
-                        ZoneList::<bool>::Set(__Cr_optional_695cf::<ZoneList<bool>, __optional_move_base_ZoneList_bool_0>::__Cr_op_arrow_92809(&raw mut (*this).lookbehind_table_), *inst.payload.lookaround_id(), true);
+                        ZoneList::<bool>::Set(
+                            optional_ZoneList_bool::__Cr_op_arrow_92809(&raw mut (*this).lookbehind_table_),
+                            *inst.payload.lookaround_id(),
+                            true,
+                        );
                     }
                     Self::DestroyThread(this, t);
                     return RegExp::kInternalRegExpSuccess;
@@ -1828,15 +1832,16 @@ impl NfaInterpreter<u8> {
                         let lookbehind_index = (*inst.payload.lookaround()).index() as i32;
                         let _cmp = CmpLTImpl_u32_u32(
                             lookbehind_index as u32,
-                            ZoneList::<bool>::length(__Cr_optional_695cf::<
-                                ZoneList<bool>,
-                                __optional_move_base_ZoneList_bool_0,
-                            >::__Cr_op_arrow_92809(
-                                &raw mut (*this).lookbehind_table_
+                            ZoneList::<bool>::length(optional_ZoneList_bool::__Cr_op_arrow_92809(
+                                &raw mut (*this).lookbehind_table_,
                             )) as u32,
                         );
                         rt::check!(_cmp, V8_Fatal, c"static_cast<std::make_unsigned_t<decltype(lookbehind_index)>>(lookbehind_index) < static_cast<std::make_unsigned_t<decltype(lookbehind_table_->length())>>(lookbehind_table_->length())");
-                        if *ZoneList::<bool>::at(__Cr_optional_695cf::<ZoneList<bool>, __optional_move_base_ZoneList_bool_0>::__Cr_op_arrow_92809(&raw mut (*this).lookbehind_table_), lookbehind_index) != (*inst.payload.lookaround()).is_positive() {
+                        if *ZoneList::<bool>::at(
+                            optional_ZoneList_bool::__Cr_op_arrow_92809(&raw mut (*this).lookbehind_table_),
+                            lookbehind_index,
+                        ) != (*inst.payload.lookaround()).is_positive()
+                        {
                             Self::DestroyThread(this, t);
                             return RegExp::kInternalRegExpSuccess;
                         }
@@ -1914,9 +1919,9 @@ impl NfaInterpreter<u16> {
         this: *mut Self,
         isolate: *mut Isolate,
         call_origin: RegExp_CallOrigin,
-        bytecode: internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
+        bytecode: internal_Tagged_c3d49<TrustedByteArray>,
         register_count_per_match: i32,
-        input: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        input: internal_Tagged_c3d49<String_>,
         input_index: i32,
         zone: *mut Zone,
     ) {
@@ -1957,10 +1962,7 @@ impl NfaInterpreter<u16> {
             __Cr_optional_15d95::<NfaInterpreter_InterpreterThread<u16>>::__Cr_new_nullopt_t_7c9c5(nullopt);
         (*this).lookarounds_ = ZoneList::<NfaInterpreter_LookaroundInfo<u16>>::new_i32(0, zone);
         (*this).lookaround_table_ = optional_ZoneVector_ZoneVector_bool::__Cr_new_nullopt_t_77985(nullopt);
-        (*this).lookbehind_table_ =
-            __Cr_optional_695cf::<ZoneList<bool>, __optional_move_base_ZoneList_bool_0>::__Cr_new_nullopt_t_9c70a(
-                nullopt,
-            );
+        (*this).lookbehind_table_ = optional_ZoneList_bool::__Cr_new_nullopt_t_9c70a(nullopt);
         (*this).only_captureless_lookbehinds_ = true;
         (*this).reverse_ = false;
         (*this).current_lookaround_ = -1;
@@ -2044,15 +2046,13 @@ impl NfaInterpreter<u16> {
         }
         // Iniitializes the lookaround truth table and required allocators.
         if (*this).only_captureless_lookbehinds_ {
-            __Cr_optional_695cf::<ZoneList<bool>, __optional_move_base_ZoneList_bool_0>::emplace_i32_ref(
+            optional_ZoneList_bool::emplace_i32_ref(
                 &raw mut (*this).lookbehind_table_,
                 &mut ZoneList::<NfaInterpreter_LookaroundInfo<u16>>::length(&raw const (*this).lookarounds_),
                 &raw mut (*this).zone_,
             );
             ZoneList::<bool>::AddBlock(
-                __Cr_optional_695cf::<ZoneList<bool>, __optional_move_base_ZoneList_bool_0>::__Cr_op_arrow_92809(
-                    &raw mut (*this).lookbehind_table_,
-                ),
+                optional_ZoneList_bool::__Cr_op_arrow_92809(&raw mut (*this).lookbehind_table_),
                 false,
                 ZoneList::<NfaInterpreter_LookaroundInfo<u16>>::length(&raw const (*this).lookarounds_),
                 (*this).zone_,
@@ -2328,7 +2328,15 @@ impl NfaInterpreter<u16> {
             if __optional_storage_base_ZoneList_bool::__Cr_has_value_const_8f61d(
                 &raw const (*this).lookbehind_table_.base.base.base.base.base,
             ) {
-                __Cr_fill_T_T_T_57_ecb6f::<bool>(ZoneList::<bool>::begin(__Cr_optional_695cf::<ZoneList<bool>, __optional_move_base_ZoneList_bool_0>::__Cr_op_arrow_92809(&raw mut (*this).lookbehind_table_)), ZoneList::<bool>::end(__Cr_optional_695cf::<ZoneList<bool>, __optional_move_base_ZoneList_bool_0>::__Cr_op_arrow_92809(&raw mut (*this).lookbehind_table_)), &false);
+                __Cr_fill_T_T_T_57_ecb6f::<bool>(
+                    ZoneList::<bool>::begin(optional_ZoneList_bool::__Cr_op_arrow_92809(
+                        &raw mut (*this).lookbehind_table_,
+                    )),
+                    ZoneList::<bool>::end(optional_ZoneList_bool::__Cr_op_arrow_92809(
+                        &raw mut (*this).lookbehind_table_,
+                    )),
+                    &false,
+                );
             }
             if (*this).reverse_ {
                 (*this).input_index_ = (*this).input_index_.wrapping_sub(1);
@@ -2709,15 +2717,16 @@ impl NfaInterpreter<u16> {
                     } else {
                         let _cmp = CmpLTImpl_u32_u32(
                             *inst.payload.lookaround_id() as u32,
-                            ZoneList::<bool>::length(__Cr_optional_695cf::<
-                                ZoneList<bool>,
-                                __optional_move_base_ZoneList_bool_0,
-                            >::__Cr_op_arrow_92809(
-                                &raw mut (*this).lookbehind_table_
+                            ZoneList::<bool>::length(optional_ZoneList_bool::__Cr_op_arrow_92809(
+                                &raw mut (*this).lookbehind_table_,
                             )) as u32,
                         );
                         rt::check!(_cmp, V8_Fatal, c"static_cast<std::make_unsigned_t<decltype(inst.payload.lookaround_id)>>(inst.payload.lookaround_id) < static_cast<std::make_unsigned_t<decltype(lookbehind_table_->length())>>(lookbehind_table_->length())");
-                        ZoneList::<bool>::Set(__Cr_optional_695cf::<ZoneList<bool>, __optional_move_base_ZoneList_bool_0>::__Cr_op_arrow_92809(&raw mut (*this).lookbehind_table_), *inst.payload.lookaround_id(), true);
+                        ZoneList::<bool>::Set(
+                            optional_ZoneList_bool::__Cr_op_arrow_92809(&raw mut (*this).lookbehind_table_),
+                            *inst.payload.lookaround_id(),
+                            true,
+                        );
                     }
                     Self::DestroyThread(this, t);
                     return RegExp::kInternalRegExpSuccess;
@@ -2763,15 +2772,16 @@ impl NfaInterpreter<u16> {
                         let lookbehind_index = (*inst.payload.lookaround()).index() as i32;
                         let _cmp = CmpLTImpl_u32_u32(
                             lookbehind_index as u32,
-                            ZoneList::<bool>::length(__Cr_optional_695cf::<
-                                ZoneList<bool>,
-                                __optional_move_base_ZoneList_bool_0,
-                            >::__Cr_op_arrow_92809(
-                                &raw mut (*this).lookbehind_table_
+                            ZoneList::<bool>::length(optional_ZoneList_bool::__Cr_op_arrow_92809(
+                                &raw mut (*this).lookbehind_table_,
                             )) as u32,
                         );
                         rt::check!(_cmp, V8_Fatal, c"static_cast<std::make_unsigned_t<decltype(lookbehind_index)>>(lookbehind_index) < static_cast<std::make_unsigned_t<decltype(lookbehind_table_->length())>>(lookbehind_table_->length())");
-                        if *ZoneList::<bool>::at(__Cr_optional_695cf::<ZoneList<bool>, __optional_move_base_ZoneList_bool_0>::__Cr_op_arrow_92809(&raw mut (*this).lookbehind_table_), lookbehind_index) != (*inst.payload.lookaround()).is_positive() {
+                        if *ZoneList::<bool>::at(
+                            optional_ZoneList_bool::__Cr_op_arrow_92809(&raw mut (*this).lookbehind_table_),
+                            lookbehind_index,
+                        ) != (*inst.payload.lookaround()).is_positive()
+                        {
                             Self::DestroyThread(this, t);
                             return RegExp::kInternalRegExpSuccess;
                         }
@@ -2955,9 +2965,9 @@ impl ExperimentalRegExpInterpreter {
     pub unsafe fn FindMatches(
         isolate: *mut Isolate,
         call_origin: RegExp_CallOrigin,
-        bytecode: internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
+        bytecode: internal_Tagged_c3d49<TrustedByteArray>,
         register_count_per_match: i32,
-        input: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        input: internal_Tagged_c3d49<String_>,
         start_index: i32,
         output_registers: *mut i32,
         output_register_count: i32,

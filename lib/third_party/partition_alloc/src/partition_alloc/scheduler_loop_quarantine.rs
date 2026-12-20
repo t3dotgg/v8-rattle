@@ -4,7 +4,7 @@
 //
 // From third_party/partition_alloc/src/partition_alloc/scheduler_loop_quarantine.h
 
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7};
+use crate::lib::__atomic::atomic::atomic_usize;
 use crate::lib::__vector::vector::__Cr_vector_a38e9;
 use crate::lib::third_party::partition_alloc::src::partition_alloc::bucket_lookup::BucketIndexLookup;
 use crate::lib::third_party::partition_alloc::src::partition_alloc::internal_allocator_forward::InternalAllocator;
@@ -67,12 +67,12 @@ impl SchedulerLoopQuarantineConfig {
 pub struct SchedulerLoopQuarantineRoot {
     pub allocator_root_: *mut PartitionRoot,
     /// Stats.
-    pub size_in_bytes_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub size_in_bytes_: atomic_usize,
     /// Number of quarantined entries
-    pub count_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    pub cumulative_count_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    pub cumulative_size_in_bytes_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    pub quarantine_miss_count_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub count_: atomic_usize,
+    pub cumulative_count_: atomic_usize,
+    pub cumulative_size_in_bytes_: atomic_usize,
+    pub quarantine_miss_count_: atomic_usize,
 }
 
 /// When set to `thread_bound = true`, the branch is for single-thread use
@@ -109,7 +109,7 @@ pub struct SchedulerLoopQuarantineBranch<const QUARANTINE_TARGET: i32> {
     >,
     pub branch_size_in_bytes_: usize,
     /// Using `std::atomic` here so that other threads can update this value.
-    pub branch_capacity_in_bytes_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub branch_capacity_in_bytes_: atomic_usize,
     /// TODO(http://crbug.com/329027914): Implement stack scanning, to be performed
     /// when this value is non-zero.
     ///

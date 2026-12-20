@@ -5,6 +5,7 @@
 // From include/v8-typed-array.h
 
 use crate::include::v8_array_buffer::ArrayBufferBase;
+use crate::include::v8_internal::kMaxSafeBufferSizeForSandbox;
 use crate::include::v8_value::Value;
 
 /// *
@@ -15,6 +16,7 @@ use crate::include::v8_value::Value;
 pub struct TypedArray {
     pub _empty: u8,
 }
+const _: () = assert!(TypedArray::kMaxByteLength <= kMaxSafeBufferSizeForSandbox);
 
 impl TypedArray {
     /// The largest supported typed array byte size. Each subclass defines a

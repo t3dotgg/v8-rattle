@@ -17,7 +17,7 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::{__Cr_vector_e8887, vector_Wrapped_574a};
 use crate::lib::list::__Cr_list_f801f;
 use crate::lib::set::set_usize_less_usize_85da;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::api::api::Utils;
 use crate::src::common::globals::{AllocationHint, allocation_type};
@@ -137,7 +137,7 @@ impl StrongRootAllocatorTest_AddressRetained_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -150,7 +150,7 @@ impl StrongRootAllocatorTest_AddressRetained_Test {
                             _of: std::marker::PhantomData,
                         },
                         40,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -184,7 +184,7 @@ impl StrongRootAllocatorTest_AddressRetained_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -197,7 +197,7 @@ impl StrongRootAllocatorTest_AddressRetained_Test {
                             _of: std::marker::PhantomData,
                         },
                         48,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -219,11 +219,11 @@ pub static StrongRootAllocatorTest_AddressRetained_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_StrongRootAllocatorTest_AddressRetained_Test_test_info_() {
     *StrongRootAllocatorTest_AddressRetained_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_f213_495cdcc4136bf213);
-        string::ctor_0(t_1.p(), c"StrongRootAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StrongRootAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AddressRetained".as_ptr(),
@@ -233,7 +233,7 @@ pub unsafe fn start_StrongRootAllocatorTest_AddressRetained_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -368,7 +368,7 @@ impl StrongRootAllocatorTest_StructNotRetained_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -381,7 +381,7 @@ impl StrongRootAllocatorTest_StructNotRetained_Test {
                             _of: std::marker::PhantomData,
                         },
                         76,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -408,11 +408,11 @@ pub static StrongRootAllocatorTest_StructNotRetained_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_StrongRootAllocatorTest_StructNotRetained_Test_test_info_() {
     *StrongRootAllocatorTest_StructNotRetained_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_f5d1_ef5d1);
-        string::ctor_0(t_1.p(), c"StrongRootAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StrongRootAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StructNotRetained".as_ptr(),
@@ -422,7 +422,7 @@ pub unsafe fn start_StrongRootAllocatorTest_StructNotRetained_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -574,7 +574,7 @@ impl StrongRootAllocatorTest_VectorRetained_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -587,7 +587,7 @@ impl StrongRootAllocatorTest_VectorRetained_Test {
                                 _of: std::marker::PhantomData,
                             },
                             103,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -621,7 +621,7 @@ impl StrongRootAllocatorTest_VectorRetained_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -634,7 +634,7 @@ impl StrongRootAllocatorTest_VectorRetained_Test {
                             _of: std::marker::PhantomData,
                         },
                         110,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -656,11 +656,11 @@ pub static StrongRootAllocatorTest_VectorRetained_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_StrongRootAllocatorTest_VectorRetained_Test_test_info_() {
     *StrongRootAllocatorTest_VectorRetained_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3aab);
-        string::ctor_0(t_1.p(), c"StrongRootAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StrongRootAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VectorRetained".as_ptr(),
@@ -670,7 +670,7 @@ pub unsafe fn start_StrongRootAllocatorTest_VectorRetained_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -805,7 +805,7 @@ impl StrongRootAllocatorTest_VectorOfStructNotRetained_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -818,7 +818,7 @@ impl StrongRootAllocatorTest_VectorOfStructNotRetained_Test {
                             _of: std::marker::PhantomData,
                         },
                         138,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -841,11 +841,11 @@ pub static StrongRootAllocatorTest_VectorOfStructNotRetained_Test_test_info_: rt
 
 pub unsafe fn start_StrongRootAllocatorTest_VectorOfStructNotRetained_Test_test_info_() {
     *StrongRootAllocatorTest_VectorOfStructNotRetained_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b4e7);
-        string::ctor_0(t_1.p(), c"StrongRootAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StrongRootAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VectorOfStructNotRetained".as_ptr(),
@@ -855,7 +855,7 @@ pub unsafe fn start_StrongRootAllocatorTest_VectorOfStructNotRetained_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -997,7 +997,7 @@ impl StrongRootAllocatorTest_ListNotRetained_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1010,7 +1010,7 @@ impl StrongRootAllocatorTest_ListNotRetained_Test {
                             _of: std::marker::PhantomData,
                         },
                         162,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1032,11 +1032,11 @@ pub static StrongRootAllocatorTest_ListNotRetained_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_StrongRootAllocatorTest_ListNotRetained_Test_test_info_() {
     *StrongRootAllocatorTest_ListNotRetained_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7bfc);
-        string::ctor_0(t_1.p(), c"StrongRootAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StrongRootAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ListNotRetained".as_ptr(),
@@ -1046,7 +1046,7 @@ pub unsafe fn start_StrongRootAllocatorTest_ListNotRetained_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1179,7 +1179,7 @@ impl StrongRootAllocatorTest_SetNotRetained_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1192,7 +1192,7 @@ impl StrongRootAllocatorTest_SetNotRetained_Test {
                             _of: std::marker::PhantomData,
                         },
                         187,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1214,11 +1214,11 @@ pub static StrongRootAllocatorTest_SetNotRetained_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_StrongRootAllocatorTest_SetNotRetained_Test_test_info_() {
     *StrongRootAllocatorTest_SetNotRetained_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6d50);
-        string::ctor_0(t_1.p(), c"StrongRootAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StrongRootAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SetNotRetained".as_ptr(),
@@ -1228,7 +1228,7 @@ pub unsafe fn start_StrongRootAllocatorTest_SetNotRetained_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1386,7 +1386,7 @@ impl StrongRootAllocatorTest_LocalVector_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -1399,7 +1399,7 @@ impl StrongRootAllocatorTest_LocalVector_Test {
                                 _of: std::marker::PhantomData,
                             },
                             213,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1433,7 +1433,7 @@ impl StrongRootAllocatorTest_LocalVector_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1446,7 +1446,7 @@ impl StrongRootAllocatorTest_LocalVector_Test {
                             _of: std::marker::PhantomData,
                         },
                         220,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1469,11 +1469,11 @@ pub static StrongRootAllocatorTest_LocalVector_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_StrongRootAllocatorTest_LocalVector_Test_test_info_() {
     *StrongRootAllocatorTest_LocalVector_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_3836_33836);
-            string::ctor_0(t_1.p(), c"StrongRootAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"StrongRootAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"LocalVector".as_ptr(),
@@ -1483,7 +1483,7 @@ pub unsafe fn start_StrongRootAllocatorTest_LocalVector_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),

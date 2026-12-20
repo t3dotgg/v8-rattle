@@ -17,7 +17,7 @@ use crate::experimental::redline::generators::wasm_module::WasmSignature;
 use crate::experimental::redline::mutators::explore::{ExploreArg, ExploreProbe};
 use crate::experimental::redline::mutators::probing::Hit;
 use crate::lib::__split_buffer::{
-    __Cr___split_buffer_03b59, __split_buffer_c3e2, __split_buffer_size_layout_42d0, __split_buffer_size_layout_4347,
+    __Cr___split_buffer_03b59, __split_buffer_size_layout_42d0, __split_buffer_size_layout_4347,
     __split_buffer_size_layout_54be, __split_buffer_size_layout_5f45, __split_buffer_size_layout_6685,
     __split_buffer_size_layout_66af, __split_buffer_size_layout_750e, __split_buffer_size_layout_7f9a,
     __split_buffer_size_layout_9c88, __split_buffer_size_layout_ac33, __split_buffer_size_layout_adc0,
@@ -25,6 +25,7 @@ use crate::lib::__split_buffer::{
     __split_buffer_size_layout_fee3,
 };
 use crate::lib::__thread::thread::thread;
+use crate::lib::__utility::pair::pair_string_JsonValue;
 use crate::lib::__vector::layout::{
     __Cr___vector_layout_JsonValue_allocator_JsonValue_2dbfa, __vector_layout_BuiltinGlobal_9739,
     __vector_layout_BuiltinType_e2de, __vector_layout_DiscoveredApi_aced, __vector_layout_EnumList_allocator_EnumList,
@@ -232,7 +233,10 @@ impl __vector_layout_WasmSignature_46ea {
 
 impl __vector_layout_d615 {
     #[inline]
-    pub unsafe fn __relocate___split_buffer_c3e2_ref(this: *mut Self, __buffer: *mut __split_buffer_c3e2) {
+    pub unsafe fn __relocate___split_buffer_c3e2_ref(
+        this: *mut Self,
+        __buffer: *mut __Cr___split_buffer_03b59<pair_string_JsonValue>,
+    ) {
         __split_buffer_size_layout_b612::__Cr___relocate_pair_string_JsonValue_ptr_ref_usize_ref_usize_r_5c0c5(
             __buffer as *mut __split_buffer_size_layout_b612,
             &raw mut (*this).__begin_,

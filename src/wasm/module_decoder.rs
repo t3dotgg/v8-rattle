@@ -10,7 +10,8 @@ use crate::include::v8_platform::{
 };
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__atomic::atomic::{
-    __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_WasmDetectedFeatures_0, __atomic_base_i32_0, atomic_i32,
+    __Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_WasmDetectedFeatures_0,
+    atomic_i32,
 };
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__functional::function::__Cr_function_8eaa9;
@@ -22,7 +23,7 @@ use crate::lib::__utility::pair::pair_968c;
 use crate::lib::__vector::vector::{vector_CustomSectionOffset, vector_UniqueArray_i8, vector_WasmFunction};
 use crate::lib::map::{__map_iterator, map_u32_vector_UniqueArray_i8};
 use crate::lib::source_location::{__Cr_source_location___impl_value_5fed2, source_location};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::opaque::EmptyNamesTag;
 use crate::src::base::enum_set::EnumSet;
 use crate::src::base::logging::{FatalNoSecurityImpact, kUnimplementedCodeMessage};
@@ -31,6 +32,7 @@ use crate::src::base::platform::time::{TimeDelta, TimeTicks};
 use crate::src::base::strong_alias::{StrongAlias, base_op_eq_T_T_b5b25};
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::base::vector::base_Vector_d161b;
+use crate::src::common::globals::kMaxInt;
 use crate::src::copies::lib::__memory::unique_ptr::{make_unique_ModuleDecoderImpl_0, make_unique_ValidateFunctionsTask_0};
 use crate::src::copies::lib::__utility::pair::make_pair_bf57;
 use crate::src::execution::isolate::Isolate;
@@ -61,8 +63,9 @@ use crate::src::wasm::wasm_constants::{
 };
 use crate::src::wasm::wasm_engine::{GetWasmEngine, WasmEngine};
 use crate::src::wasm::wasm_features::{WasmDetectedFeature, WasmDetectedFeatures, WasmEnabledFeatures};
+use crate::src::wasm::wasm_limits::{kV8MaxWasmModuleSize, kV8MaxWasmTypes};
 use crate::src::wasm::wasm_module::{AdaptiveMap, ModuleWireBytes, TruncatedUserString, WasmModule, WireBytesRef, kMaxKey};
-use crate::src::wasm::wasm_result::{Result_, Result__shared_ptr_WasmModule, WasmError};
+use crate::src::wasm::wasm_result::{Result_, WasmError};
 use crate::src::zone::zone::Zone;
 
 pub unsafe fn SectionName(code: SectionCode) -> *const i8 {
@@ -95,7 +98,7 @@ pub unsafe fn SectionName(code: SectionCode) -> *const i8 {
 }
 
 pub unsafe fn DecodeWasmModule_Isolate_ptr(
-    ret: *mut Result__shared_ptr_WasmModule,
+    ret: *mut Result_<shared_ptr<WasmModule>>,
     isolate: *mut Isolate,
     enabled_features: WasmEnabledFeatures,
     wire_bytes: base_Vector_d161b<u8>,
@@ -134,7 +137,7 @@ pub unsafe fn DecodeWasmModule_Isolate_ptr(
 }
 
 pub unsafe fn DecodeWasmModule_DelayedCounterUpdates_ptr(
-    ret: *mut Result__shared_ptr_WasmModule,
+    ret: *mut Result_<shared_ptr<WasmModule>>,
     enabled_features: WasmEnabledFeatures,
     wire_bytes: base_Vector_d161b<u8>,
     validate_functions: bool,
@@ -145,6 +148,7 @@ pub unsafe fn DecodeWasmModule_DelayedCounterUpdates_ptr(
 ) {
     let module_size_histogram: rt::MemberFn =
         rt::MemberFn::new(Counters::wasm_wasm_module_size_bytes as unsafe fn(*mut Counters) -> *mut Histogram);
+    const { assert!(kV8MaxWasmModuleSize < kMaxInt as usize) };
     DelayedCounterUpdates::AddSample(delayed_counters, module_size_histogram, wire_bytes.size() as i32);
     let mut start = TimeTicks::new();
     if TimeTicks::IsHighResolution() {
@@ -152,13 +156,13 @@ pub unsafe fn DecodeWasmModule_DelayedCounterUpdates_ptr(
     }
     DecodeWasmModule(ret, enabled_features, wire_bytes, validate_functions, detected_features);
     let _result = rt::guard(ret);
-    if Result__shared_ptr_WasmModule::ok(ret) {
+    if Result_::<shared_ptr<WasmModule>>::ok(ret) {
         let histogram: rt::MemberFn =
             rt::MemberFn::new(Counters::wasm_functions_per_wasm_module as unsafe fn(*mut Counters) -> *mut Histogram);
         DelayedCounterUpdates::AddSample(
             delayed_counters,
             histogram,
-            (*(*Result__shared_ptr_WasmModule::value_const(ret)).op_arrow()).num_declared_functions as i32,
+            (*(*Result_::<shared_ptr<WasmModule>>::value_const(ret)).op_arrow()).num_declared_functions as i32,
         );
     }
     // Record event metrics.
@@ -168,10 +172,10 @@ pub unsafe fn DecodeWasmModule_DelayedCounterUpdates_ptr(
             async_: decoding_method == decoding_method::kAsync || decoding_method == decoding_method::kAsyncStream,
             streamed: decoding_method == decoding_method::kSyncStream
                 || decoding_method == decoding_method::kAsyncStream,
-            success: Result__shared_ptr_WasmModule::ok(ret),
+            success: Result_::<shared_ptr<WasmModule>>::ok(ret),
             module_size_in_bytes: wire_bytes.size(),
-            function_count: if Result__shared_ptr_WasmModule::ok(ret) {
-                (*(*Result__shared_ptr_WasmModule::value_const(ret)).op_arrow()).num_declared_functions
+            function_count: if Result_::<shared_ptr<WasmModule>>::ok(ret) {
+                (*(*Result_::<shared_ptr<WasmModule>>::value_const(ret)).op_arrow()).num_declared_functions
             } else {
                 0u32
             } as usize,
@@ -189,7 +193,7 @@ pub unsafe fn DecodeWasmModule_DelayedCounterUpdates_ptr(
 }
 
 pub unsafe fn DecodeWasmModule(
-    ret: *mut Result__shared_ptr_WasmModule,
+    ret: *mut Result_<shared_ptr<WasmModule>>,
     enabled_features: WasmEnabledFeatures,
     wire_bytes: base_Vector_d161b<u8>,
     validate_functions: bool,
@@ -204,7 +208,7 @@ pub unsafe fn DecodeWasmModule(
 }
 
 pub unsafe fn DecodeWasmModuleForDisassembler(
-    ret: *mut Result__shared_ptr_WasmModule,
+    ret: *mut Result_<shared_ptr<WasmModule>>,
     wire_bytes: base_Vector_d161b<u8>,
     tracer: *mut ITracer,
 ) {
@@ -232,7 +236,7 @@ impl ModuleDecoder {
 
     pub unsafe fn dtor(this: *mut Self) { unique_ptr_ModuleDecoderImpl::__Cr_dtor_ee88a(&raw mut (*this).impl_); }
 
-    pub unsafe fn shared_module(this: *const Self) -> *const shared_ptr<WasmModule, *mut WasmModule> {
+    pub unsafe fn shared_module(this: *const Self) -> *const shared_ptr<WasmModule> {
         ModuleDecoderImpl::shared_module((*this).impl_.op_arrow())
     }
 
@@ -256,7 +260,7 @@ impl ModuleDecoder {
         ModuleDecoderImpl::CheckFunctionsCount((*this).impl_.op_arrow(), functions_count, error_offset)
     }
 
-    pub unsafe fn FinishDecoding(ret: *mut Result__shared_ptr_WasmModule, this: *mut Self) {
+    pub unsafe fn FinishDecoding(ret: *mut Result_<shared_ptr<WasmModule>>, this: *mut Self) {
         ModuleDecoderImpl::FinishDecoding(ret, (*this).impl_.op_arrow());
     }
 
@@ -538,7 +542,7 @@ pub unsafe fn DecodeCanonicalTypeNames(
                 // for conflict resolution than "first definition wins", if we
                 // encounter that situation in practice. Note that we'll also have
                 // to deal with multiple field names then (in the loop below).
-                if !UniqueArray::<i8, *mut i8>::empty(vector_UniqueArray_i8::op_index(typenames, index as usize)) {
+                if !<UniqueArray<i8>>::empty(vector_UniqueArray_i8::op_index(typenames, index as usize)) {
                     // We already have a name.
                     continue;
                 }
@@ -547,14 +551,10 @@ pub unsafe fn DecodeCanonicalTypeNames(
                 }
                 let length = name.length();
                 {
-                    rt::temp!(t_1, UniqueArray<i8, *mut i8>);
-                    UniqueArray::<i8, *mut i8>::CopiedFrom_usize(
-                        t_1.p(),
-                        base.offset(name.offset() as isize),
-                        length as usize,
-                    );
+                    rt::temp!(t_1, UniqueArray<i8>);
+                    <UniqueArray<i8>>::CopiedFrom_usize(t_1.p(), base.offset(name.offset() as isize), length as usize);
                     let a_2 = t_1.live();
-                    UniqueArray::<i8, *mut i8>::base_op_assign_T_85_a9415(
+                    <UniqueArray<i8>>::base_op_assign_T_85_a9415(
                         vector_UniqueArray_i8::op_index(typenames, index as usize),
                         a_2,
                     );
@@ -603,10 +603,7 @@ pub unsafe fn DecodeCanonicalTypeNames(
                     if field_index as usize >= vector_UniqueArray_i8::size(field_names) {
                         continue;
                     }
-                    if !UniqueArray::<i8, *mut i8>::empty(vector_UniqueArray_i8::op_index(
-                        field_names,
-                        field_index as usize,
-                    )) {
+                    if !<UniqueArray<i8>>::empty(vector_UniqueArray_i8::op_index(field_names, field_index as usize)) {
                         continue;
                     }
                     if !validate_utf8(decoder, name) {
@@ -614,14 +611,14 @@ pub unsafe fn DecodeCanonicalTypeNames(
                     }
                     let length = name.length();
                     {
-                        rt::temp!(t_3, UniqueArray<i8, *mut i8>);
-                        UniqueArray::<i8, *mut i8>::CopiedFrom_usize(
+                        rt::temp!(t_3, UniqueArray<i8>);
+                        <UniqueArray<i8>>::CopiedFrom_usize(
                             t_3.p(),
                             base.offset(name.offset() as isize),
                             length as usize,
                         );
                         let a_4 = t_3.live();
-                        UniqueArray::<i8, *mut i8>::base_op_assign_T_85_a9415(
+                        <UniqueArray<i8>>::base_op_assign_T_85_a9415(
                             vector_UniqueArray_i8::op_index(field_names, field_index as usize),
                             a_4,
                         );
@@ -648,7 +645,7 @@ pub struct ValidateFunctionsTask {
     pub wire_bytes_: base_Vector_d161b<u8>,
     pub module_: *const WasmModule,
     pub enabled_features_: WasmEnabledFeatures,
-    pub filter_: __Cr_function_8eaa9<i32, bool>,
+    pub filter_: __Cr_function_8eaa9<i32>,
     pub next_function_: atomic_i32,
     pub after_last_function_: i32,
     pub set_error_mutex_: Mutex,
@@ -685,7 +682,7 @@ impl ValidateFunctionsTask {
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const ValidateFunctionsTask_VTABLE.0.0.slots as *const rt::Table;
         Mutex::dtor(&raw mut (*this).set_error_mutex_);
-        __Cr_function_8eaa9::<i32, bool>::__Cr_dtor_d0243(&raw mut (*this).filter_);
+        <__Cr_function_8eaa9<i32>>::__Cr_dtor_d0243(&raw mut (*this).filter_);
         JobTask::dtor(this as *mut JobTask);
     }
 
@@ -703,10 +700,11 @@ impl ValidateFunctionsTask {
         (*this).wire_bytes_ = wire_bytes;
         (*this).module_ = module;
         (*this).enabled_features_ = enabled_features;
-        (*this).filter_ = __Cr_function_8eaa9::<i32, bool>::__Cr_new_31f15();
+        (*this).filter_ = <__Cr_function_8eaa9<i32>>::__Cr_new_31f15();
         (*this).next_function_ = atomic_i32::__Cr_new_T_c444d((*module).num_imported_functions as i32);
-        (*this).after_last_function_ = __atomic_base_i32_0::to_i32(&raw const (*this).next_function_.base.base)
-            .wrapping_add((*module).num_declared_functions as i32);
+        (*this).after_last_function_ =
+            <__Cr___atomic_base_65f19<i32>>::to_i32(&raw const (*this).next_function_.base.base)
+                .wrapping_add((*module).num_declared_functions as i32);
         Mutex::ctor(&raw mut (*this).set_error_mutex_);
         (*this).error_out_ = error_out;
         (*this).detected_features_ = detected_features;
@@ -735,7 +733,7 @@ impl ValidateFunctionsTask {
             Zone::Reset(zone);
             if !Self::ValidateFunction(this, func_index, zone, &raw mut detected_features) {
                 // No need to validate any more functions.
-                __atomic_base_i32_0::store(
+                <__Cr___atomic_base_65f19<i32>>::store(
                     &raw mut (*this).next_function_.base.base,
                     (*this).after_last_function_,
                     memory_order_relaxed,
@@ -751,7 +749,7 @@ impl ValidateFunctionsTask {
 
     #[inline]
     pub unsafe fn GetMaxConcurrency(this: *const Self, p1: usize) -> usize {
-        let next_func = __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
+        let next_func = <__Cr___atomic_base_65f19<i32>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).next_function_.base.base,
             memory_order_relaxed,
         );
@@ -953,7 +951,7 @@ pub unsafe fn GetWasmErrorWithName(
             ret,
             WasmError::offset(error),
             c"Compiling function #%d failed: %s".as_ptr(),
-            rt::va!(func_index, string::__Cr_c_str_const_e0295(WasmError::message(error))),
+            rt::va!(func_index, <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(error))),
         );
     } else {
         rt::local!(truncated_name, TruncatedUserString);
@@ -966,7 +964,7 @@ pub unsafe fn GetWasmErrorWithName(
                 func_index,
                 TruncatedUserString::length(truncated_name),
                 TruncatedUserString::start(truncated_name),
-                string::__Cr_c_str_const_e0295(WasmError::message(error))
+                <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(error))
             ),
         );
     }
@@ -1036,6 +1034,7 @@ impl DecodedNameSection {
                     DecodeNameMap(&raw mut (*this).data_segment_names_, decoder, name_payload_len, kSkipNames);
                 }
                 kFieldCode => {
+                    const { assert!(kV8MaxWasmTypes <= kMaxKey as usize) };
                     DecodeIndirectNameMap(&raw mut (*this).field_names_, decoder, name_payload_len);
                 }
                 kTagCode => {
@@ -1050,6 +1049,7 @@ impl DecodedNameSection {
 #[inline]
 pub unsafe fn IsValidSectionCode(byte: u8) -> bool {
     // Allow everything within [kUnknownSectionCode, kLastKnownModuleSection].
+    const { assert!(kUnknownSectionCode as i32 == 0) };
     byte as i32 <= kLastKnownModuleSection as i32
 }
 

@@ -9,7 +9,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_9a3e, unique_ptr_b701, unique_ptr_c9cf};
 use crate::lib::__vector::vector::{vector_BigO, vector_JsType, vector_u16};
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{
     CmpEQImpl_usize_usize, V8_Fatal, base_CmpEQImpl_T_T_424_88ed3, base_CmpEQImpl_T_i32_455_c5fa3,
 };
@@ -240,11 +240,11 @@ pub static UnicodeTest_Utf16BufferReuse_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_UnicodeTest_Utf16BufferReuse_Test_test_info_() {
     *UnicodeTest_Utf16BufferReuse_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9a3e);
-        string::ctor_0(t_1.p(), c"UnicodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UnicodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Utf16BufferReuse".as_ptr(),
@@ -254,7 +254,7 @@ pub unsafe fn start_UnicodeTest_Utf16BufferReuse_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/unicode-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -394,11 +394,11 @@ pub static UnicodeTest_SurrogateOverrunsBuffer_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_UnicodeTest_SurrogateOverrunsBuffer_Test_test_info_() {
     *UnicodeTest_SurrogateOverrunsBuffer_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_c9cf);
-            string::ctor_0(t_1.p(), c"UnicodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"UnicodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"SurrogateOverrunsBuffer".as_ptr(),
@@ -408,7 +408,7 @@ pub unsafe fn start_UnicodeTest_SurrogateOverrunsBuffer_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/strings/unicode-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2442,11 +2442,11 @@ pub static UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_
 
 pub unsafe fn start_UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_test_info_() {
     *UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b701);
-        string::ctor_0(t_1.p(), c"UnicodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UnicodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding".as_ptr(),
@@ -2456,7 +2456,7 @@ pub unsafe fn start_UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decod
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/unicode-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

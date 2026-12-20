@@ -21,7 +21,8 @@ use crate::lib::ios::{defaultfloat, fixed, ios, ios_base};
 use crate::lib::istream::{getline_i8_char_traits_i8_allocator_i8_i8, istream};
 use crate::lib::sstream::stringstream;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8_3740, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690, string,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8_3740,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
 };
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::V8_Fatal;
@@ -86,23 +87,23 @@ pub unsafe fn PhaseResultFromBool(success: bool) -> PhaseResult {
     if success { phase_result::kContinue } else { phase_result::kAbort }
 }
 
-pub unsafe fn NormalizePhaseName(ret: *mut string, str_: *mut string) {
-    string::erase___wrap_iter_const_i8_ptr(
+pub unsafe fn NormalizePhaseName(ret: *mut basic_string<i8>, str_: *mut basic_string<i8>) {
+    <basic_string<i8>>::erase___wrap_iter_const_i8_ptr(
         str_,
         __wrap_iter::<*const i8>::new_T_56(remove_if___wrap_iter_i8_ptr_Lambda(
-            string::__Cr_begin_97e26(str_),
-            string::end(str_),
+            <basic_string<i8>>::__Cr_begin_97e26(str_),
+            <basic_string<i8>>::end(str_),
             NormalizePhaseName_Lambda_61 { _empty: 0 },
         )),
-        __wrap_iter::<*const i8>::new_T_56(string::end(str_)),
+        __wrap_iter::<*const i8>::new_T_56(<basic_string<i8>>::end(str_)),
     );
     transform_3db2(
-        string::__Cr_begin_97e26(str_),
-        string::end(str_),
-        string::__Cr_begin_97e26(str_),
+        <basic_string<i8>>::__Cr_begin_97e26(str_),
+        <basic_string<i8>>::end(str_),
+        <basic_string<i8>>::__Cr_begin_97e26(str_),
         NormalizePhaseName_Lambda_64 { _empty: 0 },
     );
-    string::__Cr_ctor_string_ref_c350e(ret, str_);
+    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(ret, str_);
 }
 
 #[repr(C)]
@@ -135,35 +136,39 @@ impl TurbolevFrontendPipeline {
         if strcmp((*v8_flags.p()).turbolev_phase_filter.value(), c"*".as_ptr()) == 0 {
             return true;
         }
-        rt::local!(phase_name, string);
+        rt::local!(phase_name, basic_string<i8>);
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), PhaseName(phase), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), PhaseName(phase), rt::zeroed!(allocator<i8>));
             NormalizePhaseName(phase_name, t_1.live());
         }
         let _phase_name = rt::guard(phase_name);
         rt::local!(ss, stringstream);
         {
-            rt::temp!(t_2, string);
-            string::ctor_0(t_2.p(), (*v8_flags.p()).turbolev_phase_filter.value(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(
+                t_2.p(),
+                (*v8_flags.p()).turbolev_phase_filter.value(),
+                rt::zeroed!(allocator<i8>),
+            );
             stringstream::__Cr_ctor_string_ref_u32_119fb(ss, t_2.live(), ios_base::out | ios_base::in_);
         }
         let _ss = rt::guard(ss);
-        rt::local!(token, string);
-        string::ctor(token);
+        rt::local!(token, basic_string<i8>);
+        <basic_string<i8>>::ctor(token);
         let _token = rt::guard(token);
         while ios::to_bool(rt::virtual_base_const::<istream, ios>(
             getline_i8_char_traits_i8_allocator_i8_i8(ss as *mut istream, token, b',' as i8),
             -3,
         )) {
             if {
-                rt::temp!(t_4, string);
-                rt::temp!(t_3, string);
+                rt::temp!(t_4, basic_string<i8>);
+                rt::temp!(t_3, basic_string<i8>);
                 NormalizePhaseName(t_3.p(), {
-                    string::__Cr_ctor_string_ref_366d5(t_4.p(), token);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_4.p(), token);
                     t_4.live()
                 });
-                string::find_string_ref(phase_name, t_3.live(), 0) != usize::MAX
+                <basic_string<i8>>::find_string_ref(phase_name, t_3.live(), 0) != usize::MAX
             } {
                 return true;
             }
@@ -174,7 +179,7 @@ impl TurbolevFrontendPipeline {
     pub unsafe fn ctor(this: *mut Self, data: *mut PipelineData, linkage: *mut Linkage) {
         (*this).data_ = data;
         (*this).compilation_info_ = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             MaglevCompilationInfo::NewForTurbolev(
                 PipelineData::isolate(data),
                 PipelineData::broker(data),
@@ -184,7 +189,7 @@ impl TurbolevFrontendPipeline {
                 OptimizedCompilationInfo::osr_offset(PipelineData::info(data)),
                 OptimizedCompilationInfo::function_context_specializing(PipelineData::info(data)),
                 {
-                    string::__Cr_ctor_string_ref_366d5(
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
                         t_1.p(),
                         OptimizedCompilationInfo::debug_name(PipelineData::info(data)),
                     );
@@ -242,7 +247,7 @@ pub unsafe fn PrintInliningTree_JSHeapBroker_ptr(
     os: *mut ostream,
     broker: *mut JSHeapBroker,
     node: *mut InliningTreeDebugInfo,
-    prefix: *const string,
+    prefix: *const basic_string<i8>,
     is_last: bool,
 ) {
     let details = (*node).details;
@@ -254,19 +259,19 @@ pub unsafe fn PrintInliningTree_JSHeapBroker_ptr(
     .to_i32();
     let freq = (*details).call_frequency as f64;
     let length = BytecodeArrayRef::length(&SharedFunctionInfoRef::GetBytecodeArray(&raw const (*node).shared, broker));
-    rt::local!(loop_details, string);
-    string::ctor_0(loop_details, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+    rt::local!(loop_details, basic_string<i8>);
+    <basic_string<i8>>::ctor_0(loop_details, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
     let _loop_details = rt::guard(loop_details);
     if (*details).peeled_iteration_count > 0 {
         if (*v8_flags.p()).maglev_optimistic_peeled_loops.to_bool() && (*(*node).details).peeled_iteration_count == 1 {
-            string::op_assign_i8_ptr(loop_details, c" (speel)".as_ptr());
+            <basic_string<i8>>::op_assign_i8_ptr(loop_details, c" (speel)".as_ptr());
         } else {
-            string::op_assign_i8_ptr(loop_details, c" (peel)".as_ptr());
+            <basic_string<i8>>::op_assign_i8_ptr(loop_details, c" (peel)".as_ptr());
         }
     }
     {
-        rt::temp!(t_2, string);
-        rt::temp!(t_1, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_1, basic_string<i8>);
         op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(os, if (*v8_flags.p()).log_colour.to_bool() { c"\x1b[90m".as_ptr() } else { rt::EMPTY.as_ptr() }), prefix), if is_last { c"└".as_ptr() as *const [i8; 4] } else { c"├".as_ptr() as *const [i8; 4] } as *const i8), if ZoneVector::<*mut InliningTreeDebugInfo>::empty(&raw const (*node).children) { c"──".as_ptr() as *const [i8; 7] } else { c"┬─".as_ptr() as *const [i8; 7] } as *const i8), if (*v8_flags.p()).log_colour.to_bool() { c"\x1b[0m".as_ptr() } else { rt::EMPTY.as_ptr() }), c" ".as_ptr()), (*node).order), if (*v8_flags.p()).log_colour.to_bool() { c"\x1b[90m".as_ptr() } else { rt::EMPTY.as_ptr() }), c" (".as_ptr()), (*node).budget), c"/".as_ptr()), max_budget), c")".as_ptr()), if (*v8_flags.p()).log_colour.to_bool() { c"\x1b[0m".as_ptr() } else { rt::EMPTY.as_ptr() }), c" ".as_ptr()), if (*details).is_eager_inline { c"⚡ ".as_ptr() } else { c"   ".as_ptr() }), &Brief::new::<1>(SharedFunctionInfoRef::object(&raw const (*node).shared).internal_op_deref_const_a21ff().base.base)), if (*v8_flags.p()).log_colour.to_bool() { c"\x1b[91m".as_ptr() } else { rt::EMPTY.as_ptr() }), {
             if (*details).loop_depth > 0 {
                 op_add_i8_char_traits_i8_allocator_i8_3740(t_1.p(), c" ↺".as_ptr(), {
@@ -274,7 +279,7 @@ pub unsafe fn PrintInliningTree_JSHeapBroker_ptr(
                     t_2.live()
                 });
             } else {
-                string::ctor_0(t_1.p(), c"  ".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"  ".as_ptr(), rt::zeroed!(allocator<i8>));
             }
             t_1.live()
         }), loop_details), if (*v8_flags.p()).log_colour.to_bool() { c"\x1b[0m".as_ptr() } else { rt::EMPTY.as_ptr() });
@@ -304,7 +309,7 @@ pub unsafe fn PrintInliningTree_JSHeapBroker_ptr(
         ),
         if (*v8_flags.p()).log_colour.to_bool() { c"\x1b[0m".as_ptr() } else { rt::EMPTY.as_ptr() },
     );
-    let mut new_prefix = rt::room!(string);
+    let mut new_prefix = rt::room!(basic_string<i8>);
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
         &raw mut new_prefix,
         prefix,
@@ -351,13 +356,13 @@ pub unsafe fn PrintInliningTree(os: *mut ostream, graph: *mut Graph) {
     let mut i: usize = 0;
     while i < ZoneVector::<*mut InliningTreeDebugInfo>::size(&raw const (*root).children) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             PrintInliningTree_JSHeapBroker_ptr(
                 os,
                 Graph::broker(graph),
                 *ZoneVector::<*mut InliningTreeDebugInfo>::op_index(&raw mut (*root).children, i),
                 {
-                    string::ctor_0(t_1.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 i == ZoneVector::<*mut InliningTreeDebugInfo>::size(&raw const (*root).children).wrapping_sub(1),

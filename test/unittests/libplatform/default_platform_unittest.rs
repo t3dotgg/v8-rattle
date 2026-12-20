@@ -22,9 +22,9 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::source_location::source_location;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
-use crate::lib::tuple::{__Cr_tuple_ae173, tuple_Matcher_f64};
+use crate::lib::tuple::__Cr_tuple_ae173;
 use crate::src::base::platform::semaphore::Semaphore;
 use crate::src::base::platform::time::TimeDelta;
 use crate::src::libplatform::default_platform::{DefaultPlatform, DefaultPlatform_vtable};
@@ -41,7 +41,8 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_actions::OnceAction;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_nice_strict::StrictMock;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::{
-    FunctionMocker, InSequence, MockSpec, UntypedFunctionMockerBase, internal_TypedExpectation_fn_f1f5f,
+    FunctionMocker, InSequence, MockSpec, UntypedFunctionMockerBase, internal_MockSpec_fn_a9d77,
+    internal_TypedExpectation_fn_f1f5f,
 };
 use crate::third_party::googletest::src::googlemock::include::gmock::internal::gmock_internal_utils::{
     Function, WithoutMatchers,
@@ -211,16 +212,12 @@ impl MockIdleTask {
     }
 
     #[inline]
-    pub unsafe fn gmock_Run(
-        ret: *mut MockSpec<tuple_Matcher_f64>,
-        this: *mut Self,
-        gmock_a0: *const Matcher<f64, f64>,
-    ) {
+    pub unsafe fn gmock_Run(ret: *mut internal_MockSpec_fn_a9d77, this: *mut Self, gmock_a0: *const Matcher<f64>) {
         UntypedFunctionMockerBase::RegisterOwner(&raw mut (*this).gmock01_Run_29.base, this as *const rt::c_void);
         FunctionMocker::With_Matcher_f64(
             ret,
             &raw mut (*this).gmock01_Run_29,
-            &mut rt::scoped(Matcher::<f64, f64>::testing_new_Matcher_f64_ref_5f21a(gmock_a0)).0,
+            &mut rt::scoped(<Matcher<f64>>::testing_new_Matcher_f64_ref_5f21a(gmock_a0)).0,
         );
     }
 
@@ -257,11 +254,8 @@ pub struct DefaultPlatformWithMockTime_vtable {
     pub GetZeroSegmentSize: unsafe fn(*mut DefaultPlatformWithMockTime) -> usize,
     pub OnCriticalMemoryPressure: unsafe fn(*mut DefaultPlatformWithMockTime),
     pub NumberOfWorkerThreads: unsafe fn(*mut DefaultPlatformWithMockTime) -> i32,
-    pub GetForegroundTaskRunner: unsafe fn(
-        *mut DefaultPlatformWithMockTime,
-        *mut Isolate,
-        TaskPriority,
-    ) -> shared_ptr<TaskRunner, *mut TaskRunner>,
+    pub GetForegroundTaskRunner:
+        unsafe fn(*mut DefaultPlatformWithMockTime, *mut Isolate, TaskPriority) -> shared_ptr<TaskRunner>,
     pub IdleTasksEnabled: unsafe fn(*mut DefaultPlatformWithMockTime, *mut Isolate) -> bool,
     pub CreateBoostablePriorityScope: unsafe fn(*mut DefaultPlatformWithMockTime) -> unique_ptr_ScopedBoostablePriority,
     pub CreateBlockingScope: unsafe fn(*mut DefaultPlatformWithMockTime, BlockingType) -> unique_ptr_ScopedBlockingCall,
@@ -396,7 +390,7 @@ pub struct PlatformTest<Platform> {
     pub base: Test,
     pub platform_: Platform,
     pub in_sequence_: InSequence,
-    pub task_runner_: shared_ptr<TaskRunner, *mut TaskRunner>,
+    pub task_runner_: shared_ptr<TaskRunner>,
     pub dummy_: i32,
 }
 
@@ -441,23 +435,23 @@ impl PlatformTest<DefaultPlatform> {
             priority_mode::kDontApply,
         );
         InSequence::ctor(&raw mut (*this).in_sequence_);
-        (*this).task_runner_ = shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_new_2f63b();
+        (*this).task_runner_ = <shared_ptr<TaskRunner>>::__Cr_new_2f63b();
         (*this).dummy_ = 0;
     }
 
     #[inline]
     pub unsafe fn local_dtor_13a55(this: *mut Self) {
         (*this).base.vptr = &raw const PlatformTest_DefaultPlatform_VTABLE.0.0.slots as *const rt::Table;
-        shared_ptr::<TaskRunner, *mut TaskRunner>::dtor(&raw mut (*this).task_runner_);
+        <shared_ptr<TaskRunner>>::dtor(&raw mut (*this).task_runner_);
         InSequence::dtor(&raw mut (*this).in_sequence_);
         DefaultPlatform::dtor(&raw mut (*this).platform_);
         Test::dtor(this as *mut Test);
     }
 
     #[inline]
-    pub unsafe fn local_task_runner_531bf(this: *mut Self) -> shared_ptr<TaskRunner, *mut TaskRunner> {
+    pub unsafe fn local_task_runner_531bf(this: *mut Self) -> shared_ptr<TaskRunner> {
         if !(*this).task_runner_.__Cr_to_bool_const_8afed() {
-            shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_op_assign_T_9eac1(
+            <shared_ptr<TaskRunner>>::__Cr_op_assign_T_9eac1(
                 &raw mut (*this).task_runner_,
                 &mut rt::scoped(DefaultPlatform::GetForegroundTaskRunner(
                     &raw mut (*this).platform_,
@@ -467,7 +461,7 @@ impl PlatformTest<DefaultPlatform> {
                 .0,
             );
         }
-        shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_new_T_d58d3((*this).task_runner_)
+        <shared_ptr<TaskRunner>>::__Cr_new_T_d58d3((*this).task_runner_)
     }
 
     /// These methods take ownership of the task. Tests might still reference them,
@@ -525,23 +519,23 @@ impl PlatformTest<DefaultPlatformWithMockTime> {
         (*this).base.vptr = &raw const PlatformTest_DefaultPlatformWithMockTime_VTABLE.0.0.slots as *const rt::Table;
         DefaultPlatformWithMockTime::ctor(&raw mut (*this).platform_, 0);
         InSequence::ctor(&raw mut (*this).in_sequence_);
-        (*this).task_runner_ = shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_new_2f63b();
+        (*this).task_runner_ = <shared_ptr<TaskRunner>>::__Cr_new_2f63b();
         (*this).dummy_ = 0;
     }
 
     #[inline]
     pub unsafe fn local_dtor_bc464(this: *mut Self) {
         (*this).base.vptr = &raw const PlatformTest_DefaultPlatformWithMockTime_VTABLE.0.0.slots as *const rt::Table;
-        shared_ptr::<TaskRunner, *mut TaskRunner>::dtor(&raw mut (*this).task_runner_);
+        <shared_ptr<TaskRunner>>::dtor(&raw mut (*this).task_runner_);
         InSequence::dtor(&raw mut (*this).in_sequence_);
         DefaultPlatformWithMockTime::dtor(&raw mut (*this).platform_);
         Test::dtor(this as *mut Test);
     }
 
     #[inline]
-    pub unsafe fn local_task_runner_5f60b(this: *mut Self) -> shared_ptr<TaskRunner, *mut TaskRunner> {
+    pub unsafe fn local_task_runner_5f60b(this: *mut Self) -> shared_ptr<TaskRunner> {
         if !(*this).task_runner_.__Cr_to_bool_const_8afed() {
-            shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_op_assign_T_9eac1(
+            <shared_ptr<TaskRunner>>::__Cr_op_assign_T_9eac1(
                 &raw mut (*this).task_runner_,
                 &mut rt::scoped(DefaultPlatform::GetForegroundTaskRunner(
                     &raw mut (*this).platform_ as *mut DefaultPlatform,
@@ -551,7 +545,7 @@ impl PlatformTest<DefaultPlatformWithMockTime> {
                 .0,
             );
         }
-        shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_new_T_d58d3((*this).task_runner_)
+        <shared_ptr<TaskRunner>>::__Cr_new_T_d58d3((*this).task_runner_)
     }
 
     #[inline]
@@ -755,7 +749,7 @@ impl DefaultPlatformTest_PumpMessageLoop_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -768,7 +762,7 @@ impl DefaultPlatformTest_PumpMessageLoop_Test {
                             _of: std::marker::PhantomData,
                         },
                         97,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -824,7 +818,7 @@ impl DefaultPlatformTest_PumpMessageLoop_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -837,7 +831,7 @@ impl DefaultPlatformTest_PumpMessageLoop_Test {
                             _of: std::marker::PhantomData,
                         },
                         103,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -865,7 +859,7 @@ impl DefaultPlatformTest_PumpMessageLoop_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_12, Message);
-                    rt::temp!(t_15, string);
+                    rt::temp!(t_15, basic_string<i8>);
                     rt::temp!(t_14, AssertHelper);
                     Message::ctor(t_12.p());
                     let a_13 = t_12.live() as *const Message;
@@ -878,7 +872,7 @@ impl DefaultPlatformTest_PumpMessageLoop_Test {
                             _of: std::marker::PhantomData,
                         },
                         104,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_15.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -901,11 +895,11 @@ pub static DefaultPlatformTest_PumpMessageLoop_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_DefaultPlatformTest_PumpMessageLoop_Test_test_info_() {
     *DefaultPlatformTest_PumpMessageLoop_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_b0b8);
-            string::ctor_0(t_1.p(), c"DefaultPlatformTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"DefaultPlatformTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"PumpMessageLoop".as_ptr(),
@@ -915,7 +909,7 @@ pub unsafe fn start_DefaultPlatformTest_PumpMessageLoop_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -997,12 +991,12 @@ impl DefaultPlatformTest_PumpMessageLoopWithTaskRunner_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let this_1 = PlatformTest::<DefaultPlatform>::platform(this as *mut PlatformTest<DefaultPlatform>);
-        let mut taskrunner: shared_ptr<TaskRunner, *mut TaskRunner> =
-            ((**(this_1 as *const *const DefaultPlatform_vtable)).GetForegroundTaskRunner)(
-                this_1,
-                PlatformTest::<DefaultPlatform>::isolate(this as *mut PlatformTest<DefaultPlatform>),
-                task_priority::kUserBlocking,
-            );
+        let mut taskrunner: shared_ptr<TaskRunner> = ((**(this_1 as *const *const DefaultPlatform_vtable))
+            .GetForegroundTaskRunner)(
+            this_1,
+            PlatformTest::<DefaultPlatform>::isolate(this as *mut PlatformTest<DefaultPlatform>),
+            task_priority::kUserBlocking,
+        );
         let _taskrunner = rt::guard(&raw mut taskrunner);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -1017,7 +1011,7 @@ impl DefaultPlatformTest_PumpMessageLoopWithTaskRunner_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_2.p());
                     let a_3 = t_2.live() as *const Message;
@@ -1030,7 +1024,7 @@ impl DefaultPlatformTest_PumpMessageLoopWithTaskRunner_Test {
                             _of: std::marker::PhantomData,
                         },
                         110,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1087,7 +1081,7 @@ impl DefaultPlatformTest_PumpMessageLoopWithTaskRunner_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -1100,7 +1094,7 @@ impl DefaultPlatformTest_PumpMessageLoopWithTaskRunner_Test {
                             _of: std::marker::PhantomData,
                         },
                         116,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1128,7 +1122,7 @@ impl DefaultPlatformTest_PumpMessageLoopWithTaskRunner_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -1141,7 +1135,7 @@ impl DefaultPlatformTest_PumpMessageLoopWithTaskRunner_Test {
                             _of: std::marker::PhantomData,
                         },
                         117,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1164,11 +1158,11 @@ pub static DefaultPlatformTest_PumpMessageLoopWithTaskRunner_Test_test_info_: rt
 
 pub unsafe fn start_DefaultPlatformTest_PumpMessageLoopWithTaskRunner_Test_test_info_() {
     *DefaultPlatformTest_PumpMessageLoopWithTaskRunner_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5924);
-        string::ctor_0(t_1.p(), c"DefaultPlatformTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DefaultPlatformTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PumpMessageLoopWithTaskRunner".as_ptr(),
@@ -1178,7 +1172,7 @@ pub unsafe fn start_DefaultPlatformTest_PumpMessageLoopWithTaskRunner_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1271,7 +1265,7 @@ impl DefaultPlatformTest_PumpMessageLoopNested_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1284,7 +1278,7 @@ impl DefaultPlatformTest_PumpMessageLoopNested_Test {
                             _of: std::marker::PhantomData,
                         },
                         121,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1395,7 +1389,7 @@ impl DefaultPlatformTest_PumpMessageLoopNested_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_17, string);
+                    rt::temp!(t_17, basic_string<i8>);
                     rt::temp!(t_16, AssertHelper);
                     Message::ctor(t_14.p());
                     let a_15 = t_14.live() as *const Message;
@@ -1408,7 +1402,7 @@ impl DefaultPlatformTest_PumpMessageLoopNested_Test {
                             _of: std::marker::PhantomData,
                         },
                         140,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1458,7 +1452,7 @@ impl DefaultPlatformTest_PumpMessageLoopNested_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_20, Message);
-                    rt::temp!(t_23, string);
+                    rt::temp!(t_23, basic_string<i8>);
                     rt::temp!(t_22, AssertHelper);
                     Message::ctor(t_20.p());
                     let a_21 = t_20.live() as *const Message;
@@ -1471,7 +1465,7 @@ impl DefaultPlatformTest_PumpMessageLoopNested_Test {
                             _of: std::marker::PhantomData,
                         },
                         143,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_23.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1521,7 +1515,7 @@ impl DefaultPlatformTest_PumpMessageLoopNested_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_26, Message);
-                    rt::temp!(t_29, string);
+                    rt::temp!(t_29, basic_string<i8>);
                     rt::temp!(t_28, AssertHelper);
                     Message::ctor(t_26.p());
                     let a_27 = t_26.live() as *const Message;
@@ -1534,7 +1528,7 @@ impl DefaultPlatformTest_PumpMessageLoopNested_Test {
                             _of: std::marker::PhantomData,
                         },
                         146,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_29.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1562,7 +1556,7 @@ impl DefaultPlatformTest_PumpMessageLoopNested_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_30, Message);
-                    rt::temp!(t_33, string);
+                    rt::temp!(t_33, basic_string<i8>);
                     rt::temp!(t_32, AssertHelper);
                     Message::ctor(t_30.p());
                     let a_31 = t_30.live() as *const Message;
@@ -1575,7 +1569,7 @@ impl DefaultPlatformTest_PumpMessageLoopNested_Test {
                             _of: std::marker::PhantomData,
                         },
                         148,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_33.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1597,11 +1591,11 @@ pub static DefaultPlatformTest_PumpMessageLoopNested_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_DefaultPlatformTest_PumpMessageLoopNested_Test_test_info_() {
     *DefaultPlatformTest_PumpMessageLoopNested_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a82c);
-        string::ctor_0(t_1.p(), c"DefaultPlatformTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DefaultPlatformTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PumpMessageLoopNested".as_ptr(),
@@ -1611,7 +1605,7 @@ pub unsafe fn start_DefaultPlatformTest_PumpMessageLoopNested_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1668,7 +1662,7 @@ impl DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1681,7 +1675,7 @@ impl DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda {
                             _of: std::marker::PhantomData,
                         },
                         135,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1758,7 +1752,7 @@ impl DefaultPlatformTestWithMockTime_PumpMessageLoopDelayed_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1771,7 +1765,7 @@ impl DefaultPlatformTestWithMockTime_PumpMessageLoopDelayed_Test {
                             _of: std::marker::PhantomData,
                         },
                         152,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1813,7 +1807,7 @@ impl DefaultPlatformTestWithMockTime_PumpMessageLoopDelayed_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_7, Message);
-                    rt::temp!(t_10, string);
+                    rt::temp!(t_10, basic_string<i8>);
                     rt::temp!(t_9, AssertHelper);
                     Message::ctor(t_7.p());
                     let a_8 = t_7.live() as *const Message;
@@ -1826,7 +1820,7 @@ impl DefaultPlatformTestWithMockTime_PumpMessageLoopDelayed_Test {
                             _of: std::marker::PhantomData,
                         },
                         159,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1882,7 +1876,7 @@ impl DefaultPlatformTestWithMockTime_PumpMessageLoopDelayed_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -1895,7 +1889,7 @@ impl DefaultPlatformTestWithMockTime_PumpMessageLoopDelayed_Test {
                             _of: std::marker::PhantomData,
                         },
                         164,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1923,7 +1917,7 @@ impl DefaultPlatformTestWithMockTime_PumpMessageLoopDelayed_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -1936,7 +1930,7 @@ impl DefaultPlatformTestWithMockTime_PumpMessageLoopDelayed_Test {
                             _of: std::marker::PhantomData,
                         },
                         166,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1992,7 +1986,7 @@ impl DefaultPlatformTestWithMockTime_PumpMessageLoopDelayed_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_23, Message);
-                    rt::temp!(t_26, string);
+                    rt::temp!(t_26, basic_string<i8>);
                     rt::temp!(t_25, AssertHelper);
                     Message::ctor(t_23.p());
                     let a_24 = t_23.live() as *const Message;
@@ -2005,7 +1999,7 @@ impl DefaultPlatformTestWithMockTime_PumpMessageLoopDelayed_Test {
                             _of: std::marker::PhantomData,
                         },
                         171,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_26.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2028,11 +2022,11 @@ pub static DefaultPlatformTestWithMockTime_PumpMessageLoopDelayed_Test_test_info
 
 pub unsafe fn start_DefaultPlatformTestWithMockTime_PumpMessageLoopDelayed_Test_test_info_() {
     *DefaultPlatformTestWithMockTime_PumpMessageLoopDelayed_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ed2a);
-        string::ctor_0(t_1.p(), c"DefaultPlatformTestWithMockTime".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DefaultPlatformTestWithMockTime".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PumpMessageLoopDelayed".as_ptr(),
@@ -2042,7 +2036,7 @@ pub unsafe fn start_DefaultPlatformTestWithMockTime_PumpMessageLoopDelayed_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2141,7 +2135,7 @@ impl DefaultPlatformTestWithMockTime_PumpMessageLoopNoStarvation_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2154,7 +2148,7 @@ impl DefaultPlatformTestWithMockTime_PumpMessageLoopNoStarvation_Test {
                             _of: std::marker::PhantomData,
                         },
                         175,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2225,7 +2219,7 @@ impl DefaultPlatformTestWithMockTime_PumpMessageLoopNoStarvation_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -2238,7 +2232,7 @@ impl DefaultPlatformTestWithMockTime_PumpMessageLoopNoStarvation_Test {
                             _of: std::marker::PhantomData,
                         },
                         186,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2292,7 +2286,7 @@ impl DefaultPlatformTestWithMockTime_PumpMessageLoopNoStarvation_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_16, Message);
-                    rt::temp!(t_19, string);
+                    rt::temp!(t_19, basic_string<i8>);
                     rt::temp!(t_18, AssertHelper);
                     Message::ctor(t_16.p());
                     let a_17 = t_16.live() as *const Message;
@@ -2305,7 +2299,7 @@ impl DefaultPlatformTestWithMockTime_PumpMessageLoopNoStarvation_Test {
                             _of: std::marker::PhantomData,
                         },
                         192,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_19.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2355,7 +2349,7 @@ impl DefaultPlatformTestWithMockTime_PumpMessageLoopNoStarvation_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_22, Message);
-                    rt::temp!(t_25, string);
+                    rt::temp!(t_25, basic_string<i8>);
                     rt::temp!(t_24, AssertHelper);
                     Message::ctor(t_22.p());
                     let a_23 = t_22.live() as *const Message;
@@ -2368,7 +2362,7 @@ impl DefaultPlatformTestWithMockTime_PumpMessageLoopNoStarvation_Test {
                             _of: std::marker::PhantomData,
                         },
                         195,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_25.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2391,11 +2385,11 @@ pub static DefaultPlatformTestWithMockTime_PumpMessageLoopNoStarvation_Test_test
 
 pub unsafe fn start_DefaultPlatformTestWithMockTime_PumpMessageLoopNoStarvation_Test_test_info_() {
     *DefaultPlatformTestWithMockTime_PumpMessageLoopNoStarvation_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_af35);
-        string::ctor_0(t_1.p(), c"DefaultPlatformTestWithMockTime".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DefaultPlatformTestWithMockTime".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PumpMessageLoopNoStarvation".as_ptr(),
@@ -2405,7 +2399,7 @@ pub unsafe fn start_DefaultPlatformTestWithMockTime_PumpMessageLoopNoStarvation_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2518,11 +2512,11 @@ pub static DefaultPlatformTestWithMockTime_PendingDelayedTasksAreDestroyedOnShut
 
 pub unsafe fn start_DefaultPlatformTestWithMockTime_PendingDelayedTasksAreDestroyedOnShutdown_Test_test_info_() {
     *DefaultPlatformTestWithMockTime_PendingDelayedTasksAreDestroyedOnShutdown_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a959);
-        string::ctor_0(t_1.p(), c"DefaultPlatformTestWithMockTime".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DefaultPlatformTestWithMockTime".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PendingDelayedTasksAreDestroyedOnShutdown".as_ptr(),
@@ -2532,7 +2526,7 @@ pub unsafe fn start_DefaultPlatformTestWithMockTime_PendingDelayedTasksAreDestro
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2623,14 +2617,14 @@ impl DefaultPlatformTestWithMockTime_RunIdleTasks_Test {
             task as *mut IdleTask,
         );
         {
-            rt::temp!(t_3, Matcher<f64, f64>);
-            rt::temp!(t_2, MockSpec<tuple_Matcher_f64>);
+            rt::temp!(t_3, Matcher<f64>);
+            rt::temp!(t_2, internal_MockSpec_fn_a9d77);
             MockIdleTask::gmock_Run(t_2.p(), task as *mut MockIdleTask, {
-                Matcher::<f64, f64>::ctor_f64(t_3.p(), 42.0 + 23.0);
+                <Matcher<f64>>::ctor_f64(t_3.p(), 42.0 + 23.0);
                 t_3.live()
             });
-            MockSpec::<tuple_Matcher_f64>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_83f6c(
-                MockSpec::<tuple_Matcher_f64>::call(
+            internal_MockSpec_fn_a9d77::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_83f6c(
+                internal_MockSpec_fn_a9d77::call(
                     t_2.live(),
                     WithoutMatchers::Get(),
                     std::ptr::null_mut::<rt::c_void>(),
@@ -2674,11 +2668,11 @@ pub static DefaultPlatformTestWithMockTime_RunIdleTasks_Test_test_info_: rt::Lat
 
 pub unsafe fn start_DefaultPlatformTestWithMockTime_RunIdleTasks_Test_test_info_() {
     *DefaultPlatformTestWithMockTime_RunIdleTasks_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d23a);
-        string::ctor_0(t_1.p(), c"DefaultPlatformTestWithMockTime".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DefaultPlatformTestWithMockTime".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunIdleTasks".as_ptr(),
@@ -2688,7 +2682,7 @@ pub unsafe fn start_DefaultPlatformTestWithMockTime_RunIdleTasks_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2798,11 +2792,11 @@ pub static DefaultPlatformTestWithMockTime_PendingIdleTasksAreDestroyedOnShutdow
 
 pub unsafe fn start_DefaultPlatformTestWithMockTime_PendingIdleTasksAreDestroyedOnShutdown_Test_test_info_() {
     *DefaultPlatformTestWithMockTime_PendingIdleTasksAreDestroyedOnShutdown_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_36a3);
-        string::ctor_0(t_1.p(), c"DefaultPlatformTestWithMockTime".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DefaultPlatformTestWithMockTime".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PendingIdleTasksAreDestroyedOnShutdown".as_ptr(),
@@ -2812,7 +2806,7 @@ pub unsafe fn start_DefaultPlatformTestWithMockTime_PendingIdleTasksAreDestroyed
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3009,7 +3003,7 @@ impl CustomDefaultPlatformTest_RunBackgroundTask_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_3, Message);
-                    rt::temp!(t_6, string);
+                    rt::temp!(t_6, basic_string<i8>);
                     rt::temp!(t_5, AssertHelper);
                     Message::ctor(t_3.p());
                     let a_4 = t_3.live() as *const Message;
@@ -3022,7 +3016,7 @@ impl CustomDefaultPlatformTest_RunBackgroundTask_Test {
                             _of: std::marker::PhantomData,
                         },
                         253,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_6.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3046,7 +3040,7 @@ impl CustomDefaultPlatformTest_RunBackgroundTask_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_7, Message);
-                    rt::temp!(t_10, string);
+                    rt::temp!(t_10, basic_string<i8>);
                     rt::temp!(t_9, AssertHelper);
                     Message::ctor(t_7.p());
                     let a_8 = t_7.live() as *const Message;
@@ -3059,7 +3053,7 @@ impl CustomDefaultPlatformTest_RunBackgroundTask_Test {
                             _of: std::marker::PhantomData,
                         },
                         254,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3081,11 +3075,11 @@ pub static CustomDefaultPlatformTest_RunBackgroundTask_Test_test_info_: rt::Late
 
 pub unsafe fn start_CustomDefaultPlatformTest_RunBackgroundTask_Test_test_info_() {
     *CustomDefaultPlatformTest_RunBackgroundTask_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_62f3);
-        string::ctor_0(t_1.p(), c"CustomDefaultPlatformTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CustomDefaultPlatformTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunBackgroundTask".as_ptr(),
@@ -3095,7 +3089,7 @@ pub unsafe fn start_CustomDefaultPlatformTest_RunBackgroundTask_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3177,7 +3171,7 @@ impl CustomDefaultPlatformTest_PostForegroundTaskAfterPlatformTermination_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut foreground_taskrunner = shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_new_2f63b();
+        let mut foreground_taskrunner = <shared_ptr<TaskRunner>>::__Cr_new_2f63b();
         let _foreground_taskrunner = rt::guard(&raw mut foreground_taskrunner);
         {
             rt::local!(platform, DefaultPlatformWithMockTime);
@@ -3185,7 +3179,7 @@ impl CustomDefaultPlatformTest_PostForegroundTaskAfterPlatformTermination_Test {
             let _platform = rt::guard(platform);
             let mut dummy: i32 = 0;
             let isolate = &raw mut dummy as *mut Isolate;
-            shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_op_assign_T_9eac1(
+            <shared_ptr<TaskRunner>>::__Cr_op_assign_T_9eac1(
                 &raw mut foreground_taskrunner,
                 &mut rt::scoped(DefaultPlatform::GetForegroundTaskRunner(
                     platform as *mut DefaultPlatform,
@@ -3261,11 +3255,11 @@ pub static CustomDefaultPlatformTest_PostForegroundTaskAfterPlatformTermination_
 
 pub unsafe fn start_CustomDefaultPlatformTest_PostForegroundTaskAfterPlatformTermination_Test_test_info_() {
     *CustomDefaultPlatformTest_PostForegroundTaskAfterPlatformTermination_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7127);
-        string::ctor_0(t_1.p(), c"CustomDefaultPlatformTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CustomDefaultPlatformTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PostForegroundTaskAfterPlatformTermination".as_ptr(),
@@ -3275,7 +3269,7 @@ pub unsafe fn start_CustomDefaultPlatformTest_PostForegroundTaskAfterPlatformTer
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

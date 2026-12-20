@@ -13,18 +13,16 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::allocator_traits::{allocation_result, allocator_traits};
 use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_Task_abff1;
+use crate::lib::__optional::optional::__Cr_optional_695cf;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::vector_i32;
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
-use crate::lib::tuple::{__Cr_tuple_273e7, __Cr_tuple_39ed7};
+use crate::lib::tuple::__Cr_tuple_39ed7;
 use crate::opaque::{JSDispatchHandleAliasTag, SharedFlagTag};
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImplCorpusType;
-#[cfg(feature = "redline")]
-use crate::experimental::redline::base::json_parser::JsonValue;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::core_::builder::Builder_Slot;
 #[cfg(feature = "redline")]
@@ -33,22 +31,18 @@ use crate::experimental::redline::core_::environment::{BuiltinFunction, BuiltinG
 use crate::experimental::redline::core_::program::Program;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::fast::ast::Statement;
-#[cfg(feature = "shell")]
-use crate::src::d8::async_hooks_wrapper::AsyncHooksWrap;
-#[cfg(feature = "shell")]
-use crate::src::d8::d8::Counter;
 #[cfg(feature = "testing")]
 use crate::lib::__filesystem::path::path;
-#[cfg(feature = "testing")]
-use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::ExpectationBase;
 #[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::Matcher;
 #[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::ParameterizedTestSuiteInfo_InstantiationInfo;
 #[cfg(feature = "torque_base")]
-use crate::src::torque::declarable::{GenericCallable, TorqueMacro};
+use crate::src::torque::declarable::TorqueMacro;
 #[cfg(feature = "torque_base")]
 use crate::src::torque::source_positions::{SourceId, SourcePosition};
+#[cfg(feature = "unittests")]
+use crate::lib::__optional::optional::__optional_move_base_ASTNode_0;
 #[cfg(feature = "unittests")]
 use crate::lib::third_party::abseil_cpp::absl::functional::any_invocable::AnyInvocable;
 #[cfg(feature = "unittests")]
@@ -94,8 +88,6 @@ use crate::test_::unittests::compiler::x64::turboshaft_instruction_selector_x64_
     ShuffleWithZeroInput, SwizzleConstants,
 };
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::copies::lib::tuple::{__tuple_impl_2842, __tuple_impl_d752};
-#[cfg(feature = "unittests")]
 use crate::test_::unittests::execution::microtask_queue_unittest::{MicrotaskQueueTest, MicrotaskQueueTestConfig};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::flags::flag_definitions_unittest::{ExperimentalFlagImplicationTest, FlagAndName};
@@ -123,7 +115,9 @@ use crate::test_::unittests::wasm::wasm_usecounters::{CompileType, WasmUseCounte
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
 #[cfg(feature = "unittests")]
-use crate::third_party::re2::src::re2::regexp::Regexp;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_impl::ASTNode;
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::DictionaryEntry;
 #[cfg(feature = "v8")]
 use crate::include::cppgc::cross_thread_persistent::BasicCrossThreadPersistent;
 #[cfg(feature = "v8")]
@@ -133,15 +127,15 @@ use crate::include::cppgc::internal::pointer_policies::{
 #[cfg(feature = "v8")]
 use crate::include::cppgc::persistent::BasicPersistent;
 #[cfg(feature = "v8")]
-use crate::include::v8_array_buffer::BackingStore;
-#[cfg(feature = "v8")]
 use crate::include::v8_inspector::V8StackTraceId;
+#[cfg(feature = "v8")]
+use crate::include::v8_persistent_handle::Global;
+#[cfg(feature = "v8")]
+use crate::include::v8_value::Value;
 #[cfg(feature = "v8")]
 use crate::lib::__memory::unique_ptr::unique_ptr_DictionaryValue;
 #[cfg(feature = "v8")]
 use crate::lib::regex::sub_match;
-#[cfg(feature = "v8")]
-use crate::lib::variant::{__Cr_variant_38731, __union_0_0_ElementOfImplCorpusType_i32};
 #[cfg(feature = "v8")]
 use crate::src::ast::ast::{Expression, VariableProxy};
 #[cfg(feature = "v8")]
@@ -150,8 +144,6 @@ use crate::src::ast::variables::Variable;
 use crate::src::base::small_vector::CallTargetVector;
 #[cfg(feature = "v8")]
 use crate::src::base::strong_alias::StrongAlias;
-#[cfg(feature = "v8")]
-use crate::src::base::unique_array::UniqueArray;
 #[cfg(feature = "v8")]
 use crate::src::codegen::label::Label;
 #[cfg(feature = "v8")]
@@ -169,17 +161,13 @@ use crate::src::compiler::simplified_operator::ElementAccess;
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::index::OpIndex;
 #[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::late_load_elimination_reducer::{KeyData, MapMaskAndOr};
+use crate::src::compiler::turboshaft::late_load_elimination_reducer::KeyData;
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::operations::VariableData;
 #[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::snapshot_table::{
-    NoKeyData, SnapshotTable_SnapshotData, turboshaft_SnapshotTableEntry_13633,
-};
+use crate::src::compiler::turboshaft::snapshot_table::{SnapshotTable_SnapshotData, turboshaft_SnapshotTableEntry_13633};
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::store_store_elimination_reducer::{MaybeRedundantStoresKeyData, StoreObservability};
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::types::Type;
 #[cfg(feature = "v8")]
 use crate::src::execution::microtask_queue::MicrotaskQueue;
 #[cfg(feature = "v8")]
@@ -197,10 +185,6 @@ use crate::src::heap::parallel_work_item::ParallelWorkItem;
 #[cfg(feature = "v8")]
 use crate::src::inspector::string_16::String16;
 #[cfg(feature = "v8")]
-use crate::src::inspector::v8_debugger_script::V8DebuggerScript;
-#[cfg(feature = "v8")]
-use crate::src::inspector::v8_stack_trace_impl::{AsyncStackTrace, StackFrame};
-#[cfg(feature = "v8")]
 use crate::src::libplatform::default_foreground_task_runner::DefaultForegroundTaskRunner_Nestability;
 #[cfg(feature = "v8")]
 use crate::src::maglev::hamt::HAMT_Iterator__StackEntry;
@@ -215,21 +199,13 @@ use crate::src::maglev::maglev_reducer::SubgraphBase_Variable;
 #[cfg(feature = "v8")]
 use crate::src::maglev::turbolev_escape_analysis::ObjectField;
 #[cfg(feature = "v8")]
-use crate::src::objects::contexts::Context;
-#[cfg(feature = "v8")]
-use crate::src::objects::fixed_array::{FixedArray, WeakArrayList};
-#[cfg(feature = "v8")]
-use crate::src::objects::shared_function_info::SharedFunctionInfo;
-#[cfg(feature = "v8")]
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::Tagged_HeapObject;
 #[cfg(feature = "v8")]
 use crate::src::objects::tagged_impl::TaggedImpl;
 #[cfg(feature = "v8")]
 use crate::src::parsing::parser::Parser;
 #[cfg(feature = "v8")]
 use crate::src::parsing::parser_base::ParserBase_DeclarationParsingResult_Declaration;
-#[cfg(feature = "v8")]
-use crate::src::parsing::preparser::{PreParser, PreParserExpression};
 #[cfg(feature = "v8")]
 use crate::src::runtime::runtime::Runtime_FunctionId;
 #[cfg(feature = "v8")]
@@ -242,12 +218,6 @@ use crate::src::sandbox::js_dispatch_table::JSDispatchEntry;
 use crate::src::sandbox::segmented_table::SegmentedTable_Segment;
 #[cfg(feature = "v8")]
 use crate::src::sandbox::trusted_pointer_table::TrustedPointerTableEntry;
-#[cfg(feature = "v8")]
-use crate::src::wasm::streaming_decoder::StreamingDecoder_SectionBuffer;
-#[cfg(feature = "v8")]
-use crate::src::wasm::value_type::ValueType;
-#[cfg(feature = "v8")]
-use crate::src::wasm::wasm_code_manager::NativeModule;
 #[cfg(feature = "v8")]
 use crate::src::wasm::wasm_module::AddressType;
 #[cfg(feature = "v8")]
@@ -285,6 +255,9 @@ pub type __allocation_result_9c32 = __allocation_result<*mut BasicPersistent<Eph
 #[cfg(feature = "v8")]
 pub type __allocation_result_50c3 = __allocation_result<*mut BasicPersistent<MicrotaskQueue, WeakPersistentPolicy>>;
 
+#[cfg(feature = "unittests")]
+pub type __allocation_result_DictionaryEntry_string_ptr = __allocation_result<*mut DictionaryEntry<basic_string<i8>>>;
+
 #[cfg(feature = "v8")]
 pub type __allocation_result_Local_ptr = __allocation_result<*mut Worklist_Local<Tagged_HeapObject, 64>>;
 
@@ -311,6 +284,10 @@ pub type __allocation_result_array_usize_4_ptr = __allocation_result<*mut __Cr_a
 pub type __allocation_result_array_usize_8_ptr = __allocation_result<*mut __Cr_array_b7f31<usize, 8>>;
 
 pub type __allocation_result_array_u16_16_ptr = __allocation_result<*mut __Cr_array_b7f31<u16, 16>>;
+
+#[cfg(feature = "unittests")]
+pub type __allocation_result_optional_ASTNode_ptr =
+    __allocation_result<*mut __Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>>;
 
 pub type __allocation_result_pair_i8_i8_ptr = __allocation_result<*mut pair<i8, i8>>;
 
@@ -352,30 +329,9 @@ pub type __allocation_result_pair_i32_V8StackTraceId_ptr_ptr = __allocation_resu
 #[cfg(feature = "redline")]
 pub type __allocation_result_pair_Slot_Statement_ptr_ptr = __allocation_result<*mut pair<Builder_Slot, *mut Statement>>;
 
-pub type __allocation_result_pair_string_f64_ptr = __allocation_result<*mut pair<string, f64>>;
-
-#[cfg(feature = "unittests")]
-pub type __allocation_result_pair_string_Regexp_ptr_ptr = __allocation_result<*mut pair<string, *mut Regexp>>;
-
-#[cfg(feature = "redline")]
-pub type __Cr___allocation_result_pair_string_JsonValue_ptr_3e15e = __allocation_result<*mut pair<string, JsonValue>>;
-
-pub type __allocation_result_pair_string_string_ptr = __allocation_result<*mut pair<string, string>>;
-
-pub type __allocation_result_pair_string_usize_ptr = __allocation_result<*mut pair<string, usize>>;
-
-#[cfg(feature = "shell")]
-pub type __allocation_result_pair_string_Counter_ptr_ptr = __allocation_result<*mut pair<string, *mut Counter>>;
-
-#[cfg(feature = "torque_base")]
-pub type __Cr___allocation_result_pair_string_JsonValue_ptr_7f5bc =
-    __allocation_result<*mut pair<string, crate::src::torque::ls::json::JsonValue>>;
-
 pub type __allocation_result_pair_vector_i32_vector_i32_ptr = __allocation_result<*mut pair<vector_i32, vector_i32>>;
 
 pub type __allocation_result_pair_u32_f64_ptr = __allocation_result<*mut pair<u32, f64>>;
-
-pub type __allocation_result_pair_u32_string_ptr = __allocation_result<*mut pair<u32, string>>;
 
 pub type __allocation_result_pair_u32_u8_ptr = __allocation_result<*mut pair<u32, u8>>;
 
@@ -414,9 +370,6 @@ pub type __allocation_result_pair_VariableProxy_ptr_i32_ptr = __allocation_resul
 pub type __allocation_result_2170 = __allocation_result<*mut pair<LocationOperand, LocationOperand>>;
 
 #[cfg(feature = "torque_base")]
-pub type __allocation_result_b425 = __allocation_result<*mut pair<*mut GenericCallable, string>>;
-
-#[cfg(feature = "torque_base")]
 pub type __allocation_result_9197 = __allocation_result<*mut pair<SourcePosition, SourcePosition>>;
 
 #[cfg(feature = "torque_base")]
@@ -435,37 +388,8 @@ pub type __allocation_result_910c = __allocation_result<*mut pair<String16, uniq
 #[cfg(feature = "redline")]
 pub type __allocation_result_ProgramPtr_ptr = __allocation_result<*mut shared_ptr<Program, *const Program>>;
 
-#[cfg(feature = "unittests")]
-pub type __allocation_result_shared_ptr_ExpectationBase_ptr =
-    __allocation_result<*mut shared_ptr<ExpectationBase, *mut ExpectationBase>>;
-
-#[cfg(feature = "shell")]
-pub type __allocation_result_shared_ptr_AsyncHooksWrap_ptr =
-    __allocation_result<*mut shared_ptr<AsyncHooksWrap, *mut AsyncHooksWrap>>;
-
 #[cfg(feature = "v8")]
-pub type __allocation_result_shared_ptr_BackingStore_ptr =
-    __allocation_result<*mut shared_ptr<BackingStore, *mut BackingStore>>;
-
-#[cfg(feature = "v8")]
-pub type __allocation_result_shared_ptr_NativeModule_ptr =
-    __allocation_result<*mut shared_ptr<NativeModule, *mut NativeModule>>;
-
-#[cfg(feature = "v8")]
-pub type __allocation_result_shared_ptr_SectionBuffer_ptr =
-    __allocation_result<*mut shared_ptr<StreamingDecoder_SectionBuffer, *mut StreamingDecoder_SectionBuffer>>;
-
-#[cfg(feature = "v8")]
-pub type __allocation_result_shared_ptr_AsyncStackTrace_ptr =
-    __allocation_result<*mut shared_ptr<AsyncStackTrace, *mut AsyncStackTrace>>;
-
-#[cfg(feature = "v8")]
-pub type __allocation_result_shared_ptr_StackFrame_ptr =
-    __allocation_result<*mut shared_ptr<StackFrame, *mut StackFrame>>;
-
-#[cfg(feature = "v8")]
-pub type __allocation_result_shared_ptr_V8DebuggerScript_ptr =
-    __allocation_result<*mut shared_ptr<V8DebuggerScript, *mut V8DebuggerScript>>;
+pub type __allocation_result_shared_ptr_Global_Value_ptr = __allocation_result<*mut shared_ptr<Global<Value>>>;
 
 pub type __allocation_result_span_const_i8_ptr = __allocation_result<*mut __Cr_span_af3c9<i8, *const i8>>;
 
@@ -474,23 +398,13 @@ pub type __allocation_result_ssub_match_ptr = __allocation_result<*mut sub_match
 
 pub type __allocation_result_string_view_ptr = __allocation_result<*mut basic_string_view<i8, char_traits_i8>>;
 
-#[cfg(feature = "unittests")]
-pub type __allocation_result_02d0 =
-    __allocation_result<*mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>>;
+pub type __allocation_result_tuple_string_ptr = __allocation_result<*mut __Cr_tuple_39ed7<basic_string<i8>>>;
 
 #[cfg(feature = "unittests")]
 pub type __allocation_result_tuple_tuple_CopyableAny_ptr =
     __allocation_result<*mut __Cr_tuple_39ed7<__Cr_tuple_39ed7<CopyableAny>>>;
 
 pub type __allocation_result_6254 = __allocation_result<*mut __Cr_tuple_39ed7<__Cr_tuple_39ed7<usize>>>;
-
-#[cfg(feature = "unittests")]
-pub type __allocation_result_5c17 =
-    __allocation_result<*mut __Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>>;
-
-#[cfg(feature = "unittests")]
-pub type __allocation_result_837c =
-    __allocation_result<*mut __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>>;
 
 #[cfg(feature = "unittests")]
 pub type __allocation_result_Matcher_u8_ref_ptr = __allocation_result<*mut Matcher<*const u8, u8>>;
@@ -506,7 +420,7 @@ pub type __allocation_result_Matcher_BasicBlock_ptr_ref_ptr =
     __allocation_result<*mut Matcher<*const *mut BasicBlock, *mut BasicBlock>>;
 
 #[cfg(feature = "unittests")]
-pub type __allocation_result_Matcher_Node_ptr_ptr = __allocation_result<*mut Matcher<*mut Node, *mut Node>>;
+pub type __allocation_result_Matcher_Node_ptr_ref_ptr = __allocation_result<*mut Matcher<*const *mut Node, *mut Node>>;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___allocation_result_InstantiationInfo_ptr_da9fa =
@@ -706,15 +620,8 @@ pub type __allocation_result_JSDispatchHandle_ptr =
 pub type __allocation_result_SharedFlag_ptr = __allocation_result<*mut StrongAlias<SharedFlagTag, bool>>;
 
 #[cfg(feature = "v8")]
-pub type __allocation_result_UniqueArray_i8_ptr = __allocation_result<*mut UniqueArray<i8, *mut i8>>;
-
-#[cfg(feature = "v8")]
-pub type __Cr___allocation_result_Declaration_ptr_364b3 =
+pub type __allocation_result_Declaration_ptr =
     __allocation_result<*mut ParserBase_DeclarationParsingResult_Declaration<Parser, *mut Expression>>;
-
-#[cfg(feature = "v8")]
-pub type __Cr___allocation_result_Declaration_ptr_fbe94 =
-    __allocation_result<*mut ParserBase_DeclarationParsingResult_Declaration<PreParser, PreParserExpression>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr___allocation_result_Segment_ptr_cd58c =
@@ -733,22 +640,6 @@ pub type __Cr___allocation_result_Segment_ptr_32c54 =
     __allocation_result<*mut SegmentedTable_Segment<TrustedPointerTableEntry, 67108864>>;
 
 #[cfg(feature = "v8")]
-pub type __allocation_result_Tagged_Context_ptr =
-    __allocation_result<*mut internal_Tagged_c3d49<Context, Tagged_HeapObject>>;
-
-#[cfg(feature = "unittests")]
-pub type __allocation_result_Tagged_FixedArray_ptr =
-    __allocation_result<*mut internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type __allocation_result_Tagged_SharedFunctionInfo_ptr =
-    __allocation_result<*mut internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type __allocation_result_Tagged_WeakArrayList_ptr =
-    __allocation_result<*mut internal_Tagged_c3d49<WeakArrayList, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
 pub type __allocation_result_TaggedImpl_1_usize_ptr = __allocation_result<*mut TaggedImpl<1, usize>>;
 
 #[cfg(feature = "unittests")]
@@ -756,25 +647,9 @@ pub type __Cr___allocation_result_SnapshotData_ptr_ptr_d7ff2 = __allocation_resu
     *mut *mut SnapshotTable_SnapshotData<bool, SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_KeyData>,
 >;
 
-#[cfg(feature = "v8")]
-pub type __Cr___allocation_result_SnapshotData_ptr_ptr_ee24f =
-    __allocation_result<*mut *mut SnapshotTable_SnapshotData<bool, NoKeyData>>;
-
-#[cfg(feature = "v8")]
-pub type __Cr___allocation_result_SnapshotData_ptr_ptr_cdf0a =
-    __allocation_result<*mut *mut SnapshotTable_SnapshotData<*const ValueNode, NoKeyData>>;
-
 #[cfg(feature = "unittests")]
 pub type __Cr___allocation_result_SnapshotData_ptr_ptr_e6ac0 =
     __allocation_result<*mut *mut SnapshotTable_SnapshotData<i32, SnapshotTableTest_KeyData_Test_TestBody_Data>>;
-
-#[cfg(feature = "unittests")]
-pub type __Cr___allocation_result_SnapshotData_ptr_ptr_aa4e4 =
-    __allocation_result<*mut *mut SnapshotTable_SnapshotData<i32, NoKeyData>>;
-
-#[cfg(feature = "v8")]
-pub type __Cr___allocation_result_SnapshotData_ptr_ptr_7b5ed =
-    __allocation_result<*mut *mut SnapshotTable_SnapshotData<MapMaskAndOr, NoKeyData>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr___allocation_result_SnapshotData_ptr_ptr_de4e7 =
@@ -797,20 +672,8 @@ pub type __Cr___allocation_result_SnapshotData_ptr_ptr_64136 =
     __allocation_result<*mut *mut SnapshotTable_SnapshotData<StoreObservability, MaybeRedundantStoresKeyData>>;
 
 #[cfg(feature = "v8")]
-pub type __Cr___allocation_result_SnapshotData_ptr_ptr_1bac7 =
-    __allocation_result<*mut *mut SnapshotTable_SnapshotData<Type, NoKeyData>>;
-
-#[cfg(feature = "v8")]
-pub type __Cr___allocation_result_SnapshotData_ptr_ptr_78e24 =
-    __allocation_result<*mut *mut SnapshotTable_SnapshotData<*mut ValueNode, NoKeyData>>;
-
-#[cfg(feature = "v8")]
 pub type __Cr___allocation_result_SnapshotData_ptr_ptr_e3e73 =
     __allocation_result<*mut *mut SnapshotTable_SnapshotData<*mut ValueNode, ObjectField>>;
-
-#[cfg(feature = "v8")]
-pub type __Cr___allocation_result_SnapshotData_ptr_ptr_3d69c =
-    __allocation_result<*mut *mut SnapshotTable_SnapshotData<ValueType, NoKeyData>>;
 
 #[cfg(feature = "unittests")]
 pub type __allocation_result_0a4f = __allocation_result<

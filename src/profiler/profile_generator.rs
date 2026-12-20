@@ -25,7 +25,7 @@ use crate::include::v8_unwinder::{GC, IDLE, LOGGING, StateTag};
 use crate::lib::__algorithm::any_of::any_of_b8cf;
 use crate::lib::__algorithm::find_if::{find_if_043f, find_if_123e, find_if_4f8f};
 use crate::lib::__algorithm::lower_bound::lower_bound_7c2d;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, atomic_u32, atomic_usize};
 use crate::lib::__atomic::fence::atomic_thread_fence;
 use crate::lib::__atomic::memory_order::memory_order_release;
 use crate::lib::__compare::ordering::{
@@ -56,7 +56,7 @@ use crate::lib::map::{
     multimap_usize_CodeEntryMapInfo,
 };
 use crate::lib::source_location::{__Cr_source_location___impl_value_f59e3, source_location};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::unordered_map::{
     __Cr_op_eq_T_T_7a4cb, __Cr_op_eq_T_T_95895, __hash_map_const_iterator, __hash_map_iterator, unordered_map_9ed4,
     unordered_map_i32_ProfileStackTrace, unordered_map_pair_i32_i32_i32_f161,
@@ -88,7 +88,7 @@ use crate::src::objects::heap_object::IsScript_Tagged_HeapObject;
 use crate::src::objects::name::Name;
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::profiler::cpu_profiler::CpuProfiler;
 use crate::src::profiler::output_stream_writer::OutputStreamWriter;
 use crate::src::profiler::profiler_stats::ProfilerStats;
@@ -121,7 +121,7 @@ impl CodeEntry {
                 | BitField_Builtin_8_20::base_encode_T_645d9::<{ base_kShift_20d63 }>(builtin::Illegal)
                 | BitField_CodeType_29_2::base_encode_T_645d9::<{ base_kShift_445f6 }>(code_type)
                 | BitField_bool_31_1::base_encode_bool_2f93b::<{ base_kShift_b0fcb }>(is_shared_cross_origin),
-            ref_count_: __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0),
+            ref_count_: atomic_usize::__Cr_new_T_c444d(0),
             name_: name,
             resource_name_: resource_name,
             line_and_column_: line_and_column,
@@ -496,10 +496,7 @@ impl CodeEntry {
         );
     }
 
-    pub unsafe fn FillFunctionInfo(
-        this: *mut Self,
-        shared: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn FillFunctionInfo(this: *mut Self, shared: internal_Tagged_c3d49<SharedFunctionInfo>) {
         if !IsScript_Tagged_HeapObject(SharedFunctionInfo::script(shared.op_arrow())) {
             return;
         }
@@ -1085,8 +1082,7 @@ pub unsafe fn ToString(source: CpuProfileSource) -> *const i8 {
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-pub static CpuProfilesCollection_last_id_: rt::Global<__Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>> =
-    rt::Global::zeroed();
+pub static CpuProfilesCollection_last_id_: rt::Global<atomic_u32> = rt::Global::zeroed();
 
 impl CpuProfile {
     pub unsafe fn ctor(
@@ -1371,10 +1367,10 @@ impl CpuProfile {
                             break 'next;
                         }
                         {
-                            rt::temp!(t_1, string);
+                            rt::temp!(t_1, basic_string<i8>);
                             TracedValue::SetUnsignedInteger(
                                 value.op_arrow(),
-                                string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     to_string_usize(
                                         t_1.p(),
                                         *__Cr_optional_15d95::<usize>::__Cr_value_const_f94f7(
@@ -2383,7 +2379,7 @@ impl SourcePositionTable_SourcePositionTuple {
 #[derive(Clone, Copy)]
 pub struct CodeEntry {
     pub bit_field_: u32,
-    pub ref_count_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub ref_count_: atomic_usize,
     pub name_: *const i8,
     pub resource_name_: *const i8,
     pub line_and_column_: LineAndColumn,
@@ -2590,7 +2586,7 @@ impl CodeEntry {
             { BitField_bool_28_1::base_kMask_687a3 },
             { base_kShift_c1c55 },
         >((*this).bit_field_, true);
-        __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::op_assign(&raw mut (*this).ref_count_, 1);
+        atomic_usize::op_assign(&raw mut (*this).ref_count_, 1);
     }
 
     #[inline]
@@ -3141,7 +3137,7 @@ impl CpuProfilesCollection {
     pub unsafe fn profiles(this: *mut Self) -> *mut vector_unique_ptr_CpuProfile { &raw mut (*this).finished_profiles_ }
 
     #[inline]
-    pub unsafe fn GetName(this: *mut Self, name: internal_Tagged_c3d49<Name, Tagged_HeapObject>) -> *const i8 {
+    pub unsafe fn GetName(this: *mut Self, name: internal_Tagged_c3d49<Name>) -> *const i8 {
         StringsStorage::GetName_Tagged_Name(&raw mut (*this).resource_names_, name)
     }
 

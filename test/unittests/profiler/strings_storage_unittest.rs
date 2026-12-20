@@ -11,7 +11,7 @@ use crate::lib::__memory::unique_ptr::{
     make_unique_T_712, unique_ptr_3e0b, unique_ptr_6572, unique_ptr_7674, unique_ptr_8337, unique_ptr_a11e,
     unique_ptr_c8a5, unique_ptr_eb33,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{CmpEQImpl_i32_usize, V8_Fatal, base_CmpEQImpl_T_T_424_c67f9, base_CmpNEImpl_T_T_425_42c5b};
 use crate::src::common::globals::allocation_type;
 use crate::src::copies::base::logging::{CmpEQImpl_usize_i32, CmpNEImpl_3cd4};
@@ -22,18 +22,16 @@ use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::name::{Name, Symbol};
 use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::profiler::strings_storage::StringsStorage;
 use crate::test_::unittests::copies::src::base::logging::CmpNEImpl_const_i8_ptr_const_i8_ptr;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::internal_GetTypeId_TestWithIsolate_417_06a64;
-use crate::test_::unittests::test_utils::{
-    WithDefaultPlatformMixin, WithInternalIsolateMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithDefaultPlatformMixin, WithInternalIsolateMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_TestWithIsolate, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -42,7 +40,7 @@ pub unsafe fn StringEq(left: *const i8, right: *const i8) -> bool { strcmp(left,
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsStorageWithIsolate_GetNameFromString_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -78,8 +76,8 @@ pub static StringsStorageWithIsolate_GetNameFromString_Test_VTABLE: rt::Const<(
 impl StringsStorageWithIsolate_GetNameFromString_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const StringsStorageWithIsolate_GetNameFromString_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -92,34 +90,25 @@ impl StringsStorageWithIsolate_GetNameFromString_Test {
         // One char strings are canonical on the v8 heap so use a 2 char string here.
         let str_ = DirectHandle::<String_>::internal_new_T_674_f08ef(
             FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                Isolate::factory(
-                    WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                        WithDefaultPlatformMixin<Test>,
-                        0,
-                    >(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        >,
-                    ),
-                ) as *mut FactoryBase<Factory>,
+                Isolate::factory(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(this as *const WithInternalIsolateMixin<TestWithIsolate>))
+                    as *mut FactoryBase<Factory>,
                 c"xy".as_ptr(),
                 allocation_type::kYoung,
             ),
         );
         let stored_str = StringsStorage::GetName_Tagged_Name(
             storage,
-            internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
-                str_.internal_op_deref_const_6bcd5(),
-            ),
+            <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(str_.internal_op_deref_const_6bcd5()),
         );
         rt::check!(StringEq(c"xy".as_ptr(), stored_str), V8_Fatal, c"StringEq(\"xy\", stored_str)");
         // The storage should de-duplicate the underlying char arrays and return the
         // exact same pointer for equivalent input strings.
         let stored_str_twice = StringsStorage::GetName_Tagged_Name(
             storage,
-            internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
-                str_.internal_op_deref_const_6bcd5(),
-            ),
+            <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(str_.internal_op_deref_const_6bcd5()),
         );
         let _cmp = base_CmpEQImpl_T_T_424_c67f9::<i8>(stored_str, stored_str_twice);
         rt::check!(_cmp, V8_Fatal, c"stored_str == stored_str_twice");
@@ -127,16 +116,11 @@ impl StringsStorageWithIsolate_GetNameFromString_Test {
         // array is the same, it should be de-duplicated.
         let str2 = DirectHandle::<String_>::internal_new_T_674_f08ef(
             FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                Isolate::factory(
-                    WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                        WithDefaultPlatformMixin<Test>,
-                        0,
-                    >(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        >,
-                    ),
-                ) as *mut FactoryBase<Factory>,
+                Isolate::factory(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(this as *const WithInternalIsolateMixin<TestWithIsolate>))
+                    as *mut FactoryBase<Factory>,
                 c"xy".as_ptr(),
                 allocation_type::kYoung,
             ),
@@ -145,9 +129,7 @@ impl StringsStorageWithIsolate_GetNameFromString_Test {
         rt::check!(_cmp, V8_Fatal, c"*str != *str2");
         let stored_str_thrice = StringsStorage::GetName_Tagged_Name(
             storage,
-            internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
-                str2.internal_op_deref_const_6bcd5(),
-            ),
+            <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(str2.internal_op_deref_const_6bcd5()),
         );
         let _cmp = base_CmpEQImpl_T_T_424_c67f9::<i8>(stored_str_twice, stored_str_thrice);
         rt::check!(_cmp, V8_Fatal, c"stored_str_twice == stored_str_thrice");
@@ -158,55 +140,29 @@ pub static StringsStorageWithIsolate_GetNameFromString_Test_test_info_: rt::Late
 
 pub unsafe fn start_StringsStorageWithIsolate_GetNameFromString_Test_test_info_() {
     *StringsStorageWithIsolate_GetNameFromString_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_2ab5_92ab5);
-        string::ctor_0(t_1.p(), c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"GetNameFromString".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    21,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(),
-                21,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(),
-                21,
-            ),
-            __Cr_unique_ptr_2ab5_92ab5::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsStorageWithIsolate_GetNameFromString_Test>>(
-                    TestFactoryImpl::<StringsStorageWithIsolate_GetNameFromString_Test>::internal_new_e7b28(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"GetNameFromString".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 21);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 21), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 21), __Cr_unique_ptr_2ab5_92ab5::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsStorageWithIsolate_GetNameFromString_Test>>(TestFactoryImpl::<StringsStorageWithIsolate_GetNameFromString_Test>::internal_new_e7b28());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl StringsStorageWithIsolate_GetNameFromString_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -214,7 +170,7 @@ impl StringsStorageWithIsolate_GetNameFromString_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsStorageWithIsolate_GetNameFromSymbol_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -250,8 +206,8 @@ pub static StringsStorageWithIsolate_GetNameFromSymbol_Test_VTABLE: rt::Const<(
 impl StringsStorageWithIsolate_GetNameFromSymbol_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const StringsStorageWithIsolate_GetNameFromSymbol_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -263,29 +219,21 @@ impl StringsStorageWithIsolate_GetNameFromSymbol_Test {
         let _storage = rt::guard(storage);
         let symbol = DirectHandle::<Symbol>::internal_new_T_674_f08ef(Factory::NewSymbol(
             Isolate::factory(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
                 ),
             ),
             allocation_type::kOld,
         ));
         let stored_symbol = StringsStorage::GetName_Tagged_Name(
             storage,
-            internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<Symbol>(
-                symbol.internal_op_deref_const_6bcd5(),
-            ),
+            <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<Symbol>(symbol.internal_op_deref_const_6bcd5()),
         );
         rt::check!(StringEq(c"<symbol>".as_ptr(), stored_symbol), V8_Fatal, c"StringEq(\"<symbol>\", stored_symbol)");
         let symbol2 = DirectHandle::<Symbol>::internal_new_T_674_f08ef(Factory::NewSymbol(
             Isolate::factory(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
                 ),
             ),
             allocation_type::kOld,
@@ -297,9 +245,7 @@ impl StringsStorageWithIsolate_GetNameFromSymbol_Test {
         rt::check!(_cmp, V8_Fatal, c"*symbol != *symbol2");
         let stored_symbol2 = StringsStorage::GetName_Tagged_Name(
             storage,
-            internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<Symbol>(
-                symbol2.internal_op_deref_const_6bcd5(),
-            ),
+            <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<Symbol>(symbol2.internal_op_deref_const_6bcd5()),
         );
         let _cmp = base_CmpEQImpl_T_T_424_c67f9::<i8>(stored_symbol, stored_symbol2);
         rt::check!(_cmp, V8_Fatal, c"stored_symbol == stored_symbol2");
@@ -310,55 +256,29 @@ pub static StringsStorageWithIsolate_GetNameFromSymbol_Test_test_info_: rt::Late
 
 pub unsafe fn start_StringsStorageWithIsolate_GetNameFromSymbol_Test_test_info_() {
     *StringsStorageWithIsolate_GetNameFromSymbol_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3e0b);
-        string::ctor_0(t_1.p(), c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"GetNameFromSymbol".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    44,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(),
-                44,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(),
-                44,
-            ),
-            unique_ptr_3e0b::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsStorageWithIsolate_GetNameFromSymbol_Test>>(
-                    TestFactoryImpl::<StringsStorageWithIsolate_GetNameFromSymbol_Test>::internal_new_9bd9e(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"GetNameFromSymbol".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 44);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 44), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 44), unique_ptr_3e0b::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsStorageWithIsolate_GetNameFromSymbol_Test>>(TestFactoryImpl::<StringsStorageWithIsolate_GetNameFromSymbol_Test>::internal_new_9bd9e());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl StringsStorageWithIsolate_GetNameFromSymbol_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -366,7 +286,7 @@ impl StringsStorageWithIsolate_GetNameFromSymbol_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsStorageWithIsolate_GetConsName_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -401,8 +321,8 @@ pub static StringsStorageWithIsolate_GetConsName_Test_VTABLE: rt::Const<(
 impl StringsStorageWithIsolate_GetConsName_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const StringsStorageWithIsolate_GetConsName_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -414,16 +334,11 @@ impl StringsStorageWithIsolate_GetConsName_Test {
         let _storage = rt::guard(storage);
         let str_ = DirectHandle::<String_>::internal_new_T_674_f08ef(
             FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                Isolate::factory(
-                    WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                        WithDefaultPlatformMixin<Test>,
-                        0,
-                    >(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        >,
-                    ),
-                ) as *mut FactoryBase<Factory>,
+                Isolate::factory(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(this as *const WithInternalIsolateMixin<TestWithIsolate>))
+                    as *mut FactoryBase<Factory>,
                 c"xy".as_ptr(),
                 allocation_type::kYoung,
             ),
@@ -431,17 +346,13 @@ impl StringsStorageWithIsolate_GetConsName_Test {
         let empty_prefix_str = StringsStorage::GetConsName(
             storage,
             rt::EMPTY.as_ptr(),
-            internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
-                str_.internal_op_deref_const_6bcd5(),
-            ),
+            <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(str_.internal_op_deref_const_6bcd5()),
         );
         rt::check!(StringEq(c"xy".as_ptr(), empty_prefix_str), V8_Fatal, c"StringEq(\"xy\", empty_prefix_str)");
         let get_str = StringsStorage::GetConsName(
             storage,
             c"get ".as_ptr(),
-            internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
-                str_.internal_op_deref_const_6bcd5(),
-            ),
+            <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(str_.internal_op_deref_const_6bcd5()),
         );
         rt::check!(StringEq(c"get xy".as_ptr(), get_str), V8_Fatal, c"StringEq(\"get xy\", get_str)");
     }
@@ -451,55 +362,29 @@ pub static StringsStorageWithIsolate_GetConsName_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_StringsStorageWithIsolate_GetConsName_Test_test_info_() {
     *StringsStorageWithIsolate_GetConsName_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8337);
-        string::ctor_0(t_1.p(), c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"GetConsName".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    57,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(),
-                57,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(),
-                57,
-            ),
-            unique_ptr_8337::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsStorageWithIsolate_GetConsName_Test>>(
-                    TestFactoryImpl::<StringsStorageWithIsolate_GetConsName_Test>::internal_new_e7dac(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"GetConsName".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 57);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 57), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 57), unique_ptr_8337::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsStorageWithIsolate_GetConsName_Test>>(TestFactoryImpl::<StringsStorageWithIsolate_GetConsName_Test>::internal_new_e7dac());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl StringsStorageWithIsolate_GetConsName_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -507,7 +392,7 @@ impl StringsStorageWithIsolate_GetConsName_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsStorageWithIsolate_GetNameFromInt_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -542,8 +427,8 @@ pub static StringsStorageWithIsolate_GetNameFromInt_Test_VTABLE: rt::Const<(
 impl StringsStorageWithIsolate_GetNameFromInt_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const StringsStorageWithIsolate_GetNameFromInt_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -572,55 +457,29 @@ pub static StringsStorageWithIsolate_GetNameFromInt_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_StringsStorageWithIsolate_GetNameFromInt_Test_test_info_() {
     *StringsStorageWithIsolate_GetNameFromInt_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a11e);
-        string::ctor_0(t_1.p(), c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"GetNameFromInt".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    70,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(),
-                70,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(),
-                70,
-            ),
-            unique_ptr_a11e::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsStorageWithIsolate_GetNameFromInt_Test>>(
-                    TestFactoryImpl::<StringsStorageWithIsolate_GetNameFromInt_Test>::internal_new_de1f2(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"GetNameFromInt".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 70);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 70), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 70), unique_ptr_a11e::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsStorageWithIsolate_GetNameFromInt_Test>>(TestFactoryImpl::<StringsStorageWithIsolate_GetNameFromInt_Test>::internal_new_de1f2());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl StringsStorageWithIsolate_GetNameFromInt_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -628,7 +487,7 @@ impl StringsStorageWithIsolate_GetNameFromInt_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsStorageWithIsolate_Format_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -663,8 +522,8 @@ pub static StringsStorageWithIsolate_Format_Test_VTABLE: rt::Const<(
 impl StringsStorageWithIsolate_Format_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const StringsStorageWithIsolate_Format_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -694,57 +553,29 @@ pub static StringsStorageWithIsolate_Format_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_StringsStorageWithIsolate_Format_Test_test_info_() {
     *StringsStorageWithIsolate_Format_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6572);
-        string::ctor_0(t_1.p(), c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"Format".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    86,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(),
-                86,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(),
-                86,
-            ),
-            unique_ptr_6572::release({
-                *t_4.p() =
-                    make_unique_T_712::<TestFactoryImpl<StringsStorageWithIsolate_Format_Test>>(TestFactoryImpl::<
-                        StringsStorageWithIsolate_Format_Test,
-                    >::internal_new_6301a(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"Format".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 86);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 86), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 86), unique_ptr_6572::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsStorageWithIsolate_Format_Test>>(TestFactoryImpl::<StringsStorageWithIsolate_Format_Test>::internal_new_6301a());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl StringsStorageWithIsolate_Format_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -752,7 +583,7 @@ impl StringsStorageWithIsolate_Format_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsStorageWithIsolate_FormatAndGetShareStorage_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -789,8 +620,8 @@ pub static StringsStorageWithIsolate_FormatAndGetShareStorage_Test_VTABLE: rt::C
 impl StringsStorageWithIsolate_FormatAndGetShareStorage_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const StringsStorageWithIsolate_FormatAndGetShareStorage_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -802,25 +633,18 @@ impl StringsStorageWithIsolate_FormatAndGetShareStorage_Test {
         let _storage = rt::guard(storage);
         let str_ = DirectHandle::<String_>::internal_new_T_674_f08ef(
             FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                Isolate::factory(
-                    WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                        WithDefaultPlatformMixin<Test>,
-                        0,
-                    >(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        >,
-                    ),
-                ) as *mut FactoryBase<Factory>,
+                Isolate::factory(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(this as *const WithInternalIsolateMixin<TestWithIsolate>))
+                    as *mut FactoryBase<Factory>,
                 c"xy".as_ptr(),
                 allocation_type::kYoung,
             ),
         );
         let stored_str = StringsStorage::GetName_Tagged_Name(
             storage,
-            internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
-                str_.internal_op_deref_const_6bcd5(),
-            ),
+            <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(str_.internal_op_deref_const_6bcd5()),
         );
         let formatted_str = StringsStorage::GetFormatted(storage, c"%s".as_ptr(), rt::va!(c"xy".as_ptr()));
         let _cmp = base_CmpEQImpl_T_T_424_c67f9::<i8>(stored_str, formatted_str);
@@ -833,53 +657,29 @@ pub static StringsStorageWithIsolate_FormatAndGetShareStorage_Test_test_info_: r
 
 pub unsafe fn start_StringsStorageWithIsolate_FormatAndGetShareStorage_Test_test_info_() {
     *StringsStorageWithIsolate_FormatAndGetShareStorage_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_dd64_7dd64);
-        string::ctor_0(t_1.p(), c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"FormatAndGetShareStorage".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    104,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(),
-                104,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(),
-                104,
-            ),
-            __Cr_unique_ptr_dd64_7dd64::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsStorageWithIsolate_FormatAndGetShareStorage_Test>>(TestFactoryImpl::<StringsStorageWithIsolate_FormatAndGetShareStorage_Test>::internal_new_368711b66ab64f20());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"FormatAndGetShareStorage".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 104);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 104), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 104), __Cr_unique_ptr_dd64_7dd64::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsStorageWithIsolate_FormatAndGetShareStorage_Test>>(TestFactoryImpl::<StringsStorageWithIsolate_FormatAndGetShareStorage_Test>::internal_new_368711b66ab64f20());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl StringsStorageWithIsolate_FormatAndGetShareStorage_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -887,7 +687,7 @@ impl StringsStorageWithIsolate_FormatAndGetShareStorage_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsStorageWithIsolate_Refcounting_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -922,8 +722,8 @@ pub static StringsStorageWithIsolate_Refcounting_Test_VTABLE: rt::Const<(
 impl StringsStorageWithIsolate_Refcounting_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const StringsStorageWithIsolate_Refcounting_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -988,55 +788,29 @@ pub static StringsStorageWithIsolate_Refcounting_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_StringsStorageWithIsolate_Refcounting_Test_test_info_() {
     *StringsStorageWithIsolate_Refcounting_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_eb33);
-        string::ctor_0(t_1.p(), c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"Refcounting".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    115,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(),
-                115,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(),
-                115,
-            ),
-            unique_ptr_eb33::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsStorageWithIsolate_Refcounting_Test>>(
-                    TestFactoryImpl::<StringsStorageWithIsolate_Refcounting_Test>::internal_new_71016(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"Refcounting".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 115);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 115), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 115), unique_ptr_eb33::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsStorageWithIsolate_Refcounting_Test>>(TestFactoryImpl::<StringsStorageWithIsolate_Refcounting_Test>::internal_new_71016());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl StringsStorageWithIsolate_Refcounting_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -1044,7 +818,7 @@ impl StringsStorageWithIsolate_Refcounting_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsStorageWithIsolate_InvalidRelease_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1079,8 +853,8 @@ pub static StringsStorageWithIsolate_InvalidRelease_Test_VTABLE: rt::Const<(
 impl StringsStorageWithIsolate_InvalidRelease_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const StringsStorageWithIsolate_InvalidRelease_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -1100,55 +874,29 @@ pub static StringsStorageWithIsolate_InvalidRelease_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_StringsStorageWithIsolate_InvalidRelease_Test_test_info_() {
     *StringsStorageWithIsolate_InvalidRelease_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7674);
-        string::ctor_0(t_1.p(), c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"InvalidRelease".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    162,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(),
-                162,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(),
-                162,
-            ),
-            unique_ptr_7674::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsStorageWithIsolate_InvalidRelease_Test>>(
-                    TestFactoryImpl::<StringsStorageWithIsolate_InvalidRelease_Test>::internal_new_a5e68(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"InvalidRelease".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 162);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 162), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 162), unique_ptr_7674::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsStorageWithIsolate_InvalidRelease_Test>>(TestFactoryImpl::<StringsStorageWithIsolate_InvalidRelease_Test>::internal_new_a5e68());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl StringsStorageWithIsolate_InvalidRelease_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -1156,7 +904,7 @@ impl StringsStorageWithIsolate_InvalidRelease_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsStorageWithIsolate_CopyAndConsShareStorage_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1193,8 +941,8 @@ pub static StringsStorageWithIsolate_CopyAndConsShareStorage_Test_VTABLE: rt::Co
 impl StringsStorageWithIsolate_CopyAndConsShareStorage_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const StringsStorageWithIsolate_CopyAndConsShareStorage_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -1206,16 +954,11 @@ impl StringsStorageWithIsolate_CopyAndConsShareStorage_Test {
         let _storage = rt::guard(storage);
         let str_ = DirectHandle::<String_>::internal_new_T_674_f08ef(
             FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                Isolate::factory(
-                    WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                        WithDefaultPlatformMixin<Test>,
-                        0,
-                    >(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        >,
-                    ),
-                ) as *mut FactoryBase<Factory>,
+                Isolate::factory(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(this as *const WithInternalIsolateMixin<TestWithIsolate>))
+                    as *mut FactoryBase<Factory>,
                 c"foo".as_ptr(),
                 allocation_type::kYoung,
             ),
@@ -1224,9 +967,7 @@ impl StringsStorageWithIsolate_CopyAndConsShareStorage_Test {
         let cons_str = StringsStorage::GetConsName(
             storage,
             c"get ".as_ptr(),
-            internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
-                str_.internal_op_deref_const_6bcd5(),
-            ),
+            <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(str_.internal_op_deref_const_6bcd5()),
         );
         let _cmp = CmpEQImpl_usize_i32(StringsStorage::GetStringCountForTesting(storage), 1);
         rt::check!(_cmp, V8_Fatal, c"storage.GetStringCountForTesting() == 1");
@@ -1240,55 +981,29 @@ pub static StringsStorageWithIsolate_CopyAndConsShareStorage_Test_test_info_: rt
 
 pub unsafe fn start_StringsStorageWithIsolate_CopyAndConsShareStorage_Test_test_info_() {
     *StringsStorageWithIsolate_CopyAndConsShareStorage_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c8a5);
-        string::ctor_0(t_1.p(), c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"CopyAndConsShareStorage".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    170,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(),
-                170,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(),
-                170,
-            ),
-            unique_ptr_c8a5::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsStorageWithIsolate_CopyAndConsShareStorage_Test>>(
-                    TestFactoryImpl::<StringsStorageWithIsolate_CopyAndConsShareStorage_Test>::internal_new_80a51(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"CopyAndConsShareStorage".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 170);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 170), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 170), unique_ptr_c8a5::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsStorageWithIsolate_CopyAndConsShareStorage_Test>>(TestFactoryImpl::<StringsStorageWithIsolate_CopyAndConsShareStorage_Test>::internal_new_80a51());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl StringsStorageWithIsolate_CopyAndConsShareStorage_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -1296,7 +1011,7 @@ impl StringsStorageWithIsolate_CopyAndConsShareStorage_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsStorageWithIsolate_Truncation_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1331,8 +1046,8 @@ pub static StringsStorageWithIsolate_Truncation_Test_VTABLE: rt::Const<(
 impl StringsStorageWithIsolate_Truncation_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const StringsStorageWithIsolate_Truncation_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -1343,23 +1058,20 @@ impl StringsStorageWithIsolate_Truncation_Test {
             rt::local!(storage, StringsStorage);
             StringsStorage::ctor(storage, 2);
             let _storage = rt::guard(storage);
-            let str_ =
-                DirectHandle::<String_>::internal_new_T_674_f08ef(
-                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                        Isolate::factory(WithInternalIsolateMixin::<
-                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                            this as *const WithInternalIsolateMixin<
-                                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            >,
-                        )) as *mut FactoryBase<Factory>,
-                        c"foobar".as_ptr(),
-                        allocation_type::kYoung,
-                    ),
-                );
+            let str_ = DirectHandle::<String_>::internal_new_T_674_f08ef(
+                FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                    Isolate::factory(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
+                        WithDefaultPlatformMixin<Test>,
+                        0,
+                    >(this as *const WithInternalIsolateMixin<TestWithIsolate>))
+                        as *mut FactoryBase<Factory>,
+                    c"foobar".as_ptr(),
+                    allocation_type::kYoung,
+                ),
+            );
             let stored_str = StringsStorage::GetName_Tagged_Name(
                 storage,
-                internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
+                <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(
                     str_.internal_op_deref_const_6bcd5(),
                 ),
             );
@@ -1369,23 +1081,20 @@ impl StringsStorageWithIsolate_Truncation_Test {
             rt::local!(storage, StringsStorage);
             StringsStorage::ctor(storage, 0);
             let _storage_2 = rt::guard(storage);
-            let str_ =
-                DirectHandle::<String_>::internal_new_T_674_f08ef(
-                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                        Isolate::factory(WithInternalIsolateMixin::<
-                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                            this as *const WithInternalIsolateMixin<
-                                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            >,
-                        )) as *mut FactoryBase<Factory>,
-                        c"foobar".as_ptr(),
-                        allocation_type::kYoung,
-                    ),
-                );
+            let str_ = DirectHandle::<String_>::internal_new_T_674_f08ef(
+                FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                    Isolate::factory(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
+                        WithDefaultPlatformMixin<Test>,
+                        0,
+                    >(this as *const WithInternalIsolateMixin<TestWithIsolate>))
+                        as *mut FactoryBase<Factory>,
+                    c"foobar".as_ptr(),
+                    allocation_type::kYoung,
+                ),
+            );
             let stored_str = StringsStorage::GetName_Tagged_Name(
                 storage,
-                internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
+                <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(
                     str_.internal_op_deref_const_6bcd5(),
                 ),
             );
@@ -1397,57 +1106,30 @@ impl StringsStorageWithIsolate_Truncation_Test {
 pub static StringsStorageWithIsolate_Truncation_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_StringsStorageWithIsolate_Truncation_Test_test_info_() {
-    *StringsStorageWithIsolate_Truncation_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, __Cr_unique_ptr_025a_6025a);
-            string::ctor_0(t_1.p(), c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"Truncation".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            string::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        183,
-                    );
-                    t_2.live()
-                },
-                internal_GetTypeId_TestWithIsolate_417_06a64(),
-                SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(),
-                    183,
-                ),
-                SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(),
-                    183,
-                ),
-                __Cr_unique_ptr_025a_6025a::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsStorageWithIsolate_Truncation_Test>>(
-                        TestFactoryImpl::<StringsStorageWithIsolate_Truncation_Test>::internal_new_820cd(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+    *StringsStorageWithIsolate_Truncation_Test_test_info_.start() = {
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, __Cr_unique_ptr_025a_6025a);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"Truncation".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 183);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 183), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 183), __Cr_unique_ptr_025a_6025a::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsStorageWithIsolate_Truncation_Test>>(TestFactoryImpl::<StringsStorageWithIsolate_Truncation_Test>::internal_new_820cd());
+            t_4.live()
+        }) as *mut TestFactoryBase)
+    };
 }
 
 impl StringsStorageWithIsolate_Truncation_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -1455,7 +1137,7 @@ impl StringsStorageWithIsolate_Truncation_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsStorageWithIsolate_Untruncated_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1490,8 +1172,8 @@ pub static StringsStorageWithIsolate_Untruncated_Test_VTABLE: rt::Const<(
 impl StringsStorageWithIsolate_Untruncated_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const StringsStorageWithIsolate_Untruncated_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -1503,16 +1185,11 @@ impl StringsStorageWithIsolate_Untruncated_Test {
         let _storage = rt::guard(storage);
         let str_ = DirectHandle::<String_>::internal_new_T_674_f08ef(
             FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                Isolate::factory(
-                    WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                        WithDefaultPlatformMixin<Test>,
-                        0,
-                    >(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        >,
-                    ),
-                ) as *mut FactoryBase<Factory>,
+                Isolate::factory(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(this as *const WithInternalIsolateMixin<TestWithIsolate>))
+                    as *mut FactoryBase<Factory>,
                 c"foobar".as_ptr(),
                 allocation_type::kYoung,
             ),
@@ -1526,55 +1203,29 @@ pub static StringsStorageWithIsolate_Untruncated_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_StringsStorageWithIsolate_Untruncated_Test_test_info_() {
     *StringsStorageWithIsolate_Untruncated_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6c65_c6c65);
-        string::ctor_0(t_1.p(), c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"Untruncated".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    201,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(),
-                201,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(),
-                201,
-            ),
-            __Cr_unique_ptr_6c65_c6c65::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsStorageWithIsolate_Untruncated_Test>>(
-                    TestFactoryImpl::<StringsStorageWithIsolate_Untruncated_Test>::internal_new_1ffe3(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"Untruncated".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 201);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 201), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 201), __Cr_unique_ptr_6c65_c6c65::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsStorageWithIsolate_Untruncated_Test>>(TestFactoryImpl::<StringsStorageWithIsolate_Untruncated_Test>::internal_new_1ffe3());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl StringsStorageWithIsolate_Untruncated_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }

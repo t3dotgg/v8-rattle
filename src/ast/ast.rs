@@ -58,7 +58,7 @@ use crate::src::objects::elements_kind::{
     ElementsKind, FIRST_FAST_ELEMENTS_KIND, GetHoleyElementsKind, IsDoubleElementsKind, IsSmiOrObjectElementsKind,
     PACKED_DOUBLE_ELEMENTS, PACKED_ELEMENTS, PACKED_SMI_ELEMENTS,
 };
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, kDefaultMode};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::fixed_primitive_array::FixedDoubleArray;
 use crate::src::objects::function_kind::{FunctionKind, IsAccessorFunction, IsConciseMethod};
@@ -74,7 +74,7 @@ use crate::src::objects::oddball_predicates::{IsTheHole, IsUninitializedHole};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, String_};
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, Tagged_Smi, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, Tagged_Smi, internal_Tagged_c3d49};
 use crate::src::objects::template_objects::TemplateObjectDescription;
 use crate::src::objects::union::{Union_Smi_d88a, internal_Union_e13b5};
 use crate::src::parsing::preparse_data::ProducedPreparseData;
@@ -1186,12 +1186,12 @@ impl ArrayLiteralBoilerplateBuilder {
                     if IsUninitializedHole(boilerplate_value) {
                         Tagged_Object::op_assign(&raw mut boilerplate_value, Smi::zero().base);
                     }
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                         internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, FixedArray>(
                             elements.internal_op_deref_const_6bcd5(),
                             SourceLocation::CurrentIfDebug(),
                         )
-                        .op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                        .op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         array_index as u32,
                         boilerplate_value,
                         kDefaultMode,
@@ -1210,7 +1210,7 @@ impl ArrayLiteralBoilerplateBuilder {
             HeapObject::set_map_safe_transition::<Isolate>(
                 elements.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut HeapObject,
                 isolate,
-                internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+                <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
                     ReadOnlyRoots::new_Isolate_ptr(isolate).fixed_cow_array_map(),
                 ),
                 kReleaseStore,
@@ -1307,12 +1307,12 @@ impl ArrayLiteralBoilerplateBuilder {
                     if IsUninitializedHole(boilerplate_value) {
                         Tagged_Object::op_assign(&raw mut boilerplate_value, Smi::zero().base);
                     }
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                         internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, FixedArray>(
                             elements.internal_op_deref_const_6bcd5(),
                             SourceLocation::CurrentIfDebug(),
                         )
-                        .op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                        .op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         array_index as u32,
                         boilerplate_value,
                         kDefaultMode,
@@ -1331,7 +1331,7 @@ impl ArrayLiteralBoilerplateBuilder {
             HeapObject::set_map_safe_transition::<LocalIsolate>(
                 elements.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut HeapObject,
                 isolate,
-                internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+                <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
                     ReadOnlyRoots::new_LocalIsolate_ptr(isolate).fixed_cow_array_map(),
                 ),
                 kReleaseStore,
@@ -1465,8 +1465,8 @@ impl GetTemplateObject {
                 // already.
                 raw_and_cooked_match = false;
             }
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                raw_strings.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                raw_strings.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     AstRawString::string(*ZoneList::<*const AstRawString>::at(Self::raw_strings(this), i as i32))
@@ -1494,8 +1494,8 @@ impl GetTemplateObject {
             let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
             for i in 0..cooked_strings_len {
                 if !(*ZoneList::<*const AstRawString>::at(Self::cooked_strings(this), i as i32)).is_null() {
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                        cooked_strings.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                        cooked_strings.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         i,
                         Tagged_Object::new_TaggedImpl_1_usize(
                             AstRawString::string(*ZoneList::<*const AstRawString>::at(
@@ -1509,8 +1509,8 @@ impl GetTemplateObject {
                         kDefaultMode,
                     );
                 } else {
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                        cooked_strings.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                        cooked_strings.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         i,
                         Tagged_Object::new_TaggedImpl_1_usize(roots.undefined_value().base.base.base),
                         SKIP_WRITE_BARRIER,
@@ -1547,8 +1547,8 @@ impl GetTemplateObject {
                 // already.
                 raw_and_cooked_match = false;
             }
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                raw_strings.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                raw_strings.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     AstRawString::string(*ZoneList::<*const AstRawString>::at(Self::raw_strings(this), i as i32))
@@ -1576,8 +1576,8 @@ impl GetTemplateObject {
             let roots = ReadOnlyRoots::new_LocalIsolate_ptr(isolate);
             for i in 0..cooked_strings_len {
                 if !(*ZoneList::<*const AstRawString>::at(Self::cooked_strings(this), i as i32)).is_null() {
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                        cooked_strings.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                        cooked_strings.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         i,
                         Tagged_Object::new_TaggedImpl_1_usize(
                             AstRawString::string(*ZoneList::<*const AstRawString>::at(
@@ -1591,8 +1591,8 @@ impl GetTemplateObject {
                         kDefaultMode,
                     );
                 } else {
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                        cooked_strings.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                        cooked_strings.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         i,
                         Tagged_Object::new_TaggedImpl_1_usize(roots.undefined_value().base.base.base),
                         SKIP_WRITE_BARRIER,
@@ -1833,13 +1833,11 @@ impl CaseClause {
         this: *mut Self,
         zone: *mut Zone,
         label: *mut Expression,
-        statements: *const ScopedList<*mut Statement, *mut rt::c_void>,
+        statements: *const ScopedList<*mut Statement>,
     ) {
         (*this).label_ = label;
-        (*this).statements_ = ZoneList::<*mut Statement>::new(
-            ScopedList::<*mut Statement, *mut rt::c_void>::ToConstVector(statements),
-            zone,
-        );
+        (*this).statements_ =
+            ZoneList::<*mut Statement>::new(<ScopedList<*mut Statement>>::ToConstVector(statements), zone);
     }
 }
 
@@ -2258,6 +2256,7 @@ impl Expression {
 
     #[inline]
     pub unsafe fn IsPattern(this: *mut Self) -> bool {
+        const { assert!(AstNode::kObjectLiteral as i32 + 1 == AstNode::kArrayLiteral as i32) };
         base_IsInRange_T_T_T_20_971a3((*this).base.node_type(), AstNode::kObjectLiteral, AstNode::kArrayLiteral)
     }
 
@@ -2363,15 +2362,12 @@ impl Block {
     #[inline]
     pub unsafe fn InitializeStatements(
         this: *mut Self,
-        statements: *const ScopedList<*mut Statement, *mut rt::c_void>,
+        statements: *const ScopedList<*mut Statement>,
         zone: *mut Zone,
     ) {
         ZoneList::<*mut Statement>::op_assign(
             &raw mut (*this).statements_,
-            &mut ZoneList::<*mut Statement>::new(
-                ScopedList::<*mut Statement, *mut rt::c_void>::ToConstVector(statements),
-                zone,
-            ),
+            &mut ZoneList::<*mut Statement>::new(<ScopedList<*mut Statement>>::ToConstVector(statements), zone),
         );
     }
 
@@ -2796,6 +2792,7 @@ pub struct ReturnStatement {
     pub expression_: *mut Expression,
     pub end_position_: i32,
 }
+const _: () = assert!(ReturnStatement::kFunctionLiteralReturnPosition == kNoSourcePosition - 1);
 
 pub type ReturnStatement_Type = u32;
 impl ReturnStatement {
@@ -3741,6 +3738,7 @@ pub struct ObjectLiteral {
     pub home_object_: *mut Variable,
     pub builder_: ObjectLiteralBoilerplateBuilder,
 }
+const _: () = assert!((AggregateLiteral::kNeedsInitialAllocationSite as i32) < ObjectLiteral::kFastElements as i32);
 
 pub type ObjectLiteral_Flags = u32;
 impl ObjectLiteral {
@@ -3767,7 +3765,7 @@ impl ObjectLiteral {
     pub unsafe fn ctor(
         this: *mut Self,
         zone: *mut Zone,
-        properties: *const ScopedList<*mut ObjectLiteralProperty, *mut rt::c_void>,
+        properties: *const ScopedList<*mut ObjectLiteralProperty>,
         boilerplate_properties: u32,
         pos: i32,
         has_rest_property: bool,
@@ -3775,7 +3773,7 @@ impl ObjectLiteral {
     ) {
         *(this as *mut AggregateLiteral) = AggregateLiteral::new(pos, AstNode::kObjectLiteral);
         (*this).properties_ = ZoneList::<*mut ObjectLiteralProperty>::new(
-            ScopedList::<*mut ObjectLiteralProperty, *mut rt::c_void>::ToConstVector(properties),
+            <ScopedList<*mut ObjectLiteralProperty>>::ToConstVector(properties),
             zone,
         );
         (*this).home_object_ = home_object;
@@ -3871,15 +3869,12 @@ impl ArrayLiteral {
     pub unsafe fn ctor(
         this: *mut Self,
         zone: *mut Zone,
-        values: *const ScopedList<*mut Expression, *mut rt::c_void>,
+        values: *const ScopedList<*mut Expression>,
         first_spread_index: i32,
         pos: i32,
     ) {
         *(this as *mut AggregateLiteral) = AggregateLiteral::new(pos, AstNode::kArrayLiteral);
-        (*this).values_ = ZoneList::<*mut Expression>::new(
-            ScopedList::<*mut Expression, *mut rt::c_void>::ToConstVector(values),
-            zone,
-        );
+        (*this).values_ = ZoneList::<*mut Expression>::new(<ScopedList<*mut Expression>>::ToConstVector(values), zone);
         (*this).builder_ = ArrayLiteralBoilerplateBuilder::new(&raw const (*this).values_, first_spread_index);
     }
 }
@@ -4268,16 +4263,14 @@ impl CallBase {
         zone: *mut Zone,
         type_: AstNode_NodeType,
         expression: *mut Expression,
-        arguments: *const ScopedList<*mut Expression, *mut rt::c_void>,
+        arguments: *const ScopedList<*mut Expression>,
         pos: i32,
         has_spread: bool,
     ) {
         *(this as *mut Expression) = Expression::new(pos, type_);
         (*this).expression_ = expression;
-        (*this).arguments_ = ZoneList::<*mut Expression>::new(
-            ScopedList::<*mut Expression, *mut rt::c_void>::ToConstVector(arguments),
-            zone,
-        );
+        (*this).arguments_ =
+            ZoneList::<*mut Expression>::new(<ScopedList<*mut Expression>>::ToConstVector(arguments), zone);
         if has_spread {
             Self::ComputeSpreadPosition(this);
         } else {
@@ -4362,7 +4355,7 @@ impl Call {
         this: *mut Self,
         zone: *mut Zone,
         expression: *mut Expression,
-        arguments: *const ScopedList<*mut Expression, *mut rt::c_void>,
+        arguments: *const ScopedList<*mut Expression>,
         pos: i32,
         has_spread: bool,
         eval_scope_info_index: i32,
@@ -4381,7 +4374,7 @@ impl Call {
         this: *mut Self,
         zone: *mut Zone,
         expression: *mut Expression,
-        arguments: *const ScopedList<*mut Expression, *mut rt::c_void>,
+        arguments: *const ScopedList<*mut Expression>,
         pos: i32,
         tag: Call_TaggedTemplateTag,
     ) {
@@ -4406,7 +4399,7 @@ impl CallNew {
         this: *mut Self,
         zone: *mut Zone,
         expression: *mut Expression,
-        arguments: *const ScopedList<*mut Expression, *mut rt::c_void>,
+        arguments: *const ScopedList<*mut Expression>,
         pos: i32,
         has_spread: bool,
     ) {
@@ -4457,16 +4450,13 @@ impl CallRuntime {
     pub unsafe fn new(
         zone: *mut Zone,
         function: *const Runtime_Function,
-        arguments: *const ScopedList<*mut Expression, *mut rt::c_void>,
+        arguments: *const ScopedList<*mut Expression>,
         pos: i32,
     ) -> Self {
         Self {
             base: Expression::new(pos, AstNode::kCallRuntime),
             function_: function,
-            arguments_: ZoneList::<*mut Expression>::new(
-                ScopedList::<*mut Expression, *mut rt::c_void>::ToConstVector(arguments),
-                zone,
-            ),
+            arguments_: ZoneList::<*mut Expression>::new(<ScopedList<*mut Expression>>::ToConstVector(arguments), zone),
         }
     }
 }
@@ -5246,7 +5236,7 @@ impl FunctionLiteral {
         name: *const AstConsString,
         ast_value_factory: *mut AstValueFactory,
         scope: *mut DeclarationScope,
-        body: *const ScopedList<*mut Statement, *mut rt::c_void>,
+        body: *const ScopedList<*mut Statement>,
         expected_property_count: i32,
         parameter_count: i32,
         function_length: i32,
@@ -5267,8 +5257,7 @@ impl FunctionLiteral {
         (*this).function_literal_id_ = function_literal_id;
         (*this).raw_name_ = name;
         (*this).scope_ = scope;
-        (*this).body_ =
-            ZoneList::<*mut Statement>::new(ScopedList::<*mut Statement, *mut rt::c_void>::ToConstVector(body), zone);
+        (*this).body_ = ZoneList::<*mut Statement>::new(<ScopedList<*mut Statement>>::ToConstVector(body), zone);
         (*this).raw_inferred_name_ = AstValueFactory::empty_cons_string(ast_value_factory);
         (*this).shared_function_info_ = Handle::<SharedFunctionInfo>::new();
         (*this).produced_preparse_data_ = produced_preparse_data;
@@ -5898,7 +5887,7 @@ impl AstNodeFactory {
     pub unsafe fn NewBlock_bool_ScopedList_Statement_ptr_void_ptr_ref(
         this: *mut Self,
         ignore_completion_value: bool,
-        statements: *const ScopedList<*mut Statement, *mut rt::c_void>,
+        statements: *const ScopedList<*mut Statement>,
     ) -> *mut Block {
         let result = Self::NewBlock_bool_bool(this, ignore_completion_value, false);
         Block::InitializeStatements(result, statements, (*this).zone_);
@@ -5908,7 +5897,7 @@ impl AstNodeFactory {
     #[inline]
     pub unsafe fn NewParameterInitializationBlock(
         this: *mut Self,
-        statements: *const ScopedList<*mut Statement, *mut rt::c_void>,
+        statements: *const ScopedList<*mut Statement>,
     ) -> *mut Block {
         let result = Zone::internal_New_T_102_41a51::<Block>(
             (*this).zone_,
@@ -6117,7 +6106,7 @@ impl AstNodeFactory {
     pub unsafe fn NewCaseClause(
         this: *mut Self,
         label: *mut Expression,
-        statements: *const ScopedList<*mut Statement, *mut rt::c_void>,
+        statements: *const ScopedList<*mut Statement>,
     ) -> *mut CaseClause {
         Zone::New_CaseClause((*this).zone_, (*this).zone_, label, statements)
     }
@@ -6168,7 +6157,7 @@ impl AstNodeFactory {
     #[inline]
     pub unsafe fn NewObjectLiteral(
         this: *mut Self,
-        properties: *const ScopedList<*mut ObjectLiteralProperty, *mut rt::c_void>,
+        properties: *const ScopedList<*mut ObjectLiteralProperty>,
         boilerplate_properties: u32,
         pos: i32,
         has_rest_property: bool,
@@ -6225,7 +6214,7 @@ impl AstNodeFactory {
     #[inline]
     pub unsafe fn NewArrayLiteral(
         this: *mut Self,
-        values: *const ScopedList<*mut Expression, *mut rt::c_void>,
+        values: *const ScopedList<*mut Expression>,
         first_spread_index: i32,
         pos: i32,
     ) -> *mut ArrayLiteral {
@@ -6281,7 +6270,7 @@ impl AstNodeFactory {
     pub unsafe fn NewCall(
         this: *mut Self,
         expression: *mut Expression,
-        arguments: *const ScopedList<*mut Expression, *mut rt::c_void>,
+        arguments: *const ScopedList<*mut Expression>,
         pos: i32,
         has_spread: bool,
         eval_scope_info_index: i32,
@@ -6315,7 +6304,7 @@ impl AstNodeFactory {
     pub unsafe fn NewTaggedTemplate(
         this: *mut Self,
         expression: *mut Expression,
-        arguments: *const ScopedList<*mut Expression, *mut rt::c_void>,
+        arguments: *const ScopedList<*mut Expression>,
         pos: i32,
     ) -> *mut Call {
         Zone::New_Call((*this).zone_, (*this).zone_, expression, arguments, pos, call_tagged_template_tag::kTrue)
@@ -6325,7 +6314,7 @@ impl AstNodeFactory {
     pub unsafe fn NewCallNew(
         this: *mut Self,
         expression: *mut Expression,
-        arguments: *const ScopedList<*mut Expression, *mut rt::c_void>,
+        arguments: *const ScopedList<*mut Expression>,
         pos: i32,
         has_spread: bool,
     ) -> *mut CallNew {
@@ -6336,7 +6325,7 @@ impl AstNodeFactory {
     pub unsafe fn NewCallRuntime(
         this: *mut Self,
         id: Runtime_FunctionId,
-        arguments: *const ScopedList<*mut Expression, *mut rt::c_void>,
+        arguments: *const ScopedList<*mut Expression>,
         pos: i32,
     ) -> *mut CallRuntime {
         let a_1 = Runtime::FunctionForId(id);
@@ -6350,7 +6339,7 @@ impl AstNodeFactory {
     pub unsafe fn NewCallRuntime_Function_ptr(
         this: *mut Self,
         function: *const Runtime_Function,
-        arguments: *const ScopedList<*mut Expression, *mut rt::c_void>,
+        arguments: *const ScopedList<*mut Expression>,
         pos: i32,
     ) -> *mut CallRuntime {
         Zone::internal_New_T_102_41a51::<CallRuntime>(
@@ -6501,7 +6490,7 @@ impl AstNodeFactory {
         this: *mut Self,
         name: *const AstRawString,
         scope: *mut DeclarationScope,
-        body: *const ScopedList<*mut Statement, *mut rt::c_void>,
+        body: *const ScopedList<*mut Statement>,
         expected_property_count: i32,
         parameter_count: i32,
         function_length: i32,
@@ -6545,7 +6534,7 @@ impl AstNodeFactory {
     pub unsafe fn NewScriptOrEvalFunctionLiteral(
         this: *mut Self,
         scope: *mut DeclarationScope,
-        body: *const ScopedList<*mut Statement, *mut rt::c_void>,
+        body: *const ScopedList<*mut Statement>,
         expected_property_count: i32,
         parameter_count: i32,
     ) -> *mut FunctionLiteral {

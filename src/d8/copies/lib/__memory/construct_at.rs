@@ -20,28 +20,34 @@ use crate::include::v8_promise::Promise;
 use crate::include::v8_script::Module;
 use crate::include::v8_value::Value;
 use crate::include::v8_value_serializer::SharedValueConveyor;
-use crate::lib::__hash_table::{__hash_node, __hash_node_459f, __hash_node_53bb, __hash_node_590e};
-use crate::lib::__memory::allocator::{allocator, allocator_1706, allocator_6ad8, allocator_c5a5, allocator_dd20};
+use crate::lib::__hash_table::__hash_node;
+use crate::lib::__memory::allocator::{
+    allocator, allocator_0548, allocator_0e5e, allocator_1706, allocator_8adb, allocator_c5a5, allocator_dcd4,
+    allocator_dd20,
+};
 use crate::lib::__memory::construct_at::__Cr_construct_at_T_T_35_d9053;
 use crate::lib::__memory::shared_ptr::shared_ptr;
-use crate::lib::__memory::unique_ptr::unique_ptr_SerializationData;
+use crate::lib::__memory::unique_ptr::{unique_ptr_CachedData, unique_ptr_SerializationData};
 use crate::lib::__tree::{
-    __Cr___tree_node_c55ed, __tree_node_60e9, __tree_node___value_type_u32_u32_void_ptr, __tree_node_c5ae,
+    __Cr___tree_node_c55ed, __tree_node_6a53, __tree_node___value_type_u32_u32_void_ptr, __tree_node_c5ae,
 };
 use crate::lib::__utility::pair::{
     pair, pair_Global_Context_Global_Function, pair_Global_Function_Global_Context, pair_Global_String__Global_Module,
-    pair_b085, pair_const_Global_Module_string, pair_ef31, pair_f574,
+    pair_b085, pair_const_Global_Module_string, pair_const_string_Counter_ptr, pair_const_string_TimeTicks,
+    pair_const_string_const_string, pair_const_string_f64, pair_const_string_i32, pair_ef31,
 };
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
-use crate::lib::string::string;
-use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_ae173, tuple_Global_Promise_67ea, tuple_pair_string_ScriptType_ref};
+use crate::lib::string::basic_string;
+use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_ae173, tuple_Global_Promise_67ea};
 use crate::opaque::{
-    __hash_value_type_Global_Module_string, __hash_value_type_TaskRunner_ptr_c9b3, __value_type_1711, __value_type_4569,
+    __hash_value_type_Global_Module_string, __hash_value_type_TaskRunner_ptr_c9b3,
+    __hash_value_type_string_Counter_ptr, __hash_value_type_string_f64, __hash_value_type_string_string,
+    __value_type_1711, __value_type_string_TimeTicks,
 };
 use crate::src::base::platform::time::TimeTicks;
 use crate::src::d8::async_hooks_wrapper::AsyncHooksWrap;
 use crate::src::d8::d8::{
-    BundlePart, Counter, ModuleEmbedderData, PAInSandboxAllocator, Realm, TryExecuteBundle_ExecutionItem, Worker,
+    BundlePart, ModuleEmbedderData, PAInSandboxAllocator, Realm, TryExecuteBundle_ExecutionItem, Worker,
 };
 use crate::src::d8::d8_platforms::{DelayedTasksPlatform, DelayedTasksPlatform_DelayedTaskRunner};
 use crate::src::sandbox::sandbox::Sandbox;
@@ -59,39 +65,45 @@ pub unsafe fn construct_at_ExecutionItem_ExecutionItem_ptr(
 
 #[inline]
 pub unsafe fn construct_at_d9a3(
-    __location: *mut __hash_node_590e,
+    __location: *mut __hash_node<__hash_value_type_string_f64, pair_const_string_f64>,
     __hash: usize,
-    __na: allocator<__hash_node_590e>,
+    __na: allocator_dcd4,
     __args: piecewise_construct_t,
-    __args_2: __Cr_tuple_39ed7<*mut string>,
+    __args_2: __Cr_tuple_39ed7<*mut basic_string<i8>>,
     __args_3: __Cr_tuple_ae173,
-) -> *mut __hash_node_590e {
-    __hash_node_590e::ctor_d5fd(__location, __hash, __na, __args, __args_2, __args_3);
+) -> *mut __hash_node<__hash_value_type_string_f64, pair_const_string_f64> {
+    __hash_node::<__hash_value_type_string_f64, pair_const_string_f64>::ctor_d5fd(
+        __location, __hash, __na, __args, __args_2, __args_3,
+    );
     __location
 }
 
 #[inline]
 pub unsafe fn construct_at_ae29(
-    __location: *mut __hash_node_459f,
+    __location: *mut __hash_node<__hash_value_type_string_string, pair_const_string_const_string>,
     __hash: usize,
-    __na: allocator<__hash_node_459f>,
-    __args: *const string,
-    __args_2: *const string,
-) -> *mut __hash_node_459f {
-    __hash_node_459f::ctor_6fdb(__location, __hash, __na, __args, __args_2);
+    __na: allocator_0e5e,
+    __args: *const basic_string<i8>,
+    __args_2: *const basic_string<i8>,
+) -> *mut __hash_node<__hash_value_type_string_string, pair_const_string_const_string> {
+    __hash_node::<__hash_value_type_string_string, pair_const_string_const_string>::ctor_6fdb(
+        __location, __hash, __na, __args, __args_2,
+    );
     __location
 }
 
 #[inline]
 pub unsafe fn construct_at_0c99(
-    __location: *mut __hash_node_53bb,
+    __location: *mut __hash_node<__hash_value_type_string_Counter_ptr, pair_const_string_Counter_ptr>,
     __hash: usize,
-    __na: allocator<__hash_node_53bb>,
+    __na: allocator_8adb,
     __args: piecewise_construct_t,
-    __args_2: __Cr_tuple_39ed7<*mut string>,
+    __args_2: __Cr_tuple_39ed7<*mut basic_string<i8>>,
     __args_3: __Cr_tuple_ae173,
-) -> *mut __hash_node_53bb {
-    __hash_node_53bb::ctor_7307(__location, __hash, __na, __args, __args_2, __args_3);
+) -> *mut __hash_node<__hash_value_type_string_Counter_ptr, pair_const_string_Counter_ptr> {
+    __hash_node::<__hash_value_type_string_Counter_ptr, pair_const_string_Counter_ptr>::ctor_7307(
+        __location, __hash, __na, __args, __args_2, __args_3,
+    );
     __location
 }
 
@@ -125,13 +137,13 @@ pub unsafe fn construct_at_50ae(
 
 #[inline]
 pub unsafe fn construct_at_016f(
-    __location: *mut __Cr___tree_node_c55ed<__value_type_4569, pair_f574>,
-    __na: allocator_6ad8,
+    __location: *mut __tree_node_6a53,
+    __na: allocator<__tree_node_6a53>,
     __args: piecewise_construct_t,
-    __args_2: tuple_pair_string_ScriptType_ref,
+    __args_2: __Cr_tuple_39ed7<*const pair_const_string_i32>,
     __args_3: __Cr_tuple_ae173,
-) -> *mut __Cr___tree_node_c55ed<__value_type_4569, pair_f574> {
-    __Cr___tree_node_c55ed::<__value_type_4569, pair_f574>::ctor_9228(__location, __na, __args, __args_2, __args_3);
+) -> *mut __tree_node_6a53 {
+    __tree_node_6a53::ctor_9228(__location, __na, __args, __args_2, __args_3);
     __location
 }
 
@@ -139,7 +151,7 @@ pub unsafe fn construct_at_016f(
 pub unsafe fn construct_at_31fc(
     __location: *mut __Cr___tree_node_c55ed<__value_type_1711, pair_ef31>,
     __na: allocator_1706,
-    __args: shared_ptr<Worker, *mut Worker>,
+    __args: shared_ptr<Worker>,
     __args_2: *mut pair_Global_Context_Global_Function,
 ) -> *mut __Cr___tree_node_c55ed<__value_type_1711, pair_ef31> {
     __Cr___tree_node_c55ed::<__value_type_1711, pair_ef31>::ctor_25e2(__location, __na, __args, __args_2);
@@ -148,13 +160,15 @@ pub unsafe fn construct_at_31fc(
 
 #[inline]
 pub unsafe fn construct_at_51c5(
-    __location: *mut __tree_node_60e9,
-    __na: allocator<__tree_node_60e9>,
+    __location: *mut __Cr___tree_node_c55ed<__value_type_string_TimeTicks, pair_const_string_TimeTicks>,
+    __na: allocator_0548,
     __args: piecewise_construct_t,
-    __args_2: __Cr_tuple_39ed7<*const string>,
+    __args_2: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_3: __Cr_tuple_39ed7<*mut TimeTicks>,
-) -> *mut __tree_node_60e9 {
-    __tree_node_60e9::ctor_0a12(__location, __na, __args, __args_2, __args_3);
+) -> *mut __Cr___tree_node_c55ed<__value_type_string_TimeTicks, pair_const_string_TimeTicks> {
+    __Cr___tree_node_c55ed::<__value_type_string_TimeTicks, pair_const_string_TimeTicks>::ctor_0a12(
+        __location, __na, __args, __args_2, __args_3,
+    );
     __location
 }
 
@@ -184,19 +198,24 @@ pub unsafe fn construct_at_a950(
 
 #[inline]
 pub unsafe fn construct_at_27be(
-    __location: *mut pair_f574,
+    __location: *mut pair<pair_const_string_i32, unique_ptr_CachedData>,
     __pc: piecewise_construct_t,
-    __first_args: tuple_pair_string_ScriptType_ref,
+    __first_args: __Cr_tuple_39ed7<*const pair_const_string_i32>,
     __second_args: __Cr_tuple_ae173,
-) -> *mut pair_f574 {
-    pair_f574::ctor_pair_string_ScriptType_ref(__location, __pc, __first_args, __second_args);
+) -> *mut pair<pair_const_string_i32, unique_ptr_CachedData> {
+    pair::<pair_const_string_i32, unique_ptr_CachedData>::ctor_pair_string_ScriptType_ref(
+        __location,
+        __pc,
+        __first_args,
+        __second_args,
+    );
     __location
 }
 
 #[inline]
 pub unsafe fn construct_at_4cf4(
     __location: *mut pair_ef31,
-    __u1: shared_ptr<Worker, *mut Worker>,
+    __u1: shared_ptr<Worker>,
     __u2: *mut pair_Global_Context_Global_Function,
 ) -> *mut pair_ef31 {
     pair_ef31::ctor_0727(__location, __u1, __u2);
@@ -205,12 +224,12 @@ pub unsafe fn construct_at_4cf4(
 
 #[inline]
 pub unsafe fn construct_at_13e4(
-    __location: *mut pair<string, f64>,
+    __location: *mut pair_const_string_f64,
     __pc: piecewise_construct_t,
-    __first_args: __Cr_tuple_39ed7<*mut string>,
+    __first_args: __Cr_tuple_39ed7<*mut basic_string<i8>>,
     __second_args: __Cr_tuple_ae173,
-) -> *mut pair<string, f64> {
-    pair::<string, f64>::__Cr_ctor_string_ref_piecewise_construct_t_tuple_string_ref_tuple_21_a41cf(
+) -> *mut pair_const_string_f64 {
+    pair_const_string_f64::__Cr_ctor_string_ref_piecewise_construct_t_tuple_string_ref_tuple_21_a41cf(
         __location,
         __pc,
         __first_args,
@@ -221,12 +240,12 @@ pub unsafe fn construct_at_13e4(
 
 #[inline]
 pub unsafe fn construct_at_a27e(
-    __location: *mut pair<string, *mut Counter>,
+    __location: *mut pair_const_string_Counter_ptr,
     __pc: piecewise_construct_t,
-    __first_args: __Cr_tuple_39ed7<*mut string>,
+    __first_args: __Cr_tuple_39ed7<*mut basic_string<i8>>,
     __second_args: __Cr_tuple_ae173,
-) -> *mut pair<string, *mut Counter> {
-    pair::<string, *mut Counter>::__Cr_ctor_string_ref_piecewise_construct_t_tuple_string_ref_tuple_21_f6717(
+) -> *mut pair_const_string_Counter_ptr {
+    pair_const_string_Counter_ptr::__Cr_ctor_string_ref_piecewise_construct_t_tuple_string_ref_tuple_21_f6717(
         __location,
         __pc,
         __first_args,
@@ -237,12 +256,12 @@ pub unsafe fn construct_at_a27e(
 
 #[inline]
 pub unsafe fn construct_at_05c5(
-    __location: *mut pair<string, TimeTicks>,
+    __location: *mut pair_const_string_TimeTicks,
     __pc: piecewise_construct_t,
-    __first_args: __Cr_tuple_39ed7<*const string>,
+    __first_args: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __second_args: __Cr_tuple_39ed7<*mut TimeTicks>,
-) -> *mut pair<string, TimeTicks> {
-    pair::<string, TimeTicks>::ctor_string_ref_TimeTicks_ref(__location, __pc, __first_args, __second_args);
+) -> *mut pair_const_string_TimeTicks {
+    pair_const_string_TimeTicks::ctor_string_ref_TimeTicks_ref(__location, __pc, __first_args, __second_args);
     __location
 }
 
@@ -257,10 +276,10 @@ pub unsafe fn construct_at_4e1e(
 
 #[inline]
 pub unsafe fn construct_at_4554(
-    __location: *mut pair<string, *mut Counter>,
-    __p: *const pair<string, *mut Counter>,
-) -> *mut pair<string, *mut Counter> {
-    pair::<string, *mut Counter>::ctor_const_string_Counter_ptr_0(__location, __p);
+    __location: *mut pair_const_string_Counter_ptr,
+    __p: *const pair_const_string_Counter_ptr,
+) -> *mut pair_const_string_Counter_ptr {
+    pair_const_string_Counter_ptr::ctor_const_string_Counter_ptr_0(__location, __p);
     __location
 }
 
@@ -330,15 +349,12 @@ pub unsafe fn construct_at_Scope_Scope_ptr(
 #[inline]
 pub unsafe fn construct_at_04e0(
     __location: *mut DelayedTasksPlatform_DelayedTaskRunner,
-    __args: shared_ptr<TaskRunner, *mut TaskRunner>,
+    __args: shared_ptr<TaskRunner>,
     __args_3: *mut *mut DelayedTasksPlatform,
 ) -> *mut DelayedTasksPlatform_DelayedTaskRunner {
     rt::new_at(
         __location,
-        DelayedTasksPlatform_DelayedTaskRunner::new(
-            shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_new_T_d58d3(__args),
-            *__args_3,
-        ),
+        DelayedTasksPlatform_DelayedTaskRunner::new(<shared_ptr<TaskRunner>>::__Cr_new_T_d58d3(__args), *__args_3),
     )
 }
 
@@ -396,36 +412,36 @@ pub unsafe fn __construct_at_ExecutionItem_b022(
 
 #[inline]
 pub unsafe fn __construct_at_008c(
-    __location: *mut __hash_node_590e,
+    __location: *mut __hash_node<__hash_value_type_string_f64, pair_const_string_f64>,
     __args: usize,
-    __args_3: allocator<__hash_node_590e>,
+    __args_3: allocator_dcd4,
     __args_4: piecewise_construct_t,
-    __args_5: __Cr_tuple_39ed7<*mut string>,
+    __args_5: __Cr_tuple_39ed7<*mut basic_string<i8>>,
     __args_6: __Cr_tuple_ae173,
-) -> *mut __hash_node_590e {
+) -> *mut __hash_node<__hash_value_type_string_f64, pair_const_string_f64> {
     construct_at_d9a3(__location, __args, __args_3, __args_4, __args_5, __args_6)
 }
 
 #[inline]
 pub unsafe fn __construct_at_5aa3(
-    __location: *mut __hash_node_459f,
+    __location: *mut __hash_node<__hash_value_type_string_string, pair_const_string_const_string>,
     __args: usize,
-    __args_3: allocator<__hash_node_459f>,
-    __args_4: *const string,
-    __args_5: *const string,
-) -> *mut __hash_node_459f {
+    __args_3: allocator_0e5e,
+    __args_4: *const basic_string<i8>,
+    __args_5: *const basic_string<i8>,
+) -> *mut __hash_node<__hash_value_type_string_string, pair_const_string_const_string> {
     construct_at_ae29(__location, __args, __args_3, __args_4, __args_5)
 }
 
 #[inline]
 pub unsafe fn __construct_at_221d(
-    __location: *mut __hash_node_53bb,
+    __location: *mut __hash_node<__hash_value_type_string_Counter_ptr, pair_const_string_Counter_ptr>,
     __args: usize,
-    __args_3: allocator<__hash_node_53bb>,
+    __args_3: allocator_8adb,
     __args_4: piecewise_construct_t,
-    __args_5: __Cr_tuple_39ed7<*mut string>,
+    __args_5: __Cr_tuple_39ed7<*mut basic_string<i8>>,
     __args_6: __Cr_tuple_ae173,
-) -> *mut __hash_node_53bb {
+) -> *mut __hash_node<__hash_value_type_string_Counter_ptr, pair_const_string_Counter_ptr> {
     construct_at_0c99(__location, __args, __args_3, __args_4, __args_5, __args_6)
 }
 
@@ -453,12 +469,12 @@ pub unsafe fn __construct_at_21fa(
 
 #[inline]
 pub unsafe fn __construct_at_fc9c(
-    __location: *mut __Cr___tree_node_c55ed<__value_type_4569, pair_f574>,
-    __args: allocator_6ad8,
+    __location: *mut __tree_node_6a53,
+    __args: allocator<__tree_node_6a53>,
     __args_3: piecewise_construct_t,
-    __args_4: tuple_pair_string_ScriptType_ref,
+    __args_4: __Cr_tuple_39ed7<*const pair_const_string_i32>,
     __args_5: __Cr_tuple_ae173,
-) -> *mut __Cr___tree_node_c55ed<__value_type_4569, pair_f574> {
+) -> *mut __tree_node_6a53 {
     construct_at_016f(__location, __args, __args_3, __args_4, __args_5)
 }
 
@@ -466,7 +482,7 @@ pub unsafe fn __construct_at_fc9c(
 pub unsafe fn __construct_at_57d1(
     __location: *mut __Cr___tree_node_c55ed<__value_type_1711, pair_ef31>,
     __args: allocator_1706,
-    __args_3: shared_ptr<Worker, *mut Worker>,
+    __args_3: shared_ptr<Worker>,
     __args_4: *mut pair_Global_Context_Global_Function,
 ) -> *mut __Cr___tree_node_c55ed<__value_type_1711, pair_ef31> {
     construct_at_31fc(__location, __args, __args_3, __args_4)
@@ -474,12 +490,12 @@ pub unsafe fn __construct_at_57d1(
 
 #[inline]
 pub unsafe fn __construct_at_9884(
-    __location: *mut __tree_node_60e9,
-    __args: allocator<__tree_node_60e9>,
+    __location: *mut __Cr___tree_node_c55ed<__value_type_string_TimeTicks, pair_const_string_TimeTicks>,
+    __args: allocator_0548,
     __args_3: piecewise_construct_t,
-    __args_4: __Cr_tuple_39ed7<*const string>,
+    __args_4: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_5: __Cr_tuple_39ed7<*mut TimeTicks>,
-) -> *mut __tree_node_60e9 {
+) -> *mut __Cr___tree_node_c55ed<__value_type_string_TimeTicks, pair_const_string_TimeTicks> {
     construct_at_51c5(__location, __args, __args_3, __args_4, __args_5)
 }
 
@@ -507,18 +523,18 @@ pub unsafe fn __construct_at_68eb(
 
 #[inline]
 pub unsafe fn __construct_at_a23e(
-    __location: *mut pair_f574,
+    __location: *mut pair<pair_const_string_i32, unique_ptr_CachedData>,
     __args: piecewise_construct_t,
-    __args_3: tuple_pair_string_ScriptType_ref,
+    __args_3: __Cr_tuple_39ed7<*const pair_const_string_i32>,
     __args_4: __Cr_tuple_ae173,
-) -> *mut pair_f574 {
+) -> *mut pair<pair_const_string_i32, unique_ptr_CachedData> {
     construct_at_27be(__location, __args, __args_3, __args_4)
 }
 
 #[inline]
 pub unsafe fn __construct_at_242a(
     __location: *mut pair_ef31,
-    __args: shared_ptr<Worker, *mut Worker>,
+    __args: shared_ptr<Worker>,
     __args_3: *mut pair_Global_Context_Global_Function,
 ) -> *mut pair_ef31 {
     construct_at_4cf4(__location, __args, __args_3)
@@ -526,31 +542,31 @@ pub unsafe fn __construct_at_242a(
 
 #[inline]
 pub unsafe fn __construct_at_1d70(
-    __location: *mut pair<string, f64>,
+    __location: *mut pair_const_string_f64,
     __args: piecewise_construct_t,
-    __args_3: __Cr_tuple_39ed7<*mut string>,
+    __args_3: __Cr_tuple_39ed7<*mut basic_string<i8>>,
     __args_4: __Cr_tuple_ae173,
-) -> *mut pair<string, f64> {
+) -> *mut pair_const_string_f64 {
     construct_at_13e4(__location, __args, __args_3, __args_4)
 }
 
 #[inline]
 pub unsafe fn __construct_at_50c9(
-    __location: *mut pair<string, *mut Counter>,
+    __location: *mut pair_const_string_Counter_ptr,
     __args: piecewise_construct_t,
-    __args_3: __Cr_tuple_39ed7<*mut string>,
+    __args_3: __Cr_tuple_39ed7<*mut basic_string<i8>>,
     __args_4: __Cr_tuple_ae173,
-) -> *mut pair<string, *mut Counter> {
+) -> *mut pair_const_string_Counter_ptr {
     construct_at_a27e(__location, __args, __args_3, __args_4)
 }
 
 #[inline]
 pub unsafe fn __construct_at_4bbd(
-    __location: *mut pair<string, TimeTicks>,
+    __location: *mut pair_const_string_TimeTicks,
     __args: piecewise_construct_t,
-    __args_3: __Cr_tuple_39ed7<*const string>,
+    __args_3: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_4: __Cr_tuple_39ed7<*mut TimeTicks>,
-) -> *mut pair<string, TimeTicks> {
+) -> *mut pair_const_string_TimeTicks {
     construct_at_05c5(__location, __args, __args_3, __args_4)
 }
 
@@ -564,9 +580,9 @@ pub unsafe fn __construct_at_fd4d(
 
 #[inline]
 pub unsafe fn __construct_at_8df5(
-    __location: *mut pair<string, *mut Counter>,
-    __args: *mut pair<string, *mut Counter>,
-) -> *mut pair<string, *mut Counter> {
+    __location: *mut pair_const_string_Counter_ptr,
+    __args: *mut pair_const_string_Counter_ptr,
+) -> *mut pair_const_string_Counter_ptr {
     construct_at_4554(__location, __args)
 }
 
@@ -657,7 +673,7 @@ pub unsafe fn __construct_at_Scope_644e(__location: *mut Context_Scope, __args: 
 #[inline]
 pub unsafe fn __construct_at_c7fd(
     __location: *mut DelayedTasksPlatform_DelayedTaskRunner,
-    __args: shared_ptr<TaskRunner, *mut TaskRunner>,
+    __args: shared_ptr<TaskRunner>,
     __args_3: *mut *mut DelayedTasksPlatform,
 ) -> *mut DelayedTasksPlatform_DelayedTaskRunner {
     construct_at_04e0(__location, __args, __args_3)
@@ -731,7 +747,9 @@ pub unsafe fn __destroy_at_ExecutionItem(__loc: *mut TryExecuteBundle_ExecutionI
 }
 
 #[inline]
-pub unsafe fn __destroy_at_1985(__loc: *mut pair_f574) { pair_f574::__Cr_dtor_85033(__loc); }
+pub unsafe fn __destroy_at_1985(__loc: *mut pair<pair_const_string_i32, unique_ptr_CachedData>) {
+    pair::<pair_const_string_i32, unique_ptr_CachedData>::__Cr_dtor_85033(__loc);
+}
 
 #[inline]
 pub unsafe fn __destroy_at_3ad6(__loc: *mut pair_ef31) { pair_ef31::__Cr_dtor_094a4(__loc); }

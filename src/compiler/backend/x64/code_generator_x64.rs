@@ -6,7 +6,7 @@
 
 use crate::builtin_definitions::builtin;
 use crate::copies::src::base::overflowing_math::NegateWithWraparound_i32;
-use crate::include::v8_internal::{KB, TagRange, kTrustedPointerHandleShift};
+use crate::include::v8_internal::{KB, TagRange, kTrustedPointerHandleShift, kTrustedPointerTableEntrySizeLog2};
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__atomic::memory_order::{memory_order_relaxed, memory_order_release};
 use crate::lib::__optional::nullopt_t::nullopt;
@@ -58,8 +58,8 @@ use crate::src::codegen::shared_ia32_x64::macro_assembler_shared_ia32_x64::{
 use crate::src::codegen::x64::assembler_x64::{
     Assembler, Condition, Immediate, Immediate64, Operand, RoundingMode, ScaleFactor, UseApxCmovcc, UseApxSetzucc,
     UseAvx10_1, above, above_equal, below, below_equal, equal, greater, greater_equal, kRoundToZero, less, less_equal,
-    no_overflow, not_equal, not_zero, overflow, parity_even, parity_odd, times_4, times_8, times_system_pointer_size,
-    zero,
+    no_overflow, not_equal, not_zero, overflow, parity_even, parity_odd, times_1, times_2, times_4, times_8,
+    times_system_pointer_size, zero,
 };
 use crate::src::codegen::x64::macro_assembler_x64::{
     FieldOperand, MacroAssembler, MoveCycleState, SharedBaseTsanArgument, stack_limit_kind,
@@ -384,6 +384,10 @@ impl X64OperandConverter {
 
     #[inline]
     pub unsafe fn ScaleFor(one: AddressingMode, mode: AddressingMode) -> ScaleFactor {
+        const { assert!(0 == times_1 as i32) };
+        const { assert!(1 == times_2 as i32) };
+        const { assert!(2 == times_4 as i32) };
+        const { assert!(3 == times_8 as i32) };
         let scale = (mode as i32).wrapping_sub(one as i32);
         scale as ScaleFactor
     }
@@ -1528,7 +1532,7 @@ impl CodeGenerator {
     /// gap-specific pre-processing, e.g. adjustment of the sp for tail calls that
     /// need it before gap moves or conversion of certain gap moves into pushes.
     pub unsafe fn AssembleTailCallBeforeGap(this: *mut Self, instr: *mut Instruction, first_unused_slot_offset: i32) {
-        let flags = Flags::<u32, u32>::base_new_T_8f479(Self::kImmediatePush | Self::kScalarPush);
+        let flags = <Flags<u32>>::base_new_T_8f479(Self::kImmediatePush | Self::kScalarPush);
         let mut pushes = ZoneVector::<*mut MoveOperands>::new(Self::zone(this));
         Self::GetPushCompatibleMoves(instr, flags, &raw mut pushes);
         if !ZoneVector::<*mut MoveOperands>::empty(&raw const pushes)
@@ -6886,6 +6890,7 @@ impl CodeGenerator {
                     handle,
                     Immediate::new(kTrustedPointerHandleShift as i32),
                 );
+                const { assert!(kTrustedPointerTableEntrySizeLog2 == times_8 as i32) };
                 Assembler::movq_Register_Operand(Self::masm(this) as *mut Assembler, destination, {
                     rt::local!(v_40, Operand);
                     Operand::ctor_Register_Register_ScaleFactor_i32(v_40, table, handle, times_8, 0);

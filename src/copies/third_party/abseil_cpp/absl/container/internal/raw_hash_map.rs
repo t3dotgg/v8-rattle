@@ -18,13 +18,14 @@ use crate::imports::ThrowStdOutOfRange;
 use crate::lib::__functional::operations::{__Cr_equal_to_7c429, equal_to_pair_OpIndex_i32};
 use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_4c2e};
 use crate::lib::__utility::pair::{
-    __Cr_pair_iterator_bool_3d1f8, __Cr_pair_iterator_bool_b5084, pair, pair_1028, pair_BasicBlock_ptr_MaybeSnapshot,
-    pair_DeoptFrame_ptr_pair_Register_i32, pair_NodeBase_ptr_Snapshot, pair_Variable_OpIndex,
-    pair_const_BlockIndex_035c, pair_const_OpIndex_ZoneVector_OpIndex, pair_const_V_String__c781, pair_const_i32_9ae8,
+    __Cr_pair_iterator_bool_3d1f8, __Cr_pair_iterator_bool_6f695, __Cr_pair_iterator_bool_b5084, pair, pair_1028,
+    pair_BasicBlock_ptr_MaybeSnapshot, pair_DeoptFrame_ptr_pair_Register_i32, pair_NodeBase_ptr_Snapshot,
+    pair_Phi_ptr_13cd, pair_const_BlockIndex_035c, pair_const_OpIndex_0ba2, pair_const_OpIndex_22af,
+    pair_const_OpIndex_54da, pair_const_OpIndex_ZoneVector_OpIndex, pair_const_V_String__c781, pair_const_i32_9ae8,
 };
 use crate::lib::__utility::piecewise_construct::piecewise_construct_;
 use crate::lib::__vector::vector::{vector_PooledPage, vector_PooledVirtualMemory};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::{__Cr_forward_as_tuple_T_1154_3845f, __Cr_forward_as_tuple_T_1154_70407, forward_as_tuple};
 use crate::src::ast::ast_value_factory::AstRawString;
 use crate::src::base::small_vector::SmallVector_Tagged_HeapObject_1;
@@ -36,7 +37,7 @@ use crate::src::compiler::turboshaft::index::{BlockIndex, OpIndex, V};
 use crate::src::compiler::turboshaft::late_load_elimination_reducer::MemoryAddress;
 use crate::src::compiler::turboshaft::operations::AllocateOp;
 use crate::src::compiler::turboshaft::snapshot_table::{
-    Key, NoKeyData, SnapshotTableKey_ValueNode_ptr_NoKeyData, SnapshotTable_MaybeSnapshot, SnapshotTable_Snapshot,
+    Key, NoKeyData, SnapshotTableKey, SnapshotTable_MaybeSnapshot, SnapshotTable_Snapshot,
 };
 use crate::src::compiler::turboshaft::string_escape_analysis_reducer::{
     StringEscapeAnalysisReducer_6c3f_Deduplicator, StringEscapeAnalysisReducer_6c3f_ElidedStringPart,
@@ -136,17 +137,17 @@ use crate::src::profiler::heap_snapshot_generator::HeapEntry;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_allocator::{
     ZoneAllocator, ZoneAllocator_1b93, ZoneAllocator_2516, ZoneAllocator_3338, ZoneAllocator_3628, ZoneAllocator_3672,
-    ZoneAllocator_40c4, ZoneAllocator_4cc7, ZoneAllocator_5449, ZoneAllocator_5e4d, ZoneAllocator_6244,
-    ZoneAllocator_6e76, ZoneAllocator_7189, ZoneAllocator_93c7, ZoneAllocator_9cbb, ZoneAllocator_eebc,
-    ZoneAllocator_f68d, ZoneAllocator_pair_const_AllocateOp_ptr_u32, ZoneAllocator_pair_const_AstRawString_ptr_i32,
-    ZoneAllocator_pair_const_Block_ptr_BlockPhis, ZoneAllocator_pair_const_ObjectField_Key,
-    ZoneAllocator_pair_const_OpIndex_BlockIndex, ZoneAllocator_pair_const_Phi_ptr_Phi_ptr,
-    ZoneAllocator_pair_const_ValueNode_ptr_isize, ZoneAllocator_pair_const_u32_u32,
-    internal_ZoneAllocator_pair_const_OpIndex_BaseData_9e3c9,
+    ZoneAllocator_40c4, ZoneAllocator_4cc7, ZoneAllocator_5449, ZoneAllocator_6e76, ZoneAllocator_7189,
+    ZoneAllocator_93c7, ZoneAllocator_eebc, ZoneAllocator_pair_const_AllocateOp_ptr_u32,
+    ZoneAllocator_pair_const_AstRawString_ptr_i32, ZoneAllocator_pair_const_Block_ptr_BlockPhis,
+    ZoneAllocator_pair_const_ObjectField_Key, ZoneAllocator_pair_const_OpIndex_BlockIndex,
+    ZoneAllocator_pair_const_Phi_ptr_Phi_ptr, ZoneAllocator_pair_const_ValueNode_ptr_isize,
+    ZoneAllocator_pair_const_u32_u32, internal_ZoneAllocator_pair_const_OpIndex_BaseData_9e3c9,
 };
-use crate::src::zone::zone_containers::{ZoneVector, ZoneVector_pair_Phi_ptr_Key};
+use crate::src::zone::zone_containers::{ZoneVector, ZoneVector_pair_Phi_ptr_Key, ZoneVector_pair_Variable_OpIndex};
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
-    FlatHashMapPolicy, FlatHashMapPolicyBase, FlatHashMapPolicy_NodeBase_ptr_Snapshot, FlatHashMapPolicy_u32_Snapshot,
+    FlatHashMapPolicy, FlatHashMapPolicyBase, FlatHashMapPolicy_NodeBase_ptr_Snapshot,
+    FlatHashMapPolicy_string_HeapEntry_ptr, FlatHashMapPolicy_u32_Snapshot,
     container_internal_FlatHashMapPolicy_i32_GapMoveTargets_4b4c4,
     container_internal_FlatHashMapPolicy_i32_GapMoveTargets_54b7d,
 };
@@ -154,7 +155,8 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
     container_internal_map_slot_type_i32_GapMoveTargets_5722a,
     container_internal_map_slot_type_i32_GapMoveTargets_701de, map_slot_type,
     map_slot_type_BasicBlock_ptr_MaybeSnapshot, map_slot_type_BlockIndex_f6c8, map_slot_type_NodeBase_ptr_Snapshot,
-    map_slot_type_OpIndex_ZoneVector_OpIndex, map_slot_type_V_String__7626, map_slot_type_u32_Snapshot,
+    map_slot_type_OpIndex_ZoneVector_OpIndex, map_slot_type_Phi_ptr_2336, map_slot_type_V_String__7626,
+    map_slot_type_string_HeapEntry_ptr, map_slot_type_u32_Snapshot,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{HashEq_Eq, HashEq_Hash};
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::{
@@ -165,7 +167,7 @@ use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::{
     raw_hash_map_8a4b, raw_hash_map_9039, raw_hash_map_94c3, raw_hash_map_9532, raw_hash_map_9595, raw_hash_map_9858,
     raw_hash_map_991b, raw_hash_map_a461, raw_hash_map_a4d1, raw_hash_map_b25f, raw_hash_map_b5e4, raw_hash_map_c881,
     raw_hash_map_cab4, raw_hash_map_cd73, raw_hash_map_d2b8, raw_hash_map_d3fc, raw_hash_map_dcfe, raw_hash_map_e356,
-    raw_hash_map_e44a, raw_hash_map_e56d, raw_hash_map_e786, raw_hash_map_f21a, raw_hash_map_f846,
+    raw_hash_map_e44a, raw_hash_map_e56d, raw_hash_map_f21a, raw_hash_map_f846,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     container_internal_raw_hash_set_60269, raw_hash_set_026a, raw_hash_set_0494, raw_hash_set_0494_iterator,
@@ -173,17 +175,16 @@ use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     raw_hash_set_1bc9_iterator, raw_hash_set_1ec0, raw_hash_set_1ec0_iterator, raw_hash_set_20a8,
     raw_hash_set_20a8_iterator, raw_hash_set_2e8c, raw_hash_set_34eb, raw_hash_set_34eb_iterator, raw_hash_set_3740,
     raw_hash_set_3740_iterator, raw_hash_set_3816, raw_hash_set_3816_iterator, raw_hash_set_49ce,
-    raw_hash_set_49ce_iterator, raw_hash_set_4bd7, raw_hash_set_4bd7_iterator, raw_hash_set_4d9d, raw_hash_set_560e,
-    raw_hash_set_560e_iterator, raw_hash_set_567d, raw_hash_set_567d_iterator, raw_hash_set_5795,
-    raw_hash_set_5795_iterator, raw_hash_set_5e65, raw_hash_set_6103, raw_hash_set_66dd, raw_hash_set_6822,
-    raw_hash_set_687d, raw_hash_set_6dd8, raw_hash_set_6dd8_iterator, raw_hash_set_78a6, raw_hash_set_795e,
-    raw_hash_set_7aac, raw_hash_set_7aac_iterator, raw_hash_set_872d, raw_hash_set_872d_iterator, raw_hash_set_8904,
-    raw_hash_set_8a71, raw_hash_set_8a71_iterator, raw_hash_set_8b9b, raw_hash_set_8b9b_iterator, raw_hash_set_8d60,
-    raw_hash_set_8f82, raw_hash_set_8f82_iterator, raw_hash_set_9085, raw_hash_set_9085_iterator, raw_hash_set_9335,
-    raw_hash_set_9335_iterator, raw_hash_set_9513, raw_hash_set_9513_iterator, raw_hash_set_a668,
-    raw_hash_set_a668_iterator, raw_hash_set_acbb, raw_hash_set_b329, raw_hash_set_ba4b, raw_hash_set_ba4b_iterator,
-    raw_hash_set_c8d2, raw_hash_set_cc36, raw_hash_set_f401, raw_hash_set_f65d, raw_hash_set_fabf, raw_hash_set_fec1,
-    raw_hash_set_fec1_iterator,
+    raw_hash_set_49ce_iterator, raw_hash_set_4bd7, raw_hash_set_4bd7_iterator, raw_hash_set_4d9d, raw_hash_set_567d,
+    raw_hash_set_567d_iterator, raw_hash_set_5795, raw_hash_set_5795_iterator, raw_hash_set_5e65, raw_hash_set_6103,
+    raw_hash_set_66dd, raw_hash_set_6822, raw_hash_set_687d, raw_hash_set_6dd8, raw_hash_set_6dd8_iterator,
+    raw_hash_set_78a6, raw_hash_set_795e, raw_hash_set_7aac, raw_hash_set_7aac_iterator, raw_hash_set_872d,
+    raw_hash_set_872d_iterator, raw_hash_set_8904, raw_hash_set_8a71, raw_hash_set_8a71_iterator, raw_hash_set_8b9b,
+    raw_hash_set_8b9b_iterator, raw_hash_set_8d60, raw_hash_set_8f82, raw_hash_set_8f82_iterator, raw_hash_set_9085,
+    raw_hash_set_9085_iterator, raw_hash_set_9335, raw_hash_set_9335_iterator, raw_hash_set_9513,
+    raw_hash_set_9513_iterator, raw_hash_set_a668, raw_hash_set_a668_iterator, raw_hash_set_acbb, raw_hash_set_b329,
+    raw_hash_set_ba4b, raw_hash_set_ba4b_iterator, raw_hash_set_c8d2, raw_hash_set_cc36, raw_hash_set_f401,
+    raw_hash_set_f65d, raw_hash_set_fabf, raw_hash_set_fec1, raw_hash_set_fec1_iterator,
 };
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::{Hash, Hash_pair_OpIndex_i32};
 
@@ -741,17 +742,16 @@ impl raw_hash_map_e356 {
     }
 }
 
-impl raw_hash_map_e786 {
+impl container_internal_raw_hash_map_b3e01<FlatHashMapPolicy_string_HeapEntry_ptr> {
     #[inline]
     pub unsafe fn container_internal_dtor_214e1(this: *mut Self) {
-        raw_hash_set_560e::container_internal_dtor_90b10(this as *mut raw_hash_set_560e);
+        container_internal_raw_hash_set_60269::<FlatHashMapPolicy_string_HeapEntry_ptr>::container_internal_dtor_90b10(
+            this as *mut container_internal_raw_hash_set_60269<FlatHashMapPolicy_string_HeapEntry_ptr>,
+        );
     }
 
     #[inline]
-    pub unsafe fn try_emplace_const_i8_ptr_0_0(
-        this: *mut Self,
-        k: *const *const i8,
-    ) -> pair<raw_hash_set_560e_iterator, bool> {
+    pub unsafe fn try_emplace_const_i8_ptr_0_0(this: *mut Self, k: *const *const i8) -> __Cr_pair_iterator_bool_6f695 {
         Self::try_emplace_impl_i8_ptr_ref(this, k)
     }
 
@@ -760,17 +760,16 @@ impl raw_hash_map_e786 {
         // It is safe to use unchecked_deref here because try_emplace
         // will always return an iterator pointing to a valid item in the table,
         // since it inserts if nothing is found for the given key.
-        FlatHashMapPolicyBase::value::<string, *mut HeapEntry>(raw_hash_set_560e::unchecked_deref(
+        FlatHashMapPolicyBase::value::<basic_string<i8>, *mut HeapEntry>(container_internal_raw_hash_set_60269::<
+            FlatHashMapPolicy_string_HeapEntry_ptr,
+        >::unchecked_deref(
             Self::try_emplace_const_i8_ptr_0_0(this, key).first,
         ))
     }
 
     #[inline]
-    pub unsafe fn try_emplace_impl_i8_ptr_ref(
-        this: *mut Self,
-        k: *const *const i8,
-    ) -> pair<raw_hash_set_560e_iterator, bool> {
-        let res = raw_hash_set_560e::find_or_prepare_insert_const_i8_ptr(this as *mut raw_hash_set_560e, k);
+    pub unsafe fn try_emplace_impl_i8_ptr_ref(this: *mut Self, k: *const *const i8) -> __Cr_pair_iterator_bool_6f695 {
+        let res = container_internal_raw_hash_set_60269::<FlatHashMapPolicy_string_HeapEntry_ptr>::find_or_prepare_insert_const_i8_ptr(this as *mut container_internal_raw_hash_set_60269<FlatHashMapPolicy_string_HeapEntry_ptr>, k);
         if res.second {
             // Try to avoid using std::tuple since that slows compilation.
             // (example: https://godbolt.org/z/nefW93T6K)
@@ -782,20 +781,9 @@ impl raw_hash_map_e786 {
             // the other branches, due to the usage of a temporary object. In the
             // event that this causes problems (such as a performance regression or
             // a stack overflow), this branch should be modified or removed.
-            raw_hash_set_560e::emplace_at_i8_ptr_ref_HeapEntry_ptr(
-                this as *mut raw_hash_set_560e,
-                res.first,
-                k,
-                &mut std::ptr::null_mut::<HeapEntry>(),
-            );
+            container_internal_raw_hash_set_60269::<FlatHashMapPolicy_string_HeapEntry_ptr>::emplace_at_i8_ptr_ref_HeapEntry_ptr(this as *mut container_internal_raw_hash_set_60269<FlatHashMapPolicy_string_HeapEntry_ptr>, res.first, k, &mut std::ptr::null_mut::<HeapEntry>());
         }
-        pair::<raw_hash_set_560e_iterator, bool>::__Cr_new_T_T_155_a811d(
-            raw_hash_set_560e::non_iterable_iterator_at_slot::<map_slot_type<string, *mut HeapEntry>>(
-                this as *mut raw_hash_set_560e,
-                res.first,
-            ),
-            res.second,
-        )
+        __Cr_pair_iterator_bool_6f695::__Cr_new_T_T_155_a811d(container_internal_raw_hash_set_60269::<FlatHashMapPolicy_string_HeapEntry_ptr>::non_iterable_iterator_at_slot::<map_slot_type_string_HeapEntry_ptr>(this as *mut container_internal_raw_hash_set_60269<FlatHashMapPolicy_string_HeapEntry_ptr>, res.first), res.second)
     }
 }
 
@@ -1083,13 +1071,13 @@ impl raw_hash_map_b5e4 {
     pub unsafe fn op_index_BlockIndex_44fc(
         this: *mut Self,
         key: *mut BlockIndex,
-    ) -> *mut __Cr_optional_695cf<ZoneVector<pair_Variable_OpIndex>, __optional_move_base_4c2e> {
+    ) -> *mut __Cr_optional_695cf<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e> {
         // It is safe to use unchecked_deref here because try_emplace
         // will always return an iterator pointing to a valid item in the table,
         // since it inserts if nothing is found for the given key.
         FlatHashMapPolicyBase::value::<
             BlockIndex,
-            __Cr_optional_695cf<ZoneVector<pair_Variable_OpIndex>, __optional_move_base_4c2e>,
+            __Cr_optional_695cf<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>,
         >(raw_hash_set_567d::unchecked_deref(Self::try_emplace_BlockIndex_0_0(this, key).first))
     }
 
@@ -1340,7 +1328,7 @@ impl raw_hash_map_6ad4 {
         p1: usize,
         p2: Hash<OpIndex>,
         p3: __Cr_equal_to_7c429<OpIndex>,
-        p4: ZoneAllocator_5e4d,
+        p4: ZoneAllocator<pair_const_OpIndex_22af>,
     ) {
         raw_hash_set_f65d::container_internal_ctor_usize_Hash_OpIndex_ref_equal_to_OpIndex_ref_Zon_1b166(
             this as *mut raw_hash_set_f65d,
@@ -1364,7 +1352,7 @@ impl raw_hash_map_e44a {
         p1: usize,
         p2: Hash<OpIndex>,
         p3: __Cr_equal_to_7c429<OpIndex>,
-        p4: ZoneAllocator_9cbb,
+        p4: ZoneAllocator<pair_const_OpIndex_0ba2>,
     ) {
         raw_hash_set_6103::container_internal_ctor_usize_Hash_OpIndex_ref_equal_to_OpIndex_ref_Zon_e8f12(
             this as *mut raw_hash_set_6103,
@@ -1388,7 +1376,7 @@ impl raw_hash_map_23c6 {
         p1: usize,
         p2: Hash<OpIndex>,
         p3: __Cr_equal_to_7c429<OpIndex>,
-        p4: ZoneAllocator_6244,
+        p4: ZoneAllocator<pair_const_OpIndex_54da>,
     ) {
         raw_hash_set_66dd::container_internal_ctor_usize_Hash_OpIndex_ref_equal_to_OpIndex_ref_Zon_80cd8(
             this as *mut raw_hash_set_66dd,
@@ -21180,7 +21168,7 @@ impl raw_hash_map_408a {
         p1: usize,
         p2: HashEq_Hash<*mut Phi>,
         p3: HashEq_Eq<*mut Phi>,
-        p4: ZoneAllocator_f68d,
+        p4: ZoneAllocator<pair_Phi_ptr_13cd>,
     ) {
         raw_hash_set_9085::ctor_usize_Hash_ref_Eq_ref_ZoneAllocator_f68d_ref(
             this as *mut raw_hash_set_9085,
@@ -21208,17 +21196,15 @@ impl raw_hash_map_408a {
     pub unsafe fn at_Phi_ptr_7722(
         this: *const Self,
         key: *const *mut Phi,
-    ) -> *const SnapshotTableKey_ValueNode_ptr_NoKeyData {
+    ) -> *const SnapshotTableKey<*mut ValueNode, NoKeyData> {
         let it = raw_hash_set_9085::container_internal_find_T_const_3522_104d1(this as *const raw_hash_set_9085, key);
         if raw_hash_set_9085::unchecked_equals_const_iterator(
             it,
-            raw_hash_set_9085::end_const::<map_slot_type<*mut Phi, SnapshotTableKey_ValueNode_ptr_NoKeyData>>(
-                this as *const raw_hash_set_9085,
-            ),
+            raw_hash_set_9085::end_const::<map_slot_type_Phi_ptr_2336>(this as *const raw_hash_set_9085),
         ) {
             ThrowStdOutOfRange(c"absl::container_internal::raw_hash_map<>::at".as_ptr());
         }
-        FlatHashMapPolicyBase::value_673::<*mut Phi, SnapshotTableKey_ValueNode_ptr_NoKeyData>(
+        FlatHashMapPolicyBase::value_673::<*mut Phi, SnapshotTableKey<*mut ValueNode, NoKeyData>>(
             raw_hash_set_9085::unchecked_deref_const_iterator(it),
         )
     }
@@ -21227,11 +21213,11 @@ impl raw_hash_map_408a {
     pub unsafe fn op_index_Phi_ptr_ref_d1db(
         this: *mut Self,
         key: *mut *mut Phi,
-    ) -> *mut SnapshotTableKey_ValueNode_ptr_NoKeyData {
+    ) -> *mut SnapshotTableKey<*mut ValueNode, NoKeyData> {
         // It is safe to use unchecked_deref here because try_emplace
         // will always return an iterator pointing to a valid item in the table,
         // since it inserts if nothing is found for the given key.
-        FlatHashMapPolicyBase::value::<*mut Phi, SnapshotTableKey_ValueNode_ptr_NoKeyData>(
+        FlatHashMapPolicyBase::value::<*mut Phi, SnapshotTableKey<*mut ValueNode, NoKeyData>>(
             raw_hash_set_9085::unchecked_deref(
                 Self::container_internal_try_emplace_Phi_ptr_ref_0_0_Phi_ptr_ref_236_1ad38(this, key).first,
             ),
@@ -21263,9 +21249,10 @@ impl raw_hash_map_408a {
             );
         }
         pair::<raw_hash_set_9085_iterator, bool>::__Cr_new_T_T_155_a811d(
-            raw_hash_set_9085::non_iterable_iterator_at_slot::<
-                map_slot_type<*mut Phi, SnapshotTableKey_ValueNode_ptr_NoKeyData>,
-            >(this as *mut raw_hash_set_9085, res.first),
+            raw_hash_set_9085::non_iterable_iterator_at_slot::<map_slot_type_Phi_ptr_2336>(
+                this as *mut raw_hash_set_9085,
+                res.first,
+            ),
             res.second,
         )
     }
@@ -21735,10 +21722,7 @@ impl raw_hash_map_34be {
 
 impl container_internal_raw_hash_map_b3e01<FlatHashMapPolicy_u32_Snapshot> {
     #[inline]
-    pub unsafe fn at_u32_7f64(
-        this: *mut Self,
-        key: *const u32,
-    ) -> *mut SnapshotTable_Snapshot<*mut ValueNode, NoKeyData> {
+    pub unsafe fn at_u32_7f64(this: *mut Self, key: *const u32) -> *mut SnapshotTable_Snapshot<*mut ValueNode> {
         let it = container_internal_raw_hash_set_60269::<FlatHashMapPolicy_u32_Snapshot>::find_u32_ref(
             this as *mut container_internal_raw_hash_set_60269<FlatHashMapPolicy_u32_Snapshot>,
             key,
@@ -21751,7 +21735,7 @@ impl container_internal_raw_hash_map_b3e01<FlatHashMapPolicy_u32_Snapshot> {
         ) {
             ThrowStdOutOfRange(c"absl::container_internal::raw_hash_map<>::at".as_ptr());
         }
-        FlatHashMapPolicyBase::value::<u32, SnapshotTable_Snapshot<*mut ValueNode, NoKeyData>>(
+        FlatHashMapPolicyBase::value::<u32, SnapshotTable_Snapshot<*mut ValueNode>>(
             container_internal_raw_hash_set_60269::<FlatHashMapPolicy_u32_Snapshot>::unchecked_deref(it),
         )
     }

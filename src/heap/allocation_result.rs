@@ -45,7 +45,7 @@ impl AllocationResult {
     pub unsafe fn IsFailure(self) -> bool { self.object_.is_null() }
 
     #[inline]
-    pub unsafe fn To<T: Copy>(self, obj: *mut internal_Tagged_c3d49<T, Tagged_HeapObject>) -> bool {
+    pub unsafe fn To<T: Copy>(self, obj: *mut internal_Tagged_c3d49<T>) -> bool {
         if self.IsFailure() {
             return false;
         }

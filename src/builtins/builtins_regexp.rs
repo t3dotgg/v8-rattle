@@ -30,7 +30,7 @@ use crate::src::objects::objects::{Object, UPDATE_WRITE_BARRIER};
 use crate::src::objects::oddball_predicates::IsUndefined;
 use crate::src::objects::regexp_match_info::RegExpMatchInfo;
 use crate::src::objects::string::{InternalizedString, String_, String__FlatContent};
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::union::JSAny;
 use crate::src::regexp::regexp_utils::Utils;
 use crate::src::roots::roots::ReadOnlyRoots;
@@ -47,12 +47,11 @@ use crate::src::strings::unicode::Utf16;
 pub unsafe fn Builtin_Impl_RegExpPrototypeToString(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSReceiver(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate_2),
+                    Isolate::factory(isolate),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -82,21 +81,18 @@ pub unsafe fn Builtin_Impl_RegExpPrototypeToString(args: BuiltinArguments, isola
     IncrementalStringBuilder::ctor(builder, isolate);
     IncrementalStringBuilder::AppendCharacter(builder, b'/');
     let mut source = Handle::<Object>::new();
-    let isolate_3 = isolate;
     if !JSReceiver::GetProperty_DirectHandle_Name(isolate, DirectHandle::<JSReceiver>::internal_new_T_674_f08ef(recv), DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(FactoryBase::<Factory>::internal_source_string_897fb(Isolate::factory(isolate) as *mut FactoryBase<Factory>))).internal_To_T_const_80_722a3(&raw mut source) {
-        return Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base);
+        return Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base);
     }
     let mut source_str = DirectHandle::<String_>::new();
-    let isolate_4 = isolate;
     if !Object::ToString_Object_Handle(isolate, source).internal_To_T_const_85_50569(&raw mut source_str) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     IncrementalStringBuilder::AppendString_DirectHandle_String_(builder, source_str);
     IncrementalStringBuilder::AppendCharacter(builder, b'/');
     let mut flags = Handle::<Object>::new();
-    let isolate_5 = isolate;
     if !JSReceiver::GetProperty_DirectHandle_Name(
         isolate,
         DirectHandle::<JSReceiver>::internal_new_T_674_f08ef(recv),
@@ -107,22 +103,20 @@ pub unsafe fn Builtin_Impl_RegExpPrototypeToString(args: BuiltinArguments, isola
     .internal_To_T_const_80_722a3(&raw mut flags)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_5).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     let mut flags_str = DirectHandle::<String_>::new();
-    let isolate_6 = isolate;
     if !Object::ToString_Object_Handle(isolate, flags).internal_To_T_const_85_50569(&raw mut flags_str) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_6).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     IncrementalStringBuilder::AppendString_DirectHandle_String_(builder, flags_str);
     let mut result = DirectHandle::<String_>::new();
-    let isolate_7 = isolate;
     if !IncrementalStringBuilder::Finish(builder, kThrowOnError).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_7).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
@@ -364,7 +358,7 @@ pub unsafe fn Builtin_Impl_RegExpInputGetter(args: BuiltinArguments, isolate: *m
     );
     Tagged_Object::new_TaggedImpl_1_usize(
         (if IsUndefined(obj.internal_op_deref_const_1a7e3()) {
-            internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+            <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
                 ReadOnlyRoots::new_Isolate_ptr(isolate).empty_string(),
             )
         } else {
@@ -393,10 +387,9 @@ pub unsafe fn Builtin_Impl_RegExpInputSetter(args: BuiltinArguments, isolate: *m
     let _scope = rt::scoped(HandleScope::new(isolate));
     let value = args.atOrUndefined(isolate, 1);
     let mut str_ = DirectHandle::<String_>::new();
-    let isolate_2 = isolate;
     if !Object::ToString_Object_Handle(isolate, value).internal_To_T_const_85_50569(&raw mut str_) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     RegExpMatchInfo::set_last_input(
@@ -783,12 +776,11 @@ pub unsafe fn Builtin_Impl_RegExpEscape(args: BuiltinArguments, isolate: *mut Is
     Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kRegExpEscape);
     // 1. If S is not a String, throw a TypeError exception.
     if !IsString(value.internal_op_deref_const_2e33d()) {
-        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<InternalizedString>(
-                    Isolate::factory(isolate_2),
+                    Isolate::factory(isolate),
                     message_template::kArgumentIsNonString,
                     FactoryBase::<Factory>::internal_input_string_e9aa9(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -818,7 +810,7 @@ pub unsafe fn Builtin_Impl_RegExpEscape(args: BuiltinArguments, isolate: *mut Is
         let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         {
             let mut t_2 = rt::room!(String__FlatContent);
-            rt::temp!(t_1, UniqueArray<u8, *mut u8>);
+            rt::temp!(t_1, UniqueArray<u8>);
             base_UniqueCopyOf_T_189_36b79::<u8>(
                 t_1.p(),
                 String__FlatContent::ToOneByteVector({
@@ -832,14 +824,13 @@ pub unsafe fn Builtin_Impl_RegExpEscape(args: BuiltinArguments, isolate: *mut Is
             );
             UniqueArray::<u8, *const u8>::base_op_assign_T_85_ede2f(&raw mut copy, t_1.live());
         }
-        let isolate_3 = isolate;
         if {
             rt::temp!(t_3, UniqueArray<u8, *const u8>);
             UniqueArray::<u8, *const u8>::base_ctor_T_79_54fb1(t_3.p(), &raw mut copy);
             !RegExpEscapeImpl_const_u8(isolate, t_3.live()).internal_To_T_const_289_0bbc7(&raw mut escaped)
         } {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
     } else {
@@ -848,7 +839,7 @@ pub unsafe fn Builtin_Impl_RegExpEscape(args: BuiltinArguments, isolate: *mut Is
         let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         {
             let mut t_5 = rt::room!(String__FlatContent);
-            rt::temp!(t_4, UniqueArray<u16, *mut u16>);
+            rt::temp!(t_4, UniqueArray<u16>);
             base_UniqueCopyOf_T_189_36b79::<u16>(
                 t_4.p(),
                 String__FlatContent::ToUC16Vector({
@@ -862,14 +853,13 @@ pub unsafe fn Builtin_Impl_RegExpEscape(args: BuiltinArguments, isolate: *mut Is
             );
             UniqueArray::<u16, *const u16>::base_op_assign_T_85_ede2f(&raw mut copy, t_4.live());
         }
-        let isolate_4 = isolate;
         if {
             rt::temp!(t_6, UniqueArray<u16, *const u16>);
             UniqueArray::<u16, *const u16>::base_ctor_T_79_54fb1(t_6.p(), &raw mut copy);
             !RegExpEscapeImpl_const_u16(isolate, t_6.live()).internal_To_T_const_289_0bbc7(&raw mut escaped)
         } {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
     }

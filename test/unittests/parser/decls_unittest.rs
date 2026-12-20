@@ -58,12 +58,12 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_7ccd, unique_ptr_8e98, unique_ptr_9f8c, unique_ptr_bfd0, unique_ptr_cd3d, unique_ptr_d68c,
     unique_ptr_d782, unique_ptr_dc1c,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::flags::flags::{FlagValue, v8_flags};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::internal_GetTypeId_TestWithIsolate_417_8eb79;
 use crate::test_::unittests::heap::heap_utils::{InvokeMemoryReducingMajorGCs, InvokeMinorGC};
-use crate::test_::unittests::test_utils::{WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin};
+use crate::test_::unittests::test_utils::TestWithIsolate;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -427,7 +427,7 @@ impl DeclarationContext {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeclsTest_Unknown_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -461,18 +461,14 @@ pub static DeclsTest_Unknown_Test_VTABLE: rt::Const<(rt::VTable<DeclsTest_Unknow
 impl DeclsTest_Unknown_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) = &raw const DeclsTest_Unknown_Test_VTABLE.0.0.slots as *const rt::Table;
         // Test global declaration of a property the interceptor doesn't know
         // about and doesn't handle.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         {
             let mut context = DeclarationContext::new();
             let _context = rt::guard(&raw mut context);
@@ -483,10 +479,8 @@ impl DeclsTest_Unknown_Test {
                 0,
                 0,
                 EXPECT_RESULT,
-                Local::<Value>::new_T_373::<Primitive>(Undefined(WithIsolateScopeMixin::<
-                    WithIsolateMixin_TestWithPlatform,
-                >::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                Local::<Value>::new_T_373::<Primitive>(Undefined(TestWithIsolate::isolate(
+                    this as *const TestWithIsolate,
                 ))),
             );
         }
@@ -501,9 +495,7 @@ impl DeclsTest_Unknown_Test {
                 0,
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     0,
                 )),
             );
@@ -528,31 +520,54 @@ pub static DeclsTest_Unknown_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late
 
 pub unsafe fn start_DeclsTest_Unknown_Test_test_info_() {
     *DeclsTest_Unknown_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0d77);
-        string::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"Unknown".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 246);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 246), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 246), unique_ptr_0d77::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_Unknown_Test>>(TestFactoryImpl::<DeclsTest_Unknown_Test>::internal_new_18d9a());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"Unknown".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    246,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                246,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                246,
+            ),
+            unique_ptr_0d77::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_Unknown_Test>>(TestFactoryImpl::<
+                    DeclsTest_Unknown_Test,
+                >::internal_new_18d9a(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DeclsTest_Unknown_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
@@ -620,7 +635,7 @@ impl AbsentPropertyContext {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeclsTest_Absent_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -654,16 +669,12 @@ pub static DeclsTest_Absent_Test_VTABLE: rt::Const<(rt::VTable<DeclsTest_Absent_
 impl DeclsTest_Absent_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) = &raw const DeclsTest_Absent_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         {
             let mut context = AbsentPropertyContext::new();
             let _context = rt::guard(&raw mut context);
@@ -674,10 +685,8 @@ impl DeclsTest_Absent_Test {
                 0,
                 0,
                 EXPECT_RESULT,
-                Local::<Value>::new_T_373::<Primitive>(Undefined(WithIsolateScopeMixin::<
-                    WithIsolateMixin_TestWithPlatform,
-                >::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                Local::<Value>::new_T_373::<Primitive>(Undefined(TestWithIsolate::isolate(
+                    this as *const TestWithIsolate,
                 ))),
             );
         }
@@ -692,9 +701,7 @@ impl DeclsTest_Absent_Test {
                 0,
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     0,
                 )),
             );
@@ -722,10 +729,8 @@ impl DeclsTest_Absent_Test {
                 0,
                 0,
                 EXPECT_RESULT,
-                Local::<Value>::new_T_373::<Primitive>(Undefined(WithIsolateScopeMixin::<
-                    WithIsolateMixin_TestWithPlatform,
-                >::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                Local::<Value>::new_T_373::<Primitive>(Undefined(TestWithIsolate::isolate(
+                    this as *const TestWithIsolate,
                 ))),
             );
         }
@@ -736,31 +741,54 @@ pub static DeclsTest_Absent_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late:
 
 pub unsafe fn start_DeclsTest_Absent_Test_test_info_() {
     *DeclsTest_Absent_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_13a2_313a2);
-        string::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"Absent".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 279);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 279), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 279), __Cr_unique_ptr_13a2_313a2::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_Absent_Test>>(TestFactoryImpl::<DeclsTest_Absent_Test>::internal_new_ed9f6());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"Absent".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    279,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                279,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                279,
+            ),
+            __Cr_unique_ptr_13a2_313a2::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_Absent_Test>>(TestFactoryImpl::<
+                    DeclsTest_Absent_Test,
+                >::internal_new_ed9f6(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DeclsTest_Absent_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
@@ -873,7 +901,7 @@ impl AppearingPropertyContext {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeclsTest_Appearing_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -907,16 +935,12 @@ pub static DeclsTest_Appearing_Test_VTABLE: rt::Const<(rt::VTable<DeclsTest_Appe
 impl DeclsTest_Appearing_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) = &raw const DeclsTest_Appearing_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         {
             let mut context = AppearingPropertyContext::new();
             let _context = rt::guard(&raw mut context);
@@ -927,10 +951,8 @@ impl DeclsTest_Appearing_Test {
                 0,
                 0,
                 EXPECT_RESULT,
-                Local::<Value>::new_T_373::<Primitive>(Undefined(WithIsolateScopeMixin::<
-                    WithIsolateMixin_TestWithPlatform,
-                >::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                Local::<Value>::new_T_373::<Primitive>(Undefined(TestWithIsolate::isolate(
+                    this as *const TestWithIsolate,
                 ))),
             );
         }
@@ -945,9 +967,7 @@ impl DeclsTest_Appearing_Test {
                 0,
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     0,
                 )),
             );
@@ -972,31 +992,54 @@ pub static DeclsTest_Appearing_Test_test_info_: rt::Late<*mut TestInfo> = rt::La
 
 pub unsafe fn start_DeclsTest_Appearing_Test_test_info_() {
     *DeclsTest_Appearing_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bfd0);
-        string::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"Appearing".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 343);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 343), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 343), unique_ptr_bfd0::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_Appearing_Test>>(TestFactoryImpl::<DeclsTest_Appearing_Test>::internal_new_7f634());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"Appearing".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    343,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                343,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                343,
+            ),
+            unique_ptr_bfd0::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_Appearing_Test>>(TestFactoryImpl::<
+                    DeclsTest_Appearing_Test,
+                >::internal_new_7f634(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DeclsTest_Appearing_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
@@ -1072,7 +1115,7 @@ impl ExistsInPrototypeContext {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeclsTest_ExistsInPrototype_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -1106,17 +1149,13 @@ pub static DeclsTest_ExistsInPrototype_Test_VTABLE: rt::Const<(rt::VTable<DeclsT
 impl DeclsTest_ExistsInPrototype_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DeclsTest_ExistsInPrototype_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         // Sanity check to make sure that the holder of the interceptor
         // really is the prototype object.
         {
@@ -1131,9 +1170,7 @@ impl DeclsTest_ExistsInPrototype_Test {
                 1,
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     87,
                 )),
             );
@@ -1149,10 +1186,8 @@ impl DeclsTest_ExistsInPrototype_Test {
                 0,
                 0,
                 EXPECT_RESULT,
-                Local::<Value>::new_T_373::<Primitive>(Undefined(WithIsolateScopeMixin::<
-                    WithIsolateMixin_TestWithPlatform,
-                >::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                Local::<Value>::new_T_373::<Primitive>(Undefined(TestWithIsolate::isolate(
+                    this as *const TestWithIsolate,
                 ))),
             );
         }
@@ -1168,9 +1203,7 @@ impl DeclsTest_ExistsInPrototype_Test {
                 0,
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     0,
                 )),
             );
@@ -1182,31 +1215,54 @@ pub static DeclsTest_ExistsInPrototype_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_DeclsTest_ExistsInPrototype_Test_test_info_() {
     *DeclsTest_ExistsInPrototype_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_48fa);
-        string::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"ExistsInPrototype".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 385);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 385), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 385), unique_ptr_48fa::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_ExistsInPrototype_Test>>(TestFactoryImpl::<DeclsTest_ExistsInPrototype_Test>::internal_new_88ac5());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"ExistsInPrototype".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    385,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                385,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                385,
+            ),
+            unique_ptr_48fa::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_ExistsInPrototype_Test>>(TestFactoryImpl::<
+                    DeclsTest_ExistsInPrototype_Test,
+                >::internal_new_88ac5(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DeclsTest_ExistsInPrototype_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
@@ -1281,7 +1337,7 @@ impl AbsentInPrototypeContext {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeclsTest_AbsentInPrototype_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -1315,17 +1371,13 @@ pub static DeclsTest_AbsentInPrototype_Test_VTABLE: rt::Const<(rt::VTable<DeclsT
 impl DeclsTest_AbsentInPrototype_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DeclsTest_AbsentInPrototype_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         {
             let mut context = AbsentInPrototypeContext::new();
             let _context = rt::guard(&raw mut context);
@@ -1336,10 +1388,8 @@ impl DeclsTest_AbsentInPrototype_Test {
                 0,
                 0,
                 EXPECT_RESULT,
-                Local::<Value>::new_T_373::<Primitive>(Undefined(WithIsolateScopeMixin::<
-                    WithIsolateMixin_TestWithPlatform,
-                >::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                Local::<Value>::new_T_373::<Primitive>(Undefined(TestWithIsolate::isolate(
+                    this as *const TestWithIsolate,
                 ))),
             );
         }
@@ -1350,31 +1400,54 @@ pub static DeclsTest_AbsentInPrototype_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_DeclsTest_AbsentInPrototype_Test_test_info_() {
     *DeclsTest_AbsentInPrototype_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cd3d);
-        string::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"AbsentInPrototype".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 421);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 421), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 421), unique_ptr_cd3d::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_AbsentInPrototype_Test>>(TestFactoryImpl::<DeclsTest_AbsentInPrototype_Test>::internal_new_3bdac());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"AbsentInPrototype".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    421,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                421,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                421,
+            ),
+            unique_ptr_cd3d::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_AbsentInPrototype_Test>>(TestFactoryImpl::<
+                    DeclsTest_AbsentInPrototype_Test,
+                >::internal_new_3bdac(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DeclsTest_AbsentInPrototype_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
@@ -1473,7 +1546,7 @@ impl SimpleContext {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeclsTest_CrossScriptReferences_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -1508,17 +1581,13 @@ pub static DeclsTest_CrossScriptReferences_Test_VTABLE: rt::Const<(
 impl DeclsTest_CrossScriptReferences_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DeclsTest_CrossScriptReferences_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         {
             rt::local!(context, SimpleContext);
             SimpleContext::ctor(context);
@@ -1528,9 +1597,7 @@ impl DeclsTest_CrossScriptReferences_Test {
                 c"var x = 1; x".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     1,
                 )),
             );
@@ -1539,9 +1606,7 @@ impl DeclsTest_CrossScriptReferences_Test {
                 c"var x = 2; x".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     2,
                 )),
             );
@@ -1550,9 +1615,7 @@ impl DeclsTest_CrossScriptReferences_Test {
                 c"x = 5; x".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     5,
                 )),
             );
@@ -1561,9 +1624,7 @@ impl DeclsTest_CrossScriptReferences_Test {
                 c"var x = 6; x".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     6,
                 )),
             );
@@ -1572,9 +1633,7 @@ impl DeclsTest_CrossScriptReferences_Test {
                 c"this.x".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     6,
                 )),
             );
@@ -1583,9 +1642,7 @@ impl DeclsTest_CrossScriptReferences_Test {
                 c"function x() { return 7 }; x()".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     7,
                 )),
             );
@@ -1597,37 +1654,61 @@ pub static DeclsTest_CrossScriptReferences_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_DeclsTest_CrossScriptReferences_Test_test_info_() {
     *DeclsTest_CrossScriptReferences_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dc1c);
-        string::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"CrossScriptReferences".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 474);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 474), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 474), unique_ptr_dc1c::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_CrossScriptReferences_Test>>(TestFactoryImpl::<DeclsTest_CrossScriptReferences_Test>::internal_new_b3dd3());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"CrossScriptReferences".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    474,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                474,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                474,
+            ),
+            unique_ptr_dc1c::release({
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<DeclsTest_CrossScriptReferences_Test>>(TestFactoryImpl::<
+                        DeclsTest_CrossScriptReferences_Test,
+                    >::internal_new_b3dd3(
+                    ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DeclsTest_CrossScriptReferences_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeclsTest_CrossScriptReferences_Simple_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -1662,18 +1743,14 @@ pub static DeclsTest_CrossScriptReferences_Simple_Test_VTABLE: rt::Const<(
 impl DeclsTest_CrossScriptReferences_Simple_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DeclsTest_CrossScriptReferences_Simple_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).use_strict, true);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         {
             rt::local!(context, SimpleContext);
             SimpleContext::ctor(context);
@@ -1683,9 +1760,7 @@ impl DeclsTest_CrossScriptReferences_Simple_Test {
                 c"let x = 1; x".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     1,
                 )),
             );
@@ -1698,37 +1773,59 @@ pub static DeclsTest_CrossScriptReferences_Simple_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_DeclsTest_CrossScriptReferences_Simple_Test_test_info_() {
     *DeclsTest_CrossScriptReferences_Simple_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0ba8);
-        string::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"CrossScriptReferences_Simple".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 489);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 489), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 489), unique_ptr_0ba8::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_CrossScriptReferences_Simple_Test>>(TestFactoryImpl::<DeclsTest_CrossScriptReferences_Simple_Test>::internal_new_78a9a());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"CrossScriptReferences_Simple".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    489,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                489,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                489,
+            ),
+            unique_ptr_0ba8::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_CrossScriptReferences_Simple_Test>>(
+                    TestFactoryImpl::<DeclsTest_CrossScriptReferences_Simple_Test>::internal_new_78a9a(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DeclsTest_CrossScriptReferences_Simple_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeclsTest_CrossScriptReferences_Simple2_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -1763,18 +1860,14 @@ pub static DeclsTest_CrossScriptReferences_Simple2_Test_VTABLE: rt::Const<(
 impl DeclsTest_CrossScriptReferences_Simple2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DeclsTest_CrossScriptReferences_Simple2_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).use_strict, true);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         for k in 0..100i32 {
             rt::local!(context, SimpleContext);
             SimpleContext::ctor(context);
@@ -1786,9 +1879,7 @@ impl DeclsTest_CrossScriptReferences_Simple2_Test {
                     c"let x = 1; x".as_ptr(),
                     EXPECT_RESULT,
                     Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
                         1,
                     )),
                 );
@@ -1797,9 +1888,7 @@ impl DeclsTest_CrossScriptReferences_Simple2_Test {
                     c"let z = 4; z".as_ptr(),
                     EXPECT_RESULT,
                     Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
                         4,
                     )),
                 );
@@ -1809,9 +1898,7 @@ impl DeclsTest_CrossScriptReferences_Simple2_Test {
                     c"let z = 1; z".as_ptr(),
                     EXPECT_RESULT,
                     Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
                         1,
                     )),
                 );
@@ -1820,9 +1907,7 @@ impl DeclsTest_CrossScriptReferences_Simple2_Test {
                     c"let x = 4; x".as_ptr(),
                     EXPECT_RESULT,
                     Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
                         4,
                     )),
                 );
@@ -1832,9 +1917,7 @@ impl DeclsTest_CrossScriptReferences_Simple2_Test {
                 c"let y = 2; x".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     if cond { 1 } else { 4 },
                 )),
             );
@@ -1846,37 +1929,59 @@ pub static DeclsTest_CrossScriptReferences_Simple2_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_DeclsTest_CrossScriptReferences_Simple2_Test_test_info_() {
     *DeclsTest_CrossScriptReferences_Simple2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0fee);
-        string::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"CrossScriptReferences_Simple2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 501);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 501), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 501), unique_ptr_0fee::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_CrossScriptReferences_Simple2_Test>>(TestFactoryImpl::<DeclsTest_CrossScriptReferences_Simple2_Test>::internal_new_81935());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"CrossScriptReferences_Simple2".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    501,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                501,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                501,
+            ),
+            unique_ptr_0fee::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_CrossScriptReferences_Simple2_Test>>(
+                    TestFactoryImpl::<DeclsTest_CrossScriptReferences_Simple2_Test>::internal_new_81935(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DeclsTest_CrossScriptReferences_Simple2_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeclsTest_CrossScriptReferencesHarmony_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -1911,17 +2016,13 @@ pub static DeclsTest_CrossScriptReferencesHarmony_Test_VTABLE: rt::Const<(
 impl DeclsTest_CrossScriptReferencesHarmony_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DeclsTest_CrossScriptReferencesHarmony_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         // Check that simple cross-script global scope access works.
         let mut decs: [*const i8; 9] = [
             c"'use strict'; var x = 1; x".as_ptr(),
@@ -1945,9 +2046,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                     *(&raw mut decs as *mut *const i8).offset(i as isize),
                     EXPECT_RESULT,
                     Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
                         1,
                     )),
                 );
@@ -1956,9 +2055,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                     *(&raw mut decs as *mut *const i8).offset(i.wrapping_add(1) as isize),
                     EXPECT_RESULT,
                     Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
                         1,
                     )),
                 );
@@ -1974,10 +2071,8 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 context,
                 /* dynamic lookup */ c"function d0() { return x0 }".as_ptr(),
                 EXPECT_RESULT,
-                Local::<Value>::new_T_373::<Primitive>(Undefined(WithIsolateScopeMixin::<
-                    WithIsolateMixin_TestWithPlatform,
-                >::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                Local::<Value>::new_T_373::<Primitive>(Undefined(TestWithIsolate::isolate(
+                    this as *const TestWithIsolate,
                 ))),
             );
             SimpleContext::Check(
@@ -1985,22 +2080,18 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 c"this.x0 = -1;d0()".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     -1,
                 )),
             );
-            SimpleContext::Check(context, c"'use strict';function f0() { let y = 10; return x0 + y }function g0() { let y = 10; return eval('x0 + y') }function h0() { let y = 10; return (1,eval)('x0') + y }x0 + f0() + g0() + h0()".as_ptr(), EXPECT_RESULT, Local::<Value>::new_T_373::<Number>(Number::New_i32(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), 26)));
-            SimpleContext::Check(context, c"'use strict';let x1 = 1;function f1() { let y = 10; return x1 + y }function g1() { let y = 10; return eval('x1 + y') }function h1() { let y = 10; return (1,eval)('x1') + y }function i1() {   let y = 10; return (typeof x2 === 'undefined' ? 0 : 2) + y}function j1() { let y = 10; return eval('x2 + y') }function k1() { let y = 10; return (1,eval)('x2') + y }function cl() {   let y = 10;   return {     f: function(){ return x1 + y },    g: function(){ return eval('x1 + y') },    h: function(){ return (1,eval)('x1') + y },    i: function(){      return (typeof x2 == 'undefined' ? 0 : 2) + y    },    j: function(){ return eval('x2 + y') },    k: function(){ return (1,eval)('x2') + y },  }}let o = cl();x1 + eval('x1') + (1,eval)('x1') + f1() + g1() + h1();".as_ptr(), EXPECT_RESULT, Local::<Value>::new_T_373::<Number>(Number::New_i32(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), 36)));
+            SimpleContext::Check(context, c"'use strict';function f0() { let y = 10; return x0 + y }function g0() { let y = 10; return eval('x0 + y') }function h0() { let y = 10; return (1,eval)('x0') + y }x0 + f0() + g0() + h0()".as_ptr(), EXPECT_RESULT, Local::<Value>::new_T_373::<Number>(Number::New_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 26)));
+            SimpleContext::Check(context, c"'use strict';let x1 = 1;function f1() { let y = 10; return x1 + y }function g1() { let y = 10; return eval('x1 + y') }function h1() { let y = 10; return (1,eval)('x1') + y }function i1() {   let y = 10; return (typeof x2 === 'undefined' ? 0 : 2) + y}function j1() { let y = 10; return eval('x2 + y') }function k1() { let y = 10; return (1,eval)('x2') + y }function cl() {   let y = 10;   return {     f: function(){ return x1 + y },    g: function(){ return eval('x1 + y') },    h: function(){ return (1,eval)('x1') + y },    i: function(){      return (typeof x2 == 'undefined' ? 0 : 2) + y    },    j: function(){ return eval('x2 + y') },    k: function(){ return (1,eval)('x2') + y },  }}let o = cl();x1 + eval('x1') + (1,eval)('x1') + f1() + g1() + h1();".as_ptr(), EXPECT_RESULT, Local::<Value>::new_T_373::<Number>(Number::New_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 36)));
             SimpleContext::Check(
                 context,
                 c"x1 + eval('x1') + (1,eval)('x1') + f1() + g1() + h1();".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     36,
                 )),
             );
@@ -2009,9 +2100,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 c"o.f() + o.g() + o.h();".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     33,
                 )),
             );
@@ -2020,21 +2109,17 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 c"i1() + o.i();".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     20,
                 )),
             );
-            SimpleContext::Check(context, c"'use strict';let x2 = 2;function f2() { let y = 20; return x2 + y }function g2() { let y = 20; return eval('x2 + y') }function h2() { let y = 20; return (1,eval)('x2') + y }function i2() { let y = 20; return x1 + y }function j2() { let y = 20; return eval('x1 + y') }function k2() { let y = 20; return (1,eval)('x1') + y }x2 + eval('x2') + (1,eval)('x2') + f2() + g2() + h2();".as_ptr(), EXPECT_RESULT, Local::<Value>::new_T_373::<Number>(Number::New_i32(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), 72)));
+            SimpleContext::Check(context, c"'use strict';let x2 = 2;function f2() { let y = 20; return x2 + y }function g2() { let y = 20; return eval('x2 + y') }function h2() { let y = 20; return (1,eval)('x2') + y }function i2() { let y = 20; return x1 + y }function j2() { let y = 20; return eval('x1 + y') }function k2() { let y = 20; return (1,eval)('x1') + y }x2 + eval('x2') + (1,eval)('x2') + f2() + g2() + h2();".as_ptr(), EXPECT_RESULT, Local::<Value>::new_T_373::<Number>(Number::New_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 72)));
             SimpleContext::Check(
                 context,
                 c"x1 + eval('x1') + (1,eval)('x1') + f1() + g1() + h1();".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     36,
                 )),
             );
@@ -2043,9 +2128,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 c"i1() + j1() + k1();".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     36,
                 )),
             );
@@ -2054,9 +2137,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 c"i2() + j2() + k2();".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     63,
                 )),
             );
@@ -2065,9 +2146,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 c"o.f() + o.g() + o.h();".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     33,
                 )),
             );
@@ -2076,9 +2155,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 c"o.i() + o.j() + o.k();".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     36,
                 )),
             );
@@ -2087,9 +2164,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 c"i1() + o.i();".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     24,
                 )),
             );
@@ -2098,9 +2173,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 c"'use strict';let x0 = 100;x0 + eval('x0') + (1,eval)('x0') +     d0() + f0() + g0() + h0();".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     730,
                 )),
             );
@@ -2109,9 +2182,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 c"x0 + eval('x0') + (1,eval)('x0') +     d0() + f0() + g0() + h0();".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     730,
                 )),
             );
@@ -2120,9 +2191,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 c"delete this.x0;x0 + eval('x0') + (1,eval)('x0') +     d0() + f0() + g0() + h0();".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     730,
                 )),
             );
@@ -2131,9 +2200,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 c"this.x1 = 666;x1 + eval('x1') + (1,eval)('x1') + f1() + g1() + h1();".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     36,
                 )),
             );
@@ -2142,9 +2209,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 c"delete this.x1;x1 + eval('x1') + (1,eval)('x1') + f1() + g1() + h1();".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     36,
                 )),
             );
@@ -2162,9 +2227,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 c"this.y1 = 1; this.y2 = 2; 0;".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     0,
                 )),
             );
@@ -2173,9 +2236,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 script1,
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     1,
                 )),
             );
@@ -2184,9 +2245,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 c"'use strict'; let y1 = 3; 0;".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     0,
                 )),
             );
@@ -2195,9 +2254,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 script1,
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     3,
                 )),
             );
@@ -2206,9 +2263,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 c"y1 = 4;".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     4,
                 )),
             );
@@ -2217,9 +2272,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 script1,
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     4,
                 )),
             );
@@ -2228,9 +2281,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 script2,
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     2,
                 )),
             );
@@ -2239,9 +2290,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 c"'use strict'; let y2 = 5; 0;".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     0,
                 )),
             );
@@ -2250,9 +2299,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 script1,
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     4,
                 )),
             );
@@ -2261,9 +2308,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
                 script2,
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     5,
                 )),
             );
@@ -2275,37 +2320,59 @@ pub static DeclsTest_CrossScriptReferencesHarmony_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_DeclsTest_CrossScriptReferencesHarmony_Test_test_info_() {
     *DeclsTest_CrossScriptReferencesHarmony_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8e98);
-        string::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"CrossScriptReferencesHarmony".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 521);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 521), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 521), unique_ptr_8e98::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_CrossScriptReferencesHarmony_Test>>(TestFactoryImpl::<DeclsTest_CrossScriptReferencesHarmony_Test>::internal_new_e413c());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"CrossScriptReferencesHarmony".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    521,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                521,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                521,
+            ),
+            unique_ptr_8e98::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_CrossScriptReferencesHarmony_Test>>(
+                    TestFactoryImpl::<DeclsTest_CrossScriptReferencesHarmony_Test>::internal_new_e413c(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DeclsTest_CrossScriptReferencesHarmony_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeclsTest_CrossScriptReferencesHarmonyRegress_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -2341,17 +2408,13 @@ pub static DeclsTest_CrossScriptReferencesHarmonyRegress_Test_VTABLE: rt::Const<
 impl DeclsTest_CrossScriptReferencesHarmonyRegress_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DeclsTest_CrossScriptReferencesHarmonyRegress_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         rt::local!(context, SimpleContext);
         SimpleContext::ctor(context);
         let _context = rt::guard(context);
@@ -2361,9 +2424,7 @@ impl DeclsTest_CrossScriptReferencesHarmonyRegress_Test {
                 .as_ptr(),
             EXPECT_RESULT,
             Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 10,
             )),
         );
@@ -2372,9 +2433,7 @@ impl DeclsTest_CrossScriptReferencesHarmonyRegress_Test {
             c"'use strict';let x2 = 2; i1();".as_ptr(),
             EXPECT_RESULT,
             Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 12,
             )),
         );
@@ -2385,37 +2444,59 @@ pub static DeclsTest_CrossScriptReferencesHarmonyRegress_Test_test_info_: rt::La
 
 pub unsafe fn start_DeclsTest_CrossScriptReferencesHarmonyRegress_Test_test_info_() {
     *DeclsTest_CrossScriptReferencesHarmonyRegress_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7ccd);
-        string::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"CrossScriptReferencesHarmonyRegress".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 663);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 663), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 663), unique_ptr_7ccd::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_CrossScriptReferencesHarmonyRegress_Test>>(TestFactoryImpl::<DeclsTest_CrossScriptReferencesHarmonyRegress_Test>::internal_new_4954c());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"CrossScriptReferencesHarmonyRegress".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    663,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                663,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                663,
+            ),
+            unique_ptr_7ccd::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_CrossScriptReferencesHarmonyRegress_Test>>(
+                    TestFactoryImpl::<DeclsTest_CrossScriptReferencesHarmonyRegress_Test>::internal_new_4954c(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DeclsTest_CrossScriptReferencesHarmonyRegress_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeclsTest_GlobalLexicalOSR_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -2449,18 +2530,14 @@ pub static DeclsTest_GlobalLexicalOSR_Test_VTABLE: rt::Const<(rt::VTable<DeclsTe
 impl DeclsTest_GlobalLexicalOSR_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DeclsTest_GlobalLexicalOSR_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).use_strict, true);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         rt::local!(context, SimpleContext);
         SimpleContext::ctor(context);
         let _context = rt::guard(context);
@@ -2469,13 +2546,11 @@ impl DeclsTest_GlobalLexicalOSR_Test {
             c"'use strict';let x = 1; x;".as_ptr(),
             EXPECT_RESULT,
             Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 1,
             )),
         );
-        SimpleContext::Check(context, c"'use strict';let y = 2*x;++x;let z = 0;const limit = 100000;for (var i = 0; i < limit; ++i) {  z += x + y;}z;".as_ptr(), EXPECT_RESULT, Local::<Value>::new_T_373::<Number>(Number::New_i32(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), 400000)));
+        SimpleContext::Check(context, c"'use strict';let y = 2*x;++x;let z = 0;const limit = 100000;for (var i = 0; i < limit; ++i) {  z += x + y;}z;".as_ptr(), EXPECT_RESULT, Local::<Value>::new_T_373::<Number>(Number::New_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 400000)));
     }
 }
 
@@ -2483,37 +2558,60 @@ pub static DeclsTest_GlobalLexicalOSR_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_DeclsTest_GlobalLexicalOSR_Test_test_info_() {
     *DeclsTest_GlobalLexicalOSR_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1ab4);
-        string::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"GlobalLexicalOSR".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 680);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 680), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 680), unique_ptr_1ab4::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_GlobalLexicalOSR_Test>>(TestFactoryImpl::<DeclsTest_GlobalLexicalOSR_Test>::internal_new_a471b());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"GlobalLexicalOSR".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    680,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                680,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                680,
+            ),
+            unique_ptr_1ab4::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_GlobalLexicalOSR_Test>>(TestFactoryImpl::<
+                    DeclsTest_GlobalLexicalOSR_Test,
+                >::internal_new_a471b(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DeclsTest_GlobalLexicalOSR_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeclsTest_CrossScriptConflicts_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -2548,18 +2646,14 @@ pub static DeclsTest_CrossScriptConflicts_Test_VTABLE: rt::Const<(
 impl DeclsTest_CrossScriptConflicts_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DeclsTest_CrossScriptConflicts_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).use_strict, true);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let mut firsts: [*const i8; 5] = [
             c"var x = 1; x".as_ptr(),
             c"function x() { return 1 }; x()".as_ptr(),
@@ -2587,9 +2681,7 @@ impl DeclsTest_CrossScriptConflicts_Test {
                         *(&raw mut firsts as *mut *const i8).offset(i as isize),
                         EXPECT_RESULT,
                         Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
+                            TestWithIsolate::isolate(this as *const TestWithIsolate),
                             1,
                         )),
                     );
@@ -2597,9 +2689,7 @@ impl DeclsTest_CrossScriptConflicts_Test {
                     let mut success_result = Local::<Value>::new();
                     if success_case {
                         success_result = Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
+                            TestWithIsolate::isolate(this as *const TestWithIsolate),
                             2,
                         ));
                     }
@@ -2621,37 +2711,61 @@ pub static DeclsTest_CrossScriptConflicts_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_DeclsTest_CrossScriptConflicts_Test_test_info_() {
     *DeclsTest_CrossScriptConflicts_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_298b_d298b);
-        string::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"CrossScriptConflicts".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 703);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 703), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 703), __Cr_unique_ptr_298b_d298b::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_CrossScriptConflicts_Test>>(TestFactoryImpl::<DeclsTest_CrossScriptConflicts_Test>::internal_new_a5bbf());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"CrossScriptConflicts".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    703,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                703,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                703,
+            ),
+            __Cr_unique_ptr_298b_d298b::release({
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<DeclsTest_CrossScriptConflicts_Test>>(TestFactoryImpl::<
+                        DeclsTest_CrossScriptConflicts_Test,
+                    >::internal_new_a5bbf(
+                    ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DeclsTest_CrossScriptConflicts_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeclsTest_CrossScriptDynamicLookup_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -2686,37 +2800,28 @@ pub static DeclsTest_CrossScriptDynamicLookup_Test_VTABLE: rt::Const<(
 impl DeclsTest_CrossScriptDynamicLookup_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DeclsTest_CrossScriptDynamicLookup_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _handle_scope =
-            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
+        let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         {
             rt::local!(context, SimpleContext);
             SimpleContext::ctor(context);
             let _context = rt::guard(context);
             let undefined_string = String_::NewFromUtf8Literal_i8_array_ref::<10, 10>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 c"undefined".as_ptr() as *const [i8; 10],
                 new_string_type::kInternalized,
             );
             let number_string = String_::NewFromUtf8Literal_i8_array_ref::<7, 7>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 c"number".as_ptr() as *const [i8; 7],
                 new_string_type::kInternalized,
             );
-            SimpleContext::Check(context, c"function f(o) { with(o) { return x; } }function g(o) { with(o) { x = 15; } }function h(o) { with(o) { return typeof x; } }".as_ptr(), EXPECT_RESULT, Local::<Value>::new_T_373::<Primitive>(Undefined(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))));
+            SimpleContext::Check(context, c"function f(o) { with(o) { return x; } }function g(o) { with(o) { x = 15; } }function h(o) { with(o) { return typeof x; } }".as_ptr(), EXPECT_RESULT, Local::<Value>::new_T_373::<Primitive>(Undefined(TestWithIsolate::isolate(this as *const TestWithIsolate))));
             SimpleContext::Check(
                 context,
                 c"h({})".as_ptr(),
@@ -2728,9 +2833,7 @@ impl DeclsTest_CrossScriptDynamicLookup_Test {
                 c"'use strict';let x = 1;f({})".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     1,
                 )),
             );
@@ -2739,9 +2842,7 @@ impl DeclsTest_CrossScriptDynamicLookup_Test {
                 c"'use strict';g({});0".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     0,
                 )),
             );
@@ -2750,9 +2851,7 @@ impl DeclsTest_CrossScriptDynamicLookup_Test {
                 c"f({})".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     15,
                 )),
             );
@@ -2769,38 +2868,61 @@ impl DeclsTest_CrossScriptDynamicLookup_Test {
 pub static DeclsTest_CrossScriptDynamicLookup_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_DeclsTest_CrossScriptDynamicLookup_Test_test_info_() {
-    *DeclsTest_CrossScriptDynamicLookup_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_1fef_01fef);
-        string::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"CrossScriptDynamicLookup".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 727);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 727), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 727), __Cr_unique_ptr_1fef_01fef::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_CrossScriptDynamicLookup_Test>>(TestFactoryImpl::<DeclsTest_CrossScriptDynamicLookup_Test>::internal_new_c5172());
-            t_4.live()
-        }) as *mut TestFactoryBase)
-    };
+    *DeclsTest_CrossScriptDynamicLookup_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, __Cr_unique_ptr_1fef_01fef);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"CrossScriptDynamicLookup".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        727,
+                    );
+                    t_2.live()
+                },
+                internal_GetTypeId_TestWithIsolate_417_8eb79(),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                    727,
+                ),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                    727,
+                ),
+                __Cr_unique_ptr_1fef_01fef::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_CrossScriptDynamicLookup_Test>>(
+                        TestFactoryImpl::<DeclsTest_CrossScriptDynamicLookup_Test>::internal_new_c5172(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl DeclsTest_CrossScriptDynamicLookup_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeclsTest_CrossScriptGlobal_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -2834,18 +2956,13 @@ pub static DeclsTest_CrossScriptGlobal_Test_VTABLE: rt::Const<(rt::VTable<DeclsT
 impl DeclsTest_CrossScriptGlobal_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DeclsTest_CrossScriptGlobal_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _handle_scope =
-            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
+        let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         {
             rt::local!(context, SimpleContext);
             SimpleContext::ctor(context);
@@ -2855,9 +2972,7 @@ impl DeclsTest_CrossScriptGlobal_Test {
                 c"var global = this;global.x = 255;x".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     255,
                 )),
             );
@@ -2866,9 +2981,7 @@ impl DeclsTest_CrossScriptGlobal_Test {
                 c"'use strict';let x = 1;global.x".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     255,
                 )),
             );
@@ -2877,9 +2990,7 @@ impl DeclsTest_CrossScriptGlobal_Test {
                 c"global.x = 15; x".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     1,
                 )),
             );
@@ -2888,9 +2999,7 @@ impl DeclsTest_CrossScriptGlobal_Test {
                 c"x = 221; global.x".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     15,
                 )),
             );
@@ -2899,9 +3008,7 @@ impl DeclsTest_CrossScriptGlobal_Test {
                 c"z = 15;function f() { return z; };for (var k = 0; k < 3; k++) { f(); }f()".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     15,
                 )),
             );
@@ -2910,9 +3017,7 @@ impl DeclsTest_CrossScriptGlobal_Test {
                 c"'use strict';let z = 5; f()".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     5,
                 )),
             );
@@ -2921,9 +3026,7 @@ impl DeclsTest_CrossScriptGlobal_Test {
                 c"function f() { konst = 10; return konst; };f()".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     10,
                 )),
             );
@@ -2941,37 +3044,60 @@ pub static DeclsTest_CrossScriptGlobal_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_DeclsTest_CrossScriptGlobal_Test_test_info_() {
     *DeclsTest_CrossScriptGlobal_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0b98);
-        string::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"CrossScriptGlobal".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 757);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 757), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 757), unique_ptr_0b98::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_CrossScriptGlobal_Test>>(TestFactoryImpl::<DeclsTest_CrossScriptGlobal_Test>::internal_new_55b33());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"CrossScriptGlobal".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    757,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                757,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                757,
+            ),
+            unique_ptr_0b98::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_CrossScriptGlobal_Test>>(TestFactoryImpl::<
+                    DeclsTest_CrossScriptGlobal_Test,
+                >::internal_new_55b33(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DeclsTest_CrossScriptGlobal_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeclsTest_CrossScriptStaticLookupUndeclared_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -3007,33 +3133,24 @@ pub static DeclsTest_CrossScriptStaticLookupUndeclared_Test_VTABLE: rt::Const<(
 impl DeclsTest_CrossScriptStaticLookupUndeclared_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DeclsTest_CrossScriptStaticLookupUndeclared_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _handle_scope =
-            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
+        let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         {
             rt::local!(context, SimpleContext);
             SimpleContext::ctor(context);
             let _context = rt::guard(context);
             let undefined_string = String_::NewFromUtf8Literal_i8_array_ref::<10, 10>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 c"undefined".as_ptr() as *const [i8; 10],
                 new_string_type::kInternalized,
             );
             let number_string = String_::NewFromUtf8Literal_i8_array_ref::<7, 7>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 c"number".as_ptr() as *const [i8; 7],
                 new_string_type::kInternalized,
             );
@@ -3041,10 +3158,8 @@ impl DeclsTest_CrossScriptStaticLookupUndeclared_Test {
                 context,
                 c"function f(o) { return x; }function g(v) { x = v; }function h(o) { return typeof x; }".as_ptr(),
                 EXPECT_RESULT,
-                Local::<Value>::new_T_373::<Primitive>(Undefined(WithIsolateScopeMixin::<
-                    WithIsolateMixin_TestWithPlatform,
-                >::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                Local::<Value>::new_T_373::<Primitive>(Undefined(TestWithIsolate::isolate(
+                    this as *const TestWithIsolate,
                 ))),
             );
             SimpleContext::Check(
@@ -3058,9 +3173,7 @@ impl DeclsTest_CrossScriptStaticLookupUndeclared_Test {
                 c"'use strict';let x = 1;f({})".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     1,
                 )),
             );
@@ -3069,9 +3182,7 @@ impl DeclsTest_CrossScriptStaticLookupUndeclared_Test {
                 c"'use strict';g(15);x".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     15,
                 )),
             );
@@ -3086,9 +3197,7 @@ impl DeclsTest_CrossScriptStaticLookupUndeclared_Test {
                 c"f({})".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     15,
                 )),
             );
@@ -3106,37 +3215,59 @@ pub static DeclsTest_CrossScriptStaticLookupUndeclared_Test_test_info_: rt::Late
 
 pub unsafe fn start_DeclsTest_CrossScriptStaticLookupUndeclared_Test_test_info_() {
     *DeclsTest_CrossScriptStaticLookupUndeclared_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_33e5);
-        string::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"CrossScriptStaticLookupUndeclared".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 797);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 797), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 797), unique_ptr_33e5::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_CrossScriptStaticLookupUndeclared_Test>>(TestFactoryImpl::<DeclsTest_CrossScriptStaticLookupUndeclared_Test>::internal_new_d5620());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"CrossScriptStaticLookupUndeclared".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    797,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                797,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                797,
+            ),
+            unique_ptr_33e5::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_CrossScriptStaticLookupUndeclared_Test>>(
+                    TestFactoryImpl::<DeclsTest_CrossScriptStaticLookupUndeclared_Test>::internal_new_d5620(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DeclsTest_CrossScriptStaticLookupUndeclared_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeclsTest_CrossScriptLoadICs_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -3171,32 +3302,25 @@ pub static DeclsTest_CrossScriptLoadICs_Test_VTABLE: rt::Const<
 impl DeclsTest_CrossScriptLoadICs_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DeclsTest_CrossScriptLoadICs_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let _handle_scope =
-            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
+        let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         {
             rt::local!(context, SimpleContext);
             SimpleContext::ctor(context);
             let _context = rt::guard(context);
-            SimpleContext::Check(context, c"x = 15;function f() { return x; };function g() { return x; };%PrepareFunctionForOptimization(f);%PrepareFunctionForOptimization(g);f()".as_ptr(), EXPECT_RESULT, Local::<Value>::new_T_373::<Number>(Number::New_i32(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), 15)));
+            SimpleContext::Check(context, c"x = 15;function f() { return x; };function g() { return x; };%PrepareFunctionForOptimization(f);%PrepareFunctionForOptimization(g);f()".as_ptr(), EXPECT_RESULT, Local::<Value>::new_T_373::<Number>(Number::New_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 15)));
             SimpleContext::Check(
                 context,
                 c"'use strict';let x = 5;f()".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     5,
                 )),
             );
@@ -3206,9 +3330,7 @@ impl DeclsTest_CrossScriptLoadICs_Test {
                     c"g()".as_ptr(),
                     EXPECT_RESULT,
                     Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
                         5,
                     )),
                 );
@@ -3219,9 +3341,7 @@ impl DeclsTest_CrossScriptLoadICs_Test {
                     c"f()".as_ptr(),
                     EXPECT_RESULT,
                     Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
                         5,
                     )),
                 );
@@ -3231,9 +3351,7 @@ impl DeclsTest_CrossScriptLoadICs_Test {
                 c"%OptimizeFunctionOnNextCall(g); g()".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     5,
                 )),
             );
@@ -3242,9 +3360,7 @@ impl DeclsTest_CrossScriptLoadICs_Test {
                 c"%OptimizeFunctionOnNextCall(f); f()".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     5,
                 )),
             );
@@ -3258,9 +3374,7 @@ impl DeclsTest_CrossScriptLoadICs_Test {
                 c"x = 15;function f() { return x; }%PrepareFunctionForOptimization(f);f()".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     15,
                 )),
             );
@@ -3270,9 +3384,7 @@ impl DeclsTest_CrossScriptLoadICs_Test {
                     c"f()".as_ptr(),
                     EXPECT_RESULT,
                     Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
                         15,
                     )),
                 );
@@ -3282,9 +3394,7 @@ impl DeclsTest_CrossScriptLoadICs_Test {
                 c"%OptimizeFunctionOnNextCall(f); f()".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     15,
                 )),
             );
@@ -3293,9 +3403,7 @@ impl DeclsTest_CrossScriptLoadICs_Test {
                 c"'use strict';let x = 5;%PrepareFunctionForOptimization(f);f()".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     5,
                 )),
             );
@@ -3305,9 +3413,7 @@ impl DeclsTest_CrossScriptLoadICs_Test {
                     c"f()".as_ptr(),
                     EXPECT_RESULT,
                     Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
                         5,
                     )),
                 );
@@ -3317,9 +3423,7 @@ impl DeclsTest_CrossScriptLoadICs_Test {
                 c"%OptimizeFunctionOnNextCall(f); f()".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     5,
                 )),
             );
@@ -3331,37 +3435,60 @@ pub static DeclsTest_CrossScriptLoadICs_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_DeclsTest_CrossScriptLoadICs_Test_test_info_() {
     *DeclsTest_CrossScriptLoadICs_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d68c);
-        string::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"CrossScriptLoadICs".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 828);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 828), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 828), unique_ptr_d68c::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_CrossScriptLoadICs_Test>>(TestFactoryImpl::<DeclsTest_CrossScriptLoadICs_Test>::internal_new_9a0cf());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"CrossScriptLoadICs".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    828,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                828,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                828,
+            ),
+            unique_ptr_d68c::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_CrossScriptLoadICs_Test>>(TestFactoryImpl::<
+                    DeclsTest_CrossScriptLoadICs_Test,
+                >::internal_new_9a0cf(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DeclsTest_CrossScriptLoadICs_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeclsTest_CrossScriptStoreICs_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -3396,32 +3523,25 @@ pub static DeclsTest_CrossScriptStoreICs_Test_VTABLE: rt::Const<(
 impl DeclsTest_CrossScriptStoreICs_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DeclsTest_CrossScriptStoreICs_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let _handle_scope =
-            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
+        let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         {
             rt::local!(context, SimpleContext);
             SimpleContext::ctor(context);
             let _context = rt::guard(context);
-            SimpleContext::Check(context, c"var global = this;x = 15;function f(v) { x = v; };function g(v) { x = v; };%PrepareFunctionForOptimization(f);%PrepareFunctionForOptimization(g);f(10); x".as_ptr(), EXPECT_RESULT, Local::<Value>::new_T_373::<Number>(Number::New_i32(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), 10)));
+            SimpleContext::Check(context, c"var global = this;x = 15;function f(v) { x = v; };function g(v) { x = v; };%PrepareFunctionForOptimization(f);%PrepareFunctionForOptimization(g);f(10); x".as_ptr(), EXPECT_RESULT, Local::<Value>::new_T_373::<Number>(Number::New_i32(TestWithIsolate::isolate(this as *const TestWithIsolate), 10)));
             SimpleContext::Check(
                 context,
                 c"'use strict';let x = 5;f(7); x".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     7,
                 )),
             );
@@ -3430,9 +3550,7 @@ impl DeclsTest_CrossScriptStoreICs_Test {
                 c"global.x".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     10,
                 )),
             );
@@ -3442,9 +3560,7 @@ impl DeclsTest_CrossScriptStoreICs_Test {
                     c"g(31); x".as_ptr(),
                     EXPECT_RESULT,
                     Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
                         31,
                     )),
                 );
@@ -3454,9 +3570,7 @@ impl DeclsTest_CrossScriptStoreICs_Test {
                 c"global.x".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     10,
                 )),
             );
@@ -3466,9 +3580,7 @@ impl DeclsTest_CrossScriptStoreICs_Test {
                     c"f(32); x".as_ptr(),
                     EXPECT_RESULT,
                     Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
                         32,
                     )),
                 );
@@ -3478,9 +3590,7 @@ impl DeclsTest_CrossScriptStoreICs_Test {
                 c"global.x".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     10,
                 )),
             );
@@ -3489,9 +3599,7 @@ impl DeclsTest_CrossScriptStoreICs_Test {
                 c"%OptimizeFunctionOnNextCall(g); g(18); x".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     18,
                 )),
             );
@@ -3500,9 +3608,7 @@ impl DeclsTest_CrossScriptStoreICs_Test {
                 c"global.x".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     10,
                 )),
             );
@@ -3511,9 +3617,7 @@ impl DeclsTest_CrossScriptStoreICs_Test {
                 c"%OptimizeFunctionOnNextCall(f); f(33); x".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     33,
                 )),
             );
@@ -3522,9 +3626,7 @@ impl DeclsTest_CrossScriptStoreICs_Test {
                 c"global.x".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     10,
                 )),
             );
@@ -3539,9 +3641,7 @@ impl DeclsTest_CrossScriptStoreICs_Test {
                     .as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     10,
                 )),
             );
@@ -3551,9 +3651,7 @@ impl DeclsTest_CrossScriptStoreICs_Test {
                     c"f(18); x".as_ptr(),
                     EXPECT_RESULT,
                     Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
                         18,
                     )),
                 );
@@ -3563,9 +3661,7 @@ impl DeclsTest_CrossScriptStoreICs_Test {
                 c"%OptimizeFunctionOnNextCall(f); f(20); x".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     20,
                 )),
             );
@@ -3574,9 +3670,7 @@ impl DeclsTest_CrossScriptStoreICs_Test {
                 c"'use strict';let x = 5;f(8); x".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     8,
                 )),
             );
@@ -3585,9 +3679,7 @@ impl DeclsTest_CrossScriptStoreICs_Test {
                 c"global.x".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     20,
                 )),
             );
@@ -3597,9 +3689,7 @@ impl DeclsTest_CrossScriptStoreICs_Test {
                     c"f(13); x".as_ptr(),
                     EXPECT_RESULT,
                     Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
                         13,
                     )),
                 );
@@ -3609,9 +3699,7 @@ impl DeclsTest_CrossScriptStoreICs_Test {
                 c"global.x".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     20,
                 )),
             );
@@ -3620,9 +3708,7 @@ impl DeclsTest_CrossScriptStoreICs_Test {
                 c"%PrepareFunctionForOptimization(f);%OptimizeFunctionOnNextCall(f); f(41); x".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     41,
                 )),
             );
@@ -3631,9 +3717,7 @@ impl DeclsTest_CrossScriptStoreICs_Test {
                 c"global.x".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     20,
                 )),
             );
@@ -3645,37 +3729,60 @@ pub static DeclsTest_CrossScriptStoreICs_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_DeclsTest_CrossScriptStoreICs_Test_test_info_() {
     *DeclsTest_CrossScriptStoreICs_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6734);
-        string::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"CrossScriptStoreICs".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 886);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 886), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 886), unique_ptr_6734::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_CrossScriptStoreICs_Test>>(TestFactoryImpl::<DeclsTest_CrossScriptStoreICs_Test>::internal_new_da31b());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"CrossScriptStoreICs".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    886,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                886,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                886,
+            ),
+            unique_ptr_6734::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_CrossScriptStoreICs_Test>>(TestFactoryImpl::<
+                    DeclsTest_CrossScriptStoreICs_Test,
+                >::internal_new_da31b(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DeclsTest_CrossScriptStoreICs_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeclsTest_CrossScriptAssignmentToConst_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -3710,19 +3817,14 @@ pub static DeclsTest_CrossScriptAssignmentToConst_Test_VTABLE: rt::Const<(
 impl DeclsTest_CrossScriptAssignmentToConst_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DeclsTest_CrossScriptAssignmentToConst_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let _handle_scope =
-            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
+        let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         {
             rt::local!(context, SimpleContext);
             SimpleContext::ctor(context);
@@ -3731,10 +3833,8 @@ impl DeclsTest_CrossScriptAssignmentToConst_Test {
                 context,
                 c"function f() { x = 27; }".as_ptr(),
                 EXPECT_RESULT,
-                Local::<Value>::new_T_373::<Primitive>(Undefined(WithIsolateScopeMixin::<
-                    WithIsolateMixin_TestWithPlatform,
-                >::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                Local::<Value>::new_T_373::<Primitive>(Undefined(TestWithIsolate::isolate(
+                    this as *const TestWithIsolate,
                 ))),
             );
             SimpleContext::Check(
@@ -3742,9 +3842,7 @@ impl DeclsTest_CrossScriptAssignmentToConst_Test {
                 c"'use strict';const x = 1; x".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     1,
                 )),
             );
@@ -3759,9 +3857,7 @@ impl DeclsTest_CrossScriptAssignmentToConst_Test {
                 c"x".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     1,
                 )),
             );
@@ -3771,9 +3867,7 @@ impl DeclsTest_CrossScriptAssignmentToConst_Test {
                 c"x".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     1,
                 )),
             );
@@ -3788,9 +3882,7 @@ impl DeclsTest_CrossScriptAssignmentToConst_Test {
                 c"x".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     1,
                 )),
             );
@@ -3802,37 +3894,59 @@ pub static DeclsTest_CrossScriptAssignmentToConst_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_DeclsTest_CrossScriptAssignmentToConst_Test_test_info_() {
     *DeclsTest_CrossScriptAssignmentToConst_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d782);
-        string::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"CrossScriptAssignmentToConst".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 955);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 955), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 955), unique_ptr_d782::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_CrossScriptAssignmentToConst_Test>>(TestFactoryImpl::<DeclsTest_CrossScriptAssignmentToConst_Test>::internal_new_7af8e());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"CrossScriptAssignmentToConst".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    955,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                955,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                955,
+            ),
+            unique_ptr_d782::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_CrossScriptAssignmentToConst_Test>>(
+                    TestFactoryImpl::<DeclsTest_CrossScriptAssignmentToConst_Test>::internal_new_7af8e(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DeclsTest_CrossScriptAssignmentToConst_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeclsTest_Regress425510_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -3866,18 +3980,13 @@ pub static DeclsTest_Regress425510_Test_VTABLE: rt::Const<(rt::VTable<DeclsTest_
 impl DeclsTest_Regress425510_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) = &raw const DeclsTest_Regress425510_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let _handle_scope =
-            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
+        let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         {
             rt::local!(context, SimpleContext);
             SimpleContext::ctor(context);
@@ -3899,37 +4008,60 @@ pub static DeclsTest_Regress425510_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_DeclsTest_Regress425510_Test_test_info_() {
     *DeclsTest_Regress425510_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5b97);
-        string::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"Regress425510".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 976);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 976), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 976), unique_ptr_5b97::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_Regress425510_Test>>(TestFactoryImpl::<DeclsTest_Regress425510_Test>::internal_new_15575());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"Regress425510".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    976,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                976,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                976,
+            ),
+            unique_ptr_5b97::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_Regress425510_Test>>(TestFactoryImpl::<
+                    DeclsTest_Regress425510_Test,
+                >::internal_new_15575(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DeclsTest_Regress425510_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeclsTest_Regress3941_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -3963,18 +4095,13 @@ pub static DeclsTest_Regress3941_Test_VTABLE: rt::Const<(rt::VTable<DeclsTest_Re
 impl DeclsTest_Regress3941_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) = &raw const DeclsTest_Regress3941_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let _handle_scope =
-            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
+        let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         {
             rt::local!(context, SimpleContext);
             SimpleContext::ctor(context);
@@ -3983,10 +4110,8 @@ impl DeclsTest_Regress3941_Test {
                 context,
                 c"function f() { x = 1; }".as_ptr(),
                 EXPECT_RESULT,
-                Local::<Value>::new_T_373::<Primitive>(Undefined(WithIsolateScopeMixin::<
-                    WithIsolateMixin_TestWithPlatform,
-                >::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                Local::<Value>::new_T_373::<Primitive>(Undefined(TestWithIsolate::isolate(
+                    this as *const TestWithIsolate,
                 ))),
             );
             SimpleContext::Check(
@@ -4005,10 +4130,8 @@ impl DeclsTest_Regress3941_Test {
                 context,
                 c"function f() { x = 1; }".as_ptr(),
                 EXPECT_RESULT,
-                Local::<Value>::new_T_373::<Primitive>(Undefined(WithIsolateScopeMixin::<
-                    WithIsolateMixin_TestWithPlatform,
-                >::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                Local::<Value>::new_T_373::<Primitive>(Undefined(TestWithIsolate::isolate(
+                    this as *const TestWithIsolate,
                 ))),
             );
             for _ in 0..4i32 {
@@ -4017,9 +4140,7 @@ impl DeclsTest_Regress3941_Test {
                     c"f(); x".as_ptr(),
                     EXPECT_RESULT,
                     Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
                         1,
                     )),
                 );
@@ -4040,10 +4161,8 @@ impl DeclsTest_Regress3941_Test {
                 context,
                 c"function f() { x = 1; };%PrepareFunctionForOptimization(f);".as_ptr(),
                 EXPECT_RESULT,
-                Local::<Value>::new_T_373::<Primitive>(Undefined(WithIsolateScopeMixin::<
-                    WithIsolateMixin_TestWithPlatform,
-                >::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                Local::<Value>::new_T_373::<Primitive>(Undefined(TestWithIsolate::isolate(
+                    this as *const TestWithIsolate,
                 ))),
             );
             for _ in 0..4i32 {
@@ -4052,9 +4171,7 @@ impl DeclsTest_Regress3941_Test {
                     c"f(); x".as_ptr(),
                     EXPECT_RESULT,
                     Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
                         1,
                     )),
                 );
@@ -4064,9 +4181,7 @@ impl DeclsTest_Regress3941_Test {
                 c"%OptimizeFunctionOnNextCall(f); f(); x".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     1,
                 )),
             );
@@ -4084,37 +4199,60 @@ pub static DeclsTest_Regress3941_Test_test_info_: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_DeclsTest_Regress3941_Test_test_info_() {
     *DeclsTest_Regress3941_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4649);
-        string::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"Regress3941".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 992);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 992), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 992), unique_ptr_4649::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_Regress3941_Test>>(TestFactoryImpl::<DeclsTest_Regress3941_Test>::internal_new_a4460());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"Regress3941".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    992,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                992,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                992,
+            ),
+            unique_ptr_4649::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_Regress3941_Test>>(TestFactoryImpl::<
+                    DeclsTest_Regress3941_Test,
+                >::internal_new_a4460(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DeclsTest_Regress3941_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeclsTest_Regress3941_Reads_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -4148,19 +4286,14 @@ pub static DeclsTest_Regress3941_Reads_Test_VTABLE: rt::Const<(rt::VTable<DeclsT
 impl DeclsTest_Regress3941_Reads_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DeclsTest_Regress3941_Reads_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let _handle_scope =
-            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
+        let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         {
             rt::local!(context, SimpleContext);
             SimpleContext::ctor(context);
@@ -4169,10 +4302,8 @@ impl DeclsTest_Regress3941_Reads_Test {
                 context,
                 c"function f() { return x; }".as_ptr(),
                 EXPECT_RESULT,
-                Local::<Value>::new_T_373::<Primitive>(Undefined(WithIsolateScopeMixin::<
-                    WithIsolateMixin_TestWithPlatform,
-                >::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                Local::<Value>::new_T_373::<Primitive>(Undefined(TestWithIsolate::isolate(
+                    this as *const TestWithIsolate,
                 ))),
             );
             SimpleContext::Check(
@@ -4191,10 +4322,8 @@ impl DeclsTest_Regress3941_Reads_Test {
                 context,
                 c"function f() { return x; }".as_ptr(),
                 EXPECT_RESULT,
-                Local::<Value>::new_T_373::<Primitive>(Undefined(WithIsolateScopeMixin::<
-                    WithIsolateMixin_TestWithPlatform,
-                >::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                Local::<Value>::new_T_373::<Primitive>(Undefined(TestWithIsolate::isolate(
+                    this as *const TestWithIsolate,
                 ))),
             );
             for _ in 0..4i32 {
@@ -4216,10 +4345,8 @@ impl DeclsTest_Regress3941_Reads_Test {
                 context,
                 c"function f() { return x; };%PrepareFunctionForOptimization(f);".as_ptr(),
                 EXPECT_RESULT,
-                Local::<Value>::new_T_373::<Primitive>(Undefined(WithIsolateScopeMixin::<
-                    WithIsolateMixin_TestWithPlatform,
-                >::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                Local::<Value>::new_T_373::<Primitive>(Undefined(TestWithIsolate::isolate(
+                    this as *const TestWithIsolate,
                 ))),
             );
             for _ in 0..4i32 {
@@ -4229,10 +4356,8 @@ impl DeclsTest_Regress3941_Reads_Test {
                 context,
                 c"%OptimizeFunctionOnNextCall(f);".as_ptr(),
                 EXPECT_RESULT,
-                Local::<Value>::new_T_373::<Primitive>(Undefined(WithIsolateScopeMixin::<
-                    WithIsolateMixin_TestWithPlatform,
-                >::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                Local::<Value>::new_T_373::<Primitive>(Undefined(TestWithIsolate::isolate(
+                    this as *const TestWithIsolate,
                 ))),
             );
             SimpleContext::Check(
@@ -4249,37 +4374,60 @@ pub static DeclsTest_Regress3941_Reads_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_DeclsTest_Regress3941_Reads_Test_test_info_() {
     *DeclsTest_Regress3941_Reads_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_32e8);
-        string::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"Regress3941_Reads".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 1032);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 1032), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 1032), unique_ptr_32e8::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_Regress3941_Reads_Test>>(TestFactoryImpl::<DeclsTest_Regress3941_Reads_Test>::internal_new_270f7());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"Regress3941_Reads".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    1032,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                1032,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                1032,
+            ),
+            unique_ptr_32e8::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_Regress3941_Reads_Test>>(TestFactoryImpl::<
+                    DeclsTest_Regress3941_Reads_Test,
+                >::internal_new_270f7(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DeclsTest_Regress3941_Reads_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeclsTest_TestUsing_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -4313,16 +4461,12 @@ pub static DeclsTest_TestUsing_Test_VTABLE: rt::Const<(rt::VTable<DeclsTest_Test
 impl DeclsTest_TestUsing_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) = &raw const DeclsTest_TestUsing_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         {
             rt::local!(context, SimpleContext);
             SimpleContext::ctor(context);
@@ -4354,14 +4498,12 @@ impl DeclsTest_TestUsing_Test {
                 c"{var using; \n using = 42;}".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     42,
                 )),
             );
             SimpleContext::Check(context, c"let label = \"1\"; \n switch (label) { \n case 1: \n let y = 2; \nusing x = { \n      value: 1, \n       [Symbol.dispose]() { \n        return 42; \n      } \n    };  }".as_ptr(), EXPECT_ERROR, Local::<Value>::new());
-            SimpleContext::Check(context, c"let label = \"1\"; \n switch (label) { \n case 1: {\n let y = 2; \nusing x = { \n      value: 1, \n       [Symbol.dispose]() { \n        return 42; \n      } \n    };  } }".as_ptr(), EXPECT_RESULT, Local::<Value>::new_T_373::<Primitive>(Undefined(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))));
+            SimpleContext::Check(context, c"let label = \"1\"; \n switch (label) { \n case 1: {\n let y = 2; \nusing x = { \n      value: 1, \n       [Symbol.dispose]() { \n        return 42; \n      } \n    };  } }".as_ptr(), EXPECT_RESULT, Local::<Value>::new_T_373::<Primitive>(Undefined(TestWithIsolate::isolate(this as *const TestWithIsolate))));
         }
     }
 }
@@ -4370,37 +4512,60 @@ pub static DeclsTest_TestUsing_Test_test_info_: rt::Late<*mut TestInfo> = rt::La
 
 pub unsafe fn start_DeclsTest_TestUsing_Test_test_info_() {
     *DeclsTest_TestUsing_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9f8c);
-        string::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"TestUsing".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 1072);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 1072), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 1072), unique_ptr_9f8c::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_TestUsing_Test>>(TestFactoryImpl::<DeclsTest_TestUsing_Test>::internal_new_56404());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"TestUsing".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    1072,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                1072,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                1072,
+            ),
+            unique_ptr_9f8c::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_TestUsing_Test>>(TestFactoryImpl::<
+                    DeclsTest_TestUsing_Test,
+                >::internal_new_56404(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DeclsTest_TestUsing_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeclsTest_TestAwaitUsing_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -4434,17 +4599,13 @@ pub static DeclsTest_TestAwaitUsing_Test_VTABLE: rt::Const<(rt::VTable<DeclsTest
 impl DeclsTest_TestAwaitUsing_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DeclsTest_TestAwaitUsing_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         {
             rt::local!(context, SimpleContext);
             SimpleContext::ctor(context);
@@ -4511,29 +4672,52 @@ pub static DeclsTest_TestAwaitUsing_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_DeclsTest_TestAwaitUsing_Test_test_info_() {
     *DeclsTest_TestAwaitUsing_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_bad1_9bad1);
-        string::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"TestAwaitUsing".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 1110);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 1110), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/decls-unittest.cc".as_ptr(), 1110), __Cr_unique_ptr_bad1_9bad1::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_TestAwaitUsing_Test>>(TestFactoryImpl::<DeclsTest_TestAwaitUsing_Test>::internal_new_8a6aa());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DeclsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"TestAwaitUsing".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    1110,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                1110,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/parser/decls-unittest.cc".as_ptr(),
+                1110,
+            ),
+            __Cr_unique_ptr_bad1_9bad1::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DeclsTest_TestAwaitUsing_Test>>(TestFactoryImpl::<
+                    DeclsTest_TestAwaitUsing_Test,
+                >::internal_new_8a6aa(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DeclsTest_TestAwaitUsing_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }

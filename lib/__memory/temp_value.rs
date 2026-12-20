@@ -9,9 +9,9 @@
 // From third_party/libc++/src/include/__memory/temp_value.h
 
 use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::allocator_traits::allocator_traits;
+use crate::lib::__memory::allocator_traits::{allocator_traits, allocator_traits_allocator_string};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 
 #[repr(C)]
@@ -21,9 +21,11 @@ pub struct __temp_value<_Tp> {
     pub __a: *mut allocator<_Tp>,
 }
 
-impl rt::Destroy for __temp_value<string> {
+impl rt::Destroy for __temp_value<basic_string<i8>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __temp_value<string>) { __temp_value::<string>::__Cr_dtor_bfd35(this) }
+    unsafe fn destroy(this: *mut __temp_value<basic_string<i8>>) {
+        __temp_value::<basic_string<i8>>::__Cr_dtor_bfd35(this)
+    }
 }
 
 pub type __temp_value_string_view_45dd = __temp_value<basic_string_view<i8, char_traits_i8>>;
@@ -86,9 +88,9 @@ impl __temp_value<u8> {
     }
 }
 
-impl __temp_value<string> {
+impl __temp_value<basic_string<i8>> {
     #[inline]
     pub unsafe fn __Cr_dtor_bfd35(this: *mut Self) {
-        allocator_traits::<allocator<string>>::destroy_string_ptr(*(*this).__a, Self::__addr(this));
+        allocator_traits_allocator_string::destroy_string_ptr(*(*this).__a, Self::__addr(this));
     }
 }

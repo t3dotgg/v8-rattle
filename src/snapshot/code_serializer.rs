@@ -4,6 +4,7 @@
 //
 // From src/snapshot/code-serializer.cc, src/snapshot/code-serializer.h
 
+use crate::instance_types;
 use crate::imports::{SHA256_Final, SHA256_Init, SHA256_Update, stdout};
 use crate::include::v8_internal::{ExternalPointerTag, MB, kNullAddress};
 use crate::include::v8_message::ScriptOriginOptions;
@@ -14,7 +15,7 @@ use crate::include::v8_script::{ScriptCompiler_CachedData, ScriptCompiler_Cached
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::__memory::unique_ptr::unique_ptr_PersistentHandles;
-use crate::lib::__optional::optional::{__Cr_optional_15d95, optional_Tagged_DebugInfo};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__vector::vector::{vector_Handle_Script, vector_JsType};
 use crate::lib::array::{__Cr_array_b7f31, op_eq};
 use crate::lib::openssl::sha2::sha256_state_st;
@@ -80,7 +81,7 @@ use crate::src::objects::casting::{
 use crate::src::objects::code::Code;
 use crate::src::objects::debug_objects::DebugInfo;
 use crate::src::objects::dependent_code::DependentCode;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, WeakArrayList};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, WeakArrayList};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_object::{HeapObject, IsInterpreterData_Tagged_HeapObject, IsString};
 use crate::src::objects::instance_type::{
@@ -99,7 +100,7 @@ use crate::src::objects::shared_function_info::{
 };
 use crate::src::objects::slots::FullObjectSlot;
 use crate::src::objects::string::{InternalizedString, SharedStringAccessGuardIfNeeded, String_, String__FlatContent};
-use crate::src::objects::tagged::{Tagged_5761, Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_5761, Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::objects::visitors::{Root, RootVisitor, VisitorSynchronization_SyncTag, root};
 use crate::src::roots::roots::ReadOnlyRoots;
@@ -447,9 +448,7 @@ impl CodeSerializer {
             );
             Script::set_host_defined_options(
                 script_obj.op_arrow(),
-                internal_Tagged_c3d49::<FixedArray, Tagged_HeapObject>::internal_new_T_768_ad19d::<FixedArray>(
-                    roots.empty_fixed_array(),
-                ),
+                <internal_Tagged_c3d49<FixedArray>>::internal_new_T_768_ad19d::<FixedArray>(roots.empty_fixed_array()),
                 UPDATE_WRITE_BARRIER,
             );
             {
@@ -480,7 +479,9 @@ impl CodeSerializer {
                 SharedFunctionInfo::TryGetDebugInfo(sfi.op_arrow(), Serializer::isolate(this as *const Serializer));
             if maybe_debug_info.__Cr_to_bool_const_b2e93() {
                 debug_info = internal_direct_handle_T_Isolate_ptr_140_6c2a3::<DebugInfo>(
-                    *optional_Tagged_DebugInfo::__Cr_value_f7c19(&raw mut maybe_debug_info),
+                    *__Cr_optional_15d95::<internal_Tagged_c3d49<DebugInfo>>::__Cr_value_f7c19(
+                        &raw mut maybe_debug_info,
+                    ),
                     Serializer::isolate(this as *const Serializer),
                 );
                 // Clear debug info.
@@ -534,6 +535,7 @@ impl CodeSerializer {
             // TODO(ishell): define a dedicated instance type for DependentCode and
             // serialize DependentCode objects as an empty_dependent_code instead
             // of customizing ScopeInfo serialization.
+            const { assert!(instance_types::DEPENDENT_CODE_TYPE as i32 == instance_types::WEAK_ARRAY_LIST_TYPE as i32) };
             let scope_info = internal_Cast_T_SourceLocation_520_d4b93::<HeapObject, ScopeInfo>(
                 heap_object,
                 SourceLocation::CurrentIfDebug(),
@@ -609,7 +611,7 @@ pub unsafe fn CreateInterpreterDataForDeserializedCode(
     if log_code_creation {
         Script::InitLineEnds(isolate, script);
     }
-    let mut name = internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+    let mut name = <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
         ReadOnlyRoots::new_Isolate_ptr(isolate).empty_string(),
     );
     if IsString(Script::name(script.op_arrow().internal_op_arrow_const_e867b().op_arrow())) {
@@ -857,7 +859,7 @@ pub unsafe fn FinalizeDeserialization(
                 SourceLocation::CurrentIfDebug(),
             )
         } else {
-            internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+            <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
                 ReadOnlyRoots::new_Isolate_ptr(isolate).empty_string(),
             )
         },
@@ -925,10 +927,7 @@ pub unsafe fn FinalizeDeserialization(
 /// of the following tasks would need to happen normally.
 pub static FinalizeDeserialization_trace_event_unique_atomic413: rt::Global<isize> = rt::Global::new(0);
 
-pub unsafe fn BaselineBatchCompileIfSparkplugCompiled(
-    isolate: *mut Isolate,
-    script: internal_Tagged_c3d49<Script, Tagged_HeapObject>,
-) {
+pub unsafe fn BaselineBatchCompileIfSparkplugCompiled(isolate: *mut Isolate, script: internal_Tagged_c3d49<Script>) {
     // Here is main thread, we trigger early baseline compilation only in
     // concurrent sparkplug and baseline batch compilation mode which consumes
     // little main thread execution time.
@@ -1327,6 +1326,7 @@ impl SerializedCodeData {
             ))),
         );
         // Zero out any padding in the header.
+        const { assert!(Self::kUnalignedHeaderSize <= Self::kHeaderSize) };
         fill_n_u8_ptr_u32_i32(
             (*this).base.data_.offset(Self::kUnalignedHeaderSize as isize),
             Self::kHeaderSize - Self::kUnalignedHeaderSize,
@@ -1512,9 +1512,9 @@ impl SerializedCodeData_SourceHash {
                 while i < argc {
                     let arg = DirectHandle::<String_>::internal_new_T_Isolate_ptr_439a9(
                         internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
-                            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                                 wrapped_arguments.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                    as *const TaggedArrayBase_FixedArray_Object,
+                                    as *const TaggedArrayBase<FixedArray, Object>,
                                 i,
                             ),
                             SourceLocation::CurrentIfDebug(),
@@ -1529,6 +1529,12 @@ impl SerializedCodeData_SourceHash {
             SHA256_Final(__Cr_array_b7f31::<u8, 32>::data(&raw mut (*this).data_), ctx);
         } else {
             __Cr_array_b7f31::<u8, 32>::fill(&raw mut (*this).data_, &0);
+            const {
+                assert!(
+                    String_::kMaxLength <= BitField_u32_0_29::base_kMax_14cac,
+                    "String length must fit into a LengthField"
+                )
+            };
             let mut hash: u32 = 0;
             hash = BitField_u32_0_29::update_u32_u32::<
                 { BitField_u32_0_29::base_kMask_1006c },

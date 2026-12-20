@@ -10,11 +10,11 @@
 // From third_party/libc++/src/include/__bit_reference
 
 use crate::lib::__algorithm::copy::__Cr_copy_T_T_T_128_abaf9;
-use crate::lib::__algorithm::in_out_result::__in_out_result;
+use crate::lib::__algorithm::in_out_result::__in_out_result_9b43;
 use crate::lib::__bit_reference::{
-    __Cr___specialized_algorithm_ab251, __bit_const_reference, __bit_iterator_vector_bool_0,
-    __bit_iterator_vector_bool_1, __bit_reference, __leading_mask_usize, __middle_mask_usize,
-    __specialized_algorithm___copy_14b5, __trailing_mask_usize, op_sub,
+    __Cr___specialized_algorithm_ab251, __bit_const_reference, __bit_iterator, __bit_iterator_vector_bool_0,
+    __bit_reference, __leading_mask_usize, __middle_mask_usize, __specialized_algorithm___copy_14b5,
+    __trailing_mask_usize, op_sub,
 };
 use crate::lib::__vector::vector_bool::vector_bool;
 use crate::opaque::__single_iterator;
@@ -37,7 +37,7 @@ impl __bit_iterator_vector_bool_0 {
     }
 }
 
-impl __bit_iterator_vector_bool_1 {
+impl __bit_iterator<vector_bool, true> {
     #[inline]
     pub unsafe fn __Cr_op_deref_const_f50fc(self) -> bool {
         __bit_const_reference::<vector_bool>::new(self.__seg_, 1usize.wrapping_shl(self.__ctz_)).to_bool()
@@ -77,8 +77,8 @@ impl __Cr___specialized_algorithm_ab251<__single_iterator<__bit_iterator_vector_
 impl __specialized_algorithm___copy_14b5 {
     #[inline]
     pub unsafe fn __aligned_impl(
-        mut __first: __bit_iterator_vector_bool_1,
-        __last: __bit_iterator_vector_bool_1,
+        mut __first: __bit_iterator<vector_bool, true>,
+        __last: __bit_iterator<vector_bool, true>,
         mut __result: __bit_iterator_vector_bool_0,
     ) -> __bit_iterator_vector_bool_0 {
         let bits_per_word: i32 = 64;
@@ -120,8 +120,8 @@ impl __specialized_algorithm___copy_14b5 {
 
     #[inline]
     pub unsafe fn __unaligned_impl(
-        mut __first: __bit_iterator_vector_bool_1,
-        __last: __bit_iterator_vector_bool_1,
+        mut __first: __bit_iterator<vector_bool, true>,
+        __last: __bit_iterator<vector_bool, true>,
         mut __result: __bit_iterator_vector_bool_0,
     ) -> __bit_iterator_vector_bool_0 {
         let bits_per_word: i32 = 64;
@@ -195,19 +195,13 @@ impl __specialized_algorithm___copy_14b5 {
 
     #[inline]
     pub unsafe fn call(
-        __first: __bit_iterator_vector_bool_1,
-        __last: __bit_iterator_vector_bool_1,
+        __first: __bit_iterator<vector_bool, true>,
+        __last: __bit_iterator<vector_bool, true>,
         __result: __bit_iterator_vector_bool_0,
-    ) -> __in_out_result<__bit_iterator_vector_bool_1, __bit_iterator_vector_bool_0> {
+    ) -> __in_out_result_9b43 {
         if __first.__ctz_ == __result.__ctz_ {
-            return __in_out_result::<__bit_iterator_vector_bool_1, __bit_iterator_vector_bool_0> {
-                __in_: __last,
-                __out_: Self::__aligned_impl(__first, __last, __result),
-            };
+            return __in_out_result_9b43 { __in_: __last, __out_: Self::__aligned_impl(__first, __last, __result) };
         }
-        __in_out_result::<__bit_iterator_vector_bool_1, __bit_iterator_vector_bool_0> {
-            __in_: __last,
-            __out_: Self::__unaligned_impl(__first, __last, __result),
-        }
+        __in_out_result_9b43 { __in_: __last, __out_: Self::__unaligned_impl(__first, __last, __result) }
     }
 }

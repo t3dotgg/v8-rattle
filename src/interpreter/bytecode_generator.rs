@@ -57,9 +57,7 @@ use crate::src::base::logging::{
     CmpLTImpl_i32_i32, V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_T_T_424_f7a63,
     base_CmpEQImpl_T_T_424_ff5e1,
 };
-use crate::src::base::threaded_list::{
-    ThreadedListBase_Declaration_EmptyBase, ThreadedListBase_Declaration_EmptyBase_Iterator_,
-};
+use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBase_Iterator_};
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::builtins::builtins_constructor::ConstructorBuiltins;
 use crate::src::codegen::compiler::Compiler;
@@ -116,9 +114,7 @@ use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::contexts::Context;
 use crate::src::objects::debug_objects::CoverageInfo;
 use crate::src::objects::feedback_vector::{FeedbackVector, FeedbackVectorSpec, SharedFeedbackSlot, feedback_slot_kind};
-use crate::src::objects::fixed_array::{
-    FixedArray, TaggedArrayBase_FixedArray_Object, TaggedArrayBase_WeakFixedArray_MaybeObject, kDefaultMode,
-};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, WeakFixedArray, kDefaultMode};
 use crate::src::objects::fixed_primitive_array::TrustedByteArray;
 use crate::src::objects::function_kind::{
     FunctionKind, IsAsyncFunction, IsAsyncGeneratorFunction, IsBaseConstructor, IsDefaultConstructor,
@@ -141,6 +137,7 @@ use crate::src::objects::tagged::{
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::template_objects::TemplateObjectDescription;
 use crate::src::objects::templates::FunctionTemplateInfo;
+use crate::src::objects::union::MaybeObject;
 use crate::src::parsing::scanner::Utf16CharacterStream_vtable;
 use crate::src::parsing::token::{Token, Token_Value};
 use crate::src::runtime::runtime::{Runtime, Runtime_FunctionId};
@@ -368,6 +365,7 @@ impl BytecodeGenerator_ControlScope_DeferredCommands {
         // There's always a rethrow path.
         // TODO(leszeks): We could decouple deferred_ index and token to allow us
         // to still push this lazily.
+        const { assert!(try_finally_continuation_token::kRethrowToken == 0) };
         ZoneVector::<BytecodeGenerator_ControlScope_DeferredCommands_Entry>::internal_push_back_T_ed28d(
             &raw mut (*this).deferred_,
             &mut BytecodeGenerator_ControlScope_DeferredCommands_Entry {
@@ -1730,11 +1728,11 @@ impl BytecodeGenerator_TopLevelDeclarationsBuilder {
         let mut array_index: u32 = 0;
         if Scope::is_module_scope(UnoptimizedCompilationInfo::scope(info) as *const Scope) {
             let range_1 = Scope::declarations(UnoptimizedCompilationInfo::scope(info) as *mut Scope);
-            let mut begin_1 = ThreadedListBase_Declaration_EmptyBase::base_begin_1acd5(range_1);
-            let end_1 = ThreadedListBase_Declaration_EmptyBase::end(range_1);
+            let mut begin_1 = <ThreadedListBase<Declaration>>::base_begin_1acd5(range_1);
+            let end_1 = <ThreadedListBase<Declaration>>::end(range_1);
             while !begin_1.op_eq(end_1) {
                 'next: {
-                    let decl = *ThreadedListBase_Declaration_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+                    let decl = *<ThreadedListBase_Iterator_<Declaration>>::op_deref(&raw mut begin_1);
                     let var = Declaration::var(decl);
                     if !Variable::is_used(var) {
                         break 'next;
@@ -1754,44 +1752,44 @@ impl BytecodeGenerator_TopLevelDeclarationsBuilder {
                         if sfi.is_null() {
                             return Handle::<FixedArray>::new();
                         }
-                        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                            data.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                            data.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                             array_index,
                             Tagged_Object::new_TaggedImpl_1_usize(sfi.internal_op_deref_const_6bcd5().base.base),
                             kDefaultMode,
                         );
                         array_index = array_index.wrapping_add(1);
                         let literal_index = BytecodeGenerator::GetNewClosureSlot(generator, f);
-                        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-                            data.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                            data.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                             array_index,
                             Smi::FromInt(literal_index),
                         );
                         array_index = array_index.wrapping_add(1);
-                        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-                            data.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                            data.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                             array_index,
                             Smi::FromInt(Variable::index(var)),
                         );
                         array_index = array_index.wrapping_add(1);
                     } else if Variable::IsExport(var) && Variable::binding_needs_init(var) {
-                        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-                            data.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                            data.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                             array_index,
                             Smi::FromInt(Variable::index(var)),
                         );
                         array_index = array_index.wrapping_add(1);
                     }
                 }
-                ThreadedListBase_Declaration_EmptyBase_Iterator_::base_op_inc_7d594(&raw mut begin_1);
+                <ThreadedListBase_Iterator_<Declaration>>::base_op_inc_7d594(&raw mut begin_1);
             }
         } else {
             let range_2 = Scope::declarations(UnoptimizedCompilationInfo::scope(info) as *mut Scope);
-            let mut begin_2 = ThreadedListBase_Declaration_EmptyBase::base_begin_1acd5(range_2);
-            let end_2 = ThreadedListBase_Declaration_EmptyBase::end(range_2);
+            let mut begin_2 = <ThreadedListBase<Declaration>>::base_begin_1acd5(range_2);
+            let end_2 = <ThreadedListBase<Declaration>>::end(range_2);
             while !begin_2.op_eq(end_2) {
                 'next: {
-                    let decl = *ThreadedListBase_Declaration_EmptyBase_Iterator_::op_deref(&raw mut begin_2);
+                    let decl = *<ThreadedListBase_Iterator_<Declaration>>::op_deref(&raw mut begin_2);
                     let var = Declaration::var(decl);
                     if !Variable::is_used(var) {
                         break 'next;
@@ -1800,8 +1798,8 @@ impl BytecodeGenerator_TopLevelDeclarationsBuilder {
                         break 'next;
                     }
                     if (*decl).base.IsVariableDeclaration() {
-                        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                            data.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                            data.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                             array_index,
                             Tagged_Object::new_TaggedImpl_1_usize(
                                 AstRawString::string(Variable::raw_name(var)).internal_op_deref_const_a21ff().base.base,
@@ -1821,23 +1819,23 @@ impl BytecodeGenerator_TopLevelDeclarationsBuilder {
                         if sfi.is_null() {
                             return Handle::<FixedArray>::new();
                         }
-                        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                            data.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                            data.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                             array_index,
                             Tagged_Object::new_TaggedImpl_1_usize(sfi.internal_op_deref_const_6bcd5().base.base),
                             kDefaultMode,
                         );
                         array_index = array_index.wrapping_add(1);
                         let literal_index = BytecodeGenerator::GetNewClosureSlot(generator, f);
-                        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-                            data.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                            data.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                             array_index,
                             Smi::FromInt(literal_index),
                         );
                         array_index = array_index.wrapping_add(1);
                     }
                 }
-                ThreadedListBase_Declaration_EmptyBase_Iterator_::base_op_inc_7d594(&raw mut begin_2);
+                <ThreadedListBase_Iterator_<Declaration>>::base_op_inc_7d594(&raw mut begin_2);
             }
         }
         data
@@ -1860,11 +1858,11 @@ impl BytecodeGenerator_TopLevelDeclarationsBuilder {
         let mut array_index: u32 = 0;
         if Scope::is_module_scope(UnoptimizedCompilationInfo::scope(info) as *const Scope) {
             let range_1 = Scope::declarations(UnoptimizedCompilationInfo::scope(info) as *mut Scope);
-            let mut begin_1 = ThreadedListBase_Declaration_EmptyBase::base_begin_1acd5(range_1);
-            let end_1 = ThreadedListBase_Declaration_EmptyBase::end(range_1);
+            let mut begin_1 = <ThreadedListBase<Declaration>>::base_begin_1acd5(range_1);
+            let end_1 = <ThreadedListBase<Declaration>>::end(range_1);
             while !begin_1.op_eq(end_1) {
                 'next: {
-                    let decl = *ThreadedListBase_Declaration_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+                    let decl = *<ThreadedListBase_Iterator_<Declaration>>::op_deref(&raw mut begin_1);
                     let var = Declaration::var(decl);
                     if !Variable::is_used(var) {
                         break 'next;
@@ -1884,44 +1882,44 @@ impl BytecodeGenerator_TopLevelDeclarationsBuilder {
                         if sfi.is_null() {
                             return Handle::<FixedArray>::new();
                         }
-                        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                            data.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                            data.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                             array_index,
                             Tagged_Object::new_TaggedImpl_1_usize(sfi.internal_op_deref_const_6bcd5().base.base),
                             kDefaultMode,
                         );
                         array_index = array_index.wrapping_add(1);
                         let literal_index = BytecodeGenerator::GetNewClosureSlot(generator, f);
-                        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-                            data.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                            data.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                             array_index,
                             Smi::FromInt(literal_index),
                         );
                         array_index = array_index.wrapping_add(1);
-                        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-                            data.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                            data.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                             array_index,
                             Smi::FromInt(Variable::index(var)),
                         );
                         array_index = array_index.wrapping_add(1);
                     } else if Variable::IsExport(var) && Variable::binding_needs_init(var) {
-                        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-                            data.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                            data.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                             array_index,
                             Smi::FromInt(Variable::index(var)),
                         );
                         array_index = array_index.wrapping_add(1);
                     }
                 }
-                ThreadedListBase_Declaration_EmptyBase_Iterator_::base_op_inc_7d594(&raw mut begin_1);
+                <ThreadedListBase_Iterator_<Declaration>>::base_op_inc_7d594(&raw mut begin_1);
             }
         } else {
             let range_2 = Scope::declarations(UnoptimizedCompilationInfo::scope(info) as *mut Scope);
-            let mut begin_2 = ThreadedListBase_Declaration_EmptyBase::base_begin_1acd5(range_2);
-            let end_2 = ThreadedListBase_Declaration_EmptyBase::end(range_2);
+            let mut begin_2 = <ThreadedListBase<Declaration>>::base_begin_1acd5(range_2);
+            let end_2 = <ThreadedListBase<Declaration>>::end(range_2);
             while !begin_2.op_eq(end_2) {
                 'next: {
-                    let decl = *ThreadedListBase_Declaration_EmptyBase_Iterator_::op_deref(&raw mut begin_2);
+                    let decl = *<ThreadedListBase_Iterator_<Declaration>>::op_deref(&raw mut begin_2);
                     let var = Declaration::var(decl);
                     if !Variable::is_used(var) {
                         break 'next;
@@ -1930,8 +1928,8 @@ impl BytecodeGenerator_TopLevelDeclarationsBuilder {
                         break 'next;
                     }
                     if (*decl).base.IsVariableDeclaration() {
-                        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                            data.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                            data.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                             array_index,
                             Tagged_Object::new_TaggedImpl_1_usize(
                                 AstRawString::string(Variable::raw_name(var)).internal_op_deref_const_a21ff().base.base,
@@ -1951,23 +1949,23 @@ impl BytecodeGenerator_TopLevelDeclarationsBuilder {
                         if sfi.is_null() {
                             return Handle::<FixedArray>::new();
                         }
-                        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                            data.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                            data.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                             array_index,
                             Tagged_Object::new_TaggedImpl_1_usize(sfi.internal_op_deref_const_6bcd5().base.base),
                             kDefaultMode,
                         );
                         array_index = array_index.wrapping_add(1);
                         let literal_index = BytecodeGenerator::GetNewClosureSlot(generator, f);
-                        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-                            data.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                            data.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                             array_index,
                             Smi::FromInt(literal_index),
                         );
                         array_index = array_index.wrapping_add(1);
                     }
                 }
-                ThreadedListBase_Declaration_EmptyBase_Iterator_::base_op_inc_7d594(&raw mut begin_2);
+                <ThreadedListBase_Iterator_<Declaration>>::base_op_inc_7d594(&raw mut begin_2);
             }
         }
         data
@@ -2845,11 +2843,11 @@ impl BytecodeGenerator {
             ZoneVector_pair_Call_ptr_Scope_ptr::begin(&raw mut (*this).eval_calls_),
             ZoneVector_pair_Call_ptr_Scope_ptr::end(&raw mut (*this).eval_calls_),
         ) {
-            let mut current = internal_Tagged_c3d49::<ScopeInfo, Tagged_HeapObject>::new();
+            let mut current = <internal_Tagged_c3d49<ScopeInfo>>::new();
             let index = Call::eval_scope_info_index(call.first) as i32;
-            if TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_AcquireLoadTag_const_546b8(
+            if <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_AcquireLoadTag_const_546b8(
                 Script::infos(script.internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                    as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                    as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 index as u32,
                 kAcquireLoad,
             )
@@ -2863,7 +2861,7 @@ impl BytecodeGenerator {
                 );
                 rt::check!(_cmp, V8_Fatal, c"current == *call.second->scope_info()");
             } else {
-                TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_ReleaseStoreTag_WriteBar_6ede2(Script::infos(script.internal_op_arrow_const_e867b().op_arrow()).op_arrow() as *mut TaggedArrayBase_WeakFixedArray_MaybeObject, Call::eval_scope_info_index(call.first), Tagged_MaybeObject::internal_new_T_674_249b7::<ScopeInfo>(MakeWeak::<ScopeInfo>(Scope::scope_info(call.second).internal_op_deref_const_a21ff())), kReleaseStore, kDefaultMode);
+                <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_ReleaseStoreTag_WriteBar_6ede2(Script::infos(script.internal_op_arrow_const_e867b().op_arrow()).op_arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>, Call::eval_scope_info_index(call.first), Tagged_MaybeObject::internal_new_T_674_249b7::<ScopeInfo>(MakeWeak::<ScopeInfo>(Scope::scope_info(call.second).internal_op_deref_const_a21ff())), kReleaseStore, kDefaultMode);
             }
         }
         // Build object literal constant properties
@@ -3026,11 +3024,11 @@ impl BytecodeGenerator {
             ZoneVector_pair_Call_ptr_Scope_ptr::begin(&raw mut (*this).eval_calls_),
             ZoneVector_pair_Call_ptr_Scope_ptr::end(&raw mut (*this).eval_calls_),
         ) {
-            let mut current = internal_Tagged_c3d49::<ScopeInfo, Tagged_HeapObject>::new();
+            let mut current = <internal_Tagged_c3d49<ScopeInfo>>::new();
             let index = Call::eval_scope_info_index(call.first) as i32;
-            if TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_AcquireLoadTag_const_546b8(
+            if <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_AcquireLoadTag_const_546b8(
                 Script::infos(script.internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                    as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                    as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 index as u32,
                 kAcquireLoad,
             )
@@ -3044,7 +3042,7 @@ impl BytecodeGenerator {
                 );
                 rt::check!(_cmp, V8_Fatal, c"current == *call.second->scope_info()");
             } else {
-                TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_ReleaseStoreTag_WriteBar_6ede2(Script::infos(script.internal_op_arrow_const_e867b().op_arrow()).op_arrow() as *mut TaggedArrayBase_WeakFixedArray_MaybeObject, Call::eval_scope_info_index(call.first), Tagged_MaybeObject::internal_new_T_674_249b7::<ScopeInfo>(MakeWeak::<ScopeInfo>(Scope::scope_info(call.second).internal_op_deref_const_a21ff())), kReleaseStore, kDefaultMode);
+                <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_ReleaseStoreTag_WriteBar_6ede2(Script::infos(script.internal_op_arrow_const_e867b().op_arrow()).op_arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>, Call::eval_scope_info_index(call.first), Tagged_MaybeObject::internal_new_T_674_249b7::<ScopeInfo>(MakeWeak::<ScopeInfo>(Scope::scope_info(call.second).internal_op_deref_const_a21ff())), kReleaseStore, kDefaultMode);
             }
         }
         // Build object literal constant properties
@@ -3950,13 +3948,13 @@ impl BytecodeGenerator {
     }
 
     /// Visiting function for declarations list and statements are overridden.
-    pub unsafe fn VisitModuleDeclarations(this: *mut Self, decls: *mut ThreadedListBase_Declaration_EmptyBase) {
+    pub unsafe fn VisitModuleDeclarations(this: *mut Self, decls: *mut ThreadedListBase<Declaration>) {
         let _register_scope = rt::scoped(BytecodeGenerator_RegisterAllocationScope::new(this));
-        let mut begin_1 = ThreadedListBase_Declaration_EmptyBase::base_begin_1acd5(decls);
-        let end_1 = ThreadedListBase_Declaration_EmptyBase::end(decls);
+        let mut begin_1 = <ThreadedListBase<Declaration>>::base_begin_1acd5(decls);
+        let end_1 = <ThreadedListBase<Declaration>>::end(decls);
         while !begin_1.op_eq(end_1) {
             'next: {
-                let decl = *ThreadedListBase_Declaration_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+                let decl = *<ThreadedListBase_Iterator_<Declaration>>::op_deref(&raw mut begin_1);
                 let var = Declaration::var(decl);
                 if !Variable::is_used(var) {
                     break 'next;
@@ -3978,17 +3976,17 @@ impl BytecodeGenerator {
                     Self::Visit(this, decl as *mut AstNode);
                 }
             }
-            ThreadedListBase_Declaration_EmptyBase_Iterator_::base_op_inc_7d594(&raw mut begin_1);
+            <ThreadedListBase_Iterator_<Declaration>>::base_op_inc_7d594(&raw mut begin_1);
         }
         Self::BuildDeclareCall(this, Runtime::kDeclareModuleExports);
     }
 
-    pub unsafe fn VisitGlobalDeclarations(this: *mut Self, decls: *mut ThreadedListBase_Declaration_EmptyBase) {
+    pub unsafe fn VisitGlobalDeclarations(this: *mut Self, decls: *mut ThreadedListBase<Declaration>) {
         let _register_scope = rt::scoped(BytecodeGenerator_RegisterAllocationScope::new(this));
-        let mut begin_1 = ThreadedListBase_Declaration_EmptyBase::base_begin_1acd5(decls);
-        let end_1 = ThreadedListBase_Declaration_EmptyBase::end(decls);
+        let mut begin_1 = <ThreadedListBase<Declaration>>::base_begin_1acd5(decls);
+        let end_1 = <ThreadedListBase<Declaration>>::end(decls);
         while !begin_1.op_eq(end_1) {
-            let decl = *ThreadedListBase_Declaration_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+            let decl = *<ThreadedListBase_Iterator_<Declaration>>::op_deref(&raw mut begin_1);
             let var = Declaration::var(decl);
             if Variable::location(var) == UNALLOCATED {
                 // var or function.
@@ -4006,21 +4004,21 @@ impl BytecodeGenerator {
             } else {
                 // let or const. Handled in NewScriptContext.
             }
-            ThreadedListBase_Declaration_EmptyBase_Iterator_::base_op_inc_7d594(&raw mut begin_1);
+            <ThreadedListBase_Iterator_<Declaration>>::base_op_inc_7d594(&raw mut begin_1);
         }
         Self::BuildDeclareCall(this, Runtime::kDeclareGlobals);
     }
 
-    pub unsafe fn VisitDeclarations(this: *mut Self, declarations: *mut ThreadedListBase_Declaration_EmptyBase) {
-        let mut begin_1 = ThreadedListBase_Declaration_EmptyBase::base_begin_1acd5(declarations);
-        let end_1 = ThreadedListBase_Declaration_EmptyBase::end(declarations);
+    pub unsafe fn VisitDeclarations(this: *mut Self, declarations: *mut ThreadedListBase<Declaration>) {
+        let mut begin_1 = <ThreadedListBase<Declaration>>::base_begin_1acd5(declarations);
+        let end_1 = <ThreadedListBase<Declaration>>::end(declarations);
         while !begin_1.op_eq(end_1) {
             {
-                let decl = *ThreadedListBase_Declaration_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+                let decl = *<ThreadedListBase_Iterator_<Declaration>>::op_deref(&raw mut begin_1);
                 let _register_scope = rt::scoped(BytecodeGenerator_RegisterAllocationScope::new(this));
                 Self::Visit(this, decl as *mut AstNode);
             }
-            ThreadedListBase_Declaration_EmptyBase_Iterator_::base_op_inc_7d594(&raw mut begin_1);
+            <ThreadedListBase_Iterator_<Declaration>>::base_op_inc_7d594(&raw mut begin_1);
         }
     }
 
@@ -7027,10 +7025,9 @@ impl BytecodeGenerator {
             );
             let _scope = rt::guard(scope);
             if source_info.__Cr_to_bool_const_b2e93() {
-                BytecodeArrayBuilder::PushSourcePosition(
-                    Self::builder(this),
-                    *__Cr_optional_15d95::<BytecodeSourceInfo>::__Cr_op_deref_67575(&raw mut source_info),
-                );
+                BytecodeArrayBuilder::PushSourcePosition(Self::builder(this), &mut {
+                    *__Cr_optional_15d95::<BytecodeSourceInfo>::__Cr_op_deref_67575(&raw mut source_info)
+                });
             }
             Self::BuildClassLiteral(this, expr, name);
         } else {
@@ -7080,7 +7077,7 @@ impl BytecodeGenerator {
                 Self::feedback_index(this, slot),
             );
         } else {
-            let mut flags = Flags::<i32, i32>::base_new_T_a7beb(define_keyed_own_property_flag::kNoFlags);
+            let mut flags = <Flags<i32>>::base_new_T_a7beb(define_keyed_own_property_flag::kNoFlags);
             if LiteralProperty::NeedsSetFunctionName(property as *const LiteralProperty) {
                 // Static class fields require the name property to be set on
                 // the class, meaning we can't wait until the
@@ -7098,7 +7095,7 @@ impl BytecodeGenerator {
                     );
                 } else {
                     Self::VisitForAccumulatorValue(this, (*property).base.value());
-                    Flags::<i32, i32>::base_op_or_assign_T_4c4fb(
+                    <Flags<i32>>::base_op_or_assign_T_4c4fb(
                         &raw mut flags,
                         define_keyed_own_property_flag::kSetFunctionName,
                     );
@@ -7220,7 +7217,7 @@ impl BytecodeGenerator {
                 ),
                 receiver,
                 brand_reg,
-                Flags::<i32, i32>::base_new_T_a7beb(define_keyed_own_property_flag::kNoFlags),
+                <Flags<i32>>::base_new_T_a7beb(define_keyed_own_property_flag::kNoFlags),
                 Self::feedback_index(this, slot),
             );
         } else {
@@ -7595,7 +7592,7 @@ impl BytecodeGenerator {
                                     Self::builder(this),
                                     literal,
                                     key_reg,
-                                    Flags::<i32, i32>::base_new_T_a7beb(define_keyed_own_property_flag::kNoFlags),
+                                    <Flags<i32>>::base_new_T_a7beb(define_keyed_own_property_flag::kNoFlags),
                                     Self::feedback_index(this, slot),
                                 );
                             }
@@ -7721,7 +7718,7 @@ impl BytecodeGenerator {
                             (*property).base.value(),
                         );
                         let mut data_property_flags =
-                            Flags::<i32, i32>::base_new_T_a7beb(define_keyed_own_property_in_literal_flag::kNoFlags);
+                            <Flags<i32>>::base_new_T_a7beb(define_keyed_own_property_in_literal_flag::kNoFlags);
                         if LiteralProperty::NeedsSetFunctionName(property as *const LiteralProperty) {
                             // Static class fields require the name property to be set on
                             // the class, meaning we can't wait until the
@@ -7738,7 +7735,7 @@ impl BytecodeGenerator {
                                     key,
                                 );
                             } else {
-                                Flags::<i32, i32>::base_op_or_assign_T_4c4fb(
+                                <Flags<i32>>::base_op_or_assign_T_4c4fb(
                                     &raw mut data_property_flags,
                                     define_keyed_own_property_in_literal_flag::kSetFunctionName,
                                 );
@@ -10171,6 +10168,10 @@ impl BytecodeGenerator {
         );
         // Now dispatch on resume mode. kNextAllocSkipped is never observed here;
         // every resume path overwrites resume_mode_ first.
+        const { assert!(JSGeneratorObject::kNext as i32 + 1 == JSGeneratorObject::kNextTrySkipAlloc as i32) };
+        const { assert!(JSGeneratorObject::kNextTrySkipAlloc as i32 + 1 == JSGeneratorObject::kReturn as i32) };
+        const { assert!(JSGeneratorObject::kReturn as i32 + 1 == JSGeneratorObject::kThrow as i32) };
+        const { assert!(JSGeneratorObject::kThrow as i32 + 1 == JSGeneratorObject::kRethrow as i32) };
         let jump_table = BytecodeArrayBuilder::AllocateJumpTable(
             Self::builder(this),
             if is_async { 4 } else { 3 },
@@ -10369,6 +10370,8 @@ impl BytecodeGenerator {
                     // TODO(ignition): Add debug code to check that {resume_mode} really is
                     // {JSGeneratorObject::kNext} or
                     // {JSGeneratorObject::kNextTrySkipAlloc} in this case.
+                    const { assert!((JSGeneratorObject::kNext as i32) < JSGeneratorObject::kReturn as i32) };
+                    const { assert!((JSGeneratorObject::kNextTrySkipAlloc as i32) < JSGeneratorObject::kReturn as i32) };
                     let slot = FeedbackVectorSpec::AddCallICSlot(Self::feedback_spec(this));
                     BytecodeArrayBuilder::CallProperty(
                         Self::builder(this),
@@ -10377,6 +10380,7 @@ impl BytecodeGenerator {
                         Self::feedback_index(this, slot),
                     );
                     BytecodeArrayBuilder::Jump(Self::builder(this), BytecodeLabels::New(after_switch));
+                    const { assert!(JSGeneratorObject::kReturn as i32 + 1 == JSGeneratorObject::kThrow as i32) };
                     BytecodeArrayBuilder::Bind_BytecodeJumpTable_ptr(
                         Self::builder(this),
                         switch_jump_table,
@@ -14307,8 +14311,8 @@ pub type BytecodeGenerator_TypeHint = u8;
 impl BytecodeGenerator {
     pub const kBoolean: BytecodeGenerator_TypeHint = 1 << 0;
     pub const kInternalizedString: BytecodeGenerator_TypeHint = 1 << 1;
-    pub const kString: BytecodeGenerator_TypeHint = BytecodeGenerator::kInternalizedString | (1 << 2);
-    pub const kAny: BytecodeGenerator_TypeHint = BytecodeGenerator::kBoolean | BytecodeGenerator::kString;
+    pub const kString: BytecodeGenerator_TypeHint = Self::kInternalizedString | (1 << 2);
+    pub const kAny: BytecodeGenerator_TypeHint = Self::kBoolean | Self::kString;
     pub const kUnknown: BytecodeGenerator_TypeHint = 0xFF;
 
     /// Check if hint2 is same or the subtype of hint1.

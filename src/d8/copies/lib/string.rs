@@ -11,9 +11,9 @@
 
 use crate::imports::__libcpp_verbose_abort_87ddb;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 
-impl string {
+impl basic_string<i8> {
     #[inline]
     pub unsafe fn find_last_of_i8_ptr_usize_const(this: *const Self, __s: *const i8, __pos: usize) -> usize {
         rt::check!(!__s.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"string:1859: libc++ Hardening assertion __s != nullptr failed: string::find_last_of(): received nullptr\n".as_ptr()));

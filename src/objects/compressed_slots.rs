@@ -11,10 +11,7 @@ use crate::src::common::globals::PtrComprCageBase;
 use crate::src::common::ptr_compr::{ExternalCodeCompressionScheme, MainCage, TrustedCage, V8HeapCompressionSchemeImpl};
 use crate::src::objects::casting::{Cast_HeapObject_Object_Tagged, internal_Cast_T_SourceLocation_520_e3679};
 use crate::src::objects::map::Map;
-use crate::src::objects::slots::{
-    SlotBase, SlotBase_CompressedHeapObjectSlot_u32_4, SlotBase_CompressedMaybeObjectSlot_u32_4,
-    SlotBase_CompressedObjectSlot_u32_4,
-};
+use crate::src::objects::slots::SlotBase;
 use crate::src::objects::tagged::{
     Tagged_HeapObject, Tagged_HeapObjectReference, Tagged_MaybeObject, Tagged_Object, internal_Tagged_c3d49,
 };
@@ -64,7 +61,7 @@ impl CompressedObjectSlot {
     }
 
     #[inline]
-    pub unsafe fn store_map(self, map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn store_map(self, map: internal_Tagged_c3d49<Map>) {
         // Simply forward to store because map packing is not supported with pointer
         // compression.
         self.store(Tagged_Object::new_TaggedImpl_1_usize(map.base.base));
@@ -388,25 +385,23 @@ impl<T: Copy>
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompressedObjectSlot {
-    pub base: SlotBase_CompressedObjectSlot_u32_4,
+    pub base: SlotBase<CompressedObjectSlot, u32>,
 }
 
 impl CompressedObjectSlot {
     pub const kCanBeWeak: bool = false;
 
     #[inline]
-    pub unsafe fn new(ptr: usize) -> Self { Self { base: SlotBase_CompressedObjectSlot_u32_4::new(ptr) } }
+    pub unsafe fn new(ptr: usize) -> Self { Self { base: <SlotBase<Self, u32>>::new(ptr) } }
 
     #[inline]
     pub unsafe fn new_TaggedImpl_0_u32_ptr(member: *const TaggedImpl<0, u32>) -> Self {
-        Self {
-            base: SlotBase_CompressedObjectSlot_u32_4::new(TaggedImpl::<0, u32>::ptr_location_const(member) as usize),
-        }
+        Self { base: <SlotBase<Self, u32>>::new(TaggedImpl::<0, u32>::ptr_location_const(member) as usize) }
     }
 
     #[inline]
-    pub unsafe fn new_T<T: Copy>(slot: SlotBase<T, u32, 4>) -> Self {
-        Self { base: SlotBase_CompressedObjectSlot_u32_4::new(slot.address()) }
+    pub unsafe fn new_T<T: Copy>(slot: SlotBase<T, u32>) -> Self {
+        Self { base: <SlotBase<Self, u32>>::new(slot.address()) }
     }
 }
 
@@ -418,27 +413,23 @@ impl CompressedObjectSlot {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompressedMaybeObjectSlot {
-    pub base: SlotBase_CompressedMaybeObjectSlot_u32_4,
+    pub base: SlotBase<CompressedMaybeObjectSlot, u32>,
 }
 
 impl CompressedMaybeObjectSlot {
     pub const kCanBeWeak: bool = true;
 
     #[inline]
-    pub unsafe fn new(ptr: usize) -> Self { Self { base: SlotBase_CompressedMaybeObjectSlot_u32_4::new(ptr) } }
+    pub unsafe fn new(ptr: usize) -> Self { Self { base: <SlotBase<Self, u32>>::new(ptr) } }
 
     #[inline]
     pub unsafe fn new_TaggedImpl_0_u32_ptr(member: *const TaggedImpl<0, u32>) -> Self {
-        Self {
-            base: SlotBase_CompressedMaybeObjectSlot_u32_4::new(
-                TaggedImpl::<0, u32>::ptr_location_const(member) as usize
-            ),
-        }
+        Self { base: <SlotBase<Self, u32>>::new(TaggedImpl::<0, u32>::ptr_location_const(member) as usize) }
     }
 
     #[inline]
-    pub unsafe fn new_T<T: Copy>(slot: SlotBase<T, u32, 4>) -> Self {
-        Self { base: SlotBase_CompressedMaybeObjectSlot_u32_4::new(slot.address()) }
+    pub unsafe fn new_T<T: Copy>(slot: SlotBase<T, u32>) -> Self {
+        Self { base: <SlotBase<Self, u32>>::new(slot.address()) }
     }
 }
 
@@ -452,16 +443,16 @@ impl CompressedMaybeObjectSlot {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompressedHeapObjectSlot {
-    pub base: SlotBase_CompressedHeapObjectSlot_u32_4,
+    pub base: SlotBase<CompressedHeapObjectSlot, u32>,
 }
 
 impl CompressedHeapObjectSlot {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: SlotBase_CompressedHeapObjectSlot_u32_4::new(kNullAddress) } }
+    pub unsafe fn new() -> Self { Self { base: <SlotBase<Self, u32>>::new(kNullAddress) } }
 
     #[inline]
-    pub unsafe fn new_T<T: Copy>(slot: SlotBase<T, u32, 4>) -> Self {
-        Self { base: SlotBase_CompressedHeapObjectSlot_u32_4::new(slot.address()) }
+    pub unsafe fn new_T<T: Copy>(slot: SlotBase<T, u32>) -> Self {
+        Self { base: <SlotBase<Self, u32>>::new(slot.address()) }
     }
 }
 
@@ -474,7 +465,7 @@ impl CompressedHeapObjectSlot {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OffHeapCompressedObjectSlotBase<CompressionScheme, TObject, Subclass> {
-    pub base: SlotBase<Subclass, u32, 4>,
+    pub base: SlotBase<Subclass, u32>,
     pub _of: std::marker::PhantomData<(CompressionScheme, TObject, Subclass)>,
 }
 
@@ -507,7 +498,7 @@ impl<CompressionScheme: Copy, TObject: Copy, Subclass: Copy>
 {
     #[inline]
     pub unsafe fn new(ptr: usize) -> Self {
-        Self { base: SlotBase::<Subclass, u32, 4>::new(ptr), _of: std::marker::PhantomData }
+        Self { base: <SlotBase<Subclass, u32>>::new(ptr), _of: std::marker::PhantomData }
     }
 }
 

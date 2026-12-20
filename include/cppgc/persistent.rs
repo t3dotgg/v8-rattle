@@ -4,11 +4,8 @@
 //
 // From include/cppgc/persistent.h
 
-use crate::include::cppgc::internal::member_storage::CompressedPointer;
 use crate::include::cppgc::internal::persistent_node::{PersistentNode, PersistentRegion};
-use crate::include::cppgc::internal::pointer_policies::{
-    DisabledCheckingPolicy, KeepLocationPolicy, StrongPersistentPolicy, WeakPersistentPolicy,
-};
+use crate::include::cppgc::internal::pointer_policies::{KeepLocationPolicy, StrongPersistentPolicy, WeakPersistentPolicy};
 use crate::include::cppgc::member::BasicMember;
 use crate::include::cppgc::sentinel_pointer::{SentinelPointer, kSentinelPointer};
 use crate::include::cppgc::visitor::RootVisitor;
@@ -86,7 +83,7 @@ pub struct BasicPersistent<T, WeaknessPolicy> {
 pub type BasicPersistent_3820 = BasicPersistent<CompactableHolder<10, 10>, StrongPersistentPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicPersistent_7c3f = BasicPersistent<CompactableHolder<1, 1>, StrongPersistentPolicy>;
+pub type BasicPersistent_7c3f = BasicPersistent<CompactableHolder<1>, StrongPersistentPolicy>;
 
 #[cfg(feature = "unittests")]
 pub type BasicPersistent_73b6 = BasicPersistent<CompactableHolder<3, 3>, StrongPersistentPolicy>;
@@ -364,12 +361,10 @@ impl BasicPersistent<crate::test_::unittests::heap::cppgc::persistent_family_uni
             crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed,
             MemberBarrierPolicy,
             MemberWeaknessTag,
-            DisabledCheckingPolicy,
-            CompressedPointer,
         >,
         loc: SourceLocation,
     ) {
-        BasicPersistent::<crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed, StrongPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_fc7ac(this, BasicMember::<crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed, MemberBarrierPolicy, MemberWeaknessTag, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(member), loc);
+        BasicPersistent::<crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed, StrongPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_fc7ac(this, <BasicMember<crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed, MemberBarrierPolicy, MemberWeaknessTag>>::internal_Get_const_8bca7(member), loc);
     }
 
     #[inline]
@@ -388,11 +383,9 @@ impl BasicPersistent<crate::test_::unittests::heap::cppgc::persistent_family_uni
             crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed,
             MemberBarrierPolicy,
             MemberWeaknessTag,
-            DisabledCheckingPolicy,
-            CompressedPointer,
         >,
     ) -> *mut Self {
-        BasicPersistent::<crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed, StrongPersistentPolicy>::internal_op_assign_GCed_ptr_c1b2a(this, BasicMember::<crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed, MemberBarrierPolicy, MemberWeaknessTag, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(member))
+        BasicPersistent::<crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed, StrongPersistentPolicy>::internal_op_assign_GCed_ptr_c1b2a(this, <BasicMember<crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed, MemberBarrierPolicy, MemberWeaknessTag>>::internal_Get_const_8bca7(member))
     }
 }
 
@@ -414,12 +407,10 @@ impl BasicPersistent<crate::test_::unittests::heap::cppgc::persistent_family_uni
             crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed,
             MemberBarrierPolicy,
             MemberWeaknessTag,
-            DisabledCheckingPolicy,
-            CompressedPointer,
         >,
         loc: SourceLocation,
     ) {
-        BasicPersistent::<crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed, WeakPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_9a774(this, BasicMember::<crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed, MemberBarrierPolicy, MemberWeaknessTag, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(member), loc);
+        BasicPersistent::<crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed, WeakPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_9a774(this, <BasicMember<crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed, MemberBarrierPolicy, MemberWeaknessTag>>::internal_Get_const_8bca7(member), loc);
     }
 
     #[inline]
@@ -437,11 +428,9 @@ impl BasicPersistent<crate::test_::unittests::heap::cppgc::persistent_family_uni
             crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed,
             MemberBarrierPolicy,
             MemberWeaknessTag,
-            DisabledCheckingPolicy,
-            CompressedPointer,
         >,
     ) -> *mut Self {
-        BasicPersistent::<crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed, WeakPersistentPolicy>::internal_op_assign_GCed_ptr_1ed9c(this, BasicMember::<crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed, MemberBarrierPolicy, MemberWeaknessTag, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(member))
+        BasicPersistent::<crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed, WeakPersistentPolicy>::internal_op_assign_GCed_ptr_1ed9c(this, <BasicMember<crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed, MemberBarrierPolicy, MemberWeaknessTag>>::internal_Get_const_8bca7(member))
     }
 }
 
@@ -773,21 +762,17 @@ pub unsafe fn op_eq_325<MemberWeaknessTag: Copy, MemberWriteBarrierPolicy: Copy,
         crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed,
         MemberWeaknessTag,
         MemberWriteBarrierPolicy,
-        DisabledCheckingPolicy,
-        CompressedPointer,
     >,
     p: *const BasicPersistent<
         crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed,
         PersistentWeaknessPolicy,
     >,
 ) -> bool {
-    BasicMember::<
+    <BasicMember<
         crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed,
         MemberWeaknessTag,
         MemberWriteBarrierPolicy,
-        DisabledCheckingPolicy,
-        CompressedPointer,
-    >::internal_Get_const_8bca7(m)
+    >>::internal_Get_const_8bca7(m)
         == BasicPersistent::<
             crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed,
             PersistentWeaknessPolicy,

@@ -10,7 +10,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_c809,
 };
 use crate::lib::__utility::pair::__Cr_get_T_610_8d36b;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
 use crate::src::wasm::decoder::{Decoder, Decoder_NoName};
 use crate::src::wasm::leb_helper::LEBHelper;
@@ -386,11 +386,11 @@ pub static LEBHelperTest_sizeof_u32v_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_LEBHelperTest_sizeof_u32v_Test_test_info_() {
     *LEBHelperTest_sizeof_u32v_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_aea2);
-        string::ctor_0(t_1.p(), c"LEBHelperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LEBHelperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"sizeof_u32v".as_ptr(),
@@ -400,7 +400,7 @@ pub unsafe fn start_LEBHelperTest_sizeof_u32v_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -871,11 +871,11 @@ pub static LEBHelperTest_sizeof_i32v_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_LEBHelperTest_sizeof_i32v_Test_test_info_() {
     *LEBHelperTest_sizeof_i32v_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c809);
-        string::ctor_0(t_1.p(), c"LEBHelperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LEBHelperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"sizeof_i32v".as_ptr(),
@@ -885,7 +885,7 @@ pub unsafe fn start_LEBHelperTest_sizeof_i32v_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1165,11 +1165,11 @@ pub static LEBHelperTest_WriteAndDecode_u32v_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_LEBHelperTest_WriteAndDecode_u32v_Test_test_info_() {
     *LEBHelperTest_WriteAndDecode_u32v_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_0635);
-            string::ctor_0(t_1.p(), c"LEBHelperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"LEBHelperTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"WriteAndDecode_u32v".as_ptr(),
@@ -1179,7 +1179,7 @@ pub unsafe fn start_LEBHelperTest_WriteAndDecode_u32v_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1290,11 +1290,11 @@ pub static LEBHelperTest_WriteAndDecode_i32v_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_LEBHelperTest_WriteAndDecode_i32v_Test_test_info_() {
     *LEBHelperTest_WriteAndDecode_i32v_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_7182);
-            string::ctor_0(t_1.p(), c"LEBHelperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"LEBHelperTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"WriteAndDecode_i32v".as_ptr(),
@@ -1304,7 +1304,7 @@ pub unsafe fn start_LEBHelperTest_WriteAndDecode_i32v_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1403,11 +1403,11 @@ pub static LEBHelperTest_WriteAndDecode_u64v_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_LEBHelperTest_WriteAndDecode_u64v_Test_test_info_() {
     *LEBHelperTest_WriteAndDecode_u64v_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_1c78_f1c78);
-            string::ctor_0(t_1.p(), c"LEBHelperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"LEBHelperTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"WriteAndDecode_u64v".as_ptr(),
@@ -1417,7 +1417,7 @@ pub unsafe fn start_LEBHelperTest_WriteAndDecode_u64v_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1527,11 +1527,11 @@ pub static LEBHelperTest_WriteAndDecode_i64v_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_LEBHelperTest_WriteAndDecode_i64v_Test_test_info_() {
     *LEBHelperTest_WriteAndDecode_i64v_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_7722);
-            string::ctor_0(t_1.p(), c"LEBHelperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"LEBHelperTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"WriteAndDecode_i64v".as_ptr(),
@@ -1541,7 +1541,7 @@ pub unsafe fn start_LEBHelperTest_WriteAndDecode_i64v_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),

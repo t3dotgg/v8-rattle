@@ -64,7 +64,7 @@ impl BaseWithIndexAndDisplacementMatcher<Int32AddMatcher> {
     pub unsafe fn compiler_Initialize_Node_ptr_AddressOptions_5bd98(
         this: *mut Self,
         node: *mut Node,
-        options: Flags<u8, u8>,
+        options: Flags<u8>,
     ) {
         // The BaseWithIndexAndDisplacementMatcher canonicalizes the order of
         // displacements and scale factors that are used as inputs, so instead of
@@ -339,7 +339,7 @@ impl BaseWithIndexAndDisplacementMatcher<Int64AddMatcher> {
     pub unsafe fn compiler_Initialize_Node_ptr_AddressOptions_56c5a(
         this: *mut Self,
         node: *mut Node,
-        options: Flags<u8, u8>,
+        options: Flags<u8>,
     ) {
         // The BaseWithIndexAndDisplacementMatcher canonicalizes the order of
         // displacements and scale factors that are used as inputs, so instead of

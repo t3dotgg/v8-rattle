@@ -17,7 +17,7 @@ use crate::lib::fstream::ifstream;
 use crate::lib::ios::{ios, ios_base};
 use crate::lib::istream::{getline_i8_char_traits_i8_allocator_i8, getline_i8_char_traits_i8_allocator_i8_i8, istream};
 use crate::lib::set::set_i32;
-use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8_string_ref, string};
+use crate::lib::string::{basic_string, op_eq_i8_char_traits_i8_allocator_i8_string_ref};
 use crate::lib::unordered_map::{
     CallProbabilities, __Cr_op_eq_T_T_95895, __hash_map_iterator, unordered_map_Builtin_CallProbabilities,
     unordered_map_Builtin_Cluster_ptr, unordered_map_Builtin_u32, unordered_map_i32_set_Builtin,
@@ -50,12 +50,16 @@ impl BuiltinsSorter {
         (*this).kMinEdgeProbabilityThreshold = 10;
         (*this).kMaxClusterSize = (1 * MB) as u32;
         (*this).kMaxDensityDecreaseThreshold = 8;
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             &raw mut (*this).kBuiltinCallBlockDensityMarker,
             c"block_count".as_ptr(),
             rt::zeroed!(allocator<i8>),
         );
-        string::ctor_0(&raw mut (*this).kBuiltinDensityMarker, c"builtin_count".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            &raw mut (*this).kBuiltinDensityMarker,
+            c"builtin_count".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         (*this).clusters_ = vector_Cluster_ptr::new();
         (*this).builtin_density_order_ = vector_BuiltinDensitySlot::new();
         (*this).call_graph_ = unordered_map_Builtin_CallProbabilities::new();
@@ -80,8 +84,8 @@ impl BuiltinsSorter {
         unordered_map_Builtin_CallProbabilities::__Cr_dtor_fdb5f(&raw mut (*this).call_graph_);
         vector_BuiltinDensitySlot::__Cr_dtor_6810b(&raw mut (*this).builtin_density_order_);
         vector_Cluster_ptr::__Cr_dtor_6810b(&raw mut (*this).clusters_);
-        string::__Cr_dtor_8796b(&raw mut (*this).kBuiltinDensityMarker);
-        string::__Cr_dtor_8796b(&raw mut (*this).kBuiltinCallBlockDensityMarker);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).kBuiltinDensityMarker);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).kBuiltinCallBlockDensityMarker);
     }
 }
 
@@ -333,11 +337,11 @@ impl BuiltinsSorter {
         // execution count of block with call. The format is:
         //   literal kBuiltinCallBlockDensityMarker , caller , block ,
         //   normalized_count
-        rt::local!(token, string);
-        string::ctor(token);
+        rt::local!(token, basic_string<i8>);
+        <basic_string<i8>>::ctor(token);
         let _token = rt::guard(token);
-        rt::local!(caller_name, string);
-        string::ctor(caller_name);
+        rt::local!(caller_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(caller_name);
         let _caller_name = rt::guard(caller_name);
         rt::check!(
             !ios::op_lnot(rt::virtual_base_const::<istream, ios>(
@@ -359,9 +363,9 @@ impl BuiltinsSorter {
             V8_Fatal,
             c"std::getline(line_stream, token, ',')"
         );
-        let block_id = strtoul(string::__Cr_c_str_const_e0295(token), &raw mut end, 0) as i32;
+        let block_id = strtoul(<basic_string<i8>>::__Cr_c_str_const_e0295(token), &raw mut end, 0) as i32;
         rt::check!(
-            *__errno_location() == 0 && end as *const i8 != string::__Cr_c_str_const_e0295(token),
+            *__errno_location() == 0 && end as *const i8 != <basic_string<i8>>::__Cr_c_str_const_e0295(token),
             V8_Fatal,
             c"errno == 0 && end != token.c_str()"
         );
@@ -373,9 +377,9 @@ impl BuiltinsSorter {
             V8_Fatal,
             c"std::getline(line_stream, token, ',')"
         );
-        let normalized_count = strtoul(string::__Cr_c_str_const_e0295(token), &raw mut end, 0) as i32;
+        let normalized_count = strtoul(<basic_string<i8>>::__Cr_c_str_const_e0295(token), &raw mut end, 0) as i32;
         rt::check!(
-            *__errno_location() == 0 && end as *const i8 != string::__Cr_c_str_const_e0295(token),
+            *__errno_location() == 0 && end as *const i8 != <basic_string<i8>>::__Cr_c_str_const_e0295(token),
             V8_Fatal,
             c"errno == 0 && end != token.c_str()"
         );
@@ -408,9 +412,9 @@ impl BuiltinsSorter {
                 // If the line of block density make sense (means it contain call to
                 // other builtins in this block).
                 let range_1 = unordered_map_i32_set_Builtin::at_const(block_callees, &raw const block_id);
-                let mut begin_1 = set_i32::__Cr_begin_const_c3da7::<__Cr___tree_node_51565<i32, i32>>(range_1);
-                let end_1 = set_i32::__Cr_end_const_3a711::<__Cr___tree_node_51565<i32, i32>>(range_1);
-                while __Cr_op_ne_T_T_76893::<Builtin, __Cr___tree_node_51565<i32, i32>>(begin_1, end_1) {
+                let mut begin_1 = set_i32::__Cr_begin_const_c3da7::<__Cr___tree_node_51565<i32>>(range_1);
+                let end_1 = set_i32::__Cr_end_const_3a711::<__Cr___tree_node_51565<i32>>(range_1);
+                while __Cr_op_ne_T_T_76893::<Builtin, __Cr___tree_node_51565<i32>>(begin_1, end_1) {
                     let callee_id = __tree_const_iterator_i32_50d3::__Cr_op_deref_const_d92db(&raw const begin_1);
                     if caller_density != 0 {
                         outgoing_prob = rt::div(normalized_count.wrapping_mul(100), caller_density);
@@ -486,11 +490,11 @@ impl BuiltinsSorter {
         // for block 0 of a builtin, we take it as density of this builtin. The format
         // is:
         //   literal kBuiltinDensityMarker , builtin_name , density
-        rt::local!(token, string);
-        string::ctor(token);
+        rt::local!(token, basic_string<i8>);
+        <basic_string<i8>>::ctor(token);
         let _token = rt::guard(token);
-        rt::local!(builtin_name, string);
-        string::ctor(builtin_name);
+        rt::local!(builtin_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(builtin_name);
         let _builtin_name = rt::guard(builtin_name);
         rt::check!(
             !ios::op_lnot(rt::virtual_base_const::<istream, ios>(
@@ -508,9 +512,9 @@ impl BuiltinsSorter {
         );
         let mut end: *mut i8 = std::ptr::null_mut::<i8>();
         *__errno_location() = 0;
-        let mut density = strtol(string::__Cr_c_str_const_e0295(token), &raw mut end, 0) as i32;
+        let mut density = strtol(<basic_string<i8>>::__Cr_c_str_const_e0295(token), &raw mut end, 0) as i32;
         rt::check!(
-            *__errno_location() == 0 && end as *const i8 != string::__Cr_c_str_const_e0295(token),
+            *__errno_location() == 0 && end as *const i8 != <basic_string<i8>>::__Cr_c_str_const_e0295(token),
             V8_Fatal,
             c"errno == 0 && end != token.c_str()"
         );
@@ -532,8 +536,8 @@ impl BuiltinsSorter {
         let mut i = Builtins::kFirst;
         while i <= Builtins::kLast {
             {
-                rt::local!(name, string);
-                string::ctor_0(name, Builtins::name(i), rt::zeroed!(allocator<i8>));
+                rt::local!(name, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(name, Builtins::name(i), rt::zeroed!(allocator<i8>));
                 let _name = rt::guard(name);
                 unordered_map_string_i32::emplace_string_ref_Builtin_ref(&raw mut name2id, name, &raw mut i);
                 vector_BigO::__Cr_push_back_T_7444b(
@@ -544,15 +548,15 @@ impl BuiltinsSorter {
             op_inc(&raw mut i);
         }
         {
-            rt::local!(line, string);
-            string::ctor(line);
+            rt::local!(line, basic_string<i8>);
+            <basic_string<i8>>::ctor(line);
             let _line = rt::guard(line);
             while ios::to_bool(rt::virtual_base_const::<istream, ios>(
                 getline_i8_char_traits_i8_allocator_i8(file as *mut istream, line),
                 -3,
             )) {
-                rt::local!(token, string);
-                string::ctor(token);
+                rt::local!(token, basic_string<i8>);
+                <basic_string<i8>>::ctor(token);
                 let _token = rt::guard(token);
                 rt::local!(line_stream, istringstream);
                 istringstream::__Cr_ctor_string_ref_u32_1dc80(line_stream, line, ios_base::in_);
@@ -654,8 +658,8 @@ pub struct BuiltinsSorter {
     pub kMinEdgeProbabilityThreshold: i32,
     pub kMaxClusterSize: u32,
     pub kMaxDensityDecreaseThreshold: u32,
-    pub kBuiltinCallBlockDensityMarker: string,
-    pub kBuiltinDensityMarker: string,
+    pub kBuiltinCallBlockDensityMarker: basic_string<i8>,
+    pub kBuiltinDensityMarker: basic_string<i8>,
     pub clusters_: vector_Cluster_ptr,
     pub builtin_density_order_: vector_BuiltinDensitySlot,
     pub call_graph_: unordered_map_Builtin_CallProbabilities,

@@ -47,8 +47,8 @@ use crate::src::objects::pod_array::TrustedPodArray;
 use crate::src::objects::shared_function_info::{SharedFunctionInfo, SharedFunctionInfoWrapper};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{
-    MakeWeak_HeapObject, Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, Tagged_Smi,
-    Tagged_TrustedPodArray_InliningPosition, Tagged_Union_Smi_TrustedObject, Tagged_d2ec, internal_Tagged_c3d49,
+    MakeWeak_HeapObject, Tagged_MaybeObject, Tagged_Object, Tagged_Smi, Tagged_Union_Smi_TrustedObject, Tagged_d2ec,
+    internal_Tagged_c3d49,
 };
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::trusted_object::TrustedObject;
@@ -62,9 +62,7 @@ impl DeoptimizationData {
     // Has to be the last include (doesn't have include guards):
 
     #[inline]
-    pub unsafe fn FrameTranslation(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<DeoptimizationFrameTranslation, Tagged_HeapObject> {
+    pub unsafe fn FrameTranslation(this: *const Self) -> internal_Tagged_c3d49<DeoptimizationFrameTranslation> {
         internal_TrustedCast_T_SourceLocation_390_44d53::<TrustedObject, DeoptimizationFrameTranslation>(
             TaggedArrayBase_a8fc::internal_get_u32_const_c2ed7(
                 &raw const (*this).base.base,
@@ -75,10 +73,7 @@ impl DeoptimizationData {
     }
 
     #[inline]
-    pub unsafe fn SetFrameTranslation(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<DeoptimizationFrameTranslation, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn SetFrameTranslation(this: *mut Self, value: internal_Tagged_c3d49<DeoptimizationFrameTranslation>) {
         TaggedArrayBase_a8fc::set_Tagged_Union_Smi_TrustedObject(
             &raw mut (*this).base.base,
             Self::kFrameTranslationIndex as u32,
@@ -104,9 +99,7 @@ impl DeoptimizationData {
     }
 
     #[inline]
-    pub unsafe fn ProtectedLiteralArray(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<ProtectedFixedArray, Tagged_HeapObject> {
+    pub unsafe fn ProtectedLiteralArray(this: *const Self) -> internal_Tagged_c3d49<ProtectedFixedArray> {
         internal_TrustedCast_T_SourceLocation_390_44d53::<TrustedObject, ProtectedFixedArray>(
             TaggedArrayBase_a8fc::internal_get_u32_const_c2ed7(
                 &raw const (*this).base.base,
@@ -117,10 +110,7 @@ impl DeoptimizationData {
     }
 
     #[inline]
-    pub unsafe fn SetProtectedLiteralArray(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<ProtectedFixedArray, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn SetProtectedLiteralArray(this: *mut Self, value: internal_Tagged_c3d49<ProtectedFixedArray>) {
         TaggedArrayBase_a8fc::set_Tagged_Union_Smi_TrustedObject(
             &raw mut (*this).base.base,
             Self::kProtectedLiteralArrayIndex as u32,
@@ -130,9 +120,7 @@ impl DeoptimizationData {
     }
 
     #[inline]
-    pub unsafe fn LiteralArray(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<DeoptimizationLiteralArray, Tagged_HeapObject> {
+    pub unsafe fn LiteralArray(this: *const Self) -> internal_Tagged_c3d49<DeoptimizationLiteralArray> {
         internal_TrustedCast_T_SourceLocation_390_44d53::<TrustedObject, DeoptimizationLiteralArray>(
             TaggedArrayBase_a8fc::internal_get_u32_const_c2ed7(
                 &raw const (*this).base.base,
@@ -143,10 +131,7 @@ impl DeoptimizationData {
     }
 
     #[inline]
-    pub unsafe fn SetLiteralArray(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<DeoptimizationLiteralArray, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn SetLiteralArray(this: *mut Self, value: internal_Tagged_c3d49<DeoptimizationLiteralArray>) {
         TaggedArrayBase_a8fc::set_Tagged_Union_Smi_TrustedObject(
             &raw mut (*this).base.base,
             Self::kLiteralArrayIndex as u32,
@@ -205,7 +190,7 @@ impl DeoptimizationData {
     }
 
     #[inline]
-    pub unsafe fn InliningPositions(this: *const Self) -> Tagged_TrustedPodArray_InliningPosition {
+    pub unsafe fn InliningPositions(this: *const Self) -> internal_Tagged_c3d49<TrustedPodArray<InliningPosition>> {
         internal_TrustedCast_T_SourceLocation_390_44d53::<TrustedObject, TrustedPodArray<InliningPosition>>(
             TaggedArrayBase_a8fc::internal_get_u32_const_c2ed7(
                 &raw const (*this).base.base,
@@ -216,7 +201,10 @@ impl DeoptimizationData {
     }
 
     #[inline]
-    pub unsafe fn SetInliningPositions(this: *mut Self, value: Tagged_TrustedPodArray_InliningPosition) {
+    pub unsafe fn SetInliningPositions(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<TrustedPodArray<InliningPosition>>,
+    ) {
         TaggedArrayBase_a8fc::set_Tagged_Union_Smi_TrustedObject(
             &raw mut (*this).base.base,
             Self::kInliningPositionsIndex as u32,
@@ -323,9 +311,7 @@ impl DeoptimizationData {
     }
 
     #[inline]
-    pub unsafe fn GetSharedFunctionInfo(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    pub unsafe fn GetSharedFunctionInfo(this: *const Self) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         SharedFunctionInfoWrapper::shared_info(
             internal_TrustedCast_T_SourceLocation_390_44d53::<SharedFunctionInfoWrapper, SharedFunctionInfoWrapper>(
                 Self::WrappedSharedFunctionInfo(this),
@@ -836,10 +822,7 @@ impl DeoptimizationData {
 
     /// Returns the inlined function at the given position in LiteralArray, or the
     /// outer function if index == kNotInlinedIndex.
-    pub unsafe fn GetInlinedFunction(
-        this: *mut Self,
-        index: i32,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    pub unsafe fn GetInlinedFunction(this: *mut Self, index: i32) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         if index == -1 {
             Self::GetSharedFunctionInfo(this)
         } else {
@@ -864,11 +847,7 @@ impl DeoptTranslationIterator {
 }
 
 impl DeoptimizationFrameTranslation_Iterator_ {
-    pub unsafe fn ctor(
-        this: *mut Self,
-        buffer: internal_Tagged_c3d49<DeoptimizationFrameTranslation, Tagged_HeapObject>,
-        index: i32,
-    ) {
+    pub unsafe fn ctor(this: *mut Self, buffer: internal_Tagged_c3d49<DeoptimizationFrameTranslation>, index: i32) {
         DeoptTranslationIterator::ctor(
             this as *mut DeoptTranslationIterator,
             base_Vector_02473::<u8>::new_T_usize(

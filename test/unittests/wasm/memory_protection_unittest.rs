@@ -12,7 +12,7 @@ use crate::lib::__memory::unique_ptr::{
     make_unique_T_712, unique_ptr_1c10, unique_ptr_3a5b, unique_ptr_DeathTest, unique_ptr_c6fd,
 };
 use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_CodeSpaceWriteScope_0};
-use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, string};
+use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753};
 use crate::lib::tuple::{tuple_b129, tuple_bool_bool};
 use crate::lib::x86_64_linux_gnu::bits::sigaction::sigaction;
 use crate::lib::x86_64_linux_gnu::bits::types::siginfo_t::siginfo_t;
@@ -33,7 +33,7 @@ use crate::src::wasm::wasm_constants::{
 use crate::src::wasm::wasm_features::{CompileTimeImports, WasmDetectedFeatures, WasmEnabledFeatures};
 use crate::src::wasm::wasm_module::WasmModule;
 use crate::src::wasm::wasm_opcodes::kExprEnd;
-use crate::src::wasm::wasm_result::{ErrorThrower, Result__shared_ptr_WasmModule};
+use crate::src::wasm::wasm_result::{ErrorThrower, Result_};
 use crate::test_::shared::copies::src::base::logging::{CmpEQImpl_const_i8_ptr_string_ref, CmpEQImpl_i32_u8};
 use crate::test_::unittests::copies::lib::tuple::{
     get_0_bool_bool, get_0_bool_bool_1094, get_1_bool_bool, get_1_bool_bool_1094, make_tuple_17b5,
@@ -43,7 +43,9 @@ use crate::test_::unittests::copies::third_party::googletest::src::googlemock::i
     AnyOf_22a8, EndsWithMatcher_string, HasSubstrMatcher_string, VariadicMatcher_AnyOfMatcherImpl_a380,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_MemoryProtectionTest;
-use crate::test_::unittests::test_utils::{TestWithNativeContext, WithDefaultPlatformMixin};
+use crate::test_::unittests::test_utils::{
+    TestWithIsolate, WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin,
+};
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{EndsWith, HasSubstr};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp, UnitTest, WithParamInterface,
@@ -76,8 +78,8 @@ use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MemoryProtectionTest {
-    pub base: TestWithNativeContext,
-    pub native_module_: shared_ptr<NativeModule, *mut NativeModule>,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+    pub native_module_: shared_ptr<NativeModule>,
     pub code_refs_: WasmCodeRefScope,
     pub code_: *mut WasmCode,
 }
@@ -113,9 +115,11 @@ pub static MemoryProtectionTest_VTABLE: rt::Const<(rt::VTable<MemoryProtectionTe
 impl MemoryProtectionTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) = &raw const MemoryProtectionTest_VTABLE.0.0.slots as *const rt::Table;
-        (*this).native_module_ = shared_ptr::<NativeModule, *mut NativeModule>::__Cr_new_2f63b();
+        (*this).native_module_ = <shared_ptr<NativeModule>>::__Cr_new_2f63b();
         WasmCodeRefScope::ctor(&raw mut (*this).code_refs_);
     }
 
@@ -123,8 +127,10 @@ impl MemoryProtectionTest {
     pub unsafe fn dtor(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const MemoryProtectionTest_VTABLE.0.0.slots as *const rt::Table;
         WasmCodeRefScope::dtor(&raw mut (*this).code_refs_);
-        shared_ptr::<NativeModule, *mut NativeModule>::dtor(&raw mut (*this).native_module_);
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        <shared_ptr<NativeModule>>::dtor(&raw mut (*this).native_module_);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 
     #[inline]
@@ -148,7 +154,7 @@ impl MemoryProtectionTest {
             V8_Fatal,
             c"(native_module_) == nullptr"
         );
-        shared_ptr::<NativeModule, *mut NativeModule>::__Cr_op_assign_T_9eac1(
+        <shared_ptr<NativeModule>>::__Cr_op_assign_T_9eac1(
             &raw mut (*this).native_module_,
             &mut rt::scoped(Self::CompileNativeModule(this)).0,
         );
@@ -243,17 +249,17 @@ impl MemoryProtectionTest {
     }
 
     #[inline]
-    pub unsafe fn CompileNativeModule(this: *mut Self) -> shared_ptr<NativeModule, *mut NativeModule> {
+    pub unsafe fn CompileNativeModule(this: *mut Self) -> shared_ptr<NativeModule> {
         // Define the bytes for a module with a single empty function.
         rt::local!(bytes, UniqueArray<u8, *const u8>);
         {
-            rt::temp!(t_1, UniqueArray<u8, *mut u8>);
+            rt::temp!(t_1, UniqueArray<u8>);
             base_UniqueCopyOf_T_189_0cccf::<u8, 24>(t_1.p(), MemoryProtectionTest_CompileNativeModule_module_bytes.p());
             UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(bytes, t_1.live());
         }
         let _bytes = rt::guard(bytes);
         let mut detected_features = WasmDetectedFeatures::new();
-        rt::local!(result, Result__shared_ptr_WasmModule);
+        rt::local!(result, Result_<shared_ptr<WasmModule>>);
         DecodeWasmModule(
             result,
             WasmEnabledFeatures::All(),
@@ -262,23 +268,26 @@ impl MemoryProtectionTest {
             &raw mut detected_features,
         );
         let _result = rt::guard(result);
-        rt::check!(Result__shared_ptr_WasmModule::ok(result), V8_Fatal, c"result.ok()");
+        rt::check!(Result_::<shared_ptr<WasmModule>>::ok(result), V8_Fatal, c"result.ok()");
         rt::local!(thrower, ErrorThrower);
         ErrorThrower::ctor(
             thrower,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             rt::EMPTY.as_ptr(),
         );
         let _thrower = rt::guard(thrower);
         let kNoCompilationId: i32 = 0;
         let kNoProfileInformation: *mut ProfileInformation = std::ptr::null_mut::<ProfileInformation>();
-        let mut native_module: shared_ptr<NativeModule, *mut NativeModule> = {
+        let mut native_module: shared_ptr<NativeModule> = {
             rt::temp!(t_2, CompileTimeImports);
             rt::temp!(t_3, UniqueArray<u8, *const u8>);
             CompileToNativeModule(
-                TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    this as *const TestWithNativeContext,
-                ),
+                WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
                 WasmEnabledFeatures::All(),
                 detected_features,
                 {
@@ -287,7 +296,7 @@ impl MemoryProtectionTest {
                 },
                 thrower,
                 shared_ptr::<WasmModule, *const WasmModule>::__Cr_new_T_418_96f2b(
-                    Result__shared_ptr_WasmModule::value(result),
+                    Result_::<shared_ptr<WasmModule>>::value(result),
                 ),
                 {
                     UniqueArray::<u8, *const u8>::base_ctor_T_79_54fb1(t_3.p(), bytes);
@@ -394,11 +403,11 @@ pub static MemoryProtectionTest_CodeNotWritableAfterCompilation_Test_test_info_:
 
 pub unsafe fn start_MemoryProtectionTest_CodeNotWritableAfterCompilation_Test_test_info_() {
     *MemoryProtectionTest_CodeNotWritableAfterCompilation_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c6fd);
-        string::ctor_0(t_1.p(), c"MemoryProtectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MemoryProtectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CodeNotWritableAfterCompilation".as_ptr(),
@@ -408,7 +417,7 @@ pub unsafe fn start_MemoryProtectionTest_CodeNotWritableAfterCompilation_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/memory-protection-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -502,11 +511,11 @@ pub static MemoryProtectionTest_CodeWritableWithinScope_Test_test_info_: rt::Lat
 
 pub unsafe fn start_MemoryProtectionTest_CodeWritableWithinScope_Test_test_info_() {
     *MemoryProtectionTest_CodeWritableWithinScope_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3a5b);
-        string::ctor_0(t_1.p(), c"MemoryProtectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MemoryProtectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CodeWritableWithinScope".as_ptr(),
@@ -516,7 +525,7 @@ pub unsafe fn start_MemoryProtectionTest_CodeWritableWithinScope_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/memory-protection-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -611,11 +620,11 @@ pub static MemoryProtectionTest_CodeNotWritableAfterScope_Test_test_info_: rt::L
 
 pub unsafe fn start_MemoryProtectionTest_CodeNotWritableAfterScope_Test_test_info_() {
     *MemoryProtectionTest_CodeNotWritableAfterScope_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1c10);
-        string::ctor_0(t_1.p(), c"MemoryProtectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MemoryProtectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CodeNotWritableAfterScope".as_ptr(),
@@ -625,7 +634,7 @@ pub unsafe fn start_MemoryProtectionTest_CodeNotWritableAfterScope_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/memory-protection-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -841,18 +850,18 @@ pub static ParameterizedMemoryProtectionTestWithSignalHandling_SignalHandlerScop
 > = rt::Global::new(std::ptr::null_mut::<ParameterizedMemoryProtectionTestWithSignalHandling_SignalHandlerScope>());
 
 pub unsafe fn PrintMemoryProtectionAndSignalHandlingTestParam(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     mut info: TestParamInfo<tuple_bool_bool>,
 ) {
     let write_in_signal_handler = *get_0_bool_bool(&raw mut info.param);
     let open_write_scope = *get_1_bool_bool(&raw mut info.param);
     {
-        rt::temp!(t_2, string);
-        rt::temp!(t_1, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_1, basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
             t_1.p(),
             {
-                string::ctor_0(
+                <basic_string<i8>>::ctor_0(
                     t_2.p(),
                     if write_in_signal_handler { c"Write".as_ptr() } else { c"NoWrite".as_ptr() },
                     rt::zeroed!(allocator<i8>),
@@ -870,7 +879,7 @@ pub unsafe fn PrintMemoryProtectionAndSignalHandlingTestParam(
 }
 
 pub unsafe fn gtest_MemoryProtectionParameterizedMemoryProtectionTestWithSignalHandling_EvalGenerateName_(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     info: *const TestParamInfo<tuple_bool_bool>,
 ) {
     if AlwaysFalse() {
@@ -924,21 +933,21 @@ pub static gtest_MemoryProtectionParameterizedMemoryProtectionTestWithSignalHand
 
 pub unsafe fn start_gtest_MemoryProtectionParameterizedMemoryProtectionTestWithSignalHandling_dummy_() {
     *gtest_MemoryProtectionParameterizedMemoryProtectionTestWithSignalHandling_dummy_.p() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, string);
+        rt::temp!(t_4, basic_string<i8>);
         ParameterizedTestSuiteInfo::<ParameterizedMemoryProtectionTestWithSignalHandling, tuple_bool_bool>::AddTestSuiteInstantiation(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_bdba(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-            string::ctor_0(t_1.p(), c"ParameterizedMemoryProtectionTestWithSignalHandling".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParameterizedMemoryProtectionTestWithSignalHandling".as_ptr(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }, {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/wasm/memory-protection-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/wasm/memory-protection-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 208);
             t_2.live()
         }), {
-            string::ctor_0(t_4.p(), c"MemoryProtection".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_4.p(), c"MemoryProtection".as_ptr(), rt::zeroed!(allocator<i8>));
             t_4.live()
         }, Some(gtest_MemoryProtectionParameterizedMemoryProtectionTestWithSignalHandling_EvalGenerator_), Some(gtest_MemoryProtectionParameterizedMemoryProtectionTestWithSignalHandling_EvalGenerateName_), c"../../test/unittests/wasm/memory-protection-unittest.cc".as_ptr(), 208)
     };
@@ -1008,23 +1017,23 @@ impl ParameterizedMemoryProtectionTestWithSignalHandling_TestSignalHandler_Test 
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<ParameterizedMemoryProtectionTestWithSignalHandling, tuple_bool_bool>::AddTestPattern_TestMetaFactoryBase_tuple_bool_bool_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_bdba(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"ParameterizedMemoryProtectionTestWithSignalHandling".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"ParameterizedMemoryProtectionTestWithSignalHandling".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/wasm/memory-protection-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/wasm/memory-protection-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 210);
                 t_2.live()
             }), c"ParameterizedMemoryProtectionTestWithSignalHandling".as_ptr(), c"TestSignalHandler".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, tuple_bool_bool>>()) as *mut TestMetaFactory<Self, tuple_bool_bool>, TestMetaFactory::<Self, tuple_bool_bool>::internal_new_af4c4()) as *mut TestMetaFactoryBase<tuple_bool_bool>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/wasm/memory-protection-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/wasm/memory-protection-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 210);
                 t_5.live()

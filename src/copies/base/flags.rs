@@ -4,28 +4,22 @@
 //
 // From src/base/flags.h
 
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_WaitState_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, atomic_u8};
 use crate::lib::initializer_list::initializer_list;
-use crate::src::base::flags::{Flags, Flags_63e2, base_op_and_T_T_19eff};
+use crate::src::base::flags::{Flags, base_op_and_T_T_19eff};
 use crate::src::common::globals::{IsolateExecutionModeFlag, IsolateMarkingFlag};
 use crate::src::heap::memory_chunk::MemoryChunk_Flag;
 use crate::src::regexp::regexp_flags::Flag;
 
-impl Flags_63e2 {
+impl Flags<IsolateExecutionModeFlag, atomic_u8> {
     #[inline]
     pub unsafe fn base_new_38cc5() -> Self {
-        Self {
-            mask_: __Cr_atomic_d82f7::<u8, __Cr___atomic_base_b8bb1<u8>>::__Cr_new_T_c444d(0),
-            _of: std::marker::PhantomData,
-        }
+        Self { mask_: atomic_u8::__Cr_new_T_c444d(0), _of: std::marker::PhantomData }
     }
 
     #[inline]
     pub unsafe fn new_IsolateExecutionModeFlag(flag: IsolateExecutionModeFlag) -> Self {
-        Self {
-            mask_: __Cr_atomic_d82f7::<u8, __Cr___atomic_base_b8bb1<u8>>::__Cr_new_T_c444d(flag),
-            _of: std::marker::PhantomData,
-        }
+        Self { mask_: atomic_u8::__Cr_new_T_c444d(flag), _of: std::marker::PhantomData }
     }
 
     /// NOLINTNEXTLINE
@@ -42,10 +36,7 @@ impl Flags_63e2 {
 
     #[inline]
     pub unsafe fn new_u8(mask: u8) -> Self {
-        Self {
-            mask_: __Cr_atomic_d82f7::<u8, __Cr___atomic_base_b8bb1<u8>>::__Cr_new_T_c444d(mask),
-            _of: std::marker::PhantomData,
-        }
+        Self { mask_: atomic_u8::__Cr_new_T_c444d(mask), _of: std::marker::PhantomData }
     }
 
     /// Sets or clears given flag.
@@ -75,7 +66,7 @@ impl Flags_63e2 {
     pub unsafe fn op_and_assign_Flags_63e2_ref(this: *mut Self, flags: *const Self) -> *mut Self {
         __Cr___atomic_base_b8bb1::<u8>::op_and_assign(
             &raw mut (*this).mask_ as *mut __Cr___atomic_base_b8bb1<u8>,
-            __atomic_base_WaitState_0::to_u8(&raw const (*flags).mask_ as *const __atomic_base_WaitState_0),
+            <__Cr___atomic_base_65f19<u8>>::to_u8(&raw const (*flags).mask_ as *const __Cr___atomic_base_65f19<u8>),
         );
         this
     }
@@ -84,26 +75,26 @@ impl Flags_63e2 {
     pub unsafe fn op_or_assign_Flags_63e2_ref(this: *mut Self, flags: *const Self) -> *mut Self {
         __Cr___atomic_base_b8bb1::<u8>::op_or_assign(
             &raw mut (*this).mask_ as *mut __Cr___atomic_base_b8bb1<u8>,
-            __atomic_base_WaitState_0::to_u8(&raw const (*flags).mask_ as *const __atomic_base_WaitState_0),
+            <__Cr___atomic_base_65f19<u8>>::to_u8(&raw const (*flags).mask_ as *const __Cr___atomic_base_65f19<u8>),
         );
         this
     }
 
     #[inline]
     pub unsafe fn base_op_not_const_63517(ret: *mut Self, this: *const Self) {
-        *ret = Self::new_u8(!__atomic_base_WaitState_0::to_u8(
-            &raw const (*this).mask_ as *const __atomic_base_WaitState_0,
+        *ret = Self::new_u8(!<__Cr___atomic_base_65f19<u8>>::to_u8(
+            &raw const (*this).mask_ as *const __Cr___atomic_base_65f19<u8>,
         ));
     }
 
     /// NOLINTNEXTLINE
     #[inline]
     pub unsafe fn base_to_u8_const_e224c(this: *const Self) -> u8 {
-        __atomic_base_WaitState_0::to_u8(&raw const (*this).mask_ as *const __atomic_base_WaitState_0)
+        <__Cr___atomic_base_65f19<u8>>::to_u8(&raw const (*this).mask_ as *const __Cr___atomic_base_65f19<u8>)
     }
 }
 
-impl Flags<MemoryChunk_Flag, usize> {
+impl Flags<MemoryChunk_Flag> {
     #[inline]
     pub unsafe fn base_new_c3c67() -> Self { Self { mask_: 0, _of: std::marker::PhantomData } }
 
@@ -139,7 +130,7 @@ impl Flags<MemoryChunk_Flag, usize> {
     pub unsafe fn to_usize(self) -> usize { self.mask_ }
 }
 
-impl Flags<i32, i32> {
+impl Flags<i32> {
     #[inline]
     pub unsafe fn op_eq_Flags_ref(self, flags: Self) -> bool { self.mask_ == flags.mask_ }
 
@@ -160,7 +151,7 @@ impl Flags<i32, i32> {
     }
 }
 
-impl Flags<u8, u8> {
+impl Flags<u8> {
     #[inline]
     pub unsafe fn set_IsolateMarkingFlag(this: *mut Self, flag: IsolateMarkingFlag, value: bool) -> *mut Self {
         Self::set_IsolateMarkingFlags_ref(this, &Self::base_new_T_a7beb(flag), value)
@@ -184,51 +175,55 @@ impl Flags<u8, u8> {
 }
 
 #[inline]
-pub unsafe fn hash_value(flags: Flags<u32, u32>) -> usize { flags.mask_ as usize }
+pub unsafe fn hash_value(flags: Flags<u32>) -> usize { flags.mask_ as usize }
 
 #[inline]
 pub unsafe fn op_and_Flags_Flag_usize_ref(
-    flags1: Flags<MemoryChunk_Flag, usize>,
-    flags2: Flags<MemoryChunk_Flag, usize>,
-) -> Flags<MemoryChunk_Flag, usize> {
-    Flags::<MemoryChunk_Flag, usize>::base_new_T_8f479(flags1.mask_ & flags2.mask_)
+    flags1: Flags<MemoryChunk_Flag>,
+    flags2: Flags<MemoryChunk_Flag>,
+) -> Flags<MemoryChunk_Flag> {
+    <Flags<MemoryChunk_Flag>>::base_new_T_8f479(flags1.mask_ & flags2.mask_)
 }
 
 #[inline]
-pub unsafe fn op_and(flags: Flags<MemoryChunk_Flag, usize>, flag: MemoryChunk_Flag) -> Flags<MemoryChunk_Flag, usize> {
-    op_and_Flags_Flag_usize_ref(flags, Flags::<MemoryChunk_Flag, usize>::base_new_T_a7beb(flag))
+pub unsafe fn op_and(flags: Flags<MemoryChunk_Flag>, flag: MemoryChunk_Flag) -> Flags<MemoryChunk_Flag> {
+    op_and_Flags_Flag_usize_ref(flags, <Flags<MemoryChunk_Flag>>::base_new_T_a7beb(flag))
 }
 
 #[inline]
 pub unsafe fn op_and_Flags_63e2_ref_Flags_63e2_ref(
-    ret: *mut Flags_63e2,
-    flags1: *const Flags_63e2,
-    flags2: *const Flags_63e2,
+    ret: *mut Flags<IsolateExecutionModeFlag, atomic_u8>,
+    flags1: *const Flags<IsolateExecutionModeFlag, atomic_u8>,
+    flags2: *const Flags<IsolateExecutionModeFlag, atomic_u8>,
 ) {
-    *ret = Flags_63e2::new_u8(
-        __atomic_base_WaitState_0::to_u8(&raw const (*flags1).mask_ as *const __atomic_base_WaitState_0)
-            & __atomic_base_WaitState_0::to_u8(&raw const (*flags2).mask_ as *const __atomic_base_WaitState_0),
+    *ret = Flags::<IsolateExecutionModeFlag, atomic_u8>::new_u8(
+        <__Cr___atomic_base_65f19<u8>>::to_u8(&raw const (*flags1).mask_ as *const __Cr___atomic_base_65f19<u8>)
+            & <__Cr___atomic_base_65f19<u8>>::to_u8(&raw const (*flags2).mask_ as *const __Cr___atomic_base_65f19<u8>),
     );
 }
 
 #[inline]
 pub unsafe fn op_and_Flags_63e2_ref_IsolateExecutionModeFlag(
-    ret: *mut Flags_63e2,
-    flags: *const Flags_63e2,
+    ret: *mut Flags<IsolateExecutionModeFlag, atomic_u8>,
+    flags: *const Flags<IsolateExecutionModeFlag, atomic_u8>,
     flag: IsolateExecutionModeFlag,
 ) {
-    op_and_Flags_63e2_ref_Flags_63e2_ref(ret, flags, &mut Flags_63e2::new_IsolateExecutionModeFlag(flag));
+    op_and_Flags_63e2_ref_Flags_63e2_ref(
+        ret,
+        flags,
+        &mut Flags::<IsolateExecutionModeFlag, atomic_u8>::new_IsolateExecutionModeFlag(flag),
+    );
 }
 
 #[inline]
 pub unsafe fn op_or_Flags_Flag_usize_ref(
-    flags1: Flags<MemoryChunk_Flag, usize>,
-    flags2: Flags<MemoryChunk_Flag, usize>,
-) -> Flags<MemoryChunk_Flag, usize> {
-    Flags::<MemoryChunk_Flag, usize>::base_new_T_8f479(flags1.mask_ | flags2.mask_)
+    flags1: Flags<MemoryChunk_Flag>,
+    flags2: Flags<MemoryChunk_Flag>,
+) -> Flags<MemoryChunk_Flag> {
+    <Flags<MemoryChunk_Flag>>::base_new_T_8f479(flags1.mask_ | flags2.mask_)
 }
 
 #[inline]
-pub unsafe fn op_or(flags: Flags<MemoryChunk_Flag, usize>, flag: MemoryChunk_Flag) -> Flags<MemoryChunk_Flag, usize> {
-    op_or_Flags_Flag_usize_ref(flags, Flags::<MemoryChunk_Flag, usize>::base_new_T_a7beb(flag))
+pub unsafe fn op_or(flags: Flags<MemoryChunk_Flag>, flag: MemoryChunk_Flag) -> Flags<MemoryChunk_Flag> {
+    op_or_Flags_Flag_usize_ref(flags, <Flags<MemoryChunk_Flag>>::base_new_T_a7beb(flag))
 }

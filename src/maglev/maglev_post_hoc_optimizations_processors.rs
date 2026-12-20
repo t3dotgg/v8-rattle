@@ -21,10 +21,7 @@ use crate::lib::map::{__Cr_op_eq_T_T_414b9, __Cr_op_ne_T_T_c0603, __map_iterator
 use crate::lib::tuple::{__Cr_apply_Lambda_ref_tuple_ref_1370_07213, __Cr_apply_Lambda_ref_tuple_ref_1370_bef5f};
 use crate::src::base::enum_set::EnumSet;
 use crate::src::base::small_vector::{SmallVector_5b23, SmallVector_ValueNode_ptr_8, base_kInlineSize_ff5f3};
-use crate::src::base::threaded_list::{
-    ThreadedListBase_InlinedAllocation_EmptyBase, ThreadedListBase_InlinedAllocation_EmptyBase_Iterator_,
-    ThreadedListBase_Phi_EmptyBase, ThreadedListBase_Phi_EmptyBase_Iterator_,
-};
+use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBase_Iterator_};
 use crate::src::codegen::bailout_reason::{AbortReason, abort_reason};
 use crate::src::common::globals::ExternalArrayType;
 use crate::src::common::operation::Operation;
@@ -92,49 +89,28 @@ use crate::src::maglev::maglev_graph_processor::{
     BlockProcessResult, ProcessResult, ProcessingState, block_process_result, process_result,
 };
 use crate::src::maglev::maglev_ir::{
-    AllocationBlock, AssertCondition, AssertEscapeAnalysisElided, AssertInt32, AssertPeeled, AssertRangeFloat64,
-    AssertRangeInt32, AssumeType, BigIntBinaryOperation, BigIntCompare, BigIntNegate, BuiltinStringFromCharCode,
-    ChangeFloat64ToHoleyFloat64, ChangeInt32ToFloat64, ChangeInt32ToHoleyFloat64, ChangeIntPtrToFloat64,
-    ChangeUint32ToFloat64, ChangeUint32ToHoleyFloat64, CheckConstructResult, CheckDerivedConstructResult,
-    CheckDetectableCallable, CheckDynamicValue, CheckFloat64IsSmi, CheckFloat64SameValue, CheckHeapObject,
-    CheckHoleyFloat64IsSmi, CheckHoleyFloat64NotHoleOrUndefined, CheckInstanceType, CheckInt32Condition,
-    CheckInt32IsSmi, CheckIntPtrIsSmi, CheckJSDataViewBounds, CheckJSReceiverOrNullOrUndefined, CheckNotHole,
-    CheckNotUndefined, CheckNumber, CheckSmi, CheckString, CheckStringOrOddball, CheckStringOrStringWrapper,
-    CheckSymbol, CheckType, CheckTypedArrayBounds, CheckUint32IsSmi, CheckValue, CheckValueEqualsInt32,
-    CheckValueEqualsString, CheckedFloat64ToInt32, CheckedFloat64ToSmiSizedInt32, CheckedFloat64ToUint32,
-    CheckedHoleyFloat64ToFloat64, CheckedHoleyFloat64ToInt32, CheckedHoleyFloat64ToSmiSizedInt32,
-    CheckedHoleyFloat64ToUint32, CheckedInt32ToUint32, CheckedIntPtrToInt32, CheckedIntPtrToUint32,
-    CheckedInternalizedString, CheckedNumberOrOddballToFloat64, CheckedNumberOrOddballToHoleyFloat64,
-    CheckedNumberOrOddballToUint8Clamped, CheckedNumberToFloat64, CheckedNumberToInt32, CheckedObjectToIndex,
-    CheckedSmiDecrement, CheckedSmiIncrement, CheckedSmiSizedInt32, CheckedSmiTagFloat64, CheckedSmiTagHoleyFloat64,
-    CheckedSmiTagInt32, CheckedSmiTagIntPtr, CheckedSmiTagUint32, CheckedSmiUntag, CheckedUint32ToInt32, ConsStringMap,
-    ConstantGapMove, ConvertHoleToUndefined, Dead, DeoptFrame, EagerDeoptInfo, ExceptionHandlerInfo, Float64Abs,
-    Float64Add, Float64Compare, Float64Constant, Float64CountLeadingZeros, Float64Divide, Float64Exponentiate,
-    Float64Ieee754Binary, Float64Ieee754Binary_Ieee754Function, Float64Ieee754Unary,
-    Float64Ieee754Unary_Ieee754Function, Float64Max, Float64Min, Float64Modulus, Float64Multiply, Float64Negate,
-    Float64Round, Float64RoundToFloat32, Float64Round_Kind, Float64SameValue, Float64SpeculateSafeAdd, Float64Sqrt,
-    Float64Subtract, Float64ToBoolean, Float64ToSilencedFloat64, Float64ToString, Float64ToTagged,
-    Float64ToUint8Clamped, GapMove, HeapConstant, HoleyFloat64IsUndefinedOrHole, HoleyFloat64ToTagged, InitialValue,
-    InlinedAllocation, Input, Int32AbsWithOverflow, Int32Add, Int32AddWithOverflow, Int32BitwiseAnd, Int32BitwiseNot,
-    Int32BitwiseOr, Int32BitwiseXor, Int32Compare, Int32Constant, Int32CountLeadingZeros, Int32Decrement,
-    Int32DecrementWithOverflow, Int32Divide, Int32DivideWithOverflow, Int32Increment, Int32IncrementWithOverflow,
-    Int32ModulusWithOverflow, Int32Multiply, Int32MultiplyOverflownBits, Int32MultiplyWithOverflow,
-    Int32NegateWithOverflow, Int32ShiftLeft, Int32ShiftRight, Int32ShiftRightLogical, Int32Subtract,
-    Int32SubtractWithOverflow, Int32ToBoolean, Int32ToNumber, Int32ToString, Int32ToUint8Clamped, IntPtrToBoolean,
-    IntPtrToNumber, IsTruncatingToInt32, JumpLoop, LazyDeoptInfo, LoadTaggedField, LogicalNot, NewConsString, Node,
-    NodeBase, NodeBase_inputs_Lambda_2206, NumberConversionMode, NumberToString, Phi, SmiConstant, SmiToString,
-    StringConcat, StringEqual, StringEqualInputMode, TaggedCountLeadingZeros, TaggedEqual, TaggedNotEqual, TestTypeOf,
-    TestUndetectable, ThrowIfNotCallable, ThrowIfNotSuperConstructor, ThrowReferenceErrorIfTdzHole,
-    ThrowSuperAlreadyCalledIfNotTdzHole, ThrowSuperNotCalledIfTdzHole, ToBoolean, ToBooleanLogicalNot, Trap,
-    TruncateCheckedNumberAsSafeIntToInt32, TruncateCheckedNumberOrOddballToInt32, TruncateFloat64AsSafeIntToInt32,
-    TruncateFloat64ToInt32, TruncateHoleyFloat64AsSafeIntToInt32, TruncateHoleyFloat64ToInt32,
-    TruncateUnsafeNumberAsSafeIntToInt32, TruncateUnsafeNumberOrOddballToInt32, TurbofanStaticAssert, Uint32Constant,
-    Uint32ToNumber, Uint32ToUint8Clamped, UnconditionalControlNode, UnsafeFloat64ToInt32, UnsafeHoleyFloat64ToInt32,
-    UnsafeInt32ToUint32, UnsafeNumberOrOddballToFloat64, UnsafeNumberOrOddballToHoleyFloat64, UnsafeNumberToFloat64,
-    UnsafeSmiTagFloat64, UnsafeSmiTagHoleyFloat64, UnsafeSmiTagInt32, UnsafeSmiTagIntPtr, UnsafeSmiTagUint32,
-    UnsafeSmiUntag, UnwrapStringWrapper, UseRepresentation, ValueNode, ValueRepresentation, assert_condition,
-    is_array_length, maglev_IsDead_T_12105_365db, maglev_IsDead_T_12105_3b5fd, opcode, use_representation,
-    value_representation,
+    AllocationBlock, AssertCondition, AssertInt32, AssertPeeled, AssumeType, BigIntBinaryOperation, BigIntCompare,
+    CheckConstructResult, CheckDetectableCallable, CheckDynamicValue, CheckFloat64SameValue, CheckInstanceType,
+    CheckInt32Condition, CheckInt32IsSmi, CheckJSDataViewBounds, CheckJSReceiverOrNullOrUndefined, CheckNumber,
+    CheckSmi, CheckString, CheckStringOrOddball, CheckStringOrStringWrapper, CheckSymbol, CheckType,
+    CheckTypedArrayBounds, CheckValue, CheckValueEqualsInt32, CheckValueEqualsString, CheckedInternalizedString,
+    CheckedNumberOrOddballToFloat64, CheckedNumberOrOddballToHoleyFloat64, CheckedObjectToIndex, CheckedSmiSizedInt32,
+    ConsStringMap, ConstantGapMove, Dead, DeoptFrame, EagerDeoptInfo, ExceptionHandlerInfo, Float64Add, Float64Compare,
+    Float64Constant, Float64Divide, Float64Exponentiate, Float64Ieee754Binary, Float64Ieee754Binary_Ieee754Function,
+    Float64Ieee754Unary, Float64Ieee754Unary_Ieee754Function, Float64Max, Float64Min, Float64Modulus, Float64Multiply,
+    Float64Round, Float64Round_Kind, Float64SameValue, Float64SpeculateSafeAdd, Float64Subtract, Float64ToBoolean,
+    Float64ToSilencedFloat64, Float64ToTagged, GapMove, HeapConstant, HoleyFloat64ToTagged, InitialValue,
+    InlinedAllocation, Input, Int32Add, Int32AddWithOverflow, Int32BitwiseAnd, Int32BitwiseOr, Int32BitwiseXor,
+    Int32Compare, Int32Constant, Int32Divide, Int32DivideWithOverflow, Int32ModulusWithOverflow, Int32Multiply,
+    Int32MultiplyOverflownBits, Int32MultiplyWithOverflow, Int32ShiftLeft, Int32ShiftRight, Int32ShiftRightLogical,
+    Int32Subtract, Int32SubtractWithOverflow, Int32ToBoolean, Int32ToNumber, IntPtrToBoolean, IsTruncatingToInt32,
+    JumpLoop, LazyDeoptInfo, LoadTaggedField, NewConsString, Node, NodeBase, NodeBase_inputs_Lambda_2206,
+    NumberConversionMode, Phi, SmiConstant, StringConcat, StringEqual, StringEqualInputMode, TaggedEqual,
+    TaggedNotEqual, TestTypeOf, TestUndetectable, ThrowIfNotSuperConstructor, ThrowReferenceErrorIfTdzHole, ToBoolean,
+    ToBooleanLogicalNot, Trap, TruncateCheckedNumberOrOddballToInt32, TruncateUnsafeNumberOrOddballToInt32,
+    Uint32Constant, UnconditionalControlNode, UnsafeNumberOrOddballToFloat64, UnsafeNumberOrOddballToHoleyFloat64,
+    UseRepresentation, ValueNode, ValueRepresentation, assert_condition, is_array_length, maglev_IsDead_T_12105_365db,
+    maglev_IsDead_T_12105_3b5fd, opcode, use_representation, value_representation,
 };
 use crate::src::maglev::maglev_kna_processor::RecomputeKnownNodeAspectsProcessor;
 use crate::src::maglev::maglev_known_node_aspects::{
@@ -174,8 +150,7 @@ use crate::src::utils::ostreams::StdoutStream;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{
     SmallZoneVector_InlinedAllocation_ptr_2, ZoneAbslFlatHashSet_BasicBlock_ptr_Hash_Eq,
-    ZoneAbslFlatHashSet_Phi_ptr_Hash_Eq, ZoneAbslFlatHashSet_ValueNode_ptr_Hash_Eq,
-    ZoneMap_ValueNode_ptr_BoundsCheckInfo, ZoneVector,
+    ZoneAbslFlatHashSet_Phi_ptr_Hash_Eq, ZoneAbslFlatHashSet_ValueNode_ptr_Hash_Eq, ZoneVector, internal_ZoneMap_b5bd3,
 };
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapPolicy_DeoptFrame_ptr_pair_Register_i32;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetPolicy;
@@ -350,9 +325,9 @@ impl RecomputePhiUseHintsProcessor {
         }
         let phis = BasicBlock::phis(block);
         let is_loop_header = BasicBlock::is_loop(block);
-        let mut it = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(phis);
+        let mut it = <ThreadedListBase<Phi>>::base_begin_1acd5(phis);
         while !{
-            let a_1 = ThreadedListBase_Phi_EmptyBase::end(phis);
+            let a_1 = <ThreadedListBase<Phi>>::end(phis);
             it.op_eq(a_1)
         } {
             if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() {
@@ -372,35 +347,31 @@ impl RecomputePhiUseHintsProcessor {
                                                 ),
                                                 c"cleaning use hints for ".as_ptr() as *const [i8; 24],
                                             ),
-                                            &PrintNodeLabel::new(*ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(
+                                            &PrintNodeLabel::new(*<ThreadedListBase_Iterator_<Phi>>::op_deref(
                                                 &raw mut it,
                                             )
                                                 as *const NodeBase),
                                         ),
                                         c" previous values:  use_reprs=".as_ptr() as *const [i8; 30],
                                     ),
-                                    Phi::use_repr_hints(*ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(
-                                        &raw mut it,
-                                    )),
+                                    Phi::use_repr_hints(*<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut it)),
                                 ),
                                 c" and same_loop_use_reprs=".as_ptr() as *const [i8; 26],
                             ),
-                            Phi::same_loop_use_repr_hints(*ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(
-                                &raw mut it,
-                            )),
+                            Phi::same_loop_use_repr_hints(*<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut it)),
                         ) as *mut ostream,
                         Some(endl_i8_char_traits_i8),
                     );
                 }
             }
-            Phi::ClearUseHints(ThreadedListBase_Phi_EmptyBase_Iterator_::op_arrow(&raw mut it));
+            Phi::ClearUseHints(<ThreadedListBase_Iterator_<Phi>>::op_arrow(&raw mut it));
             if is_loop_header {
                 raw_hash_set_7646::container_internal_insert_Phi_ptr_0_Phi_ptr_ref_3121_ae537(
                     &raw mut (*this).live_loop_phis_.base.base,
-                    ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut it),
+                    <ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut it),
                 );
             }
-            ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut it);
+            <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut it);
         }
         block_process_result::kContinue
     }
@@ -416,13 +387,13 @@ impl RecomputePhiUseHintsProcessor {
             return process_result::kContinue;
         }
         let phis = BasicBlock::phis(loop_header);
-        let mut it = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(phis);
+        let mut it = <ThreadedListBase<Phi>>::base_begin_1acd5(phis);
         while !{
-            let a_1 = ThreadedListBase_Phi_EmptyBase::end(phis);
+            let a_1 = <ThreadedListBase<Phi>>::end(phis);
             it.op_eq(a_1)
         } {
             let mut range_1 =
-                NodeBase::inputs(ThreadedListBase_Phi_EmptyBase_Iterator_::op_arrow(&raw mut it) as *mut NodeBase);
+                NodeBase::inputs(<ThreadedListBase_Iterator_<Phi>>::op_arrow(&raw mut it) as *mut NodeBase);
             let mut begin_1 = transform_view::<NodeBase_inputs_Lambda_2206>::begin(&raw mut range_1);
             let end_1 = transform_view::<NodeBase_inputs_Lambda_2206>::end(&raw mut range_1);
             while !op_eq::<NodeBase_inputs_Lambda_2206>(begin_1, end_1) {
@@ -436,7 +407,7 @@ impl RecomputePhiUseHintsProcessor {
                     if !input_phi.is_null() {
                         Phi::RecordUseReprHint(
                             input_phi,
-                            Phi::use_repr_hints(*ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut it)),
+                            Phi::use_repr_hints(*<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut it)),
                             false,
                         );
                         if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() {
@@ -476,9 +447,9 @@ impl RecomputePhiUseHintsProcessor {
             }
             raw_hash_set_7646::erase_Phi_ptr(
                 &raw mut (*this).live_loop_phis_.base.base,
-                ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut it),
+                <ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut it),
             );
-            ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut it);
+            <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut it);
         }
         process_result::kContinue
     }
@@ -901,15 +872,15 @@ impl DeadNodeSweepingProcessor {
         // it access the allocation offsets.
         let mut size: i32 = 0;
         let range_1 = AllocationBlock::allocation_list(node);
-        let mut begin_1 = ThreadedListBase_InlinedAllocation_EmptyBase::base_begin_1acd5(range_1);
-        let end_1 = ThreadedListBase_InlinedAllocation_EmptyBase::end(range_1);
+        let mut begin_1 = <ThreadedListBase<InlinedAllocation>>::base_begin_1acd5(range_1);
+        let end_1 = <ThreadedListBase<InlinedAllocation>>::end(range_1);
         while !begin_1.op_eq(end_1) {
-            let alloc_ = *ThreadedListBase_InlinedAllocation_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+            let alloc_ = *<ThreadedListBase_Iterator_<InlinedAllocation>>::op_deref(&raw mut begin_1);
             if !InlinedAllocation::HasBeenAnalysed(alloc_) || InlinedAllocation::HasEscaped(alloc_) {
                 InlinedAllocation::set_offset(alloc_, size);
                 size = size.wrapping_add(InlinedAllocation::size(alloc_) as i32);
             }
-            ThreadedListBase_InlinedAllocation_EmptyBase_Iterator_::base_op_inc_17788(&raw mut begin_1);
+            <ThreadedListBase_Iterator_<InlinedAllocation>>::base_op_inc_17788(&raw mut begin_1);
         }
         // ... and update its size.
         AllocationBlock::set_size(node, size);
@@ -2100,7 +2071,10 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         }
         let mut hash = HashNode_CheckDetectableCallable(node, &raw mut inputs);
         let equivalent = __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_745ec(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckDetectableCallable_Lambda {
+            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
+                CheckDetectableCallable,
+                __Cr_array_b7f31<*mut ValueNode, 1>,
+            > {
                 this_: this,
                 hash: &raw mut hash,
                 inputs: &raw mut inputs,
@@ -2167,7 +2141,10 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         }
         let mut hash = HashNode_CheckFloat64SameValue(node, &raw mut inputs);
         let equivalent = apply_Lambda_355f(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckFloat64SameValue_Lambda {
+            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
+                CheckFloat64SameValue,
+                __Cr_array_b7f31<*mut ValueNode, 1>,
+            > {
                 this_: this,
                 hash: &raw mut hash,
                 inputs: &raw mut inputs,
@@ -2200,7 +2177,10 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         }
         let mut hash = HashNode_CheckInstanceType(node, &raw mut inputs);
         let equivalent = apply_Lambda_ed05(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckInstanceType_Lambda {
+            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
+                CheckInstanceType,
+                __Cr_array_b7f31<*mut ValueNode, 1>,
+            > {
                 this_: this,
                 hash: &raw mut hash,
                 inputs: &raw mut inputs,
@@ -2304,7 +2284,10 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         }
         let mut hash = HashNode_CheckJSReceiverOrNullOrUndefined(node, &raw mut inputs);
         let equivalent = __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_bf5db(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckJSReceiverOrNullOrUndefined_Lambda {
+            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
+                CheckJSReceiverOrNullOrUndefined,
+                __Cr_array_b7f31<*mut ValueNode, 1>,
+            > {
                 this_: this,
                 hash: &raw mut hash,
                 inputs: &raw mut inputs,
@@ -2337,7 +2320,10 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         }
         let mut hash = HashNode_CheckNumber(node, &raw mut inputs);
         let equivalent = apply_Lambda_tuple_Conversion(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckNumber_Lambda {
+            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
+                CheckNumber,
+                __Cr_array_b7f31<*mut ValueNode, 1>,
+            > {
                 this_: this,
                 hash: &raw mut hash,
                 inputs: &raw mut inputs,
@@ -2371,7 +2357,10 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         }
         let mut hash = HashNode_CheckString(node, &raw mut inputs);
         let equivalent = __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_51356(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckString_Lambda {
+            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
+                CheckString,
+                __Cr_array_b7f31<*mut ValueNode, 1>,
+            > {
                 this_: this,
                 hash: &raw mut hash,
                 inputs: &raw mut inputs,
@@ -2405,7 +2394,10 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         }
         let mut hash = HashNode_CheckStringOrOddball(node, &raw mut inputs);
         let equivalent = __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_2a2a3(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckStringOrOddball_Lambda {
+            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
+                CheckStringOrOddball,
+                __Cr_array_b7f31<*mut ValueNode, 1>,
+            > {
                 this_: this,
                 hash: &raw mut hash,
                 inputs: &raw mut inputs,
@@ -2441,7 +2433,10 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         }
         let mut hash = HashNode_CheckStringOrStringWrapper(node, &raw mut inputs);
         let equivalent = __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_5cba1(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckStringOrStringWrapper_Lambda {
+            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
+                CheckStringOrStringWrapper,
+                __Cr_array_b7f31<*mut ValueNode, 1>,
+            > {
                 this_: this,
                 hash: &raw mut hash,
                 inputs: &raw mut inputs,
@@ -2474,7 +2469,10 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         }
         let mut hash = HashNode_CheckSymbol(node, &raw mut inputs);
         let equivalent = __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_2a147(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckSymbol_Lambda {
+            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
+                CheckSymbol,
+                __Cr_array_b7f31<*mut ValueNode, 1>,
+            > {
                 this_: this,
                 hash: &raw mut hash,
                 inputs: &raw mut inputs,
@@ -2508,7 +2506,10 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         }
         let mut hash = HashNode_CheckValue(node, &raw mut inputs);
         let equivalent = apply_Lambda_469e(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckValue_Lambda {
+            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
+                CheckValue,
+                __Cr_array_b7f31<*mut ValueNode, 1>,
+            > {
                 this_: this,
                 hash: &raw mut hash,
                 inputs: &raw mut inputs,
@@ -2542,7 +2543,10 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         }
         let mut hash = HashNode_CheckValueEqualsInt32(node, &raw mut inputs);
         let equivalent = apply_Lambda_436b(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckValueEqualsInt32_Lambda {
+            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
+                CheckValueEqualsInt32,
+                __Cr_array_b7f31<*mut ValueNode, 1>,
+            > {
                 this_: this,
                 hash: &raw mut hash,
                 inputs: &raw mut inputs,
@@ -2575,7 +2579,10 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         }
         let mut hash = HashNode_CheckValueEqualsString(node, &raw mut inputs);
         let equivalent = apply_Lambda_3c50(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckValueEqualsString_Lambda {
+            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
+                CheckValueEqualsString,
+                __Cr_array_b7f31<*mut ValueNode, 1>,
+            > {
                 this_: this,
                 hash: &raw mut hash,
                 inputs: &raw mut inputs,
@@ -2611,7 +2618,10 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         }
         let mut hash = HashNode_CheckedInternalizedString(node, &raw mut inputs);
         let equivalent = __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_8e98a(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedInternalizedString_Lambda {
+            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
+                CheckedInternalizedString,
+                __Cr_array_b7f31<*mut ValueNode, 1>,
+            > {
                 this_: this,
                 hash: &raw mut hash,
                 inputs: &raw mut inputs,
@@ -2648,7 +2658,10 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         }
         let mut hash = HashNode_CheckedNumberOrOddballToFloat64(node, &raw mut inputs);
         let equivalent = __Cr_apply_Lambda_tuple_NodeType_Lambda_ref_tuple_NodeType_ref_1370_8e39a(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedNumberOrOddballToFloat64_Lambda {
+            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
+                CheckedNumberOrOddballToFloat64,
+                __Cr_array_b7f31<*mut ValueNode, 1>,
+            > {
                 this_: this,
                 hash: &raw mut hash,
                 inputs: &raw mut inputs,
@@ -2682,7 +2695,10 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         }
         let mut hash = HashNode_a6e5(node, &raw mut inputs);
         let equivalent = __Cr_apply_Lambda_tuple_NodeType_Lambda_ref_tuple_NodeType_ref_1370_9bbce(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_67e9_Lambda {
+            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
+                CheckedNumberOrOddballToHoleyFloat64,
+                __Cr_array_b7f31<*mut ValueNode, 1>,
+            > {
                 this_: this,
                 hash: &raw mut hash,
                 inputs: &raw mut inputs,
@@ -2716,7 +2732,10 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         }
         let mut hash = HashNode_CheckedObjectToIndex(node, &raw mut inputs);
         let equivalent = __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_ef75c(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedObjectToIndex_Lambda {
+            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
+                CheckedObjectToIndex,
+                __Cr_array_b7f31<*mut ValueNode, 1>,
+            > {
                 this_: this,
                 hash: &raw mut hash,
                 inputs: &raw mut inputs,
@@ -2887,7 +2906,10 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         }
         let mut hash = HashNode_Float64Ieee754Unary(node, &raw mut inputs);
         let equivalent = __Cr_apply_Lambda_tuple_Ieee754Function_Lambda_ref_tuple_Ieee754Function_ref_1370_7668c(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Ieee754Unary_Lambda {
+            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
+                Float64Ieee754Unary,
+                __Cr_array_b7f31<*mut ValueNode, 1>,
+            > {
                 this_: this,
                 hash: &raw mut hash,
                 inputs: &raw mut inputs,
@@ -2922,7 +2944,10 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         }
         let mut hash = HashNode_Float64Round(node, &raw mut inputs);
         let equivalent = apply_Lambda_tuple_Kind(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Round_Lambda {
+            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
+                Float64Round,
+                __Cr_array_b7f31<*mut ValueNode, 1>,
+            > {
                 this_: this,
                 hash: &raw mut hash,
                 inputs: &raw mut inputs,
@@ -2957,7 +2982,10 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         }
         let mut hash = HashNode_Float64ToBoolean(node, &raw mut inputs);
         let equivalent = __Cr_apply_Lambda_tuple_bool_Lambda_ref_tuple_bool_ref_1370_19b96(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64ToBoolean_Lambda {
+            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
+                Float64ToBoolean,
+                __Cr_array_b7f31<*mut ValueNode, 1>,
+            > {
                 this_: this,
                 hash: &raw mut hash,
                 inputs: &raw mut inputs,
@@ -2995,7 +3023,10 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         }
         let mut hash = HashNode_Float64ToSilencedFloat64(node, &raw mut inputs);
         let equivalent = __Cr_apply_Lambda_tuple_Lambda_ref_tuple_ref_1370_05512(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64ToSilencedFloat64_Lambda {
+            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
+                Float64ToSilencedFloat64,
+                __Cr_array_b7f31<*mut ValueNode, 1>,
+            > {
                 this_: this,
                 hash: &raw mut hash,
                 inputs: &raw mut inputs,
@@ -3029,7 +3060,10 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         }
         let mut hash = HashNode_Float64ToTagged(node, &raw mut inputs);
         let equivalent = apply_Lambda_ac4d(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64ToTagged_Lambda {
+            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
+                Float64ToTagged,
+                __Cr_array_b7f31<*mut ValueNode, 1>,
+            > {
                 this_: this,
                 hash: &raw mut hash,
                 inputs: &raw mut inputs,
@@ -3064,7 +3098,10 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         }
         let mut hash = HashNode_HoleyFloat64ToTagged(node, &raw mut inputs);
         let equivalent = apply_Lambda_ae1b(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_HoleyFloat64ToTagged_Lambda {
+            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
+                HoleyFloat64ToTagged,
+                __Cr_array_b7f31<*mut ValueNode, 1>,
+            > {
                 this_: this,
                 hash: &raw mut hash,
                 inputs: &raw mut inputs,
@@ -3133,7 +3170,10 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         }
         let mut hash = HashNode_Int32ToBoolean(node, &raw mut inputs);
         let equivalent = __Cr_apply_Lambda_tuple_bool_Lambda_ref_tuple_bool_ref_1370_7b9ab(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32ToBoolean_Lambda {
+            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
+                Int32ToBoolean,
+                __Cr_array_b7f31<*mut ValueNode, 1>,
+            > {
                 this_: this,
                 hash: &raw mut hash,
                 inputs: &raw mut inputs,
@@ -3168,7 +3208,10 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         }
         let mut hash = HashNode_Int32ToNumber(node, &raw mut inputs);
         let equivalent = apply_Lambda_4b08(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32ToNumber_Lambda {
+            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
+                Int32ToNumber,
+                __Cr_array_b7f31<*mut ValueNode, 1>,
+            > {
                 this_: this,
                 hash: &raw mut hash,
                 inputs: &raw mut inputs,
@@ -3203,7 +3246,10 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         }
         let mut hash = HashNode_IntPtrToBoolean(node, &raw mut inputs);
         let equivalent = __Cr_apply_Lambda_tuple_bool_Lambda_ref_tuple_bool_ref_1370_afa7d(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_IntPtrToBoolean_Lambda {
+            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
+                IntPtrToBoolean,
+                __Cr_array_b7f31<*mut ValueNode, 1>,
+            > {
                 this_: this,
                 hash: &raw mut hash,
                 inputs: &raw mut inputs,
@@ -3309,7 +3355,10 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         }
         let mut hash = HashNode_TestTypeOf(node, &raw mut inputs);
         let equivalent = apply_Lambda_tuple_LiteralFlag(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_TestTypeOf_Lambda {
+            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
+                TestTypeOf,
+                __Cr_array_b7f31<*mut ValueNode, 1>,
+            > {
                 this_: this,
                 hash: &raw mut hash,
                 inputs: &raw mut inputs,
@@ -3344,7 +3393,10 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         }
         let mut hash = HashNode_TestUndetectable(node, &raw mut inputs);
         let equivalent = __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_49284(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_TestUndetectable_Lambda {
+            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
+                TestUndetectable,
+                __Cr_array_b7f31<*mut ValueNode, 1>,
+            > {
                 this_: this,
                 hash: &raw mut hash,
                 inputs: &raw mut inputs,
@@ -3382,7 +3434,10 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         }
         let mut hash = HashNode_ThrowReferenceErrorIfTdzHole(node, &raw mut inputs);
         let equivalent = __Cr_apply_Lambda_tuple_NameRef_Lambda_ref_tuple_NameRef_ref_1370_91211(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_ThrowReferenceErrorIfTdzHole_Lambda {
+            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
+                ThrowReferenceErrorIfTdzHole,
+                __Cr_array_b7f31<*mut ValueNode, 1>,
+            > {
                 this_: this,
                 hash: &raw mut hash,
                 inputs: &raw mut inputs,
@@ -3415,7 +3470,10 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         }
         let mut hash = HashNode_ToBoolean(node, &raw mut inputs);
         let equivalent = __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_9b9d4(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_ToBoolean_Lambda {
+            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
+                ToBoolean,
+                __Cr_array_b7f31<*mut ValueNode, 1>,
+            > {
                 this_: this,
                 hash: &raw mut hash,
                 inputs: &raw mut inputs,
@@ -3450,7 +3508,10 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         }
         let mut hash = HashNode_ToBooleanLogicalNot(node, &raw mut inputs);
         let equivalent = __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_fca5c(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_ToBooleanLogicalNot_Lambda {
+            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
+                ToBooleanLogicalNot,
+                __Cr_array_b7f31<*mut ValueNode, 1>,
+            > {
                 this_: this,
                 hash: &raw mut hash,
                 inputs: &raw mut inputs,
@@ -3485,7 +3546,10 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         }
         let mut hash = HashNode_21b5(node, &raw mut inputs);
         let equivalent = __Cr_apply_Lambda_tuple_NodeType_Lambda_ref_tuple_NodeType_ref_1370_c425a(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_7d63_Lambda {
+            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
+                TruncateCheckedNumberOrOddballToInt32,
+                __Cr_array_b7f31<*mut ValueNode, 1>,
+            > {
                 this_: this,
                 hash: &raw mut hash,
                 inputs: &raw mut inputs,
@@ -3519,7 +3583,10 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         }
         let mut hash = HashNode_cfbf(node, &raw mut inputs);
         let equivalent = __Cr_apply_Lambda_tuple_NodeType_Lambda_ref_tuple_NodeType_ref_1370_3b9b9(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_8785_Lambda {
+            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
+                TruncateUnsafeNumberOrOddballToInt32,
+                __Cr_array_b7f31<*mut ValueNode, 1>,
+            > {
                 this_: this,
                 hash: &raw mut hash,
                 inputs: &raw mut inputs,
@@ -3556,7 +3623,10 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         }
         let mut hash = HashNode_UnsafeNumberOrOddballToFloat64(node, &raw mut inputs);
         let equivalent = __Cr_apply_Lambda_tuple_NodeType_Lambda_ref_tuple_NodeType_ref_1370_762ce(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_UnsafeNumberOrOddballToFloat64_Lambda {
+            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
+                UnsafeNumberOrOddballToFloat64,
+                __Cr_array_b7f31<*mut ValueNode, 1>,
+            > {
                 this_: this,
                 hash: &raw mut hash,
                 inputs: &raw mut inputs,
@@ -3590,7 +3660,10 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         }
         let mut hash = HashNode_c78b(node, &raw mut inputs);
         let equivalent = __Cr_apply_Lambda_tuple_NodeType_Lambda_ref_tuple_NodeType_ref_1370_b4aea(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_e766_Lambda {
+            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
+                UnsafeNumberOrOddballToHoleyFloat64,
+                __Cr_array_b7f31<*mut ValueNode, 1>,
+            > {
                 this_: this,
                 hash: &raw mut hash,
                 inputs: &raw mut inputs,
@@ -3614,7 +3687,7 @@ impl CommonSubexpressionEliminationProcessor_f600 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonSubexpressionEliminationProcessor_TryCSE_Lambda<NodeT, T> {
+pub struct CommonSubexpressionEliminationProcessor_TryCSE_Lambda<NodeT, T = __Cr_array_b7f31<*mut ValueNode, 1>> {
     pub this_: *mut CommonSubexpressionEliminationProcessor_f600,
     pub hash: *mut u32,
     pub inputs: *mut T,
@@ -3768,498 +3841,6 @@ pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Add_Lambda =
 pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Modulus_Lambda =
     CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64Modulus, __Cr_array_b7f31<*mut ValueNode, 2>>;
 
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_UnsafeInt32ToUint32_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<UnsafeInt32ToUint32, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedFloat64ToUint32_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckedFloat64ToUint32, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedSmiDecrement_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckedSmiDecrement, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_1d5b_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<
-        TruncateCheckedNumberAsSafeIntToInt32,
-        __Cr_array_b7f31<*mut ValueNode, 1>,
-    >;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64ToString_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64ToString, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckUint32IsSmi_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckUint32IsSmi, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_SmiToString_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<SmiToString, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedSmiTagUint32_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckedSmiTagUint32, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedHoleyFloat64ToFloat64_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<
-        CheckedHoleyFloat64ToFloat64,
-        __Cr_array_b7f31<*mut ValueNode, 1>,
-    >;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_TurbofanStaticAssert_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<TurbofanStaticAssert, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckValue_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckValue, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckStringOrOddball_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckStringOrOddball, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckDetectableCallable_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckDetectableCallable, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64ToUint8Clamped_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64ToUint8Clamped, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_TruncateFloat64AsSafeIntToInt32_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<
-        TruncateFloat64AsSafeIntToInt32,
-        __Cr_array_b7f31<*mut ValueNode, 1>,
-    >;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32ToUint8Clamped_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Int32ToUint8Clamped, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_ThrowReferenceErrorIfTdzHole_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<
-        ThrowReferenceErrorIfTdzHole,
-        __Cr_array_b7f31<*mut ValueNode, 1>,
-    >;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_ChangeUint32ToFloat64_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<ChangeUint32ToFloat64, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_HoleyFloat64ToTagged_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<HoleyFloat64ToTagged, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_6ab9_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<
-        TruncateUnsafeNumberAsSafeIntToInt32,
-        __Cr_array_b7f31<*mut ValueNode, 1>,
-    >;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedSmiTagInt32_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckedSmiTagInt32, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_ChangeInt32ToFloat64_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<ChangeInt32ToFloat64, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32Increment_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Int32Increment, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32BitwiseNot_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Int32BitwiseNot, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_ChangeInt32ToHoleyFloat64_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<
-        ChangeInt32ToHoleyFloat64,
-        __Cr_array_b7f31<*mut ValueNode, 1>,
-    >;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64ToTagged_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64ToTagged, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedSmiUntag_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckedSmiUntag, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckNumber_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckNumber, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_TestTypeOf_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<TestTypeOf, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_UnsafeNumberOrOddballToFloat64_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<
-        UnsafeNumberOrOddballToFloat64,
-        __Cr_array_b7f31<*mut ValueNode, 1>,
-    >;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_UnwrapStringWrapper_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<UnwrapStringWrapper, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Ieee754Unary_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64Ieee754Unary, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckIntPtrIsSmi_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckIntPtrIsSmi, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedNumberToFloat64_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckedNumberToFloat64, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_7d63_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<
-        TruncateCheckedNumberOrOddballToInt32,
-        __Cr_array_b7f31<*mut ValueNode, 1>,
-    >;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckInt32IsSmi_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckInt32IsSmi, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32IncrementWithOverflow_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<
-        Int32IncrementWithOverflow,
-        __Cr_array_b7f31<*mut ValueNode, 1>,
-    >;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_UnsafeSmiTagInt32_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<UnsafeSmiTagInt32, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedSmiSizedInt32_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckedSmiSizedInt32, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedNumberOrOddballToFloat64_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<
-        CheckedNumberOrOddballToFloat64,
-        __Cr_array_b7f31<*mut ValueNode, 1>,
-    >;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32ToBoolean_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Int32ToBoolean, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_UnsafeFloat64ToInt32_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<UnsafeFloat64ToInt32, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckDerivedConstructResult_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<
-        CheckDerivedConstructResult,
-        __Cr_array_b7f31<*mut ValueNode, 1>,
-    >;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_UnsafeSmiTagUint32_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<UnsafeSmiTagUint32, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_TruncateFloat64ToInt32_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<TruncateFloat64ToInt32, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_IntPtrToBoolean_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<IntPtrToBoolean, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckStringOrStringWrapper_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<
-        CheckStringOrStringWrapper,
-        __Cr_array_b7f31<*mut ValueNode, 1>,
-    >;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedFloat64ToSmiSizedInt32_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<
-        CheckedFloat64ToSmiSizedInt32,
-        __Cr_array_b7f31<*mut ValueNode, 1>,
-    >;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_1832_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<
-        CheckedNumberOrOddballToUint8Clamped,
-        __Cr_array_b7f31<*mut ValueNode, 1>,
-    >;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckNotHole_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckNotHole, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Sqrt_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64Sqrt, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_ToBooleanLogicalNot_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<ToBooleanLogicalNot, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckString_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckString, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedObjectToIndex_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckedObjectToIndex, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64CountLeadingZeros_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<
-        Float64CountLeadingZeros,
-        __Cr_array_b7f31<*mut ValueNode, 1>,
-    >;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckSmi_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckSmi, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckValueEqualsInt32_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckValueEqualsInt32, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32CountLeadingZeros_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Int32CountLeadingZeros, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedInt32ToUint32_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckedInt32ToUint32, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Abs_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64Abs, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_UnsafeSmiTagFloat64_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<UnsafeSmiTagFloat64, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckValueEqualsString_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckValueEqualsString, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_UnsafeSmiUntag_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<UnsafeSmiUntag, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedSmiTagFloat64_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckedSmiTagFloat64, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_ChangeIntPtrToFloat64_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<ChangeIntPtrToFloat64, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedHoleyFloat64ToUint32_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<
-        CheckedHoleyFloat64ToUint32,
-        __Cr_array_b7f31<*mut ValueNode, 1>,
-    >;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedSmiIncrement_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckedSmiIncrement, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32ToString_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Int32ToString, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Negate_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64Negate, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_ChangeFloat64ToHoleyFloat64_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<
-        ChangeFloat64ToHoleyFloat64,
-        __Cr_array_b7f31<*mut ValueNode, 1>,
-    >;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_NumberToString_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<NumberToString, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Round_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64Round, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_BuiltinStringFromCharCode_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<
-        BuiltinStringFromCharCode,
-        __Cr_array_b7f31<*mut ValueNode, 1>,
-    >;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_UnsafeSmiTagHoleyFloat64_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<
-        UnsafeSmiTagHoleyFloat64,
-        __Cr_array_b7f31<*mut ValueNode, 1>,
-    >;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_UnsafeNumberToFloat64_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<UnsafeNumberToFloat64, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_ChangeUint32ToHoleyFloat64_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<
-        ChangeUint32ToHoleyFloat64,
-        __Cr_array_b7f31<*mut ValueNode, 1>,
-    >;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_ThrowIfNotCallable_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<ThrowIfNotCallable, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_UnsafeSmiTagIntPtr_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<UnsafeSmiTagIntPtr, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_TaggedCountLeadingZeros_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<TaggedCountLeadingZeros, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_TruncateHoleyFloat64ToInt32_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<
-        TruncateHoleyFloat64ToInt32,
-        __Cr_array_b7f31<*mut ValueNode, 1>,
-    >;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32NegateWithOverflow_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Int32NegateWithOverflow, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64RoundToFloat32_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64RoundToFloat32, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedUint32ToInt32_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckedUint32ToInt32, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_7d07_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<
-        TruncateHoleyFloat64AsSafeIntToInt32,
-        __Cr_array_b7f31<*mut ValueNode, 1>,
-    >;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_BigIntNegate_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<BigIntNegate, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32DecrementWithOverflow_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<
-        Int32DecrementWithOverflow,
-        __Cr_array_b7f31<*mut ValueNode, 1>,
-    >;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_AssertRangeInt32_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<AssertRangeInt32, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_e766_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<
-        UnsafeNumberOrOddballToHoleyFloat64,
-        __Cr_array_b7f31<*mut ValueNode, 1>,
-    >;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckHeapObject_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckHeapObject, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_de97_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<
-        CheckHoleyFloat64NotHoleOrUndefined,
-        __Cr_array_b7f31<*mut ValueNode, 1>,
-    >;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedIntPtrToUint32_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckedIntPtrToUint32, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64ToSilencedFloat64_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<
-        Float64ToSilencedFloat64,
-        __Cr_array_b7f31<*mut ValueNode, 1>,
-    >;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_IntPtrToNumber_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<IntPtrToNumber, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedIntPtrToInt32_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckedIntPtrToInt32, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckInstanceType_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckInstanceType, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedFloat64ToInt32_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckedFloat64ToInt32, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32AbsWithOverflow_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Int32AbsWithOverflow, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_a320_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<
-        CheckedHoleyFloat64ToSmiSizedInt32,
-        __Cr_array_b7f31<*mut ValueNode, 1>,
-    >;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckFloat64IsSmi_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckFloat64IsSmi, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_8785_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<
-        TruncateUnsafeNumberOrOddballToInt32,
-        __Cr_array_b7f31<*mut ValueNode, 1>,
-    >;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedSmiTagHoleyFloat64_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<
-        CheckedSmiTagHoleyFloat64,
-        __Cr_array_b7f31<*mut ValueNode, 1>,
-    >;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckHoleyFloat64IsSmi_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckHoleyFloat64IsSmi, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32ToNumber_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Int32ToNumber, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_ConvertHoleToUndefined_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<ConvertHoleToUndefined, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedHoleyFloat64ToInt32_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<
-        CheckedHoleyFloat64ToInt32,
-        __Cr_array_b7f31<*mut ValueNode, 1>,
-    >;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_TestUndetectable_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<TestUndetectable, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedSmiTagIntPtr_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckedSmiTagIntPtr, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckNotUndefined_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckNotUndefined, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_AssertEscapeAnalysisElided_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<
-        AssertEscapeAnalysisElided,
-        __Cr_array_b7f31<*mut ValueNode, 1>,
-    >;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_HoleyFloat64IsUndefinedOrHole_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<
-        HoleyFloat64IsUndefinedOrHole,
-        __Cr_array_b7f31<*mut ValueNode, 1>,
-    >;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_67e9_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<
-        CheckedNumberOrOddballToHoleyFloat64,
-        __Cr_array_b7f31<*mut ValueNode, 1>,
-    >;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_ToBoolean_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<ToBoolean, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedNumberToInt32_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckedNumberToInt32, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32Decrement_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Int32Decrement, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Uint32ToNumber_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Uint32ToNumber, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckSymbol_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckSymbol, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_UnsafeHoleyFloat64ToInt32_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<
-        UnsafeHoleyFloat64ToInt32,
-        __Cr_array_b7f31<*mut ValueNode, 1>,
-    >;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64ToBoolean_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64ToBoolean, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_ThrowSuperNotCalledIfTdzHole_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<
-        ThrowSuperNotCalledIfTdzHole,
-        __Cr_array_b7f31<*mut ValueNode, 1>,
-    >;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_c590_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<
-        ThrowSuperAlreadyCalledIfNotTdzHole,
-        __Cr_array_b7f31<*mut ValueNode, 1>,
-    >;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedInternalizedString_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<
-        CheckedInternalizedString,
-        __Cr_array_b7f31<*mut ValueNode, 1>,
-    >;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckJSReceiverOrNullOrUndefined_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<
-        CheckJSReceiverOrNullOrUndefined,
-        __Cr_array_b7f31<*mut ValueNode, 1>,
-    >;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckFloat64SameValue_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckFloat64SameValue, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_LogicalNot_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<LogicalNot, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_AssertRangeFloat64_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<AssertRangeFloat64, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Uint32ToUint8Clamped_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Uint32ToUint8Clamped, __Cr_array_b7f31<*mut ValueNode, 1>>;
-
 pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Dead_Lambda =
     CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Dead, __Cr_array_92459<*mut ValueNode>>;
 
@@ -4342,7 +3923,7 @@ impl CommonSubexpressionEliminationProcessor_f600_TryCSE_BigIntCompare_Lambda {
     }
 }
 
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckDetectableCallable_Lambda {
+impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckDetectableCallable> {
     #[inline]
     pub unsafe fn maglev_call_CheckType_CheckType_ref_const_587_561bb(
         this: *const Self,
@@ -4369,7 +3950,7 @@ impl CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckDynamicValue_Lambd
     }
 }
 
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckFloat64SameValue_Lambda {
+impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckFloat64SameValue> {
     #[inline]
     pub unsafe fn call_Float64_DeoptimizeReason(
         this: *const Self,
@@ -4386,7 +3967,7 @@ impl CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckFloat64SameValue_L
     }
 }
 
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckInstanceType_Lambda {
+impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckInstanceType> {
     #[inline]
     pub unsafe fn call_CheckType_2fcc(
         this: *const Self,
@@ -4437,7 +4018,7 @@ impl CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckJSDataViewBounds_L
     }
 }
 
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckJSReceiverOrNullOrUndefined_Lambda {
+impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckJSReceiverOrNullOrUndefined> {
     #[inline]
     pub unsafe fn maglev_call_CheckType_CheckType_ref_const_587_4f287(
         this: *const Self,
@@ -4452,14 +4033,14 @@ impl CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckJSReceiverOrNullOr
     }
 }
 
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckNumber_Lambda {
+impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckNumber> {
     #[inline]
     pub unsafe fn call_Conversion(this: *const Self, opts: *const Object_Conversion) -> *mut CheckNumber {
         KnownNodeAspects::maglev_FindExpression_CheckNumber_Conversion_ref_u32_array_ValueNode_ptr_1_ref_Conversion_ref_69_e94a9(CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_), *(*this).hash, (*this).inputs, opts)
     }
 }
 
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckString_Lambda {
+impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckString> {
     #[inline]
     pub unsafe fn maglev_call_CheckType_CheckType_ref_const_587_2afe8(
         this: *const Self,
@@ -4474,7 +4055,7 @@ impl CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckString_Lambda {
     }
 }
 
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckStringOrOddball_Lambda {
+impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckStringOrOddball> {
     #[inline]
     pub unsafe fn maglev_call_CheckType_CheckType_ref_const_587_489d6(
         this: *const Self,
@@ -4489,7 +4070,7 @@ impl CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckStringOrOddball_La
     }
 }
 
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckStringOrStringWrapper_Lambda {
+impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckStringOrStringWrapper> {
     #[inline]
     pub unsafe fn maglev_call_CheckType_CheckType_ref_const_587_2af06(
         this: *const Self,
@@ -4504,7 +4085,7 @@ impl CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckStringOrStringWrap
     }
 }
 
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckSymbol_Lambda {
+impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckSymbol> {
     #[inline]
     pub unsafe fn maglev_call_CheckType_CheckType_ref_const_587_d0317(
         this: *const Self,
@@ -4519,7 +4100,7 @@ impl CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckSymbol_Lambda {
     }
 }
 
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckValue_Lambda {
+impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckValue> {
     #[inline]
     pub unsafe fn call_HeapObjectRef_DeoptimizeReason(
         this: *const Self,
@@ -4536,7 +4117,7 @@ impl CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckValue_Lambda {
     }
 }
 
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckValueEqualsInt32_Lambda {
+impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckValueEqualsInt32> {
     #[inline]
     pub unsafe fn call_i32_DeoptimizeReason(
         this: *const Self,
@@ -4553,7 +4134,7 @@ impl CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckValueEqualsInt32_L
     }
 }
 
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckValueEqualsString_Lambda {
+impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckValueEqualsString> {
     #[inline]
     pub unsafe fn call_e204(
         this: *const Self,
@@ -4570,7 +4151,7 @@ impl CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckValueEqualsString_
     }
 }
 
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedInternalizedString_Lambda {
+impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckedInternalizedString> {
     #[inline]
     pub unsafe fn maglev_call_CheckType_CheckType_ref_const_587_33367(
         this: *const Self,
@@ -4585,7 +4166,7 @@ impl CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedInternalizedStri
     }
 }
 
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedNumberOrOddballToFloat64_Lambda {
+impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckedNumberOrOddballToFloat64> {
     #[inline]
     pub unsafe fn maglev_call_NodeType_NodeType_ref_const_587_a7bed(
         this: *const Self,
@@ -4600,7 +4181,7 @@ impl CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedNumberOrOddballT
     }
 }
 
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_67e9_Lambda {
+impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckedNumberOrOddballToHoleyFloat64> {
     #[inline]
     pub unsafe fn maglev_call_NodeType_NodeType_ref_const_587_0aa93(
         this: *const Self,
@@ -4615,7 +4196,7 @@ impl CommonSubexpressionEliminationProcessor_f600_TryCSE_67e9_Lambda {
     }
 }
 
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedObjectToIndex_Lambda {
+impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckedObjectToIndex> {
     #[inline]
     pub unsafe fn maglev_call_CheckType_CheckType_ref_const_587_ca255(
         this: *const Self,
@@ -4671,7 +4252,7 @@ impl CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Ieee754Binary_La
     }
 }
 
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Ieee754Unary_Lambda {
+impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64Ieee754Unary> {
     #[inline]
     pub unsafe fn maglev_call_Ieee754Function_Ieee754Function_ref_const_587_c8c84(
         this: *const Self,
@@ -4686,7 +4267,7 @@ impl CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Ieee754Unary_Lam
     }
 }
 
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Round_Lambda {
+impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64Round> {
     #[inline]
     pub unsafe fn call_Kind(this: *const Self, opts: *const Float64Round_Kind) -> *mut Float64Round {
         KnownNodeAspects::maglev_FindExpression_Float64Round_Kind_ref_u32_array_ValueNode_ptr_1_ref_Kind_ref_693_84c2f(
@@ -4698,7 +4279,7 @@ impl CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Round_Lambda {
     }
 }
 
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64ToBoolean_Lambda {
+impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64ToBoolean> {
     #[inline]
     pub unsafe fn maglev_call_bool_bool_ref_const_587_84297(
         this: *const Self,
@@ -4713,7 +4294,7 @@ impl CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64ToBoolean_Lambda
     }
 }
 
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64ToSilencedFloat64_Lambda {
+impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64ToSilencedFloat64> {
     #[inline]
     pub unsafe fn maglev_call_const_587_a1466(this: *const Self) -> *mut Float64ToSilencedFloat64 {
         KnownNodeAspects::FindExpression_Float64ToSilencedFloat64(
@@ -4724,7 +4305,7 @@ impl CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64ToSilencedFloat6
     }
 }
 
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64ToTagged_Lambda {
+impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64ToTagged> {
     #[inline]
     pub unsafe fn maglev_call_NumberConversionMode_NumberConversionMode_ref_const_587_10414(
         this: *const Self,
@@ -4739,7 +4320,7 @@ impl CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64ToTagged_Lambda 
     }
 }
 
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_HoleyFloat64ToTagged_Lambda {
+impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<HoleyFloat64ToTagged> {
     #[inline]
     pub unsafe fn maglev_call_NumberConversionMode_NumberConversionMode_ref_const_587_0acc5(
         this: *const Self,
@@ -4769,7 +4350,7 @@ impl CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32Compare_Lambda {
     }
 }
 
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32ToBoolean_Lambda {
+impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Int32ToBoolean> {
     #[inline]
     pub unsafe fn maglev_call_bool_bool_ref_const_587_f1cc0(
         this: *const Self,
@@ -4784,7 +4365,7 @@ impl CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32ToBoolean_Lambda {
     }
 }
 
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32ToNumber_Lambda {
+impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Int32ToNumber> {
     #[inline]
     pub unsafe fn maglev_call_NumberConversionMode_NumberConversionMode_ref_const_587_4d16f(
         this: *const Self,
@@ -4799,7 +4380,7 @@ impl CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32ToNumber_Lambda {
     }
 }
 
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_IntPtrToBoolean_Lambda {
+impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<IntPtrToBoolean> {
     #[inline]
     pub unsafe fn maglev_call_bool_bool_ref_const_587_0b33b(
         this: *const Self,
@@ -4837,7 +4418,7 @@ impl CommonSubexpressionEliminationProcessor_f600_TryCSE_StringEqual_Lambda {
     }
 }
 
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_TestTypeOf_Lambda {
+impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<TestTypeOf> {
     #[inline]
     pub unsafe fn call_LiteralFlag(this: *const Self, opts: *const TestTypeOfFlags_LiteralFlag) -> *mut TestTypeOf {
         KnownNodeAspects::FindExpression_TestTypeOf_LiteralFlag_ref(
@@ -4849,7 +4430,7 @@ impl CommonSubexpressionEliminationProcessor_f600_TryCSE_TestTypeOf_Lambda {
     }
 }
 
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_TestUndetectable_Lambda {
+impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<TestUndetectable> {
     #[inline]
     pub unsafe fn maglev_call_CheckType_CheckType_ref_const_587_7fde0(
         this: *const Self,
@@ -4859,7 +4440,7 @@ impl CommonSubexpressionEliminationProcessor_f600_TryCSE_TestUndetectable_Lambda
     }
 }
 
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_ThrowReferenceErrorIfTdzHole_Lambda {
+impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<ThrowReferenceErrorIfTdzHole> {
     #[inline]
     pub unsafe fn call_NameRef(this: *const Self, opts: *const NameRef) -> *mut ThrowReferenceErrorIfTdzHole {
         KnownNodeAspects::FindExpression_0860(
@@ -4871,7 +4452,7 @@ impl CommonSubexpressionEliminationProcessor_f600_TryCSE_ThrowReferenceErrorIfTd
     }
 }
 
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_ToBoolean_Lambda {
+impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<ToBoolean> {
     #[inline]
     pub unsafe fn maglev_call_CheckType_CheckType_ref_const_587_8b428(
         this: *const Self,
@@ -4886,7 +4467,7 @@ impl CommonSubexpressionEliminationProcessor_f600_TryCSE_ToBoolean_Lambda {
     }
 }
 
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_ToBooleanLogicalNot_Lambda {
+impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<ToBooleanLogicalNot> {
     #[inline]
     pub unsafe fn maglev_call_CheckType_CheckType_ref_const_587_d45f2(
         this: *const Self,
@@ -4901,7 +4482,7 @@ impl CommonSubexpressionEliminationProcessor_f600_TryCSE_ToBooleanLogicalNot_Lam
     }
 }
 
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_7d63_Lambda {
+impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<TruncateCheckedNumberOrOddballToInt32> {
     #[inline]
     pub unsafe fn maglev_call_NodeType_NodeType_ref_const_587_9909e(
         this: *const Self,
@@ -4916,7 +4497,7 @@ impl CommonSubexpressionEliminationProcessor_f600_TryCSE_7d63_Lambda {
     }
 }
 
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_8785_Lambda {
+impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<TruncateUnsafeNumberOrOddballToInt32> {
     #[inline]
     pub unsafe fn maglev_call_NodeType_NodeType_ref_const_587_6c55d(
         this: *const Self,
@@ -4931,7 +4512,7 @@ impl CommonSubexpressionEliminationProcessor_f600_TryCSE_8785_Lambda {
     }
 }
 
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_UnsafeNumberOrOddballToFloat64_Lambda {
+impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<UnsafeNumberOrOddballToFloat64> {
     #[inline]
     pub unsafe fn maglev_call_NodeType_NodeType_ref_const_587_7efa1(
         this: *const Self,
@@ -4946,7 +4527,7 @@ impl CommonSubexpressionEliminationProcessor_f600_TryCSE_UnsafeNumberOrOddballTo
     }
 }
 
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_e766_Lambda {
+impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<UnsafeNumberOrOddballToHoleyFloat64> {
     #[inline]
     pub unsafe fn maglev_call_NodeType_NodeType_ref_const_587_22b22(
         this: *const Self,
@@ -4972,7 +4553,8 @@ impl CommonSubexpressionEliminationProcessor_f600_TryCSE_e766_Lambda {
 pub struct BoundsCheckEliminationProcessor {
     pub graph_: *mut Graph,
     pub current_block_: *mut BasicBlock,
-    pub current_block_bounds_checks_: ZoneMap_ValueNode_ptr_BoundsCheckInfo,
+    pub current_block_bounds_checks_:
+        internal_ZoneMap_b5bd3<*mut ValueNode, BoundsCheckEliminationProcessor_BoundsCheckInfo>,
     pub current_block_smi_safe_: ZoneAbslFlatHashSet_ValueNode_ptr_Hash_Eq,
     pub scanned_current_block_: bool,
 }
@@ -4987,10 +4569,7 @@ impl BoundsCheckEliminationProcessor {
     pub unsafe fn ctor_BoundsCheckEliminationProcessor_ref(this: *mut Self, p1: *mut Self) {
         (*this).graph_ = (*p1).graph_;
         (*this).current_block_ = (*p1).current_block_;
-        ZoneMap_ValueNode_ptr_BoundsCheckInfo::ctor_ZoneMap_ValueNode_ptr_BoundsCheckInfo_ref(
-            &raw mut (*this).current_block_bounds_checks_,
-            &raw mut (*p1).current_block_bounds_checks_,
-        );
+        <internal_ZoneMap_b5bd3<*mut ValueNode, BoundsCheckEliminationProcessor_BoundsCheckInfo>>::ctor_ZoneMap_ValueNode_ptr_BoundsCheckInfo_ref(&raw mut (*this).current_block_bounds_checks_, &raw mut (*p1).current_block_bounds_checks_);
         (*this).current_block_smi_safe_ =
             ZoneAbslFlatHashSet_ValueNode_ptr_Hash_Eq::new(&raw mut (*p1).current_block_smi_safe_);
         (*this).scanned_current_block_ = (*p1).scanned_current_block_;
@@ -4999,14 +4578,19 @@ impl BoundsCheckEliminationProcessor {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         ZoneAbslFlatHashSet_ValueNode_ptr_Hash_Eq::internal_dtor_5f7ec(&raw mut (*this).current_block_smi_safe_);
-        ZoneMap_ValueNode_ptr_BoundsCheckInfo::dtor(&raw mut (*this).current_block_bounds_checks_);
+        <internal_ZoneMap_b5bd3<*mut ValueNode, BoundsCheckEliminationProcessor_BoundsCheckInfo>>::dtor(
+            &raw mut (*this).current_block_bounds_checks_,
+        );
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, graph: *mut Graph) {
         (*this).graph_ = graph;
         (*this).current_block_ = std::ptr::null_mut::<BasicBlock>();
-        ZoneMap_ValueNode_ptr_BoundsCheckInfo::ctor(&raw mut (*this).current_block_bounds_checks_, Graph::zone(graph));
+        <internal_ZoneMap_b5bd3<*mut ValueNode, BoundsCheckEliminationProcessor_BoundsCheckInfo>>::ctor(
+            &raw mut (*this).current_block_bounds_checks_,
+            Graph::zone(graph),
+        );
         ZoneAbslFlatHashSet_ValueNode_ptr_Hash_Eq::internal_ctor_Zone_ptr_usize_b09a3(
             &raw mut (*this).current_block_smi_safe_,
             Graph::zone(graph),

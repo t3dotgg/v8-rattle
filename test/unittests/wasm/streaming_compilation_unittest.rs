@@ -28,7 +28,7 @@ use crate::include::v8_wasm::{
     WasmModuleCompilation, WasmModuleObject_CompileOptions, WasmModuleObject_CompileOptions_Builtins,
     WasmStreaming_ModuleCachingInterface,
 };
-use crate::lib::__atomic::atomic::{__Cr_atomic_d82f7, __atomic_base_bool_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr_atomic_d82f7};
 use crate::lib::__compare::ordering::{_CmpUnspecifiedParam, __Cr_op_gt_strong_ordering__CmpUnspecifiedParam_c02e4};
 use crate::lib::__functional::function::{__Cr_function_703b7, __Cr_function_fn_7a52a, __policy_storage};
 use crate::lib::__hash_table::{__Cr_op_ne_T_T_abc4b, __hash_const_iterator_1e82};
@@ -69,7 +69,7 @@ use crate::lib::list::{
 use crate::lib::queue::queue_unique_ptr_Task;
 use crate::lib::source_location::source_location;
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::unordered_set::__Cr_unordered_set_MockJobHandle_ptr_0e0cc;
 use crate::lib::variant::{__Cr_holds_alternative_T_1345_975eb, variant_5f3a};
@@ -117,13 +117,13 @@ use crate::src::wasm::wasm_constants::{
 use crate::src::wasm::wasm_engine::{CompilationResultResolver, GetWasmEngine, WasmEngine};
 use crate::src::wasm::wasm_features::{CompileTimeImports, WasmDetectedFeatures, WasmEnabledFeatures};
 use crate::src::wasm::wasm_init_expr::WasmInitExpr;
-use crate::src::wasm::wasm_module::WasmFunction;
+use crate::src::wasm::wasm_module::{WasmFunction, WasmModule};
 use crate::src::wasm::wasm_module_builder::{
     WasmFunctionBuilder, WasmModuleBuilder, ZoneBuffer, wasm_module_builder_import_encoding,
 };
 use crate::src::wasm::wasm_objects::{WasmExportedFunction, WasmInstanceObject, WasmModuleObject};
 use crate::src::wasm::wasm_opcodes::{kExprEnd, kExprI32Add, kExprI32Const, kExprI64Const, kExprLocalGet, kExprNop};
-use crate::src::wasm::wasm_result::{ErrorThrower, Result__shared_ptr_WasmModule};
+use crate::src::wasm::wasm_result::{ErrorThrower, Result_};
 use crate::src::wasm::wasm_serialization::WasmSerializer;
 use crate::src::wasm::wasm_tier::execution_tier;
 use crate::src::zone::accounting_allocator::AccountingAllocator;
@@ -147,13 +147,13 @@ use crate::test_::unittests::copies::lib::source_location::{
 };
 use crate::test_::unittests::copies::src::base::logging::CmpGEImpl_i32_u8;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_7d32;
-use crate::test_::unittests::test_utils::{WithDefaultPlatformMixin, WithIsolateMixin, WithIsolateScopeMixin_2776};
+use crate::test_::unittests::test_utils::{WithDefaultPlatformMixin, WithIsolateMixin, WithIsolateScopeMixin};
 use crate::test_::unittests::wasm::wasm_runner::WithWasmTrapHandlerMixin;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver_79f0, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -163,7 +163,7 @@ pub struct MockPlatform {
     pub base: Platform,
     pub default_platform_: *mut Platform,
     pub no_stress_concurrent_allocation_: FlagScope<bool>,
-    pub task_runner_: shared_ptr<MockPlatform_MockTaskRunner, *mut MockPlatform_MockTaskRunner>,
+    pub task_runner_: shared_ptr<MockPlatform_MockTaskRunner>,
     pub job_handles_: __Cr_unordered_set_MockJobHandle_ptr_0e0cc,
 }
 
@@ -177,8 +177,7 @@ pub struct MockPlatform_vtable {
     pub GetZeroSegmentSize: unsafe fn(*mut MockPlatform) -> usize,
     pub OnCriticalMemoryPressure: unsafe fn(*mut MockPlatform),
     pub NumberOfWorkerThreads: unsafe fn(*mut MockPlatform) -> i32,
-    pub GetForegroundTaskRunner:
-        unsafe fn(*mut MockPlatform, *mut Isolate, TaskPriority) -> shared_ptr<TaskRunner, *mut TaskRunner>,
+    pub GetForegroundTaskRunner: unsafe fn(*mut MockPlatform, *mut Isolate, TaskPriority) -> shared_ptr<TaskRunner>,
     pub IdleTasksEnabled: unsafe fn(*mut MockPlatform, *mut Isolate) -> bool,
     pub CreateBoostablePriorityScope: unsafe fn(*mut MockPlatform) -> unique_ptr_ScopedBoostablePriority,
     pub CreateBlockingScope: unsafe fn(*mut MockPlatform, BlockingType) -> unique_ptr_ScopedBlockingCall,
@@ -266,9 +265,7 @@ impl MockPlatform {
             V8::SetPlatformForTesting((*this).default_platform_);
         }
         __Cr_unordered_set_MockJobHandle_ptr_0e0cc::__Cr_dtor_eee2f(&raw mut (*this).job_handles_);
-        shared_ptr::<MockPlatform_MockTaskRunner, *mut MockPlatform_MockTaskRunner>::dtor(
-            &raw mut (*this).task_runner_,
-        );
+        <shared_ptr<MockPlatform_MockTaskRunner>>::dtor(&raw mut (*this).task_runner_);
         FlagScope::<bool>::internal_dtor_04877(&raw mut (*this).no_stress_concurrent_allocation_);
         Platform::dtor(this as *mut Platform);
     }
@@ -321,10 +318,8 @@ impl MockPlatform {
         this: *mut Self,
         isolate: *mut Isolate,
         p2: TaskPriority,
-    ) -> shared_ptr<TaskRunner, *mut TaskRunner> {
-        shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_new_T_407_d4e4d::<MockPlatform_MockTaskRunner>(
-            (*this).task_runner_,
-        )
+    ) -> shared_ptr<TaskRunner> {
+        <shared_ptr<TaskRunner>>::__Cr_new_T_407_d4e4d::<MockPlatform_MockTaskRunner>((*this).task_runner_)
     }
 
     #[inline]
@@ -740,7 +735,7 @@ pub struct TestResolver {
     pub base: CompilationResultResolver,
     pub isolate_: *mut crate::src::execution::isolate::Isolate,
     pub state_: *mut CompilationState,
-    pub error_message_: *mut string,
+    pub error_message_: *mut basic_string<i8>,
     pub module_object_: *mut Handle<WasmModuleObject>,
 }
 
@@ -766,7 +761,7 @@ impl TestResolver {
     pub unsafe fn new(
         isolate: *mut crate::src::execution::isolate::Isolate,
         state: *mut CompilationState,
-        error_message: *mut string,
+        error_message: *mut basic_string<i8>,
         module_object: *mut Handle<WasmModuleObject>,
     ) -> Self {
         let mut this = Self {
@@ -793,7 +788,7 @@ impl TestResolver {
     pub unsafe fn OnCompilationFailed(this: *mut Self, error_reason: DirectHandle<JSAny>) {
         *(*this).state_ = compilation_state::kFailed;
         let str_ = Object::ToString_JSAny_DirectHandle((*this).isolate_, error_reason).ToHandleChecked();
-        string::assign(
+        <basic_string<i8>>::assign(
             (*this).error_message_,
             rt::scoped(String_::ToCString(
                 str_.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -804,7 +799,10 @@ impl TestResolver {
         );
         // Print the error message, for easier debugging on tests that unexpectedly
         // fail compilation.
-        PrintF(c"Compilation failed: %s\n".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295((*this).error_message_)));
+        PrintF(
+            c"Compilation failed: %s\n".as_ptr(),
+            rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295((*this).error_message_)),
+        );
     }
 }
 
@@ -814,10 +812,10 @@ pub struct StreamTester {
     pub allocator_: AccountingAllocator,
     pub zone_: Zone,
     pub state_: CompilationState,
-    pub error_message_: string,
+    pub error_message_: basic_string<i8>,
     /// This is always a global handle.
     pub module_object_: Handle<WasmModuleObject>,
-    pub stream_: shared_ptr<StreamingDecoder, *mut StreamingDecoder>,
+    pub stream_: shared_ptr<StreamingDecoder>,
 }
 
 impl rt::Destroy for StreamTester {
@@ -828,8 +826,8 @@ impl rt::Destroy for StreamTester {
 impl StreamTester {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        shared_ptr::<StreamingDecoder, *mut StreamingDecoder>::dtor(&raw mut (*this).stream_);
-        string::__Cr_dtor_8796b(&raw mut (*this).error_message_);
+        <shared_ptr<StreamingDecoder>>::dtor(&raw mut (*this).stream_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).error_message_);
         Zone::dtor(&raw mut (*this).zone_);
         AccountingAllocator::dtor(&raw mut (*this).allocator_);
     }
@@ -839,15 +837,15 @@ impl StreamTester {
         AccountingAllocator::ctor(&raw mut (*this).allocator_);
         Zone::ctor(&raw mut (*this).zone_, &raw mut (*this).allocator_, c"StreamTester".as_ptr());
         (*this).state_ = compilation_state::kPending;
-        string::ctor(&raw mut (*this).error_message_);
+        <basic_string<i8>>::ctor(&raw mut (*this).error_message_);
         (*this).module_object_ = Handle::<WasmModuleObject>::new();
-        (*this).stream_ = shared_ptr::<StreamingDecoder, *mut StreamingDecoder>::__Cr_new_2f63b();
+        (*this).stream_ = <shared_ptr<StreamingDecoder>>::__Cr_new_2f63b();
         let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
         let features = WasmEnabledFeatures::FromIsolate(i_isolate);
         {
             rt::temp!(t_1, CompileTimeImports);
-            rt::temp!(t_2, shared_ptr<TestResolver, *mut TestResolver>);
-            rt::temp!(t_3, shared_ptr<StreamingDecoder, *mut StreamingDecoder>);
+            rt::temp!(t_2, shared_ptr<TestResolver>);
+            rt::temp!(t_3, shared_ptr<StreamingDecoder>);
             *t_3.p() = WasmEngine::StartStreamingCompilation(
                 GetWasmEngine(),
                 features,
@@ -856,9 +854,7 @@ impl StreamTester {
                     t_1.live()
                 },
                 c"WebAssembly.compileStreaming()".as_ptr(),
-                shared_ptr::<CompilationResultResolver, *mut CompilationResultResolver>::__Cr_new_T_418_2498b::<
-                    TestResolver,
-                >({
+                <shared_ptr<CompilationResultResolver>>::__Cr_new_T_418_2498b::<TestResolver>({
                     *t_2.p() = make_shared_TestResolver_8dca(
                         i_isolate,
                         &raw mut (*this).state_,
@@ -868,17 +864,14 @@ impl StreamTester {
                     t_2.live()
                 }),
             );
-            shared_ptr::<StreamingDecoder, *mut StreamingDecoder>::__Cr_op_assign_T_9eac1(
-                &raw mut (*this).stream_,
-                t_3.live(),
-            );
+            <shared_ptr<StreamingDecoder>>::__Cr_op_assign_T_9eac1(&raw mut (*this).stream_, t_3.live());
         }
         StreamingDecoder::InitializeIsolateSpecificInfo((*this).stream_.op_arrow(), i_isolate);
     }
 
     #[inline]
-    pub unsafe fn stream(this: *const Self) -> shared_ptr<StreamingDecoder, *mut StreamingDecoder> {
-        shared_ptr::<StreamingDecoder, *mut StreamingDecoder>::__Cr_new_T_d58d3((*this).stream_)
+    pub unsafe fn stream(this: *const Self) -> shared_ptr<StreamingDecoder> {
+        <shared_ptr<StreamingDecoder>>::__Cr_new_T_d58d3((*this).stream_)
     }
 
     /// Compiled module object, valid after successful compile.
@@ -964,7 +957,7 @@ impl StreamTester {
     pub unsafe fn zone(this: *mut Self) -> *mut Zone { &raw mut (*this).zone_ }
 
     #[inline]
-    pub unsafe fn error_message(this: *const Self) -> *const string { &raw const (*this).error_message_ }
+    pub unsafe fn error_message(this: *const Self) -> *const basic_string<i8> { &raw const (*this).error_message_ }
 }
 
 #[repr(C)]
@@ -1239,7 +1232,7 @@ pub unsafe fn RunStream_TestAllBytesArriveImmediatelyStreamFinishesFirst(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestAllBytesArriveImmediatelyStreamFinishesFirst_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -1280,7 +1273,9 @@ pub static StreamingCompilationTest_AsyncTestAllBytesArriveImmediatelyStreamFini
 impl StreamingCompilationTest_AsyncTestAllBytesArriveImmediatelyStreamFinishesFirst_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestAllBytesArriveImmediatelyStreamFinishesFirst_Test_VTABLE
                 .0
@@ -1296,8 +1291,8 @@ impl StreamingCompilationTest_AsyncTestAllBytesArriveImmediatelyStreamFinishesFi
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -1331,11 +1326,11 @@ pub static StreamingCompilationTest_AsyncTestAllBytesArriveImmediatelyStreamFini
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTestAllBytesArriveImmediatelyStreamFinishesFirst_Test_test_info_() {
     *StreamingCompilationTest_AsyncTestAllBytesArriveImmediatelyStreamFinishesFirst_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b9bc);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestAllBytesArriveImmediatelyStreamFinishesFirst".as_ptr(),
@@ -1345,7 +1340,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAllBytesArriveImmediatelyS
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1357,11 +1352,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAllBytesArriveImmediatelyS
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 476,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 476,
             ),
@@ -1382,14 +1377,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAllBytesArriveImmediatelyS
 impl StreamingCompilationTest_AsyncTestAllBytesArriveImmediatelyStreamFinishesFirst_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestAllBytesArriveImmediatelyStreamFinishesFirst_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -1437,7 +1434,9 @@ pub static StreamingCompilationTest_SingleThreadedTestAllBytesArriveImmediatelyS
 impl StreamingCompilationTest_SingleThreadedTestAllBytesArriveImmediatelyStreamFinishesFirst_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) = &raw const StreamingCompilationTest_SingleThreadedTestAllBytesArriveImmediatelyStreamFinishesFirst_Test_VTABLE.0.0.slots as *const rt::Table;
         // Test that all bytes arrive before doing any compilation. FinishStream is
         // called immediately.
@@ -1456,8 +1455,8 @@ impl StreamingCompilationTest_SingleThreadedTestAllBytesArriveImmediatelyStreamF
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -1491,11 +1490,11 @@ pub static StreamingCompilationTest_SingleThreadedTestAllBytesArriveImmediatelyS
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAllBytesArriveImmediatelyStreamFinishesFirst_Test_test_info_()
  {
     *StreamingCompilationTest_SingleThreadedTestAllBytesArriveImmediatelyStreamFinishesFirst_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e7f3);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestAllBytesArriveImmediatelyStreamFinishesFirst".as_ptr(),
@@ -1505,7 +1504,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAllBytesArriveImm
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1517,11 +1516,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAllBytesArriveImm
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 476,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 476,
             ),
@@ -1542,7 +1541,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAllBytesArriveImm
 impl StreamingCompilationTest_SingleThreadedTestAllBytesArriveImmediatelyStreamFinishesFirst_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -1567,7 +1568,7 @@ pub unsafe fn RunStream_TestAllBytesArriveAOTCompilerFinishesFirst(platform: *mu
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestAllBytesArriveAOTCompilerFinishesFirst_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -1608,7 +1609,9 @@ pub static StreamingCompilationTest_AsyncTestAllBytesArriveAOTCompilerFinishesFi
 impl StreamingCompilationTest_AsyncTestAllBytesArriveAOTCompilerFinishesFirst_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestAllBytesArriveAOTCompilerFinishesFirst_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -1622,8 +1625,8 @@ impl StreamingCompilationTest_AsyncTestAllBytesArriveAOTCompilerFinishesFirst_Te
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -1657,11 +1660,11 @@ pub static StreamingCompilationTest_AsyncTestAllBytesArriveAOTCompilerFinishesFi
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTestAllBytesArriveAOTCompilerFinishesFirst_Test_test_info_() {
     *StreamingCompilationTest_AsyncTestAllBytesArriveAOTCompilerFinishesFirst_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a713);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestAllBytesArriveAOTCompilerFinishesFirst".as_ptr(),
@@ -1671,7 +1674,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAllBytesArriveAOTCompilerF
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1683,11 +1686,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAllBytesArriveAOTCompilerF
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 490,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 490,
             ),
@@ -1706,14 +1709,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAllBytesArriveAOTCompilerF
 impl StreamingCompilationTest_AsyncTestAllBytesArriveAOTCompilerFinishesFirst_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestAllBytesArriveAOTCompilerFinishesFirst_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -1756,7 +1761,9 @@ pub static StreamingCompilationTest_SingleThreadedTestAllBytesArriveAOTCompilerF
 impl StreamingCompilationTest_SingleThreadedTestAllBytesArriveAOTCompilerFinishesFirst_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestAllBytesArriveAOTCompilerFinishesFirst_Test_VTABLE
                 .0
@@ -1779,8 +1786,8 @@ impl StreamingCompilationTest_SingleThreadedTestAllBytesArriveAOTCompilerFinishe
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -1815,11 +1822,11 @@ pub static StreamingCompilationTest_SingleThreadedTestAllBytesArriveAOTCompilerF
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAllBytesArriveAOTCompilerFinishesFirst_Test_test_info_()
 {
     *StreamingCompilationTest_SingleThreadedTestAllBytesArriveAOTCompilerFinishesFirst_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_db97);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestAllBytesArriveAOTCompilerFinishesFirst".as_ptr(),
@@ -1829,7 +1836,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAllBytesArriveAOT
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1841,11 +1848,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAllBytesArriveAOT
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 490,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 490,
             ),
@@ -1866,7 +1873,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAllBytesArriveAOT
 impl StreamingCompilationTest_SingleThreadedTestAllBytesArriveAOTCompilerFinishesFirst_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -1876,12 +1885,12 @@ pub unsafe fn GetFunctionOffset(
     index: usize,
 ) -> usize {
     let mut unused_detected_features = WasmDetectedFeatures::new();
-    rt::local!(result, Result__shared_ptr_WasmModule);
+    rt::local!(result, Result_<shared_ptr<WasmModule>>);
     DecodeWasmModule(result, WasmEnabledFeatures::All(), bytes, false, &raw mut unused_detected_features);
     let _result = rt::guard(result);
-    rt::check!(Result__shared_ptr_WasmModule::ok(result), V8_Fatal, c"result.ok()");
+    rt::check!(Result_::<shared_ptr<WasmModule>>::ok(result), V8_Fatal, c"result.ok()");
     let func = vector_WasmFunction::op_index(
-        &raw mut (*(*Result__shared_ptr_WasmModule::value_const(result)).op_arrow()).functions,
+        &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(result)).op_arrow()).functions,
         index,
     ) as *const WasmFunction;
     (*func).code.offset() as usize
@@ -1912,7 +1921,7 @@ pub unsafe fn RunStream_TestCutAfterOneFunctionStreamFinishesFirst(platform: *mu
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestCutAfterOneFunctionStreamFinishesFirst_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -1953,7 +1962,9 @@ pub static StreamingCompilationTest_AsyncTestCutAfterOneFunctionStreamFinishesFi
 impl StreamingCompilationTest_AsyncTestCutAfterOneFunctionStreamFinishesFirst_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestCutAfterOneFunctionStreamFinishesFirst_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -1967,8 +1978,8 @@ impl StreamingCompilationTest_AsyncTestCutAfterOneFunctionStreamFinishesFirst_Te
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -2002,11 +2013,11 @@ pub static StreamingCompilationTest_AsyncTestCutAfterOneFunctionStreamFinishesFi
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTestCutAfterOneFunctionStreamFinishesFirst_Test_test_info_() {
     *StreamingCompilationTest_AsyncTestCutAfterOneFunctionStreamFinishesFirst_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b217);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestCutAfterOneFunctionStreamFinishesFirst".as_ptr(),
@@ -2016,7 +2027,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestCutAfterOneFunctionStreamF
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2028,11 +2039,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestCutAfterOneFunctionStreamF
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 515,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 515,
             ),
@@ -2051,14 +2062,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestCutAfterOneFunctionStreamF
 impl StreamingCompilationTest_AsyncTestCutAfterOneFunctionStreamFinishesFirst_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestCutAfterOneFunctionStreamFinishesFirst_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -2101,7 +2114,9 @@ pub static StreamingCompilationTest_SingleThreadedTestCutAfterOneFunctionStreamF
 impl StreamingCompilationTest_SingleThreadedTestCutAfterOneFunctionStreamFinishesFirst_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestCutAfterOneFunctionStreamFinishesFirst_Test_VTABLE
                 .0
@@ -2124,8 +2139,8 @@ impl StreamingCompilationTest_SingleThreadedTestCutAfterOneFunctionStreamFinishe
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -2160,11 +2175,11 @@ pub static StreamingCompilationTest_SingleThreadedTestCutAfterOneFunctionStreamF
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestCutAfterOneFunctionStreamFinishesFirst_Test_test_info_()
 {
     *StreamingCompilationTest_SingleThreadedTestCutAfterOneFunctionStreamFinishesFirst_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e9c6);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestCutAfterOneFunctionStreamFinishesFirst".as_ptr(),
@@ -2174,7 +2189,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestCutAfterOneFuncti
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2186,11 +2201,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestCutAfterOneFuncti
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 515,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 515,
             ),
@@ -2211,7 +2226,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestCutAfterOneFuncti
 impl StreamingCompilationTest_SingleThreadedTestCutAfterOneFunctionStreamFinishesFirst_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -2245,7 +2262,7 @@ pub unsafe fn RunStream_TestCutAfterOneFunctionCompilerFinishesFirst(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestCutAfterOneFunctionCompilerFinishesFirst_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -2286,7 +2303,9 @@ pub static StreamingCompilationTest_AsyncTestCutAfterOneFunctionCompilerFinishes
 impl StreamingCompilationTest_AsyncTestCutAfterOneFunctionCompilerFinishesFirst_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestCutAfterOneFunctionCompilerFinishesFirst_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -2302,8 +2321,8 @@ impl StreamingCompilationTest_AsyncTestCutAfterOneFunctionCompilerFinishesFirst_
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -2337,11 +2356,11 @@ pub static StreamingCompilationTest_AsyncTestCutAfterOneFunctionCompilerFinishes
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTestCutAfterOneFunctionCompilerFinishesFirst_Test_test_info_() {
     *StreamingCompilationTest_AsyncTestCutAfterOneFunctionCompilerFinishesFirst_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0151);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestCutAfterOneFunctionCompilerFinishesFirst".as_ptr(),
@@ -2351,7 +2370,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestCutAfterOneFunctionCompile
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2363,11 +2382,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestCutAfterOneFunctionCompile
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 533,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 533,
             ),
@@ -2386,14 +2405,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestCutAfterOneFunctionCompile
 impl StreamingCompilationTest_AsyncTestCutAfterOneFunctionCompilerFinishesFirst_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestCutAfterOneFunctionCompilerFinishesFirst_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -2438,7 +2459,9 @@ pub static StreamingCompilationTest_SingleThreadedTestCutAfterOneFunctionCompile
 impl StreamingCompilationTest_SingleThreadedTestCutAfterOneFunctionCompilerFinishesFirst_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestCutAfterOneFunctionCompilerFinishesFirst_Test_VTABLE
                 .0
@@ -2463,8 +2486,8 @@ impl StreamingCompilationTest_SingleThreadedTestCutAfterOneFunctionCompilerFinis
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -2498,11 +2521,11 @@ pub static StreamingCompilationTest_SingleThreadedTestCutAfterOneFunctionCompile
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestCutAfterOneFunctionCompilerFinishesFirst_Test_test_info_()
  {
     *StreamingCompilationTest_SingleThreadedTestCutAfterOneFunctionCompilerFinishesFirst_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_db8c_7db8c);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestCutAfterOneFunctionCompilerFinishesFirst".as_ptr(),
@@ -2512,7 +2535,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestCutAfterOneFuncti
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2524,11 +2547,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestCutAfterOneFuncti
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 533,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 533,
             ),
@@ -2549,7 +2572,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestCutAfterOneFuncti
 impl StreamingCompilationTest_SingleThreadedTestCutAfterOneFunctionCompilerFinishesFirst_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -2609,7 +2634,7 @@ pub unsafe fn RunStream_TestErrorInSectionStreamFinishesFirst(platform: *mut Moc
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestErrorInSectionStreamFinishesFirst_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -2650,7 +2675,9 @@ pub static StreamingCompilationTest_AsyncTestErrorInSectionStreamFinishesFirst_T
 impl StreamingCompilationTest_AsyncTestErrorInSectionStreamFinishesFirst_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestErrorInSectionStreamFinishesFirst_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -2662,8 +2689,8 @@ impl StreamingCompilationTest_AsyncTestErrorInSectionStreamFinishesFirst_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -2697,11 +2724,11 @@ pub static StreamingCompilationTest_AsyncTestErrorInSectionStreamFinishesFirst_T
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionStreamFinishesFirst_Test_test_info_() {
     *StreamingCompilationTest_AsyncTestErrorInSectionStreamFinishesFirst_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7230);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestErrorInSectionStreamFinishesFirst".as_ptr(),
@@ -2711,7 +2738,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionStreamFinish
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2723,11 +2750,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionStreamFinish
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 573,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 573,
             ),
@@ -2746,14 +2773,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionStreamFinish
 impl StreamingCompilationTest_AsyncTestErrorInSectionStreamFinishesFirst_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestErrorInSectionStreamFinishesFirst_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -2794,7 +2823,9 @@ pub static StreamingCompilationTest_SingleThreadedTestErrorInSectionStreamFinish
 impl StreamingCompilationTest_SingleThreadedTestErrorInSectionStreamFinishesFirst_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestErrorInSectionStreamFinishesFirst_Test_VTABLE
                 .0
@@ -2815,8 +2846,8 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInSectionStreamFinishesFirs
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -2850,11 +2881,11 @@ pub static StreamingCompilationTest_SingleThreadedTestErrorInSectionStreamFinish
 
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionStreamFinishesFirst_Test_test_info_() {
     *StreamingCompilationTest_SingleThreadedTestErrorInSectionStreamFinishesFirst_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3ebc);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestErrorInSectionStreamFinishesFirst".as_ptr(),
@@ -2864,7 +2895,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionStr
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2876,11 +2907,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionStr
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 573,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 573,
             ),
@@ -2899,7 +2930,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionStr
 impl StreamingCompilationTest_SingleThreadedTestErrorInSectionStreamFinishesFirst_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -2922,7 +2955,7 @@ pub unsafe fn RunStream_TestErrorInSectionCompilerFinishesFirst(platform: *mut M
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestErrorInSectionCompilerFinishesFirst_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -2963,7 +2996,9 @@ pub static StreamingCompilationTest_AsyncTestErrorInSectionCompilerFinishesFirst
 impl StreamingCompilationTest_AsyncTestErrorInSectionCompilerFinishesFirst_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestErrorInSectionCompilerFinishesFirst_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -2973,8 +3008,8 @@ impl StreamingCompilationTest_AsyncTestErrorInSectionCompilerFinishesFirst_Test 
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -3008,11 +3043,11 @@ pub static StreamingCompilationTest_AsyncTestErrorInSectionCompilerFinishesFirst
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionCompilerFinishesFirst_Test_test_info_() {
     *StreamingCompilationTest_AsyncTestErrorInSectionCompilerFinishesFirst_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_0924_70924);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestErrorInSectionCompilerFinishesFirst".as_ptr(),
@@ -3022,7 +3057,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionCompilerFini
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3034,11 +3069,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionCompilerFini
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 585,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 585,
             ),
@@ -3057,14 +3092,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionCompilerFini
 impl StreamingCompilationTest_AsyncTestErrorInSectionCompilerFinishesFirst_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestErrorInSectionCompilerFinishesFirst_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -3105,7 +3142,9 @@ pub static StreamingCompilationTest_SingleThreadedTestErrorInSectionCompilerFini
 impl StreamingCompilationTest_SingleThreadedTestErrorInSectionCompilerFinishesFirst_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestErrorInSectionCompilerFinishesFirst_Test_VTABLE
                 .0
@@ -3124,8 +3163,8 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInSectionCompilerFinishesFi
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -3159,11 +3198,11 @@ pub static StreamingCompilationTest_SingleThreadedTestErrorInSectionCompilerFini
 
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionCompilerFinishesFirst_Test_test_info_() {
     *StreamingCompilationTest_SingleThreadedTestErrorInSectionCompilerFinishesFirst_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_04e5_504e5);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestErrorInSectionCompilerFinishesFirst".as_ptr(),
@@ -3173,7 +3212,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionCom
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3185,11 +3224,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionCom
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 585,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 585,
             ),
@@ -3210,7 +3249,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionCom
 impl StreamingCompilationTest_SingleThreadedTestErrorInSectionCompilerFinishesFirst_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -3236,7 +3277,7 @@ pub unsafe fn RunStream_TestErrorInSectionWithCuts(platform: *mut MockPlatform, 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestErrorInSectionWithCuts_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -3277,7 +3318,9 @@ pub static StreamingCompilationTest_AsyncTestErrorInSectionWithCuts_Test_VTABLE:
 impl StreamingCompilationTest_AsyncTestErrorInSectionWithCuts_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestErrorInSectionWithCuts_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -3287,8 +3330,8 @@ impl StreamingCompilationTest_AsyncTestErrorInSectionWithCuts_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -3321,11 +3364,11 @@ pub static StreamingCompilationTest_AsyncTestErrorInSectionWithCuts_Test_test_in
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionWithCuts_Test_test_info_() {
     *StreamingCompilationTest_AsyncTestErrorInSectionWithCuts_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_794f);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestErrorInSectionWithCuts".as_ptr(),
@@ -3335,7 +3378,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionWithCuts_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3347,11 +3390,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionWithCuts_Tes
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 597,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 597,
             ),
@@ -3370,14 +3413,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionWithCuts_Tes
 impl StreamingCompilationTest_AsyncTestErrorInSectionWithCuts_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestErrorInSectionWithCuts_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -3418,7 +3463,9 @@ pub static StreamingCompilationTest_SingleThreadedTestErrorInSectionWithCuts_Tes
 impl StreamingCompilationTest_SingleThreadedTestErrorInSectionWithCuts_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestErrorInSectionWithCuts_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -3435,8 +3482,8 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInSectionWithCuts_Test {
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -3469,11 +3516,11 @@ pub static StreamingCompilationTest_SingleThreadedTestErrorInSectionWithCuts_Tes
 
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionWithCuts_Test_test_info_() {
     *StreamingCompilationTest_SingleThreadedTestErrorInSectionWithCuts_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dccf);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestErrorInSectionWithCuts".as_ptr(),
@@ -3483,7 +3530,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionWit
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3495,11 +3542,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionWit
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 597,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 597,
             ),
@@ -3518,7 +3565,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionWit
 impl StreamingCompilationTest_SingleThreadedTestErrorInSectionWithCuts_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -3555,7 +3604,7 @@ pub unsafe fn RunStream_TestErrorInSectionSizeStreamFinishesFirst(platform: *mut
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestErrorInSectionSizeStreamFinishesFirst_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -3596,7 +3645,9 @@ pub static StreamingCompilationTest_AsyncTestErrorInSectionSizeStreamFinishesFir
 impl StreamingCompilationTest_AsyncTestErrorInSectionSizeStreamFinishesFirst_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestErrorInSectionSizeStreamFinishesFirst_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -3606,8 +3657,8 @@ impl StreamingCompilationTest_AsyncTestErrorInSectionSizeStreamFinishesFirst_Tes
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -3641,11 +3692,11 @@ pub static StreamingCompilationTest_AsyncTestErrorInSectionSizeStreamFinishesFir
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionSizeStreamFinishesFirst_Test_test_info_() {
     *StreamingCompilationTest_AsyncTestErrorInSectionSizeStreamFinishesFirst_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9d5d);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestErrorInSectionSizeStreamFinishesFirst".as_ptr(),
@@ -3655,7 +3706,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionSizeStreamFi
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3667,11 +3718,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionSizeStreamFi
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 631,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 631,
             ),
@@ -3690,14 +3741,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionSizeStreamFi
 impl StreamingCompilationTest_AsyncTestErrorInSectionSizeStreamFinishesFirst_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeStreamFinishesFirst_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -3738,7 +3791,9 @@ pub static StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeStreamFi
 impl StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeStreamFinishesFirst_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeStreamFinishesFirst_Test_VTABLE
                 .0
@@ -3757,8 +3812,8 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeStreamFinishes
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -3792,11 +3847,11 @@ pub static StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeStreamFi
 
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeStreamFinishesFirst_Test_test_info_() {
     *StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeStreamFinishesFirst_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_04dc);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestErrorInSectionSizeStreamFinishesFirst".as_ptr(),
@@ -3806,7 +3861,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionSiz
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3818,11 +3873,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionSiz
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 631,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 631,
             ),
@@ -3843,7 +3898,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionSiz
 impl StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeStreamFinishesFirst_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -3869,7 +3926,7 @@ pub unsafe fn RunStream_TestErrorInSectionSizeCompilerFinishesFirst(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestErrorInSectionSizeCompilerFinishesFirst_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -3910,7 +3967,9 @@ pub static StreamingCompilationTest_AsyncTestErrorInSectionSizeCompilerFinishesF
 impl StreamingCompilationTest_AsyncTestErrorInSectionSizeCompilerFinishesFirst_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestErrorInSectionSizeCompilerFinishesFirst_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -3920,8 +3979,8 @@ impl StreamingCompilationTest_AsyncTestErrorInSectionSizeCompilerFinishesFirst_T
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -3955,11 +4014,11 @@ pub static StreamingCompilationTest_AsyncTestErrorInSectionSizeCompilerFinishesF
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionSizeCompilerFinishesFirst_Test_test_info_() {
     *StreamingCompilationTest_AsyncTestErrorInSectionSizeCompilerFinishesFirst_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_08ef);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestErrorInSectionSizeCompilerFinishesFirst".as_ptr(),
@@ -3969,7 +4028,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionSizeCompiler
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3981,11 +4040,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionSizeCompiler
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 641,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 641,
             ),
@@ -4004,14 +4063,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionSizeCompiler
 impl StreamingCompilationTest_AsyncTestErrorInSectionSizeCompilerFinishesFirst_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeCompilerFinishesFirst_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -4055,7 +4116,9 @@ pub static StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeCompiler
 impl StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeCompilerFinishesFirst_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeCompilerFinishesFirst_Test_VTABLE
                 .0
@@ -4074,8 +4137,8 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeCompilerFinish
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -4109,11 +4172,11 @@ pub static StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeCompiler
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeCompilerFinishesFirst_Test_test_info_()
 {
     *StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeCompilerFinishesFirst_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fc20);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestErrorInSectionSizeCompilerFinishesFirst".as_ptr(),
@@ -4123,7 +4186,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionSiz
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4135,11 +4198,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionSiz
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 641,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 641,
             ),
@@ -4160,7 +4223,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionSiz
 impl StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeCompilerFinishesFirst_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -4187,7 +4252,7 @@ pub unsafe fn RunStream_TestErrorInSectionSizeWithCuts(platform: *mut MockPlatfo
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestErrorInSectionSizeWithCuts_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -4228,7 +4293,9 @@ pub static StreamingCompilationTest_AsyncTestErrorInSectionSizeWithCuts_Test_VTA
 impl StreamingCompilationTest_AsyncTestErrorInSectionSizeWithCuts_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestErrorInSectionSizeWithCuts_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -4238,8 +4305,8 @@ impl StreamingCompilationTest_AsyncTestErrorInSectionSizeWithCuts_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -4272,11 +4339,11 @@ pub static StreamingCompilationTest_AsyncTestErrorInSectionSizeWithCuts_Test_tes
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionSizeWithCuts_Test_test_info_() {
     *StreamingCompilationTest_AsyncTestErrorInSectionSizeWithCuts_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f43a);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestErrorInSectionSizeWithCuts".as_ptr(),
@@ -4286,7 +4353,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionSizeWithCuts
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4298,11 +4365,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionSizeWithCuts
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 652,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 652,
             ),
@@ -4321,14 +4388,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInSectionSizeWithCuts
 impl StreamingCompilationTest_AsyncTestErrorInSectionSizeWithCuts_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeWithCuts_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -4369,7 +4438,9 @@ pub static StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeWithCuts
 impl StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeWithCuts_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeWithCuts_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -4386,8 +4457,8 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeWithCuts_Test 
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -4421,11 +4492,11 @@ pub static StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeWithCuts
 
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeWithCuts_Test_test_info_() {
     *StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeWithCuts_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4a4b);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestErrorInSectionSizeWithCuts".as_ptr(),
@@ -4435,7 +4506,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionSiz
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4447,11 +4518,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionSiz
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 652,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 652,
             ),
@@ -4470,7 +4541,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInSectionSiz
 impl StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeWithCuts_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -4506,7 +4579,7 @@ pub unsafe fn RunStream_TestErrorInCodeSectionDetectedByModuleDecoder(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByModuleDecoder_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -4547,7 +4620,9 @@ pub static StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByModuleD
 impl StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByModuleDecoder_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByModuleDecoder_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -4563,8 +4638,8 @@ impl StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByModuleDecoder
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -4598,11 +4673,11 @@ pub static StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByModuleD
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByModuleDecoder_Test_test_info_() {
     *StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByModuleDecoder_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_baaf);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestErrorInCodeSectionDetectedByModuleDecoder".as_ptr(),
@@ -4612,7 +4687,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInCodeSectionDetected
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4624,11 +4699,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInCodeSectionDetected
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 674,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 674,
             ),
@@ -4647,14 +4722,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInCodeSectionDetected
 impl StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByModuleDecoder_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByModuleDecoder_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -4700,7 +4777,9 @@ pub static StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetected
 impl StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByModuleDecoder_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByModuleDecoder_Test_VTABLE
                 .0
@@ -4725,8 +4804,8 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByModu
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -4760,11 +4839,11 @@ pub static StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetected
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByModuleDecoder_Test_test_info_()
  {
     *StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByModuleDecoder_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e822);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestErrorInCodeSectionDetectedByModuleDecoder".as_ptr(),
@@ -4774,7 +4853,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInCodeSectio
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4786,11 +4865,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInCodeSectio
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 674,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 674,
             ),
@@ -4811,7 +4890,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInCodeSectio
 impl StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByModuleDecoder_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -4870,7 +4951,7 @@ pub unsafe fn RunStream_TestSectionOrderErrorWithEmptyCodeSection(platform: *mut
     rt::check!(StreamTester::IsPromiseRejected(tester_invalid), V8_Fatal, c"tester_invalid.IsPromiseRejected()");
     let _cmp = CmpNEImpl_usize_usize(
         usize::MAX,
-        string::find_i8_ptr_usize_const(
+        <basic_string<i8>>::find_i8_ptr_usize_const(
             StreamTester::error_message(tester_invalid),
             c"unexpected section <Export>".as_ptr(),
             0,
@@ -4886,7 +4967,7 @@ pub unsafe fn RunStream_TestSectionOrderErrorWithEmptyCodeSection(platform: *mut
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestSectionOrderErrorWithEmptyCodeSection_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -4927,7 +5008,9 @@ pub static StreamingCompilationTest_AsyncTestSectionOrderErrorWithEmptyCodeSecti
 impl StreamingCompilationTest_AsyncTestSectionOrderErrorWithEmptyCodeSection_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestSectionOrderErrorWithEmptyCodeSection_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -4937,8 +5020,8 @@ impl StreamingCompilationTest_AsyncTestSectionOrderErrorWithEmptyCodeSection_Tes
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -4972,11 +5055,11 @@ pub static StreamingCompilationTest_AsyncTestSectionOrderErrorWithEmptyCodeSecti
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTestSectionOrderErrorWithEmptyCodeSection_Test_test_info_() {
     *StreamingCompilationTest_AsyncTestSectionOrderErrorWithEmptyCodeSection_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_532d);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestSectionOrderErrorWithEmptyCodeSection".as_ptr(),
@@ -4986,7 +5069,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestSectionOrderErrorWithEmpty
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4998,11 +5081,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestSectionOrderErrorWithEmpty
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 710,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 710,
             ),
@@ -5021,14 +5104,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestSectionOrderErrorWithEmpty
 impl StreamingCompilationTest_AsyncTestSectionOrderErrorWithEmptyCodeSection_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestSectionOrderErrorWithEmptyCodeSection_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -5069,7 +5154,9 @@ pub static StreamingCompilationTest_SingleThreadedTestSectionOrderErrorWithEmpty
 impl StreamingCompilationTest_SingleThreadedTestSectionOrderErrorWithEmptyCodeSection_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestSectionOrderErrorWithEmptyCodeSection_Test_VTABLE
                 .0
@@ -5088,8 +5175,8 @@ impl StreamingCompilationTest_SingleThreadedTestSectionOrderErrorWithEmptyCodeSe
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -5123,11 +5210,11 @@ pub static StreamingCompilationTest_SingleThreadedTestSectionOrderErrorWithEmpty
 
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestSectionOrderErrorWithEmptyCodeSection_Test_test_info_() {
     *StreamingCompilationTest_SingleThreadedTestSectionOrderErrorWithEmptyCodeSection_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5cc3);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestSectionOrderErrorWithEmptyCodeSection".as_ptr(),
@@ -5137,7 +5224,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestSectionOrderError
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5149,11 +5236,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestSectionOrderError
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 710,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 710,
             ),
@@ -5174,7 +5261,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestSectionOrderError
 impl StreamingCompilationTest_SingleThreadedTestSectionOrderErrorWithEmptyCodeSection_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -5244,7 +5333,7 @@ pub unsafe fn RunStream_TestSectionOrderErrorWithNonEmptyCodeSection(
     rt::check!(StreamTester::IsPromiseRejected(tester_invalid), V8_Fatal, c"tester_invalid.IsPromiseRejected()");
     let _cmp = CmpNEImpl_usize_usize(
         usize::MAX,
-        string::find_i8_ptr_usize_const(
+        <basic_string<i8>>::find_i8_ptr_usize_const(
             StreamTester::error_message(tester_invalid),
             c"unexpected section <Export>".as_ptr(),
             0,
@@ -5260,7 +5349,7 @@ pub unsafe fn RunStream_TestSectionOrderErrorWithNonEmptyCodeSection(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestSectionOrderErrorWithNonEmptyCodeSection_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -5301,7 +5390,9 @@ pub static StreamingCompilationTest_AsyncTestSectionOrderErrorWithNonEmptyCodeSe
 impl StreamingCompilationTest_AsyncTestSectionOrderErrorWithNonEmptyCodeSection_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestSectionOrderErrorWithNonEmptyCodeSection_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -5311,8 +5402,8 @@ impl StreamingCompilationTest_AsyncTestSectionOrderErrorWithNonEmptyCodeSection_
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -5346,11 +5437,11 @@ pub static StreamingCompilationTest_AsyncTestSectionOrderErrorWithNonEmptyCodeSe
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTestSectionOrderErrorWithNonEmptyCodeSection_Test_test_info_() {
     *StreamingCompilationTest_AsyncTestSectionOrderErrorWithNonEmptyCodeSection_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e5d1);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestSectionOrderErrorWithNonEmptyCodeSection".as_ptr(),
@@ -5360,7 +5451,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestSectionOrderErrorWithNonEm
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5372,11 +5463,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestSectionOrderErrorWithNonEm
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 733,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 733,
             ),
@@ -5395,14 +5486,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestSectionOrderErrorWithNonEm
 impl StreamingCompilationTest_AsyncTestSectionOrderErrorWithNonEmptyCodeSection_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestSectionOrderErrorWithNonEmptyCodeSection_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -5447,7 +5540,9 @@ pub static StreamingCompilationTest_SingleThreadedTestSectionOrderErrorWithNonEm
 impl StreamingCompilationTest_SingleThreadedTestSectionOrderErrorWithNonEmptyCodeSection_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestSectionOrderErrorWithNonEmptyCodeSection_Test_VTABLE
                 .0
@@ -5466,8 +5561,8 @@ impl StreamingCompilationTest_SingleThreadedTestSectionOrderErrorWithNonEmptyCod
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -5501,11 +5596,11 @@ pub static StreamingCompilationTest_SingleThreadedTestSectionOrderErrorWithNonEm
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestSectionOrderErrorWithNonEmptyCodeSection_Test_test_info_()
  {
     *StreamingCompilationTest_SingleThreadedTestSectionOrderErrorWithNonEmptyCodeSection_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_41f0);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestSectionOrderErrorWithNonEmptyCodeSection".as_ptr(),
@@ -5515,7 +5610,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestSectionOrderError
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5527,11 +5622,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestSectionOrderError
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 733,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 733,
             ),
@@ -5552,7 +5647,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestSectionOrderError
 impl StreamingCompilationTest_SingleThreadedTestSectionOrderErrorWithNonEmptyCodeSection_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -5651,7 +5748,7 @@ pub unsafe fn RunStream_TestErrorInCodeSectionDetectedByStreamingDecoder(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByStreamingDecoder_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -5692,7 +5789,9 @@ pub static StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByStreami
 impl StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByStreamingDecoder_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByStreamingDecoder_Test_VTABLE
                 .0
@@ -5710,8 +5809,8 @@ impl StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByStreamingDeco
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -5745,11 +5844,11 @@ pub static StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByStreami
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByStreamingDecoder_Test_test_info_() {
     *StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByStreamingDecoder_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6ea2);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestErrorInCodeSectionDetectedByStreamingDecoder".as_ptr(),
@@ -5759,7 +5858,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInCodeSectionDetected
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5771,11 +5870,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInCodeSectionDetected
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 765,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 765,
             ),
@@ -5796,14 +5895,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInCodeSectionDetected
 impl StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByStreamingDecoder_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByStreamingDecoder_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -5851,7 +5952,9 @@ pub static StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetected
 impl StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByStreamingDecoder_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) = &raw const StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByStreamingDecoder_Test_VTABLE.0.0.slots as *const rt::Table;
         // Test an error in the code section, found by the StreamingDecoder. The error
         // is an invalid function body size, so that there are not enough bytes in the
@@ -5872,8 +5975,8 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByStre
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -5907,11 +6010,11 @@ pub static StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetected
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByStreamingDecoder_Test_test_info_()
  {
     *StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByStreamingDecoder_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8742);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestErrorInCodeSectionDetectedByStreamingDecoder".as_ptr(),
@@ -5921,7 +6024,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInCodeSectio
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5933,11 +6036,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInCodeSectio
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 765,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 765,
             ),
@@ -5958,7 +6061,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInCodeSectio
 impl StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByStreamingDecoder_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -6030,7 +6135,7 @@ pub unsafe fn RunStream_TestErrorInCodeSectionDetectedByCompiler(platform: *mut 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByCompiler_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -6071,7 +6176,9 @@ pub static StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByCompile
 impl StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByCompiler_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByCompiler_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -6085,8 +6192,8 @@ impl StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByCompiler_Test
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -6120,11 +6227,11 @@ pub static StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByCompile
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByCompiler_Test_test_info_() {
     *StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByCompiler_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_92aa);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestErrorInCodeSectionDetectedByCompiler".as_ptr(),
@@ -6134,7 +6241,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInCodeSectionDetected
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6146,11 +6253,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInCodeSectionDetected
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 804,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 804,
             ),
@@ -6169,14 +6276,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestErrorInCodeSectionDetected
 impl StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByCompiler_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByCompiler_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -6217,7 +6326,9 @@ pub static StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetected
 impl StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByCompiler_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByCompiler_Test_VTABLE
                 .0
@@ -6240,8 +6351,8 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByComp
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -6275,11 +6386,11 @@ pub static StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetected
 
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByCompiler_Test_test_info_() {
     *StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByCompiler_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dda8);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestErrorInCodeSectionDetectedByCompiler".as_ptr(),
@@ -6289,7 +6400,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInCodeSectio
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6301,11 +6412,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInCodeSectio
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 804,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 804,
             ),
@@ -6326,7 +6437,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestErrorInCodeSectio
 impl StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByCompiler_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -6370,7 +6483,7 @@ pub unsafe fn RunStream_TestAbortImmediately(platform: *mut MockPlatform, isolat
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestAbortImmediately_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -6411,7 +6524,9 @@ pub static StreamingCompilationTest_AsyncTestAbortImmediately_Test_VTABLE: rt::C
 impl StreamingCompilationTest_AsyncTestAbortImmediately_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestAbortImmediately_Test_VTABLE.0.0.slots as *const rt::Table;
         // Test Abort before any bytes arrive.
@@ -6422,8 +6537,8 @@ impl StreamingCompilationTest_AsyncTestAbortImmediately_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -6456,11 +6571,11 @@ pub static StreamingCompilationTest_AsyncTestAbortImmediately_Test_test_info_: r
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortImmediately_Test_test_info_() {
     *StreamingCompilationTest_AsyncTestAbortImmediately_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6481);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestAbortImmediately".as_ptr(),
@@ -6470,7 +6585,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortImmediately_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6482,11 +6597,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortImmediately_Test_test
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 852,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 852,
             ),
@@ -6503,14 +6618,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortImmediately_Test_test
 impl StreamingCompilationTest_AsyncTestAbortImmediately_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestAbortImmediately_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -6551,7 +6668,9 @@ pub static StreamingCompilationTest_SingleThreadedTestAbortImmediately_Test_VTAB
 impl StreamingCompilationTest_SingleThreadedTestAbortImmediately_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestAbortImmediately_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -6570,8 +6689,8 @@ impl StreamingCompilationTest_SingleThreadedTestAbortImmediately_Test {
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -6604,11 +6723,11 @@ pub static StreamingCompilationTest_SingleThreadedTestAbortImmediately_Test_test
 
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortImmediately_Test_test_info_() {
     *StreamingCompilationTest_SingleThreadedTestAbortImmediately_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e033);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestAbortImmediately".as_ptr(),
@@ -6618,7 +6737,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortImmediately_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6630,11 +6749,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortImmediately_
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 852,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 852,
             ),
@@ -6653,7 +6772,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortImmediately_
 impl StreamingCompilationTest_SingleThreadedTestAbortImmediately_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -6675,7 +6796,7 @@ pub unsafe fn RunStream_TestAbortWithinSection1(platform: *mut MockPlatform, iso
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestAbortWithinSection1_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -6716,7 +6837,9 @@ pub static StreamingCompilationTest_AsyncTestAbortWithinSection1_Test_VTABLE: rt
 impl StreamingCompilationTest_AsyncTestAbortWithinSection1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestAbortWithinSection1_Test_VTABLE.0.0.slots as *const rt::Table;
         // Test Abort within a section.
@@ -6727,8 +6850,8 @@ impl StreamingCompilationTest_AsyncTestAbortWithinSection1_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -6761,11 +6884,11 @@ pub static StreamingCompilationTest_AsyncTestAbortWithinSection1_Test_test_info_
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortWithinSection1_Test_test_info_() {
     *StreamingCompilationTest_AsyncTestAbortWithinSection1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1fd2);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestAbortWithinSection1".as_ptr(),
@@ -6775,7 +6898,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortWithinSection1_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6787,11 +6910,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortWithinSection1_Test_t
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 859,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 859,
             ),
@@ -6810,14 +6933,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortWithinSection1_Test_t
 impl StreamingCompilationTest_AsyncTestAbortWithinSection1_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestAbortWithinSection1_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -6858,7 +6983,9 @@ pub static StreamingCompilationTest_SingleThreadedTestAbortWithinSection1_Test_V
 impl StreamingCompilationTest_SingleThreadedTestAbortWithinSection1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestAbortWithinSection1_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -6877,8 +7004,8 @@ impl StreamingCompilationTest_SingleThreadedTestAbortWithinSection1_Test {
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -6911,11 +7038,11 @@ pub static StreamingCompilationTest_SingleThreadedTestAbortWithinSection1_Test_t
 
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortWithinSection1_Test_test_info_() {
     *StreamingCompilationTest_SingleThreadedTestAbortWithinSection1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2c8a);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestAbortWithinSection1".as_ptr(),
@@ -6925,7 +7052,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortWithinSectio
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6937,11 +7064,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortWithinSectio
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 859,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 859,
             ),
@@ -6960,7 +7087,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortWithinSectio
 impl StreamingCompilationTest_SingleThreadedTestAbortWithinSection1_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -6996,7 +7125,7 @@ pub unsafe fn RunStream_TestAbortWithinSection2(platform: *mut MockPlatform, iso
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestAbortWithinSection2_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -7037,7 +7166,9 @@ pub static StreamingCompilationTest_AsyncTestAbortWithinSection2_Test_VTABLE: rt
 impl StreamingCompilationTest_AsyncTestAbortWithinSection2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestAbortWithinSection2_Test_VTABLE.0.0.slots as *const rt::Table;
         // Test Abort within a section.
@@ -7048,8 +7179,8 @@ impl StreamingCompilationTest_AsyncTestAbortWithinSection2_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -7082,11 +7213,11 @@ pub static StreamingCompilationTest_AsyncTestAbortWithinSection2_Test_test_info_
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortWithinSection2_Test_test_info_() {
     *StreamingCompilationTest_AsyncTestAbortWithinSection2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_c78c_2c78c);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestAbortWithinSection2".as_ptr(),
@@ -7096,7 +7227,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortWithinSection2_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7108,11 +7239,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortWithinSection2_Test_t
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 875,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 875,
             ),
@@ -7131,14 +7262,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortWithinSection2_Test_t
 impl StreamingCompilationTest_AsyncTestAbortWithinSection2_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestAbortWithinSection2_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -7179,7 +7312,9 @@ pub static StreamingCompilationTest_SingleThreadedTestAbortWithinSection2_Test_V
 impl StreamingCompilationTest_SingleThreadedTestAbortWithinSection2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestAbortWithinSection2_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -7198,8 +7333,8 @@ impl StreamingCompilationTest_SingleThreadedTestAbortWithinSection2_Test {
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -7232,11 +7367,11 @@ pub static StreamingCompilationTest_SingleThreadedTestAbortWithinSection2_Test_t
 
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortWithinSection2_Test_test_info_() {
     *StreamingCompilationTest_SingleThreadedTestAbortWithinSection2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_05e3);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestAbortWithinSection2".as_ptr(),
@@ -7246,7 +7381,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortWithinSectio
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7258,11 +7393,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortWithinSectio
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 875,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 875,
             ),
@@ -7281,7 +7416,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortWithinSectio
 impl StreamingCompilationTest_SingleThreadedTestAbortWithinSection2_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -7325,7 +7462,7 @@ pub unsafe fn RunStream_TestAbortAfterSection(platform: *mut MockPlatform, isola
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestAbortAfterSection_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -7366,7 +7503,9 @@ pub static StreamingCompilationTest_AsyncTestAbortAfterSection_Test_VTABLE: rt::
 impl StreamingCompilationTest_AsyncTestAbortAfterSection_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestAbortAfterSection_Test_VTABLE.0.0.slots as *const rt::Table;
         // Test Abort just before the code section.
@@ -7377,8 +7516,8 @@ impl StreamingCompilationTest_AsyncTestAbortAfterSection_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -7411,11 +7550,11 @@ pub static StreamingCompilationTest_AsyncTestAbortAfterSection_Test_test_info_: 
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterSection_Test_test_info_() {
     *StreamingCompilationTest_AsyncTestAbortAfterSection_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_72a6);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestAbortAfterSection".as_ptr(),
@@ -7425,7 +7564,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterSection_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7437,11 +7576,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterSection_Test_tes
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 895,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 895,
             ),
@@ -7458,14 +7597,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterSection_Test_tes
 impl StreamingCompilationTest_AsyncTestAbortAfterSection_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestAbortAfterSection_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -7506,7 +7647,9 @@ pub static StreamingCompilationTest_SingleThreadedTestAbortAfterSection_Test_VTA
 impl StreamingCompilationTest_SingleThreadedTestAbortAfterSection_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestAbortAfterSection_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -7525,8 +7668,8 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterSection_Test {
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -7559,11 +7702,11 @@ pub static StreamingCompilationTest_SingleThreadedTestAbortAfterSection_Test_tes
 
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterSection_Test_test_info_() {
     *StreamingCompilationTest_SingleThreadedTestAbortAfterSection_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_eed5);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestAbortAfterSection".as_ptr(),
@@ -7573,7 +7716,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterSection
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7585,11 +7728,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterSection
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 895,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 895,
             ),
@@ -7608,7 +7751,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterSection
 impl StreamingCompilationTest_SingleThreadedTestAbortAfterSection_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -7650,7 +7795,7 @@ pub unsafe fn RunStream_TestAbortAfterFunctionsCount1(platform: *mut MockPlatfor
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount1_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -7691,7 +7836,9 @@ pub static StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount1_Test_VTAB
 impl StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount1_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -7705,8 +7852,8 @@ impl StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount1_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -7739,11 +7886,11 @@ pub static StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount1_Test_test
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount1_Test_test_info_() {
     *StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_775f);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestAbortAfterFunctionsCount1".as_ptr(),
@@ -7753,7 +7900,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount1_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7765,11 +7912,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount1_
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 912,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 912,
             ),
@@ -7788,14 +7935,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount1_
 impl StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount1_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionsCount1_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -7836,7 +7985,9 @@ pub static StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionsCount1_
 impl StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionsCount1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionsCount1_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -7857,8 +8008,8 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionsCount1_Test {
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -7892,11 +8043,11 @@ pub static StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionsCount1_
 
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionsCount1_Test_test_info_() {
     *StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionsCount1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8268);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestAbortAfterFunctionsCount1".as_ptr(),
@@ -7906,7 +8057,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterFunctio
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7918,11 +8069,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterFunctio
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 912,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 912,
             ),
@@ -7941,7 +8092,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterFunctio
 impl StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionsCount1_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -7991,7 +8144,7 @@ pub unsafe fn RunStream_TestAbortAfterFunctionsCount2(platform: *mut MockPlatfor
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount2_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -8032,7 +8185,9 @@ pub static StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount2_Test_VTAB
 impl StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount2_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -8046,8 +8201,8 @@ impl StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount2_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -8080,11 +8235,11 @@ pub static StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount2_Test_test
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount2_Test_test_info_() {
     *StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6501);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestAbortAfterFunctionsCount2".as_ptr(),
@@ -8094,7 +8249,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount2_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8106,11 +8261,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount2_
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 938,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 938,
             ),
@@ -8129,14 +8284,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount2_
 impl StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount2_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionsCount2_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -8177,7 +8334,9 @@ pub static StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionsCount2_
 impl StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionsCount2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionsCount2_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -8198,8 +8357,8 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionsCount2_Test {
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -8233,11 +8392,11 @@ pub static StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionsCount2_
 
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionsCount2_Test_test_info_() {
     *StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionsCount2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5075);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestAbortAfterFunctionsCount2".as_ptr(),
@@ -8247,7 +8406,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterFunctio
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8259,11 +8418,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterFunctio
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 938,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 938,
             ),
@@ -8282,7 +8441,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterFunctio
 impl StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionsCount2_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -8341,7 +8502,7 @@ pub unsafe fn RunStream_TestAbortAfterFunctionGotCompiled1(platform: *mut MockPl
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompiled1_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -8382,7 +8543,9 @@ pub static StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompiled1_Test
 impl StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompiled1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompiled1_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -8396,8 +8559,8 @@ impl StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompiled1_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -8430,11 +8593,11 @@ pub static StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompiled1_Test
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompiled1_Test_test_info_() {
     *StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompiled1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3e05);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestAbortAfterFunctionGotCompiled1".as_ptr(),
@@ -8444,7 +8607,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompi
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8456,11 +8619,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompi
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 963,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 963,
             ),
@@ -8479,14 +8642,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompi
 impl StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompiled1_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionGotCompiled1_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -8527,7 +8692,9 @@ pub static StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionGotCompi
 impl StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionGotCompiled1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionGotCompiled1_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -8548,8 +8715,8 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionGotCompiled1_T
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -8583,11 +8750,11 @@ pub static StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionGotCompi
 
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionGotCompiled1_Test_test_info_() {
     *StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionGotCompiled1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c8e1);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestAbortAfterFunctionGotCompiled1".as_ptr(),
@@ -8597,7 +8764,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterFunctio
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8609,11 +8776,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterFunctio
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 963,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 963,
             ),
@@ -8632,7 +8799,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterFunctio
 impl StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionGotCompiled1_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -8690,7 +8859,7 @@ pub unsafe fn RunStream_TestAbortAfterFunctionGotCompiled2(platform: *mut MockPl
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompiled2_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -8731,7 +8900,9 @@ pub static StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompiled2_Test
 impl StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompiled2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompiled2_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -8745,8 +8916,8 @@ impl StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompiled2_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -8779,11 +8950,11 @@ pub static StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompiled2_Test
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompiled2_Test_test_info_() {
     *StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompiled2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6b2a);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestAbortAfterFunctionGotCompiled2".as_ptr(),
@@ -8793,7 +8964,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompi
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8805,11 +8976,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompi
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 997,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 997,
             ),
@@ -8828,14 +8999,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompi
 impl StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompiled2_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionGotCompiled2_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -8876,7 +9049,9 @@ pub static StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionGotCompi
 impl StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionGotCompiled2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionGotCompiled2_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -8897,8 +9072,8 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionGotCompiled2_T
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -8932,11 +9107,11 @@ pub static StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionGotCompi
 
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionGotCompiled2_Test_test_info_() {
     *StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionGotCompiled2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_25ce);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestAbortAfterFunctionGotCompiled2".as_ptr(),
@@ -8946,7 +9121,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterFunctio
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8958,11 +9133,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterFunctio
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 997,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 997,
             ),
@@ -8981,7 +9156,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterFunctio
 impl StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionGotCompiled2_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -9041,7 +9218,7 @@ pub unsafe fn RunStream_TestAbortAfterCodeSection1(platform: *mut MockPlatform, 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestAbortAfterCodeSection1_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -9082,7 +9259,9 @@ pub static StreamingCompilationTest_AsyncTestAbortAfterCodeSection1_Test_VTABLE:
 impl StreamingCompilationTest_AsyncTestAbortAfterCodeSection1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestAbortAfterCodeSection1_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -9094,8 +9273,8 @@ impl StreamingCompilationTest_AsyncTestAbortAfterCodeSection1_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -9128,11 +9307,11 @@ pub static StreamingCompilationTest_AsyncTestAbortAfterCodeSection1_Test_test_in
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterCodeSection1_Test_test_info_() {
     *StreamingCompilationTest_AsyncTestAbortAfterCodeSection1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_47f4);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestAbortAfterCodeSection1".as_ptr(),
@@ -9142,7 +9321,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterCodeSection1_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9154,11 +9333,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterCodeSection1_Tes
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1029,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1029,
             ),
@@ -9177,14 +9356,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterCodeSection1_Tes
 impl StreamingCompilationTest_AsyncTestAbortAfterCodeSection1_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSection1_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -9225,7 +9406,9 @@ pub static StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSection1_Tes
 impl StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSection1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSection1_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -9244,8 +9427,8 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSection1_Test {
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -9278,11 +9461,11 @@ pub static StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSection1_Tes
 
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSection1_Test_test_info_() {
     *StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSection1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_eef1);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestAbortAfterCodeSection1".as_ptr(),
@@ -9292,7 +9475,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSec
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9304,11 +9487,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSec
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1029,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1029,
             ),
@@ -9327,7 +9510,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSec
 impl StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSection1_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -9386,7 +9571,7 @@ pub unsafe fn RunStream_TestAbortAfterCodeSection2(platform: *mut MockPlatform, 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestAbortAfterCodeSection2_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -9427,7 +9612,9 @@ pub static StreamingCompilationTest_AsyncTestAbortAfterCodeSection2_Test_VTABLE:
 impl StreamingCompilationTest_AsyncTestAbortAfterCodeSection2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestAbortAfterCodeSection2_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -9439,8 +9626,8 @@ impl StreamingCompilationTest_AsyncTestAbortAfterCodeSection2_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -9473,11 +9660,11 @@ pub static StreamingCompilationTest_AsyncTestAbortAfterCodeSection2_Test_test_in
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterCodeSection2_Test_test_info_() {
     *StreamingCompilationTest_AsyncTestAbortAfterCodeSection2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6d2c);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestAbortAfterCodeSection2".as_ptr(),
@@ -9487,7 +9674,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterCodeSection2_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9499,11 +9686,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterCodeSection2_Tes
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1065,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1065,
             ),
@@ -9522,14 +9709,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterCodeSection2_Tes
 impl StreamingCompilationTest_AsyncTestAbortAfterCodeSection2_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSection2_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -9570,7 +9759,9 @@ pub static StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSection2_Tes
 impl StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSection2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSection2_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -9589,8 +9780,8 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSection2_Test {
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -9623,11 +9814,11 @@ pub static StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSection2_Tes
 
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSection2_Test_test_info_() {
     *StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSection2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5534);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestAbortAfterCodeSection2".as_ptr(),
@@ -9637,7 +9828,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSec
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9649,11 +9840,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSec
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1065,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1065,
             ),
@@ -9672,7 +9863,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSec
 impl StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSection2_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -9738,7 +9931,7 @@ pub unsafe fn RunStream_TestAbortAfterCompilationError1(platform: *mut MockPlatf
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestAbortAfterCompilationError1_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -9779,7 +9972,9 @@ pub static StreamingCompilationTest_AsyncTestAbortAfterCompilationError1_Test_VT
 impl StreamingCompilationTest_AsyncTestAbortAfterCompilationError1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestAbortAfterCompilationError1_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -9789,8 +9984,8 @@ impl StreamingCompilationTest_AsyncTestAbortAfterCompilationError1_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -9823,11 +10018,11 @@ pub static StreamingCompilationTest_AsyncTestAbortAfterCompilationError1_Test_te
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterCompilationError1_Test_test_info_() {
     *StreamingCompilationTest_AsyncTestAbortAfterCompilationError1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ae81);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestAbortAfterCompilationError1".as_ptr(),
@@ -9837,7 +10032,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterCompilationError
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9849,11 +10044,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterCompilationError
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1099,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1099,
             ),
@@ -9872,14 +10067,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterCompilationError
 impl StreamingCompilationTest_AsyncTestAbortAfterCompilationError1_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestAbortAfterCompilationError1_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -9920,7 +10117,9 @@ pub static StreamingCompilationTest_SingleThreadedTestAbortAfterCompilationError
 impl StreamingCompilationTest_SingleThreadedTestAbortAfterCompilationError1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestAbortAfterCompilationError1_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -9937,8 +10136,8 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterCompilationError1_Test
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -9972,11 +10171,11 @@ pub static StreamingCompilationTest_SingleThreadedTestAbortAfterCompilationError
 
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterCompilationError1_Test_test_info_() {
     *StreamingCompilationTest_SingleThreadedTestAbortAfterCompilationError1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0e03);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestAbortAfterCompilationError1".as_ptr(),
@@ -9986,7 +10185,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterCompila
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9998,11 +10197,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterCompila
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1099,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1099,
             ),
@@ -10021,7 +10220,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterCompila
 impl StreamingCompilationTest_SingleThreadedTestAbortAfterCompilationError1_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -10086,7 +10287,7 @@ pub unsafe fn RunStream_TestAbortAfterCompilationError2(platform: *mut MockPlatf
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestAbortAfterCompilationError2_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -10127,7 +10328,9 @@ pub static StreamingCompilationTest_AsyncTestAbortAfterCompilationError2_Test_VT
 impl StreamingCompilationTest_AsyncTestAbortAfterCompilationError2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestAbortAfterCompilationError2_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -10137,8 +10340,8 @@ impl StreamingCompilationTest_AsyncTestAbortAfterCompilationError2_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -10171,11 +10374,11 @@ pub static StreamingCompilationTest_AsyncTestAbortAfterCompilationError2_Test_te
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterCompilationError2_Test_test_info_() {
     *StreamingCompilationTest_AsyncTestAbortAfterCompilationError2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7013);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestAbortAfterCompilationError2".as_ptr(),
@@ -10185,7 +10388,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterCompilationError
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10197,11 +10400,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterCompilationError
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1141,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1141,
             ),
@@ -10220,14 +10423,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestAbortAfterCompilationError
 impl StreamingCompilationTest_AsyncTestAbortAfterCompilationError2_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestAbortAfterCompilationError2_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -10268,7 +10473,9 @@ pub static StreamingCompilationTest_SingleThreadedTestAbortAfterCompilationError
 impl StreamingCompilationTest_SingleThreadedTestAbortAfterCompilationError2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestAbortAfterCompilationError2_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -10285,8 +10492,8 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterCompilationError2_Test
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -10320,11 +10527,11 @@ pub static StreamingCompilationTest_SingleThreadedTestAbortAfterCompilationError
 
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterCompilationError2_Test_test_info_() {
     *StreamingCompilationTest_SingleThreadedTestAbortAfterCompilationError2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_67fb);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestAbortAfterCompilationError2".as_ptr(),
@@ -10334,7 +10541,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterCompila
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10346,11 +10553,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterCompila
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1141,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1141,
             ),
@@ -10369,7 +10576,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestAbortAfterCompila
 impl StreamingCompilationTest_SingleThreadedTestAbortAfterCompilationError2_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -10418,7 +10627,7 @@ pub unsafe fn RunStream_TestOnlyModuleHeader(platform: *mut MockPlatform, isolat
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestOnlyModuleHeader_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -10459,7 +10668,9 @@ pub static StreamingCompilationTest_AsyncTestOnlyModuleHeader_Test_VTABLE: rt::C
 impl StreamingCompilationTest_AsyncTestOnlyModuleHeader_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestOnlyModuleHeader_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -10468,8 +10679,8 @@ impl StreamingCompilationTest_AsyncTestOnlyModuleHeader_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -10502,11 +10713,11 @@ pub static StreamingCompilationTest_AsyncTestOnlyModuleHeader_Test_test_info_: r
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTestOnlyModuleHeader_Test_test_info_() {
     *StreamingCompilationTest_AsyncTestOnlyModuleHeader_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6e92);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestOnlyModuleHeader".as_ptr(),
@@ -10516,7 +10727,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestOnlyModuleHeader_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10528,11 +10739,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestOnlyModuleHeader_Test_test
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1182,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1182,
             ),
@@ -10549,14 +10760,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestOnlyModuleHeader_Test_test
 impl StreamingCompilationTest_AsyncTestOnlyModuleHeader_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestOnlyModuleHeader_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -10597,7 +10810,9 @@ pub static StreamingCompilationTest_SingleThreadedTestOnlyModuleHeader_Test_VTAB
 impl StreamingCompilationTest_SingleThreadedTestOnlyModuleHeader_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestOnlyModuleHeader_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -10614,8 +10829,8 @@ impl StreamingCompilationTest_SingleThreadedTestOnlyModuleHeader_Test {
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -10648,11 +10863,11 @@ pub static StreamingCompilationTest_SingleThreadedTestOnlyModuleHeader_Test_test
 
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestOnlyModuleHeader_Test_test_info_() {
     *StreamingCompilationTest_SingleThreadedTestOnlyModuleHeader_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9ac8);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestOnlyModuleHeader".as_ptr(),
@@ -10662,7 +10877,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestOnlyModuleHeader_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10674,11 +10889,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestOnlyModuleHeader_
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1182,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1182,
             ),
@@ -10697,7 +10912,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestOnlyModuleHeader_
 impl StreamingCompilationTest_SingleThreadedTestOnlyModuleHeader_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -10729,7 +10946,7 @@ pub unsafe fn RunStream_TestModuleWithZeroFunctions(platform: *mut MockPlatform,
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestModuleWithZeroFunctions_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -10770,7 +10987,9 @@ pub static StreamingCompilationTest_AsyncTestModuleWithZeroFunctions_Test_VTABLE
 impl StreamingCompilationTest_AsyncTestModuleWithZeroFunctions_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestModuleWithZeroFunctions_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -10780,8 +10999,8 @@ impl StreamingCompilationTest_AsyncTestModuleWithZeroFunctions_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -10814,11 +11033,11 @@ pub static StreamingCompilationTest_AsyncTestModuleWithZeroFunctions_Test_test_i
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTestModuleWithZeroFunctions_Test_test_info_() {
     *StreamingCompilationTest_AsyncTestModuleWithZeroFunctions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1ec9);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestModuleWithZeroFunctions".as_ptr(),
@@ -10828,7 +11047,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestModuleWithZeroFunctions_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10840,11 +11059,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestModuleWithZeroFunctions_Te
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1196,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1196,
             ),
@@ -10863,14 +11082,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestModuleWithZeroFunctions_Te
 impl StreamingCompilationTest_AsyncTestModuleWithZeroFunctions_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestModuleWithZeroFunctions_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -10911,7 +11132,9 @@ pub static StreamingCompilationTest_SingleThreadedTestModuleWithZeroFunctions_Te
 impl StreamingCompilationTest_SingleThreadedTestModuleWithZeroFunctions_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestModuleWithZeroFunctions_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -10928,8 +11151,8 @@ impl StreamingCompilationTest_SingleThreadedTestModuleWithZeroFunctions_Test {
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -10962,11 +11185,11 @@ pub static StreamingCompilationTest_SingleThreadedTestModuleWithZeroFunctions_Te
 
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestModuleWithZeroFunctions_Test_test_info_() {
     *StreamingCompilationTest_SingleThreadedTestModuleWithZeroFunctions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1b52);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestModuleWithZeroFunctions".as_ptr(),
@@ -10976,7 +11199,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestModuleWithZeroFun
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10988,11 +11211,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestModuleWithZeroFun
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1196,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1196,
             ),
@@ -11011,7 +11234,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestModuleWithZeroFun
 impl StreamingCompilationTest_SingleThreadedTestModuleWithZeroFunctions_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -11063,7 +11288,7 @@ pub unsafe fn RunStream_TestModuleWithMultipleFunctions(platform: *mut MockPlatf
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestModuleWithMultipleFunctions_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -11104,7 +11329,9 @@ pub static StreamingCompilationTest_AsyncTestModuleWithMultipleFunctions_Test_VT
 impl StreamingCompilationTest_AsyncTestModuleWithMultipleFunctions_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestModuleWithMultipleFunctions_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -11114,8 +11341,8 @@ impl StreamingCompilationTest_AsyncTestModuleWithMultipleFunctions_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -11148,11 +11375,11 @@ pub static StreamingCompilationTest_AsyncTestModuleWithMultipleFunctions_Test_te
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTestModuleWithMultipleFunctions_Test_test_info_() {
     *StreamingCompilationTest_AsyncTestModuleWithMultipleFunctions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_18c3);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestModuleWithMultipleFunctions".as_ptr(),
@@ -11162,7 +11389,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestModuleWithMultipleFunction
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11174,11 +11401,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestModuleWithMultipleFunction
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1218,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1218,
             ),
@@ -11197,14 +11424,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestModuleWithMultipleFunction
 impl StreamingCompilationTest_AsyncTestModuleWithMultipleFunctions_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestModuleWithMultipleFunctions_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -11245,7 +11474,9 @@ pub static StreamingCompilationTest_SingleThreadedTestModuleWithMultipleFunction
 impl StreamingCompilationTest_SingleThreadedTestModuleWithMultipleFunctions_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestModuleWithMultipleFunctions_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -11262,8 +11493,8 @@ impl StreamingCompilationTest_SingleThreadedTestModuleWithMultipleFunctions_Test
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -11297,11 +11528,11 @@ pub static StreamingCompilationTest_SingleThreadedTestModuleWithMultipleFunction
 
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestModuleWithMultipleFunctions_Test_test_info_() {
     *StreamingCompilationTest_SingleThreadedTestModuleWithMultipleFunctions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c656);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestModuleWithMultipleFunctions".as_ptr(),
@@ -11311,7 +11542,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestModuleWithMultipl
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11323,11 +11554,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestModuleWithMultipl
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1218,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1218,
             ),
@@ -11346,7 +11577,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestModuleWithMultipl
 impl StreamingCompilationTest_SingleThreadedTestModuleWithMultipleFunctions_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -11412,7 +11645,7 @@ pub unsafe fn RunStream_TestModuleWithDataSection(platform: *mut MockPlatform, i
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestModuleWithDataSection_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -11453,7 +11686,9 @@ pub static StreamingCompilationTest_AsyncTestModuleWithDataSection_Test_VTABLE: 
 impl StreamingCompilationTest_AsyncTestModuleWithDataSection_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestModuleWithDataSection_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -11463,8 +11698,8 @@ impl StreamingCompilationTest_AsyncTestModuleWithDataSection_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -11497,11 +11732,11 @@ pub static StreamingCompilationTest_AsyncTestModuleWithDataSection_Test_test_inf
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTestModuleWithDataSection_Test_test_info_() {
     *StreamingCompilationTest_AsyncTestModuleWithDataSection_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2cc8);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestModuleWithDataSection".as_ptr(),
@@ -11511,7 +11746,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestModuleWithDataSection_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11523,11 +11758,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestModuleWithDataSection_Test
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1254,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1254,
             ),
@@ -11546,14 +11781,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestModuleWithDataSection_Test
 impl StreamingCompilationTest_AsyncTestModuleWithDataSection_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestModuleWithDataSection_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -11594,7 +11831,9 @@ pub static StreamingCompilationTest_SingleThreadedTestModuleWithDataSection_Test
 impl StreamingCompilationTest_SingleThreadedTestModuleWithDataSection_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestModuleWithDataSection_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -11611,8 +11850,8 @@ impl StreamingCompilationTest_SingleThreadedTestModuleWithDataSection_Test {
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -11645,11 +11884,11 @@ pub static StreamingCompilationTest_SingleThreadedTestModuleWithDataSection_Test
 
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestModuleWithDataSection_Test_test_info_() {
     *StreamingCompilationTest_SingleThreadedTestModuleWithDataSection_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5c1d);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestModuleWithDataSection".as_ptr(),
@@ -11659,7 +11898,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestModuleWithDataSec
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11671,11 +11910,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestModuleWithDataSec
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1254,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1254,
             ),
@@ -11694,7 +11933,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestModuleWithDataSec
 impl StreamingCompilationTest_SingleThreadedTestModuleWithDataSection_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -11774,7 +12015,7 @@ pub unsafe fn RunStream_TestModuleWithImportedFunction(platform: *mut MockPlatfo
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestModuleWithImportedFunction_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -11815,7 +12056,9 @@ pub static StreamingCompilationTest_AsyncTestModuleWithImportedFunction_Test_VTA
 impl StreamingCompilationTest_AsyncTestModuleWithImportedFunction_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestModuleWithImportedFunction_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -11829,8 +12072,8 @@ impl StreamingCompilationTest_AsyncTestModuleWithImportedFunction_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -11863,11 +12106,11 @@ pub static StreamingCompilationTest_AsyncTestModuleWithImportedFunction_Test_tes
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTestModuleWithImportedFunction_Test_test_info_() {
     *StreamingCompilationTest_AsyncTestModuleWithImportedFunction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_351e);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestModuleWithImportedFunction".as_ptr(),
@@ -11877,7 +12120,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestModuleWithImportedFunction
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11889,11 +12132,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestModuleWithImportedFunction
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1298,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1298,
             ),
@@ -11912,14 +12155,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestModuleWithImportedFunction
 impl StreamingCompilationTest_AsyncTestModuleWithImportedFunction_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestModuleWithImportedFunction_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -11960,7 +12205,9 @@ pub static StreamingCompilationTest_SingleThreadedTestModuleWithImportedFunction
 impl StreamingCompilationTest_SingleThreadedTestModuleWithImportedFunction_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestModuleWithImportedFunction_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -11981,8 +12228,8 @@ impl StreamingCompilationTest_SingleThreadedTestModuleWithImportedFunction_Test 
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -12016,11 +12263,11 @@ pub static StreamingCompilationTest_SingleThreadedTestModuleWithImportedFunction
 
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestModuleWithImportedFunction_Test_test_info_() {
     *StreamingCompilationTest_SingleThreadedTestModuleWithImportedFunction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0176);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestModuleWithImportedFunction".as_ptr(),
@@ -12030,7 +12277,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestModuleWithImporte
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12042,11 +12289,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestModuleWithImporte
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1298,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1298,
             ),
@@ -12065,7 +12312,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestModuleWithImporte
 impl StreamingCompilationTest_SingleThreadedTestModuleWithImportedFunction_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -12085,7 +12334,7 @@ pub unsafe fn RunStream_TestIncrementalCaching(platform: *mut MockPlatform, isol
     let _tester = rt::guard(tester);
     let mut call_cache_counter: i32 = 0;
     {
-        rt::temp!(t_2, shared_ptr<StreamingDecoder, *mut StreamingDecoder>);
+        rt::temp!(t_2, shared_ptr<StreamingDecoder>);
         rt::temp!(t_1, __Cr_function_fn_7a52a);
         *t_2.p() = StreamTester::stream(tester);
         StreamingDecoder::SetMoreFunctionsCanBeSerializedCallback((*t_2.live()).op_arrow(), {
@@ -12341,7 +12590,7 @@ pub unsafe fn RunStream_TestIncrementalCaching(platform: *mut MockPlatform, isol
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestIncrementalCaching_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -12382,7 +12631,9 @@ pub static StreamingCompilationTest_AsyncTestIncrementalCaching_Test_VTABLE: rt:
 impl StreamingCompilationTest_AsyncTestIncrementalCaching_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestIncrementalCaching_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -12391,8 +12642,8 @@ impl StreamingCompilationTest_AsyncTestIncrementalCaching_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -12425,11 +12676,11 @@ pub static StreamingCompilationTest_AsyncTestIncrementalCaching_Test_test_info_:
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTestIncrementalCaching_Test_test_info_() {
     *StreamingCompilationTest_AsyncTestIncrementalCaching_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9432);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestIncrementalCaching".as_ptr(),
@@ -12439,7 +12690,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestIncrementalCaching_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12451,11 +12702,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestIncrementalCaching_Test_te
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1318,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1318,
             ),
@@ -12474,14 +12725,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestIncrementalCaching_Test_te
 impl StreamingCompilationTest_AsyncTestIncrementalCaching_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestIncrementalCaching_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -12522,7 +12775,9 @@ pub static StreamingCompilationTest_SingleThreadedTestIncrementalCaching_Test_VT
 impl StreamingCompilationTest_SingleThreadedTestIncrementalCaching_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestIncrementalCaching_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -12539,8 +12794,8 @@ impl StreamingCompilationTest_SingleThreadedTestIncrementalCaching_Test {
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -12573,11 +12828,11 @@ pub static StreamingCompilationTest_SingleThreadedTestIncrementalCaching_Test_te
 
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestIncrementalCaching_Test_test_info_() {
     *StreamingCompilationTest_SingleThreadedTestIncrementalCaching_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d87b);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestIncrementalCaching".as_ptr(),
@@ -12587,7 +12842,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestIncrementalCachin
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12599,11 +12854,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestIncrementalCachin
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1318,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1318,
             ),
@@ -12622,7 +12877,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestIncrementalCachin
 impl StreamingCompilationTest_SingleThreadedTestIncrementalCaching_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -12634,7 +12891,7 @@ pub struct RunStream_TestIncrementalCaching_Lambda {
 
 impl RunStream_TestIncrementalCaching_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, native_module: *const shared_ptr<NativeModule, *mut NativeModule>) {
+    pub unsafe fn call(this: *const Self, native_module: *const shared_ptr<NativeModule>) {
         *(*this).call_cache_counter = (*(*this).call_cache_counter).wrapping_add(1);
     }
 }
@@ -12663,7 +12920,7 @@ pub unsafe fn RunStream_TestModuleWithErrorAfterDataSection(platform: *mut MockP
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestModuleWithErrorAfterDataSection_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -12704,7 +12961,9 @@ pub static StreamingCompilationTest_AsyncTestModuleWithErrorAfterDataSection_Tes
 impl StreamingCompilationTest_AsyncTestModuleWithErrorAfterDataSection_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestModuleWithErrorAfterDataSection_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -12714,8 +12973,8 @@ impl StreamingCompilationTest_AsyncTestModuleWithErrorAfterDataSection_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -12748,11 +13007,11 @@ pub static StreamingCompilationTest_AsyncTestModuleWithErrorAfterDataSection_Tes
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTestModuleWithErrorAfterDataSection_Test_test_info_() {
     *StreamingCompilationTest_AsyncTestModuleWithErrorAfterDataSection_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a5a0);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestModuleWithErrorAfterDataSection".as_ptr(),
@@ -12762,7 +13021,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestModuleWithErrorAfterDataSe
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12774,11 +13033,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestModuleWithErrorAfterDataSe
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1420,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1420,
             ),
@@ -12797,14 +13056,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestModuleWithErrorAfterDataSe
 impl StreamingCompilationTest_AsyncTestModuleWithErrorAfterDataSection_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestModuleWithErrorAfterDataSection_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -12845,7 +13106,9 @@ pub static StreamingCompilationTest_SingleThreadedTestModuleWithErrorAfterDataSe
 impl StreamingCompilationTest_SingleThreadedTestModuleWithErrorAfterDataSection_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestModuleWithErrorAfterDataSection_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -12862,8 +13125,8 @@ impl StreamingCompilationTest_SingleThreadedTestModuleWithErrorAfterDataSection_
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -12897,11 +13160,11 @@ pub static StreamingCompilationTest_SingleThreadedTestModuleWithErrorAfterDataSe
 
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestModuleWithErrorAfterDataSection_Test_test_info_() {
     *StreamingCompilationTest_SingleThreadedTestModuleWithErrorAfterDataSection_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5ce4);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestModuleWithErrorAfterDataSection".as_ptr(),
@@ -12911,7 +13174,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestModuleWithErrorAf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12923,11 +13186,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestModuleWithErrorAf
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1420,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1420,
             ),
@@ -12946,7 +13209,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestModuleWithErrorAf
 impl StreamingCompilationTest_SingleThreadedTestModuleWithErrorAfterDataSection_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -13010,7 +13275,7 @@ pub unsafe fn RunStream_TestDeserializationBypassesCompilation(platform: *mut Mo
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestDeserializationBypassesCompilation_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -13051,7 +13316,9 @@ pub static StreamingCompilationTest_AsyncTestDeserializationBypassesCompilation_
 impl StreamingCompilationTest_AsyncTestDeserializationBypassesCompilation_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestDeserializationBypassesCompilation_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -13063,8 +13330,8 @@ impl StreamingCompilationTest_AsyncTestDeserializationBypassesCompilation_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -13098,11 +13365,11 @@ pub static StreamingCompilationTest_AsyncTestDeserializationBypassesCompilation_
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTestDeserializationBypassesCompilation_Test_test_info_() {
     *StreamingCompilationTest_AsyncTestDeserializationBypassesCompilation_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1a27);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestDeserializationBypassesCompilation".as_ptr(),
@@ -13112,7 +13379,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestDeserializationBypassesCom
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13124,11 +13391,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestDeserializationBypassesCom
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1455,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1455,
             ),
@@ -13147,14 +13414,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestDeserializationBypassesCom
 impl StreamingCompilationTest_AsyncTestDeserializationBypassesCompilation_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestDeserializationBypassesCompilation_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -13195,7 +13464,9 @@ pub static StreamingCompilationTest_SingleThreadedTestDeserializationBypassesCom
 impl StreamingCompilationTest_SingleThreadedTestDeserializationBypassesCompilation_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestDeserializationBypassesCompilation_Test_VTABLE
                 .0
@@ -13216,8 +13487,8 @@ impl StreamingCompilationTest_SingleThreadedTestDeserializationBypassesCompilati
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -13251,11 +13522,11 @@ pub static StreamingCompilationTest_SingleThreadedTestDeserializationBypassesCom
 
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestDeserializationBypassesCompilation_Test_test_info_() {
     *StreamingCompilationTest_SingleThreadedTestDeserializationBypassesCompilation_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_29fc);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestDeserializationBypassesCompilation".as_ptr(),
@@ -13265,7 +13536,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestDeserializationBy
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13277,11 +13548,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestDeserializationBy
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1455,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1455,
             ),
@@ -13300,7 +13571,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestDeserializationBy
 impl StreamingCompilationTest_SingleThreadedTestDeserializationBypassesCompilation_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -13331,7 +13604,7 @@ pub unsafe fn RunStream_TestDeserializationFails(platform: *mut MockPlatform, is
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestDeserializationFails_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -13372,7 +13645,9 @@ pub static StreamingCompilationTest_AsyncTestDeserializationFails_Test_VTABLE: r
 impl StreamingCompilationTest_AsyncTestDeserializationFails_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestDeserializationFails_Test_VTABLE.0.0.slots as *const rt::Table;
         // Test that bad cached bytes don't cause compilation of wire bytes to fail.
@@ -13383,8 +13658,8 @@ impl StreamingCompilationTest_AsyncTestDeserializationFails_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -13417,11 +13692,11 @@ pub static StreamingCompilationTest_AsyncTestDeserializationFails_Test_test_info
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTestDeserializationFails_Test_test_info_() {
     *StreamingCompilationTest_AsyncTestDeserializationFails_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9e7d);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestDeserializationFails".as_ptr(),
@@ -13431,7 +13706,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestDeserializationFails_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13443,11 +13718,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestDeserializationFails_Test_
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1470,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1470,
             ),
@@ -13466,14 +13741,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestDeserializationFails_Test_
 impl StreamingCompilationTest_AsyncTestDeserializationFails_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestDeserializationFails_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -13514,7 +13791,9 @@ pub static StreamingCompilationTest_SingleThreadedTestDeserializationFails_Test_
 impl StreamingCompilationTest_SingleThreadedTestDeserializationFails_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestDeserializationFails_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -13533,8 +13812,8 @@ impl StreamingCompilationTest_SingleThreadedTestDeserializationFails_Test {
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -13567,11 +13846,11 @@ pub static StreamingCompilationTest_SingleThreadedTestDeserializationFails_Test_
 
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestDeserializationFails_Test_test_info_() {
     *StreamingCompilationTest_SingleThreadedTestDeserializationFails_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0242);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestDeserializationFails".as_ptr(),
@@ -13581,7 +13860,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestDeserializationFa
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13593,11 +13872,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestDeserializationFa
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1470,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1470,
             ),
@@ -13616,7 +13895,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestDeserializationFa
 impl StreamingCompilationTest_SingleThreadedTestDeserializationFails_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -13638,7 +13919,7 @@ pub unsafe fn RunStream_TestFunctionSectionWithoutCodeSection(platform: *mut Moc
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestFunctionSectionWithoutCodeSection_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -13679,7 +13960,9 @@ pub static StreamingCompilationTest_AsyncTestFunctionSectionWithoutCodeSection_T
 impl StreamingCompilationTest_AsyncTestFunctionSectionWithoutCodeSection_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestFunctionSectionWithoutCodeSection_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -13691,8 +13974,8 @@ impl StreamingCompilationTest_AsyncTestFunctionSectionWithoutCodeSection_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -13726,11 +14009,11 @@ pub static StreamingCompilationTest_AsyncTestFunctionSectionWithoutCodeSection_T
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTestFunctionSectionWithoutCodeSection_Test_test_info_() {
     *StreamingCompilationTest_AsyncTestFunctionSectionWithoutCodeSection_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1dcc);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestFunctionSectionWithoutCodeSection".as_ptr(),
@@ -13740,7 +14023,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestFunctionSectionWithoutCode
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13752,11 +14035,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestFunctionSectionWithoutCode
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1488,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1488,
             ),
@@ -13775,14 +14058,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestFunctionSectionWithoutCode
 impl StreamingCompilationTest_AsyncTestFunctionSectionWithoutCodeSection_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestFunctionSectionWithoutCodeSection_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -13823,7 +14108,9 @@ pub static StreamingCompilationTest_SingleThreadedTestFunctionSectionWithoutCode
 impl StreamingCompilationTest_SingleThreadedTestFunctionSectionWithoutCodeSection_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestFunctionSectionWithoutCodeSection_Test_VTABLE
                 .0
@@ -13844,8 +14131,8 @@ impl StreamingCompilationTest_SingleThreadedTestFunctionSectionWithoutCodeSectio
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -13879,11 +14166,11 @@ pub static StreamingCompilationTest_SingleThreadedTestFunctionSectionWithoutCode
 
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestFunctionSectionWithoutCodeSection_Test_test_info_() {
     *StreamingCompilationTest_SingleThreadedTestFunctionSectionWithoutCodeSection_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1215);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestFunctionSectionWithoutCodeSection".as_ptr(),
@@ -13893,7 +14180,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestFunctionSectionWi
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13905,11 +14192,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestFunctionSectionWi
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1488,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1488,
             ),
@@ -13928,7 +14215,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestFunctionSectionWi
 impl StreamingCompilationTest_SingleThreadedTestFunctionSectionWithoutCodeSection_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -13976,7 +14265,7 @@ pub unsafe fn RunStream_TestMoreFunctionsCanBeSerializedCallback(platform: *mut 
     let _tester = rt::guard(tester);
     let mut callback_called = false;
     {
-        rt::temp!(t_2, shared_ptr<StreamingDecoder, *mut StreamingDecoder>);
+        rt::temp!(t_2, shared_ptr<StreamingDecoder>);
         rt::temp!(t_1, __Cr_function_fn_7a52a);
         *t_2.p() = StreamTester::stream(tester);
         StreamingDecoder::SetMoreFunctionsCanBeSerializedCallback((*t_2.live()).op_arrow(), {
@@ -14073,7 +14362,7 @@ pub unsafe fn RunStream_TestMoreFunctionsCanBeSerializedCallback(platform: *mut 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializedCallback_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -14114,7 +14403,9 @@ pub static StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializedCallbac
 impl StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializedCallback_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializedCallback_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -14124,8 +14415,8 @@ impl StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializedCallback_Test
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -14159,11 +14450,11 @@ pub static StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializedCallbac
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializedCallback_Test_test_info_() {
     *StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializedCallback_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7d23);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestMoreFunctionsCanBeSerializedCallback".as_ptr(),
@@ -14173,7 +14464,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializ
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14185,11 +14476,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializ
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1513,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1513,
             ),
@@ -14208,14 +14499,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializ
 impl StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializedCallback_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanBeSerializedCallback_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -14256,7 +14549,9 @@ pub static StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanBeSerializ
 impl StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanBeSerializedCallback_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanBeSerializedCallback_Test_VTABLE
                 .0
@@ -14275,8 +14570,8 @@ impl StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanBeSerializedCall
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -14310,11 +14605,11 @@ pub static StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanBeSerializ
 
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanBeSerializedCallback_Test_test_info_() {
     *StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanBeSerializedCallback_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4c9d);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestMoreFunctionsCanBeSerializedCallback".as_ptr(),
@@ -14324,7 +14619,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanB
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14336,11 +14631,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanB
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1513,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1513,
             ),
@@ -14361,7 +14656,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanB
 impl StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanBeSerializedCallback_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -14373,7 +14670,7 @@ pub struct RunStream_TestMoreFunctionsCanBeSerializedCallback_Lambda {
 
 impl RunStream_TestMoreFunctionsCanBeSerializedCallback_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, mut module: shared_ptr<NativeModule, *mut NativeModule>) {
+    pub unsafe fn call(this: *const Self, mut module: shared_ptr<NativeModule>) {
         let _module = rt::guard(&raw mut module);
         *(*this).callback_called = true;
     }
@@ -14464,7 +14761,7 @@ pub unsafe fn RunStream_TestMoreFunctionsCanBeSerializedCallbackWithTimeout(
     let _tester = rt::guard(tester);
     let mut last_time_callback_was_called = TimeTicks::new();
     {
-        rt::temp!(t_2, shared_ptr<StreamingDecoder, *mut StreamingDecoder>);
+        rt::temp!(t_2, shared_ptr<StreamingDecoder>);
         rt::temp!(t_1, __Cr_function_fn_7a52a);
         *t_2.p() = StreamTester::stream(tester);
         StreamingDecoder::SetMoreFunctionsCanBeSerializedCallback((*t_2.live()).op_arrow(), {
@@ -14622,7 +14919,7 @@ pub unsafe fn RunStream_TestMoreFunctionsCanBeSerializedCallbackWithTimeout(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializedCallbackWithTimeout_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -14665,7 +14962,9 @@ pub static StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializedCallbac
 impl StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializedCallbackWithTimeout_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializedCallbackWithTimeout_Test_VTABLE
                 .0
@@ -14677,8 +14976,8 @@ impl StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializedCallbackWithT
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -14713,11 +15012,11 @@ pub static StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializedCallbac
 pub unsafe fn start_StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializedCallbackWithTimeout_Test_test_info_()
 {
     *StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializedCallbackWithTimeout_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_38f8);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestMoreFunctionsCanBeSerializedCallbackWithTimeout".as_ptr(),
@@ -14727,7 +15026,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializ
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14739,11 +15038,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializ
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1594,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1594,
             ),
@@ -14764,14 +15063,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializ
 impl StreamingCompilationTest_AsyncTestMoreFunctionsCanBeSerializedCallbackWithTimeout_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanBeSerializedCallbackWithTimeout_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -14821,7 +15122,9 @@ pub static StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanBeSerializ
 impl StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanBeSerializedCallbackWithTimeout_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) = &raw const StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanBeSerializedCallbackWithTimeout_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
@@ -14836,8 +15139,8 @@ impl StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanBeSerializedCall
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -14871,11 +15174,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanB
  {
     *StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanBeSerializedCallbackWithTimeout_Test_test_info_
         .start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d44b);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestMoreFunctionsCanBeSerializedCallbackWithTimeout".as_ptr(),
@@ -14885,7 +15188,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanB
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14897,11 +15200,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanB
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1594,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1594,
             ),
@@ -14922,7 +15225,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanB
 impl StreamingCompilationTest_SingleThreadedTestMoreFunctionsCanBeSerializedCallbackWithTimeout_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -14935,7 +15240,7 @@ pub struct RunStream_TestMoreFunctionsCanBeSerializedCallbackWithTimeout_Lambda_
 
 impl RunStream_TestMoreFunctionsCanBeSerializedCallbackWithTimeout_Lambda_1625 {
     #[inline]
-    pub unsafe fn call(this: *const Self, mut module: shared_ptr<NativeModule, *mut NativeModule>) {
+    pub unsafe fn call(this: *const Self, mut module: shared_ptr<NativeModule>) {
         let _module = rt::guard(&raw mut module);
         let now = TimeTicks::Now();
         let ms_since_last_time =
@@ -15033,12 +15338,12 @@ pub unsafe fn RunStream_TestHardCachingThreshold(platform: *mut MockPlatform, is
     FlagScope::<i32>::ctor(caching_timeout, &raw mut (*v8_flags.p()).wasm_caching_timeout_ms, kCachingTimeoutMs);
     let _caching_timeout = rt::guard(caching_timeout);
     // Use a semaphore to wait for the caching event on the main thread.
-    let mut caching_was_triggered = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
+    let mut caching_was_triggered = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
     rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     {
-        rt::temp!(t_2, shared_ptr<StreamingDecoder, *mut StreamingDecoder>);
+        rt::temp!(t_2, shared_ptr<StreamingDecoder>);
         rt::temp!(t_1, __Cr_function_fn_7a52a);
         *t_2.p() = StreamTester::stream(tester);
         StreamingDecoder::SetMoreFunctionsCanBeSerializedCallback((*t_2.live()).op_arrow(), {
@@ -15058,7 +15363,7 @@ pub unsafe fn RunStream_TestHardCachingThreshold(platform: *mut MockPlatform, is
     StreamTester::RunCompilerTasks(tester);
     rt::check!(StreamTester::IsPromiseFulfilled(tester), V8_Fatal, c"tester.IsPromiseFulfilled()");
     rt::check!(
-        !__atomic_base_bool_0::to_bool(&raw const caching_was_triggered.base),
+        !<__Cr___atomic_base_65f19<bool>>::to_bool(&raw const caching_was_triggered.base),
         V8_Fatal,
         c"!caching_was_triggered"
     );
@@ -15079,7 +15384,7 @@ pub unsafe fn RunStream_TestHardCachingThreshold(platform: *mut MockPlatform, is
         .ToHandleChecked();
         rt::check!(!ErrorThrower::error(thrower), V8_Fatal, c"!thrower.error()");
         rt::check!(
-            !__atomic_base_bool_0::to_bool(&raw const caching_was_triggered.base),
+            !<__Cr___atomic_base_65f19<bool>>::to_bool(&raw const caching_was_triggered.base),
             V8_Fatal,
             c"!caching_was_triggered"
         );
@@ -15105,7 +15410,7 @@ pub unsafe fn RunStream_TestHardCachingThreshold(platform: *mut MockPlatform, is
     StreamTester::RunCompilerTasks(tester);
     // Caching should have been triggered now.
     rt::check!(
-        __atomic_base_bool_0::to_bool(&raw const caching_was_triggered.base),
+        <__Cr___atomic_base_65f19<bool>>::to_bool(&raw const caching_was_triggered.base),
         V8_Fatal,
         c"caching_was_triggered"
     );
@@ -15114,7 +15419,7 @@ pub unsafe fn RunStream_TestHardCachingThreshold(platform: *mut MockPlatform, is
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestHardCachingThreshold_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -15155,7 +15460,9 @@ pub static StreamingCompilationTest_AsyncTestHardCachingThreshold_Test_VTABLE: r
 impl StreamingCompilationTest_AsyncTestHardCachingThreshold_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestHardCachingThreshold_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -15164,8 +15471,8 @@ impl StreamingCompilationTest_AsyncTestHardCachingThreshold_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -15198,11 +15505,11 @@ pub static StreamingCompilationTest_AsyncTestHardCachingThreshold_Test_test_info
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTestHardCachingThreshold_Test_test_info_() {
     *StreamingCompilationTest_AsyncTestHardCachingThreshold_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_2dc0_22dc0);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestHardCachingThreshold".as_ptr(),
@@ -15212,7 +15519,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestHardCachingThreshold_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -15224,11 +15531,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestHardCachingThreshold_Test_
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1734,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1734,
             ),
@@ -15247,14 +15554,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestHardCachingThreshold_Test_
 impl StreamingCompilationTest_AsyncTestHardCachingThreshold_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestHardCachingThreshold_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -15295,7 +15604,9 @@ pub static StreamingCompilationTest_SingleThreadedTestHardCachingThreshold_Test_
 impl StreamingCompilationTest_SingleThreadedTestHardCachingThreshold_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestHardCachingThreshold_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -15312,8 +15623,8 @@ impl StreamingCompilationTest_SingleThreadedTestHardCachingThreshold_Test {
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -15346,11 +15657,11 @@ pub static StreamingCompilationTest_SingleThreadedTestHardCachingThreshold_Test_
 
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestHardCachingThreshold_Test_test_info_() {
     *StreamingCompilationTest_SingleThreadedTestHardCachingThreshold_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_369e);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestHardCachingThreshold".as_ptr(),
@@ -15360,7 +15671,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestHardCachingThresh
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -15372,11 +15683,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestHardCachingThresh
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1734,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1734,
             ),
@@ -15395,20 +15706,22 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestHardCachingThresh
 impl StreamingCompilationTest_SingleThreadedTestHardCachingThreshold_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunStream_TestHardCachingThreshold_Lambda {
-    pub caching_was_triggered: *mut __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+    pub caching_was_triggered: *mut __Cr_atomic_d82f7<bool>,
 }
 
 impl RunStream_TestHardCachingThreshold_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, module: *const shared_ptr<NativeModule, *mut NativeModule>) {
-        __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::op_assign((*this).caching_was_triggered, true);
+    pub unsafe fn call(this: *const Self, module: *const shared_ptr<NativeModule>) {
+        <__Cr_atomic_d82f7<bool>>::op_assign((*this).caching_was_triggered, true);
     }
 }
 
@@ -15489,7 +15802,7 @@ pub unsafe fn RunStream_RegressCachingTimeoutStuckAfterHardThreshold(
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     {
-        rt::temp!(t_2, shared_ptr<StreamingDecoder, *mut StreamingDecoder>);
+        rt::temp!(t_2, shared_ptr<StreamingDecoder>);
         rt::temp!(t_1, __Cr_function_fn_7a52a);
         *t_2.p() = StreamTester::stream(tester);
         StreamingDecoder::SetMoreFunctionsCanBeSerializedCallback((*t_2.live()).op_arrow(), {
@@ -15668,7 +15981,7 @@ pub unsafe fn RunStream_RegressCachingTimeoutStuckAfterHardThreshold(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncRegressCachingTimeoutStuckAfterHardThreshold_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -15709,7 +16022,9 @@ pub static StreamingCompilationTest_AsyncRegressCachingTimeoutStuckAfterHardThre
 impl StreamingCompilationTest_AsyncRegressCachingTimeoutStuckAfterHardThreshold_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncRegressCachingTimeoutStuckAfterHardThreshold_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -15729,8 +16044,8 @@ impl StreamingCompilationTest_AsyncRegressCachingTimeoutStuckAfterHardThreshold_
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -15764,11 +16079,11 @@ pub static StreamingCompilationTest_AsyncRegressCachingTimeoutStuckAfterHardThre
 
 pub unsafe fn start_StreamingCompilationTest_AsyncRegressCachingTimeoutStuckAfterHardThreshold_Test_test_info_() {
     *StreamingCompilationTest_AsyncRegressCachingTimeoutStuckAfterHardThreshold_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3f11);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncRegressCachingTimeoutStuckAfterHardThreshold".as_ptr(),
@@ -15778,7 +16093,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncRegressCachingTimeoutStuckAfte
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -15790,11 +16105,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncRegressCachingTimeoutStuckAfte
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1813,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1813,
             ),
@@ -15813,14 +16128,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncRegressCachingTimeoutStuckAfte
 impl StreamingCompilationTest_AsyncRegressCachingTimeoutStuckAfterHardThreshold_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedRegressCachingTimeoutStuckAfterHardThreshold_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -15865,7 +16182,9 @@ pub static StreamingCompilationTest_SingleThreadedRegressCachingTimeoutStuckAfte
 impl StreamingCompilationTest_SingleThreadedRegressCachingTimeoutStuckAfterHardThreshold_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedRegressCachingTimeoutStuckAfterHardThreshold_Test_VTABLE
                 .0
@@ -15894,8 +16213,8 @@ impl StreamingCompilationTest_SingleThreadedRegressCachingTimeoutStuckAfterHardT
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -15929,11 +16248,11 @@ pub static StreamingCompilationTest_SingleThreadedRegressCachingTimeoutStuckAfte
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedRegressCachingTimeoutStuckAfterHardThreshold_Test_test_info_()
  {
     *StreamingCompilationTest_SingleThreadedRegressCachingTimeoutStuckAfterHardThreshold_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_52c0);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedRegressCachingTimeoutStuckAfterHardThreshold".as_ptr(),
@@ -15943,7 +16262,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedRegressCachingTimeout
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -15955,11 +16274,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedRegressCachingTimeout
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1813,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1813,
             ),
@@ -15980,7 +16299,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedRegressCachingTimeout
 impl StreamingCompilationTest_SingleThreadedRegressCachingTimeoutStuckAfterHardThreshold_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -15992,7 +16313,7 @@ pub struct RunStream_RegressCachingTimeoutStuckAfterHardThreshold_Lambda_1834 {
 
 impl RunStream_RegressCachingTimeoutStuckAfterHardThreshold_Lambda_1834 {
     #[inline]
-    pub unsafe fn call(this: *const Self, module: *const shared_ptr<NativeModule, *mut NativeModule>) {
+    pub unsafe fn call(this: *const Self, module: *const shared_ptr<NativeModule>) {
         Semaphore::Signal((*this).caching_was_triggered);
     }
 }
@@ -16103,7 +16424,7 @@ pub unsafe fn RunStream_TestCompileErrorFunctionName(platform: *mut MockPlatform
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestCompileErrorFunctionName_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -16144,7 +16465,9 @@ pub static StreamingCompilationTest_AsyncTestCompileErrorFunctionName_Test_VTABL
 impl StreamingCompilationTest_AsyncTestCompileErrorFunctionName_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestCompileErrorFunctionName_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -16158,8 +16481,8 @@ impl StreamingCompilationTest_AsyncTestCompileErrorFunctionName_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -16192,11 +16515,11 @@ pub static StreamingCompilationTest_AsyncTestCompileErrorFunctionName_Test_test_
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTestCompileErrorFunctionName_Test_test_info_() {
     *StreamingCompilationTest_AsyncTestCompileErrorFunctionName_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1273);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestCompileErrorFunctionName".as_ptr(),
@@ -16206,7 +16529,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestCompileErrorFunctionName_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16218,11 +16541,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestCompileErrorFunctionName_T
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1953,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1953,
             ),
@@ -16241,14 +16564,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestCompileErrorFunctionName_T
 impl StreamingCompilationTest_AsyncTestCompileErrorFunctionName_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestCompileErrorFunctionName_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -16289,7 +16614,9 @@ pub static StreamingCompilationTest_SingleThreadedTestCompileErrorFunctionName_T
 impl StreamingCompilationTest_SingleThreadedTestCompileErrorFunctionName_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestCompileErrorFunctionName_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -16310,8 +16637,8 @@ impl StreamingCompilationTest_SingleThreadedTestCompileErrorFunctionName_Test {
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -16345,11 +16672,11 @@ pub static StreamingCompilationTest_SingleThreadedTestCompileErrorFunctionName_T
 
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestCompileErrorFunctionName_Test_test_info_() {
     *StreamingCompilationTest_SingleThreadedTestCompileErrorFunctionName_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fc5d);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestCompileErrorFunctionName".as_ptr(),
@@ -16359,7 +16686,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestCompileErrorFunct
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16371,11 +16698,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestCompileErrorFunct
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1953,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 1953,
             ),
@@ -16394,7 +16721,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestCompileErrorFunct
 impl StreamingCompilationTest_SingleThreadedTestCompileErrorFunctionName_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -16487,7 +16816,7 @@ pub unsafe fn RunStream_TestSetModuleCodeSection(platform: *mut MockPlatform, is
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestSetModuleCodeSection_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -16528,7 +16857,9 @@ pub static StreamingCompilationTest_AsyncTestSetModuleCodeSection_Test_VTABLE: r
 impl StreamingCompilationTest_AsyncTestSetModuleCodeSection_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestSetModuleCodeSection_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -16537,8 +16868,8 @@ impl StreamingCompilationTest_AsyncTestSetModuleCodeSection_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -16571,11 +16902,11 @@ pub static StreamingCompilationTest_AsyncTestSetModuleCodeSection_Test_test_info
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTestSetModuleCodeSection_Test_test_info_() {
     *StreamingCompilationTest_AsyncTestSetModuleCodeSection_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_420d);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestSetModuleCodeSection".as_ptr(),
@@ -16585,7 +16916,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestSetModuleCodeSection_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16597,11 +16928,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestSetModuleCodeSection_Test_
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2007,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2007,
             ),
@@ -16620,14 +16951,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestSetModuleCodeSection_Test_
 impl StreamingCompilationTest_AsyncTestSetModuleCodeSection_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestSetModuleCodeSection_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -16668,7 +17001,9 @@ pub static StreamingCompilationTest_SingleThreadedTestSetModuleCodeSection_Test_
 impl StreamingCompilationTest_SingleThreadedTestSetModuleCodeSection_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestSetModuleCodeSection_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -16685,8 +17020,8 @@ impl StreamingCompilationTest_SingleThreadedTestSetModuleCodeSection_Test {
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -16719,11 +17054,11 @@ pub static StreamingCompilationTest_SingleThreadedTestSetModuleCodeSection_Test_
 
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestSetModuleCodeSection_Test_test_info_() {
     *StreamingCompilationTest_SingleThreadedTestSetModuleCodeSection_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0d99);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestSetModuleCodeSection".as_ptr(),
@@ -16733,7 +17068,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestSetModuleCodeSect
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16745,11 +17080,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestSetModuleCodeSect
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2007,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2007,
             ),
@@ -16768,7 +17103,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestSetModuleCodeSect
 impl StreamingCompilationTest_SingleThreadedTestSetModuleCodeSection_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -16871,7 +17208,7 @@ pub unsafe fn RunStream_TestProfilingMidStreaming(platform: *mut MockPlatform, i
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestProfilingMidStreaming_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -16912,7 +17249,9 @@ pub static StreamingCompilationTest_AsyncTestProfilingMidStreaming_Test_VTABLE: 
 impl StreamingCompilationTest_AsyncTestProfilingMidStreaming_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestProfilingMidStreaming_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -16924,8 +17263,8 @@ impl StreamingCompilationTest_AsyncTestProfilingMidStreaming_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -16958,11 +17297,11 @@ pub static StreamingCompilationTest_AsyncTestProfilingMidStreaming_Test_test_inf
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTestProfilingMidStreaming_Test_test_info_() {
     *StreamingCompilationTest_AsyncTestProfilingMidStreaming_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_85ad);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestProfilingMidStreaming".as_ptr(),
@@ -16972,7 +17311,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestProfilingMidStreaming_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16984,11 +17323,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestProfilingMidStreaming_Test
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2041,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2041,
             ),
@@ -17007,14 +17346,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestProfilingMidStreaming_Test
 impl StreamingCompilationTest_AsyncTestProfilingMidStreaming_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestProfilingMidStreaming_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -17055,7 +17396,9 @@ pub static StreamingCompilationTest_SingleThreadedTestProfilingMidStreaming_Test
 impl StreamingCompilationTest_SingleThreadedTestProfilingMidStreaming_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestProfilingMidStreaming_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -17074,8 +17417,8 @@ impl StreamingCompilationTest_SingleThreadedTestProfilingMidStreaming_Test {
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -17108,11 +17451,11 @@ pub static StreamingCompilationTest_SingleThreadedTestProfilingMidStreaming_Test
 
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestProfilingMidStreaming_Test_test_info_() {
     *StreamingCompilationTest_SingleThreadedTestProfilingMidStreaming_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_53fa);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestProfilingMidStreaming".as_ptr(),
@@ -17122,7 +17465,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestProfilingMidStrea
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17134,11 +17477,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestProfilingMidStrea
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2041,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2041,
             ),
@@ -17157,7 +17500,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestProfilingMidStrea
 impl StreamingCompilationTest_SingleThreadedTestProfilingMidStreaming_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -17187,7 +17532,7 @@ pub unsafe fn RunStream_TierDownWithError(platform: *mut MockPlatform, isolate: 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTierDownWithError_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -17227,7 +17572,9 @@ pub static StreamingCompilationTest_AsyncTierDownWithError_Test_VTABLE: rt::Cons
 impl StreamingCompilationTest_AsyncTierDownWithError_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTierDownWithError_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -17236,8 +17583,8 @@ impl StreamingCompilationTest_AsyncTierDownWithError_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -17270,11 +17617,11 @@ pub static StreamingCompilationTest_AsyncTierDownWithError_Test_test_info_: rt::
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTierDownWithError_Test_test_info_() {
     *StreamingCompilationTest_AsyncTierDownWithError_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_33ec);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTierDownWithError".as_ptr(),
@@ -17284,7 +17631,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTierDownWithError_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17296,11 +17643,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTierDownWithError_Test_test_in
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2081,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2081,
             ),
@@ -17317,14 +17664,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTierDownWithError_Test_test_in
 impl StreamingCompilationTest_AsyncTierDownWithError_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTierDownWithError_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -17365,7 +17714,9 @@ pub static StreamingCompilationTest_SingleThreadedTierDownWithError_Test_VTABLE:
 impl StreamingCompilationTest_SingleThreadedTierDownWithError_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTierDownWithError_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -17382,8 +17733,8 @@ impl StreamingCompilationTest_SingleThreadedTierDownWithError_Test {
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -17416,11 +17767,11 @@ pub static StreamingCompilationTest_SingleThreadedTierDownWithError_Test_test_in
 
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTierDownWithError_Test_test_info_() {
     *StreamingCompilationTest_SingleThreadedTierDownWithError_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_2e0e_42e0e);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTierDownWithError".as_ptr(),
@@ -17430,7 +17781,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTierDownWithError_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17442,11 +17793,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTierDownWithError_Tes
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2081,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2081,
             ),
@@ -17465,7 +17816,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTierDownWithError_Tes
 impl StreamingCompilationTest_SingleThreadedTierDownWithError_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -17485,7 +17838,7 @@ pub unsafe fn RunStream_Regress1334651(platform: *mut MockPlatform, isolate: *mu
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncRegress1334651_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -17525,7 +17878,9 @@ pub static StreamingCompilationTest_AsyncRegress1334651_Test_VTABLE: rt::Const<(
 impl StreamingCompilationTest_AsyncRegress1334651_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncRegress1334651_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -17534,8 +17889,8 @@ impl StreamingCompilationTest_AsyncRegress1334651_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -17567,11 +17922,11 @@ pub static StreamingCompilationTest_AsyncRegress1334651_Test_test_info_: rt::Lat
 
 pub unsafe fn start_StreamingCompilationTest_AsyncRegress1334651_Test_test_info_() {
     *StreamingCompilationTest_AsyncRegress1334651_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1006_f1006);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncRegress1334651".as_ptr(),
@@ -17581,7 +17936,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncRegress1334651_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17593,11 +17948,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncRegress1334651_Test_test_info_
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2103,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2103,
             ),
@@ -17614,14 +17969,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncRegress1334651_Test_test_info_
 impl StreamingCompilationTest_AsyncRegress1334651_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedRegress1334651_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -17662,7 +18019,9 @@ pub static StreamingCompilationTest_SingleThreadedRegress1334651_Test_VTABLE: rt
 impl StreamingCompilationTest_SingleThreadedRegress1334651_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedRegress1334651_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -17678,8 +18037,8 @@ impl StreamingCompilationTest_SingleThreadedRegress1334651_Test {
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -17712,11 +18071,11 @@ pub static StreamingCompilationTest_SingleThreadedRegress1334651_Test_test_info_
 
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedRegress1334651_Test_test_info_() {
     *StreamingCompilationTest_SingleThreadedRegress1334651_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3c24);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedRegress1334651".as_ptr(),
@@ -17726,7 +18085,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedRegress1334651_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17738,11 +18097,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedRegress1334651_Test_t
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2103,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2103,
             ),
@@ -17761,7 +18120,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedRegress1334651_Test_t
 impl StreamingCompilationTest_SingleThreadedRegress1334651_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -17834,7 +18195,7 @@ pub unsafe fn RunStream_StreamingErrorCrashKeyReused(platform: *mut MockPlatform
         let _cmp = base_CmpEQImpl_T_T_424_52daf(2, (*local_state).set_count);
         rt::check!(_cmp, V8_Fatal, c"2 == local_state.set_count");
         rt::check!(
-            string::starts_with(&raw const (*local_state).last_value, c"ModuleDecoder: ".as_ptr()),
+            <basic_string<i8>>::starts_with(&raw const (*local_state).last_value, c"ModuleDecoder: ".as_ptr()),
             V8_Fatal,
             c"local_state.last_value.starts_with(\"ModuleDecoder: \")"
         );
@@ -17956,7 +18317,7 @@ pub unsafe fn RunStream_StreamingErrorCrashKeyReused(platform: *mut MockPlatform
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncStreamingErrorCrashKeyReused_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -17997,7 +18358,9 @@ pub static StreamingCompilationTest_AsyncStreamingErrorCrashKeyReused_Test_VTABL
 impl StreamingCompilationTest_AsyncStreamingErrorCrashKeyReused_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncStreamingErrorCrashKeyReused_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -18007,8 +18370,8 @@ impl StreamingCompilationTest_AsyncStreamingErrorCrashKeyReused_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -18041,11 +18404,11 @@ pub static StreamingCompilationTest_AsyncStreamingErrorCrashKeyReused_Test_test_
 
 pub unsafe fn start_StreamingCompilationTest_AsyncStreamingErrorCrashKeyReused_Test_test_info_() {
     *StreamingCompilationTest_AsyncStreamingErrorCrashKeyReused_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_f183_c6f87adb7d41f183);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncStreamingErrorCrashKeyReused".as_ptr(),
@@ -18055,7 +18418,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncStreamingErrorCrashKeyReused_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -18067,11 +18430,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncStreamingErrorCrashKeyReused_T
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2114,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2114,
             ),
@@ -18090,14 +18453,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncStreamingErrorCrashKeyReused_T
 impl StreamingCompilationTest_AsyncStreamingErrorCrashKeyReused_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedStreamingErrorCrashKeyReused_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -18138,7 +18503,9 @@ pub static StreamingCompilationTest_SingleThreadedStreamingErrorCrashKeyReused_T
 impl StreamingCompilationTest_SingleThreadedStreamingErrorCrashKeyReused_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedStreamingErrorCrashKeyReused_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -18155,8 +18522,8 @@ impl StreamingCompilationTest_SingleThreadedStreamingErrorCrashKeyReused_Test {
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -18190,11 +18557,11 @@ pub static StreamingCompilationTest_SingleThreadedStreamingErrorCrashKeyReused_T
 
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedStreamingErrorCrashKeyReused_Test_test_info_() {
     *StreamingCompilationTest_SingleThreadedStreamingErrorCrashKeyReused_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fc74);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedStreamingErrorCrashKeyReused".as_ptr(),
@@ -18204,7 +18571,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedStreamingErrorCrashKe
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -18216,11 +18583,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedStreamingErrorCrashKe
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2114,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2114,
             ),
@@ -18239,7 +18606,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedStreamingErrorCrashKe
 impl StreamingCompilationTest_SingleThreadedStreamingErrorCrashKeyReused_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -18248,7 +18617,7 @@ impl StreamingCompilationTest_SingleThreadedStreamingErrorCrashKeyReused_Test {
 pub struct RunStream_StreamingErrorCrashKeyReused_State {
     pub alloc_count: i32,
     pub set_count: i32,
-    pub last_value: string,
+    pub last_value: basic_string<i8>,
 }
 
 impl rt::Destroy for RunStream_StreamingErrorCrashKeyReused_State {
@@ -18263,11 +18632,11 @@ impl RunStream_StreamingErrorCrashKeyReused_State {
     pub unsafe fn ctor(this: *mut Self) {
         (*this).alloc_count = 0;
         (*this).set_count = 0;
-        string::ctor(&raw mut (*this).last_value);
+        <basic_string<i8>>::ctor(&raw mut (*this).last_value);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).last_value); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).last_value); }
 }
 
 pub static RunStream_StreamingErrorCrashKeyReused_dummy_key: rt::Global<i32> = rt::Global::new(0);
@@ -18331,10 +18700,10 @@ impl RunStream_StreamingErrorCrashKeyReused_Lambda_2132 {
         let p_1 = &raw mut (**RunStream_StreamingErrorCrashKeyReused_state.p()).set_count;
         *p_1 = (*p_1).wrapping_add(1);
         {
-            rt::temp!(t_2, string);
-            string::ctor_string_view_0(t_2.p(), value, rt::zeroed!(allocator<i8>));
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::ctor_string_view_0(t_2.p(), value, rt::zeroed!(allocator<i8>));
             let a_3 = t_2.live();
-            string::__Cr_op_assign_string_ref_7549b(
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
                 &raw mut (**RunStream_StreamingErrorCrashKeyReused_state.p()).last_value,
                 a_3,
             );
@@ -18635,7 +19004,7 @@ pub unsafe fn RunStream_FinishStreamInApiInterruptIsDeferred(platform: *mut Mock
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncFinishStreamInApiInterruptIsDeferred_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -18676,7 +19045,9 @@ pub static StreamingCompilationTest_AsyncFinishStreamInApiInterruptIsDeferred_Te
 impl StreamingCompilationTest_AsyncFinishStreamInApiInterruptIsDeferred_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncFinishStreamInApiInterruptIsDeferred_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -18694,8 +19065,8 @@ impl StreamingCompilationTest_AsyncFinishStreamInApiInterruptIsDeferred_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -18728,11 +19099,11 @@ pub static StreamingCompilationTest_AsyncFinishStreamInApiInterruptIsDeferred_Te
 
 pub unsafe fn start_StreamingCompilationTest_AsyncFinishStreamInApiInterruptIsDeferred_Test_test_info_() {
     *StreamingCompilationTest_AsyncFinishStreamInApiInterruptIsDeferred_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5479);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncFinishStreamInApiInterruptIsDeferred".as_ptr(),
@@ -18742,7 +19113,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncFinishStreamInApiInterruptIsDe
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -18754,11 +19125,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncFinishStreamInApiInterruptIsDe
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2227,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2227,
             ),
@@ -18777,14 +19148,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncFinishStreamInApiInterruptIsDe
 impl StreamingCompilationTest_AsyncFinishStreamInApiInterruptIsDeferred_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedFinishStreamInApiInterruptIsDeferred_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -18825,7 +19198,9 @@ pub static StreamingCompilationTest_SingleThreadedFinishStreamInApiInterruptIsDe
 impl StreamingCompilationTest_SingleThreadedFinishStreamInApiInterruptIsDeferred_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedFinishStreamInApiInterruptIsDeferred_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -18850,8 +19225,8 @@ impl StreamingCompilationTest_SingleThreadedFinishStreamInApiInterruptIsDeferred
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -18885,11 +19260,11 @@ pub static StreamingCompilationTest_SingleThreadedFinishStreamInApiInterruptIsDe
 
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedFinishStreamInApiInterruptIsDeferred_Test_test_info_() {
     *StreamingCompilationTest_SingleThreadedFinishStreamInApiInterruptIsDeferred_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7572);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedFinishStreamInApiInterruptIsDeferred".as_ptr(),
@@ -18899,7 +19274,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedFinishStreamInApiInte
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -18911,11 +19286,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedFinishStreamInApiInte
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2227,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2227,
             ),
@@ -18934,7 +19309,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedFinishStreamInApiInte
 impl StreamingCompilationTest_SingleThreadedFinishStreamInApiInterruptIsDeferred_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
@@ -19190,7 +19567,7 @@ pub unsafe fn RunStream_TestDestroyDuringDeserializationFinish(platform: *mut Mo
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_AsyncTestDestroyDuringDeserializationFinish_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -19231,7 +19608,9 @@ pub static StreamingCompilationTest_AsyncTestDestroyDuringDeserializationFinish_
 impl StreamingCompilationTest_AsyncTestDestroyDuringDeserializationFinish_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestDestroyDuringDeserializationFinish_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -19241,8 +19620,8 @@ impl StreamingCompilationTest_AsyncTestDestroyDuringDeserializationFinish_Test {
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -19276,11 +19655,11 @@ pub static StreamingCompilationTest_AsyncTestDestroyDuringDeserializationFinish_
 
 pub unsafe fn start_StreamingCompilationTest_AsyncTestDestroyDuringDeserializationFinish_Test_test_info_() {
     *StreamingCompilationTest_AsyncTestDestroyDuringDeserializationFinish_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b50a);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncTestDestroyDuringDeserializationFinish".as_ptr(),
@@ -19290,7 +19669,7 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestDestroyDuringDeserializati
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -19302,11 +19681,11 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestDestroyDuringDeserializati
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2426,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2426,
             ),
@@ -19325,14 +19704,16 @@ pub unsafe fn start_StreamingCompilationTest_AsyncTestDestroyDuringDeserializati
 impl StreamingCompilationTest_AsyncTestDestroyDuringDeserializationFinish_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingCompilationTest_SingleThreadedTestDestroyDuringDeserializationFinish_Test {
-    pub base: WithIsolateScopeMixin_2776,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 }
 
 #[repr(C)]
@@ -19373,7 +19754,9 @@ pub static StreamingCompilationTest_SingleThreadedTestDestroyDuringDeserializati
 impl StreamingCompilationTest_SingleThreadedTestDestroyDuringDeserializationFinish_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_b4956(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestDestroyDuringDeserializationFinish_Test_VTABLE
                 .0
@@ -19392,8 +19775,8 @@ impl StreamingCompilationTest_SingleThreadedTestDestroyDuringDeserializationFini
             true,
         );
         let _single_threaded_scope = rt::guard(single_threaded_scope);
-        let isolate = WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        let isolate = <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
@@ -19427,11 +19810,11 @@ pub static StreamingCompilationTest_SingleThreadedTestDestroyDuringDeserializati
 
 pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestDestroyDuringDeserializationFinish_Test_test_info_() {
     *StreamingCompilationTest_SingleThreadedTestDestroyDuringDeserializationFinish_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1c8c);
-        string::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StreamingCompilationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedTestDestroyDuringDeserializationFinish".as_ptr(),
@@ -19441,7 +19824,7 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestDestroyDuringDese
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -19453,11 +19836,11 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestDestroyDuringDese
                 t_2.live()
             },
             GetTypeId_7d32(),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_79f0::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2426,
             ),
-            SuiteApiResolver::<WithIsolateScopeMixin_2776>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_79f0::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/streaming-compilation-unittest.cc".as_ptr(),
                 2426,
             ),
@@ -19476,7 +19859,9 @@ pub unsafe fn start_StreamingCompilationTest_SingleThreadedTestDestroyDuringDese
 impl StreamingCompilationTest_SingleThreadedTestDestroyDuringDeserializationFinish_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_2776::v8_dtor_1079a(this as *mut WithIsolateScopeMixin_2776);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>,
+        );
     }
 }
 

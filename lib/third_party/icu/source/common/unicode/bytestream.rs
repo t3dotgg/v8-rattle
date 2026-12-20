@@ -19,7 +19,7 @@
 // From third_party/icu/source/common/unicode/bytestream.h
 
 use crate::imports::{ByteSink_VTABLE, GetAppendBuffer, icu_78_Flush, icu_78_dtor_0db2e, op_delete};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 
 /// *
 /// A ByteSink can be filled with bytes.
@@ -50,7 +50,7 @@ impl ByteSink {
 #[derive(Clone, Copy)]
 pub struct StringByteSink_string {
     pub base: ByteSink,
-    pub dest_: *mut string,
+    pub dest_: *mut basic_string<i8>,
 }
 
 #[repr(C)]
@@ -111,7 +111,7 @@ impl StringByteSink_string {
     /// @param dest pointer to string object to append to
     /// @stable ICU 4.2
     #[inline]
-    pub unsafe fn new(dest: *mut string) -> Self {
+    pub unsafe fn new(dest: *mut basic_string<i8>) -> Self {
         let mut this = Self { base: ByteSink::new(), dest_: dest };
         this.base.vptr = &raw const StringByteSink_string_VTABLE.0.0.slots as *const rt::Table;
         this
@@ -124,16 +124,17 @@ impl StringByteSink_string {
     /// @param initialAppendCapacity capacity beyond dest->length() to be reserve()d
     /// @stable ICU 60
     #[inline]
-    pub unsafe fn new_i32(dest: *mut string, initialAppendCapacity: i32) -> Self {
+    pub unsafe fn new_i32(dest: *mut basic_string<i8>, initialAppendCapacity: i32) -> Self {
         let mut this = Self { base: ByteSink::new(), dest_: dest };
         this.base.vptr = &raw const StringByteSink_string_VTABLE.0.0.slots as *const rt::Table;
         if initialAppendCapacity > 0
             && initialAppendCapacity as u32 as usize
-                > string::__Cr_capacity_const_ace72(dest).wrapping_sub(string::__Cr_length_const_f9999(dest))
+                > <basic_string<i8>>::__Cr_capacity_const_ace72(dest)
+                    .wrapping_sub(<basic_string<i8>>::__Cr_length_const_f9999(dest))
         {
-            string::__Cr_reserve_usize_7eeac(
+            <basic_string<i8>>::__Cr_reserve_usize_7eeac(
                 dest,
-                string::__Cr_length_const_f9999(dest).wrapping_add(initialAppendCapacity as usize),
+                <basic_string<i8>>::__Cr_length_const_f9999(dest).wrapping_add(initialAppendCapacity as usize),
             );
         }
         this
@@ -146,6 +147,6 @@ impl StringByteSink_string {
     /// @stable ICU 4.2
     #[inline]
     pub unsafe fn Append(this: *mut Self, data: *const i8, n: i32) {
-        string::append_i8_ptr_usize((*this).dest_, data, n as usize);
+        <basic_string<i8>>::append_i8_ptr_usize((*this).dest_, data, n as usize);
     }
 }

@@ -5,8 +5,6 @@
 // From include/v8-weak-callback-info.h
 
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_object::Object;
-use crate::include::v8_persistent_handle::Persistent;
 
 pub const kInternalFieldsInWeakCallback: i32 = 2;
 
@@ -14,15 +12,13 @@ pub const kEmbedderFieldsInWeakCallback: i32 = 2;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WeakCallbackInfo<T, U> {
+pub struct WeakCallbackInfo<T, U = T> {
     pub isolate_: *mut Isolate,
     pub parameter_: *mut U,
     pub callback_: *mut Option<unsafe fn(*const WeakCallbackInfo<T, U>)>,
     pub embedder_fields_: [*mut rt::c_void; kEmbedderFieldsInWeakCallback as usize],
     pub _of: std::marker::PhantomData<T>,
 }
-
-pub type WeakCallbackInfo_Persistent_Object = WeakCallbackInfo<Persistent<Object>, Persistent<Object>>;
 
 impl WeakCallbackInfo<(), rt::c_void> {
     #[inline]
@@ -83,7 +79,7 @@ pub mod weak_callback_type {
     pub const kInternalFields: i32 = 1;
 }
 
-impl<T: Copy> WeakCallbackInfo<T, T> {
+impl<T: Copy> WeakCallbackInfo<T> {
     #[inline(always)]
     pub unsafe fn GetInternalField(this: *const Self, index: i32) -> *mut rt::c_void {
         *(&raw const (*this).embedder_fields_ as *const *mut rt::c_void).offset(index as isize)

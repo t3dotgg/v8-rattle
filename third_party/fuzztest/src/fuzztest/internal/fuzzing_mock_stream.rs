@@ -51,12 +51,12 @@ impl FuzzingMockStream {
     }
 
     #[inline]
-    pub unsafe fn GetNextInstruction(control_stream: *mut Span<u8, *const u8>) -> FuzzingMockStream_Instruction {
+    pub unsafe fn GetNextInstruction(control_stream: *mut Span<u8>) -> FuzzingMockStream_Instruction {
         if (*control_stream).empty() {
             return fuzzing_mock_stream_instruction::kDataStreamVariate;
         }
         let v = *(*control_stream).absl_op_index_usize_const_f35fb(0);
-        Span::<u8, *const u8>::remove_prefix(control_stream, 1);
+        <Span<u8>>::remove_prefix(control_stream, 1);
         (v as i32 % 6) as FuzzingMockStream_Instruction
     }
 

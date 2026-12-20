@@ -55,7 +55,7 @@ impl<CacheKey: Copy, T: Copy> WasmWrapperCache_ModificationScope<CacheKey, T> {
         result: *mut WasmCompilationResult,
         kind: WasmCode_Kind,
         signature_hash: usize,
-        mut wrapper_handle: shared_ptr<WasmWrapperHandle, *mut WasmWrapperHandle>,
+        mut wrapper_handle: shared_ptr<WasmWrapperHandle>,
     ) -> *mut WasmCode {
         let _wrapper_handle = rt::guard(&raw mut wrapper_handle);
         // Equivalent of NativeModule::AddCode().
@@ -140,17 +140,17 @@ impl<CacheKey: Copy, T: Copy> WasmWrapperCache_ModificationScope<CacheKey, T> {
             code_comments_offset,
             jump_table_info_offset,
             instr_size,
-            base_Vector_d161b::<u8>::base_new_T_59_166bb(UniqueArray::<u8, *mut u8>::base_as_span_const_05b4d(
+            base_Vector_d161b::<u8>::base_new_T_59_166bb(<UniqueArray<u8>>::base_as_span_const_05b4d(
                 &raw const (*result).trapping_instructions_data,
             )),
             reloc_info.to_Vector_const_u8_u8(),
-            base_Vector_d161b::<u8>::base_new_T_59_166bb(UniqueArray::<u8, *mut u8>::base_as_span_const_05b4d(
+            base_Vector_d161b::<u8>::base_new_T_59_166bb(<UniqueArray<u8>>::base_as_span_const_05b4d(
                 &raw const (*result).source_positions,
             )),
-            base_Vector_d161b::<u8>::base_new_T_59_166bb(UniqueArray::<u8, *mut u8>::base_as_span_const_05b4d(
+            base_Vector_d161b::<u8>::base_new_T_59_166bb(<UniqueArray<u8>>::base_as_span_const_05b4d(
                 &raw const (*result).inlining_positions,
             )),
-            base_Vector_d161b::<u8>::base_new_T_59_166bb(UniqueArray::<u8, *mut u8>::base_as_span_const_05b4d(
+            base_Vector_d161b::<u8>::base_new_T_59_166bb(<UniqueArray<u8>>::base_as_span_const_05b4d(
                 &raw const (*result).deopt_data,
             )),
             kind,
@@ -213,10 +213,6 @@ impl<CacheKey: Copy, T: Copy> WasmWrapperCache<CacheKey, T> {
                         pair<CacheKey, weak_ptr<WasmWrapperHandle>>,
                     >,
                 >,
-            >,
-            __hash_node<
-                __hash_value_type<CacheKey, weak_ptr<WasmWrapperHandle>>,
-                pair<CacheKey, weak_ptr<WasmWrapperHandle>>,
             >,
         >: rt::Destroy,
     {
@@ -331,15 +327,15 @@ impl<CacheKey: Copy> WasmWrapperCache_Free_Lambda<CacheKey> {
     }
 }
 
-impl WasmWrapperCache<ImportWrapperCacheKey, ImportWrapperCacheKey_Hash> {
+impl WasmWrapperCache<ImportWrapperCacheKey> {
     pub unsafe fn GetCompiled(
         this: *mut Self,
         isolate: *mut Isolate,
         cache_key: ImportWrapperCacheKey,
-    ) -> shared_ptr<WasmWrapperHandle, *mut WasmWrapperHandle> {
+    ) -> shared_ptr<WasmWrapperHandle> {
         let _cmp = base_CmpNEImpl_T_T_425_e82cf(cache_key.kind, import_call_kind::kWasmToJSFastApi);
         rt::check!(_cmp, V8_Fatal, c"cache_key.kind != ImportCallKind::kWasmToJSFastApi");
-        let mut wrapper_handle = shared_ptr::<WasmWrapperHandle, *mut WasmWrapperHandle>::__Cr_new_2f63b();
+        let mut wrapper_handle = <shared_ptr<WasmWrapperHandle>>::__Cr_new_2f63b();
         let _wrapper_handle = rt::guard(&raw mut wrapper_handle);
         {
             let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
@@ -349,14 +345,12 @@ impl WasmWrapperCache<ImportWrapperCacheKey, ImportWrapperCacheKey_Hash> {
                 it,
                 unordered_map_a457::end(&raw mut (*this).entry_map_),
             ) {
-                shared_ptr::<WasmWrapperHandle, *mut WasmWrapperHandle>::__Cr_op_assign_T_9eac1(
+                <shared_ptr<WasmWrapperHandle>>::__Cr_op_assign_T_9eac1(
                     &raw mut wrapper_handle,
                     &mut rt::scoped(weak_ptr::<WasmWrapperHandle>::lock(&raw const (*it.op_arrow()).second)).0,
                 );
                 if wrapper_handle.__Cr_to_bool_const_8afed() && WasmWrapperHandle::has_code(wrapper_handle.op_arrow()) {
-                    return shared_ptr::<WasmWrapperHandle, *mut WasmWrapperHandle>::__Cr_new_T_8c1f9(
-                        &raw mut wrapper_handle,
-                    );
+                    return <shared_ptr<WasmWrapperHandle>>::__Cr_new_T_8c1f9(&raw mut wrapper_handle);
                 }
             }
         }
@@ -379,7 +373,7 @@ impl WasmWrapperCache<ImportWrapperCacheKey, ImportWrapperCacheKey_Hash> {
                 t_1.live(),
                 *code_kind,
                 cache_key,
-                shared_ptr::<WasmWrapperHandle, *mut WasmWrapperHandle>::__Cr_new_T_d58d3(wrapper_handle),
+                <shared_ptr<WasmWrapperHandle>>::__Cr_new_T_d58d3(wrapper_handle),
             )
         }
     }
@@ -390,12 +384,11 @@ impl WasmWrapperCache<ImportWrapperCacheKey, ImportWrapperCacheKey_Hash> {
         result: *mut WasmCompilationResult,
         code_kind: WasmCode_Kind,
         cache_key: ImportWrapperCacheKey,
-        mut wrapper_handle: shared_ptr<WasmWrapperHandle, *mut WasmWrapperHandle>,
-    ) -> shared_ptr<WasmWrapperHandle, *mut WasmWrapperHandle> {
+        mut wrapper_handle: shared_ptr<WasmWrapperHandle>,
+    ) -> shared_ptr<WasmWrapperHandle> {
         let _wrapper_handle = rt::guard(&raw mut wrapper_handle);
         let wasm_code: *mut WasmCode = {
-            let mut cache_scope =
-                WasmWrapperCache_ModificationScope::<ImportWrapperCacheKey, ImportWrapperCacheKey_Hash>::new(this);
+            let mut cache_scope = <WasmWrapperCache_ModificationScope<ImportWrapperCacheKey>>::new(this);
             let _cache_scope = rt::guard(&raw mut cache_scope);
             if !wrapper_handle.__Cr_to_bool_const_8afed() {
                 let it = unordered_map_a457::find_ImportWrapperCacheKey_ref(
@@ -406,7 +399,7 @@ impl WasmWrapperCache<ImportWrapperCacheKey, ImportWrapperCacheKey_Hash> {
                     it,
                     unordered_map_a457::end(&raw mut (*this).entry_map_),
                 ) {
-                    shared_ptr::<WasmWrapperHandle, *mut WasmWrapperHandle>::__Cr_op_assign_T_9eac1(
+                    <shared_ptr<WasmWrapperHandle>>::__Cr_op_assign_T_9eac1(
                         &raw mut wrapper_handle,
                         &mut rt::scoped(weak_ptr::<WasmWrapperHandle>::lock(&raw const (*it.op_arrow()).second)).0,
                     );
@@ -414,12 +407,10 @@ impl WasmWrapperCache<ImportWrapperCacheKey, ImportWrapperCacheKey_Hash> {
             }
             if wrapper_handle.__Cr_to_bool_const_8afed() && WasmWrapperHandle::has_code(wrapper_handle.op_arrow()) {
                 // There was a race and we have code now.
-                return shared_ptr::<WasmWrapperHandle, *mut WasmWrapperHandle>::__Cr_new_T_8c1f9(
-                    &raw mut wrapper_handle,
-                );
+                return <shared_ptr<WasmWrapperHandle>>::__Cr_new_T_8c1f9(&raw mut wrapper_handle);
             }
             if !wrapper_handle.__Cr_to_bool_const_8afed() {
-                shared_ptr::<WasmWrapperHandle, *mut WasmWrapperHandle>::__Cr_op_assign_T_9eac1(
+                <shared_ptr<WasmWrapperHandle>>::__Cr_op_assign_T_9eac1(
                     &raw mut wrapper_handle,
                     &mut rt::scoped(make_shared_usize_ref(kNullAddress, CanonicalSig::signature_hash(cache_key.sig))).0,
                 );
@@ -434,12 +425,12 @@ impl WasmWrapperCache<ImportWrapperCacheKey, ImportWrapperCacheKey_Hash> {
             {
                 rt::temp!(t_1, WasmCompilationResult);
                 WasmCompilationResult::ctor_WasmCompilationResult_ref(t_1.p(), result);
-                WasmWrapperCache_ModificationScope::<ImportWrapperCacheKey, ImportWrapperCacheKey_Hash>::AddWrapper(
+                <WasmWrapperCache_ModificationScope<ImportWrapperCacheKey>>::AddWrapper(
                     &raw mut cache_scope,
                     t_1.live(),
                     code_kind,
                     CanonicalSig::signature_hash(cache_key.sig),
-                    shared_ptr::<WasmWrapperHandle, *mut WasmWrapperHandle>::__Cr_new_T_d58d3(wrapper_handle),
+                    <shared_ptr<WasmWrapperHandle>>::__Cr_new_T_d58d3(wrapper_handle),
                 )
             }
         };
@@ -460,7 +451,7 @@ impl WasmWrapperCache<ImportWrapperCacheKey, ImportWrapperCacheKey_Hash> {
             // Log the code immediately in the current isolate.
             WasmEngine::LogOutstandingCodesForIsolate(GetWasmEngine(), isolate);
         }
-        shared_ptr::<WasmWrapperHandle, *mut WasmWrapperHandle>::__Cr_new_T_8c1f9(&raw mut wrapper_handle)
+        <shared_ptr<WasmWrapperHandle>>::__Cr_new_T_8c1f9(&raw mut wrapper_handle)
     }
 
     #[inline]
@@ -489,8 +480,8 @@ impl WasmWrapperCache<StackEntryWrapperCacheKey, StackEntryWrapperCacheKey_Hash>
         this: *mut Self,
         isolate: *mut Isolate,
         cache_key: StackEntryWrapperCacheKey,
-    ) -> shared_ptr<WasmWrapperHandle, *mut WasmWrapperHandle> {
-        let mut wrapper_handle = shared_ptr::<WasmWrapperHandle, *mut WasmWrapperHandle>::__Cr_new_2f63b();
+    ) -> shared_ptr<WasmWrapperHandle> {
+        let mut wrapper_handle = <shared_ptr<WasmWrapperHandle>>::__Cr_new_2f63b();
         let _wrapper_handle = rt::guard(&raw mut wrapper_handle);
         {
             let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
@@ -502,14 +493,12 @@ impl WasmWrapperCache<StackEntryWrapperCacheKey, StackEntryWrapperCacheKey_Hash>
                 it,
                 unordered_map_8abc::end(&raw mut (*this).entry_map_),
             ) {
-                shared_ptr::<WasmWrapperHandle, *mut WasmWrapperHandle>::__Cr_op_assign_T_9eac1(
+                <shared_ptr<WasmWrapperHandle>>::__Cr_op_assign_T_9eac1(
                     &raw mut wrapper_handle,
                     &mut rt::scoped(weak_ptr::<WasmWrapperHandle>::lock(&raw const (*it.op_arrow()).second)).0,
                 );
                 if wrapper_handle.__Cr_to_bool_const_8afed() && WasmWrapperHandle::has_code(wrapper_handle.op_arrow()) {
-                    return shared_ptr::<WasmWrapperHandle, *mut WasmWrapperHandle>::__Cr_new_T_8c1f9(
-                        &raw mut wrapper_handle,
-                    );
+                    return <shared_ptr<WasmWrapperHandle>>::__Cr_new_T_8c1f9(&raw mut wrapper_handle);
                 }
             }
         }
@@ -532,7 +521,7 @@ impl WasmWrapperCache<StackEntryWrapperCacheKey, StackEntryWrapperCacheKey_Hash>
                 t_1.live(),
                 *code_kind,
                 cache_key,
-                shared_ptr::<WasmWrapperHandle, *mut WasmWrapperHandle>::__Cr_new_T_d58d3(wrapper_handle),
+                <shared_ptr<WasmWrapperHandle>>::__Cr_new_T_d58d3(wrapper_handle),
             )
         }
     }
@@ -543,8 +532,8 @@ impl WasmWrapperCache<StackEntryWrapperCacheKey, StackEntryWrapperCacheKey_Hash>
         result: *mut WasmCompilationResult,
         code_kind: WasmCode_Kind,
         cache_key: StackEntryWrapperCacheKey,
-        mut wrapper_handle: shared_ptr<WasmWrapperHandle, *mut WasmWrapperHandle>,
-    ) -> shared_ptr<WasmWrapperHandle, *mut WasmWrapperHandle> {
+        mut wrapper_handle: shared_ptr<WasmWrapperHandle>,
+    ) -> shared_ptr<WasmWrapperHandle> {
         let _wrapper_handle = rt::guard(&raw mut wrapper_handle);
         let wasm_code: *mut WasmCode = {
             let mut cache_scope = WasmWrapperCache_ModificationScope::<
@@ -561,7 +550,7 @@ impl WasmWrapperCache<StackEntryWrapperCacheKey, StackEntryWrapperCacheKey_Hash>
                     it,
                     unordered_map_8abc::end(&raw mut (*this).entry_map_),
                 ) {
-                    shared_ptr::<WasmWrapperHandle, *mut WasmWrapperHandle>::__Cr_op_assign_T_9eac1(
+                    <shared_ptr<WasmWrapperHandle>>::__Cr_op_assign_T_9eac1(
                         &raw mut wrapper_handle,
                         &mut rt::scoped(weak_ptr::<WasmWrapperHandle>::lock(&raw const (*it.op_arrow()).second)).0,
                     );
@@ -569,12 +558,10 @@ impl WasmWrapperCache<StackEntryWrapperCacheKey, StackEntryWrapperCacheKey_Hash>
             }
             if wrapper_handle.__Cr_to_bool_const_8afed() && WasmWrapperHandle::has_code(wrapper_handle.op_arrow()) {
                 // There was a race and we have code now.
-                return shared_ptr::<WasmWrapperHandle, *mut WasmWrapperHandle>::__Cr_new_T_8c1f9(
-                    &raw mut wrapper_handle,
-                );
+                return <shared_ptr<WasmWrapperHandle>>::__Cr_new_T_8c1f9(&raw mut wrapper_handle);
             }
             if !wrapper_handle.__Cr_to_bool_const_8afed() {
-                shared_ptr::<WasmWrapperHandle, *mut WasmWrapperHandle>::__Cr_op_assign_T_9eac1(
+                <shared_ptr<WasmWrapperHandle>>::__Cr_op_assign_T_9eac1(
                     &raw mut wrapper_handle,
                     &mut rt::scoped(make_shared_usize_ref(kNullAddress, CanonicalSig::signature_hash(cache_key.sig))).0,
                 );
@@ -589,7 +576,7 @@ impl WasmWrapperCache<StackEntryWrapperCacheKey, StackEntryWrapperCacheKey_Hash>
             {
                 rt::temp!(t_1, WasmCompilationResult);
                 WasmCompilationResult::ctor_WasmCompilationResult_ref(t_1.p(), result);
-                WasmWrapperCache_ModificationScope::<StackEntryWrapperCacheKey, StackEntryWrapperCacheKey_Hash>::AddWrapper(&raw mut cache_scope, t_1.live(), code_kind, CanonicalSig::signature_hash(cache_key.sig), shared_ptr::<WasmWrapperHandle, *mut WasmWrapperHandle>::__Cr_new_T_d58d3(wrapper_handle))
+                WasmWrapperCache_ModificationScope::<StackEntryWrapperCacheKey, StackEntryWrapperCacheKey_Hash>::AddWrapper(&raw mut cache_scope, t_1.live(), code_kind, CanonicalSig::signature_hash(cache_key.sig), <shared_ptr<WasmWrapperHandle>>::__Cr_new_T_d58d3(wrapper_handle))
             }
         };
         // To avoid lock order inversion, code printing must happen after the
@@ -609,7 +596,7 @@ impl WasmWrapperCache<StackEntryWrapperCacheKey, StackEntryWrapperCacheKey_Hash>
             // Log the code immediately in the current isolate.
             WasmEngine::LogOutstandingCodesForIsolate(GetWasmEngine(), isolate);
         }
-        shared_ptr::<WasmWrapperHandle, *mut WasmWrapperHandle>::__Cr_new_T_8c1f9(&raw mut wrapper_handle)
+        <shared_ptr<WasmWrapperHandle>>::__Cr_new_T_8c1f9(&raw mut wrapper_handle)
     }
 
     #[inline]
@@ -644,7 +631,7 @@ impl WasmWrapperHandle {
 /// Implements a cache for import wrappers.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WasmWrapperCache_vtable<CacheKey, T> {
+pub struct WasmWrapperCache_vtable<CacheKey, T = ImportWrapperCacheKey_Hash> {
     pub CompileWrapper: unsafe fn(
         *mut pair<WasmCompilationResult, WasmCode_Kind>,
         *mut WasmWrapperCache<CacheKey, T>,
@@ -656,7 +643,7 @@ pub struct WasmWrapperCache_vtable<CacheKey, T> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WasmWrapperCache<CacheKey, T> {
+pub struct WasmWrapperCache<CacheKey, T = ImportWrapperCacheKey_Hash> {
     pub vptr: *const rt::Table,
     pub code_allocator_: WasmCodeAllocator,
     pub mutex_: Mutex,
@@ -670,7 +657,7 @@ pub struct WasmWrapperCache<CacheKey, T> {
 }
 
 pub static WasmWrapperCache_ImportWrapperCacheKey_VTABLE: rt::Const<(
-    rt::VTable<WasmWrapperCache_vtable<ImportWrapperCacheKey, ImportWrapperCacheKey_Hash>>,
+    rt::VTable<WasmWrapperCache_vtable<ImportWrapperCacheKey>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -694,7 +681,7 @@ pub static WasmWrapperCache_StackEntryWrapperCacheKey_VTABLE: rt::Const<(
 /// Helper class to modify the cache under a lock.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WasmWrapperCache_ModificationScope<CacheKey, T> {
+pub struct WasmWrapperCache_ModificationScope<CacheKey, T = ImportWrapperCacheKey_Hash> {
     pub cache_: *mut WasmWrapperCache<CacheKey, T>,
     pub guard_: LockGuard<Mutex>,
     pub _of: std::marker::PhantomData<(CacheKey, T)>,

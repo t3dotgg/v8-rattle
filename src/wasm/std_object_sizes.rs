@@ -28,10 +28,8 @@ pub unsafe fn ContentSize<T: Copy>(vector: *const __Cr_vector_a38e9<T, allocator
 }
 
 #[inline]
-pub unsafe fn ContentSize_CallSiteFeedback(
-    vector: *const UniqueArray<CallSiteFeedback, *mut CallSiteFeedback>,
-) -> usize {
-    UniqueArray::<CallSiteFeedback, *mut CallSiteFeedback>::size(vector).wrapping_mul(size_of::<CallSiteFeedback>())
+pub unsafe fn ContentSize_CallSiteFeedback(vector: *const UniqueArray<CallSiteFeedback>) -> usize {
+    <UniqueArray<CallSiteFeedback>>::size(vector).wrapping_mul(size_of::<CallSiteFeedback>())
 }
 
 #[inline]
@@ -62,7 +60,7 @@ pub unsafe fn ContentSize_55<T: Copy, Hash: Copy>(
         Hash,
         __Cr_equal_to_7c429<T>,
         allocator<T>,
-        __Cr___hash_table_761e3<T, Hash, __Cr_equal_to_7c429<T>, T>,
+        __Cr___hash_table_761e3<T, Hash, __Cr_equal_to_7c429<T>>,
     >,
 ) -> usize {
     // Very rough lower bound approximation: two internal pointers per entry.
@@ -71,7 +69,7 @@ pub unsafe fn ContentSize_55<T: Copy, Hash: Copy>(
         Hash,
         __Cr_equal_to_7c429<T>,
         allocator<T>,
-        __Cr___hash_table_761e3<T, Hash, __Cr_equal_to_7c429<T>, T>,
+        __Cr___hash_table_761e3<T, Hash, __Cr_equal_to_7c429<T>>,
     >::__Cr_size_const_25261(set)
     .wrapping_mul(size_of::<T>() + 2 * size_of::<*mut rt::c_void>());
     // In the spirit of computing lower bounds of definitely-used memory,

@@ -7,9 +7,9 @@
 use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8, op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::lib::__algorithm::reverse::__Cr_reverse_T_T_54_e3b37;
 use crate::lib::__vector::vector::vector_WasmFunction;
-use crate::lib::initializer_list::{initializer_list, std__initializer_list_Snapshot_e85c6};
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::sstream::stringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::unordered_map::unordered_map_OpIndex_5fec;
 use crate::opaque::SharedFlagTag;
 use crate::src::base::enum_set::EnumSet;
@@ -19,9 +19,7 @@ use crate::src::base::small_vector::{
     SmallVector_Block_ptr_8, SmallVector_Snapshot_8, SmallVector_bool_8, base_kInlineSize_ff5f3,
 };
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::base::vector::{
-    VectorOf_265, base_VectorOf_T_256_5c07f, base_Vector_const_Snapshot_215e4, base_Vector_d161b,
-};
+use crate::src::base::vector::{VectorOf_265, base_VectorOf_T_256_5c07f, base_Vector_d161b};
 use crate::src::codegen::signature::Signature;
 use crate::src::common::globals::branch_hint;
 use crate::src::compiler::common_operator::trap_id;
@@ -45,12 +43,9 @@ use crate::src::compiler::turboshaft::operations::{
 };
 use crate::src::compiler::turboshaft::phase::PipelineData;
 use crate::src::compiler::turboshaft::representations::MemoryRepresentation;
-use crate::src::compiler::turboshaft::sidetable::{
-    FixedBlockSidetable_MaybeSnapshot, FixedSidetable_MaybeSnapshot_BlockIndex,
-};
+use crate::src::compiler::turboshaft::sidetable::{FixedBlockSidetable, FixedSidetable_MaybeSnapshot_BlockIndex};
 use crate::src::compiler::turboshaft::snapshot_table::{
-    NoChangeCallback, NoKeyData, SnapshotTableKey_ValueType_NoKeyData, SnapshotTable_MaybeSnapshot,
-    SnapshotTable_Snapshot, SnapshotTable_ValueType,
+    NoChangeCallback, NoKeyData, SnapshotTable, SnapshotTableKey, SnapshotTable_MaybeSnapshot, SnapshotTable_Snapshot,
 };
 use crate::src::compiler::turboshaft::snapshot_table_opindex::SparseOpIndexSnapshotTable;
 use crate::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapter_5133;
@@ -95,8 +90,8 @@ impl WasmGCTypeAnalyzer {
             *FixedSidetable_MaybeSnapshot_BlockIndex::op_index_BlockIndex(
                 &raw mut (*this).block_to_snapshot_.base,
                 Block::index(block),
-            ) = SnapshotTable_MaybeSnapshot::<ValueType, NoKeyData>::new_Snapshot(
-                SnapshotTable_ValueType::turboshaft_Seal_94597(&raw mut (*this).types_table_.base),
+            ) = <SnapshotTable_MaybeSnapshot<ValueType>>::new_Snapshot(
+                <SnapshotTable<ValueType>>::turboshaft_Seal_94597(&raw mut (*this).types_table_.base),
             );
             // Consider re-processing for loops.
             let last =
@@ -131,26 +126,26 @@ impl WasmGCTypeAnalyzer {
                         Block::index(loop_header),
                     ))
                     .value();
-                    let snapshot = SnapshotTable_ValueType::turboshaft_Seal_94597(&raw mut (*this).types_table_.base);
+                    let snapshot =
+                        <SnapshotTable<ValueType>>::turboshaft_Seal_94597(&raw mut (*this).types_table_.base);
                     // TODO(14108): The snapshot isn't needed at all, we only care about the
                     // information if two snapshots are equivalent. Unfortunately, currently
                     // this can only be answered by creating a merge snapshot.
                     let needs_revisit = Self::CreateMergeSnapshot_Vector_const_Snapshot(
                         this,
-                        VectorOf_265::<SnapshotTable_Snapshot<ValueType, NoKeyData>>(
-                            std__initializer_list_Snapshot_e85c6 {
-                                __begin_: &[old_snapshot, snapshot]
-                                    as *const [SnapshotTable_Snapshot<ValueType, NoKeyData>; 2]
-                                    as *const SnapshotTable_Snapshot<ValueType, NoKeyData>,
-                                __size_: 2,
-                            },
-                        ),
+                        VectorOf_265::<SnapshotTable_Snapshot<ValueType>>(initializer_list::<
+                            SnapshotTable_Snapshot<ValueType>,
+                        > {
+                            __begin_: &[old_snapshot, snapshot] as *const [SnapshotTable_Snapshot<ValueType>; 2]
+                                as *const SnapshotTable_Snapshot<ValueType>,
+                            __size_: 2,
+                        }),
                         VectorOf_265::<bool>(initializer_list::<bool> {
                             __begin_: &[true, true] as *const [bool; 2] as *const bool,
                             __size_: 2,
                         }),
                     );
-                    SnapshotTable_ValueType::turboshaft_Seal_94597(&raw mut (*this).types_table_.base); // Discard the snapshot.
+                    <SnapshotTable<ValueType>>::turboshaft_Seal_94597(&raw mut (*this).types_table_.base); // Discard the snapshot.
                     if (*v8_flags.p()).trace_wasm_typer.to_bool() {
                         PrintF(
                             c"[b%u] Loop header b%u reprocessed at backedge #%u: %s\n".as_ptr(),
@@ -179,7 +174,7 @@ impl WasmGCTypeAnalyzer {
                         *FixedSidetable_MaybeSnapshot_BlockIndex::op_index_BlockIndex(
                             &raw mut (*this).block_to_snapshot_.base,
                             Block::index(loop_header),
-                        ) = SnapshotTable_MaybeSnapshot::<ValueType, NoKeyData>::new_Snapshot(snapshot);
+                        ) = <SnapshotTable_MaybeSnapshot<ValueType>>::new_Snapshot(snapshot);
                         if Block::index(block).op_ne(Block::index(loop_header)) {
                             // This will push the successors of the loop header to the iterator
                             // stack, so the loop body will be visited in the next iteration.
@@ -228,9 +223,9 @@ impl WasmGCTypeAnalyzer {
         // Start new snapshot based on predecessor information.
         if Block::HasPredecessors(block) as i32 == 0 {
             // The first block just starts with an empty snapshot.
-            SnapshotTable_ValueType::StartNewSnapshot_initializer_list_Snapshot(
+            <SnapshotTable<ValueType>>::StartNewSnapshot_initializer_list_Snapshot(
                 &raw mut (*this).types_table_.base,
-                std__initializer_list_Snapshot_e85c6::new(),
+                initializer_list::<SnapshotTable_Snapshot<ValueType>>::new(),
                 &NoChangeCallback { _empty: 0 },
             );
         } else if Block::IsLoop(block) {
@@ -282,7 +277,7 @@ impl WasmGCTypeAnalyzer {
                     Block::index(forward_predecessor),
                 ))
                 .value();
-                SnapshotTable_ValueType::StartNewSnapshot(
+                <SnapshotTable<ValueType>>::StartNewSnapshot(
                     &raw mut (*this).types_table_.base,
                     forward_edge_snap,
                     &NoChangeCallback { _empty: 0 },
@@ -290,7 +285,7 @@ impl WasmGCTypeAnalyzer {
             }
         } else if Block::IsBranchTarget(block) {
             let predecessor = Block::LastPredecessor(block) as *const Block;
-            SnapshotTable_ValueType::StartNewSnapshot(
+            <SnapshotTable<ValueType>>::StartNewSnapshot(
                 &raw mut (*this).types_table_.base,
                 (*FixedSidetable_MaybeSnapshot_BlockIndex::op_index_BlockIndex(
                     &raw mut (*this).block_to_snapshot_.base,
@@ -764,14 +759,14 @@ impl WasmGCTypeAnalyzer {
                 let type_ = Self::GetTypeForPhiInput(this, phi, i);
                 if (*v8_flags.p()).trace_wasm_typer.to_bool() {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         PrintF(
                             c"- phi input %d: #%u(%s) -> %s\n".as_ptr(),
                             rt::va!(
                                 i,
                                 input.id(),
                                 OpcodeName((*Graph::Get((*this).graph_, input)).opcode),
-                                string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     ValueTypeBase::name(t_1.p(), &raw const type_.base);
                                     t_1.live()
                                 })
@@ -979,12 +974,12 @@ impl WasmGCTypeAnalyzer {
             }
             if (*v8_flags.p()).trace_wasm_typer.to_bool() {
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     PrintF(
                         c"[b%u] Predecessors reachability: %s\n".as_ptr(),
                         rt::va!(
                             Block::index(block).id(),
-                            string::__Cr_c_str_const_e0295({
+                            <basic_string<i8>>::__Cr_c_str_const_e0295({
                                 stringstream::str__const(t_1.p(), str_);
                                 t_1.live()
                             })
@@ -996,28 +991,27 @@ impl WasmGCTypeAnalyzer {
         // The predecessor snapshots need to be reversed to restore the "original"
         // order of predecessors. (This is used to map phi inputs to their
         // corresponding predecessor.)
-        __Cr_reverse_T_T_54_e3b37::<SnapshotTable_Snapshot<ValueType, NoKeyData>>(
+        __Cr_reverse_T_T_54_e3b37::<SnapshotTable_Snapshot<ValueType>>(
             SmallVector_Snapshot_8::begin(snapshots),
             SmallVector_Snapshot_8::end(snapshots),
         );
         __Cr_reverse_T_T_54_e3b37::<bool>(SmallVector_bool_8::begin(reachable), SmallVector_bool_8::end(reachable));
         Self::CreateMergeSnapshot_Vector_const_Snapshot(
             this,
-            base_VectorOf_T_256_5c07f::<SnapshotTable_Snapshot<ValueType, NoKeyData>, 8, 64>(snapshots)
-                .to_Vector_const_Snapshot(),
+            base_VectorOf_T_256_5c07f::<SnapshotTable_Snapshot<ValueType>, 8, 64>(snapshots).to_Vector_const_Snapshot(),
             base_VectorOf_T_256_5c07f::<bool, 8, 8>(reachable).to_Vector_const_bool_bool(),
         );
     }
 
     pub unsafe fn CreateMergeSnapshot_Vector_const_Snapshot(
         this: *mut Self,
-        predecessors: base_Vector_const_Snapshot_215e4,
+        predecessors: base_Vector_d161b<SnapshotTable_Snapshot<ValueType>>,
         reachable: base_Vector_d161b<bool>,
     ) -> bool {
         // The merging logic is also used to evaluate if two snapshots are
         // "identical", i.e. the known types for all operations are the same.
         let mut types_are_equivalent = true;
-        SnapshotTable_ValueType::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_ef887(&raw mut (*this).types_table_.base, predecessors, &WasmGCTypeAnalyzer_CreateMergeSnapshot_Lambda { this_: this, types_are_equivalent: &raw mut types_are_equivalent, reachable }, &NoChangeCallback { _empty: 0 });
+        <SnapshotTable<ValueType>>::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_ef887(&raw mut (*this).types_table_.base, predecessors, &WasmGCTypeAnalyzer_CreateMergeSnapshot_Lambda { this_: this, types_are_equivalent: &raw mut types_are_equivalent, reachable }, &NoChangeCallback { _empty: 0 });
         !types_are_equivalent
     }
 }
@@ -1034,7 +1028,7 @@ impl WasmGCTypeAnalyzer_CreateMergeSnapshot_Lambda {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
-        p1: SnapshotTableKey_ValueType_NoKeyData,
+        p1: SnapshotTableKey<ValueType, NoKeyData>,
         predecessors: base_Vector_d161b<ValueType>,
     ) -> ValueType {
         let mut i: usize = 0;
@@ -1105,7 +1099,7 @@ impl WasmGCTypeAnalyzer {
         }
         if (*v8_flags.p()).trace_wasm_typer.to_bool() {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 PrintF(
                     c"[b%u%s] #%u(%s): Refine type for object #%u(%s) -> %s%s\n".as_ptr(),
                     rt::va!(
@@ -1119,7 +1113,7 @@ impl WasmGCTypeAnalyzer {
                         OpcodeName((*op).opcode),
                         object.id(),
                         OpcodeName((*Graph::Get((*this).graph_, object)).opcode),
-                        string::__Cr_c_str_const_e0295({
+                        <basic_string<i8>>::__Cr_c_str_const_e0295({
                             ValueTypeBase::name(t_1.p(), &raw const intersection_type.base);
                             t_1.live()
                         }),
@@ -1162,7 +1156,7 @@ impl WasmGCTypeAnalyzer {
         let not_null_type = previous_value.AsNonNull();
         if (*v8_flags.p()).trace_wasm_typer.to_bool() {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 PrintF(
                     c"[b%u%s] #%u(%s): Refine type for object #%u(%s) -> %s%s\n".as_ptr(),
                     rt::va!(
@@ -1176,7 +1170,7 @@ impl WasmGCTypeAnalyzer {
                         OpcodeName((*op).opcode),
                         object.id(),
                         OpcodeName((*Graph::Get((*this).graph_, object)).opcode),
-                        string::__Cr_c_str_const_e0295({
+                        <basic_string<i8>>::__Cr_c_str_const_e0295({
                             ValueTypeBase::name(t_1.p(), &raw const not_null_type.base);
                             t_1.live()
                         }),
@@ -1275,7 +1269,7 @@ pub struct WasmGCTypeAnalyzer {
     pub types_table_: SparseOpIndexSnapshotTable<ValueType>,
     /// Maps the block id to a snapshot in the table defining the type knowledge
     /// at the end of the block.
-    pub block_to_snapshot_: FixedBlockSidetable_MaybeSnapshot,
+    pub block_to_snapshot_: FixedBlockSidetable<SnapshotTable_MaybeSnapshot<ValueType>>,
     /// Tracks reachability of blocks throughout the analysis. Marking a block as
     /// unreachable means that the block in question is unreachable from the
     /// current "point of view" of the analysis, e.g. marking the current block as
@@ -1316,10 +1310,11 @@ impl WasmGCTypeAnalyzer {
             &raw mut (*this).types_table_,
             (*this).phase_zone_,
         );
-        (*this).block_to_snapshot_ = FixedBlockSidetable_MaybeSnapshot::turboshaft_new_usize_Zone_ptr_15e38(
-            Graph::block_count((*this).graph_) as usize,
-            (*this).phase_zone_,
-        );
+        (*this).block_to_snapshot_ =
+            FixedBlockSidetable::<SnapshotTable_MaybeSnapshot<ValueType>>::turboshaft_new_usize_Zone_ptr_15e38(
+                Graph::block_count((*this).graph_) as usize,
+                (*this).phase_zone_,
+            );
         BitVector::ctor_i32(
             &raw mut (*this).block_is_unreachable_,
             Graph::block_count((*this).graph_) as i32,

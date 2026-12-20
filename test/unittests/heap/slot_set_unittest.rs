@@ -13,7 +13,7 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__tree::{__tree_iterator_ce59, __tree_node___value_type_u32_u32_void_ptr};
 use crate::lib::__utility::pair::pair;
 use crate::lib::map::{__Cr_op_ne_T_T_c0603, __map_iterator, map_u32_u32};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_88ed3};
 use crate::src::common::globals::kBitsPerByte;
@@ -249,11 +249,11 @@ pub static PossiblyEmptyBucketsTest_WordsForBuckets_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_PossiblyEmptyBucketsTest_WordsForBuckets_Test_test_info_() {
     *PossiblyEmptyBucketsTest_WordsForBuckets_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_42c9);
-        string::ctor_0(t_1.p(), c"PossiblyEmptyBucketsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PossiblyEmptyBucketsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WordsForBuckets".as_ptr(),
@@ -263,7 +263,7 @@ pub unsafe fn start_PossiblyEmptyBucketsTest_WordsForBuckets_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -401,11 +401,11 @@ pub static SlotSet_BucketsForSize_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_SlotSet_BucketsForSize_Test_test_info_() {
     *SlotSet_BucketsForSize_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3906);
-        string::ctor_0(t_1.p(), c"SlotSet".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SlotSet".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BucketsForSize".as_ptr(),
@@ -415,7 +415,7 @@ pub unsafe fn start_SlotSet_BucketsForSize_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -519,7 +519,7 @@ impl PossiblyEmptyBuckets_ContainsAndInsert_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -532,7 +532,7 @@ impl PossiblyEmptyBuckets_ContainsAndInsert_Test {
                             _of: std::marker::PhantomData,
                         },
                         54,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -559,7 +559,7 @@ impl PossiblyEmptyBuckets_ContainsAndInsert_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -572,7 +572,7 @@ impl PossiblyEmptyBuckets_ContainsAndInsert_Test {
                             _of: std::marker::PhantomData,
                         },
                         55,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -604,7 +604,7 @@ impl PossiblyEmptyBuckets_ContainsAndInsert_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -617,7 +617,7 @@ impl PossiblyEmptyBuckets_ContainsAndInsert_Test {
                             _of: std::marker::PhantomData,
                         },
                         57,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -644,7 +644,7 @@ impl PossiblyEmptyBuckets_ContainsAndInsert_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -657,7 +657,7 @@ impl PossiblyEmptyBuckets_ContainsAndInsert_Test {
                             _of: std::marker::PhantomData,
                         },
                         58,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -684,7 +684,7 @@ impl PossiblyEmptyBuckets_ContainsAndInsert_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -697,7 +697,7 @@ impl PossiblyEmptyBuckets_ContainsAndInsert_Test {
                             _of: std::marker::PhantomData,
                         },
                         59,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -719,11 +719,11 @@ pub static PossiblyEmptyBuckets_ContainsAndInsert_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_PossiblyEmptyBuckets_ContainsAndInsert_Test_test_info_() {
     *PossiblyEmptyBuckets_ContainsAndInsert_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_0318_c0318);
-        string::ctor_0(t_1.p(), c"PossiblyEmptyBuckets".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PossiblyEmptyBuckets".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ContainsAndInsert".as_ptr(),
@@ -733,7 +733,7 @@ pub unsafe fn start_PossiblyEmptyBuckets_ContainsAndInsert_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -898,11 +898,11 @@ pub static TypedSlotSet_Iterate_Test_test_info_: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_TypedSlotSet_Iterate_Test_test_info_() {
     *TypedSlotSet_Iterate_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1897_01897);
-        string::ctor_0(t_1.p(), c"TypedSlotSet".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TypedSlotSet".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Iterate".as_ptr(),
@@ -912,7 +912,7 @@ pub unsafe fn start_TypedSlotSet_Iterate_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1145,11 +1145,11 @@ pub static TypedSlotSet_ClearInvalidSlots_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_TypedSlotSet_ClearInvalidSlots_Test_test_info_() {
     *TypedSlotSet_ClearInvalidSlots_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6a6f);
-        string::ctor_0(t_1.p(), c"TypedSlotSet".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TypedSlotSet".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClearInvalidSlots".as_ptr(),
@@ -1159,7 +1159,7 @@ pub unsafe fn start_TypedSlotSet_ClearInvalidSlots_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1290,11 +1290,11 @@ pub static TypedSlotSet_Merge_Test_test_info_: rt::Late<*mut TestInfo> = rt::Lat
 
 pub unsafe fn start_TypedSlotSet_Merge_Test_test_info_() {
     *TypedSlotSet_Merge_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3d79);
-        string::ctor_0(t_1.p(), c"TypedSlotSet".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TypedSlotSet".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Merge".as_ptr(),
@@ -1304,7 +1304,7 @@ pub unsafe fn start_TypedSlotSet_Merge_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

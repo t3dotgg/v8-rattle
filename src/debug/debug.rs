@@ -10,15 +10,12 @@ use crate::include::v8_callbacks::kNoGCCallbackFlags;
 use crate::include::v8_isolate::Isolate_Scope;
 use crate::include::v8_object::{SideEffectType, side_effect_type};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__atomic::atomic::{__Cr_atomic_d82f7, __atomic_base_bool_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr_atomic_d82f7};
 use crate::lib::__functional::function::{__Cr_function_703b7, __Cr_function_fn_1f131, __policy_storage};
 use crate::lib::__hash_table::{__hash_iterator, __hash_node_4e92};
 use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter};
 use crate::lib::__memory::unique_ptr::unique_ptr_TemporaryObjectsTracker;
-use crate::lib::__optional::optional::{
-    __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_ExceptionScope_0, optional_Tagged_DebugInfo,
-    optional_Tagged_NativeContext,
-};
+use crate::lib::__optional::optional::{__Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_ExceptionScope_0};
 use crate::lib::__tree::{
     __Cr_op_ne_T_T_76893, __tree_const_iterator_85c9, __tree_node_5714, __tree_node_Tagged_AccessorPair_void_ptr,
 };
@@ -122,10 +119,7 @@ use crate::src::objects::debug_objects::{
 };
 use crate::src::objects::descriptor_array::DescriptorArray;
 use crate::src::objects::feedback_vector::FeedbackVector;
-use crate::src::objects::fixed_array::{
-    FixedArray, TaggedArrayBase_FixedArray_Object, TaggedArrayBase_RegExpMatchInfo_Smi,
-    TaggedArrayBase_WeakFixedArray_MaybeObject, WeakArrayList, WeakFixedArray, kDefaultMode,
-};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, WeakArrayList, WeakFixedArray, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::function_kind::{IsAsyncFunction, IsGeneratorFunction};
 use crate::src::objects::hash_table::{
@@ -167,7 +161,7 @@ use crate::src::objects::tagged::{
 };
 use crate::src::objects::tagged_impl::{ShortPrint__IO_FILE_ptr, TaggedImpl};
 use crate::src::objects::templates::FunctionTemplateInfo;
-use crate::src::objects::union::JSAny;
+use crate::src::objects::union::{JSAny, MaybeObject};
 use crate::src::objects::visitors::{RootVisitor, RootVisitor_vtable, root};
 use crate::src::parsing::parse_info::{
     ParseInfo, ReusableUnoptimizedCompileState, UnoptimizedCompileFlags, UnoptimizedCompileState,
@@ -426,7 +420,7 @@ impl Debug_TemporaryObjectsTracker {
 impl Debug {
     pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate) {
         (*this).debug_delegate_ = std::ptr::null_mut::<DebugDelegate>();
-        (*this).is_active_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
+        (*this).is_active_ = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
         (*this).hook_on_function_call_ = false;
         (*this).is_suppressed_ = false;
         (*this).break_disabled_ = false;
@@ -710,13 +704,13 @@ impl Debug {
                             as *const FixedArrayBase,
                     ));
                 for j in 0..num_objects {
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                         break_points_hit.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *mut TaggedArrayBase_FixedArray_Object,
+                            as *mut TaggedArrayBase<FixedArray, Object>,
                         break_points_hit_count,
-                        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                             break_points_current_hit.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                as *const TaggedArrayBase_FixedArray_Object,
+                                as *const TaggedArrayBase<FixedArray, Object>,
                             j,
                         ),
                         kDefaultMode,
@@ -783,7 +777,7 @@ impl BreakLocation {
     pub unsafe fn GetGeneratorObjectForSuspendedFrame(
         this: *const Self,
         frame: *mut JavaScriptFrame,
-    ) -> internal_Tagged_c3d49<JSGeneratorObject, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<JSGeneratorObject> {
         let _cmp = CmpGEImpl_i32_i32((*this).generator_obj_reg_index_, 0);
         rt::check!(_cmp, V8_Fatal, c"generator_obj_reg_index_ >= 0");
         let generator_obj = UnoptimizedJSFrame::ReadInterpreterRegister(
@@ -1191,8 +1185,8 @@ impl Debug {
 impl DebugInfoCollection {
     pub unsafe fn Insert(
         this: *mut Self,
-        sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
-        debug_info: internal_Tagged_c3d49<DebugInfo, Tagged_HeapObject>,
+        sfi: internal_Tagged_c3d49<SharedFunctionInfo>,
+        debug_info: internal_Tagged_c3d49<DebugInfo>,
     ) {
         let _mutex_guard = rt::scoped(LockGuard::<Mutex>::new(Isolate::shared_function_info_access((*this).isolate_)));
         let mut location = GlobalHandles::internal_Create_T_19_d469b::<DebugInfo>(
@@ -1212,10 +1206,7 @@ impl DebugInfoCollection {
         rt::check!(*inserted, V8_Fatal, c"inserted");
     }
 
-    pub unsafe fn Contains(
-        this: *const Self,
-        sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn Contains(this: *const Self, sfi: internal_Tagged_c3d49<SharedFunctionInfo>) -> bool {
         let it = unordered_map_u32_usize_ptr::__Cr_find_u32_ref_const_0d91d(
             &raw const (*this).map_,
             &(SharedFunctionInfo::unique_id(sfi.op_arrow()) as u32),
@@ -1240,15 +1231,15 @@ impl DebugInfoCollection {
 
     pub unsafe fn Find(
         this: *const Self,
-        sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
-    ) -> optional_Tagged_DebugInfo {
+        sfi: internal_Tagged_c3d49<SharedFunctionInfo>,
+    ) -> __Cr_optional_15d95<internal_Tagged_c3d49<DebugInfo>> {
         let it = unordered_map_u32_usize_ptr::__Cr_find_u32_ref_const_0d91d(
             &raw const (*this).map_,
             &(SharedFunctionInfo::unique_id(sfi.op_arrow()) as u32),
         );
         if __Cr_op_eq_T_T_7a4cb::<u32, *mut usize>(it, unordered_map_u32_usize_ptr::end_const(&raw const (*this).map_))
         {
-            return optional_Tagged_DebugInfo::__Cr_new_0c043();
+            return __Cr_optional_15d95::<internal_Tagged_c3d49<DebugInfo>>::__Cr_new_0c043();
         }
         let di = internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb::<DebugInfo>(
             Tagged_Object::new_usize(*(*it.op_arrow()).second),
@@ -1259,10 +1250,10 @@ impl DebugInfoCollection {
             sfi,
         );
         rt::check!(_cmp, V8_Fatal, c"di->shared() == sfi");
-        optional_Tagged_DebugInfo::__Cr_new_T_389_124fd(di)
+        __Cr_optional_15d95::<internal_Tagged_c3d49<DebugInfo>>::__Cr_new_T_389_124fd(di)
     }
 
-    pub unsafe fn DeleteSlow(this: *mut Self, sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>) {
+    pub unsafe fn DeleteSlow(this: *mut Self, sfi: internal_Tagged_c3d49<SharedFunctionInfo>) {
         let mut it = DebugInfoCollection_Iterator_::new(this);
         while it.HasNext() {
             'next: {
@@ -1278,10 +1269,7 @@ impl DebugInfoCollection {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    pub unsafe fn EntryAsDebugInfo(
-        this: *const Self,
-        index: usize,
-    ) -> internal_Tagged_c3d49<DebugInfo, Tagged_HeapObject> {
+    pub unsafe fn EntryAsDebugInfo(this: *const Self, index: usize) -> internal_Tagged_c3d49<DebugInfo> {
         internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb::<DebugInfo>(
             Tagged_Object::new_usize(**vector_usize_ptr::op_index_const(&raw const (*this).list_, index)),
             SourceLocation::CurrentIfDebug(),
@@ -1355,7 +1343,7 @@ impl Debug {
             return;
         }
         let debug_info = Handle::<DebugInfo>::internal_new_T_Isolate_ptr_8d6f3(
-            *optional_Tagged_DebugInfo::__Cr_value_35947(&mut Self::TryGetDebugInfo(
+            *__Cr_optional_15d95::<internal_Tagged_c3d49<DebugInfo>>::__Cr_value_35947(&mut Self::TryGetDebugInfo(
                 this,
                 shared.internal_op_deref_const_a21ff(),
             )),
@@ -1626,9 +1614,9 @@ impl Debug {
         for i in 0..array_len {
             let break_point = internal_Cast_T_SourceLocation_520_cef79::<Object, BreakPoint>(
                 direct_handle_Object(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     (*this).isolate_,
@@ -1707,11 +1695,7 @@ impl Debug {
         (*this).thread_local_.muted_position_ = position;
     }
 
-    pub unsafe fn IsMutedAtWasmLocation(
-        this: *mut Self,
-        script: internal_Tagged_c3d49<Script, Tagged_HeapObject>,
-        position: i32,
-    ) -> bool {
+    pub unsafe fn IsMutedAtWasmLocation(this: *mut Self, script: internal_Tagged_c3d49<Script>, position: i32) -> bool {
         script.base.base.op_eq::<1>((*this).thread_local_.muted_function_.base)
             && position == (*this).thread_local_.muted_position_
     }
@@ -1720,14 +1704,14 @@ impl Debug {
 /// Convenience helper for easier std::optional translation.
 pub unsafe fn ToHandle(
     isolate: *mut Isolate,
-    mut debug_info: optional_Tagged_DebugInfo,
+    mut debug_info: __Cr_optional_15d95<internal_Tagged_c3d49<DebugInfo>>,
     out: *mut Handle<DebugInfo>,
 ) -> bool {
     if !debug_info.base.base.base.base.base.__Cr_has_value_const_bef97() {
         return false;
     }
     *out = internal_handle_T_Isolate_ptr_72_3c72b::<DebugInfo>(
-        *optional_Tagged_DebugInfo::__Cr_value_f7c19(&raw mut debug_info),
+        *__Cr_optional_15d95::<internal_Tagged_c3d49<DebugInfo>>::__Cr_value_f7c19(&raw mut debug_info),
         isolate,
     );
     true
@@ -1828,7 +1812,7 @@ impl Debug {
             DirectHandle::<SharedFunctionInfo>::internal_new_T_674_f08ef(shared),
         );
         let debug_info = Handle::<DebugInfo>::internal_new_T_Isolate_ptr_8d6f3(
-            *optional_Tagged_DebugInfo::__Cr_value_35947(&mut Self::TryGetDebugInfo(
+            *__Cr_optional_15d95::<internal_Tagged_c3d49<DebugInfo>>::__Cr_value_35947(&mut Self::TryGetDebugInfo(
                 this,
                 shared.internal_op_deref_const_a21ff(),
             )),
@@ -1921,15 +1905,15 @@ impl Debug {
                 &mut FixedArrayBase::ulength(break_points.op_arrow() as *const FixedArrayBase),
             );
             for i in 0..break_points_len {
-                if IsUndefined(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    break_points.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                if IsUndefined(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    break_points.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 )) {
                     continue;
                 }
                 let info = internal_Cast_Tagged_Object_SourceLocation_520_19179::<BreakPointInfo>(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                        break_points.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                        break_points.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     SourceLocation::CurrentIfDebug(),
@@ -2254,7 +2238,7 @@ impl Debug {
             DirectHandle::<SharedFunctionInfo>::internal_new_T_674_f08ef(shared),
         );
         let debug_info = Handle::<DebugInfo>::internal_new_T_Isolate_ptr_8d6f3(
-            *optional_Tagged_DebugInfo::__Cr_value_35947(&mut Self::TryGetDebugInfo(
+            *__Cr_optional_15d95::<internal_Tagged_c3d49<DebugInfo>>::__Cr_value_35947(&mut Self::TryGetDebugInfo(
                 this,
                 shared.internal_op_deref_const_a21ff(),
             )),
@@ -2327,8 +2311,8 @@ impl Debug {
                     allocation_type::kYoung,
                     AllocationHint::new(),
                 );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                break_points_hit.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                break_points_hit.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 0,
                 break_points.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
@@ -2356,9 +2340,9 @@ impl Debug {
         for i in 0..num_objects {
             let break_point = internal_Cast_T_SourceLocation_520_cef79::<Object, BreakPoint>(
                 direct_handle_Object(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     (*this).isolate_,
@@ -2368,9 +2352,9 @@ impl Debug {
             *has_break_points |= BreakPoint::id(break_point.op_arrow().internal_op_arrow_const_e867b().op_arrow())
                 != Self::kInstrumentationId;
             if Self::CheckBreakPoint(this, break_point, is_break_at_entry) {
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     break_points_hit.internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     break_points_hit_count,
                     Tagged_Object::new_TaggedImpl_1_usize(break_point.internal_op_deref_const_6bcd5().base.base),
                     kDefaultMode,
@@ -2677,7 +2661,7 @@ impl Debug {
             // PrepareFunctionForDebugExecution can invalidate Baseline frames
             let js_frame = JavaScriptFrame::cast(DebuggableStackFrameIterator::Reframe(frames_it) as *mut StackFrame);
             let debug_info = Handle::<DebugInfo>::internal_new_T_Isolate_ptr_8d6f3(
-                *optional_Tagged_DebugInfo::__Cr_value_35947(&mut Self::TryGetDebugInfo(
+                *__Cr_optional_15d95::<internal_Tagged_c3d49<DebugInfo>>::__Cr_value_35947(&mut Self::TryGetDebugInfo(
                     this,
                     shared.internal_op_deref_const_a21ff(),
                 )),
@@ -2793,15 +2777,15 @@ impl Debug {
                                             as *const FixedArrayBase,
                                     ),
                                 ) == 1
-                                    && TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+                                    && <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                                         weak_fixed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                            as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                                            as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                                         0,
                                     )
                                     .base
                                     .IsWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>()
                                 {
-                                    let awaited_by = DirectHandle::<HeapObject>::new_Tagged_HeapObject_Isolate_ptr(TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(weak_fixed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_WeakFixedArray_MaybeObject, 0).base.GetHeapObjectAssumeWeak_Isolate_ptr::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>((*this).isolate_), (*this).isolate_);
+                                    let awaited_by = DirectHandle::<HeapObject>::new_Tagged_HeapObject_Isolate_ptr(<TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(weak_fixed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>, 0).base.GetHeapObjectAssumeWeak_Isolate_ptr::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>((*this).isolate_), (*this).isolate_);
                                     if IsJSGeneratorObject_Tagged_HeapObject(awaited_by.internal_op_deref_const_e170f())
                                     {
                                         Tagged_Object::op_assign(
@@ -2900,7 +2884,7 @@ impl Debug {
             );
         }
         let debug_info = DirectHandle::<DebugInfo>::internal_new_T_Isolate_ptr_439a9(
-            *optional_Tagged_DebugInfo::__Cr_value_35947(&mut Self::TryGetDebugInfo(
+            *__Cr_optional_15d95::<internal_Tagged_c3d49<DebugInfo>>::__Cr_value_35947(&mut Self::TryGetDebugInfo(
                 Isolate::debug(isolate),
                 shared.internal_op_deref_const_6bcd5(),
             )),
@@ -2931,15 +2915,15 @@ impl Debug {
                 as *const FixedArrayBase,
         ));
         for i in 0..break_points_len {
-            if !IsUndefined(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            if !IsUndefined(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 DebugInfo::break_points(debug_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                    as *const TaggedArrayBase_FixedArray_Object,
+                    as *const TaggedArrayBase<FixedArray, Object>,
                 i,
             )) {
                 let break_point_info = internal_Cast_Tagged_Object_SourceLocation_520_19179::<BreakPointInfo>(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         DebugInfo::break_points(debug_info.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-                            .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                            .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     SourceLocation::CurrentIfDebug(),
@@ -2949,9 +2933,9 @@ impl Debug {
                     continue;
                 }
                 for _ in 0..break_points {
-                    TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
                         locations.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *mut TaggedArrayBase_FixedArray_Object,
+                            as *mut TaggedArrayBase<FixedArray, Object>,
                         count,
                         Smi::FromInt(BreakPointInfo::source_position(break_point_info.op_arrow())),
                     );
@@ -3029,7 +3013,7 @@ pub struct DiscardBaselineCodeVisitor_vtable {
 #[derive(Clone, Copy)]
 pub struct DiscardBaselineCodeVisitor {
     pub base: ThreadVisitor,
-    pub shared_: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+    pub shared_: internal_Tagged_c3d49<SharedFunctionInfo>,
 }
 
 pub static DiscardBaselineCodeVisitor_VTABLE: rt::Const<(rt::VTable<DiscardBaselineCodeVisitor_vtable>,)> =
@@ -3051,9 +3035,7 @@ impl DiscardBaselineCodeVisitor {
     pub unsafe fn dtor(this: *mut Self) { ThreadVisitor::dtor(this as *mut ThreadVisitor); }
 
     #[inline]
-    pub unsafe fn new_Tagged_SharedFunctionInfo(
-        shared: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
-    ) -> Self {
+    pub unsafe fn new_Tagged_SharedFunctionInfo(shared: internal_Tagged_c3d49<SharedFunctionInfo>) -> Self {
         let mut this = Self { base: ThreadVisitor::new(), shared_: shared };
         this.base.vptr = &raw const DiscardBaselineCodeVisitor_VTABLE.0.0.slots as *const rt::Table;
         this
@@ -3061,21 +3043,15 @@ impl DiscardBaselineCodeVisitor {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self {
-            base: ThreadVisitor::new(),
-            shared_: internal_Tagged_c3d49::<SharedFunctionInfo, Tagged_HeapObject>::new(),
-        };
+        let mut this = Self { base: ThreadVisitor::new(), shared_: <internal_Tagged_c3d49<SharedFunctionInfo>>::new() };
         this.base.vptr = &raw const DiscardBaselineCodeVisitor_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
     pub unsafe fn VisitThread(this: *mut Self, isolate: *mut Isolate, top: *mut ThreadLocalTop) {
-        let deopt_all = (*this)
-            .shared_
-            .base
-            .base
-            .op_eq::<1>(internal_Tagged_c3d49::<SharedFunctionInfo, Tagged_HeapObject>::new().base.base);
+        let deopt_all =
+            (*this).shared_.base.base.op_eq::<1>(<internal_Tagged_c3d49<SharedFunctionInfo>>::new().base.base);
         {
             rt::local!(it, JavaScriptStackFrameIterator);
             JavaScriptStackFrameIterator::ctor_ThreadLocalTop_ptr(it, isolate, top);
@@ -3173,10 +3149,7 @@ impl DiscardBaselineCodeVisitor {
 }
 
 impl Debug {
-    pub unsafe fn DiscardBaselineCode(
-        this: *mut Self,
-        shared: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn DiscardBaselineCode(this: *mut Self, shared: internal_Tagged_c3d49<SharedFunctionInfo>) {
         if (*v8_flags.p()).trace_baseline.to_bool() {
             PrintF(c"[Sparkplug] discarding baseline code for ".as_ptr(), rt::va!());
             ShortPrint__IO_FILE_ptr::<1>(shared.base.base, *stdout.p());
@@ -3283,7 +3256,7 @@ impl Debug {
         // info (containing the debug copy) upfront, but since we do not recompile,
         // preparing for break points cannot fail.
         let debug_info = DirectHandle::<DebugInfo>::internal_new_T_Isolate_ptr_439a9(
-            *optional_Tagged_DebugInfo::__Cr_value_35947(&mut Self::TryGetDebugInfo(
+            *__Cr_optional_15d95::<internal_Tagged_c3d49<DebugInfo>>::__Cr_value_35947(&mut Self::TryGetDebugInfo(
                 this,
                 shared.internal_op_deref_const_6bcd5(),
             )),
@@ -3368,7 +3341,10 @@ pub unsafe fn IsJSFunctionAndNeedsTrampoline(isolate: *mut Isolate, maybe_functi
         ),
     );
     debug_info.base.base.base.base.base.__Cr_has_value_const_bef97()
-        && DebugInfo::CanBreakAtEntry((*optional_Tagged_DebugInfo::__Cr_value_f7c19(&raw mut debug_info)).op_arrow())
+        && DebugInfo::CanBreakAtEntry(
+            (*__Cr_optional_15d95::<internal_Tagged_c3d49<DebugInfo>>::__Cr_value_f7c19(&raw mut debug_info))
+                .op_arrow(),
+        )
 }
 
 impl Debug {
@@ -3476,7 +3452,7 @@ impl Debug {
                                     break 'next;
                                 }
                                 if __Cr_op_ne_T_T_76893::<
-                                    internal_Tagged_c3d49<AccessorPair, Tagged_HeapObject>,
+                                    internal_Tagged_c3d49<AccessorPair>,
                                     __tree_node_Tagged_AccessorPair_void_ptr,
                                 >(
                                     set_Tagged_AccessorPair::find_Tagged_AccessorPair_ref(
@@ -3496,7 +3472,7 @@ impl Debug {
                                         (*this).isolate_,
                                     ),
                                     internal_handle_T_Isolate_ptr_72_3c72b::<NativeContext>(
-                                        *optional_Tagged_NativeContext::__Cr_value_35947(
+                                        *__Cr_optional_15d95::<internal_Tagged_c3d49<NativeContext>>::__Cr_value_35947(
                                             &mut JSReceiver::GetCreationContext(object.op_arrow() as *const JSReceiver),
                                         ),
                                         (*this).isolate_,
@@ -3664,7 +3640,7 @@ impl Debug {
                 DirectHandle::<SharedFunctionInfo>::internal_new_T_674_f08ef(shared),
             );
             let debug_info = Handle::<DebugInfo>::internal_new_T_Isolate_ptr_8d6f3(
-                *optional_Tagged_DebugInfo::__Cr_value_35947(&mut Self::TryGetDebugInfo(
+                *__Cr_optional_15d95::<internal_Tagged_c3d49<DebugInfo>>::__Cr_value_35947(&mut Self::TryGetDebugInfo(
                     this,
                     shared.internal_op_deref_const_a21ff(),
                 )),
@@ -3698,7 +3674,7 @@ impl Debug {
                 c"candidate->HasBreakInfo(isolate_)"
             );
             let debug_info = Handle::<DebugInfo>::internal_new_T_Isolate_ptr_8d6f3(
-                *optional_Tagged_DebugInfo::__Cr_value_35947(&mut Self::TryGetDebugInfo(
+                *__Cr_optional_15d95::<internal_Tagged_c3d49<DebugInfo>>::__Cr_value_35947(&mut Self::TryGetDebugInfo(
                     this,
                     (*candidate).internal_op_deref_const_a21ff(),
                 )),
@@ -3713,8 +3689,8 @@ impl Debug {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedFunctionInfoFinder {
-    pub current_candidate_: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
-    pub current_candidate_closure_: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
+    pub current_candidate_: internal_Tagged_c3d49<SharedFunctionInfo>,
+    pub current_candidate_closure_: internal_Tagged_c3d49<JSFunction>,
     pub current_start_position_: i32,
     pub target_position_: i32,
 }
@@ -3723,8 +3699,8 @@ impl SharedFunctionInfoFinder {
     #[inline]
     pub unsafe fn new(target_position: i32) -> Self {
         Self {
-            current_candidate_: internal_Tagged_c3d49::<SharedFunctionInfo, Tagged_HeapObject>::new(),
-            current_candidate_closure_: internal_Tagged_c3d49::<JSFunction, Tagged_HeapObject>::new(),
+            current_candidate_: <internal_Tagged_c3d49<SharedFunctionInfo>>::new(),
+            current_candidate_closure_: <internal_Tagged_c3d49<JSFunction>>::new(),
             current_start_position_: kNoSourcePosition,
             target_position_: target_position,
         }
@@ -3733,8 +3709,8 @@ impl SharedFunctionInfoFinder {
     #[inline]
     pub unsafe fn NewCandidate(
         this: *mut Self,
-        shared: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
-        closure: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
+        shared: internal_Tagged_c3d49<SharedFunctionInfo>,
+        closure: internal_Tagged_c3d49<JSFunction>,
     ) {
         if !SharedFunctionInfo::IsSubjectToDebugging(shared.op_arrow()) {
             return;
@@ -3788,26 +3764,20 @@ impl SharedFunctionInfoFinder {
     }
 
     #[inline]
-    pub unsafe fn Result_(this: *mut Self) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
-        (*this).current_candidate_
-    }
+    pub unsafe fn Result_(this: *mut Self) -> internal_Tagged_c3d49<SharedFunctionInfo> { (*this).current_candidate_ }
 }
 
 pub unsafe fn FindSharedFunctionInfoCandidate(
     position: i32,
     script: DirectHandle<Script>,
     isolate: *mut Isolate,
-) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<SharedFunctionInfo> {
     let mut finder = SharedFunctionInfoFinder::new(position);
     rt::local!(iterator, SharedFunctionInfo_ScriptIterator);
     SharedFunctionInfo_ScriptIterator::ctor_Isolate_ptr(iterator, isolate, script.internal_op_deref_const_6bcd5());
     let mut info = SharedFunctionInfo_ScriptIterator::Next(iterator);
     while !info.base.is_null() {
-        SharedFunctionInfoFinder::NewCandidate(
-            &raw mut finder,
-            info,
-            internal_Tagged_c3d49::<JSFunction, Tagged_HeapObject>::new(),
-        );
+        SharedFunctionInfoFinder::NewCandidate(&raw mut finder, info, <internal_Tagged_c3d49<JSFunction>>::new());
         info = SharedFunctionInfo_ScriptIterator::Next(iterator);
     }
     SharedFunctionInfoFinder::Result_(&raw mut finder)
@@ -3821,7 +3791,7 @@ impl Debug {
         outer_shared: Handle<SharedFunctionInfo>,
     ) -> Handle<SharedFunctionInfo> {
         let outer_debug_info = Handle::<DebugInfo>::internal_new_T_Isolate_ptr_8d6f3(
-            *optional_Tagged_DebugInfo::__Cr_value_35947(&mut Self::TryGetDebugInfo(
+            *__Cr_optional_15d95::<internal_Tagged_c3d49<DebugInfo>>::__Cr_value_35947(&mut Self::TryGetDebugInfo(
                 this,
                 outer_shared.internal_op_deref_const_a21ff(),
             )),
@@ -3868,7 +3838,7 @@ impl Debug {
             vector_Handle_SharedFunctionInfo::end(&raw mut candidates).__i_,
         ) {
             let debug_info = Handle::<DebugInfo>::internal_new_T_Isolate_ptr_8d6f3(
-                *optional_Tagged_DebugInfo::__Cr_value_35947(&mut Self::TryGetDebugInfo(
+                *__Cr_optional_15d95::<internal_Tagged_c3d49<DebugInfo>>::__Cr_value_35947(&mut Self::TryGetDebugInfo(
                     this,
                     candidate.internal_op_deref_const_a21ff(),
                 )),
@@ -3999,9 +3969,9 @@ impl Debug {
         script: Handle<Script>,
         did_compile: *mut bool,
     ) -> MaybeDirectHandle<SharedFunctionInfo> {
-        let maybeToplevel = TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+        let maybeToplevel = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
             Script::infos(script.internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
             kFunctionLiteralIdTopLevel as u32,
         );
         let mut heap_object = Tagged_HeapObject::new();
@@ -4189,7 +4159,7 @@ impl Debug {
         let mut di = DebugInfoCollection::Find(&raw const (*this).debug_infos_, shared.internal_op_deref_const_6bcd5());
         if di.__Cr_to_bool_const_b2e93() {
             return internal_handle_T_Isolate_ptr_72_3c72b::<DebugInfo>(
-                *optional_Tagged_DebugInfo::__Cr_value_f7c19(&raw mut di),
+                *__Cr_optional_15d95::<internal_Tagged_c3d49<DebugInfo>>::__Cr_value_f7c19(&raw mut di),
                 (*this).isolate_,
             );
         }
@@ -4330,7 +4300,7 @@ impl Debug {
     pub unsafe fn GetLoadedScripts(this: *mut Self) -> DirectHandle<FixedArray> {
         Heap::CollectAllGarbage(
             Isolate::heap((*this).isolate_),
-            Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(gc_flag::kNoFlags),
             garbage_collection_reason::kDebugger,
             kNoGCCallbackFlags,
             StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(true),
@@ -4361,8 +4331,8 @@ impl Debug {
             let mut script = Script_Iterator_::Next(iterator);
             while !script.base.is_null() {
                 if Script::HasValidSource(script.op_arrow()) {
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                        results.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                        results.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         length as u32,
                         Tagged_Object::new_TaggedImpl_1_usize(script.base.base),
                         kDefaultMode,
@@ -4382,52 +4352,43 @@ impl Debug {
     /// DebugInfo accessors.
     pub unsafe fn TryGetDebugInfo(
         this: *mut Self,
-        sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
-    ) -> optional_Tagged_DebugInfo {
+        sfi: internal_Tagged_c3d49<SharedFunctionInfo>,
+    ) -> __Cr_optional_15d95<internal_Tagged_c3d49<DebugInfo>> {
         DebugInfoCollection::Find(&raw const (*this).debug_infos_, sfi)
     }
 
-    pub unsafe fn HasDebugInfo(
-        this: *mut Self,
-        sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn HasDebugInfo(this: *mut Self, sfi: internal_Tagged_c3d49<SharedFunctionInfo>) -> bool {
         Self::TryGetDebugInfo(this, sfi).base.base.base.base.base.__Cr_has_value_const_bef97()
     }
 
-    pub unsafe fn HasCoverageInfo(
-        this: *mut Self,
-        sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn HasCoverageInfo(this: *mut Self, sfi: internal_Tagged_c3d49<SharedFunctionInfo>) -> bool {
         let mut debug_info = Self::TryGetDebugInfo(this, sfi);
         if debug_info.__Cr_to_bool_const_b2e93() {
             return DebugInfo::HasCoverageInfo(
-                (*optional_Tagged_DebugInfo::__Cr_value_f7c19(&raw mut debug_info)).op_arrow(),
+                (*__Cr_optional_15d95::<internal_Tagged_c3d49<DebugInfo>>::__Cr_value_f7c19(&raw mut debug_info))
+                    .op_arrow(),
             );
         }
         false
     }
 
-    pub unsafe fn HasBreakInfo(
-        this: *mut Self,
-        sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn HasBreakInfo(this: *mut Self, sfi: internal_Tagged_c3d49<SharedFunctionInfo>) -> bool {
         let mut debug_info = Self::TryGetDebugInfo(this, sfi);
         if debug_info.__Cr_to_bool_const_b2e93() {
             return DebugInfo::HasBreakInfo(
-                (*optional_Tagged_DebugInfo::__Cr_value_f7c19(&raw mut debug_info)).op_arrow(),
+                (*__Cr_optional_15d95::<internal_Tagged_c3d49<DebugInfo>>::__Cr_value_f7c19(&raw mut debug_info))
+                    .op_arrow(),
             );
         }
         false
     }
 
-    pub unsafe fn BreakAtEntry(
-        this: *mut Self,
-        sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn BreakAtEntry(this: *mut Self, sfi: internal_Tagged_c3d49<SharedFunctionInfo>) -> bool {
         let mut debug_info = Self::TryGetDebugInfo(this, sfi);
         if debug_info.__Cr_to_bool_const_b2e93() {
             return DebugInfo::BreakAtEntry(
-                (*optional_Tagged_DebugInfo::__Cr_value_f7c19(&raw mut debug_info)).op_arrow(),
+                (*__Cr_optional_15d95::<internal_Tagged_c3d49<DebugInfo>>::__Cr_value_f7c19(&raw mut debug_info))
+                    .op_arrow(),
             );
         }
         false
@@ -4715,9 +4676,9 @@ impl Debug {
             ));
         for i in 0..break_points_hit_count {
             let break_point = internal_Cast_Tagged_Object_SourceLocation_520_19179::<BreakPoint>(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     break_points_hit.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -5027,7 +4988,7 @@ impl Debug {
 
     pub unsafe fn UpdateState(this: *mut Self) {
         let mut is_active = !(*this).debug_delegate_.is_null();
-        if is_active == __atomic_base_bool_0::to_bool(&raw const (*this).is_active_.base) {
+        if is_active == <__Cr___atomic_base_65f19<bool>>::to_bool(&raw const (*this).is_active_.base) {
             return;
         }
         if is_active {
@@ -5040,11 +5001,12 @@ impl Debug {
             CompilationCache::EnableScriptAndEval(Isolate::compilation_cache((*this).isolate_));
             Self::Unload(this);
         }
-        __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::op_assign(&raw mut (*this).is_active_, is_active);
+        <__Cr_atomic_d82f7<bool>>::op_assign(&raw mut (*this).is_active_, is_active);
         Isolate::PromiseHookStateUpdated((*this).isolate_);
     }
 
     pub unsafe fn UpdateHookOnFunctionCall(this: *mut Self) {
+        const { assert!(LastStepAction as i32 == StepInto as i32) };
         (*this).hook_on_function_call_ = (*this).thread_local_.last_step_action_ == StepInto
             || Self::step_over_enters_functions(this)
             || Isolate::debug_execution_mode((*this).isolate_) == DebugInfo::kSideEffects
@@ -5430,7 +5392,7 @@ impl Debug {
             RegExpMatchInfo::last_input(current_match_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             UPDATE_WRITE_BARRIER,
         );
-        TaggedArrayBase_RegExpMatchInfo_Smi::CopyElements_Tagged_RegExpMatchInfo(
+        <TaggedArrayBase<RegExpMatchInfo, Smi>>::CopyElements_Tagged_RegExpMatchInfo(
             (*this).isolate_,
             (*this).regexp_match_info_.internal_op_deref_const_a21ff(),
             0,
@@ -5761,13 +5723,15 @@ impl Debug {
         rt::check!(
             debug_info.base.base.base.base.base.__Cr_has_value_const_bef97()
                 && DebugInfo::HasInstrumentedBytecodeArray(
-                    (*optional_Tagged_DebugInfo::__Cr_value_f7c19(&raw mut debug_info)).op_arrow()
+                    (*__Cr_optional_15d95::<internal_Tagged_c3d49<DebugInfo>>::__Cr_value_f7c19(&raw mut debug_info))
+                        .op_arrow()
                 ),
             V8_Fatal,
             c"debug_info.has_value() && debug_info.value()->HasInstrumentedBytecodeArray()"
         );
         let debug_bytecode = DebugInfo::DebugBytecodeArray(
-            (*optional_Tagged_DebugInfo::__Cr_value_f7c19(&raw mut debug_info)).op_arrow(),
+            (*__Cr_optional_15d95::<internal_Tagged_c3d49<DebugInfo>>::__Cr_value_f7c19(&raw mut debug_info))
+                .op_arrow(),
             (*this).isolate_,
         );
         let _cmp = base_CmpEQImpl_T_T_424_f7a63::<BytecodeArray, BytecodeArray>(
@@ -5776,7 +5740,8 @@ impl Debug {
         );
         rt::check!(_cmp, V8_Fatal, c"debug_bytecode == frame->GetBytecodeArray()");
         let bytecode_array = DebugInfo::OriginalBytecodeArray(
-            (*optional_Tagged_DebugInfo::__Cr_value_f7c19(&raw mut debug_info)).op_arrow(),
+            (*__Cr_optional_15d95::<internal_Tagged_c3d49<DebugInfo>>::__Cr_value_f7c19(&raw mut debug_info))
+                .op_arrow(),
             (*this).isolate_,
         );
         let offset: i32 = InterpretedFrame::GetBytecodeOffset(frame);
@@ -6099,9 +6064,9 @@ impl DebugInfoCollection_Iterator_ {
     }
 
     #[inline]
-    pub unsafe fn Next(self) -> internal_Tagged_c3d49<DebugInfo, Tagged_HeapObject> {
+    pub unsafe fn Next(self) -> internal_Tagged_c3d49<DebugInfo> {
         if !self.HasNext() {
-            return internal_Tagged_c3d49::<DebugInfo, Tagged_HeapObject>::new();
+            return <internal_Tagged_c3d49<DebugInfo>>::new();
         }
         DebugInfoCollection::EntryAsDebugInfo(self.collection_, self.index_ as usize)
     }
@@ -6130,7 +6095,7 @@ pub struct Debug {
     /// Debugger is active, i.e. there is a debug event listener attached.
     /// This field is atomic because background compilation jobs can read it
     /// through Isolate::NeedsDetailedOptimizedCodeLineInfo.
-    pub is_active_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+    pub is_active_: __Cr_atomic_d82f7<bool>,
     /// Debugger needs to be notified on every new function call.
     /// Used for stepping and read-only checks
     pub hook_on_function_call_: bool,
@@ -6195,7 +6160,7 @@ impl Debug {
     /// Flags and states.
     #[inline]
     pub unsafe fn is_active(this: *const Self) -> bool {
-        __atomic_base_bool_0::to_bool(&raw const (*this).is_active_.base)
+        <__Cr___atomic_base_65f19<bool>>::to_bool(&raw const (*this).is_active_.base)
     }
 
     #[inline]
@@ -6317,7 +6282,7 @@ impl Debug {
     #[inline]
     pub unsafe fn ignore_events(this: *const Self) -> bool {
         (*this).is_suppressed_
-            || !__atomic_base_bool_0::to_bool(&raw const (*this).is_active_.base)
+            || !<__Cr___atomic_base_65f19<bool>>::to_bool(&raw const (*this).is_active_.base)
             || Isolate::debug_execution_mode((*this).isolate_) == DebugInfo::kSideEffects
     }
 

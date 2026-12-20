@@ -23,7 +23,7 @@ use crate::lib::__split_buffer::{
 };
 use crate::lib::__utility::pair::pair;
 use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::fast::scope::{Binding, Scope};
 #[cfg(feature = "redline")]
@@ -104,7 +104,7 @@ use crate::src::compiler::turboshaft::late_load_elimination_reducer::{KeyData, M
 use crate::src::compiler::turboshaft::operations::VariableData;
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::snapshot_table::{
-    NoKeyData, SnapshotTable_SnapshotData, turboshaft_SnapshotTableEntry_0c7b9, turboshaft_SnapshotTableEntry_13633,
+    SnapshotTable_SnapshotData, turboshaft_SnapshotTableEntry_0c7b9, turboshaft_SnapshotTableEntry_13633,
 };
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::store_store_elimination_reducer::{MaybeRedundantStoresKeyData, StoreObservability};
@@ -249,7 +249,8 @@ pub type __deque_iterator_pair_fn_void_ptr_705c = __deque_iterator<
     *mut *mut __Cr_pair_fn_void_ptr_77475,
 >;
 
-pub type __deque_iterator_string_8526 = __deque_iterator<string, *mut string, *mut *mut string>;
+pub type __deque_iterator_string_8526 =
+    __deque_iterator<basic_string<i8>, *mut basic_string<i8>, *mut *mut basic_string<i8>>;
 
 pub type __deque_iterator_172a =
     __deque_iterator<unique_ptr_IdleTask, *mut unique_ptr_IdleTask, *mut *mut unique_ptr_IdleTask>;
@@ -433,16 +434,16 @@ pub type __deque_iterator_SnapshotData_4107 = __deque_iterator<
 
 #[cfg(feature = "v8")]
 pub type __deque_iterator_SnapshotData_e307 = __deque_iterator<
-    SnapshotTable_SnapshotData<bool, NoKeyData>,
-    *mut SnapshotTable_SnapshotData<bool, NoKeyData>,
-    *mut *mut SnapshotTable_SnapshotData<bool, NoKeyData>,
+    SnapshotTable_SnapshotData<bool>,
+    *mut SnapshotTable_SnapshotData<bool>,
+    *mut *mut SnapshotTable_SnapshotData<bool>,
 >;
 
 #[cfg(feature = "v8")]
 pub type __deque_iterator_SnapshotData_fded = __deque_iterator<
-    SnapshotTable_SnapshotData<*const ValueNode, NoKeyData>,
-    *mut SnapshotTable_SnapshotData<*const ValueNode, NoKeyData>,
-    *mut *mut SnapshotTable_SnapshotData<*const ValueNode, NoKeyData>,
+    SnapshotTable_SnapshotData<*const ValueNode>,
+    *mut SnapshotTable_SnapshotData<*const ValueNode>,
+    *mut *mut SnapshotTable_SnapshotData<*const ValueNode>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -454,16 +455,16 @@ pub type __deque_iterator_SnapshotData_0c08 = __deque_iterator<
 
 #[cfg(feature = "unittests")]
 pub type __deque_iterator_SnapshotData_2065 = __deque_iterator<
-    SnapshotTable_SnapshotData<i32, NoKeyData>,
-    *mut SnapshotTable_SnapshotData<i32, NoKeyData>,
-    *mut *mut SnapshotTable_SnapshotData<i32, NoKeyData>,
+    SnapshotTable_SnapshotData<i32>,
+    *mut SnapshotTable_SnapshotData<i32>,
+    *mut *mut SnapshotTable_SnapshotData<i32>,
 >;
 
 #[cfg(feature = "v8")]
 pub type __deque_iterator_SnapshotData_da26 = __deque_iterator<
-    SnapshotTable_SnapshotData<MapMaskAndOr, NoKeyData>,
-    *mut SnapshotTable_SnapshotData<MapMaskAndOr, NoKeyData>,
-    *mut *mut SnapshotTable_SnapshotData<MapMaskAndOr, NoKeyData>,
+    SnapshotTable_SnapshotData<MapMaskAndOr>,
+    *mut SnapshotTable_SnapshotData<MapMaskAndOr>,
+    *mut *mut SnapshotTable_SnapshotData<MapMaskAndOr>,
 >;
 
 #[cfg(feature = "v8")]
@@ -499,16 +500,16 @@ pub type __deque_iterator_SnapshotData_129a = __deque_iterator<
 
 #[cfg(feature = "v8")]
 pub type __deque_iterator_SnapshotData_e80b = __deque_iterator<
-    SnapshotTable_SnapshotData<Type, NoKeyData>,
-    *mut SnapshotTable_SnapshotData<Type, NoKeyData>,
-    *mut *mut SnapshotTable_SnapshotData<Type, NoKeyData>,
+    SnapshotTable_SnapshotData<Type>,
+    *mut SnapshotTable_SnapshotData<Type>,
+    *mut *mut SnapshotTable_SnapshotData<Type>,
 >;
 
 #[cfg(feature = "v8")]
 pub type __deque_iterator_SnapshotData_c561 = __deque_iterator<
-    SnapshotTable_SnapshotData<*mut ValueNode, NoKeyData>,
-    *mut SnapshotTable_SnapshotData<*mut ValueNode, NoKeyData>,
-    *mut *mut SnapshotTable_SnapshotData<*mut ValueNode, NoKeyData>,
+    SnapshotTable_SnapshotData<*mut ValueNode>,
+    *mut SnapshotTable_SnapshotData<*mut ValueNode>,
+    *mut *mut SnapshotTable_SnapshotData<*mut ValueNode>,
 >;
 
 #[cfg(feature = "v8")]
@@ -520,9 +521,9 @@ pub type __deque_iterator_SnapshotData_8deb = __deque_iterator<
 
 #[cfg(feature = "v8")]
 pub type __deque_iterator_SnapshotData_bd7e = __deque_iterator<
-    SnapshotTable_SnapshotData<ValueType, NoKeyData>,
-    *mut SnapshotTable_SnapshotData<ValueType, NoKeyData>,
-    *mut *mut SnapshotTable_SnapshotData<ValueType, NoKeyData>,
+    SnapshotTable_SnapshotData<ValueType>,
+    *mut SnapshotTable_SnapshotData<ValueType>,
+    *mut *mut SnapshotTable_SnapshotData<ValueType>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -891,21 +892,9 @@ pub type deque_SnapshotData_8e98 = __Cr_deque_ed089<
     SnapshotTable_SnapshotData<bool, SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_KeyData>,
 >;
 
-#[cfg(feature = "v8")]
-pub type deque_SnapshotData_afd0 = __Cr_deque_ed089<SnapshotTable_SnapshotData<bool, NoKeyData>>;
-
-#[cfg(feature = "v8")]
-pub type deque_SnapshotData_7069 = __Cr_deque_ed089<SnapshotTable_SnapshotData<*const ValueNode, NoKeyData>>;
-
 #[cfg(feature = "unittests")]
 pub type deque_SnapshotData_5e71 =
     __Cr_deque_ed089<SnapshotTable_SnapshotData<i32, SnapshotTableTest_KeyData_Test_TestBody_Data>>;
-
-#[cfg(feature = "unittests")]
-pub type deque_SnapshotData_c5c1 = __Cr_deque_ed089<SnapshotTable_SnapshotData<i32, NoKeyData>>;
-
-#[cfg(feature = "v8")]
-pub type deque_SnapshotData_a200 = __Cr_deque_ed089<SnapshotTable_SnapshotData<MapMaskAndOr, NoKeyData>>;
 
 #[cfg(feature = "v8")]
 pub type deque_SnapshotData_c65f = __Cr_deque_ed089<SnapshotTable_SnapshotData<OpIndex, KeyData>>;
@@ -923,16 +912,7 @@ pub type deque_SnapshotData_881b =
     __Cr_deque_ed089<SnapshotTable_SnapshotData<StoreObservability, MaybeRedundantStoresKeyData>>;
 
 #[cfg(feature = "v8")]
-pub type deque_SnapshotData_46ac = __Cr_deque_ed089<SnapshotTable_SnapshotData<Type, NoKeyData>>;
-
-#[cfg(feature = "v8")]
-pub type deque_SnapshotData_e104 = __Cr_deque_ed089<SnapshotTable_SnapshotData<*mut ValueNode, NoKeyData>>;
-
-#[cfg(feature = "v8")]
 pub type deque_SnapshotData_5019 = __Cr_deque_ed089<SnapshotTable_SnapshotData<*mut ValueNode, ObjectField>>;
-
-#[cfg(feature = "v8")]
-pub type deque_SnapshotData_be82 = __Cr_deque_ed089<SnapshotTable_SnapshotData<ValueType, NoKeyData>>;
 
 #[cfg(feature = "unittests")]
 pub type deque_64c9 = __Cr_deque_ed089<
@@ -963,9 +943,6 @@ pub type deque_93ed =
 
 #[cfg(feature = "v8")]
 pub type deque_3aec = __Cr_deque_ed089<turboshaft_SnapshotTableEntry_13633<*mut ValueNode, ObjectField>>;
-
-#[cfg(feature = "v8")]
-pub type deque_State = __Cr_deque_04573<State>;
 
 impl<_Tp: Copy> __Cr_deque_04573<_Tp> {
     /// construct/copy/destroy:

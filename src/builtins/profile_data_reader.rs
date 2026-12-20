@@ -5,7 +5,6 @@
 // From src/builtins/profile-data-reader.cc, src/builtins/profile-data-reader.h
 
 use crate::imports::{__errno_location, strtol, strtoul};
-use crate::lib::__hash_table::{__hash_const_iterator, __hash_iterator};
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_const_iterator_b3e7};
 use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair, pair_const_pair_usize_usize_bool};
@@ -13,7 +12,7 @@ use crate::lib::fstream::ifstream;
 use crate::lib::ios::{ios, ios_base};
 use crate::lib::istream::{getline_i8_char_traits_i8_allocator_i8, getline_i8_char_traits_i8_allocator_i8_i8, istream};
 use crate::lib::map::{__Cr_op_ne_T_T_02a41, __map_const_iterator, map_pair_usize_usize_bool};
-use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8, string};
+use crate::lib::string::{basic_string, op_eq_i8_char_traits_i8_allocator_i8};
 use crate::lib::unordered_map::{
     __Cr_op_eq_T_T_7a4cb, __Cr_op_eq_T_T_95895, __hash_map_const_iterator, __hash_map_iterator,
     unordered_map_usize_usize,
@@ -26,7 +25,9 @@ use crate::src::copies::base::logging::CmpLTImpl_usize_i32;
 use crate::src::copies::lib::sstream::istringstream;
 use crate::src::flags::flags::v8_flags;
 #[cfg(feature = "builtins")]
-use crate::lib::__hash_table::__hash_node_e5e0;
+use crate::lib::__hash_table::{__hash_const_iterator_eeb8, __hash_iterator_97db};
+#[cfg(feature = "builtins")]
+use crate::lib::__utility::pair::pair_const_string_757d;
 #[cfg(feature = "builtins")]
 use crate::lib::unordered_map::unordered_map_string_41e4;
 
@@ -102,15 +103,15 @@ pub unsafe fn EnsureInitProfileData() -> *const unordered_map_string_41e4 {
     let _file = rt::guard(file);
     rt::check!(ios::good(rt::virtual_base_const::<ifstream, ios>(file, -3)), V8_Fatal, c"Can't read log file");
     {
-        rt::local!(line, string);
-        string::ctor(line);
+        rt::local!(line, basic_string<i8>);
+        <basic_string<i8>>::ctor(line);
         let _line = rt::guard(line);
         while ios::to_bool(rt::virtual_base_const::<istream, ios>(
             getline_i8_char_traits_i8_allocator_i8(file as *mut istream, line),
             -3,
         )) {
-            rt::local!(token, string);
-            string::ctor(token);
+            rt::local!(token, basic_string<i8>);
+            <basic_string<i8>>::ctor(token);
             let _token = rt::guard(token);
             rt::local!(line_stream, istringstream);
             istringstream::__Cr_ctor_string_ref_u32_1dc80(line_stream, line, ios_base::in_);
@@ -125,8 +126,8 @@ pub unsafe fn EnsureInitProfileData() -> *const unordered_map_string_41e4 {
                 // Any line starting with kBlockHintMarker is a basic block branch hint.
                 // The format is:
                 //   literal kBlockHintMarker , builtin_name , true_id , false_id , hint
-                rt::local!(builtin_name, string);
-                string::ctor(builtin_name);
+                rt::local!(builtin_name, basic_string<i8>);
+                <basic_string<i8>>::ctor(builtin_name);
                 let _builtin_name = rt::guard(builtin_name);
                 rt::check!(
                     !ios::op_lnot(rt::virtual_base_const::<istream, ios>(
@@ -150,9 +151,9 @@ pub unsafe fn EnsureInitProfileData() -> *const unordered_map_string_41e4 {
                 );
                 let mut end: *mut i8 = std::ptr::null_mut::<i8>();
                 *__errno_location() = 0;
-                let true_id = strtoul(string::__Cr_c_str_const_e0295(token), &raw mut end, 0) as u32;
+                let true_id = strtoul(<basic_string<i8>>::__Cr_c_str_const_e0295(token), &raw mut end, 0) as u32;
                 rt::check!(
-                    *__errno_location() == 0 && end as *const i8 != string::__Cr_c_str_const_e0295(token),
+                    *__errno_location() == 0 && end as *const i8 != <basic_string<i8>>::__Cr_c_str_const_e0295(token),
                     V8_Fatal,
                     c"errno == 0 && end != token.c_str()"
                 );
@@ -164,9 +165,9 @@ pub unsafe fn EnsureInitProfileData() -> *const unordered_map_string_41e4 {
                     V8_Fatal,
                     c"std::getline(line_stream, token, ',')"
                 );
-                let false_id = strtoul(string::__Cr_c_str_const_e0295(token), &raw mut end, 0) as u32;
+                let false_id = strtoul(<basic_string<i8>>::__Cr_c_str_const_e0295(token), &raw mut end, 0) as u32;
                 rt::check!(
-                    *__errno_location() == 0 && end as *const i8 != string::__Cr_c_str_const_e0295(token),
+                    *__errno_location() == 0 && end as *const i8 != <basic_string<i8>>::__Cr_c_str_const_e0295(token),
                     V8_Fatal,
                     c"errno == 0 && end != token.c_str()"
                 );
@@ -176,9 +177,9 @@ pub unsafe fn EnsureInitProfileData() -> *const unordered_map_string_41e4 {
                     V8_Fatal,
                     c"line_stream.eof()"
                 );
-                let hint = strtoul(string::__Cr_c_str_const_e0295(token), &raw mut end, 10);
+                let hint = strtoul(<basic_string<i8>>::__Cr_c_str_const_e0295(token), &raw mut end, 10);
                 rt::check!(
-                    *__errno_location() == 0 && end as *const i8 != string::__Cr_c_str_const_e0295(token),
+                    *__errno_location() == 0 && end as *const i8 != <basic_string<i8>>::__Cr_c_str_const_e0295(token),
                     V8_Fatal,
                     c"errno == 0 && end != token.c_str()"
                 );
@@ -197,8 +198,8 @@ pub unsafe fn EnsureInitProfileData() -> *const unordered_map_string_41e4 {
                 // Any line starting with kBlockCounterMarker is a basic block execution
                 // count. The format is:
                 //   literal kBlockCounterMarker , builtin_name , block_id , count
-                rt::local!(builtin_name, string);
-                string::ctor(builtin_name);
+                rt::local!(builtin_name, basic_string<i8>);
+                <basic_string<i8>>::ctor(builtin_name);
                 let _builtin_name_2 = rt::guard(builtin_name);
                 rt::check!(
                     !ios::op_lnot(rt::virtual_base_const::<istream, ios>(
@@ -212,8 +213,8 @@ pub unsafe fn EnsureInitProfileData() -> *const unordered_map_string_41e4 {
                     V8_Fatal,
                     c"std::getline(line_stream, builtin_name, ',')"
                 );
-                rt::local!(block_id_str, string);
-                string::ctor(block_id_str);
+                rt::local!(block_id_str, basic_string<i8>);
+                <basic_string<i8>>::ctor(block_id_str);
                 let _block_id_str = rt::guard(block_id_str);
                 rt::check!(
                     !ios::op_lnot(rt::virtual_base_const::<istream, ios>(
@@ -229,11 +230,12 @@ pub unsafe fn EnsureInitProfileData() -> *const unordered_map_string_41e4 {
                 );
                 let mut end: *mut i8 = std::ptr::null_mut::<i8>();
                 *__errno_location() = 0;
-                let block_id = strtoul(string::__Cr_c_str_const_e0295(block_id_str), &raw mut end, 10) as u32;
+                let block_id =
+                    strtoul(<basic_string<i8>>::__Cr_c_str_const_e0295(block_id_str), &raw mut end, 10) as u32;
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(*__errno_location(), 0);
                 rt::check!(_cmp, V8_Fatal, c"(*__errno_location ()) == 0");
-                rt::local!(executed_count_str, string);
-                string::ctor(executed_count_str);
+                rt::local!(executed_count_str, basic_string<i8>);
+                <basic_string<i8>>::ctor(executed_count_str);
                 let _executed_count_str = rt::guard(executed_count_str);
                 rt::check!(
                     !ios::op_lnot(rt::virtual_base_const::<istream, ios>(
@@ -247,9 +249,11 @@ pub unsafe fn EnsureInitProfileData() -> *const unordered_map_string_41e4 {
                     V8_Fatal,
                     c"std::getline(line_stream, executed_count_str, ',')"
                 );
-                let executed_count = strtoul(string::__Cr_c_str_const_e0295(executed_count_str), &raw mut end, 10);
+                let executed_count =
+                    strtoul(<basic_string<i8>>::__Cr_c_str_const_e0295(executed_count_str), &raw mut end, 10);
                 rt::check!(
-                    *__errno_location() == 0 && end as *const i8 != string::__Cr_c_str_const_e0295(executed_count_str),
+                    *__errno_location() == 0
+                        && end as *const i8 != <basic_string<i8>>::__Cr_c_str_const_e0295(executed_count_str),
                     V8_Fatal,
                     c"errno == 0 && end != executed_count_str.c_str()"
                 );
@@ -267,8 +271,8 @@ pub unsafe fn EnsureInitProfileData() -> *const unordered_map_string_41e4 {
                 // Any line starting with kBuiltinHashMarker is a function hash record.
                 // As defined by V8FileLogger::BuiltinHashEvent, the format is:
                 //   literal kBuiltinHashMarker , builtin_name , hash
-                rt::local!(builtin_name, string);
-                string::ctor(builtin_name);
+                rt::local!(builtin_name, basic_string<i8>);
+                <basic_string<i8>>::ctor(builtin_name);
                 let _builtin_name_3 = rt::guard(builtin_name);
                 rt::check!(
                     !ios::op_lnot(rt::virtual_base_const::<istream, ios>(
@@ -289,9 +293,9 @@ pub unsafe fn EnsureInitProfileData() -> *const unordered_map_string_41e4 {
                     c"line_stream.eof()"
                 );
                 let mut end: *mut i8 = std::ptr::null_mut::<i8>();
-                let hash = strtol(string::__Cr_c_str_const_e0295(token), &raw mut end, 0) as i32;
+                let hash = strtol(<basic_string<i8>>::__Cr_c_str_const_e0295(token), &raw mut end, 0) as i32;
                 rt::check!(
-                    *__errno_location() == 0 && end as *const i8 != string::__Cr_c_str_const_e0295(token),
+                    *__errno_location() == 0 && end as *const i8 != <basic_string<i8>>::__Cr_c_str_const_e0295(token),
                     V8_Fatal,
                     c"errno == 0 && end != token.c_str()"
                 );
@@ -315,15 +319,15 @@ pub unsafe fn EnsureInitProfileData() -> *const unordered_map_string_41e4 {
     let range_1 = LeakyObject::<unordered_map_string_41e4, 40>::base_get_79fc9(EnsureInitProfileData_data.p());
     let mut begin_1 = unordered_map_string_41e4::begin(range_1);
     let end_1 = unordered_map_string_41e4::end(range_1);
-    while !__Cr_op_eq_T_T_95895::<string, ProfileDataFromFileInternal>(begin_1, end_1) {
-        let pair = begin_1.op_deref() as *const pair<string, ProfileDataFromFileInternal>;
+    while !__Cr_op_eq_T_T_95895::<basic_string<i8>, ProfileDataFromFileInternal>(begin_1, end_1) {
+        let pair = begin_1.op_deref() as *const pair_const_string_757d;
         // Every function is required to have a hash in the log.
         rt::check!(
             ProfileDataFromFileInternal::hash_has_value(&raw const (*pair).second),
             V8_Fatal,
             c"pair.second.hash_has_value()"
         );
-        __hash_map_iterator::<__hash_iterator<*mut __hash_node_e5e0>>::op_inc(&raw mut begin_1);
+        __hash_map_iterator::<__hash_iterator_97db>::op_inc(&raw mut begin_1);
     }
     LeakyObject::<unordered_map_string_41e4, 40>::base_get_79fc9(EnsureInitProfileData_data.p())
 }
@@ -342,13 +346,15 @@ impl ProfileDataFromFile {
     #[cfg(feature = "builtins")]
     pub unsafe fn TryRead(name: *const i8) -> *const Self {
         let data = EnsureInitProfileData();
-        let it: __hash_map_const_iterator<__hash_const_iterator<*mut __hash_node_e5e0>> = {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), name, rt::zeroed!(allocator<i8>));
+        let it: __hash_map_const_iterator<__hash_const_iterator_eeb8> = {
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), name, rt::zeroed!(allocator<i8>));
             unordered_map_string_41e4::__Cr_find_string_ref_const_50d79(data, t_1.live())
         };
-        (if __Cr_op_eq_T_T_7a4cb::<string, ProfileDataFromFileInternal>(it, unordered_map_string_41e4::end_const(data))
-        {
+        (if __Cr_op_eq_T_T_7a4cb::<basic_string<i8>, ProfileDataFromFileInternal>(
+            it,
+            unordered_map_string_41e4::end_const(data),
+        ) {
             std::ptr::null::<ProfileDataFromFileInternal>()
         } else {
             &raw const (*it.op_arrow()).second

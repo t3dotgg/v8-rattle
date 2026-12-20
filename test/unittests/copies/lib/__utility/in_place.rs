@@ -12,12 +12,12 @@ use crate::experimental::fuzztests::modules_fuzztest::{
     DriverActionSpec, EdgeSpec, ModuleGraphSpec, SourceModuleSpec, StmtSpec, ThenExportSpec,
 };
 use crate::lib::__utility::in_place::{
-    in_place_index_t, in_place_type_t, in_place_type_t_8362, in_place_type_t_Flags, in_place_type_t_SharedFlag,
-    in_place_type_t_array_Simd128_2, in_place_type_t_array_Simd128_3, in_place_type_t_array_Simd128_4,
-    in_place_type_t_array_i32_4, in_place_type_t_array_u8_16, in_place_type_t_c315, in_place_type_t_pair_string_Value,
-    in_place_type_t_tuple_CopyableAny_CopyableAny, in_place_type_t_tuple_tuple_CopyableAny,
-    in_place_type_t_tuple_u8_ElementOfImplCorpusType,
+    in_place_index_t, in_place_type_t, in_place_type_t_SharedFlag, in_place_type_t_array_Simd128_2,
+    in_place_type_t_array_Simd128_3, in_place_type_t_array_Simd128_4, in_place_type_t_array_i32_4,
+    in_place_type_t_array_u8_16, in_place_type_t_c315, in_place_type_t_tuple_string,
+    in_place_type_t_tuple_tuple_CopyableAny,
 };
+use crate::lib::__utility::pair::pair_const_string_Value;
 use crate::lib::__vector::vector::{
     __Cr_vector_Edge_d92ad, __Cr_vector_Value_e452e, vector_DriverActionSpec, vector_EdgeSpec, vector_FieldType,
     vector_FuzzBinopOp, vector_JsType, vector_Module, vector_RecursionGroup, vector_SourceModuleSpec, vector_StmtSpec,
@@ -31,22 +31,24 @@ use crate::lib::list::{
 };
 use crate::lib::map::map_string_Value;
 use crate::lib::set::set_i32;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::{
     __Cr_tuple_39ed7, tuple_1705, tuple_225c, tuple_292b, tuple_4b37, tuple_59c5, tuple_5abf, tuple_5bd2, tuple_7018,
     tuple_7caf, tuple_8356, tuple_8723, tuple_ASTNode_CopyableAny_CopyableAny, tuple_CopyableAny_7dda,
-    tuple_CopyableAny_aefe, tuple_ElementOfImplCorpusType_u8, tuple_WasmOpcode_25df, tuple_WasmOpcode_7741,
-    tuple_WasmOpcode_913c, tuple_WasmOpcode_Float32, tuple_WasmOpcode_Float32_Float32, tuple_WasmOpcode_ca5a,
-    tuple_array_Simd128_4_a123, tuple_array_i32_4, tuple_b38f, tuple_c20e, tuple_cefd, tuple_d73d, tuple_f893,
-    tuple_fff1, tuple_i32_i32_tuple_i32, tuple_i32_i32_vector_u8, tuple_i32_i32_vector_u8_bool,
+    tuple_CopyableAny_CopyableAny, tuple_CopyableAny_aefe, tuple_ElementOfImplCorpusType_u8, tuple_WasmOpcode_25df,
+    tuple_WasmOpcode_7741, tuple_WasmOpcode_913c, tuple_WasmOpcode_Float32, tuple_WasmOpcode_Float32_Float32,
+    tuple_WasmOpcode_ca5a, tuple_array_Simd128_4_a123, tuple_array_i32_4, tuple_b38f, tuple_c20e, tuple_cefd,
+    tuple_d73d, tuple_f893, tuple_fff1, tuple_i32_i32_tuple_i32, tuple_i32_i32_vector_u8, tuple_i32_i32_vector_u8_bool,
     tuple_list_i32_list_i32, tuple_set_i32_set_i32, tuple_string_CopyableAny, tuple_string_Flags_vector_u16,
-    tuple_string_Flags_vector_u8, tuple_string_string, tuple_vector_i32_i32,
+    tuple_string_Flags_vector_u8, tuple_string_string, tuple_u8_ElementOfImplCorpusType, tuple_vector_i32_i32,
 };
 use crate::lib::variant::{
     variant_00fe, variant_37e9, variant_CopyableAny_dc04, variant_CopyableAny_f486,
-    variant_ElementOfImplCorpusType_u32, variant_ExitCodeT_SignalT, variant_FunctionType_a37b, variant_GenericKind_u32,
-    variant_d3fa, variant_e1d0, variant_ede0, variant_i8_ElementOfImplCorpusType,
+    variant_ElementOfImplCorpusType_i32, variant_ElementOfImplCorpusType_u32, variant_ExitCodeT_SignalT,
+    variant_FunctionType_a37b, variant_GenericKind_u32, variant_d3fa, variant_e1d0, variant_ede0,
+    variant_i8_ElementOfImplCorpusType,
 };
+use crate::src::base::flags::Flags;
 use crate::src::common::simd128::Simd128;
 use crate::src::copies::lib::__utility::in_place::{in_place_index_0, in_place_index_1, in_place_index_2, in_place_index_3};
 use crate::src::utils::boxed_float::Float32;
@@ -146,14 +148,14 @@ pub const in_place_type_5c3d: in_place_type_t<list_24c3> =
 pub const in_place_type_map_string_Value: in_place_type_t<map_string_Value> =
     in_place_type_t::<map_string_Value> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_pair_string_Value: in_place_type_t_pair_string_Value =
-    in_place_type_t_pair_string_Value { _empty: 0, _of: std::marker::PhantomData };
+pub const in_place_type_pair_string_Value: in_place_type_t<pair_const_string_Value> =
+    in_place_type_t::<pair_const_string_Value> { _empty: 0, _of: std::marker::PhantomData };
 
 pub const in_place_type_set_i32: in_place_type_t<set_i32> =
     in_place_type_t::<set_i32> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_string: in_place_type_t<string> =
-    in_place_type_t::<string> { _empty: 0, _of: std::marker::PhantomData };
+pub const in_place_type_string: in_place_type_t<basic_string<i8>> =
+    in_place_type_t::<basic_string<i8>> { _empty: 0, _of: std::marker::PhantomData };
 
 pub const in_place_type_tuple_bool: in_place_type_t<__Cr_tuple_39ed7<bool>> =
     in_place_type_t::<__Cr_tuple_39ed7<bool>> { _empty: 0, _of: std::marker::PhantomData };
@@ -170,8 +172,8 @@ pub const in_place_type_7b90: in_place_type_t<tuple_CopyableAny_7dda> =
 pub const in_place_type_c9b2: in_place_type_t<tuple_CopyableAny_aefe> =
     in_place_type_t::<tuple_CopyableAny_aefe> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_tuple_CopyableAny_CopyableAny: in_place_type_t_tuple_CopyableAny_CopyableAny =
-    in_place_type_t_tuple_CopyableAny_CopyableAny { _empty: 0, _of: std::marker::PhantomData };
+pub const in_place_type_tuple_CopyableAny_CopyableAny: in_place_type_t<tuple_CopyableAny_CopyableAny> =
+    in_place_type_t::<tuple_CopyableAny_CopyableAny> { _empty: 0, _of: std::marker::PhantomData };
 
 pub const in_place_type_tuple_CopyableAny: in_place_type_t<__Cr_tuple_39ed7<CopyableAny>> =
     in_place_type_t::<__Cr_tuple_39ed7<CopyableAny>> { _empty: 0, _of: std::marker::PhantomData };
@@ -272,8 +274,8 @@ pub const in_place_type_tuple_string_Flags_vector_u8: in_place_type_t<tuple_stri
 pub const in_place_type_tuple_string_Flags_vector_u16: in_place_type_t<tuple_string_Flags_vector_u16> =
     in_place_type_t::<tuple_string_Flags_vector_u16> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_tuple_string: in_place_type_t<__Cr_tuple_39ed7<string>> =
-    in_place_type_t::<__Cr_tuple_39ed7<string>> { _empty: 0, _of: std::marker::PhantomData };
+pub const in_place_type_tuple_string: in_place_type_t_tuple_string =
+    in_place_type_t_tuple_string { _empty: 0, _of: std::marker::PhantomData };
 
 pub const in_place_type_e386: in_place_type_t<tuple_8356> =
     in_place_type_t::<tuple_8356> { _empty: 0, _of: std::marker::PhantomData };
@@ -316,8 +318,8 @@ pub const in_place_type_tuple_vector_i32_i32: in_place_type_t<tuple_vector_i32_i
 pub const in_place_type_tuple_vector_Module: in_place_type_t<__Cr_tuple_39ed7<vector_Module>> =
     in_place_type_t::<__Cr_tuple_39ed7<vector_Module>> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_tuple_u8_ElementOfImplCorpusType: in_place_type_t_tuple_u8_ElementOfImplCorpusType =
-    in_place_type_t_tuple_u8_ElementOfImplCorpusType { _empty: 0, _of: std::marker::PhantomData };
+pub const in_place_type_tuple_u8_ElementOfImplCorpusType: in_place_type_t<tuple_u8_ElementOfImplCorpusType> =
+    in_place_type_t::<tuple_u8_ElementOfImplCorpusType> { _empty: 0, _of: std::marker::PhantomData };
 
 pub const in_place_type_tuple_u32: in_place_type_t<__Cr_tuple_39ed7<u32>> =
     in_place_type_t::<__Cr_tuple_39ed7<u32>> { _empty: 0, _of: std::marker::PhantomData };
@@ -355,7 +357,8 @@ pub const in_place_type_392f: in_place_type_t<variant_CopyableAny_f486> =
 pub const in_place_type_600c: in_place_type_t<variant_ede0> =
     in_place_type_t::<variant_ede0> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_28c6: in_place_type_t_8362 = in_place_type_t_8362 { _empty: 0, _of: std::marker::PhantomData };
+pub const in_place_type_28c6: in_place_type_t<variant_ElementOfImplCorpusType_i32> =
+    in_place_type_t::<variant_ElementOfImplCorpusType_i32> { _empty: 0, _of: std::marker::PhantomData };
 
 pub const in_place_type_1757: in_place_type_t<variant_d3fa> =
     in_place_type_t::<variant_d3fa> { _empty: 0, _of: std::marker::PhantomData };
@@ -483,8 +486,8 @@ pub const in_place_type_ThenSettleKind: in_place_type_t<u8> =
 pub const in_place_type_WrapperKind: in_place_type_t<u8> =
     in_place_type_t::<u8> { _empty: 0, _of: std::marker::PhantomData };
 
-pub const in_place_type_Flags: in_place_type_t_Flags =
-    in_place_type_t_Flags { _empty: 0, _of: std::marker::PhantomData };
+pub const in_place_type_Flags: in_place_type_t<Flags<i32>> =
+    in_place_type_t::<Flags<i32>> { _empty: 0, _of: std::marker::PhantomData };
 
 pub const in_place_type_SharedFlag: in_place_type_t_SharedFlag =
     in_place_type_t_SharedFlag { _empty: 0, _of: std::marker::PhantomData };

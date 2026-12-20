@@ -14,7 +14,7 @@ use crate::include::v8_unwinder::{MemoryRange, RegisterState};
 use crate::include::v8_value::Value;
 use crate::lib::__algorithm::is_sorted::is_sorted_9952;
 use crate::lib::__atomic::atomic::{
-    __Cr_atomic_d82f7, __Cr_atomic_d8969, __atomic_base_MemoryRange_ptr_0, __atomic_base_bool_0,
+    __Cr___atomic_base_65f19, __Cr_atomic_d82f7, __Cr_atomic_d8969, __atomic_base_MemoryRange_ptr_0,
 };
 use crate::lib::__atomic::memory_order::memory_order_seq_cst;
 use crate::lib::__iterator::wrap_iter::__Cr_op_eq_T_T_bc68b;
@@ -25,7 +25,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_MemoryRange;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::V8_Fatal;
@@ -59,9 +59,7 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithContext;
 use crate::test_::unittests::heap::heap_utils::ManualGCScope;
-use crate::test_::unittests::test_utils::{
-    WithContextMixin, WithDefaultPlatformMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithContextMixin, WithDefaultPlatformMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -71,7 +69,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_TestWithContext, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
@@ -79,7 +77,7 @@ pub const kHaveCodePages: bool = false;
 
 pub static foo_source: rt::Global<*const i8> = rt::Global::new(c"\n  function foo%d(a, b) {\n    let x = a * b;\n    let y = x ^ b;\n    let z = y / a;\n    return x + y - z;\n  };\n  %%PrepareFunctionForOptimization(foo%d);\n  foo%d(1, 2);\n  foo%d(1, 2);\n  %%OptimizeFunctionOnNextCall(foo%d);\n  foo%d(1, 2);\n".as_ptr());
 
-pub unsafe fn getFooCode(ret: *mut string, n: i32) {
+pub unsafe fn getFooCode(ret: *mut basic_string<i8>, n: i32) {
     let kMaxSize: usize = 512;
     rt::local!(foo_replaced, [i8; 512]);
     {
@@ -104,7 +102,7 @@ pub unsafe fn getFooCode(ret: *mut string, n: i32) {
         }
     }
     rt::snprintf(foo_replaced as *mut i8, kMaxSize, *foo_source.p(), rt::va!(n, n, n, n, n, n));
-    string::ctor_0(ret, foo_replaced as *const i8, rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(ret, foo_replaced as *const i8, rt::zeroed!(allocator<i8>));
 }
 
 pub unsafe fn PagesHasExactPage(pages: *mut vector_MemoryRange, search_page: usize) -> bool {
@@ -185,7 +183,7 @@ pub unsafe fn PagesContainsAddress(pages: *mut vector_MemoryRange, search_addres
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodePagesTest_CodeRangeCorrectContents_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -220,26 +218,17 @@ pub static CodePagesTest_CodeRangeCorrectContents_Test_VTABLE: rt::Const<(
 impl CodePagesTest_CodeRangeCorrectContents_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const CodePagesTest_CodeRangeCorrectContents_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        if !Isolate::RequiresCodeRange(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )) {
+        if !Isolate::RequiresCodeRange(TestWithIsolate::i_isolate(this as *const TestWithIsolate)) {
             return;
         }
-        let pages = Isolate::GetCodePages(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
-        let code_region =
-            Heap::code_region(Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
+        let pages = Isolate::GetCodePages(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let code_region = Heap::code_region(Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(!(*code_region).is_empty()),
@@ -249,7 +238,7 @@ impl CodePagesTest_CodeRangeCorrectContents_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -262,7 +251,7 @@ impl CodePagesTest_CodeRangeCorrectContents_Test {
                             _of: std::marker::PhantomData,
                         },
                         103,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -318,7 +307,7 @@ impl CodePagesTest_CodeRangeCorrectContents_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -331,7 +320,7 @@ impl CodePagesTest_CodeRangeCorrectContents_Test {
                             _of: std::marker::PhantomData,
                         },
                         107,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -359,7 +348,7 @@ impl CodePagesTest_CodeRangeCorrectContents_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_12, Message);
-                    rt::temp!(t_15, string);
+                    rt::temp!(t_15, basic_string<i8>);
                     rt::temp!(t_14, AssertHelper);
                     Message::ctor(t_12.p());
                     let a_13 = t_12.live() as *const Message;
@@ -372,7 +361,7 @@ impl CodePagesTest_CodeRangeCorrectContents_Test {
                             _of: std::marker::PhantomData,
                         },
                         110,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_15.p(), &raw const gtest_are_.assertion_result, c"PagesHasExactPage( pages, reinterpret_cast<Address>(i_isolate()->CurrentEmbeddedBlobCode()), i_isolate()->CurrentEmbeddedBlobCodeSize())".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_15.live()
                         }),
@@ -381,26 +370,16 @@ impl CodePagesTest_CodeRangeCorrectContents_Test {
                 }
             }
         }
-        if Isolate::is_short_builtin_calls_enabled(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        ) {
+        if Isolate::is_short_builtin_calls_enabled(TestWithIsolate::i_isolate(this as *const TestWithIsolate)) {
             // In this case embedded blob code must be included via code_region.
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(PagesContainsRange(
                         pages,
-                        Isolate::embedded_blob_code(
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
-                        ) as usize,
-                        Isolate::embedded_blob_code_size(
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
-                        ) as usize,
+                        Isolate::embedded_blob_code(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                            as usize,
+                        Isolate::embedded_blob_code_size(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                            as usize,
                     )),
                     expected_result: true,
                 };
@@ -408,7 +387,7 @@ impl CodePagesTest_CodeRangeCorrectContents_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_16, Message);
-                        rt::temp!(t_19, string);
+                        rt::temp!(t_19, basic_string<i8>);
                         rt::temp!(t_18, AssertHelper);
                         Message::ctor(t_16.p());
                         let a_17 = t_16.live() as *const Message;
@@ -421,7 +400,7 @@ impl CodePagesTest_CodeRangeCorrectContents_Test {
                                 _of: std::marker::PhantomData,
                             },
                             115,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(t_19.p(), &raw const gtest_are_.assertion_result, c"PagesContainsRange( pages, reinterpret_cast<Address>(i_isolate()->embedded_blob_code()), i_isolate()->embedded_blob_code_size())".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_19.live()
                             }),
@@ -435,16 +414,10 @@ impl CodePagesTest_CodeRangeCorrectContents_Test {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(PagesHasExactPage_usize(
                         pages,
-                        Isolate::embedded_blob_code(
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
-                        ) as usize,
-                        Isolate::embedded_blob_code_size(
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
-                        ) as usize,
+                        Isolate::embedded_blob_code(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                            as usize,
+                        Isolate::embedded_blob_code_size(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                            as usize,
                     )),
                     expected_result: true,
                 };
@@ -452,7 +425,7 @@ impl CodePagesTest_CodeRangeCorrectContents_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_20, Message);
-                        rt::temp!(t_23, string);
+                        rt::temp!(t_23, basic_string<i8>);
                         rt::temp!(t_22, AssertHelper);
                         Message::ctor(t_20.p());
                         let a_21 = t_20.live() as *const Message;
@@ -465,7 +438,7 @@ impl CodePagesTest_CodeRangeCorrectContents_Test {
                                 _of: std::marker::PhantomData,
                             },
                             119,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(t_23.p(), &raw const gtest_are_.assertion_result, c"PagesHasExactPage( pages, reinterpret_cast<Address>(i_isolate()->embedded_blob_code()), i_isolate()->embedded_blob_code_size())".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_23.live()
                             }),
@@ -482,11 +455,11 @@ pub static CodePagesTest_CodeRangeCorrectContents_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_CodePagesTest_CodeRangeCorrectContents_Test_test_info_() {
     *CodePagesTest_CodeRangeCorrectContents_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0d91);
-        string::ctor_0(t_1.p(), c"CodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CodeRangeCorrectContents".as_ptr(),
@@ -496,7 +469,7 @@ pub unsafe fn start_CodePagesTest_CodeRangeCorrectContents_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -508,11 +481,11 @@ pub unsafe fn start_CodePagesTest_CodeRangeCorrectContents_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(),
                 97,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(),
                 97,
             ),
@@ -529,16 +502,14 @@ pub unsafe fn start_CodePagesTest_CodeRangeCorrectContents_Test_test_info_() {
 impl CodePagesTest_CodeRangeCorrectContents_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodePagesTest_CodePagesCorrectContents_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -573,9 +544,7 @@ pub static CodePagesTest_CodePagesCorrectContents_Test_VTABLE: rt::Const<(
 impl CodePagesTest_CodePagesCorrectContents_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const CodePagesTest_CodePagesCorrectContents_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -584,9 +553,7 @@ impl CodePagesTest_CodePagesCorrectContents_Test {
         if !kHaveCodePages {
             return;
         }
-        let pages = Isolate::GetCodePages(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let pages = Isolate::GetCodePages(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         // There might be other pages already.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -615,10 +582,7 @@ impl CodePagesTest_CodePagesCorrectContents_Test {
                 }
             }
         }
-        let code_region =
-            Heap::code_region(Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
+        let code_region = Heap::code_region(Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0((*code_region).is_empty()),
@@ -628,7 +592,7 @@ impl CodePagesTest_CodePagesCorrectContents_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -641,7 +605,7 @@ impl CodePagesTest_CodePagesCorrectContents_Test {
                             _of: std::marker::PhantomData,
                         },
                         131,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -662,14 +626,9 @@ impl CodePagesTest_CodePagesCorrectContents_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(PagesHasExactPage_usize(
                     pages,
-                    Isolate::embedded_blob_code(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    )) as usize,
-                    Isolate::embedded_blob_code_size(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ) as usize,
+                    Isolate::embedded_blob_code(TestWithIsolate::i_isolate(this as *const TestWithIsolate)) as usize,
+                    Isolate::embedded_blob_code_size(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                        as usize,
                 )),
                 expected_result: true,
             };
@@ -677,7 +636,7 @@ impl CodePagesTest_CodePagesCorrectContents_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -690,7 +649,7 @@ impl CodePagesTest_CodePagesCorrectContents_Test {
                             _of: std::marker::PhantomData,
                         },
                         137,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_11.p(), &raw const gtest_are_.assertion_result, c"PagesHasExactPage( pages, reinterpret_cast<Address>(i_isolate()->embedded_blob_code()), i_isolate()->embedded_blob_code_size())".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_11.live()
                         }),
@@ -706,11 +665,11 @@ pub static CodePagesTest_CodePagesCorrectContents_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_CodePagesTest_CodePagesCorrectContents_Test_test_info_() {
     *CodePagesTest_CodePagesCorrectContents_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5e58);
-        string::ctor_0(t_1.p(), c"CodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CodePagesCorrectContents".as_ptr(),
@@ -720,7 +679,7 @@ pub unsafe fn start_CodePagesTest_CodePagesCorrectContents_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -732,11 +691,11 @@ pub unsafe fn start_CodePagesTest_CodePagesCorrectContents_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(),
                 123,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(),
                 123,
             ),
@@ -753,16 +712,14 @@ pub unsafe fn start_CodePagesTest_CodePagesCorrectContents_Test_test_info_() {
 impl CodePagesTest_CodePagesCorrectContents_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodePagesTest_OptimizedCodeWithCodeRange_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -797,51 +754,37 @@ pub static CodePagesTest_OptimizedCodeWithCodeRange_Test_VTABLE: rt::Const<(
 impl CodePagesTest_OptimizedCodeWithCodeRange_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const CodePagesTest_OptimizedCodeWithCodeRange_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        if !Isolate::RequiresCodeRange(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )) {
+        if !Isolate::RequiresCodeRange(TestWithIsolate::i_isolate(this as *const TestWithIsolate)) {
             return;
         }
-        let _scope =
-            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
-        rt::local!(foo_str, string);
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
+        rt::local!(foo_str, basic_string<i8>);
         getFooCode(foo_str, 1);
         let _foo_str = rt::guard(foo_str);
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            string::__Cr_c_str_const_e0295(foo_str),
-        );
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, <basic_string<i8>>::__Cr_c_str_const_e0295(foo_str));
         let local_foo = Local::<Function>::v8_Cast_T_416_d5435::<Value>(MaybeLocal::<Value>::ToLocalChecked(
             &mut Object::Get_Local_Context_Local_Value(
                 Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<
-                    WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate,
                 >::context::<
                     WithDefaultPlatformMixin<Test>,
                 >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+                    this as *const WithContextMixin<TestWithIsolate>,
                 )))),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"foo1".as_ptr(),
-                    ),
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"foo1".as_ptr(),
+                )),
             ),
         ));
         let foo = internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSFunction>(
@@ -850,9 +793,7 @@ impl CodePagesTest_OptimizedCodeWithCodeRange_Test {
         );
         let code = JSFunction::code(
             foo.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            IsolateForSandbox::new_Isolate(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            IsolateForSandbox::new_Isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
         );
         // We don't produce optimized code when run with --no-turbofan and
         // --no-maglev.
@@ -863,9 +804,7 @@ impl CodePagesTest_OptimizedCodeWithCodeRange_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Heap::InSpace(
-                    Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    )),
+                    Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                     foo_code.base,
                     CODE_SPACE,
                 )),
@@ -875,7 +814,7 @@ impl CodePagesTest_OptimizedCodeWithCodeRange_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -888,7 +827,7 @@ impl CodePagesTest_OptimizedCodeWithCodeRange_Test {
                             _of: std::marker::PhantomData,
                         },
                         159,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -903,9 +842,7 @@ impl CodePagesTest_OptimizedCodeWithCodeRange_Test {
                 }
             }
         }
-        let pages = Isolate::GetCodePages(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let pages = Isolate::GetCodePages(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(PagesContainsAddress(pages, foo_code.base.address())),
@@ -915,7 +852,7 @@ impl CodePagesTest_OptimizedCodeWithCodeRange_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -928,7 +865,7 @@ impl CodePagesTest_OptimizedCodeWithCodeRange_Test {
                             _of: std::marker::PhantomData,
                         },
                         162,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -950,11 +887,11 @@ pub static CodePagesTest_OptimizedCodeWithCodeRange_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_CodePagesTest_OptimizedCodeWithCodeRange_Test_test_info_() {
     *CodePagesTest_OptimizedCodeWithCodeRange_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6ddd_76ddd);
-        string::ctor_0(t_1.p(), c"CodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OptimizedCodeWithCodeRange".as_ptr(),
@@ -964,7 +901,7 @@ pub unsafe fn start_CodePagesTest_OptimizedCodeWithCodeRange_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -976,11 +913,11 @@ pub unsafe fn start_CodePagesTest_OptimizedCodeWithCodeRange_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(),
                 140,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(),
                 140,
             ),
@@ -997,16 +934,14 @@ pub unsafe fn start_CodePagesTest_OptimizedCodeWithCodeRange_Test_test_info_() {
 impl CodePagesTest_OptimizedCodeWithCodeRange_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodePagesTest_OptimizedCodeWithCodePages_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1041,9 +976,7 @@ pub static CodePagesTest_OptimizedCodeWithCodePages_Test_VTABLE: rt::Const<(
 impl CodePagesTest_OptimizedCodeWithCodePages_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const CodePagesTest_OptimizedCodeWithCodePages_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1055,57 +988,44 @@ impl CodePagesTest_OptimizedCodeWithCodePages_Test {
         // We don't want incremental marking to start which could cause the code to
         // not be collected on the CollectGarbage() call.
         rt::local!(manual_gc_scope, ManualGCScope);
-        ManualGCScope::ctor(
-            manual_gc_scope,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        ManualGCScope::ctor(manual_gc_scope, TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let _manual_gc_scope = rt::guard(manual_gc_scope);
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
         let mut created_page: *const rt::c_void = std::ptr::null::<rt::c_void>();
         let mut num_foos_created: i32 = 0;
         {
-            let _scope =
-                rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )));
+            let _scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
             let mut num_code_pages: usize = 0;
             let mut initial_num_code_pages: usize = 0;
             // Keep generating new code until a new code page is added to the list.
             for n in 0..999999i32 {
                 // Compile and optimize the code and get a reference to it.
-                rt::local!(foo_str, string);
+                rt::local!(foo_str, basic_string<i8>);
                 getFooCode(foo_str, n);
                 let _foo_str = rt::guard(foo_str);
                 rt::local!(foo_name, [i8; 10]);
                 rt::snprintf(foo_name as *mut i8, size_of::<[i8; 10]>(), c"foo%d".as_ptr(), rt::va!(n));
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    string::__Cr_c_str_const_e0295(foo_str),
+                TestWithIsolate::RunJS(
+                    this as *mut TestWithIsolate,
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(foo_str),
                 );
-                let local_foo = Local::<Function>::v8_Cast_T_416_d5435::<Value>(MaybeLocal::<Value>::ToLocalChecked(
-                    &mut Object::Get_Local_Context_Local_Value(
-                        Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<
-                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        >::context::<
-                            WithDefaultPlatformMixin<Test>,
-                        >(
-                            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-                        )))),
-                        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                            WithDefaultPlatformMixin<Test>,
-                        >(
-                            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-                        ),
-                        Local::<Value>::new_T_373::<String_>(
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                foo_name as *const i8,
+                let local_foo =
+                    Local::<Function>::v8_Cast_T_416_d5435::<Value>(MaybeLocal::<Value>::ToLocalChecked(
+                        &mut Object::Get_Local_Context_Local_Value(
+                            Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(
+                                &WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                                    this as *const WithContextMixin<TestWithIsolate>,
+                                ),
+                            ))),
+                            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                                this as *const WithContextMixin<TestWithIsolate>,
                             ),
+                            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                                this as *mut TestWithIsolate,
+                                foo_name as *const i8,
+                            )),
                         ),
-                    ),
-                ));
+                    ));
                 let foo = internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSFunction>(
                     Utils::OpenDirectHandle_Function_ptr(Local::<Function>::op_deref(&raw const local_foo), false),
                     SourceLocation::CurrentIfDebug(),
@@ -1127,7 +1047,7 @@ impl CodePagesTest_OptimizedCodeWithCodePages_Test {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_1, Message);
-                                rt::temp!(t_4, string);
+                                rt::temp!(t_4, basic_string<i8>);
                                 rt::temp!(t_3, AssertHelper);
                                 Message::ctor(t_1.p());
                                 let a_2 = t_1.live() as *const Message;
@@ -1140,7 +1060,7 @@ impl CodePagesTest_OptimizedCodeWithCodePages_Test {
                                         _of: std::marker::PhantomData,
                                     },
                                     200,
-                                    string::to_string_view({
+                                    <basic_string<i8>>::to_string_view({
                                         GetBoolAssertionFailureMessage(
                                             t_4.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -1159,11 +1079,7 @@ impl CodePagesTest_OptimizedCodeWithCodePages_Test {
                 }
                 let code = JSFunction::code(
                     foo.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    IsolateForSandbox::new_Isolate(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    IsolateForSandbox::new_Isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 );
                 // We don't produce optimized code when run with --no-turbofan and
                 // --no-maglev.
@@ -1174,9 +1090,7 @@ impl CodePagesTest_OptimizedCodeWithCodePages_Test {
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::new_bool_0(Heap::InSpace(
-                            Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            )),
+                            Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                             foo_code.base,
                             CODE_SPACE,
                         )),
@@ -1186,7 +1100,7 @@ impl CodePagesTest_OptimizedCodeWithCodePages_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_5, Message);
-                            rt::temp!(t_8, string);
+                            rt::temp!(t_8, basic_string<i8>);
                             rt::temp!(t_7, AssertHelper);
                             Message::ctor(t_5.p());
                             let a_6 = t_5.live() as *const Message;
@@ -1199,7 +1113,7 @@ impl CodePagesTest_OptimizedCodeWithCodePages_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 209,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_8.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1217,10 +1131,7 @@ impl CodePagesTest_OptimizedCodeWithCodePages_Test {
                 // Check that the generated code ended up in one of the code pages
                 // returned by GetCodePages().
                 let foo_code_ptr = foo_code.base.address() as *mut u8;
-                let pages =
-                    Isolate::GetCodePages(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ));
+                let pages = Isolate::GetCodePages(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
                 // Wait until after we have created the first function to take the initial
                 // number of pages so that this test isn't brittle to irrelevant
                 // implementation details.
@@ -1275,36 +1186,27 @@ impl CodePagesTest_OptimizedCodeWithCodePages_Test {
         // Now delete all our foos and force a GC and check that the page is removed
         // from the list.
         {
-            let _scope_2 =
-                rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )));
+            let _scope_2 = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
             for n in 0..num_foos_created {
                 rt::local!(foo_name, [i8; 10]);
                 rt::snprintf(foo_name as *mut i8, size_of::<[i8; 10]>(), c"foo%d".as_ptr(), rt::va!(n));
                 Object::Set_Local_Context_Local_Value_Local_Value(
                     Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<
-                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        TestWithIsolate,
                     >::context::<
                         WithDefaultPlatformMixin<Test>,
                     >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+                        this as *const WithContextMixin<TestWithIsolate>,
                     )))),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>,
                     ),
-                    Local::<Value>::new_T_373::<String_>(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            foo_name as *const i8,
-                        ),
-                    ),
-                    Local::<Value>::new_T_373::<Primitive>(Undefined(WithIsolateScopeMixin::<
-                        WithIsolateMixin_TestWithPlatform,
-                    >::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                        this as *mut TestWithIsolate,
+                        foo_name as *const i8,
+                    )),
+                    Local::<Value>::new_T_373::<Primitive>(Undefined(TestWithIsolate::isolate(
+                        this as *const TestWithIsolate,
                     ))),
                 )
                 .Check();
@@ -1315,19 +1217,12 @@ impl CodePagesTest_OptimizedCodeWithCodePages_Test {
             rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
                 no_stack_scanning,
-                Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )),
+                Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             );
             let _no_stack_scanning = rt::guard(no_stack_scanning);
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                std::ptr::null_mut::<Isolate>(),
-            );
+            TestWithIsolate::InvokeMajorGC(this as *mut TestWithIsolate, std::ptr::null_mut::<Isolate>());
         }
-        let pages = Isolate::GetCodePages(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let pages = Isolate::GetCodePages(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let it = find_if_ac41(
             vector_MemoryRange::begin(pages),
             vector_MemoryRange::end(pages),
@@ -1367,11 +1262,11 @@ pub static CodePagesTest_OptimizedCodeWithCodePages_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_CodePagesTest_OptimizedCodeWithCodePages_Test_test_info_() {
     *CodePagesTest_OptimizedCodeWithCodePages_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1209);
-        string::ctor_0(t_1.p(), c"CodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OptimizedCodeWithCodePages".as_ptr(),
@@ -1381,7 +1276,7 @@ pub unsafe fn start_CodePagesTest_OptimizedCodeWithCodePages_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1393,11 +1288,11 @@ pub unsafe fn start_CodePagesTest_OptimizedCodeWithCodePages_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(),
                 165,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(),
                 165,
             ),
@@ -1414,9 +1309,7 @@ pub unsafe fn start_CodePagesTest_OptimizedCodeWithCodePages_Test_test_info_() {
 impl CodePagesTest_OptimizedCodeWithCodePages_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -1449,7 +1342,7 @@ impl CodePagesTest_OptimizedCodeWithCodePages_Test_TestBody_Lambda_270 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodePagesTest_LargeCodeObject_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1484,9 +1377,7 @@ pub static CodePagesTest_LargeCodeObject_Test_VTABLE: rt::Const<(
 impl CodePagesTest_LargeCodeObject_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const CodePagesTest_LargeCodeObject_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1495,17 +1386,9 @@ impl CodePagesTest_LargeCodeObject_Test {
         // We don't want incremental marking to start which could cause the code to
         // not be collected on the CollectGarbage() call.
         rt::local!(manual_gc_scope, ManualGCScope);
-        ManualGCScope::ctor(
-            manual_gc_scope,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        ManualGCScope::ctor(manual_gc_scope, TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let _manual_gc_scope = rt::guard(manual_gc_scope);
-        if !Isolate::RequiresCodeRange(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )) && !kHaveCodePages
-        {
+        if !Isolate::RequiresCodeRange(TestWithIsolate::i_isolate(this as *const TestWithIsolate)) && !kHaveCodePages {
             return;
         }
         // Create a big function that ends up in CODE_LO_SPACE.
@@ -1549,17 +1432,12 @@ impl CodePagesTest_LargeCodeObject_Test {
         desc.unwinding_info_size = 0;
         desc.origin = std::ptr::null_mut::<Assembler>();
         let stale_code_address: usize = {
-            let _scope =
-                rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )));
+            let _scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
             let foo_code: DirectHandle<Code> = {
                 rt::local!(t_5, Factory_CodeBuilder);
                 Factory_CodeBuilder::ctor(
                     t_5,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     &raw const desc,
                     code_kind::FOR_TESTING,
                 );
@@ -1567,16 +1445,12 @@ impl CodePagesTest_LargeCodeObject_Test {
             };
             let foo_istream = DirectHandle::<InstructionStream>::internal_new_T_Isolate_ptr_439a9(
                 Code::instruction_stream(foo_code.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             );
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(Heap::InSpace(
-                        Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        )),
+                        Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                         foo_istream.internal_op_deref_const_6bcd5().base,
                         CODE_LO_SPACE,
                     )),
@@ -1586,7 +1460,7 @@ impl CodePagesTest_LargeCodeObject_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_6, Message);
-                        rt::temp!(t_9, string);
+                        rt::temp!(t_9, basic_string<i8>);
                         rt::temp!(t_8, AssertHelper);
                         Message::ctor(t_6.p());
                         let a_7 = t_6.live() as *const Message;
@@ -1599,7 +1473,7 @@ impl CodePagesTest_LargeCodeObject_Test {
                                 _of: std::marker::PhantomData,
                             },
                             305,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_9.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1614,12 +1488,8 @@ impl CodePagesTest_LargeCodeObject_Test {
                     }
                 }
             }
-            let pages = Isolate::GetCodePages(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ));
-            if Isolate::RequiresCodeRange(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )) {
+            let pages = Isolate::GetCodePages(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+            if Isolate::RequiresCodeRange(TestWithIsolate::i_isolate(this as *const TestWithIsolate)) {
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::new_bool_0(PagesContainsAddress(
@@ -1634,7 +1504,7 @@ impl CodePagesTest_LargeCodeObject_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_10, Message);
-                            rt::temp!(t_13, string);
+                            rt::temp!(t_13, basic_string<i8>);
                             rt::temp!(t_12, AssertHelper);
                             Message::ctor(t_10.p());
                             let a_11 = t_10.live() as *const Message;
@@ -1647,7 +1517,7 @@ impl CodePagesTest_LargeCodeObject_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 310,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_13.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1677,7 +1547,7 @@ impl CodePagesTest_LargeCodeObject_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_14, Message);
-                            rt::temp!(t_17, string);
+                            rt::temp!(t_17, basic_string<i8>);
                             rt::temp!(t_16, AssertHelper);
                             Message::ctor(t_14.p());
                             let a_15 = t_14.live() as *const Message;
@@ -1690,7 +1560,7 @@ impl CodePagesTest_LargeCodeObject_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 312,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_17.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1714,22 +1584,15 @@ impl CodePagesTest_LargeCodeObject_Test {
             rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
                 no_stack_scanning,
-                Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )),
+                Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             );
             let _no_stack_scanning = rt::guard(no_stack_scanning);
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                std::ptr::null_mut::<Isolate>(),
-            );
+            TestWithIsolate::InvokeMajorGC(this as *mut TestWithIsolate, std::ptr::null_mut::<Isolate>());
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(!Heap::InSpaceSlow(
-                    Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    )),
+                    Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                     stale_code_address,
                     CODE_LO_SPACE,
                 )),
@@ -1739,7 +1602,7 @@ impl CodePagesTest_LargeCodeObject_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_18, Message);
-                    rt::temp!(t_21, string);
+                    rt::temp!(t_21, basic_string<i8>);
                     rt::temp!(t_20, AssertHelper);
                     Message::ctor(t_18.p());
                     let a_19 = t_18.live() as *const Message;
@@ -1752,7 +1615,7 @@ impl CodePagesTest_LargeCodeObject_Test {
                             _of: std::marker::PhantomData,
                         },
                         326,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_21.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1768,9 +1631,7 @@ impl CodePagesTest_LargeCodeObject_Test {
             }
         }
         // Check that it was removed from CodePages.
-        let pages = Isolate::GetCodePages(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let pages = Isolate::GetCodePages(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(!PagesHasExactPage(pages, stale_code_address)),
@@ -1780,7 +1641,7 @@ impl CodePagesTest_LargeCodeObject_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_22, Message);
-                    rt::temp!(t_25, string);
+                    rt::temp!(t_25, basic_string<i8>);
                     rt::temp!(t_24, AssertHelper);
                     Message::ctor(t_22.p());
                     let a_23 = t_22.live() as *const Message;
@@ -1793,7 +1654,7 @@ impl CodePagesTest_LargeCodeObject_Test {
                             _of: std::marker::PhantomData,
                         },
                         330,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_25.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1815,11 +1676,11 @@ pub static CodePagesTest_LargeCodeObject_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_CodePagesTest_LargeCodeObject_Test_test_info_() {
     *CodePagesTest_LargeCodeObject_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_53c7);
-        string::ctor_0(t_1.p(), c"CodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LargeCodeObject".as_ptr(),
@@ -1829,7 +1690,7 @@ pub unsafe fn start_CodePagesTest_LargeCodeObject_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1841,11 +1702,11 @@ pub unsafe fn start_CodePagesTest_LargeCodeObject_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(),
                 274,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(),
                 274,
             ),
@@ -1863,9 +1724,7 @@ pub unsafe fn start_CodePagesTest_LargeCodeObject_Test_test_info_() {
 impl CodePagesTest_LargeCodeObject_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -1986,7 +1845,7 @@ impl SignalSender {
 #[derive(Clone, Copy)]
 pub struct SamplingThread {
     pub base: Thread,
-    pub running_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+    pub running_: __Cr_atomic_d82f7<bool>,
     pub signal_sender_: *mut SignalSender,
     pub code_pages_copy_: [MemoryRange; kBufSize],
 }
@@ -2029,7 +1888,7 @@ impl SamplingThread {
     pub unsafe fn ctor(this: *mut Self, signal_sender: *mut SignalSender) {
         Thread::ctor(this as *mut Thread, &Thread_Options::new_i8_ptr_i32(c"SamplingThread".as_ptr(), 0));
         (*this).base.vptr = &raw const SamplingThread_VTABLE.0.0.slots as *const rt::Table;
-        (*this).running_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(true);
+        (*this).running_ = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(true);
         (*this).signal_sender_ = signal_sender;
         rt::construct_array(
             &raw mut (*this).code_pages_copy_ as *mut MemoryRange,
@@ -2046,7 +1905,7 @@ impl SamplingThread {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        while __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+        while <__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).running_.base,
             memory_order_seq_cst,
         ) {
@@ -2100,14 +1959,14 @@ impl SamplingThread {
 
     #[inline]
     pub unsafe fn Stop(this: *mut Self) {
-        __atomic_base_bool_0::store(&raw mut (*this).running_.base, false, memory_order_seq_cst);
+        <__Cr___atomic_base_65f19<bool>>::store(&raw mut (*this).running_.base, false, memory_order_seq_cst);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodePagesTest_LargeCodeObjectWithSignalHandler_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -2143,9 +2002,7 @@ pub static CodePagesTest_LargeCodeObjectWithSignalHandler_Test_VTABLE: rt::Const
 impl CodePagesTest_LargeCodeObjectWithSignalHandler_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const CodePagesTest_LargeCodeObjectWithSignalHandler_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2154,17 +2011,9 @@ impl CodePagesTest_LargeCodeObjectWithSignalHandler_Test {
         // We don't want incremental marking to start which could cause the code to
         // not be collected on the CollectGarbage() call.
         rt::local!(manual_gc_scope, ManualGCScope);
-        ManualGCScope::ctor(
-            manual_gc_scope,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        ManualGCScope::ctor(manual_gc_scope, TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let _manual_gc_scope = rt::guard(manual_gc_scope);
-        if !Isolate::RequiresCodeRange(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )) && !kHaveCodePages
-        {
+        if !Isolate::RequiresCodeRange(TestWithIsolate::i_isolate(this as *const TestWithIsolate)) && !kHaveCodePages {
             return;
         }
         // Create a big function that ends up in CODE_LO_SPACE.
@@ -2208,21 +2057,14 @@ impl CodePagesTest_LargeCodeObjectWithSignalHandler_Test {
         desc.unwinding_info_size = 0;
         desc.origin = std::ptr::null_mut::<Assembler>();
         rt::local!(signal_sender, SignalSender);
-        SignalSender::ctor(
-            signal_sender,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        SignalSender::ctor(signal_sender, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _signal_sender = rt::guard(signal_sender);
         Sampler::Start(signal_sender as *mut Sampler);
         // Take an initial sample.
         let mut initial_pages = rt::room!(vector_MemoryRange);
         SamplingThread::DoSynchronousSample(
             &raw mut initial_pages,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
         );
         let _initial_pages = rt::guard(&raw mut initial_pages);
         rt::local!(sampling_thread, SamplingThread);
@@ -2230,17 +2072,12 @@ impl CodePagesTest_LargeCodeObjectWithSignalHandler_Test {
         let _sampling_thread = rt::guard(sampling_thread);
         Thread::StartSynchronously(sampling_thread as *mut Thread);
         let stale_code_address: usize = {
-            let _scope =
-                rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )));
+            let _scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
             let foo_code: DirectHandle<Code> = {
                 rt::local!(t_5, Factory_CodeBuilder);
                 Factory_CodeBuilder::ctor(
                     t_5,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     &raw const desc,
                     code_kind::FOR_TESTING,
                 );
@@ -2248,16 +2085,12 @@ impl CodePagesTest_LargeCodeObjectWithSignalHandler_Test {
             };
             let foo_istream = DirectHandle::<InstructionStream>::internal_new_T_Isolate_ptr_439a9(
                 Code::instruction_stream(foo_code.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             );
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(Heap::InSpace(
-                        Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        )),
+                        Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                         foo_istream.internal_op_deref_const_6bcd5().base,
                         CODE_LO_SPACE,
                     )),
@@ -2267,7 +2100,7 @@ impl CodePagesTest_LargeCodeObjectWithSignalHandler_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_6, Message);
-                        rt::temp!(t_9, string);
+                        rt::temp!(t_9, basic_string<i8>);
                         rt::temp!(t_8, AssertHelper);
                         Message::ctor(t_6.p());
                         let a_7 = t_6.live() as *const Message;
@@ -2280,7 +2113,7 @@ impl CodePagesTest_LargeCodeObjectWithSignalHandler_Test {
                                 _of: std::marker::PhantomData,
                             },
                             444,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_9.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2303,14 +2136,10 @@ impl CodePagesTest_LargeCodeObjectWithSignalHandler_Test {
             let mut pages = rt::room!(vector_MemoryRange);
             SamplingThread::DoSynchronousSample(
                 &raw mut pages,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
             );
             let _pages = rt::guard(&raw mut pages);
-            if Isolate::RequiresCodeRange(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )) {
+            if Isolate::RequiresCodeRange(TestWithIsolate::i_isolate(this as *const TestWithIsolate)) {
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::new_bool_0(PagesContainsAddress(
@@ -2325,7 +2154,7 @@ impl CodePagesTest_LargeCodeObjectWithSignalHandler_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_10, Message);
-                            rt::temp!(t_13, string);
+                            rt::temp!(t_13, basic_string<i8>);
                             rt::temp!(t_12, AssertHelper);
                             Message::ctor(t_10.p());
                             let a_11 = t_10.live() as *const Message;
@@ -2338,7 +2167,7 @@ impl CodePagesTest_LargeCodeObjectWithSignalHandler_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 455,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_13.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -2368,7 +2197,7 @@ impl CodePagesTest_LargeCodeObjectWithSignalHandler_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_14, Message);
-                            rt::temp!(t_17, string);
+                            rt::temp!(t_17, basic_string<i8>);
                             rt::temp!(t_16, AssertHelper);
                             Message::ctor(t_14.p());
                             let a_15 = t_14.live() as *const Message;
@@ -2381,7 +2210,7 @@ impl CodePagesTest_LargeCodeObjectWithSignalHandler_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 457,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_17.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -2407,22 +2236,15 @@ impl CodePagesTest_LargeCodeObjectWithSignalHandler_Test {
             rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
                 no_stack_scanning,
-                Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )),
+                Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             );
             let _no_stack_scanning = rt::guard(no_stack_scanning);
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                std::ptr::null_mut::<Isolate>(),
-            );
+            TestWithIsolate::InvokeMajorGC(this as *mut TestWithIsolate, std::ptr::null_mut::<Isolate>());
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(!Heap::InSpaceSlow(
-                    Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    )),
+                    Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                     stale_code_address,
                     CODE_LO_SPACE,
                 )),
@@ -2432,7 +2254,7 @@ impl CodePagesTest_LargeCodeObjectWithSignalHandler_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_18, Message);
-                    rt::temp!(t_21, string);
+                    rt::temp!(t_21, basic_string<i8>);
                     rt::temp!(t_20, AssertHelper);
                     Message::ctor(t_18.p());
                     let a_19 = t_18.live() as *const Message;
@@ -2445,7 +2267,7 @@ impl CodePagesTest_LargeCodeObjectWithSignalHandler_Test {
                             _of: std::marker::PhantomData,
                         },
                         474,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_21.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2463,12 +2285,7 @@ impl CodePagesTest_LargeCodeObjectWithSignalHandler_Test {
         SamplingThread::Stop(sampling_thread);
         Thread::Join(sampling_thread as *mut Thread);
         let mut pages = rt::room!(vector_MemoryRange);
-        SamplingThread::DoSynchronousSample(
-            &raw mut pages,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        SamplingThread::DoSynchronousSample(&raw mut pages, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _pages_2 = rt::guard(&raw mut pages);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -2479,7 +2296,7 @@ impl CodePagesTest_LargeCodeObjectWithSignalHandler_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_22, Message);
-                    rt::temp!(t_25, string);
+                    rt::temp!(t_25, basic_string<i8>);
                     rt::temp!(t_24, AssertHelper);
                     Message::ctor(t_22.p());
                     let a_23 = t_22.live() as *const Message;
@@ -2492,7 +2309,7 @@ impl CodePagesTest_LargeCodeObjectWithSignalHandler_Test {
                             _of: std::marker::PhantomData,
                         },
                         481,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_25.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2515,11 +2332,11 @@ pub static CodePagesTest_LargeCodeObjectWithSignalHandler_Test_test_info_: rt::L
 
 pub unsafe fn start_CodePagesTest_LargeCodeObjectWithSignalHandler_Test_test_info_() {
     *CodePagesTest_LargeCodeObjectWithSignalHandler_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_5116_25116);
-        string::ctor_0(t_1.p(), c"CodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LargeCodeObjectWithSignalHandler".as_ptr(),
@@ -2529,7 +2346,7 @@ pub unsafe fn start_CodePagesTest_LargeCodeObjectWithSignalHandler_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2541,11 +2358,11 @@ pub unsafe fn start_CodePagesTest_LargeCodeObjectWithSignalHandler_Test_test_inf
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(),
                 395,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(),
                 395,
             ),
@@ -2562,16 +2379,14 @@ pub unsafe fn start_CodePagesTest_LargeCodeObjectWithSignalHandler_Test_test_inf
 impl CodePagesTest_LargeCodeObjectWithSignalHandler_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodePagesTest_Sorted_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -2605,9 +2420,7 @@ pub static CodePagesTest_Sorted_Test_VTABLE: rt::Const<(rt::VTable<CodePagesTest
 impl CodePagesTest_Sorted_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) = &raw const CodePagesTest_Sorted_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
@@ -2615,17 +2428,9 @@ impl CodePagesTest_Sorted_Test {
         // We don't want incremental marking to start which could cause the code to
         // not be collected on the CollectGarbage() call.
         rt::local!(manual_gc_scope, ManualGCScope);
-        ManualGCScope::ctor(
-            manual_gc_scope,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        ManualGCScope::ctor(manual_gc_scope, TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let _manual_gc_scope = rt::guard(manual_gc_scope);
-        if !Isolate::RequiresCodeRange(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )) && !kHaveCodePages
-        {
+        if !Isolate::RequiresCodeRange(TestWithIsolate::i_isolate(this as *const TestWithIsolate)) && !kHaveCodePages {
             return;
         }
         // Create a big function that ends up in CODE_LO_SPACE.
@@ -2672,25 +2477,18 @@ impl CodePagesTest_Sorted_Test {
         let mut initial_pages = rt::room!(vector_MemoryRange);
         SamplingThread::DoSynchronousSample(
             &raw mut initial_pages,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
         );
         let _initial_pages = rt::guard(&raw mut initial_pages);
         let initial_num_pages = vector_MemoryRange::size(&raw const initial_pages);
         let compare = CodePagesTest_Sorted_Test_TestBody_Lambda { _empty: 0 };
         {
-            let _outer_scope =
-                rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )));
+            let _outer_scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
             let code1: Handle<InstructionStream> = {
                 rt::local!(t_5, Factory_CodeBuilder);
                 Factory_CodeBuilder::ctor(
                     t_5,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     &raw const desc,
                     code_kind::FOR_TESTING,
                 );
@@ -2698,17 +2496,13 @@ impl CodePagesTest_Sorted_Test {
                     Code::instruction_stream(
                         Factory_CodeBuilder::Build(t_5).internal_op_arrow_const_e867b().op_arrow(),
                     ),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 )
             };
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(Heap::InSpace(
-                        Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        )),
+                        Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                         code1.internal_op_deref_const_a21ff().base,
                         CODE_LO_SPACE,
                     )),
@@ -2718,7 +2512,7 @@ impl CodePagesTest_Sorted_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_6, Message);
-                        rt::temp!(t_9, string);
+                        rt::temp!(t_9, basic_string<i8>);
                         rt::temp!(t_8, AssertHelper);
                         Message::ctor(t_6.p());
                         let a_7 = t_6.live() as *const Message;
@@ -2731,7 +2525,7 @@ impl CodePagesTest_Sorted_Test {
                                 _of: std::marker::PhantomData,
                             },
                             526,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_9.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2749,10 +2543,7 @@ impl CodePagesTest_Sorted_Test {
             let mut code3: Handle<InstructionStream>;
             let code2_address: usize;
             {
-                let mut scope =
-                    HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ));
+                let mut scope = HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
                 let _scope = rt::guard(&raw mut scope);
                 // Create three large code objects, we'll delete the middle one and check
                 // everything is still sorted.
@@ -2760,9 +2551,7 @@ impl CodePagesTest_Sorted_Test {
                     rt::local!(t_10, Factory_CodeBuilder);
                     Factory_CodeBuilder::ctor(
                         t_10,
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         &raw const desc,
                         code_kind::FOR_TESTING,
                     );
@@ -2770,17 +2559,13 @@ impl CodePagesTest_Sorted_Test {
                         Code::instruction_stream(
                             Factory_CodeBuilder::Build(t_10).internal_op_arrow_const_e867b().op_arrow(),
                         ),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     )
                 };
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::new_bool_0(Heap::InSpace(
-                            Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            )),
+                            Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                             code2.internal_op_deref_const_6bcd5().base,
                             CODE_LO_SPACE,
                         )),
@@ -2790,7 +2575,7 @@ impl CodePagesTest_Sorted_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_11, Message);
-                            rt::temp!(t_14, string);
+                            rt::temp!(t_14, basic_string<i8>);
                             rt::temp!(t_13, AssertHelper);
                             Message::ctor(t_11.p());
                             let a_12 = t_11.live() as *const Message;
@@ -2803,7 +2588,7 @@ impl CodePagesTest_Sorted_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 538,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_14.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -2822,9 +2607,7 @@ impl CodePagesTest_Sorted_Test {
                     rt::local!(t_15, Factory_CodeBuilder);
                     Factory_CodeBuilder::ctor(
                         t_15,
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         &raw const desc,
                         code_kind::FOR_TESTING,
                     );
@@ -2832,17 +2615,13 @@ impl CodePagesTest_Sorted_Test {
                         Code::instruction_stream(
                             Factory_CodeBuilder::Build(t_15).internal_op_arrow_const_e867b().op_arrow(),
                         ),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     );
                 }
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::new_bool_0(Heap::InSpace(
-                            Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            )),
+                            Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                             code3.internal_op_deref_const_a21ff().base,
                             CODE_LO_SPACE,
                         )),
@@ -2852,7 +2631,7 @@ impl CodePagesTest_Sorted_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_16, Message);
-                            rt::temp!(t_19, string);
+                            rt::temp!(t_19, basic_string<i8>);
                             rt::temp!(t_18, AssertHelper);
                             Message::ctor(t_16.p());
                             let a_17 = t_16.live() as *const Message;
@@ -2865,7 +2644,7 @@ impl CodePagesTest_Sorted_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 544,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_19.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -2886,9 +2665,7 @@ impl CodePagesTest_Sorted_Test {
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::new_bool_0(Heap::InSpaceSlow(
-                            Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            )),
+                            Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                             HeapObject::address(code1.internal_op_arrow_const_e867b().op_arrow() as *const HeapObject),
                             CODE_LO_SPACE,
                         )),
@@ -2898,7 +2675,7 @@ impl CodePagesTest_Sorted_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_20, Message);
-                            rt::temp!(t_23, string);
+                            rt::temp!(t_23, basic_string<i8>);
                             rt::temp!(t_22, AssertHelper);
                             Message::ctor(t_20.p());
                             let a_21 = t_20.live() as *const Message;
@@ -2911,7 +2688,7 @@ impl CodePagesTest_Sorted_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 548,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_23.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -2929,9 +2706,7 @@ impl CodePagesTest_Sorted_Test {
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::new_bool_0(Heap::InSpaceSlow(
-                            Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            )),
+                            Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                             HeapObject::address(
                                 code2.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject
                             ),
@@ -2943,7 +2718,7 @@ impl CodePagesTest_Sorted_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_24, Message);
-                            rt::temp!(t_27, string);
+                            rt::temp!(t_27, basic_string<i8>);
                             rt::temp!(t_26, AssertHelper);
                             Message::ctor(t_24.p());
                             let a_25 = t_24.live() as *const Message;
@@ -2956,7 +2731,7 @@ impl CodePagesTest_Sorted_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 550,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_27.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -2974,9 +2749,7 @@ impl CodePagesTest_Sorted_Test {
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::new_bool_0(Heap::InSpaceSlow(
-                            Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            )),
+                            Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                             HeapObject::address(code3.internal_op_arrow_const_e867b().op_arrow() as *const HeapObject),
                             CODE_LO_SPACE,
                         )),
@@ -2986,7 +2759,7 @@ impl CodePagesTest_Sorted_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_28, Message);
-                            rt::temp!(t_31, string);
+                            rt::temp!(t_31, basic_string<i8>);
                             rt::temp!(t_30, AssertHelper);
                             Message::ctor(t_28.p());
                             let a_29 = t_28.live() as *const Message;
@@ -2999,7 +2772,7 @@ impl CodePagesTest_Sorted_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 552,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_31.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -3018,14 +2791,10 @@ impl CodePagesTest_Sorted_Test {
                 let mut pages = rt::room!(vector_MemoryRange);
                 SamplingThread::DoSynchronousSample(
                     &raw mut pages,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                 );
                 let _pages = rt::guard(&raw mut pages);
-                if Isolate::RequiresCodeRange(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )) {
+                if Isolate::RequiresCodeRange(TestWithIsolate::i_isolate(this as *const TestWithIsolate)) {
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
                         EqHelper::Compare_usize_usize(
@@ -3095,7 +2864,7 @@ impl CodePagesTest_Sorted_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_38, Message);
-                            rt::temp!(t_41, string);
+                            rt::temp!(t_41, basic_string<i8>);
                             rt::temp!(t_40, AssertHelper);
                             Message::ctor(t_38.p());
                             let a_39 = t_38.live() as *const Message;
@@ -3108,7 +2877,7 @@ impl CodePagesTest_Sorted_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 563,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_41.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -3128,9 +2897,7 @@ impl CodePagesTest_Sorted_Test {
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(Heap::InSpaceSlow(
-                        Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        )),
+                        Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                         HeapObject::address(code1.internal_op_arrow_const_e867b().op_arrow() as *const HeapObject),
                         CODE_LO_SPACE,
                     )),
@@ -3140,7 +2907,7 @@ impl CodePagesTest_Sorted_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_42, Message);
-                        rt::temp!(t_45, string);
+                        rt::temp!(t_45, basic_string<i8>);
                         rt::temp!(t_44, AssertHelper);
                         Message::ctor(t_42.p());
                         let a_43 = t_42.live() as *const Message;
@@ -3153,7 +2920,7 @@ impl CodePagesTest_Sorted_Test {
                                 _of: std::marker::PhantomData,
                             },
                             568,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_45.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3171,9 +2938,7 @@ impl CodePagesTest_Sorted_Test {
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(Heap::InSpaceSlow(
-                        Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        )),
+                        Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                         code2_address,
                         CODE_LO_SPACE,
                     )),
@@ -3183,7 +2948,7 @@ impl CodePagesTest_Sorted_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_46, Message);
-                        rt::temp!(t_49, string);
+                        rt::temp!(t_49, basic_string<i8>);
                         rt::temp!(t_48, AssertHelper);
                         Message::ctor(t_46.p());
                         let a_47 = t_46.live() as *const Message;
@@ -3196,7 +2961,7 @@ impl CodePagesTest_Sorted_Test {
                                 _of: std::marker::PhantomData,
                             },
                             569,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_49.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3214,9 +2979,7 @@ impl CodePagesTest_Sorted_Test {
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(Heap::InSpaceSlow(
-                        Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        )),
+                        Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                         HeapObject::address(code3.internal_op_arrow_const_e867b().op_arrow() as *const HeapObject),
                         CODE_LO_SPACE,
                     )),
@@ -3226,7 +2989,7 @@ impl CodePagesTest_Sorted_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_50, Message);
-                        rt::temp!(t_53, string);
+                        rt::temp!(t_53, basic_string<i8>);
                         rt::temp!(t_52, AssertHelper);
                         Message::ctor(t_50.p());
                         let a_51 = t_50.live() as *const Message;
@@ -3239,7 +3002,7 @@ impl CodePagesTest_Sorted_Test {
                                 _of: std::marker::PhantomData,
                             },
                             571,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_53.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3261,22 +3024,15 @@ impl CodePagesTest_Sorted_Test {
                 rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
                 DisableConservativeStackScanningScopeForTesting::ctor(
                     no_stack_scanning,
-                    Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    )),
+                    Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 );
                 let _no_stack_scanning = rt::guard(no_stack_scanning);
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    std::ptr::null_mut::<Isolate>(),
-                );
+                TestWithIsolate::InvokeMajorGC(this as *mut TestWithIsolate, std::ptr::null_mut::<Isolate>());
             }
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(Heap::InSpaceSlow(
-                        Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        )),
+                        Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                         HeapObject::address(code1.internal_op_arrow_const_e867b().op_arrow() as *const HeapObject),
                         CODE_LO_SPACE,
                     )),
@@ -3286,7 +3042,7 @@ impl CodePagesTest_Sorted_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_54, Message);
-                        rt::temp!(t_57, string);
+                        rt::temp!(t_57, basic_string<i8>);
                         rt::temp!(t_56, AssertHelper);
                         Message::ctor(t_54.p());
                         let a_55 = t_54.live() as *const Message;
@@ -3299,7 +3055,7 @@ impl CodePagesTest_Sorted_Test {
                                 _of: std::marker::PhantomData,
                             },
                             581,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_57.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3317,9 +3073,7 @@ impl CodePagesTest_Sorted_Test {
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(!Heap::InSpaceSlow(
-                        Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        )),
+                        Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                         code2_address,
                         CODE_LO_SPACE,
                     )),
@@ -3329,7 +3083,7 @@ impl CodePagesTest_Sorted_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_58, Message);
-                        rt::temp!(t_61, string);
+                        rt::temp!(t_61, basic_string<i8>);
                         rt::temp!(t_60, AssertHelper);
                         Message::ctor(t_58.p());
                         let a_59 = t_58.live() as *const Message;
@@ -3342,7 +3096,7 @@ impl CodePagesTest_Sorted_Test {
                                 _of: std::marker::PhantomData,
                             },
                             583,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_61.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3360,9 +3114,7 @@ impl CodePagesTest_Sorted_Test {
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(Heap::InSpaceSlow(
-                        Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        )),
+                        Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                         HeapObject::address(code3.internal_op_arrow_const_e867b().op_arrow() as *const HeapObject),
                         CODE_LO_SPACE,
                     )),
@@ -3372,7 +3124,7 @@ impl CodePagesTest_Sorted_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_62, Message);
-                        rt::temp!(t_65, string);
+                        rt::temp!(t_65, basic_string<i8>);
                         rt::temp!(t_64, AssertHelper);
                         Message::ctor(t_62.p());
                         let a_63 = t_62.live() as *const Message;
@@ -3385,7 +3137,7 @@ impl CodePagesTest_Sorted_Test {
                                 _of: std::marker::PhantomData,
                             },
                             585,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_65.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3403,14 +3155,10 @@ impl CodePagesTest_Sorted_Test {
             let mut pages = rt::room!(vector_MemoryRange);
             SamplingThread::DoSynchronousSample(
                 &raw mut pages,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
             );
             let _pages_2 = rt::guard(&raw mut pages);
-            if Isolate::RequiresCodeRange(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )) {
+            if Isolate::RequiresCodeRange(TestWithIsolate::i_isolate(this as *const TestWithIsolate)) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::Compare_usize_usize(
@@ -3480,7 +3228,7 @@ impl CodePagesTest_Sorted_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_72, Message);
-                        rt::temp!(t_75, string);
+                        rt::temp!(t_75, basic_string<i8>);
                         rt::temp!(t_74, AssertHelper);
                         Message::ctor(t_72.p());
                         let a_73 = t_72.live() as *const Message;
@@ -3493,7 +3241,7 @@ impl CodePagesTest_Sorted_Test {
                                 _of: std::marker::PhantomData,
                             },
                             594,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_75.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3516,11 +3264,11 @@ pub static CodePagesTest_Sorted_Test_test_info_: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_CodePagesTest_Sorted_Test_test_info_() {
     *CodePagesTest_Sorted_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7100);
-        string::ctor_0(t_1.p(), c"CodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Sorted".as_ptr(),
@@ -3530,7 +3278,7 @@ pub unsafe fn start_CodePagesTest_Sorted_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3542,11 +3290,11 @@ pub unsafe fn start_CodePagesTest_Sorted_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(),
                 486,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(),
                 486,
             ),
@@ -3564,9 +3312,7 @@ pub unsafe fn start_CodePagesTest_Sorted_Test_test_info_() {
 impl CodePagesTest_Sorted_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 

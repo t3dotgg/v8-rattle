@@ -210,7 +210,6 @@ pub unsafe fn __RT_impl_Runtime_Call(args: Arguments<0>, isolate: *mut Isolate) 
             DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(2i32.wrapping_add(i)));
     }
     let mut result = Handle::<Object>::new();
-    let isolate_2 = isolate;
     if !Execution::Call(
         isolate,
         target,
@@ -220,7 +219,7 @@ pub unsafe fn __RT_impl_Runtime_Call(args: Arguments<0>, isolate: *mut Isolate) 
     .internal_To_T_const_80_722a3(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     result.internal_op_deref_const_2e33d()

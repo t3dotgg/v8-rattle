@@ -45,27 +45,27 @@ impl WasmCodeRange {
 #[derive(Clone, Copy)]
 pub struct WasmFunctionCoverageData {
     pub code_ranges_: UniqueArray<WasmCodeRange, *const WasmCodeRange>,
-    pub counts_: UniqueArray<u32, *mut u32>,
+    pub counts_: UniqueArray<u32>,
 }
 
 impl WasmFunctionCoverageData {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        UniqueArray::<u32, *mut u32>::base_dtor_4cf7b(&raw mut (*this).counts_);
+        <UniqueArray<u32>>::base_dtor_4cf7b(&raw mut (*this).counts_);
         UniqueArray::<WasmCodeRange, *const WasmCodeRange>::base_dtor_e54b7(&raw mut (*this).code_ranges_);
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, code_ranges: base_Vector_d161b<WasmCodeRange>) {
         (*this).code_ranges_ = UniqueArray::<WasmCodeRange, *const WasmCodeRange>::base_new_b2129();
-        (*this).counts_ = UniqueArray::<u32, *mut u32>::base_new_491a7();
+        (*this).counts_ = <UniqueArray<u32>>::base_new_491a7();
         {
-            rt::temp!(t_1, UniqueArray<u32, *mut u32>);
-            UniqueArray::<u32, *mut u32>::base_New_usize_ecb4d(t_1.p(), code_ranges.size());
-            UniqueArray::<u32, *mut u32>::base_op_assign_T_85_a9415(&raw mut (*this).counts_, t_1.live());
+            rt::temp!(t_1, UniqueArray<u32>);
+            <UniqueArray<u32>>::base_New_usize_ecb4d(t_1.p(), code_ranges.size());
+            <UniqueArray<u32>>::base_op_assign_T_85_a9415(&raw mut (*this).counts_, t_1.live());
         }
         {
-            rt::temp!(t_2, UniqueArray<WasmCodeRange, *mut WasmCodeRange>);
+            rt::temp!(t_2, UniqueArray<WasmCodeRange>);
             UniqueCopyOf_Vector_const_WasmCodeRange(t_2.p(), code_ranges);
             UniqueArray::<WasmCodeRange, *const WasmCodeRange>::base_op_assign_T_85_ede2f(
                 &raw mut (*this).code_ranges_,
@@ -91,29 +91,30 @@ pub struct WasmModuleCoverageData {
     /// There is a single WasmModuleCoverageData per NativeModule, that can be
     /// accessed concurrently from multiple Isolates.
     pub mutex_: Mutex,
-    pub function_data_: UniqueArray<unique_ptr_WasmFunctionCoverageData, *mut unique_ptr_WasmFunctionCoverageData>,
+    pub function_data_: UniqueArray<unique_ptr_WasmFunctionCoverageData>,
 }
 
 impl WasmModuleCoverageData {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        UniqueArray::<unique_ptr_WasmFunctionCoverageData, *mut unique_ptr_WasmFunctionCoverageData>::base_dtor_aa88d(
-            &raw mut (*this).function_data_,
-        );
+        <UniqueArray<unique_ptr_WasmFunctionCoverageData>>::base_dtor_aa88d(&raw mut (*this).function_data_);
         Mutex::dtor(&raw mut (*this).mutex_);
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, declared_function_count: u32) {
         Mutex::ctor(&raw mut (*this).mutex_);
-        (*this).function_data_ = UniqueArray::<
-            unique_ptr_WasmFunctionCoverageData,
-            *mut unique_ptr_WasmFunctionCoverageData,
-        >::base_new_491a7();
+        (*this).function_data_ = <UniqueArray<unique_ptr_WasmFunctionCoverageData>>::base_new_491a7();
         {
-            rt::temp!(t_1, UniqueArray<unique_ptr_WasmFunctionCoverageData, *mut unique_ptr_WasmFunctionCoverageData>);
-            UniqueArray::<unique_ptr_WasmFunctionCoverageData, *mut unique_ptr_WasmFunctionCoverageData>::base_New_usize_ba98b(t_1.p(), declared_function_count as usize);
-            UniqueArray::<unique_ptr_WasmFunctionCoverageData, *mut unique_ptr_WasmFunctionCoverageData>::base_op_assign_T_85_e5aff(&raw mut (*this).function_data_, t_1.live());
+            rt::temp!(t_1, UniqueArray<unique_ptr_WasmFunctionCoverageData>);
+            <UniqueArray<unique_ptr_WasmFunctionCoverageData>>::base_New_usize_ba98b(
+                t_1.p(),
+                declared_function_count as usize,
+            );
+            <UniqueArray<unique_ptr_WasmFunctionCoverageData>>::base_op_assign_T_85_e5aff(
+                &raw mut (*this).function_data_,
+                t_1.live(),
+            );
         }
     }
 
@@ -124,28 +125,45 @@ impl WasmModuleCoverageData {
         code_ranges: base_Vector_d161b<WasmCodeRange>,
     ) -> *mut WasmFunctionCoverageData {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
-        if !(*UniqueArray::<unique_ptr_WasmFunctionCoverageData, *mut unique_ptr_WasmFunctionCoverageData>::base_op_index_usize_const_a2667(&raw const (*this).function_data_, declared_function_index as usize)).to_bool() {
+        if !(*<UniqueArray<unique_ptr_WasmFunctionCoverageData>>::base_op_index_usize_const_a2667(
+            &raw const (*this).function_data_,
+            declared_function_index as usize,
+        ))
+        .to_bool()
+        {
             {
                 rt::temp!(t_2, unique_ptr_WasmFunctionCoverageData);
                 *t_2.p() = make_unique_WasmFunctionCoverageData_0(code_ranges);
                 let a_1 = t_2.live();
-                unique_ptr_WasmFunctionCoverageData::op_assign_unique_ptr_WasmFunctionCoverageData_ref(UniqueArray::<unique_ptr_WasmFunctionCoverageData, *mut unique_ptr_WasmFunctionCoverageData>::base_op_index_usize_const_a2667(&raw const (*this).function_data_, declared_function_index as usize), a_1);
+                unique_ptr_WasmFunctionCoverageData::op_assign_unique_ptr_WasmFunctionCoverageData_ref(
+                    <UniqueArray<unique_ptr_WasmFunctionCoverageData>>::base_op_index_usize_const_a2667(
+                        &raw const (*this).function_data_,
+                        declared_function_index as usize,
+                    ),
+                    a_1,
+                );
             }
         }
-        (*UniqueArray::<unique_ptr_WasmFunctionCoverageData, *mut unique_ptr_WasmFunctionCoverageData>::base_op_index_usize_const_a2667(&raw const (*this).function_data_, declared_function_index as usize)).get()
+        (*<UniqueArray<unique_ptr_WasmFunctionCoverageData>>::base_op_index_usize_const_a2667(
+            &raw const (*this).function_data_,
+            declared_function_index as usize,
+        ))
+        .get()
     }
 
     #[inline]
     pub unsafe fn function_count(this: *const Self) -> usize {
-        UniqueArray::<unique_ptr_WasmFunctionCoverageData, *mut unique_ptr_WasmFunctionCoverageData>::size(
-            &raw const (*this).function_data_,
-        )
+        <UniqueArray<unique_ptr_WasmFunctionCoverageData>>::size(&raw const (*this).function_data_)
     }
 
     #[inline]
     pub unsafe fn GetFunctionCoverageData(this: *const Self, function_index: usize) -> *mut WasmFunctionCoverageData {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(this as *mut Self)).mutex_));
-        (*UniqueArray::<unique_ptr_WasmFunctionCoverageData, *mut unique_ptr_WasmFunctionCoverageData>::base_op_index_usize_const_a2667(&raw const (*this).function_data_, function_index)).get()
+        (*<UniqueArray<unique_ptr_WasmFunctionCoverageData>>::base_op_index_usize_const_a2667(
+            &raw const (*this).function_data_,
+            function_index,
+        ))
+        .get()
     }
 }
 

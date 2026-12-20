@@ -15,7 +15,7 @@ use crate::lib::__format::format_arg::{
 };
 use crate::lib::__iterator::access::__Cr_begin_T_23_2e67b;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 #[cfg(feature = "cctest")]
 use crate::test_::cctest::copies::lib::__format::format_arg_store::__create_format_arg_format_context_const_i8_ptr;
@@ -45,7 +45,9 @@ pub unsafe fn __create_format_arg_format_context_const_i8_array(
     )
 }
 
-pub unsafe fn __create_format_arg_format_context_string(__value: *mut string) -> basic_format_arg_format_context {
+pub unsafe fn __create_format_arg_format_context_string(
+    __value: *mut basic_string<i8>,
+) -> basic_format_arg_format_context {
     let arg = __arg_t_::__string_view;
     // Not all types can be used to directly initialize the
     // __basic_format_arg_value.  First handle all types needing adjustment, the
@@ -55,8 +57,8 @@ pub unsafe fn __create_format_arg_format_context_string(__value: *mut string) ->
     basic_format_arg_format_context::new___arg_t(
         arg,
         __basic_format_arg_value_format_context::new_string_view(basic_string_view::<i8, char_traits_i8>::new_T(
-            string::__Cr_data_2ff9e(__value),
-            string::__Cr_size_const_a6eef(__value),
+            <basic_string<i8>>::__Cr_data_2ff9e(__value),
+            <basic_string<i8>>::__Cr_size_const_a6eef(__value),
         )),
     )
 }
@@ -106,7 +108,7 @@ pub struct __create_packed_storage_format_context_const_i8_array_Lambda {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __create_packed_storage_Lambda<_Args0, _Args1, T> {
+pub struct __create_packed_storage_Lambda<_Args0, _Args1, T = _Args0> {
     pub __args: *mut T,
     pub __shift: *mut i32,
     pub __types: *mut usize,
@@ -114,26 +116,17 @@ pub struct __create_packed_storage_Lambda<_Args0, _Args1, T> {
     pub _of: std::marker::PhantomData<(_Args0, _Args1)>,
 }
 
-pub type __create_packed_storage_format_context_e0a1_Lambda = __create_packed_storage_Lambda<
-    basic_string_view<i8, char_traits_i8>,
-    basic_string_view<i8, char_traits_i8>,
-    basic_string_view<i8, char_traits_i8>,
->;
+pub type __create_packed_storage_format_context_e0a1_Lambda =
+    __create_packed_storage_Lambda<basic_string_view<i8, char_traits_i8>, basic_string_view<i8, char_traits_i8>>;
 
-pub type __format___create_packed_storage_format_context_5c4f_Lambda_223_fe5e2 = __create_packed_storage_Lambda<
-    basic_string_view<i8, char_traits_i8>,
-    string,
-    basic_string_view<i8, char_traits_i8>,
->;
+pub type __format___create_packed_storage_format_context_5c4f_Lambda_223_fe5e2 =
+    __create_packed_storage_Lambda<basic_string_view<i8, char_traits_i8>, basic_string<i8>>;
 
 pub type __create_packed_storage_format_context_string_string_Lambda =
-    __create_packed_storage_Lambda<string, string, string>;
+    __create_packed_storage_Lambda<basic_string<i8>, basic_string<i8>>;
 
 pub type __format___create_packed_storage_format_context_5c4f_Lambda_223_c22e8 =
-    __create_packed_storage_Lambda<basic_string_view<i8, char_traits_i8>, string, string>;
-
-pub type __create_packed_storage_format_context_a35a_Lambda =
-    __create_packed_storage_Lambda<*const i8, *const i8, *const i8>;
+    __create_packed_storage_Lambda<basic_string_view<i8, char_traits_i8>, basic_string<i8>, basic_string<i8>>;
 
 impl __create_packed_storage_format_context_const_i8_array_Lambda {
     #[inline]
@@ -152,7 +145,7 @@ impl __create_packed_storage_format_context_const_i8_array_Lambda {
     }
 }
 
-impl __create_packed_storage_format_context_a35a_Lambda {
+impl __create_packed_storage_Lambda<*const i8, *const i8> {
     #[cfg(feature = "cctest")]
     #[inline]
     pub unsafe fn __format_call_const_d7a6b(this: *const Self) {
@@ -170,7 +163,7 @@ impl __create_packed_storage_format_context_a35a_Lambda {
     }
 }
 
-impl<_Args0: Copy> __create_packed_storage_Lambda<_Args0, string, string> {
+impl<_Args0: Copy> __create_packed_storage_Lambda<_Args0, basic_string<i8>, basic_string<i8>> {
     #[inline]
     pub unsafe fn __format_call_const_c2739(this: *const Self) {
         let arg = __create_format_arg_format_context_string((*this).__args);
@@ -187,9 +180,7 @@ impl<_Args0: Copy> __create_packed_storage_Lambda<_Args0, string, string> {
     }
 }
 
-impl<_Args1: Copy>
-    __create_packed_storage_Lambda<basic_string_view<i8, char_traits_i8>, _Args1, basic_string_view<i8, char_traits_i8>>
-{
+impl<_Args1: Copy> __create_packed_storage_Lambda<basic_string_view<i8, char_traits_i8>, _Args1> {
     #[inline]
     pub unsafe fn __format_call_const_691d9(this: *const Self) {
         let arg = __create_format_arg_format_context_string_view(*(*this).__args);
@@ -244,7 +235,10 @@ pub struct __format_arg_store_format_context_const_i8_array {
     pub __storage: __packed_format_arg_store<1>,
 }
 
-pub type __format_arg_store_format_context_ed64 = __format_arg_store<basic_string_view<i8, char_traits_i8>, string>;
+pub type __format_arg_store_format_context_string_string = __format_arg_store<basic_string<i8>, basic_string<i8>>;
+
+pub type __format_arg_store_format_context_ed64 =
+    __format_arg_store<basic_string_view<i8, char_traits_i8>, basic_string<i8>>;
 
 pub type __format_arg_store_format_context_de11 =
     __format_arg_store<basic_string_view<i8, char_traits_i8>, basic_string_view<i8, char_traits_i8>>;

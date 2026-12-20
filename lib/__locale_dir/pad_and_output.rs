@@ -13,7 +13,7 @@ use crate::lib::__iterator::ostreambuf_iterator::ostreambuf_iterator_i8;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::ios::ios_base;
 use crate::lib::streambuf::streambuf;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 
 pub unsafe fn __Cr___pad_and_output_i8_char_traits_i8_ostreambuf_iterator_i8_i8_ptr_i8_ptr_i8_ptr_ios_0941b(
     mut __s: ostreambuf_iterator_i8,
@@ -35,10 +35,15 @@ pub unsafe fn __Cr___pad_and_output_i8_char_traits_i8_ostreambuf_iterator_i8_i8_
     }
     __s = copy_const_i8_ptr_18dc(__ob, __op, __s);
     if ns > 0 {
-        rt::local!(sp, string);
-        rt::ok!(string::ctor_0_usize_i8_allocator_i8_ref_1051(sp, ns as usize, __fl, rt::zeroed!(allocator<i8>)));
+        rt::local!(sp, basic_string<i8>);
+        rt::ok!(<basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(
+            sp,
+            ns as usize,
+            __fl,
+            rt::zeroed!(allocator<i8>)
+        ));
         let _sp = rt::guard(sp);
-        if streambuf::sputn(__s.__sbuf_, string::__Cr_data_2ff9e(sp), ns) != ns {
+        if streambuf::sputn(__s.__sbuf_, <basic_string<i8>>::__Cr_data_2ff9e(sp), ns) != ns {
             __s.__sbuf_ = std::ptr::null_mut::<streambuf>();
             return __s;
         }
@@ -68,10 +73,10 @@ pub unsafe fn __Cr___pad_and_output_i8_char_traits_i8_ostreambuf_iterator_i8_i8_
     }
     __s = copy_const_i8_ptr_af35(__ob, __op, __s);
     if ns > 0 {
-        rt::local!(sp, string);
-        string::ctor_0_usize_i8_allocator_i8_ref_1051(sp, ns as usize, __fl, rt::zeroed!(allocator<i8>));
+        rt::local!(sp, basic_string<i8>);
+        <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(sp, ns as usize, __fl, rt::zeroed!(allocator<i8>));
         let _sp = rt::guard(sp);
-        if streambuf::sputn(__s.__sbuf_, string::__Cr_data_2ff9e(sp), ns) != ns {
+        if streambuf::sputn(__s.__sbuf_, <basic_string<i8>>::__Cr_data_2ff9e(sp), ns) != ns {
             __s.__sbuf_ = std::ptr::null_mut::<streambuf>();
             return __s;
         }

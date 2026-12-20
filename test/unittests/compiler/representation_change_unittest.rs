@@ -11,7 +11,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_3a54, unique_ptr_4d15, unique_ptr_549f, unique_ptr_6b67, unique_ptr_71cb, unique_ptr_88c1,
     unique_ptr_8f74, unique_ptr_bd1e, unique_ptr_df42, unique_ptr_f5de,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{
     V8_Fatal, base_CmpEQImpl_T_T_424_2e9a3, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_T_T_424_88ed3,
     base_CmpEQImpl_T_T_424_a67a9,
@@ -48,9 +48,7 @@ use crate::test_::unittests::compiler::graph_and_builders::GraphAndBuilders;
 use crate::test_::unittests::compiler::js_heap_broker_base::JSHeapBrokerTestBase;
 use crate::test_::unittests::copies::src::base::logging::{CmpEQImpl_90ae, CmpEQImpl_e87b};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_RepresentationChangeTest;
-use crate::test_::unittests::test_utils::{
-    TestWithIsolateAndZone, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithInternalIsolateMixin, WithZoneMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -284,7 +282,7 @@ pub static kMachineTypes: rt::Const<[MachineType; 11]> = rt::Const::new([
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RepresentationChangeTest {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -318,13 +316,17 @@ pub static RepresentationChangeTest_VTABLE: rt::Const<(rt::VTable<Representation
 impl RepresentationChangeTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) = &raw const RepresentationChangeTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 
     #[inline]
@@ -335,28 +337,16 @@ impl RepresentationChangeTest {
         from_type: Type,
         use_info: UseInfo,
     ) {
-        let _scope =
-            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         rt::local!(local_zone, Zone);
         Zone::ctor(
             local_zone,
-            Isolate::allocator(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::allocator(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             c"CheckChange".as_ptr(),
         );
         let _local_zone = rt::guard(local_zone);
         rt::local!(r, RepresentationChangerTester);
-        RepresentationChangerTester::ctor(
-            r,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            local_zone,
-            0,
-        );
+        RepresentationChangerTester::ctor(r, TestWithIsolate::i_isolate(this as *const TestWithIsolate), local_zone, 0);
         let _r = rt::guard(r);
         let n = RepresentationChangerTester::Parameter(r, 0);
         let use_ = RepresentationChangerTester::Return(r, n);
@@ -427,28 +417,16 @@ impl RepresentationChangeTest {
         to: MachineRepresentation,
         use_info: UseInfo,
     ) {
-        let _scope =
-            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         rt::local!(local_zone, Zone);
         Zone::ctor(
             local_zone,
-            Isolate::allocator(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::allocator(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             c"CheckTwoChanges".as_ptr(),
         );
         let _local_zone = rt::guard(local_zone);
         rt::local!(r, RepresentationChangerTester);
-        RepresentationChangerTester::ctor(
-            r,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            local_zone,
-            0,
-        );
+        RepresentationChangerTester::ctor(r, TestWithIsolate::i_isolate(this as *const TestWithIsolate), local_zone, 0);
         let _r = rt::guard(r);
         let n = RepresentationChangerTester::Parameter(r, 0);
         let use_ = RepresentationChangerTester::Return(r, n);
@@ -607,10 +585,10 @@ impl RepresentationChangeTest_BoolToBit_constant_Test {
         rt::local!(r, RepresentationChangerTester);
         RepresentationChangerTester::ctor(
             r,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             0,
         );
         let _r = rt::guard(r);
@@ -653,11 +631,11 @@ pub static RepresentationChangeTest_BoolToBit_constant_Test_test_info_: rt::Late
 
 pub unsafe fn start_RepresentationChangeTest_BoolToBit_constant_Test_test_info_() {
     *RepresentationChangeTest_BoolToBit_constant_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3a54);
-        string::ctor_0(t_1.p(), c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BoolToBit_constant".as_ptr(),
@@ -667,7 +645,7 @@ pub unsafe fn start_RepresentationChangeTest_BoolToBit_constant_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -750,10 +728,10 @@ impl RepresentationChangeTest_ToTagged_constant_Test {
         rt::local!(r, RepresentationChangerTester);
         RepresentationChangerTester::ctor(
             r,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             0,
         );
         let _r = rt::guard(r);
@@ -821,11 +799,11 @@ pub static RepresentationChangeTest_ToTagged_constant_Test_test_info_: rt::Late<
 
 pub unsafe fn start_RepresentationChangeTest_ToTagged_constant_Test_test_info_() {
     *RepresentationChangeTest_ToTagged_constant_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6b67);
-        string::ctor_0(t_1.p(), c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToTagged_constant".as_ptr(),
@@ -835,7 +813,7 @@ pub unsafe fn start_RepresentationChangeTest_ToTagged_constant_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -918,10 +896,10 @@ impl RepresentationChangeTest_ToFloat64_constant_Test {
         rt::local!(r, RepresentationChangerTester);
         RepresentationChangerTester::ctor(
             r,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             0,
         );
         let _r = rt::guard(r);
@@ -1005,11 +983,11 @@ pub static RepresentationChangeTest_ToFloat64_constant_Test_test_info_: rt::Late
 
 pub unsafe fn start_RepresentationChangeTest_ToFloat64_constant_Test_test_info_() {
     *RepresentationChangeTest_ToFloat64_constant_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_88c1);
-        string::ctor_0(t_1.p(), c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToFloat64_constant".as_ptr(),
@@ -1019,7 +997,7 @@ pub unsafe fn start_RepresentationChangeTest_ToFloat64_constant_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1106,10 +1084,10 @@ impl RepresentationChangeTest_ToFloat32_constant_Test {
         rt::local!(r, RepresentationChangerTester);
         RepresentationChangerTester::ctor(
             r,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             0,
         );
         let _r = rt::guard(r);
@@ -1184,11 +1162,11 @@ pub static RepresentationChangeTest_ToFloat32_constant_Test_test_info_: rt::Late
 
 pub unsafe fn start_RepresentationChangeTest_ToFloat32_constant_Test_test_info_() {
     *RepresentationChangeTest_ToFloat32_constant_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_e5e0_6e5e0);
-        string::ctor_0(t_1.p(), c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToFloat32_constant".as_ptr(),
@@ -1198,7 +1176,7 @@ pub unsafe fn start_RepresentationChangeTest_ToFloat32_constant_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1281,10 +1259,10 @@ impl RepresentationChangeTest_ToInt32_constant_Test {
         rt::local!(r, RepresentationChangerTester);
         RepresentationChangerTester::ctor(
             r,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             0,
         );
         let _r = rt::guard(r);
@@ -1316,11 +1294,11 @@ pub static RepresentationChangeTest_ToInt32_constant_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_RepresentationChangeTest_ToInt32_constant_Test_test_info_() {
     *RepresentationChangeTest_ToInt32_constant_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_71cb);
-        string::ctor_0(t_1.p(), c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToInt32_constant".as_ptr(),
@@ -1330,7 +1308,7 @@ pub unsafe fn start_RepresentationChangeTest_ToInt32_constant_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1413,10 +1391,10 @@ impl RepresentationChangeTest_ToUint32_constant_Test {
         rt::local!(r, RepresentationChangerTester);
         RepresentationChangerTester::ctor(
             r,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             0,
         );
         let _r = rt::guard(r);
@@ -1448,11 +1426,11 @@ pub static RepresentationChangeTest_ToUint32_constant_Test_test_info_: rt::Late<
 
 pub unsafe fn start_RepresentationChangeTest_ToUint32_constant_Test_test_info_() {
     *RepresentationChangeTest_ToUint32_constant_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4d15);
-        string::ctor_0(t_1.p(), c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToUint32_constant".as_ptr(),
@@ -1462,7 +1440,7 @@ pub unsafe fn start_RepresentationChangeTest_ToUint32_constant_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1545,10 +1523,10 @@ impl RepresentationChangeTest_ToInt64_constant_Test {
         rt::local!(r, RepresentationChangerTester);
         RepresentationChangerTester::ctor(
             r,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             0,
         );
         let _r = rt::guard(r);
@@ -1580,11 +1558,11 @@ pub static RepresentationChangeTest_ToInt64_constant_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_RepresentationChangeTest_ToInt64_constant_Test_test_info_() {
     *RepresentationChangeTest_ToInt64_constant_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8f74);
-        string::ctor_0(t_1.p(), c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToInt64_constant".as_ptr(),
@@ -1594,7 +1572,7 @@ pub unsafe fn start_RepresentationChangeTest_ToInt64_constant_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1896,11 +1874,11 @@ pub static RepresentationChangeTest_Word64_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_RepresentationChangeTest_Word64_Test_test_info_() {
     *RepresentationChangeTest_Word64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_7f46_e7f46);
-        string::ctor_0(t_1.p(), c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Word64".as_ptr(),
@@ -1910,7 +1888,7 @@ pub unsafe fn start_RepresentationChangeTest_Word64_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2101,11 +2079,11 @@ pub static RepresentationChangeTest_SingleChanges_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RepresentationChangeTest_SingleChanges_Test_test_info_() {
     *RepresentationChangeTest_SingleChanges_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_3efd_f3efd);
-        string::ctor_0(t_1.p(), c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleChanges".as_ptr(),
@@ -2115,7 +2093,7 @@ pub unsafe fn start_RepresentationChangeTest_SingleChanges_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2231,11 +2209,11 @@ pub static RepresentationChangeTest_SignednessInWord32_Test_test_info_: rt::Late
 
 pub unsafe fn start_RepresentationChangeTest_SignednessInWord32_Test_test_info_() {
     *RepresentationChangeTest_SignednessInWord32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f5de);
-        string::ctor_0(t_1.p(), c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SignednessInWord32".as_ptr(),
@@ -2245,7 +2223,7 @@ pub unsafe fn start_RepresentationChangeTest_SignednessInWord32_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2343,11 +2321,11 @@ pub static RepresentationChangeTest_MinusZeroCheck_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RepresentationChangeTest_MinusZeroCheck_Test_test_info_() {
     *RepresentationChangeTest_MinusZeroCheck_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_549f);
-        string::ctor_0(t_1.p(), c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MinusZeroCheck".as_ptr(),
@@ -2357,7 +2335,7 @@ pub unsafe fn start_RepresentationChangeTest_MinusZeroCheck_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2439,10 +2417,10 @@ impl RepresentationChangeTest_Nops_Test {
         rt::local!(r, RepresentationChangerTester);
         RepresentationChangerTester::ctor(
             r,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             0,
         );
         let _r = rt::guard(r);
@@ -2523,11 +2501,11 @@ pub static RepresentationChangeTest_Nops_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_RepresentationChangeTest_Nops_Test_test_info_() {
     *RepresentationChangeTest_Nops_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bd1e);
-        string::ctor_0(t_1.p(), c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Nops".as_ptr(),
@@ -2537,7 +2515,7 @@ pub unsafe fn start_RepresentationChangeTest_Nops_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2620,10 +2598,10 @@ impl RepresentationChangeTest_TypeErrors_Test {
         rt::local!(r, RepresentationChangerTester);
         RepresentationChangerTester::ctor(
             r,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             0,
         );
         let _r = rt::guard(r);
@@ -2679,11 +2657,11 @@ pub static RepresentationChangeTest_TypeErrors_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_RepresentationChangeTest_TypeErrors_Test_test_info_() {
     *RepresentationChangeTest_TypeErrors_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_df42);
-            string::ctor_0(t_1.p(), c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TypeErrors".as_ptr(),
@@ -2693,7 +2671,7 @@ pub unsafe fn start_RepresentationChangeTest_TypeErrors_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),

@@ -19,7 +19,7 @@ use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::local_factory::LocalFactory;
 use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
 use crate::src::objects::fixed_primitive_array::{PrimitiveArrayBase_TrustedByteArray_4388, TrustedByteArray};
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::utils::memcopy::MemCopy;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
@@ -167,9 +167,7 @@ pub unsafe fn DecodeEntry(
     (*entry).source_position = DecodeInt_isize(bytes, index);
 }
 
-pub unsafe fn VectorFromByteArray(
-    byte_array: internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
-) -> base_Vector_d161b<u8> {
+pub unsafe fn VectorFromByteArray(byte_array: internal_Tagged_c3d49<TrustedByteArray>) -> base_Vector_d161b<u8> {
     base_Vector_d161b::<u8>::new_T_usize(
         PrimitiveArrayBase_TrustedByteArray_4388::internal_begin_61dbb(
             byte_array.op_arrow() as *mut PrimitiveArrayBase_TrustedByteArray_4388
@@ -258,9 +256,9 @@ impl SourcePositionTableBuilder {
         table
     }
 
-    pub unsafe fn ToSourcePositionTableVector(ret: *mut UniqueArray<u8, *mut u8>, this: *mut Self) {
+    pub unsafe fn ToSourcePositionTableVector(ret: *mut UniqueArray<u8>, this: *mut Self) {
         if ZoneVector::<u8>::empty(&raw const (*this).bytes_) {
-            *ret = UniqueArray::<u8, *mut u8>::base_new_491a7();
+            *ret = <UniqueArray<u8>>::base_new_491a7();
             return;
         }
         UniqueCopyOf_ZoneVector_u8(ret, &raw const (*this).bytes_);
@@ -287,7 +285,7 @@ impl SourcePositionTableIterator {
     /// scope around.
     pub unsafe fn ctor_Tagged_TrustedByteArray(
         this: *mut Self,
-        byte_array: internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
+        byte_array: internal_Tagged_c3d49<TrustedByteArray>,
         iteration_filter: SourcePositionTableIterator_IterationFilter,
         function_entry_filter: SourcePositionTableIterator_FunctionEntryFilter,
     ) {

@@ -16,7 +16,7 @@ use crate::include::v8_value::Value;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_1c4d_d1c4d, make_unique_T_712, unique_ptr_7b2d, unique_ptr_bff0};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::opaque::HeapObjectSizeTag;
 use crate::src::api::api::Utils;
@@ -39,9 +39,7 @@ use crate::src::wasm::wasm_module::address_type;
 use crate::src::wasm::wasm_objects::{WasmDispatchTable, WasmTableObject, WasmTrustedInstanceData};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::CmpHelperGE_u32_u32;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithContext;
-use crate::test_::unittests::test_utils::{
-    WithContextMixin, WithDefaultPlatformMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithContextMixin, WithDefaultPlatformMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -51,14 +49,14 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_TestWithContext, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RuntimeTest_ReturnsPrototype_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -93,30 +91,19 @@ pub static RuntimeTest_ReturnsPrototype_Test_VTABLE: rt::Const<
 impl RuntimeTest_ReturnsPrototype_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RuntimeTest_ReturnsPrototype_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
-        let object = Object::New(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let object = Object::New(TestWithIsolate::isolate(this as *const TestWithIsolate));
         let i_result = DirectHandle::<JSArray>::internal_new_T_674_f08ef(
             Runtime::GetInternalProperties(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 DirectHandle::<crate::src::objects::objects::Object>::new_T_669::<JSReceiver>(
                     Utils::OpenDirectHandle_Object_ptr(Local::<Object>::op_deref(&raw const object), false),
                 ),
@@ -156,18 +143,14 @@ impl RuntimeTest_ReturnsPrototype_Test {
             Local::<String_>::op_arrow(
                 &MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get(
                     Local::<Array>::op_arrow(&raw const result) as *mut Object,
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>,
                     ),
                     0,
                 ))
                 .v8_As_const_432_fa655::<String_>(),
             ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             name_buffer as *mut i8,
             size_of::<[i8; 100]>(),
             String__WriteFlags::kNullTerminate as i32,
@@ -176,14 +159,14 @@ impl RuntimeTest_ReturnsPrototype_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<14>(
                     &raw mut gtest_ar,
                     c"\"[[Prototype]]\"".as_ptr(),
                     c"std::string(name_buffer)".as_ptr(),
                     c"[[Prototype]]".as_ptr() as *const [i8; 14],
                     {
-                        string::ctor_0(t_4.p(), name_buffer as *const i8, rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_4.p(), name_buffer as *const i8, rt::zeroed!(allocator<i8>));
                         t_4.live()
                     },
                 );
@@ -213,11 +196,11 @@ pub static RuntimeTest_ReturnsPrototype_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_RuntimeTest_ReturnsPrototype_Test_test_info_() {
     *RuntimeTest_ReturnsPrototype_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7b2d);
-        string::ctor_0(t_1.p(), c"RuntimeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RuntimeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReturnsPrototype".as_ptr(),
@@ -227,7 +210,7 @@ pub unsafe fn start_RuntimeTest_ReturnsPrototype_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/runtime/runtime-debug-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -239,11 +222,11 @@ pub unsafe fn start_RuntimeTest_ReturnsPrototype_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/runtime/runtime-debug-unittest.cc".as_ptr(),
                 20,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/runtime/runtime-debug-unittest.cc".as_ptr(),
                 20,
             ),
@@ -261,9 +244,7 @@ pub unsafe fn start_RuntimeTest_ReturnsPrototype_Test_test_info_() {
 impl RuntimeTest_ReturnsPrototype_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -282,7 +263,7 @@ pub unsafe fn AccessCheck_plain(p0: usize, p1: usize, p2: usize) -> bool {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RuntimeTest_DoesNotReturnPrototypeWhenInacessible_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -319,26 +300,17 @@ pub static RuntimeTest_DoesNotReturnPrototypeWhenInacessible_Test_VTABLE: rt::Co
 impl RuntimeTest_DoesNotReturnPrototypeWhenInacessible_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RuntimeTest_DoesNotReturnPrototypeWhenInacessible_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
         let object_template = ObjectTemplate::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Local::<FunctionTemplate>::new(),
         );
         ObjectTemplate::SetAccessCheckCallback(
@@ -348,15 +320,13 @@ impl RuntimeTest_DoesNotReturnPrototypeWhenInacessible_Test {
         );
         let object = MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local::<ObjectTemplate>::op_arrow(&raw const object_template),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         let i_result = DirectHandle::<JSArray>::internal_new_T_674_f08ef(
             Runtime::GetInternalProperties(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 DirectHandle::<crate::src::objects::objects::Object>::new_T_669::<JSReceiver>(
                     Utils::OpenDirectHandle_Object_ptr(Local::<Object>::op_deref(&raw const object), false),
                 ),
@@ -399,11 +369,11 @@ pub static RuntimeTest_DoesNotReturnPrototypeWhenInacessible_Test_test_info_: rt
 
 pub unsafe fn start_RuntimeTest_DoesNotReturnPrototypeWhenInacessible_Test_test_info_() {
     *RuntimeTest_DoesNotReturnPrototypeWhenInacessible_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bff0);
-        string::ctor_0(t_1.p(), c"RuntimeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RuntimeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DoesNotReturnPrototypeWhenInacessible".as_ptr(),
@@ -413,7 +383,7 @@ pub unsafe fn start_RuntimeTest_DoesNotReturnPrototypeWhenInacessible_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/runtime/runtime-debug-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -425,11 +395,11 @@ pub unsafe fn start_RuntimeTest_DoesNotReturnPrototypeWhenInacessible_Test_test_
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/runtime/runtime-debug-unittest.cc".as_ptr(),
                 45,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/runtime/runtime-debug-unittest.cc".as_ptr(),
                 45,
             ),
@@ -446,16 +416,14 @@ pub unsafe fn start_RuntimeTest_DoesNotReturnPrototypeWhenInacessible_Test_test_
 impl RuntimeTest_DoesNotReturnPrototypeWhenInacessible_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RuntimeTest_WasmTableWithoutInstance_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -490,9 +458,7 @@ pub static RuntimeTest_WasmTableWithoutInstance_Test_VTABLE: rt::Const<(
 impl RuntimeTest_WasmTableWithoutInstance_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RuntimeTest_WasmTableWithoutInstance_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -502,9 +468,7 @@ impl RuntimeTest_WasmTableWithoutInstance_Test {
         let has_maximum = false;
         let maximum: u32 = u32::MAX;
         let table = WasmTableObject::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             DirectHandle::<WasmTrustedInstanceData>::new(),
             kWasmAnyRef.base.to_ValueType(),
             kWasmAnyRef.base.to_CanonicalValueType(),
@@ -512,10 +476,8 @@ impl RuntimeTest_WasmTableWithoutInstance_Test {
             has_maximum,
             maximum as usize,
             DirectHandle::<crate::src::objects::objects::Object>::internal_new_T_674_84c5b::<Null>(
-                FactoryBase::<Factory>::internal_null_value_df4cf(Isolate::factory(WithIsolateScopeMixin::<
-                    WithIsolateMixin_TestWithPlatform,
-                >::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                FactoryBase::<Factory>::internal_null_value_df4cf(Isolate::factory(TestWithIsolate::i_isolate(
+                    this as *const TestWithIsolate,
                 )) as *mut FactoryBase<Factory>),
             ),
             address_type::kI32,
@@ -523,9 +485,7 @@ impl RuntimeTest_WasmTableWithoutInstance_Test {
             MaybeDirectHandle::<Map>::new(),
         );
         let result = MaybeDirectHandle::<JSArray>::internal_new_T_271_1b3f5(Runtime::GetInternalProperties(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             DirectHandle::<crate::src::objects::objects::Object>::new_T_669::<WasmTableObject>(table),
         ));
         {
@@ -537,7 +497,7 @@ impl RuntimeTest_WasmTableWithoutInstance_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -550,7 +510,7 @@ impl RuntimeTest_WasmTableWithoutInstance_Test {
                             _of: std::marker::PhantomData,
                         },
                         72,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -601,9 +561,7 @@ impl RuntimeTest_WasmTableWithoutInstance_Test {
         }
         let entries = DirectHandle::<crate::src::objects::objects::Object>::internal_new_T_674_f08ef(
             crate::src::objects::objects::Object::GetElement(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 DirectHandle::<JSAny>::new_T_669::<JSArray>(result.ToHandleChecked()),
                 3,
             )
@@ -653,11 +611,11 @@ pub static RuntimeTest_WasmTableWithoutInstance_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_RuntimeTest_WasmTableWithoutInstance_Test_test_info_() {
     *RuntimeTest_WasmTableWithoutInstance_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_1c4d_d1c4d);
-            string::ctor_0(t_1.p(), c"RuntimeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RuntimeTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"WasmTableWithoutInstance".as_ptr(),
@@ -667,7 +625,7 @@ pub unsafe fn start_RuntimeTest_WasmTableWithoutInstance_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/runtime/runtime-debug-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -679,11 +637,11 @@ pub unsafe fn start_RuntimeTest_WasmTableWithoutInstance_Test_test_info_() {
                     t_2.live()
                 },
                 GetTypeId_TestWithContext(),
-                SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                     c"../../test/unittests/runtime/runtime-debug-unittest.cc".as_ptr(),
                     62,
                 ),
-                SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                     c"../../test/unittests/runtime/runtime-debug-unittest.cc".as_ptr(),
                     62,
                 ),
@@ -700,8 +658,6 @@ pub unsafe fn start_RuntimeTest_WasmTableWithoutInstance_Test_test_info_() {
 impl RuntimeTest_WasmTableWithoutInstance_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }

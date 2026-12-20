@@ -16,7 +16,7 @@ use crate::lib::__vector::vector::{
     vector_string,
 };
 use crate::lib::sstream::stringstream;
-use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8, string};
+use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8};
 use crate::src::base::contextual::ContextualVariable;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::torque::cfg::{Block, ControlFlowGraph};
@@ -487,8 +487,8 @@ impl PeekInstruction {
             if TypeBase::IsTopType(type_ as *const TypeBase) {
                 let top_type: *const TopType = TopType::cast(type_ as *const TypeBase);
                 {
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_1, basic_string<i8>);
                     {
                         ReportError_string({
                             op_add_i8_char_traits_i8_allocator_i8(t_1.p(), c"use of ".as_ptr(), {
@@ -654,7 +654,7 @@ impl InstructionBase {
                 stringstream::ctor(stream);
                 let _stream = rt::guard(stream);
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     op_shl_i8_char_traits_i8_allocator_i8(
                         op_shl_char_traits_i8_i8_ptr(
                             rt::ok!(crate::src::torque::types::op_shl(
@@ -673,7 +673,7 @@ impl InstructionBase {
                     );
                 }
                 {
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     *current = TypeOracle::GetTopType(
                         {
                             stringstream::str__const(t_2.p(), stream);
@@ -2915,7 +2915,7 @@ pub struct PushBuiltinPointerInstruction_vtable {
 #[derive(Clone, Copy)]
 pub struct PushBuiltinPointerInstruction {
     pub base: InstructionBase,
-    pub external_name: string,
+    pub external_name: basic_string<i8>,
     pub type_: *const Type,
 }
 
@@ -2951,7 +2951,7 @@ impl PushBuiltinPointerInstruction {
         *(this as *mut InstructionBase) = InstructionBase::new_InstructionBase_ref(p1 as *const InstructionBase);
 
         (*this).base.vptr = &raw const PushBuiltinPointerInstruction_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).external_name, &raw const (*p1).external_name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).external_name, &raw const (*p1).external_name);
         (*this).type_ = (*p1).type_;
     }
 
@@ -2959,14 +2959,17 @@ impl PushBuiltinPointerInstruction {
     pub unsafe fn torque_ctor_PushBuiltinPointerInstruction_ref_94f3b(this: *mut Self, p1: *mut Self) {
         *(this as *mut InstructionBase) = InstructionBase::new_InstructionBase_ref(&raw const (*p1).base);
         (*this).base.vptr = &raw const PushBuiltinPointerInstruction_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).external_name, &raw mut (*p1).external_name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).external_name, &raw mut (*p1).external_name);
         (*this).type_ = (*p1).type_;
     }
 
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, p1: *const Self) -> *mut Self {
         InstructionBase::op_assign(this as *mut InstructionBase, p1 as *const InstructionBase);
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).external_name, &raw const (*p1).external_name);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(
+            &raw mut (*this).external_name,
+            &raw const (*p1).external_name,
+        );
         (*this).type_ = (*p1).type_;
         this
     }
@@ -2974,16 +2977,16 @@ impl PushBuiltinPointerInstruction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const PushBuiltinPointerInstruction_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_dtor_8796b(&raw mut (*this).external_name);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).external_name);
         InstructionBase::dtor(this as *mut InstructionBase);
     }
 
     #[inline]
-    pub unsafe fn ctor_string(this: *mut Self, external_name: *mut string, type_: *const Type) {
+    pub unsafe fn ctor_string(this: *mut Self, external_name: *mut basic_string<i8>, type_: *const Type) {
         *(this as *mut InstructionBase) = InstructionBase::new();
 
         (*this).base.vptr = &raw const PushBuiltinPointerInstruction_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).external_name, external_name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).external_name, external_name);
         (*this).type_ = type_;
     }
 }
@@ -2993,7 +2996,7 @@ pub unsafe fn op_shl_PushBuiltinPointerInstruction_ref(
     os: *mut ostream,
     instruction: *const PushBuiltinPointerInstruction,
 ) -> *mut ostream {
-    rt::temp!(t_1, string);
+    rt::temp!(t_1, basic_string<i8>);
     rt::ok!(crate::src::torque::types::op_shl(
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(os, c"PushBuiltinPointer ".as_ptr()), {
@@ -4605,7 +4608,7 @@ pub struct ConstexprBranchInstruction_vtable {
 #[derive(Clone, Copy)]
 pub struct ConstexprBranchInstruction {
     pub base: InstructionBase,
-    pub condition: string,
+    pub condition: basic_string<i8>,
     pub if_true: *mut Block,
     pub if_false: *mut Block,
 }
@@ -4640,7 +4643,7 @@ impl ConstexprBranchInstruction {
         *(this as *mut InstructionBase) = InstructionBase::new_InstructionBase_ref(p1 as *const InstructionBase);
 
         (*this).base.vptr = &raw const ConstexprBranchInstruction_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).condition, &raw const (*p1).condition);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).condition, &raw const (*p1).condition);
         (*this).if_true = (*p1).if_true;
         (*this).if_false = (*p1).if_false;
     }
@@ -4649,7 +4652,7 @@ impl ConstexprBranchInstruction {
     pub unsafe fn torque_ctor_ConstexprBranchInstruction_ref_bf442(this: *mut Self, p1: *mut Self) {
         *(this as *mut InstructionBase) = InstructionBase::new_InstructionBase_ref(&raw const (*p1).base);
         (*this).base.vptr = &raw const ConstexprBranchInstruction_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).condition, &raw mut (*p1).condition);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).condition, &raw mut (*p1).condition);
         (*this).if_true = (*p1).if_true;
         (*this).if_false = (*p1).if_false;
     }
@@ -4657,7 +4660,7 @@ impl ConstexprBranchInstruction {
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, p1: *const Self) -> *mut Self {
         InstructionBase::op_assign(this as *mut InstructionBase, p1 as *const InstructionBase);
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).condition, &raw const (*p1).condition);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).condition, &raw const (*p1).condition);
         (*this).if_true = (*p1).if_true;
         (*this).if_false = (*p1).if_false;
         this
@@ -4666,7 +4669,7 @@ impl ConstexprBranchInstruction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const ConstexprBranchInstruction_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_dtor_8796b(&raw mut (*this).condition);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).condition);
         InstructionBase::dtor(this as *mut InstructionBase);
     }
 
@@ -4680,11 +4683,16 @@ impl ConstexprBranchInstruction {
     }
 
     #[inline]
-    pub unsafe fn ctor_string(this: *mut Self, condition: *mut string, if_true: *mut Block, if_false: *mut Block) {
+    pub unsafe fn ctor_string(
+        this: *mut Self,
+        condition: *mut basic_string<i8>,
+        if_true: *mut Block,
+        if_false: *mut Block,
+    ) {
         *(this as *mut InstructionBase) = InstructionBase::new();
 
         (*this).base.vptr = &raw const ConstexprBranchInstruction_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).condition, condition);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).condition, condition);
         (*this).if_true = if_true;
         (*this).if_false = if_false;
     }
@@ -4806,7 +4814,7 @@ pub struct GotoExternalInstruction_vtable {
 #[derive(Clone, Copy)]
 pub struct GotoExternalInstruction {
     pub base: InstructionBase,
-    pub destination: string,
+    pub destination: basic_string<i8>,
     pub variable_names: vector_string,
 }
 
@@ -4842,7 +4850,7 @@ impl GotoExternalInstruction {
         *(this as *mut InstructionBase) = InstructionBase::new_InstructionBase_ref(p1 as *const InstructionBase);
 
         (*this).base.vptr = &raw const GotoExternalInstruction_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).destination, &raw const (*p1).destination);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).destination, &raw const (*p1).destination);
 
         vector_string::__Cr_ctor_vector_string_ref_d842b(
             &raw mut (*this).variable_names,
@@ -4854,14 +4862,14 @@ impl GotoExternalInstruction {
     pub unsafe fn torque_ctor_GotoExternalInstruction_ref_22d3d(this: *mut Self, p1: *mut Self) {
         *(this as *mut InstructionBase) = InstructionBase::new_InstructionBase_ref(&raw const (*p1).base);
         (*this).base.vptr = &raw const GotoExternalInstruction_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).destination, &raw mut (*p1).destination);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).destination, &raw mut (*p1).destination);
         (*this).variable_names = vector_string::__Cr_new_T_8c437(&raw mut (*p1).variable_names);
     }
 
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, p1: *const Self) -> *mut Self {
         InstructionBase::op_assign(this as *mut InstructionBase, p1 as *const InstructionBase);
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).destination, &raw const (*p1).destination);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).destination, &raw const (*p1).destination);
         vector_string::__Cr_op_assign_vector_string_ref_2149a(
             &raw mut (*this).variable_names,
             &raw const (*p1).variable_names,
@@ -4873,7 +4881,7 @@ impl GotoExternalInstruction {
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const GotoExternalInstruction_VTABLE.0.0.slots as *const rt::Table;
         vector_string::__Cr_dtor_81355(&raw mut (*this).variable_names);
-        string::__Cr_dtor_8796b(&raw mut (*this).destination);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).destination);
         InstructionBase::dtor(this as *mut InstructionBase);
     }
 
@@ -4881,11 +4889,11 @@ impl GotoExternalInstruction {
     pub unsafe fn IsBlockTerminator(this: *const Self) -> bool { true }
 
     #[inline]
-    pub unsafe fn ctor_string(this: *mut Self, destination: *mut string, variable_names: *mut vector_string) {
+    pub unsafe fn ctor_string(this: *mut Self, destination: *mut basic_string<i8>, variable_names: *mut vector_string) {
         *(this as *mut InstructionBase) = InstructionBase::new();
 
         (*this).base.vptr = &raw const GotoExternalInstruction_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).destination, destination);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).destination, destination);
 
         (*this).variable_names = vector_string::__Cr_new_T_8c437(variable_names);
     }
@@ -5025,7 +5033,7 @@ pub struct PrintErrorInstruction_vtable {
 #[derive(Clone, Copy)]
 pub struct PrintErrorInstruction {
     pub base: InstructionBase,
-    pub message: string,
+    pub message: basic_string<i8>,
 }
 
 impl rt::Destroy for PrintErrorInstruction {
@@ -5060,36 +5068,36 @@ impl PrintErrorInstruction {
         *(this as *mut InstructionBase) = InstructionBase::new_InstructionBase_ref(p1 as *const InstructionBase);
 
         (*this).base.vptr = &raw const PrintErrorInstruction_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).message, &raw const (*p1).message);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).message, &raw const (*p1).message);
     }
 
     #[inline]
     pub unsafe fn torque_ctor_PrintErrorInstruction_ref_0c23d(this: *mut Self, p1: *mut Self) {
         *(this as *mut InstructionBase) = InstructionBase::new_InstructionBase_ref(&raw const (*p1).base);
         (*this).base.vptr = &raw const PrintErrorInstruction_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).message, &raw mut (*p1).message);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).message, &raw mut (*p1).message);
     }
 
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, p1: *const Self) -> *mut Self {
         InstructionBase::op_assign(this as *mut InstructionBase, p1 as *const InstructionBase);
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).message, &raw const (*p1).message);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).message, &raw const (*p1).message);
         this
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const PrintErrorInstruction_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_dtor_8796b(&raw mut (*this).message);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).message);
         InstructionBase::dtor(this as *mut InstructionBase);
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, message: *mut string) {
+    pub unsafe fn ctor(this: *mut Self, message: *mut basic_string<i8>) {
         *(this as *mut InstructionBase) = InstructionBase::new();
 
         (*this).base.vptr = &raw const PrintErrorInstruction_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).message, message);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).message, message);
     }
 }
 
@@ -5098,7 +5106,7 @@ pub unsafe fn op_shl_PrintErrorInstruction_ref(
     os: *mut ostream,
     instruction: *const PrintErrorInstruction,
 ) -> *mut ostream {
-    rt::temp!(t_1, string);
+    rt::temp!(t_1, basic_string<i8>);
     op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(os, c"PrintConstantString ".as_ptr()), {
         StringLiteralQuote(t_1.p(), &raw const (*instruction).message);
         t_1.live()
@@ -5128,7 +5136,7 @@ pub struct AbortInstruction {
     pub vptr: *const rt::Table,
     pub pos: SourcePosition,
     pub kind: AbortInstruction_Kind,
-    pub message: string,
+    pub message: basic_string<i8>,
 }
 
 impl rt::Destroy for AbortInstruction {
@@ -5163,7 +5171,7 @@ impl AbortInstruction {
 
         (*this).vptr = &raw const AbortInstruction_VTABLE.0.0.slots as *const rt::Table;
         (*this).kind = (*p1).kind;
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).message, &raw const (*p1).message);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).message, &raw const (*p1).message);
     }
 
     #[inline]
@@ -5171,21 +5179,21 @@ impl AbortInstruction {
         *(this as *mut InstructionBase) = InstructionBase::new_InstructionBase_ref(p1 as *const InstructionBase);
         (*this).vptr = &raw const AbortInstruction_VTABLE.0.0.slots as *const rt::Table;
         (*this).kind = (*p1).kind;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).message, &raw mut (*p1).message);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).message, &raw mut (*p1).message);
     }
 
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, p1: *const Self) -> *mut Self {
         InstructionBase::op_assign(this as *mut InstructionBase, p1 as *const InstructionBase);
         (*this).kind = (*p1).kind;
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).message, &raw const (*p1).message);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).message, &raw const (*p1).message);
         this
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).vptr = &raw const AbortInstruction_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_dtor_8796b(&raw mut (*this).message);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).message);
         InstructionBase::dtor(this as *mut InstructionBase);
     }
 }
@@ -5202,12 +5210,12 @@ impl AbortInstruction {
     pub unsafe fn IsBlockTerminator(this: *const Self) -> bool { (*this).kind != abort_instruction_kind::kDebugBreak }
 
     #[inline]
-    pub unsafe fn ctor_Kind(this: *mut Self, kind: AbortInstruction_Kind, message: *mut string) {
+    pub unsafe fn ctor_Kind(this: *mut Self, kind: AbortInstruction_Kind, message: *mut basic_string<i8>) {
         *(this as *mut InstructionBase) = InstructionBase::new();
 
         (*this).vptr = &raw const AbortInstruction_VTABLE.0.0.slots as *const rt::Table;
         (*this).kind = kind;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).message, message);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).message, message);
     }
 
     #[inline]
@@ -5224,7 +5232,7 @@ impl AbortInstruction {
 
 #[inline]
 pub unsafe fn op_shl_AbortInstruction_ref(os: *mut ostream, instruction: *const AbortInstruction) -> *mut ostream {
-    rt::temp!(t_1, string);
+    rt::temp!(t_1, basic_string<i8>);
     op_shl_i8_char_traits_i8_allocator_i8(
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(

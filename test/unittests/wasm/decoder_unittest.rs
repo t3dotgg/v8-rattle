@@ -16,7 +16,7 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair};
 use crate::lib::array::__Cr_array_b7f31;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
 use crate::src::common::globals::{kMaxInt, kMinInt};
@@ -246,7 +246,7 @@ impl DecoderTest_ReadU32v_OneByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -259,7 +259,7 @@ impl DecoderTest_ReadU32v_OneByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         74,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -431,7 +431,7 @@ impl DecoderTest_ReadU32v_OneByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -444,7 +444,7 @@ impl DecoderTest_ReadU32v_OneByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         75,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -616,7 +616,7 @@ impl DecoderTest_ReadU32v_OneByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_48, Message);
-                    rt::temp!(t_51, string);
+                    rt::temp!(t_51, basic_string<i8>);
                     rt::temp!(t_50, AssertHelper);
                     Message::ctor(t_48.p());
                     let a_49 = t_48.live() as *const Message;
@@ -629,7 +629,7 @@ impl DecoderTest_ReadU32v_OneByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         76,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_51.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -801,7 +801,7 @@ impl DecoderTest_ReadU32v_OneByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_67, Message);
-                    rt::temp!(t_70, string);
+                    rt::temp!(t_70, basic_string<i8>);
                     rt::temp!(t_69, AssertHelper);
                     Message::ctor(t_67.p());
                     let a_68 = t_67.live() as *const Message;
@@ -814,7 +814,7 @@ impl DecoderTest_ReadU32v_OneByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         77,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_70.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -986,7 +986,7 @@ impl DecoderTest_ReadU32v_OneByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_86, Message);
-                    rt::temp!(t_89, string);
+                    rt::temp!(t_89, basic_string<i8>);
                     rt::temp!(t_88, AssertHelper);
                     Message::ctor(t_86.p());
                     let a_87 = t_86.live() as *const Message;
@@ -999,7 +999,7 @@ impl DecoderTest_ReadU32v_OneByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         78,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_89.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1171,7 +1171,7 @@ impl DecoderTest_ReadU32v_OneByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_105, Message);
-                    rt::temp!(t_108, string);
+                    rt::temp!(t_108, basic_string<i8>);
                     rt::temp!(t_107, AssertHelper);
                     Message::ctor(t_105.p());
                     let a_106 = t_105.live() as *const Message;
@@ -1184,7 +1184,7 @@ impl DecoderTest_ReadU32v_OneByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         79,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_108.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1356,7 +1356,7 @@ impl DecoderTest_ReadU32v_OneByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_124, Message);
-                    rt::temp!(t_127, string);
+                    rt::temp!(t_127, basic_string<i8>);
                     rt::temp!(t_126, AssertHelper);
                     Message::ctor(t_124.p());
                     let a_125 = t_124.live() as *const Message;
@@ -1369,7 +1369,7 @@ impl DecoderTest_ReadU32v_OneByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         80,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_127.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1541,7 +1541,7 @@ impl DecoderTest_ReadU32v_OneByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_143, Message);
-                    rt::temp!(t_146, string);
+                    rt::temp!(t_146, basic_string<i8>);
                     rt::temp!(t_145, AssertHelper);
                     Message::ctor(t_143.p());
                     let a_144 = t_143.live() as *const Message;
@@ -1554,7 +1554,7 @@ impl DecoderTest_ReadU32v_OneByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         81,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_146.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1726,7 +1726,7 @@ impl DecoderTest_ReadU32v_OneByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_162, Message);
-                    rt::temp!(t_165, string);
+                    rt::temp!(t_165, basic_string<i8>);
                     rt::temp!(t_164, AssertHelper);
                     Message::ctor(t_162.p());
                     let a_163 = t_162.live() as *const Message;
@@ -1739,7 +1739,7 @@ impl DecoderTest_ReadU32v_OneByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         82,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_165.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1911,7 +1911,7 @@ impl DecoderTest_ReadU32v_OneByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_181, Message);
-                    rt::temp!(t_184, string);
+                    rt::temp!(t_184, basic_string<i8>);
                     rt::temp!(t_183, AssertHelper);
                     Message::ctor(t_181.p());
                     let a_182 = t_181.live() as *const Message;
@@ -1924,7 +1924,7 @@ impl DecoderTest_ReadU32v_OneByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         83,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_184.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2000,11 +2000,11 @@ pub static DecoderTest_ReadU32v_OneByte_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_DecoderTest_ReadU32v_OneByte_Test_test_info_() {
     *DecoderTest_ReadU32v_OneByte_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6f08);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadU32v_OneByte".as_ptr(),
@@ -2014,7 +2014,7 @@ pub unsafe fn start_DecoderTest_ReadU32v_OneByte_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2217,7 +2217,7 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -2230,7 +2230,7 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         87,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2402,7 +2402,7 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -2415,7 +2415,7 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         88,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2587,7 +2587,7 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_48, Message);
-                    rt::temp!(t_51, string);
+                    rt::temp!(t_51, basic_string<i8>);
                     rt::temp!(t_50, AssertHelper);
                     Message::ctor(t_48.p());
                     let a_49 = t_48.live() as *const Message;
@@ -2600,7 +2600,7 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         89,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_51.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2772,7 +2772,7 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_67, Message);
-                    rt::temp!(t_70, string);
+                    rt::temp!(t_70, basic_string<i8>);
                     rt::temp!(t_69, AssertHelper);
                     Message::ctor(t_67.p());
                     let a_68 = t_67.live() as *const Message;
@@ -2785,7 +2785,7 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         90,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_70.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2957,7 +2957,7 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_86, Message);
-                    rt::temp!(t_89, string);
+                    rt::temp!(t_89, basic_string<i8>);
                     rt::temp!(t_88, AssertHelper);
                     Message::ctor(t_86.p());
                     let a_87 = t_86.live() as *const Message;
@@ -2970,7 +2970,7 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         92,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_89.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3142,7 +3142,7 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_105, Message);
-                    rt::temp!(t_108, string);
+                    rt::temp!(t_108, basic_string<i8>);
                     rt::temp!(t_107, AssertHelper);
                     Message::ctor(t_105.p());
                     let a_106 = t_105.live() as *const Message;
@@ -3155,7 +3155,7 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         93,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_108.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3327,7 +3327,7 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_124, Message);
-                    rt::temp!(t_127, string);
+                    rt::temp!(t_127, basic_string<i8>);
                     rt::temp!(t_126, AssertHelper);
                     Message::ctor(t_124.p());
                     let a_125 = t_124.live() as *const Message;
@@ -3340,7 +3340,7 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         94,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_127.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3512,7 +3512,7 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_143, Message);
-                    rt::temp!(t_146, string);
+                    rt::temp!(t_146, basic_string<i8>);
                     rt::temp!(t_145, AssertHelper);
                     Message::ctor(t_143.p());
                     let a_144 = t_143.live() as *const Message;
@@ -3525,7 +3525,7 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         95,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_146.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3702,7 +3702,7 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_162, Message);
-                            rt::temp!(t_165, string);
+                            rt::temp!(t_165, basic_string<i8>);
                             rt::temp!(t_164, AssertHelper);
                             Message::ctor(t_162.p());
                             let a_163 = t_162.live() as *const Message;
@@ -3715,7 +3715,7 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 98,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_165.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -3891,7 +3891,7 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_181, Message);
-                    rt::temp!(t_184, string);
+                    rt::temp!(t_184, basic_string<i8>);
                     rt::temp!(t_183, AssertHelper);
                     Message::ctor(t_181.p());
                     let a_182 = t_181.live() as *const Message;
@@ -3904,7 +3904,7 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         102,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_184.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3980,11 +3980,11 @@ pub static DecoderTest_ReadU32v_TwoByte_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_DecoderTest_ReadU32v_TwoByte_Test_test_info_() {
     *DecoderTest_ReadU32v_TwoByte_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4677);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadU32v_TwoByte".as_ptr(),
@@ -3994,7 +3994,7 @@ pub unsafe fn start_DecoderTest_ReadU32v_TwoByte_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4199,7 +4199,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -4212,7 +4212,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         106,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4384,7 +4384,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -4397,7 +4397,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         107,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4569,7 +4569,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_48, Message);
-                    rt::temp!(t_51, string);
+                    rt::temp!(t_51, basic_string<i8>);
                     rt::temp!(t_50, AssertHelper);
                     Message::ctor(t_48.p());
                     let a_49 = t_48.live() as *const Message;
@@ -4582,7 +4582,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         108,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_51.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4754,7 +4754,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_67, Message);
-                    rt::temp!(t_70, string);
+                    rt::temp!(t_70, basic_string<i8>);
                     rt::temp!(t_69, AssertHelper);
                     Message::ctor(t_67.p());
                     let a_68 = t_67.live() as *const Message;
@@ -4767,7 +4767,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         109,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_70.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4939,7 +4939,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_86, Message);
-                    rt::temp!(t_89, string);
+                    rt::temp!(t_89, basic_string<i8>);
                     rt::temp!(t_88, AssertHelper);
                     Message::ctor(t_86.p());
                     let a_87 = t_86.live() as *const Message;
@@ -4952,7 +4952,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         111,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_89.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5124,7 +5124,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_105, Message);
-                    rt::temp!(t_108, string);
+                    rt::temp!(t_108, basic_string<i8>);
                     rt::temp!(t_107, AssertHelper);
                     Message::ctor(t_105.p());
                     let a_106 = t_105.live() as *const Message;
@@ -5137,7 +5137,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         112,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_108.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5309,7 +5309,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_124, Message);
-                    rt::temp!(t_127, string);
+                    rt::temp!(t_127, basic_string<i8>);
                     rt::temp!(t_126, AssertHelper);
                     Message::ctor(t_124.p());
                     let a_125 = t_124.live() as *const Message;
@@ -5322,7 +5322,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         113,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_127.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5494,7 +5494,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_143, Message);
-                    rt::temp!(t_146, string);
+                    rt::temp!(t_146, basic_string<i8>);
                     rt::temp!(t_145, AssertHelper);
                     Message::ctor(t_143.p());
                     let a_144 = t_143.live() as *const Message;
@@ -5507,7 +5507,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         114,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_146.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5679,7 +5679,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_162, Message);
-                    rt::temp!(t_165, string);
+                    rt::temp!(t_165, basic_string<i8>);
                     rt::temp!(t_164, AssertHelper);
                     Message::ctor(t_162.p());
                     let a_163 = t_162.live() as *const Message;
@@ -5692,7 +5692,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         115,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_165.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5864,7 +5864,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_181, Message);
-                    rt::temp!(t_184, string);
+                    rt::temp!(t_184, basic_string<i8>);
                     rt::temp!(t_183, AssertHelper);
                     Message::ctor(t_181.p());
                     let a_182 = t_181.live() as *const Message;
@@ -5877,7 +5877,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         116,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_184.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6049,7 +6049,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_200, Message);
-                    rt::temp!(t_203, string);
+                    rt::temp!(t_203, basic_string<i8>);
                     rt::temp!(t_202, AssertHelper);
                     Message::ctor(t_200.p());
                     let a_201 = t_200.live() as *const Message;
@@ -6062,7 +6062,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         117,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_203.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6234,7 +6234,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_219, Message);
-                    rt::temp!(t_222, string);
+                    rt::temp!(t_222, basic_string<i8>);
                     rt::temp!(t_221, AssertHelper);
                     Message::ctor(t_219.p());
                     let a_220 = t_219.live() as *const Message;
@@ -6247,7 +6247,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         118,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_222.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6419,7 +6419,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_238, Message);
-                    rt::temp!(t_241, string);
+                    rt::temp!(t_241, basic_string<i8>);
                     rt::temp!(t_240, AssertHelper);
                     Message::ctor(t_238.p());
                     let a_239 = t_238.live() as *const Message;
@@ -6432,7 +6432,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         119,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_241.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6604,7 +6604,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_257, Message);
-                    rt::temp!(t_260, string);
+                    rt::temp!(t_260, basic_string<i8>);
                     rt::temp!(t_259, AssertHelper);
                     Message::ctor(t_257.p());
                     let a_258 = t_257.live() as *const Message;
@@ -6617,7 +6617,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         120,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_260.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6789,7 +6789,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_276, Message);
-                    rt::temp!(t_279, string);
+                    rt::temp!(t_279, basic_string<i8>);
                     rt::temp!(t_278, AssertHelper);
                     Message::ctor(t_276.p());
                     let a_277 = t_276.live() as *const Message;
@@ -6802,7 +6802,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         121,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_279.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6984,7 +6984,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_295, Message);
-                            rt::temp!(t_298, string);
+                            rt::temp!(t_298, basic_string<i8>);
                             rt::temp!(t_297, AssertHelper);
                             Message::ctor(t_295.p());
                             let a_296 = t_295.live() as *const Message;
@@ -6997,7 +6997,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 126,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_298.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7172,7 +7172,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_314, Message);
-                    rt::temp!(t_317, string);
+                    rt::temp!(t_317, basic_string<i8>);
                     rt::temp!(t_316, AssertHelper);
                     Message::ctor(t_314.p());
                     let a_315 = t_314.live() as *const Message;
@@ -7185,7 +7185,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         129,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_317.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7261,11 +7261,11 @@ pub static DecoderTest_ReadU32v_ThreeByte_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_DecoderTest_ReadU32v_ThreeByte_Test_test_info_() {
     *DecoderTest_ReadU32v_ThreeByte_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cb6a);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadU32v_ThreeByte".as_ptr(),
@@ -7275,7 +7275,7 @@ pub unsafe fn start_DecoderTest_ReadU32v_ThreeByte_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7535,7 +7535,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -7548,7 +7548,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         133,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7720,7 +7720,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -7733,7 +7733,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         134,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7905,7 +7905,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_48, Message);
-                    rt::temp!(t_51, string);
+                    rt::temp!(t_51, basic_string<i8>);
                     rt::temp!(t_50, AssertHelper);
                     Message::ctor(t_48.p());
                     let a_49 = t_48.live() as *const Message;
@@ -7918,7 +7918,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         135,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_51.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8090,7 +8090,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_67, Message);
-                    rt::temp!(t_70, string);
+                    rt::temp!(t_70, basic_string<i8>);
                     rt::temp!(t_69, AssertHelper);
                     Message::ctor(t_67.p());
                     let a_68 = t_67.live() as *const Message;
@@ -8103,7 +8103,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         136,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_70.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8275,7 +8275,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_86, Message);
-                    rt::temp!(t_89, string);
+                    rt::temp!(t_89, basic_string<i8>);
                     rt::temp!(t_88, AssertHelper);
                     Message::ctor(t_86.p());
                     let a_87 = t_86.live() as *const Message;
@@ -8288,7 +8288,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         138,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_89.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8460,7 +8460,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_105, Message);
-                    rt::temp!(t_108, string);
+                    rt::temp!(t_108, basic_string<i8>);
                     rt::temp!(t_107, AssertHelper);
                     Message::ctor(t_105.p());
                     let a_106 = t_105.live() as *const Message;
@@ -8473,7 +8473,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         139,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_108.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8645,7 +8645,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_124, Message);
-                    rt::temp!(t_127, string);
+                    rt::temp!(t_127, basic_string<i8>);
                     rt::temp!(t_126, AssertHelper);
                     Message::ctor(t_124.p());
                     let a_125 = t_124.live() as *const Message;
@@ -8658,7 +8658,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         140,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_127.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8830,7 +8830,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_143, Message);
-                    rt::temp!(t_146, string);
+                    rt::temp!(t_146, basic_string<i8>);
                     rt::temp!(t_145, AssertHelper);
                     Message::ctor(t_143.p());
                     let a_144 = t_143.live() as *const Message;
@@ -8843,7 +8843,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         141,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_146.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9015,7 +9015,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_162, Message);
-                    rt::temp!(t_165, string);
+                    rt::temp!(t_165, basic_string<i8>);
                     rt::temp!(t_164, AssertHelper);
                     Message::ctor(t_162.p());
                     let a_163 = t_162.live() as *const Message;
@@ -9028,7 +9028,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         142,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_165.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9200,7 +9200,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_181, Message);
-                    rt::temp!(t_184, string);
+                    rt::temp!(t_184, basic_string<i8>);
                     rt::temp!(t_183, AssertHelper);
                     Message::ctor(t_181.p());
                     let a_182 = t_181.live() as *const Message;
@@ -9213,7 +9213,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         143,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_184.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9385,7 +9385,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_200, Message);
-                    rt::temp!(t_203, string);
+                    rt::temp!(t_203, basic_string<i8>);
                     rt::temp!(t_202, AssertHelper);
                     Message::ctor(t_200.p());
                     let a_201 = t_200.live() as *const Message;
@@ -9398,7 +9398,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         144,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_203.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9570,7 +9570,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_219, Message);
-                    rt::temp!(t_222, string);
+                    rt::temp!(t_222, basic_string<i8>);
                     rt::temp!(t_221, AssertHelper);
                     Message::ctor(t_219.p());
                     let a_220 = t_219.live() as *const Message;
@@ -9583,7 +9583,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         145,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_222.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9755,7 +9755,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_238, Message);
-                    rt::temp!(t_241, string);
+                    rt::temp!(t_241, basic_string<i8>);
                     rt::temp!(t_240, AssertHelper);
                     Message::ctor(t_238.p());
                     let a_239 = t_238.live() as *const Message;
@@ -9768,7 +9768,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         146,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_241.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9940,7 +9940,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_257, Message);
-                    rt::temp!(t_260, string);
+                    rt::temp!(t_260, basic_string<i8>);
                     rt::temp!(t_259, AssertHelper);
                     Message::ctor(t_257.p());
                     let a_258 = t_257.live() as *const Message;
@@ -9953,7 +9953,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         147,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_260.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10125,7 +10125,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_276, Message);
-                    rt::temp!(t_279, string);
+                    rt::temp!(t_279, basic_string<i8>);
                     rt::temp!(t_278, AssertHelper);
                     Message::ctor(t_276.p());
                     let a_277 = t_276.live() as *const Message;
@@ -10138,7 +10138,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         148,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_279.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10310,7 +10310,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_295, Message);
-                    rt::temp!(t_298, string);
+                    rt::temp!(t_298, basic_string<i8>);
                     rt::temp!(t_297, AssertHelper);
                     Message::ctor(t_295.p());
                     let a_296 = t_295.live() as *const Message;
@@ -10323,7 +10323,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         149,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_298.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10495,7 +10495,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_314, Message);
-                    rt::temp!(t_317, string);
+                    rt::temp!(t_317, basic_string<i8>);
                     rt::temp!(t_316, AssertHelper);
                     Message::ctor(t_314.p());
                     let a_315 = t_314.live() as *const Message;
@@ -10508,7 +10508,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         150,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_317.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10680,7 +10680,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_333, Message);
-                    rt::temp!(t_336, string);
+                    rt::temp!(t_336, basic_string<i8>);
                     rt::temp!(t_335, AssertHelper);
                     Message::ctor(t_333.p());
                     let a_334 = t_333.live() as *const Message;
@@ -10693,7 +10693,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         151,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_336.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10876,7 +10876,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_352, Message);
-                            rt::temp!(t_355, string);
+                            rt::temp!(t_355, basic_string<i8>);
                             rt::temp!(t_354, AssertHelper);
                             Message::ctor(t_352.p());
                             let a_353 = t_352.live() as *const Message;
@@ -10889,7 +10889,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 156,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_355.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -11064,7 +11064,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_371, Message);
-                    rt::temp!(t_374, string);
+                    rt::temp!(t_374, basic_string<i8>);
                     rt::temp!(t_373, AssertHelper);
                     Message::ctor(t_371.p());
                     let a_372 = t_371.live() as *const Message;
@@ -11077,7 +11077,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         159,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_374.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11153,11 +11153,11 @@ pub static DecoderTest_ReadU32v_FourByte_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_DecoderTest_ReadU32v_FourByte_Test_test_info_() {
     *DecoderTest_ReadU32v_FourByte_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5243);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadU32v_FourByte".as_ptr(),
@@ -11167,7 +11167,7 @@ pub unsafe fn start_DecoderTest_ReadU32v_FourByte_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11459,7 +11459,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -11472,7 +11472,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         163,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11644,7 +11644,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -11657,7 +11657,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         164,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11829,7 +11829,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_48, Message);
-                    rt::temp!(t_51, string);
+                    rt::temp!(t_51, basic_string<i8>);
                     rt::temp!(t_50, AssertHelper);
                     Message::ctor(t_48.p());
                     let a_49 = t_48.live() as *const Message;
@@ -11842,7 +11842,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         165,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_51.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12014,7 +12014,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_67, Message);
-                    rt::temp!(t_70, string);
+                    rt::temp!(t_70, basic_string<i8>);
                     rt::temp!(t_69, AssertHelper);
                     Message::ctor(t_67.p());
                     let a_68 = t_67.live() as *const Message;
@@ -12027,7 +12027,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         166,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_70.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12199,7 +12199,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_86, Message);
-                    rt::temp!(t_89, string);
+                    rt::temp!(t_89, basic_string<i8>);
                     rt::temp!(t_88, AssertHelper);
                     Message::ctor(t_86.p());
                     let a_87 = t_86.live() as *const Message;
@@ -12212,7 +12212,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         168,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_89.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12384,7 +12384,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_105, Message);
-                    rt::temp!(t_108, string);
+                    rt::temp!(t_108, basic_string<i8>);
                     rt::temp!(t_107, AssertHelper);
                     Message::ctor(t_105.p());
                     let a_106 = t_105.live() as *const Message;
@@ -12397,7 +12397,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         169,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_108.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12569,7 +12569,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_124, Message);
-                    rt::temp!(t_127, string);
+                    rt::temp!(t_127, basic_string<i8>);
                     rt::temp!(t_126, AssertHelper);
                     Message::ctor(t_124.p());
                     let a_125 = t_124.live() as *const Message;
@@ -12582,7 +12582,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         170,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_127.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12754,7 +12754,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_143, Message);
-                    rt::temp!(t_146, string);
+                    rt::temp!(t_146, basic_string<i8>);
                     rt::temp!(t_145, AssertHelper);
                     Message::ctor(t_143.p());
                     let a_144 = t_143.live() as *const Message;
@@ -12767,7 +12767,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         171,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_146.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12939,7 +12939,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_162, Message);
-                    rt::temp!(t_165, string);
+                    rt::temp!(t_165, basic_string<i8>);
                     rt::temp!(t_164, AssertHelper);
                     Message::ctor(t_162.p());
                     let a_163 = t_162.live() as *const Message;
@@ -12952,7 +12952,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         172,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_165.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13124,7 +13124,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_181, Message);
-                    rt::temp!(t_184, string);
+                    rt::temp!(t_184, basic_string<i8>);
                     rt::temp!(t_183, AssertHelper);
                     Message::ctor(t_181.p());
                     let a_182 = t_181.live() as *const Message;
@@ -13137,7 +13137,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         173,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_184.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13309,7 +13309,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_200, Message);
-                    rt::temp!(t_203, string);
+                    rt::temp!(t_203, basic_string<i8>);
                     rt::temp!(t_202, AssertHelper);
                     Message::ctor(t_200.p());
                     let a_201 = t_200.live() as *const Message;
@@ -13322,7 +13322,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         174,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_203.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13494,7 +13494,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_219, Message);
-                    rt::temp!(t_222, string);
+                    rt::temp!(t_222, basic_string<i8>);
                     rt::temp!(t_221, AssertHelper);
                     Message::ctor(t_219.p());
                     let a_220 = t_219.live() as *const Message;
@@ -13507,7 +13507,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         175,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_222.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13679,7 +13679,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_238, Message);
-                    rt::temp!(t_241, string);
+                    rt::temp!(t_241, basic_string<i8>);
                     rt::temp!(t_240, AssertHelper);
                     Message::ctor(t_238.p());
                     let a_239 = t_238.live() as *const Message;
@@ -13692,7 +13692,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         176,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_241.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13864,7 +13864,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_257, Message);
-                    rt::temp!(t_260, string);
+                    rt::temp!(t_260, basic_string<i8>);
                     rt::temp!(t_259, AssertHelper);
                     Message::ctor(t_257.p());
                     let a_258 = t_257.live() as *const Message;
@@ -13877,7 +13877,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         177,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_260.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14049,7 +14049,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_276, Message);
-                    rt::temp!(t_279, string);
+                    rt::temp!(t_279, basic_string<i8>);
                     rt::temp!(t_278, AssertHelper);
                     Message::ctor(t_276.p());
                     let a_277 = t_276.live() as *const Message;
@@ -14062,7 +14062,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         178,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_279.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14234,7 +14234,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_295, Message);
-                    rt::temp!(t_298, string);
+                    rt::temp!(t_298, basic_string<i8>);
                     rt::temp!(t_297, AssertHelper);
                     Message::ctor(t_295.p());
                     let a_296 = t_295.live() as *const Message;
@@ -14247,7 +14247,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         179,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_298.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14419,7 +14419,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_314, Message);
-                    rt::temp!(t_317, string);
+                    rt::temp!(t_317, basic_string<i8>);
                     rt::temp!(t_316, AssertHelper);
                     Message::ctor(t_314.p());
                     let a_315 = t_314.live() as *const Message;
@@ -14432,7 +14432,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         180,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_317.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14604,7 +14604,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_333, Message);
-                    rt::temp!(t_336, string);
+                    rt::temp!(t_336, basic_string<i8>);
                     rt::temp!(t_335, AssertHelper);
                     Message::ctor(t_333.p());
                     let a_334 = t_333.live() as *const Message;
@@ -14617,7 +14617,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         181,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_336.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14789,7 +14789,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_352, Message);
-                    rt::temp!(t_355, string);
+                    rt::temp!(t_355, basic_string<i8>);
                     rt::temp!(t_354, AssertHelper);
                     Message::ctor(t_352.p());
                     let a_353 = t_352.live() as *const Message;
@@ -14802,7 +14802,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         182,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_355.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14974,7 +14974,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_371, Message);
-                    rt::temp!(t_374, string);
+                    rt::temp!(t_374, basic_string<i8>);
                     rt::temp!(t_373, AssertHelper);
                     Message::ctor(t_371.p());
                     let a_372 = t_371.live() as *const Message;
@@ -14987,7 +14987,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         183,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_374.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15159,7 +15159,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_390, Message);
-                    rt::temp!(t_393, string);
+                    rt::temp!(t_393, basic_string<i8>);
                     rt::temp!(t_392, AssertHelper);
                     Message::ctor(t_390.p());
                     let a_391 = t_390.live() as *const Message;
@@ -15172,7 +15172,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         184,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_393.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15355,7 +15355,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_409, Message);
-                        rt::temp!(t_412, string);
+                        rt::temp!(t_412, basic_string<i8>);
                         rt::temp!(t_411, AssertHelper);
                         Message::ctor(t_409.p());
                         let a_410 = t_409.live() as *const Message;
@@ -15368,7 +15368,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                                 _of: std::marker::PhantomData,
                             },
                             190,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_412.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -15541,7 +15541,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_428, Message);
-                    rt::temp!(t_431, string);
+                    rt::temp!(t_431, basic_string<i8>);
                     rt::temp!(t_430, AssertHelper);
                     Message::ctor(t_428.p());
                     let a_429 = t_428.live() as *const Message;
@@ -15554,7 +15554,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         193,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_431.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15630,11 +15630,11 @@ pub static DecoderTest_ReadU32v_FiveByte_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_DecoderTest_ReadU32v_FiveByte_Test_test_info_() {
     *DecoderTest_ReadU32v_FiveByte_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0ff3);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadU32v_FiveByte".as_ptr(),
@@ -15644,7 +15644,7 @@ pub unsafe fn start_DecoderTest_ReadU32v_FiveByte_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -15980,7 +15980,7 @@ impl DecoderTest_ReadU32v_various_Test {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_10, Message);
-                                rt::temp!(t_13, string);
+                                rt::temp!(t_13, basic_string<i8>);
                                 rt::temp!(t_12, AssertHelper);
                                 Message::ctor(t_10.p());
                                 let a_11 = t_10.live() as *const Message;
@@ -15993,7 +15993,7 @@ impl DecoderTest_ReadU32v_various_Test {
                                         _of: std::marker::PhantomData,
                                     },
                                     202,
-                                    string::to_string_view({
+                                    <basic_string<i8>>::to_string_view({
                                         GetBoolAssertionFailureMessage(
                                             t_13.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -16171,7 +16171,7 @@ impl DecoderTest_ReadU32v_various_Test {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_29, Message);
-                                rt::temp!(t_32, string);
+                                rt::temp!(t_32, basic_string<i8>);
                                 rt::temp!(t_31, AssertHelper);
                                 Message::ctor(t_29.p());
                                 let a_30 = t_29.live() as *const Message;
@@ -16184,7 +16184,7 @@ impl DecoderTest_ReadU32v_various_Test {
                                         _of: std::marker::PhantomData,
                                     },
                                     203,
-                                    string::to_string_view({
+                                    <basic_string<i8>>::to_string_view({
                                         GetBoolAssertionFailureMessage(
                                             t_32.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -16363,7 +16363,7 @@ impl DecoderTest_ReadU32v_various_Test {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_48, Message);
-                                rt::temp!(t_51, string);
+                                rt::temp!(t_51, basic_string<i8>);
                                 rt::temp!(t_50, AssertHelper);
                                 Message::ctor(t_48.p());
                                 let a_49 = t_48.live() as *const Message;
@@ -16376,7 +16376,7 @@ impl DecoderTest_ReadU32v_various_Test {
                                         _of: std::marker::PhantomData,
                                     },
                                     204,
-                                    string::to_string_view({
+                                    <basic_string<i8>>::to_string_view({
                                         GetBoolAssertionFailureMessage(
                                             t_51.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -16556,7 +16556,7 @@ impl DecoderTest_ReadU32v_various_Test {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_67, Message);
-                                rt::temp!(t_70, string);
+                                rt::temp!(t_70, basic_string<i8>);
                                 rt::temp!(t_69, AssertHelper);
                                 Message::ctor(t_67.p());
                                 let a_68 = t_67.live() as *const Message;
@@ -16569,7 +16569,7 @@ impl DecoderTest_ReadU32v_various_Test {
                                         _of: std::marker::PhantomData,
                                     },
                                     205,
-                                    string::to_string_view({
+                                    <basic_string<i8>>::to_string_view({
                                         GetBoolAssertionFailureMessage(
                                             t_70.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -16749,7 +16749,7 @@ impl DecoderTest_ReadU32v_various_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_86, Message);
-                            rt::temp!(t_89, string);
+                            rt::temp!(t_89, basic_string<i8>);
                             rt::temp!(t_88, AssertHelper);
                             Message::ctor(t_86.p());
                             let a_87 = t_86.live() as *const Message;
@@ -16762,7 +16762,7 @@ impl DecoderTest_ReadU32v_various_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 206,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_89.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -16840,11 +16840,11 @@ pub static DecoderTest_ReadU32v_various_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_DecoderTest_ReadU32v_various_Test_test_info_() {
     *DecoderTest_ReadU32v_various_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dc43);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadU32v_various".as_ptr(),
@@ -16854,7 +16854,7 @@ pub unsafe fn start_DecoderTest_ReadU32v_various_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17031,7 +17031,7 @@ impl DecoderTest_ReadI32v_OneByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -17044,7 +17044,7 @@ impl DecoderTest_ReadI32v_OneByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         212,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17210,7 +17210,7 @@ impl DecoderTest_ReadI32v_OneByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -17223,7 +17223,7 @@ impl DecoderTest_ReadI32v_OneByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         213,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17389,7 +17389,7 @@ impl DecoderTest_ReadI32v_OneByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_48, Message);
-                    rt::temp!(t_51, string);
+                    rt::temp!(t_51, basic_string<i8>);
                     rt::temp!(t_50, AssertHelper);
                     Message::ctor(t_48.p());
                     let a_49 = t_48.live() as *const Message;
@@ -17402,7 +17402,7 @@ impl DecoderTest_ReadI32v_OneByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         214,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_51.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17568,7 +17568,7 @@ impl DecoderTest_ReadI32v_OneByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_67, Message);
-                    rt::temp!(t_70, string);
+                    rt::temp!(t_70, basic_string<i8>);
                     rt::temp!(t_69, AssertHelper);
                     Message::ctor(t_67.p());
                     let a_68 = t_67.live() as *const Message;
@@ -17581,7 +17581,7 @@ impl DecoderTest_ReadI32v_OneByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         215,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_70.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17747,7 +17747,7 @@ impl DecoderTest_ReadI32v_OneByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_86, Message);
-                    rt::temp!(t_89, string);
+                    rt::temp!(t_89, basic_string<i8>);
                     rt::temp!(t_88, AssertHelper);
                     Message::ctor(t_86.p());
                     let a_87 = t_86.live() as *const Message;
@@ -17760,7 +17760,7 @@ impl DecoderTest_ReadI32v_OneByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         216,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_89.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17926,7 +17926,7 @@ impl DecoderTest_ReadI32v_OneByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_105, Message);
-                    rt::temp!(t_108, string);
+                    rt::temp!(t_108, basic_string<i8>);
                     rt::temp!(t_107, AssertHelper);
                     Message::ctor(t_105.p());
                     let a_106 = t_105.live() as *const Message;
@@ -17939,7 +17939,7 @@ impl DecoderTest_ReadI32v_OneByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         217,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_108.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18105,7 +18105,7 @@ impl DecoderTest_ReadI32v_OneByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_124, Message);
-                    rt::temp!(t_127, string);
+                    rt::temp!(t_127, basic_string<i8>);
                     rt::temp!(t_126, AssertHelper);
                     Message::ctor(t_124.p());
                     let a_125 = t_124.live() as *const Message;
@@ -18118,7 +18118,7 @@ impl DecoderTest_ReadI32v_OneByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         218,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_127.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18284,7 +18284,7 @@ impl DecoderTest_ReadI32v_OneByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_143, Message);
-                    rt::temp!(t_146, string);
+                    rt::temp!(t_146, basic_string<i8>);
                     rt::temp!(t_145, AssertHelper);
                     Message::ctor(t_143.p());
                     let a_144 = t_143.live() as *const Message;
@@ -18297,7 +18297,7 @@ impl DecoderTest_ReadI32v_OneByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         220,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_146.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18463,7 +18463,7 @@ impl DecoderTest_ReadI32v_OneByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_162, Message);
-                    rt::temp!(t_165, string);
+                    rt::temp!(t_165, basic_string<i8>);
                     rt::temp!(t_164, AssertHelper);
                     Message::ctor(t_162.p());
                     let a_163 = t_162.live() as *const Message;
@@ -18476,7 +18476,7 @@ impl DecoderTest_ReadI32v_OneByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         221,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_165.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18642,7 +18642,7 @@ impl DecoderTest_ReadI32v_OneByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_181, Message);
-                    rt::temp!(t_184, string);
+                    rt::temp!(t_184, basic_string<i8>);
                     rt::temp!(t_183, AssertHelper);
                     Message::ctor(t_181.p());
                     let a_182 = t_181.live() as *const Message;
@@ -18655,7 +18655,7 @@ impl DecoderTest_ReadI32v_OneByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         222,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_184.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18821,7 +18821,7 @@ impl DecoderTest_ReadI32v_OneByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_200, Message);
-                    rt::temp!(t_203, string);
+                    rt::temp!(t_203, basic_string<i8>);
                     rt::temp!(t_202, AssertHelper);
                     Message::ctor(t_200.p());
                     let a_201 = t_200.live() as *const Message;
@@ -18834,7 +18834,7 @@ impl DecoderTest_ReadI32v_OneByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         223,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_203.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19000,7 +19000,7 @@ impl DecoderTest_ReadI32v_OneByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_219, Message);
-                    rt::temp!(t_222, string);
+                    rt::temp!(t_222, basic_string<i8>);
                     rt::temp!(t_221, AssertHelper);
                     Message::ctor(t_219.p());
                     let a_220 = t_219.live() as *const Message;
@@ -19013,7 +19013,7 @@ impl DecoderTest_ReadI32v_OneByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         224,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_222.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19179,7 +19179,7 @@ impl DecoderTest_ReadI32v_OneByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_238, Message);
-                    rt::temp!(t_241, string);
+                    rt::temp!(t_241, basic_string<i8>);
                     rt::temp!(t_240, AssertHelper);
                     Message::ctor(t_238.p());
                     let a_239 = t_238.live() as *const Message;
@@ -19192,7 +19192,7 @@ impl DecoderTest_ReadI32v_OneByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         225,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_241.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19268,11 +19268,11 @@ pub static DecoderTest_ReadI32v_OneByte_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_DecoderTest_ReadI32v_OneByte_Test_test_info_() {
     *DecoderTest_ReadI32v_OneByte_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_562c);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadI32v_OneByte".as_ptr(),
@@ -19282,7 +19282,7 @@ pub unsafe fn start_DecoderTest_ReadI32v_OneByte_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -19485,7 +19485,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -19498,7 +19498,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         229,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19664,7 +19664,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -19677,7 +19677,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         230,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19843,7 +19843,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_48, Message);
-                    rt::temp!(t_51, string);
+                    rt::temp!(t_51, basic_string<i8>);
                     rt::temp!(t_50, AssertHelper);
                     Message::ctor(t_48.p());
                     let a_49 = t_48.live() as *const Message;
@@ -19856,7 +19856,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         231,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_51.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20022,7 +20022,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_67, Message);
-                    rt::temp!(t_70, string);
+                    rt::temp!(t_70, basic_string<i8>);
                     rt::temp!(t_69, AssertHelper);
                     Message::ctor(t_67.p());
                     let a_68 = t_67.live() as *const Message;
@@ -20035,7 +20035,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         232,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_70.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20201,7 +20201,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_86, Message);
-                    rt::temp!(t_89, string);
+                    rt::temp!(t_89, basic_string<i8>);
                     rt::temp!(t_88, AssertHelper);
                     Message::ctor(t_86.p());
                     let a_87 = t_86.live() as *const Message;
@@ -20214,7 +20214,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         234,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_89.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20380,7 +20380,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_105, Message);
-                    rt::temp!(t_108, string);
+                    rt::temp!(t_108, basic_string<i8>);
                     rt::temp!(t_107, AssertHelper);
                     Message::ctor(t_105.p());
                     let a_106 = t_105.live() as *const Message;
@@ -20393,7 +20393,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         235,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_108.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20559,7 +20559,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_124, Message);
-                    rt::temp!(t_127, string);
+                    rt::temp!(t_127, basic_string<i8>);
                     rt::temp!(t_126, AssertHelper);
                     Message::ctor(t_124.p());
                     let a_125 = t_124.live() as *const Message;
@@ -20572,7 +20572,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         236,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_127.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20738,7 +20738,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_143, Message);
-                    rt::temp!(t_146, string);
+                    rt::temp!(t_146, basic_string<i8>);
                     rt::temp!(t_145, AssertHelper);
                     Message::ctor(t_143.p());
                     let a_144 = t_143.live() as *const Message;
@@ -20751,7 +20751,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         237,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_146.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20917,7 +20917,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_162, Message);
-                    rt::temp!(t_165, string);
+                    rt::temp!(t_165, basic_string<i8>);
                     rt::temp!(t_164, AssertHelper);
                     Message::ctor(t_162.p());
                     let a_163 = t_162.live() as *const Message;
@@ -20930,7 +20930,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         239,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_165.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -21096,7 +21096,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_181, Message);
-                    rt::temp!(t_184, string);
+                    rt::temp!(t_184, basic_string<i8>);
                     rt::temp!(t_183, AssertHelper);
                     Message::ctor(t_181.p());
                     let a_182 = t_181.live() as *const Message;
@@ -21109,7 +21109,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         240,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_184.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -21275,7 +21275,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_200, Message);
-                    rt::temp!(t_203, string);
+                    rt::temp!(t_203, basic_string<i8>);
                     rt::temp!(t_202, AssertHelper);
                     Message::ctor(t_200.p());
                     let a_201 = t_200.live() as *const Message;
@@ -21288,7 +21288,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         241,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_203.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -21454,7 +21454,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_219, Message);
-                    rt::temp!(t_222, string);
+                    rt::temp!(t_222, basic_string<i8>);
                     rt::temp!(t_221, AssertHelper);
                     Message::ctor(t_219.p());
                     let a_220 = t_219.live() as *const Message;
@@ -21467,7 +21467,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         242,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_222.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -21633,7 +21633,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_238, Message);
-                    rt::temp!(t_241, string);
+                    rt::temp!(t_241, basic_string<i8>);
                     rt::temp!(t_240, AssertHelper);
                     Message::ctor(t_238.p());
                     let a_239 = t_238.live() as *const Message;
@@ -21646,7 +21646,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         244,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_241.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -21812,7 +21812,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_257, Message);
-                    rt::temp!(t_260, string);
+                    rt::temp!(t_260, basic_string<i8>);
                     rt::temp!(t_259, AssertHelper);
                     Message::ctor(t_257.p());
                     let a_258 = t_257.live() as *const Message;
@@ -21825,7 +21825,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         245,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_260.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -21991,7 +21991,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_276, Message);
-                    rt::temp!(t_279, string);
+                    rt::temp!(t_279, basic_string<i8>);
                     rt::temp!(t_278, AssertHelper);
                     Message::ctor(t_276.p());
                     let a_277 = t_276.live() as *const Message;
@@ -22004,7 +22004,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         246,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_279.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -22170,7 +22170,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_295, Message);
-                    rt::temp!(t_298, string);
+                    rt::temp!(t_298, basic_string<i8>);
                     rt::temp!(t_297, AssertHelper);
                     Message::ctor(t_295.p());
                     let a_296 = t_295.live() as *const Message;
@@ -22183,7 +22183,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         247,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_298.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -22354,7 +22354,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_314, Message);
-                            rt::temp!(t_317, string);
+                            rt::temp!(t_317, basic_string<i8>);
                             rt::temp!(t_316, AssertHelper);
                             Message::ctor(t_314.p());
                             let a_315 = t_314.live() as *const Message;
@@ -22367,7 +22367,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 251,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_317.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -22541,7 +22541,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_333, Message);
-                            rt::temp!(t_336, string);
+                            rt::temp!(t_336, basic_string<i8>);
                             rt::temp!(t_335, AssertHelper);
                             Message::ctor(t_333.p());
                             let a_334 = t_333.live() as *const Message;
@@ -22554,7 +22554,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 256,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_336.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -22633,11 +22633,11 @@ pub static DecoderTest_ReadI32v_TwoByte_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_DecoderTest_ReadI32v_TwoByte_Test_test_info_() {
     *DecoderTest_ReadI32v_TwoByte_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4e2f);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadI32v_TwoByte".as_ptr(),
@@ -22647,7 +22647,7 @@ pub unsafe fn start_DecoderTest_ReadI32v_TwoByte_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -22872,7 +22872,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -22885,7 +22885,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         261,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -23051,7 +23051,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -23064,7 +23064,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         262,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -23230,7 +23230,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_48, Message);
-                    rt::temp!(t_51, string);
+                    rt::temp!(t_51, basic_string<i8>);
                     rt::temp!(t_50, AssertHelper);
                     Message::ctor(t_48.p());
                     let a_49 = t_48.live() as *const Message;
@@ -23243,7 +23243,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         263,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_51.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -23409,7 +23409,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_67, Message);
-                    rt::temp!(t_70, string);
+                    rt::temp!(t_70, basic_string<i8>);
                     rt::temp!(t_69, AssertHelper);
                     Message::ctor(t_67.p());
                     let a_68 = t_67.live() as *const Message;
@@ -23422,7 +23422,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         264,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_70.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -23588,7 +23588,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_86, Message);
-                    rt::temp!(t_89, string);
+                    rt::temp!(t_89, basic_string<i8>);
                     rt::temp!(t_88, AssertHelper);
                     Message::ctor(t_86.p());
                     let a_87 = t_86.live() as *const Message;
@@ -23601,7 +23601,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         266,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_89.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -23767,7 +23767,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_105, Message);
-                    rt::temp!(t_108, string);
+                    rt::temp!(t_108, basic_string<i8>);
                     rt::temp!(t_107, AssertHelper);
                     Message::ctor(t_105.p());
                     let a_106 = t_105.live() as *const Message;
@@ -23780,7 +23780,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         267,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_108.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -23946,7 +23946,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_124, Message);
-                    rt::temp!(t_127, string);
+                    rt::temp!(t_127, basic_string<i8>);
                     rt::temp!(t_126, AssertHelper);
                     Message::ctor(t_124.p());
                     let a_125 = t_124.live() as *const Message;
@@ -23959,7 +23959,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         268,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_127.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24125,7 +24125,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_143, Message);
-                    rt::temp!(t_146, string);
+                    rt::temp!(t_146, basic_string<i8>);
                     rt::temp!(t_145, AssertHelper);
                     Message::ctor(t_143.p());
                     let a_144 = t_143.live() as *const Message;
@@ -24138,7 +24138,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         269,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_146.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24304,7 +24304,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_162, Message);
-                    rt::temp!(t_165, string);
+                    rt::temp!(t_165, basic_string<i8>);
                     rt::temp!(t_164, AssertHelper);
                     Message::ctor(t_162.p());
                     let a_163 = t_162.live() as *const Message;
@@ -24317,7 +24317,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         271,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_165.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24483,7 +24483,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_181, Message);
-                    rt::temp!(t_184, string);
+                    rt::temp!(t_184, basic_string<i8>);
                     rt::temp!(t_183, AssertHelper);
                     Message::ctor(t_181.p());
                     let a_182 = t_181.live() as *const Message;
@@ -24496,7 +24496,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         272,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_184.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24662,7 +24662,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_200, Message);
-                    rt::temp!(t_203, string);
+                    rt::temp!(t_203, basic_string<i8>);
                     rt::temp!(t_202, AssertHelper);
                     Message::ctor(t_200.p());
                     let a_201 = t_200.live() as *const Message;
@@ -24675,7 +24675,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         273,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_203.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24841,7 +24841,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_219, Message);
-                    rt::temp!(t_222, string);
+                    rt::temp!(t_222, basic_string<i8>);
                     rt::temp!(t_221, AssertHelper);
                     Message::ctor(t_219.p());
                     let a_220 = t_219.live() as *const Message;
@@ -24854,7 +24854,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         274,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_222.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25020,7 +25020,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_238, Message);
-                    rt::temp!(t_241, string);
+                    rt::temp!(t_241, basic_string<i8>);
                     rt::temp!(t_240, AssertHelper);
                     Message::ctor(t_238.p());
                     let a_239 = t_238.live() as *const Message;
@@ -25033,7 +25033,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         275,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_241.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25199,7 +25199,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_257, Message);
-                    rt::temp!(t_260, string);
+                    rt::temp!(t_260, basic_string<i8>);
                     rt::temp!(t_259, AssertHelper);
                     Message::ctor(t_257.p());
                     let a_258 = t_257.live() as *const Message;
@@ -25212,7 +25212,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         277,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_260.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25378,7 +25378,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_276, Message);
-                    rt::temp!(t_279, string);
+                    rt::temp!(t_279, basic_string<i8>);
                     rt::temp!(t_278, AssertHelper);
                     Message::ctor(t_276.p());
                     let a_277 = t_276.live() as *const Message;
@@ -25391,7 +25391,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         278,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_279.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25557,7 +25557,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_295, Message);
-                    rt::temp!(t_298, string);
+                    rt::temp!(t_298, basic_string<i8>);
                     rt::temp!(t_297, AssertHelper);
                     Message::ctor(t_295.p());
                     let a_296 = t_295.live() as *const Message;
@@ -25570,7 +25570,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         279,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_298.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25736,7 +25736,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_314, Message);
-                    rt::temp!(t_317, string);
+                    rt::temp!(t_317, basic_string<i8>);
                     rt::temp!(t_316, AssertHelper);
                     Message::ctor(t_314.p());
                     let a_315 = t_314.live() as *const Message;
@@ -25749,7 +25749,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         280,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_317.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25915,7 +25915,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_333, Message);
-                    rt::temp!(t_336, string);
+                    rt::temp!(t_336, basic_string<i8>);
                     rt::temp!(t_335, AssertHelper);
                     Message::ctor(t_333.p());
                     let a_334 = t_333.live() as *const Message;
@@ -25928,7 +25928,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         281,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_336.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -26103,7 +26103,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_352, Message);
-                            rt::temp!(t_355, string);
+                            rt::temp!(t_355, basic_string<i8>);
                             rt::temp!(t_354, AssertHelper);
                             Message::ctor(t_352.p());
                             let a_353 = t_352.live() as *const Message;
@@ -26116,7 +26116,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 285,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_355.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -26294,7 +26294,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_371, Message);
-                            rt::temp!(t_374, string);
+                            rt::temp!(t_374, basic_string<i8>);
                             rt::temp!(t_373, AssertHelper);
                             Message::ctor(t_371.p());
                             let a_372 = t_371.live() as *const Message;
@@ -26307,7 +26307,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 290,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_374.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -26386,11 +26386,11 @@ pub static DecoderTest_ReadI32v_ThreeByte_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_DecoderTest_ReadI32v_ThreeByte_Test_test_info_() {
     *DecoderTest_ReadI32v_ThreeByte_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3881);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadI32v_ThreeByte".as_ptr(),
@@ -26400,7 +26400,7 @@ pub unsafe fn start_DecoderTest_ReadI32v_ThreeByte_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -26686,7 +26686,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -26699,7 +26699,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         295,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -26865,7 +26865,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -26878,7 +26878,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         296,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -27044,7 +27044,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_48, Message);
-                    rt::temp!(t_51, string);
+                    rt::temp!(t_51, basic_string<i8>);
                     rt::temp!(t_50, AssertHelper);
                     Message::ctor(t_48.p());
                     let a_49 = t_48.live() as *const Message;
@@ -27057,7 +27057,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         297,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_51.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -27223,7 +27223,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_67, Message);
-                    rt::temp!(t_70, string);
+                    rt::temp!(t_70, basic_string<i8>);
                     rt::temp!(t_69, AssertHelper);
                     Message::ctor(t_67.p());
                     let a_68 = t_67.live() as *const Message;
@@ -27236,7 +27236,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         298,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_70.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -27402,7 +27402,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_86, Message);
-                    rt::temp!(t_89, string);
+                    rt::temp!(t_89, basic_string<i8>);
                     rt::temp!(t_88, AssertHelper);
                     Message::ctor(t_86.p());
                     let a_87 = t_86.live() as *const Message;
@@ -27415,7 +27415,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         300,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_89.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -27581,7 +27581,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_105, Message);
-                    rt::temp!(t_108, string);
+                    rt::temp!(t_108, basic_string<i8>);
                     rt::temp!(t_107, AssertHelper);
                     Message::ctor(t_105.p());
                     let a_106 = t_105.live() as *const Message;
@@ -27594,7 +27594,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         301,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_108.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -27760,7 +27760,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_124, Message);
-                    rt::temp!(t_127, string);
+                    rt::temp!(t_127, basic_string<i8>);
                     rt::temp!(t_126, AssertHelper);
                     Message::ctor(t_124.p());
                     let a_125 = t_124.live() as *const Message;
@@ -27773,7 +27773,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         302,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_127.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -27939,7 +27939,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_143, Message);
-                    rt::temp!(t_146, string);
+                    rt::temp!(t_146, basic_string<i8>);
                     rt::temp!(t_145, AssertHelper);
                     Message::ctor(t_143.p());
                     let a_144 = t_143.live() as *const Message;
@@ -27952,7 +27952,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         303,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_146.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -28118,7 +28118,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_162, Message);
-                    rt::temp!(t_165, string);
+                    rt::temp!(t_165, basic_string<i8>);
                     rt::temp!(t_164, AssertHelper);
                     Message::ctor(t_162.p());
                     let a_163 = t_162.live() as *const Message;
@@ -28131,7 +28131,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         305,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_165.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -28297,7 +28297,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_181, Message);
-                    rt::temp!(t_184, string);
+                    rt::temp!(t_184, basic_string<i8>);
                     rt::temp!(t_183, AssertHelper);
                     Message::ctor(t_181.p());
                     let a_182 = t_181.live() as *const Message;
@@ -28310,7 +28310,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         306,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_184.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -28476,7 +28476,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_200, Message);
-                    rt::temp!(t_203, string);
+                    rt::temp!(t_203, basic_string<i8>);
                     rt::temp!(t_202, AssertHelper);
                     Message::ctor(t_200.p());
                     let a_201 = t_200.live() as *const Message;
@@ -28489,7 +28489,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         307,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_203.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -28655,7 +28655,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_219, Message);
-                    rt::temp!(t_222, string);
+                    rt::temp!(t_222, basic_string<i8>);
                     rt::temp!(t_221, AssertHelper);
                     Message::ctor(t_219.p());
                     let a_220 = t_219.live() as *const Message;
@@ -28668,7 +28668,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         308,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_222.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -28834,7 +28834,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_238, Message);
-                    rt::temp!(t_241, string);
+                    rt::temp!(t_241, basic_string<i8>);
                     rt::temp!(t_240, AssertHelper);
                     Message::ctor(t_238.p());
                     let a_239 = t_238.live() as *const Message;
@@ -28847,7 +28847,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         309,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_241.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -29013,7 +29013,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_257, Message);
-                    rt::temp!(t_260, string);
+                    rt::temp!(t_260, basic_string<i8>);
                     rt::temp!(t_259, AssertHelper);
                     Message::ctor(t_257.p());
                     let a_258 = t_257.live() as *const Message;
@@ -29026,7 +29026,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         310,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_260.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -29192,7 +29192,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_276, Message);
-                    rt::temp!(t_279, string);
+                    rt::temp!(t_279, basic_string<i8>);
                     rt::temp!(t_278, AssertHelper);
                     Message::ctor(t_276.p());
                     let a_277 = t_276.live() as *const Message;
@@ -29205,7 +29205,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         311,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_279.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -29371,7 +29371,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_295, Message);
-                    rt::temp!(t_298, string);
+                    rt::temp!(t_298, basic_string<i8>);
                     rt::temp!(t_297, AssertHelper);
                     Message::ctor(t_295.p());
                     let a_296 = t_295.live() as *const Message;
@@ -29384,7 +29384,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         312,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_298.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -29550,7 +29550,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_314, Message);
-                    rt::temp!(t_317, string);
+                    rt::temp!(t_317, basic_string<i8>);
                     rt::temp!(t_316, AssertHelper);
                     Message::ctor(t_314.p());
                     let a_315 = t_314.live() as *const Message;
@@ -29563,7 +29563,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         314,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_317.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -29729,7 +29729,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_333, Message);
-                    rt::temp!(t_336, string);
+                    rt::temp!(t_336, basic_string<i8>);
                     rt::temp!(t_335, AssertHelper);
                     Message::ctor(t_333.p());
                     let a_334 = t_333.live() as *const Message;
@@ -29742,7 +29742,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         315,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_336.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -29908,7 +29908,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_352, Message);
-                    rt::temp!(t_355, string);
+                    rt::temp!(t_355, basic_string<i8>);
                     rt::temp!(t_354, AssertHelper);
                     Message::ctor(t_352.p());
                     let a_353 = t_352.live() as *const Message;
@@ -29921,7 +29921,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         316,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_355.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -30087,7 +30087,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_371, Message);
-                    rt::temp!(t_374, string);
+                    rt::temp!(t_374, basic_string<i8>);
                     rt::temp!(t_373, AssertHelper);
                     Message::ctor(t_371.p());
                     let a_372 = t_371.live() as *const Message;
@@ -30100,7 +30100,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         317,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_374.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -30266,7 +30266,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_390, Message);
-                    rt::temp!(t_393, string);
+                    rt::temp!(t_393, basic_string<i8>);
                     rt::temp!(t_392, AssertHelper);
                     Message::ctor(t_390.p());
                     let a_391 = t_390.live() as *const Message;
@@ -30279,7 +30279,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         318,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_393.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -30445,7 +30445,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_409, Message);
-                    rt::temp!(t_412, string);
+                    rt::temp!(t_412, basic_string<i8>);
                     rt::temp!(t_411, AssertHelper);
                     Message::ctor(t_409.p());
                     let a_410 = t_409.live() as *const Message;
@@ -30458,7 +30458,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         319,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_412.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -30624,7 +30624,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_428, Message);
-                    rt::temp!(t_431, string);
+                    rt::temp!(t_431, basic_string<i8>);
                     rt::temp!(t_430, AssertHelper);
                     Message::ctor(t_428.p());
                     let a_429 = t_428.live() as *const Message;
@@ -30637,7 +30637,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         320,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_431.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -30803,7 +30803,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_447, Message);
-                    rt::temp!(t_450, string);
+                    rt::temp!(t_450, basic_string<i8>);
                     rt::temp!(t_449, AssertHelper);
                     Message::ctor(t_447.p());
                     let a_448 = t_447.live() as *const Message;
@@ -30816,7 +30816,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         321,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_450.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -30992,7 +30992,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_466, Message);
-                            rt::temp!(t_469, string);
+                            rt::temp!(t_469, basic_string<i8>);
                             rt::temp!(t_468, AssertHelper);
                             Message::ctor(t_466.p());
                             let a_467 = t_466.live() as *const Message;
@@ -31005,7 +31005,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 325,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_469.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -31184,7 +31184,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_485, Message);
-                            rt::temp!(t_488, string);
+                            rt::temp!(t_488, basic_string<i8>);
                             rt::temp!(t_487, AssertHelper);
                             Message::ctor(t_485.p());
                             let a_486 = t_485.live() as *const Message;
@@ -31197,7 +31197,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 330,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_488.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -31276,11 +31276,11 @@ pub static DecoderTest_ReadI32v_FourByte_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_DecoderTest_ReadI32v_FourByte_Test_test_info_() {
     *DecoderTest_ReadI32v_FourByte_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_90c4_590c4);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadI32v_FourByte".as_ptr(),
@@ -31290,7 +31290,7 @@ pub unsafe fn start_DecoderTest_ReadI32v_FourByte_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -31635,7 +31635,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -31648,7 +31648,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         335,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -31814,7 +31814,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -31827,7 +31827,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         336,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -31993,7 +31993,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_48, Message);
-                    rt::temp!(t_51, string);
+                    rt::temp!(t_51, basic_string<i8>);
                     rt::temp!(t_50, AssertHelper);
                     Message::ctor(t_48.p());
                     let a_49 = t_48.live() as *const Message;
@@ -32006,7 +32006,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         337,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_51.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -32172,7 +32172,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_67, Message);
-                    rt::temp!(t_70, string);
+                    rt::temp!(t_70, basic_string<i8>);
                     rt::temp!(t_69, AssertHelper);
                     Message::ctor(t_67.p());
                     let a_68 = t_67.live() as *const Message;
@@ -32185,7 +32185,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         338,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_70.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -32351,7 +32351,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_86, Message);
-                    rt::temp!(t_89, string);
+                    rt::temp!(t_89, basic_string<i8>);
                     rt::temp!(t_88, AssertHelper);
                     Message::ctor(t_86.p());
                     let a_87 = t_86.live() as *const Message;
@@ -32364,7 +32364,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         340,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_89.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -32530,7 +32530,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_105, Message);
-                    rt::temp!(t_108, string);
+                    rt::temp!(t_108, basic_string<i8>);
                     rt::temp!(t_107, AssertHelper);
                     Message::ctor(t_105.p());
                     let a_106 = t_105.live() as *const Message;
@@ -32543,7 +32543,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         341,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_108.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -32709,7 +32709,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_124, Message);
-                    rt::temp!(t_127, string);
+                    rt::temp!(t_127, basic_string<i8>);
                     rt::temp!(t_126, AssertHelper);
                     Message::ctor(t_124.p());
                     let a_125 = t_124.live() as *const Message;
@@ -32722,7 +32722,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         342,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_127.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -32888,7 +32888,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_143, Message);
-                    rt::temp!(t_146, string);
+                    rt::temp!(t_146, basic_string<i8>);
                     rt::temp!(t_145, AssertHelper);
                     Message::ctor(t_143.p());
                     let a_144 = t_143.live() as *const Message;
@@ -32901,7 +32901,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         343,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_146.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -33067,7 +33067,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_162, Message);
-                    rt::temp!(t_165, string);
+                    rt::temp!(t_165, basic_string<i8>);
                     rt::temp!(t_164, AssertHelper);
                     Message::ctor(t_162.p());
                     let a_163 = t_162.live() as *const Message;
@@ -33080,7 +33080,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         345,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_165.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -33246,7 +33246,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_181, Message);
-                    rt::temp!(t_184, string);
+                    rt::temp!(t_184, basic_string<i8>);
                     rt::temp!(t_183, AssertHelper);
                     Message::ctor(t_181.p());
                     let a_182 = t_181.live() as *const Message;
@@ -33259,7 +33259,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         346,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_184.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -33425,7 +33425,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_200, Message);
-                    rt::temp!(t_203, string);
+                    rt::temp!(t_203, basic_string<i8>);
                     rt::temp!(t_202, AssertHelper);
                     Message::ctor(t_200.p());
                     let a_201 = t_200.live() as *const Message;
@@ -33438,7 +33438,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         347,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_203.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -33604,7 +33604,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_219, Message);
-                    rt::temp!(t_222, string);
+                    rt::temp!(t_222, basic_string<i8>);
                     rt::temp!(t_221, AssertHelper);
                     Message::ctor(t_219.p());
                     let a_220 = t_219.live() as *const Message;
@@ -33617,7 +33617,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         348,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_222.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -33783,7 +33783,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_238, Message);
-                    rt::temp!(t_241, string);
+                    rt::temp!(t_241, basic_string<i8>);
                     rt::temp!(t_240, AssertHelper);
                     Message::ctor(t_238.p());
                     let a_239 = t_238.live() as *const Message;
@@ -33796,7 +33796,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         349,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_241.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -33962,7 +33962,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_257, Message);
-                    rt::temp!(t_260, string);
+                    rt::temp!(t_260, basic_string<i8>);
                     rt::temp!(t_259, AssertHelper);
                     Message::ctor(t_257.p());
                     let a_258 = t_257.live() as *const Message;
@@ -33975,7 +33975,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         350,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_260.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -34141,7 +34141,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_276, Message);
-                    rt::temp!(t_279, string);
+                    rt::temp!(t_279, basic_string<i8>);
                     rt::temp!(t_278, AssertHelper);
                     Message::ctor(t_276.p());
                     let a_277 = t_276.live() as *const Message;
@@ -34154,7 +34154,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         351,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_279.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -34320,7 +34320,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_295, Message);
-                    rt::temp!(t_298, string);
+                    rt::temp!(t_298, basic_string<i8>);
                     rt::temp!(t_297, AssertHelper);
                     Message::ctor(t_295.p());
                     let a_296 = t_295.live() as *const Message;
@@ -34333,7 +34333,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         352,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_298.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -34499,7 +34499,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_314, Message);
-                    rt::temp!(t_317, string);
+                    rt::temp!(t_317, basic_string<i8>);
                     rt::temp!(t_316, AssertHelper);
                     Message::ctor(t_314.p());
                     let a_315 = t_314.live() as *const Message;
@@ -34512,7 +34512,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         353,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_317.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -34678,7 +34678,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_333, Message);
-                    rt::temp!(t_336, string);
+                    rt::temp!(t_336, basic_string<i8>);
                     rt::temp!(t_335, AssertHelper);
                     Message::ctor(t_333.p());
                     let a_334 = t_333.live() as *const Message;
@@ -34691,7 +34691,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         354,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_336.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -34857,7 +34857,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_352, Message);
-                    rt::temp!(t_355, string);
+                    rt::temp!(t_355, basic_string<i8>);
                     rt::temp!(t_354, AssertHelper);
                     Message::ctor(t_352.p());
                     let a_353 = t_352.live() as *const Message;
@@ -34870,7 +34870,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         356,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_355.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -35036,7 +35036,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_371, Message);
-                    rt::temp!(t_374, string);
+                    rt::temp!(t_374, basic_string<i8>);
                     rt::temp!(t_373, AssertHelper);
                     Message::ctor(t_371.p());
                     let a_372 = t_371.live() as *const Message;
@@ -35049,7 +35049,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         357,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_374.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -35215,7 +35215,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_390, Message);
-                    rt::temp!(t_393, string);
+                    rt::temp!(t_393, basic_string<i8>);
                     rt::temp!(t_392, AssertHelper);
                     Message::ctor(t_390.p());
                     let a_391 = t_390.live() as *const Message;
@@ -35228,7 +35228,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         358,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_393.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -35394,7 +35394,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_409, Message);
-                    rt::temp!(t_412, string);
+                    rt::temp!(t_412, basic_string<i8>);
                     rt::temp!(t_411, AssertHelper);
                     Message::ctor(t_409.p());
                     let a_410 = t_409.live() as *const Message;
@@ -35407,7 +35407,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         359,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_412.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -35573,7 +35573,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_428, Message);
-                    rt::temp!(t_431, string);
+                    rt::temp!(t_431, basic_string<i8>);
                     rt::temp!(t_430, AssertHelper);
                     Message::ctor(t_428.p());
                     let a_429 = t_428.live() as *const Message;
@@ -35586,7 +35586,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         360,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_431.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -35752,7 +35752,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_447, Message);
-                    rt::temp!(t_450, string);
+                    rt::temp!(t_450, basic_string<i8>);
                     rt::temp!(t_449, AssertHelper);
                     Message::ctor(t_447.p());
                     let a_448 = t_447.live() as *const Message;
@@ -35765,7 +35765,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         361,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_450.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -35931,7 +35931,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_466, Message);
-                    rt::temp!(t_469, string);
+                    rt::temp!(t_469, basic_string<i8>);
                     rt::temp!(t_468, AssertHelper);
                     Message::ctor(t_466.p());
                     let a_467 = t_466.live() as *const Message;
@@ -35944,7 +35944,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         362,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_469.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -36110,7 +36110,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_485, Message);
-                    rt::temp!(t_488, string);
+                    rt::temp!(t_488, basic_string<i8>);
                     rt::temp!(t_487, AssertHelper);
                     Message::ctor(t_485.p());
                     let a_486 = t_485.live() as *const Message;
@@ -36123,7 +36123,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         363,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_488.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -36289,7 +36289,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_504, Message);
-                    rt::temp!(t_507, string);
+                    rt::temp!(t_507, basic_string<i8>);
                     rt::temp!(t_506, AssertHelper);
                     Message::ctor(t_504.p());
                     let a_505 = t_504.live() as *const Message;
@@ -36302,7 +36302,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         364,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_507.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -36468,7 +36468,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_523, Message);
-                    rt::temp!(t_526, string);
+                    rt::temp!(t_526, basic_string<i8>);
                     rt::temp!(t_525, AssertHelper);
                     Message::ctor(t_523.p());
                     let a_524 = t_523.live() as *const Message;
@@ -36481,7 +36481,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                             _of: std::marker::PhantomData,
                         },
                         365,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_526.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -36658,7 +36658,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_542, Message);
-                            rt::temp!(t_545, string);
+                            rt::temp!(t_545, basic_string<i8>);
                             rt::temp!(t_544, AssertHelper);
                             Message::ctor(t_542.p());
                             let a_543 = t_542.live() as *const Message;
@@ -36671,7 +36671,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 369,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_545.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -36851,7 +36851,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_561, Message);
-                            rt::temp!(t_564, string);
+                            rt::temp!(t_564, basic_string<i8>);
                             rt::temp!(t_563, AssertHelper);
                             Message::ctor(t_561.p());
                             let a_562 = t_561.live() as *const Message;
@@ -36864,7 +36864,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 374,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_564.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -36943,11 +36943,11 @@ pub static DecoderTest_ReadI32v_FiveByte_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_DecoderTest_ReadI32v_FiveByte_Test_test_info_() {
     *DecoderTest_ReadI32v_FiveByte_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_56d7);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadI32v_FiveByte".as_ptr(),
@@ -36957,7 +36957,7 @@ pub unsafe fn start_DecoderTest_ReadI32v_FiveByte_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -37281,7 +37281,7 @@ impl DecoderTest_ReadU32v_off_end1_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -37294,7 +37294,7 @@ impl DecoderTest_ReadU32v_off_end1_Test {
                             _of: std::marker::PhantomData,
                         },
                         382,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -37316,11 +37316,11 @@ pub static DecoderTest_ReadU32v_off_end1_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_DecoderTest_ReadU32v_off_end1_Test_test_info_() {
     *DecoderTest_ReadU32v_off_end1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_680b);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadU32v_off_end1".as_ptr(),
@@ -37330,7 +37330,7 @@ pub unsafe fn start_DecoderTest_ReadU32v_off_end1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -37433,7 +37433,7 @@ impl DecoderTest_ReadU32v_off_end2_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -37446,7 +37446,7 @@ impl DecoderTest_ReadU32v_off_end2_Test {
                                 _of: std::marker::PhantomData,
                             },
                             390,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -37469,11 +37469,11 @@ pub static DecoderTest_ReadU32v_off_end2_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_DecoderTest_ReadU32v_off_end2_Test_test_info_() {
     *DecoderTest_ReadU32v_off_end2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e34d);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadU32v_off_end2".as_ptr(),
@@ -37483,7 +37483,7 @@ pub unsafe fn start_DecoderTest_ReadU32v_off_end2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -37587,7 +37587,7 @@ impl DecoderTest_ReadU32v_off_end3_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -37600,7 +37600,7 @@ impl DecoderTest_ReadU32v_off_end3_Test {
                                 _of: std::marker::PhantomData,
                             },
                             399,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -37623,11 +37623,11 @@ pub static DecoderTest_ReadU32v_off_end3_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_DecoderTest_ReadU32v_off_end3_Test_test_info_() {
     *DecoderTest_ReadU32v_off_end3_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_852c);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadU32v_off_end3".as_ptr(),
@@ -37637,7 +37637,7 @@ pub unsafe fn start_DecoderTest_ReadU32v_off_end3_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -37744,7 +37744,7 @@ impl DecoderTest_ReadU32v_off_end4_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -37757,7 +37757,7 @@ impl DecoderTest_ReadU32v_off_end4_Test {
                                 _of: std::marker::PhantomData,
                             },
                             408,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -37780,11 +37780,11 @@ pub static DecoderTest_ReadU32v_off_end4_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_DecoderTest_ReadU32v_off_end4_Test_test_info_() {
     *DecoderTest_ReadU32v_off_end4_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d118);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadU32v_off_end4".as_ptr(),
@@ -37794,7 +37794,7 @@ pub unsafe fn start_DecoderTest_ReadU32v_off_end4_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -37902,7 +37902,7 @@ impl DecoderTest_ReadU32v_off_end5_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -37915,7 +37915,7 @@ impl DecoderTest_ReadU32v_off_end5_Test {
                                 _of: std::marker::PhantomData,
                             },
                             417,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -37938,11 +37938,11 @@ pub static DecoderTest_ReadU32v_off_end5_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_DecoderTest_ReadU32v_off_end5_Test_test_info_() {
     *DecoderTest_ReadU32v_off_end5_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e5b8);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadU32v_off_end5".as_ptr(),
@@ -37952,7 +37952,7 @@ pub unsafe fn start_DecoderTest_ReadU32v_off_end5_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -38063,7 +38063,7 @@ impl DecoderTest_ReadU32v_extra_bits_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -38076,7 +38076,7 @@ impl DecoderTest_ReadU32v_extra_bits_Test {
                                 _of: std::marker::PhantomData,
                             },
                             427,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -38099,11 +38099,11 @@ pub static DecoderTest_ReadU32v_extra_bits_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_DecoderTest_ReadU32v_extra_bits_Test_test_info_() {
     *DecoderTest_ReadU32v_extra_bits_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_65cb);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadU32v_extra_bits".as_ptr(),
@@ -38113,7 +38113,7 @@ pub unsafe fn start_DecoderTest_ReadU32v_extra_bits_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -38238,7 +38238,7 @@ impl DecoderTest_ReadI32v_extra_bits_negative_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -38251,7 +38251,7 @@ impl DecoderTest_ReadI32v_extra_bits_negative_Test {
                             _of: std::marker::PhantomData,
                         },
                         438,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -38273,11 +38273,11 @@ pub static DecoderTest_ReadI32v_extra_bits_negative_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_DecoderTest_ReadI32v_extra_bits_negative_Test_test_info_() {
     *DecoderTest_ReadI32v_extra_bits_negative_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0987);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadI32v_extra_bits_negative".as_ptr(),
@@ -38287,7 +38287,7 @@ pub unsafe fn start_DecoderTest_ReadI32v_extra_bits_negative_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -38388,7 +38388,7 @@ impl DecoderTest_ReadI32v_extra_bits_positive_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -38401,7 +38401,7 @@ impl DecoderTest_ReadI32v_extra_bits_positive_Test {
                             _of: std::marker::PhantomData,
                         },
                         446,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -38423,11 +38423,11 @@ pub static DecoderTest_ReadI32v_extra_bits_positive_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_DecoderTest_ReadI32v_extra_bits_positive_Test_test_info_() {
     *DecoderTest_ReadI32v_extra_bits_positive_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_92ad);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadI32v_extra_bits_positive".as_ptr(),
@@ -38437,7 +38437,7 @@ pub unsafe fn start_DecoderTest_ReadI32v_extra_bits_positive_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -38564,7 +38564,7 @@ impl DecoderTest_ReadU32v_Bits_Test {
                             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                 {
                                     rt::temp!(t_1, Message);
-                                    rt::temp!(t_4, string);
+                                    rt::temp!(t_4, basic_string<i8>);
                                     rt::temp!(t_3, AssertHelper);
                                     Message::ctor(t_1.p());
                                     let a_2 = t_1.live() as *const Message;
@@ -38577,7 +38577,7 @@ impl DecoderTest_ReadU32v_Bits_Test {
                                             _of: std::marker::PhantomData,
                                         },
                                         483,
-                                        string::to_string_view({
+                                        <basic_string<i8>>::to_string_view({
                                             GetBoolAssertionFailureMessage(
                                                 t_4.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -38604,7 +38604,7 @@ impl DecoderTest_ReadU32v_Bits_Test {
                             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                 {
                                     rt::temp!(t_5, Message);
-                                    rt::temp!(t_8, string);
+                                    rt::temp!(t_8, basic_string<i8>);
                                     rt::temp!(t_7, AssertHelper);
                                     Message::ctor(t_5.p());
                                     let a_6 = t_5.live() as *const Message;
@@ -38617,7 +38617,7 @@ impl DecoderTest_ReadU32v_Bits_Test {
                                             _of: std::marker::PhantomData,
                                         },
                                         485,
-                                        string::to_string_view({
+                                        <basic_string<i8>>::to_string_view({
                                             GetBoolAssertionFailureMessage(
                                                 t_8.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -38700,11 +38700,11 @@ pub static DecoderTest_ReadU32v_Bits_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_DecoderTest_ReadU32v_Bits_Test_test_info_() {
     *DecoderTest_ReadU32v_Bits_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7b8b);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadU32v_Bits".as_ptr(),
@@ -38714,7 +38714,7 @@ pub unsafe fn start_DecoderTest_ReadU32v_Bits_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -39477,11 +39477,11 @@ pub static DecoderTest_ReadU64v_OneByte_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_DecoderTest_ReadU64v_OneByte_Test_test_info_() {
     *DecoderTest_ReadU64v_OneByte_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5905);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadU64v_OneByte".as_ptr(),
@@ -39491,7 +39491,7 @@ pub unsafe fn start_DecoderTest_ReadU64v_OneByte_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -40391,11 +40391,11 @@ pub static DecoderTest_ReadI64v_OneByte_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_DecoderTest_ReadI64v_OneByte_Test_test_info_() {
     *DecoderTest_ReadI64v_OneByte_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_073a);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadI64v_OneByte".as_ptr(),
@@ -40405,7 +40405,7 @@ pub unsafe fn start_DecoderTest_ReadI64v_OneByte_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -40543,7 +40543,7 @@ impl DecoderTest_ReadU64v_PowerOf2_Test {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_1, Message);
-                                rt::temp!(t_4, string);
+                                rt::temp!(t_4, basic_string<i8>);
                                 rt::temp!(t_3, AssertHelper);
                                 Message::ctor(t_1.p());
                                 let a_2 = t_1.live() as *const Message;
@@ -40556,7 +40556,7 @@ impl DecoderTest_ReadU64v_PowerOf2_Test {
                                         _of: std::marker::PhantomData,
                                     },
                                     539,
-                                    string::to_string_view({
+                                    <basic_string<i8>>::to_string_view({
                                         GetBoolAssertionFailureMessage(
                                             t_4.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -40581,7 +40581,7 @@ impl DecoderTest_ReadU64v_PowerOf2_Test {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_5, Message);
-                                rt::temp!(t_8, string);
+                                rt::temp!(t_8, basic_string<i8>);
                                 rt::temp!(t_7, AssertHelper);
                                 Message::ctor(t_5.p());
                                 let a_6 = t_5.live() as *const Message;
@@ -40594,7 +40594,7 @@ impl DecoderTest_ReadU64v_PowerOf2_Test {
                                         _of: std::marker::PhantomData,
                                     },
                                     541,
-                                    string::to_string_view({
+                                    <basic_string<i8>>::to_string_view({
                                         GetBoolAssertionFailureMessage(
                                             t_8.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -40674,11 +40674,11 @@ pub static DecoderTest_ReadU64v_PowerOf2_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_DecoderTest_ReadU64v_PowerOf2_Test_test_info_() {
     *DecoderTest_ReadU64v_PowerOf2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0fe1);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadU64v_PowerOf2".as_ptr(),
@@ -40688,7 +40688,7 @@ pub unsafe fn start_DecoderTest_ReadU64v_PowerOf2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -40815,7 +40815,7 @@ impl DecoderTest_ReadU64v_Bits_Test {
                             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                 {
                                     rt::temp!(t_1, Message);
-                                    rt::temp!(t_4, string);
+                                    rt::temp!(t_4, basic_string<i8>);
                                     rt::temp!(t_3, AssertHelper);
                                     Message::ctor(t_1.p());
                                     let a_2 = t_1.live() as *const Message;
@@ -40828,7 +40828,7 @@ impl DecoderTest_ReadU64v_Bits_Test {
                                             _of: std::marker::PhantomData,
                                         },
                                         580,
-                                        string::to_string_view({
+                                        <basic_string<i8>>::to_string_view({
                                             GetBoolAssertionFailureMessage(
                                                 t_4.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -40855,7 +40855,7 @@ impl DecoderTest_ReadU64v_Bits_Test {
                             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                 {
                                     rt::temp!(t_5, Message);
-                                    rt::temp!(t_8, string);
+                                    rt::temp!(t_8, basic_string<i8>);
                                     rt::temp!(t_7, AssertHelper);
                                     Message::ctor(t_5.p());
                                     let a_6 = t_5.live() as *const Message;
@@ -40868,7 +40868,7 @@ impl DecoderTest_ReadU64v_Bits_Test {
                                             _of: std::marker::PhantomData,
                                         },
                                         582,
-                                        string::to_string_view({
+                                        <basic_string<i8>>::to_string_view({
                                             GetBoolAssertionFailureMessage(
                                                 t_8.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -40951,11 +40951,11 @@ pub static DecoderTest_ReadU64v_Bits_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_DecoderTest_ReadU64v_Bits_Test_test_info_() {
     *DecoderTest_ReadU64v_Bits_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_02d2);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadU64v_Bits".as_ptr(),
@@ -40965,7 +40965,7 @@ pub unsafe fn start_DecoderTest_ReadU64v_Bits_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -41112,7 +41112,7 @@ impl DecoderTest_ReadI64v_Bits_Test {
                             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                 {
                                     rt::temp!(t_1, Message);
-                                    rt::temp!(t_4, string);
+                                    rt::temp!(t_4, basic_string<i8>);
                                     rt::temp!(t_3, AssertHelper);
                                     Message::ctor(t_1.p());
                                     let a_2 = t_1.live() as *const Message;
@@ -41125,7 +41125,7 @@ impl DecoderTest_ReadI64v_Bits_Test {
                                             _of: std::marker::PhantomData,
                                         },
                                         623,
-                                        string::to_string_view({
+                                        <basic_string<i8>>::to_string_view({
                                             GetBoolAssertionFailureMessage(
                                                 t_4.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -41152,7 +41152,7 @@ impl DecoderTest_ReadI64v_Bits_Test {
                             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                 {
                                     rt::temp!(t_5, Message);
-                                    rt::temp!(t_8, string);
+                                    rt::temp!(t_8, basic_string<i8>);
                                     rt::temp!(t_7, AssertHelper);
                                     Message::ctor(t_5.p());
                                     let a_6 = t_5.live() as *const Message;
@@ -41165,7 +41165,7 @@ impl DecoderTest_ReadI64v_Bits_Test {
                                             _of: std::marker::PhantomData,
                                         },
                                         625,
-                                        string::to_string_view({
+                                        <basic_string<i8>>::to_string_view({
                                             GetBoolAssertionFailureMessage(
                                                 t_8.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -41242,11 +41242,11 @@ pub static DecoderTest_ReadI64v_Bits_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_DecoderTest_ReadI64v_Bits_Test_test_info_() {
     *DecoderTest_ReadI64v_Bits_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fcf3);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadI64v_Bits".as_ptr(),
@@ -41256,7 +41256,7 @@ pub unsafe fn start_DecoderTest_ReadI64v_Bits_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -41378,7 +41378,7 @@ impl DecoderTest_ReadU64v_extra_bits_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -41391,7 +41391,7 @@ impl DecoderTest_ReadU64v_extra_bits_Test {
                                 _of: std::marker::PhantomData,
                             },
                             640,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -41414,11 +41414,11 @@ pub static DecoderTest_ReadU64v_extra_bits_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_DecoderTest_ReadU64v_extra_bits_Test_test_info_() {
     *DecoderTest_ReadU64v_extra_bits_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_df34);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadU64v_extra_bits".as_ptr(),
@@ -41428,7 +41428,7 @@ pub unsafe fn start_DecoderTest_ReadU64v_extra_bits_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -41553,7 +41553,7 @@ impl DecoderTest_ReadI64v_extra_bits_negative_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -41566,7 +41566,7 @@ impl DecoderTest_ReadI64v_extra_bits_negative_Test {
                             _of: std::marker::PhantomData,
                         },
                         651,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -41588,11 +41588,11 @@ pub static DecoderTest_ReadI64v_extra_bits_negative_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_DecoderTest_ReadI64v_extra_bits_negative_Test_test_info_() {
     *DecoderTest_ReadI64v_extra_bits_negative_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9ad2);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadI64v_extra_bits_negative".as_ptr(),
@@ -41602,7 +41602,7 @@ pub unsafe fn start_DecoderTest_ReadI64v_extra_bits_negative_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -41703,7 +41703,7 @@ impl DecoderTest_ReadI64v_extra_bits_positive_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -41716,7 +41716,7 @@ impl DecoderTest_ReadI64v_extra_bits_positive_Test {
                             _of: std::marker::PhantomData,
                         },
                         659,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -41738,11 +41738,11 @@ pub static DecoderTest_ReadI64v_extra_bits_positive_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_DecoderTest_ReadI64v_extra_bits_positive_Test_test_info_() {
     *DecoderTest_ReadI64v_extra_bits_positive_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3387);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadI64v_extra_bits_positive".as_ptr(),
@@ -41752,7 +41752,7 @@ pub unsafe fn start_DecoderTest_ReadI64v_extra_bits_positive_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -41841,7 +41841,7 @@ impl DecoderTest_FailOnNullData_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -41854,7 +41854,7 @@ impl DecoderTest_FailOnNullData_Test {
                             _of: std::marker::PhantomData,
                         },
                         665,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -41883,7 +41883,7 @@ impl DecoderTest_FailOnNullData_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_7, Message);
-                    rt::temp!(t_10, string);
+                    rt::temp!(t_10, basic_string<i8>);
                     rt::temp!(t_9, AssertHelper);
                     Message::ctor(t_7.p());
                     let a_8 = t_7.live() as *const Message;
@@ -41896,7 +41896,7 @@ impl DecoderTest_FailOnNullData_Test {
                             _of: std::marker::PhantomData,
                         },
                         666,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -41918,11 +41918,11 @@ pub static DecoderTest_FailOnNullData_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_DecoderTest_FailOnNullData_Test_test_info_() {
     *DecoderTest_FailOnNullData_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9373);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FailOnNullData".as_ptr(),
@@ -41932,7 +41932,7 @@ pub unsafe fn start_DecoderTest_FailOnNullData_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -42155,11 +42155,11 @@ pub static DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_test_info_() {
     *DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_811b);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadLEB_SwarAndFallbackPaths".as_ptr(),
@@ -42169,7 +42169,7 @@ pub unsafe fn start_DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -42280,7 +42280,7 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -42293,7 +42293,7 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
                                 _of: std::marker::PhantomData,
                             },
                             712,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -42395,7 +42395,7 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_14, Message);
-                        rt::temp!(t_17, string);
+                        rt::temp!(t_17, basic_string<i8>);
                         rt::temp!(t_16, AssertHelper);
                         Message::ctor(t_14.p());
                         let a_15 = t_14.live() as *const Message;
@@ -42408,7 +42408,7 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
                                 _of: std::marker::PhantomData,
                             },
                             717,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_17.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -42582,7 +42582,7 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -42595,7 +42595,7 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
                                 _of: std::marker::PhantomData,
                             },
                             712,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -42691,7 +42691,7 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_14, Message);
-                        rt::temp!(t_17, string);
+                        rt::temp!(t_17, basic_string<i8>);
                         rt::temp!(t_16, AssertHelper);
                         Message::ctor(t_14.p());
                         let a_15 = t_14.live() as *const Message;
@@ -42704,7 +42704,7 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
                                 _of: std::marker::PhantomData,
                             },
                             717,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_17.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -42866,7 +42866,7 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -42879,7 +42879,7 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
                                 _of: std::marker::PhantomData,
                             },
                             712,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -42975,7 +42975,7 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_14, Message);
-                        rt::temp!(t_17, string);
+                        rt::temp!(t_17, basic_string<i8>);
                         rt::temp!(t_16, AssertHelper);
                         Message::ctor(t_14.p());
                         let a_15 = t_14.live() as *const Message;
@@ -42988,7 +42988,7 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
                                 _of: std::marker::PhantomData,
                             },
                             717,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_17.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -43150,7 +43150,7 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -43163,7 +43163,7 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
                                 _of: std::marker::PhantomData,
                             },
                             712,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -43265,7 +43265,7 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_14, Message);
-                        rt::temp!(t_17, string);
+                        rt::temp!(t_17, basic_string<i8>);
                         rt::temp!(t_16, AssertHelper);
                         Message::ctor(t_14.p());
                         let a_15 = t_14.live() as *const Message;
@@ -43278,7 +43278,7 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
                                 _of: std::marker::PhantomData,
                             },
                             717,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_17.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -43452,7 +43452,7 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -43465,7 +43465,7 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
                                 _of: std::marker::PhantomData,
                             },
                             712,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -43567,7 +43567,7 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_14, Message);
-                        rt::temp!(t_17, string);
+                        rt::temp!(t_17, basic_string<i8>);
                         rt::temp!(t_16, AssertHelper);
                         Message::ctor(t_14.p());
                         let a_15 = t_14.live() as *const Message;
@@ -43580,7 +43580,7 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
                                 _of: std::marker::PhantomData,
                             },
                             717,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_17.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -44008,11 +44008,11 @@ pub static DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_test_info_: rt:
 
 pub unsafe fn start_DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_test_info_() {
     *DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_039d_d039d);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadLEB_ExhaustiveLastByteValidation".as_ptr(),
@@ -44022,7 +44022,7 @@ pub unsafe fn start_DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -44108,7 +44108,7 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -44121,7 +44121,7 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
                                 _of: std::marker::PhantomData,
                             },
                             821,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -44262,7 +44262,7 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_17, Message);
-                        rt::temp!(t_20, string);
+                        rt::temp!(t_20, basic_string<i8>);
                         rt::temp!(t_19, AssertHelper);
                         Message::ctor(t_17.p());
                         let a_18 = t_17.live() as *const Message;
@@ -44275,7 +44275,7 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
                                 _of: std::marker::PhantomData,
                             },
                             828,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_20.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -44414,7 +44414,7 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -44427,7 +44427,7 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
                                 _of: std::marker::PhantomData,
                             },
                             821,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -44556,7 +44556,7 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_17, Message);
-                        rt::temp!(t_20, string);
+                        rt::temp!(t_20, basic_string<i8>);
                         rt::temp!(t_19, AssertHelper);
                         Message::ctor(t_17.p());
                         let a_18 = t_17.live() as *const Message;
@@ -44569,7 +44569,7 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
                                 _of: std::marker::PhantomData,
                             },
                             828,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_20.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -44708,7 +44708,7 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -44721,7 +44721,7 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
                                 _of: std::marker::PhantomData,
                             },
                             821,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -44850,7 +44850,7 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_17, Message);
-                        rt::temp!(t_20, string);
+                        rt::temp!(t_20, basic_string<i8>);
                         rt::temp!(t_19, AssertHelper);
                         Message::ctor(t_17.p());
                         let a_18 = t_17.live() as *const Message;
@@ -44863,7 +44863,7 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
                                 _of: std::marker::PhantomData,
                             },
                             828,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_20.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -45002,7 +45002,7 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -45015,7 +45015,7 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
                                 _of: std::marker::PhantomData,
                             },
                             821,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -45156,7 +45156,7 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_17, Message);
-                        rt::temp!(t_20, string);
+                        rt::temp!(t_20, basic_string<i8>);
                         rt::temp!(t_19, AssertHelper);
                         Message::ctor(t_17.p());
                         let a_18 = t_17.live() as *const Message;
@@ -45169,7 +45169,7 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
                                 _of: std::marker::PhantomData,
                             },
                             828,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_20.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -45308,7 +45308,7 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -45321,7 +45321,7 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
                                 _of: std::marker::PhantomData,
                             },
                             821,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -45462,7 +45462,7 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_17, Message);
-                        rt::temp!(t_20, string);
+                        rt::temp!(t_20, basic_string<i8>);
                         rt::temp!(t_19, AssertHelper);
                         Message::ctor(t_17.p());
                         let a_18 = t_17.live() as *const Message;
@@ -45475,7 +45475,7 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
                                 _of: std::marker::PhantomData,
                             },
                             828,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_20.p(),
                                     &raw const gtest_are_.assertion_result,

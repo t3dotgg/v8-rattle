@@ -28,7 +28,7 @@ use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_template::ObjectTemplate;
 use crate::include::v8_unwinder::RegisterState;
 use crate::include::v8_value::Value;
-use crate::lib::__atomic::atomic::{__Cr_atomic_d82f7, __atomic_base_bool_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr_atomic_d82f7};
 use crate::lib::__atomic::memory_order::memory_order_seq_cst;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{
@@ -48,7 +48,7 @@ use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::set::__Cr_set_Node_ptr_85d80;
 use crate::lib::sstream::ostringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::icu::source::common::unicode::uniset::UnicodeSet;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
@@ -85,7 +85,7 @@ use crate::src::objects::code_kind::code_kind;
 use crate::src::objects::fixed_array::TrustedFixedArray;
 use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
 use crate::src::objects::fixed_primitive_array::{
-    ByteArray, PrimitiveArrayBase_ByteArray_u8, PrimitiveArrayBase_TrustedByteArray_4388, TrustedByteArray,
+    ByteArray, PrimitiveArrayBase, PrimitiveArrayBase_TrustedByteArray_4388, TrustedByteArray,
 };
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_function::JSFunction;
@@ -96,7 +96,7 @@ use crate::src::objects::oddball_predicates::IsNull;
 use crate::src::objects::regexp_match_info::RegExpMatchInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, SeqOneByteString, SeqTwoByteString, String_};
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::regexp::regexp::{CompileData, RegExp, compilation_target};
 use crate::src::regexp::regexp_ast::{
     CharacterRange, CharacterSet, StandardCharacterSet, Tree, Tree_vtable, standard_character_set,
@@ -132,8 +132,7 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
 };
 use crate::test_::unittests::heap::heap_utils::InvokeAtomicMajorGC;
 use crate::test_::unittests::test_utils::{
-    TestWithNativeContext, WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin,
-    WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
+    TestWithIsolate, WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -145,8 +144,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, SuiteApiResolver_TestWithContext, SuiteApiResolver_TestWithIsolate,
-    TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, SuiteApiResolver_TestWithNativeContext, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
@@ -161,7 +159,7 @@ pub unsafe fn GetBytecode(bytecode_array: DirectHandle<TrustedByteArray>, i: i32
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestWithNativeContext_ConvertFlagsToString_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -196,36 +194,37 @@ pub static TestWithNativeContext_ConvertFlagsToString_Test_VTABLE: rt::Const<(
 
 impl TestWithNativeContext_ConvertFlagsToString_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        TestWithNativeContext::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(
-            this as *mut TestWithNativeContext,
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
             c"let regexp = new RegExp(/ab+c/ig);".as_ptr(),
         );
-        let regexp = DirectHandle::<JSRegExp>::internal_new_T_674_f08ef(TestWithNativeContext::RunJS::<
-            JSRegExp,
-            WithDefaultPlatformMixin<Test>,
-            0,
-        >(
-            this as *mut TestWithNativeContext,
-            c"regexp".as_ptr(),
-        ));
-        let flags = DirectHandle::<String_>::internal_new_T_674_f08ef(TestWithNativeContext::RunJS::<
-            String_,
-            WithDefaultPlatformMixin<Test>,
-            0,
-        >(
-            this as *mut TestWithNativeContext,
-            c"regexp.flags".as_ptr(),
-        ));
+        let regexp =
+            DirectHandle::<JSRegExp>::internal_new_T_674_f08ef(WithInternalIsolateMixin::<
+                WithContextMixin<TestWithIsolate>,
+            >::RunJS::<JSRegExp, WithDefaultPlatformMixin<Test>, 0>(
+                this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+                c"regexp".as_ptr(),
+            ));
+        let flags =
+            DirectHandle::<String_>::internal_new_T_674_f08ef(WithInternalIsolateMixin::<
+                WithContextMixin<TestWithIsolate>,
+            >::RunJS::<String_, WithDefaultPlatformMixin<Test>, 0>(
+                this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+                c"regexp.flags".as_ptr(),
+            ));
         let converted_flags = JSRegExp::StringFromFlags(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             JSRegExp::flags(regexp.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(String_::Equals_Isolate_ptr(
-                    TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                        this as *const TestWithNativeContext,
-                    ),
+                    WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                        WithDefaultPlatformMixin<Test>,
+                        0,
+                    >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
                     flags,
                     converted_flags,
                 )),
@@ -235,7 +234,7 @@ impl TestWithNativeContext_ConvertFlagsToString_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -248,7 +247,7 @@ impl TestWithNativeContext_ConvertFlagsToString_Test {
                             _of: std::marker::PhantomData,
                         },
                         73,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -267,7 +266,9 @@ impl TestWithNativeContext_ConvertFlagsToString_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TestWithNativeContext_ConvertFlagsToString_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -277,11 +278,11 @@ pub static TestWithNativeContext_ConvertFlagsToString_Test_test_info_: rt::Late<
 
 pub unsafe fn start_TestWithNativeContext_ConvertFlagsToString_Test_test_info_() {
     *TestWithNativeContext_ConvertFlagsToString_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_eafc);
-        string::ctor_0(t_1.p(), c"TestWithNativeContext".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TestWithNativeContext".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConvertFlagsToString".as_ptr(),
@@ -291,7 +292,7 @@ pub unsafe fn start_TestWithNativeContext_ConvertFlagsToString_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -303,11 +304,11 @@ pub unsafe fn start_TestWithNativeContext_ConvertFlagsToString_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
                 67,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
                 67,
             ),
@@ -324,14 +325,16 @@ pub unsafe fn start_TestWithNativeContext_ConvertFlagsToString_Test_test_info_()
 impl TestWithNativeContext_ConvertFlagsToString_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestWithNativeContext_ConvertFlagsToStringNoFlags_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -367,36 +370,37 @@ pub static TestWithNativeContext_ConvertFlagsToStringNoFlags_Test_VTABLE: rt::Co
 
 impl TestWithNativeContext_ConvertFlagsToStringNoFlags_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        TestWithNativeContext::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(
-            this as *mut TestWithNativeContext,
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
             c"let regexp = new RegExp(/ab+c/);".as_ptr(),
         );
-        let regexp = DirectHandle::<JSRegExp>::internal_new_T_674_f08ef(TestWithNativeContext::RunJS::<
-            JSRegExp,
-            WithDefaultPlatformMixin<Test>,
-            0,
-        >(
-            this as *mut TestWithNativeContext,
-            c"regexp".as_ptr(),
-        ));
-        let flags = DirectHandle::<String_>::internal_new_T_674_f08ef(TestWithNativeContext::RunJS::<
-            String_,
-            WithDefaultPlatformMixin<Test>,
-            0,
-        >(
-            this as *mut TestWithNativeContext,
-            c"regexp.flags".as_ptr(),
-        ));
+        let regexp =
+            DirectHandle::<JSRegExp>::internal_new_T_674_f08ef(WithInternalIsolateMixin::<
+                WithContextMixin<TestWithIsolate>,
+            >::RunJS::<JSRegExp, WithDefaultPlatformMixin<Test>, 0>(
+                this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+                c"regexp".as_ptr(),
+            ));
+        let flags =
+            DirectHandle::<String_>::internal_new_T_674_f08ef(WithInternalIsolateMixin::<
+                WithContextMixin<TestWithIsolate>,
+            >::RunJS::<String_, WithDefaultPlatformMixin<Test>, 0>(
+                this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+                c"regexp.flags".as_ptr(),
+            ));
         let converted_flags = JSRegExp::StringFromFlags(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             JSRegExp::flags(regexp.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(String_::Equals_Isolate_ptr(
-                    TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                        this as *const TestWithNativeContext,
-                    ),
+                    WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                        WithDefaultPlatformMixin<Test>,
+                        0,
+                    >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
                     flags,
                     converted_flags,
                 )),
@@ -406,7 +410,7 @@ impl TestWithNativeContext_ConvertFlagsToStringNoFlags_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -419,7 +423,7 @@ impl TestWithNativeContext_ConvertFlagsToStringNoFlags_Test {
                             _of: std::marker::PhantomData,
                         },
                         82,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -438,7 +442,9 @@ impl TestWithNativeContext_ConvertFlagsToStringNoFlags_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TestWithNativeContext_ConvertFlagsToStringNoFlags_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -449,11 +455,11 @@ pub static TestWithNativeContext_ConvertFlagsToStringNoFlags_Test_test_info_: rt
 
 pub unsafe fn start_TestWithNativeContext_ConvertFlagsToStringNoFlags_Test_test_info_() {
     *TestWithNativeContext_ConvertFlagsToStringNoFlags_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ab51);
-        string::ctor_0(t_1.p(), c"TestWithNativeContext".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TestWithNativeContext".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConvertFlagsToStringNoFlags".as_ptr(),
@@ -463,7 +469,7 @@ pub unsafe fn start_TestWithNativeContext_ConvertFlagsToStringNoFlags_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -475,11 +481,11 @@ pub unsafe fn start_TestWithNativeContext_ConvertFlagsToStringNoFlags_Test_test_
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
                 76,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
                 76,
             ),
@@ -496,14 +502,16 @@ pub unsafe fn start_TestWithNativeContext_ConvertFlagsToStringNoFlags_Test_test_
 impl TestWithNativeContext_ConvertFlagsToStringNoFlags_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestWithNativeContext_ConvertFlagsToStringAllFlags_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -539,36 +547,37 @@ pub static TestWithNativeContext_ConvertFlagsToStringAllFlags_Test_VTABLE: rt::C
 
 impl TestWithNativeContext_ConvertFlagsToStringAllFlags_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        TestWithNativeContext::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(
-            this as *mut TestWithNativeContext,
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
             c"let regexp = new RegExp(/ab+c/dgimsuy);".as_ptr(),
         );
-        let regexp = DirectHandle::<JSRegExp>::internal_new_T_674_f08ef(TestWithNativeContext::RunJS::<
-            JSRegExp,
-            WithDefaultPlatformMixin<Test>,
-            0,
-        >(
-            this as *mut TestWithNativeContext,
-            c"regexp".as_ptr(),
-        ));
-        let flags = DirectHandle::<String_>::internal_new_T_674_f08ef(TestWithNativeContext::RunJS::<
-            String_,
-            WithDefaultPlatformMixin<Test>,
-            0,
-        >(
-            this as *mut TestWithNativeContext,
-            c"regexp.flags".as_ptr(),
-        ));
+        let regexp =
+            DirectHandle::<JSRegExp>::internal_new_T_674_f08ef(WithInternalIsolateMixin::<
+                WithContextMixin<TestWithIsolate>,
+            >::RunJS::<JSRegExp, WithDefaultPlatformMixin<Test>, 0>(
+                this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+                c"regexp".as_ptr(),
+            ));
+        let flags =
+            DirectHandle::<String_>::internal_new_T_674_f08ef(WithInternalIsolateMixin::<
+                WithContextMixin<TestWithIsolate>,
+            >::RunJS::<String_, WithDefaultPlatformMixin<Test>, 0>(
+                this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+                c"regexp.flags".as_ptr(),
+            ));
         let converted_flags = JSRegExp::StringFromFlags(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             JSRegExp::flags(regexp.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(String_::Equals_Isolate_ptr(
-                    TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                        this as *const TestWithNativeContext,
-                    ),
+                    WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                        WithDefaultPlatformMixin<Test>,
+                        0,
+                    >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
                     flags,
                     converted_flags,
                 )),
@@ -578,7 +587,7 @@ impl TestWithNativeContext_ConvertFlagsToStringAllFlags_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -591,7 +600,7 @@ impl TestWithNativeContext_ConvertFlagsToStringAllFlags_Test {
                             _of: std::marker::PhantomData,
                         },
                         91,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -610,7 +619,9 @@ impl TestWithNativeContext_ConvertFlagsToStringAllFlags_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TestWithNativeContext_ConvertFlagsToStringAllFlags_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -621,11 +632,11 @@ pub static TestWithNativeContext_ConvertFlagsToStringAllFlags_Test_test_info_: r
 
 pub unsafe fn start_TestWithNativeContext_ConvertFlagsToStringAllFlags_Test_test_info_() {
     *TestWithNativeContext_ConvertFlagsToStringAllFlags_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7925);
-        string::ctor_0(t_1.p(), c"TestWithNativeContext".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TestWithNativeContext".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConvertFlagsToStringAllFlags".as_ptr(),
@@ -635,7 +646,7 @@ pub unsafe fn start_TestWithNativeContext_ConvertFlagsToStringAllFlags_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -647,11 +658,11 @@ pub unsafe fn start_TestWithNativeContext_ConvertFlagsToStringAllFlags_Test_test
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
                 85,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
                 85,
             ),
@@ -668,7 +679,9 @@ pub unsafe fn start_TestWithNativeContext_ConvertFlagsToStringAllFlags_Test_test
 impl TestWithNativeContext_ConvertFlagsToStringAllFlags_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -706,7 +719,7 @@ pub unsafe fn CheckParse(input: *const i8) -> bool {
         ),
     );
     let mut result = CompileData::new();
-    let flags = Flags::<i32, i32>::base_new_c6769();
+    let flags = <Flags<i32>>::base_new_c6769();
     Parser::ParseRegExpFromHeapString(isolate, zone, str_, flags, &raw mut result)
 }
 
@@ -724,9 +737,9 @@ pub unsafe fn CheckParseEq(input: *const i8, expected: *const i8, unicode: bool)
         ),
     );
     let mut result = CompileData::new();
-    let mut flags = Flags::<i32, i32>::base_new_c6769();
+    let mut flags = <Flags<i32>>::base_new_c6769();
     if unicode {
-        Flags::<i32, i32>::base_op_or_assign_T_4c4fb(&raw mut flags, flag::kUnicode);
+        <Flags<i32>>::base_op_or_assign_T_4c4fb(&raw mut flags, flag::kUnicode);
     }
     rt::check!(
         Parser::ParseRegExpFromHeapString(isolate, zone, str_, flags, &raw mut result),
@@ -753,7 +766,7 @@ pub unsafe fn CheckSimple(input: *const i8) -> bool {
     );
     let mut result = CompileData::new();
     rt::check!(
-        Parser::ParseRegExpFromHeapString(isolate, zone, str_, Flags::<i32, i32>::base_new_c6769(), &raw mut result),
+        Parser::ParseRegExpFromHeapString(isolate, zone, str_, <Flags<i32>>::base_new_c6769(), &raw mut result),
         V8_Fatal,
         c"regexp::Parser::ParseRegExpFromHeapString(isolate, &zone, str, {}, &result)"
     );
@@ -785,7 +798,7 @@ pub unsafe fn CheckMinMaxMatch(input: *const i8) -> MinMaxPair {
     );
     let mut result = CompileData::new();
     rt::check!(
-        Parser::ParseRegExpFromHeapString(isolate, zone, str_, Flags::<i32, i32>::base_new_c6769(), &raw mut result),
+        Parser::ParseRegExpFromHeapString(isolate, zone, str_, <Flags<i32>>::base_new_c6769(), &raw mut result),
         V8_Fatal,
         c"regexp::Parser::ParseRegExpFromHeapString(isolate, &zone, str, {}, &result)"
     );
@@ -801,7 +814,7 @@ pub unsafe fn CheckMinMaxMatch(input: *const i8) -> MinMaxPair {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTest_Parser_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -835,8 +848,8 @@ pub static RegExpTest_Parser_Test_VTABLE: rt::Const<(rt::VTable<RegExpTest_Parse
 impl RegExpTest_Parser_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) = &raw const RegExpTest_Parser_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1354,56 +1367,29 @@ pub static RegExpTest_Parser_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late
 
 pub unsafe fn start_RegExpTest_Parser_Test_test_info_() {
     *RegExpTest_Parser_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_eb0f);
-        string::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"Parser".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    194,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                194,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                194,
-            ),
-            unique_ptr_eb0f::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_Parser_Test>>(TestFactoryImpl::<
-                    RegExpTest_Parser_Test,
-                >::internal_new_dd37f(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"Parser".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 194);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 194), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 194), unique_ptr_eb0f::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_Parser_Test>>(TestFactoryImpl::<RegExpTest_Parser_Test>::internal_new_dd37f());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl RegExpTest_Parser_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -1411,7 +1397,7 @@ impl RegExpTest_Parser_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTest_ParserRegression_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1445,8 +1431,8 @@ pub static RegExpTest_ParserRegression_Test_VTABLE: rt::Const<(rt::VTable<RegExp
 impl RegExpTest_ParserRegression_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const RegExpTest_ParserRegression_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -1464,56 +1450,29 @@ pub static RegExpTest_ParserRegression_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_RegExpTest_ParserRegression_Test_test_info_() {
     *RegExpTest_ParserRegression_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_66a5);
-        string::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"ParserRegression".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    477,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                477,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                477,
-            ),
-            unique_ptr_66a5::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_ParserRegression_Test>>(TestFactoryImpl::<
-                    RegExpTest_ParserRegression_Test,
-                >::internal_new_d390a(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"ParserRegression".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 477);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 477), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 477), unique_ptr_66a5::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_ParserRegression_Test>>(TestFactoryImpl::<RegExpTest_ParserRegression_Test>::internal_new_d390a());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl RegExpTest_ParserRegression_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -1532,9 +1491,9 @@ pub unsafe fn ExpectError(input: *const i8, expected: *const i8, unicode: bool) 
         ),
     );
     let mut result = CompileData::new();
-    let mut flags = Flags::<i32, i32>::base_new_c6769();
+    let mut flags = <Flags<i32>>::base_new_c6769();
     if unicode {
-        Flags::<i32, i32>::base_op_or_assign_T_4c4fb(&raw mut flags, flag::kUnicode);
+        <Flags<i32>>::base_op_or_assign_T_4c4fb(&raw mut flags, flag::kUnicode);
     }
     rt::check!(
         !Parser::ParseRegExpFromHeapString(isolate, zone, str_, flags, &raw mut result),
@@ -1551,7 +1510,7 @@ pub unsafe fn ExpectError(input: *const i8, expected: *const i8, unicode: bool) 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTest_Errors_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1585,8 +1544,8 @@ pub static RegExpTest_Errors_Test_VTABLE: rt::Const<(rt::VTable<RegExpTest_Error
 impl RegExpTest_Errors_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) = &raw const RegExpTest_Errors_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1620,9 +1579,9 @@ impl RegExpTest_Errors_Test {
             i = i.wrapping_add(1);
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             ostringstream::str__const(t_1.p(), os);
-            ExpectError(string::__Cr_c_str_const_e0295(t_1.live()), kTooManyCaptures, false);
+            ExpectError(<basic_string<i8>>::__Cr_c_str_const_e0295(t_1.live()), kTooManyCaptures, false);
         }
         let kInvalidCaptureName: *const i8 = c"Invalid capture group name".as_ptr();
         ExpectError(c"(?<>.)".as_ptr(), kInvalidCaptureName, true);
@@ -1645,56 +1604,29 @@ pub static RegExpTest_Errors_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late
 
 pub unsafe fn start_RegExpTest_Errors_Test_test_info_() {
     *RegExpTest_Errors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9d79);
-        string::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"Errors".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    502,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                502,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                502,
-            ),
-            unique_ptr_9d79::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_Errors_Test>>(TestFactoryImpl::<
-                    RegExpTest_Errors_Test,
-                >::internal_new_e3515(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"Errors".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 502);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 502), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 502), unique_ptr_9d79::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_Errors_Test>>(TestFactoryImpl::<RegExpTest_Errors_Test>::internal_new_e3515());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl RegExpTest_Errors_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -1736,7 +1668,7 @@ pub unsafe fn TestCharacterClassEscapes(c: StandardCharacterSet, pred: Option<un
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTest_CharacterClassEscapes_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1771,8 +1703,8 @@ pub static RegExpTest_CharacterClassEscapes_Test_VTABLE: rt::Const<(
 impl RegExpTest_CharacterClassEscapes_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const RegExpTest_CharacterClassEscapes_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -1793,57 +1725,29 @@ pub static RegExpTest_CharacterClassEscapes_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_RegExpTest_CharacterClassEscapes_Test_test_info_() {
     *RegExpTest_CharacterClassEscapes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4227);
-        string::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"CharacterClassEscapes".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    577,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                577,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                577,
-            ),
-            unique_ptr_4227::release({
-                *t_4.p() =
-                    make_unique_T_712::<TestFactoryImpl<RegExpTest_CharacterClassEscapes_Test>>(TestFactoryImpl::<
-                        RegExpTest_CharacterClassEscapes_Test,
-                    >::internal_new_7ebee(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"CharacterClassEscapes".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 577);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 577), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 577), unique_ptr_4227::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_CharacterClassEscapes_Test>>(TestFactoryImpl::<RegExpTest_CharacterClassEscapes_Test>::internal_new_7ebee());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl RegExpTest_CharacterClassEscapes_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -1865,12 +1769,12 @@ pub unsafe fn Compile(
     );
     let mut compile_data = CompileData::new();
     compile_data.compilation_target = compilation_target::kNative;
-    let mut flags = Flags::<i32, i32>::base_new_c6769();
+    let mut flags = <Flags<i32>>::base_new_c6769();
     if multiline {
-        Flags::<i32, i32>::base_op_or_assign_T_4c4fb(&raw mut flags, flag::kMultiline);
+        <Flags<i32>>::base_op_or_assign_T_4c4fb(&raw mut flags, flag::kMultiline);
     }
     if unicode {
-        Flags::<i32, i32>::base_op_or_assign_T_4c4fb(&raw mut flags, flag::kUnicode);
+        <Flags<i32>>::base_op_or_assign_T_4c4fb(&raw mut flags, flag::kUnicode);
     }
     if !Parser::ParseRegExpFromHeapString(isolate, zone, str_, flags, &raw mut compile_data) {
         return std::ptr::null_mut::<Node>();
@@ -2001,7 +1905,7 @@ pub unsafe fn CreateJSRegExp(
         regexp,
         source,
         source,
-        Flags::<u32, u32>::base_new_fa6b1(),
+        <Flags<u32>>::base_new_fa6b1(),
         0,
         JSRegExp::kNoBacktrackLimit,
         true as u32,
@@ -2020,8 +1924,8 @@ pub unsafe fn CreateJSRegExp(
 }
 
 pub unsafe fn Execute_Tagged_JSRegExp(
-    regexp: internal_Tagged_c3d49<JSRegExp, Tagged_HeapObject>,
-    input: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    regexp: internal_Tagged_c3d49<JSRegExp>,
+    input: internal_Tagged_c3d49<String_>,
     start_offset: i32,
     input_start: usize,
     input_end: usize,
@@ -2050,7 +1954,7 @@ pub const Execute_kCapturesSize: i32 = 0;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTest_MacroAssemblerNativeSuccess_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -2085,8 +1989,8 @@ pub static RegExpTest_MacroAssemblerNativeSuccess_Test_VTABLE: rt::Const<(
 impl RegExpTest_MacroAssemblerNativeSuccess_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const RegExpTest_MacroAssemblerNativeSuccess_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -2096,24 +2000,18 @@ impl RegExpTest_MacroAssemblerNativeSuccess_Test {
         rt::local!(initializer, ContextInitializer);
         ContextInitializer::ctor(initializer);
         let _initializer = rt::guard(initializer);
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         rt::local!(zone, Zone);
         Zone::ctor(
             zone,
-            Isolate::allocator(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::allocator(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
         let _zone = rt::guard(zone);
         rt::local!(m, RegExpMacroAssemblerX64);
         RegExpMacroAssemblerX64::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             zone,
             RegExpMacroAssembler::LATIN1,
             4,
@@ -2127,13 +2025,8 @@ impl RegExpTest_MacroAssemblerNativeSuccess_Test {
         ));
         let code_object = DirectHandle::<Object>::new_T_669::<HeapObject>(RegExpMacroAssemblerX64::GetCode(
             m,
-            CreateRegExpData(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-                source,
-            ),
-            Flags::<i32, i32>::base_new_c6769(),
+            CreateRegExpData(TestWithIsolate::i_isolate(this as *const TestWithIsolate), source),
+            <Flags<i32>>::base_new_c6769(),
         ));
         let code = internal_TrustedCast_T_SourceLocation_390_5e17d::<Object, Code>(
             code_object,
@@ -2179,55 +2072,29 @@ pub static RegExpTest_MacroAssemblerNativeSuccess_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RegExpTest_MacroAssemblerNativeSuccess_Test_test_info_() {
     *RegExpTest_MacroAssemblerNativeSuccess_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_ec8b_4ec8b);
-        string::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"MacroAssemblerNativeSuccess".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    733,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                733,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                733,
-            ),
-            __Cr_unique_ptr_ec8b_4ec8b::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_MacroAssemblerNativeSuccess_Test>>(
-                    TestFactoryImpl::<RegExpTest_MacroAssemblerNativeSuccess_Test>::internal_new_6b34e(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"MacroAssemblerNativeSuccess".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 733);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 733), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 733), __Cr_unique_ptr_ec8b_4ec8b::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_MacroAssemblerNativeSuccess_Test>>(TestFactoryImpl::<RegExpTest_MacroAssemblerNativeSuccess_Test>::internal_new_6b34e());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl RegExpTest_MacroAssemblerNativeSuccess_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -2235,7 +2102,7 @@ impl RegExpTest_MacroAssemblerNativeSuccess_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTest_MacroAssemblerNativeSimple_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -2270,8 +2137,8 @@ pub static RegExpTest_MacroAssemblerNativeSimple_Test_VTABLE: rt::Const<(
 impl RegExpTest_MacroAssemblerNativeSimple_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const RegExpTest_MacroAssemblerNativeSimple_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -2281,24 +2148,18 @@ impl RegExpTest_MacroAssemblerNativeSimple_Test {
         rt::local!(initializer, ContextInitializer);
         ContextInitializer::ctor(initializer);
         let _initializer = rt::guard(initializer);
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         rt::local!(zone, Zone);
         Zone::ctor(
             zone,
-            Isolate::allocator(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::allocator(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
         let _zone = rt::guard(zone);
         rt::local!(m, RegExpMacroAssemblerX64);
         RegExpMacroAssemblerX64::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             zone,
             RegExpMacroAssembler::LATIN1,
             4,
@@ -2351,13 +2212,8 @@ impl RegExpTest_MacroAssemblerNativeSimple_Test {
         ));
         let code_object = DirectHandle::<Object>::new_T_669::<HeapObject>(RegExpMacroAssemblerX64::GetCode(
             m,
-            CreateRegExpData(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-                source,
-            ),
-            Flags::<i32, i32>::base_new_c6769(),
+            CreateRegExpData(TestWithIsolate::i_isolate(this as *const TestWithIsolate), source),
+            <Flags<i32>>::base_new_c6769(),
         ));
         let code = internal_TrustedCast_T_SourceLocation_390_5e17d::<Object, Code>(
             code_object,
@@ -2423,55 +2279,29 @@ pub static RegExpTest_MacroAssemblerNativeSimple_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_RegExpTest_MacroAssemblerNativeSimple_Test_test_info_() {
     *RegExpTest_MacroAssemblerNativeSimple_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_9737_89737);
-        string::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"MacroAssemblerNativeSimple".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    764,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                764,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                764,
-            ),
-            __Cr_unique_ptr_9737_89737::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_MacroAssemblerNativeSimple_Test>>(
-                    TestFactoryImpl::<RegExpTest_MacroAssemblerNativeSimple_Test>::internal_new_13f80(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"MacroAssemblerNativeSimple".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 764);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 764), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 764), __Cr_unique_ptr_9737_89737::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_MacroAssemblerNativeSimple_Test>>(TestFactoryImpl::<RegExpTest_MacroAssemblerNativeSimple_Test>::internal_new_13f80());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl RegExpTest_MacroAssemblerNativeSimple_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -2479,7 +2309,7 @@ impl RegExpTest_MacroAssemblerNativeSimple_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTest_MacroAssemblerNativeSimpleUC16_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -2515,8 +2345,8 @@ pub static RegExpTest_MacroAssemblerNativeSimpleUC16_Test_VTABLE: rt::Const<(
 impl RegExpTest_MacroAssemblerNativeSimpleUC16_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const RegExpTest_MacroAssemblerNativeSimpleUC16_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -2526,24 +2356,18 @@ impl RegExpTest_MacroAssemblerNativeSimpleUC16_Test {
         rt::local!(initializer, ContextInitializer);
         ContextInitializer::ctor(initializer);
         let _initializer = rt::guard(initializer);
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         rt::local!(zone, Zone);
         Zone::ctor(
             zone,
-            Isolate::allocator(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::allocator(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
         let _zone = rt::guard(zone);
         rt::local!(m, RegExpMacroAssemblerX64);
         RegExpMacroAssemblerX64::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             zone,
             RegExpMacroAssembler::UC16,
             4,
@@ -2596,13 +2420,8 @@ impl RegExpTest_MacroAssemblerNativeSimpleUC16_Test {
         ));
         let code_object = DirectHandle::<Object>::new_T_669::<HeapObject>(RegExpMacroAssemblerX64::GetCode(
             m,
-            CreateRegExpData(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-                source,
-            ),
-            Flags::<i32, i32>::base_new_c6769(),
+            CreateRegExpData(TestWithIsolate::i_isolate(this as *const TestWithIsolate), source),
+            <Flags<i32>>::base_new_c6769(),
         ));
         let code = internal_TrustedCast_T_SourceLocation_390_5e17d::<Object, Code>(
             code_object,
@@ -2681,55 +2500,29 @@ pub static RegExpTest_MacroAssemblerNativeSimpleUC16_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_RegExpTest_MacroAssemblerNativeSimpleUC16_Test_test_info_() {
     *RegExpTest_MacroAssemblerNativeSimpleUC16_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ce68);
-        string::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"MacroAssemblerNativeSimpleUC16".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    821,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                821,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                821,
-            ),
-            unique_ptr_ce68::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_MacroAssemblerNativeSimpleUC16_Test>>(
-                    TestFactoryImpl::<RegExpTest_MacroAssemblerNativeSimpleUC16_Test>::internal_new_cab09(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"MacroAssemblerNativeSimpleUC16".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 821);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 821), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 821), unique_ptr_ce68::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_MacroAssemblerNativeSimpleUC16_Test>>(TestFactoryImpl::<RegExpTest_MacroAssemblerNativeSimpleUC16_Test>::internal_new_cab09());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl RegExpTest_MacroAssemblerNativeSimpleUC16_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -2752,7 +2545,7 @@ pub static RegExpTest_MacroAssemblerNativeSimpleUC16_Test_TestBody_input_data2: 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTest_MacroAssemblerNativeBacktrack_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -2787,8 +2580,8 @@ pub static RegExpTest_MacroAssemblerNativeBacktrack_Test_VTABLE: rt::Const<(
 impl RegExpTest_MacroAssemblerNativeBacktrack_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const RegExpTest_MacroAssemblerNativeBacktrack_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -2798,24 +2591,18 @@ impl RegExpTest_MacroAssemblerNativeBacktrack_Test {
         rt::local!(initializer, ContextInitializer);
         ContextInitializer::ctor(initializer);
         let _initializer = rt::guard(initializer);
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         rt::local!(zone, Zone);
         Zone::ctor(
             zone,
-            Isolate::allocator(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::allocator(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
         let _zone = rt::guard(zone);
         rt::local!(m, RegExpMacroAssemblerX64);
         RegExpMacroAssemblerX64::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             zone,
             RegExpMacroAssembler::LATIN1,
             0,
@@ -2852,13 +2639,8 @@ impl RegExpTest_MacroAssemblerNativeBacktrack_Test {
         ));
         let code_object = DirectHandle::<Object>::new_T_669::<HeapObject>(RegExpMacroAssemblerX64::GetCode(
             m,
-            CreateRegExpData(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-                source,
-            ),
-            Flags::<i32, i32>::base_new_c6769(),
+            CreateRegExpData(TestWithIsolate::i_isolate(this as *const TestWithIsolate), source),
+            <Flags<i32>>::base_new_c6769(),
         ));
         let code = internal_TrustedCast_T_SourceLocation_390_5e17d::<Object, Code>(
             code_object,
@@ -2894,55 +2676,29 @@ pub static RegExpTest_MacroAssemblerNativeBacktrack_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_RegExpTest_MacroAssemblerNativeBacktrack_Test_test_info_() {
     *RegExpTest_MacroAssemblerNativeBacktrack_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a528);
-        string::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"MacroAssemblerNativeBacktrack".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    888,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                888,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                888,
-            ),
-            unique_ptr_a528::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_MacroAssemblerNativeBacktrack_Test>>(
-                    TestFactoryImpl::<RegExpTest_MacroAssemblerNativeBacktrack_Test>::internal_new_4b948(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"MacroAssemblerNativeBacktrack".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 888);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 888), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 888), unique_ptr_a528::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_MacroAssemblerNativeBacktrack_Test>>(TestFactoryImpl::<RegExpTest_MacroAssemblerNativeBacktrack_Test>::internal_new_4b948());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl RegExpTest_MacroAssemblerNativeBacktrack_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -2956,7 +2712,7 @@ impl RegExpTest_MacroAssemblerNativeBacktrack_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTest_MacroAssemblerNativeCheckCharacterAfterAndSingleBit_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -2993,8 +2749,8 @@ pub static RegExpTest_MacroAssemblerNativeCheckCharacterAfterAndSingleBit_Test_V
 impl RegExpTest_MacroAssemblerNativeCheckCharacterAfterAndSingleBit_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const RegExpTest_MacroAssemblerNativeCheckCharacterAfterAndSingleBit_Test_VTABLE.0.0.slots
@@ -3011,24 +2767,18 @@ impl RegExpTest_MacroAssemblerNativeCheckCharacterAfterAndSingleBit_Test {
         rt::local!(initializer, ContextInitializer);
         ContextInitializer::ctor(initializer);
         let _initializer = rt::guard(initializer);
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         rt::local!(zone, Zone);
         Zone::ctor(
             zone,
-            Isolate::allocator(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::allocator(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
         let _zone = rt::guard(zone);
         rt::local!(m, RegExpMacroAssemblerX64);
         RegExpMacroAssemblerX64::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             zone,
             RegExpMacroAssembler::LATIN1,
             4,
@@ -3098,13 +2848,8 @@ impl RegExpTest_MacroAssemblerNativeCheckCharacterAfterAndSingleBit_Test {
         ));
         let code_object = DirectHandle::<Object>::new_T_669::<HeapObject>(RegExpMacroAssemblerX64::GetCode(
             m,
-            CreateRegExpData(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-                source,
-            ),
-            Flags::<i32, i32>::base_new_c6769(),
+            CreateRegExpData(TestWithIsolate::i_isolate(this as *const TestWithIsolate), source),
+            <Flags<i32>>::base_new_c6769(),
         ));
         let code = internal_TrustedCast_T_SourceLocation_390_5e17d::<Object, Code>(
             code_object,
@@ -3195,57 +2940,29 @@ pub static RegExpTest_MacroAssemblerNativeCheckCharacterAfterAndSingleBit_Test_t
 
 pub unsafe fn start_RegExpTest_MacroAssemblerNativeCheckCharacterAfterAndSingleBit_Test_test_info_() {
     *RegExpTest_MacroAssemblerNativeCheckCharacterAfterAndSingleBit_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b496);
-        string::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"MacroAssemblerNativeCheckCharacterAfterAndSingleBit".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    929,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                929,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                929,
-            ),
-            unique_ptr_b496::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<RegExpTest_MacroAssemblerNativeCheckCharacterAfterAndSingleBit_Test>,
-                >(TestFactoryImpl::<
-                    RegExpTest_MacroAssemblerNativeCheckCharacterAfterAndSingleBit_Test,
-                >::internal_new_2df2a());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"MacroAssemblerNativeCheckCharacterAfterAndSingleBit".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 929);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 929), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 929), unique_ptr_b496::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_MacroAssemblerNativeCheckCharacterAfterAndSingleBit_Test>>(TestFactoryImpl::<RegExpTest_MacroAssemblerNativeCheckCharacterAfterAndSingleBit_Test>::internal_new_2df2a());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl RegExpTest_MacroAssemblerNativeCheckCharacterAfterAndSingleBit_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -3260,7 +2977,7 @@ pub struct RegExpTest_MacroAssemblerNativeCheckCharacterAfterAndSingleBit_Test_T
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTest_MacroAssemblerNativeBackReferenceLATIN1_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -3297,8 +3014,8 @@ pub static RegExpTest_MacroAssemblerNativeBackReferenceLATIN1_Test_VTABLE: rt::C
 impl RegExpTest_MacroAssemblerNativeBackReferenceLATIN1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const RegExpTest_MacroAssemblerNativeBackReferenceLATIN1_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -3308,24 +3025,18 @@ impl RegExpTest_MacroAssemblerNativeBackReferenceLATIN1_Test {
         rt::local!(initializer, ContextInitializer);
         ContextInitializer::ctor(initializer);
         let _initializer = rt::guard(initializer);
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         rt::local!(zone, Zone);
         Zone::ctor(
             zone,
-            Isolate::allocator(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::allocator(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
         let _zone = rt::guard(zone);
         rt::local!(m, RegExpMacroAssemblerX64);
         RegExpMacroAssemblerX64::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             zone,
             RegExpMacroAssembler::LATIN1,
             4,
@@ -3352,13 +3063,8 @@ impl RegExpTest_MacroAssemblerNativeBackReferenceLATIN1_Test {
         ));
         let code_object = DirectHandle::<Object>::new_T_669::<HeapObject>(RegExpMacroAssemblerX64::GetCode(
             m,
-            CreateRegExpData(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-                source,
-            ),
-            Flags::<i32, i32>::base_new_c6769(),
+            CreateRegExpData(TestWithIsolate::i_isolate(this as *const TestWithIsolate), source),
+            <Flags<i32>>::base_new_c6769(),
         ));
         let code = internal_TrustedCast_T_SourceLocation_390_5e17d::<Object, Code>(
             code_object,
@@ -3404,55 +3110,29 @@ pub static RegExpTest_MacroAssemblerNativeBackReferenceLATIN1_Test_test_info_: r
 
 pub unsafe fn start_RegExpTest_MacroAssemblerNativeBackReferenceLATIN1_Test_test_info_() {
     *RegExpTest_MacroAssemblerNativeBackReferenceLATIN1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4ffc);
-        string::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"MacroAssemblerNativeBackReferenceLATIN1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1012,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                1012,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                1012,
-            ),
-            unique_ptr_4ffc::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_MacroAssemblerNativeBackReferenceLATIN1_Test>>(
-                    TestFactoryImpl::<RegExpTest_MacroAssemblerNativeBackReferenceLATIN1_Test>::internal_new_e87a9(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"MacroAssemblerNativeBackReferenceLATIN1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 1012);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 1012), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 1012), unique_ptr_4ffc::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_MacroAssemblerNativeBackReferenceLATIN1_Test>>(TestFactoryImpl::<RegExpTest_MacroAssemblerNativeBackReferenceLATIN1_Test>::internal_new_e87a9());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl RegExpTest_MacroAssemblerNativeBackReferenceLATIN1_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -3460,7 +3140,7 @@ impl RegExpTest_MacroAssemblerNativeBackReferenceLATIN1_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTest_MacroAssemblerNativeBackReferenceUC16_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -3497,8 +3177,8 @@ pub static RegExpTest_MacroAssemblerNativeBackReferenceUC16_Test_VTABLE: rt::Con
 impl RegExpTest_MacroAssemblerNativeBackReferenceUC16_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const RegExpTest_MacroAssemblerNativeBackReferenceUC16_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -3508,24 +3188,18 @@ impl RegExpTest_MacroAssemblerNativeBackReferenceUC16_Test {
         rt::local!(initializer, ContextInitializer);
         ContextInitializer::ctor(initializer);
         let _initializer = rt::guard(initializer);
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         rt::local!(zone, Zone);
         Zone::ctor(
             zone,
-            Isolate::allocator(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::allocator(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
         let _zone = rt::guard(zone);
         rt::local!(m, RegExpMacroAssemblerX64);
         RegExpMacroAssemblerX64::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             zone,
             RegExpMacroAssembler::UC16,
             4,
@@ -3552,13 +3226,8 @@ impl RegExpTest_MacroAssemblerNativeBackReferenceUC16_Test {
         ));
         let code_object = DirectHandle::<Object>::new_T_669::<HeapObject>(RegExpMacroAssemblerX64::GetCode(
             m,
-            CreateRegExpData(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-                source,
-            ),
-            Flags::<i32, i32>::base_new_c6769(),
+            CreateRegExpData(TestWithIsolate::i_isolate(this as *const TestWithIsolate), source),
+            <Flags<i32>>::base_new_c6769(),
         ));
         let code = internal_TrustedCast_T_SourceLocation_390_5e17d::<Object, Code>(
             code_object,
@@ -3611,55 +3280,29 @@ pub static RegExpTest_MacroAssemblerNativeBackReferenceUC16_Test_test_info_: rt:
 
 pub unsafe fn start_RegExpTest_MacroAssemblerNativeBackReferenceUC16_Test_test_info_() {
     *RegExpTest_MacroAssemblerNativeBackReferenceUC16_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d533);
-        string::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"MacroAssemblerNativeBackReferenceUC16".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1056,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                1056,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                1056,
-            ),
-            unique_ptr_d533::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_MacroAssemblerNativeBackReferenceUC16_Test>>(
-                    TestFactoryImpl::<RegExpTest_MacroAssemblerNativeBackReferenceUC16_Test>::internal_new_a3a08(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"MacroAssemblerNativeBackReferenceUC16".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 1056);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 1056), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 1056), unique_ptr_d533::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_MacroAssemblerNativeBackReferenceUC16_Test>>(TestFactoryImpl::<RegExpTest_MacroAssemblerNativeBackReferenceUC16_Test>::internal_new_a3a08());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl RegExpTest_MacroAssemblerNativeBackReferenceUC16_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -3670,7 +3313,7 @@ pub static RegExpTest_MacroAssemblerNativeBackReferenceUC16_Test_TestBody_input_
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTest_MacroAssemblernativeAtStart_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -3705,8 +3348,8 @@ pub static RegExpTest_MacroAssemblernativeAtStart_Test_VTABLE: rt::Const<(
 impl RegExpTest_MacroAssemblernativeAtStart_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const RegExpTest_MacroAssemblernativeAtStart_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -3716,24 +3359,18 @@ impl RegExpTest_MacroAssemblernativeAtStart_Test {
         rt::local!(initializer, ContextInitializer);
         ContextInitializer::ctor(initializer);
         let _initializer = rt::guard(initializer);
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         rt::local!(zone, Zone);
         Zone::ctor(
             zone,
-            Isolate::allocator(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::allocator(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
         let _zone = rt::guard(zone);
         rt::local!(m, RegExpMacroAssemblerX64);
         RegExpMacroAssemblerX64::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             zone,
             RegExpMacroAssembler::LATIN1,
             0,
@@ -3781,13 +3418,8 @@ impl RegExpTest_MacroAssemblernativeAtStart_Test {
         ));
         let code_object = DirectHandle::<Object>::new_T_669::<HeapObject>(RegExpMacroAssemblerX64::GetCode(
             m,
-            CreateRegExpData(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-                source,
-            ),
-            Flags::<i32, i32>::base_new_c6769(),
+            CreateRegExpData(TestWithIsolate::i_isolate(this as *const TestWithIsolate), source),
+            <Flags<i32>>::base_new_c6769(),
         ));
         let code = internal_TrustedCast_T_SourceLocation_390_5e17d::<Object, Code>(
             code_object,
@@ -3834,55 +3466,29 @@ pub static RegExpTest_MacroAssemblernativeAtStart_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RegExpTest_MacroAssemblernativeAtStart_Test_test_info_() {
     *RegExpTest_MacroAssemblernativeAtStart_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_e415_c643e11f6aa8e415);
-        string::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"MacroAssemblernativeAtStart".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1104,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                1104,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                1104,
-            ),
-            __Cr_unique_ptr_e415_c643e11f6aa8e415::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_MacroAssemblernativeAtStart_Test>>(
-                    TestFactoryImpl::<RegExpTest_MacroAssemblernativeAtStart_Test>::internal_new_16b54(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"MacroAssemblernativeAtStart".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 1104);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 1104), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 1104), __Cr_unique_ptr_e415_c643e11f6aa8e415::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_MacroAssemblernativeAtStart_Test>>(TestFactoryImpl::<RegExpTest_MacroAssemblernativeAtStart_Test>::internal_new_16b54());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl RegExpTest_MacroAssemblernativeAtStart_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -3890,7 +3496,7 @@ impl RegExpTest_MacroAssemblernativeAtStart_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTest_MacroAssemblerNativeBackRefNoCase_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -3926,8 +3532,8 @@ pub static RegExpTest_MacroAssemblerNativeBackRefNoCase_Test_VTABLE: rt::Const<(
 impl RegExpTest_MacroAssemblerNativeBackRefNoCase_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const RegExpTest_MacroAssemblerNativeBackRefNoCase_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -3937,24 +3543,18 @@ impl RegExpTest_MacroAssemblerNativeBackRefNoCase_Test {
         rt::local!(initializer, ContextInitializer);
         ContextInitializer::ctor(initializer);
         let _initializer = rt::guard(initializer);
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         rt::local!(zone, Zone);
         Zone::ctor(
             zone,
-            Isolate::allocator(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::allocator(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
         let _zone = rt::guard(zone);
         rt::local!(m, RegExpMacroAssemblerX64);
         RegExpMacroAssemblerX64::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             zone,
             RegExpMacroAssembler::LATIN1,
             4,
@@ -3986,13 +3586,8 @@ impl RegExpTest_MacroAssemblerNativeBackRefNoCase_Test {
         ));
         let code_object = DirectHandle::<Object>::new_T_669::<HeapObject>(RegExpMacroAssemblerX64::GetCode(
             m,
-            CreateRegExpData(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-                source,
-            ),
-            Flags::<i32, i32>::base_new_c6769(),
+            CreateRegExpData(TestWithIsolate::i_isolate(this as *const TestWithIsolate), source),
+            <Flags<i32>>::base_new_c6769(),
         ));
         let code = internal_TrustedCast_T_SourceLocation_390_5e17d::<Object, Code>(
             code_object,
@@ -4037,55 +3632,29 @@ pub static RegExpTest_MacroAssemblerNativeBackRefNoCase_Test_test_info_: rt::Lat
 
 pub unsafe fn start_RegExpTest_MacroAssemblerNativeBackRefNoCase_Test_test_info_() {
     *RegExpTest_MacroAssemblerNativeBackRefNoCase_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c6bc);
-        string::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"MacroAssemblerNativeBackRefNoCase".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1154,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                1154,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                1154,
-            ),
-            unique_ptr_c6bc::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_MacroAssemblerNativeBackRefNoCase_Test>>(
-                    TestFactoryImpl::<RegExpTest_MacroAssemblerNativeBackRefNoCase_Test>::internal_new_31c52(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"MacroAssemblerNativeBackRefNoCase".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 1154);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 1154), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 1154), unique_ptr_c6bc::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_MacroAssemblerNativeBackRefNoCase_Test>>(TestFactoryImpl::<RegExpTest_MacroAssemblerNativeBackRefNoCase_Test>::internal_new_31c52());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl RegExpTest_MacroAssemblerNativeBackRefNoCase_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -4093,7 +3662,7 @@ impl RegExpTest_MacroAssemblerNativeBackRefNoCase_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTest_MacroAssemblerNativeRegisters_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -4128,8 +3697,8 @@ pub static RegExpTest_MacroAssemblerNativeRegisters_Test_VTABLE: rt::Const<(
 impl RegExpTest_MacroAssemblerNativeRegisters_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const RegExpTest_MacroAssemblerNativeRegisters_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -4139,24 +3708,18 @@ impl RegExpTest_MacroAssemblerNativeRegisters_Test {
         rt::local!(initializer, ContextInitializer);
         ContextInitializer::ctor(initializer);
         let _initializer = rt::guard(initializer);
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         rt::local!(zone, Zone);
         Zone::ctor(
             zone,
-            Isolate::allocator(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::allocator(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
         let _zone = rt::guard(zone);
         rt::local!(m, RegExpMacroAssemblerX64);
         RegExpMacroAssemblerX64::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             zone,
             RegExpMacroAssembler::LATIN1,
             6,
@@ -4239,13 +3802,8 @@ impl RegExpTest_MacroAssemblerNativeRegisters_Test {
         ));
         let code_object = DirectHandle::<Object>::new_T_669::<HeapObject>(RegExpMacroAssemblerX64::GetCode(
             m,
-            CreateRegExpData(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-                source,
-            ),
-            Flags::<i32, i32>::base_new_c6769(),
+            CreateRegExpData(TestWithIsolate::i_isolate(this as *const TestWithIsolate), source),
+            <Flags<i32>>::base_new_c6769(),
         ));
         let code = internal_TrustedCast_T_SourceLocation_390_5e17d::<Object, Code>(
             code_object,
@@ -4295,55 +3853,29 @@ pub static RegExpTest_MacroAssemblerNativeRegisters_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_RegExpTest_MacroAssemblerNativeRegisters_Test_test_info_() {
     *RegExpTest_MacroAssemblerNativeRegisters_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f4cc);
-        string::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"MacroAssemblerNativeRegisters".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1207,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                1207,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                1207,
-            ),
-            unique_ptr_f4cc::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_MacroAssemblerNativeRegisters_Test>>(
-                    TestFactoryImpl::<RegExpTest_MacroAssemblerNativeRegisters_Test>::internal_new_100ba(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"MacroAssemblerNativeRegisters".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 1207);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 1207), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 1207), unique_ptr_f4cc::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_MacroAssemblerNativeRegisters_Test>>(TestFactoryImpl::<RegExpTest_MacroAssemblerNativeRegisters_Test>::internal_new_100ba());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl RegExpTest_MacroAssemblerNativeRegisters_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -4361,7 +3893,7 @@ pub const loop_cnt: RegExpTest_MacroAssemblerNativeRegisters_Test_TestBody_regis
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTest_MacroAssemblerStackOverflow_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -4396,8 +3928,8 @@ pub static RegExpTest_MacroAssemblerStackOverflow_Test_VTABLE: rt::Const<(
 impl RegExpTest_MacroAssemblerStackOverflow_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const RegExpTest_MacroAssemblerStackOverflow_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -4407,24 +3939,18 @@ impl RegExpTest_MacroAssemblerStackOverflow_Test {
         rt::local!(initializer, ContextInitializer);
         ContextInitializer::ctor(initializer);
         let _initializer = rt::guard(initializer);
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         rt::local!(zone, Zone);
         Zone::ctor(
             zone,
-            Isolate::allocator(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::allocator(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
         let _zone = rt::guard(zone);
         rt::local!(m, RegExpMacroAssemblerX64);
         RegExpMacroAssemblerX64::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             zone,
             RegExpMacroAssembler::LATIN1,
             0,
@@ -4441,13 +3967,8 @@ impl RegExpTest_MacroAssemblerStackOverflow_Test {
         ));
         let code_object = DirectHandle::<Object>::new_T_669::<HeapObject>(RegExpMacroAssemblerX64::GetCode(
             m,
-            CreateRegExpData(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-                source,
-            ),
-            Flags::<i32, i32>::base_new_c6769(),
+            CreateRegExpData(TestWithIsolate::i_isolate(this as *const TestWithIsolate), source),
+            <Flags<i32>>::base_new_c6769(),
         ));
         let code = internal_TrustedCast_T_SourceLocation_390_5e17d::<Object, Code>(
             code_object,
@@ -4478,25 +3999,17 @@ impl RegExpTest_MacroAssemblerStackOverflow_Test {
         let _cmp = base_CmpEQImpl_T_T_424_100d3(NativeRegExpMacroAssembler::EXCEPTION, result);
         rt::check!(_cmp, V8_Fatal, c"regexp::NativeRegExpMacroAssembler::EXCEPTION == result");
         rt::check!(
-            Isolate::has_exception(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-                )
-            ),
+            Isolate::has_exception(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(this as *const WithInternalIsolateMixin<TestWithIsolate>)),
             V8_Fatal,
             c"isolate()->has_exception()"
         );
-        Isolate::clear_exception(
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-            ),
-        );
+        Isolate::clear_exception(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
+            WithDefaultPlatformMixin<Test>,
+            0,
+        >(this as *const WithInternalIsolateMixin<TestWithIsolate>));
     }
 }
 
@@ -4504,55 +4017,29 @@ pub static RegExpTest_MacroAssemblerStackOverflow_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RegExpTest_MacroAssemblerStackOverflow_Test_test_info_() {
     *RegExpTest_MacroAssemblerStackOverflow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ea4d);
-        string::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"MacroAssemblerStackOverflow".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1309,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                1309,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                1309,
-            ),
-            unique_ptr_ea4d::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_MacroAssemblerStackOverflow_Test>>(
-                    TestFactoryImpl::<RegExpTest_MacroAssemblerStackOverflow_Test>::internal_new_98b35(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"MacroAssemblerStackOverflow".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 1309);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 1309), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 1309), unique_ptr_ea4d::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_MacroAssemblerStackOverflow_Test>>(TestFactoryImpl::<RegExpTest_MacroAssemblerStackOverflow_Test>::internal_new_98b35());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl RegExpTest_MacroAssemblerStackOverflow_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -4560,7 +4047,7 @@ impl RegExpTest_MacroAssemblerStackOverflow_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTest_MacroAssemblerNativeLotsOfRegisters_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -4596,8 +4083,8 @@ pub static RegExpTest_MacroAssemblerNativeLotsOfRegisters_Test_VTABLE: rt::Const
 impl RegExpTest_MacroAssemblerNativeLotsOfRegisters_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const RegExpTest_MacroAssemblerNativeLotsOfRegisters_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -4607,24 +4094,18 @@ impl RegExpTest_MacroAssemblerNativeLotsOfRegisters_Test {
         rt::local!(initializer, ContextInitializer);
         ContextInitializer::ctor(initializer);
         let _initializer = rt::guard(initializer);
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         rt::local!(zone, Zone);
         Zone::ctor(
             zone,
-            Isolate::allocator(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::allocator(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
         let _zone = rt::guard(zone);
         rt::local!(m, RegExpMacroAssemblerX64);
         RegExpMacroAssemblerX64::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             zone,
             RegExpMacroAssembler::LATIN1,
             2,
@@ -4653,13 +4134,8 @@ impl RegExpTest_MacroAssemblerNativeLotsOfRegisters_Test {
         ));
         let code_object = DirectHandle::<Object>::new_T_669::<HeapObject>(RegExpMacroAssemblerX64::GetCode(
             m,
-            CreateRegExpData(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-                source,
-            ),
-            Flags::<i32, i32>::base_new_c6769(),
+            CreateRegExpData(TestWithIsolate::i_isolate(this as *const TestWithIsolate), source),
+            <Flags<i32>>::base_new_c6769(),
         ));
         let code = internal_TrustedCast_T_SourceLocation_390_5e17d::<Object, Code>(
             code_object,
@@ -4694,14 +4170,10 @@ impl RegExpTest_MacroAssemblerNativeLotsOfRegisters_Test {
         rt::check!(_cmp, V8_Fatal, c"0 == captures[0]");
         let _cmp = base_CmpEQImpl_T_T_424_52daf(42, captures[1]);
         rt::check!(_cmp, V8_Fatal, c"42 == captures[1]");
-        Isolate::clear_exception(
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-            ),
-        );
+        Isolate::clear_exception(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
+            WithDefaultPlatformMixin<Test>,
+            0,
+        >(this as *const WithInternalIsolateMixin<TestWithIsolate>));
     }
 }
 
@@ -4709,55 +4181,29 @@ pub static RegExpTest_MacroAssemblerNativeLotsOfRegisters_Test_test_info_: rt::L
 
 pub unsafe fn start_RegExpTest_MacroAssemblerNativeLotsOfRegisters_Test_test_info_() {
     *RegExpTest_MacroAssemblerNativeLotsOfRegisters_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e83c);
-        string::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"MacroAssemblerNativeLotsOfRegisters".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1342,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                1342,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                1342,
-            ),
-            unique_ptr_e83c::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_MacroAssemblerNativeLotsOfRegisters_Test>>(
-                    TestFactoryImpl::<RegExpTest_MacroAssemblerNativeLotsOfRegisters_Test>::internal_new_5b175(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"MacroAssemblerNativeLotsOfRegisters".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 1342);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 1342), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 1342), unique_ptr_e83c::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_MacroAssemblerNativeLotsOfRegisters_Test>>(TestFactoryImpl::<RegExpTest_MacroAssemblerNativeLotsOfRegisters_Test>::internal_new_5b175());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl RegExpTest_MacroAssemblerNativeLotsOfRegisters_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -4765,7 +4211,7 @@ impl RegExpTest_MacroAssemblerNativeLotsOfRegisters_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTest_MacroAssembler_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -4799,8 +4245,8 @@ pub static RegExpTest_MacroAssembler_Test_VTABLE: rt::Const<(rt::VTable<RegExpTe
 impl RegExpTest_MacroAssembler_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const RegExpTest_MacroAssembler_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -4810,18 +4256,14 @@ impl RegExpTest_MacroAssembler_Test {
         rt::local!(zone, Zone);
         Zone::ctor(
             zone,
-            Isolate::allocator(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::allocator(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
         let _zone = rt::guard(zone);
         rt::local!(m, BytecodeGenerator);
         BytecodeGenerator::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             zone,
             RegExpMacroAssembler::LATIN1,
         );
@@ -4878,13 +4320,9 @@ impl RegExpTest_MacroAssembler_Test {
         RegExpMacroAssembler::BindJumpTarget(m as *mut RegExpMacroAssembler, &raw mut fail);
         BytecodeGenerator::PopRegister(m, 0);
         BytecodeGenerator::Fail(m);
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
-        let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(TestWithIsolate::i_isolate(
+            this as *const TestWithIsolate,
         )));
         let source = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<7>(
             factory,
@@ -4894,13 +4332,8 @@ impl RegExpTest_MacroAssembler_Test {
         let array = internal_TrustedCast_T_SourceLocation_390_5e17d::<HeapObject, TrustedByteArray>(
             BytecodeGenerator::GetCode(
                 m,
-                CreateRegExpData(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    source,
-                ),
-                Flags::<i32, i32>::base_new_c6769(),
+                CreateRegExpData(TestWithIsolate::i_isolate(this as *const TestWithIsolate), source),
+                <Flags<i32>>::base_new_c6769(),
             ),
             SourceLocation::CurrentIfDebug(),
         );
@@ -4922,11 +4355,8 @@ impl RegExpTest_MacroAssembler_Test {
         let _cmp = base_CmpEQImpl_T_T_424_100d3(
             IrregexpInterpreter::SUCCESS,
             IrregexpInterpreter::MatchInternal(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
                 ),
                 &raw mut array_unhandlified,
                 &raw mut subject_unhandlified,
@@ -4966,11 +4396,8 @@ impl RegExpTest_MacroAssembler_Test {
         let _cmp = base_CmpEQImpl_T_T_424_100d3(
             IrregexpInterpreter::FAILURE,
             IrregexpInterpreter::MatchInternal(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
                 ),
                 &raw mut array_unhandlified,
                 &raw mut subject_unhandlified,
@@ -5001,56 +4428,29 @@ pub static RegExpTest_MacroAssembler_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_RegExpTest_MacroAssembler_Test_test_info_() {
     *RegExpTest_MacroAssembler_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9cce);
-        string::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"MacroAssembler".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1388,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                1388,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                1388,
-            ),
-            unique_ptr_9cce::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_MacroAssembler_Test>>(TestFactoryImpl::<
-                    RegExpTest_MacroAssembler_Test,
-                >::internal_new_0f7a1(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"MacroAssembler".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 1388);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 1388), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 1388), unique_ptr_9cce::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_MacroAssembler_Test>>(TestFactoryImpl::<RegExpTest_MacroAssembler_Test>::internal_new_0f7a1());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl RegExpTest_MacroAssembler_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -5076,7 +4476,7 @@ pub unsafe fn CanonicalizeNonUnicodeForTest(c: i32) -> i32 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTest_NonUnicodeCaseEquivalence_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -5111,8 +4511,8 @@ pub static RegExpTest_NonUnicodeCaseEquivalence_Test_VTABLE: rt::Const<(
 impl RegExpTest_NonUnicodeCaseEquivalence_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const RegExpTest_NonUnicodeCaseEquivalence_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -5280,7 +4680,7 @@ impl RegExpTest_NonUnicodeCaseEquivalence_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_13, Message);
-                            rt::temp!(t_16, string);
+                            rt::temp!(t_16, basic_string<i8>);
                             rt::temp!(t_15, AssertHelper);
                             Message::ctor(t_13.p());
                             let a_14 = Message::op_shl_i32(t_13.live(), c) as *const Message;
@@ -5293,7 +4693,7 @@ impl RegExpTest_NonUnicodeCaseEquivalence_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 1516,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_16.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -5318,57 +4718,30 @@ impl RegExpTest_NonUnicodeCaseEquivalence_Test {
 pub static RegExpTest_NonUnicodeCaseEquivalence_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_RegExpTest_NonUnicodeCaseEquivalence_Test_test_info_() {
-    *RegExpTest_NonUnicodeCaseEquivalence_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_45e0);
-            string::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"NonUnicodeCaseEquivalence".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            string::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        1490,
-                    );
-                    t_2.live()
-                },
-                internal_GetTypeId_TestWithIsolate_417_06a64(),
-                SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                    1490,
-                ),
-                SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                    1490,
-                ),
-                unique_ptr_45e0::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_NonUnicodeCaseEquivalence_Test>>(
-                        TestFactoryImpl::<RegExpTest_NonUnicodeCaseEquivalence_Test>::internal_new_ac516(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+    *RegExpTest_NonUnicodeCaseEquivalence_Test_test_info_.start() = {
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_45e0);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"NonUnicodeCaseEquivalence".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 1490);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 1490), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 1490), unique_ptr_45e0::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_NonUnicodeCaseEquivalence_Test>>(TestFactoryImpl::<RegExpTest_NonUnicodeCaseEquivalence_Test>::internal_new_ac516());
+            t_4.live()
+        }) as *mut TestFactoryBase)
+    };
 }
 
 impl RegExpTest_NonUnicodeCaseEquivalence_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -5376,7 +4749,7 @@ impl RegExpTest_NonUnicodeCaseEquivalence_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTest_SupplementaryCaseEquivalents_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -5411,8 +4784,8 @@ pub static RegExpTest_SupplementaryCaseEquivalents_Test_VTABLE: rt::Const<(
 impl RegExpTest_SupplementaryCaseEquivalents_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const RegExpTest_SupplementaryCaseEquivalents_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -5480,7 +4853,7 @@ impl RegExpTest_SupplementaryCaseEquivalents_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_4, Message);
-                            rt::temp!(t_7, string);
+                            rt::temp!(t_7, basic_string<i8>);
                             rt::temp!(t_6, AssertHelper);
                             Message::ctor(t_4.p());
                             let a_5 = Message::op_shl_i32(t_4.live(), c) as *const Message;
@@ -5493,7 +4866,7 @@ impl RegExpTest_SupplementaryCaseEquivalents_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 1535,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_7.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -5524,7 +4897,7 @@ impl RegExpTest_SupplementaryCaseEquivalents_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_8, Message);
-                        rt::temp!(t_11, string);
+                        rt::temp!(t_11, basic_string<i8>);
                         rt::temp!(t_10, AssertHelper);
                         Message::ctor(t_8.p());
                         let a_9 = t_8.live() as *const Message;
@@ -5537,7 +4910,7 @@ impl RegExpTest_SupplementaryCaseEquivalents_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1540,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_11.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -5561,7 +4934,7 @@ impl RegExpTest_SupplementaryCaseEquivalents_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_12, Message);
-                        rt::temp!(t_15, string);
+                        rt::temp!(t_15, basic_string<i8>);
                         rt::temp!(t_14, AssertHelper);
                         Message::ctor(t_12.p());
                         let a_13 = t_12.live() as *const Message;
@@ -5574,7 +4947,7 @@ impl RegExpTest_SupplementaryCaseEquivalents_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1541,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_15.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -5597,55 +4970,29 @@ pub static RegExpTest_SupplementaryCaseEquivalents_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RegExpTest_SupplementaryCaseEquivalents_Test_test_info_() {
     *RegExpTest_SupplementaryCaseEquivalents_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3659);
-        string::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"SupplementaryCaseEquivalents".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1520,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                1520,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                1520,
-            ),
-            unique_ptr_3659::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_SupplementaryCaseEquivalents_Test>>(
-                    TestFactoryImpl::<RegExpTest_SupplementaryCaseEquivalents_Test>::internal_new_063df(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"SupplementaryCaseEquivalents".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 1520);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 1520), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 1520), unique_ptr_3659::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_SupplementaryCaseEquivalents_Test>>(TestFactoryImpl::<RegExpTest_SupplementaryCaseEquivalents_Test>::internal_new_063df());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl RegExpTest_SupplementaryCaseEquivalents_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -5653,7 +5000,7 @@ impl RegExpTest_SupplementaryCaseEquivalents_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTest_CaseClosureMixedSets_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -5688,8 +5035,8 @@ pub static RegExpTest_CaseClosureMixedSets_Test_VTABLE: rt::Const<(
 impl RegExpTest_CaseClosureMixedSets_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const RegExpTest_CaseClosureMixedSets_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -5729,7 +5076,7 @@ impl RegExpTest_CaseClosureMixedSets_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_2, Message);
-                            rt::temp!(t_5, string);
+                            rt::temp!(t_5, basic_string<i8>);
                             rt::temp!(t_4, AssertHelper);
                             Message::ctor(t_2.p());
                             let a_3 = t_2.live() as *const Message;
@@ -5742,7 +5089,7 @@ impl RegExpTest_CaseClosureMixedSets_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 1564,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_5.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -5767,7 +5114,7 @@ impl RegExpTest_CaseClosureMixedSets_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_6, Message);
-                            rt::temp!(t_9, string);
+                            rt::temp!(t_9, basic_string<i8>);
                             rt::temp!(t_8, AssertHelper);
                             Message::ctor(t_6.p());
                             let a_7 = t_6.live() as *const Message;
@@ -5780,7 +5127,7 @@ impl RegExpTest_CaseClosureMixedSets_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 1566,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_9.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -5804,57 +5151,29 @@ pub static RegExpTest_CaseClosureMixedSets_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_RegExpTest_CaseClosureMixedSets_Test_test_info_() {
     *RegExpTest_CaseClosureMixedSets_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fca9);
-        string::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"CaseClosureMixedSets".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1546,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                1546,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                1546,
-            ),
-            unique_ptr_fca9::release({
-                *t_4.p() =
-                    make_unique_T_712::<TestFactoryImpl<RegExpTest_CaseClosureMixedSets_Test>>(TestFactoryImpl::<
-                        RegExpTest_CaseClosureMixedSets_Test,
-                    >::internal_new_216f2(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"CaseClosureMixedSets".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 1546);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 1546), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 1546), unique_ptr_fca9::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_CaseClosureMixedSets_Test>>(TestFactoryImpl::<RegExpTest_CaseClosureMixedSets_Test>::internal_new_216f2());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl RegExpTest_CaseClosureMixedSets_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -5904,7 +5223,7 @@ pub unsafe fn TestSimpleRangeCaseIndependence(isolate: *mut Isolate, input: Char
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTest_CharacterRangeCaseIndependence_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -5940,8 +5259,8 @@ pub static RegExpTest_CharacterRangeCaseIndependence_Test_VTABLE: rt::Const<(
 impl RegExpTest_CharacterRangeCaseIndependence_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const RegExpTest_CharacterRangeCaseIndependence_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -5949,44 +5268,32 @@ impl RegExpTest_CharacterRangeCaseIndependence_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         TestSimpleRangeCaseIndependence(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             CharacterRange::Singleton(b'a' as u32),
             CharacterRange::Singleton(b'A' as u32),
         );
         TestSimpleRangeCaseIndependence(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             CharacterRange::Singleton(b'z' as u32),
             CharacterRange::Singleton(b'Z' as u32),
         );
         TestSimpleRangeCaseIndependence(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             CharacterRange::Range(b'c' as u32, b'f' as u32),
             CharacterRange::Range(b'C' as u32, b'F' as u32),
         );
         TestSimpleRangeCaseIndependence(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             CharacterRange::Range(b'a' as u32, b'b' as u32),
             CharacterRange::Range(b'A' as u32, b'B' as u32),
         );
         TestSimpleRangeCaseIndependence(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             CharacterRange::Range(b'y' as u32, b'z' as u32),
             CharacterRange::Range(b'Y' as u32, b'Z' as u32),
         );
         TestSimpleRangeCaseIndependence(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             CharacterRange::Range(b'C' as u32, b'F' as u32),
             CharacterRange::Range(b'c' as u32, b'f' as u32),
         );
@@ -5997,55 +5304,29 @@ pub static RegExpTest_CharacterRangeCaseIndependence_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_RegExpTest_CharacterRangeCaseIndependence_Test_test_info_() {
     *RegExpTest_CharacterRangeCaseIndependence_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5121);
-        string::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"CharacterRangeCaseIndependence".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1692,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                1692,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                1692,
-            ),
-            unique_ptr_5121::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_CharacterRangeCaseIndependence_Test>>(
-                    TestFactoryImpl::<RegExpTest_CharacterRangeCaseIndependence_Test>::internal_new_2f9cb(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"CharacterRangeCaseIndependence".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 1692);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 1692), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 1692), unique_ptr_5121::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_CharacterRangeCaseIndependence_Test>>(TestFactoryImpl::<RegExpTest_CharacterRangeCaseIndependence_Test>::internal_new_2f9cb());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl RegExpTest_CharacterRangeCaseIndependence_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -6066,7 +5347,7 @@ pub unsafe fn InClass(c: u32, ranges: *const SmallVector_CharacterRange_8) -> bo
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTest_UnicodeRangeSplitter_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -6101,8 +5382,8 @@ pub static RegExpTest_UnicodeRangeSplitter_Test_VTABLE: rt::Const<(
 impl RegExpTest_UnicodeRangeSplitter_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const RegExpTest_UnicodeRangeSplitter_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -6112,9 +5393,7 @@ impl RegExpTest_UnicodeRangeSplitter_Test {
         rt::local!(zone, Zone);
         Zone::ctor(
             zone,
-            Isolate::allocator(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::allocator(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
         let _zone = rt::guard(zone);
@@ -6228,57 +5507,29 @@ pub static RegExpTest_UnicodeRangeSplitter_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_RegExpTest_UnicodeRangeSplitter_Test_test_info_() {
     *RegExpTest_UnicodeRangeSplitter_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dad2);
-        string::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"UnicodeRangeSplitter".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1748,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                1748,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                1748,
-            ),
-            unique_ptr_dad2::release({
-                *t_4.p() =
-                    make_unique_T_712::<TestFactoryImpl<RegExpTest_UnicodeRangeSplitter_Test>>(TestFactoryImpl::<
-                        RegExpTest_UnicodeRangeSplitter_Test,
-                    >::internal_new_c7a7b(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"UnicodeRangeSplitter".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 1748);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 1748), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 1748), unique_ptr_dad2::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_UnicodeRangeSplitter_Test>>(TestFactoryImpl::<RegExpTest_UnicodeRangeSplitter_Test>::internal_new_c7a7b());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl RegExpTest_UnicodeRangeSplitter_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -6286,7 +5537,7 @@ impl RegExpTest_UnicodeRangeSplitter_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTest_CanonicalizeCharacterSets_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -6321,8 +5572,8 @@ pub static RegExpTest_CanonicalizeCharacterSets_Test_VTABLE: rt::Const<(
 impl RegExpTest_CanonicalizeCharacterSets_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const RegExpTest_CanonicalizeCharacterSets_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -6332,9 +5583,7 @@ impl RegExpTest_CanonicalizeCharacterSets_Test {
         rt::local!(zone, Zone);
         Zone::ctor(
             zone,
-            Isolate::allocator(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::allocator(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
         let _zone = rt::guard(zone);
@@ -6426,57 +5675,30 @@ impl RegExpTest_CanonicalizeCharacterSets_Test {
 pub static RegExpTest_CanonicalizeCharacterSets_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_RegExpTest_CanonicalizeCharacterSets_Test_test_info_() {
-    *RegExpTest_CanonicalizeCharacterSets_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_8a8f);
-            string::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"CanonicalizeCharacterSets".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            string::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        1791,
-                    );
-                    t_2.live()
-                },
-                internal_GetTypeId_TestWithIsolate_417_06a64(),
-                SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                    1791,
-                ),
-                SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                    1791,
-                ),
-                unique_ptr_8a8f::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_CanonicalizeCharacterSets_Test>>(
-                        TestFactoryImpl::<RegExpTest_CanonicalizeCharacterSets_Test>::internal_new_0a34b(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+    *RegExpTest_CanonicalizeCharacterSets_Test_test_info_.start() = {
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_8a8f);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"CanonicalizeCharacterSets".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 1791);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 1791), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 1791), unique_ptr_8a8f::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_CanonicalizeCharacterSets_Test>>(TestFactoryImpl::<RegExpTest_CanonicalizeCharacterSets_Test>::internal_new_0a34b());
+            t_4.live()
+        }) as *mut TestFactoryBase)
+    };
 }
 
 impl RegExpTest_CanonicalizeCharacterSets_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -6484,7 +5706,7 @@ impl RegExpTest_CanonicalizeCharacterSets_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTest_CharacterRangeMerge_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -6519,8 +5741,8 @@ pub static RegExpTest_CharacterRangeMerge_Test_VTABLE: rt::Const<(
 impl RegExpTest_CharacterRangeMerge_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const RegExpTest_CharacterRangeMerge_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -6530,9 +5752,7 @@ impl RegExpTest_CharacterRangeMerge_Test {
         rt::local!(zone, Zone);
         Zone::ctor(
             zone,
-            Isolate::allocator(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::allocator(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
         let _zone = rt::guard(zone);
@@ -6678,57 +5898,29 @@ pub static RegExpTest_CharacterRangeMerge_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_RegExpTest_CharacterRangeMerge_Test_test_info_() {
     *RegExpTest_CharacterRangeMerge_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d869);
-        string::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"CharacterRangeMerge".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1851,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                1851,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                1851,
-            ),
-            unique_ptr_d869::release({
-                *t_4.p() =
-                    make_unique_T_712::<TestFactoryImpl<RegExpTest_CharacterRangeMerge_Test>>(TestFactoryImpl::<
-                        RegExpTest_CharacterRangeMerge_Test,
-                    >::internal_new_43e87(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"CharacterRangeMerge".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 1851);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 1851), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 1851), unique_ptr_d869::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_CharacterRangeMerge_Test>>(TestFactoryImpl::<RegExpTest_CharacterRangeMerge_Test>::internal_new_43e87());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl RegExpTest_CharacterRangeMerge_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -6736,7 +5928,7 @@ impl RegExpTest_CharacterRangeMerge_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTest_Graph_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -6770,8 +5962,8 @@ pub static RegExpTest_Graph_Test_VTABLE: rt::Const<(rt::VTable<RegExpTest_Graph_
 impl RegExpTest_Graph_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) = &raw const RegExpTest_Graph_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -6783,56 +5975,29 @@ pub static RegExpTest_Graph_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late:
 
 pub unsafe fn start_RegExpTest_Graph_Test_test_info_() {
     *RegExpTest_Graph_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8e5f);
-        string::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"Graph".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1939,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                1939,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                1939,
-            ),
-            unique_ptr_8e5f::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_Graph_Test>>(TestFactoryImpl::<
-                    RegExpTest_Graph_Test,
-                >::internal_new_ec879(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"Graph".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 1939);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 1939), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 1939), unique_ptr_8e5f::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_Graph_Test>>(TestFactoryImpl::<RegExpTest_Graph_Test>::internal_new_ec879());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl RegExpTest_Graph_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -6840,7 +6005,7 @@ impl RegExpTest_Graph_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTest_AssertionMergingToNode_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -6875,8 +6040,8 @@ pub static RegExpTest_AssertionMergingToNode_Test_VTABLE: rt::Const<(
 impl RegExpTest_AssertionMergingToNode_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const RegExpTest_AssertionMergingToNode_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -6886,9 +6051,7 @@ impl RegExpTest_AssertionMergingToNode_Test {
         rt::local!(zone, Zone);
         Zone::ctor(
             zone,
-            Isolate::allocator(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::allocator(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
         let _zone = rt::guard(zone);
@@ -7203,57 +6366,30 @@ impl RegExpTest_AssertionMergingToNode_Test {
 pub static RegExpTest_AssertionMergingToNode_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_RegExpTest_AssertionMergingToNode_Test_test_info_() {
-    *RegExpTest_AssertionMergingToNode_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, __Cr_unique_ptr_b731_6b731);
-            string::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"AssertionMergingToNode".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            string::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        1941,
-                    );
-                    t_2.live()
-                },
-                internal_GetTypeId_TestWithIsolate_417_06a64(),
-                SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                    1941,
-                ),
-                SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                    1941,
-                ),
-                __Cr_unique_ptr_b731_6b731::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_AssertionMergingToNode_Test>>(
-                        TestFactoryImpl::<RegExpTest_AssertionMergingToNode_Test>::internal_new_549f8(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+    *RegExpTest_AssertionMergingToNode_Test_test_info_.start() = {
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, __Cr_unique_ptr_b731_6b731);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"AssertionMergingToNode".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 1941);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 1941), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 1941), __Cr_unique_ptr_b731_6b731::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_AssertionMergingToNode_Test>>(TestFactoryImpl::<RegExpTest_AssertionMergingToNode_Test>::internal_new_549f8());
+            t_4.live()
+        }) as *mut TestFactoryBase)
+    };
 }
 
 impl RegExpTest_AssertionMergingToNode_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -7321,7 +6457,7 @@ pub unsafe fn MockUseCounterCallback(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTestWithContext_UseCountRegExp_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -7356,9 +6492,7 @@ pub static RegExpTestWithContext_UseCountRegExp_Test_VTABLE: rt::Const<(
 impl RegExpTestWithContext_UseCountRegExp_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RegExpTestWithContext_UseCountRegExp_Test_VTABLE.0.0.slots as *const rt::Table;
         // Test that ES2015+ RegExp compatibility fixes are in place, that they
@@ -7366,23 +6500,16 @@ impl RegExpTestWithContext_UseCountRegExp_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let mut use_counts: [i32; crate::include::v8_isolate::Isolate::kUseCounterFeatureCount as usize] =
             [0; crate::include::v8_isolate::Isolate::kUseCounterFeatureCount as usize];
         *global_use_counts.p() = &raw mut use_counts as *mut i32;
         crate::include::v8_isolate::Isolate::SetUseCounterCallback(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Some(MockUseCounterCallback),
         );
         // Compat fix: RegExp.prototype.sticky == undefined; UseCounter tracks it
-        let resultSticky = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"RegExp.prototype.sticky".as_ptr(),
-        );
+        let resultSticky = TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"RegExp.prototype.sticky".as_ptr());
         let _cmp = base_CmpEQImpl_T_T_424_52daf(1, use_counts[11]);
         rt::check!(_cmp, V8_Fatal, c"1 == use_counts[v8::Isolate::kRegExpPrototypeStickyGetter]");
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[12]);
@@ -7393,10 +6520,7 @@ impl RegExpTestWithContext_UseCountRegExp_Test {
             c"resultSticky->IsUndefined()"
         );
         // re.sticky has appropriate value and doesn't touch UseCounter
-        let resultReSticky = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"/a/.sticky".as_ptr(),
-        );
+        let resultReSticky = TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"/a/.sticky".as_ptr());
         let _cmp = base_CmpEQImpl_T_T_424_52daf(1, use_counts[11]);
         rt::check!(_cmp, V8_Fatal, c"1 == use_counts[v8::Isolate::kRegExpPrototypeStickyGetter]");
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[12]);
@@ -7408,7 +6532,7 @@ impl RegExpTestWithContext_UseCountRegExp_Test {
         );
         // When the getter is called on another object, throw an exception
         // and don't increment the UseCounter
-        let resultStickyError = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"var exception;try {   Object.getOwnPropertyDescriptor(RegExp.prototype, 'sticky')      .get.call(null);} catch (e) {  exception = e;}exception".as_ptr());
+        let resultStickyError = TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"var exception;try {   Object.getOwnPropertyDescriptor(RegExp.prototype, 'sticky')      .get.call(null);} catch (e) {  exception = e;}exception".as_ptr());
         let _cmp = base_CmpEQImpl_T_T_424_52daf(1, use_counts[11]);
         rt::check!(_cmp, V8_Fatal, c"1 == use_counts[v8::Isolate::kRegExpPrototypeStickyGetter]");
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[12]);
@@ -7420,10 +6544,8 @@ impl RegExpTestWithContext_UseCountRegExp_Test {
         );
         // RegExp.prototype.toString() returns '/(?:)/' as a compatibility fix;
         // a UseCounter is incremented to track it.
-        let resultToString = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"RegExp.prototype.toString().length".as_ptr(),
-        );
+        let resultToString =
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"RegExp.prototype.toString().length".as_ptr());
         let _cmp = base_CmpEQImpl_T_T_424_52daf(2, use_counts[11]);
         rt::check!(_cmp, V8_Fatal, c"2 == use_counts[v8::Isolate::kRegExpPrototypeStickyGetter]");
         let _cmp = base_CmpEQImpl_T_T_424_52daf(1, use_counts[12]);
@@ -7437,19 +6559,14 @@ impl RegExpTestWithContext_UseCountRegExp_Test {
             6,
             Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
                 Local::<Value>::op_arrow(&raw const resultToString),
-                crate::include::v8_isolate::Isolate::GetCurrentContext(WithIsolateScopeMixin::<
-                    WithIsolateMixin_TestWithPlatform,
-                >::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                crate::include::v8_isolate::Isolate::GetCurrentContext(TestWithIsolate::isolate(
+                    this as *const TestWithIsolate,
                 )),
             )),
         );
         rt::check!(_cmp, V8_Fatal, c"6 == resultToString->Int32Value(isolate()->GetCurrentContext()).FromJust()");
         // .toString() works on normal RegExps
-        let resultReToString = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"/a/.toString().length".as_ptr(),
-        );
+        let resultReToString = TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"/a/.toString().length".as_ptr());
         let _cmp = base_CmpEQImpl_T_T_424_52daf(2, use_counts[11]);
         rt::check!(_cmp, V8_Fatal, c"2 == use_counts[v8::Isolate::kRegExpPrototypeStickyGetter]");
         let _cmp = base_CmpEQImpl_T_T_424_52daf(1, use_counts[12]);
@@ -7463,17 +6580,15 @@ impl RegExpTestWithContext_UseCountRegExp_Test {
             3,
             Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
                 Local::<Value>::op_arrow(&raw const resultReToString),
-                crate::include::v8_isolate::Isolate::GetCurrentContext(WithIsolateScopeMixin::<
-                    WithIsolateMixin_TestWithPlatform,
-                >::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                crate::include::v8_isolate::Isolate::GetCurrentContext(TestWithIsolate::isolate(
+                    this as *const TestWithIsolate,
                 )),
             )),
         );
         rt::check!(_cmp, V8_Fatal, c"3 == resultReToString->Int32Value(isolate()->GetCurrentContext()).FromJust()");
         // .toString() throws on non-RegExps that aren't RegExp.prototype
-        let resultToStringError = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let resultToStringError = TestWithIsolate::RunJS(
+            this as *mut TestWithIsolate,
             c"var exception;try { RegExp.prototype.toString.call(null) }catch (e) { exception = e; }exception".as_ptr(),
         );
         let _cmp = base_CmpEQImpl_T_T_424_52daf(2, use_counts[11]);
@@ -7494,11 +6609,11 @@ pub static RegExpTestWithContext_UseCountRegExp_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_RegExpTestWithContext_UseCountRegExp_Test_test_info_() {
     *RegExpTestWithContext_UseCountRegExp_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_56c1);
-            string::ctor_0(t_1.p(), c"RegExpTestWithContext".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTestWithContext".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"UseCountRegExp".as_ptr(),
@@ -7508,7 +6623,7 @@ pub unsafe fn start_RegExpTestWithContext_UseCountRegExp_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -7520,11 +6635,11 @@ pub unsafe fn start_RegExpTestWithContext_UseCountRegExp_Test_test_info_() {
                     t_2.live()
                 },
                 GetTypeId_TestWithContext(),
-                SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                     c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
                     2009,
                 ),
-                SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                     c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
                     2009,
                 ),
@@ -7541,9 +6656,7 @@ pub unsafe fn start_RegExpTestWithContext_UseCountRegExp_Test_test_info_() {
 impl RegExpTestWithContext_UseCountRegExp_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -7635,7 +6748,7 @@ impl UncachedExternalStringResource {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTestWithContext_UncachedExternalString_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -7671,22 +6784,16 @@ pub static RegExpTestWithContext_UncachedExternalString_Test_VTABLE: rt::Const<(
 impl RegExpTestWithContext_UncachedExternalString_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RegExpTestWithContext_UncachedExternalString_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let external = MaybeLocal::<crate::include::v8_primitive::String_>::ToLocalChecked(
             &mut crate::include::v8_primitive::String_::NewExternalOneByte(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 rt::new_at(
                     rt::operator_new(size_of::<UncachedExternalStringResource>())
                         as *mut UncachedExternalStringResource,
@@ -7704,53 +6811,36 @@ impl RegExpTestWithContext_UncachedExternalString_Test {
                 .internal_op_arrow_const_e867b()
                 .op_arrow() as *const HeapObject,
             ),
-            ReadOnlyRoots::new_Isolate_ptr(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ))
-            .uncached_external_one_byte_string_map(),
+            ReadOnlyRoots::new_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                .uncached_external_one_byte_string_map(),
         );
         rt::check!(_cmp, V8_Fatal, c"v8::Utils::OpenDirectHandle(*external)->map() == ReadOnlyRoots(i_isolate()).uncached_external_one_byte_string_map()");
-        let global = Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<
-            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        >::context::<WithDefaultPlatformMixin<Test>>(
-            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        let global = Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<TestWithIsolate>::context::<
+            WithDefaultPlatformMixin<Test>,
+        >(
+            this as *const WithContextMixin<TestWithIsolate>
         )));
         Maybe::<bool>::v8_FromJust_d919d(
             &mut crate::include::v8_object::Object::Set_Local_Context_Local_Value_Local_Value(
                 Local::<crate::include::v8_object::Object>::op_arrow(&raw const global),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
-                Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(WithIsolateScopeMixin::<
-                    WithIsolateMixin_TestWithPlatform,
-                >::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
                     c"external".as_ptr(),
                 )),
                 Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(external),
             ),
         );
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"var re = /y(.)/; re.test('ab');".as_ptr(),
-        );
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"var re = /y(.)/; re.test('ab');".as_ptr());
         // TODO(v8:12781): once IsString matcher is added in
         // gmock-support.h, we could replace this.
-        let result = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"external.substring(1).match(re)[1]".as_ptr(),
-        );
+        let result =
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"external.substring(1).match(re)[1]".as_ptr());
         rt::check!(Value::IsString(Local::<Value>::op_arrow(&raw const result)), V8_Fatal, c"result->IsString()");
         rt::local!(utf8, String__Utf8Value);
-        String__Utf8Value::ctor(
-            utf8,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            result,
-        );
+        String__Utf8Value::ctor(utf8, TestWithIsolate::isolate(this as *const TestWithIsolate), result);
         let _utf8 = rt::guard(utf8);
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"z".as_ptr(), String__Utf8Value::op_deref(utf8)));
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"z\", *utf8)");
@@ -7761,11 +6851,11 @@ pub static RegExpTestWithContext_UncachedExternalString_Test_test_info_: rt::Lat
 
 pub unsafe fn start_RegExpTestWithContext_UncachedExternalString_Test_test_info_() {
     *RegExpTestWithContext_UncachedExternalString_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f9b5);
-        string::ctor_0(t_1.p(), c"RegExpTestWithContext".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTestWithContext".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UncachedExternalString".as_ptr(),
@@ -7775,7 +6865,7 @@ pub unsafe fn start_RegExpTestWithContext_UncachedExternalString_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7787,11 +6877,11 @@ pub unsafe fn start_RegExpTestWithContext_UncachedExternalString_Test_test_info_
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
                 2082,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
                 2082,
             ),
@@ -7808,9 +6898,7 @@ pub unsafe fn start_RegExpTestWithContext_UncachedExternalString_Test_test_info_
 impl RegExpTestWithContext_UncachedExternalString_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -7874,7 +6962,7 @@ pub unsafe fn CreatePeepholeNoChangeBytecode(m: *mut RegExpMacroAssembler) {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTest_PeepholeNoChange_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -7908,8 +6996,8 @@ pub static RegExpTest_PeepholeNoChange_Test_VTABLE: rt::Const<(rt::VTable<RegExp
 impl RegExpTest_PeepholeNoChange_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const RegExpTest_PeepholeNoChange_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -7919,26 +7007,18 @@ impl RegExpTest_PeepholeNoChange_Test {
         rt::local!(zone, Zone);
         Zone::ctor(
             zone,
-            Isolate::allocator(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::allocator(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
         let _zone = rt::guard(zone);
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
-        let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(TestWithIsolate::i_isolate(
+            this as *const TestWithIsolate,
         )));
         rt::local!(orig, BytecodeGenerator);
         BytecodeGenerator::ctor(
             orig,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             zone,
             RegExpMacroAssembler::LATIN1,
         );
@@ -7946,9 +7026,7 @@ impl RegExpTest_PeepholeNoChange_Test {
         rt::local!(opt, BytecodeGenerator);
         BytecodeGenerator::ctor(
             opt,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             zone,
             RegExpMacroAssembler::LATIN1,
         );
@@ -7964,13 +7042,8 @@ impl RegExpTest_PeepholeNoChange_Test {
         let array = internal_TrustedCast_T_SourceLocation_390_5e17d::<HeapObject, TrustedByteArray>(
             BytecodeGenerator::GetCode(
                 orig,
-                CreateRegExpData(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    source,
-                ),
-                Flags::<i32, i32>::base_new_c6769(),
+                CreateRegExpData(TestWithIsolate::i_isolate(this as *const TestWithIsolate), source),
+                <Flags<i32>>::base_new_c6769(),
             ),
             SourceLocation::CurrentIfDebug(),
         );
@@ -7985,13 +7058,8 @@ impl RegExpTest_PeepholeNoChange_Test {
         let array_optimized = internal_TrustedCast_T_SourceLocation_390_5e17d::<HeapObject, TrustedByteArray>(
             BytecodeGenerator::GetCode(
                 opt,
-                CreateRegExpData(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    source,
-                ),
-                Flags::<i32, i32>::base_new_c6769(),
+                CreateRegExpData(TestWithIsolate::i_isolate(this as *const TestWithIsolate), source),
+                <Flags<i32>>::base_new_c6769(),
             ),
             SourceLocation::CurrentIfDebug(),
         );
@@ -8011,56 +7079,29 @@ pub static RegExpTest_PeepholeNoChange_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_RegExpTest_PeepholeNoChange_Test_test_info_() {
     *RegExpTest_PeepholeNoChange_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_cf04_9cf04);
-        string::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"PeepholeNoChange".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    2124,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                2124,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                2124,
-            ),
-            __Cr_unique_ptr_cf04_9cf04::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_PeepholeNoChange_Test>>(TestFactoryImpl::<
-                    RegExpTest_PeepholeNoChange_Test,
-                >::internal_new_53342(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"PeepholeNoChange".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 2124);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 2124), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 2124), __Cr_unique_ptr_cf04_9cf04::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_PeepholeNoChange_Test>>(TestFactoryImpl::<RegExpTest_PeepholeNoChange_Test>::internal_new_53342());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl RegExpTest_PeepholeNoChange_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -8073,8 +7114,8 @@ pub unsafe fn CreatePeepholeSkipUntilBitInTableBytecode(m: *mut RegExpMacroAssem
         kTaggedAligned,
     );
     for i in 0..RegExpMacroAssembler::kTableSize as u32 {
-        PrimitiveArrayBase_ByteArray_u8::set(
-            bit_table.internal_op_arrow_const_e867b().op_arrow() as *mut PrimitiveArrayBase_ByteArray_u8,
+        <PrimitiveArrayBase<ByteArray, u8>>::set(
+            bit_table.internal_op_arrow_const_e867b().op_arrow() as *mut PrimitiveArrayBase<ByteArray, u8>,
             i as i32,
             0,
         );
@@ -8101,7 +7142,7 @@ pub unsafe fn CreatePeepholeSkipUntilBitInTableBytecode(m: *mut RegExpMacroAssem
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTest_PeepholeSkipUntilBitInTable_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -8136,8 +7177,8 @@ pub static RegExpTest_PeepholeSkipUntilBitInTable_Test_VTABLE: rt::Const<(
 impl RegExpTest_PeepholeSkipUntilBitInTable_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const RegExpTest_PeepholeSkipUntilBitInTable_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -8147,26 +7188,18 @@ impl RegExpTest_PeepholeSkipUntilBitInTable_Test {
         rt::local!(zone, Zone);
         Zone::ctor(
             zone,
-            Isolate::allocator(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::allocator(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
         let _zone = rt::guard(zone);
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
-        let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(TestWithIsolate::i_isolate(
+            this as *const TestWithIsolate,
         )));
         rt::local!(orig, BytecodeGenerator);
         BytecodeGenerator::ctor(
             orig,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             zone,
             RegExpMacroAssembler::LATIN1,
         );
@@ -8174,9 +7207,7 @@ impl RegExpTest_PeepholeSkipUntilBitInTable_Test {
         rt::local!(opt, BytecodeGenerator);
         BytecodeGenerator::ctor(
             opt,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             zone,
             RegExpMacroAssembler::LATIN1,
         );
@@ -8192,13 +7223,8 @@ impl RegExpTest_PeepholeSkipUntilBitInTable_Test {
         let array = internal_TrustedCast_T_SourceLocation_390_5e17d::<HeapObject, TrustedByteArray>(
             BytecodeGenerator::GetCode(
                 orig,
-                CreateRegExpData(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    source,
-                ),
-                Flags::<i32, i32>::base_new_c6769(),
+                CreateRegExpData(TestWithIsolate::i_isolate(this as *const TestWithIsolate), source),
+                <Flags<i32>>::base_new_c6769(),
             ),
             SourceLocation::CurrentIfDebug(),
         );
@@ -8209,13 +7235,8 @@ impl RegExpTest_PeepholeSkipUntilBitInTable_Test {
         let array_optimized = internal_TrustedCast_T_SourceLocation_390_5e17d::<HeapObject, TrustedByteArray>(
             BytecodeGenerator::GetCode(
                 opt,
-                CreateRegExpData(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    source,
-                ),
-                Flags::<i32, i32>::base_new_c6769(),
+                CreateRegExpData(TestWithIsolate::i_isolate(this as *const TestWithIsolate), source),
+                <Flags<i32>>::base_new_c6769(),
             ),
             SourceLocation::CurrentIfDebug(),
         );
@@ -8247,55 +7268,29 @@ pub static RegExpTest_PeepholeSkipUntilBitInTable_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RegExpTest_PeepholeSkipUntilBitInTable_Test_test_info_() {
     *RegExpTest_PeepholeSkipUntilBitInTable_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8e0f);
-        string::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"PeepholeSkipUntilBitInTable".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    2170,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                2170,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                2170,
-            ),
-            unique_ptr_8e0f::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_PeepholeSkipUntilBitInTable_Test>>(
-                    TestFactoryImpl::<RegExpTest_PeepholeSkipUntilBitInTable_Test>::internal_new_66dd1(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"PeepholeSkipUntilBitInTable".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 2170);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 2170), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 2170), unique_ptr_8e0f::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_PeepholeSkipUntilBitInTable_Test>>(TestFactoryImpl::<RegExpTest_PeepholeSkipUntilBitInTable_Test>::internal_new_66dd1());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl RegExpTest_PeepholeSkipUntilBitInTable_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -8316,7 +7311,7 @@ pub unsafe fn CreatePeepholeSkipUntilCharBytecode(m: *mut RegExpMacroAssembler) 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTest_PeepholeSkipUntilChar_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -8351,8 +7346,8 @@ pub static RegExpTest_PeepholeSkipUntilChar_Test_VTABLE: rt::Const<(
 impl RegExpTest_PeepholeSkipUntilChar_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const RegExpTest_PeepholeSkipUntilChar_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -8362,26 +7357,18 @@ impl RegExpTest_PeepholeSkipUntilChar_Test {
         rt::local!(zone, Zone);
         Zone::ctor(
             zone,
-            Isolate::allocator(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::allocator(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
         let _zone = rt::guard(zone);
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
-        let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(TestWithIsolate::i_isolate(
+            this as *const TestWithIsolate,
         )));
         rt::local!(orig, BytecodeGenerator);
         BytecodeGenerator::ctor(
             orig,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             zone,
             RegExpMacroAssembler::LATIN1,
         );
@@ -8389,9 +7376,7 @@ impl RegExpTest_PeepholeSkipUntilChar_Test {
         rt::local!(opt, BytecodeGenerator);
         BytecodeGenerator::ctor(
             opt,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             zone,
             RegExpMacroAssembler::LATIN1,
         );
@@ -8407,13 +7392,8 @@ impl RegExpTest_PeepholeSkipUntilChar_Test {
         let array = internal_TrustedCast_T_SourceLocation_390_5e17d::<HeapObject, TrustedByteArray>(
             BytecodeGenerator::GetCode(
                 orig,
-                CreateRegExpData(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    source,
-                ),
-                Flags::<i32, i32>::base_new_c6769(),
+                CreateRegExpData(TestWithIsolate::i_isolate(this as *const TestWithIsolate), source),
+                <Flags<i32>>::base_new_c6769(),
             ),
             SourceLocation::CurrentIfDebug(),
         );
@@ -8424,13 +7404,8 @@ impl RegExpTest_PeepholeSkipUntilChar_Test {
         let array_optimized = internal_TrustedCast_T_SourceLocation_390_5e17d::<HeapObject, TrustedByteArray>(
             BytecodeGenerator::GetCode(
                 opt,
-                CreateRegExpData(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    source,
-                ),
-                Flags::<i32, i32>::base_new_c6769(),
+                CreateRegExpData(TestWithIsolate::i_isolate(this as *const TestWithIsolate), source),
+                <Flags<i32>>::base_new_c6769(),
             ),
             SourceLocation::CurrentIfDebug(),
         );
@@ -8462,57 +7437,29 @@ pub static RegExpTest_PeepholeSkipUntilChar_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_RegExpTest_PeepholeSkipUntilChar_Test_test_info_() {
     *RegExpTest_PeepholeSkipUntilChar_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6f17);
-        string::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"PeepholeSkipUntilChar".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    2223,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                2223,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                2223,
-            ),
-            unique_ptr_6f17::release({
-                *t_4.p() =
-                    make_unique_T_712::<TestFactoryImpl<RegExpTest_PeepholeSkipUntilChar_Test>>(TestFactoryImpl::<
-                        RegExpTest_PeepholeSkipUntilChar_Test,
-                    >::internal_new_3f091(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"PeepholeSkipUntilChar".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 2223);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 2223), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 2223), unique_ptr_6f17::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_PeepholeSkipUntilChar_Test>>(TestFactoryImpl::<RegExpTest_PeepholeSkipUntilChar_Test>::internal_new_3f091());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl RegExpTest_PeepholeSkipUntilChar_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -8534,7 +7481,7 @@ pub unsafe fn CreatePeepholeSkipUntilCharAndBytecode(m: *mut RegExpMacroAssemble
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTest_PeepholeSkipUntilCharAnd_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -8569,8 +7516,8 @@ pub static RegExpTest_PeepholeSkipUntilCharAnd_Test_VTABLE: rt::Const<(
 impl RegExpTest_PeepholeSkipUntilCharAnd_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const RegExpTest_PeepholeSkipUntilCharAnd_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -8580,26 +7527,18 @@ impl RegExpTest_PeepholeSkipUntilCharAnd_Test {
         rt::local!(zone, Zone);
         Zone::ctor(
             zone,
-            Isolate::allocator(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::allocator(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
         let _zone = rt::guard(zone);
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
-        let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(TestWithIsolate::i_isolate(
+            this as *const TestWithIsolate,
         )));
         rt::local!(orig, BytecodeGenerator);
         BytecodeGenerator::ctor(
             orig,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             zone,
             RegExpMacroAssembler::LATIN1,
         );
@@ -8607,9 +7546,7 @@ impl RegExpTest_PeepholeSkipUntilCharAnd_Test {
         rt::local!(opt, BytecodeGenerator);
         BytecodeGenerator::ctor(
             opt,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             zone,
             RegExpMacroAssembler::LATIN1,
         );
@@ -8625,13 +7562,8 @@ impl RegExpTest_PeepholeSkipUntilCharAnd_Test {
         let array = internal_TrustedCast_T_SourceLocation_390_5e17d::<HeapObject, TrustedByteArray>(
             BytecodeGenerator::GetCode(
                 orig,
-                CreateRegExpData(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    source,
-                ),
-                Flags::<i32, i32>::base_new_c6769(),
+                CreateRegExpData(TestWithIsolate::i_isolate(this as *const TestWithIsolate), source),
+                <Flags<i32>>::base_new_c6769(),
             ),
             SourceLocation::CurrentIfDebug(),
         );
@@ -8642,13 +7574,8 @@ impl RegExpTest_PeepholeSkipUntilCharAnd_Test {
         let array_optimized = internal_TrustedCast_T_SourceLocation_390_5e17d::<HeapObject, TrustedByteArray>(
             BytecodeGenerator::GetCode(
                 opt,
-                CreateRegExpData(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    source,
-                ),
-                Flags::<i32, i32>::base_new_c6769(),
+                CreateRegExpData(TestWithIsolate::i_isolate(this as *const TestWithIsolate), source),
+                <Flags<i32>>::base_new_c6769(),
             ),
             SourceLocation::CurrentIfDebug(),
         );
@@ -8679,57 +7606,30 @@ impl RegExpTest_PeepholeSkipUntilCharAnd_Test {
 pub static RegExpTest_PeepholeSkipUntilCharAnd_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_RegExpTest_PeepholeSkipUntilCharAnd_Test_test_info_() {
-    *RegExpTest_PeepholeSkipUntilCharAnd_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_e493);
-            string::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"PeepholeSkipUntilCharAnd".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            string::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        2276,
-                    );
-                    t_2.live()
-                },
-                internal_GetTypeId_TestWithIsolate_417_06a64(),
-                SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                    2276,
-                ),
-                SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                    2276,
-                ),
-                unique_ptr_e493::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_PeepholeSkipUntilCharAnd_Test>>(
-                        TestFactoryImpl::<RegExpTest_PeepholeSkipUntilCharAnd_Test>::internal_new_08d1f(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+    *RegExpTest_PeepholeSkipUntilCharAnd_Test_test_info_.start() = {
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_e493);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"PeepholeSkipUntilCharAnd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 2276);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 2276), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 2276), unique_ptr_e493::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_PeepholeSkipUntilCharAnd_Test>>(TestFactoryImpl::<RegExpTest_PeepholeSkipUntilCharAnd_Test>::internal_new_08d1f());
+            t_4.live()
+        }) as *mut TestFactoryBase)
+    };
 }
 
 impl RegExpTest_PeepholeSkipUntilCharAnd_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -8762,7 +7662,7 @@ pub unsafe fn CreatePeepholeSkipUntilCharOrCharBytecode(m: *mut RegExpMacroAssem
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTest_PeepholeSkipUntilCharOrChar_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -8797,8 +7697,8 @@ pub static RegExpTest_PeepholeSkipUntilCharOrChar_Test_VTABLE: rt::Const<(
 impl RegExpTest_PeepholeSkipUntilCharOrChar_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const RegExpTest_PeepholeSkipUntilCharOrChar_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -8808,26 +7708,18 @@ impl RegExpTest_PeepholeSkipUntilCharOrChar_Test {
         rt::local!(zone, Zone);
         Zone::ctor(
             zone,
-            Isolate::allocator(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::allocator(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
         let _zone = rt::guard(zone);
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
-        let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(TestWithIsolate::i_isolate(
+            this as *const TestWithIsolate,
         )));
         rt::local!(orig, BytecodeGenerator);
         BytecodeGenerator::ctor(
             orig,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             zone,
             RegExpMacroAssembler::LATIN1,
         );
@@ -8835,9 +7727,7 @@ impl RegExpTest_PeepholeSkipUntilCharOrChar_Test {
         rt::local!(opt, BytecodeGenerator);
         BytecodeGenerator::ctor(
             opt,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             zone,
             RegExpMacroAssembler::LATIN1,
         );
@@ -8853,13 +7743,8 @@ impl RegExpTest_PeepholeSkipUntilCharOrChar_Test {
         let array = internal_TrustedCast_T_SourceLocation_390_5e17d::<HeapObject, TrustedByteArray>(
             BytecodeGenerator::GetCode(
                 orig,
-                CreateRegExpData(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    source,
-                ),
-                Flags::<i32, i32>::base_new_c6769(),
+                CreateRegExpData(TestWithIsolate::i_isolate(this as *const TestWithIsolate), source),
+                <Flags<i32>>::base_new_c6769(),
             ),
             SourceLocation::CurrentIfDebug(),
         );
@@ -8870,13 +7755,8 @@ impl RegExpTest_PeepholeSkipUntilCharOrChar_Test {
         let array_optimized = internal_TrustedCast_T_SourceLocation_390_5e17d::<HeapObject, TrustedByteArray>(
             BytecodeGenerator::GetCode(
                 opt,
-                CreateRegExpData(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    source,
-                ),
-                Flags::<i32, i32>::base_new_c6769(),
+                CreateRegExpData(TestWithIsolate::i_isolate(this as *const TestWithIsolate), source),
+                <Flags<i32>>::base_new_c6769(),
             ),
             SourceLocation::CurrentIfDebug(),
         );
@@ -8908,55 +7788,29 @@ pub static RegExpTest_PeepholeSkipUntilCharOrChar_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RegExpTest_PeepholeSkipUntilCharOrChar_Test_test_info_() {
     *RegExpTest_PeepholeSkipUntilCharOrChar_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_84b8);
-        string::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"PeepholeSkipUntilCharOrChar".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    2331,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                2331,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                2331,
-            ),
-            unique_ptr_84b8::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_PeepholeSkipUntilCharOrChar_Test>>(
-                    TestFactoryImpl::<RegExpTest_PeepholeSkipUntilCharOrChar_Test>::internal_new_dd472(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"PeepholeSkipUntilCharOrChar".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 2331);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 2331), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 2331), unique_ptr_84b8::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_PeepholeSkipUntilCharOrChar_Test>>(TestFactoryImpl::<RegExpTest_PeepholeSkipUntilCharOrChar_Test>::internal_new_dd472());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl RegExpTest_PeepholeSkipUntilCharOrChar_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -8969,8 +7823,8 @@ pub unsafe fn CreatePeepholeSkipUntilGtOrNotBitInTableBytecode(m: *mut RegExpMac
         kTaggedAligned,
     );
     for i in 0..RegExpMacroAssembler::kTableSize as u32 {
-        PrimitiveArrayBase_ByteArray_u8::set(
-            bit_table.internal_op_arrow_const_e867b().op_arrow() as *mut PrimitiveArrayBase_ByteArray_u8,
+        <PrimitiveArrayBase<ByteArray, u8>>::set(
+            bit_table.internal_op_arrow_const_e867b().op_arrow() as *mut PrimitiveArrayBase<ByteArray, u8>,
             i as i32,
             0,
         );
@@ -9007,7 +7861,7 @@ pub unsafe fn CreatePeepholeSkipUntilGtOrNotBitInTableBytecode(m: *mut RegExpMac
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTest_PeepholeSkipUntilGtOrNotBitInTable_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -9043,8 +7897,8 @@ pub static RegExpTest_PeepholeSkipUntilGtOrNotBitInTable_Test_VTABLE: rt::Const<
 impl RegExpTest_PeepholeSkipUntilGtOrNotBitInTable_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const RegExpTest_PeepholeSkipUntilGtOrNotBitInTable_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -9054,26 +7908,18 @@ impl RegExpTest_PeepholeSkipUntilGtOrNotBitInTable_Test {
         rt::local!(zone, Zone);
         Zone::ctor(
             zone,
-            Isolate::allocator(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::allocator(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
         let _zone = rt::guard(zone);
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
-        let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(TestWithIsolate::i_isolate(
+            this as *const TestWithIsolate,
         )));
         rt::local!(orig, BytecodeGenerator);
         BytecodeGenerator::ctor(
             orig,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             zone,
             RegExpMacroAssembler::LATIN1,
         );
@@ -9081,9 +7927,7 @@ impl RegExpTest_PeepholeSkipUntilGtOrNotBitInTable_Test {
         rt::local!(opt, BytecodeGenerator);
         BytecodeGenerator::ctor(
             opt,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             zone,
             RegExpMacroAssembler::LATIN1,
         );
@@ -9099,13 +7943,8 @@ impl RegExpTest_PeepholeSkipUntilGtOrNotBitInTable_Test {
         let array = internal_TrustedCast_T_SourceLocation_390_5e17d::<HeapObject, TrustedByteArray>(
             BytecodeGenerator::GetCode(
                 orig,
-                CreateRegExpData(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    source,
-                ),
-                Flags::<i32, i32>::base_new_c6769(),
+                CreateRegExpData(TestWithIsolate::i_isolate(this as *const TestWithIsolate), source),
+                <Flags<i32>>::base_new_c6769(),
             ),
             SourceLocation::CurrentIfDebug(),
         );
@@ -9116,13 +7955,8 @@ impl RegExpTest_PeepholeSkipUntilGtOrNotBitInTable_Test {
         let array_optimized = internal_TrustedCast_T_SourceLocation_390_5e17d::<HeapObject, TrustedByteArray>(
             BytecodeGenerator::GetCode(
                 opt,
-                CreateRegExpData(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    source,
-                ),
-                Flags::<i32, i32>::base_new_c6769(),
+                CreateRegExpData(TestWithIsolate::i_isolate(this as *const TestWithIsolate), source),
+                <Flags<i32>>::base_new_c6769(),
             ),
             SourceLocation::CurrentIfDebug(),
         );
@@ -9150,55 +7984,29 @@ pub static RegExpTest_PeepholeSkipUntilGtOrNotBitInTable_Test_test_info_: rt::La
 
 pub unsafe fn start_RegExpTest_PeepholeSkipUntilGtOrNotBitInTable_Test_test_info_() {
     *RegExpTest_PeepholeSkipUntilGtOrNotBitInTable_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3bb5);
-        string::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"PeepholeSkipUntilGtOrNotBitInTable".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    2396,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                2396,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                2396,
-            ),
-            unique_ptr_3bb5::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_PeepholeSkipUntilGtOrNotBitInTable_Test>>(
-                    TestFactoryImpl::<RegExpTest_PeepholeSkipUntilGtOrNotBitInTable_Test>::internal_new_fdb6f(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"PeepholeSkipUntilGtOrNotBitInTable".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 2396);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 2396), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 2396), unique_ptr_3bb5::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_PeepholeSkipUntilGtOrNotBitInTable_Test>>(TestFactoryImpl::<RegExpTest_PeepholeSkipUntilGtOrNotBitInTable_Test>::internal_new_fdb6f());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl RegExpTest_PeepholeSkipUntilGtOrNotBitInTable_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -9259,7 +8067,7 @@ pub unsafe fn CreatePeepholeLabelFixupsInsideBytecode(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTest_PeepholeLabelFixupsInside_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -9294,8 +8102,8 @@ pub static RegExpTest_PeepholeLabelFixupsInside_Test_VTABLE: rt::Const<(
 impl RegExpTest_PeepholeLabelFixupsInside_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const RegExpTest_PeepholeLabelFixupsInside_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -9305,26 +8113,18 @@ impl RegExpTest_PeepholeLabelFixupsInside_Test {
         rt::local!(zone, Zone);
         Zone::ctor(
             zone,
-            Isolate::allocator(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::allocator(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
         let _zone = rt::guard(zone);
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
-        let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(TestWithIsolate::i_isolate(
+            this as *const TestWithIsolate,
         )));
         rt::local!(orig, BytecodeGenerator);
         BytecodeGenerator::ctor(
             orig,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             zone,
             RegExpMacroAssembler::LATIN1,
         );
@@ -9332,9 +8132,7 @@ impl RegExpTest_PeepholeLabelFixupsInside_Test {
         rt::local!(opt, BytecodeGenerator);
         BytecodeGenerator::ctor(
             opt,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             zone,
             RegExpMacroAssembler::LATIN1,
         );
@@ -9373,13 +8171,8 @@ impl RegExpTest_PeepholeLabelFixupsInside_Test {
         let array = internal_TrustedCast_T_SourceLocation_390_5e17d::<HeapObject, TrustedByteArray>(
             BytecodeGenerator::GetCode(
                 orig,
-                CreateRegExpData(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    source,
-                ),
-                Flags::<i32, i32>::base_new_c6769(),
+                CreateRegExpData(TestWithIsolate::i_isolate(this as *const TestWithIsolate), source),
+                <Flags<i32>>::base_new_c6769(),
             ),
             SourceLocation::CurrentIfDebug(),
         );
@@ -9406,13 +8199,8 @@ impl RegExpTest_PeepholeLabelFixupsInside_Test {
         let array_optimized = internal_TrustedCast_T_SourceLocation_390_5e17d::<HeapObject, TrustedByteArray>(
             BytecodeGenerator::GetCode(
                 opt,
-                CreateRegExpData(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    source,
-                ),
-                Flags::<i32, i32>::base_new_c6769(),
+                CreateRegExpData(TestWithIsolate::i_isolate(this as *const TestWithIsolate), source),
+                <Flags<i32>>::base_new_c6769(),
             ),
             SourceLocation::CurrentIfDebug(),
         );
@@ -9446,57 +8234,30 @@ impl RegExpTest_PeepholeLabelFixupsInside_Test {
 pub static RegExpTest_PeepholeLabelFixupsInside_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_RegExpTest_PeepholeLabelFixupsInside_Test_test_info_() {
-    *RegExpTest_PeepholeLabelFixupsInside_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_672f);
-            string::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"PeepholeLabelFixupsInside".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            string::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        2464,
-                    );
-                    t_2.live()
-                },
-                internal_GetTypeId_TestWithIsolate_417_06a64(),
-                SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                    2464,
-                ),
-                SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                    2464,
-                ),
-                unique_ptr_672f::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_PeepholeLabelFixupsInside_Test>>(
-                        TestFactoryImpl::<RegExpTest_PeepholeLabelFixupsInside_Test>::internal_new_d9a3c(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+    *RegExpTest_PeepholeLabelFixupsInside_Test_test_info_.start() = {
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_672f);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"PeepholeLabelFixupsInside".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 2464);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 2464), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 2464), unique_ptr_672f::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_PeepholeLabelFixupsInside_Test>>(TestFactoryImpl::<RegExpTest_PeepholeLabelFixupsInside_Test>::internal_new_d9a3c());
+            t_4.live()
+        }) as *mut TestFactoryBase)
+    };
 }
 
 impl RegExpTest_PeepholeLabelFixupsInside_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -9602,7 +8363,7 @@ pub unsafe fn CreatePeepholeLabelFixupsComplexBytecode(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTest_PeepholeLabelFixupsComplex_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -9637,8 +8398,8 @@ pub static RegExpTest_PeepholeLabelFixupsComplex_Test_VTABLE: rt::Const<(
 impl RegExpTest_PeepholeLabelFixupsComplex_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const RegExpTest_PeepholeLabelFixupsComplex_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -9648,26 +8409,18 @@ impl RegExpTest_PeepholeLabelFixupsComplex_Test {
         rt::local!(zone, Zone);
         Zone::ctor(
             zone,
-            Isolate::allocator(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::allocator(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
         let _zone = rt::guard(zone);
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
-        let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(TestWithIsolate::i_isolate(
+            this as *const TestWithIsolate,
         )));
         rt::local!(orig, BytecodeGenerator);
         BytecodeGenerator::ctor(
             orig,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             zone,
             RegExpMacroAssembler::LATIN1,
         );
@@ -9675,9 +8428,7 @@ impl RegExpTest_PeepholeLabelFixupsComplex_Test {
         rt::local!(opt, BytecodeGenerator);
         BytecodeGenerator::ctor(
             opt,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             zone,
             RegExpMacroAssembler::LATIN1,
         );
@@ -9723,13 +8474,8 @@ impl RegExpTest_PeepholeLabelFixupsComplex_Test {
         let array = internal_TrustedCast_T_SourceLocation_390_5e17d::<HeapObject, TrustedByteArray>(
             BytecodeGenerator::GetCode(
                 orig,
-                CreateRegExpData(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    source,
-                ),
-                Flags::<i32, i32>::base_new_c6769(),
+                CreateRegExpData(TestWithIsolate::i_isolate(this as *const TestWithIsolate), source),
+                <Flags<i32>>::base_new_c6769(),
             ),
             SourceLocation::CurrentIfDebug(),
         );
@@ -9756,13 +8502,8 @@ impl RegExpTest_PeepholeLabelFixupsComplex_Test {
         let array_optimized = internal_TrustedCast_T_SourceLocation_390_5e17d::<HeapObject, TrustedByteArray>(
             BytecodeGenerator::GetCode(
                 opt,
-                CreateRegExpData(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    source,
-                ),
-                Flags::<i32, i32>::base_new_c6769(),
+                CreateRegExpData(TestWithIsolate::i_isolate(this as *const TestWithIsolate), source),
+                <Flags<i32>>::base_new_c6769(),
             ),
             SourceLocation::CurrentIfDebug(),
         );
@@ -9797,55 +8538,29 @@ pub static RegExpTest_PeepholeLabelFixupsComplex_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_RegExpTest_PeepholeLabelFixupsComplex_Test_test_info_() {
     *RegExpTest_PeepholeLabelFixupsComplex_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6223_36223);
-        string::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"PeepholeLabelFixupsComplex".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    2571,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                2571,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                2571,
-            ),
-            __Cr_unique_ptr_6223_36223::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_PeepholeLabelFixupsComplex_Test>>(
-                    TestFactoryImpl::<RegExpTest_PeepholeLabelFixupsComplex_Test>::internal_new_0069a(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"PeepholeLabelFixupsComplex".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 2571);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 2571), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 2571), __Cr_unique_ptr_6223_36223::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_PeepholeLabelFixupsComplex_Test>>(TestFactoryImpl::<RegExpTest_PeepholeLabelFixupsComplex_Test>::internal_new_0069a());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl RegExpTest_PeepholeLabelFixupsComplex_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -9975,7 +8690,7 @@ pub unsafe fn EmitMaskedPrecursorRegion(m: *mut RegExpMacroAssembler) {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTest_PeepholeOffsetAfterSequenceTrackedAcrossPasses_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -10012,8 +8727,8 @@ pub static RegExpTest_PeepholeOffsetAfterSequenceTrackedAcrossPasses_Test_VTABLE
 impl RegExpTest_PeepholeOffsetAfterSequenceTrackedAcrossPasses_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const RegExpTest_PeepholeOffsetAfterSequenceTrackedAcrossPasses_Test_VTABLE.0.0.slots
@@ -10024,26 +8739,18 @@ impl RegExpTest_PeepholeOffsetAfterSequenceTrackedAcrossPasses_Test {
         rt::local!(zone, Zone);
         Zone::ctor(
             zone,
-            Isolate::allocator(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::allocator(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
         let _zone = rt::guard(zone);
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
-        let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(TestWithIsolate::i_isolate(
+            this as *const TestWithIsolate,
         )));
         rt::local!(opt, BytecodeGenerator);
         BytecodeGenerator::ctor(
             opt,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             zone,
             RegExpMacroAssembler::LATIN1,
         );
@@ -10055,8 +8762,8 @@ impl RegExpTest_PeepholeOffsetAfterSequenceTrackedAcrossPasses_Test {
             kTaggedAligned,
         );
         for i in 0..RegExpMacroAssembler::kTableSize as u32 {
-            PrimitiveArrayBase_ByteArray_u8::set(
-                bit_table.internal_op_arrow_const_e867b().op_arrow() as *mut PrimitiveArrayBase_ByteArray_u8,
+            <PrimitiveArrayBase<ByteArray, u8>>::set(
+                bit_table.internal_op_arrow_const_e867b().op_arrow() as *mut PrimitiveArrayBase<ByteArray, u8>,
                 i as i32,
                 0,
             );
@@ -10073,13 +8780,8 @@ impl RegExpTest_PeepholeOffsetAfterSequenceTrackedAcrossPasses_Test {
         let array_optimized = internal_TrustedCast_T_SourceLocation_390_5e17d::<HeapObject, TrustedByteArray>(
             BytecodeGenerator::GetCode(
                 opt,
-                CreateRegExpData(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    source,
-                ),
-                Flags::<i32, i32>::base_new_c6769(),
+                CreateRegExpData(TestWithIsolate::i_isolate(this as *const TestWithIsolate), source),
+                <Flags<i32>>::base_new_c6769(),
             ),
             SourceLocation::CurrentIfDebug(),
         );
@@ -10129,57 +8831,29 @@ pub static RegExpTest_PeepholeOffsetAfterSequenceTrackedAcrossPasses_Test_test_i
 
 pub unsafe fn start_RegExpTest_PeepholeOffsetAfterSequenceTrackedAcrossPasses_Test_test_info_() {
     *RegExpTest_PeepholeOffsetAfterSequenceTrackedAcrossPasses_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3613);
-        string::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"PeepholeOffsetAfterSequenceTrackedAcrossPasses".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    2708,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                2708,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                2708,
-            ),
-            unique_ptr_3613::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<RegExpTest_PeepholeOffsetAfterSequenceTrackedAcrossPasses_Test>,
-                >(TestFactoryImpl::<
-                    RegExpTest_PeepholeOffsetAfterSequenceTrackedAcrossPasses_Test,
-                >::internal_new_55666());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"PeepholeOffsetAfterSequenceTrackedAcrossPasses".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 2708);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 2708), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 2708), unique_ptr_3613::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_PeepholeOffsetAfterSequenceTrackedAcrossPasses_Test>>(TestFactoryImpl::<RegExpTest_PeepholeOffsetAfterSequenceTrackedAcrossPasses_Test>::internal_new_55666());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl RegExpTest_PeepholeOffsetAfterSequenceTrackedAcrossPasses_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -10187,7 +8861,7 @@ impl RegExpTest_PeepholeOffsetAfterSequenceTrackedAcrossPasses_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTestWithContext_UnicodePropertyEscapeCodeSize_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -10224,9 +8898,7 @@ pub static RegExpTestWithContext_UnicodePropertyEscapeCodeSize_Test_VTABLE: rt::
 impl RegExpTestWithContext_UnicodePropertyEscapeCodeSize_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RegExpTestWithContext_UnicodePropertyEscapeCodeSize_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -10235,13 +8907,11 @@ impl RegExpTestWithContext_UnicodePropertyEscapeCodeSize_Test {
         rt::local!(f, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(f, &raw mut (*v8_flags.p()).regexp_tier_up, false);
         let _f = rt::guard(f);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let re = Utils::OpenDirectHandle_RegExp_ptr(
             Local::<crate::include::v8_regexp::RegExp>::op_deref(
-                &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                &TestWithIsolate::RunJS(
+                    this as *mut TestWithIsolate,
                     c"const r = /\\p{L}\\p{L}\\p{L}/u; r.exec('\\u200b'); r;".as_ptr(),
                 )
                 .v8_As_const_432_fa655::<crate::include::v8_regexp::RegExp>(),
@@ -10250,9 +8920,7 @@ impl RegExpTestWithContext_UnicodePropertyEscapeCodeSize_Test {
         );
         let data = JSRegExp::data(
             re.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            IsolateForSandbox::new_Isolate(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            IsolateForSandbox::new_Isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
         );
         let re_data = internal_TrustedCast_T_SourceLocation_390_8b37f::<RegExpData, IrRegExpData>(
             data,
@@ -10280,9 +8948,7 @@ impl RegExpTestWithContext_UnicodePropertyEscapeCodeSize_Test {
         ) {
             let code = IrRegExpData::code(
                 re_data.op_arrow(),
-                IsolateForSandbox::new_Isolate(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )),
+                IsolateForSandbox::new_Isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 RegExpTestWithContext_UnicodePropertyEscapeCodeSize_Test_TestBody_kIsNotLatin1,
             );
             // On x64, excessive inlining produced >360KB.
@@ -10304,11 +8970,11 @@ pub static RegExpTestWithContext_UnicodePropertyEscapeCodeSize_Test_test_info_: 
 
 pub unsafe fn start_RegExpTestWithContext_UnicodePropertyEscapeCodeSize_Test_test_info_() {
     *RegExpTestWithContext_UnicodePropertyEscapeCodeSize_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_9ec5_89ec5);
-        string::ctor_0(t_1.p(), c"RegExpTestWithContext".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTestWithContext".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UnicodePropertyEscapeCodeSize".as_ptr(),
@@ -10318,7 +8984,7 @@ pub unsafe fn start_RegExpTestWithContext_UnicodePropertyEscapeCodeSize_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10330,11 +8996,11 @@ pub unsafe fn start_RegExpTestWithContext_UnicodePropertyEscapeCodeSize_Test_tes
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
                 2755,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
                 2755,
             ),
@@ -10351,9 +9017,7 @@ pub unsafe fn start_RegExpTestWithContext_UnicodePropertyEscapeCodeSize_Test_tes
 impl RegExpTestWithContext_UnicodePropertyEscapeCodeSize_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -10401,7 +9065,7 @@ pub unsafe fn ReenterRegExp(isolate: *mut crate::include::v8_isolate::Isolate, d
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTestWithContext_RegExpInterruptReentrantExecution_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -10438,9 +9102,7 @@ pub static RegExpTestWithContext_RegExpInterruptReentrantExecution_Test_VTABLE: 
 impl RegExpTestWithContext_RegExpInterruptReentrantExecution_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RegExpTestWithContext_RegExpInterruptReentrantExecution_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -10450,26 +9112,17 @@ impl RegExpTestWithContext_RegExpInterruptReentrantExecution_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         rt::check!(!(*v8_flags.p()).jitless.to_bool(), V8_Fatal, c"!v8_flags.jitless");
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).regexp_tier_up, false); // Enter irregexp, not the interpreter.
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let mut d = RegExpExecData::new();
-        d.isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ) as *mut Isolate;
+        d.isolate = TestWithIsolate::isolate(this as *const TestWithIsolate) as *mut Isolate;
         d.regexp = Utils::OpenHandle_RegExp_ptr(
             Local::<crate::include::v8_regexp::RegExp>::op_deref(
                 &MaybeLocal::<crate::include::v8_regexp::RegExp>::ToLocalChecked(
                     &mut crate::include::v8_regexp::RegExp::New(
-                        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                            WithDefaultPlatformMixin<Test>,
-                        >(
-                            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                        WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                            this as *const WithContextMixin<TestWithIsolate>,
                         ),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            c"(a*)*x".as_ptr(),
-                        ),
+                        TestWithIsolate::NewString(this as *mut TestWithIsolate, c"(a*)*x".as_ptr()),
                         crate::include::v8_regexp::RegExp::kNone,
                     ),
                 ),
@@ -10477,18 +9130,14 @@ impl RegExpTestWithContext_RegExpInterruptReentrantExecution_Test {
             false,
         );
         d.subject = Utils::OpenHandle_String__ptr(
-            Local::<crate::include::v8_primitive::String_>::op_deref(&WithIsolateScopeMixin::<
-                WithIsolateMixin_TestWithPlatform,
-            >::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            Local::<crate::include::v8_primitive::String_>::op_deref(&TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"aaaa".as_ptr(),
             )),
             false,
         );
         crate::include::v8_isolate::Isolate::RequestInterrupt(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Some(ReenterRegExp),
             &raw mut d as *mut rt::c_void,
         );
@@ -10502,11 +9151,11 @@ pub static RegExpTestWithContext_RegExpInterruptReentrantExecution_Test_test_inf
 
 pub unsafe fn start_RegExpTestWithContext_RegExpInterruptReentrantExecution_Test_test_info_() {
     *RegExpTestWithContext_RegExpInterruptReentrantExecution_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8048);
-        string::ctor_0(t_1.p(), c"RegExpTestWithContext".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTestWithContext".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RegExpInterruptReentrantExecution".as_ptr(),
@@ -10516,7 +9165,7 @@ pub unsafe fn start_RegExpTestWithContext_RegExpInterruptReentrantExecution_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10528,11 +9177,11 @@ pub unsafe fn start_RegExpTestWithContext_RegExpInterruptReentrantExecution_Test
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
                 2805,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
                 2805,
             ),
@@ -10551,16 +9200,14 @@ pub unsafe fn start_RegExpTestWithContext_RegExpInterruptReentrantExecution_Test
 impl RegExpTestWithContext_RegExpInterruptReentrantExecution_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTest_QuickCheckDeterminesPerfectly_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -10595,8 +9242,8 @@ pub static RegExpTest_QuickCheckDeterminesPerfectly_Test_VTABLE: rt::Const<(
 impl RegExpTest_QuickCheckDeterminesPerfectly_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const RegExpTest_QuickCheckDeterminesPerfectly_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -10606,14 +9253,12 @@ impl RegExpTest_QuickCheckDeterminesPerfectly_Test {
         rt::local!(zone, Zone);
         Zone::ctor(
             zone,
-            Isolate::allocator(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::allocator(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             c"TestBody".as_ptr(),
         );
         let _zone = rt::guard(zone);
         // Create an EndNode to serve as the successor.
-        let mut accept = Zone::New_EndNode(zone, EndNode::ACCEPT, Flags::<i32, i32>::base_new_c6769(), zone);
+        let mut accept = Zone::New_EndNode(zone, EndNode::ACCEPT, <Flags<i32>>::base_new_c6769(), zone);
         let check_determines_perfectly = RegExpTest_QuickCheckDeterminesPerfectly_Test_TestBody_Lambda {
             zone,
             accept: &raw mut accept,
@@ -10644,7 +9289,7 @@ impl RegExpTest_QuickCheckDeterminesPerfectly_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -10657,7 +9302,7 @@ impl RegExpTest_QuickCheckDeterminesPerfectly_Test {
                             _of: std::marker::PhantomData,
                         },
                         2848,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10703,7 +9348,7 @@ impl RegExpTest_QuickCheckDeterminesPerfectly_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -10716,7 +9361,7 @@ impl RegExpTest_QuickCheckDeterminesPerfectly_Test {
                             _of: std::marker::PhantomData,
                         },
                         2858,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10772,7 +9417,7 @@ impl RegExpTest_QuickCheckDeterminesPerfectly_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -10785,7 +9430,7 @@ impl RegExpTest_QuickCheckDeterminesPerfectly_Test {
                             _of: std::marker::PhantomData,
                         },
                         2870,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10827,7 +9472,7 @@ impl RegExpTest_QuickCheckDeterminesPerfectly_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -10840,7 +9485,7 @@ impl RegExpTest_QuickCheckDeterminesPerfectly_Test {
                             _of: std::marker::PhantomData,
                         },
                         2884,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10877,7 +9522,7 @@ impl RegExpTest_QuickCheckDeterminesPerfectly_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -10890,7 +9535,7 @@ impl RegExpTest_QuickCheckDeterminesPerfectly_Test {
                             _of: std::marker::PhantomData,
                         },
                         2893,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10927,7 +9572,7 @@ impl RegExpTest_QuickCheckDeterminesPerfectly_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -10940,7 +9585,7 @@ impl RegExpTest_QuickCheckDeterminesPerfectly_Test {
                             _of: std::marker::PhantomData,
                         },
                         2902,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10977,7 +9622,7 @@ impl RegExpTest_QuickCheckDeterminesPerfectly_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -10990,7 +9635,7 @@ impl RegExpTest_QuickCheckDeterminesPerfectly_Test {
                             _of: std::marker::PhantomData,
                         },
                         2911,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11012,55 +9657,29 @@ pub static RegExpTest_QuickCheckDeterminesPerfectly_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_RegExpTest_QuickCheckDeterminesPerfectly_Test_test_info_() {
     *RegExpTest_QuickCheckDeterminesPerfectly_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0b20);
-        string::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"QuickCheckDeterminesPerfectly".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    2824,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                2824,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
-                2824,
-            ),
-            unique_ptr_0b20::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_QuickCheckDeterminesPerfectly_Test>>(
-                    TestFactoryImpl::<RegExpTest_QuickCheckDeterminesPerfectly_Test>::internal_new_d3203(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"QuickCheckDeterminesPerfectly".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 2824);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 2824), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(), 2824), unique_ptr_0b20::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegExpTest_QuickCheckDeterminesPerfectly_Test>>(TestFactoryImpl::<RegExpTest_QuickCheckDeterminesPerfectly_Test>::internal_new_d3203());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl RegExpTest_QuickCheckDeterminesPerfectly_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -11081,17 +9700,15 @@ impl RegExpTest_QuickCheckDeterminesPerfectly_Test_TestBody_Lambda {
             ranges,
             false,
             *(*this).accept as *mut Node,
-            Flags::<i32, i32>::base_new_c6769(),
+            <Flags<i32>>::base_new_c6769(),
         );
         rt::local!(compiler, Compiler);
         Compiler::ctor(
             compiler,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                (*this).this_ as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate((*this).this_ as *const TestWithIsolate),
             (*this).zone,
             0,
-            Flags::<i32, i32>::base_new_c6769(),
+            <Flags<i32>>::base_new_c6769(),
             is_one_byte,
         );
         rt::local!(details, QuickCheckDetails);
@@ -11335,11 +9952,11 @@ pub unsafe fn start_two_byte_string_resource() {
 /// tiered-up pipeline) or to bytecode (--regexp-interpret-all, or before
 /// tier-up in the two-tier pipeline). The transition test only cares whether a
 /// variant of the given encoding exists, so accept either form.
-pub unsafe fn HasCompiledLatin1Variant(data: internal_Tagged_c3d49<IrRegExpData, Tagged_HeapObject>) -> bool {
+pub unsafe fn HasCompiledLatin1Variant(data: internal_Tagged_c3d49<IrRegExpData>) -> bool {
     IrRegExpData::has_latin1_code(data.op_arrow()) || IrRegExpData::has_latin1_bytecode(data.op_arrow())
 }
 
-pub unsafe fn HasCompiledUc16Variant(data: internal_Tagged_c3d49<IrRegExpData, Tagged_HeapObject>) -> bool {
+pub unsafe fn HasCompiledUc16Variant(data: internal_Tagged_c3d49<IrRegExpData>) -> bool {
     IrRegExpData::has_uc16_code(data.op_arrow()) || IrRegExpData::has_uc16_bytecode(data.op_arrow())
 }
 
@@ -11357,8 +9974,8 @@ pub struct InterruptTest {
     pub sem_: Semaphore,
     pub subject_string_handle_: Persistent<crate::include::v8_primitive::String_>,
     pub regexp_handle_: Persistent<crate::include::v8_regexp::RegExp>,
-    pub ran_test_body_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
-    pub ran_to_completion_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+    pub ran_test_body_: __Cr_atomic_d82f7<bool>,
+    pub ran_to_completion_: __Cr_atomic_d82f7<bool>,
 }
 
 impl rt::Destroy for InterruptTest {
@@ -11390,8 +10007,8 @@ impl InterruptTest {
         Semaphore::ctor(&raw mut (*this).sem_, 0);
         (*this).subject_string_handle_ = Persistent::<crate::include::v8_primitive::String_>::new();
         (*this).regexp_handle_ = Persistent::<crate::include::v8_regexp::RegExp>::new();
-        (*this).ran_test_body_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
-        (*this).ran_to_completion_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
+        (*this).ran_test_body_ = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
+        (*this).ran_to_completion_ = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
     }
 
     #[inline]
@@ -11710,7 +10327,7 @@ impl InterruptTest {
     #[inline]
     pub unsafe fn TestBody(this: *mut Self) {
         rt::check!(
-            !__atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+            !<__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).ran_test_body_.base,
                 memory_order_seq_cst
             ),
@@ -11718,7 +10335,7 @@ impl InterruptTest {
             c"!ran_test_body_.load()"
         );
         rt::check!(
-            !__atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+            !<__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).ran_to_completion_.base,
                 memory_order_seq_cst
             ),
@@ -11749,7 +10366,7 @@ impl InterruptTest {
         rt::check!(result.IsEmpty(), V8_Fatal, c"result.IsEmpty()");
         rt::check!(TryCatch::HasTerminated(try_catch), V8_Fatal, c"try_catch.HasTerminated()");
         rt::check!(
-            __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+            <__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).ran_test_body_.base,
                 memory_order_seq_cst
             ),
@@ -11757,7 +10374,7 @@ impl InterruptTest {
             c"ran_test_body_.load()"
         );
         rt::check!(
-            __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+            <__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).ran_to_completion_.base,
                 memory_order_seq_cst
             ),
@@ -11834,7 +10451,11 @@ impl InterruptTest_InterruptThread {
         Semaphore::Wait(&raw mut (*(*this).test_).sem_);
         // Sleep again to resume irregexp execution, then terminate.
         OS::Sleep(TimeDelta::FromMilliseconds(50));
-        __atomic_base_bool_0::store(&raw mut (*(*this).test_).ran_to_completion_.base, true, memory_order_seq_cst);
+        <__Cr___atomic_base_65f19<bool>>::store(
+            &raw mut (*(*this).test_).ran_to_completion_.base,
+            true,
+            memory_order_seq_cst,
+        );
         crate::include::v8_isolate::Isolate::TerminateExecution((*(*this).test_).isolate_);
     }
 
@@ -11842,7 +10463,7 @@ impl InterruptTest_InterruptThread {
     pub unsafe fn RunTestBody(isolate: *mut crate::include::v8_isolate::Isolate, data: *mut rt::c_void) {
         let instance = data as *mut InterruptTest;
         rt::known((*instance).i_thread.test_body_fn_)(isolate, data);
-        __atomic_base_bool_0::store(&raw mut (*instance).ran_test_body_.base, true, memory_order_seq_cst);
+        <__Cr___atomic_base_65f19<bool>>::store(&raw mut (*instance).ran_test_body_.base, true, memory_order_seq_cst);
     }
 
     #[inline]
@@ -11857,7 +10478,7 @@ impl InterruptTest_InterruptThread {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTestWithContext_InterruptAndInvokeMajorGC_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -11893,9 +10514,7 @@ pub static RegExpTestWithContext_InterruptAndInvokeMajorGC_Test_VTABLE: rt::Cons
 impl RegExpTestWithContext_InterruptAndInvokeMajorGC_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RegExpTestWithContext_InterruptAndInvokeMajorGC_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -11912,12 +10531,10 @@ impl RegExpTestWithContext_InterruptAndInvokeMajorGC_Test {
         rt::local!(test, InterruptTest);
         InterruptTest::ctor(
             test,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
             ),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
         );
         let _test = rt::guard(test);
         InterruptTest::SetOneByteSubjectString(test);
@@ -11930,11 +10547,11 @@ pub static RegExpTestWithContext_InterruptAndInvokeMajorGC_Test_test_info_: rt::
 
 pub unsafe fn start_RegExpTestWithContext_InterruptAndInvokeMajorGC_Test_test_info_() {
     *RegExpTestWithContext_InterruptAndInvokeMajorGC_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8148);
-        string::ctor_0(t_1.p(), c"RegExpTestWithContext".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTestWithContext".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterruptAndInvokeMajorGC".as_ptr(),
@@ -11944,7 +10561,7 @@ pub unsafe fn start_RegExpTestWithContext_InterruptAndInvokeMajorGC_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11956,11 +10573,11 @@ pub unsafe fn start_RegExpTestWithContext_InterruptAndInvokeMajorGC_Test_test_in
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
                 3283,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
                 3283,
             ),
@@ -11977,16 +10594,14 @@ pub unsafe fn start_RegExpTestWithContext_InterruptAndInvokeMajorGC_Test_test_in
 impl RegExpTestWithContext_InterruptAndInvokeMajorGC_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTestWithContext_InterruptAndMakeSubjectOneByteExternal_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -12023,9 +10638,7 @@ pub static RegExpTestWithContext_InterruptAndMakeSubjectOneByteExternal_Test_VTA
 impl RegExpTestWithContext_InterruptAndMakeSubjectOneByteExternal_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RegExpTestWithContext_InterruptAndMakeSubjectOneByteExternal_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -12035,12 +10648,10 @@ impl RegExpTestWithContext_InterruptAndMakeSubjectOneByteExternal_Test {
         rt::local!(test, InterruptTest);
         InterruptTest::ctor(
             test,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
             ),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
         );
         let _test = rt::guard(test);
         InterruptTest::SetOneByteSubjectString(test);
@@ -12053,11 +10664,11 @@ pub static RegExpTestWithContext_InterruptAndMakeSubjectOneByteExternal_Test_tes
 
 pub unsafe fn start_RegExpTestWithContext_InterruptAndMakeSubjectOneByteExternal_Test_test_info_() {
     *RegExpTestWithContext_InterruptAndMakeSubjectOneByteExternal_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_43b3);
-        string::ctor_0(t_1.p(), c"RegExpTestWithContext".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTestWithContext".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterruptAndMakeSubjectOneByteExternal".as_ptr(),
@@ -12067,7 +10678,7 @@ pub unsafe fn start_RegExpTestWithContext_InterruptAndMakeSubjectOneByteExternal
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12079,11 +10690,11 @@ pub unsafe fn start_RegExpTestWithContext_InterruptAndMakeSubjectOneByteExternal
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
                 3291,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
                 3291,
             ),
@@ -12102,16 +10713,14 @@ pub unsafe fn start_RegExpTestWithContext_InterruptAndMakeSubjectOneByteExternal
 impl RegExpTestWithContext_InterruptAndMakeSubjectOneByteExternal_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTestWithContext_InterruptAndMakeSubjectTwoByteExternal_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -12148,9 +10757,7 @@ pub static RegExpTestWithContext_InterruptAndMakeSubjectTwoByteExternal_Test_VTA
 impl RegExpTestWithContext_InterruptAndMakeSubjectTwoByteExternal_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RegExpTestWithContext_InterruptAndMakeSubjectTwoByteExternal_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -12160,12 +10767,10 @@ impl RegExpTestWithContext_InterruptAndMakeSubjectTwoByteExternal_Test {
         rt::local!(test, InterruptTest);
         InterruptTest::ctor(
             test,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
             ),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
         );
         let _test = rt::guard(test);
         InterruptTest::SetTwoByteSubjectString(test);
@@ -12178,11 +10783,11 @@ pub static RegExpTestWithContext_InterruptAndMakeSubjectTwoByteExternal_Test_tes
 
 pub unsafe fn start_RegExpTestWithContext_InterruptAndMakeSubjectTwoByteExternal_Test_test_info_() {
     *RegExpTestWithContext_InterruptAndMakeSubjectTwoByteExternal_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d367);
-        string::ctor_0(t_1.p(), c"RegExpTestWithContext".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTestWithContext".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterruptAndMakeSubjectTwoByteExternal".as_ptr(),
@@ -12192,7 +10797,7 @@ pub unsafe fn start_RegExpTestWithContext_InterruptAndMakeSubjectTwoByteExternal
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12204,11 +10809,11 @@ pub unsafe fn start_RegExpTestWithContext_InterruptAndMakeSubjectTwoByteExternal
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
                 3297,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
                 3297,
             ),
@@ -12227,16 +10832,14 @@ pub unsafe fn start_RegExpTestWithContext_InterruptAndMakeSubjectTwoByteExternal
 impl RegExpTestWithContext_InterruptAndMakeSubjectTwoByteExternal_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTestWithContext_InterruptAndIterateStack_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -12272,9 +10875,7 @@ pub static RegExpTestWithContext_InterruptAndIterateStack_Test_VTABLE: rt::Const
 impl RegExpTestWithContext_InterruptAndIterateStack_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RegExpTestWithContext_InterruptAndIterateStack_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -12286,12 +10887,10 @@ impl RegExpTestWithContext_InterruptAndIterateStack_Test {
         rt::local!(test, InterruptTest);
         InterruptTest::ctor(
             test,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
             ),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
         );
         let _test = rt::guard(test);
         InterruptTest::SetOneByteSubjectString(test);
@@ -12303,11 +10902,11 @@ pub static RegExpTestWithContext_InterruptAndIterateStack_Test_test_info_: rt::L
 
 pub unsafe fn start_RegExpTestWithContext_InterruptAndIterateStack_Test_test_info_() {
     *RegExpTestWithContext_InterruptAndIterateStack_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_64d9_964d9);
-        string::ctor_0(t_1.p(), c"RegExpTestWithContext".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTestWithContext".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterruptAndIterateStack".as_ptr(),
@@ -12317,7 +10916,7 @@ pub unsafe fn start_RegExpTestWithContext_InterruptAndIterateStack_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12329,11 +10928,11 @@ pub unsafe fn start_RegExpTestWithContext_InterruptAndIterateStack_Test_test_inf
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
                 3303,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
                 3303,
             ),
@@ -12350,16 +10949,14 @@ pub unsafe fn start_RegExpTestWithContext_InterruptAndIterateStack_Test_test_inf
 impl RegExpTestWithContext_InterruptAndIterateStack_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTestWithContext_InterruptAndTransitionSubjectFromTwoByteToOneByte_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -12396,9 +10993,7 @@ pub static RegExpTestWithContext_InterruptAndTransitionSubjectFromTwoByteToOneBy
 impl RegExpTestWithContext_InterruptAndTransitionSubjectFromTwoByteToOneByte_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RegExpTestWithContext_InterruptAndTransitionSubjectFromTwoByteToOneByte_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -12408,12 +11003,10 @@ impl RegExpTestWithContext_InterruptAndTransitionSubjectFromTwoByteToOneByte_Tes
         rt::local!(test, InterruptTest);
         InterruptTest::ctor(
             test,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
             ),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
         );
         let _test = rt::guard(test);
         let i_iso = InterruptTest::i_isolate(test);
@@ -12423,9 +11016,7 @@ impl RegExpTestWithContext_InterruptAndTransitionSubjectFromTwoByteToOneByte_Tes
         // transitions to a ThinString pointing to a one-byte string.
         let internalized_string = MaybeLocal::<crate::include::v8_primitive::String_>::ToLocalChecked(
             &mut crate::include::v8_primitive::String_::NewFromUtf8(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw const (*kOneByteSubjectString.p())[1],
                 new_string_type::kInternalized,
                 kSubjectStringLength - 1,
@@ -12449,8 +11040,8 @@ impl RegExpTestWithContext_InterruptAndTransitionSubjectFromTwoByteToOneByte_Tes
         );
         // Set the subject string as a substring of the original subject (containing
         // only one-byte characters).
-        let value = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let value = TestWithIsolate::RunJS(
+            this as *mut TestWithIsolate,
             c"subject_string = subject_string.substring(1)".as_ptr(),
         );
         InterruptTest::SetSubjectString(test, value.v8_As_const_432_fa655::<crate::include::v8_primitive::String_>());
@@ -12485,11 +11076,11 @@ pub static RegExpTestWithContext_InterruptAndTransitionSubjectFromTwoByteToOneBy
 
 pub unsafe fn start_RegExpTestWithContext_InterruptAndTransitionSubjectFromTwoByteToOneByte_Test_test_info_() {
     *RegExpTestWithContext_InterruptAndTransitionSubjectFromTwoByteToOneByte_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_960a);
-        string::ctor_0(t_1.p(), c"RegExpTestWithContext".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegExpTestWithContext".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterruptAndTransitionSubjectFromTwoByteToOneByte".as_ptr(),
@@ -12499,7 +11090,7 @@ pub unsafe fn start_RegExpTestWithContext_InterruptAndTransitionSubjectFromTwoBy
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12511,11 +11102,11 @@ pub unsafe fn start_RegExpTestWithContext_InterruptAndTransitionSubjectFromTwoBy
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
                 3311,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/regexp/regexp-unittest.cc".as_ptr(),
                 3311,
             ),
@@ -12534,8 +11125,6 @@ pub unsafe fn start_RegExpTestWithContext_InterruptAndTransitionSubjectFromTwoBy
 impl RegExpTestWithContext_InterruptAndTransitionSubjectFromTwoByteToOneByte_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }

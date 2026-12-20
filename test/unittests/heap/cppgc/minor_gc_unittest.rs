@@ -14,10 +14,7 @@ use crate::include::cppgc::heap::Heap;
 use crate::include::cppgc::heap_consistency::{HeapConsistency, NoGarbageCollectionScope};
 use crate::include::cppgc::heap_handle::HeapHandle;
 use crate::include::cppgc::internal::caged_heap_local_data::{AgeTable, CagedHeapLocalData, age_table_age};
-use crate::include::cppgc::internal::member_storage::CompressedPointer;
-use crate::include::cppgc::internal::pointer_policies::{
-    DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, StrongPersistentPolicy,
-};
+use crate::include::cppgc::internal::pointer_policies::{DijkstraWriteBarrierPolicy, StrongPersistentPolicy};
 use crate::include::cppgc::internal::write_barrier::{WriteBarrier_Params, write_barrier_type};
 use crate::include::cppgc::liveness_broker::LivenessBroker;
 use crate::include::cppgc::member::{
@@ -45,7 +42,7 @@ use crate::lib::__vector::vector::vector_string;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::set::{set_HeapObjectHeader_ptr, set_void_ptr};
 use crate::lib::source_location::source_location;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::opaque::StrongMemberTag;
 use crate::src::heap::base::basic_slot_set::{BasicSlotSet, FREE_EMPTY_BUCKETS, KEEP_SLOT, SlotCallbackResult};
@@ -265,7 +262,7 @@ pub unsafe fn ExpectPageYoung(page: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_1, Message);
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 rt::temp!(t_3, AssertHelper);
                 Message::ctor(t_1.p());
                 let a_2 = t_1.live() as *const Message;
@@ -278,7 +275,7 @@ pub unsafe fn ExpectPageYoung(page: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     65,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_4.p(),
                             &raw const gtest_are_.assertion_result,
@@ -327,7 +324,7 @@ pub unsafe fn ExpectPageMixed(page: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_1, Message);
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 rt::temp!(t_3, AssertHelper);
                 Message::ctor(t_1.p());
                 let a_2 = t_1.live() as *const Message;
@@ -340,7 +337,7 @@ pub unsafe fn ExpectPageMixed(page: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     74,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_4.p(),
                             &raw const gtest_are_.assertion_result,
@@ -389,7 +386,7 @@ pub unsafe fn ExpectPageOld(page: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_1, Message);
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 rt::temp!(t_3, AssertHelper);
                 Message::ctor(t_1.p());
                 let a_2 = t_1.live() as *const Message;
@@ -402,7 +399,7 @@ pub unsafe fn ExpectPageOld(page: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     83,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_4.p(),
                             &raw const gtest_are_.assertion_result,
@@ -730,7 +727,7 @@ pub unsafe fn RunGCAndExpectObjectsPromoted_0_1_Small(test: *mut MinorGCTest, ar
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_1, Message);
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 rt::temp!(t_3, AssertHelper);
                 Message::ctor(t_1.p());
                 let a_2 = t_1.live() as *const Message;
@@ -743,7 +740,7 @@ pub unsafe fn RunGCAndExpectObjectsPromoted_0_1_Small(test: *mut MinorGCTest, ar
                         _of: std::marker::PhantomData,
                     },
                     201,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_4.p(),
                             &raw const gtest_are_.assertion_result,
@@ -768,7 +765,7 @@ pub unsafe fn RunGCAndExpectObjectsPromoted_0_1_Small(test: *mut MinorGCTest, ar
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_5, Message);
-                rt::temp!(t_8, string);
+                rt::temp!(t_8, basic_string<i8>);
                 rt::temp!(t_7, AssertHelper);
                 Message::ctor(t_5.p());
                 let a_6 = t_5.live() as *const Message;
@@ -781,7 +778,7 @@ pub unsafe fn RunGCAndExpectObjectsPromoted_0_1_Small(test: *mut MinorGCTest, ar
                         _of: std::marker::PhantomData,
                     },
                     215,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_8.p(),
                             &raw const gtest_are_.assertion_result,
@@ -819,7 +816,7 @@ pub unsafe fn RunGCAndExpectObjectsPromoted<const N: usize>(
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_1, Message);
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 rt::temp!(t_3, AssertHelper);
                 Message::ctor(t_1.p());
                 let a_2 = t_1.live() as *const Message;
@@ -832,7 +829,7 @@ pub unsafe fn RunGCAndExpectObjectsPromoted<const N: usize>(
                         _of: std::marker::PhantomData,
                     },
                     201,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_4.p(),
                             &raw const gtest_are_.assertion_result,
@@ -861,7 +858,7 @@ pub unsafe fn RunGCAndExpectObjectsPromoted<const N: usize>(
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_5, Message);
-                rt::temp!(t_8, string);
+                rt::temp!(t_8, basic_string<i8>);
                 rt::temp!(t_7, AssertHelper);
                 Message::ctor(t_5.p());
                 let a_6 = t_5.live() as *const Message;
@@ -874,7 +871,7 @@ pub unsafe fn RunGCAndExpectObjectsPromoted<const N: usize>(
                         _of: std::marker::PhantomData,
                     },
                     215,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_8.p(),
                             &raw const gtest_are_.assertion_result,
@@ -901,7 +898,7 @@ pub unsafe fn RunGCAndExpectObjectsPromoted_0_0_Small(test: *mut MinorGCTest, ar
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_1, Message);
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 rt::temp!(t_3, AssertHelper);
                 Message::ctor(t_1.p());
                 let a_2 = t_1.live() as *const Message;
@@ -914,7 +911,7 @@ pub unsafe fn RunGCAndExpectObjectsPromoted_0_0_Small(test: *mut MinorGCTest, ar
                         _of: std::marker::PhantomData,
                     },
                     201,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_4.p(),
                             &raw const gtest_are_.assertion_result,
@@ -939,7 +936,7 @@ pub unsafe fn RunGCAndExpectObjectsPromoted_0_0_Small(test: *mut MinorGCTest, ar
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_5, Message);
-                rt::temp!(t_8, string);
+                rt::temp!(t_8, basic_string<i8>);
                 rt::temp!(t_7, AssertHelper);
                 Message::ctor(t_5.p());
                 let a_6 = t_5.live() as *const Message;
@@ -952,7 +949,7 @@ pub unsafe fn RunGCAndExpectObjectsPromoted_0_0_Small(test: *mut MinorGCTest, ar
                         _of: std::marker::PhantomData,
                     },
                     215,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_8.p(),
                             &raw const gtest_are_.assertion_result,
@@ -1022,7 +1019,7 @@ impl ExpectRememberedSlotsAdded {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1035,7 +1032,7 @@ impl ExpectRememberedSlotsAdded {
                             _of: std::marker::PhantomData,
                         },
                         228,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_4.p(), &raw const gtest_are_.assertion_result, c"std::includes(initial_slots_.begin(), initial_slots_.end(), slots_expected_to_be_remembered_.begin(), slots_expected_to_be_remembered_.end())".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_4.live()
                         }),
@@ -1106,7 +1103,7 @@ impl ExpectRememberedSlotsAdded {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_4, Message);
-                        rt::temp!(t_7, string);
+                        rt::temp!(t_7, basic_string<i8>);
                         rt::temp!(t_6, AssertHelper);
                         Message::ctor(t_4.p());
                         let a_5 = t_4.live() as *const Message;
@@ -1119,7 +1116,7 @@ impl ExpectRememberedSlotsAdded {
                                 _of: std::marker::PhantomData,
                             },
                             237,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(t_7.p(), &raw const gtest_are_.assertion_result, c"std::includes(current_slots.begin(), current_slots.end(), slots_expected_to_be_remembered_.begin(), slots_expected_to_be_remembered_.end())".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_7.live()
                             }),
@@ -1187,7 +1184,7 @@ impl ExpectRememberedSlotsRemoved {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1200,7 +1197,7 @@ impl ExpectRememberedSlotsRemoved {
                             _of: std::marker::PhantomData,
                         },
                         257,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_4.p(), &raw const gtest_are_.assertion_result, c"std::includes(initial_slots_.begin(), initial_slots_.end(), slots_expected_to_be_removed_.begin(), slots_expected_to_be_removed_.end())".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_4.live()
                         }),
@@ -1271,7 +1268,7 @@ impl ExpectRememberedSlotsRemoved {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_4, Message);
-                        rt::temp!(t_7, string);
+                        rt::temp!(t_7, basic_string<i8>);
                         rt::temp!(t_6, AssertHelper);
                         Message::ctor(t_4.p());
                         let a_5 = t_4.live() as *const Message;
@@ -1284,7 +1281,7 @@ impl ExpectRememberedSlotsRemoved {
                                 _of: std::marker::PhantomData,
                             },
                             266,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(t_7.p(), &raw const gtest_are_.assertion_result, c"std::includes(current_slots.begin(), current_slots.end(), slots_expected_to_be_removed_.begin(), slots_expected_to_be_removed_.end())".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                                 t_7.live()
                             }),
@@ -1676,12 +1673,12 @@ pub static gtest_MinorGCTestForType_MinorCollection_registered_: rt::Global<bool
 
 pub unsafe fn start_gtest_MinorGCTestForType_MinorCollection_registered_() {
     *gtest_MinorGCTestForType_MinorCollection_registered_.p() = {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_1, CodeLocation);
         rt::temp!(t_3, vector_string);
         internal_TypeParameterizedTest_97c4b::<gtest_type_params_MinorGCTestForType_>::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_37d3d(rt::EMPTY.as_ptr(), {
             CodeLocation::ctor_string(t_1.p(), {
-                string::ctor_0(t_2.p(), c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             }, 293);
             t_1.live()
@@ -1763,7 +1760,7 @@ impl MinorGCTestForType_StickyBits_Test<SimpleGCed<131072>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1776,7 +1773,7 @@ impl MinorGCTestForType_StickyBits_Test<SimpleGCed<131072>> {
                             _of: std::marker::PhantomData,
                         },
                         321,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1805,7 +1802,7 @@ impl MinorGCTestForType_StickyBits_Test<SimpleGCed<131072>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1818,7 +1815,7 @@ impl MinorGCTestForType_StickyBits_Test<SimpleGCed<131072>> {
                             _of: std::marker::PhantomData,
                         },
                         323,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1919,7 +1916,7 @@ impl MinorGCTestForType_StickyBits_Test<SimpleGCed<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1932,7 +1929,7 @@ impl MinorGCTestForType_StickyBits_Test<SimpleGCed<64>> {
                             _of: std::marker::PhantomData,
                         },
                         321,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1961,7 +1958,7 @@ impl MinorGCTestForType_StickyBits_Test<SimpleGCed<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1974,7 +1971,7 @@ impl MinorGCTestForType_StickyBits_Test<SimpleGCed<64>> {
                             _of: std::marker::PhantomData,
                         },
                         323,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2028,12 +2025,12 @@ pub static gtest_MinorGCTestForType_StickyBits_registered_: rt::Global<bool> = r
 
 pub unsafe fn start_gtest_MinorGCTestForType_StickyBits_registered_() {
     *gtest_MinorGCTestForType_StickyBits_registered_.p() = {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_1, CodeLocation);
         rt::temp!(t_3, vector_string);
         internal_TypeParameterizedTest_97c4b::<gtest_type_params_MinorGCTestForType_>::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_470ed(rt::EMPTY.as_ptr(), {
             CodeLocation::ctor_string(t_1.p(), {
-                string::ctor_0(t_2.p(), c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             }, 316);
             t_1.live()
@@ -2143,7 +2140,7 @@ impl MinorGCTestForType_OldObjectIsNotVisited_Test<SimpleGCed<131072>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -2156,7 +2153,7 @@ impl MinorGCTestForType_OldObjectIsNotVisited_Test<SimpleGCed<131072>> {
                             _of: std::marker::PhantomData,
                         },
                         333,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2212,7 +2209,7 @@ impl MinorGCTestForType_OldObjectIsNotVisited_Test<SimpleGCed<131072>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_11, Message);
-                    rt::temp!(t_14, string);
+                    rt::temp!(t_14, basic_string<i8>);
                     rt::temp!(t_13, AssertHelper);
                     Message::ctor(t_11.p());
                     let a_12 = t_11.live() as *const Message;
@@ -2225,7 +2222,7 @@ impl MinorGCTestForType_OldObjectIsNotVisited_Test<SimpleGCed<131072>> {
                             _of: std::marker::PhantomData,
                         },
                         339,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_14.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2251,7 +2248,7 @@ impl MinorGCTestForType_OldObjectIsNotVisited_Test<SimpleGCed<131072>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_18, string);
+                    rt::temp!(t_18, basic_string<i8>);
                     rt::temp!(t_17, AssertHelper);
                     Message::ctor(t_15.p());
                     let a_16 = t_15.live() as *const Message;
@@ -2264,7 +2261,7 @@ impl MinorGCTestForType_OldObjectIsNotVisited_Test<SimpleGCed<131072>> {
                             _of: std::marker::PhantomData,
                         },
                         340,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2394,7 +2391,7 @@ impl MinorGCTestForType_OldObjectIsNotVisited_Test<SimpleGCed<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -2407,7 +2404,7 @@ impl MinorGCTestForType_OldObjectIsNotVisited_Test<SimpleGCed<64>> {
                             _of: std::marker::PhantomData,
                         },
                         333,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2463,7 +2460,7 @@ impl MinorGCTestForType_OldObjectIsNotVisited_Test<SimpleGCed<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_11, Message);
-                    rt::temp!(t_14, string);
+                    rt::temp!(t_14, basic_string<i8>);
                     rt::temp!(t_13, AssertHelper);
                     Message::ctor(t_11.p());
                     let a_12 = t_11.live() as *const Message;
@@ -2476,7 +2473,7 @@ impl MinorGCTestForType_OldObjectIsNotVisited_Test<SimpleGCed<64>> {
                             _of: std::marker::PhantomData,
                         },
                         339,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_14.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2502,7 +2499,7 @@ impl MinorGCTestForType_OldObjectIsNotVisited_Test<SimpleGCed<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_18, string);
+                    rt::temp!(t_18, basic_string<i8>);
                     rt::temp!(t_17, AssertHelper);
                     Message::ctor(t_15.p());
                     let a_16 = t_15.live() as *const Message;
@@ -2515,7 +2512,7 @@ impl MinorGCTestForType_OldObjectIsNotVisited_Test<SimpleGCed<64>> {
                             _of: std::marker::PhantomData,
                         },
                         340,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2571,12 +2568,12 @@ pub static gtest_MinorGCTestForType_OldObjectIsNotVisited_registered_: rt::Globa
 
 pub unsafe fn start_gtest_MinorGCTestForType_OldObjectIsNotVisited_registered_() {
     *gtest_MinorGCTestForType_OldObjectIsNotVisited_registered_.p() = {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_1, CodeLocation);
         rt::temp!(t_3, vector_string);
         internal_TypeParameterizedTest_97c4b::<gtest_type_params_MinorGCTestForType_>::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_6effc(rt::EMPTY.as_ptr(), {
             CodeLocation::ctor_string(t_1.p(), {
-                string::ctor_0(t_2.p(), c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             }, 327);
             t_1.live()
@@ -2609,7 +2606,7 @@ pub unsafe fn InterGenerationalPointerTest_Large_Large(test: *mut MinorGCTest, h
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_1, Message);
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 rt::temp!(t_3, AssertHelper);
                 Message::ctor(t_1.p());
                 let a_2 = t_1.live() as *const Message;
@@ -2622,7 +2619,7 @@ pub unsafe fn InterGenerationalPointerTest_Large_Large(test: *mut MinorGCTest, h
                         _of: std::marker::PhantomData,
                     },
                     352,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_4.p(),
                             &raw const gtest_are_.assertion_result,
@@ -2666,7 +2663,7 @@ pub unsafe fn InterGenerationalPointerTest_Large_Large(test: *mut MinorGCTest, h
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_5, Message);
-                        rt::temp!(t_8, string);
+                        rt::temp!(t_8, basic_string<i8>);
                         rt::temp!(t_7, AssertHelper);
                         Message::ctor(t_5.p());
                         let a_6 = t_5.live() as *const Message;
@@ -2679,7 +2676,7 @@ pub unsafe fn InterGenerationalPointerTest_Large_Large(test: *mut MinorGCTest, h
                                 _of: std::marker::PhantomData,
                             },
                             364,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_8.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2809,7 +2806,7 @@ pub unsafe fn InterGenerationalPointerTest_Large_Large(test: *mut MinorGCTest, h
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_21, Message);
-                rt::temp!(t_24, string);
+                rt::temp!(t_24, basic_string<i8>);
                 rt::temp!(t_23, AssertHelper);
                 Message::ctor(t_21.p());
                 let a_22 = t_21.live() as *const Message;
@@ -2822,7 +2819,7 @@ pub unsafe fn InterGenerationalPointerTest_Large_Large(test: *mut MinorGCTest, h
                         _of: std::marker::PhantomData,
                     },
                     388,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_24.p(),
                             &raw const gtest_are_.assertion_result,
@@ -2849,7 +2846,7 @@ pub unsafe fn InterGenerationalPointerTest_Large_Large(test: *mut MinorGCTest, h
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -2862,7 +2859,7 @@ pub unsafe fn InterGenerationalPointerTest_Large_Large(test: *mut MinorGCTest, h
                             _of: std::marker::PhantomData,
                         },
                         391,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2888,7 +2885,7 @@ pub unsafe fn InterGenerationalPointerTest_Large_Large(test: *mut MinorGCTest, h
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -2901,7 +2898,7 @@ pub unsafe fn InterGenerationalPointerTest_Large_Large(test: *mut MinorGCTest, h
                             _of: std::marker::PhantomData,
                         },
                         392,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2972,7 +2969,7 @@ pub unsafe fn InterGenerationalPointerTest_Large_Small(test: *mut MinorGCTest, h
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_1, Message);
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 rt::temp!(t_3, AssertHelper);
                 Message::ctor(t_1.p());
                 let a_2 = t_1.live() as *const Message;
@@ -2985,7 +2982,7 @@ pub unsafe fn InterGenerationalPointerTest_Large_Small(test: *mut MinorGCTest, h
                         _of: std::marker::PhantomData,
                     },
                     352,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_4.p(),
                             &raw const gtest_are_.assertion_result,
@@ -3029,7 +3026,7 @@ pub unsafe fn InterGenerationalPointerTest_Large_Small(test: *mut MinorGCTest, h
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_5, Message);
-                        rt::temp!(t_8, string);
+                        rt::temp!(t_8, basic_string<i8>);
                         rt::temp!(t_7, AssertHelper);
                         Message::ctor(t_5.p());
                         let a_6 = t_5.live() as *const Message;
@@ -3042,7 +3039,7 @@ pub unsafe fn InterGenerationalPointerTest_Large_Small(test: *mut MinorGCTest, h
                                 _of: std::marker::PhantomData,
                             },
                             364,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_8.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3172,7 +3169,7 @@ pub unsafe fn InterGenerationalPointerTest_Large_Small(test: *mut MinorGCTest, h
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_21, Message);
-                rt::temp!(t_24, string);
+                rt::temp!(t_24, basic_string<i8>);
                 rt::temp!(t_23, AssertHelper);
                 Message::ctor(t_21.p());
                 let a_22 = t_21.live() as *const Message;
@@ -3185,7 +3182,7 @@ pub unsafe fn InterGenerationalPointerTest_Large_Small(test: *mut MinorGCTest, h
                         _of: std::marker::PhantomData,
                     },
                     388,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_24.p(),
                             &raw const gtest_are_.assertion_result,
@@ -3212,7 +3209,7 @@ pub unsafe fn InterGenerationalPointerTest_Large_Small(test: *mut MinorGCTest, h
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -3225,7 +3222,7 @@ pub unsafe fn InterGenerationalPointerTest_Large_Small(test: *mut MinorGCTest, h
                             _of: std::marker::PhantomData,
                         },
                         391,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3251,7 +3248,7 @@ pub unsafe fn InterGenerationalPointerTest_Large_Small(test: *mut MinorGCTest, h
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -3264,7 +3261,7 @@ pub unsafe fn InterGenerationalPointerTest_Large_Small(test: *mut MinorGCTest, h
                             _of: std::marker::PhantomData,
                         },
                         392,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3335,7 +3332,7 @@ pub unsafe fn InterGenerationalPointerTest_Small_Large(test: *mut MinorGCTest, h
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_1, Message);
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 rt::temp!(t_3, AssertHelper);
                 Message::ctor(t_1.p());
                 let a_2 = t_1.live() as *const Message;
@@ -3348,7 +3345,7 @@ pub unsafe fn InterGenerationalPointerTest_Small_Large(test: *mut MinorGCTest, h
                         _of: std::marker::PhantomData,
                     },
                     352,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_4.p(),
                             &raw const gtest_are_.assertion_result,
@@ -3392,7 +3389,7 @@ pub unsafe fn InterGenerationalPointerTest_Small_Large(test: *mut MinorGCTest, h
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_5, Message);
-                        rt::temp!(t_8, string);
+                        rt::temp!(t_8, basic_string<i8>);
                         rt::temp!(t_7, AssertHelper);
                         Message::ctor(t_5.p());
                         let a_6 = t_5.live() as *const Message;
@@ -3405,7 +3402,7 @@ pub unsafe fn InterGenerationalPointerTest_Small_Large(test: *mut MinorGCTest, h
                                 _of: std::marker::PhantomData,
                             },
                             364,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_8.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3535,7 +3532,7 @@ pub unsafe fn InterGenerationalPointerTest_Small_Large(test: *mut MinorGCTest, h
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_21, Message);
-                rt::temp!(t_24, string);
+                rt::temp!(t_24, basic_string<i8>);
                 rt::temp!(t_23, AssertHelper);
                 Message::ctor(t_21.p());
                 let a_22 = t_21.live() as *const Message;
@@ -3548,7 +3545,7 @@ pub unsafe fn InterGenerationalPointerTest_Small_Large(test: *mut MinorGCTest, h
                         _of: std::marker::PhantomData,
                     },
                     388,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_24.p(),
                             &raw const gtest_are_.assertion_result,
@@ -3575,7 +3572,7 @@ pub unsafe fn InterGenerationalPointerTest_Small_Large(test: *mut MinorGCTest, h
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -3588,7 +3585,7 @@ pub unsafe fn InterGenerationalPointerTest_Small_Large(test: *mut MinorGCTest, h
                             _of: std::marker::PhantomData,
                         },
                         391,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3614,7 +3611,7 @@ pub unsafe fn InterGenerationalPointerTest_Small_Large(test: *mut MinorGCTest, h
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -3627,7 +3624,7 @@ pub unsafe fn InterGenerationalPointerTest_Small_Large(test: *mut MinorGCTest, h
                             _of: std::marker::PhantomData,
                         },
                         392,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3698,7 +3695,7 @@ pub unsafe fn InterGenerationalPointerTest_Small_Small(test: *mut MinorGCTest, h
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_1, Message);
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 rt::temp!(t_3, AssertHelper);
                 Message::ctor(t_1.p());
                 let a_2 = t_1.live() as *const Message;
@@ -3711,7 +3708,7 @@ pub unsafe fn InterGenerationalPointerTest_Small_Small(test: *mut MinorGCTest, h
                         _of: std::marker::PhantomData,
                     },
                     352,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_4.p(),
                             &raw const gtest_are_.assertion_result,
@@ -3755,7 +3752,7 @@ pub unsafe fn InterGenerationalPointerTest_Small_Small(test: *mut MinorGCTest, h
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_5, Message);
-                        rt::temp!(t_8, string);
+                        rt::temp!(t_8, basic_string<i8>);
                         rt::temp!(t_7, AssertHelper);
                         Message::ctor(t_5.p());
                         let a_6 = t_5.live() as *const Message;
@@ -3768,7 +3765,7 @@ pub unsafe fn InterGenerationalPointerTest_Small_Small(test: *mut MinorGCTest, h
                                 _of: std::marker::PhantomData,
                             },
                             364,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_8.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3898,7 +3895,7 @@ pub unsafe fn InterGenerationalPointerTest_Small_Small(test: *mut MinorGCTest, h
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_21, Message);
-                rt::temp!(t_24, string);
+                rt::temp!(t_24, basic_string<i8>);
                 rt::temp!(t_23, AssertHelper);
                 Message::ctor(t_21.p());
                 let a_22 = t_21.live() as *const Message;
@@ -3911,7 +3908,7 @@ pub unsafe fn InterGenerationalPointerTest_Small_Small(test: *mut MinorGCTest, h
                         _of: std::marker::PhantomData,
                     },
                     388,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_24.p(),
                             &raw const gtest_are_.assertion_result,
@@ -3938,7 +3935,7 @@ pub unsafe fn InterGenerationalPointerTest_Small_Small(test: *mut MinorGCTest, h
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -3951,7 +3948,7 @@ pub unsafe fn InterGenerationalPointerTest_Small_Small(test: *mut MinorGCTest, h
                             _of: std::marker::PhantomData,
                         },
                         391,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3977,7 +3974,7 @@ pub unsafe fn InterGenerationalPointerTest_Small_Small(test: *mut MinorGCTest, h
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -3990,7 +3987,7 @@ pub unsafe fn InterGenerationalPointerTest_Small_Small(test: *mut MinorGCTest, h
                             _of: std::marker::PhantomData,
                         },
                         392,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4141,12 +4138,12 @@ pub static gtest_MinorGCTestForType_InterGenerationalPointerForSamePageTypes_reg
 
 pub unsafe fn start_gtest_MinorGCTestForType_InterGenerationalPointerForSamePageTypes_registered_() {
     *gtest_MinorGCTestForType_InterGenerationalPointerForSamePageTypes_registered_.p() = {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_1, CodeLocation);
         rt::temp!(t_3, vector_string);
         internal_TypeParameterizedTest_97c4b::<gtest_type_params_MinorGCTestForType_>::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_75ee6(rt::EMPTY.as_ptr(), {
             CodeLocation::ctor_string(t_1.p(), {
-                string::ctor_0(t_2.p(), c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             }, 401);
             t_1.live()
@@ -4270,12 +4267,12 @@ pub static gtest_MinorGCTestForType_InterGenerationalPointerForDifferentPageType
 
 pub unsafe fn start_gtest_MinorGCTestForType_InterGenerationalPointerForDifferentPageTypes_registered_() {
     *gtest_MinorGCTestForType_InterGenerationalPointerForDifferentPageTypes_registered_.p() = {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_1, CodeLocation);
         rt::temp!(t_3, vector_string);
         internal_TypeParameterizedTest_97c4b::<gtest_type_params_MinorGCTestForType_>::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_c5a08(rt::EMPTY.as_ptr(), {
             CodeLocation::ctor_string(t_1.p(), {
-                string::ctor_0(t_2.p(), c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             }, 406);
             t_1.live()
@@ -4435,12 +4432,12 @@ pub static gtest_MinorGCTestForType_OmitGenerationalBarrierForOnStackObject_regi
 
 pub unsafe fn start_gtest_MinorGCTestForType_OmitGenerationalBarrierForOnStackObject_registered_() {
     *gtest_MinorGCTestForType_OmitGenerationalBarrierForOnStackObject_registered_.p() = {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_1, CodeLocation);
         rt::temp!(t_3, vector_string);
         internal_TypeParameterizedTest_97c4b::<gtest_type_params_MinorGCTestForType_>::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_d16a6(rt::EMPTY.as_ptr(), {
             CodeLocation::ctor_string(t_1.p(), {
-                string::ctor_0(t_2.p(), c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             }, 412);
             t_1.live()
@@ -4538,7 +4535,7 @@ impl MinorGCTestForType_OmitGenerationalBarrierForSentinels_Test<SimpleGCed<1310
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -4551,7 +4548,7 @@ impl MinorGCTestForType_OmitGenerationalBarrierForSentinels_Test<SimpleGCed<1310
                             _of: std::marker::PhantomData,
                         },
                         438,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4647,7 +4644,7 @@ impl MinorGCTestForType_OmitGenerationalBarrierForSentinels_Test<SimpleGCed<64>>
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -4660,7 +4657,7 @@ impl MinorGCTestForType_OmitGenerationalBarrierForSentinels_Test<SimpleGCed<64>>
                             _of: std::marker::PhantomData,
                         },
                         438,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4708,12 +4705,12 @@ pub static gtest_MinorGCTestForType_OmitGenerationalBarrierForSentinels_register
 
 pub unsafe fn start_gtest_MinorGCTestForType_OmitGenerationalBarrierForSentinels_registered_() {
     *gtest_MinorGCTestForType_OmitGenerationalBarrierForSentinels_registered_.p() = {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_1, CodeLocation);
         rt::temp!(t_3, vector_string);
         internal_TypeParameterizedTest_97c4b::<gtest_type_params_MinorGCTestForType_>::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_a64f6(rt::EMPTY.as_ptr(), {
             CodeLocation::ctor_string(t_1.p(), {
-                string::ctor_0(t_2.p(), c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             }, 431);
             t_1.live()
@@ -5029,12 +5026,12 @@ pub static gtest_MinorGCTestForType_RememberedSetInvalidationOnPromptlyFree_regi
 
 pub unsafe fn start_gtest_MinorGCTestForType_RememberedSetInvalidationOnPromptlyFree_registered_() {
     *gtest_MinorGCTestForType_RememberedSetInvalidationOnPromptlyFree_registered_.p() = {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_1, CodeLocation);
         rt::temp!(t_3, vector_string);
         internal_TypeParameterizedTest_97c4b::<gtest_type_params_MinorGCTestForType_>::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_221b0(rt::EMPTY.as_ptr(), {
             CodeLocation::ctor_string(t_1.p(), {
-                string::ctor_0(t_2.p(), c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             }, 477);
             t_1.live()
@@ -5207,11 +5204,11 @@ pub static MinorGCTest_RememberedSetInvalidationOnShrink_Test_test_info_: rt::La
 
 pub unsafe fn start_MinorGCTest_RememberedSetInvalidationOnShrink_Test_test_info_() {
     *MinorGCTest_RememberedSetInvalidationOnShrink_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4d13_67d4afacdd7c4d13);
-        string::ctor_0(t_1.p(), c"MinorGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MinorGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RememberedSetInvalidationOnShrink".as_ptr(),
@@ -5221,7 +5218,7 @@ pub unsafe fn start_MinorGCTest_RememberedSetInvalidationOnShrink_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5282,8 +5279,7 @@ impl MinorGCTest_RememberedSetInvalidationOnShrink_Test_TestBody_Lambda {
 #[derive(Clone, Copy)]
 pub struct InlinedObject<Value> {
     pub a_: i32,
-    pub ref_:
-        BasicMember<Value, StrongMemberTag, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>,
+    pub ref_: BasicMember<Value, StrongMemberTag, DijkstraWriteBarrierPolicy>,
     pub inner: InlinedObject_Inner<Value>,
     pub _of: std::marker::PhantomData<Value>,
 }
@@ -5292,8 +5288,7 @@ pub struct InlinedObject<Value> {
 #[derive(Clone, Copy)]
 pub struct InlinedObject_Inner<Value> {
     pub d: f64,
-    pub ref_:
-        BasicMember<Value, StrongMemberTag, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>,
+    pub ref_: BasicMember<Value, StrongMemberTag, DijkstraWriteBarrierPolicy>,
     pub _of: std::marker::PhantomData<Value>,
 }
 
@@ -5302,13 +5297,7 @@ impl<const N: usize> InlinedObject_Inner<SimpleGCed<N>> {
     pub unsafe fn new() -> Self {
         Self {
             d: -1.0,
-            ref_: BasicMember::<
-                SimpleGCed<N>,
-                StrongMemberTag,
-                DijkstraWriteBarrierPolicy,
-                DisabledCheckingPolicy,
-                CompressedPointer,
-            >::internal_new_0c6a5(),
+            ref_: <BasicMember<SimpleGCed<N>, StrongMemberTag, DijkstraWriteBarrierPolicy>>::internal_new_0c6a5(),
             _of: std::marker::PhantomData,
         }
     }
@@ -5345,13 +5334,7 @@ impl<const N: usize> InlinedObject<SimpleGCed<N>> {
     pub unsafe fn new() -> Self {
         Self {
             a_: -1,
-            ref_: BasicMember::<
-                SimpleGCed<N>,
-                StrongMemberTag,
-                DijkstraWriteBarrierPolicy,
-                DisabledCheckingPolicy,
-                CompressedPointer,
-            >::internal_new_0c6a5(),
+            ref_: <BasicMember<SimpleGCed<N>, StrongMemberTag, DijkstraWriteBarrierPolicy>>::internal_new_0c6a5(),
             inner: InlinedObject_Inner::<SimpleGCed<N>>::new(),
             _of: std::marker::PhantomData,
         }
@@ -5592,7 +5575,7 @@ impl MinorGCTestForType_GenerationalBarrierDeferredTracing_Test<SimpleGCed<13107
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -5605,7 +5588,7 @@ impl MinorGCTestForType_GenerationalBarrierDeferredTracing_Test<SimpleGCed<13107
                             _of: std::marker::PhantomData,
                         },
                         625,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5799,7 +5782,7 @@ impl MinorGCTestForType_GenerationalBarrierDeferredTracing_Test<SimpleGCed<64>> 
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -5812,7 +5795,7 @@ impl MinorGCTestForType_GenerationalBarrierDeferredTracing_Test<SimpleGCed<64>> 
                             _of: std::marker::PhantomData,
                         },
                         625,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5957,12 +5940,12 @@ pub static gtest_MinorGCTestForType_GenerationalBarrierDeferredTracing_registere
 
 pub unsafe fn start_gtest_MinorGCTestForType_GenerationalBarrierDeferredTracing_registered_() {
     *gtest_MinorGCTestForType_GenerationalBarrierDeferredTracing_registered_.p() = {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_1, CodeLocation);
         rt::temp!(t_3, vector_string);
         internal_TypeParameterizedTest_97c4b::<gtest_type_params_MinorGCTestForType_>::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_d0abc(rt::EMPTY.as_ptr(), {
             CodeLocation::ctor_string(t_1.p(), {
-                string::ctor_0(t_2.p(), c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             }, 615);
             t_1.live()
@@ -6169,11 +6152,11 @@ pub static MinorGCTest_ReexecuteCustomCallback_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_MinorGCTest_ReexecuteCustomCallback_Test_test_info_() {
     *MinorGCTest_ReexecuteCustomCallback_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_eee7);
-            string::ctor_0(t_1.p(), c"MinorGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"MinorGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ReexecuteCustomCallback".as_ptr(),
@@ -6183,7 +6166,7 @@ pub unsafe fn start_MinorGCTest_ReexecuteCustomCallback_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -6300,7 +6283,7 @@ impl MinorGCTest_AgeTableIsReset_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -6313,7 +6296,7 @@ impl MinorGCTest_AgeTableIsReset_Test {
                             _of: std::marker::PhantomData,
                         },
                         697,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6338,7 +6321,7 @@ impl MinorGCTest_AgeTableIsReset_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -6351,7 +6334,7 @@ impl MinorGCTest_AgeTableIsReset_Test {
                             _of: std::marker::PhantomData,
                         },
                         698,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6376,7 +6359,7 @@ impl MinorGCTest_AgeTableIsReset_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -6389,7 +6372,7 @@ impl MinorGCTest_AgeTableIsReset_Test {
                             _of: std::marker::PhantomData,
                         },
                         699,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6530,11 +6513,11 @@ pub static MinorGCTest_AgeTableIsReset_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_MinorGCTest_AgeTableIsReset_Test_test_info_() {
     *MinorGCTest_AgeTableIsReset_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4c5b_a4c5b);
-        string::ctor_0(t_1.p(), c"MinorGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MinorGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AgeTableIsReset".as_ptr(),
@@ -6544,7 +6527,7 @@ pub unsafe fn start_MinorGCTest_AgeTableIsReset_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6784,11 +6767,11 @@ pub static MinorGCTest_RevisitInConstructionObjectsMinorMinorWithStack_Test_test
 
 pub unsafe fn start_MinorGCTest_RevisitInConstructionObjectsMinorMinorWithStack_Test_test_info_() {
     *MinorGCTest_RevisitInConstructionObjectsMinorMinorWithStack_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b6b2);
-        string::ctor_0(t_1.p(), c"MinorGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MinorGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RevisitInConstructionObjectsMinorMinorWithStack".as_ptr(),
@@ -6798,7 +6781,7 @@ pub unsafe fn start_MinorGCTest_RevisitInConstructionObjectsMinorMinorWithStack_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6933,11 +6916,11 @@ pub static MinorGCTest_RevisitInConstructionObjectsMinorMinorWithoutStack_Test_t
 
 pub unsafe fn start_MinorGCTest_RevisitInConstructionObjectsMinorMinorWithoutStack_Test_test_info_() {
     *MinorGCTest_RevisitInConstructionObjectsMinorMinorWithoutStack_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_c675_0c675);
-        string::ctor_0(t_1.p(), c"MinorGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MinorGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RevisitInConstructionObjectsMinorMinorWithoutStack".as_ptr(),
@@ -6947,7 +6930,7 @@ pub unsafe fn start_MinorGCTest_RevisitInConstructionObjectsMinorMinorWithoutSta
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7076,11 +7059,11 @@ pub static MinorGCTest_RevisitInConstructionObjectsMajorMinorWithStack_Test_test
 
 pub unsafe fn start_MinorGCTest_RevisitInConstructionObjectsMajorMinorWithStack_Test_test_info_() {
     *MinorGCTest_RevisitInConstructionObjectsMajorMinorWithStack_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_69e8);
-        string::ctor_0(t_1.p(), c"MinorGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MinorGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RevisitInConstructionObjectsMajorMinorWithStack".as_ptr(),
@@ -7090,7 +7073,7 @@ pub unsafe fn start_MinorGCTest_RevisitInConstructionObjectsMajorMinorWithStack_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7225,11 +7208,11 @@ pub static MinorGCTest_RevisitInConstructionObjectsMajorMinorWithoutStack_Test_t
 
 pub unsafe fn start_MinorGCTest_RevisitInConstructionObjectsMajorMinorWithoutStack_Test_test_info_() {
     *MinorGCTest_RevisitInConstructionObjectsMajorMinorWithoutStack_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ee66);
-        string::ctor_0(t_1.p(), c"MinorGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MinorGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RevisitInConstructionObjectsMajorMinorWithoutStack".as_ptr(),
@@ -7239,7 +7222,7 @@ pub unsafe fn start_MinorGCTest_RevisitInConstructionObjectsMajorMinorWithoutSta
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7394,11 +7377,11 @@ pub static MinorGCTest_PreviousInConstructionObjectsAreDroppedAfterFullGC_Test_t
 
 pub unsafe fn start_MinorGCTest_PreviousInConstructionObjectsAreDroppedAfterFullGC_Test_test_info_() {
     *MinorGCTest_PreviousInConstructionObjectsAreDroppedAfterFullGC_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6821_66821);
-        string::ctor_0(t_1.p(), c"MinorGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MinorGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PreviousInConstructionObjectsAreDroppedAfterFullGC".as_ptr(),
@@ -7408,7 +7391,7 @@ pub unsafe fn start_MinorGCTest_PreviousInConstructionObjectsAreDroppedAfterFull
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7561,7 +7544,7 @@ impl MinorGCTest_RevisitNestedInConstructionObjects_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -7574,7 +7557,7 @@ impl MinorGCTest_RevisitNestedInConstructionObjects_Test {
                                 _of: std::marker::PhantomData,
                             },
                             875,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -7600,7 +7583,7 @@ impl MinorGCTest_RevisitNestedInConstructionObjects_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_5, Message);
-                        rt::temp!(t_8, string);
+                        rt::temp!(t_8, basic_string<i8>);
                         rt::temp!(t_7, AssertHelper);
                         Message::ctor(t_5.p());
                         let a_6 = t_5.live() as *const Message;
@@ -7613,7 +7596,7 @@ impl MinorGCTest_RevisitNestedInConstructionObjects_Test {
                                 _of: std::marker::PhantomData,
                             },
                             876,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_8.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -7666,11 +7649,11 @@ pub static MinorGCTest_RevisitNestedInConstructionObjects_Test_test_info_: rt::L
 
 pub unsafe fn start_MinorGCTest_RevisitNestedInConstructionObjects_Test_test_info_() {
     *MinorGCTest_RevisitNestedInConstructionObjects_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_46b9);
-        string::ctor_0(t_1.p(), c"MinorGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MinorGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RevisitNestedInConstructionObjects".as_ptr(),
@@ -7680,7 +7663,7 @@ pub unsafe fn start_MinorGCTest_RevisitNestedInConstructionObjects_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/minor-gc-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

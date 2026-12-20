@@ -76,8 +76,8 @@ impl Linkage {
     pub unsafe fn GetSimplifiedCDescriptor(
         zone: *mut Zone,
         msig: *const Signature<MachineType>,
-        mut flags: Flags<u32, u32>,
-        properties: Flags<u8, u8>,
+        mut flags: Flags<u32>,
+        properties: Flags<u8>,
     ) -> *mut CallDescriptor {
         let mut locations = SignatureBuilder_8166::new(
             zone,
@@ -128,7 +128,7 @@ impl Linkage {
         // The target for C calls is always an address (i.e. machine pointer).
         let target_type = MachineType::Pointer();
         let target_loc = LinkageLocation::ForAnyRegister(target_type);
-        Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut flags, CallDescriptor::kNoAllocate);
+        <Flags<u32>>::base_op_or_assign_T_1775b(&raw mut flags, CallDescriptor::kNoAllocate);
         // Use kInvalidEntrypointTag since C call functions are never supposed
         // to be called indirectly through Code objects.
         // --

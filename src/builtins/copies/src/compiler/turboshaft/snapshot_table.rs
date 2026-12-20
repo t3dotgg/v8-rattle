@@ -13,9 +13,8 @@ use crate::src::compiler::turboshaft::index::OpIndex;
 use crate::src::compiler::turboshaft::operations::VariableData;
 use crate::src::compiler::turboshaft::snapshot_table::{
     ChangeTrackingSnapshotTable_VariableTable_54a4,
-    ChangeTrackingSnapshotTable_VariableTable_54a4_StartNewSnapshot_Lambda_Lambda, SnapshotTableKey,
-    SnapshotTable_OpIndex_VariableData, SnapshotTable_OpIndex_VariableData_LogEntry,
-    turboshaft_SnapshotTableEntry_13633,
+    ChangeTrackingSnapshotTable_VariableTable_54a4_StartNewSnapshot_Lambda_Lambda, SnapshotTable_OpIndex_VariableData,
+    SnapshotTable_OpIndex_VariableData_LogEntry, Variable, turboshaft_SnapshotTableEntry_13633,
 };
 use crate::src::compiler::turboshaft::variable_reducer::VariableReducer_Bind_Lambda;
 use crate::src::copies::base::logging::CmpLEImpl_usize_u32;
@@ -96,11 +95,7 @@ impl SnapshotTable_OpIndex_VariableData {
             ZoneVector_2125::begin(&raw mut (*this).merging_entries_),
             ZoneVector_2125::end(&raw mut (*this).merging_entries_),
         ) {
-            let key = SnapshotTableKey::<
-                OpIndex,
-                VariableData,
-                turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-            >::new_T(entry);
+            let key = Variable::new_T(entry);
             let value = VariableReducer_Bind_Lambda::<EmitProjectionReducer_5904>::turboshaft_call_Variable_Vector_const_OpIndex_const_2cf40(merge_fun, key, base_VectorOf_T_usize_249_128b5::<OpIndex>(ZoneVector::<OpIndex>::op_index(&raw mut (*this).merge_values_, (*entry).merge_offset as usize), predecessor_count as usize));
             let old_value = (*entry).value;
             if Self::Set(this, key, value) {

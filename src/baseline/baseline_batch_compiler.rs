@@ -18,7 +18,7 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__vector::vector::vector_BaselineCompilerTask;
 use crate::lib::source_location::{__Cr_source_location___impl_value_58c53, source_location};
 use crate::lib::sstream::stringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::opaque::HeapObjectSizeTag;
 use crate::src::base::numerics::checked_math::CheckedNumeric;
 use crate::src::base::platform::elapsed_timer::ScopedTimer;
@@ -59,7 +59,7 @@ use crate::src::objects::casting::{
 use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::code_kind;
 use crate::src::objects::feedback_vector::FeedbackVector;
-use crate::src::objects::fixed_array::{TaggedArrayBase_WeakFixedArray_MaybeObject, WeakFixedArray, kDefaultMode};
+use crate::src::objects::fixed_array::{TaggedArrayBase, WeakFixedArray, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_object::IsScript_Tagged_HeapObject;
 use crate::src::objects::js_function::JSFunction;
@@ -69,12 +69,13 @@ use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::tagged::{MakeWeak, Tagged_HeapObject, Tagged_MaybeObject, internal_Tagged_c3d49};
 use crate::src::objects::tagged_impl::{Print_1_usize, ShortPrint, TaggedImpl};
+use crate::src::objects::union::MaybeObject;
 use crate::src::utils::locked_queue::LockedQueue;
 use crate::src::utils::ostreams::OFStream;
 use crate::src::utils::utils::PrintF__IO_FILE_ptr;
 
 pub unsafe fn CanCompileWithConcurrentBaseline(
-    shared: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+    shared: internal_Tagged_c3d49<SharedFunctionInfo>,
     isolate: *mut Isolate,
 ) -> bool {
     !SharedFunctionInfo::HasBaselineCode(shared.op_arrow()) && CanCompileWithBaseline(isolate, shared)
@@ -94,7 +95,7 @@ impl BaselineCompilerTask {
     pub unsafe fn new(
         isolate: *mut Isolate,
         handles: *mut PersistentHandles,
-        sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        sfi: internal_Tagged_c3d49<SharedFunctionInfo>,
     ) -> Self {
         let this = Self {
             shared_function_info_: PersistentHandles::internal_NewHandle_T_36_5a981::<SharedFunctionInfo>(handles, sfi),
@@ -175,7 +176,7 @@ impl BaselineCompilerTask {
             OFStream::ctor(os, CodeTracer_Scope::file(&raw const scope));
             let _os = rt::guard(os);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 stringstream::str__const(t_1.p(), ss);
                 op_shl_i8_char_traits_i8_allocator_i8(os as *mut ostream, t_1.live());
             }
@@ -239,15 +240,15 @@ impl BaselineBatchCompilerJob {
         );
         vector_BaselineCompilerTask::__Cr_reserve_usize_4df19(&raw mut (*this).tasks_, batch_size as usize);
         for i in 0..batch_size {
-            let maybe_sfi = TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+            let maybe_sfi = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                 task_queue.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                    as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 i as u32,
             );
             // TODO(victorgomes): Do I need to clear the value?
-            TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
+            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
                 task_queue.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
+                    as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 i as u32,
                 Tagged_MaybeObject::new_Tagged_ClearedWeakValue(kClearedWeakValue),
                 kDefaultMode,
@@ -570,7 +571,7 @@ impl BaselineBatchCompiler {
         }
     }
 
-    pub unsafe fn EnqueueSFI(this: *mut Self, shared: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>) {
+    pub unsafe fn EnqueueSFI(this: *mut Self, shared: internal_Tagged_c3d49<SharedFunctionInfo>) {
         if !(*v8_flags.p()).concurrent_sparkplug.to_bool() || !Self::is_enabled(this) {
             return;
         }
@@ -587,9 +588,9 @@ impl BaselineBatchCompiler {
     /// Enqueues SharedFunctionInfo.
     pub unsafe fn Enqueue(this: *mut Self, shared: DirectHandle<SharedFunctionInfo>) {
         Self::EnsureQueueCapacity(this);
-        TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
+        <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
             (*this).compilation_queue_.internal_op_arrow_const_e867b().op_arrow()
-                as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
+                as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
             {
                 let v_1 = (*this).last_index_;
                 (*this).last_index_ = v_1.wrapping_add(1);
@@ -648,15 +649,15 @@ impl BaselineBatchCompiler {
         Compiler::CompileBaseline((*this).isolate_, function, Compiler::CLEAR_EXCEPTION, &raw mut is_compiled_scope);
         let mut i: u32 = 0;
         while i < (*this).last_index_ {
-            let maybe_sfi = TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+            let maybe_sfi = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                 (*this).compilation_queue_.internal_op_arrow_const_e867b().op_arrow()
-                    as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                    as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 i,
             );
             Self::MaybeCompileFunction(this, maybe_sfi);
-            TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
+            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
                 (*this).compilation_queue_.internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
+                    as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 i,
                 Tagged_MaybeObject::new_Tagged_ClearedWeakValue(kClearedWeakValue),
                 kDefaultMode,
@@ -667,10 +668,7 @@ impl BaselineBatchCompiler {
     }
 
     /// Compiles the current batch concurrently.
-    pub unsafe fn CompileBatchConcurrent(
-        this: *mut Self,
-        shared: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn CompileBatchConcurrent(this: *mut Self, shared: internal_Tagged_c3d49<SharedFunctionInfo>) {
         Self::Enqueue(
             this,
             DirectHandle::<SharedFunctionInfo>::internal_new_T_Isolate_ptr_439a9(shared, (*this).isolate_),
@@ -685,10 +683,7 @@ impl BaselineBatchCompiler {
 
     /// Returns true if the current batch exceeds the threshold and should be
     /// compiled.
-    pub unsafe fn ShouldCompileBatch(
-        this: *mut Self,
-        shared: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn ShouldCompileBatch(this: *mut Self, shared: internal_Tagged_c3d49<SharedFunctionInfo>) -> bool {
         // Early return if the function is compiled with baseline already or it is not
         // suitable for baseline compilation.
         if SharedFunctionInfo::HasBaselineCode(shared.op_arrow()) {

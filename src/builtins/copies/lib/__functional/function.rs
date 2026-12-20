@@ -11,12 +11,12 @@
 
 use crate::gen_::torque_generated::torque_border::{RunLazy_Lambda, RunLazy_Lazy_JSAny_Lambda};
 use crate::lib::__functional::function::{
-    __Cr___throw_bad_function_call_d0da3, __Cr_function_02e11, __Cr_function_703b7, __Cr_function_7c2b3,
-    __Cr_function_92f59, __Cr_function_fn_056cc, __Cr_function_fn_0e5cf, __Cr_function_fn_101aa,
+    __Cr___throw_bad_function_call_d0da3, __Cr_function_703b7, __Cr_function_7c2b3, __Cr_function_92f59,
+    __Cr_function_c4f7d, __Cr_function_fn_056cc, __Cr_function_fn_0e5cf, __Cr_function_fn_101aa,
     __Cr_function_fn_12ddf, __Cr_function_fn_36242, __Cr_function_fn_38493, __Cr_function_fn_3cf56,
-    __Cr_function_fn_441e5, __Cr_function_fn_490df, __Cr_function_fn_7e19f, __Cr_function_fn_8e18e,
-    __Cr_function_fn_963e8, __Cr_function_fn_96454, __Cr_function_fn_964f8, __Cr_function_fn_98549,
-    __Cr_function_fn_9a605, __Cr_function_fn_9aa36, __Cr_function_fn_aa4f5, __Cr_function_fn_b4b16,
+    __Cr_function_fn_441e5, __Cr_function_fn_490df, __Cr_function_fn_662ab, __Cr_function_fn_7e19f,
+    __Cr_function_fn_8e18e, __Cr_function_fn_963e8, __Cr_function_fn_96454, __Cr_function_fn_964f8,
+    __Cr_function_fn_98549, __Cr_function_fn_9a605, __Cr_function_fn_9aa36, __Cr_function_fn_b4b16,
     __Cr_function_fn_b5a29, __Cr_function_fn_b90d2, __Cr_function_fn_cb280, __Cr_function_fn_ce11e,
     __Cr_function_fn_d0930, __Cr_function_fn_d1e8e, __Cr_function_fn_d1ffb, __Cr_function_fn_d212b,
     __Cr_function_fn_d36d8, __Cr_function_fn_dc6de, __Cr_function_fn_f7a36, __Cr_function_fn_f9fd1,
@@ -21486,9 +21486,11 @@ impl rt::Destroy for __Cr_function_703b7<*const __policy_storage, ElementsKind> 
     }
 }
 
-impl rt::Destroy for __Cr_function_fn_aa4f5 {
+impl rt::Destroy for __Cr_function_c4f7d<ElementsKind, i32> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr_function_fn_aa4f5) { __Cr_function_fn_aa4f5::__Cr_dtor_50271(this) }
+    unsafe fn destroy(this: *mut __Cr_function_c4f7d<ElementsKind, i32>) {
+        <__Cr_function_c4f7d<ElementsKind, i32>>::__Cr_dtor_50271(this)
+    }
 }
 
 impl rt::Destroy for __Cr_function_fn_9aa36 {
@@ -21506,15 +21508,9 @@ impl rt::Destroy for __Cr_function_fn_d212b {
     unsafe fn destroy(this: *mut __Cr_function_fn_d212b) { __Cr_function_fn_d212b::__Cr_dtor_e1bdf(this) }
 }
 
-impl rt::Destroy for __Cr_function_02e11<*const __policy_storage, *mut TNode<HeapObject>, *mut TNode<IntPtrT>> {
+impl rt::Destroy for __Cr_function_fn_662ab {
     #[inline(always)]
-    unsafe fn destroy(
-        this: *mut __Cr_function_02e11<*const __policy_storage, *mut TNode<HeapObject>, *mut TNode<IntPtrT>>,
-    ) {
-        __Cr_function_02e11::<*const __policy_storage, *mut TNode<HeapObject>, *mut TNode<IntPtrT>>::__Cr_dtor_eb17e(
-            this,
-        )
-    }
+    unsafe fn destroy(this: *mut __Cr_function_fn_662ab) { __Cr_function_fn_662ab::__Cr_dtor_eb17e(this) }
 }
 
 impl rt::Destroy for __Cr_function_fn_dc6de {
@@ -25790,7 +25786,7 @@ impl __Cr_function_703b7<*const __policy_storage, ElementsKind> {
     }
 }
 
-impl __Cr_function_fn_aa4f5 {
+impl __Cr_function_c4f7d<ElementsKind, i32> {
     #[inline]
     pub unsafe fn __Cr_ctor_Lambda_void_Lambda_647_f0d15(
         this: *mut Self,
@@ -25877,7 +25873,7 @@ impl __Cr_function_fn_d212b {
     }
 }
 
-impl __Cr_function_02e11<*const __policy_storage, *mut TNode<HeapObject>, *mut TNode<IntPtrT>> {
+impl __Cr_function_fn_662ab {
     #[inline]
     pub unsafe fn __Cr_ctor_Lambda_void_Lambda_647_705d8(
         this: *mut Self,

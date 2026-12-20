@@ -75,7 +75,7 @@ use crate::lib::__vector::vector::{
     vector_String16, vector_db6f, vector_i32, vector_unique_ptr_PropertyDescriptor, vector_unique_ptr_PropertyPreview,
 };
 use crate::lib::map::{__Cr_op_eq_T_T_70eaf, __Cr_op_ne_T_T_c0603, __map_const_iterator, __map_iterator, map_isize_6e5c};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::unordered_map::{
     __Cr_op_eq_T_T_7a4cb, __Cr_op_eq_T_T_95895, unordered_map_String16_PropertyPreview_ptr,
     unordered_map_String16_vector_i32, unordered_map_i32_Global_Value, unordered_map_i32_String16,
@@ -143,7 +143,7 @@ impl EvaluateCallback {
         if !cb.__Cr_to_bool_const_8afed() {
             return;
         }
-        InjectedScript::deleteEvaluateCallback(injectedScript, shared_ptr::<Self, *mut Self>::__Cr_new_T_d58d3(cb));
+        InjectedScript::deleteEvaluateCallback(injectedScript, <shared_ptr<Self>>::__Cr_new_T_d58d3(cb));
         let _cmp = CmpEQImpl_isize_i32(cb.use_count(), 1);
         rt::check!(_cmp, V8_Fatal, c"cb.use_count() == 1");
         let this_1 = cb.op_arrow();
@@ -165,7 +165,7 @@ impl EvaluateCallback {
         if !cb.__Cr_to_bool_const_8afed() {
             return;
         }
-        InjectedScript::deleteEvaluateCallback(injectedScript, shared_ptr::<Self, *mut Self>::__Cr_new_T_d58d3(cb));
+        InjectedScript::deleteEvaluateCallback(injectedScript, <shared_ptr<Self>>::__Cr_new_T_d58d3(cb));
         let _cmp = CmpEQImpl_isize_i32(cb.use_count(), 1);
         rt::check!(_cmp, V8_Fatal, c"cb.use_count() == 1");
         let this_1 = cb.op_arrow();
@@ -444,11 +444,11 @@ impl InjectedScript_ProtocolPromiseHandler {
     }
 
     #[inline]
-    pub unsafe fn cleanup(data: *const WeakCallbackInfo<isize, isize>) {
-        let id = WeakCallbackInfo::<isize, isize>::GetParameter(data) as usize as isize;
-        let handlerTracker = V8InspectorImpl::promiseHandlerTracker(GetInspector(
-            WeakCallbackInfo::<isize, isize>::GetIsolate(data),
-        ) as *mut V8InspectorImpl);
+    pub unsafe fn cleanup(data: *const WeakCallbackInfo<isize>) {
+        let id = <WeakCallbackInfo<isize>>::GetParameter(data) as usize as isize;
+        let handlerTracker = V8InspectorImpl::promiseHandlerTracker(
+            GetInspector(<WeakCallbackInfo<isize>>::GetIsolate(data)) as *mut V8InspectorImpl,
+        );
         // {discard} deletes the {ProtocolPromiseHandler} which resets the handle.
         PromiseHandlerTracker::discard(handlerTracker, id, promise_handler_tracker_discard_reason::kPromiseCollected);
     }
@@ -896,8 +896,12 @@ impl InjectedScript {
         ) {
             if Isolate::IsExecutionTerminating(isolate) {
                 {
-                    rt::temp!(t_1, string);
-                    string::ctor_0(t_1.p(), c"Execution was terminated".as_ptr(), rt::zeroed!(allocator<i8>));
+                    rt::temp!(t_1, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(
+                        t_1.p(),
+                        c"Execution was terminated".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     DispatchResponse::ServerError(ret, t_1.live());
                 }
                 return;
@@ -944,8 +948,12 @@ impl InjectedScript {
                 if !DispatchResponse::IsSuccess(response) {
                     if Isolate::IsExecutionTerminating(isolate) {
                         {
-                            rt::temp!(t_2, string);
-                            string::ctor_0(t_2.p(), c"Execution was terminated".as_ptr(), rt::zeroed!(allocator<i8>));
+                            rt::temp!(t_2, basic_string<i8>);
+                            <basic_string<i8>>::ctor_0(
+                                t_2.p(),
+                                c"Execution was terminated".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             DispatchResponse::ServerError(ret, t_2.live());
                         }
                         return;
@@ -972,8 +980,12 @@ impl InjectedScript {
                 let _response_2 = rt::guard(response);
                 if Isolate::IsExecutionTerminating(isolate) {
                     {
-                        rt::temp!(t_4, string);
-                        string::ctor_0(t_4.p(), c"Execution was terminated".as_ptr(), rt::zeroed!(allocator<i8>));
+                        rt::temp!(t_4, basic_string<i8>);
+                        <basic_string<i8>>::ctor_0(
+                            t_4.p(),
+                            c"Execution was terminated".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         DispatchResponse::ServerError(ret, t_4.live());
                     }
                     return;
@@ -999,8 +1011,12 @@ impl InjectedScript {
                 }
                 if Isolate::IsExecutionTerminating(isolate) {
                     {
-                        rt::temp!(t_7, string);
-                        string::ctor_0(t_7.p(), c"Execution was terminated".as_ptr(), rt::zeroed!(allocator<i8>));
+                        rt::temp!(t_7, basic_string<i8>);
+                        <basic_string<i8>>::ctor_0(
+                            t_7.p(),
+                            c"Execution was terminated".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         DispatchResponse::ServerError(ret, t_7.live());
                     }
                     return;
@@ -1027,8 +1043,12 @@ impl InjectedScript {
                 let _response_3 = rt::guard(response);
                 if Isolate::IsExecutionTerminating(isolate) {
                     {
-                        rt::temp!(t_9, string);
-                        string::ctor_0(t_9.p(), c"Execution was terminated".as_ptr(), rt::zeroed!(allocator<i8>));
+                        rt::temp!(t_9, basic_string<i8>);
+                        <basic_string<i8>>::ctor_0(
+                            t_9.p(),
+                            c"Execution was terminated".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         DispatchResponse::ServerError(ret, t_9.live());
                     }
                     return;
@@ -1054,8 +1074,12 @@ impl InjectedScript {
                 }
                 if Isolate::IsExecutionTerminating(isolate) {
                     {
-                        rt::temp!(t_12, string);
-                        string::ctor_0(t_12.p(), c"Execution was terminated".as_ptr(), rt::zeroed!(allocator<i8>));
+                        rt::temp!(t_12, basic_string<i8>);
+                        <basic_string<i8>>::ctor_0(
+                            t_12.p(),
+                            c"Execution was terminated".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         DispatchResponse::ServerError(ret, t_12.live());
                     }
                     return;
@@ -1082,8 +1106,12 @@ impl InjectedScript {
                 let _response_4 = rt::guard(response);
                 if Isolate::IsExecutionTerminating(isolate) {
                     {
-                        rt::temp!(t_14, string);
-                        string::ctor_0(t_14.p(), c"Execution was terminated".as_ptr(), rt::zeroed!(allocator<i8>));
+                        rt::temp!(t_14, basic_string<i8>);
+                        <basic_string<i8>>::ctor_0(
+                            t_14.p(),
+                            c"Execution was terminated".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         DispatchResponse::ServerError(ret, t_14.live());
                     }
                     return;
@@ -1109,8 +1137,12 @@ impl InjectedScript {
                 }
                 if Isolate::IsExecutionTerminating(isolate) {
                     {
-                        rt::temp!(t_17, string);
-                        string::ctor_0(t_17.p(), c"Execution was terminated".as_ptr(), rt::zeroed!(allocator<i8>));
+                        rt::temp!(t_17, basic_string<i8>);
+                        <basic_string<i8>>::ctor_0(
+                            t_17.p(),
+                            c"Execution was terminated".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         DispatchResponse::ServerError(ret, t_17.live());
                     }
                     return;
@@ -1137,8 +1169,12 @@ impl InjectedScript {
                 let _response_5 = rt::guard(response);
                 if Isolate::IsExecutionTerminating(isolate) {
                     {
-                        rt::temp!(t_19, string);
-                        string::ctor_0(t_19.p(), c"Execution was terminated".as_ptr(), rt::zeroed!(allocator<i8>));
+                        rt::temp!(t_19, basic_string<i8>);
+                        <basic_string<i8>>::ctor_0(
+                            t_19.p(),
+                            c"Execution was terminated".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         DispatchResponse::ServerError(ret, t_19.live());
                     }
                     return;
@@ -1164,8 +1200,12 @@ impl InjectedScript {
                 }
                 if Isolate::IsExecutionTerminating(isolate) {
                     {
-                        rt::temp!(t_22, string);
-                        string::ctor_0(t_22.p(), c"Execution was terminated".as_ptr(), rt::zeroed!(allocator<i8>));
+                        rt::temp!(t_22, basic_string<i8>);
+                        <basic_string<i8>>::ctor_0(
+                            t_22.p(),
+                            c"Execution was terminated".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         DispatchResponse::ServerError(ret, t_22.live());
                     }
                     return;
@@ -1215,8 +1255,12 @@ impl InjectedScript {
         if !accessorPropertiesOnly {
             if Isolate::IsExecutionTerminating(InspectedContext::isolate((*this).m_context)) {
                 {
-                    rt::temp!(t_1, string);
-                    string::ctor_0(t_1.p(), c"Execution was terminated".as_ptr(), rt::zeroed!(allocator<i8>));
+                    rt::temp!(t_1, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(
+                        t_1.p(),
+                        c"Execution was terminated".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     DispatchResponse::ServerError(ret, t_1.live());
                 }
                 return;
@@ -1230,8 +1274,12 @@ impl InjectedScript {
             );
             if Isolate::IsExecutionTerminating(InspectedContext::isolate((*this).m_context)) {
                 {
-                    rt::temp!(t_2, string);
-                    string::ctor_0(t_2.p(), c"Execution was terminated".as_ptr(), rt::zeroed!(allocator<i8>));
+                    rt::temp!(t_2, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(
+                        t_2.p(),
+                        c"Execution was terminated".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     DispatchResponse::ServerError(ret, t_2.live());
                 }
                 return;
@@ -1270,8 +1318,12 @@ impl InjectedScript {
                 let _response = rt::guard(response);
                 if Isolate::IsExecutionTerminating(InspectedContext::isolate((*this).m_context)) {
                     {
-                        rt::temp!(t_6, string);
-                        string::ctor_0(t_6.p(), c"Execution was terminated".as_ptr(), rt::zeroed!(allocator<i8>));
+                        rt::temp!(t_6, basic_string<i8>);
+                        <basic_string<i8>>::ctor_0(
+                            t_6.p(),
+                            c"Execution was terminated".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         DispatchResponse::ServerError(ret, t_6.live());
                     }
                     return;
@@ -1297,8 +1349,12 @@ impl InjectedScript {
                 }
                 if Isolate::IsExecutionTerminating(InspectedContext::isolate((*this).m_context)) {
                     {
-                        rt::temp!(t_9, string);
-                        string::ctor_0(t_9.p(), c"Execution was terminated".as_ptr(), rt::zeroed!(allocator<i8>));
+                        rt::temp!(t_9, basic_string<i8>);
+                        <basic_string<i8>>::ctor_0(
+                            t_9.p(),
+                            c"Execution was terminated".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         DispatchResponse::ServerError(ret, t_9.live());
                     }
                     return;
@@ -1324,8 +1380,8 @@ impl InjectedScript {
         }
         if Isolate::IsExecutionTerminating(InspectedContext::isolate((*this).m_context)) {
             {
-                rt::temp!(t_10, string);
-                string::ctor_0(t_10.p(), c"Execution was terminated".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_10, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_10.p(), c"Execution was terminated".as_ptr(), rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_10.live());
             }
             return;
@@ -1335,8 +1391,8 @@ impl InjectedScript {
         let _privatePropertyWrappers = rt::guard(privatePropertyWrappers);
         if Isolate::IsExecutionTerminating(InspectedContext::isolate((*this).m_context)) {
             {
-                rt::temp!(t_11, string);
-                string::ctor_0(t_11.p(), c"Execution was terminated".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_11, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_11.p(), c"Execution was terminated".as_ptr(), rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_11.live());
             }
             return;
@@ -1383,8 +1439,12 @@ impl InjectedScript {
                 let _response_2 = rt::guard(response);
                 if Isolate::IsExecutionTerminating(InspectedContext::isolate((*this).m_context)) {
                     {
-                        rt::temp!(t_15, string);
-                        string::ctor_0(t_15.p(), c"Execution was terminated".as_ptr(), rt::zeroed!(allocator<i8>));
+                        rt::temp!(t_15, basic_string<i8>);
+                        <basic_string<i8>>::ctor_0(
+                            t_15.p(),
+                            c"Execution was terminated".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         DispatchResponse::ServerError(ret, t_15.live());
                     }
                     return;
@@ -1410,8 +1470,12 @@ impl InjectedScript {
                 }
                 if Isolate::IsExecutionTerminating(InspectedContext::isolate((*this).m_context)) {
                     {
-                        rt::temp!(t_18, string);
-                        string::ctor_0(t_18.p(), c"Execution was terminated".as_ptr(), rt::zeroed!(allocator<i8>));
+                        rt::temp!(t_18, basic_string<i8>);
+                        <basic_string<i8>>::ctor_0(
+                            t_18.p(),
+                            c"Execution was terminated".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         DispatchResponse::ServerError(ret, t_18.live());
                     }
                     return;
@@ -1454,8 +1518,12 @@ impl InjectedScript {
                 let _response_3 = rt::guard(response);
                 if Isolate::IsExecutionTerminating(InspectedContext::isolate((*this).m_context)) {
                     {
-                        rt::temp!(t_22, string);
-                        string::ctor_0(t_22.p(), c"Execution was terminated".as_ptr(), rt::zeroed!(allocator<i8>));
+                        rt::temp!(t_22, basic_string<i8>);
+                        <basic_string<i8>>::ctor_0(
+                            t_22.p(),
+                            c"Execution was terminated".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         DispatchResponse::ServerError(ret, t_22.live());
                     }
                     return;
@@ -1481,8 +1549,12 @@ impl InjectedScript {
                 }
                 if Isolate::IsExecutionTerminating(InspectedContext::isolate((*this).m_context)) {
                     {
-                        rt::temp!(t_25, string);
-                        string::ctor_0(t_25.p(), c"Execution was terminated".as_ptr(), rt::zeroed!(allocator<i8>));
+                        rt::temp!(t_25, basic_string<i8>);
+                        <basic_string<i8>>::ctor_0(
+                            t_25.p(),
+                            c"Execution was terminated".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         DispatchResponse::ServerError(ret, t_25.live());
                     }
                     return;
@@ -1525,8 +1597,12 @@ impl InjectedScript {
                 let _response_4 = rt::guard(response);
                 if Isolate::IsExecutionTerminating(InspectedContext::isolate((*this).m_context)) {
                     {
-                        rt::temp!(t_29, string);
-                        string::ctor_0(t_29.p(), c"Execution was terminated".as_ptr(), rt::zeroed!(allocator<i8>));
+                        rt::temp!(t_29, basic_string<i8>);
+                        <basic_string<i8>>::ctor_0(
+                            t_29.p(),
+                            c"Execution was terminated".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         DispatchResponse::ServerError(ret, t_29.live());
                     }
                     return;
@@ -1552,8 +1628,12 @@ impl InjectedScript {
                 }
                 if Isolate::IsExecutionTerminating(InspectedContext::isolate((*this).m_context)) {
                     {
-                        rt::temp!(t_32, string);
-                        string::ctor_0(t_32.p(), c"Execution was terminated".as_ptr(), rt::zeroed!(allocator<i8>));
+                        rt::temp!(t_32, basic_string<i8>);
+                        <basic_string<i8>>::ctor_0(
+                            t_32.p(),
+                            c"Execution was terminated".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         DispatchResponse::ServerError(ret, t_32.live());
                     }
                     return;
@@ -2033,7 +2113,7 @@ impl InjectedScript {
         objectGroup: *const String16,
         mut wrapOptions: unique_ptr_WrapOptions,
         replMode: bool,
-        mut callback: shared_ptr<EvaluateCallback, *mut EvaluateCallback>,
+        mut callback: shared_ptr<EvaluateCallback>,
     ) {
         let _wrapOptions = rt::guard(&raw mut wrapOptions);
         let _callback = rt::guard(&raw mut callback);
@@ -2046,7 +2126,7 @@ impl InjectedScript {
         // `InjectedScript` and we don't want `callback` to survive that.
         let mut weak_callback = weak_ptr::<EvaluateCallback>::new_T_1172(callback);
         let _weak_callback = rt::guard(&raw mut weak_callback);
-        shared_ptr::<EvaluateCallback, *mut EvaluateCallback>::reset(&raw mut callback);
+        <shared_ptr<EvaluateCallback>>::reset(&raw mut callback);
         let _cmp = CmpEQImpl_isize_i32(weak_callback.use_count(), 1);
         rt::check!(_cmp, V8_Fatal, c"weak_callback.use_count() == 1");
         if value.IsEmpty() {
@@ -2084,7 +2164,7 @@ impl InjectedScript {
     pub unsafe fn discardEvaluateCallbacks(this: *mut Self) {
         while !unordered_set_shared_ptr_EvaluateCallback::empty(&raw const (*this).m_evaluateCallbacks) {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_1, DispatchResponse);
                 EvaluateCallback::sendFailure(
                     weak_ptr::<EvaluateCallback>::new_T_1172(
@@ -2096,7 +2176,7 @@ impl InjectedScript {
                     this,
                     {
                         DispatchResponse::ServerError(t_1.p(), {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_2.p(),
                                 c"Execution context was destroyed.".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2115,10 +2195,7 @@ impl InjectedScript {
         );
     }
 
-    pub unsafe fn deleteEvaluateCallback(
-        this: *mut Self,
-        mut callback: shared_ptr<EvaluateCallback, *mut EvaluateCallback>,
-    ) {
+    pub unsafe fn deleteEvaluateCallback(this: *mut Self, mut callback: shared_ptr<EvaluateCallback>) {
         let _callback = rt::guard(&raw mut callback);
         let it = unordered_set_shared_ptr_EvaluateCallback::find_shared_ptr_EvaluateCallback_ref(
             &raw mut (*this).m_evaluateCallbacks,
@@ -2147,8 +2224,12 @@ impl InjectedScript {
             unordered_map_i32_Global_Value::end_const(&raw const (*this).m_idToWrappedObject),
         ) {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"Could not find object with given id".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_1.p(),
+                    c"Could not find object with given id".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
@@ -2247,8 +2328,8 @@ impl InjectedScript {
                 || (*remoteObjectId.op_arrow()).base.isolateId() != Self::isolateId(this)
             {
                 {
-                    rt::temp!(t_3, string);
-                    string::ctor_0(
+                    rt::temp!(t_3, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(
                         t_3.p(),
                         c"Argument should belong to the same JavaScript world as target object".as_ptr(),
                         rt::zeroed!(allocator<i8>),
@@ -2347,8 +2428,8 @@ impl InjectedScript {
                 result,
             ) {
                 {
-                    rt::temp!(t_14, string);
-                    string::ctor_0(
+                    rt::temp!(t_14, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(
                         t_14.p(),
                         c"Couldn't parse value object in call argument".as_ptr(),
                         rt::zeroed!(allocator<i8>),
@@ -2558,8 +2639,12 @@ impl InjectedScript {
             if !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(&raw const maybeResultValue, &raw mut resultValue) {
                 if !TryCatch::CanContinue(tryCatch) {
                     {
-                        rt::temp!(t_1, string);
-                        string::ctor_0(t_1.p(), c"Execution was terminated".as_ptr(), rt::zeroed!(allocator<i8>));
+                        rt::temp!(t_1, basic_string<i8>);
+                        <basic_string<i8>>::ctor_0(
+                            t_1.p(),
+                            c"Execution was terminated".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         DispatchResponse::ServerError(ret, t_1.live());
                     }
                     return;
@@ -2611,8 +2696,8 @@ impl InjectedScript {
         }
         if TryCatch::HasTerminated(tryCatch) || !TryCatch::CanContinue(tryCatch) {
             {
-                rt::temp!(t_4, string);
-                string::ctor_0(t_4.p(), c"Execution was terminated".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_4, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_4.p(), c"Execution was terminated".as_ptr(), rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_4.live());
             }
             return;
@@ -2719,8 +2804,12 @@ impl InjectedScript {
                 }
                 if TryCatch::HasTerminated(sideEffectTryCatch) || !TryCatch::CanContinue(sideEffectTryCatch) {
                     {
-                        rt::temp!(t_13, string);
-                        string::ctor_0(t_13.p(), c"Execution was terminated".as_ptr(), rt::zeroed!(allocator<i8>));
+                        rt::temp!(t_13, basic_string<i8>);
+                        <basic_string<i8>>::ctor_0(
+                            t_13.p(),
+                            c"Execution was terminated".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         DispatchResponse::ServerError(ret, t_13.live());
                     }
                     return;
@@ -2817,10 +2906,8 @@ impl InjectedScript_Scope {
         (*this).vptr = &raw const InjectedScript_Scope_VTABLE.0.0.slots as *const rt::Table;
         (*this).m_inspector = V8InspectorSessionImpl::inspector(session);
         (*this).m_injectedScript =
-            shared_ptr::<InjectedScript, *mut InjectedScript>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<
-                rt::c_void,
-            >());
-        (*this).m_inspectedContext = shared_ptr::<InspectedContext, *mut InspectedContext>::__Cr_new_2f63b();
+            <shared_ptr<InjectedScript>>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>());
+        (*this).m_inspectedContext = <shared_ptr<InspectedContext>>::__Cr_new_2f63b();
         (*this).m_handleScope = HandleScope::new(V8InspectorImpl::isolate((*this).m_inspector));
         TryCatch::ctor(&raw mut (*this).m_tryCatch, V8InspectorImpl::isolate((*this).m_inspector));
         (*this).m_context = Local::<Context>::new();
@@ -2941,8 +3028,8 @@ impl InjectedScript_Scope {
         unique_ptr_CommandLineAPIScope::__Cr_dtor_99992(&raw mut (*this).m_commandLineAPIScope);
         TryCatch::dtor(&raw mut (*this).m_tryCatch);
         HandleScope::dtor(&raw mut (*this).m_handleScope);
-        shared_ptr::<InspectedContext, *mut InspectedContext>::dtor(&raw mut (*this).m_inspectedContext);
-        shared_ptr::<InjectedScript, *mut InjectedScript>::dtor(&raw mut (*this).m_injectedScript);
+        <shared_ptr<InspectedContext>>::dtor(&raw mut (*this).m_inspectedContext);
+        <shared_ptr<InjectedScript>>::dtor(&raw mut (*this).m_injectedScript);
     }
 }
 
@@ -3003,7 +3090,7 @@ impl InjectedScript_ObjectScope {
             DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
             return;
         }
-        let mut injectedScript = shared_ptr::<InjectedScript, *mut InjectedScript>::__Cr_new_2f63b();
+        let mut injectedScript = <shared_ptr<InjectedScript>>::__Cr_new_2f63b();
         let _injectedScript = rt::guard(&raw mut injectedScript);
         {
             rt::temp!(t_1, DispatchResponse);
@@ -3039,10 +3126,7 @@ impl InjectedScript_ObjectScope {
             DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
             return;
         }
-        shared_ptr::<InjectedScript, *mut InjectedScript>::__Cr_op_assign_T_ad9e7(
-            &raw mut (*this).base.m_injectedScript,
-            injectedScript,
-        );
+        <shared_ptr<InjectedScript>>::__Cr_op_assign_T_ad9e7(&raw mut (*this).base.m_injectedScript, injectedScript);
         DispatchResponse::Success(ret);
     }
 }
@@ -3169,16 +3253,16 @@ impl InjectedScript {
             let mut inspectedContext =
                 V8InspectorImpl::getContext(inspector, InspectedContext::contextId_Local_Context(context));
             let _inspectedContext = rt::guard(&raw mut inspectedContext);
-            let mut injectedScript: shared_ptr<Self, *mut Self> = if inspectedContext.__Cr_to_bool_const_8afed() {
+            let mut injectedScript: shared_ptr<Self> = if inspectedContext.__Cr_to_bool_const_8afed() {
                 InspectedContext::getInjectedScript(inspectedContext.op_arrow(), sessionId)
             } else {
-                shared_ptr::<Self, *mut Self>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>())
+                <shared_ptr<Self>>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>())
             };
             let _injectedScript = rt::guard(&raw mut injectedScript);
             if !injectedScript.__Cr_to_bool_const_8afed() {
                 {
-                    rt::temp!(t_3, string);
-                    string::ctor_0(
+                    rt::temp!(t_3, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(
                         t_3.p(),
                         c"Cannot find context with specified id".as_ptr(),
                         rt::zeroed!(allocator<i8>),
@@ -3251,19 +3335,19 @@ impl PromiseHandlerTracker {
             (*__map_iterator::<__tree_iterator_a7fc>::__Cr_op_arrow_const_f7497(&raw const iter)).second.get();
         match reason {
             promise_handler_tracker_discard_reason::kPromiseCollected => {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_1, DispatchResponse);
                 DispatchResponse::ServerError(t_1.p(), {
-                    string::ctor_0(t_2.p(), c"Promise was collected".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"Promise was collected".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 });
                 Self::sendFailure(this, handler, t_1.live());
             }
             promise_handler_tracker_discard_reason::kTearDown => {
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 rt::temp!(t_3, DispatchResponse);
                 DispatchResponse::ServerError(t_3.p(), {
-                    string::ctor_0(
+                    <basic_string<i8>>::ctor_0(
                         t_4.p(),
                         c"Tearing down inspector/session/context".as_ptr(),
                         rt::zeroed!(allocator<i8>),
@@ -3451,8 +3535,8 @@ pub struct InjectedScript_Scope_vtable {
 pub struct InjectedScript_Scope {
     pub vptr: *const rt::Table,
     pub m_inspector: *mut V8InspectorImpl,
-    pub m_injectedScript: shared_ptr<InjectedScript, *mut InjectedScript>,
-    pub m_inspectedContext: shared_ptr<InspectedContext, *mut InspectedContext>,
+    pub m_injectedScript: shared_ptr<InjectedScript>,
+    pub m_inspectedContext: shared_ptr<InspectedContext>,
     pub m_handleScope: HandleScope,
     pub m_tryCatch: TryCatch,
     pub m_context: Local<Context>,
@@ -3507,8 +3591,8 @@ pub struct InjectedScript_ContextScope_vtable {
 pub struct InjectedScript_ContextScope {
     pub vptr: *const rt::Table,
     pub m_inspector: *mut V8InspectorImpl,
-    pub m_injectedScript: shared_ptr<InjectedScript, *mut InjectedScript>,
-    pub m_inspectedContext: shared_ptr<InspectedContext, *mut InspectedContext>,
+    pub m_injectedScript: shared_ptr<InjectedScript>,
+    pub m_inspectedContext: shared_ptr<InspectedContext>,
     pub m_handleScope: HandleScope,
     pub m_tryCatch: TryCatch,
     pub m_context: Local<Context>,

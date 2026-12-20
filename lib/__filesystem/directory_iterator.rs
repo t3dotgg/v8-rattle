@@ -23,7 +23,7 @@ use crate::opaque::__dir_stream;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct directory_iterator {
-    pub __imp_: shared_ptr<__dir_stream, *mut __dir_stream>,
+    pub __imp_: shared_ptr<__dir_stream>,
 }
 
 impl rt::Destroy for directory_iterator {
@@ -34,7 +34,7 @@ impl rt::Destroy for directory_iterator {
 impl directory_iterator {
     /// ctor & dtor
     #[inline]
-    pub unsafe fn new() -> Self { Self { __imp_: shared_ptr::<__dir_stream, *mut __dir_stream>::__Cr_new_2f63b() } }
+    pub unsafe fn new() -> Self { Self { __imp_: <shared_ptr<__dir_stream>>::__Cr_new_2f63b() } }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, __p: *const path) {
@@ -48,18 +48,16 @@ impl directory_iterator {
 
     #[inline]
     pub unsafe fn filesystem_new_directory_iterator_ref_42798(p1: Self) -> Self {
-        Self { __imp_: shared_ptr::<__dir_stream, *mut __dir_stream>::__Cr_new_T_d58d3(p1.__imp_) }
+        Self { __imp_: <shared_ptr<__dir_stream>>::__Cr_new_T_d58d3(p1.__imp_) }
     }
 
     #[inline]
     pub unsafe fn filesystem_new_directory_iterator_ref_dfb85(p1: *mut Self) -> Self {
-        Self { __imp_: shared_ptr::<__dir_stream, *mut __dir_stream>::__Cr_new_T_8c1f9(&raw mut (*p1).__imp_) }
+        Self { __imp_: <shared_ptr<__dir_stream>>::__Cr_new_T_8c1f9(&raw mut (*p1).__imp_) }
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        shared_ptr::<__dir_stream, *mut __dir_stream>::dtor(&raw mut (*this).__imp_);
-    }
+    pub unsafe fn dtor(this: *mut Self) { <shared_ptr<__dir_stream>>::dtor(&raw mut (*this).__imp_); }
 
     #[inline]
     pub unsafe fn op_deref(this: *const Self) -> *const directory_entry {

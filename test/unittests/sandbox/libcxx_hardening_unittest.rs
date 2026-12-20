@@ -13,7 +13,7 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_i32;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_Test;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -151,11 +151,11 @@ pub static LibcxxHardeningTest_VectorOutOfBounds_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_LibcxxHardeningTest_VectorOutOfBounds_Test_test_info_() {
     *LibcxxHardeningTest_VectorOutOfBounds_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5ef1);
-        string::ctor_0(t_1.p(), c"LibcxxHardeningTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LibcxxHardeningTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VectorOutOfBounds".as_ptr(),
@@ -165,7 +165,7 @@ pub unsafe fn start_LibcxxHardeningTest_VectorOutOfBounds_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/libcxx-hardening-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -245,7 +245,7 @@ impl LibcxxHardeningTest_SpanOutOfBounds_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
         let mut arr: [i32; 3] = [1, 2, 3];
-        let s = __Cr_span_af3c9::<i32, *mut i32>::__Cr_new_T_452_e3f5f::<3>(&raw mut arr);
+        let s = <__Cr_span_af3c9<i32>>::__Cr_new_T_452_e3f5f::<3>(&raw mut arr);
         loop {
             if jump == 0 && AlwaysTrue() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -315,11 +315,11 @@ pub static LibcxxHardeningTest_SpanOutOfBounds_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_LibcxxHardeningTest_SpanOutOfBounds_Test_test_info_() {
     *LibcxxHardeningTest_SpanOutOfBounds_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_3f31);
-            string::ctor_0(t_1.p(), c"LibcxxHardeningTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"LibcxxHardeningTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"SpanOutOfBounds".as_ptr(),
@@ -329,7 +329,7 @@ pub unsafe fn start_LibcxxHardeningTest_SpanOutOfBounds_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/sandbox/libcxx-hardening-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -477,11 +477,11 @@ pub static LibcxxHardeningTest_OptionalNullAccess_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_LibcxxHardeningTest_OptionalNullAccess_Test_test_info_() {
     *LibcxxHardeningTest_OptionalNullAccess_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_50d7);
-        string::ctor_0(t_1.p(), c"LibcxxHardeningTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LibcxxHardeningTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OptionalNullAccess".as_ptr(),
@@ -491,7 +491,7 @@ pub unsafe fn start_LibcxxHardeningTest_OptionalNullAccess_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/libcxx-hardening-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -645,11 +645,11 @@ pub static LibcxxHardeningTest_StringViewOutOfBounds_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_LibcxxHardeningTest_StringViewOutOfBounds_Test_test_info_() {
     *LibcxxHardeningTest_StringViewOutOfBounds_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3cae);
-        string::ctor_0(t_1.p(), c"LibcxxHardeningTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LibcxxHardeningTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StringViewOutOfBounds".as_ptr(),
@@ -659,7 +659,7 @@ pub unsafe fn start_LibcxxHardeningTest_StringViewOutOfBounds_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/libcxx-hardening-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

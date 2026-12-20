@@ -55,7 +55,7 @@ use crate::src::objects::objects::UPDATE_WRITE_BARRIER;
 use crate::src::objects::script::{Script, script_compilation_kind};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::parsing::pending_compilation_error_handler::PendingCompilationErrorHandler;
 use crate::src::parsing::preparse_data::ConsumedPreparseData;
 use crate::src::parsing::scanner::Utf16CharacterStream;
@@ -88,10 +88,7 @@ impl UnoptimizedCompileFlags {
 
     /// Set-up flags for a compiling a particular function (either a lazy compile
     /// or a recompile).
-    pub unsafe fn ForFunctionCompile(
-        isolate: *mut Isolate,
-        shared: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
-    ) -> Self {
+    pub unsafe fn ForFunctionCompile(isolate: *mut Isolate, shared: internal_Tagged_c3d49<SharedFunctionInfo>) -> Self {
         let script = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
             SharedFunctionInfo::script(shared.op_arrow()),
             SourceLocation::CurrentIfDebug(),
@@ -125,10 +122,7 @@ impl UnoptimizedCompileFlags {
     }
 
     /// Set-up flags for a full compilation of a given script.
-    pub unsafe fn ForScriptCompile(
-        isolate: *mut Isolate,
-        script: internal_Tagged_c3d49<Script, Tagged_HeapObject>,
-    ) -> Self {
+    pub unsafe fn ForScriptCompile(isolate: *mut Isolate, script: internal_Tagged_c3d49<Script>) -> Self {
         rt::local!(flags, Self);
         Self::ctor(flags, isolate, Script::id(script.op_arrow()));
         Self::SetFlagsForToplevelCompile(
@@ -215,7 +209,7 @@ impl UnoptimizedCompileFlags {
 
     pub unsafe fn SetFlagsFromFunction_Tagged_SharedFunctionInfo(
         this: *mut Self,
-        function: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        function: internal_Tagged_c3d49<SharedFunctionInfo>,
     ) {
         Self::set_outer_language_mode(this, SharedFunctionInfo::language_mode(function.op_arrow()));
         Self::set_function_kind(this, SharedFunctionInfo::kind(function.op_arrow()));
@@ -257,10 +251,7 @@ impl UnoptimizedCompileFlags {
         Self::set_block_coverage_enabled(this, (*this).block_coverage_enabled() && is_user_javascript);
     }
 
-    pub unsafe fn SetFlagsForFunctionFromScript(
-        this: *mut Self,
-        script: internal_Tagged_c3d49<Script, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn SetFlagsForFunctionFromScript(this: *mut Self, script: internal_Tagged_c3d49<Script>) {
         Self::set_is_eval(this, (*this).is_toplevel() && Script::has_eval_origin(script.op_arrow()));
         Self::set_is_module(this, Script::origin_options(script.op_arrow()).IsModule());
         Self::set_block_coverage_enabled(
@@ -531,18 +522,12 @@ impl ParseInfo {
         unique_ptr_Utf16CharacterStream::swap(&raw mut (*this).character_stream_, &raw mut character_stream);
     }
 
-    pub unsafe fn CheckFlagsForToplevelCompileFromScript(
-        this: *mut Self,
-        script: internal_Tagged_c3d49<Script, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn CheckFlagsForToplevelCompileFromScript(this: *mut Self, script: internal_Tagged_c3d49<Script>) {
         Self::CheckFlagsForFunctionFromScript(this, script);
         Script::is_wrapped(script.op_arrow());
     }
 
-    pub unsafe fn CheckFlagsForFunctionFromScript(
-        this: *mut Self,
-        script: internal_Tagged_c3d49<Script, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn CheckFlagsForFunctionFromScript(this: *mut Self, script: internal_Tagged_c3d49<Script>) {
         // We set "is_eval" for wrapped scripts to get an outer declaration scope.
         // This is a bit hacky, but ok since we can't be both eval and wrapped.
     }

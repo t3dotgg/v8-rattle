@@ -35,7 +35,7 @@ use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__memory::unique_ptr::unique_ptr_i8_array;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::{vector_Vector_const_i8, vector_WasmFunction, vector_unique_ptr_i8_array};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::x86_64_linux_gnu::bits::confname::_SC_PAGESIZE;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::_IO_FILE;
@@ -73,7 +73,7 @@ use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{SeqOneByteString, String_};
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::utils::ostreams::OFStream;
 use crate::src::wasm::wasm_code_manager::{NativeModule, WasmCode};
 use crate::src::wasm::wasm_module_sourcemap::WasmModuleSourceMap;
@@ -191,33 +191,29 @@ impl PerfJitLogger {
         let bufferSize: usize = rt::strlen((*v8_flags.p()).perf_prof_path.to_i8_ptr())
             .wrapping_add(size_of::<[i8; 15]>())
             .wrapping_add(*PerfJitLogger_kFilenameBufferPadding.p() as usize);
-        let mut perf_dump_name = rt::room!(UniqueArray<i8, *mut i8>);
-        UniqueArray::<i8, *mut i8>::base_NewForOverwrite_usize_e4919(&raw mut perf_dump_name, bufferSize);
+        let mut perf_dump_name = rt::room!(UniqueArray<i8>);
+        <UniqueArray<i8>>::base_NewForOverwrite_usize_e4919(&raw mut perf_dump_name, bufferSize);
         let _perf_dump_name = rt::guard(&raw mut perf_dump_name);
         let size = SNPrintF(
-            UniqueArray::<i8, *mut i8>::base_as_span_const_05b4d(&raw const perf_dump_name),
+            <UniqueArray<i8>>::base_as_span_const_05b4d(&raw const perf_dump_name),
             PerfJitLogger_kFilenameFormatString.p() as *const i8,
             rt::va!((*v8_flags.p()).perf_prof_path.value(), *PerfJitLogger_process_id_.p()),
         );
         let _cmp = CmpNEImpl_i32_i32(size, -1);
         rt::check!(_cmp, V8_Fatal, c"size != -1");
-        let fd = open64_2f2ec(
-            UniqueArray::<i8, *mut i8>::begin(&raw const perf_dump_name),
-            2 | 0o1000 | 0o100 | 0o400000,
-            0o640,
-        );
+        let fd =
+            open64_2f2ec(<UniqueArray<i8>>::begin(&raw const perf_dump_name), 2 | 0o1000 | 0o100 | 0o400000, 0o640);
         if fd == -1 {
             V8_Fatal(
                 c"Failure (%s) to open perf-jit file at '%s'".as_ptr(),
-                rt::va!(strerror(*__errno_location()), UniqueArray::<i8, *mut i8>::begin(&raw const perf_dump_name)),
+                rt::va!(strerror(*__errno_location()), <UniqueArray<i8>>::begin(&raw const perf_dump_name)),
             );
         }
         // If --perf-prof-delete-file is given, unlink the file right after opening
         // it. This keeps the file handle to the file valid. This only works on Linux,
         // which is the only platform supported for --perf-prof anyway.
         if (*v8_flags.p()).perf_prof_delete_file.to_bool() {
-            let _cmp =
-                base_CmpEQImpl_T_T_424_52daf(0, unlink(UniqueArray::<i8, *mut i8>::begin(&raw const perf_dump_name)));
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(0, unlink(<UniqueArray<i8>>::begin(&raw const perf_dump_name)));
             rt::check!(_cmp, V8_Fatal, c"0 == unlink(perf_dump_name.begin())");
         }
         // On Linux, call OpenMarkerFile so that perf knows about the file path via
@@ -292,7 +288,7 @@ impl PerfJitLogger {
 
     pub unsafe fn LogRecordedBuffer_Tagged_AbstractCode(
         this: *mut Self,
-        abstract_code: internal_Tagged_c3d49<AbstractCode, Tagged_HeapObject>,
+        abstract_code: internal_Tagged_c3d49<AbstractCode>,
         maybe_sfi: MaybeDirectHandle<SharedFunctionInfo>,
         name: *const i8,
         length: usize,
@@ -432,7 +428,7 @@ pub unsafe fn GetScriptName(
 
 pub unsafe fn GetSourcePositionInfo(
     isolate: *mut Isolate,
-    code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+    code: internal_Tagged_c3d49<Code>,
     function: DirectHandle<SharedFunctionInfo>,
     pos: SourcePosition,
 ) -> SourcePositionInfo {
@@ -448,7 +444,7 @@ pub unsafe fn GetSourcePositionInfo(
 impl PerfJitLogger {
     pub unsafe fn LogWriteDebugInfo_Tagged_Code(
         this: *mut Self,
-        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        code: internal_Tagged_c3d49<Code>,
         shared: DirectHandle<SharedFunctionInfo>,
     ) {
         // Line ends of all scripts have been initialized prior to this.
@@ -608,9 +604,9 @@ impl PerfJitLogger {
                     }
                     entry_count = entry_count.wrapping_add(1);
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         size = size.wrapping_add(
-                            (string::__Cr_size_const_a6eef({
+                            (<basic_string<i8>>::__Cr_size_const_a6eef({
                                 WasmModuleSourceMap::GetFilename(t_1.p(), source_map, offset as usize);
                                 t_1.live()
                             }) as u32)
@@ -662,13 +658,13 @@ impl PerfJitLogger {
                         (WasmModuleSourceMap::GetSourceLine(source_map, offset as usize) as i32).wrapping_add(1);
                     entry.column_ = 1;
                     Self::LogWriteBytes(this, &raw mut entry as *const i8, size_of::<PerfJitDebugEntry>());
-                    rt::local!(name_string, string);
+                    rt::local!(name_string, basic_string<i8>);
                     WasmModuleSourceMap::GetFilename(name_string, source_map, offset as usize);
                     let _name_string = rt::guard(name_string);
                     Self::LogWriteBytes(
                         this,
-                        string::__Cr_c_str_const_e0295(name_string),
-                        string::__Cr_size_const_a6eef(name_string),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(name_string),
+                        <basic_string<i8>>::__Cr_size_const_a6eef(name_string),
                     );
                     Self::LogWriteBytes(this, kStringTerminator.p() as *const i8, size_of::<[i8; 1]>());
                 }
@@ -679,7 +675,7 @@ impl PerfJitLogger {
         Self::LogWriteBytes(this, &raw mut padding_bytes as *const i8, padding as usize);
     }
 
-    pub unsafe fn LogWriteUnwindingInfo(this: *mut Self, code: internal_Tagged_c3d49<Code, Tagged_HeapObject>) {
+    pub unsafe fn LogWriteUnwindingInfo(this: *mut Self, code: internal_Tagged_c3d49<Code>) {
         let mut unwinding_info_header = rt::room!(PerfJitCodeUnwindingInfo);
         unwinding_info_header.base.event_ = PerfJitBase::kUnwindingInfo;
         unwinding_info_header.base.time_stamp_ = Self::GetTimestamp(this);
@@ -881,8 +877,8 @@ impl PerfJitLogger {
     #[inline]
     pub unsafe fn CodeMoveEvent(
         this: *mut Self,
-        from: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
-        to: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        from: internal_Tagged_c3d49<InstructionStream>,
+        to: internal_Tagged_c3d49<InstructionStream>,
     ) {
         // Unsupported.
         rt::fatal!(V8_Fatal, c"unreachable code")
@@ -891,8 +887,8 @@ impl PerfJitLogger {
     #[inline]
     pub unsafe fn BytecodeMoveEvent(
         this: *mut Self,
-        from: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
-        to: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+        from: internal_Tagged_c3d49<BytecodeArray>,
+        to: internal_Tagged_c3d49<BytecodeArray>,
     ) {
     }
 

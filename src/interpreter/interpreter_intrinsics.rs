@@ -5,6 +5,7 @@
 // From src/interpreter/interpreter-intrinsics.cc, src/interpreter/interpreter-intrinsics.h
 
 use crate::src::base::logging::V8_Fatal;
+use crate::src::common::globals::kMaxUInt8;
 use crate::src::runtime::runtime::{Runtime, Runtime_FunctionId};
 
 impl IntrinsicsHelper {
@@ -91,6 +92,7 @@ impl IntrinsicsHelper {
 pub struct IntrinsicsHelper {
     pub _empty: u8,
 }
+const _: () = assert!(intrinsics_helper_intrinsic_id::kIdCount as u32 <= kMaxUInt8 as u32);
 
 pub type IntrinsicsHelper_IntrinsicId = i32;
 pub mod intrinsics_helper_intrinsic_id {

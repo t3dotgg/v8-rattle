@@ -15,13 +15,12 @@
 // From third_party/fuzztest/src/fuzztest/internal/domains/filter_impl.h
 
 use crate::imports::{ctor_i8_ptr_i32_i8_ptr, op_shl};
-use crate::lib::__functional::function::{__Cr_function_8eaa9, __Cr_function_fn_34486};
-use crate::lib::__memory::allocator::allocator;
+use crate::lib::__functional::function::__Cr_function_8eaa9;
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_CopyableAny_0};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__vector::vector::{__Cr_vector_a38e9, vector_CopyableAny, vector_FuzzBinopOp};
-use crate::lib::string::string;
+use crate::lib::__vector::vector::vector_FuzzBinopOp;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
 use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
@@ -32,18 +31,17 @@ use crate::src::base::flags::Flags;
 use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::strings::str_format::StrFormat_usize_usize;
 use crate::third_party::abseil_cpp::absl::status::internal::statusor_internal::OperatorBase;
 use crate::third_party::abseil_cpp::absl::status::status::{InvalidArgumentError, OkStatus, Status};
-use crate::third_party::abseil_cpp::absl::status::statusor::StatusOr_CopyableAny;
+use crate::third_party::abseil_cpp::absl::status::statusor::StatusOr;
 use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::{Domain, Domain_Flags, GenericPrinter};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::{Domain, GenericPrinter};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::{
     DomainBase, DomainBase_8136, DomainBase_FilterImpl_Flags_f0f9,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_type_erasure::{
-    TypedDomainConcept, TypedDomainConcept_Flags,
-};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_type_erasure::TypedDomainConcept;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::mutation_metadata::MutationMetadata;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::traversal_context::{
-    InitTraversalContext, TraversalContext,
+    InitTraversalContext, InitTraversalContext_Domain_Flags, InitTraversalContext_FilterImpl_Flags, TraversalContext,
+    TraversalContext_FilterImpl_Flags,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::serialization::IRObject;
 use crate::third_party::fuzztest::src::fuzztest::internal::status::Prefix;
@@ -51,8 +49,8 @@ use crate::third_party::fuzztest::src::fuzztest::internal::status::Prefix;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FilterImpl<T> {
-    pub base: DomainBase<FilterImpl<T>, T, CopyableAny, vector_CopyableAny, __Cr_vector_a38e9<T, allocator<T>>>,
-    pub predicate_: __Cr_function_8eaa9<*const T, bool>,
+    pub base: DomainBase<FilterImpl<T>, T, CopyableAny>,
+    pub predicate_: __Cr_function_8eaa9<*const T>,
     pub inner_: Domain<T>,
     pub num_values_: usize,
     pub num_skips_: usize,
@@ -69,7 +67,7 @@ impl FilterImpl<vector_FuzzBinopOp> {
     #[inline]
     pub unsafe fn internal_ctor_FilterImpl_vector_FuzzBinopOp_ref_69d08(this: *mut Self, p1: *const Self) {
         DomainBase_8136::ctor_DomainBase_8136_ref(this as *mut DomainBase_8136, p1 as *const DomainBase_8136);
-        (*this).predicate_ = __Cr_function_8eaa9::<*const vector_FuzzBinopOp, bool>::__Cr_new_function_fn_ref_f3864(
+        (*this).predicate_ = <__Cr_function_8eaa9<*const vector_FuzzBinopOp>>::__Cr_new_function_fn_ref_f3864(
             &raw const (*p1).predicate_,
         );
         Domain::<vector_FuzzBinopOp>::ctor::<
@@ -83,9 +81,8 @@ impl FilterImpl<vector_FuzzBinopOp> {
     #[inline]
     pub unsafe fn internal_ctor_FilterImpl_vector_FuzzBinopOp_ref_e573e(this: *mut Self, p1: *mut Self) {
         *(this as *mut DomainBase_8136) = DomainBase_8136::domain_implementor_new_T_e3747(p1 as *mut DomainBase_8136);
-        (*this).predicate_ = __Cr_function_8eaa9::<*const vector_FuzzBinopOp, bool>::__Cr_new_function_fn_ref_a5da0(
-            &raw mut (*p1).predicate_,
-        );
+        (*this).predicate_ =
+            <__Cr_function_8eaa9<*const vector_FuzzBinopOp>>::__Cr_new_function_fn_ref_a5da0(&raw mut (*p1).predicate_);
         Domain::<vector_FuzzBinopOp>::ctor::<
             unsafe fn(*mut vector_FuzzBinopOp, *mut TypedDomainConcept<vector_FuzzBinopOp>, BitGenRef),
             unsafe fn(*mut vector_FuzzBinopOp, *const TypedDomainConcept<vector_FuzzBinopOp>, *const CopyableAny),
@@ -100,19 +97,19 @@ impl FilterImpl<vector_FuzzBinopOp> {
             unsafe fn(*mut vector_FuzzBinopOp, *mut TypedDomainConcept<vector_FuzzBinopOp>, BitGenRef),
             unsafe fn(*mut vector_FuzzBinopOp, *const TypedDomainConcept<vector_FuzzBinopOp>, *const CopyableAny),
         >(&raw mut (*this).inner_);
-        __Cr_function_8eaa9::<*const vector_FuzzBinopOp, bool>::__Cr_dtor_bdc4f(&raw mut (*this).predicate_);
+        <__Cr_function_8eaa9<*const vector_FuzzBinopOp>>::__Cr_dtor_bdc4f(&raw mut (*this).predicate_);
         DomainBase_8136::domain_implementor_dtor_60518(this as *mut DomainBase_8136);
     }
 
     #[inline]
     pub unsafe fn ctor_function_fn_Domain_vector_FuzzBinopOp(
         this: *mut Self,
-        predicate: *mut __Cr_function_8eaa9<*const vector_FuzzBinopOp, bool>,
+        predicate: *mut __Cr_function_8eaa9<*const vector_FuzzBinopOp>,
         inner: *mut Domain<vector_FuzzBinopOp>,
     ) {
         *(this as *mut DomainBase_8136) = DomainBase_8136::domain_implementor_new_a3ba3();
         (*this).predicate_ =
-            __Cr_function_8eaa9::<*const vector_FuzzBinopOp, bool>::__Cr_new_function_fn_ref_a5da0(predicate);
+            <__Cr_function_8eaa9<*const vector_FuzzBinopOp>>::__Cr_new_function_fn_ref_a5da0(predicate);
         Domain::<vector_FuzzBinopOp>::ctor::<
             unsafe fn(*mut vector_FuzzBinopOp, *mut TypedDomainConcept<vector_FuzzBinopOp>, BitGenRef),
             unsafe fn(*mut vector_FuzzBinopOp, *const TypedDomainConcept<vector_FuzzBinopOp>, *const CopyableAny),
@@ -155,7 +152,7 @@ impl FilterImpl<vector_FuzzBinopOp> {
 
     #[inline]
     pub unsafe fn InitWithTraversalCtx_InitTraversalContext_FilterImpl_vector_FuzzBinopOp(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<FilterImpl<vector_FuzzBinopOp>>,
@@ -168,7 +165,7 @@ impl FilterImpl<vector_FuzzBinopOp> {
             );
             let _status_value = rt::guard(&raw mut status_value);
             if !Status::ok(&raw const status_value) {
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
                 return;
             }
         }
@@ -183,7 +180,7 @@ impl FilterImpl<vector_FuzzBinopOp> {
             if __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::__Cr_to_bool_const_a5a8d(
                 &raw const seed,
             ) {
-                StatusOr_CopyableAny::ctor_CopyableAny_0(
+                <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
                     ret,
                     __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::__Cr_op_deref_a3bed(
                         &raw mut seed,
@@ -193,7 +190,7 @@ impl FilterImpl<vector_FuzzBinopOp> {
             }
         }
         loop {
-            let mut value_or_63 = rt::room!(StatusOr_CopyableAny);
+            let mut value_or_63 = rt::room!(StatusOr<CopyableAny>);
             Domain::<vector_FuzzBinopOp>::InitWithTraversalCtx(
                 &raw mut value_or_63,
                 &raw mut (*this).inner_,
@@ -204,11 +201,11 @@ impl FilterImpl<vector_FuzzBinopOp> {
                 .0,
             );
             let _value_or_63 = rt::guard(&raw mut value_or_63);
-            if !StatusOr_CopyableAny::absl_ok_const_2a577(&raw const value_or_63) {
+            if !<StatusOr<CopyableAny>>::absl_ok_const_2a577(&raw const value_or_63) {
                 {
                     rt::temp!(t_1, Status);
-                    StatusOr_CopyableAny::absl_status_97f4b(t_1.p(), &raw mut value_or_63);
-                    StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_1.live());
+                    <StatusOr<CopyableAny>>::absl_status_97f4b(t_1.p(), &raw mut value_or_63);
+                    <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_1.live());
                 }
                 return;
             }
@@ -219,7 +216,7 @@ impl FilterImpl<vector_FuzzBinopOp> {
             );
             let _v = rt::guard(&raw mut v);
             if Self::internal_RunFilter_CopyableAny_ref_4a5fc(this, &raw const v) {
-                StatusOr_CopyableAny::ctor_CopyableAny_0(ret, &raw mut v);
+                <StatusOr<CopyableAny>>::ctor_CopyableAny_0(ret, &raw mut v);
                 return;
             }
         }
@@ -289,7 +286,7 @@ impl FilterImpl<vector_FuzzBinopOp> {
         if {
             rt::temp!(t_1, vector_FuzzBinopOp);
             Self::internal_GetValue_CopyableAny_ref_const_66665(t_1.p(), this, corpus_value);
-            __Cr_function_8eaa9::<*const vector_FuzzBinopOp, bool>::__Cr_call_T_const_a7ced(
+            <__Cr_function_8eaa9<*const vector_FuzzBinopOp>>::__Cr_call_T_const_a7ced(
                 &raw const (*this).predicate_,
                 t_1.live(),
             )
@@ -318,7 +315,7 @@ impl FilterImpl<vector_FuzzBinopOp> {
         let res: bool = {
             rt::temp!(t_1, vector_FuzzBinopOp);
             Self::internal_GetValue_CopyableAny_ref_const_66665(t_1.p(), this, v);
-            __Cr_function_8eaa9::<*const vector_FuzzBinopOp, bool>::__Cr_call_T_const_a7ced(
+            <__Cr_function_8eaa9<*const vector_FuzzBinopOp>>::__Cr_call_T_const_a7ced(
                 &raw const (*this).predicate_,
                 t_1.live(),
             )
@@ -328,7 +325,7 @@ impl FilterImpl<vector_FuzzBinopOp> {
             {
                 rt::temp!(t_2, LogMessageFatal);
                 let mut t_4 = rt::room!(str_format_internal_FormatSpecTemplate_9b98b<655355, 655355>);
-                rt::temp!(t_3, string);
+                rt::temp!(t_3, basic_string<i8>);
                 if !((*this).num_skips_ <= 100 || (*this).num_skips_ as f64 <= 0.9 * (*this).num_values_ as f64) {
                     ctor_i8_ptr_i32_i8_ptr(t_2.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/filter_impl.h".as_ptr(), 116, c"num_skips_ <= 100 || static_cast<double>(num_skips_) <= .9 * static_cast<double>(num_values_)".as_ptr());
                     rt::zeroed!(Voidify).op_land_LogMessage_ref(op_shl(LogMessage::op_shl_i8_array_ref::<40>(LogMessage::InternalStream(t_2.live() as *mut LogMessage), c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40]), {
@@ -345,24 +342,23 @@ impl FilterImpl<vector_FuzzBinopOp> {
     }
 }
 
-pub type FilterImpl_Flags = FilterImpl<Flags<i32, i32>>;
-
-impl rt::Destroy for FilterImpl_Flags {
+impl rt::Destroy for FilterImpl<Flags<i32>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FilterImpl_Flags) { FilterImpl_Flags::internal_dtor_5a6b1(this) }
+    unsafe fn destroy(this: *mut FilterImpl<Flags<i32>>) { FilterImpl::<Flags<i32>>::internal_dtor_5a6b1(this) }
 }
 
-impl FilterImpl_Flags {
+impl FilterImpl<Flags<i32>> {
     #[inline]
     pub unsafe fn internal_ctor_FilterImpl_Flags_ref_46337(this: *mut Self, p1: *const Self) {
         DomainBase_FilterImpl_Flags_f0f9::ctor_DomainBase_FilterImpl_Flags_f0f9_ref(
             this as *mut DomainBase_FilterImpl_Flags_f0f9,
             p1 as *const DomainBase_FilterImpl_Flags_f0f9,
         );
-        (*this).predicate_ = __Cr_function_fn_34486::__Cr_new_function_fn_ref_0f89a(&raw const (*p1).predicate_);
-        Domain_Flags::ctor::<
-            unsafe fn(*mut TypedDomainConcept_Flags, BitGenRef) -> Flags<i32, i32>,
-            unsafe fn(*const TypedDomainConcept_Flags, *const CopyableAny) -> Flags<i32, i32>,
+        (*this).predicate_ =
+            <__Cr_function_8eaa9<*const Flags<i32>>>::__Cr_new_function_fn_ref_0f89a(&raw const (*p1).predicate_);
+        Domain::<Flags<i32>>::ctor::<
+            unsafe fn(*mut TypedDomainConcept<Flags<i32>>, BitGenRef) -> Flags<i32>,
+            unsafe fn(*const TypedDomainConcept<Flags<i32>>, *const CopyableAny) -> Flags<i32>,
         >(&raw mut (*this).inner_, &raw const (*p1).inner_);
         (*this).num_values_ = (*p1).num_values_;
         (*this).num_skips_ = (*p1).num_skips_;
@@ -374,10 +370,11 @@ impl FilterImpl_Flags {
             DomainBase_FilterImpl_Flags_f0f9::domain_implementor_new_T_f0445(
                 p1 as *mut DomainBase_FilterImpl_Flags_f0f9,
             );
-        (*this).predicate_ = __Cr_function_fn_34486::__Cr_new_function_fn_ref_57cb4(&raw mut (*p1).predicate_);
-        Domain_Flags::ctor::<
-            unsafe fn(*mut TypedDomainConcept_Flags, BitGenRef) -> Flags<i32, i32>,
-            unsafe fn(*const TypedDomainConcept_Flags, *const CopyableAny) -> Flags<i32, i32>,
+        (*this).predicate_ =
+            <__Cr_function_8eaa9<*const Flags<i32>>>::__Cr_new_function_fn_ref_57cb4(&raw mut (*p1).predicate_);
+        Domain::<Flags<i32>>::ctor::<
+            unsafe fn(*mut TypedDomainConcept<Flags<i32>>, BitGenRef) -> Flags<i32>,
+            unsafe fn(*const TypedDomainConcept<Flags<i32>>, *const CopyableAny) -> Flags<i32>,
         >(&raw mut (*this).inner_, &raw const (*p1).inner_);
         (*this).num_values_ = (*p1).num_values_;
         (*this).num_skips_ = (*p1).num_skips_;
@@ -385,26 +382,26 @@ impl FilterImpl_Flags {
 
     #[inline]
     pub unsafe fn internal_dtor_5a6b1(this: *mut Self) {
-        Domain_Flags::dtor::<
-            unsafe fn(*mut TypedDomainConcept_Flags, BitGenRef) -> Flags<i32, i32>,
-            unsafe fn(*const TypedDomainConcept_Flags, *const CopyableAny) -> Flags<i32, i32>,
+        Domain::<Flags<i32>>::dtor::<
+            unsafe fn(*mut TypedDomainConcept<Flags<i32>>, BitGenRef) -> Flags<i32>,
+            unsafe fn(*const TypedDomainConcept<Flags<i32>>, *const CopyableAny) -> Flags<i32>,
         >(&raw mut (*this).inner_);
-        __Cr_function_fn_34486::__Cr_dtor_b3c01(&raw mut (*this).predicate_);
+        <__Cr_function_8eaa9<*const Flags<i32>>>::__Cr_dtor_b3c01(&raw mut (*this).predicate_);
         DomainBase_FilterImpl_Flags_f0f9::domain_implementor_dtor_2c58e(this as *mut DomainBase_FilterImpl_Flags_f0f9);
     }
 
     #[inline]
     pub unsafe fn ctor_function_fn_Domain_Flags(
         this: *mut Self,
-        predicate: *mut __Cr_function_fn_34486,
-        inner: *mut Domain_Flags,
+        predicate: *mut __Cr_function_8eaa9<*const Flags<i32>>,
+        inner: *mut Domain<Flags<i32>>,
     ) {
         *(this as *mut DomainBase_FilterImpl_Flags_f0f9) =
             DomainBase_FilterImpl_Flags_f0f9::domain_implementor_new_98ddd();
-        (*this).predicate_ = __Cr_function_fn_34486::__Cr_new_function_fn_ref_57cb4(predicate);
-        Domain_Flags::ctor::<
-            unsafe fn(*mut TypedDomainConcept_Flags, BitGenRef) -> Flags<i32, i32>,
-            unsafe fn(*const TypedDomainConcept_Flags, *const CopyableAny) -> Flags<i32, i32>,
+        (*this).predicate_ = <__Cr_function_8eaa9<*const Flags<i32>>>::__Cr_new_function_fn_ref_57cb4(predicate);
+        Domain::<Flags<i32>>::ctor::<
+            unsafe fn(*mut TypedDomainConcept<Flags<i32>>, BitGenRef) -> Flags<i32>,
+            unsafe fn(*const TypedDomainConcept<Flags<i32>>, *const CopyableAny) -> Flags<i32>,
         >(&raw mut (*this).inner_, inner);
         (*this).num_values_ = 0;
         (*this).num_skips_ = 0;
@@ -433,7 +430,7 @@ impl FilterImpl_Flags {
             }
         }
         loop {
-            Domain_Flags::fuzztest_Init_BitGenRef_aaa2f(ret, &raw mut (*this).inner_, prng);
+            Domain::<Flags<i32>>::fuzztest_Init_BitGenRef_aaa2f(ret, &raw mut (*this).inner_, prng);
             let _v = rt::guard(ret);
             if Self::internal_RunFilter_CopyableAny_ref_df75f(this, ret) {
                 core::mem::forget(_v);
@@ -444,17 +441,20 @@ impl FilterImpl_Flags {
 
     #[inline]
     pub unsafe fn InitWithTraversalCtx(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
-        ctx: *mut InitTraversalContext<Self>,
+        ctx: *mut InitTraversalContext_FilterImpl_Flags,
     ) {
         {
             let mut status_value = rt::room!(Status);
-            TraversalContext::<Self>::status(&raw mut status_value, ctx as *const TraversalContext<Self>);
+            TraversalContext_FilterImpl_Flags::status(
+                &raw mut status_value,
+                ctx as *const TraversalContext_FilterImpl_Flags,
+            );
             let _status_value = rt::guard(&raw mut status_value);
             if !Status::ok(&raw const status_value) {
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
                 return;
             }
         }
@@ -469,7 +469,7 @@ impl FilterImpl_Flags {
             if __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::__Cr_to_bool_const_a5a8d(
                 &raw const seed,
             ) {
-                StatusOr_CopyableAny::ctor_CopyableAny_0(
+                <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
                     ret,
                     __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::__Cr_op_deref_a3bed(
                         &raw mut seed,
@@ -479,19 +479,19 @@ impl FilterImpl_Flags {
             }
         }
         loop {
-            let mut value_or_63 = rt::room!(StatusOr_CopyableAny);
-            Domain_Flags::InitWithTraversalCtx(
+            let mut value_or_63 = rt::room!(StatusOr<CopyableAny>);
+            Domain::<Flags<i32>>::InitWithTraversalCtx(
                 &raw mut value_or_63,
                 &raw mut (*this).inner_,
                 prng,
-                &mut rt::scoped(InitTraversalContext::<Domain_Flags>::new::<Self>(ctx)).0,
+                &mut rt::scoped(InitTraversalContext_Domain_Flags::new::<FilterImpl<Flags<i32>>>(ctx)).0,
             );
             let _value_or_63 = rt::guard(&raw mut value_or_63);
-            if !StatusOr_CopyableAny::absl_ok_const_2a577(&raw const value_or_63) {
+            if !<StatusOr<CopyableAny>>::absl_ok_const_2a577(&raw const value_or_63) {
                 {
                     rt::temp!(t_1, Status);
-                    StatusOr_CopyableAny::absl_status_97f4b(t_1.p(), &raw mut value_or_63);
-                    StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_1.live());
+                    <StatusOr<CopyableAny>>::absl_status_97f4b(t_1.p(), &raw mut value_or_63);
+                    <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_1.live());
                 }
                 return;
             }
@@ -502,7 +502,7 @@ impl FilterImpl_Flags {
             );
             let _v = rt::guard(&raw mut v);
             if Self::internal_RunFilter_CopyableAny_ref_df75f(this, &raw const v) {
-                StatusOr_CopyableAny::ctor_CopyableAny_0(ret, &raw mut v);
+                <StatusOr<CopyableAny>>::ctor_CopyableAny_0(ret, &raw mut v);
                 return;
             }
         }
@@ -519,7 +519,7 @@ impl FilterImpl_Flags {
         let mut original_val = CopyableAny::internal_new_CopyableAny_ref_11b81(val);
         let _original_val = rt::guard(&raw mut original_val);
         loop {
-            Domain_Flags::fuzztest_Mutate_CopyableAny_ref_BitGenRef_MutationMetadata_ref__87397(
+            Domain::<Flags<i32>>::fuzztest_Mutate_CopyableAny_ref_BitGenRef_MutationMetadata_ref__87397(
                 &raw mut (*this).inner_,
                 val,
                 prng,
@@ -537,8 +537,8 @@ impl FilterImpl_Flags {
     pub unsafe fn internal_GetValue_CopyableAny_ref_const_98e20(
         this: *const Self,
         v: *const CopyableAny,
-    ) -> Flags<i32, i32> {
-        Domain_Flags::fuzztest_GetValue_CopyableAny_ref_const_ab205(&raw const (*this).inner_, v)
+    ) -> Flags<i32> {
+        Domain::<Flags<i32>>::fuzztest_GetValue_CopyableAny_ref_const_ab205(&raw const (*this).inner_, v)
     }
 
     #[inline]
@@ -549,7 +549,7 @@ impl FilterImpl_Flags {
     ) {
         {
             let mut inner_validate_status = rt::room!(Status);
-            Domain_Flags::fuzztest_ValidateCorpusValue_CopyableAny_ref_const_e42c3(
+            Domain::<Flags<i32>>::fuzztest_ValidateCorpusValue_CopyableAny_ref_const_e42c3(
                 &raw mut inner_validate_status,
                 &raw const (*this).inner_,
                 corpus_value,
@@ -568,7 +568,7 @@ impl FilterImpl_Flags {
                 return;
             }
         }
-        if __Cr_function_fn_34486::__Cr_call_T_const_a7ced(
+        if <__Cr_function_8eaa9<*const Flags<i32>>>::__Cr_call_T_const_a7ced(
             &raw const (*this).predicate_,
             &Self::internal_GetValue_CopyableAny_ref_const_98e20(this, corpus_value),
         ) {
@@ -593,7 +593,7 @@ impl FilterImpl_Flags {
     #[inline]
     pub unsafe fn internal_RunFilter_CopyableAny_ref_df75f(this: *mut Self, v: *const CopyableAny) -> bool {
         (*this).num_values_ = (*this).num_values_.wrapping_add(1);
-        let res = __Cr_function_fn_34486::__Cr_call_T_const_a7ced(
+        let res = <__Cr_function_8eaa9<*const Flags<i32>>>::__Cr_call_T_const_a7ced(
             &raw const (*this).predicate_,
             &Self::internal_GetValue_CopyableAny_ref_const_98e20(this, v),
         );
@@ -602,7 +602,7 @@ impl FilterImpl_Flags {
             {
                 rt::temp!(t_1, LogMessageFatal);
                 let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_9b98b<655355, 655355>);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 if !((*this).num_skips_ <= 100 || (*this).num_skips_ as f64 <= 0.9 * (*this).num_values_ as f64) {
                     ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/filter_impl.h".as_ptr(), 116, c"num_skips_ <= 100 || static_cast<double>(num_skips_) <= .9 * static_cast<double>(num_values_)".as_ptr());
                     rt::zeroed!(Voidify).op_land_LogMessage_ref(op_shl(LogMessage::op_shl_i8_array_ref::<40>(LogMessage::InternalStream(t_1.live() as *mut LogMessage), c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40]), {
@@ -626,7 +626,7 @@ impl<T: Copy> FilterImpl<T> {
         this: *const Self,
         v: *const T,
     ) {
-        if !__Cr_function_8eaa9::<*const T, bool>::__Cr_call_T_const_a7ced(&raw const (*this).predicate_, v) {
+        if !<__Cr_function_8eaa9<*const T>>::__Cr_call_T_const_a7ced(&raw const (*this).predicate_, v) {
             *ret = __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::__Cr_new_nullopt_t_77985(
                 nullopt,
             );

@@ -17,7 +17,7 @@ use crate::lib::__memory::unique_ptr::{
     make_unique_T_712, unique_ptr_0c3c, unique_ptr_1772, unique_ptr_1b26, unique_ptr_6aa3, unique_ptr_b1a9,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::flags::flags::{FlagValues, v8_flags};
@@ -142,7 +142,7 @@ pub unsafe fn ConstructNonDroppableJSObject(
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_1, Message);
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 rt::temp!(t_3, AssertHelper);
                 Message::ctor(t_1.p());
                 let a_2 = t_1.live() as *const Message;
@@ -155,7 +155,7 @@ pub unsafe fn ConstructNonDroppableJSObject(
                         _of: std::marker::PhantomData,
                     },
                     60,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_4.p(),
                             &raw const gtest_are_.assertion_result,
@@ -184,7 +184,7 @@ pub unsafe fn ConstructNonDroppableJSObject(
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_6, Message);
-                rt::temp!(t_9, string);
+                rt::temp!(t_9, basic_string<i8>);
                 rt::temp!(t_8, AssertHelper);
                 Message::ctor(t_6.p());
                 let a_7 = t_6.live() as *const Message;
@@ -197,7 +197,7 @@ pub unsafe fn ConstructNonDroppableJSObject(
                         _of: std::marker::PhantomData,
                     },
                     62,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_9.p(),
                             &raw const gtest_are_.assertion_result,
@@ -234,7 +234,7 @@ pub unsafe fn ConstructNonDroppableJSApiObject(
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_1, Message);
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 rt::temp!(t_3, AssertHelper);
                 Message::ctor(t_1.p());
                 let a_2 = t_1.live() as *const Message;
@@ -247,7 +247,7 @@ pub unsafe fn ConstructNonDroppableJSApiObject(
                         _of: std::marker::PhantomData,
                     },
                     70,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_4.p(),
                             &raw const gtest_are_.assertion_result,
@@ -276,7 +276,7 @@ pub unsafe fn ConstructNonDroppableJSApiObject(
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_6, Message);
-                rt::temp!(t_9, string);
+                rt::temp!(t_9, basic_string<i8>);
                 rt::temp!(t_8, AssertHelper);
                 Message::ctor(t_6.p());
                 let a_7 = t_6.live() as *const Message;
@@ -289,7 +289,7 @@ pub unsafe fn ConstructNonDroppableJSApiObject(
                         _of: std::marker::PhantomData,
                     },
                     72,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_9.p(),
                             &raw const gtest_are_.assertion_result,
@@ -326,7 +326,7 @@ pub unsafe fn ConstructDroppableJSApiObject(
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_1, Message);
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 rt::temp!(t_3, AssertHelper);
                 Message::ctor(t_1.p());
                 let a_2 = t_1.live() as *const Message;
@@ -339,7 +339,7 @@ pub unsafe fn ConstructDroppableJSApiObject(
                         _of: std::marker::PhantomData,
                     },
                     80,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_4.p(),
                             &raw const gtest_are_.assertion_result,
@@ -373,7 +373,7 @@ pub unsafe fn ConstructDroppableJSApiObject(
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_6, Message);
-                rt::temp!(t_9, string);
+                rt::temp!(t_9, basic_string<i8>);
                 rt::temp!(t_8, AssertHelper);
                 Message::ctor(t_6.p());
                 let a_7 = t_6.live() as *const Message;
@@ -386,7 +386,7 @@ pub unsafe fn ConstructDroppableJSApiObject(
                         _of: std::marker::PhantomData,
                     },
                     83,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_9.p(),
                             &raw const gtest_are_.assertion_result,
@@ -453,7 +453,7 @@ pub unsafe fn local_TracedReferenceTest_Lambda_fn_Lambda_Isolate_ptr_fn_Lambda_L
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_1, Message);
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 rt::temp!(t_3, AssertHelper);
                 Message::ctor(t_1.p());
                 let a_2 = t_1.live() as *const Message;
@@ -466,7 +466,7 @@ pub unsafe fn local_TracedReferenceTest_Lambda_fn_Lambda_Isolate_ptr_fn_Lambda_L
                         _of: std::marker::PhantomData,
                     },
                     113,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_4.p(),
                             &raw const gtest_are_.assertion_result,
@@ -539,7 +539,7 @@ pub unsafe fn local_TracedReferenceTest_Lambda_fn_Lambda_Isolate_ptr_fn_Lambda_L
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_1, Message);
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 rt::temp!(t_3, AssertHelper);
                 Message::ctor(t_1.p());
                 let a_2 = t_1.live() as *const Message;
@@ -552,7 +552,7 @@ pub unsafe fn local_TracedReferenceTest_Lambda_fn_Lambda_Isolate_ptr_fn_Lambda_L
                         _of: std::marker::PhantomData,
                     },
                     113,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_4.p(),
                             &raw const gtest_are_.assertion_result,
@@ -631,7 +631,7 @@ pub unsafe fn local_TracedReferenceTest_Lambda_fn_Lambda_Isolate_ptr_fn_Lambda_L
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_1, Message);
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 rt::temp!(t_3, AssertHelper);
                 Message::ctor(t_1.p());
                 let a_2 = t_1.live() as *const Message;
@@ -644,7 +644,7 @@ pub unsafe fn local_TracedReferenceTest_Lambda_fn_Lambda_Isolate_ptr_fn_Lambda_L
                         _of: std::marker::PhantomData,
                     },
                     113,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_4.p(),
                             &raw const gtest_are_.assertion_result,
@@ -717,7 +717,7 @@ pub unsafe fn local_TracedReferenceTest_Lambda_fn_Lambda_Isolate_ptr_fn_Lambda_L
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_1, Message);
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 rt::temp!(t_3, AssertHelper);
                 Message::ctor(t_1.p());
                 let a_2 = t_1.live() as *const Message;
@@ -730,7 +730,7 @@ pub unsafe fn local_TracedReferenceTest_Lambda_fn_Lambda_Isolate_ptr_fn_Lambda_L
                         _of: std::marker::PhantomData,
                     },
                     113,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_4.p(),
                             &raw const gtest_are_.assertion_result,
@@ -803,7 +803,7 @@ pub unsafe fn local_TracedReferenceTest_Lambda_fn_Lambda_Isolate_ptr_fn_Lambda_L
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_1, Message);
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 rt::temp!(t_3, AssertHelper);
                 Message::ctor(t_1.p());
                 let a_2 = t_1.live() as *const Message;
@@ -816,7 +816,7 @@ pub unsafe fn local_TracedReferenceTest_Lambda_fn_Lambda_Isolate_ptr_fn_Lambda_L
                         _of: std::marker::PhantomData,
                     },
                     113,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_4.p(),
                             &raw const gtest_are_.assertion_result,
@@ -938,14 +938,14 @@ pub static EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppa
 
 pub unsafe fn start_EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies_Test_test_info_() {
     *EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0c3c);
-        string::ctor_0(t_1.p(), c"EmbedderRootsHandlerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EmbedderRootsHandlerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"FullGC_UnreachableTracedReferenceToNonDroppableDies".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 128);
             t_2.live()
@@ -1080,14 +1080,14 @@ pub static EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppa
 
 pub unsafe fn start_EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies2_Test_test_info_() {
     *EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1772);
-        string::ctor_0(t_1.p(), c"EmbedderRootsHandlerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EmbedderRootsHandlerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"FullGC_UnreachableTracedReferenceToNonDroppableDies2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 143);
             t_2.live()
@@ -1247,14 +1247,14 @@ pub static EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDropp
 pub unsafe fn start_EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableSurvives_Test_test_info_()
 {
     *EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableSurvives_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b1a9);
-        string::ctor_0(t_1.p(), c"EmbedderRootsHandlerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EmbedderRootsHandlerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"YoungGC_UnreachableTracedReferenceToNonDroppableSurvives".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 165);
             t_2.live()
@@ -1391,14 +1391,14 @@ pub unsafe fn start_EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceT
  {
     *EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableAPIObjectSurvives_Test_test_info_
         .start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1b26);
-        string::ctor_0(t_1.p(), c"EmbedderRootsHandlerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EmbedderRootsHandlerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"YoungGC_UnreachableTracedReferenceToNonDroppableAPIObjectSurvives".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 178);
             t_2.live()
@@ -1528,14 +1528,14 @@ pub static EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToDroppabl
 
 pub unsafe fn start_EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToDroppableDies_Test_test_info_() {
     *EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToDroppableDies_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6aa3);
-        string::ctor_0(t_1.p(), c"EmbedderRootsHandlerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EmbedderRootsHandlerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"YoungGC_UnreachableTracedReferenceToDroppableDies".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 191);
             t_2.live()

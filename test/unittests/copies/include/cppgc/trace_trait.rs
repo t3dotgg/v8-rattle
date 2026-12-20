@@ -7,12 +7,12 @@
 use crate::include::cppgc::garbage_collected::{GarbageCollectedMixin, GarbageCollectedMixin_vtable};
 use crate::include::cppgc::internal::member_storage::{CompressedPointer, RawPointer};
 use crate::include::cppgc::trace_trait::{
-    TraceDescriptor, TraceTraitBase, TraceTraitBase_CompactableHolder_1, TraceTraitBase_CompactableHolder_10,
-    TraceTraitBase_CompactableHolder_3, TraceTraitBase_GCedWithInlinedArray_Large,
-    TraceTraitBase_GCedWithInlinedArray_Small, TraceTraitBase_InlinedObject_Large, TraceTraitBase_InlinedObject_Small,
-    TraceTraitImpl_CompactableHolder_10_0, TraceTraitImpl_CompactableHolder_1_0, TraceTraitImpl_CompactableHolder_3_0,
-    TraceTraitImpl_GCedWithInlinedArray_Large_0, TraceTraitImpl_GCedWithInlinedArray_Small_0,
-    internal_TraceTraitBase_Inner_a0f52, internal_TraceTraitBase_Inner_c3c83, internal_TraceTraitImpl_14d4b,
+    TraceDescriptor, TraceTraitBase, TraceTraitBase_CompactableHolder_10, TraceTraitBase_CompactableHolder_3,
+    TraceTraitBase_GCedWithInlinedArray_Large, TraceTraitBase_GCedWithInlinedArray_Small,
+    TraceTraitBase_InlinedObject_Large, TraceTraitBase_InlinedObject_Small, TraceTraitImpl_CompactableHolder_10_0,
+    TraceTraitImpl_CompactableHolder_3_0, TraceTraitImpl_GCedWithInlinedArray_Large_0,
+    TraceTraitImpl_GCedWithInlinedArray_Small_0, internal_TraceTraitBase_Inner_a0f52,
+    internal_TraceTraitBase_Inner_c3c83, internal_TraceTraitImpl_14d4b,
 };
 use crate::include::cppgc::visitor::Visitor;
 use crate::test_::unittests::execution::thread_termination_unittest::ConsoleImpl;
@@ -237,15 +237,15 @@ impl TraceTraitBase_CompactableHolder_10 {
     }
 }
 
-impl TraceTraitBase_CompactableHolder_1 {
+impl TraceTraitBase<CompactableHolder<1>> {
     #[inline]
     pub unsafe fn internal_GetTraceDescriptor_void_ptr_506af(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitImpl_CompactableHolder_1_0::internal_GetTraceDescriptor_void_ptr_58780(self_)
+        internal_TraceTraitImpl_14d4b::<CompactableHolder<1>>::internal_GetTraceDescriptor_void_ptr_58780(self_)
     }
 
     #[inline]
     pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_0decb(visitor: *mut Visitor, self_: *const rt::c_void) {
-        CompactableHolder::<1, 1>::Trace(self_ as *const CompactableHolder<1, 1>, visitor);
+        <CompactableHolder<1>>::Trace(self_ as *const CompactableHolder<1>, visitor);
     }
 }
 
@@ -2236,12 +2236,12 @@ impl TraceTraitImpl_CompactableHolder_10_0 {
     }
 }
 
-impl TraceTraitImpl_CompactableHolder_1_0 {
+impl internal_TraceTraitImpl_14d4b<CompactableHolder<1>> {
     #[inline]
     pub unsafe fn internal_GetTraceDescriptor_void_ptr_58780(self_: *const rt::c_void) -> TraceDescriptor {
         TraceDescriptor {
             base_object_payload: self_,
-            callback: Some(TraceTraitBase_CompactableHolder_1::internal_Trace_Visitor_ptr_void_ptr_0decb),
+            callback: Some(TraceTraitBase::<CompactableHolder<1>>::internal_Trace_Visitor_ptr_void_ptr_0decb),
         }
     }
 }

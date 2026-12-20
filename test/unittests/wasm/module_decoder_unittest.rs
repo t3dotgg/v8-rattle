@@ -8,6 +8,7 @@ use crate::copies::lib::__ostream::basic_ostream::{op_shl_i8_char_traits_i8_allo
 use crate::imports::cout;
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_00c2_d00c2, __Cr_unique_ptr_0126_20126, __Cr_unique_ptr_0243_50243, __Cr_unique_ptr_093b_a093b,
     __Cr_unique_ptr_1754_41754, __Cr_unique_ptr_1c27_f1c27, __Cr_unique_ptr_1cff_71cff, __Cr_unique_ptr_25e6_525e6,
@@ -62,8 +63,9 @@ use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::map::{CompilationPriorities, map_u32_8547, map_u32_vector_pair_u32_u8};
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8_3740, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, string,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8_3740,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734,
 };
 use crate::lib::string_view::basic_string_view;
 use crate::lib::unordered_map::BranchHintInfo;
@@ -115,7 +117,7 @@ use crate::src::wasm::wasm_opcodes::{
     kExprI64Sub, kExprIf, kExprLocalGet, kExprNop, kExprRefFunc, kExprRefNull, kExprS128Const, kExprStructNew,
     kGCPrefix, kSimdPrefix,
 };
-use crate::src::wasm::wasm_result::{Result_, Result__shared_ptr_WasmModule, WasmError};
+use crate::src::wasm::wasm_result::{Result_, WasmError};
 use crate::test_::common::wasm::flag_utils::WasmFeatureScope;
 use crate::test_::common::wasm::wasm_macro_gen::{ExtractPrefixedOpcodeBytes, ToByte, ToByte_ValueTypeCode};
 use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
@@ -236,7 +238,7 @@ impl WasmModuleVerifyTest {
 
     #[inline]
     pub unsafe fn DecodeModule(
-        ret: *mut Result__shared_ptr_WasmModule,
+        ret: *mut Result_<shared_ptr<WasmModule>>,
         this: *mut Self,
         module_bytes: base_Vector_d161b<u8>,
     ) {
@@ -279,7 +281,7 @@ impl WasmModuleVerifyTest {
 
     #[inline]
     pub unsafe fn DecodeModuleNoHeader(
-        ret: *mut Result__shared_ptr_WasmModule,
+        ret: *mut Result_<shared_ptr<WasmModule>>,
         this: *mut Self,
         bytes: base_Vector_d161b<u8>,
     ) {
@@ -338,7 +340,7 @@ impl WasmModuleVerifyTest_WrongMagic_Test {
                     (kWasmVersion >> 16) as u8,
                     (kWasmVersion >> 24) as u8,
                 ];
-                let mut result = rt::room!(Result__shared_ptr_WasmModule);
+                let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
                 WasmModuleVerifyTest::DecodeModuleNoHeader(
                     &raw mut result,
                     this as *mut WasmModuleVerifyTest,
@@ -347,7 +349,7 @@ impl WasmModuleVerifyTest_WrongMagic_Test {
                 let _result = rt::guard(&raw mut result);
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                        assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                             &raw const result,
                         )),
                         expected_result: false,
@@ -356,7 +358,7 @@ impl WasmModuleVerifyTest_WrongMagic_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_1, Message);
-                            rt::temp!(t_4, string);
+                            rt::temp!(t_4, basic_string<i8>);
                             rt::temp!(t_3, AssertHelper);
                             Message::ctor(t_1.p());
                             let a_2 = t_1.live() as *const Message;
@@ -369,7 +371,7 @@ impl WasmModuleVerifyTest_WrongMagic_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 243,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -401,11 +403,11 @@ pub static WasmModuleVerifyTest_WrongMagic_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_WasmModuleVerifyTest_WrongMagic_Test_test_info_() {
     *WasmModuleVerifyTest_WrongMagic_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_edd5);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WrongMagic".as_ptr(),
@@ -415,7 +417,7 @@ pub unsafe fn start_WasmModuleVerifyTest_WrongMagic_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -502,7 +504,7 @@ impl WasmModuleVerifyTest_WrongVersion_Test {
                     ((kWasmVersion ^ x) >> 16) as u8,
                     ((kWasmVersion ^ x) >> 24) as u8,
                 ];
-                let mut result = rt::room!(Result__shared_ptr_WasmModule);
+                let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
                 WasmModuleVerifyTest::DecodeModuleNoHeader(
                     &raw mut result,
                     this as *mut WasmModuleVerifyTest,
@@ -511,7 +513,7 @@ impl WasmModuleVerifyTest_WrongVersion_Test {
                 let _result = rt::guard(&raw mut result);
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                        assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                             &raw const result,
                         )),
                         expected_result: false,
@@ -520,7 +522,7 @@ impl WasmModuleVerifyTest_WrongVersion_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_1, Message);
-                            rt::temp!(t_4, string);
+                            rt::temp!(t_4, basic_string<i8>);
                             rt::temp!(t_3, AssertHelper);
                             Message::ctor(t_1.p());
                             let a_2 = t_1.live() as *const Message;
@@ -533,7 +535,7 @@ impl WasmModuleVerifyTest_WrongVersion_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 251,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -566,11 +568,11 @@ pub static WasmModuleVerifyTest_WrongVersion_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_WasmModuleVerifyTest_WrongVersion_Test_test_info_() {
     *WasmModuleVerifyTest_WrongVersion_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_b146);
-            string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"WrongVersion".as_ptr(),
@@ -580,7 +582,7 @@ pub unsafe fn start_WasmModuleVerifyTest_WrongVersion_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -652,7 +654,7 @@ pub static WasmModuleVerifyTest_WrongSection_Test_VTABLE: rt::Const<(
 
 impl WasmModuleVerifyTest_WrongSection_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -661,14 +663,14 @@ impl WasmModuleVerifyTest_WrongSection_Test {
         let _result = rt::guard(&raw mut result);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const result)),
+                assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(&raw const result)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -681,7 +683,7 @@ impl WasmModuleVerifyTest_WrongSection_Test {
                             _of: std::marker::PhantomData,
                         },
                         259,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -711,11 +713,11 @@ pub static WasmModuleVerifyTest_WrongSection_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_WasmModuleVerifyTest_WrongSection_Test_test_info_() {
     *WasmModuleVerifyTest_WrongSection_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_5efa);
-            string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"WrongSection".as_ptr(),
@@ -725,7 +727,7 @@ pub unsafe fn start_WasmModuleVerifyTest_WrongSection_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -799,7 +801,7 @@ pub static WasmModuleVerifyTest_DecodeEmpty_Test_VTABLE: rt::Const<(
 
 impl WasmModuleVerifyTest_DecodeEmpty_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -808,14 +810,14 @@ impl WasmModuleVerifyTest_DecodeEmpty_Test {
         let _result = rt::guard(&raw mut result);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const result)),
+                assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(&raw const result)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -828,7 +830,7 @@ impl WasmModuleVerifyTest_DecodeEmpty_Test {
                             _of: std::marker::PhantomData,
                         },
                         264,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -857,11 +859,11 @@ pub static WasmModuleVerifyTest_DecodeEmpty_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_WasmModuleVerifyTest_DecodeEmpty_Test_test_info_() {
     *WasmModuleVerifyTest_DecodeEmpty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_ed1d_eed1d);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DecodeEmpty".as_ptr(),
@@ -871,7 +873,7 @@ pub unsafe fn start_WasmModuleVerifyTest_DecodeEmpty_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -961,14 +963,14 @@ impl WasmModuleVerifyTest_OneGlobal_Test {
         }
         {
             // Should decode to exactly one global.
-            let mut result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut result,
                 this as *mut WasmModuleVerifyTest,
                 base_ArrayVector_T_243_66e3b::<u8, 8>(WasmModuleVerifyTest_OneGlobal_Test_TestBody_data.p()),
             );
             let _result = rt::guard(&raw mut result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -979,9 +981,9 @@ impl WasmModuleVerifyTest_OneGlobal_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         279,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -995,7 +997,7 @@ impl WasmModuleVerifyTest_OneGlobal_Test {
                     c"result.value()->globals.size()".as_ptr(),
                     &1,
                     &vector_WasmGlobal::size(
-                        &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                        &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                             .globals,
                     ),
                 );
@@ -1025,7 +1027,7 @@ impl WasmModuleVerifyTest_OneGlobal_Test {
                     c"result.value()->functions.size()".as_ptr(),
                     &0,
                     &vector_WasmFunction::size(
-                        &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                        &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                             .functions,
                     ),
                 );
@@ -1055,7 +1057,7 @@ impl WasmModuleVerifyTest_OneGlobal_Test {
                     c"result.value()->data_segments.size()".as_ptr(),
                     &0,
                     &vector_WasmDataSegment::size(
-                        &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                        &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                             .data_segments,
                     ),
                 );
@@ -1078,7 +1080,7 @@ impl WasmModuleVerifyTest_OneGlobal_Test {
                 }
             }
             let global = vector_WasmGlobal::back(
-                &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).globals,
+                &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).globals,
             ) as *const WasmGlobal;
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -1143,7 +1145,7 @@ impl WasmModuleVerifyTest_OneGlobal_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_19, Message);
-                        rt::temp!(t_22, string);
+                        rt::temp!(t_22, basic_string<i8>);
                         rt::temp!(t_21, AssertHelper);
                         Message::ctor(t_19.p());
                         let a_20 = t_19.live() as *const Message;
@@ -1156,7 +1158,7 @@ impl WasmModuleVerifyTest_OneGlobal_Test {
                                 _of: std::marker::PhantomData,
                             },
                             288,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_22.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1172,10 +1174,11 @@ impl WasmModuleVerifyTest_OneGlobal_Test {
                 }
             }
         }
+        const { assert!(1 < rt::len(WasmModuleVerifyTest_OneGlobal_Test_TestBody_data.p())) };
         let mut _length: usize = 1;
         while _length < rt::len(WasmModuleVerifyTest_OneGlobal_Test_TestBody_data.p()) {
             {
-                let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+                let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
                 WasmModuleVerifyTest::DecodeModule(
                     &raw mut _result,
                     this as *mut WasmModuleVerifyTest,
@@ -1187,7 +1190,7 @@ impl WasmModuleVerifyTest_OneGlobal_Test {
                 let __result = rt::guard(&raw mut _result);
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                        assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                             &raw const _result,
                         )),
                         expected_result: false,
@@ -1196,7 +1199,7 @@ impl WasmModuleVerifyTest_OneGlobal_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_23, Message);
-                            rt::temp!(t_26, string);
+                            rt::temp!(t_26, basic_string<i8>);
                             rt::temp!(t_25, AssertHelper);
                             Message::ctor(t_23.p());
                             let a_24 = t_23.live() as *const Message;
@@ -1209,7 +1212,7 @@ impl WasmModuleVerifyTest_OneGlobal_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 291,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_26.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1241,11 +1244,11 @@ pub static WasmModuleVerifyTest_OneGlobal_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_WasmModuleVerifyTest_OneGlobal_Test_test_info_() {
     *WasmModuleVerifyTest_OneGlobal_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e8fb);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OneGlobal".as_ptr(),
@@ -1255,7 +1258,7 @@ pub unsafe fn start_WasmModuleVerifyTest_OneGlobal_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1365,7 +1368,7 @@ impl WasmModuleVerifyTest_S128Global_Test {
             ];
             WasmModuleVerifyTest_S128Global_Test_TestBody_data_guard.end();
         }
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -1375,14 +1378,16 @@ impl WasmModuleVerifyTest_S128Global_Test {
         if !CheckHardwareSupportsSimd() {
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const result)),
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
+                        &raw const result,
+                    )),
                     expected_result: false,
                 };
                 let _gtest_are_ = rt::guard(&raw mut gtest_are_);
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -1395,7 +1400,7 @@ impl WasmModuleVerifyTest_S128Global_Test {
                                 _of: std::marker::PhantomData,
                             },
                             305,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1410,7 +1415,7 @@ impl WasmModuleVerifyTest_S128Global_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -1420,7 +1425,7 @@ impl WasmModuleVerifyTest_S128Global_Test {
                             HasSubstr::<22>(t_6.p(), c"Wasm SIMD unsupported".as_ptr() as *const [i8; 22]);
                             t_6.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
                     }
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1442,7 +1447,7 @@ impl WasmModuleVerifyTest_S128Global_Test {
                 }
             }
         } else {
-            if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
                 {
                     rt::temp!(t_10, Message);
                     rt::temp!(t_12, AssertHelper);
@@ -1453,16 +1458,16 @@ impl WasmModuleVerifyTest_S128Global_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         307,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                        )),
                     );
                     AssertHelper::op_assign(t_12.live(), a_11);
                 }
                 return;
             }
             let global = vector_WasmGlobal::back(
-                &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).globals,
+                &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).globals,
             ) as *const WasmGlobal;
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -1527,7 +1532,7 @@ impl WasmModuleVerifyTest_S128Global_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_19, Message);
-                        rt::temp!(t_22, string);
+                        rt::temp!(t_22, basic_string<i8>);
                         rt::temp!(t_21, AssertHelper);
                         Message::ctor(t_19.p());
                         let a_20 = t_19.live() as *const Message;
@@ -1540,7 +1545,7 @@ impl WasmModuleVerifyTest_S128Global_Test {
                                 _of: std::marker::PhantomData,
                             },
                             311,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_22.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1570,11 +1575,11 @@ pub static WasmModuleVerifyTest_S128Global_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_WasmModuleVerifyTest_S128Global_Test_test_info_() {
     *WasmModuleVerifyTest_S128Global_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_20be);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"S128Global".as_ptr(),
@@ -1584,7 +1589,7 @@ pub unsafe fn start_WasmModuleVerifyTest_S128Global_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1664,14 +1669,14 @@ impl WasmModuleVerifyTest_ExternRefGlobal_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             // Should decode to two globals.
-            let mut result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut result,
                 this as *mut WasmModuleVerifyTest,
                 base_ArrayVector_T_243_66e3b::<u8, 42>(WasmModuleVerifyTest_ExternRefGlobal_Test_TestBody_data.p()),
             );
             let _result = rt::guard(&raw mut result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -1682,9 +1687,9 @@ impl WasmModuleVerifyTest_ExternRefGlobal_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         344,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -1698,7 +1703,7 @@ impl WasmModuleVerifyTest_ExternRefGlobal_Test {
                     c"result.value()->globals.size()".as_ptr(),
                     &2,
                     &vector_WasmGlobal::size(
-                        &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                        &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                             .globals,
                     ),
                 );
@@ -1728,7 +1733,7 @@ impl WasmModuleVerifyTest_ExternRefGlobal_Test {
                     c"result.value()->functions.size()".as_ptr(),
                     &2,
                     &vector_WasmFunction::size(
-                        &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                        &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                             .functions,
                     ),
                 );
@@ -1758,7 +1763,7 @@ impl WasmModuleVerifyTest_ExternRefGlobal_Test {
                     c"result.value()->data_segments.size()".as_ptr(),
                     &0,
                     &vector_WasmDataSegment::size(
-                        &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                        &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                             .data_segments,
                     ),
                 );
@@ -1781,7 +1786,7 @@ impl WasmModuleVerifyTest_ExternRefGlobal_Test {
                 }
             }
             let mut global = vector_WasmGlobal::op_index(
-                &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).globals,
+                &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).globals,
                 0,
             ) as *const WasmGlobal;
             {
@@ -1820,7 +1825,7 @@ impl WasmModuleVerifyTest_ExternRefGlobal_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_16, Message);
-                        rt::temp!(t_19, string);
+                        rt::temp!(t_19, basic_string<i8>);
                         rt::temp!(t_18, AssertHelper);
                         Message::ctor(t_16.p());
                         let a_17 = t_16.live() as *const Message;
@@ -1833,7 +1838,7 @@ impl WasmModuleVerifyTest_ExternRefGlobal_Test {
                                 _of: std::marker::PhantomData,
                             },
                             351,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_19.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1849,7 +1854,7 @@ impl WasmModuleVerifyTest_ExternRefGlobal_Test {
                 }
             }
             global = vector_WasmGlobal::op_index(
-                &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).globals,
+                &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).globals,
                 1,
             );
             {
@@ -1888,7 +1893,7 @@ impl WasmModuleVerifyTest_ExternRefGlobal_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_23, Message);
-                        rt::temp!(t_26, string);
+                        rt::temp!(t_26, basic_string<i8>);
                         rt::temp!(t_25, AssertHelper);
                         Message::ctor(t_23.p());
                         let a_24 = t_23.live() as *const Message;
@@ -1901,7 +1906,7 @@ impl WasmModuleVerifyTest_ExternRefGlobal_Test {
                                 _of: std::marker::PhantomData,
                             },
                             355,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_26.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1932,11 +1937,11 @@ pub static WasmModuleVerifyTest_ExternRefGlobal_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_WasmModuleVerifyTest_ExternRefGlobal_Test_test_info_() {
     *WasmModuleVerifyTest_ExternRefGlobal_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_b3c2);
-            string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ExternRefGlobal".as_ptr(),
@@ -1946,7 +1951,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ExternRefGlobal_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2065,14 +2070,14 @@ impl WasmModuleVerifyTest_FuncRefGlobal_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             // Should decode to two globals.
-            let mut result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut result,
                 this as *mut WasmModuleVerifyTest,
                 base_ArrayVector_T_243_66e3b::<u8, 42>(WasmModuleVerifyTest_FuncRefGlobal_Test_TestBody_data.p()),
             );
             let _result = rt::guard(&raw mut result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -2083,9 +2088,9 @@ impl WasmModuleVerifyTest_FuncRefGlobal_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         387,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -2099,7 +2104,7 @@ impl WasmModuleVerifyTest_FuncRefGlobal_Test {
                     c"result.value()->globals.size()".as_ptr(),
                     &2,
                     &vector_WasmGlobal::size(
-                        &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                        &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                             .globals,
                     ),
                 );
@@ -2129,7 +2134,7 @@ impl WasmModuleVerifyTest_FuncRefGlobal_Test {
                     c"result.value()->functions.size()".as_ptr(),
                     &2,
                     &vector_WasmFunction::size(
-                        &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                        &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                             .functions,
                     ),
                 );
@@ -2159,7 +2164,7 @@ impl WasmModuleVerifyTest_FuncRefGlobal_Test {
                     c"result.value()->data_segments.size()".as_ptr(),
                     &0,
                     &vector_WasmDataSegment::size(
-                        &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                        &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                             .data_segments,
                     ),
                 );
@@ -2182,7 +2187,7 @@ impl WasmModuleVerifyTest_FuncRefGlobal_Test {
                 }
             }
             let mut global = vector_WasmGlobal::op_index(
-                &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).globals,
+                &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).globals,
                 0,
             ) as *const WasmGlobal;
             {
@@ -2221,7 +2226,7 @@ impl WasmModuleVerifyTest_FuncRefGlobal_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_16, Message);
-                        rt::temp!(t_19, string);
+                        rt::temp!(t_19, basic_string<i8>);
                         rt::temp!(t_18, AssertHelper);
                         Message::ctor(t_16.p());
                         let a_17 = t_16.live() as *const Message;
@@ -2234,7 +2239,7 @@ impl WasmModuleVerifyTest_FuncRefGlobal_Test {
                                 _of: std::marker::PhantomData,
                             },
                             394,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_19.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2250,7 +2255,7 @@ impl WasmModuleVerifyTest_FuncRefGlobal_Test {
                 }
             }
             global = vector_WasmGlobal::op_index(
-                &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).globals,
+                &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).globals,
                 1,
             );
             {
@@ -2289,7 +2294,7 @@ impl WasmModuleVerifyTest_FuncRefGlobal_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_23, Message);
-                        rt::temp!(t_26, string);
+                        rt::temp!(t_26, basic_string<i8>);
                         rt::temp!(t_25, AssertHelper);
                         Message::ctor(t_23.p());
                         let a_24 = t_23.live() as *const Message;
@@ -2302,7 +2307,7 @@ impl WasmModuleVerifyTest_FuncRefGlobal_Test {
                                 _of: std::marker::PhantomData,
                             },
                             398,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_26.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2333,11 +2338,11 @@ pub static WasmModuleVerifyTest_FuncRefGlobal_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_WasmModuleVerifyTest_FuncRefGlobal_Test_test_info_() {
     *WasmModuleVerifyTest_FuncRefGlobal_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_6d0b_96d0b);
-            string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"FuncRefGlobal".as_ptr(),
@@ -2347,7 +2352,7 @@ pub unsafe fn start_WasmModuleVerifyTest_FuncRefGlobal_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2472,14 +2477,14 @@ impl WasmModuleVerifyTest_ExactFuncRefGlobal_Test {
         ));
         {
             // Should decode to two globals.
-            let mut result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut result,
                 this as *mut WasmModuleVerifyTest,
                 base_ArrayVector_T_243_66e3b::<u8, 46>(WasmModuleVerifyTest_ExactFuncRefGlobal_Test_TestBody_data.p()),
             );
             let _result = rt::guard(&raw mut result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -2490,9 +2495,9 @@ impl WasmModuleVerifyTest_ExactFuncRefGlobal_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         437,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -2506,7 +2511,7 @@ impl WasmModuleVerifyTest_ExactFuncRefGlobal_Test {
                     c"result.value()->globals.size()".as_ptr(),
                     &2,
                     &vector_WasmGlobal::size(
-                        &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                        &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                             .globals,
                     ),
                 );
@@ -2536,7 +2541,7 @@ impl WasmModuleVerifyTest_ExactFuncRefGlobal_Test {
                     c"result.value()->functions.size()".as_ptr(),
                     &2,
                     &vector_WasmFunction::size(
-                        &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                        &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                             .functions,
                     ),
                 );
@@ -2566,7 +2571,7 @@ impl WasmModuleVerifyTest_ExactFuncRefGlobal_Test {
                     c"result.value()->data_segments.size()".as_ptr(),
                     &0,
                     &vector_WasmDataSegment::size(
-                        &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                        &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                             .data_segments,
                     ),
                 );
@@ -2602,7 +2607,7 @@ impl WasmModuleVerifyTest_ExactFuncRefGlobal_Test {
             )
             .AsExact(kExact);
             let mut global = vector_WasmGlobal::op_index(
-                &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).globals,
+                &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).globals,
                 0,
             ) as *const WasmGlobal;
             {
@@ -2641,7 +2646,7 @@ impl WasmModuleVerifyTest_ExactFuncRefGlobal_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_16, Message);
-                        rt::temp!(t_19, string);
+                        rt::temp!(t_19, basic_string<i8>);
                         rt::temp!(t_18, AssertHelper);
                         Message::ctor(t_16.p());
                         let a_17 = t_16.live() as *const Message;
@@ -2654,7 +2659,7 @@ impl WasmModuleVerifyTest_ExactFuncRefGlobal_Test {
                                 _of: std::marker::PhantomData,
                             },
                             452,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_19.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2670,7 +2675,7 @@ impl WasmModuleVerifyTest_ExactFuncRefGlobal_Test {
                 }
             }
             global = vector_WasmGlobal::op_index(
-                &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).globals,
+                &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).globals,
                 1,
             );
             {
@@ -2709,7 +2714,7 @@ impl WasmModuleVerifyTest_ExactFuncRefGlobal_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_23, Message);
-                        rt::temp!(t_26, string);
+                        rt::temp!(t_26, basic_string<i8>);
                         rt::temp!(t_25, AssertHelper);
                         Message::ctor(t_23.p());
                         let a_24 = t_23.live() as *const Message;
@@ -2722,7 +2727,7 @@ impl WasmModuleVerifyTest_ExactFuncRefGlobal_Test {
                                 _of: std::marker::PhantomData,
                             },
                             456,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_26.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2752,11 +2757,11 @@ pub static WasmModuleVerifyTest_ExactFuncRefGlobal_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_WasmModuleVerifyTest_ExactFuncRefGlobal_Test_test_info_() {
     *WasmModuleVerifyTest_ExactFuncRefGlobal_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b4d7);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ExactFuncRefGlobal".as_ptr(),
@@ -2766,7 +2771,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ExactFuncRefGlobal_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2889,7 +2894,7 @@ pub static WasmModuleVerifyTest_InvalidFuncRefGlobal_Test_VTABLE: rt::Const<(
 impl WasmModuleVerifyTest_InvalidFuncRefGlobal_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -2901,7 +2906,7 @@ impl WasmModuleVerifyTest_InvalidFuncRefGlobal_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -2910,7 +2915,7 @@ impl WasmModuleVerifyTest_InvalidFuncRefGlobal_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -2923,7 +2928,7 @@ impl WasmModuleVerifyTest_InvalidFuncRefGlobal_Test {
                                 _of: std::marker::PhantomData,
                             },
                             472,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2953,11 +2958,11 @@ pub static WasmModuleVerifyTest_InvalidFuncRefGlobal_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_WasmModuleVerifyTest_InvalidFuncRefGlobal_Test_test_info_() {
     *WasmModuleVerifyTest_InvalidFuncRefGlobal_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6c96);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InvalidFuncRefGlobal".as_ptr(),
@@ -2967,7 +2972,7 @@ pub unsafe fn start_WasmModuleVerifyTest_InvalidFuncRefGlobal_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3070,7 +3075,7 @@ impl WasmModuleVerifyTest_ExternRefGlobalWithGlobalInit_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             // Should decode to exactly one global.
-            let mut result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut result,
                 this as *mut WasmModuleVerifyTest,
@@ -3079,7 +3084,7 @@ impl WasmModuleVerifyTest_ExternRefGlobalWithGlobalInit_Test {
                 ),
             );
             let _result = rt::guard(&raw mut result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -3090,9 +3095,9 @@ impl WasmModuleVerifyTest_ExternRefGlobalWithGlobalInit_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         494,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -3106,7 +3111,7 @@ impl WasmModuleVerifyTest_ExternRefGlobalWithGlobalInit_Test {
                     c"result.value()->globals.size()".as_ptr(),
                     &2,
                     &vector_WasmGlobal::size(
-                        &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                        &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                             .globals,
                     ),
                 );
@@ -3136,7 +3141,7 @@ impl WasmModuleVerifyTest_ExternRefGlobalWithGlobalInit_Test {
                     c"result.value()->functions.size()".as_ptr(),
                     &0,
                     &vector_WasmFunction::size(
-                        &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                        &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                             .functions,
                     ),
                 );
@@ -3166,7 +3171,7 @@ impl WasmModuleVerifyTest_ExternRefGlobalWithGlobalInit_Test {
                     c"result.value()->data_segments.size()".as_ptr(),
                     &0,
                     &vector_WasmDataSegment::size(
-                        &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                        &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                             .data_segments,
                     ),
                 );
@@ -3189,7 +3194,7 @@ impl WasmModuleVerifyTest_ExternRefGlobalWithGlobalInit_Test {
                 }
             }
             let global = vector_WasmGlobal::back(
-                &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).globals,
+                &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).globals,
             ) as *const WasmGlobal;
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -3227,7 +3232,7 @@ impl WasmModuleVerifyTest_ExternRefGlobalWithGlobalInit_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_16, Message);
-                        rt::temp!(t_19, string);
+                        rt::temp!(t_19, basic_string<i8>);
                         rt::temp!(t_18, AssertHelper);
                         Message::ctor(t_16.p());
                         let a_17 = t_16.live() as *const Message;
@@ -3240,7 +3245,7 @@ impl WasmModuleVerifyTest_ExternRefGlobalWithGlobalInit_Test {
                                 _of: std::marker::PhantomData,
                             },
                             502,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_19.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3271,11 +3276,11 @@ pub static WasmModuleVerifyTest_ExternRefGlobalWithGlobalInit_Test_test_info_: r
 
 pub unsafe fn start_WasmModuleVerifyTest_ExternRefGlobalWithGlobalInit_Test_test_info_() {
     *WasmModuleVerifyTest_ExternRefGlobalWithGlobalInit_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8956);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ExternRefGlobalWithGlobalInit".as_ptr(),
@@ -3285,7 +3290,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ExternRefGlobalWithGlobalInit_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3382,7 +3387,7 @@ impl WasmModuleVerifyTest_NullGlobalWithGlobalInit_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             // Should decode to exactly one global.
-            let mut result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut result,
                 this as *mut WasmModuleVerifyTest,
@@ -3394,11 +3399,11 @@ impl WasmModuleVerifyTest_NullGlobalWithGlobalInit_Test {
             ostream::__Cr_op_shl_fn_54236(
                 op_shl_i8_char_traits_i8_allocator_i8(
                     cout.p(),
-                    WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const result)),
+                    WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)),
                 ),
                 Some(endl_i8_char_traits_i8),
             );
-            if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -3409,9 +3414,9 @@ impl WasmModuleVerifyTest_NullGlobalWithGlobalInit_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         526,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -3425,7 +3430,7 @@ impl WasmModuleVerifyTest_NullGlobalWithGlobalInit_Test {
                     c"result.value()->globals.size()".as_ptr(),
                     &2,
                     &vector_WasmGlobal::size(
-                        &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                        &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                             .globals,
                     ),
                 );
@@ -3455,7 +3460,7 @@ impl WasmModuleVerifyTest_NullGlobalWithGlobalInit_Test {
                     c"result.value()->functions.size()".as_ptr(),
                     &0,
                     &vector_WasmFunction::size(
-                        &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                        &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                             .functions,
                     ),
                 );
@@ -3485,7 +3490,7 @@ impl WasmModuleVerifyTest_NullGlobalWithGlobalInit_Test {
                     c"result.value()->data_segments.size()".as_ptr(),
                     &0,
                     &vector_WasmDataSegment::size(
-                        &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                        &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                             .data_segments,
                     ),
                 );
@@ -3508,7 +3513,7 @@ impl WasmModuleVerifyTest_NullGlobalWithGlobalInit_Test {
                 }
             }
             let global = vector_WasmGlobal::back(
-                &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).globals,
+                &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).globals,
             ) as *const WasmGlobal;
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -3546,7 +3551,7 @@ impl WasmModuleVerifyTest_NullGlobalWithGlobalInit_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_16, Message);
-                        rt::temp!(t_19, string);
+                        rt::temp!(t_19, basic_string<i8>);
                         rt::temp!(t_18, AssertHelper);
                         Message::ctor(t_16.p());
                         let a_17 = t_16.live() as *const Message;
@@ -3559,7 +3564,7 @@ impl WasmModuleVerifyTest_NullGlobalWithGlobalInit_Test {
                                 _of: std::marker::PhantomData,
                             },
                             534,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_19.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3589,11 +3594,11 @@ pub static WasmModuleVerifyTest_NullGlobalWithGlobalInit_Test_test_info_: rt::La
 
 pub unsafe fn start_WasmModuleVerifyTest_NullGlobalWithGlobalInit_Test_test_info_() {
     *WasmModuleVerifyTest_NullGlobalWithGlobalInit_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a739);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NullGlobalWithGlobalInit".as_ptr(),
@@ -3603,7 +3608,7 @@ pub unsafe fn start_WasmModuleVerifyTest_NullGlobalWithGlobalInit_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3711,7 +3716,7 @@ impl WasmModuleVerifyTest_GlobalInvalidType_Test {
             WasmModuleVerifyTest_GlobalInvalidType_Test_TestBody_data_guard.end();
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -3723,7 +3728,7 @@ impl WasmModuleVerifyTest_GlobalInvalidType_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -3732,7 +3737,7 @@ impl WasmModuleVerifyTest_GlobalInvalidType_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -3745,7 +3750,7 @@ impl WasmModuleVerifyTest_GlobalInvalidType_Test {
                                 _of: std::marker::PhantomData,
                             },
                             547,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3775,11 +3780,11 @@ pub static WasmModuleVerifyTest_GlobalInvalidType_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_WasmModuleVerifyTest_GlobalInvalidType_Test_test_info_() {
     *WasmModuleVerifyTest_GlobalInvalidType_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7326);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GlobalInvalidType".as_ptr(),
@@ -3789,7 +3794,7 @@ pub unsafe fn start_WasmModuleVerifyTest_GlobalInvalidType_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3880,7 +3885,7 @@ impl WasmModuleVerifyTest_GlobalInvalidType2_Test {
             WasmModuleVerifyTest_GlobalInvalidType2_Test_TestBody_data_guard.end();
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -3892,7 +3897,7 @@ impl WasmModuleVerifyTest_GlobalInvalidType2_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -3901,7 +3906,7 @@ impl WasmModuleVerifyTest_GlobalInvalidType2_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -3914,7 +3919,7 @@ impl WasmModuleVerifyTest_GlobalInvalidType2_Test {
                                 _of: std::marker::PhantomData,
                             },
                             559,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3944,11 +3949,11 @@ pub static WasmModuleVerifyTest_GlobalInvalidType2_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_WasmModuleVerifyTest_GlobalInvalidType2_Test_test_info_() {
     *WasmModuleVerifyTest_GlobalInvalidType2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e5bb);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GlobalInvalidType2".as_ptr(),
@@ -3958,7 +3963,7 @@ pub unsafe fn start_WasmModuleVerifyTest_GlobalInvalidType2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4035,7 +4040,7 @@ pub static WasmModuleVerifyTest_GlobalInitializer_Test_VTABLE: rt::Const<(
 impl WasmModuleVerifyTest_GlobalInitializer_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -4046,7 +4051,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -4055,7 +4060,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -4068,7 +4073,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                                 _of: std::marker::PhantomData,
                             },
                             569,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4083,7 +4088,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -4093,7 +4098,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                             HasSubstr::<19>(t_6.p(), c"Beyond end of code".as_ptr() as *const [i8; 19]);
                             t_6.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                     }
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4116,7 +4121,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
             }
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -4127,7 +4132,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
             let __result_2 = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -4136,7 +4141,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_10, Message);
-                        rt::temp!(t_13, string);
+                        rt::temp!(t_13, basic_string<i8>);
                         rt::temp!(t_12, AssertHelper);
                         Message::ctor(t_10.p());
                         let a_11 = t_10.live() as *const Message;
@@ -4149,7 +4154,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                                 _of: std::marker::PhantomData,
                             },
                             580,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_13.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4164,7 +4169,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -4178,7 +4183,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                             );
                             t_15.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_14.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_14.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                     }
                     let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4216,7 +4221,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
             WasmModuleVerifyTest_GlobalInitializer_Test_TestBody_too_many_initializers_no_end_guard.end();
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -4227,7 +4232,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
             let __result_3 = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -4236,7 +4241,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_19, Message);
-                        rt::temp!(t_22, string);
+                        rt::temp!(t_22, basic_string<i8>);
                         rt::temp!(t_21, AssertHelper);
                         Message::ctor(t_19.p());
                         let a_20 = t_19.live() as *const Message;
@@ -4249,7 +4254,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                                 _of: std::marker::PhantomData,
                             },
                             591,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_22.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4264,7 +4269,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -4277,7 +4282,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                             );
                             t_24.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_23.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_23.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                     }
                     let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4316,7 +4321,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
             WasmModuleVerifyTest_GlobalInitializer_Test_TestBody_too_many_initializers_guard.end();
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -4327,7 +4332,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
             let __result_4 = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -4336,7 +4341,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_28, Message);
-                        rt::temp!(t_31, string);
+                        rt::temp!(t_31, basic_string<i8>);
                         rt::temp!(t_30, AssertHelper);
                         Message::ctor(t_28.p());
                         let a_29 = t_28.live() as *const Message;
@@ -4349,7 +4354,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                                 _of: std::marker::PhantomData,
                             },
                             603,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_31.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4364,7 +4369,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -4378,7 +4383,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                             );
                             t_33.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_32.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_32.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                     }
                     let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4414,7 +4419,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
             WasmModuleVerifyTest_GlobalInitializer_Test_TestBody_missing_end_opcode_guard.end();
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -4425,7 +4430,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
             let __result_5 = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -4434,7 +4439,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_37, Message);
-                        rt::temp!(t_40, string);
+                        rt::temp!(t_40, basic_string<i8>);
                         rt::temp!(t_39, AssertHelper);
                         Message::ctor(t_37.p());
                         let a_38 = t_37.live() as *const Message;
@@ -4447,7 +4452,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                                 _of: std::marker::PhantomData,
                             },
                             613,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_40.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4462,7 +4467,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -4475,7 +4480,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                             );
                             t_42.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_41.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_41.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                     }
                     let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4498,7 +4503,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
             }
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -4509,7 +4514,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
             let __result_6 = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -4518,7 +4523,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_46, Message);
-                        rt::temp!(t_49, string);
+                        rt::temp!(t_49, basic_string<i8>);
                         rt::temp!(t_48, AssertHelper);
                         Message::ctor(t_46.p());
                         let a_47 = t_46.live() as *const Message;
@@ -4531,7 +4536,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                                 _of: std::marker::PhantomData,
                             },
                             622,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_49.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4546,7 +4551,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -4556,7 +4561,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                             HasSubstr::<25>(t_51.p(), c"Invalid global index: 42".as_ptr() as *const [i8; 25]);
                             t_51.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_50.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_50.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                     }
                     let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4601,7 +4606,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
             WasmModuleVerifyTest_GlobalInitializer_Test_TestBody_referencing_undefined_global_guard.end();
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -4612,7 +4617,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
             let __result_7 = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -4621,7 +4626,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_55, Message);
-                        rt::temp!(t_58, string);
+                        rt::temp!(t_58, basic_string<i8>);
                         rt::temp!(t_57, AssertHelper);
                         Message::ctor(t_55.p());
                         let a_56 = t_55.live() as *const Message;
@@ -4634,7 +4639,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                                 _of: std::marker::PhantomData,
                             },
                             634,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_58.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4649,7 +4654,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -4659,7 +4664,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                             HasSubstr::<24>(t_60.p(), c"Invalid global index: 1".as_ptr() as *const [i8; 24]);
                             t_60.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_59.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_59.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                     }
                     let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4714,7 +4719,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
             WasmModuleVerifyTest_GlobalInitializer_Test_TestBody_referencing_undefined_global_nested_guard.end();
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -4725,7 +4730,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
             let __result_8 = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -4734,7 +4739,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_64, Message);
-                        rt::temp!(t_67, string);
+                        rt::temp!(t_67, basic_string<i8>);
                         rt::temp!(t_66, AssertHelper);
                         Message::ctor(t_64.p());
                         let a_65 = t_64.live() as *const Message;
@@ -4747,7 +4752,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                                 _of: std::marker::PhantomData,
                             },
                             650,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_67.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4762,7 +4767,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -4772,7 +4777,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                             HasSubstr::<24>(t_69.p(), c"Invalid global index: 1".as_ptr() as *const [i8; 24]);
                             t_69.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_68.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_68.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                     }
                     let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4817,7 +4822,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
             WasmModuleVerifyTest_GlobalInitializer_Test_TestBody_referencing_mutable_global_guard.end();
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -4828,7 +4833,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
             let __result_9 = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -4837,7 +4842,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_73, Message);
-                        rt::temp!(t_76, string);
+                        rt::temp!(t_76, basic_string<i8>);
                         rt::temp!(t_75, AssertHelper);
                         Message::ctor(t_73.p());
                         let a_74 = t_73.live() as *const Message;
@@ -4850,7 +4855,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                                 _of: std::marker::PhantomData,
                             },
                             664,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_76.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4865,7 +4870,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -4878,7 +4883,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                             );
                             t_78.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_77.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_77.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                     }
                     let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4901,7 +4906,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
             }
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -4912,7 +4917,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
             let __result_10 = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -4921,7 +4926,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_82, Message);
-                        rt::temp!(t_85, string);
+                        rt::temp!(t_85, basic_string<i8>);
                         rt::temp!(t_84, AssertHelper);
                         Message::ctor(t_82.p());
                         let a_83 = t_82.live() as *const Message;
@@ -4934,7 +4939,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                                 _of: std::marker::PhantomData,
                             },
                             679,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_85.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4949,7 +4954,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -4962,7 +4967,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                             );
                             t_87.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_86.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_86.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                     }
                     let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4985,7 +4990,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
             }
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -4994,7 +4999,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                 ),
             );
             let __result_11 = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_91, Message);
                     rt::temp!(t_93, AssertHelper);
@@ -5005,9 +5010,9 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         692,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_93.live(), a_92);
                 }
@@ -5037,7 +5042,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
             WasmModuleVerifyTest_GlobalInitializer_Test_TestBody_referencing_local_global_guard.end();
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -5046,7 +5051,7 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                 ),
             );
             let __result_12 = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_94, Message);
                     rt::temp!(t_96, AssertHelper);
@@ -5057,9 +5062,9 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         703,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_96.live(), a_95);
                 }
@@ -5080,11 +5085,11 @@ pub static WasmModuleVerifyTest_GlobalInitializer_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_WasmModuleVerifyTest_GlobalInitializer_Test_test_info_() {
     *WasmModuleVerifyTest_GlobalInitializer_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_b856_db856);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GlobalInitializer".as_ptr(),
@@ -5094,7 +5099,7 @@ pub unsafe fn start_WasmModuleVerifyTest_GlobalInitializer_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5273,14 +5278,14 @@ pub static WasmModuleVerifyTest_ZeroGlobals_Test_VTABLE: rt::Const<(
 
 impl WasmModuleVerifyTest_ZeroGlobals_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
             base_ArrayVector_T_243_66e3b::<u8, 3>(WasmModuleVerifyTest_ZeroGlobals_Test_TestBody_data.p()),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -5291,9 +5296,9 @@ impl WasmModuleVerifyTest_ZeroGlobals_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     709,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
@@ -5312,11 +5317,11 @@ pub static WasmModuleVerifyTest_ZeroGlobals_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_WasmModuleVerifyTest_ZeroGlobals_Test_test_info_() {
     *WasmModuleVerifyTest_ZeroGlobals_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_7e10_b7e10);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ZeroGlobals".as_ptr(),
@@ -5326,7 +5331,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ZeroGlobals_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5429,7 +5434,7 @@ impl WasmModuleVerifyTest_ExportMutableGlobal_Test {
             WasmModuleVerifyTest_ExportMutableGlobal_Test_TestBody_data_guard_714.end();
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -5438,7 +5443,7 @@ impl WasmModuleVerifyTest_ExportMutableGlobal_Test {
                 ),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -5449,9 +5454,9 @@ impl WasmModuleVerifyTest_ExportMutableGlobal_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         726,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -5484,7 +5489,7 @@ impl WasmModuleVerifyTest_ExportMutableGlobal_Test {
             WasmModuleVerifyTest_ExportMutableGlobal_Test_TestBody_data_guard_729.end();
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -5493,7 +5498,7 @@ impl WasmModuleVerifyTest_ExportMutableGlobal_Test {
                 ),
             );
             let __result_2 = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_4, Message);
                     rt::temp!(t_6, AssertHelper);
@@ -5504,9 +5509,9 @@ impl WasmModuleVerifyTest_ExportMutableGlobal_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         741,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_6.live(), a_5);
                 }
@@ -5527,11 +5532,11 @@ pub static WasmModuleVerifyTest_ExportMutableGlobal_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_WasmModuleVerifyTest_ExportMutableGlobal_Test_test_info_() {
     *WasmModuleVerifyTest_ExportMutableGlobal_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d6c9);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ExportMutableGlobal".as_ptr(),
@@ -5541,7 +5546,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ExportMutableGlobal_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5665,14 +5670,14 @@ impl WasmModuleVerifyTest_NGlobals_Test {
                         (WasmModuleVerifyTest_NGlobals_Test_TestBody_data.p() as *const u8).add(size_of::<[u8; 8]>()),
                     );
                 }
-                let mut result = rt::room!(Result__shared_ptr_WasmModule);
+                let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
                 WasmModuleVerifyTest::DecodeModule(
                     &raw mut result,
                     this as *mut WasmModuleVerifyTest,
                     base_VectorOf_T_256_c0fd9::<u8>(&raw mut buffer).to_Vector_const_u8_u8(),
                 );
                 let _result = rt::guard(&raw mut result);
-                if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+                if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
                     {
                         rt::temp!(t_1, Message);
                         rt::temp!(t_3, AssertHelper);
@@ -5683,9 +5688,11 @@ impl WasmModuleVerifyTest_NGlobals_Test {
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             779,
-                            string::__Cr_c_str_const_e0295(WasmError::message(
-                                Result__shared_ptr_WasmModule::error_const(&raw const result),
-                            )),
+                            <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(Result_::<
+                                shared_ptr<WasmModule>,
+                            >::error_const(
+                                &raw const result
+                            ))),
                         );
                         AssertHelper::op_assign(t_3.live(), a_2);
                     }
@@ -5708,11 +5715,11 @@ pub static WasmModuleVerifyTest_NGlobals_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_WasmModuleVerifyTest_NGlobals_Test_test_info_() {
     *WasmModuleVerifyTest_NGlobals_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d014);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NGlobals".as_ptr(),
@@ -5722,7 +5729,7 @@ pub unsafe fn start_WasmModuleVerifyTest_NGlobals_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5800,14 +5807,14 @@ impl WasmModuleVerifyTest_TwoGlobals_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             // Should decode to exactly two globals.
-            let mut result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut result,
                 this as *mut WasmModuleVerifyTest,
                 base_ArrayVector_T_243_66e3b::<u8, 23>(WasmModuleVerifyTest_TwoGlobals_Test_TestBody_data.p()),
             );
             let _result = rt::guard(&raw mut result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -5818,9 +5825,9 @@ impl WasmModuleVerifyTest_TwoGlobals_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         796,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -5834,7 +5841,7 @@ impl WasmModuleVerifyTest_TwoGlobals_Test {
                     c"result.value()->globals.size()".as_ptr(),
                     &2,
                     &vector_WasmGlobal::size(
-                        &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                        &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                             .globals,
                     ),
                 );
@@ -5864,7 +5871,7 @@ impl WasmModuleVerifyTest_TwoGlobals_Test {
                     c"result.value()->functions.size()".as_ptr(),
                     &0,
                     &vector_WasmFunction::size(
-                        &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                        &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                             .functions,
                     ),
                 );
@@ -5894,7 +5901,7 @@ impl WasmModuleVerifyTest_TwoGlobals_Test {
                     c"result.value()->data_segments.size()".as_ptr(),
                     &0,
                     &vector_WasmDataSegment::size(
-                        &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                        &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                             .data_segments,
                     ),
                 );
@@ -5917,7 +5924,7 @@ impl WasmModuleVerifyTest_TwoGlobals_Test {
                 }
             }
             let g0 = vector_WasmGlobal::op_index(
-                &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).globals,
+                &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).globals,
                 0,
             ) as *const WasmGlobal;
             {
@@ -5983,7 +5990,7 @@ impl WasmModuleVerifyTest_TwoGlobals_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_19, Message);
-                        rt::temp!(t_22, string);
+                        rt::temp!(t_22, basic_string<i8>);
                         rt::temp!(t_21, AssertHelper);
                         Message::ctor(t_19.p());
                         let a_20 = t_19.live() as *const Message;
@@ -5996,7 +6003,7 @@ impl WasmModuleVerifyTest_TwoGlobals_Test {
                                 _of: std::marker::PhantomData,
                             },
                             805,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_22.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -6012,7 +6019,7 @@ impl WasmModuleVerifyTest_TwoGlobals_Test {
                 }
             }
             let g1 = vector_WasmGlobal::op_index(
-                &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).globals,
+                &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).globals,
                 1,
             ) as *const WasmGlobal;
             {
@@ -6078,7 +6085,7 @@ impl WasmModuleVerifyTest_TwoGlobals_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_29, Message);
-                        rt::temp!(t_32, string);
+                        rt::temp!(t_32, basic_string<i8>);
                         rt::temp!(t_31, AssertHelper);
                         Message::ctor(t_29.p());
                         let a_30 = t_29.live() as *const Message;
@@ -6091,7 +6098,7 @@ impl WasmModuleVerifyTest_TwoGlobals_Test {
                                 _of: std::marker::PhantomData,
                             },
                             811,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_32.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -6107,10 +6114,11 @@ impl WasmModuleVerifyTest_TwoGlobals_Test {
                 }
             }
         }
+        const { assert!(1 < rt::len(WasmModuleVerifyTest_TwoGlobals_Test_TestBody_data.p())) };
         let mut _length: usize = 1;
         while _length < rt::len(WasmModuleVerifyTest_TwoGlobals_Test_TestBody_data.p()) {
             {
-                let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+                let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
                 WasmModuleVerifyTest::DecodeModule(
                     &raw mut _result,
                     this as *mut WasmModuleVerifyTest,
@@ -6122,7 +6130,7 @@ impl WasmModuleVerifyTest_TwoGlobals_Test {
                 let __result = rt::guard(&raw mut _result);
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                        assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                             &raw const _result,
                         )),
                         expected_result: false,
@@ -6131,7 +6139,7 @@ impl WasmModuleVerifyTest_TwoGlobals_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_33, Message);
-                            rt::temp!(t_36, string);
+                            rt::temp!(t_36, basic_string<i8>);
                             rt::temp!(t_35, AssertHelper);
                             Message::ctor(t_33.p());
                             let a_34 = t_33.live() as *const Message;
@@ -6144,7 +6152,7 @@ impl WasmModuleVerifyTest_TwoGlobals_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 814,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_36.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -6176,11 +6184,11 @@ pub static WasmModuleVerifyTest_TwoGlobals_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_WasmModuleVerifyTest_TwoGlobals_Test_test_info_() {
     *WasmModuleVerifyTest_TwoGlobals_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ef8b);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TwoGlobals".as_ptr(),
@@ -6190,7 +6198,7 @@ pub unsafe fn start_WasmModuleVerifyTest_TwoGlobals_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6291,14 +6299,14 @@ pub static WasmModuleVerifyTest_RefNullGlobal_Test_VTABLE: rt::Const<(
 
 impl WasmModuleVerifyTest_RefNullGlobal_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
             base_ArrayVector_T_243_66e3b::<u8, 8>(WasmModuleVerifyTest_RefNullGlobal_Test_TestBody_data.p()),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -6309,9 +6317,9 @@ impl WasmModuleVerifyTest_RefNullGlobal_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     822,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
@@ -6331,11 +6339,11 @@ pub static WasmModuleVerifyTest_RefNullGlobal_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_WasmModuleVerifyTest_RefNullGlobal_Test_test_info_() {
     *WasmModuleVerifyTest_RefNullGlobal_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_1cff_71cff);
-            string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RefNullGlobal".as_ptr(),
@@ -6345,7 +6353,7 @@ pub unsafe fn start_WasmModuleVerifyTest_RefNullGlobal_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -6429,7 +6437,7 @@ pub static WasmModuleVerifyTest_RefNullGlobalInvalid1_Test_VTABLE: rt::Const<(
 
 impl WasmModuleVerifyTest_RefNullGlobalInvalid1_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -6438,14 +6446,14 @@ impl WasmModuleVerifyTest_RefNullGlobalInvalid1_Test {
         let _result = rt::guard(&raw mut result);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const result)),
+                assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(&raw const result)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -6458,7 +6466,7 @@ impl WasmModuleVerifyTest_RefNullGlobalInvalid1_Test {
                             _of: std::marker::PhantomData,
                         },
                         829,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6473,7 +6481,7 @@ impl WasmModuleVerifyTest_RefNullGlobalInvalid1_Test {
                 }
             }
         }
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -6483,7 +6491,7 @@ impl WasmModuleVerifyTest_RefNullGlobalInvalid1_Test {
                         HasSubstr::<30>(t_6.p(), c"Type index 0 is out of bounds".as_ptr() as *const [i8; 30]);
                         t_6.live()
                     });
-                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const result)));
+                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
                 }
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6518,11 +6526,11 @@ pub static WasmModuleVerifyTest_RefNullGlobalInvalid1_Test_test_info_: rt::Late<
 
 pub unsafe fn start_WasmModuleVerifyTest_RefNullGlobalInvalid1_Test_test_info_() {
     *WasmModuleVerifyTest_RefNullGlobalInvalid1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2fdc);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RefNullGlobalInvalid1".as_ptr(),
@@ -6532,7 +6540,7 @@ pub unsafe fn start_WasmModuleVerifyTest_RefNullGlobalInvalid1_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6617,7 +6625,7 @@ pub static WasmModuleVerifyTest_RefNullGlobalInvalid2_Test_VTABLE: rt::Const<(
 
 impl WasmModuleVerifyTest_RefNullGlobalInvalid2_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -6626,14 +6634,14 @@ impl WasmModuleVerifyTest_RefNullGlobalInvalid2_Test {
         let _result = rt::guard(&raw mut result);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const result)),
+                assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(&raw const result)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -6646,7 +6654,7 @@ impl WasmModuleVerifyTest_RefNullGlobalInvalid2_Test {
                             _of: std::marker::PhantomData,
                         },
                         839,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6661,7 +6669,7 @@ impl WasmModuleVerifyTest_RefNullGlobalInvalid2_Test {
                 }
             }
         }
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -6671,7 +6679,7 @@ impl WasmModuleVerifyTest_RefNullGlobalInvalid2_Test {
                         HasSubstr::<98>(t_6.p(), c"Type index 1000001 is greater than the maximum number 1000000 of type definitions supported by V8".as_ptr() as *const [i8; 98]);
                         t_6.live()
                     });
-                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const result)));
+                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
                 }
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6706,11 +6714,11 @@ pub static WasmModuleVerifyTest_RefNullGlobalInvalid2_Test_test_info_: rt::Late<
 
 pub unsafe fn start_WasmModuleVerifyTest_RefNullGlobalInvalid2_Test_test_info_() {
     *WasmModuleVerifyTest_RefNullGlobalInvalid2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_429e);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RefNullGlobalInvalid2".as_ptr(),
@@ -6720,7 +6728,7 @@ pub unsafe fn start_WasmModuleVerifyTest_RefNullGlobalInvalid2_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6836,14 +6844,14 @@ impl WasmModuleVerifyTest_StructNewInitExpr_Test {
             WasmModuleVerifyTest_StructNewInitExpr_Test_TestBody_basic_guard.end();
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
                 base_ArrayVector_T_243_66e3b::<u8, 23>(WasmModuleVerifyTest_StructNewInitExpr_Test_TestBody_basic.p()),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -6854,9 +6862,9 @@ impl WasmModuleVerifyTest_StructNewInitExpr_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         849,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -6893,7 +6901,7 @@ impl WasmModuleVerifyTest_StructNewInitExpr_Test {
             WasmModuleVerifyTest_StructNewInitExpr_Test_TestBody_global_args_guard.end();
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -6902,7 +6910,7 @@ impl WasmModuleVerifyTest_StructNewInitExpr_Test {
                 ),
             );
             let __result_2 = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_4, Message);
                     rt::temp!(t_6, AssertHelper);
@@ -6913,9 +6921,9 @@ impl WasmModuleVerifyTest_StructNewInitExpr_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         859,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_6.live(), a_5);
                 }
@@ -6955,7 +6963,7 @@ impl WasmModuleVerifyTest_StructNewInitExpr_Test {
             WasmModuleVerifyTest_StructNewInitExpr_Test_TestBody_type_error_guard.end();
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -6966,7 +6974,7 @@ impl WasmModuleVerifyTest_StructNewInitExpr_Test {
             let __result_3 = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -6975,7 +6983,7 @@ impl WasmModuleVerifyTest_StructNewInitExpr_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_7, Message);
-                        rt::temp!(t_10, string);
+                        rt::temp!(t_10, basic_string<i8>);
                         rt::temp!(t_9, AssertHelper);
                         Message::ctor(t_7.p());
                         let a_8 = t_7.live() as *const Message;
@@ -6988,7 +6996,7 @@ impl WasmModuleVerifyTest_StructNewInitExpr_Test {
                                 _of: std::marker::PhantomData,
                             },
                             870,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_10.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -7003,7 +7011,7 @@ impl WasmModuleVerifyTest_StructNewInitExpr_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -7017,7 +7025,7 @@ impl WasmModuleVerifyTest_StructNewInitExpr_Test {
                             );
                             t_12.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_11.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_11.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                     }
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7053,11 +7061,11 @@ pub static WasmModuleVerifyTest_StructNewInitExpr_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_WasmModuleVerifyTest_StructNewInitExpr_Test_test_info_() {
     *WasmModuleVerifyTest_StructNewInitExpr_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_510a);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StructNewInitExpr".as_ptr(),
@@ -7067,7 +7075,7 @@ pub unsafe fn start_WasmModuleVerifyTest_StructNewInitExpr_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7195,7 +7203,7 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
             WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test_TestBody_basic_guard.end();
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -7204,7 +7212,7 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
                 ),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -7215,9 +7223,9 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         880,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -7265,7 +7273,7 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
             WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test_TestBody_basic_static_guard.end();
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -7274,7 +7282,7 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
                 ),
             );
             let __result_2 = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_4, Message);
                     rt::temp!(t_6, AssertHelper);
@@ -7285,9 +7293,9 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         888,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_6.live(), a_5);
                 }
@@ -7335,7 +7343,7 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
             WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test_TestBody_basic_immutable_guard.end();
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -7344,7 +7352,7 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
                 ),
             );
             let __result_3 = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_7, Message);
                     rt::temp!(t_9, AssertHelper);
@@ -7355,9 +7363,9 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         896,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_9.live(), a_8);
                 }
@@ -7397,7 +7405,7 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
             WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test_TestBody_type_error_guard.end();
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -7408,7 +7416,7 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
             let __result_4 = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -7417,7 +7425,7 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_10, Message);
-                        rt::temp!(t_13, string);
+                        rt::temp!(t_13, basic_string<i8>);
                         rt::temp!(t_12, AssertHelper);
                         Message::ctor(t_10.p());
                         let a_11 = t_10.live() as *const Message;
@@ -7430,7 +7438,7 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
                                 _of: std::marker::PhantomData,
                             },
                             907,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_13.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -7445,7 +7453,7 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -7459,7 +7467,7 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
                             );
                             t_15.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_14.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_14.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                     }
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7521,7 +7529,7 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
             WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test_TestBody_subexpr_type_error_guard.end();
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -7532,7 +7540,7 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
             let __result_5 = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -7541,7 +7549,7 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_19, Message);
-                        rt::temp!(t_22, string);
+                        rt::temp!(t_22, basic_string<i8>);
                         rt::temp!(t_21, AssertHelper);
                         Message::ctor(t_19.p());
                         let a_20 = t_19.live() as *const Message;
@@ -7554,7 +7562,7 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
                                 _of: std::marker::PhantomData,
                             },
                             917,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_22.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -7569,7 +7577,7 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -7583,7 +7591,7 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
                             );
                             t_24.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_23.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_23.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                     }
                     let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7646,7 +7654,7 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
             WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test_TestBody_length_error_guard.end();
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -7657,7 +7665,7 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
             let __result_6 = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -7666,7 +7674,7 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_28, Message);
-                        rt::temp!(t_31, string);
+                        rt::temp!(t_31, basic_string<i8>);
                         rt::temp!(t_30, AssertHelper);
                         Message::ctor(t_28.p());
                         let a_29 = t_28.live() as *const Message;
@@ -7679,7 +7687,7 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
                                 _of: std::marker::PhantomData,
                             },
                             927,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_31.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -7694,7 +7702,7 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -7708,7 +7716,7 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
                             );
                             t_33.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_32.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_32.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                     }
                     let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7744,11 +7752,11 @@ pub static WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test_test_info_: rt::Late<
 
 pub unsafe fn start_WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test_test_info_() {
     *WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5289);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ArrayNewFixedInitExpr".as_ptr(),
@@ -7758,7 +7766,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7865,14 +7873,14 @@ pub static WasmModuleVerifyTest_EmptyStruct_Test_VTABLE: rt::Const<(
 impl WasmModuleVerifyTest_EmptyStruct_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
                 base_ArrayVector_T_243_66e3b::<u8, 5>(WasmModuleVerifyTest_EmptyStruct_Test_TestBody_empty_struct.p()),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -7883,9 +7891,9 @@ impl WasmModuleVerifyTest_EmptyStruct_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         935,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -7906,11 +7914,11 @@ pub static WasmModuleVerifyTest_EmptyStruct_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_WasmModuleVerifyTest_EmptyStruct_Test_test_info_() {
     *WasmModuleVerifyTest_EmptyStruct_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1754_41754);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EmptyStruct".as_ptr(),
@@ -7920,7 +7928,7 @@ pub unsafe fn start_WasmModuleVerifyTest_EmptyStruct_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8000,7 +8008,7 @@ pub static WasmModuleVerifyTest_InvalidStructTypeDef_Test_VTABLE: rt::Const<(
 impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -8009,7 +8017,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
                 ),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -8020,9 +8028,9 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         945,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -8030,7 +8038,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
             }
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -8041,7 +8049,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
             let __result_2 = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -8050,7 +8058,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_4, Message);
-                        rt::temp!(t_7, string);
+                        rt::temp!(t_7, basic_string<i8>);
                         rt::temp!(t_6, AssertHelper);
                         Message::ctor(t_4.p());
                         let a_5 = t_4.live() as *const Message;
@@ -8063,7 +8071,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
                                 _of: std::marker::PhantomData,
                             },
                             953,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_7.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -8078,7 +8086,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -8088,7 +8096,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
                             HasSubstr::<19>(t_9.p(), c"invalid value type".as_ptr() as *const [i8; 19]);
                             t_9.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_8.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_8.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                     }
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8111,7 +8119,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
             }
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -8122,7 +8130,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
             let __result_3 = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -8131,7 +8139,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_13, Message);
-                        rt::temp!(t_16, string);
+                        rt::temp!(t_16, basic_string<i8>);
                         rt::temp!(t_15, AssertHelper);
                         Message::ctor(t_13.p());
                         let a_14 = t_13.live() as *const Message;
@@ -8144,7 +8152,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
                                 _of: std::marker::PhantomData,
                             },
                             962,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_16.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -8159,7 +8167,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -8169,7 +8177,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
                             HasSubstr::<30>(t_18.p(), c"Type index 3 is out of bounds".as_ptr() as *const [i8; 30]);
                             t_18.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_17.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_17.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                     }
                     let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8192,7 +8200,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
             }
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -8203,7 +8211,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
             let __result_4 = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -8212,7 +8220,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_22, Message);
-                        rt::temp!(t_25, string);
+                        rt::temp!(t_25, basic_string<i8>);
                         rt::temp!(t_24, AssertHelper);
                         Message::ctor(t_22.p());
                         let a_23 = t_22.live() as *const Message;
@@ -8225,7 +8233,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
                                 _of: std::marker::PhantomData,
                             },
                             971,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_25.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -8240,7 +8248,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -8250,7 +8258,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
                             HasSubstr::<25>(t_27.p(), c"greater than the maximum".as_ptr() as *const [i8; 25]);
                             t_27.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_26.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_26.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                     }
                     let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8273,7 +8281,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
             }
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -8284,7 +8292,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
             let __result_5 = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -8293,7 +8301,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_31, Message);
-                        rt::temp!(t_34, string);
+                        rt::temp!(t_34, basic_string<i8>);
                         rt::temp!(t_33, AssertHelper);
                         Message::ctor(t_31.p());
                         let a_32 = t_31.live() as *const Message;
@@ -8306,7 +8314,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
                                 _of: std::marker::PhantomData,
                             },
                             980,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_34.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -8321,7 +8329,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -8331,7 +8339,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
                             HasSubstr::<18>(t_36.p(), c"Unknown heap type".as_ptr() as *const [i8; 18]);
                             t_36.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_35.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_35.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                     }
                     let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8354,7 +8362,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
             }
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -8365,7 +8373,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
             let __result_6 = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -8374,7 +8382,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_40, Message);
-                        rt::temp!(t_43, string);
+                        rt::temp!(t_43, basic_string<i8>);
                         rt::temp!(t_42, AssertHelper);
                         Message::ctor(t_40.p());
                         let a_41 = t_40.live() as *const Message;
@@ -8387,7 +8395,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
                                 _of: std::marker::PhantomData,
                             },
                             988,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_43.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -8402,7 +8410,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -8412,7 +8420,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
                             HasSubstr::<16>(t_45.p(), c"expected 1 byte".as_ptr() as *const [i8; 16]);
                             t_45.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_44.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_44.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                     }
                     let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8435,7 +8443,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
             }
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -8446,7 +8454,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
             let __result_7 = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -8455,7 +8463,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_49, Message);
-                        rt::temp!(t_52, string);
+                        rt::temp!(t_52, basic_string<i8>);
                         rt::temp!(t_51, AssertHelper);
                         Message::ctor(t_49.p());
                         let a_50 = t_49.live() as *const Message;
@@ -8468,7 +8476,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
                                 _of: std::marker::PhantomData,
                             },
                             997,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_52.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -8483,7 +8491,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -8493,7 +8501,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
                             HasSubstr::<16>(t_54.p(), c"expected 1 byte".as_ptr() as *const [i8; 16]);
                             t_54.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_53.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_53.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                     }
                     let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8516,7 +8524,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
             }
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -8527,7 +8535,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
             let __result_8 = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -8536,7 +8544,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_58, Message);
-                        rt::temp!(t_61, string);
+                        rt::temp!(t_61, basic_string<i8>);
                         rt::temp!(t_60, AssertHelper);
                         Message::ctor(t_58.p());
                         let a_59 = t_58.live() as *const Message;
@@ -8549,7 +8557,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1005,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_61.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -8564,7 +8572,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -8574,7 +8582,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
                             HasSubstr::<19>(t_63.p(), c"invalid mutability".as_ptr() as *const [i8; 19]);
                             t_63.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_62.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_62.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                     }
                     let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8610,11 +8618,11 @@ pub static WasmModuleVerifyTest_InvalidStructTypeDef_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_WasmModuleVerifyTest_InvalidStructTypeDef_Test_test_info_() {
     *WasmModuleVerifyTest_InvalidStructTypeDef_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1c27_f1c27);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InvalidStructTypeDef".as_ptr(),
@@ -8624,7 +8632,7 @@ pub unsafe fn start_WasmModuleVerifyTest_InvalidStructTypeDef_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8799,7 +8807,7 @@ pub static WasmModuleVerifyTest_InvalidArrayTypeDef_Test_VTABLE: rt::Const<(
 impl WasmModuleVerifyTest_InvalidArrayTypeDef_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -8808,7 +8816,7 @@ impl WasmModuleVerifyTest_InvalidArrayTypeDef_Test {
                 ),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -8819,9 +8827,9 @@ impl WasmModuleVerifyTest_InvalidArrayTypeDef_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         1014,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -8829,7 +8837,7 @@ impl WasmModuleVerifyTest_InvalidArrayTypeDef_Test {
             }
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -8840,7 +8848,7 @@ impl WasmModuleVerifyTest_InvalidArrayTypeDef_Test {
             let __result_2 = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -8849,7 +8857,7 @@ impl WasmModuleVerifyTest_InvalidArrayTypeDef_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_4, Message);
-                        rt::temp!(t_7, string);
+                        rt::temp!(t_7, basic_string<i8>);
                         rt::temp!(t_6, AssertHelper);
                         Message::ctor(t_4.p());
                         let a_5 = t_4.live() as *const Message;
@@ -8862,7 +8870,7 @@ impl WasmModuleVerifyTest_InvalidArrayTypeDef_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1021,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_7.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -8877,7 +8885,7 @@ impl WasmModuleVerifyTest_InvalidArrayTypeDef_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -8887,7 +8895,7 @@ impl WasmModuleVerifyTest_InvalidArrayTypeDef_Test {
                             HasSubstr::<19>(t_9.p(), c"invalid value type".as_ptr() as *const [i8; 19]);
                             t_9.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_8.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_8.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                     }
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8910,7 +8918,7 @@ impl WasmModuleVerifyTest_InvalidArrayTypeDef_Test {
             }
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -8921,7 +8929,7 @@ impl WasmModuleVerifyTest_InvalidArrayTypeDef_Test {
             let __result_3 = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -8930,7 +8938,7 @@ impl WasmModuleVerifyTest_InvalidArrayTypeDef_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_13, Message);
-                        rt::temp!(t_16, string);
+                        rt::temp!(t_16, basic_string<i8>);
                         rt::temp!(t_15, AssertHelper);
                         Message::ctor(t_13.p());
                         let a_14 = t_13.live() as *const Message;
@@ -8943,7 +8951,7 @@ impl WasmModuleVerifyTest_InvalidArrayTypeDef_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1029,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_16.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -8958,7 +8966,7 @@ impl WasmModuleVerifyTest_InvalidArrayTypeDef_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -8968,7 +8976,7 @@ impl WasmModuleVerifyTest_InvalidArrayTypeDef_Test {
                             HasSubstr::<30>(t_18.p(), c"Type index 3 is out of bounds".as_ptr() as *const [i8; 30]);
                             t_18.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_17.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_17.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                     }
                     let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8991,7 +8999,7 @@ impl WasmModuleVerifyTest_InvalidArrayTypeDef_Test {
             }
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -9002,7 +9010,7 @@ impl WasmModuleVerifyTest_InvalidArrayTypeDef_Test {
             let __result_4 = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -9011,7 +9019,7 @@ impl WasmModuleVerifyTest_InvalidArrayTypeDef_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_22, Message);
-                        rt::temp!(t_25, string);
+                        rt::temp!(t_25, basic_string<i8>);
                         rt::temp!(t_24, AssertHelper);
                         Message::ctor(t_22.p());
                         let a_23 = t_22.live() as *const Message;
@@ -9024,7 +9032,7 @@ impl WasmModuleVerifyTest_InvalidArrayTypeDef_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1037,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_25.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -9039,7 +9047,7 @@ impl WasmModuleVerifyTest_InvalidArrayTypeDef_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -9049,7 +9057,7 @@ impl WasmModuleVerifyTest_InvalidArrayTypeDef_Test {
                             HasSubstr::<18>(t_27.p(), c"Unknown heap type".as_ptr() as *const [i8; 18]);
                             t_27.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_26.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_26.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                     }
                     let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9072,7 +9080,7 @@ impl WasmModuleVerifyTest_InvalidArrayTypeDef_Test {
             }
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -9083,7 +9091,7 @@ impl WasmModuleVerifyTest_InvalidArrayTypeDef_Test {
             let __result_5 = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -9092,7 +9100,7 @@ impl WasmModuleVerifyTest_InvalidArrayTypeDef_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_31, Message);
-                        rt::temp!(t_34, string);
+                        rt::temp!(t_34, basic_string<i8>);
                         rt::temp!(t_33, AssertHelper);
                         Message::ctor(t_31.p());
                         let a_32 = t_31.live() as *const Message;
@@ -9105,7 +9113,7 @@ impl WasmModuleVerifyTest_InvalidArrayTypeDef_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1045,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_34.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -9120,7 +9128,7 @@ impl WasmModuleVerifyTest_InvalidArrayTypeDef_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -9130,7 +9138,7 @@ impl WasmModuleVerifyTest_InvalidArrayTypeDef_Test {
                             HasSubstr::<18>(t_36.p(), c"Unknown heap type".as_ptr() as *const [i8; 18]);
                             t_36.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_35.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_35.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                     }
                     let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9153,7 +9161,7 @@ impl WasmModuleVerifyTest_InvalidArrayTypeDef_Test {
             }
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -9164,7 +9172,7 @@ impl WasmModuleVerifyTest_InvalidArrayTypeDef_Test {
             let __result_6 = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -9173,7 +9181,7 @@ impl WasmModuleVerifyTest_InvalidArrayTypeDef_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_40, Message);
-                        rt::temp!(t_43, string);
+                        rt::temp!(t_43, basic_string<i8>);
                         rt::temp!(t_42, AssertHelper);
                         Message::ctor(t_40.p());
                         let a_41 = t_40.live() as *const Message;
@@ -9186,7 +9194,7 @@ impl WasmModuleVerifyTest_InvalidArrayTypeDef_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1052,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_43.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -9201,7 +9209,7 @@ impl WasmModuleVerifyTest_InvalidArrayTypeDef_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -9211,7 +9219,7 @@ impl WasmModuleVerifyTest_InvalidArrayTypeDef_Test {
                             HasSubstr::<19>(t_45.p(), c"invalid mutability".as_ptr() as *const [i8; 19]);
                             t_45.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_44.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_44.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                     }
                     let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9234,7 +9242,7 @@ impl WasmModuleVerifyTest_InvalidArrayTypeDef_Test {
             }
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -9243,7 +9251,7 @@ impl WasmModuleVerifyTest_InvalidArrayTypeDef_Test {
                 ),
             );
             let __result_7 = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_49, Message);
                     rt::temp!(t_51, AssertHelper);
@@ -9254,9 +9262,9 @@ impl WasmModuleVerifyTest_InvalidArrayTypeDef_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         1059,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_51.live(), a_50);
                 }
@@ -9277,11 +9285,11 @@ pub static WasmModuleVerifyTest_InvalidArrayTypeDef_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_WasmModuleVerifyTest_InvalidArrayTypeDef_Test_test_info_() {
     *WasmModuleVerifyTest_InvalidArrayTypeDef_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5fa4);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InvalidArrayTypeDef".as_ptr(),
@@ -9291,7 +9299,7 @@ pub unsafe fn start_WasmModuleVerifyTest_InvalidArrayTypeDef_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9441,7 +9449,7 @@ impl WasmModuleVerifyTest_TypeCanonicalization_Test {
         }
         // Global initializer should verify as identical type in other group
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -9450,7 +9458,7 @@ impl WasmModuleVerifyTest_TypeCanonicalization_Test {
                 ),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -9461,9 +9469,9 @@ impl WasmModuleVerifyTest_TypeCanonicalization_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         1075,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -9511,7 +9519,7 @@ impl WasmModuleVerifyTest_TypeCanonicalization_Test {
         }
         // Global initializer should not verify as type in distinct rec. group.
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -9522,7 +9530,7 @@ impl WasmModuleVerifyTest_TypeCanonicalization_Test {
             let __result_2 = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -9531,7 +9539,7 @@ impl WasmModuleVerifyTest_TypeCanonicalization_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_4, Message);
-                        rt::temp!(t_7, string);
+                        rt::temp!(t_7, basic_string<i8>);
                         rt::temp!(t_6, AssertHelper);
                         Message::ctor(t_4.p());
                         let a_5 = t_4.live() as *const Message;
@@ -9544,7 +9552,7 @@ impl WasmModuleVerifyTest_TypeCanonicalization_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1092,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_7.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -9559,7 +9567,7 @@ impl WasmModuleVerifyTest_TypeCanonicalization_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -9573,7 +9581,7 @@ impl WasmModuleVerifyTest_TypeCanonicalization_Test {
                             );
                             t_9.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_8.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_8.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                     }
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9596,7 +9604,7 @@ impl WasmModuleVerifyTest_TypeCanonicalization_Test {
             }
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -9605,7 +9613,7 @@ impl WasmModuleVerifyTest_TypeCanonicalization_Test {
                 ),
             );
             let __result_3 = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_13, Message);
                     rt::temp!(t_15, AssertHelper);
@@ -9616,9 +9624,9 @@ impl WasmModuleVerifyTest_TypeCanonicalization_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         1099,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_15.live(), a_14);
                 }
@@ -9626,7 +9634,7 @@ impl WasmModuleVerifyTest_TypeCanonicalization_Test {
             }
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -9635,7 +9643,7 @@ impl WasmModuleVerifyTest_TypeCanonicalization_Test {
                 ),
             );
             let __result_4 = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_16, Message);
                     rt::temp!(t_18, AssertHelper);
@@ -9646,9 +9654,9 @@ impl WasmModuleVerifyTest_TypeCanonicalization_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         1109,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_18.live(), a_17);
                 }
@@ -9669,11 +9677,11 @@ pub static WasmModuleVerifyTest_TypeCanonicalization_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_WasmModuleVerifyTest_TypeCanonicalization_Test_test_info_() {
     *WasmModuleVerifyTest_TypeCanonicalization_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_441e_6441e);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TypeCanonicalization".as_ptr(),
@@ -9683,7 +9691,7 @@ pub unsafe fn start_WasmModuleVerifyTest_TypeCanonicalization_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9791,7 +9799,7 @@ pub static WasmModuleVerifyTest_InvalidSupertypeInRecGroup_Test_VTABLE: rt::Cons
 impl WasmModuleVerifyTest_InvalidSupertypeInRecGroup_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -9802,7 +9810,7 @@ impl WasmModuleVerifyTest_InvalidSupertypeInRecGroup_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -9811,7 +9819,7 @@ impl WasmModuleVerifyTest_InvalidSupertypeInRecGroup_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -9824,7 +9832,7 @@ impl WasmModuleVerifyTest_InvalidSupertypeInRecGroup_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1121,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -9839,7 +9847,7 @@ impl WasmModuleVerifyTest_InvalidSupertypeInRecGroup_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -9852,7 +9860,7 @@ impl WasmModuleVerifyTest_InvalidSupertypeInRecGroup_Test {
                             );
                             t_6.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                     }
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9890,11 +9898,11 @@ pub static WasmModuleVerifyTest_InvalidSupertypeInRecGroup_Test_test_info_: rt::
 
 pub unsafe fn start_WasmModuleVerifyTest_InvalidSupertypeInRecGroup_Test_test_info_() {
     *WasmModuleVerifyTest_InvalidSupertypeInRecGroup_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5fd1);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InvalidSupertypeInRecGroup".as_ptr(),
@@ -9904,7 +9912,7 @@ pub unsafe fn start_WasmModuleVerifyTest_InvalidSupertypeInRecGroup_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10000,7 +10008,7 @@ pub static WasmModuleVerifyTest_SuperTypeDeclarationWith0Supertypes_Test_VTABLE:
 impl WasmModuleVerifyTest_SuperTypeDeclarationWith0Supertypes_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -10009,7 +10017,7 @@ impl WasmModuleVerifyTest_SuperTypeDeclarationWith0Supertypes_Test {
                 ),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -10020,9 +10028,9 @@ impl WasmModuleVerifyTest_SuperTypeDeclarationWith0Supertypes_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         1130,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -10046,11 +10054,11 @@ pub static WasmModuleVerifyTest_SuperTypeDeclarationWith0Supertypes_Test_test_in
 
 pub unsafe fn start_WasmModuleVerifyTest_SuperTypeDeclarationWith0Supertypes_Test_test_info_() {
     *WasmModuleVerifyTest_SuperTypeDeclarationWith0Supertypes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f564);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SuperTypeDeclarationWith0Supertypes".as_ptr(),
@@ -10060,7 +10068,7 @@ pub unsafe fn start_WasmModuleVerifyTest_SuperTypeDeclarationWith0Supertypes_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10148,7 +10156,7 @@ pub static WasmModuleVerifyTest_NoSupertypeSupertype_Test_VTABLE: rt::Const<(
 impl WasmModuleVerifyTest_NoSupertypeSupertype_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -10159,7 +10167,7 @@ impl WasmModuleVerifyTest_NoSupertypeSupertype_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -10168,7 +10176,7 @@ impl WasmModuleVerifyTest_NoSupertypeSupertype_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -10181,7 +10189,7 @@ impl WasmModuleVerifyTest_NoSupertypeSupertype_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1140,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -10196,7 +10204,7 @@ impl WasmModuleVerifyTest_NoSupertypeSupertype_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -10209,7 +10217,7 @@ impl WasmModuleVerifyTest_NoSupertypeSupertype_Test {
                             );
                             t_6.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                     }
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -10245,11 +10253,11 @@ pub static WasmModuleVerifyTest_NoSupertypeSupertype_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_WasmModuleVerifyTest_NoSupertypeSupertype_Test_test_info_() {
     *WasmModuleVerifyTest_NoSupertypeSupertype_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bc20);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoSupertypeSupertype".as_ptr(),
@@ -10259,7 +10267,7 @@ pub unsafe fn start_WasmModuleVerifyTest_NoSupertypeSupertype_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10350,7 +10358,7 @@ pub static WasmModuleVerifyTest_NonSpecifiedFinalType_Test_VTABLE: rt::Const<(
 impl WasmModuleVerifyTest_NonSpecifiedFinalType_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -10361,7 +10369,7 @@ impl WasmModuleVerifyTest_NonSpecifiedFinalType_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -10370,7 +10378,7 @@ impl WasmModuleVerifyTest_NonSpecifiedFinalType_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -10383,7 +10391,7 @@ impl WasmModuleVerifyTest_NonSpecifiedFinalType_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1149,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -10398,7 +10406,7 @@ impl WasmModuleVerifyTest_NonSpecifiedFinalType_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -10408,7 +10416,7 @@ impl WasmModuleVerifyTest_NonSpecifiedFinalType_Test {
                             HasSubstr::<28>(t_6.p(), c"type 1 extends final type 0".as_ptr() as *const [i8; 28]);
                             t_6.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                     }
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -10444,11 +10452,11 @@ pub static WasmModuleVerifyTest_NonSpecifiedFinalType_Test_test_info_: rt::Late<
 
 pub unsafe fn start_WasmModuleVerifyTest_NonSpecifiedFinalType_Test_test_info_() {
     *WasmModuleVerifyTest_NonSpecifiedFinalType_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d686);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NonSpecifiedFinalType".as_ptr(),
@@ -10458,7 +10466,7 @@ pub unsafe fn start_WasmModuleVerifyTest_NonSpecifiedFinalType_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10551,7 +10559,7 @@ pub static WasmModuleVerifyTest_SpecifiedFinalType_Test_VTABLE: rt::Const<(
 impl WasmModuleVerifyTest_SpecifiedFinalType_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -10562,7 +10570,7 @@ impl WasmModuleVerifyTest_SpecifiedFinalType_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -10571,7 +10579,7 @@ impl WasmModuleVerifyTest_SpecifiedFinalType_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -10584,7 +10592,7 @@ impl WasmModuleVerifyTest_SpecifiedFinalType_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1158,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -10599,7 +10607,7 @@ impl WasmModuleVerifyTest_SpecifiedFinalType_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -10609,7 +10617,7 @@ impl WasmModuleVerifyTest_SpecifiedFinalType_Test {
                             HasSubstr::<28>(t_6.p(), c"type 1 extends final type 0".as_ptr() as *const [i8; 28]);
                             t_6.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                     }
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -10645,11 +10653,11 @@ pub static WasmModuleVerifyTest_SpecifiedFinalType_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_WasmModuleVerifyTest_SpecifiedFinalType_Test_test_info_() {
     *WasmModuleVerifyTest_SpecifiedFinalType_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_9ae0_d9ae0);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SpecifiedFinalType".as_ptr(),
@@ -10659,7 +10667,7 @@ pub unsafe fn start_WasmModuleVerifyTest_SpecifiedFinalType_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10753,14 +10761,14 @@ pub static WasmModuleVerifyTest_ZeroExceptions_Test_VTABLE: rt::Const<(
 
 impl WasmModuleVerifyTest_ZeroExceptions_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
             base_ArrayVector_T_243_66e3b::<u8, 3>(WasmModuleVerifyTest_ZeroExceptions_Test_TestBody_data.p()),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -10771,9 +10779,9 @@ impl WasmModuleVerifyTest_ZeroExceptions_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     1164,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
@@ -10787,7 +10795,7 @@ impl WasmModuleVerifyTest_ZeroExceptions_Test {
                 c"result.value()->tags.size()".as_ptr(),
                 &0,
                 &vector_WasmTag::size(
-                    &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).tags,
+                    &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).tags,
                 ),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -10823,11 +10831,11 @@ pub static WasmModuleVerifyTest_ZeroExceptions_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_WasmModuleVerifyTest_ZeroExceptions_Test_test_info_() {
     *WasmModuleVerifyTest_ZeroExceptions_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_2ef9_82ef9);
-            string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ZeroExceptions".as_ptr(),
@@ -10837,7 +10845,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ZeroExceptions_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -10912,14 +10920,14 @@ pub static WasmModuleVerifyTest_OneI32Exception_Test_VTABLE: rt::Const<(
 
 impl WasmModuleVerifyTest_OneI32Exception_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
             base_ArrayVector_T_243_66e3b::<u8, 12>(WasmModuleVerifyTest_OneI32Exception_Test_TestBody_data.p()),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -10930,9 +10938,9 @@ impl WasmModuleVerifyTest_OneI32Exception_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     1174,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
@@ -10946,7 +10954,7 @@ impl WasmModuleVerifyTest_OneI32Exception_Test {
                 c"result.value()->tags.size()".as_ptr(),
                 &1,
                 &vector_WasmTag::size(
-                    &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).tags,
+                    &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).tags,
                 ),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -10968,7 +10976,7 @@ impl WasmModuleVerifyTest_OneI32Exception_Test {
             }
         }
         let e0 = vector_WasmTag::front(
-            &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).tags,
+            &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).tags,
         ) as *const WasmTag;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -11039,11 +11047,11 @@ pub static WasmModuleVerifyTest_OneI32Exception_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_WasmModuleVerifyTest_OneI32Exception_Test_test_info_() {
     *WasmModuleVerifyTest_OneI32Exception_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_03e5);
-            string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"OneI32Exception".as_ptr(),
@@ -11053,7 +11061,7 @@ pub unsafe fn start_WasmModuleVerifyTest_OneI32Exception_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -11141,14 +11149,14 @@ pub static WasmModuleVerifyTest_TwoExceptions_Test_VTABLE: rt::Const<(
 
 impl WasmModuleVerifyTest_TwoExceptions_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
             base_ArrayVector_T_243_66e3b::<u8, 19>(WasmModuleVerifyTest_TwoExceptions_Test_TestBody_data.p()),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -11159,9 +11167,9 @@ impl WasmModuleVerifyTest_TwoExceptions_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     1191,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
@@ -11175,7 +11183,7 @@ impl WasmModuleVerifyTest_TwoExceptions_Test {
                 c"result.value()->tags.size()".as_ptr(),
                 &2,
                 &vector_WasmTag::size(
-                    &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).tags,
+                    &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).tags,
                 ),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -11197,7 +11205,7 @@ impl WasmModuleVerifyTest_TwoExceptions_Test {
             }
         }
         let e0 = vector_WasmTag::front(
-            &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).tags,
+            &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).tags,
         ) as *const WasmTag;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -11281,7 +11289,7 @@ impl WasmModuleVerifyTest_TwoExceptions_Test {
             }
         }
         let e1 = vector_WasmTag::back(
-            &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).tags,
+            &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).tags,
         ) as *const WasmTag;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -11325,11 +11333,11 @@ pub static WasmModuleVerifyTest_TwoExceptions_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_WasmModuleVerifyTest_TwoExceptions_Test_test_info_() {
     *WasmModuleVerifyTest_TwoExceptions_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_650f);
-            string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TwoExceptions".as_ptr(),
@@ -11339,7 +11347,7 @@ pub unsafe fn start_WasmModuleVerifyTest_TwoExceptions_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -11437,7 +11445,7 @@ pub static WasmModuleVerifyTest_Exception_invalid_sig_index_Test_VTABLE: rt::Con
 impl WasmModuleVerifyTest_Exception_invalid_sig_index_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Should fail decoding exception section.
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -11448,14 +11456,14 @@ impl WasmModuleVerifyTest_Exception_invalid_sig_index_Test {
         let _result = rt::guard(&raw mut result);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const result)),
+                assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(&raw const result)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -11468,7 +11476,7 @@ impl WasmModuleVerifyTest_Exception_invalid_sig_index_Test {
                             _of: std::marker::PhantomData,
                         },
                         1209,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11483,7 +11491,7 @@ impl WasmModuleVerifyTest_Exception_invalid_sig_index_Test {
                 }
             }
         }
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -11493,7 +11501,7 @@ impl WasmModuleVerifyTest_Exception_invalid_sig_index_Test {
                         HasSubstr::<35>(t_6.p(), c"no signature at index 23 (1 types)".as_ptr() as *const [i8; 35]);
                         t_6.live()
                     });
-                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const result)));
+                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
                 }
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -11529,11 +11537,11 @@ pub static WasmModuleVerifyTest_Exception_invalid_sig_index_Test_test_info_: rt:
 
 pub unsafe fn start_WasmModuleVerifyTest_Exception_invalid_sig_index_Test_test_info_() {
     *WasmModuleVerifyTest_Exception_invalid_sig_index_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_70ee_a70ee);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Exception_invalid_sig_index".as_ptr(),
@@ -11543,7 +11551,7 @@ pub unsafe fn start_WasmModuleVerifyTest_Exception_invalid_sig_index_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11633,7 +11641,7 @@ pub static WasmModuleVerifyTest_Exception_invalid_sig_return_Test_VTABLE: rt::Co
 impl WasmModuleVerifyTest_Exception_invalid_sig_return_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Should fail decoding exception section.
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -11644,14 +11652,14 @@ impl WasmModuleVerifyTest_Exception_invalid_sig_return_Test {
         let _result = rt::guard(&raw mut result);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const result)),
+                assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(&raw const result)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -11664,7 +11672,7 @@ impl WasmModuleVerifyTest_Exception_invalid_sig_return_Test {
                             _of: std::marker::PhantomData,
                         },
                         1220,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11679,7 +11687,7 @@ impl WasmModuleVerifyTest_Exception_invalid_sig_return_Test {
                 }
             }
         }
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -11689,7 +11697,7 @@ impl WasmModuleVerifyTest_Exception_invalid_sig_return_Test {
                         HasSubstr::<36>(t_6.p(), c"tag signature 0 has non-void return".as_ptr() as *const [i8; 36]);
                         t_6.live()
                     });
-                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const result)));
+                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
                 }
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -11725,11 +11733,11 @@ pub static WasmModuleVerifyTest_Exception_invalid_sig_return_Test_test_info_: rt
 
 pub unsafe fn start_WasmModuleVerifyTest_Exception_invalid_sig_return_Test_test_info_() {
     *WasmModuleVerifyTest_Exception_invalid_sig_return_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6fc4);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Exception_invalid_sig_return".as_ptr(),
@@ -11739,7 +11747,7 @@ pub unsafe fn start_WasmModuleVerifyTest_Exception_invalid_sig_return_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11835,14 +11843,14 @@ impl WasmModuleVerifyTest_Allowed_Tag_return_Test {
             true,
         ));
         // Tags are allowed to have returns with wasmfx
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
             base_ArrayVector_T_243_66e3b::<u8, 13>(WasmModuleVerifyTest_Allowed_Tag_return_Test_TestBody_data.p()),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -11853,16 +11861,16 @@ impl WasmModuleVerifyTest_Allowed_Tag_return_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     1230,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
             return;
         }
         let e0 = vector_WasmTag::front(
-            &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).tags,
+            &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).tags,
         ) as *const WasmTag;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -11932,11 +11940,11 @@ pub static WasmModuleVerifyTest_Allowed_Tag_return_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_WasmModuleVerifyTest_Allowed_Tag_return_Test_test_info_() {
     *WasmModuleVerifyTest_Allowed_Tag_return_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9727);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Allowed_Tag_return".as_ptr(),
@@ -11946,7 +11954,7 @@ pub unsafe fn start_WasmModuleVerifyTest_Allowed_Tag_return_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12037,7 +12045,7 @@ pub static WasmModuleVerifyTest_Exception_invalid_attribute_Test_VTABLE: rt::Con
 impl WasmModuleVerifyTest_Exception_invalid_attribute_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Should fail decoding exception section.
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -12048,14 +12056,14 @@ impl WasmModuleVerifyTest_Exception_invalid_attribute_Test {
         let _result = rt::guard(&raw mut result);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const result)),
+                assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(&raw const result)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -12068,7 +12076,7 @@ impl WasmModuleVerifyTest_Exception_invalid_attribute_Test {
                             _of: std::marker::PhantomData,
                         },
                         1244,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12083,7 +12091,7 @@ impl WasmModuleVerifyTest_Exception_invalid_attribute_Test {
                 }
             }
         }
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -12093,7 +12101,7 @@ impl WasmModuleVerifyTest_Exception_invalid_attribute_Test {
                         HasSubstr::<37>(t_6.p(), c"exception attribute 23 not supported".as_ptr() as *const [i8; 37]);
                         t_6.live()
                     });
-                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const result)));
+                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
                 }
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -12129,11 +12137,11 @@ pub static WasmModuleVerifyTest_Exception_invalid_attribute_Test_test_info_: rt:
 
 pub unsafe fn start_WasmModuleVerifyTest_Exception_invalid_attribute_Test_test_info_() {
     *WasmModuleVerifyTest_Exception_invalid_attribute_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_edd7);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Exception_invalid_attribute".as_ptr(),
@@ -12143,7 +12151,7 @@ pub unsafe fn start_WasmModuleVerifyTest_Exception_invalid_attribute_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12233,7 +12241,7 @@ pub static WasmModuleVerifyTest_TagSectionCorrectPlacement_Test_VTABLE: rt::Cons
 
 impl WasmModuleVerifyTest_TagSectionCorrectPlacement_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -12242,7 +12250,7 @@ impl WasmModuleVerifyTest_TagSectionCorrectPlacement_Test {
             ),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -12253,9 +12261,9 @@ impl WasmModuleVerifyTest_TagSectionCorrectPlacement_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     1252,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
@@ -12275,11 +12283,11 @@ pub static WasmModuleVerifyTest_TagSectionCorrectPlacement_Test_test_info_: rt::
 
 pub unsafe fn start_WasmModuleVerifyTest_TagSectionCorrectPlacement_Test_test_info_() {
     *WasmModuleVerifyTest_TagSectionCorrectPlacement_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2b4d);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TagSectionCorrectPlacement".as_ptr(),
@@ -12289,7 +12297,7 @@ pub unsafe fn start_WasmModuleVerifyTest_TagSectionCorrectPlacement_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12374,7 +12382,7 @@ pub static WasmModuleVerifyTest_TagSectionAfterGlobal_Test_VTABLE: rt::Const<(
 
 impl WasmModuleVerifyTest_TagSectionAfterGlobal_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -12383,14 +12391,14 @@ impl WasmModuleVerifyTest_TagSectionAfterGlobal_Test {
         let _result = rt::guard(&raw mut result);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const result)),
+                assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(&raw const result)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -12403,7 +12411,7 @@ impl WasmModuleVerifyTest_TagSectionAfterGlobal_Test {
                             _of: std::marker::PhantomData,
                         },
                         1260,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12418,7 +12426,7 @@ impl WasmModuleVerifyTest_TagSectionAfterGlobal_Test {
                 }
             }
         }
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -12431,7 +12439,7 @@ impl WasmModuleVerifyTest_TagSectionAfterGlobal_Test {
                         );
                         t_6.live()
                     });
-                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const result)));
+                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
                 }
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -12466,11 +12474,11 @@ pub static WasmModuleVerifyTest_TagSectionAfterGlobal_Test_test_info_: rt::Late<
 
 pub unsafe fn start_WasmModuleVerifyTest_TagSectionAfterGlobal_Test_test_info_() {
     *WasmModuleVerifyTest_TagSectionAfterGlobal_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2b09);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TagSectionAfterGlobal".as_ptr(),
@@ -12480,7 +12488,7 @@ pub unsafe fn start_WasmModuleVerifyTest_TagSectionAfterGlobal_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12556,7 +12564,7 @@ pub static WasmModuleVerifyTest_TagSectionBeforeMemory_Test_VTABLE: rt::Const<(
 
 impl WasmModuleVerifyTest_TagSectionBeforeMemory_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -12565,14 +12573,14 @@ impl WasmModuleVerifyTest_TagSectionBeforeMemory_Test {
         let _result = rt::guard(&raw mut result);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const result)),
+                assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(&raw const result)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -12585,7 +12593,7 @@ impl WasmModuleVerifyTest_TagSectionBeforeMemory_Test {
                             _of: std::marker::PhantomData,
                         },
                         1267,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12600,7 +12608,7 @@ impl WasmModuleVerifyTest_TagSectionBeforeMemory_Test {
                 }
             }
         }
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -12610,7 +12618,7 @@ impl WasmModuleVerifyTest_TagSectionBeforeMemory_Test {
                         HasSubstr::<28>(t_6.p(), c"unexpected section <Memory>".as_ptr() as *const [i8; 28]);
                         t_6.live()
                     });
-                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const result)));
+                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
                 }
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -12645,11 +12653,11 @@ pub static WasmModuleVerifyTest_TagSectionBeforeMemory_Test_test_info_: rt::Late
 
 pub unsafe fn start_WasmModuleVerifyTest_TagSectionBeforeMemory_Test_test_info_() {
     *WasmModuleVerifyTest_TagSectionBeforeMemory_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6954);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TagSectionBeforeMemory".as_ptr(),
@@ -12659,7 +12667,7 @@ pub unsafe fn start_WasmModuleVerifyTest_TagSectionBeforeMemory_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12736,7 +12744,8 @@ pub static WasmModuleVerifyTest_TagSectionAfterTableBeforeMemory_Test_VTABLE: rt
 
 impl WasmModuleVerifyTest_TagSectionAfterTableBeforeMemory_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        const { assert!(kMemorySectionCode as i32 + 1 == kGlobalSectionCode as i32) };
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -12747,14 +12756,14 @@ impl WasmModuleVerifyTest_TagSectionAfterTableBeforeMemory_Test {
         let _result = rt::guard(&raw mut result);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const result)),
+                assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(&raw const result)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -12767,7 +12776,7 @@ impl WasmModuleVerifyTest_TagSectionAfterTableBeforeMemory_Test {
                             _of: std::marker::PhantomData,
                         },
                         1276,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12782,7 +12791,7 @@ impl WasmModuleVerifyTest_TagSectionAfterTableBeforeMemory_Test {
                 }
             }
         }
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -12792,7 +12801,7 @@ impl WasmModuleVerifyTest_TagSectionAfterTableBeforeMemory_Test {
                         HasSubstr::<28>(t_6.p(), c"unexpected section <Memory>".as_ptr() as *const [i8; 28]);
                         t_6.live()
                     });
-                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const result)));
+                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
                 }
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -12828,11 +12837,11 @@ pub static WasmModuleVerifyTest_TagSectionAfterTableBeforeMemory_Test_test_info_
 
 pub unsafe fn start_WasmModuleVerifyTest_TagSectionAfterTableBeforeMemory_Test_test_info_() {
     *WasmModuleVerifyTest_TagSectionAfterTableBeforeMemory_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b5d7);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TagSectionAfterTableBeforeMemory".as_ptr(),
@@ -12842,7 +12851,7 @@ pub unsafe fn start_WasmModuleVerifyTest_TagSectionAfterTableBeforeMemory_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12929,14 +12938,14 @@ pub static WasmModuleVerifyTest_TagImport_Test_VTABLE: rt::Const<(
 
 impl WasmModuleVerifyTest_TagImport_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
             base_ArrayVector_T_243_66e3b::<u8, 17>(WasmModuleVerifyTest_TagImport_Test_TestBody_data.p()),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -12947,9 +12956,9 @@ impl WasmModuleVerifyTest_TagImport_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     1289,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
@@ -12963,7 +12972,7 @@ impl WasmModuleVerifyTest_TagImport_Test {
                 c"result.value()->tags.size()".as_ptr(),
                 &1,
                 &vector_WasmTag::size(
-                    &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).tags,
+                    &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).tags,
                 ),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -12992,7 +13001,7 @@ impl WasmModuleVerifyTest_TagImport_Test {
                 c"result.value()->import_table.size()".as_ptr(),
                 &1,
                 &vector_WasmImport::size(
-                    &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                    &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                         .import_table,
                 ),
             );
@@ -13028,11 +13037,11 @@ pub static WasmModuleVerifyTest_TagImport_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_WasmModuleVerifyTest_TagImport_Test_test_info_() {
     *WasmModuleVerifyTest_TagImport_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_38c8);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TagImport".as_ptr(),
@@ -13042,7 +13051,7 @@ pub unsafe fn start_WasmModuleVerifyTest_TagImport_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13137,14 +13146,14 @@ pub static WasmModuleVerifyTest_ExceptionExport_Test_VTABLE: rt::Const<(
 
 impl WasmModuleVerifyTest_ExceptionExport_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
             base_ArrayVector_T_243_66e3b::<u8, 17>(WasmModuleVerifyTest_ExceptionExport_Test_TestBody_data.p()),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -13155,9 +13164,9 @@ impl WasmModuleVerifyTest_ExceptionExport_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     1304,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
@@ -13171,7 +13180,7 @@ impl WasmModuleVerifyTest_ExceptionExport_Test {
                 c"result.value()->tags.size()".as_ptr(),
                 &1,
                 &vector_WasmTag::size(
-                    &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).tags,
+                    &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).tags,
                 ),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -13200,7 +13209,7 @@ impl WasmModuleVerifyTest_ExceptionExport_Test {
                 c"result.value()->export_table.size()".as_ptr(),
                 &1,
                 &vector_WasmExport::size(
-                    &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                    &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                         .export_table,
                 ),
             );
@@ -13237,11 +13246,11 @@ pub static WasmModuleVerifyTest_ExceptionExport_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_WasmModuleVerifyTest_ExceptionExport_Test_test_info_() {
     *WasmModuleVerifyTest_ExceptionExport_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_f3d4);
-            string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ExceptionExport".as_ptr(),
@@ -13251,7 +13260,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ExceptionExport_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -13344,14 +13353,14 @@ pub static WasmModuleVerifyTest_OneSignature_Test_VTABLE: rt::Const<(
 impl WasmModuleVerifyTest_OneSignature_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
                 base_ArrayVector_T_243_66e3b::<u8, 6>(WasmModuleVerifyTest_OneSignature_Test_TestBody_data_1311.p()),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -13362,9 +13371,9 @@ impl WasmModuleVerifyTest_OneSignature_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         1312,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -13372,14 +13381,14 @@ impl WasmModuleVerifyTest_OneSignature_Test {
             }
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
                 base_ArrayVector_T_243_66e3b::<u8, 8>(WasmModuleVerifyTest_OneSignature_Test_TestBody_data_1316.p()),
             );
             let __result_2 = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_4, Message);
                     rt::temp!(t_6, AssertHelper);
@@ -13390,9 +13399,9 @@ impl WasmModuleVerifyTest_OneSignature_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         1318,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_6.live(), a_5);
                 }
@@ -13414,11 +13423,11 @@ pub static WasmModuleVerifyTest_OneSignature_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_WasmModuleVerifyTest_OneSignature_Test_test_info_() {
     *WasmModuleVerifyTest_OneSignature_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_0273);
-            string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"OneSignature".as_ptr(),
@@ -13428,7 +13437,7 @@ pub unsafe fn start_WasmModuleVerifyTest_OneSignature_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -13506,14 +13515,14 @@ pub static WasmModuleVerifyTest_MultipleSignatures_Test_VTABLE: rt::Const<(
 
 impl WasmModuleVerifyTest_MultipleSignatures_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
             base_ArrayVector_T_243_66e3b::<u8, 17>(WasmModuleVerifyTest_MultipleSignatures_Test_TestBody_data.p()),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -13524,9 +13533,9 @@ impl WasmModuleVerifyTest_MultipleSignatures_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     1332,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
@@ -13540,7 +13549,7 @@ impl WasmModuleVerifyTest_MultipleSignatures_Test {
                 c"result.value()->types.size()".as_ptr(),
                 &3,
                 &vector_TypeDefinition::size(
-                    &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).types,
+                    &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).types,
                 ),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -13562,7 +13571,7 @@ impl WasmModuleVerifyTest_MultipleSignatures_Test {
             }
         }
         if vector_TypeDefinition::size(
-            &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).types,
+            &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).types,
         ) == 3
         {
             {
@@ -13573,7 +13582,7 @@ impl WasmModuleVerifyTest_MultipleSignatures_Test {
                     c"result.value()->signature(Idx{0})->return_count()".as_ptr(),
                     &0,
                     &Signature::<ValueType>::return_count(WasmModule::signature(
-                        (*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow(),
+                        (*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow(),
                         ModuleTypeIndex { base: TypeIndex { index: 0 } },
                     )),
                 );
@@ -13603,7 +13612,7 @@ impl WasmModuleVerifyTest_MultipleSignatures_Test {
                     c"result.value()->signature(Idx{1})->return_count()".as_ptr(),
                     &1,
                     &Signature::<ValueType>::return_count(WasmModule::signature(
-                        (*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow(),
+                        (*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow(),
                         ModuleTypeIndex { base: TypeIndex { index: 1 } },
                     )),
                 );
@@ -13633,7 +13642,7 @@ impl WasmModuleVerifyTest_MultipleSignatures_Test {
                     c"result.value()->signature(Idx{2})->return_count()".as_ptr(),
                     &1,
                     &Signature::<ValueType>::return_count(WasmModule::signature(
-                        (*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow(),
+                        (*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow(),
                         ModuleTypeIndex { base: TypeIndex { index: 2 } },
                     )),
                 );
@@ -13663,7 +13672,7 @@ impl WasmModuleVerifyTest_MultipleSignatures_Test {
                     c"result.value()->signature(Idx{0})->parameter_count()".as_ptr(),
                     &0,
                     &Signature::<ValueType>::parameter_count(WasmModule::signature(
-                        (*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow(),
+                        (*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow(),
                         ModuleTypeIndex { base: TypeIndex { index: 0 } },
                     )),
                 );
@@ -13693,7 +13702,7 @@ impl WasmModuleVerifyTest_MultipleSignatures_Test {
                     c"result.value()->signature(Idx{1})->parameter_count()".as_ptr(),
                     &1,
                     &Signature::<ValueType>::parameter_count(WasmModule::signature(
-                        (*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow(),
+                        (*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow(),
                         ModuleTypeIndex { base: TypeIndex { index: 1 } },
                     )),
                 );
@@ -13723,7 +13732,7 @@ impl WasmModuleVerifyTest_MultipleSignatures_Test {
                     c"result.value()->signature(Idx{2})->parameter_count()".as_ptr(),
                     &2,
                     &Signature::<ValueType>::parameter_count(WasmModule::signature(
-                        (*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow(),
+                        (*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow(),
                         ModuleTypeIndex { base: TypeIndex { index: 2 } },
                     )),
                 );
@@ -13746,10 +13755,11 @@ impl WasmModuleVerifyTest_MultipleSignatures_Test {
                 }
             }
         }
+        const { assert!(1 < rt::len(WasmModuleVerifyTest_MultipleSignatures_Test_TestBody_data.p())) };
         let mut _length: usize = 1;
         while _length < rt::len(WasmModuleVerifyTest_MultipleSignatures_Test_TestBody_data.p()) {
             {
-                let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+                let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
                 WasmModuleVerifyTest::DecodeModule(
                     &raw mut _result,
                     this as *mut WasmModuleVerifyTest,
@@ -13761,7 +13771,7 @@ impl WasmModuleVerifyTest_MultipleSignatures_Test {
                 let __result = rt::guard(&raw mut _result);
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                        assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                             &raw const _result,
                         )),
                         expected_result: false,
@@ -13770,7 +13780,7 @@ impl WasmModuleVerifyTest_MultipleSignatures_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_25, Message);
-                            rt::temp!(t_28, string);
+                            rt::temp!(t_28, basic_string<i8>);
                             rt::temp!(t_27, AssertHelper);
                             Message::ctor(t_25.p());
                             let a_26 = t_25.live() as *const Message;
@@ -13783,7 +13793,7 @@ impl WasmModuleVerifyTest_MultipleSignatures_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 1344,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_28.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -13815,11 +13825,11 @@ pub static WasmModuleVerifyTest_MultipleSignatures_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_WasmModuleVerifyTest_MultipleSignatures_Test_test_info_() {
     *WasmModuleVerifyTest_MultipleSignatures_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b06c);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MultipleSignatures".as_ptr(),
@@ -13829,7 +13839,7 @@ pub unsafe fn start_WasmModuleVerifyTest_MultipleSignatures_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13921,14 +13931,14 @@ pub static WasmModuleVerifyTest_CanonicalTypeIds_Test_VTABLE: rt::Const<(
 
 impl WasmModuleVerifyTest_CanonicalTypeIds_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
             base_ArrayVector_T_243_66e3b::<u8, 35>(WasmModuleVerifyTest_CanonicalTypeIds_Test_TestBody_data.p()),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -13939,15 +13949,15 @@ impl WasmModuleVerifyTest_CanonicalTypeIds_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     1367,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
             return;
         }
-        let module = (*Result__shared_ptr_WasmModule::value_const(&raw const result)).get() as *const WasmModule;
+        let module = (*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).get() as *const WasmModule;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -14230,11 +14240,11 @@ pub static WasmModuleVerifyTest_CanonicalTypeIds_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_WasmModuleVerifyTest_CanonicalTypeIds_Test_test_info_() {
     *WasmModuleVerifyTest_CanonicalTypeIds_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_db76);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CanonicalTypeIds".as_ptr(),
@@ -14244,7 +14254,7 @@ pub unsafe fn start_WasmModuleVerifyTest_CanonicalTypeIds_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14357,7 +14367,7 @@ pub static WasmModuleVerifyTest_DataSegmentWithImmutableImportedGlobal_Test_VTAB
 impl WasmModuleVerifyTest_DataSegmentWithImmutableImportedGlobal_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Import 2 globals so that we can initialize data with a global index != 0.
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -14366,7 +14376,7 @@ impl WasmModuleVerifyTest_DataSegmentWithImmutableImportedGlobal_Test {
             ),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -14377,9 +14387,9 @@ impl WasmModuleVerifyTest_DataSegmentWithImmutableImportedGlobal_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     1408,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
@@ -14400,11 +14410,11 @@ pub static WasmModuleVerifyTest_DataSegmentWithImmutableImportedGlobal_Test_test
 
 pub unsafe fn start_WasmModuleVerifyTest_DataSegmentWithImmutableImportedGlobal_Test_test_info_() {
     *WasmModuleVerifyTest_DataSegmentWithImmutableImportedGlobal_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f431);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DataSegmentWithImmutableImportedGlobal".as_ptr(),
@@ -14414,7 +14424,7 @@ pub unsafe fn start_WasmModuleVerifyTest_DataSegmentWithImmutableImportedGlobal_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14531,7 +14541,7 @@ impl WasmModuleVerifyTest_DataSegmentWithMutableImportedGlobal_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Only an immutable global can be used as an init_expr.
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -14543,7 +14553,7 @@ impl WasmModuleVerifyTest_DataSegmentWithMutableImportedGlobal_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -14552,7 +14562,7 @@ impl WasmModuleVerifyTest_DataSegmentWithMutableImportedGlobal_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -14565,7 +14575,7 @@ impl WasmModuleVerifyTest_DataSegmentWithMutableImportedGlobal_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1427,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -14597,11 +14607,11 @@ pub static WasmModuleVerifyTest_DataSegmentWithMutableImportedGlobal_Test_test_i
 
 pub unsafe fn start_WasmModuleVerifyTest_DataSegmentWithMutableImportedGlobal_Test_test_info_() {
     *WasmModuleVerifyTest_DataSegmentWithMutableImportedGlobal_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_72e2);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DataSegmentWithMutableImportedGlobal".as_ptr(),
@@ -14611,7 +14621,7 @@ pub unsafe fn start_WasmModuleVerifyTest_DataSegmentWithMutableImportedGlobal_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14749,14 +14759,14 @@ impl WasmModuleVerifyTest_DataSegmentWithImmutableGlobal_Test {
             b'b',
             b'c',
         ];
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
             base_ArrayVector_T_243_66e3b::<u8, 27>(&raw const data),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -14767,9 +14777,9 @@ impl WasmModuleVerifyTest_DataSegmentWithImmutableGlobal_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     1443,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
@@ -14789,11 +14799,11 @@ pub static WasmModuleVerifyTest_DataSegmentWithImmutableGlobal_Test_test_info_: 
 
 pub unsafe fn start_WasmModuleVerifyTest_DataSegmentWithImmutableGlobal_Test_test_info_() {
     *WasmModuleVerifyTest_DataSegmentWithImmutableGlobal_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1c40);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DataSegmentWithImmutableGlobal".as_ptr(),
@@ -14803,7 +14813,7 @@ pub unsafe fn start_WasmModuleVerifyTest_DataSegmentWithImmutableGlobal_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14899,14 +14909,14 @@ impl WasmModuleVerifyTest_OneDataSegment_Test {
         ];
         {
             {
-                let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+                let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
                 WasmModuleVerifyTest::DecodeModule(
                     &raw mut _result,
                     this as *mut WasmModuleVerifyTest,
                     base_ArrayVector_T_243_66e3b::<u8, 19>(&raw const data),
                 );
                 let __result = rt::guard(&raw mut _result);
-                if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+                if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                     {
                         rt::temp!(t_1, Message);
                         rt::temp!(t_3, AssertHelper);
@@ -14917,23 +14927,25 @@ impl WasmModuleVerifyTest_OneDataSegment_Test {
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             1457,
-                            string::__Cr_c_str_const_e0295(WasmError::message(
-                                Result__shared_ptr_WasmModule::error_const(&raw const _result),
-                            )),
+                            <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(Result_::<
+                                shared_ptr<WasmModule>,
+                            >::error_const(
+                                &raw const _result
+                            ))),
                         );
                         AssertHelper::op_assign(t_3.live(), a_2);
                     }
                     return;
                 }
             }
-            let mut result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut result,
                 this as *mut WasmModuleVerifyTest,
                 base_ArrayVector_T_243_66e3b::<u8, 19>(&raw const data),
             );
             let _result_2 = rt::guard(&raw mut result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
                 {
                     rt::temp!(t_4, Message);
                     rt::temp!(t_6, AssertHelper);
@@ -14944,9 +14956,9 @@ impl WasmModuleVerifyTest_OneDataSegment_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         1459,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                        )),
                     );
                     AssertHelper::op_assign(t_6.live(), a_5);
                 }
@@ -14960,7 +14972,7 @@ impl WasmModuleVerifyTest_OneDataSegment_Test {
                     c"result.value()->globals.size()".as_ptr(),
                     &0,
                     &vector_WasmGlobal::size(
-                        &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                        &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                             .globals,
                     ),
                 );
@@ -14990,7 +15002,7 @@ impl WasmModuleVerifyTest_OneDataSegment_Test {
                     c"result.value()->functions.size()".as_ptr(),
                     &0,
                     &vector_WasmFunction::size(
-                        &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                        &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                             .functions,
                     ),
                 );
@@ -15020,7 +15032,7 @@ impl WasmModuleVerifyTest_OneDataSegment_Test {
                     c"result.value()->data_segments.size()".as_ptr(),
                     &1,
                     &vector_WasmDataSegment::size(
-                        &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                        &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                             .data_segments,
                     ),
                 );
@@ -15043,7 +15055,8 @@ impl WasmModuleVerifyTest_OneDataSegment_Test {
                 }
             }
             let segment = vector_WasmDataSegment::back(
-                &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).data_segments,
+                &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
+                    .data_segments,
             ) as *const WasmDataSegment;
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -15103,7 +15116,7 @@ impl WasmModuleVerifyTest_OneDataSegment_Test {
         let mut _length: usize = 14;
         while _length < rt::len(&raw const data) {
             {
-                let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+                let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
                 WasmModuleVerifyTest::DecodeModule(
                     &raw mut _result,
                     this as *mut WasmModuleVerifyTest,
@@ -15112,7 +15125,7 @@ impl WasmModuleVerifyTest_OneDataSegment_Test {
                 let __result_2 = rt::guard(&raw mut _result);
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                        assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                             &raw const _result,
                         )),
                         expected_result: false,
@@ -15121,7 +15134,7 @@ impl WasmModuleVerifyTest_OneDataSegment_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_22, Message);
-                            rt::temp!(t_25, string);
+                            rt::temp!(t_25, basic_string<i8>);
                             rt::temp!(t_24, AssertHelper);
                             Message::ctor(t_22.p());
                             let a_23 = t_22.live() as *const Message;
@@ -15134,7 +15147,7 @@ impl WasmModuleVerifyTest_OneDataSegment_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 1470,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_25.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15167,11 +15180,11 @@ pub static WasmModuleVerifyTest_OneDataSegment_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_WasmModuleVerifyTest_OneDataSegment_Test_test_info_() {
     *WasmModuleVerifyTest_OneDataSegment_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_377e);
-            string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"OneDataSegment".as_ptr(),
@@ -15181,7 +15194,7 @@ pub unsafe fn start_WasmModuleVerifyTest_OneDataSegment_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -15295,14 +15308,14 @@ impl WasmModuleVerifyTest_TwoDataSegments_Test {
             10,
         ];
         {
-            let mut result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut result,
                 this as *mut WasmModuleVerifyTest,
                 base_ArrayVector_T_243_66e3b::<u8, 37>(&raw const data),
             );
             let _result = rt::guard(&raw mut result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -15313,9 +15326,9 @@ impl WasmModuleVerifyTest_TwoDataSegments_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         1493,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -15329,7 +15342,7 @@ impl WasmModuleVerifyTest_TwoDataSegments_Test {
                     c"result.value()->globals.size()".as_ptr(),
                     &0,
                     &vector_WasmGlobal::size(
-                        &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                        &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                             .globals,
                     ),
                 );
@@ -15359,7 +15372,7 @@ impl WasmModuleVerifyTest_TwoDataSegments_Test {
                     c"result.value()->functions.size()".as_ptr(),
                     &0,
                     &vector_WasmFunction::size(
-                        &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                        &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                             .functions,
                     ),
                 );
@@ -15389,7 +15402,7 @@ impl WasmModuleVerifyTest_TwoDataSegments_Test {
                     c"result.value()->data_segments.size()".as_ptr(),
                     &2,
                     &vector_WasmDataSegment::size(
-                        &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                        &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                             .data_segments,
                     ),
                 );
@@ -15412,11 +15425,13 @@ impl WasmModuleVerifyTest_TwoDataSegments_Test {
                 }
             }
             let s0 = vector_WasmDataSegment::op_index(
-                &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).data_segments,
+                &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
+                    .data_segments,
                 0,
             ) as *const WasmDataSegment;
             let s1 = vector_WasmDataSegment::op_index(
-                &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).data_segments,
+                &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
+                    .data_segments,
                 1,
             ) as *const WasmDataSegment;
             {
@@ -15531,7 +15546,7 @@ impl WasmModuleVerifyTest_TwoDataSegments_Test {
         let mut _length: usize = 14;
         while _length < rt::len(&raw const data) {
             {
-                let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+                let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
                 WasmModuleVerifyTest::DecodeModule(
                     &raw mut _result,
                     this as *mut WasmModuleVerifyTest,
@@ -15540,7 +15555,7 @@ impl WasmModuleVerifyTest_TwoDataSegments_Test {
                 let __result = rt::guard(&raw mut _result);
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                        assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                             &raw const _result,
                         )),
                         expected_result: false,
@@ -15549,7 +15564,7 @@ impl WasmModuleVerifyTest_TwoDataSegments_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_25, Message);
-                            rt::temp!(t_28, string);
+                            rt::temp!(t_28, basic_string<i8>);
                             rt::temp!(t_27, AssertHelper);
                             Message::ctor(t_25.p());
                             let a_26 = t_25.live() as *const Message;
@@ -15562,7 +15577,7 @@ impl WasmModuleVerifyTest_TwoDataSegments_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 1508,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_28.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15595,11 +15610,11 @@ pub static WasmModuleVerifyTest_TwoDataSegments_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_WasmModuleVerifyTest_TwoDataSegments_Test_test_info_() {
     *WasmModuleVerifyTest_TwoDataSegments_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_c49f);
-            string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TwoDataSegments".as_ptr(),
@@ -15609,7 +15624,7 @@ pub unsafe fn start_WasmModuleVerifyTest_TwoDataSegments_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -15697,7 +15712,7 @@ impl WasmModuleVerifyTest_DataWithoutMemory_Test {
             b'c',
         ];
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -15706,7 +15721,7 @@ impl WasmModuleVerifyTest_DataWithoutMemory_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -15715,7 +15730,7 @@ impl WasmModuleVerifyTest_DataWithoutMemory_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -15728,7 +15743,7 @@ impl WasmModuleVerifyTest_DataWithoutMemory_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1518,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -15758,11 +15773,11 @@ pub static WasmModuleVerifyTest_DataWithoutMemory_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_WasmModuleVerifyTest_DataWithoutMemory_Test_test_info_() {
     *WasmModuleVerifyTest_DataWithoutMemory_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_de0c);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DataWithoutMemory".as_ptr(),
@@ -15772,7 +15787,7 @@ pub unsafe fn start_WasmModuleVerifyTest_DataWithoutMemory_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -15846,7 +15861,7 @@ pub static WasmModuleVerifyTest_MaxMaximumMemorySize_Test_VTABLE: rt::Const<(
 impl WasmModuleVerifyTest_MaxMaximumMemorySize_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -15855,7 +15870,7 @@ impl WasmModuleVerifyTest_MaxMaximumMemorySize_Test {
                 ),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -15866,9 +15881,9 @@ impl WasmModuleVerifyTest_MaxMaximumMemorySize_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         1525,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -15876,7 +15891,7 @@ impl WasmModuleVerifyTest_MaxMaximumMemorySize_Test {
             }
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -15888,7 +15903,7 @@ impl WasmModuleVerifyTest_MaxMaximumMemorySize_Test {
             let __result_2 = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -15897,7 +15912,7 @@ impl WasmModuleVerifyTest_MaxMaximumMemorySize_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_4, Message);
-                        rt::temp!(t_7, string);
+                        rt::temp!(t_7, basic_string<i8>);
                         rt::temp!(t_6, AssertHelper);
                         Message::ctor(t_4.p());
                         let a_5 = t_4.live() as *const Message;
@@ -15910,7 +15925,7 @@ impl WasmModuleVerifyTest_MaxMaximumMemorySize_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1530,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_7.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -15940,11 +15955,11 @@ pub static WasmModuleVerifyTest_MaxMaximumMemorySize_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_WasmModuleVerifyTest_MaxMaximumMemorySize_Test_test_info_() {
     *WasmModuleVerifyTest_MaxMaximumMemorySize_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_542f);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MaxMaximumMemorySize".as_ptr(),
@@ -15954,7 +15969,7 @@ pub unsafe fn start_WasmModuleVerifyTest_MaxMaximumMemorySize_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16049,7 +16064,7 @@ pub static WasmModuleVerifyTest_InvalidMemoryLimits_Test_VTABLE: rt::Const<(
 impl WasmModuleVerifyTest_InvalidMemoryLimits_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -16058,7 +16073,7 @@ impl WasmModuleVerifyTest_InvalidMemoryLimits_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -16067,7 +16082,7 @@ impl WasmModuleVerifyTest_InvalidMemoryLimits_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -16080,7 +16095,7 @@ impl WasmModuleVerifyTest_InvalidMemoryLimits_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1539,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -16095,7 +16110,7 @@ impl WasmModuleVerifyTest_InvalidMemoryLimits_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -16105,7 +16120,7 @@ impl WasmModuleVerifyTest_InvalidMemoryLimits_Test {
                             HasSubstr::<33>(t_6.p(), c"invalid memory limits flags 0x15".as_ptr() as *const [i8; 33]);
                             t_6.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                     }
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -16141,11 +16156,11 @@ pub static WasmModuleVerifyTest_InvalidMemoryLimits_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_WasmModuleVerifyTest_InvalidMemoryLimits_Test_test_info_() {
     *WasmModuleVerifyTest_InvalidMemoryLimits_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8f32);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InvalidMemoryLimits".as_ptr(),
@@ -16155,7 +16170,7 @@ pub unsafe fn start_WasmModuleVerifyTest_InvalidMemoryLimits_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16233,7 +16248,7 @@ pub static WasmModuleVerifyTest_DataSegment_wrong_init_type_Test_VTABLE: rt::Con
 impl WasmModuleVerifyTest_DataSegment_wrong_init_type_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -16245,7 +16260,7 @@ impl WasmModuleVerifyTest_DataSegment_wrong_init_type_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -16254,7 +16269,7 @@ impl WasmModuleVerifyTest_DataSegment_wrong_init_type_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -16267,7 +16282,7 @@ impl WasmModuleVerifyTest_DataSegment_wrong_init_type_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1552,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -16298,11 +16313,11 @@ pub static WasmModuleVerifyTest_DataSegment_wrong_init_type_Test_test_info_: rt:
 
 pub unsafe fn start_WasmModuleVerifyTest_DataSegment_wrong_init_type_Test_test_info_() {
     *WasmModuleVerifyTest_DataSegment_wrong_init_type_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_064f);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DataSegment_wrong_init_type".as_ptr(),
@@ -16312,7 +16327,7 @@ pub unsafe fn start_WasmModuleVerifyTest_DataSegment_wrong_init_type_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16435,7 +16450,7 @@ impl WasmModuleVerifyTest_DataSegmentEndOverflow_Test {
             ((0xFFFFFFFFu32 >> 28) & ((1 << 7) - 1)) as u8,
         ];
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -16444,7 +16459,7 @@ impl WasmModuleVerifyTest_DataSegmentEndOverflow_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -16453,7 +16468,7 @@ impl WasmModuleVerifyTest_DataSegmentEndOverflow_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -16466,7 +16481,7 @@ impl WasmModuleVerifyTest_DataSegmentEndOverflow_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1566,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -16496,11 +16511,11 @@ pub static WasmModuleVerifyTest_DataSegmentEndOverflow_Test_test_info_: rt::Late
 
 pub unsafe fn start_WasmModuleVerifyTest_DataSegmentEndOverflow_Test_test_info_() {
     *WasmModuleVerifyTest_DataSegmentEndOverflow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_fda6_bfda6);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DataSegmentEndOverflow".as_ptr(),
@@ -16510,7 +16525,7 @@ pub unsafe fn start_WasmModuleVerifyTest_DataSegmentEndOverflow_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16582,14 +16597,14 @@ pub static WasmModuleVerifyTest_OneIndirectFunction_Test_VTABLE: rt::Const<(
 
 impl WasmModuleVerifyTest_OneIndirectFunction_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
             base_ArrayVector_T_243_66e3b::<u8, 20>(WasmModuleVerifyTest_OneIndirectFunction_Test_TestBody_data.p()),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -16600,15 +16615,15 @@ impl WasmModuleVerifyTest_OneIndirectFunction_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     1581,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
             return;
         }
-        if Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_u32_usize(
@@ -16617,7 +16632,8 @@ impl WasmModuleVerifyTest_OneIndirectFunction_Test {
                     c"result.value()->types.size()".as_ptr(),
                     &1,
                     &vector_TypeDefinition::size(
-                        &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).types,
+                        &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
+                            .types,
                     ),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -16646,7 +16662,7 @@ impl WasmModuleVerifyTest_OneIndirectFunction_Test {
                     c"result.value()->functions.size()".as_ptr(),
                     &1,
                     &vector_WasmFunction::size(
-                        &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                        &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                             .functions,
                     ),
                 );
@@ -16676,7 +16692,7 @@ impl WasmModuleVerifyTest_OneIndirectFunction_Test {
                     c"result.value()->tables.size()".as_ptr(),
                     &1,
                     &vector_WasmTable::size(
-                        &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                        &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                             .tables,
                     ),
                 );
@@ -16706,7 +16722,8 @@ impl WasmModuleVerifyTest_OneIndirectFunction_Test {
                     c"result.value()->tables[0].initial_size".as_ptr(),
                     &1,
                     &raw const (*vector_WasmTable::op_index(
-                        &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).tables,
+                        &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
+                            .tables,
                         0,
                     ))
                     .initial_size,
@@ -16744,11 +16761,11 @@ pub static WasmModuleVerifyTest_OneIndirectFunction_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_WasmModuleVerifyTest_OneIndirectFunction_Test_test_info_() {
     *WasmModuleVerifyTest_OneIndirectFunction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_d63d_3d63d);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OneIndirectFunction".as_ptr(),
@@ -16758,7 +16775,7 @@ pub unsafe fn start_WasmModuleVerifyTest_OneIndirectFunction_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16856,7 +16873,7 @@ pub static WasmModuleVerifyTest_ElementSectionWithInternalTable_Test_VTABLE: rt:
 impl WasmModuleVerifyTest_ElementSectionWithInternalTable_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -16865,7 +16882,7 @@ impl WasmModuleVerifyTest_ElementSectionWithInternalTable_Test {
                 ),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -16876,9 +16893,9 @@ impl WasmModuleVerifyTest_ElementSectionWithInternalTable_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         1597,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -16900,11 +16917,11 @@ pub static WasmModuleVerifyTest_ElementSectionWithInternalTable_Test_test_info_:
 
 pub unsafe fn start_WasmModuleVerifyTest_ElementSectionWithInternalTable_Test_test_info_() {
     *WasmModuleVerifyTest_ElementSectionWithInternalTable_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0d5b);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ElementSectionWithInternalTable".as_ptr(),
@@ -16914,7 +16931,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ElementSectionWithInternalTable_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17004,7 +17021,7 @@ pub static WasmModuleVerifyTest_ElementSectionWithImportedTable_Test_VTABLE: rt:
 impl WasmModuleVerifyTest_ElementSectionWithImportedTable_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -17013,7 +17030,7 @@ impl WasmModuleVerifyTest_ElementSectionWithImportedTable_Test {
                 ),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -17024,9 +17041,9 @@ impl WasmModuleVerifyTest_ElementSectionWithImportedTable_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         1613,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -17048,11 +17065,11 @@ pub static WasmModuleVerifyTest_ElementSectionWithImportedTable_Test_test_info_:
 
 pub unsafe fn start_WasmModuleVerifyTest_ElementSectionWithImportedTable_Test_test_info_() {
     *WasmModuleVerifyTest_ElementSectionWithImportedTable_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e11d);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ElementSectionWithImportedTable".as_ptr(),
@@ -17062,7 +17079,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ElementSectionWithImportedTable_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17157,7 +17174,7 @@ impl WasmModuleVerifyTest_ElementSectionWithoutTable_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Test that an element section without a table causes a validation error.
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -17169,7 +17186,7 @@ impl WasmModuleVerifyTest_ElementSectionWithoutTable_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -17178,7 +17195,7 @@ impl WasmModuleVerifyTest_ElementSectionWithoutTable_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -17191,7 +17208,7 @@ impl WasmModuleVerifyTest_ElementSectionWithoutTable_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1627,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -17222,11 +17239,11 @@ pub static WasmModuleVerifyTest_ElementSectionWithoutTable_Test_test_info_: rt::
 
 pub unsafe fn start_WasmModuleVerifyTest_ElementSectionWithoutTable_Test_test_info_() {
     *WasmModuleVerifyTest_ElementSectionWithoutTable_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f0bd);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ElementSectionWithoutTable".as_ptr(),
@@ -17236,7 +17253,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ElementSectionWithoutTable_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17348,7 +17365,7 @@ impl WasmModuleVerifyTest_Regression_735887_Test {
             WasmModuleVerifyTest_Regression_735887_Test_TestBody_data_guard.end();
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -17360,7 +17377,7 @@ impl WasmModuleVerifyTest_Regression_735887_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -17369,7 +17386,7 @@ impl WasmModuleVerifyTest_Regression_735887_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -17382,7 +17399,7 @@ impl WasmModuleVerifyTest_Regression_735887_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1647,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -17412,11 +17429,11 @@ pub static WasmModuleVerifyTest_Regression_735887_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_WasmModuleVerifyTest_Regression_735887_Test_test_info_() {
     *WasmModuleVerifyTest_Regression_735887_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_26df);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Regression_735887".as_ptr(),
@@ -17426,7 +17443,7 @@ pub unsafe fn start_WasmModuleVerifyTest_Regression_735887_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17544,7 +17561,7 @@ impl WasmModuleVerifyTest_OneIndirectFunction_one_entry_Test {
             ];
             WasmModuleVerifyTest_OneIndirectFunction_one_entry_Test_TestBody_data_guard.end();
         }
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -17553,7 +17570,7 @@ impl WasmModuleVerifyTest_OneIndirectFunction_one_entry_Test {
             ),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -17564,9 +17581,9 @@ impl WasmModuleVerifyTest_OneIndirectFunction_one_entry_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     1668,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
@@ -17580,7 +17597,7 @@ impl WasmModuleVerifyTest_OneIndirectFunction_one_entry_Test {
                 c"result.value()->types.size()".as_ptr(),
                 &1,
                 &vector_TypeDefinition::size(
-                    &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).types,
+                    &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).types,
                 ),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -17609,7 +17626,8 @@ impl WasmModuleVerifyTest_OneIndirectFunction_one_entry_Test {
                 c"result.value()->functions.size()".as_ptr(),
                 &1,
                 &vector_WasmFunction::size(
-                    &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).functions,
+                    &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
+                        .functions,
                 ),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -17638,7 +17656,8 @@ impl WasmModuleVerifyTest_OneIndirectFunction_one_entry_Test {
                 c"result.value()->tables.size()".as_ptr(),
                 &1,
                 &vector_WasmTable::size(
-                    &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).tables,
+                    &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
+                        .tables,
                 ),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -17667,7 +17686,7 @@ impl WasmModuleVerifyTest_OneIndirectFunction_one_entry_Test {
                 c"result.value()->tables[0].initial_size".as_ptr(),
                 &1,
                 &raw const (*vector_WasmTable::op_index(
-                    &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).tables,
+                    &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).tables,
                     0,
                 ))
                 .initial_size,
@@ -17705,11 +17724,11 @@ pub static WasmModuleVerifyTest_OneIndirectFunction_one_entry_Test_test_info_: r
 
 pub unsafe fn start_WasmModuleVerifyTest_OneIndirectFunction_one_entry_Test_test_info_() {
     *WasmModuleVerifyTest_OneIndirectFunction_one_entry_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5f12);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OneIndirectFunction_one_entry".as_ptr(),
@@ -17719,7 +17738,7 @@ pub unsafe fn start_WasmModuleVerifyTest_OneIndirectFunction_one_entry_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17853,7 +17872,7 @@ impl WasmModuleVerifyTest_MultipleIndirectFunctions_Test {
             ];
             WasmModuleVerifyTest_MultipleIndirectFunctions_Test_TestBody_data_guard.end();
         }
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -17862,7 +17881,7 @@ impl WasmModuleVerifyTest_MultipleIndirectFunctions_Test {
             ),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -17873,9 +17892,9 @@ impl WasmModuleVerifyTest_MultipleIndirectFunctions_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     1696,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
@@ -17889,7 +17908,7 @@ impl WasmModuleVerifyTest_MultipleIndirectFunctions_Test {
                 c"result.value()->types.size()".as_ptr(),
                 &2,
                 &vector_TypeDefinition::size(
-                    &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).types,
+                    &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).types,
                 ),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -17918,7 +17937,8 @@ impl WasmModuleVerifyTest_MultipleIndirectFunctions_Test {
                 c"result.value()->functions.size()".as_ptr(),
                 &4,
                 &vector_WasmFunction::size(
-                    &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).functions,
+                    &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
+                        .functions,
                 ),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -17947,7 +17967,8 @@ impl WasmModuleVerifyTest_MultipleIndirectFunctions_Test {
                 c"result.value()->tables.size()".as_ptr(),
                 &1,
                 &vector_WasmTable::size(
-                    &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).tables,
+                    &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
+                        .tables,
                 ),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -17976,7 +17997,7 @@ impl WasmModuleVerifyTest_MultipleIndirectFunctions_Test {
                 c"result.value()->tables[0].initial_size".as_ptr(),
                 &8,
                 &raw const (*vector_WasmTable::op_index(
-                    &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).tables,
+                    &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).tables,
                     0,
                 ))
                 .initial_size,
@@ -18013,11 +18034,11 @@ pub static WasmModuleVerifyTest_MultipleIndirectFunctions_Test_test_info_: rt::L
 
 pub unsafe fn start_WasmModuleVerifyTest_MultipleIndirectFunctions_Test_test_info_() {
     *WasmModuleVerifyTest_MultipleIndirectFunctions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5e34);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MultipleIndirectFunctions".as_ptr(),
@@ -18027,7 +18048,7 @@ pub unsafe fn start_WasmModuleVerifyTest_MultipleIndirectFunctions_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -18160,7 +18181,7 @@ impl WasmModuleVerifyTest_ElementSectionMultipleTables_Test {
             WasmModuleVerifyTest_ElementSectionMultipleTables_Test_TestBody_data_guard.end();
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -18169,7 +18190,7 @@ impl WasmModuleVerifyTest_ElementSectionMultipleTables_Test {
                 ),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -18180,9 +18201,9 @@ impl WasmModuleVerifyTest_ElementSectionMultipleTables_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         1731,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -18204,11 +18225,11 @@ pub static WasmModuleVerifyTest_ElementSectionMultipleTables_Test_test_info_: rt
 
 pub unsafe fn start_WasmModuleVerifyTest_ElementSectionMultipleTables_Test_test_info_() {
     *WasmModuleVerifyTest_ElementSectionMultipleTables_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8800);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ElementSectionMultipleTables".as_ptr(),
@@ -18218,7 +18239,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ElementSectionMultipleTables_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -18390,7 +18411,7 @@ impl WasmModuleVerifyTest_ElementSectionMixedTables_Test {
             WasmModuleVerifyTest_ElementSectionMixedTables_Test_TestBody_data_guard.end();
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -18399,7 +18420,7 @@ impl WasmModuleVerifyTest_ElementSectionMixedTables_Test {
                 ),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -18410,9 +18431,9 @@ impl WasmModuleVerifyTest_ElementSectionMixedTables_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         1787,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -18433,11 +18454,11 @@ pub static WasmModuleVerifyTest_ElementSectionMixedTables_Test_test_info_: rt::L
 
 pub unsafe fn start_WasmModuleVerifyTest_ElementSectionMixedTables_Test_test_info_() {
     *WasmModuleVerifyTest_ElementSectionMixedTables_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f5ff);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ElementSectionMixedTables".as_ptr(),
@@ -18447,7 +18468,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ElementSectionMixedTables_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -18588,7 +18609,7 @@ impl WasmModuleVerifyTest_ElementSectionMultipleTablesArbitraryOrder_Test {
             WasmModuleVerifyTest_ElementSectionMultipleTablesArbitraryOrder_Test_TestBody_data_guard.end();
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -18597,7 +18618,7 @@ impl WasmModuleVerifyTest_ElementSectionMultipleTablesArbitraryOrder_Test {
                 ),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -18608,9 +18629,9 @@ impl WasmModuleVerifyTest_ElementSectionMultipleTablesArbitraryOrder_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         1822,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -18633,11 +18654,11 @@ pub static WasmModuleVerifyTest_ElementSectionMultipleTablesArbitraryOrder_Test_
 
 pub unsafe fn start_WasmModuleVerifyTest_ElementSectionMultipleTablesArbitraryOrder_Test_test_info_() {
     *WasmModuleVerifyTest_ElementSectionMultipleTablesArbitraryOrder_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a428);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ElementSectionMultipleTablesArbitraryOrder".as_ptr(),
@@ -18647,7 +18668,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ElementSectionMultipleTablesArbitraryOr
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -18822,7 +18843,7 @@ impl WasmModuleVerifyTest_ElementSectionMixedTablesArbitraryOrder_Test {
             WasmModuleVerifyTest_ElementSectionMixedTablesArbitraryOrder_Test_TestBody_data_guard.end();
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -18831,7 +18852,7 @@ impl WasmModuleVerifyTest_ElementSectionMixedTablesArbitraryOrder_Test {
                 ),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -18842,9 +18863,9 @@ impl WasmModuleVerifyTest_ElementSectionMixedTablesArbitraryOrder_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         1878,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -18867,11 +18888,11 @@ pub static WasmModuleVerifyTest_ElementSectionMixedTablesArbitraryOrder_Test_tes
 
 pub unsafe fn start_WasmModuleVerifyTest_ElementSectionMixedTablesArbitraryOrder_Test_test_info_() {
     *WasmModuleVerifyTest_ElementSectionMixedTablesArbitraryOrder_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_150d);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ElementSectionMixedTablesArbitraryOrder".as_ptr(),
@@ -18881,7 +18902,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ElementSectionMixedTablesArbitraryOrder
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -19017,7 +19038,7 @@ impl WasmModuleVerifyTest_ElementSectionInitExternRefTableWithFuncRef_Test {
             WasmModuleVerifyTest_ElementSectionInitExternRefTableWithFuncRef_Test_TestBody_data_guard.end();
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -19028,7 +19049,7 @@ impl WasmModuleVerifyTest_ElementSectionInitExternRefTableWithFuncRef_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -19037,7 +19058,7 @@ impl WasmModuleVerifyTest_ElementSectionInitExternRefTableWithFuncRef_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -19050,7 +19071,7 @@ impl WasmModuleVerifyTest_ElementSectionInitExternRefTableWithFuncRef_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1910,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -19065,7 +19086,7 @@ impl WasmModuleVerifyTest_ElementSectionInitExternRefTableWithFuncRef_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -19075,7 +19096,7 @@ impl WasmModuleVerifyTest_ElementSectionInitExternRefTableWithFuncRef_Test {
                             HasSubstr::<94>(t_6.p(), c"Element segment of type (ref func) is not a subtype of referenced table 0 (of type externref)".as_ptr() as *const [i8; 94]);
                             t_6.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                     }
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -19113,11 +19134,11 @@ pub static WasmModuleVerifyTest_ElementSectionInitExternRefTableWithFuncRef_Test
 
 pub unsafe fn start_WasmModuleVerifyTest_ElementSectionInitExternRefTableWithFuncRef_Test_test_info_() {
     *WasmModuleVerifyTest_ElementSectionInitExternRefTableWithFuncRef_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cbc4);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ElementSectionInitExternRefTableWithFuncRef".as_ptr(),
@@ -19127,7 +19148,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ElementSectionInitExternRefTableWithFun
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -19240,7 +19261,7 @@ impl WasmModuleVerifyTest_ElementSectionIndexElementsTableWithNarrowType_Test {
             WasmModuleVerifyTest_ElementSectionIndexElementsTableWithNarrowType_Test_TestBody_data_guard.end();
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -19251,7 +19272,7 @@ impl WasmModuleVerifyTest_ElementSectionIndexElementsTableWithNarrowType_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -19260,7 +19281,7 @@ impl WasmModuleVerifyTest_ElementSectionIndexElementsTableWithNarrowType_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -19273,7 +19294,7 @@ impl WasmModuleVerifyTest_ElementSectionIndexElementsTableWithNarrowType_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1931,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -19288,7 +19309,7 @@ impl WasmModuleVerifyTest_ElementSectionIndexElementsTableWithNarrowType_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -19298,7 +19319,7 @@ impl WasmModuleVerifyTest_ElementSectionIndexElementsTableWithNarrowType_Test {
                             HasSubstr::<97>(t_6.p(), c"Element segment of type (ref func) is not a subtype of referenced table 0 (of type (ref null 0))".as_ptr() as *const [i8; 97]);
                             t_6.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                     }
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -19337,11 +19358,11 @@ pub static WasmModuleVerifyTest_ElementSectionIndexElementsTableWithNarrowType_T
 
 pub unsafe fn start_WasmModuleVerifyTest_ElementSectionIndexElementsTableWithNarrowType_Test_test_info_() {
     *WasmModuleVerifyTest_ElementSectionIndexElementsTableWithNarrowType_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ac02);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ElementSectionIndexElementsTableWithNarrowType".as_ptr(),
@@ -19351,7 +19372,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ElementSectionIndexElementsTableWithNar
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -19460,7 +19481,7 @@ impl WasmModuleVerifyTest_ElementSectionInitFuncRefTableWithFuncRefNull_Test {
             WasmModuleVerifyTest_ElementSectionInitFuncRefTableWithFuncRefNull_Test_TestBody_data_guard.end();
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -19469,7 +19490,7 @@ impl WasmModuleVerifyTest_ElementSectionInitFuncRefTableWithFuncRefNull_Test {
                 ),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -19480,9 +19501,9 @@ impl WasmModuleVerifyTest_ElementSectionInitFuncRefTableWithFuncRefNull_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         1949,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -19505,11 +19526,11 @@ pub static WasmModuleVerifyTest_ElementSectionInitFuncRefTableWithFuncRefNull_Te
 
 pub unsafe fn start_WasmModuleVerifyTest_ElementSectionInitFuncRefTableWithFuncRefNull_Test_test_info_() {
     *WasmModuleVerifyTest_ElementSectionInitFuncRefTableWithFuncRefNull_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fec8);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ElementSectionInitFuncRefTableWithFuncRefNull".as_ptr(),
@@ -19519,7 +19540,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ElementSectionInitFuncRefTableWithFuncR
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -19628,7 +19649,7 @@ impl WasmModuleVerifyTest_ElementSectionInitFuncRefTableWithExternRefNull_Test {
             WasmModuleVerifyTest_ElementSectionInitFuncRefTableWithExternRefNull_Test_TestBody_data_guard.end();
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -19639,7 +19660,7 @@ impl WasmModuleVerifyTest_ElementSectionInitFuncRefTableWithExternRefNull_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -19648,7 +19669,7 @@ impl WasmModuleVerifyTest_ElementSectionInitFuncRefTableWithExternRefNull_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -19661,7 +19682,7 @@ impl WasmModuleVerifyTest_ElementSectionInitFuncRefTableWithExternRefNull_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1969,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -19676,7 +19697,7 @@ impl WasmModuleVerifyTest_ElementSectionInitFuncRefTableWithExternRefNull_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -19690,7 +19711,7 @@ impl WasmModuleVerifyTest_ElementSectionInitFuncRefTableWithExternRefNull_Test {
                             );
                             t_6.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                     }
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -19729,11 +19750,11 @@ pub static WasmModuleVerifyTest_ElementSectionInitFuncRefTableWithExternRefNull_
 
 pub unsafe fn start_WasmModuleVerifyTest_ElementSectionInitFuncRefTableWithExternRefNull_Test_test_info_() {
     *WasmModuleVerifyTest_ElementSectionInitFuncRefTableWithExternRefNull_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3d58);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ElementSectionInitFuncRefTableWithExternRefNull".as_ptr(),
@@ -19743,7 +19764,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ElementSectionInitFuncRefTableWithExter
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -19894,7 +19915,7 @@ impl WasmModuleVerifyTest_ElementSectionDontInitExternRefImportedTable_Test {
             WasmModuleVerifyTest_ElementSectionDontInitExternRefImportedTable_Test_TestBody_data_guard.end();
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -19907,7 +19928,7 @@ impl WasmModuleVerifyTest_ElementSectionDontInitExternRefImportedTable_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -19916,7 +19937,7 @@ impl WasmModuleVerifyTest_ElementSectionDontInitExternRefImportedTable_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -19929,7 +19950,7 @@ impl WasmModuleVerifyTest_ElementSectionDontInitExternRefImportedTable_Test {
                                 _of: std::marker::PhantomData,
                             },
                             2013,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -19961,11 +19982,11 @@ pub static WasmModuleVerifyTest_ElementSectionDontInitExternRefImportedTable_Tes
 
 pub unsafe fn start_WasmModuleVerifyTest_ElementSectionDontInitExternRefImportedTable_Test_test_info_() {
     *WasmModuleVerifyTest_ElementSectionDontInitExternRefImportedTable_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3b86);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ElementSectionDontInitExternRefImportedTable".as_ptr(),
@@ -19975,7 +19996,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ElementSectionDontInitExternRefImported
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -20060,7 +20081,7 @@ pub static WasmModuleVerifyTest_ElementSectionGlobalGetOutOfBounds_Test_VTABLE: 
 impl WasmModuleVerifyTest_ElementSectionGlobalGetOutOfBounds_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -20071,7 +20092,7 @@ impl WasmModuleVerifyTest_ElementSectionGlobalGetOutOfBounds_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -20080,7 +20101,7 @@ impl WasmModuleVerifyTest_ElementSectionGlobalGetOutOfBounds_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -20093,7 +20114,7 @@ impl WasmModuleVerifyTest_ElementSectionGlobalGetOutOfBounds_Test {
                                 _of: std::marker::PhantomData,
                             },
                             2023,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -20108,7 +20129,7 @@ impl WasmModuleVerifyTest_ElementSectionGlobalGetOutOfBounds_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -20118,7 +20139,7 @@ impl WasmModuleVerifyTest_ElementSectionGlobalGetOutOfBounds_Test {
                             HasSubstr::<24>(t_6.p(), c"Invalid global index: 0".as_ptr() as *const [i8; 24]);
                             t_6.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                     }
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -20156,11 +20177,11 @@ pub static WasmModuleVerifyTest_ElementSectionGlobalGetOutOfBounds_Test_test_inf
 
 pub unsafe fn start_WasmModuleVerifyTest_ElementSectionGlobalGetOutOfBounds_Test_test_info_() {
     *WasmModuleVerifyTest_ElementSectionGlobalGetOutOfBounds_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c655);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ElementSectionGlobalGetOutOfBounds".as_ptr(),
@@ -20170,7 +20191,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ElementSectionGlobalGetOutOfBounds_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -20260,7 +20281,7 @@ pub static WasmModuleVerifyTest_ExtendedConstantsI32_Test_VTABLE: rt::Const<(
 impl WasmModuleVerifyTest_ExtendedConstantsI32_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -20269,7 +20290,7 @@ impl WasmModuleVerifyTest_ExtendedConstantsI32_Test {
                 ),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -20280,9 +20301,9 @@ impl WasmModuleVerifyTest_ExtendedConstantsI32_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         2037,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -20303,11 +20324,11 @@ pub static WasmModuleVerifyTest_ExtendedConstantsI32_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_WasmModuleVerifyTest_ExtendedConstantsI32_Test_test_info_() {
     *WasmModuleVerifyTest_ExtendedConstantsI32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_9b6b_a9b6b);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ExtendedConstantsI32".as_ptr(),
@@ -20317,7 +20338,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ExtendedConstantsI32_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -20421,7 +20442,7 @@ pub static WasmModuleVerifyTest_ExtendedConstantsI64_Test_VTABLE: rt::Const<(
 impl WasmModuleVerifyTest_ExtendedConstantsI64_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -20430,7 +20451,7 @@ impl WasmModuleVerifyTest_ExtendedConstantsI64_Test {
                 ),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -20441,9 +20462,9 @@ impl WasmModuleVerifyTest_ExtendedConstantsI64_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         2051,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -20464,11 +20485,11 @@ pub static WasmModuleVerifyTest_ExtendedConstantsI64_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_WasmModuleVerifyTest_ExtendedConstantsI64_Test_test_info_() {
     *WasmModuleVerifyTest_ExtendedConstantsI64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a937);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ExtendedConstantsI64".as_ptr(),
@@ -20478,7 +20499,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ExtendedConstantsI64_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -20582,7 +20603,7 @@ pub static WasmModuleVerifyTest_ExtendedConstantsTypeError_Test_VTABLE: rt::Cons
 impl WasmModuleVerifyTest_ExtendedConstantsTypeError_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -20593,7 +20614,7 @@ impl WasmModuleVerifyTest_ExtendedConstantsTypeError_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -20602,7 +20623,7 @@ impl WasmModuleVerifyTest_ExtendedConstantsTypeError_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -20615,7 +20636,7 @@ impl WasmModuleVerifyTest_ExtendedConstantsTypeError_Test {
                                 _of: std::marker::PhantomData,
                             },
                             2064,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -20630,7 +20651,7 @@ impl WasmModuleVerifyTest_ExtendedConstantsTypeError_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -20644,7 +20665,7 @@ impl WasmModuleVerifyTest_ExtendedConstantsTypeError_Test {
                             );
                             t_6.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                     }
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -20681,11 +20702,11 @@ pub static WasmModuleVerifyTest_ExtendedConstantsTypeError_Test_test_info_: rt::
 
 pub unsafe fn start_WasmModuleVerifyTest_ExtendedConstantsTypeError_Test_test_info_() {
     *WasmModuleVerifyTest_ExtendedConstantsTypeError_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_471f);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ExtendedConstantsTypeError".as_ptr(),
@@ -20695,7 +20716,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ExtendedConstantsTypeError_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -20794,7 +20815,7 @@ pub static WasmModuleVerifyTest_IndirectFunctionNoFunctions_Test_VTABLE: rt::Con
 impl WasmModuleVerifyTest_IndirectFunctionNoFunctions_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -20806,7 +20827,7 @@ impl WasmModuleVerifyTest_IndirectFunctionNoFunctions_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -20815,7 +20836,7 @@ impl WasmModuleVerifyTest_IndirectFunctionNoFunctions_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -20828,7 +20849,7 @@ impl WasmModuleVerifyTest_IndirectFunctionNoFunctions_Test {
                                 _of: std::marker::PhantomData,
                             },
                             2074,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -20859,11 +20880,11 @@ pub static WasmModuleVerifyTest_IndirectFunctionNoFunctions_Test_test_info_: rt:
 
 pub unsafe fn start_WasmModuleVerifyTest_IndirectFunctionNoFunctions_Test_test_info_() {
     *WasmModuleVerifyTest_IndirectFunctionNoFunctions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b7a2);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IndirectFunctionNoFunctions".as_ptr(),
@@ -20873,7 +20894,7 @@ pub unsafe fn start_WasmModuleVerifyTest_IndirectFunctionNoFunctions_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -20963,7 +20984,7 @@ pub static WasmModuleVerifyTest_IndirectFunctionInvalidIndex_Test_VTABLE: rt::Co
 impl WasmModuleVerifyTest_IndirectFunctionInvalidIndex_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -20975,7 +20996,7 @@ impl WasmModuleVerifyTest_IndirectFunctionInvalidIndex_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -20984,7 +21005,7 @@ impl WasmModuleVerifyTest_IndirectFunctionInvalidIndex_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -20997,7 +21018,7 @@ impl WasmModuleVerifyTest_IndirectFunctionInvalidIndex_Test {
                                 _of: std::marker::PhantomData,
                             },
                             2086,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -21028,11 +21049,11 @@ pub static WasmModuleVerifyTest_IndirectFunctionInvalidIndex_Test_test_info_: rt
 
 pub unsafe fn start_WasmModuleVerifyTest_IndirectFunctionInvalidIndex_Test_test_info_() {
     *WasmModuleVerifyTest_IndirectFunctionInvalidIndex_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_edf1);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IndirectFunctionInvalidIndex".as_ptr(),
@@ -21042,7 +21063,7 @@ pub unsafe fn start_WasmModuleVerifyTest_IndirectFunctionInvalidIndex_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -21134,14 +21155,14 @@ pub static WasmModuleVerifyTest_MultipleTables_Test_VTABLE: rt::Const<(
 
 impl WasmModuleVerifyTest_MultipleTables_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
             base_ArrayVector_T_243_66e3b::<u8, 9>(WasmModuleVerifyTest_MultipleTables_Test_TestBody_data.p()),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -21152,9 +21173,9 @@ impl WasmModuleVerifyTest_MultipleTables_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     2102,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
@@ -21168,7 +21189,8 @@ impl WasmModuleVerifyTest_MultipleTables_Test {
                 c"result.value()->tables.size()".as_ptr(),
                 &2,
                 &vector_WasmTable::size(
-                    &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).tables,
+                    &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
+                        .tables,
                 ),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -21197,7 +21219,7 @@ impl WasmModuleVerifyTest_MultipleTables_Test {
                 c"result.value()->tables[0].initial_size".as_ptr(),
                 &10,
                 &raw const (*vector_WasmTable::op_index(
-                    &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).tables,
+                    &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).tables,
                     0,
                 ))
                 .initial_size,
@@ -21228,7 +21250,7 @@ impl WasmModuleVerifyTest_MultipleTables_Test {
                 c"result.value()->tables[0].type".as_ptr(),
                 kWasmFuncRef_.p(),
                 &raw const (*vector_WasmTable::op_index(
-                    &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).tables,
+                    &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).tables,
                     0,
                 ))
                 .type_,
@@ -21259,7 +21281,7 @@ impl WasmModuleVerifyTest_MultipleTables_Test {
                 c"result.value()->tables[1].initial_size".as_ptr(),
                 &11,
                 &raw const (*vector_WasmTable::op_index(
-                    &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).tables,
+                    &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).tables,
                     1,
                 ))
                 .initial_size,
@@ -21290,7 +21312,7 @@ impl WasmModuleVerifyTest_MultipleTables_Test {
                 c"result.value()->tables[1].type".as_ptr(),
                 kWasmExternRef_.p(),
                 &raw const (*vector_WasmTable::op_index(
-                    &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).tables,
+                    &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).tables,
                     1,
                 ))
                 .type_,
@@ -21328,11 +21350,11 @@ pub static WasmModuleVerifyTest_MultipleTables_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_WasmModuleVerifyTest_MultipleTables_Test_test_info_() {
     *WasmModuleVerifyTest_MultipleTables_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_0ff7);
-            string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"MultipleTables".as_ptr(),
@@ -21342,7 +21364,7 @@ pub unsafe fn start_WasmModuleVerifyTest_MultipleTables_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -21426,14 +21448,14 @@ pub static WasmModuleVerifyTest_TypedFunctionTable_Test_VTABLE: rt::Const<(
 
 impl WasmModuleVerifyTest_TypedFunctionTable_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
             base_ArrayVector_T_243_66e3b::<u8, 14>(WasmModuleVerifyTest_TypedFunctionTable_Test_TestBody_data.p()),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -21444,9 +21466,9 @@ impl WasmModuleVerifyTest_TypedFunctionTable_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     2122,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
@@ -21464,7 +21486,7 @@ impl WasmModuleVerifyTest_TypedFunctionTable_Test {
                     ref_type_kind::kFunction,
                 ),
                 &raw const (*vector_WasmTable::op_index(
-                    &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).tables,
+                    &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).tables,
                     0,
                 ))
                 .type_,
@@ -21501,11 +21523,11 @@ pub static WasmModuleVerifyTest_TypedFunctionTable_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_WasmModuleVerifyTest_TypedFunctionTable_Test_test_info_() {
     *WasmModuleVerifyTest_TypedFunctionTable_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_aa29);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TypedFunctionTable".as_ptr(),
@@ -21515,7 +21537,7 @@ pub unsafe fn start_WasmModuleVerifyTest_TypedFunctionTable_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -21608,7 +21630,7 @@ pub static WasmModuleVerifyTest_NullableTableIllegalInitializer_Test_VTABLE: rt:
 impl WasmModuleVerifyTest_NullableTableIllegalInitializer_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -21619,7 +21641,7 @@ impl WasmModuleVerifyTest_NullableTableIllegalInitializer_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -21628,7 +21650,7 @@ impl WasmModuleVerifyTest_NullableTableIllegalInitializer_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -21641,7 +21663,7 @@ impl WasmModuleVerifyTest_NullableTableIllegalInitializer_Test {
                                 _of: std::marker::PhantomData,
                             },
                             2140,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -21656,7 +21678,7 @@ impl WasmModuleVerifyTest_NullableTableIllegalInitializer_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -21670,7 +21692,7 @@ impl WasmModuleVerifyTest_NullableTableIllegalInitializer_Test {
                             );
                             t_6.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                     }
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -21707,11 +21729,11 @@ pub static WasmModuleVerifyTest_NullableTableIllegalInitializer_Test_test_info_:
 
 pub unsafe fn start_WasmModuleVerifyTest_NullableTableIllegalInitializer_Test_test_info_() {
     *WasmModuleVerifyTest_NullableTableIllegalInitializer_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_733c);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NullableTableIllegalInitializer".as_ptr(),
@@ -21721,7 +21743,7 @@ pub unsafe fn start_WasmModuleVerifyTest_NullableTableIllegalInitializer_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -21878,7 +21900,7 @@ impl WasmModuleVerifyTest_IllegalTableTypes_Test {
                 __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(data)),
                 initializer_list::<u8> { __begin_: &[0u8, 10] as *const [u8; 2] as *const u8, __size_: 2 },
             );
-            let mut result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut result,
                 this as *mut WasmModuleVerifyTest,
@@ -21887,14 +21909,16 @@ impl WasmModuleVerifyTest_IllegalTableTypes_Test {
             let _result = rt::guard(&raw mut result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const result)),
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
+                        &raw const result,
+                    )),
                     expected_result: false,
                 };
                 let _gtest_are_ = rt::guard(&raw mut gtest_are_);
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_3, Message);
-                        rt::temp!(t_6, string);
+                        rt::temp!(t_6, basic_string<i8>);
                         rt::temp!(t_5, AssertHelper);
                         Message::ctor(t_3.p());
                         let a_4 = t_3.live() as *const Message;
@@ -21907,7 +21931,7 @@ impl WasmModuleVerifyTest_IllegalTableTypes_Test {
                                 _of: std::marker::PhantomData,
                             },
                             2162,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_6.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -21922,7 +21946,7 @@ impl WasmModuleVerifyTest_IllegalTableTypes_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -21935,7 +21959,7 @@ impl WasmModuleVerifyTest_IllegalTableTypes_Test {
                             );
                             t_8.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_7.live(), c"result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_7.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
                     }
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -21971,11 +21995,11 @@ pub static WasmModuleVerifyTest_IllegalTableTypes_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_WasmModuleVerifyTest_IllegalTableTypes_Test_test_info_() {
     *WasmModuleVerifyTest_IllegalTableTypes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9308);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IllegalTableTypes".as_ptr(),
@@ -21985,7 +22009,7 @@ pub unsafe fn start_WasmModuleVerifyTest_IllegalTableTypes_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -22064,14 +22088,14 @@ pub static WasmModuleVerifyTest_TableWithInitializer_Test_VTABLE: rt::Const<(
 
 impl WasmModuleVerifyTest_TableWithInitializer_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
             base_ArrayVector_T_243_66e3b::<u8, 28>(WasmModuleVerifyTest_TableWithInitializer_Test_TestBody_data.p()),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -22082,9 +22106,9 @@ impl WasmModuleVerifyTest_TableWithInitializer_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     2179,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
@@ -22102,7 +22126,7 @@ impl WasmModuleVerifyTest_TableWithInitializer_Test {
                     ref_type_kind::kFunction,
                 ),
                 &raw const (*vector_WasmTable::op_index(
-                    &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).tables,
+                    &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).tables,
                     0,
                 ))
                 .type_,
@@ -22139,11 +22163,11 @@ pub static WasmModuleVerifyTest_TableWithInitializer_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_WasmModuleVerifyTest_TableWithInitializer_Test_test_info_() {
     *WasmModuleVerifyTest_TableWithInitializer_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_3560_83560);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TableWithInitializer".as_ptr(),
@@ -22153,7 +22177,7 @@ pub unsafe fn start_WasmModuleVerifyTest_TableWithInitializer_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -22256,14 +22280,14 @@ pub static WasmModuleVerifyTest_NonNullableTable_Test_VTABLE: rt::Const<(
 
 impl WasmModuleVerifyTest_NonNullableTable_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
             base_ArrayVector_T_243_66e3b::<u8, 28>(WasmModuleVerifyTest_NonNullableTable_Test_TestBody_data.p()),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -22274,9 +22298,9 @@ impl WasmModuleVerifyTest_NonNullableTable_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     2198,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
@@ -22294,7 +22318,7 @@ impl WasmModuleVerifyTest_NonNullableTable_Test {
                     ref_type_kind::kFunction,
                 ),
                 &raw const (*vector_WasmTable::op_index(
-                    &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).tables,
+                    &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).tables,
                     0,
                 ))
                 .type_,
@@ -22331,11 +22355,11 @@ pub static WasmModuleVerifyTest_NonNullableTable_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_WasmModuleVerifyTest_NonNullableTable_Test_test_info_() {
     *WasmModuleVerifyTest_NonNullableTable_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fcba);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NonNullableTable".as_ptr(),
@@ -22345,7 +22369,7 @@ pub unsafe fn start_WasmModuleVerifyTest_NonNullableTable_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -22451,7 +22475,7 @@ pub static WasmModuleVerifyTest_NonNullableTableNoInitializer_Test_VTABLE: rt::C
 impl WasmModuleVerifyTest_NonNullableTableNoInitializer_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -22462,7 +22486,7 @@ impl WasmModuleVerifyTest_NonNullableTableNoInitializer_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -22471,7 +22495,7 @@ impl WasmModuleVerifyTest_NonNullableTableNoInitializer_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -22484,7 +22508,7 @@ impl WasmModuleVerifyTest_NonNullableTableNoInitializer_Test {
                                 _of: std::marker::PhantomData,
                             },
                             2214,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -22499,7 +22523,7 @@ impl WasmModuleVerifyTest_NonNullableTableNoInitializer_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -22513,7 +22537,7 @@ impl WasmModuleVerifyTest_NonNullableTableNoInitializer_Test {
                             );
                             t_6.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                     }
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -22550,11 +22574,11 @@ pub static WasmModuleVerifyTest_NonNullableTableNoInitializer_Test_test_info_: r
 
 pub unsafe fn start_WasmModuleVerifyTest_NonNullableTableNoInitializer_Test_test_info_() {
     *WasmModuleVerifyTest_NonNullableTableNoInitializer_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1313);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NonNullableTableNoInitializer".as_ptr(),
@@ -22564,7 +22588,7 @@ pub unsafe fn start_WasmModuleVerifyTest_NonNullableTableNoInitializer_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -22744,14 +22768,14 @@ impl WasmModuleVerifyTest_BranchHinting_Test {
             ];
             WasmModuleVerifyTest_BranchHinting_Test_TestBody_data_guard.end();
         }
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
             base_ArrayVector_T_243_66e3b::<u8, 72>(WasmModuleVerifyTest_BranchHinting_Test_TestBody_data.p()),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -22762,9 +22786,9 @@ impl WasmModuleVerifyTest_BranchHinting_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     2231,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
@@ -22778,7 +22802,7 @@ impl WasmModuleVerifyTest_BranchHinting_Test {
                 c"result.value()->branch_hints.size()".as_ptr(),
                 &2,
                 &BranchHintInfo::size(
-                    &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                    &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                         .branch_hints,
                 ),
             );
@@ -22809,7 +22833,7 @@ impl WasmModuleVerifyTest_BranchHinting_Test {
                 &branch_hint::kTrue,
                 &BranchHintMap::GetHintFor(
                     BranchHintInfo::__Cr_op_index_u32_ref_6e322(
-                        &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                        &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                             .branch_hints,
                         &mut 0,
                     ),
@@ -22843,7 +22867,7 @@ impl WasmModuleVerifyTest_BranchHinting_Test {
                 &branch_hint::kFalse,
                 &BranchHintMap::GetHintFor(
                     BranchHintInfo::__Cr_op_index_u32_ref_6e322(
-                        &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                        &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                             .branch_hints,
                         &mut 1,
                     ),
@@ -22883,11 +22907,11 @@ pub static WasmModuleVerifyTest_BranchHinting_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_WasmModuleVerifyTest_BranchHinting_Test_test_info_() {
     *WasmModuleVerifyTest_BranchHinting_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_e4ff);
-            string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"BranchHinting".as_ptr(),
@@ -22897,7 +22921,7 @@ pub unsafe fn start_WasmModuleVerifyTest_BranchHinting_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -22975,7 +22999,7 @@ impl WasmModuleVerifyTest_BranchHintingBad_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             // Section is present but has no entries.
-            let mut result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut result,
                 this as *mut WasmModuleVerifyTest,
@@ -22984,7 +23008,7 @@ impl WasmModuleVerifyTest_BranchHintingBad_Test {
                 ),
             );
             let _result = rt::guard(&raw mut result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -22995,9 +23019,9 @@ impl WasmModuleVerifyTest_BranchHintingBad_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         2246,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -23011,7 +23035,7 @@ impl WasmModuleVerifyTest_BranchHintingBad_Test {
                     c"result.value()->branch_hints.size()".as_ptr(),
                     &0,
                     &BranchHintInfo::size(
-                        &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                        &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                             .branch_hints,
                     ),
                 );
@@ -23036,7 +23060,7 @@ impl WasmModuleVerifyTest_BranchHintingBad_Test {
         }
         {
             // There's an entry for function 0, but no branch entries in it.
-            let mut result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut result,
                 this as *mut WasmModuleVerifyTest,
@@ -23045,7 +23069,7 @@ impl WasmModuleVerifyTest_BranchHintingBad_Test {
                 ),
             );
             let _result_2 = rt::guard(&raw mut result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
                 {
                     rt::temp!(t_7, Message);
                     rt::temp!(t_9, AssertHelper);
@@ -23056,9 +23080,9 @@ impl WasmModuleVerifyTest_BranchHintingBad_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         2257,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                        )),
                     );
                     AssertHelper::op_assign(t_9.live(), a_8);
                 }
@@ -23072,7 +23096,7 @@ impl WasmModuleVerifyTest_BranchHintingBad_Test {
                     c"result.value()->branch_hints.size()".as_ptr(),
                     &1,
                     &BranchHintInfo::size(
-                        &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                        &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                             .branch_hints,
                     ),
                 );
@@ -23102,7 +23126,7 @@ impl WasmModuleVerifyTest_BranchHintingBad_Test {
                     c"result.value()->branch_hints[0].NumHintsForTesting()".as_ptr(),
                     &0,
                     &BranchHintMap::NumHintsForTesting(BranchHintInfo::__Cr_op_index_u32_ref_6e322(
-                        &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                        &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                             .branch_hints,
                         &mut 0,
                     )),
@@ -23129,7 +23153,7 @@ impl WasmModuleVerifyTest_BranchHintingBad_Test {
         {
             // An entry for a bogus branch offset is fine.
             // An entry for a nonexistent function is fine.
-            let mut result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut result,
                 this as *mut WasmModuleVerifyTest,
@@ -23138,7 +23162,7 @@ impl WasmModuleVerifyTest_BranchHintingBad_Test {
                 ),
             );
             let _result_3 = rt::guard(&raw mut result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
                 {
                     rt::temp!(t_16, Message);
                     rt::temp!(t_18, AssertHelper);
@@ -23149,9 +23173,9 @@ impl WasmModuleVerifyTest_BranchHintingBad_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         2271,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                        )),
                     );
                     AssertHelper::op_assign(t_18.live(), a_17);
                 }
@@ -23165,7 +23189,7 @@ impl WasmModuleVerifyTest_BranchHintingBad_Test {
                     c"result.value()->branch_hints.size()".as_ptr(),
                     &2,
                     &BranchHintInfo::size(
-                        &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                        &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                             .branch_hints,
                     ),
                 );
@@ -23196,7 +23220,7 @@ impl WasmModuleVerifyTest_BranchHintingBad_Test {
                     &branch_hint::kTrue,
                     &BranchHintMap::GetHintFor(
                         BranchHintInfo::__Cr_op_index_u32_ref_6e322(
-                            &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                            &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                                 .branch_hints,
                             &mut 0,
                         ),
@@ -23230,7 +23254,7 @@ impl WasmModuleVerifyTest_BranchHintingBad_Test {
                     &branch_hint::kFalse,
                     &BranchHintMap::GetHintFor(
                         BranchHintInfo::__Cr_op_index_u32_ref_6e322(
-                            &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                            &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                                 .branch_hints,
                             &mut 47,
                         ),
@@ -23258,7 +23282,7 @@ impl WasmModuleVerifyTest_BranchHintingBad_Test {
         }
         {
             // Invalid branch entry size.
-            let mut result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut result,
                 this as *mut WasmModuleVerifyTest,
@@ -23267,7 +23291,7 @@ impl WasmModuleVerifyTest_BranchHintingBad_Test {
                 ),
             );
             let _result_4 = rt::guard(&raw mut result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
                 {
                     rt::temp!(t_28, Message);
                     rt::temp!(t_30, AssertHelper);
@@ -23278,9 +23302,9 @@ impl WasmModuleVerifyTest_BranchHintingBad_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         2286,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                        )),
                     );
                     AssertHelper::op_assign(t_30.live(), a_29);
                 }
@@ -23294,7 +23318,7 @@ impl WasmModuleVerifyTest_BranchHintingBad_Test {
                     c"result.value()->branch_hints.size()".as_ptr(),
                     &0,
                     &BranchHintInfo::size(
-                        &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                        &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                             .branch_hints,
                     ),
                 );
@@ -23319,7 +23343,7 @@ impl WasmModuleVerifyTest_BranchHintingBad_Test {
         }
         {
             // Invalid branch entry value.
-            let mut result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut result,
                 this as *mut WasmModuleVerifyTest,
@@ -23328,7 +23352,7 @@ impl WasmModuleVerifyTest_BranchHintingBad_Test {
                 ),
             );
             let _result_5 = rt::guard(&raw mut result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
                 {
                     rt::temp!(t_34, Message);
                     rt::temp!(t_36, AssertHelper);
@@ -23339,9 +23363,9 @@ impl WasmModuleVerifyTest_BranchHintingBad_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         2297,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                        )),
                     );
                     AssertHelper::op_assign(t_36.live(), a_35);
                 }
@@ -23355,7 +23379,7 @@ impl WasmModuleVerifyTest_BranchHintingBad_Test {
                     c"result.value()->branch_hints.size()".as_ptr(),
                     &0,
                     &BranchHintInfo::size(
-                        &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                        &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                             .branch_hints,
                     ),
                 );
@@ -23380,7 +23404,7 @@ impl WasmModuleVerifyTest_BranchHintingBad_Test {
         }
         {
             // Function entries in the wrong order.
-            let mut result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut result,
                 this as *mut WasmModuleVerifyTest,
@@ -23389,7 +23413,7 @@ impl WasmModuleVerifyTest_BranchHintingBad_Test {
                 ),
             );
             let _result_6 = rt::guard(&raw mut result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
                 {
                     rt::temp!(t_40, Message);
                     rt::temp!(t_42, AssertHelper);
@@ -23400,9 +23424,9 @@ impl WasmModuleVerifyTest_BranchHintingBad_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         2309,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                        )),
                     );
                     AssertHelper::op_assign(t_42.live(), a_41);
                 }
@@ -23416,7 +23440,7 @@ impl WasmModuleVerifyTest_BranchHintingBad_Test {
                     c"result.value()->branch_hints.size()".as_ptr(),
                     &0,
                     &BranchHintInfo::size(
-                        &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                        &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                             .branch_hints,
                     ),
                 );
@@ -23441,7 +23465,7 @@ impl WasmModuleVerifyTest_BranchHintingBad_Test {
         }
         {
             // Branch entries in the wrong order.
-            let mut result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut result,
                 this as *mut WasmModuleVerifyTest,
@@ -23450,7 +23474,7 @@ impl WasmModuleVerifyTest_BranchHintingBad_Test {
                 ),
             );
             let _result_7 = rt::guard(&raw mut result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
                 {
                     rt::temp!(t_46, Message);
                     rt::temp!(t_48, AssertHelper);
@@ -23461,9 +23485,9 @@ impl WasmModuleVerifyTest_BranchHintingBad_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         2321,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                        )),
                     );
                     AssertHelper::op_assign(t_48.live(), a_47);
                 }
@@ -23477,7 +23501,7 @@ impl WasmModuleVerifyTest_BranchHintingBad_Test {
                     c"result.value()->branch_hints.size()".as_ptr(),
                     &0,
                     &BranchHintInfo::size(
-                        &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                        &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                             .branch_hints,
                     ),
                 );
@@ -23502,7 +23526,7 @@ impl WasmModuleVerifyTest_BranchHintingBad_Test {
         }
         {
             // Repeated/conflicting branch entry.
-            let mut result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut result,
                 this as *mut WasmModuleVerifyTest,
@@ -23511,7 +23535,7 @@ impl WasmModuleVerifyTest_BranchHintingBad_Test {
                 ),
             );
             let _result_8 = rt::guard(&raw mut result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
                 {
                     rt::temp!(t_52, Message);
                     rt::temp!(t_54, AssertHelper);
@@ -23522,9 +23546,9 @@ impl WasmModuleVerifyTest_BranchHintingBad_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         2333,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                        )),
                     );
                     AssertHelper::op_assign(t_54.live(), a_53);
                 }
@@ -23538,7 +23562,7 @@ impl WasmModuleVerifyTest_BranchHintingBad_Test {
                     c"result.value()->branch_hints.size()".as_ptr(),
                     &0,
                     &BranchHintInfo::size(
-                        &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                        &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                             .branch_hints,
                     ),
                 );
@@ -23628,7 +23652,7 @@ impl WasmModuleVerifyTest_BranchHintingBad_Test {
                 ];
                 WasmModuleVerifyTest_BranchHintingBad_Test_TestBody_data_guard.end();
             }
-            let mut result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut result,
                 this as *mut WasmModuleVerifyTest,
@@ -23637,7 +23661,7 @@ impl WasmModuleVerifyTest_BranchHintingBad_Test {
                 ),
             );
             let _result_9 = rt::guard(&raw mut result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
                 {
                     rt::temp!(t_58, Message);
                     rt::temp!(t_60, AssertHelper);
@@ -23648,9 +23672,9 @@ impl WasmModuleVerifyTest_BranchHintingBad_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         2345,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                        )),
                     );
                     AssertHelper::op_assign(t_60.live(), a_59);
                 }
@@ -23664,7 +23688,7 @@ impl WasmModuleVerifyTest_BranchHintingBad_Test {
                     c"result.value()->branch_hints.size()".as_ptr(),
                     &0,
                     &BranchHintInfo::size(
-                        &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                        &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                             .branch_hints,
                     ),
                 );
@@ -23701,11 +23725,11 @@ pub static WasmModuleVerifyTest_BranchHintingBad_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_WasmModuleVerifyTest_BranchHintingBad_Test_test_info_() {
     *WasmModuleVerifyTest_BranchHintingBad_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_89b7);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BranchHintingBad".as_ptr(),
@@ -23715,7 +23739,7 @@ pub unsafe fn start_WasmModuleVerifyTest_BranchHintingBad_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -24237,14 +24261,14 @@ impl WasmModuleVerifyTest_CompilationPriority_Test {
             wasm_enabled_feature::compilation_hints,
             true,
         ));
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
             base_ArrayVector_T_243_66e3b::<u8, 68>(WasmModuleVerifyTest_CompilationPriority_Test_TestBody_data.p()),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -24255,15 +24279,15 @@ impl WasmModuleVerifyTest_CompilationPriority_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     2364,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
             return;
         }
-        let hints = &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+        let hints = &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
             .compilation_priorities;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -24414,11 +24438,11 @@ pub static WasmModuleVerifyTest_CompilationPriority_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_WasmModuleVerifyTest_CompilationPriority_Test_test_info_() {
     *WasmModuleVerifyTest_CompilationPriority_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_20f3);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompilationPriority".as_ptr(),
@@ -24428,7 +24452,7 @@ pub unsafe fn start_WasmModuleVerifyTest_CompilationPriority_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -24578,7 +24602,7 @@ impl WasmModuleVerifyTest_CompilationPriorityNoOptimizationPriority_Test {
             wasm_enabled_feature::compilation_hints,
             true,
         ));
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -24587,7 +24611,7 @@ impl WasmModuleVerifyTest_CompilationPriorityNoOptimizationPriority_Test {
             ),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -24598,15 +24622,15 @@ impl WasmModuleVerifyTest_CompilationPriorityNoOptimizationPriority_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     2386,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
             return;
         }
-        let hints = &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+        let hints = &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
             .compilation_priorities;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -24759,11 +24783,11 @@ pub static WasmModuleVerifyTest_CompilationPriorityNoOptimizationPriority_Test_t
 
 pub unsafe fn start_WasmModuleVerifyTest_CompilationPriorityNoOptimizationPriority_Test_test_info_() {
     *WasmModuleVerifyTest_CompilationPriorityNoOptimizationPriority_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ca9d);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompilationPriorityNoOptimizationPriority".as_ptr(),
@@ -24773,7 +24797,7 @@ pub unsafe fn start_WasmModuleVerifyTest_CompilationPriorityNoOptimizationPriori
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -24925,7 +24949,7 @@ impl WasmModuleVerifyTest_CompilationPriorityAdditionalBytesAfterOptimizationPri
             wasm_enabled_feature::compilation_hints,
             true,
         ));
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -24934,7 +24958,7 @@ impl WasmModuleVerifyTest_CompilationPriorityAdditionalBytesAfterOptimizationPri
             ),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -24945,15 +24969,15 @@ impl WasmModuleVerifyTest_CompilationPriorityAdditionalBytesAfterOptimizationPri
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     2412,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
             return;
         }
-        let hints = &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+        let hints = &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
             .compilation_priorities;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -25109,11 +25133,11 @@ pub static WasmModuleVerifyTest_CompilationPriorityAdditionalBytesAfterOptimizat
 
 pub unsafe fn start_WasmModuleVerifyTest_CompilationPriorityAdditionalBytesAfterOptimizationPriority_Test_test_info_() {
     *WasmModuleVerifyTest_CompilationPriorityAdditionalBytesAfterOptimizationPriority_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_30a9);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompilationPriorityAdditionalBytesAfterOptimizationPriority".as_ptr(),
@@ -25123,7 +25147,7 @@ pub unsafe fn start_WasmModuleVerifyTest_CompilationPriorityAdditionalBytesAfter
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -25283,7 +25307,7 @@ impl WasmModuleVerifyTest_CompilationPriorityAdditionalBytes_Test {
             wasm_enabled_feature::compilation_hints,
             true,
         ));
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -25292,7 +25316,7 @@ impl WasmModuleVerifyTest_CompilationPriorityAdditionalBytes_Test {
             ),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -25303,15 +25327,15 @@ impl WasmModuleVerifyTest_CompilationPriorityAdditionalBytes_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     2440,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
             return;
         }
-        let hints = &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+        let hints = &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
             .compilation_priorities;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -25358,11 +25382,11 @@ pub static WasmModuleVerifyTest_CompilationPriorityAdditionalBytes_Test_test_inf
 
 pub unsafe fn start_WasmModuleVerifyTest_CompilationPriorityAdditionalBytes_Test_test_info_() {
     *WasmModuleVerifyTest_CompilationPriorityAdditionalBytes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c587);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompilationPriorityAdditionalBytes".as_ptr(),
@@ -25372,7 +25396,7 @@ pub unsafe fn start_WasmModuleVerifyTest_CompilationPriorityAdditionalBytes_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -25528,7 +25552,7 @@ impl WasmModuleVerifyTest_CompilationPriorityPriorityOverflows_Test {
             wasm_enabled_feature::compilation_hints,
             true,
         ));
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -25537,7 +25561,7 @@ impl WasmModuleVerifyTest_CompilationPriorityPriorityOverflows_Test {
             ),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -25548,15 +25572,15 @@ impl WasmModuleVerifyTest_CompilationPriorityPriorityOverflows_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     2455,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
             return;
         }
-        let hints = &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+        let hints = &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
             .compilation_priorities;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -25601,11 +25625,11 @@ pub static WasmModuleVerifyTest_CompilationPriorityPriorityOverflows_Test_test_i
 
 pub unsafe fn start_WasmModuleVerifyTest_CompilationPriorityPriorityOverflows_Test_test_info_() {
     *WasmModuleVerifyTest_CompilationPriorityPriorityOverflows_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_eede);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompilationPriorityPriorityOverflows".as_ptr(),
@@ -25615,7 +25639,7 @@ pub unsafe fn start_WasmModuleVerifyTest_CompilationPriorityPriorityOverflows_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -25760,7 +25784,7 @@ impl WasmModuleVerifyTest_CompilationPriorityOptimizationPriorityOverflows_Test 
             wasm_enabled_feature::compilation_hints,
             true,
         ));
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -25769,7 +25793,7 @@ impl WasmModuleVerifyTest_CompilationPriorityOptimizationPriorityOverflows_Test 
             ),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -25780,15 +25804,15 @@ impl WasmModuleVerifyTest_CompilationPriorityOptimizationPriorityOverflows_Test 
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     2470,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
             return;
         }
-        let hints = &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+        let hints = &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
             .compilation_priorities;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -25834,11 +25858,11 @@ pub static WasmModuleVerifyTest_CompilationPriorityOptimizationPriorityOverflows
 
 pub unsafe fn start_WasmModuleVerifyTest_CompilationPriorityOptimizationPriorityOverflows_Test_test_info_() {
     *WasmModuleVerifyTest_CompilationPriorityOptimizationPriorityOverflows_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2574);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompilationPriorityOptimizationPriorityOverflows".as_ptr(),
@@ -25848,7 +25872,7 @@ pub unsafe fn start_WasmModuleVerifyTest_CompilationPriorityOptimizationPriority
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -25994,7 +26018,7 @@ impl WasmModuleVerifyTest_CompilationPriorityOptimizationPriorityTooLarge_Test {
             wasm_enabled_feature::compilation_hints,
             true,
         ));
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -26003,7 +26027,7 @@ impl WasmModuleVerifyTest_CompilationPriorityOptimizationPriorityTooLarge_Test {
             ),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -26014,15 +26038,15 @@ impl WasmModuleVerifyTest_CompilationPriorityOptimizationPriorityTooLarge_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     2489,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
             return;
         }
-        let hints = &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+        let hints = &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
             .compilation_priorities;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -26068,11 +26092,11 @@ pub static WasmModuleVerifyTest_CompilationPriorityOptimizationPriorityTooLarge_
 
 pub unsafe fn start_WasmModuleVerifyTest_CompilationPriorityOptimizationPriorityTooLarge_Test_test_info_() {
     *WasmModuleVerifyTest_CompilationPriorityOptimizationPriorityTooLarge_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a307);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompilationPriorityOptimizationPriorityTooLarge".as_ptr(),
@@ -26082,7 +26106,7 @@ pub unsafe fn start_WasmModuleVerifyTest_CompilationPriorityOptimizationPriority
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -26237,7 +26261,7 @@ impl WasmModuleVerifyTest_CompilationPriorityOutOfOrderFunctions_Test {
             wasm_enabled_feature::compilation_hints,
             true,
         ));
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -26246,7 +26270,7 @@ impl WasmModuleVerifyTest_CompilationPriorityOutOfOrderFunctions_Test {
             ),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -26257,15 +26281,15 @@ impl WasmModuleVerifyTest_CompilationPriorityOutOfOrderFunctions_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     2508,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
             return;
         }
-        let hints = &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+        let hints = &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
             .compilation_priorities;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -26310,11 +26334,11 @@ pub static WasmModuleVerifyTest_CompilationPriorityOutOfOrderFunctions_Test_test
 
 pub unsafe fn start_WasmModuleVerifyTest_CompilationPriorityOutOfOrderFunctions_Test_test_info_() {
     *WasmModuleVerifyTest_CompilationPriorityOutOfOrderFunctions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e523);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompilationPriorityOutOfOrderFunctions".as_ptr(),
@@ -26324,7 +26348,7 @@ pub unsafe fn start_WasmModuleVerifyTest_CompilationPriorityOutOfOrderFunctions_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -26477,7 +26501,7 @@ impl WasmModuleVerifyTest_CompilationPriorityDuplicateFunctions_Test {
             wasm_enabled_feature::compilation_hints,
             true,
         ));
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -26486,7 +26510,7 @@ impl WasmModuleVerifyTest_CompilationPriorityDuplicateFunctions_Test {
             ),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -26497,15 +26521,15 @@ impl WasmModuleVerifyTest_CompilationPriorityDuplicateFunctions_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     2527,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
             return;
         }
-        let hints = &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+        let hints = &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
             .compilation_priorities;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -26550,11 +26574,11 @@ pub static WasmModuleVerifyTest_CompilationPriorityDuplicateFunctions_Test_test_
 
 pub unsafe fn start_WasmModuleVerifyTest_CompilationPriorityDuplicateFunctions_Test_test_info_() {
     *WasmModuleVerifyTest_CompilationPriorityDuplicateFunctions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_51dc);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompilationPriorityDuplicateFunctions".as_ptr(),
@@ -26564,7 +26588,7 @@ pub unsafe fn start_WasmModuleVerifyTest_CompilationPriorityDuplicateFunctions_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -26717,7 +26741,7 @@ impl WasmModuleVerifyTest_CompilationPriorityAfterCodeSection_Test {
             wasm_enabled_feature::compilation_hints,
             true,
         ));
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -26726,7 +26750,7 @@ impl WasmModuleVerifyTest_CompilationPriorityAfterCodeSection_Test {
             ),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -26737,9 +26761,9 @@ impl WasmModuleVerifyTest_CompilationPriorityAfterCodeSection_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     2542,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
@@ -26753,7 +26777,7 @@ impl WasmModuleVerifyTest_CompilationPriorityAfterCodeSection_Test {
                 c"result.value()->compilation_priorities.size()".as_ptr(),
                 &0,
                 &CompilationPriorities::size(
-                    &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                    &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                         .compilation_priorities,
                 ),
             );
@@ -26791,11 +26815,11 @@ pub static WasmModuleVerifyTest_CompilationPriorityAfterCodeSection_Test_test_in
 
 pub unsafe fn start_WasmModuleVerifyTest_CompilationPriorityAfterCodeSection_Test_test_info_() {
     *WasmModuleVerifyTest_CompilationPriorityAfterCodeSection_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_093b_a093b);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompilationPriorityAfterCodeSection".as_ptr(),
@@ -26805,7 +26829,7 @@ pub unsafe fn start_WasmModuleVerifyTest_CompilationPriorityAfterCodeSection_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -26948,14 +26972,14 @@ impl WasmModuleVerifyTest_InstructionFrequencies_Test {
             wasm_enabled_feature::compilation_hints,
             true,
         ));
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
             base_ArrayVector_T_243_66e3b::<u8, 84>(WasmModuleVerifyTest_InstructionFrequencies_Test_TestBody_data.p()),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -26966,15 +26990,15 @@ impl WasmModuleVerifyTest_InstructionFrequencies_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     2578,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
             return;
         }
-        let frequencies = &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+        let frequencies = &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
             .instruction_frequencies;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -27152,11 +27176,11 @@ pub static WasmModuleVerifyTest_InstructionFrequencies_Test_test_info_: rt::Late
 
 pub unsafe fn start_WasmModuleVerifyTest_InstructionFrequencies_Test_test_info_() {
     *WasmModuleVerifyTest_InstructionFrequencies_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f5ba);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InstructionFrequencies".as_ptr(),
@@ -27166,7 +27190,7 @@ pub unsafe fn start_WasmModuleVerifyTest_InstructionFrequencies_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -27332,7 +27356,7 @@ impl WasmModuleVerifyTest_InstructionFrequenciesOutOfOrderFunctions_Test {
             wasm_enabled_feature::compilation_hints,
             true,
         ));
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -27341,7 +27365,7 @@ impl WasmModuleVerifyTest_InstructionFrequenciesOutOfOrderFunctions_Test {
             ),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -27352,15 +27376,15 @@ impl WasmModuleVerifyTest_InstructionFrequenciesOutOfOrderFunctions_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     2620,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
             return;
         }
-        let frequencies = &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+        let frequencies = &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
             .instruction_frequencies;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -27405,11 +27429,11 @@ pub static WasmModuleVerifyTest_InstructionFrequenciesOutOfOrderFunctions_Test_t
 
 pub unsafe fn start_WasmModuleVerifyTest_InstructionFrequenciesOutOfOrderFunctions_Test_test_info_() {
     *WasmModuleVerifyTest_InstructionFrequenciesOutOfOrderFunctions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d7f2);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InstructionFrequenciesOutOfOrderFunctions".as_ptr(),
@@ -27419,7 +27443,7 @@ pub unsafe fn start_WasmModuleVerifyTest_InstructionFrequenciesOutOfOrderFunctio
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -27588,7 +27612,7 @@ impl WasmModuleVerifyTest_InstructionFrequenciesOutOfOrderByteOffsets_Test {
             wasm_enabled_feature::compilation_hints,
             true,
         ));
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -27597,7 +27621,7 @@ impl WasmModuleVerifyTest_InstructionFrequenciesOutOfOrderByteOffsets_Test {
             ),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -27608,15 +27632,15 @@ impl WasmModuleVerifyTest_InstructionFrequenciesOutOfOrderByteOffsets_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     2649,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
             return;
         }
-        let frequencies = &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+        let frequencies = &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
             .instruction_frequencies;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -27661,11 +27685,11 @@ pub static WasmModuleVerifyTest_InstructionFrequenciesOutOfOrderByteOffsets_Test
 
 pub unsafe fn start_WasmModuleVerifyTest_InstructionFrequenciesOutOfOrderByteOffsets_Test_test_info_() {
     *WasmModuleVerifyTest_InstructionFrequenciesOutOfOrderByteOffsets_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_12ce);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InstructionFrequenciesOutOfOrderByteOffsets".as_ptr(),
@@ -27675,7 +27699,7 @@ pub unsafe fn start_WasmModuleVerifyTest_InstructionFrequenciesOutOfOrderByteOff
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -27830,7 +27854,7 @@ impl WasmModuleVerifyTest_InstructionFrequenciesHintLengthGreaterThanOne_Test {
             wasm_enabled_feature::compilation_hints,
             true,
         ));
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -27839,7 +27863,7 @@ impl WasmModuleVerifyTest_InstructionFrequenciesHintLengthGreaterThanOne_Test {
             ),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -27850,15 +27874,15 @@ impl WasmModuleVerifyTest_InstructionFrequenciesHintLengthGreaterThanOne_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     2676,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
             return;
         }
-        let frequencies = &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+        let frequencies = &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
             .instruction_frequencies;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -27958,11 +27982,11 @@ pub static WasmModuleVerifyTest_InstructionFrequenciesHintLengthGreaterThanOne_T
 
 pub unsafe fn start_WasmModuleVerifyTest_InstructionFrequenciesHintLengthGreaterThanOne_Test_test_info_() {
     *WasmModuleVerifyTest_InstructionFrequenciesHintLengthGreaterThanOne_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4605);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InstructionFrequenciesHintLengthGreaterThanOne".as_ptr(),
@@ -27972,7 +27996,7 @@ pub unsafe fn start_WasmModuleVerifyTest_InstructionFrequenciesHintLengthGreater
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -28125,7 +28149,7 @@ impl WasmModuleVerifyTest_InstructionFrequenciesHintLengthZero_Test {
             wasm_enabled_feature::compilation_hints,
             true,
         ));
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -28134,7 +28158,7 @@ impl WasmModuleVerifyTest_InstructionFrequenciesHintLengthZero_Test {
             ),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -28145,15 +28169,15 @@ impl WasmModuleVerifyTest_InstructionFrequenciesHintLengthZero_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     2703,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
             return;
         }
-        let frequencies = &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+        let frequencies = &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
             .instruction_frequencies;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -28198,11 +28222,11 @@ pub static WasmModuleVerifyTest_InstructionFrequenciesHintLengthZero_Test_test_i
 
 pub unsafe fn start_WasmModuleVerifyTest_InstructionFrequenciesHintLengthZero_Test_test_info_() {
     *WasmModuleVerifyTest_InstructionFrequenciesHintLengthZero_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9e01);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InstructionFrequenciesHintLengthZero".as_ptr(),
@@ -28212,7 +28236,7 @@ pub unsafe fn start_WasmModuleVerifyTest_InstructionFrequenciesHintLengthZero_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -28363,7 +28387,7 @@ impl WasmModuleVerifyTest_InstructionFrequenciesUnexpectedExtraBytes_Test {
             wasm_enabled_feature::compilation_hints,
             true,
         ));
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -28372,7 +28396,7 @@ impl WasmModuleVerifyTest_InstructionFrequenciesUnexpectedExtraBytes_Test {
             ),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -28383,15 +28407,15 @@ impl WasmModuleVerifyTest_InstructionFrequenciesUnexpectedExtraBytes_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     2730,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
             return;
         }
-        let frequencies = &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+        let frequencies = &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
             .instruction_frequencies;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -28436,11 +28460,11 @@ pub static WasmModuleVerifyTest_InstructionFrequenciesUnexpectedExtraBytes_Test_
 
 pub unsafe fn start_WasmModuleVerifyTest_InstructionFrequenciesUnexpectedExtraBytes_Test_test_info_() {
     *WasmModuleVerifyTest_InstructionFrequenciesUnexpectedExtraBytes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9dc4);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InstructionFrequenciesUnexpectedExtraBytes".as_ptr(),
@@ -28450,7 +28474,7 @@ pub unsafe fn start_WasmModuleVerifyTest_InstructionFrequenciesUnexpectedExtraBy
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -28605,7 +28629,7 @@ impl WasmModuleVerifyTest_InstructionFrequenciesAfterCodeSection_Test {
             wasm_enabled_feature::compilation_hints,
             true,
         ));
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -28614,7 +28638,7 @@ impl WasmModuleVerifyTest_InstructionFrequenciesAfterCodeSection_Test {
             ),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -28625,9 +28649,9 @@ impl WasmModuleVerifyTest_InstructionFrequenciesAfterCodeSection_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     2750,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
@@ -28641,7 +28665,7 @@ impl WasmModuleVerifyTest_InstructionFrequenciesAfterCodeSection_Test {
                 c"result.value()->instruction_frequencies.size()".as_ptr(),
                 &0,
                 &map_u32_vector_pair_u32_u8::size(
-                    &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                    &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                         .instruction_frequencies,
                 ),
             );
@@ -28679,11 +28703,11 @@ pub static WasmModuleVerifyTest_InstructionFrequenciesAfterCodeSection_Test_test
 
 pub unsafe fn start_WasmModuleVerifyTest_InstructionFrequenciesAfterCodeSection_Test_test_info_() {
     *WasmModuleVerifyTest_InstructionFrequenciesAfterCodeSection_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2a9b);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InstructionFrequenciesAfterCodeSection".as_ptr(),
@@ -28693,7 +28717,7 @@ pub unsafe fn start_WasmModuleVerifyTest_InstructionFrequenciesAfterCodeSection_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -28832,14 +28856,14 @@ impl WasmModuleVerifyTest_CallTargets_Test {
             wasm_enabled_feature::compilation_hints,
             true,
         ));
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
             base_ArrayVector_T_243_66e3b::<u8, 55>(WasmModuleVerifyTest_CallTargets_Test_TestBody_data.p()),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -28850,16 +28874,16 @@ impl WasmModuleVerifyTest_CallTargets_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     2787,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
             return;
         }
         let targets =
-            &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).call_targets;
+            &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).call_targets;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -29282,11 +29306,11 @@ pub static WasmModuleVerifyTest_CallTargets_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_WasmModuleVerifyTest_CallTargets_Test_test_info_() {
     *WasmModuleVerifyTest_CallTargets_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b364);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CallTargets".as_ptr(),
@@ -29296,7 +29320,7 @@ pub unsafe fn start_WasmModuleVerifyTest_CallTargets_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -29435,7 +29459,7 @@ impl WasmModuleVerifyTest_CallTargetsFunctionIndexOverflows_Test {
             wasm_enabled_feature::compilation_hints,
             true,
         ));
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -29444,7 +29468,7 @@ impl WasmModuleVerifyTest_CallTargetsFunctionIndexOverflows_Test {
             ),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -29455,16 +29479,16 @@ impl WasmModuleVerifyTest_CallTargetsFunctionIndexOverflows_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     2827,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
             return;
         }
         let targets =
-            &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).call_targets;
+            &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).call_targets;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -29507,11 +29531,11 @@ pub static WasmModuleVerifyTest_CallTargetsFunctionIndexOverflows_Test_test_info
 
 pub unsafe fn start_WasmModuleVerifyTest_CallTargetsFunctionIndexOverflows_Test_test_info_() {
     *WasmModuleVerifyTest_CallTargetsFunctionIndexOverflows_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1390);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CallTargetsFunctionIndexOverflows".as_ptr(),
@@ -29521,7 +29545,7 @@ pub unsafe fn start_WasmModuleVerifyTest_CallTargetsFunctionIndexOverflows_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -29643,7 +29667,7 @@ impl WasmModuleVerifyTest_CallTargetsCallFrequencyOverflows_Test {
             wasm_enabled_feature::compilation_hints,
             true,
         ));
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -29652,7 +29676,7 @@ impl WasmModuleVerifyTest_CallTargetsCallFrequencyOverflows_Test {
             ),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -29663,16 +29687,16 @@ impl WasmModuleVerifyTest_CallTargetsCallFrequencyOverflows_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     2845,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
             return;
         }
         let targets =
-            &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).call_targets;
+            &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).call_targets;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -29715,11 +29739,11 @@ pub static WasmModuleVerifyTest_CallTargetsCallFrequencyOverflows_Test_test_info
 
 pub unsafe fn start_WasmModuleVerifyTest_CallTargetsCallFrequencyOverflows_Test_test_info_() {
     *WasmModuleVerifyTest_CallTargetsCallFrequencyOverflows_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b599);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CallTargetsCallFrequencyOverflows".as_ptr(),
@@ -29729,7 +29753,7 @@ pub unsafe fn start_WasmModuleVerifyTest_CallTargetsCallFrequencyOverflows_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -29851,7 +29875,7 @@ impl WasmModuleVerifyTest_CallTargetsReadFunctionIndexFails_Test {
             wasm_enabled_feature::compilation_hints,
             true,
         ));
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -29860,7 +29884,7 @@ impl WasmModuleVerifyTest_CallTargetsReadFunctionIndexFails_Test {
             ),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -29871,16 +29895,16 @@ impl WasmModuleVerifyTest_CallTargetsReadFunctionIndexFails_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     2862,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
             return;
         }
         let targets =
-            &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).call_targets;
+            &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).call_targets;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -29923,11 +29947,11 @@ pub static WasmModuleVerifyTest_CallTargetsReadFunctionIndexFails_Test_test_info
 
 pub unsafe fn start_WasmModuleVerifyTest_CallTargetsReadFunctionIndexFails_Test_test_info_() {
     *WasmModuleVerifyTest_CallTargetsReadFunctionIndexFails_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7db4);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CallTargetsReadFunctionIndexFails".as_ptr(),
@@ -29937,7 +29961,7 @@ pub unsafe fn start_WasmModuleVerifyTest_CallTargetsReadFunctionIndexFails_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -30057,7 +30081,7 @@ impl WasmModuleVerifyTest_CallTargetsPercentageOver100_Test {
             wasm_enabled_feature::compilation_hints,
             true,
         ));
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -30066,7 +30090,7 @@ impl WasmModuleVerifyTest_CallTargetsPercentageOver100_Test {
             ),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -30077,16 +30101,16 @@ impl WasmModuleVerifyTest_CallTargetsPercentageOver100_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     2879,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
             return;
         }
         let targets =
-            &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).call_targets;
+            &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).call_targets;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -30129,11 +30153,11 @@ pub static WasmModuleVerifyTest_CallTargetsPercentageOver100_Test_test_info_: rt
 
 pub unsafe fn start_WasmModuleVerifyTest_CallTargetsPercentageOver100_Test_test_info_() {
     *WasmModuleVerifyTest_CallTargetsPercentageOver100_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_25e6_525e6);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CallTargetsPercentageOver100".as_ptr(),
@@ -30143,7 +30167,7 @@ pub unsafe fn start_WasmModuleVerifyTest_CallTargetsPercentageOver100_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -30262,7 +30286,7 @@ impl WasmModuleVerifyTest_CallTargetsSumOfPercentagesOver100_Test {
             wasm_enabled_feature::compilation_hints,
             true,
         ));
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -30271,7 +30295,7 @@ impl WasmModuleVerifyTest_CallTargetsSumOfPercentagesOver100_Test {
             ),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -30282,16 +30306,16 @@ impl WasmModuleVerifyTest_CallTargetsSumOfPercentagesOver100_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     2898,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
             return;
         }
         let targets =
-            &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).call_targets;
+            &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).call_targets;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -30335,11 +30359,11 @@ pub static WasmModuleVerifyTest_CallTargetsSumOfPercentagesOver100_Test_test_inf
 
 pub unsafe fn start_WasmModuleVerifyTest_CallTargetsSumOfPercentagesOver100_Test_test_info_() {
     *WasmModuleVerifyTest_CallTargetsSumOfPercentagesOver100_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f530);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CallTargetsSumOfPercentagesOver100".as_ptr(),
@@ -30349,7 +30373,7 @@ pub unsafe fn start_WasmModuleVerifyTest_CallTargetsSumOfPercentagesOver100_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -30472,7 +30496,7 @@ impl WasmModuleVerifyTest_CallTargetsAfterCodeSection_Test {
             wasm_enabled_feature::compilation_hints,
             true,
         ));
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -30481,7 +30505,7 @@ impl WasmModuleVerifyTest_CallTargetsAfterCodeSection_Test {
             ),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -30492,9 +30516,9 @@ impl WasmModuleVerifyTest_CallTargetsAfterCodeSection_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     2918,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
@@ -30508,7 +30532,7 @@ impl WasmModuleVerifyTest_CallTargetsAfterCodeSection_Test {
                 c"result.value()->call_targets.size()".as_ptr(),
                 &0,
                 &map_u32_8547::size(
-                    &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                    &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                         .call_targets,
                 ),
             );
@@ -30545,11 +30569,11 @@ pub static WasmModuleVerifyTest_CallTargetsAfterCodeSection_Test_test_info_: rt:
 
 pub unsafe fn start_WasmModuleVerifyTest_CallTargetsAfterCodeSection_Test_test_info_() {
     *WasmModuleVerifyTest_CallTargetsAfterCodeSection_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_14e3);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CallTargetsAfterCodeSection".as_ptr(),
@@ -30559,7 +30583,7 @@ pub unsafe fn start_WasmModuleVerifyTest_CallTargetsAfterCodeSection_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -30711,7 +30735,7 @@ impl WasmSignatureDecodeTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_3 = Message::op_shl_u32(
@@ -30733,7 +30757,7 @@ impl WasmSignatureDecodeTest {
                             _of: std::marker::PhantomData,
                         },
                         2930,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -30832,7 +30856,7 @@ impl WasmSignatureDecodeTest_Ok_v_v_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -30845,7 +30869,7 @@ impl WasmSignatureDecodeTest_Ok_v_v_Test {
                             _of: std::marker::PhantomData,
                         },
                         2951,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -30929,11 +30953,11 @@ pub static WasmSignatureDecodeTest_Ok_v_v_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_WasmSignatureDecodeTest_Ok_v_v_Test_test_info_() {
     *WasmSignatureDecodeTest_Ok_v_v_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bcca);
-        string::ctor_0(t_1.p(), c"WasmSignatureDecodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSignatureDecodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Ok_v_v".as_ptr(),
@@ -30943,7 +30967,7 @@ pub unsafe fn start_WasmSignatureDecodeTest_Ok_v_v_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -31046,8 +31070,8 @@ impl WasmSignatureDecodeTest_Ok_t_v_Test {
                     __Cr_get_T_610_04e97::<WasmModuleSignatureStorage, *const Signature<ValueType>>(&raw mut parts);
                 rt::local!(gtest_trace_2964, ScopedTrace);
                 {
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_1, basic_string<i8>);
                     ScopedTrace::ctor_string_ref(
                         gtest_trace_2964,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
@@ -31071,7 +31095,7 @@ impl WasmSignatureDecodeTest_Ok_t_v_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_3, Message);
-                            rt::temp!(t_6, string);
+                            rt::temp!(t_6, basic_string<i8>);
                             rt::temp!(t_5, AssertHelper);
                             Message::ctor(t_3.p());
                             let a_4 = t_3.live() as *const Message;
@@ -31084,7 +31108,7 @@ impl WasmSignatureDecodeTest_Ok_t_v_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 2965,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_6.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -31198,11 +31222,11 @@ pub static WasmSignatureDecodeTest_Ok_t_v_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_WasmSignatureDecodeTest_Ok_t_v_Test_test_info_() {
     *WasmSignatureDecodeTest_Ok_t_v_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_75dc);
-        string::ctor_0(t_1.p(), c"WasmSignatureDecodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSignatureDecodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Ok_t_v".as_ptr(),
@@ -31212,7 +31236,7 @@ pub unsafe fn start_WasmSignatureDecodeTest_Ok_t_v_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -31312,8 +31336,8 @@ impl WasmSignatureDecodeTest_Ok_v_t_Test {
                     __Cr_get_T_610_04e97::<WasmModuleSignatureStorage, *const Signature<ValueType>>(&raw mut parts);
                 rt::local!(gtest_trace_2980, ScopedTrace);
                 {
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_1, basic_string<i8>);
                     ScopedTrace::ctor_string_ref(
                         gtest_trace_2980,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
@@ -31337,7 +31361,7 @@ impl WasmSignatureDecodeTest_Ok_v_t_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_3, Message);
-                            rt::temp!(t_6, string);
+                            rt::temp!(t_6, basic_string<i8>);
                             rt::temp!(t_5, AssertHelper);
                             Message::ctor(t_3.p());
                             let a_4 = t_3.live() as *const Message;
@@ -31350,7 +31374,7 @@ impl WasmSignatureDecodeTest_Ok_v_t_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 2981,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_6.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -31464,11 +31488,11 @@ pub static WasmSignatureDecodeTest_Ok_v_t_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_WasmSignatureDecodeTest_Ok_v_t_Test_test_info_() {
     *WasmSignatureDecodeTest_Ok_v_t_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_480f);
-        string::ctor_0(t_1.p(), c"WasmSignatureDecodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSignatureDecodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Ok_v_t".as_ptr(),
@@ -31478,7 +31502,7 @@ pub unsafe fn start_WasmSignatureDecodeTest_Ok_v_t_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -31581,8 +31605,8 @@ impl WasmSignatureDecodeTest_Ok_t_t_Test {
                         __Cr_get_T_610_04e97::<WasmModuleSignatureStorage, *const Signature<ValueType>>(&raw mut parts);
                     rt::local!(gtest_trace_2998, ScopedTrace);
                     {
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_1, basic_string<i8>);
                         ScopedTrace::ctor_string_ref(
                             gtest_trace_2998,
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
@@ -31606,7 +31630,7 @@ impl WasmSignatureDecodeTest_Ok_t_t_Test {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_3, Message);
-                                rt::temp!(t_6, string);
+                                rt::temp!(t_6, basic_string<i8>);
                                 rt::temp!(t_5, AssertHelper);
                                 Message::ctor(t_3.p());
                                 let a_4 = t_3.live() as *const Message;
@@ -31619,7 +31643,7 @@ impl WasmSignatureDecodeTest_Ok_t_t_Test {
                                         _of: std::marker::PhantomData,
                                     },
                                     2999,
-                                    string::to_string_view({
+                                    <basic_string<i8>>::to_string_view({
                                         GetBoolAssertionFailureMessage(
                                             t_6.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -31762,11 +31786,11 @@ pub static WasmSignatureDecodeTest_Ok_t_t_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_WasmSignatureDecodeTest_Ok_t_t_Test_test_info_() {
     *WasmSignatureDecodeTest_Ok_t_t_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_39ca_339ca);
-        string::ctor_0(t_1.p(), c"WasmSignatureDecodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSignatureDecodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Ok_t_t".as_ptr(),
@@ -31776,7 +31800,7 @@ pub unsafe fn start_WasmSignatureDecodeTest_Ok_t_t_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -31879,12 +31903,12 @@ impl WasmSignatureDecodeTest_Ok_i_tt_Test {
                         __Cr_get_T_610_04e97::<WasmModuleSignatureStorage, *const Signature<ValueType>>(&raw mut parts);
                     rt::local!(gtest_trace_3020, ScopedTrace);
                     {
-                        rt::temp!(t_5, string);
-                        rt::temp!(t_4, string);
-                        rt::temp!(t_3, string);
-                        rt::temp!(t_6, string);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_5, basic_string<i8>);
+                        rt::temp!(t_4, basic_string<i8>);
+                        rt::temp!(t_3, basic_string<i8>);
+                        rt::temp!(t_6, basic_string<i8>);
+                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_1, basic_string<i8>);
                         ScopedTrace::ctor_string_ref(
                             gtest_trace_3020,
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
@@ -31939,7 +31963,7 @@ impl WasmSignatureDecodeTest_Ok_i_tt_Test {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_7, Message);
-                                rt::temp!(t_10, string);
+                                rt::temp!(t_10, basic_string<i8>);
                                 rt::temp!(t_9, AssertHelper);
                                 Message::ctor(t_7.p());
                                 let a_8 = t_7.live() as *const Message;
@@ -31952,7 +31976,7 @@ impl WasmSignatureDecodeTest_Ok_i_tt_Test {
                                         _of: std::marker::PhantomData,
                                     },
                                     3021,
-                                    string::to_string_view({
+                                    <basic_string<i8>>::to_string_view({
                                         GetBoolAssertionFailureMessage(
                                             t_10.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -32095,11 +32119,11 @@ pub static WasmSignatureDecodeTest_Ok_i_tt_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_WasmSignatureDecodeTest_Ok_i_tt_Test_test_info_() {
     *WasmSignatureDecodeTest_Ok_i_tt_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fe23);
-        string::ctor_0(t_1.p(), c"WasmSignatureDecodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSignatureDecodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Ok_i_tt".as_ptr(),
@@ -32109,7 +32133,7 @@ pub unsafe fn start_WasmSignatureDecodeTest_Ok_i_tt_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -32213,11 +32237,11 @@ impl WasmSignatureDecodeTest_Ok_tt_tt_Test {
                         __Cr_get_T_610_04e97::<WasmModuleSignatureStorage, *const Signature<ValueType>>(&raw mut parts);
                     rt::local!(gtest_trace_3042, ScopedTrace);
                     {
-                        rt::temp!(t_4, string);
-                        rt::temp!(t_3, string);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_5, string);
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_4, basic_string<i8>);
+                        rt::temp!(t_3, basic_string<i8>);
+                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_5, basic_string<i8>);
+                        rt::temp!(t_1, basic_string<i8>);
                         ScopedTrace::ctor_string_ref(
                             gtest_trace_3042,
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
@@ -32262,7 +32286,7 @@ impl WasmSignatureDecodeTest_Ok_tt_tt_Test {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_6, Message);
-                                rt::temp!(t_9, string);
+                                rt::temp!(t_9, basic_string<i8>);
                                 rt::temp!(t_8, AssertHelper);
                                 Message::ctor(t_6.p());
                                 let a_7 = t_6.live() as *const Message;
@@ -32275,7 +32299,7 @@ impl WasmSignatureDecodeTest_Ok_tt_tt_Test {
                                         _of: std::marker::PhantomData,
                                     },
                                     3043,
-                                    string::to_string_view({
+                                    <basic_string<i8>>::to_string_view({
                                         GetBoolAssertionFailureMessage(
                                             t_9.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -32472,11 +32496,11 @@ pub static WasmSignatureDecodeTest_Ok_tt_tt_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_WasmSignatureDecodeTest_Ok_tt_tt_Test_test_info_() {
     *WasmSignatureDecodeTest_Ok_tt_tt_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3926);
-        string::ctor_0(t_1.p(), c"WasmSignatureDecodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSignatureDecodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Ok_tt_tt".as_ptr(),
@@ -32486,7 +32510,7 @@ pub unsafe fn start_WasmSignatureDecodeTest_Ok_tt_tt_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -32573,7 +32597,7 @@ impl WasmSignatureDecodeTest_Simd_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = Message::op_shl_i8_array_ref::<49>(
@@ -32589,7 +32613,7 @@ impl WasmSignatureDecodeTest_Simd_Test {
                                 _of: std::marker::PhantomData,
                             },
                             3057,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -32622,7 +32646,7 @@ impl WasmSignatureDecodeTest_Simd_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_5, Message);
-                        rt::temp!(t_8, string);
+                        rt::temp!(t_8, basic_string<i8>);
                         rt::temp!(t_7, AssertHelper);
                         Message::ctor(t_5.p());
                         let a_6 = t_5.live() as *const Message;
@@ -32635,7 +32659,7 @@ impl WasmSignatureDecodeTest_Simd_Test {
                                 _of: std::marker::PhantomData,
                             },
                             3061,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_8.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -32747,11 +32771,11 @@ pub static WasmSignatureDecodeTest_Simd_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_WasmSignatureDecodeTest_Simd_Test_test_info_() {
     *WasmSignatureDecodeTest_Simd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_df76);
-        string::ctor_0(t_1.p(), c"WasmSignatureDecodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSignatureDecodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Simd".as_ptr(),
@@ -32761,7 +32785,7 @@ pub unsafe fn start_WasmSignatureDecodeTest_Simd_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -32861,7 +32885,7 @@ impl WasmSignatureDecodeTest_TooManyParams_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -32874,7 +32898,7 @@ impl WasmSignatureDecodeTest_TooManyParams_Test {
                             _of: std::marker::PhantomData,
                         },
                         3072,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -32903,11 +32927,11 @@ pub static WasmSignatureDecodeTest_TooManyParams_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_WasmSignatureDecodeTest_TooManyParams_Test_test_info_() {
     *WasmSignatureDecodeTest_TooManyParams_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_5980_a5980);
-        string::ctor_0(t_1.p(), c"WasmSignatureDecodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSignatureDecodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TooManyParams".as_ptr(),
@@ -32917,7 +32941,7 @@ pub unsafe fn start_WasmSignatureDecodeTest_TooManyParams_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -33015,7 +33039,7 @@ impl WasmSignatureDecodeTest_TooManyReturns_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -33028,7 +33052,7 @@ impl WasmSignatureDecodeTest_TooManyReturns_Test {
                                 _of: std::marker::PhantomData,
                             },
                             3079,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -33058,11 +33082,11 @@ pub static WasmSignatureDecodeTest_TooManyReturns_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_WasmSignatureDecodeTest_TooManyReturns_Test_test_info_() {
     *WasmSignatureDecodeTest_TooManyReturns_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_752e);
-        string::ctor_0(t_1.p(), c"WasmSignatureDecodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSignatureDecodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TooManyReturns".as_ptr(),
@@ -33072,7 +33096,7 @@ pub unsafe fn start_WasmSignatureDecodeTest_TooManyReturns_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -33167,7 +33191,7 @@ impl WasmSignatureDecodeTest_Fail_off_end_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_1, Message);
-                            rt::temp!(t_4, string);
+                            rt::temp!(t_4, basic_string<i8>);
                             rt::temp!(t_3, AssertHelper);
                             Message::ctor(t_1.p());
                             let a_2 = t_1.live() as *const Message;
@@ -33180,7 +33204,7 @@ impl WasmSignatureDecodeTest_Fail_off_end_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 3091,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -33213,11 +33237,11 @@ pub static WasmSignatureDecodeTest_Fail_off_end_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_WasmSignatureDecodeTest_Fail_off_end_Test_test_info_() {
     *WasmSignatureDecodeTest_Fail_off_end_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_e7f5);
-            string::ctor_0(t_1.p(), c"WasmSignatureDecodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSignatureDecodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Fail_off_end".as_ptr(),
@@ -33227,7 +33251,7 @@ pub unsafe fn start_WasmSignatureDecodeTest_Fail_off_end_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -33321,7 +33345,7 @@ impl WasmSignatureDecodeTest_Fail_invalid_type_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_1, Message);
-                            rt::temp!(t_4, string);
+                            rt::temp!(t_4, basic_string<i8>);
                             rt::temp!(t_3, AssertHelper);
                             Message::ctor(t_1.p());
                             let a_2 = t_1.live() as *const Message;
@@ -33334,7 +33358,7 @@ impl WasmSignatureDecodeTest_Fail_invalid_type_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 3102,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -33366,11 +33390,11 @@ pub static WasmSignatureDecodeTest_Fail_invalid_type_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_WasmSignatureDecodeTest_Fail_invalid_type_Test_test_info_() {
     *WasmSignatureDecodeTest_Fail_invalid_type_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c987);
-        string::ctor_0(t_1.p(), c"WasmSignatureDecodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSignatureDecodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Fail_invalid_type".as_ptr(),
@@ -33380,7 +33404,7 @@ pub unsafe fn start_WasmSignatureDecodeTest_Fail_invalid_type_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -33467,7 +33491,7 @@ impl WasmSignatureDecodeTest_Fail_invalid_ret_type1_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -33480,7 +33504,7 @@ impl WasmSignatureDecodeTest_Fail_invalid_ret_type1_Test {
                             _of: std::marker::PhantomData,
                         },
                         3108,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -33509,11 +33533,11 @@ pub static WasmSignatureDecodeTest_Fail_invalid_ret_type1_Test_test_info_: rt::L
 
 pub unsafe fn start_WasmSignatureDecodeTest_Fail_invalid_ret_type1_Test_test_info_() {
     *WasmSignatureDecodeTest_Fail_invalid_ret_type1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2bed);
-        string::ctor_0(t_1.p(), c"WasmSignatureDecodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSignatureDecodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Fail_invalid_ret_type1".as_ptr(),
@@ -33523,7 +33547,7 @@ pub unsafe fn start_WasmSignatureDecodeTest_Fail_invalid_ret_type1_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -33614,7 +33638,7 @@ impl WasmSignatureDecodeTest_Fail_invalid_param_type1_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -33627,7 +33651,7 @@ impl WasmSignatureDecodeTest_Fail_invalid_param_type1_Test {
                             _of: std::marker::PhantomData,
                         },
                         3113,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -33657,11 +33681,11 @@ pub static WasmSignatureDecodeTest_Fail_invalid_param_type1_Test_test_info_: rt:
 
 pub unsafe fn start_WasmSignatureDecodeTest_Fail_invalid_param_type1_Test_test_info_() {
     *WasmSignatureDecodeTest_Fail_invalid_param_type1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2344);
-        string::ctor_0(t_1.p(), c"WasmSignatureDecodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSignatureDecodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Fail_invalid_param_type1".as_ptr(),
@@ -33671,7 +33695,7 @@ pub unsafe fn start_WasmSignatureDecodeTest_Fail_invalid_param_type1_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -33762,7 +33786,7 @@ impl WasmSignatureDecodeTest_Fail_invalid_param_type2_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -33775,7 +33799,7 @@ impl WasmSignatureDecodeTest_Fail_invalid_param_type2_Test {
                             _of: std::marker::PhantomData,
                         },
                         3118,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -33805,11 +33829,11 @@ pub static WasmSignatureDecodeTest_Fail_invalid_param_type2_Test_test_info_: rt:
 
 pub unsafe fn start_WasmSignatureDecodeTest_Fail_invalid_param_type2_Test_test_info_() {
     *WasmSignatureDecodeTest_Fail_invalid_param_type2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8f9e);
-        string::ctor_0(t_1.p(), c"WasmSignatureDecodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSignatureDecodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Fail_invalid_param_type2".as_ptr(),
@@ -33819,7 +33843,7 @@ pub unsafe fn start_WasmSignatureDecodeTest_Fail_invalid_param_type2_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -33896,7 +33920,7 @@ pub static WasmModuleVerifyTest_SectionWithoutNameLength_Test_VTABLE: rt::Const<
 impl WasmModuleVerifyTest_SectionWithoutNameLength_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -33908,7 +33932,7 @@ impl WasmModuleVerifyTest_SectionWithoutNameLength_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -33917,7 +33941,7 @@ impl WasmModuleVerifyTest_SectionWithoutNameLength_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -33930,7 +33954,7 @@ impl WasmModuleVerifyTest_SectionWithoutNameLength_Test {
                                 _of: std::marker::PhantomData,
                             },
                             3123,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -33960,11 +33984,11 @@ pub static WasmModuleVerifyTest_SectionWithoutNameLength_Test_test_info_: rt::La
 
 pub unsafe fn start_WasmModuleVerifyTest_SectionWithoutNameLength_Test_test_info_() {
     *WasmModuleVerifyTest_SectionWithoutNameLength_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a577);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SectionWithoutNameLength".as_ptr(),
@@ -33974,7 +33998,7 @@ pub unsafe fn start_WasmModuleVerifyTest_SectionWithoutNameLength_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -34053,7 +34077,7 @@ impl WasmModuleVerifyTest_EmptyCustomSectionIsInvalid_Test {
         // An empty custom section is invalid, because at least one byte for the
         // length of the custom section name is required.
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -34065,7 +34089,7 @@ impl WasmModuleVerifyTest_EmptyCustomSectionIsInvalid_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -34074,7 +34098,7 @@ impl WasmModuleVerifyTest_EmptyCustomSectionIsInvalid_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -34087,7 +34111,7 @@ impl WasmModuleVerifyTest_EmptyCustomSectionIsInvalid_Test {
                                 _of: std::marker::PhantomData,
                             },
                             3133,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -34118,11 +34142,11 @@ pub static WasmModuleVerifyTest_EmptyCustomSectionIsInvalid_Test_test_info_: rt:
 
 pub unsafe fn start_WasmModuleVerifyTest_EmptyCustomSectionIsInvalid_Test_test_info_() {
     *WasmModuleVerifyTest_EmptyCustomSectionIsInvalid_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_84e7);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EmptyCustomSectionIsInvalid".as_ptr(),
@@ -34132,7 +34156,7 @@ pub unsafe fn start_WasmModuleVerifyTest_EmptyCustomSectionIsInvalid_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -34212,7 +34236,7 @@ pub static WasmModuleVerifyTest_TheLoneliestOfValidModulesTheTrulyEmptyOne_Test_
 impl WasmModuleVerifyTest_TheLoneliestOfValidModulesTheTrulyEmptyOne_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -34221,7 +34245,7 @@ impl WasmModuleVerifyTest_TheLoneliestOfValidModulesTheTrulyEmptyOne_Test {
                 ),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -34232,9 +34256,9 @@ impl WasmModuleVerifyTest_TheLoneliestOfValidModulesTheTrulyEmptyOne_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         3143,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -34257,11 +34281,11 @@ pub static WasmModuleVerifyTest_TheLoneliestOfValidModulesTheTrulyEmptyOne_Test_
 
 pub unsafe fn start_WasmModuleVerifyTest_TheLoneliestOfValidModulesTheTrulyEmptyOne_Test_test_info_() {
     *WasmModuleVerifyTest_TheLoneliestOfValidModulesTheTrulyEmptyOne_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cd7e);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TheLoneliestOfValidModulesTheTrulyEmptyOne".as_ptr(),
@@ -34271,7 +34295,7 @@ pub unsafe fn start_WasmModuleVerifyTest_TheLoneliestOfValidModulesTheTrulyEmpty
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -34350,7 +34374,7 @@ pub static WasmModuleVerifyTest_OnlyUnknownSectionEmpty_Test_VTABLE: rt::Const<(
 impl WasmModuleVerifyTest_OnlyUnknownSectionEmpty_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -34359,7 +34383,7 @@ impl WasmModuleVerifyTest_OnlyUnknownSectionEmpty_Test {
                 ),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -34370,9 +34394,9 @@ impl WasmModuleVerifyTest_OnlyUnknownSectionEmpty_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         3150,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -34393,11 +34417,11 @@ pub static WasmModuleVerifyTest_OnlyUnknownSectionEmpty_Test_test_info_: rt::Lat
 
 pub unsafe fn start_WasmModuleVerifyTest_OnlyUnknownSectionEmpty_Test_test_info_() {
     *WasmModuleVerifyTest_OnlyUnknownSectionEmpty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_009c);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OnlyUnknownSectionEmpty".as_ptr(),
@@ -34407,7 +34431,7 @@ pub unsafe fn start_WasmModuleVerifyTest_OnlyUnknownSectionEmpty_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -34484,7 +34508,7 @@ pub static WasmModuleVerifyTest_OnlyUnknownSectionNonEmpty_Test_VTABLE: rt::Cons
 impl WasmModuleVerifyTest_OnlyUnknownSectionNonEmpty_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -34493,7 +34517,7 @@ impl WasmModuleVerifyTest_OnlyUnknownSectionNonEmpty_Test {
                 ),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -34504,9 +34528,9 @@ impl WasmModuleVerifyTest_OnlyUnknownSectionNonEmpty_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         3162,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -34528,11 +34552,11 @@ pub static WasmModuleVerifyTest_OnlyUnknownSectionNonEmpty_Test_test_info_: rt::
 
 pub unsafe fn start_WasmModuleVerifyTest_OnlyUnknownSectionNonEmpty_Test_test_info_() {
     *WasmModuleVerifyTest_OnlyUnknownSectionNonEmpty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_77a7);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OnlyUnknownSectionNonEmpty".as_ptr(),
@@ -34542,7 +34566,7 @@ pub unsafe fn start_WasmModuleVerifyTest_OnlyUnknownSectionNonEmpty_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -34620,7 +34644,7 @@ pub static WasmModuleVerifyTest_SignatureFollowedByEmptyUnknownSection_Test_VTAB
 impl WasmModuleVerifyTest_SignatureFollowedByEmptyUnknownSection_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -34629,7 +34653,7 @@ impl WasmModuleVerifyTest_SignatureFollowedByEmptyUnknownSection_Test {
                 ),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -34640,9 +34664,9 @@ impl WasmModuleVerifyTest_SignatureFollowedByEmptyUnknownSection_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         3171,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -34665,11 +34689,11 @@ pub static WasmModuleVerifyTest_SignatureFollowedByEmptyUnknownSection_Test_test
 
 pub unsafe fn start_WasmModuleVerifyTest_SignatureFollowedByEmptyUnknownSection_Test_test_info_() {
     *WasmModuleVerifyTest_SignatureFollowedByEmptyUnknownSection_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fcc6);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SignatureFollowedByEmptyUnknownSection".as_ptr(),
@@ -34679,7 +34703,7 @@ pub unsafe fn start_WasmModuleVerifyTest_SignatureFollowedByEmptyUnknownSection_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -34773,7 +34797,7 @@ pub static WasmModuleVerifyTest_SignatureFollowedByUnknownSection_Test_VTABLE: r
 impl WasmModuleVerifyTest_SignatureFollowedByUnknownSection_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -34782,7 +34806,7 @@ impl WasmModuleVerifyTest_SignatureFollowedByUnknownSection_Test {
                 ),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -34793,9 +34817,9 @@ impl WasmModuleVerifyTest_SignatureFollowedByUnknownSection_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         3186,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -34817,11 +34841,11 @@ pub static WasmModuleVerifyTest_SignatureFollowedByUnknownSection_Test_test_info
 
 pub unsafe fn start_WasmModuleVerifyTest_SignatureFollowedByUnknownSection_Test_test_info_() {
     *WasmModuleVerifyTest_SignatureFollowedByUnknownSection_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d1f5);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SignatureFollowedByUnknownSection".as_ptr(),
@@ -34831,7 +34855,7 @@ pub unsafe fn start_WasmModuleVerifyTest_SignatureFollowedByUnknownSection_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -34929,7 +34953,7 @@ pub static WasmModuleVerifyTest_UnknownSectionOverflow_Test_VTABLE: rt::Const<(
 impl WasmModuleVerifyTest_UnknownSectionOverflow_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -34941,7 +34965,7 @@ impl WasmModuleVerifyTest_UnknownSectionOverflow_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -34950,7 +34974,7 @@ impl WasmModuleVerifyTest_UnknownSectionOverflow_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -34963,7 +34987,7 @@ impl WasmModuleVerifyTest_UnknownSectionOverflow_Test {
                                 _of: std::marker::PhantomData,
                             },
                             3203,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -34993,11 +35017,11 @@ pub static WasmModuleVerifyTest_UnknownSectionOverflow_Test_test_info_: rt::Late
 
 pub unsafe fn start_WasmModuleVerifyTest_UnknownSectionOverflow_Test_test_info_() {
     *WasmModuleVerifyTest_UnknownSectionOverflow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_74a3);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UnknownSectionOverflow".as_ptr(),
@@ -35007,7 +35031,7 @@ pub unsafe fn start_WasmModuleVerifyTest_UnknownSectionOverflow_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -35084,7 +35108,7 @@ pub static WasmModuleVerifyTest_UnknownSectionUnderflow_Test_VTABLE: rt::Const<(
 impl WasmModuleVerifyTest_UnknownSectionUnderflow_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -35096,7 +35120,7 @@ impl WasmModuleVerifyTest_UnknownSectionUnderflow_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -35105,7 +35129,7 @@ impl WasmModuleVerifyTest_UnknownSectionUnderflow_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -35118,7 +35142,7 @@ impl WasmModuleVerifyTest_UnknownSectionUnderflow_Test {
                                 _of: std::marker::PhantomData,
                             },
                             3214,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -35148,11 +35172,11 @@ pub static WasmModuleVerifyTest_UnknownSectionUnderflow_Test_test_info_: rt::Lat
 
 pub unsafe fn start_WasmModuleVerifyTest_UnknownSectionUnderflow_Test_test_info_() {
     *WasmModuleVerifyTest_UnknownSectionUnderflow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a1ad);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UnknownSectionUnderflow".as_ptr(),
@@ -35162,7 +35186,7 @@ pub unsafe fn start_WasmModuleVerifyTest_UnknownSectionUnderflow_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -35259,14 +35283,14 @@ impl WasmModuleVerifyTest_UnknownSectionSkipped_Test {
             ];
             WasmModuleVerifyTest_UnknownSectionSkipped_Test_TestBody_data_guard.end();
         }
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
             base_ArrayVector_T_243_66e3b::<u8, 16>(WasmModuleVerifyTest_UnknownSectionSkipped_Test_TestBody_data.p()),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -35277,9 +35301,9 @@ impl WasmModuleVerifyTest_UnknownSectionSkipped_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     3227,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
@@ -35293,7 +35317,8 @@ impl WasmModuleVerifyTest_UnknownSectionSkipped_Test {
                 c"result.value()->globals.size()".as_ptr(),
                 &1,
                 &vector_WasmGlobal::size(
-                    &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).globals,
+                    &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
+                        .globals,
                 ),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -35322,7 +35347,8 @@ impl WasmModuleVerifyTest_UnknownSectionSkipped_Test {
                 c"result.value()->functions.size()".as_ptr(),
                 &0,
                 &vector_WasmFunction::size(
-                    &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).functions,
+                    &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
+                        .functions,
                 ),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -35351,7 +35377,7 @@ impl WasmModuleVerifyTest_UnknownSectionSkipped_Test {
                 c"result.value()->data_segments.size()".as_ptr(),
                 &0,
                 &vector_WasmDataSegment::size(
-                    &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                    &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                         .data_segments,
                 ),
             );
@@ -35374,7 +35400,7 @@ impl WasmModuleVerifyTest_UnknownSectionSkipped_Test {
             }
         }
         let global = vector_WasmGlobal::back(
-            &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).globals,
+            &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).globals,
         ) as *const WasmGlobal;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -35444,11 +35470,11 @@ pub static WasmModuleVerifyTest_UnknownSectionSkipped_Test_test_info_: rt::Late<
 
 pub unsafe fn start_WasmModuleVerifyTest_UnknownSectionSkipped_Test_test_info_() {
     *WasmModuleVerifyTest_UnknownSectionSkipped_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_98d9_698d9);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UnknownSectionSkipped".as_ptr(),
@@ -35458,7 +35484,7 @@ pub unsafe fn start_WasmModuleVerifyTest_UnknownSectionSkipped_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -35536,14 +35562,14 @@ pub static WasmModuleVerifyTest_ImportTable_empty_Test_VTABLE: rt::Const<(
 impl WasmModuleVerifyTest_ImportTable_empty_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
                 base_ArrayVector_T_243_66e3b::<u8, 6>(WasmModuleVerifyTest_ImportTable_empty_Test_TestBody_data.p()),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -35554,9 +35580,9 @@ impl WasmModuleVerifyTest_ImportTable_empty_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         3242,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -35577,11 +35603,11 @@ pub static WasmModuleVerifyTest_ImportTable_empty_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_WasmModuleVerifyTest_ImportTable_empty_Test_test_info_() {
     *WasmModuleVerifyTest_ImportTable_empty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c578);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImportTable_empty".as_ptr(),
@@ -35591,7 +35617,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ImportTable_empty_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -35667,14 +35693,14 @@ pub static WasmModuleVerifyTest_ImportTable_nosigs1_Test_VTABLE: rt::Const<(
 impl WasmModuleVerifyTest_ImportTable_nosigs1_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
                 base_ArrayVector_T_243_66e3b::<u8, 3>(WasmModuleVerifyTest_ImportTable_nosigs1_Test_TestBody_data.p()),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -35685,9 +35711,9 @@ impl WasmModuleVerifyTest_ImportTable_nosigs1_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         3247,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -35708,11 +35734,11 @@ pub static WasmModuleVerifyTest_ImportTable_nosigs1_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_WasmModuleVerifyTest_ImportTable_nosigs1_Test_test_info_() {
     *WasmModuleVerifyTest_ImportTable_nosigs1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8e43);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImportTable_nosigs1".as_ptr(),
@@ -35722,7 +35748,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ImportTable_nosigs1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -35799,7 +35825,7 @@ pub static WasmModuleVerifyTest_ImportTable_mutable_global_Test_VTABLE: rt::Cons
 impl WasmModuleVerifyTest_ImportTable_mutable_global_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -35808,7 +35834,7 @@ impl WasmModuleVerifyTest_ImportTable_mutable_global_Test {
                 ),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -35819,9 +35845,9 @@ impl WasmModuleVerifyTest_ImportTable_mutable_global_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         3261,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -35829,7 +35855,7 @@ impl WasmModuleVerifyTest_ImportTable_mutable_global_Test {
             }
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -35838,7 +35864,7 @@ impl WasmModuleVerifyTest_ImportTable_mutable_global_Test {
                 ),
             );
             let __result_2 = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_4, Message);
                     rt::temp!(t_6, AssertHelper);
@@ -35849,9 +35875,9 @@ impl WasmModuleVerifyTest_ImportTable_mutable_global_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         3273,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_6.live(), a_5);
                 }
@@ -35873,11 +35899,11 @@ pub static WasmModuleVerifyTest_ImportTable_mutable_global_Test_test_info_: rt::
 
 pub unsafe fn start_WasmModuleVerifyTest_ImportTable_mutable_global_Test_test_info_() {
     *WasmModuleVerifyTest_ImportTable_mutable_global_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0b01);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImportTable_mutable_global".as_ptr(),
@@ -35887,7 +35913,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ImportTable_mutable_global_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -35968,7 +35994,7 @@ pub static WasmModuleVerifyTest_ImportTable_mutability_malformed_Test_VTABLE: rt
 impl WasmModuleVerifyTest_ImportTable_mutability_malformed_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -35980,7 +36006,7 @@ impl WasmModuleVerifyTest_ImportTable_mutability_malformed_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -35989,7 +36015,7 @@ impl WasmModuleVerifyTest_ImportTable_mutability_malformed_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -36002,7 +36028,7 @@ impl WasmModuleVerifyTest_ImportTable_mutability_malformed_Test {
                                 _of: std::marker::PhantomData,
                             },
                             3287,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -36033,11 +36059,11 @@ pub static WasmModuleVerifyTest_ImportTable_mutability_malformed_Test_test_info_
 
 pub unsafe fn start_WasmModuleVerifyTest_ImportTable_mutability_malformed_Test_test_info_() {
     *WasmModuleVerifyTest_ImportTable_mutability_malformed_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_82a3);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImportTable_mutability_malformed".as_ptr(),
@@ -36047,7 +36073,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ImportTable_mutability_malformed_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -36125,7 +36151,7 @@ pub static WasmModuleVerifyTest_ImportTable_nosigs2_Test_VTABLE: rt::Const<(
 impl WasmModuleVerifyTest_ImportTable_nosigs2_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -36137,7 +36163,7 @@ impl WasmModuleVerifyTest_ImportTable_nosigs2_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -36146,7 +36172,7 @@ impl WasmModuleVerifyTest_ImportTable_nosigs2_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -36159,7 +36185,7 @@ impl WasmModuleVerifyTest_ImportTable_nosigs2_Test {
                                 _of: std::marker::PhantomData,
                             },
                             3298,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -36189,11 +36215,11 @@ pub static WasmModuleVerifyTest_ImportTable_nosigs2_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_WasmModuleVerifyTest_ImportTable_nosigs2_Test_test_info_() {
     *WasmModuleVerifyTest_ImportTable_nosigs2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b48e);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImportTable_nosigs2".as_ptr(),
@@ -36203,7 +36229,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ImportTable_nosigs2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -36289,7 +36315,7 @@ pub static WasmModuleVerifyTest_ImportTable_invalid_sig_Test_VTABLE: rt::Const<(
 impl WasmModuleVerifyTest_ImportTable_invalid_sig_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -36301,7 +36327,7 @@ impl WasmModuleVerifyTest_ImportTable_invalid_sig_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -36310,7 +36336,7 @@ impl WasmModuleVerifyTest_ImportTable_invalid_sig_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -36323,7 +36349,7 @@ impl WasmModuleVerifyTest_ImportTable_invalid_sig_Test {
                                 _of: std::marker::PhantomData,
                             },
                             3310,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -36353,11 +36379,11 @@ pub static WasmModuleVerifyTest_ImportTable_invalid_sig_Test_test_info_: rt::Lat
 
 pub unsafe fn start_WasmModuleVerifyTest_ImportTable_invalid_sig_Test_test_info_() {
     *WasmModuleVerifyTest_ImportTable_invalid_sig_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4363);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImportTable_invalid_sig".as_ptr(),
@@ -36367,7 +36393,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ImportTable_invalid_sig_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -36455,14 +36481,14 @@ pub static WasmModuleVerifyTest_ImportTable_one_sig_Test_VTABLE: rt::Const<(
 impl WasmModuleVerifyTest_ImportTable_one_sig_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
                 base_ArrayVector_T_243_66e3b::<u8, 15>(WasmModuleVerifyTest_ImportTable_one_sig_Test_TestBody_data.p()),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -36473,9 +36499,9 @@ impl WasmModuleVerifyTest_ImportTable_one_sig_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         3324,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -36496,11 +36522,11 @@ pub static WasmModuleVerifyTest_ImportTable_one_sig_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_WasmModuleVerifyTest_ImportTable_one_sig_Test_test_info_() {
     *WasmModuleVerifyTest_ImportTable_one_sig_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_8561_18561);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImportTable_one_sig".as_ptr(),
@@ -36510,7 +36536,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ImportTable_one_sig_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -36602,7 +36628,7 @@ pub static WasmModuleVerifyTest_ImportTable_invalid_module_Test_VTABLE: rt::Cons
 impl WasmModuleVerifyTest_ImportTable_invalid_module_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -36614,7 +36640,7 @@ impl WasmModuleVerifyTest_ImportTable_invalid_module_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -36623,7 +36649,7 @@ impl WasmModuleVerifyTest_ImportTable_invalid_module_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -36636,7 +36662,7 @@ impl WasmModuleVerifyTest_ImportTable_invalid_module_Test {
                                 _of: std::marker::PhantomData,
                             },
                             3339,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -36667,11 +36693,11 @@ pub static WasmModuleVerifyTest_ImportTable_invalid_module_Test_test_info_: rt::
 
 pub unsafe fn start_WasmModuleVerifyTest_ImportTable_invalid_module_Test_test_info_() {
     *WasmModuleVerifyTest_ImportTable_invalid_module_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9e96);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImportTable_invalid_module".as_ptr(),
@@ -36681,7 +36707,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ImportTable_invalid_module_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -36771,10 +36797,16 @@ pub static WasmModuleVerifyTest_ImportTable_off_end_Test_VTABLE: rt::Const<(
 
 impl WasmModuleVerifyTest_ImportTable_off_end_Test {
     pub unsafe fn TestBody(this: *mut Self) {
+        const {
+            assert!(
+                rt::len(WasmModuleVerifyTest_ImportTable_off_end_Test_TestBody_data.p()) - 3
+                    < rt::len(WasmModuleVerifyTest_ImportTable_off_end_Test_TestBody_data.p())
+            )
+        };
         let mut _length: usize = rt::len(WasmModuleVerifyTest_ImportTable_off_end_Test_TestBody_data.p()) - 3;
         while _length < rt::len(WasmModuleVerifyTest_ImportTable_off_end_Test_TestBody_data.p()) {
             {
-                let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+                let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
                 WasmModuleVerifyTest::DecodeModule(
                     &raw mut _result,
                     this as *mut WasmModuleVerifyTest,
@@ -36786,7 +36818,7 @@ impl WasmModuleVerifyTest_ImportTable_off_end_Test {
                 let __result = rt::guard(&raw mut _result);
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                        assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                             &raw const _result,
                         )),
                         expected_result: false,
@@ -36795,7 +36827,7 @@ impl WasmModuleVerifyTest_ImportTable_off_end_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_1, Message);
-                            rt::temp!(t_4, string);
+                            rt::temp!(t_4, basic_string<i8>);
                             rt::temp!(t_3, AssertHelper);
                             Message::ctor(t_1.p());
                             let a_2 = t_1.live() as *const Message;
@@ -36808,7 +36840,7 @@ impl WasmModuleVerifyTest_ImportTable_off_end_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 3353,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -36840,11 +36872,11 @@ pub static WasmModuleVerifyTest_ImportTable_off_end_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_WasmModuleVerifyTest_ImportTable_off_end_Test_test_info_() {
     *WasmModuleVerifyTest_ImportTable_off_end_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d44d);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImportTable_off_end".as_ptr(),
@@ -36854,7 +36886,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ImportTable_off_end_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -36944,14 +36976,14 @@ pub static WasmModuleVerifyTest_ExportTable_empty1_Test_VTABLE: rt::Const<(
 
 impl WasmModuleVerifyTest_ExportTable_empty1_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
             base_ArrayVector_T_243_66e3b::<u8, 17>(WasmModuleVerifyTest_ExportTable_empty1_Test_TestBody_data.p()),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -36962,9 +36994,9 @@ impl WasmModuleVerifyTest_ExportTable_empty1_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     3364,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
@@ -36978,7 +37010,8 @@ impl WasmModuleVerifyTest_ExportTable_empty1_Test {
                 c"result.value()->functions.size()".as_ptr(),
                 &1,
                 &vector_WasmFunction::size(
-                    &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).functions,
+                    &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
+                        .functions,
                 ),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -37007,7 +37040,7 @@ impl WasmModuleVerifyTest_ExportTable_empty1_Test {
                 c"result.value()->export_table.size()".as_ptr(),
                 &0,
                 &vector_WasmExport::size(
-                    &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                    &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                         .export_table,
                 ),
             );
@@ -37043,11 +37076,11 @@ pub static WasmModuleVerifyTest_ExportTable_empty1_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_WasmModuleVerifyTest_ExportTable_empty1_Test_test_info_() {
     *WasmModuleVerifyTest_ExportTable_empty1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5bb8);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ExportTable_empty1".as_ptr(),
@@ -37057,7 +37090,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ExportTable_empty1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -37150,14 +37183,14 @@ pub static WasmModuleVerifyTest_ExportTable_empty2_Test_VTABLE: rt::Const<(
 impl WasmModuleVerifyTest_ExportTable_empty2_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
                 base_ArrayVector_T_243_66e3b::<u8, 6>(WasmModuleVerifyTest_ExportTable_empty2_Test_TestBody_data.p()),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -37168,9 +37201,9 @@ impl WasmModuleVerifyTest_ExportTable_empty2_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         3373,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -37191,11 +37224,11 @@ pub static WasmModuleVerifyTest_ExportTable_empty2_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_WasmModuleVerifyTest_ExportTable_empty2_Test_test_info_() {
     *WasmModuleVerifyTest_ExportTable_empty2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_0126_20126);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ExportTable_empty2".as_ptr(),
@@ -37205,7 +37238,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ExportTable_empty2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -37282,7 +37315,7 @@ pub static WasmModuleVerifyTest_ExportTable_NoFunctions2_Test_VTABLE: rt::Const<
 impl WasmModuleVerifyTest_ExportTable_NoFunctions2_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -37291,7 +37324,7 @@ impl WasmModuleVerifyTest_ExportTable_NoFunctions2_Test {
                 ),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -37302,9 +37335,9 @@ impl WasmModuleVerifyTest_ExportTable_NoFunctions2_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         3378,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -37325,11 +37358,11 @@ pub static WasmModuleVerifyTest_ExportTable_NoFunctions2_Test_test_info_: rt::La
 
 pub unsafe fn start_WasmModuleVerifyTest_ExportTable_NoFunctions2_Test_test_info_() {
     *WasmModuleVerifyTest_ExportTable_NoFunctions2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_c166_9711289b4a8cc166);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ExportTable_NoFunctions2".as_ptr(),
@@ -37339,7 +37372,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ExportTable_NoFunctions2_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -37414,14 +37447,14 @@ pub static WasmModuleVerifyTest_ExportTableOne_Test_VTABLE: rt::Const<(
 
 impl WasmModuleVerifyTest_ExportTableOne_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
             base_ArrayVector_T_243_66e3b::<u8, 20>(WasmModuleVerifyTest_ExportTableOne_Test_TestBody_data.p()),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -37432,9 +37465,9 @@ impl WasmModuleVerifyTest_ExportTableOne_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     3392,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
@@ -37448,7 +37481,8 @@ impl WasmModuleVerifyTest_ExportTableOne_Test {
                 c"result.value()->functions.size()".as_ptr(),
                 &1,
                 &vector_WasmFunction::size(
-                    &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).functions,
+                    &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
+                        .functions,
                 ),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -37477,7 +37511,7 @@ impl WasmModuleVerifyTest_ExportTableOne_Test {
                 c"result.value()->export_table.size()".as_ptr(),
                 &1,
                 &vector_WasmExport::size(
-                    &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                    &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                         .export_table,
                 ),
             );
@@ -37514,11 +37548,11 @@ pub static WasmModuleVerifyTest_ExportTableOne_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_WasmModuleVerifyTest_ExportTableOne_Test_test_info_() {
     *WasmModuleVerifyTest_ExportTableOne_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_28a8);
-            string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ExportTableOne".as_ptr(),
@@ -37528,7 +37562,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ExportTableOne_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -37626,7 +37660,7 @@ pub static WasmModuleVerifyTest_ExportNameWithInvalidStringLength_Test_VTABLE: r
 impl WasmModuleVerifyTest_ExportNameWithInvalidStringLength_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -37638,7 +37672,7 @@ impl WasmModuleVerifyTest_ExportNameWithInvalidStringLength_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -37647,7 +37681,7 @@ impl WasmModuleVerifyTest_ExportNameWithInvalidStringLength_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -37660,7 +37694,7 @@ impl WasmModuleVerifyTest_ExportNameWithInvalidStringLength_Test {
                                 _of: std::marker::PhantomData,
                             },
                             3411,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -37691,11 +37725,11 @@ pub static WasmModuleVerifyTest_ExportNameWithInvalidStringLength_Test_test_info
 
 pub unsafe fn start_WasmModuleVerifyTest_ExportNameWithInvalidStringLength_Test_test_info_() {
     *WasmModuleVerifyTest_ExportNameWithInvalidStringLength_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9618);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ExportNameWithInvalidStringLength".as_ptr(),
@@ -37705,7 +37739,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ExportNameWithInvalidStringLength_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -37803,14 +37837,14 @@ pub static WasmModuleVerifyTest_ExportTableTwo_Test_VTABLE: rt::Const<(
 
 impl WasmModuleVerifyTest_ExportTableTwo_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
             base_ArrayVector_T_243_66e3b::<u8, 30>(WasmModuleVerifyTest_ExportTableTwo_Test_TestBody_data.p()),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -37821,9 +37855,9 @@ impl WasmModuleVerifyTest_ExportTableTwo_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     3429,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
@@ -37837,7 +37871,8 @@ impl WasmModuleVerifyTest_ExportTableTwo_Test {
                 c"result.value()->functions.size()".as_ptr(),
                 &1,
                 &vector_WasmFunction::size(
-                    &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).functions,
+                    &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
+                        .functions,
                 ),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -37866,7 +37901,7 @@ impl WasmModuleVerifyTest_ExportTableTwo_Test {
                 c"result.value()->export_table.size()".as_ptr(),
                 &2,
                 &vector_WasmExport::size(
-                    &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                    &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                         .export_table,
                 ),
             );
@@ -37903,11 +37938,11 @@ pub static WasmModuleVerifyTest_ExportTableTwo_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_WasmModuleVerifyTest_ExportTableTwo_Test_test_info_() {
     *WasmModuleVerifyTest_ExportTableTwo_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_6777_46777);
-            string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ExportTableTwo".as_ptr(),
@@ -37917,7 +37952,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ExportTableTwo_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -38022,14 +38057,14 @@ pub static WasmModuleVerifyTest_ExportTableThree_Test_VTABLE: rt::Const<(
 
 impl WasmModuleVerifyTest_ExportTableThree_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
             base_ArrayVector_T_243_66e3b::<u8, 33>(WasmModuleVerifyTest_ExportTableThree_Test_TestBody_data.p()),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -38040,9 +38075,9 @@ impl WasmModuleVerifyTest_ExportTableThree_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     3452,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
@@ -38056,7 +38091,8 @@ impl WasmModuleVerifyTest_ExportTableThree_Test {
                 c"result.value()->functions.size()".as_ptr(),
                 &3,
                 &vector_WasmFunction::size(
-                    &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).functions,
+                    &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
+                        .functions,
                 ),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -38085,7 +38121,7 @@ impl WasmModuleVerifyTest_ExportTableThree_Test {
                 c"result.value()->export_table.size()".as_ptr(),
                 &3,
                 &vector_WasmExport::size(
-                    &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                    &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                         .export_table,
                 ),
             );
@@ -38121,11 +38157,11 @@ pub static WasmModuleVerifyTest_ExportTableThree_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_WasmModuleVerifyTest_ExportTableThree_Test_test_info_() {
     *WasmModuleVerifyTest_ExportTableThree_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e37a);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ExportTableThree".as_ptr(),
@@ -38135,7 +38171,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ExportTableThree_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -38275,14 +38311,14 @@ impl WasmModuleVerifyTest_ExportTableThreeOne_Test {
             ];
             if i < 3 {
                 {
-                    let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+                    let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
                     WasmModuleVerifyTest::DecodeModule(
                         &raw mut _result,
                         this as *mut WasmModuleVerifyTest,
                         base_ArrayVector_T_243_66e3b::<u8, 26>(&raw const data),
                     );
                     let __result = rt::guard(&raw mut _result);
-                    if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+                    if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                         {
                             rt::temp!(t_1, Message);
                             rt::temp!(t_3, AssertHelper);
@@ -38293,9 +38329,11 @@ impl WasmModuleVerifyTest_ExportTableThreeOne_Test {
                                 TestPartResult::kNonFatalFailure,
                                 c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                                 3471,
-                                string::__Cr_c_str_const_e0295(WasmError::message(
-                                    Result__shared_ptr_WasmModule::error_const(&raw const _result),
-                                )),
+                                <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(Result_::<
+                                    shared_ptr<WasmModule>,
+                                >::error_const(
+                                    &raw const _result
+                                ))),
                             );
                             AssertHelper::op_assign(t_3.live(), a_2);
                         }
@@ -38304,7 +38342,7 @@ impl WasmModuleVerifyTest_ExportTableThreeOne_Test {
                 }
             } else {
                 {
-                    let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+                    let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
                     WasmModuleVerifyTest::DecodeModule(
                         &raw mut _result,
                         this as *mut WasmModuleVerifyTest,
@@ -38313,7 +38351,7 @@ impl WasmModuleVerifyTest_ExportTableThreeOne_Test {
                     let __result_2 = rt::guard(&raw mut _result);
                     {
                         let mut gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                            assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                                 &raw const _result,
                             )),
                             expected_result: false,
@@ -38322,7 +38360,7 @@ impl WasmModuleVerifyTest_ExportTableThreeOne_Test {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_4, Message);
-                                rt::temp!(t_7, string);
+                                rt::temp!(t_7, basic_string<i8>);
                                 rt::temp!(t_6, AssertHelper);
                                 Message::ctor(t_4.p());
                                 let a_5 = t_4.live() as *const Message;
@@ -38335,7 +38373,7 @@ impl WasmModuleVerifyTest_ExportTableThreeOne_Test {
                                         _of: std::marker::PhantomData,
                                     },
                                     3473,
-                                    string::to_string_view({
+                                    <basic_string<i8>>::to_string_view({
                                         GetBoolAssertionFailureMessage(
                                             t_7.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -38367,11 +38405,11 @@ pub static WasmModuleVerifyTest_ExportTableThreeOne_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_WasmModuleVerifyTest_ExportTableThreeOne_Test_test_info_() {
     *WasmModuleVerifyTest_ExportTableThreeOne_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6989);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ExportTableThreeOne".as_ptr(),
@@ -38381,7 +38419,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ExportTableThreeOne_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -38454,10 +38492,16 @@ pub static WasmModuleVerifyTest_ExportTableOne_off_end_Test_VTABLE: rt::Const<(
 
 impl WasmModuleVerifyTest_ExportTableOne_off_end_Test {
     pub unsafe fn TestBody(this: *mut Self) {
+        const {
+            assert!(
+                rt::len(WasmModuleVerifyTest_ExportTableOne_off_end_Test_TestBody_data.p()) - 3
+                    < rt::len(WasmModuleVerifyTest_ExportTableOne_off_end_Test_TestBody_data.p())
+            )
+        };
         let mut _length: usize = rt::len(WasmModuleVerifyTest_ExportTableOne_off_end_Test_TestBody_data.p()) - 3;
         while _length < rt::len(WasmModuleVerifyTest_ExportTableOne_off_end_Test_TestBody_data.p()) {
             {
-                let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+                let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
                 WasmModuleVerifyTest::DecodeModule(
                     &raw mut _result,
                     this as *mut WasmModuleVerifyTest,
@@ -38469,7 +38513,7 @@ impl WasmModuleVerifyTest_ExportTableOne_off_end_Test {
                 let __result = rt::guard(&raw mut _result);
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                        assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                             &raw const _result,
                         )),
                         expected_result: false,
@@ -38478,7 +38522,7 @@ impl WasmModuleVerifyTest_ExportTableOne_off_end_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_1, Message);
-                            rt::temp!(t_4, string);
+                            rt::temp!(t_4, basic_string<i8>);
                             rt::temp!(t_3, AssertHelper);
                             Message::ctor(t_1.p());
                             let a_2 = t_1.live() as *const Message;
@@ -38491,7 +38535,7 @@ impl WasmModuleVerifyTest_ExportTableOne_off_end_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 3490,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -38523,11 +38567,11 @@ pub static WasmModuleVerifyTest_ExportTableOne_off_end_Test_test_info_: rt::Late
 
 pub unsafe fn start_WasmModuleVerifyTest_ExportTableOne_off_end_Test_test_info_() {
     *WasmModuleVerifyTest_ExportTableOne_off_end_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0bce);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ExportTableOne_off_end".as_ptr(),
@@ -38537,7 +38581,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ExportTableOne_off_end_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -38632,7 +38676,7 @@ pub static WasmModuleVerifyTest_Regression_648070_Test_VTABLE: rt::Const<(
 impl WasmModuleVerifyTest_Regression_648070_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -38644,7 +38688,7 @@ impl WasmModuleVerifyTest_Regression_648070_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -38653,7 +38697,7 @@ impl WasmModuleVerifyTest_Regression_648070_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -38666,7 +38710,7 @@ impl WasmModuleVerifyTest_Regression_648070_Test {
                                 _of: std::marker::PhantomData,
                             },
                             3498,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -38696,11 +38740,11 @@ pub static WasmModuleVerifyTest_Regression_648070_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_WasmModuleVerifyTest_Regression_648070_Test_test_info_() {
     *WasmModuleVerifyTest_Regression_648070_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a6e8);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Regression_648070".as_ptr(),
@@ -38710,7 +38754,7 @@ pub unsafe fn start_WasmModuleVerifyTest_Regression_648070_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -38798,7 +38842,7 @@ impl WasmModuleVerifyTest_Regression_738097_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // The function body size caused an integer overflow in the module decoder.
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -38810,7 +38854,7 @@ impl WasmModuleVerifyTest_Regression_738097_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -38819,7 +38863,7 @@ impl WasmModuleVerifyTest_Regression_738097_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -38832,7 +38876,7 @@ impl WasmModuleVerifyTest_Regression_738097_Test {
                                 _of: std::marker::PhantomData,
                             },
                             3511,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -38862,11 +38906,11 @@ pub static WasmModuleVerifyTest_Regression_738097_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_WasmModuleVerifyTest_Regression_738097_Test_test_info_() {
     *WasmModuleVerifyTest_Regression_738097_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_541c);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Regression_738097".as_ptr(),
@@ -38876,7 +38920,7 @@ pub unsafe fn start_WasmModuleVerifyTest_Regression_738097_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -39004,7 +39048,7 @@ impl WasmModuleVerifyTest_FunctionBodySizeLimit_Test {
             let total: usize = size_of::<[u8; 22]>().wrapping_add(body_size as usize);
             let buffer = rt::calloc(1usize, total) as *mut u8;
             rt::memcpy_inline(buffer as *mut rt::c_void, &raw mut data as *const rt::c_void, size_of::<[u8; 22]>());
-            let mut result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut result,
                 this as *mut WasmModuleVerifyTest,
@@ -39014,7 +39058,7 @@ impl WasmModuleVerifyTest_FunctionBodySizeLimit_Test {
             if body_size as usize <= kV8MaxWasmFunctionSize {
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                        assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                             &raw const result,
                         )),
                         expected_result: true,
@@ -39023,7 +39067,7 @@ impl WasmModuleVerifyTest_FunctionBodySizeLimit_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_1, Message);
-                            rt::temp!(t_4, string);
+                            rt::temp!(t_4, basic_string<i8>);
                             rt::temp!(t_3, AssertHelper);
                             Message::ctor(t_1.p());
                             let a_2 = t_1.live() as *const Message;
@@ -39036,7 +39080,7 @@ impl WasmModuleVerifyTest_FunctionBodySizeLimit_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 3531,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -39054,7 +39098,7 @@ impl WasmModuleVerifyTest_FunctionBodySizeLimit_Test {
             } else {
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                        assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                             &raw const result,
                         )),
                         expected_result: false,
@@ -39063,7 +39107,7 @@ impl WasmModuleVerifyTest_FunctionBodySizeLimit_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_5, Message);
-                            rt::temp!(t_8, string);
+                            rt::temp!(t_8, basic_string<i8>);
                             rt::temp!(t_7, AssertHelper);
                             Message::ctor(t_5.p());
                             let a_6 = t_5.live() as *const Message;
@@ -39076,7 +39120,7 @@ impl WasmModuleVerifyTest_FunctionBodySizeLimit_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 3533,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_8.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -39108,11 +39152,11 @@ pub static WasmModuleVerifyTest_FunctionBodySizeLimit_Test_test_info_: rt::Late<
 
 pub unsafe fn start_WasmModuleVerifyTest_FunctionBodySizeLimit_Test_test_info_() {
     *WasmModuleVerifyTest_FunctionBodySizeLimit_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4fa1);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FunctionBodySizeLimit".as_ptr(),
@@ -39122,7 +39166,7 @@ pub unsafe fn start_WasmModuleVerifyTest_FunctionBodySizeLimit_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -39195,7 +39239,7 @@ pub static WasmModuleVerifyTest_IllegalTypeCode_Test_VTABLE: rt::Const<(
 impl WasmModuleVerifyTest_IllegalTypeCode_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -39204,7 +39248,7 @@ impl WasmModuleVerifyTest_IllegalTypeCode_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -39213,7 +39257,7 @@ impl WasmModuleVerifyTest_IllegalTypeCode_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -39226,7 +39270,7 @@ impl WasmModuleVerifyTest_IllegalTypeCode_Test {
                                 _of: std::marker::PhantomData,
                             },
                             3541,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -39241,7 +39285,7 @@ impl WasmModuleVerifyTest_IllegalTypeCode_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -39251,7 +39295,7 @@ impl WasmModuleVerifyTest_IllegalTypeCode_Test {
                             HasSubstr::<19>(t_6.p(), c"invalid value type".as_ptr() as *const [i8; 19]);
                             t_6.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                     }
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -39288,11 +39332,11 @@ pub static WasmModuleVerifyTest_IllegalTypeCode_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_WasmModuleVerifyTest_IllegalTypeCode_Test_test_info_() {
     *WasmModuleVerifyTest_IllegalTypeCode_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_9080);
-            string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"IllegalTypeCode".as_ptr(),
@@ -39302,7 +39346,7 @@ pub unsafe fn start_WasmModuleVerifyTest_IllegalTypeCode_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -39379,14 +39423,14 @@ pub static WasmModuleVerifyTest_FunctionBodies_empty_Test_VTABLE: rt::Const<(
 impl WasmModuleVerifyTest_FunctionBodies_empty_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
                 base_ArrayVector_T_243_66e3b::<u8, 9>(WasmModuleVerifyTest_FunctionBodies_empty_Test_TestBody_data.p()),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -39397,9 +39441,9 @@ impl WasmModuleVerifyTest_FunctionBodies_empty_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         3550,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -39420,11 +39464,11 @@ pub static WasmModuleVerifyTest_FunctionBodies_empty_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_WasmModuleVerifyTest_FunctionBodies_empty_Test_test_info_() {
     *WasmModuleVerifyTest_FunctionBodies_empty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fd66);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FunctionBodies_empty".as_ptr(),
@@ -39434,7 +39478,7 @@ pub unsafe fn start_WasmModuleVerifyTest_FunctionBodies_empty_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -39520,7 +39564,7 @@ pub static WasmModuleVerifyTest_FunctionBodies_one_empty_Test_VTABLE: rt::Const<
 impl WasmModuleVerifyTest_FunctionBodies_one_empty_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -39529,7 +39573,7 @@ impl WasmModuleVerifyTest_FunctionBodies_one_empty_Test {
                 ),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -39540,9 +39584,9 @@ impl WasmModuleVerifyTest_FunctionBodies_one_empty_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         3559,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -39563,11 +39607,11 @@ pub static WasmModuleVerifyTest_FunctionBodies_one_empty_Test_test_info_: rt::La
 
 pub unsafe fn start_WasmModuleVerifyTest_FunctionBodies_one_empty_Test_test_info_() {
     *WasmModuleVerifyTest_FunctionBodies_one_empty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_328b);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FunctionBodies_one_empty".as_ptr(),
@@ -39577,7 +39621,7 @@ pub unsafe fn start_WasmModuleVerifyTest_FunctionBodies_one_empty_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -39668,7 +39712,7 @@ pub static WasmModuleVerifyTest_FunctionBodies_one_nop_Test_VTABLE: rt::Const<(
 impl WasmModuleVerifyTest_FunctionBodies_one_nop_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -39677,7 +39721,7 @@ impl WasmModuleVerifyTest_FunctionBodies_one_nop_Test {
                 ),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -39688,9 +39732,9 @@ impl WasmModuleVerifyTest_FunctionBodies_one_nop_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         3568,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -39711,11 +39755,11 @@ pub static WasmModuleVerifyTest_FunctionBodies_one_nop_Test_test_info_: rt::Late
 
 pub unsafe fn start_WasmModuleVerifyTest_FunctionBodies_one_nop_Test_test_info_() {
     *WasmModuleVerifyTest_FunctionBodies_one_nop_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f6c2);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FunctionBodies_one_nop".as_ptr(),
@@ -39725,7 +39769,7 @@ pub unsafe fn start_WasmModuleVerifyTest_FunctionBodies_one_nop_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -39819,7 +39863,7 @@ pub static WasmModuleVerifyTest_FunctionBodies_count_mismatch1_Test_VTABLE: rt::
 impl WasmModuleVerifyTest_FunctionBodies_count_mismatch1_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -39831,7 +39875,7 @@ impl WasmModuleVerifyTest_FunctionBodies_count_mismatch1_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -39840,7 +39884,7 @@ impl WasmModuleVerifyTest_FunctionBodies_count_mismatch1_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -39853,7 +39897,7 @@ impl WasmModuleVerifyTest_FunctionBodies_count_mismatch1_Test {
                                 _of: std::marker::PhantomData,
                             },
                             3577,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -39884,11 +39928,11 @@ pub static WasmModuleVerifyTest_FunctionBodies_count_mismatch1_Test_test_info_: 
 
 pub unsafe fn start_WasmModuleVerifyTest_FunctionBodies_count_mismatch1_Test_test_info_() {
     *WasmModuleVerifyTest_FunctionBodies_count_mismatch1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a9d1);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FunctionBodies_count_mismatch1".as_ptr(),
@@ -39898,7 +39942,7 @@ pub unsafe fn start_WasmModuleVerifyTest_FunctionBodies_count_mismatch1_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -39992,7 +40036,7 @@ pub static WasmModuleVerifyTest_FunctionBodies_count_mismatch2_Test_VTABLE: rt::
 impl WasmModuleVerifyTest_FunctionBodies_count_mismatch2_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -40004,7 +40048,7 @@ impl WasmModuleVerifyTest_FunctionBodies_count_mismatch2_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -40013,7 +40057,7 @@ impl WasmModuleVerifyTest_FunctionBodies_count_mismatch2_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -40026,7 +40070,7 @@ impl WasmModuleVerifyTest_FunctionBodies_count_mismatch2_Test {
                                 _of: std::marker::PhantomData,
                             },
                             3586,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -40057,11 +40101,11 @@ pub static WasmModuleVerifyTest_FunctionBodies_count_mismatch2_Test_test_info_: 
 
 pub unsafe fn start_WasmModuleVerifyTest_FunctionBodies_count_mismatch2_Test_test_info_() {
     *WasmModuleVerifyTest_FunctionBodies_count_mismatch2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ac63);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FunctionBodies_count_mismatch2".as_ptr(),
@@ -40071,7 +40115,7 @@ pub unsafe fn start_WasmModuleVerifyTest_FunctionBodies_count_mismatch2_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -40167,14 +40211,14 @@ pub static WasmModuleVerifyTest_Names_empty_Test_VTABLE: rt::Const<(
 impl WasmModuleVerifyTest_Names_empty_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
                 base_ArrayVector_T_243_66e3b::<u8, 16>(WasmModuleVerifyTest_Names_empty_Test_TestBody_data.p()),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -40185,9 +40229,9 @@ impl WasmModuleVerifyTest_Names_empty_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         3593,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -40208,11 +40252,11 @@ pub static WasmModuleVerifyTest_Names_empty_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_WasmModuleVerifyTest_Names_empty_Test_test_info_() {
     *WasmModuleVerifyTest_Names_empty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8383);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Names_empty".as_ptr(),
@@ -40222,7 +40266,7 @@ pub unsafe fn start_WasmModuleVerifyTest_Names_empty_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -40318,14 +40362,14 @@ impl WasmModuleVerifyTest_Names_one_empty_Test {
         // TODO(wasm): This test does not test anything (corrupt name section does not
         // fail validation).
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
                 base_ArrayVector_T_243_66e3b::<u8, 27>(WasmModuleVerifyTest_Names_one_empty_Test_TestBody_data.p()),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -40336,9 +40380,9 @@ impl WasmModuleVerifyTest_Names_one_empty_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         3605,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -40360,11 +40404,11 @@ pub static WasmModuleVerifyTest_Names_one_empty_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_WasmModuleVerifyTest_Names_one_empty_Test_test_info_() {
     *WasmModuleVerifyTest_Names_one_empty_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_4ea9_84ea9);
-            string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Names_one_empty".as_ptr(),
@@ -40374,7 +40418,7 @@ pub unsafe fn start_WasmModuleVerifyTest_Names_one_empty_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -40481,14 +40525,14 @@ impl WasmModuleVerifyTest_Names_two_empty_Test {
         // TODO(wasm): This test does not test anything (corrupt name section does not
         // fail validation).
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
                 base_ArrayVector_T_243_66e3b::<u8, 34>(WasmModuleVerifyTest_Names_two_empty_Test_TestBody_data.p()),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -40499,9 +40543,9 @@ impl WasmModuleVerifyTest_Names_two_empty_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         3619,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -40523,11 +40567,11 @@ pub static WasmModuleVerifyTest_Names_two_empty_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_WasmModuleVerifyTest_Names_two_empty_Test_test_info_() {
     *WasmModuleVerifyTest_Names_two_empty_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_0f0c);
-            string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Names_two_empty".as_ptr(),
@@ -40537,7 +40581,7 @@ pub unsafe fn start_WasmModuleVerifyTest_Names_two_empty_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -40649,14 +40693,14 @@ pub static WasmModuleVerifyTest_Regression684855_Test_VTABLE: rt::Const<(
 impl WasmModuleVerifyTest_Regression684855_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
                 base_ArrayVector_T_243_66e3b::<u8, 19>(WasmModuleVerifyTest_Regression684855_Test_TestBody_data.p()),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -40667,9 +40711,9 @@ impl WasmModuleVerifyTest_Regression684855_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         3637,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -40690,11 +40734,11 @@ pub static WasmModuleVerifyTest_Regression684855_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_WasmModuleVerifyTest_Regression684855_Test_test_info_() {
     *WasmModuleVerifyTest_Regression684855_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_00c2_d00c2);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Regression684855".as_ptr(),
@@ -40704,7 +40748,7 @@ pub unsafe fn start_WasmModuleVerifyTest_Regression684855_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -40800,7 +40844,7 @@ pub static WasmModuleVerifyTest_FunctionSectionWithoutCodeSection_Test_VTABLE: r
 
 impl WasmModuleVerifyTest_FunctionSectionWithoutCodeSection_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -40811,14 +40855,14 @@ impl WasmModuleVerifyTest_FunctionSectionWithoutCodeSection_Test {
         let _result = rt::guard(&raw mut result);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const result)),
+                assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(&raw const result)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -40831,7 +40875,7 @@ impl WasmModuleVerifyTest_FunctionSectionWithoutCodeSection_Test {
                             _of: std::marker::PhantomData,
                         },
                         3646,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -40846,7 +40890,7 @@ impl WasmModuleVerifyTest_FunctionSectionWithoutCodeSection_Test {
                 }
             }
         }
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -40859,7 +40903,7 @@ impl WasmModuleVerifyTest_FunctionSectionWithoutCodeSection_Test {
                         );
                         t_6.live()
                     });
-                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const result)));
+                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
                 }
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -40895,11 +40939,11 @@ pub static WasmModuleVerifyTest_FunctionSectionWithoutCodeSection_Test_test_info
 
 pub unsafe fn start_WasmModuleVerifyTest_FunctionSectionWithoutCodeSection_Test_test_info_() {
     *WasmModuleVerifyTest_FunctionSectionWithoutCodeSection_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4a3b);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FunctionSectionWithoutCodeSection".as_ptr(),
@@ -40909,7 +40953,7 @@ pub unsafe fn start_WasmModuleVerifyTest_FunctionSectionWithoutCodeSection_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -40999,7 +41043,7 @@ pub static WasmModuleVerifyTest_CodeSectionWithoutFunctionSection_Test_VTABLE: r
 
 impl WasmModuleVerifyTest_CodeSectionWithoutFunctionSection_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -41010,14 +41054,14 @@ impl WasmModuleVerifyTest_CodeSectionWithoutFunctionSection_Test {
         let _result = rt::guard(&raw mut result);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const result)),
+                assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(&raw const result)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -41030,7 +41074,7 @@ impl WasmModuleVerifyTest_CodeSectionWithoutFunctionSection_Test {
                             _of: std::marker::PhantomData,
                         },
                         3652,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -41045,7 +41089,7 @@ impl WasmModuleVerifyTest_CodeSectionWithoutFunctionSection_Test {
                 }
             }
         }
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -41058,7 +41102,7 @@ impl WasmModuleVerifyTest_CodeSectionWithoutFunctionSection_Test {
                         );
                         t_6.live()
                     });
-                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const result)));
+                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
                 }
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -41094,11 +41138,11 @@ pub static WasmModuleVerifyTest_CodeSectionWithoutFunctionSection_Test_test_info
 
 pub unsafe fn start_WasmModuleVerifyTest_CodeSectionWithoutFunctionSection_Test_test_info_() {
     *WasmModuleVerifyTest_CodeSectionWithoutFunctionSection_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_84aa);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CodeSectionWithoutFunctionSection".as_ptr(),
@@ -41108,7 +41152,7 @@ pub unsafe fn start_WasmModuleVerifyTest_CodeSectionWithoutFunctionSection_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -41188,7 +41232,7 @@ pub static WasmModuleVerifyTest_EmptyFunctionSectionWithoutCodeSection_Test_VTAB
 impl WasmModuleVerifyTest_EmptyFunctionSectionWithoutCodeSection_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -41197,7 +41241,7 @@ impl WasmModuleVerifyTest_EmptyFunctionSectionWithoutCodeSection_Test {
                 ),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -41208,9 +41252,9 @@ impl WasmModuleVerifyTest_EmptyFunctionSectionWithoutCodeSection_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         3657,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -41233,11 +41277,11 @@ pub static WasmModuleVerifyTest_EmptyFunctionSectionWithoutCodeSection_Test_test
 
 pub unsafe fn start_WasmModuleVerifyTest_EmptyFunctionSectionWithoutCodeSection_Test_test_info_() {
     *WasmModuleVerifyTest_EmptyFunctionSectionWithoutCodeSection_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a123_8a123);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EmptyFunctionSectionWithoutCodeSection".as_ptr(),
@@ -41247,7 +41291,7 @@ pub unsafe fn start_WasmModuleVerifyTest_EmptyFunctionSectionWithoutCodeSection_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -41328,7 +41372,7 @@ impl WasmModuleVerifyTest_DoubleNonEmptyFunctionSection_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Regression test for https://crbug.com/1342274.
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -41340,7 +41384,7 @@ impl WasmModuleVerifyTest_DoubleNonEmptyFunctionSection_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -41349,7 +41393,7 @@ impl WasmModuleVerifyTest_DoubleNonEmptyFunctionSection_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -41362,7 +41406,7 @@ impl WasmModuleVerifyTest_DoubleNonEmptyFunctionSection_Test {
                                 _of: std::marker::PhantomData,
                             },
                             3665,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -41393,11 +41437,11 @@ pub static WasmModuleVerifyTest_DoubleNonEmptyFunctionSection_Test_test_info_: r
 
 pub unsafe fn start_WasmModuleVerifyTest_DoubleNonEmptyFunctionSection_Test_test_info_() {
     *WasmModuleVerifyTest_DoubleNonEmptyFunctionSection_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c11b);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DoubleNonEmptyFunctionSection".as_ptr(),
@@ -41407,7 +41451,7 @@ pub unsafe fn start_WasmModuleVerifyTest_DoubleNonEmptyFunctionSection_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -41501,7 +41545,7 @@ pub static WasmModuleVerifyTest_EmptyCodeSectionWithoutFunctionSection_Test_VTAB
 impl WasmModuleVerifyTest_EmptyCodeSectionWithoutFunctionSection_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -41510,7 +41554,7 @@ impl WasmModuleVerifyTest_EmptyCodeSectionWithoutFunctionSection_Test {
                 ),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -41521,9 +41565,9 @@ impl WasmModuleVerifyTest_EmptyCodeSectionWithoutFunctionSection_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         3670,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -41546,11 +41590,11 @@ pub static WasmModuleVerifyTest_EmptyCodeSectionWithoutFunctionSection_Test_test
 
 pub unsafe fn start_WasmModuleVerifyTest_EmptyCodeSectionWithoutFunctionSection_Test_test_info_() {
     *WasmModuleVerifyTest_EmptyCodeSectionWithoutFunctionSection_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_da8f);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EmptyCodeSectionWithoutFunctionSection".as_ptr(),
@@ -41560,7 +41604,7 @@ pub unsafe fn start_WasmModuleVerifyTest_EmptyCodeSectionWithoutFunctionSection_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -41643,7 +41687,7 @@ pub static WasmModuleVerifyTest_Multiple_Named_Sections_Test_VTABLE: rt::Const<(
 impl WasmModuleVerifyTest_Multiple_Named_Sections_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -41652,7 +41696,7 @@ impl WasmModuleVerifyTest_Multiple_Named_Sections_Test {
                 ),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -41663,9 +41707,9 @@ impl WasmModuleVerifyTest_Multiple_Named_Sections_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         3683,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -41689,11 +41733,11 @@ pub static WasmModuleVerifyTest_Multiple_Named_Sections_Test_test_info_: rt::Lat
 
 pub unsafe fn start_WasmModuleVerifyTest_Multiple_Named_Sections_Test_test_info_() {
     *WasmModuleVerifyTest_Multiple_Named_Sections_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d5bb);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Multiple_Named_Sections".as_ptr(),
@@ -41703,7 +41747,7 @@ pub unsafe fn start_WasmModuleVerifyTest_Multiple_Named_Sections_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -41807,7 +41851,7 @@ pub static WasmModuleVerifyTest_Section_Name_No_UTF8_Test_VTABLE: rt::Const<(
 impl WasmModuleVerifyTest_Section_Name_No_UTF8_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -41819,7 +41863,7 @@ impl WasmModuleVerifyTest_Section_Name_No_UTF8_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -41828,7 +41872,7 @@ impl WasmModuleVerifyTest_Section_Name_No_UTF8_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -41841,7 +41885,7 @@ impl WasmModuleVerifyTest_Section_Name_No_UTF8_Test {
                                 _of: std::marker::PhantomData,
                             },
                             3688,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -41871,11 +41915,11 @@ pub static WasmModuleVerifyTest_Section_Name_No_UTF8_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_WasmModuleVerifyTest_Section_Name_No_UTF8_Test_test_info_() {
     *WasmModuleVerifyTest_Section_Name_No_UTF8_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_e79e_8e79e);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Section_Name_No_UTF8".as_ptr(),
@@ -41885,7 +41929,7 @@ pub unsafe fn start_WasmModuleVerifyTest_Section_Name_No_UTF8_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -42210,11 +42254,11 @@ pub static WasmModuleCustomSectionTest_ThreeUnknownSections_Test_test_info_: rt:
 
 pub unsafe fn start_WasmModuleCustomSectionTest_ThreeUnknownSections_Test_test_info_() {
     *WasmModuleCustomSectionTest_ThreeUnknownSections_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e02f);
-        string::ctor_0(t_1.p(), c"WasmModuleCustomSectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleCustomSectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ThreeUnknownSections".as_ptr(),
@@ -42224,7 +42268,7 @@ pub unsafe fn start_WasmModuleCustomSectionTest_ThreeUnknownSections_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -42380,11 +42424,11 @@ pub static WasmModuleCustomSectionTest_TwoKnownTwoUnknownSections_Test_test_info
 
 pub unsafe fn start_WasmModuleCustomSectionTest_TwoKnownTwoUnknownSections_Test_test_info_() {
     *WasmModuleCustomSectionTest_TwoKnownTwoUnknownSections_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e27d);
-        string::ctor_0(t_1.p(), c"WasmModuleCustomSectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleCustomSectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TwoKnownTwoUnknownSections".as_ptr(),
@@ -42394,7 +42438,7 @@ pub unsafe fn start_WasmModuleCustomSectionTest_TwoKnownTwoUnknownSections_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -42525,7 +42569,7 @@ pub static WasmModuleVerifyTest_SourceMappingURLSection_Test_VTABLE: rt::Const<(
 
 impl WasmModuleVerifyTest_SourceMappingURLSection_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModuleNoHeader(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -42534,14 +42578,14 @@ impl WasmModuleVerifyTest_SourceMappingURLSection_Test {
         let _result = rt::guard(&raw mut result);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const result)),
+                assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(&raw const result)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -42554,7 +42598,7 @@ impl WasmModuleVerifyTest_SourceMappingURLSection_Test {
                             _of: std::marker::PhantomData,
                         },
                         3758,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -42577,7 +42621,7 @@ impl WasmModuleVerifyTest_SourceMappingURLSection_Test {
                 c"result.value()->debug_symbols.size()".as_ptr(),
                 &3,
                 &__Cr_array_b7f31::<WasmDebugSymbols, 3>::__Cr_size_const_4e757(
-                    &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                    &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                         .debug_symbols,
                 ),
             );
@@ -42607,7 +42651,7 @@ impl WasmModuleVerifyTest_SourceMappingURLSection_Test {
                 c"result.value()->debug_symbols[WasmDebugSymbols::Type::SourceMap].type".as_ptr(),
                 &WasmDebugSymbols::SourceMap,
                 &raw const (*__Cr_array_b7f31::<WasmDebugSymbols, 3>::op_index(
-                    &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                    &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                         .debug_symbols,
                     WasmDebugSymbols::SourceMap as usize,
                 ))
@@ -42639,7 +42683,7 @@ impl WasmModuleVerifyTest_SourceMappingURLSection_Test {
                 c"result.value() ->debug_symbols[WasmDebugSymbols::Type::EmbeddedDWARF] .type".as_ptr(),
                 &WasmDebugSymbols::None_,
                 &raw const (*__Cr_array_b7f31::<WasmDebugSymbols, 3>::op_index(
-                    &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                    &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                         .debug_symbols,
                     WasmDebugSymbols::EmbeddedDWARF as usize,
                 ))
@@ -42671,7 +42715,7 @@ impl WasmModuleVerifyTest_SourceMappingURLSection_Test {
                 c"result.value() ->debug_symbols[WasmDebugSymbols::Type::ExternalDWARF] .type".as_ptr(),
                 &WasmDebugSymbols::None_,
                 &raw const (*__Cr_array_b7f31::<WasmDebugSymbols, 3>::op_index(
-                    &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                    &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                         .debug_symbols,
                     WasmDebugSymbols::ExternalDWARF as usize,
                 ))
@@ -42701,7 +42745,8 @@ impl WasmModuleVerifyTest_SourceMappingURLSection_Test {
         let external_url = ModuleWireBytes::GetNameOrNull(
             &raw const wire_bytes,
             (*__Cr_array_b7f31::<WasmDebugSymbols, 3>::op_index(
-                &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).debug_symbols,
+                &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
+                    .debug_symbols,
                 WasmDebugSymbols::SourceMap as usize,
             ))
             .external_url,
@@ -42709,14 +42754,14 @@ impl WasmModuleVerifyTest_SourceMappingURLSection_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_17, string);
+                rt::temp!(t_17, basic_string<i8>);
                 EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<10>(
                     &raw mut gtest_ar,
                     c"\"src/xyz.c\"".as_ptr(),
                     c"std::string(external_url.data(), external_url.size())".as_ptr(),
                     c"src/xyz.c".as_ptr() as *const [i8; 10],
                     {
-                        string::ctor_i8_ptr(
+                        <basic_string<i8>>::ctor_i8_ptr(
                             t_17.p(),
                             external_url.data(),
                             external_url.size(),
@@ -42758,11 +42803,11 @@ pub static WasmModuleVerifyTest_SourceMappingURLSection_Test_test_info_: rt::Lat
 
 pub unsafe fn start_WasmModuleVerifyTest_SourceMappingURLSection_Test_test_info_() {
     *WasmModuleVerifyTest_SourceMappingURLSection_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_88ea);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SourceMappingURLSection".as_ptr(),
@@ -42772,7 +42817,7 @@ pub unsafe fn start_WasmModuleVerifyTest_SourceMappingURLSection_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -42885,7 +42930,7 @@ pub static WasmModuleVerifyTest_BadSourceMappingURLSection_Test_VTABLE: rt::Cons
 
 impl WasmModuleVerifyTest_BadSourceMappingURLSection_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModuleNoHeader(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -42896,14 +42941,14 @@ impl WasmModuleVerifyTest_BadSourceMappingURLSection_Test {
         let _result = rt::guard(&raw mut result);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const result)),
+                assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(&raw const result)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -42916,7 +42961,7 @@ impl WasmModuleVerifyTest_BadSourceMappingURLSection_Test {
                             _of: std::marker::PhantomData,
                         },
                         3784,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -42939,7 +42984,7 @@ impl WasmModuleVerifyTest_BadSourceMappingURLSection_Test {
                 c"result.value()->debug_symbols.size()".as_ptr(),
                 &3,
                 &__Cr_array_b7f31::<WasmDebugSymbols, 3>::__Cr_size_const_4e757(
-                    &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                    &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                         .debug_symbols,
                 ),
             );
@@ -42963,7 +43008,7 @@ impl WasmModuleVerifyTest_BadSourceMappingURLSection_Test {
         }
         let mut i: usize = 0;
         while i < __Cr_array_b7f31::<WasmDebugSymbols, 3>::__Cr_size_const_4e757(
-            &raw const (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).debug_symbols,
+            &raw const (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).debug_symbols,
         ) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -42973,7 +43018,7 @@ impl WasmModuleVerifyTest_BadSourceMappingURLSection_Test {
                     c"result.value()->debug_symbols[i].type".as_ptr(),
                     &WasmDebugSymbols::None_,
                     &raw const (*__Cr_array_b7f31::<WasmDebugSymbols, 3>::op_index(
-                        &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                        &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                             .debug_symbols,
                         i,
                     ))
@@ -43005,7 +43050,7 @@ impl WasmModuleVerifyTest_BadSourceMappingURLSection_Test {
                     c"result.value()->debug_symbols[i].external_url.length()".as_ptr(),
                     &0,
                     &(*__Cr_array_b7f31::<WasmDebugSymbols, 3>::op_index(
-                        &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                        &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                             .debug_symbols,
                         i,
                     ))
@@ -43047,11 +43092,11 @@ pub static WasmModuleVerifyTest_BadSourceMappingURLSection_Test_test_info_: rt::
 
 pub unsafe fn start_WasmModuleVerifyTest_BadSourceMappingURLSection_Test_test_info_() {
     *WasmModuleVerifyTest_BadSourceMappingURLSection_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_0243_50243);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BadSourceMappingURLSection".as_ptr(),
@@ -43061,7 +43106,7 @@ pub unsafe fn start_WasmModuleVerifyTest_BadSourceMappingURLSection_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -43175,7 +43220,7 @@ pub static WasmModuleVerifyTest_MultipleSourceMappingURLSections_Test_VTABLE: rt
 
 impl WasmModuleVerifyTest_MultipleSourceMappingURLSections_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModuleNoHeader(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -43186,14 +43231,14 @@ impl WasmModuleVerifyTest_MultipleSourceMappingURLSections_Test {
         let _result = rt::guard(&raw mut result);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const result)),
+                assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(&raw const result)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -43206,7 +43251,7 @@ impl WasmModuleVerifyTest_MultipleSourceMappingURLSections_Test {
                             _of: std::marker::PhantomData,
                         },
                         3798,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -43229,7 +43274,7 @@ impl WasmModuleVerifyTest_MultipleSourceMappingURLSections_Test {
                 c"result.value()->debug_symbols[WasmDebugSymbols::Type::SourceMap].type".as_ptr(),
                 &WasmDebugSymbols::SourceMap,
                 &raw const (*__Cr_array_b7f31::<WasmDebugSymbols, 3>::op_index(
-                    &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                    &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                         .debug_symbols,
                     WasmDebugSymbols::SourceMap as usize,
                 ))
@@ -43261,7 +43306,7 @@ impl WasmModuleVerifyTest_MultipleSourceMappingURLSections_Test {
                 c"result.value() ->debug_symbols[WasmDebugSymbols::Type::EmbeddedDWARF] .type".as_ptr(),
                 &WasmDebugSymbols::None_,
                 &raw const (*__Cr_array_b7f31::<WasmDebugSymbols, 3>::op_index(
-                    &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                    &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                         .debug_symbols,
                     WasmDebugSymbols::EmbeddedDWARF as usize,
                 ))
@@ -43293,7 +43338,7 @@ impl WasmModuleVerifyTest_MultipleSourceMappingURLSections_Test {
                 c"result.value() ->debug_symbols[WasmDebugSymbols::Type::ExternalDWARF] .type".as_ptr(),
                 &WasmDebugSymbols::None_,
                 &raw const (*__Cr_array_b7f31::<WasmDebugSymbols, 3>::op_index(
-                    &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow())
+                    &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
                         .debug_symbols,
                     WasmDebugSymbols::ExternalDWARF as usize,
                 ))
@@ -43323,7 +43368,8 @@ impl WasmModuleVerifyTest_MultipleSourceMappingURLSections_Test {
         let external_url = ModuleWireBytes::GetNameOrNull(
             &raw const wire_bytes,
             (*__Cr_array_b7f31::<WasmDebugSymbols, 3>::op_index(
-                &raw mut (*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).debug_symbols,
+                &raw mut (*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow())
+                    .debug_symbols,
                 WasmDebugSymbols::SourceMap as usize,
             ))
             .external_url,
@@ -43331,14 +43377,14 @@ impl WasmModuleVerifyTest_MultipleSourceMappingURLSections_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_14, string);
+                rt::temp!(t_14, basic_string<i8>);
                 EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<4>(
                     &raw mut gtest_ar,
                     c"\"abc\"".as_ptr(),
                     c"std::string(external_url.data(), external_url.size())".as_ptr(),
                     c"abc".as_ptr() as *const [i8; 4],
                     {
-                        string::ctor_i8_ptr(
+                        <basic_string<i8>>::ctor_i8_ptr(
                             t_14.p(),
                             external_url.data(),
                             external_url.size(),
@@ -43381,11 +43427,11 @@ pub static WasmModuleVerifyTest_MultipleSourceMappingURLSections_Test_test_info_
 
 pub unsafe fn start_WasmModuleVerifyTest_MultipleSourceMappingURLSections_Test_test_info_() {
     *WasmModuleVerifyTest_MultipleSourceMappingURLSections_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d080);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MultipleSourceMappingURLSections".as_ptr(),
@@ -43395,7 +43441,7 @@ pub unsafe fn start_WasmModuleVerifyTest_MultipleSourceMappingURLSections_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -43528,7 +43574,7 @@ pub static WasmModuleVerifyTest_MultipleNameSections_Test_VTABLE: rt::Const<(
 
 impl WasmModuleVerifyTest_MultipleNameSections_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -43537,14 +43583,14 @@ impl WasmModuleVerifyTest_MultipleNameSections_Test {
         let _result = rt::guard(&raw mut result);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const result)),
+                assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(&raw const result)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -43557,7 +43603,7 @@ impl WasmModuleVerifyTest_MultipleNameSections_Test {
                             _of: std::marker::PhantomData,
                         },
                         3823,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -43579,7 +43625,7 @@ impl WasmModuleVerifyTest_MultipleNameSections_Test {
                 c"3u".as_ptr(),
                 c"result.value()->name.length()".as_ptr(),
                 &3,
-                &(*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).name.length(),
+                &(*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).name.length(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -43613,11 +43659,11 @@ pub static WasmModuleVerifyTest_MultipleNameSections_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_WasmModuleVerifyTest_MultipleNameSections_Test_test_info_() {
     *WasmModuleVerifyTest_MultipleNameSections_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b40b);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MultipleNameSections".as_ptr(),
@@ -43627,7 +43673,7 @@ pub unsafe fn start_WasmModuleVerifyTest_MultipleNameSections_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -43729,7 +43775,7 @@ pub static WasmModuleVerifyTest_BadNameSection_Test_VTABLE: rt::Const<(
 
 impl WasmModuleVerifyTest_BadNameSection_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -43738,14 +43784,14 @@ impl WasmModuleVerifyTest_BadNameSection_Test {
         let _result = rt::guard(&raw mut result);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const result)),
+                assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(&raw const result)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -43758,7 +43804,7 @@ impl WasmModuleVerifyTest_BadNameSection_Test {
                             _of: std::marker::PhantomData,
                         },
                         3831,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -43780,7 +43826,7 @@ impl WasmModuleVerifyTest_BadNameSection_Test {
                 c"0u".as_ptr(),
                 c"result.value()->name.length()".as_ptr(),
                 &0,
-                &(*(*Result__shared_ptr_WasmModule::value_const(&raw const result)).op_arrow()).name.length(),
+                &(*(*Result_::<shared_ptr<WasmModule>>::value_const(&raw const result)).op_arrow()).name.length(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -43815,11 +43861,11 @@ pub static WasmModuleVerifyTest_BadNameSection_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_WasmModuleVerifyTest_BadNameSection_Test_test_info_() {
     *WasmModuleVerifyTest_BadNameSection_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_3a09);
-            string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"BadNameSection".as_ptr(),
@@ -43829,7 +43875,7 @@ pub unsafe fn start_WasmModuleVerifyTest_BadNameSection_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -43924,14 +43970,14 @@ pub static WasmModuleVerifyTest_PassiveDataSegment_Test_VTABLE: rt::Const<(
 impl WasmModuleVerifyTest_PassiveDataSegment_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
                 base_ArrayVector_T_243_66e3b::<u8, 12>(WasmModuleVerifyTest_PassiveDataSegment_Test_TestBody_data.p()),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -43942,19 +43988,25 @@ impl WasmModuleVerifyTest_PassiveDataSegment_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         3842,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
                 return;
             }
         }
+        const {
+            assert!(
+                rt::len(WasmModuleVerifyTest_PassiveDataSegment_Test_TestBody_data.p()) - 5
+                    < rt::len(WasmModuleVerifyTest_PassiveDataSegment_Test_TestBody_data.p())
+            )
+        };
         let mut _length: usize = rt::len(WasmModuleVerifyTest_PassiveDataSegment_Test_TestBody_data.p()) - 5;
         while _length < rt::len(WasmModuleVerifyTest_PassiveDataSegment_Test_TestBody_data.p()) {
             {
-                let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+                let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
                 WasmModuleVerifyTest::DecodeModule(
                     &raw mut _result,
                     this as *mut WasmModuleVerifyTest,
@@ -43966,7 +44018,7 @@ impl WasmModuleVerifyTest_PassiveDataSegment_Test {
                 let __result_2 = rt::guard(&raw mut _result);
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                        assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                             &raw const _result,
                         )),
                         expected_result: false,
@@ -43975,7 +44027,7 @@ impl WasmModuleVerifyTest_PassiveDataSegment_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_4, Message);
-                            rt::temp!(t_7, string);
+                            rt::temp!(t_7, basic_string<i8>);
                             rt::temp!(t_6, AssertHelper);
                             Message::ctor(t_4.p());
                             let a_5 = t_4.live() as *const Message;
@@ -43988,7 +44040,7 @@ impl WasmModuleVerifyTest_PassiveDataSegment_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 3843,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_7.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -44020,11 +44072,11 @@ pub static WasmModuleVerifyTest_PassiveDataSegment_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_WasmModuleVerifyTest_PassiveDataSegment_Test_test_info_() {
     *WasmModuleVerifyTest_PassiveDataSegment_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_88d4);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PassiveDataSegment".as_ptr(),
@@ -44034,7 +44086,7 @@ pub unsafe fn start_WasmModuleVerifyTest_PassiveDataSegment_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -44173,7 +44225,7 @@ impl WasmModuleVerifyTest_ActiveElementSegmentWithElements_Test {
             WasmModuleVerifyTest_ActiveElementSegmentWithElements_Test_TestBody_data_guard.end();
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -44182,7 +44234,7 @@ impl WasmModuleVerifyTest_ActiveElementSegmentWithElements_Test {
                 ),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -44193,20 +44245,26 @@ impl WasmModuleVerifyTest_ActiveElementSegmentWithElements_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         3860,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
                 return;
             }
         }
+        const {
+            assert!(
+                rt::len(WasmModuleVerifyTest_ActiveElementSegmentWithElements_Test_TestBody_data.p()) - 5
+                    < rt::len(WasmModuleVerifyTest_ActiveElementSegmentWithElements_Test_TestBody_data.p())
+            )
+        };
         let mut _length: usize =
             rt::len(WasmModuleVerifyTest_ActiveElementSegmentWithElements_Test_TestBody_data.p()) - 5;
         while _length < rt::len(WasmModuleVerifyTest_ActiveElementSegmentWithElements_Test_TestBody_data.p()) {
             {
-                let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+                let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
                 WasmModuleVerifyTest::DecodeModule(
                     &raw mut _result,
                     this as *mut WasmModuleVerifyTest,
@@ -44218,7 +44276,7 @@ impl WasmModuleVerifyTest_ActiveElementSegmentWithElements_Test {
                 let __result_2 = rt::guard(&raw mut _result);
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                        assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                             &raw const _result,
                         )),
                         expected_result: false,
@@ -44227,7 +44285,7 @@ impl WasmModuleVerifyTest_ActiveElementSegmentWithElements_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_4, Message);
-                            rt::temp!(t_7, string);
+                            rt::temp!(t_7, basic_string<i8>);
                             rt::temp!(t_6, AssertHelper);
                             Message::ctor(t_4.p());
                             let a_5 = t_4.live() as *const Message;
@@ -44240,7 +44298,7 @@ impl WasmModuleVerifyTest_ActiveElementSegmentWithElements_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 3861,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_7.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -44273,11 +44331,11 @@ pub static WasmModuleVerifyTest_ActiveElementSegmentWithElements_Test_test_info_
 
 pub unsafe fn start_WasmModuleVerifyTest_ActiveElementSegmentWithElements_Test_test_info_() {
     *WasmModuleVerifyTest_ActiveElementSegmentWithElements_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a098);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ActiveElementSegmentWithElements".as_ptr(),
@@ -44287,7 +44345,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ActiveElementSegmentWithElements_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -44431,14 +44489,14 @@ impl WasmModuleVerifyTest_Table64ActiveElementSegmentWithElements_Test {
                         ];
                         if enable_table64 == use_table64 {
                             {
-                                let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+                                let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
                                 WasmModuleVerifyTest::DecodeModule(
                                     &raw mut _result,
                                     this as *mut WasmModuleVerifyTest,
                                     base_ArrayVector_T_243_66e3b::<u8, 40>(&raw const data),
                                 );
                                 let __result = rt::guard(&raw mut _result);
-                                if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+                                if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                                     {
                                         rt::temp!(t_3, Message);
                                         rt::temp!(t_5, AssertHelper);
@@ -44449,9 +44507,11 @@ impl WasmModuleVerifyTest_Table64ActiveElementSegmentWithElements_Test {
                                             TestPartResult::kNonFatalFailure,
                                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                                             3883,
-                                            string::__Cr_c_str_const_e0295(WasmError::message(
-                                                Result__shared_ptr_WasmModule::error_const(&raw const _result),
-                                            )),
+                                            <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(Result_::<
+                                                shared_ptr<WasmModule>,
+                                            >::error_const(
+                                                &raw const _result,
+                                            ))),
                                         );
                                         AssertHelper::op_assign(t_5.live(), a_4);
                                     }
@@ -44460,7 +44520,7 @@ impl WasmModuleVerifyTest_Table64ActiveElementSegmentWithElements_Test {
                             }
                         } else if enable_table64 {
                             {
-                                let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+                                let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
                                 WasmModuleVerifyTest::DecodeModule(
                                     &raw mut _result,
                                     this as *mut WasmModuleVerifyTest,
@@ -44470,7 +44530,7 @@ impl WasmModuleVerifyTest_Table64ActiveElementSegmentWithElements_Test {
                                 {
                                     let mut gtest_are_ = AssertionResultExpectation {
                                         assertion_result: AssertionResult::new_bool_0(
-                                            Result__shared_ptr_WasmModule::ok(&raw const _result),
+                                            Result_::<shared_ptr<WasmModule>>::ok(&raw const _result),
                                         ),
                                         expected_result: false,
                                     };
@@ -44478,7 +44538,7 @@ impl WasmModuleVerifyTest_Table64ActiveElementSegmentWithElements_Test {
                                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                         {
                                             rt::temp!(t_6, Message);
-                                            rt::temp!(t_9, string);
+                                            rt::temp!(t_9, basic_string<i8>);
                                             rt::temp!(t_8, AssertHelper);
                                             Message::ctor(t_6.p());
                                             let a_7 = t_6.live() as *const Message;
@@ -44492,7 +44552,7 @@ impl WasmModuleVerifyTest_Table64ActiveElementSegmentWithElements_Test {
                                                     _of: std::marker::PhantomData,
                                                 },
                                                 3885,
-                                                string::to_string_view({
+                                                <basic_string<i8>>::to_string_view({
                                                     GetBoolAssertionFailureMessage(
                                                         t_9.p(),
                                                         &raw const gtest_are_.assertion_result,
@@ -44507,7 +44567,7 @@ impl WasmModuleVerifyTest_Table64ActiveElementSegmentWithElements_Test {
                                         }
                                     }
                                 }
-                                if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+                                if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                                     {
                                         let mut gtest_ar = rt::room!(AssertionResult);
                                         {
@@ -44525,7 +44585,7 @@ impl WasmModuleVerifyTest_Table64ActiveElementSegmentWithElements_Test {
                                                 );
                                                 t_11.live()
                                             });
-                                            PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_10.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                                            PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_10.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                                         }
                                         let _gtest_ar = rt::guard(&raw mut gtest_ar);
                                         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -44549,7 +44609,7 @@ impl WasmModuleVerifyTest_Table64ActiveElementSegmentWithElements_Test {
                             }
                         } else {
                             {
-                                let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+                                let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
                                 WasmModuleVerifyTest::DecodeModule(
                                     &raw mut _result,
                                     this as *mut WasmModuleVerifyTest,
@@ -44559,7 +44619,7 @@ impl WasmModuleVerifyTest_Table64ActiveElementSegmentWithElements_Test {
                                 {
                                     let mut gtest_are_ = AssertionResultExpectation {
                                         assertion_result: AssertionResult::new_bool_0(
-                                            Result__shared_ptr_WasmModule::ok(&raw const _result),
+                                            Result_::<shared_ptr<WasmModule>>::ok(&raw const _result),
                                         ),
                                         expected_result: false,
                                     };
@@ -44567,7 +44627,7 @@ impl WasmModuleVerifyTest_Table64ActiveElementSegmentWithElements_Test {
                                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                         {
                                             rt::temp!(t_15, Message);
-                                            rt::temp!(t_18, string);
+                                            rt::temp!(t_18, basic_string<i8>);
                                             rt::temp!(t_17, AssertHelper);
                                             Message::ctor(t_15.p());
                                             let a_16 = t_15.live() as *const Message;
@@ -44581,7 +44641,7 @@ impl WasmModuleVerifyTest_Table64ActiveElementSegmentWithElements_Test {
                                                     _of: std::marker::PhantomData,
                                                 },
                                                 3887,
-                                                string::to_string_view({
+                                                <basic_string<i8>>::to_string_view({
                                                     GetBoolAssertionFailureMessage(
                                                         t_18.p(),
                                                         &raw const gtest_are_.assertion_result,
@@ -44596,7 +44656,7 @@ impl WasmModuleVerifyTest_Table64ActiveElementSegmentWithElements_Test {
                                         }
                                     }
                                 }
-                                if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+                                if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                                     {
                                         let mut gtest_ar = rt::room!(AssertionResult);
                                         {
@@ -44614,7 +44674,7 @@ impl WasmModuleVerifyTest_Table64ActiveElementSegmentWithElements_Test {
                                                 );
                                                 t_20.live()
                                             });
-                                            PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_19.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                                            PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_19.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                                         }
                                         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                                         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -44657,11 +44717,11 @@ pub static WasmModuleVerifyTest_Table64ActiveElementSegmentWithElements_Test_tes
 
 pub unsafe fn start_WasmModuleVerifyTest_Table64ActiveElementSegmentWithElements_Test_test_info_() {
     *WasmModuleVerifyTest_Table64ActiveElementSegmentWithElements_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_977f);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Table64ActiveElementSegmentWithElements".as_ptr(),
@@ -44671,7 +44731,7 @@ pub unsafe fn start_WasmModuleVerifyTest_Table64ActiveElementSegmentWithElements
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -44747,7 +44807,7 @@ pub static WasmModuleVerifyTest_PassiveElementSegment_Test_VTABLE: rt::Const<(
 impl WasmModuleVerifyTest_PassiveElementSegment_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -44756,7 +44816,7 @@ impl WasmModuleVerifyTest_PassiveElementSegment_Test {
                 ),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -44767,19 +44827,25 @@ impl WasmModuleVerifyTest_PassiveElementSegment_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         3907,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
                 return;
             }
         }
+        const {
+            assert!(
+                rt::len(WasmModuleVerifyTest_PassiveElementSegment_Test_TestBody_data.p()) - 5
+                    < rt::len(WasmModuleVerifyTest_PassiveElementSegment_Test_TestBody_data.p())
+            )
+        };
         let mut _length: usize = rt::len(WasmModuleVerifyTest_PassiveElementSegment_Test_TestBody_data.p()) - 5;
         while _length < rt::len(WasmModuleVerifyTest_PassiveElementSegment_Test_TestBody_data.p()) {
             {
-                let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+                let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
                 WasmModuleVerifyTest::DecodeModule(
                     &raw mut _result,
                     this as *mut WasmModuleVerifyTest,
@@ -44791,7 +44857,7 @@ impl WasmModuleVerifyTest_PassiveElementSegment_Test {
                 let __result_2 = rt::guard(&raw mut _result);
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                        assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                             &raw const _result,
                         )),
                         expected_result: false,
@@ -44800,7 +44866,7 @@ impl WasmModuleVerifyTest_PassiveElementSegment_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_4, Message);
-                            rt::temp!(t_7, string);
+                            rt::temp!(t_7, basic_string<i8>);
                             rt::temp!(t_6, AssertHelper);
                             Message::ctor(t_4.p());
                             let a_5 = t_4.live() as *const Message;
@@ -44813,7 +44879,7 @@ impl WasmModuleVerifyTest_PassiveElementSegment_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 3908,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_7.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -44845,11 +44911,11 @@ pub static WasmModuleVerifyTest_PassiveElementSegment_Test_test_info_: rt::Late<
 
 pub unsafe fn start_WasmModuleVerifyTest_PassiveElementSegment_Test_test_info_() {
     *WasmModuleVerifyTest_PassiveElementSegment_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_836d);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PassiveElementSegment".as_ptr(),
@@ -44859,7 +44925,7 @@ pub unsafe fn start_WasmModuleVerifyTest_PassiveElementSegment_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -44972,7 +45038,7 @@ pub static WasmModuleVerifyTest_PassiveElementSegmentExternRef_Test_VTABLE: rt::
 impl WasmModuleVerifyTest_PassiveElementSegmentExternRef_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -44981,7 +45047,7 @@ impl WasmModuleVerifyTest_PassiveElementSegmentExternRef_Test {
                 ),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -44992,9 +45058,9 @@ impl WasmModuleVerifyTest_PassiveElementSegmentExternRef_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         3924,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -45016,11 +45082,11 @@ pub static WasmModuleVerifyTest_PassiveElementSegmentExternRef_Test_test_info_: 
 
 pub unsafe fn start_WasmModuleVerifyTest_PassiveElementSegmentExternRef_Test_test_info_() {
     *WasmModuleVerifyTest_PassiveElementSegmentExternRef_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a53d_fa53d);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PassiveElementSegmentExternRef".as_ptr(),
@@ -45030,7 +45096,7 @@ pub unsafe fn start_WasmModuleVerifyTest_PassiveElementSegmentExternRef_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -45135,7 +45201,7 @@ pub static WasmModuleVerifyTest_PassiveElementSegmentWithIndices_Test_VTABLE: rt
 impl WasmModuleVerifyTest_PassiveElementSegmentWithIndices_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -45144,7 +45210,7 @@ impl WasmModuleVerifyTest_PassiveElementSegmentWithIndices_Test {
                 ),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -45155,20 +45221,26 @@ impl WasmModuleVerifyTest_PassiveElementSegmentWithIndices_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         3940,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
                 return;
             }
         }
+        const {
+            assert!(
+                rt::len(WasmModuleVerifyTest_PassiveElementSegmentWithIndices_Test_TestBody_data.p()) - 5
+                    < rt::len(WasmModuleVerifyTest_PassiveElementSegmentWithIndices_Test_TestBody_data.p())
+            )
+        };
         let mut _length: usize =
             rt::len(WasmModuleVerifyTest_PassiveElementSegmentWithIndices_Test_TestBody_data.p()) - 5;
         while _length < rt::len(WasmModuleVerifyTest_PassiveElementSegmentWithIndices_Test_TestBody_data.p()) {
             {
-                let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+                let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
                 WasmModuleVerifyTest::DecodeModule(
                     &raw mut _result,
                     this as *mut WasmModuleVerifyTest,
@@ -45180,7 +45252,7 @@ impl WasmModuleVerifyTest_PassiveElementSegmentWithIndices_Test {
                 let __result_2 = rt::guard(&raw mut _result);
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                        assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                             &raw const _result,
                         )),
                         expected_result: false,
@@ -45189,7 +45261,7 @@ impl WasmModuleVerifyTest_PassiveElementSegmentWithIndices_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_4, Message);
-                            rt::temp!(t_7, string);
+                            rt::temp!(t_7, basic_string<i8>);
                             rt::temp!(t_6, AssertHelper);
                             Message::ctor(t_4.p());
                             let a_5 = t_4.live() as *const Message;
@@ -45202,7 +45274,7 @@ impl WasmModuleVerifyTest_PassiveElementSegmentWithIndices_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 3941,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_7.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -45235,11 +45307,11 @@ pub static WasmModuleVerifyTest_PassiveElementSegmentWithIndices_Test_test_info_
 
 pub unsafe fn start_WasmModuleVerifyTest_PassiveElementSegmentWithIndices_Test_test_info_() {
     *WasmModuleVerifyTest_PassiveElementSegmentWithIndices_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f885);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PassiveElementSegmentWithIndices".as_ptr(),
@@ -45249,7 +45321,7 @@ pub unsafe fn start_WasmModuleVerifyTest_PassiveElementSegmentWithIndices_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -45359,7 +45431,7 @@ pub static WasmModuleVerifyTest_DeclarativeElementSegmentFuncRef_Test_VTABLE: rt
 impl WasmModuleVerifyTest_DeclarativeElementSegmentFuncRef_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -45368,7 +45440,7 @@ impl WasmModuleVerifyTest_DeclarativeElementSegmentFuncRef_Test {
                 ),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -45379,9 +45451,9 @@ impl WasmModuleVerifyTest_DeclarativeElementSegmentFuncRef_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         3958,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -45403,11 +45475,11 @@ pub static WasmModuleVerifyTest_DeclarativeElementSegmentFuncRef_Test_test_info_
 
 pub unsafe fn start_WasmModuleVerifyTest_DeclarativeElementSegmentFuncRef_Test_test_info_() {
     *WasmModuleVerifyTest_DeclarativeElementSegmentFuncRef_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_44dc);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DeclarativeElementSegmentFuncRef".as_ptr(),
@@ -45417,7 +45489,7 @@ pub unsafe fn start_WasmModuleVerifyTest_DeclarativeElementSegmentFuncRef_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -45518,7 +45590,7 @@ pub static WasmModuleVerifyTest_DeclarativeElementSegmentWithInvalidIndex_Test_V
 impl WasmModuleVerifyTest_DeclarativeElementSegmentWithInvalidIndex_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -45529,7 +45601,7 @@ impl WasmModuleVerifyTest_DeclarativeElementSegmentWithInvalidIndex_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -45538,7 +45610,7 @@ impl WasmModuleVerifyTest_DeclarativeElementSegmentWithInvalidIndex_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -45551,7 +45623,7 @@ impl WasmModuleVerifyTest_DeclarativeElementSegmentWithInvalidIndex_Test {
                                 _of: std::marker::PhantomData,
                             },
                             3977,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -45566,7 +45638,7 @@ impl WasmModuleVerifyTest_DeclarativeElementSegmentWithInvalidIndex_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -45576,7 +45648,7 @@ impl WasmModuleVerifyTest_DeclarativeElementSegmentWithInvalidIndex_Test {
                             HasSubstr::<31>(t_6.p(), c"function index 1 out of bounds".as_ptr() as *const [i8; 31]);
                             t_6.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                     }
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -45614,11 +45686,11 @@ pub static WasmModuleVerifyTest_DeclarativeElementSegmentWithInvalidIndex_Test_t
 
 pub unsafe fn start_WasmModuleVerifyTest_DeclarativeElementSegmentWithInvalidIndex_Test_test_info_() {
     *WasmModuleVerifyTest_DeclarativeElementSegmentWithInvalidIndex_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_c9ee_9c9ee);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DeclarativeElementSegmentWithInvalidIndex".as_ptr(),
@@ -45628,7 +45700,7 @@ pub unsafe fn start_WasmModuleVerifyTest_DeclarativeElementSegmentWithInvalidInd
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -45731,7 +45803,7 @@ pub static WasmModuleVerifyTest_DataCountSectionCorrectPlacement_Test_VTABLE: rt
 impl WasmModuleVerifyTest_DataCountSectionCorrectPlacement_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -45740,7 +45812,7 @@ impl WasmModuleVerifyTest_DataCountSectionCorrectPlacement_Test {
                 ),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -45751,9 +45823,9 @@ impl WasmModuleVerifyTest_DataCountSectionCorrectPlacement_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         3984,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -45775,11 +45847,11 @@ pub static WasmModuleVerifyTest_DataCountSectionCorrectPlacement_Test_test_info_
 
 pub unsafe fn start_WasmModuleVerifyTest_DataCountSectionCorrectPlacement_Test_test_info_() {
     *WasmModuleVerifyTest_DataCountSectionCorrectPlacement_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1ae3);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DataCountSectionCorrectPlacement".as_ptr(),
@@ -45789,7 +45861,7 @@ pub unsafe fn start_WasmModuleVerifyTest_DataCountSectionCorrectPlacement_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -45877,7 +45949,7 @@ pub static WasmModuleVerifyTest_DataCountSectionAfterCode_Test_VTABLE: rt::Const
 
 impl WasmModuleVerifyTest_DataCountSectionAfterCode_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -45888,14 +45960,14 @@ impl WasmModuleVerifyTest_DataCountSectionAfterCode_Test {
         let _result = rt::guard(&raw mut result);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const result)),
+                assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(&raw const result)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -45908,7 +45980,7 @@ impl WasmModuleVerifyTest_DataCountSectionAfterCode_Test {
                             _of: std::marker::PhantomData,
                         },
                         3992,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -45923,7 +45995,7 @@ impl WasmModuleVerifyTest_DataCountSectionAfterCode_Test {
                 }
             }
         }
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -45936,7 +46008,7 @@ impl WasmModuleVerifyTest_DataCountSectionAfterCode_Test {
                         );
                         t_6.live()
                     });
-                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const result)));
+                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
                 }
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -45971,11 +46043,11 @@ pub static WasmModuleVerifyTest_DataCountSectionAfterCode_Test_test_info_: rt::L
 
 pub unsafe fn start_WasmModuleVerifyTest_DataCountSectionAfterCode_Test_test_info_() {
     *WasmModuleVerifyTest_DataCountSectionAfterCode_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_849a);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DataCountSectionAfterCode".as_ptr(),
@@ -45985,7 +46057,7 @@ pub unsafe fn start_WasmModuleVerifyTest_DataCountSectionAfterCode_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -46062,7 +46134,7 @@ pub static WasmModuleVerifyTest_DataCountSectionBeforeElement_Test_VTABLE: rt::C
 
 impl WasmModuleVerifyTest_DataCountSectionBeforeElement_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -46073,14 +46145,14 @@ impl WasmModuleVerifyTest_DataCountSectionBeforeElement_Test {
         let _result = rt::guard(&raw mut result);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const result)),
+                assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(&raw const result)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -46093,7 +46165,7 @@ impl WasmModuleVerifyTest_DataCountSectionBeforeElement_Test {
                             _of: std::marker::PhantomData,
                         },
                         3999,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -46108,7 +46180,7 @@ impl WasmModuleVerifyTest_DataCountSectionBeforeElement_Test {
                 }
             }
         }
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -46118,7 +46190,7 @@ impl WasmModuleVerifyTest_DataCountSectionBeforeElement_Test {
                         HasSubstr::<29>(t_6.p(), c"unexpected section <Element>".as_ptr() as *const [i8; 29]);
                         t_6.live()
                     });
-                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const result)));
+                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
                 }
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -46154,11 +46226,11 @@ pub static WasmModuleVerifyTest_DataCountSectionBeforeElement_Test_test_info_: r
 
 pub unsafe fn start_WasmModuleVerifyTest_DataCountSectionBeforeElement_Test_test_info_() {
     *WasmModuleVerifyTest_DataCountSectionBeforeElement_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0650);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DataCountSectionBeforeElement".as_ptr(),
@@ -46168,7 +46240,7 @@ pub unsafe fn start_WasmModuleVerifyTest_DataCountSectionBeforeElement_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -46252,7 +46324,8 @@ pub static WasmModuleVerifyTest_DataCountSectionAfterStartBeforeElement_Test_VTA
 
 impl WasmModuleVerifyTest_DataCountSectionAfterStartBeforeElement_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        const { assert!(kStartSectionCode as i32 + 1 == kElementSectionCode as i32) };
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -46263,14 +46336,14 @@ impl WasmModuleVerifyTest_DataCountSectionAfterStartBeforeElement_Test {
         let _result = rt::guard(&raw mut result);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const result)),
+                assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(&raw const result)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -46283,7 +46356,7 @@ impl WasmModuleVerifyTest_DataCountSectionAfterStartBeforeElement_Test {
                             _of: std::marker::PhantomData,
                         },
                         4015,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -46298,7 +46371,7 @@ impl WasmModuleVerifyTest_DataCountSectionAfterStartBeforeElement_Test {
                 }
             }
         }
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -46308,7 +46381,7 @@ impl WasmModuleVerifyTest_DataCountSectionAfterStartBeforeElement_Test {
                         HasSubstr::<29>(t_6.p(), c"unexpected section <Element>".as_ptr() as *const [i8; 29]);
                         t_6.live()
                     });
-                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const result)));
+                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
                 }
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -46345,11 +46418,11 @@ pub static WasmModuleVerifyTest_DataCountSectionAfterStartBeforeElement_Test_tes
 
 pub unsafe fn start_WasmModuleVerifyTest_DataCountSectionAfterStartBeforeElement_Test_test_info_() {
     *WasmModuleVerifyTest_DataCountSectionAfterStartBeforeElement_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_934e_8934e);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DataCountSectionAfterStartBeforeElement".as_ptr(),
@@ -46359,7 +46432,7 @@ pub unsafe fn start_WasmModuleVerifyTest_DataCountSectionAfterStartBeforeElement
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -46457,7 +46530,7 @@ pub static WasmModuleVerifyTest_MultipleDataCountSections_Test_VTABLE: rt::Const
 
 impl WasmModuleVerifyTest_MultipleDataCountSections_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -46468,14 +46541,14 @@ impl WasmModuleVerifyTest_MultipleDataCountSections_Test {
         let _result = rt::guard(&raw mut result);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const result)),
+                assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(&raw const result)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -46488,7 +46561,7 @@ impl WasmModuleVerifyTest_MultipleDataCountSections_Test {
                             _of: std::marker::PhantomData,
                         },
                         4022,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -46503,7 +46576,7 @@ impl WasmModuleVerifyTest_MultipleDataCountSections_Test {
                 }
             }
         }
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -46516,7 +46589,7 @@ impl WasmModuleVerifyTest_MultipleDataCountSections_Test {
                         );
                         t_6.live()
                     });
-                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const result)));
+                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
                 }
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -46551,11 +46624,11 @@ pub static WasmModuleVerifyTest_MultipleDataCountSections_Test_test_info_: rt::L
 
 pub unsafe fn start_WasmModuleVerifyTest_MultipleDataCountSections_Test_test_info_() {
     *WasmModuleVerifyTest_MultipleDataCountSections_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f99a);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MultipleDataCountSections".as_ptr(),
@@ -46565,7 +46638,7 @@ pub unsafe fn start_WasmModuleVerifyTest_MultipleDataCountSections_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -46671,7 +46744,7 @@ impl WasmModuleVerifyTest_DataCountSegmentCountMatch_Test {
             WasmModuleVerifyTest_DataCountSegmentCountMatch_Test_TestBody_data_guard.end();
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -46680,7 +46753,7 @@ impl WasmModuleVerifyTest_DataCountSegmentCountMatch_Test {
                 ),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -46691,9 +46764,9 @@ impl WasmModuleVerifyTest_DataCountSegmentCountMatch_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         4032,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -46715,11 +46788,11 @@ pub static WasmModuleVerifyTest_DataCountSegmentCountMatch_Test_test_info_: rt::
 
 pub unsafe fn start_WasmModuleVerifyTest_DataCountSegmentCountMatch_Test_test_info_() {
     *WasmModuleVerifyTest_DataCountSegmentCountMatch_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6612);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DataCountSegmentCountMatch".as_ptr(),
@@ -46729,7 +46802,7 @@ pub unsafe fn start_WasmModuleVerifyTest_DataCountSegmentCountMatch_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -46808,7 +46881,7 @@ pub static WasmModuleVerifyTest_DataCountSegmentCount_greater_Test_VTABLE: rt::C
 
 impl WasmModuleVerifyTest_DataCountSegmentCount_greater_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -46819,14 +46892,14 @@ impl WasmModuleVerifyTest_DataCountSegmentCount_greater_Test {
         let _result = rt::guard(&raw mut result);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const result)),
+                assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(&raw const result)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -46839,7 +46912,7 @@ impl WasmModuleVerifyTest_DataCountSegmentCount_greater_Test {
                             _of: std::marker::PhantomData,
                         },
                         4041,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -46854,7 +46927,7 @@ impl WasmModuleVerifyTest_DataCountSegmentCount_greater_Test {
                 }
             }
         }
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -46867,7 +46940,7 @@ impl WasmModuleVerifyTest_DataCountSegmentCount_greater_Test {
                         );
                         t_6.live()
                     });
-                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const result)));
+                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
                 }
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -46903,11 +46976,11 @@ pub static WasmModuleVerifyTest_DataCountSegmentCount_greater_Test_test_info_: r
 
 pub unsafe fn start_WasmModuleVerifyTest_DataCountSegmentCount_greater_Test_test_info_() {
     *WasmModuleVerifyTest_DataCountSegmentCount_greater_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_976a);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DataCountSegmentCount_greater".as_ptr(),
@@ -46917,7 +46990,7 @@ pub unsafe fn start_WasmModuleVerifyTest_DataCountSegmentCount_greater_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -47030,7 +47103,7 @@ impl WasmModuleVerifyTest_DataCountSegmentCount_less_Test {
             ];
             WasmModuleVerifyTest_DataCountSegmentCount_less_Test_TestBody_data_guard.end();
         }
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -47041,14 +47114,14 @@ impl WasmModuleVerifyTest_DataCountSegmentCount_less_Test {
         let _result = rt::guard(&raw mut result);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const result)),
+                assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(&raw const result)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -47061,7 +47134,7 @@ impl WasmModuleVerifyTest_DataCountSegmentCount_less_Test {
                             _of: std::marker::PhantomData,
                         },
                         4051,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -47076,7 +47149,7 @@ impl WasmModuleVerifyTest_DataCountSegmentCount_less_Test {
                 }
             }
         }
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -47089,7 +47162,7 @@ impl WasmModuleVerifyTest_DataCountSegmentCount_less_Test {
                         );
                         t_6.live()
                     });
-                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const result)));
+                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
                 }
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -47125,11 +47198,11 @@ pub static WasmModuleVerifyTest_DataCountSegmentCount_less_Test_test_info_: rt::
 
 pub unsafe fn start_WasmModuleVerifyTest_DataCountSegmentCount_less_Test_test_info_() {
     *WasmModuleVerifyTest_DataCountSegmentCount_less_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8717);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DataCountSegmentCount_less".as_ptr(),
@@ -47139,7 +47212,7 @@ pub unsafe fn start_WasmModuleVerifyTest_DataCountSegmentCount_less_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -47218,7 +47291,7 @@ pub static WasmModuleVerifyTest_DataCountSegmentCount_omitted_Test_VTABLE: rt::C
 
 impl WasmModuleVerifyTest_DataCountSegmentCount_omitted_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -47229,14 +47302,14 @@ impl WasmModuleVerifyTest_DataCountSegmentCount_omitted_Test {
         let _result = rt::guard(&raw mut result);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const result)),
+                assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(&raw const result)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -47249,7 +47322,7 @@ impl WasmModuleVerifyTest_DataCountSegmentCount_omitted_Test {
                             _of: std::marker::PhantomData,
                         },
                         4058,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -47264,7 +47337,7 @@ impl WasmModuleVerifyTest_DataCountSegmentCount_omitted_Test {
                 }
             }
         }
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -47277,7 +47350,7 @@ impl WasmModuleVerifyTest_DataCountSegmentCount_omitted_Test {
                         );
                         t_6.live()
                     });
-                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const result)));
+                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
                 }
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -47313,11 +47386,11 @@ pub static WasmModuleVerifyTest_DataCountSegmentCount_omitted_Test_test_info_: r
 
 pub unsafe fn start_WasmModuleVerifyTest_DataCountSegmentCount_omitted_Test_test_info_() {
     *WasmModuleVerifyTest_DataCountSegmentCount_omitted_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d4b0);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DataCountSegmentCount_omitted".as_ptr(),
@@ -47327,7 +47400,7 @@ pub unsafe fn start_WasmModuleVerifyTest_DataCountSegmentCount_omitted_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -47411,14 +47484,14 @@ pub static WasmModuleVerifyTest_GcStructIdsPass_Test_VTABLE: rt::Const<(
 
 impl WasmModuleVerifyTest_GcStructIdsPass_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
             base_ArrayVector_T_243_66e3b::<u8, 27>(WasmModuleVerifyTest_GcStructIdsPass_Test_TestBody_data.p()),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -47429,9 +47502,9 @@ impl WasmModuleVerifyTest_GcStructIdsPass_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     4074,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
@@ -47451,11 +47524,11 @@ pub static WasmModuleVerifyTest_GcStructIdsPass_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_WasmModuleVerifyTest_GcStructIdsPass_Test_test_info_() {
     *WasmModuleVerifyTest_GcStructIdsPass_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_e88a);
-            string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"GcStructIdsPass".as_ptr(),
@@ -47465,7 +47538,7 @@ pub unsafe fn start_WasmModuleVerifyTest_GcStructIdsPass_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -47568,7 +47641,7 @@ pub static WasmModuleVerifyTest_OutOfBoundsTypeInGlobal_Test_VTABLE: rt::Const<(
 
 impl WasmModuleVerifyTest_OutOfBoundsTypeInGlobal_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -47577,14 +47650,14 @@ impl WasmModuleVerifyTest_OutOfBoundsTypeInGlobal_Test {
         let _result = rt::guard(&raw mut result);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const result)),
+                assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(&raw const result)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -47597,7 +47670,7 @@ impl WasmModuleVerifyTest_OutOfBoundsTypeInGlobal_Test {
                             _of: std::marker::PhantomData,
                         },
                         4081,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -47612,7 +47685,7 @@ impl WasmModuleVerifyTest_OutOfBoundsTypeInGlobal_Test {
                 }
             }
         }
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -47622,7 +47695,7 @@ impl WasmModuleVerifyTest_OutOfBoundsTypeInGlobal_Test {
                         HasSubstr::<30>(t_6.p(), c"Type index 0 is out of bounds".as_ptr() as *const [i8; 30]);
                         t_6.live()
                     });
-                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const result)));
+                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
                 }
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -47657,11 +47730,11 @@ pub static WasmModuleVerifyTest_OutOfBoundsTypeInGlobal_Test_test_info_: rt::Lat
 
 pub unsafe fn start_WasmModuleVerifyTest_OutOfBoundsTypeInGlobal_Test_test_info_() {
     *WasmModuleVerifyTest_OutOfBoundsTypeInGlobal_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9a76);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OutOfBoundsTypeInGlobal".as_ptr(),
@@ -47671,7 +47744,7 @@ pub unsafe fn start_WasmModuleVerifyTest_OutOfBoundsTypeInGlobal_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -47773,7 +47846,7 @@ impl WasmModuleVerifyTest_OutOfBoundsTypeInType_Test {
             ];
             WasmModuleVerifyTest_OutOfBoundsTypeInType_Test_TestBody_data_guard.end();
         }
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -47782,14 +47855,14 @@ impl WasmModuleVerifyTest_OutOfBoundsTypeInType_Test {
         let _result = rt::guard(&raw mut result);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const result)),
+                assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(&raw const result)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -47802,7 +47875,7 @@ impl WasmModuleVerifyTest_OutOfBoundsTypeInType_Test {
                             _of: std::marker::PhantomData,
                         },
                         4091,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -47817,7 +47890,7 @@ impl WasmModuleVerifyTest_OutOfBoundsTypeInType_Test {
                 }
             }
         }
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -47827,7 +47900,7 @@ impl WasmModuleVerifyTest_OutOfBoundsTypeInType_Test {
                         HasSubstr::<30>(t_6.p(), c"Type index 1 is out of bounds".as_ptr() as *const [i8; 30]);
                         t_6.live()
                     });
-                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const result)));
+                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
                 }
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -47862,11 +47935,11 @@ pub static WasmModuleVerifyTest_OutOfBoundsTypeInType_Test_test_info_: rt::Late<
 
 pub unsafe fn start_WasmModuleVerifyTest_OutOfBoundsTypeInType_Test_test_info_() {
     *WasmModuleVerifyTest_OutOfBoundsTypeInType_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f34e);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OutOfBoundsTypeInType".as_ptr(),
@@ -47876,7 +47949,7 @@ pub unsafe fn start_WasmModuleVerifyTest_OutOfBoundsTypeInType_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -47973,7 +48046,7 @@ impl WasmModuleVerifyTest_RecursiveTypeOutsideRecursiveGroup_Test {
             ];
             WasmModuleVerifyTest_RecursiveTypeOutsideRecursiveGroup_Test_TestBody_data_guard.end();
         }
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -47982,7 +48055,7 @@ impl WasmModuleVerifyTest_RecursiveTypeOutsideRecursiveGroup_Test {
             ),
         );
         let _result = rt::guard(&raw mut result);
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 rt::temp!(t_1, Message);
                 rt::temp!(t_3, AssertHelper);
@@ -47993,9 +48066,9 @@ impl WasmModuleVerifyTest_RecursiveTypeOutsideRecursiveGroup_Test {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                     4102,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                        &raw const result,
-                    ))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                        Result_::<shared_ptr<WasmModule>>::error_const(&raw const result),
+                    )),
                 );
                 AssertHelper::op_assign(t_3.live(), a_2);
             }
@@ -48016,11 +48089,11 @@ pub static WasmModuleVerifyTest_RecursiveTypeOutsideRecursiveGroup_Test_test_inf
 
 pub unsafe fn start_WasmModuleVerifyTest_RecursiveTypeOutsideRecursiveGroup_Test_test_info_() {
     *WasmModuleVerifyTest_RecursiveTypeOutsideRecursiveGroup_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e9ab);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RecursiveTypeOutsideRecursiveGroup".as_ptr(),
@@ -48030,7 +48103,7 @@ pub unsafe fn start_WasmModuleVerifyTest_RecursiveTypeOutsideRecursiveGroup_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -48111,7 +48184,7 @@ pub static WasmModuleVerifyTest_OutOfBoundsSupertype_Test_VTABLE: rt::Const<(
 
 impl WasmModuleVerifyTest_OutOfBoundsSupertype_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -48120,14 +48193,14 @@ impl WasmModuleVerifyTest_OutOfBoundsSupertype_Test {
         let _result = rt::guard(&raw mut result);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const result)),
+                assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(&raw const result)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -48140,7 +48213,7 @@ impl WasmModuleVerifyTest_OutOfBoundsSupertype_Test {
                             _of: std::marker::PhantomData,
                         },
                         4113,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -48155,7 +48228,7 @@ impl WasmModuleVerifyTest_OutOfBoundsSupertype_Test {
                 }
             }
         }
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -48165,7 +48238,7 @@ impl WasmModuleVerifyTest_OutOfBoundsSupertype_Test {
                         HasSubstr::<28>(t_6.p(), c"type 0: invalid supertype 1".as_ptr() as *const [i8; 28]);
                         t_6.live()
                     });
-                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const result)));
+                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
                 }
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -48200,11 +48273,11 @@ pub static WasmModuleVerifyTest_OutOfBoundsSupertype_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_WasmModuleVerifyTest_OutOfBoundsSupertype_Test_test_info_() {
     *WasmModuleVerifyTest_OutOfBoundsSupertype_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dc68);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OutOfBoundsSupertype".as_ptr(),
@@ -48214,7 +48287,7 @@ pub unsafe fn start_WasmModuleVerifyTest_OutOfBoundsSupertype_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -48302,7 +48375,7 @@ pub static WasmModuleVerifyTest_ForwardSupertypeSameType_Test_VTABLE: rt::Const<
 
 impl WasmModuleVerifyTest_ForwardSupertypeSameType_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -48313,14 +48386,14 @@ impl WasmModuleVerifyTest_ForwardSupertypeSameType_Test {
         let _result = rt::guard(&raw mut result);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const result)),
+                assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(&raw const result)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -48333,7 +48406,7 @@ impl WasmModuleVerifyTest_ForwardSupertypeSameType_Test {
                             _of: std::marker::PhantomData,
                         },
                         4124,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -48348,7 +48421,7 @@ impl WasmModuleVerifyTest_ForwardSupertypeSameType_Test {
                 }
             }
         }
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -48358,7 +48431,7 @@ impl WasmModuleVerifyTest_ForwardSupertypeSameType_Test {
                         HasSubstr::<28>(t_6.p(), c"type 0: invalid supertype 0".as_ptr() as *const [i8; 28]);
                         t_6.live()
                     });
-                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const result)));
+                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
                 }
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -48393,11 +48466,11 @@ pub static WasmModuleVerifyTest_ForwardSupertypeSameType_Test_test_info_: rt::La
 
 pub unsafe fn start_WasmModuleVerifyTest_ForwardSupertypeSameType_Test_test_info_() {
     *WasmModuleVerifyTest_ForwardSupertypeSameType_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_d928_4d928);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ForwardSupertypeSameType".as_ptr(),
@@ -48407,7 +48480,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ForwardSupertypeSameType_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -48496,7 +48569,7 @@ pub static WasmModuleVerifyTest_ForwardSupertypeSameRecGroup_Test_VTABLE: rt::Co
 
 impl WasmModuleVerifyTest_ForwardSupertypeSameRecGroup_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -48507,14 +48580,14 @@ impl WasmModuleVerifyTest_ForwardSupertypeSameRecGroup_Test {
         let _result = rt::guard(&raw mut result);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const result)),
+                assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(&raw const result)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -48527,7 +48600,7 @@ impl WasmModuleVerifyTest_ForwardSupertypeSameRecGroup_Test {
                             _of: std::marker::PhantomData,
                         },
                         4136,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -48542,7 +48615,7 @@ impl WasmModuleVerifyTest_ForwardSupertypeSameRecGroup_Test {
                 }
             }
         }
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -48552,7 +48625,7 @@ impl WasmModuleVerifyTest_ForwardSupertypeSameRecGroup_Test {
                         HasSubstr::<28>(t_6.p(), c"type 0: invalid supertype 0".as_ptr() as *const [i8; 28]);
                         t_6.live()
                     });
-                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const result)));
+                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
                 }
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -48588,11 +48661,11 @@ pub static WasmModuleVerifyTest_ForwardSupertypeSameRecGroup_Test_test_info_: rt
 
 pub unsafe fn start_WasmModuleVerifyTest_ForwardSupertypeSameRecGroup_Test_test_info_() {
     *WasmModuleVerifyTest_ForwardSupertypeSameRecGroup_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d99f);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ForwardSupertypeSameRecGroup".as_ptr(),
@@ -48602,7 +48675,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ForwardSupertypeSameRecGroup_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -48707,7 +48780,7 @@ impl WasmModuleVerifyTest_IllegalPackedFields_Test {
             ];
             WasmModuleVerifyTest_IllegalPackedFields_Test_TestBody_data_guard.end();
         }
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -48716,14 +48789,14 @@ impl WasmModuleVerifyTest_IllegalPackedFields_Test {
         let _result = rt::guard(&raw mut result);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const result)),
+                assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(&raw const result)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -48736,7 +48809,7 @@ impl WasmModuleVerifyTest_IllegalPackedFields_Test {
                             _of: std::marker::PhantomData,
                         },
                         4145,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -48751,7 +48824,7 @@ impl WasmModuleVerifyTest_IllegalPackedFields_Test {
                 }
             }
         }
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -48761,7 +48834,7 @@ impl WasmModuleVerifyTest_IllegalPackedFields_Test {
                         HasSubstr::<19>(t_6.p(), c"invalid value type".as_ptr() as *const [i8; 19]);
                         t_6.live()
                     });
-                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const result)));
+                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
                 }
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -48796,11 +48869,11 @@ pub static WasmModuleVerifyTest_IllegalPackedFields_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_WasmModuleVerifyTest_IllegalPackedFields_Test_test_info_() {
     *WasmModuleVerifyTest_IllegalPackedFields_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f504);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IllegalPackedFields".as_ptr(),
@@ -48810,7 +48883,7 @@ pub unsafe fn start_WasmModuleVerifyTest_IllegalPackedFields_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -48920,14 +48993,14 @@ impl WasmModuleVerifyTest_Memory64DataSegment_Test {
                         ];
                         if enable_memory64 == use_memory64 {
                             {
-                                let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+                                let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
                                 WasmModuleVerifyTest::DecodeModule(
                                     &raw mut _result,
                                     this as *mut WasmModuleVerifyTest,
                                     base_ArrayVector_T_243_66e3b::<u8, 17>(&raw const data),
                                 );
                                 let __result = rt::guard(&raw mut _result);
-                                if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+                                if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                                     {
                                         rt::temp!(t_3, Message);
                                         rt::temp!(t_5, AssertHelper);
@@ -48938,9 +49011,11 @@ impl WasmModuleVerifyTest_Memory64DataSegment_Test {
                                             TestPartResult::kNonFatalFailure,
                                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                                             4163,
-                                            string::__Cr_c_str_const_e0295(WasmError::message(
-                                                Result__shared_ptr_WasmModule::error_const(&raw const _result),
-                                            )),
+                                            <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(Result_::<
+                                                shared_ptr<WasmModule>,
+                                            >::error_const(
+                                                &raw const _result,
+                                            ))),
                                         );
                                         AssertHelper::op_assign(t_5.live(), a_4);
                                     }
@@ -48949,7 +49024,7 @@ impl WasmModuleVerifyTest_Memory64DataSegment_Test {
                             }
                         } else if enable_memory64 {
                             {
-                                let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+                                let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
                                 WasmModuleVerifyTest::DecodeModule(
                                     &raw mut _result,
                                     this as *mut WasmModuleVerifyTest,
@@ -48959,7 +49034,7 @@ impl WasmModuleVerifyTest_Memory64DataSegment_Test {
                                 {
                                     let mut gtest_are_ = AssertionResultExpectation {
                                         assertion_result: AssertionResult::new_bool_0(
-                                            Result__shared_ptr_WasmModule::ok(&raw const _result),
+                                            Result_::<shared_ptr<WasmModule>>::ok(&raw const _result),
                                         ),
                                         expected_result: false,
                                     };
@@ -48967,7 +49042,7 @@ impl WasmModuleVerifyTest_Memory64DataSegment_Test {
                                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                         {
                                             rt::temp!(t_6, Message);
-                                            rt::temp!(t_9, string);
+                                            rt::temp!(t_9, basic_string<i8>);
                                             rt::temp!(t_8, AssertHelper);
                                             Message::ctor(t_6.p());
                                             let a_7 = t_6.live() as *const Message;
@@ -48981,7 +49056,7 @@ impl WasmModuleVerifyTest_Memory64DataSegment_Test {
                                                     _of: std::marker::PhantomData,
                                                 },
                                                 4165,
-                                                string::to_string_view({
+                                                <basic_string<i8>>::to_string_view({
                                                     GetBoolAssertionFailureMessage(
                                                         t_9.p(),
                                                         &raw const gtest_are_.assertion_result,
@@ -48996,7 +49071,7 @@ impl WasmModuleVerifyTest_Memory64DataSegment_Test {
                                         }
                                     }
                                 }
-                                if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+                                if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                                     {
                                         let mut gtest_ar = rt::room!(AssertionResult);
                                         {
@@ -49014,7 +49089,7 @@ impl WasmModuleVerifyTest_Memory64DataSegment_Test {
                                                 );
                                                 t_11.live()
                                             });
-                                            PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_10.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                                            PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_10.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                                         }
                                         let _gtest_ar = rt::guard(&raw mut gtest_ar);
                                         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -49038,7 +49113,7 @@ impl WasmModuleVerifyTest_Memory64DataSegment_Test {
                             }
                         } else {
                             {
-                                let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+                                let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
                                 WasmModuleVerifyTest::DecodeModule(
                                     &raw mut _result,
                                     this as *mut WasmModuleVerifyTest,
@@ -49048,7 +49123,7 @@ impl WasmModuleVerifyTest_Memory64DataSegment_Test {
                                 {
                                     let mut gtest_are_ = AssertionResultExpectation {
                                         assertion_result: AssertionResult::new_bool_0(
-                                            Result__shared_ptr_WasmModule::ok(&raw const _result),
+                                            Result_::<shared_ptr<WasmModule>>::ok(&raw const _result),
                                         ),
                                         expected_result: false,
                                     };
@@ -49056,7 +49131,7 @@ impl WasmModuleVerifyTest_Memory64DataSegment_Test {
                                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                         {
                                             rt::temp!(t_15, Message);
-                                            rt::temp!(t_18, string);
+                                            rt::temp!(t_18, basic_string<i8>);
                                             rt::temp!(t_17, AssertHelper);
                                             Message::ctor(t_15.p());
                                             let a_16 = t_15.live() as *const Message;
@@ -49070,7 +49145,7 @@ impl WasmModuleVerifyTest_Memory64DataSegment_Test {
                                                     _of: std::marker::PhantomData,
                                                 },
                                                 4167,
-                                                string::to_string_view({
+                                                <basic_string<i8>>::to_string_view({
                                                     GetBoolAssertionFailureMessage(
                                                         t_18.p(),
                                                         &raw const gtest_are_.assertion_result,
@@ -49085,7 +49160,7 @@ impl WasmModuleVerifyTest_Memory64DataSegment_Test {
                                         }
                                     }
                                 }
-                                if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+                                if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                                     {
                                         let mut gtest_ar = rt::room!(AssertionResult);
                                         {
@@ -49103,7 +49178,7 @@ impl WasmModuleVerifyTest_Memory64DataSegment_Test {
                                                 );
                                                 t_20.live()
                                             });
-                                            PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_19.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                                            PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_19.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                                         }
                                         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                                         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -49144,11 +49219,11 @@ pub static WasmModuleVerifyTest_Memory64DataSegment_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_WasmModuleVerifyTest_Memory64DataSegment_Test_test_info_() {
     *WasmModuleVerifyTest_Memory64DataSegment_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a04f_9a04f);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Memory64DataSegment".as_ptr(),
@@ -49158,7 +49233,7 @@ pub unsafe fn start_WasmModuleVerifyTest_Memory64DataSegment_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -49231,7 +49306,7 @@ pub static WasmModuleVerifyTest_InvalidSharedType_Test_VTABLE: rt::Const<(
 impl WasmModuleVerifyTest_InvalidSharedType_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Fails if the feature is not enabled.
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -49240,14 +49315,14 @@ impl WasmModuleVerifyTest_InvalidSharedType_Test {
         let _result = rt::guard(&raw mut result);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const result)),
+                assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(&raw const result)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -49260,7 +49335,7 @@ impl WasmModuleVerifyTest_InvalidSharedType_Test {
                             _of: std::marker::PhantomData,
                         },
                         4182,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -49275,7 +49350,7 @@ impl WasmModuleVerifyTest_InvalidSharedType_Test {
                 }
             }
         }
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -49288,7 +49363,7 @@ impl WasmModuleVerifyTest_InvalidSharedType_Test {
                         );
                         t_6.live()
                     });
-                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const result)));
+                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
                 }
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -49323,11 +49398,11 @@ pub static WasmModuleVerifyTest_InvalidSharedType_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_WasmModuleVerifyTest_InvalidSharedType_Test_test_info_() {
     *WasmModuleVerifyTest_InvalidSharedType_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6e3d);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InvalidSharedType".as_ptr(),
@@ -49337,7 +49412,7 @@ pub unsafe fn start_WasmModuleVerifyTest_InvalidSharedType_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -49422,7 +49497,7 @@ pub static WasmModuleVerifyTest_InvalidSharedGlobal_Test_VTABLE: rt::Const<(
 impl WasmModuleVerifyTest_InvalidSharedGlobal_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Fails if the feature is not enabled.
-        let mut result = rt::room!(Result__shared_ptr_WasmModule);
+        let mut result = rt::room!(Result_<shared_ptr<WasmModule>>);
         WasmModuleVerifyTest::DecodeModule(
             &raw mut result,
             this as *mut WasmModuleVerifyTest,
@@ -49431,14 +49506,14 @@ impl WasmModuleVerifyTest_InvalidSharedGlobal_Test {
         let _result = rt::guard(&raw mut result);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(&raw const result)),
+                assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(&raw const result)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -49451,7 +49526,7 @@ impl WasmModuleVerifyTest_InvalidSharedGlobal_Test {
                             _of: std::marker::PhantomData,
                         },
                         4192,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -49466,7 +49541,7 @@ impl WasmModuleVerifyTest_InvalidSharedGlobal_Test {
                 }
             }
         }
-        if !Result__shared_ptr_WasmModule::ok(&raw const result) {
+        if !Result_::<shared_ptr<WasmModule>>::ok(&raw const result) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -49476,7 +49551,7 @@ impl WasmModuleVerifyTest_InvalidSharedGlobal_Test {
                         HasSubstr::<25>(t_6.p(), c"invalid global flags 0x3".as_ptr() as *const [i8; 25]);
                         t_6.live()
                     });
-                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const result)));
+                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const result)));
                 }
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -49511,11 +49586,11 @@ pub static WasmModuleVerifyTest_InvalidSharedGlobal_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_WasmModuleVerifyTest_InvalidSharedGlobal_Test_test_info_() {
     *WasmModuleVerifyTest_InvalidSharedGlobal_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b6be);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InvalidSharedGlobal".as_ptr(),
@@ -49525,7 +49600,7 @@ pub unsafe fn start_WasmModuleVerifyTest_InvalidSharedGlobal_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -49608,7 +49683,7 @@ impl WasmModuleVerifyTest_ContTypesBasic_Test {
         ));
         // Test a fairly generic cont pattern
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -49617,7 +49692,7 @@ impl WasmModuleVerifyTest_ContTypesBasic_Test {
                 ),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -49628,9 +49703,9 @@ impl WasmModuleVerifyTest_ContTypesBasic_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         4204,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -49652,11 +49727,11 @@ pub static WasmModuleVerifyTest_ContTypesBasic_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_WasmModuleVerifyTest_ContTypesBasic_Test_test_info_() {
     *WasmModuleVerifyTest_ContTypesBasic_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_5760);
-            string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ContTypesBasic".as_ptr(),
@@ -49666,7 +49741,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ContTypesBasic_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -49773,7 +49848,7 @@ impl WasmModuleVerifyTest_ContTypesNonFunc_Test {
         ));
         // Invalid cont type definition: must reference a function type
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -49785,7 +49860,7 @@ impl WasmModuleVerifyTest_ContTypesNonFunc_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -49794,7 +49869,7 @@ impl WasmModuleVerifyTest_ContTypesNonFunc_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -49807,7 +49882,7 @@ impl WasmModuleVerifyTest_ContTypesNonFunc_Test {
                                 _of: std::marker::PhantomData,
                             },
                             4214,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -49825,7 +49900,7 @@ impl WasmModuleVerifyTest_ContTypesNonFunc_Test {
         }
         // 'exact' prefix is not allowed in a cont type definition.
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -49836,7 +49911,7 @@ impl WasmModuleVerifyTest_ContTypesNonFunc_Test {
             let __result_2 = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -49845,7 +49920,7 @@ impl WasmModuleVerifyTest_ContTypesNonFunc_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_5, Message);
-                        rt::temp!(t_8, string);
+                        rt::temp!(t_8, basic_string<i8>);
                         rt::temp!(t_7, AssertHelper);
                         Message::ctor(t_5.p());
                         let a_6 = t_5.live() as *const Message;
@@ -49858,7 +49933,7 @@ impl WasmModuleVerifyTest_ContTypesNonFunc_Test {
                                 _of: std::marker::PhantomData,
                             },
                             4220,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_8.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -49873,7 +49948,7 @@ impl WasmModuleVerifyTest_ContTypesNonFunc_Test {
                     }
                 }
             }
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
@@ -49886,7 +49961,7 @@ impl WasmModuleVerifyTest_ContTypesNonFunc_Test {
                             );
                             t_10.live()
                         });
-                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_9.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const _result)));
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_9.live(), c"_result.error().message()".as_ptr(), WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result)));
                     }
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -49922,11 +49997,11 @@ pub static WasmModuleVerifyTest_ContTypesNonFunc_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_WasmModuleVerifyTest_ContTypesNonFunc_Test_test_info_() {
     *WasmModuleVerifyTest_ContTypesNonFunc_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7244);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ContTypesNonFunc".as_ptr(),
@@ -49936,7 +50011,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ContTypesNonFunc_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -50039,7 +50114,7 @@ impl WasmModuleVerifyTest_ContTypesSubtype_Test {
         ));
         // Subtyping of continuation types
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -50048,7 +50123,7 @@ impl WasmModuleVerifyTest_ContTypesSubtype_Test {
                 ),
             );
             let __result = rt::guard(&raw mut _result);
-            if !Result__shared_ptr_WasmModule::ok(&raw const _result) {
+            if !Result_::<shared_ptr<WasmModule>>::ok(&raw const _result) {
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_3, AssertHelper);
@@ -50059,9 +50134,9 @@ impl WasmModuleVerifyTest_ContTypesSubtype_Test {
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                         4238,
-                        string::__Cr_c_str_const_e0295(WasmError::message(Result__shared_ptr_WasmModule::error_const(
-                            &raw const _result,
-                        ))),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                            Result_::<shared_ptr<WasmModule>>::error_const(&raw const _result),
+                        )),
                     );
                     AssertHelper::op_assign(t_3.live(), a_2);
                 }
@@ -50082,11 +50157,11 @@ pub static WasmModuleVerifyTest_ContTypesSubtype_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_WasmModuleVerifyTest_ContTypesSubtype_Test_test_info_() {
     *WasmModuleVerifyTest_ContTypesSubtype_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_97aa_c97aa);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ContTypesSubtype".as_ptr(),
@@ -50096,7 +50171,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ContTypesSubtype_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -50207,7 +50282,7 @@ impl WasmModuleVerifyTest_ContTypesNotSubtype_Test {
         ));
         // Continuation types must subtype other continuation types
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -50219,7 +50294,7 @@ impl WasmModuleVerifyTest_ContTypesNotSubtype_Test {
             let __result = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -50228,7 +50303,7 @@ impl WasmModuleVerifyTest_ContTypesNotSubtype_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -50241,7 +50316,7 @@ impl WasmModuleVerifyTest_ContTypesNotSubtype_Test {
                                 _of: std::marker::PhantomData,
                             },
                             4251,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -50258,7 +50333,7 @@ impl WasmModuleVerifyTest_ContTypesNotSubtype_Test {
             }
         }
         {
-            let mut _result = rt::room!(Result__shared_ptr_WasmModule);
+            let mut _result = rt::room!(Result_<shared_ptr<WasmModule>>);
             WasmModuleVerifyTest::DecodeModule(
                 &raw mut _result,
                 this as *mut WasmModuleVerifyTest,
@@ -50270,7 +50345,7 @@ impl WasmModuleVerifyTest_ContTypesNotSubtype_Test {
             let __result_2 = rt::guard(&raw mut _result);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(
+                    assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(
                         &raw const _result,
                     )),
                     expected_result: false,
@@ -50279,7 +50354,7 @@ impl WasmModuleVerifyTest_ContTypesNotSubtype_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_5, Message);
-                        rt::temp!(t_8, string);
+                        rt::temp!(t_8, basic_string<i8>);
                         rt::temp!(t_7, AssertHelper);
                         Message::ctor(t_5.p());
                         let a_6 = t_5.live() as *const Message;
@@ -50292,7 +50367,7 @@ impl WasmModuleVerifyTest_ContTypesNotSubtype_Test {
                                 _of: std::marker::PhantomData,
                             },
                             4262,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_8.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -50322,11 +50397,11 @@ pub static WasmModuleVerifyTest_ContTypesNotSubtype_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_WasmModuleVerifyTest_ContTypesNotSubtype_Test_test_info_() {
     *WasmModuleVerifyTest_ContTypesNotSubtype_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_d5a1_3d5a1);
-        string::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleVerifyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ContTypesNotSubtype".as_ptr(),
@@ -50336,7 +50411,7 @@ pub unsafe fn start_WasmModuleVerifyTest_ContTypesNotSubtype_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

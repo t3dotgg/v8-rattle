@@ -23,11 +23,11 @@ use crate::experimental::redline::fast::tree::Tree;
 use crate::lib::__algorithm::clamp::clamp_f64;
 use crate::lib::__algorithm::none_of::none_of_82ff;
 use crate::lib::__functional::function::__Cr_function_7c2b3;
-use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter_const_pair_string_JsonValue_ptr};
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter};
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{__Cr_default_delete_b7b17, make_unique_T_712, op_eq, unique_ptr_AmplifyStrategy};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::{__Cr_get_T_604_b0417, pair};
+use crate::lib::__utility::pair::{__Cr_get_T_604_b0417, pair_string_JsonValue};
 use crate::lib::__vector::vector::{
     __Cr_vector_Statement_ptr_35b77, __Cr_vector_pair_string_JsonValue_da383, vector_AmplifyStrategyInfo,
     vector_JsonValue, vector_ParamSpec, vector_Rule, vector_pair_string_string, vector_string,
@@ -36,11 +36,11 @@ use crate::lib::initializer_list::initializer_list;
 use crate::lib::ios::{ios, ios_base};
 use crate::lib::istream::istream;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, string,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734,
 };
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 use crate::src::copies::lib::istream::op_shr_i8_char_traits_i8_allocator_i8;
@@ -49,14 +49,14 @@ use crate::third_party::libc__::src::src::string::{to_string_i32, to_string_usiz
 
 pub static kLog: rt::Const<[i8; 8]> = rt::Const::new(rt::chars(b"amplify"));
 
-pub unsafe fn SplitArgs(ret: *mut vector_string, text: *const string) {
+pub unsafe fn SplitArgs(ret: *mut vector_string, text: *const basic_string<i8>) {
     *ret = vector_string::new();
     let _out = rt::guard(ret);
     rt::local!(stream, istringstream);
     istringstream::__Cr_ctor_string_ref_u32_1dc80(stream, text, ios_base::in_);
     let _stream = rt::guard(stream);
-    rt::local!(piece, string);
-    string::ctor(piece);
+    rt::local!(piece, basic_string<i8>);
+    <basic_string<i8>>::ctor(piece);
     let _piece = rt::guard(piece);
     while ios::to_bool(rt::virtual_base_const::<istream, ios>(
         op_shr_i8_char_traits_i8_allocator_i8(stream as *mut istream, piece),
@@ -72,7 +72,7 @@ pub unsafe fn SplitArgs(ret: *mut vector_string, text: *const string) {
 #[derive(Clone, Copy)]
 pub struct Rule {
     pub frames: vector_string,
-    pub args: string,
+    pub args: basic_string<i8>,
 }
 
 impl rt::Destroy for Rule {
@@ -84,58 +84,58 @@ impl Rule {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         (*this).frames = vector_string::new();
-        string::ctor(&raw mut (*this).args);
+        <basic_string<i8>>::ctor(&raw mut (*this).args);
     }
 
     #[inline]
     pub unsafe fn local_ctor_Rule_ref_5b682(this: *mut Self, p1: *const Self) {
         vector_string::__Cr_ctor_vector_string_ref_80f08(&raw mut (*this).frames, &raw const (*p1).frames);
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).args, &raw const (*p1).args);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).args, &raw const (*p1).args);
     }
 
     #[inline]
     pub unsafe fn local_ctor_Rule_ref_79449(this: *mut Self, p1: *mut Self) {
         (*this).frames = vector_string::__Cr_new_T_8c437(&raw mut (*p1).frames);
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).args, &raw mut (*p1).args);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).args, &raw mut (*p1).args);
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).args);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).args);
         vector_string::__Cr_dtor_617c0(&raw mut (*this).frames);
     }
 }
 
 pub unsafe fn DefaultRules(ret: *mut vector_Rule) {
     {
-        rt::temp!(t_3, [string; 3]);
-        rt::temp!(t_6, [string; 4]);
+        rt::temp!(t_3, [basic_string<i8>; 3]);
+        rt::temp!(t_6, [basic_string<i8>; 4]);
         rt::temp!(t_1, [Rule; 2]);
         let a_2 = t_1.p() as *mut Rule;
-        let a_4 = t_3.p() as *mut string;
-        string::ctor_0(a_4, c"HandleProfilerSignal".as_ptr(), rt::zeroed!(allocator<i8>));
-        string::ctor_0(a_4.add(1), c"CpuSampler".as_ptr(), rt::zeroed!(allocator<i8>));
-        string::ctor_0(a_4.add(2), c"TickSample".as_ptr(), rt::zeroed!(allocator<i8>));
+        let a_4 = t_3.p() as *mut basic_string<i8>;
+        <basic_string<i8>>::ctor_0(a_4, c"HandleProfilerSignal".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(a_4.add(1), c"CpuSampler".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(a_4.add(2), c"TickSample".as_ptr(), rt::zeroed!(allocator<i8>));
         vector_string::__Cr_ctor_initializer_list_string_a6bf0(
             &raw mut (*a_2).frames,
-            initializer_list::<string> { __begin_: t_3.live() as *const string, __size_: 3 },
+            initializer_list::<basic_string<i8>> { __begin_: t_3.live() as *const basic_string<i8>, __size_: 3 },
         );
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             &raw mut (*a_2).args,
             c"--cpu-profiler --cpu-profiler-sampling-interval=10".as_ptr(),
             rt::zeroed!(allocator<i8>),
         );
         let v_5 = a_2.add(1);
-        let a_7 = t_6.p() as *mut string;
-        string::ctor_0(a_7, c"MarkCompactCollector".as_ptr(), rt::zeroed!(allocator<i8>));
-        string::ctor_0(a_7.add(1), c"Scavenger".as_ptr(), rt::zeroed!(allocator<i8>));
-        string::ctor_0(a_7.add(2), c"ConcurrentMarking".as_ptr(), rt::zeroed!(allocator<i8>));
-        string::ctor_0(a_7.add(3), c"Sweeper".as_ptr(), rt::zeroed!(allocator<i8>));
+        let a_7 = t_6.p() as *mut basic_string<i8>;
+        <basic_string<i8>>::ctor_0(a_7, c"MarkCompactCollector".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(a_7.add(1), c"Scavenger".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(a_7.add(2), c"ConcurrentMarking".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(a_7.add(3), c"Sweeper".as_ptr(), rt::zeroed!(allocator<i8>));
         vector_string::__Cr_ctor_initializer_list_string_a6bf0(
             &raw mut (*v_5).frames,
-            initializer_list::<string> { __begin_: t_6.live() as *const string, __size_: 4 },
+            initializer_list::<basic_string<i8>> { __begin_: t_6.live() as *const basic_string<i8>, __size_: 4 },
         );
-        string::ctor_0(&raw mut (*v_5).args, c"--stress-compaction".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(&raw mut (*v_5).args, c"--stress-compaction".as_ptr(), rt::zeroed!(allocator<i8>));
         vector_Rule::ctor_initializer_list_Rule(
             ret,
             initializer_list::<Rule> { __begin_: t_1.live() as *const Rule, __size_: 2 },
@@ -143,9 +143,9 @@ pub unsafe fn DefaultRules(ret: *mut vector_Rule) {
     }
 }
 
-pub unsafe fn RulesJson(ret: *mut string, rules: *const vector_Rule) {
-    rt::local!(out, string);
-    string::ctor_0(out, c"[".as_ptr(), rt::zeroed!(allocator<i8>));
+pub unsafe fn RulesJson(ret: *mut basic_string<i8>, rules: *const vector_Rule) {
+    rt::local!(out, basic_string<i8>);
+    <basic_string<i8>>::ctor_0(out, c"[".as_ptr(), rt::zeroed!(allocator<i8>));
     let _out = rt::guard(out);
     let mut i: usize = 0;
     while i < vector_Rule::size(rules) {
@@ -169,11 +169,11 @@ pub unsafe fn RulesJson(ret: *mut string, rules: *const vector_Rule) {
                     __size_: 4,
                     _of: std::marker::PhantomData,
                 },
-                string::to_string_view(&raw const (*vector_Rule::op_index_const(rules, i)).args),
+                <basic_string<i8>>::to_string_view(&raw const (*vector_Rule::op_index_const(rules, i)).args),
             );
             {
-                rt::temp!(t_2, string);
-                rt::temp!(t_1, string);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_1, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(
                     t_1.p(),
                     if i > 0 { c",".as_ptr() } else { rt::EMPTY.as_ptr() },
@@ -182,7 +182,7 @@ pub unsafe fn RulesJson(ret: *mut string, rules: *const vector_Rule) {
                         t_2.live()
                     },
                 );
-                string::op_add_assign_string_ref(out, t_1.live());
+                <basic_string<i8>>::op_add_assign_string_ref(out, t_1.live());
             }
         }
         i = i.wrapping_add(1);
@@ -195,13 +195,13 @@ pub unsafe fn RulesJson(ret: *mut string, rules: *const vector_Rule) {
 pub unsafe fn ProcessArgs(
     ret: *mut vector_string,
     base: *const vector_string,
-    extra: *const string,
+    extra: *const basic_string<i8>,
     stress_runs: i32,
     rng: *mut Random,
 ) {
-    let mut seed = rt::room!(string);
+    let mut seed = rt::room!(basic_string<i8>);
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut seed, c"--random-seed=".as_ptr(), {
             to_string_usize(t_1.p(), 1usize.wrapping_add(Random::Index(rng, 2000000000)));
             t_1.live()
@@ -212,12 +212,13 @@ pub unsafe fn ProcessArgs(
     let _args = rt::guard(ret);
     let mut seeded = false;
     for arg in rt::each(vector_string::begin_const(base).__i_, vector_string::end_const(base).__i_) {
-        if string::starts_with(arg, c"--random-seed=".as_ptr()) || string::starts_with(arg, c"--random_seed=".as_ptr())
+        if <basic_string<i8>>::starts_with(arg, c"--random-seed=".as_ptr())
+            || <basic_string<i8>>::starts_with(arg, c"--random_seed=".as_ptr())
         {
             vector_string::__Cr_push_back_string_ref_ccded(ret, &raw const seed);
             seeded = true;
-        } else if !string::starts_with(arg, c"--stress-runs=".as_ptr())
-            && !string::starts_with(arg, c"--stress_runs=".as_ptr())
+        } else if !<basic_string<i8>>::starts_with(arg, c"--stress-runs=".as_ptr())
+            && !<basic_string<i8>>::starts_with(arg, c"--stress_runs=".as_ptr())
         {
             vector_string::__Cr_push_back_string_ref_ccded(ret, arg);
         }
@@ -234,8 +235,8 @@ pub unsafe fn ProcessArgs(
         }
     }
     {
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8_3740(t_2.p(), c"--stress-runs=".as_ptr(), {
             to_string_i32(t_3.p(), stress_runs);
             t_3.live()
@@ -298,7 +299,7 @@ impl NoneStrategy {
     pub unsafe fn Amplify(ret: *mut AmplifyResult, this: *mut Self, p1: *const AmplifyRequest, p2: *mut Random) {
         AmplifyResult::ctor(ret);
         let _r = rt::guard(ret);
-        string::op_assign_i8_ptr(&raw mut (*ret).note, c"amplify strategy none".as_ptr());
+        <basic_string<i8>>::op_assign_i8_ptr(&raw mut (*ret).note, c"amplify strategy none".as_ptr());
         core::mem::forget(_r);
     }
 
@@ -410,19 +411,19 @@ impl FlagsStrategy {
     }
 
     #[inline]
-    pub unsafe fn Read(params: *const JsonValue, s: *mut FlagsStrategy_Settings, error: *mut string) -> bool {
+    pub unsafe fn Read(params: *const JsonValue, s: *mut FlagsStrategy_Settings, error: *mut basic_string<i8>) -> bool {
         if !JsonValue::is_null(params) && !JsonValue::is_object(params) {
-            string::op_assign_i8_ptr(error, c"amplify.params must be an object".as_ptr());
+            <basic_string<i8>>::op_assign_i8_ptr(error, c"amplify.params must be an object".as_ptr());
             return false;
         }
         if JsonValue::is_object(params) {
             let range_1 = JsonValue::as_object(params);
             let mut begin_1 = __Cr_vector_pair_string_JsonValue_da383::begin_const(range_1);
             let end_1 = __Cr_vector_pair_string_JsonValue_da383::end_const(range_1);
-            while !__Cr_op_eq_T_T_1f82b::<pair<string, JsonValue>>(begin_1, end_1) {
+            while !__Cr_op_eq_T_T_1f82b::<pair_string_JsonValue>(begin_1, end_1) {
                 {
                     let parts = begin_1.op_deref();
-                    let key = __Cr_get_T_604_b0417::<string, JsonValue>(parts);
+                    let key = __Cr_get_T_604_b0417::<basic_string<i8>, JsonValue>(parts);
                     let mut specs = rt::room!(vector_ParamSpec);
                     Self::Specs(&raw mut specs);
                     let _specs = rt::guard(&raw mut specs);
@@ -432,8 +433,8 @@ impl FlagsStrategy {
                         FlagsStrategy_Read_Lambda { key },
                     ) {
                         {
-                            rt::temp!(t_2, string);
-                            rt::temp!(t_1, string);
+                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_1, basic_string<i8>);
                             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                 t_1.p(),
                                 {
@@ -446,12 +447,12 @@ impl FlagsStrategy {
                                 },
                                 c"\" for strategy flags".as_ptr(),
                             );
-                            string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+                            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(error, t_1.live());
                         }
                         return false;
                     }
                 }
-                __wrap_iter_const_pair_string_JsonValue_ptr::__Cr_op_inc_9f5ff(&raw mut begin_1);
+                __wrap_iter::<*const pair_string_JsonValue>::__Cr_op_inc_9f5ff(&raw mut begin_1);
             }
         }
         (*s).budget_sec = JsonValue::GetNumber(
@@ -536,7 +537,7 @@ impl FlagsStrategy {
         );
         if !JsonValue::is_null(rules) {
             if !JsonValue::is_array(rules) {
-                string::op_assign_i8_ptr(error, c"amplify.params.rules must be a list".as_ptr());
+                <basic_string<i8>>::op_assign_i8_ptr(error, c"amplify.params.rules must be a list".as_ptr());
                 return false;
             }
             vector_Rule::__Cr_clear_c71fd(&raw mut (*s).rules);
@@ -553,7 +554,7 @@ impl FlagsStrategy {
                         },
                     ))
                 {
-                    string::op_assign_i8_ptr(
+                    <basic_string<i8>>::op_assign_i8_ptr(
                         error,
                         c"every amplify rule needs \"frames\" (non-empty strings) and \"args\"".as_ptr(),
                     );
@@ -563,7 +564,7 @@ impl FlagsStrategy {
                 Rule::ctor(r);
                 let _r = rt::guard(r);
                 {
-                    rt::temp!(t_3, string);
+                    rt::temp!(t_3, basic_string<i8>);
                     JsonValue::GetString(
                         t_3.p(),
                         rule,
@@ -578,7 +579,7 @@ impl FlagsStrategy {
                             _of: std::marker::PhantomData,
                         },
                     );
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*r).args, t_3.live());
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*r).args, t_3.live());
                 }
                 let range_3 = JsonValue::as_array(JsonValue::Get(
                     rule,
@@ -591,16 +592,19 @@ impl FlagsStrategy {
                 for frame in
                     rt::each(vector_JsonValue::begin_const(range_3).__i_, vector_JsonValue::end_const(range_3).__i_)
                 {
-                    if JsonValue::is_string(frame) && !string::__Cr_empty_const_672c8(JsonValue::as_string(frame)) {
+                    if JsonValue::is_string(frame)
+                        && !<basic_string<i8>>::__Cr_empty_const_672c8(JsonValue::as_string(frame))
+                    {
                         vector_string::__Cr_push_back_string_ref_ccded(
                             &raw mut (*r).frames,
                             JsonValue::as_string(frame),
                         );
                     }
                 }
-                if vector_string::empty(&raw const (*r).frames) || string::__Cr_empty_const_672c8(&raw const (*r).args)
+                if vector_string::empty(&raw const (*r).frames)
+                    || <basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*r).args)
                 {
-                    string::op_assign_i8_ptr(
+                    <basic_string<i8>>::op_assign_i8_ptr(
                         error,
                         c"every amplify rule needs \"frames\" (non-empty strings) and \"args\"".as_ptr(),
                     );
@@ -618,7 +622,7 @@ impl FlagsStrategy {
             || (*s).run_timeout_sec <= 0.0
             || (*s).per_signature < 0
         {
-            string::op_assign_i8_ptr(error, c"amplify flags: need budget_sec > 0, 1 <= min_hits <= processes, loop_time_sec > 0, max_loops >= 2, run_timeout_sec > 0, per_signature >= 0".as_ptr());
+            <basic_string<i8>>::op_assign_i8_ptr(error, c"amplify flags: need budget_sec > 0, 1 <= min_hits <= processes, loop_time_sec > 0, max_loops >= 2, run_timeout_sec > 0, per_signature >= 0".as_ptr());
             return false;
         }
         true
@@ -628,13 +632,13 @@ impl FlagsStrategy {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FlagsStrategy_Read_Lambda {
-    pub key: *const string,
+    pub key: *const basic_string<i8>,
 }
 
 impl FlagsStrategy_Read_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, p: *const ParamSpec) -> bool {
-        op_eq_i8_char_traits_i8_1((*p).name, string::to_string_view((*this).key))
+        op_eq_i8_char_traits_i8_1((*p).name, <basic_string<i8>>::to_string_view((*this).key))
     }
 }
 
@@ -731,7 +735,7 @@ impl FlagsStrategy {
             (*this).s_.wrap,
         );
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             JsonObject::AddRaw(
                 ret,
                 basic_string_view::<i8, char_traits_i8> {
@@ -739,7 +743,7 @@ impl FlagsStrategy {
                     __size_: 5,
                     _of: std::marker::PhantomData,
                 },
-                string::to_string_view({
+                <basic_string<i8>>::to_string_view({
                     RulesJson(t_1.p(), &raw const (*this).s_.rules);
                     t_1.live()
                 }),
@@ -765,8 +769,8 @@ impl FlagsStrategy {
         // One plain run without extra flags: if the program ends with an
         // uncaught exception, d8 would end every --stress-runs loop after the
         // first run. Then the candidates run on the wrapped program.
-        rt::local!(wrapped, string);
-        string::ctor(wrapped);
+        rt::local!(wrapped, basic_string<i8>);
+        <basic_string<i8>>::ctor(wrapped);
         let _wrapped = rt::guard(wrapped);
         if (*this).s_.wrap {
             rt::local!(args, vector_string);
@@ -798,11 +802,11 @@ impl FlagsStrategy {
             };
             if throws {
                 {
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     WrapInTry(t_2.p(), &raw const (*request).program);
-                    string::__Cr_op_assign_string_ref_7549b(wrapped, t_2.live());
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(wrapped, t_2.live());
                 }
-                if !string::__Cr_empty_const_672c8(wrapped)
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(wrapped)
                     && !FlagsStrategy_Amplify_Lambda::call(&raw const write, wrapped)
                 {
                     core::mem::forget(_result);
@@ -821,7 +825,7 @@ impl FlagsStrategy {
                 vector_string::begin_const(&raw const (*rule).frames).__i_,
                 vector_string::end_const(&raw const (*rule).frames).__i_,
             ) {
-                if string::find_string_ref(&raw const (*request).stderr_text, frame, 0) != usize::MAX {
+                if <basic_string<i8>>::find_string_ref(&raw const (*request).stderr_text, frame, 0) != usize::MAX {
                     vector_string::__Cr_push_back_string_ref_ccded(&raw mut candidates, &raw const (*rule).args);
                     break;
                 }
@@ -830,10 +834,10 @@ impl FlagsStrategy {
         vector_string::__Cr_emplace_back_1091_e8fc2(&raw mut candidates);
         let loops = StressRunsFor((*request).exec_time_us, (*this).s_.loop_time_sec, (*this).s_.max_loops);
         let budget_us: usize = rt::f64_to_usize((*this).s_.budget_sec * 1e6);
-        rt::local!(tried, string);
-        string::ctor_0(
+        rt::local!(tried, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(
             tried,
-            if string::__Cr_empty_const_672c8(wrapped) {
+            if <basic_string<i8>>::__Cr_empty_const_672c8(wrapped) {
                 rt::EMPTY.as_ptr()
             } else {
                 c"program wrapped in try/catch; ".as_ptr()
@@ -871,13 +875,13 @@ impl FlagsStrategy {
                     (*ret).total_processes = (*ret).total_processes.wrapping_add(1);
                     if !(*run).started {
                         {
-                            rt::temp!(t_3, string);
+                            rt::temp!(t_3, basic_string<i8>);
                             op_add_i8_char_traits_i8_allocator_i8(
                                 t_3.p(),
                                 c"cannot start d8: ".as_ptr(),
                                 &raw const (*run).error,
                             );
-                            string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).note, t_3.live());
+                            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).note, t_3.live());
                         }
                         core::mem::forget(_result);
                         return;
@@ -904,43 +908,49 @@ impl FlagsStrategy {
                 runs = runs.wrapping_add(1);
             }
             {
-                rt::temp!(t_5, string);
+                rt::temp!(t_5, basic_string<i8>);
                 StringPrintf(
                     t_5.p(),
                     c"%s[%s]: %d/%d".as_ptr(),
                     rt::va!(
-                        if string::__Cr_empty_const_672c8(tried) || *string::back(tried) as u8 == b' ' {
+                        if <basic_string<i8>>::__Cr_empty_const_672c8(tried)
+                            || *<basic_string<i8>>::back(tried) as u8 == b' '
+                        {
                             rt::EMPTY.as_ptr()
                         } else {
                             c"; ".as_ptr()
                         },
-                        if string::__Cr_empty_const_672c8(extra) {
+                        if <basic_string<i8>>::__Cr_empty_const_672c8(extra) {
                             c"loop".as_ptr()
                         } else {
-                            string::__Cr_c_str_const_e0295(extra)
+                            <basic_string<i8>>::__Cr_c_str_const_e0295(extra)
                         },
                         hits,
                         runs
                     ),
                 );
-                string::op_add_assign_string_ref(tried, t_5.live());
+                <basic_string<i8>>::op_add_assign_string_ref(tried, t_5.live());
             }
             if hits > (*ret).hits || (*ret).processes == 0 {
                 (*ret).hits = hits;
                 (*ret).processes = runs;
                 {
-                    rt::temp!(t_8, string);
-                    rt::temp!(t_7, string);
-                    rt::temp!(t_9, string);
-                    rt::temp!(t_6, string);
+                    rt::temp!(t_8, basic_string<i8>);
+                    rt::temp!(t_7, basic_string<i8>);
+                    rt::temp!(t_9, basic_string<i8>);
+                    rt::temp!(t_6, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                         t_6.p(),
                         {
                             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                 t_7.p(),
                                 {
-                                    if string::__Cr_empty_const_672c8(extra) {
-                                        string::ctor_0(t_8.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                                    if <basic_string<i8>>::__Cr_empty_const_672c8(extra) {
+                                        <basic_string<i8>>::ctor_0(
+                                            t_8.p(),
+                                            rt::EMPTY.as_ptr(),
+                                            rt::zeroed!(allocator<i8>),
+                                        );
                                     } else {
                                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                                             t_8.p(),
@@ -959,7 +969,7 @@ impl FlagsStrategy {
                             t_9.live()
                         },
                     );
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).args, t_6.live());
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).args, t_6.live());
                 }
             }
             if hits >= (*this).s_.min_hits {
@@ -974,9 +984,9 @@ impl FlagsStrategy {
             }
         }
         (*ret).time_sec = Stopwatch::ElapsedUs(&raw const clock) as f64 / 1e6;
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*ret).note, tried);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*ret).note, tried);
         if (*ret).amplified {
-            string::__Cr_op_assign_string_ref_d0e05(&raw mut (*ret).program, wrapped); // empty if the program did not change
+            <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*ret).program, wrapped); // empty if the program did not change
         }
         Log(
             log_level::kInfo,
@@ -986,7 +996,7 @@ impl FlagsStrategy {
                 if (*ret).amplified { c"amplified".as_ptr() } else { c"not amplified".as_ptr() },
                 (*ret).total_processes,
                 (*ret).time_sec,
-                string::__Cr_c_str_const_e0295(tried)
+                <basic_string<i8>>::__Cr_c_str_const_e0295(tried)
             ),
         );
         core::mem::forget(_result);
@@ -1002,12 +1012,12 @@ pub struct FlagsStrategy_Amplify_Lambda {
 
 impl FlagsStrategy_Amplify_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, program: *const string) -> bool {
-        let mut script = rt::room!(string);
+    pub unsafe fn call(this: *const Self, program: *const basic_string<i8>) -> bool {
+        let mut script = rt::room!(basic_string<i8>);
         {
-            rt::temp!(t_1, string);
-            if string::__Cr_empty_const_672c8(&raw const (*(*this).request).prelude) {
-                string::__Cr_ctor_string_ref_366d5(&raw mut script, program);
+            rt::temp!(t_1, basic_string<i8>);
+            if <basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*(*this).request).prelude) {
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut script, program);
             } else {
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                     t_1.p(),
@@ -1018,19 +1028,19 @@ impl FlagsStrategy_Amplify_Lambda {
             }
         }
         let _script = rt::guard(&raw mut script);
-        rt::local!(write_error, string);
-        string::ctor(write_error);
+        rt::local!(write_error, basic_string<i8>);
+        <basic_string<i8>>::ctor(write_error);
         let _write_error = rt::guard(write_error);
         if !WriteStringToFile(
             &raw const (*(*this).request).script_path,
-            string::to_string_view(&raw const script),
+            <basic_string<i8>>::to_string_view(&raw const script),
             write_error,
         ) {
             {
-                rt::temp!(t_4, string);
-                rt::temp!(t_3, string);
-                rt::temp!(t_2, string);
-                string::__Cr_op_assign_string_ref_7549b(&raw mut (*(*this).result).note, {
+                rt::temp!(t_4, basic_string<i8>);
+                rt::temp!(t_3, basic_string<i8>);
+                rt::temp!(t_2, basic_string<i8>);
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*(*this).result).note, {
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                         t_2.p(),
                         {
@@ -1070,16 +1080,16 @@ pub unsafe fn StressRunsFor(exec_time_us: usize, loop_time_sec: f64, max_loops: 
 /// `program` with its statements inside try { ... } catch (e) {} (a directive
 /// prologue stays in front), so that an uncaught exception does not end a
 /// --stress-runs loop. Empty if the program does not parse or is empty.
-pub unsafe fn WrapInTry(ret: *mut string, program: *const string) {
+pub unsafe fn WrapInTry(ret: *mut basic_string<i8>, program: *const basic_string<i8>) {
     rt::local!(error, ParseError);
     ParseError::ctor(error);
     let _error = rt::guard(error);
-    let mut tree = Parser::ParseScript(string::to_string_view(program), &ParseOptions::new(), error);
+    let mut tree = Parser::ParseScript(<basic_string<i8>>::to_string_view(program), &ParseOptions::new(), error);
     let _tree = rt::guard(&raw mut tree);
     if op_eq::<Tree, __Cr_default_delete_b7b17<Tree>>(tree, std::ptr::null_mut::<rt::c_void>())
         || Tree::root(tree.op_arrow()).is_null()
     {
-        string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     let root = Tree::root(tree.op_arrow());
@@ -1103,7 +1113,7 @@ pub unsafe fn WrapInTry(ret: *mut string, program: *const string) {
         }
     }
     if __Cr_vector_Statement_ptr_35b77::empty(&raw const body) {
-        string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     {
@@ -1139,7 +1149,7 @@ pub unsafe fn WrapInTry(ret: *mut string, program: *const string) {
 pub unsafe fn CreateAmplifyStrategy(
     name: basic_string_view<i8, char_traits_i8>,
     params: *const JsonValue,
-    error: *mut string,
+    error: *mut basic_string<i8>,
 ) -> unique_ptr_AmplifyStrategy {
     if name.empty()
         || op_eq_i8_char_traits_i8_1(
@@ -1171,7 +1181,7 @@ pub unsafe fn CreateAmplifyStrategy(
     ) {
         if JsonValue::is_object(params) && !__Cr_vector_pair_string_JsonValue_da383::empty(JsonValue::as_object(params))
         {
-            string::op_assign_i8_ptr(error, c"amplify strategy none takes no params".as_ptr());
+            <basic_string<i8>>::op_assign_i8_ptr(error, c"amplify strategy none takes no params".as_ptr());
             return unique_ptr_AmplifyStrategy::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
         return unique_ptr_AmplifyStrategy::__Cr_new_T_192_5224d::<NoneStrategy>(
@@ -1179,21 +1189,21 @@ pub unsafe fn CreateAmplifyStrategy(
         );
     }
     {
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, string);
-        rt::temp!(t_1, string);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_1, basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
             t_1.p(),
             {
                 op_add_i8_char_traits_i8_allocator_i8_3740(t_2.p(), c"unknown amplify strategy \"".as_ptr(), {
-                    string::ctor_string_view_0(t_3.p(), name, rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_3.p(), name, rt::zeroed!(allocator<i8>));
                     t_3.live()
                 });
                 t_2.live()
             },
             c"\" (known: flags, none)".as_ptr(),
         );
-        string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(error, t_1.live());
     }
     unique_ptr_AmplifyStrategy::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
 }
@@ -1251,15 +1261,15 @@ pub struct AmplifyRequest {
     /// executable, args (with the session's flags), extra env
     pub target: TargetOptions,
     /// the crashing program, without the prelude
-    pub program: string,
+    pub program: basic_string<i8>,
     /// put in front of the program (empty: none)
-    pub prelude: string,
+    pub prelude: basic_string<i8>,
     /// where to write the script for the plain runs
-    pub script_path: string,
+    pub script_path: basic_string<i8>,
     /// the crash to reproduce
     pub signature: CrashSignature,
     /// of the original crash (stack frames for the rules)
-    pub stderr_text: string,
+    pub stderr_text: basic_string<i8>,
     /// the longest execution seen for this program
     pub exec_time_us: usize,
     /// optional: true when the fuzzer stops
@@ -1275,11 +1285,11 @@ impl AmplifyRequest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         TargetOptions::ctor(&raw mut (*this).target);
-        string::ctor(&raw mut (*this).program);
-        string::ctor(&raw mut (*this).prelude);
-        string::ctor(&raw mut (*this).script_path);
+        <basic_string<i8>>::ctor(&raw mut (*this).program);
+        <basic_string<i8>>::ctor(&raw mut (*this).prelude);
+        <basic_string<i8>>::ctor(&raw mut (*this).script_path);
         CrashSignature::ctor(&raw mut (*this).signature);
-        string::ctor(&raw mut (*this).stderr_text);
+        <basic_string<i8>>::ctor(&raw mut (*this).stderr_text);
         (*this).exec_time_us = 0;
         (*this).stopping = __Cr_function_7c2b3::<bool>::__Cr_new_57e94();
     }
@@ -1287,11 +1297,11 @@ impl AmplifyRequest {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __Cr_function_7c2b3::<bool>::__Cr_dtor_4fd86(&raw mut (*this).stopping);
-        string::__Cr_dtor_8796b(&raw mut (*this).stderr_text);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).stderr_text);
         CrashSignature::dtor(&raw mut (*this).signature);
-        string::__Cr_dtor_8796b(&raw mut (*this).script_path);
-        string::__Cr_dtor_8796b(&raw mut (*this).prelude);
-        string::__Cr_dtor_8796b(&raw mut (*this).program);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).script_path);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).prelude);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).program);
         TargetOptions::dtor(&raw mut (*this).target);
     }
 }
@@ -1301,7 +1311,7 @@ impl AmplifyRequest {
 pub struct AmplifyResult {
     pub amplified: bool,
     /// extra d8 flags that reproduce it, with --stress-runs=K
-    pub args: string,
+    pub args: basic_string<i8>,
     /// crashes with the same signature, best candidate
     pub hits: i32,
     /// processes run for the best candidate
@@ -1310,11 +1320,11 @@ pub struct AmplifyResult {
     pub total_processes: i32,
     pub time_sec: f64,
     /// one line: what was tried
-    pub note: string,
+    pub note: basic_string<i8>,
     /// Set if the step changed the program: its statements wrapped in
     /// try/catch, because an uncaught exception ends the --stress-runs loop.
     /// The args reproduce this program, not the original.
-    pub program: string,
+    pub program: basic_string<i8>,
 }
 
 impl rt::Destroy for AmplifyResult {
@@ -1326,33 +1336,33 @@ impl AmplifyResult {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         (*this).amplified = false;
-        string::ctor(&raw mut (*this).args);
+        <basic_string<i8>>::ctor(&raw mut (*this).args);
         (*this).hits = 0;
         (*this).processes = 0;
         (*this).total_processes = 0;
         (*this).time_sec = 0.0;
-        string::ctor(&raw mut (*this).note);
-        string::ctor(&raw mut (*this).program);
+        <basic_string<i8>>::ctor(&raw mut (*this).note);
+        <basic_string<i8>>::ctor(&raw mut (*this).program);
     }
 
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
         (*this).amplified = (*p1).amplified;
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).args, &raw mut (*p1).args);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).args, &raw mut (*p1).args);
         (*this).hits = (*p1).hits;
         (*this).processes = (*p1).processes;
         (*this).total_processes = (*p1).total_processes;
         (*this).time_sec = (*p1).time_sec;
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).note, &raw mut (*p1).note);
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).program, &raw mut (*p1).program);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).note, &raw mut (*p1).note);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).program, &raw mut (*p1).program);
         this
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).program);
-        string::__Cr_dtor_8796b(&raw mut (*this).note);
-        string::__Cr_dtor_8796b(&raw mut (*this).args);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).program);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).note);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).args);
     }
 }
 

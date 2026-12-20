@@ -15,13 +15,13 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::optional_string_view;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__tree::{__Cr___tree_node_c55ed, __Cr_op_ne_T_T_76893, __tree_const_iterator_string_3d7e};
+use crate::lib::__tree::{__Cr_op_ne_T_T_76893, __tree_const_iterator_string_3d7e, __tree_node_string_void_ptr};
 use crate::lib::__vector::vector::{vector_Handle_String_, vector_NumberFormatSpan};
 use crate::lib::ctype::isprint;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::set::set_string;
 use crate::lib::span::span_const_string_view;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::icu::source::i18n::unicode::coll::Collator;
 use crate::src::base::logging::{CmpEQImpl_bool_bool, V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
@@ -59,12 +59,12 @@ use crate::test_::shared::copies::src::base::logging::CmpEQImpl_string_view_ref_
 use crate::test_::unittests::copies::lib::array::to_array_const_string_view_1;
 use crate::test_::unittests::copies::src::base::logging::{CmpEQImpl_e517, CmpEQImpl_string_ref_const_i8_ptr};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithContext;
-use crate::test_::unittests::test_utils::{WithContextMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithContextMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_TestWithContext, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -91,7 +91,7 @@ pub unsafe fn test_flatten_regions_to_parts(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IntlTest_FlattenRegionsToParts_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -126,9 +126,7 @@ pub static IntlTest_FlattenRegionsToParts_Test_VTABLE: rt::Const<(
 impl IntlTest_FlattenRegionsToParts_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const IntlTest_FlattenRegionsToParts_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -376,11 +374,11 @@ pub static IntlTest_FlattenRegionsToParts_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_IntlTest_FlattenRegionsToParts_Test_test_info_() {
     *IntlTest_FlattenRegionsToParts_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2bc7);
-        string::ctor_0(t_1.p(), c"IntlTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IntlTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FlattenRegionsToParts".as_ptr(),
@@ -390,7 +388,7 @@ pub unsafe fn start_IntlTest_FlattenRegionsToParts_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -402,11 +400,11 @@ pub unsafe fn start_IntlTest_FlattenRegionsToParts_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
                 48,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
                 48,
             ),
@@ -425,16 +423,14 @@ pub unsafe fn start_IntlTest_FlattenRegionsToParts_Test_test_info_() {
 impl IntlTest_FlattenRegionsToParts_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IntlTest_GetStringOption_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -468,24 +464,19 @@ pub static IntlTest_GetStringOption_Test_VTABLE: rt::Const<(rt::VTable<IntlTest_
 impl IntlTest_GetStringOption_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const IntlTest_GetStringOption_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         let options = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObjectWithNullProto(
-            Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
         ));
         let key = DirectHandle::<String_>::internal_new_T_674_f08ef(
             FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )) as *mut FactoryBase<Factory>,
+                Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                    as *mut FactoryBase<Factory>,
                 c"foo".as_ptr(),
                 allocation_type::kYoung,
             ),
@@ -493,9 +484,7 @@ impl IntlTest_GetStringOption_Test {
         // No value found
         let mut result = DirectHandle::<String_>::new();
         let found = GetStringOption(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             DirectHandle::<JSReceiver>::new_T_669::<JSObject>(options),
             key,
             c"service".as_ptr(),
@@ -506,28 +495,24 @@ impl IntlTest_GetStringOption_Test {
         rt::local!(it, LookupIterator);
         LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
             it,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             DirectHandle::<JSAny>::new_T_669::<JSObject>(options),
             DirectHandle::<Name>::new_T_669::<String_>(key),
             LookupIterator::DEFAULT,
         );
-        rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Object::SetProperty(it, DirectHandle::<Object>::new_T_669::<Smi>(DirectHandle::<Smi>::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(42), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), store_origin::kMaybeKeyed, v8_Just_T_148_b0ff5::<ShouldThrow>(kThrowOnError))), V8_Fatal, c"Object::SetProperty( &it, DirectHandle<Smi>(Smi::FromInt(42), i_isolate()), StoreOrigin::kMaybeKeyed, Just(ShouldThrow::kThrowOnError)) .FromJust()");
+        rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Object::SetProperty(it, DirectHandle::<Object>::new_T_669::<Smi>(DirectHandle::<Smi>::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(42), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), store_origin::kMaybeKeyed, v8_Just_T_148_b0ff5::<ShouldThrow>(kThrowOnError))), V8_Fatal, c"Object::SetProperty( &it, DirectHandle<Smi>(Smi::FromInt(42), i_isolate()), StoreOrigin::kMaybeKeyed, Just(ShouldThrow::kThrowOnError)) .FromJust()");
         {
             // Value found
             let mut result = DirectHandle::<String_>::new();
             let found = GetStringOption(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 DirectHandle::<JSReceiver>::new_T_669::<JSObject>(options),
                 key,
                 c"service".as_ptr(),
                 &raw mut result,
             );
             rt::check!(Maybe::<bool>::v8_FromJust_const_fc48b(&raw const found), V8_Fatal, c"found.FromJust()");
-            rt::local!(s, string);
+            rt::local!(s, basic_string<i8>);
             String_::ToStdString(s, result.op_arrow().internal_op_arrow_const_e867b().op_arrow());
             let _s = rt::guard(s);
             let _cmp = CmpEQImpl_string_ref_const_i8_ptr(s, c"42".as_ptr());
@@ -540,9 +525,7 @@ impl IntlTest_GetStringOption_Test {
             _of: std::marker::PhantomData,
         }]);
         let found = GetStringOption_string_view(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             DirectHandle::<JSReceiver>::new_T_669::<JSObject>(options),
             key,
             c"service".as_ptr(),
@@ -551,16 +534,12 @@ impl IntlTest_GetStringOption_Test {
             optional_string_view::__Cr_new_nullopt_t_7c9c5(nullopt),
         );
         rt::check!(
-            Isolate::has_exception(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-            )),
+            Isolate::has_exception(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             V8_Fatal,
             c"i_isolate()->has_exception()"
         );
         rt::check!(Maybe_string_view::v8_IsNothing_const_6c7a1(&raw const found), V8_Fatal, c"found.IsNothing()");
-        Isolate::clear_exception(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        Isolate::clear_exception(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         // Expected value in values array
         let mut values = to_array_const_string_view_1(&[basic_string_view::<i8, char_traits_i8> {
             __data_: c"42".as_ptr(),
@@ -568,9 +547,7 @@ impl IntlTest_GetStringOption_Test {
             _of: std::marker::PhantomData,
         }]);
         let found = GetStringOption_string_view(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             DirectHandle::<JSReceiver>::new_T_669::<JSObject>(options),
             key,
             c"service".as_ptr(),
@@ -591,11 +568,11 @@ pub static IntlTest_GetStringOption_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_IntlTest_GetStringOption_Test_test_info_() {
     *IntlTest_GetStringOption_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_185d);
-        string::ctor_0(t_1.p(), c"IntlTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IntlTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetStringOption".as_ptr(),
@@ -605,7 +582,7 @@ pub unsafe fn start_IntlTest_GetStringOption_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -617,11 +594,11 @@ pub unsafe fn start_IntlTest_GetStringOption_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
                 145,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
                 145,
             ),
@@ -639,16 +616,14 @@ pub unsafe fn start_IntlTest_GetStringOption_Test_test_info_() {
 impl IntlTest_GetStringOption_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IntlTest_GetBoolOption_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -682,32 +657,25 @@ pub static IntlTest_GetBoolOption_Test_VTABLE: rt::Const<(rt::VTable<IntlTest_Ge
 impl IntlTest_GetBoolOption_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) = &raw const IntlTest_GetBoolOption_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         let options = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObjectWithNullProto(
-            Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
         ));
         let key = DirectHandle::<String_>::internal_new_T_674_f08ef(
             FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )) as *mut FactoryBase<Factory>,
+                Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                    as *mut FactoryBase<Factory>,
                 c"foo".as_ptr(),
                 allocation_type::kYoung,
             ),
         );
         let mut result = false;
         let found = GetBoolOption(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             DirectHandle::<JSReceiver>::new_T_669::<JSObject>(options),
             key,
             c"service".as_ptr(),
@@ -719,33 +687,23 @@ impl IntlTest_GetBoolOption_Test {
             rt::local!(it, LookupIterator);
             LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
                 it,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 DirectHandle::<JSAny>::new_T_669::<JSObject>(options),
                 DirectHandle::<Name>::new_T_669::<String_>(key),
                 LookupIterator::DEFAULT,
             );
             let false_value = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    )
-                    .false_value()
-                    .base
-                    .base
-                    .base,
+                    ReadOnlyRoots::new_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                        .false_value()
+                        .base
+                        .base
+                        .base,
                 ),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             );
             Object::SetProperty_Isolate_ptr(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 DirectHandle::<JSAny>::new_T_669::<JSObject>(options),
                 DirectHandle::<Name>::new_T_669::<String_>(key),
                 false_value,
@@ -755,9 +713,7 @@ impl IntlTest_GetBoolOption_Test {
             .Assert();
             let mut result = false;
             let found = GetBoolOption(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 DirectHandle::<JSReceiver>::new_T_669::<JSObject>(options),
                 key,
                 c"service".as_ptr(),
@@ -770,33 +726,23 @@ impl IntlTest_GetBoolOption_Test {
             rt::local!(it, LookupIterator);
             LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
                 it,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 DirectHandle::<JSAny>::new_T_669::<JSObject>(options),
                 DirectHandle::<Name>::new_T_669::<String_>(key),
                 LookupIterator::DEFAULT,
             );
             let true_value = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    )
-                    .true_value()
-                    .base
-                    .base
-                    .base,
+                    ReadOnlyRoots::new_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                        .true_value()
+                        .base
+                        .base
+                        .base,
                 ),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             );
             Object::SetProperty_Isolate_ptr(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 DirectHandle::<JSAny>::new_T_669::<JSObject>(options),
                 DirectHandle::<Name>::new_T_669::<String_>(key),
                 true_value,
@@ -806,9 +752,7 @@ impl IntlTest_GetBoolOption_Test {
             .Assert();
             let mut result = false;
             let found = GetBoolOption(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 DirectHandle::<JSReceiver>::new_T_669::<JSObject>(options),
                 key,
                 c"service".as_ptr(),
@@ -824,11 +768,11 @@ pub static IntlTest_GetBoolOption_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_IntlTest_GetBoolOption_Test_test_info_() {
     *IntlTest_GetBoolOption_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1227_91227);
-        string::ctor_0(t_1.p(), c"IntlTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IntlTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetBoolOption".as_ptr(),
@@ -838,7 +782,7 @@ pub unsafe fn start_IntlTest_GetBoolOption_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -850,11 +794,11 @@ pub unsafe fn start_IntlTest_GetBoolOption_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
                 199,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
                 199,
             ),
@@ -872,16 +816,14 @@ pub unsafe fn start_IntlTest_GetBoolOption_Test_test_info_() {
 impl IntlTest_GetBoolOption_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IntlTest_GetAvailableLocales_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -916,9 +858,7 @@ pub static IntlTest_GetAvailableLocales_Test_VTABLE: rt::Const<
 impl IntlTest_GetAvailableLocales_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const IntlTest_GetAvailableLocales_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -930,8 +870,8 @@ impl IntlTest_GetAvailableLocales_Test {
         set_string::__Cr_op_assign_set_string_ref_636cc(locales, JSV8BreakIterator::GetAvailableLocales());
         rt::check!(
             !{
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"en-US".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), c"en-US".as_ptr(), rt::zeroed!(allocator<i8>));
                 set_string::count_string_ref(locales, t_1.live()) == 0
             },
             V8_Fatal,
@@ -939,8 +879,8 @@ impl IntlTest_GetAvailableLocales_Test {
         );
         rt::check!(
             !{
-                rt::temp!(t_2, string);
-                string::ctor_0(t_2.p(), c"abcdefg".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_2, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_2.p(), c"abcdefg".as_ptr(), rt::zeroed!(allocator<i8>));
                 set_string::count_string_ref(locales, t_2.live()) != 0
             },
             V8_Fatal,
@@ -949,8 +889,8 @@ impl IntlTest_GetAvailableLocales_Test {
         set_string::__Cr_op_assign_set_string_ref_636cc(locales, JSCollator::GetAvailableLocales());
         rt::check!(
             !{
-                rt::temp!(t_3, string);
-                string::ctor_0(t_3.p(), c"en-US".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_3, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_3.p(), c"en-US".as_ptr(), rt::zeroed!(allocator<i8>));
                 set_string::count_string_ref(locales, t_3.live()) == 0
             },
             V8_Fatal,
@@ -959,8 +899,8 @@ impl IntlTest_GetAvailableLocales_Test {
         set_string::__Cr_op_assign_set_string_ref_636cc(locales, JSDateTimeFormat::GetAvailableLocales());
         rt::check!(
             !{
-                rt::temp!(t_4, string);
-                string::ctor_0(t_4.p(), c"en-US".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_4, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_4.p(), c"en-US".as_ptr(), rt::zeroed!(allocator<i8>));
                 set_string::count_string_ref(locales, t_4.live()) == 0
             },
             V8_Fatal,
@@ -969,8 +909,8 @@ impl IntlTest_GetAvailableLocales_Test {
         set_string::__Cr_op_assign_set_string_ref_636cc(locales, JSListFormat::GetAvailableLocales());
         rt::check!(
             !{
-                rt::temp!(t_5, string);
-                string::ctor_0(t_5.p(), c"en-US".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_5, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_5.p(), c"en-US".as_ptr(), rt::zeroed!(allocator<i8>));
                 set_string::count_string_ref(locales, t_5.live()) == 0
             },
             V8_Fatal,
@@ -979,8 +919,8 @@ impl IntlTest_GetAvailableLocales_Test {
         set_string::__Cr_op_assign_set_string_ref_636cc(locales, JSNumberFormat::GetAvailableLocales());
         rt::check!(
             !{
-                rt::temp!(t_6, string);
-                string::ctor_0(t_6.p(), c"en-US".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_6, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_6.p(), c"en-US".as_ptr(), rt::zeroed!(allocator<i8>));
                 set_string::count_string_ref(locales, t_6.live()) == 0
             },
             V8_Fatal,
@@ -989,8 +929,8 @@ impl IntlTest_GetAvailableLocales_Test {
         set_string::__Cr_op_assign_set_string_ref_636cc(locales, JSPluralRules::GetAvailableLocales());
         rt::check!(
             !{
-                rt::temp!(t_7, string);
-                string::ctor_0(t_7.p(), c"en".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_7, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_7.p(), c"en".as_ptr(), rt::zeroed!(allocator<i8>));
                 set_string::count_string_ref(locales, t_7.live()) == 0
             },
             V8_Fatal,
@@ -999,8 +939,8 @@ impl IntlTest_GetAvailableLocales_Test {
         set_string::__Cr_op_assign_set_string_ref_636cc(locales, JSRelativeTimeFormat::GetAvailableLocales());
         rt::check!(
             !{
-                rt::temp!(t_8, string);
-                string::ctor_0(t_8.p(), c"en-US".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_8, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_8.p(), c"en-US".as_ptr(), rt::zeroed!(allocator<i8>));
                 set_string::count_string_ref(locales, t_8.live()) == 0
             },
             V8_Fatal,
@@ -1009,8 +949,8 @@ impl IntlTest_GetAvailableLocales_Test {
         set_string::__Cr_op_assign_set_string_ref_636cc(locales, JSSegmenter::GetAvailableLocales());
         rt::check!(
             !{
-                rt::temp!(t_9, string);
-                string::ctor_0(t_9.p(), c"en-US".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_9, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_9.p(), c"en-US".as_ptr(), rt::zeroed!(allocator<i8>));
                 set_string::count_string_ref(locales, t_9.live()) == 0
             },
             V8_Fatal,
@@ -1018,8 +958,8 @@ impl IntlTest_GetAvailableLocales_Test {
         );
         rt::check!(
             !{
-                rt::temp!(t_10, string);
-                string::ctor_0(t_10.p(), c"abcdefg".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_10, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_10.p(), c"abcdefg".as_ptr(), rt::zeroed!(allocator<i8>));
                 set_string::count_string_ref(locales, t_10.live()) != 0
             },
             V8_Fatal,
@@ -1032,11 +972,11 @@ pub static IntlTest_GetAvailableLocales_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_IntlTest_GetAvailableLocales_Test_test_info_() {
     *IntlTest_GetAvailableLocales_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_665d);
-        string::ctor_0(t_1.p(), c"IntlTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IntlTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetAvailableLocales".as_ptr(),
@@ -1046,7 +986,7 @@ pub unsafe fn start_IntlTest_GetAvailableLocales_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1058,11 +998,11 @@ pub unsafe fn start_IntlTest_GetAvailableLocales_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
                 244,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
                 244,
             ),
@@ -1080,9 +1020,7 @@ pub unsafe fn start_IntlTest_GetAvailableLocales_Test_test_info_() {
 impl IntlTest_GetAvailableLocales_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -1091,7 +1029,7 @@ impl IntlTest_GetAvailableLocales_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IntlTest_StringLocaleCompareFastPath_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1126,9 +1064,7 @@ pub static IntlTest_StringLocaleCompareFastPath_Test_VTABLE: rt::Const<(
 impl IntlTest_StringLocaleCompareFastPath_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const IntlTest_StringLocaleCompareFastPath_Test_VTABLE.0.0.slots as *const rt::Table;
         // Tests that the LocaleCompare fast path and generic path return the same
@@ -1148,9 +1084,8 @@ impl IntlTest_StringLocaleCompareFastPath_Test {
                 vector_Handle_String_::__Cr_push_back_T_780bf(
                     &raw mut ascii_strings,
                     FactoryBase::<Factory>::internal_LookupSingleCharacterStringFromCode_u16_1a98a(
-                        Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        )) as *mut FactoryBase<Factory>,
+                        Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                            as *mut FactoryBase<Factory>,
                         c as u16,
                     ),
                 );
@@ -1161,24 +1096,17 @@ impl IntlTest_StringLocaleCompareFastPath_Test {
             internal_Cast_T_SourceLocation_520_d1ea1::<JSFunction, JSFunction>(
                 Context::intl_collator_function(
                     Context::native_context(
-                        Isolate::context(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ))
-                        .op_arrow(),
+                        Isolate::context(TestWithIsolate::i_isolate(this as *const TestWithIsolate)).op_arrow(),
                     )
                     .op_arrow() as *const Context,
                 ),
                 SourceLocation::CurrentIfDebug(),
             ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         let constructor_map = DirectHandle::<Map>::internal_new_T_674_f08ef(
             JSFunction::GetDerivedMap(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 collator_constructor,
                 DirectHandle::<JSReceiver>::new_T_669::<JSFunction>(collator_constructor),
             )
@@ -1186,39 +1114,32 @@ impl IntlTest_StringLocaleCompareFastPath_Test {
         );
         let options = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
             Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ))
-                .undefined_value()
-                .base
-                .base
-                .base,
+                ReadOnlyRoots::new_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                    .undefined_value()
+                    .base
+                    .base
+                    .base,
             ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         // For all fast locales, exhaustively compare within the printable ASCII
         // range.
         let locales = JSCollator::GetAvailableLocales();
-        let mut begin_1 = set_string::__Cr_begin_const_c3da7::<__Cr___tree_node_c55ed<string, string>>(locales);
-        let end_1 = set_string::__Cr_end_const_3a711::<__Cr___tree_node_c55ed<string, string>>(locales);
-        while __Cr_op_ne_T_T_76893::<string, __Cr___tree_node_c55ed<string, string>>(begin_1, end_1) {
+        let mut begin_1 = set_string::__Cr_begin_const_c3da7::<__tree_node_string_void_ptr>(locales);
+        let end_1 = set_string::__Cr_end_const_3a711::<__tree_node_string_void_ptr>(locales);
+        while __Cr_op_ne_T_T_76893::<basic_string<i8>, __tree_node_string_void_ptr>(begin_1, end_1) {
             'next: {
                 let locale = __tree_const_iterator_string_3d7e::__Cr_op_deref_const_5e1ef(&raw const begin_1);
                 let locale_string = DirectHandle::<String_>::internal_new_T_674_f08ef(
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                        Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        )) as *mut FactoryBase<Factory>,
-                        string::__Cr_c_str_const_e0295(locale),
+                        Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                            as *mut FactoryBase<Factory>,
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(locale),
                         allocation_type::kYoung,
                     ),
                 );
                 if Intl::CompareStringsOptionsFor_LocalIsolate(
-                    Isolate::AsLocalIsolate(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    )),
+                    Isolate::AsLocalIsolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                     DirectHandle::<Object>::new_T_669::<String_>(locale_string),
                     options,
                 ) != intl_compare_strings_options::kTryFastPath
@@ -1227,9 +1148,7 @@ impl IntlTest_StringLocaleCompareFastPath_Test {
                 }
                 let collator = DirectHandle::<JSCollator>::internal_new_T_674_f08ef(
                     JSCollator::New(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         constructor_map,
                         DirectHandle::<Object>::new_T_669::<String_>(locale_string),
                         options,
@@ -1251,9 +1170,7 @@ impl IntlTest_StringLocaleCompareFastPath_Test {
                         ));
                         let _cmp = base_CmpEQImpl_T_T_424_52daf(
                             Intl::CompareStrings(
-                                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                ),
+                                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                                 Managed_Ptr::<Collator>::op_deref(
                                     &mut rt::scoped(Managed::<Collator>::ptr::<{ kIcuCollatorTag }>(
                                         JSCollator::icu_collator(
@@ -1268,9 +1185,7 @@ impl IntlTest_StringLocaleCompareFastPath_Test {
                                 intl_compare_strings_options::kNone,
                             ),
                             Intl::CompareStrings(
-                                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                ),
+                                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                                 Managed_Ptr::<Collator>::op_deref(
                                     &mut rt::scoped(Managed::<Collator>::ptr::<{ kIcuCollatorTag }>(
                                         JSCollator::icu_collator(
@@ -1301,11 +1216,11 @@ pub static IntlTest_StringLocaleCompareFastPath_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_IntlTest_StringLocaleCompareFastPath_Test_test_info_() {
     *IntlTest_StringLocaleCompareFastPath_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_7d95);
-            string::ctor_0(t_1.p(), c"IntlTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"IntlTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"StringLocaleCompareFastPath".as_ptr(),
@@ -1315,7 +1230,7 @@ pub unsafe fn start_IntlTest_StringLocaleCompareFastPath_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1327,11 +1242,11 @@ pub unsafe fn start_IntlTest_StringLocaleCompareFastPath_Test_test_info_() {
                     t_2.live()
                 },
                 GetTypeId_TestWithContext(),
-                SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                     c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
                     276,
                 ),
-                SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                     c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
                     276,
                 ),
@@ -1348,9 +1263,7 @@ pub unsafe fn start_IntlTest_StringLocaleCompareFastPath_Test_test_info_() {
 impl IntlTest_StringLocaleCompareFastPath_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -1360,7 +1273,7 @@ pub static IntlTest_StringLocaleCompareFastPath_Test_TestBody_kMethodName: rt::C
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IntlTest_IntlMathematicalValueFromString_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1395,9 +1308,7 @@ pub static IntlTest_IntlMathematicalValueFromString_Test_VTABLE: rt::Const<(
 impl IntlTest_IntlMathematicalValueFromString_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const IntlTest_IntlMathematicalValueFromString_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1874,14 +1785,11 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
         ];
         for cas in rt::each_in(&raw mut cases) {
             let x = Maybe::<IntlMathematicalValue>::v8_ToChecked_const_e66b7(&IntlMathematicalValue::From(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 Handle::<Object>::new_T_172::<String_>(
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                        Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        )) as *mut FactoryBase<Factory>,
+                        Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                            as *mut FactoryBase<Factory>,
                         (*cas).string,
                         allocation_type::kYoung,
                     ),
@@ -1897,11 +1805,11 @@ pub static IntlTest_IntlMathematicalValueFromString_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_IntlTest_IntlMathematicalValueFromString_Test_test_info_() {
     *IntlTest_IntlMathematicalValueFromString_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_640c);
-        string::ctor_0(t_1.p(), c"IntlTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IntlTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IntlMathematicalValueFromString".as_ptr(),
@@ -1911,7 +1819,7 @@ pub unsafe fn start_IntlTest_IntlMathematicalValueFromString_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1923,11 +1831,11 @@ pub unsafe fn start_IntlTest_IntlMathematicalValueFromString_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
                 330,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
                 330,
             ),
@@ -1944,9 +1852,7 @@ pub unsafe fn start_IntlTest_IntlMathematicalValueFromString_Test_test_info_() {
 impl IntlTest_IntlMathematicalValueFromString_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -1965,7 +1871,7 @@ pub struct IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IntlTest_IntlMathematicalValueFromBigInt_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -2000,9 +1906,7 @@ pub static IntlTest_IntlMathematicalValueFromBigInt_Test_VTABLE: rt::Const<(
 impl IntlTest_IntlMathematicalValueFromBigInt_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const IntlTest_IntlMathematicalValueFromBigInt_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2034,25 +1938,17 @@ impl IntlTest_IntlMathematicalValueFromBigInt_Test {
             rt::printf(c"%s\n".as_ptr(), rt::va!((*cas).bigint_string));
             let str_ = Handle::<Object>::new_T_172::<String_>(
                 FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                    Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    )) as *mut FactoryBase<Factory>,
+                    Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                        as *mut FactoryBase<Factory>,
                     (*cas).bigint_string,
                     allocation_type::kYoung,
                 ),
             );
             let x = Maybe::<IntlMathematicalValue>::v8_ToChecked_const_e66b7(&IntlMathematicalValue::From(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 Handle::<Object>::new_T_172::<BigInt>(
-                    BigInt::FromObject_Handle(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                        str_,
-                    )
-                    .ToHandleChecked(),
+                    BigInt::FromObject_Handle(TestWithIsolate::i_isolate(this as *const TestWithIsolate), str_)
+                        .ToHandleChecked(),
                 ),
             ));
             let _cmp = CmpEQImpl_bool_bool(IntlMathematicalValue::IsNaN(&raw const x), false);
@@ -2065,11 +1961,11 @@ pub static IntlTest_IntlMathematicalValueFromBigInt_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_IntlTest_IntlMathematicalValueFromBigInt_Test_test_info_() {
     *IntlTest_IntlMathematicalValueFromBigInt_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_75ba);
-        string::ctor_0(t_1.p(), c"IntlTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IntlTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IntlMathematicalValueFromBigInt".as_ptr(),
@@ -2079,7 +1975,7 @@ pub unsafe fn start_IntlTest_IntlMathematicalValueFromBigInt_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2091,11 +1987,11 @@ pub unsafe fn start_IntlTest_IntlMathematicalValueFromBigInt_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
                 427,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
                 427,
             ),
@@ -2112,9 +2008,7 @@ pub unsafe fn start_IntlTest_IntlMathematicalValueFromBigInt_Test_test_info_() {
 impl IntlTest_IntlMathematicalValueFromBigInt_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 

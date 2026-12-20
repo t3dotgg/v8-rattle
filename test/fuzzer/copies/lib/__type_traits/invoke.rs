@@ -11,8 +11,8 @@
 
 use crate::lib::__functional::operations::{__Cr_equal_to_ba65a, not_equal_to};
 use crate::lib::__type_traits::invoke::__invoke_void_return_wrapper_void_1;
-use crate::lib::string::string;
-use crate::lib::variant::{__alt, __convert_to_bool, __variant___value_visitor};
+use crate::lib::string::basic_string;
+use crate::lib::variant::{__alt, __alt_1_string, __convert_to_bool, __variant___value_visitor};
 use crate::test_::fuzzer::inspector_fuzzer::{
     FuzzInspector_Lambda, UtilsExtension_CancelPauseOnNextStatement_Lambda, UtilsExtension_ConnectSession_Lambda,
     UtilsExtension_CreateContextGroup_Lambda, UtilsExtension_DisconnectSession_Lambda,
@@ -80,7 +80,7 @@ pub unsafe fn __invoke_Lambda_i32_ref(__args: *mut op_shl_Lambda, __args_2: i32)
 }
 
 #[inline]
-pub unsafe fn __invoke_Lambda_string_ref(__args: *mut op_shl_Lambda, __args_2: *const string) {
+pub unsafe fn __invoke_Lambda_string_ref(__args: *mut op_shl_Lambda, __args_2: *const basic_string<i8>) {
     op_shl_Lambda::call_string_ref(__args, __args_2);
 }
 
@@ -92,8 +92,8 @@ pub unsafe fn __invoke_0dbf(__args: __convert_to_bool<__Cr_equal_to_ba65a>, __ar
 #[inline]
 pub unsafe fn __invoke_3c38(
     __args: __convert_to_bool<__Cr_equal_to_ba65a>,
-    __args_2: *const string,
-    __args_3: *const string,
+    __args_2: *const basic_string<i8>,
+    __args_3: *const basic_string<i8>,
 ) -> bool {
     __args.__Cr_call_string_ref_string_ref_string_ref_string_ref_const_1453_c8b2b(__args_2, __args_3)
 }
@@ -106,8 +106,8 @@ pub unsafe fn __invoke_04ea(__args: __convert_to_bool<not_equal_to>, __args_2: i
 #[inline]
 pub unsafe fn __invoke_0e16(
     __args: __convert_to_bool<not_equal_to>,
-    __args_2: *const string,
-    __args_3: *const string,
+    __args_2: *const basic_string<i8>,
+    __args_3: *const basic_string<i8>,
 ) -> bool {
     __args.__Cr_call_string_ref_string_ref_string_ref_string_ref_const_1453_0ef40(__args_2, __args_3)
 }
@@ -124,8 +124,8 @@ pub unsafe fn __invoke_8ef2(
 #[inline]
 pub unsafe fn __invoke_35f8(
     __args: *mut __variant___value_visitor<__convert_to_bool<__Cr_equal_to_ba65a>>,
-    __args_2: *const __alt<1, string>,
-    __args_3: *const __alt<1, string>,
+    __args_2: *const __alt_1_string,
+    __args_3: *const __alt_1_string,
 ) -> bool {
     __variant___value_visitor::<__convert_to_bool<__Cr_equal_to_ba65a>>::call_bc80(__args, __args_2, __args_3)
 }
@@ -142,8 +142,8 @@ pub unsafe fn __invoke_8514(
 #[inline]
 pub unsafe fn __invoke_1666(
     __args: *mut __variant___value_visitor<__convert_to_bool<not_equal_to>>,
-    __args_2: *const __alt<1, string>,
-    __args_3: *const __alt<1, string>,
+    __args_2: *const __alt_1_string,
+    __args_3: *const __alt_1_string,
 ) -> bool {
     __variant___value_visitor::<__convert_to_bool<not_equal_to>>::call_4fa4(__args, __args_2, __args_3)
 }

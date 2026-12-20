@@ -66,12 +66,11 @@ pub unsafe fn Builtin_Impl_NumberPrototypeToExponential(
         ));
     }
     if !IsNumber(value.internal_op_deref_const_1a7e3()) {
-        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, InternalizedString>(
-                    Isolate::factory(isolate_2),
+                    Isolate::factory(isolate),
                     message_template::kNotGeneric,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -93,13 +92,12 @@ pub unsafe fn Builtin_Impl_NumberPrototypeToExponential(
     let value_number = Object::NumberValue_Tagged_Object(value.internal_op_deref_const_1a7e3());
     // Convert the {fraction_digits} to an integer first.
     let mut fraction_digits_number = 0.0f64;
-    let isolate_3 = isolate;
     if !Maybe::<f64>::v8_To_T_const_78c1d(
         &Object::IntegerValue_Object_Handle(isolate, fraction_digits),
         &raw mut fraction_digits_number,
     ) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     if isnan_f64(value_number) {
@@ -120,12 +118,11 @@ pub unsafe fn Builtin_Impl_NumberPrototypeToExponential(
         );
     }
     if fraction_digits_number < 0.0 || fraction_digits_number > kMaxFractionDigits as f64 {
-        let isolate_4 = isolate;
         return Isolate::Throw(
-            isolate_4,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                    Isolate::factory(isolate_4),
+                    Isolate::factory(isolate),
                     message_template::kNumberFormatRange,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -195,12 +192,11 @@ pub unsafe fn Builtin_Impl_NumberPrototypeToFixed(args: BuiltinArguments, isolat
         ));
     }
     if !IsNumber(value.internal_op_deref_const_1a7e3()) {
-        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, InternalizedString>(
-                    Isolate::factory(isolate_2),
+                    Isolate::factory(isolate),
                     message_template::kNotGeneric,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -222,23 +218,21 @@ pub unsafe fn Builtin_Impl_NumberPrototypeToFixed(args: BuiltinArguments, isolat
     let value_number = Object::NumberValue_Tagged_Object(value.internal_op_deref_const_1a7e3());
     // Convert the {fraction_digits} to an integer first.
     let mut fraction_digits_number = 0.0f64;
-    let isolate_3 = isolate;
     if !Maybe::<f64>::v8_To_T_const_78c1d(
         &Object::IntegerValue_Object_Handle(isolate, fraction_digits),
         &raw mut fraction_digits_number,
     ) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     // Check if the {fraction_digits} are in the supported range.
     if fraction_digits_number < 0.0 || fraction_digits_number > kMaxFractionDigits as f64 {
-        let isolate_4 = isolate;
         return Isolate::Throw(
-            isolate_4,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                    Isolate::factory(isolate_4),
+                    Isolate::factory(isolate),
                     message_template::kNumberFormatRange,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -317,12 +311,11 @@ pub unsafe fn Builtin_Impl_NumberPrototypeToLocaleString(
     }
     // 1. Let x be ? thisNumberValue(this value)
     if !IsNumber(value.internal_op_deref_const_2e33d()) {
-        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, InternalizedString>(
-                    Isolate::factory(isolate_2),
+                    Isolate::factory(isolate),
                     message_template::kNotGeneric,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -342,7 +335,6 @@ pub unsafe fn Builtin_Impl_NumberPrototypeToLocaleString(
         );
     }
     let mut result = DirectHandle::<String_>::new();
-    let isolate_3 = isolate;
     if !Intl::NumberToLocaleString(
         isolate,
         value,
@@ -353,7 +345,7 @@ pub unsafe fn Builtin_Impl_NumberPrototypeToLocaleString(
     .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
@@ -392,12 +384,11 @@ pub unsafe fn Builtin_Impl_NumberPrototypeToPrecision(args: BuiltinArguments, is
         ));
     }
     if !IsNumber(value.internal_op_deref_const_1a7e3()) {
-        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, InternalizedString>(
-                    Isolate::factory(isolate_2),
+                    Isolate::factory(isolate),
                     message_template::kNotGeneric,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -432,13 +423,12 @@ pub unsafe fn Builtin_Impl_NumberPrototypeToPrecision(args: BuiltinArguments, is
     }
     // Convert the {precision} to an integer first.
     let mut precision_number = 0.0f64;
-    let isolate_3 = isolate;
     if !Maybe::<f64>::v8_To_T_const_78c1d(
         &Object::IntegerValue_Object_Handle(isolate, precision),
         &raw mut precision_number,
     ) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     if isnan_f64(value_number) {
@@ -459,11 +449,10 @@ pub unsafe fn Builtin_Impl_NumberPrototypeToPrecision(args: BuiltinArguments, is
         );
     }
     if precision_number < 1.0 || precision_number > kMaxFractionDigits as f64 {
-        let isolate_4 = isolate;
         return Isolate::Throw(
-            isolate_4,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewRangeError(Isolate::factory(isolate_4), message_template::kToPrecisionFormatRange)
+                Factory::NewRangeError(Isolate::factory(isolate), message_template::kToPrecisionFormatRange)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,

@@ -14,18 +14,17 @@ use crate::lib::__ostream::basic_ostream::{
     op_shl_StdoutStream_e02d, op_shl_StdoutStream_fa68, op_shl_StdoutStream_i32_0, op_shl_StdoutStream_string_0,
     op_shl_i8_array_ref, op_shl_i8_ptr_ref, op_shl_u32_ref,
 };
-use crate::lib::initializer_list::{initializer_list, std__initializer_list_Snapshot_7f4a8};
-use crate::lib::string::string;
+use crate::lib::initializer_list::initializer_list;
+use crate::lib::string::basic_string;
 use crate::src::base::enum_set::EnumSet;
 use crate::src::base::logging::{FatalNoSecurityImpact, V8_Fatal, base_CmpEQImpl_T_T_424_3247d, kUnimplementedCodeMessage};
 use crate::src::base::numbers::double::double_to_uint64;
 use crate::src::base::small_vector::{SmallVector_BasicBlock_ptr_2, SmallVector_u8_8, base_kInlineSize_ff5f3};
-use crate::src::base::threaded_list::{ThreadedListBase_Phi_EmptyBase, ThreadedListBase_Phi_EmptyBase_Iterator_};
+use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBase_Iterator_};
 use crate::src::base::vector::{base_VectorOf_T_256_de741, base_Vector_d161b};
 use crate::src::compiler::heap_refs::{HeapNumberRef, ObjectRef};
 use crate::src::compiler::turboshaft::snapshot_table::{
-    NoChangeCallback, NoKeyData, SnapshotTableKey_ValueNode_ptr_NoKeyData, SnapshotTable_Snapshot,
-    SnapshotTable_ValueNode_ptr,
+    NoChangeCallback, NoKeyData, SnapshotTable, SnapshotTableKey, SnapshotTable_Snapshot,
 };
 use crate::src::copies::base::logging::CmpLTImpl_u32_u32;
 use crate::src::deoptimizer::deoptimize_reason::{DeoptimizeReason, deoptimize_reason};
@@ -68,7 +67,7 @@ use crate::src::roots::roots::root_index;
 use crate::src::utils::boxed_float::Float64;
 use crate::src::utils::ostreams::StdoutStream;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{ZoneAbslFlatHashMap_Phi_ptr_34c3, internal_ZoneVector_Snapshot_cde86};
+use crate::src::zone::zone_containers::{ZoneAbslFlatHashMap_Phi_ptr_34c3, ZoneVector};
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
     FlatHashMapPolicy_u32_Snapshot, flat_hash_map_u32_Snapshot_9bbc,
 };
@@ -131,8 +130,8 @@ impl MaglevPhiRepresentationSelector {
             graph,
             std::ptr::null_mut::<MaglevCompilationUnit>(),
         );
-        SnapshotTable_ValueNode_ptr::ctor(&raw mut (*this).phi_taggings_, Self::zone(this));
-        (*this).predecessors_ = internal_ZoneVector_Snapshot_cde86::new(Self::zone(this));
+        <SnapshotTable<*mut ValueNode>>::ctor(&raw mut (*this).phi_taggings_, Self::zone(this));
+        (*this).predecessors_ = ZoneVector::<SnapshotTable_Snapshot<*mut ValueNode>>::new(Self::zone(this));
         (*this).snapshots_ = flat_hash_map_u32_Snapshot_9bbc::absl_new_62f29();
         (*this).enable_truncated_int32_phis_ =
             (*MaglevCompilationInfo::flags(Graph::compilation_info(graph))).enable_truncated_int32_phis;
@@ -150,15 +149,15 @@ impl MaglevPhiRepresentationSelector {
         Self::PreparePhiTaggings(this, old_block, block);
         if BasicBlock::has_phi(block) {
             let phis = BasicBlock::phis(block);
-            let mut first_retry = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(phis);
+            let mut first_retry = <ThreadedListBase<Phi>>::base_begin_1acd5(phis);
             let mut end_retry = first_retry;
             let mut any_change = false;
-            let mut it = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(phis);
+            let mut it = <ThreadedListBase<Phi>>::base_begin_1acd5(phis);
             while !{
-                let a_1 = ThreadedListBase_Phi_EmptyBase::end(phis);
+                let a_1 = <ThreadedListBase<Phi>>::end(phis);
                 it.op_eq(a_1)
             } {
-                let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut it);
+                let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut it);
                 match Self::ProcessPhi(this, phi) {
                     Self::kNone => {}
                     Self::kChanged => {
@@ -169,18 +168,18 @@ impl MaglevPhiRepresentationSelector {
                             first_retry = it;
                         }
                         end_retry = it;
-                        ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut end_retry);
+                        <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut end_retry);
                     }
                     _ => {}
                 }
-                ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut it);
+                <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut it);
             }
             // Give it one more shot in case an earlier phi has a later one as input.
             if any_change {
                 let mut it = first_retry;
                 while !it.op_eq(end_retry) {
-                    Self::ProcessPhi(this, *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut it));
-                    ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut it);
+                    Self::ProcessPhi(this, *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut it));
+                    <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut it);
                 }
             }
         }
@@ -3179,7 +3178,7 @@ impl MaglevPhiRepresentationSelector {
         if Self::HasKey(this, phi) {
             let key = Self::GetKey(this, phi);
             if predecessor_index.base.base.base.base.base.__Cr_has_value_const_bef97() {
-                let tagging = *SnapshotTable_ValueNode_ptr::turboshaft_GetPredecessorValue_T_i32_3cf25(
+                let tagging = *<SnapshotTable<*mut ValueNode>>::turboshaft_GetPredecessorValue_T_i32_3cf25(
                     &raw mut (*this).phi_taggings_,
                     key,
                     *__Cr_optional_15d95::<i32>::__Cr_value_f7c19(&raw mut predecessor_index),
@@ -3188,8 +3187,10 @@ impl MaglevPhiRepresentationSelector {
                     return tagging;
                 }
             } else {
-                let tagging =
-                    *SnapshotTable_ValueNode_ptr::turboshaft_Get_T_const_c099d(&raw const (*this).phi_taggings_, key);
+                let tagging = *<SnapshotTable<*mut ValueNode>>::turboshaft_Get_T_const_c099d(
+                    &raw const (*this).phi_taggings_,
+                    key,
+                );
                 if !tagging.is_null() {
                     return tagging;
                 }
@@ -3339,19 +3340,19 @@ impl MaglevPhiRepresentationSelector {
         }
         if Self::HasKey(this, phi) {
             // The Key already existed, but wasn't set on the current path.
-            SnapshotTable_ValueNode_ptr::Set_SnapshotTableKey_ValueNode_ptr_NoKeyData(
+            <SnapshotTable<*mut ValueNode>>::Set_SnapshotTableKey_ValueNode_ptr_NoKeyData(
                 &raw mut (*this).phi_taggings_,
                 Self::GetKey(this, phi),
                 tagged,
             );
         } else {
             // The Key didn't already exist, so we create it now.
-            let key = SnapshotTable_ValueNode_ptr::turboshaft_NewKey_T_ba651::<32>(
+            let key = <SnapshotTable<*mut ValueNode>>::turboshaft_NewKey_T_ba651::<32>(
                 &raw mut (*this).phi_taggings_,
                 std::ptr::null_mut::<ValueNode>(),
             );
             Self::SetKey(this, phi, key);
-            SnapshotTable_ValueNode_ptr::Set_SnapshotTableKey_ValueNode_ptr_NoKeyData(
+            <SnapshotTable<*mut ValueNode>>::Set_SnapshotTableKey_ValueNode_ptr_NoKeyData(
                 &raw mut (*this).phi_taggings_,
                 key,
                 tagged,
@@ -3371,10 +3372,10 @@ impl MaglevPhiRepresentationSelector {
             return;
         }
         let range_1 = BasicBlock::phis(block);
-        let mut begin_1 = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(range_1);
-        let end_1 = ThreadedListBase_Phi_EmptyBase::end(range_1);
+        let mut begin_1 = <ThreadedListBase<Phi>>::base_begin_1acd5(range_1);
+        let end_1 = <ThreadedListBase<Phi>>::end(range_1);
         while !begin_1.op_eq(end_1) {
-            let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+            let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut begin_1);
             let backedge_index = Phi::backedge_index(phi);
             let backedge = Phi::backedge(phi);
             if ValueNode::value_representation(phi as *const ValueNode) == value_representation::kTagged {
@@ -3415,7 +3416,7 @@ impl MaglevPhiRepresentationSelector {
                     );
                 }
             }
-            ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut begin_1);
+            <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut begin_1);
         }
     }
 
@@ -3970,10 +3971,10 @@ impl MaglevPhiRepresentationSelector {
 
     pub unsafe fn PreparePhiTaggings(this: *mut Self, old_block: *mut BasicBlock, mut new_block: *const BasicBlock) {
         // Sealing and saving current snapshot
-        if SnapshotTable_ValueNode_ptr::IsSealed(&raw mut (*this).phi_taggings_) {
-            SnapshotTable_ValueNode_ptr::StartNewSnapshot_initializer_list_Snapshot(
+        if <SnapshotTable<*mut ValueNode>>::IsSealed(&raw mut (*this).phi_taggings_) {
+            <SnapshotTable<*mut ValueNode>>::StartNewSnapshot_initializer_list_Snapshot(
                 &raw mut (*this).phi_taggings_,
-                std__initializer_list_Snapshot_7f4a8::new(),
+                initializer_list::<SnapshotTable_Snapshot<*mut ValueNode>>::new(),
                 &NoChangeCallback { _empty: 0 },
             );
             return;
@@ -3981,10 +3982,10 @@ impl MaglevPhiRepresentationSelector {
         container_internal_raw_hash_set_60269::<FlatHashMapPolicy_u32_Snapshot>::emplace_u32_Snapshot_0(
             &raw mut (*this).snapshots_.base.base,
             &mut BasicBlock::id(old_block),
-            &mut SnapshotTable_ValueNode_ptr::turboshaft_Seal_94597(&raw mut (*this).phi_taggings_),
+            &mut <SnapshotTable<*mut ValueNode>>::turboshaft_Seal_94597(&raw mut (*this).phi_taggings_),
         );
         // Setting up new snapshot
-        internal_ZoneVector_Snapshot_cde86::internal_clear_b4641(&raw mut (*this).predecessors_);
+        ZoneVector::<SnapshotTable_Snapshot<*mut ValueNode>>::internal_clear_b4641(&raw mut (*this).predecessors_);
         let mut is_eager_maglev = !MaglevCompilationInfo::is_turbolev(Graph::compilation_info((*this).graph_))
             && !(*v8_flags.p()).maglev_non_eager_inlining.to_bool();
         let get_predecessor_snapshot = MaglevPhiRepresentationSelector_PreparePhiTaggings_Lambda_1791 {
@@ -3994,7 +3995,7 @@ impl MaglevPhiRepresentationSelector {
         };
         if !BasicBlock::is_merge_block(new_block) {
             // A single predecessor, no merge required, we just reuse its snapshot.
-            internal_ZoneVector_Snapshot_cde86::internal_push_back_T_ed28d(
+            ZoneVector::<SnapshotTable_Snapshot<*mut ValueNode>>::internal_push_back_T_ed28d(
                 &raw mut (*this).predecessors_,
                 &mut MaglevPhiRepresentationSelector_PreparePhiTaggings_Lambda_1791::call(
                     &raw const get_predecessor_snapshot,
@@ -4006,7 +4007,7 @@ impl MaglevPhiRepresentationSelector {
                 // Non-resumable loops have a single forward edge that dominates the loop;
                 // we can thus just use it as the initial snapshot for the loop.
                 let kForwardPredecessorIndex: i32 = 0;
-                internal_ZoneVector_Snapshot_cde86::internal_push_back_T_ed28d(
+                ZoneVector::<SnapshotTable_Snapshot<*mut ValueNode>>::internal_push_back_T_ed28d(
                     &raw mut (*this).predecessors_,
                     &mut MaglevPhiRepresentationSelector_PreparePhiTaggings_Lambda_1791::call(
                         &raw const get_predecessor_snapshot,
@@ -4024,7 +4025,7 @@ impl MaglevPhiRepresentationSelector {
             // predecessors.
             let mut i: i32 = 0;
             while i < BasicBlock::predecessor_count(new_block) {
-                internal_ZoneVector_Snapshot_cde86::internal_push_back_T_ed28d(
+                ZoneVector::<SnapshotTable_Snapshot<*mut ValueNode>>::internal_push_back_T_ed28d(
                     &raw mut (*this).predecessors_,
                     &mut MaglevPhiRepresentationSelector_PreparePhiTaggings_Lambda_1791::call(
                         &raw const get_predecessor_snapshot,
@@ -4038,7 +4039,7 @@ impl MaglevPhiRepresentationSelector {
             new_block: &raw mut new_block,
             this_: this,
         };
-        SnapshotTable_ValueNode_ptr::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_af356(&raw mut (*this).phi_taggings_, base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<*mut ValueNode, NoKeyData>>(&raw mut (*this).predecessors_).to_Vector_const_Snapshot(), &raw const merge_taggings, &NoChangeCallback { _empty: 0 });
+        <SnapshotTable<*mut ValueNode>>::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_af356(&raw mut (*this).phi_taggings_, base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<*mut ValueNode>>(&raw mut (*this).predecessors_).to_Vector_const_Snapshot(), &raw const merge_taggings, &NoChangeCallback { _empty: 0 });
     }
 }
 
@@ -4052,7 +4053,7 @@ pub struct MaglevPhiRepresentationSelector_PreparePhiTaggings_Lambda_1791 {
 
 impl MaglevPhiRepresentationSelector_PreparePhiTaggings_Lambda_1791 {
     #[inline]
-    pub unsafe fn call(this: *const Self, pred: *mut BasicBlock) -> SnapshotTable_Snapshot<*mut ValueNode, NoKeyData> {
+    pub unsafe fn call(this: *const Self, pred: *mut BasicBlock) -> SnapshotTable_Snapshot<*mut ValueNode> {
         rt::check!(!pred.is_null(), V8_Fatal, c"(pred) != nullptr");
         rt::check!(!BasicBlock::is_dead(pred), V8_Fatal, c"!pred->is_dead()");
         if *(*this).is_eager_maglev {
@@ -4085,7 +4086,7 @@ impl MaglevPhiRepresentationSelector_PreparePhiTaggings_Lambda_1829 {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
-        key: SnapshotTableKey_ValueNode_ptr_NoKeyData,
+        key: SnapshotTableKey<*mut ValueNode, NoKeyData>,
         predecessors: base_Vector_d161b<*mut ValueNode>,
     ) -> *mut ValueNode {
         for node in rt::values(predecessors.begin(), predecessors.end()) {
@@ -4149,7 +4150,7 @@ impl MaglevPhiRepresentationSelector {
                     {
                         rt::temp!(t_1, StdoutStream);
                         let mut t_3 = rt::room!(Register);
-                        rt::temp!(t_2, string);
+                        rt::temp!(t_2, basic_string<i8>);
                         StdoutStream::ctor(t_1.p());
                         ostream::__Cr_op_shl_fn_54236(
                             op_shl_StdoutStream_string_0(
@@ -4198,10 +4199,10 @@ pub struct MaglevPhiRepresentationSelector {
     pub reducer_: MaglevReducer_MaglevPhiRepresentationSelector,
     /// {phi_taggings_} is a SnapshotTable containing mappings from untagged Phis
     /// to Tagged alternatives for those phis.
-    pub phi_taggings_: SnapshotTable_ValueNode_ptr,
+    pub phi_taggings_: SnapshotTable<*mut ValueNode>,
     /// {predecessors_} is used during merging, but we use an instance variable for
     /// it, in order to save memory and not reallocate it for each merge.
-    pub predecessors_: internal_ZoneVector_Snapshot_cde86,
+    pub predecessors_: ZoneVector<SnapshotTable_Snapshot<*mut ValueNode>>,
     pub snapshots_: flat_hash_map_u32_Snapshot_9bbc,
     pub enable_truncated_int32_phis_: bool,
     pub phi_keys_: ZoneAbslFlatHashMap_Phi_ptr_34c3,
@@ -4218,7 +4219,7 @@ impl MaglevPhiRepresentationSelector {
     pub unsafe fn dtor(this: *mut Self) {
         ZoneAbslFlatHashMap_Phi_ptr_34c3::internal_dtor_1bb87(&raw mut (*this).phi_keys_);
         flat_hash_map_u32_Snapshot_9bbc::absl_dtor_7a24f(&raw mut (*this).snapshots_);
-        SnapshotTable_ValueNode_ptr::dtor::<32, 32>(&raw mut (*this).phi_taggings_);
+        <SnapshotTable<*mut ValueNode>>::dtor::<32, 32>(&raw mut (*this).phi_taggings_);
         MaglevReducer_MaglevPhiRepresentationSelector::dtor(&raw mut (*this).reducer_);
     }
 
@@ -5114,12 +5115,12 @@ impl MaglevPhiRepresentationSelector {
     }
 
     #[inline]
-    pub unsafe fn GetKey(this: *const Self, phi: *mut Phi) -> SnapshotTableKey_ValueNode_ptr_NoKeyData {
+    pub unsafe fn GetKey(this: *const Self, phi: *mut Phi) -> SnapshotTableKey<*mut ValueNode, NoKeyData> {
         *raw_hash_map_408a::at_Phi_ptr_7722(&raw const (*this).phi_keys_.base.base, &raw const phi)
     }
 
     #[inline]
-    pub unsafe fn SetKey(this: *mut Self, mut phi: *mut Phi, key: SnapshotTableKey_ValueNode_ptr_NoKeyData) {
+    pub unsafe fn SetKey(this: *mut Self, mut phi: *mut Phi, key: SnapshotTableKey<*mut ValueNode, NoKeyData>) {
         *raw_hash_map_408a::op_index_Phi_ptr_ref_d1db(&raw mut (*this).phi_keys_.base.base, &raw mut phi) = key;
     }
 }

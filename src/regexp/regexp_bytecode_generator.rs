@@ -57,7 +57,7 @@ use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::fixed_primitive_array::{
-    ByteArray, PrimitiveArrayBase_ByteArray_u8, PrimitiveArrayBase_TrustedByteArray_4388, TrustedByteArray,
+    ByteArray, PrimitiveArrayBase, PrimitiveArrayBase_TrustedByteArray_4388, TrustedByteArray,
 };
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_regexp::RegExpData;
@@ -744,7 +744,7 @@ pub struct regexp_BytecodeWriter_Emit_Lambda_114_b9613<const BYTECODE: u8, Args0
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct regexp_BytecodeWriter_Emit_Lambda_114_95dbb<const BYTECODE: u8, Args0, Args1, T> {
+pub struct regexp_BytecodeWriter_Emit_Lambda_114_95dbb<const BYTECODE: u8, Args0, Args1, T = __tuple_impl_fdf0> {
     pub arguments_tuple: *mut __Cr_tuple_273e7<Args0, Args1, T>,
     pub this_: *mut BytecodeWriter,
     pub _of: std::marker::PhantomData<(Args0, Args1)>,
@@ -770,26 +770,11 @@ pub type BytecodeWriter_Emit_28_u16_Label_ptr_Lambda =
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<const BYTECODE: u8, Args0, T> {
+pub struct regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<const BYTECODE: u8, Args0, T = __tuple_impl_209a> {
     pub arguments_tuple: *mut __Cr_tuple_5e5fd<Args0, Args0, *mut Label, T>,
     pub this_: *mut BytecodeWriter,
     pub _of: std::marker::PhantomData<Args0>,
 }
-
-pub type BytecodeWriter_Emit_29_i32_i32_Label_ptr_Lambda =
-    regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<29, i32, __tuple_impl_209a>;
-
-pub type BytecodeWriter_Emit_30_i32_i32_Label_ptr_Lambda =
-    regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<30, i32, __tuple_impl_209a>;
-
-pub type BytecodeWriter_Emit_17_i32_i32_Label_ptr_Lambda =
-    regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<17, i32, __tuple_impl_209a>;
-
-pub type BytecodeWriter_Emit_39_i32_i32_Label_ptr_Lambda =
-    regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<39, i32, __tuple_impl_209a>;
-
-pub type BytecodeWriter_Emit_41_i32_i32_Label_ptr_Lambda =
-    regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<41, i32, __tuple_impl_209a>;
 
 pub type BytecodeWriter_Emit_21_u32_Label_ptr_Lambda =
     regexp_BytecodeWriter_Emit_Lambda_114_95dbb<21, u32, *mut Label, __tuple_impl_92d4>;
@@ -805,7 +790,7 @@ pub type BytecodeWriter_Emit_20_u32_Label_ptr_Lambda =
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct regexp_BytecodeWriter_Emit_Lambda_114_979ff<const BYTECODE: u8, Args2, T> {
+pub struct regexp_BytecodeWriter_Emit_Lambda_114_979ff<const BYTECODE: u8, Args2, T = __tuple_impl_1f97> {
     pub arguments_tuple: *mut __Cr_tuple_640ff<i32, i32, Args2, i32, *mut Label, *mut Label, T>,
     pub this_: *mut BytecodeWriter,
     pub _of: std::marker::PhantomData<Args2>,
@@ -829,7 +814,7 @@ pub struct BytecodeWriter_Emit_60_i32_i32_68af_Lambda {
 }
 
 pub type BytecodeWriter_Emit_54_i32_i32_d4b5_Lambda =
-    regexp_BytecodeWriter_Emit_Lambda_114_979ff<54, Handle<ByteArray>, __tuple_impl_1f97>;
+    regexp_BytecodeWriter_Emit_Lambda_114_979ff<54, Handle<ByteArray>>;
 
 pub type BytecodeWriter_Emit_26_u16_u16_Label_ptr_Lambda =
     regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<26, u16, __tuple_impl_3e9c>;
@@ -849,38 +834,27 @@ pub type BytecodeWriter_Emit_22_u32_u32_Label_ptr_Lambda =
 pub type BytecodeWriter_Emit_45_u32_u32_Label_ptr_Lambda =
     regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<45, u32, __tuple_impl_eb53>;
 
-pub type BytecodeWriter_Emit_53_i32_Label_ptr_Lambda =
-    regexp_BytecodeWriter_Emit_Lambda_114_95dbb<53, i32, *mut Label, __tuple_impl_fdf0>;
+pub type BytecodeWriter_Emit_53_i32_Label_ptr_Lambda = regexp_BytecodeWriter_Emit_Lambda_114_95dbb<53, i32, *mut Label>;
 
-pub type BytecodeWriter_Emit_49_i32_Label_ptr_Lambda =
-    regexp_BytecodeWriter_Emit_Lambda_114_95dbb<49, i32, *mut Label, __tuple_impl_fdf0>;
+pub type BytecodeWriter_Emit_49_i32_Label_ptr_Lambda = regexp_BytecodeWriter_Emit_Lambda_114_95dbb<49, i32, *mut Label>;
 
-pub type BytecodeWriter_Emit_32_i32_Label_ptr_Lambda =
-    regexp_BytecodeWriter_Emit_Lambda_114_95dbb<32, i32, *mut Label, __tuple_impl_fdf0>;
+pub type BytecodeWriter_Emit_32_i32_Label_ptr_Lambda = regexp_BytecodeWriter_Emit_Lambda_114_95dbb<32, i32, *mut Label>;
 
-pub type BytecodeWriter_Emit_52_i32_Label_ptr_Lambda =
-    regexp_BytecodeWriter_Emit_Lambda_114_95dbb<52, i32, *mut Label, __tuple_impl_fdf0>;
+pub type BytecodeWriter_Emit_52_i32_Label_ptr_Lambda = regexp_BytecodeWriter_Emit_Lambda_114_95dbb<52, i32, *mut Label>;
 
-pub type BytecodeWriter_Emit_18_i32_Label_ptr_Lambda =
-    regexp_BytecodeWriter_Emit_Lambda_114_95dbb<18, i32, *mut Label, __tuple_impl_fdf0>;
+pub type BytecodeWriter_Emit_18_i32_Label_ptr_Lambda = regexp_BytecodeWriter_Emit_Lambda_114_95dbb<18, i32, *mut Label>;
 
-pub type BytecodeWriter_Emit_31_i32_Label_ptr_Lambda =
-    regexp_BytecodeWriter_Emit_Lambda_114_95dbb<31, i32, *mut Label, __tuple_impl_fdf0>;
+pub type BytecodeWriter_Emit_31_i32_Label_ptr_Lambda = regexp_BytecodeWriter_Emit_Lambda_114_95dbb<31, i32, *mut Label>;
 
-pub type BytecodeWriter_Emit_47_i32_Label_ptr_Lambda =
-    regexp_BytecodeWriter_Emit_Lambda_114_95dbb<47, i32, *mut Label, __tuple_impl_fdf0>;
+pub type BytecodeWriter_Emit_47_i32_Label_ptr_Lambda = regexp_BytecodeWriter_Emit_Lambda_114_95dbb<47, i32, *mut Label>;
 
-pub type BytecodeWriter_Emit_50_i32_Label_ptr_Lambda =
-    regexp_BytecodeWriter_Emit_Lambda_114_95dbb<50, i32, *mut Label, __tuple_impl_fdf0>;
+pub type BytecodeWriter_Emit_50_i32_Label_ptr_Lambda = regexp_BytecodeWriter_Emit_Lambda_114_95dbb<50, i32, *mut Label>;
 
-pub type BytecodeWriter_Emit_33_i32_Label_ptr_Lambda =
-    regexp_BytecodeWriter_Emit_Lambda_114_95dbb<33, i32, *mut Label, __tuple_impl_fdf0>;
+pub type BytecodeWriter_Emit_33_i32_Label_ptr_Lambda = regexp_BytecodeWriter_Emit_Lambda_114_95dbb<33, i32, *mut Label>;
 
-pub type BytecodeWriter_Emit_51_i32_Label_ptr_Lambda =
-    regexp_BytecodeWriter_Emit_Lambda_114_95dbb<51, i32, *mut Label, __tuple_impl_fdf0>;
+pub type BytecodeWriter_Emit_51_i32_Label_ptr_Lambda = regexp_BytecodeWriter_Emit_Lambda_114_95dbb<51, i32, *mut Label>;
 
-pub type BytecodeWriter_Emit_48_i32_Label_ptr_Lambda =
-    regexp_BytecodeWriter_Emit_Lambda_114_95dbb<48, i32, *mut Label, __tuple_impl_fdf0>;
+pub type BytecodeWriter_Emit_48_i32_Label_ptr_Lambda = regexp_BytecodeWriter_Emit_Lambda_114_95dbb<48, i32, *mut Label>;
 
 pub type BytecodeWriter_Emit_19_c001_Lambda =
     regexp_BytecodeWriter_Emit_Lambda_114_95dbb<19, StandardCharacterSet, *mut Label, __tuple_impl_1c37>;
@@ -1340,7 +1314,7 @@ impl BytecodeWriter_Emit_54_i32_i32_d4b5_Lambda {
     }
 }
 
-impl<const BYTECODE: u8> regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BYTECODE, i32, __tuple_impl_209a> {
+impl<const BYTECODE: u8> regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BYTECODE, i32> {
     #[inline]
     pub unsafe fn regexp_call_const_114_93871(this: *const Self) {
         let offset: i32 = 4;
@@ -1370,7 +1344,7 @@ impl<const BYTECODE: u8> regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BYTECODE, i
     }
 }
 
-impl<const BYTECODE: u8> regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BYTECODE, i32, *mut Label, __tuple_impl_fdf0> {
+impl<const BYTECODE: u8> regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BYTECODE, i32, *mut Label> {
     #[inline]
     pub unsafe fn regexp_call_const_114_33a77(this: *const Self) {
         let offset: i32 = 2;
@@ -1638,8 +1612,8 @@ impl BytecodeWriter {
         while i < RegExpMacroAssembler::kTableSize {
             let mut byte: u8 = 0;
             for j in 0..kBitsPerByte {
-                if PrimitiveArrayBase_ByteArray_u8::internal_get_i32_const_ed5bf(
-                    table.internal_op_arrow_const_e867b().op_arrow() as *const PrimitiveArrayBase_ByteArray_u8,
+                if <PrimitiveArrayBase<ByteArray, u8>>::internal_get_i32_const_ed5bf(
+                    table.internal_op_arrow_const_e867b().op_arrow() as *const PrimitiveArrayBase<ByteArray, u8>,
                     i.wrapping_add(j),
                 ) != 0
                 {
@@ -1653,6 +1627,7 @@ impl BytecodeWriter {
 
     pub unsafe fn EmitOperand_10_const_u8_ptr(this: *mut Self, src: *const u8, offset: i32) {
         // The emitted table operand is 16 bytes long.
+        const { assert!(RegExpMacroAssembler::kTableSize / kBitsPerByte == 16) };
         let cursor = src as *const u32;
         for i in 0..BytecodeWriter_EmitOperand_10_const_u8_ptr_kWordCount {
             Self::Emit_T::<u32>(this, *cursor.offset(i as isize), offset.wrapping_add(i.wrapping_mul(kInt32Size)));
@@ -2839,7 +2814,7 @@ impl BytecodeGenerator {
     pub unsafe fn GetCode(
         this: *mut Self,
         re_data: DirectHandle<RegExpData>,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
     ) -> DirectHandle<HeapObject> {
         Self::Bind(this, &raw mut (*this).backtrack_);
         Self::Backtrack(this);

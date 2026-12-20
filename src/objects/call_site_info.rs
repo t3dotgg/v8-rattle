@@ -8,7 +8,7 @@
 use crate::include::v8_message::Message;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::optional_Tagged_Script;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::string_view::basic_string_view;
@@ -50,7 +50,7 @@ use crate::src::objects::dictionary::{
     Dictionary, GlobalDictionary, GlobalDictionaryShape, NameDictionary, NameDictionaryShape,
 };
 use crate::src::objects::field_index::FieldIndex;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, kDefaultMode};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::function_kind::IsClassInitializerFunction;
 use crate::src::objects::hash_table::{HashTable, HashTableBase};
@@ -80,9 +80,7 @@ use crate::src::objects::struct_::{AccessorPair, Struct};
 use crate::src::objects::tagged::{
     Tagged_HeapObject, Tagged_Object, Tagged_Union_JSFunction_Smi, internal_Tagged_351e1, internal_Tagged_c3d49,
 };
-use crate::src::objects::tagged_field::{
-    SmiBitFieldMember, TaggedMember_JSAny, TaggedMember_Smi, TaggedMember_Union_JSFunction_Smi,
-};
+use crate::src::objects::tagged_field::{SmiBitFieldMember, TaggedMember, TaggedMember_Union_JSFunction_Smi};
 use crate::src::objects::union::{JSAny, Union_Code_BytecodeArray_Undefined, internal_Union_e13b5};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::isolate::IsolateForSandbox;
@@ -117,13 +115,13 @@ impl CallSiteInfo {
         witness: *const AllocationWitness,
         receiver_or_instance: internal_Tagged_351e1<JSAny, Tagged_Object>,
         function: Tagged_Union_JSFunction_Smi,
-        code_object: internal_Tagged_351e1<Union_Code_BytecodeArray_Undefined, Tagged_HeapObject>,
+        code_object: internal_Tagged_351e1<Union_Code_BytecodeArray_Undefined>,
         code_offset_or_source_position: i32,
         flags: i32,
     ) {
         Struct::ctor(this as *mut Struct, AllocationWitness::roots(witness).call_site_info_map());
         TrustedPointerMember_Union_Code_BytecodeArray_12_13::ctor(&raw mut (*this).code_object_, witness, code_object);
-        TaggedMember_JSAny::internal_ctor_AllocationWitness_ref_T_f6ca3(
+        <TaggedMember<JSAny>>::internal_ctor_AllocationWitness_ref_T_f6ca3(
             &raw mut (*this).receiver_or_instance_,
             witness,
             receiver_or_instance,
@@ -133,7 +131,7 @@ impl CallSiteInfo {
             witness,
             function,
         );
-        TaggedMember_Smi::internal_ctor_Tagged_Smi_daa5d(
+        <TaggedMember<Smi>>::internal_ctor_Tagged_Smi_daa5d(
             &raw mut (*this).code_offset_or_source_position_,
             Smi::FromInt(code_offset_or_source_position),
         );
@@ -173,7 +171,7 @@ impl CallSiteInfo {
 
     #[inline]
     pub unsafe fn set_code_offset_or_source_position(this: *mut Self, value: i32, mode: WriteBarrierMode) {
-        TaggedMember_Smi::store_Tagged_Smi(
+        <TaggedMember<Smi>>::store_Tagged_Smi(
             &raw mut (*this).code_offset_or_source_position_,
             &raw mut (*this).base.base,
             Smi::FromInt(value),
@@ -196,25 +194,25 @@ impl CallSiteInfo {
     ) -> DirectHandle<Self> {
         let base_index = index.wrapping_mul(Self::kCount as i32);
         let receiver = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 frames.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *const TaggedArrayBase_FixedArray_Object,
+                    as *const TaggedArrayBase<FixedArray, Object>,
                 (base_index as u32).wrapping_add(Self::kReceiver),
             ),
             isolate,
         );
         let function = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 frames.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *const TaggedArrayBase_FixedArray_Object,
+                    as *const TaggedArrayBase<FixedArray, Object>,
                 (base_index as u32).wrapping_add(Self::kFunction),
             ),
             isolate,
         );
         let code_obj = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 frames.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *const TaggedArrayBase_FixedArray_Object,
+                    as *const TaggedArrayBase<FixedArray, Object>,
                 (base_index as u32).wrapping_add(Self::kCode),
             ),
             isolate,
@@ -261,12 +259,12 @@ impl CallSiteInfo {
             } else {
                 rt::fatal!(V8_Fatal, c"unreachable code")
             };
-        let offset = Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            frames.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        let offset = Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            frames.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             (base_index as u32).wrapping_add(Self::kOffset),
         ));
-        let flags = Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            frames.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        let flags = Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            frames.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             (base_index as u32).wrapping_add(Self::kFlags),
         ));
         DirectHandle::<Self>::internal_new_T_674_f08ef(Factory::NewCallSiteInfo(
@@ -293,14 +291,14 @@ impl CallSiteInfo {
         // Resolve deferred baseline frames in-place (PC offset → bytecode offset).
         for i in 0..entry_count {
             let base = i.wrapping_mul(Self::kCount as i32);
-            let flags = Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                raw_data.internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            let flags = Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                raw_data.internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 (base as u32).wrapping_add(Self::kFlags),
             ));
             if (flags as u32 & Self::kIsDeferredBaselineFrame) != 0 {
                 // Resolve the bytecode offset from the raw PC offset.
-                let code_obj = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    raw_data.internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                let code_obj = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    raw_data.internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     (base as u32).wrapping_add(Self::kCode),
                 );
                 rt::check!(IsCodeWrapper(code_obj), V8_Fatal, c"IsCodeWrapper(code_obj)");
@@ -312,8 +310,8 @@ impl CallSiteInfo {
                     .op_arrow(),
                     IsolateForSandbox::new_Isolate(isolate),
                 );
-                let pc_offset = Smi::ToUInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    raw_data.internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                let pc_offset = Smi::ToUInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    raw_data.internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     (base as u32).wrapping_add(Self::kOffset),
                 ));
                 // pc_offset is not trusted, make sure it matches the code.
@@ -325,21 +323,21 @@ impl CallSiteInfo {
                     Code::instruction_start(code.op_arrow()).wrapping_add(pc_offset as usize),
                     bytecode_array,
                 );
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                    raw_data.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    raw_data.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                     (base as u32).wrapping_add(Self::kCode),
                     Tagged_Object::new_TaggedImpl_1_usize(BytecodeArray::wrapper(bytecode_array.op_arrow()).base.base),
                     kDefaultMode,
                 );
-                TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-                    raw_data.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                    raw_data.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                     (base as u32).wrapping_add(Self::kOffset),
                     Smi::FromInt(bytecode_offset),
                 );
                 // Strip deferred flags.
                 let clean_flags = flags & !Self::kDeferredFlagsMask;
-                TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-                    raw_data.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                    raw_data.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                     (base as u32).wrapping_add(Self::kFlags),
                     Smi::FromInt(clean_flags),
                 );
@@ -395,8 +393,9 @@ impl CallSiteInfo {
         }
         let mut script = Self::GetScript(this);
         if script.__Cr_to_bool_const_b2e93() {
-            return Script::type_((*optional_Tagged_Script::__Cr_value_f7c19(&raw mut script)).op_arrow())
-                == script_type::kNative;
+            return Script::type_(
+                (*__Cr_optional_15d95::<internal_Tagged_c3d49<Script>>::__Cr_value_f7c19(&raw mut script)).op_arrow(),
+            ) == script_type::kNative;
         }
         false
     }
@@ -404,7 +403,9 @@ impl CallSiteInfo {
     pub unsafe fn IsEval(this: *const Self) -> bool {
         let mut script = Self::GetScript(this);
         if script.__Cr_to_bool_const_b2e93() {
-            return Script::has_eval_origin((*optional_Tagged_Script::__Cr_value_f7c19(&raw mut script)).op_arrow());
+            return Script::has_eval_origin(
+                (*__Cr_optional_15d95::<internal_Tagged_c3d49<Script>>::__Cr_value_f7c19(&raw mut script)).op_arrow(),
+            );
         }
         false
     }
@@ -522,7 +523,9 @@ impl CallSiteInfo {
     pub unsafe fn GetScriptId(this: *const Self) -> i32 {
         let mut script = Self::GetScript(this);
         if script.__Cr_to_bool_const_b2e93() {
-            return Script::id((*optional_Tagged_Script::__Cr_value_f7c19(&raw mut script)).op_arrow());
+            return Script::id(
+                (*__Cr_optional_15d95::<internal_Tagged_c3d49<Script>>::__Cr_value_f7c19(&raw mut script)).op_arrow(),
+            );
         }
         Message::kNoScriptIdInfo
     }
@@ -530,7 +533,9 @@ impl CallSiteInfo {
     pub unsafe fn GetScriptName(this: *const Self) -> Tagged_Object {
         let mut script = Self::GetScript(this);
         if script.__Cr_to_bool_const_b2e93() {
-            return Script::name((*optional_Tagged_Script::__Cr_value_f7c19(&raw mut script)).op_arrow());
+            return Script::name(
+                (*__Cr_optional_15d95::<internal_Tagged_c3d49<Script>>::__Cr_value_f7c19(&raw mut script)).op_arrow(),
+            );
         }
         Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(Isolate::Current()).null_value().base.base.base,
@@ -540,7 +545,9 @@ impl CallSiteInfo {
     pub unsafe fn GetScriptNameOrSourceURL(this: *const Self) -> Tagged_Object {
         let mut script = Self::GetScript(this);
         if script.__Cr_to_bool_const_b2e93() {
-            return Script::GetNameOrSourceURL((*optional_Tagged_Script::__Cr_value_f7c19(&raw mut script)).op_arrow());
+            return Script::GetNameOrSourceURL(
+                (*__Cr_optional_15d95::<internal_Tagged_c3d49<Script>>::__Cr_value_f7c19(&raw mut script)).op_arrow(),
+            );
         }
         Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(Isolate::Current()).null_value().base.base.base,
@@ -550,9 +557,16 @@ impl CallSiteInfo {
     pub unsafe fn GetScriptSource(this: *const Self) -> Tagged_Object {
         let mut script = Self::GetScript(this);
         if script.__Cr_to_bool_const_b2e93() {
-            if Script::HasValidSource((*optional_Tagged_Script::__Cr_value_f7c19(&raw mut script)).op_arrow()) {
+            if Script::HasValidSource(
+                (*__Cr_optional_15d95::<internal_Tagged_c3d49<Script>>::__Cr_value_f7c19(&raw mut script)).op_arrow(),
+            ) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    Script::source((*optional_Tagged_Script::__Cr_value_f7c19(&raw mut script)).op_arrow()).base.base,
+                    Script::source(
+                        (*__Cr_optional_15d95::<internal_Tagged_c3d49<Script>>::__Cr_value_f7c19(&raw mut script))
+                            .op_arrow(),
+                    )
+                    .base
+                    .base,
                 );
             }
         }
@@ -564,7 +578,9 @@ impl CallSiteInfo {
     pub unsafe fn GetScriptSourceMappingURL(this: *const Self) -> Tagged_Object {
         let mut script = Self::GetScript(this);
         if script.__Cr_to_bool_const_b2e93() {
-            return Script::source_mapping_url((*optional_Tagged_Script::__Cr_value_f7c19(&raw mut script)).op_arrow());
+            return Script::source_mapping_url(
+                (*__Cr_optional_15d95::<internal_Tagged_c3d49<Script>>::__Cr_value_f7c19(&raw mut script)).op_arrow(),
+            );
         }
         Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(Isolate::Current()).null_value().base.base.base,
@@ -874,10 +890,10 @@ impl CallSiteInfo {
 
 pub unsafe fn InferMethodNameFromFastObject(
     isolate: *mut Isolate,
-    receiver: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-    fun: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-    mut name: internal_Tagged_c3d49<PrimitiveHeapObject, Tagged_HeapObject>,
-) -> internal_Tagged_c3d49<PrimitiveHeapObject, Tagged_HeapObject> {
+    receiver: internal_Tagged_c3d49<JSObject>,
+    fun: internal_Tagged_c3d49<JSFunction>,
+    mut name: internal_Tagged_c3d49<PrimitiveHeapObject>,
+) -> internal_Tagged_c3d49<PrimitiveHeapObject> {
     let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
     let map = HeapObject::map(receiver.op_arrow() as *const HeapObject);
     let descriptors = Map::instance_descriptors(map.op_arrow());
@@ -887,7 +903,7 @@ pub unsafe fn InferMethodNameFromFastObject(
     while begin_1.op_ne(end_1) {
         'next: {
             let i = InternalIndex::op_deref(&raw mut begin_1);
-            let key = internal_Tagged_c3d49::<PrimitiveHeapObject, Tagged_HeapObject>::internal_new_T_768_2b277::<Name>(
+            let key = <internal_Tagged_c3d49<PrimitiveHeapObject>>::internal_new_T_768_2b277::<Name>(
                 DescriptorArray::GetKey(descriptors.op_arrow(), i),
             );
             if IsSymbol_Tagged_HeapObject(key.base) {
@@ -924,9 +940,7 @@ pub unsafe fn InferMethodNameFromFastObject(
                 name = if IsUndefined_Tagged_HeapObject(name.base) {
                     key
                 } else {
-                    internal_Tagged_c3d49::<PrimitiveHeapObject, Tagged_HeapObject>::internal_new_T_768_ad19d::<Null>(
-                        roots.null_value(),
-                    )
+                    <internal_Tagged_c3d49<PrimitiveHeapObject>>::internal_new_T_768_ad19d::<Null>(roots.null_value())
                 };
             }
         }
@@ -937,10 +951,10 @@ pub unsafe fn InferMethodNameFromFastObject(
 
 pub unsafe fn InferMethodNameFromDictionary_GlobalDictionary(
     isolate: *mut Isolate,
-    dictionary: internal_Tagged_c3d49<GlobalDictionary, Tagged_HeapObject>,
-    fun: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-    mut name: internal_Tagged_c3d49<PrimitiveHeapObject, Tagged_HeapObject>,
-) -> internal_Tagged_c3d49<PrimitiveHeapObject, Tagged_HeapObject> {
+    dictionary: internal_Tagged_c3d49<GlobalDictionary>,
+    fun: internal_Tagged_c3d49<JSFunction>,
+    mut name: internal_Tagged_c3d49<PrimitiveHeapObject>,
+) -> internal_Tagged_c3d49<PrimitiveHeapObject> {
     let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
     let mut range_1 = HashTableBase::IterateEntries(dictionary.op_arrow() as *const HashTableBase);
     let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
@@ -984,9 +998,7 @@ pub unsafe fn InferMethodNameFromDictionary_GlobalDictionary(
                         SourceLocation::CurrentIfDebug(),
                     )
                 } else {
-                    internal_Tagged_c3d49::<PrimitiveHeapObject, Tagged_HeapObject>::internal_new_T_768_ad19d::<Null>(
-                        roots.null_value(),
-                    )
+                    <internal_Tagged_c3d49<PrimitiveHeapObject>>::internal_new_T_768_ad19d::<Null>(roots.null_value())
                 };
             }
         }
@@ -997,10 +1009,10 @@ pub unsafe fn InferMethodNameFromDictionary_GlobalDictionary(
 
 pub unsafe fn InferMethodNameFromDictionary_NameDictionary(
     isolate: *mut Isolate,
-    dictionary: internal_Tagged_c3d49<NameDictionary, Tagged_HeapObject>,
-    fun: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-    mut name: internal_Tagged_c3d49<PrimitiveHeapObject, Tagged_HeapObject>,
-) -> internal_Tagged_c3d49<PrimitiveHeapObject, Tagged_HeapObject> {
+    dictionary: internal_Tagged_c3d49<NameDictionary>,
+    fun: internal_Tagged_c3d49<JSFunction>,
+    mut name: internal_Tagged_c3d49<PrimitiveHeapObject>,
+) -> internal_Tagged_c3d49<PrimitiveHeapObject> {
     let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
     let mut range_1 = HashTableBase::IterateEntries(dictionary.op_arrow() as *const HashTableBase);
     let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
@@ -1051,9 +1063,7 @@ pub unsafe fn InferMethodNameFromDictionary_NameDictionary(
                         SourceLocation::CurrentIfDebug(),
                     )
                 } else {
-                    internal_Tagged_c3d49::<PrimitiveHeapObject, Tagged_HeapObject>::internal_new_T_768_ad19d::<Null>(
-                        roots.null_value(),
-                    )
+                    <internal_Tagged_c3d49<PrimitiveHeapObject>>::internal_new_T_768_ad19d::<Null>(roots.null_value())
                 };
             }
         }
@@ -1064,13 +1074,12 @@ pub unsafe fn InferMethodNameFromDictionary_NameDictionary(
 
 pub unsafe fn InferMethodName(
     isolate: *mut Isolate,
-    receiver: internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject>,
-    fun: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-) -> internal_Tagged_c3d49<PrimitiveHeapObject, Tagged_HeapObject> {
+    receiver: internal_Tagged_c3d49<JSReceiver>,
+    fun: internal_Tagged_c3d49<JSFunction>,
+) -> internal_Tagged_c3d49<PrimitiveHeapObject> {
     let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
-    let mut name = internal_Tagged_c3d49::<PrimitiveHeapObject, Tagged_HeapObject>::internal_new_T_768_ad19d::<Undefined>(
-        roots.undefined_value(),
-    );
+    let mut name =
+        <internal_Tagged_c3d49<PrimitiveHeapObject>>::internal_new_T_768_ad19d::<Undefined>(roots.undefined_value());
     {
         rt::local!(it, PrototypeIterator);
         PrototypeIterator::ctor(it, isolate, receiver, kStartAtReceiver, PrototypeIterator::END_AT_NULL);
@@ -1119,9 +1128,7 @@ pub unsafe fn InferMethodName(
         }
     }
     if IsUndefined_Tagged_HeapObject(name.base) {
-        return internal_Tagged_c3d49::<PrimitiveHeapObject, Tagged_HeapObject>::internal_new_T_768_ad19d::<Null>(
-            roots.null_value(),
-        );
+        return <internal_Tagged_c3d49<PrimitiveHeapObject>>::internal_new_T_768_ad19d::<Null>(roots.null_value());
     }
     name
 }
@@ -1332,7 +1339,7 @@ impl CallSiteInfo {
         )) as u32
     }
 
-    pub unsafe fn GetWasmInstance(this: *const Self) -> internal_Tagged_c3d49<WasmInstanceObject, Tagged_HeapObject> {
+    pub unsafe fn GetWasmInstance(this: *const Self) -> internal_Tagged_c3d49<WasmInstanceObject> {
         internal_Cast_T_SourceLocation_520_7b03b::<JSAny, WasmInstanceObject>(
             Self::receiver_or_instance(this),
             SourceLocation::CurrentIfDebug(),
@@ -1497,39 +1504,39 @@ impl CallSiteInfo {
         )
     }
 
-    pub unsafe fn GetScript(this: *const Self) -> optional_Tagged_Script {
+    pub unsafe fn GetScript(this: *const Self) -> __Cr_optional_15d95<internal_Tagged_c3d49<Script>> {
         if Self::IsWasm(this) {
-            return optional_Tagged_Script::__Cr_new_T_389_124fd(WasmModuleObject::script(
-                WasmTrustedInstanceData::module_object(
-                    WasmInstanceObject::trusted_data(
-                        Self::GetWasmInstance(this).op_arrow(),
-                        IsolateForSandbox::new_Isolate(Isolate::Current()),
+            return __Cr_optional_15d95::<internal_Tagged_c3d49<Script>>::__Cr_new_T_389_124fd(
+                WasmModuleObject::script(
+                    WasmTrustedInstanceData::module_object(
+                        WasmInstanceObject::trusted_data(
+                            Self::GetWasmInstance(this).op_arrow(),
+                            IsolateForSandbox::new_Isolate(Isolate::Current()),
+                        )
+                        .op_arrow(),
                     )
                     .op_arrow(),
-                )
-                .op_arrow(),
-            ));
+                ),
+            );
         }
         if Self::IsBuiltin(this) {
-            return optional_Tagged_Script::__Cr_new_nullopt_t_7c9c5(nullopt);
+            return __Cr_optional_15d95::<internal_Tagged_c3d49<Script>>::__Cr_new_nullopt_t_7c9c5(nullopt);
         }
         let script = Tagged_Object::new_TaggedImpl_1_usize(
             SharedFunctionInfo::script(Self::GetSharedFunctionInfo(this).op_arrow()).base,
         );
         if IsScript(script) {
-            return optional_Tagged_Script::__Cr_new_T_389_124fd(
+            return __Cr_optional_15d95::<internal_Tagged_c3d49<Script>>::__Cr_new_T_389_124fd(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<Script>(
                     script,
                     SourceLocation::CurrentIfDebug(),
                 ),
             );
         }
-        optional_Tagged_Script::__Cr_new_nullopt_t_7c9c5(nullopt)
+        __Cr_optional_15d95::<internal_Tagged_c3d49<Script>>::__Cr_new_nullopt_t_7c9c5(nullopt)
     }
 
-    pub unsafe fn GetSharedFunctionInfo(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    pub unsafe fn GetSharedFunctionInfo(this: *const Self) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         JSFunction::shared(
             internal_Cast_T_SourceLocation_520_7b03b::<internal_Union_e13b5<JSFunction, Smi>, JSFunction>(
                 Self::function(this),
@@ -1547,7 +1554,7 @@ impl CallSiteInfo {
             return MaybeDirectHandle::<Script>::new_T_259::<Script>(internal_direct_handle_T_Isolate_ptr_140_6c2a3::<
                 Script,
             >(
-                *optional_Tagged_Script::__Cr_op_deref_67575(&raw mut script),
+                *__Cr_optional_15d95::<internal_Tagged_c3d49<Script>>::__Cr_op_deref_67575(&raw mut script),
                 isolate,
             ));
         }
@@ -1849,7 +1856,7 @@ pub unsafe fn SerializeWasmStackFrame(
     IncrementalStringBuilder::AppendCStringLiteral::<3, 3>(builder, c"]:".as_ptr() as *const [i8; 3]);
     rt::local!(buffer, [i8; 16]);
     SNPrintF(
-        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(base_ArrayVector_T_243_ac2ff::<i8, 16>(buffer)),
+        <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(base_ArrayVector_T_243_ac2ff::<i8, 16>(buffer)),
         c"0x%x".as_ptr(),
         rt::va!(CallSiteInfo::GetColumnNumber(frame).wrapping_sub(1)),
     );
@@ -1906,9 +1913,9 @@ pub unsafe fn SerializeCallSiteInfo(
 pub struct CallSiteInfo {
     pub base: Struct,
     pub code_object_: TrustedPointerMember_Union_Code_BytecodeArray_12_13,
-    pub receiver_or_instance_: TaggedMember_JSAny,
+    pub receiver_or_instance_: TaggedMember<JSAny>,
     pub function_: TaggedMember_Union_JSFunction_Smi,
-    pub code_offset_or_source_position_: TaggedMember_Smi,
+    pub code_offset_or_source_position_: TaggedMember<Smi>,
     pub flags_: SmiBitFieldMember<CallSiteInfo_Flags>,
 }
 

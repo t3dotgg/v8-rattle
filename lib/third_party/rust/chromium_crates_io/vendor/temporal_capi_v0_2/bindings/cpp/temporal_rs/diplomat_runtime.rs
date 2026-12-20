@@ -13,10 +13,10 @@ use crate::lib::__optional::make_optional::{
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::{
     __Cr___optional_destruct_base_85709, __Cr___optional_move_base_b371d, __Cr_optional_15d95, __Cr_optional_695cf,
-    __optional_move_base_OwnedRelativeTo_0, __optional_move_base_string_0, __optional_move_base_unique_ptr_Provider_0,
+    __optional_move_base_OwnedRelativeTo_0, __optional_move_base_unique_ptr_Provider_0, optional_string,
 };
 use crate::lib::__variant::monostate::monostate;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::OwnedRelativeTo::temporal_rs_OwnedRelativeTo;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Provider::Provider;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::TemporalError::temporal_rs_TemporalError;
@@ -26,11 +26,9 @@ use crate::lib::variant::{
     __Cr_get_T_1399_94709, __Cr_holds_alternative_T_1345_635a5, __Cr_holds_alternative_T_1345_af379,
     __Cr_variant_38731, __Cr_variant_cdab3, __variant_detail___union_b582d, __variant_detail___union_c272f,
     __variant_detail___union_ee079, get_6e35, get_Ok__string_a23e, get_b491,
-    holds_alternative_variant_Ok__string_Err__TemporalError_ref, variant_0772, variant_0b56, variant_217a,
-    variant_315b, variant_3d19, variant_41cd, variant_4cc7, variant_50c2, variant_7873, variant_94bb,
-    variant_Ok__TimeZone_Err__TemporalError, variant_Ok__bool_Err__TemporalError, variant_Ok__f64_Err__TemporalError,
-    variant_Ok__i8_Err__TemporalError, variant_Ok__isize_Err__TemporalError, variant_Ok__string_Err__TemporalError,
-    variant_ba0a, variant_c8e2, variant_f66e,
+    holds_alternative_variant_Ok__string_Err__TemporalError_ref, variant_41cd, variant_Ok__TimeZone_Err__TemporalError,
+    variant_Ok__bool_Err__TemporalError, variant_Ok__f64_Err__TemporalError, variant_Ok__i8_Err__TemporalError,
+    variant_Ok__isize_Err__TemporalError, variant_Ok__string_Err__TemporalError,
 };
 
 #[repr(C)]
@@ -117,16 +115,16 @@ pub struct DiplomatString16View {
 
 #[inline]
 pub unsafe fn _flush(w: *mut DiplomatWrite) {
-    let string = (*w).context as *mut string;
-    string::__Cr_resize_usize_e5ae4(string, (*w).len);
+    let string = (*w).context as *mut basic_string<i8>;
+    <basic_string<i8>>::__Cr_resize_usize_e5ae4(string, (*w).len);
 }
 
 #[inline]
 pub unsafe fn _grow_impl(w: *mut DiplomatWrite, requested: usize) -> bool {
-    let string = (*w).context as *mut string;
-    string::__Cr_resize_usize_e5ae4(string, requested);
-    (*w).cap = string::__Cr_length_const_f9999(string);
-    (*w).buf = string::__Cr_op_index_usize_7901d(string, 0);
+    let string = (*w).context as *mut basic_string<i8>;
+    <basic_string<i8>>::__Cr_resize_usize_e5ae4(string, requested);
+    (*w).cap = <basic_string<i8>>::__Cr_length_const_f9999(string);
+    (*w).buf = <basic_string<i8>>::__Cr_op_index_usize_7901d(string, 0);
     true
 }
 
@@ -134,12 +132,12 @@ pub unsafe fn _grow_impl(w: *mut DiplomatWrite, requested: usize) -> bool {
 pub unsafe fn _grow(w: *mut DiplomatWrite, requested: usize) -> bool { _grow_impl(w, requested) }
 
 #[inline]
-pub unsafe fn WriteFromString(string: *mut string) -> DiplomatWrite {
+pub unsafe fn WriteFromString(string: *mut basic_string<i8>) -> DiplomatWrite {
     let mut w = rt::room!(DiplomatWrite);
     w.context = string as *mut rt::c_void;
-    w.buf = string::__Cr_op_index_usize_7901d(string, 0);
-    w.len = string::__Cr_length_const_f9999(string);
-    w.cap = string::__Cr_length_const_f9999(string);
+    w.buf = <basic_string<i8>>::__Cr_op_index_usize_7901d(string, 0);
+    w.len = <basic_string<i8>>::__Cr_length_const_f9999(string);
+    w.cap = <basic_string<i8>>::__Cr_length_const_f9999(string);
     // Will never become true, as _grow is infallible.
     w.grow_failed = false;
     w.flush = rt::c_callback(Some(_flush as unsafe fn(*mut DiplomatWrite)));
@@ -153,24 +151,24 @@ pub struct Ok_<T> {
     pub inner: T,
 }
 
-impl rt::Destroy for Ok_<string> {
+impl rt::Destroy for Ok_<basic_string<i8>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Ok_<string>) { Ok_::<string>::diplomat_dtor_c9d48(this) }
+    unsafe fn destroy(this: *mut Ok_<basic_string<i8>>) { Ok_::<basic_string<i8>>::diplomat_dtor_c9d48(this) }
 }
 
-impl Ok_<string> {
+impl Ok_<basic_string<i8>> {
     #[inline]
-    pub unsafe fn diplomat_dtor_c9d48(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).inner); }
+    pub unsafe fn diplomat_dtor_c9d48(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).inner); }
 
     /// Move constructor always allowed
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, i: *mut string) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).inner, i);
+    pub unsafe fn ctor(this: *mut Self, i: *mut basic_string<i8>) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).inner, i);
     }
 
     #[inline]
     pub unsafe fn ctor_Ok__string_ref(this: *mut Self, p1: *mut Self) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).inner, &raw mut (*p1).inner);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).inner, &raw mut (*p1).inner);
     }
 }
 
@@ -383,7 +381,7 @@ impl Err_<temporal_rs_TemporalError> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct result<T, E, U> {
+pub struct result<T, E, U = __Cr_variant_cdab3<T, E, __variant_detail___union_b582d<0, Ok_<T>, Err_<E>, 1, 2>>> {
     pub val: U,
     pub _of: std::marker::PhantomData<(T, E)>,
 }
@@ -396,83 +394,82 @@ pub type result_isize_TemporalError = result<isize, temporal_rs_TemporalError, v
 
 pub type result_i8_TemporalError = result<i8, temporal_rs_TemporalError, variant_Ok__i8_Err__TemporalError>;
 
-pub type result_string_TemporalError = result<string, temporal_rs_TemporalError, variant_Ok__string_Err__TemporalError>;
+pub type result_string_TemporalError =
+    result<basic_string<i8>, temporal_rs_TemporalError, variant_Ok__string_Err__TemporalError>;
 
 impl rt::Destroy for result_string_TemporalError {
     #[inline(always)]
     unsafe fn destroy(this: *mut result_string_TemporalError) { result_string_TemporalError::diplomat_dtor_13711(this) }
 }
 
-pub type result_c981 = result<unique_ptr_Duration, temporal_rs_TemporalError, variant_7873>;
-
-impl rt::Destroy for result_c981 {
+impl rt::Destroy for result<unique_ptr_Duration, temporal_rs_TemporalError> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut result_c981) { result_c981::diplomat_dtor_a3680(this) }
-}
-
-pub type result_unique_ptr_Instant_TemporalError = result<unique_ptr_Instant, temporal_rs_TemporalError, variant_ba0a>;
-
-impl rt::Destroy for result_unique_ptr_Instant_TemporalError {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut result_unique_ptr_Instant_TemporalError) {
-        result_unique_ptr_Instant_TemporalError::diplomat_dtor_b9862(this)
+    unsafe fn destroy(this: *mut result<unique_ptr_Duration, temporal_rs_TemporalError>) {
+        <result<unique_ptr_Duration, temporal_rs_TemporalError>>::diplomat_dtor_a3680(this)
     }
 }
 
-pub type result_d01c = result<unique_ptr_ParsedDate, temporal_rs_TemporalError, variant_4cc7>;
-
-impl rt::Destroy for result_d01c {
+impl rt::Destroy for result<unique_ptr_Instant, temporal_rs_TemporalError> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut result_d01c) { result_d01c::diplomat_dtor_31021(this) }
+    unsafe fn destroy(this: *mut result<unique_ptr_Instant, temporal_rs_TemporalError>) {
+        <result<unique_ptr_Instant, temporal_rs_TemporalError>>::diplomat_dtor_b9862(this)
+    }
 }
 
-pub type result_a482 = result<unique_ptr_ParsedDateTime, temporal_rs_TemporalError, variant_50c2>;
-
-impl rt::Destroy for result_a482 {
+impl rt::Destroy for result<unique_ptr_ParsedDate, temporal_rs_TemporalError> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut result_a482) { result_a482::diplomat_dtor_a65ce(this) }
+    unsafe fn destroy(this: *mut result<unique_ptr_ParsedDate, temporal_rs_TemporalError>) {
+        <result<unique_ptr_ParsedDate, temporal_rs_TemporalError>>::diplomat_dtor_31021(this)
+    }
 }
 
-pub type result_03af = result<unique_ptr_ParsedZonedDateTime, temporal_rs_TemporalError, variant_94bb>;
-
-impl rt::Destroy for result_03af {
+impl rt::Destroy for result<unique_ptr_ParsedDateTime, temporal_rs_TemporalError> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut result_03af) { result_03af::diplomat_dtor_f48da(this) }
+    unsafe fn destroy(this: *mut result<unique_ptr_ParsedDateTime, temporal_rs_TemporalError>) {
+        <result<unique_ptr_ParsedDateTime, temporal_rs_TemporalError>>::diplomat_dtor_a65ce(this)
+    }
 }
 
-pub type result_ad16 = result<unique_ptr_PlainDate, temporal_rs_TemporalError, variant_0b56>;
-
-impl rt::Destroy for result_ad16 {
+impl rt::Destroy for result<unique_ptr_ParsedZonedDateTime, temporal_rs_TemporalError> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut result_ad16) { result_ad16::diplomat_dtor_48d4d(this) }
+    unsafe fn destroy(this: *mut result<unique_ptr_ParsedZonedDateTime, temporal_rs_TemporalError>) {
+        <result<unique_ptr_ParsedZonedDateTime, temporal_rs_TemporalError>>::diplomat_dtor_f48da(this)
+    }
 }
 
-pub type result_a930 = result<unique_ptr_PlainDateTime, temporal_rs_TemporalError, variant_f66e>;
-
-impl rt::Destroy for result_a930 {
+impl rt::Destroy for result<unique_ptr_PlainDate, temporal_rs_TemporalError> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut result_a930) { result_a930::diplomat_dtor_9d0b9(this) }
+    unsafe fn destroy(this: *mut result<unique_ptr_PlainDate, temporal_rs_TemporalError>) {
+        <result<unique_ptr_PlainDate, temporal_rs_TemporalError>>::diplomat_dtor_48d4d(this)
+    }
 }
 
-pub type result_ed68 = result<unique_ptr_PlainMonthDay, temporal_rs_TemporalError, variant_217a>;
-
-impl rt::Destroy for result_ed68 {
+impl rt::Destroy for result<unique_ptr_PlainDateTime, temporal_rs_TemporalError> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut result_ed68) { result_ed68::diplomat_dtor_9b820(this) }
+    unsafe fn destroy(this: *mut result<unique_ptr_PlainDateTime, temporal_rs_TemporalError>) {
+        <result<unique_ptr_PlainDateTime, temporal_rs_TemporalError>>::diplomat_dtor_9d0b9(this)
+    }
 }
 
-pub type result_a136 = result<unique_ptr_PlainTime, temporal_rs_TemporalError, variant_c8e2>;
-
-impl rt::Destroy for result_a136 {
+impl rt::Destroy for result<unique_ptr_PlainMonthDay, temporal_rs_TemporalError> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut result_a136) { result_a136::diplomat_dtor_feaa9(this) }
+    unsafe fn destroy(this: *mut result<unique_ptr_PlainMonthDay, temporal_rs_TemporalError>) {
+        <result<unique_ptr_PlainMonthDay, temporal_rs_TemporalError>>::diplomat_dtor_9b820(this)
+    }
 }
 
-pub type result_6482 = result<unique_ptr_PlainYearMonth, temporal_rs_TemporalError, variant_3d19>;
-
-impl rt::Destroy for result_6482 {
+impl rt::Destroy for result<unique_ptr_PlainTime, temporal_rs_TemporalError> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut result_6482) { result_6482::diplomat_dtor_baab3(this) }
+    unsafe fn destroy(this: *mut result<unique_ptr_PlainTime, temporal_rs_TemporalError>) {
+        <result<unique_ptr_PlainTime, temporal_rs_TemporalError>>::diplomat_dtor_feaa9(this)
+    }
+}
+
+impl rt::Destroy for result<unique_ptr_PlainYearMonth, temporal_rs_TemporalError> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut result<unique_ptr_PlainYearMonth, temporal_rs_TemporalError>) {
+        <result<unique_ptr_PlainYearMonth, temporal_rs_TemporalError>>::diplomat_dtor_baab3(this)
+    }
 }
 
 pub type result_unique_ptr_Provider_monostate = result<unique_ptr_Provider, monostate, variant_41cd>;
@@ -484,20 +481,17 @@ impl rt::Destroy for result_unique_ptr_Provider_monostate {
     }
 }
 
-pub type result_c9b7 = result<unique_ptr_ZonedDateTime, temporal_rs_TemporalError, variant_315b>;
-
-impl rt::Destroy for result_c9b7 {
+impl rt::Destroy for result<unique_ptr_ZonedDateTime, temporal_rs_TemporalError> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut result_c9b7) { result_c9b7::diplomat_dtor_55b63(this) }
+    unsafe fn destroy(this: *mut result<unique_ptr_ZonedDateTime, temporal_rs_TemporalError>) {
+        <result<unique_ptr_ZonedDateTime, temporal_rs_TemporalError>>::diplomat_dtor_55b63(this)
+    }
 }
 
-pub type result_OwnedRelativeTo_TemporalError =
-    result<temporal_rs_OwnedRelativeTo, temporal_rs_TemporalError, variant_0772>;
-
-impl rt::Destroy for result_OwnedRelativeTo_TemporalError {
+impl rt::Destroy for result<temporal_rs_OwnedRelativeTo, temporal_rs_TemporalError> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut result_OwnedRelativeTo_TemporalError) {
-        result_OwnedRelativeTo_TemporalError::diplomat_dtor_734fd(this)
+    unsafe fn destroy(this: *mut result<temporal_rs_OwnedRelativeTo, temporal_rs_TemporalError>) {
+        <result<temporal_rs_OwnedRelativeTo, temporal_rs_TemporalError>>::diplomat_dtor_734fd(this)
     }
 }
 
@@ -580,7 +574,7 @@ impl<T: Copy>
 
 impl result_string_TemporalError {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, v: *mut Ok_<string>) {
+    pub unsafe fn ctor(this: *mut Self, v: *mut Ok_<basic_string<i8>>) {
         variant_Ok__string_Err__TemporalError::ctor_Ok__string_0_0_0_Ok__string_0_0(&raw mut (*this).val, v);
     }
 
@@ -605,9 +599,9 @@ impl result_string_TemporalError {
     }
 
     #[inline]
-    pub unsafe fn ok_string(ret: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>, this: *mut Self) {
+    pub unsafe fn ok_string(ret: *mut optional_string, this: *mut Self) {
         if !Self::diplomat_is_ok_const_d003d(this) {
-            *ret = __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(nullopt);
+            *ret = optional_string::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
         make_optional_string_0(ret, &raw mut (*get_Ok__string_a23e(&raw mut (*this).val)).inner);
@@ -622,37 +616,11 @@ impl result_string_TemporalError {
     }
 }
 
-impl<T: Copy>
-    result<
-        __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
-        temporal_rs_TemporalError,
-        __Cr_variant_cdab3<
-            __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
-            temporal_rs_TemporalError,
-            __variant_detail___union_b582d<
-                0,
-                Ok_<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                Err_<temporal_rs_TemporalError>,
-                1,
-                2,
-            >,
-        >,
-    >
-{
+impl<T: Copy> result<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>, temporal_rs_TemporalError> {
     #[inline]
     pub unsafe fn diplomat_new_T_640c7(v: *mut Ok_<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>) -> Self {
         Self {
-            val: __Cr_variant_cdab3::<
-                __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
-                temporal_rs_TemporalError,
-                __variant_detail___union_b582d<
-                    0,
-                    Ok_<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                    Err_<temporal_rs_TemporalError>,
-                    1,
-                    2,
-                >,
-            >::new(v),
+            val: <__Cr_variant_cdab3<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>::new(v),
             _of: std::marker::PhantomData,
         }
     }
@@ -715,14 +683,16 @@ impl result_unique_ptr_Provider_monostate {
     }
 }
 
-impl result_OwnedRelativeTo_TemporalError {
+impl result<temporal_rs_OwnedRelativeTo, temporal_rs_TemporalError> {
     #[inline]
     pub unsafe fn new_Ok__OwnedRelativeTo_ref(v: *mut Ok_<temporal_rs_OwnedRelativeTo>) -> Self {
-        Self { val: variant_0772::new_a7e7(v), _of: std::marker::PhantomData }
+        Self { val: <__Cr_variant_cdab3<temporal_rs_OwnedRelativeTo>>::new_a7e7(v), _of: std::marker::PhantomData }
     }
 
     #[inline]
-    pub unsafe fn diplomat_dtor_734fd(this: *mut Self) { variant_0772::__Cr_dtor_a0db3(&raw mut (*this).val); }
+    pub unsafe fn diplomat_dtor_734fd(this: *mut Self) {
+        <__Cr_variant_cdab3<temporal_rs_OwnedRelativeTo>>::__Cr_dtor_a0db3(&raw mut (*this).val);
+    }
 
     #[inline]
     pub unsafe fn ok_OwnedRelativeTo(
@@ -760,27 +730,10 @@ impl result_TimeZone_TemporalError {
     }
 }
 
-impl<T: Copy>
-    result<
-        T,
-        temporal_rs_TemporalError,
-        __Cr_variant_cdab3<
-            T,
-            temporal_rs_TemporalError,
-            __variant_detail___union_b582d<0, Ok_<T>, Err_<temporal_rs_TemporalError>, 1, 2>,
-        >,
-    >
-{
+impl<T: Copy> result<T, temporal_rs_TemporalError> {
     #[inline]
     pub unsafe fn diplomat_new_Err__TemporalError_ref_3c7b1(v: *mut Err_<temporal_rs_TemporalError>) -> Self {
-        Self {
-            val: __Cr_variant_cdab3::<
-                T,
-                temporal_rs_TemporalError,
-                __variant_detail___union_b582d<0, Ok_<T>, Err_<temporal_rs_TemporalError>, 1, 2>,
-            >::new_Err__TemporalError_ref(v),
-            _of: std::marker::PhantomData,
-        }
+        Self { val: <__Cr_variant_cdab3<T>>::new_Err__TemporalError_ref(v), _of: std::marker::PhantomData }
     }
 
     #[inline]
@@ -788,7 +741,7 @@ impl<T: Copy>
         __Cr_holds_alternative_T_1345_af379::<
             T,
             temporal_rs_TemporalError,
-            __variant_detail___union_b582d<0, Ok_<T>, Err_<temporal_rs_TemporalError>, 1, 2>,
+            __variant_detail___union_b582d<0, Ok_<T>, Err_<temporal_rs_TemporalError>>,
             1,
         >(&raw const (*this).val)
     }
@@ -804,59 +757,81 @@ impl<T: Copy>
     }
 }
 
-impl result_c981 {
+impl result<unique_ptr_Duration, temporal_rs_TemporalError> {
     #[inline]
-    pub unsafe fn diplomat_dtor_a3680(this: *mut Self) { variant_7873::__Cr_dtor_65ce6(&raw mut (*this).val); }
+    pub unsafe fn diplomat_dtor_a3680(this: *mut Self) {
+        <__Cr_variant_cdab3<unique_ptr_Duration>>::__Cr_dtor_65ce6(&raw mut (*this).val);
+    }
 }
 
-impl result_unique_ptr_Instant_TemporalError {
+impl result<unique_ptr_Instant, temporal_rs_TemporalError> {
     #[inline]
-    pub unsafe fn diplomat_dtor_b9862(this: *mut Self) { variant_ba0a::__Cr_dtor_39c92(&raw mut (*this).val); }
+    pub unsafe fn diplomat_dtor_b9862(this: *mut Self) {
+        <__Cr_variant_cdab3<unique_ptr_Instant>>::__Cr_dtor_39c92(&raw mut (*this).val);
+    }
 }
 
-impl result_d01c {
+impl result<unique_ptr_ParsedDate, temporal_rs_TemporalError> {
     #[inline]
-    pub unsafe fn diplomat_dtor_31021(this: *mut Self) { variant_4cc7::__Cr_dtor_23934(&raw mut (*this).val); }
+    pub unsafe fn diplomat_dtor_31021(this: *mut Self) {
+        <__Cr_variant_cdab3<unique_ptr_ParsedDate>>::__Cr_dtor_23934(&raw mut (*this).val);
+    }
 }
 
-impl result_a482 {
+impl result<unique_ptr_ParsedDateTime, temporal_rs_TemporalError> {
     #[inline]
-    pub unsafe fn diplomat_dtor_a65ce(this: *mut Self) { variant_50c2::__Cr_dtor_bb740(&raw mut (*this).val); }
+    pub unsafe fn diplomat_dtor_a65ce(this: *mut Self) {
+        <__Cr_variant_cdab3<unique_ptr_ParsedDateTime>>::__Cr_dtor_bb740(&raw mut (*this).val);
+    }
 }
 
-impl result_03af {
+impl result<unique_ptr_ParsedZonedDateTime, temporal_rs_TemporalError> {
     #[inline]
-    pub unsafe fn diplomat_dtor_f48da(this: *mut Self) { variant_94bb::__Cr_dtor_3c730(&raw mut (*this).val); }
+    pub unsafe fn diplomat_dtor_f48da(this: *mut Self) {
+        <__Cr_variant_cdab3<unique_ptr_ParsedZonedDateTime>>::__Cr_dtor_3c730(&raw mut (*this).val);
+    }
 }
 
-impl result_ad16 {
+impl result<unique_ptr_PlainDate, temporal_rs_TemporalError> {
     #[inline]
-    pub unsafe fn diplomat_dtor_48d4d(this: *mut Self) { variant_0b56::__Cr_dtor_f6392(&raw mut (*this).val); }
+    pub unsafe fn diplomat_dtor_48d4d(this: *mut Self) {
+        <__Cr_variant_cdab3<unique_ptr_PlainDate>>::__Cr_dtor_f6392(&raw mut (*this).val);
+    }
 }
 
-impl result_a930 {
+impl result<unique_ptr_PlainDateTime, temporal_rs_TemporalError> {
     #[inline]
-    pub unsafe fn diplomat_dtor_9d0b9(this: *mut Self) { variant_f66e::__Cr_dtor_5819f(&raw mut (*this).val); }
+    pub unsafe fn diplomat_dtor_9d0b9(this: *mut Self) {
+        <__Cr_variant_cdab3<unique_ptr_PlainDateTime>>::__Cr_dtor_5819f(&raw mut (*this).val);
+    }
 }
 
-impl result_ed68 {
+impl result<unique_ptr_PlainMonthDay, temporal_rs_TemporalError> {
     #[inline]
-    pub unsafe fn diplomat_dtor_9b820(this: *mut Self) { variant_217a::__Cr_dtor_92c91(&raw mut (*this).val); }
+    pub unsafe fn diplomat_dtor_9b820(this: *mut Self) {
+        <__Cr_variant_cdab3<unique_ptr_PlainMonthDay>>::__Cr_dtor_92c91(&raw mut (*this).val);
+    }
 }
 
-impl result_a136 {
+impl result<unique_ptr_PlainTime, temporal_rs_TemporalError> {
     #[inline]
-    pub unsafe fn diplomat_dtor_feaa9(this: *mut Self) { variant_c8e2::__Cr_dtor_3daed(&raw mut (*this).val); }
+    pub unsafe fn diplomat_dtor_feaa9(this: *mut Self) {
+        <__Cr_variant_cdab3<unique_ptr_PlainTime>>::__Cr_dtor_3daed(&raw mut (*this).val);
+    }
 }
 
-impl result_6482 {
+impl result<unique_ptr_PlainYearMonth, temporal_rs_TemporalError> {
     #[inline]
-    pub unsafe fn diplomat_dtor_baab3(this: *mut Self) { variant_3d19::__Cr_dtor_8134e(&raw mut (*this).val); }
+    pub unsafe fn diplomat_dtor_baab3(this: *mut Self) {
+        <__Cr_variant_cdab3<unique_ptr_PlainYearMonth>>::__Cr_dtor_8134e(&raw mut (*this).val);
+    }
 }
 
-impl result_c9b7 {
+impl result<unique_ptr_ZonedDateTime, temporal_rs_TemporalError> {
     #[inline]
-    pub unsafe fn diplomat_dtor_55b63(this: *mut Self) { variant_315b::__Cr_dtor_c4335(&raw mut (*this).val); }
+    pub unsafe fn diplomat_dtor_55b63(this: *mut Self) {
+        <__Cr_variant_cdab3<unique_ptr_ZonedDateTime>>::__Cr_dtor_c4335(&raw mut (*this).val);
+    }
 }
 
 impl<T: Copy, U: Copy>

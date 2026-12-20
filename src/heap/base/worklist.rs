@@ -4,7 +4,7 @@
 //
 // From src/heap/base/worklist.cc, src/heap/base/worklist.h
 
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_usize_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, atomic_usize};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__utility::exchange::__Cr_exchange_T_mutrtcvoid_ref_42_f4029;
 use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
@@ -91,7 +91,7 @@ impl WorklistBase {
 pub struct Worklist<EntryType, const MinSegmentSize: u16> {
     pub lock_: Mutex,
     pub top_: *mut Worklist_Segment<EntryType, MinSegmentSize>,
-    pub size_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub size_: atomic_usize,
     pub _of: std::marker::PhantomData<EntryType>,
 }
 
@@ -102,22 +102,19 @@ impl<EntryType: Copy, const MinSegmentSize: u16> rt::Destroy for Worklist<EntryT
     }
 }
 
-pub type Worklist_Tagged_EphemeronHashTable_128 =
-    Worklist<internal_Tagged_c3d49<EphemeronHashTable, Tagged_HeapObject>, 128>;
+pub type Worklist_Tagged_EphemeronHashTable_128 = Worklist<internal_Tagged_c3d49<EphemeronHashTable>, 128>;
 
-pub type Worklist_Tagged_EphemeronHashTable_64 =
-    Worklist<internal_Tagged_c3d49<EphemeronHashTable, Tagged_HeapObject>, 64>;
+pub type Worklist_Tagged_EphemeronHashTable_64 = Worklist<internal_Tagged_c3d49<EphemeronHashTable>, 64>;
 
-pub type Worklist_Tagged_JSFunction_64 = Worklist<internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>, 64>;
+pub type Worklist_Tagged_JSFunction_64 = Worklist<internal_Tagged_c3d49<JSFunction>, 64>;
 
-pub type Worklist_Tagged_JSWeakRef_64 = Worklist<internal_Tagged_c3d49<JSWeakRef, Tagged_HeapObject>, 64>;
+pub type Worklist_Tagged_JSWeakRef_64 = Worklist<internal_Tagged_c3d49<JSWeakRef>, 64>;
 
-pub type Worklist_Tagged_SharedFunctionInfo_64 =
-    Worklist<internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>, 64>;
+pub type Worklist_Tagged_SharedFunctionInfo_64 = Worklist<internal_Tagged_c3d49<SharedFunctionInfo>, 64>;
 
-pub type Worklist_Tagged_TransitionArray_64 = Worklist<internal_Tagged_c3d49<TransitionArray, Tagged_HeapObject>, 64>;
+pub type Worklist_Tagged_TransitionArray_64 = Worklist<internal_Tagged_c3d49<TransitionArray>, 64>;
 
-pub type Worklist_Tagged_WeakCell_64 = Worklist<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>, 64>;
+pub type Worklist_Tagged_WeakCell_64 = Worklist<internal_Tagged_c3d49<WeakCell>, 64>;
 
 pub type Worklist_HeapObjectAndSlot_64 = Worklist<HeapObjectAndSlotPOD<CompressedHeapObjectSlot>, 64>;
 
@@ -132,7 +129,7 @@ impl<EntryType: Copy, const MinSegmentSize: u16> Worklist<EntryType, MinSegmentS
     pub unsafe fn ctor(this: *mut Self) {
         Mutex::ctor(&raw mut (*this).lock_);
         (*this).top_ = std::ptr::null_mut::<Worklist_Segment<EntryType, MinSegmentSize>>();
-        (*this).size_ = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).size_ = atomic_usize::__Cr_new_T_c444d(0);
     }
 
     #[inline]
@@ -169,7 +166,7 @@ impl<EntryType: Copy, const MinSegmentSize: u16> Worklist<EntryType, MinSegmentS
         // It is safe to read |size_| without a lock since this variable is
         // atomic, keeping in mind that threads may not immediately see the new
         // value when it is updated.
-        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).size_.base.base,
             memory_order_relaxed,
         )
@@ -178,7 +175,7 @@ impl<EntryType: Copy, const MinSegmentSize: u16> Worklist<EntryType, MinSegmentS
     /// Removes all segments from the worklist.
     pub unsafe fn Clear(this: *mut Self) {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).lock_));
-        __atomic_base_usize_0::store(&raw mut (*this).size_.base.base, 0, memory_order_relaxed);
+        <__Cr___atomic_base_65f19<usize>>::store(&raw mut (*this).size_.base.base, 0, memory_order_relaxed);
         let mut current = (*this).top_;
         while !current.is_null() {
             let tmp = current;
@@ -216,7 +213,8 @@ impl<EntryType: Copy> Worklist<EntryType, 64> {
                 &raw mut (*other).top_,
                 &mut std::ptr::null_mut::<rt::c_void>(),
             );
-            other_size = __atomic_base_usize_0::exchange(&raw mut (*other).size_.base.base, 0, memory_order_relaxed);
+            other_size =
+                <__Cr___atomic_base_65f19<usize>>::exchange(&raw mut (*other).size_.base.base, 0, memory_order_relaxed);
         }
         // It's safe to iterate through these segments because the top was
         // extracted from `other`.
@@ -246,24 +244,21 @@ pub struct Worklist_Segment<EntryType, const MinSegmentSize: u16> {
 }
 
 pub type Worklist_Tagged_EphemeronHashTable_128_Segment =
-    Worklist_Segment<internal_Tagged_c3d49<EphemeronHashTable, Tagged_HeapObject>, 128>;
+    Worklist_Segment<internal_Tagged_c3d49<EphemeronHashTable>, 128>;
 
 pub type Worklist_Tagged_EphemeronHashTable_64_Segment =
-    Worklist_Segment<internal_Tagged_c3d49<EphemeronHashTable, Tagged_HeapObject>, 64>;
+    Worklist_Segment<internal_Tagged_c3d49<EphemeronHashTable>, 64>;
 
-pub type Worklist_Tagged_JSFunction_64_Segment =
-    Worklist_Segment<internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>, 64>;
+pub type Worklist_Tagged_JSFunction_64_Segment = Worklist_Segment<internal_Tagged_c3d49<JSFunction>, 64>;
 
-pub type Worklist_Tagged_JSWeakRef_64_Segment =
-    Worklist_Segment<internal_Tagged_c3d49<JSWeakRef, Tagged_HeapObject>, 64>;
+pub type Worklist_Tagged_JSWeakRef_64_Segment = Worklist_Segment<internal_Tagged_c3d49<JSWeakRef>, 64>;
 
 pub type Worklist_Tagged_SharedFunctionInfo_64_Segment =
-    Worklist_Segment<internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>, 64>;
+    Worklist_Segment<internal_Tagged_c3d49<SharedFunctionInfo>, 64>;
 
-pub type Worklist_Tagged_TransitionArray_64_Segment =
-    Worklist_Segment<internal_Tagged_c3d49<TransitionArray, Tagged_HeapObject>, 64>;
+pub type Worklist_Tagged_TransitionArray_64_Segment = Worklist_Segment<internal_Tagged_c3d49<TransitionArray>, 64>;
 
-pub type Worklist_Tagged_WeakCell_64_Segment = Worklist_Segment<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>, 64>;
+pub type Worklist_Tagged_WeakCell_64_Segment = Worklist_Segment<internal_Tagged_c3d49<WeakCell>, 64>;
 
 pub type Worklist_HeapObjectAndSlot_64_Segment = Worklist_Segment<HeapObjectAndSlotPOD<CompressedHeapObjectSlot>, 64>;
 
@@ -337,11 +332,8 @@ impl<EntryType: Copy, const MinSegmentSize: u16> Worklist_Segment<EntryType, Min
 
 impl Worklist_Tagged_EphemeronHashTable_128_Segment {
     #[inline]
-    pub unsafe fn entry_const(
-        this: *const Self,
-        index: usize,
-    ) -> *const internal_Tagged_c3d49<EphemeronHashTable, Tagged_HeapObject> {
-        (this.add(1) as *const internal_Tagged_c3d49<EphemeronHashTable, Tagged_HeapObject>).add(index)
+    pub unsafe fn entry_const(this: *const Self, index: usize) -> *const internal_Tagged_c3d49<EphemeronHashTable> {
+        (this.add(1) as *const internal_Tagged_c3d49<EphemeronHashTable>).add(index)
     }
 
     pub unsafe fn Iterate_Lambda(this: *const Self, callback: ScavengerEphemeronProcessor_ClearYoungEphemerons_Lambda) {
@@ -388,23 +380,19 @@ impl<EntryType: Copy, const MinSegmentSize: u16> rt::Destroy for Worklist_Local<
     }
 }
 
-pub type Worklist_Tagged_EphemeronHashTable_128_Local =
-    Worklist_Local<internal_Tagged_c3d49<EphemeronHashTable, Tagged_HeapObject>, 128>;
+pub type Worklist_Tagged_EphemeronHashTable_128_Local = Worklist_Local<internal_Tagged_c3d49<EphemeronHashTable>, 128>;
 
-pub type Worklist_Tagged_EphemeronHashTable_64_Local =
-    Worklist_Local<internal_Tagged_c3d49<EphemeronHashTable, Tagged_HeapObject>, 64>;
+pub type Worklist_Tagged_EphemeronHashTable_64_Local = Worklist_Local<internal_Tagged_c3d49<EphemeronHashTable>, 64>;
 
-pub type Worklist_Tagged_JSFunction_64_Local = Worklist_Local<internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>, 64>;
+pub type Worklist_Tagged_JSFunction_64_Local = Worklist_Local<internal_Tagged_c3d49<JSFunction>, 64>;
 
-pub type Worklist_Tagged_JSWeakRef_64_Local = Worklist_Local<internal_Tagged_c3d49<JSWeakRef, Tagged_HeapObject>, 64>;
+pub type Worklist_Tagged_JSWeakRef_64_Local = Worklist_Local<internal_Tagged_c3d49<JSWeakRef>, 64>;
 
-pub type Worklist_Tagged_SharedFunctionInfo_64_Local =
-    Worklist_Local<internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>, 64>;
+pub type Worklist_Tagged_SharedFunctionInfo_64_Local = Worklist_Local<internal_Tagged_c3d49<SharedFunctionInfo>, 64>;
 
-pub type Worklist_Tagged_TransitionArray_64_Local =
-    Worklist_Local<internal_Tagged_c3d49<TransitionArray, Tagged_HeapObject>, 64>;
+pub type Worklist_Tagged_TransitionArray_64_Local = Worklist_Local<internal_Tagged_c3d49<TransitionArray>, 64>;
 
-pub type Worklist_Tagged_WeakCell_64_Local = Worklist_Local<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>, 64>;
+pub type Worklist_Tagged_WeakCell_64_Local = Worklist_Local<internal_Tagged_c3d49<WeakCell>, 64>;
 
 pub type Worklist_HeapObjectAndSlot_64_Local = Worklist_Local<HeapObjectAndSlotPOD<CompressedHeapObjectSlot>, 64>;
 

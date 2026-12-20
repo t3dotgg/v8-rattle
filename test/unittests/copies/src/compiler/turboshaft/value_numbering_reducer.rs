@@ -741,7 +741,7 @@ impl ValueNumberingReducer_c194 {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(Assembler_GraphVisitor_f4d1::output_graph(Self::Asm::<

@@ -22,15 +22,12 @@ use crate::imports::{CEscape, Symbolize};
 use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter};
 use crate::lib::__math::traits::{isfinite, isfinite_f64, isfinite_rtf80, isnan_f64};
 use crate::lib::__memory::allocator::allocator;
-use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__type_traits::integral_constant::integral_constant;
-use crate::lib::__utility::pair::pair;
+use crate::lib::__utility::pair::pair_const_string_Value;
 use crate::lib::__vector::vector::{
-    __Cr_vector_Value_e452e, __Cr_vector_a38e9, vector_BigO, vector_FieldType, vector_FuzzBinopOp,
-    vector_FuzzExtMulPairwiseTree, vector_JsType, vector_Module, vector_Nullability, vector_RecursionGroup,
-    vector_SubType, vector_ValType, vector_ValueType, vector_i32, vector_i8, vector_u16, vector_vector_u16,
-    vector_vector_u8,
+    __Cr_vector_Value_e452e, __Cr_vector_a38e9, vector_BigO, vector_FieldType, vector_FuzzBinopOp, vector_JsType,
+    vector_Module, vector_RecursionGroup, vector_SubType, vector_ValType, vector_i32, vector_u16,
 };
 use crate::lib::__vector::vector_bool::vector_bool;
 use crate::lib::array::__Cr_array_b7f31;
@@ -40,16 +37,15 @@ use crate::lib::limits::{
     numeric_limits_f32_max_digits10_, numeric_limits_f64_max_digits10_, numeric_limits_rtf80_max_digits10_,
 };
 use crate::lib::list::{
-    __Cr_op_ne_T_T_7f2bb, __list_const_iterator, __list_const_iterator_d148, list_6dd3, list_98dd, list_CopyableAny,
-    list_ElementOfImplCorpusType, list_c7b7, list_c801, list_db77, list_ff33, list_i32,
-    list_tuple_ElementOfImplCorpusType_u8, list_tuple_i8, list_tuple_string_CopyableAny,
-    list_tuple_u8_ElementOfImplCorpusType,
+    __Cr_op_ne_T_T_7f2bb, __list_const_iterator, list_6dd3, list_98dd, list_CopyableAny, list_ElementOfImplCorpusType,
+    list_c7b7, list_c801, list_db77, list_ff33, list_i32, list_tuple_ElementOfImplCorpusType_u8, list_tuple_i8,
+    list_tuple_string_CopyableAny, list_tuple_u8_ElementOfImplCorpusType,
 };
 use crate::lib::map::map_string_Value;
 use crate::lib::set::set_i32;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
-use crate::lib::third_party::abseil_cpp::absl::functional::function_ref::FunctionRef;
+use crate::lib::third_party::abseil_cpp::absl::functional::function_ref::absl_FunctionRef_fn_60d35;
 use crate::lib::third_party::abseil_cpp::absl::numeric::int128::{int128, uint128};
 use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_format::bind::{
     FormatSpecTemplate_524292_262148_524292, str_format_internal_FormatSpecTemplate_19611,
@@ -59,22 +55,21 @@ use crate::lib::third_party::abseil_cpp::absl::strings::match_::{StartsWith, Str
 use crate::lib::third_party::abseil_cpp::absl::strings::str_format::FormatRawSink;
 use crate::lib::third_party::abseil_cpp::absl::strings::strip::ConsumeSuffix;
 use crate::lib::tuple::{
-    __Cr___tuple_impl_0466d, __Cr___tuple_impl_15775, __Cr___tuple_impl_1adcf, __Cr___tuple_impl_1bf51,
-    __Cr___tuple_impl_236c9, __Cr___tuple_impl_27517, __Cr___tuple_impl_30883, __Cr___tuple_impl_35c87,
-    __Cr___tuple_impl_373bb, __Cr___tuple_impl_509b5, __Cr___tuple_impl_71311, __Cr___tuple_impl_9d9cf,
-    __Cr___tuple_impl_aa877, __Cr___tuple_impl_de653, __Cr___tuple_impl_de887, __Cr___tuple_impl_ef43b,
-    __Cr___tuple_impl_f4d9d, __Cr_get_T_1086_022f3, __Cr_get_T_1086_084c3, __Cr_get_T_1086_09dd7,
-    __Cr_get_T_1086_16b43, __Cr_get_T_1086_18215, __Cr_get_T_1086_185f7, __Cr_get_T_1086_18ce7, __Cr_get_T_1086_2212f,
-    __Cr_get_T_1086_24ac1, __Cr_get_T_1086_24f11, __Cr_get_T_1086_2b8bb, __Cr_get_T_1086_30b05, __Cr_get_T_1086_3285f,
-    __Cr_get_T_1086_3baf9, __Cr_get_T_1086_3e63d, __Cr_get_T_1086_3e839, __Cr_get_T_1086_462c7, __Cr_get_T_1086_491a7,
-    __Cr_get_T_1086_49e67, __Cr_get_T_1086_4b98f, __Cr_get_T_1086_590e9, __Cr_get_T_1086_5b9e9, __Cr_get_T_1086_5bf33,
-    __Cr_get_T_1086_62765, __Cr_get_T_1086_64bc9, __Cr_get_T_1086_6a7c5, __Cr_get_T_1086_72bb9, __Cr_get_T_1086_7899b,
-    __Cr_get_T_1086_7ae05, __Cr_get_T_1086_81b4d, __Cr_get_T_1086_84869, __Cr_get_T_1086_85a2b, __Cr_get_T_1086_8d299,
-    __Cr_get_T_1086_9ce53, __Cr_get_T_1086_a109f, __Cr_get_T_1086_a459b, __Cr_get_T_1086_b62b9, __Cr_get_T_1086_b7b3b,
-    __Cr_get_T_1086_c0815, __Cr_get_T_1086_c9005, __Cr_get_T_1086_cbc09, __Cr_get_T_1086_cebdb, __Cr_get_T_1086_d19f7,
-    __Cr_get_T_1086_dd313, __Cr_get_T_1086_e06a1, __Cr_get_T_1086_e128f, __Cr_get_T_1086_e6171, __Cr_get_T_1086_e8f4d,
-    __Cr_get_T_1086_f83fd, __Cr_get_T_1086_fc0fd, __Cr_get_T_1086_fec45, __Cr_get_T_1094_2d401,
-    __Cr_get_tuple_CopyableAny_ref_CopyableAny_ref_ref_1086_07fe5,
+    __Cr___tuple_impl_0466d, __Cr___tuple_impl_1adcf, __Cr___tuple_impl_1bf51, __Cr___tuple_impl_236c9,
+    __Cr___tuple_impl_27517, __Cr___tuple_impl_30883, __Cr___tuple_impl_35c87, __Cr___tuple_impl_373bb,
+    __Cr___tuple_impl_509b5, __Cr___tuple_impl_71311, __Cr___tuple_impl_9d9cf, __Cr___tuple_impl_aa877,
+    __Cr___tuple_impl_de653, __Cr___tuple_impl_de887, __Cr___tuple_impl_ef43b, __Cr___tuple_impl_f4d9d,
+    __Cr_get_T_1086_022f3, __Cr_get_T_1086_084c3, __Cr_get_T_1086_09dd7, __Cr_get_T_1086_16b43, __Cr_get_T_1086_18215,
+    __Cr_get_T_1086_185f7, __Cr_get_T_1086_18ce7, __Cr_get_T_1086_2212f, __Cr_get_T_1086_24ac1, __Cr_get_T_1086_24f11,
+    __Cr_get_T_1086_2b8bb, __Cr_get_T_1086_30b05, __Cr_get_T_1086_3285f, __Cr_get_T_1086_3baf9, __Cr_get_T_1086_3e63d,
+    __Cr_get_T_1086_3e839, __Cr_get_T_1086_462c7, __Cr_get_T_1086_491a7, __Cr_get_T_1086_49e67, __Cr_get_T_1086_4b98f,
+    __Cr_get_T_1086_590e9, __Cr_get_T_1086_5b9e9, __Cr_get_T_1086_5bf33, __Cr_get_T_1086_62765, __Cr_get_T_1086_64bc9,
+    __Cr_get_T_1086_6a7c5, __Cr_get_T_1086_72bb9, __Cr_get_T_1086_7899b, __Cr_get_T_1086_7ae05, __Cr_get_T_1086_81b4d,
+    __Cr_get_T_1086_84869, __Cr_get_T_1086_85a2b, __Cr_get_T_1086_8d299, __Cr_get_T_1086_9ce53, __Cr_get_T_1086_a109f,
+    __Cr_get_T_1086_a459b, __Cr_get_T_1086_b62b9, __Cr_get_T_1086_b7b3b, __Cr_get_T_1086_c0815, __Cr_get_T_1086_c9005,
+    __Cr_get_T_1086_cbc09, __Cr_get_T_1086_cebdb, __Cr_get_T_1086_d19f7, __Cr_get_T_1086_dd313, __Cr_get_T_1086_e06a1,
+    __Cr_get_T_1086_e128f, __Cr_get_T_1086_e6171, __Cr_get_T_1086_e8f4d, __Cr_get_T_1086_f83fd, __Cr_get_T_1086_fc0fd,
+    __Cr_get_T_1086_fec45, __Cr_get_T_1094_2d401, __Cr_get_tuple_CopyableAny_ref_CopyableAny_ref_ref_1086_07fe5,
     __Cr_get_tuple_CopyableAny_ref_CopyableAny_ref_ref_1086_cd449,
     __Cr_get_tuple_i32_ref_i32_ref_i32_ref_i32_ref_ref_1086_28365,
     __Cr_get_tuple_i32_ref_i32_ref_i32_ref_i32_ref_ref_1086_29715,
@@ -87,30 +82,31 @@ use crate::lib::tuple::{
     __Cr_get_tuple_string_ref_CopyableAny_ref_ref_1086_10d45, __Cr_get_tuple_string_ref_CopyableAny_ref_ref_1086_b6ab3,
     __Cr_get_tuple_string_ref_string_ref_ref_1086_1c71d, __Cr_get_tuple_string_ref_string_ref_ref_1086_c83ff,
     __Cr_get_tuple_vector_i32_ref_i32_ref_ref_1086_4c319, __Cr_get_tuple_vector_i32_ref_i32_ref_ref_1086_a1371,
-    __Cr_tuple_273e7, __Cr_tuple_39ed7, __Cr_tuple_5e5fd, __Cr_tuple_78ba7, __Cr_tuple_ae173,
+    __Cr_tuple_273e7, __Cr_tuple_39ed7, __Cr_tuple_5e5fd, __Cr_tuple_6bd31, __Cr_tuple_78ba7, __Cr_tuple_ae173,
     __Cr_tuple_i32_ref_i32_ref_i32_ref_i32_ref_6d381, __Cr_tuple_i32_ref_i32_ref_vector_u8_ref_78261,
-    __Cr_tuple_string_ref_string_ref_63dea, __Cr_tuple_vector_i32_ref_i32_ref_ba3ab, __tuple_impl_41d2, tuple_1705,
-    tuple_17fb, tuple_1b51, tuple_225c, tuple_243e, tuple_292b, tuple_4b37, tuple_59c5, tuple_5abf, tuple_5bd2,
-    tuple_64ec, tuple_6b53, tuple_7018, tuple_7b50, tuple_7caf, tuple_8356, tuple_8723,
-    tuple_ASTNode_CopyableAny_CopyableAny, tuple_CopyableAny_7dda, tuple_CopyableAny_aefe,
-    tuple_ElementOfImplCorpusType_u8, tuple_InRangeImpl_u8_6429, tuple_Simd128_ref_Simd128_ref, tuple_Simd128_ref_c67b,
-    tuple_Simd128_ref_efc2, tuple_ValType_ref_bool_ref, tuple_WasmOpcode_25df, tuple_WasmOpcode_7741,
-    tuple_WasmOpcode_913c, tuple_WasmOpcode_Float32, tuple_WasmOpcode_Float32_Float32, tuple_WasmOpcode_ca5a,
-    tuple_WasmOpcode_ref_2ed7, tuple_WasmOpcode_ref_8bdb, tuple_WasmOpcode_ref_Float32_ref, tuple_WasmOpcode_ref_b009,
-    tuple_WasmOpcode_ref_d830, tuple_WasmOpcode_ref_eda1, tuple_WasmOpcode_ref_f45b, tuple_array_Simd128_4_a123,
-    tuple_array_i32_4, tuple_b38f, tuple_c20e, tuple_cdce, tuple_cefd, tuple_d73d, tuple_ead1, tuple_f4d3, tuple_f893,
-    tuple_ff39, tuple_fff1, tuple_i32_i32_tuple_i32, tuple_i32_i32_vector_u8, tuple_i32_i32_vector_u8_bool,
-    tuple_i32_ref_i32_ref_a331, tuple_list_i32_list_i32, tuple_set_i32_ref_set_i32_ref, tuple_set_i32_set_i32,
-    tuple_string_CopyableAny, tuple_string_Flags_vector_u16, tuple_string_Flags_vector_u8, tuple_string_ref_4e6b,
-    tuple_string_ref_85d2, tuple_string_ref_Value_ref, tuple_string_string, tuple_u8_ref_u8_ref_4417,
-    tuple_u8_ref_u8_ref_bool_ref, tuple_vector_SubType_ref_bool_ref, tuple_vector_i32_i32,
+    __Cr_tuple_string_ref_string_ref_63dea, __Cr_tuple_vector_i32_ref_i32_ref_ba3ab, __tuple_impl_41d2,
+    __tuple_impl_b2aa, tuple_1705, tuple_17fb, tuple_1b51, tuple_225c, tuple_243e, tuple_292b, tuple_4b37, tuple_59c5,
+    tuple_5abf, tuple_5bd2, tuple_64ec, tuple_6b53, tuple_7018, tuple_7b50, tuple_7caf, tuple_8356, tuple_8723,
+    tuple_ASTNode_CopyableAny_CopyableAny, tuple_CopyableAny_7dda, tuple_CopyableAny_CopyableAny,
+    tuple_CopyableAny_aefe, tuple_ElementOfImplCorpusType_u8, tuple_InRangeImpl_u8_6429, tuple_Simd128_ref_Simd128_ref,
+    tuple_Simd128_ref_c67b, tuple_Simd128_ref_efc2, tuple_ValType_ref_bool_ref, tuple_WasmOpcode_25df,
+    tuple_WasmOpcode_7741, tuple_WasmOpcode_913c, tuple_WasmOpcode_Float32, tuple_WasmOpcode_Float32_Float32,
+    tuple_WasmOpcode_ca5a, tuple_WasmOpcode_ref_2ed7, tuple_WasmOpcode_ref_8bdb, tuple_WasmOpcode_ref_Float32_ref,
+    tuple_WasmOpcode_ref_b009, tuple_WasmOpcode_ref_d830, tuple_WasmOpcode_ref_eda1, tuple_WasmOpcode_ref_f45b,
+    tuple_array_Simd128_4_a123, tuple_array_i32_4, tuple_b38f, tuple_c20e, tuple_cdce, tuple_cefd, tuple_d73d,
+    tuple_ead1, tuple_f4d3, tuple_f893, tuple_ff39, tuple_fff1, tuple_i32_i32_tuple_i32, tuple_i32_i32_vector_u8,
+    tuple_i32_i32_vector_u8_bool, tuple_i32_ref_i32_ref_a331, tuple_list_i32_list_i32, tuple_set_i32_ref_set_i32_ref,
+    tuple_set_i32_set_i32, tuple_string_CopyableAny, tuple_string_Flags_vector_u16, tuple_string_Flags_vector_u8,
+    tuple_string_ref_4e6b, tuple_string_ref_85d2, tuple_string_ref_Value_ref, tuple_string_string,
+    tuple_u8_ElementOfImplCorpusType, tuple_u8_ref_u8_ref_bool_ref, tuple_vector_SubType_ref_bool_ref,
+    tuple_vector_i32_i32,
 };
 use crate::lib::variant::{
     __Cr_get_T_1378_1c6b7, __Cr_get_T_1378_45a01, __Cr_get_T_1378_52a39, __Cr_get_T_1378_7ec69, __Cr_get_T_1378_99c31,
-    __Cr_get_T_1378_a4a37, __Cr_get_T_1378_a6db1, __Cr_get_T_1378_c24db, __Cr_variant_38731,
-    __union_0_0_ElementOfImplCorpusType_i32, variant_00fe, variant_37e9, variant_CopyableAny_dc04,
-    variant_CopyableAny_f486, variant_ElementOfImplCorpusType_u32, variant_ExitCodeT_SignalT,
-    variant_FunctionType_a37b, variant_d3fa, variant_e1d0, variant_ede0, variant_i8_ElementOfImplCorpusType,
+    __Cr_get_T_1378_a4a37, __Cr_get_T_1378_a6db1, __Cr_get_T_1378_c24db, variant_00fe, variant_37e9,
+    variant_CopyableAny_dc04, variant_CopyableAny_f486, variant_ElementOfImplCorpusType_i32,
+    variant_ElementOfImplCorpusType_u32, variant_ExitCodeT_SignalT, variant_FunctionType_a37b, variant_d3fa,
+    variant_e1d0, variant_ede0, variant_i8_ElementOfImplCorpusType,
 };
 use crate::src::base::flags::Flags;
 use crate::src::common::simd128::Simd128;
@@ -130,57 +126,56 @@ use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::strings
 };
 use crate::test_::unittests::copies::lib::tuple::{
     __Cr___tuple_impl_c7c5_0c7c5, __tuple_impl_0162, __tuple_impl_0955, __tuple_impl_0d2a, __tuple_impl_1eca,
-    __tuple_impl_21e9, __tuple_impl_2246, __tuple_impl_2678, __tuple_impl_2842, __tuple_impl_30aa, __tuple_impl_3a27,
-    __tuple_impl_4276, __tuple_impl_4588, __tuple_impl_477c, __tuple_impl_4a9f, __tuple_impl_505c, __tuple_impl_5c39,
-    __tuple_impl_69ad, __tuple_impl_6ce4, __tuple_impl_6d97, __tuple_impl_72e5, __tuple_impl_7588, __tuple_impl_7923,
-    __tuple_impl_7b67, __tuple_impl_82a2, __tuple_impl_8387, __tuple_impl_9901, __tuple_impl_9fdf, __tuple_impl_a29b,
-    __tuple_impl_ac59, __tuple_impl_ae3b, __tuple_impl_b181, __tuple_impl_b895, __tuple_impl_bdd7, __tuple_impl_c66a,
-    __tuple_impl_c86d, __tuple_impl_c92a, __tuple_impl_ca44, __tuple_impl_ca9e, __tuple_impl_cb8e, __tuple_impl_ce5d,
-    __tuple_impl_d4aa, __tuple_impl_d752, __tuple_impl_da3f, __tuple_impl_da61, __tuple_impl_db2c, __tuple_impl_df00,
-    __tuple_impl_eabc, __tuple_impl_f250, __tuple_impl_f7e0, get_0_0147, get_0_02d5, get_0_0957, get_0_0af7,
-    get_0_0fa0, get_0_1319, get_0_1f47, get_0_25bd, get_0_2681, get_0_26ed, get_0_3260, get_0_32ef, get_0_35c1,
-    get_0_3c26, get_0_3f3c, get_0_4746, get_0_4779, get_0_4872, get_0_4cb4, get_0_50cd, get_0_5284, get_0_53f6,
-    get_0_552d, get_0_59d6, get_0_5d6d, get_0_61f6, get_0_671b, get_0_6ab7, get_0_6cd7, get_0_6dc3, get_0_6e4e,
-    get_0_6eb7, get_0_7066, get_0_77bb, get_0_7aeb, get_0_8a2e, get_0_9799, get_0_9988, get_0_9a9c,
-    get_0_Domain_Simd128_1487, get_0_Domain_Simd128_Domain_Simd128_1094, get_0_Domain_Simd128_d622,
-    get_0_Domain_Value_5c01, get_0_Domain_Value_9943, get_0_InRangeImpl_i8_7e27, get_0_InRangeImpl_u8_5ee8,
-    get_0_Simd128_ref_4ad5, get_0_Simd128_ref_6a53, get_0_Simd128_ref_Simd128_ref, get_0_ValType_ref_bool_ref,
-    get_0_WasmOpcode_ref_20bf, get_0_WasmOpcode_ref_655b, get_0_WasmOpcode_ref_9cfd, get_0_WasmOpcode_ref_Float32_ref,
-    get_0_WasmOpcode_ref_b14d, get_0_WasmOpcode_ref_ddcd, get_0_WasmOpcode_ref_ea20, get_0_a029, get_0_afc7,
-    get_0_b095, get_0_b09e, get_0_b11b, get_0_ba62, get_0_bea3, get_0_c459, get_0_d3c2, get_0_d864, get_0_df2e,
-    get_0_e12d, get_0_e134, get_0_ee87, get_0_f8ac, get_0_f986, get_0_i32_i32_tuple_i32_1094,
-    get_0_set_i32_ref_set_i32_ref, get_0_string_ref_2535, get_0_string_ref_Value_ref, get_0_string_ref_a898,
-    get_0_u8_ref_u8_ref_bool_ref, get_0_vector_SubType_ref_bool_ref, get_10_0677, get_10_1421, get_10_8879,
-    get_10_d1a0, get_10_d54d, get_10_d6cb, get_11_25e5, get_11_334e, get_11_4729, get_11_6243, get_11_9edb,
-    get_11_d33e, get_12_0558, get_12_83e4, get_12_f33a, get_13_ee83, get_14_206e, get_15_edc9, get_1_0723, get_1_185f,
-    get_1_19e0, get_1_1e28, get_1_20a1, get_1_2199, get_1_29ce, get_1_2c28, get_1_3e2a, get_1_3ebc, get_1_3fad,
-    get_1_449c, get_1_479c, get_1_525c, get_1_5fd1, get_1_61b6, get_1_61c8, get_1_6275, get_1_6625, get_1_69d9,
-    get_1_6af0, get_1_6bed, get_1_6cda, get_1_7298, get_1_73ea, get_1_790e, get_1_827e, get_1_898d, get_1_899d,
-    get_1_89ca, get_1_91c4, get_1_9340, get_1_9afa, get_1_Domain_Simd128_03b1,
-    get_1_Domain_Simd128_Domain_Simd128_1094, get_1_Domain_Simd128_a72e, get_1_Domain_Value_66cb,
-    get_1_Domain_Value_d1a0, get_1_InRangeImpl_i8_e73b, get_1_InRangeImpl_u8_2f51, get_1_Simd128_ref_0a22,
-    get_1_Simd128_ref_Simd128_ref, get_1_Simd128_ref_d4a3, get_1_ValType_ref_bool_ref, get_1_WasmOpcode_ref_20ed,
-    get_1_WasmOpcode_ref_383e, get_1_WasmOpcode_ref_5d6a, get_1_WasmOpcode_ref_9627, get_1_WasmOpcode_ref_Float32_ref,
-    get_1_WasmOpcode_ref_a6d8, get_1_WasmOpcode_ref_b859, get_1_a27b, get_1_ab47, get_1_b1f6, get_1_b573, get_1_b668,
-    get_1_bdd0, get_1_c00a, get_1_c1e8, get_1_c3d3, get_1_cd7b, get_1_cfd4, get_1_d24e, get_1_d30e, get_1_d745,
-    get_1_e1f2, get_1_e4cc, get_1_e790, get_1_ee9c, get_1_f4eb, get_1_f527, get_1_fbf6, get_1_fd32,
-    get_1_i32_i32_tuple_i32_1094, get_1_set_i32_ref_set_i32_ref, get_1_string_ref_658d, get_1_string_ref_Value_ref,
-    get_1_string_ref_e4d1, get_1_u8_ref_u8_ref_bool_ref, get_1_vector_SubType_ref_bool_ref, get_2_025d, get_2_0859,
-    get_2_0a6d, get_2_0b3f, get_2_1312, get_2_1403, get_2_19fa, get_2_21da, get_2_2a77, get_2_37e9, get_2_39d7,
-    get_2_41c7, get_2_4561, get_2_5a86, get_2_636b, get_2_7695, get_2_8a2d, get_2_99ba, get_2_9c2a, get_2_9dac,
-    get_2_9ead, get_2_Domain_Simd128_1e1c, get_2_Domain_Simd128_d6ff, get_2_Domain_Value_4779, get_2_Domain_Value_eee4,
-    get_2_InRangeImpl_u8_a0e7, get_2_Simd128_ref_e1e5, get_2_Simd128_ref_f029, get_2_WasmOpcode_ref_0d53,
-    get_2_WasmOpcode_ref_1be8, get_2_WasmOpcode_ref_343e, get_2_WasmOpcode_ref_9a01, get_2_WasmOpcode_ref_ad2f,
-    get_2_WasmOpcode_ref_b743, get_2_a49b, get_2_a6d9, get_2_a94e, get_2_ae75, get_2_b0b8, get_2_b233, get_2_c3a2,
-    get_2_cae7, get_2_d332, get_2_e3c6, get_2_f5fe, get_2_fa6f, get_2_fe01, get_2_i32_i32_tuple_i32_1094,
-    get_2_string_ref_784a, get_2_string_ref_cdb6, get_2_u8_ref_u8_ref_bool_ref, get_3_038d, get_3_13a4, get_3_1b65,
-    get_3_2d1d, get_3_3721, get_3_461a, get_3_5757, get_3_6ebc, get_3_732f, get_3_845a, get_3_Domain_Simd128_d13d,
-    get_3_Domain_Value_3fed, get_3_InRangeImpl_u8_5c4f, get_3_Simd128_ref_9a09, get_3_WasmOpcode_ref_2589,
-    get_3_WasmOpcode_ref_43c5, get_3_WasmOpcode_ref_7f92, get_3_WasmOpcode_ref_a795, get_3_WasmOpcode_ref_ae65,
-    get_3_a41f, get_3_a970, get_3_aaa3, get_3_ae0a, get_3_b773, get_3_bb6c, get_3_c155, get_3_c99d, get_3_ed03,
-    get_3_f6e1, get_4_285a, get_4_2927, get_4_3452, get_4_4b1b, get_4_5a17, get_4_6cfb, get_4_6de1, get_4_831a,
-    get_4_InRangeImpl_u8_9efe, get_4_WasmOpcode_ref_4e20, get_4_WasmOpcode_ref_c1aa, get_4_c576, get_5_39f2,
-    get_5_81ba, get_5_82a9, get_5_8dce, get_5_InRangeImpl_u8_04d3, get_5_WasmOpcode_ref_5629,
+    __tuple_impl_21e9, __tuple_impl_2246, __tuple_impl_2678, __tuple_impl_30aa, __tuple_impl_3a27, __tuple_impl_4276,
+    __tuple_impl_4588, __tuple_impl_477c, __tuple_impl_4a9f, __tuple_impl_505c, __tuple_impl_5c39, __tuple_impl_69ad,
+    __tuple_impl_6ce4, __tuple_impl_6d97, __tuple_impl_72e5, __tuple_impl_7588, __tuple_impl_7923, __tuple_impl_7b67,
+    __tuple_impl_82a2, __tuple_impl_8387, __tuple_impl_9901, __tuple_impl_9fdf, __tuple_impl_a29b, __tuple_impl_ac59,
+    __tuple_impl_ae3b, __tuple_impl_b181, __tuple_impl_b895, __tuple_impl_bdd7, __tuple_impl_c66a, __tuple_impl_c86d,
+    __tuple_impl_c92a, __tuple_impl_ca44, __tuple_impl_ca9e, __tuple_impl_cb8e, __tuple_impl_ce5d, __tuple_impl_d4aa,
+    __tuple_impl_da3f, __tuple_impl_da61, __tuple_impl_db2c, __tuple_impl_df00, __tuple_impl_eabc, __tuple_impl_f250,
+    __tuple_impl_f7e0, get_0_0147, get_0_02d5, get_0_0957, get_0_0af7, get_0_0fa0, get_0_1319, get_0_1f47, get_0_25bd,
+    get_0_2681, get_0_26ed, get_0_3260, get_0_32ef, get_0_35c1, get_0_3c26, get_0_3f3c, get_0_4746, get_0_4779,
+    get_0_4872, get_0_4cb4, get_0_50cd, get_0_5284, get_0_53f6, get_0_552d, get_0_59d6, get_0_5d6d, get_0_61f6,
+    get_0_671b, get_0_6ab7, get_0_6cd7, get_0_6dc3, get_0_6e4e, get_0_6eb7, get_0_7066, get_0_77bb, get_0_7aeb,
+    get_0_8a2e, get_0_9799, get_0_9988, get_0_9a9c, get_0_Domain_Simd128_1487,
+    get_0_Domain_Simd128_Domain_Simd128_1094, get_0_Domain_Simd128_d622, get_0_Domain_Value_5c01,
+    get_0_Domain_Value_9943, get_0_InRangeImpl_i8_7e27, get_0_InRangeImpl_u8_5ee8, get_0_Simd128_ref_4ad5,
+    get_0_Simd128_ref_6a53, get_0_Simd128_ref_Simd128_ref, get_0_ValType_ref_bool_ref, get_0_WasmOpcode_ref_20bf,
+    get_0_WasmOpcode_ref_655b, get_0_WasmOpcode_ref_9cfd, get_0_WasmOpcode_ref_Float32_ref, get_0_WasmOpcode_ref_b14d,
+    get_0_WasmOpcode_ref_ddcd, get_0_WasmOpcode_ref_ea20, get_0_a029, get_0_afc7, get_0_b095, get_0_b09e, get_0_b11b,
+    get_0_ba62, get_0_bea3, get_0_c459, get_0_d3c2, get_0_d864, get_0_df2e, get_0_e12d, get_0_e134, get_0_ee87,
+    get_0_f8ac, get_0_f986, get_0_i32_i32_tuple_i32_1094, get_0_set_i32_ref_set_i32_ref, get_0_string_ref_2535,
+    get_0_string_ref_Value_ref, get_0_string_ref_a898, get_0_u8_ref_u8_ref_bool_ref, get_0_vector_SubType_ref_bool_ref,
+    get_10_0677, get_10_1421, get_10_8879, get_10_d1a0, get_10_d54d, get_10_d6cb, get_11_25e5, get_11_334e,
+    get_11_4729, get_11_6243, get_11_9edb, get_11_d33e, get_12_0558, get_12_83e4, get_12_f33a, get_13_ee83,
+    get_14_206e, get_15_edc9, get_1_0723, get_1_185f, get_1_19e0, get_1_1e28, get_1_20a1, get_1_2199, get_1_29ce,
+    get_1_2c28, get_1_3e2a, get_1_3ebc, get_1_3fad, get_1_449c, get_1_479c, get_1_525c, get_1_5fd1, get_1_61b6,
+    get_1_61c8, get_1_6275, get_1_6625, get_1_69d9, get_1_6af0, get_1_6bed, get_1_6cda, get_1_7298, get_1_73ea,
+    get_1_790e, get_1_827e, get_1_898d, get_1_899d, get_1_89ca, get_1_91c4, get_1_9340, get_1_9afa,
+    get_1_Domain_Simd128_03b1, get_1_Domain_Simd128_Domain_Simd128_1094, get_1_Domain_Simd128_a72e,
+    get_1_Domain_Value_66cb, get_1_Domain_Value_d1a0, get_1_InRangeImpl_i8_e73b, get_1_InRangeImpl_u8_2f51,
+    get_1_Simd128_ref_0a22, get_1_Simd128_ref_Simd128_ref, get_1_Simd128_ref_d4a3, get_1_ValType_ref_bool_ref,
+    get_1_WasmOpcode_ref_20ed, get_1_WasmOpcode_ref_383e, get_1_WasmOpcode_ref_5d6a, get_1_WasmOpcode_ref_9627,
+    get_1_WasmOpcode_ref_Float32_ref, get_1_WasmOpcode_ref_a6d8, get_1_WasmOpcode_ref_b859, get_1_a27b, get_1_ab47,
+    get_1_b1f6, get_1_b573, get_1_b668, get_1_bdd0, get_1_c00a, get_1_c1e8, get_1_c3d3, get_1_cd7b, get_1_cfd4,
+    get_1_d24e, get_1_d30e, get_1_d745, get_1_e1f2, get_1_e4cc, get_1_e790, get_1_ee9c, get_1_f4eb, get_1_f527,
+    get_1_fbf6, get_1_fd32, get_1_i32_i32_tuple_i32_1094, get_1_set_i32_ref_set_i32_ref, get_1_string_ref_658d,
+    get_1_string_ref_Value_ref, get_1_string_ref_e4d1, get_1_u8_ref_u8_ref_bool_ref, get_1_vector_SubType_ref_bool_ref,
+    get_2_025d, get_2_0859, get_2_0a6d, get_2_0b3f, get_2_1312, get_2_1403, get_2_19fa, get_2_21da, get_2_2a77,
+    get_2_37e9, get_2_39d7, get_2_41c7, get_2_4561, get_2_5a86, get_2_636b, get_2_7695, get_2_8a2d, get_2_99ba,
+    get_2_9c2a, get_2_9dac, get_2_9ead, get_2_Domain_Simd128_1e1c, get_2_Domain_Simd128_d6ff, get_2_Domain_Value_4779,
+    get_2_Domain_Value_eee4, get_2_InRangeImpl_u8_a0e7, get_2_Simd128_ref_e1e5, get_2_Simd128_ref_f029,
+    get_2_WasmOpcode_ref_0d53, get_2_WasmOpcode_ref_1be8, get_2_WasmOpcode_ref_343e, get_2_WasmOpcode_ref_9a01,
+    get_2_WasmOpcode_ref_ad2f, get_2_WasmOpcode_ref_b743, get_2_a49b, get_2_a6d9, get_2_a94e, get_2_ae75, get_2_b0b8,
+    get_2_b233, get_2_c3a2, get_2_cae7, get_2_d332, get_2_e3c6, get_2_f5fe, get_2_fa6f, get_2_fe01,
+    get_2_i32_i32_tuple_i32_1094, get_2_string_ref_784a, get_2_string_ref_cdb6, get_2_u8_ref_u8_ref_bool_ref,
+    get_3_038d, get_3_13a4, get_3_1b65, get_3_2d1d, get_3_3721, get_3_461a, get_3_5757, get_3_6ebc, get_3_732f,
+    get_3_845a, get_3_Domain_Simd128_d13d, get_3_Domain_Value_3fed, get_3_InRangeImpl_u8_5c4f, get_3_Simd128_ref_9a09,
+    get_3_WasmOpcode_ref_2589, get_3_WasmOpcode_ref_43c5, get_3_WasmOpcode_ref_7f92, get_3_WasmOpcode_ref_a795,
+    get_3_WasmOpcode_ref_ae65, get_3_a41f, get_3_a970, get_3_aaa3, get_3_ae0a, get_3_b773, get_3_bb6c, get_3_c155,
+    get_3_c99d, get_3_ed03, get_3_f6e1, get_4_285a, get_4_2927, get_4_3452, get_4_4b1b, get_4_5a17, get_4_6cfb,
+    get_4_6de1, get_4_831a, get_4_InRangeImpl_u8_9efe, get_4_WasmOpcode_ref_4e20, get_4_WasmOpcode_ref_c1aa,
+    get_4_c576, get_5_39f2, get_5_81ba, get_5_82a9, get_5_8dce, get_5_InRangeImpl_u8_04d3, get_5_WasmOpcode_ref_5629,
     get_5_WasmOpcode_ref_e248, get_5_c81b, get_5_cf17, get_5_eddc, get_6_76f6, get_6_794e, get_6_9ded,
     get_6_InRangeImpl_u8_41b1, get_6_WasmOpcode_ref_112c, get_6_WasmOpcode_ref_3307, get_6_da95, get_6_e810,
     get_6_fbc9, get_6_fc7d, get_7_14d4, get_7_7e39, get_7_8c5e, get_7_InRangeImpl_u8_66f1, get_7_WasmOpcode_ref_76d6,
@@ -233,10 +228,10 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_im
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::bit_flag_combination_of_impl::BitFlagCombinationOfImpl_Flag;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::{
-    AssociativeContainerOfImpl_map_string_Value_0029, AssociativeContainerOfImpl_set_i32_InRangeImpl_i32,
-    ContainerOfImplBase_69ee, ContainerOfImplBase_7ef9, ContainerOfImplBase_80f1, SequenceContainerOfImpl,
-    SequenceContainerOfImpl_0fef, SequenceContainerOfImpl_4edc, SequenceContainerOfImpl_6df2,
-    SequenceContainerOfImpl_a678, SequenceContainerOfImpl_cccd, SequenceContainerOfImpl_string_InRangeImpl_i8,
+    AssociativeContainerOfImpl, AssociativeContainerOfImpl_set_i32_InRangeImpl_i32, ContainerOfImplBase_69ee,
+    ContainerOfImplBase_7ef9, ContainerOfImplBase_80f1, SequenceContainerOfImpl, SequenceContainerOfImpl_0fef,
+    SequenceContainerOfImpl_4edc, SequenceContainerOfImpl_6df2, SequenceContainerOfImpl_a678,
+    SequenceContainerOfImpl_cccd, SequenceContainerOfImpl_string_InRangeImpl_i8,
     SequenceContainerOfImpl_vector_EdgeSpec_0b25, SequenceContainerOfImpl_vector_FieldType_ad7d,
     SequenceContainerOfImpl_vector_Module_Domain_Module, SequenceContainerOfImpl_vector_StmtSpec_3667,
     SequenceContainerOfImpl_vector_SubType_db79, SequenceContainerOfImpl_vector_ValType_dc8a,
@@ -245,7 +240,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of
     SequenceContainerOfImpl_vector_u16_fd77, SequenceContainerOfImpl_vector_u8_7bbb,
     SequenceContainerOfImpl_vector_u8_8317, SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::{Domain, Domain_Flags};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::Domain;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::{
     DomainBase_ArbitraryImpl_bool_bool, DomainBase_ArbitraryImpl_f64_f64, DomainBase_ArbitraryImpl_u32_u32,
     DomainBase_InRangeImpl_i32_i32, DomainBase_InRangeImpl_i8_i8, DomainBase_InRangeImpl_u8_u8,
@@ -384,7 +379,7 @@ pub unsafe fn PrintFloatingPointLiteral_f64(v: f64, out: FormatRawSink, suffix: 
     // retention of trailing zeros are controlled by that flag for g, and that
     // format specifier is needed to reasonably choose between decimal and
     // exponential notation.
-    let mut num_string = rt::room!(string);
+    let mut num_string = rt::room!(basic_string<i8>);
     StrFormat_i32_f64(
         &raw mut num_string,
         &str_format_internal_FormatSpecTemplate_9b98b::<655355, 0x9fe00>::new(c"%.*g".as_ptr()),
@@ -393,8 +388,8 @@ pub unsafe fn PrintFloatingPointLiteral_f64(v: f64, out: FormatRawSink, suffix: 
     );
     let _num_string = rt::guard(&raw mut num_string);
     let needs_decimal = isfinite_f64(v)
-        && !StrContains(string::to_string_view(&raw const num_string), b'.' as i8)
-        && !StrContains(string::to_string_view(&raw const num_string), b'e' as i8);
+        && !StrContains(<basic_string<i8>>::to_string_view(&raw const num_string), b'.' as i8)
+        && !StrContains(<basic_string<i8>>::to_string_view(&raw const num_string), b'e' as i8);
     let needs_suffix = isfinite_f64(v);
     Format_string_const_i8_ptr_string_view(
         out,
@@ -419,7 +414,7 @@ pub unsafe fn PrintFloatingPointLiteral_f32(v: f32, out: FormatRawSink, suffix: 
     // retention of trailing zeros are controlled by that flag for g, and that
     // format specifier is needed to reasonably choose between decimal and
     // exponential notation.
-    let mut num_string = rt::room!(string);
+    let mut num_string = rt::room!(basic_string<i8>);
     StrFormat_i32_f32(
         &raw mut num_string,
         &str_format_internal_FormatSpecTemplate_9b98b::<655355, 0x9fe00>::new(c"%.*g".as_ptr()),
@@ -428,8 +423,8 @@ pub unsafe fn PrintFloatingPointLiteral_f32(v: f32, out: FormatRawSink, suffix: 
     );
     let _num_string = rt::guard(&raw mut num_string);
     let needs_decimal = isfinite(v)
-        && !StrContains(string::to_string_view(&raw const num_string), b'.' as i8)
-        && !StrContains(string::to_string_view(&raw const num_string), b'e' as i8);
+        && !StrContains(<basic_string<i8>>::to_string_view(&raw const num_string), b'.' as i8)
+        && !StrContains(<basic_string<i8>>::to_string_view(&raw const num_string), b'e' as i8);
     let needs_suffix = isfinite(v);
     Format_string_const_i8_ptr_string_view(
         out,
@@ -458,7 +453,7 @@ pub unsafe fn PrintFloatingPointLiteral_rtf80(
     // retention of trailing zeros are controlled by that flag for g, and that
     // format specifier is needed to reasonably choose between decimal and
     // exponential notation.
-    let mut num_string = rt::room!(string);
+    let mut num_string = rt::room!(basic_string<i8>);
     StrFormat_i32_rtf80(
         &raw mut num_string,
         &str_format_internal_FormatSpecTemplate_9b98b::<655355, 0x9fe00>::new(c"%.*g".as_ptr()),
@@ -467,8 +462,8 @@ pub unsafe fn PrintFloatingPointLiteral_rtf80(
     );
     let _num_string = rt::guard(&raw mut num_string);
     let needs_decimal = isfinite_rtf80(v)
-        && !StrContains(string::to_string_view(&raw const num_string), b'.' as i8)
-        && !StrContains(string::to_string_view(&raw const num_string), b'e' as i8);
+        && !StrContains(<basic_string<i8>>::to_string_view(&raw const num_string), b'.' as i8)
+        && !StrContains(<basic_string<i8>>::to_string_view(&raw const num_string), b'e' as i8);
     let needs_suffix = isfinite_rtf80(v);
     Format_string_const_i8_ptr_string_view(
         out,
@@ -5958,12 +5953,15 @@ impl StringPrinter {
     pub const kMaxStringSize: i32 = 1000;
 
     #[inline]
-    pub unsafe fn PrintUserValue_string(self, v: *const string, out: FormatRawSink, mode: PrintMode) {
+    pub unsafe fn PrintUserValue_string(self, v: *const basic_string<i8>, out: FormatRawSink, mode: PrintMode) {
         match mode {
             print_mode::kHumanReadable => {
                 Format(out, &FormatSpecTemplate::new(c"\"".as_ptr()));
                 let mut i: i32 = 0;
-                for c in rt::values(string::__Cr_begin_const_a7072(v).__i_, string::__Cr_end_const_83253(v).__i_) {
+                for c in rt::values(
+                    <basic_string<i8>>::__Cr_begin_const_a7072(v).__i_,
+                    <basic_string<i8>>::__Cr_end_const_83253(v).__i_,
+                ) {
                     if isprint(c as i32) != 0 {
                         Format_i8(
                             out,
@@ -5989,25 +5987,25 @@ impl StringPrinter {
                 // Make sure to properly C-escape strings when printing source code, and
                 // explicitly construct a std::string of the right length if there is an
                 // embedded NULL character.
-                rt::local!(input, string);
-                string::ctor_const_i8_ptr_0(
+                rt::local!(input, basic_string<i8>);
+                <basic_string<i8>>::ctor_const_i8_ptr_0(
                     input,
-                    string::__Cr_data_const_40dc9(v),
-                    string::__Cr_data_const_40dc9(v).add(string::__Cr_size_const_a6eef(v)),
+                    <basic_string<i8>>::__Cr_data_const_40dc9(v),
+                    <basic_string<i8>>::__Cr_data_const_40dc9(v).add(<basic_string<i8>>::__Cr_size_const_a6eef(v)),
                     rt::zeroed!(allocator<i8>),
                 );
                 let _input = rt::guard(input);
-                rt::local!(escaped, string);
-                CEscape(escaped, string::to_string_view(input));
+                rt::local!(escaped, basic_string<i8>);
+                CEscape(escaped, <basic_string<i8>>::to_string_view(input));
                 let _escaped = rt::guard(escaped);
-                if StrContains(string::to_string_view(input), 0) {
+                if StrContains(<basic_string<i8>>::to_string_view(input), 0) {
                     Format_string_usize(
                         out,
                         &str_format_internal_FormatSpecTemplate_9b98b::<524292, 655355>::new(
                             c"std::string(\"%s\", %d)".as_ptr(),
                         ),
                         escaped,
-                        &string::__Cr_size_const_a6eef(v),
+                        &<basic_string<i8>>::__Cr_size_const_a6eef(v),
                     );
                 } else {
                     Format_string(
@@ -6057,16 +6055,16 @@ impl StringPrinter {
                 // Make sure to properly C-escape strings when printing source code, and
                 // explicitly construct a std::string of the right length if there is an
                 // embedded NULL character.
-                rt::local!(input, string);
-                string::ctor_const_u8_ptr_0(
+                rt::local!(input, basic_string<i8>);
+                <basic_string<i8>>::ctor_const_u8_ptr_0(
                     input,
                     vector_JsType::data_const(v),
                     vector_JsType::data_const(v).add(vector_JsType::size(v)),
                     rt::zeroed!(allocator<i8>),
                 );
                 let _input = rt::guard(input);
-                rt::local!(escaped, string);
-                CEscape(escaped, string::to_string_view(input));
+                rt::local!(escaped, basic_string<i8>);
+                CEscape(escaped, <basic_string<i8>>::to_string_view(input));
                 let _escaped = rt::guard(escaped);
                 Format_string_usize(
                     out,
@@ -6357,7 +6355,7 @@ pub type AggregatePrinter_69c2 = internal_AggregatePrinter_7099f<
 pub type AggregatePrinter_2f23 = internal_AggregatePrinter_3a181<
     AggregateOfImpl_fd18,
     InGrammarImpl_PatternNode,
-    Domain_Flags,
+    Domain<Flags<i32>>,
     Domain<vector_JsType>,
     __tuple_impl_7588,
 >;
@@ -6365,7 +6363,7 @@ pub type AggregatePrinter_2f23 = internal_AggregatePrinter_3a181<
 pub type AggregatePrinter_3236 = internal_AggregatePrinter_3a181<
     AggregateOfImpl_6a30,
     InGrammarImpl_PatternNode,
-    Domain_Flags,
+    Domain<Flags<i32>>,
     Domain<vector_u16>,
     __tuple_impl_cb8e,
 >;
@@ -6484,7 +6482,7 @@ pub type AggregatePrinter_6002 = internal_AggregatePrinter_7099f<
 >;
 
 pub type AggregatePrinter_8164 =
-    internal_AggregatePrinter_93c9b<AggregateOfImpl_NumType_1_7ad2, ElementOfImpl<ValueType, vector_ValueType>>;
+    internal_AggregatePrinter_93c9b<AggregateOfImpl_NumType_1_7ad2, ElementOfImpl<ValueType>>;
 
 pub type AggregatePrinter_2f53 = internal_AggregatePrinter_7099f<
     AggregateOfImpl_RecursionGroup_1_5817,
@@ -6506,7 +6504,25 @@ impl AggregatePrinter_166f {
             &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s".as_ptr()),
             &raw const (*this).type_name,
         );
-        Self::PrintFormattedAggregateValue_array_i32_4_ref(this, v, out, mode, basic_string_view::<i8, char_traits_i8> { __data_: c"{".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, basic_string_view::<i8, char_traits_i8> { __data_: c"}".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, FunctionRef::<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>::absl_new_Lambda_void_Lambda_ref_111_16750(&mut AggregatePrinter_166f_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData }));
+        Self::PrintFormattedAggregateValue_array_i32_4_ref(
+            this,
+            v,
+            out,
+            mode,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"{".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"}".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            absl_FunctionRef_fn_60d35::absl_new_Lambda_void_Lambda_ref_111_16750(
+                &mut AggregatePrinter_166f_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData },
+            ),
+        );
     }
 
     #[inline]
@@ -6517,9 +6533,7 @@ impl AggregatePrinter_166f {
         mut mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        mut element_formatter: FunctionRef<
-            unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>),
-        >,
+        mut element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let mut bound =
             BindAggregate_const_array_i32_4(v, integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData });
@@ -6561,7 +6575,25 @@ impl AggregatePrinter_fd57 {
             &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s".as_ptr()),
             &raw const (*this).type_name,
         );
-        Self::PrintFormattedAggregateValue(this, v, out, mode, basic_string_view::<i8, char_traits_i8> { __data_: c"{".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, basic_string_view::<i8, char_traits_i8> { __data_: c"}".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, FunctionRef::<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>::absl_new_Lambda_void_Lambda_ref_111_17f35(&mut AggregatePrinter_fd57_PrintCorpusValue_Lambda { _empty: 0 }));
+        Self::PrintFormattedAggregateValue(
+            this,
+            v,
+            out,
+            mode,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"{".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"}".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            absl_FunctionRef_fn_60d35::absl_new_Lambda_void_Lambda_ref_111_17f35(
+                &mut AggregatePrinter_fd57_PrintCorpusValue_Lambda { _empty: 0 },
+            ),
+        );
     }
 
     #[inline]
@@ -6572,9 +6604,7 @@ impl AggregatePrinter_fd57 {
         mut mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        mut element_formatter: FunctionRef<
-            unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>),
-        >,
+        mut element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let mut bound =
             BindAggregate_const_array_u8_16(v, integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData });
@@ -6605,7 +6635,7 @@ impl AggregatePrinter_22ca {
     #[inline]
     pub unsafe fn PrintCorpusValue_tuple_CopyableAny_CopyableAny_ref(
         this: *const Self,
-        v: *const __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
+        v: *const tuple_CopyableAny_CopyableAny,
         out: FormatRawSink,
         mode: PrintMode,
     ) {
@@ -6614,20 +6644,36 @@ impl AggregatePrinter_22ca {
             &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s".as_ptr()),
             &raw const (*this).type_name,
         );
-        Self::PrintFormattedAggregateValue_tuple_CopyableAny_CopyableAny_ref(this, v, out, mode, basic_string_view::<i8, char_traits_i8> { __data_: c"{".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, basic_string_view::<i8, char_traits_i8> { __data_: c"}".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, FunctionRef::<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>::absl_new_Lambda_void_Lambda_ref_111_33488(&mut AggregatePrinter_22ca_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData }));
+        Self::PrintFormattedAggregateValue_tuple_CopyableAny_CopyableAny_ref(
+            this,
+            v,
+            out,
+            mode,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"{".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"}".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            absl_FunctionRef_fn_60d35::absl_new_Lambda_void_Lambda_ref_111_33488(
+                &mut AggregatePrinter_22ca_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData },
+            ),
+        );
     }
 
     #[inline]
     pub unsafe fn PrintFormattedAggregateValue_tuple_CopyableAny_CopyableAny_ref(
         this: *const Self,
-        v: *const __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
+        v: *const tuple_CopyableAny_CopyableAny,
         mut out: FormatRawSink,
         mut mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        mut element_formatter: FunctionRef<
-            unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>),
-        >,
+        mut element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let mut bound = BindAggregate_5f15(v, integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData });
         let print_one = AggregatePrinter_22ca_PrintFormattedAggregateValue_Lambda_339 {
@@ -6668,7 +6714,25 @@ impl AggregatePrinter_a05a {
             &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s".as_ptr()),
             &raw const (*this).type_name,
         );
-        Self::PrintFormattedAggregateValue_tuple_CopyableAny_aefe_ref(this, v, out, mode, basic_string_view::<i8, char_traits_i8> { __data_: c"{".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, basic_string_view::<i8, char_traits_i8> { __data_: c"}".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, FunctionRef::<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>::absl_new_Lambda_void_Lambda_ref_111_f19d3(&mut AggregatePrinter_a05a_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData }));
+        Self::PrintFormattedAggregateValue_tuple_CopyableAny_aefe_ref(
+            this,
+            v,
+            out,
+            mode,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"{".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"}".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            absl_FunctionRef_fn_60d35::absl_new_Lambda_void_Lambda_ref_111_f19d3(
+                &mut AggregatePrinter_a05a_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData },
+            ),
+        );
     }
 
     #[inline]
@@ -6679,9 +6743,7 @@ impl AggregatePrinter_a05a {
         mut mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        mut element_formatter: FunctionRef<
-            unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>),
-        >,
+        mut element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let mut bound = BindAggregate_de46(v, integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData });
         let print_one = AggregatePrinter_a05a_PrintFormattedAggregateValue_Lambda_339 {
@@ -6722,7 +6784,25 @@ impl AggregatePrinter_da80 {
             &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s".as_ptr()),
             &raw const (*this).type_name,
         );
-        Self::PrintFormattedAggregateValue_tuple_CopyableAny_7dda_ref(this, v, out, mode, basic_string_view::<i8, char_traits_i8> { __data_: c"{".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, basic_string_view::<i8, char_traits_i8> { __data_: c"}".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, FunctionRef::<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>::absl_new_Lambda_void_Lambda_ref_111_3b730(&mut AggregatePrinter_da80_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData }));
+        Self::PrintFormattedAggregateValue_tuple_CopyableAny_7dda_ref(
+            this,
+            v,
+            out,
+            mode,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"{".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"}".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            absl_FunctionRef_fn_60d35::absl_new_Lambda_void_Lambda_ref_111_3b730(
+                &mut AggregatePrinter_da80_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData },
+            ),
+        );
     }
 
     #[inline]
@@ -6733,9 +6813,7 @@ impl AggregatePrinter_da80 {
         mut mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        mut element_formatter: FunctionRef<
-            unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>),
-        >,
+        mut element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let mut bound = BindAggregate_1db7(v, integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData });
         let print_one = AggregatePrinter_da80_PrintFormattedAggregateValue_Lambda_339 {
@@ -6776,7 +6854,25 @@ impl AggregatePrinter_5e45 {
             &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s".as_ptr()),
             &raw const (*this).type_name,
         );
-        Self::PrintFormattedAggregateValue_tuple_string_CopyableAny_ref(this, v, out, mode, basic_string_view::<i8, char_traits_i8> { __data_: c"{".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, basic_string_view::<i8, char_traits_i8> { __data_: c"}".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, FunctionRef::<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>::absl_new_Lambda_void_Lambda_ref_111_040e3(&mut AggregatePrinter_5e45_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData }));
+        Self::PrintFormattedAggregateValue_tuple_string_CopyableAny_ref(
+            this,
+            v,
+            out,
+            mode,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"{".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"}".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            absl_FunctionRef_fn_60d35::absl_new_Lambda_void_Lambda_ref_111_040e3(
+                &mut AggregatePrinter_5e45_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData },
+            ),
+        );
     }
 
     #[inline]
@@ -6787,9 +6883,7 @@ impl AggregatePrinter_5e45 {
         mut mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        mut element_formatter: FunctionRef<
-            unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>),
-        >,
+        mut element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let mut bound = BindAggregate_const_tuple_string_CopyableAny(
             v,
@@ -6833,7 +6927,25 @@ impl AggregatePrinter_14a4 {
             &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s".as_ptr()),
             &raw const (*this).type_name,
         );
-        Self::PrintFormattedAggregateValue_tuple_i32_i32_vector_u8_bool_ref(this, v, out, mode, basic_string_view::<i8, char_traits_i8> { __data_: c"{".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, basic_string_view::<i8, char_traits_i8> { __data_: c"}".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, FunctionRef::<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>::absl_new_Lambda_void_Lambda_ref_111_a812a(&mut AggregatePrinter_14a4_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData }));
+        Self::PrintFormattedAggregateValue_tuple_i32_i32_vector_u8_bool_ref(
+            this,
+            v,
+            out,
+            mode,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"{".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"}".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            absl_FunctionRef_fn_60d35::absl_new_Lambda_void_Lambda_ref_111_a812a(
+                &mut AggregatePrinter_14a4_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData },
+            ),
+        );
     }
 
     #[inline]
@@ -6844,9 +6956,7 @@ impl AggregatePrinter_14a4 {
         mut mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        mut element_formatter: FunctionRef<
-            unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>),
-        >,
+        mut element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let mut bound = BindAggregate_3ff1(v, integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData });
         let print_one = AggregatePrinter_14a4_PrintFormattedAggregateValue_Lambda_339 {
@@ -6887,7 +6997,25 @@ impl AggregatePrinter_0f92 {
             &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s".as_ptr()),
             &raw const (*this).type_name,
         );
-        Self::PrintFormattedAggregateValue_tuple_i32_i32_vector_u8_ref(this, v, out, mode, basic_string_view::<i8, char_traits_i8> { __data_: c"{".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, basic_string_view::<i8, char_traits_i8> { __data_: c"}".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, FunctionRef::<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>::absl_new_Lambda_void_Lambda_ref_111_90642(&mut AggregatePrinter_0f92_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData }));
+        Self::PrintFormattedAggregateValue_tuple_i32_i32_vector_u8_ref(
+            this,
+            v,
+            out,
+            mode,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"{".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"}".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            absl_FunctionRef_fn_60d35::absl_new_Lambda_void_Lambda_ref_111_90642(
+                &mut AggregatePrinter_0f92_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData },
+            ),
+        );
     }
 
     #[inline]
@@ -6898,9 +7026,7 @@ impl AggregatePrinter_0f92 {
         mut mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        mut element_formatter: FunctionRef<
-            unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>),
-        >,
+        mut element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let mut bound = BindAggregate_const_tuple_i32_i32_vector_u8(
             v,
@@ -6944,7 +7070,25 @@ impl AggregatePrinter_d3af {
             &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s".as_ptr()),
             &raw const (*this).type_name,
         );
-        Self::PrintFormattedAggregateValue(this, v, out, mode, basic_string_view::<i8, char_traits_i8> { __data_: c"{".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, basic_string_view::<i8, char_traits_i8> { __data_: c"}".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, FunctionRef::<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>::absl_new_Lambda_void_Lambda_ref_111_b69be(&mut AggregatePrinter_d3af_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData }));
+        Self::PrintFormattedAggregateValue(
+            this,
+            v,
+            out,
+            mode,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"{".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"}".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            absl_FunctionRef_fn_60d35::absl_new_Lambda_void_Lambda_ref_111_b69be(
+                &mut AggregatePrinter_d3af_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData },
+            ),
+        );
     }
 
     #[inline]
@@ -6955,9 +7099,7 @@ impl AggregatePrinter_d3af {
         mut mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        mut element_formatter: FunctionRef<
-            unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>),
-        >,
+        mut element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let mut bound = internal_BindAggregate_T_integral_constant_i32_1_276_54fbb::<i32>(
             v,
@@ -6999,7 +7141,25 @@ impl AggregatePrinter_4fe4 {
             &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s".as_ptr()),
             &raw const (*this).type_name,
         );
-        Self::PrintFormattedAggregateValue_tuple_8356_ref(this, v, out, mode, basic_string_view::<i8, char_traits_i8> { __data_: c"{".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, basic_string_view::<i8, char_traits_i8> { __data_: c"}".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, FunctionRef::<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>::absl_new_Lambda_void_Lambda_ref_111_cfe5f(&mut AggregatePrinter_4fe4_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData }));
+        Self::PrintFormattedAggregateValue_tuple_8356_ref(
+            this,
+            v,
+            out,
+            mode,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"{".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"}".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            absl_FunctionRef_fn_60d35::absl_new_Lambda_void_Lambda_ref_111_cfe5f(
+                &mut AggregatePrinter_4fe4_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData },
+            ),
+        );
     }
 
     #[inline]
@@ -7010,9 +7170,7 @@ impl AggregatePrinter_4fe4 {
         mut mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        mut element_formatter: FunctionRef<
-            unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>),
-        >,
+        mut element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let mut bound = BindAggregate_b403(v, integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData });
         let print_one = AggregatePrinter_4fe4_PrintFormattedAggregateValue_Lambda_339 {
@@ -7053,7 +7211,25 @@ impl AggregatePrinter_4957 {
             &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s".as_ptr()),
             &raw const (*this).type_name,
         );
-        Self::PrintFormattedAggregateValue_tuple_list_i32_list_i32_ref(this, v, out, mode, basic_string_view::<i8, char_traits_i8> { __data_: c"{".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, basic_string_view::<i8, char_traits_i8> { __data_: c"}".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, FunctionRef::<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>::absl_new_Lambda_void_Lambda_ref_111_b0509(&mut AggregatePrinter_4957_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData }));
+        Self::PrintFormattedAggregateValue_tuple_list_i32_list_i32_ref(
+            this,
+            v,
+            out,
+            mode,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"{".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"}".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            absl_FunctionRef_fn_60d35::absl_new_Lambda_void_Lambda_ref_111_b0509(
+                &mut AggregatePrinter_4957_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData },
+            ),
+        );
     }
 
     #[inline]
@@ -7064,9 +7240,7 @@ impl AggregatePrinter_4957 {
         mut mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        mut element_formatter: FunctionRef<
-            unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>),
-        >,
+        mut element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let mut bound = BindAggregate_const_tuple_list_i32_list_i32(
             v,
@@ -7110,7 +7284,25 @@ impl AggregatePrinter_69c2 {
             &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s".as_ptr()),
             &raw const (*this).type_name,
         );
-        Self::PrintFormattedAggregateValue_tuple_string_string_ref(this, v, out, mode, basic_string_view::<i8, char_traits_i8> { __data_: c"{".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, basic_string_view::<i8, char_traits_i8> { __data_: c"}".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, FunctionRef::<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>::absl_new_Lambda_void_Lambda_ref_111_e0b3b(&mut AggregatePrinter_69c2_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData }));
+        Self::PrintFormattedAggregateValue_tuple_string_string_ref(
+            this,
+            v,
+            out,
+            mode,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"{".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"}".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            absl_FunctionRef_fn_60d35::absl_new_Lambda_void_Lambda_ref_111_e0b3b(
+                &mut AggregatePrinter_69c2_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData },
+            ),
+        );
     }
 
     #[inline]
@@ -7121,9 +7313,7 @@ impl AggregatePrinter_69c2 {
         mut mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        mut element_formatter: FunctionRef<
-            unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>),
-        >,
+        mut element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let mut bound = BindAggregate_const_tuple_string_string(
             v,
@@ -7167,7 +7357,25 @@ impl AggregatePrinter_2f23 {
             &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s".as_ptr()),
             &raw const (*this).type_name,
         );
-        Self::internal_PrintFormattedAggregateValue_tuple_ASTNode_CopyableAny_CopyableAny_ref_Forma_efaf6(this, v, out, mode, basic_string_view::<i8, char_traits_i8> { __data_: c"{".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, basic_string_view::<i8, char_traits_i8> { __data_: c"}".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, FunctionRef::<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>::absl_new_Lambda_void_Lambda_ref_111_0ed15(&mut AggregatePrinter_2f23_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData }));
+        Self::internal_PrintFormattedAggregateValue_tuple_ASTNode_CopyableAny_CopyableAny_ref_Forma_efaf6(
+            this,
+            v,
+            out,
+            mode,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"{".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"}".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            absl_FunctionRef_fn_60d35::absl_new_Lambda_void_Lambda_ref_111_0ed15(
+                &mut AggregatePrinter_2f23_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData },
+            ),
+        );
     }
 
     #[inline]
@@ -7178,9 +7386,7 @@ impl AggregatePrinter_2f23 {
         mut mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        mut element_formatter: FunctionRef<
-            unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>),
-        >,
+        mut element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let mut bound = BindAggregate_b4d9(v, integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData });
         let print_one = AggregatePrinter_2f23_PrintFormattedAggregateValue_Lambda_339 {
@@ -7221,7 +7427,25 @@ impl AggregatePrinter_3236 {
             &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s".as_ptr()),
             &raw const (*this).type_name,
         );
-        Self::internal_PrintFormattedAggregateValue_tuple_ASTNode_CopyableAny_CopyableAny_ref_Forma_260d0(this, v, out, mode, basic_string_view::<i8, char_traits_i8> { __data_: c"{".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, basic_string_view::<i8, char_traits_i8> { __data_: c"}".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, FunctionRef::<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>::absl_new_Lambda_void_Lambda_ref_111_2408a(&mut AggregatePrinter_3236_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData }));
+        Self::internal_PrintFormattedAggregateValue_tuple_ASTNode_CopyableAny_CopyableAny_ref_Forma_260d0(
+            this,
+            v,
+            out,
+            mode,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"{".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"}".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            absl_FunctionRef_fn_60d35::absl_new_Lambda_void_Lambda_ref_111_2408a(
+                &mut AggregatePrinter_3236_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData },
+            ),
+        );
     }
 
     #[inline]
@@ -7232,9 +7456,7 @@ impl AggregatePrinter_3236 {
         mut mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        mut element_formatter: FunctionRef<
-            unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>),
-        >,
+        mut element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let mut bound = BindAggregate_b4d9(v, integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData });
         let print_one = AggregatePrinter_3236_PrintFormattedAggregateValue_Lambda_339 {
@@ -7266,7 +7488,7 @@ impl internal_AggregatePrinter_93c9b<AggregateOfImpl_tuple_string_0_cf4a, Arbitr
     #[inline]
     pub unsafe fn PrintCorpusValue_tuple_string_ref(
         this: *const Self,
-        v: *const __Cr_tuple_39ed7<string>,
+        v: *const __Cr_tuple_39ed7<basic_string<i8>>,
         out: FormatRawSink,
         mode: PrintMode,
     ) {
@@ -7275,22 +7497,44 @@ impl internal_AggregatePrinter_93c9b<AggregateOfImpl_tuple_string_0_cf4a, Arbitr
             &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s".as_ptr()),
             &raw const (*this).type_name,
         );
-        Self::PrintFormattedAggregateValue_tuple_string_ref(this, v, out, mode, basic_string_view::<i8, char_traits_i8> { __data_: c"{".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, basic_string_view::<i8, char_traits_i8> { __data_: c"}".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, FunctionRef::<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>::absl_new_Lambda_void_Lambda_ref_111_0d27e(&mut internal_AggregatePrinter_PrintCorpusValue_Lambda_324_c13d1::<AggregateOfImpl_tuple_string_0_cf4a, ArbitraryImpl_string> { _empty: 0, _of: std::marker::PhantomData }));
+        Self::PrintFormattedAggregateValue_tuple_string_ref(
+            this,
+            v,
+            out,
+            mode,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"{".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"}".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            absl_FunctionRef_fn_60d35::absl_new_Lambda_void_Lambda_ref_111_0d27e(
+                &mut internal_AggregatePrinter_PrintCorpusValue_Lambda_324_c13d1::<
+                    AggregateOfImpl_tuple_string_0_cf4a,
+                    ArbitraryImpl_string,
+                > {
+                    _empty: 0,
+                    _of: std::marker::PhantomData,
+                },
+            ),
+        );
     }
 
     #[inline]
     pub unsafe fn PrintFormattedAggregateValue_tuple_string_ref(
         this: *const Self,
-        v: *const __Cr_tuple_39ed7<string>,
+        v: *const __Cr_tuple_39ed7<basic_string<i8>>,
         mut out: FormatRawSink,
         mut mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        mut element_formatter: FunctionRef<
-            unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>),
-        >,
+        mut element_formatter: absl_FunctionRef_fn_60d35,
     ) {
-        let mut bound = internal_BindAggregate_T_integral_constant_i32_1_276_54fbb::<string>(
+        let mut bound = internal_BindAggregate_T_integral_constant_i32_1_276_54fbb::<basic_string<i8>>(
             v,
             integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData },
         );
@@ -7330,7 +7574,31 @@ impl internal_AggregatePrinter_93c9b<AggregateOfImpl_tuple_string_0_4be0, MapImp
             &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s".as_ptr()),
             &raw const (*this).type_name,
         );
-        Self::PrintFormattedAggregateValue_tuple_tuple_CopyableAny_ref(this, v, out, mode, basic_string_view::<i8, char_traits_i8> { __data_: c"{".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, basic_string_view::<i8, char_traits_i8> { __data_: c"}".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, FunctionRef::<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>::absl_new_Lambda_void_Lambda_ref_111_5ef59(&mut internal_AggregatePrinter_PrintCorpusValue_Lambda_324_c13d1::<AggregateOfImpl_tuple_string_0_4be0, MapImpl_fn_Domain_Value> { _empty: 0, _of: std::marker::PhantomData }));
+        Self::PrintFormattedAggregateValue_tuple_tuple_CopyableAny_ref(
+            this,
+            v,
+            out,
+            mode,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"{".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"}".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            absl_FunctionRef_fn_60d35::absl_new_Lambda_void_Lambda_ref_111_5ef59(
+                &mut internal_AggregatePrinter_PrintCorpusValue_Lambda_324_c13d1::<
+                    AggregateOfImpl_tuple_string_0_4be0,
+                    MapImpl_fn_Domain_Value,
+                > {
+                    _empty: 0,
+                    _of: std::marker::PhantomData,
+                },
+            ),
+        );
     }
 
     #[inline]
@@ -7341,9 +7609,7 @@ impl internal_AggregatePrinter_93c9b<AggregateOfImpl_tuple_string_0_4be0, MapImp
         mut mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        mut element_formatter: FunctionRef<
-            unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>),
-        >,
+        mut element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let mut bound = internal_BindAggregate_T_integral_constant_i32_1_276_54fbb::<__Cr_tuple_39ed7<CopyableAny>>(
             v,
@@ -7385,7 +7651,25 @@ impl AggregatePrinter_70d8 {
             &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s".as_ptr()),
             &raw const (*this).type_name,
         );
-        Self::PrintFormattedAggregateValue_tuple_vector_i32_i32_ref(this, v, out, mode, basic_string_view::<i8, char_traits_i8> { __data_: c"{".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, basic_string_view::<i8, char_traits_i8> { __data_: c"}".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, FunctionRef::<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>::absl_new_Lambda_void_Lambda_ref_111_e9af7(&mut AggregatePrinter_70d8_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData }));
+        Self::PrintFormattedAggregateValue_tuple_vector_i32_i32_ref(
+            this,
+            v,
+            out,
+            mode,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"{".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"}".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            absl_FunctionRef_fn_60d35::absl_new_Lambda_void_Lambda_ref_111_e9af7(
+                &mut AggregatePrinter_70d8_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData },
+            ),
+        );
     }
 
     #[inline]
@@ -7396,9 +7680,7 @@ impl AggregatePrinter_70d8 {
         mut mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        mut element_formatter: FunctionRef<
-            unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>),
-        >,
+        mut element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let mut bound = BindAggregate_const_tuple_vector_i32_i32(
             v,
@@ -7442,7 +7724,31 @@ impl internal_AggregatePrinter_93c9b<AggregateOfImpl_0512, SequenceContainerOfIm
             &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s".as_ptr()),
             &raw const (*this).type_name,
         );
-        Self::PrintFormattedAggregateValue_tuple_list_CopyableAny_ref(this, v, out, mode, basic_string_view::<i8, char_traits_i8> { __data_: c"{".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, basic_string_view::<i8, char_traits_i8> { __data_: c"}".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, FunctionRef::<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>::absl_new_Lambda_void_Lambda_ref_111_bc599(&mut internal_AggregatePrinter_PrintCorpusValue_Lambda_324_c13d1::<AggregateOfImpl_0512, SequenceContainerOfImpl_vector_Module_Domain_Module> { _empty: 0, _of: std::marker::PhantomData }));
+        Self::PrintFormattedAggregateValue_tuple_list_CopyableAny_ref(
+            this,
+            v,
+            out,
+            mode,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"{".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"}".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            absl_FunctionRef_fn_60d35::absl_new_Lambda_void_Lambda_ref_111_bc599(
+                &mut internal_AggregatePrinter_PrintCorpusValue_Lambda_324_c13d1::<
+                    AggregateOfImpl_0512,
+                    SequenceContainerOfImpl_vector_Module_Domain_Module,
+                > {
+                    _empty: 0,
+                    _of: std::marker::PhantomData,
+                },
+            ),
+        );
     }
 
     #[inline]
@@ -7453,9 +7759,7 @@ impl internal_AggregatePrinter_93c9b<AggregateOfImpl_0512, SequenceContainerOfIm
         mut mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        mut element_formatter: FunctionRef<
-            unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>),
-        >,
+        mut element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let mut bound = internal_BindAggregate_T_integral_constant_i32_1_276_54fbb::<list_CopyableAny>(
             v,
@@ -7497,7 +7801,31 @@ impl internal_AggregatePrinter_93c9b<AggregateOfImpl_c116, AggregateOfImpl_Modul
             &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s".as_ptr()),
             &raw const (*this).type_name,
         );
-        Self::PrintFormattedAggregateValue_tuple_59d1_ref(this, v, out, mode, basic_string_view::<i8, char_traits_i8> { __data_: c"{".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, basic_string_view::<i8, char_traits_i8> { __data_: c"}".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, FunctionRef::<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>::absl_new_Lambda_void_Lambda_ref_111_592f2(&mut internal_AggregatePrinter_PrintCorpusValue_Lambda_324_c13d1::<AggregateOfImpl_c116, AggregateOfImpl_ModuleGraphSpec_b23a> { _empty: 0, _of: std::marker::PhantomData }));
+        Self::PrintFormattedAggregateValue_tuple_59d1_ref(
+            this,
+            v,
+            out,
+            mode,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"{".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"}".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            absl_FunctionRef_fn_60d35::absl_new_Lambda_void_Lambda_ref_111_592f2(
+                &mut internal_AggregatePrinter_PrintCorpusValue_Lambda_324_c13d1::<
+                    AggregateOfImpl_c116,
+                    AggregateOfImpl_ModuleGraphSpec_b23a,
+                > {
+                    _empty: 0,
+                    _of: std::marker::PhantomData,
+                },
+            ),
+        );
     }
 
     #[inline]
@@ -7508,9 +7836,7 @@ impl internal_AggregatePrinter_93c9b<AggregateOfImpl_c116, AggregateOfImpl_Modul
         mut mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        mut element_formatter: FunctionRef<
-            unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>),
-        >,
+        mut element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let mut bound = internal_BindAggregate_T_integral_constant_i32_1_276_54fbb::<tuple_fff1>(
             v,
@@ -7547,7 +7873,25 @@ impl AggregatePrinter_d1b5 {
             &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s".as_ptr()),
             &raw const (*this).type_name,
         );
-        Self::PrintFormattedAggregateValue(this, v, out, mode, basic_string_view::<i8, char_traits_i8> { __data_: c"{".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, basic_string_view::<i8, char_traits_i8> { __data_: c"}".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, FunctionRef::<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>::absl_new_Lambda_void_Lambda_ref_111_983c3(&mut AggregatePrinter_d1b5_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData }));
+        Self::PrintFormattedAggregateValue(
+            this,
+            v,
+            out,
+            mode,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"{".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"}".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            absl_FunctionRef_fn_60d35::absl_new_Lambda_void_Lambda_ref_111_983c3(
+                &mut AggregatePrinter_d1b5_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData },
+            ),
+        );
     }
 
     #[inline]
@@ -7558,9 +7902,7 @@ impl AggregatePrinter_d1b5 {
         mut mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        mut element_formatter: FunctionRef<
-            unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>),
-        >,
+        mut element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let mut bound = BindAggregate_462a(v, integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData });
         let print_one = AggregatePrinter_d1b5_PrintFormattedAggregateValue_Lambda_339 {
@@ -7601,7 +7943,25 @@ impl AggregatePrinter_59c2 {
             &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s".as_ptr()),
             &raw const (*this).type_name,
         );
-        Self::PrintFormattedAggregateValue_tuple_b38f_ref(this, v, out, mode, basic_string_view::<i8, char_traits_i8> { __data_: c"{".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, basic_string_view::<i8, char_traits_i8> { __data_: c"}".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, FunctionRef::<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>::absl_new_Lambda_void_Lambda_ref_111_4c34b(&mut AggregatePrinter_59c2_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData }));
+        Self::PrintFormattedAggregateValue_tuple_b38f_ref(
+            this,
+            v,
+            out,
+            mode,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"{".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"}".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            absl_FunctionRef_fn_60d35::absl_new_Lambda_void_Lambda_ref_111_4c34b(
+                &mut AggregatePrinter_59c2_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData },
+            ),
+        );
     }
 
     #[inline]
@@ -7612,9 +7972,7 @@ impl AggregatePrinter_59c2 {
         mut mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        mut element_formatter: FunctionRef<
-            unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>),
-        >,
+        mut element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let mut bound = BindAggregate_79c4(v, integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData });
         let print_one = AggregatePrinter_59c2_PrintFormattedAggregateValue_Lambda_339 {
@@ -7650,7 +8008,25 @@ impl AggregatePrinter_0c9f {
             &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s".as_ptr()),
             &raw const (*this).type_name,
         );
-        Self::PrintFormattedAggregateValue(this, v, out, mode, basic_string_view::<i8, char_traits_i8> { __data_: c"{".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, basic_string_view::<i8, char_traits_i8> { __data_: c"}".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, FunctionRef::<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>::absl_new_Lambda_void_Lambda_ref_111_71184(&mut AggregatePrinter_0c9f_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData }));
+        Self::PrintFormattedAggregateValue(
+            this,
+            v,
+            out,
+            mode,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"{".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"}".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            absl_FunctionRef_fn_60d35::absl_new_Lambda_void_Lambda_ref_111_71184(
+                &mut AggregatePrinter_0c9f_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData },
+            ),
+        );
     }
 
     #[inline]
@@ -7661,9 +8037,7 @@ impl AggregatePrinter_0c9f {
         mut mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        mut element_formatter: FunctionRef<
-            unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>),
-        >,
+        mut element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let mut bound = BindAggregate_9543(v, integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData });
         let print_one = AggregatePrinter_0c9f_PrintFormattedAggregateValue_Lambda_339 {
@@ -7704,7 +8078,25 @@ impl AggregatePrinter_9136 {
             &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s".as_ptr()),
             &raw const (*this).type_name,
         );
-        Self::PrintFormattedAggregateValue_tuple_c20e_ref(this, v, out, mode, basic_string_view::<i8, char_traits_i8> { __data_: c"{".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, basic_string_view::<i8, char_traits_i8> { __data_: c"}".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, FunctionRef::<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>::absl_new_Lambda_void_Lambda_ref_111_1db6a(&mut AggregatePrinter_9136_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData }));
+        Self::PrintFormattedAggregateValue_tuple_c20e_ref(
+            this,
+            v,
+            out,
+            mode,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"{".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"}".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            absl_FunctionRef_fn_60d35::absl_new_Lambda_void_Lambda_ref_111_1db6a(
+                &mut AggregatePrinter_9136_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData },
+            ),
+        );
     }
 
     #[inline]
@@ -7715,9 +8107,7 @@ impl AggregatePrinter_9136 {
         mut mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        mut element_formatter: FunctionRef<
-            unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>),
-        >,
+        mut element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let mut bound = BindAggregate_28a3(v, integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData });
         let print_one = AggregatePrinter_9136_PrintFormattedAggregateValue_Lambda_339 {
@@ -7753,7 +8143,25 @@ impl AggregatePrinter_4064 {
             &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s".as_ptr()),
             &raw const (*this).type_name,
         );
-        Self::PrintFormattedAggregateValue(this, v, out, mode, basic_string_view::<i8, char_traits_i8> { __data_: c"{".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, basic_string_view::<i8, char_traits_i8> { __data_: c"}".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, FunctionRef::<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>::absl_new_Lambda_void_Lambda_ref_111_8ff5b(&mut AggregatePrinter_4064_PrintCorpusValue_Lambda { _empty: 0 }));
+        Self::PrintFormattedAggregateValue(
+            this,
+            v,
+            out,
+            mode,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"{".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"}".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            absl_FunctionRef_fn_60d35::absl_new_Lambda_void_Lambda_ref_111_8ff5b(
+                &mut AggregatePrinter_4064_PrintCorpusValue_Lambda { _empty: 0 },
+            ),
+        );
     }
 
     #[inline]
@@ -7764,9 +8172,7 @@ impl AggregatePrinter_4064 {
         mut mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        mut element_formatter: FunctionRef<
-            unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>),
-        >,
+        mut element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let mut bound = BindAggregate_6214(v, integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData });
         let print_one = AggregatePrinter_4064_PrintFormattedAggregateValue_Lambda_339 {
@@ -7800,7 +8206,25 @@ impl AggregatePrinter_9d32 {
             &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s".as_ptr()),
             &raw const (*this).type_name,
         );
-        Self::PrintFormattedAggregateValue(this, v, out, mode, basic_string_view::<i8, char_traits_i8> { __data_: c"{".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, basic_string_view::<i8, char_traits_i8> { __data_: c"}".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, FunctionRef::<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>::absl_new_Lambda_void_Lambda_ref_111_1877d(&mut AggregatePrinter_9d32_PrintCorpusValue_Lambda { _empty: 0 }));
+        Self::PrintFormattedAggregateValue(
+            this,
+            v,
+            out,
+            mode,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"{".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"}".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            absl_FunctionRef_fn_60d35::absl_new_Lambda_void_Lambda_ref_111_1877d(
+                &mut AggregatePrinter_9d32_PrintCorpusValue_Lambda { _empty: 0 },
+            ),
+        );
     }
 
     #[inline]
@@ -7811,9 +8235,7 @@ impl AggregatePrinter_9d32 {
         mut mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        mut element_formatter: FunctionRef<
-            unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>),
-        >,
+        mut element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let mut bound = BindAggregate_1cae(v, integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData });
         let print_one = AggregatePrinter_9d32_PrintFormattedAggregateValue_Lambda_339 {
@@ -7864,9 +8286,7 @@ impl AggregatePrinter_3863 {
         mut mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        mut element_formatter: FunctionRef<
-            unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>),
-        >,
+        mut element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let mut bound = BindAggregate_1716(v, integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData });
         let print_one = AggregatePrinter_3863_PrintFormattedAggregateValue_Lambda_339 {
@@ -7898,7 +8318,7 @@ impl AggregatePrinter_fe15 {
     #[inline]
     pub unsafe fn PrintCorpusValue_tuple_u8_ElementOfImplCorpusType_ref(
         this: *const Self,
-        v: *const __Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>,
+        v: *const tuple_u8_ElementOfImplCorpusType,
         out: FormatRawSink,
         mode: PrintMode,
     ) {
@@ -7914,14 +8334,12 @@ impl AggregatePrinter_fe15 {
     #[inline]
     pub unsafe fn PrintFormattedAggregateValue_tuple_u8_ElementOfImplCorpusType_ref(
         this: *const Self,
-        v: *const __Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>,
+        v: *const tuple_u8_ElementOfImplCorpusType,
         mut out: FormatRawSink,
         mut mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        mut element_formatter: FunctionRef<
-            unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>),
-        >,
+        mut element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let mut bound = BindAggregate_8be5(v, integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData });
         let print_one = AggregatePrinter_fe15_PrintFormattedAggregateValue_Lambda_339 {
@@ -7980,9 +8398,7 @@ impl AggregatePrinter_9fb8 {
         mut mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        mut element_formatter: FunctionRef<
-            unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>),
-        >,
+        mut element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let mut bound = BindAggregate_ca09(v, integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData });
         let print_one = AggregatePrinter_9fb8_PrintFormattedAggregateValue_Lambda_339 {
@@ -8036,9 +8452,7 @@ impl AggregatePrinter_f425 {
         mut mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        mut element_formatter: FunctionRef<
-            unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>),
-        >,
+        mut element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let mut bound = BindAggregate_3b7f(v, integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData });
         let print_one = AggregatePrinter_f425_PrintFormattedAggregateValue_Lambda_339 {
@@ -8089,9 +8503,7 @@ impl AggregatePrinter_4cc5 {
         mut mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        mut element_formatter: FunctionRef<
-            unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>),
-        >,
+        mut element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let mut bound = BindAggregate_6684(v, integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData });
         let print_one = AggregatePrinter_4cc5_PrintFormattedAggregateValue_Lambda_339 {
@@ -8139,9 +8551,7 @@ impl AggregatePrinter_19d5 {
         mut mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        mut element_formatter: FunctionRef<
-            unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>),
-        >,
+        mut element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let mut bound = BindAggregate_2c45(v, integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData });
         let print_one = AggregatePrinter_19d5_PrintFormattedAggregateValue_Lambda_339 {
@@ -8182,7 +8592,31 @@ impl internal_AggregatePrinter_93c9b<AggregateOfImpl_ArrayType_1_e6c3, Aggregate
             &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s".as_ptr()),
             &raw const (*this).type_name,
         );
-        Self::PrintFormattedAggregateValue_tuple_07ea_ref(this, v, out, mode, basic_string_view::<i8, char_traits_i8> { __data_: c"{".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, basic_string_view::<i8, char_traits_i8> { __data_: c"}".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, FunctionRef::<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>::absl_new_Lambda_void_Lambda_ref_111_db03d(&mut internal_AggregatePrinter_PrintCorpusValue_Lambda_324_c13d1::<AggregateOfImpl_ArrayType_1_e6c3, AggregateOfImpl_FieldType_1_661c> { _empty: 0, _of: std::marker::PhantomData }));
+        Self::PrintFormattedAggregateValue_tuple_07ea_ref(
+            this,
+            v,
+            out,
+            mode,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"{".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"}".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            absl_FunctionRef_fn_60d35::absl_new_Lambda_void_Lambda_ref_111_db03d(
+                &mut internal_AggregatePrinter_PrintCorpusValue_Lambda_324_c13d1::<
+                    AggregateOfImpl_ArrayType_1_e6c3,
+                    AggregateOfImpl_FieldType_1_661c,
+                > {
+                    _empty: 0,
+                    _of: std::marker::PhantomData,
+                },
+            ),
+        );
     }
 
     #[inline]
@@ -8193,9 +8627,7 @@ impl internal_AggregatePrinter_93c9b<AggregateOfImpl_ArrayType_1_e6c3, Aggregate
         mut mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        mut element_formatter: FunctionRef<
-            unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>),
-        >,
+        mut element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let mut bound = internal_BindAggregate_T_integral_constant_i32_1_276_54fbb::<tuple_f893>(
             v,
@@ -8237,7 +8669,25 @@ impl AggregatePrinter_2943 {
             &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s".as_ptr()),
             &raw const (*this).type_name,
         );
-        Self::PrintFormattedAggregateValue_tuple_f893_ref(this, v, out, mode, basic_string_view::<i8, char_traits_i8> { __data_: c"{".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, basic_string_view::<i8, char_traits_i8> { __data_: c"}".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, FunctionRef::<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>::absl_new_Lambda_void_Lambda_ref_111_e3b11(&mut AggregatePrinter_2943_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData }));
+        Self::PrintFormattedAggregateValue_tuple_f893_ref(
+            this,
+            v,
+            out,
+            mode,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"{".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"}".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            absl_FunctionRef_fn_60d35::absl_new_Lambda_void_Lambda_ref_111_e3b11(
+                &mut AggregatePrinter_2943_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData },
+            ),
+        );
     }
 
     #[inline]
@@ -8248,9 +8698,7 @@ impl AggregatePrinter_2943 {
         mut mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        mut element_formatter: FunctionRef<
-            unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>),
-        >,
+        mut element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let mut bound = BindAggregate_41e1(v, integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData });
         let print_one = AggregatePrinter_2943_PrintFormattedAggregateValue_Lambda_339 {
@@ -8291,7 +8739,25 @@ impl AggregatePrinter_6002 {
             &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s".as_ptr()),
             &raw const (*this).type_name,
         );
-        Self::PrintFormattedAggregateValue_tuple_4b37_ref(this, v, out, mode, basic_string_view::<i8, char_traits_i8> { __data_: c"{".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, basic_string_view::<i8, char_traits_i8> { __data_: c"}".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, FunctionRef::<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>::absl_new_Lambda_void_Lambda_ref_111_1b2ca(&mut AggregatePrinter_6002_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData }));
+        Self::PrintFormattedAggregateValue_tuple_4b37_ref(
+            this,
+            v,
+            out,
+            mode,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"{".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"}".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            absl_FunctionRef_fn_60d35::absl_new_Lambda_void_Lambda_ref_111_1b2ca(
+                &mut AggregatePrinter_6002_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData },
+            ),
+        );
     }
 
     #[inline]
@@ -8302,9 +8768,7 @@ impl AggregatePrinter_6002 {
         mut mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        mut element_formatter: FunctionRef<
-            unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>),
-        >,
+        mut element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let mut bound = BindAggregate_ca0a(v, integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData });
         let print_one = AggregatePrinter_6002_PrintFormattedAggregateValue_Lambda_339 {
@@ -8345,7 +8809,31 @@ impl internal_AggregatePrinter_93c9b<AggregateOfImpl_Module_1_7774, SequenceCont
             &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s".as_ptr()),
             &raw const (*this).type_name,
         );
-        Self::PrintFormattedAggregateValue_tuple_44cc_ref(this, v, out, mode, basic_string_view::<i8, char_traits_i8> { __data_: c"{".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, basic_string_view::<i8, char_traits_i8> { __data_: c"}".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, FunctionRef::<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>::absl_new_Lambda_void_Lambda_ref_111_75141(&mut internal_AggregatePrinter_PrintCorpusValue_Lambda_324_c13d1::<AggregateOfImpl_Module_1_7774, SequenceContainerOfImpl_6df2> { _empty: 0, _of: std::marker::PhantomData }));
+        Self::PrintFormattedAggregateValue_tuple_44cc_ref(
+            this,
+            v,
+            out,
+            mode,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"{".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"}".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            absl_FunctionRef_fn_60d35::absl_new_Lambda_void_Lambda_ref_111_75141(
+                &mut internal_AggregatePrinter_PrintCorpusValue_Lambda_324_c13d1::<
+                    AggregateOfImpl_Module_1_7774,
+                    SequenceContainerOfImpl_6df2,
+                > {
+                    _empty: 0,
+                    _of: std::marker::PhantomData,
+                },
+            ),
+        );
     }
 
     #[inline]
@@ -8356,9 +8844,7 @@ impl internal_AggregatePrinter_93c9b<AggregateOfImpl_Module_1_7774, SequenceCont
         mut mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        mut element_formatter: FunctionRef<
-            unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>),
-        >,
+        mut element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let mut bound = internal_BindAggregate_T_integral_constant_i32_1_276_54fbb::<list_24c3>(
             v,
@@ -8400,7 +8886,25 @@ impl AggregatePrinter_8164 {
             &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s".as_ptr()),
             &raw const (*this).type_name,
         );
-        Self::PrintFormattedAggregateValue_tuple_ElementOfImplCorpusType_ref(this, v, out, mode, basic_string_view::<i8, char_traits_i8> { __data_: c"{".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, basic_string_view::<i8, char_traits_i8> { __data_: c"}".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, FunctionRef::<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>::absl_new_Lambda_void_Lambda_ref_111_99327(&mut AggregatePrinter_8164_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData }));
+        Self::PrintFormattedAggregateValue_tuple_ElementOfImplCorpusType_ref(
+            this,
+            v,
+            out,
+            mode,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"{".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"}".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            absl_FunctionRef_fn_60d35::absl_new_Lambda_void_Lambda_ref_111_99327(
+                &mut AggregatePrinter_8164_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData },
+            ),
+        );
     }
 
     #[inline]
@@ -8411,9 +8915,7 @@ impl AggregatePrinter_8164 {
         mut mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        mut element_formatter: FunctionRef<
-            unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>),
-        >,
+        mut element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let mut bound = internal_BindAggregate_T_integral_constant_i32_1_276_54fbb::<ElementOfImplCorpusType>(
             v,
@@ -8455,7 +8957,25 @@ impl AggregatePrinter_2f53 {
             &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s".as_ptr()),
             &raw const (*this).type_name,
         );
-        Self::PrintFormattedAggregateValue_tuple_7018_ref(this, v, out, mode, basic_string_view::<i8, char_traits_i8> { __data_: c"{".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, basic_string_view::<i8, char_traits_i8> { __data_: c"}".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, FunctionRef::<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>::absl_new_Lambda_void_Lambda_ref_111_53acd(&mut AggregatePrinter_2f53_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData }));
+        Self::PrintFormattedAggregateValue_tuple_7018_ref(
+            this,
+            v,
+            out,
+            mode,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"{".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"}".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            absl_FunctionRef_fn_60d35::absl_new_Lambda_void_Lambda_ref_111_53acd(
+                &mut AggregatePrinter_2f53_PrintCorpusValue_Lambda { _empty: 0, _of: std::marker::PhantomData },
+            ),
+        );
     }
 
     #[inline]
@@ -8466,9 +8986,7 @@ impl AggregatePrinter_2f53 {
         mut mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        mut element_formatter: FunctionRef<
-            unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>),
-        >,
+        mut element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let mut bound = BindAggregate_caa6(v, integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData });
         let print_one = AggregatePrinter_2f53_PrintFormattedAggregateValue_Lambda_339 {
@@ -8509,7 +9027,31 @@ impl internal_AggregatePrinter_93c9b<AggregateOfImpl_StructType_1_323a, Sequence
             &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s".as_ptr()),
             &raw const (*this).type_name,
         );
-        Self::PrintFormattedAggregateValue_tuple_a178_ref(this, v, out, mode, basic_string_view::<i8, char_traits_i8> { __data_: c"{".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, basic_string_view::<i8, char_traits_i8> { __data_: c"}".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, FunctionRef::<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>::absl_new_Lambda_void_Lambda_ref_111_c8590(&mut internal_AggregatePrinter_PrintCorpusValue_Lambda_324_c13d1::<AggregateOfImpl_StructType_1_323a, SequenceContainerOfImpl_vector_FieldType_ad7d> { _empty: 0, _of: std::marker::PhantomData }));
+        Self::PrintFormattedAggregateValue_tuple_a178_ref(
+            this,
+            v,
+            out,
+            mode,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"{".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"}".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            absl_FunctionRef_fn_60d35::absl_new_Lambda_void_Lambda_ref_111_c8590(
+                &mut internal_AggregatePrinter_PrintCorpusValue_Lambda_324_c13d1::<
+                    AggregateOfImpl_StructType_1_323a,
+                    SequenceContainerOfImpl_vector_FieldType_ad7d,
+                > {
+                    _empty: 0,
+                    _of: std::marker::PhantomData,
+                },
+            ),
+        );
     }
 
     #[inline]
@@ -8520,9 +9062,7 @@ impl internal_AggregatePrinter_93c9b<AggregateOfImpl_StructType_1_323a, Sequence
         mut mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        mut element_formatter: FunctionRef<
-            unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>),
-        >,
+        mut element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let mut bound = internal_BindAggregate_T_integral_constant_i32_1_276_54fbb::<list_c801>(
             v,
@@ -8560,7 +9100,7 @@ pub struct internal_AggregatePrinter_PrintCorpusValue_Lambda_324_c13d1<DomainT, 
 
 pub type AggregatePrinter_8164_PrintCorpusValue_Lambda = internal_AggregatePrinter_PrintCorpusValue_Lambda_324_c13d1<
     AggregateOfImpl_NumType_1_7ad2,
-    ElementOfImpl<ValueType, vector_ValueType>,
+    ElementOfImpl<ValueType>,
 >;
 
 #[repr(C)]
@@ -8649,14 +9189,14 @@ pub type AggregatePrinter_0f92_PrintCorpusValue_Lambda = internal_AggregatePrint
 pub type AggregatePrinter_2f23_PrintCorpusValue_Lambda = internal_AggregatePrinter_PrintCorpusValue_Lambda_324_8de3b<
     AggregateOfImpl_fd18,
     InGrammarImpl_PatternNode,
-    Domain_Flags,
+    Domain<Flags<i32>>,
     Domain<vector_JsType>,
 >;
 
 pub type AggregatePrinter_3236_PrintCorpusValue_Lambda = internal_AggregatePrinter_PrintCorpusValue_Lambda_324_8de3b<
     AggregateOfImpl_6a30,
     InGrammarImpl_PatternNode,
-    Domain_Flags,
+    Domain<Flags<i32>>,
     Domain<vector_u16>,
 >;
 
@@ -8918,8 +9458,7 @@ pub struct internal_AggregatePrinter_PrintFormattedAggregateValue_Lambda_339_c8e
     pub this_: *const internal_AggregatePrinter_cc517<DomainT, Inner0, Inner1, Inner2, Inner3, X>,
     pub bound: *mut __Cr_tuple_78ba7<*const T, *const U, *const V, *const W, Y>,
     pub mode: *mut PrintMode,
-    pub element_formatter:
-        *mut FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+    pub element_formatter: *mut absl_FunctionRef_fn_60d35,
     pub out: *mut FormatRawSink,
     pub _of: std::marker::PhantomData<(Inner0, Inner1, Inner2, Inner3, T, U, V, W)>,
 }
@@ -8961,8 +9500,7 @@ pub struct internal_AggregatePrinter_PrintFormattedAggregateValue_Lambda_339_2aa
     pub this_: *const internal_AggregatePrinter_7099f<DomainT, Inner0, Inner1, V>,
     pub bound: *mut __Cr_tuple_273e7<*const T, *const U, W>,
     pub mode: *mut PrintMode,
-    pub element_formatter:
-        *mut FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+    pub element_formatter: *mut absl_FunctionRef_fn_60d35,
     pub out: *mut FormatRawSink,
     pub _of: std::marker::PhantomData<(Inner0, Inner1, T, U)>,
 }
@@ -8984,8 +9522,7 @@ pub struct internal_AggregatePrinter_PrintFormattedAggregateValue_Lambda_339_a6f
     pub this_: *const internal_AggregatePrinter_93c9b<DomainT, Inner0>,
     pub bound: *mut __Cr_tuple_39ed7<*const T>,
     pub mode: *mut PrintMode,
-    pub element_formatter:
-        *mut FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+    pub element_formatter: *mut absl_FunctionRef_fn_60d35,
     pub out: *mut FormatRawSink,
 }
 
@@ -9018,13 +9555,12 @@ pub struct internal_AggregatePrinter_PrintFormattedAggregateValue_Lambda_339_380
     U,
     V,
     W,
-    X,
+    X = __Cr___tuple_impl_0466d<*const T, *const U>,
 > {
     pub this_: *const internal_AggregatePrinter_3a181<DomainT, Inner0, Inner1, Inner2, W>,
     pub bound: *mut __Cr_tuple_5e5fd<*const T, *const U, *const V, X>,
     pub mode: *mut PrintMode,
-    pub element_formatter:
-        *mut FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+    pub element_formatter: *mut absl_FunctionRef_fn_60d35,
     pub out: *mut FormatRawSink,
     pub _of: std::marker::PhantomData<(Inner0, Inner1, Inner2, T, U, V)>,
 }
@@ -9033,13 +9569,12 @@ pub type AggregatePrinter_2f23_PrintFormattedAggregateValue_Lambda_339 =
     internal_AggregatePrinter_PrintFormattedAggregateValue_Lambda_339_3801b<
         AggregateOfImpl_fd18,
         InGrammarImpl_PatternNode,
-        Domain_Flags,
+        Domain<Flags<i32>>,
         Domain<vector_JsType>,
         ASTNode,
         CopyableAny,
         CopyableAny,
         __tuple_impl_7588,
-        __Cr___tuple_impl_0466d<*const ASTNode, *const CopyableAny>,
     >;
 
 pub type AggregatePrinter_2f53_PrintFormattedAggregateValue_Lambda_339 =
@@ -9109,7 +9644,7 @@ pub type AggregatePrinter_41fb_PrintFormattedAggregateValue_Lambda_339 =
     internal_AggregatePrinter_PrintFormattedAggregateValue_Lambda_339_a6fcf<
         AggregateOfImpl_tuple_string_0_cf4a,
         ArbitraryImpl_string,
-        string,
+        basic_string<i8>,
     >;
 
 pub type AggregatePrinter_3a62_PrintFormattedAggregateValue_Lambda_339 =
@@ -9178,8 +9713,7 @@ pub struct AggregatePrinter_f425_PrintFormattedAggregateValue_Lambda_339 {
     pub this_: *const AggregatePrinter_f425,
     pub bound: *mut tuple_ff39,
     pub mode: *mut PrintMode,
-    pub element_formatter:
-        *mut FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+    pub element_formatter: *mut absl_FunctionRef_fn_60d35,
     pub out: *mut FormatRawSink,
 }
 
@@ -9239,23 +9773,22 @@ pub type AggregatePrinter_69c2_PrintFormattedAggregateValue_Lambda_339 =
         AggregateOfImpl_ef16,
         SequenceContainerOfImpl_string_InRangeImpl_i8,
         SequenceContainerOfImpl_string_InRangeImpl_i8,
-        string,
-        string,
+        basic_string<i8>,
+        basic_string<i8>,
         __tuple_impl_6ce4,
-        __Cr___tuple_impl_de653<*const string>,
+        __Cr___tuple_impl_de653<*const basic_string<i8>>,
     >;
 
 pub type AggregatePrinter_3236_PrintFormattedAggregateValue_Lambda_339 =
     internal_AggregatePrinter_PrintFormattedAggregateValue_Lambda_339_3801b<
         AggregateOfImpl_6a30,
         InGrammarImpl_PatternNode,
-        Domain_Flags,
+        Domain<Flags<i32>>,
         Domain<vector_u16>,
         ASTNode,
         CopyableAny,
         CopyableAny,
         __tuple_impl_cb8e,
-        __Cr___tuple_impl_0466d<*const ASTNode, *const CopyableAny>,
     >;
 
 pub type AggregatePrinter_59c2_PrintFormattedAggregateValue_Lambda_339 =
@@ -9323,8 +9856,7 @@ pub struct AggregatePrinter_4064_PrintFormattedAggregateValue_Lambda_339 {
     pub this_: *const AggregatePrinter_4064,
     pub bound: *mut tuple_64ec,
     pub mode: *mut PrintMode,
-    pub element_formatter:
-        *mut FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+    pub element_formatter: *mut absl_FunctionRef_fn_60d35,
     pub out: *mut FormatRawSink,
 }
 
@@ -9332,10 +9864,9 @@ pub struct AggregatePrinter_4064_PrintFormattedAggregateValue_Lambda_339 {
 #[derive(Clone, Copy)]
 pub struct AggregatePrinter_fd57_PrintFormattedAggregateValue_Lambda_339 {
     pub this_: *const AggregatePrinter_fd57,
-    pub bound: *mut tuple_u8_ref_u8_ref_4417,
+    pub bound: *mut __Cr_tuple_6bd31<*const u8>,
     pub mode: *mut PrintMode,
-    pub element_formatter:
-        *mut FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+    pub element_formatter: *mut absl_FunctionRef_fn_60d35,
     pub out: *mut FormatRawSink,
 }
 
@@ -9368,7 +9899,7 @@ pub type AggregatePrinter_0f92_PrintFormattedAggregateValue_Lambda_339 =
 pub type AggregatePrinter_8164_PrintFormattedAggregateValue_Lambda_339 =
     internal_AggregatePrinter_PrintFormattedAggregateValue_Lambda_339_a6fcf<
         AggregateOfImpl_NumType_1_7ad2,
-        ElementOfImpl<ValueType, vector_ValueType>,
+        ElementOfImpl<ValueType>,
         ElementOfImplCorpusType,
     >;
 
@@ -9378,8 +9909,7 @@ pub struct AggregatePrinter_9d32_PrintFormattedAggregateValue_Lambda_339 {
     pub this_: *const AggregatePrinter_9d32,
     pub bound: *mut tuple_17fb,
     pub mode: *mut PrintMode,
-    pub element_formatter:
-        *mut FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+    pub element_formatter: *mut absl_FunctionRef_fn_60d35,
     pub out: *mut FormatRawSink,
 }
 
@@ -9388,10 +9918,10 @@ pub type AggregatePrinter_5e45_PrintFormattedAggregateValue_Lambda_339 =
         AggregateOfImpl_22b7,
         ArbitraryImpl_string,
         Domain<Value>,
-        string,
+        basic_string<i8>,
         CopyableAny,
         __tuple_impl_0955,
-        __Cr___tuple_impl_15775<*const string, *const CopyableAny>,
+        __tuple_impl_b2aa,
     >;
 
 impl AggregatePrinter_166f_PrintFormattedAggregateValue_Lambda_339 {
@@ -9400,8 +9930,8 @@ impl AggregatePrinter_166f_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_ArbitraryImpl_i32(
             get_0_552d((*(*this).this_).inner),
@@ -9412,7 +9942,7 @@ impl AggregatePrinter_166f_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<0>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -9421,8 +9951,8 @@ impl AggregatePrinter_166f_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_ArbitraryImpl_i32(
             get_1_2c28((*(*this).this_).inner),
@@ -9433,7 +9963,7 @@ impl AggregatePrinter_166f_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<1>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -9442,8 +9972,8 @@ impl AggregatePrinter_166f_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_ArbitraryImpl_i32(
             get_2_fe01((*(*this).this_).inner),
@@ -9454,7 +9984,7 @@ impl AggregatePrinter_166f_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<2>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -9463,8 +9993,8 @@ impl AggregatePrinter_166f_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_ArbitraryImpl_i32(
             get_3_ed03((*(*this).this_).inner),
@@ -9475,7 +10005,7 @@ impl AggregatePrinter_166f_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<3>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 }
@@ -9483,8 +10013,8 @@ impl AggregatePrinter_166f_PrintFormattedAggregateValue_Lambda_339 {
 impl AggregatePrinter_fd57_PrintFormattedAggregateValue_Lambda_339 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant<usize>) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_u8(
             get_0_InRangeImpl_u8_5ee8((*(*this).this_).inner),
@@ -9495,14 +10025,14 @@ impl AggregatePrinter_fd57_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<0>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_10(this: *const Self, I: integral_constant<usize>) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_u8(
             get_10_d54d((*(*this).this_).inner),
@@ -9513,14 +10043,14 @@ impl AggregatePrinter_fd57_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<10>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_11(this: *const Self, I: integral_constant<usize>) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_u8(
             get_11_d33e((*(*this).this_).inner),
@@ -9531,14 +10061,14 @@ impl AggregatePrinter_fd57_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<11>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_12(this: *const Self, I: integral_constant<usize>) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_u8(
             get_12_83e4((*(*this).this_).inner),
@@ -9549,14 +10079,14 @@ impl AggregatePrinter_fd57_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<12>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_13(this: *const Self, I: integral_constant<usize>) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_u8(
             get_13_ee83((*(*this).this_).inner),
@@ -9567,14 +10097,14 @@ impl AggregatePrinter_fd57_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<13>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_14(this: *const Self, I: integral_constant<usize>) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_u8(
             get_14_206e((*(*this).this_).inner),
@@ -9585,14 +10115,14 @@ impl AggregatePrinter_fd57_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<14>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_15(this: *const Self, I: integral_constant<usize>) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_u8(
             get_15_edc9((*(*this).this_).inner),
@@ -9603,14 +10133,14 @@ impl AggregatePrinter_fd57_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<15>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_1(this: *const Self, I: integral_constant<usize>) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_u8(
             get_1_InRangeImpl_u8_2f51((*(*this).this_).inner),
@@ -9621,14 +10151,14 @@ impl AggregatePrinter_fd57_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<1>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_2(this: *const Self, I: integral_constant<usize>) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_u8(
             get_2_InRangeImpl_u8_a0e7((*(*this).this_).inner),
@@ -9639,14 +10169,14 @@ impl AggregatePrinter_fd57_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<2>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_3(this: *const Self, I: integral_constant<usize>) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_u8(
             get_3_InRangeImpl_u8_5c4f((*(*this).this_).inner),
@@ -9657,14 +10187,14 @@ impl AggregatePrinter_fd57_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<3>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_4(this: *const Self, I: integral_constant<usize>) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_u8(
             get_4_InRangeImpl_u8_9efe((*(*this).this_).inner),
@@ -9675,14 +10205,14 @@ impl AggregatePrinter_fd57_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<4>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_5(this: *const Self, I: integral_constant<usize>) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_u8(
             get_5_InRangeImpl_u8_04d3((*(*this).this_).inner),
@@ -9693,14 +10223,14 @@ impl AggregatePrinter_fd57_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<5>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_6(this: *const Self, I: integral_constant<usize>) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_u8(
             get_6_InRangeImpl_u8_41b1((*(*this).this_).inner),
@@ -9711,14 +10241,14 @@ impl AggregatePrinter_fd57_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<6>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_7(this: *const Self, I: integral_constant<usize>) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_u8(
             get_7_InRangeImpl_u8_66f1((*(*this).this_).inner),
@@ -9729,14 +10259,14 @@ impl AggregatePrinter_fd57_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<7>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_8(this: *const Self, I: integral_constant<usize>) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_u8(
             get_8_InRangeImpl_u8_3f14((*(*this).this_).inner),
@@ -9747,14 +10277,14 @@ impl AggregatePrinter_fd57_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<8>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_9(this: *const Self, I: integral_constant<usize>) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_u8(
             get_9_InRangeImpl_u8_d66d((*(*this).this_).inner),
@@ -9765,7 +10295,7 @@ impl AggregatePrinter_fd57_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<9>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 }
@@ -9776,8 +10306,8 @@ impl AggregatePrinter_22ca_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         domain_implementor_PrintValue_T_CopyableAny_ref_FormatRawSink_PrintMode_45_d1903::<Simd128>(
             get_0_Domain_Simd128_Domain_Simd128_1094((*(*this).this_).inner),
@@ -9788,7 +10318,7 @@ impl AggregatePrinter_22ca_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<0>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -9797,8 +10327,8 @@ impl AggregatePrinter_22ca_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         domain_implementor_PrintValue_T_CopyableAny_ref_FormatRawSink_PrintMode_45_d1903::<Simd128>(
             get_1_Domain_Simd128_Domain_Simd128_1094((*(*this).this_).inner),
@@ -9809,7 +10339,7 @@ impl AggregatePrinter_22ca_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<1>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 }
@@ -9820,8 +10350,8 @@ impl AggregatePrinter_a05a_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         domain_implementor_PrintValue_T_CopyableAny_ref_FormatRawSink_PrintMode_45_d1903::<Simd128>(
             get_0_Domain_Simd128_1487((*(*this).this_).inner),
@@ -9832,7 +10362,7 @@ impl AggregatePrinter_a05a_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<0>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -9841,8 +10371,8 @@ impl AggregatePrinter_a05a_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         domain_implementor_PrintValue_T_CopyableAny_ref_FormatRawSink_PrintMode_45_d1903::<Simd128>(
             get_1_Domain_Simd128_a72e((*(*this).this_).inner),
@@ -9853,7 +10383,7 @@ impl AggregatePrinter_a05a_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<1>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -9862,8 +10392,8 @@ impl AggregatePrinter_a05a_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         domain_implementor_PrintValue_T_CopyableAny_ref_FormatRawSink_PrintMode_45_d1903::<Simd128>(
             get_2_Domain_Simd128_d6ff((*(*this).this_).inner),
@@ -9874,7 +10404,7 @@ impl AggregatePrinter_a05a_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<2>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 }
@@ -9885,8 +10415,8 @@ impl AggregatePrinter_da80_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         domain_implementor_PrintValue_T_CopyableAny_ref_FormatRawSink_PrintMode_45_d1903::<Simd128>(
             get_0_Domain_Simd128_d622((*(*this).this_).inner),
@@ -9897,7 +10427,7 @@ impl AggregatePrinter_da80_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<0>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -9906,8 +10436,8 @@ impl AggregatePrinter_da80_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         domain_implementor_PrintValue_T_CopyableAny_ref_FormatRawSink_PrintMode_45_d1903::<Simd128>(
             get_1_Domain_Simd128_03b1((*(*this).this_).inner),
@@ -9918,7 +10448,7 @@ impl AggregatePrinter_da80_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<1>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -9927,8 +10457,8 @@ impl AggregatePrinter_da80_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         domain_implementor_PrintValue_T_CopyableAny_ref_FormatRawSink_PrintMode_45_d1903::<Simd128>(
             get_2_Domain_Simd128_1e1c((*(*this).this_).inner),
@@ -9939,7 +10469,7 @@ impl AggregatePrinter_da80_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<2>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -9948,8 +10478,8 @@ impl AggregatePrinter_da80_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         domain_implementor_PrintValue_T_CopyableAny_ref_FormatRawSink_PrintMode_45_d1903::<Simd128>(
             get_3_Domain_Simd128_d13d((*(*this).this_).inner),
@@ -9960,7 +10490,7 @@ impl AggregatePrinter_da80_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<3>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 }
@@ -9971,12 +10501,12 @@ impl AggregatePrinter_5e45_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue::<ArbitraryImpl_string, ArbitraryImpl<i8>>(
             get_0_8a2e((*(*this).this_).inner),
-            __Cr_get_tuple_string_ref_CopyableAny_ref_ref_1086_10d45::<*const string, *const CopyableAny>(
+            __Cr_get_tuple_string_ref_CopyableAny_ref_ref_1086_10d45::<*const basic_string<i8>, *const CopyableAny>(
                 (*this).bound,
             ),
             FormatRawSink::new_string_void(str_out),
@@ -9985,7 +10515,7 @@ impl AggregatePrinter_5e45_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<0>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -9994,12 +10524,12 @@ impl AggregatePrinter_5e45_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         domain_implementor_PrintValue_T_CopyableAny_ref_FormatRawSink_PrintMode_45_d1903::<Value>(
             get_1_898d((*(*this).this_).inner),
-            __Cr_get_tuple_string_ref_CopyableAny_ref_ref_1086_b6ab3::<*const string, *const CopyableAny>(
+            __Cr_get_tuple_string_ref_CopyableAny_ref_ref_1086_b6ab3::<*const basic_string<i8>, *const CopyableAny>(
                 (*this).bound,
             ),
             FormatRawSink::new_string_void(str_out),
@@ -10008,7 +10538,7 @@ impl AggregatePrinter_5e45_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<1>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 }
@@ -10019,8 +10549,8 @@ impl AggregatePrinter_14a4_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_ArbitraryImpl_i32(
             get_0_9988((*(*this).this_).inner),
@@ -10031,7 +10561,7 @@ impl AggregatePrinter_14a4_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<0>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -10040,8 +10570,8 @@ impl AggregatePrinter_14a4_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_ArbitraryImpl_i32(
             get_1_89ca((*(*this).this_).inner),
@@ -10052,7 +10582,7 @@ impl AggregatePrinter_14a4_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<1>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -10061,8 +10591,8 @@ impl AggregatePrinter_14a4_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_e095(
             get_2_2a77((*(*this).this_).inner),
@@ -10073,7 +10603,7 @@ impl AggregatePrinter_14a4_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<2>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -10082,8 +10612,8 @@ impl AggregatePrinter_14a4_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_ArbitraryImpl_bool(
             get_3_732f((*(*this).this_).inner),
@@ -10094,7 +10624,7 @@ impl AggregatePrinter_14a4_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<3>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 }
@@ -10105,8 +10635,8 @@ impl AggregatePrinter_0f92_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_ArbitraryImpl_i32(
             get_0_35c1((*(*this).this_).inner),
@@ -10119,7 +10649,7 @@ impl AggregatePrinter_0f92_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<0>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -10128,8 +10658,8 @@ impl AggregatePrinter_0f92_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_ArbitraryImpl_i32(
             get_1_69d9((*(*this).this_).inner),
@@ -10142,7 +10672,7 @@ impl AggregatePrinter_0f92_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<1>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -10151,8 +10681,8 @@ impl AggregatePrinter_0f92_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_e095(
             get_2_f5fe((*(*this).this_).inner),
@@ -10165,7 +10695,7 @@ impl AggregatePrinter_0f92_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<2>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 }
@@ -10176,8 +10706,8 @@ impl AggregatePrinter_d3af_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_i32(
             __Cr_get_T_1094_2d401::<InRangeImpl<i32>>((*(*this).this_).inner),
@@ -10188,7 +10718,7 @@ impl AggregatePrinter_d3af_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<0>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 }
@@ -10199,8 +10729,8 @@ impl AggregatePrinter_4fe4_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_d381(
             get_0_5d6d((*(*this).this_).inner),
@@ -10211,7 +10741,7 @@ impl AggregatePrinter_4fe4_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<0>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -10220,8 +10750,8 @@ impl AggregatePrinter_4fe4_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         domain_implementor_PrintValue_T_CopyableAny_ref_FormatRawSink_PrintMode_45_d1903::<FuzzExtMulPairwiseTree>(
             get_1_6af0((*(*this).this_).inner),
@@ -10232,7 +10762,7 @@ impl AggregatePrinter_4fe4_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<1>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -10241,8 +10771,8 @@ impl AggregatePrinter_4fe4_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_i32(
             get_2_a94e((*(*this).this_).inner),
@@ -10253,7 +10783,7 @@ impl AggregatePrinter_4fe4_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<2>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -10262,8 +10792,8 @@ impl AggregatePrinter_4fe4_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_ArbitraryImpl_bool(
             get_3_2d1d((*(*this).this_).inner),
@@ -10274,7 +10804,7 @@ impl AggregatePrinter_4fe4_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<3>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 }
@@ -10285,8 +10815,8 @@ impl AggregatePrinter_4957_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_e06d(
             get_0_5284((*(*this).this_).inner),
@@ -10297,7 +10827,7 @@ impl AggregatePrinter_4957_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<0>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -10306,8 +10836,8 @@ impl AggregatePrinter_4957_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_e06d(
             get_1_c1e8((*(*this).this_).inner),
@@ -10318,7 +10848,7 @@ impl AggregatePrinter_4957_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<1>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 }
@@ -10329,19 +10859,19 @@ impl AggregatePrinter_69c2_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue::<SequenceContainerOfImpl_string_InRangeImpl_i8, InRangeImpl<i8>>(
             get_0_d3c2((*(*this).this_).inner),
-            __Cr_get_tuple_string_ref_string_ref_ref_1086_1c71d::<*const string>((*this).bound),
+            __Cr_get_tuple_string_ref_string_ref_ref_1086_1c71d::<*const basic_string<i8>>((*this).bound),
             FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<0>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -10350,19 +10880,19 @@ impl AggregatePrinter_69c2_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue::<SequenceContainerOfImpl_string_InRangeImpl_i8, InRangeImpl<i8>>(
             get_1_1e28((*(*this).this_).inner),
-            __Cr_get_tuple_string_ref_string_ref_ref_1086_c83ff::<*const string>((*this).bound),
+            __Cr_get_tuple_string_ref_string_ref_ref_1086_c83ff::<*const basic_string<i8>>((*this).bound),
             FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<1>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 }
@@ -10373,8 +10903,8 @@ impl AggregatePrinter_2f23_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_InGrammarImpl_PatternNode(
             get_0_7066((*(*this).this_).inner),
@@ -10385,7 +10915,7 @@ impl AggregatePrinter_2f23_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<0>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -10394,10 +10924,10 @@ impl AggregatePrinter_2f23_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
-        domain_implementor_PrintValue_T_CopyableAny_ref_FormatRawSink_PrintMode_45_d1903::<Flags<i32, i32>>(
+        domain_implementor_PrintValue_T_CopyableAny_ref_FormatRawSink_PrintMode_45_d1903::<Flags<i32>>(
             get_1_bdd0((*(*this).this_).inner),
             __Cr_get_T_1086_49e67::<*const ASTNode, *const CopyableAny>((*this).bound),
             FormatRawSink::new_string_void(str_out),
@@ -10406,7 +10936,7 @@ impl AggregatePrinter_2f23_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<1>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -10415,8 +10945,8 @@ impl AggregatePrinter_2f23_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         domain_implementor_PrintValue_T_CopyableAny_ref_FormatRawSink_PrintMode_45_d1903::<vector_JsType>(
             get_2_0859((*(*this).this_).inner),
@@ -10427,7 +10957,7 @@ impl AggregatePrinter_2f23_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<2>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 }
@@ -10438,8 +10968,8 @@ impl AggregatePrinter_3236_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_InGrammarImpl_PatternNode(
             get_0_bea3((*(*this).this_).inner),
@@ -10450,7 +10980,7 @@ impl AggregatePrinter_3236_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<0>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -10459,10 +10989,10 @@ impl AggregatePrinter_3236_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
-        domain_implementor_PrintValue_T_CopyableAny_ref_FormatRawSink_PrintMode_45_d1903::<Flags<i32, i32>>(
+        domain_implementor_PrintValue_T_CopyableAny_ref_FormatRawSink_PrintMode_45_d1903::<Flags<i32>>(
             get_1_61b6((*(*this).this_).inner),
             __Cr_get_T_1086_49e67::<*const ASTNode, *const CopyableAny>((*this).bound),
             FormatRawSink::new_string_void(str_out),
@@ -10471,7 +11001,7 @@ impl AggregatePrinter_3236_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<1>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -10480,8 +11010,8 @@ impl AggregatePrinter_3236_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         domain_implementor_PrintValue_T_CopyableAny_ref_FormatRawSink_PrintMode_45_d1903::<vector_u16>(
             get_2_9ead((*(*this).this_).inner),
@@ -10492,7 +11022,7 @@ impl AggregatePrinter_3236_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<2>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 }
@@ -10503,19 +11033,19 @@ impl AggregatePrinter_41fb_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue::<ArbitraryImpl_string, ArbitraryImpl<i8>>(
             __Cr_get_T_1094_2d401::<ArbitraryImpl_string>((*(*this).this_).inner),
-            __Cr_get_T_1086_dd313::<*const string>((*this).bound),
+            __Cr_get_T_1086_dd313::<*const basic_string<i8>>((*this).bound),
             FormatRawSink::new_string_void(str_out),
             *(*this).mode,
         );
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<0>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 }
@@ -10526,8 +11056,8 @@ impl AggregatePrinter_bb20_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_MapImpl_fn_Domain_Value(
             __Cr_get_T_1094_2d401::<MapImpl_fn_Domain_Value>((*(*this).this_).inner),
@@ -10538,7 +11068,7 @@ impl AggregatePrinter_bb20_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<0>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 }
@@ -10549,8 +11079,8 @@ impl AggregatePrinter_70d8_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_d554(
             get_0_6eb7((*(*this).this_).inner),
@@ -10561,7 +11091,7 @@ impl AggregatePrinter_70d8_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<0>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -10570,8 +11100,8 @@ impl AggregatePrinter_70d8_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_i32(
             get_1_3e2a((*(*this).this_).inner),
@@ -10582,7 +11112,7 @@ impl AggregatePrinter_70d8_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<1>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 }
@@ -10593,8 +11123,8 @@ impl AggregatePrinter_3a62_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_list_CopyableAny_ref::<Module>(
             __Cr_get_T_1094_2d401::<SequenceContainerOfImpl_vector_Module_Domain_Module>((*(*this).this_).inner),
@@ -10605,7 +11135,7 @@ impl AggregatePrinter_3a62_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<0>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 }
@@ -10616,8 +11146,8 @@ impl AggregatePrinter_bcc3_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_fafb(
             __Cr_get_T_1094_2d401::<AggregateOfImpl_ModuleGraphSpec_b23a>((*(*this).this_).inner),
@@ -10628,7 +11158,7 @@ impl AggregatePrinter_bcc3_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<0>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 }
@@ -10639,8 +11169,8 @@ impl AggregatePrinter_d1b5_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_WasmOpcode(
             get_0_4cb4((*(*this).this_).inner),
@@ -10651,7 +11181,7 @@ impl AggregatePrinter_d1b5_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<0>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -10660,8 +11190,8 @@ impl AggregatePrinter_d1b5_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_0881(
             get_1_20a1((*(*this).this_).inner),
@@ -10672,7 +11202,7 @@ impl AggregatePrinter_d1b5_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<1>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -10681,8 +11211,8 @@ impl AggregatePrinter_d1b5_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_i32(
             get_2_4561((*(*this).this_).inner),
@@ -10693,7 +11223,7 @@ impl AggregatePrinter_d1b5_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<2>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -10702,8 +11232,8 @@ impl AggregatePrinter_d1b5_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_ArbitraryImpl_bool(
             get_3_ae0a((*(*this).this_).inner),
@@ -10714,7 +11244,7 @@ impl AggregatePrinter_d1b5_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<3>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 }
@@ -10725,8 +11255,8 @@ impl AggregatePrinter_59c2_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_WasmOpcode(
             get_0_b09e((*(*this).this_).inner),
@@ -10737,7 +11267,7 @@ impl AggregatePrinter_59c2_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<0>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -10746,8 +11276,8 @@ impl AggregatePrinter_59c2_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         domain_implementor_PrintValue_T_CopyableAny_ref_FormatRawSink_PrintMode_45_d1903::<Float32>(
             get_1_61c8((*(*this).this_).inner),
@@ -10758,7 +11288,7 @@ impl AggregatePrinter_59c2_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<1>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -10767,8 +11297,8 @@ impl AggregatePrinter_59c2_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         domain_implementor_PrintValue_T_CopyableAny_ref_FormatRawSink_PrintMode_45_d1903::<Float32>(
             get_2_d332((*(*this).this_).inner),
@@ -10779,7 +11309,7 @@ impl AggregatePrinter_59c2_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<2>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 }
@@ -10790,8 +11320,8 @@ impl AggregatePrinter_0c9f_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_WasmOpcode(
             get_0_61f6((*(*this).this_).inner),
@@ -10802,7 +11332,7 @@ impl AggregatePrinter_0c9f_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<0>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -10811,8 +11341,8 @@ impl AggregatePrinter_0c9f_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         domain_implementor_PrintValue_T_CopyableAny_ref_FormatRawSink_PrintMode_45_d1903::<Float32>(
             get_1_2199((*(*this).this_).inner),
@@ -10823,7 +11353,7 @@ impl AggregatePrinter_0c9f_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<1>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 }
@@ -10834,8 +11364,8 @@ impl AggregatePrinter_9136_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_WasmOpcode(
             get_0_df2e((*(*this).this_).inner),
@@ -10846,7 +11376,7 @@ impl AggregatePrinter_9136_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<0>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -10855,8 +11385,8 @@ impl AggregatePrinter_9136_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_WasmOpcode(
             get_1_e1f2((*(*this).this_).inner),
@@ -10867,7 +11397,7 @@ impl AggregatePrinter_9136_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<1>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -10876,8 +11406,8 @@ impl AggregatePrinter_9136_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         domain_implementor_PrintValue_T_CopyableAny_ref_FormatRawSink_PrintMode_45_d1903::<Simd128>(
             get_2_0b3f((*(*this).this_).inner),
@@ -10888,7 +11418,7 @@ impl AggregatePrinter_9136_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<2>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -10897,8 +11427,8 @@ impl AggregatePrinter_9136_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         domain_implementor_PrintValue_T_CopyableAny_ref_FormatRawSink_PrintMode_45_4b0bf::<vector_FuzzBinopOp>(
             get_3_c99d((*(*this).this_).inner),
@@ -10909,7 +11439,7 @@ impl AggregatePrinter_9136_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<3>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 }
@@ -10917,8 +11447,8 @@ impl AggregatePrinter_9136_PrintFormattedAggregateValue_Lambda_339 {
 impl AggregatePrinter_4064_PrintFormattedAggregateValue_Lambda_339 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant<usize>) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_WasmOpcode(
             get_0_0af7((*(*this).this_).inner),
@@ -10929,14 +11459,14 @@ impl AggregatePrinter_4064_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<0>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_10(this: *const Self, I: integral_constant<usize>) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_i32(
             get_10_d6cb((*(*this).this_).inner),
@@ -10947,14 +11477,14 @@ impl AggregatePrinter_4064_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<10>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_11(this: *const Self, I: integral_constant<usize>) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_ArbitraryImpl_bool(
             get_11_334e((*(*this).this_).inner),
@@ -10965,14 +11495,14 @@ impl AggregatePrinter_4064_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<11>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_1(this: *const Self, I: integral_constant<usize>) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_WasmOpcode(
             get_1_9afa((*(*this).this_).inner),
@@ -10983,14 +11513,14 @@ impl AggregatePrinter_4064_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<1>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_2(this: *const Self, I: integral_constant<usize>) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_WasmOpcode(
             get_2_1312((*(*this).this_).inner),
@@ -11001,14 +11531,14 @@ impl AggregatePrinter_4064_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<2>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_3(this: *const Self, I: integral_constant<usize>) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_d381(
             get_3_aaa3((*(*this).this_).inner),
@@ -11019,14 +11549,14 @@ impl AggregatePrinter_4064_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<3>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_4(this: *const Self, I: integral_constant<usize>) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_4ae1(
             get_4_831a((*(*this).this_).inner),
@@ -11037,14 +11567,14 @@ impl AggregatePrinter_4064_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<4>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_5(this: *const Self, I: integral_constant<usize>) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_4ae1(
             get_5_82a9((*(*this).this_).inner),
@@ -11055,14 +11585,14 @@ impl AggregatePrinter_4064_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<5>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_6(this: *const Self, I: integral_constant<usize>) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_4ae1(
             get_6_9ded((*(*this).this_).inner),
@@ -11073,14 +11603,14 @@ impl AggregatePrinter_4064_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<6>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_7(this: *const Self, I: integral_constant<usize>) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_4ae1(
             get_7_7e39((*(*this).this_).inner),
@@ -11091,14 +11621,14 @@ impl AggregatePrinter_4064_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<7>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_8(this: *const Self, I: integral_constant<usize>) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_4ae1(
             get_8_9065((*(*this).this_).inner),
@@ -11109,14 +11639,14 @@ impl AggregatePrinter_4064_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<8>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_9(this: *const Self, I: integral_constant<usize>) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_4ae1(
             get_9_81a5((*(*this).this_).inner),
@@ -11127,7 +11657,7 @@ impl AggregatePrinter_4064_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<9>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 }
@@ -11135,8 +11665,8 @@ impl AggregatePrinter_4064_PrintFormattedAggregateValue_Lambda_339 {
 impl AggregatePrinter_9d32_PrintFormattedAggregateValue_Lambda_339 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant<usize>) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_WasmOpcode(
             get_0_9799((*(*this).this_).inner),
@@ -11147,14 +11677,14 @@ impl AggregatePrinter_9d32_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<0>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_1(this: *const Self, I: integral_constant<usize>) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_WasmOpcode(
             get_1_b573((*(*this).this_).inner),
@@ -11165,14 +11695,14 @@ impl AggregatePrinter_9d32_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<1>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_2(this: *const Self, I: integral_constant<usize>) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_WasmOpcode(
             get_2_e3c6((*(*this).this_).inner),
@@ -11183,14 +11713,14 @@ impl AggregatePrinter_9d32_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<2>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_3(this: *const Self, I: integral_constant<usize>) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_WasmOpcode(
             get_3_3721((*(*this).this_).inner),
@@ -11201,14 +11731,14 @@ impl AggregatePrinter_9d32_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<3>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_4(this: *const Self, I: integral_constant<usize>) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_98cb(
             get_4_4b1b((*(*this).this_).inner),
@@ -11219,14 +11749,14 @@ impl AggregatePrinter_9d32_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<4>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_5(this: *const Self, I: integral_constant<usize>) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_95aa(
             get_5_81ba((*(*this).this_).inner),
@@ -11237,14 +11767,14 @@ impl AggregatePrinter_9d32_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<5>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_6(this: *const Self, I: integral_constant<usize>) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_u8(
             get_6_fc7d((*(*this).this_).inner),
@@ -11255,14 +11785,14 @@ impl AggregatePrinter_9d32_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<6>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_7(this: *const Self, I: integral_constant<usize>) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_i32(
             get_7_fa9e((*(*this).this_).inner),
@@ -11273,14 +11803,14 @@ impl AggregatePrinter_9d32_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<7>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_8(this: *const Self, I: integral_constant<usize>) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_ArbitraryImpl_bool(
             get_8_a351((*(*this).this_).inner),
@@ -11291,7 +11821,7 @@ impl AggregatePrinter_9d32_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<8>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 }
@@ -11302,8 +11832,8 @@ impl AggregatePrinter_3863_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_DriverActionKind(
             get_0_b095((*(*this).this_).inner),
@@ -11314,7 +11844,7 @@ impl AggregatePrinter_3863_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<0>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -11323,8 +11853,8 @@ impl AggregatePrinter_3863_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_ArbitraryImpl_u8(
             get_1_0723((*(*this).this_).inner),
@@ -11335,7 +11865,7 @@ impl AggregatePrinter_3863_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<1>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 }
@@ -11346,8 +11876,8 @@ impl AggregatePrinter_fe15_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_ArbitraryImpl_u8(
             get_0_50cd((*(*this).this_).inner),
@@ -11358,7 +11888,7 @@ impl AggregatePrinter_fe15_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<0>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -11367,8 +11897,8 @@ impl AggregatePrinter_fe15_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_EdgeKind(
             get_1_c00a((*(*this).this_).inner),
@@ -11379,7 +11909,7 @@ impl AggregatePrinter_fe15_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<1>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 }
@@ -11390,8 +11920,8 @@ impl AggregatePrinter_9fb8_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_b673(
             get_0_ee87((*(*this).this_).inner),
@@ -11402,7 +11932,7 @@ impl AggregatePrinter_9fb8_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<0>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -11411,8 +11941,8 @@ impl AggregatePrinter_9fb8_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_7ff8(
             get_1_b668((*(*this).this_).inner),
@@ -11423,7 +11953,7 @@ impl AggregatePrinter_9fb8_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<1>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -11432,8 +11962,8 @@ impl AggregatePrinter_9fb8_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_1fe6(
             get_2_a6d9((*(*this).this_).inner),
@@ -11444,7 +11974,7 @@ impl AggregatePrinter_9fb8_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<2>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 }
@@ -11452,8 +11982,8 @@ impl AggregatePrinter_9fb8_PrintFormattedAggregateValue_Lambda_339 {
 impl AggregatePrinter_f425_PrintFormattedAggregateValue_Lambda_339 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant<usize>) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_aa23(
             get_0_25bd((*(*this).this_).inner),
@@ -11464,14 +11994,14 @@ impl AggregatePrinter_f425_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<0>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_1(this: *const Self, I: integral_constant<usize>) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_DefaultExportKind(
             get_1_19e0((*(*this).this_).inner),
@@ -11482,14 +12012,14 @@ impl AggregatePrinter_f425_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<1>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_2(this: *const Self, I: integral_constant<usize>) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_InRangeImpl_u8(
             get_2_39d7((*(*this).this_).inner),
@@ -11500,14 +12030,14 @@ impl AggregatePrinter_f425_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<2>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_3(this: *const Self, I: integral_constant<usize>) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_d939(
             get_3_a970((*(*this).this_).inner),
@@ -11518,14 +12048,14 @@ impl AggregatePrinter_f425_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<3>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
     #[inline]
     pub unsafe fn call_integral_constant_usize_4(this: *const Self, I: integral_constant<usize>) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_f392(
             get_4_285a((*(*this).this_).inner),
@@ -11536,7 +12066,7 @@ impl AggregatePrinter_f425_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<4>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 }
@@ -11547,8 +12077,8 @@ impl AggregatePrinter_4cc5_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_WrapperKind(
             get_0_f8ac((*(*this).this_).inner),
@@ -11559,7 +12089,7 @@ impl AggregatePrinter_4cc5_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<0>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -11568,8 +12098,8 @@ impl AggregatePrinter_4cc5_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_OpKind(
             get_1_3fad((*(*this).this_).inner),
@@ -11580,7 +12110,7 @@ impl AggregatePrinter_4cc5_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<1>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -11589,8 +12119,8 @@ impl AggregatePrinter_4cc5_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_OpKind(
             get_2_c3a2((*(*this).this_).inner),
@@ -11601,7 +12131,7 @@ impl AggregatePrinter_4cc5_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<2>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -11610,8 +12140,8 @@ impl AggregatePrinter_4cc5_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_ArbitraryImpl_u8(
             get_3_c155((*(*this).this_).inner),
@@ -11622,7 +12152,7 @@ impl AggregatePrinter_4cc5_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<3>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 }
@@ -11633,8 +12163,8 @@ impl AggregatePrinter_19d5_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_ThenSettleKind(
             get_0_53f6((*(*this).this_).inner),
@@ -11645,7 +12175,7 @@ impl AggregatePrinter_19d5_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<0>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -11654,8 +12184,8 @@ impl AggregatePrinter_19d5_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_OpKind(
             get_1_6bed((*(*this).this_).inner),
@@ -11666,7 +12196,7 @@ impl AggregatePrinter_19d5_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<1>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -11675,8 +12205,8 @@ impl AggregatePrinter_19d5_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_ArbitraryImpl_u8(
             get_2_7695((*(*this).this_).inner),
@@ -11687,7 +12217,7 @@ impl AggregatePrinter_19d5_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<2>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 }
@@ -11698,8 +12228,8 @@ impl AggregatePrinter_4080_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_2363(
             __Cr_get_T_1094_2d401::<AggregateOfImpl_FieldType_1_661c>((*(*this).this_).inner),
@@ -11710,7 +12240,7 @@ impl AggregatePrinter_4080_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<0>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 }
@@ -11721,8 +12251,8 @@ impl AggregatePrinter_2943_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_63d7(
             get_0_b11b((*(*this).this_).inner),
@@ -11733,7 +12263,7 @@ impl AggregatePrinter_2943_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<0>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -11742,8 +12272,8 @@ impl AggregatePrinter_2943_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_ArbitraryImpl_bool(
             get_1_ee9c((*(*this).this_).inner),
@@ -11754,7 +12284,7 @@ impl AggregatePrinter_2943_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<1>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 }
@@ -11765,8 +12295,8 @@ impl AggregatePrinter_6002_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_727d(
             get_0_6e4e((*(*this).this_).inner),
@@ -11777,7 +12307,7 @@ impl AggregatePrinter_6002_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<0>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -11786,8 +12316,8 @@ impl AggregatePrinter_6002_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_727d(
             get_1_449c((*(*this).this_).inner),
@@ -11798,7 +12328,7 @@ impl AggregatePrinter_6002_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<1>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 }
@@ -11809,8 +12339,8 @@ impl AggregatePrinter_9e05_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_80eb(
             __Cr_get_T_1094_2d401::<SequenceContainerOfImpl_6df2>((*(*this).this_).inner),
@@ -11821,7 +12351,7 @@ impl AggregatePrinter_9e05_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<0>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 }
@@ -11832,11 +12362,11 @@ impl AggregatePrinter_8164_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_ValueType(
-            __Cr_get_T_1094_2d401::<ElementOfImpl<ValueType, vector_ValueType>>((*(*this).this_).inner),
+            __Cr_get_T_1094_2d401::<ElementOfImpl<ValueType>>((*(*this).this_).inner),
             *__Cr_get_T_1086_dd313::<*const ElementOfImplCorpusType>((*this).bound),
             FormatRawSink::new_string_void(str_out),
             *(*this).mode,
@@ -11844,7 +12374,7 @@ impl AggregatePrinter_8164_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<0>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 }
@@ -11855,8 +12385,8 @@ impl AggregatePrinter_2f53_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_1cfb(
             get_0_f986((*(*this).this_).inner),
@@ -11867,7 +12397,7 @@ impl AggregatePrinter_2f53_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<0>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 
@@ -11876,8 +12406,8 @@ impl AggregatePrinter_2f53_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_ElementOfImpl_bool(
             get_1_899d((*(*this).this_).inner),
@@ -11888,7 +12418,7 @@ impl AggregatePrinter_2f53_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<1>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 }
@@ -11899,8 +12429,8 @@ impl AggregatePrinter_f465_PrintFormattedAggregateValue_Lambda_339 {
         this: *const Self,
         I: integral_constant<usize>,
     ) {
-        rt::local!(str_out, string);
-        string::ctor(str_out);
+        rt::local!(str_out, basic_string<i8>);
+        <basic_string<i8>>::ctor(str_out);
         let _str_out = rt::guard(str_out);
         PrintValue_c7f8(
             __Cr_get_T_1094_2d401::<SequenceContainerOfImpl_vector_FieldType_ad7d>((*(*this).this_).inner),
@@ -11911,7 +12441,7 @@ impl AggregatePrinter_f465_PrintFormattedAggregateValue_Lambda_339 {
         (*(*this).element_formatter).call_FormatRawSink(
             *(*this).out,
             I.to_usize::<0>(),
-            string::to_string_view(str_out),
+            <basic_string<i8>>::to_string_view(str_out),
         );
     }
 }
@@ -12020,7 +12550,7 @@ pub struct internal_AggregatePrinter_PrintFormattedAggregateValue_Lambda_347_ee4
     U,
     V,
     W,
-    X,
+    X = __Cr___tuple_impl_0466d<*const T, *const U>,
 > {
     pub print_one: *const internal_AggregatePrinter_PrintFormattedAggregateValue_Lambda_339_3801b<
         DomainT,
@@ -12053,7 +12583,7 @@ pub type AggregatePrinter_41fb_PrintFormattedAggregateValue_Lambda_347 =
     internal_AggregatePrinter_PrintFormattedAggregateValue_Lambda_347_c7c39<
         AggregateOfImpl_tuple_string_0_cf4a,
         ArbitraryImpl_string,
-        string,
+        basic_string<i8>,
     >;
 
 pub type AggregatePrinter_9fb8_PrintFormattedAggregateValue_Lambda_347 =
@@ -12118,13 +12648,12 @@ pub type AggregatePrinter_3236_PrintFormattedAggregateValue_Lambda_347 =
     internal_AggregatePrinter_PrintFormattedAggregateValue_Lambda_347_ee417<
         AggregateOfImpl_6a30,
         InGrammarImpl_PatternNode,
-        Domain_Flags,
+        Domain<Flags<i32>>,
         Domain<vector_u16>,
         ASTNode,
         CopyableAny,
         CopyableAny,
         __tuple_impl_cb8e,
-        __Cr___tuple_impl_0466d<*const ASTNode, *const CopyableAny>,
     >;
 
 pub type AggregatePrinter_3863_PrintFormattedAggregateValue_Lambda_347 =
@@ -12191,10 +12720,10 @@ pub type AggregatePrinter_69c2_PrintFormattedAggregateValue_Lambda_347 =
         AggregateOfImpl_ef16,
         SequenceContainerOfImpl_string_InRangeImpl_i8,
         SequenceContainerOfImpl_string_InRangeImpl_i8,
-        string,
-        string,
+        basic_string<i8>,
+        basic_string<i8>,
         __tuple_impl_6ce4,
-        __Cr___tuple_impl_de653<*const string>,
+        __Cr___tuple_impl_de653<*const basic_string<i8>>,
     >;
 
 pub type AggregatePrinter_0c9f_PrintFormattedAggregateValue_Lambda_347 =
@@ -12245,13 +12774,12 @@ pub type AggregatePrinter_2f23_PrintFormattedAggregateValue_Lambda_347 =
     internal_AggregatePrinter_PrintFormattedAggregateValue_Lambda_347_ee417<
         AggregateOfImpl_fd18,
         InGrammarImpl_PatternNode,
-        Domain_Flags,
+        Domain<Flags<i32>>,
         Domain<vector_JsType>,
         ASTNode,
         CopyableAny,
         CopyableAny,
         __tuple_impl_7588,
-        __Cr___tuple_impl_0466d<*const ASTNode, *const CopyableAny>,
     >;
 
 pub type AggregatePrinter_22ca_PrintFormattedAggregateValue_Lambda_347 =
@@ -12281,10 +12809,10 @@ pub type AggregatePrinter_5e45_PrintFormattedAggregateValue_Lambda_347 =
         AggregateOfImpl_22b7,
         ArbitraryImpl_string,
         Domain<Value>,
-        string,
+        basic_string<i8>,
         CopyableAny,
         __tuple_impl_0955,
-        __Cr___tuple_impl_15775<*const string, *const CopyableAny>,
+        __tuple_impl_b2aa,
     >;
 
 pub type AggregatePrinter_3a62_PrintFormattedAggregateValue_Lambda_347 =
@@ -12297,7 +12825,7 @@ pub type AggregatePrinter_3a62_PrintFormattedAggregateValue_Lambda_347 =
 pub type AggregatePrinter_8164_PrintFormattedAggregateValue_Lambda_347 =
     internal_AggregatePrinter_PrintFormattedAggregateValue_Lambda_347_c7c39<
         AggregateOfImpl_NumType_1_7ad2,
-        ElementOfImpl<ValueType, vector_ValueType>,
+        ElementOfImpl<ValueType>,
         ElementOfImplCorpusType,
     >;
 
@@ -13032,7 +13560,7 @@ impl AggregatePrinter_f465_PrintFormattedAggregateValue_Lambda_347 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_VariantPrinter_68fc3<Inner0, Inner1, Inner2, Inner3, T> {
+pub struct internal_VariantPrinter_68fc3<Inner0, Inner1, Inner2, Inner3, T = __tuple_impl_c66a> {
     pub inner: *const __Cr_tuple_78ba7<Inner0, Inner1, Inner2, Inner3, T>,
     pub _of: std::marker::PhantomData<(Inner0, Inner1, Inner2, Inner3)>,
 }
@@ -13042,7 +13570,7 @@ pub type VariantPrinter_Domain_Value_c3ea =
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_VariantPrinter_98591<Inner0, Inner1, Inner2, T> {
+pub struct internal_VariantPrinter_98591<Inner0, Inner1, Inner2, T = __tuple_impl_a29b> {
     pub inner: *const __Cr_tuple_5e5fd<Inner0, Inner1, Inner2, T>,
     pub _of: std::marker::PhantomData<(Inner0, Inner1, Inner2)>,
 }
@@ -13054,7 +13582,6 @@ pub type VariantPrinter_fecb = internal_VariantPrinter_98591<
     AggregateOfImpl_FunctionType_1_8b68,
     AggregateOfImpl_StructType_1_323a,
     AggregateOfImpl_ArrayType_1_e6c3,
-    __tuple_impl_a29b,
 >;
 
 #[repr(C)]
@@ -13076,19 +13603,17 @@ pub type VariantPrinter_a002 = internal_VariantPrinter_56465<
 pub type VariantPrinter_250b =
     internal_VariantPrinter_56465<BitFlagCombinationOfImpl_Flag, BitFlagCombinationOfImpl_Flag, __tuple_impl_477c>;
 
-pub type VariantPrinter_e039 =
-    internal_VariantPrinter_56465<ElementOfImpl<i32, vector_i32>, ArbitraryImpl<i32>, __tuple_impl_2246>;
+pub type VariantPrinter_e039 = internal_VariantPrinter_56465<ElementOfImpl<i32>, ArbitraryImpl<i32>, __tuple_impl_2246>;
 
 pub type VariantPrinter_c13d = internal_VariantPrinter_68fc3<
-    ElementOfImpl<vector_JsType, vector_vector_u8>,
+    ElementOfImpl<vector_JsType>,
     SequenceContainerOfImpl_vector_u8_8317,
     SequenceContainerOfImpl_vector_u8_7bbb,
     SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8,
-    __tuple_impl_c66a,
 >;
 
 pub type VariantPrinter_f640 = internal_VariantPrinter_68fc3<
-    ElementOfImpl<vector_u16, vector_vector_u16>,
+    ElementOfImpl<vector_u16>,
     SequenceContainerOfImpl_vector_u16_fa3a,
     SequenceContainerOfImpl_vector_u16_fd77,
     SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16,
@@ -13099,8 +13624,8 @@ pub type VariantPrinter_13de =
     internal_VariantPrinter_56465<ElementOfImpl<u32, vector_BigO>, InRangeImpl<u32>, __tuple_impl_9fdf>;
 
 pub type VariantPrinter_1b4b = internal_VariantPrinter_98591<
-    ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>,
-    ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>,
+    ElementOfImpl<FuzzExtMulPairwiseTree>,
+    ElementOfImpl<FuzzExtMulPairwiseTree>,
     MapImpl_Lambda_e246,
     __tuple_impl_2678,
 >;
@@ -13109,7 +13634,7 @@ pub type VariantPrinter_456d =
     internal_VariantPrinter_56465<ElementOfImpl_GenericKind, InRangeImpl<u32>, __tuple_impl_ae3b>;
 
 pub type VariantPrinter_InRangeImpl_i8_ElementOfImpl_i8 =
-    internal_VariantPrinter_56465<InRangeImpl<i8>, ElementOfImpl<i8, vector_i8>, __tuple_impl_7b67>;
+    internal_VariantPrinter_56465<InRangeImpl<i8>, ElementOfImpl<i8>, __tuple_impl_7b67>;
 
 pub type VariantPrinter_b0fb =
     internal_VariantPrinter_56465<MapImpl_Lambda_5faa, MapImpl_Lambda_e38c, __tuple_impl_d4aa>;
@@ -13256,7 +13781,7 @@ impl VariantPrinter_e039 {
     #[inline]
     pub unsafe fn PrintCorpusValue_eba5(
         this: *const Self,
-        v: *const __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
+        v: *const variant_ElementOfImplCorpusType_i32,
         mut out: FormatRawSink,
         mut mode: PrintMode,
     ) {
@@ -13457,14 +13982,21 @@ pub struct internal_VariantPrinter_PrintCorpusValue_Lambda_362_ed7bb<Inner0, Inn
 pub type VariantPrinter_InRangeImpl_i8_ElementOfImpl_i8_PrintCorpusValue_aa45_Lambda =
     internal_VariantPrinter_PrintCorpusValue_Lambda_362_ed7bb<
         InRangeImpl<i8>,
-        ElementOfImpl<i8, vector_i8>,
+        ElementOfImpl<i8>,
         variant_i8_ElementOfImplCorpusType,
         __tuple_impl_7b67,
     >;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_VariantPrinter_PrintCorpusValue_Lambda_362_d0f65<Inner0, Inner1, Inner2, Inner3, T, U> {
+pub struct internal_VariantPrinter_PrintCorpusValue_Lambda_362_d0f65<
+    Inner0,
+    Inner1,
+    Inner2,
+    Inner3,
+    T,
+    U = __tuple_impl_c66a,
+> {
     pub this_: *const internal_VariantPrinter_68fc3<Inner0, Inner1, Inner2, Inner3, U>,
     pub v: *const T,
     pub out: *mut FormatRawSink,
@@ -13484,7 +14016,7 @@ pub type VariantPrinter_Domain_Value_c3ea_PrintCorpusValue_1196_Lambda =
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_VariantPrinter_PrintCorpusValue_Lambda_362_0ed77<Inner0, Inner1, Inner2, T, U> {
+pub struct internal_VariantPrinter_PrintCorpusValue_Lambda_362_0ed77<Inner0, Inner1, Inner2, T, U = __tuple_impl_a29b> {
     pub this_: *const internal_VariantPrinter_98591<Inner0, Inner1, Inner2, U>,
     pub v: *const T,
     pub out: *mut FormatRawSink,
@@ -13497,11 +14029,10 @@ pub type VariantPrinter_fecb_PrintCorpusValue_cdd1_Lambda = internal_VariantPrin
     AggregateOfImpl_StructType_1_323a,
     AggregateOfImpl_ArrayType_1_e6c3,
     variant_00fe,
-    __tuple_impl_a29b,
 >;
 
 pub type VariantPrinter_f640_PrintCorpusValue_eba5_Lambda = internal_VariantPrinter_PrintCorpusValue_Lambda_362_d0f65<
-    ElementOfImpl<vector_u16, vector_vector_u16>,
+    ElementOfImpl<vector_u16>,
     SequenceContainerOfImpl_vector_u16_fa3a,
     SequenceContainerOfImpl_vector_u16_fd77,
     SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16,
@@ -13510,9 +14041,9 @@ pub type VariantPrinter_f640_PrintCorpusValue_eba5_Lambda = internal_VariantPrin
 >;
 
 pub type VariantPrinter_e039_PrintCorpusValue_eba5_Lambda = internal_VariantPrinter_PrintCorpusValue_Lambda_362_ed7bb<
-    ElementOfImpl<i32, vector_i32>,
+    ElementOfImpl<i32>,
     ArbitraryImpl<i32>,
-    __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
+    variant_ElementOfImplCorpusType_i32,
     __tuple_impl_2246,
 >;
 
@@ -13562,12 +14093,11 @@ pub type VariantPrinter_Domain_Value_ad88_PrintCorpusValue_aef4_Lambda =
     >;
 
 pub type VariantPrinter_c13d_PrintCorpusValue_7579_Lambda = internal_VariantPrinter_PrintCorpusValue_Lambda_362_d0f65<
-    ElementOfImpl<vector_JsType, vector_vector_u8>,
+    ElementOfImpl<vector_JsType>,
     SequenceContainerOfImpl_vector_u8_8317,
     SequenceContainerOfImpl_vector_u8_7bbb,
     SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8,
     variant_d3fa,
-    __tuple_impl_c66a,
 >;
 
 #[repr(C)]
@@ -13580,8 +14110,8 @@ pub struct VariantPrinter_a002_PrintCorpusValue_245b_Lambda {
 }
 
 pub type VariantPrinter_1b4b_PrintCorpusValue_e0ae_Lambda = internal_VariantPrinter_PrintCorpusValue_Lambda_362_0ed77<
-    ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>,
-    ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>,
+    ElementOfImpl<FuzzExtMulPairwiseTree>,
+    ElementOfImpl<FuzzExtMulPairwiseTree>,
     MapImpl_Lambda_e246,
     variant_ede0,
     __tuple_impl_2678,
@@ -14045,6 +14575,9 @@ pub struct ContainerPrinter<Domain, Inner> {
     pub _of: std::marker::PhantomData<Domain>,
 }
 
+pub type ContainerPrinter_5806 =
+    ContainerPrinter<AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>, AggregateOfImpl_22b7>;
+
 pub type ContainerPrinter_66ba = ContainerPrinter<AssociativeContainerOfImpl_set_i32_InRangeImpl_i32, InRangeImpl<i32>>;
 
 pub type ContainerPrinter_0d2f = ContainerPrinter<SequenceContainerOfImpl_vector_Value_Domain_Value, Domain<Value>>;
@@ -14058,7 +14591,7 @@ pub type ContainerPrinter_de26 = ContainerPrinter<SequenceContainerOfImpl_a678, 
 
 pub type ContainerPrinter_25f2 = ContainerPrinter<SequenceContainerOfImpl_vector_Module_Domain_Module, Domain<Module>>;
 
-impl ContainerPrinter<AssociativeContainerOfImpl_map_string_Value_0029, AggregateOfImpl_22b7> {
+impl ContainerPrinter_5806 {
     #[inline]
     pub unsafe fn PrintCorpusValue_list_tuple_string_CopyableAny_ref(
         this: *const Self,
@@ -14105,13 +14638,7 @@ impl ContainerPrinter_66ba {
 
 impl<T: Copy>
     ContainerPrinter<
-        SequenceContainerOfImpl<
-            __Cr_vector_a38e9<T, allocator<T>>,
-            Domain<T>,
-            list_CopyableAny,
-            bool,
-            __Cr_optional_15d95<bool>,
-        >,
+        SequenceContainerOfImpl<__Cr_vector_a38e9<T, allocator<T>>, Domain<T>, list_CopyableAny>,
         Domain<T>,
     >
 {
@@ -14273,14 +14800,14 @@ impl ContainerPrinter<SequenceContainerOfImpl_vector_EdgeSpec_0b25, AggregateOfI
         let mut first = true;
         let mut begin_1 = list_tuple_u8_ElementOfImplCorpusType::begin_const(val);
         let end_1 = list_tuple_u8_ElementOfImplCorpusType::end_const(val);
-        while __Cr_op_ne_T_T_7f2bb::<__Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>>(begin_1, end_1) {
+        while __Cr_op_ne_T_T_7f2bb::<tuple_u8_ElementOfImplCorpusType>(begin_1, end_1) {
             let v = begin_1.op_deref();
             if !first {
                 Format(out, &FormatSpecTemplate::new(c", ".as_ptr()));
             }
             first = false;
             PrintValue_74c8((*this).inner_domain, v, out, mode);
-            __list_const_iterator_d148::op_inc(&raw mut begin_1);
+            __list_const_iterator::<tuple_u8_ElementOfImplCorpusType>::op_inc(&raw mut begin_1);
         }
         Format(out, &FormatSpecTemplate::new(c"}".as_ptr()));
     }
@@ -14496,15 +15023,15 @@ pub unsafe fn ConsumeFileAndLineNumber(v: *mut basic_string_view<i8, char_traits
 }
 
 pub unsafe fn GetFunctionName_Lambda_ref<F: Copy>(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     f: *const F,
     default_name: basic_string_view<i8, char_traits_i8>,
 ) {
-    string::ctor_string_view_0(ret, default_name, rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_string_view_0(ret, default_name, rt::zeroed!(allocator<i8>));
 }
 
 pub unsafe fn GetFunctionName<T: Copy, U: Copy>(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     f: Option<unsafe fn(*mut T, *const U)>,
     default_name: basic_string_view<i8, char_traits_i8>,
 ) {
@@ -14522,11 +15049,11 @@ pub unsafe fn GetFunctionName<T: Copy, U: Copy>(
             );
             ConsumeFileAndLineNumber(&raw mut v);
             ConsumeUnnecessaryNamespacePrefix(&raw mut v);
-            string::ctor_string_view_0(ret, v, rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_string_view_0(ret, v, rt::zeroed!(allocator<i8>));
             return;
         }
     }
-    string::ctor_string_view_0(ret, default_name, rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_string_view_0(ret, default_name, rt::zeroed!(allocator<i8>));
 }
 
 #[repr(C)]
@@ -14544,7 +15071,7 @@ pub type MappedPrinter_Lambda_ArbitraryImpl_f64 =
     internal_MappedPrinter_895f1<ArbitraryJsonPrimitive_Lambda<f64>, ArbitraryImpl_f64>;
 
 pub type MappedPrinter_Lambda_ArbitraryImpl_string =
-    internal_MappedPrinter_895f1<ArbitraryJsonPrimitive_Lambda<string>, ArbitraryImpl_string>;
+    internal_MappedPrinter_895f1<ArbitraryJsonPrimitive_Lambda<basic_string<i8>>, ArbitraryImpl_string>;
 
 pub type internal_MappedPrinter_Lambda_InRangeImpl_i8_f3bdf =
     internal_MappedPrinter_895f1<ArbitraryBytes_Lambda<u8>, InRangeImpl<i8>>;
@@ -14579,7 +15106,7 @@ pub type MappedPrinter_Lambda_83de = internal_MappedPrinter_895f1<
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_MappedPrinter_39d97<Mapper, Inner0, Inner1, Inner2, T> {
+pub struct internal_MappedPrinter_39d97<Mapper, Inner0, Inner1, Inner2, T = __tuple_impl_5c39> {
     pub mapper: *const Mapper,
     pub inner: *const __Cr_tuple_5e5fd<Inner0, Inner1, Inner2, T>,
     pub map_fn_name: basic_string_view<i8, char_traits_i8>,
@@ -14598,7 +15125,7 @@ pub type MappedPrinter_Lambda_4ce7 = internal_MappedPrinter_39d97<
     ConstructorOf_RefType_d3ff_Lambda,
     VariantOfImpl_53a7,
     ElementOfImpl_SharedFlag,
-    ElementOfImpl<Nullability, vector_Nullability>,
+    ElementOfImpl<Nullability>,
     __tuple_impl_69ad,
 >;
 
@@ -14607,7 +15134,6 @@ pub type MappedPrinter_Lambda_1552 = internal_MappedPrinter_39d97<
     VariantOfImpl_fd79,
     ArbitraryImpl_bool,
     OneOfImpl_bebd,
-    __tuple_impl_5c39,
 >;
 
 pub type MappedPrinter_Lambda_82ab = internal_MappedPrinter_895f1<
@@ -14617,7 +15143,7 @@ pub type MappedPrinter_Lambda_82ab = internal_MappedPrinter_895f1<
 
 pub type MappedPrinter_fn_b300 = internal_MappedPrinter_895f1<
     Option<unsafe fn(*mut Value, *const map_string_Value)>,
-    AssociativeContainerOfImpl_map_string_Value_0029,
+    AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>,
 >;
 
 pub type MappedPrinter_fn_e17f = internal_MappedPrinter_895f1<
@@ -14626,7 +15152,7 @@ pub type MappedPrinter_fn_e17f = internal_MappedPrinter_895f1<
 >;
 
 pub type MappedPrinter_fn_Domain_Value =
-    internal_MappedPrinter_895f1<Option<unsafe fn(*mut string, *const Value)>, Domain<Value>>;
+    internal_MappedPrinter_895f1<Option<unsafe fn(*mut basic_string<i8>, *const Value)>, Domain<Value>>;
 
 impl MappedPrinter_Lambda_ArbitraryImpl_bool {
     #[inline]
@@ -14670,7 +15196,7 @@ impl MappedPrinter_Lambda_ArbitraryImpl_bool {
                     (*this).map_fn_name
                 };
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     Format_string(
                         out,
                         &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s(".as_ptr()),
@@ -14741,7 +15267,7 @@ impl MappedPrinter_Lambda_ArbitraryImpl_f64 {
                     (*this).map_fn_name
                 };
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     Format_string(
                         out,
                         &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s(".as_ptr()),
@@ -14777,7 +15303,7 @@ impl MappedPrinter_Lambda_ArbitraryImpl_string {
     #[inline]
     pub unsafe fn PrintCorpusValue_tuple_string(
         this: *const Self,
-        corpus_value: *const __Cr_tuple_39ed7<string>,
+        corpus_value: *const __Cr_tuple_39ed7<basic_string<i8>>,
         mut out: FormatRawSink,
         mut mode: PrintMode,
     ) {
@@ -14815,12 +15341,12 @@ impl MappedPrinter_Lambda_ArbitraryImpl_string {
                     (*this).map_fn_name
                 };
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     Format_string(
                         out,
                         &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s(".as_ptr()),
                         {
-                            GetFunctionName_Lambda_ref::<ArbitraryJsonPrimitive_Lambda<string>>(
+                            GetFunctionName_Lambda_ref::<ArbitraryJsonPrimitive_Lambda<basic_string<i8>>>(
                                 t_1.p(),
                                 (*this).mapper,
                                 default_name,
@@ -14861,7 +15387,7 @@ impl internal_MappedPrinter_895f1<ArbitraryFlags_Lambda_54, OneOfImpl_9ab7> {
         match mode {
             print_mode::kHumanReadable => {
                 // In human readable mode we try and print the user value.
-                UnknownPrinter::PrintUserValue::<Flags<i32, i32>>(
+                UnknownPrinter::PrintUserValue::<Flags<i32>>(
                     &mut internal_AutodetectTypePrinter_658_d6e31(),
                     &raw const value,
                     out,
@@ -14883,7 +15409,7 @@ impl internal_MappedPrinter_895f1<ArbitraryFlags_Lambda_54, OneOfImpl_9ab7> {
                     (*this).map_fn_name
                 };
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     Format_string(
                         out,
                         &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s(".as_ptr()),
@@ -14955,7 +15481,7 @@ impl internal_MappedPrinter_Lambda_InRangeImpl_i8_f3bdf {
                     (*this).map_fn_name
                 };
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     Format_string(
                         out,
                         &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s(".as_ptr()),
@@ -15028,7 +15554,7 @@ impl internal_MappedPrinter_Lambda_InRangeImpl_i8_6c4ec {
                     (*this).map_fn_name
                 };
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     Format_string(
                         out,
                         &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s(".as_ptr()),
@@ -15100,7 +15626,7 @@ impl MappedPrinter_Lambda_c74d {
                     (*this).map_fn_name
                 };
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     Format_string(
                         out,
                         &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s(".as_ptr()),
@@ -15169,7 +15695,7 @@ impl MappedPrinter_Lambda_9663 {
                     (*this).map_fn_name
                 };
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     Format_string(
                         out,
                         &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s(".as_ptr()),
@@ -15246,7 +15772,7 @@ impl MappedPrinter_Lambda_ArbitraryImpl_u32 {
                     (*this).map_fn_name
                 };
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     Format_string(
                         out,
                         &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s(".as_ptr()),
@@ -15315,7 +15841,7 @@ impl MappedPrinter_Lambda_InRangeImpl_i32 {
                     (*this).map_fn_name
                 };
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     Format_string(
                         out,
                         &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s(".as_ptr()),
@@ -15394,7 +15920,7 @@ impl internal_MappedPrinter_895f1<ArbitrarySimd_Lambda_651, AggregateOfImpl_arra
                     (*this).map_fn_name
                 };
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     Format_string(
                         out,
                         &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s(".as_ptr()),
@@ -15475,7 +16001,7 @@ impl MappedPrinter_Lambda_6af3 {
                     (*this).map_fn_name
                 };
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     Format_string(
                         out,
                         &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s(".as_ptr()),
@@ -15543,7 +16069,7 @@ impl MappedPrinter_Lambda_83de {
                     (*this).map_fn_name
                 };
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     Format_string(
                         out,
                         &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s(".as_ptr()),
@@ -15622,7 +16148,7 @@ impl MappedPrinter_Lambda_8b28 {
                     (*this).map_fn_name
                 };
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     Format_string(
                         out,
                         &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s(".as_ptr()),
@@ -15695,7 +16221,7 @@ impl MappedPrinter_Lambda_4ce7 {
                     (*this).map_fn_name
                 };
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     Format_string(
                         out,
                         &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s(".as_ptr()),
@@ -15772,7 +16298,7 @@ impl MappedPrinter_Lambda_1552 {
                     (*this).map_fn_name
                 };
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     Format_string(
                         out,
                         &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s(".as_ptr()),
@@ -15844,7 +16370,7 @@ impl MappedPrinter_Lambda_82ab {
                     (*this).map_fn_name
                 };
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     Format_string(
                         out,
                         &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s(".as_ptr()),
@@ -15911,7 +16437,7 @@ impl MappedPrinter_fn_b300 {
                     (*this).map_fn_name
                 };
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     Format_string(
                         out,
                         &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s(".as_ptr()),
@@ -15976,7 +16502,7 @@ impl MappedPrinter_fn_e17f {
                     (*this).map_fn_name
                 };
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     Format_string(
                         out,
                         &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s(".as_ptr()),
@@ -16012,7 +16538,7 @@ impl MappedPrinter_fn_Domain_Value {
         mut out: FormatRawSink,
         mut mode: PrintMode,
     ) {
-        let mut value = rt::room!(string);
+        let mut value = rt::room!(basic_string<i8>);
         internal_ApplyIndex_1_Lambda_Lambda_54_ba1de(
             &raw mut value,
             MappedPrinter_fn_Domain_Value_PrintCorpusValue_tuple_CopyableAny_Lambda_507 { this_: this, corpus_value },
@@ -16038,12 +16564,12 @@ impl MappedPrinter_fn_Domain_Value {
                     (*this).map_fn_name
                 };
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     Format_string(
                         out,
                         &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s(".as_ptr()),
                         {
-                            GetFunctionName::<string, Value>(t_1.p(), *(*this).mapper, default_name);
+                            GetFunctionName::<basic_string<i8>, Value>(t_1.p(), *(*this).mapper, default_name);
                             t_1.live()
                         },
                     );
@@ -16089,7 +16615,14 @@ pub type MappedPrinter_Lambda_9663_PrintCorpusValue_25f3_Lambda_507 =
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_MappedPrinter_PrintCorpusValue_Lambda_507_45e11<Mapper, Inner0, Inner1, Inner2, CorpusT, T> {
+pub struct internal_MappedPrinter_PrintCorpusValue_Lambda_507_45e11<
+    Mapper,
+    Inner0,
+    Inner1,
+    Inner2,
+    CorpusT,
+    T = __tuple_impl_5c39,
+> {
     pub this_: *const internal_MappedPrinter_39d97<Mapper, Inner0, Inner1, Inner2, T>,
     pub corpus_value: *const CorpusT,
     pub _of: std::marker::PhantomData<(Inner0, Inner1, Inner2)>,
@@ -16100,7 +16633,7 @@ pub type MappedPrinter_Lambda_4ce7_PrintCorpusValue_ab1f_Lambda_507 =
         ConstructorOf_RefType_d3ff_Lambda,
         VariantOfImpl_53a7,
         ElementOfImpl_SharedFlag,
-        ElementOfImpl<Nullability, vector_Nullability>,
+        ElementOfImpl<Nullability>,
         tuple_7caf,
         __tuple_impl_69ad,
     >;
@@ -16135,7 +16668,7 @@ pub type internal_MappedPrinter_Lambda_InRangeImpl_i8_PrintCorpusValue_tuple_i8_
 
 pub type MappedPrinter_fn_Domain_Value_PrintCorpusValue_tuple_CopyableAny_Lambda_507 =
     internal_MappedPrinter_PrintCorpusValue_Lambda_507_31b85<
-        Option<unsafe fn(*mut string, *const Value)>,
+        Option<unsafe fn(*mut basic_string<i8>, *const Value)>,
         Domain<Value>,
         __Cr_tuple_39ed7<CopyableAny>,
     >;
@@ -16150,7 +16683,7 @@ pub struct MappedPrinter_Lambda_6af3_PrintCorpusValue_de7b_Lambda_507 {
 pub type MappedPrinter_fn_b300_PrintCorpusValue_6629_Lambda_507 =
     internal_MappedPrinter_PrintCorpusValue_Lambda_507_31b85<
         Option<unsafe fn(*mut Value, *const map_string_Value)>,
-        AssociativeContainerOfImpl_map_string_Value_0029,
+        AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>,
         __Cr_tuple_39ed7<list_tuple_string_CopyableAny>,
     >;
 
@@ -16184,9 +16717,9 @@ pub type MappedPrinter_Lambda_InRangeImpl_i32_PrintCorpusValue_tuple_i32_Lambda_
 
 pub type MappedPrinter_Lambda_ArbitraryImpl_string_PrintCorpusValue_tuple_string_Lambda_507 =
     internal_MappedPrinter_PrintCorpusValue_Lambda_507_31b85<
-        ArbitraryJsonPrimitive_Lambda<string>,
+        ArbitraryJsonPrimitive_Lambda<basic_string<i8>>,
         ArbitraryImpl_string,
-        __Cr_tuple_39ed7<string>,
+        __Cr_tuple_39ed7<basic_string<i8>>,
     >;
 
 pub type MappedPrinter_Lambda_1552_PrintCorpusValue_c6f4_Lambda_507 =
@@ -16196,7 +16729,6 @@ pub type MappedPrinter_Lambda_1552_PrintCorpusValue_c6f4_Lambda_507 =
         ArbitraryImpl_bool,
         OneOfImpl_bebd,
         tuple_d73d,
-        __tuple_impl_5c39,
     >;
 
 pub type MappedPrinter_Lambda_8b28_PrintCorpusValue_tuple_i32_i32_tuple_i32_Lambda_507 =
@@ -16276,13 +16808,13 @@ impl MappedPrinter_Lambda_ArbitraryImpl_string_PrintCorpusValue_tuple_string_Lam
         I: integral_constant<usize>,
     ) {
         {
-            rt::temp!(t_1, string);
-            ArbitraryJsonPrimitive_Lambda::<string>::call_string_ref(ret, (*(*this).this_).mapper, {
+            rt::temp!(t_1, basic_string<i8>);
+            ArbitraryJsonPrimitive_Lambda::<basic_string<i8>>::call_string_ref(ret, (*(*this).this_).mapper, {
                 ContainerOfImplBase_80f1::GetValue_string_ref(
                     t_1.p(),
                     __Cr_get_T_1094_2d401::<ArbitraryImpl_string>((*(*this).this_).inner)
                         as *const ContainerOfImplBase_80f1,
-                    __Cr_get_T_1094_2d401::<string>((*this).corpus_value),
+                    __Cr_get_T_1094_2d401::<basic_string<i8>>((*this).corpus_value),
                 );
                 t_1.live()
             });
@@ -16295,7 +16827,7 @@ impl MappedPrinter_Lambda_116f_PrintCorpusValue_tuple_variant_Flag_Flag_Lambda_5
     pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_507_f43ad(
         this: *const Self,
         I: integral_constant<usize>,
-    ) -> Flags<i32, i32> {
+    ) -> Flags<i32> {
         ArbitraryFlags_Lambda_54::call_Flag(
             (*(*this).this_).mapper,
             OneOfImpl_9ab7::GetValue_variant_Flag_Flag_ref(
@@ -16538,7 +17070,7 @@ impl MappedPrinter_Lambda_4ce7_PrintCorpusValue_ab1f_Lambda_507 {
                 get_1_6275((*(*this).this_).inner),
                 *get_1_f527((*this).corpus_value),
             ),
-            ElementOfImpl::<Nullability, vector_Nullability>::internal_GetValue_ElementOfImplCorpusType_const_b261d(
+            <ElementOfImpl<Nullability>>::internal_GetValue_ElementOfImplCorpusType_const_b261d(
                 get_2_8a2d((*(*this).this_).inner),
                 *get_2_b0b8((*this).corpus_value),
             ),
@@ -16609,8 +17141,9 @@ impl MappedPrinter_fn_b300_PrintCorpusValue_6629_Lambda_507 {
             rt::known(*(*(*this).this_).mapper)(ret, {
                 ContainerOfImplBase_7ef9::GetValue_list_tuple_string_CopyableAny_ref(
                     t_1.p(),
-                    __Cr_get_T_1094_2d401::<AssociativeContainerOfImpl_map_string_Value_0029>((*(*this).this_).inner)
-                        as *const ContainerOfImplBase_7ef9,
+                    __Cr_get_T_1094_2d401::<AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>>(
+                        (*(*this).this_).inner,
+                    ) as *const ContainerOfImplBase_7ef9,
                     __Cr_get_T_1094_2d401::<list_tuple_string_CopyableAny>((*this).corpus_value),
                 );
                 t_1.live()
@@ -16644,7 +17177,7 @@ impl MappedPrinter_fn_e17f_PrintCorpusValue_tuple_list_CopyableAny_Lambda_507 {
 impl MappedPrinter_fn_Domain_Value_PrintCorpusValue_tuple_CopyableAny_Lambda_507 {
     #[inline]
     pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_507_3d1b5(
-        ret: *mut string,
+        ret: *mut basic_string<i8>,
         this: *const Self,
         I: integral_constant<usize>,
     ) {
@@ -16687,7 +17220,14 @@ pub type MappedPrinter_Lambda_9663_PrintCorpusValue_25f3_Lambda_537 =
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_MappedPrinter_PrintCorpusValue_Lambda_537_9f063<Mapper, Inner0, Inner1, Inner2, CorpusT, T> {
+pub struct internal_MappedPrinter_PrintCorpusValue_Lambda_537_9f063<
+    Mapper,
+    Inner0,
+    Inner1,
+    Inner2,
+    CorpusT,
+    T = __tuple_impl_5c39,
+> {
     pub out: *mut FormatRawSink,
     pub this_: *const internal_MappedPrinter_39d97<Mapper, Inner0, Inner1, Inner2, T>,
     pub corpus_value: *const CorpusT,
@@ -16700,7 +17240,7 @@ pub type MappedPrinter_Lambda_4ce7_PrintCorpusValue_ab1f_Lambda_537 =
         ConstructorOf_RefType_d3ff_Lambda,
         VariantOfImpl_53a7,
         ElementOfImpl_SharedFlag,
-        ElementOfImpl<Nullability, vector_Nullability>,
+        ElementOfImpl<Nullability>,
         tuple_7caf,
         __tuple_impl_69ad,
     >;
@@ -16735,7 +17275,7 @@ pub type internal_MappedPrinter_Lambda_InRangeImpl_i8_PrintCorpusValue_tuple_i8_
 
 pub type MappedPrinter_fn_Domain_Value_PrintCorpusValue_tuple_CopyableAny_Lambda_537 =
     internal_MappedPrinter_PrintCorpusValue_Lambda_537_489b9<
-        Option<unsafe fn(*mut string, *const Value)>,
+        Option<unsafe fn(*mut basic_string<i8>, *const Value)>,
         Domain<Value>,
         __Cr_tuple_39ed7<CopyableAny>,
     >;
@@ -16752,7 +17292,7 @@ pub struct MappedPrinter_Lambda_6af3_PrintCorpusValue_de7b_Lambda_537 {
 pub type MappedPrinter_fn_b300_PrintCorpusValue_6629_Lambda_537 =
     internal_MappedPrinter_PrintCorpusValue_Lambda_537_489b9<
         Option<unsafe fn(*mut Value, *const map_string_Value)>,
-        AssociativeContainerOfImpl_map_string_Value_0029,
+        AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>,
         __Cr_tuple_39ed7<list_tuple_string_CopyableAny>,
     >;
 
@@ -16786,9 +17326,9 @@ pub type MappedPrinter_Lambda_InRangeImpl_i32_PrintCorpusValue_tuple_i32_Lambda_
 
 pub type MappedPrinter_Lambda_ArbitraryImpl_string_PrintCorpusValue_tuple_string_Lambda_537 =
     internal_MappedPrinter_PrintCorpusValue_Lambda_537_489b9<
-        ArbitraryJsonPrimitive_Lambda<string>,
+        ArbitraryJsonPrimitive_Lambda<basic_string<i8>>,
         ArbitraryImpl_string,
-        __Cr_tuple_39ed7<string>,
+        __Cr_tuple_39ed7<basic_string<i8>>,
     >;
 
 pub type MappedPrinter_Lambda_1552_PrintCorpusValue_c6f4_Lambda_537 =
@@ -16798,7 +17338,6 @@ pub type MappedPrinter_Lambda_1552_PrintCorpusValue_c6f4_Lambda_537 =
         ArbitraryImpl_bool,
         OneOfImpl_bebd,
         tuple_d73d,
-        __tuple_impl_5c39,
     >;
 
 pub type MappedPrinter_Lambda_8b28_PrintCorpusValue_tuple_i32_i32_tuple_i32_Lambda_537 =
@@ -16879,7 +17418,7 @@ impl MappedPrinter_Lambda_ArbitraryImpl_string_PrintCorpusValue_tuple_string_Lam
         }
         PrintValue::<ArbitraryImpl_string, ArbitraryImpl<i8>>(
             __Cr_get_T_1094_2d401::<ArbitraryImpl_string>((*(*this).this_).inner),
-            __Cr_get_T_1094_2d401::<string>((*this).corpus_value),
+            __Cr_get_T_1094_2d401::<basic_string<i8>>((*this).corpus_value),
             *(*this).out,
             *(*this).mode,
         );
@@ -17373,7 +17912,9 @@ impl MappedPrinter_fn_b300_PrintCorpusValue_6629_Lambda_537 {
             Format(*(*this).out, &FormatSpecTemplate::new(c", ".as_ptr()));
         }
         PrintValue_ba5f(
-            __Cr_get_T_1094_2d401::<AssociativeContainerOfImpl_map_string_Value_0029>((*(*this).this_).inner),
+            __Cr_get_T_1094_2d401::<AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>>(
+                (*(*this).this_).inner,
+            ),
             __Cr_get_T_1094_2d401::<list_tuple_string_CopyableAny>((*this).corpus_value),
             *(*this).out,
             *(*this).mode,
@@ -17433,13 +17974,20 @@ pub type internal_MappedPrinter_Lambda_InRangeImpl_i8_PrintCorpusValue_tuple_i8_
 pub type MappedPrinter_fn_b300_PrintCorpusValue_6629_Lambda_542 =
     internal_MappedPrinter_PrintCorpusValue_Lambda_542_d8b7f<
         Option<unsafe fn(*mut Value, *const map_string_Value)>,
-        AssociativeContainerOfImpl_map_string_Value_0029,
+        AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>,
         __Cr_tuple_39ed7<list_tuple_string_CopyableAny>,
     >;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_MappedPrinter_PrintCorpusValue_Lambda_542_f838d<Mapper, Inner0, Inner1, Inner2, CorpusT, T> {
+pub struct internal_MappedPrinter_PrintCorpusValue_Lambda_542_f838d<
+    Mapper,
+    Inner0,
+    Inner1,
+    Inner2,
+    CorpusT,
+    T = __tuple_impl_5c39,
+> {
     pub print_one:
         *const internal_MappedPrinter_PrintCorpusValue_Lambda_537_9f063<Mapper, Inner0, Inner1, Inner2, CorpusT, T>,
     pub _of: std::marker::PhantomData<(Inner0, Inner1, Inner2)>,
@@ -17464,9 +18012,9 @@ pub type MappedPrinter_Lambda_ArbitraryImpl_bool_PrintCorpusValue_tuple_bool_Lam
 
 pub type MappedPrinter_Lambda_ArbitraryImpl_string_PrintCorpusValue_tuple_string_Lambda_542 =
     internal_MappedPrinter_PrintCorpusValue_Lambda_542_d8b7f<
-        ArbitraryJsonPrimitive_Lambda<string>,
+        ArbitraryJsonPrimitive_Lambda<basic_string<i8>>,
         ArbitraryImpl_string,
-        __Cr_tuple_39ed7<string>,
+        __Cr_tuple_39ed7<basic_string<i8>>,
     >;
 
 pub type MappedPrinter_Lambda_82ab_PrintCorpusValue_6e1b_Lambda_542 =
@@ -17516,7 +18064,7 @@ pub type MappedPrinter_Lambda_4ce7_PrintCorpusValue_ab1f_Lambda_542 =
         ConstructorOf_RefType_d3ff_Lambda,
         VariantOfImpl_53a7,
         ElementOfImpl_SharedFlag,
-        ElementOfImpl<Nullability, vector_Nullability>,
+        ElementOfImpl<Nullability>,
         tuple_7caf,
         __tuple_impl_69ad,
     >;
@@ -17563,7 +18111,6 @@ pub type MappedPrinter_Lambda_1552_PrintCorpusValue_c6f4_Lambda_542 =
         ArbitraryImpl_bool,
         OneOfImpl_bebd,
         tuple_d73d,
-        __tuple_impl_5c39,
     >;
 
 #[repr(C)]
@@ -17574,7 +18121,7 @@ pub struct MappedPrinter_Lambda_6af3_PrintCorpusValue_de7b_Lambda_542 {
 
 pub type MappedPrinter_fn_Domain_Value_PrintCorpusValue_tuple_CopyableAny_Lambda_542 =
     internal_MappedPrinter_PrintCorpusValue_Lambda_542_d8b7f<
-        Option<unsafe fn(*mut string, *const Value)>,
+        Option<unsafe fn(*mut basic_string<i8>, *const Value)>,
         Domain<Value>,
         __Cr_tuple_39ed7<CopyableAny>,
     >;
@@ -18004,12 +18551,15 @@ impl AutodetectAggregatePrinter {
     #[inline]
     pub unsafe fn PrintUserValue_pair_string_Value(
         this: *mut Self,
-        v: *const pair<string, Value>,
+        v: *const pair_const_string_Value,
         mut out: FormatRawSink,
         mut mode: PrintMode,
     ) {
         let mut bound = DetectBindAggregate_const_pair_string_Value_2(v);
-        let print_one = AutodetectAggregatePrinter_PrintUserValue_pair_string_Value_Lambda_610 {
+        let print_one = AutodetectAggregatePrinter_PrintUserValue_Lambda_610::<
+            pair_const_string_Value,
+            tuple_string_ref_Value_ref,
+        > {
             out: &raw mut out,
             bound: &raw mut bound,
             mode: &raw mut mode,
@@ -18020,12 +18570,13 @@ impl AutodetectAggregatePrinter {
             &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"%s{".as_ptr()),
             &GetTypeNameIfUserDefined_pair_string_Value(),
         );
-        internal_ApplyIndex_2_Lambda_Lambda_54_f4c3e(
-            AutodetectAggregatePrinter_PrintUserValue_pair_string_Value_Lambda_618 {
-                print_one: &raw const print_one,
-                _of: std::marker::PhantomData,
-            },
-        );
+        internal_ApplyIndex_2_Lambda_Lambda_54_f4c3e(AutodetectAggregatePrinter_PrintUserValue_Lambda_618::<
+            pair_const_string_Value,
+            tuple_string_ref_Value_ref,
+        > {
+            print_one: &raw const print_one,
+            _of: std::marker::PhantomData,
+        });
         Format(out, &FormatSpecTemplate::new(c"}".as_ptr()));
     }
 
@@ -18279,11 +18830,11 @@ impl AutodetectAggregatePrinter {
     #[inline]
     pub unsafe fn PrintUserValue_tuple_string(
         this: *mut Self,
-        v: *const __Cr_tuple_39ed7<string>,
+        v: *const __Cr_tuple_39ed7<basic_string<i8>>,
         mut out: FormatRawSink,
         mut mode: PrintMode,
     ) {
-        let mut bound = DetectBindAggregate::<string>(v);
+        let mut bound = DetectBindAggregate::<basic_string<i8>>(v);
         let print_one = AutodetectAggregatePrinter_PrintUserValue_tuple_string_Lambda_610 {
             out: &raw mut out,
             bound: &raw mut bound,
@@ -18900,7 +19451,7 @@ pub struct AutodetectAggregatePrinter_PrintUserValue_Lambda_610<T, U> {
 }
 
 pub type AutodetectAggregatePrinter_PrintUserValue_array_u8_16_Lambda_610 =
-    AutodetectAggregatePrinter_PrintUserValue_Lambda_610<__Cr_array_b7f31<u8, 16>, tuple_u8_ref_u8_ref_4417>;
+    AutodetectAggregatePrinter_PrintUserValue_Lambda_610<__Cr_array_b7f31<u8, 16>, __Cr_tuple_6bd31<*const u8>>;
 
 pub type AutodetectAggregatePrinter_PrintUserValue_StructType_Lambda_610 =
     AutodetectAggregatePrinter_PrintUserValue_Lambda_610<StructType, __Cr_tuple_39ed7<*const vector_FieldType>>;
@@ -18915,10 +19466,10 @@ pub type AutodetectAggregatePrinter_PrintUserValue_array_Simd128_4_Lambda_610 =
     AutodetectAggregatePrinter_PrintUserValue_Lambda_610<__Cr_array_b7f31<Simd128, 4>, tuple_Simd128_ref_efc2>;
 
 pub type AutodetectAggregatePrinter_PrintUserValue_tuple_string_Lambda_610 =
-    AutodetectAggregatePrinter_PrintUserValue_Lambda_610<__Cr_tuple_39ed7<string>, __Cr_tuple_39ed7<*const string>>;
-
-pub type AutodetectAggregatePrinter_PrintUserValue_pair_string_Value_Lambda_610 =
-    AutodetectAggregatePrinter_PrintUserValue_Lambda_610<pair<string, Value>, tuple_string_ref_Value_ref>;
+    AutodetectAggregatePrinter_PrintUserValue_Lambda_610<
+        __Cr_tuple_39ed7<basic_string<i8>>,
+        __Cr_tuple_39ed7<*const basic_string<i8>>,
+    >;
 
 pub type AutodetectAggregatePrinter_PrintUserValue_array_Simd128_3_Lambda_610 =
     AutodetectAggregatePrinter_PrintUserValue_Lambda_610<__Cr_array_b7f31<Simd128, 3>, tuple_Simd128_ref_c67b>;
@@ -19412,7 +19963,7 @@ impl AutodetectAggregatePrinter_PrintUserValue_array_Simd128_4_Lambda_610 {
     }
 }
 
-impl AutodetectAggregatePrinter_PrintUserValue_pair_string_Value_Lambda_610 {
+impl AutodetectAggregatePrinter_PrintUserValue_Lambda_610<pair_const_string_Value, tuple_string_ref_Value_ref> {
     #[inline]
     pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_610_edf07(
         this: *const Self,
@@ -19700,7 +20251,7 @@ impl AutodetectAggregatePrinter_PrintUserValue_Lambda_610<tuple_string_string, _
             Format(*(*this).out, &FormatSpecTemplate::new(c", ".as_ptr()));
         }
         internal_AutodetectTypePrinter_658_ad147().PrintUserValue_string(
-            __Cr_get_tuple_string_ref_string_ref_ref_1086_1c71d::<*const string>((*this).bound),
+            __Cr_get_tuple_string_ref_string_ref_ref_1086_1c71d::<*const basic_string<i8>>((*this).bound),
             *(*this).out,
             *(*this).mode,
         );
@@ -19715,7 +20266,7 @@ impl AutodetectAggregatePrinter_PrintUserValue_Lambda_610<tuple_string_string, _
             Format(*(*this).out, &FormatSpecTemplate::new(c", ".as_ptr()));
         }
         internal_AutodetectTypePrinter_658_ad147().PrintUserValue_string(
-            __Cr_get_tuple_string_ref_string_ref_ref_1086_c83ff::<*const string>((*this).bound),
+            __Cr_get_tuple_string_ref_string_ref_ref_1086_c83ff::<*const basic_string<i8>>((*this).bound),
             *(*this).out,
             *(*this).mode,
         );
@@ -19746,7 +20297,7 @@ impl AutodetectAggregatePrinter_PrintUserValue_Lambda_610<tuple_string_Flags_vec
         if I.to_usize::<1>() > 0 {
             Format(*(*this).out, &FormatSpecTemplate::new(c", ".as_ptr()));
         }
-        UnknownPrinter::PrintUserValue::<Flags<i32, i32>>(
+        UnknownPrinter::PrintUserValue::<Flags<i32>>(
             &mut internal_AutodetectTypePrinter_658_d6e31(),
             get_1_string_ref_e4d1((*this).bound),
             *(*this).out,
@@ -19795,7 +20346,7 @@ impl AutodetectAggregatePrinter_PrintUserValue_Lambda_610<tuple_string_Flags_vec
         if I.to_usize::<1>() > 0 {
             Format(*(*this).out, &FormatSpecTemplate::new(c", ".as_ptr()));
         }
-        UnknownPrinter::PrintUserValue::<Flags<i32, i32>>(
+        UnknownPrinter::PrintUserValue::<Flags<i32>>(
             &mut internal_AutodetectTypePrinter_658_d6e31(),
             get_1_string_ref_658d((*this).bound),
             *(*this).out,
@@ -19830,7 +20381,7 @@ impl AutodetectAggregatePrinter_PrintUserValue_tuple_string_Lambda_610 {
             Format(*(*this).out, &FormatSpecTemplate::new(c", ".as_ptr()));
         }
         internal_AutodetectTypePrinter_658_ad147().PrintUserValue_string(
-            __Cr_get_T_1086_dd313::<*const string>((*this).bound),
+            __Cr_get_T_1086_dd313::<*const basic_string<i8>>((*this).bound),
             *(*this).out,
             *(*this).mode,
         );
@@ -20861,7 +21412,7 @@ pub type AutodetectAggregatePrinter_PrintUserValue_array_Simd128_3_Lambda_618 =
     AutodetectAggregatePrinter_PrintUserValue_Lambda_618<__Cr_array_b7f31<Simd128, 3>, tuple_Simd128_ref_c67b>;
 
 pub type AutodetectAggregatePrinter_PrintUserValue_array_u8_16_Lambda_618 =
-    AutodetectAggregatePrinter_PrintUserValue_Lambda_618<__Cr_array_b7f31<u8, 16>, tuple_u8_ref_u8_ref_4417>;
+    AutodetectAggregatePrinter_PrintUserValue_Lambda_618<__Cr_array_b7f31<u8, 16>, __Cr_tuple_6bd31<*const u8>>;
 
 pub type AutodetectAggregatePrinter_PrintUserValue_NumType_Lambda_618 =
     AutodetectAggregatePrinter_PrintUserValue_Lambda_618<NumType, __Cr_tuple_39ed7<*const ValueType>>;
@@ -20871,9 +21422,6 @@ pub type AutodetectAggregatePrinter_PrintUserValue_array_Simd128_4_Lambda_618 =
 
 pub type AutodetectAggregatePrinter_PrintUserValue_ArrayType_Lambda_618 =
     AutodetectAggregatePrinter_PrintUserValue_Lambda_618<ArrayType, __Cr_tuple_39ed7<*const FieldType>>;
-
-pub type AutodetectAggregatePrinter_PrintUserValue_pair_string_Value_Lambda_618 =
-    AutodetectAggregatePrinter_PrintUserValue_Lambda_618<pair<string, Value>, tuple_string_ref_Value_ref>;
 
 pub type AutodetectAggregatePrinter_PrintUserValue_array_i32_4_Lambda_618 =
     AutodetectAggregatePrinter_PrintUserValue_Lambda_618<
@@ -20885,7 +21433,10 @@ pub type AutodetectAggregatePrinter_PrintUserValue_array_Simd128_2_Lambda_618 =
     AutodetectAggregatePrinter_PrintUserValue_Lambda_618<__Cr_array_b7f31<Simd128, 2>, tuple_Simd128_ref_Simd128_ref>;
 
 pub type AutodetectAggregatePrinter_PrintUserValue_tuple_string_Lambda_618 =
-    AutodetectAggregatePrinter_PrintUserValue_Lambda_618<__Cr_tuple_39ed7<string>, __Cr_tuple_39ed7<*const string>>;
+    AutodetectAggregatePrinter_PrintUserValue_Lambda_618<
+        __Cr_tuple_39ed7<basic_string<i8>>,
+        __Cr_tuple_39ed7<*const basic_string<i8>>,
+    >;
 
 pub type AutodetectAggregatePrinter_PrintUserValue_StructType_Lambda_618 =
     AutodetectAggregatePrinter_PrintUserValue_Lambda_618<StructType, __Cr_tuple_39ed7<*const vector_FieldType>>;
@@ -20996,11 +21547,11 @@ impl AutodetectAggregatePrinter_PrintUserValue_array_Simd128_4_Lambda_618 {
     }
 }
 
-impl AutodetectAggregatePrinter_PrintUserValue_pair_string_Value_Lambda_618 {
+impl AutodetectAggregatePrinter_PrintUserValue_Lambda_618<pair_const_string_Value, tuple_string_ref_Value_ref> {
     #[inline]
     pub unsafe fn call_7326(this: *const Self, Is: integral_constant<usize>, Is_2: integral_constant<usize>) {
-        AutodetectAggregatePrinter_PrintUserValue_pair_string_Value_Lambda_610::internal_call_integral_constant_usize_0_integral_constant_usize_0_const_610_edf07((*this).print_one, Is);
-        AutodetectAggregatePrinter_PrintUserValue_pair_string_Value_Lambda_610::internal_call_integral_constant_usize_1_integral_constant_usize_1_const_610_cf1de((*this).print_one, Is_2);
+        AutodetectAggregatePrinter_PrintUserValue_Lambda_610::<pair_const_string_Value, tuple_string_ref_Value_ref>::internal_call_integral_constant_usize_0_integral_constant_usize_0_const_610_edf07((*this).print_one, Is);
+        AutodetectAggregatePrinter_PrintUserValue_Lambda_610::<pair_const_string_Value, tuple_string_ref_Value_ref>::internal_call_integral_constant_usize_1_integral_constant_usize_1_const_610_cf1de((*this).print_one, Is_2);
     }
 }
 

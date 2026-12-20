@@ -21,7 +21,7 @@ use crate::src::base::strong_alias::StrongAlias;
 use crate::src::compiler::opcodes::IrOpcode_Value;
 use crate::src::objects::map::Map;
 use crate::src::objects::tagged::{
-    Tagged_HeapObject, Tagged_Object, Tagged_Union_JSReceiver_Undefined, internal_Tagged_351e1, internal_Tagged_c3d49,
+    Tagged_Object, Tagged_Union_JSReceiver_Undefined, internal_Tagged_351e1, internal_Tagged_c3d49,
 };
 use crate::src::objects::union::Union_JSReceiver_Map_Tuple2_TheHole;
 use crate::src::profiler::profile_generator::CpuProfile;
@@ -90,8 +90,8 @@ pub unsafe fn CmpEQImpl_ca60(lhs: Tagged_Object, rhs: Tagged_Union_JSReceiver_Un
 
 #[inline(always)]
 pub unsafe fn CmpEQImpl_cfbb(
-    lhs: internal_Tagged_351e1<Union_JSReceiver_Map_Tuple2_TheHole, Tagged_HeapObject>,
-    rhs: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    lhs: internal_Tagged_351e1<Union_JSReceiver_Map_Tuple2_TheHole>,
+    rhs: internal_Tagged_c3d49<Map>,
 ) -> bool {
     lhs.base.base.op_eq::<1>(rhs.base.base)
 }

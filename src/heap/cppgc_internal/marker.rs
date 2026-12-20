@@ -543,7 +543,7 @@ impl MarkerBase {
         MutatorMarkingState::dtor(&raw mut (*this).mutator_marking_state_);
         MarkingWorklists::dtor(&raw mut (*this).marking_worklists_);
         SingleThreadedHandle::dtor(&raw mut (*this).incremental_marking_handle_);
-        shared_ptr::<TaskRunner, *mut TaskRunner>::dtor(&raw mut (*this).foreground_task_runner_);
+        <shared_ptr<TaskRunner>>::dtor(&raw mut (*this).foreground_task_runner_);
     }
 }
 
@@ -1531,7 +1531,7 @@ pub struct MarkerBase {
     pub heap_: *mut HeapBase,
     pub config_: MarkingConfig,
     pub platform_: *mut Platform,
-    pub foreground_task_runner_: shared_ptr<TaskRunner, *mut TaskRunner>,
+    pub foreground_task_runner_: shared_ptr<TaskRunner>,
     pub incremental_marking_handle_: SingleThreadedHandle,
     pub incremental_marking_allocation_observer_: MarkerBase_IncrementalMarkingAllocationObserver,
     pub marking_worklists_: MarkingWorklists,

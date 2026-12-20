@@ -17,7 +17,7 @@ use crate::lib::__hash_table::{
 };
 use crate::lib::__utility::pair::pair;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::unordered_set::{
     unordered_set_2a82, unordered_set_OpIndex_hash_OpIndex, unordered_set_const_HeapEntry_ptr,
     unordered_set_const_i8_ptr, unordered_set_i32, unordered_set_string, unordered_set_u32, unordered_set_usize,
@@ -77,7 +77,7 @@ impl unordered_set_2a82 {
 
 impl unordered_set_string {
     #[inline]
-    pub unsafe fn erase_string_ref(this: *mut Self, __k: *const string) -> usize {
+    pub unsafe fn erase_string_ref(this: *mut Self, __k: *const basic_string<i8>) -> usize {
         __hash_table_string_e946::__Cr___erase_unique_string_string_ref_1941_1853c(&raw mut (*this).__table_, __k)
     }
 

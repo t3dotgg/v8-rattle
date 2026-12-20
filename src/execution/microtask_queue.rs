@@ -55,7 +55,7 @@ use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::slots::FullObjectSlot;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::visitors::{RootVisitor, RootVisitor_vtable, root};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::tracing::trace_event::{
@@ -158,7 +158,7 @@ impl MicrotaskQueue {
         );
         Self::EnqueueMicrotask(
             this,
-            internal_Tagged_c3d49::<Microtask, Tagged_HeapObject>::internal_new_T_768_2b277::<CallableTask>(
+            <internal_Tagged_c3d49<Microtask>>::internal_new_T_768_2b277::<CallableTask>(
                 microtask.internal_op_deref_const_6bcd5(),
             ),
         );
@@ -187,7 +187,7 @@ impl MicrotaskQueue {
         );
         Self::EnqueueMicrotask(
             this,
-            internal_Tagged_c3d49::<Microtask, Tagged_HeapObject>::internal_new_T_768_2b277::<CallbackTask>(
+            <internal_Tagged_c3d49<Microtask>>::internal_new_T_768_2b277::<CallbackTask>(
                 microtask.internal_op_deref_const_6bcd5(),
             ),
         );
@@ -212,13 +212,13 @@ impl MicrotaskQueue {
         );
         Self::EnqueueMicrotask(
             this,
-            internal_Tagged_c3d49::<Microtask, Tagged_HeapObject>::internal_new_T_768_2b277::<CallbackTask>(
+            <internal_Tagged_c3d49<Microtask>>::internal_new_T_768_2b277::<CallbackTask>(
                 microtask.internal_op_deref_const_6bcd5(),
             ),
         );
     }
 
-    pub unsafe fn EnqueueMicrotask(this: *mut Self, microtask: internal_Tagged_c3d49<Microtask, Tagged_HeapObject>) {
+    pub unsafe fn EnqueueMicrotask(this: *mut Self, microtask: internal_Tagged_c3d49<Microtask>) {
         if (*this).size_ == (*this).capacity_ {
             // Keep the capacity of |ring_buffer_| power of 2, so that the JIT
             // implementation can calculate the modulo easily.
@@ -319,12 +319,10 @@ impl MicrotaskAttribution {
     pub unsafe fn dtor(this: *mut Self) { unique_ptr_i8_array::__Cr_dtor_1d923(&raw mut (*this).func_name); }
 }
 
-pub unsafe fn ExtractMicrotaskAttribution(
-    task: internal_Tagged_c3d49<Microtask, Tagged_HeapObject>,
-) -> MicrotaskAttribution {
+pub unsafe fn ExtractMicrotaskAttribution(task: internal_Tagged_c3d49<Microtask>) -> MicrotaskAttribution {
     let mut attr = MicrotaskAttribution::new();
     let _attr = rt::guard(&raw mut attr);
-    let mut sfi = internal_Tagged_c3d49::<SharedFunctionInfo, Tagged_HeapObject>::new();
+    let mut sfi = <internal_Tagged_c3d49<SharedFunctionInfo>>::new();
     if IsAsyncResumeTask_Tagged_HeapObject(task.base) {
         sfi = JSFunction::shared(
             JSGeneratorObject::function(
@@ -685,7 +683,7 @@ impl MicrotaskQueue {
         }
     }
 
-    pub unsafe fn get(this: *const Self, index: isize) -> internal_Tagged_c3d49<Microtask, Tagged_HeapObject> {
+    pub unsafe fn get(this: *const Self, index: isize) -> internal_Tagged_c3d49<Microtask> {
         let microtask = Tagged_Object::new_usize(
             *(*this).ring_buffer_.offset(rt::rem(index.wrapping_add((*this).start_), (*this).capacity_)),
         );

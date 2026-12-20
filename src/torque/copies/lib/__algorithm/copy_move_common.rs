@@ -11,7 +11,8 @@
 use crate::lib::__algorithm::copy::__copy_impl;
 use crate::lib::__algorithm::in_out_result::{
     __in_out_result, __in_out_result_0b41, __in_out_result_1878, __in_out_result_39a3, __in_out_result_3c2d,
-    __in_out_result_5d65, __in_out_result_6296, __in_out_result_9bb8, __in_out_result_ae76, __in_out_result_ed49,
+    __in_out_result_5d65, __in_out_result_6296, __in_out_result_9bb8, __in_out_result_ae76,
+    __in_out_result_const_string_ptr_string_ptr, __in_out_result_ed49, __in_out_result_string_ptr_string_ptr,
 };
 use crate::lib::__algorithm::move_::__move_impl__ClassicAlgPolicy;
 use crate::lib::__algorithm::move_backward::__move_backward_impl__ClassicAlgPolicy;
@@ -24,10 +25,10 @@ use crate::lib::__algorithm::unwrap_range::{
     __Cr___rewrap_range_T_T_46_6ca5d, __Cr___rewrap_range_T_T_46_974fb, __Cr___unwrap_range_T_T_35_4158b,
     __Cr___unwrap_range_T_T_35_8a49b, __Cr___unwrap_range_T_T_35_8c377,
 };
-use crate::lib::__iterator::reverse_iterator::reverse_iterator;
+use crate::lib::__iterator::reverse_iterator::{reverse_iterator, reverse_iterator___wrap_iter_string_ptr};
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
-use crate::lib::__utility::pair::{pair, pair_883d, pair_df3e};
-use crate::lib::string::string;
+use crate::lib::__utility::pair::{pair, pair_const_string_ptr_be35, pair_df3e, pair_string_ptr_string_ptr};
+use crate::lib::string::basic_string;
 use crate::src::torque::ast::{ClassFieldExpression, ConditionalAnnotation, Declaration};
 use crate::src::torque::declarable::ExternMacro;
 use crate::src::torque::instructions::Instruction;
@@ -35,19 +36,20 @@ use crate::src::torque::types::{Field, TypeChecker, VisitResult};
 
 #[inline]
 pub unsafe fn __copy_move_unwrap_iters___copy_impl_ec41(
-    __first: *const string,
-    __last: *const string,
-    __out_first: *mut string,
-) -> __in_out_result<*const string, *mut string> {
-    let range: pair<*const string, *const string> = __Cr___unwrap_range_T_T_35_8c377::<*const string>(__first, __last);
-    let result: __in_out_result<*const string, *mut string> = rt::zeroed!(__copy_impl).call_string_ptr(
+    __first: *const basic_string<i8>,
+    __last: *const basic_string<i8>,
+    __out_first: *mut basic_string<i8>,
+) -> __in_out_result_const_string_ptr_string_ptr {
+    let range: pair_const_string_ptr_be35 =
+        __Cr___unwrap_range_T_T_35_8c377::<*const basic_string<i8>>(__first, __last);
+    let result: __in_out_result_const_string_ptr_string_ptr = rt::zeroed!(__copy_impl).call_string_ptr(
         range.first,
         range.second,
-        __Cr___unwrap_iter_T_62_5a597::<*mut string>(__out_first),
+        __Cr___unwrap_iter_T_62_5a597::<*mut basic_string<i8>>(__out_first),
     );
-    __in_out_result::<*const string, *mut string> {
-        __in_: __Cr___rewrap_range_T_T_46_45445::<string>(__first, result.__in_),
-        __out_: __Cr___rewrap_iter_T_T_75_3dc93::<string>(__out_first, result.__out_),
+    __in_out_result_const_string_ptr_string_ptr {
+        __in_: __Cr___rewrap_range_T_T_46_45445::<basic_string<i8>>(__first, result.__in_),
+        __out_: __Cr___rewrap_iter_T_T_75_3dc93::<basic_string<i8>>(__out_first, result.__out_),
     }
 }
 
@@ -183,20 +185,20 @@ pub unsafe fn __copy_move_unwrap_iters___copy_impl_fb9d(
 
 #[inline]
 pub unsafe fn __copy_move_unwrap_iters___copy_impl_058e(
-    __first: reverse_iterator<__wrap_iter<*mut string>>,
-    __last: reverse_iterator<__wrap_iter<*mut string>>,
-    __out_first: *mut string,
+    __first: reverse_iterator___wrap_iter_string_ptr,
+    __last: reverse_iterator___wrap_iter_string_ptr,
+    __out_first: *mut basic_string<i8>,
 ) -> __in_out_result_9bb8 {
-    let range: pair_883d =
-        __Cr___unwrap_range_T_T_35_8a49b::<reverse_iterator<__wrap_iter<*mut string>>>(__first, __last);
+    let range: pair<reverse_iterator___wrap_iter_string_ptr, reverse_iterator___wrap_iter_string_ptr> =
+        __Cr___unwrap_range_T_T_35_8a49b::<reverse_iterator___wrap_iter_string_ptr>(__first, __last);
     let result: __in_out_result_9bb8 = rt::zeroed!(__copy_impl).call_5789(
         range.first,
         range.second,
-        __Cr___unwrap_iter_T_62_5a597::<*mut string>(__out_first),
+        __Cr___unwrap_iter_T_62_5a597::<*mut basic_string<i8>>(__out_first),
     );
     __in_out_result_9bb8 {
-        __in_: __Cr___rewrap_range_T_T_46_974fb::<reverse_iterator<__wrap_iter<*mut string>>>(__first, result.__in_),
-        __out_: __Cr___rewrap_iter_T_T_75_3dc93::<string>(__out_first, result.__out_),
+        __in_: __Cr___rewrap_range_T_T_46_974fb::<reverse_iterator___wrap_iter_string_ptr>(__first, result.__in_),
+        __out_: __Cr___rewrap_iter_T_T_75_3dc93::<basic_string<i8>>(__out_first, result.__out_),
     }
 }
 
@@ -242,20 +244,20 @@ pub unsafe fn __copy_move_unwrap_iters_4750(
 
 #[inline]
 pub unsafe fn __copy_move_unwrap_iters_84de(
-    __first: *mut string,
-    __last: *mut string,
-    __out_first: *mut string,
-) -> __in_out_result<*mut string, *mut string> {
-    let range: pair<*mut string, *mut string> = __Cr___unwrap_range_T_T_35_8c377::<*mut string>(__first, __last);
-    let result: __in_out_result<*mut string, *mut string> = rt::zeroed!(__move_backward_impl__ClassicAlgPolicy)
+    __first: *mut basic_string<i8>,
+    __last: *mut basic_string<i8>,
+    __out_first: *mut basic_string<i8>,
+) -> __in_out_result_string_ptr_string_ptr {
+    let range: pair_string_ptr_string_ptr = __Cr___unwrap_range_T_T_35_8c377::<*mut basic_string<i8>>(__first, __last);
+    let result: __in_out_result_string_ptr_string_ptr = rt::zeroed!(__move_backward_impl__ClassicAlgPolicy)
         .__Cr_call_string_ptr_string_ptr_string_ptr_string_ptr_string_ptr_string_ptr_const_45_4c2c4(
             range.first,
             range.second,
-            __Cr___unwrap_iter_T_62_5a597::<*mut string>(__out_first),
+            __Cr___unwrap_iter_T_62_5a597::<*mut basic_string<i8>>(__out_first),
         );
-    __in_out_result::<*mut string, *mut string> {
-        __in_: __Cr___rewrap_range_T_T_46_1c8f7::<string>(__first, result.__in_),
-        __out_: __Cr___rewrap_iter_T_T_75_3dc93::<string>(__out_first, result.__out_),
+    __in_out_result_string_ptr_string_ptr {
+        __in_: __Cr___rewrap_range_T_T_46_1c8f7::<basic_string<i8>>(__first, result.__in_),
+        __out_: __Cr___rewrap_iter_T_T_75_3dc93::<basic_string<i8>>(__out_first, result.__out_),
     }
 }
 
@@ -403,18 +405,18 @@ pub unsafe fn __copy_move_unwrap_iters_0c7f(
 
 #[inline]
 pub unsafe fn __copy_move_unwrap_iters_a47b(
-    __first: *mut string,
-    __last: *mut string,
-    __out_first: *mut string,
-) -> __in_out_result<*mut string, *mut string> {
-    let range: pair<*mut string, *mut string> = __Cr___unwrap_range_T_T_35_8c377::<*mut string>(__first, __last);
-    let result: __in_out_result<*mut string, *mut string> = rt::zeroed!(__move_impl__ClassicAlgPolicy).call_string_ptr(
+    __first: *mut basic_string<i8>,
+    __last: *mut basic_string<i8>,
+    __out_first: *mut basic_string<i8>,
+) -> __in_out_result_string_ptr_string_ptr {
+    let range: pair_string_ptr_string_ptr = __Cr___unwrap_range_T_T_35_8c377::<*mut basic_string<i8>>(__first, __last);
+    let result: __in_out_result_string_ptr_string_ptr = rt::zeroed!(__move_impl__ClassicAlgPolicy).call_string_ptr(
         range.first,
         range.second,
-        __Cr___unwrap_iter_T_62_5a597::<*mut string>(__out_first),
+        __Cr___unwrap_iter_T_62_5a597::<*mut basic_string<i8>>(__out_first),
     );
-    __in_out_result::<*mut string, *mut string> {
-        __in_: __Cr___rewrap_range_T_T_46_1c8f7::<string>(__first, result.__in_),
-        __out_: __Cr___rewrap_iter_T_T_75_3dc93::<string>(__out_first, result.__out_),
+    __in_out_result_string_ptr_string_ptr {
+        __in_: __Cr___rewrap_range_T_T_46_1c8f7::<basic_string<i8>>(__first, result.__in_),
+        __out_: __Cr___rewrap_iter_T_T_75_3dc93::<basic_string<i8>>(__out_first, result.__out_),
     }
 }

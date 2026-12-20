@@ -80,8 +80,8 @@ use crate::lib::__memory::unique_ptr::{
     make_unique_i8_array_ref_i8_array_ref_i32_ref_i32_ref_i32_r, unique_ptr_ObjectPropertiesResult,
     unique_ptr_ObjectProperty, unique_ptr_StackFrameResult, unique_ptr_StructProperty, unique_ptr_TqObject,
 };
-use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_string_0, __optional_storage_base_string};
-use crate::lib::__utility::pair::pair;
+use crate::lib::__optional::optional::{__optional_storage_base_string, optional_string};
+use crate::lib::__utility::pair::pair_string_5a2e;
 use crate::lib::__vector::vector::{
     vector_TypedObject, vector_i8, vector_string, vector_u16, vector_unique_ptr_ObjectProperty,
     vector_unique_ptr_StructProperty,
@@ -89,12 +89,11 @@ use crate::lib::__vector::vector::{
 use crate::lib::ios::{dec, hex};
 use crate::lib::sstream::stringstream;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3667,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, op_eq_i8_char_traits_i8_allocator_i8, string,
-    u16string,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, op_eq_i8_char_traits_i8_allocator_i8, u16string,
 };
 use crate::src::base::bit_field::{
     BitField_CodeKind_0_4, BitField_VariableAllocationInfo_12_2, BitField_bool_10_1, base_kShift_0b8df,
@@ -152,7 +151,12 @@ pub static kHeapObject: rt::Const<[i8; 25]> = rt::Const::new(rt::chars(b"v8::int
 pub static kObjectAsStoredInHeap: rt::Const<[i8; 49]> =
     rt::Const::new(rt::chars(b"v8::internal::TaggedMember<v8::internal::Object>"));
 
-pub unsafe fn AppendAddressAndType(ret: *mut string, brief: *const string, address: usize, type_: *const i8) {
+pub unsafe fn AppendAddressAndType(
+    ret: *mut basic_string<i8>,
+    brief: *const basic_string<i8>,
+    address: usize,
+    type_: *const i8,
+) {
     rt::local!(brief_stream, stringstream);
     stringstream::ctor(brief_stream);
     let _brief_stream = rt::guard(brief_stream);
@@ -179,10 +183,10 @@ pub unsafe fn AppendAddressAndType(ret: *mut string, brief: *const string, addre
         c">".as_ptr(),
     );
     {
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_1, string);
-        if string::__Cr_empty_const_672c8(brief) {
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_1, basic_string<i8>);
+        if <basic_string<i8>>::__Cr_empty_const_672c8(brief) {
             stringstream::str__const(ret, brief_stream);
         } else {
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
@@ -201,10 +205,10 @@ pub unsafe fn AppendAddressAndType(ret: *mut string, brief: *const string, addre
     }
 }
 
-pub unsafe fn JoinWithSpace(ret: *mut string, a: *const string, b: *const string) {
+pub unsafe fn JoinWithSpace(ret: *mut basic_string<i8>, a: *const basic_string<i8>, b: *const basic_string<i8>) {
     {
-        rt::temp!(t_1, string);
-        if string::__Cr_empty_const_672c8(a) || string::__Cr_empty_const_672c8(b) {
+        rt::temp!(t_1, basic_string<i8>);
+        if <basic_string<i8>>::__Cr_empty_const_672c8(a) || <basic_string<i8>>::__Cr_empty_const_672c8(b) {
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3667(ret, a, b);
         } else {
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(t_1.p(), a, c" ".as_ptr());
@@ -269,7 +273,7 @@ impl TypedObject {
     }
 }
 
-pub unsafe fn GetTypedObjectByHint(ret: *mut TypedObject, address: usize, type_hint_string: *mut string) {
+pub unsafe fn GetTypedObjectByHint(ret: *mut TypedObject, address: usize, type_hint_string: *mut basic_string<i8>) {
     if op_eq_i8_char_traits_i8_allocator_i8(type_hint_string, c"v8::internal::Symbol".as_ptr()) {
         *ret = {
             TypedObject::new_TypeCheckResult(
@@ -6557,8 +6561,8 @@ pub unsafe fn GetTypedHeapObject(
     if !type_hint.is_null() {
         rt::local!(hint_result, TypedObject);
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), type_hint, rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), type_hint, rt::zeroed!(allocator<i8>));
             GetTypedObjectByHint(hint_result, address, t_1.live());
         }
         let _hint_result = rt::guard(hint_result);
@@ -7560,7 +7564,7 @@ impl ReadStringVisitor {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReadStringVisitor_Result_ {
-    pub maybe_truncated_string: __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    pub maybe_truncated_string: optional_string,
     pub maybe_raw_characters_property: unique_ptr_ObjectProperty,
 }
 
@@ -7573,9 +7577,7 @@ impl ReadStringVisitor_Result_ {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         unique_ptr_ObjectProperty::__Cr_dtor_6b4ec(&raw mut (*this).maybe_raw_characters_property);
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_dtor_32709(
-            &raw mut (*this).maybe_truncated_string,
-        );
+        optional_string::__Cr_dtor_32709(&raw mut (*this).maybe_truncated_string);
     }
 }
 
@@ -7597,9 +7599,9 @@ impl ReadStringVisitor {
 
     /// Returns the result as UTF-8 once visiting is complete.
     #[inline]
-    pub unsafe fn GetString(ret: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>, this: *mut Self) {
+    pub unsafe fn GetString(ret: *mut optional_string, this: *mut Self) {
         if (*this).failed_ {
-            *ret = __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_5e35f();
+            *ret = optional_string::__Cr_new_5e35f();
             return;
         }
         rt::local!(result, vector_i8);
@@ -7624,12 +7626,14 @@ impl ReadStringVisitor {
             read_index = read_index.wrapping_add(1);
         }
         {
-            rt::temp!(t_1, string);
-            string::ctor_i8_ptr(t_1.p(), vector_i8::data(result), write_index as usize, rt::zeroed!(allocator<i8>));
-            __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_f6363(
-                ret,
-                t_1.live(),
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_i8_ptr(
+                t_1.p(),
+                vector_i8::data(result),
+                write_index as usize,
+                rt::zeroed!(allocator<i8>),
             );
+            optional_string::__Cr_ctor_string_ref_389_f6363(ret, t_1.live());
         }
     }
 
@@ -8432,7 +8436,7 @@ pub struct AddInfoVisitor {
     pub heap_addresses_: *const HeapAddresses,
     // Outputs generated by this visitor:
     /// A brief description of the object.
-    pub brief_: string,
+    pub brief_: basic_string<i8>,
     /// A list of extra properties to append after the automatic ones that are
     /// created for all Torque-defined class fields.
     pub properties_: vector_unique_ptr_ObjectProperty,
@@ -9027,7 +9031,7 @@ impl AddInfoVisitor {
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const AddInfoVisitor_VTABLE.0.0.slots as *const rt::Table;
         vector_unique_ptr_ObjectProperty::__Cr_dtor_fd458(&raw mut (*this).properties_);
-        string::__Cr_dtor_8796b(&raw mut (*this).brief_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).brief_);
     }
 
     /// Returns a descriptive string and a list of properties for the given object.
@@ -9035,7 +9039,7 @@ impl AddInfoVisitor {
     /// the Torque-generated data about the object.
     #[inline]
     pub unsafe fn Visit(
-        ret: *mut pair<string, vector_unique_ptr_ObjectProperty>,
+        ret: *mut pair_string_5a2e,
         object: *const TqObject,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
         heap_addresses: *const HeapAddresses,
@@ -9044,11 +9048,7 @@ impl AddInfoVisitor {
         Self::ctor(visitor, accessor, heap_addresses);
         let _visitor = rt::guard(visitor);
         ((**(object as *const *const TqObject_vtable)).Visit)(object, visitor as *mut TqObjectVisitor);
-        pair::<string, vector_unique_ptr_ObjectProperty>::ctor_string_0b38(
-            ret,
-            &raw mut (*visitor).brief_,
-            &raw mut (*visitor).properties_,
-        );
+        pair_string_5a2e::ctor_string_0b38(ret, &raw mut (*visitor).brief_, &raw mut (*visitor).properties_);
     }
 
     #[inline]
@@ -9056,29 +9056,26 @@ impl AddInfoVisitor {
         let mut visit_result = rt::room!(ReadStringVisitor_Result_);
         ReadStringVisitor::Visit(&raw mut visit_result, (*this).accessor_, (*this).heap_addresses_, object);
         let _visit_result = rt::guard(&raw mut visit_result);
-        rt::local!(str_, __Cr_optional_695cf<string, __optional_move_base_string_0>);
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_430f6(
-            str_,
-            &raw const visit_result.maybe_truncated_string,
-        );
+        rt::local!(str_, optional_string);
+        optional_string::__Cr_ctor_optional_string_ref_430f6(str_, &raw const visit_result.maybe_truncated_string);
         let _str = rt::guard(str_);
         if __optional_storage_base_string::__Cr_has_value_const_c7ad7(&raw const (*str_).base.base.base.base.base) {
             {
-                rt::temp!(t_2, string);
-                rt::temp!(t_1, string);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_1, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     t_1.p(),
                     {
                         op_add_i8_char_traits_i8_allocator_i8(
                             t_2.p(),
                             c"\"".as_ptr(),
-                            __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_6c06b(str_),
+                            optional_string::__Cr_op_deref_6c06b(str_),
                         );
                         t_2.live()
                     },
                     c"\"".as_ptr(),
                 );
-                string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).brief_, t_1.live());
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).brief_, t_1.live());
             }
         }
         // Sequential strings already have a "chars" property based on the Torque
@@ -9153,7 +9150,7 @@ impl AddInfoVisitor {
         (*this).base.vptr = &raw const AddInfoVisitor_VTABLE.0.0.slots as *const rt::Table;
         (*this).accessor_ = accessor;
         (*this).heap_addresses_ = heap_addresses;
-        string::ctor(&raw mut (*this).brief_);
+        <basic_string<i8>>::ctor(&raw mut (*this).brief_);
         (*this).properties_ = vector_unique_ptr_ObjectProperty::new();
     }
 }
@@ -9166,7 +9163,7 @@ pub unsafe fn GetHeapObjectPropertiesNotCompressed(
 ) -> unique_ptr_ObjectPropertiesResult {
     // Regardless of whether we can read the object itself, maybe we can find its
     // pointer in the list of known objects.
-    rt::local!(brief, string);
+    rt::local!(brief, basic_string<i8>);
     FindKnownObject(brief, address, heap_addresses);
     let _brief = rt::guard(brief);
     rt::local!(typed, TypedObject);
@@ -9178,13 +9175,13 @@ pub unsafe fn GetHeapObjectPropertiesNotCompressed(
     let _props = rt::guard(props);
     // Use the AddInfoVisitor to get any extra properties or descriptive text that
     // can't be directly derived from Torque class definitions.
-    let mut extra_info = rt::room!(pair<string, vector_unique_ptr_ObjectProperty>);
+    let mut extra_info = rt::room!(pair_string_5a2e);
     AddInfoVisitor::Visit(&raw mut extra_info, (*typed).object.get(), accessor, heap_addresses);
     let _extra_info = rt::guard(&raw mut extra_info);
     {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         JoinWithSpace(t_2.p(), brief, &raw const extra_info.first);
-        string::__Cr_op_assign_string_ref_7549b(brief, t_2.live());
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(brief, t_2.live());
     }
     // Overwrite existing properties if they have the same name.
     let mut i: usize = 0;
@@ -9226,12 +9223,12 @@ pub unsafe fn GetHeapObjectPropertiesNotCompressed(
         i = i.wrapping_add(1);
     }
     {
-        rt::temp!(t_3, string);
+        rt::temp!(t_3, basic_string<i8>);
         AppendAddressAndType(t_3.p(), brief, address, {
             let this_4 = (*typed).object.op_arrow() as *const TqObject;
             ((**(this_4 as *const *const TqObject_vtable)).GetName)(this_4)
         });
-        string::__Cr_op_assign_string_ref_7549b(brief, t_3.live());
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(brief, t_3.live());
     }
     // Convert the low-confidence guessed types to a list of strings as expected
     // for the response.
@@ -9242,8 +9239,8 @@ pub unsafe fn GetHeapObjectPropertiesNotCompressed(
         vector_TypedObject::end(&raw mut (*typed).possible_types).__i_,
     ) {
         {
-            rt::temp!(t_5, string);
-            string::ctor_0(
+            rt::temp!(t_5, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(
                 t_5.p(),
                 {
                     let this_6 = (*guess).object.op_arrow() as *const TqObject;
@@ -9358,7 +9355,7 @@ pub unsafe fn FirstPageFromRoot(
     memory_accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     root: RootIndex,
     name: *const i8,
-    lookup: Option<unsafe fn(*mut string, usize)>,
+    lookup: Option<unsafe fn(*mut basic_string<i8>, usize)>,
 ) -> usize {
     let slot = isolate_address
         .wrapping_add(Internals::kIsolateRootsOffset as usize)
@@ -9370,7 +9367,7 @@ pub unsafe fn FirstPageFromRoot(
         return 0;
     }
     if {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::known(lookup)(t_1.p(), MemoryChunk::AddressToOffset(address) as usize);
         !op_eq_i8_char_traits_i8_allocator_i8(t_1.live(), name)
     } {
@@ -9451,13 +9448,13 @@ pub unsafe fn GetHeapObjectPropertiesMaybeCompressed(
     }
     if any_uncompressed_ptr == 0 {
         // We can't figure out the heap range. Just check for known objects.
-        rt::local!(brief, string);
+        rt::local!(brief, basic_string<i8>);
         FindKnownObject(brief, address, &raw const heap_addresses);
         let _brief = rt::guard(brief);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             AppendAddressAndType(t_1.p(), brief, address, kTaggedValue.p() as *const i8);
-            string::__Cr_op_assign_string_ref_7549b(brief, t_1.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(brief, t_1.live());
         }
         return make_unique_d8d8(type_check_result::kUnableToDecompress, brief, kTaggedValue.p());
     }
@@ -9514,7 +9511,7 @@ pub unsafe fn GetObjectProperties(
         c")".as_ptr(),
     );
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         stringstream::str__const(t_1.p(), stream);
         make_unique_7e32(type_check_result::kSmi, t_1.live(), kSmi.p())
     }

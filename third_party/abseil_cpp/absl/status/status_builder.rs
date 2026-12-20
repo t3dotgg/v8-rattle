@@ -46,7 +46,7 @@ use crate::lib::__optional::optional::{
     __optional_storage_base_Stream,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::base::log_severity::LogSeverity;
 use crate::lib::third_party::abseil_cpp::absl::functional::function_ref::absl_FunctionRef_fn_99a9d;
@@ -114,7 +114,7 @@ impl StatusBuilder_Rep {
         (*this).status = Status::absl_new_Status_ref_6cf16(s);
         (*this).logging_mode = status_builder_rep_logging_mode::kDisabled;
         Duration::ctor(&raw mut (*this).period);
-        string::ctor(&raw mut (*this).stream_message);
+        <basic_string<i8>>::ctor(&raw mut (*this).stream_message);
         __Cr_optional_695cf::<Stream, __optional_move_base_Stream_0>::ctor(&raw mut (*this).stream);
         (*this).sink = std::ptr::null_mut::<LogSink>();
         (*this).message_join_style = message_join_style::kAnnotate;
@@ -126,7 +126,7 @@ impl StatusBuilder_Rep {
         (*this).status = Status::absl_new_Status_ref_58f20(s);
         (*this).logging_mode = status_builder_rep_logging_mode::kDisabled;
         Duration::ctor(&raw mut (*this).period);
-        string::ctor(&raw mut (*this).stream_message);
+        <basic_string<i8>>::ctor(&raw mut (*this).stream_message);
         __Cr_optional_695cf::<Stream, __optional_move_base_Stream_0>::ctor(&raw mut (*this).stream);
         (*this).sink = std::ptr::null_mut::<LogSink>();
         (*this).message_join_style = message_join_style::kAnnotate;
@@ -136,7 +136,7 @@ impl StatusBuilder_Rep {
 
     pub unsafe fn dtor(this: *mut Self) {
         __Cr_optional_695cf::<Stream, __optional_move_base_Stream_0>::__Cr_dtor_a5aea(&raw mut (*this).stream);
-        string::__Cr_dtor_8796b(&raw mut (*this).stream_message);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).stream_message);
         Status::dtor(&raw mut (*this).status);
     }
 }
@@ -163,7 +163,7 @@ impl StatusBuilder_Rep {
         (*this).verbose_level = (*r).verbose_level;
         (*this).n = (*r).n;
         (*this).period = (*r).period;
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).stream_message, &raw const (*r).stream_message);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).stream_message, &raw const (*r).stream_message);
         __Cr_optional_695cf::<Stream, __optional_move_base_Stream_0>::ctor(&raw mut (*this).stream);
         (*this).sink = (*r).sink;
         (*this).message_join_style = (*r).message_join_style;
@@ -354,8 +354,8 @@ impl StatusPrivateAccessorForStatusBuilder {
         let original_message = Status::message(s);
         match style {
             message_join_style::kAnnotate => {
-                rt::local!(annotated, string);
-                string::ctor(annotated);
+                rt::local!(annotated, basic_string<i8>);
+                <basic_string<i8>>::ctor(annotated);
                 let _annotated = rt::guard(annotated);
                 if !original_message.empty() {
                     absl_StrAppend_string_ptr_AlphaNum_ref_AlphaNum_ref_AlphaNum_r_b68f7(
@@ -364,14 +364,14 @@ impl StatusPrivateAccessorForStatusBuilder {
                         &AlphaNum::new(c"; ".as_ptr()),
                         &AlphaNum::new_string_view(msg),
                     );
-                    msg = string::to_string_view(annotated);
+                    msg = <basic_string<i8>>::to_string_view(annotated);
                 }
                 Self::SetMessage(ret, s, msg);
             }
             message_join_style::kPrepend => {
                 let mut t_2 = rt::room!(AlphaNum);
                 let mut t_3 = rt::room!(AlphaNum);
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StrCat(
                     t_1.p(),
                     {
@@ -383,12 +383,12 @@ impl StatusPrivateAccessorForStatusBuilder {
                         &raw const t_3
                     },
                 );
-                Self::SetMessage(ret, s, string::to_string_view(t_1.live()));
+                Self::SetMessage(ret, s, <basic_string<i8>>::to_string_view(t_1.live()));
             }
             message_join_style::kAppend => {
                 let mut t_5 = rt::room!(AlphaNum);
                 let mut t_6 = rt::room!(AlphaNum);
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 StrCat(
                     t_4.p(),
                     {
@@ -400,7 +400,7 @@ impl StatusPrivateAccessorForStatusBuilder {
                         &raw const t_6
                     },
                 );
-                Self::SetMessage(ret, s, string::to_string_view(t_4.live()));
+                Self::SetMessage(ret, s, <basic_string<i8>>::to_string_view(t_4.live()));
             }
             _ => {
                 InternalError(
@@ -422,7 +422,7 @@ impl StatusPrivateAccessorForStatusBuilder {
 }
 
 impl StatusBuilder {
-    pub unsafe fn CurrentStackTrace(ret: *mut string) { string::ctor(ret); }
+    pub unsafe fn CurrentStackTrace(ret: *mut basic_string<i8>) { <basic_string<i8>>::ctor(ret); }
 
     /// Creates a Status from this builder and logs it if the builder has been
     /// configured to log itself.
@@ -440,7 +440,7 @@ impl StatusBuilder {
         StatusPrivateAccessorForStatusBuilder::JoinMessageToStatus(
             ret,
             &mut rt::scoped(Status::absl_new_Status_ref_58f20(&raw mut (*rep.op_arrow()).status)).0,
-            string::to_string_view(&raw const (*rep.op_arrow()).stream_message),
+            <basic_string<i8>>::to_string_view(&raw const (*rep.op_arrow()).stream_message),
             (*rep.op_arrow()).message_join_style,
         );
         let _result = rt::guard(ret);
@@ -453,7 +453,7 @@ impl StatusBuilder {
     /// would converting to a Status and calling operator<<, but it does so without
     /// side effects (e.g., logging). Therefore, it is safe to use from within an
     /// adapter object passed into With().
-    pub unsafe fn ToString(ret: *mut string, this: *const Self) {
+    pub unsafe fn ToString(ret: *mut basic_string<i8>, this: *const Self) {
         if op_eq::<StatusBuilder_Rep, __Cr_default_delete_b7b17<StatusBuilder_Rep>>(
             (*this).rep_,
             std::ptr::null_mut::<rt::c_void>(),
@@ -474,7 +474,7 @@ impl StatusBuilder {
                     *t_3.p() = Status::absl_new_Status_ref_6cf16(&raw const (*(*this).rep_.op_arrow()).status);
                     t_3.live()
                 },
-                string::to_string_view(&raw const (*(*this).rep_.op_arrow()).stream_message),
+                <basic_string<i8>>::to_string_view(&raw const (*(*this).rep_.op_arrow()).stream_message),
                 (*(*this).rep_.op_arrow()).message_join_style,
             );
             Status::ToString(
@@ -522,7 +522,7 @@ impl Stream {
     pub unsafe fn dtor(this: *mut Self) { strings_internal_dtor(&raw mut (*this).ostringstream_); }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, message: *mut string) {
+    pub unsafe fn ctor(this: *mut Self, message: *mut basic_string<i8>) {
         ctor_string_ptr(&raw mut (*this).ostringstream_, message);
         (*this).absl_stringify_stream_ = StringifyStream::new(&raw mut (*this).ostringstream_ as *mut ostream);
     }
@@ -629,7 +629,7 @@ pub struct StatusBuilder_Rep {
     /// Only used when `logging_mode == LoggingMode::kLogEveryPeriod`.
     pub period: Duration,
     /// Gathers additional messages added with `<<` for use in the final status.
-    pub stream_message: string,
+    pub stream_message: basic_string<i8>,
     pub stream: __Cr_optional_695cf<Stream, __optional_move_base_Stream_0>,
     /// If not nullptr, specifies the log sink where log output should be
     /// sent to.  Only used when `logging_mode != LoggingMode::kDisabled`.

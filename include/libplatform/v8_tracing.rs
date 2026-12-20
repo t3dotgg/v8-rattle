@@ -5,7 +5,7 @@
 // From include/libplatform/v8-tracing.h
 
 use crate::include::v8_platform::TracingController_TraceStateObserver;
-use crate::lib::__atomic::atomic::{__Cr_atomic_d82f7, __atomic_base_bool_0};
+use crate::lib::__atomic::atomic::__Cr_atomic_d82f7;
 use crate::lib::__memory::unique_ptr::{
     unique_ptr_ConvertableToTraceFormat, unique_ptr_Mutex, unique_ptr_TraceBuffer, unique_ptr_TraceConfig,
 };
@@ -304,7 +304,7 @@ pub struct TracingController {
     pub base: crate::include::v8_platform::TracingController,
     pub mutex_: unique_ptr_Mutex,
     pub trace_config_: unique_ptr_TraceConfig,
-    pub recording_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+    pub recording_: __Cr_atomic_d82f7<bool>,
     pub observers_: unordered_set_TraceStateObserver_ptr,
     pub trace_buffer_: unique_ptr_TraceBuffer,
 }

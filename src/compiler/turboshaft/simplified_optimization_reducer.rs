@@ -52,7 +52,7 @@ use crate::src::objects::hole::{OptimizedOut, TheHole};
 use crate::src::objects::objects::Object;
 use crate::src::objects::oddball::Oddball;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::objects::union::JSPrimitive;
 
 #[repr(C)]
@@ -165,7 +165,7 @@ impl SimplifiedOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_0
             if kind == truncate_js_primitive_to_untagged_op_untagged_kind::kInt32
                 && (*(*this).matcher_).MatchHeapConstant(V::<Any>::new_T::<JSPrimitive>(input), &raw mut cst)
             {
-                let mut optimized_out = internal_Tagged_c3d49::<OptimizedOut, Tagged_HeapObject>::new();
+                let mut optimized_out = <internal_Tagged_c3d49<OptimizedOut>>::new();
                 if TryCast_OptimizedOut_HeapObject_Tagged(cst.internal_op_deref_const_34859(), &raw mut optimized_out) {
                     // OptimizedOut happens in dead code, so this truncation doesn't matter.
                     return V_Untagged::new_T::<WordWithBits<32>>(
@@ -185,7 +185,7 @@ impl SimplifiedOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_0
                         ),
                     );
                 } else {
-                    let mut hole = internal_Tagged_c3d49::<TheHole, Tagged_HeapObject>::new();
+                    let mut hole = <internal_Tagged_c3d49<TheHole>>::new();
                     if TryCast_TheHole_HeapObject_Tagged(cst.internal_op_deref_const_34859(), &raw mut hole) {
                         // Holes are allowed for InputAssumptions::kNumberOrOddballOrHole.
                         // Hole->Undefined->NaN->0.
@@ -206,7 +206,7 @@ impl SimplifiedOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_0
                             0,
                         ));
                     } else {
-                        let mut heap_number = internal_Tagged_c3d49::<HeapNumber, Tagged_HeapObject>::new();
+                        let mut heap_number = <internal_Tagged_c3d49<HeapNumber>>::new();
                         if TryCast_HeapNumber_HeapObject_Tagged(
                             cst.internal_op_deref_const_34859(),
                             &raw mut heap_number,
@@ -228,7 +228,7 @@ impl SimplifiedOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_0
                                 DoubleToInt32(HeapNumber::value(heap_number.op_arrow())),
                             ));
                         } else {
-                            let mut oddball = internal_Tagged_c3d49::<Oddball, Tagged_HeapObject>::new();
+                            let mut oddball = <internal_Tagged_c3d49<Oddball>>::new();
                             if TryCast_Oddball_HeapObject_Tagged(cst.internal_op_deref_const_34859(), &raw mut oddball)
                             {
                                 return V_Untagged::new_T::<WordWithBits<32>>(AssemblerOpInterface::<
@@ -641,7 +641,7 @@ impl SimplifiedOptimizationReducer<MachineOptimizationReducer<VariableReducer_44
             if kind == truncate_js_primitive_to_untagged_op_untagged_kind::kInt32
                 && (*(*this).matcher_).MatchHeapConstant(V::<Any>::new_T::<JSPrimitive>(input), &raw mut cst)
             {
-                let mut optimized_out = internal_Tagged_c3d49::<OptimizedOut, Tagged_HeapObject>::new();
+                let mut optimized_out = <internal_Tagged_c3d49<OptimizedOut>>::new();
                 if TryCast_OptimizedOut_HeapObject_Tagged(cst.internal_op_deref_const_34859(), &raw mut optimized_out) {
                     // OptimizedOut happens in dead code, so this truncation doesn't matter.
                     return V_Untagged::new_T::<WordWithBits<32>>(
@@ -662,7 +662,7 @@ impl SimplifiedOptimizationReducer<MachineOptimizationReducer<VariableReducer_44
                         ),
                     );
                 } else {
-                    let mut hole = internal_Tagged_c3d49::<TheHole, Tagged_HeapObject>::new();
+                    let mut hole = <internal_Tagged_c3d49<TheHole>>::new();
                     if TryCast_TheHole_HeapObject_Tagged(cst.internal_op_deref_const_34859(), &raw mut hole) {
                         // Holes are allowed for InputAssumptions::kNumberOrOddballOrHole.
                         // Hole->Undefined->NaN->0.
@@ -684,7 +684,7 @@ impl SimplifiedOptimizationReducer<MachineOptimizationReducer<VariableReducer_44
                             0,
                         ));
                     } else {
-                        let mut heap_number = internal_Tagged_c3d49::<HeapNumber, Tagged_HeapObject>::new();
+                        let mut heap_number = <internal_Tagged_c3d49<HeapNumber>>::new();
                         if TryCast_HeapNumber_HeapObject_Tagged(
                             cst.internal_op_deref_const_34859(),
                             &raw mut heap_number,
@@ -707,7 +707,7 @@ impl SimplifiedOptimizationReducer<MachineOptimizationReducer<VariableReducer_44
                                 DoubleToInt32(HeapNumber::value(heap_number.op_arrow())),
                             ));
                         } else {
-                            let mut oddball = internal_Tagged_c3d49::<Oddball, Tagged_HeapObject>::new();
+                            let mut oddball = <internal_Tagged_c3d49<Oddball>>::new();
                             if TryCast_Oddball_HeapObject_Tagged(cst.internal_op_deref_const_34859(), &raw mut oddball)
                             {
                                 return V_Untagged::new_T::<WordWithBits<32>>(AssemblerOpInterface::<
@@ -1094,7 +1094,7 @@ impl SimplifiedOptimizationReducer_52fc {
             if kind == truncate_js_primitive_to_untagged_op_untagged_kind::kInt32
                 && (*(*this).matcher_).MatchHeapConstant(V::<Any>::new_T::<JSPrimitive>(input), &raw mut cst)
             {
-                let mut optimized_out = internal_Tagged_c3d49::<OptimizedOut, Tagged_HeapObject>::new();
+                let mut optimized_out = <internal_Tagged_c3d49<OptimizedOut>>::new();
                 if TryCast_OptimizedOut_HeapObject_Tagged(cst.internal_op_deref_const_34859(), &raw mut optimized_out) {
                     // OptimizedOut happens in dead code, so this truncation doesn't matter.
                     return V_Untagged::new_T::<WordWithBits<32>>(
@@ -1113,7 +1113,7 @@ impl SimplifiedOptimizationReducer_52fc {
                         ),
                     );
                 } else {
-                    let mut hole = internal_Tagged_c3d49::<TheHole, Tagged_HeapObject>::new();
+                    let mut hole = <internal_Tagged_c3d49<TheHole>>::new();
                     if TryCast_TheHole_HeapObject_Tagged(cst.internal_op_deref_const_34859(), &raw mut hole) {
                         // Holes are allowed for InputAssumptions::kNumberOrOddballOrHole.
                         // Hole->Undefined->NaN->0.
@@ -1133,7 +1133,7 @@ impl SimplifiedOptimizationReducer_52fc {
                             0,
                         ));
                     } else {
-                        let mut heap_number = internal_Tagged_c3d49::<HeapNumber, Tagged_HeapObject>::new();
+                        let mut heap_number = <internal_Tagged_c3d49<HeapNumber>>::new();
                         if TryCast_HeapNumber_HeapObject_Tagged(
                             cst.internal_op_deref_const_34859(),
                             &raw mut heap_number,
@@ -1154,7 +1154,7 @@ impl SimplifiedOptimizationReducer_52fc {
                                 DoubleToInt32(HeapNumber::value(heap_number.op_arrow())),
                             ));
                         } else {
-                            let mut oddball = internal_Tagged_c3d49::<Oddball, Tagged_HeapObject>::new();
+                            let mut oddball = <internal_Tagged_c3d49<Oddball>>::new();
                             if TryCast_Oddball_HeapObject_Tagged(cst.internal_op_deref_const_34859(), &raw mut oddball)
                             {
                                 return V_Untagged::new_T::<WordWithBits<32>>(AssemblerOpInterface::<

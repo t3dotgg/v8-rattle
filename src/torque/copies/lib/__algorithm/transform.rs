@@ -12,7 +12,7 @@ use crate::lib::__iterator::back_insert_iterator::back_insert_iterator;
 use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter};
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__vector::vector::{vector_optional_const_Type_ptr, vector_string};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::torque::cpp_builder::{Function_GetParameterNames_Lambda, Function_Parameter};
 use crate::src::torque::type_inference::TypeArgumentInference_GetResult_Lambda;
 use crate::src::torque::types::Type;
@@ -59,7 +59,7 @@ pub unsafe fn transform_9bee(
 ) -> back_insert_iterator<vector_string> {
     while !__Cr_op_eq_T_T_1f82b::<Function_Parameter>(__first, __last) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             Function_GetParameterNames_Lambda::call(t_1.p(), &raw const __op, __first.op_deref());
             let a_2 = t_1.live();
             back_insert_iterator::<vector_string>::op_assign_string_ref(

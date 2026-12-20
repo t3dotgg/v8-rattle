@@ -7,6 +7,7 @@
 use crate::instance_types;
 use crate::include::v8_array_buffer::SharedArrayBuffer;
 use crate::include::v8_data::Data;
+use crate::include::v8_internal::kSmiValueSize;
 use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_maybe::{
     Maybe, Nothing_f64, kNullMaybe, v8_Just_T_140_d378b, v8_Just_T_148_b0ff5, v8_Nothing_135_11e2f,
@@ -79,7 +80,7 @@ use crate::src::objects::elements_kind::{
 };
 use crate::src::objects::field_index::FieldIndex;
 use crate::src::objects::field_type::FieldType;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, kDefaultMode};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::fixed_primitive_array::FixedDoubleArray;
 use crate::src::objects::hash_table::HashTable;
@@ -119,9 +120,7 @@ use crate::src::objects::property_descriptor::PropertyDescriptor;
 use crate::src::objects::property_details::{DONT_ENUM, ENUMERABLE_STRINGS, FROZEN, NONE, property_location};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, SeqTwoByteString, String_, String__FlatContent};
-use crate::src::objects::tagged::{
-    ReadOnly, Tagged_HeapObject, Tagged_Object, Tagged_Smi, internal_Tagged_351e1, internal_Tagged_c3d49,
-};
+use crate::src::objects::tagged::{ReadOnly, Tagged_Object, Tagged_Smi, internal_Tagged_351e1, internal_Tagged_c3d49};
 use crate::src::objects::transitions::TransitionsAccessor;
 use crate::src::objects::union::{JSAny, internal_Union_e13b5};
 use crate::src::regexp::regexp::RegExp;
@@ -562,7 +561,7 @@ impl ValueSerializer {
         );
     }
 
-    pub unsafe fn WriteBigIntContents(this: *mut Self, bigint: internal_Tagged_c3d49<BigInt, Tagged_HeapObject>) {
+    pub unsafe fn WriteBigIntContents(this: *mut Self, bigint: internal_Tagged_c3d49<BigInt>) {
         let bitfield = BigInt::GetBitfieldForSerialization(bigint.op_arrow());
         let bytelength = BigInt::DigitsByteLengthForBitfield(bitfield);
         Self::WriteVarint_u32(this, bitfield);
@@ -796,7 +795,7 @@ impl ValueSerializer {
     }
 
     /// Writing V8 objects of various kinds.
-    pub unsafe fn WriteOddball(this: *mut Self, oddball: internal_Tagged_c3d49<Oddball, Tagged_HeapObject>) {
+    pub unsafe fn WriteOddball(this: *mut Self, oddball: internal_Tagged_c3d49<Oddball>) {
         let tag: SerializationTag = match Oddball::kind(oddball.op_arrow()) {
             Oddball::kUndefined => serialization_tag::kUndefined,
             Oddball::kFalse => serialization_tag::kFalse,
@@ -808,16 +807,17 @@ impl ValueSerializer {
     }
 
     pub unsafe fn WriteSmi(this: *mut Self, smi: Tagged_Smi) {
+        const { assert!(kSmiValueSize <= 32, "Expected SMI <= 32 bits.") };
         Self::WriteTag(this, serialization_tag::kInt32);
         Self::WriteZigZag_i32(this, smi.value());
     }
 
-    pub unsafe fn WriteHeapNumber(this: *mut Self, number: internal_Tagged_c3d49<HeapNumber, Tagged_HeapObject>) {
+    pub unsafe fn WriteHeapNumber(this: *mut Self, number: internal_Tagged_c3d49<HeapNumber>) {
         Self::WriteTag(this, serialization_tag::kDouble);
         Self::WriteDouble(this, HeapNumber::value(number.op_arrow()));
     }
 
-    pub unsafe fn WriteBigInt(this: *mut Self, bigint: internal_Tagged_c3d49<BigInt, Tagged_HeapObject>) {
+    pub unsafe fn WriteBigInt(this: *mut Self, bigint: internal_Tagged_c3d49<BigInt>) {
         Self::WriteTag(this, serialization_tag::kBigInt);
         Self::WriteBigIntContents(this, bigint);
     }
@@ -1213,8 +1213,8 @@ impl ValueSerializer {
                         Self::WriteSmi(
                             this,
                             Cast_Smi_Object_Tagged(
-                                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                                    elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                                    elements.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                                     i,
                                 ),
                                 SourceLocation::CurrentIfDebug(),
@@ -1260,14 +1260,15 @@ impl ValueSerializer {
                             break;
                         }
                         let mut element = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-                            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                                 internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, FixedArray>(
                                     JSObject::elements(
                                         array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSObject
                                     ),
                                     SourceLocation::CurrentIfDebug(),
                                 )
-                                .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                                .op_arrow()
+                                    as *const TaggedArrayBase<FixedArray, Object>,
                                 i,
                             ),
                             (*this).isolate_,
@@ -1368,7 +1369,7 @@ impl ValueSerializer {
         Self::ThrowIfOutOfMemory(this)
     }
 
-    pub unsafe fn WriteJSDate(this: *mut Self, date: internal_Tagged_c3d49<JSDate, Tagged_HeapObject>) {
+    pub unsafe fn WriteJSDate(this: *mut Self, date: internal_Tagged_c3d49<JSDate>) {
         Self::WriteTag(this, serialization_tag::kDate);
         Self::WriteDouble(this, JSDate::value(date.op_arrow()));
     }
@@ -1454,7 +1455,7 @@ impl ValueSerializer {
         );
         let raw_table = table.internal_op_deref_const_6bcd5();
         let raw_entries = entries.internal_op_deref_const_6bcd5();
-        let hash_table_hole = internal_Tagged_c3d49::<Hole, Tagged_HeapObject>::internal_new_T_768_ad19d::<HashTableHole>(
+        let hash_table_hole = <internal_Tagged_c3d49<Hole>>::internal_new_T_768_ad19d::<HashTableHole>(
             ReadOnlyRoots::new_Isolate_ptr((*this).isolate_).hash_table_hole_value(),
         );
         let mut result_index: i32 = 0;
@@ -1473,15 +1474,15 @@ impl ValueSerializer {
                 if key.base.op_eq::<1>(hash_table_hole.base.base) {
                     break 'next;
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                    raw_entries.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    raw_entries.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                     result_index as u32,
                     key,
                     kDefaultMode,
                 );
                 result_index = result_index.wrapping_add(1);
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                    raw_entries.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    raw_entries.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                     result_index as u32,
                     OrderedHashMap::ValueAt(raw_table.op_arrow(), entry),
                     kDefaultMode,
@@ -1496,9 +1497,9 @@ impl ValueSerializer {
             if !Self::WriteObject(
                 this,
                 direct_handle_Object(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         entries.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i as u32,
                     ),
                     (*this).isolate_,
@@ -1536,7 +1537,7 @@ impl ValueSerializer {
         );
         let raw_table = table.internal_op_deref_const_6bcd5();
         let raw_entries = entries.internal_op_deref_const_6bcd5();
-        let hash_table_hole = internal_Tagged_c3d49::<Hole, Tagged_HeapObject>::internal_new_T_768_ad19d::<HashTableHole>(
+        let hash_table_hole = <internal_Tagged_c3d49<Hole>>::internal_new_T_768_ad19d::<HashTableHole>(
             ReadOnlyRoots::new_Isolate_ptr((*this).isolate_).hash_table_hole_value(),
         );
         let mut result_index: i32 = 0;
@@ -1555,8 +1556,8 @@ impl ValueSerializer {
                 if key.base.op_eq::<1>(hash_table_hole.base.base) {
                     break 'next;
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                    raw_entries.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    raw_entries.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                     result_index as u32,
                     key,
                     kDefaultMode,
@@ -1571,9 +1572,9 @@ impl ValueSerializer {
             if !Self::WriteObject(
                 this,
                 direct_handle_Object(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         entries.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i as u32,
                     ),
                     (*this).isolate_,
@@ -1723,13 +1724,13 @@ impl ValueSerializer {
                         &raw const backing_store,
                     );
                     let id: u32;
-                    if !__Cr_op_eq_T_T_bc68b::<shared_ptr<BackingStore, *mut BackingStore>>(
+                    if !__Cr_op_eq_T_T_bc68b::<shared_ptr<BackingStore>>(
                         it,
                         __Cr_vector_shared_ptr_BackingStore_ac584::end(
                             &raw mut (*this).shared_immutable_backing_stores_,
                         ),
                     ) {
-                        id = __Cr_op_sub_T_T_218_cf9af::<shared_ptr<BackingStore, *mut BackingStore>>(
+                        id = __Cr_op_sub_T_T_218_cf9af::<shared_ptr<BackingStore>>(
                             it,
                             __Cr_vector_shared_ptr_BackingStore_ac584::begin(
                                 &raw mut (*this).shared_immutable_backing_stores_,
@@ -1764,7 +1765,7 @@ impl ValueSerializer {
 
     pub unsafe fn WriteJSArrayBufferView(
         this: *mut Self,
-        view: internal_Tagged_c3d49<JSArrayBufferView, Tagged_HeapObject>,
+        view: internal_Tagged_c3d49<JSArrayBufferView>,
     ) -> Maybe<bool> {
         if (*this).treat_array_buffer_views_as_host_objects_ {
             return Self::WriteHostObject(
@@ -2164,9 +2165,9 @@ impl ValueSerializer {
         ));
         for i in 0..length {
             let key = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     keys.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 ),
                 (*this).isolate_,
@@ -3341,9 +3342,9 @@ impl ValueDeserializer {
                 if i >= elements_length {
                     return MaybeDirectHandle::<JSArray>::new();
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     elements.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     i,
                     element.internal_op_deref_const_1a7e3(),
                     kDefaultMode,
@@ -3560,11 +3561,11 @@ impl ValueDeserializer {
             bad_flags_mask |= JSRegExp::kLinear;
         }
         if (raw_flags & bad_flags_mask) != 0
-            || !RegExp::VerifyFlags(Flags::<i32, i32>::base_new_T_8f479(raw_flags as i32))
+            || !RegExp::VerifyFlags(<Flags<i32>>::base_new_T_8f479(raw_flags as i32))
             || !JSRegExp::New(
                 (*this).isolate_,
                 pattern,
-                Flags::<u32, u32>::base_new_T_8f479(raw_flags),
+                <Flags<u32>>::base_new_T_8f479(raw_flags),
                 JSRegExp::kNoBacktrackLimit,
             )
             .internal_ToHandle_T_const_282_87837(&raw mut regexp)
@@ -3967,12 +3968,11 @@ impl ValueDeserializer {
         {
             return MaybeDirectHandle::<JSArrayBuffer>::new();
         }
-        let mut backing_store = shared_ptr::<BackingStore, *mut BackingStore>::__Cr_new_T_d58d3(
-            *__Cr_vector_shared_ptr_BackingStore_ac584::op_index(
+        let mut backing_store =
+            <shared_ptr<BackingStore>>::__Cr_new_T_d58d3(*__Cr_vector_shared_ptr_BackingStore_ac584::op_index(
                 &raw mut (*this).shared_immutable_backing_stores_,
                 backing_store_id as usize,
-            ),
-        );
+            ));
         let _backing_store = rt::guard(&raw mut backing_store);
         if !backing_store.__Cr_to_bool_const_8afed() {
             return MaybeDirectHandle::<JSArrayBuffer>::new();
@@ -3986,7 +3986,7 @@ impl ValueDeserializer {
         );
         let array_buffer = DirectHandle::<JSArrayBuffer>::internal_new_T_674_f08ef(Factory::NewJSArrayBuffer(
             Isolate::factory((*this).isolate_),
-            shared_ptr::<BackingStore, *mut BackingStore>::__Cr_new_T_8c1f9(&raw mut backing_store),
+            <shared_ptr<BackingStore>>::__Cr_new_T_8c1f9(&raw mut backing_store),
             allocation_type::kYoung,
         ));
         JSArrayBuffer::MakeImmutable(
@@ -4161,7 +4161,7 @@ impl ValueDeserializer {
 
     pub unsafe fn ValidateJSArrayBufferViewFlags(
         this: *mut Self,
-        buffer: internal_Tagged_c3d49<JSArrayBuffer, Tagged_HeapObject>,
+        buffer: internal_Tagged_c3d49<JSArrayBuffer>,
         serialized_flags: u32,
         is_length_tracking: *mut bool,
         is_backed_by_rab: *mut bool,
@@ -4409,7 +4409,7 @@ impl ValueDeserializer {
         let result = WasmMemoryObject::New_MaybeDirectHandle_JSArrayBuffer(
             (*this).isolate_,
             MaybeDirectHandle::<JSArrayBuffer>::new(),
-            shared_ptr::<BackingStore, *mut BackingStore>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>()),
+            <shared_ptr<BackingStore>>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>()),
             maximum_pages,
             address_type,
             MaybeDirectHandle::<Map>::new(),
@@ -4445,7 +4445,7 @@ impl ValueDeserializer {
         CppGCManaged::<BackingStore>::SetManagedObject::<{ TypeIdForManaged::<BackingStore>::internal_value_5c5bd }>(
             WasmMemoryObject::managed_backing_store(result.op_arrow().internal_op_arrow_const_e867b().op_arrow())
                 .op_arrow(),
-            shared_ptr::<BackingStore, *mut BackingStore>::__Cr_new_T_d58d3(backing_store),
+            <shared_ptr<BackingStore>>::__Cr_new_T_d58d3(backing_store),
             (*this).isolate_,
             BackingStore::byte_length(backing_store.op_arrow(), memory_order_relaxed),
         );
@@ -4456,7 +4456,7 @@ impl ValueDeserializer {
         // broadcast and refresh the buffer on the next access.
         GlobalBackingStoreRegistry::AddSharedWasmMemoryObject(
             (*this).isolate_,
-            shared_ptr::<BackingStore, *mut BackingStore>::__Cr_new_T_d58d3(backing_store),
+            <shared_ptr<BackingStore>>::__Cr_new_T_d58d3(backing_store),
             result,
         );
         if JSArrayBuffer::GetByteLength(buffer.op_arrow().internal_op_arrow_const_e867b().op_arrow())
@@ -4903,8 +4903,8 @@ impl ValueDeserializer {
     pub unsafe fn HasObjectWithID(this: *mut Self, id: u32) -> bool {
         id < *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
             (*this).id_map_.internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
-        )) && !IsTheHole(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            (*this).id_map_.internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        )) && !IsTheHole(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            (*this).id_map_.internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             id,
         ))
     }
@@ -4917,8 +4917,8 @@ impl ValueDeserializer {
         {
             return MaybeDirectHandle::<JSReceiver>::new();
         }
-        let value = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            (*this).id_map_.internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        let value = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            (*this).id_map_.internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             id,
         );
         if IsTheHole(value) {

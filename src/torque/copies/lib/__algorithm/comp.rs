@@ -10,7 +10,7 @@
 
 use crate::lib::__algorithm::comp::{__Cr___less_9257e, __equal_to};
 use crate::lib::__compare::ordering::{_CmpUnspecifiedParam, __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_bcef6};
-use crate::lib::string::{op_cmp_i8_char_traits_i8_allocator_i8_string_ref, string};
+use crate::lib::string::{basic_string, op_cmp_i8_char_traits_i8_allocator_i8_string_ref};
 use crate::src::torque::types::Type;
 
 impl __equal_to {
@@ -22,8 +22,8 @@ impl __Cr___less_9257e {
     #[inline]
     pub unsafe fn __Cr_call_string_string_string_ref_string_ref_const_42_610a3(
         self,
-        __lhs: *const string,
-        __rhs: *const string,
+        __lhs: *const basic_string<i8>,
+        __rhs: *const basic_string<i8>,
     ) -> bool {
         __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_bcef6(
             op_cmp_i8_char_traits_i8_allocator_i8_string_ref(__lhs, __rhs),

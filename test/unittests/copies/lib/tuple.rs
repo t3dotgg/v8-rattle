@@ -16,6 +16,7 @@ use crate::include::cppgc::common::EmbedderStackState;
 use crate::include::v8_array_buffer::SharedArrayBuffer;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::Local;
+use crate::include::v8_object::Object;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__filesystem::path::path;
 use crate::lib::__functional::bind_front::__bind_front_t;
@@ -27,11 +28,11 @@ use crate::lib::__optional::optional::{
     __optional_move_base_a115, __optional_move_base_a606, __optional_move_base_a676, __optional_move_base_e6bd,
     __optional_move_base_ea11, __optional_move_base_list_CopyableAny_0,
     __optional_move_base_list_ElementOfImplCorpusType_0, __optional_move_base_list_i32_0,
-    __optional_move_base_string_0, __optional_move_base_tuple_i32_i32_vector_u8_0,
+    __optional_move_base_tuple_CopyableAny_CopyableAny_0, __optional_move_base_tuple_i32_i32_vector_u8_0,
     __optional_move_base_tuple_i32_i32_vector_u8_bool_0, __optional_move_base_tuple_string_string_0,
     __optional_move_base_tuple_vector_i32_i32_0, __optional_move_base_vector_i32_0, __optional_move_base_vector_u8_0,
-    optional_a58a, optional_array_i32_4, optional_array_u8_16, optional_tuple_CopyableAny,
-    optional_tuple_CopyableAny_CopyableAny, optional_tuple_i32, optional_tuple_string,
+    optional_array_i32_4, optional_array_u8_16, optional_string, optional_tuple_CopyableAny, optional_tuple_i32,
+    optional_tuple_string,
 };
 use crate::lib::__type_traits::invoke::{
     __invoke, __invoke_Lambda_ref_InGrammarImpl_PatternNode_ref_Domain, __invoke_Lambda_ref_T_T_i32_ref_bool_ref_88,
@@ -44,10 +45,8 @@ use crate::lib::__utility::integer_sequence::{
     __Cr_integer_sequence_b4991, __Cr_integer_sequence_b668b, __integer_sequence_usize_0_1, integer_sequence_usize_0,
 };
 use crate::lib::__vector::vector::{
-    vector_BigO, vector_DriverActionSpec, vector_EdgeSpec, vector_FuzzBinopOp, vector_FuzzExtMulPairwiseTree,
-    vector_JsType, vector_Module, vector_Nullability, vector_SourceModuleSpec, vector_StmtSpec, vector_SubType,
-    vector_ValType, vector_ValueType, vector_i32, vector_i8, vector_string, vector_u16, vector_vector_u16,
-    vector_vector_u8,
+    vector_BigO, vector_DriverActionSpec, vector_EdgeSpec, vector_FuzzBinopOp, vector_JsType, vector_Module,
+    vector_SourceModuleSpec, vector_StmtSpec, vector_SubType, vector_ValType, vector_i32, vector_string, vector_u16,
 };
 use crate::lib::__vector::vector_bool::vector_bool;
 use crate::lib::array::{__Cr_array_b7f31, get_541};
@@ -57,17 +56,17 @@ use crate::lib::list::{
     list_6dd3, list_98dd, list_CopyableAny, list_ElementOfImplCorpusType, list_c7b7, list_c801, list_db77, list_i32,
     list_tuple_ElementOfImplCorpusType_u8, list_tuple_string_CopyableAny, list_tuple_u8_ElementOfImplCorpusType,
 };
-use crate::lib::map::map_u32_i32;
+use crate::lib::map::{map_string_Value, map_u32_i32};
 use crate::lib::set::set_i32;
-use crate::lib::string::string;
+use crate::lib::span::__Cr_span_af3c9;
+use crate::lib::string::basic_string;
 use crate::lib::third_party::abseil_cpp::absl::functional::function_ref::FunctionRef;
 use crate::lib::third_party::abseil_cpp::absl::random::bernoulli_distribution::bernoulli_distribution;
 use crate::lib::third_party::abseil_cpp::absl::random::bit_gen_ref::BitGenRef;
 use crate::lib::third_party::abseil_cpp::absl::random::internal::uniform_helper::{
     IntervalClosedClosedTag, IntervalClosedOpenTag, IntervalOpenClosedTag, IntervalOpenOpenTag,
-    UniformDistributionWrapper_f64, UniformDistributionWrapper_i32, UniformDistributionWrapper_i8,
-    UniformDistributionWrapper_u16, UniformDistributionWrapper_u32, UniformDistributionWrapper_u8,
-    UniformDistributionWrapper_usize,
+    UniformDistributionWrapper, UniformDistributionWrapper_f64, UniformDistributionWrapper_i32,
+    UniformDistributionWrapper_i8,
 };
 use crate::lib::third_party::abseil_cpp::absl::random::poisson_distribution::poisson_distribution;
 use crate::lib::third_party::abseil_cpp::absl::random::zipf_distribution::zipf_distribution;
@@ -77,44 +76,42 @@ use crate::lib::tuple::{
     __Cr___tuple_impl_5e5c3, __Cr___tuple_impl_5ec19, __Cr___tuple_impl_7e3bd, __Cr___tuple_impl_ac491,
     __Cr___tuple_impl_c180d, __Cr___tuple_impl_cac41, __Cr___tuple_impl_d0445, __Cr___tuple_impl_f86dd,
     __Cr___tuple_leaf_0_FormattedStringPart_i8_array_0_5d484, __Cr___tuple_leaf_0_FormattedStringPart_u32_ref_0_b8674,
-    __Cr___tuple_leaf_1_FormattedStringPart_i32_ref_0_20dea, __Cr___tuple_leaf_1_FormattedStringPart_i32_ref_0_d52ae,
-    __Cr___tuple_leaf_1_fn_0_21505, __Cr___tuple_leaf_1_fn_0_eb9b0,
-    __Cr___tuple_leaf_2_FormattedStringPart_i8_array_0_22d8f, __Cr___tuple_leaf_4_array_u8_16_ref_0_2235a,
-    __Cr___tuple_leaf_4_array_u8_16_ref_0_c604f, __Cr___tuple_leaf_5_array_u8_16_ref_0_bb107,
-    __Cr___tuple_leaf_5_array_u8_16_ref_0_ca6ee, __Cr___tuple_leaf_6_array_u8_16_ref_0_9a081,
-    __Cr___tuple_leaf_6_array_u8_16_ref_0_9ef77, __Cr___tuple_leaf_7_array_u8_16_ref_0_48f88,
-    __Cr___tuple_leaf_7_array_u8_16_ref_0_85c8b, __Cr___tuple_leaf_8_array_u8_16_ref_0_da2a2,
-    __Cr___tuple_leaf_8_array_u8_16_ref_0_eb2de, __Cr___tuple_leaf_94a47, __Cr___tuple_leaf_9_array_u8_16_ref_0_2f105,
-    __Cr___tuple_leaf_9_array_u8_16_ref_0_a75a7, __Cr___tuple_leaf_ee905, __Cr_forward_as_tuple_T_1154_3845f,
-    __Cr_forward_as_tuple_T_1154_70407, __Cr_get_T_1086_187bf, __Cr_get_T_1086_1c3af, __Cr_get_T_1086_24625,
-    __Cr_get_T_1086_2a7c1, __Cr_get_T_1086_31771, __Cr_get_T_1086_43ff5, __Cr_get_T_1086_54297, __Cr_get_T_1086_5cb4b,
-    __Cr_get_T_1086_72711, __Cr_get_T_1086_74ef5, __Cr_get_T_1086_7622d, __Cr_get_T_1086_796bd, __Cr_get_T_1086_7fc37,
-    __Cr_get_T_1086_9aa4d, __Cr_get_T_1086_a3267, __Cr_get_T_1086_a7505, __Cr_get_T_1086_af811, __Cr_get_T_1086_ba24d,
-    __Cr_get_T_1086_bc7ab, __Cr_get_T_1086_d6903, __Cr_get_T_1086_dd313, __Cr_get_T_1086_de32d, __Cr_get_T_1086_ec1b1,
-    __Cr_get_T_1086_ec613, __Cr_get_T_1086_f4315, __Cr_get_T_1086_f66a3, __Cr_get_T_1086_fdad5, __Cr_get_T_1094_2d401,
-    __Cr_get_T_1102_891b9, __Cr_tuple_273e7, __Cr_tuple_39ed7, __Cr_tuple_83f8_383f8,
+    __Cr___tuple_leaf_0_string_ref_0_7d120, __Cr___tuple_leaf_1_FormattedStringPart_i32_ref_0_20dea,
+    __Cr___tuple_leaf_1_FormattedStringPart_i32_ref_0_d52ae, __Cr___tuple_leaf_1_fn_0_21505,
+    __Cr___tuple_leaf_1_fn_0_eb9b0, __Cr___tuple_leaf_2_FormattedStringPart_i8_array_0_22d8f,
+    __Cr___tuple_leaf_4_array_u8_16_ref_0_2235a, __Cr___tuple_leaf_4_array_u8_16_ref_0_c604f,
+    __Cr___tuple_leaf_5_array_u8_16_ref_0_bb107, __Cr___tuple_leaf_5_array_u8_16_ref_0_ca6ee,
+    __Cr___tuple_leaf_6_array_u8_16_ref_0_9a081, __Cr___tuple_leaf_6_array_u8_16_ref_0_9ef77,
+    __Cr___tuple_leaf_7_array_u8_16_ref_0_48f88, __Cr___tuple_leaf_7_array_u8_16_ref_0_85c8b,
+    __Cr___tuple_leaf_8_array_u8_16_ref_0_da2a2, __Cr___tuple_leaf_8_array_u8_16_ref_0_eb2de, __Cr___tuple_leaf_94a47,
+    __Cr___tuple_leaf_9_array_u8_16_ref_0_2f105, __Cr___tuple_leaf_9_array_u8_16_ref_0_a75a7, __Cr___tuple_leaf_ee905,
+    __Cr_forward_as_tuple_T_1154_3845f, __Cr_forward_as_tuple_T_1154_70407, __Cr_get_T_1086_187bf,
+    __Cr_get_T_1086_1c3af, __Cr_get_T_1086_24625, __Cr_get_T_1086_2a7c1, __Cr_get_T_1086_31771, __Cr_get_T_1086_43ff5,
+    __Cr_get_T_1086_54297, __Cr_get_T_1086_5cb4b, __Cr_get_T_1086_72711, __Cr_get_T_1086_74ef5, __Cr_get_T_1086_7622d,
+    __Cr_get_T_1086_796bd, __Cr_get_T_1086_7fc37, __Cr_get_T_1086_9aa4d, __Cr_get_T_1086_a3267, __Cr_get_T_1086_a7505,
+    __Cr_get_T_1086_af811, __Cr_get_T_1086_ba24d, __Cr_get_T_1086_bc7ab, __Cr_get_T_1086_d6903, __Cr_get_T_1086_dd313,
+    __Cr_get_T_1086_de32d, __Cr_get_T_1086_ec1b1, __Cr_get_T_1086_ec613, __Cr_get_T_1086_f4315, __Cr_get_T_1086_f66a3,
+    __Cr_get_T_1086_fdad5, __Cr_get_T_1094_2d401, __Cr_get_T_1102_891b9, __Cr_tuple_39ed7, __Cr_tuple_83f8_383f8,
     __Cr_tuple_FormattedStringPart_i8_array_59c34, __Cr_tuple_FormattedStringPart_i8_array_94816,
     __Cr_tuple_FormattedStringPart_i8_array_d47a4, __Cr_tuple_FormattedStringPart_i8_array_fd92e,
     __Cr_tuple_FormattedStringPart_i8_array_ref_4cfdc, __Cr_tuple_ae173, __forward_args, __from_tuple, __swallow,
     __tuple_cat_374d, __tuple_cat_4c71, __tuple_cat_92a9, __tuple_cat_bd76, __tuple_cat_c287, __tuple_cat_ca23,
     __tuple_cat_select_element_wise_tuple_bool_ref_V_Word32_ref_ref, __tuple_cat_tuple_327d, __tuple_cat_tuple_3f92,
-    __tuple_cat_tuple_401b, __tuple_cat_tuple_bool_ref_f3a7, __tuple_cat_tuple_e956, __tuple_impl_0168,
-    __tuple_impl_0507, __tuple_impl_064f, __tuple_impl_138b, __tuple_impl_1c6f, __tuple_impl_30b4, __tuple_impl_47a3,
-    __tuple_impl_5eb9, __tuple_impl_63bc, __tuple_impl_649e, __tuple_impl_8b86, __tuple_impl_a638, __tuple_impl_b19f,
-    __tuple_impl_e0a3, __tuple_impl_e3e1, __tuple_leaf_0_015f, __tuple_leaf_0_1723, __tuple_leaf_0_20bb,
-    __tuple_leaf_0_22ee, __tuple_leaf_0_279e, __tuple_leaf_0_2fa7, __tuple_leaf_0_3294, __tuple_leaf_0_35af,
+    __tuple_cat_tuple_401b, __tuple_cat_tuple_bool_ref_f3a7, __tuple_cat_tuple_e956, __tuple_impl_138b,
+    __tuple_impl_1c6f, __tuple_impl_30b4, __tuple_impl_5eb9, __tuple_impl_63bc, __tuple_impl_8b86, __tuple_impl_a3ce,
+    __tuple_impl_a638, __tuple_leaf_0_015f, __tuple_leaf_0_1723, __tuple_leaf_0_20bb, __tuple_leaf_0_22ee,
+    __tuple_leaf_0_279e, __tuple_leaf_0_28d3, __tuple_leaf_0_2fa7, __tuple_leaf_0_3294, __tuple_leaf_0_35af,
     __tuple_leaf_0_362a, __tuple_leaf_0_3718, __tuple_leaf_0_3804, __tuple_leaf_0_3af4, __tuple_leaf_0_434c,
     __tuple_leaf_0_4a66, __tuple_leaf_0_4df6, __tuple_leaf_0_5049, __tuple_leaf_0_538a, __tuple_leaf_0_56a2,
-    __tuple_leaf_0_5940, __tuple_leaf_0_642c, __tuple_leaf_0_6687, __tuple_leaf_0_6727, __tuple_leaf_0_79a4,
-    __tuple_leaf_0_7eaf, __tuple_leaf_0_808b, __tuple_leaf_0_80d1, __tuple_leaf_0_80d8, __tuple_leaf_0_856a,
-    __tuple_leaf_0_889b, __tuple_leaf_0_8b60, __tuple_leaf_0_90eb, __tuple_leaf_0_92b9, __tuple_leaf_0_9490,
-    __tuple_leaf_0_9c88, __tuple_leaf_0_ArbitraryImpl_i32_0, __tuple_leaf_0_ArbitraryImpl_u32_0,
-    __tuple_leaf_0_ArbitraryImpl_u8_0, __tuple_leaf_0_Domain_Simd128_0, __tuple_leaf_0_Domain_Value_0,
-    __tuple_leaf_0_ElementOfImpl_ValueType_0, __tuple_leaf_0_ElementOfImpl_i32_0, __tuple_leaf_0_ElementOfImpl_u32_0,
-    __tuple_leaf_0_ElementOfImpl_vector_u16_0, __tuple_leaf_0_ElementOfImpl_vector_u8_0,
-    __tuple_leaf_0_EqMatcher_TryAbortResult_0, __tuple_leaf_0_FormattedStringPart_u32_0,
-    __tuple_leaf_0_InRangeImpl_i32_0, __tuple_leaf_0_InRangeImpl_i8_0, __tuple_leaf_0_InRangeImpl_u8_0,
-    __tuple_leaf_0_Matcher_EmbedderStackState_0, __tuple_leaf_0_Matcher_GCConfig_0,
+    __tuple_leaf_0_5940, __tuple_leaf_0_630d, __tuple_leaf_0_642c, __tuple_leaf_0_6687, __tuple_leaf_0_6727,
+    __tuple_leaf_0_79a4, __tuple_leaf_0_808b, __tuple_leaf_0_80d1, __tuple_leaf_0_80d8, __tuple_leaf_0_889b,
+    __tuple_leaf_0_8b60, __tuple_leaf_0_90eb, __tuple_leaf_0_92b9, __tuple_leaf_0_9490, __tuple_leaf_0_9c88,
+    __tuple_leaf_0_ArbitraryImpl_i32_0, __tuple_leaf_0_ArbitraryImpl_u32_0, __tuple_leaf_0_ArbitraryImpl_u8_0,
+    __tuple_leaf_0_Domain_Simd128_0, __tuple_leaf_0_Domain_Value_0, __tuple_leaf_0_ElementOfImpl_ValueType_0,
+    __tuple_leaf_0_ElementOfImpl_i32_0, __tuple_leaf_0_ElementOfImpl_u32_0, __tuple_leaf_0_ElementOfImpl_vector_u16_0,
+    __tuple_leaf_0_ElementOfImpl_vector_u8_0, __tuple_leaf_0_EqMatcher_TryAbortResult_0,
+    __tuple_leaf_0_FormattedStringPart_u32_0, __tuple_leaf_0_InRangeImpl_i32_0, __tuple_leaf_0_InRangeImpl_i8_0,
+    __tuple_leaf_0_InRangeImpl_u8_0, __tuple_leaf_0_Matcher_EmbedderStackState_0, __tuple_leaf_0_Matcher_GCConfig_0,
     __tuple_leaf_0_Matcher_Isolate_ptr_0, __tuple_leaf_0_Matcher_Node_ptr_0, __tuple_leaf_0_Matcher_f64_0,
     __tuple_leaf_0_Matcher_unique_ptr_IdleTask_0, __tuple_leaf_0_Matcher_unique_ptr_Task_0,
     __tuple_leaf_0_Matcher_usize_0, __tuple_leaf_0_ParamGenerator_ValueType_0, __tuple_leaf_0_ParamGenerator_bool_0,
@@ -128,49 +125,50 @@ use crate::lib::tuple::{
     __tuple_leaf_0_const_MatcherBase_f64_ptr_0, __tuple_leaf_0_const_MatcherBase_i32_ptr_0,
     __tuple_leaf_0_const_MatcherBase_isize_ptr_0, __tuple_leaf_0_const_MatcherBase_u32_ptr_0,
     __tuple_leaf_0_const_MatcherBase_u8_ref_ptr_0, __tuple_leaf_0_const_MatcherBase_usize_ptr_0, __tuple_leaf_0_d114,
-    __tuple_leaf_0_d21b, __tuple_leaf_0_d509, __tuple_leaf_0_daac, __tuple_leaf_0_dc05, __tuple_leaf_0_e37a,
-    __tuple_leaf_0_ec1a, __tuple_leaf_0_f26e, __tuple_leaf_0_f5f3, __tuple_leaf_0_fn_0,
-    __tuple_leaf_0_optional_ASTNode_0, __tuple_leaf_0_optional_CopyableAny_0, __tuple_leaf_0_optional_i32_0,
-    __tuple_leaf_0_optional_list_CopyableAny_0, __tuple_leaf_0_optional_list_i32_0, __tuple_leaf_0_optional_string_0,
-    __tuple_leaf_0_optional_u8_0, __tuple_leaf_0_optional_vector_i32_0, __tuple_leaf_0_tuple_CopyableAny_0,
-    __tuple_leaf_10_InRangeImpl_i32_0, __tuple_leaf_10_InRangeImpl_u8_0, __tuple_leaf_10_optional_i32_0,
-    __tuple_leaf_10_optional_u8_0, __tuple_leaf_11_InRangeImpl_u8_0, __tuple_leaf_11_optional_bool_0,
-    __tuple_leaf_11_optional_u8_0, __tuple_leaf_12_InRangeImpl_u8_0, __tuple_leaf_12_optional_u8_0,
-    __tuple_leaf_13_InRangeImpl_u8_0, __tuple_leaf_13_optional_u8_0, __tuple_leaf_14_InRangeImpl_u8_0,
-    __tuple_leaf_14_optional_u8_0, __tuple_leaf_15_InRangeImpl_u8_0, __tuple_leaf_15_optional_u8_0,
-    __tuple_leaf_1_008b, __tuple_leaf_1_0283, __tuple_leaf_1_0ca0, __tuple_leaf_1_0e40, __tuple_leaf_1_12df,
-    __tuple_leaf_1_2d78, __tuple_leaf_1_371e, __tuple_leaf_1_37a4, __tuple_leaf_1_3981, __tuple_leaf_1_3c59,
-    __tuple_leaf_1_3d05, __tuple_leaf_1_4228, __tuple_leaf_1_4389, __tuple_leaf_1_4655, __tuple_leaf_1_46a6,
-    __tuple_leaf_1_4ae4, __tuple_leaf_1_5354, __tuple_leaf_1_575c, __tuple_leaf_1_5789, __tuple_leaf_1_58ec,
-    __tuple_leaf_1_596b, __tuple_leaf_1_5f9a, __tuple_leaf_1_6094, __tuple_leaf_1_6cf3, __tuple_leaf_1_6fe0,
-    __tuple_leaf_1_6ff1, __tuple_leaf_1_719e, __tuple_leaf_1_71ad, __tuple_leaf_1_73d1, __tuple_leaf_1_7504,
-    __tuple_leaf_1_7d85, __tuple_leaf_1_801d, __tuple_leaf_1_87d7, __tuple_leaf_1_907d, __tuple_leaf_1_91a3,
-    __tuple_leaf_1_9753, __tuple_leaf_1_ArbitraryImpl_i32_0, __tuple_leaf_1_ArbitraryImpl_u8_0,
-    __tuple_leaf_1_Domain_Float32_0, __tuple_leaf_1_Domain_Simd128_0, __tuple_leaf_1_Domain_Value_0,
-    __tuple_leaf_1_ElementOfImpl_bool_0, __tuple_leaf_1_ElementOfImpl_i8_0, __tuple_leaf_1_EqMatcher_TryAbortResult_0,
-    __tuple_leaf_1_Flags_0, __tuple_leaf_1_Flags_ref_0, __tuple_leaf_1_FormattedStringPart_i32_0,
+    __tuple_leaf_0_d21b, __tuple_leaf_0_d509, __tuple_leaf_0_d796, __tuple_leaf_0_daac, __tuple_leaf_0_dc05,
+    __tuple_leaf_0_e37a, __tuple_leaf_0_e57a, __tuple_leaf_0_ec1a, __tuple_leaf_0_ef3c, __tuple_leaf_0_f26e,
+    __tuple_leaf_0_f5f3, __tuple_leaf_0_fn_0, __tuple_leaf_0_optional_ASTNode_0, __tuple_leaf_0_optional_CopyableAny_0,
+    __tuple_leaf_0_optional_i32_0, __tuple_leaf_0_optional_list_CopyableAny_0, __tuple_leaf_0_optional_list_i32_0,
+    __tuple_leaf_0_optional_u8_0, __tuple_leaf_0_optional_vector_i32_0, __tuple_leaf_0_string_0,
+    __tuple_leaf_0_tuple_CopyableAny_0, __tuple_leaf_10_InRangeImpl_i32_0, __tuple_leaf_10_InRangeImpl_u8_0,
+    __tuple_leaf_10_optional_i32_0, __tuple_leaf_10_optional_u8_0, __tuple_leaf_11_InRangeImpl_u8_0,
+    __tuple_leaf_11_optional_bool_0, __tuple_leaf_11_optional_u8_0, __tuple_leaf_12_InRangeImpl_u8_0,
+    __tuple_leaf_12_optional_u8_0, __tuple_leaf_13_InRangeImpl_u8_0, __tuple_leaf_13_optional_u8_0,
+    __tuple_leaf_14_InRangeImpl_u8_0, __tuple_leaf_14_optional_u8_0, __tuple_leaf_15_InRangeImpl_u8_0,
+    __tuple_leaf_15_optional_u8_0, __tuple_leaf_1_008b, __tuple_leaf_1_0283, __tuple_leaf_1_0ca0, __tuple_leaf_1_0e40,
+    __tuple_leaf_1_12df, __tuple_leaf_1_2d78, __tuple_leaf_1_371e, __tuple_leaf_1_37a4, __tuple_leaf_1_3981,
+    __tuple_leaf_1_3c59, __tuple_leaf_1_3d05, __tuple_leaf_1_4228, __tuple_leaf_1_4389, __tuple_leaf_1_4655,
+    __tuple_leaf_1_46a6, __tuple_leaf_1_4ae4, __tuple_leaf_1_5354, __tuple_leaf_1_575c, __tuple_leaf_1_5789,
+    __tuple_leaf_1_58ec, __tuple_leaf_1_596b, __tuple_leaf_1_5f9a, __tuple_leaf_1_6094, __tuple_leaf_1_6cf3,
+    __tuple_leaf_1_6fe0, __tuple_leaf_1_6ff1, __tuple_leaf_1_719e, __tuple_leaf_1_71ad, __tuple_leaf_1_73d1,
+    __tuple_leaf_1_7504, __tuple_leaf_1_7d85, __tuple_leaf_1_801d, __tuple_leaf_1_8377, __tuple_leaf_1_87d7,
+    __tuple_leaf_1_907d, __tuple_leaf_1_91a3, __tuple_leaf_1_9753, __tuple_leaf_1_ArbitraryImpl_i32_0,
+    __tuple_leaf_1_ArbitraryImpl_u8_0, __tuple_leaf_1_Domain_Flags_0, __tuple_leaf_1_Domain_Float32_0,
+    __tuple_leaf_1_Domain_Simd128_0, __tuple_leaf_1_Domain_Value_0, __tuple_leaf_1_ElementOfImpl_bool_0,
+    __tuple_leaf_1_ElementOfImpl_i8_0, __tuple_leaf_1_EqMatcher_TryAbortResult_0, __tuple_leaf_1_Flags_0,
+    __tuple_leaf_1_Flags_ref_0, __tuple_leaf_1_FormattedStringPart_i32_0,
     __tuple_leaf_1_FormattedStringPart_i8_array_0, __tuple_leaf_1_InRangeImpl_i32_0, __tuple_leaf_1_InRangeImpl_u32_0,
     __tuple_leaf_1_InRangeImpl_u8_0, __tuple_leaf_1_Local_Object_0, __tuple_leaf_1_Local_SharedArrayBuffer_0,
-    __tuple_leaf_1_Matcher_Node_ptr_0, __tuple_leaf_1_Matcher_SourceLocation_ref_0, __tuple_leaf_1_Matcher_f64_0,
-    __tuple_leaf_1_Matcher_u32_0, __tuple_leaf_1_ParamGenerator_MachineType_0,
-    __tuple_leaf_1_ParamGenerator_TestCaseData_0, __tuple_leaf_1_ParamGenerator_bool_0,
-    __tuple_leaf_1_ParamGenerator_i32_0, __tuple_leaf_1_ParamIterator_MachineType_0,
-    __tuple_leaf_1_ParamIterator_TestCaseData_0, __tuple_leaf_1_ParamIterator_bool_0,
-    __tuple_leaf_1_ParamIterator_i32_0, __tuple_leaf_1_SharedFlag_0, __tuple_leaf_1_V_Word32_0,
-    __tuple_leaf_1_ValueArray_bool_bool_0, __tuple_leaf_1_a76d, __tuple_leaf_1_a9bb, __tuple_leaf_1_array_Simd128_3_0,
-    __tuple_leaf_1_array_Simd128_3_ref_0, __tuple_leaf_1_b171, __tuple_leaf_1_b88c, __tuple_leaf_1_b91a,
-    __tuple_leaf_1_c1d4, __tuple_leaf_1_c356, __tuple_leaf_1_c3cf, __tuple_leaf_1_c636, __tuple_leaf_1_c77d,
-    __tuple_leaf_1_cb2a, __tuple_leaf_1_cb5e, __tuple_leaf_1_const_EqMatcher_Node_ptr_ptr_0,
+    __tuple_leaf_1_Matcher_Local_Object_0, __tuple_leaf_1_Matcher_Node_ptr_0,
+    __tuple_leaf_1_Matcher_SourceLocation_ref_0, __tuple_leaf_1_Matcher_f64_0, __tuple_leaf_1_Matcher_u32_0,
+    __tuple_leaf_1_ParamGenerator_MachineType_0, __tuple_leaf_1_ParamGenerator_TestCaseData_0,
+    __tuple_leaf_1_ParamGenerator_bool_0, __tuple_leaf_1_ParamGenerator_i32_0,
+    __tuple_leaf_1_ParamIterator_MachineType_0, __tuple_leaf_1_ParamIterator_TestCaseData_0,
+    __tuple_leaf_1_ParamIterator_bool_0, __tuple_leaf_1_ParamIterator_i32_0, __tuple_leaf_1_SharedFlag_0,
+    __tuple_leaf_1_V_Word32_0, __tuple_leaf_1_ValueArray_bool_bool_0, __tuple_leaf_1_a76d, __tuple_leaf_1_a9bb,
+    __tuple_leaf_1_array_Simd128_3_0, __tuple_leaf_1_array_Simd128_3_ref_0, __tuple_leaf_1_b171, __tuple_leaf_1_b88c,
+    __tuple_leaf_1_b91a, __tuple_leaf_1_c1d4, __tuple_leaf_1_c356, __tuple_leaf_1_c3cf, __tuple_leaf_1_c636,
+    __tuple_leaf_1_c77d, __tuple_leaf_1_cb2a, __tuple_leaf_1_cb5e, __tuple_leaf_1_const_EqMatcher_Node_ptr_ptr_0,
     __tuple_leaf_1_const_EqMatcher_f32_ptr_0, __tuple_leaf_1_const_EqMatcher_f64_ptr_0,
     __tuple_leaf_1_const_EqMatcher_isize_ptr_0, __tuple_leaf_1_const_EqMatcher_u16_ptr_0,
     __tuple_leaf_1_const_EqMatcher_u32_ptr_0, __tuple_leaf_1_const_EqMatcher_u8_ptr_0,
     __tuple_leaf_1_const_EqMatcher_usize_ptr_0, __tuple_leaf_1_d1e1, __tuple_leaf_1_d8db, __tuple_leaf_1_dd49,
     __tuple_leaf_1_e23d, __tuple_leaf_1_e386, __tuple_leaf_1_e462, __tuple_leaf_1_e56a, __tuple_leaf_1_e7cd,
-    __tuple_leaf_1_e99e, __tuple_leaf_1_ea90, __tuple_leaf_1_ea95, __tuple_leaf_1_eb62, __tuple_leaf_1_ee27,
-    __tuple_leaf_1_ef7c, __tuple_leaf_1_f29f, __tuple_leaf_1_f446, __tuple_leaf_1_f9fc, __tuple_leaf_1_fa52,
-    __tuple_leaf_1_fb27, __tuple_leaf_1_fba5, __tuple_leaf_1_fd70, __tuple_leaf_1_optional_CopyableAny_0,
+    __tuple_leaf_1_e99e, __tuple_leaf_1_ea90, __tuple_leaf_1_ea95, __tuple_leaf_1_eb62, __tuple_leaf_1_ec2e,
+    __tuple_leaf_1_ee27, __tuple_leaf_1_ef7c, __tuple_leaf_1_f29f, __tuple_leaf_1_f446, __tuple_leaf_1_f9fc,
+    __tuple_leaf_1_fa52, __tuple_leaf_1_fb27, __tuple_leaf_1_fba5, __tuple_leaf_1_optional_CopyableAny_0,
     __tuple_leaf_1_optional_bool_0, __tuple_leaf_1_optional_i32_0, __tuple_leaf_1_optional_list_i32_0,
-    __tuple_leaf_1_optional_string_0, __tuple_leaf_1_optional_u8_0, __tuple_leaf_2_79ee, __tuple_leaf_2_9993,
+    __tuple_leaf_1_optional_u8_0, __tuple_leaf_1_string_0, __tuple_leaf_2_79ee, __tuple_leaf_2_9993,
     __tuple_leaf_2_ArbitraryImpl_i32_0, __tuple_leaf_2_ArbitraryImpl_u8_0, __tuple_leaf_2_Domain_Float32_0,
     __tuple_leaf_2_Domain_Simd128_0, __tuple_leaf_2_Domain_Value_0, __tuple_leaf_2_Domain_vector_u16_0,
     __tuple_leaf_2_Domain_vector_u8_0, __tuple_leaf_2_ElementOfImpl_Nullability_0,
@@ -185,102 +183,103 @@ use crate::lib::tuple::{
     __tuple_leaf_3_Matcher_Node_ptr_0, __tuple_leaf_3_a586, __tuple_leaf_3_a731, __tuple_leaf_3_ad5a,
     __tuple_leaf_3_array_Simd128_4_0, __tuple_leaf_3_array_Simd128_4_ref_0, __tuple_leaf_3_b626, __tuple_leaf_3_f048,
     __tuple_leaf_3_f5a4, __tuple_leaf_3_optional_CopyableAny_0, __tuple_leaf_3_optional_bool_0,
-    __tuple_leaf_3_optional_i32_0, __tuple_leaf_3_optional_u8_0, __tuple_leaf_4_0661, __tuple_leaf_4_0c56,
-    __tuple_leaf_4_1aba, __tuple_leaf_4_7549, __tuple_leaf_4_FormattedStringPart_i8_array_0,
-    __tuple_leaf_4_InRangeImpl_u8_0, __tuple_leaf_4_array_Simd128_2_0, __tuple_leaf_4_array_Simd128_2_ref_0,
-    __tuple_leaf_4_array_u8_16_0, __tuple_leaf_4_bfd4, __tuple_leaf_4_optional_u8_0, __tuple_leaf_5_64c3,
-    __tuple_leaf_5_6b94, __tuple_leaf_5_InRangeImpl_u8_0, __tuple_leaf_5_array_u8_16_0, __tuple_leaf_5_be6c,
+    __tuple_leaf_3_optional_i32_0, __tuple_leaf_3_optional_u8_0, __tuple_leaf_4_0c56, __tuple_leaf_4_0f8b,
+    __tuple_leaf_4_FormattedStringPart_i8_array_0, __tuple_leaf_4_InRangeImpl_u8_0, __tuple_leaf_4_array_Simd128_2_0,
+    __tuple_leaf_4_array_Simd128_2_ref_0, __tuple_leaf_4_array_u8_16_0, __tuple_leaf_4_bfd4,
+    __tuple_leaf_4_optional_u8_0, __tuple_leaf_5_InRangeImpl_u8_0, __tuple_leaf_5_array_u8_16_0, __tuple_leaf_5_ed74,
     __tuple_leaf_5_optional_u8_0, __tuple_leaf_6_InRangeImpl_u8_0, __tuple_leaf_6_array_u8_16_0,
     __tuple_leaf_6_optional_u8_0, __tuple_leaf_7_InRangeImpl_i32_0, __tuple_leaf_7_InRangeImpl_u8_0,
     __tuple_leaf_7_array_u8_16_0, __tuple_leaf_7_optional_i32_0, __tuple_leaf_7_optional_u8_0,
     __tuple_leaf_8_InRangeImpl_u8_0, __tuple_leaf_8_array_u8_16_0, __tuple_leaf_8_optional_bool_0,
     __tuple_leaf_8_optional_u8_0, __tuple_leaf_9_InRangeImpl_u8_0, __tuple_leaf_9_array_u8_16_0,
-    __tuple_leaf_9_optional_u8_0, forward_as_tuple_bool_ref_V_Word32_ref_1154, make_from_tuple_1ded_Lambda,
-    make_from_tuple_Lambda, make_from_tuple_aae8_Lambda, make_from_tuple_f8c2_Lambda, make_from_tuple_fdb5_Lambda,
-    tuple_0142, tuple_016c, tuple_01b8, tuple_025b, tuple_0367, tuple_0379, tuple_03e4, tuple_043d, tuple_04fb,
-    tuple_06ca, tuple_078b, tuple_0804, tuple_083c, tuple_08c1, tuple_08d1, tuple_08f8, tuple_0c20, tuple_0c57,
-    tuple_0d71, tuple_0d7b, tuple_0e87, tuple_122e, tuple_1300, tuple_164c, tuple_1658, tuple_166c, tuple_1705,
-    tuple_17b9, tuple_17eb, tuple_17fb, tuple_1ad4, tuple_1b51, tuple_1bac, tuple_1c64, tuple_1f25, tuple_1fef,
-    tuple_2094, tuple_20ee, tuple_20ef, tuple_20fd, tuple_222b, tuple_225c, tuple_243e, tuple_2441, tuple_24a5,
-    tuple_2548, tuple_28e7, tuple_292b, tuple_298a, tuple_29df, tuple_2c6a, tuple_2e9c, tuple_2ecc, tuple_2f70,
-    tuple_30a8, tuple_32f2, tuple_334a, tuple_3441, tuple_34ca, tuple_3512, tuple_3581, tuple_3594, tuple_3599,
-    tuple_363a, tuple_38d3, tuple_3c43, tuple_3caf, tuple_3d6d, tuple_3d78, tuple_3ebf, tuple_4097, tuple_4141,
-    tuple_41d6, tuple_427a, tuple_42b8, tuple_4305, tuple_434a, tuple_43bb, tuple_43c3, tuple_4461, tuple_44ef,
-    tuple_47a8, tuple_4976, tuple_49f2, tuple_4a2b, tuple_4a47, tuple_4a95, tuple_4b37, tuple_4dd0, tuple_4e38,
-    tuple_4e93, tuple_4e98, tuple_4ea3, tuple_5087, tuple_53df, tuple_551e, tuple_5667, tuple_5958, tuple_59c5,
-    tuple_59cb, tuple_5a7b, tuple_5abf, tuple_5b42, tuple_5bd2, tuple_5d5e, tuple_5dbb, tuple_5e84, tuple_5f88,
-    tuple_6128, tuple_6261, tuple_62c4, tuple_632e, tuple_64ec, tuple_67f8, tuple_6924, tuple_6a3d, tuple_6aaf,
-    tuple_6b0b, tuple_6b53, tuple_6c09, tuple_6c30, tuple_6d18, tuple_6dec, tuple_6f57, tuple_7017, tuple_7018,
-    tuple_71c3, tuple_739a, tuple_73ed, tuple_782c, tuple_7853, tuple_79d7, tuple_7a6c, tuple_7a98, tuple_7aa4,
-    tuple_7b50, tuple_7bb2, tuple_7c39, tuple_7caf, tuple_7d94, tuple_7de6, tuple_8320, tuple_8356, tuple_83fc,
-    tuple_8597, tuple_8723, tuple_8727, tuple_88b8, tuple_8976, tuple_89dd, tuple_8aa1, tuple_8c07, tuple_8e48,
-    tuple_8f7e, tuple_8ff0, tuple_8ff7, tuple_905d, tuple_90f6, tuple_90fd, tuple_90ff, tuple_912a, tuple_9442,
-    tuple_9474, tuple_961d, tuple_9656, tuple_96c9, tuple_974b, tuple_974d, tuple_97db, tuple_989a, tuple_99fd,
-    tuple_9b3d, tuple_9d72, tuple_ASTNode_CopyableAny_CopyableAny, tuple_ArbitraryImpl_u8_f46a,
-    tuple_BasicBlock_ptr_BasicBlock_ptr, tuple_ConstOrV_Smi_Tagged_Smi, tuple_CopyableAny_7dda, tuple_CopyableAny_aefe,
-    tuple_Domain_Simd128_4860, tuple_Domain_Simd128_7bfc, tuple_Domain_Simd128_Domain_Simd128, tuple_Domain_Value_6703,
-    tuple_Domain_Value_85b8, tuple_DriverActionKind_ref_u8_ref, tuple_ElementOfImplCorpusType_u8,
-    tuple_ElementOfImpl_ValueType, tuple_HeapType_HeapType, tuple_HeapType_HeapType_bool,
-    tuple_HeapType_IndependentHeapType, tuple_InRangeImpl_i32_64c0, tuple_InRangeImpl_i8_ElementOfImpl_i8,
-    tuple_InRangeImpl_u8_6429, tuple_IndependentHeapType_HeapType, tuple_IntervalClosedClosedTag_f32_f32,
-    tuple_IntervalClosedClosedTag_f64_f64, tuple_IntervalClosedClosedTag_i16_i16,
-    tuple_IntervalClosedClosedTag_i32_i32, tuple_IntervalClosedClosedTag_i64_i64, tuple_IntervalClosedClosedTag_i8_i8,
-    tuple_IntervalClosedClosedTag_u16_u16, tuple_IntervalClosedClosedTag_u32_u32,
-    tuple_IntervalClosedClosedTag_u64_u64, tuple_IntervalClosedClosedTag_u8_u8, tuple_IntervalClosedOpenTag_f32_f32,
-    tuple_IntervalClosedOpenTag_f64_f64, tuple_IntervalClosedOpenTag_i16_i16, tuple_IntervalClosedOpenTag_i32_i32,
-    tuple_IntervalClosedOpenTag_i64_i64, tuple_IntervalClosedOpenTag_i8_i8, tuple_IntervalClosedOpenTag_u16_u16,
-    tuple_IntervalClosedOpenTag_u32_u32, tuple_IntervalClosedOpenTag_u64_u64, tuple_IntervalClosedOpenTag_u8_u8,
-    tuple_IntervalOpenClosedTag_f32_f32, tuple_IntervalOpenClosedTag_f64_f64, tuple_IntervalOpenClosedTag_i16_i16,
-    tuple_IntervalOpenClosedTag_i32_i32, tuple_IntervalOpenClosedTag_i64_i64, tuple_IntervalOpenClosedTag_i8_i8,
-    tuple_IntervalOpenClosedTag_u16_u16, tuple_IntervalOpenClosedTag_u32_u32, tuple_IntervalOpenClosedTag_u64_u64,
-    tuple_IntervalOpenClosedTag_u8_u8, tuple_IntervalOpenOpenTag_f32_f32, tuple_IntervalOpenOpenTag_f64_f64,
-    tuple_IntervalOpenOpenTag_i16_i16, tuple_IntervalOpenOpenTag_i32_i32, tuple_IntervalOpenOpenTag_i64_i64,
-    tuple_IntervalOpenOpenTag_isize_isize, tuple_IntervalOpenOpenTag_u16_u16, tuple_IntervalOpenOpenTag_u32_u32,
-    tuple_IntervalOpenOpenTag_u64_u64, tuple_IntervalOpenOpenTag_u8_u8, tuple_IntervalOpenOpenTag_usize_usize,
-    tuple_Isolate_ptr_8b82, tuple_Isolate_ptr_Local_Object, tuple_Isolate_ptr_u32, tuple_Matcher_EmbedderStackState,
-    tuple_Matcher_GCConfig, tuple_Matcher_Isolate_ptr, tuple_Matcher_Isolate_ptr_Matcher_u32, tuple_Matcher_Node_ptr,
-    tuple_Matcher_Node_ptr_829d, tuple_Matcher_Node_ptr_c7d4, tuple_Matcher_Node_ptr_fb6a, tuple_Matcher_f64,
-    tuple_Matcher_usize, tuple_Node_ptr_458a, tuple_Node_ptr_96ef, tuple_Node_ptr_9e96, tuple_Node_ptr_Node_ptr,
-    tuple_Node_ptr_Node_ptr_Node_ptr, tuple_Node_ptr_Node_ptr_u32, tuple_ParamGenerator_path_Lambda,
-    tuple_ParameterType_i32, tuple_Simd128_ref_Simd128_ref, tuple_Simd128_ref_c67b, tuple_Simd128_ref_efc2,
-    tuple_V_Float64, tuple_V_Word32, tuple_V_Word32_V_Word32, tuple_V_Word64, tuple_ValType_ref_bool_ref,
-    tuple_ValueType_SharedFlag, tuple_ValueType_bool_SharedFlag, tuple_WasmOpcode_25df, tuple_WasmOpcode_7741,
-    tuple_WasmOpcode_913c, tuple_WasmOpcode_Float32, tuple_WasmOpcode_Float32_Float32, tuple_WasmOpcode_ca5a,
-    tuple_WasmOpcode_ref_2ed7, tuple_WasmOpcode_ref_8bdb, tuple_WasmOpcode_ref_Float32_ref, tuple_WasmOpcode_ref_b009,
-    tuple_WasmOpcode_ref_d830, tuple_WasmOpcode_ref_eda1, tuple_WasmOpcode_ref_f45b, tuple_WrapperKind_ref_a18e,
-    tuple_a029, tuple_a034, tuple_a185, tuple_a335, tuple_a58d, tuple_a75d, tuple_a824, tuple_a851, tuple_a93c,
-    tuple_ab57, tuple_abe1, tuple_ae55, tuple_array_Simd128_4_a123, tuple_array_i32_4, tuple_b021, tuple_b07b,
-    tuple_b129, tuple_b29e, tuple_b37d, tuple_b38f, tuple_b616, tuple_b8cb, tuple_b8d2, tuple_b943, tuple_b976,
-    tuple_b9da, tuple_ba6d, tuple_bc1c, tuple_bc29, tuple_bd2c, tuple_bdfd, tuple_bool_V_Word32, tuple_bool_bool,
-    tuple_bool_ref_V_Word32_ref, tuple_c047, tuple_c1e4, tuple_c20e, tuple_c210, tuple_c241, tuple_c5e3, tuple_c6e5,
-    tuple_c903, tuple_c986, tuple_c9e4, tuple_cc1f, tuple_cd5f, tuple_cdce, tuple_ce01, tuple_cefd, tuple_cf18,
-    tuple_cfbe, tuple_const_i8_ptr_ac48, tuple_const_i8_ptr_c33f, tuple_const_i8_ptr_i32, tuple_d12a, tuple_d214,
-    tuple_d4a0, tuple_d5eb, tuple_d637, tuple_d63d, tuple_d730, tuple_d73d, tuple_d792, tuple_d7a2, tuple_d8aa,
-    tuple_d983, tuple_db05, tuple_ddff, tuple_e0ae, tuple_e0f7, tuple_e134, tuple_e332, tuple_e635, tuple_e6cb,
-    tuple_e9c2, tuple_ea4e, tuple_ead1, tuple_eb07, tuple_ebea, tuple_ef98, tuple_f006, tuple_f146, tuple_f32_f32,
-    tuple_f44c, tuple_f4d3, tuple_f5b0, tuple_f5dd, tuple_f64_f64, tuple_f77e, tuple_f893, tuple_f8b7, tuple_fb12,
-    tuple_fba2, tuple_fbea, tuple_fd1d, tuple_fd94, tuple_fe2e, tuple_fe5a, tuple_ff39, tuple_fff1,
-    tuple_fn_i32_FunctionRef_fn, tuple_fn_ref_fn_ref, tuple_i16_f64_f64, tuple_i16_i16, tuple_i16_i16_i16,
-    tuple_i32_TestCaseData, tuple_i32_f64_f64, tuple_i32_i32, tuple_i32_i32_i32, tuple_i32_i32_i32_i32,
-    tuple_i32_i32_i32_i32_i32_i32, tuple_i32_i32_tuple_i32, tuple_i32_i32_vector_u8, tuple_i32_i32_vector_u8_bool,
-    tuple_i32_ptr_const_WasmGlobal_ptr, tuple_i32_ptr_ref_WasmGlobal_ptr_ref, tuple_i32_u32_u32, tuple_i64_f64_f64,
-    tuple_i64_i64, tuple_i64_i64_i64, tuple_isize_f64_f64, tuple_isize_isize, tuple_isize_isize_isize,
-    tuple_isize_ptr_const_WasmGlobal_ptr, tuple_isize_ptr_ref_WasmGlobal_ptr_ref, tuple_list_i32_list_i32,
-    tuple_member_FuzzTestFuzzerImpl_ptr, tuple_member_Watchdog_ptr, tuple_optional_ASTNode_c1c6,
-    tuple_optional_i32_3e04, tuple_optional_i32_7fe4, tuple_optional_i32_85e9, tuple_optional_list_CopyableAny,
-    tuple_optional_string, tuple_optional_string_966a, tuple_optional_string_optional_string, tuple_optional_u8_0002,
-    tuple_optional_u8_9e62, tuple_optional_vector_i32_optional_i32, tuple_set_i32_ref_set_i32_ref,
-    tuple_set_i32_set_i32, tuple_string_CopyableAny, tuple_string_Flags_vector_u16, tuple_string_Flags_vector_u8,
-    tuple_string_ref_4e6b, tuple_string_ref_85d2, tuple_string_ref_Value_ref, tuple_string_string, tuple_u16_f64_f64,
-    tuple_u16_u16, tuple_u16_u16_u16, tuple_u32_f64_f64, tuple_u32_u32, tuple_u32_u32_u32, tuple_u64_f64_f64,
-    tuple_u64_u64, tuple_u64_u64_u64, tuple_u8_f64_f64, tuple_u8_ref_EdgeKind_ref, tuple_u8_ref_u8_ref_bool_ref,
-    tuple_u8_u8, tuple_u8_u8_u8, tuple_unique_ptr_Task_cb6d, tuple_unique_ptr_Task_e724, tuple_usize_f64_f64,
-    tuple_usize_usize, tuple_usize_usize_usize, tuple_vector_SubType_ref_bool_ref, tuple_vector_i32_i32,
+    __tuple_leaf_9_optional_u8_0, forward_as_tuple_bool_ref_V_Word32_ref_1154, make_from_tuple_0471_Lambda,
+    make_from_tuple_06c5_Lambda, make_from_tuple_1ded_Lambda, make_from_tuple_1f83_Lambda, make_from_tuple_5148_Lambda,
+    make_from_tuple_8a75_Lambda, make_from_tuple_914d_Lambda, make_from_tuple_Lambda, make_from_tuple_aae8_Lambda,
+    make_from_tuple_ace9_Lambda, make_from_tuple_ade4_Lambda, make_from_tuple_bc5d_Lambda, make_from_tuple_cdc0_Lambda,
+    make_from_tuple_d8d4_Lambda, make_from_tuple_f8c2_Lambda, make_from_tuple_fdb5_Lambda, tuple_0142, tuple_016c,
+    tuple_01b8, tuple_025b, tuple_0367, tuple_0379, tuple_03e4, tuple_043d, tuple_04fb, tuple_06ca, tuple_078b,
+    tuple_0804, tuple_083c, tuple_08c1, tuple_08d1, tuple_08f8, tuple_0c20, tuple_0c57, tuple_0d71, tuple_0d7b,
+    tuple_0e87, tuple_122e, tuple_1300, tuple_164c, tuple_1658, tuple_166c, tuple_1705, tuple_17b9, tuple_17eb,
+    tuple_17fb, tuple_1ad4, tuple_1b51, tuple_1bac, tuple_1c64, tuple_1f25, tuple_1fef, tuple_2094, tuple_20ee,
+    tuple_20ef, tuple_20fd, tuple_222b, tuple_225c, tuple_243e, tuple_2441, tuple_24a5, tuple_2548, tuple_28e7,
+    tuple_292b, tuple_298a, tuple_29df, tuple_2c6a, tuple_2e9c, tuple_2ecc, tuple_2f70, tuple_30a8, tuple_32f2,
+    tuple_334a, tuple_3441, tuple_34ca, tuple_3512, tuple_3581, tuple_3594, tuple_3599, tuple_363a, tuple_38d3,
+    tuple_3c43, tuple_3caf, tuple_3d6d, tuple_3d78, tuple_3ebf, tuple_4097, tuple_4141, tuple_41d6, tuple_427a,
+    tuple_42b8, tuple_4305, tuple_434a, tuple_43bb, tuple_43c3, tuple_4461, tuple_44ef, tuple_47a8, tuple_4976,
+    tuple_49f2, tuple_4a2b, tuple_4a47, tuple_4a95, tuple_4b37, tuple_4dd0, tuple_4e38, tuple_4e93, tuple_4e98,
+    tuple_4ea3, tuple_5087, tuple_53df, tuple_551e, tuple_5667, tuple_5958, tuple_59c5, tuple_59cb, tuple_5a7b,
+    tuple_5abf, tuple_5b42, tuple_5bd2, tuple_5d5e, tuple_5dbb, tuple_5e84, tuple_5f88, tuple_6128, tuple_6261,
+    tuple_62c4, tuple_632e, tuple_64ec, tuple_67f8, tuple_6924, tuple_6925, tuple_6a3d, tuple_6aaf, tuple_6b0b,
+    tuple_6b53, tuple_6c09, tuple_6c30, tuple_6d18, tuple_6dec, tuple_6f57, tuple_7017, tuple_7018, tuple_71c3,
+    tuple_739a, tuple_73ed, tuple_782c, tuple_7853, tuple_79d7, tuple_7a6c, tuple_7a98, tuple_7aa4, tuple_7b50,
+    tuple_7bb2, tuple_7c39, tuple_7caf, tuple_7d94, tuple_7de6, tuple_8320, tuple_8356, tuple_83fc, tuple_8597,
+    tuple_8723, tuple_8727, tuple_88b8, tuple_8976, tuple_89dd, tuple_8aa1, tuple_8c07, tuple_8e48, tuple_8f7e,
+    tuple_8ff0, tuple_8ff7, tuple_905d, tuple_90f6, tuple_90fd, tuple_90ff, tuple_912a, tuple_9442, tuple_9474,
+    tuple_961d, tuple_9656, tuple_96c9, tuple_974b, tuple_974d, tuple_97db, tuple_989a, tuple_99fd, tuple_9b3d,
+    tuple_9d72, tuple_ASTNode_CopyableAny_CopyableAny, tuple_ArbitraryImpl_u8_f46a,
+    tuple_BasicBlock_ptr_BasicBlock_ptr, tuple_ConstOrV_Smi_Tagged_Smi, tuple_CopyableAny_7dda,
+    tuple_CopyableAny_CopyableAny, tuple_CopyableAny_aefe, tuple_Domain_Simd128_4860, tuple_Domain_Simd128_7bfc,
+    tuple_Domain_Simd128_Domain_Simd128, tuple_Domain_Value_6703, tuple_Domain_Value_85b8,
+    tuple_DriverActionKind_ref_u8_ref, tuple_ElementOfImplCorpusType_u8, tuple_HeapType_HeapType,
+    tuple_HeapType_HeapType_bool, tuple_HeapType_IndependentHeapType, tuple_InRangeImpl_i32_64c0,
+    tuple_InRangeImpl_i8_ElementOfImpl_i8, tuple_InRangeImpl_u8_6429, tuple_IndependentHeapType_HeapType,
+    tuple_IntervalClosedClosedTag_f32_f32, tuple_IntervalClosedClosedTag_f64_f64,
+    tuple_IntervalClosedClosedTag_i16_i16, tuple_IntervalClosedClosedTag_i32_i32,
+    tuple_IntervalClosedClosedTag_i64_i64, tuple_IntervalClosedClosedTag_i8_i8, tuple_IntervalClosedClosedTag_u16_u16,
+    tuple_IntervalClosedClosedTag_u32_u32, tuple_IntervalClosedClosedTag_u64_u64, tuple_IntervalClosedClosedTag_u8_u8,
+    tuple_IntervalClosedOpenTag_f32_f32, tuple_IntervalClosedOpenTag_f64_f64, tuple_IntervalClosedOpenTag_i16_i16,
+    tuple_IntervalClosedOpenTag_i32_i32, tuple_IntervalClosedOpenTag_i64_i64, tuple_IntervalClosedOpenTag_i8_i8,
+    tuple_IntervalClosedOpenTag_u16_u16, tuple_IntervalClosedOpenTag_u32_u32, tuple_IntervalClosedOpenTag_u64_u64,
+    tuple_IntervalClosedOpenTag_u8_u8, tuple_IntervalOpenClosedTag_f32_f32, tuple_IntervalOpenClosedTag_f64_f64,
+    tuple_IntervalOpenClosedTag_i16_i16, tuple_IntervalOpenClosedTag_i32_i32, tuple_IntervalOpenClosedTag_i64_i64,
+    tuple_IntervalOpenClosedTag_i8_i8, tuple_IntervalOpenClosedTag_u16_u16, tuple_IntervalOpenClosedTag_u32_u32,
+    tuple_IntervalOpenClosedTag_u64_u64, tuple_IntervalOpenClosedTag_u8_u8, tuple_IntervalOpenOpenTag_f32_f32,
+    tuple_IntervalOpenOpenTag_f64_f64, tuple_IntervalOpenOpenTag_i16_i16, tuple_IntervalOpenOpenTag_i32_i32,
+    tuple_IntervalOpenOpenTag_i64_i64, tuple_IntervalOpenOpenTag_isize_isize, tuple_IntervalOpenOpenTag_u16_u16,
+    tuple_IntervalOpenOpenTag_u32_u32, tuple_IntervalOpenOpenTag_u64_u64, tuple_IntervalOpenOpenTag_u8_u8,
+    tuple_IntervalOpenOpenTag_usize_usize, tuple_Isolate_ptr_8b82, tuple_Isolate_ptr_Local_Object,
+    tuple_Isolate_ptr_u32, tuple_Matcher_Isolate_ptr_Matcher_u32, tuple_Matcher_Node_ptr_829d,
+    tuple_Matcher_Node_ptr_c7d4, tuple_Matcher_Node_ptr_fb6a, tuple_Node_ptr_458a, tuple_Node_ptr_96ef,
+    tuple_Node_ptr_9e96, tuple_Node_ptr_Node_ptr, tuple_Node_ptr_Node_ptr_Node_ptr, tuple_Node_ptr_Node_ptr_u32,
+    tuple_ParamGenerator_path_Lambda, tuple_ParameterType_i32, tuple_Simd128_ref_Simd128_ref, tuple_Simd128_ref_c67b,
+    tuple_Simd128_ref_efc2, tuple_V_Float64, tuple_V_Word32, tuple_V_Word32_V_Word32, tuple_V_Word64,
+    tuple_ValType_ref_bool_ref, tuple_ValueType_SharedFlag, tuple_ValueType_bool_SharedFlag, tuple_WasmOpcode_25df,
+    tuple_WasmOpcode_7741, tuple_WasmOpcode_913c, tuple_WasmOpcode_Float32, tuple_WasmOpcode_Float32_Float32,
+    tuple_WasmOpcode_ca5a, tuple_WasmOpcode_ref_2ed7, tuple_WasmOpcode_ref_8bdb, tuple_WasmOpcode_ref_Float32_ref,
+    tuple_WasmOpcode_ref_b009, tuple_WasmOpcode_ref_d830, tuple_WasmOpcode_ref_eda1, tuple_WasmOpcode_ref_f45b,
+    tuple_WrapperKind_ref_a18e, tuple_a029, tuple_a034, tuple_a185, tuple_a335, tuple_a58d, tuple_a75d, tuple_a824,
+    tuple_a851, tuple_a93c, tuple_ab57, tuple_abe1, tuple_ae55, tuple_array_Simd128_4_a123, tuple_array_i32_4,
+    tuple_b021, tuple_b07b, tuple_b129, tuple_b29e, tuple_b37d, tuple_b38f, tuple_b616, tuple_b8cb, tuple_b8d2,
+    tuple_b943, tuple_b976, tuple_b9da, tuple_ba6d, tuple_bc1c, tuple_bc29, tuple_bd2c, tuple_bdfd,
+    tuple_bool_V_Word32, tuple_bool_bool, tuple_bool_ref_V_Word32_ref, tuple_c047, tuple_c1e4, tuple_c20e, tuple_c210,
+    tuple_c241, tuple_c5e3, tuple_c6e5, tuple_c903, tuple_c986, tuple_c9e4, tuple_cc1f, tuple_cd5f, tuple_cdce,
+    tuple_ce01, tuple_cefd, tuple_cf18, tuple_cfbe, tuple_const_i8_ptr_ac48, tuple_const_i8_ptr_c33f,
+    tuple_const_i8_ptr_i32, tuple_d12a, tuple_d214, tuple_d4a0, tuple_d5eb, tuple_d637, tuple_d63d, tuple_d730,
+    tuple_d73d, tuple_d792, tuple_d7a2, tuple_d8aa, tuple_d983, tuple_db05, tuple_ddff, tuple_e0ae, tuple_e0f7,
+    tuple_e134, tuple_e332, tuple_e635, tuple_e6cb, tuple_e9c2, tuple_ea4e, tuple_ead1, tuple_eb07, tuple_ebea,
+    tuple_ef98, tuple_f006, tuple_f146, tuple_f32_f32, tuple_f44c, tuple_f4d3, tuple_f5b0, tuple_f5dd, tuple_f64_f64,
+    tuple_f77e, tuple_f893, tuple_f8b7, tuple_fb12, tuple_fba2, tuple_fbea, tuple_fd1d, tuple_fd94, tuple_fe2e,
+    tuple_fe5a, tuple_ff39, tuple_fff1, tuple_fn_i32_FunctionRef_fn, tuple_fn_ref_fn_ref, tuple_i16_f64_f64,
+    tuple_i16_i16, tuple_i16_i16_i16, tuple_i32_TestCaseData, tuple_i32_f64_f64, tuple_i32_i32, tuple_i32_i32_i32,
+    tuple_i32_i32_i32_i32, tuple_i32_i32_i32_i32_i32_i32, tuple_i32_i32_tuple_i32, tuple_i32_i32_vector_u8,
+    tuple_i32_i32_vector_u8_bool, tuple_i32_ptr_const_WasmGlobal_ptr, tuple_i32_ptr_ref_WasmGlobal_ptr_ref,
+    tuple_i32_u32_u32, tuple_i64_f64_f64, tuple_i64_i64, tuple_i64_i64_i64, tuple_isize_f64_f64, tuple_isize_isize,
+    tuple_isize_isize_isize, tuple_isize_ptr_const_WasmGlobal_ptr, tuple_isize_ptr_ref_WasmGlobal_ptr_ref,
+    tuple_list_i32_list_i32, tuple_member_FuzzTestFuzzerImpl_ptr, tuple_member_Watchdog_ptr,
+    tuple_optional_ASTNode_c1c6, tuple_optional_i32_3e04, tuple_optional_i32_7fe4, tuple_optional_i32_85e9,
+    tuple_optional_list_CopyableAny, tuple_optional_string_966a, tuple_optional_string_optional_string,
+    tuple_optional_u8_0002, tuple_optional_u8_9e62, tuple_optional_vector_i32_optional_i32,
+    tuple_set_i32_ref_set_i32_ref, tuple_set_i32_set_i32, tuple_string_CopyableAny, tuple_string_Flags_vector_u16,
+    tuple_string_Flags_vector_u8, tuple_string_ref_4e6b, tuple_string_ref_85d2, tuple_string_ref_Value_ref,
+    tuple_string_string, tuple_u16_f64_f64, tuple_u16_u16, tuple_u16_u16_u16, tuple_u32_f64_f64, tuple_u32_u32,
+    tuple_u32_u32_u32, tuple_u64_f64_f64, tuple_u64_u64, tuple_u64_u64_u64, tuple_u8_ElementOfImplCorpusType,
+    tuple_u8_f64_f64, tuple_u8_ref_EdgeKind_ref, tuple_u8_ref_u8_ref_bool_ref, tuple_u8_u8, tuple_u8_u8_u8,
+    tuple_unique_ptr_Task_cb6d, tuple_unique_ptr_Task_e724, tuple_usize_f64_f64, tuple_usize_usize,
+    tuple_usize_usize_usize, tuple_vector_SubType_ref_bool_ref, tuple_vector_i32_i32,
 };
 use crate::lib::unordered_set::unordered_set_string;
 use crate::lib::variant::{
-    __Cr_variant_38731, __union_0_0_ElementOfImplCorpusType_i32, variant_00fe, variant_ElementOfImplCorpusType_u32,
-    variant_ExitCodeT_SignalT,
+    variant_00fe, variant_ElementOfImplCorpusType_i32, variant_ElementOfImplCorpusType_u32, variant_ExitCodeT_SignalT,
 };
 use crate::opaque::SharedFlagTag;
 use crate::src::base::flags::Flags;
@@ -316,12 +315,11 @@ use crate::src::handles::handles::Handle;
 use crate::src::heap::cppgc_internal::heap_config::GCConfig;
 use crate::src::objects::contexts::Context;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::swiss_hash_table_helpers::{BitMask_u32_16, BitMask_usize_8_3};
+use crate::src::objects::swiss_hash_table_helpers::BitMask_usize_8_3;
 use crate::src::objects::tagged::Tagged_Smi;
 use crate::src::utils::boxed_float::Float32;
-use crate::src::wasm::value_type::{HeapType, IndependentHeapType, Nullability, ValueType};
+use crate::src::wasm::value_type::{HeapType, IndependentHeapType, IndependentValueType, Nullability, ValueType};
 use crate::src::wasm::wasm_module::WasmGlobal;
 use crate::src::wasm::wasm_opcodes::WasmOpcode;
 use crate::src::zone::zone_containers::ZoneVector;
@@ -405,7 +403,7 @@ use crate::test_::unittests::copies::third_party::googletest::src::googlemock::i
     EndsWithMatcher_string, HasSubstrMatcher_string,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    FlatTupleBase_15f7, FlatTupleBase_64b5, FlatTupleBase_888a, FlatTupleBase_a171, FlatTupleBase_f06c,
+    FlatTupleBase_15f7, FlatTupleBase_64b5, FlatTupleBase_888a, FlatTupleBase_a171,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::ValueArray_fb8a;
 use crate::test_::unittests::execution::microtask_queue_unittest::{
@@ -424,9 +422,9 @@ use crate::test_::unittests::wasm::type_canonicalization_fuzztest::ValType;
 use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
     AggregateOfImpl_0512_Init_Lambda, AggregateOfImpl_0700_Init_Lambda, AggregateOfImpl_0be6_Init_Lambda,
-    AggregateOfImpl_0eec_Init_Lambda, AggregateOfImpl_22b7_Init_Lambda, AggregateOfImpl_501d_Init_Lambda,
-    AggregateOfImpl_6a30_Init_Lambda, AggregateOfImpl_85b5_Init_Lambda, AggregateOfImpl_860a_Init_Lambda,
-    AggregateOfImpl_ArrayType_1_e6c3, AggregateOfImpl_ArrayType_1_e6c3_Init_Lambda,
+    AggregateOfImpl_0eec_Init_Lambda, AggregateOfImpl_22b7, AggregateOfImpl_22b7_Init_Lambda,
+    AggregateOfImpl_501d_Init_Lambda, AggregateOfImpl_6a30_Init_Lambda, AggregateOfImpl_85b5_Init_Lambda,
+    AggregateOfImpl_860a_Init_Lambda, AggregateOfImpl_ArrayType_1_e6c3, AggregateOfImpl_ArrayType_1_e6c3_Init_Lambda,
     AggregateOfImpl_DriverActionSpec_3f17_Init_Lambda, AggregateOfImpl_EdgeSpec_1_4dbe_Init_Lambda,
     AggregateOfImpl_FieldType_1_661c, AggregateOfImpl_FieldType_1_661c_Init_Lambda,
     AggregateOfImpl_FunctionType_1_8b68, AggregateOfImpl_FunctionType_1_8b68_Init_Lambda,
@@ -452,21 +450,19 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_im
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::bit_flag_combination_of_impl::BitFlagCombinationOfImpl_Flag;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::{
-    AssociativeContainerOfImpl_map_string_Value_0029, AssociativeContainerOfImpl_set_i32_InRangeImpl_i32,
-    SequenceContainerOfImpl_0fef, SequenceContainerOfImpl_4edc, SequenceContainerOfImpl_6df2,
-    SequenceContainerOfImpl_cccd, SequenceContainerOfImpl_string_InRangeImpl_i8,
-    SequenceContainerOfImpl_vector_EdgeSpec_0b25, SequenceContainerOfImpl_vector_FieldType_ad7d,
-    SequenceContainerOfImpl_vector_Module_Domain_Module, SequenceContainerOfImpl_vector_StmtSpec_3667,
-    SequenceContainerOfImpl_vector_SubType_db79, SequenceContainerOfImpl_vector_ValType_dc8a,
-    SequenceContainerOfImpl_vector_Value_Domain_Value, SequenceContainerOfImpl_vector_i32_InRangeImpl_i32,
-    SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16, SequenceContainerOfImpl_vector_u16_fa3a,
-    SequenceContainerOfImpl_vector_u16_fd77, SequenceContainerOfImpl_vector_u8_7bbb,
-    SequenceContainerOfImpl_vector_u8_8317, SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8,
+    AssociativeContainerOfImpl, AssociativeContainerOfImpl_set_i32_InRangeImpl_i32, SequenceContainerOfImpl_0fef,
+    SequenceContainerOfImpl_4edc, SequenceContainerOfImpl_6df2, SequenceContainerOfImpl_cccd,
+    SequenceContainerOfImpl_string_InRangeImpl_i8, SequenceContainerOfImpl_vector_EdgeSpec_0b25,
+    SequenceContainerOfImpl_vector_FieldType_ad7d, SequenceContainerOfImpl_vector_Module_Domain_Module,
+    SequenceContainerOfImpl_vector_StmtSpec_3667, SequenceContainerOfImpl_vector_SubType_db79,
+    SequenceContainerOfImpl_vector_ValType_dc8a, SequenceContainerOfImpl_vector_Value_Domain_Value,
+    SequenceContainerOfImpl_vector_i32_InRangeImpl_i32, SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16,
+    SequenceContainerOfImpl_vector_u16_fa3a, SequenceContainerOfImpl_vector_u16_fd77,
+    SequenceContainerOfImpl_vector_u8_7bbb, SequenceContainerOfImpl_vector_u8_8317,
+    SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::{Domain, Domain_Flags};
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_type_erasure::{
-    TypedDomainConcept, TypedDomainConcept_Flags,
-};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::Domain;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_type_erasure::TypedDomainConcept;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::{
     ElementOfImpl, ElementOfImplCorpusType, ElementOfImpl_SharedFlag,
 };
@@ -490,8 +486,8 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::variant_of_i
     VariantOfImpl_53a7, VariantOfImpl_8c94, VariantOfImpl_fd79,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::fixture_driver::{
-    FixtureDriver_1281_Test_Lambda, FixtureDriver_1bca_Test_Lambda, FixtureDriver_7529_Test_Lambda,
-    FixtureDriver_Domain_tuple_i32_e2f4_Test_Lambda, FixtureDriver_Test_Lambda_267, FixtureDriver_fb50_Test_Lambda,
+    FixtureDriver_1281_Test_Lambda, FixtureDriver_1bca_Test_Lambda, FixtureDriver_Domain_tuple_i32_e2f4_Test_Lambda,
+    FixtureDriver_Test_Lambda_267, FixtureDriver_Test_Lambda_323, FixtureDriver_fb50_Test_Lambda,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::register_absl_fuzzing_mocks::{
     ImplBernoulli, ImplBeta, ImplExponential, ImplGaussian, ImplLogUniform, ImplPoisson, ImplUniform, ImplZipf,
@@ -499,28 +495,28 @@ use crate::third_party::fuzztest::src::fuzztest::internal::register_absl_fuzzing
 use crate::third_party::fuzztest::src::fuzztest::internal::runtime::{FuzzTestFuzzerImpl, Runtime_Watchdog};
 use crate::third_party::fuzztest::src::fuzztest::internal::serialization::{
     IRObject, IRObject_FromCorpus_Lambda, IRObject_FromCorpus_array_i32_4_Lambda,
-    IRObject_FromCorpus_array_u8_16_Lambda, IRObject_ToCorpus_Lambda_315, IRObject_ToCorpus_array_i32_4_Lambda_315,
-    IRObject_ToCorpus_array_u8_16_Lambda_315,
+    IRObject_FromCorpus_array_u8_16_Lambda, IRObject_FromCorpus_tuple_string_Lambda, IRObject_ToCorpus_Lambda_315,
+    IRObject_ToCorpus_array_i32_4_Lambda_315, IRObject_ToCorpus_array_u8_16_Lambda_315,
+    IRObject_ToCorpus_tuple_string_Lambda_315,
 };
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::AnythingMatcher;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
-    EqMatcher, EqMatcher_pair_const_UseCounterFeature_i32, Matcher, MatcherBase, MatcherBase_Handle_HeapObject,
-    MatcherBase_Local_Object, MatcherBase_Local_SharedArrayBuffer, MatcherBase_Local_Value_ref,
-    MatcherBase_TNode_Context_ref, MatcherBase_TNode_Int32T_ref, MatcherBase_TNode_IntPtrT_ref,
-    MatcherBase_TNode_Object_ref, MatcherBase_TNode_Smi_ref, MatcherBase_TNode_Uint32T_ref,
-    MatcherBase_TNode_UintPtrT_ref, MatcherBase_Vector_const_i32_ref, MatcherBase_Vector_i32_ref,
-    MatcherBase_ZoneVector_BasicBlock_ptr_ref, MatcherBase_ZoneVector_Node_ptr_ref, MatcherBase_dd2b,
-    MatcherBase_span_const_i32_ref, MatcherBase_span_i32_ref, MatcherBase_tuple_GCConfig_ref,
-    MatcherBase_tuple_Isolate_ptr_ref, MatcherBase_tuple_Node_ptr_ref, MatcherBase_tuple_f64_ref,
-    MatcherBase_tuple_usize_ref, MatcherBase_u32_array_ref, MatcherInterface, MatcherInterface_span_const_i32_ref,
-    MatcherInterface_span_i32_ref, Matcher_FunctionRef_fn, Matcher_Local_Object, Matcher_Local_SharedArrayBuffer,
+    EqMatcher, EqMatcher_pair_const_UseCounterFeature_i32, Matcher, MatcherBase, MatcherBase_BitMask_u32_16_ref,
+    MatcherBase_Local_Value_ref, MatcherBase_TNode_Context_ref, MatcherBase_TNode_Int32T_ref,
+    MatcherBase_TNode_IntPtrT_ref, MatcherBase_TNode_Object_ref, MatcherBase_TNode_Smi_ref,
+    MatcherBase_TNode_Uint32T_ref, MatcherBase_TNode_UintPtrT_ref, MatcherBase_Vector_const_i32_ref,
+    MatcherBase_Vector_i32_ref, MatcherBase_ZoneVector_BasicBlock_ptr_ref, MatcherBase_ZoneVector_Node_ptr_ref,
+    MatcherBase_dd2b, MatcherBase_span_const_i32_ref, MatcherBase_span_i32_ref, MatcherBase_string_ref,
+    MatcherBase_tuple_GCConfig_ref, MatcherBase_tuple_Isolate_ptr_ref, MatcherBase_tuple_Node_ptr_ref,
+    MatcherBase_tuple_f64_ref, MatcherBase_tuple_usize_ref, MatcherBase_u32_array_ref, MatcherInterface,
+    MatcherInterface_BitMask_u32_16_ref, MatcherInterface_span_const_i32_ref, Matcher_FunctionRef_fn,
     PolymorphicMatcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::{
     CartesianProductHolder_18ad, CartesianProductHolder_66c7, CartesianProductHolder_7e77, CartesianProductHolder_be97,
     CartesianProductHolder_bf7d, CartesianProductHolder_c81c, ParamGenerator, ParamGenerator_SharedFlag, ParamIterator,
-    ParamIterator_SharedFlag, TestParamInfo, ValueArray_0687, ValueArray_1235, ValueArray_SharedFlag_SharedFlag,
-    internal_ValueArray_a8cdf, internal_ValueArray_b7f49, internal_ValueArray_cb361,
+    ParamIterator_SharedFlag, TestParamInfo, ValueArray_0687, ValueArray_SharedFlag_SharedFlag,
+    internal_ValueArray_34225, internal_ValueArray_a8cdf, internal_ValueArray_b7f49, internal_ValueArray_cb361,
 };
 use crate::third_party::inspector_protocol::crdtp::status::Status;
 
@@ -758,70 +754,69 @@ impl __tuple_leaf_0_ArbitraryImpl_u32_0 {
     }
 }
 
-impl __Cr___tuple_leaf_ee905<0, AssociativeContainerOfImpl_map_string_Value_0029> {
+impl __tuple_leaf_0_630d {
     #[inline]
     pub unsafe fn __Cr_dtor_decd9(this: *mut Self) {
-        AssociativeContainerOfImpl_map_string_Value_0029::internal_dtor_b419c(&raw mut (*this).__value_);
+        <AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>>::internal_dtor_b419c(
+            &raw mut (*this).__value_,
+        );
     }
 
     #[inline]
-    pub unsafe fn ctor_cc45(this: *mut Self, __t: *mut AssociativeContainerOfImpl_map_string_Value_0029) {
-        AssociativeContainerOfImpl_map_string_Value_0029::internal_ctor_AssociativeContainerOfImpl_map_string_Value_002_1b603(&raw mut (*this).__value_, __t);
+    pub unsafe fn ctor_cc45(
+        this: *mut Self,
+        __t: *mut AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>,
+    ) {
+        <AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>>::internal_ctor_AssociativeContainerOfImpl_map_string_Value_002_1b603(&raw mut (*this).__value_, __t);
     }
 
     #[inline]
     pub unsafe fn __Cr_ctor___tuple_leaf_0_630d_ref_872b5(this: *mut Self, __t: *const Self) {
-        AssociativeContainerOfImpl_map_string_Value_0029::internal_ctor_AssociativeContainerOfImpl_map_string_Value_002_27ecd(&raw mut (*this).__value_, &raw const (*__t).__value_);
+        <AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>>::internal_ctor_AssociativeContainerOfImpl_map_string_Value_002_27ecd(&raw mut (*this).__value_, &raw const (*__t).__value_);
     }
 
     #[inline]
     pub unsafe fn __Cr_ctor___tuple_leaf_0_630d_ref_831a6(this: *mut Self, __t: *mut Self) {
-        AssociativeContainerOfImpl_map_string_Value_0029::internal_ctor_AssociativeContainerOfImpl_map_string_Value_002_1b603(&raw mut (*this).__value_, &raw mut (*__t).__value_);
+        <AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>>::internal_ctor_AssociativeContainerOfImpl_map_string_Value_002_1b603(&raw mut (*this).__value_, &raw mut (*__t).__value_);
     }
 }
 
 impl __tuple_leaf_0_ElementOfImpl_i32_0 {
     #[inline]
     pub unsafe fn __Cr_dtor_50337(this: *mut Self) {
-        ElementOfImpl::<i32, vector_i32>::internal_dtor_1602c(&raw mut (*this).__value_);
+        <ElementOfImpl<i32>>::internal_dtor_1602c(&raw mut (*this).__value_);
     }
 
     #[inline]
-    pub unsafe fn ctor_ElementOfImpl_i32_0(this: *mut Self, __t: *mut ElementOfImpl<i32, vector_i32>) {
-        (*this).__value_ = ElementOfImpl::<i32, vector_i32>::new_ElementOfImpl_i32_ref(__t);
+    pub unsafe fn ctor_ElementOfImpl_i32_0(this: *mut Self, __t: *mut ElementOfImpl<i32>) {
+        (*this).__value_ = <ElementOfImpl<i32>>::new_ElementOfImpl_i32_ref(__t);
     }
 
     #[inline]
     pub unsafe fn ctor___tuple_leaf_0_ElementOfImpl_i32_0_ref(this: *mut Self, __t: *const Self) {
-        ElementOfImpl::<i32, vector_i32>::ctor_ElementOfImpl_i32_ref(
-            &raw mut (*this).__value_,
-            &raw const (*__t).__value_,
-        );
+        <ElementOfImpl<i32>>::ctor_ElementOfImpl_i32_ref(&raw mut (*this).__value_, &raw const (*__t).__value_);
     }
 
     #[inline]
     pub unsafe fn new___tuple_leaf_0_ElementOfImpl_i32_0_ref(__t: *mut Self) -> Self {
-        Self { __value_: ElementOfImpl::<i32, vector_i32>::new_ElementOfImpl_i32_ref(&raw mut (*__t).__value_) }
+        Self { __value_: <ElementOfImpl<i32>>::new_ElementOfImpl_i32_ref(&raw mut (*__t).__value_) }
     }
 }
 
 impl __tuple_leaf_0_ElementOfImpl_vector_u8_0 {
     #[inline]
     pub unsafe fn __Cr_dtor_227dc(this: *mut Self) {
-        ElementOfImpl::<vector_JsType, vector_vector_u8>::internal_dtor_9ff57(&raw mut (*this).__value_);
+        <ElementOfImpl<vector_JsType>>::internal_dtor_9ff57(&raw mut (*this).__value_);
     }
 
     #[inline]
-    pub unsafe fn ctor_ElementOfImpl_vector_u8_0(
-        this: *mut Self,
-        __t: *mut ElementOfImpl<vector_JsType, vector_vector_u8>,
-    ) {
-        (*this).__value_ = ElementOfImpl::<vector_JsType, vector_vector_u8>::new_ElementOfImpl_vector_u8_ref(__t);
+    pub unsafe fn ctor_ElementOfImpl_vector_u8_0(this: *mut Self, __t: *mut ElementOfImpl<vector_JsType>) {
+        (*this).__value_ = <ElementOfImpl<vector_JsType>>::new_ElementOfImpl_vector_u8_ref(__t);
     }
 
     #[inline]
     pub unsafe fn ctor___tuple_leaf_0_ElementOfImpl_vector_u8_0_ref(this: *mut Self, __t: *const Self) {
-        ElementOfImpl::<vector_JsType, vector_vector_u8>::ctor_ElementOfImpl_vector_u8_ref(
+        <ElementOfImpl<vector_JsType>>::ctor_ElementOfImpl_vector_u8_ref(
             &raw mut (*this).__value_,
             &raw const (*__t).__value_,
         );
@@ -829,31 +824,24 @@ impl __tuple_leaf_0_ElementOfImpl_vector_u8_0 {
 
     #[inline]
     pub unsafe fn new___tuple_leaf_0_ElementOfImpl_vector_u8_0_ref(__t: *mut Self) -> Self {
-        Self {
-            __value_: ElementOfImpl::<vector_JsType, vector_vector_u8>::new_ElementOfImpl_vector_u8_ref(
-                &raw mut (*__t).__value_,
-            ),
-        }
+        Self { __value_: <ElementOfImpl<vector_JsType>>::new_ElementOfImpl_vector_u8_ref(&raw mut (*__t).__value_) }
     }
 }
 
 impl __tuple_leaf_0_ElementOfImpl_vector_u16_0 {
     #[inline]
     pub unsafe fn __Cr_dtor_553e7(this: *mut Self) {
-        ElementOfImpl::<vector_u16, vector_vector_u16>::internal_dtor_b1154(&raw mut (*this).__value_);
+        <ElementOfImpl<vector_u16>>::internal_dtor_b1154(&raw mut (*this).__value_);
     }
 
     #[inline]
-    pub unsafe fn ctor_ElementOfImpl_vector_u16_0(
-        this: *mut Self,
-        __t: *mut ElementOfImpl<vector_u16, vector_vector_u16>,
-    ) {
-        (*this).__value_ = ElementOfImpl::<vector_u16, vector_vector_u16>::new_ElementOfImpl_vector_u16_ref(__t);
+    pub unsafe fn ctor_ElementOfImpl_vector_u16_0(this: *mut Self, __t: *mut ElementOfImpl<vector_u16>) {
+        (*this).__value_ = <ElementOfImpl<vector_u16>>::new_ElementOfImpl_vector_u16_ref(__t);
     }
 
     #[inline]
     pub unsafe fn ctor___tuple_leaf_0_ElementOfImpl_vector_u16_0_ref(this: *mut Self, __t: *const Self) {
-        ElementOfImpl::<vector_u16, vector_vector_u16>::ctor_ElementOfImpl_vector_u16_ref(
+        <ElementOfImpl<vector_u16>>::ctor_ElementOfImpl_vector_u16_ref(
             &raw mut (*this).__value_,
             &raw const (*__t).__value_,
         );
@@ -861,11 +849,7 @@ impl __tuple_leaf_0_ElementOfImpl_vector_u16_0 {
 
     #[inline]
     pub unsafe fn new___tuple_leaf_0_ElementOfImpl_vector_u16_0_ref(__t: *mut Self) -> Self {
-        Self {
-            __value_: ElementOfImpl::<vector_u16, vector_vector_u16>::new_ElementOfImpl_vector_u16_ref(
-                &raw mut (*__t).__value_,
-            ),
-        }
+        Self { __value_: <ElementOfImpl<vector_u16>>::new_ElementOfImpl_vector_u16_ref(&raw mut (*__t).__value_) }
     }
 }
 
@@ -989,20 +973,17 @@ impl __Cr___tuple_leaf_ee905<0, ElementOfImpl_GenericKind> {
 impl __tuple_leaf_0_ElementOfImpl_ValueType_0 {
     #[inline]
     pub unsafe fn __Cr_dtor_11828(this: *mut Self) {
-        ElementOfImpl::<ValueType, vector_ValueType>::internal_dtor_43919(&raw mut (*this).__value_);
+        <ElementOfImpl<ValueType>>::internal_dtor_43919(&raw mut (*this).__value_);
     }
 
     #[inline]
-    pub unsafe fn ctor_ElementOfImpl_ValueType_0(
-        this: *mut Self,
-        __t: *mut ElementOfImpl<ValueType, vector_ValueType>,
-    ) {
-        (*this).__value_ = ElementOfImpl::<ValueType, vector_ValueType>::new_ElementOfImpl_ValueType_ref(__t);
+    pub unsafe fn ctor_ElementOfImpl_ValueType_0(this: *mut Self, __t: *mut ElementOfImpl<ValueType>) {
+        (*this).__value_ = <ElementOfImpl<ValueType>>::new_ElementOfImpl_ValueType_ref(__t);
     }
 
     #[inline]
     pub unsafe fn ctor___tuple_leaf_0_ElementOfImpl_ValueType_0_ref(this: *mut Self, __t: *const Self) {
-        ElementOfImpl::<ValueType, vector_ValueType>::ctor_ElementOfImpl_ValueType_ref(
+        <ElementOfImpl<ValueType>>::ctor_ElementOfImpl_ValueType_ref(
             &raw mut (*this).__value_,
             &raw const (*__t).__value_,
         );
@@ -1010,11 +991,7 @@ impl __tuple_leaf_0_ElementOfImpl_ValueType_0 {
 
     #[inline]
     pub unsafe fn new___tuple_leaf_0_ElementOfImpl_ValueType_0_ref(__t: *mut Self) -> Self {
-        Self {
-            __value_: ElementOfImpl::<ValueType, vector_ValueType>::new_ElementOfImpl_ValueType_ref(
-                &raw mut (*__t).__value_,
-            ),
-        }
+        Self { __value_: <ElementOfImpl<ValueType>>::new_ElementOfImpl_ValueType_ref(&raw mut (*__t).__value_) }
     }
 }
 
@@ -1688,91 +1665,85 @@ impl __Cr___tuple_leaf_ee905<0, vector_Module> {
 impl __tuple_leaf_0_Matcher_EmbedderStackState_0 {
     #[inline]
     pub unsafe fn __Cr_dtor_64d55(this: *mut Self) {
-        Matcher::<EmbedderStackState, EmbedderStackState>::testing_dtor_0dd08(&raw mut (*this).__value_);
+        <Matcher<EmbedderStackState>>::testing_dtor_0dd08(&raw mut (*this).__value_);
     }
 }
 
 impl __tuple_leaf_0_Matcher_GCConfig_0 {
     #[inline]
     pub unsafe fn __Cr_dtor_574f5(this: *mut Self) {
-        Matcher::<GCConfig, GCConfig>::testing_dtor_d15ac(&raw mut (*this).__value_);
+        <Matcher<GCConfig>>::testing_dtor_d15ac(&raw mut (*this).__value_);
     }
 
     #[inline]
-    pub unsafe fn new_Matcher_GCConfig_0(__t: *mut Matcher<GCConfig, GCConfig>) -> Self {
-        Self { __value_: Matcher::<GCConfig, GCConfig>::testing_new_Matcher_GCConfig_ref_a1e3f(__t) }
+    pub unsafe fn new_Matcher_GCConfig_0(__t: *mut Matcher<GCConfig>) -> Self {
+        Self { __value_: <Matcher<GCConfig>>::testing_new_Matcher_GCConfig_ref_a1e3f(__t) }
     }
 
     #[inline]
     pub unsafe fn new___tuple_leaf_0_Matcher_GCConfig_0_ref(__t: *const Self) -> Self {
-        Self {
-            __value_: Matcher::<GCConfig, GCConfig>::testing_new_Matcher_GCConfig_ref_d6235(&raw const (*__t).__value_),
-        }
+        Self { __value_: <Matcher<GCConfig>>::testing_new_Matcher_GCConfig_ref_d6235(&raw const (*__t).__value_) }
     }
 }
 
 impl __tuple_leaf_0_Matcher_unique_ptr_IdleTask_0 {
     #[inline]
     pub unsafe fn __Cr_dtor_3e55b(this: *mut Self) {
-        Matcher::<unique_ptr_IdleTask, unique_ptr_IdleTask>::testing_dtor_37a18(&raw mut (*this).__value_);
+        <Matcher<unique_ptr_IdleTask>>::testing_dtor_37a18(&raw mut (*this).__value_);
     }
 }
 
 impl __tuple_leaf_0_Matcher_unique_ptr_Task_0 {
     #[inline]
     pub unsafe fn __Cr_dtor_b3987(this: *mut Self) {
-        Matcher::<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>::testing_dtor_bffb8(
-            &raw mut (*this).__value_,
-        );
+        <Matcher<__Cr_unique_ptr_Task_abff1>>::testing_dtor_bffb8(&raw mut (*this).__value_);
     }
 
     #[inline]
-    pub unsafe fn new_Matcher_unique_ptr_Task_0(
-        __t: *mut Matcher<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>,
-    ) -> Self {
-        Self { __value_: Matcher::<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>::testing_new_Matcher_unique_ptr_Task_ref_befec(__t) }
+    pub unsafe fn new_Matcher_unique_ptr_Task_0(__t: *mut Matcher<__Cr_unique_ptr_Task_abff1>) -> Self {
+        Self { __value_: <Matcher<__Cr_unique_ptr_Task_abff1>>::testing_new_Matcher_unique_ptr_Task_ref_befec(__t) }
     }
 
     #[inline]
     pub unsafe fn new___tuple_leaf_0_Matcher_unique_ptr_Task_0_ref(__t: *const Self) -> Self {
-        Self { __value_: Matcher::<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>::testing_new_Matcher_unique_ptr_Task_ref_5db39(&raw const (*__t).__value_) }
+        Self {
+            __value_: <Matcher<__Cr_unique_ptr_Task_abff1>>::testing_new_Matcher_unique_ptr_Task_ref_5db39(
+                &raw const (*__t).__value_,
+            ),
+        }
     }
 }
 
 impl __tuple_leaf_0_Matcher_usize_0 {
     #[inline]
-    pub unsafe fn __Cr_dtor_1e4db(this: *mut Self) {
-        Matcher::<usize, usize>::testing_dtor_aa797(&raw mut (*this).__value_);
-    }
+    pub unsafe fn __Cr_dtor_1e4db(this: *mut Self) { <Matcher<usize>>::testing_dtor_aa797(&raw mut (*this).__value_); }
 
     #[inline]
-    pub unsafe fn new_Matcher_usize_0(__t: *mut Matcher<usize, usize>) -> Self {
-        Self { __value_: Matcher::<usize, usize>::testing_new_Matcher_usize_ref_5ad28(__t) }
+    pub unsafe fn new_Matcher_usize_0(__t: *mut Matcher<usize>) -> Self {
+        Self { __value_: <Matcher<usize>>::testing_new_Matcher_usize_ref_5ad28(__t) }
     }
 
     #[inline]
     pub unsafe fn new___tuple_leaf_0_Matcher_usize_0_ref(__t: *const Self) -> Self {
-        Self { __value_: Matcher::<usize, usize>::testing_new_Matcher_usize_ref_a379f(&raw const (*__t).__value_) }
+        Self { __value_: <Matcher<usize>>::testing_new_Matcher_usize_ref_a379f(&raw const (*__t).__value_) }
     }
 }
 
 impl __tuple_leaf_0_Matcher_Isolate_ptr_0 {
     #[inline]
     pub unsafe fn __Cr_dtor_65ad7(this: *mut Self) {
-        Matcher::<*mut Isolate, *mut Isolate>::testing_dtor_b1757(&raw mut (*this).__value_);
+        <Matcher<*mut Isolate>>::testing_dtor_b1757(&raw mut (*this).__value_);
     }
 
     #[inline]
-    pub unsafe fn new_Matcher_Isolate_ptr_0(__t: *mut Matcher<*mut Isolate, *mut Isolate>) -> Self {
-        Self { __value_: Matcher::<*mut Isolate, *mut Isolate>::testing_new_Matcher_Isolate_ptr_ref_481d7(__t) }
+    pub unsafe fn new_Matcher_Isolate_ptr_0(__t: *mut Matcher<*mut Isolate>) -> Self {
+        Self { __value_: <Matcher<*mut Isolate>>::testing_new_Matcher_Isolate_ptr_ref_481d7(__t) }
     }
 
     #[inline]
     pub unsafe fn new___tuple_leaf_0_Matcher_Isolate_ptr_0_ref(__t: *const Self) -> Self {
         Self {
-            __value_: Matcher::<*mut Isolate, *mut Isolate>::testing_new_Matcher_Isolate_ptr_ref_95d1f(
-                &raw const (*__t).__value_,
-            ),
+            __value_: <Matcher<*mut Isolate>>::testing_new_Matcher_Isolate_ptr_ref_95d1f(&raw const (*__t).__value_),
         }
     }
 }
@@ -1964,25 +1935,22 @@ impl __tuple_leaf_1_ElementOfImpl_bool_0 {
 impl __tuple_leaf_1_ElementOfImpl_i8_0 {
     #[inline]
     pub unsafe fn __Cr_dtor_c23ee(this: *mut Self) {
-        ElementOfImpl::<i8, vector_i8>::internal_dtor_96ed9(&raw mut (*this).__value_);
+        <ElementOfImpl<i8>>::internal_dtor_96ed9(&raw mut (*this).__value_);
     }
 
     #[inline]
-    pub unsafe fn ctor_ElementOfImpl_i8_0(this: *mut Self, __t: *mut ElementOfImpl<i8, vector_i8>) {
-        (*this).__value_ = ElementOfImpl::<i8, vector_i8>::new(__t);
+    pub unsafe fn ctor_ElementOfImpl_i8_0(this: *mut Self, __t: *mut ElementOfImpl<i8>) {
+        (*this).__value_ = <ElementOfImpl<i8>>::new(__t);
     }
 
     #[inline]
     pub unsafe fn ctor___tuple_leaf_1_ElementOfImpl_i8_0_ref(this: *mut Self, __t: *const Self) {
-        ElementOfImpl::<i8, vector_i8>::ctor_ElementOfImpl_i8_ref(
-            &raw mut (*this).__value_,
-            &raw const (*__t).__value_,
-        );
+        <ElementOfImpl<i8>>::ctor_ElementOfImpl_i8_ref(&raw mut (*this).__value_, &raw const (*__t).__value_);
     }
 
     #[inline]
     pub unsafe fn new___tuple_leaf_1_ElementOfImpl_i8_0_ref(__t: *mut Self) -> Self {
-        Self { __value_: ElementOfImpl::<i8, vector_i8>::new(&raw mut (*__t).__value_) }
+        Self { __value_: <ElementOfImpl<i8>>::new(&raw mut (*__t).__value_) }
     }
 }
 
@@ -2289,38 +2257,42 @@ impl __Cr___tuple_leaf_ee905<1, tuple_CopyableAny_aefe> {
     }
 }
 
-impl __Cr___tuple_leaf_ee905<1, Matcher_Local_Object> {
+impl __tuple_leaf_1_Matcher_Local_Object_0 {
     #[inline]
     pub unsafe fn __Cr_dtor_6afe9(this: *mut Self) {
-        Matcher_Local_Object::testing_dtor_899b5(&raw mut (*this).__value_);
+        <Matcher<Local<Object>>>::testing_dtor_899b5(&raw mut (*this).__value_);
     }
 
     #[inline]
-    pub unsafe fn new_Matcher_Local_Object_0(__t: *mut Matcher_Local_Object) -> Self {
-        Self { __value_: Matcher_Local_Object::testing_new_Matcher_Local_Object_ref_ce27f(__t) }
+    pub unsafe fn new_Matcher_Local_Object_0(__t: *mut Matcher<Local<Object>>) -> Self {
+        Self { __value_: <Matcher<Local<Object>>>::testing_new_Matcher_Local_Object_ref_ce27f(__t) }
     }
 
     #[inline]
     pub unsafe fn new___tuple_leaf_1_Matcher_Local_Object_0_ref(__t: *const Self) -> Self {
-        Self { __value_: Matcher_Local_Object::testing_new_Matcher_Local_Object_ref_c426d(&raw const (*__t).__value_) }
+        Self {
+            __value_: <Matcher<Local<Object>>>::testing_new_Matcher_Local_Object_ref_c426d(&raw const (*__t).__value_),
+        }
     }
 }
 
-impl __Cr___tuple_leaf_ee905<1, Matcher_Local_SharedArrayBuffer> {
+impl __tuple_leaf_1_ec2e {
     #[inline]
     pub unsafe fn __Cr_dtor_7a027(this: *mut Self) {
-        Matcher_Local_SharedArrayBuffer::testing_dtor_0aa1b(&raw mut (*this).__value_);
+        <Matcher<Local<SharedArrayBuffer>>>::testing_dtor_0aa1b(&raw mut (*this).__value_);
     }
 
     #[inline]
-    pub unsafe fn new_d017(__t: *mut Matcher_Local_SharedArrayBuffer) -> Self {
-        Self { __value_: Matcher_Local_SharedArrayBuffer::testing_new_Matcher_Local_SharedArrayBuffer_ref_903a4(__t) }
+    pub unsafe fn new_d017(__t: *mut Matcher<Local<SharedArrayBuffer>>) -> Self {
+        Self {
+            __value_: <Matcher<Local<SharedArrayBuffer>>>::testing_new_Matcher_Local_SharedArrayBuffer_ref_903a4(__t),
+        }
     }
 
     #[inline]
     pub unsafe fn new___tuple_leaf_1_ec2e_ref(__t: *const Self) -> Self {
         Self {
-            __value_: Matcher_Local_SharedArrayBuffer::testing_new_Matcher_Local_SharedArrayBuffer_ref_dd89d(
+            __value_: <Matcher<Local<SharedArrayBuffer>>>::testing_new_Matcher_Local_SharedArrayBuffer_ref_dd89d(
                 &raw const (*__t).__value_,
             ),
         }
@@ -2382,20 +2354,17 @@ impl __Cr___tuple_leaf_ee905<2, AggregateOfImpl_ArrayType_1_e6c3> {
 impl __tuple_leaf_2_ElementOfImpl_Nullability_0 {
     #[inline]
     pub unsafe fn __Cr_dtor_46d9c(this: *mut Self) {
-        ElementOfImpl::<Nullability, vector_Nullability>::internal_dtor_fe97c(&raw mut (*this).__value_);
+        <ElementOfImpl<Nullability>>::internal_dtor_fe97c(&raw mut (*this).__value_);
     }
 
     #[inline]
-    pub unsafe fn ctor_ElementOfImpl_Nullability_0(
-        this: *mut Self,
-        __t: *mut ElementOfImpl<Nullability, vector_Nullability>,
-    ) {
-        (*this).__value_ = ElementOfImpl::<Nullability, vector_Nullability>::new_ElementOfImpl_Nullability_ref(__t);
+    pub unsafe fn ctor_ElementOfImpl_Nullability_0(this: *mut Self, __t: *mut ElementOfImpl<Nullability>) {
+        (*this).__value_ = <ElementOfImpl<Nullability>>::new_ElementOfImpl_Nullability_ref(__t);
     }
 
     #[inline]
     pub unsafe fn ctor___tuple_leaf_2_ElementOfImpl_Nullability_0_ref(this: *mut Self, __t: *const Self) {
-        ElementOfImpl::<Nullability, vector_Nullability>::ctor_ElementOfImpl_Nullability_ref(
+        <ElementOfImpl<Nullability>>::ctor_ElementOfImpl_Nullability_ref(
             &raw mut (*this).__value_,
             &raw const (*__t).__value_,
         );
@@ -2403,11 +2372,7 @@ impl __tuple_leaf_2_ElementOfImpl_Nullability_0 {
 
     #[inline]
     pub unsafe fn new___tuple_leaf_2_ElementOfImpl_Nullability_0_ref(__t: *mut Self) -> Self {
-        Self {
-            __value_: ElementOfImpl::<Nullability, vector_Nullability>::new_ElementOfImpl_Nullability_ref(
-                &raw mut (*__t).__value_,
-            ),
-        }
+        Self { __value_: <ElementOfImpl<Nullability>>::new_ElementOfImpl_Nullability_ref(&raw mut (*__t).__value_) }
     }
 }
 
@@ -2738,34 +2703,40 @@ impl __Cr___tuple_leaf_ee905<4, SequenceContainerOfImpl_vector_StmtSpec_3667> {
     }
 }
 
-impl __Cr___tuple_leaf_ee905<4, optional_tuple_CopyableAny_CopyableAny> {
+impl __tuple_leaf_4_0f8b {
     #[inline]
     pub unsafe fn __Cr_dtor_0a836(this: *mut Self) {
-        optional_tuple_CopyableAny_CopyableAny::__Cr_dtor_d60bb(&raw mut (*this).__value_);
+        __Cr_optional_695cf::<tuple_CopyableAny_CopyableAny, __optional_move_base_tuple_CopyableAny_CopyableAny_0>::__Cr_dtor_d60bb(&raw mut (*this).__value_);
     }
 }
 
-impl __tuple_leaf_4_7549 {
+impl __Cr___tuple_leaf_ee905<4, tuple_CopyableAny_CopyableAny> {
     #[inline]
     pub unsafe fn __Cr_dtor_68abf(this: *mut Self) {
-        __Cr_tuple_273e7::<CopyableAny, CopyableAny, __tuple_impl_d752>::__Cr_dtor_abd5e(&raw mut (*this).__value_);
+        tuple_CopyableAny_CopyableAny::__Cr_dtor_abd5e(&raw mut (*this).__value_);
     }
 
     #[inline]
-    pub unsafe fn new_tuple_CopyableAny_CopyableAny_0(
-        __t: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
-    ) -> Self {
-        Self { __value_: __Cr_tuple_273e7::<CopyableAny, CopyableAny, __tuple_impl_d752>::__Cr_new_tuple_CopyableAny_CopyableAny_ref_93e4a(__t) }
+    pub unsafe fn new_tuple_CopyableAny_CopyableAny_0(__t: *mut tuple_CopyableAny_CopyableAny) -> Self {
+        Self { __value_: tuple_CopyableAny_CopyableAny::__Cr_new_tuple_CopyableAny_CopyableAny_ref_93e4a(__t) }
     }
 
     #[inline]
     pub unsafe fn __Cr_new___tuple_leaf_4_7549_ref_f4710(__t: *const Self) -> Self {
-        Self { __value_: __Cr_tuple_273e7::<CopyableAny, CopyableAny, __tuple_impl_d752>::__Cr_new_tuple_CopyableAny_CopyableAny_ref_02ceb(&raw const (*__t).__value_) }
+        Self {
+            __value_: tuple_CopyableAny_CopyableAny::__Cr_new_tuple_CopyableAny_CopyableAny_ref_02ceb(
+                &raw const (*__t).__value_,
+            ),
+        }
     }
 
     #[inline]
     pub unsafe fn __Cr_new___tuple_leaf_4_7549_ref_3ac73(__t: *mut Self) -> Self {
-        Self { __value_: __Cr_tuple_273e7::<CopyableAny, CopyableAny, __tuple_impl_d752>::__Cr_new_tuple_CopyableAny_CopyableAny_ref_93e4a(&raw mut (*__t).__value_) }
+        Self {
+            __value_: tuple_CopyableAny_CopyableAny::__Cr_new_tuple_CopyableAny_CopyableAny_ref_93e4a(
+                &raw mut (*__t).__value_,
+            ),
+        }
     }
 }
 
@@ -2796,22 +2767,22 @@ impl __tuple_leaf_3_a731 {
     }
 }
 
-impl __Cr___tuple_leaf_ee905<0, string> {
+impl __tuple_leaf_0_string_0 {
     #[inline]
-    pub unsafe fn __Cr_ctor_string_ref_0_string_ref_373_c486c(this: *mut Self, __t: *const string) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).__value_, __t);
+    pub unsafe fn __Cr_ctor_string_ref_0_string_ref_373_c486c(this: *mut Self, __t: *const basic_string<i8>) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).__value_, __t);
     }
 }
 
 impl __tuple_leaf_0_Matcher_f64_0 {
     #[inline]
-    pub unsafe fn new_Matcher_f64_0(__t: *mut Matcher<f64, f64>) -> Self {
-        Self { __value_: Matcher::<f64, f64>::testing_new_Matcher_f64_ref_bbf56(__t) }
+    pub unsafe fn new_Matcher_f64_0(__t: *mut Matcher<f64>) -> Self {
+        Self { __value_: <Matcher<f64>>::testing_new_Matcher_f64_ref_bbf56(__t) }
     }
 
     #[inline]
     pub unsafe fn new___tuple_leaf_0_Matcher_f64_0_ref(__t: *const Self) -> Self {
-        Self { __value_: Matcher::<f64, f64>::testing_new_Matcher_f64_ref_5f21a(&raw const (*__t).__value_) }
+        Self { __value_: <Matcher<f64>>::testing_new_Matcher_f64_ref_5f21a(&raw const (*__t).__value_) }
     }
 }
 
@@ -2837,8 +2808,14 @@ impl __tuple_leaf_0_ParamGenerator_ValueType_0 {
     }
 
     #[inline]
-    pub unsafe fn ctor_9839(this: *mut Self, __t: *const ValueArray_1235) {
-        ValueArray_1235::to_ParamGenerator_ValueType_ValueType(&raw mut (*this).__value_, __t);
+    pub unsafe fn ctor_9839(
+        this: *mut Self,
+        __t: *const internal_ValueArray_34225<IndependentValueType, IndependentHeapType>,
+    ) {
+        <internal_ValueArray_34225<IndependentValueType, IndependentHeapType>>::to_ParamGenerator_ValueType_ValueType(
+            &raw mut (*this).__value_,
+            __t,
+        );
     }
 }
 
@@ -2900,13 +2877,13 @@ impl __tuple_leaf_1_Matcher_SourceLocation_ref_0 {
 
 impl __tuple_leaf_1_Matcher_u32_0 {
     #[inline]
-    pub unsafe fn new_Matcher_u32_0(__t: *mut Matcher<u32, u32>) -> Self {
-        Self { __value_: Matcher::<u32, u32>::testing_new_Matcher_u32_ref_3ed24(__t) }
+    pub unsafe fn new_Matcher_u32_0(__t: *mut Matcher<u32>) -> Self {
+        Self { __value_: <Matcher<u32>>::testing_new_Matcher_u32_ref_3ed24(__t) }
     }
 
     #[inline]
     pub unsafe fn new___tuple_leaf_1_Matcher_u32_0_ref(__t: *const Self) -> Self {
-        Self { __value_: Matcher::<u32, u32>::testing_new_Matcher_u32_ref_06193(&raw const (*__t).__value_) }
+        Self { __value_: <Matcher<u32>>::testing_new_Matcher_u32_ref_06193(&raw const (*__t).__value_) }
     }
 }
 
@@ -3011,7 +2988,7 @@ impl __Cr___tuple_leaf_ee905<2, ParamGenerator_SharedFlag> {
 impl __tuple_leaf_2_Handle_Object_0 {
     #[inline]
     pub unsafe fn new_Handle_Smi_0(__t: Handle<Smi>) -> Self {
-        Self { __value_: Handle::<Object>::new_T_172::<Smi>(__t) }
+        Self { __value_: Handle::<crate::src::objects::objects::Object>::new_T_172::<Smi>(__t) }
     }
 }
 
@@ -4003,8 +3980,8 @@ pub struct __tuple_impl_1ca8 {
     pub base___tuple_leaf_1_ElementOfImplCorpusType_ref_0: __Cr___tuple_leaf_ee905<1, *const ElementOfImplCorpusType>,
     pub base___tuple_leaf_2_ElementOfImplCorpusType_ref_0: __Cr___tuple_leaf_ee905<2, *const ElementOfImplCorpusType>,
     pub base___tuple_leaf_3_ElementOfImplCorpusType_ref_0: __Cr___tuple_leaf_ee905<3, *const ElementOfImplCorpusType>,
-    pub base___tuple_leaf_4_1aba: __tuple_leaf_4_1aba,
-    pub base___tuple_leaf_5_6b94: __tuple_leaf_5_6b94,
+    pub base___tuple_leaf_4_1aba: __Cr___tuple_leaf_ee905<4, *const tuple_CopyableAny_CopyableAny>,
+    pub base___tuple_leaf_5_6b94: __Cr___tuple_leaf_ee905<5, *const variant_ElementOfImplCorpusType_i32>,
     pub base___tuple_leaf_6_u8_ref_0: __Cr___tuple_leaf_ee905<6, *const u8>,
     pub base___tuple_leaf_7_i32_ref_0: __Cr___tuple_leaf_ee905<7, *const i32>,
     pub base___tuple_leaf_8_bool_ref_0: __Cr___tuple_leaf_ee905<8, *const bool>,
@@ -4199,8 +4176,8 @@ pub struct __tuple_impl_9507 {
     pub base___tuple_leaf_1_ElementOfImplCorpusType_ref_0: __Cr___tuple_leaf_ee905<1, *mut usize>,
     pub base___tuple_leaf_2_ElementOfImplCorpusType_ref_0: __Cr___tuple_leaf_ee905<2, *mut ElementOfImplCorpusType>,
     pub base___tuple_leaf_3_ElementOfImplCorpusType_ref_0: __Cr___tuple_leaf_ee905<3, *mut ElementOfImplCorpusType>,
-    pub base___tuple_leaf_4_0661: __tuple_leaf_4_0661,
-    pub base___tuple_leaf_5_64c3: __tuple_leaf_5_64c3,
+    pub base___tuple_leaf_4_0661: __Cr___tuple_leaf_ee905<4, *mut tuple_CopyableAny_CopyableAny>,
+    pub base___tuple_leaf_5_64c3: __Cr___tuple_leaf_ee905<5, *mut variant_ElementOfImplCorpusType_i32>,
     pub base___tuple_leaf_6_u8_ref_0: __Cr___tuple_leaf_ee905<6, *mut u8>,
     pub base___tuple_leaf_7_i32_ref_0: __Cr___tuple_leaf_ee905<7, *mut i32>,
     pub base___tuple_leaf_8_bool_ref_0: __Cr___tuple_leaf_ee905<8, *mut bool>,
@@ -4213,8 +4190,8 @@ pub struct __tuple_impl_5645 {
     pub base___tuple_leaf_1_ElementOfImplCorpusType_0: __Cr___tuple_leaf_ee905<1, usize>,
     pub base___tuple_leaf_2_ElementOfImplCorpusType_0: __Cr___tuple_leaf_ee905<2, usize>,
     pub base___tuple_leaf_3_ElementOfImplCorpusType_0: __Cr___tuple_leaf_ee905<3, ElementOfImplCorpusType>,
-    pub base___tuple_leaf_4_7549: __tuple_leaf_4_7549,
-    pub base___tuple_leaf_5_be6c: __tuple_leaf_5_be6c,
+    pub base___tuple_leaf_4_7549: __Cr___tuple_leaf_ee905<4, tuple_CopyableAny_CopyableAny>,
+    pub base___tuple_leaf_5_be6c: __Cr___tuple_leaf_ee905<5, variant_ElementOfImplCorpusType_i32>,
     pub base___tuple_leaf_6_u8_0: __Cr___tuple_leaf_ee905<6, u8>,
     pub base___tuple_leaf_7_i32_0: __Cr___tuple_leaf_ee905<7, i32>,
     pub base___tuple_leaf_8_bool_0: __Cr___tuple_leaf_ee905<8, bool>,
@@ -4223,7 +4200,9 @@ pub struct __tuple_impl_5645 {
 impl __tuple_impl_5645 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        __tuple_leaf_4_7549::__Cr_dtor_68abf(&raw mut (*this).base___tuple_leaf_4_7549);
+        __Cr___tuple_leaf_ee905::<4, tuple_CopyableAny_CopyableAny>::__Cr_dtor_68abf(
+            &raw mut (*this).base___tuple_leaf_4_7549,
+        );
     }
 
     #[inline]
@@ -4233,8 +4212,8 @@ impl __tuple_impl_5645 {
         __args_3: ElementOfImplCorpusType,
         __args_4: ElementOfImplCorpusType,
         __args_5: ElementOfImplCorpusType,
-        __args_6: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
-        __args_7: *mut __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
+        __args_6: *mut tuple_CopyableAny_CopyableAny,
+        __args_7: *mut variant_ElementOfImplCorpusType_i32,
         __args_8: *mut u8,
         __args_9: *mut i32,
         __args_10: *mut bool,
@@ -4251,8 +4230,12 @@ impl __tuple_impl_5645 {
             ),
             base___tuple_leaf_3_ElementOfImplCorpusType_0:
                 __Cr___tuple_leaf_ee905::<3, ElementOfImplCorpusType>::__Cr_new_T_373_ff57d(__args_5),
-            base___tuple_leaf_4_7549: __tuple_leaf_4_7549::new_tuple_CopyableAny_CopyableAny_0(__args_6),
-            base___tuple_leaf_5_be6c: __tuple_leaf_5_be6c::__Cr_new_T_373_ff57d(*__args_7),
+            base___tuple_leaf_4_7549:
+                __Cr___tuple_leaf_ee905::<4, tuple_CopyableAny_CopyableAny>::new_tuple_CopyableAny_CopyableAny_0(
+                    __args_6,
+                ),
+            base___tuple_leaf_5_be6c:
+                __Cr___tuple_leaf_ee905::<5, variant_ElementOfImplCorpusType_i32>::__Cr_new_T_373_ff57d(*__args_7),
             base___tuple_leaf_6_u8_0: __Cr___tuple_leaf_ee905::<6, u8>::__Cr_new_T_373_ff57d(*__args_8),
             base___tuple_leaf_7_i32_0: __Cr___tuple_leaf_ee905::<7, i32>::__Cr_new_T_373_ff57d(*__args_9),
             base___tuple_leaf_8_bool_0: __Cr___tuple_leaf_ee905::<8, bool>::__Cr_new_T_373_ff57d(*__args_10),
@@ -4266,9 +4249,10 @@ impl __tuple_impl_5645 {
             base___tuple_leaf_1_ElementOfImplCorpusType_0: (*p1).base___tuple_leaf_1_ElementOfImplCorpusType_0,
             base___tuple_leaf_2_ElementOfImplCorpusType_0: (*p1).base___tuple_leaf_2_ElementOfImplCorpusType_0,
             base___tuple_leaf_3_ElementOfImplCorpusType_0: (*p1).base___tuple_leaf_3_ElementOfImplCorpusType_0,
-            base___tuple_leaf_4_7549: __tuple_leaf_4_7549::__Cr_new___tuple_leaf_4_7549_ref_f4710(
-                &raw const (*p1).base___tuple_leaf_4_7549,
-            ),
+            base___tuple_leaf_4_7549:
+                __Cr___tuple_leaf_ee905::<4, tuple_CopyableAny_CopyableAny>::__Cr_new___tuple_leaf_4_7549_ref_f4710(
+                    &raw const (*p1).base___tuple_leaf_4_7549,
+                ),
             base___tuple_leaf_5_be6c: (*p1).base___tuple_leaf_5_be6c,
             base___tuple_leaf_6_u8_0: (*p1).base___tuple_leaf_6_u8_0,
             base___tuple_leaf_7_i32_0: (*p1).base___tuple_leaf_7_i32_0,
@@ -4283,9 +4267,10 @@ impl __tuple_impl_5645 {
             base___tuple_leaf_1_ElementOfImplCorpusType_0: (*p1).base___tuple_leaf_1_ElementOfImplCorpusType_0,
             base___tuple_leaf_2_ElementOfImplCorpusType_0: (*p1).base___tuple_leaf_2_ElementOfImplCorpusType_0,
             base___tuple_leaf_3_ElementOfImplCorpusType_0: (*p1).base___tuple_leaf_3_ElementOfImplCorpusType_0,
-            base___tuple_leaf_4_7549: __tuple_leaf_4_7549::__Cr_new___tuple_leaf_4_7549_ref_3ac73(
-                &raw mut (*p1).base___tuple_leaf_4_7549,
-            ),
+            base___tuple_leaf_4_7549:
+                __Cr___tuple_leaf_ee905::<4, tuple_CopyableAny_CopyableAny>::__Cr_new___tuple_leaf_4_7549_ref_3ac73(
+                    &raw mut (*p1).base___tuple_leaf_4_7549,
+                ),
             base___tuple_leaf_5_be6c: (*p1).base___tuple_leaf_5_be6c,
             base___tuple_leaf_6_u8_0: (*p1).base___tuple_leaf_6_u8_0,
             base___tuple_leaf_7_i32_0: (*p1).base___tuple_leaf_7_i32_0,
@@ -4301,8 +4286,8 @@ pub struct __tuple_impl_8c67 {
     pub base___tuple_leaf_1_5354: __tuple_leaf_1_5354,
     pub base___tuple_leaf_2_79ee: __tuple_leaf_2_79ee,
     pub base___tuple_leaf_3_ad5a: __tuple_leaf_3_ad5a,
-    pub base___tuple_leaf_4_0f8b: __Cr___tuple_leaf_ee905<4, optional_tuple_CopyableAny_CopyableAny>,
-    pub base___tuple_leaf_5_ed74: __Cr___tuple_leaf_ee905<5, optional_a58a>,
+    pub base___tuple_leaf_4_0f8b: __tuple_leaf_4_0f8b,
+    pub base___tuple_leaf_5_ed74: __tuple_leaf_5_ed74,
     pub base___tuple_leaf_6_optional_u8_0: __tuple_leaf_6_optional_u8_0,
     pub base___tuple_leaf_7_optional_i32_0: __tuple_leaf_7_optional_i32_0,
     pub base___tuple_leaf_8_optional_bool_0: __tuple_leaf_8_optional_bool_0,
@@ -4311,9 +4296,7 @@ pub struct __tuple_impl_8c67 {
 impl __tuple_impl_8c67 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        __Cr___tuple_leaf_ee905::<4, optional_tuple_CopyableAny_CopyableAny>::__Cr_dtor_0a836(
-            &raw mut (*this).base___tuple_leaf_4_0f8b,
-        );
+        __tuple_leaf_4_0f8b::__Cr_dtor_0a836(&raw mut (*this).base___tuple_leaf_4_0f8b);
     }
 
     #[inline]
@@ -4322,9 +4305,8 @@ impl __tuple_impl_8c67 {
         (*this).base___tuple_leaf_1_5354 = __tuple_leaf_1_5354::__Cr_new_66a87();
         (*this).base___tuple_leaf_2_79ee = __tuple_leaf_2_79ee::__Cr_new_66a87();
         (*this).base___tuple_leaf_3_ad5a = __tuple_leaf_3_ad5a::__Cr_new_66a87();
-        (*this).base___tuple_leaf_4_0f8b =
-            __Cr___tuple_leaf_ee905::<4, optional_tuple_CopyableAny_CopyableAny>::__Cr_new_5aec3();
-        (*this).base___tuple_leaf_5_ed74 = __Cr___tuple_leaf_ee905::<5, optional_a58a>::__Cr_new_f3e63();
+        (*this).base___tuple_leaf_4_0f8b = __tuple_leaf_4_0f8b::__Cr_new_5aec3();
+        (*this).base___tuple_leaf_5_ed74 = __tuple_leaf_5_ed74::__Cr_new_f3e63();
         (*this).base___tuple_leaf_6_optional_u8_0 = __tuple_leaf_6_optional_u8_0::__Cr_new_ed97f();
         (*this).base___tuple_leaf_7_optional_i32_0 = __tuple_leaf_7_optional_i32_0::__Cr_new_bf5c7();
         (*this).base___tuple_leaf_8_optional_bool_0 = __tuple_leaf_8_optional_bool_0::__Cr_new_c45cf();
@@ -5281,7 +5263,7 @@ impl __tuple_impl_c66a {
     pub unsafe fn ctor_6fb0(
         this: *mut Self,
         p1: __forward_args,
-        __args: *mut ElementOfImpl<vector_JsType, vector_vector_u8>,
+        __args: *mut ElementOfImpl<vector_JsType>,
         __args_3: *mut SequenceContainerOfImpl_vector_u8_8317,
         __args_4: *mut SequenceContainerOfImpl_vector_u8_7bbb,
         __args_5: *mut SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8,
@@ -5372,7 +5354,7 @@ impl __tuple_impl_4588 {
     pub unsafe fn ctor_ad9c(
         this: *mut Self,
         p1: __forward_args,
-        __args: *mut ElementOfImpl<vector_u16, vector_vector_u16>,
+        __args: *mut ElementOfImpl<vector_u16>,
         __args_3: *mut SequenceContainerOfImpl_vector_u16_fa3a,
         __args_4: *mut SequenceContainerOfImpl_vector_u16_fd77,
         __args_5: *mut SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16,
@@ -6210,10 +6192,10 @@ impl __tuple_impl_b827 {
     #[inline]
     pub unsafe fn new_Matcher_Node_ptr_7335(
         p1: __forward_args,
-        __args: *mut Matcher<*mut Node, *mut Node>,
-        __args_3: *mut Matcher<*mut Node, *mut Node>,
-        __args_4: *mut Matcher<*mut Node, *mut Node>,
-        __args_5: *mut Matcher<*mut Node, *mut Node>,
+        __args: *mut Matcher<*mut Node>,
+        __args_3: *mut Matcher<*mut Node>,
+        __args_4: *mut Matcher<*mut Node>,
+        __args_5: *mut Matcher<*mut Node>,
     ) -> Self {
         Self {
             base___tuple_leaf_0_Matcher_Node_ptr_0:
@@ -6391,7 +6373,7 @@ pub struct __tuple_impl_1eca {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __tuple_impl_0b7a {
-    pub base___tuple_leaf_0_string_ref_0: __Cr___tuple_leaf_ee905<0, *const string>,
+    pub base___tuple_leaf_0_string_ref_0: __Cr___tuple_leaf_0_string_ref_0_7d120,
     pub base___tuple_leaf_1_Flags_ref_0: __tuple_leaf_1_Flags_ref_0,
     pub base___tuple_leaf_2_vector_u8_ref_0: __Cr___tuple_leaf_ee905<2, *const vector_JsType>,
 }
@@ -6399,7 +6381,7 @@ pub struct __tuple_impl_0b7a {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __tuple_impl_1839 {
-    pub base___tuple_leaf_0_string_ref_0: __Cr___tuple_leaf_ee905<0, *const string>,
+    pub base___tuple_leaf_0_string_ref_0: __Cr___tuple_leaf_0_string_ref_0_7d120,
     pub base___tuple_leaf_1_Flags_ref_0: __tuple_leaf_1_Flags_ref_0,
     pub base___tuple_leaf_2_vector_u16_ref_0: __Cr___tuple_leaf_ee905<2, *const vector_u16>,
 }
@@ -6907,8 +6889,8 @@ impl __tuple_impl_2678 {
     pub unsafe fn ctor_f2d3(
         this: *mut Self,
         p1: __forward_args,
-        __args: *mut ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>,
-        __args_3: *mut ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>,
+        __args: *mut ElementOfImpl<FuzzExtMulPairwiseTree>,
+        __args_3: *mut ElementOfImpl<FuzzExtMulPairwiseTree>,
         __args_4: *mut MapImpl_Lambda_e246,
     ) {
         __tuple_leaf_0_b332::ctor_ElementOfImpl_FuzzExtMulPairwiseTree_ref(this as *mut __tuple_leaf_0_b332, __args);
@@ -7270,7 +7252,7 @@ impl __tuple_impl_69ad {
         p1: __forward_args,
         __args: *mut VariantOfImpl_53a7,
         __args_3: *mut ElementOfImpl_SharedFlag,
-        __args_4: *mut ElementOfImpl<Nullability, vector_Nullability>,
+        __args_4: *mut ElementOfImpl<Nullability>,
     ) {
         __Cr___tuple_leaf_ee905::<0, VariantOfImpl_53a7>::ctor_2f63(
             this as *mut __Cr___tuple_leaf_ee905<0, VariantOfImpl_53a7>,
@@ -7453,7 +7435,7 @@ impl __tuple_impl_e457 {
 #[derive(Clone, Copy)]
 pub struct __tuple_impl_7588 {
     pub base___tuple_leaf_0_InGrammarImpl_PatternNode_0: __Cr___tuple_leaf_ee905<0, InGrammarImpl_PatternNode>,
-    pub base___tuple_leaf_1_Domain_Flags_0: __Cr___tuple_leaf_ee905<1, Domain_Flags>,
+    pub base___tuple_leaf_1_Domain_Flags_0: __tuple_leaf_1_Domain_Flags_0,
     pub base___tuple_leaf_2_Domain_vector_u8_0: __tuple_leaf_2_Domain_vector_u8_0,
 }
 
@@ -7464,9 +7446,9 @@ impl __tuple_impl_7588 {
             unsafe fn(*mut vector_JsType, *mut TypedDomainConcept<vector_JsType>, BitGenRef),
             unsafe fn(*mut vector_JsType, *const TypedDomainConcept<vector_JsType>, *const CopyableAny),
         >(&raw mut (*this).base___tuple_leaf_2_Domain_vector_u8_0);
-        __Cr___tuple_leaf_ee905::<1, Domain_Flags>::__Cr_dtor_267fd::<
-            unsafe fn(*mut TypedDomainConcept_Flags, BitGenRef) -> Flags<i32, i32>,
-            unsafe fn(*const TypedDomainConcept_Flags, *const CopyableAny) -> Flags<i32, i32>,
+        __tuple_leaf_1_Domain_Flags_0::__Cr_dtor_267fd::<
+            unsafe fn(*mut TypedDomainConcept<Flags<i32>>, BitGenRef) -> Flags<i32>,
+            unsafe fn(*const TypedDomainConcept<Flags<i32>>, *const CopyableAny) -> Flags<i32>,
         >(&raw mut (*this).base___tuple_leaf_1_Domain_Flags_0);
         __Cr___tuple_leaf_ee905::<0, InGrammarImpl_PatternNode>::__Cr_dtor_c6392(
             this as *mut __Cr___tuple_leaf_ee905<0, InGrammarImpl_PatternNode>,
@@ -7478,14 +7460,14 @@ impl __tuple_impl_7588 {
         this: *mut Self,
         p1: __forward_args,
         __args: *mut InGrammarImpl_PatternNode,
-        __args_3: *mut Domain_Flags,
+        __args_3: *mut Domain<Flags<i32>>,
         __args_4: *mut Domain<vector_JsType>,
     ) {
         *(this as *mut __Cr___tuple_leaf_ee905<0, InGrammarImpl_PatternNode>) =
             __Cr___tuple_leaf_ee905::<0, InGrammarImpl_PatternNode>::new_InGrammarImpl_PatternNode_0(__args);
-        __Cr___tuple_leaf_ee905::<1, Domain_Flags>::__Cr_ctor_T_373_1dc1b::<
-            unsafe fn(*mut TypedDomainConcept_Flags, BitGenRef) -> Flags<i32, i32>,
-            unsafe fn(*const TypedDomainConcept_Flags, *const CopyableAny) -> Flags<i32, i32>,
+        __tuple_leaf_1_Domain_Flags_0::__Cr_ctor_T_373_1dc1b::<
+            unsafe fn(*mut TypedDomainConcept<Flags<i32>>, BitGenRef) -> Flags<i32>,
+            unsafe fn(*const TypedDomainConcept<Flags<i32>>, *const CopyableAny) -> Flags<i32>,
         >(&raw mut (*this).base___tuple_leaf_1_Domain_Flags_0, __args_3);
         __tuple_leaf_2_Domain_vector_u8_0::__Cr_ctor_T_373_1dc1b::<
             unsafe fn(*mut vector_JsType, *mut TypedDomainConcept<vector_JsType>, BitGenRef),
@@ -7499,9 +7481,9 @@ impl __tuple_impl_7588 {
             this as *mut __Cr___tuple_leaf_ee905<0, InGrammarImpl_PatternNode>,
             p1 as *const __Cr___tuple_leaf_ee905<0, InGrammarImpl_PatternNode>,
         );
-        __Cr___tuple_leaf_ee905::<1, Domain_Flags>::__Cr_ctor_T_8110d::<
-            unsafe fn(*mut TypedDomainConcept_Flags, BitGenRef) -> Flags<i32, i32>,
-            unsafe fn(*const TypedDomainConcept_Flags, *const CopyableAny) -> Flags<i32, i32>,
+        __tuple_leaf_1_Domain_Flags_0::__Cr_ctor_T_8110d::<
+            unsafe fn(*mut TypedDomainConcept<Flags<i32>>, BitGenRef) -> Flags<i32>,
+            unsafe fn(*const TypedDomainConcept<Flags<i32>>, *const CopyableAny) -> Flags<i32>,
         >(
             &raw mut (*this).base___tuple_leaf_1_Domain_Flags_0, &raw const (*p1).base___tuple_leaf_1_Domain_Flags_0
         );
@@ -7520,9 +7502,9 @@ impl __tuple_impl_7588 {
             __Cr___tuple_leaf_ee905::<0, InGrammarImpl_PatternNode>::new___tuple_leaf_0_InGrammarImpl_PatternNode_0_ref(
                 p1 as *mut __Cr___tuple_leaf_ee905<0, InGrammarImpl_PatternNode>,
             );
-        __Cr___tuple_leaf_ee905::<1, Domain_Flags>::__Cr_ctor_T_29d0d::<
-            unsafe fn(*mut TypedDomainConcept_Flags, BitGenRef) -> Flags<i32, i32>,
-            unsafe fn(*const TypedDomainConcept_Flags, *const CopyableAny) -> Flags<i32, i32>,
+        __tuple_leaf_1_Domain_Flags_0::__Cr_ctor_T_29d0d::<
+            unsafe fn(*mut TypedDomainConcept<Flags<i32>>, BitGenRef) -> Flags<i32>,
+            unsafe fn(*const TypedDomainConcept<Flags<i32>>, *const CopyableAny) -> Flags<i32>,
         >(
             &raw mut (*this).base___tuple_leaf_1_Domain_Flags_0, &raw mut (*p1).base___tuple_leaf_1_Domain_Flags_0
         );
@@ -7540,7 +7522,7 @@ impl __tuple_impl_7588 {
 #[derive(Clone, Copy)]
 pub struct __tuple_impl_cb8e {
     pub base___tuple_leaf_0_InGrammarImpl_PatternNode_0: __Cr___tuple_leaf_ee905<0, InGrammarImpl_PatternNode>,
-    pub base___tuple_leaf_1_Domain_Flags_0: __Cr___tuple_leaf_ee905<1, Domain_Flags>,
+    pub base___tuple_leaf_1_Domain_Flags_0: __tuple_leaf_1_Domain_Flags_0,
     pub base___tuple_leaf_2_Domain_vector_u16_0: __tuple_leaf_2_Domain_vector_u16_0,
 }
 
@@ -7551,9 +7533,9 @@ impl __tuple_impl_cb8e {
             unsafe fn(*mut vector_u16, *mut TypedDomainConcept<vector_u16>, BitGenRef),
             unsafe fn(*mut vector_u16, *const TypedDomainConcept<vector_u16>, *const CopyableAny),
         >(&raw mut (*this).base___tuple_leaf_2_Domain_vector_u16_0);
-        __Cr___tuple_leaf_ee905::<1, Domain_Flags>::__Cr_dtor_267fd::<
-            unsafe fn(*mut TypedDomainConcept_Flags, BitGenRef) -> Flags<i32, i32>,
-            unsafe fn(*const TypedDomainConcept_Flags, *const CopyableAny) -> Flags<i32, i32>,
+        __tuple_leaf_1_Domain_Flags_0::__Cr_dtor_267fd::<
+            unsafe fn(*mut TypedDomainConcept<Flags<i32>>, BitGenRef) -> Flags<i32>,
+            unsafe fn(*const TypedDomainConcept<Flags<i32>>, *const CopyableAny) -> Flags<i32>,
         >(&raw mut (*this).base___tuple_leaf_1_Domain_Flags_0);
         __Cr___tuple_leaf_ee905::<0, InGrammarImpl_PatternNode>::__Cr_dtor_c6392(
             this as *mut __Cr___tuple_leaf_ee905<0, InGrammarImpl_PatternNode>,
@@ -7565,14 +7547,14 @@ impl __tuple_impl_cb8e {
         this: *mut Self,
         p1: __forward_args,
         __args: *mut InGrammarImpl_PatternNode,
-        __args_3: *mut Domain_Flags,
+        __args_3: *mut Domain<Flags<i32>>,
         __args_4: *mut Domain<vector_u16>,
     ) {
         *(this as *mut __Cr___tuple_leaf_ee905<0, InGrammarImpl_PatternNode>) =
             __Cr___tuple_leaf_ee905::<0, InGrammarImpl_PatternNode>::new_InGrammarImpl_PatternNode_0(__args);
-        __Cr___tuple_leaf_ee905::<1, Domain_Flags>::__Cr_ctor_T_373_1dc1b::<
-            unsafe fn(*mut TypedDomainConcept_Flags, BitGenRef) -> Flags<i32, i32>,
-            unsafe fn(*const TypedDomainConcept_Flags, *const CopyableAny) -> Flags<i32, i32>,
+        __tuple_leaf_1_Domain_Flags_0::__Cr_ctor_T_373_1dc1b::<
+            unsafe fn(*mut TypedDomainConcept<Flags<i32>>, BitGenRef) -> Flags<i32>,
+            unsafe fn(*const TypedDomainConcept<Flags<i32>>, *const CopyableAny) -> Flags<i32>,
         >(&raw mut (*this).base___tuple_leaf_1_Domain_Flags_0, __args_3);
         __tuple_leaf_2_Domain_vector_u16_0::__Cr_ctor_T_373_1dc1b::<
             unsafe fn(*mut vector_u16, *mut TypedDomainConcept<vector_u16>, BitGenRef),
@@ -7586,9 +7568,9 @@ impl __tuple_impl_cb8e {
             this as *mut __Cr___tuple_leaf_ee905<0, InGrammarImpl_PatternNode>,
             p1 as *const __Cr___tuple_leaf_ee905<0, InGrammarImpl_PatternNode>,
         );
-        __Cr___tuple_leaf_ee905::<1, Domain_Flags>::__Cr_ctor_T_8110d::<
-            unsafe fn(*mut TypedDomainConcept_Flags, BitGenRef) -> Flags<i32, i32>,
-            unsafe fn(*const TypedDomainConcept_Flags, *const CopyableAny) -> Flags<i32, i32>,
+        __tuple_leaf_1_Domain_Flags_0::__Cr_ctor_T_8110d::<
+            unsafe fn(*mut TypedDomainConcept<Flags<i32>>, BitGenRef) -> Flags<i32>,
+            unsafe fn(*const TypedDomainConcept<Flags<i32>>, *const CopyableAny) -> Flags<i32>,
         >(
             &raw mut (*this).base___tuple_leaf_1_Domain_Flags_0, &raw const (*p1).base___tuple_leaf_1_Domain_Flags_0
         );
@@ -7607,9 +7589,9 @@ impl __tuple_impl_cb8e {
             __Cr___tuple_leaf_ee905::<0, InGrammarImpl_PatternNode>::new___tuple_leaf_0_InGrammarImpl_PatternNode_0_ref(
                 p1 as *mut __Cr___tuple_leaf_ee905<0, InGrammarImpl_PatternNode>,
             );
-        __Cr___tuple_leaf_ee905::<1, Domain_Flags>::__Cr_ctor_T_29d0d::<
-            unsafe fn(*mut TypedDomainConcept_Flags, BitGenRef) -> Flags<i32, i32>,
-            unsafe fn(*const TypedDomainConcept_Flags, *const CopyableAny) -> Flags<i32, i32>,
+        __tuple_leaf_1_Domain_Flags_0::__Cr_ctor_T_29d0d::<
+            unsafe fn(*mut TypedDomainConcept<Flags<i32>>, BitGenRef) -> Flags<i32>,
+            unsafe fn(*const TypedDomainConcept<Flags<i32>>, *const CopyableAny) -> Flags<i32>,
         >(
             &raw mut (*this).base___tuple_leaf_1_Domain_Flags_0, &raw mut (*p1).base___tuple_leaf_1_Domain_Flags_0
         );
@@ -8009,7 +7991,7 @@ impl __tuple_impl_5c5c {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __tuple_impl_a0ce {
-    pub base___tuple_leaf_0_string_0: __Cr___tuple_leaf_ee905<0, string>,
+    pub base___tuple_leaf_0_string_0: __tuple_leaf_0_string_0,
     pub base___tuple_leaf_1_Flags_0: __tuple_leaf_1_Flags_0,
     pub base___tuple_leaf_2_vector_u8_0: __Cr___tuple_leaf_ee905<2, vector_JsType>,
 }
@@ -8018,18 +8000,18 @@ impl __tuple_impl_a0ce {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __Cr___tuple_leaf_ee905::<2, vector_JsType>::__Cr_dtor_915ab(&raw mut (*this).base___tuple_leaf_2_vector_u8_0);
-        __Cr___tuple_leaf_ee905::<0, string>::__Cr_dtor_def0b(this as *mut __Cr___tuple_leaf_ee905<0, string>);
+        __tuple_leaf_0_string_0::__Cr_dtor_def0b(this as *mut __tuple_leaf_0_string_0);
     }
 
     #[inline]
     pub unsafe fn ctor_string_Flags_vector_u8(
         this: *mut Self,
         p1: __forward_args,
-        __args: *mut string,
-        __args_3: *mut Flags<i32, i32>,
+        __args: *mut basic_string<i8>,
+        __args_3: *mut Flags<i32>,
         __args_4: *mut vector_JsType,
     ) {
-        __Cr___tuple_leaf_ee905::<0, string>::ctor_string_ref(this as *mut __Cr___tuple_leaf_ee905<0, string>, __args);
+        __tuple_leaf_0_string_0::ctor_string_ref(this as *mut __tuple_leaf_0_string_0, __args);
         (*this).base___tuple_leaf_1_Flags_0 = __tuple_leaf_1_Flags_0::__Cr_new_T_373_ff57d(*__args_3);
         (*this).base___tuple_leaf_2_vector_u8_0 =
             __Cr___tuple_leaf_ee905::<2, vector_JsType>::__Cr_new_T_373_d78bf(__args_4);
@@ -8037,9 +8019,9 @@ impl __tuple_impl_a0ce {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
-        __Cr___tuple_leaf_ee905::<0, string>::__Cr_ctor_T_98abb(
-            this as *mut __Cr___tuple_leaf_ee905<0, string>,
-            p1 as *mut __Cr___tuple_leaf_ee905<0, string>,
+        __tuple_leaf_0_string_0::__Cr_ctor_T_98abb(
+            this as *mut __tuple_leaf_0_string_0,
+            p1 as *mut __tuple_leaf_0_string_0,
         );
         (*this).base___tuple_leaf_1_Flags_0 = (*p1).base___tuple_leaf_1_Flags_0;
         (*this).base___tuple_leaf_2_vector_u8_0 = __Cr___tuple_leaf_ee905::<2, vector_JsType>::__Cr_new_T_0a20f(
@@ -8051,7 +8033,7 @@ impl __tuple_impl_a0ce {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __tuple_impl_d6b7 {
-    pub base___tuple_leaf_0_string_0: __Cr___tuple_leaf_ee905<0, string>,
+    pub base___tuple_leaf_0_string_0: __tuple_leaf_0_string_0,
     pub base___tuple_leaf_1_Flags_0: __tuple_leaf_1_Flags_0,
     pub base___tuple_leaf_2_vector_u16_0: __Cr___tuple_leaf_ee905<2, vector_u16>,
 }
@@ -8060,18 +8042,18 @@ impl __tuple_impl_d6b7 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __Cr___tuple_leaf_ee905::<2, vector_u16>::__Cr_dtor_915ab(&raw mut (*this).base___tuple_leaf_2_vector_u16_0);
-        __Cr___tuple_leaf_ee905::<0, string>::__Cr_dtor_def0b(this as *mut __Cr___tuple_leaf_ee905<0, string>);
+        __tuple_leaf_0_string_0::__Cr_dtor_def0b(this as *mut __tuple_leaf_0_string_0);
     }
 
     #[inline]
     pub unsafe fn ctor_string_Flags_vector_u16(
         this: *mut Self,
         p1: __forward_args,
-        __args: *mut string,
-        __args_3: *mut Flags<i32, i32>,
+        __args: *mut basic_string<i8>,
+        __args_3: *mut Flags<i32>,
         __args_4: *mut vector_u16,
     ) {
-        __Cr___tuple_leaf_ee905::<0, string>::ctor_string_ref(this as *mut __Cr___tuple_leaf_ee905<0, string>, __args);
+        __tuple_leaf_0_string_0::ctor_string_ref(this as *mut __tuple_leaf_0_string_0, __args);
         (*this).base___tuple_leaf_1_Flags_0 = __tuple_leaf_1_Flags_0::__Cr_new_T_373_ff57d(*__args_3);
         (*this).base___tuple_leaf_2_vector_u16_0 =
             __Cr___tuple_leaf_ee905::<2, vector_u16>::__Cr_new_T_373_d78bf(__args_4);
@@ -8079,9 +8061,9 @@ impl __tuple_impl_d6b7 {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
-        __Cr___tuple_leaf_ee905::<0, string>::__Cr_ctor_T_98abb(
-            this as *mut __Cr___tuple_leaf_ee905<0, string>,
-            p1 as *mut __Cr___tuple_leaf_ee905<0, string>,
+        __tuple_leaf_0_string_0::__Cr_ctor_T_98abb(
+            this as *mut __tuple_leaf_0_string_0,
+            p1 as *mut __tuple_leaf_0_string_0,
         );
         (*this).base___tuple_leaf_1_Flags_0 = (*p1).base___tuple_leaf_1_Flags_0;
         (*this).base___tuple_leaf_2_vector_u16_0 =
@@ -8399,7 +8381,7 @@ pub struct __tuple_impl_fff3 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __tuple_impl_1de0 {
-    pub base___tuple_leaf_0_e57a: __Cr___tuple_leaf_ee905<0, ValueArray_1235>,
+    pub base___tuple_leaf_0_e57a: __tuple_leaf_0_e57a,
     pub base___tuple_leaf_1_ValueArray_bool_bool_0: __tuple_leaf_1_ValueArray_bool_bool_0,
     pub base___tuple_leaf_2_ValueArray_bool_bool_0: __tuple_leaf_2_ValueArray_bool_bool_0,
 }
@@ -8586,7 +8568,7 @@ pub struct __tuple_impl_8241 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __tuple_impl_148a {
-    pub base___tuple_leaf_0_string_ref_0: __Cr___tuple_leaf_ee905<0, *const string>,
+    pub base___tuple_leaf_0_string_ref_0: __Cr___tuple_leaf_0_string_ref_0_7d120,
     pub base___tuple_leaf_1_Value_ref_0: __Cr___tuple_leaf_ee905<1, *const Value>,
 }
 
@@ -8678,20 +8660,20 @@ pub struct __tuple_impl_bd56 {
 #[derive(Clone, Copy)]
 pub struct __tuple_impl_91f9 {
     pub base___tuple_leaf_0_d32b: __Cr___tuple_leaf_ee905<0, *const MatcherBase_span_i32_ref>,
-    pub base___tuple_leaf_1_8377: __Cr___tuple_leaf_ee905<1, *const MatcherInterface_span_i32_ref>,
+    pub base___tuple_leaf_1_8377: __tuple_leaf_1_8377,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __tuple_impl_687f {
-    pub base___tuple_leaf_0_7eaf: __tuple_leaf_0_7eaf,
+    pub base___tuple_leaf_0_7eaf: __Cr___tuple_leaf_ee905<0, *const MatcherBase_string_ref>,
     pub base___tuple_leaf_1_008b: __tuple_leaf_1_008b,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __tuple_impl_5afb {
-    pub base___tuple_leaf_0_7eaf: __tuple_leaf_0_7eaf,
+    pub base___tuple_leaf_0_7eaf: __Cr___tuple_leaf_ee905<0, *const MatcherBase_string_ref>,
     pub base___tuple_leaf_1_f29f: __tuple_leaf_1_f29f,
 }
 
@@ -8992,8 +8974,8 @@ pub struct __tuple_impl_2137 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __tuple_impl_4b71 {
-    pub base___tuple_leaf_0_856a: __tuple_leaf_0_856a,
-    pub base___tuple_leaf_1_fd70: __tuple_leaf_1_fd70,
+    pub base___tuple_leaf_0_856a: __Cr___tuple_leaf_ee905<0, *const MatcherBase_BitMask_u32_16_ref>,
+    pub base___tuple_leaf_1_fd70: __Cr___tuple_leaf_ee905<1, *const MatcherInterface_BitMask_u32_16_ref>,
 }
 
 #[repr(C)]
@@ -9111,14 +9093,14 @@ pub struct __tuple_impl_15ae {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __tuple_impl_c253 {
-    pub base___tuple_leaf_0_d796: __Cr___tuple_leaf_ee905<0, *const MatcherBase_Local_Object>,
+    pub base___tuple_leaf_0_d796: __tuple_leaf_0_d796,
     pub base___tuple_leaf_1_const_AnythingMatcher_ptr_0: __Cr___tuple_leaf_ee905<1, *const AnythingMatcher>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __tuple_impl_9f0d {
-    pub base___tuple_leaf_0_28d3: __Cr___tuple_leaf_ee905<0, *const MatcherBase_Local_SharedArrayBuffer>,
+    pub base___tuple_leaf_0_28d3: __tuple_leaf_0_28d3,
     pub base___tuple_leaf_1_3d05: __tuple_leaf_1_3d05,
 }
 
@@ -9132,7 +9114,7 @@ pub struct __tuple_impl_6c0d {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __tuple_impl_e22a {
-    pub base___tuple_leaf_0_ef3c: __Cr___tuple_leaf_ee905<0, *const MatcherBase_Handle_HeapObject>,
+    pub base___tuple_leaf_0_ef3c: __tuple_leaf_0_ef3c,
     pub base___tuple_leaf_1_87d7: __tuple_leaf_1_87d7,
 }
 
@@ -9830,7 +9812,7 @@ impl __tuple_impl_2246 {
     pub unsafe fn ctor_a29f(
         this: *mut Self,
         p1: __forward_args,
-        __args: *mut ElementOfImpl<i32, vector_i32>,
+        __args: *mut ElementOfImpl<i32>,
         __args_3: *mut ArbitraryImpl<i32>,
     ) {
         __tuple_leaf_0_ElementOfImpl_i32_0::ctor_ElementOfImpl_i32_0(
@@ -10168,7 +10150,7 @@ impl __tuple_impl_7b67 {
         this: *mut Self,
         p1: __forward_args,
         __args: *mut InRangeImpl<i8>,
-        __args_3: *mut ElementOfImpl<i8, vector_i8>,
+        __args_3: *mut ElementOfImpl<i8>,
     ) {
         __tuple_leaf_0_InRangeImpl_i8_0::ctor_InRangeImpl_i8_0(this as *mut __tuple_leaf_0_InRangeImpl_i8_0, __args);
         __tuple_leaf_1_ElementOfImpl_i8_0::ctor_ElementOfImpl_i8_0(
@@ -10879,7 +10861,7 @@ impl __tuple_impl_400d {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __tuple_impl_0d71 {
-    pub base___tuple_leaf_0_optional_string_0: __tuple_leaf_0_optional_string_0,
+    pub base___tuple_leaf_0_optional_string_0: __Cr___tuple_leaf_ee905<0, optional_string>,
     pub base___tuple_leaf_1_optional_CopyableAny_0: __tuple_leaf_1_optional_CopyableAny_0,
 }
 
@@ -10889,13 +10871,15 @@ impl __tuple_impl_0d71 {
         __tuple_leaf_1_optional_CopyableAny_0::__Cr_dtor_e3405(
             &raw mut (*this).base___tuple_leaf_1_optional_CopyableAny_0,
         );
-        __tuple_leaf_0_optional_string_0::__Cr_dtor_9e723(this as *mut __tuple_leaf_0_optional_string_0);
+        __Cr___tuple_leaf_ee905::<0, optional_string>::__Cr_dtor_9e723(
+            this as *mut __Cr___tuple_leaf_ee905<0, optional_string>,
+        );
     }
 
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            base___tuple_leaf_0_optional_string_0: __tuple_leaf_0_optional_string_0::__Cr_new_5aec3(),
+            base___tuple_leaf_0_optional_string_0: __Cr___tuple_leaf_ee905::<0, optional_string>::__Cr_new_5aec3(),
             base___tuple_leaf_1_optional_CopyableAny_0: __tuple_leaf_1_optional_CopyableAny_0::__Cr_new_5aec3(),
         }
     }
@@ -10904,22 +10888,26 @@ impl __tuple_impl_0d71 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __tuple_impl_1ff8 {
-    pub base___tuple_leaf_0_optional_string_0: __tuple_leaf_0_optional_string_0,
-    pub base___tuple_leaf_1_optional_string_0: __tuple_leaf_1_optional_string_0,
+    pub base___tuple_leaf_0_optional_string_0: __Cr___tuple_leaf_ee905<0, optional_string>,
+    pub base___tuple_leaf_1_optional_string_0: __Cr___tuple_leaf_ee905<1, optional_string>,
 }
 
 impl __tuple_impl_1ff8 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        __tuple_leaf_1_optional_string_0::__Cr_dtor_9e723(&raw mut (*this).base___tuple_leaf_1_optional_string_0);
-        __tuple_leaf_0_optional_string_0::__Cr_dtor_9e723(this as *mut __tuple_leaf_0_optional_string_0);
+        __Cr___tuple_leaf_ee905::<1, optional_string>::__Cr_dtor_9e723(
+            &raw mut (*this).base___tuple_leaf_1_optional_string_0,
+        );
+        __Cr___tuple_leaf_ee905::<0, optional_string>::__Cr_dtor_9e723(
+            this as *mut __Cr___tuple_leaf_ee905<0, optional_string>,
+        );
     }
 
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            base___tuple_leaf_0_optional_string_0: __tuple_leaf_0_optional_string_0::__Cr_new_5aec3(),
-            base___tuple_leaf_1_optional_string_0: __tuple_leaf_1_optional_string_0::__Cr_new_5aec3(),
+            base___tuple_leaf_0_optional_string_0: __Cr___tuple_leaf_ee905::<0, optional_string>::__Cr_new_5aec3(),
+            base___tuple_leaf_1_optional_string_0: __Cr___tuple_leaf_ee905::<1, optional_string>::__Cr_new_5aec3(),
         }
     }
 
@@ -10927,14 +10915,14 @@ impl __tuple_impl_1ff8 {
     pub unsafe fn ctor_optional_string_optional_string(
         this: *mut Self,
         p1: __forward_args,
-        __args: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
-        __args_3: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+        __args: *mut optional_string,
+        __args_3: *mut optional_string,
     ) {
-        __tuple_leaf_0_optional_string_0::ctor_optional_string_ref(
-            this as *mut __tuple_leaf_0_optional_string_0,
+        __Cr___tuple_leaf_ee905::<0, optional_string>::ctor_optional_string_ref(
+            this as *mut __Cr___tuple_leaf_ee905<0, optional_string>,
             __args,
         );
-        __tuple_leaf_1_optional_string_0::ctor_optional_string_ref(
+        __Cr___tuple_leaf_ee905::<1, optional_string>::ctor_optional_string_ref(
             &raw mut (*this).base___tuple_leaf_1_optional_string_0,
             __args_3,
         );
@@ -11038,7 +11026,7 @@ impl __tuple_impl_d8fe {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __tuple_impl_2773 {
-    pub base___tuple_leaf_0_string_0: __Cr___tuple_leaf_ee905<0, string>,
+    pub base___tuple_leaf_0_string_0: __tuple_leaf_0_string_0,
     pub base___tuple_leaf_1_CopyableAny_0: __Cr___tuple_leaf_ee905<1, CopyableAny>,
 }
 
@@ -11046,26 +11034,26 @@ impl __tuple_impl_2773 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __Cr___tuple_leaf_ee905::<1, CopyableAny>::__Cr_dtor_1124b(&raw mut (*this).base___tuple_leaf_1_CopyableAny_0);
-        __Cr___tuple_leaf_ee905::<0, string>::__Cr_dtor_def0b(this as *mut __Cr___tuple_leaf_ee905<0, string>);
+        __tuple_leaf_0_string_0::__Cr_dtor_def0b(this as *mut __tuple_leaf_0_string_0);
     }
 
     #[inline]
     pub unsafe fn ctor_string_CopyableAny(
         this: *mut Self,
         p1: __forward_args,
-        __args: *mut string,
+        __args: *mut basic_string<i8>,
         __args_3: *mut CopyableAny,
     ) {
-        __Cr___tuple_leaf_ee905::<0, string>::ctor_string_ref(this as *mut __Cr___tuple_leaf_ee905<0, string>, __args);
+        __tuple_leaf_0_string_0::ctor_string_ref(this as *mut __tuple_leaf_0_string_0, __args);
         (*this).base___tuple_leaf_1_CopyableAny_0 =
             __Cr___tuple_leaf_ee905::<1, CopyableAny>::new_CopyableAny_ref(__args_3);
     }
 
     #[inline]
     pub unsafe fn __Cr_ctor___tuple_impl_2773_ref_9348e(this: *mut Self, p1: *const Self) {
-        __Cr___tuple_leaf_ee905::<0, string>::__Cr_ctor_T_45b8f(
-            this as *mut __Cr___tuple_leaf_ee905<0, string>,
-            p1 as *const __Cr___tuple_leaf_ee905<0, string>,
+        __tuple_leaf_0_string_0::__Cr_ctor_T_45b8f(
+            this as *mut __tuple_leaf_0_string_0,
+            p1 as *const __tuple_leaf_0_string_0,
         );
         (*this).base___tuple_leaf_1_CopyableAny_0 = __Cr___tuple_leaf_ee905::<1, CopyableAny>::__Cr_new_T_06193(
             &raw const (*p1).base___tuple_leaf_1_CopyableAny_0,
@@ -11074,9 +11062,9 @@ impl __tuple_impl_2773 {
 
     #[inline]
     pub unsafe fn __Cr_ctor___tuple_impl_2773_ref_9c0f1(this: *mut Self, p1: *mut Self) {
-        __Cr___tuple_leaf_ee905::<0, string>::__Cr_ctor_T_98abb(
-            this as *mut __Cr___tuple_leaf_ee905<0, string>,
-            p1 as *mut __Cr___tuple_leaf_ee905<0, string>,
+        __tuple_leaf_0_string_0::__Cr_ctor_T_98abb(
+            this as *mut __tuple_leaf_0_string_0,
+            p1 as *mut __tuple_leaf_0_string_0,
         );
         (*this).base___tuple_leaf_1_CopyableAny_0 = __Cr___tuple_leaf_ee905::<1, CopyableAny>::__Cr_new_T_96553(
             &raw mut (*p1).base___tuple_leaf_1_CopyableAny_0,
@@ -11087,30 +11075,35 @@ impl __tuple_impl_2773 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __tuple_impl_188b {
-    pub base___tuple_leaf_0_string_0: __Cr___tuple_leaf_ee905<0, string>,
-    pub base___tuple_leaf_1_string_0: __Cr___tuple_leaf_ee905<1, string>,
+    pub base___tuple_leaf_0_string_0: __tuple_leaf_0_string_0,
+    pub base___tuple_leaf_1_string_0: __tuple_leaf_1_string_0,
 }
 
 impl __tuple_impl_188b {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        __Cr___tuple_leaf_ee905::<1, string>::__Cr_dtor_def0b(&raw mut (*this).base___tuple_leaf_1_string_0);
-        __Cr___tuple_leaf_ee905::<0, string>::__Cr_dtor_def0b(this as *mut __Cr___tuple_leaf_ee905<0, string>);
+        __tuple_leaf_1_string_0::__Cr_dtor_def0b(&raw mut (*this).base___tuple_leaf_1_string_0);
+        __tuple_leaf_0_string_0::__Cr_dtor_def0b(this as *mut __tuple_leaf_0_string_0);
     }
 
     #[inline]
-    pub unsafe fn ctor_string_string(this: *mut Self, p1: __forward_args, __args: *mut string, __args_3: *mut string) {
-        __Cr___tuple_leaf_ee905::<0, string>::ctor_string_ref(this as *mut __Cr___tuple_leaf_ee905<0, string>, __args);
-        __Cr___tuple_leaf_ee905::<1, string>::ctor_string_ref(&raw mut (*this).base___tuple_leaf_1_string_0, __args_3);
+    pub unsafe fn ctor_string_string(
+        this: *mut Self,
+        p1: __forward_args,
+        __args: *mut basic_string<i8>,
+        __args_3: *mut basic_string<i8>,
+    ) {
+        __tuple_leaf_0_string_0::ctor_string_ref(this as *mut __tuple_leaf_0_string_0, __args);
+        __tuple_leaf_1_string_0::ctor_string_ref(&raw mut (*this).base___tuple_leaf_1_string_0, __args_3);
     }
 
     #[inline]
     pub unsafe fn __Cr_ctor___tuple_impl_188b_ref_804c9(this: *mut Self, p1: *const Self) {
-        __Cr___tuple_leaf_ee905::<0, string>::__Cr_ctor_T_45b8f(
-            this as *mut __Cr___tuple_leaf_ee905<0, string>,
-            p1 as *const __Cr___tuple_leaf_ee905<0, string>,
+        __tuple_leaf_0_string_0::__Cr_ctor_T_45b8f(
+            this as *mut __tuple_leaf_0_string_0,
+            p1 as *const __tuple_leaf_0_string_0,
         );
-        __Cr___tuple_leaf_ee905::<1, string>::__Cr_ctor_T_45b8f(
+        __tuple_leaf_1_string_0::__Cr_ctor_T_45b8f(
             &raw mut (*this).base___tuple_leaf_1_string_0,
             &raw const (*p1).base___tuple_leaf_1_string_0,
         );
@@ -11118,11 +11111,11 @@ impl __tuple_impl_188b {
 
     #[inline]
     pub unsafe fn __Cr_ctor___tuple_impl_188b_ref_d2a7d(this: *mut Self, p1: *mut Self) {
-        __Cr___tuple_leaf_ee905::<0, string>::__Cr_ctor_T_98abb(
-            this as *mut __Cr___tuple_leaf_ee905<0, string>,
-            p1 as *mut __Cr___tuple_leaf_ee905<0, string>,
+        __tuple_leaf_0_string_0::__Cr_ctor_T_98abb(
+            this as *mut __tuple_leaf_0_string_0,
+            p1 as *mut __tuple_leaf_0_string_0,
         );
-        __Cr___tuple_leaf_ee905::<1, string>::__Cr_ctor_T_98abb(
+        __tuple_leaf_1_string_0::__Cr_ctor_T_98abb(
             &raw mut (*this).base___tuple_leaf_1_string_0,
             &raw mut (*p1).base___tuple_leaf_1_string_0,
         );
@@ -11335,7 +11328,7 @@ impl __tuple_impl_a2cf {
     #[inline]
     pub unsafe fn new_746c(
         p1: __forward_args,
-        __args: *mut Matcher<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>,
+        __args: *mut Matcher<__Cr_unique_ptr_Task_abff1>,
         __args_3: *mut Matcher<*const SourceLocation, SourceLocation>,
     ) -> Self {
         Self {
@@ -11378,8 +11371,8 @@ impl __tuple_impl_3b83 {
     #[inline]
     pub unsafe fn new_Matcher_Isolate_ptr_Matcher_u32(
         p1: __forward_args,
-        __args: *mut Matcher<*mut Isolate, *mut Isolate>,
-        __args_3: *mut Matcher<u32, u32>,
+        __args: *mut Matcher<*mut Isolate>,
+        __args_3: *mut Matcher<u32>,
     ) -> Self {
         Self {
             base___tuple_leaf_0_Matcher_Isolate_ptr_0: __tuple_leaf_0_Matcher_Isolate_ptr_0::new_Matcher_Isolate_ptr_0(
@@ -11407,13 +11400,13 @@ impl __tuple_impl_3b83 {
 #[derive(Clone, Copy)]
 pub struct __tuple_impl_ff1d {
     pub base___tuple_leaf_0_Matcher_Isolate_ptr_0: __tuple_leaf_0_Matcher_Isolate_ptr_0,
-    pub base___tuple_leaf_1_Matcher_Local_Object_0: __Cr___tuple_leaf_ee905<1, Matcher_Local_Object>,
+    pub base___tuple_leaf_1_Matcher_Local_Object_0: __tuple_leaf_1_Matcher_Local_Object_0,
 }
 
 impl __tuple_impl_ff1d {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        __Cr___tuple_leaf_ee905::<1, Matcher_Local_Object>::__Cr_dtor_6afe9(
+        __tuple_leaf_1_Matcher_Local_Object_0::__Cr_dtor_6afe9(
             &raw mut (*this).base___tuple_leaf_1_Matcher_Local_Object_0,
         );
         __tuple_leaf_0_Matcher_Isolate_ptr_0::__Cr_dtor_65ad7(this as *mut __tuple_leaf_0_Matcher_Isolate_ptr_0);
@@ -11422,15 +11415,15 @@ impl __tuple_impl_ff1d {
     #[inline]
     pub unsafe fn new_18d2(
         p1: __forward_args,
-        __args: *mut Matcher<*mut Isolate, *mut Isolate>,
-        __args_3: *mut Matcher_Local_Object,
+        __args: *mut Matcher<*mut Isolate>,
+        __args_3: *mut Matcher<Local<Object>>,
     ) -> Self {
         Self {
             base___tuple_leaf_0_Matcher_Isolate_ptr_0: __tuple_leaf_0_Matcher_Isolate_ptr_0::new_Matcher_Isolate_ptr_0(
                 __args,
             ),
             base___tuple_leaf_1_Matcher_Local_Object_0:
-                __Cr___tuple_leaf_ee905::<1, Matcher_Local_Object>::new_Matcher_Local_Object_0(__args_3),
+                __tuple_leaf_1_Matcher_Local_Object_0::new_Matcher_Local_Object_0(__args_3),
         }
     }
 
@@ -11442,7 +11435,7 @@ impl __tuple_impl_ff1d {
                     p1 as *const __tuple_leaf_0_Matcher_Isolate_ptr_0,
                 ),
             base___tuple_leaf_1_Matcher_Local_Object_0:
-                __Cr___tuple_leaf_ee905::<1, Matcher_Local_Object>::new___tuple_leaf_1_Matcher_Local_Object_0_ref(
+                __tuple_leaf_1_Matcher_Local_Object_0::new___tuple_leaf_1_Matcher_Local_Object_0_ref(
                     &raw const (*p1).base___tuple_leaf_1_Matcher_Local_Object_0,
                 ),
         }
@@ -11453,29 +11446,27 @@ impl __tuple_impl_ff1d {
 #[derive(Clone, Copy)]
 pub struct __tuple_impl_8162 {
     pub base___tuple_leaf_0_Matcher_Isolate_ptr_0: __tuple_leaf_0_Matcher_Isolate_ptr_0,
-    pub base___tuple_leaf_1_ec2e: __Cr___tuple_leaf_ee905<1, Matcher_Local_SharedArrayBuffer>,
+    pub base___tuple_leaf_1_ec2e: __tuple_leaf_1_ec2e,
 }
 
 impl __tuple_impl_8162 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        __Cr___tuple_leaf_ee905::<1, Matcher_Local_SharedArrayBuffer>::__Cr_dtor_7a027(
-            &raw mut (*this).base___tuple_leaf_1_ec2e,
-        );
+        __tuple_leaf_1_ec2e::__Cr_dtor_7a027(&raw mut (*this).base___tuple_leaf_1_ec2e);
         __tuple_leaf_0_Matcher_Isolate_ptr_0::__Cr_dtor_65ad7(this as *mut __tuple_leaf_0_Matcher_Isolate_ptr_0);
     }
 
     #[inline]
     pub unsafe fn new_19cc(
         p1: __forward_args,
-        __args: *mut Matcher<*mut Isolate, *mut Isolate>,
-        __args_3: *mut Matcher_Local_SharedArrayBuffer,
+        __args: *mut Matcher<*mut Isolate>,
+        __args_3: *mut Matcher<Local<SharedArrayBuffer>>,
     ) -> Self {
         Self {
             base___tuple_leaf_0_Matcher_Isolate_ptr_0: __tuple_leaf_0_Matcher_Isolate_ptr_0::new_Matcher_Isolate_ptr_0(
                 __args,
             ),
-            base___tuple_leaf_1_ec2e: __Cr___tuple_leaf_ee905::<1, Matcher_Local_SharedArrayBuffer>::new_d017(__args_3),
+            base___tuple_leaf_1_ec2e: __tuple_leaf_1_ec2e::new_d017(__args_3),
         }
     }
 
@@ -11486,10 +11477,9 @@ impl __tuple_impl_8162 {
                 __tuple_leaf_0_Matcher_Isolate_ptr_0::new___tuple_leaf_0_Matcher_Isolate_ptr_0_ref(
                     p1 as *const __tuple_leaf_0_Matcher_Isolate_ptr_0,
                 ),
-            base___tuple_leaf_1_ec2e:
-                __Cr___tuple_leaf_ee905::<1, Matcher_Local_SharedArrayBuffer>::new___tuple_leaf_1_ec2e_ref(
-                    &raw const (*p1).base___tuple_leaf_1_ec2e,
-                ),
+            base___tuple_leaf_1_ec2e: __tuple_leaf_1_ec2e::new___tuple_leaf_1_ec2e_ref(
+                &raw const (*p1).base___tuple_leaf_1_ec2e,
+            ),
         }
     }
 }
@@ -11511,8 +11501,8 @@ impl __tuple_impl_aaf5 {
     #[inline]
     pub unsafe fn new_768b(
         p1: __forward_args,
-        __args: *const Matcher<*mut Node, *mut Node>,
-        __args_3: *const Matcher<*mut Node, *mut Node>,
+        __args: *const Matcher<*mut Node>,
+        __args_3: *const Matcher<*mut Node>,
     ) -> Self {
         Self {
             base___tuple_leaf_0_Matcher_Node_ptr_0:
@@ -11525,8 +11515,8 @@ impl __tuple_impl_aaf5 {
     #[inline]
     pub unsafe fn new_Matcher_Node_ptr_d02d(
         p1: __forward_args,
-        __args: *mut Matcher<*mut Node, *mut Node>,
-        __args_3: *mut Matcher<*mut Node, *mut Node>,
+        __args: *mut Matcher<*mut Node>,
+        __args_3: *mut Matcher<*mut Node>,
     ) -> Self {
         Self {
             base___tuple_leaf_0_Matcher_Node_ptr_0:
@@ -11600,7 +11590,7 @@ impl __tuple_impl_d91e {
     pub unsafe fn new_0c6a(
         p1: __forward_args,
         __args: *mut CartesianProductHolder_bf7d,
-        __args_3: Option<unsafe fn(*mut string, TestParamInfo<tuple_bool_bool>)>,
+        __args_3: Option<unsafe fn(*mut basic_string<i8>, TestParamInfo<tuple_bool_bool>)>,
     ) -> Self {
         Self {
             base___tuple_leaf_0_cb5c: __Cr___tuple_leaf_ee905::<0, CartesianProductHolder_bf7d>::new_f538(__args),
@@ -12838,34 +12828,35 @@ impl __Cr___tuple_impl_5e553<ArbitraryImpl<u32>> {
     }
 }
 
-impl __Cr___tuple_impl_5e553<AssociativeContainerOfImpl_map_string_Value_0029> {
+impl __tuple_impl_a3ce {
     #[inline]
     pub unsafe fn __Cr_dtor_c4cea(this: *mut Self) {
-        __Cr___tuple_leaf_ee905::<0, AssociativeContainerOfImpl_map_string_Value_0029>::__Cr_dtor_decd9(
-            this as *mut __Cr___tuple_leaf_ee905<0, AssociativeContainerOfImpl_map_string_Value_0029>,
-        );
+        __tuple_leaf_0_630d::__Cr_dtor_decd9(this as *mut __tuple_leaf_0_630d);
     }
 
     #[inline]
     pub unsafe fn ctor_efe7(
         this: *mut Self,
         p1: __forward_args,
-        __args: *mut AssociativeContainerOfImpl_map_string_Value_0029,
+        __args: *mut AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>,
     ) {
-        __Cr___tuple_leaf_ee905::<0, AssociativeContainerOfImpl_map_string_Value_0029>::ctor_cc45(
-            this as *mut __Cr___tuple_leaf_ee905<0, AssociativeContainerOfImpl_map_string_Value_0029>,
-            __args,
-        );
+        __tuple_leaf_0_630d::ctor_cc45(this as *mut __tuple_leaf_0_630d, __args);
     }
 
     #[inline]
     pub unsafe fn __Cr_ctor___tuple_impl_a3ce_ref_ebe69(this: *mut Self, p1: *const Self) {
-        __Cr___tuple_leaf_ee905::<0, AssociativeContainerOfImpl_map_string_Value_0029>::__Cr_ctor___tuple_leaf_0_630d_ref_872b5(this as *mut __Cr___tuple_leaf_ee905<0, AssociativeContainerOfImpl_map_string_Value_0029>, p1 as *const __Cr___tuple_leaf_ee905<0, AssociativeContainerOfImpl_map_string_Value_0029>);
+        __tuple_leaf_0_630d::__Cr_ctor___tuple_leaf_0_630d_ref_872b5(
+            this as *mut __tuple_leaf_0_630d,
+            p1 as *const __tuple_leaf_0_630d,
+        );
     }
 
     #[inline]
     pub unsafe fn __Cr_ctor___tuple_impl_a3ce_ref_4462a(this: *mut Self, p1: *mut Self) {
-        __Cr___tuple_leaf_ee905::<0, AssociativeContainerOfImpl_map_string_Value_0029>::__Cr_ctor___tuple_leaf_0_630d_ref_831a6(this as *mut __Cr___tuple_leaf_ee905<0, AssociativeContainerOfImpl_map_string_Value_0029>, p1 as *mut __Cr___tuple_leaf_ee905<0, AssociativeContainerOfImpl_map_string_Value_0029>);
+        __tuple_leaf_0_630d::__Cr_ctor___tuple_leaf_0_630d_ref_831a6(
+            this as *mut __tuple_leaf_0_630d,
+            p1 as *mut __tuple_leaf_0_630d,
+        );
     }
 }
 
@@ -12901,7 +12892,7 @@ impl __Cr___tuple_impl_5e553<CopyableAny> {
     }
 }
 
-impl __tuple_impl_e0a3 {
+impl __Cr___tuple_impl_5e553<ElementOfImpl<ValueType>> {
     #[inline]
     pub unsafe fn __Cr_dtor_93268(this: *mut Self) {
         __tuple_leaf_0_ElementOfImpl_ValueType_0::__Cr_dtor_11828(
@@ -12910,10 +12901,7 @@ impl __tuple_impl_e0a3 {
     }
 
     #[inline]
-    pub unsafe fn new_ElementOfImpl_ValueType(
-        p1: __forward_args,
-        __args: *mut ElementOfImpl<ValueType, vector_ValueType>,
-    ) -> Self {
+    pub unsafe fn new_ElementOfImpl_ValueType(p1: __forward_args, __args: *mut ElementOfImpl<ValueType>) -> Self {
         let mut this = Self { base: rt::room!(__tuple_leaf_0_ElementOfImpl_ValueType_0) };
         __tuple_leaf_0_ElementOfImpl_ValueType_0::ctor_ElementOfImpl_ValueType_0(
             &raw mut this as *mut __tuple_leaf_0_ElementOfImpl_ValueType_0,
@@ -13353,20 +13341,18 @@ impl __tuple_impl_5eb9 {
     }
 }
 
-impl __tuple_impl_47a3 {
+impl __Cr___tuple_impl_5e553<optional_string> {
     #[inline]
     pub unsafe fn __Cr_dtor_52d24(this: *mut Self) {
-        __tuple_leaf_0_optional_string_0::__Cr_dtor_9e723(this as *mut __tuple_leaf_0_optional_string_0);
+        __Cr___tuple_leaf_ee905::<0, optional_string>::__Cr_dtor_9e723(
+            this as *mut __Cr___tuple_leaf_ee905<0, optional_string>,
+        );
     }
 
     #[inline]
-    pub unsafe fn ctor_optional_string(
-        this: *mut Self,
-        p1: __forward_args,
-        __args: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
-    ) {
-        __tuple_leaf_0_optional_string_0::ctor_optional_string_ref(
-            this as *mut __tuple_leaf_0_optional_string_0,
+    pub unsafe fn ctor_optional_string(this: *mut Self, p1: __forward_args, __args: *mut optional_string) {
+        __Cr___tuple_leaf_ee905::<0, optional_string>::ctor_optional_string_ref(
+            this as *mut __Cr___tuple_leaf_ee905<0, optional_string>,
             __args,
         );
     }
@@ -13395,38 +13381,38 @@ impl __tuple_impl_a638 {
     }
 }
 
-impl __Cr___tuple_impl_5e553<string> {
+impl __Cr___tuple_impl_5e553<basic_string<i8>> {
     #[inline]
     pub unsafe fn __Cr_dtor_06fc3(this: *mut Self) {
-        __Cr___tuple_leaf_ee905::<0, string>::__Cr_dtor_def0b(this as *mut __Cr___tuple_leaf_ee905<0, string>);
+        __tuple_leaf_0_string_0::__Cr_dtor_def0b(this as *mut __tuple_leaf_0_string_0);
     }
 
     #[inline]
-    pub unsafe fn ctor_string_ref(this: *mut Self, p1: __forward_args, __args: *const string) {
-        __Cr___tuple_leaf_ee905::<0, string>::__Cr_ctor_string_ref_0_string_ref_373_c486c(
-            this as *mut __Cr___tuple_leaf_ee905<0, string>,
+    pub unsafe fn ctor_string_ref(this: *mut Self, p1: __forward_args, __args: *const basic_string<i8>) {
+        __tuple_leaf_0_string_0::__Cr_ctor_string_ref_0_string_ref_373_c486c(
+            this as *mut __tuple_leaf_0_string_0,
             __args,
         );
     }
 
     #[inline]
-    pub unsafe fn ctor_string(this: *mut Self, p1: __forward_args, __args: *mut string) {
-        __Cr___tuple_leaf_ee905::<0, string>::ctor_string_ref(this as *mut __Cr___tuple_leaf_ee905<0, string>, __args);
+    pub unsafe fn ctor_string(this: *mut Self, p1: __forward_args, __args: *mut basic_string<i8>) {
+        __tuple_leaf_0_string_0::ctor_string_ref(this as *mut __tuple_leaf_0_string_0, __args);
     }
 
     #[inline]
     pub unsafe fn __Cr_ctor___tuple_impl_c47e_ref_65ac6(this: *mut Self, p1: *const Self) {
-        __Cr___tuple_leaf_ee905::<0, string>::__Cr_ctor_T_45b8f(
-            this as *mut __Cr___tuple_leaf_ee905<0, string>,
-            p1 as *const __Cr___tuple_leaf_ee905<0, string>,
+        __tuple_leaf_0_string_0::__Cr_ctor_T_45b8f(
+            this as *mut __tuple_leaf_0_string_0,
+            p1 as *const __tuple_leaf_0_string_0,
         );
     }
 
     #[inline]
     pub unsafe fn __Cr_ctor___tuple_impl_c47e_ref_f0dfa(this: *mut Self, p1: *mut Self) {
-        __Cr___tuple_leaf_ee905::<0, string>::__Cr_ctor_T_98abb(
-            this as *mut __Cr___tuple_leaf_ee905<0, string>,
-            p1 as *mut __Cr___tuple_leaf_ee905<0, string>,
+        __tuple_leaf_0_string_0::__Cr_ctor_T_98abb(
+            this as *mut __tuple_leaf_0_string_0,
+            p1 as *mut __tuple_leaf_0_string_0,
         );
     }
 }
@@ -13515,7 +13501,7 @@ impl __Cr___tuple_impl_5e553<vector_Module> {
     }
 }
 
-impl __tuple_impl_e3e1 {
+impl __Cr___tuple_impl_5e553<Matcher<EmbedderStackState>> {
     #[inline]
     pub unsafe fn __Cr_dtor_06237(this: *mut Self) {
         __tuple_leaf_0_Matcher_EmbedderStackState_0::__Cr_dtor_64d55(
@@ -13524,14 +13510,14 @@ impl __tuple_impl_e3e1 {
     }
 }
 
-impl __tuple_impl_0507 {
+impl __Cr___tuple_impl_5e553<Matcher<GCConfig>> {
     #[inline]
     pub unsafe fn __Cr_dtor_604c1(this: *mut Self) {
         __tuple_leaf_0_Matcher_GCConfig_0::__Cr_dtor_574f5(this as *mut __tuple_leaf_0_Matcher_GCConfig_0);
     }
 
     #[inline]
-    pub unsafe fn new_Matcher_GCConfig(p1: __forward_args, __args: *mut Matcher<GCConfig, GCConfig>) -> Self {
+    pub unsafe fn new_Matcher_GCConfig(p1: __forward_args, __args: *mut Matcher<GCConfig>) -> Self {
         Self { base: __tuple_leaf_0_Matcher_GCConfig_0::new_Matcher_GCConfig_0(__args) }
     }
 
@@ -13545,14 +13531,14 @@ impl __tuple_impl_0507 {
     }
 }
 
-impl __tuple_impl_0168 {
+impl __Cr___tuple_impl_5e553<Matcher<f64>> {
     #[inline]
     pub unsafe fn __Cr_dtor_efd34(this: *mut Self) {
         __tuple_leaf_0_Matcher_f64_0::__Cr_dtor_877c5(this as *mut __tuple_leaf_0_Matcher_f64_0);
     }
 
     #[inline]
-    pub unsafe fn new_Matcher_f64(p1: __forward_args, __args: *mut Matcher<f64, f64>) -> Self {
+    pub unsafe fn new_Matcher_f64(p1: __forward_args, __args: *mut Matcher<f64>) -> Self {
         Self { base: __tuple_leaf_0_Matcher_f64_0::new_Matcher_f64_0(__args) }
     }
 
@@ -13566,14 +13552,14 @@ impl __tuple_impl_0168 {
     }
 }
 
-impl __tuple_impl_649e {
+impl __Cr___tuple_impl_5e553<Matcher<usize>> {
     #[inline]
     pub unsafe fn __Cr_dtor_4a359(this: *mut Self) {
         __tuple_leaf_0_Matcher_usize_0::__Cr_dtor_1e4db(this as *mut __tuple_leaf_0_Matcher_usize_0);
     }
 
     #[inline]
-    pub unsafe fn new_Matcher_usize(p1: __forward_args, __args: *mut Matcher<usize, usize>) -> Self {
+    pub unsafe fn new_Matcher_usize(p1: __forward_args, __args: *mut Matcher<usize>) -> Self {
         Self { base: __tuple_leaf_0_Matcher_usize_0::new_Matcher_usize_0(__args) }
     }
 
@@ -13587,17 +13573,14 @@ impl __tuple_impl_649e {
     }
 }
 
-impl __tuple_impl_064f {
+impl __Cr___tuple_impl_5e553<Matcher<*mut Isolate>> {
     #[inline]
     pub unsafe fn __Cr_dtor_579e6(this: *mut Self) {
         __tuple_leaf_0_Matcher_Isolate_ptr_0::__Cr_dtor_65ad7(this as *mut __tuple_leaf_0_Matcher_Isolate_ptr_0);
     }
 
     #[inline]
-    pub unsafe fn new_Matcher_Isolate_ptr(
-        p1: __forward_args,
-        __args: *mut Matcher<*mut Isolate, *mut Isolate>,
-    ) -> Self {
+    pub unsafe fn new_Matcher_Isolate_ptr(p1: __forward_args, __args: *mut Matcher<*mut Isolate>) -> Self {
         Self { base: __tuple_leaf_0_Matcher_Isolate_ptr_0::new_Matcher_Isolate_ptr_0(__args) }
     }
 
@@ -13620,14 +13603,14 @@ impl __Cr___tuple_impl_5e553<Matcher_FunctionRef_fn> {
     }
 }
 
-impl __tuple_impl_b19f {
+impl __Cr___tuple_impl_5e553<Matcher<*mut Node>> {
     #[inline]
     pub unsafe fn __Cr_dtor_a991d(this: *mut Self) {
         __tuple_leaf_0_Matcher_Node_ptr_0::__Cr_dtor_4ec55(this as *mut __tuple_leaf_0_Matcher_Node_ptr_0);
     }
 
     #[inline]
-    pub unsafe fn new_Matcher_Node_ptr(p1: __forward_args, __args: *mut Matcher<*mut Node, *mut Node>) -> Self {
+    pub unsafe fn new_Matcher_Node_ptr(p1: __forward_args, __args: *mut Matcher<*mut Node>) -> Self {
         Self { base: __tuple_leaf_0_Matcher_Node_ptr_0::__Cr_new_Matcher_Node_ptr_ref_373_b94ed(__args) }
     }
 
@@ -14143,8 +14126,8 @@ impl __tuple_impl_1ca8 {
         __args_3: *const ElementOfImplCorpusType,
         __args_4: *const ElementOfImplCorpusType,
         __args_5: *const ElementOfImplCorpusType,
-        __args_6: *const __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
-        __args_7: *const __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
+        __args_6: *const tuple_CopyableAny_CopyableAny,
+        __args_7: *const variant_ElementOfImplCorpusType_i32,
         __args_8: *const u8,
         __args_9: *const i32,
         __args_10: *const bool,
@@ -14164,8 +14147,10 @@ impl __tuple_impl_1ca8 {
                 3,
                 *const ElementOfImplCorpusType,
             >::__Cr_new_T_373_ff57d(__args_5),
-            base___tuple_leaf_4_1aba: __tuple_leaf_4_1aba::__Cr_new_T_373_ff57d(__args_6),
-            base___tuple_leaf_5_6b94: __tuple_leaf_5_6b94::__Cr_new_T_373_ff57d(__args_7),
+            base___tuple_leaf_4_1aba:
+                __Cr___tuple_leaf_ee905::<4, *const tuple_CopyableAny_CopyableAny>::__Cr_new_T_373_ff57d(__args_6),
+            base___tuple_leaf_5_6b94:
+                __Cr___tuple_leaf_ee905::<5, *const variant_ElementOfImplCorpusType_i32>::__Cr_new_T_373_ff57d(__args_7),
             base___tuple_leaf_6_u8_ref_0: __Cr___tuple_leaf_ee905::<6, *const u8>::__Cr_new_T_373_ff57d(__args_8),
             base___tuple_leaf_7_i32_ref_0: __Cr___tuple_leaf_ee905::<7, *const i32>::__Cr_new_T_373_ff57d(__args_9),
             base___tuple_leaf_8_bool_ref_0: __Cr___tuple_leaf_ee905::<8, *const bool>::__Cr_new_T_373_ff57d(__args_10),
@@ -14219,8 +14204,8 @@ impl __tuple_impl_9507 {
         __args_3: *mut ElementOfImplCorpusType,
         __args_4: *mut ElementOfImplCorpusType,
         __args_5: *mut ElementOfImplCorpusType,
-        __args_6: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
-        __args_7: *mut __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
+        __args_6: *mut tuple_CopyableAny_CopyableAny,
+        __args_7: *mut variant_ElementOfImplCorpusType_i32,
         __args_8: *mut u8,
         __args_9: *mut i32,
         __args_10: *mut bool,
@@ -14234,8 +14219,10 @@ impl __tuple_impl_9507 {
                 __Cr___tuple_leaf_ee905::<2, *mut ElementOfImplCorpusType>::__Cr_new_T_373_ff57d(__args_4),
             base___tuple_leaf_3_ElementOfImplCorpusType_ref_0:
                 __Cr___tuple_leaf_ee905::<3, *mut ElementOfImplCorpusType>::__Cr_new_T_373_ff57d(__args_5),
-            base___tuple_leaf_4_0661: __tuple_leaf_4_0661::__Cr_new_T_373_ff57d(__args_6),
-            base___tuple_leaf_5_64c3: __tuple_leaf_5_64c3::__Cr_new_T_373_ff57d(__args_7),
+            base___tuple_leaf_4_0661:
+                __Cr___tuple_leaf_ee905::<4, *mut tuple_CopyableAny_CopyableAny>::__Cr_new_T_373_ff57d(__args_6),
+            base___tuple_leaf_5_64c3:
+                __Cr___tuple_leaf_ee905::<5, *mut variant_ElementOfImplCorpusType_i32>::__Cr_new_T_373_ff57d(__args_7),
             base___tuple_leaf_6_u8_ref_0: __Cr___tuple_leaf_ee905::<6, *mut u8>::__Cr_new_T_373_ff57d(__args_8),
             base___tuple_leaf_7_i32_ref_0: __Cr___tuple_leaf_ee905::<7, *mut i32>::__Cr_new_T_373_ff57d(__args_9),
             base___tuple_leaf_8_bool_ref_0: __Cr___tuple_leaf_ee905::<8, *mut bool>::__Cr_new_T_373_ff57d(__args_10),
@@ -14895,12 +14882,12 @@ impl __tuple_impl_0b7a {
     #[inline]
     pub unsafe fn new_string_ref_08da(
         p1: __forward_args,
-        __args: *const string,
-        __args_3: *const Flags<i32, i32>,
+        __args: *const basic_string<i8>,
+        __args_3: *const Flags<i32>,
         __args_4: *const vector_JsType,
     ) -> Self {
         Self {
-            base___tuple_leaf_0_string_ref_0: __Cr___tuple_leaf_ee905::<0, *const string>::__Cr_new_T_373_ff57d(__args),
+            base___tuple_leaf_0_string_ref_0: __Cr___tuple_leaf_0_string_ref_0_7d120::__Cr_new_T_373_ff57d(__args),
             base___tuple_leaf_1_Flags_ref_0: __tuple_leaf_1_Flags_ref_0::__Cr_new_T_373_ff57d(__args_3),
             base___tuple_leaf_2_vector_u8_ref_0:
                 __Cr___tuple_leaf_ee905::<2, *const vector_JsType>::__Cr_new_T_373_ff57d(__args_4),
@@ -14912,12 +14899,12 @@ impl __tuple_impl_1839 {
     #[inline]
     pub unsafe fn new_string_ref_0abd(
         p1: __forward_args,
-        __args: *const string,
-        __args_3: *const Flags<i32, i32>,
+        __args: *const basic_string<i8>,
+        __args_3: *const Flags<i32>,
         __args_4: *const vector_u16,
     ) -> Self {
         Self {
-            base___tuple_leaf_0_string_ref_0: __Cr___tuple_leaf_ee905::<0, *const string>::__Cr_new_T_373_ff57d(__args),
+            base___tuple_leaf_0_string_ref_0: __Cr___tuple_leaf_0_string_ref_0_7d120::__Cr_new_T_373_ff57d(__args),
             base___tuple_leaf_1_Flags_ref_0: __tuple_leaf_1_Flags_ref_0::__Cr_new_T_373_ff57d(__args_3),
             base___tuple_leaf_2_vector_u16_ref_0: __Cr___tuple_leaf_ee905::<2, *const vector_u16>::__Cr_new_T_373_ff57d(
                 __args_4,
@@ -15216,12 +15203,12 @@ impl __tuple_impl_1de0 {
     #[inline]
     pub unsafe fn new_636e(
         p1: __forward_args,
-        __args: *const ValueArray_1235,
+        __args: *const internal_ValueArray_34225<IndependentValueType, IndependentHeapType>,
         __args_3: internal_ValueArray_a8cdf<bool, FlatTupleBase_64b5>,
         __args_4: internal_ValueArray_a8cdf<bool, FlatTupleBase_64b5>,
     ) -> Self {
         Self {
-            base___tuple_leaf_0_e57a: __Cr___tuple_leaf_ee905::<0, ValueArray_1235>::__Cr_new_T_373_7b695(__args),
+            base___tuple_leaf_0_e57a: __tuple_leaf_0_e57a::__Cr_new_T_373_7b695(__args),
             base___tuple_leaf_1_ValueArray_bool_bool_0: __tuple_leaf_1_ValueArray_bool_bool_0::__Cr_new_T_373_ff57d(
                 __args_3,
             ),
@@ -15484,9 +15471,13 @@ impl __tuple_impl_8241 {
 
 impl __tuple_impl_148a {
     #[inline]
-    pub unsafe fn new_string_ref_Value_ref(p1: __forward_args, __args: *const string, __args_3: *const Value) -> Self {
+    pub unsafe fn new_string_ref_Value_ref(
+        p1: __forward_args,
+        __args: *const basic_string<i8>,
+        __args_3: *const Value,
+    ) -> Self {
         Self {
-            base___tuple_leaf_0_string_ref_0: __Cr___tuple_leaf_ee905::<0, *const string>::__Cr_new_T_373_ff57d(__args),
+            base___tuple_leaf_0_string_ref_0: __Cr___tuple_leaf_0_string_ref_0_7d120::__Cr_new_T_373_ff57d(__args),
             base___tuple_leaf_1_Value_ref_0: __Cr___tuple_leaf_ee905::<1, *const Value>::__Cr_new_T_373_ff57d(__args_3),
         }
     }
@@ -15668,13 +15659,12 @@ impl __tuple_impl_91f9 {
     pub unsafe fn new_6155(
         p1: __forward_args,
         __args: *const MatcherBase_span_i32_ref,
-        __args_3: *const MatcherInterface_span_i32_ref,
+        __args_3: *const MatcherInterface<*const __Cr_span_af3c9<i32>>,
     ) -> Self {
         Self {
             base___tuple_leaf_0_d32b:
                 __Cr___tuple_leaf_ee905::<0, *const MatcherBase_span_i32_ref>::__Cr_new_T_373_ff57d(__args),
-            base___tuple_leaf_1_8377:
-                __Cr___tuple_leaf_ee905::<1, *const MatcherInterface_span_i32_ref>::__Cr_new_T_373_ff57d(__args_3),
+            base___tuple_leaf_1_8377: __tuple_leaf_1_8377::__Cr_new_T_373_ff57d(__args_3),
         }
     }
 }
@@ -15683,11 +15673,13 @@ impl __tuple_impl_687f {
     #[inline]
     pub unsafe fn new_7368(
         p1: __forward_args,
-        __args: *const MatcherBase<*const string, string>,
-        __args_3: *const MatcherInterface<*const string>,
+        __args: *const MatcherBase_string_ref,
+        __args_3: *const MatcherInterface<*const basic_string<i8>>,
     ) -> Self {
         Self {
-            base___tuple_leaf_0_7eaf: __tuple_leaf_0_7eaf::__Cr_new_T_373_ff57d(__args),
+            base___tuple_leaf_0_7eaf: __Cr___tuple_leaf_ee905::<0, *const MatcherBase_string_ref>::__Cr_new_T_373_ff57d(
+                __args,
+            ),
             base___tuple_leaf_1_008b: __tuple_leaf_1_008b::__Cr_new_T_373_ff57d(__args_3),
         }
     }
@@ -15697,11 +15689,13 @@ impl __tuple_impl_5afb {
     #[inline]
     pub unsafe fn new_2f95(
         p1: __forward_args,
-        __args: *const MatcherBase<*const string, string>,
+        __args: *const MatcherBase_string_ref,
         __args_3: *const EqMatcher<*const i8>,
     ) -> Self {
         Self {
-            base___tuple_leaf_0_7eaf: __tuple_leaf_0_7eaf::__Cr_new_T_373_ff57d(__args),
+            base___tuple_leaf_0_7eaf: __Cr___tuple_leaf_ee905::<0, *const MatcherBase_string_ref>::__Cr_new_T_373_ff57d(
+                __args,
+            ),
             base___tuple_leaf_1_f29f: __tuple_leaf_1_f29f::__Cr_new_T_373_ff57d(__args_3),
         }
     }
@@ -16163,7 +16157,7 @@ impl __tuple_impl_6f67 {
     pub unsafe fn new_a411(
         p1: __forward_args,
         __args: *const MatcherBase_TNode_Object_ref,
-        __args_3: *const MatcherInterface<*const TNode<Object>>,
+        __args_3: *const MatcherInterface<*const TNode<crate::src::objects::objects::Object>>,
     ) -> Self {
         Self {
             base___tuple_leaf_0_2699:
@@ -16296,7 +16290,7 @@ impl __tuple_impl_4ea4 {
     #[inline]
     pub unsafe fn new_e46a(
         p1: __forward_args,
-        __args: *const MatcherBase<*const CallDescriptor, *const CallDescriptor>,
+        __args: *const MatcherBase<*const CallDescriptor>,
         __args_3: *const AnythingMatcher,
     ) -> Self {
         Self {
@@ -16339,12 +16333,14 @@ impl __tuple_impl_4b71 {
     #[inline]
     pub unsafe fn new_5d5a(
         p1: __forward_args,
-        __args: *const MatcherBase<*const BitMask_u32_16, BitMask_u32_16>,
-        __args_3: *const MatcherInterface<*const BitMask_u32_16>,
+        __args: *const MatcherBase_BitMask_u32_16_ref,
+        __args_3: *const MatcherInterface_BitMask_u32_16_ref,
     ) -> Self {
         Self {
-            base___tuple_leaf_0_856a: __tuple_leaf_0_856a::__Cr_new_T_373_ff57d(__args),
-            base___tuple_leaf_1_fd70: __tuple_leaf_1_fd70::__Cr_new_T_373_ff57d(__args_3),
+            base___tuple_leaf_0_856a:
+                __Cr___tuple_leaf_ee905::<0, *const MatcherBase_BitMask_u32_16_ref>::__Cr_new_T_373_ff57d(__args),
+            base___tuple_leaf_1_fd70:
+                __Cr___tuple_leaf_ee905::<1, *const MatcherInterface_BitMask_u32_16_ref>::__Cr_new_T_373_ff57d(__args_3),
         }
     }
 }
@@ -16381,7 +16377,7 @@ impl __tuple_impl_d44b {
     #[inline]
     pub unsafe fn new_d4d5(
         p1: __forward_args,
-        __args: *const MatcherBase<GCConfig, GCConfig>,
+        __args: *const MatcherBase<GCConfig>,
         __args_3: *const MatcherInterface<*const GCConfig>,
     ) -> Self {
         Self {
@@ -16395,7 +16391,7 @@ impl __tuple_impl_6e69 {
     #[inline]
     pub unsafe fn new_790d(
         p1: __forward_args,
-        __args: *const MatcherBase<GCConfig, GCConfig>,
+        __args: *const MatcherBase<GCConfig>,
         __args_3: *const AnythingMatcher,
     ) -> Self {
         Self {
@@ -16410,7 +16406,7 @@ impl __tuple_impl_3517 {
     #[inline]
     pub unsafe fn new_314a(
         p1: __forward_args,
-        __args: *const MatcherBase<f64, f64>,
+        __args: *const MatcherBase<f64>,
         __args_3: *const MatcherInterface<*const f64>,
     ) -> Self {
         Self {
@@ -16425,7 +16421,7 @@ impl __tuple_impl_1342 {
     #[inline]
     pub unsafe fn new_465e(
         p1: __forward_args,
-        __args: *const MatcherBase<f64, f64>,
+        __args: *const MatcherBase<f64>,
         __args_3: *const MatcherInterface<f64>,
     ) -> Self {
         Self {
@@ -16440,7 +16436,7 @@ impl __tuple_impl_964b {
     #[inline]
     pub unsafe fn new_0b7f(
         p1: __forward_args,
-        __args: *const MatcherBase<f64, f64>,
+        __args: *const MatcherBase<f64>,
         __args_3: *const EqMatcher<f64>,
     ) -> Self {
         Self {
@@ -16456,7 +16452,7 @@ impl __tuple_impl_03a1 {
     #[inline]
     pub unsafe fn new_53d0(
         p1: __forward_args,
-        __args: *const MatcherBase<f32, f32>,
+        __args: *const MatcherBase<f32>,
         __args_3: *const MatcherInterface<*const f32>,
     ) -> Self {
         Self {
@@ -16471,7 +16467,7 @@ impl __tuple_impl_3620 {
     #[inline]
     pub unsafe fn new_24e1(
         p1: __forward_args,
-        __args: *const MatcherBase<f32, f32>,
+        __args: *const MatcherBase<f32>,
         __args_3: *const EqMatcher<f32>,
     ) -> Self {
         Self {
@@ -16487,7 +16483,7 @@ impl __tuple_impl_dc40 {
     #[inline]
     pub unsafe fn new_54ea(
         p1: __forward_args,
-        __args: *const MatcherBase<i32, i32>,
+        __args: *const MatcherBase<i32>,
         __args_3: *const EqMatcher<i32>,
     ) -> Self {
         Self {
@@ -16502,7 +16498,7 @@ impl __tuple_impl_4f07 {
     #[inline]
     pub unsafe fn new_04f0(
         p1: __forward_args,
-        __args: *const MatcherBase<isize, isize>,
+        __args: *const MatcherBase<isize>,
         __args_3: *const EqMatcher<isize>,
     ) -> Self {
         Self {
@@ -16518,7 +16514,7 @@ impl __tuple_impl_4930 {
     #[inline]
     pub unsafe fn new_cdde(
         p1: __forward_args,
-        __args: *const MatcherBase<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>,
+        __args: *const MatcherBase<__Cr_unique_ptr_Task_abff1>,
         __args_3: *const AnythingMatcher,
     ) -> Self {
         Self {
@@ -16533,7 +16529,7 @@ impl __tuple_impl_8d14 {
     #[inline]
     pub unsafe fn new_b160(
         p1: __forward_args,
-        __args: *const MatcherBase<u32, u32>,
+        __args: *const MatcherBase<u32>,
         __args_3: *const EqMatcher<u32>,
     ) -> Self {
         Self {
@@ -16549,7 +16545,7 @@ impl __tuple_impl_29b3 {
     #[inline]
     pub unsafe fn new_f125(
         p1: __forward_args,
-        __args: *const MatcherBase<usize, usize>,
+        __args: *const MatcherBase<usize>,
         __args_3: *const EqMatcher<usize>,
     ) -> Self {
         Self {
@@ -16565,7 +16561,7 @@ impl __tuple_impl_c22f {
     #[inline]
     pub unsafe fn new_8d8e(
         p1: __forward_args,
-        __args: *const MatcherBase<*mut Isolate, *mut Isolate>,
+        __args: *const MatcherBase<*mut Isolate>,
         __args_3: *const AnythingMatcher,
     ) -> Self {
         Self {
@@ -16580,7 +16576,7 @@ impl __tuple_impl_15ae {
     #[inline]
     pub unsafe fn new_d4bd(
         p1: __forward_args,
-        __args: *const MatcherBase<*mut Isolate, *mut Isolate>,
+        __args: *const MatcherBase<*mut Isolate>,
         __args_3: *const EqMatcher<*mut Isolate>,
     ) -> Self {
         Self {
@@ -16594,12 +16590,11 @@ impl __tuple_impl_c253 {
     #[inline]
     pub unsafe fn new_0851(
         p1: __forward_args,
-        __args: *const MatcherBase_Local_Object,
+        __args: *const MatcherBase<Local<Object>>,
         __args_3: *const AnythingMatcher,
     ) -> Self {
         Self {
-            base___tuple_leaf_0_d796:
-                __Cr___tuple_leaf_ee905::<0, *const MatcherBase_Local_Object>::__Cr_new_T_373_ff57d(__args),
+            base___tuple_leaf_0_d796: __tuple_leaf_0_d796::__Cr_new_T_373_ff57d(__args),
             base___tuple_leaf_1_const_AnythingMatcher_ptr_0:
                 __Cr___tuple_leaf_ee905::<1, *const AnythingMatcher>::__Cr_new_T_373_ff57d(__args_3),
         }
@@ -16610,12 +16605,11 @@ impl __tuple_impl_9f0d {
     #[inline]
     pub unsafe fn new_3b38(
         p1: __forward_args,
-        __args: *const MatcherBase_Local_SharedArrayBuffer,
+        __args: *const MatcherBase<Local<SharedArrayBuffer>>,
         __args_3: *const EqMatcher<Local<SharedArrayBuffer>>,
     ) -> Self {
         Self {
-            base___tuple_leaf_0_28d3:
-                __Cr___tuple_leaf_ee905::<0, *const MatcherBase_Local_SharedArrayBuffer>::__Cr_new_T_373_ff57d(__args),
+            base___tuple_leaf_0_28d3: __tuple_leaf_0_28d3::__Cr_new_T_373_ff57d(__args),
             base___tuple_leaf_1_3d05: __tuple_leaf_1_3d05::__Cr_new_T_373_ff57d(__args_3),
         }
     }
@@ -16625,7 +16619,7 @@ impl __tuple_impl_6c0d {
     #[inline]
     pub unsafe fn new_f5ec(
         p1: __forward_args,
-        __args: *const MatcherBase<ExternalReference, ExternalReference>,
+        __args: *const MatcherBase<ExternalReference>,
         __args_3: *const EqMatcher<ExternalReference>,
     ) -> Self {
         Self {
@@ -16639,12 +16633,11 @@ impl __tuple_impl_e22a {
     #[inline]
     pub unsafe fn new_d33b(
         p1: __forward_args,
-        __args: *const MatcherBase_Handle_HeapObject,
+        __args: *const MatcherBase<Handle<HeapObject>>,
         __args_3: *const EqMatcher<Handle<HeapObject>>,
     ) -> Self {
         Self {
-            base___tuple_leaf_0_ef3c:
-                __Cr___tuple_leaf_ee905::<0, *const MatcherBase_Handle_HeapObject>::__Cr_new_T_373_ff57d(__args),
+            base___tuple_leaf_0_ef3c: __tuple_leaf_0_ef3c::__Cr_new_T_373_ff57d(__args),
             base___tuple_leaf_1_87d7: __tuple_leaf_1_87d7::__Cr_new_T_373_ff57d(__args_3),
         }
     }
@@ -16652,11 +16645,7 @@ impl __tuple_impl_e22a {
 
 impl __tuple_impl_3838 {
     #[inline]
-    pub unsafe fn new_d437(
-        p1: __forward_args,
-        __args: *const MatcherBase<u8, u8>,
-        __args_3: *const EqMatcher<u8>,
-    ) -> Self {
+    pub unsafe fn new_d437(p1: __forward_args, __args: *const MatcherBase<u8>, __args_3: *const EqMatcher<u8>) -> Self {
         Self {
             base___tuple_leaf_0_f26e: __tuple_leaf_0_f26e::__Cr_new_T_373_ff57d(__args),
             base___tuple_leaf_1_f3f4: __tuple_leaf_1_const_EqMatcher_u8_ptr_0::__Cr_new_T_373_ff57d(__args_3),
@@ -16668,7 +16657,7 @@ impl __tuple_impl_6acf {
     #[inline]
     pub unsafe fn new_1336(
         p1: __forward_args,
-        __args: *const MatcherBase<MachineType, MachineType>,
+        __args: *const MatcherBase<MachineType>,
         __args_3: *const EqMatcher<MachineType>,
     ) -> Self {
         Self {
@@ -16696,7 +16685,7 @@ impl __tuple_impl_8e9a {
     #[inline]
     pub unsafe fn new_ecc0(
         p1: __forward_args,
-        __args: *const MatcherBase<FieldAccess, FieldAccess>,
+        __args: *const MatcherBase<FieldAccess>,
         __args_3: *const EqMatcher<FieldAccess>,
     ) -> Self {
         Self {
@@ -16710,7 +16699,7 @@ impl __tuple_impl_da9a {
     #[inline]
     pub unsafe fn new_cbc8(
         p1: __forward_args,
-        __args: *const MatcherBase<*mut Node, *mut Node>,
+        __args: *const MatcherBase<*mut Node>,
         __args_3: *const MatcherInterface<*mut Node>,
     ) -> Self {
         Self {
@@ -16724,7 +16713,7 @@ impl __tuple_impl_5e0e {
     #[inline]
     pub unsafe fn new_33dd(
         p1: __forward_args,
-        __args: *const MatcherBase<*mut Node, *mut Node>,
+        __args: *const MatcherBase<*mut Node>,
         __args_3: *const MatcherInterface<*const *mut Node>,
     ) -> Self {
         Self {
@@ -16738,7 +16727,7 @@ impl __tuple_impl_9022 {
     #[inline]
     pub unsafe fn new_0bac(
         p1: __forward_args,
-        __args: *const MatcherBase<*mut Node, *mut Node>,
+        __args: *const MatcherBase<*mut Node>,
         __args_3: *const AnythingMatcher,
     ) -> Self {
         Self {
@@ -16753,7 +16742,7 @@ impl __tuple_impl_7c7a {
     #[inline]
     pub unsafe fn new_227b(
         p1: __forward_args,
-        __args: *const MatcherBase<*mut Node, *mut Node>,
+        __args: *const MatcherBase<*mut Node>,
         __args_3: *const EqMatcher<*mut rt::c_void>,
     ) -> Self {
         Self {
@@ -16767,7 +16756,7 @@ impl __tuple_impl_a80f {
     #[inline]
     pub unsafe fn new_7afa(
         p1: __forward_args,
-        __args: *const MatcherBase<*mut Node, *mut Node>,
+        __args: *const MatcherBase<*mut Node>,
         __args_3: *const EqMatcher<TNode<Context>>,
     ) -> Self {
         Self {
@@ -16781,7 +16770,7 @@ impl __tuple_impl_0720 {
     #[inline]
     pub unsafe fn new_a94e(
         p1: __forward_args,
-        __args: *const MatcherBase<*mut Node, *mut Node>,
+        __args: *const MatcherBase<*mut Node>,
         __args_3: *const EqMatcher<TNode<HeapObject>>,
     ) -> Self {
         Self {
@@ -16795,7 +16784,7 @@ impl __tuple_impl_7ff8 {
     #[inline]
     pub unsafe fn new_c4be(
         p1: __forward_args,
-        __args: *const MatcherBase<*mut Node, *mut Node>,
+        __args: *const MatcherBase<*mut Node>,
         __args_3: *const EqMatcher<TNode<IntPtrT>>,
     ) -> Self {
         Self {
@@ -16809,8 +16798,8 @@ impl __tuple_impl_fa03 {
     #[inline]
     pub unsafe fn new_ec67(
         p1: __forward_args,
-        __args: *const MatcherBase<*mut Node, *mut Node>,
-        __args_3: *const EqMatcher<TNode<Object>>,
+        __args: *const MatcherBase<*mut Node>,
+        __args_3: *const EqMatcher<TNode<crate::src::objects::objects::Object>>,
     ) -> Self {
         Self {
             base___tuple_leaf_0_3804: __tuple_leaf_0_3804::__Cr_new_T_373_ff57d(__args),
@@ -16823,7 +16812,7 @@ impl __tuple_impl_b7b4 {
     #[inline]
     pub unsafe fn new_2837(
         p1: __forward_args,
-        __args: *const MatcherBase<*mut Node, *mut Node>,
+        __args: *const MatcherBase<*mut Node>,
         __args_3: *const EqMatcher<TNode<Uint32T>>,
     ) -> Self {
         Self {
@@ -16837,7 +16826,7 @@ impl __tuple_impl_9cde {
     #[inline]
     pub unsafe fn new_ca0f(
         p1: __forward_args,
-        __args: *const MatcherBase<*mut Node, *mut Node>,
+        __args: *const MatcherBase<*mut Node>,
         __args_3: *const EqMatcher<TNode<Word32T>>,
     ) -> Self {
         Self {
@@ -16851,7 +16840,7 @@ impl __tuple_impl_829c {
     #[inline]
     pub unsafe fn new_d4a0(
         p1: __forward_args,
-        __args: *const MatcherBase<*mut Node, *mut Node>,
+        __args: *const MatcherBase<*mut Node>,
         __args_3: *const EqMatcher<*mut Node>,
     ) -> Self {
         Self {
@@ -16907,11 +16896,7 @@ impl __tuple_impl_0914 {
 
 impl __tuple_impl_7a5c {
     #[inline]
-    pub unsafe fn new_df8b(
-        p1: __forward_args,
-        __args: *const MatcherBase<u8, u8>,
-        __args_3: *const EqMatcher<u8>,
-    ) -> Self {
+    pub unsafe fn new_df8b(p1: __forward_args, __args: *const MatcherBase<u8>, __args_3: *const EqMatcher<u8>) -> Self {
         Self {
             base___tuple_leaf_0_33f3: __tuple_leaf_0_f26e::__Cr_new_T_373_ff57d(__args),
             base___tuple_leaf_1_02a0: __tuple_leaf_1_const_EqMatcher_u8_ptr_0::__Cr_new_T_373_ff57d(__args_3),
@@ -16923,7 +16908,7 @@ impl __tuple_impl_cb98 {
     #[inline]
     pub unsafe fn new_e40b(
         p1: __forward_args,
-        __args: *const MatcherBase<StoreRepresentation, StoreRepresentation>,
+        __args: *const MatcherBase<StoreRepresentation>,
         __args_3: *const EqMatcher<StoreRepresentation>,
     ) -> Self {
         Self {
@@ -16937,7 +16922,7 @@ impl __tuple_impl_cab9 {
     #[inline]
     pub unsafe fn new_5601(
         p1: __forward_args,
-        __args: *const MatcherBase<Status, Status>,
+        __args: *const MatcherBase<Status>,
         __args_3: *const MatcherInterface<Status>,
     ) -> Self {
         Self {
@@ -17233,8 +17218,8 @@ impl __tuple_impl_c4bd {
     #[inline]
     pub unsafe fn new_42d3(
         p1: __forward_args,
-        __args: *mut internal_ValueArray_b7f49<FlagAndName, FlatTupleBase_f06c>,
-        __args_3: Option<unsafe fn(*mut string, TestParamInfo<FlagAndName>)>,
+        __args: *mut internal_ValueArray_b7f49<FlagAndName>,
+        __args_3: Option<unsafe fn(*mut basic_string<i8>, TestParamInfo<FlagAndName>)>,
     ) -> Self {
         let mut this = Self {
             base___tuple_leaf_0_6727: rt::room!(__tuple_leaf_0_6727),
@@ -17307,7 +17292,7 @@ impl __tuple_impl_677e {
     pub unsafe fn new_Isolate_ptr_Local_Object(
         p1: __forward_args,
         __args: *mut Isolate,
-        __args_3: Local<crate::include::v8_object::Object>,
+        __args_3: Local<Object>,
     ) -> Self {
         Self {
             base___tuple_leaf_0_Isolate_ptr_0: __Cr___tuple_leaf_ee905::<0, *mut Isolate>::__Cr_new_T_373_ff57d(__args),
@@ -18308,31 +18293,26 @@ impl __Cr_tuple_39ed7<ArbitraryImpl<u32>> {
     }
 }
 
-impl __Cr_tuple_39ed7<AssociativeContainerOfImpl_map_string_Value_0029> {
+impl tuple_6925 {
     #[inline]
-    pub unsafe fn __Cr_dtor_2929c(this: *mut Self) {
-        __Cr___tuple_impl_5e553::<AssociativeContainerOfImpl_map_string_Value_0029>::__Cr_dtor_c4cea(
-            &raw mut (*this).__base_,
-        );
-    }
+    pub unsafe fn __Cr_dtor_2929c(this: *mut Self) { __tuple_impl_a3ce::__Cr_dtor_c4cea(&raw mut (*this).__base_); }
 
     #[inline]
-    pub unsafe fn ctor_7a74(this: *mut Self, __u: *mut AssociativeContainerOfImpl_map_string_Value_0029) {
-        __Cr___tuple_impl_5e553::<AssociativeContainerOfImpl_map_string_Value_0029>::ctor_efe7(
-            &raw mut (*this).__base_,
-            __forward_args { _empty: 0 },
-            __u,
-        );
+    pub unsafe fn ctor_7a74(
+        this: *mut Self,
+        __u: *mut AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>,
+    ) {
+        __tuple_impl_a3ce::ctor_efe7(&raw mut (*this).__base_, __forward_args { _empty: 0 }, __u);
     }
 
     #[inline]
     pub unsafe fn __Cr_ctor_tuple_6925_ref_ae4e2(this: *mut Self, p1: *const Self) {
-        __Cr___tuple_impl_5e553::<AssociativeContainerOfImpl_map_string_Value_0029>::__Cr_ctor___tuple_impl_a3ce_ref_ebe69(&raw mut (*this).__base_, &raw const (*p1).__base_);
+        __tuple_impl_a3ce::__Cr_ctor___tuple_impl_a3ce_ref_ebe69(&raw mut (*this).__base_, &raw const (*p1).__base_);
     }
 
     #[inline]
     pub unsafe fn __Cr_ctor_tuple_6925_ref_15eb2(this: *mut Self, p1: *mut Self) {
-        __Cr___tuple_impl_5e553::<AssociativeContainerOfImpl_map_string_Value_0029>::__Cr_ctor___tuple_impl_a3ce_ref_4462a(&raw mut (*this).__base_, &raw mut (*p1).__base_);
+        __tuple_impl_a3ce::__Cr_ctor___tuple_impl_a3ce_ref_4462a(&raw mut (*this).__base_, &raw mut (*p1).__base_);
     }
 }
 
@@ -18461,14 +18441,12 @@ impl tuple_CopyableAny_aefe {
     }
 }
 
-impl rt::Destroy for __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752> {
+impl rt::Destroy for tuple_CopyableAny_CopyableAny {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>) {
-        __Cr_tuple_273e7::<CopyableAny, CopyableAny, __tuple_impl_d752>::__Cr_dtor_abd5e(this)
-    }
+    unsafe fn destroy(this: *mut tuple_CopyableAny_CopyableAny) { tuple_CopyableAny_CopyableAny::__Cr_dtor_abd5e(this) }
 }
 
-impl __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752> {
+impl tuple_CopyableAny_CopyableAny {
     #[inline]
     pub unsafe fn __Cr_dtor_abd5e(this: *mut Self) { __tuple_impl_d752::dtor(&raw mut (*this).__base_); }
 
@@ -18539,7 +18517,7 @@ impl tuple_043d {
     pub unsafe fn __Cr_dtor_88bb9(this: *mut Self) { __tuple_impl_2246::dtor(&raw mut (*this).__base_); }
 
     #[inline]
-    pub unsafe fn ctor_c2cb(this: *mut Self, __u: *mut ElementOfImpl<i32, vector_i32>, __u_2: *mut ArbitraryImpl<i32>) {
+    pub unsafe fn ctor_c2cb(this: *mut Self, __u: *mut ElementOfImpl<i32>, __u_2: *mut ArbitraryImpl<i32>) {
         __tuple_impl_2246::ctor_a29f(&raw mut (*this).__base_, __forward_args { _empty: 0 }, __u, __u_2);
     }
 
@@ -18561,7 +18539,7 @@ impl tuple_28e7 {
     #[inline]
     pub unsafe fn ctor_1564(
         this: *mut Self,
-        __u: *mut ElementOfImpl<vector_JsType, vector_vector_u8>,
+        __u: *mut ElementOfImpl<vector_JsType>,
         __u_2: *mut SequenceContainerOfImpl_vector_u8_8317,
         __u_3: *mut SequenceContainerOfImpl_vector_u8_7bbb,
         __u_4: *mut SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8,
@@ -18587,7 +18565,7 @@ impl tuple_e332 {
     #[inline]
     pub unsafe fn ctor_28ce(
         this: *mut Self,
-        __u: *mut ElementOfImpl<vector_u16, vector_vector_u16>,
+        __u: *mut ElementOfImpl<vector_u16>,
         __u_2: *mut SequenceContainerOfImpl_vector_u16_fa3a,
         __u_3: *mut SequenceContainerOfImpl_vector_u16_fd77,
         __u_4: *mut SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16,
@@ -18704,8 +18682,8 @@ impl tuple_8f7e {
     #[inline]
     pub unsafe fn ctor_3369(
         this: *mut Self,
-        __u: *mut ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>,
-        __u_2: *mut ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>,
+        __u: *mut ElementOfImpl<FuzzExtMulPairwiseTree>,
+        __u_2: *mut ElementOfImpl<FuzzExtMulPairwiseTree>,
         __u_3: *mut MapImpl_Lambda_e246,
     ) {
         __tuple_impl_2678::ctor_f2d3(&raw mut (*this).__base_, __forward_args { _empty: 0 }, __u, __u_2, __u_3);
@@ -18742,23 +18720,37 @@ impl tuple_fb12 {
     }
 }
 
-impl tuple_ElementOfImpl_ValueType {
+impl __Cr_tuple_39ed7<ElementOfImpl<ValueType>> {
     #[inline]
-    pub unsafe fn __Cr_dtor_6eb90(this: *mut Self) { __tuple_impl_e0a3::__Cr_dtor_93268(&raw mut (*this).__base_); }
+    pub unsafe fn __Cr_dtor_6eb90(this: *mut Self) {
+        __Cr___tuple_impl_5e553::<ElementOfImpl<ValueType>>::__Cr_dtor_93268(&raw mut (*this).__base_);
+    }
 
     #[inline]
-    pub unsafe fn new_ElementOfImpl_ValueType_0(__u: *mut ElementOfImpl<ValueType, vector_ValueType>) -> Self {
-        Self { __base_: __tuple_impl_e0a3::new_ElementOfImpl_ValueType(__forward_args { _empty: 0 }, __u) }
+    pub unsafe fn new_ElementOfImpl_ValueType_0(__u: *mut ElementOfImpl<ValueType>) -> Self {
+        Self {
+            __base_: __Cr___tuple_impl_5e553::<ElementOfImpl<ValueType>>::new_ElementOfImpl_ValueType(
+                __forward_args { _empty: 0 },
+                __u,
+            ),
+        }
     }
 
     #[inline]
     pub unsafe fn ctor_tuple_ElementOfImpl_ValueType_ref(this: *mut Self, p1: *const Self) {
-        __tuple_impl_e0a3::ctor___tuple_impl_e0a3_ref(&raw mut (*this).__base_, &raw const (*p1).__base_);
+        __Cr___tuple_impl_5e553::<ElementOfImpl<ValueType>>::ctor___tuple_impl_e0a3_ref(
+            &raw mut (*this).__base_,
+            &raw const (*p1).__base_,
+        );
     }
 
     #[inline]
     pub unsafe fn new_tuple_ElementOfImpl_ValueType_ref(p1: *mut Self) -> Self {
-        Self { __base_: __tuple_impl_e0a3::new___tuple_impl_e0a3_ref(&raw mut (*p1).__base_) }
+        Self {
+            __base_: __Cr___tuple_impl_5e553::<ElementOfImpl<ValueType>>::new___tuple_impl_e0a3_ref(
+                &raw mut (*p1).__base_,
+            ),
+        }
     }
 }
 
@@ -19137,8 +19129,8 @@ impl tuple_5abf {
         __u_2: ElementOfImplCorpusType,
         __u_3: ElementOfImplCorpusType,
         __u_4: ElementOfImplCorpusType,
-        __u_5: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
-        __u_6: *mut __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
+        __u_5: *mut tuple_CopyableAny_CopyableAny,
+        __u_6: *mut variant_ElementOfImplCorpusType_i32,
         __u_7: *mut u8,
         __u_8: *mut i32,
         __u_9: *mut bool,
@@ -19275,11 +19267,7 @@ impl tuple_InRangeImpl_i8_ElementOfImpl_i8 {
     pub unsafe fn __Cr_dtor_ff65a(this: *mut Self) { __tuple_impl_7b67::dtor(&raw mut (*this).__base_); }
 
     #[inline]
-    pub unsafe fn ctor_InRangeImpl_i8_5542(
-        this: *mut Self,
-        __u: *mut InRangeImpl<i8>,
-        __u_2: *mut ElementOfImpl<i8, vector_i8>,
-    ) {
+    pub unsafe fn ctor_InRangeImpl_i8_5542(this: *mut Self, __u: *mut InRangeImpl<i8>, __u_2: *mut ElementOfImpl<i8>) {
         __tuple_impl_7b67::ctor_InRangeImpl_i8_ElementOfImpl_i8(
             &raw mut (*this).__base_,
             __forward_args { _empty: 0 },
@@ -19874,7 +19862,7 @@ impl tuple_f5b0 {
         this: *mut Self,
         __u: *mut VariantOfImpl_53a7,
         __u_2: *mut ElementOfImpl_SharedFlag,
-        __u_3: *mut ElementOfImpl<Nullability, vector_Nullability>,
+        __u_3: *mut ElementOfImpl<Nullability>,
     ) {
         __tuple_impl_69ad::ctor_a744(&raw mut (*this).__base_, __forward_args { _empty: 0 }, __u, __u_2, __u_3);
     }
@@ -19993,7 +19981,7 @@ impl tuple_a93c {
     pub unsafe fn ctor_22be(
         this: *mut Self,
         __u: *mut InGrammarImpl_PatternNode,
-        __u_2: *mut Domain_Flags,
+        __u_2: *mut Domain<Flags<i32>>,
         __u_3: *mut Domain<vector_JsType>,
     ) {
         __tuple_impl_7588::ctor_e5b8(&raw mut (*this).__base_, __forward_args { _empty: 0 }, __u, __u_2, __u_3);
@@ -20018,7 +20006,7 @@ impl tuple_8976 {
     pub unsafe fn ctor_7411(
         this: *mut Self,
         __u: *mut InGrammarImpl_PatternNode,
-        __u_2: *mut Domain_Flags,
+        __u_2: *mut Domain<Flags<i32>>,
         __u_3: *mut Domain<vector_u16>,
     ) {
         __tuple_impl_cb8e::ctor_5eaa(&raw mut (*this).__base_, __forward_args { _empty: 0 }, __u, __u_2, __u_3);
@@ -20662,11 +20650,7 @@ impl tuple_optional_string_optional_string {
     pub unsafe fn new_d548() -> Self { Self { __base_: __tuple_impl_1ff8::new(), _of: std::marker::PhantomData } }
 
     #[inline]
-    pub unsafe fn ctor_optional_string_8f5d(
-        this: *mut Self,
-        __u: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
-        __u_2: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
-    ) {
+    pub unsafe fn ctor_optional_string_8f5d(this: *mut Self, __u: *mut optional_string, __u_2: *mut optional_string) {
         __tuple_impl_1ff8::ctor_optional_string_optional_string(
             &raw mut (*this).__base_,
             __forward_args { _empty: 0 },
@@ -20676,21 +20660,26 @@ impl tuple_optional_string_optional_string {
     }
 }
 
-impl rt::Destroy for tuple_optional_string {
+impl rt::Destroy for __Cr_tuple_39ed7<optional_string> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut tuple_optional_string) { tuple_optional_string::__Cr_dtor_12d21(this) }
+    unsafe fn destroy(this: *mut __Cr_tuple_39ed7<optional_string>) {
+        __Cr_tuple_39ed7::<optional_string>::__Cr_dtor_12d21(this)
+    }
 }
 
-impl tuple_optional_string {
+impl __Cr_tuple_39ed7<optional_string> {
     #[inline]
-    pub unsafe fn __Cr_dtor_12d21(this: *mut Self) { __tuple_impl_47a3::__Cr_dtor_52d24(&raw mut (*this).__base_); }
+    pub unsafe fn __Cr_dtor_12d21(this: *mut Self) {
+        __Cr___tuple_impl_5e553::<optional_string>::__Cr_dtor_52d24(&raw mut (*this).__base_);
+    }
 
     #[inline]
-    pub unsafe fn ctor_optional_string_0(
-        this: *mut Self,
-        __u: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
-    ) {
-        __tuple_impl_47a3::ctor_optional_string(&raw mut (*this).__base_, __forward_args { _empty: 0 }, __u);
+    pub unsafe fn ctor_optional_string_0(this: *mut Self, __u: *mut optional_string) {
+        __Cr___tuple_impl_5e553::<optional_string>::ctor_optional_string(
+            &raw mut (*this).__base_,
+            __forward_args { _empty: 0 },
+            __u,
+        );
     }
 }
 
@@ -20793,7 +20782,7 @@ impl tuple_string_CopyableAny {
     pub unsafe fn __Cr_dtor_b3680(this: *mut Self) { __tuple_impl_2773::dtor(&raw mut (*this).__base_); }
 
     #[inline]
-    pub unsafe fn ctor_string_CopyableAny_0(this: *mut Self, __u: *mut string, __u_2: *mut CopyableAny) {
+    pub unsafe fn ctor_string_CopyableAny_0(this: *mut Self, __u: *mut basic_string<i8>, __u_2: *mut CopyableAny) {
         __tuple_impl_2773::ctor_string_CopyableAny(&raw mut (*this).__base_, __forward_args { _empty: 0 }, __u, __u_2);
     }
 
@@ -20818,7 +20807,7 @@ impl tuple_string_string {
     pub unsafe fn __Cr_dtor_2bba3(this: *mut Self) { __tuple_impl_188b::dtor(&raw mut (*this).__base_); }
 
     #[inline]
-    pub unsafe fn ctor_string_string_0(this: *mut Self, __u: *mut string, __u_2: *mut string) {
+    pub unsafe fn ctor_string_string_0(this: *mut Self, __u: *mut basic_string<i8>, __u_2: *mut basic_string<i8>) {
         __tuple_impl_188b::ctor_string_string(&raw mut (*this).__base_, __forward_args { _empty: 0 }, __u, __u_2);
     }
 
@@ -20845,8 +20834,8 @@ impl tuple_string_Flags_vector_u8 {
     #[inline]
     pub unsafe fn ctor_string_Flags_vector_u8_0(
         this: *mut Self,
-        __u: *mut string,
-        __u_2: *mut Flags<i32, i32>,
+        __u: *mut basic_string<i8>,
+        __u_2: *mut Flags<i32>,
         __u_3: *mut vector_JsType,
     ) {
         __tuple_impl_a0ce::ctor_string_Flags_vector_u8(
@@ -20876,8 +20865,8 @@ impl tuple_string_Flags_vector_u16 {
     #[inline]
     pub unsafe fn ctor_string_Flags_vector_u16_0(
         this: *mut Self,
-        __u: *mut string,
-        __u_2: *mut Flags<i32, i32>,
+        __u: *mut basic_string<i8>,
+        __u_2: *mut Flags<i32>,
         __u_3: *mut vector_u16,
     ) {
         __tuple_impl_d6b7::ctor_string_Flags_vector_u16(
@@ -20895,31 +20884,41 @@ impl tuple_string_Flags_vector_u16 {
     }
 }
 
-impl rt::Destroy for __Cr_tuple_39ed7<string> {
+impl rt::Destroy for __Cr_tuple_39ed7<basic_string<i8>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr_tuple_39ed7<string>) { __Cr_tuple_39ed7::<string>::__Cr_dtor_2d73a(this) }
+    unsafe fn destroy(this: *mut __Cr_tuple_39ed7<basic_string<i8>>) {
+        __Cr_tuple_39ed7::<basic_string<i8>>::__Cr_dtor_2d73a(this)
+    }
 }
 
-impl __Cr_tuple_39ed7<string> {
+impl __Cr_tuple_39ed7<basic_string<i8>> {
     #[inline]
     pub unsafe fn __Cr_dtor_2d73a(this: *mut Self) {
-        __Cr___tuple_impl_5e553::<string>::__Cr_dtor_06fc3(&raw mut (*this).__base_);
+        __Cr___tuple_impl_5e553::<basic_string<i8>>::__Cr_dtor_06fc3(&raw mut (*this).__base_);
     }
 
     /// tuple(const T&...) constructors (including allocator_arg_t variants)
     #[inline]
-    pub unsafe fn ctor__And_0(this: *mut Self, __t: *const string) {
-        __Cr___tuple_impl_5e553::<string>::ctor_string_ref(&raw mut (*this).__base_, __forward_args { _empty: 0 }, __t);
+    pub unsafe fn ctor__And_0(this: *mut Self, __t: *const basic_string<i8>) {
+        __Cr___tuple_impl_5e553::<basic_string<i8>>::ctor_string_ref(
+            &raw mut (*this).__base_,
+            __forward_args { _empty: 0 },
+            __t,
+        );
     }
 
     #[inline]
-    pub unsafe fn ctor_string_0(this: *mut Self, __u: *mut string) {
-        __Cr___tuple_impl_5e553::<string>::ctor_string(&raw mut (*this).__base_, __forward_args { _empty: 0 }, __u);
+    pub unsafe fn ctor_string_0(this: *mut Self, __u: *mut basic_string<i8>) {
+        __Cr___tuple_impl_5e553::<basic_string<i8>>::ctor_string(
+            &raw mut (*this).__base_,
+            __forward_args { _empty: 0 },
+            __u,
+        );
     }
 
     #[inline]
     pub unsafe fn __Cr_ctor_tuple_string_ref_07300(this: *mut Self, p1: *const Self) {
-        __Cr___tuple_impl_5e553::<string>::__Cr_ctor___tuple_impl_c47e_ref_65ac6(
+        __Cr___tuple_impl_5e553::<basic_string<i8>>::__Cr_ctor___tuple_impl_c47e_ref_65ac6(
             &raw mut (*this).__base_,
             &raw const (*p1).__base_,
         );
@@ -20927,7 +20926,7 @@ impl __Cr_tuple_39ed7<string> {
 
     #[inline]
     pub unsafe fn __Cr_ctor_tuple_string_ref_0aaaf(this: *mut Self, p1: *mut Self) {
-        __Cr___tuple_impl_5e553::<string>::__Cr_ctor___tuple_impl_c47e_ref_f0dfa(
+        __Cr___tuple_impl_5e553::<basic_string<i8>>::__Cr_ctor___tuple_impl_c47e_ref_f0dfa(
             &raw mut (*this).__base_,
             &raw mut (*p1).__base_,
         );
@@ -21236,48 +21235,65 @@ impl __Cr_tuple_39ed7<vector_Module> {
     }
 }
 
-impl tuple_Matcher_EmbedderStackState {
+impl __Cr_tuple_39ed7<Matcher<EmbedderStackState>> {
     #[inline]
-    pub unsafe fn __Cr_dtor_983ad(this: *mut Self) { __tuple_impl_e3e1::__Cr_dtor_06237(&raw mut (*this).__base_); }
+    pub unsafe fn __Cr_dtor_983ad(this: *mut Self) {
+        __Cr___tuple_impl_5e553::<Matcher<EmbedderStackState>>::__Cr_dtor_06237(&raw mut (*this).__base_);
+    }
 }
 
-impl rt::Destroy for tuple_Matcher_GCConfig {
+impl rt::Destroy for __Cr_tuple_39ed7<Matcher<GCConfig>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut tuple_Matcher_GCConfig) { tuple_Matcher_GCConfig::__Cr_dtor_4a34e(this) }
+    unsafe fn destroy(this: *mut __Cr_tuple_39ed7<Matcher<GCConfig>>) {
+        __Cr_tuple_39ed7::<Matcher<GCConfig>>::__Cr_dtor_4a34e(this)
+    }
 }
 
-impl tuple_Matcher_GCConfig {
+impl __Cr_tuple_39ed7<Matcher<GCConfig>> {
     #[inline]
-    pub unsafe fn __Cr_dtor_4a34e(this: *mut Self) { __tuple_impl_0507::__Cr_dtor_604c1(&raw mut (*this).__base_); }
+    pub unsafe fn __Cr_dtor_4a34e(this: *mut Self) {
+        __Cr___tuple_impl_5e553::<Matcher<GCConfig>>::__Cr_dtor_604c1(&raw mut (*this).__base_);
+    }
 
     #[inline]
-    pub unsafe fn new_Matcher_GCConfig_0(__u: *mut Matcher<GCConfig, GCConfig>) -> Self {
-        Self { __base_: __tuple_impl_0507::new_Matcher_GCConfig(__forward_args { _empty: 0 }, __u) }
+    pub unsafe fn new_Matcher_GCConfig_0(__u: *mut Matcher<GCConfig>) -> Self {
+        Self {
+            __base_: __Cr___tuple_impl_5e553::<Matcher<GCConfig>>::new_Matcher_GCConfig(
+                __forward_args { _empty: 0 },
+                __u,
+            ),
+        }
     }
 
     #[inline]
     pub unsafe fn new_tuple_Matcher_GCConfig_ref(p1: *const Self) -> Self {
-        Self { __base_: __tuple_impl_0507::new___tuple_impl_0507_ref(&raw const (*p1).__base_) }
+        Self {
+            __base_: __Cr___tuple_impl_5e553::<Matcher<GCConfig>>::new___tuple_impl_0507_ref(&raw const (*p1).__base_),
+        }
     }
 }
 
-impl rt::Destroy for tuple_Matcher_f64 {
+impl rt::Destroy for __Cr_tuple_39ed7<Matcher<f64>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut tuple_Matcher_f64) { tuple_Matcher_f64::__Cr_dtor_b3f80(this) }
+    unsafe fn destroy(this: *mut __Cr_tuple_39ed7<Matcher<f64>>) {
+        __Cr_tuple_39ed7::<Matcher<f64>>::__Cr_dtor_b3f80(this)
+    }
 }
 
-impl tuple_Matcher_f64 {
+impl __Cr_tuple_39ed7<Matcher<f64>> {
     #[inline]
-    pub unsafe fn __Cr_dtor_b3f80(this: *mut Self) { __tuple_impl_0168::__Cr_dtor_efd34(&raw mut (*this).__base_); }
+    pub unsafe fn __Cr_dtor_b3f80(this: *mut Self) {
+        __Cr___tuple_impl_5e553::<Matcher<f64>>::__Cr_dtor_efd34(&raw mut (*this).__base_);
+    }
 
     #[inline]
-    pub unsafe fn new_Matcher_f64_0(__u: *mut Matcher<f64, f64>) -> Self {
-        Self { __base_: __tuple_impl_0168::new_Matcher_f64(__forward_args { _empty: 0 }, __u) }
+    pub unsafe fn new_Matcher_f64_0(__u: *mut Matcher<f64>) -> Self {
+        Self { __base_: __Cr___tuple_impl_5e553::<Matcher<f64>>::new_Matcher_f64(__forward_args { _empty: 0 }, __u) }
     }
 
     #[inline]
     pub unsafe fn new_tuple_Matcher_f64_ref(p1: *const Self) -> Self {
-        Self { __base_: __tuple_impl_0168::new___tuple_impl_0168_ref(&raw const (*p1).__base_) }
+        Self { __base_: __Cr___tuple_impl_5e553::<Matcher<f64>>::new___tuple_impl_0168_ref(&raw const (*p1).__base_) }
     }
 }
 
@@ -21297,7 +21313,7 @@ impl tuple_fe2e {
 
     #[inline]
     pub unsafe fn new_9b67(
-        __u: *mut Matcher<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>,
+        __u: *mut Matcher<__Cr_unique_ptr_Task_abff1>,
         __u_2: *mut Matcher<*const SourceLocation, SourceLocation>,
     ) -> Self {
         Self {
@@ -21317,23 +21333,29 @@ impl tuple_01b8 {
     pub unsafe fn __Cr_dtor_a948b(this: *mut Self) { __tuple_impl_51d9::dtor(&raw mut (*this).__base_); }
 }
 
-impl rt::Destroy for tuple_Matcher_usize {
+impl rt::Destroy for __Cr_tuple_39ed7<Matcher<usize>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut tuple_Matcher_usize) { tuple_Matcher_usize::__Cr_dtor_759e4(this) }
+    unsafe fn destroy(this: *mut __Cr_tuple_39ed7<Matcher<usize>>) {
+        __Cr_tuple_39ed7::<Matcher<usize>>::__Cr_dtor_759e4(this)
+    }
 }
 
-impl tuple_Matcher_usize {
+impl __Cr_tuple_39ed7<Matcher<usize>> {
     #[inline]
-    pub unsafe fn __Cr_dtor_759e4(this: *mut Self) { __tuple_impl_649e::__Cr_dtor_4a359(&raw mut (*this).__base_); }
+    pub unsafe fn __Cr_dtor_759e4(this: *mut Self) {
+        __Cr___tuple_impl_5e553::<Matcher<usize>>::__Cr_dtor_4a359(&raw mut (*this).__base_);
+    }
 
     #[inline]
-    pub unsafe fn new_Matcher_usize_0(__u: *mut Matcher<usize, usize>) -> Self {
-        Self { __base_: __tuple_impl_649e::new_Matcher_usize(__forward_args { _empty: 0 }, __u) }
+    pub unsafe fn new_Matcher_usize_0(__u: *mut Matcher<usize>) -> Self {
+        Self {
+            __base_: __Cr___tuple_impl_5e553::<Matcher<usize>>::new_Matcher_usize(__forward_args { _empty: 0 }, __u),
+        }
     }
 
     #[inline]
     pub unsafe fn new_tuple_Matcher_usize_ref(p1: *const Self) -> Self {
-        Self { __base_: __tuple_impl_649e::new___tuple_impl_649e_ref(&raw const (*p1).__base_) }
+        Self { __base_: __Cr___tuple_impl_5e553::<Matcher<usize>>::new___tuple_impl_649e_ref(&raw const (*p1).__base_) }
     }
 }
 
@@ -21349,7 +21371,7 @@ impl tuple_Matcher_Isolate_ptr_Matcher_u32 {
     pub unsafe fn __Cr_dtor_8f14e(this: *mut Self) { __tuple_impl_3b83::dtor(&raw mut (*this).__base_); }
 
     #[inline]
-    pub unsafe fn new_6a81(__u: *mut Matcher<*mut Isolate, *mut Isolate>, __u_2: *mut Matcher<u32, u32>) -> Self {
+    pub unsafe fn new_6a81(__u: *mut Matcher<*mut Isolate>, __u_2: *mut Matcher<u32>) -> Self {
         Self {
             __base_: __tuple_impl_3b83::new_Matcher_Isolate_ptr_Matcher_u32(__forward_args { _empty: 0 }, __u, __u_2),
             _of: std::marker::PhantomData,
@@ -21372,7 +21394,7 @@ impl tuple_b8cb {
     pub unsafe fn __Cr_dtor_51975(this: *mut Self) { __tuple_impl_ff1d::dtor(&raw mut (*this).__base_); }
 
     #[inline]
-    pub unsafe fn new_2501(__u: *mut Matcher<*mut Isolate, *mut Isolate>, __u_2: *mut Matcher_Local_Object) -> Self {
+    pub unsafe fn new_2501(__u: *mut Matcher<*mut Isolate>, __u_2: *mut Matcher<Local<Object>>) -> Self {
         Self {
             __base_: __tuple_impl_ff1d::new_18d2(__forward_args { _empty: 0 }, __u, __u_2),
             _of: std::marker::PhantomData,
@@ -21395,10 +21417,7 @@ impl tuple_0804 {
     pub unsafe fn __Cr_dtor_07c65(this: *mut Self) { __tuple_impl_8162::dtor(&raw mut (*this).__base_); }
 
     #[inline]
-    pub unsafe fn new_3b98(
-        __u: *mut Matcher<*mut Isolate, *mut Isolate>,
-        __u_2: *mut Matcher_Local_SharedArrayBuffer,
-    ) -> Self {
+    pub unsafe fn new_3b98(__u: *mut Matcher<*mut Isolate>, __u_2: *mut Matcher<Local<SharedArrayBuffer>>) -> Self {
         Self {
             __base_: __tuple_impl_8162::new_19cc(__forward_args { _empty: 0 }, __u, __u_2),
             _of: std::marker::PhantomData,
@@ -21411,23 +21430,36 @@ impl tuple_0804 {
     }
 }
 
-impl rt::Destroy for tuple_Matcher_Isolate_ptr {
+impl rt::Destroy for __Cr_tuple_39ed7<Matcher<*mut Isolate>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut tuple_Matcher_Isolate_ptr) { tuple_Matcher_Isolate_ptr::__Cr_dtor_1f48e(this) }
+    unsafe fn destroy(this: *mut __Cr_tuple_39ed7<Matcher<*mut Isolate>>) {
+        __Cr_tuple_39ed7::<Matcher<*mut Isolate>>::__Cr_dtor_1f48e(this)
+    }
 }
 
-impl tuple_Matcher_Isolate_ptr {
+impl __Cr_tuple_39ed7<Matcher<*mut Isolate>> {
     #[inline]
-    pub unsafe fn __Cr_dtor_1f48e(this: *mut Self) { __tuple_impl_064f::__Cr_dtor_579e6(&raw mut (*this).__base_); }
+    pub unsafe fn __Cr_dtor_1f48e(this: *mut Self) {
+        __Cr___tuple_impl_5e553::<Matcher<*mut Isolate>>::__Cr_dtor_579e6(&raw mut (*this).__base_);
+    }
 
     #[inline]
-    pub unsafe fn new_Matcher_Isolate_ptr_0(__u: *mut Matcher<*mut Isolate, *mut Isolate>) -> Self {
-        Self { __base_: __tuple_impl_064f::new_Matcher_Isolate_ptr(__forward_args { _empty: 0 }, __u) }
+    pub unsafe fn new_Matcher_Isolate_ptr_0(__u: *mut Matcher<*mut Isolate>) -> Self {
+        Self {
+            __base_: __Cr___tuple_impl_5e553::<Matcher<*mut Isolate>>::new_Matcher_Isolate_ptr(
+                __forward_args { _empty: 0 },
+                __u,
+            ),
+        }
     }
 
     #[inline]
     pub unsafe fn new_tuple_Matcher_Isolate_ptr_ref(p1: *const Self) -> Self {
-        Self { __base_: __tuple_impl_064f::new___tuple_impl_064f_ref(&raw const (*p1).__base_) }
+        Self {
+            __base_: __Cr___tuple_impl_5e553::<Matcher<*mut Isolate>>::new___tuple_impl_064f_ref(
+                &raw const (*p1).__base_,
+            ),
+        }
     }
 }
 
@@ -21454,10 +21486,10 @@ impl tuple_Matcher_Node_ptr_c7d4 {
 
     #[inline]
     pub unsafe fn new_Matcher_Node_ptr_13fa(
-        __u: *mut Matcher<*mut Node, *mut Node>,
-        __u_2: *mut Matcher<*mut Node, *mut Node>,
-        __u_3: *mut Matcher<*mut Node, *mut Node>,
-        __u_4: *mut Matcher<*mut Node, *mut Node>,
+        __u: *mut Matcher<*mut Node>,
+        __u_2: *mut Matcher<*mut Node>,
+        __u_3: *mut Matcher<*mut Node>,
+        __u_4: *mut Matcher<*mut Node>,
     ) -> Self {
         Self {
             __base_: __tuple_impl_b827::new_Matcher_Node_ptr_7335(
@@ -21488,8 +21520,8 @@ impl tuple_Matcher_Node_ptr_829d {
 
     #[inline]
     pub unsafe fn new__And_0_Matcher_Node_ptr_ref(
-        __t: *const Matcher<*mut Node, *mut Node>,
-        __t_2: *const Matcher<*mut Node, *mut Node>,
+        __t: *const Matcher<*mut Node>,
+        __t_2: *const Matcher<*mut Node>,
     ) -> Self {
         Self {
             __base_: __tuple_impl_aaf5::new_768b(__forward_args { _empty: 0 }, __t, __t_2),
@@ -21498,10 +21530,7 @@ impl tuple_Matcher_Node_ptr_829d {
     }
 
     #[inline]
-    pub unsafe fn new_Matcher_Node_ptr_32c4(
-        __u: *mut Matcher<*mut Node, *mut Node>,
-        __u_2: *mut Matcher<*mut Node, *mut Node>,
-    ) -> Self {
+    pub unsafe fn new_Matcher_Node_ptr_32c4(__u: *mut Matcher<*mut Node>, __u_2: *mut Matcher<*mut Node>) -> Self {
         Self {
             __base_: __tuple_impl_aaf5::new_Matcher_Node_ptr_d02d(__forward_args { _empty: 0 }, __u, __u_2),
             _of: std::marker::PhantomData,
@@ -21514,23 +21543,34 @@ impl tuple_Matcher_Node_ptr_829d {
     }
 }
 
-impl rt::Destroy for tuple_Matcher_Node_ptr {
+impl rt::Destroy for __Cr_tuple_39ed7<Matcher<*mut Node>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut tuple_Matcher_Node_ptr) { tuple_Matcher_Node_ptr::__Cr_dtor_79d53(this) }
+    unsafe fn destroy(this: *mut __Cr_tuple_39ed7<Matcher<*mut Node>>) {
+        __Cr_tuple_39ed7::<Matcher<*mut Node>>::__Cr_dtor_79d53(this)
+    }
 }
 
-impl tuple_Matcher_Node_ptr {
+impl __Cr_tuple_39ed7<Matcher<*mut Node>> {
     #[inline]
-    pub unsafe fn __Cr_dtor_79d53(this: *mut Self) { __tuple_impl_b19f::__Cr_dtor_a991d(&raw mut (*this).__base_); }
+    pub unsafe fn __Cr_dtor_79d53(this: *mut Self) {
+        __Cr___tuple_impl_5e553::<Matcher<*mut Node>>::__Cr_dtor_a991d(&raw mut (*this).__base_);
+    }
 
     #[inline]
-    pub unsafe fn new_Matcher_Node_ptr_0(__u: *mut Matcher<*mut Node, *mut Node>) -> Self {
-        Self { __base_: __tuple_impl_b19f::new_Matcher_Node_ptr(__forward_args { _empty: 0 }, __u) }
+    pub unsafe fn new_Matcher_Node_ptr_0(__u: *mut Matcher<*mut Node>) -> Self {
+        Self {
+            __base_: __Cr___tuple_impl_5e553::<Matcher<*mut Node>>::new_Matcher_Node_ptr(
+                __forward_args { _empty: 0 },
+                __u,
+            ),
+        }
     }
 
     #[inline]
     pub unsafe fn new_tuple_Matcher_Node_ptr_ref(p1: *const Self) -> Self {
-        Self { __base_: __tuple_impl_b19f::new___tuple_impl_b19f_ref(&raw const (*p1).__base_) }
+        Self {
+            __base_: __Cr___tuple_impl_5e553::<Matcher<*mut Node>>::new___tuple_impl_b19f_ref(&raw const (*p1).__base_),
+        }
     }
 }
 
@@ -21576,7 +21616,7 @@ impl tuple_b129 {
     #[inline]
     pub unsafe fn new_934a(
         __u: *mut CartesianProductHolder_bf7d,
-        __u_2: Option<unsafe fn(*mut string, TestParamInfo<tuple_bool_bool>)>,
+        __u_2: Option<unsafe fn(*mut basic_string<i8>, TestParamInfo<tuple_bool_bool>)>,
     ) -> Self {
         Self {
             __base_: __tuple_impl_d91e::new_0c6a(__forward_args { _empty: 0 }, __u, __u_2),
@@ -22419,8 +22459,8 @@ impl tuple_17fb {
         __t_2: *const ElementOfImplCorpusType,
         __t_3: *const ElementOfImplCorpusType,
         __t_4: *const ElementOfImplCorpusType,
-        __t_5: *const __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
-        __t_6: *const __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
+        __t_5: *const tuple_CopyableAny_CopyableAny,
+        __t_6: *const variant_ElementOfImplCorpusType_i32,
         __t_7: *const u8,
         __t_8: *const i32,
         __t_9: *const bool,
@@ -22578,7 +22618,7 @@ impl tuple_set_i32_ref_set_i32_ref {
 
 impl tuple_string_ref_Value_ref {
     #[inline]
-    pub unsafe fn new__And_0_string_ref(__t: *const string, __t_2: *const Value) -> Self {
+    pub unsafe fn new__And_0_string_ref(__t: *const basic_string<i8>, __t_2: *const Value) -> Self {
         Self {
             __base_: __tuple_impl_148a::new_string_ref_Value_ref(__forward_args { _empty: 0 }, __t, __t_2),
             _of: std::marker::PhantomData,
@@ -22589,8 +22629,8 @@ impl tuple_string_ref_Value_ref {
 impl tuple_string_ref_85d2 {
     #[inline]
     pub unsafe fn new__And_0_string_ref_Flags_ref_vector_u8_ref_596(
-        __t: *const string,
-        __t_2: *const Flags<i32, i32>,
+        __t: *const basic_string<i8>,
+        __t_2: *const Flags<i32>,
         __t_3: *const vector_JsType,
     ) -> Self {
         Self {
@@ -22603,8 +22643,8 @@ impl tuple_string_ref_85d2 {
 impl tuple_string_ref_4e6b {
     #[inline]
     pub unsafe fn new__And_0_string_ref_Flags_ref_vector_u16_ref_596(
-        __t: *const string,
-        __t_2: *const Flags<i32, i32>,
+        __t: *const basic_string<i8>,
+        __t_2: *const Flags<i32>,
         __t_3: *const vector_u16,
     ) -> Self {
         Self {
@@ -23045,8 +23085,8 @@ impl tuple_3d6d {
         __t_2: *mut ElementOfImplCorpusType,
         __t_3: *mut ElementOfImplCorpusType,
         __t_4: *mut ElementOfImplCorpusType,
-        __t_5: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
-        __t_6: *mut __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
+        __t_5: *mut tuple_CopyableAny_CopyableAny,
+        __t_6: *mut variant_ElementOfImplCorpusType_i32,
         __t_7: *mut u8,
         __t_8: *mut i32,
         __t_9: *mut bool,
@@ -23366,7 +23406,7 @@ impl tuple_5958 {
 impl tuple_fd1d {
     #[inline]
     pub unsafe fn new__And_0_ValueArray_1235_ref(
-        __t: *const ValueArray_1235,
+        __t: *const internal_ValueArray_34225<IndependentValueType, IndependentHeapType>,
         __t_2: internal_ValueArray_a8cdf<bool, FlatTupleBase_64b5>,
         __t_3: internal_ValueArray_a8cdf<bool, FlatTupleBase_64b5>,
     ) -> Self {
@@ -23699,7 +23739,10 @@ impl tuple_4a2b {
 
 impl tuple_b37d {
     #[inline]
-    pub unsafe fn new_d42d(__u: *const MatcherBase_span_i32_ref, __u_2: *const MatcherInterface_span_i32_ref) -> Self {
+    pub unsafe fn new_d42d(
+        __u: *const MatcherBase_span_i32_ref,
+        __u_2: *const MatcherInterface<*const __Cr_span_af3c9<i32>>,
+    ) -> Self {
         Self {
             __base_: __tuple_impl_91f9::new_6155(__forward_args { _empty: 0 }, __u, __u_2),
             _of: std::marker::PhantomData,
@@ -23710,8 +23753,8 @@ impl tuple_b37d {
 impl tuple_961d {
     #[inline]
     pub unsafe fn new_6ddb(
-        __u: *const MatcherBase<*const string, string>,
-        __u_2: *const MatcherInterface<*const string>,
+        __u: *const MatcherBase_string_ref,
+        __u_2: *const MatcherInterface<*const basic_string<i8>>,
     ) -> Self {
         Self {
             __base_: __tuple_impl_687f::new_7368(__forward_args { _empty: 0 }, __u, __u_2),
@@ -23722,7 +23765,7 @@ impl tuple_961d {
 
 impl tuple_4976 {
     #[inline]
-    pub unsafe fn new_4ee7(__u: *const MatcherBase<*const string, string>, __u_2: *const EqMatcher<*const i8>) -> Self {
+    pub unsafe fn new_4ee7(__u: *const MatcherBase_string_ref, __u_2: *const EqMatcher<*const i8>) -> Self {
         Self {
             __base_: __tuple_impl_5afb::new_2f95(__forward_args { _empty: 0 }, __u, __u_2),
             _of: std::marker::PhantomData,
@@ -24097,7 +24140,7 @@ impl tuple_04fb {
     #[inline]
     pub unsafe fn new_2472(
         __u: *const MatcherBase_TNode_Object_ref,
-        __u_2: *const MatcherInterface<*const TNode<Object>>,
+        __u_2: *const MatcherInterface<*const TNode<crate::src::objects::objects::Object>>,
     ) -> Self {
         Self {
             __base_: __tuple_impl_6f67::new_a411(__forward_args { _empty: 0 }, __u, __u_2),
@@ -24209,10 +24252,7 @@ impl tuple_08d1 {
 
 impl tuple_2ecc {
     #[inline]
-    pub unsafe fn new_bd51(
-        __u: *const MatcherBase<*const CallDescriptor, *const CallDescriptor>,
-        __u_2: *const AnythingMatcher,
-    ) -> Self {
+    pub unsafe fn new_bd51(__u: *const MatcherBase<*const CallDescriptor>, __u_2: *const AnythingMatcher) -> Self {
         Self {
             __base_: __tuple_impl_4ea4::new_e46a(__forward_args { _empty: 0 }, __u, __u_2),
             _of: std::marker::PhantomData,
@@ -24249,8 +24289,8 @@ impl tuple_b8d2 {
 impl tuple_912a {
     #[inline]
     pub unsafe fn new_489f(
-        __u: *const MatcherBase<*const BitMask_u32_16, BitMask_u32_16>,
-        __u_2: *const MatcherInterface<*const BitMask_u32_16>,
+        __u: *const MatcherBase_BitMask_u32_16_ref,
+        __u_2: *const MatcherInterface_BitMask_u32_16_ref,
     ) -> Self {
         Self {
             __base_: __tuple_impl_4b71::new_5d5a(__forward_args { _empty: 0 }, __u, __u_2),
@@ -24287,10 +24327,7 @@ impl tuple_025b {
 
 impl tuple_6b0b {
     #[inline]
-    pub unsafe fn new_7024(
-        __u: *const MatcherBase<GCConfig, GCConfig>,
-        __u_2: *const MatcherInterface<*const GCConfig>,
-    ) -> Self {
+    pub unsafe fn new_7024(__u: *const MatcherBase<GCConfig>, __u_2: *const MatcherInterface<*const GCConfig>) -> Self {
         Self {
             __base_: __tuple_impl_d44b::new_d4d5(__forward_args { _empty: 0 }, __u, __u_2),
             _of: std::marker::PhantomData,
@@ -24300,7 +24337,7 @@ impl tuple_6b0b {
 
 impl tuple_f8b7 {
     #[inline]
-    pub unsafe fn new_2034(__u: *const MatcherBase<GCConfig, GCConfig>, __u_2: *const AnythingMatcher) -> Self {
+    pub unsafe fn new_2034(__u: *const MatcherBase<GCConfig>, __u_2: *const AnythingMatcher) -> Self {
         Self {
             __base_: __tuple_impl_6e69::new_790d(__forward_args { _empty: 0 }, __u, __u_2),
             _of: std::marker::PhantomData,
@@ -24310,7 +24347,7 @@ impl tuple_f8b7 {
 
 impl tuple_427a {
     #[inline]
-    pub unsafe fn new_61c8(__u: *const MatcherBase<f64, f64>, __u_2: *const MatcherInterface<*const f64>) -> Self {
+    pub unsafe fn new_61c8(__u: *const MatcherBase<f64>, __u_2: *const MatcherInterface<*const f64>) -> Self {
         Self {
             __base_: __tuple_impl_3517::new_314a(__forward_args { _empty: 0 }, __u, __u_2),
             _of: std::marker::PhantomData,
@@ -24320,7 +24357,7 @@ impl tuple_427a {
 
 impl tuple_bc1c {
     #[inline]
-    pub unsafe fn new_9e02(__u: *const MatcherBase<f64, f64>, __u_2: *const MatcherInterface<f64>) -> Self {
+    pub unsafe fn new_9e02(__u: *const MatcherBase<f64>, __u_2: *const MatcherInterface<f64>) -> Self {
         Self {
             __base_: __tuple_impl_1342::new_465e(__forward_args { _empty: 0 }, __u, __u_2),
             _of: std::marker::PhantomData,
@@ -24330,7 +24367,7 @@ impl tuple_bc1c {
 
 impl tuple_29df {
     #[inline]
-    pub unsafe fn new_1dcd(__u: *const MatcherBase<f64, f64>, __u_2: *const EqMatcher<f64>) -> Self {
+    pub unsafe fn new_1dcd(__u: *const MatcherBase<f64>, __u_2: *const EqMatcher<f64>) -> Self {
         Self {
             __base_: __tuple_impl_964b::new_0b7f(__forward_args { _empty: 0 }, __u, __u_2),
             _of: std::marker::PhantomData,
@@ -24340,7 +24377,7 @@ impl tuple_29df {
 
 impl tuple_8ff7 {
     #[inline]
-    pub unsafe fn new_a9a9(__u: *const MatcherBase<f32, f32>, __u_2: *const MatcherInterface<*const f32>) -> Self {
+    pub unsafe fn new_a9a9(__u: *const MatcherBase<f32>, __u_2: *const MatcherInterface<*const f32>) -> Self {
         Self {
             __base_: __tuple_impl_03a1::new_53d0(__forward_args { _empty: 0 }, __u, __u_2),
             _of: std::marker::PhantomData,
@@ -24350,7 +24387,7 @@ impl tuple_8ff7 {
 
 impl tuple_44ef {
     #[inline]
-    pub unsafe fn new_7853(__u: *const MatcherBase<f32, f32>, __u_2: *const EqMatcher<f32>) -> Self {
+    pub unsafe fn new_7853(__u: *const MatcherBase<f32>, __u_2: *const EqMatcher<f32>) -> Self {
         Self {
             __base_: __tuple_impl_3620::new_24e1(__forward_args { _empty: 0 }, __u, __u_2),
             _of: std::marker::PhantomData,
@@ -24360,7 +24397,7 @@ impl tuple_44ef {
 
 impl tuple_bd2c {
     #[inline]
-    pub unsafe fn new_cb61(__u: *const MatcherBase<i32, i32>, __u_2: *const EqMatcher<i32>) -> Self {
+    pub unsafe fn new_cb61(__u: *const MatcherBase<i32>, __u_2: *const EqMatcher<i32>) -> Self {
         Self {
             __base_: __tuple_impl_dc40::new_54ea(__forward_args { _empty: 0 }, __u, __u_2),
             _of: std::marker::PhantomData,
@@ -24370,7 +24407,7 @@ impl tuple_bd2c {
 
 impl tuple_7bb2 {
     #[inline]
-    pub unsafe fn new_e356(__u: *const MatcherBase<isize, isize>, __u_2: *const EqMatcher<isize>) -> Self {
+    pub unsafe fn new_e356(__u: *const MatcherBase<isize>, __u_2: *const EqMatcher<isize>) -> Self {
         Self {
             __base_: __tuple_impl_4f07::new_04f0(__forward_args { _empty: 0 }, __u, __u_2),
             _of: std::marker::PhantomData,
@@ -24380,10 +24417,7 @@ impl tuple_7bb2 {
 
 impl tuple_4dd0 {
     #[inline]
-    pub unsafe fn new_05f6(
-        __u: *const MatcherBase<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>,
-        __u_2: *const AnythingMatcher,
-    ) -> Self {
+    pub unsafe fn new_05f6(__u: *const MatcherBase<__Cr_unique_ptr_Task_abff1>, __u_2: *const AnythingMatcher) -> Self {
         Self {
             __base_: __tuple_impl_4930::new_cdde(__forward_args { _empty: 0 }, __u, __u_2),
             _of: std::marker::PhantomData,
@@ -24393,7 +24427,7 @@ impl tuple_4dd0 {
 
 impl tuple_97db {
     #[inline]
-    pub unsafe fn new_edd3(__u: *const MatcherBase<u32, u32>, __u_2: *const EqMatcher<u32>) -> Self {
+    pub unsafe fn new_edd3(__u: *const MatcherBase<u32>, __u_2: *const EqMatcher<u32>) -> Self {
         Self {
             __base_: __tuple_impl_8d14::new_b160(__forward_args { _empty: 0 }, __u, __u_2),
             _of: std::marker::PhantomData,
@@ -24403,7 +24437,7 @@ impl tuple_97db {
 
 impl tuple_67f8 {
     #[inline]
-    pub unsafe fn new_649f(__u: *const MatcherBase<usize, usize>, __u_2: *const EqMatcher<usize>) -> Self {
+    pub unsafe fn new_649f(__u: *const MatcherBase<usize>, __u_2: *const EqMatcher<usize>) -> Self {
         Self {
             __base_: __tuple_impl_29b3::new_f125(__forward_args { _empty: 0 }, __u, __u_2),
             _of: std::marker::PhantomData,
@@ -24413,7 +24447,7 @@ impl tuple_67f8 {
 
 impl tuple_5f88 {
     #[inline]
-    pub unsafe fn new_56eb(__u: *const MatcherBase<*mut Isolate, *mut Isolate>, __u_2: *const AnythingMatcher) -> Self {
+    pub unsafe fn new_56eb(__u: *const MatcherBase<*mut Isolate>, __u_2: *const AnythingMatcher) -> Self {
         Self {
             __base_: __tuple_impl_c22f::new_8d8e(__forward_args { _empty: 0 }, __u, __u_2),
             _of: std::marker::PhantomData,
@@ -24423,10 +24457,7 @@ impl tuple_5f88 {
 
 impl tuple_d983 {
     #[inline]
-    pub unsafe fn new_b7e4(
-        __u: *const MatcherBase<*mut Isolate, *mut Isolate>,
-        __u_2: *const EqMatcher<*mut Isolate>,
-    ) -> Self {
+    pub unsafe fn new_b7e4(__u: *const MatcherBase<*mut Isolate>, __u_2: *const EqMatcher<*mut Isolate>) -> Self {
         Self {
             __base_: __tuple_impl_15ae::new_d4bd(__forward_args { _empty: 0 }, __u, __u_2),
             _of: std::marker::PhantomData,
@@ -24436,7 +24467,7 @@ impl tuple_d983 {
 
 impl tuple_6128 {
     #[inline]
-    pub unsafe fn new_403b(__u: *const MatcherBase_Local_Object, __u_2: *const AnythingMatcher) -> Self {
+    pub unsafe fn new_403b(__u: *const MatcherBase<Local<Object>>, __u_2: *const AnythingMatcher) -> Self {
         Self {
             __base_: __tuple_impl_c253::new_0851(__forward_args { _empty: 0 }, __u, __u_2),
             _of: std::marker::PhantomData,
@@ -24447,7 +24478,7 @@ impl tuple_6128 {
 impl tuple_20ee {
     #[inline]
     pub unsafe fn new_e606(
-        __u: *const MatcherBase_Local_SharedArrayBuffer,
+        __u: *const MatcherBase<Local<SharedArrayBuffer>>,
         __u_2: *const EqMatcher<Local<SharedArrayBuffer>>,
     ) -> Self {
         Self {
@@ -24460,7 +24491,7 @@ impl tuple_20ee {
 impl tuple_4097 {
     #[inline]
     pub unsafe fn new_71f5(
-        __u: *const MatcherBase<ExternalReference, ExternalReference>,
+        __u: *const MatcherBase<ExternalReference>,
         __u_2: *const EqMatcher<ExternalReference>,
     ) -> Self {
         Self {
@@ -24473,7 +24504,7 @@ impl tuple_4097 {
 impl tuple_c6e5 {
     #[inline]
     pub unsafe fn new_c3e3(
-        __u: *const MatcherBase_Handle_HeapObject,
+        __u: *const MatcherBase<Handle<HeapObject>>,
         __u_2: *const EqMatcher<Handle<HeapObject>>,
     ) -> Self {
         Self {
@@ -24485,7 +24516,7 @@ impl tuple_c6e5 {
 
 impl tuple_c5e3 {
     #[inline]
-    pub unsafe fn new_fd31(__u: *const MatcherBase<u8, u8>, __u_2: *const EqMatcher<u8>) -> Self {
+    pub unsafe fn new_fd31(__u: *const MatcherBase<u8>, __u_2: *const EqMatcher<u8>) -> Self {
         Self {
             __base_: __tuple_impl_3838::new_d437(__forward_args { _empty: 0 }, __u, __u_2),
             _of: std::marker::PhantomData,
@@ -24495,10 +24526,7 @@ impl tuple_c5e3 {
 
 impl tuple_6f57 {
     #[inline]
-    pub unsafe fn new_f460(
-        __u: *const MatcherBase<MachineType, MachineType>,
-        __u_2: *const EqMatcher<MachineType>,
-    ) -> Self {
+    pub unsafe fn new_f460(__u: *const MatcherBase<MachineType>, __u_2: *const EqMatcher<MachineType>) -> Self {
         Self {
             __base_: __tuple_impl_6acf::new_1336(__forward_args { _empty: 0 }, __u, __u_2),
             _of: std::marker::PhantomData,
@@ -24521,10 +24549,7 @@ impl tuple_4305 {
 
 impl tuple_1ad4 {
     #[inline]
-    pub unsafe fn new_e57b(
-        __u: *const MatcherBase<FieldAccess, FieldAccess>,
-        __u_2: *const EqMatcher<FieldAccess>,
-    ) -> Self {
+    pub unsafe fn new_e57b(__u: *const MatcherBase<FieldAccess>, __u_2: *const EqMatcher<FieldAccess>) -> Self {
         Self {
             __base_: __tuple_impl_8e9a::new_ecc0(__forward_args { _empty: 0 }, __u, __u_2),
             _of: std::marker::PhantomData,
@@ -24534,10 +24559,7 @@ impl tuple_1ad4 {
 
 impl tuple_5a7b {
     #[inline]
-    pub unsafe fn new_ab62(
-        __u: *const MatcherBase<*mut Node, *mut Node>,
-        __u_2: *const MatcherInterface<*mut Node>,
-    ) -> Self {
+    pub unsafe fn new_ab62(__u: *const MatcherBase<*mut Node>, __u_2: *const MatcherInterface<*mut Node>) -> Self {
         Self {
             __base_: __tuple_impl_da9a::new_cbc8(__forward_args { _empty: 0 }, __u, __u_2),
             _of: std::marker::PhantomData,
@@ -24548,7 +24570,7 @@ impl tuple_5a7b {
 impl tuple_5b42 {
     #[inline]
     pub unsafe fn new_29c8(
-        __u: *const MatcherBase<*mut Node, *mut Node>,
+        __u: *const MatcherBase<*mut Node>,
         __u_2: *const MatcherInterface<*const *mut Node>,
     ) -> Self {
         Self {
@@ -24560,7 +24582,7 @@ impl tuple_5b42 {
 
 impl tuple_9656 {
     #[inline]
-    pub unsafe fn new_f1ed(__u: *const MatcherBase<*mut Node, *mut Node>, __u_2: *const AnythingMatcher) -> Self {
+    pub unsafe fn new_f1ed(__u: *const MatcherBase<*mut Node>, __u_2: *const AnythingMatcher) -> Self {
         Self {
             __base_: __tuple_impl_9022::new_0bac(__forward_args { _empty: 0 }, __u, __u_2),
             _of: std::marker::PhantomData,
@@ -24570,10 +24592,7 @@ impl tuple_9656 {
 
 impl tuple_a851 {
     #[inline]
-    pub unsafe fn new_0532(
-        __u: *const MatcherBase<*mut Node, *mut Node>,
-        __u_2: *const EqMatcher<*mut rt::c_void>,
-    ) -> Self {
+    pub unsafe fn new_0532(__u: *const MatcherBase<*mut Node>, __u_2: *const EqMatcher<*mut rt::c_void>) -> Self {
         Self {
             __base_: __tuple_impl_7c7a::new_227b(__forward_args { _empty: 0 }, __u, __u_2),
             _of: std::marker::PhantomData,
@@ -24583,10 +24602,7 @@ impl tuple_a851 {
 
 impl tuple_a75d {
     #[inline]
-    pub unsafe fn new_0ad9(
-        __u: *const MatcherBase<*mut Node, *mut Node>,
-        __u_2: *const EqMatcher<TNode<Context>>,
-    ) -> Self {
+    pub unsafe fn new_0ad9(__u: *const MatcherBase<*mut Node>, __u_2: *const EqMatcher<TNode<Context>>) -> Self {
         Self {
             __base_: __tuple_impl_a80f::new_7afa(__forward_args { _empty: 0 }, __u, __u_2),
             _of: std::marker::PhantomData,
@@ -24596,10 +24612,7 @@ impl tuple_a75d {
 
 impl tuple_7aa4 {
     #[inline]
-    pub unsafe fn new_752e(
-        __u: *const MatcherBase<*mut Node, *mut Node>,
-        __u_2: *const EqMatcher<TNode<HeapObject>>,
-    ) -> Self {
+    pub unsafe fn new_752e(__u: *const MatcherBase<*mut Node>, __u_2: *const EqMatcher<TNode<HeapObject>>) -> Self {
         Self {
             __base_: __tuple_impl_0720::new_a94e(__forward_args { _empty: 0 }, __u, __u_2),
             _of: std::marker::PhantomData,
@@ -24609,10 +24622,7 @@ impl tuple_7aa4 {
 
 impl tuple_ddff {
     #[inline]
-    pub unsafe fn new_1471(
-        __u: *const MatcherBase<*mut Node, *mut Node>,
-        __u_2: *const EqMatcher<TNode<IntPtrT>>,
-    ) -> Self {
+    pub unsafe fn new_1471(__u: *const MatcherBase<*mut Node>, __u_2: *const EqMatcher<TNode<IntPtrT>>) -> Self {
         Self {
             __base_: __tuple_impl_7ff8::new_c4be(__forward_args { _empty: 0 }, __u, __u_2),
             _of: std::marker::PhantomData,
@@ -24623,8 +24633,8 @@ impl tuple_ddff {
 impl tuple_b021 {
     #[inline]
     pub unsafe fn new_a936(
-        __u: *const MatcherBase<*mut Node, *mut Node>,
-        __u_2: *const EqMatcher<TNode<Object>>,
+        __u: *const MatcherBase<*mut Node>,
+        __u_2: *const EqMatcher<TNode<crate::src::objects::objects::Object>>,
     ) -> Self {
         Self {
             __base_: __tuple_impl_fa03::new_ec67(__forward_args { _empty: 0 }, __u, __u_2),
@@ -24635,10 +24645,7 @@ impl tuple_b021 {
 
 impl tuple_90f6 {
     #[inline]
-    pub unsafe fn new_2bb9(
-        __u: *const MatcherBase<*mut Node, *mut Node>,
-        __u_2: *const EqMatcher<TNode<Uint32T>>,
-    ) -> Self {
+    pub unsafe fn new_2bb9(__u: *const MatcherBase<*mut Node>, __u_2: *const EqMatcher<TNode<Uint32T>>) -> Self {
         Self {
             __base_: __tuple_impl_b7b4::new_2837(__forward_args { _empty: 0 }, __u, __u_2),
             _of: std::marker::PhantomData,
@@ -24648,10 +24655,7 @@ impl tuple_90f6 {
 
 impl tuple_6d18 {
     #[inline]
-    pub unsafe fn new_6c24(
-        __u: *const MatcherBase<*mut Node, *mut Node>,
-        __u_2: *const EqMatcher<TNode<Word32T>>,
-    ) -> Self {
+    pub unsafe fn new_6c24(__u: *const MatcherBase<*mut Node>, __u_2: *const EqMatcher<TNode<Word32T>>) -> Self {
         Self {
             __base_: __tuple_impl_9cde::new_ca0f(__forward_args { _empty: 0 }, __u, __u_2),
             _of: std::marker::PhantomData,
@@ -24661,7 +24665,7 @@ impl tuple_6d18 {
 
 impl tuple_905d {
     #[inline]
-    pub unsafe fn new_1af6(__u: *const MatcherBase<*mut Node, *mut Node>, __u_2: *const EqMatcher<*mut Node>) -> Self {
+    pub unsafe fn new_1af6(__u: *const MatcherBase<*mut Node>, __u_2: *const EqMatcher<*mut Node>) -> Self {
         Self {
             __base_: __tuple_impl_829c::new_d4a0(__forward_args { _empty: 0 }, __u, __u_2),
             _of: std::marker::PhantomData,
@@ -24710,7 +24714,7 @@ impl tuple_363a {
 
 impl tuple_6dec {
     #[inline]
-    pub unsafe fn new_2c89(__u: *const MatcherBase<u8, u8>, __u_2: *const EqMatcher<u8>) -> Self {
+    pub unsafe fn new_2c89(__u: *const MatcherBase<u8>, __u_2: *const EqMatcher<u8>) -> Self {
         Self {
             __base_: __tuple_impl_7a5c::new_df8b(__forward_args { _empty: 0 }, __u, __u_2),
             _of: std::marker::PhantomData,
@@ -24721,7 +24725,7 @@ impl tuple_6dec {
 impl tuple_41d6 {
     #[inline]
     pub unsafe fn new_d131(
-        __u: *const MatcherBase<StoreRepresentation, StoreRepresentation>,
+        __u: *const MatcherBase<StoreRepresentation>,
         __u_2: *const EqMatcher<StoreRepresentation>,
     ) -> Self {
         Self {
@@ -24733,7 +24737,7 @@ impl tuple_41d6 {
 
 impl tuple_083c {
     #[inline]
-    pub unsafe fn new_da0a(__u: *const MatcherBase<Status, Status>, __u_2: *const MatcherInterface<Status>) -> Self {
+    pub unsafe fn new_da0a(__u: *const MatcherBase<Status>, __u_2: *const MatcherInterface<Status>) -> Self {
         Self {
             __base_: __tuple_impl_cab9::new_5601(__forward_args { _empty: 0 }, __u, __u_2),
             _of: std::marker::PhantomData,
@@ -25028,8 +25032,8 @@ impl tuple_f893 {
 impl tuple_782c {
     #[inline]
     pub unsafe fn new_5fbf(
-        __u: *mut internal_ValueArray_b7f49<FlagAndName, FlatTupleBase_f06c>,
-        __u_2: Option<unsafe fn(*mut string, TestParamInfo<FlagAndName>)>,
+        __u: *mut internal_ValueArray_b7f49<FlagAndName>,
+        __u_2: Option<unsafe fn(*mut basic_string<i8>, TestParamInfo<FlagAndName>)>,
     ) -> Self {
         Self {
             __base_: __tuple_impl_c4bd::new_42d3(__forward_args { _empty: 0 }, __u, __u_2),
@@ -25051,7 +25055,7 @@ impl tuple_3599 {
     }
 }
 
-impl __Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842> {
+impl tuple_u8_ElementOfImplCorpusType {
     #[inline]
     pub unsafe fn new_u8_ElementOfImplCorpusType_0(__u: u8, __u_2: ElementOfImplCorpusType) -> Self {
         Self {
@@ -25083,10 +25087,7 @@ impl tuple_Isolate_ptr_u32 {
 
 impl tuple_Isolate_ptr_Local_Object {
     #[inline]
-    pub unsafe fn new_Isolate_ptr_Local_Object_0(
-        __u: *mut Isolate,
-        __u_2: Local<crate::include::v8_object::Object>,
-    ) -> Self {
+    pub unsafe fn new_Isolate_ptr_Local_Object_0(__u: *mut Isolate, __u_2: Local<Object>) -> Self {
         Self {
             __base_: __tuple_impl_677e::new_Isolate_ptr_Local_Object(__forward_args { _empty: 0 }, __u, __u_2),
             _of: std::marker::PhantomData,
@@ -25499,24 +25500,18 @@ pub unsafe fn get_0_set_i32_ref_set_i32_ref(__t: *mut tuple_set_i32_ref_set_i32_
 }
 
 #[inline]
-pub unsafe fn get_0_string_ref_Value_ref(__t: *mut tuple_string_ref_Value_ref) -> *const string {
-    __Cr___tuple_leaf_ee905::<0, *const string>::__Cr_get_6bd9f(
-        &raw mut (*__t).__base_.base___tuple_leaf_0_string_ref_0,
-    )
+pub unsafe fn get_0_string_ref_Value_ref(__t: *mut tuple_string_ref_Value_ref) -> *const basic_string<i8> {
+    __Cr___tuple_leaf_0_string_ref_0_7d120::__Cr_get_6bd9f(&raw mut (*__t).__base_.base___tuple_leaf_0_string_ref_0)
 }
 
 #[inline]
-pub unsafe fn get_0_string_ref_a898(__t: *mut tuple_string_ref_85d2) -> *const string {
-    __Cr___tuple_leaf_ee905::<0, *const string>::__Cr_get_6bd9f(
-        &raw mut (*__t).__base_.base___tuple_leaf_0_string_ref_0,
-    )
+pub unsafe fn get_0_string_ref_a898(__t: *mut tuple_string_ref_85d2) -> *const basic_string<i8> {
+    __Cr___tuple_leaf_0_string_ref_0_7d120::__Cr_get_6bd9f(&raw mut (*__t).__base_.base___tuple_leaf_0_string_ref_0)
 }
 
 #[inline]
-pub unsafe fn get_0_string_ref_2535(__t: *mut tuple_string_ref_4e6b) -> *const string {
-    __Cr___tuple_leaf_ee905::<0, *const string>::__Cr_get_6bd9f(
-        &raw mut (*__t).__base_.base___tuple_leaf_0_string_ref_0,
-    )
+pub unsafe fn get_0_string_ref_2535(__t: *mut tuple_string_ref_4e6b) -> *const basic_string<i8> {
+    __Cr___tuple_leaf_0_string_ref_0_7d120::__Cr_get_6bd9f(&raw mut (*__t).__base_.base___tuple_leaf_0_string_ref_0)
 }
 
 #[inline]
@@ -25815,26 +25810,24 @@ pub unsafe fn get_0_CopyableAny_5897(__t: *mut tuple_CopyableAny_aefe) -> *mut C
 }
 
 #[inline]
-pub unsafe fn get_0_CopyableAny_CopyableAny(
-    __t: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
-) -> *mut CopyableAny {
+pub unsafe fn get_0_CopyableAny_CopyableAny(__t: *mut tuple_CopyableAny_CopyableAny) -> *mut CopyableAny {
     __Cr___tuple_leaf_ee905::<0, CopyableAny>::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_0_CopyableAny_0)
 }
 
 #[inline]
-pub unsafe fn get_0_6b95(__t: *mut tuple_043d) -> *mut ElementOfImpl<i32, vector_i32> {
+pub unsafe fn get_0_6b95(__t: *mut tuple_043d) -> *mut ElementOfImpl<i32> {
     __tuple_leaf_0_ElementOfImpl_i32_0::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_0_ElementOfImpl_i32_0)
 }
 
 #[inline]
-pub unsafe fn get_0_b40b(__t: *mut tuple_28e7) -> *mut ElementOfImpl<vector_JsType, vector_vector_u8> {
+pub unsafe fn get_0_b40b(__t: *mut tuple_28e7) -> *mut ElementOfImpl<vector_JsType> {
     __tuple_leaf_0_ElementOfImpl_vector_u8_0::__Cr_get_de6a9(
         &raw mut (*__t).__base_.base___tuple_leaf_0_ElementOfImpl_vector_u8_0,
     )
 }
 
 #[inline]
-pub unsafe fn get_0_7ebf(__t: *mut tuple_e332) -> *mut ElementOfImpl<vector_u16, vector_vector_u16> {
+pub unsafe fn get_0_7ebf(__t: *mut tuple_e332) -> *mut ElementOfImpl<vector_u16> {
     __tuple_leaf_0_ElementOfImpl_vector_u16_0::__Cr_get_de6a9(
         &raw mut (*__t).__base_.base___tuple_leaf_0_ElementOfImpl_vector_u16_0,
     )
@@ -25867,9 +25860,7 @@ pub unsafe fn get_0_05be(__t: *mut tuple_e635) -> *mut ElementOfImpl_WrapperKind
 }
 
 #[inline]
-pub unsafe fn get_0_e590(
-    __t: *mut tuple_8f7e,
-) -> *mut ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree> {
+pub unsafe fn get_0_e590(__t: *mut tuple_8f7e) -> *mut ElementOfImpl<FuzzExtMulPairwiseTree> {
     __tuple_leaf_0_b332::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_0_b332)
 }
 
@@ -26400,17 +26391,17 @@ pub unsafe fn get_0_571b(
 }
 
 #[inline]
-pub unsafe fn get_0_8e53(
-    __t: *mut tuple_optional_string_966a,
-) -> *mut __Cr_optional_695cf<string, __optional_move_base_string_0> {
-    __tuple_leaf_0_optional_string_0::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_0_optional_string_0)
+pub unsafe fn get_0_8e53(__t: *mut tuple_optional_string_966a) -> *mut optional_string {
+    __Cr___tuple_leaf_ee905::<0, optional_string>::__Cr_get_de6a9(
+        &raw mut (*__t).__base_.base___tuple_leaf_0_optional_string_0,
+    )
 }
 
 #[inline]
-pub unsafe fn get_0_e3bd(
-    __t: *mut tuple_optional_string_optional_string,
-) -> *mut __Cr_optional_695cf<string, __optional_move_base_string_0> {
-    __tuple_leaf_0_optional_string_0::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_0_optional_string_0)
+pub unsafe fn get_0_e3bd(__t: *mut tuple_optional_string_optional_string) -> *mut optional_string {
+    __Cr___tuple_leaf_ee905::<0, optional_string>::__Cr_get_de6a9(
+        &raw mut (*__t).__base_.base___tuple_leaf_0_optional_string_0,
+    )
 }
 
 #[inline]
@@ -26450,23 +26441,23 @@ pub unsafe fn get_0_set_i32_set_i32(__t: *mut tuple_set_i32_set_i32) -> *mut set
 }
 
 #[inline]
-pub unsafe fn get_0_string_CopyableAny(__t: *mut tuple_string_CopyableAny) -> *mut string {
-    __Cr___tuple_leaf_ee905::<0, string>::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_0_string_0)
+pub unsafe fn get_0_string_CopyableAny(__t: *mut tuple_string_CopyableAny) -> *mut basic_string<i8> {
+    __tuple_leaf_0_string_0::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_0_string_0)
 }
 
 #[inline]
-pub unsafe fn get_0_string_string(__t: *mut tuple_string_string) -> *mut string {
-    __Cr___tuple_leaf_ee905::<0, string>::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_0_string_0)
+pub unsafe fn get_0_string_string(__t: *mut tuple_string_string) -> *mut basic_string<i8> {
+    __tuple_leaf_0_string_0::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_0_string_0)
 }
 
 #[inline]
-pub unsafe fn get_0_string_Flags_vector_u8(__t: *mut tuple_string_Flags_vector_u8) -> *mut string {
-    __Cr___tuple_leaf_ee905::<0, string>::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_0_string_0)
+pub unsafe fn get_0_string_Flags_vector_u8(__t: *mut tuple_string_Flags_vector_u8) -> *mut basic_string<i8> {
+    __tuple_leaf_0_string_0::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_0_string_0)
 }
 
 #[inline]
-pub unsafe fn get_0_string_Flags_vector_u16(__t: *mut tuple_string_Flags_vector_u16) -> *mut string {
-    __Cr___tuple_leaf_ee905::<0, string>::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_0_string_0)
+pub unsafe fn get_0_string_Flags_vector_u16(__t: *mut tuple_string_Flags_vector_u16) -> *mut basic_string<i8> {
+    __tuple_leaf_0_string_0::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_0_string_0)
 }
 
 #[inline]
@@ -26578,9 +26569,7 @@ pub unsafe fn get_0_u8_f64_f64(__t: *mut tuple_u8_f64_f64) -> *mut u8 {
 }
 
 #[inline]
-pub unsafe fn get_0_u8_ElementOfImplCorpusType(
-    __t: *mut __Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>,
-) -> *mut u8 {
+pub unsafe fn get_0_u8_ElementOfImplCorpusType(__t: *mut tuple_u8_ElementOfImplCorpusType) -> *mut u8 {
     __Cr___tuple_leaf_ee905::<0, u8>::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_0_u8_0)
 }
 
@@ -26978,12 +26967,12 @@ pub unsafe fn get_1_string_ref_Value_ref(__t: *mut tuple_string_ref_Value_ref) -
 }
 
 #[inline]
-pub unsafe fn get_1_string_ref_e4d1(__t: *mut tuple_string_ref_85d2) -> *const Flags<i32, i32> {
+pub unsafe fn get_1_string_ref_e4d1(__t: *mut tuple_string_ref_85d2) -> *const Flags<i32> {
     __tuple_leaf_1_Flags_ref_0::__Cr_get_6bd9f(&raw mut (*__t).__base_.base___tuple_leaf_1_Flags_ref_0)
 }
 
 #[inline]
-pub unsafe fn get_1_string_ref_658d(__t: *mut tuple_string_ref_4e6b) -> *const Flags<i32, i32> {
+pub unsafe fn get_1_string_ref_658d(__t: *mut tuple_string_ref_4e6b) -> *const Flags<i32> {
     __tuple_leaf_1_Flags_ref_0::__Cr_get_6bd9f(&raw mut (*__t).__base_.base___tuple_leaf_1_Flags_ref_0)
 }
 
@@ -27269,9 +27258,7 @@ pub unsafe fn get_1_CopyableAny_128a(__t: *mut tuple_CopyableAny_aefe) -> *mut C
 }
 
 #[inline]
-pub unsafe fn get_1_CopyableAny_CopyableAny(
-    __t: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
-) -> *mut CopyableAny {
+pub unsafe fn get_1_CopyableAny_CopyableAny(__t: *mut tuple_CopyableAny_CopyableAny) -> *mut CopyableAny {
     __Cr___tuple_leaf_ee905::<1, CopyableAny>::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_1_CopyableAny_0)
 }
 
@@ -27319,9 +27306,7 @@ pub unsafe fn get_1_22dd(__t: *mut tuple_e635) -> *mut ElementOfImpl_OpKind {
 }
 
 #[inline]
-pub unsafe fn get_1_fee1(
-    __t: *mut tuple_8f7e,
-) -> *mut ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree> {
+pub unsafe fn get_1_fee1(__t: *mut tuple_8f7e) -> *mut ElementOfImpl<FuzzExtMulPairwiseTree> {
     __tuple_leaf_1_12df::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_1_12df)
 }
 
@@ -27461,9 +27446,7 @@ pub unsafe fn get_1_ElementOfImplCorpusType_u8(__t: *mut tuple_ElementOfImplCorp
 }
 
 #[inline]
-pub unsafe fn get_1_InRangeImpl_i8_510f(
-    __t: *mut tuple_InRangeImpl_i8_ElementOfImpl_i8,
-) -> *mut ElementOfImpl<i8, vector_i8> {
+pub unsafe fn get_1_InRangeImpl_i8_510f(__t: *mut tuple_InRangeImpl_i8_ElementOfImpl_i8) -> *mut ElementOfImpl<i8> {
     __tuple_leaf_1_ElementOfImpl_i8_0::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_1_ElementOfImpl_i8_0)
 }
 
@@ -27547,17 +27530,13 @@ pub unsafe fn get_1_ASTNode_1d35(__t: *mut tuple_ASTNode_CopyableAny_CopyableAny
 }
 
 #[inline]
-pub unsafe fn get_1_a4f8(__t: *mut tuple_a93c) -> *mut Domain_Flags {
-    __Cr___tuple_leaf_ee905::<1, Domain_Flags>::__Cr_get_de6a9(
-        &raw mut (*__t).__base_.base___tuple_leaf_1_Domain_Flags_0,
-    )
+pub unsafe fn get_1_a4f8(__t: *mut tuple_a93c) -> *mut Domain<Flags<i32>> {
+    __tuple_leaf_1_Domain_Flags_0::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_1_Domain_Flags_0)
 }
 
 #[inline]
-pub unsafe fn get_1_dc8e(__t: *mut tuple_8976) -> *mut Domain_Flags {
-    __Cr___tuple_leaf_ee905::<1, Domain_Flags>::__Cr_get_de6a9(
-        &raw mut (*__t).__base_.base___tuple_leaf_1_Domain_Flags_0,
-    )
+pub unsafe fn get_1_dc8e(__t: *mut tuple_8976) -> *mut Domain<Flags<i32>> {
+    __tuple_leaf_1_Domain_Flags_0::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_1_Domain_Flags_0)
 }
 
 #[inline]
@@ -27881,10 +27860,10 @@ pub unsafe fn get_1_1591(
 }
 
 #[inline]
-pub unsafe fn get_1_44c8(
-    __t: *mut tuple_optional_string_optional_string,
-) -> *mut __Cr_optional_695cf<string, __optional_move_base_string_0> {
-    __tuple_leaf_1_optional_string_0::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_1_optional_string_0)
+pub unsafe fn get_1_44c8(__t: *mut tuple_optional_string_optional_string) -> *mut optional_string {
+    __Cr___tuple_leaf_ee905::<1, optional_string>::__Cr_get_de6a9(
+        &raw mut (*__t).__base_.base___tuple_leaf_1_optional_string_0,
+    )
 }
 
 #[inline]
@@ -27927,17 +27906,17 @@ pub unsafe fn get_1_string_CopyableAny(__t: *mut tuple_string_CopyableAny) -> *m
 }
 
 #[inline]
-pub unsafe fn get_1_string_string(__t: *mut tuple_string_string) -> *mut string {
-    __Cr___tuple_leaf_ee905::<1, string>::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_1_string_0)
+pub unsafe fn get_1_string_string(__t: *mut tuple_string_string) -> *mut basic_string<i8> {
+    __tuple_leaf_1_string_0::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_1_string_0)
 }
 
 #[inline]
-pub unsafe fn get_1_string_Flags_vector_u8(__t: *mut tuple_string_Flags_vector_u8) -> *mut Flags<i32, i32> {
+pub unsafe fn get_1_string_Flags_vector_u8(__t: *mut tuple_string_Flags_vector_u8) -> *mut Flags<i32> {
     __tuple_leaf_1_Flags_0::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_1_Flags_0)
 }
 
 #[inline]
-pub unsafe fn get_1_string_Flags_vector_u16(__t: *mut tuple_string_Flags_vector_u16) -> *mut Flags<i32, i32> {
+pub unsafe fn get_1_string_Flags_vector_u16(__t: *mut tuple_string_Flags_vector_u16) -> *mut Flags<i32> {
     __tuple_leaf_1_Flags_0::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_1_Flags_0)
 }
 
@@ -28047,7 +28026,7 @@ pub unsafe fn get_1_u8_f64_f64(__t: *mut tuple_u8_f64_f64) -> *mut f64 {
 
 #[inline]
 pub unsafe fn get_1_u8_ElementOfImplCorpusType(
-    __t: *mut __Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>,
+    __t: *mut tuple_u8_ElementOfImplCorpusType,
 ) -> *mut ElementOfImplCorpusType {
     __Cr___tuple_leaf_ee905::<1, usize>::__Cr_get_de6a9(
         &raw mut (*__t).__base_.base___tuple_leaf_1_ElementOfImplCorpusType_0,
@@ -28199,7 +28178,9 @@ pub unsafe fn get_1_member_FuzzTestFuzzerImpl_ptr(
 }
 
 #[inline]
-pub unsafe fn get_2_const_i8_ptr_0e7f(__t: *mut tuple_const_i8_ptr_c33f) -> *mut Handle<Object> {
+pub unsafe fn get_2_const_i8_ptr_0e7f(
+    __t: *mut tuple_const_i8_ptr_c33f,
+) -> *mut Handle<crate::src::objects::objects::Object> {
     __tuple_leaf_2_Handle_Object_0::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_2_Handle_Object_0)
 }
 
@@ -28575,7 +28556,7 @@ pub unsafe fn get_2_5f1a(__t: *mut tuple_2094) -> *mut SequenceContainerOfImpl_c
 }
 
 #[inline]
-pub unsafe fn get_2_ba36(__t: *mut tuple_f5b0) -> *mut ElementOfImpl<Nullability, vector_Nullability> {
+pub unsafe fn get_2_ba36(__t: *mut tuple_f5b0) -> *mut ElementOfImpl<Nullability> {
     __tuple_leaf_2_ElementOfImpl_Nullability_0::__Cr_get_de6a9(
         &raw mut (*__t).__base_.base___tuple_leaf_2_ElementOfImpl_Nullability_0,
     )
@@ -29301,8 +29282,10 @@ pub unsafe fn get_3_WasmOpcode_8a23(__t: *mut tuple_WasmOpcode_25df) -> *mut Was
 }
 
 #[inline]
-pub unsafe fn get_4_6cfb(__t: *mut tuple_17fb) -> *const __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752> {
-    __tuple_leaf_4_1aba::__Cr_get_6bd9f(&raw mut (*__t).__base_.base___tuple_leaf_4_1aba)
+pub unsafe fn get_4_6cfb(__t: *mut tuple_17fb) -> *const tuple_CopyableAny_CopyableAny {
+    __Cr___tuple_leaf_ee905::<4, *const tuple_CopyableAny_CopyableAny>::__Cr_get_6bd9f(
+        &raw mut (*__t).__base_.base___tuple_leaf_4_1aba,
+    )
 }
 
 #[inline]
@@ -29365,8 +29348,10 @@ pub unsafe fn get_4_45c5(__t: *mut tuple_1b51) -> *mut ElementOfImpl_WasmOpcode 
 }
 
 #[inline]
-pub unsafe fn get_4_4bf8(__t: *mut tuple_3d6d) -> *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752> {
-    __tuple_leaf_4_0661::__Cr_get_6bd9f(&raw mut (*__t).__base_.base___tuple_leaf_4_0661)
+pub unsafe fn get_4_4bf8(__t: *mut tuple_3d6d) -> *mut tuple_CopyableAny_CopyableAny {
+    __Cr___tuple_leaf_ee905::<4, *mut tuple_CopyableAny_CopyableAny>::__Cr_get_6bd9f(
+        &raw mut (*__t).__base_.base___tuple_leaf_4_0661,
+    )
 }
 
 #[inline]
@@ -29377,8 +29362,10 @@ pub unsafe fn get_4_efae(__t: *mut tuple_0d7b) -> *mut __Cr_array_b7f31<u8, 16> 
 }
 
 #[inline]
-pub unsafe fn get_4_9804(__t: *mut tuple_5abf) -> *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752> {
-    __tuple_leaf_4_7549::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_4_7549)
+pub unsafe fn get_4_9804(__t: *mut tuple_5abf) -> *mut tuple_CopyableAny_CopyableAny {
+    __Cr___tuple_leaf_ee905::<4, tuple_CopyableAny_CopyableAny>::__Cr_get_de6a9(
+        &raw mut (*__t).__base_.base___tuple_leaf_4_7549,
+    )
 }
 
 #[inline]
@@ -29416,10 +29403,10 @@ pub unsafe fn get_4_91b4(__t: *mut tuple_5bd2) -> *mut list_db77 {
 }
 
 #[inline]
-pub unsafe fn get_4_4042(__t: *mut tuple_166c) -> *mut optional_tuple_CopyableAny_CopyableAny {
-    __Cr___tuple_leaf_ee905::<4, optional_tuple_CopyableAny_CopyableAny>::__Cr_get_de6a9(
-        &raw mut (*__t).__base_.base___tuple_leaf_4_0f8b,
-    )
+pub unsafe fn get_4_4042(
+    __t: *mut tuple_166c,
+) -> *mut __Cr_optional_695cf<tuple_CopyableAny_CopyableAny, __optional_move_base_tuple_CopyableAny_CopyableAny_0> {
+    __tuple_leaf_4_0f8b::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_4_0f8b)
 }
 
 #[inline]
@@ -29450,10 +29437,10 @@ pub unsafe fn get_4_WasmOpcode_9a36(__t: *mut tuple_WasmOpcode_25df) -> *mut __C
 }
 
 #[inline]
-pub unsafe fn get_5_eddc(
-    __t: *mut tuple_17fb,
-) -> *const __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32> {
-    __tuple_leaf_5_6b94::__Cr_get_6bd9f(&raw mut (*__t).__base_.base___tuple_leaf_5_6b94)
+pub unsafe fn get_5_eddc(__t: *mut tuple_17fb) -> *const variant_ElementOfImplCorpusType_i32 {
+    __Cr___tuple_leaf_ee905::<5, *const variant_ElementOfImplCorpusType_i32>::__Cr_get_6bd9f(
+        &raw mut (*__t).__base_.base___tuple_leaf_5_6b94,
+    )
 }
 
 #[inline]
@@ -29502,10 +29489,10 @@ pub unsafe fn get_5_8fcf(__t: *mut tuple_1b51) -> *mut ElementOfImpl_WasmOpcode 
 }
 
 #[inline]
-pub unsafe fn get_5_1159(
-    __t: *mut tuple_3d6d,
-) -> *mut __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32> {
-    __tuple_leaf_5_64c3::__Cr_get_6bd9f(&raw mut (*__t).__base_.base___tuple_leaf_5_64c3)
+pub unsafe fn get_5_1159(__t: *mut tuple_3d6d) -> *mut variant_ElementOfImplCorpusType_i32 {
+    __Cr___tuple_leaf_ee905::<5, *mut variant_ElementOfImplCorpusType_i32>::__Cr_get_6bd9f(
+        &raw mut (*__t).__base_.base___tuple_leaf_5_64c3,
+    )
 }
 
 #[inline]
@@ -29516,10 +29503,10 @@ pub unsafe fn get_5_e72e(__t: *mut tuple_0d7b) -> *mut __Cr_array_b7f31<u8, 16> 
 }
 
 #[inline]
-pub unsafe fn get_5_529d(
-    __t: *mut tuple_5abf,
-) -> *mut __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32> {
-    __tuple_leaf_5_be6c::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_5_be6c)
+pub unsafe fn get_5_529d(__t: *mut tuple_5abf) -> *mut variant_ElementOfImplCorpusType_i32 {
+    __Cr___tuple_leaf_ee905::<5, variant_ElementOfImplCorpusType_i32>::__Cr_get_de6a9(
+        &raw mut (*__t).__base_.base___tuple_leaf_5_be6c,
+    )
 }
 
 #[inline]
@@ -29540,8 +29527,8 @@ pub unsafe fn get_5_InRangeImpl_u8_0224(__t: *mut tuple_InRangeImpl_u8_6429) -> 
 }
 
 #[inline]
-pub unsafe fn get_5_6bbb(__t: *mut tuple_166c) -> *mut optional_a58a {
-    __Cr___tuple_leaf_ee905::<5, optional_a58a>::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_5_ed74)
+pub unsafe fn get_5_6bbb(__t: *mut tuple_166c) -> *mut __Cr_optional_15d95<variant_ElementOfImplCorpusType_i32> {
+    __tuple_leaf_5_ed74::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_5_ed74)
 }
 
 #[inline]
@@ -30086,30 +30073,28 @@ pub unsafe fn get_0_CopyableAny_63fe(__t: *const tuple_CopyableAny_aefe) -> *con
 }
 
 #[inline]
-pub unsafe fn get_0_CopyableAny_CopyableAny_1094(
-    __t: *const __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
-) -> *const CopyableAny {
+pub unsafe fn get_0_CopyableAny_CopyableAny_1094(__t: *const tuple_CopyableAny_CopyableAny) -> *const CopyableAny {
     __Cr___tuple_leaf_ee905::<0, CopyableAny>::__Cr_get_const_31685(
         &raw const (*__t).__base_.base___tuple_leaf_0_CopyableAny_0,
     )
 }
 
 #[inline]
-pub unsafe fn get_0_0147(__t: *const tuple_043d) -> *const ElementOfImpl<i32, vector_i32> {
+pub unsafe fn get_0_0147(__t: *const tuple_043d) -> *const ElementOfImpl<i32> {
     __tuple_leaf_0_ElementOfImpl_i32_0::__Cr_get_const_31685(
         &raw const (*__t).__base_.base___tuple_leaf_0_ElementOfImpl_i32_0,
     )
 }
 
 #[inline]
-pub unsafe fn get_0_02d5(__t: *const tuple_28e7) -> *const ElementOfImpl<vector_JsType, vector_vector_u8> {
+pub unsafe fn get_0_02d5(__t: *const tuple_28e7) -> *const ElementOfImpl<vector_JsType> {
     __tuple_leaf_0_ElementOfImpl_vector_u8_0::__Cr_get_const_31685(
         &raw const (*__t).__base_.base___tuple_leaf_0_ElementOfImpl_vector_u8_0,
     )
 }
 
 #[inline]
-pub unsafe fn get_0_4746(__t: *const tuple_e332) -> *const ElementOfImpl<vector_u16, vector_vector_u16> {
+pub unsafe fn get_0_4746(__t: *const tuple_e332) -> *const ElementOfImpl<vector_u16> {
     __tuple_leaf_0_ElementOfImpl_vector_u16_0::__Cr_get_const_31685(
         &raw const (*__t).__base_.base___tuple_leaf_0_ElementOfImpl_vector_u16_0,
     )
@@ -30144,9 +30129,7 @@ pub unsafe fn get_0_f8ac(__t: *const tuple_e635) -> *const ElementOfImpl_Wrapper
 }
 
 #[inline]
-pub unsafe fn get_0_6cd7(
-    __t: *const tuple_8f7e,
-) -> *const ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree> {
+pub unsafe fn get_0_6cd7(__t: *const tuple_8f7e) -> *const ElementOfImpl<FuzzExtMulPairwiseTree> {
     __tuple_leaf_0_b332::__Cr_get_const_31685(&raw const (*__t).__base_.base___tuple_leaf_0_b332)
 }
 
@@ -30470,23 +30453,23 @@ pub unsafe fn get_0_set_i32_set_i32_1094(__t: *const tuple_set_i32_set_i32) -> *
 }
 
 #[inline]
-pub unsafe fn get_0_string_CopyableAny_1094(__t: *const tuple_string_CopyableAny) -> *const string {
-    __Cr___tuple_leaf_ee905::<0, string>::__Cr_get_const_31685(&raw const (*__t).__base_.base___tuple_leaf_0_string_0)
+pub unsafe fn get_0_string_CopyableAny_1094(__t: *const tuple_string_CopyableAny) -> *const basic_string<i8> {
+    __tuple_leaf_0_string_0::__Cr_get_const_31685(&raw const (*__t).__base_.base___tuple_leaf_0_string_0)
 }
 
 #[inline]
-pub unsafe fn get_0_string_string_1094(__t: *const tuple_string_string) -> *const string {
-    __Cr___tuple_leaf_ee905::<0, string>::__Cr_get_const_31685(&raw const (*__t).__base_.base___tuple_leaf_0_string_0)
+pub unsafe fn get_0_string_string_1094(__t: *const tuple_string_string) -> *const basic_string<i8> {
+    __tuple_leaf_0_string_0::__Cr_get_const_31685(&raw const (*__t).__base_.base___tuple_leaf_0_string_0)
 }
 
 #[inline]
-pub unsafe fn get_0_string_Flags_vector_u8_1094(__t: *const tuple_string_Flags_vector_u8) -> *const string {
-    __Cr___tuple_leaf_ee905::<0, string>::__Cr_get_const_31685(&raw const (*__t).__base_.base___tuple_leaf_0_string_0)
+pub unsafe fn get_0_string_Flags_vector_u8_1094(__t: *const tuple_string_Flags_vector_u8) -> *const basic_string<i8> {
+    __tuple_leaf_0_string_0::__Cr_get_const_31685(&raw const (*__t).__base_.base___tuple_leaf_0_string_0)
 }
 
 #[inline]
-pub unsafe fn get_0_string_Flags_vector_u16_1094(__t: *const tuple_string_Flags_vector_u16) -> *const string {
-    __Cr___tuple_leaf_ee905::<0, string>::__Cr_get_const_31685(&raw const (*__t).__base_.base___tuple_leaf_0_string_0)
+pub unsafe fn get_0_string_Flags_vector_u16_1094(__t: *const tuple_string_Flags_vector_u16) -> *const basic_string<i8> {
+    __tuple_leaf_0_string_0::__Cr_get_const_31685(&raw const (*__t).__base_.base___tuple_leaf_0_string_0)
 }
 
 #[inline]
@@ -30542,69 +30525,63 @@ pub unsafe fn get_0_vector_i32_i32_1094(__t: *const tuple_vector_i32_i32) -> *co
 }
 
 #[inline]
-pub unsafe fn get_0_f77b(__t: *const tuple_6c30) -> *const Matcher<unique_ptr_IdleTask, unique_ptr_IdleTask> {
+pub unsafe fn get_0_f77b(__t: *const tuple_6c30) -> *const Matcher<unique_ptr_IdleTask> {
     __tuple_leaf_0_Matcher_unique_ptr_IdleTask_0::__Cr_get_const_31685(
         &raw const (*__t).__base_.base___tuple_leaf_0_Matcher_unique_ptr_IdleTask_0,
     )
 }
 
 #[inline]
-pub unsafe fn get_0_1547(
-    __t: *const tuple_fe2e,
-) -> *const Matcher<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1> {
+pub unsafe fn get_0_1547(__t: *const tuple_fe2e) -> *const Matcher<__Cr_unique_ptr_Task_abff1> {
     __tuple_leaf_0_Matcher_unique_ptr_Task_0::__Cr_get_const_31685(
         &raw const (*__t).__base_.base___tuple_leaf_0_Matcher_unique_ptr_Task_0,
     )
 }
 
 #[inline]
-pub unsafe fn get_0_4375(
-    __t: *const tuple_01b8,
-) -> *const Matcher<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1> {
+pub unsafe fn get_0_4375(__t: *const tuple_01b8) -> *const Matcher<__Cr_unique_ptr_Task_abff1> {
     __tuple_leaf_0_Matcher_unique_ptr_Task_0::__Cr_get_const_31685(
         &raw const (*__t).__base_.base___tuple_leaf_0_Matcher_unique_ptr_Task_0,
     )
 }
 
 #[inline]
-pub unsafe fn get_0_4f16(
-    __t: *const tuple_Matcher_Isolate_ptr_Matcher_u32,
-) -> *const Matcher<*mut Isolate, *mut Isolate> {
+pub unsafe fn get_0_4f16(__t: *const tuple_Matcher_Isolate_ptr_Matcher_u32) -> *const Matcher<*mut Isolate> {
     __tuple_leaf_0_Matcher_Isolate_ptr_0::__Cr_get_const_31685(
         &raw const (*__t).__base_.base___tuple_leaf_0_Matcher_Isolate_ptr_0,
     )
 }
 
 #[inline]
-pub unsafe fn get_0_7ae2(__t: *const tuple_b8cb) -> *const Matcher<*mut Isolate, *mut Isolate> {
+pub unsafe fn get_0_7ae2(__t: *const tuple_b8cb) -> *const Matcher<*mut Isolate> {
     __tuple_leaf_0_Matcher_Isolate_ptr_0::__Cr_get_const_31685(
         &raw const (*__t).__base_.base___tuple_leaf_0_Matcher_Isolate_ptr_0,
     )
 }
 
 #[inline]
-pub unsafe fn get_0_fde7(__t: *const tuple_0804) -> *const Matcher<*mut Isolate, *mut Isolate> {
+pub unsafe fn get_0_fde7(__t: *const tuple_0804) -> *const Matcher<*mut Isolate> {
     __tuple_leaf_0_Matcher_Isolate_ptr_0::__Cr_get_const_31685(
         &raw const (*__t).__base_.base___tuple_leaf_0_Matcher_Isolate_ptr_0,
     )
 }
 
 #[inline]
-pub unsafe fn get_0_4856(__t: *const tuple_Matcher_Node_ptr_fb6a) -> *const Matcher<*mut Node, *mut Node> {
+pub unsafe fn get_0_4856(__t: *const tuple_Matcher_Node_ptr_fb6a) -> *const Matcher<*mut Node> {
     __tuple_leaf_0_Matcher_Node_ptr_0::__Cr_get_const_31685(
         &raw const (*__t).__base_.base___tuple_leaf_0_Matcher_Node_ptr_0,
     )
 }
 
 #[inline]
-pub unsafe fn get_0_fa99(__t: *const tuple_Matcher_Node_ptr_c7d4) -> *const Matcher<*mut Node, *mut Node> {
+pub unsafe fn get_0_fa99(__t: *const tuple_Matcher_Node_ptr_c7d4) -> *const Matcher<*mut Node> {
     __tuple_leaf_0_Matcher_Node_ptr_0::__Cr_get_const_31685(
         &raw const (*__t).__base_.base___tuple_leaf_0_Matcher_Node_ptr_0,
     )
 }
 
 #[inline]
-pub unsafe fn get_0_39ca(__t: *const tuple_Matcher_Node_ptr_829d) -> *const Matcher<*mut Node, *mut Node> {
+pub unsafe fn get_0_39ca(__t: *const tuple_Matcher_Node_ptr_829d) -> *const Matcher<*mut Node> {
     __tuple_leaf_0_Matcher_Node_ptr_0::__Cr_get_const_31685(
         &raw const (*__t).__base_.base___tuple_leaf_0_Matcher_Node_ptr_0,
     )
@@ -30759,16 +30736,14 @@ pub unsafe fn get_0_a0e0(__t: *const tuple_5958) -> *const ValueArray_0687 {
 }
 
 #[inline]
-pub unsafe fn get_0_c2c9(__t: *const tuple_fd1d) -> *const ValueArray_1235 {
-    __Cr___tuple_leaf_ee905::<0, ValueArray_1235>::__Cr_get_const_31685(
-        &raw const (*__t).__base_.base___tuple_leaf_0_e57a,
-    )
+pub unsafe fn get_0_c2c9(
+    __t: *const tuple_fd1d,
+) -> *const internal_ValueArray_34225<IndependentValueType, IndependentHeapType> {
+    __tuple_leaf_0_e57a::__Cr_get_const_31685(&raw const (*__t).__base_.base___tuple_leaf_0_e57a)
 }
 
 #[inline]
-pub unsafe fn get_0_u8_ElementOfImplCorpusType_1094(
-    __t: *const __Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>,
-) -> *const u8 {
+pub unsafe fn get_0_u8_ElementOfImplCorpusType_1094(__t: *const tuple_u8_ElementOfImplCorpusType) -> *const u8 {
     __Cr___tuple_leaf_ee905::<0, u8>::__Cr_get_const_31685(&raw const (*__t).__base_.base___tuple_leaf_0_u8_0)
 }
 
@@ -31217,9 +31192,7 @@ pub unsafe fn get_1_CopyableAny_3d05(__t: *const tuple_CopyableAny_aefe) -> *con
 }
 
 #[inline]
-pub unsafe fn get_1_CopyableAny_CopyableAny_1094(
-    __t: *const __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
-) -> *const CopyableAny {
+pub unsafe fn get_1_CopyableAny_CopyableAny_1094(__t: *const tuple_CopyableAny_CopyableAny) -> *const CopyableAny {
     __Cr___tuple_leaf_ee905::<1, CopyableAny>::__Cr_get_const_31685(
         &raw const (*__t).__base_.base___tuple_leaf_1_CopyableAny_0,
     )
@@ -31275,9 +31248,7 @@ pub unsafe fn get_1_3fad(__t: *const tuple_e635) -> *const ElementOfImpl_OpKind 
 }
 
 #[inline]
-pub unsafe fn get_1_73ea(
-    __t: *const tuple_8f7e,
-) -> *const ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree> {
+pub unsafe fn get_1_73ea(__t: *const tuple_8f7e) -> *const ElementOfImpl<FuzzExtMulPairwiseTree> {
     __tuple_leaf_1_12df::__Cr_get_const_31685(&raw const (*__t).__base_.base___tuple_leaf_1_12df)
 }
 
@@ -31406,9 +31377,7 @@ pub unsafe fn get_1_ElementOfImplCorpusType_u8_1094(__t: *const tuple_ElementOfI
 }
 
 #[inline]
-pub unsafe fn get_1_InRangeImpl_i8_e73b(
-    __t: *const tuple_InRangeImpl_i8_ElementOfImpl_i8,
-) -> *const ElementOfImpl<i8, vector_i8> {
+pub unsafe fn get_1_InRangeImpl_i8_e73b(__t: *const tuple_InRangeImpl_i8_ElementOfImpl_i8) -> *const ElementOfImpl<i8> {
     __tuple_leaf_1_ElementOfImpl_i8_0::__Cr_get_const_31685(
         &raw const (*__t).__base_.base___tuple_leaf_1_ElementOfImpl_i8_0,
     )
@@ -31504,17 +31473,13 @@ pub unsafe fn get_1_ASTNode_e8f0(__t: *const tuple_ASTNode_CopyableAny_CopyableA
 }
 
 #[inline]
-pub unsafe fn get_1_bdd0(__t: *const tuple_a93c) -> *const Domain_Flags {
-    __Cr___tuple_leaf_ee905::<1, Domain_Flags>::__Cr_get_const_31685(
-        &raw const (*__t).__base_.base___tuple_leaf_1_Domain_Flags_0,
-    )
+pub unsafe fn get_1_bdd0(__t: *const tuple_a93c) -> *const Domain<Flags<i32>> {
+    __tuple_leaf_1_Domain_Flags_0::__Cr_get_const_31685(&raw const (*__t).__base_.base___tuple_leaf_1_Domain_Flags_0)
 }
 
 #[inline]
-pub unsafe fn get_1_61b6(__t: *const tuple_8976) -> *const Domain_Flags {
-    __Cr___tuple_leaf_ee905::<1, Domain_Flags>::__Cr_get_const_31685(
-        &raw const (*__t).__base_.base___tuple_leaf_1_Domain_Flags_0,
-    )
+pub unsafe fn get_1_61b6(__t: *const tuple_8976) -> *const Domain<Flags<i32>> {
+    __tuple_leaf_1_Domain_Flags_0::__Cr_get_const_31685(&raw const (*__t).__base_.base___tuple_leaf_1_Domain_Flags_0)
 }
 
 #[inline]
@@ -31612,17 +31577,17 @@ pub unsafe fn get_1_string_CopyableAny_1094(__t: *const tuple_string_CopyableAny
 }
 
 #[inline]
-pub unsafe fn get_1_string_string_1094(__t: *const tuple_string_string) -> *const string {
-    __Cr___tuple_leaf_ee905::<1, string>::__Cr_get_const_31685(&raw const (*__t).__base_.base___tuple_leaf_1_string_0)
+pub unsafe fn get_1_string_string_1094(__t: *const tuple_string_string) -> *const basic_string<i8> {
+    __tuple_leaf_1_string_0::__Cr_get_const_31685(&raw const (*__t).__base_.base___tuple_leaf_1_string_0)
 }
 
 #[inline]
-pub unsafe fn get_1_string_Flags_vector_u8_1094(__t: *const tuple_string_Flags_vector_u8) -> *const Flags<i32, i32> {
+pub unsafe fn get_1_string_Flags_vector_u8_1094(__t: *const tuple_string_Flags_vector_u8) -> *const Flags<i32> {
     __tuple_leaf_1_Flags_0::__Cr_get_const_31685(&raw const (*__t).__base_.base___tuple_leaf_1_Flags_0)
 }
 
 #[inline]
-pub unsafe fn get_1_string_Flags_vector_u16_1094(__t: *const tuple_string_Flags_vector_u16) -> *const Flags<i32, i32> {
+pub unsafe fn get_1_string_Flags_vector_u16_1094(__t: *const tuple_string_Flags_vector_u16) -> *const Flags<i32> {
     __tuple_leaf_1_Flags_0::__Cr_get_const_31685(&raw const (*__t).__base_.base___tuple_leaf_1_Flags_0)
 }
 
@@ -31689,45 +31654,43 @@ pub unsafe fn get_1_76ea(__t: *const tuple_fe2e) -> *const Matcher<*const Source
 }
 
 #[inline]
-pub unsafe fn get_1_f4c9(__t: *const tuple_01b8) -> *const Matcher<f64, f64> {
+pub unsafe fn get_1_f4c9(__t: *const tuple_01b8) -> *const Matcher<f64> {
     __tuple_leaf_1_Matcher_f64_0::__Cr_get_const_31685(&raw const (*__t).__base_.base___tuple_leaf_1_Matcher_f64_0)
 }
 
 #[inline]
-pub unsafe fn get_1_90e9(__t: *const tuple_Matcher_Isolate_ptr_Matcher_u32) -> *const Matcher<u32, u32> {
+pub unsafe fn get_1_90e9(__t: *const tuple_Matcher_Isolate_ptr_Matcher_u32) -> *const Matcher<u32> {
     __tuple_leaf_1_Matcher_u32_0::__Cr_get_const_31685(&raw const (*__t).__base_.base___tuple_leaf_1_Matcher_u32_0)
 }
 
 #[inline]
-pub unsafe fn get_1_b2d8(__t: *const tuple_b8cb) -> *const Matcher_Local_Object {
-    __Cr___tuple_leaf_ee905::<1, Matcher_Local_Object>::__Cr_get_const_31685(
+pub unsafe fn get_1_b2d8(__t: *const tuple_b8cb) -> *const Matcher<Local<Object>> {
+    __tuple_leaf_1_Matcher_Local_Object_0::__Cr_get_const_31685(
         &raw const (*__t).__base_.base___tuple_leaf_1_Matcher_Local_Object_0,
     )
 }
 
 #[inline]
-pub unsafe fn get_1_3079(__t: *const tuple_0804) -> *const Matcher_Local_SharedArrayBuffer {
-    __Cr___tuple_leaf_ee905::<1, Matcher_Local_SharedArrayBuffer>::__Cr_get_const_31685(
-        &raw const (*__t).__base_.base___tuple_leaf_1_ec2e,
-    )
+pub unsafe fn get_1_3079(__t: *const tuple_0804) -> *const Matcher<Local<SharedArrayBuffer>> {
+    __tuple_leaf_1_ec2e::__Cr_get_const_31685(&raw const (*__t).__base_.base___tuple_leaf_1_ec2e)
 }
 
 #[inline]
-pub unsafe fn get_1_e294(__t: *const tuple_Matcher_Node_ptr_fb6a) -> *const Matcher<*mut Node, *mut Node> {
+pub unsafe fn get_1_e294(__t: *const tuple_Matcher_Node_ptr_fb6a) -> *const Matcher<*mut Node> {
     __tuple_leaf_1_Matcher_Node_ptr_0::__Cr_get_const_31685(
         &raw const (*__t).__base_.base___tuple_leaf_1_Matcher_Node_ptr_0,
     )
 }
 
 #[inline]
-pub unsafe fn get_1_7772(__t: *const tuple_Matcher_Node_ptr_c7d4) -> *const Matcher<*mut Node, *mut Node> {
+pub unsafe fn get_1_7772(__t: *const tuple_Matcher_Node_ptr_c7d4) -> *const Matcher<*mut Node> {
     __tuple_leaf_1_Matcher_Node_ptr_0::__Cr_get_const_31685(
         &raw const (*__t).__base_.base___tuple_leaf_1_Matcher_Node_ptr_0,
     )
 }
 
 #[inline]
-pub unsafe fn get_1_e9fb(__t: *const tuple_Matcher_Node_ptr_829d) -> *const Matcher<*mut Node, *mut Node> {
+pub unsafe fn get_1_e9fb(__t: *const tuple_Matcher_Node_ptr_829d) -> *const Matcher<*mut Node> {
     __tuple_leaf_1_Matcher_Node_ptr_0::__Cr_get_const_31685(
         &raw const (*__t).__base_.base___tuple_leaf_1_Matcher_Node_ptr_0,
     )
@@ -31898,7 +31861,7 @@ pub unsafe fn get_1_6e94(__t: *const tuple_fd1d) -> *const internal_ValueArray_a
 
 #[inline]
 pub unsafe fn get_1_u8_ElementOfImplCorpusType_1094(
-    __t: *const __Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>,
+    __t: *const tuple_u8_ElementOfImplCorpusType,
 ) -> *const ElementOfImplCorpusType {
     __Cr___tuple_leaf_ee905::<1, usize>::__Cr_get_const_31685(
         &raw const (*__t).__base_.base___tuple_leaf_1_ElementOfImplCorpusType_0,
@@ -31911,9 +31874,7 @@ pub unsafe fn get_1_Isolate_ptr_u32(__t: *const tuple_Isolate_ptr_u32) -> *const
 }
 
 #[inline]
-pub unsafe fn get_1_Isolate_ptr_Local_Object(
-    __t: *const tuple_Isolate_ptr_Local_Object,
-) -> *const Local<crate::include::v8_object::Object> {
+pub unsafe fn get_1_Isolate_ptr_Local_Object(__t: *const tuple_Isolate_ptr_Local_Object) -> *const Local<Object> {
     __tuple_leaf_1_Local_Object_0::__Cr_get_const_31685(&raw const (*__t).__base_.base___tuple_leaf_1_Local_Object_0)
 }
 
@@ -32316,7 +32277,7 @@ pub unsafe fn get_2_a6d9(__t: *const tuple_2094) -> *const SequenceContainerOfIm
 }
 
 #[inline]
-pub unsafe fn get_2_8a2d(__t: *const tuple_f5b0) -> *const ElementOfImpl<Nullability, vector_Nullability> {
+pub unsafe fn get_2_8a2d(__t: *const tuple_f5b0) -> *const ElementOfImpl<Nullability> {
     __tuple_leaf_2_ElementOfImpl_Nullability_0::__Cr_get_const_31685(
         &raw const (*__t).__base_.base___tuple_leaf_2_ElementOfImpl_Nullability_0,
     )
@@ -32449,12 +32410,12 @@ pub unsafe fn get_2_692f(__t: *const tuple_01b8) -> *const Matcher<*const Source
 }
 
 #[inline]
-pub unsafe fn get_2_303a(__t: *const tuple_Matcher_Node_ptr_fb6a) -> *const Matcher<u32, u32> {
+pub unsafe fn get_2_303a(__t: *const tuple_Matcher_Node_ptr_fb6a) -> *const Matcher<u32> {
     __tuple_leaf_2_Matcher_u32_0::__Cr_get_const_31685(&raw const (*__t).__base_.base___tuple_leaf_2_Matcher_u32_0)
 }
 
 #[inline]
-pub unsafe fn get_2_526e(__t: *const tuple_Matcher_Node_ptr_c7d4) -> *const Matcher<*mut Node, *mut Node> {
+pub unsafe fn get_2_526e(__t: *const tuple_Matcher_Node_ptr_c7d4) -> *const Matcher<*mut Node> {
     __tuple_leaf_2_Matcher_Node_ptr_0::__Cr_get_const_31685(
         &raw const (*__t).__base_.base___tuple_leaf_2_Matcher_Node_ptr_0,
     )
@@ -32761,7 +32722,7 @@ pub unsafe fn get_3_9fae(__t: *const tuple_8356) -> *const bool {
 }
 
 #[inline]
-pub unsafe fn get_3_02c8(__t: *const tuple_Matcher_Node_ptr_c7d4) -> *const Matcher<*mut Node, *mut Node> {
+pub unsafe fn get_3_02c8(__t: *const tuple_Matcher_Node_ptr_c7d4) -> *const Matcher<*mut Node> {
     __tuple_leaf_3_Matcher_Node_ptr_0::__Cr_get_const_31685(
         &raw const (*__t).__base_.base___tuple_leaf_3_Matcher_Node_ptr_0,
     )
@@ -32853,10 +32814,10 @@ pub unsafe fn get_4_3452(__t: *const tuple_1b51) -> *const ElementOfImpl_WasmOpc
 }
 
 #[inline]
-pub unsafe fn get_4_10ca(
-    __t: *const tuple_5abf,
-) -> *const __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752> {
-    __tuple_leaf_4_7549::__Cr_get_const_31685(&raw const (*__t).__base_.base___tuple_leaf_4_7549)
+pub unsafe fn get_4_10ca(__t: *const tuple_5abf) -> *const tuple_CopyableAny_CopyableAny {
+    __Cr___tuple_leaf_ee905::<4, tuple_CopyableAny_CopyableAny>::__Cr_get_const_31685(
+        &raw const (*__t).__base_.base___tuple_leaf_4_7549,
+    )
 }
 
 #[inline]
@@ -32950,10 +32911,10 @@ pub unsafe fn get_5_cf17(__t: *const tuple_1b51) -> *const ElementOfImpl_WasmOpc
 }
 
 #[inline]
-pub unsafe fn get_5_546b(
-    __t: *const tuple_5abf,
-) -> *const __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32> {
-    __tuple_leaf_5_be6c::__Cr_get_const_31685(&raw const (*__t).__base_.base___tuple_leaf_5_be6c)
+pub unsafe fn get_5_546b(__t: *const tuple_5abf) -> *const variant_ElementOfImplCorpusType_i32 {
+    __Cr___tuple_leaf_ee905::<5, variant_ElementOfImplCorpusType_i32>::__Cr_get_const_31685(
+        &raw const (*__t).__base_.base___tuple_leaf_5_be6c,
+    )
 }
 
 #[inline]
@@ -33222,8 +33183,10 @@ pub unsafe fn get_0_3fd6(__t: *mut tuple_abe1) -> *mut *const MatcherBase_dd2b {
 }
 
 #[inline]
-pub unsafe fn get_0_08ac(__t: *mut tuple_4976) -> *mut *const MatcherBase<*const string, string> {
-    __tuple_leaf_0_7eaf::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_0_7eaf)
+pub unsafe fn get_0_08ac(__t: *mut tuple_4976) -> *mut *const MatcherBase_string_ref {
+    __Cr___tuple_leaf_ee905::<0, *const MatcherBase_string_ref>::__Cr_get_de6a9(
+        &raw mut (*__t).__base_.base___tuple_leaf_0_7eaf,
+    )
 }
 
 #[inline]
@@ -33341,109 +33304,99 @@ pub unsafe fn get_0_67b1(__t: *mut tuple_8c07) -> *mut *const MatcherBase<*const
 }
 
 #[inline]
-pub unsafe fn get_0_e1f1(
-    __t: *mut tuple_2ecc,
-) -> *mut *const MatcherBase<*const CallDescriptor, *const CallDescriptor> {
+pub unsafe fn get_0_e1f1(__t: *mut tuple_2ecc) -> *mut *const MatcherBase<*const CallDescriptor> {
     __tuple_leaf_0_56a2::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_0_56a2)
 }
 
 #[inline]
-pub unsafe fn get_0_df95(__t: *mut tuple_f8b7) -> *mut *const MatcherBase<GCConfig, GCConfig> {
+pub unsafe fn get_0_df95(__t: *mut tuple_f8b7) -> *mut *const MatcherBase<GCConfig> {
     __tuple_leaf_0_80d8::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_0_80d8)
 }
 
 #[inline]
-pub unsafe fn get_0_2e2d(__t: *mut tuple_29df) -> *mut *const MatcherBase<f64, f64> {
+pub unsafe fn get_0_2e2d(__t: *mut tuple_29df) -> *mut *const MatcherBase<f64> {
     __tuple_leaf_0_const_MatcherBase_f64_ptr_0::__Cr_get_de6a9(
         &raw mut (*__t).__base_.base___tuple_leaf_0_const_MatcherBase_f64_ptr_0,
     )
 }
 
 #[inline]
-pub unsafe fn get_0_9f77(__t: *mut tuple_44ef) -> *mut *const MatcherBase<f32, f32> {
+pub unsafe fn get_0_9f77(__t: *mut tuple_44ef) -> *mut *const MatcherBase<f32> {
     __tuple_leaf_0_const_MatcherBase_f32_ptr_0::__Cr_get_de6a9(
         &raw mut (*__t).__base_.base___tuple_leaf_0_const_MatcherBase_f32_ptr_0,
     )
 }
 
 #[inline]
-pub unsafe fn get_0_7d8f(__t: *mut tuple_bd2c) -> *mut *const MatcherBase<i32, i32> {
+pub unsafe fn get_0_7d8f(__t: *mut tuple_bd2c) -> *mut *const MatcherBase<i32> {
     __tuple_leaf_0_const_MatcherBase_i32_ptr_0::__Cr_get_de6a9(
         &raw mut (*__t).__base_.base___tuple_leaf_0_const_MatcherBase_i32_ptr_0,
     )
 }
 
 #[inline]
-pub unsafe fn get_0_a995(__t: *mut tuple_7bb2) -> *mut *const MatcherBase<isize, isize> {
+pub unsafe fn get_0_a995(__t: *mut tuple_7bb2) -> *mut *const MatcherBase<isize> {
     __tuple_leaf_0_const_MatcherBase_isize_ptr_0::__Cr_get_de6a9(
         &raw mut (*__t).__base_.base___tuple_leaf_0_const_MatcherBase_isize_ptr_0,
     )
 }
 
 #[inline]
-pub unsafe fn get_0_682a(
-    __t: *mut tuple_4dd0,
-) -> *mut *const MatcherBase<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1> {
+pub unsafe fn get_0_682a(__t: *mut tuple_4dd0) -> *mut *const MatcherBase<__Cr_unique_ptr_Task_abff1> {
     __tuple_leaf_0_434c::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_0_434c)
 }
 
 #[inline]
-pub unsafe fn get_0_04d3(__t: *mut tuple_97db) -> *mut *const MatcherBase<u32, u32> {
+pub unsafe fn get_0_04d3(__t: *mut tuple_97db) -> *mut *const MatcherBase<u32> {
     __tuple_leaf_0_const_MatcherBase_u32_ptr_0::__Cr_get_de6a9(
         &raw mut (*__t).__base_.base___tuple_leaf_0_const_MatcherBase_u32_ptr_0,
     )
 }
 
 #[inline]
-pub unsafe fn get_0_f4f8(__t: *mut tuple_67f8) -> *mut *const MatcherBase<usize, usize> {
+pub unsafe fn get_0_f4f8(__t: *mut tuple_67f8) -> *mut *const MatcherBase<usize> {
     __tuple_leaf_0_const_MatcherBase_usize_ptr_0::__Cr_get_de6a9(
         &raw mut (*__t).__base_.base___tuple_leaf_0_const_MatcherBase_usize_ptr_0,
     )
 }
 
 #[inline]
-pub unsafe fn get_0_279c(__t: *mut tuple_5f88) -> *mut *const MatcherBase<*mut Isolate, *mut Isolate> {
+pub unsafe fn get_0_279c(__t: *mut tuple_5f88) -> *mut *const MatcherBase<*mut Isolate> {
     __tuple_leaf_0_5049::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_0_5049)
 }
 
 #[inline]
-pub unsafe fn get_0_1c4a(__t: *mut tuple_d983) -> *mut *const MatcherBase<*mut Isolate, *mut Isolate> {
+pub unsafe fn get_0_1c4a(__t: *mut tuple_d983) -> *mut *const MatcherBase<*mut Isolate> {
     __tuple_leaf_0_5049::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_0_5049)
 }
 
 #[inline]
-pub unsafe fn get_0_821b(__t: *mut tuple_6128) -> *mut *const MatcherBase_Local_Object {
-    __Cr___tuple_leaf_ee905::<0, *const MatcherBase_Local_Object>::__Cr_get_de6a9(
-        &raw mut (*__t).__base_.base___tuple_leaf_0_d796,
-    )
+pub unsafe fn get_0_821b(__t: *mut tuple_6128) -> *mut *const MatcherBase<Local<Object>> {
+    __tuple_leaf_0_d796::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_0_d796)
 }
 
 #[inline]
-pub unsafe fn get_0_97ae(__t: *mut tuple_20ee) -> *mut *const MatcherBase_Local_SharedArrayBuffer {
-    __Cr___tuple_leaf_ee905::<0, *const MatcherBase_Local_SharedArrayBuffer>::__Cr_get_de6a9(
-        &raw mut (*__t).__base_.base___tuple_leaf_0_28d3,
-    )
+pub unsafe fn get_0_97ae(__t: *mut tuple_20ee) -> *mut *const MatcherBase<Local<SharedArrayBuffer>> {
+    __tuple_leaf_0_28d3::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_0_28d3)
 }
 
 #[inline]
-pub unsafe fn get_0_b2ff(__t: *mut tuple_4097) -> *mut *const MatcherBase<ExternalReference, ExternalReference> {
+pub unsafe fn get_0_b2ff(__t: *mut tuple_4097) -> *mut *const MatcherBase<ExternalReference> {
     __tuple_leaf_0_79a4::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_0_79a4)
 }
 
 #[inline]
-pub unsafe fn get_0_7650(__t: *mut tuple_c6e5) -> *mut *const MatcherBase_Handle_HeapObject {
-    __Cr___tuple_leaf_ee905::<0, *const MatcherBase_Handle_HeapObject>::__Cr_get_de6a9(
-        &raw mut (*__t).__base_.base___tuple_leaf_0_ef3c,
-    )
+pub unsafe fn get_0_7650(__t: *mut tuple_c6e5) -> *mut *const MatcherBase<Handle<HeapObject>> {
+    __tuple_leaf_0_ef3c::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_0_ef3c)
 }
 
 #[inline]
-pub unsafe fn get_0_42be(__t: *mut tuple_c5e3) -> *mut *const MatcherBase<u8, u8> {
+pub unsafe fn get_0_42be(__t: *mut tuple_c5e3) -> *mut *const MatcherBase<u8> {
     __tuple_leaf_0_f26e::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_0_f26e)
 }
 
 #[inline]
-pub unsafe fn get_0_cdad(__t: *mut tuple_6f57) -> *mut *const MatcherBase<MachineType, MachineType> {
+pub unsafe fn get_0_cdad(__t: *mut tuple_6f57) -> *mut *const MatcherBase<MachineType> {
     __tuple_leaf_0_a0d4::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_0_a0d4)
 }
 
@@ -33453,52 +33406,52 @@ pub unsafe fn get_0_3c55(__t: *mut tuple_4305) -> *mut *const MatcherBase<*const
 }
 
 #[inline]
-pub unsafe fn get_0_4cdf(__t: *mut tuple_1ad4) -> *mut *const MatcherBase<FieldAccess, FieldAccess> {
+pub unsafe fn get_0_4cdf(__t: *mut tuple_1ad4) -> *mut *const MatcherBase<FieldAccess> {
     __tuple_leaf_0_dc05::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_0_dc05)
 }
 
 #[inline]
-pub unsafe fn get_0_9751(__t: *mut tuple_9656) -> *mut *const MatcherBase<*mut Node, *mut Node> {
+pub unsafe fn get_0_9751(__t: *mut tuple_9656) -> *mut *const MatcherBase<*mut Node> {
     __tuple_leaf_0_3804::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_0_3804)
 }
 
 #[inline]
-pub unsafe fn get_0_5353(__t: *mut tuple_a851) -> *mut *const MatcherBase<*mut Node, *mut Node> {
+pub unsafe fn get_0_5353(__t: *mut tuple_a851) -> *mut *const MatcherBase<*mut Node> {
     __tuple_leaf_0_3804::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_0_3804)
 }
 
 #[inline]
-pub unsafe fn get_0_4048(__t: *mut tuple_a75d) -> *mut *const MatcherBase<*mut Node, *mut Node> {
+pub unsafe fn get_0_4048(__t: *mut tuple_a75d) -> *mut *const MatcherBase<*mut Node> {
     __tuple_leaf_0_3804::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_0_3804)
 }
 
 #[inline]
-pub unsafe fn get_0_2b22(__t: *mut tuple_7aa4) -> *mut *const MatcherBase<*mut Node, *mut Node> {
+pub unsafe fn get_0_2b22(__t: *mut tuple_7aa4) -> *mut *const MatcherBase<*mut Node> {
     __tuple_leaf_0_3804::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_0_3804)
 }
 
 #[inline]
-pub unsafe fn get_0_03f1(__t: *mut tuple_ddff) -> *mut *const MatcherBase<*mut Node, *mut Node> {
+pub unsafe fn get_0_03f1(__t: *mut tuple_ddff) -> *mut *const MatcherBase<*mut Node> {
     __tuple_leaf_0_3804::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_0_3804)
 }
 
 #[inline]
-pub unsafe fn get_0_fe1f(__t: *mut tuple_b021) -> *mut *const MatcherBase<*mut Node, *mut Node> {
+pub unsafe fn get_0_fe1f(__t: *mut tuple_b021) -> *mut *const MatcherBase<*mut Node> {
     __tuple_leaf_0_3804::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_0_3804)
 }
 
 #[inline]
-pub unsafe fn get_0_d5c4(__t: *mut tuple_90f6) -> *mut *const MatcherBase<*mut Node, *mut Node> {
+pub unsafe fn get_0_d5c4(__t: *mut tuple_90f6) -> *mut *const MatcherBase<*mut Node> {
     __tuple_leaf_0_3804::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_0_3804)
 }
 
 #[inline]
-pub unsafe fn get_0_07d1(__t: *mut tuple_6d18) -> *mut *const MatcherBase<*mut Node, *mut Node> {
+pub unsafe fn get_0_07d1(__t: *mut tuple_6d18) -> *mut *const MatcherBase<*mut Node> {
     __tuple_leaf_0_3804::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_0_3804)
 }
 
 #[inline]
-pub unsafe fn get_0_d92d(__t: *mut tuple_905d) -> *mut *const MatcherBase<*mut Node, *mut Node> {
+pub unsafe fn get_0_d92d(__t: *mut tuple_905d) -> *mut *const MatcherBase<*mut Node> {
     __tuple_leaf_0_3804::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_0_3804)
 }
 
@@ -33513,12 +33466,12 @@ pub unsafe fn get_0_1d97(__t: *mut tuple_363a) -> *mut *const MatcherBase<*const
 }
 
 #[inline]
-pub unsafe fn get_0_5d2f(__t: *mut tuple_6dec) -> *mut *const MatcherBase<u8, u8> {
+pub unsafe fn get_0_5d2f(__t: *mut tuple_6dec) -> *mut *const MatcherBase<u8> {
     __tuple_leaf_0_f26e::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_0_33f3)
 }
 
 #[inline]
-pub unsafe fn get_0_2608(__t: *mut tuple_41d6) -> *mut *const MatcherBase<StoreRepresentation, StoreRepresentation> {
+pub unsafe fn get_0_2608(__t: *mut tuple_41d6) -> *mut *const MatcherBase<StoreRepresentation> {
     __tuple_leaf_0_4df6::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_0_4df6)
 }
 
@@ -33661,14 +33614,12 @@ pub unsafe fn get_1_97ce(__t: *mut tuple_4a2b) -> *mut *const MatcherInterface_s
 }
 
 #[inline]
-pub unsafe fn get_1_70bc(__t: *mut tuple_b37d) -> *mut *const MatcherInterface_span_i32_ref {
-    __Cr___tuple_leaf_ee905::<1, *const MatcherInterface_span_i32_ref>::__Cr_get_de6a9(
-        &raw mut (*__t).__base_.base___tuple_leaf_1_8377,
-    )
+pub unsafe fn get_1_70bc(__t: *mut tuple_b37d) -> *mut *const MatcherInterface<*const __Cr_span_af3c9<i32>> {
+    __tuple_leaf_1_8377::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_1_8377)
 }
 
 #[inline]
-pub unsafe fn get_1_c3f9(__t: *mut tuple_961d) -> *mut *const MatcherInterface<*const string> {
+pub unsafe fn get_1_c3f9(__t: *mut tuple_961d) -> *mut *const MatcherInterface<*const basic_string<i8>> {
     __tuple_leaf_1_008b::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_1_008b)
 }
 
@@ -33740,7 +33691,9 @@ pub unsafe fn get_1_a563(__t: *mut tuple_d8aa) -> *mut *const MatcherInterface<*
 }
 
 #[inline]
-pub unsafe fn get_1_c3e9(__t: *mut tuple_04fb) -> *mut *const MatcherInterface<*const TNode<Object>> {
+pub unsafe fn get_1_c3e9(
+    __t: *mut tuple_04fb,
+) -> *mut *const MatcherInterface<*const TNode<crate::src::objects::objects::Object>> {
     __tuple_leaf_1_46a6::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_1_46a6)
 }
 
@@ -33790,8 +33743,10 @@ pub unsafe fn get_1_055c(__t: *mut tuple_b8d2) -> *mut *const MatcherInterface<*
 }
 
 #[inline]
-pub unsafe fn get_1_fcdb(__t: *mut tuple_912a) -> *mut *const MatcherInterface<*const BitMask_u32_16> {
-    __tuple_leaf_1_fd70::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_1_fd70)
+pub unsafe fn get_1_fcdb(__t: *mut tuple_912a) -> *mut *const MatcherInterface_BitMask_u32_16_ref {
+    __Cr___tuple_leaf_ee905::<1, *const MatcherInterface_BitMask_u32_16_ref>::__Cr_get_de6a9(
+        &raw mut (*__t).__base_.base___tuple_leaf_1_fd70,
+    )
 }
 
 #[inline]
@@ -33914,9 +33869,7 @@ pub unsafe fn get_1_Isolate_ptr_u32_1102(__t: *mut tuple_Isolate_ptr_u32) -> *mu
 }
 
 #[inline]
-pub unsafe fn get_1_Isolate_ptr_Local_Object_1102(
-    __t: *mut tuple_Isolate_ptr_Local_Object,
-) -> *mut Local<crate::include::v8_object::Object> {
+pub unsafe fn get_1_Isolate_ptr_Local_Object_1102(__t: *mut tuple_Isolate_ptr_Local_Object) -> *mut Local<Object> {
     __tuple_leaf_1_Local_Object_0::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_1_Local_Object_0)
 }
 
@@ -34065,8 +34018,8 @@ pub unsafe fn tie_1404(
     __t_2: *const ElementOfImplCorpusType,
     __t_3: *const ElementOfImplCorpusType,
     __t_4: *const ElementOfImplCorpusType,
-    __t_5: *const __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
-    __t_6: *const __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
+    __t_5: *const tuple_CopyableAny_CopyableAny,
+    __t_6: *const variant_ElementOfImplCorpusType_i32,
     __t_7: *const u8,
     __t_8: *const i32,
     __t_9: *const bool,
@@ -34155,14 +34108,17 @@ pub unsafe fn tie_const_set_i32_const_set_i32(
 }
 
 #[inline]
-pub unsafe fn tie_const_string_const_Value(__t: *const string, __t_2: *const Value) -> tuple_string_ref_Value_ref {
+pub unsafe fn tie_const_string_const_Value(
+    __t: *const basic_string<i8>,
+    __t_2: *const Value,
+) -> tuple_string_ref_Value_ref {
     tuple_string_ref_Value_ref::new__And_0_string_ref(__t, __t_2)
 }
 
 #[inline]
 pub unsafe fn tie_const_string_c335(
-    __t: *const string,
-    __t_2: *const Flags<i32, i32>,
+    __t: *const basic_string<i8>,
+    __t_2: *const Flags<i32>,
     __t_3: *const vector_JsType,
 ) -> tuple_string_ref_85d2 {
     tuple_string_ref_85d2::new__And_0_string_ref_Flags_ref_vector_u8_ref_596(__t, __t_2, __t_3)
@@ -34170,8 +34126,8 @@ pub unsafe fn tie_const_string_c335(
 
 #[inline]
 pub unsafe fn tie_const_string_b166(
-    __t: *const string,
-    __t_2: *const Flags<i32, i32>,
+    __t: *const basic_string<i8>,
+    __t_2: *const Flags<i32>,
     __t_3: *const vector_u16,
 ) -> tuple_string_ref_4e6b {
     tuple_string_ref_4e6b::new__And_0_string_ref_Flags_ref_vector_u16_ref_596(__t, __t_2, __t_3)
@@ -34400,8 +34356,8 @@ pub unsafe fn tie_2242(
     __t_2: *mut ElementOfImplCorpusType,
     __t_3: *mut ElementOfImplCorpusType,
     __t_4: *mut ElementOfImplCorpusType,
-    __t_5: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
-    __t_6: *mut __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
+    __t_5: *mut tuple_CopyableAny_CopyableAny,
+    __t_6: *mut variant_ElementOfImplCorpusType_i32,
     __t_7: *mut u8,
     __t_8: *mut i32,
     __t_9: *mut bool,
@@ -34540,8 +34496,8 @@ pub unsafe fn make_tuple_mutrtcvoid_ref(__t: *const *mut rt::c_void) -> __Cr_tup
 }
 
 #[inline]
-pub unsafe fn make_tuple_string_ref(ret: *mut __Cr_tuple_39ed7<string>, __t: *const string) {
-    __Cr_tuple_39ed7::<string>::ctor__And_0(ret, __t);
+pub unsafe fn make_tuple_string_ref(ret: *mut __Cr_tuple_39ed7<basic_string<i8>>, __t: *const basic_string<i8>) {
+    __Cr_tuple_39ed7::<basic_string<i8>>::ctor__And_0(ret, __t);
 }
 
 #[inline]
@@ -34610,24 +34566,21 @@ pub unsafe fn make_tuple_352a(
 #[inline]
 pub unsafe fn make_tuple_fc61(
     __t: *const MatcherBase_span_i32_ref,
-    __t_2: *const MatcherInterface_span_i32_ref,
+    __t_2: *const MatcherInterface<*const __Cr_span_af3c9<i32>>,
 ) -> tuple_b37d {
     tuple_b37d::new_d42d(__t, __t_2)
 }
 
 #[inline]
 pub unsafe fn make_tuple_e6ce(
-    __t: *const MatcherBase<*const string, string>,
-    __t_2: *const MatcherInterface<*const string>,
+    __t: *const MatcherBase_string_ref,
+    __t_2: *const MatcherInterface<*const basic_string<i8>>,
 ) -> tuple_961d {
     tuple_961d::new_6ddb(__t, __t_2)
 }
 
 #[inline]
-pub unsafe fn make_tuple_e30f(
-    __t: *const MatcherBase<*const string, string>,
-    __t_2: *const EqMatcher<*const i8>,
-) -> tuple_4976 {
+pub unsafe fn make_tuple_e30f(__t: *const MatcherBase_string_ref, __t_2: *const EqMatcher<*const i8>) -> tuple_4976 {
     tuple_4976::new_4ee7(__t, __t_2)
 }
 
@@ -34853,7 +34806,7 @@ pub unsafe fn make_tuple_100d(
 #[inline]
 pub unsafe fn make_tuple_272e(
     __t: *const MatcherBase_TNode_Object_ref,
-    __t_2: *const MatcherInterface<*const TNode<Object>>,
+    __t_2: *const MatcherInterface<*const TNode<crate::src::objects::objects::Object>>,
 ) -> tuple_04fb {
     tuple_04fb::new_2472(__t, __t_2)
 }
@@ -34921,7 +34874,7 @@ pub unsafe fn make_tuple_2a75(
 
 #[inline]
 pub unsafe fn make_tuple_8215(
-    __t: *const MatcherBase<*const CallDescriptor, *const CallDescriptor>,
+    __t: *const MatcherBase<*const CallDescriptor>,
     __t_2: *const AnythingMatcher,
 ) -> tuple_2ecc {
     tuple_2ecc::new_bd51(__t, __t_2)
@@ -34945,8 +34898,8 @@ pub unsafe fn make_tuple_1d1f(
 
 #[inline]
 pub unsafe fn make_tuple_bfeb(
-    __t: *const MatcherBase<*const BitMask_u32_16, BitMask_u32_16>,
-    __t_2: *const MatcherInterface<*const BitMask_u32_16>,
+    __t: *const MatcherBase_BitMask_u32_16_ref,
+    __t_2: *const MatcherInterface_BitMask_u32_16_ref,
 ) -> tuple_912a {
     tuple_912a::new_489f(__t, __t_2)
 }
@@ -34969,103 +34922,91 @@ pub unsafe fn make_tuple_7518(
 
 #[inline]
 pub unsafe fn make_tuple_55b3(
-    __t: *const MatcherBase<GCConfig, GCConfig>,
+    __t: *const MatcherBase<GCConfig>,
     __t_2: *const MatcherInterface<*const GCConfig>,
 ) -> tuple_6b0b {
     tuple_6b0b::new_7024(__t, __t_2)
 }
 
 #[inline]
-pub unsafe fn make_tuple_fd10(
-    __t: *const MatcherBase<GCConfig, GCConfig>,
-    __t_2: *const AnythingMatcher,
-) -> tuple_f8b7 {
+pub unsafe fn make_tuple_fd10(__t: *const MatcherBase<GCConfig>, __t_2: *const AnythingMatcher) -> tuple_f8b7 {
     tuple_f8b7::new_2034(__t, __t_2)
 }
 
 #[inline]
-pub unsafe fn make_tuple_c51e(
-    __t: *const MatcherBase<f64, f64>,
-    __t_2: *const MatcherInterface<*const f64>,
-) -> tuple_427a {
+pub unsafe fn make_tuple_c51e(__t: *const MatcherBase<f64>, __t_2: *const MatcherInterface<*const f64>) -> tuple_427a {
     tuple_427a::new_61c8(__t, __t_2)
 }
 
 #[inline]
-pub unsafe fn make_tuple_9efb(__t: *const MatcherBase<f64, f64>, __t_2: *const MatcherInterface<f64>) -> tuple_bc1c {
+pub unsafe fn make_tuple_9efb(__t: *const MatcherBase<f64>, __t_2: *const MatcherInterface<f64>) -> tuple_bc1c {
     tuple_bc1c::new_9e02(__t, __t_2)
 }
 
 #[inline]
-pub unsafe fn make_tuple_9e28(__t: *const MatcherBase<f64, f64>, __t_2: *const EqMatcher<f64>) -> tuple_29df {
+pub unsafe fn make_tuple_9e28(__t: *const MatcherBase<f64>, __t_2: *const EqMatcher<f64>) -> tuple_29df {
     tuple_29df::new_1dcd(__t, __t_2)
 }
 
 #[inline]
-pub unsafe fn make_tuple_ea07(
-    __t: *const MatcherBase<f32, f32>,
-    __t_2: *const MatcherInterface<*const f32>,
-) -> tuple_8ff7 {
+pub unsafe fn make_tuple_ea07(__t: *const MatcherBase<f32>, __t_2: *const MatcherInterface<*const f32>) -> tuple_8ff7 {
     tuple_8ff7::new_a9a9(__t, __t_2)
 }
 
 #[inline]
-pub unsafe fn make_tuple_5daa(__t: *const MatcherBase<f32, f32>, __t_2: *const EqMatcher<f32>) -> tuple_44ef {
+pub unsafe fn make_tuple_5daa(__t: *const MatcherBase<f32>, __t_2: *const EqMatcher<f32>) -> tuple_44ef {
     tuple_44ef::new_7853(__t, __t_2)
 }
 
 #[inline]
-pub unsafe fn make_tuple_b9e8(__t: *const MatcherBase<i32, i32>, __t_2: *const EqMatcher<i32>) -> tuple_bd2c {
+pub unsafe fn make_tuple_b9e8(__t: *const MatcherBase<i32>, __t_2: *const EqMatcher<i32>) -> tuple_bd2c {
     tuple_bd2c::new_cb61(__t, __t_2)
 }
 
 #[inline]
-pub unsafe fn make_tuple_52a8(__t: *const MatcherBase<isize, isize>, __t_2: *const EqMatcher<isize>) -> tuple_7bb2 {
+pub unsafe fn make_tuple_52a8(__t: *const MatcherBase<isize>, __t_2: *const EqMatcher<isize>) -> tuple_7bb2 {
     tuple_7bb2::new_e356(__t, __t_2)
 }
 
 #[inline]
 pub unsafe fn make_tuple_ab9b(
-    __t: *const MatcherBase<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>,
+    __t: *const MatcherBase<__Cr_unique_ptr_Task_abff1>,
     __t_2: *const AnythingMatcher,
 ) -> tuple_4dd0 {
     tuple_4dd0::new_05f6(__t, __t_2)
 }
 
 #[inline]
-pub unsafe fn make_tuple_dbba(__t: *const MatcherBase<u32, u32>, __t_2: *const EqMatcher<u32>) -> tuple_97db {
+pub unsafe fn make_tuple_dbba(__t: *const MatcherBase<u32>, __t_2: *const EqMatcher<u32>) -> tuple_97db {
     tuple_97db::new_edd3(__t, __t_2)
 }
 
 #[inline]
-pub unsafe fn make_tuple_5309(__t: *const MatcherBase<usize, usize>, __t_2: *const EqMatcher<usize>) -> tuple_67f8 {
+pub unsafe fn make_tuple_5309(__t: *const MatcherBase<usize>, __t_2: *const EqMatcher<usize>) -> tuple_67f8 {
     tuple_67f8::new_649f(__t, __t_2)
 }
 
 #[inline]
-pub unsafe fn make_tuple_c52c(
-    __t: *const MatcherBase<*mut Isolate, *mut Isolate>,
-    __t_2: *const AnythingMatcher,
-) -> tuple_5f88 {
+pub unsafe fn make_tuple_c52c(__t: *const MatcherBase<*mut Isolate>, __t_2: *const AnythingMatcher) -> tuple_5f88 {
     tuple_5f88::new_56eb(__t, __t_2)
 }
 
 #[inline]
 pub unsafe fn make_tuple_4069(
-    __t: *const MatcherBase<*mut Isolate, *mut Isolate>,
+    __t: *const MatcherBase<*mut Isolate>,
     __t_2: *const EqMatcher<*mut Isolate>,
 ) -> tuple_d983 {
     tuple_d983::new_b7e4(__t, __t_2)
 }
 
 #[inline]
-pub unsafe fn make_tuple_e366(__t: *const MatcherBase_Local_Object, __t_2: *const AnythingMatcher) -> tuple_6128 {
+pub unsafe fn make_tuple_e366(__t: *const MatcherBase<Local<Object>>, __t_2: *const AnythingMatcher) -> tuple_6128 {
     tuple_6128::new_403b(__t, __t_2)
 }
 
 #[inline]
 pub unsafe fn make_tuple_8e7d(
-    __t: *const MatcherBase_Local_SharedArrayBuffer,
+    __t: *const MatcherBase<Local<SharedArrayBuffer>>,
     __t_2: *const EqMatcher<Local<SharedArrayBuffer>>,
 ) -> tuple_20ee {
     tuple_20ee::new_e606(__t, __t_2)
@@ -35073,7 +35014,7 @@ pub unsafe fn make_tuple_8e7d(
 
 #[inline]
 pub unsafe fn make_tuple_108d(
-    __t: *const MatcherBase<ExternalReference, ExternalReference>,
+    __t: *const MatcherBase<ExternalReference>,
     __t_2: *const EqMatcher<ExternalReference>,
 ) -> tuple_4097 {
     tuple_4097::new_71f5(__t, __t_2)
@@ -35081,20 +35022,20 @@ pub unsafe fn make_tuple_108d(
 
 #[inline]
 pub unsafe fn make_tuple_218c(
-    __t: *const MatcherBase_Handle_HeapObject,
+    __t: *const MatcherBase<Handle<HeapObject>>,
     __t_2: *const EqMatcher<Handle<HeapObject>>,
 ) -> tuple_c6e5 {
     tuple_c6e5::new_c3e3(__t, __t_2)
 }
 
 #[inline]
-pub unsafe fn make_tuple_fe44(__t: *const MatcherBase<u8, u8>, __t_2: *const EqMatcher<u8>) -> tuple_c5e3 {
+pub unsafe fn make_tuple_fe44(__t: *const MatcherBase<u8>, __t_2: *const EqMatcher<u8>) -> tuple_c5e3 {
     tuple_c5e3::new_fd31(__t, __t_2)
 }
 
 #[inline]
 pub unsafe fn make_tuple_5628(
-    __t: *const MatcherBase<MachineType, MachineType>,
+    __t: *const MatcherBase<MachineType>,
     __t_2: *const EqMatcher<MachineType>,
 ) -> tuple_6f57 {
     tuple_6f57::new_f460(__t, __t_2)
@@ -35110,7 +35051,7 @@ pub unsafe fn make_tuple_25bc(
 
 #[inline]
 pub unsafe fn make_tuple_6174(
-    __t: *const MatcherBase<FieldAccess, FieldAccess>,
+    __t: *const MatcherBase<FieldAccess>,
     __t_2: *const EqMatcher<FieldAccess>,
 ) -> tuple_1ad4 {
     tuple_1ad4::new_e57b(__t, __t_2)
@@ -35118,7 +35059,7 @@ pub unsafe fn make_tuple_6174(
 
 #[inline]
 pub unsafe fn make_tuple_7a82(
-    __t: *const MatcherBase<*mut Node, *mut Node>,
+    __t: *const MatcherBase<*mut Node>,
     __t_2: *const MatcherInterface<*mut Node>,
 ) -> tuple_5a7b {
     tuple_5a7b::new_ab62(__t, __t_2)
@@ -35126,23 +35067,20 @@ pub unsafe fn make_tuple_7a82(
 
 #[inline]
 pub unsafe fn make_tuple_5885(
-    __t: *const MatcherBase<*mut Node, *mut Node>,
+    __t: *const MatcherBase<*mut Node>,
     __t_2: *const MatcherInterface<*const *mut Node>,
 ) -> tuple_5b42 {
     tuple_5b42::new_29c8(__t, __t_2)
 }
 
 #[inline]
-pub unsafe fn make_tuple_7b0b(
-    __t: *const MatcherBase<*mut Node, *mut Node>,
-    __t_2: *const AnythingMatcher,
-) -> tuple_9656 {
+pub unsafe fn make_tuple_7b0b(__t: *const MatcherBase<*mut Node>, __t_2: *const AnythingMatcher) -> tuple_9656 {
     tuple_9656::new_f1ed(__t, __t_2)
 }
 
 #[inline]
 pub unsafe fn make_tuple_9f02(
-    __t: *const MatcherBase<*mut Node, *mut Node>,
+    __t: *const MatcherBase<*mut Node>,
     __t_2: *const EqMatcher<*mut rt::c_void>,
 ) -> tuple_a851 {
     tuple_a851::new_0532(__t, __t_2)
@@ -35150,7 +35088,7 @@ pub unsafe fn make_tuple_9f02(
 
 #[inline]
 pub unsafe fn make_tuple_131a(
-    __t: *const MatcherBase<*mut Node, *mut Node>,
+    __t: *const MatcherBase<*mut Node>,
     __t_2: *const EqMatcher<TNode<Context>>,
 ) -> tuple_a75d {
     tuple_a75d::new_0ad9(__t, __t_2)
@@ -35158,7 +35096,7 @@ pub unsafe fn make_tuple_131a(
 
 #[inline]
 pub unsafe fn make_tuple_4803(
-    __t: *const MatcherBase<*mut Node, *mut Node>,
+    __t: *const MatcherBase<*mut Node>,
     __t_2: *const EqMatcher<TNode<HeapObject>>,
 ) -> tuple_7aa4 {
     tuple_7aa4::new_752e(__t, __t_2)
@@ -35166,7 +35104,7 @@ pub unsafe fn make_tuple_4803(
 
 #[inline]
 pub unsafe fn make_tuple_be9c(
-    __t: *const MatcherBase<*mut Node, *mut Node>,
+    __t: *const MatcherBase<*mut Node>,
     __t_2: *const EqMatcher<TNode<IntPtrT>>,
 ) -> tuple_ddff {
     tuple_ddff::new_1471(__t, __t_2)
@@ -35174,15 +35112,15 @@ pub unsafe fn make_tuple_be9c(
 
 #[inline]
 pub unsafe fn make_tuple_57dd(
-    __t: *const MatcherBase<*mut Node, *mut Node>,
-    __t_2: *const EqMatcher<TNode<Object>>,
+    __t: *const MatcherBase<*mut Node>,
+    __t_2: *const EqMatcher<TNode<crate::src::objects::objects::Object>>,
 ) -> tuple_b021 {
     tuple_b021::new_a936(__t, __t_2)
 }
 
 #[inline]
 pub unsafe fn make_tuple_0015(
-    __t: *const MatcherBase<*mut Node, *mut Node>,
+    __t: *const MatcherBase<*mut Node>,
     __t_2: *const EqMatcher<TNode<Uint32T>>,
 ) -> tuple_90f6 {
     tuple_90f6::new_2bb9(__t, __t_2)
@@ -35190,17 +35128,14 @@ pub unsafe fn make_tuple_0015(
 
 #[inline]
 pub unsafe fn make_tuple_3464(
-    __t: *const MatcherBase<*mut Node, *mut Node>,
+    __t: *const MatcherBase<*mut Node>,
     __t_2: *const EqMatcher<TNode<Word32T>>,
 ) -> tuple_6d18 {
     tuple_6d18::new_6c24(__t, __t_2)
 }
 
 #[inline]
-pub unsafe fn make_tuple_7e7c(
-    __t: *const MatcherBase<*mut Node, *mut Node>,
-    __t_2: *const EqMatcher<*mut Node>,
-) -> tuple_905d {
+pub unsafe fn make_tuple_7e7c(__t: *const MatcherBase<*mut Node>, __t_2: *const EqMatcher<*mut Node>) -> tuple_905d {
     tuple_905d::new_1af6(__t, __t_2)
 }
 
@@ -35229,23 +35164,20 @@ pub unsafe fn make_tuple_e441(
 }
 
 #[inline]
-pub unsafe fn make_tuple_3b54(__t: *const MatcherBase<u8, u8>, __t_2: *const EqMatcher<u8>) -> tuple_6dec {
+pub unsafe fn make_tuple_3b54(__t: *const MatcherBase<u8>, __t_2: *const EqMatcher<u8>) -> tuple_6dec {
     tuple_6dec::new_2c89(__t, __t_2)
 }
 
 #[inline]
 pub unsafe fn make_tuple_e2a3(
-    __t: *const MatcherBase<StoreRepresentation, StoreRepresentation>,
+    __t: *const MatcherBase<StoreRepresentation>,
     __t_2: *const EqMatcher<StoreRepresentation>,
 ) -> tuple_41d6 {
     tuple_41d6::new_d131(__t, __t_2)
 }
 
 #[inline]
-pub unsafe fn make_tuple_a292(
-    __t: *const MatcherBase<Status, Status>,
-    __t_2: *const MatcherInterface<Status>,
-) -> tuple_083c {
+pub unsafe fn make_tuple_a292(__t: *const MatcherBase<Status>, __t_2: *const MatcherInterface<Status>) -> tuple_083c {
     tuple_083c::new_da0a(__t, __t_2)
 }
 
@@ -35286,34 +35218,34 @@ pub unsafe fn make_tuple_isize_ptr_ref_WasmGlobal_ptr_ref(
 }
 
 #[inline]
-pub unsafe fn make_tuple_Matcher_GCConfig(ret: *mut tuple_Matcher_GCConfig, __t: *mut Matcher<GCConfig, GCConfig>) {
-    *ret = tuple_Matcher_GCConfig::new_Matcher_GCConfig_0(__t);
+pub unsafe fn make_tuple_Matcher_GCConfig(ret: *mut __Cr_tuple_39ed7<Matcher<GCConfig>>, __t: *mut Matcher<GCConfig>) {
+    *ret = __Cr_tuple_39ed7::<Matcher<GCConfig>>::new_Matcher_GCConfig_0(__t);
 }
 
 #[inline]
-pub unsafe fn make_tuple_Matcher_f64(ret: *mut tuple_Matcher_f64, __t: *mut Matcher<f64, f64>) {
-    *ret = tuple_Matcher_f64::new_Matcher_f64_0(__t);
+pub unsafe fn make_tuple_Matcher_f64(ret: *mut __Cr_tuple_39ed7<Matcher<f64>>, __t: *mut Matcher<f64>) {
+    *ret = __Cr_tuple_39ed7::<Matcher<f64>>::new_Matcher_f64_0(__t);
 }
 
 #[inline]
 pub unsafe fn make_tuple_e74e(
     ret: *mut tuple_fe2e,
-    __t: *mut Matcher<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>,
+    __t: *mut Matcher<__Cr_unique_ptr_Task_abff1>,
     __t_2: *mut Matcher<*const SourceLocation, SourceLocation>,
 ) {
     *ret = tuple_fe2e::new_9b67(__t, __t_2);
 }
 
 #[inline]
-pub unsafe fn make_tuple_Matcher_usize(ret: *mut tuple_Matcher_usize, __t: *mut Matcher<usize, usize>) {
-    *ret = tuple_Matcher_usize::new_Matcher_usize_0(__t);
+pub unsafe fn make_tuple_Matcher_usize(ret: *mut __Cr_tuple_39ed7<Matcher<usize>>, __t: *mut Matcher<usize>) {
+    *ret = __Cr_tuple_39ed7::<Matcher<usize>>::new_Matcher_usize_0(__t);
 }
 
 #[inline]
 pub unsafe fn make_tuple_Matcher_Isolate_ptr_Matcher_u32(
     ret: *mut tuple_Matcher_Isolate_ptr_Matcher_u32,
-    __t: *mut Matcher<*mut Isolate, *mut Isolate>,
-    __t_2: *mut Matcher<u32, u32>,
+    __t: *mut Matcher<*mut Isolate>,
+    __t_2: *mut Matcher<u32>,
 ) {
     *ret = tuple_Matcher_Isolate_ptr_Matcher_u32::new_6a81(__t, __t_2);
 }
@@ -35321,8 +35253,8 @@ pub unsafe fn make_tuple_Matcher_Isolate_ptr_Matcher_u32(
 #[inline]
 pub unsafe fn make_tuple_a29b(
     ret: *mut tuple_b8cb,
-    __t: *mut Matcher<*mut Isolate, *mut Isolate>,
-    __t_2: *mut Matcher_Local_Object,
+    __t: *mut Matcher<*mut Isolate>,
+    __t_2: *mut Matcher<Local<Object>>,
 ) {
     *ret = tuple_b8cb::new_2501(__t, __t_2);
 }
@@ -35330,27 +35262,27 @@ pub unsafe fn make_tuple_a29b(
 #[inline]
 pub unsafe fn make_tuple_f8b0(
     ret: *mut tuple_0804,
-    __t: *mut Matcher<*mut Isolate, *mut Isolate>,
-    __t_2: *mut Matcher_Local_SharedArrayBuffer,
+    __t: *mut Matcher<*mut Isolate>,
+    __t_2: *mut Matcher<Local<SharedArrayBuffer>>,
 ) {
     *ret = tuple_0804::new_3b98(__t, __t_2);
 }
 
 #[inline]
 pub unsafe fn make_tuple_Matcher_Isolate_ptr(
-    ret: *mut tuple_Matcher_Isolate_ptr,
-    __t: *mut Matcher<*mut Isolate, *mut Isolate>,
+    ret: *mut __Cr_tuple_39ed7<Matcher<*mut Isolate>>,
+    __t: *mut Matcher<*mut Isolate>,
 ) {
-    *ret = tuple_Matcher_Isolate_ptr::new_Matcher_Isolate_ptr_0(__t);
+    *ret = __Cr_tuple_39ed7::<Matcher<*mut Isolate>>::new_Matcher_Isolate_ptr_0(__t);
 }
 
 #[inline]
 pub unsafe fn make_tuple_Matcher_Node_ptr_5dd3(
     ret: *mut tuple_Matcher_Node_ptr_c7d4,
-    __t: *mut Matcher<*mut Node, *mut Node>,
-    __t_2: *mut Matcher<*mut Node, *mut Node>,
-    __t_3: *mut Matcher<*mut Node, *mut Node>,
-    __t_4: *mut Matcher<*mut Node, *mut Node>,
+    __t: *mut Matcher<*mut Node>,
+    __t_2: *mut Matcher<*mut Node>,
+    __t_3: *mut Matcher<*mut Node>,
+    __t_4: *mut Matcher<*mut Node>,
 ) {
     *ret = tuple_Matcher_Node_ptr_c7d4::new_Matcher_Node_ptr_13fa(__t, __t_2, __t_3, __t_4);
 }
@@ -35358,22 +35290,25 @@ pub unsafe fn make_tuple_Matcher_Node_ptr_5dd3(
 #[inline]
 pub unsafe fn make_tuple_Matcher_Node_ptr_41fb(
     ret: *mut tuple_Matcher_Node_ptr_829d,
-    __t: *mut Matcher<*mut Node, *mut Node>,
-    __t_2: *mut Matcher<*mut Node, *mut Node>,
+    __t: *mut Matcher<*mut Node>,
+    __t_2: *mut Matcher<*mut Node>,
 ) {
     *ret = tuple_Matcher_Node_ptr_829d::new_Matcher_Node_ptr_32c4(__t, __t_2);
 }
 
 #[inline]
-pub unsafe fn make_tuple_Matcher_Node_ptr(ret: *mut tuple_Matcher_Node_ptr, __t: *mut Matcher<*mut Node, *mut Node>) {
-    *ret = tuple_Matcher_Node_ptr::new_Matcher_Node_ptr_0(__t);
+pub unsafe fn make_tuple_Matcher_Node_ptr(
+    ret: *mut __Cr_tuple_39ed7<Matcher<*mut Node>>,
+    __t: *mut Matcher<*mut Node>,
+) {
+    *ret = __Cr_tuple_39ed7::<Matcher<*mut Node>>::new_Matcher_Node_ptr_0(__t);
 }
 
 #[inline]
 pub unsafe fn make_tuple_17b5(
     ret: *mut tuple_b129,
     __t: *mut CartesianProductHolder_bf7d,
-    __t_2: Option<unsafe fn(*mut string, TestParamInfo<tuple_bool_bool>)>,
+    __t_2: Option<unsafe fn(*mut basic_string<i8>, TestParamInfo<tuple_bool_bool>)>,
 ) {
     *ret = tuple_b129::new_934a(__t, __t_2);
 }
@@ -35421,8 +35356,8 @@ pub unsafe fn make_tuple_ParamGenerator_path_Lambda(
 
 #[inline]
 pub unsafe fn make_tuple_e701(
-    __t: *mut internal_ValueArray_b7f49<FlagAndName, FlatTupleBase_f06c>,
-    __t_2: Option<unsafe fn(*mut string, TestParamInfo<FlagAndName>)>,
+    __t: *mut internal_ValueArray_b7f49<FlagAndName>,
+    __t_2: Option<unsafe fn(*mut basic_string<i8>, TestParamInfo<FlagAndName>)>,
 ) -> tuple_782c {
     tuple_782c::new_5fbf(__t, __t_2)
 }
@@ -36088,7 +36023,7 @@ pub unsafe fn __apply_tuple_impl_Lambda_38c2(
 
 #[inline]
 pub unsafe fn __apply_tuple_impl_Lambda_d348(
-    ret: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
+    ret: *mut tuple_CopyableAny_CopyableAny,
     __f: *mut AggregateOfImpl_array_Simd128_2_fa4c_Init_Lambda,
     __t: *mut tuple_Domain_Simd128_Domain_Simd128,
     p3: __Cr_integer_sequence_9525d<usize>,
@@ -36166,7 +36101,7 @@ pub unsafe fn __apply_tuple_impl_Lambda_703d(
 
 #[inline]
 pub unsafe fn __apply_tuple_impl_Lambda_7577(
-    ret: *mut __Cr_tuple_39ed7<string>,
+    ret: *mut __Cr_tuple_39ed7<basic_string<i8>>,
     __f: *mut AggregateOfImpl_tuple_string_0_cf4a_Init_Lambda,
     __t: *mut __Cr_tuple_39ed7<ArbitraryImpl_string>,
     p3: integer_sequence_usize_0,
@@ -36183,7 +36118,7 @@ pub unsafe fn __apply_tuple_impl_Lambda_981b(
     __f: *mut AggregateOfImpl_EdgeSpec_1_4dbe_Init_Lambda,
     __t: *mut tuple_ArbitraryImpl_u8_f46a,
     p3: __Cr_integer_sequence_9525d<usize>,
-) -> __Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842> {
+) -> tuple_u8_ElementOfImplCorpusType {
     __invoke_Lambda_83de(__f, get_0_25a2(__t), get_1_789c(__t))
 }
 
@@ -36227,10 +36162,10 @@ pub unsafe fn __apply_tuple_impl_Lambda_cbea(
 #[inline]
 pub unsafe fn __apply_tuple_impl_Lambda_a974(
     __f: *mut AggregateOfImpl_NumType_1_7ad2_Init_Lambda,
-    __t: *mut tuple_ElementOfImpl_ValueType,
+    __t: *mut __Cr_tuple_39ed7<ElementOfImpl<ValueType>>,
     p3: integer_sequence_usize_0,
 ) -> __Cr_tuple_39ed7<usize> {
-    __invoke_Lambda_c635(__f, __Cr_get_T_1086_a7505::<ElementOfImpl<ValueType, vector_ValueType>>(__t))
+    __invoke_Lambda_c635(__f, __Cr_get_T_1086_a7505::<ElementOfImpl<ValueType>>(__t))
 }
 
 #[inline]
@@ -36557,7 +36492,7 @@ pub unsafe fn __apply_tuple_impl_Lambda_b428(
 
 #[inline]
 pub unsafe fn __apply_tuple_impl_Lambda_7044(
-    ret: *mut __Cr_tuple_39ed7<string>,
+    ret: *mut __Cr_tuple_39ed7<basic_string<i8>>,
     __f: *mut MapImpl_Lambda_ArbitraryImpl_string_Init_Lambda,
     __t: *mut __Cr_tuple_39ed7<ArbitraryImpl_string>,
     p3: integer_sequence_usize_0,
@@ -36573,10 +36508,14 @@ pub unsafe fn __apply_tuple_impl_Lambda_7044(
 pub unsafe fn __apply_tuple_impl_Lambda_1f73(
     ret: *mut __Cr_tuple_39ed7<list_tuple_string_CopyableAny>,
     __f: *mut MapImpl_fn_9d1d_Init_Lambda,
-    __t: *mut __Cr_tuple_39ed7<AssociativeContainerOfImpl_map_string_Value_0029>,
+    __t: *mut tuple_6925,
     p3: integer_sequence_usize_0,
 ) {
-    __invoke_Lambda_aed6(ret, __f, __Cr_get_T_1086_a7505::<AssociativeContainerOfImpl_map_string_Value_0029>(__t));
+    __invoke_Lambda_aed6(
+        ret,
+        __f,
+        __Cr_get_T_1086_a7505::<AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>>(__t),
+    );
 }
 
 #[inline]
@@ -36879,11 +36818,11 @@ pub unsafe fn __apply_tuple_impl_Lambda_674a(
 
 #[inline]
 pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_string_ref_0_Lambda_ref_tuple_string_ref_integer_sequence_us_081ff(
-    __f: *mut FixtureDriver_7529_Test_Lambda,
-    __t: *mut __Cr_tuple_39ed7<string>,
+    __f: *mut FixtureDriver_Test_Lambda_323<Option<unsafe fn(*mut basic_string<i8>)>>,
+    __t: *mut __Cr_tuple_39ed7<basic_string<i8>>,
     p3: integer_sequence_usize_0,
 ) {
-    __Cr___invoke_Lambda_string_ref_Lambda_ref_string_ref_88_bd4cc(__f, __Cr_get_T_1086_a7505::<string>(__t));
+    __Cr___invoke_Lambda_string_ref_Lambda_ref_string_ref_88_bd4cc(__f, __Cr_get_T_1086_a7505::<basic_string<i8>>(__t));
 }
 
 #[inline]
@@ -37006,11 +36945,15 @@ pub unsafe fn __apply_tuple_impl_Lambda_207d(
 #[inline]
 pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_string_ref_0_Lambda_ref_tuple_string_ref_integer_sequence_us_57ef3(
     ret: *mut IRObject,
-    __f: *mut IRObject_FromCorpus_Lambda<__Cr_tuple_39ed7<string>>,
-    __t: *const __Cr_tuple_39ed7<string>,
+    __f: *mut IRObject_FromCorpus_tuple_string_Lambda,
+    __t: *const __Cr_tuple_39ed7<basic_string<i8>>,
     p3: integer_sequence_usize_0,
 ) {
-    __Cr___invoke_Lambda_string_ref_Lambda_ref_string_ref_88_e1d65(ret, __f, __Cr_get_T_1094_2d401::<string>(__t));
+    __Cr___invoke_Lambda_string_ref_Lambda_ref_string_ref_88_e1d65(
+        ret,
+        __f,
+        __Cr_get_T_1094_2d401::<basic_string<i8>>(__t),
+    );
 }
 
 #[inline]
@@ -37098,15 +37041,11 @@ pub unsafe fn __apply_tuple_impl_Lambda_1cdd(
 #[inline]
 pub unsafe fn __apply_tuple_impl_Lambda_2124(
     ret: *mut optional_tuple_string,
-    __f: *mut IRObject_ToCorpus_Lambda_315<__Cr_tuple_39ed7<string>>,
-    __t: *mut tuple_optional_string,
+    __f: *mut IRObject_ToCorpus_tuple_string_Lambda_315,
+    __t: *mut __Cr_tuple_39ed7<optional_string>,
     p3: integer_sequence_usize_0,
 ) {
-    __invoke_Lambda_optional_string_ref(
-        ret,
-        __f,
-        __Cr_get_T_1086_a7505::<__Cr_optional_695cf<string, __optional_move_base_string_0>>(__t),
-    );
+    __invoke_Lambda_optional_string_ref(ret, __f, __Cr_get_T_1086_a7505::<optional_string>(__t));
 }
 
 #[inline]
@@ -37176,10 +37115,10 @@ pub unsafe fn __apply_tuple_impl_Lambda_ab4b(
 
 #[inline]
 pub unsafe fn __apply_tuple_impl_Lambda_03c5(
-    __f: *mut make_from_tuple_Lambda<UniformDistributionWrapper_u8, *mut tuple_IntervalClosedClosedTag_u8_u8>,
+    __f: *mut make_from_tuple_5148_Lambda,
     __t: *mut tuple_IntervalClosedClosedTag_u8_u8,
     p3: __Cr_integer_sequence_b668b<usize>,
-) -> UniformDistributionWrapper_u8 {
+) -> UniformDistributionWrapper<u8> {
     __invoke_Lambda_13cb(
         __f,
         *__Cr_get_T_1086_31771::<IntervalClosedClosedTag, u8, __Cr___tuple_impl_7e3bd<IntervalClosedClosedTag>>(__t),
@@ -37190,10 +37129,10 @@ pub unsafe fn __apply_tuple_impl_Lambda_03c5(
 
 #[inline]
 pub unsafe fn __apply_tuple_impl_Lambda_619e(
-    __f: *mut make_from_tuple_Lambda<UniformDistributionWrapper_u32, *mut tuple_IntervalClosedClosedTag_u32_u32>,
+    __f: *mut make_from_tuple_914d_Lambda,
     __t: *mut tuple_IntervalClosedClosedTag_u32_u32,
     p3: __Cr_integer_sequence_b668b<usize>,
-) -> UniformDistributionWrapper_u32 {
+) -> UniformDistributionWrapper<u32> {
     __invoke_Lambda_2fa8(
         __f,
         *__Cr_get_T_1086_31771::<IntervalClosedClosedTag, u32, __Cr___tuple_impl_30c29<IntervalClosedClosedTag>>(__t),
@@ -37204,10 +37143,10 @@ pub unsafe fn __apply_tuple_impl_Lambda_619e(
 
 #[inline]
 pub unsafe fn __apply_tuple_impl_Lambda_82ad(
-    __f: *mut make_from_tuple_Lambda<UniformDistributionWrapper_usize, *mut tuple_7de6>,
+    __f: *mut make_from_tuple_0471_Lambda,
     __t: *mut tuple_7de6,
     p3: __Cr_integer_sequence_b668b<usize>,
-) -> UniformDistributionWrapper_usize {
+) -> UniformDistributionWrapper<usize> {
     __invoke_Lambda_887f(
         __f,
         *__Cr_get_T_1086_31771::<IntervalClosedClosedTag, usize, __Cr___tuple_impl_ac491<IntervalClosedClosedTag>>(__t),
@@ -37218,10 +37157,10 @@ pub unsafe fn __apply_tuple_impl_Lambda_82ad(
 
 #[inline]
 pub unsafe fn __apply_tuple_impl_Lambda_c5a2(
-    __f: *mut make_from_tuple_Lambda<UniformDistributionWrapper_u16, *mut tuple_IntervalClosedClosedTag_u16_u16>,
+    __f: *mut make_from_tuple_ade4_Lambda,
     __t: *mut tuple_IntervalClosedClosedTag_u16_u16,
     p3: __Cr_integer_sequence_b668b<usize>,
-) -> UniformDistributionWrapper_u16 {
+) -> UniformDistributionWrapper<u16> {
     __invoke_Lambda_e373(
         __f,
         *__Cr_get_T_1086_31771::<IntervalClosedClosedTag, u16, __Cr___tuple_impl_0261f<IntervalClosedClosedTag>>(__t),
@@ -37274,10 +37213,10 @@ pub unsafe fn __apply_tuple_impl_Lambda_043c(
 
 #[inline]
 pub unsafe fn __apply_tuple_impl_Lambda_b2a4(
-    __f: *mut make_from_tuple_Lambda<UniformDistributionWrapper_u8, *mut tuple_IntervalClosedOpenTag_u8_u8>,
+    __f: *mut make_from_tuple_06c5_Lambda,
     __t: *mut tuple_IntervalClosedOpenTag_u8_u8,
     p3: __Cr_integer_sequence_b668b<usize>,
-) -> UniformDistributionWrapper_u8 {
+) -> UniformDistributionWrapper<u8> {
     __invoke_Lambda_690b(
         __f,
         *__Cr_get_T_1086_31771::<IntervalClosedOpenTag, u8, __Cr___tuple_impl_7e3bd<IntervalClosedOpenTag>>(__t),
@@ -37288,10 +37227,10 @@ pub unsafe fn __apply_tuple_impl_Lambda_b2a4(
 
 #[inline]
 pub unsafe fn __apply_tuple_impl_Lambda_65a2(
-    __f: *mut make_from_tuple_Lambda<UniformDistributionWrapper_u32, *mut tuple_IntervalClosedOpenTag_u32_u32>,
+    __f: *mut make_from_tuple_ace9_Lambda,
     __t: *mut tuple_IntervalClosedOpenTag_u32_u32,
     p3: __Cr_integer_sequence_b668b<usize>,
-) -> UniformDistributionWrapper_u32 {
+) -> UniformDistributionWrapper<u32> {
     __invoke_Lambda_953c(
         __f,
         *__Cr_get_T_1086_31771::<IntervalClosedOpenTag, u32, __Cr___tuple_impl_30c29<IntervalClosedOpenTag>>(__t),
@@ -37302,10 +37241,10 @@ pub unsafe fn __apply_tuple_impl_Lambda_65a2(
 
 #[inline]
 pub unsafe fn __apply_tuple_impl_Lambda_a78f(
-    __f: *mut make_from_tuple_Lambda<UniformDistributionWrapper_u16, *mut tuple_IntervalClosedOpenTag_u16_u16>,
+    __f: *mut make_from_tuple_d8d4_Lambda,
     __t: *mut tuple_IntervalClosedOpenTag_u16_u16,
     p3: __Cr_integer_sequence_b668b<usize>,
-) -> UniformDistributionWrapper_u16 {
+) -> UniformDistributionWrapper<u16> {
     __invoke_Lambda_0354(
         __f,
         *__Cr_get_T_1086_31771::<IntervalClosedOpenTag, u16, __Cr___tuple_impl_0261f<IntervalClosedOpenTag>>(__t),
@@ -37358,10 +37297,10 @@ pub unsafe fn __apply_tuple_impl_Lambda_1d4e(
 
 #[inline]
 pub unsafe fn __apply_tuple_impl_Lambda_ba59(
-    __f: *mut make_from_tuple_Lambda<UniformDistributionWrapper_u8, *mut tuple_IntervalOpenClosedTag_u8_u8>,
+    __f: *mut make_from_tuple_8a75_Lambda,
     __t: *mut tuple_IntervalOpenClosedTag_u8_u8,
     p3: __Cr_integer_sequence_b668b<usize>,
-) -> UniformDistributionWrapper_u8 {
+) -> UniformDistributionWrapper<u8> {
     __invoke_Lambda_2d3c(
         __f,
         *__Cr_get_T_1086_31771::<IntervalOpenClosedTag, u8, __Cr___tuple_impl_7e3bd<IntervalOpenClosedTag>>(__t),
@@ -37372,10 +37311,10 @@ pub unsafe fn __apply_tuple_impl_Lambda_ba59(
 
 #[inline]
 pub unsafe fn __apply_tuple_impl_Lambda_ba37(
-    __f: *mut make_from_tuple_Lambda<UniformDistributionWrapper_u32, *mut tuple_IntervalOpenClosedTag_u32_u32>,
+    __f: *mut make_from_tuple_cdc0_Lambda,
     __t: *mut tuple_IntervalOpenClosedTag_u32_u32,
     p3: __Cr_integer_sequence_b668b<usize>,
-) -> UniformDistributionWrapper_u32 {
+) -> UniformDistributionWrapper<u32> {
     __invoke_Lambda_d235(
         __f,
         *__Cr_get_T_1086_31771::<IntervalOpenClosedTag, u32, __Cr___tuple_impl_30c29<IntervalOpenClosedTag>>(__t),
@@ -37386,10 +37325,10 @@ pub unsafe fn __apply_tuple_impl_Lambda_ba37(
 
 #[inline]
 pub unsafe fn __apply_tuple_impl_Lambda_ba2b(
-    __f: *mut make_from_tuple_Lambda<UniformDistributionWrapper_u16, *mut tuple_IntervalOpenClosedTag_u16_u16>,
+    __f: *mut make_from_tuple_1f83_Lambda,
     __t: *mut tuple_IntervalOpenClosedTag_u16_u16,
     p3: __Cr_integer_sequence_b668b<usize>,
-) -> UniformDistributionWrapper_u16 {
+) -> UniformDistributionWrapper<u16> {
     __invoke_Lambda_930f(
         __f,
         *__Cr_get_T_1086_31771::<IntervalOpenClosedTag, u16, __Cr___tuple_impl_0261f<IntervalOpenClosedTag>>(__t),
@@ -37468,10 +37407,10 @@ pub unsafe fn __apply_tuple_impl_Lambda_27ab(
 
 #[inline]
 pub unsafe fn __apply_tuple_impl_Lambda_tuple_usize_usize_ref_0_1(
-    __f: *mut make_from_tuple_Lambda<UniformDistributionWrapper_usize, *mut tuple_usize_usize>,
+    __f: *mut make_from_tuple_bc5d_Lambda,
     __t: *mut tuple_usize_usize,
     p3: __Cr_integer_sequence_9525d<usize>,
-) -> UniformDistributionWrapper_usize {
+) -> UniformDistributionWrapper<usize> {
     __invoke_Lambda_usize_ref_usize_ref(__f, *get_0_usize_usize(__t), *get_1_usize_usize(__t))
 }
 
@@ -38653,7 +38592,7 @@ pub unsafe fn apply_Lambda_1437(
 
 #[inline]
 pub unsafe fn apply_Lambda_b899(
-    ret: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
+    ret: *mut tuple_CopyableAny_CopyableAny,
     __f: *mut AggregateOfImpl_array_Simd128_2_fa4c_Init_Lambda,
     __t: *mut tuple_Domain_Simd128_Domain_Simd128,
 ) {
@@ -38723,7 +38662,7 @@ pub unsafe fn apply_Lambda_ef53(
 
 #[inline]
 pub unsafe fn apply_Lambda_2415(
-    ret: *mut __Cr_tuple_39ed7<string>,
+    ret: *mut __Cr_tuple_39ed7<basic_string<i8>>,
     __f: *mut AggregateOfImpl_tuple_string_0_cf4a_Init_Lambda,
     __t: *mut __Cr_tuple_39ed7<ArbitraryImpl_string>,
 ) {
@@ -38734,7 +38673,7 @@ pub unsafe fn apply_Lambda_2415(
 pub unsafe fn apply_Lambda_0e89(
     __f: *mut AggregateOfImpl_EdgeSpec_1_4dbe_Init_Lambda,
     __t: *mut tuple_ArbitraryImpl_u8_f46a,
-) -> __Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842> {
+) -> tuple_u8_ElementOfImplCorpusType {
     __apply_tuple_impl_Lambda_981b(__f, __t, rt::zeroed!(__Cr_integer_sequence_9525d<usize>))
 }
 
@@ -38774,7 +38713,7 @@ pub unsafe fn apply_Lambda_92ad(
 #[inline]
 pub unsafe fn apply_Lambda_e113(
     __f: *mut AggregateOfImpl_NumType_1_7ad2_Init_Lambda,
-    __t: *mut tuple_ElementOfImpl_ValueType,
+    __t: *mut __Cr_tuple_39ed7<ElementOfImpl<ValueType>>,
 ) -> __Cr_tuple_39ed7<usize> {
     __apply_tuple_impl_Lambda_a974(__f, __t, rt::zeroed!(integer_sequence_usize_0))
 }
@@ -39016,7 +38955,7 @@ pub unsafe fn apply_Lambda_8563(
 
 #[inline]
 pub unsafe fn apply_Lambda_9472(
-    ret: *mut __Cr_tuple_39ed7<string>,
+    ret: *mut __Cr_tuple_39ed7<basic_string<i8>>,
     __f: *mut MapImpl_Lambda_ArbitraryImpl_string_Init_Lambda,
     __t: *mut __Cr_tuple_39ed7<ArbitraryImpl_string>,
 ) {
@@ -39027,7 +38966,7 @@ pub unsafe fn apply_Lambda_9472(
 pub unsafe fn apply_Lambda_908b(
     ret: *mut __Cr_tuple_39ed7<list_tuple_string_CopyableAny>,
     __f: *mut MapImpl_fn_9d1d_Init_Lambda,
-    __t: *mut __Cr_tuple_39ed7<AssociativeContainerOfImpl_map_string_Value_0029>,
+    __t: *mut tuple_6925,
 ) {
     __apply_tuple_impl_Lambda_1f73(ret, __f, __t, rt::zeroed!(integer_sequence_usize_0));
 }
@@ -39214,8 +39153,8 @@ pub unsafe fn __Cr_apply_Lambda_tuple_string_string_ref_Lambda_ref_tuple_string_
 
 #[inline]
 pub unsafe fn __Cr_apply_Lambda_tuple_string_ref_Lambda_ref_tuple_string_ref_1370_9ae59(
-    __f: *mut FixtureDriver_7529_Test_Lambda,
-    __t: *mut __Cr_tuple_39ed7<string>,
+    __f: *mut FixtureDriver_Test_Lambda_323<Option<unsafe fn(*mut basic_string<i8>)>>,
+    __t: *mut __Cr_tuple_39ed7<basic_string<i8>>,
 ) {
     __Cr___apply_tuple_impl_Lambda_tuple_string_ref_0_Lambda_ref_tuple_string_ref_integer_sequence_us_081ff(
         __f,
@@ -39294,8 +39233,8 @@ pub unsafe fn __Cr_apply_Lambda_tuple_string_string_ref_Lambda_ref_tuple_string_
 #[inline]
 pub unsafe fn __Cr_apply_Lambda_tuple_string_ref_Lambda_ref_tuple_string_ref_1370_e80ac(
     ret: *mut IRObject,
-    __f: *mut IRObject_FromCorpus_Lambda<__Cr_tuple_39ed7<string>>,
-    __t: *const __Cr_tuple_39ed7<string>,
+    __f: *mut IRObject_FromCorpus_tuple_string_Lambda,
+    __t: *const __Cr_tuple_39ed7<basic_string<i8>>,
 ) {
     __Cr___apply_tuple_impl_Lambda_tuple_string_ref_0_Lambda_ref_tuple_string_ref_integer_sequence_us_57ef3(
         ret,
@@ -39360,8 +39299,8 @@ pub unsafe fn apply_Lambda_79de(
 #[inline]
 pub unsafe fn apply_Lambda_tuple_optional_string_ref(
     ret: *mut optional_tuple_string,
-    __f: *mut IRObject_ToCorpus_Lambda_315<__Cr_tuple_39ed7<string>>,
-    __t: *mut tuple_optional_string,
+    __f: *mut IRObject_ToCorpus_tuple_string_Lambda_315,
+    __t: *mut __Cr_tuple_39ed7<optional_string>,
 ) {
     __apply_tuple_impl_Lambda_2124(ret, __f, __t, rt::zeroed!(integer_sequence_usize_0));
 }
@@ -39401,33 +39340,33 @@ pub unsafe fn apply_Lambda_bcfd(
 
 #[inline]
 pub unsafe fn apply_Lambda_578e(
-    __f: *mut make_from_tuple_Lambda<UniformDistributionWrapper_u8, *mut tuple_IntervalClosedClosedTag_u8_u8>,
+    __f: *mut make_from_tuple_5148_Lambda,
     __t: *mut tuple_IntervalClosedClosedTag_u8_u8,
-) -> UniformDistributionWrapper_u8 {
+) -> UniformDistributionWrapper<u8> {
     __apply_tuple_impl_Lambda_03c5(__f, __t, rt::zeroed!(__Cr_integer_sequence_b668b<usize>))
 }
 
 #[inline]
 pub unsafe fn apply_Lambda_30c8(
-    __f: *mut make_from_tuple_Lambda<UniformDistributionWrapper_u32, *mut tuple_IntervalClosedClosedTag_u32_u32>,
+    __f: *mut make_from_tuple_914d_Lambda,
     __t: *mut tuple_IntervalClosedClosedTag_u32_u32,
-) -> UniformDistributionWrapper_u32 {
+) -> UniformDistributionWrapper<u32> {
     __apply_tuple_impl_Lambda_619e(__f, __t, rt::zeroed!(__Cr_integer_sequence_b668b<usize>))
 }
 
 #[inline]
 pub unsafe fn apply_Lambda_7386(
-    __f: *mut make_from_tuple_Lambda<UniformDistributionWrapper_usize, *mut tuple_7de6>,
+    __f: *mut make_from_tuple_0471_Lambda,
     __t: *mut tuple_7de6,
-) -> UniformDistributionWrapper_usize {
+) -> UniformDistributionWrapper<usize> {
     __apply_tuple_impl_Lambda_82ad(__f, __t, rt::zeroed!(__Cr_integer_sequence_b668b<usize>))
 }
 
 #[inline]
 pub unsafe fn apply_Lambda_4f10(
-    __f: *mut make_from_tuple_Lambda<UniformDistributionWrapper_u16, *mut tuple_IntervalClosedClosedTag_u16_u16>,
+    __f: *mut make_from_tuple_ade4_Lambda,
     __t: *mut tuple_IntervalClosedClosedTag_u16_u16,
-) -> UniformDistributionWrapper_u16 {
+) -> UniformDistributionWrapper<u16> {
     __apply_tuple_impl_Lambda_c5a2(__f, __t, rt::zeroed!(__Cr_integer_sequence_b668b<usize>))
 }
 
@@ -39457,25 +39396,25 @@ pub unsafe fn apply_Lambda_5cd9(
 
 #[inline]
 pub unsafe fn apply_Lambda_0b18(
-    __f: *mut make_from_tuple_Lambda<UniformDistributionWrapper_u8, *mut tuple_IntervalClosedOpenTag_u8_u8>,
+    __f: *mut make_from_tuple_06c5_Lambda,
     __t: *mut tuple_IntervalClosedOpenTag_u8_u8,
-) -> UniformDistributionWrapper_u8 {
+) -> UniformDistributionWrapper<u8> {
     __apply_tuple_impl_Lambda_b2a4(__f, __t, rt::zeroed!(__Cr_integer_sequence_b668b<usize>))
 }
 
 #[inline]
 pub unsafe fn apply_Lambda_8577(
-    __f: *mut make_from_tuple_Lambda<UniformDistributionWrapper_u32, *mut tuple_IntervalClosedOpenTag_u32_u32>,
+    __f: *mut make_from_tuple_ace9_Lambda,
     __t: *mut tuple_IntervalClosedOpenTag_u32_u32,
-) -> UniformDistributionWrapper_u32 {
+) -> UniformDistributionWrapper<u32> {
     __apply_tuple_impl_Lambda_65a2(__f, __t, rt::zeroed!(__Cr_integer_sequence_b668b<usize>))
 }
 
 #[inline]
 pub unsafe fn apply_Lambda_2bee(
-    __f: *mut make_from_tuple_Lambda<UniformDistributionWrapper_u16, *mut tuple_IntervalClosedOpenTag_u16_u16>,
+    __f: *mut make_from_tuple_d8d4_Lambda,
     __t: *mut tuple_IntervalClosedOpenTag_u16_u16,
-) -> UniformDistributionWrapper_u16 {
+) -> UniformDistributionWrapper<u16> {
     __apply_tuple_impl_Lambda_a78f(__f, __t, rt::zeroed!(__Cr_integer_sequence_b668b<usize>))
 }
 
@@ -39505,25 +39444,25 @@ pub unsafe fn apply_Lambda_eba5(
 
 #[inline]
 pub unsafe fn apply_Lambda_e895(
-    __f: *mut make_from_tuple_Lambda<UniformDistributionWrapper_u8, *mut tuple_IntervalOpenClosedTag_u8_u8>,
+    __f: *mut make_from_tuple_8a75_Lambda,
     __t: *mut tuple_IntervalOpenClosedTag_u8_u8,
-) -> UniformDistributionWrapper_u8 {
+) -> UniformDistributionWrapper<u8> {
     __apply_tuple_impl_Lambda_ba59(__f, __t, rt::zeroed!(__Cr_integer_sequence_b668b<usize>))
 }
 
 #[inline]
 pub unsafe fn apply_Lambda_9b50(
-    __f: *mut make_from_tuple_Lambda<UniformDistributionWrapper_u32, *mut tuple_IntervalOpenClosedTag_u32_u32>,
+    __f: *mut make_from_tuple_cdc0_Lambda,
     __t: *mut tuple_IntervalOpenClosedTag_u32_u32,
-) -> UniformDistributionWrapper_u32 {
+) -> UniformDistributionWrapper<u32> {
     __apply_tuple_impl_Lambda_ba37(__f, __t, rt::zeroed!(__Cr_integer_sequence_b668b<usize>))
 }
 
 #[inline]
 pub unsafe fn apply_Lambda_4674(
-    __f: *mut make_from_tuple_Lambda<UniformDistributionWrapper_u16, *mut tuple_IntervalOpenClosedTag_u16_u16>,
+    __f: *mut make_from_tuple_1f83_Lambda,
     __t: *mut tuple_IntervalOpenClosedTag_u16_u16,
-) -> UniformDistributionWrapper_u16 {
+) -> UniformDistributionWrapper<u16> {
     __apply_tuple_impl_Lambda_ba2b(__f, __t, rt::zeroed!(__Cr_integer_sequence_b668b<usize>))
 }
 
@@ -39585,9 +39524,9 @@ pub unsafe fn apply_Lambda_tuple_usize_f64_f64_ref(
 
 #[inline]
 pub unsafe fn apply_Lambda_tuple_usize_usize_ref(
-    __f: *mut make_from_tuple_Lambda<UniformDistributionWrapper_usize, *mut tuple_usize_usize>,
+    __f: *mut make_from_tuple_bc5d_Lambda,
     __t: *mut tuple_usize_usize,
-) -> UniformDistributionWrapper_usize {
+) -> UniformDistributionWrapper<usize> {
     __apply_tuple_impl_Lambda_tuple_usize_usize_ref_0_1(__f, __t, rt::zeroed!(__Cr_integer_sequence_9525d<usize>))
 }
 
@@ -40222,95 +40161,52 @@ pub unsafe fn make_from_tuple_e65e(__tuple: *mut tuple_i32_i32) -> UniformDistri
 }
 
 #[inline]
-pub unsafe fn make_from_tuple_5148(__tuple: *mut tuple_IntervalClosedClosedTag_u8_u8) -> UniformDistributionWrapper_u8 {
-    apply_Lambda_578e(
-        &mut make_from_tuple_Lambda::<UniformDistributionWrapper_u8, *mut tuple_IntervalClosedClosedTag_u8_u8> {
-            _empty: 0,
-            _of: std::marker::PhantomData,
-        },
-        __tuple,
-    )
+pub unsafe fn make_from_tuple_5148(
+    __tuple: *mut tuple_IntervalClosedClosedTag_u8_u8,
+) -> UniformDistributionWrapper<u8> {
+    apply_Lambda_578e(&mut make_from_tuple_5148_Lambda { _empty: 0, _of: std::marker::PhantomData }, __tuple)
 }
 
 #[inline]
-pub unsafe fn make_from_tuple_06c5(__tuple: *mut tuple_IntervalClosedOpenTag_u8_u8) -> UniformDistributionWrapper_u8 {
-    apply_Lambda_0b18(
-        &mut make_from_tuple_Lambda::<UniformDistributionWrapper_u8, *mut tuple_IntervalClosedOpenTag_u8_u8> {
-            _empty: 0,
-            _of: std::marker::PhantomData,
-        },
-        __tuple,
-    )
+pub unsafe fn make_from_tuple_06c5(__tuple: *mut tuple_IntervalClosedOpenTag_u8_u8) -> UniformDistributionWrapper<u8> {
+    apply_Lambda_0b18(&mut make_from_tuple_06c5_Lambda { _empty: 0, _of: std::marker::PhantomData }, __tuple)
 }
 
 #[inline]
-pub unsafe fn make_from_tuple_8a75(__tuple: *mut tuple_IntervalOpenClosedTag_u8_u8) -> UniformDistributionWrapper_u8 {
-    apply_Lambda_e895(
-        &mut make_from_tuple_Lambda::<UniformDistributionWrapper_u8, *mut tuple_IntervalOpenClosedTag_u8_u8> {
-            _empty: 0,
-            _of: std::marker::PhantomData,
-        },
-        __tuple,
-    )
+pub unsafe fn make_from_tuple_8a75(__tuple: *mut tuple_IntervalOpenClosedTag_u8_u8) -> UniformDistributionWrapper<u8> {
+    apply_Lambda_e895(&mut make_from_tuple_8a75_Lambda { _empty: 0, _of: std::marker::PhantomData }, __tuple)
 }
 
 #[inline]
 pub unsafe fn make_from_tuple_914d(
     __tuple: *mut tuple_IntervalClosedClosedTag_u32_u32,
-) -> UniformDistributionWrapper_u32 {
-    apply_Lambda_30c8(
-        &mut make_from_tuple_Lambda::<UniformDistributionWrapper_u32, *mut tuple_IntervalClosedClosedTag_u32_u32> {
-            _empty: 0,
-            _of: std::marker::PhantomData,
-        },
-        __tuple,
-    )
+) -> UniformDistributionWrapper<u32> {
+    apply_Lambda_30c8(&mut make_from_tuple_914d_Lambda { _empty: 0, _of: std::marker::PhantomData }, __tuple)
 }
 
 #[inline]
 pub unsafe fn make_from_tuple_ace9(
     __tuple: *mut tuple_IntervalClosedOpenTag_u32_u32,
-) -> UniformDistributionWrapper_u32 {
-    apply_Lambda_8577(
-        &mut make_from_tuple_Lambda::<UniformDistributionWrapper_u32, *mut tuple_IntervalClosedOpenTag_u32_u32> {
-            _empty: 0,
-            _of: std::marker::PhantomData,
-        },
-        __tuple,
-    )
+) -> UniformDistributionWrapper<u32> {
+    apply_Lambda_8577(&mut make_from_tuple_ace9_Lambda { _empty: 0, _of: std::marker::PhantomData }, __tuple)
 }
 
 #[inline]
 pub unsafe fn make_from_tuple_cdc0(
     __tuple: *mut tuple_IntervalOpenClosedTag_u32_u32,
-) -> UniformDistributionWrapper_u32 {
-    apply_Lambda_9b50(
-        &mut make_from_tuple_Lambda::<UniformDistributionWrapper_u32, *mut tuple_IntervalOpenClosedTag_u32_u32> {
-            _empty: 0,
-            _of: std::marker::PhantomData,
-        },
-        __tuple,
-    )
+) -> UniformDistributionWrapper<u32> {
+    apply_Lambda_9b50(&mut make_from_tuple_cdc0_Lambda { _empty: 0, _of: std::marker::PhantomData }, __tuple)
 }
 
 #[inline]
-pub unsafe fn make_from_tuple_0471(__tuple: *mut tuple_7de6) -> UniformDistributionWrapper_usize {
-    apply_Lambda_7386(
-        &mut make_from_tuple_Lambda::<UniformDistributionWrapper_usize, *mut tuple_7de6> {
-            _empty: 0,
-            _of: std::marker::PhantomData,
-        },
-        __tuple,
-    )
+pub unsafe fn make_from_tuple_0471(__tuple: *mut tuple_7de6) -> UniformDistributionWrapper<usize> {
+    apply_Lambda_7386(&mut make_from_tuple_0471_Lambda { _empty: 0, _of: std::marker::PhantomData }, __tuple)
 }
 
 #[inline]
-pub unsafe fn make_from_tuple_bc5d(__tuple: *mut tuple_usize_usize) -> UniformDistributionWrapper_usize {
+pub unsafe fn make_from_tuple_bc5d(__tuple: *mut tuple_usize_usize) -> UniformDistributionWrapper<usize> {
     apply_Lambda_tuple_usize_usize_ref(
-        &mut make_from_tuple_Lambda::<UniformDistributionWrapper_usize, *mut tuple_usize_usize> {
-            _empty: 0,
-            _of: std::marker::PhantomData,
-        },
+        &mut make_from_tuple_bc5d_Lambda { _empty: 0, _of: std::marker::PhantomData },
         __tuple,
     )
 }
@@ -40318,40 +40214,22 @@ pub unsafe fn make_from_tuple_bc5d(__tuple: *mut tuple_usize_usize) -> UniformDi
 #[inline]
 pub unsafe fn make_from_tuple_ade4(
     __tuple: *mut tuple_IntervalClosedClosedTag_u16_u16,
-) -> UniformDistributionWrapper_u16 {
-    apply_Lambda_4f10(
-        &mut make_from_tuple_Lambda::<UniformDistributionWrapper_u16, *mut tuple_IntervalClosedClosedTag_u16_u16> {
-            _empty: 0,
-            _of: std::marker::PhantomData,
-        },
-        __tuple,
-    )
+) -> UniformDistributionWrapper<u16> {
+    apply_Lambda_4f10(&mut make_from_tuple_ade4_Lambda { _empty: 0, _of: std::marker::PhantomData }, __tuple)
 }
 
 #[inline]
 pub unsafe fn make_from_tuple_d8d4(
     __tuple: *mut tuple_IntervalClosedOpenTag_u16_u16,
-) -> UniformDistributionWrapper_u16 {
-    apply_Lambda_2bee(
-        &mut make_from_tuple_Lambda::<UniformDistributionWrapper_u16, *mut tuple_IntervalClosedOpenTag_u16_u16> {
-            _empty: 0,
-            _of: std::marker::PhantomData,
-        },
-        __tuple,
-    )
+) -> UniformDistributionWrapper<u16> {
+    apply_Lambda_2bee(&mut make_from_tuple_d8d4_Lambda { _empty: 0, _of: std::marker::PhantomData }, __tuple)
 }
 
 #[inline]
 pub unsafe fn make_from_tuple_1f83(
     __tuple: *mut tuple_IntervalOpenClosedTag_u16_u16,
-) -> UniformDistributionWrapper_u16 {
-    apply_Lambda_4674(
-        &mut make_from_tuple_Lambda::<UniformDistributionWrapper_u16, *mut tuple_IntervalOpenClosedTag_u16_u16> {
-            _empty: 0,
-            _of: std::marker::PhantomData,
-        },
-        __tuple,
-    )
+) -> UniformDistributionWrapper<u16> {
+    apply_Lambda_4674(&mut make_from_tuple_1f83_Lambda { _empty: 0, _of: std::marker::PhantomData }, __tuple)
 }
 
 #[inline]
@@ -40394,51 +40272,51 @@ impl make_from_tuple_Lambda<UniformDistributionWrapper_i32, *mut tuple_IntervalC
     }
 }
 
-impl make_from_tuple_Lambda<UniformDistributionWrapper_u8, *mut tuple_IntervalClosedClosedTag_u8_u8> {
+impl make_from_tuple_5148_Lambda {
     #[inline]
     pub unsafe fn call_4980(
         this: *const Self,
         __args: IntervalClosedClosedTag,
         __args_2: u8,
         __args_3: u8,
-    ) -> UniformDistributionWrapper_u8 {
-        UniformDistributionWrapper_u8::new_IntervalClosedClosedTag_u8(__args, __args_2, __args_3)
+    ) -> UniformDistributionWrapper<u8> {
+        <UniformDistributionWrapper<u8>>::new_IntervalClosedClosedTag_u8(__args, __args_2, __args_3)
     }
 }
 
-impl make_from_tuple_Lambda<UniformDistributionWrapper_u32, *mut tuple_IntervalClosedClosedTag_u32_u32> {
+impl make_from_tuple_914d_Lambda {
     #[inline]
     pub unsafe fn call_2451(
         this: *const Self,
         __args: IntervalClosedClosedTag,
         __args_2: u32,
         __args_3: u32,
-    ) -> UniformDistributionWrapper_u32 {
-        UniformDistributionWrapper_u32::new_IntervalClosedClosedTag_u32(__args, __args_2, __args_3)
+    ) -> UniformDistributionWrapper<u32> {
+        <UniformDistributionWrapper<u32>>::new_IntervalClosedClosedTag_u32(__args, __args_2, __args_3)
     }
 }
 
-impl make_from_tuple_Lambda<UniformDistributionWrapper_usize, *mut tuple_7de6> {
+impl make_from_tuple_0471_Lambda {
     #[inline]
     pub unsafe fn call_d06d(
         this: *const Self,
         __args: IntervalClosedClosedTag,
         __args_2: usize,
         __args_3: usize,
-    ) -> UniformDistributionWrapper_usize {
-        UniformDistributionWrapper_usize::new_IntervalClosedClosedTag_usize(__args, __args_2, __args_3)
+    ) -> UniformDistributionWrapper<usize> {
+        <UniformDistributionWrapper<usize>>::new_IntervalClosedClosedTag_usize(__args, __args_2, __args_3)
     }
 }
 
-impl make_from_tuple_Lambda<UniformDistributionWrapper_u16, *mut tuple_IntervalClosedClosedTag_u16_u16> {
+impl make_from_tuple_ade4_Lambda {
     #[inline]
     pub unsafe fn call_2aef(
         this: *const Self,
         __args: IntervalClosedClosedTag,
         __args_2: u16,
         __args_3: u16,
-    ) -> UniformDistributionWrapper_u16 {
-        UniformDistributionWrapper_u16::new_IntervalClosedClosedTag_u16(__args, __args_2, __args_3)
+    ) -> UniformDistributionWrapper<u16> {
+        <UniformDistributionWrapper<u16>>::new_IntervalClosedClosedTag_u16(__args, __args_2, __args_3)
     }
 }
 
@@ -40478,39 +40356,39 @@ impl make_from_tuple_Lambda<UniformDistributionWrapper_i32, *mut tuple_IntervalC
     }
 }
 
-impl make_from_tuple_Lambda<UniformDistributionWrapper_u8, *mut tuple_IntervalClosedOpenTag_u8_u8> {
+impl make_from_tuple_06c5_Lambda {
     #[inline]
     pub unsafe fn call_b48d(
         this: *const Self,
         __args: IntervalClosedOpenTag,
         __args_2: u8,
         __args_3: u8,
-    ) -> UniformDistributionWrapper_u8 {
-        UniformDistributionWrapper_u8::new_IntervalClosedOpenTag_u8(__args, __args_2, __args_3)
+    ) -> UniformDistributionWrapper<u8> {
+        <UniformDistributionWrapper<u8>>::new_IntervalClosedOpenTag_u8(__args, __args_2, __args_3)
     }
 }
 
-impl make_from_tuple_Lambda<UniformDistributionWrapper_u32, *mut tuple_IntervalClosedOpenTag_u32_u32> {
+impl make_from_tuple_ace9_Lambda {
     #[inline]
     pub unsafe fn call_83b7(
         this: *const Self,
         __args: IntervalClosedOpenTag,
         __args_2: u32,
         __args_3: u32,
-    ) -> UniformDistributionWrapper_u32 {
-        UniformDistributionWrapper_u32::new_IntervalClosedOpenTag_u32(__args, __args_2, __args_3)
+    ) -> UniformDistributionWrapper<u32> {
+        <UniformDistributionWrapper<u32>>::new_IntervalClosedOpenTag_u32(__args, __args_2, __args_3)
     }
 }
 
-impl make_from_tuple_Lambda<UniformDistributionWrapper_u16, *mut tuple_IntervalClosedOpenTag_u16_u16> {
+impl make_from_tuple_d8d4_Lambda {
     #[inline]
     pub unsafe fn call_9cca(
         this: *const Self,
         __args: IntervalClosedOpenTag,
         __args_2: u16,
         __args_3: u16,
-    ) -> UniformDistributionWrapper_u16 {
-        UniformDistributionWrapper_u16::new_IntervalClosedOpenTag_u16(__args, __args_2, __args_3)
+    ) -> UniformDistributionWrapper<u16> {
+        <UniformDistributionWrapper<u16>>::new_IntervalClosedOpenTag_u16(__args, __args_2, __args_3)
     }
 }
 
@@ -40550,39 +40428,39 @@ impl make_from_tuple_Lambda<UniformDistributionWrapper_i32, *mut tuple_IntervalO
     }
 }
 
-impl make_from_tuple_Lambda<UniformDistributionWrapper_u8, *mut tuple_IntervalOpenClosedTag_u8_u8> {
+impl make_from_tuple_8a75_Lambda {
     #[inline]
     pub unsafe fn call_d3ff(
         this: *const Self,
         __args: IntervalOpenClosedTag,
         __args_2: u8,
         __args_3: u8,
-    ) -> UniformDistributionWrapper_u8 {
-        UniformDistributionWrapper_u8::new_IntervalOpenClosedTag_u8(__args, __args_2, __args_3)
+    ) -> UniformDistributionWrapper<u8> {
+        <UniformDistributionWrapper<u8>>::new_IntervalOpenClosedTag_u8(__args, __args_2, __args_3)
     }
 }
 
-impl make_from_tuple_Lambda<UniformDistributionWrapper_u32, *mut tuple_IntervalOpenClosedTag_u32_u32> {
+impl make_from_tuple_cdc0_Lambda {
     #[inline]
     pub unsafe fn call_fad0(
         this: *const Self,
         __args: IntervalOpenClosedTag,
         __args_2: u32,
         __args_3: u32,
-    ) -> UniformDistributionWrapper_u32 {
-        UniformDistributionWrapper_u32::new_IntervalOpenClosedTag_u32(__args, __args_2, __args_3)
+    ) -> UniformDistributionWrapper<u32> {
+        <UniformDistributionWrapper<u32>>::new_IntervalOpenClosedTag_u32(__args, __args_2, __args_3)
     }
 }
 
-impl make_from_tuple_Lambda<UniformDistributionWrapper_u16, *mut tuple_IntervalOpenClosedTag_u16_u16> {
+impl make_from_tuple_1f83_Lambda {
     #[inline]
     pub unsafe fn call_fa2f(
         this: *const Self,
         __args: IntervalOpenClosedTag,
         __args_2: u16,
         __args_3: u16,
-    ) -> UniformDistributionWrapper_u16 {
-        UniformDistributionWrapper_u16::new_IntervalOpenClosedTag_u16(__args, __args_2, __args_3)
+    ) -> UniformDistributionWrapper<u16> {
+        <UniformDistributionWrapper<u16>>::new_IntervalOpenClosedTag_u16(__args, __args_2, __args_3)
     }
 }
 
@@ -40649,13 +40527,13 @@ impl make_from_tuple_1ded_Lambda {
     }
 }
 
-impl make_from_tuple_Lambda<UniformDistributionWrapper_usize, *mut tuple_usize_usize> {
+impl make_from_tuple_bc5d_Lambda {
     #[inline]
     pub unsafe fn call_usize_ref_usize_ref(
         this: *const Self,
         __args: usize,
         __args_2: usize,
-    ) -> UniformDistributionWrapper_usize {
-        UniformDistributionWrapper_usize::new_usize(__args, __args_2)
+    ) -> UniformDistributionWrapper<usize> {
+        <UniformDistributionWrapper<usize>>::new_usize(__args, __args_2)
     }
 }

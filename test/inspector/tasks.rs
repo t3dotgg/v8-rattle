@@ -25,7 +25,7 @@ use crate::include::v8_value::Value;
 use crate::lib::__functional::function::{__Cr_function_703b7, __policy_storage};
 use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_Task_e37ca, make_unique_T_712, unique_ptr_ExecuteStringTask};
 use crate::lib::__vector::vector::vector_u16;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::macros::Use;
 use crate::src::base::platform::semaphore::Semaphore;
 use crate::test_::common::copies::lib::__memory::unique_ptr::{
@@ -573,7 +573,7 @@ impl RunAsyncTask_AsyncTask {
 pub struct ExecuteStringTask {
     pub base: TaskRunner_Task,
     pub expression_: vector_u16,
-    pub expression_utf8_: string,
+    pub expression_utf8_: basic_string<i8>,
     pub name_: vector_u16,
     pub line_offset_: i32,
     pub column_offset_: i32,
@@ -627,7 +627,7 @@ impl ExecuteStringTask {
         *(this as *mut TaskRunner_Task) = TaskRunner_Task::new();
         (*this).base.vptr = &raw const ExecuteStringTask_VTABLE.0.0.slots as *const rt::Table;
         vector_u16::__Cr_ctor_T_b7b0f(&raw mut (*this).expression_, expression);
-        string::ctor(&raw mut (*this).expression_utf8_);
+        <basic_string<i8>>::ctor(&raw mut (*this).expression_utf8_);
         ToVector(&raw mut (*this).name_, isolate, name);
         (*this).line_offset_ = Int32::Value(Local::<Int32>::op_arrow(&line_offset.v8_As_const_432_fa655::<Int32>()));
         (*this).column_offset_ =
@@ -638,11 +638,11 @@ impl ExecuteStringTask {
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, expression: *const string, context_group_id: i32) {
+    pub unsafe fn ctor(this: *mut Self, expression: *const basic_string<i8>, context_group_id: i32) {
         *(this as *mut TaskRunner_Task) = TaskRunner_Task::new();
         (*this).base.vptr = &raw const ExecuteStringTask_VTABLE.0.0.slots as *const rt::Table;
         (*this).expression_ = vector_u16::new();
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).expression_utf8_, expression);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).expression_utf8_, expression);
         (*this).name_ = vector_u16::new();
         (*this).line_offset_ = 0;
         (*this).column_offset_ = 0;
@@ -655,7 +655,7 @@ impl ExecuteStringTask {
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const ExecuteStringTask_VTABLE.0.0.slots as *const rt::Table;
         vector_u16::__Cr_dtor_6810b(&raw mut (*this).name_);
-        string::__Cr_dtor_8796b(&raw mut (*this).expression_utf8_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).expression_utf8_);
         vector_u16::__Cr_dtor_6810b(&raw mut (*this).expression_);
         TaskRunner_Task::dtor(this as *mut TaskRunner_Task);
     }

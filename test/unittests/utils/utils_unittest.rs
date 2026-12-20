@@ -14,7 +14,7 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::{vector_i32, vector_string};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::bit_field::{BitSetComputer_bool_1_31_u32, BitSetComputer_u8_2_8_u8};
 use crate::src::base::bounds::IsInBounds_usize;
@@ -5375,12 +5375,12 @@ pub static gtest_UtilsTest_SaturateSub_registered_: rt::Global<bool> = rt::Globa
 
 pub unsafe fn start_gtest_UtilsTest_SaturateSub_registered_() {
     *gtest_UtilsTest_SaturateSub_registered_.p() = {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_1, CodeLocation);
         rt::temp!(t_3, vector_string);
         internal_TypeParameterizedTest_97c4b::<Types_i8_u8_i16_u16_d9f0>::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_d6c4b(rt::EMPTY.as_ptr(), {
             CodeLocation::ctor_string(t_1.p(), {
-                string::ctor_0(t_2.p(), c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             }, 46);
             t_1.live()
@@ -9200,12 +9200,12 @@ pub static gtest_UtilsTest_SaturateAdd_registered_: rt::Global<bool> = rt::Globa
 
 pub unsafe fn start_gtest_UtilsTest_SaturateAdd_registered_() {
     *gtest_UtilsTest_SaturateAdd_registered_.p() = {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_1, CodeLocation);
         rt::temp!(t_3, vector_string);
         internal_TypeParameterizedTest_97c4b::<Types_i8_u8_i16_u16_d9f0>::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_f16d8(rt::EMPTY.as_ptr(), {
             CodeLocation::ctor_string(t_1.p(), {
-                string::ctor_0(t_2.p(), c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             }, 97);
             t_1.live()
@@ -9272,7 +9272,7 @@ impl UtilsTest_PassesFilterTest_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -9285,7 +9285,7 @@ impl UtilsTest_PassesFilterTest_Test {
                             _of: std::marker::PhantomData,
                         },
                         130,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9320,7 +9320,7 @@ impl UtilsTest_PassesFilterTest_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -9333,7 +9333,7 @@ impl UtilsTest_PassesFilterTest_Test {
                             _of: std::marker::PhantomData,
                         },
                         131,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9368,7 +9368,7 @@ impl UtilsTest_PassesFilterTest_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -9381,7 +9381,7 @@ impl UtilsTest_PassesFilterTest_Test {
                             _of: std::marker::PhantomData,
                         },
                         132,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9416,7 +9416,7 @@ impl UtilsTest_PassesFilterTest_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -9429,7 +9429,7 @@ impl UtilsTest_PassesFilterTest_Test {
                             _of: std::marker::PhantomData,
                         },
                         133,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9464,7 +9464,7 @@ impl UtilsTest_PassesFilterTest_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -9477,7 +9477,7 @@ impl UtilsTest_PassesFilterTest_Test {
                             _of: std::marker::PhantomData,
                         },
                         134,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9512,7 +9512,7 @@ impl UtilsTest_PassesFilterTest_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -9525,7 +9525,7 @@ impl UtilsTest_PassesFilterTest_Test {
                             _of: std::marker::PhantomData,
                         },
                         135,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9560,7 +9560,7 @@ impl UtilsTest_PassesFilterTest_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -9573,7 +9573,7 @@ impl UtilsTest_PassesFilterTest_Test {
                             _of: std::marker::PhantomData,
                         },
                         136,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9608,7 +9608,7 @@ impl UtilsTest_PassesFilterTest_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -9621,7 +9621,7 @@ impl UtilsTest_PassesFilterTest_Test {
                             _of: std::marker::PhantomData,
                         },
                         137,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9656,7 +9656,7 @@ impl UtilsTest_PassesFilterTest_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_33, Message);
-                    rt::temp!(t_36, string);
+                    rt::temp!(t_36, basic_string<i8>);
                     rt::temp!(t_35, AssertHelper);
                     Message::ctor(t_33.p());
                     let a_34 = t_33.live() as *const Message;
@@ -9669,7 +9669,7 @@ impl UtilsTest_PassesFilterTest_Test {
                             _of: std::marker::PhantomData,
                         },
                         138,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_36.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9704,7 +9704,7 @@ impl UtilsTest_PassesFilterTest_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_37, Message);
-                    rt::temp!(t_40, string);
+                    rt::temp!(t_40, basic_string<i8>);
                     rt::temp!(t_39, AssertHelper);
                     Message::ctor(t_37.p());
                     let a_38 = t_37.live() as *const Message;
@@ -9717,7 +9717,7 @@ impl UtilsTest_PassesFilterTest_Test {
                             _of: std::marker::PhantomData,
                         },
                         139,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_40.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9752,7 +9752,7 @@ impl UtilsTest_PassesFilterTest_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_41, Message);
-                    rt::temp!(t_44, string);
+                    rt::temp!(t_44, basic_string<i8>);
                     rt::temp!(t_43, AssertHelper);
                     Message::ctor(t_41.p());
                     let a_42 = t_41.live() as *const Message;
@@ -9765,7 +9765,7 @@ impl UtilsTest_PassesFilterTest_Test {
                             _of: std::marker::PhantomData,
                         },
                         140,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_44.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9800,7 +9800,7 @@ impl UtilsTest_PassesFilterTest_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_45, Message);
-                    rt::temp!(t_48, string);
+                    rt::temp!(t_48, basic_string<i8>);
                     rt::temp!(t_47, AssertHelper);
                     Message::ctor(t_45.p());
                     let a_46 = t_45.live() as *const Message;
@@ -9813,7 +9813,7 @@ impl UtilsTest_PassesFilterTest_Test {
                             _of: std::marker::PhantomData,
                         },
                         141,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_48.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9848,7 +9848,7 @@ impl UtilsTest_PassesFilterTest_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_49, Message);
-                    rt::temp!(t_52, string);
+                    rt::temp!(t_52, basic_string<i8>);
                     rt::temp!(t_51, AssertHelper);
                     Message::ctor(t_49.p());
                     let a_50 = t_49.live() as *const Message;
@@ -9861,7 +9861,7 @@ impl UtilsTest_PassesFilterTest_Test {
                             _of: std::marker::PhantomData,
                         },
                         142,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_52.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9896,7 +9896,7 @@ impl UtilsTest_PassesFilterTest_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_53, Message);
-                    rt::temp!(t_56, string);
+                    rt::temp!(t_56, basic_string<i8>);
                     rt::temp!(t_55, AssertHelper);
                     Message::ctor(t_53.p());
                     let a_54 = t_53.live() as *const Message;
@@ -9909,7 +9909,7 @@ impl UtilsTest_PassesFilterTest_Test {
                             _of: std::marker::PhantomData,
                         },
                         143,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_56.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9944,7 +9944,7 @@ impl UtilsTest_PassesFilterTest_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_57, Message);
-                    rt::temp!(t_60, string);
+                    rt::temp!(t_60, basic_string<i8>);
                     rt::temp!(t_59, AssertHelper);
                     Message::ctor(t_57.p());
                     let a_58 = t_57.live() as *const Message;
@@ -9957,7 +9957,7 @@ impl UtilsTest_PassesFilterTest_Test {
                             _of: std::marker::PhantomData,
                         },
                         145,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_60.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9992,7 +9992,7 @@ impl UtilsTest_PassesFilterTest_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_61, Message);
-                    rt::temp!(t_64, string);
+                    rt::temp!(t_64, basic_string<i8>);
                     rt::temp!(t_63, AssertHelper);
                     Message::ctor(t_61.p());
                     let a_62 = t_61.live() as *const Message;
@@ -10005,7 +10005,7 @@ impl UtilsTest_PassesFilterTest_Test {
                             _of: std::marker::PhantomData,
                         },
                         146,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_64.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10040,7 +10040,7 @@ impl UtilsTest_PassesFilterTest_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_65, Message);
-                    rt::temp!(t_68, string);
+                    rt::temp!(t_68, basic_string<i8>);
                     rt::temp!(t_67, AssertHelper);
                     Message::ctor(t_65.p());
                     let a_66 = t_65.live() as *const Message;
@@ -10053,7 +10053,7 @@ impl UtilsTest_PassesFilterTest_Test {
                             _of: std::marker::PhantomData,
                         },
                         147,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_68.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10088,7 +10088,7 @@ impl UtilsTest_PassesFilterTest_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_69, Message);
-                    rt::temp!(t_72, string);
+                    rt::temp!(t_72, basic_string<i8>);
                     rt::temp!(t_71, AssertHelper);
                     Message::ctor(t_69.p());
                     let a_70 = t_69.live() as *const Message;
@@ -10101,7 +10101,7 @@ impl UtilsTest_PassesFilterTest_Test {
                             _of: std::marker::PhantomData,
                         },
                         148,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_72.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10136,7 +10136,7 @@ impl UtilsTest_PassesFilterTest_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_73, Message);
-                    rt::temp!(t_76, string);
+                    rt::temp!(t_76, basic_string<i8>);
                     rt::temp!(t_75, AssertHelper);
                     Message::ctor(t_73.p());
                     let a_74 = t_73.live() as *const Message;
@@ -10149,7 +10149,7 @@ impl UtilsTest_PassesFilterTest_Test {
                             _of: std::marker::PhantomData,
                         },
                         149,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_76.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10169,7 +10169,7 @@ impl UtilsTest_PassesFilterTest_Test {
         // and hence always null-terminated.
         rt::local!(name, UniqueArray<i8, *const i8>);
         {
-            rt::temp!(t_77, UniqueArray<i8, *mut i8>);
+            rt::temp!(t_77, UniqueArray<i8>);
             UniqueCopyOf_string_view(
                 t_77.p(),
                 basic_string_view::<i8, char_traits_i8> {
@@ -10183,7 +10183,7 @@ impl UtilsTest_PassesFilterTest_Test {
         let _name = rt::guard(name);
         rt::local!(filter, UniqueArray<i8, *const i8>);
         {
-            rt::temp!(t_78, UniqueArray<i8, *mut i8>);
+            rt::temp!(t_78, UniqueArray<i8>);
             UniqueCopyOf_string_view(
                 t_78.p(),
                 basic_string_view::<i8, char_traits_i8> {
@@ -10213,7 +10213,7 @@ impl UtilsTest_PassesFilterTest_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_79, Message);
-                    rt::temp!(t_82, string);
+                    rt::temp!(t_82, basic_string<i8>);
                     rt::temp!(t_81, AssertHelper);
                     Message::ctor(t_79.p());
                     let a_80 = t_79.live() as *const Message;
@@ -10226,7 +10226,7 @@ impl UtilsTest_PassesFilterTest_Test {
                             _of: std::marker::PhantomData,
                         },
                         159,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_82.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10254,11 +10254,11 @@ pub static UtilsTest_PassesFilterTest_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_UtilsTest_PassesFilterTest_Test_test_info_() {
     *UtilsTest_PassesFilterTest_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ed3c);
-        string::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PassesFilterTest".as_ptr(),
@@ -10268,7 +10268,7 @@ pub unsafe fn start_UtilsTest_PassesFilterTest_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10351,7 +10351,7 @@ impl UtilsTest_IsInBounds_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -10364,7 +10364,7 @@ impl UtilsTest_IsInBounds_Test {
                             _of: std::marker::PhantomData,
                         },
                         166,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10388,7 +10388,7 @@ impl UtilsTest_IsInBounds_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -10401,7 +10401,7 @@ impl UtilsTest_IsInBounds_Test {
                             _of: std::marker::PhantomData,
                         },
                         167,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10425,7 +10425,7 @@ impl UtilsTest_IsInBounds_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -10438,7 +10438,7 @@ impl UtilsTest_IsInBounds_Test {
                             _of: std::marker::PhantomData,
                         },
                         168,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10462,7 +10462,7 @@ impl UtilsTest_IsInBounds_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -10475,7 +10475,7 @@ impl UtilsTest_IsInBounds_Test {
                             _of: std::marker::PhantomData,
                         },
                         170,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10499,7 +10499,7 @@ impl UtilsTest_IsInBounds_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -10512,7 +10512,7 @@ impl UtilsTest_IsInBounds_Test {
                             _of: std::marker::PhantomData,
                         },
                         171,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10536,7 +10536,7 @@ impl UtilsTest_IsInBounds_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -10549,7 +10549,7 @@ impl UtilsTest_IsInBounds_Test {
                             _of: std::marker::PhantomData,
                         },
                         173,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10573,7 +10573,7 @@ impl UtilsTest_IsInBounds_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -10586,7 +10586,7 @@ impl UtilsTest_IsInBounds_Test {
                             _of: std::marker::PhantomData,
                         },
                         174,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10610,7 +10610,7 @@ impl UtilsTest_IsInBounds_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -10623,7 +10623,7 @@ impl UtilsTest_IsInBounds_Test {
                             _of: std::marker::PhantomData,
                         },
                         175,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10647,7 +10647,7 @@ impl UtilsTest_IsInBounds_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_33, Message);
-                    rt::temp!(t_36, string);
+                    rt::temp!(t_36, basic_string<i8>);
                     rt::temp!(t_35, AssertHelper);
                     Message::ctor(t_33.p());
                     let a_34 = t_33.live() as *const Message;
@@ -10660,7 +10660,7 @@ impl UtilsTest_IsInBounds_Test {
                             _of: std::marker::PhantomData,
                         },
                         177,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_36.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10684,7 +10684,7 @@ impl UtilsTest_IsInBounds_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_37, Message);
-                    rt::temp!(t_40, string);
+                    rt::temp!(t_40, basic_string<i8>);
                     rt::temp!(t_39, AssertHelper);
                     Message::ctor(t_37.p());
                     let a_38 = t_37.live() as *const Message;
@@ -10697,7 +10697,7 @@ impl UtilsTest_IsInBounds_Test {
                             _of: std::marker::PhantomData,
                         },
                         178,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_40.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10721,7 +10721,7 @@ impl UtilsTest_IsInBounds_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_41, Message);
-                    rt::temp!(t_44, string);
+                    rt::temp!(t_44, basic_string<i8>);
                     rt::temp!(t_43, AssertHelper);
                     Message::ctor(t_41.p());
                     let a_42 = t_41.live() as *const Message;
@@ -10734,7 +10734,7 @@ impl UtilsTest_IsInBounds_Test {
                             _of: std::marker::PhantomData,
                         },
                         179,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_44.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10758,7 +10758,7 @@ impl UtilsTest_IsInBounds_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_45, Message);
-                    rt::temp!(t_48, string);
+                    rt::temp!(t_48, basic_string<i8>);
                     rt::temp!(t_47, AssertHelper);
                     Message::ctor(t_45.p());
                     let a_46 = t_45.live() as *const Message;
@@ -10771,7 +10771,7 @@ impl UtilsTest_IsInBounds_Test {
                             _of: std::marker::PhantomData,
                         },
                         181,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_48.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10795,7 +10795,7 @@ impl UtilsTest_IsInBounds_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_49, Message);
-                    rt::temp!(t_52, string);
+                    rt::temp!(t_52, basic_string<i8>);
                     rt::temp!(t_51, AssertHelper);
                     Message::ctor(t_49.p());
                     let a_50 = t_49.live() as *const Message;
@@ -10808,7 +10808,7 @@ impl UtilsTest_IsInBounds_Test {
                             _of: std::marker::PhantomData,
                         },
                         182,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_52.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10832,7 +10832,7 @@ impl UtilsTest_IsInBounds_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_53, Message);
-                    rt::temp!(t_56, string);
+                    rt::temp!(t_56, basic_string<i8>);
                     rt::temp!(t_55, AssertHelper);
                     Message::ctor(t_53.p());
                     let a_54 = t_53.live() as *const Message;
@@ -10845,7 +10845,7 @@ impl UtilsTest_IsInBounds_Test {
                             _of: std::marker::PhantomData,
                         },
                         184,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_56.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10869,7 +10869,7 @@ impl UtilsTest_IsInBounds_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_57, Message);
-                    rt::temp!(t_60, string);
+                    rt::temp!(t_60, basic_string<i8>);
                     rt::temp!(t_59, AssertHelper);
                     Message::ctor(t_57.p());
                     let a_58 = t_57.live() as *const Message;
@@ -10882,7 +10882,7 @@ impl UtilsTest_IsInBounds_Test {
                             _of: std::marker::PhantomData,
                         },
                         185,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_60.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10906,7 +10906,7 @@ impl UtilsTest_IsInBounds_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_61, Message);
-                    rt::temp!(t_64, string);
+                    rt::temp!(t_64, basic_string<i8>);
                     rt::temp!(t_63, AssertHelper);
                     Message::ctor(t_61.p());
                     let a_62 = t_61.live() as *const Message;
@@ -10919,7 +10919,7 @@ impl UtilsTest_IsInBounds_Test {
                             _of: std::marker::PhantomData,
                         },
                         187,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_64.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10943,7 +10943,7 @@ impl UtilsTest_IsInBounds_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_65, Message);
-                    rt::temp!(t_68, string);
+                    rt::temp!(t_68, basic_string<i8>);
                     rt::temp!(t_67, AssertHelper);
                     Message::ctor(t_65.p());
                     let a_66 = t_65.live() as *const Message;
@@ -10956,7 +10956,7 @@ impl UtilsTest_IsInBounds_Test {
                             _of: std::marker::PhantomData,
                         },
                         188,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_68.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10983,7 +10983,7 @@ impl UtilsTest_IsInBounds_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_69, Message);
-                    rt::temp!(t_72, string);
+                    rt::temp!(t_72, basic_string<i8>);
                     rt::temp!(t_71, AssertHelper);
                     Message::ctor(t_69.p());
                     let a_70 = t_69.live() as *const Message;
@@ -10996,7 +10996,7 @@ impl UtilsTest_IsInBounds_Test {
                             _of: std::marker::PhantomData,
                         },
                         194,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_72.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11020,7 +11020,7 @@ impl UtilsTest_IsInBounds_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_73, Message);
-                    rt::temp!(t_76, string);
+                    rt::temp!(t_76, basic_string<i8>);
                     rt::temp!(t_75, AssertHelper);
                     Message::ctor(t_73.p());
                     let a_74 = t_73.live() as *const Message;
@@ -11033,7 +11033,7 @@ impl UtilsTest_IsInBounds_Test {
                             _of: std::marker::PhantomData,
                         },
                         195,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_76.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11057,7 +11057,7 @@ impl UtilsTest_IsInBounds_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_77, Message);
-                    rt::temp!(t_80, string);
+                    rt::temp!(t_80, basic_string<i8>);
                     rt::temp!(t_79, AssertHelper);
                     Message::ctor(t_77.p());
                     let a_78 = t_77.live() as *const Message;
@@ -11070,7 +11070,7 @@ impl UtilsTest_IsInBounds_Test {
                             _of: std::marker::PhantomData,
                         },
                         196,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_80.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11094,7 +11094,7 @@ impl UtilsTest_IsInBounds_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_81, Message);
-                    rt::temp!(t_84, string);
+                    rt::temp!(t_84, basic_string<i8>);
                     rt::temp!(t_83, AssertHelper);
                     Message::ctor(t_81.p());
                     let a_82 = t_81.live() as *const Message;
@@ -11107,7 +11107,7 @@ impl UtilsTest_IsInBounds_Test {
                             _of: std::marker::PhantomData,
                         },
                         197,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_84.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11131,7 +11131,7 @@ impl UtilsTest_IsInBounds_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_85, Message);
-                    rt::temp!(t_88, string);
+                    rt::temp!(t_88, basic_string<i8>);
                     rt::temp!(t_87, AssertHelper);
                     Message::ctor(t_85.p());
                     let a_86 = t_85.live() as *const Message;
@@ -11144,7 +11144,7 @@ impl UtilsTest_IsInBounds_Test {
                             _of: std::marker::PhantomData,
                         },
                         198,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_88.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11168,7 +11168,7 @@ impl UtilsTest_IsInBounds_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_89, Message);
-                    rt::temp!(t_92, string);
+                    rt::temp!(t_92, basic_string<i8>);
                     rt::temp!(t_91, AssertHelper);
                     Message::ctor(t_89.p());
                     let a_90 = t_89.live() as *const Message;
@@ -11181,7 +11181,7 @@ impl UtilsTest_IsInBounds_Test {
                             _of: std::marker::PhantomData,
                         },
                         199,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_92.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11205,7 +11205,7 @@ impl UtilsTest_IsInBounds_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_93, Message);
-                    rt::temp!(t_96, string);
+                    rt::temp!(t_96, basic_string<i8>);
                     rt::temp!(t_95, AssertHelper);
                     Message::ctor(t_93.p());
                     let a_94 = t_93.live() as *const Message;
@@ -11218,7 +11218,7 @@ impl UtilsTest_IsInBounds_Test {
                             _of: std::marker::PhantomData,
                         },
                         200,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_96.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11242,7 +11242,7 @@ impl UtilsTest_IsInBounds_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_97, Message);
-                    rt::temp!(t_100, string);
+                    rt::temp!(t_100, basic_string<i8>);
                     rt::temp!(t_99, AssertHelper);
                     Message::ctor(t_97.p());
                     let a_98 = t_97.live() as *const Message;
@@ -11255,7 +11255,7 @@ impl UtilsTest_IsInBounds_Test {
                             _of: std::marker::PhantomData,
                         },
                         201,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_100.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11279,7 +11279,7 @@ impl UtilsTest_IsInBounds_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_101, Message);
-                    rt::temp!(t_104, string);
+                    rt::temp!(t_104, basic_string<i8>);
                     rt::temp!(t_103, AssertHelper);
                     Message::ctor(t_101.p());
                     let a_102 = t_101.live() as *const Message;
@@ -11292,7 +11292,7 @@ impl UtilsTest_IsInBounds_Test {
                             _of: std::marker::PhantomData,
                         },
                         202,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_104.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11316,7 +11316,7 @@ impl UtilsTest_IsInBounds_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_105, Message);
-                    rt::temp!(t_108, string);
+                    rt::temp!(t_108, basic_string<i8>);
                     rt::temp!(t_107, AssertHelper);
                     Message::ctor(t_105.p());
                     let a_106 = t_105.live() as *const Message;
@@ -11329,7 +11329,7 @@ impl UtilsTest_IsInBounds_Test {
                             _of: std::marker::PhantomData,
                         },
                         204,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_108.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11353,7 +11353,7 @@ impl UtilsTest_IsInBounds_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_109, Message);
-                    rt::temp!(t_112, string);
+                    rt::temp!(t_112, basic_string<i8>);
                     rt::temp!(t_111, AssertHelper);
                     Message::ctor(t_109.p());
                     let a_110 = t_109.live() as *const Message;
@@ -11366,7 +11366,7 @@ impl UtilsTest_IsInBounds_Test {
                             _of: std::marker::PhantomData,
                         },
                         205,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_112.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11390,7 +11390,7 @@ impl UtilsTest_IsInBounds_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_113, Message);
-                    rt::temp!(t_116, string);
+                    rt::temp!(t_116, basic_string<i8>);
                     rt::temp!(t_115, AssertHelper);
                     Message::ctor(t_113.p());
                     let a_114 = t_113.live() as *const Message;
@@ -11403,7 +11403,7 @@ impl UtilsTest_IsInBounds_Test {
                             _of: std::marker::PhantomData,
                         },
                         206,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_116.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11427,7 +11427,7 @@ impl UtilsTest_IsInBounds_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_117, Message);
-                    rt::temp!(t_120, string);
+                    rt::temp!(t_120, basic_string<i8>);
                     rt::temp!(t_119, AssertHelper);
                     Message::ctor(t_117.p());
                     let a_118 = t_117.live() as *const Message;
@@ -11440,7 +11440,7 @@ impl UtilsTest_IsInBounds_Test {
                             _of: std::marker::PhantomData,
                         },
                         208,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_120.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11464,7 +11464,7 @@ impl UtilsTest_IsInBounds_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_121, Message);
-                    rt::temp!(t_124, string);
+                    rt::temp!(t_124, basic_string<i8>);
                     rt::temp!(t_123, AssertHelper);
                     Message::ctor(t_121.p());
                     let a_122 = t_121.live() as *const Message;
@@ -11477,7 +11477,7 @@ impl UtilsTest_IsInBounds_Test {
                             _of: std::marker::PhantomData,
                         },
                         209,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_124.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11501,7 +11501,7 @@ impl UtilsTest_IsInBounds_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_125, Message);
-                    rt::temp!(t_128, string);
+                    rt::temp!(t_128, basic_string<i8>);
                     rt::temp!(t_127, AssertHelper);
                     Message::ctor(t_125.p());
                     let a_126 = t_125.live() as *const Message;
@@ -11514,7 +11514,7 @@ impl UtilsTest_IsInBounds_Test {
                             _of: std::marker::PhantomData,
                         },
                         210,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_128.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11538,7 +11538,7 @@ impl UtilsTest_IsInBounds_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_129, Message);
-                    rt::temp!(t_132, string);
+                    rt::temp!(t_132, basic_string<i8>);
                     rt::temp!(t_131, AssertHelper);
                     Message::ctor(t_129.p());
                     let a_130 = t_129.live() as *const Message;
@@ -11551,7 +11551,7 @@ impl UtilsTest_IsInBounds_Test {
                             _of: std::marker::PhantomData,
                         },
                         211,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_132.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11575,7 +11575,7 @@ impl UtilsTest_IsInBounds_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_133, Message);
-                    rt::temp!(t_136, string);
+                    rt::temp!(t_136, basic_string<i8>);
                     rt::temp!(t_135, AssertHelper);
                     Message::ctor(t_133.p());
                     let a_134 = t_133.live() as *const Message;
@@ -11588,7 +11588,7 @@ impl UtilsTest_IsInBounds_Test {
                             _of: std::marker::PhantomData,
                         },
                         212,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_136.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11612,7 +11612,7 @@ impl UtilsTest_IsInBounds_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_137, Message);
-                    rt::temp!(t_140, string);
+                    rt::temp!(t_140, basic_string<i8>);
                     rt::temp!(t_139, AssertHelper);
                     Message::ctor(t_137.p());
                     let a_138 = t_137.live() as *const Message;
@@ -11625,7 +11625,7 @@ impl UtilsTest_IsInBounds_Test {
                             _of: std::marker::PhantomData,
                         },
                         213,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_140.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11649,7 +11649,7 @@ impl UtilsTest_IsInBounds_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_141, Message);
-                    rt::temp!(t_144, string);
+                    rt::temp!(t_144, basic_string<i8>);
                     rt::temp!(t_143, AssertHelper);
                     Message::ctor(t_141.p());
                     let a_142 = t_141.live() as *const Message;
@@ -11662,7 +11662,7 @@ impl UtilsTest_IsInBounds_Test {
                             _of: std::marker::PhantomData,
                         },
                         215,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_144.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11686,7 +11686,7 @@ impl UtilsTest_IsInBounds_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_145, Message);
-                    rt::temp!(t_148, string);
+                    rt::temp!(t_148, basic_string<i8>);
                     rt::temp!(t_147, AssertHelper);
                     Message::ctor(t_145.p());
                     let a_146 = t_145.live() as *const Message;
@@ -11699,7 +11699,7 @@ impl UtilsTest_IsInBounds_Test {
                             _of: std::marker::PhantomData,
                         },
                         216,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_148.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11724,7 +11724,7 @@ impl UtilsTest_IsInBounds_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_149, Message);
-                    rt::temp!(t_152, string);
+                    rt::temp!(t_152, basic_string<i8>);
                     rt::temp!(t_151, AssertHelper);
                     Message::ctor(t_149.p());
                     let a_150 = t_149.live() as *const Message;
@@ -11737,7 +11737,7 @@ impl UtilsTest_IsInBounds_Test {
                             _of: std::marker::PhantomData,
                         },
                         219,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_152.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11761,7 +11761,7 @@ impl UtilsTest_IsInBounds_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_153, Message);
-                    rt::temp!(t_156, string);
+                    rt::temp!(t_156, basic_string<i8>);
                     rt::temp!(t_155, AssertHelper);
                     Message::ctor(t_153.p());
                     let a_154 = t_153.live() as *const Message;
@@ -11774,7 +11774,7 @@ impl UtilsTest_IsInBounds_Test {
                             _of: std::marker::PhantomData,
                         },
                         220,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_156.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11798,7 +11798,7 @@ impl UtilsTest_IsInBounds_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_157, Message);
-                    rt::temp!(t_160, string);
+                    rt::temp!(t_160, basic_string<i8>);
                     rt::temp!(t_159, AssertHelper);
                     Message::ctor(t_157.p());
                     let a_158 = t_157.live() as *const Message;
@@ -11811,7 +11811,7 @@ impl UtilsTest_IsInBounds_Test {
                             _of: std::marker::PhantomData,
                         },
                         221,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_160.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11835,7 +11835,7 @@ impl UtilsTest_IsInBounds_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_161, Message);
-                    rt::temp!(t_164, string);
+                    rt::temp!(t_164, basic_string<i8>);
                     rt::temp!(t_163, AssertHelper);
                     Message::ctor(t_161.p());
                     let a_162 = t_161.live() as *const Message;
@@ -11848,7 +11848,7 @@ impl UtilsTest_IsInBounds_Test {
                             _of: std::marker::PhantomData,
                         },
                         222,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_164.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11876,7 +11876,7 @@ impl UtilsTest_IsInBounds_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_165, Message);
-                    rt::temp!(t_168, string);
+                    rt::temp!(t_168, basic_string<i8>);
                     rt::temp!(t_167, AssertHelper);
                     Message::ctor(t_165.p());
                     let a_166 = t_165.live() as *const Message;
@@ -11889,7 +11889,7 @@ impl UtilsTest_IsInBounds_Test {
                             _of: std::marker::PhantomData,
                         },
                         223,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_168.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11917,7 +11917,7 @@ impl UtilsTest_IsInBounds_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_169, Message);
-                    rt::temp!(t_172, string);
+                    rt::temp!(t_172, basic_string<i8>);
                     rt::temp!(t_171, AssertHelper);
                     Message::ctor(t_169.p());
                     let a_170 = t_169.live() as *const Message;
@@ -11930,7 +11930,7 @@ impl UtilsTest_IsInBounds_Test {
                             _of: std::marker::PhantomData,
                         },
                         224,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_172.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11958,11 +11958,11 @@ pub static UtilsTest_IsInBounds_Test_test_info_: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_UtilsTest_IsInBounds_Test_test_info_() {
     *UtilsTest_IsInBounds_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6e77);
-        string::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsInBounds".as_ptr(),
@@ -11972,7 +11972,7 @@ pub unsafe fn start_UtilsTest_IsInBounds_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12153,11 +12153,11 @@ pub static UtilsTest_Utils1_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late:
 
 pub unsafe fn start_UtilsTest_Utils1_Test_test_info_() {
     *UtilsTest_Utils1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d7c3);
-        string::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Utils1".as_ptr(),
@@ -12167,7 +12167,7 @@ pub unsafe fn start_UtilsTest_Utils1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12306,22 +12306,20 @@ impl UtilsTest_BitSetComputer_Test {
         );
         rt::check!(_cmp, V8_Fatal, c"words == TwoBits::word_count(3000)");
         let offset: i32 = 10;
-        let mut buffer = rt::room!(UniqueArray<u8, *mut u8>);
-        UniqueArray::<u8, *mut u8>::base_New_usize_ecb4d(&raw mut buffer, offset.wrapping_add(words) as usize);
+        let mut buffer = rt::room!(UniqueArray<u8>);
+        <UniqueArray<u8>>::base_New_usize_ecb4d(&raw mut buffer, offset.wrapping_add(words) as usize);
         let _buffer = rt::guard(&raw mut buffer);
         for i in 0..words {
             let index =
                 BitSetComputer_u8_2_8_u8::index::<{ BitSetComputer_u8_2_8_u8::base_kItemsPerWord_4df94 }>(offset, i);
-            let mut data =
-                *UniqueArray::<u8, *mut u8>::base_op_index_usize_const_9276d(&raw const buffer, index as usize);
+            let mut data = *<UniqueArray<u8>>::base_op_index_usize_const_9276d(&raw const buffer, index as usize);
             data = BitSetComputer_u8_2_8_u8::encode(data, i, (i % 4) as u8);
-            *UniqueArray::<u8, *mut u8>::base_op_index_usize_const_9276d(&raw const buffer, index as usize) = data;
+            *<UniqueArray<u8>>::base_op_index_usize_const_9276d(&raw const buffer, index as usize) = data;
         }
         for i in 0..words {
             let index =
                 BitSetComputer_u8_2_8_u8::index::<{ BitSetComputer_u8_2_8_u8::base_kItemsPerWord_4df94 }>(offset, i);
-            let mut data =
-                *UniqueArray::<u8, *mut u8>::base_op_index_usize_const_9276d(&raw const buffer, index as usize);
+            let mut data = *<UniqueArray<u8>>::base_op_index_usize_const_9276d(&raw const buffer, index as usize);
             let _cmp = CmpEQImpl_i32_u8(i % 4, BitSetComputer_u8_2_8_u8::decode(data, i));
             rt::check!(_cmp, V8_Fatal, c"i % 4 == TwoBits::decode(data, i)");
         }
@@ -12338,11 +12336,11 @@ pub static UtilsTest_BitSetComputer_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_UtilsTest_BitSetComputer_Test_test_info_() {
     *UtilsTest_BitSetComputer_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a039);
-        string::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BitSetComputer".as_ptr(),
@@ -12352,7 +12350,7 @@ pub unsafe fn start_UtilsTest_BitSetComputer_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12429,14 +12427,14 @@ impl UtilsTest_SNPrintF_Test {
         let s: *const i8 = c"the quick lazy .... oh forget it!".as_ptr();
         let length = rt::strlen(s) as i32;
         for i in 1..length.wrapping_mul(2) {
-            let mut buffer = rt::room!(UniqueArray<i8, *mut i8>);
-            UniqueArray::<i8, *mut i8>::base_NewForOverwrite_usize_e4919(&raw mut buffer, i.wrapping_add(1) as usize);
+            let mut buffer = rt::room!(UniqueArray<i8>);
+            <UniqueArray<i8>>::base_NewForOverwrite_usize_e4919(&raw mut buffer, i.wrapping_add(1) as usize);
             let _buffer = rt::guard(&raw mut buffer);
-            *UniqueArray::<i8, *mut i8>::base_op_index_usize_const_9276d(&raw const buffer, i as usize) =
+            *<UniqueArray<i8>>::base_op_index_usize_const_9276d(&raw const buffer, i as usize) =
                 UtilsTest_SNPrintF_Test_TestBody_kMarker;
             let n = SNPrintF(
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(base_Vector_02473::<i8>::new_T_usize(
-                    UniqueArray::<i8, *mut i8>::begin(&raw const buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(base_Vector_02473::<i8>::new_T_usize(
+                    <UniqueArray<i8>>::begin(&raw const buffer),
                     i as usize,
                 )),
                 c"%s".as_ptr(),
@@ -12446,23 +12444,20 @@ impl UtilsTest_SNPrintF_Test {
             rt::check!(n == length || n == -1, V8_Fatal, c"n == length || n == -1");
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 0,
-                strncmp(UniqueArray::<i8, *mut i8>::begin(&raw const buffer), s, i.wrapping_sub(1) as usize),
+                strncmp(<UniqueArray<i8>>::begin(&raw const buffer), s, i.wrapping_sub(1) as usize),
             );
             rt::check!(_cmp, V8_Fatal, c"0 == strncmp(buffer.begin(), s, i - 1)");
             let _cmp = CmpEQImpl_i8_i8(
                 UtilsTest_SNPrintF_Test_TestBody_kMarker,
-                *UniqueArray::<i8, *mut i8>::base_op_index_usize_const_9276d(&raw const buffer, i as usize),
+                *<UniqueArray<i8>>::base_op_index_usize_const_9276d(&raw const buffer, i as usize),
             );
             rt::check!(_cmp, V8_Fatal, c"kMarker == buffer[i]");
             if i <= length {
-                let _cmp = CmpEQImpl_i32_usize(
-                    i.wrapping_sub(1),
-                    rt::strlen(UniqueArray::<i8, *mut i8>::begin(&raw const buffer)),
-                );
+                let _cmp =
+                    CmpEQImpl_i32_usize(i.wrapping_sub(1), rt::strlen(<UniqueArray<i8>>::begin(&raw const buffer)));
                 rt::check!(_cmp, V8_Fatal, c"i - 1 == strlen(buffer.begin())");
             } else {
-                let _cmp =
-                    CmpEQImpl_i32_usize(length, rt::strlen(UniqueArray::<i8, *mut i8>::begin(&raw const buffer)));
+                let _cmp = CmpEQImpl_i32_usize(length, rt::strlen(<UniqueArray<i8>>::begin(&raw const buffer)));
                 rt::check!(_cmp, V8_Fatal, c"length == strlen(buffer.begin())");
             }
         }
@@ -12479,11 +12474,11 @@ pub static UtilsTest_SNPrintF_Test_test_info_: rt::Late<*mut TestInfo> = rt::Lat
 
 pub unsafe fn start_UtilsTest_SNPrintF_Test_test_info_() {
     *UtilsTest_SNPrintF_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_3863_93863);
-        string::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SNPrintF".as_ptr(),
@@ -12493,7 +12488,7 @@ pub unsafe fn start_UtilsTest_SNPrintF_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12569,6 +12564,9 @@ impl UtilsTest_MemMove_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let area1 = rt::operator_new(size_of::<[u8; 512]>()) as *mut u8;
         let area2 = rt::operator_new(size_of::<[u8; 512]>()) as *mut u8;
+        const {
+            assert!(UtilsTest_MemMove_Test_TestBody_kMaxOffset + UtilsTest_MemMove_Test_TestBody_kMaxLength < kAreaSize)
+        };
         let mut src_offset = UtilsTest_MemMove_Test_TestBody_kMinOffset;
         while src_offset <= UtilsTest_MemMove_Test_TestBody_kMaxOffset {
             let mut dst_offset = UtilsTest_MemMove_Test_TestBody_kMinOffset;
@@ -12601,11 +12599,11 @@ pub static UtilsTest_MemMove_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late
 
 pub unsafe fn start_UtilsTest_MemMove_Test_test_info_() {
     *UtilsTest_MemMove_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c129);
-        string::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MemMove".as_ptr(),
@@ -12615,7 +12613,7 @@ pub unsafe fn start_UtilsTest_MemMove_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12707,12 +12705,12 @@ impl UtilsTest_Collector_Test {
                 *block.op_index(i as usize) = i.wrapping_mul(7);
             }
         }
-        let mut result = rt::room!(UniqueArray<i32, *mut i32>);
+        let mut result = rt::room!(UniqueArray<i32>);
         Collector::<i32>::ToVector(&raw mut result, &raw mut collector);
         let _result = rt::guard(&raw mut result);
         let _cmp = CmpEQImpl_i32_usize(
             kLoops.wrapping_mul(kBlockSize.wrapping_add(kSequentialSize)),
-            UniqueArray::<i32, *mut i32>::size(&raw const result),
+            <UniqueArray<i32>>::size(&raw const result),
         );
         rt::check!(_cmp, V8_Fatal, c"kLoops * (kBlockSize + kSequentialSize) == result.size()");
         for i in 0..kLoops {
@@ -12720,7 +12718,7 @@ impl UtilsTest_Collector_Test {
             for j in 0..kBlockSize.wrapping_sub(1) {
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(
                     j.wrapping_mul(7),
-                    *UniqueArray::<i32, *mut i32>::base_op_index_usize_const_9276d(
+                    *<UniqueArray<i32>>::base_op_index_usize_const_9276d(
                         &raw const result,
                         offset.wrapping_add(j) as usize,
                     ),
@@ -12729,7 +12727,7 @@ impl UtilsTest_Collector_Test {
             }
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 0xBADCAFE,
-                *UniqueArray::<i32, *mut i32>::base_op_index_usize_const_9276d(
+                *<UniqueArray<i32>>::base_op_index_usize_const_9276d(
                     &raw const result,
                     offset.wrapping_add(kBlockSize).wrapping_sub(1) as usize,
                 ),
@@ -12738,7 +12736,7 @@ impl UtilsTest_Collector_Test {
             for j in 0..kSequentialSize {
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(
                     j,
-                    *UniqueArray::<i32, *mut i32>::base_op_index_usize_const_9276d(
+                    *<UniqueArray<i32>>::base_op_index_usize_const_9276d(
                         &raw const result,
                         offset.wrapping_add(kBlockSize).wrapping_add(j) as usize,
                     ),
@@ -12759,11 +12757,11 @@ pub static UtilsTest_Collector_Test_test_info_: rt::Late<*mut TestInfo> = rt::La
 
 pub unsafe fn start_UtilsTest_Collector_Test_test_info_() {
     *UtilsTest_Collector_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bf99);
-        string::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Collector".as_ptr(),
@@ -12773,7 +12771,7 @@ pub unsafe fn start_UtilsTest_Collector_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12863,10 +12861,10 @@ impl UtilsTest_SequenceCollector_Test {
             }
             total_length = total_length.wrapping_add(seq_length as usize);
         }
-        let mut result = rt::room!(UniqueArray<i32, *mut i32>);
+        let mut result = rt::room!(UniqueArray<i32>);
         Collector::<i32>::ToVector(&raw mut result, &raw mut collector.base);
         let _result = rt::guard(&raw mut result);
-        let _cmp = CmpEQImpl_usize_usize(total_length, UniqueArray::<i32, *mut i32>::size(&raw const result));
+        let _cmp = CmpEQImpl_usize_usize(total_length, <UniqueArray<i32>>::size(&raw const result));
         rt::check!(_cmp, V8_Fatal, c"total_length == result.size()");
         let mut offset: i32 = 0;
         for loop_ in 0..kLoops {
@@ -12874,7 +12872,7 @@ impl UtilsTest_SequenceCollector_Test {
             for j in 0..seq_length {
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(
                     j,
-                    *UniqueArray::<i32, *mut i32>::base_op_index_usize_const_9276d(&raw const result, offset as usize),
+                    *<UniqueArray<i32>>::base_op_index_usize_const_9276d(&raw const result, offset as usize),
                 );
                 rt::check!(_cmp, V8_Fatal, c"j == result[offset]");
                 offset = offset.wrapping_add(1);
@@ -12893,11 +12891,11 @@ pub static UtilsTest_SequenceCollector_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_UtilsTest_SequenceCollector_Test_test_info_() {
     *UtilsTest_SequenceCollector_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6899);
-        string::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SequenceCollector".as_ptr(),
@@ -12907,7 +12905,7 @@ pub unsafe fn start_UtilsTest_SequenceCollector_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13007,11 +13005,11 @@ pub static UtilsTest_SequenceCollectorRegression_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_UtilsTest_SequenceCollectorRegression_Test_test_info_() {
     *UtilsTest_SequenceCollectorRegression_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_101d);
-        string::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SequenceCollectorRegression".as_ptr(),
@@ -13021,7 +13019,7 @@ pub unsafe fn start_UtilsTest_SequenceCollectorRegression_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13129,11 +13127,11 @@ pub static UtilsTest_CPlusPlus11Features_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_UtilsTest_CPlusPlus11Features_Test_test_info_() {
     *UtilsTest_CPlusPlus11Features_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3c77);
-        string::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CPlusPlus11Features".as_ptr(),
@@ -13143,7 +13141,7 @@ pub unsafe fn start_UtilsTest_CPlusPlus11Features_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

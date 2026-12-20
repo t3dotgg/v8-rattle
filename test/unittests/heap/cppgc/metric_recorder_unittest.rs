@@ -11,7 +11,7 @@ use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_3863_e3863, make_unique_T_712, unique_ptr_485d, unique_ptr_4fd1, unique_ptr_MetricRecorder,
     unique_ptr_a059, unique_ptr_dd75, unique_ptr_f36c,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::platform::time::TimeDelta;
 use crate::src::heap::cppgc_internal::heap::Heap;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
@@ -471,11 +471,11 @@ pub static MetricRecorderTest_IncrementalScopesReportedImmediately_Test_test_inf
 
 pub unsafe fn start_MetricRecorderTest_IncrementalScopesReportedImmediately_Test_test_info_() {
     *MetricRecorderTest_IncrementalScopesReportedImmediately_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_485d);
-        string::ctor_0(t_1.p(), c"MetricRecorderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MetricRecorderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IncrementalScopesReportedImmediately".as_ptr(),
@@ -485,7 +485,7 @@ pub unsafe fn start_MetricRecorderTest_IncrementalScopesReportedImmediately_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -711,11 +711,11 @@ pub static MetricRecorderTest_NonIncrementalScopesNotReportedImmediately_Test_te
 
 pub unsafe fn start_MetricRecorderTest_NonIncrementalScopesNotReportedImmediately_Test_test_info_() {
     *MetricRecorderTest_NonIncrementalScopesNotReportedImmediately_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f36c);
-        string::ctor_0(t_1.p(), c"MetricRecorderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MetricRecorderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NonIncrementalScopesNotReportedImmediately".as_ptr(),
@@ -725,7 +725,7 @@ pub unsafe fn start_MetricRecorderTest_NonIncrementalScopesNotReportedImmediatel
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -902,11 +902,11 @@ pub static MetricRecorderTest_CycleEndMetricsReportedOnGcEnd_Test_test_info_: rt
 
 pub unsafe fn start_MetricRecorderTest_CycleEndMetricsReportedOnGcEnd_Test_test_info_() {
     *MetricRecorderTest_CycleEndMetricsReportedOnGcEnd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dd75);
-        string::ctor_0(t_1.p(), c"MetricRecorderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MetricRecorderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CycleEndMetricsReportedOnGcEnd".as_ptr(),
@@ -916,7 +916,7 @@ pub unsafe fn start_MetricRecorderTest_CycleEndMetricsReportedOnGcEnd_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1573,11 +1573,11 @@ pub static MetricRecorderTest_CycleEndHistogramReportsCorrectValues_Test_test_in
 
 pub unsafe fn start_MetricRecorderTest_CycleEndHistogramReportsCorrectValues_Test_test_info_() {
     *MetricRecorderTest_CycleEndHistogramReportsCorrectValues_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_3863_e3863);
-        string::ctor_0(t_1.p(), c"MetricRecorderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MetricRecorderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CycleEndHistogramReportsCorrectValues".as_ptr(),
@@ -1587,7 +1587,7 @@ pub unsafe fn start_MetricRecorderTest_CycleEndHistogramReportsCorrectValues_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1854,11 +1854,11 @@ pub static MetricRecorderTest_ObjectSizeMetricsNoAllocations_Test_test_info_: rt
 
 pub unsafe fn start_MetricRecorderTest_ObjectSizeMetricsNoAllocations_Test_test_info_() {
     *MetricRecorderTest_ObjectSizeMetricsNoAllocations_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a059);
-        string::ctor_0(t_1.p(), c"MetricRecorderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MetricRecorderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ObjectSizeMetricsNoAllocations".as_ptr(),
@@ -1868,7 +1868,7 @@ pub unsafe fn start_MetricRecorderTest_ObjectSizeMetricsNoAllocations_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2132,11 +2132,11 @@ pub static MetricRecorderTest_ObjectSizeMetricsWithAllocations_Test_test_info_: 
 
 pub unsafe fn start_MetricRecorderTest_ObjectSizeMetricsWithAllocations_Test_test_info_() {
     *MetricRecorderTest_ObjectSizeMetricsWithAllocations_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4fd1);
-        string::ctor_0(t_1.p(), c"MetricRecorderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MetricRecorderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ObjectSizeMetricsWithAllocations".as_ptr(),
@@ -2146,7 +2146,7 @@ pub unsafe fn start_MetricRecorderTest_ObjectSizeMetricsWithAllocations_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

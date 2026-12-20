@@ -11,7 +11,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_7856, unique_ptr_8096, unique_ptr_84f9, unique_ptr_8a86, unique_ptr_aa8d, unique_ptr_c860,
     unique_ptr_ce78, unique_ptr_e253, unique_ptr_e353,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::codegen::code_desc::CodeDesc;
 use crate::src::codegen::register_base::RegisterBase;
 use crate::src::codegen::x64::register_x64::Register;
@@ -237,11 +237,11 @@ pub static EhFrameWriterTest_Alignment_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_EhFrameWriterTest_Alignment_Test_test_info_() {
     *EhFrameWriterTest_Alignment_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2f80);
-        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Alignment".as_ptr(),
@@ -251,7 +251,7 @@ pub unsafe fn start_EhFrameWriterTest_Alignment_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -459,11 +459,11 @@ pub static EhFrameWriterTest_FDEHeader_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_EhFrameWriterTest_FDEHeader_Test_test_info_() {
     *EhFrameWriterTest_FDEHeader_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_e916_ee916);
-        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FDEHeader".as_ptr(),
@@ -473,7 +473,7 @@ pub unsafe fn start_EhFrameWriterTest_FDEHeader_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -630,11 +630,11 @@ pub static EhFrameWriterTest_SetOffset_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_EhFrameWriterTest_SetOffset_Test_test_info_() {
     *EhFrameWriterTest_SetOffset_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_aa8d);
-        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SetOffset".as_ptr(),
@@ -644,7 +644,7 @@ pub unsafe fn start_EhFrameWriterTest_SetOffset_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -861,11 +861,11 @@ pub static EhFrameWriterTest_IncreaseOffset_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_EhFrameWriterTest_IncreaseOffset_Test_test_info_() {
     *EhFrameWriterTest_IncreaseOffset_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e253);
-        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IncreaseOffset".as_ptr(),
@@ -875,7 +875,7 @@ pub unsafe fn start_EhFrameWriterTest_IncreaseOffset_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1038,11 +1038,11 @@ pub static EhFrameWriterTest_SetRegister_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_EhFrameWriterTest_SetRegister_Test_test_info_() {
     *EhFrameWriterTest_SetRegister_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3d55);
-        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SetRegister".as_ptr(),
@@ -1052,7 +1052,7 @@ pub unsafe fn start_EhFrameWriterTest_SetRegister_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1238,11 +1238,11 @@ pub static EhFrameWriterTest_SetRegisterAndOffset_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_EhFrameWriterTest_SetRegisterAndOffset_Test_test_info_() {
     *EhFrameWriterTest_SetRegisterAndOffset_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_12b6);
-        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SetRegisterAndOffset".as_ptr(),
@@ -1252,7 +1252,7 @@ pub unsafe fn start_EhFrameWriterTest_SetRegisterAndOffset_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1386,11 +1386,11 @@ pub static EhFrameWriterTest_PcOffsetEncoding6bit_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_EhFrameWriterTest_PcOffsetEncoding6bit_Test_test_info_() {
     *EhFrameWriterTest_PcOffsetEncoding6bit_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8096);
-        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PcOffsetEncoding6bit".as_ptr(),
@@ -1400,7 +1400,7 @@ pub unsafe fn start_EhFrameWriterTest_PcOffsetEncoding6bit_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1566,11 +1566,11 @@ pub static EhFrameWriterTest_PcOffsetEncoding6bitDelta_Test_test_info_: rt::Late
 
 pub unsafe fn start_EhFrameWriterTest_PcOffsetEncoding6bitDelta_Test_test_info_() {
     *EhFrameWriterTest_PcOffsetEncoding6bitDelta_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_75cb);
-        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PcOffsetEncoding6bitDelta".as_ptr(),
@@ -1580,7 +1580,7 @@ pub unsafe fn start_EhFrameWriterTest_PcOffsetEncoding6bitDelta_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1740,11 +1740,11 @@ pub static EhFrameWriterTest_PcOffsetEncoding8bit_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_EhFrameWriterTest_PcOffsetEncoding8bit_Test_test_info_() {
     *EhFrameWriterTest_PcOffsetEncoding8bit_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_84f9);
-        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PcOffsetEncoding8bit".as_ptr(),
@@ -1754,7 +1754,7 @@ pub unsafe fn start_EhFrameWriterTest_PcOffsetEncoding8bit_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2009,11 +2009,11 @@ pub static EhFrameWriterTest_PcOffsetEncoding8bitDelta_Test_test_info_: rt::Late
 
 pub unsafe fn start_EhFrameWriterTest_PcOffsetEncoding8bitDelta_Test_test_info_() {
     *EhFrameWriterTest_PcOffsetEncoding8bitDelta_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_3641_23641);
-        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PcOffsetEncoding8bitDelta".as_ptr(),
@@ -2023,7 +2023,7 @@ pub unsafe fn start_EhFrameWriterTest_PcOffsetEncoding8bitDelta_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2213,11 +2213,11 @@ pub static EhFrameWriterTest_PcOffsetEncoding16bit_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_EhFrameWriterTest_PcOffsetEncoding16bit_Test_test_info_() {
     *EhFrameWriterTest_PcOffsetEncoding16bit_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8a86);
-        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PcOffsetEncoding16bit".as_ptr(),
@@ -2227,7 +2227,7 @@ pub unsafe fn start_EhFrameWriterTest_PcOffsetEncoding16bit_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2449,11 +2449,11 @@ pub static EhFrameWriterTest_PcOffsetEncoding16bitDelta_Test_test_info_: rt::Lat
 
 pub unsafe fn start_EhFrameWriterTest_PcOffsetEncoding16bitDelta_Test_test_info_() {
     *EhFrameWriterTest_PcOffsetEncoding16bitDelta_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3700);
-        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PcOffsetEncoding16bitDelta".as_ptr(),
@@ -2463,7 +2463,7 @@ pub unsafe fn start_EhFrameWriterTest_PcOffsetEncoding16bitDelta_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2626,11 +2626,11 @@ pub static EhFrameWriterTest_PcOffsetEncoding32bit_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_EhFrameWriterTest_PcOffsetEncoding32bit_Test_test_info_() {
     *EhFrameWriterTest_PcOffsetEncoding32bit_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e353);
-        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PcOffsetEncoding32bit".as_ptr(),
@@ -2640,7 +2640,7 @@ pub unsafe fn start_EhFrameWriterTest_PcOffsetEncoding32bit_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2836,11 +2836,11 @@ pub static EhFrameWriterTest_PcOffsetEncoding32bitDelta_Test_test_info_: rt::Lat
 
 pub unsafe fn start_EhFrameWriterTest_PcOffsetEncoding32bitDelta_Test_test_info_() {
     *EhFrameWriterTest_PcOffsetEncoding32bitDelta_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_073e);
-        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PcOffsetEncoding32bitDelta".as_ptr(),
@@ -2850,7 +2850,7 @@ pub unsafe fn start_EhFrameWriterTest_PcOffsetEncoding32bitDelta_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3024,11 +3024,11 @@ pub static EhFrameWriterTest_SaveRegisterUnsignedOffset_Test_test_info_: rt::Lat
 
 pub unsafe fn start_EhFrameWriterTest_SaveRegisterUnsignedOffset_Test_test_info_() {
     *EhFrameWriterTest_SaveRegisterUnsignedOffset_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c860);
-        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SaveRegisterUnsignedOffset".as_ptr(),
@@ -3038,7 +3038,7 @@ pub unsafe fn start_EhFrameWriterTest_SaveRegisterUnsignedOffset_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3268,11 +3268,11 @@ pub static EhFrameWriterTest_SaveRegisterSignedOffset_Test_test_info_: rt::Late<
 
 pub unsafe fn start_EhFrameWriterTest_SaveRegisterSignedOffset_Test_test_info_() {
     *EhFrameWriterTest_SaveRegisterSignedOffset_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_611e);
-        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SaveRegisterSignedOffset".as_ptr(),
@@ -3282,7 +3282,7 @@ pub unsafe fn start_EhFrameWriterTest_SaveRegisterSignedOffset_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3441,11 +3441,11 @@ pub static EhFrameWriterTest_RegisterNotModified_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_EhFrameWriterTest_RegisterNotModified_Test_test_info_() {
     *EhFrameWriterTest_RegisterNotModified_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_39bb);
-        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RegisterNotModified".as_ptr(),
@@ -3455,7 +3455,7 @@ pub unsafe fn start_EhFrameWriterTest_RegisterNotModified_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3583,11 +3583,11 @@ pub static EhFrameWriterTest_RegisterFollowsInitialRule_Test_test_info_: rt::Lat
 
 pub unsafe fn start_EhFrameWriterTest_RegisterFollowsInitialRule_Test_test_info_() {
     *EhFrameWriterTest_RegisterFollowsInitialRule_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7856);
-        string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RegisterFollowsInitialRule".as_ptr(),
@@ -3597,7 +3597,7 @@ pub unsafe fn start_EhFrameWriterTest_RegisterFollowsInitialRule_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3973,11 +3973,11 @@ pub static EhFrameWriterTest_EhFrameHdrLayout_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_EhFrameWriterTest_EhFrameHdrLayout_Test_test_info_() {
     *EhFrameWriterTest_EhFrameHdrLayout_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_ce78);
-            string::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"EhFrameWriterTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"EhFrameHdrLayout".as_ptr(),
@@ -3987,7 +3987,7 @@ pub unsafe fn start_EhFrameWriterTest_EhFrameHdrLayout_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/diagnostics/eh-frame-writer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),

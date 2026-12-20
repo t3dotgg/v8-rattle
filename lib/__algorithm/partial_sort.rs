@@ -65,7 +65,7 @@ use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __Cr_op_sub_T_T_21
 use crate::lib::__memory::unique_ptr::unique_ptr_WasmCode;
 use crate::lib::__utility::pair::pair;
 use crate::lib::deque::{__Cr_op_eq_T_T_4611b, __Cr_op_sub_T_T_f510f, __deque_iterator_31f5, __deque_iterator_933d};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::api::api::{FastIterateArray_Entry, FastIterateArray_Lambda};
 use crate::src::ast::variables::Variable;
 use crate::src::base::hashmap_entry::TemplateHashMapEntry_d008;
@@ -98,11 +98,11 @@ use crate::src::objects::dictionary::{EnumIndexComparator, GlobalDictionary, Nam
 use crate::src::objects::elements::SortIndices_Lambda;
 use crate::src::objects::module::Module_GetModuleNamespace_Lambda;
 use crate::src::objects::slots::{
-    SlotBase_AtomicSlot_u32_4, SlotBase_UnalignedSlot_f32_f32_1, SlotBase_UnalignedSlot_f64_f64_1,
-    SlotBase_UnalignedSlot_i16_i16_1, SlotBase_UnalignedSlot_i32_i32_1, SlotBase_UnalignedSlot_i8_i8_1,
-    SlotBase_UnalignedSlot_isize_isize_1, SlotBase_UnalignedSlot_u16_u16_1, SlotBase_UnalignedSlot_u32_u32_1,
-    SlotBase_UnalignedSlot_u8_u8_1, SlotBase_UnalignedSlot_usize_usize_1, UnalignedSlot, internal_kSlotDataSize_4d82c,
-    internal_kSlotDataSize_e5c4a, internal_op_sub_T_T_030b3, internal_op_sub_T_T_db621,
+    SlotBase, SlotBase_UnalignedSlot_f32_f32_1, SlotBase_UnalignedSlot_f64_f64_1, SlotBase_UnalignedSlot_i16_i16_1,
+    SlotBase_UnalignedSlot_i32_i32_1, SlotBase_UnalignedSlot_i8_i8_1, SlotBase_UnalignedSlot_isize_isize_1,
+    SlotBase_UnalignedSlot_u16_u16_1, SlotBase_UnalignedSlot_u32_u32_1, SlotBase_UnalignedSlot_u8_u8_1,
+    SlotBase_UnalignedSlot_usize_usize_1, UnalignedSlot, internal_kSlotDataSize_4d82c, internal_kSlotDataSize_e5c4a,
+    internal_op_sub_T_T_030b3, internal_op_sub_T_T_db621,
 };
 use crate::src::objects::slots_atomic::{AtomicSlot, op_sub};
 use crate::src::objects::string::String_;
@@ -407,8 +407,8 @@ pub unsafe fn __partial_sort_impl_8ff6(
             _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(i, __first);
             __sift_down_d386(__first, __comp, len, 0);
         }
-        SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut i as *mut SlotBase_AtomicSlot_u32_4,
+        <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut i as *mut SlotBase<AtomicSlot, u32>,
         );
     }
     __sort_heap_a666(__first, __middle, __comp);
@@ -1253,13 +1253,13 @@ pub unsafe fn __partial_sort_impl_0bcf(
 
 #[inline]
 pub unsafe fn __partial_sort_impl_748d(
-    __first: *mut string,
-    __middle: *mut string,
-    __last: *mut string,
+    __first: *mut basic_string<i8>,
+    __middle: *mut basic_string<i8>,
+    __last: *mut basic_string<i8>,
     __comp: *mut __Cr___less_9257e,
-) -> *mut string {
+) -> *mut basic_string<i8> {
     if __first == __middle {
-        return _IterOps__ClassicAlgPolicy::next::<*mut string>(__middle, __last);
+        return _IterOps__ClassicAlgPolicy::next::<*mut basic_string<i8>>(__middle, __last);
     }
     __make_heap_173d(__first, __middle, __comp);
     let len: isize = rt::ptr_diff(__middle, __first);
@@ -1649,8 +1649,8 @@ pub unsafe fn __partial_sort_impl_666a(
             _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(i, __first);
             __sift_down_d003(__first, __comp, len, 0);
         }
-        SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut i as *mut SlotBase_AtomicSlot_u32_4,
+        <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut i as *mut SlotBase<AtomicSlot, u32>,
         );
     }
     __sort_heap_0b7b(__first, __middle, __comp);
@@ -1679,8 +1679,8 @@ pub unsafe fn __partial_sort_impl_4006(
             _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(i, __first);
             __sift_down_b66e(__first, __comp, len, 0);
         }
-        SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut i as *mut SlotBase_AtomicSlot_u32_4,
+        <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut i as *mut SlotBase<AtomicSlot, u32>,
         );
     }
     __sort_heap_ba0e(__first, __middle, __comp);
@@ -2429,13 +2429,13 @@ pub unsafe fn __partial_sort_a6e0(
 
 #[inline]
 pub unsafe fn __partial_sort_c7ad(
-    __first: *mut string,
-    __middle: *mut string,
-    __last: *mut string,
+    __first: *mut basic_string<i8>,
+    __middle: *mut basic_string<i8>,
+    __last: *mut basic_string<i8>,
     __comp: *mut __Cr___less_9257e,
-) -> *mut string {
+) -> *mut basic_string<i8> {
     if __first == __middle {
-        return _IterOps__ClassicAlgPolicy::next::<*mut string>(__middle, __last);
+        return _IterOps__ClassicAlgPolicy::next::<*mut basic_string<i8>>(__middle, __last);
     }
     let last_iter = __partial_sort_impl_748d(__first, __middle, __last, __comp);
     last_iter

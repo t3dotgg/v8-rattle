@@ -38,8 +38,8 @@ use crate::lib::__vector::vector::{
 };
 use crate::lib::sstream::stringstream;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, string,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
 };
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
     MatchMatrix, UnorderedElementsAreMatcherImplBase, UnorderedMatcherRequire,
@@ -55,33 +55,33 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 use crate::third_party::googletest::src::googletest::src::gtest::IsTrue;
 
 pub unsafe fn FormatMatcherDescription(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     negation: bool,
     matcher_name: *const i8,
     param_names: *const vector_const_i8_ptr,
     param_values: *const vector_string,
 ) {
-    rt::local!(result, string);
+    rt::local!(result, basic_string<i8>);
     ConvertIdentifierNameToWords(result, matcher_name);
     let _result = rt::guard(result);
     if !vector_string::empty(param_values) {
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_3740(t_1.p(), c" ".as_ptr(), {
                 JoinAsKeyValueTuple(t_2.p(), param_names, param_values);
                 t_2.live()
             });
-            string::op_add_assign_string_ref(result, t_1.live());
+            <basic_string<i8>>::op_add_assign_string_ref(result, t_1.live());
         }
     }
     {
-        rt::temp!(t_3, string);
+        rt::temp!(t_3, basic_string<i8>);
         if negation {
             op_add_i8_char_traits_i8_allocator_i8(t_3.p(), c"not (".as_ptr(), result);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(ret, t_3.live(), c")".as_ptr());
         } else {
-            string::__Cr_ctor_string_ref_366d5(ret, result);
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, result);
         }
     }
 }
@@ -406,7 +406,7 @@ impl MatchMatrix {
         }
     }
 
-    pub unsafe fn DebugString(ret: *mut string, this: *const Self) {
+    pub unsafe fn DebugString(ret: *mut basic_string<i8>, this: *const Self) {
         rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);

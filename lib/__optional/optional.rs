@@ -37,13 +37,13 @@ use crate::lib::__vector::vector::{
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::fstream::ofstream;
 use crate::lib::list::{__Cr_list_f801f, __list_node, list_ElementOfImplCorpusType, list_i32, list_tuple_i8};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::strings::cord::Cord;
 use crate::lib::third_party::abseil_cpp::absl::time::time::Duration;
 use crate::lib::third_party::abseil_cpp::absl::types::span::Span;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
-use crate::lib::tuple::{__Cr_tuple_273e7, __Cr_tuple_39ed7, __Cr_tuple_ae173, tuple_array_i32_4};
+use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_ae173, tuple_array_i32_4};
 use crate::opaque::{IsNewGenerationTag, JSDispatchHandleAliasTag, ResizableFlagTag};
 use crate::src::base::address_region::AddressRegion;
 use crate::src::base::flags::Flags;
@@ -113,10 +113,11 @@ use crate::lib::list::{
 #[cfg(feature = "unittests")]
 use crate::lib::tuple::{
     tuple_1705, tuple_225c, tuple_292b, tuple_4b37, tuple_59c5, tuple_5abf, tuple_5bd2, tuple_7018, tuple_7caf,
-    tuple_8356, tuple_8723, tuple_ASTNode_CopyableAny_CopyableAny, tuple_CopyableAny_7dda, tuple_CopyableAny_aefe,
-    tuple_ElementOfImplCorpusType_u8, tuple_b38f, tuple_c20e, tuple_cefd, tuple_d73d, tuple_f893, tuple_fff1,
-    tuple_i32_i32_tuple_i32, tuple_i32_i32_vector_u8, tuple_i32_i32_vector_u8_bool, tuple_list_i32_list_i32,
-    tuple_string_CopyableAny, tuple_string_string, tuple_vector_i32_i32,
+    tuple_8356, tuple_8723, tuple_ASTNode_CopyableAny_CopyableAny, tuple_CopyableAny_7dda,
+    tuple_CopyableAny_CopyableAny, tuple_CopyableAny_aefe, tuple_ElementOfImplCorpusType_u8, tuple_b38f, tuple_c20e,
+    tuple_cefd, tuple_d73d, tuple_f893, tuple_fff1, tuple_i32_i32_tuple_i32, tuple_i32_i32_vector_u8,
+    tuple_i32_i32_vector_u8_bool, tuple_list_i32_list_i32, tuple_string_CopyableAny, tuple_string_string,
+    tuple_u8_ElementOfImplCorpusType, tuple_vector_i32_i32,
 };
 #[cfg(feature = "unittests")]
 use crate::lib::variant::{
@@ -126,8 +127,6 @@ use crate::lib::variant::{
 use crate::src::compiler::turboshaft::assembler::{EmitProjectionReducer_2ea3, EmitProjectionReducer_a72d};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::lib::list::list_24c3;
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::copies::lib::tuple::{__tuple_impl_2842, __tuple_impl_d752};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::lib::variant::{variant_09ab, variant_1f78};
 #[cfg(feature = "unittests")]
@@ -143,8 +142,6 @@ use crate::test_::unittests::objects::swiss_name_dictionary_infra::{FakeH1, Fake
 use crate::test_::unittests::test_utils::IsolateWrapper;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::zone::zone_vector_unittest::{CopyAssignable, MoveAssignable, NotAssignable, Trivial};
-#[cfg(feature = "unittests")]
-use crate::third_party::abseil_cpp::absl::container::flat_hash_map::flat_hash_map_string_string_e516;
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
 #[cfg(feature = "unittests")]
@@ -208,7 +205,6 @@ use crate::lib::__utility::pair::{
     __Cr_pair_Segment_FreelistHead_150a1, __Cr_pair_Segment_FreelistHead_6d28f, __Cr_pair_Segment_FreelistHead_82fbf,
     __Cr_pair_Segment_FreelistHead_a23c3, __Cr_pair_Segment_FreelistHead_c558a,
     __Cr_pair_const_i32_GapMoveTargets_11e30, __Cr_pair_const_i32_GapMoveTargets_a75c9, pair_Segment_CompactionResult,
-    pair_Variable_OpIndex,
 };
 #[cfg(feature = "v8")]
 use crate::lib::__vector::vector::__Cr_vector_pair_fn_void_ptr_13e9a;
@@ -247,11 +243,10 @@ use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_
 use crate::lib::tuple::{tuple_V_Object_V_Word32_V_Word32, tuple_V_Word32, tuple_V_Word64, tuple_ValueNode_ptr_i32};
 #[cfg(feature = "v8")]
 use crate::lib::variant::{
-    __Cr_variant_38731, __Cr_variant_f03ad, __union_0_0_ElementOfImplCorpusType_i32, __variant_detail___base_0c6d9,
-    __variant_detail___copy_assignment_c92f9, __variant_detail___copy_constructor_f4995,
-    __variant_detail___traits_3951b, __variant_detail___union_39f7b, __variant_detail___union_79a2d,
-    __variant_detail___union_8360d, __variant_detail___union_c1de9, __variant_detail___union_d70fb,
-    variant_ElementOfImplCorpusType_u32, variant_ExitCodeT_SignalT, variant_i8_ElementOfImplCorpusType,
+    __Cr_variant_38731, __Cr_variant_f03ad, __variant_detail___base_0c6d9, __variant_detail___copy_assignment_c92f9,
+    __variant_detail___copy_constructor_f4995, __variant_detail___traits_3951b, __variant_detail___union_39f7b,
+    __variant_detail___union_d70fb, variant_ElementOfImplCorpusType_i32, variant_ElementOfImplCorpusType_u32,
+    variant_ExitCodeT_SignalT, variant_i8_ElementOfImplCorpusType,
 };
 #[cfg(feature = "v8")]
 use crate::src::api::api::ObjectVisitorDeepFreezer_ErrorInfo;
@@ -374,10 +369,7 @@ use crate::src::compiler::turboshaft::phase::{
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::sidetable::FixedOpIndexSidetable;
 #[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::snapshot_table::{
-    NoKeyData, SnapshotTableKey, SnapshotTableKey_Type_NoKeyData, SnapshotTableKey_bool_NoKeyData,
-    SnapshotTable_Snapshot, turboshaft_SnapshotTableEntry_13633,
-};
+use crate::src::compiler::turboshaft::snapshot_table::{NoKeyData, SnapshotTableKey, SnapshotTable_Snapshot, Variable};
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::store_store_elimination_reducer::{MaybeRedundantStoresKeyData, StoreObservability};
 #[cfg(feature = "v8")]
@@ -640,9 +632,11 @@ use crate::src::zone::zone_allocator::RecyclingZoneAllocator;
 #[cfg(feature = "v8")]
 use crate::src::zone::zone_compact_set::ZoneCompactSet;
 #[cfg(feature = "v8")]
-use crate::src::zone::zone_containers::{ZoneVector, internal_ZoneMap_10317};
+use crate::src::zone::zone_containers::{ZoneVector, ZoneVector_pair_Variable_OpIndex, internal_ZoneMap_10317};
 #[cfg(feature = "v8")]
 use crate::src::zone::zone_list::ZoneList;
+#[cfg(feature = "v8")]
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::flat_hash_map_string_string_e516;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -661,104 +655,30 @@ pub type __optional_destruct_base_InternalScope_0_0_0 =
     __Cr___optional_destruct_base_85709<StatsCollector_InternalScope<0, 0>>;
 
 #[cfg(feature = "unittests")]
-pub type __Cr___optional_destruct_base_function_fn_0_90999 =
-    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_map_string_Value, *const __policy_storage>>;
-
-pub type __Cr___optional_destruct_base_function_fn_0_7bc59 =
-    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_set_i32, *const __policy_storage>>;
-
-pub type __Cr___optional_destruct_base_function_fn_0_60c72 =
-    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_string, *const __policy_storage>>;
-
-#[cfg(feature = "unittests")]
-pub type __Cr___optional_destruct_base_function_fn_0_72a52 =
-    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_Value, *const __policy_storage>>;
-
-pub type __Cr___optional_destruct_base_function_fn_0_10e4f =
-    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_i32, *const __policy_storage>>;
-
-pub type __Cr___optional_destruct_base_function_fn_0_95980 =
-    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_u8, *const __policy_storage>>;
-
-pub type __Cr___optional_destruct_base_function_fn_0_01867 =
-    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_u16, *const __policy_storage>>;
-
-#[cfg(feature = "unittests")]
-pub type __Cr___optional_destruct_base_function_fn_0_cfcf6 = __Cr___optional_destruct_base_85709<
-    __Cr_function_703b7<*mut vector_vector_DriverActionSpec, *const __policy_storage>,
->;
-
-#[cfg(feature = "unittests")]
-pub type __Cr___optional_destruct_base_function_fn_0_902a8 =
-    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_EdgeSpec, *const __policy_storage>>;
-
-#[cfg(feature = "unittests")]
-pub type __Cr___optional_destruct_base_function_fn_0_1b078 = __Cr___optional_destruct_base_85709<
-    __Cr_function_703b7<*mut vector_vector_SourceModuleSpec, *const __policy_storage>,
->;
-
-#[cfg(feature = "unittests")]
-pub type __Cr___optional_destruct_base_function_fn_0_512b5 =
-    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_StmtSpec, *const __policy_storage>>;
-
-#[cfg(feature = "unittests")]
-pub type __Cr___optional_destruct_base_function_fn_0_9752c =
-    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_FuzzBinopOp, *const __policy_storage>>;
-
-#[cfg(feature = "unittests")]
-pub type __Cr___optional_destruct_base_function_fn_0_98120 =
-    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_FieldType, *const __policy_storage>>;
-
-#[cfg(feature = "unittests")]
-pub type __Cr___optional_destruct_base_function_fn_0_70bc2 =
-    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_Module, *const __policy_storage>>;
-
-#[cfg(feature = "unittests")]
-pub type __Cr___optional_destruct_base_function_fn_0_c7ede = __Cr___optional_destruct_base_85709<
-    __Cr_function_703b7<*mut vector_vector_RecursionGroup, *const __policy_storage>,
->;
-
-#[cfg(feature = "unittests")]
-pub type __Cr___optional_destruct_base_function_fn_0_3c390 =
-    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_SubType, *const __policy_storage>>;
-
-#[cfg(feature = "unittests")]
-pub type __Cr___optional_destruct_base_function_fn_0_a677e =
-    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_ValType, *const __policy_storage>>;
-
-#[cfg(feature = "torque_base")]
-pub type __Cr___optional_destruct_base_function_fn_0_9da27 =
-    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut LocationReference, *const __policy_storage>>;
+pub type __optional_destruct_base_DictionaryEntry_string_0 =
+    __Cr___optional_destruct_base_85709<DictionaryEntry<basic_string<i8>>>;
 
 #[cfg(feature = "v8")]
-pub type __Cr___optional_destruct_base_function_fn_0_8a027 =
+pub type __optional_destruct_base_function_fn_0 =
     __Cr___optional_destruct_base_85709<__Cr_function_703b7<*const __policy_storage, *mut Node>>;
 
 #[cfg(feature = "v8")]
 pub type __optional_destruct_base_64d8 =
     __Cr___optional_destruct_base_85709<pair<ThreadIsolation_JitPageReference, ThreadIsolation_JitPageReference>>;
 
-#[cfg(feature = "v8")]
-pub type __optional_destruct_base_shared_ptr_WasmWrapperHandle_0 =
-    __Cr___optional_destruct_base_85709<shared_ptr<WasmWrapperHandle, *mut WasmWrapperHandle>>;
-
-impl rt::Destroy for __Cr___optional_destruct_base_85709<string> {
+impl rt::Destroy for __Cr___optional_destruct_base_85709<basic_string<i8>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr___optional_destruct_base_85709<string>) {
-        __Cr___optional_destruct_base_85709::<string>::__Cr_dtor_1c132(this)
+    unsafe fn destroy(this: *mut __Cr___optional_destruct_base_85709<basic_string<i8>>) {
+        __Cr___optional_destruct_base_85709::<basic_string<i8>>::__Cr_dtor_1c132(this)
     }
 }
 
-#[cfg(feature = "unittests")]
-pub type __optional_destruct_base_tuple_CopyableAny_CopyableAny_0 =
-    __Cr___optional_destruct_base_85709<__Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>>;
+pub type __optional_destruct_base_tuple_string_0 =
+    __Cr___optional_destruct_base_85709<__Cr_tuple_39ed7<basic_string<i8>>>;
 
 #[cfg(feature = "unittests")]
 pub type __optional_destruct_base_tuple_tuple_CopyableAny_0 =
     __Cr___optional_destruct_base_85709<__Cr_tuple_39ed7<__Cr_tuple_39ed7<CopyableAny>>>;
-
-#[cfg(feature = "shell")]
-pub type __optional_destruct_base_UniqueArray_i8_0 = __Cr___optional_destruct_base_85709<UniqueArray<i8, *mut i8>>;
 
 #[cfg(feature = "v8")]
 pub type __optional_destruct_base_ZoneMap_i32_i32_0 =
@@ -772,6 +692,9 @@ pub type __optional_destruct_base_ZoneVector_ZoneVector_bool_0 =
 pub type __optional_destruct_base_Label_0 = __Cr___optional_destruct_base_85709<
     SubgraphBase_Label<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>,
 >;
+
+#[cfg(feature = "torque_base")]
+pub type __optional_destruct_base_Stack_string_0 = __Cr___optional_destruct_base_85709<Stack<basic_string<i8>>>;
 
 impl __Cr___optional_destruct_base_85709<Cord> {
     #[inline]
@@ -884,17 +807,17 @@ impl<T: Copy> __Cr___optional_destruct_base_85709<__Cr_list_f801f<T, allocator<T
     }
 }
 
-impl __Cr___optional_destruct_base_85709<string> {
+impl __Cr___optional_destruct_base_85709<basic_string<i8>> {
     #[inline]
     pub unsafe fn __Cr_dtor_1c132(this: *mut Self) {
         if (*this).__engaged_ {
-            string::__Cr_dtor_8796b(&raw mut (*this).__val_);
+            <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).__val_);
         }
     }
 
     #[inline]
-    pub unsafe fn ctor_string(this: *mut Self, p1: in_place_t, __args: *mut string) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).__val_, __args);
+    pub unsafe fn ctor_string(this: *mut Self, p1: in_place_t, __args: *mut basic_string<i8>) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).__val_, __args);
         (*this).__engaged_ = true;
     }
 }
@@ -1029,27 +952,27 @@ impl<T: Copy> __Cr___optional_destruct_base_85709<Stack<T>> {
     }
 }
 
-impl __Cr___optional_destruct_base_85709<string> {
+impl __Cr___optional_destruct_base_85709<basic_string<i8>> {
     #[inline]
     pub unsafe fn ctor_in_place_t_i8_array_ref_96<const N: usize>(
         this: *mut Self,
         p1: in_place_t,
         __args: *const [i8; N],
     ) {
-        string::ctor_0(&raw mut (*this).__val_, __args as *const i8, rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(&raw mut (*this).__val_, __args as *const i8, rt::zeroed!(allocator<i8>));
         (*this).__engaged_ = true;
     }
 
     #[inline]
-    pub unsafe fn ctor_in_place_t_string_ref_96(this: *mut Self, p1: in_place_t, __args: *const string) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).__val_, __args);
+    pub unsafe fn ctor_in_place_t_string_ref_96(this: *mut Self, p1: in_place_t, __args: *const basic_string<i8>) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).__val_, __args);
         (*this).__engaged_ = true;
     }
 
     #[inline]
     pub unsafe fn __Cr_reset_7b03d(this: *mut Self) {
         if (*this).__engaged_ {
-            string::__Cr_dtor_8796b(&raw mut (*this).__val_);
+            <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).__val_);
             (*this).__engaged_ = false;
         }
     }
@@ -1187,21 +1110,8 @@ pub type __optional_destruct_base_string_view_1 =
 
 pub type __optional_destruct_base_632e = __Cr___optional_destruct_base_48189<__Cr_tuple_39ed7<__Cr_tuple_39ed7<usize>>>;
 
-#[cfg(feature = "unittests")]
-pub type __optional_destruct_base_8f04 =
-    __Cr___optional_destruct_base_48189<__Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>>;
-
 #[cfg(feature = "v8")]
 pub type __optional_destruct_base_tuple_V_Map_1 = __Cr___optional_destruct_base_48189<__Cr_tuple_39ed7<V<Map>>>;
-
-#[cfg(feature = "unittests")]
-pub type __optional_destruct_base_0ec7 = __Cr___optional_destruct_base_48189<
-    __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
->;
-
-pub type __optional_destruct_base_Flags_Flag_u32_1 = __Cr___optional_destruct_base_48189<Flags<u32, u32>>;
-
-pub type __optional_destruct_base_Flags_1 = __Cr___optional_destruct_base_48189<Flags<i32, i32>>;
 
 #[cfg(feature = "v8")]
 pub type __optional_destruct_base_JSDispatchHandle_1 =
@@ -1230,42 +1140,6 @@ pub type __Cr___optional_destruct_base_FreelistHead_1_6ef36 =
 #[cfg(feature = "v8")]
 pub type __Cr___optional_destruct_base_FreelistHead_1_99717 =
     __Cr___optional_destruct_base_48189<SegmentedTable_FreelistHead<TrustedPointerTableEntry, 67108864>>;
-
-#[cfg(feature = "v8")]
-pub type __optional_destruct_base_Tagged_Code_1 =
-    __Cr___optional_destruct_base_48189<internal_Tagged_c3d49<Code, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type __optional_destruct_base_Tagged_ConsString_1 =
-    __Cr___optional_destruct_base_48189<internal_Tagged_c3d49<ConsString, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type __optional_destruct_base_Tagged_DebugInfo_1 =
-    __Cr___optional_destruct_base_48189<internal_Tagged_c3d49<DebugInfo, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type __optional_destruct_base_Tagged_GcSafeCode_1 =
-    __Cr___optional_destruct_base_48189<internal_Tagged_c3d49<GcSafeCode, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type __optional_destruct_base_Tagged_InstructionStream_1 =
-    __Cr___optional_destruct_base_48189<internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type __optional_destruct_base_Tagged_JSFunction_1 =
-    __Cr___optional_destruct_base_48189<internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type __optional_destruct_base_Tagged_NativeContext_1 =
-    __Cr___optional_destruct_base_48189<internal_Tagged_c3d49<NativeContext, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type __optional_destruct_base_Tagged_PropertyCell_1 =
-    __Cr___optional_destruct_base_48189<internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type __optional_destruct_base_Tagged_Script_1 =
-    __Cr___optional_destruct_base_48189<internal_Tagged_c3d49<Script, Tagged_HeapObject>>;
 
 #[cfg(feature = "v8")]
 pub type __optional_destruct_base_f98b =
@@ -1308,19 +1182,16 @@ pub type __Cr___optional_destruct_base_Snapshot_1_2f2b5 =
     __Cr___optional_destruct_base_48189<SnapshotTable_Snapshot<StoreObservability, MaybeRedundantStoresKeyData>>;
 
 #[cfg(feature = "v8")]
-pub type __Cr___optional_destruct_base_Snapshot_1_8c91c =
-    __Cr___optional_destruct_base_48189<SnapshotTable_Snapshot<Type, NoKeyData>>;
+pub type __optional_destruct_base_2b79 = __Cr___optional_destruct_base_48189<SnapshotTableKey<bool, NoKeyData>>;
 
 #[cfg(feature = "v8")]
-pub type __Cr___optional_destruct_base_Variable_1_c2b76 = __Cr___optional_destruct_base_48189<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
->;
+pub type __optional_destruct_base_97c2 = __Cr___optional_destruct_base_48189<SnapshotTableKey<Type, NoKeyData>>;
 
 #[cfg(feature = "v8")]
 pub type __optional_destruct_base_V_Word32_1 = __Cr___optional_destruct_base_48189<V<WordWithBits<32>>>;
 
 #[cfg(feature = "v8")]
-pub type __Cr___optional_destruct_base_Variable_1_07508 = __Cr___optional_destruct_base_48189<
+pub type __optional_destruct_base_Variable_1 = __Cr___optional_destruct_base_48189<
     SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>,
 >;
 
@@ -1334,11 +1205,6 @@ impl<_Tp: Copy> __optional_destruct_base_Union<_Tp> {
     #[inline(always)]
     pub unsafe fn __null_state_(&self) -> *mut i8 { &raw const *self as *mut i8 }
 }
-
-#[cfg(feature = "v8")]
-pub type __optional_destruct_base_Variable_1_Union = __optional_destruct_base_Union<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
->;
 
 impl __Cr___optional_destruct_base_48189<i32> {
     #[inline]
@@ -1448,9 +1314,9 @@ impl __Cr___optional_destruct_base_48189<TNode<JSReceiver>> {
     #[inline]
     pub unsafe fn __Cr_new_in_place_t_T_132_46c75<T: Copy>(
         p1: in_place_t,
-        __args: *mut CodeAssembler_CheckedNode<T, true, false>,
+        __args: *mut CodeAssembler_CheckedNode<T, true>,
     ) -> Self {
-        Self { __val_: CodeAssembler_CheckedNode::<T, true, false>::to_TNode_JSReceiver(__args), __engaged_: true }
+        Self { __val_: <CodeAssembler_CheckedNode<T, true>>::to_TNode_JSReceiver(__args), __engaged_: true }
     }
 }
 
@@ -1621,10 +1487,8 @@ pub type __optional_storage_base_Duration =
     __optional_storage_base<Duration, __Cr___optional_destruct_base_48189<Duration>>;
 
 #[cfg(feature = "unittests")]
-pub type __optional_storage_base_Span_const_IRObject = __optional_storage_base<
-    Span<IRObject, *const IRObject>,
-    __Cr___optional_destruct_base_48189<Span<IRObject, *const IRObject>>,
->;
+pub type __optional_storage_base_Span_const_IRObject =
+    __optional_storage_base<Span<IRObject>, __Cr___optional_destruct_base_48189<Span<IRObject>>>;
 
 #[cfg(feature = "unittests")]
 pub type __optional_storage_base_380b = __optional_storage_base<
@@ -1643,7 +1507,7 @@ impl __optional_storage_base_Stream {
     }
 
     #[inline]
-    pub unsafe fn __Cr___construct_string_ref_string_ref_163_62579(this: *mut Self, __args: *mut string) {
+    pub unsafe fn __Cr___construct_string_ref_string_ref_163_62579(this: *mut Self, __args: *mut basic_string<i8>) {
         __construct_at_Stream_string_ref_Stream_ptr(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
     }
@@ -1806,7 +1670,7 @@ pub type __optional_storage_base_CopyableAny =
 
 #[cfg(feature = "unittests")]
 pub type __optional_storage_base_DictionaryEntry_string =
-    __optional_storage_base<DictionaryEntry<string>, __Cr___optional_destruct_base_85709<DictionaryEntry<string>>>;
+    __optional_storage_base<DictionaryEntry<basic_string<i8>>, __optional_destruct_base_DictionaryEntry_string_0>;
 
 #[cfg(feature = "unittests")]
 pub type __optional_storage_base_DictionaryEntry_vector_i32 = __optional_storage_base<
@@ -1999,105 +1863,105 @@ pub type __optional_storage_base_array_u8_16 =
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_storage_base_function_fn_e6a00 = __optional_storage_base<
-    __Cr_function_703b7<*mut vector_map_string_Value, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_90999,
+    __Cr_function_703b7<*mut vector_map_string_Value>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_map_string_Value>>,
 >;
 
 pub type __Cr___optional_storage_base_function_fn_5697c = __optional_storage_base<
-    __Cr_function_703b7<*mut vector_set_i32, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_7bc59,
+    __Cr_function_703b7<*mut vector_set_i32>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_set_i32>>,
 >;
 
 pub type __Cr___optional_storage_base_function_fn_3a3a3 = __optional_storage_base<
-    __Cr_function_703b7<*mut vector_string, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_60c72,
+    __Cr_function_703b7<*mut vector_string>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_string>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_storage_base_function_fn_21f0c = __optional_storage_base<
-    __Cr_function_703b7<*mut vector_vector_Value, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_72a52,
+    __Cr_function_703b7<*mut vector_vector_Value>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_Value>>,
 >;
 
 pub type __Cr___optional_storage_base_function_fn_f2428 = __optional_storage_base<
-    __Cr_function_703b7<*mut vector_vector_i32, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_10e4f,
+    __Cr_function_703b7<*mut vector_vector_i32>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_i32>>,
 >;
 
 pub type __Cr___optional_storage_base_function_fn_ffc03 = __optional_storage_base<
-    __Cr_function_703b7<*mut vector_vector_u8, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_95980,
+    __Cr_function_703b7<*mut vector_vector_u8>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_u8>>,
 >;
 
 pub type __Cr___optional_storage_base_function_fn_eb569 = __optional_storage_base<
-    __Cr_function_703b7<*mut vector_vector_u16, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_01867,
+    __Cr_function_703b7<*mut vector_vector_u16>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_u16>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_storage_base_function_fn_d8adc = __optional_storage_base<
-    __Cr_function_703b7<*mut vector_vector_DriverActionSpec, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_cfcf6,
+    __Cr_function_703b7<*mut vector_vector_DriverActionSpec>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_DriverActionSpec>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_storage_base_function_fn_7f817 = __optional_storage_base<
-    __Cr_function_703b7<*mut vector_vector_EdgeSpec, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_902a8,
+    __Cr_function_703b7<*mut vector_vector_EdgeSpec>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_EdgeSpec>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_storage_base_function_fn_09bb6 = __optional_storage_base<
-    __Cr_function_703b7<*mut vector_vector_SourceModuleSpec, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_1b078,
+    __Cr_function_703b7<*mut vector_vector_SourceModuleSpec>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_SourceModuleSpec>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_storage_base_function_fn_7e4cb = __optional_storage_base<
-    __Cr_function_703b7<*mut vector_vector_StmtSpec, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_512b5,
+    __Cr_function_703b7<*mut vector_vector_StmtSpec>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_StmtSpec>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_storage_base_function_fn_7d85a = __optional_storage_base<
-    __Cr_function_703b7<*mut vector_vector_FuzzBinopOp, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_9752c,
+    __Cr_function_703b7<*mut vector_vector_FuzzBinopOp>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_FuzzBinopOp>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_storage_base_function_fn_ac99f = __optional_storage_base<
-    __Cr_function_703b7<*mut vector_vector_FieldType, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_98120,
+    __Cr_function_703b7<*mut vector_vector_FieldType>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_FieldType>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_storage_base_function_fn_1fc40 = __optional_storage_base<
-    __Cr_function_703b7<*mut vector_vector_Module, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_70bc2,
+    __Cr_function_703b7<*mut vector_vector_Module>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_Module>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_storage_base_function_fn_f4eef = __optional_storage_base<
-    __Cr_function_703b7<*mut vector_vector_RecursionGroup, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_c7ede,
+    __Cr_function_703b7<*mut vector_vector_RecursionGroup>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_RecursionGroup>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_storage_base_function_fn_15532 = __optional_storage_base<
-    __Cr_function_703b7<*mut vector_vector_SubType, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_3c390,
+    __Cr_function_703b7<*mut vector_vector_SubType>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_SubType>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_storage_base_function_fn_4f020 = __optional_storage_base<
-    __Cr_function_703b7<*mut vector_vector_ValType, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_a677e,
+    __Cr_function_703b7<*mut vector_vector_ValType>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_ValType>>,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type __Cr___optional_storage_base_function_fn_a83b7 = __optional_storage_base<
-    __Cr_function_703b7<*mut LocationReference, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_9da27,
+    __Cr_function_703b7<*mut LocationReference>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut LocationReference>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -2107,7 +1971,7 @@ pub type __Cr___optional_storage_base_function_fn_02044 =
 #[cfg(feature = "v8")]
 pub type __Cr___optional_storage_base_function_fn_aa79f = __optional_storage_base<
     __Cr_function_703b7<*const __policy_storage, *mut Node>,
-    __Cr___optional_destruct_base_function_fn_0_8a027,
+    __optional_destruct_base_function_fn_0,
 >;
 
 #[cfg(feature = "unittests")]
@@ -2332,11 +2196,12 @@ pub type __optional_storage_base_pair_ModuleTypeIndex_u32 =
 
 #[cfg(feature = "v8")]
 pub type __optional_storage_base_shared_ptr_WasmWrapperHandle = __optional_storage_base<
-    shared_ptr<WasmWrapperHandle, *mut WasmWrapperHandle>,
-    __optional_destruct_base_shared_ptr_WasmWrapperHandle_0,
+    shared_ptr<WasmWrapperHandle>,
+    __Cr___optional_destruct_base_85709<shared_ptr<WasmWrapperHandle>>,
 >;
 
-pub type __optional_storage_base_string = __optional_storage_base<string, __Cr___optional_destruct_base_85709<string>>;
+pub type __optional_storage_base_string =
+    __optional_storage_base<basic_string<i8>, __Cr___optional_destruct_base_85709<basic_string<i8>>>;
 
 impl rt::Destroy for __optional_storage_base_string {
     #[inline(always)]
@@ -2347,9 +2212,9 @@ impl rt::Destroy for __optional_storage_base_string {
 
 impl __optional_storage_base_string {
     #[inline]
-    pub unsafe fn __Cr_ctor_in_place_t_string_ref_c4c3d(this: *mut Self, p1: in_place_t, p2: *const string) {
-        __Cr___optional_destruct_base_85709::<string>::ctor_in_place_t_string_ref_96(
-            this as *mut __Cr___optional_destruct_base_85709<string>,
+    pub unsafe fn __Cr_ctor_in_place_t_string_ref_c4c3d(this: *mut Self, p1: in_place_t, p2: *const basic_string<i8>) {
+        __Cr___optional_destruct_base_85709::<basic_string<i8>>::ctor_in_place_t_string_ref_96(
+            this as *mut __Cr___optional_destruct_base_85709<basic_string<i8>>,
             p1,
             p2,
         );
@@ -2357,17 +2222,17 @@ impl __optional_storage_base_string {
 
     #[inline]
     pub unsafe fn ctor_in_place_t_i8_array_ref<const N: usize>(this: *mut Self, p1: in_place_t, p2: *const [i8; N]) {
-        __Cr___optional_destruct_base_85709::<string>::ctor_in_place_t_i8_array_ref_96::<N>(
-            this as *mut __Cr___optional_destruct_base_85709<string>,
+        __Cr___optional_destruct_base_85709::<basic_string<i8>>::ctor_in_place_t_i8_array_ref_96::<N>(
+            this as *mut __Cr___optional_destruct_base_85709<basic_string<i8>>,
             p1,
             p2,
         );
     }
 
     #[inline]
-    pub unsafe fn __Cr_ctor_in_place_t_string_ref_7b603(this: *mut Self, p1: in_place_t, p2: *mut string) {
-        __Cr___optional_destruct_base_85709::<string>::ctor_string(
-            this as *mut __Cr___optional_destruct_base_85709<string>,
+    pub unsafe fn __Cr_ctor_in_place_t_string_ref_7b603(this: *mut Self, p1: in_place_t, p2: *mut basic_string<i8>) {
+        __Cr___optional_destruct_base_85709::<basic_string<i8>>::ctor_string(
+            this as *mut __Cr___optional_destruct_base_85709<basic_string<i8>>,
             p1,
             p2,
         );
@@ -2375,32 +2240,29 @@ impl __optional_storage_base_string {
 
     #[inline]
     pub unsafe fn __Cr_dtor_4f52f(this: *mut Self) {
-        __Cr___optional_destruct_base_85709::<string>::__Cr_dtor_1c132(
-            this as *mut __Cr___optional_destruct_base_85709<string>,
+        __Cr___optional_destruct_base_85709::<basic_string<i8>>::__Cr_dtor_1c132(
+            this as *mut __Cr___optional_destruct_base_85709<basic_string<i8>>,
         );
     }
 
     #[inline]
-    pub unsafe fn __Cr___construct_string_string_ref_163_52ee5(this: *mut Self, __args: *mut string) {
+    pub unsafe fn __Cr___construct_string_string_ref_163_52ee5(this: *mut Self, __args: *mut basic_string<i8>) {
         __construct_at_string_string_string_ptr(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
     }
 
     #[inline]
-    pub unsafe fn __assign_from_c67d(
-        this: *mut Self,
-        __opt: *mut __Cr___optional_move_assign_base_a32dd<string, __optional_move_base_string_0>,
-    ) {
+    pub unsafe fn __assign_from_c67d(this: *mut Self, __opt: *mut __optional_move_assign_base_string_0) {
         if (*this).base.__engaged_ == Self::__Cr_has_value_const_c7ad7(__opt as *const Self) {
             if (*this).base.__engaged_ {
-                string::__Cr_op_assign_string_ref_7549b(
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
                     &raw mut (*this).base.__val_,
                     Self::__Cr___get_7d6cb(__opt as *mut Self),
                 );
             }
         } else if (*this).base.__engaged_ {
-            __Cr___optional_destruct_base_85709::<string>::__Cr_reset_7b03d(
-                this as *mut __Cr___optional_destruct_base_85709<string>,
+            __Cr___optional_destruct_base_85709::<basic_string<i8>>::__Cr_reset_7b03d(
+                this as *mut __Cr___optional_destruct_base_85709<basic_string<i8>>,
             );
         } else {
             Self::__Cr___construct_string_string_ref_163_52ee5(this, Self::__Cr___get_7d6cb(__opt as *mut Self));
@@ -2443,8 +2305,8 @@ pub type __optional_storage_base_de59 =
 
 #[cfg(feature = "unittests")]
 pub type __optional_storage_base_tuple_CopyableAny_CopyableAny = __optional_storage_base<
-    __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
-    __optional_destruct_base_tuple_CopyableAny_CopyableAny_0,
+    tuple_CopyableAny_CopyableAny,
+    __Cr___optional_destruct_base_85709<tuple_CopyableAny_CopyableAny>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -2593,7 +2455,7 @@ pub type __optional_storage_base_tuple_string_string =
     __optional_storage_base<tuple_string_string, __Cr___optional_destruct_base_85709<tuple_string_string>>;
 
 pub type __optional_storage_base_tuple_string =
-    __optional_storage_base<__Cr_tuple_39ed7<string>, __Cr___optional_destruct_base_85709<__Cr_tuple_39ed7<string>>>;
+    __optional_storage_base<__Cr_tuple_39ed7<basic_string<i8>>, __optional_destruct_base_tuple_string_0>;
 
 #[cfg(feature = "unittests")]
 pub type __optional_storage_base_2626 =
@@ -2656,8 +2518,8 @@ pub type __optional_storage_base_tuple_vector_i32_i32 =
 
 #[cfg(feature = "unittests")]
 pub type __optional_storage_base_tuple_u8_ElementOfImplCorpusType = __optional_storage_base<
-    __Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>,
-    __optional_destruct_base_8f04,
+    tuple_u8_ElementOfImplCorpusType,
+    __Cr___optional_destruct_base_48189<tuple_u8_ElementOfImplCorpusType>,
 >;
 
 pub type __optional_storage_base_tuple_u32 =
@@ -2770,8 +2632,8 @@ pub type __optional_storage_base_624d =
 
 #[cfg(feature = "unittests")]
 pub type __optional_storage_base_6ae8 = __optional_storage_base<
-    __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
-    __optional_destruct_base_0ec7,
+    variant_ElementOfImplCorpusType_i32,
+    __Cr___optional_destruct_base_48189<variant_ElementOfImplCorpusType_i32>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -3108,9 +2970,10 @@ pub type __optional_storage_base_AddressSpaceReservation =
     __optional_storage_base<AddressSpaceReservation, __Cr___optional_destruct_base_48189<AddressSpaceReservation>>;
 
 pub type __optional_storage_base_Flags_Flag_u32 =
-    __optional_storage_base<Flags<u32, u32>, __optional_destruct_base_Flags_Flag_u32_1>;
+    __optional_storage_base<Flags<u32>, __Cr___optional_destruct_base_48189<Flags<u32>>>;
 
-pub type __optional_storage_base_Flags = __optional_storage_base<Flags<i32, i32>, __optional_destruct_base_Flags_1>;
+pub type __optional_storage_base_Flags =
+    __optional_storage_base<Flags<i32>, __Cr___optional_destruct_base_48189<Flags<i32>>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr___optional_storage_base_FunctionRef_fn_6a5e4 =
@@ -3168,7 +3031,7 @@ pub type __optional_storage_base_TimeTicks =
 
 #[cfg(feature = "shell")]
 pub type __optional_storage_base_UniqueArray_i8 =
-    __optional_storage_base<UniqueArray<i8, *mut i8>, __optional_destruct_base_UniqueArray_i8_0>;
+    __optional_storage_base<UniqueArray<i8>, __Cr___optional_destruct_base_85709<UniqueArray<i8>>>;
 
 #[cfg(feature = "v8")]
 pub type __optional_storage_base_Vector_usize =
@@ -3661,7 +3524,7 @@ impl __optional_storage_base_TNode_JSReceiver {
     #[inline]
     pub unsafe fn __Cr_new_in_place_t_T_f4dc5<T: Copy>(
         p1: in_place_t,
-        p2: *mut CodeAssembler_CheckedNode<T, true, false>,
+        p2: *mut CodeAssembler_CheckedNode<T, true>,
     ) -> Self {
         Self {
             base: __Cr___optional_destruct_base_48189::<TNode<JSReceiver>>::__Cr_new_in_place_t_T_132_46c75::<T>(
@@ -3701,25 +3564,27 @@ pub type __optional_storage_base_TNode_JSAny =
     __optional_storage_base<TNode<JSAny>, __Cr___optional_destruct_base_48189<TNode<JSAny>>>;
 
 #[cfg(feature = "v8")]
-pub type __optional_storage_base_Tagged_Code =
-    __optional_storage_base<internal_Tagged_c3d49<Code, Tagged_HeapObject>, __optional_destruct_base_Tagged_Code_1>;
+pub type __optional_storage_base_Tagged_Code = __optional_storage_base<
+    internal_Tagged_c3d49<Code>,
+    __Cr___optional_destruct_base_48189<internal_Tagged_c3d49<Code>>,
+>;
 
 #[cfg(feature = "v8")]
 pub type __optional_storage_base_Tagged_ConsString = __optional_storage_base<
-    internal_Tagged_c3d49<ConsString, Tagged_HeapObject>,
-    __optional_destruct_base_Tagged_ConsString_1,
+    internal_Tagged_c3d49<ConsString>,
+    __Cr___optional_destruct_base_48189<internal_Tagged_c3d49<ConsString>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type __optional_storage_base_Tagged_DebugInfo = __optional_storage_base<
-    internal_Tagged_c3d49<DebugInfo, Tagged_HeapObject>,
-    __optional_destruct_base_Tagged_DebugInfo_1,
+    internal_Tagged_c3d49<DebugInfo>,
+    __Cr___optional_destruct_base_48189<internal_Tagged_c3d49<DebugInfo>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type __optional_storage_base_Tagged_GcSafeCode = __optional_storage_base<
-    internal_Tagged_c3d49<GcSafeCode, Tagged_HeapObject>,
-    __optional_destruct_base_Tagged_GcSafeCode_1,
+    internal_Tagged_c3d49<GcSafeCode>,
+    __Cr___optional_destruct_base_48189<internal_Tagged_c3d49<GcSafeCode>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -3728,32 +3593,32 @@ pub type __optional_storage_base_Tagged_HeapObject =
 
 #[cfg(feature = "v8")]
 pub type __optional_storage_base_Tagged_InstructionStream = __optional_storage_base<
-    internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
-    __optional_destruct_base_Tagged_InstructionStream_1,
+    internal_Tagged_c3d49<InstructionStream>,
+    __Cr___optional_destruct_base_48189<internal_Tagged_c3d49<InstructionStream>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type __optional_storage_base_Tagged_JSFunction = __optional_storage_base<
-    internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-    __optional_destruct_base_Tagged_JSFunction_1,
+    internal_Tagged_c3d49<JSFunction>,
+    __Cr___optional_destruct_base_48189<internal_Tagged_c3d49<JSFunction>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type __optional_storage_base_Tagged_Map = __optional_storage_base<
-    internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    __Cr___optional_destruct_base_48189<internal_Tagged_c3d49<Map, Tagged_HeapObject>>,
+    internal_Tagged_c3d49<Map>,
+    __Cr___optional_destruct_base_48189<internal_Tagged_c3d49<Map>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type __optional_storage_base_Tagged_Name = __optional_storage_base<
-    internal_Tagged_c3d49<Name, Tagged_HeapObject>,
-    __Cr___optional_destruct_base_48189<internal_Tagged_c3d49<Name, Tagged_HeapObject>>,
+    internal_Tagged_c3d49<Name>,
+    __Cr___optional_destruct_base_48189<internal_Tagged_c3d49<Name>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type __optional_storage_base_Tagged_NativeContext = __optional_storage_base<
-    internal_Tagged_c3d49<NativeContext, Tagged_HeapObject>,
-    __optional_destruct_base_Tagged_NativeContext_1,
+    internal_Tagged_c3d49<NativeContext>,
+    __Cr___optional_destruct_base_48189<internal_Tagged_c3d49<NativeContext>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -3762,13 +3627,15 @@ pub type __optional_storage_base_Tagged_Object =
 
 #[cfg(feature = "v8")]
 pub type __optional_storage_base_Tagged_PropertyCell = __optional_storage_base<
-    internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject>,
-    __optional_destruct_base_Tagged_PropertyCell_1,
+    internal_Tagged_c3d49<PropertyCell>,
+    __Cr___optional_destruct_base_48189<internal_Tagged_c3d49<PropertyCell>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __optional_storage_base_Tagged_Script =
-    __optional_storage_base<internal_Tagged_c3d49<Script, Tagged_HeapObject>, __optional_destruct_base_Tagged_Script_1>;
+pub type __optional_storage_base_Tagged_Script = __optional_storage_base<
+    internal_Tagged_c3d49<Script>,
+    __Cr___optional_destruct_base_48189<internal_Tagged_c3d49<Script>>,
+>;
 
 #[cfg(feature = "v8")]
 pub type __optional_storage_base_Tagged_Smi =
@@ -3867,8 +3734,8 @@ pub type __optional_storage_base_ZoneMap_i32_i32 =
 
 #[cfg(feature = "v8")]
 pub type __optional_storage_base_ZoneVector_pair_Variable_OpIndex = __optional_storage_base<
-    ZoneVector<pair_Variable_OpIndex>,
-    __Cr___optional_destruct_base_85709<ZoneVector<pair_Variable_OpIndex>>,
+    ZoneVector_pair_Variable_OpIndex,
+    __Cr___optional_destruct_base_85709<ZoneVector_pair_Variable_OpIndex>,
 >;
 
 #[cfg(feature = "v8")]
@@ -4349,26 +4216,22 @@ pub type __Cr___optional_storage_base_Snapshot_a0709 = __optional_storage_base<
 >;
 
 #[cfg(feature = "v8")]
-pub type __Cr___optional_storage_base_Snapshot_4e2b3 =
-    __optional_storage_base<SnapshotTable_Snapshot<Type, NoKeyData>, __Cr___optional_destruct_base_Snapshot_1_8c91c>;
-
-#[cfg(feature = "v8")]
-pub type __optional_storage_base_SnapshotTableKey_bool_NoKeyData = __optional_storage_base<
-    SnapshotTableKey_bool_NoKeyData,
-    __Cr___optional_destruct_base_48189<SnapshotTableKey_bool_NoKeyData>,
+pub type __Cr___optional_storage_base_Snapshot_4e2b3 = __optional_storage_base<
+    SnapshotTable_Snapshot<Type>,
+    __Cr___optional_destruct_base_48189<SnapshotTable_Snapshot<Type>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __Cr___optional_storage_base_Variable_a3a48 = __optional_storage_base<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-    __Cr___optional_destruct_base_Variable_1_c2b76,
->;
+pub type __optional_storage_base_SnapshotTableKey_bool_NoKeyData =
+    __optional_storage_base<SnapshotTableKey<bool, NoKeyData>, __optional_destruct_base_2b79>;
 
 #[cfg(feature = "v8")]
-pub type __optional_storage_base_SnapshotTableKey_Type_NoKeyData = __optional_storage_base<
-    SnapshotTableKey_Type_NoKeyData,
-    __Cr___optional_destruct_base_48189<SnapshotTableKey_Type_NoKeyData>,
->;
+pub type __Cr___optional_storage_base_Variable_a3a48 =
+    __optional_storage_base<Variable, __Cr___optional_destruct_base_48189<Variable>>;
+
+#[cfg(feature = "v8")]
+pub type __optional_storage_base_SnapshotTableKey_Type_NoKeyData =
+    __optional_storage_base<SnapshotTableKey<Type, NoKeyData>, __optional_destruct_base_97c2>;
 
 #[cfg(feature = "v8")]
 pub type __Cr___optional_storage_base_Type_34614 =
@@ -4655,7 +4518,7 @@ pub type __optional_storage_base_Label = __optional_storage_base<
 #[cfg(feature = "v8")]
 pub type __Cr___optional_storage_base_Variable_cf16b = __optional_storage_base<
     SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>,
-    __Cr___optional_destruct_base_Variable_1_07508,
+    __optional_destruct_base_Variable_1,
 >;
 
 #[cfg(feature = "v8")]
@@ -4839,7 +4702,7 @@ impl<T: Copy> __optional_storage_base<Stack<T>, __Cr___optional_destruct_base_85
 
 #[cfg(feature = "torque_base")]
 pub type __optional_storage_base_Stack_string =
-    __optional_storage_base<Stack<string>, __Cr___optional_destruct_base_85709<Stack<string>>>;
+    __optional_storage_base<Stack<basic_string<i8>>, __optional_destruct_base_Stack_string_0>;
 
 #[cfg(feature = "torque_base")]
 pub type __optional_storage_base_Stack_DefinitionLocation =
@@ -4970,9 +4833,9 @@ pub type __optional_storage_base_void_ptr =
 #[cfg(feature = "v8")]
 impl<_Args1: Copy, T: Copy>
     __optional_storage_base<
-        __Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T, 1, 2>>,
+        __Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T>>,
         __Cr___optional_destruct_base_48189<
-            __Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T, 1, 2>>,
+            __Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T>>,
         >,
     >
 {
@@ -4995,9 +4858,9 @@ impl<_Args1: Copy, T: Copy>
 #[cfg(feature = "v8")]
 impl<T: Copy, _Args1: Copy>
     __optional_storage_base<
-        __Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1, 1, 2>>,
+        __Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1>>,
         __Cr___optional_destruct_base_48189<
-            __Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1, 1, 2>>,
+            __Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1>>,
         >,
     >
 {
@@ -5045,24 +4908,7 @@ impl<T: Copy>
                         list_ff33,
                         list_tuple_i8,
                         __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_d70fb<
-                            0,
-                            list_ff33,
-                            list_tuple_i8,
-                            __Cr_vector_a38e9<T, allocator<T>>,
-                            __variant_detail___union_c1de9<
-                                1,
-                                list_ff33,
-                                list_tuple_i8,
-                                __Cr_vector_a38e9<T, allocator<T>>,
-                                __variant_detail___union_8360d<
-                                    2,
-                                    list_tuple_i8,
-                                    __Cr_vector_a38e9<T, allocator<T>>,
-                                    __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                                >,
-                            >,
-                        >,
+                        __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
                     >,
                 >,
             >,
@@ -5098,18 +4944,6 @@ impl<T: Copy>
                                 list_ff33,
                                 list_tuple_i8,
                                 __Cr_vector_a38e9<T, allocator<T>>,
-                                __variant_detail___union_c1de9<
-                                    1,
-                                    list_ff33,
-                                    list_tuple_i8,
-                                    __Cr_vector_a38e9<T, allocator<T>>,
-                                    __variant_detail___union_8360d<
-                                        2,
-                                        list_tuple_i8,
-                                        __Cr_vector_a38e9<T, allocator<T>>,
-                                        __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                                    >,
-                                >,
                             >,
                         >,
                     >,
@@ -5487,17 +5321,8 @@ impl __optional_copy_base_string_view_1 {
 
 pub type __optional_copy_base_405f = __Cr___optional_copy_base_def05<__Cr_tuple_39ed7<__Cr_tuple_39ed7<usize>>>;
 
-#[cfg(feature = "unittests")]
-pub type __optional_copy_base_a83e =
-    __Cr___optional_copy_base_def05<__Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>>;
-
 #[cfg(feature = "v8")]
 pub type __optional_copy_base_tuple_V_Map_1 = __Cr___optional_copy_base_def05<__Cr_tuple_39ed7<V<Map>>>;
-
-#[cfg(feature = "unittests")]
-pub type __optional_copy_base_5008 = __Cr___optional_copy_base_def05<
-    __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
->;
 
 #[cfg(feature = "v8")]
 impl __Cr___optional_copy_base_def05<temporal_rs_ArithmeticOverflow> {
@@ -5516,10 +5341,6 @@ impl __Cr___optional_copy_base_def05<u16> {
     #[inline]
     pub unsafe fn __Cr_new_5c0bf() -> Self { Self { base: __optional_storage_base_u16::__Cr_new_e845f() } }
 }
-
-pub type __optional_copy_base_Flags_Flag_u32_1 = __Cr___optional_copy_base_def05<Flags<u32, u32>>;
-
-pub type __optional_copy_base_Flags_1 = __Cr___optional_copy_base_def05<Flags<i32, i32>>;
 
 impl __Cr___optional_copy_base_def05<MemoryRegion> {
     #[inline]
@@ -5596,47 +5417,11 @@ impl __Cr___optional_copy_base_def05<TNode<JSReceiver>> {
     #[inline]
     pub unsafe fn __Cr_new_in_place_t_T_7830f<T: Copy>(
         p1: in_place_t,
-        p2: *mut CodeAssembler_CheckedNode<T, true, false>,
+        p2: *mut CodeAssembler_CheckedNode<T, true>,
     ) -> Self {
         Self { base: __optional_storage_base_TNode_JSReceiver::__Cr_new_in_place_t_T_f4dc5::<T>(p1, p2) }
     }
 }
-
-#[cfg(feature = "v8")]
-pub type __optional_copy_base_Tagged_Code_1 =
-    __Cr___optional_copy_base_def05<internal_Tagged_c3d49<Code, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type __optional_copy_base_Tagged_ConsString_1 =
-    __Cr___optional_copy_base_def05<internal_Tagged_c3d49<ConsString, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type __optional_copy_base_Tagged_DebugInfo_1 =
-    __Cr___optional_copy_base_def05<internal_Tagged_c3d49<DebugInfo, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type __optional_copy_base_Tagged_GcSafeCode_1 =
-    __Cr___optional_copy_base_def05<internal_Tagged_c3d49<GcSafeCode, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type __optional_copy_base_Tagged_InstructionStream_1 =
-    __Cr___optional_copy_base_def05<internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type __optional_copy_base_Tagged_JSFunction_1 =
-    __Cr___optional_copy_base_def05<internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type __optional_copy_base_Tagged_NativeContext_1 =
-    __Cr___optional_copy_base_def05<internal_Tagged_c3d49<NativeContext, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type __optional_copy_base_Tagged_PropertyCell_1 =
-    __Cr___optional_copy_base_def05<internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type __optional_copy_base_Tagged_Script_1 =
-    __Cr___optional_copy_base_def05<internal_Tagged_c3d49<Script, Tagged_HeapObject>>;
 
 #[cfg(feature = "v8")]
 pub type __optional_copy_base_1fd9 =
@@ -5671,13 +5456,10 @@ pub type __Cr___optional_copy_base_Snapshot_1_3d12d =
     __Cr___optional_copy_base_def05<SnapshotTable_Snapshot<StoreObservability, MaybeRedundantStoresKeyData>>;
 
 #[cfg(feature = "v8")]
-pub type __Cr___optional_copy_base_Snapshot_1_55906 =
-    __Cr___optional_copy_base_def05<SnapshotTable_Snapshot<Type, NoKeyData>>;
+pub type __optional_copy_base_ba31 = __Cr___optional_copy_base_def05<SnapshotTableKey<bool, NoKeyData>>;
 
 #[cfg(feature = "v8")]
-pub type __Cr___optional_copy_base_Variable_1_3b0d6 = __Cr___optional_copy_base_def05<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
->;
+pub type __optional_copy_base_a409 = __Cr___optional_copy_base_def05<SnapshotTableKey<Type, NoKeyData>>;
 
 #[cfg(feature = "v8")]
 impl __Cr___optional_copy_base_def05<Type> {
@@ -5691,7 +5473,7 @@ impl __Cr___optional_copy_base_def05<Type> {
 pub type __optional_copy_base_V_Word32_1 = __Cr___optional_copy_base_def05<V<WordWithBits<32>>>;
 
 #[cfg(feature = "v8")]
-pub type __Cr___optional_copy_base_Variable_1_11e0d = __Cr___optional_copy_base_def05<
+pub type __optional_copy_base_Variable_1 = __Cr___optional_copy_base_def05<
     SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>,
 >;
 
@@ -5758,8 +5540,8 @@ pub type __optional_copy_base_CopyableAny_0 =
 
 #[cfg(feature = "unittests")]
 pub type __optional_copy_base_DictionaryEntry_string_0 = __Cr___optional_copy_base_8e90d<
-    DictionaryEntry<string>,
-    __Cr___optional_destruct_base_85709<DictionaryEntry<string>>,
+    DictionaryEntry<basic_string<i8>>,
+    __optional_destruct_base_DictionaryEntry_string_0,
 >;
 
 #[cfg(feature = "unittests")]
@@ -5856,105 +5638,105 @@ pub type __optional_copy_base_UnicodeString_0 =
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_copy_base_function_fn_0_98950 = __Cr___optional_copy_base_8e90d<
-    __Cr_function_703b7<*mut vector_map_string_Value, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_90999,
+    __Cr_function_703b7<*mut vector_map_string_Value>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_map_string_Value>>,
 >;
 
 pub type __Cr___optional_copy_base_function_fn_0_ed126 = __Cr___optional_copy_base_8e90d<
-    __Cr_function_703b7<*mut vector_set_i32, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_7bc59,
+    __Cr_function_703b7<*mut vector_set_i32>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_set_i32>>,
 >;
 
 pub type __Cr___optional_copy_base_function_fn_0_333c5 = __Cr___optional_copy_base_8e90d<
-    __Cr_function_703b7<*mut vector_string, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_60c72,
+    __Cr_function_703b7<*mut vector_string>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_string>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_copy_base_function_fn_0_4626c = __Cr___optional_copy_base_8e90d<
-    __Cr_function_703b7<*mut vector_vector_Value, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_72a52,
+    __Cr_function_703b7<*mut vector_vector_Value>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_Value>>,
 >;
 
 pub type __Cr___optional_copy_base_function_fn_0_fdce0 = __Cr___optional_copy_base_8e90d<
-    __Cr_function_703b7<*mut vector_vector_i32, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_10e4f,
+    __Cr_function_703b7<*mut vector_vector_i32>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_i32>>,
 >;
 
 pub type __Cr___optional_copy_base_function_fn_0_158eb = __Cr___optional_copy_base_8e90d<
-    __Cr_function_703b7<*mut vector_vector_u8, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_95980,
+    __Cr_function_703b7<*mut vector_vector_u8>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_u8>>,
 >;
 
 pub type __Cr___optional_copy_base_function_fn_0_e64a1 = __Cr___optional_copy_base_8e90d<
-    __Cr_function_703b7<*mut vector_vector_u16, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_01867,
+    __Cr_function_703b7<*mut vector_vector_u16>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_u16>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_copy_base_function_fn_0_c2227 = __Cr___optional_copy_base_8e90d<
-    __Cr_function_703b7<*mut vector_vector_DriverActionSpec, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_cfcf6,
+    __Cr_function_703b7<*mut vector_vector_DriverActionSpec>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_DriverActionSpec>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_copy_base_function_fn_0_2f09f = __Cr___optional_copy_base_8e90d<
-    __Cr_function_703b7<*mut vector_vector_EdgeSpec, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_902a8,
+    __Cr_function_703b7<*mut vector_vector_EdgeSpec>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_EdgeSpec>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_copy_base_function_fn_0_4c10d = __Cr___optional_copy_base_8e90d<
-    __Cr_function_703b7<*mut vector_vector_SourceModuleSpec, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_1b078,
+    __Cr_function_703b7<*mut vector_vector_SourceModuleSpec>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_SourceModuleSpec>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_copy_base_function_fn_0_93c9a = __Cr___optional_copy_base_8e90d<
-    __Cr_function_703b7<*mut vector_vector_StmtSpec, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_512b5,
+    __Cr_function_703b7<*mut vector_vector_StmtSpec>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_StmtSpec>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_copy_base_function_fn_0_929c3 = __Cr___optional_copy_base_8e90d<
-    __Cr_function_703b7<*mut vector_vector_FuzzBinopOp, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_9752c,
+    __Cr_function_703b7<*mut vector_vector_FuzzBinopOp>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_FuzzBinopOp>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_copy_base_function_fn_0_bc7b8 = __Cr___optional_copy_base_8e90d<
-    __Cr_function_703b7<*mut vector_vector_FieldType, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_98120,
+    __Cr_function_703b7<*mut vector_vector_FieldType>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_FieldType>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_copy_base_function_fn_0_6a44d = __Cr___optional_copy_base_8e90d<
-    __Cr_function_703b7<*mut vector_vector_Module, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_70bc2,
+    __Cr_function_703b7<*mut vector_vector_Module>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_Module>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_copy_base_function_fn_0_930d2 = __Cr___optional_copy_base_8e90d<
-    __Cr_function_703b7<*mut vector_vector_RecursionGroup, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_c7ede,
+    __Cr_function_703b7<*mut vector_vector_RecursionGroup>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_RecursionGroup>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_copy_base_function_fn_0_25bed = __Cr___optional_copy_base_8e90d<
-    __Cr_function_703b7<*mut vector_vector_SubType, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_3c390,
+    __Cr_function_703b7<*mut vector_vector_SubType>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_SubType>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_copy_base_function_fn_0_9475f = __Cr___optional_copy_base_8e90d<
-    __Cr_function_703b7<*mut vector_vector_ValType, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_a677e,
+    __Cr_function_703b7<*mut vector_vector_ValType>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_ValType>>,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type __Cr___optional_copy_base_function_fn_0_0794e = __Cr___optional_copy_base_8e90d<
-    __Cr_function_703b7<*mut LocationReference, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_9da27,
+    __Cr_function_703b7<*mut LocationReference>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut LocationReference>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -5966,7 +5748,7 @@ pub type __Cr___optional_copy_base_function_fn_0_50e22 = __Cr___optional_copy_ba
 #[cfg(feature = "v8")]
 pub type __Cr___optional_copy_base_function_fn_0_3e189 = __Cr___optional_copy_base_8e90d<
     __Cr_function_703b7<*const __policy_storage, *mut Node>,
-    __Cr___optional_destruct_base_function_fn_0_8a027,
+    __optional_destruct_base_function_fn_0,
 >;
 
 #[cfg(feature = "unittests")]
@@ -6127,12 +5909,12 @@ pub type __optional_copy_base_5e9f = __Cr___optional_copy_base_8e90d<
 
 #[cfg(feature = "v8")]
 pub type __optional_copy_base_shared_ptr_WasmWrapperHandle_0 = __Cr___optional_copy_base_8e90d<
-    shared_ptr<WasmWrapperHandle, *mut WasmWrapperHandle>,
-    __optional_destruct_base_shared_ptr_WasmWrapperHandle_0,
+    shared_ptr<WasmWrapperHandle>,
+    __Cr___optional_destruct_base_85709<shared_ptr<WasmWrapperHandle>>,
 >;
 
 pub type __optional_copy_base_string_0 =
-    __Cr___optional_copy_base_8e90d<string, __Cr___optional_destruct_base_85709<string>>;
+    __Cr___optional_copy_base_8e90d<basic_string<i8>, __Cr___optional_destruct_base_85709<basic_string<i8>>>;
 
 impl rt::Destroy for __optional_copy_base_string_0 {
     #[inline(always)]
@@ -6141,7 +5923,7 @@ impl rt::Destroy for __optional_copy_base_string_0 {
 
 impl __optional_copy_base_string_0 {
     #[inline]
-    pub unsafe fn __Cr_ctor_in_place_t_string_ref_28567(this: *mut Self, p1: in_place_t, p2: *const string) {
+    pub unsafe fn __Cr_ctor_in_place_t_string_ref_28567(this: *mut Self, p1: in_place_t, p2: *const basic_string<i8>) {
         __optional_storage_base_string::__Cr_ctor_in_place_t_string_ref_c4c3d(
             this as *mut __optional_storage_base_string,
             p1,
@@ -6159,7 +5941,7 @@ impl __optional_copy_base_string_0 {
     }
 
     #[inline]
-    pub unsafe fn __Cr_ctor_in_place_t_string_ref_9e946(this: *mut Self, p1: in_place_t, p2: *mut string) {
+    pub unsafe fn __Cr_ctor_in_place_t_string_ref_9e946(this: *mut Self, p1: in_place_t, p2: *mut basic_string<i8>) {
         __optional_storage_base_string::__Cr_ctor_in_place_t_string_ref_7b603(
             this as *mut __optional_storage_base_string,
             p1,
@@ -6187,8 +5969,8 @@ pub type __optional_copy_base_2377 = __Cr___optional_copy_base_8e90d<
 
 #[cfg(feature = "unittests")]
 pub type __optional_copy_base_tuple_CopyableAny_CopyableAny_0 = __Cr___optional_copy_base_8e90d<
-    __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
-    __optional_destruct_base_tuple_CopyableAny_CopyableAny_0,
+    tuple_CopyableAny_CopyableAny,
+    __Cr___optional_destruct_base_85709<tuple_CopyableAny_CopyableAny>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -6321,10 +6103,8 @@ pub type __optional_copy_base_tuple_string_CopyableAny_0 = __Cr___optional_copy_
 pub type __optional_copy_base_tuple_string_string_0 =
     __Cr___optional_copy_base_8e90d<tuple_string_string, __Cr___optional_destruct_base_85709<tuple_string_string>>;
 
-pub type __optional_copy_base_tuple_string_0 = __Cr___optional_copy_base_8e90d<
-    __Cr_tuple_39ed7<string>,
-    __Cr___optional_destruct_base_85709<__Cr_tuple_39ed7<string>>,
->;
+pub type __optional_copy_base_tuple_string_0 =
+    __Cr___optional_copy_base_8e90d<__Cr_tuple_39ed7<basic_string<i8>>, __optional_destruct_base_tuple_string_0>;
 
 #[cfg(feature = "unittests")]
 pub type __optional_copy_base_b640 =
@@ -6661,7 +6441,7 @@ pub type __optional_copy_base_SmallVector_ValueNode_ptr_8_0 = __Cr___optional_co
 
 #[cfg(feature = "shell")]
 pub type __optional_copy_base_UniqueArray_i8_0 =
-    __Cr___optional_copy_base_8e90d<UniqueArray<i8, *mut i8>, __optional_destruct_base_UniqueArray_i8_0>;
+    __Cr___optional_copy_base_8e90d<UniqueArray<i8>, __Cr___optional_destruct_base_85709<UniqueArray<i8>>>;
 
 #[cfg(feature = "v8")]
 pub type __optional_copy_base_SideEffectCheckScope_0 =
@@ -6997,8 +6777,8 @@ pub type __optional_copy_base_ZoneMap_i32_i32_0 =
 
 #[cfg(feature = "v8")]
 pub type __optional_copy_base_caf3 = __Cr___optional_copy_base_8e90d<
-    ZoneVector<pair_Variable_OpIndex>,
-    __Cr___optional_destruct_base_85709<ZoneVector<pair_Variable_OpIndex>>,
+    ZoneVector_pair_Variable_OpIndex,
+    __Cr___optional_destruct_base_85709<ZoneVector_pair_Variable_OpIndex>,
 >;
 
 #[cfg(feature = "v8")]
@@ -7480,7 +7260,7 @@ impl<T: Copy> __Cr___optional_copy_base_8e90d<Stack<T>, __Cr___optional_destruct
 
 #[cfg(feature = "torque_base")]
 pub type __optional_copy_base_Stack_string_0 =
-    __Cr___optional_copy_base_8e90d<Stack<string>, __Cr___optional_destruct_base_85709<Stack<string>>>;
+    __Cr___optional_copy_base_8e90d<Stack<basic_string<i8>>, __optional_destruct_base_Stack_string_0>;
 
 #[cfg(feature = "torque_base")]
 pub type __optional_copy_base_Stack_DefinitionLocation_0 = __Cr___optional_copy_base_8e90d<
@@ -7627,10 +7407,8 @@ pub type __optional_move_base_Duration_1 =
     __Cr___optional_move_base_2a4f5<Duration, __Cr___optional_copy_base_def05<Duration>>;
 
 #[cfg(feature = "unittests")]
-pub type __optional_move_base_Span_const_IRObject_1 = __Cr___optional_move_base_2a4f5<
-    Span<IRObject, *const IRObject>,
-    __Cr___optional_copy_base_def05<Span<IRObject, *const IRObject>>,
->;
+pub type __optional_move_base_Span_const_IRObject_1 =
+    __Cr___optional_move_base_2a4f5<Span<IRObject>, __Cr___optional_copy_base_def05<Span<IRObject>>>;
 
 pub type __optional_move_base_bool_1 = __Cr___optional_move_base_2a4f5<bool, __Cr___optional_copy_base_def05<bool>>;
 
@@ -8000,8 +7778,8 @@ pub type __optional_move_base_tuple_variant_Flag_Flag_1 = __Cr___optional_move_b
 
 #[cfg(feature = "unittests")]
 pub type __optional_move_base_a7a2 = __Cr___optional_move_base_2a4f5<
-    __Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>,
-    __optional_copy_base_a83e,
+    tuple_u8_ElementOfImplCorpusType,
+    __Cr___optional_copy_base_def05<tuple_u8_ElementOfImplCorpusType>,
 >;
 
 pub type __optional_move_base_tuple_u32_1 =
@@ -8037,8 +7815,8 @@ pub type __optional_move_base_e052 =
 
 #[cfg(feature = "unittests")]
 pub type __optional_move_base_953e = __Cr___optional_move_base_2a4f5<
-    __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
-    __optional_copy_base_5008,
+    variant_ElementOfImplCorpusType_i32,
+    __Cr___optional_copy_base_def05<variant_ElementOfImplCorpusType_i32>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -8185,9 +7963,10 @@ pub type __optional_move_base_AddressSpaceReservation_1 =
     __Cr___optional_move_base_2a4f5<AddressSpaceReservation, __Cr___optional_copy_base_def05<AddressSpaceReservation>>;
 
 pub type __optional_move_base_Flags_Flag_u32_1 =
-    __Cr___optional_move_base_2a4f5<Flags<u32, u32>, __optional_copy_base_Flags_Flag_u32_1>;
+    __Cr___optional_move_base_2a4f5<Flags<u32>, __Cr___optional_copy_base_def05<Flags<u32>>>;
 
-pub type __optional_move_base_Flags_1 = __Cr___optional_move_base_2a4f5<Flags<i32, i32>, __optional_copy_base_Flags_1>;
+pub type __optional_move_base_Flags_1 =
+    __Cr___optional_move_base_2a4f5<Flags<i32>, __Cr___optional_copy_base_def05<Flags<i32>>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr___optional_move_base_FunctionRef_fn_1_ff5f8 = __Cr___optional_move_base_2a4f5<
@@ -8514,7 +8293,7 @@ impl __optional_move_base_TNode_JSReceiver_1 {
     #[inline]
     pub unsafe fn __Cr_new_in_place_t_T_a8c0d<T: Copy>(
         p1: in_place_t,
-        p2: *mut CodeAssembler_CheckedNode<T, true, false>,
+        p2: *mut CodeAssembler_CheckedNode<T, true>,
     ) -> Self {
         Self {
             base: __Cr___optional_copy_base_def05::<TNode<JSReceiver>>::__Cr_new_in_place_t_T_7830f::<T>(p1, p2),
@@ -8552,25 +8331,27 @@ pub type __optional_move_base_TNode_JSAny_1 =
     __Cr___optional_move_base_2a4f5<TNode<JSAny>, __Cr___optional_copy_base_def05<TNode<JSAny>>>;
 
 #[cfg(feature = "v8")]
-pub type __optional_move_base_Tagged_Code_1 =
-    __Cr___optional_move_base_2a4f5<internal_Tagged_c3d49<Code, Tagged_HeapObject>, __optional_copy_base_Tagged_Code_1>;
+pub type __optional_move_base_Tagged_Code_1 = __Cr___optional_move_base_2a4f5<
+    internal_Tagged_c3d49<Code>,
+    __Cr___optional_copy_base_def05<internal_Tagged_c3d49<Code>>,
+>;
 
 #[cfg(feature = "v8")]
 pub type __optional_move_base_Tagged_ConsString_1 = __Cr___optional_move_base_2a4f5<
-    internal_Tagged_c3d49<ConsString, Tagged_HeapObject>,
-    __optional_copy_base_Tagged_ConsString_1,
+    internal_Tagged_c3d49<ConsString>,
+    __Cr___optional_copy_base_def05<internal_Tagged_c3d49<ConsString>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type __optional_move_base_Tagged_DebugInfo_1 = __Cr___optional_move_base_2a4f5<
-    internal_Tagged_c3d49<DebugInfo, Tagged_HeapObject>,
-    __optional_copy_base_Tagged_DebugInfo_1,
+    internal_Tagged_c3d49<DebugInfo>,
+    __Cr___optional_copy_base_def05<internal_Tagged_c3d49<DebugInfo>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type __optional_move_base_Tagged_GcSafeCode_1 = __Cr___optional_move_base_2a4f5<
-    internal_Tagged_c3d49<GcSafeCode, Tagged_HeapObject>,
-    __optional_copy_base_Tagged_GcSafeCode_1,
+    internal_Tagged_c3d49<GcSafeCode>,
+    __Cr___optional_copy_base_def05<internal_Tagged_c3d49<GcSafeCode>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -8579,32 +8360,32 @@ pub type __optional_move_base_Tagged_HeapObject_1 =
 
 #[cfg(feature = "v8")]
 pub type __optional_move_base_Tagged_InstructionStream_1 = __Cr___optional_move_base_2a4f5<
-    internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
-    __optional_copy_base_Tagged_InstructionStream_1,
+    internal_Tagged_c3d49<InstructionStream>,
+    __Cr___optional_copy_base_def05<internal_Tagged_c3d49<InstructionStream>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type __optional_move_base_Tagged_JSFunction_1 = __Cr___optional_move_base_2a4f5<
-    internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-    __optional_copy_base_Tagged_JSFunction_1,
+    internal_Tagged_c3d49<JSFunction>,
+    __Cr___optional_copy_base_def05<internal_Tagged_c3d49<JSFunction>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type __optional_move_base_Tagged_Map_1 = __Cr___optional_move_base_2a4f5<
-    internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    __Cr___optional_copy_base_def05<internal_Tagged_c3d49<Map, Tagged_HeapObject>>,
+    internal_Tagged_c3d49<Map>,
+    __Cr___optional_copy_base_def05<internal_Tagged_c3d49<Map>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type __optional_move_base_Tagged_Name_1 = __Cr___optional_move_base_2a4f5<
-    internal_Tagged_c3d49<Name, Tagged_HeapObject>,
-    __Cr___optional_copy_base_def05<internal_Tagged_c3d49<Name, Tagged_HeapObject>>,
+    internal_Tagged_c3d49<Name>,
+    __Cr___optional_copy_base_def05<internal_Tagged_c3d49<Name>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type __optional_move_base_Tagged_NativeContext_1 = __Cr___optional_move_base_2a4f5<
-    internal_Tagged_c3d49<NativeContext, Tagged_HeapObject>,
-    __optional_copy_base_Tagged_NativeContext_1,
+    internal_Tagged_c3d49<NativeContext>,
+    __Cr___optional_copy_base_def05<internal_Tagged_c3d49<NativeContext>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -8613,14 +8394,14 @@ pub type __optional_move_base_Tagged_Object_1 =
 
 #[cfg(feature = "v8")]
 pub type __optional_move_base_Tagged_PropertyCell_1 = __Cr___optional_move_base_2a4f5<
-    internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject>,
-    __optional_copy_base_Tagged_PropertyCell_1,
+    internal_Tagged_c3d49<PropertyCell>,
+    __Cr___optional_copy_base_def05<internal_Tagged_c3d49<PropertyCell>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type __optional_move_base_Tagged_Script_1 = __Cr___optional_move_base_2a4f5<
-    internal_Tagged_c3d49<Script, Tagged_HeapObject>,
-    __optional_copy_base_Tagged_Script_1,
+    internal_Tagged_c3d49<Script>,
+    __Cr___optional_copy_base_def05<internal_Tagged_c3d49<Script>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -8811,27 +8592,21 @@ pub type __Cr___optional_move_base_Snapshot_1_b2c53 = __Cr___optional_move_base_
 
 #[cfg(feature = "v8")]
 pub type __Cr___optional_move_base_Snapshot_1_1d99d = __Cr___optional_move_base_2a4f5<
-    SnapshotTable_Snapshot<Type, NoKeyData>,
-    __Cr___optional_copy_base_Snapshot_1_55906,
+    SnapshotTable_Snapshot<Type>,
+    __Cr___optional_copy_base_def05<SnapshotTable_Snapshot<Type>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __optional_move_base_9387 = __Cr___optional_move_base_2a4f5<
-    SnapshotTableKey_bool_NoKeyData,
-    __Cr___optional_copy_base_def05<SnapshotTableKey_bool_NoKeyData>,
->;
+pub type __optional_move_base_9387 =
+    __Cr___optional_move_base_2a4f5<SnapshotTableKey<bool, NoKeyData>, __optional_copy_base_ba31>;
 
 #[cfg(feature = "v8")]
-pub type __Cr___optional_move_base_Variable_1_2de3c = __Cr___optional_move_base_2a4f5<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-    __Cr___optional_copy_base_Variable_1_3b0d6,
->;
+pub type __Cr___optional_move_base_Variable_1_2de3c =
+    __Cr___optional_move_base_2a4f5<Variable, __Cr___optional_copy_base_def05<Variable>>;
 
 #[cfg(feature = "v8")]
-pub type __optional_move_base_7c27 = __Cr___optional_move_base_2a4f5<
-    SnapshotTableKey_Type_NoKeyData,
-    __Cr___optional_copy_base_def05<SnapshotTableKey_Type_NoKeyData>,
->;
+pub type __optional_move_base_7c27 =
+    __Cr___optional_move_base_2a4f5<SnapshotTableKey<Type, NoKeyData>, __optional_copy_base_a409>;
 
 #[cfg(feature = "v8")]
 pub type __Cr___optional_move_base_Type_1_cb762 =
@@ -8999,7 +8774,7 @@ pub type __optional_move_base_Range_1 = __Cr___optional_move_base_2a4f5<Range, _
 #[cfg(feature = "v8")]
 pub type __Cr___optional_move_base_Variable_1_bd59d = __Cr___optional_move_base_2a4f5<
     SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>,
-    __Cr___optional_copy_base_Variable_1_11e0d,
+    __optional_copy_base_Variable_1,
 >;
 
 #[cfg(feature = "v8")]
@@ -9238,8 +9013,8 @@ pub type __optional_move_base_CopyableAny_0 =
 
 #[cfg(feature = "unittests")]
 pub type __optional_move_base_DictionaryEntry_string_0 = __Cr___optional_move_base_b371d<
-    DictionaryEntry<string>,
-    __Cr___optional_destruct_base_85709<DictionaryEntry<string>>,
+    DictionaryEntry<basic_string<i8>>,
+    __optional_destruct_base_DictionaryEntry_string_0,
 >;
 
 #[cfg(feature = "unittests")]
@@ -9347,105 +9122,105 @@ pub type __optional_move_base_UnicodeString_0 =
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_move_base_function_fn_0_aeb64 = __Cr___optional_move_base_b371d<
-    __Cr_function_703b7<*mut vector_map_string_Value, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_90999,
+    __Cr_function_703b7<*mut vector_map_string_Value>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_map_string_Value>>,
 >;
 
 pub type __Cr___optional_move_base_function_fn_0_d61fb = __Cr___optional_move_base_b371d<
-    __Cr_function_703b7<*mut vector_set_i32, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_7bc59,
+    __Cr_function_703b7<*mut vector_set_i32>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_set_i32>>,
 >;
 
 pub type __Cr___optional_move_base_function_fn_0_05980 = __Cr___optional_move_base_b371d<
-    __Cr_function_703b7<*mut vector_string, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_60c72,
+    __Cr_function_703b7<*mut vector_string>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_string>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_move_base_function_fn_0_05c26 = __Cr___optional_move_base_b371d<
-    __Cr_function_703b7<*mut vector_vector_Value, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_72a52,
+    __Cr_function_703b7<*mut vector_vector_Value>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_Value>>,
 >;
 
 pub type __Cr___optional_move_base_function_fn_0_041b3 = __Cr___optional_move_base_b371d<
-    __Cr_function_703b7<*mut vector_vector_i32, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_10e4f,
+    __Cr_function_703b7<*mut vector_vector_i32>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_i32>>,
 >;
 
 pub type __Cr___optional_move_base_function_fn_0_59743 = __Cr___optional_move_base_b371d<
-    __Cr_function_703b7<*mut vector_vector_u8, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_95980,
+    __Cr_function_703b7<*mut vector_vector_u8>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_u8>>,
 >;
 
 pub type __Cr___optional_move_base_function_fn_0_5708a = __Cr___optional_move_base_b371d<
-    __Cr_function_703b7<*mut vector_vector_u16, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_01867,
+    __Cr_function_703b7<*mut vector_vector_u16>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_u16>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_move_base_function_fn_0_61f0d = __Cr___optional_move_base_b371d<
-    __Cr_function_703b7<*mut vector_vector_DriverActionSpec, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_cfcf6,
+    __Cr_function_703b7<*mut vector_vector_DriverActionSpec>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_DriverActionSpec>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_move_base_function_fn_0_4254d = __Cr___optional_move_base_b371d<
-    __Cr_function_703b7<*mut vector_vector_EdgeSpec, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_902a8,
+    __Cr_function_703b7<*mut vector_vector_EdgeSpec>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_EdgeSpec>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_move_base_function_fn_0_8f57a = __Cr___optional_move_base_b371d<
-    __Cr_function_703b7<*mut vector_vector_SourceModuleSpec, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_1b078,
+    __Cr_function_703b7<*mut vector_vector_SourceModuleSpec>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_SourceModuleSpec>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_move_base_function_fn_0_daac4 = __Cr___optional_move_base_b371d<
-    __Cr_function_703b7<*mut vector_vector_StmtSpec, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_512b5,
+    __Cr_function_703b7<*mut vector_vector_StmtSpec>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_StmtSpec>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_move_base_function_fn_0_c7c1e = __Cr___optional_move_base_b371d<
-    __Cr_function_703b7<*mut vector_vector_FuzzBinopOp, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_9752c,
+    __Cr_function_703b7<*mut vector_vector_FuzzBinopOp>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_FuzzBinopOp>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_move_base_function_fn_0_3b50f = __Cr___optional_move_base_b371d<
-    __Cr_function_703b7<*mut vector_vector_FieldType, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_98120,
+    __Cr_function_703b7<*mut vector_vector_FieldType>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_FieldType>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_move_base_function_fn_0_5dff5 = __Cr___optional_move_base_b371d<
-    __Cr_function_703b7<*mut vector_vector_Module, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_70bc2,
+    __Cr_function_703b7<*mut vector_vector_Module>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_Module>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_move_base_function_fn_0_02ecb = __Cr___optional_move_base_b371d<
-    __Cr_function_703b7<*mut vector_vector_RecursionGroup, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_c7ede,
+    __Cr_function_703b7<*mut vector_vector_RecursionGroup>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_RecursionGroup>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_move_base_function_fn_0_af260 = __Cr___optional_move_base_b371d<
-    __Cr_function_703b7<*mut vector_vector_SubType, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_3c390,
+    __Cr_function_703b7<*mut vector_vector_SubType>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_SubType>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_move_base_function_fn_0_5ce75 = __Cr___optional_move_base_b371d<
-    __Cr_function_703b7<*mut vector_vector_ValType, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_a677e,
+    __Cr_function_703b7<*mut vector_vector_ValType>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_ValType>>,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type __Cr___optional_move_base_function_fn_0_70ab8 = __Cr___optional_move_base_b371d<
-    __Cr_function_703b7<*mut LocationReference, *const __policy_storage>,
-    __Cr___optional_destruct_base_function_fn_0_9da27,
+    __Cr_function_703b7<*mut LocationReference>,
+    __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut LocationReference>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -9457,7 +9232,7 @@ pub type __Cr___optional_move_base_function_fn_0_1039c = __Cr___optional_move_ba
 #[cfg(feature = "v8")]
 pub type __Cr___optional_move_base_function_fn_0_8ffec = __Cr___optional_move_base_b371d<
     __Cr_function_703b7<*const __policy_storage, *mut Node>,
-    __Cr___optional_destruct_base_function_fn_0_8a027,
+    __optional_destruct_base_function_fn_0,
 >;
 
 #[cfg(feature = "unittests")]
@@ -9618,12 +9393,12 @@ pub type __optional_move_base_f124 = __Cr___optional_move_base_b371d<
 
 #[cfg(feature = "v8")]
 pub type __optional_move_base_shared_ptr_WasmWrapperHandle_0 = __Cr___optional_move_base_b371d<
-    shared_ptr<WasmWrapperHandle, *mut WasmWrapperHandle>,
-    __optional_destruct_base_shared_ptr_WasmWrapperHandle_0,
+    shared_ptr<WasmWrapperHandle>,
+    __Cr___optional_destruct_base_85709<shared_ptr<WasmWrapperHandle>>,
 >;
 
 pub type __optional_move_base_string_0 =
-    __Cr___optional_move_base_b371d<string, __Cr___optional_destruct_base_85709<string>>;
+    __Cr___optional_move_base_b371d<basic_string<i8>, __Cr___optional_destruct_base_85709<basic_string<i8>>>;
 
 impl rt::Destroy for __optional_move_base_string_0 {
     #[inline(always)]
@@ -9632,7 +9407,7 @@ impl rt::Destroy for __optional_move_base_string_0 {
 
 impl __optional_move_base_string_0 {
     #[inline]
-    pub unsafe fn __Cr_ctor_in_place_t_string_ref_09eef(this: *mut Self, p1: in_place_t, p2: *const string) {
+    pub unsafe fn __Cr_ctor_in_place_t_string_ref_09eef(this: *mut Self, p1: in_place_t, p2: *const basic_string<i8>) {
         __optional_copy_base_string_0::__Cr_ctor_in_place_t_string_ref_28567(
             this as *mut __optional_copy_base_string_0,
             p1,
@@ -9650,7 +9425,7 @@ impl __optional_move_base_string_0 {
     }
 
     #[inline]
-    pub unsafe fn __Cr_ctor_in_place_t_string_ref_1ccd2(this: *mut Self, p1: in_place_t, p2: *mut string) {
+    pub unsafe fn __Cr_ctor_in_place_t_string_ref_1ccd2(this: *mut Self, p1: in_place_t, p2: *mut basic_string<i8>) {
         __optional_copy_base_string_0::__Cr_ctor_in_place_t_string_ref_9e946(
             this as *mut __optional_copy_base_string_0,
             p1,
@@ -9678,8 +9453,8 @@ pub type __optional_move_base_5ba3 = __Cr___optional_move_base_b371d<
 
 #[cfg(feature = "unittests")]
 pub type __optional_move_base_tuple_CopyableAny_CopyableAny_0 = __Cr___optional_move_base_b371d<
-    __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
-    __optional_destruct_base_tuple_CopyableAny_CopyableAny_0,
+    tuple_CopyableAny_CopyableAny,
+    __Cr___optional_destruct_base_85709<tuple_CopyableAny_CopyableAny>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -9812,10 +9587,8 @@ pub type __optional_move_base_tuple_string_CopyableAny_0 = __Cr___optional_move_
 pub type __optional_move_base_tuple_string_string_0 =
     __Cr___optional_move_base_b371d<tuple_string_string, __Cr___optional_destruct_base_85709<tuple_string_string>>;
 
-pub type __optional_move_base_tuple_string_0 = __Cr___optional_move_base_b371d<
-    __Cr_tuple_39ed7<string>,
-    __Cr___optional_destruct_base_85709<__Cr_tuple_39ed7<string>>,
->;
+pub type __optional_move_base_tuple_string_0 =
+    __Cr___optional_move_base_b371d<__Cr_tuple_39ed7<basic_string<i8>>, __optional_destruct_base_tuple_string_0>;
 
 #[cfg(feature = "unittests")]
 pub type __optional_move_base_5320 =
@@ -10179,7 +9952,7 @@ pub type __optional_move_base_SmallVector_ValueNode_ptr_8_0 = __Cr___optional_mo
 
 #[cfg(feature = "shell")]
 pub type __optional_move_base_UniqueArray_i8_0 =
-    __Cr___optional_move_base_b371d<UniqueArray<i8, *mut i8>, __optional_destruct_base_UniqueArray_i8_0>;
+    __Cr___optional_move_base_b371d<UniqueArray<i8>, __Cr___optional_destruct_base_85709<UniqueArray<i8>>>;
 
 #[cfg(feature = "v8")]
 pub type __optional_move_base_SideEffectCheckScope_0 =
@@ -10509,8 +10282,8 @@ pub type __optional_move_base_ZoneMap_i32_i32_0 =
 
 #[cfg(feature = "v8")]
 pub type __optional_move_base_4c2e = __Cr___optional_move_base_b371d<
-    ZoneVector<pair_Variable_OpIndex>,
-    __Cr___optional_destruct_base_85709<ZoneVector<pair_Variable_OpIndex>>,
+    ZoneVector_pair_Variable_OpIndex,
+    __Cr___optional_destruct_base_85709<ZoneVector_pair_Variable_OpIndex>,
 >;
 
 #[cfg(feature = "v8")]
@@ -10992,7 +10765,7 @@ impl<T: Copy> __Cr___optional_move_base_b371d<Stack<T>, __Cr___optional_destruct
 
 #[cfg(feature = "torque_base")]
 pub type __optional_move_base_Stack_string_0 =
-    __Cr___optional_move_base_b371d<Stack<string>, __Cr___optional_destruct_base_85709<Stack<string>>>;
+    __Cr___optional_move_base_b371d<Stack<basic_string<i8>>, __optional_destruct_base_Stack_string_0>;
 
 #[cfg(feature = "torque_base")]
 pub type __optional_move_base_Stack_DefinitionLocation_0 = __Cr___optional_move_base_b371d<
@@ -11182,11 +10955,6 @@ impl __optional_copy_assign_base_string_view_1 {
     }
 }
 
-#[cfg(feature = "unittests")]
-pub type __optional_copy_assign_base_59bc = __Cr___optional_copy_assign_base_754c9<
-    __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
->;
-
 #[cfg(feature = "v8")]
 impl __Cr___optional_copy_assign_base_754c9<temporal_rs_ArithmeticOverflow> {
     #[inline]
@@ -11204,10 +10972,6 @@ impl __Cr___optional_copy_assign_base_754c9<u16> {
     #[inline]
     pub unsafe fn __Cr_new_bf53b() -> Self { Self { base: __optional_move_base_u16_1::__Cr_new_31029() } }
 }
-
-pub type __optional_copy_assign_base_Flags_Flag_u32_1 = __Cr___optional_copy_assign_base_754c9<Flags<u32, u32>>;
-
-pub type __optional_copy_assign_base_Flags_1 = __Cr___optional_copy_assign_base_754c9<Flags<i32, i32>>;
 
 impl __Cr___optional_copy_assign_base_754c9<MemoryRegion> {
     #[inline]
@@ -11285,47 +11049,11 @@ impl __Cr___optional_copy_assign_base_754c9<TNode<JSReceiver>> {
     #[inline]
     pub unsafe fn __Cr_new_in_place_t_T_c76cd<T: Copy>(
         p1: in_place_t,
-        p2: *mut CodeAssembler_CheckedNode<T, true, false>,
+        p2: *mut CodeAssembler_CheckedNode<T, true>,
     ) -> Self {
         Self { base: __optional_move_base_TNode_JSReceiver_1::__Cr_new_in_place_t_T_a8c0d::<T>(p1, p2) }
     }
 }
-
-#[cfg(feature = "v8")]
-pub type __optional_copy_assign_base_Tagged_Code_1 =
-    __Cr___optional_copy_assign_base_754c9<internal_Tagged_c3d49<Code, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type __optional_copy_assign_base_Tagged_ConsString_1 =
-    __Cr___optional_copy_assign_base_754c9<internal_Tagged_c3d49<ConsString, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type __optional_copy_assign_base_Tagged_DebugInfo_1 =
-    __Cr___optional_copy_assign_base_754c9<internal_Tagged_c3d49<DebugInfo, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type __optional_copy_assign_base_Tagged_GcSafeCode_1 =
-    __Cr___optional_copy_assign_base_754c9<internal_Tagged_c3d49<GcSafeCode, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type __optional_copy_assign_base_Tagged_InstructionStream_1 =
-    __Cr___optional_copy_assign_base_754c9<internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type __optional_copy_assign_base_Tagged_JSFunction_1 =
-    __Cr___optional_copy_assign_base_754c9<internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type __optional_copy_assign_base_Tagged_NativeContext_1 =
-    __Cr___optional_copy_assign_base_754c9<internal_Tagged_c3d49<NativeContext, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type __optional_copy_assign_base_Tagged_PropertyCell_1 =
-    __Cr___optional_copy_assign_base_754c9<internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type __optional_copy_assign_base_Tagged_Script_1 =
-    __Cr___optional_copy_assign_base_754c9<internal_Tagged_c3d49<Script, Tagged_HeapObject>>;
 
 #[cfg(feature = "v8")]
 pub type __optional_copy_assign_base_ed80 =
@@ -11360,13 +11088,10 @@ pub type __Cr___optional_copy_assign_base_Snapshot_1_99955 =
     __Cr___optional_copy_assign_base_754c9<SnapshotTable_Snapshot<StoreObservability, MaybeRedundantStoresKeyData>>;
 
 #[cfg(feature = "v8")]
-pub type __Cr___optional_copy_assign_base_Snapshot_1_19222 =
-    __Cr___optional_copy_assign_base_754c9<SnapshotTable_Snapshot<Type, NoKeyData>>;
+pub type __optional_copy_assign_base_1311 = __Cr___optional_copy_assign_base_754c9<SnapshotTableKey<bool, NoKeyData>>;
 
 #[cfg(feature = "v8")]
-pub type __Cr___optional_copy_assign_base_Variable_1_079fb = __Cr___optional_copy_assign_base_754c9<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
->;
+pub type __optional_copy_assign_base_d032 = __Cr___optional_copy_assign_base_754c9<SnapshotTableKey<Type, NoKeyData>>;
 
 #[cfg(feature = "v8")]
 impl __Cr___optional_copy_assign_base_754c9<Type> {
@@ -11380,7 +11105,7 @@ impl __Cr___optional_copy_assign_base_754c9<Type> {
 pub type __optional_copy_assign_base_V_Word32_1 = __Cr___optional_copy_assign_base_754c9<V<WordWithBits<32>>>;
 
 #[cfg(feature = "v8")]
-pub type __Cr___optional_copy_assign_base_Variable_1_ff443 = __Cr___optional_copy_assign_base_754c9<
+pub type __optional_copy_assign_base_Variable_1 = __Cr___optional_copy_assign_base_754c9<
     SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>,
 >;
 
@@ -11417,8 +11142,10 @@ pub type __optional_copy_assign_base_InternalScope_0_0_0 = __Cr___optional_copy_
 >;
 
 #[cfg(feature = "unittests")]
-pub type __optional_copy_assign_base_DictionaryEntry_string_0 =
-    __Cr___optional_copy_assign_base_bbc01<DictionaryEntry<string>, __optional_move_base_DictionaryEntry_string_0>;
+pub type __optional_copy_assign_base_DictionaryEntry_string_0 = __Cr___optional_copy_assign_base_bbc01<
+    DictionaryEntry<basic_string<i8>>,
+    __optional_move_base_DictionaryEntry_string_0,
+>;
 
 #[cfg(feature = "unittests")]
 pub type __optional_copy_assign_base_DictionaryEntry_vector_i32_0 = __Cr___optional_copy_assign_base_bbc01<
@@ -11515,104 +11242,104 @@ pub type __optional_copy_assign_base_DictionaryEntry_vector_u16_0 = __Cr___optio
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_copy_assign_base_function_fn_0_ae08d = __Cr___optional_copy_assign_base_bbc01<
-    __Cr_function_703b7<*mut vector_map_string_Value, *const __policy_storage>,
+    __Cr_function_703b7<*mut vector_map_string_Value>,
     __Cr___optional_move_base_function_fn_0_aeb64,
 >;
 
 pub type __Cr___optional_copy_assign_base_function_fn_0_4d34e = __Cr___optional_copy_assign_base_bbc01<
-    __Cr_function_703b7<*mut vector_set_i32, *const __policy_storage>,
+    __Cr_function_703b7<*mut vector_set_i32>,
     __Cr___optional_move_base_function_fn_0_d61fb,
 >;
 
 pub type __Cr___optional_copy_assign_base_function_fn_0_16899 = __Cr___optional_copy_assign_base_bbc01<
-    __Cr_function_703b7<*mut vector_string, *const __policy_storage>,
+    __Cr_function_703b7<*mut vector_string>,
     __Cr___optional_move_base_function_fn_0_05980,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_copy_assign_base_function_fn_0_14fa7 = __Cr___optional_copy_assign_base_bbc01<
-    __Cr_function_703b7<*mut vector_vector_Value, *const __policy_storage>,
+    __Cr_function_703b7<*mut vector_vector_Value>,
     __Cr___optional_move_base_function_fn_0_05c26,
 >;
 
 pub type __Cr___optional_copy_assign_base_function_fn_0_73c8a = __Cr___optional_copy_assign_base_bbc01<
-    __Cr_function_703b7<*mut vector_vector_i32, *const __policy_storage>,
+    __Cr_function_703b7<*mut vector_vector_i32>,
     __Cr___optional_move_base_function_fn_0_041b3,
 >;
 
 pub type __Cr___optional_copy_assign_base_function_fn_0_c8f16 = __Cr___optional_copy_assign_base_bbc01<
-    __Cr_function_703b7<*mut vector_vector_u8, *const __policy_storage>,
+    __Cr_function_703b7<*mut vector_vector_u8>,
     __Cr___optional_move_base_function_fn_0_59743,
 >;
 
 pub type __Cr___optional_copy_assign_base_function_fn_0_7faa4 = __Cr___optional_copy_assign_base_bbc01<
-    __Cr_function_703b7<*mut vector_vector_u16, *const __policy_storage>,
+    __Cr_function_703b7<*mut vector_vector_u16>,
     __Cr___optional_move_base_function_fn_0_5708a,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_copy_assign_base_function_fn_0_91c0d = __Cr___optional_copy_assign_base_bbc01<
-    __Cr_function_703b7<*mut vector_vector_DriverActionSpec, *const __policy_storage>,
+    __Cr_function_703b7<*mut vector_vector_DriverActionSpec>,
     __Cr___optional_move_base_function_fn_0_61f0d,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_copy_assign_base_function_fn_0_dc125 = __Cr___optional_copy_assign_base_bbc01<
-    __Cr_function_703b7<*mut vector_vector_EdgeSpec, *const __policy_storage>,
+    __Cr_function_703b7<*mut vector_vector_EdgeSpec>,
     __Cr___optional_move_base_function_fn_0_4254d,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_copy_assign_base_function_fn_0_aeb3a = __Cr___optional_copy_assign_base_bbc01<
-    __Cr_function_703b7<*mut vector_vector_SourceModuleSpec, *const __policy_storage>,
+    __Cr_function_703b7<*mut vector_vector_SourceModuleSpec>,
     __Cr___optional_move_base_function_fn_0_8f57a,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_copy_assign_base_function_fn_0_9535a = __Cr___optional_copy_assign_base_bbc01<
-    __Cr_function_703b7<*mut vector_vector_StmtSpec, *const __policy_storage>,
+    __Cr_function_703b7<*mut vector_vector_StmtSpec>,
     __Cr___optional_move_base_function_fn_0_daac4,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_copy_assign_base_function_fn_0_aa552 = __Cr___optional_copy_assign_base_bbc01<
-    __Cr_function_703b7<*mut vector_vector_FuzzBinopOp, *const __policy_storage>,
+    __Cr_function_703b7<*mut vector_vector_FuzzBinopOp>,
     __Cr___optional_move_base_function_fn_0_c7c1e,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_copy_assign_base_function_fn_0_3f3b3 = __Cr___optional_copy_assign_base_bbc01<
-    __Cr_function_703b7<*mut vector_vector_FieldType, *const __policy_storage>,
+    __Cr_function_703b7<*mut vector_vector_FieldType>,
     __Cr___optional_move_base_function_fn_0_3b50f,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_copy_assign_base_function_fn_0_91ed4 = __Cr___optional_copy_assign_base_bbc01<
-    __Cr_function_703b7<*mut vector_vector_Module, *const __policy_storage>,
+    __Cr_function_703b7<*mut vector_vector_Module>,
     __Cr___optional_move_base_function_fn_0_5dff5,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_copy_assign_base_function_fn_0_8c910 = __Cr___optional_copy_assign_base_bbc01<
-    __Cr_function_703b7<*mut vector_vector_RecursionGroup, *const __policy_storage>,
+    __Cr_function_703b7<*mut vector_vector_RecursionGroup>,
     __Cr___optional_move_base_function_fn_0_02ecb,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_copy_assign_base_function_fn_0_15918 = __Cr___optional_copy_assign_base_bbc01<
-    __Cr_function_703b7<*mut vector_vector_SubType, *const __policy_storage>,
+    __Cr_function_703b7<*mut vector_vector_SubType>,
     __Cr___optional_move_base_function_fn_0_af260,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_copy_assign_base_function_fn_0_434d5 = __Cr___optional_copy_assign_base_bbc01<
-    __Cr_function_703b7<*mut vector_vector_ValType, *const __policy_storage>,
+    __Cr_function_703b7<*mut vector_vector_ValType>,
     __Cr___optional_move_base_function_fn_0_5ce75,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type __Cr___optional_copy_assign_base_function_fn_0_414b2 = __Cr___optional_copy_assign_base_bbc01<
-    __Cr_function_703b7<*mut LocationReference, *const __policy_storage>,
+    __Cr_function_703b7<*mut LocationReference>,
     __Cr___optional_move_base_function_fn_0_70ab8,
 >;
 
@@ -11776,20 +11503,23 @@ pub type __optional_copy_assign_base_pair_ModuleTypeIndex_u32_0 =
 
 #[cfg(feature = "v8")]
 pub type __optional_copy_assign_base_shared_ptr_WasmWrapperHandle_0 = __Cr___optional_copy_assign_base_bbc01<
-    shared_ptr<WasmWrapperHandle, *mut WasmWrapperHandle>,
+    shared_ptr<WasmWrapperHandle>,
     __optional_move_base_shared_ptr_WasmWrapperHandle_0,
 >;
 
-impl rt::Destroy for __Cr___optional_copy_assign_base_bbc01<string, __optional_move_base_string_0> {
+pub type __optional_copy_assign_base_string_0 =
+    __Cr___optional_copy_assign_base_bbc01<basic_string<i8>, __optional_move_base_string_0>;
+
+impl rt::Destroy for __optional_copy_assign_base_string_0 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr___optional_copy_assign_base_bbc01<string, __optional_move_base_string_0>) {
-        __Cr___optional_copy_assign_base_bbc01::<string, __optional_move_base_string_0>::__Cr_dtor_aaccb(this)
+    unsafe fn destroy(this: *mut __optional_copy_assign_base_string_0) {
+        __optional_copy_assign_base_string_0::__Cr_dtor_aaccb(this)
     }
 }
 
-impl __Cr___optional_copy_assign_base_bbc01<string, __optional_move_base_string_0> {
+impl __optional_copy_assign_base_string_0 {
     #[inline]
-    pub unsafe fn __Cr_ctor_in_place_t_string_ref_5a4e3(this: *mut Self, p1: in_place_t, p2: *const string) {
+    pub unsafe fn __Cr_ctor_in_place_t_string_ref_5a4e3(this: *mut Self, p1: in_place_t, p2: *const basic_string<i8>) {
         __optional_move_base_string_0::__Cr_ctor_in_place_t_string_ref_09eef(
             this as *mut __optional_move_base_string_0,
             p1,
@@ -11807,7 +11537,7 @@ impl __Cr___optional_copy_assign_base_bbc01<string, __optional_move_base_string_
     }
 
     #[inline]
-    pub unsafe fn __Cr_ctor_in_place_t_string_ref_11960(this: *mut Self, p1: in_place_t, p2: *mut string) {
+    pub unsafe fn __Cr_ctor_in_place_t_string_ref_11960(this: *mut Self, p1: in_place_t, p2: *mut basic_string<i8>) {
         __optional_move_base_string_0::__Cr_ctor_in_place_t_string_ref_1ccd2(
             this as *mut __optional_move_base_string_0,
             p1,
@@ -11829,12 +11559,6 @@ pub type __optional_copy_assign_base_tuple_i8_0 =
 
 pub type __optional_copy_assign_base_tuple_f64_0 =
     __Cr___optional_copy_assign_base_bbc01<__Cr_tuple_39ed7<f64>, __optional_move_base_tuple_f64_1>;
-
-#[cfg(feature = "unittests")]
-pub type __optional_copy_assign_base_tuple_CopyableAny_CopyableAny_0 = __Cr___optional_copy_assign_base_bbc01<
-    __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
-    __optional_move_base_tuple_CopyableAny_CopyableAny_0,
->;
 
 #[cfg(feature = "unittests")]
 pub type __optional_copy_assign_base_tuple_CopyableAny_0 =
@@ -11896,7 +11620,7 @@ pub type __optional_copy_assign_base_5281 =
     __Cr___optional_copy_assign_base_bbc01<__Cr_tuple_39ed7<list_24c3>, __optional_move_base_dc08>;
 
 pub type __optional_copy_assign_base_tuple_string_0 =
-    __Cr___optional_copy_assign_base_bbc01<__Cr_tuple_39ed7<string>, __optional_move_base_tuple_string_0>;
+    __Cr___optional_copy_assign_base_bbc01<__Cr_tuple_39ed7<basic_string<i8>>, __optional_move_base_tuple_string_0>;
 
 #[cfg(feature = "unittests")]
 pub type __optional_copy_assign_base_tuple_tuple_CopyableAny_0 = __Cr___optional_copy_assign_base_bbc01<
@@ -11929,12 +11653,6 @@ pub type __optional_copy_assign_base_52e4 =
 pub type __optional_copy_assign_base_tuple_variant_Flag_Flag_0 = __Cr___optional_copy_assign_base_bbc01<
     __Cr_tuple_39ed7<variant_ExitCodeT_SignalT>,
     __optional_move_base_tuple_variant_Flag_Flag_1,
->;
-
-#[cfg(feature = "unittests")]
-pub type __optional_copy_assign_base_3fdf = __Cr___optional_copy_assign_base_bbc01<
-    __Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>,
-    __optional_move_base_a7a2,
 >;
 
 pub type __optional_copy_assign_base_tuple_u32_0 =
@@ -12106,7 +11824,7 @@ pub type __optional_copy_assign_base_RecursiveMutexGuard_0 =
 
 #[cfg(feature = "shell")]
 pub type __optional_copy_assign_base_UniqueArray_i8_0 =
-    __Cr___optional_copy_assign_base_bbc01<UniqueArray<i8, *mut i8>, __optional_move_base_UniqueArray_i8_0>;
+    __Cr___optional_copy_assign_base_bbc01<UniqueArray<i8>, __optional_move_base_UniqueArray_i8_0>;
 
 #[cfg(feature = "unittests")]
 pub type __optional_copy_assign_base_Ptr_0 =
@@ -12249,10 +11967,6 @@ pub type __optional_copy_assign_base_ZoneList_Vector_u16_0 = __Cr___optional_cop
 #[cfg(feature = "v8")]
 pub type __optional_copy_assign_base_ZoneMap_i32_i32_0 =
     __Cr___optional_copy_assign_base_bbc01<internal_ZoneMap_10317<i32, i32>, __optional_move_base_ZoneMap_i32_i32_0>;
-
-#[cfg(feature = "v8")]
-pub type __optional_copy_assign_base_b780 =
-    __Cr___optional_copy_assign_base_bbc01<ZoneVector<pair_Variable_OpIndex>, __optional_move_base_4c2e>;
 
 #[cfg(feature = "v8")]
 pub type __optional_copy_assign_base_ZoneVector_u8_0 =
@@ -12550,7 +12264,7 @@ impl<T: Copy>
 
 #[cfg(feature = "torque_base")]
 pub type __optional_copy_assign_base_Stack_string_0 =
-    __Cr___optional_copy_assign_base_bbc01<Stack<string>, __optional_move_base_Stack_string_0>;
+    __Cr___optional_copy_assign_base_bbc01<Stack<basic_string<i8>>, __optional_move_base_Stack_string_0>;
 
 #[cfg(feature = "torque_base")]
 pub type __optional_copy_assign_base_Stack_DefinitionLocation_0 =
@@ -12688,11 +12402,6 @@ impl __optional_move_assign_base_string_view_1 {
     }
 }
 
-#[cfg(feature = "unittests")]
-pub type __optional_move_assign_base_eb21 = __Cr___optional_move_assign_base_0df29<
-    __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
->;
-
 #[cfg(feature = "v8")]
 impl __Cr___optional_move_assign_base_0df29<temporal_rs_ArithmeticOverflow> {
     #[inline]
@@ -12714,10 +12423,6 @@ impl __Cr___optional_move_assign_base_0df29<u16> {
         Self { base: __Cr___optional_copy_assign_base_754c9::<u16>::__Cr_new_bf53b() }
     }
 }
-
-pub type __optional_move_assign_base_Flags_Flag_u32_1 = __Cr___optional_move_assign_base_0df29<Flags<u32, u32>>;
-
-pub type __optional_move_assign_base_Flags_1 = __Cr___optional_move_assign_base_0df29<Flags<i32, i32>>;
 
 impl __Cr___optional_move_assign_base_0df29<MemoryRegion> {
     #[inline]
@@ -12796,49 +12501,13 @@ impl __Cr___optional_move_assign_base_0df29<TNode<JSReceiver>> {
     #[inline]
     pub unsafe fn __Cr_new_in_place_t_T_d7a85<T: Copy>(
         p1: in_place_t,
-        p2: *mut CodeAssembler_CheckedNode<T, true, false>,
+        p2: *mut CodeAssembler_CheckedNode<T, true>,
     ) -> Self {
         Self {
             base: __Cr___optional_copy_assign_base_754c9::<TNode<JSReceiver>>::__Cr_new_in_place_t_T_c76cd::<T>(p1, p2),
         }
     }
 }
-
-#[cfg(feature = "v8")]
-pub type __optional_move_assign_base_Tagged_Code_1 =
-    __Cr___optional_move_assign_base_0df29<internal_Tagged_c3d49<Code, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type __optional_move_assign_base_Tagged_ConsString_1 =
-    __Cr___optional_move_assign_base_0df29<internal_Tagged_c3d49<ConsString, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type __optional_move_assign_base_Tagged_DebugInfo_1 =
-    __Cr___optional_move_assign_base_0df29<internal_Tagged_c3d49<DebugInfo, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type __optional_move_assign_base_Tagged_GcSafeCode_1 =
-    __Cr___optional_move_assign_base_0df29<internal_Tagged_c3d49<GcSafeCode, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type __optional_move_assign_base_Tagged_InstructionStream_1 =
-    __Cr___optional_move_assign_base_0df29<internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type __optional_move_assign_base_Tagged_JSFunction_1 =
-    __Cr___optional_move_assign_base_0df29<internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type __optional_move_assign_base_Tagged_NativeContext_1 =
-    __Cr___optional_move_assign_base_0df29<internal_Tagged_c3d49<NativeContext, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type __optional_move_assign_base_Tagged_PropertyCell_1 =
-    __Cr___optional_move_assign_base_0df29<internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type __optional_move_assign_base_Tagged_Script_1 =
-    __Cr___optional_move_assign_base_0df29<internal_Tagged_c3d49<Script, Tagged_HeapObject>>;
 
 #[cfg(feature = "v8")]
 pub type __optional_move_assign_base_5a20 =
@@ -12873,13 +12542,10 @@ pub type __Cr___optional_move_assign_base_Snapshot_1_72f30 =
     __Cr___optional_move_assign_base_0df29<SnapshotTable_Snapshot<StoreObservability, MaybeRedundantStoresKeyData>>;
 
 #[cfg(feature = "v8")]
-pub type __Cr___optional_move_assign_base_Snapshot_1_913fa =
-    __Cr___optional_move_assign_base_0df29<SnapshotTable_Snapshot<Type, NoKeyData>>;
+pub type __optional_move_assign_base_bd7f = __Cr___optional_move_assign_base_0df29<SnapshotTableKey<bool, NoKeyData>>;
 
 #[cfg(feature = "v8")]
-pub type __Cr___optional_move_assign_base_Variable_1_ac06a = __Cr___optional_move_assign_base_0df29<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
->;
+pub type __optional_move_assign_base_4cac = __Cr___optional_move_assign_base_0df29<SnapshotTableKey<Type, NoKeyData>>;
 
 #[cfg(feature = "v8")]
 impl __Cr___optional_move_assign_base_0df29<Type> {
@@ -12893,7 +12559,7 @@ impl __Cr___optional_move_assign_base_0df29<Type> {
 pub type __optional_move_assign_base_V_Word32_1 = __Cr___optional_move_assign_base_0df29<V<WordWithBits<32>>>;
 
 #[cfg(feature = "v8")]
-pub type __Cr___optional_move_assign_base_Variable_1_20c9d = __Cr___optional_move_assign_base_0df29<
+pub type __optional_move_assign_base_Variable_1 = __Cr___optional_move_assign_base_0df29<
     SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>,
 >;
 
@@ -12938,8 +12604,10 @@ pub type __optional_move_assign_base_InternalScope_0_0_0 = __Cr___optional_move_
 >;
 
 #[cfg(feature = "unittests")]
-pub type __optional_move_assign_base_DictionaryEntry_string_0 =
-    __Cr___optional_move_assign_base_a32dd<DictionaryEntry<string>, __optional_move_base_DictionaryEntry_string_0>;
+pub type __optional_move_assign_base_DictionaryEntry_string_0 = __Cr___optional_move_assign_base_a32dd<
+    DictionaryEntry<basic_string<i8>>,
+    __optional_move_base_DictionaryEntry_string_0,
+>;
 
 #[cfg(feature = "unittests")]
 pub type __optional_move_assign_base_DictionaryEntry_vector_i32_0 = __Cr___optional_move_assign_base_a32dd<
@@ -13073,104 +12741,104 @@ pub type __optional_move_assign_base_DictionaryEntry_vector_u16_0 = __Cr___optio
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_move_assign_base_function_fn_0_9dd51 = __Cr___optional_move_assign_base_a32dd<
-    __Cr_function_703b7<*mut vector_map_string_Value, *const __policy_storage>,
+    __Cr_function_703b7<*mut vector_map_string_Value>,
     __Cr___optional_move_base_function_fn_0_aeb64,
 >;
 
 pub type __Cr___optional_move_assign_base_function_fn_0_6b195 = __Cr___optional_move_assign_base_a32dd<
-    __Cr_function_703b7<*mut vector_set_i32, *const __policy_storage>,
+    __Cr_function_703b7<*mut vector_set_i32>,
     __Cr___optional_move_base_function_fn_0_d61fb,
 >;
 
 pub type __Cr___optional_move_assign_base_function_fn_0_126d3 = __Cr___optional_move_assign_base_a32dd<
-    __Cr_function_703b7<*mut vector_string, *const __policy_storage>,
+    __Cr_function_703b7<*mut vector_string>,
     __Cr___optional_move_base_function_fn_0_05980,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_move_assign_base_function_fn_0_edbc4 = __Cr___optional_move_assign_base_a32dd<
-    __Cr_function_703b7<*mut vector_vector_Value, *const __policy_storage>,
+    __Cr_function_703b7<*mut vector_vector_Value>,
     __Cr___optional_move_base_function_fn_0_05c26,
 >;
 
 pub type __Cr___optional_move_assign_base_function_fn_0_f25de = __Cr___optional_move_assign_base_a32dd<
-    __Cr_function_703b7<*mut vector_vector_i32, *const __policy_storage>,
+    __Cr_function_703b7<*mut vector_vector_i32>,
     __Cr___optional_move_base_function_fn_0_041b3,
 >;
 
 pub type __Cr___optional_move_assign_base_function_fn_0_0094f = __Cr___optional_move_assign_base_a32dd<
-    __Cr_function_703b7<*mut vector_vector_u8, *const __policy_storage>,
+    __Cr_function_703b7<*mut vector_vector_u8>,
     __Cr___optional_move_base_function_fn_0_59743,
 >;
 
 pub type __Cr___optional_move_assign_base_function_fn_0_7cd99 = __Cr___optional_move_assign_base_a32dd<
-    __Cr_function_703b7<*mut vector_vector_u16, *const __policy_storage>,
+    __Cr_function_703b7<*mut vector_vector_u16>,
     __Cr___optional_move_base_function_fn_0_5708a,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_move_assign_base_function_fn_0_f40e3 = __Cr___optional_move_assign_base_a32dd<
-    __Cr_function_703b7<*mut vector_vector_DriverActionSpec, *const __policy_storage>,
+    __Cr_function_703b7<*mut vector_vector_DriverActionSpec>,
     __Cr___optional_move_base_function_fn_0_61f0d,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_move_assign_base_function_fn_0_1c2aa = __Cr___optional_move_assign_base_a32dd<
-    __Cr_function_703b7<*mut vector_vector_EdgeSpec, *const __policy_storage>,
+    __Cr_function_703b7<*mut vector_vector_EdgeSpec>,
     __Cr___optional_move_base_function_fn_0_4254d,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_move_assign_base_function_fn_0_bec74 = __Cr___optional_move_assign_base_a32dd<
-    __Cr_function_703b7<*mut vector_vector_SourceModuleSpec, *const __policy_storage>,
+    __Cr_function_703b7<*mut vector_vector_SourceModuleSpec>,
     __Cr___optional_move_base_function_fn_0_8f57a,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_move_assign_base_function_fn_0_80680 = __Cr___optional_move_assign_base_a32dd<
-    __Cr_function_703b7<*mut vector_vector_StmtSpec, *const __policy_storage>,
+    __Cr_function_703b7<*mut vector_vector_StmtSpec>,
     __Cr___optional_move_base_function_fn_0_daac4,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_move_assign_base_function_fn_0_f07ac = __Cr___optional_move_assign_base_a32dd<
-    __Cr_function_703b7<*mut vector_vector_FuzzBinopOp, *const __policy_storage>,
+    __Cr_function_703b7<*mut vector_vector_FuzzBinopOp>,
     __Cr___optional_move_base_function_fn_0_c7c1e,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_move_assign_base_function_fn_0_49beb = __Cr___optional_move_assign_base_a32dd<
-    __Cr_function_703b7<*mut vector_vector_FieldType, *const __policy_storage>,
+    __Cr_function_703b7<*mut vector_vector_FieldType>,
     __Cr___optional_move_base_function_fn_0_3b50f,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_move_assign_base_function_fn_0_fd59c = __Cr___optional_move_assign_base_a32dd<
-    __Cr_function_703b7<*mut vector_vector_Module, *const __policy_storage>,
+    __Cr_function_703b7<*mut vector_vector_Module>,
     __Cr___optional_move_base_function_fn_0_5dff5,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_move_assign_base_function_fn_0_a6278 = __Cr___optional_move_assign_base_a32dd<
-    __Cr_function_703b7<*mut vector_vector_RecursionGroup, *const __policy_storage>,
+    __Cr_function_703b7<*mut vector_vector_RecursionGroup>,
     __Cr___optional_move_base_function_fn_0_02ecb,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_move_assign_base_function_fn_0_a66d8 = __Cr___optional_move_assign_base_a32dd<
-    __Cr_function_703b7<*mut vector_vector_SubType, *const __policy_storage>,
+    __Cr_function_703b7<*mut vector_vector_SubType>,
     __Cr___optional_move_base_function_fn_0_af260,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___optional_move_assign_base_function_fn_0_412e9 = __Cr___optional_move_assign_base_a32dd<
-    __Cr_function_703b7<*mut vector_vector_ValType, *const __policy_storage>,
+    __Cr_function_703b7<*mut vector_vector_ValType>,
     __Cr___optional_move_base_function_fn_0_5ce75,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type __Cr___optional_move_assign_base_function_fn_0_73532 = __Cr___optional_move_assign_base_a32dd<
-    __Cr_function_703b7<*mut LocationReference, *const __policy_storage>,
+    __Cr_function_703b7<*mut LocationReference>,
     __Cr___optional_move_base_function_fn_0_70ab8,
 >;
 
@@ -13373,33 +13041,44 @@ pub type __optional_move_assign_base_pair_ModuleTypeIndex_u32_0 =
 
 #[cfg(feature = "v8")]
 pub type __optional_move_assign_base_shared_ptr_WasmWrapperHandle_0 = __Cr___optional_move_assign_base_a32dd<
-    shared_ptr<WasmWrapperHandle, *mut WasmWrapperHandle>,
+    shared_ptr<WasmWrapperHandle>,
     __optional_move_base_shared_ptr_WasmWrapperHandle_0,
 >;
 
-impl __Cr___optional_move_assign_base_a32dd<string, __optional_move_base_string_0> {
+pub type __optional_move_assign_base_string_0 =
+    __Cr___optional_move_assign_base_a32dd<basic_string<i8>, __optional_move_base_string_0>;
+
+impl __optional_move_assign_base_string_0 {
     #[inline]
-    pub unsafe fn __Cr_ctor_in_place_t_string_ref_cd2df(this: *mut Self, p1: in_place_t, p2: *const string) {
-        __Cr___optional_copy_assign_base_bbc01::<string, __optional_move_base_string_0>::__Cr_ctor_in_place_t_string_ref_5a4e3(this as *mut __Cr___optional_copy_assign_base_bbc01<string, __optional_move_base_string_0>, p1, p2);
+    pub unsafe fn __Cr_ctor_in_place_t_string_ref_cd2df(this: *mut Self, p1: in_place_t, p2: *const basic_string<i8>) {
+        __optional_copy_assign_base_string_0::__Cr_ctor_in_place_t_string_ref_5a4e3(
+            this as *mut __optional_copy_assign_base_string_0,
+            p1,
+            p2,
+        );
     }
 
     #[inline]
     pub unsafe fn ctor_in_place_t_i8_array_ref<const N: usize>(this: *mut Self, p1: in_place_t, p2: *const [i8; N]) {
-        __Cr___optional_copy_assign_base_bbc01::<string, __optional_move_base_string_0>::ctor_in_place_t_i8_array_ref::<
-            N,
-        >(this as *mut __Cr___optional_copy_assign_base_bbc01<string, __optional_move_base_string_0>, p1, p2);
+        __optional_copy_assign_base_string_0::ctor_in_place_t_i8_array_ref::<N>(
+            this as *mut __optional_copy_assign_base_string_0,
+            p1,
+            p2,
+        );
     }
 
     #[inline]
-    pub unsafe fn __Cr_ctor_in_place_t_string_ref_0e1ad(this: *mut Self, p1: in_place_t, p2: *mut string) {
-        __Cr___optional_copy_assign_base_bbc01::<string, __optional_move_base_string_0>::__Cr_ctor_in_place_t_string_ref_11960(this as *mut __Cr___optional_copy_assign_base_bbc01<string, __optional_move_base_string_0>, p1, p2);
+    pub unsafe fn __Cr_ctor_in_place_t_string_ref_0e1ad(this: *mut Self, p1: in_place_t, p2: *mut basic_string<i8>) {
+        __optional_copy_assign_base_string_0::__Cr_ctor_in_place_t_string_ref_11960(
+            this as *mut __optional_copy_assign_base_string_0,
+            p1,
+            p2,
+        );
     }
 
     #[inline]
     pub unsafe fn __Cr_dtor_76160(this: *mut Self) {
-        __Cr___optional_copy_assign_base_bbc01::<string, __optional_move_base_string_0>::__Cr_dtor_aaccb(
-            this as *mut __Cr___optional_copy_assign_base_bbc01<string, __optional_move_base_string_0>,
-        );
+        __optional_copy_assign_base_string_0::__Cr_dtor_aaccb(this as *mut __optional_copy_assign_base_string_0);
     }
 
     #[inline]
@@ -13420,12 +13099,6 @@ pub type __optional_move_assign_base_tuple_i8_0 =
 
 pub type __optional_move_assign_base_tuple_f64_0 =
     __Cr___optional_move_assign_base_a32dd<__Cr_tuple_39ed7<f64>, __optional_move_base_tuple_f64_1>;
-
-#[cfg(feature = "unittests")]
-pub type __optional_move_assign_base_tuple_CopyableAny_CopyableAny_0 = __Cr___optional_move_assign_base_a32dd<
-    __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
-    __optional_move_base_tuple_CopyableAny_CopyableAny_0,
->;
 
 #[cfg(feature = "unittests")]
 pub type __optional_move_assign_base_tuple_CopyableAny_0 =
@@ -13493,7 +13166,7 @@ pub type __optional_move_assign_base_adb3 =
     __Cr___optional_move_assign_base_a32dd<__Cr_tuple_39ed7<list_24c3>, __optional_move_base_dc08>;
 
 pub type __optional_move_assign_base_tuple_string_0 =
-    __Cr___optional_move_assign_base_a32dd<__Cr_tuple_39ed7<string>, __optional_move_base_tuple_string_0>;
+    __Cr___optional_move_assign_base_a32dd<__Cr_tuple_39ed7<basic_string<i8>>, __optional_move_base_tuple_string_0>;
 
 #[cfg(feature = "unittests")]
 pub type __optional_move_assign_base_tuple_tuple_CopyableAny_0 = __Cr___optional_move_assign_base_a32dd<
@@ -13526,12 +13199,6 @@ pub type __optional_move_assign_base_61c0 =
 pub type __optional_move_assign_base_tuple_variant_Flag_Flag_0 = __Cr___optional_move_assign_base_a32dd<
     __Cr_tuple_39ed7<variant_ExitCodeT_SignalT>,
     __optional_move_base_tuple_variant_Flag_Flag_1,
->;
-
-#[cfg(feature = "unittests")]
-pub type __optional_move_assign_base_0c5a = __Cr___optional_move_assign_base_a32dd<
-    __Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>,
-    __optional_move_base_a7a2,
 >;
 
 pub type __optional_move_assign_base_tuple_u32_0 =
@@ -13751,7 +13418,7 @@ pub type __optional_move_assign_base_RecursiveMutexGuard_0 =
 
 #[cfg(feature = "shell")]
 pub type __optional_move_assign_base_UniqueArray_i8_0 =
-    __Cr___optional_move_assign_base_a32dd<UniqueArray<i8, *mut i8>, __optional_move_base_UniqueArray_i8_0>;
+    __Cr___optional_move_assign_base_a32dd<UniqueArray<i8>, __optional_move_base_UniqueArray_i8_0>;
 
 #[cfg(feature = "unittests")]
 pub type __optional_move_assign_base_Ptr_0 =
@@ -13916,10 +13583,6 @@ pub type __optional_move_assign_base_ZoneList_Vector_u16_0 = __Cr___optional_mov
 #[cfg(feature = "v8")]
 pub type __optional_move_assign_base_ZoneMap_i32_i32_0 =
     __Cr___optional_move_assign_base_a32dd<internal_ZoneMap_10317<i32, i32>, __optional_move_base_ZoneMap_i32_i32_0>;
-
-#[cfg(feature = "v8")]
-pub type __optional_move_assign_base_6b0c =
-    __Cr___optional_move_assign_base_a32dd<ZoneVector<pair_Variable_OpIndex>, __optional_move_base_4c2e>;
 
 #[cfg(feature = "v8")]
 pub type __optional_move_assign_base_ZoneVector_u8_0 =
@@ -14229,7 +13892,7 @@ impl<T: Copy>
 
 #[cfg(feature = "torque_base")]
 pub type __optional_move_assign_base_Stack_string_0 =
-    __Cr___optional_move_assign_base_a32dd<Stack<string>, __optional_move_base_Stack_string_0>;
+    __Cr___optional_move_assign_base_a32dd<Stack<basic_string<i8>>, __optional_move_base_Stack_string_0>;
 
 #[cfg(feature = "torque_base")]
 pub type __optional_move_assign_base_Stack_DefinitionLocation_0 =
@@ -14313,7 +13976,7 @@ impl __Cr_optional_695cf<Stream, __optional_move_base_Stream_0> {
     }
 
     #[inline]
-    pub unsafe fn emplace_string_ref_0(this: *mut Self, __args: *mut string) -> *mut Stream {
+    pub unsafe fn emplace_string_ref_0(this: *mut Self, __args: *mut basic_string<i8>) -> *mut Stream {
         __Cr___optional_destruct_base_85709::<Stream>::__Cr_reset_0b7b8(
             this as *mut __Cr___optional_destruct_base_85709<Stream>,
         );
@@ -14331,7 +13994,7 @@ pub type optional_InternalScope_0_0 =
 
 #[cfg(feature = "unittests")]
 pub type optional_DictionaryEntry_string =
-    __Cr_optional_695cf<DictionaryEntry<string>, __optional_move_base_DictionaryEntry_string_0>;
+    __Cr_optional_695cf<DictionaryEntry<basic_string<i8>>, __optional_move_base_DictionaryEntry_string_0>;
 
 #[cfg(feature = "unittests")]
 pub type optional_DictionaryEntry_vector_i32 =
@@ -14541,106 +14204,86 @@ pub type optional_array_u8_16 = __Cr_optional_15d95<__Cr_array_b7f31<u8, 16>>;
 
 #[cfg(feature = "unittests")]
 pub type __Cr_optional_function_fn_67f72 = __Cr_optional_695cf<
-    __Cr_function_703b7<*mut vector_map_string_Value, *const __policy_storage>,
+    __Cr_function_703b7<*mut vector_map_string_Value>,
     __Cr___optional_move_base_function_fn_0_aeb64,
 >;
 
-pub type __Cr_optional_function_fn_69778 = __Cr_optional_695cf<
-    __Cr_function_703b7<*mut vector_set_i32, *const __policy_storage>,
-    __Cr___optional_move_base_function_fn_0_d61fb,
->;
+pub type __Cr_optional_function_fn_69778 =
+    __Cr_optional_695cf<__Cr_function_703b7<*mut vector_set_i32>, __Cr___optional_move_base_function_fn_0_d61fb>;
 
-pub type __Cr_optional_function_fn_77e64 = __Cr_optional_695cf<
-    __Cr_function_703b7<*mut vector_string, *const __policy_storage>,
-    __Cr___optional_move_base_function_fn_0_05980,
->;
+pub type __Cr_optional_function_fn_77e64 =
+    __Cr_optional_695cf<__Cr_function_703b7<*mut vector_string>, __Cr___optional_move_base_function_fn_0_05980>;
 
 #[cfg(feature = "unittests")]
-pub type __Cr_optional_function_fn_dd1ea = __Cr_optional_695cf<
-    __Cr_function_703b7<*mut vector_vector_Value, *const __policy_storage>,
-    __Cr___optional_move_base_function_fn_0_05c26,
->;
+pub type __Cr_optional_function_fn_dd1ea =
+    __Cr_optional_695cf<__Cr_function_703b7<*mut vector_vector_Value>, __Cr___optional_move_base_function_fn_0_05c26>;
 
-pub type __Cr_optional_function_fn_ecb0b = __Cr_optional_695cf<
-    __Cr_function_703b7<*mut vector_vector_i32, *const __policy_storage>,
-    __Cr___optional_move_base_function_fn_0_041b3,
->;
+pub type __Cr_optional_function_fn_ecb0b =
+    __Cr_optional_695cf<__Cr_function_703b7<*mut vector_vector_i32>, __Cr___optional_move_base_function_fn_0_041b3>;
 
-pub type __Cr_optional_function_fn_ec40c = __Cr_optional_695cf<
-    __Cr_function_703b7<*mut vector_vector_u8, *const __policy_storage>,
-    __Cr___optional_move_base_function_fn_0_59743,
->;
+pub type __Cr_optional_function_fn_ec40c =
+    __Cr_optional_695cf<__Cr_function_703b7<*mut vector_vector_u8>, __Cr___optional_move_base_function_fn_0_59743>;
 
-pub type __Cr_optional_function_fn_75944 = __Cr_optional_695cf<
-    __Cr_function_703b7<*mut vector_vector_u16, *const __policy_storage>,
-    __Cr___optional_move_base_function_fn_0_5708a,
->;
+pub type __Cr_optional_function_fn_75944 =
+    __Cr_optional_695cf<__Cr_function_703b7<*mut vector_vector_u16>, __Cr___optional_move_base_function_fn_0_5708a>;
 
 #[cfg(feature = "unittests")]
 pub type __Cr_optional_function_fn_bfe17 = __Cr_optional_695cf<
-    __Cr_function_703b7<*mut vector_vector_DriverActionSpec, *const __policy_storage>,
+    __Cr_function_703b7<*mut vector_vector_DriverActionSpec>,
     __Cr___optional_move_base_function_fn_0_61f0d,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr_optional_function_fn_4b1fc = __Cr_optional_695cf<
-    __Cr_function_703b7<*mut vector_vector_EdgeSpec, *const __policy_storage>,
+    __Cr_function_703b7<*mut vector_vector_EdgeSpec>,
     __Cr___optional_move_base_function_fn_0_4254d,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr_optional_function_fn_cc838 = __Cr_optional_695cf<
-    __Cr_function_703b7<*mut vector_vector_SourceModuleSpec, *const __policy_storage>,
+    __Cr_function_703b7<*mut vector_vector_SourceModuleSpec>,
     __Cr___optional_move_base_function_fn_0_8f57a,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr_optional_function_fn_b643f = __Cr_optional_695cf<
-    __Cr_function_703b7<*mut vector_vector_StmtSpec, *const __policy_storage>,
+    __Cr_function_703b7<*mut vector_vector_StmtSpec>,
     __Cr___optional_move_base_function_fn_0_daac4,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr_optional_function_fn_968e4 = __Cr_optional_695cf<
-    __Cr_function_703b7<*mut vector_vector_FuzzBinopOp, *const __policy_storage>,
+    __Cr_function_703b7<*mut vector_vector_FuzzBinopOp>,
     __Cr___optional_move_base_function_fn_0_c7c1e,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr_optional_function_fn_2e6a5 = __Cr_optional_695cf<
-    __Cr_function_703b7<*mut vector_vector_FieldType, *const __policy_storage>,
+    __Cr_function_703b7<*mut vector_vector_FieldType>,
     __Cr___optional_move_base_function_fn_0_3b50f,
 >;
 
 #[cfg(feature = "unittests")]
-pub type __Cr_optional_function_fn_c97fa = __Cr_optional_695cf<
-    __Cr_function_703b7<*mut vector_vector_Module, *const __policy_storage>,
-    __Cr___optional_move_base_function_fn_0_5dff5,
->;
+pub type __Cr_optional_function_fn_c97fa =
+    __Cr_optional_695cf<__Cr_function_703b7<*mut vector_vector_Module>, __Cr___optional_move_base_function_fn_0_5dff5>;
 
 #[cfg(feature = "unittests")]
 pub type __Cr_optional_function_fn_4377c = __Cr_optional_695cf<
-    __Cr_function_703b7<*mut vector_vector_RecursionGroup, *const __policy_storage>,
+    __Cr_function_703b7<*mut vector_vector_RecursionGroup>,
     __Cr___optional_move_base_function_fn_0_02ecb,
 >;
 
 #[cfg(feature = "unittests")]
-pub type __Cr_optional_function_fn_50f3d = __Cr_optional_695cf<
-    __Cr_function_703b7<*mut vector_vector_SubType, *const __policy_storage>,
-    __Cr___optional_move_base_function_fn_0_af260,
->;
+pub type __Cr_optional_function_fn_50f3d =
+    __Cr_optional_695cf<__Cr_function_703b7<*mut vector_vector_SubType>, __Cr___optional_move_base_function_fn_0_af260>;
 
 #[cfg(feature = "unittests")]
-pub type __Cr_optional_function_fn_d5dcc = __Cr_optional_695cf<
-    __Cr_function_703b7<*mut vector_vector_ValType, *const __policy_storage>,
-    __Cr___optional_move_base_function_fn_0_5ce75,
->;
+pub type __Cr_optional_function_fn_d5dcc =
+    __Cr_optional_695cf<__Cr_function_703b7<*mut vector_vector_ValType>, __Cr___optional_move_base_function_fn_0_5ce75>;
 
 #[cfg(feature = "torque_base")]
-pub type __Cr_optional_function_fn_dc3e4 = __Cr_optional_695cf<
-    __Cr_function_703b7<*mut LocationReference, *const __policy_storage>,
-    __Cr___optional_move_base_function_fn_0_70ab8,
->;
+pub type __Cr_optional_function_fn_dc3e4 =
+    __Cr_optional_695cf<__Cr_function_703b7<*mut LocationReference>, __Cr___optional_move_base_function_fn_0_70ab8>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_optional_function_fn_e5b47 = __Cr_optional_695cf<
@@ -14802,29 +14445,28 @@ pub type optional_pair_ModuleTypeIndex_u32 =
     __Cr_optional_695cf<pair<ModuleTypeIndex, u32>, __optional_move_base_pair_ModuleTypeIndex_u32_1>;
 
 #[cfg(feature = "v8")]
-pub type optional_shared_ptr_WasmWrapperHandle = __Cr_optional_695cf<
-    shared_ptr<WasmWrapperHandle, *mut WasmWrapperHandle>,
-    __optional_move_base_shared_ptr_WasmWrapperHandle_0,
->;
+pub type optional_shared_ptr_WasmWrapperHandle =
+    __Cr_optional_695cf<shared_ptr<WasmWrapperHandle>, __optional_move_base_shared_ptr_WasmWrapperHandle_0>;
 
-impl rt::Destroy for __Cr_optional_695cf<string, __optional_move_base_string_0> {
+pub type optional_string = __Cr_optional_695cf<basic_string<i8>, __optional_move_base_string_0>;
+
+impl rt::Destroy for optional_string {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>) {
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_dtor_32709(this)
-    }
+    unsafe fn destroy(this: *mut optional_string) { optional_string::__Cr_dtor_32709(this) }
 }
 
-impl __Cr_optional_695cf<string, __optional_move_base_string_0> {
+impl optional_string {
     #[inline]
     pub unsafe fn __Cr_dtor_32709(this: *mut Self) {
-        __Cr___optional_move_assign_base_a32dd::<string, __optional_move_base_string_0>::__Cr_dtor_76160(
-            this as *mut __Cr___optional_move_assign_base_a32dd<string, __optional_move_base_string_0>,
-        );
+        __optional_move_assign_base_string_0::__Cr_dtor_76160(this as *mut __optional_move_assign_base_string_0);
     }
 
     #[inline]
     pub unsafe fn __Cr_op_assign_optional_string_ref_da719(this: *mut Self, p1: *mut Self) -> *mut Self {
-        __Cr___optional_move_assign_base_a32dd::<string, __optional_move_base_string_0>::__Cr_op_assign___optional_move_assign_base_string_0_ref_657db(this as *mut __Cr___optional_move_assign_base_a32dd<string, __optional_move_base_string_0>, p1 as *mut __Cr___optional_move_assign_base_a32dd<string, __optional_move_base_string_0>);
+        __optional_move_assign_base_string_0::__Cr_op_assign___optional_move_assign_base_string_0_ref_657db(
+            this as *mut __optional_move_assign_base_string_0,
+            p1 as *mut __optional_move_assign_base_string_0,
+        );
         this
     }
 }
@@ -14836,12 +14478,6 @@ pub type optional_tuple_bool = __Cr_optional_695cf<__Cr_tuple_39ed7<bool>, __opt
 pub type optional_tuple_i8 = __Cr_optional_695cf<__Cr_tuple_39ed7<i8>, __optional_move_base_tuple_i8_1>;
 
 pub type optional_tuple_f64 = __Cr_optional_695cf<__Cr_tuple_39ed7<f64>, __optional_move_base_tuple_f64_1>;
-
-#[cfg(feature = "unittests")]
-pub type optional_tuple_CopyableAny_CopyableAny = __Cr_optional_695cf<
-    __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
-    __optional_move_base_tuple_CopyableAny_CopyableAny_0,
->;
 
 #[cfg(feature = "unittests")]
 pub type optional_tuple_CopyableAny =
@@ -14866,7 +14502,8 @@ pub type optional_2a9b = __Cr_optional_695cf<__Cr_tuple_39ed7<list_c801>, __opti
 #[cfg(feature = "unittests")]
 pub type optional_c6bf = __Cr_optional_695cf<__Cr_tuple_39ed7<list_24c3>, __optional_move_base_dc08>;
 
-pub type optional_tuple_string = __Cr_optional_695cf<__Cr_tuple_39ed7<string>, __optional_move_base_tuple_string_0>;
+pub type optional_tuple_string =
+    __Cr_optional_695cf<__Cr_tuple_39ed7<basic_string<i8>>, __optional_move_base_tuple_string_0>;
 
 #[cfg(feature = "unittests")]
 pub type optional_tuple_tuple_CopyableAny = __Cr_optional_695cf<
@@ -14893,18 +14530,10 @@ pub type optional_a48c = __Cr_optional_695cf<__Cr_tuple_39ed7<variant_09ab>, __o
 pub type optional_tuple_variant_Flag_Flag =
     __Cr_optional_695cf<__Cr_tuple_39ed7<variant_ExitCodeT_SignalT>, __optional_move_base_tuple_variant_Flag_Flag_1>;
 
-#[cfg(feature = "unittests")]
-pub type optional_tuple_u8_ElementOfImplCorpusType =
-    __Cr_optional_695cf<__Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>, __optional_move_base_a7a2>;
-
 pub type optional_tuple_u32 = __Cr_optional_695cf<__Cr_tuple_39ed7<u32>, __optional_move_base_tuple_u32_1>;
 
 #[cfg(feature = "v8")]
 pub type optional_tuple_V_Map = __Cr_optional_695cf<__Cr_tuple_39ed7<V<Map>>, __optional_move_base_tuple_V_Map_1>;
-
-#[cfg(feature = "unittests")]
-pub type optional_a58a =
-    __Cr_optional_15d95<__Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>>;
 
 impl<T: Copy>
     __Cr_optional_695cf<
@@ -15093,10 +14722,6 @@ impl<T: Copy>
 pub type optional_weak_ptr_NativeModule =
     __Cr_optional_695cf<weak_ptr<NativeModule>, __optional_move_base_weak_ptr_NativeModule_0>;
 
-pub type optional_Flags_Flag_u32 = __Cr_optional_15d95<Flags<u32, u32>>;
-
-pub type optional_Flags = __Cr_optional_15d95<Flags<i32, i32>>;
-
 pub type optional_MutexGuard = __Cr_optional_695cf<LockGuard<Mutex>, __optional_move_base_MutexGuard_0>;
 
 pub type optional_RecursiveMutexGuard =
@@ -15109,7 +14734,7 @@ pub type optional_JSDispatchHandle = __Cr_optional_15d95<StrongAlias<JSDispatchH
 pub type optional_ResizableFlag = __Cr_optional_15d95<StrongAlias<ResizableFlagTag, bool>>;
 
 #[cfg(feature = "shell")]
-pub type optional_UniqueArray_i8 = __Cr_optional_695cf<UniqueArray<i8, *mut i8>, __optional_move_base_UniqueArray_i8_0>;
+pub type optional_UniqueArray_i8 = __Cr_optional_695cf<UniqueArray<i8>, __optional_move_base_UniqueArray_i8_0>;
 
 #[cfg(feature = "unittests")]
 pub type optional_Ptr = __Cr_optional_695cf<CppGCManaged_Ptr<NativeModule>, __optional_move_base_Ptr_0>;
@@ -15410,34 +15035,6 @@ pub type __Cr_optional_FreelistHead_13bc8 =
     __Cr_optional_15d95<SegmentedTable_FreelistHead<TrustedPointerTableEntry, 67108864>>;
 
 #[cfg(feature = "v8")]
-pub type optional_Tagged_Code = __Cr_optional_15d95<internal_Tagged_c3d49<Code, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type optional_Tagged_ConsString = __Cr_optional_15d95<internal_Tagged_c3d49<ConsString, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type optional_Tagged_DebugInfo = __Cr_optional_15d95<internal_Tagged_c3d49<DebugInfo, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type optional_Tagged_GcSafeCode = __Cr_optional_15d95<internal_Tagged_c3d49<GcSafeCode, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type optional_Tagged_InstructionStream =
-    __Cr_optional_15d95<internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type optional_Tagged_JSFunction = __Cr_optional_15d95<internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type optional_Tagged_NativeContext = __Cr_optional_15d95<internal_Tagged_c3d49<NativeContext, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type optional_Tagged_PropertyCell = __Cr_optional_15d95<internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type optional_Tagged_Script = __Cr_optional_15d95<internal_Tagged_c3d49<Script, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
 pub type optional_cd02 = __Cr_optional_15d95<internal_Tagged_351e1<Union_Smi_b316, Tagged_Object>>;
 
 #[cfg(feature = "v8")]
@@ -15480,6 +15077,9 @@ impl<const N: u16>
 
 #[cfg(feature = "v8")]
 pub type optional_VMState_9 = __Cr_optional_695cf<VMState<9>, __optional_move_base_VMState_9_0>;
+
+#[cfg(feature = "v8")]
+pub type optional_ZoneList_bool = __Cr_optional_695cf<ZoneList<bool>, __optional_move_base_ZoneList_bool_0>;
 
 #[cfg(feature = "v8")]
 pub type optional_ZoneList_Vector_u8 =
@@ -15662,6 +15262,10 @@ pub type optional_54ef =
 pub type optional_7f49 = __Cr_optional_695cf<CatchScopeImpl<Assembler_9a5c>, __optional_move_base_d46b>;
 
 #[cfg(feature = "v8")]
+pub type optional_FixedOpIndexSidetable_Liveness =
+    __Cr_optional_695cf<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>;
+
+#[cfg(feature = "v8")]
 pub type __Cr_optional_Snapshot_1e592 = __Cr_optional_15d95<SnapshotTable_Snapshot<OpIndex, VariableData>>;
 
 #[cfg(feature = "v8")]
@@ -15669,12 +15273,10 @@ pub type __Cr_optional_Snapshot_e77b4 =
     __Cr_optional_15d95<SnapshotTable_Snapshot<StoreObservability, MaybeRedundantStoresKeyData>>;
 
 #[cfg(feature = "v8")]
-pub type __Cr_optional_Snapshot_bb3db = __Cr_optional_15d95<SnapshotTable_Snapshot<Type, NoKeyData>>;
+pub type optional_SnapshotTableKey_bool_NoKeyData = __Cr_optional_15d95<SnapshotTableKey<bool, NoKeyData>>;
 
 #[cfg(feature = "v8")]
-pub type __Cr_optional_Variable_574c0 = __Cr_optional_15d95<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
->;
+pub type optional_SnapshotTableKey_Type_NoKeyData = __Cr_optional_15d95<SnapshotTableKey<Type, NoKeyData>>;
 
 #[cfg(feature = "v8")]
 pub type optional_V_Word32 = __Cr_optional_15d95<V<WordWithBits<32>>>;
@@ -15729,7 +15331,7 @@ pub type optional_Label = __Cr_optional_695cf<
 >;
 
 #[cfg(feature = "v8")]
-pub type __Cr_optional_Variable_0b236 =
+pub type optional_Variable =
     __Cr_optional_15d95<SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>;
 
 #[cfg(feature = "torque_base")]
@@ -15792,7 +15394,7 @@ impl<T: Copy>
 }
 
 #[cfg(feature = "torque_base")]
-pub type optional_Stack_string = __Cr_optional_695cf<Stack<string>, __optional_move_base_Stack_string_0>;
+pub type optional_Stack_string = __Cr_optional_695cf<Stack<basic_string<i8>>, __optional_move_base_Stack_string_0>;
 
 #[cfg(feature = "torque_base")]
 pub type optional_Stack_DefinitionLocation =
@@ -16480,35 +16082,49 @@ impl __Cr_optional_695cf<Zone, __optional_move_base_Zone_0> {
     }
 }
 
-impl __Cr_optional_695cf<string, __optional_move_base_string_0> {
+impl optional_string {
     #[inline]
     pub unsafe fn ctor_i8_array_ref<const N: usize>(this: *mut Self, __v: *const [i8; N]) {
-        __Cr___optional_move_assign_base_a32dd::<string, __optional_move_base_string_0>::ctor_in_place_t_i8_array_ref::<
-            N,
-        >(
-            this as *mut __Cr___optional_move_assign_base_a32dd<string, __optional_move_base_string_0>, in_place, __v
+        __optional_move_assign_base_string_0::ctor_in_place_t_i8_array_ref::<N>(
+            this as *mut __optional_move_assign_base_string_0,
+            in_place,
+            __v,
         );
     }
 
     #[inline]
-    pub unsafe fn __Cr_ctor_string_ref_389_bcf1b(this: *mut Self, __v: *const string) {
-        __Cr___optional_move_assign_base_a32dd::<string, __optional_move_base_string_0>::__Cr_ctor_in_place_t_string_ref_cd2df(this as *mut __Cr___optional_move_assign_base_a32dd<string, __optional_move_base_string_0>, in_place, __v);
+    pub unsafe fn __Cr_ctor_string_ref_389_bcf1b(this: *mut Self, __v: *const basic_string<i8>) {
+        __optional_move_assign_base_string_0::__Cr_ctor_in_place_t_string_ref_cd2df(
+            this as *mut __optional_move_assign_base_string_0,
+            in_place,
+            __v,
+        );
     }
 
     #[cfg(feature = "torque_base")]
     #[inline]
-    pub unsafe fn __Cr_ctor_string_ref_389_57ad3(this: *mut Self, __v: *mut string) {
-        __Cr___optional_move_assign_base_a32dd::<string, __optional_move_base_string_0>::__Cr_ctor_in_place_t_string_ref_44cef(this as *mut __Cr___optional_move_assign_base_a32dd<string, __optional_move_base_string_0>, in_place, __v);
+    pub unsafe fn __Cr_ctor_string_ref_389_57ad3(this: *mut Self, __v: *mut basic_string<i8>) {
+        __optional_move_assign_base_string_0::__Cr_ctor_in_place_t_string_ref_44cef(
+            this as *mut __optional_move_assign_base_string_0,
+            in_place,
+            __v,
+        );
     }
 
     #[inline]
-    pub unsafe fn __Cr_ctor_string_ref_389_f6363(this: *mut Self, __v: *mut string) {
-        __Cr___optional_move_assign_base_a32dd::<string, __optional_move_base_string_0>::__Cr_ctor_in_place_t_string_ref_0e1ad(this as *mut __Cr___optional_move_assign_base_a32dd<string, __optional_move_base_string_0>, in_place, __v);
+    pub unsafe fn __Cr_ctor_string_ref_389_f6363(this: *mut Self, __v: *mut basic_string<i8>) {
+        __optional_move_assign_base_string_0::__Cr_ctor_in_place_t_string_ref_0e1ad(
+            this as *mut __optional_move_assign_base_string_0,
+            in_place,
+            __v,
+        );
     }
 
     #[inline]
     pub unsafe fn __Cr_op_assign_nullopt_t_8daeb(this: *mut Self, p1: nullopt_t) -> *mut Self {
-        __Cr___optional_destruct_base_85709::<string>::__Cr_reset_7b03d(&raw mut (*this).base.base.base.base.base.base);
+        __Cr___optional_destruct_base_85709::<basic_string<i8>>::__Cr_reset_7b03d(
+            &raw mut (*this).base.base.base.base.base.base,
+        );
         this
     }
 }
@@ -16623,7 +16239,7 @@ impl<T: Copy> __Cr_optional_15d95<TNode<T>> {
 impl __Cr_optional_15d95<TNode<JSReceiver>> {
     #[cfg(feature = "builtins")]
     #[inline]
-    pub unsafe fn __Cr_new_T_389_ccc6f<T: Copy>(__v: *mut CodeAssembler_CheckedNode<T, true, false>) -> Self {
+    pub unsafe fn __Cr_new_T_389_ccc6f<T: Copy>(__v: *mut CodeAssembler_CheckedNode<T, true>) -> Self {
         Self {
             base: __Cr___optional_move_assign_base_0df29::<TNode<JSReceiver>>::__Cr_new_in_place_t_T_d7a85::<T>(
                 in_place, __v,
@@ -16755,7 +16371,7 @@ impl<T: Copy> __Cr_optional_15d95<NfaInterpreter_InterpreterThread<T>> {
 
 #[cfg(feature = "v8")]
 impl<_Args1: Copy, T: Copy>
-    __Cr_optional_15d95<__Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T, 1, 2>>>
+    __Cr_optional_15d95<__Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T>>>
 {
     #[cfg(feature = "unittests")]
     #[inline]
@@ -16763,22 +16379,22 @@ impl<_Args1: Copy, T: Copy>
         this: *mut Self,
         __args: *const in_place_index_t<0>,
         __args_2: *mut _Args1,
-    ) -> *mut __Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T, 1, 2>> {
+    ) -> *mut __Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T>> {
         __Cr___optional_destruct_base_48189::<
-            __Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T, 1, 2>>,
+            __Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T>>,
         >::reset(&raw mut (*this).base.base.base.base.base.base);
         __optional_storage_base::<
-            __Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T, 1, 2>>,
+            __Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T>>,
             __Cr___optional_destruct_base_48189<
-                __Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T, 1, 2>>,
+                __Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T>>,
             >,
         >::__construct_in_place_index_t_0_ref_T_163(
             &raw mut (*this).base.base.base.base.base, *__args, *__args_2
         );
         __optional_storage_base::<
-            __Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T, 1, 2>>,
+            __Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T>>,
             __Cr___optional_destruct_base_48189<
-                __Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T, 1, 2>>,
+                __Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T>>,
             >,
         >::__Cr___get_96e0b(&raw mut (*this).base.base.base.base.base)
     }
@@ -16786,7 +16402,7 @@ impl<_Args1: Copy, T: Copy>
 
 #[cfg(feature = "v8")]
 impl<T: Copy, _Args1: Copy>
-    __Cr_optional_15d95<__Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1, 1, 2>>>
+    __Cr_optional_15d95<__Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1>>>
 {
     #[cfg(feature = "unittests")]
     #[inline]
@@ -16794,22 +16410,22 @@ impl<T: Copy, _Args1: Copy>
         this: *mut Self,
         __args: *const in_place_index_t<1>,
         __args_2: *mut _Args1,
-    ) -> *mut __Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1, 1, 2>> {
+    ) -> *mut __Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1>> {
         __Cr___optional_destruct_base_48189::<
-            __Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1, 1, 2>>,
+            __Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1>>,
         >::reset(&raw mut (*this).base.base.base.base.base.base);
         __optional_storage_base::<
-            __Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1, 1, 2>>,
+            __Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1>>,
             __Cr___optional_destruct_base_48189<
-                __Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1, 1, 2>>,
+                __Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1>>,
             >,
         >::__construct_in_place_index_t_1_ref_T_163(
             &raw mut (*this).base.base.base.base.base, *__args, *__args_2
         );
         __optional_storage_base::<
-            __Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1, 1, 2>>,
+            __Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1>>,
             __Cr___optional_destruct_base_48189<
-                __Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1, 1, 2>>,
+                __Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1>>,
             >,
         >::__Cr___get_96e0b(&raw mut (*this).base.base.base.base.base)
     }

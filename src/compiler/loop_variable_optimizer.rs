@@ -26,7 +26,7 @@ use crate::src::flags::flags::FlagValues;
 use crate::src::utils::ostreams::StdoutStream;
 use crate::src::utils::utils::PrintF;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{ZoneMap_i32_InductionVariable_ptr, ZoneQueue, ZoneVector};
+use crate::src::zone::zone_containers::{ZoneQueue, ZoneVector, internal_ZoneMap_b5bd3};
 
 impl LoopVariableOptimizer {
     pub unsafe fn ctor(this: *mut Self, graph: *mut TFGraph, common: *mut CommonOperatorBuilder, zone: *mut Zone) {
@@ -41,7 +41,7 @@ impl LoopVariableOptimizer {
                 zone,
             );
         (*this).reduced_ = NodeAuxData::<bool>::compiler_new_usize_Zone_ptr_b5fa9(TFGraph::NodeCount(graph), zone);
-        ZoneMap_i32_InductionVariable_ptr::ctor(&raw mut (*this).induction_vars_, zone);
+        <internal_ZoneMap_b5bd3<i32, *mut InductionVariable>>::ctor(&raw mut (*this).induction_vars_, zone);
     }
 
     pub unsafe fn Run(this: *mut Self) {
@@ -664,7 +664,7 @@ pub struct LoopVariableOptimizer {
     pub zone_: *mut Zone,
     pub limits_: NodeAuxData<FunctionalList<LoopVariableOptimizer_Constraint>>,
     pub reduced_: NodeAuxData<bool>,
-    pub induction_vars_: ZoneMap_i32_InductionVariable_ptr,
+    pub induction_vars_: internal_ZoneMap_b5bd3<i32, *mut InductionVariable>,
 }
 
 impl rt::Destroy for LoopVariableOptimizer {
@@ -674,10 +674,12 @@ impl rt::Destroy for LoopVariableOptimizer {
 
 impl LoopVariableOptimizer {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { ZoneMap_i32_InductionVariable_ptr::dtor(&raw mut (*this).induction_vars_); }
+    pub unsafe fn dtor(this: *mut Self) {
+        <internal_ZoneMap_b5bd3<i32, *mut InductionVariable>>::dtor(&raw mut (*this).induction_vars_);
+    }
 
     #[inline]
-    pub unsafe fn induction_variables(this: *mut Self) -> *const ZoneMap_i32_InductionVariable_ptr {
+    pub unsafe fn induction_variables(this: *mut Self) -> *const internal_ZoneMap_b5bd3<i32, *mut InductionVariable> {
         &raw const (*this).induction_vars_
     }
 }

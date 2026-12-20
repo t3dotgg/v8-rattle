@@ -14,9 +14,8 @@ use crate::include::v8_platform::{
 };
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__atomic::atomic::{
-    __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __Cr_atomic_d8969, __atomic_base_ForceState_0,
-    __atomic_base_Unit_ptr_0, __atomic_base_WasmDetectedFeatures_0, __atomic_base_bool_0, __atomic_base_i32_0,
-    __atomic_base_usize_0, atomic_i32,
+    __Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __Cr_atomic_d8969, __atomic_base_Unit_ptr_0,
+    __atomic_base_WasmDetectedFeatures_0, atomic_i32, atomic_usize,
 };
 use crate::lib::__atomic::memory_order::{
     memory_order_acquire, memory_order_relaxed, memory_order_release, memory_order_seq_cst,
@@ -61,7 +60,7 @@ use crate::lib::source_location::{
     __Cr_source_location___impl_value_afcf8, __Cr_source_location___impl_value_fa411, source_location,
 };
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8, string};
+use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8};
 use crate::lib::string_view::basic_string_view;
 use crate::lib::tuple::{tuple_6fd1, tuple_shared_ptr_NativeModule_bool};
 use crate::lib::unordered_map::{__Cr_op_eq_T_T_95895, unordered_map_u32_FunctionTypeFeedback};
@@ -110,18 +109,18 @@ use crate::src::logging::counters::{Counters, DelayedCounterUpdates, Histogram, 
 use crate::src::logging::metrics::Recorder;
 use crate::src::objects::casting::{Cast_Smi_Object_Tagged, internal_Cast_Tagged_Object_SourceLocation_520_19179};
 use crate::src::objects::contexts::{Context, NativeContext};
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_object::{IsFixedArray, IsWasmFuncRef};
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::managed::CppGCManaged_Ptr;
 use crate::src::objects::map::Map;
 use crate::src::objects::object_predicates::IsSmi_Tagged_Object;
-use crate::src::objects::objects::UPDATE_WRITE_BARRIER;
+use crate::src::objects::objects::{Object, UPDATE_WRITE_BARRIER};
 use crate::src::objects::script::Script;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::isolate::IsolateForSandbox;
@@ -158,7 +157,7 @@ use crate::src::wasm::wasm_features::{
     CompileTimeImports, WasmDetectedFeature, WasmDetectedFeatures, WasmEnabledFeatures, compile_time_import,
     wasm_detected_feature,
 };
-use crate::src::wasm::wasm_import_wrapper_cache::{ImportWrapperCacheKey, ImportWrapperCacheKey_Hash};
+use crate::src::wasm::wasm_import_wrapper_cache::ImportWrapperCacheKey;
 use crate::src::wasm::wasm_module::{
     CallSiteFeedback, CallSiteFeedback_PolymorphicCase, CompilationPriority, FunctionTypeFeedback, ModuleWireBytes,
     TruncatedUserString, WasmDebugSymbols, WasmModule, WireBytesRef, declared_function_index,
@@ -166,7 +165,7 @@ use crate::src::wasm::wasm_module::{
 use crate::src::wasm::wasm_objects::{
     FeedbackConstants, WasmFuncRef, WasmInternalFunction, WasmModuleObject, WasmTrustedInstanceData,
 };
-use crate::src::wasm::wasm_result::{ErrorThrower, Result_, Result__shared_ptr_WasmModule, WasmError};
+use crate::src::wasm::wasm_result::{ErrorThrower, Result_, WasmError};
 use crate::src::wasm::wasm_serialization::DeserializeNativeModule;
 use crate::src::wasm::wasm_tier::{DebugState, ExecutionTier, execution_tier, kForDebugging, kNotForDebugging};
 use crate::src::wasm::wasm_wrapper_cache::{WasmWrapperCache, WasmWrapperHandle};
@@ -177,7 +176,7 @@ use crate::src::zone::zone::Zone;
 #[derive(Clone, Copy)]
 pub struct BackgroundCompileScope {
     /// Keep the native module alive while in this scope.
-    pub native_module_: shared_ptr<NativeModule, *mut NativeModule>,
+    pub native_module_: shared_ptr<NativeModule>,
 }
 
 impl rt::Destroy for BackgroundCompileScope {
@@ -187,9 +186,7 @@ impl rt::Destroy for BackgroundCompileScope {
 
 impl BackgroundCompileScope {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        shared_ptr::<NativeModule, *mut NativeModule>::dtor(&raw mut (*this).native_module_);
-    }
+    pub unsafe fn dtor(this: *mut Self) { <shared_ptr<NativeModule>>::dtor(&raw mut (*this).native_module_); }
 
     #[inline]
     pub unsafe fn new(mut native_module: weak_ptr<NativeModule>) -> Self {
@@ -218,8 +215,8 @@ pub struct CompilationUnitQueues {
     pub num_imported_functions_: i32,
     pub num_declared_functions_: i32,
     pub big_units_queue_: CompilationUnitQueues_BigUnitsQueue,
-    pub num_units_: [__Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>; kNumPhases as usize],
-    pub num_priority_units_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub num_units_: [atomic_usize; kNumPhases as usize],
+    pub num_priority_units_: atomic_usize,
     pub top_tier_compiled_: unique_ptr_atomic_bool_array,
     pub next_queue_to_add: atomic_i32,
 }
@@ -250,11 +247,11 @@ impl CompilationUnitQueues {
         (*this).num_declared_functions_ = num_declared_functions;
         CompilationUnitQueues_BigUnitsQueue::ctor(&raw mut (*this).big_units_queue_);
         rt::construct_array(
-            &raw mut (*this).num_units_ as *mut __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+            &raw mut (*this).num_units_ as *mut atomic_usize,
             rt::len(&raw const (*this).num_units_),
-            |e_1| *e_1 = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_7b0b1(),
+            |e_1| *e_1 = atomic_usize::__Cr_new_7b0b1(),
         );
-        (*this).num_priority_units_ = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).num_priority_units_ = atomic_usize::__Cr_new_T_c444d(0);
         (*this).top_tier_compiled_ = unique_ptr_atomic_bool_array::__Cr_new_435_2f58f();
         (*this).next_queue_to_add = atomic_i32::__Cr_new_T_c444d(0);
         // Add one first queue, to add units to.
@@ -306,7 +303,7 @@ impl CompilationUnitQueues {
         ) {
             // Set a limit between {min} and {2*min}, but not smaller than {10}.
             let limit = min.wrapping_add(rt::div(min.wrapping_mul(queue_id), num_queues));
-            __atomic_base_i32_0::store(
+            <__Cr___atomic_base_65f19<i32>>::store(
                 &raw mut (*(*queue).op_arrow()).publish_limit.base.base,
                 limit,
                 memory_order_relaxed,
@@ -326,8 +323,8 @@ impl CompilationUnitQueues {
         let unit = Self::GetNextUnitOfPhase(this, queue, phase as i32);
         if unit.__Cr_to_bool_const_b2e93() {
             __Cr___atomic_base_b8bb1::<usize>::fetch_sub_usize(
-                (&raw mut (*this).num_units_ as *mut __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>)
-                    .offset(phase as isize) as *mut __Cr___atomic_base_b8bb1<usize>,
+                (&raw mut (*this).num_units_ as *mut atomic_usize).offset(phase as isize)
+                    as *mut __Cr___atomic_base_b8bb1<usize>,
                 1,
                 memory_order_relaxed,
             );
@@ -346,12 +343,12 @@ impl CompilationUnitQueues {
         // Add to the individual queues in a round-robin fashion. No special care is
         // taken to balance them; they will be balanced by work stealing.
         let queue: *mut CompilationUnitQueues_QueueImpl = {
-            let mut queue_to_add = __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
+            let mut queue_to_add = <__Cr___atomic_base_65f19<i32>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).next_queue_to_add.base.base,
                 memory_order_relaxed,
             );
             let _queues_guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).queues_mutex_));
-            while !__atomic_base_i32_0::compare_exchange_weak(
+            while !<__Cr___atomic_base_65f19<i32>>::compare_exchange_weak(
                 &raw mut (*this).next_queue_to_add.base.base,
                 &raw mut queue_to_add,
                 Self::next_task_id(this, queue_to_add, vector_unique_ptr_QueueImpl::size(&raw const (*this).queues_)),
@@ -385,8 +382,8 @@ impl CompilationUnitQueues {
                     continue;
                 }
                 __Cr___atomic_base_b8bb1::<usize>::fetch_add_usize(
-                    (&raw mut (*this).num_units_ as *mut __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>)
-                        .offset(phase as isize) as *mut __Cr___atomic_base_b8bb1<usize>,
+                    (&raw mut (*this).num_units_ as *mut atomic_usize).offset(phase as isize)
+                        as *mut __Cr___atomic_base_b8bb1<usize>,
                     units.size(),
                     memory_order_relaxed,
                 );
@@ -409,10 +406,10 @@ impl CompilationUnitQueues {
                                 &mut &raw mut (*this).big_units_queue_.mutex,
                             );
                         }
-                        __atomic_base_bool_0::store(
-                            (&raw mut (*this).big_units_queue_.has_units
-                                as *mut __Cr_atomic_d82f7<bool, __atomic_base_bool_0>)
-                                .offset(phase as isize) as *mut __atomic_base_bool_0,
+                        <__Cr___atomic_base_65f19<bool>>::store(
+                            (&raw mut (*this).big_units_queue_.has_units as *mut __Cr_atomic_d82f7<bool>)
+                                .offset(phase as isize)
+                                as *mut __Cr___atomic_base_65f19<bool>,
                             true,
                             memory_order_relaxed,
                         );
@@ -440,11 +437,11 @@ impl CompilationUnitQueues {
         // add new units with higher priorities, and use the
         // {CompilationUnitQueues::top_tier_compiled_} array to discard units for
         // functions which are already being compiled.
-        let mut queue_to_add = __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
+        let mut queue_to_add = <__Cr___atomic_base_65f19<i32>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).next_queue_to_add.base.base,
             memory_order_relaxed,
         );
-        while !__atomic_base_i32_0::compare_exchange_weak(
+        while !<__Cr___atomic_base_65f19<i32>>::compare_exchange_weak(
             &raw mut (*this).next_queue_to_add.base.base,
             &raw mut queue_to_add,
             Self::next_task_id(this, queue_to_add, vector_unique_ptr_QueueImpl::size(&raw const (*this).queues_)),
@@ -474,23 +471,19 @@ impl CompilationUnitQueues {
     /// if this method returns non-zero.
     #[inline]
     pub unsafe fn GetSizeForPhase(this: *const Self, phase: CompilationPhase) -> usize {
-        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
-            &raw const (*(&raw const (*this).num_units_
-                as *const __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>)
-                .offset(phase as isize))
-            .base
-            .base,
+        <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*(&raw const (*this).num_units_ as *const atomic_usize).offset(phase as isize)).base.base,
             memory_order_relaxed,
         )
     }
 
     #[inline]
     pub unsafe fn AllowAnotherTopTierJob(this: *mut Self, func_index: u32) {
-        __atomic_base_bool_0::store(
+        <__Cr___atomic_base_65f19<bool>>::store(
             (*this)
                 .top_tier_compiled_
                 .__Cr_op_index_usize_const_49957(Self::declared_function_index(this, func_index as i32) as usize)
-                as *mut __atomic_base_bool_0,
+                as *mut __Cr___atomic_base_65f19<bool>,
             false,
             memory_order_relaxed,
         );
@@ -536,7 +529,7 @@ impl CompilationUnitQueues_NonblockingPriorityUnit {
 pub struct CompilationUnitQueues_BigUnitsQueue {
     pub mutex: Mutex,
     /// Can be read concurrently to check whether any elements are in the queue.
-    pub has_units: [__Cr_atomic_d82f7<bool, __atomic_base_bool_0>; kNumPhases as usize],
+    pub has_units: [__Cr_atomic_d82f7<bool>; kNumPhases as usize],
     /// Protected by {mutex}:
     pub units: [priority_queue_BigUnit_77dd; kNumPhases as usize],
 }
@@ -555,9 +548,9 @@ impl CompilationUnitQueues_BigUnitsQueue {
     pub unsafe fn ctor(this: *mut Self) {
         Mutex::ctor(&raw mut (*this).mutex);
         rt::construct_array(
-            &raw mut (*this).has_units as *mut __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+            &raw mut (*this).has_units as *mut __Cr_atomic_d82f7<bool>,
             rt::len(&raw const (*this).has_units),
-            |e_1| *e_1 = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_19f88(),
+            |e_1| *e_1 = <__Cr_atomic_d82f7<bool>>::__Cr_new_19f88(),
         );
         rt::construct_array(
             &raw mut (*this).units as *mut priority_queue_BigUnit_77dd,
@@ -671,9 +664,9 @@ impl CompilationUnitQueues {
     #[inline]
     pub unsafe fn GetBigUnitOfPhase(this: *mut Self, phase: i32) -> __Cr_optional_15d95<WasmCompilationUnit> {
         // Fast path without locking.
-        if !__atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
-            (&raw mut (*this).big_units_queue_.has_units as *mut __Cr_atomic_d82f7<bool, __atomic_base_bool_0>)
-                .offset(phase as isize) as *const __atomic_base_bool_0,
+        if !<__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
+            (&raw mut (*this).big_units_queue_.has_units as *mut __Cr_atomic_d82f7<bool>).offset(phase as isize)
+                as *const __Cr___atomic_base_65f19<bool>,
             memory_order_relaxed,
         ) {
             return __Cr_optional_15d95::<WasmCompilationUnit>::__Cr_new_0c043();
@@ -694,9 +687,9 @@ impl CompilationUnitQueues {
         if priority_queue_BigUnit_77dd::__Cr_empty_const_b9449(
             (&raw mut (*this).big_units_queue_.units as *mut priority_queue_BigUnit_77dd).offset(phase as isize),
         ) {
-            __atomic_base_bool_0::store(
-                (&raw mut (*this).big_units_queue_.has_units as *mut __Cr_atomic_d82f7<bool, __atomic_base_bool_0>)
-                    .offset(phase as isize) as *mut __atomic_base_bool_0,
+            <__Cr___atomic_base_65f19<bool>>::store(
+                (&raw mut (*this).big_units_queue_.has_units as *mut __Cr_atomic_d82f7<bool>).offset(phase as isize)
+                    as *mut __Cr___atomic_base_65f19<bool>,
                 false,
                 memory_order_relaxed,
             );
@@ -710,7 +703,7 @@ impl CompilationUnitQueues {
         queue: *mut CompilationUnitQueues_QueueImpl,
     ) -> __Cr_optional_15d95<WasmCompilationUnit> {
         // Fast path without locking.
-        if __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        if <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).num_priority_units_.base.base,
             memory_order_relaxed,
         ) == 0
@@ -728,7 +721,7 @@ impl CompilationUnitQueues {
                     1,
                     memory_order_relaxed,
                 );
-                if !__atomic_base_bool_0::exchange((*this).top_tier_compiled_.__Cr_op_index_usize_const_49957(Self::declared_function_index(this, unit.func_index()) as usize) as *mut __atomic_base_bool_0, true, memory_order_relaxed) {
+                if !<__Cr___atomic_base_65f19<bool>>::exchange((*this).top_tier_compiled_.__Cr_op_index_usize_const_49957(Self::declared_function_index(this, unit.func_index()) as usize) as *mut __Cr___atomic_base_65f19<bool>, true, memory_order_relaxed) {
                     return __Cr_optional_15d95::<WasmCompilationUnit>::__Cr_new_T_389_124fd(unit);
                 }
                 __Cr___atomic_base_b8bb1::<usize>::fetch_sub_usize(
@@ -847,7 +840,7 @@ impl CompilationUnitQueues {
                     1,
                     memory_order_relaxed,
                 );
-                if !__atomic_base_bool_0::exchange((*this).top_tier_compiled_.__Cr_op_index_usize_const_49957(Self::declared_function_index(this, unit.func_index()) as usize) as *mut __atomic_base_bool_0, true, memory_order_relaxed) {
+                if !<__Cr___atomic_base_65f19<bool>>::exchange((*this).top_tier_compiled_.__Cr_op_index_usize_const_49957(Self::declared_function_index(this, unit.func_index()) as usize) as *mut __Cr___atomic_base_65f19<bool>, true, memory_order_relaxed) {
                     __Cr_optional_15d95::<WasmCompilationUnit>::op_assign_WasmCompilationUnit_ref_0(&raw mut returned_unit, &raw mut unit);
                     break;
                 }
@@ -908,10 +901,8 @@ impl CompilationUnitQueues {
             );
         }
         // For {top_tier_compiled_}.
-        result = result.wrapping_add(
-            size_of::<__Cr_atomic_d82f7<bool, __atomic_base_bool_0>>()
-                .wrapping_mul((*this).num_declared_functions_ as usize),
-        );
+        result = result
+            .wrapping_add(size_of::<__Cr_atomic_d82f7<bool>>().wrapping_mul((*this).num_declared_functions_ as usize));
         result
     }
 }
@@ -920,7 +911,7 @@ impl CompilationUnitQueues_Queue {
     pub unsafe fn ShouldPublish(this: *const Self, num_processed_units: i32) -> bool {
         let queue = this as *const CompilationUnitQueues_QueueImpl;
         num_processed_units
-            >= __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
+            >= <__Cr___atomic_base_65f19<i32>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*queue).publish_limit.base.base,
                 memory_order_relaxed,
             )
@@ -939,10 +930,10 @@ pub struct CompilationStateImpl {
     pub native_module_weak_: weak_ptr<NativeModule>,
     /// Compilation error, atomically updated. This flag can be updated and read
     /// using relaxed semantics.
-    pub compile_failed_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+    pub compile_failed_: __Cr_atomic_d82f7<bool>,
     /// True if compilation was cancelled and worker threads should return. This
     /// flag can be updated and read using relaxed semantics.
-    pub compile_cancelled_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+    pub compile_cancelled_: __Cr_atomic_d82f7<bool>,
     pub compilation_unit_queues_: CompilationUnitQueues,
     /// This mutex protects all information of this {CompilationStateImpl} which is
     /// being accessed concurrently.
@@ -960,7 +951,7 @@ pub struct CompilationStateImpl {
     /// Abstraction over the storage of the wire bytes. Held in a shared_ptr so
     /// that background compilation jobs can keep the storage alive while
     /// compiling.
-    pub wire_bytes_storage_: shared_ptr<WireBytesStorage, *mut WireBytesStorage>,
+    pub wire_bytes_storage_: shared_ptr<WireBytesStorage>,
     // End of fields protected by {mutex_}.
     //
     /// This mutex protects the callbacks vector, and the counters used to
@@ -982,7 +973,7 @@ pub struct CompilationStateImpl {
     /// protected by the {callbacks_mutes_}, with exceptions during
     /// initialization (see comment in
     /// {CompilationStateImpl::InitializeCompilationUnitForSingleFunction}).
-    pub compilation_progress_: UniqueArray<u8, *mut u8>,
+    pub compilation_progress_: UniqueArray<u8>,
     /// The timestamp of the last nonblocking compilation.
     /// This field is updated on every publishing of nonblocking code, and is reset
     /// once caching is triggered. Hence it also informs whether a caching task is
@@ -1008,10 +999,10 @@ impl CompilationStateImpl {
             &raw mut (*this).publish_state_ as *mut CompilationStateImpl_PublishState,
             rt::len(&raw const (*this).publish_state_),
         );
-        UniqueArray::<u8, *mut u8>::base_dtor_4cf7b(&raw mut (*this).compilation_progress_);
+        <UniqueArray<u8>>::base_dtor_4cf7b(&raw mut (*this).compilation_progress_);
         vector_f59a::__Cr_dtor_f61cd(&raw mut (*this).callbacks_);
         Mutex::dtor(&raw mut (*this).callbacks_mutex_);
-        shared_ptr::<WireBytesStorage, *mut WireBytesStorage>::dtor(&raw mut (*this).wire_bytes_storage_);
+        <shared_ptr<WireBytesStorage>>::dtor(&raw mut (*this).wire_bytes_storage_);
         unique_ptr_JobHandle::__Cr_dtor_1a1d1(&raw mut (*this).nonblocking_compile_job_);
         unique_ptr_JobHandle::__Cr_dtor_1a1d1(&raw mut (*this).blocking_liftoff_compile_job_);
         Mutex::dtor(&raw mut (*this).mutex_);
@@ -1076,29 +1067,26 @@ impl CompilationStateImpl {
 
     #[inline]
     pub unsafe fn failed(this: *const Self) -> bool {
-        __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).compile_failed_.base,
             memory_order_relaxed,
         )
     }
 
     #[inline]
-    pub unsafe fn SetWireBytesStorage(
-        this: *mut Self,
-        mut wire_bytes_storage: shared_ptr<WireBytesStorage, *mut WireBytesStorage>,
-    ) {
+    pub unsafe fn SetWireBytesStorage(this: *mut Self, mut wire_bytes_storage: shared_ptr<WireBytesStorage>) {
         let _wire_bytes_storage = rt::guard(&raw mut wire_bytes_storage);
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
-        shared_ptr::<WireBytesStorage, *mut WireBytesStorage>::__Cr_op_assign_T_9eac1(
+        <shared_ptr<WireBytesStorage>>::__Cr_op_assign_T_9eac1(
             &raw mut (*this).wire_bytes_storage_,
             &raw mut wire_bytes_storage,
         );
     }
 
     #[inline]
-    pub unsafe fn GetWireBytesStorage(this: *const Self) -> shared_ptr<WireBytesStorage, *mut WireBytesStorage> {
+    pub unsafe fn GetWireBytesStorage(this: *const Self) -> shared_ptr<WireBytesStorage> {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(this as *mut Self)).mutex_));
-        shared_ptr::<WireBytesStorage, *mut WireBytesStorage>::__Cr_new_T_d58d3((*this).wire_bytes_storage_)
+        <shared_ptr<WireBytesStorage>>::__Cr_new_T_d58d3((*this).wire_bytes_storage_)
     }
 
     #[inline]
@@ -1228,18 +1216,15 @@ impl CompilationState {
         CompilationStateImpl::SetError(local_Impl_CompilationState_ptr_24dd7(this));
     }
 
-    pub unsafe fn SetWireBytesStorage(
-        this: *mut Self,
-        mut wire_bytes_storage: shared_ptr<WireBytesStorage, *mut WireBytesStorage>,
-    ) {
+    pub unsafe fn SetWireBytesStorage(this: *mut Self, mut wire_bytes_storage: shared_ptr<WireBytesStorage>) {
         let _wire_bytes_storage = rt::guard(&raw mut wire_bytes_storage);
         CompilationStateImpl::SetWireBytesStorage(
             local_Impl_CompilationState_ptr_24dd7(this),
-            shared_ptr::<WireBytesStorage, *mut WireBytesStorage>::__Cr_new_T_8c1f9(&raw mut wire_bytes_storage),
+            <shared_ptr<WireBytesStorage>>::__Cr_new_T_8c1f9(&raw mut wire_bytes_storage),
         );
     }
 
-    pub unsafe fn GetWireBytesStorage(this: *const Self) -> shared_ptr<WireBytesStorage, *mut WireBytesStorage> {
+    pub unsafe fn GetWireBytesStorage(this: *const Self) -> shared_ptr<WireBytesStorage> {
         CompilationStateImpl::GetWireBytesStorage(local_Impl_CompilationState_ptr_0be39(this))
     }
 
@@ -1302,7 +1287,7 @@ impl CompilationState {
     /// such that it can keep it alive (by regaining a {std::shared_ptr}) in
     /// certain scopes.
     pub unsafe fn New(
-        native_module: *const shared_ptr<NativeModule, *mut NativeModule>,
+        native_module: *const shared_ptr<NativeModule>,
         detected_features: WasmDetectedFeatures,
     ) -> unique_ptr_CompilationState {
         let p_1 = rt::operator_new(size_of::<CompilationStateImpl>()) as *mut CompilationStateImpl;
@@ -1392,6 +1377,7 @@ pub unsafe fn GetLazyCompilationTiers(
         tiers.nonblocking_tier = tiers.blocking_tier;
     }
     // Correct nonblocking tier if necessary.
+    const { assert!(execution_tier::kLiftoff < execution_tier::kTurbofan, "Assume an order on execution tiers") };
     if tiers.blocking_tier > tiers.nonblocking_tier {
         tiers.nonblocking_tier = tiers.blocking_tier;
     }
@@ -1598,8 +1584,8 @@ pub unsafe fn IsCrossInstanceCall(obj: Tagged_Object, isolate: *mut Isolate) -> 
 #[derive(Clone, Copy)]
 pub struct FeedbackMaker {
     pub isolate_: *mut Isolate,
-    pub instance_data_: internal_Tagged_c3d49<WasmTrustedInstanceData, Tagged_HeapObject>,
-    pub result_: UniqueArray<CallSiteFeedback, *mut CallSiteFeedback>,
+    pub instance_data_: internal_Tagged_c3d49<WasmTrustedInstanceData>,
+    pub result_: UniqueArray<CallSiteFeedback>,
     pub seen_calls_: i32,
     pub num_imported_functions_: i32,
     pub func_index_: i32,
@@ -1619,21 +1605,19 @@ impl rt::Destroy for FeedbackMaker {
 
 impl FeedbackMaker {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        UniqueArray::<CallSiteFeedback, *mut CallSiteFeedback>::base_dtor_aa88d(&raw mut (*this).result_);
-    }
+    pub unsafe fn dtor(this: *mut Self) { <UniqueArray<CallSiteFeedback>>::base_dtor_aa88d(&raw mut (*this).result_); }
 
     #[inline]
     pub unsafe fn new(
         isolate: *mut Isolate,
-        trusted_instance_data: internal_Tagged_c3d49<WasmTrustedInstanceData, Tagged_HeapObject>,
+        trusted_instance_data: internal_Tagged_c3d49<WasmTrustedInstanceData>,
         func_index: i32,
         num_calls: i32,
     ) -> Self {
         let mut this = Self {
             isolate_: isolate,
             instance_data_: trusted_instance_data,
-            result_: rt::room!(UniqueArray<CallSiteFeedback, *mut CallSiteFeedback>),
+            result_: rt::room!(UniqueArray<CallSiteFeedback>),
             seen_calls_: 0,
             num_imported_functions_: 0,
             func_index_: 0,
@@ -1643,10 +1627,7 @@ impl FeedbackMaker {
             has_non_inlineable_targets_: false,
             is_megamorphic_: false,
         };
-        UniqueArray::<CallSiteFeedback, *mut CallSiteFeedback>::base_NewForOverwrite_usize_f29bb(
-            &raw mut this.result_,
-            num_calls as usize,
-        );
+        <UniqueArray<CallSiteFeedback>>::base_NewForOverwrite_usize_f29bb(&raw mut this.result_, num_calls as usize);
         this.seen_calls_ = 0;
         this.num_imported_functions_ =
             (*WasmTrustedInstanceData::module(trusted_instance_data.op_arrow())).num_imported_functions as i32;
@@ -1658,11 +1639,7 @@ impl FeedbackMaker {
     }
 
     #[inline]
-    pub unsafe fn AddCallRefCandidate(
-        this: *mut Self,
-        funcref: internal_Tagged_c3d49<WasmFuncRef, Tagged_HeapObject>,
-        count: i32,
-    ) {
+    pub unsafe fn AddCallRefCandidate(this: *mut Self, funcref: internal_Tagged_c3d49<WasmFuncRef>, count: i32) {
         let internal_function =
             WasmFuncRef::internal(funcref.op_arrow(), IsolateForSandbox::new_Isolate((*this).isolate_));
         // Discard cross-instance calls, as we can only inline same-instance code.
@@ -1774,7 +1751,7 @@ impl FeedbackMaker {
     #[inline]
     pub unsafe fn AddResult(this: *mut Self, feedback: *mut CallSiteFeedback) {
         CallSiteFeedback::wasm_op_assign_CallSiteFeedback_ref_9257e(
-            UniqueArray::<CallSiteFeedback, *mut CallSiteFeedback>::base_op_index_usize_const_a2667(
+            <UniqueArray<CallSiteFeedback>>::base_op_index_usize_const_a2667(
                 &raw const (*this).result_,
                 (*this).seen_calls_ as usize,
             ),
@@ -1838,7 +1815,7 @@ impl FeedbackMaker {
             );
         }
         CallSiteFeedback::set_has_non_inlineable_targets(
-            UniqueArray::<CallSiteFeedback, *mut CallSiteFeedback>::base_op_index_usize_const_a2667(
+            <UniqueArray<CallSiteFeedback>>::base_op_index_usize_const_a2667(
                 &raw const (*this).result_,
                 (*this).seen_calls_.wrapping_sub(1) as usize,
             ),
@@ -1860,8 +1837,8 @@ impl FeedbackMaker {
     /// {GetResult} can only be called on a r-value reference to make it more
     /// obvious at call sites that {this} should not be used after this operation.
     #[inline]
-    pub unsafe fn GetResult(ret: *mut UniqueArray<CallSiteFeedback, *mut CallSiteFeedback>, this: *mut Self) {
-        UniqueArray::<CallSiteFeedback, *mut CallSiteFeedback>::ctor_CallSiteFeedback(ret, &raw mut (*this).result_);
+    pub unsafe fn GetResult(ret: *mut UniqueArray<CallSiteFeedback>, this: *mut Self) {
+        <UniqueArray<CallSiteFeedback>>::ctor_CallSiteFeedback(ret, &raw mut (*this).result_);
     }
 }
 
@@ -1869,7 +1846,7 @@ impl TransitiveTypeFeedbackProcessor {
     pub unsafe fn ctor(
         this: *mut Self,
         isolate: *mut Isolate,
-        trusted_instance_data: internal_Tagged_c3d49<WasmTrustedInstanceData, Tagged_HeapObject>,
+        trusted_instance_data: internal_Tagged_c3d49<WasmTrustedInstanceData>,
     ) {
         _ = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         (*this).isolate_ = isolate;
@@ -1884,7 +1861,7 @@ impl TransitiveTypeFeedbackProcessor {
 
     pub unsafe fn ProcessAll(
         isolate: *mut Isolate,
-        trusted_instance_data: internal_Tagged_c3d49<WasmTrustedInstanceData, Tagged_HeapObject>,
+        trusted_instance_data: internal_Tagged_c3d49<WasmTrustedInstanceData>,
     ) {
         rt::local!(ttfp, Self);
         Self::ctor(ttfp, isolate, trusted_instance_data);
@@ -1900,9 +1877,9 @@ impl TransitiveTypeFeedbackProcessor {
 
     pub unsafe fn ProcessFunction(this: *mut Self, func_index: i32) {
         let which_vector = declared_function_index((*this).module_, func_index);
-        let maybe_feedback = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+        let maybe_feedback = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
             WasmTrustedInstanceData::feedback_vectors((*this).instance_data_.op_arrow()).op_arrow()
-                as *const TaggedArrayBase_FixedArray_Object,
+                as *const TaggedArrayBase<FixedArray, Object>,
             which_vector as u32,
         );
         if !IsFixedArray(maybe_feedback) {
@@ -1912,7 +1889,7 @@ impl TransitiveTypeFeedbackProcessor {
             maybe_feedback,
             SourceLocation::CurrentIfDebug(),
         );
-        let call_targets = base_Vector_02473::<u32>::new_T_59(UniqueArray::<u32, *mut u32>::base_as_span_const_05b4d(
+        let call_targets = base_Vector_02473::<u32>::new_T_59(<UniqueArray<u32>>::base_as_span_const_05b4d(
             &raw const (*unordered_map_u32_FunctionTypeFeedback::__Cr_op_index_u32_ref_776f5(
                 &raw mut (*((*this).module_ as *mut WasmModule)).type_feedback.feedback_for_function,
                 &mut (func_index as u32),
@@ -1969,12 +1946,12 @@ impl TransitiveTypeFeedbackProcessor {
                 (i.wrapping_sub(FeedbackConstants::kHeaderSlots as u32)
                     / FeedbackConstants::kSlotsPerInstruction as u32) as usize,
             );
-            let first_slot = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                feedback.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            let first_slot = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                feedback.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 i,
             );
-            let second_slot = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                feedback.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            let second_slot = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                feedback.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 i.wrapping_add(1),
             );
             if sentinel_or_target != FunctionTypeFeedback::kCallRef
@@ -2035,14 +2012,14 @@ impl TransitiveTypeFeedbackProcessor {
                     let mut j: u32 = 0;
                     while j < checked_polymorphic_length {
                         let target = internal_Cast_Tagged_Object_SourceLocation_520_19179::<WasmFuncRef>(
-                            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                                polymorphic.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                                polymorphic.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                                 j,
                             ),
                             SourceLocation::CurrentIfDebug(),
                         );
-                        let count = Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                            polymorphic.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                        let count = Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                            polymorphic.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                             j.wrapping_add(1),
                         ));
                         FeedbackMaker::AddCallRefCandidate(&raw mut fm, target, count);
@@ -2051,12 +2028,12 @@ impl TransitiveTypeFeedbackProcessor {
                 } else {
                     let mut j: u32 = 0;
                     while j < checked_polymorphic_length {
-                        let target = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                            polymorphic.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                        let target = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                            polymorphic.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                             j,
                         );
-                        let count = Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                            polymorphic.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                        let count = Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                            polymorphic.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                             j.wrapping_add(1),
                         ));
                         FeedbackMaker::AddCallIndirectCandidate(&raw mut fm, target, count);
@@ -2087,12 +2064,10 @@ impl TransitiveTypeFeedbackProcessor {
                 .feedback_vector;
                 let feedback_index = (i.wrapping_sub(FeedbackConstants::kHeaderSlots as u32)
                     / FeedbackConstants::kSlotsPerInstruction as u32) as usize;
-                if feedback_index < UniqueArray::<CallSiteFeedback, *mut CallSiteFeedback>::size(existing) {
+                if feedback_index < <UniqueArray<CallSiteFeedback>>::size(existing) {
                     let old_feedback =
-                        UniqueArray::<CallSiteFeedback, *mut CallSiteFeedback>::base_op_index_usize_const_a2667(
-                            existing,
-                            feedback_index,
-                        ) as *const CallSiteFeedback;
+                        <UniqueArray<CallSiteFeedback>>::base_op_index_usize_const_a2667(existing, feedback_index)
+                            as *const CallSiteFeedback;
                     if CallSiteFeedback::has_non_inlineable_targets(old_feedback) {
                         FeedbackMaker::set_has_non_inlineable_targets(&raw mut fm);
                     }
@@ -2122,16 +2097,16 @@ impl TransitiveTypeFeedbackProcessor {
             FeedbackMaker::FinalizeCall(&raw mut fm);
             i = i.wrapping_add(FeedbackConstants::kSlotsPerInstruction as u32);
         }
-        let mut result = rt::room!(UniqueArray<CallSiteFeedback, *mut CallSiteFeedback>);
+        let mut result = rt::room!(UniqueArray<CallSiteFeedback>);
         FeedbackMaker::GetResult(&raw mut result, &raw mut fm);
         let _result = rt::guard(&raw mut result);
         Self::EnqueueCallees(
             this,
-            base_Vector_02473::<CallSiteFeedback>::new_T_59(
-                UniqueArray::<CallSiteFeedback, *mut CallSiteFeedback>::base_as_span_const_05b4d(&raw const result),
-            ),
+            base_Vector_02473::<CallSiteFeedback>::new_T_59(<UniqueArray<CallSiteFeedback>>::base_as_span_const_05b4d(
+                &raw const result,
+            )),
         );
-        UniqueArray::<CallSiteFeedback, *mut CallSiteFeedback>::base_op_assign_T_85_e5aff(
+        <UniqueArray<CallSiteFeedback>>::base_op_assign_T_85_e5aff(
             &raw mut (*unordered_map_u32_FunctionTypeFeedback::__Cr_op_index_u32_ref_776f5(
                 (*this).feedback_for_function_,
                 &mut (func_index as u32),
@@ -2144,8 +2119,8 @@ impl TransitiveTypeFeedbackProcessor {
             &mut (func_index as u32),
         ))
         .num_invocations = Cast_Smi_Object_Tagged(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                feedback.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                feedback.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 0,
             ),
             SourceLocation::CurrentIfDebug(),
@@ -2156,7 +2131,7 @@ impl TransitiveTypeFeedbackProcessor {
 
 pub unsafe fn TriggerTierUp(
     isolate: *mut Isolate,
-    trusted_instance_data: internal_Tagged_c3d49<WasmTrustedInstanceData, Tagged_HeapObject>,
+    trusted_instance_data: internal_Tagged_c3d49<WasmTrustedInstanceData>,
     func_index: i32,
 ) {
     let native_module = WasmTrustedInstanceData::native_module(trusted_instance_data.op_arrow());
@@ -2168,7 +2143,7 @@ pub unsafe fn TriggerTierUp(
         let _mutex_guard =
             rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(module as *mut WasmModule)).type_feedback.mutex));
         let array_index = declared_function_index(module, func_index);
-        __atomic_base_ForceState_0::store(
+        <__Cr___atomic_base_65f19<u32>>::store(
             &raw mut (*WasmTrustedInstanceData::tiering_budget_array(trusted_instance_data.op_arrow())
                 .offset(array_index as isize))
             .base
@@ -2206,7 +2181,7 @@ pub unsafe fn TriggerTierUp(
 
 pub unsafe fn TierUpNowForTesting(
     isolate: *mut Isolate,
-    trusted_instance_data: internal_Tagged_c3d49<WasmTrustedInstanceData, Tagged_HeapObject>,
+    trusted_instance_data: internal_Tagged_c3d49<WasmTrustedInstanceData>,
     func_index: i32,
 ) {
     let native_module = WasmTrustedInstanceData::native_module(trusted_instance_data.op_arrow());
@@ -2223,7 +2198,7 @@ pub unsafe fn TierUpNowForTesting(
 
 pub unsafe fn TierUpAllForTesting(
     isolate: *mut Isolate,
-    trusted_instance_data: internal_Tagged_c3d49<WasmTrustedInstanceData, Tagged_HeapObject>,
+    trusted_instance_data: internal_Tagged_c3d49<WasmTrustedInstanceData>,
 ) {
     let native_module = WasmTrustedInstanceData::native_module(trusted_instance_data.op_arrow());
     let mod_ = NativeModule::module(native_module);
@@ -2502,15 +2477,15 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                         } else {
                             let error_offset = ImportStartOffset(wire_bytes, (*import).module_name.offset());
                             {
-                                rt::temp!(t_2, string);
-                                rt::temp!(t_3, string);
+                                rt::temp!(t_2, basic_string<i8>);
+                                rt::temp!(t_3, basic_string<i8>);
                                 WasmError::ctor_u32_i8_ptr(
                                     ret,
                                     error_offset,
                                     c"Imported builtin function \"wasm:%s\" \"%s\" has incorrect signature".as_ptr(),
                                     rt::va!(
-                                        string::__Cr_c_str_const_e0295({
-                                            string::ctor_const_u8_ptr_0(
+                                        <basic_string<i8>>::__Cr_c_str_const_e0295({
+                                            <basic_string<i8>>::ctor_const_u8_ptr_0(
                                                 t_2.p(),
                                                 collection.begin(),
                                                 collection.end(),
@@ -2518,8 +2493,8 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                                             );
                                             t_2.live()
                                         }),
-                                        string::__Cr_c_str_const_e0295({
-                                            string::ctor_const_u8_ptr_0(
+                                        <basic_string<i8>>::__Cr_c_str_const_e0295({
+                                            <basic_string<i8>>::ctor_const_u8_ptr_0(
                                                 t_3.p(),
                                                 name.begin(),
                                                 name.end(),
@@ -2548,15 +2523,15 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                         } else {
                             let error_offset = ImportStartOffset(wire_bytes, (*import).module_name.offset());
                             {
-                                rt::temp!(t_4, string);
-                                rt::temp!(t_5, string);
+                                rt::temp!(t_4, basic_string<i8>);
+                                rt::temp!(t_5, basic_string<i8>);
                                 WasmError::ctor_u32_i8_ptr(
                                     ret,
                                     error_offset,
                                     c"Imported builtin function \"wasm:%s\" \"%s\" has incorrect signature".as_ptr(),
                                     rt::va!(
-                                        string::__Cr_c_str_const_e0295({
-                                            string::ctor_const_u8_ptr_0(
+                                        <basic_string<i8>>::__Cr_c_str_const_e0295({
+                                            <basic_string<i8>>::ctor_const_u8_ptr_0(
                                                 t_4.p(),
                                                 collection.begin(),
                                                 collection.end(),
@@ -2564,8 +2539,8 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                                             );
                                             t_4.live()
                                         }),
-                                        string::__Cr_c_str_const_e0295({
-                                            string::ctor_const_u8_ptr_0(
+                                        <basic_string<i8>>::__Cr_c_str_const_e0295({
+                                            <basic_string<i8>>::ctor_const_u8_ptr_0(
                                                 t_5.p(),
                                                 name.begin(),
                                                 name.end(),
@@ -2594,15 +2569,15 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                         } else {
                             let error_offset = ImportStartOffset(wire_bytes, (*import).module_name.offset());
                             {
-                                rt::temp!(t_6, string);
-                                rt::temp!(t_7, string);
+                                rt::temp!(t_6, basic_string<i8>);
+                                rt::temp!(t_7, basic_string<i8>);
                                 WasmError::ctor_u32_i8_ptr(
                                     ret,
                                     error_offset,
                                     c"Imported builtin function \"wasm:%s\" \"%s\" has incorrect signature".as_ptr(),
                                     rt::va!(
-                                        string::__Cr_c_str_const_e0295({
-                                            string::ctor_const_u8_ptr_0(
+                                        <basic_string<i8>>::__Cr_c_str_const_e0295({
+                                            <basic_string<i8>>::ctor_const_u8_ptr_0(
                                                 t_6.p(),
                                                 collection.begin(),
                                                 collection.end(),
@@ -2610,8 +2585,8 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                                             );
                                             t_6.live()
                                         }),
-                                        string::__Cr_c_str_const_e0295({
-                                            string::ctor_const_u8_ptr_0(
+                                        <basic_string<i8>>::__Cr_c_str_const_e0295({
+                                            <basic_string<i8>>::ctor_const_u8_ptr_0(
                                                 t_7.p(),
                                                 name.begin(),
                                                 name.end(),
@@ -2640,15 +2615,15 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                         } else {
                             let error_offset = ImportStartOffset(wire_bytes, (*import).module_name.offset());
                             {
-                                rt::temp!(t_8, string);
-                                rt::temp!(t_9, string);
+                                rt::temp!(t_8, basic_string<i8>);
+                                rt::temp!(t_9, basic_string<i8>);
                                 WasmError::ctor_u32_i8_ptr(
                                     ret,
                                     error_offset,
                                     c"Imported builtin function \"wasm:%s\" \"%s\" has incorrect signature".as_ptr(),
                                     rt::va!(
-                                        string::__Cr_c_str_const_e0295({
-                                            string::ctor_const_u8_ptr_0(
+                                        <basic_string<i8>>::__Cr_c_str_const_e0295({
+                                            <basic_string<i8>>::ctor_const_u8_ptr_0(
                                                 t_8.p(),
                                                 collection.begin(),
                                                 collection.end(),
@@ -2656,8 +2631,8 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                                             );
                                             t_8.live()
                                         }),
-                                        string::__Cr_c_str_const_e0295({
-                                            string::ctor_const_u8_ptr_0(
+                                        <basic_string<i8>>::__Cr_c_str_const_e0295({
+                                            <basic_string<i8>>::ctor_const_u8_ptr_0(
                                                 t_9.p(),
                                                 name.begin(),
                                                 name.end(),
@@ -2686,15 +2661,15 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                         } else {
                             let error_offset = ImportStartOffset(wire_bytes, (*import).module_name.offset());
                             {
-                                rt::temp!(t_10, string);
-                                rt::temp!(t_11, string);
+                                rt::temp!(t_10, basic_string<i8>);
+                                rt::temp!(t_11, basic_string<i8>);
                                 WasmError::ctor_u32_i8_ptr(
                                     ret,
                                     error_offset,
                                     c"Imported builtin function \"wasm:%s\" \"%s\" has incorrect signature".as_ptr(),
                                     rt::va!(
-                                        string::__Cr_c_str_const_e0295({
-                                            string::ctor_const_u8_ptr_0(
+                                        <basic_string<i8>>::__Cr_c_str_const_e0295({
+                                            <basic_string<i8>>::ctor_const_u8_ptr_0(
                                                 t_10.p(),
                                                 collection.begin(),
                                                 collection.end(),
@@ -2702,8 +2677,8 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                                             );
                                             t_10.live()
                                         }),
-                                        string::__Cr_c_str_const_e0295({
-                                            string::ctor_const_u8_ptr_0(
+                                        <basic_string<i8>>::__Cr_c_str_const_e0295({
+                                            <basic_string<i8>>::ctor_const_u8_ptr_0(
                                                 t_11.p(),
                                                 name.begin(),
                                                 name.end(),
@@ -2732,15 +2707,15 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                         } else {
                             let error_offset = ImportStartOffset(wire_bytes, (*import).module_name.offset());
                             {
-                                rt::temp!(t_12, string);
-                                rt::temp!(t_13, string);
+                                rt::temp!(t_12, basic_string<i8>);
+                                rt::temp!(t_13, basic_string<i8>);
                                 WasmError::ctor_u32_i8_ptr(
                                     ret,
                                     error_offset,
                                     c"Imported builtin function \"wasm:%s\" \"%s\" has incorrect signature".as_ptr(),
                                     rt::va!(
-                                        string::__Cr_c_str_const_e0295({
-                                            string::ctor_const_u8_ptr_0(
+                                        <basic_string<i8>>::__Cr_c_str_const_e0295({
+                                            <basic_string<i8>>::ctor_const_u8_ptr_0(
                                                 t_12.p(),
                                                 collection.begin(),
                                                 collection.end(),
@@ -2748,8 +2723,8 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                                             );
                                             t_12.live()
                                         }),
-                                        string::__Cr_c_str_const_e0295({
-                                            string::ctor_const_u8_ptr_0(
+                                        <basic_string<i8>>::__Cr_c_str_const_e0295({
+                                            <basic_string<i8>>::ctor_const_u8_ptr_0(
                                                 t_13.p(),
                                                 name.begin(),
                                                 name.end(),
@@ -2778,15 +2753,15 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                         } else {
                             let error_offset = ImportStartOffset(wire_bytes, (*import).module_name.offset());
                             {
-                                rt::temp!(t_14, string);
-                                rt::temp!(t_15, string);
+                                rt::temp!(t_14, basic_string<i8>);
+                                rt::temp!(t_15, basic_string<i8>);
                                 WasmError::ctor_u32_i8_ptr(
                                     ret,
                                     error_offset,
                                     c"Imported builtin function \"wasm:%s\" \"%s\" has incorrect signature".as_ptr(),
                                     rt::va!(
-                                        string::__Cr_c_str_const_e0295({
-                                            string::ctor_const_u8_ptr_0(
+                                        <basic_string<i8>>::__Cr_c_str_const_e0295({
+                                            <basic_string<i8>>::ctor_const_u8_ptr_0(
                                                 t_14.p(),
                                                 collection.begin(),
                                                 collection.end(),
@@ -2794,8 +2769,8 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                                             );
                                             t_14.live()
                                         }),
-                                        string::__Cr_c_str_const_e0295({
-                                            string::ctor_const_u8_ptr_0(
+                                        <basic_string<i8>>::__Cr_c_str_const_e0295({
+                                            <basic_string<i8>>::ctor_const_u8_ptr_0(
                                                 t_15.p(),
                                                 name.begin(),
                                                 name.end(),
@@ -2824,15 +2799,15 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                         } else {
                             let error_offset = ImportStartOffset(wire_bytes, (*import).module_name.offset());
                             {
-                                rt::temp!(t_16, string);
-                                rt::temp!(t_17, string);
+                                rt::temp!(t_16, basic_string<i8>);
+                                rt::temp!(t_17, basic_string<i8>);
                                 WasmError::ctor_u32_i8_ptr(
                                     ret,
                                     error_offset,
                                     c"Imported builtin function \"wasm:%s\" \"%s\" has incorrect signature".as_ptr(),
                                     rt::va!(
-                                        string::__Cr_c_str_const_e0295({
-                                            string::ctor_const_u8_ptr_0(
+                                        <basic_string<i8>>::__Cr_c_str_const_e0295({
+                                            <basic_string<i8>>::ctor_const_u8_ptr_0(
                                                 t_16.p(),
                                                 collection.begin(),
                                                 collection.end(),
@@ -2840,8 +2815,8 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                                             );
                                             t_16.live()
                                         }),
-                                        string::__Cr_c_str_const_e0295({
-                                            string::ctor_const_u8_ptr_0(
+                                        <basic_string<i8>>::__Cr_c_str_const_e0295({
+                                            <basic_string<i8>>::ctor_const_u8_ptr_0(
                                                 t_17.p(),
                                                 name.begin(),
                                                 name.end(),
@@ -2870,15 +2845,15 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                         } else {
                             let error_offset = ImportStartOffset(wire_bytes, (*import).module_name.offset());
                             {
-                                rt::temp!(t_18, string);
-                                rt::temp!(t_19, string);
+                                rt::temp!(t_18, basic_string<i8>);
+                                rt::temp!(t_19, basic_string<i8>);
                                 WasmError::ctor_u32_i8_ptr(
                                     ret,
                                     error_offset,
                                     c"Imported builtin function \"wasm:%s\" \"%s\" has incorrect signature".as_ptr(),
                                     rt::va!(
-                                        string::__Cr_c_str_const_e0295({
-                                            string::ctor_const_u8_ptr_0(
+                                        <basic_string<i8>>::__Cr_c_str_const_e0295({
+                                            <basic_string<i8>>::ctor_const_u8_ptr_0(
                                                 t_18.p(),
                                                 collection.begin(),
                                                 collection.end(),
@@ -2886,8 +2861,8 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                                             );
                                             t_18.live()
                                         }),
-                                        string::__Cr_c_str_const_e0295({
-                                            string::ctor_const_u8_ptr_0(
+                                        <basic_string<i8>>::__Cr_c_str_const_e0295({
+                                            <basic_string<i8>>::ctor_const_u8_ptr_0(
                                                 t_19.p(),
                                                 name.begin(),
                                                 name.end(),
@@ -2916,15 +2891,15 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                         } else {
                             let error_offset = ImportStartOffset(wire_bytes, (*import).module_name.offset());
                             {
-                                rt::temp!(t_20, string);
-                                rt::temp!(t_21, string);
+                                rt::temp!(t_20, basic_string<i8>);
+                                rt::temp!(t_21, basic_string<i8>);
                                 WasmError::ctor_u32_i8_ptr(
                                     ret,
                                     error_offset,
                                     c"Imported builtin function \"wasm:%s\" \"%s\" has incorrect signature".as_ptr(),
                                     rt::va!(
-                                        string::__Cr_c_str_const_e0295({
-                                            string::ctor_const_u8_ptr_0(
+                                        <basic_string<i8>>::__Cr_c_str_const_e0295({
+                                            <basic_string<i8>>::ctor_const_u8_ptr_0(
                                                 t_20.p(),
                                                 collection.begin(),
                                                 collection.end(),
@@ -2932,8 +2907,8 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                                             );
                                             t_20.live()
                                         }),
-                                        string::__Cr_c_str_const_e0295({
-                                            string::ctor_const_u8_ptr_0(
+                                        <basic_string<i8>>::__Cr_c_str_const_e0295({
+                                            <basic_string<i8>>::ctor_const_u8_ptr_0(
                                                 t_21.p(),
                                                 name.begin(),
                                                 name.end(),
@@ -2962,15 +2937,15 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                         } else {
                             let error_offset = ImportStartOffset(wire_bytes, (*import).module_name.offset());
                             {
-                                rt::temp!(t_22, string);
-                                rt::temp!(t_23, string);
+                                rt::temp!(t_22, basic_string<i8>);
+                                rt::temp!(t_23, basic_string<i8>);
                                 WasmError::ctor_u32_i8_ptr(
                                     ret,
                                     error_offset,
                                     c"Imported builtin function \"wasm:%s\" \"%s\" has incorrect signature".as_ptr(),
                                     rt::va!(
-                                        string::__Cr_c_str_const_e0295({
-                                            string::ctor_const_u8_ptr_0(
+                                        <basic_string<i8>>::__Cr_c_str_const_e0295({
+                                            <basic_string<i8>>::ctor_const_u8_ptr_0(
                                                 t_22.p(),
                                                 collection.begin(),
                                                 collection.end(),
@@ -2978,8 +2953,8 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                                             );
                                             t_22.live()
                                         }),
-                                        string::__Cr_c_str_const_e0295({
-                                            string::ctor_const_u8_ptr_0(
+                                        <basic_string<i8>>::__Cr_c_str_const_e0295({
+                                            <basic_string<i8>>::ctor_const_u8_ptr_0(
                                                 t_23.p(),
                                                 name.begin(),
                                                 name.end(),
@@ -3008,15 +2983,15 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                         } else {
                             let error_offset = ImportStartOffset(wire_bytes, (*import).module_name.offset());
                             {
-                                rt::temp!(t_24, string);
-                                rt::temp!(t_25, string);
+                                rt::temp!(t_24, basic_string<i8>);
+                                rt::temp!(t_25, basic_string<i8>);
                                 WasmError::ctor_u32_i8_ptr(
                                     ret,
                                     error_offset,
                                     c"Imported builtin function \"wasm:%s\" \"%s\" has incorrect signature".as_ptr(),
                                     rt::va!(
-                                        string::__Cr_c_str_const_e0295({
-                                            string::ctor_const_u8_ptr_0(
+                                        <basic_string<i8>>::__Cr_c_str_const_e0295({
+                                            <basic_string<i8>>::ctor_const_u8_ptr_0(
                                                 t_24.p(),
                                                 collection.begin(),
                                                 collection.end(),
@@ -3024,8 +2999,8 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                                             );
                                             t_24.live()
                                         }),
-                                        string::__Cr_c_str_const_e0295({
-                                            string::ctor_const_u8_ptr_0(
+                                        <basic_string<i8>>::__Cr_c_str_const_e0295({
+                                            <basic_string<i8>>::ctor_const_u8_ptr_0(
                                                 t_25.p(),
                                                 name.begin(),
                                                 name.end(),
@@ -3053,15 +3028,15 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                         } else {
                             let error_offset = ImportStartOffset(wire_bytes, (*import).module_name.offset());
                             {
-                                rt::temp!(t_26, string);
-                                rt::temp!(t_27, string);
+                                rt::temp!(t_26, basic_string<i8>);
+                                rt::temp!(t_27, basic_string<i8>);
                                 WasmError::ctor_u32_i8_ptr(
                                     ret,
                                     error_offset,
                                     c"Imported builtin function \"wasm:%s\" \"%s\" has incorrect signature".as_ptr(),
                                     rt::va!(
-                                        string::__Cr_c_str_const_e0295({
-                                            string::ctor_const_u8_ptr_0(
+                                        <basic_string<i8>>::__Cr_c_str_const_e0295({
+                                            <basic_string<i8>>::ctor_const_u8_ptr_0(
                                                 t_26.p(),
                                                 collection.begin(),
                                                 collection.end(),
@@ -3069,8 +3044,8 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                                             );
                                             t_26.live()
                                         }),
-                                        string::__Cr_c_str_const_e0295({
-                                            string::ctor_const_u8_ptr_0(
+                                        <basic_string<i8>>::__Cr_c_str_const_e0295({
+                                            <basic_string<i8>>::ctor_const_u8_ptr_0(
                                                 t_27.p(),
                                                 name.begin(),
                                                 name.end(),
@@ -3102,15 +3077,15 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                         } else {
                             let error_offset = ImportStartOffset(wire_bytes, (*import).module_name.offset());
                             {
-                                rt::temp!(t_28, string);
-                                rt::temp!(t_29, string);
+                                rt::temp!(t_28, basic_string<i8>);
+                                rt::temp!(t_29, basic_string<i8>);
                                 WasmError::ctor_u32_i8_ptr(
                                     ret,
                                     error_offset,
                                     c"Imported builtin function \"wasm:%s\" \"%s\" has incorrect signature".as_ptr(),
                                     rt::va!(
-                                        string::__Cr_c_str_const_e0295({
-                                            string::ctor_const_u8_ptr_0(
+                                        <basic_string<i8>>::__Cr_c_str_const_e0295({
+                                            <basic_string<i8>>::ctor_const_u8_ptr_0(
                                                 t_28.p(),
                                                 collection.begin(),
                                                 collection.end(),
@@ -3118,8 +3093,8 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                                             );
                                             t_28.live()
                                         }),
-                                        string::__Cr_c_str_const_e0295({
-                                            string::ctor_const_u8_ptr_0(
+                                        <basic_string<i8>>::__Cr_c_str_const_e0295({
+                                            <basic_string<i8>>::ctor_const_u8_ptr_0(
                                                 t_29.p(),
                                                 name.begin(),
                                                 name.end(),
@@ -3148,15 +3123,15 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                         } else {
                             let error_offset = ImportStartOffset(wire_bytes, (*import).module_name.offset());
                             {
-                                rt::temp!(t_30, string);
-                                rt::temp!(t_31, string);
+                                rt::temp!(t_30, basic_string<i8>);
+                                rt::temp!(t_31, basic_string<i8>);
                                 WasmError::ctor_u32_i8_ptr(
                                     ret,
                                     error_offset,
                                     c"Imported builtin function \"wasm:%s\" \"%s\" has incorrect signature".as_ptr(),
                                     rt::va!(
-                                        string::__Cr_c_str_const_e0295({
-                                            string::ctor_const_u8_ptr_0(
+                                        <basic_string<i8>>::__Cr_c_str_const_e0295({
+                                            <basic_string<i8>>::ctor_const_u8_ptr_0(
                                                 t_30.p(),
                                                 collection.begin(),
                                                 collection.end(),
@@ -3164,8 +3139,8 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                                             );
                                             t_30.live()
                                         }),
-                                        string::__Cr_c_str_const_e0295({
-                                            string::ctor_const_u8_ptr_0(
+                                        <basic_string<i8>>::__Cr_c_str_const_e0295({
+                                            <basic_string<i8>>::ctor_const_u8_ptr_0(
                                                 t_31.p(),
                                                 name.begin(),
                                                 name.end(),
@@ -3194,15 +3169,15 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                         } else {
                             let error_offset = ImportStartOffset(wire_bytes, (*import).module_name.offset());
                             {
-                                rt::temp!(t_32, string);
-                                rt::temp!(t_33, string);
+                                rt::temp!(t_32, basic_string<i8>);
+                                rt::temp!(t_33, basic_string<i8>);
                                 WasmError::ctor_u32_i8_ptr(
                                     ret,
                                     error_offset,
                                     c"Imported builtin function \"wasm:%s\" \"%s\" has incorrect signature".as_ptr(),
                                     rt::va!(
-                                        string::__Cr_c_str_const_e0295({
-                                            string::ctor_const_u8_ptr_0(
+                                        <basic_string<i8>>::__Cr_c_str_const_e0295({
+                                            <basic_string<i8>>::ctor_const_u8_ptr_0(
                                                 t_32.p(),
                                                 collection.begin(),
                                                 collection.end(),
@@ -3210,8 +3185,8 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                                             );
                                             t_32.live()
                                         }),
-                                        string::__Cr_c_str_const_e0295({
-                                            string::ctor_const_u8_ptr_0(
+                                        <basic_string<i8>>::__Cr_c_str_const_e0295({
+                                            <basic_string<i8>>::ctor_const_u8_ptr_0(
                                                 t_33.p(),
                                                 name.begin(),
                                                 name.end(),
@@ -3243,15 +3218,15 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                         } else {
                             let error_offset = ImportStartOffset(wire_bytes, (*import).module_name.offset());
                             {
-                                rt::temp!(t_34, string);
-                                rt::temp!(t_35, string);
+                                rt::temp!(t_34, basic_string<i8>);
+                                rt::temp!(t_35, basic_string<i8>);
                                 WasmError::ctor_u32_i8_ptr(
                                     ret,
                                     error_offset,
                                     c"Imported builtin function \"wasm:%s\" \"%s\" has incorrect signature".as_ptr(),
                                     rt::va!(
-                                        string::__Cr_c_str_const_e0295({
-                                            string::ctor_const_u8_ptr_0(
+                                        <basic_string<i8>>::__Cr_c_str_const_e0295({
+                                            <basic_string<i8>>::ctor_const_u8_ptr_0(
                                                 t_34.p(),
                                                 collection.begin(),
                                                 collection.end(),
@@ -3259,8 +3234,8 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                                             );
                                             t_34.live()
                                         }),
-                                        string::__Cr_c_str_const_e0295({
-                                            string::ctor_const_u8_ptr_0(
+                                        <basic_string<i8>>::__Cr_c_str_const_e0295({
+                                            <basic_string<i8>>::ctor_const_u8_ptr_0(
                                                 t_35.p(),
                                                 name.begin(),
                                                 name.end(),
@@ -3281,15 +3256,15 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                         if !sig.op_eq(TypeCanonicalizer::kPredefinedSigIndex_configureAll) {
                             let error_offset = ImportStartOffset(wire_bytes, (*import).module_name.offset());
                             {
-                                rt::temp!(t_36, string);
-                                rt::temp!(t_37, string);
+                                rt::temp!(t_36, basic_string<i8>);
+                                rt::temp!(t_37, basic_string<i8>);
                                 WasmError::ctor_u32_i8_ptr(
                                     ret,
                                     error_offset,
                                     c"Imported builtin function \"wasm:%s\" \"%s\" has incorrect signature".as_ptr(),
                                     rt::va!(
-                                        string::__Cr_c_str_const_e0295({
-                                            string::ctor_const_u8_ptr_0(
+                                        <basic_string<i8>>::__Cr_c_str_const_e0295({
+                                            <basic_string<i8>>::ctor_const_u8_ptr_0(
                                                 t_36.p(),
                                                 collection.begin(),
                                                 collection.end(),
@@ -3297,8 +3272,8 @@ pub unsafe fn ValidateAndSetBuiltinImports(
                                             );
                                             t_36.live()
                                         }),
-                                        string::__Cr_c_str_const_e0295({
-                                            string::ctor_const_u8_ptr_0(
+                                        <basic_string<i8>>::__Cr_c_str_const_e0295({
+                                            <basic_string<i8>>::ctor_const_u8_ptr_0(
                                                 t_37.p(),
                                                 name.begin(),
                                                 name.end(),
@@ -3368,12 +3343,13 @@ pub unsafe fn ExecuteCompilationUnits(
     // starting compilation.
     let mut env = __Cr_optional_695cf::<CompilationEnv, __optional_move_base_CompilationEnv_0>::__Cr_new_5e35f();
     let _env = rt::guard(&raw mut env);
-    let mut wire_bytes = shared_ptr::<WireBytesStorage, *mut WireBytesStorage>::__Cr_new_2f63b();
+    let mut wire_bytes = <shared_ptr<WireBytesStorage>>::__Cr_new_2f63b();
     let _wire_bytes = rt::guard(&raw mut wire_bytes);
     let mut module = shared_ptr::<WasmModule, *const WasmModule>::__Cr_new_f978d();
     let _module = rt::guard(&raw mut module);
     // Task 0 is any main thread (there might be multiple from multiple isolates),
     // worker threads start at 1 (thus the "+ 1").
+    const { assert!(kMainTaskId as i32 == 0) };
     let task_id: i32 = if !delegate.is_null() {
         (((**(delegate as *const *const JobDelegate_vtable)).GetTaskId)(delegate) as i32).wrapping_add(1)
     } else {
@@ -3400,7 +3376,7 @@ pub unsafe fn ExecuteCompilationUnits(
             &raw mut env,
             &mut rt::scoped(CompilationEnv::ForModule(compile_scope.native_module())).0,
         );
-        shared_ptr::<WireBytesStorage, *mut WireBytesStorage>::__Cr_op_assign_T_9eac1(
+        <shared_ptr<WireBytesStorage>>::__Cr_op_assign_T_9eac1(
             &raw mut wire_bytes,
             &mut rt::scoped(CompilationStateImpl::GetWireBytesStorage(compile_scope.compilation_state())).0,
         );
@@ -3578,7 +3554,7 @@ pub unsafe fn ValidateFunctions(ret: *mut WasmError, native_module: *const Nativ
 pub struct BackgroundCompileJob {
     pub base: JobTask,
     pub native_module_: weak_ptr<NativeModule>,
-    pub engine_barrier_: shared_ptr<OperationsBarrier, *mut OperationsBarrier>,
+    pub engine_barrier_: shared_ptr<OperationsBarrier>,
     pub phase_: CompilationPhase,
 }
 
@@ -3609,7 +3585,7 @@ pub static BackgroundCompileJob_VTABLE: rt::Const<(rt::VTable<BackgroundCompileJ
 impl BackgroundCompileJob {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        shared_ptr::<OperationsBarrier, *mut OperationsBarrier>::dtor(&raw mut (*this).engine_barrier_);
+        <shared_ptr<OperationsBarrier>>::dtor(&raw mut (*this).engine_barrier_);
         weak_ptr::<NativeModule>::dtor(&raw mut (*this).native_module_);
         JobTask::dtor(this as *mut JobTask);
     }
@@ -3675,7 +3651,7 @@ pub unsafe fn GetOrCompileNewNativeModule(
     compilation_id: i32,
     context_id: Recorder_ContextId,
     pgo_info: *mut ProfileInformation,
-) -> shared_ptr<NativeModule, *mut NativeModule> {
+) -> shared_ptr<NativeModule> {
     let _module = rt::guard(&raw mut module);
     let mut start_time = TimeTicks::new();
     if TimeTicks::IsHighResolution() {
@@ -3719,7 +3695,7 @@ pub unsafe fn GetOrCompileNewNativeModule(
     let code_size_estimate = WasmCodeManager::EstimateNativeModuleCodeSize(module.get());
     {
         rt::temp!(t_1, CompileTimeImports);
-        rt::temp!(t_2, shared_ptr<NativeModule, *mut NativeModule>);
+        rt::temp!(t_2, shared_ptr<NativeModule>);
         *t_2.p() = WasmEngine::NewNativeModule(
             GetWasmEngine(),
             isolate,
@@ -3732,7 +3708,7 @@ pub unsafe fn GetOrCompileNewNativeModule(
             shared_ptr::<WasmModule, *const WasmModule>::__Cr_new_T_d58d3(module),
             code_size_estimate,
         );
-        shared_ptr::<NativeModule, *mut NativeModule>::__Cr_op_assign_T_9eac1(&raw mut native_module, t_2.live());
+        <shared_ptr<NativeModule>>::__Cr_op_assign_T_9eac1(&raw mut native_module, t_2.live());
     }
     {
         rt::temp!(t_3, UniqueArray<u8, *const u8>);
@@ -3756,12 +3732,12 @@ pub unsafe fn GetOrCompileNewNativeModule(
     let failed = ErrorThrower::error(thrower);
     // Finally, put the new module in the cache; this can return the passed
     // NativeModule pointer, or another one (for a previously cached module).
-    shared_ptr::<NativeModule, *mut NativeModule>::__Cr_op_assign_T_9eac1(
+    <shared_ptr<NativeModule>>::__Cr_op_assign_T_9eac1(
         &raw mut native_module,
         &mut rt::scoped(WasmEngine::UpdateNativeModuleCache(
             GetWasmEngine(),
             failed,
-            shared_ptr::<NativeModule, *mut NativeModule>::__Cr_new_T_8c1f9(&raw mut native_module),
+            <shared_ptr<NativeModule>>::__Cr_new_T_8c1f9(&raw mut native_module),
             isolate,
         ))
         .0,
@@ -3788,9 +3764,9 @@ pub unsafe fn GetOrCompileNewNativeModule(
         context_id,
     );
     if failed {
-        shared_ptr::<NativeModule, *mut NativeModule>::__Cr_op_assign_T_9eac1(
+        <shared_ptr<NativeModule>>::__Cr_op_assign_T_9eac1(
             &raw mut native_module,
-            &mut rt::scoped(shared_ptr::<NativeModule, *mut NativeModule>::__Cr_new_2f63b()).0,
+            &mut rt::scoped(<shared_ptr<NativeModule>>::__Cr_new_2f63b()).0,
         );
     }
     core::mem::forget(_native_module);
@@ -3808,9 +3784,9 @@ pub unsafe fn CompileToNativeModule(
     compilation_id: i32,
     context_id: Recorder_ContextId,
     pgo_info: *mut ProfileInformation,
-) -> shared_ptr<NativeModule, *mut NativeModule> {
+) -> shared_ptr<NativeModule> {
     let _module = rt::guard(&raw mut module);
-    let mut native_module: shared_ptr<NativeModule, *mut NativeModule> = {
+    let mut native_module: shared_ptr<NativeModule> = {
         rt::temp!(t_1, CompileTimeImports);
         rt::temp!(t_2, UniqueArray<u8, *const u8>);
         CompileTimeImports::wasm_ctor_CompileTimeImports_ref_30145(t_1.p(), compile_imports);
@@ -3832,7 +3808,7 @@ pub unsafe fn CompileToNativeModule(
     };
     let _native_module = rt::guard(&raw mut native_module);
     if !native_module.__Cr_to_bool_const_8afed() {
-        return shared_ptr::<NativeModule, *mut NativeModule>::__Cr_new_2f63b();
+        return <shared_ptr<NativeModule>>::__Cr_new_2f63b();
     }
     // Ensure that the code objects are logged before returning.
     WasmEngine::LogOutstandingCodesForIsolate(GetWasmEngine(), isolate);
@@ -3842,7 +3818,7 @@ pub unsafe fn CompileToNativeModule(
         isolate,
         true,
     );
-    shared_ptr::<NativeModule, *mut NativeModule>::__Cr_new_T_8c1f9(&raw mut native_module)
+    <shared_ptr<NativeModule>>::__Cr_new_T_8c1f9(&raw mut native_module)
 }
 
 /// A closure to run a compilation step (either as foreground or background
@@ -3894,7 +3870,7 @@ impl AsyncCompileJob_CompileStep {
             SaveAndSwitchContext::ctor(
                 saved_context,
                 (*job).isolate_specific_info_.isolate_,
-                internal_Tagged_c3d49::<Context, Tagged_HeapObject>::internal_new_T_768_2b277::<NativeContext>(
+                <internal_Tagged_c3d49<Context>>::internal_new_T_768_2b277::<NativeContext>(
                     (*job).isolate_specific_info_.native_context_.internal_op_deref_const_a21ff(),
                 ),
             );
@@ -4024,11 +4000,11 @@ impl AsyncCompileJob {
         compile_imports: *mut CompileTimeImports,
         bytes: *mut UniqueArray<u8, *const u8>,
         api_method_name: *const i8,
-        mut resolver: shared_ptr<CompilationResultResolver, *mut CompilationResultResolver>,
+        mut resolver: shared_ptr<CompilationResultResolver>,
         compilation_id: i32,
     ) {
         let _resolver = rt::guard(&raw mut resolver);
-        (*this).has_isolate_specific_info_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
+        (*this).has_isolate_specific_info_ = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
         (*this).isolate_specific_info_ = AsyncCompileJob_IsolateSpecificInfo::new();
         (*this).api_method_name_ = api_method_name;
         (*this).enabled_features_ = enabled_features;
@@ -4040,10 +4016,8 @@ impl AsyncCompileJob {
         (*this).wire_bytes_ = ModuleWireBytes::new(base_Vector_d161b::<u8>::base_new_T_59_857cb(
             UniqueArray::<u8, *const u8>::base_as_span_const_38485(&raw const (*this).bytes_copy_),
         ));
-        (*this).resolver_ = shared_ptr::<CompilationResultResolver, *mut CompilationResultResolver>::__Cr_new_T_8c1f9(
-            &raw mut resolver,
-        );
-        (*this).new_native_module_ = shared_ptr::<NativeModule, *mut NativeModule>::__Cr_new_2f63b();
+        (*this).resolver_ = <shared_ptr<CompilationResultResolver>>::__Cr_new_T_8c1f9(&raw mut resolver);
+        (*this).new_native_module_ = <shared_ptr<NativeModule>>::__Cr_new_2f63b();
         DelayedCounterUpdates::ctor(&raw mut (*this).delayed_counters_);
         (*this).decoding_metrics_event_ =
             __Cr_optional_695cf::<WasmModuleDecoded, __optional_move_base_WasmModuleDecoded_1>::__Cr_new_9b70d();
@@ -4051,7 +4025,7 @@ impl AsyncCompileJob {
         CancelableTaskManager::ctor(&raw mut (*this).background_task_manager_);
         (*this).outstanding_finishers_ = atomic_i32::__Cr_new_T_c444d(1);
         (*this).pending_foreground_task_ = std::ptr::null_mut::<AsyncCompileJob_CompileTask>();
-        (*this).stream_ = shared_ptr::<StreamingDecoder, *mut StreamingDecoder>::__Cr_new_2f63b();
+        (*this).stream_ = <shared_ptr<StreamingDecoder>>::__Cr_new_2f63b();
         (*this).compilation_id_ = compilation_id;
         (*this).prepared_for_removal_ = false;
         rt::check!(
@@ -4083,7 +4057,7 @@ impl AsyncCompileJob {
             .0,
         );
         rt::check!(
-            !__atomic_base_bool_0::exchange(
+            !<__Cr___atomic_base_65f19<bool>>::exchange(
                 &raw mut (*this).has_isolate_specific_info_.base,
                 true,
                 memory_order_release
@@ -4133,22 +4107,29 @@ impl AsyncCompileJob {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValidateFunctionsStreamingJobData {
-    pub units: UniqueArray<ValidateFunctionsStreamingJobData_Unit, *mut ValidateFunctionsStreamingJobData_Unit>,
+    pub units: UniqueArray<ValidateFunctionsStreamingJobData_Unit>,
     pub next_available_unit: __Cr_atomic_d8969<*mut ValidateFunctionsStreamingJobData_Unit>,
     pub end_of_available_units: __Cr_atomic_d8969<*mut ValidateFunctionsStreamingJobData_Unit>,
-    pub found_error: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+    pub found_error: __Cr_atomic_d82f7<bool>,
     pub detected_features: __Cr_atomic_d82f7<WasmDetectedFeatures, __atomic_base_WasmDetectedFeatures_0>,
 }
 
 impl ValidateFunctionsStreamingJobData {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { units: UniqueArray::<ValidateFunctionsStreamingJobData_Unit, *mut ValidateFunctionsStreamingJobData_Unit>::base_new_491a7(), next_available_unit: __Cr_atomic_d8969::<*mut ValidateFunctionsStreamingJobData_Unit>::__Cr_new_4d469(), end_of_available_units: __Cr_atomic_d8969::<*mut ValidateFunctionsStreamingJobData_Unit>::__Cr_new_4d469(), found_error: __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false), detected_features: __Cr_atomic_d82f7::<WasmDetectedFeatures, __atomic_base_WasmDetectedFeatures_0>::__Cr_new_8403e() }
+        Self {
+            units: <UniqueArray<ValidateFunctionsStreamingJobData_Unit>>::base_new_491a7(),
+            next_available_unit: __Cr_atomic_d8969::<*mut ValidateFunctionsStreamingJobData_Unit>::__Cr_new_4d469(),
+            end_of_available_units: __Cr_atomic_d8969::<*mut ValidateFunctionsStreamingJobData_Unit>::__Cr_new_4d469(),
+            found_error: <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false),
+            detected_features:
+                __Cr_atomic_d82f7::<WasmDetectedFeatures, __atomic_base_WasmDetectedFeatures_0>::__Cr_new_8403e(),
+        }
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        UniqueArray::<ValidateFunctionsStreamingJobData_Unit, *mut ValidateFunctionsStreamingJobData_Unit>::base_dtor_4cf7b(&raw mut (*this).units);
+        <UniqueArray<ValidateFunctionsStreamingJobData_Unit>>::base_dtor_4cf7b(&raw mut (*this).units);
     }
 }
 
@@ -4173,23 +4154,25 @@ impl ValidateFunctionsStreamingJobData {
     #[inline]
     pub unsafe fn Initialize(this: *mut Self, num_declared_functions: i32) {
         {
-            rt::temp!(t_1, UniqueArray<ValidateFunctionsStreamingJobData_Unit, *mut ValidateFunctionsStreamingJobData_Unit>);
-            UniqueArray::<ValidateFunctionsStreamingJobData_Unit, *mut ValidateFunctionsStreamingJobData_Unit>::base_NewForOverwrite_usize_175d6(t_1.p(), num_declared_functions as usize);
-            UniqueArray::<ValidateFunctionsStreamingJobData_Unit, *mut ValidateFunctionsStreamingJobData_Unit>::base_op_assign_T_85_a9415(&raw mut (*this).units, t_1.live());
+            rt::temp!(t_1, UniqueArray<ValidateFunctionsStreamingJobData_Unit>);
+            <UniqueArray<ValidateFunctionsStreamingJobData_Unit>>::base_NewForOverwrite_usize_175d6(
+                t_1.p(),
+                num_declared_functions as usize,
+            );
+            <UniqueArray<ValidateFunctionsStreamingJobData_Unit>>::base_op_assign_T_85_a9415(
+                &raw mut (*this).units,
+                t_1.live(),
+            );
         }
         // Initially {next == end}.
         __atomic_base_Unit_ptr_0::store(
             &raw mut (*this).next_available_unit.base,
-            UniqueArray::<ValidateFunctionsStreamingJobData_Unit, *mut ValidateFunctionsStreamingJobData_Unit>::begin(
-                &raw const (*this).units,
-            ),
+            <UniqueArray<ValidateFunctionsStreamingJobData_Unit>>::begin(&raw const (*this).units),
             memory_order_relaxed,
         );
         __atomic_base_Unit_ptr_0::store(
             &raw mut (*this).end_of_available_units.base,
-            UniqueArray::<ValidateFunctionsStreamingJobData_Unit, *mut ValidateFunctionsStreamingJobData_Unit>::begin(
-                &raw const (*this).units,
-            ),
+            <UniqueArray<ValidateFunctionsStreamingJobData_Unit>>::begin(&raw const (*this).units),
             memory_order_relaxed,
         );
     }
@@ -4213,12 +4196,9 @@ impl ValidateFunctionsStreamingJobData {
         // Use release semantics, so whoever loads this pointer (using acquire
         // semantics) sees all our previous stores.
         __atomic_base_Unit_ptr_0::store(&raw mut (*this).end_of_available_units.base, ptr, memory_order_release);
-        let total_units_added = rt::ptr_diff(
-            ptr,
-            UniqueArray::<ValidateFunctionsStreamingJobData_Unit, *mut ValidateFunctionsStreamingJobData_Unit>::begin(
-                &raw const (*this).units,
-            ),
-        ) as usize;
+        let total_units_added =
+            rt::ptr_diff(ptr, <UniqueArray<ValidateFunctionsStreamingJobData_Unit>>::begin(&raw const (*this).units))
+                as usize;
         // Periodically notify concurrency increase. This has overhead, so avoid
         // calling it too often. As long as threads are still running they will
         // continue processing new units anyway, and if background threads validate
@@ -4227,7 +4207,11 @@ impl ValidateFunctionsStreamingJobData {
         // We notify on each power of two after 16 units, and every 16k units (just
         // to have *some* upper limit and avoiding to pile up too many units).
         // Additionally, notify after receiving the last unit of the module.
-        if (total_units_added >= 16 && IsPowerOfTwo_usize(total_units_added)) || total_units_added % (16i32 * 1024) as usize == 0 || ptr == UniqueArray::<ValidateFunctionsStreamingJobData_Unit, *mut ValidateFunctionsStreamingJobData_Unit>::base_end_const_b725b(&raw const (*this).units) {
+        if (total_units_added >= 16 && IsPowerOfTwo_usize(total_units_added))
+            || total_units_added % (16i32 * 1024) as usize == 0
+            || ptr
+                == <UniqueArray<ValidateFunctionsStreamingJobData_Unit>>::base_end_const_b725b(&raw const (*this).units)
+        {
             ((**(job_handle as *const *const JobHandle_vtable)).NotifyConcurrencyIncrease)(job_handle);
         }
     }
@@ -4368,7 +4352,11 @@ impl ValidateFunctionsStreamingJob {
             );
             let _result = rt::guard(result);
             if Result_::<*mut rt::c_void>::failed(result) {
-                __atomic_base_bool_0::store(&raw mut (*(*this).data_).found_error.base, true, memory_order_relaxed);
+                <__Cr___atomic_base_65f19<bool>>::store(
+                    &raw mut (*(*this).data_).found_error.base,
+                    true,
+                    memory_order_relaxed,
+                );
                 break;
             }
             // After validating one function, check if we should yield.
@@ -4415,14 +4403,8 @@ pub struct AsyncStreamingProcessor_vtable {
     pub InitializeIsolateSpecificInfo: unsafe fn(*mut AsyncStreamingProcessor, *mut Isolate),
     pub ProcessModuleHeader: unsafe fn(*mut AsyncStreamingProcessor, base_Vector_d161b<u8>) -> bool,
     pub ProcessSection: unsafe fn(*mut AsyncStreamingProcessor, SectionCode, base_Vector_d161b<u8>, u32) -> bool,
-    pub ProcessCodeSectionHeader: unsafe fn(
-        *mut AsyncStreamingProcessor,
-        i32,
-        u32,
-        shared_ptr<WireBytesStorage, *mut WireBytesStorage>,
-        usize,
-        usize,
-    ) -> bool,
+    pub ProcessCodeSectionHeader:
+        unsafe fn(*mut AsyncStreamingProcessor, i32, u32, shared_ptr<WireBytesStorage>, usize, usize) -> bool,
     pub ProcessFunctionBody: unsafe fn(*mut AsyncStreamingProcessor, base_Vector_d161b<u8>, u32) -> bool,
     pub OnFinishedChunk: unsafe fn(*mut AsyncStreamingProcessor),
     pub OnFinishedStream: unsafe fn(*mut AsyncStreamingProcessor, *mut UniqueArray<u8, *const u8>, bool),
@@ -4461,8 +4443,8 @@ impl AsyncStreamingProcessor {
 }
 
 impl AsyncCompileJob {
-    pub unsafe fn CreateStreamingDecoder(this: *mut Self) -> shared_ptr<StreamingDecoder, *mut StreamingDecoder> {
-        shared_ptr::<StreamingDecoder, *mut StreamingDecoder>::op_assign_StreamingDecoder_a862(
+    pub unsafe fn CreateStreamingDecoder(this: *mut Self) -> shared_ptr<StreamingDecoder> {
+        <shared_ptr<StreamingDecoder>>::op_assign_StreamingDecoder_a862(
             &raw mut (*this).stream_,
             &mut rt::scoped(StreamingDecoder::Create(unique_ptr_StreamingProcessor::__Cr_new_T_192_5224d::<
                 AsyncStreamingProcessor,
@@ -4471,7 +4453,7 @@ impl AsyncCompileJob {
             )))
             .0,
         );
-        shared_ptr::<StreamingDecoder, *mut StreamingDecoder>::__Cr_new_T_d58d3((*this).stream_)
+        <shared_ptr<StreamingDecoder>>::__Cr_new_T_d58d3((*this).stream_)
     }
 
     pub unsafe fn dtor(this: *mut Self) {
@@ -4481,12 +4463,12 @@ impl AsyncCompileJob {
             GlobalHandles::Destroy((*this).isolate_specific_info_.native_context_.base.location());
             GlobalHandles::Destroy((*this).isolate_specific_info_.incumbent_context_.base.location());
         }
-        shared_ptr::<StreamingDecoder, *mut StreamingDecoder>::dtor(&raw mut (*this).stream_);
+        <shared_ptr<StreamingDecoder>>::dtor(&raw mut (*this).stream_);
         CancelableTaskManager::dtor(&raw mut (*this).background_task_manager_);
         unique_ptr_CompileStep::__Cr_dtor_fb2c4(&raw mut (*this).step_);
         DelayedCounterUpdates::dtor(&raw mut (*this).delayed_counters_);
-        shared_ptr::<NativeModule, *mut NativeModule>::dtor(&raw mut (*this).new_native_module_);
-        shared_ptr::<CompilationResultResolver, *mut CompilationResultResolver>::dtor(&raw mut (*this).resolver_);
+        <shared_ptr<NativeModule>>::dtor(&raw mut (*this).new_native_module_);
+        <shared_ptr<CompilationResultResolver>>::dtor(&raw mut (*this).resolver_);
         UniqueArray::<u8, *const u8>::base_dtor_e54b7(&raw mut (*this).bytes_copy_);
         CompileTimeImports::dtor(&raw mut (*this).compile_imports_);
         AsyncCompileJob_IsolateSpecificInfo::dtor(&raw mut (*this).isolate_specific_info_);
@@ -4500,7 +4482,7 @@ impl AsyncCompileJob {
         let _module = rt::guard(&raw mut module);
         {
             rt::temp!(t_1, CompileTimeImports);
-            rt::temp!(t_2, shared_ptr<NativeModule, *mut NativeModule>);
+            rt::temp!(t_2, shared_ptr<NativeModule>);
             *t_2.p() = WasmEngine::NewUnownedNativeModule(
                 GetWasmEngine(),
                 (*this).enabled_features_,
@@ -4515,10 +4497,7 @@ impl AsyncCompileJob {
                 shared_ptr::<WasmModule, *const WasmModule>::__Cr_new_T_9d0fb(&raw mut module),
                 code_size_estimate,
             );
-            shared_ptr::<NativeModule, *mut NativeModule>::__Cr_op_assign_T_9eac1(
-                &raw mut (*this).new_native_module_,
-                t_2.live(),
-            );
+            <shared_ptr<NativeModule>>::__Cr_op_assign_T_9eac1(&raw mut (*this).new_native_module_, t_2.live());
         }
         {
             rt::temp!(t_3, UniqueArray<u8, *const u8>);
@@ -4565,7 +4544,7 @@ impl AsyncCompileJob {
     /// context is set on the isolate.
     pub unsafe fn FinishCompile(
         this: *mut Self,
-        mut native_module: shared_ptr<NativeModule, *mut NativeModule>,
+        mut native_module: shared_ptr<NativeModule>,
         deserialized_module_object: DirectHandle<WasmModuleObject>,
         cache_hit: bool,
     ) {
@@ -4602,7 +4581,7 @@ impl AsyncCompileJob {
         if !is_after_deserialization {
             // Prepare runtime objects.
             let source_url: basic_string_view<i8, char_traits_i8> = if (*this).stream_.__Cr_to_bool_const_8afed() {
-                string::to_string_view(StreamingDecoder::url((*this).stream_.op_arrow()))
+                <basic_string<i8>>::to_string_view(StreamingDecoder::url((*this).stream_.op_arrow()))
             } else {
                 basic_string_view::<i8, char_traits_i8>::new()
             };
@@ -4767,7 +4746,7 @@ impl AsyncCompileJob {
         // Revalidate the whole module to produce a deterministic error message.
         let kValidate = true;
         let mut unused_detected_features = WasmDetectedFeatures::new();
-        rt::local!(result, Result__shared_ptr_WasmModule);
+        rt::local!(result, Result_<shared_ptr<WasmModule>>);
         DecodeWasmModule(
             result,
             (*this).enabled_features_,
@@ -4779,8 +4758,8 @@ impl AsyncCompileJob {
         rt::local!(thrower, ErrorThrower);
         ErrorThrower::ctor(thrower, isolate, (*this).api_method_name_);
         let _thrower = rt::guard(thrower);
-        if Result__shared_ptr_WasmModule::failed(result) {
-            ErrorThrower::CompileFailed(thrower, Result__shared_ptr_WasmModule::error(result));
+        if Result_::<shared_ptr<WasmModule>>::failed(result) {
+            ErrorThrower::CompileFailed(thrower, Result_::<shared_ptr<WasmModule>>::error(result));
         } else {
             // The only possible reason why {result} might be okay is if the failure
             // was due to compile-time imports checking.
@@ -4792,7 +4771,7 @@ impl AsyncCompileJob {
             rt::local!(error, WasmError);
             ValidateAndSetBuiltinImports(
                 error,
-                (*Result__shared_ptr_WasmModule::value_const(result)).get(),
+                (*Result_::<shared_ptr<WasmModule>>::value_const(result)).get(),
                 (*this).wire_bytes_.module_bytes(),
                 &raw const (*job.op_arrow()).compile_imports_,
                 &raw mut unused_detected_features,
@@ -4802,7 +4781,7 @@ impl AsyncCompileJob {
             ErrorThrower::CompileError(
                 thrower,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295(WasmError::message(error))),
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(error))),
             );
         }
         let mut compile_event = WasmModuleCompiled {
@@ -4921,9 +4900,7 @@ impl AsyncCompileJob_CompilationStateCallback {
                     let mut final_native_module = WasmEngine::UpdateNativeModuleCache(
                         GetWasmEngine(),
                         false,
-                        shared_ptr::<NativeModule, *mut NativeModule>::__Cr_new_T_d58d3(
-                            (*(*this).job_).new_native_module_,
-                        ),
+                        <shared_ptr<NativeModule>>::__Cr_new_T_d58d3((*(*this).job_).new_native_module_),
                         (*(*this).job_).isolate_specific_info_.isolate_,
                     );
                     let _final_native_module = rt::guard(&raw mut final_native_module);
@@ -4936,12 +4913,10 @@ impl AsyncCompileJob_CompilationStateCallback {
                     &mut rt::scoped(WasmEngine::UpdateNativeModuleCache(
                         GetWasmEngine(),
                         true,
-                        shared_ptr::<NativeModule, *mut NativeModule>::__Cr_new_T_d58d3(
-                            (*(*this).job_).new_native_module_,
-                        ),
+                        <shared_ptr<NativeModule>>::__Cr_new_T_d58d3((*(*this).job_).new_native_module_),
                         (*(*this).job_).isolate_specific_info_.isolate_,
                     ))
-                    .0 as *mut shared_ptr<NativeModule, *mut NativeModule>;
+                    .0 as *mut shared_ptr<NativeModule>;
                     AsyncCompileJob::DoSync::<32>(
                         (*this).job_,
                         c"CompilationStateCallback failed".as_ptr() as *const [i8; 32],
@@ -5007,9 +4982,9 @@ impl AsyncCompileJob {
     /// execute it.
     pub unsafe fn NextStep<const N: usize>(this: *mut Self, args: *const [i8; N]) {
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             let p_1 = rt::operator_new(size_of::<AsyncCompileJob_Fail>()) as *mut AsyncCompileJob_Fail;
-            string::ctor_0(t_2.p(), args as *const i8, rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_2.p(), args as *const i8, rt::zeroed!(allocator<i8>));
             AsyncCompileJob_Fail::ctor(p_1, t_2.live());
             unique_ptr_CompileStep::reset_CompileStep_ptr(
                 &raw mut (*this).step_,
@@ -5018,21 +4993,21 @@ impl AsyncCompileJob {
         }
     }
 
-    pub unsafe fn DoSync_Fail_string(this: *mut Self, args: *mut string) {
+    pub unsafe fn DoSync_Fail_string(this: *mut Self, args: *mut basic_string<i8>) {
         Self::NextStep_Fail_string(this, args);
         Self::StartForegroundTask(this);
     }
 
     pub unsafe fn DoSync_2b9c(
         this: *mut Self,
-        args: *mut shared_ptr<NativeModule, *mut NativeModule>,
+        args: *mut shared_ptr<NativeModule>,
         args_2: *mut Handle<WasmModuleObject>,
     ) {
         Self::NextStep_129b(this, args, args_2);
         Self::StartForegroundTask(this);
     }
 
-    pub unsafe fn DoSync_f57b(this: *mut Self, args: *mut shared_ptr<NativeModule, *mut NativeModule>) {
+    pub unsafe fn DoSync_f57b(this: *mut Self, args: *mut shared_ptr<NativeModule>) {
         Self::NextStep_e037(this, args);
         Self::StartForegroundTask(this);
     }
@@ -5046,7 +5021,7 @@ impl AsyncCompileJob {
 
     pub unsafe fn DoAsync_2400(
         this: *mut Self,
-        args: *mut shared_ptr<WasmModule, *mut WasmModule>,
+        args: *mut shared_ptr<WasmModule>,
         args_2: *mut bool,
         args_3: *mut bool,
         args_4: *mut usize,
@@ -5065,11 +5040,11 @@ impl AsyncCompileJob {
         );
     }
 
-    pub unsafe fn NextStep_Fail_string(this: *mut Self, args: *mut string) {
+    pub unsafe fn NextStep_Fail_string(this: *mut Self, args: *mut basic_string<i8>) {
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             let p_1 = rt::operator_new(size_of::<AsyncCompileJob_Fail>()) as *mut AsyncCompileJob_Fail;
-            string::__Cr_ctor_string_ref_c350e(t_2.p(), args);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_2.p(), args);
             AsyncCompileJob_Fail::ctor(p_1, t_2.live());
             unique_ptr_CompileStep::reset_CompileStep_ptr(
                 &raw mut (*this).step_,
@@ -5080,7 +5055,7 @@ impl AsyncCompileJob {
 
     pub unsafe fn NextStep_129b(
         this: *mut Self,
-        args: *mut shared_ptr<NativeModule, *mut NativeModule>,
+        args: *mut shared_ptr<NativeModule>,
         args_2: *mut Handle<WasmModuleObject>,
     ) {
         unique_ptr_CompileStep::reset_CompileStep_ptr(
@@ -5088,22 +5063,19 @@ impl AsyncCompileJob {
             rt::new_at(
                 rt::operator_new(size_of::<AsyncCompileJob_FinishCompilation>())
                     as *mut AsyncCompileJob_FinishCompilation,
-                AsyncCompileJob_FinishCompilation::new(
-                    shared_ptr::<NativeModule, *mut NativeModule>::__Cr_new_T_8c1f9(args),
-                    *args_2,
-                ),
+                AsyncCompileJob_FinishCompilation::new(<shared_ptr<NativeModule>>::__Cr_new_T_8c1f9(args), *args_2),
             ) as *mut AsyncCompileJob_CompileStep,
         );
     }
 
-    pub unsafe fn NextStep_e037(this: *mut Self, args: *mut shared_ptr<NativeModule, *mut NativeModule>) {
+    pub unsafe fn NextStep_e037(this: *mut Self, args: *mut shared_ptr<NativeModule>) {
         unique_ptr_CompileStep::reset_CompileStep_ptr(
             &raw mut (*this).step_,
             rt::new_at(
                 rt::operator_new(size_of::<AsyncCompileJob_FinishCompilation>())
                     as *mut AsyncCompileJob_FinishCompilation,
                 AsyncCompileJob_FinishCompilation::new(
-                    shared_ptr::<NativeModule, *mut NativeModule>::__Cr_new_T_8c1f9(args),
+                    <shared_ptr<NativeModule>>::__Cr_new_T_8c1f9(args),
                     Handle::<WasmModuleObject>::new(),
                 ),
             ) as *mut AsyncCompileJob_CompileStep,
@@ -5112,7 +5084,7 @@ impl AsyncCompileJob {
 
     pub unsafe fn NextStep_74d0(
         this: *mut Self,
-        args: *mut shared_ptr<WasmModule, *mut WasmModule>,
+        args: *mut shared_ptr<WasmModule>,
         args_2: *mut bool,
         args_3: *mut bool,
         args_4: *mut usize,
@@ -5188,7 +5160,7 @@ impl AsyncCompileJob_DecodeModule {
         let enabled_features = (*job).enabled_features_;
         // This is where async (non-streaming) compilations validate function
         // bodies. See {DecodeWasmModule} for an overview.
-        rt::local!(result, Result__shared_ptr_WasmModule);
+        rt::local!(result, Result_<shared_ptr<WasmModule>>);
         DecodeWasmModule_DelayedCounterUpdates_ptr(
             result,
             enabled_features,
@@ -5200,8 +5172,8 @@ impl AsyncCompileJob_DecodeModule {
             &raw mut (*job).detected_features_,
         );
         let _result = rt::guard(result);
-        if Result__shared_ptr_WasmModule::ok(result) {
-            let mut module = (*Result__shared_ptr_WasmModule::value_const(result)).get() as *const WasmModule;
+        if Result_::<shared_ptr<WasmModule>>::ok(result) {
+            let mut module = (*Result_::<shared_ptr<WasmModule>>::value_const(result)).get() as *const WasmModule;
             {
                 rt::local!(error, WasmError);
                 ValidateAndSetBuiltinImports(
@@ -5215,32 +5187,31 @@ impl AsyncCompileJob_DecodeModule {
                 if WasmError::to_bool(error) {
                     {
                         rt::temp!(t_2, WasmError);
-                        rt::temp!(t_1, Result__shared_ptr_WasmModule);
-                        Result__shared_ptr_WasmModule::wasm_ctor_WasmError_9a80f(t_1.p(), {
+                        rt::temp!(t_1, Result_<shared_ptr<WasmModule>>);
+                        Result_::<shared_ptr<WasmModule>>::wasm_ctor_WasmError_9a80f(t_1.p(), {
                             WasmError::wasm_ctor_WasmError_ref_44398(t_2.p(), error);
                             t_2.live()
                         });
-                        Result__shared_ptr_WasmModule::op_assign(result, t_1.live());
+                        Result_::<shared_ptr<WasmModule>>::op_assign(result, t_1.live());
                     }
                 }
             }
         }
-        if Result__shared_ptr_WasmModule::failed(result) {
+        if Result_::<shared_ptr<WasmModule>>::failed(result) {
             // Decoding failure; reject the promise and clean up.
             {
-                rt::temp!(t_3, string);
+                rt::temp!(t_3, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8(
                     t_3.p(),
                     c"DecodeModule: ".as_ptr(),
-                    WasmError::message(Result__shared_ptr_WasmModule::error_const(result)),
+                    WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(result)),
                 );
                 AsyncCompileJob::DoSync_Fail_string(job, t_3.live());
             }
         } else {
             // Decode passed.
-            let mut module = shared_ptr::<WasmModule, *mut WasmModule>::__Cr_new_T_8c1f9(
-                Result__shared_ptr_WasmModule::value(result),
-            );
+            let mut module =
+                <shared_ptr<WasmModule>>::__Cr_new_T_8c1f9(Result_::<shared_ptr<WasmModule>>::value(result));
             let _module = rt::guard(&raw mut module);
             let mut code_size_estimate = WasmCodeManager::EstimateNativeModuleCodeSize(module.get());
             // start_compilation
@@ -5331,7 +5302,7 @@ impl AsyncCompileJob_PrepareNativeModule {
             PrintF(c"(2) Prepare and start compile...\n".as_ptr(), rt::va!());
         }
         let streaming = (*job).wire_bytes_.length() == 0;
-        let mut final_native_module = shared_ptr::<NativeModule, *mut NativeModule>::__Cr_new_2f63b();
+        let mut final_native_module = <shared_ptr<NativeModule>>::__Cr_new_2f63b();
         let _final_native_module = rt::guard(&raw mut final_native_module);
         let mut cache_hit = false;
         if streaming {
@@ -5341,10 +5312,7 @@ impl AsyncCompileJob_PrepareNativeModule {
                 shared_ptr::<WasmModule, *const WasmModule>::__Cr_new_T_d58d3((*this).module_),
                 (*this).code_size_estimate_,
             );
-            shared_ptr::<NativeModule, *mut NativeModule>::__Cr_op_assign_T_ad9e7(
-                &raw mut final_native_module,
-                (*job).new_native_module_,
-            );
+            <shared_ptr<NativeModule>>::__Cr_op_assign_T_ad9e7(&raw mut final_native_module, (*job).new_native_module_);
         } else {
             {
                 rt::temp!(t_2, tuple_shared_ptr_NativeModule_bool);
@@ -5381,7 +5349,7 @@ impl AsyncCompileJob_PrepareNativeModule {
                 if WasmError::to_bool(error) {
                     // Fail compilation synchronously.
                     {
-                        rt::temp!(t_3, string);
+                        rt::temp!(t_3, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8(
                             t_3.p(),
                             c"PrepareNativeModule ValidateFunctions: ".as_ptr(),
@@ -5431,7 +5399,7 @@ impl AsyncCompileJob_PrepareNativeModule {
 #[derive(Clone, Copy)]
 pub struct AsyncCompileJob_FinishCompilation {
     pub base: AsyncCompileJob_CompileStep,
-    pub final_native_module_: shared_ptr<NativeModule, *mut NativeModule>,
+    pub final_native_module_: shared_ptr<NativeModule>,
     pub deserialized_module_object_: Handle<WasmModuleObject>,
 }
 
@@ -5465,15 +5433,13 @@ pub static AsyncCompileJob_FinishCompilation_VTABLE: rt::Const<
 impl AsyncCompileJob_FinishCompilation {
     #[inline]
     pub unsafe fn new(
-        mut final_native_module: shared_ptr<NativeModule, *mut NativeModule>,
+        mut final_native_module: shared_ptr<NativeModule>,
         deserialized_module_object: Handle<WasmModuleObject>,
     ) -> Self {
         let _final_native_module = rt::guard(&raw mut final_native_module);
         let mut this = Self {
             base: AsyncCompileJob_CompileStep::new(),
-            final_native_module_: shared_ptr::<NativeModule, *mut NativeModule>::__Cr_new_T_8c1f9(
-                &raw mut final_native_module,
-            ),
+            final_native_module_: <shared_ptr<NativeModule>>::__Cr_new_T_8c1f9(&raw mut final_native_module),
             deserialized_module_object_: deserialized_module_object,
         };
         this.base.vptr = &raw const AsyncCompileJob_FinishCompilation_VTABLE.0.0.slots as *const rt::Table;
@@ -5484,7 +5450,7 @@ impl AsyncCompileJob_FinishCompilation {
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const AsyncCompileJob_FinishCompilation_VTABLE.0.0.slots as *const rt::Table;
         GlobalHandles::Destroy((*this).deserialized_module_object_.base.location());
-        shared_ptr::<NativeModule, *mut NativeModule>::dtor(&raw mut (*this).final_native_module_);
+        <shared_ptr<NativeModule>>::dtor(&raw mut (*this).final_native_module_);
         AsyncCompileJob_CompileStep::dtor(this as *mut AsyncCompileJob_CompileStep);
     }
 
@@ -5509,7 +5475,7 @@ impl AsyncCompileJob_FinishCompilation {
             && !op_eq::<NativeModule>((*this).final_native_module_, (*job).new_native_module_);
         AsyncCompileJob::FinishCompile(
             job,
-            shared_ptr::<NativeModule, *mut NativeModule>::__Cr_new_T_8c1f9(&raw mut (*this).final_native_module_),
+            <shared_ptr<NativeModule>>::__Cr_new_T_8c1f9(&raw mut (*this).final_native_module_),
             deserialized_module_object,
             cache_hit,
         );
@@ -5523,7 +5489,7 @@ impl AsyncCompileJob_FinishCompilation {
 #[derive(Clone, Copy)]
 pub struct AsyncCompileJob_Fail {
     pub base: AsyncCompileJob_CompileStep,
-    pub failure_reason_: string,
+    pub failure_reason_: basic_string<i8>,
 }
 
 #[repr(C)]
@@ -5556,15 +5522,15 @@ impl AsyncCompileJob_Fail {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const AsyncCompileJob_Fail_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_dtor_8796b(&raw mut (*this).failure_reason_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).failure_reason_);
         AsyncCompileJob_CompileStep::dtor(this as *mut AsyncCompileJob_CompileStep);
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, failure_reason: *mut string) {
+    pub unsafe fn ctor(this: *mut Self, failure_reason: *mut basic_string<i8>) {
         *(this as *mut AsyncCompileJob_CompileStep) = AsyncCompileJob_CompileStep::new();
         (*this).base.vptr = &raw const AsyncCompileJob_Fail_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).failure_reason_, failure_reason);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).failure_reason_, failure_reason);
     }
 
     #[inline]
@@ -5573,7 +5539,7 @@ impl AsyncCompileJob_Fail {
             PrintF(c"(4) Async compilation failed.\n".as_ptr(), rt::va!());
         }
         // Fail compilation, invalidating the {AsyncCompileJob}.
-        AsyncCompileJob::Failed(job, string::to_string_view(&raw const (*this).failure_reason_));
+        AsyncCompileJob::Failed(job, <basic_string<i8>>::to_string_view(&raw const (*this).failure_reason_));
     }
 }
 
@@ -5677,7 +5643,7 @@ impl AsyncStreamingProcessor {
         this: *mut Self,
         num_functions: i32,
         functions_mismatch_error_offset: u32,
-        mut wire_bytes_storage: shared_ptr<WireBytesStorage, *mut WireBytesStorage>,
+        mut wire_bytes_storage: shared_ptr<WireBytesStorage>,
         code_section_start: usize,
         code_section_length: usize,
     ) -> bool {
@@ -5731,11 +5697,15 @@ impl AsyncStreamingProcessor {
         ));
         CompilationStateImpl::SetWireBytesStorage(
             compilation_state,
-            shared_ptr::<WireBytesStorage, *mut WireBytesStorage>::__Cr_new_T_8c1f9(&raw mut wire_bytes_storage),
+            <shared_ptr<WireBytesStorage>>::__Cr_new_T_8c1f9(&raw mut wire_bytes_storage),
         );
         // Set outstanding_finishers_ to 2, because both the AsyncCompileJob and the
         // AsyncStreamingProcessor have to finish.
-        __atomic_base_i32_0::store(&raw mut (*(*this).job_).outstanding_finishers_.base.base, 2, memory_order_seq_cst);
+        <__Cr___atomic_base_65f19<i32>>::store(
+            &raw mut (*(*this).job_).outstanding_finishers_.base.base,
+            2,
+            memory_order_seq_cst,
+        );
         // TODO(13209): Use PGO for streaming compilation, if available.
         let kNoProfileInformation: *mut ProfileInformation = std::ptr::null_mut::<ProfileInformation>();
         unique_ptr_CompilationUnitBuilder::op_assign_unique_ptr_CompilationUnitBuilder_ref(
@@ -5838,26 +5808,26 @@ impl AsyncStreamingProcessor {
         if FlagValues::trace_wasm_streaming.to_bool() {
             PrintF(c"Finish stream...\n".as_ptr(), rt::va!());
         }
-        rt::local!(failure_reason, string);
-        string::ctor(failure_reason);
+        rt::local!(failure_reason, basic_string<i8>);
+        <basic_string<i8>>::ctor(failure_reason);
         let _failure_reason = rt::guard(failure_reason);
-        rt::local!(module_result, Result__shared_ptr_WasmModule);
+        rt::local!(module_result, Result_<shared_ptr<WasmModule>>);
         ModuleDecoder::FinishDecoding(module_result, &raw mut (*this).decoder_);
         let _module_result = rt::guard(module_result);
-        if Result__shared_ptr_WasmModule::failed(module_result) {
+        if Result_::<shared_ptr<WasmModule>>::failed(module_result) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8(
                     t_1.p(),
                     c"ModuleDecoder: ".as_ptr(),
-                    WasmError::message(Result__shared_ptr_WasmModule::error_const(module_result)),
+                    WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(module_result)),
                 );
-                string::__Cr_op_assign_string_ref_7549b(failure_reason, t_1.live());
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(failure_reason, t_1.live());
             }
         } else if after_error {
             // `after_error` was passed in as true from StreamingDecoder, but
             // ModuleDecoder did not fail (e.g. unexpected EOF or varint error).
-            string::op_assign_i8_ptr(failure_reason, c"StreamingDecoder failed".as_ptr());
+            <basic_string<i8>>::op_assign_i8_ptr(failure_reason, c"StreamingDecoder failed".as_ptr());
         }
         if (*this).validate_functions_job_handle_.to_bool() {
             // Wait for background validation to finish, then check if a validation
@@ -5870,10 +5840,11 @@ impl AsyncStreamingProcessor {
                 &raw mut (*this).validate_functions_job_handle_,
                 std::ptr::null_mut::<JobHandle>(),
             );
-            if __atomic_base_bool_0::to_bool(&raw const (*this).validate_functions_job_data_.found_error.base)
-                && string::__Cr_empty_const_672c8(failure_reason)
+            if <__Cr___atomic_base_65f19<bool>>::to_bool(
+                &raw const (*this).validate_functions_job_data_.found_error.base,
+            ) && <basic_string<i8>>::__Cr_empty_const_672c8(failure_reason)
             {
-                string::op_assign_i8_ptr(failure_reason, c"FunctionValidation failed".as_ptr());
+                <basic_string<i8>>::op_assign_i8_ptr(failure_reason, c"FunctionValidation failed".as_ptr());
             }
             let a_3 = __atomic_base_WasmDetectedFeatures_0::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).validate_functions_job_data_.detected_features.base,
@@ -5886,7 +5857,7 @@ impl AsyncStreamingProcessor {
             UniqueArray::<u8, *const u8>::base_as_span_const_38485(bytes),
         ));
         UniqueArray::<u8, *const u8>::base_op_assign_T_85_47bdb(&raw mut (*(*this).job_).bytes_copy_, bytes);
-        if string::__Cr_empty_const_672c8(failure_reason) {
+        if <basic_string<i8>>::__Cr_empty_const_672c8(failure_reason) {
             let mut detected_imports_features = WasmDetectedFeatures::new();
             // TODO(jkummerow): We should probably do this before creating compilation
             // tasks while processing the code section.
@@ -5894,7 +5865,7 @@ impl AsyncStreamingProcessor {
                 rt::local!(error, WasmError);
                 ValidateAndSetBuiltinImports(
                     error,
-                    (*Result__shared_ptr_WasmModule::value_const(module_result)).get(),
+                    (*Result_::<shared_ptr<WasmModule>>::value_const(module_result)).get(),
                     (*(*this).job_).wire_bytes_.module_bytes(),
                     &raw const (*(*this).job_).compile_imports_,
                     &raw mut detected_imports_features,
@@ -5902,13 +5873,13 @@ impl AsyncStreamingProcessor {
                 let _error = rt::guard(error);
                 if WasmError::to_bool(error) {
                     {
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8(
                             t_4.p(),
                             c"ValidateBuiltinImports: ".as_ptr(),
                             WasmError::message(error),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(failure_reason, t_4.live());
+                        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(failure_reason, t_4.live());
                     }
                 } else {
                     EnumSet::<WasmDetectedFeature, usize>::op_or_assign(
@@ -5922,7 +5893,7 @@ impl AsyncStreamingProcessor {
         let mut decode_event = WasmModuleDecoded {
             async_: true,
             streamed: true,
-            success: string::__Cr_empty_const_672c8(failure_reason),
+            success: <basic_string<i8>>::__Cr_empty_const_672c8(failure_reason),
             module_size_in_bytes: (*(*this).job_).wire_bytes_.length(),
             function_count: (*this).num_functions_ as usize,
             wall_clock_duration_in_us: -1,
@@ -5937,7 +5908,7 @@ impl AsyncStreamingProcessor {
             &raw const decode_event,
             (*(*this).job_).isolate_specific_info_.context_id_,
         );
-        if !string::__Cr_empty_const_672c8(failure_reason) {
+        if !<basic_string<i8>>::__Cr_empty_const_672c8(failure_reason) {
             if (*this).owns_cache_entry_ {
                 // Clean up the temporary cache entry.
                 WasmEngine::StreamingCompilationFailed(
@@ -5951,9 +5922,8 @@ impl AsyncStreamingProcessor {
             AsyncCompileJob::DoSync_Fail_string((*this).job_, failure_reason);
             return;
         }
-        let mut module = shared_ptr::<WasmModule, *mut WasmModule>::__Cr_new_T_8c1f9(
-            Result__shared_ptr_WasmModule::value(module_result),
-        );
+        let mut module =
+            <shared_ptr<WasmModule>>::__Cr_new_T_8c1f9(Result_::<shared_ptr<WasmModule>>::value(module_result));
         let _module = rt::guard(&raw mut module);
         if (*this).prefix_cache_hit_ {
             // Restart as an asynchronous, non-streaming compilation. Most likely
@@ -5977,8 +5947,7 @@ impl AsyncStreamingProcessor {
         Histogram::AddSample(module_size_histogram, (*(*this).job_).wire_bytes_.module_bytes().length());
         let num_functions_histogram = Counters::wasm_functions_per_wasm_module(Isolate::counters(isolate));
         Histogram::AddSample(num_functions_histogram, (*this).num_functions_);
-        let mut final_native_module =
-            shared_ptr::<NativeModule, *mut NativeModule>::__Cr_new_T_d58d3((*(*this).job_).new_native_module_);
+        let mut final_native_module = <shared_ptr<NativeModule>>::__Cr_new_T_d58d3((*(*this).job_).new_native_module_);
         let _final_native_module = rt::guard(&raw mut final_native_module);
         let mut cache_hit = false;
         if !final_native_module.__Cr_to_bool_const_8afed() {
@@ -6034,12 +6003,12 @@ impl AsyncStreamingProcessor {
             let failed = CompilationState::failed(NativeModule::compilation_state(
                 (*(*this).job_).new_native_module_.op_arrow(),
             ));
-            shared_ptr::<NativeModule, *mut NativeModule>::__Cr_op_assign_T_9eac1(
+            <shared_ptr<NativeModule>>::__Cr_op_assign_T_9eac1(
                 &raw mut final_native_module,
                 &mut rt::scoped(WasmEngine::UpdateNativeModuleCache(
                     GetWasmEngine(),
                     failed,
-                    shared_ptr::<NativeModule, *mut NativeModule>::__Cr_new_T_d58d3((*(*this).job_).new_native_module_),
+                    <shared_ptr<NativeModule>>::__Cr_new_T_d58d3((*(*this).job_).new_native_module_),
                     isolate,
                 ))
                 .0,
@@ -6102,7 +6071,7 @@ impl AsyncStreamingProcessor {
         SaveAndSwitchContext::ctor(
             saved_context,
             isolate,
-            internal_Tagged_c3d49::<Context, Tagged_HeapObject>::internal_new_T_768_2b277::<NativeContext>(
+            <internal_Tagged_c3d49<Context>>::internal_new_T_768_2b277::<NativeContext>(
                 (*(*this).job_).isolate_specific_info_.native_context_.internal_op_deref_const_a21ff(),
             ),
         );
@@ -6116,7 +6085,7 @@ impl AsyncStreamingProcessor {
             module_bytes,
             wire_bytes,
             &raw const (*(*this).job_).compile_imports_,
-            string::to_string_view(StreamingDecoder::url((*(*this).job_).stream_.op_arrow())),
+            <basic_string<i8>>::to_string_view(StreamingDecoder::url((*(*this).job_).stream_.op_arrow())),
         )
         .internal_ToHandle_T_const_282_87837(&raw mut module_object)
         {
@@ -6169,13 +6138,13 @@ impl AsyncStreamingProcessor {
 impl CompilationStateImpl {
     pub unsafe fn ctor(
         this: *mut Self,
-        native_module: *const shared_ptr<NativeModule, *mut NativeModule>,
+        native_module: *const shared_ptr<NativeModule>,
         detected_features: WasmDetectedFeatures,
     ) {
         (*this).native_module_ = (*native_module).get();
         (*this).native_module_weak_ = weak_ptr::<NativeModule>::new_T_1172(*native_module);
-        (*this).compile_failed_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
-        (*this).compile_cancelled_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
+        (*this).compile_failed_ = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
+        (*this).compile_cancelled_ = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
         CompilationUnitQueues::ctor(
             &raw mut (*this).compilation_unit_queues_,
             NativeModule::num_imported_functions((*native_module).op_arrow()) as i32,
@@ -6189,13 +6158,13 @@ impl CompilationStateImpl {
             __Cr_atomic_d82f7::<WasmDetectedFeatures, __atomic_base_WasmDetectedFeatures_0>::__Cr_new_T_e4ee5(
                 detected_features,
             );
-        (*this).wire_bytes_storage_ = shared_ptr::<WireBytesStorage, *mut WireBytesStorage>::__Cr_new_2f63b();
+        (*this).wire_bytes_storage_ = <shared_ptr<WireBytesStorage>>::__Cr_new_2f63b();
         Mutex::ctor(&raw mut (*this).callbacks_mutex_);
         (*this).callbacks_ = vector_f59a::new();
         (*this).finished_events_ = EnumSet::<u8, i32>::base_new_a428f();
         (*this).outstanding_blocking_units_ = 0;
         (*this).bytes_since_last_chunk_ = 0;
-        (*this).compilation_progress_ = UniqueArray::<u8, *mut u8>::base_new_491a7();
+        (*this).compilation_progress_ = <UniqueArray<u8>>::base_new_491a7();
         (*this).last_nonblocking_compilation_timestamp_ = TimeTicks::new();
         rt::construct_array(
             &raw mut (*this).publish_state_ as *mut CompilationStateImpl_PublishState,
@@ -6255,13 +6224,13 @@ impl CompilationStateImpl {
         }
         // std::memory_order_relaxed is sufficient because no other state is
         // synchronized with |compile_cancelled_|.
-        __atomic_base_bool_0::store(&raw mut (*this).compile_cancelled_.base, true, memory_order_relaxed);
+        <__Cr___atomic_base_65f19<bool>>::store(&raw mut (*this).compile_cancelled_.base, true, memory_order_relaxed);
         // No more callbacks after abort.
         vector_f59a::__Cr_clear_8463a(&raw mut (*this).callbacks_);
     }
 
     pub unsafe fn cancelled(this: *const Self) -> bool {
-        __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).compile_cancelled_.base,
             memory_order_relaxed,
         )
@@ -6271,10 +6240,8 @@ impl CompilationStateImpl {
     /// internal fields accordingly.
     pub unsafe fn ApplyEagerTierUpToInitialProgress(this: *mut Self, hint_idx: usize) {
         // Get old information.
-        let progress = UniqueArray::<u8, *mut u8>::base_op_index_usize_const_9276d(
-            &raw const (*this).compilation_progress_,
-            hint_idx,
-        );
+        let progress =
+            <UniqueArray<u8>>::base_op_index_usize_const_9276d(&raw const (*this).compilation_progress_, hint_idx);
         let old_blocking_tier = BitField_ExecutionTier_0_2_u8::base_decode_u8_f8263::<
             { BitField_ExecutionTier_0_2_u8::base_kMask_eb7a0 },
             { base_kShift_185f4 },
@@ -6305,10 +6272,8 @@ impl CompilationStateImpl {
         priority: CompilationPriority,
     ) {
         // Get old information.
-        let progress = UniqueArray::<u8, *mut u8>::base_op_index_usize_const_9276d(
-            &raw const (*this).compilation_progress_,
-            hint_idx,
-        );
+        let progress =
+            <UniqueArray<u8>>::base_op_index_usize_const_9276d(&raw const (*this).compilation_progress_, hint_idx);
         let old_blocking_tier = BitField_ExecutionTier_0_2_u8::base_decode_u8_f8263::<
             { BitField_ExecutionTier_0_2_u8::base_kMask_eb7a0 },
             { base_kShift_185f4 },
@@ -6353,7 +6318,7 @@ impl CompilationStateImpl {
         let range_1 = ProfileInformation::executed_functions(pgo_info);
         for at_1 in rt::each(range_1.begin(), range_1.end()) {
             let func_index = *at_1 as i32;
-            let progress = UniqueArray::<u8, *mut u8>::base_op_index_usize_const_9276d(
+            let progress = <UniqueArray<u8>>::base_op_index_usize_const_9276d(
                 &raw const (*this).compilation_progress_,
                 declared_function_index(module, func_index) as usize,
             );
@@ -6379,7 +6344,7 @@ impl CompilationStateImpl {
         let range_2 = ProfileInformation::tiered_up_functions(pgo_info);
         for at_2 in rt::each(range_2.begin(), range_2.end()) {
             let func_index = *at_2 as i32;
-            let progress = UniqueArray::<u8, *mut u8>::base_op_index_usize_const_9276d(
+            let progress = <UniqueArray<u8>>::base_op_index_usize_const_9276d(
                 &raw const (*this).compilation_progress_,
                 declared_function_index(module, func_index) as usize,
             );
@@ -6420,7 +6385,7 @@ impl CompilationStateImpl {
         let range_1 = ProfileInformation::executed_functions(pgo_info);
         for at_1 in rt::each(range_1.begin(), range_1.end()) {
             let func_index = *at_1 as i32;
-            let progress = UniqueArray::<u8, *mut u8>::base_op_index_usize_const_9276d(
+            let progress = <UniqueArray<u8>>::base_op_index_usize_const_9276d(
                 &raw const (*this).compilation_progress_,
                 declared_function_index(module, func_index) as usize,
             );
@@ -6461,7 +6426,7 @@ impl CompilationStateImpl {
         let range_2 = ProfileInformation::tiered_up_functions(pgo_info);
         for at_2 in rt::each(range_2.begin(), range_2.end()) {
             let func_index = *at_2 as i32;
-            let progress = UniqueArray::<u8, *mut u8>::base_op_index_usize_const_9276d(
+            let progress = <UniqueArray<u8>>::base_op_index_usize_const_9276d(
                 &raw const (*this).compilation_progress_,
                 declared_function_index(module, func_index) as usize,
             );
@@ -6524,12 +6489,9 @@ impl CompilationStateImpl {
                     default_tiers.nonblocking_tier,
                 ) | BitField_ExecutionTier_4_2_u8::base_encode_T_7926f::<{ base_kShift_148a0 }>(execution_tier::kNone);
             {
-                rt::temp!(t_1, UniqueArray<u8, *mut u8>);
-                UniqueArray::<u8, *mut u8>::New_T(t_1.p(), (*module).num_declared_functions as usize, default_progress);
-                UniqueArray::<u8, *mut u8>::base_op_assign_T_85_a9415(
-                    &raw mut (*this).compilation_progress_,
-                    t_1.live(),
-                );
+                rt::temp!(t_1, UniqueArray<u8>);
+                <UniqueArray<u8>>::New_T(t_1.p(), (*module).num_declared_functions as usize, default_progress);
+                <UniqueArray<u8>>::base_op_assign_T_85_a9415(&raw mut (*this).compilation_progress_, t_1.live());
             }
             if default_tiers.blocking_tier != execution_tier::kNone {
                 (*this).outstanding_blocking_units_ =
@@ -6612,7 +6574,7 @@ impl CompilationStateImpl {
         // Also, this read here happens exactly once per function, only for the
         // initial compilation, and all accesses to `compilation_progress_` thereafter
         // are synchronized via `callbacks_mutex_`.
-        let function_progress = *UniqueArray::<u8, *mut u8>::base_op_index_usize_const_9276d(
+        let function_progress = *<UniqueArray<u8>>::base_op_index_usize_const_9276d(
             &raw const (*this).compilation_progress_,
             declared_function_index(NativeModule::module((*this).native_module_), function_index) as usize,
         );
@@ -6671,21 +6633,18 @@ impl CompilationStateImpl {
             // TurboFan-compiled.
             let kProgressAfterTurbofanDeserialization: u8 = 41;
             {
-                rt::temp!(t_1, UniqueArray<u8, *mut u8>);
-                UniqueArray::<u8, *mut u8>::New_T(
+                rt::temp!(t_1, UniqueArray<u8>);
+                <UniqueArray<u8>>::New_T(
                     t_1.p(),
                     (*module).num_declared_functions as usize,
                     kProgressAfterTurbofanDeserialization,
                 );
-                UniqueArray::<u8, *mut u8>::base_op_assign_T_85_a9415(
-                    &raw mut (*this).compilation_progress_,
-                    t_1.live(),
-                );
+                <UniqueArray<u8>>::base_op_assign_T_85_a9415(&raw mut (*this).compilation_progress_, t_1.live());
             }
             // Update compilation state for lazy functions.
             let kProgressForLazyFunctions: u8 = 0;
             for func_index in rt::values(lazy_functions.begin(), lazy_functions.end()) {
-                *UniqueArray::<u8, *mut u8>::base_op_index_usize_const_9276d(
+                *<UniqueArray<u8>>::base_op_index_usize_const_9276d(
                     &raw const (*this).compilation_progress_,
                     declared_function_index(module, func_index) as usize,
                 ) = kProgressForLazyFunctions;
@@ -6705,7 +6664,7 @@ impl CompilationStateImpl {
                 ) | BitField_ExecutionTier_4_2_u8::base_encode_T_7926f::<{ base_kShift_148a0 }>(execution_tier::kNone);
             for func_index in rt::values(eager_functions.begin(), eager_functions.end()) {
                 // Check that {func_index} is not contained in {lazy_functions}.
-                *UniqueArray::<u8, *mut u8>::base_op_index_usize_const_9276d(
+                *<UniqueArray<u8>>::base_op_index_usize_const_9276d(
                     &raw const (*this).compilation_progress_,
                     declared_function_index(module, func_index) as usize,
                 ) = progress_for_eager_functions;
@@ -6813,6 +6772,13 @@ impl CompilationStateImpl {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).callbacks_mutex_));
         // Assume an order of execution tiers that represents the quality of their
         // generated code.
+        const {
+            assert!(
+                execution_tier::kNone < execution_tier::kLiftoff
+                    && execution_tier::kLiftoff < execution_tier::kTurbofan,
+                "Assume an order on execution tiers"
+            )
+        };
         if !FlagValues::wasm_jitless.to_bool() {}
         let mut has_nonblocking_code = false;
         for i in 0..code_vector.size() {
@@ -6827,7 +6793,7 @@ impl CompilationStateImpl {
                 // This view on the compilation progress may differ from the actually
                 // compiled code. Any lazily compiled function does not contribute to the
                 // compilation progress but may publish code to the code manager.
-                let function_progress = UniqueArray::<u8, *mut u8>::base_op_index_usize_const_9276d(
+                let function_progress = <UniqueArray<u8>>::base_op_index_usize_const_9276d(
                     &raw const (*this).compilation_progress_,
                     declared_function_index(NativeModule::module((*this).native_module_), WasmCode::index(code))
                         as usize,
@@ -7028,7 +6994,7 @@ impl CompilationStateImpl {
                 (*this).last_nonblocking_compilation_timestamp_ = TimeTicks::Now();
             }
         }
-        if __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+        if <__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).compile_failed_.base,
             memory_order_relaxed,
         ) {
@@ -7279,8 +7245,9 @@ impl CompilationStateImpl {
     }
 
     pub unsafe fn SetError(this: *mut Self) {
-        __atomic_base_bool_0::store(&raw mut (*this).compile_cancelled_.base, true, memory_order_relaxed);
-        if __atomic_base_bool_0::exchange(&raw mut (*this).compile_failed_.base, true, memory_order_relaxed) {
+        <__Cr___atomic_base_65f19<bool>>::store(&raw mut (*this).compile_cancelled_.base, true, memory_order_relaxed);
+        if <__Cr___atomic_base_65f19<bool>>::exchange(&raw mut (*this).compile_failed_.base, true, memory_order_relaxed)
+        {
             // Already failed before.
             return;
         }
@@ -7401,14 +7368,12 @@ pub unsafe fn CompileImportWrapperForTest(
     sig: *const CanonicalSig,
     expected_arity: i32,
     suspend: Suspend,
-) -> shared_ptr<WasmWrapperHandle, *mut WasmWrapperHandle> {
+) -> shared_ptr<WasmWrapperHandle> {
     if FlagValues::wasm_jitless.to_bool() {
-        return shared_ptr::<WasmWrapperHandle, *mut WasmWrapperHandle>::__Cr_new_mutrtcvoid_870db(
-            std::ptr::null_mut::<rt::c_void>(),
-        );
+        return <shared_ptr<WasmWrapperHandle>>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>());
     }
-    WasmWrapperCache::<ImportWrapperCacheKey, ImportWrapperCacheKey_Hash>::GetCompiled(
-        GetWasmImportWrapperCache() as *mut WasmWrapperCache<ImportWrapperCacheKey, ImportWrapperCacheKey_Hash>,
+    <WasmWrapperCache<ImportWrapperCacheKey>>::GetCompiled(
+        GetWasmImportWrapperCache() as *mut WasmWrapperCache<ImportWrapperCacheKey>,
         isolate,
         ImportWrapperCacheKey::new(kind, sig, expected_arity, suspend),
     )
@@ -7439,7 +7404,7 @@ pub struct AsyncCompileJob {
     /// data races, any thread which has not read or written the field before
     /// should read the `has_isolate_specific_info_` field first (with acquire
     /// semantics).
-    pub has_isolate_specific_info_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+    pub has_isolate_specific_info_: __Cr_atomic_d82f7<bool>,
     pub isolate_specific_info_: AsyncCompileJob_IsolateSpecificInfo,
     pub api_method_name_: *const i8,
     pub enabled_features_: WasmEnabledFeatures,
@@ -7453,12 +7418,12 @@ pub struct AsyncCompileJob {
     /// Reference to the wire bytes (held in {bytes_copy_} or as part of
     /// {new_native_module_}).
     pub wire_bytes_: ModuleWireBytes,
-    pub resolver_: shared_ptr<CompilationResultResolver, *mut CompilationResultResolver>,
+    pub resolver_: shared_ptr<CompilationResultResolver>,
     /// The {NativeModule} which was created for this async compilation.
     /// This is only set once, and stays alive as long as this job stays alive.
     /// Note that the finally used module can be different, if we find a module in
     /// the cache.
-    pub new_native_module_: shared_ptr<NativeModule, *mut NativeModule>,
+    pub new_native_module_: shared_ptr<NativeModule>,
     /// Outstanding counter updates / metrics events, to be published when
     /// finishing (in a foreground task).
     pub delayed_counters_: DelayedCounterUpdates,
@@ -7475,7 +7440,7 @@ pub struct AsyncCompileJob {
     /// contains data which is needed by the AsyncCompileJob for streaming
     /// compilation. The AsyncCompileJob does not actively use the
     /// StreamingDecoder.
-    pub stream_: shared_ptr<StreamingDecoder, *mut StreamingDecoder>,
+    pub stream_: shared_ptr<StreamingDecoder>,
     /// The compilation id to identify trace events linked to this compilation.
     pub compilation_id_: i32,
     pub prepared_for_removal_: bool,
@@ -7486,7 +7451,7 @@ impl AsyncCompileJob {
     /// this is not associated to any isolate (yet).
     #[inline]
     pub unsafe fn isolate(this: *const Self) -> *mut Isolate {
-        if !__atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+        if !<__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).has_isolate_specific_info_.base,
             memory_order_acquire,
         ) {
@@ -7499,7 +7464,7 @@ impl AsyncCompileJob {
     /// if this is not associated to any isolate and context (yet).
     #[inline]
     pub unsafe fn context(this: *const Self) -> MaybeDirectHandle<NativeContext> {
-        if !__atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+        if !<__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).has_isolate_specific_info_.base,
             memory_order_acquire,
         ) {
@@ -7532,7 +7497,7 @@ pub struct AsyncCompileJob_IsolateSpecificInfo {
     /// TODO(clemensb): Move this out into the resolver.
     pub incumbent_context_: Handle<NativeContext>,
     pub context_id_: Recorder_ContextId,
-    pub foreground_task_runner_: shared_ptr<TaskRunner, *mut TaskRunner>,
+    pub foreground_task_runner_: shared_ptr<TaskRunner>,
 }
 
 impl rt::Destroy for AsyncCompileJob_IsolateSpecificInfo {
@@ -7550,7 +7515,7 @@ impl AsyncCompileJob_IsolateSpecificInfo {
             native_context_: Handle::<NativeContext>::new(),
             incumbent_context_: Handle::<NativeContext>::new(),
             context_id_: Recorder_ContextId::new(),
-            foreground_task_runner_: shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_new_2f63b(),
+            foreground_task_runner_: <shared_ptr<TaskRunner>>::__Cr_new_2f63b(),
         }
     }
 
@@ -7560,7 +7525,7 @@ impl AsyncCompileJob_IsolateSpecificInfo {
         (*this).native_context_ = (*p1).native_context_;
         (*this).incumbent_context_ = (*p1).incumbent_context_;
         (*this).context_id_ = (*p1).context_id_;
-        shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_op_assign_T_9eac1(
+        <shared_ptr<TaskRunner>>::__Cr_op_assign_T_9eac1(
             &raw mut (*this).foreground_task_runner_,
             &raw mut (*p1).foreground_task_runner_,
         );
@@ -7568,9 +7533,7 @@ impl AsyncCompileJob_IsolateSpecificInfo {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        shared_ptr::<TaskRunner, *mut TaskRunner>::dtor(&raw mut (*this).foreground_task_runner_);
-    }
+    pub unsafe fn dtor(this: *mut Self) { <shared_ptr<TaskRunner>>::dtor(&raw mut (*this).foreground_task_runner_); }
 }
 
 /// The main purpose of this class is to copy the feedback vectors that live in
@@ -7584,7 +7547,7 @@ impl AsyncCompileJob_IsolateSpecificInfo {
 pub struct TransitiveTypeFeedbackProcessor {
     pub no_gc_scope_: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     pub isolate_: *mut Isolate,
-    pub instance_data_: internal_Tagged_c3d49<WasmTrustedInstanceData, Tagged_HeapObject>,
+    pub instance_data_: internal_Tagged_c3d49<WasmTrustedInstanceData>,
     pub module_: *const WasmModule,
     /// TODO(jkummerow): Check if it makes a difference to apply any updates
     /// as a single batch at the end.
@@ -7602,7 +7565,7 @@ impl TransitiveTypeFeedbackProcessor {
     #[inline]
     pub unsafe fn Process(
         isolate: *mut Isolate,
-        trusted_instance_data: internal_Tagged_c3d49<WasmTrustedInstanceData, Tagged_HeapObject>,
+        trusted_instance_data: internal_Tagged_c3d49<WasmTrustedInstanceData>,
         func_index: i32,
     ) {
         rt::local!(ttfp, Self);
@@ -7623,7 +7586,7 @@ impl TransitiveTypeFeedbackProcessor {
         while !set_i32::__Cr_empty_const_bcfa1(&raw const (*this).queue_) {
             let next = set_i32::__Cr_cbegin_const_7fecb(&raw const (*this).queue_);
             Self::ProcessFunction(this, *__tree_const_iterator_i32_50d3::__Cr_op_deref_const_d92db(&raw const next));
-            set_i32::__Cr_erase_T_56d1d::<__Cr___tree_node_51565<i32, i32>>(&raw mut (*this).queue_, next);
+            set_i32::__Cr_erase_T_56d1d::<__Cr___tree_node_51565<i32>>(&raw mut (*this).queue_, next);
         }
     }
 
@@ -7646,7 +7609,7 @@ impl TransitiveTypeFeedbackProcessor {
                     if !__Cr_op_eq_T_T_95895::<u32, FunctionTypeFeedback>(
                         existing,
                         unordered_map_u32_FunctionTypeFeedback::end((*this).feedback_for_function_),
-                    ) && !UniqueArray::<CallSiteFeedback, *mut CallSiteFeedback>::empty(
+                    ) && !<UniqueArray<CallSiteFeedback>>::empty(
                         &raw const (*existing.op_arrow()).second.feedback_vector,
                     ) {
                         if !(*existing.op_arrow()).second.needs_reprocessing_after_deopt() {

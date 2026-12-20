@@ -14,7 +14,7 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
 use crate::lib::__vector::vector::vector_i32;
 use crate::lib::deque::__Cr_deque_04573;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::base::log_severity::kLogDebugFatal;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::LogMessage;
@@ -172,14 +172,14 @@ impl DFA_State {
 
 #[inline]
 pub unsafe fn AbslHashValue_MixingHashState(h: MixingHashState, a: *const DFA_State) -> MixingHashState {
-    let ainst = Span::<i32, *const i32>::new_T_usize((*a).inst_, (*a).ninst_ as usize);
+    let ainst = <Span<i32>>::new_T_usize((*a).inst_, (*a).ninst_ as usize);
     HashStateBase_MixingHashState::combine_u32_Span_const_i32(h, &raw const (*a).flag_, ainst)
 }
 
 #[inline]
 pub unsafe fn op_eq(a: *const DFA_State, b: *const DFA_State) -> bool {
-    let ainst = Span::<i32, *const i32>::new_T_usize((*a).inst_, (*a).ninst_ as usize);
-    let binst = Span::<i32, *const i32>::new_T_usize((*b).inst_, (*b).ninst_ as usize);
+    let ainst = <Span<i32>>::new_T_usize((*a).inst_, (*a).ninst_ as usize);
+    let binst = <Span<i32>>::new_T_usize((*b).inst_, (*b).ninst_ as usize);
     a == b || ((*a).flag_ == (*b).flag_ && op_eq_const_i32(ainst, binst))
 }
 
@@ -402,13 +402,13 @@ impl DFA {
         });
         if ExtraDebug {
             {
-                rt::temp!(t_5, string);
+                rt::temp!(t_5, basic_string<i8>);
                 let a_2 = *stderr.p();
                 let t_7 =
                     str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(c"\nkind %d\n%s\n".as_ptr());
                 let p_4 = &raw const (*this).kind_;
                 Prog::DumpUnanchored(t_5.p(), (*this).prog_);
-                let a_6 = t_5.live() as *const string;
+                let a_6 = t_5.live() as *const basic_string<i8>;
                 FPrintF_MatchKind_string(a_2, &raw const t_7, *p_4, a_6);
             }
         }
@@ -488,19 +488,19 @@ impl DFA {
 
     /// For debugging, returns a text representation of a Workq.
     /// For debugging, returns a string representation of the work queue.
-    pub unsafe fn DumpWorkq(ret: *mut string, q: *mut DFA_Workq) {
-        string::ctor(ret);
+    pub unsafe fn DumpWorkq(ret: *mut basic_string<i8>, q: *mut DFA_Workq) {
+        <basic_string<i8>>::ctor(ret);
         let _s = rt::guard(ret);
         let mut sep: *const i8 = rt::EMPTY.as_ptr();
         let mut it = SparseSet::begin(q as *mut SparseSet);
         while it != SparseSet::end(q as *mut SparseSet) {
             if DFA_Workq::is_mark(q, *it) {
-                string::op_add_assign_i8_ptr(ret, c"|".as_ptr());
+                <basic_string<i8>>::op_add_assign_i8_ptr(ret, c"|".as_ptr());
                 sep = rt::EMPTY.as_ptr();
             } else {
                 {
                     let mut t_2 = rt::room!(str_format_internal_FormatSpecTemplate_9b98b<262148, 655355>);
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     StrFormat_const_i8_ptr_i32(
                         t_1.p(),
                         {
@@ -510,7 +510,7 @@ impl DFA {
                         sep,
                         it,
                     );
-                    string::op_add_assign_string_ref(ret, t_1.live());
+                    <basic_string<i8>>::op_add_assign_string_ref(ret, t_1.live());
                 }
                 sep = c",".as_ptr();
             }
@@ -521,25 +521,25 @@ impl DFA {
 
     /// For debugging, returns a text representation of State.
     /// For debugging, returns a string representation of the state.
-    pub unsafe fn DumpState(ret: *mut string, state: *mut DFA_State) {
+    pub unsafe fn DumpState(ret: *mut basic_string<i8>, state: *mut DFA_State) {
         if state.is_null() {
-            string::ctor_0(ret, c"_".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"_".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         if state == 1usize as *mut DFA_State {
-            string::ctor_0(ret, c"X".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"X".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         if state == 2usize as *mut DFA_State {
-            string::ctor_0(ret, c"*".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"*".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
-        string::ctor(ret);
+        <basic_string<i8>>::ctor(ret);
         let _s = rt::guard(ret);
         let mut sep: *const i8 = rt::EMPTY.as_ptr();
         {
             let mut t_2 = rt::room!(str_format_internal_FormatSpecTemplate_19611<262144>);
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             StrFormat_State_ptr(
                 t_1.p(),
                 {
@@ -548,20 +548,20 @@ impl DFA {
                 },
                 state,
             );
-            string::op_add_assign_string_ref(ret, t_1.live());
+            <basic_string<i8>>::op_add_assign_string_ref(ret, t_1.live());
         }
         let mut i: i32 = 0;
         while i < (*state).ninst_ {
             if *(*state).inst_.offset(i as isize) == -1 {
-                string::op_add_assign_i8_ptr(ret, c"|".as_ptr());
+                <basic_string<i8>>::op_add_assign_i8_ptr(ret, c"|".as_ptr());
                 sep = rt::EMPTY.as_ptr();
             } else if *(*state).inst_.offset(i as isize) == -2 {
-                string::op_add_assign_i8_ptr(ret, c"||".as_ptr());
+                <basic_string<i8>>::op_add_assign_i8_ptr(ret, c"||".as_ptr());
                 sep = rt::EMPTY.as_ptr();
             } else {
                 {
                     let mut t_4 = rt::room!(str_format_internal_FormatSpecTemplate_9b98b<262148, 655355>);
-                    rt::temp!(t_3, string);
+                    rt::temp!(t_3, basic_string<i8>);
                     StrFormat_const_i8_ptr_i32(
                         t_3.p(),
                         {
@@ -571,7 +571,7 @@ impl DFA {
                         sep,
                         (*state).inst_.offset(i as isize),
                     );
-                    string::op_add_assign_string_ref(ret, t_3.live());
+                    <basic_string<i8>>::op_add_assign_string_ref(ret, t_3.live());
                 }
                 sep = c",".as_ptr();
             }
@@ -579,7 +579,7 @@ impl DFA {
         }
         {
             let mut t_6 = rt::room!(str_format_internal_FormatSpecTemplate_19611<655355>);
-            rt::temp!(t_5, string);
+            rt::temp!(t_5, basic_string<i8>);
             StrFormat_u32(
                 t_5.p(),
                 {
@@ -588,7 +588,7 @@ impl DFA {
                 },
                 &raw const (*state).flag_,
             );
-            string::op_add_assign_string_ref(ret, t_5.live());
+            <basic_string<i8>>::op_add_assign_string_ref(ret, t_5.live());
         }
         core::mem::forget(_s);
     }
@@ -694,7 +694,7 @@ impl DFA {
         let mut sawmark = false; // whether queue contains a Mark
         if ExtraDebug {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 FPrintF_string_u32(
                     *stderr.p(),
                     &str_format_internal_FormatSpecTemplate_9b98b::<524292, 655355>::new(
@@ -873,7 +873,7 @@ impl DFA {
         {
             if ExtraDebug {
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     FPrintF_string(
                         *stderr.p(),
                         &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c" -cached-> %s\n".as_ptr()),
@@ -930,7 +930,7 @@ impl DFA {
         (*s).flag_ = flag;
         if ExtraDebug {
             {
-                rt::temp!(t_7, string);
+                rt::temp!(t_7, basic_string<i8>);
                 FPrintF_string(
                     *stderr.p(),
                     &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c" -> %s\n".as_ptr()),
@@ -1238,8 +1238,8 @@ impl DFA {
         }
         if ExtraDebug {
             {
-                rt::temp!(t_2, string);
-                rt::temp!(t_3, string);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, basic_string<i8>);
                 FPrintF_string_i32_u32_string_bool(
                     *stderr.p(),
                     &FormatSpecTemplate_524292_655355_777d::new(c"%s on %d[%#x] -> %s [%d]\n".as_ptr()),
@@ -1689,7 +1689,7 @@ impl DFA {
         let mut s = start;
         if ExtraDebug {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 FPrintF_string(
                     *stderr.p(),
                     &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@stx: %s\n".as_ptr()),
@@ -1705,7 +1705,7 @@ impl DFA {
             lastmatch = p;
             if ExtraDebug {
                 {
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     FPrintF_string(
                         *stderr.p(),
                         &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @stx! [%s]\n".as_ptr()),
@@ -1731,7 +1731,7 @@ impl DFA {
         while p != ep {
             if ExtraDebug {
                 {
-                    rt::temp!(t_3, string);
+                    rt::temp!(t_3, basic_string<i8>);
                     FPrintF_isize_string(
                         *stderr.p(),
                         &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
@@ -1849,7 +1849,7 @@ impl DFA {
                 lastmatch = p.add(1);
                 if ExtraDebug {
                     {
-                        rt::temp!(t_5, string);
+                        rt::temp!(t_5, basic_string<i8>);
                         FPrintF_isize_string(
                             *stderr.p(),
                             &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(
@@ -1880,7 +1880,7 @@ impl DFA {
         // (Remember, matches are delayed one byte.)
         if ExtraDebug {
             {
-                rt::temp!(t_6, string);
+                rt::temp!(t_6, basic_string<i8>);
                 FPrintF_string(
                     *stderr.p(),
                     &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@etx: %s\n".as_ptr()),
@@ -1948,7 +1948,7 @@ impl DFA {
             lastmatch = p;
             if ExtraDebug {
                 {
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     FPrintF_string(
                         *stderr.p(),
                         &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @etx! [%s]\n".as_ptr()),
@@ -1988,7 +1988,7 @@ impl DFA {
         let mut s = start;
         if ExtraDebug {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 FPrintF_string(
                     *stderr.p(),
                     &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@stx: %s\n".as_ptr()),
@@ -2004,7 +2004,7 @@ impl DFA {
             lastmatch = p;
             if ExtraDebug {
                 {
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     FPrintF_string(
                         *stderr.p(),
                         &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @stx! [%s]\n".as_ptr()),
@@ -2030,7 +2030,7 @@ impl DFA {
         while p != ep {
             if ExtraDebug {
                 {
-                    rt::temp!(t_3, string);
+                    rt::temp!(t_3, basic_string<i8>);
                     FPrintF_isize_string(
                         *stderr.p(),
                         &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
@@ -2149,7 +2149,7 @@ impl DFA {
                 lastmatch = p.sub(1);
                 if ExtraDebug {
                     {
-                        rt::temp!(t_6, string);
+                        rt::temp!(t_6, basic_string<i8>);
                         FPrintF_isize_string(
                             *stderr.p(),
                             &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(
@@ -2180,7 +2180,7 @@ impl DFA {
         // (Remember, matches are delayed one byte.)
         if ExtraDebug {
             {
-                rt::temp!(t_7, string);
+                rt::temp!(t_7, basic_string<i8>);
                 FPrintF_string(
                     *stderr.p(),
                     &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@etx: %s\n".as_ptr()),
@@ -2248,7 +2248,7 @@ impl DFA {
             lastmatch = p;
             if ExtraDebug {
                 {
-                    rt::temp!(t_9, string);
+                    rt::temp!(t_9, basic_string<i8>);
                     FPrintF_string(
                         *stderr.p(),
                         &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @etx! [%s]\n".as_ptr()),
@@ -2289,7 +2289,7 @@ impl DFA {
         let mut s = start;
         if ExtraDebug {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 FPrintF_string(
                     *stderr.p(),
                     &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@stx: %s\n".as_ptr()),
@@ -2305,7 +2305,7 @@ impl DFA {
             lastmatch = p;
             if ExtraDebug {
                 {
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     FPrintF_string(
                         *stderr.p(),
                         &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @stx! [%s]\n".as_ptr()),
@@ -2333,7 +2333,7 @@ impl DFA {
         while p != ep {
             if ExtraDebug {
                 {
-                    rt::temp!(t_3, string);
+                    rt::temp!(t_3, basic_string<i8>);
                     FPrintF_isize_string(
                         *stderr.p(),
                         &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
@@ -2451,7 +2451,7 @@ impl DFA {
                 lastmatch = p.add(1);
                 if ExtraDebug {
                     {
-                        rt::temp!(t_5, string);
+                        rt::temp!(t_5, basic_string<i8>);
                         FPrintF_isize_string(
                             *stderr.p(),
                             &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(
@@ -2484,7 +2484,7 @@ impl DFA {
         // (Remember, matches are delayed one byte.)
         if ExtraDebug {
             {
-                rt::temp!(t_6, string);
+                rt::temp!(t_6, basic_string<i8>);
                 FPrintF_string(
                     *stderr.p(),
                     &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@etx: %s\n".as_ptr()),
@@ -2552,7 +2552,7 @@ impl DFA {
             lastmatch = p;
             if ExtraDebug {
                 {
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     FPrintF_string(
                         *stderr.p(),
                         &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @etx! [%s]\n".as_ptr()),
@@ -2592,7 +2592,7 @@ impl DFA {
         let mut s = start;
         if ExtraDebug {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 FPrintF_string(
                     *stderr.p(),
                     &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@stx: %s\n".as_ptr()),
@@ -2608,7 +2608,7 @@ impl DFA {
             lastmatch = p;
             if ExtraDebug {
                 {
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     FPrintF_string(
                         *stderr.p(),
                         &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @stx! [%s]\n".as_ptr()),
@@ -2636,7 +2636,7 @@ impl DFA {
         while p != ep {
             if ExtraDebug {
                 {
-                    rt::temp!(t_3, string);
+                    rt::temp!(t_3, basic_string<i8>);
                     FPrintF_isize_string(
                         *stderr.p(),
                         &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
@@ -2755,7 +2755,7 @@ impl DFA {
                 lastmatch = p.sub(1);
                 if ExtraDebug {
                     {
-                        rt::temp!(t_6, string);
+                        rt::temp!(t_6, basic_string<i8>);
                         FPrintF_isize_string(
                             *stderr.p(),
                             &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(
@@ -2788,7 +2788,7 @@ impl DFA {
         // (Remember, matches are delayed one byte.)
         if ExtraDebug {
             {
-                rt::temp!(t_7, string);
+                rt::temp!(t_7, basic_string<i8>);
                 FPrintF_string(
                     *stderr.p(),
                     &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@etx: %s\n".as_ptr()),
@@ -2856,7 +2856,7 @@ impl DFA {
             lastmatch = p;
             if ExtraDebug {
                 {
-                    rt::temp!(t_9, string);
+                    rt::temp!(t_9, basic_string<i8>);
                     FPrintF_string(
                         *stderr.p(),
                         &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @etx! [%s]\n".as_ptr()),
@@ -2897,7 +2897,7 @@ impl DFA {
         let mut s = start;
         if ExtraDebug {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 FPrintF_string(
                     *stderr.p(),
                     &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@stx: %s\n".as_ptr()),
@@ -2913,7 +2913,7 @@ impl DFA {
             lastmatch = p;
             if ExtraDebug {
                 {
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     FPrintF_string(
                         *stderr.p(),
                         &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @stx! [%s]\n".as_ptr()),
@@ -2939,7 +2939,7 @@ impl DFA {
         while p != ep {
             if ExtraDebug {
                 {
-                    rt::temp!(t_3, string);
+                    rt::temp!(t_3, basic_string<i8>);
                     FPrintF_isize_string(
                         *stderr.p(),
                         &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
@@ -3067,7 +3067,7 @@ impl DFA {
                 lastmatch = p.add(1);
                 if ExtraDebug {
                     {
-                        rt::temp!(t_5, string);
+                        rt::temp!(t_5, basic_string<i8>);
                         FPrintF_isize_string(
                             *stderr.p(),
                             &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(
@@ -3098,7 +3098,7 @@ impl DFA {
         // (Remember, matches are delayed one byte.)
         if ExtraDebug {
             {
-                rt::temp!(t_6, string);
+                rt::temp!(t_6, basic_string<i8>);
                 FPrintF_string(
                     *stderr.p(),
                     &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@etx: %s\n".as_ptr()),
@@ -3166,7 +3166,7 @@ impl DFA {
             lastmatch = p;
             if ExtraDebug {
                 {
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     FPrintF_string(
                         *stderr.p(),
                         &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @etx! [%s]\n".as_ptr()),
@@ -3206,7 +3206,7 @@ impl DFA {
         let mut s = start;
         if ExtraDebug {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 FPrintF_string(
                     *stderr.p(),
                     &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@stx: %s\n".as_ptr()),
@@ -3222,7 +3222,7 @@ impl DFA {
             lastmatch = p;
             if ExtraDebug {
                 {
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     FPrintF_string(
                         *stderr.p(),
                         &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @stx! [%s]\n".as_ptr()),
@@ -3248,7 +3248,7 @@ impl DFA {
         while p != ep {
             if ExtraDebug {
                 {
-                    rt::temp!(t_3, string);
+                    rt::temp!(t_3, basic_string<i8>);
                     FPrintF_isize_string(
                         *stderr.p(),
                         &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
@@ -3377,7 +3377,7 @@ impl DFA {
                 lastmatch = p.sub(1);
                 if ExtraDebug {
                     {
-                        rt::temp!(t_6, string);
+                        rt::temp!(t_6, basic_string<i8>);
                         FPrintF_isize_string(
                             *stderr.p(),
                             &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(
@@ -3408,7 +3408,7 @@ impl DFA {
         // (Remember, matches are delayed one byte.)
         if ExtraDebug {
             {
-                rt::temp!(t_7, string);
+                rt::temp!(t_7, basic_string<i8>);
                 FPrintF_string(
                     *stderr.p(),
                     &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@etx: %s\n".as_ptr()),
@@ -3476,7 +3476,7 @@ impl DFA {
             lastmatch = p;
             if ExtraDebug {
                 {
-                    rt::temp!(t_9, string);
+                    rt::temp!(t_9, basic_string<i8>);
                     FPrintF_string(
                         *stderr.p(),
                         &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @etx! [%s]\n".as_ptr()),
@@ -3517,7 +3517,7 @@ impl DFA {
         let mut s = start;
         if ExtraDebug {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 FPrintF_string(
                     *stderr.p(),
                     &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@stx: %s\n".as_ptr()),
@@ -3533,7 +3533,7 @@ impl DFA {
             lastmatch = p;
             if ExtraDebug {
                 {
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     FPrintF_string(
                         *stderr.p(),
                         &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @stx! [%s]\n".as_ptr()),
@@ -3561,7 +3561,7 @@ impl DFA {
         while p != ep {
             if ExtraDebug {
                 {
-                    rt::temp!(t_3, string);
+                    rt::temp!(t_3, basic_string<i8>);
                     FPrintF_isize_string(
                         *stderr.p(),
                         &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
@@ -3689,7 +3689,7 @@ impl DFA {
                 lastmatch = p.add(1);
                 if ExtraDebug {
                     {
-                        rt::temp!(t_5, string);
+                        rt::temp!(t_5, basic_string<i8>);
                         FPrintF_isize_string(
                             *stderr.p(),
                             &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(
@@ -3722,7 +3722,7 @@ impl DFA {
         // (Remember, matches are delayed one byte.)
         if ExtraDebug {
             {
-                rt::temp!(t_6, string);
+                rt::temp!(t_6, basic_string<i8>);
                 FPrintF_string(
                     *stderr.p(),
                     &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@etx: %s\n".as_ptr()),
@@ -3790,7 +3790,7 @@ impl DFA {
             lastmatch = p;
             if ExtraDebug {
                 {
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     FPrintF_string(
                         *stderr.p(),
                         &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @etx! [%s]\n".as_ptr()),
@@ -3830,7 +3830,7 @@ impl DFA {
         let mut s = start;
         if ExtraDebug {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 FPrintF_string(
                     *stderr.p(),
                     &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@stx: %s\n".as_ptr()),
@@ -3846,7 +3846,7 @@ impl DFA {
             lastmatch = p;
             if ExtraDebug {
                 {
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     FPrintF_string(
                         *stderr.p(),
                         &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @stx! [%s]\n".as_ptr()),
@@ -3874,7 +3874,7 @@ impl DFA {
         while p != ep {
             if ExtraDebug {
                 {
-                    rt::temp!(t_3, string);
+                    rt::temp!(t_3, basic_string<i8>);
                     FPrintF_isize_string(
                         *stderr.p(),
                         &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
@@ -4003,7 +4003,7 @@ impl DFA {
                 lastmatch = p.sub(1);
                 if ExtraDebug {
                     {
-                        rt::temp!(t_6, string);
+                        rt::temp!(t_6, basic_string<i8>);
                         FPrintF_isize_string(
                             *stderr.p(),
                             &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(
@@ -4036,7 +4036,7 @@ impl DFA {
         // (Remember, matches are delayed one byte.)
         if ExtraDebug {
             {
-                rt::temp!(t_7, string);
+                rt::temp!(t_7, basic_string<i8>);
                 FPrintF_string(
                     *stderr.p(),
                     &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@etx: %s\n".as_ptr()),
@@ -4104,7 +4104,7 @@ impl DFA {
             lastmatch = p;
             if ExtraDebug {
                 {
-                    rt::temp!(t_9, string);
+                    rt::temp!(t_9, basic_string<i8>);
                     FPrintF_string(
                         *stderr.p(),
                         &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @etx! [%s]\n".as_ptr()),
@@ -4328,7 +4328,7 @@ impl DFA {
         }
         if ExtraDebug {
             {
-                rt::temp!(t_3, string);
+                rt::temp!(t_3, basic_string<i8>);
                 FPrintF_bool_bool_u32_string_bool(
                     *stderr.p(),
                     &FormatSpecTemplate_655355_655355_4a7f::new(
@@ -4422,7 +4422,7 @@ impl DFA {
         *failed = false;
         if ExtraDebug {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 FPrintF_string(
                     *stderr.p(),
                     &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"\nprogram:\n%s\n".as_ptr()),
@@ -4470,7 +4470,7 @@ impl DFA {
         }
         if ExtraDebug {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 FPrintF_string(
                     *stderr.p(),
                     &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"start %s\n".as_ptr()),
@@ -4822,7 +4822,12 @@ impl DFA {
     /// bigger than maxlen.
     /// Computes min and max for matching string.
     /// Won't return strings bigger than maxlen.
-    pub unsafe fn PossibleMatchRange(this: *mut Self, min: *mut string, max: *mut string, maxlen: i32) -> bool {
+    pub unsafe fn PossibleMatchRange(
+        this: *mut Self,
+        min: *mut basic_string<i8>,
+        max: *mut basic_string<i8>,
+        maxlen: i32,
+    ) -> bool {
         if !Self::ok(this) {
             return false;
         }
@@ -4854,8 +4859,8 @@ impl DFA {
         }
         if params.start == 1usize as *mut DFA_State {
             // No matching strings
-            string::op_assign_i8_ptr(min, rt::EMPTY.as_ptr());
-            string::op_assign_i8_ptr(max, rt::EMPTY.as_ptr());
+            <basic_string<i8>>::op_assign_i8_ptr(min, rt::EMPTY.as_ptr());
+            <basic_string<i8>>::op_assign_i8_ptr(max, rt::EMPTY.as_ptr());
             return true;
         }
         // Every string matches: no max
@@ -4889,7 +4894,7 @@ impl DFA {
 
         // Build minimum prefix.
         let mut s = params.start;
-        string::clear(min);
+        <basic_string<i8>>::clear(min);
         rt::local!(lock, MutexLock);
         MutexLock::ctor(lock, &raw mut (*this).mutex_);
         let _lock = rt::guard(lock);
@@ -4925,7 +4930,7 @@ impl DFA {
                 }
                 if ns == 2usize as *mut DFA_State || (ns > 2usize as *mut DFA_State && (*ns).ninst_ > 0) {
                     extended = true;
-                    string::append_usize_i8(min, 1, j as i8);
+                    <basic_string<i8>>::append_usize_i8(min, 1, j as i8);
                     s = ns;
                     break;
                 }
@@ -4939,7 +4944,7 @@ impl DFA {
             &raw mut previously_visited_states.base.base,
         );
         s = params.start;
-        string::clear(max);
+        <basic_string<i8>>::clear(max);
         for _ in 0..maxlen {
             if *raw_hash_map_FlatHashMapPolicy_State_ptr_i32::op_index_State_ptr_41f1(
                 &raw mut previously_visited_states.base,
@@ -4963,7 +4968,7 @@ impl DFA {
                 }
                 if ns == 2usize as *mut DFA_State || (ns > 2usize as *mut DFA_State && (*ns).ninst_ > 0) {
                     extended = true;
-                    string::append_usize_i8(max, 1, j as i8);
+                    <basic_string<i8>>::append_usize_i8(max, 1, j as i8);
                     s = ns;
                     break;
                 }
@@ -4982,7 +4987,7 @@ impl DFA {
         // overkill -- the most common no-max case is all possible strings, so not
         // telling the caller that the empty string is the minimum match isn't a
         // great loss.
-        if string::__Cr_empty_const_672c8(max) {
+        if <basic_string<i8>>::__Cr_empty_const_672c8(max) {
             return false;
         }
         true
@@ -5010,7 +5015,12 @@ impl Prog {
     ///
     /// Returns true on success, false on error.
     /// PossibleMatchRange for a Prog.
-    pub unsafe fn PossibleMatchRange(this: *mut Self, min: *mut string, max: *mut string, maxlen: i32) -> bool {
+    pub unsafe fn PossibleMatchRange(
+        this: *mut Self,
+        min: *mut basic_string<i8>,
+        max: *mut basic_string<i8>,
+        maxlen: i32,
+    ) -> bool {
         // Have to use dfa_longest_ to get all strings for full matches.
         // For example, (a|aa) never matches aa in first-match mode.
         DFA::PossibleMatchRange(Self::GetDFA(this, Self::kLongestMatch), min, max, maxlen)

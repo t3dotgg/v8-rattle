@@ -19,7 +19,7 @@ use crate::src::objects::dictionary::{
     NumberDictionary, NumberDictionaryBaseShape, NumberDictionaryShape, SimpleNameDictionary,
     SimpleNameDictionaryShape, SimpleNumberDictionary, SimpleNumberDictionaryShape, kDoHashSpreading, kHashBits,
 };
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, kDefaultMode};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::internal_index::{InternalIndex, InternalIndex_Range};
 use crate::src::objects::map::Map;
@@ -31,8 +31,8 @@ use crate::src::objects::oddball_predicates::{
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String_;
 use crate::src::objects::string_set::{StringSet, StringSetShape};
-use crate::src::objects::tagged::{ReadOnly, Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
-use crate::src::objects::tagged_field::TaggedMember_Object;
+use crate::src::objects::tagged::{ReadOnly, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged_field::TaggedMember;
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::roots::roots::{EarlyReadOnlyRoots, GetReadOnlyRoots, ReadOnlyRoots, RootsTable};
 
@@ -43,15 +43,15 @@ impl EphemeronHashTable {
 
     #[inline]
     pub unsafe fn set_key(this: *mut Self, index: i32, value: Tagged_Object) {
-        TaggedMember_Object::Relaxed_Store_no_write_barrier_Tagged_Object(
-            (FixedArray::objects(&raw mut (*this).base.base.base.base) as *mut TaggedMember_Object)
+        <TaggedMember<Object>>::Relaxed_Store_no_write_barrier_Tagged_Object(
+            (FixedArray::objects(&raw mut (*this).base.base.base.base) as *mut TaggedMember<Object>)
                 .offset(index as isize),
             value,
         );
         WriteBarrier::ForEphemeronHashTable(
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+            <internal_Tagged_c3d49<Self>>::new_T(this),
             CompressedObjectSlot::new_TaggedImpl_0_u32_ptr(
-                (FixedArray::objects(&raw mut (*this).base.base.base.base) as *mut TaggedMember_Object)
+                (FixedArray::objects(&raw mut (*this).base.base.base.base) as *mut TaggedMember<Object>)
                     .offset(index as isize) as *const TaggedImpl<0, u32>,
             ),
             value,
@@ -61,15 +61,15 @@ impl EphemeronHashTable {
 
     #[inline]
     pub unsafe fn set_key_WriteBarrierMode(this: *mut Self, index: i32, value: Tagged_Object, mode: WriteBarrierMode) {
-        TaggedMember_Object::Relaxed_Store_no_write_barrier_Tagged_Object(
-            (FixedArray::objects(&raw mut (*this).base.base.base.base) as *mut TaggedMember_Object)
+        <TaggedMember<Object>>::Relaxed_Store_no_write_barrier_Tagged_Object(
+            (FixedArray::objects(&raw mut (*this).base.base.base.base) as *mut TaggedMember<Object>)
                 .offset(index as isize),
             value,
         );
         WriteBarrier::ForEphemeronHashTable(
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+            <internal_Tagged_c3d49<Self>>::new_T(this),
             CompressedObjectSlot::new_TaggedImpl_0_u32_ptr(
-                (FixedArray::objects(&raw mut (*this).base.base.base.base) as *mut TaggedMember_Object)
+                (FixedArray::objects(&raw mut (*this).base.base.base.base) as *mut TaggedMember<Object>)
                     .offset(index as isize) as *const TaggedImpl<0, u32>,
             ),
             value,
@@ -83,7 +83,7 @@ impl HashTableBase {
     #[inline]
     pub unsafe fn NumberOfElements(this: *const Self) -> u32 {
         Cast_Smi_Object_Tagged(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 &raw const (*this).base.base,
                 Self::kNumberOfElementsIndex as u32,
             ),
@@ -96,7 +96,7 @@ impl HashTableBase {
     #[inline]
     pub unsafe fn NumberOfDeletedElements(this: *const Self) -> u32 {
         Cast_Smi_Object_Tagged(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 &raw const (*this).base.base,
                 Self::kNumberOfDeletedElementsIndex as u32,
             ),
@@ -109,7 +109,7 @@ impl HashTableBase {
     #[inline]
     pub unsafe fn Capacity(this: *const Self) -> u32 {
         Cast_Smi_Object_Tagged(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 &raw const (*this).base.base,
                 Self::kCapacityIndex as u32,
             ),
@@ -160,7 +160,7 @@ impl HashTableBase {
     /// added.
     #[inline]
     pub unsafe fn SetInitialNumberOfElements(this: *mut Self, nof: i32) {
-        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
             &raw mut (*this).base.base,
             Self::kNumberOfElementsIndex as u32,
             Smi::FromInt(nof),
@@ -170,7 +170,7 @@ impl HashTableBase {
     /// Update the number of elements in the hash table.
     #[inline]
     pub unsafe fn SetNumberOfElements(this: *mut Self, nof: i32) {
-        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
             &raw mut (*this).base.base,
             Self::kNumberOfElementsIndex as u32,
             Smi::FromInt(nof),
@@ -180,7 +180,7 @@ impl HashTableBase {
     /// Update the number of deleted elements in the hash table.
     #[inline]
     pub unsafe fn SetNumberOfDeletedElements(this: *mut Self, nod: i32) {
-        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
             &raw mut (*this).base.base,
             Self::kNumberOfDeletedElementsIndex as u32,
             Smi::FromInt(nod),
@@ -389,7 +389,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
     /// Returns the key at entry.
     #[inline]
     pub unsafe fn KeyAt<const N: i32, const M: i32>(this: *mut Self, entry: InternalIndex) -> Tagged_Object {
-        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
             &raw const (*this).base.base.base,
             Self::EntryToIndex::<N, M>(entry).wrapping_add(kEntryKeyIndex) as u32,
         )
@@ -401,7 +401,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         entry: InternalIndex,
         tag: RelaxedLoadTag,
     ) -> Tagged_Object {
-        TaggedArrayBase_FixedArray_Object::get_RelaxedLoadTag(
+        <TaggedArrayBase<FixedArray, Object>>::get_RelaxedLoadTag(
             &raw const (*this).base.base.base,
             Self::EntryToIndex::<N, M>(entry).wrapping_add(kEntryKeyIndex) as u32,
             tag,
@@ -420,8 +420,8 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
 
     #[inline]
     pub unsafe fn set_key(this: *mut Self, index: i32, value: Tagged_Object) {
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            &raw mut (*this).base.base as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            &raw mut (*this).base.base as *mut TaggedArrayBase<FixedArray, Object>,
             index as u32,
             value,
             kDefaultMode,
@@ -430,8 +430,8 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
 
     #[inline]
     pub unsafe fn set_key_WriteBarrierMode(this: *mut Self, index: i32, value: Tagged_Object, mode: WriteBarrierMode) {
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            &raw mut (*this).base.base as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            &raw mut (*this).base.base as *mut TaggedArrayBase<FixedArray, Object>,
             index as u32,
             value,
             mode,
@@ -444,7 +444,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         // To scale a computed hash code to fit within the hash table, we
         // use bit-wise AND with a mask, so the capacity must be positive
         // and non-zero.
-        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
             &raw mut (*this).base.base.base,
             HashTableBase::kCapacityIndex as u32,
             Smi::FromInt(capacity as i32),
@@ -770,7 +770,7 @@ impl HashTable<StringSet, StringSetShape> {
     pub unsafe fn FindEntry_Isolate(
         this: *mut Self,
         isolate: *mut Isolate,
-        key: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        key: internal_Tagged_c3d49<String_>,
     ) -> InternalIndex {
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         Self::FindEntry_ReadOnlyRoots_Tagged_String__i32(this, roots, key, StringSetShape::Hash(roots, key) as i32)
@@ -780,7 +780,7 @@ impl HashTable<StringSet, StringSetShape> {
     pub unsafe fn FindEntry_ReadOnlyRoots_Tagged_String__i32(
         this: *mut Self,
         roots: ReadOnlyRoots,
-        key: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        key: internal_Tagged_c3d49<String_>,
         hash: i32,
     ) -> InternalIndex {
         let capacity = HashTableBase::Capacity(this as *const HashTableBase);
@@ -874,7 +874,7 @@ impl HashTable<NameToIndexHashTable, NameToIndexShape> {
     pub unsafe fn FindEntry_ReadOnlyRoots_Tagged_Name_i32(
         this: *mut Self,
         roots: ReadOnlyRoots,
-        key: internal_Tagged_c3d49<Name, Tagged_HeapObject>,
+        key: internal_Tagged_c3d49<Name>,
         hash: i32,
     ) -> InternalIndex {
         let capacity = HashTableBase::Capacity(this as *const HashTableBase);
@@ -987,7 +987,7 @@ impl RegisteredSymbolTableShape {
 
 impl NameToIndexShape {
     #[inline]
-    pub unsafe fn IsMatch(key: internal_Tagged_c3d49<Name, Tagged_HeapObject>, other: Tagged_Object) -> bool {
+    pub unsafe fn IsMatch(key: internal_Tagged_c3d49<Name>, other: Tagged_Object) -> bool {
         key.base.base.op_eq::<1>(other.base)
     }
 
@@ -1000,9 +1000,7 @@ impl NameToIndexShape {
     }
 
     #[inline]
-    pub unsafe fn Hash(roots: ReadOnlyRoots, key: internal_Tagged_c3d49<Name, Tagged_HeapObject>) -> u32 {
-        Name::hash(key.op_arrow())
-    }
+    pub unsafe fn Hash(roots: ReadOnlyRoots, key: internal_Tagged_c3d49<Name>) -> u32 { Name::hash(key.op_arrow()) }
 }
 
 impl ObjectHashTableShapeBase {
@@ -1044,8 +1042,8 @@ impl NameToIndexHashTable {
             isolate,
             Name::hash(key.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            raw_table.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            raw_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             HashTable::<Self, NameToIndexShape>::EntryToIndex::<
                 { HashTable::<Self, NameToIndexShape>::internal_kEntrySize_e199b },
                 { HashTable::<Self, NameToIndexShape>::internal_kElementsStartIndex_6ed33 },
@@ -1053,8 +1051,8 @@ impl NameToIndexHashTable {
             Tagged_Object::new_TaggedImpl_1_usize(key.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-            raw_table.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+            raw_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             Self::EntryToValueIndex(entry) as u32,
             Smi::FromInt(index),
         );
@@ -1083,8 +1081,8 @@ impl NameToIndexHashTable {
             isolate,
             Name::hash(key.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            raw_table.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            raw_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             HashTable::<Self, NameToIndexShape>::EntryToIndex::<
                 { HashTable::<Self, NameToIndexShape>::internal_kEntrySize_e199b },
                 { HashTable::<Self, NameToIndexShape>::internal_kElementsStartIndex_6ed33 },
@@ -1092,8 +1090,8 @@ impl NameToIndexHashTable {
             Tagged_Object::new_TaggedImpl_1_usize(key.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-            raw_table.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+            raw_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             Self::EntryToValueIndex(entry) as u32,
             Smi::FromInt(index),
         );

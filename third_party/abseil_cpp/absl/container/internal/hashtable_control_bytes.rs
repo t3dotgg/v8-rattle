@@ -41,11 +41,9 @@ pub const kMsbs8Bytes: usize = 0x8080808080808080;
 /// than the most significant real bit is set in a set abstract bit.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct NonIterableBitMask<T, const SignificantBits: i32, const Shift: i32> {
+pub struct NonIterableBitMask<T, const SignificantBits: i32, const Shift: i32 = 0> {
     pub mask_: T,
 }
-
-pub type NonIterableBitMask_u32_16 = NonIterableBitMask<u32, 16, 0>;
 
 pub type NonIterableBitMask_usize_8_3 = NonIterableBitMask<usize, 8, 3>;
 
@@ -54,7 +52,7 @@ impl<T: Copy, const SignificantBits: i32, const Shift: i32> NonIterableBitMask<T
     pub unsafe fn new(mask: T) -> Self { Self { mask_: mask } }
 }
 
-impl NonIterableBitMask_u32_16 {
+impl NonIterableBitMask<u32, 16> {
     #[inline]
     pub unsafe fn to_bool(self) -> bool { self.mask_ != 0 }
 
@@ -94,11 +92,9 @@ impl NonIterableBitMask_usize_8_3 {
 ///   for (int i : BitMask<uint64_t, 8, 3>(0x0000000080800000)) -> yields 2, 3
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BitMask<T, const SignificantBits: i32, const Shift: i32> {
+pub struct BitMask<T, const SignificantBits: i32, const Shift: i32 = 0> {
     pub base: NonIterableBitMask<T, SignificantBits, Shift>,
 }
-
-pub type BitMask_u32_16 = BitMask<u32, 16, 0>;
 
 pub type BitMask_usize_8_3 = BitMask<usize, 8, 3>;
 
@@ -110,7 +106,7 @@ impl<T: Copy, const SignificantBits: i32, const Shift: i32> BitMask<T, Significa
     pub unsafe fn begin(self) -> Self { self }
 }
 
-impl BitMask_u32_16 {
+impl BitMask<u32, 16> {
     #[inline]
     pub unsafe fn container_internal_op_inc_2d63d(this: *mut Self) -> *mut Self {
         (*this).base.mask_ &= (*this).base.mask_.wrapping_sub(1);
@@ -143,7 +139,7 @@ impl BitMask_usize_8_3 {
 }
 
 #[inline]
-pub unsafe fn op_ne(a: BitMask_u32_16, b: BitMask_u32_16) -> bool { a.base.mask_ != b.base.mask_ }
+pub unsafe fn op_ne(a: BitMask<u32, 16>, b: BitMask<u32, 16>) -> bool { a.base.mask_ != b.base.mask_ }
 
 #[inline]
 pub unsafe fn op_ne_BitMask_usize_8_3_ref(a: BitMask_usize_8_3, b: BitMask_usize_8_3) -> bool {
@@ -252,40 +248,40 @@ impl GroupSse2Impl {
 
     /// Returns a bitmask representing the positions of slots that match hash.
     #[inline]
-    pub unsafe fn Match(self, hash: u8) -> BitMask_u32_16 {
+    pub unsafe fn Match(self, hash: u8) -> BitMask<u32, 16> {
         let match_: rt::x86::__m128i = rt::x86::_mm_set1_epi8(hash as i8);
         let mask: u32 = Self::MoveMask(rt::x86::_mm_cmpeq_epi8(match_, self.ctrl));
         // TODO(b/472522597): Without the inline asm, clang ends up generating an
         // unnecessary movzx to zero the upper bits of the output when iterating
         // over matches, even though those bits are already zero. See
         // https://godbolt.org/z/G6xW1Ecbx.
-        BitMask_u32_16::new(mask)
+        <BitMask<u32, 16>>::new(mask)
     }
 
     /// Returns a bitmask representing the positions of empty slots.
     #[inline]
-    pub unsafe fn MaskEmpty(self) -> NonIterableBitMask_u32_16 {
+    pub unsafe fn MaskEmpty(self) -> NonIterableBitMask<u32, 16> {
         // This only works because ctrl_t::kEmpty is -128.
-        NonIterableBitMask_u32_16::new(Self::MoveMask(rt::x86::_mm_abs_epi8(self.ctrl)))
+        <NonIterableBitMask<u32, 16>>::new(Self::MoveMask(rt::x86::_mm_abs_epi8(self.ctrl)))
     }
 
     /// Returns a bitmask representing the positions of full slots.
     /// Note: for `is_small()` tables group may contain the "same" slot twice:
     /// original and mirrored.
     #[inline]
-    pub unsafe fn MaskFull(self) -> BitMask_u32_16 { BitMask_u32_16::new(Self::MoveMask(self.ctrl) ^ 0xffff) }
+    pub unsafe fn MaskFull(self) -> BitMask<u32, 16> { <BitMask<u32, 16>>::new(Self::MoveMask(self.ctrl) ^ 0xffff) }
 
     /// Returns a bitmask representing the positions of non full slots.
     /// Note: this includes: kEmpty, kDeleted, kSentinel.
     /// It is useful in contexts when kSentinel is not present.
     #[inline]
-    pub unsafe fn MaskNonFull(self) -> BitMask_u32_16 { BitMask_u32_16::new(Self::MoveMask(self.ctrl)) }
+    pub unsafe fn MaskNonFull(self) -> BitMask<u32, 16> { <BitMask<u32, 16>>::new(Self::MoveMask(self.ctrl)) }
 
     /// Returns a bitmask representing the positions of empty or deleted slots.
     #[inline]
-    pub unsafe fn MaskEmptyOrDeleted(self) -> NonIterableBitMask_u32_16 {
+    pub unsafe fn MaskEmptyOrDeleted(self) -> NonIterableBitMask<u32, 16> {
         let special: rt::x86::__m128i = rt::x86::_mm_set1_epi8(ctrl_t_::kSentinel);
-        NonIterableBitMask_u32_16::new(Self::MoveMask(_mm_cmpgt_epi8_fixed(special, self.ctrl)))
+        <NonIterableBitMask<u32, 16>>::new(Self::MoveMask(_mm_cmpgt_epi8_fixed(special, self.ctrl)))
     }
 
     #[inline]

@@ -15,10 +15,11 @@ use crate::include::v8_persistent_handle::Global;
 use crate::include::v8_profiler::CpuProfileDeoptInfo;
 use crate::include::v8_wasm::CompiledWasmModule;
 use crate::lib::__memory::allocator::{
-    allocator, allocator_772a, allocator_Local, allocator_UniqueArray_i8, allocator_pair_i32_String16,
-    allocator_pair_u32_CallTargetVector,
+    allocator, allocator_772a, allocator_Local, allocator_pair_i32_String16, allocator_pair_u32_CallTargetVector,
 };
-use crate::lib::__memory::allocator_traits::{allocator_traits, allocator_traits_allocator_NameMap};
+use crate::lib::__memory::allocator_traits::{
+    allocator_traits, allocator_traits_allocator_NameMap, allocator_traits_allocator_UniqueArray_i8,
+};
 use crate::lib::__memory::unique_ptr::unique_ptr_DictionaryValue;
 use crate::lib::__utility::pair::{pair, pair_Global_Context_const_i8_ptr};
 use crate::lib::__vector::vector::__Cr_vector_a38e9;
@@ -386,12 +387,12 @@ pub unsafe fn __Cr___allocator_destroy_T_T_T_48_f5db3<T: Copy>(
 
 #[inline]
 pub unsafe fn __allocator_destroy_8837(
-    __alloc: *mut allocator_UniqueArray_i8,
-    mut __first: *mut UniqueArray<i8, *mut i8>,
-    __last: *mut UniqueArray<i8, *mut i8>,
+    __alloc: *mut allocator<UniqueArray<i8>>,
+    mut __first: *mut UniqueArray<i8>,
+    __last: *mut UniqueArray<i8>,
 ) {
     while __first != __last {
-        allocator_traits::<allocator_UniqueArray_i8>::destroy_UniqueArray_i8_0(*__alloc, __first);
+        allocator_traits_allocator_UniqueArray_i8::destroy_UniqueArray_i8_0(*__alloc, __first);
         __first = __first.add(1);
     }
 }

@@ -5,6 +5,7 @@
 //
 // From src/objects/templates-inl.h, src/objects/templates.cc, src/objects/templates.h
 
+use crate::instance_types;
 use crate::include::v8_data::Data;
 use crate::include::v8_fast_api_calls::{CFunction, CFunctionInfo};
 use crate::include::v8_internal::{KB, MB, kCFunctionTag};
@@ -15,7 +16,7 @@ use crate::include::v8_value::Value;
 use crate::lib::__atomic::atomic::{__Cr___atomic_base_Flags_0_bec3c, __Cr_atomic_d82f7};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::span::{span_MaybeLocal_Value, span_const_string_view};
+use crate::lib::span::{__Cr_span_af3c9, span_const_string_view};
 use crate::opaque::HeapObjectSizeTag;
 use crate::src::api::api::{ToApiHandle, Utils};
 use crate::src::base::bit_field::{
@@ -58,7 +59,7 @@ use crate::src::objects::descriptor_array::DescriptorArray;
 use crate::src::objects::dictionary::{BaseNameDictionary, NameDictionary, NameDictionaryShape};
 use crate::src::objects::field_index::FieldIndex;
 use crate::src::objects::field_type::FieldType;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, kDefaultMode};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::foreign::Foreign;
 use crate::src::objects::function_kind::{FunctionKind, function_kind};
@@ -90,10 +91,9 @@ use crate::src::objects::tagged::{
     Tagged_afe1, Tagged_cc7d, internal_Tagged_351e1, internal_Tagged_c3d49,
 };
 use crate::src::objects::tagged_field::{
-    SmiBitFieldMember, TaggedMember_3d82, TaggedMember_42ea, TaggedMember_8eba, TaggedMember_993a,
-    TaggedMember_FixedArray, TaggedMember_Object, TaggedMember_Smi, TaggedMember_Union_ArrayList_Undefined,
-    TaggedMember_Union_String__Undefined, TaggedMember_Union_Undefined_AccessCheckInfo,
-    TaggedMember_Union_Undefined_InterceptorInfo, TaggedMember_bd01,
+    SmiBitFieldMember, TaggedMember, TaggedMember_3d82, TaggedMember_42ea, TaggedMember_8eba, TaggedMember_993a,
+    TaggedMember_Union_ArrayList_Undefined, TaggedMember_Union_String__Undefined,
+    TaggedMember_Union_Undefined_AccessCheckInfo, TaggedMember_Union_Undefined_InterceptorInfo, TaggedMember_bd01,
 };
 use crate::src::objects::union::{Union_Smi_b316, internal_Union_e13b5};
 use crate::src::roots::roots::{GetReadOnlyRoots, ReadOnlyRoots};
@@ -141,7 +141,7 @@ impl FunctionTemplateRareData {
             &raw mut (*this).access_check_info_,
             AllocationWitness::roots(witness).undefined_value(),
         );
-        TaggedMember_FixedArray::ctor_FixedArray(
+        <TaggedMember<FixedArray>>::ctor_FixedArray(
             &raw mut (*this).c_function_overloads_,
             AllocationWitness::roots(witness).empty_fixed_array(),
         );
@@ -280,17 +280,17 @@ impl FunctionTemplateRareData {
     }
 
     #[inline]
-    pub unsafe fn c_function_overloads(this: *const Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+    pub unsafe fn c_function_overloads(this: *const Self) -> internal_Tagged_c3d49<FixedArray> {
         (*this).c_function_overloads_.internal_load_const_2c95f()
     }
 
     #[inline]
     pub unsafe fn set_c_function_overloads(
         this: *mut Self,
-        value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<FixedArray>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_FixedArray::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+        <TaggedMember<FixedArray>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).c_function_overloads_,
             &raw mut (*this).base.base,
             value,
@@ -543,7 +543,7 @@ impl FunctionTemplateInfo {
     pub unsafe fn EnsureFunctionTemplateRareData(
         isolate: *mut Isolate,
         function_template_info: DirectHandle<Self>,
-    ) -> internal_Tagged_c3d49<FunctionTemplateRareData, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<FunctionTemplateRareData> {
         let extra =
             Self::rare_data(function_template_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(), kAcquireLoad)
                 .base;
@@ -562,7 +562,7 @@ impl FunctionTemplateInfo {
     #[inline]
     pub unsafe fn GetPrototypeTemplate(this: *const Self) -> Tagged_afe1 {
         let extra = Self::rare_data(this, kAcquireLoad).base;
-        let undefined = internal_Tagged_c3d49::<Undefined, Tagged_HeapObject>::internal_new_T_768_ad19d::<Undefined>(
+        let undefined = <internal_Tagged_c3d49<Undefined>>::internal_new_T_768_ad19d::<Undefined>(
             GetReadOnlyRoots().undefined_value(),
         );
         if extra.base.op_eq::<1>(undefined.base.base) {
@@ -598,7 +598,7 @@ impl FunctionTemplateInfo {
     #[inline]
     pub unsafe fn GetPrototypeProviderTemplate(this: *const Self) -> Tagged_cc7d {
         let extra = Self::rare_data(this, kAcquireLoad).base;
-        let undefined = internal_Tagged_c3d49::<Undefined, Tagged_HeapObject>::internal_new_T_768_ad19d::<Undefined>(
+        let undefined = <internal_Tagged_c3d49<Undefined>>::internal_new_T_768_ad19d::<Undefined>(
             GetReadOnlyRoots().undefined_value(),
         );
         if extra.base.op_eq::<1>(undefined.base.base) {
@@ -634,7 +634,7 @@ impl FunctionTemplateInfo {
     #[inline]
     pub unsafe fn GetParentTemplate(this: *const Self) -> Tagged_cc7d {
         let extra = Self::rare_data(this, kAcquireLoad).base;
-        let undefined = internal_Tagged_c3d49::<Undefined, Tagged_HeapObject>::internal_new_T_768_ad19d::<Undefined>(
+        let undefined = <internal_Tagged_c3d49<Undefined>>::internal_new_T_768_ad19d::<Undefined>(
             GetReadOnlyRoots().undefined_value(),
         );
         if extra.base.op_eq::<1>(undefined.base.base) {
@@ -668,7 +668,7 @@ impl FunctionTemplateInfo {
     #[inline]
     pub unsafe fn GetNamedPropertyHandler(this: *const Self) -> Tagged_Union_Undefined_InterceptorInfo {
         let extra = Self::rare_data(this, kAcquireLoad).base;
-        let undefined = internal_Tagged_c3d49::<Undefined, Tagged_HeapObject>::internal_new_T_768_ad19d::<Undefined>(
+        let undefined = <internal_Tagged_c3d49<Undefined>>::internal_new_T_768_ad19d::<Undefined>(
             GetReadOnlyRoots().undefined_value(),
         );
         if extra.base.op_eq::<1>(undefined.base.base) {
@@ -702,7 +702,7 @@ impl FunctionTemplateInfo {
     #[inline]
     pub unsafe fn GetIndexedPropertyHandler(this: *const Self) -> Tagged_Union_Undefined_InterceptorInfo {
         let extra = Self::rare_data(this, kAcquireLoad).base;
-        let undefined = internal_Tagged_c3d49::<Undefined, Tagged_HeapObject>::internal_new_T_768_ad19d::<Undefined>(
+        let undefined = <internal_Tagged_c3d49<Undefined>>::internal_new_T_768_ad19d::<Undefined>(
             GetReadOnlyRoots().undefined_value(),
         );
         if extra.base.op_eq::<1>(undefined.base.base) {
@@ -739,7 +739,7 @@ impl FunctionTemplateInfo {
     #[inline]
     pub unsafe fn GetInstanceTemplate(this: *const Self) -> Tagged_afe1 {
         let extra = Self::rare_data(this, kAcquireLoad).base;
-        let undefined = internal_Tagged_c3d49::<Undefined, Tagged_HeapObject>::internal_new_T_768_ad19d::<Undefined>(
+        let undefined = <internal_Tagged_c3d49<Undefined>>::internal_new_T_768_ad19d::<Undefined>(
             GetReadOnlyRoots().undefined_value(),
         );
         if extra.base.op_eq::<1>(undefined.base.base) {
@@ -775,7 +775,7 @@ impl FunctionTemplateInfo {
     #[inline]
     pub unsafe fn GetInstanceCallHandler(this: *const Self) -> Tagged_cc7d {
         let extra = Self::rare_data(this, kAcquireLoad).base;
-        let undefined = internal_Tagged_c3d49::<Undefined, Tagged_HeapObject>::internal_new_T_768_ad19d::<Undefined>(
+        let undefined = <internal_Tagged_c3d49<Undefined>>::internal_new_T_768_ad19d::<Undefined>(
             GetReadOnlyRoots().undefined_value(),
         );
         if extra.base.op_eq::<1>(undefined.base.base) {
@@ -808,7 +808,7 @@ impl FunctionTemplateInfo {
     #[inline]
     pub unsafe fn GetAccessCheckInfo(this: *const Self) -> Tagged_Union_Undefined_AccessCheckInfo {
         let extra = Self::rare_data(this, kAcquireLoad).base;
-        let undefined = internal_Tagged_c3d49::<Undefined, Tagged_HeapObject>::internal_new_T_768_ad19d::<Undefined>(
+        let undefined = <internal_Tagged_c3d49<Undefined>>::internal_new_T_768_ad19d::<Undefined>(
             GetReadOnlyRoots().undefined_value(),
         );
         if extra.base.op_eq::<1>(undefined.base.base) {
@@ -839,13 +839,13 @@ impl FunctionTemplateInfo {
     }
 
     #[inline]
-    pub unsafe fn GetCFunctionOverloads(this: *const Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+    pub unsafe fn GetCFunctionOverloads(this: *const Self) -> internal_Tagged_c3d49<FixedArray> {
         let extra = Self::rare_data(this, kAcquireLoad).base;
-        let undefined = internal_Tagged_c3d49::<Undefined, Tagged_HeapObject>::internal_new_T_768_ad19d::<Undefined>(
+        let undefined = <internal_Tagged_c3d49<Undefined>>::internal_new_T_768_ad19d::<Undefined>(
             GetReadOnlyRoots().undefined_value(),
         );
         if extra.base.op_eq::<1>(undefined.base.base) {
-            internal_Tagged_c3d49::<FixedArray, Tagged_HeapObject>::internal_new_T_768_ad19d::<FixedArray>(
+            <internal_Tagged_c3d49<FixedArray>>::internal_new_T_768_ad19d::<FixedArray>(
                 GetReadOnlyRoots().empty_fixed_array(),
             )
         } else {
@@ -880,6 +880,8 @@ impl FunctionTemplateInfo {
         //  Internals::kLastEmbedderJSApiObjectType] to range
         // [Internals::kFirstJSApiObjectType, Internals::kLastJSApiObjectType].
         // kNoJSApiObjectType must correspond to JS_API_OBJECT_TYPE.
+        const { assert!(Self::kNoJSApiObjectType == 0) };
+        const { assert!(instance_types::JS_API_OBJECT_TYPE as i32 == crate::instance_types::api::kFirstJSApiObjectType) };
         Self::set_instance_type(
             this,
             api_instance_type.wrapping_add(crate::instance_types::api::kFirstJSApiObjectType) as InstanceType,
@@ -897,6 +899,8 @@ impl FunctionTemplateInfo {
         //             Internals::kLastEmbedderJSApiObjectType] to range
         // [Internals::kFirstJSApiObjectType, Internals::kLastJSApiObjectType].
         // kNoJSApiObjectType must correspond to JS_API_OBJECT_TYPE.
+        const { assert!(Self::kNoJSApiObjectType == 0) };
+        const { assert!(instance_types::JS_API_OBJECT_TYPE as i32 == crate::instance_types::api::kFirstJSApiObjectType) };
         Self::set_allowed_receiver_instance_type_range_start(
             this,
             api_instance_type_start.wrapping_add(crate::instance_types::api::kFirstJSApiObjectType) as InstanceType,
@@ -909,10 +913,10 @@ impl FunctionTemplateInfo {
 
     /// Returns parent function template or a null FunctionTemplateInfo.
     #[inline]
-    pub unsafe fn GetParent(this: *mut Self, isolate: *mut Isolate) -> internal_Tagged_c3d49<Self, Tagged_HeapObject> {
+    pub unsafe fn GetParent(this: *mut Self, isolate: *mut Isolate) -> internal_Tagged_c3d49<Self> {
         let parent = Tagged_Object::new_TaggedImpl_1_usize(Self::GetParentTemplate(this).base.base);
         if IsUndefined(parent) {
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new()
+            <internal_Tagged_c3d49<Self>>::new()
         } else {
             internal_Cast_Tagged_Object_SourceLocation_520_19179::<Self>(parent, SourceLocation::CurrentIfDebug())
         }
@@ -923,10 +927,10 @@ impl ObjectTemplateInfo {
     /// Starting from given object template's constructor walk up the inheritance
     /// chain till a function template that has an instance template is found.
     #[inline]
-    pub unsafe fn GetParent(this: *mut Self, isolate: *mut Isolate) -> internal_Tagged_c3d49<Self, Tagged_HeapObject> {
+    pub unsafe fn GetParent(this: *mut Self, isolate: *mut Isolate) -> internal_Tagged_c3d49<Self> {
         let maybe_ctor = Tagged_Object::new_TaggedImpl_1_usize(Self::constructor(this).base.base);
         if IsUndefined(maybe_ctor) {
-            return internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new();
+            return <internal_Tagged_c3d49<Self>>::new();
         }
         let mut constructor_val = internal_Cast_Tagged_Object_SourceLocation_520_19179::<FunctionTemplateInfo>(
             maybe_ctor,
@@ -935,7 +939,7 @@ impl ObjectTemplateInfo {
         loop {
             constructor_val = FunctionTemplateInfo::GetParent(constructor_val.op_arrow(), isolate);
             if constructor_val.base.is_null() {
-                return internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new();
+                return <internal_Tagged_c3d49<Self>>::new();
             }
             let maybe_obj = Tagged_Object::new_TaggedImpl_1_usize(
                 FunctionTemplateInfo::GetInstanceTemplate(constructor_val.op_arrow()).base.base,
@@ -977,10 +981,7 @@ impl ObjectTemplateInfo {
 impl FunctionTemplateInfo {
     /// Returns true if |object| is an instance of this function template.
     #[inline]
-    pub unsafe fn IsTemplateFor_Tagged_JSObject(
-        this: *const Self,
-        object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn IsTemplateFor_Tagged_JSObject(this: *const Self, object: internal_Tagged_c3d49<JSObject>) -> bool {
         Self::IsTemplateFor(this, HeapObject::map(object.op_arrow() as *const HeapObject))
     }
 }
@@ -1113,7 +1114,7 @@ impl FunctionTemplateInfo {
 
     #[inline]
     pub unsafe fn set_cached_property_name(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        TaggedMember_Object::store_Tagged_Object(
+        <TaggedMember<Object>>::store_Tagged_Object(
             &raw mut (*this).cached_property_name_,
             &raw mut (*this).base.base.base,
             value,
@@ -1123,7 +1124,7 @@ impl FunctionTemplateInfo {
 
     #[inline]
     pub unsafe fn callback_data(this: *const Self, tag: AcquireLoadTag) -> Tagged_Object {
-        TaggedMember_Object::internal_Acquire_Load_const_917a3(&raw const (*this).callback_data_)
+        <TaggedMember<Object>>::internal_Acquire_Load_const_917a3(&raw const (*this).callback_data_)
     }
 
     #[inline]
@@ -1133,7 +1134,7 @@ impl FunctionTemplateInfo {
         tag: ReleaseStoreTag,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_Object::Release_Store_Tagged_Object(
+        <TaggedMember<Object>>::Release_Store_Tagged_Object(
             &raw mut (*this).callback_data_,
             &raw mut (*this).base.base.base,
             value,
@@ -1185,17 +1186,17 @@ impl ObjectTemplateInfo {
 
 impl DictionaryTemplateInfo {
     #[inline]
-    pub unsafe fn property_names(this: *const Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+    pub unsafe fn property_names(this: *const Self) -> internal_Tagged_c3d49<FixedArray> {
         (*this).property_names_.internal_load_const_2c95f()
     }
 
     #[inline]
     pub unsafe fn set_property_names(
         this: *mut Self,
-        value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<FixedArray>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_FixedArray::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+        <TaggedMember<FixedArray>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).property_names_,
             &raw mut (*this).base.base,
             value,
@@ -1212,7 +1213,7 @@ impl TemplateInfoWithProperties {
 
     #[inline]
     pub unsafe fn set_number_of_properties(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store_Tagged_Smi(
+        <TaggedMember<Smi>>::store_Tagged_Smi(
             &raw mut (*this).number_of_properties_,
             &raw mut (*this).base.base,
             Smi::FromInt(value),
@@ -1319,7 +1320,7 @@ impl FunctionTemplateInfo {
         sfi
     }
 
-    pub unsafe fn IsTemplateFor(this: *const Self, map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+    pub unsafe fn IsTemplateFor(this: *const Self, map: internal_Tagged_c3d49<Map>) -> bool {
         // There is a constraint on the object; check.
         if !IsJSObjectMap(map) {
             return false;
@@ -1434,7 +1435,7 @@ impl FunctionTemplateInfo {
     pub unsafe fn AllocateFunctionTemplateRareData(
         isolate: *mut Isolate,
         function_template_info: DirectHandle<Self>,
-    ) -> internal_Tagged_c3d49<FunctionTemplateRareData, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<FunctionTemplateRareData> {
         let rare_data = FactoryBase::<Factory>::internal_NewFunctionTemplateRareData_c654e(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
         );
@@ -1453,10 +1454,10 @@ impl FunctionTemplateInfo {
     pub unsafe fn TryGetCachedPropertyName(
         isolate: *mut Isolate,
         mut getter: Tagged_Object,
-    ) -> __Cr_optional_15d95<internal_Tagged_c3d49<Name, Tagged_HeapObject>> {
+    ) -> __Cr_optional_15d95<internal_Tagged_c3d49<Name>> {
         if !IsFunctionTemplateInfo(getter) {
             if !IsJSFunction(getter) {
-                return __Cr_optional_15d95::<internal_Tagged_c3d49<Name, Tagged_HeapObject>>::__Cr_new_0c043();
+                return __Cr_optional_15d95::<internal_Tagged_c3d49<Name>>::__Cr_new_0c043();
             }
             let info = JSFunction::shared(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
@@ -1466,7 +1467,7 @@ impl FunctionTemplateInfo {
                 .op_arrow(),
             );
             if !SharedFunctionInfo::IsApiFunction(info.op_arrow()) {
-                return __Cr_optional_15d95::<internal_Tagged_c3d49<Name, Tagged_HeapObject>>::__Cr_new_0c043();
+                return __Cr_optional_15d95::<internal_Tagged_c3d49<Name>>::__Cr_new_0c043();
             }
             Tagged_Object::op_assign(&raw mut getter, SharedFunctionInfo::api_func_data(info.op_arrow()).base.base);
         }
@@ -1476,9 +1477,9 @@ impl FunctionTemplateInfo {
                 .op_arrow(),
         );
         if IsTheHole(maybe_name) {
-            return __Cr_optional_15d95::<internal_Tagged_c3d49<Name, Tagged_HeapObject>>::__Cr_new_0c043();
+            return __Cr_optional_15d95::<internal_Tagged_c3d49<Name>>::__Cr_new_0c043();
         }
-        __Cr_optional_15d95::<internal_Tagged_c3d49<Name, Tagged_HeapObject>>::__Cr_new_T_389_124fd(
+        __Cr_optional_15d95::<internal_Tagged_c3d49<Name>>::__Cr_new_T_389_124fd(
             internal_Cast_Tagged_Object_SourceLocation_520_19179::<Name>(maybe_name, SourceLocation::CurrentIfDebug()),
         )
     }
@@ -1497,12 +1498,12 @@ impl FunctionTemplateInfo {
     pub unsafe fn GetCFunction(this: *const Self, index: u32) -> CFunctionWithSignature {
         let c_function = Foreign::foreign_address::<{ kCFunctionTag }>(
             internal_Cast_Tagged_Object_SourceLocation_520_19179::<Foreign>(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     internal_Cast_T_SourceLocation_520_d1ea1::<FixedArray, FixedArray>(
                         Self::GetCFunctionOverloads(this),
                         SourceLocation::CurrentIfDebug(),
                     )
-                    .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     index,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -1564,9 +1565,9 @@ impl DictionaryTemplateInfo {
                 V8_Fatal,
                 c"!internalized_name->AsArrayIndex(&unused_array_index)"
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 property_names.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_FixedArray_Object,
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 index as u32,
                 Tagged_Object::new_TaggedImpl_1_usize(internalized_name.internal_op_deref_const_6bcd5().base.base),
                 kDefaultMode,
@@ -1580,7 +1581,7 @@ impl DictionaryTemplateInfo {
 pub unsafe fn CreateSlowJSObjectWithProperties(
     isolate: *mut Isolate,
     property_names: DirectHandle<FixedArray>,
-    property_values: *const span_MaybeLocal_Value,
+    property_values: *const __Cr_span_af3c9<MaybeLocal<Value>>,
     num_properties_set: i32,
 ) -> DirectHandle<JSObject> {
     let object = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewSlowJSObjectFromMap_i32(
@@ -1618,9 +1619,9 @@ pub unsafe fn CreateSlowJSObjectWithProperties(
                     String_,
                 >(
                     handle_Object(
-                        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                             property_names.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                as *const TaggedArrayBase_FixedArray_Object,
+                                as *const TaggedArrayBase<FixedArray, Object>,
                             i as u32,
                         ),
                         isolate,
@@ -1652,7 +1653,7 @@ impl DictionaryTemplateInfo {
     pub unsafe fn NewInstance(
         context: DirectHandle<NativeContext>,
         self_: DirectHandle<Self>,
-        property_values: *const span_MaybeLocal_Value,
+        property_values: *const __Cr_span_af3c9<MaybeLocal<Value>>,
     ) -> DirectHandle<JSObject> {
         let isolate = Isolate::Current();
         let property_names = DirectHandle::<FixedArray>::internal_new_T_Isolate_ptr_439a9(
@@ -1830,9 +1831,9 @@ impl DictionaryTemplateInfo {
                 }
                 let name = internal_Cast_T_SourceLocation_520_d4b93::<Object, String_>(
                     handle_Object(
-                        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                             property_names.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                as *const TaggedArrayBase_FixedArray_Object,
+                                as *const TaggedArrayBase<FixedArray, Object>,
                             i as u32,
                         ),
                         isolate,
@@ -1919,8 +1920,8 @@ impl TemplateInfo {
             let fast_cache = Context::fast_template_instantiations_cache(
                 native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
             );
-            let object = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                fast_cache.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            let object = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                fast_cache.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 serial_number,
             );
             if IsTheHole(object) {
@@ -1963,8 +1964,8 @@ impl TemplateInfo {
                 ),
                 isolate,
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                fast_cache.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                fast_cache.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 serial_number,
                 object.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
@@ -2012,8 +2013,8 @@ impl TemplateInfo {
             let fast_cache = Context::fast_template_instantiations_cache(
                 native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                fast_cache.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                fast_cache.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 serial_number as u32,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     ReadOnlyRoots::new_Isolate_ptr(isolate).the_hole_value().base.base.base,
@@ -2184,7 +2185,7 @@ impl TemplateInfo {
 #[derive(Clone, Copy)]
 pub struct TemplateInfoWithProperties {
     pub base: TemplateInfo,
-    pub number_of_properties_: TaggedMember_Smi,
+    pub number_of_properties_: TaggedMember<Smi>,
     pub property_list_: TaggedMember_Union_ArrayList_Undefined,
     pub property_accessors_: TaggedMember_Union_ArrayList_Undefined,
 }
@@ -2201,7 +2202,7 @@ pub struct FunctionTemplateRareData {
     pub instance_template_: TaggedMember_bd01,
     pub instance_call_handler_: TaggedMember_8eba,
     pub access_check_info_: TaggedMember_Union_Undefined_AccessCheckInfo,
-    pub c_function_overloads_: TaggedMember_FixedArray,
+    pub c_function_overloads_: TaggedMember<FixedArray>,
 }
 
 #[repr(C)]
@@ -2213,8 +2214,8 @@ pub struct FunctionTemplateInfo {
     pub signature_: TaggedMember_42ea,
     pub rare_data_: TaggedMember_993a,
     pub shared_function_info_: TaggedMember_3d82,
-    pub cached_property_name_: TaggedMember_Object,
-    pub callback_data_: TaggedMember_Object,
+    pub cached_property_name_: TaggedMember<Object>,
+    pub callback_data_: TaggedMember<Object>,
     pub flag_: __Cr_atomic_d82f7<FunctionTemplateInfo_Flags, __Cr___atomic_base_Flags_0_bec3c>,
     pub length_: i16,
     pub instance_type_: InstanceType,
@@ -2340,5 +2341,5 @@ impl ObjectTemplateInfo_Flags {
 #[derive(Clone, Copy)]
 pub struct DictionaryTemplateInfo {
     pub base: TemplateInfo,
-    pub property_names_: TaggedMember_FixedArray,
+    pub property_names_: TaggedMember<FixedArray>,
 }

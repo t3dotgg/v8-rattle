@@ -20,8 +20,8 @@ use crate::lib::deque::__Cr_deque_04573;
 use crate::lib::initializer_list::{initializer_list, initializer_list_string_view};
 use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, op_eq_i8_char_traits_i8_allocator_i8, string,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, op_eq_i8_char_traits_i8_allocator_i8,
 };
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 
@@ -75,7 +75,7 @@ impl Environment {
         (*this).strings_ = vector_string_view::new();
         (*this).regexps_ = vector_pair_string_view_string_view::new();
         (*this).discovered_ = vector_DiscoveredApi::new();
-        (*this).owned_strings_ = __Cr_deque_04573::<string>::new();
+        (*this).owned_strings_ = __Cr_deque_04573::<basic_string<i8>>::new();
         (*this).owned_params_ = __Cr_deque_04573::<vector_ArgSpec>::new();
         (*this).enums_ = vector_EnumList::new();
         (*this).options_ = vector_OptionsBag::new();
@@ -5352,8 +5352,13 @@ impl Environment {
         this: *mut Self,
         mut text: basic_string_view<i8, char_traits_i8>,
     ) -> basic_string_view<i8, char_traits_i8> {
-        __Cr_deque_04573::<string>::emplace_back_string_view_ref(&raw mut (*this).owned_strings_, &raw mut text);
-        string::to_string_view(__Cr_deque_04573::<string>::__Cr_back_9931f::<21>(&raw mut (*this).owned_strings_))
+        __Cr_deque_04573::<basic_string<i8>>::emplace_back_string_view_ref(
+            &raw mut (*this).owned_strings_,
+            &raw mut text,
+        );
+        <basic_string<i8>>::to_string_view(__Cr_deque_04573::<basic_string<i8>>::__Cr_back_9931f::<21>(
+            &raw mut (*this).owned_strings_,
+        ))
     }
 
     /// JavaScript that enumerates the target's globals and prints them as one
@@ -5387,7 +5392,10 @@ impl Environment {
     /// The hand-written model extended with the target's answer to
     /// IntrospectionScript() (the JSON it printed on fuzzout). Returns nullptr
     /// with *error set if the JSON is unusable.
-    pub unsafe fn WithDiscovered(json: *const string, error: *mut string) -> unique_ptr_Environment {
+    pub unsafe fn WithDiscovered(
+        json: *const basic_string<i8>,
+        error: *mut basic_string<i8>,
+    ) -> unique_ptr_Environment {
         let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::ctor(p_1);
         let mut env = unique_ptr_Environment::new_165(p_1);
@@ -5398,19 +5406,24 @@ impl Environment {
         let _root = rt::guard(root);
         // The target may have printed other things first; take the last line
         // that looks like a JSON array.
-        let start = string::rfind_i8_ptr_usize_const(json, c"\n[".as_ptr(), usize::MAX);
-        let mut text = rt::room!(string);
+        let start = <basic_string<i8>>::rfind_i8_ptr_usize_const(json, c"\n[".as_ptr(), usize::MAX);
+        let mut text = rt::room!(basic_string<i8>);
         if start == usize::MAX {
-            string::__Cr_ctor_string_ref_366d5(&raw mut text, json);
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut text, json);
         } else {
-            string::__Cr_substr_usize_usize_const_bd081(&raw mut text, json, start.wrapping_add(1), usize::MAX);
+            <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(
+                &raw mut text,
+                json,
+                start.wrapping_add(1),
+                usize::MAX,
+            );
         }
         let _text = rt::guard(&raw mut text);
-        if !JsonValue::Parse(string::to_string_view(&raw const text), root, error) {
+        if !JsonValue::Parse(<basic_string<i8>>::to_string_view(&raw const text), root, error) {
             return unique_ptr_Environment::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
         if !JsonValue::is_array(root) {
-            string::op_assign_i8_ptr(error, c"introspection output is not a JSON array".as_ptr());
+            <basic_string<i8>>::op_assign_i8_ptr(error, c"introspection output is not a JSON array".as_ptr());
             return unique_ptr_Environment::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
         let range_1 = JsonValue::as_array(root);
@@ -5421,10 +5434,10 @@ impl Environment {
             let mut api = DiscoveredApi::new();
             let _api = rt::guard(&raw mut api);
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 api.path = Self::Intern(
                     env.op_arrow(),
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         JsonValue::GetString(
                             t_2.p(),
                             item,
@@ -5446,7 +5459,7 @@ impl Environment {
             if api.path.empty() {
                 continue;
             }
-            rt::local!(kind, string);
+            rt::local!(kind, basic_string<i8>);
             JsonValue::GetString(
                 kind,
                 item,
@@ -5527,7 +5540,7 @@ impl Environment {
             vector_DiscoveredApi::push_back_DiscoveredApi_ref(&raw mut (*env.op_arrow()).discovered_, &raw mut api);
         }
         if vector_DiscoveredApi::empty(&raw const (*env.op_arrow()).discovered_) {
-            string::op_assign_i8_ptr(error, c"introspection found no usable globals".as_ptr());
+            <basic_string<i8>>::op_assign_i8_ptr(error, c"introspection found no usable globals".as_ptr());
             return unique_ptr_Environment::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
         // A static that the target also reported as a constructor of its own
@@ -5538,21 +5551,21 @@ impl Environment {
                 vector_DiscoveredMember::begin(&raw mut (*api).statics).__i_,
                 vector_DiscoveredMember::end(&raw mut (*api).statics).__i_,
             ) {
-                let mut path = rt::room!(string);
+                let mut path = rt::room!(basic_string<i8>);
                 {
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_5, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         t_3.p(),
                         {
-                            string::ctor_string_view_0(t_4.p(), (*api).path, rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_string_view_0(t_4.p(), (*api).path, rt::zeroed!(allocator<i8>));
                             t_4.live()
                         },
                         c".".as_ptr(),
                     );
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(&raw mut path, t_3.live(), {
-                        string::ctor_string_view_0(t_5.p(), (*m).name, rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_string_view_0(t_5.p(), (*m).name, rt::zeroed!(allocator<i8>));
                         t_5.live()
                     });
                 }
@@ -5562,7 +5575,7 @@ impl Environment {
                     rt::each(vector_DiscoveredApi::begin(range_4).__i_, vector_DiscoveredApi::end(range_4).__i_)
                 {
                     if (*other).kind == discovered_api_kind::kConstructor
-                        && op_eq_i8_char_traits_i8_1((*other).path, string::to_string_view(&raw const path))
+                        && op_eq_i8_char_traits_i8_1((*other).path, <basic_string<i8>>::to_string_view(&raw const path))
                     {
                         (*m).constructor = true;
                         break;
@@ -5594,7 +5607,7 @@ impl Environment_WithDiscovered_Lambda {
                     &mut DiscoveredMember {
                         name: Environment::Intern(
                             (*(*this).env).op_arrow(),
-                            string::to_string_view(JsonValue::as_string(item)),
+                            <basic_string<i8>>::to_string_view(JsonValue::as_string(item)),
                         ),
                         arity: -1,
                         constructor: false,
@@ -5610,7 +5623,7 @@ impl Environment_WithDiscovered_Lambda {
                     &mut DiscoveredMember {
                         name: Environment::Intern(
                             (*(*this).env).op_arrow(),
-                            string::to_string_view(JsonValue::as_string(vector_JsonValue::op_index_const(
+                            <basic_string<i8>>::to_string_view(JsonValue::as_string(vector_JsonValue::op_index_const(
                                 JsonValue::as_array(item),
                                 0,
                             ))),
@@ -6088,7 +6101,7 @@ pub struct Environment {
     pub regexps_: vector_pair_string_view_string_view,
     pub discovered_: vector_DiscoveredApi,
     /// Backing storage for the string_views of discovered entries.
-    pub owned_strings_: __Cr_deque_04573<string>,
+    pub owned_strings_: __Cr_deque_04573<basic_string<i8>>,
     /// Backing storage for the parameter lists (spans) of the typed model.
     pub owned_params_: __Cr_deque_04573<vector_ArgSpec>,
     pub enums_: vector_EnumList,
@@ -6103,7 +6116,7 @@ impl Environment {
         vector_OptionsBag::__Cr_dtor_2ab93(&raw mut (*this).options_);
         vector_EnumList::__Cr_dtor_6c82f(&raw mut (*this).enums_);
         __Cr_deque_04573::<vector_ArgSpec>::__Cr_dtor_a295b(&raw mut (*this).owned_params_);
-        __Cr_deque_04573::<string>::__Cr_dtor_ac387(&raw mut (*this).owned_strings_);
+        __Cr_deque_04573::<basic_string<i8>>::__Cr_dtor_ac387(&raw mut (*this).owned_strings_);
         vector_DiscoveredApi::__Cr_dtor_c8497(&raw mut (*this).discovered_);
         vector_pair_string_view_string_view::__Cr_dtor_6810b(&raw mut (*this).regexps_);
         vector_string_view::__Cr_dtor_6810b(&raw mut (*this).strings_);

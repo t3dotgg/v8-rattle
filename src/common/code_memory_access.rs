@@ -8,7 +8,7 @@ use crate::include::v8_platform::{
     PageAllocator_Permission, PageAllocator_vtable, ThreadIsolatedAllocator, ThreadIsolatedAllocator_vtable,
     page_permissions,
 };
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_usize_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, atomic_usize};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter};
 use crate::lib::__optional::optional::{
@@ -36,7 +36,7 @@ use crate::src::base::memory::{Memory, base_WriteUnalignedValue_usize_T_53_e5471
 use crate::src::base::platform::memory_protection_key::MemoryProtectionKey;
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::common::globals::{RelaxedStoreTag, ReleaseStoreTag, WasmCodePointer, kClearedFreeMemoryValue};
-use crate::src::common::ptr_compr::{MainCage, TrustedCage, V8HeapCompressionSchemeImpl, WriteMaybeUnalignedValue};
+use crate::src::common::ptr_compr::{TrustedCage, V8HeapCompressionSchemeImpl, WriteMaybeUnalignedValue};
 use crate::src::copies::base::logging::{CmpEQImpl_3d85, CmpEQImpl_usize_i32, CmpGEImpl_i32_usize, CmpNEImpl_9327};
 use crate::src::flags::flags::v8_flags;
 use crate::src::libplatform::default_thread_isolated_allocator::DefaultThreadIsolatedAllocator;
@@ -50,11 +50,8 @@ use crate::src::objects::map_word::MapWord;
 use crate::src::objects::objects::Object;
 use crate::src::objects::slots::MemsetTagged_T;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, Tagged_Smi, internal_Tagged_c3d49};
-use crate::src::objects::tagged_field::{
-    TaggedField, TaggedField_Code_4_2c4d, TaggedField_Map, TaggedField_MapWord, TaggedField_Smi_4,
-    TaggedField_TrustedByteArray_9d67,
-};
+use crate::src::objects::tagged::{Tagged_MaybeObject, Tagged_Object, Tagged_Smi, internal_Tagged_c3d49};
+use crate::src::objects::tagged_field::{TaggedField, TaggedField_Code_4_2c4d, TaggedField_TrustedByteArray_9d67};
 use crate::src::utils::allocation::GetPlatformPageAllocator;
 use crate::src::utils::memcopy::CopyBytes;
 use crate::src::wasm::wasm_code_pointer_table::{GetProcessWideWasmCodePointerTable, WasmCodePointerTable};
@@ -227,7 +224,7 @@ impl WritableJitAllocation {
         let _write_scope = rt::guard(&raw mut write_scope);
         // This assert is no strict requirement, it just guards against
         // non-implemented functionality.
-        TaggedField_MapWord::Relaxed_Store_Map_Word(HeapObject::FromAddress((*this).address_), value);
+        <TaggedField<MapWord>>::Relaxed_Store_Map_Word(HeapObject::FromAddress((*this).address_), value);
     }
 
     #[inline(always)]
@@ -238,20 +235,16 @@ impl WritableJitAllocation {
         let _write_scope = rt::guard(&raw mut write_scope);
         // These asserts are no strict requirements, they just guard against
         // non-implemented functionality.
-        TaggedField_Smi_4::Release_Store(HeapObject::FromAddress((*this).address_), value);
+        <TaggedField<Smi, 4>>::Release_Store(HeapObject::FromAddress((*this).address_), value);
     }
 
     #[inline(always)]
-    pub unsafe fn WriteHeaderSlot_Map_0(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        p2: RelaxedStoreTag,
-    ) {
+    pub unsafe fn WriteHeaderSlot_Map_0(this: *mut Self, value: internal_Tagged_c3d49<Map>, p2: RelaxedStoreTag) {
         let mut write_scope =
             rt::room!(__Cr_optional_695cf<RwxMemoryWriteScope, __optional_move_base_RwxMemoryWriteScope_0>);
         Self::WriteScopeForApiEnforcement(&raw mut write_scope, this);
         let _write_scope = rt::guard(&raw mut write_scope);
-        TaggedField_Map::Relaxed_Store_Map_Word_Tagged_Map(HeapObject::FromAddress((*this).address_), value);
+        <TaggedField<Map>>::Relaxed_Store_Map_Word_Tagged_Map(HeapObject::FromAddress((*this).address_), value);
     }
 
     #[inline(always)]
@@ -291,7 +284,7 @@ impl WritableJitAllocation {
     #[inline(always)]
     pub unsafe fn WriteProtectedPointerHeaderSlot_TrustedByteArray_8(
         this: *mut Self,
-        value: internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<TrustedByteArray>,
         p2: RelaxedStoreTag,
     ) {
         let mut write_scope =
@@ -304,7 +297,7 @@ impl WritableJitAllocation {
     #[inline(always)]
     pub unsafe fn WriteProtectedPointerHeaderSlot_Code_4(
         this: *mut Self,
-        value: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<Code>,
         p2: ReleaseStoreTag,
     ) {
         let mut write_scope =
@@ -341,8 +334,8 @@ impl WritableJitAllocation {
             rt::room!(__Cr_optional_695cf<RwxMemoryWriteScope, __optional_move_base_RwxMemoryWriteScope_0>);
         Self::WriteScopeForApiEnforcement(&raw mut write_scope, this);
         let _write_scope = rt::guard(&raw mut write_scope);
-        __atomic_base_usize_0::store(
-            &raw mut (*(address as *mut __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>)).base.base,
+        <__Cr___atomic_base_65f19<usize>>::store(
+            &raw mut (*(address as *mut atomic_usize)).base.base,
             value,
             memory_order_relaxed,
         );
@@ -425,14 +418,10 @@ impl WritableFreeSpace {
     }
 
     #[inline(always)]
-    pub unsafe fn WriteHeaderSlot_Map_0(
-        this: *const Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        p2: RelaxedStoreTag,
-    ) {
+    pub unsafe fn WriteHeaderSlot_Map_0(this: *const Self, value: internal_Tagged_c3d49<Map>, p2: RelaxedStoreTag) {
         let object = HeapObject::FromAddress((*this).address_);
         // TODO(v8:13355): add validation before the write.
-        TaggedField_Map::Relaxed_Store_Map_Word_Tagged_Map(object, value);
+        <TaggedField<Map>>::Relaxed_Store_Map_Word_Tagged_Map(object, value);
     }
 
     #[inline(always)]
@@ -443,7 +432,7 @@ impl WritableFreeSpace {
     ) {
         let object = HeapObject::FromAddress((*this).address_);
         // TODO(v8:13355): add validation before the write.
-        TaggedField::<Smi, N, V8HeapCompressionSchemeImpl<MainCage>>::Relaxed_Store_Tagged_Smi::<OFFSET>(object, value);
+        <TaggedField<Smi, N>>::Relaxed_Store_Tagged_Smi::<OFFSET>(object, value);
     }
 
     pub unsafe fn ClearTagged<const OFFSET: usize>(this: *const Self, count: usize) {
@@ -463,7 +452,10 @@ impl RwxMemoryWriteScope {
     /// Returns true if current configuration supports fast write-protection of
     /// executable pages.
     #[inline(always)]
-    pub unsafe fn IsSupported() -> bool { ThreadIsolation::PkeyIsAvailable() }
+    pub unsafe fn IsSupported() -> bool {
+        const { assert!(MemoryProtectionKey::kNoMemoryProtectionKey == -1) };
+        ThreadIsolation::PkeyIsAvailable()
+    }
 
     /// {SetWritable} and {SetExecutable} implicitly enters/exits the scope.
     /// These methods are exposed only for the purpose of implementing other
@@ -1573,10 +1565,7 @@ impl ThreadIsolation {
 }
 
 impl WritableJitAllocation {
-    pub unsafe fn ForInstructionStream(
-        ret: *mut Self,
-        istream: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn ForInstructionStream(ret: *mut Self, istream: internal_Tagged_c3d49<InstructionStream>) {
         Self::ctor(
             ret,
             HeapObject::address(istream.op_arrow() as *const HeapObject),
@@ -1718,6 +1707,7 @@ impl rt::Destroy for RwxMemoryWriteScope {
 pub struct ThreadIsolation {
     pub _empty: u8,
 }
+const _: () = assert!(size_of::<ThreadIsolation_TrustedData>() == 0x1000);
 
 pub type ThreadIsolation_JitAllocationType = i32;
 pub mod thread_isolation_jit_allocation_type {

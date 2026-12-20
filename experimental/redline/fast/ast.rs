@@ -54,7 +54,7 @@ use crate::lib::__vector::vector::{
     __Cr_vector_Expression_ptr_1a37f, __Cr_vector_Node_ptr_bfb49, __Cr_vector_Statement_ptr_35b77,
     vector_SwitchCase_ptr, vector_TemplateElement_ptr, vector_VariableDeclarator_ptr,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 
 pub unsafe fn NodeKindName(kind: NodeKind) -> *const i8 {
@@ -1412,7 +1412,7 @@ impl BigIntLiteral {
 pub struct StringLiteral {
     pub base: Expression,
     /// cooked, WTF-8 (lone surrogates encoded as 3 bytes)
-    pub value: string,
+    pub value: basic_string<i8>,
     /// source text including quotes, or empty
     pub raw: basic_string_view<i8, char_traits_i8>,
 }
@@ -1421,17 +1421,17 @@ impl StringLiteral {
     #[inline]
     pub unsafe fn ctor_StringLiteral_ref(this: *mut Self, p1: *const Self) {
         *(this as *mut Expression) = (*p1).base;
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).value, &raw const (*p1).value);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).value, &raw const (*p1).value);
         (*this).raw = (*p1).raw;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).value); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).value); }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         *(this as *mut Expression) = Expression::new(node_kind::kStringLiteral);
-        string::ctor(&raw mut (*this).value);
+        <basic_string<i8>>::ctor(&raw mut (*this).value);
         (*this).raw = basic_string_view::<i8, char_traits_i8>::new();
     }
 
@@ -1946,7 +1946,7 @@ impl AwaitExpression {
 pub struct TemplateElement {
     pub base: Node,
     pub raw: basic_string_view<i8, char_traits_i8>,
-    pub cooked: string,
+    pub cooked: basic_string<i8>,
     /// false for invalid escapes in tagged templates
     pub cooked_valid: bool,
     pub tail: bool,
@@ -1957,19 +1957,19 @@ impl TemplateElement {
     pub unsafe fn ctor_TemplateElement_ref(this: *mut Self, p1: *const Self) {
         *(this as *mut Node) = (*p1).base;
         (*this).raw = (*p1).raw;
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).cooked, &raw const (*p1).cooked);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).cooked, &raw const (*p1).cooked);
         (*this).cooked_valid = (*p1).cooked_valid;
         (*this).tail = (*p1).tail;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).cooked); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).cooked); }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         *(this as *mut Node) = Node::new(node_kind::kTemplateElement);
         (*this).raw = basic_string_view::<i8, char_traits_i8>::new();
-        string::ctor(&raw mut (*this).cooked);
+        <basic_string<i8>>::ctor(&raw mut (*this).cooked);
         (*this).cooked_valid = true;
         (*this).tail = false;
     }
@@ -2671,27 +2671,14 @@ pub struct ForEachChild_Lambda_742<F> {
     pub f: *mut F,
 }
 
-pub type fast_ForEachChild_Lambda_Lambda_742_9348f =
-    ForEachChild_Lambda_742<Walk_Lambda<CountNodes_Lambda, CountNodes_Lambda>>;
-
-pub type fast_ForEachChild_Lambda_Lambda_742_94e07 =
-    ForEachChild_Lambda_742<Walk_Lambda<Builder_ValueExpressions_Lambda, Builder_ValueExpressions_Lambda>>;
-
 pub type fast_ForEachChild_Lambda_Lambda_742_f1325 =
     ForEachChild_Lambda_742<Walk_Lambda<*mut Builder_ValueExpressions_Lambda, Builder_ValueExpressions_Lambda>>;
-
-pub type fast_ForEachChild_Lambda_Lambda_742_08404 =
-    ForEachChild_Lambda_742<Walk_Lambda<SpliceMutator_Splice_Lambda_2224, SpliceMutator_Splice_Lambda_2224>>;
 
 pub type fast_ForEachChild_Lambda_Lambda_742_0ad3b =
     ForEachChild_Lambda_742<Walk_Lambda<*mut SpliceMutator_Splice_Lambda_2246, SpliceMutator_Splice_Lambda_2246>>;
 
 pub type fast_ForEachChild_Lambda_Lambda_742_a1d01 =
     ForEachChild_Lambda_742<Walk_Lambda<*mut SpliceMutator_Splice_Lambda_2199, SpliceMutator_Splice_Lambda_2199>>;
-
-pub type fast_ForEachChild_Lambda_Lambda_742_f55c4 = ForEachChild_Lambda_742<
-    Walk_Lambda<UsesPrivateNameOfEnclosingClass_Lambda, UsesPrivateNameOfEnclosingClass_Lambda>,
->;
 
 pub type fast_ForEachChild_Lambda_Lambda_742_e3e0e =
     ForEachChild_Lambda_742<Walk_Lambda<*mut Uses_Lambda, Uses_Lambda>>;
@@ -2711,45 +2698,19 @@ pub type fast_ForEachChild_Lambda_Lambda_742_3e7ff =
 pub type fast_ForEachChild_Lambda_Lambda_742_e41c4 =
     ForEachChild_Lambda_742<Walk_Lambda<*mut GeneratedKinds_Lambda, GeneratedKinds_Lambda>>;
 
-pub type fast_ForEachChild_Lambda_Lambda_742_c0327 =
-    ForEachChild_Lambda_742<Walk_Lambda<Mentions_Lambda, Mentions_Lambda>>;
-
-pub type fast_ForEachChild_Lambda_Lambda_742_2f482 =
-    ForEachChild_Lambda_742<Walk_Lambda<Tree_FindNode_Lambda, Tree_FindNode_Lambda>>;
+pub type fast_ForEachChild_Lambda_Lambda_742_2218a =
+    ForEachChild_Lambda_742<Walk_Lambda<Builder_ForEachStatementList_Lambda<Builder_SlotOf_Lambda>>>;
 
 pub type fast_ForEachChild_Lambda_Lambda_742_c1f77 = ForEachChild_Lambda_742<
     Walk_Lambda<*mut ScopeBuilder_FillMissingScopes_Lambda, ScopeBuilder_FillMissingScopes_Lambda>,
 >;
 
-pub type fast_ForEachChild_Lambda_Lambda_742_2a084 = ForEachChild_Lambda_742<Walk_Lambda<Uses_Lambda, Uses_Lambda>>;
-
 pub type fast_ForEachChild_Lambda_Lambda_742_b5072 =
     ForEachChild_Lambda_742<Walk_Lambda<*mut Builder_MemberSlots_Lambda, Builder_MemberSlots_Lambda>>;
-
-pub type fast_ForEachChild_Lambda_Lambda_742_d6899 =
-    ForEachChild_Lambda_742<Walk_Lambda<GeneratedKinds_Lambda, GeneratedKinds_Lambda>>;
-
-pub type fast_ForEachChild_Lambda_Lambda_742_86960 =
-    ForEachChild_Lambda_742<Walk_Lambda<SpliceMutator_Splice_Lambda_2151, SpliceMutator_Splice_Lambda_2151>>;
-
-pub type fast_ForEachChild_Lambda_Lambda_742_1d360 =
-    ForEachChild_Lambda_742<Walk_Lambda<SpliceMutator_Splice_Lambda_2199, SpliceMutator_Splice_Lambda_2199>>;
-
-pub type fast_ForEachChild_Lambda_Lambda_742_c64dd =
-    ForEachChild_Lambda_742<Walk_Lambda<Builder_EscapingBindings_Lambda_1173, Builder_EscapingBindings_Lambda_1173>>;
-
-pub type fast_ForEachChild_Lambda_Lambda_742_8c554 =
-    ForEachChild_Lambda_742<Walk_Lambda<ScopeBuilder_FillMissingScopes_Lambda, ScopeBuilder_FillMissingScopes_Lambda>>;
-
-pub type fast_ForEachChild_Lambda_Lambda_742_0d011 =
-    ForEachChild_Lambda_742<Walk_Lambda<SpliceMutator_Splice_Lambda_2246, SpliceMutator_Splice_Lambda_2246>>;
 
 pub type fast_ForEachChild_Lambda_Lambda_742_b1fa1 = ForEachChild_Lambda_742<
     Walk_Lambda<*mut Builder_EscapingBindings_Lambda_1173, Builder_EscapingBindings_Lambda_1173>,
 >;
-
-pub type fast_ForEachChild_Lambda_Lambda_742_137ab =
-    ForEachChild_Lambda_742<Walk_Lambda<Builder_Collect_Lambda, Builder_Collect_Lambda>>;
 
 pub type fast_ForEachChild_Lambda_Lambda_742_61b1f =
     ForEachChild_Lambda_742<Walk_Lambda<*mut SpliceMutator_Splice_Lambda_2224, SpliceMutator_Splice_Lambda_2224>>;
@@ -2764,22 +2725,17 @@ pub type fast_ForEachChild_Lambda_Lambda_742_e2976 =
 pub type fast_ForEachChild_Lambda_Lambda_742_ff21f =
     ForEachChild_Lambda_742<Walk_Lambda<*mut SpliceMutator_Splice_Lambda_2151, SpliceMutator_Splice_Lambda_2151>>;
 
-pub type fast_ForEachChild_Lambda_Lambda_742_db6c8 = ForEachChild_Lambda_742<Walk_Lambda<Anchor_Lambda, Anchor_Lambda>>;
-
 pub type fast_ForEachChild_Lambda_Lambda_742_085de =
     ForEachChild_Lambda_742<Walk_Lambda<*mut Anchor_Lambda, Anchor_Lambda>>;
 
-pub type fast_ForEachChild_Lambda_Lambda_742_574e4 =
-    ForEachChild_Lambda_742<Walk_Lambda<Builder_MemberSlots_Lambda, Builder_MemberSlots_Lambda>>;
-
-pub type fast_ForEachChild_Lambda_Lambda_742_df4b5 =
-    ForEachChild_Lambda_742<Walk_Lambda<SpliceMutator_Splice_Lambda_2158, SpliceMutator_Splice_Lambda_2158>>;
-
-pub type fast_ForEachChild_Lambda_Lambda_742_f60e9 =
-    ForEachChild_Lambda_742<Walk_Lambda<Builder_BuildParentMap_Lambda, Builder_BuildParentMap_Lambda>>;
+pub type fast_ForEachChild_Lambda_Lambda_742_221f4 =
+    ForEachChild_Lambda_742<Walk_Lambda<Builder_ForEachStatementList_Lambda<Builder_StatementSlots_Lambda>>>;
 
 pub type fast_ForEachChild_Lambda_Lambda_742_ad320 =
     ForEachChild_Lambda_742<Walk_Lambda<*mut SpliceMutator_Splice_Lambda_2158, SpliceMutator_Splice_Lambda_2158>>;
+
+pub type fast_ForEachChild_Lambda_Lambda_742_7b6e3 =
+    ForEachChild_Lambda_742<Walk_Lambda<Builder_ForEachStatementList_Lambda<Builder_InsertionSlots_Lambda>>>;
 
 impl ForEachChild_Lambda_742<DumpTree_Lambda> {
     #[inline]
@@ -3406,15 +3362,10 @@ pub unsafe fn fast_Walk_Node_ptr_Lambda_ref_752_cd259<F: Copy>(node: *mut Node, 
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Walk_Lambda<F, T> {
+pub struct Walk_Lambda<F, T = F> {
     pub f: *mut T,
     pub _of: std::marker::PhantomData<F>,
 }
-
-pub type fast_Walk_Lambda_Lambda_759_07b6a = Walk_Lambda<
-    Builder_ForEachStatementList_Lambda<Builder_SlotOf_Lambda>,
-    Builder_ForEachStatementList_Lambda<Builder_SlotOf_Lambda>,
->;
 
 pub type fast_Walk_Lambda_ref_Lambda_759_8cfbe = Walk_Lambda<
     *mut Builder_ForEachStatementList_Lambda<Builder_SlotOf_Lambda>,
@@ -3426,18 +3377,8 @@ pub type fast_Walk_Lambda_ref_Lambda_759_e4171 = Walk_Lambda<
     Builder_ForEachStatementList_Lambda<Builder_StatementSlots_Lambda>,
 >;
 
-pub type fast_Walk_Lambda_Lambda_759_7a138 = Walk_Lambda<
-    Builder_ForEachStatementList_Lambda<Builder_StatementSlots_Lambda>,
-    Builder_ForEachStatementList_Lambda<Builder_StatementSlots_Lambda>,
->;
-
 pub type fast_Walk_Lambda_ref_Lambda_759_ec891 = Walk_Lambda<
     *mut Builder_ForEachStatementList_Lambda<Builder_InsertionSlots_Lambda>,
-    Builder_ForEachStatementList_Lambda<Builder_InsertionSlots_Lambda>,
->;
-
-pub type fast_Walk_Lambda_Lambda_759_37c59 = Walk_Lambda<
-    Builder_ForEachStatementList_Lambda<Builder_InsertionSlots_Lambda>,
     Builder_ForEachStatementList_Lambda<Builder_InsertionSlots_Lambda>,
 >;
 

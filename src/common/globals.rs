@@ -363,7 +363,10 @@ pub unsafe fn construct_language_mode(strict_bit: bool) -> LanguageMode { strict
 /// Return kStrict if either of the language modes is kStrict, or kSloppy
 /// otherwise.
 #[inline]
-pub unsafe fn stricter_language_mode(mode1: LanguageMode, mode2: LanguageMode) -> LanguageMode { mode1 | mode2 }
+pub unsafe fn stricter_language_mode(mode1: LanguageMode, mode2: LanguageMode) -> LanguageMode {
+    const { assert!(LanguageModeSize == 2) };
+    mode1 | mode2
+}
 
 /// A non-keyed store is of the form a.x = foo or a["x"] = foo whereas
 /// a keyed store is of the form a[expression] = foo.
@@ -953,25 +956,25 @@ pub mod new_js_object_type {
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn IsBaselineCodeFlushingEnabled(mode: EnumSet<i32, i32>) -> bool {
+pub unsafe fn IsBaselineCodeFlushingEnabled(mode: EnumSet<i32>) -> bool {
     mode.base_contains_T_const_d2321(code_flush_mode::kFlushBaselineCode)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn IsByteCodeFlushingEnabled(mode: EnumSet<i32, i32>) -> bool {
+pub unsafe fn IsByteCodeFlushingEnabled(mode: EnumSet<i32>) -> bool {
     mode.base_contains_T_const_d2321(code_flush_mode::kFlushBytecode)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn IsForceFlushingEnabled(mode: EnumSet<i32, i32>) -> bool {
+pub unsafe fn IsForceFlushingEnabled(mode: EnumSet<i32>) -> bool {
     mode.base_contains_T_const_d2321(code_flush_mode::kForceFlush)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn IsFlushingDisabled(mode: EnumSet<i32, i32>) -> bool { mode.base_empty_const_4c3c9() }
+pub unsafe fn IsFlushingDisabled(mode: EnumSet<i32>) -> bool { mode.base_empty_const_4c3c9() }
 
 /// Indicates whether a script should be parsed and compiled in REPL mode.
 pub type REPLMode = i32;
@@ -1381,7 +1384,11 @@ pub unsafe fn IsDynamicVariableMode(mode: VariableMode) -> bool {
 }
 
 #[inline]
-pub unsafe fn IsDeclaredVariableMode(mode: VariableMode) -> bool { mode <= variable_mode::kVar }
+pub unsafe fn IsDeclaredVariableMode(mode: VariableMode) -> bool {
+    // Implies that mode >= VariableMode::kLet.
+    const { assert!(variable_mode::kLet as i32 == 0) };
+    mode <= variable_mode::kVar
+}
 
 #[inline]
 pub unsafe fn IsPrivateAccessorVariableMode(mode: VariableMode) -> bool {
@@ -1412,7 +1419,11 @@ pub unsafe fn IsImmutableLexicalOrPrivateVariableMode(mode: VariableMode) -> boo
 }
 
 #[inline]
-pub unsafe fn IsLexicalVariableMode(mode: VariableMode) -> bool { mode <= variable_mode::kLastLexicalVariableMode }
+pub unsafe fn IsLexicalVariableMode(mode: VariableMode) -> bool {
+    // Implies that mode >= VariableMode::kLet.
+    const { assert!(variable_mode::kLet as i32 == 0) };
+    mode <= variable_mode::kLastLexicalVariableMode
+}
 
 pub type VariableLocation = u8;
 /// Before and during variable allocation, a variable whose location is
@@ -1670,30 +1681,22 @@ impl CompareOperationFeedback {
 pub type CompareOperationFeedback_Type = u32;
 impl CompareOperationFeedback {
     pub const kNone: CompareOperationFeedback_Type = 0;
-    pub const kBoolean: CompareOperationFeedback_Type = CompareOperationFeedback::kBooleanFlag;
-    pub const kNullOrUndefined: CompareOperationFeedback_Type = CompareOperationFeedback::kNullOrUndefinedFlag;
-    pub const kOddball: CompareOperationFeedback_Type =
-        CompareOperationFeedback::kBoolean | CompareOperationFeedback::kNullOrUndefined;
-    pub const kSignedSmall: CompareOperationFeedback_Type = CompareOperationFeedback::kSignedSmallFlag;
-    pub const kNumber: CompareOperationFeedback_Type =
-        CompareOperationFeedback::kSignedSmall | CompareOperationFeedback::kOtherNumberFlag;
-    pub const kNumberOrBoolean: CompareOperationFeedback_Type =
-        CompareOperationFeedback::kNumber | CompareOperationFeedback::kBoolean;
-    pub const kNumberOrOddball: CompareOperationFeedback_Type =
-        CompareOperationFeedback::kNumber | CompareOperationFeedback::kOddball;
-    pub const kInternalizedString: CompareOperationFeedback_Type = CompareOperationFeedback::kInternalizedStringFlag;
-    pub const kString: CompareOperationFeedback_Type =
-        CompareOperationFeedback::kInternalizedString | CompareOperationFeedback::kOtherStringFlag;
-    pub const kStringOrOddball: CompareOperationFeedback_Type =
-        CompareOperationFeedback::kString | CompareOperationFeedback::kOddball;
-    pub const kReceiver: CompareOperationFeedback_Type = CompareOperationFeedback::kReceiverFlag;
-    pub const kReceiverOrNullOrUndefined: CompareOperationFeedback_Type =
-        CompareOperationFeedback::kReceiver | CompareOperationFeedback::kNullOrUndefined;
-    pub const kBigInt64: CompareOperationFeedback_Type = CompareOperationFeedback::kBigInt64Flag;
-    pub const kBigInt: CompareOperationFeedback_Type =
-        CompareOperationFeedback::kBigInt64Flag | CompareOperationFeedback::kOtherBigIntFlag;
-    pub const kSymbol: CompareOperationFeedback_Type = CompareOperationFeedback::kSymbolFlag;
-    pub const kAny: CompareOperationFeedback_Type = CompareOperationFeedback::kAnyMask;
+    pub const kBoolean: CompareOperationFeedback_Type = Self::kBooleanFlag;
+    pub const kNullOrUndefined: CompareOperationFeedback_Type = Self::kNullOrUndefinedFlag;
+    pub const kOddball: CompareOperationFeedback_Type = Self::kBoolean | Self::kNullOrUndefined;
+    pub const kSignedSmall: CompareOperationFeedback_Type = Self::kSignedSmallFlag;
+    pub const kNumber: CompareOperationFeedback_Type = Self::kSignedSmall | Self::kOtherNumberFlag;
+    pub const kNumberOrBoolean: CompareOperationFeedback_Type = Self::kNumber | Self::kBoolean;
+    pub const kNumberOrOddball: CompareOperationFeedback_Type = Self::kNumber | Self::kOddball;
+    pub const kInternalizedString: CompareOperationFeedback_Type = Self::kInternalizedStringFlag;
+    pub const kString: CompareOperationFeedback_Type = Self::kInternalizedString | Self::kOtherStringFlag;
+    pub const kStringOrOddball: CompareOperationFeedback_Type = Self::kString | Self::kOddball;
+    pub const kReceiver: CompareOperationFeedback_Type = Self::kReceiverFlag;
+    pub const kReceiverOrNullOrUndefined: CompareOperationFeedback_Type = Self::kReceiver | Self::kNullOrUndefined;
+    pub const kBigInt64: CompareOperationFeedback_Type = Self::kBigInt64Flag;
+    pub const kBigInt: CompareOperationFeedback_Type = Self::kBigInt64Flag | Self::kOtherBigIntFlag;
+    pub const kSymbol: CompareOperationFeedback_Type = Self::kSymbolFlag;
+    pub const kAny: CompareOperationFeedback_Type = Self::kAnyMask;
 }
 
 /// clang-format off
@@ -1874,9 +1877,8 @@ impl TypeOfFeedback {
     pub const kHeapNumber: TypeOfFeedback_Result_ = 1 << 1;
     pub const kFunction: TypeOfFeedback_Result_ = 1 << 2;
     pub const kString: TypeOfFeedback_Result_ = 1 << 3;
-    pub const kNumber: TypeOfFeedback_Result_ = TypeOfFeedback::kHeapNumber | TypeOfFeedback::kSmi;
-    pub const kAny: TypeOfFeedback_Result_ =
-        TypeOfFeedback::kSmi | TypeOfFeedback::kHeapNumber | TypeOfFeedback::kFunction | TypeOfFeedback::kString;
+    pub const kNumber: TypeOfFeedback_Result_ = Self::kHeapNumber | Self::kSmi;
+    pub const kAny: TypeOfFeedback_Result_ = Self::kSmi | Self::kHeapNumber | Self::kFunction | Self::kString;
 }
 
 /// Type feedback is encoded in such a way that, we can combine the feedback
@@ -1958,8 +1960,8 @@ pub mod isolate_marking_flag {
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn op_or(lhs: IsolateMarkingFlag, rhs: IsolateMarkingFlag) -> Flags<u8, u8> {
-    base_op_or_T_T_62dcf(Flags::<u8, u8>::base_new_T_a7beb(lhs), rhs)
+pub unsafe fn op_or(lhs: IsolateMarkingFlag, rhs: IsolateMarkingFlag) -> Flags<u8> {
+    base_op_or_T_T_62dcf(<Flags<u8>>::base_new_T_a7beb(lhs), rhs)
 }
 
 /// Flags for the runtime function kDefineKeyedOwnPropertyInLiteral.

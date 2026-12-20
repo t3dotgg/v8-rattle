@@ -13,7 +13,7 @@ use crate::lib::__math::traits::{isfinite_f64, isnan_f64};
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::ios::{dec, hex};
 use crate::lib::sstream::ostringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::V8_Fatal;
 
 /// Writes the given string to a stream, taking care to escape characters
@@ -73,8 +73,8 @@ impl JSONTraceWriter {
                 ostream::op_shl_isize((*this).stream_, *value.as_int());
             }
             4 => {
-                rt::local!(real, string);
-                string::ctor(real);
+                rt::local!(real, basic_string<i8>);
+                <basic_string<i8>>::ctor(real);
                 let _real = rt::guard(real);
                 let val = *value.as_double();
                 if isfinite_f64(val) {
@@ -83,27 +83,27 @@ impl JSONTraceWriter {
                     let _convert_stream = rt::guard(convert_stream);
                     ostream::op_shl_f64(convert_stream as *mut ostream, val);
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         ostringstream::str__const(t_1.p(), convert_stream);
-                        string::__Cr_op_assign_string_ref_7549b(real, t_1.live());
+                        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(real, t_1.live());
                     }
                     // Ensure that the number has a .0 if there's no decimal or 'e'.  This
                     // makes sure that when we read the JSON back, it's interpreted as a
                     // real rather than an int.
-                    if string::find(real, b'.' as i8, 0) == usize::MAX
-                        && string::find(real, b'e' as i8, 0) == usize::MAX
-                        && string::find(real, b'E' as i8, 0) == usize::MAX
+                    if <basic_string<i8>>::find(real, b'.' as i8, 0) == usize::MAX
+                        && <basic_string<i8>>::find(real, b'e' as i8, 0) == usize::MAX
+                        && <basic_string<i8>>::find(real, b'E' as i8, 0) == usize::MAX
                     {
-                        string::op_add_assign_i8_ptr(real, c".0".as_ptr());
+                        <basic_string<i8>>::op_add_assign_i8_ptr(real, c".0".as_ptr());
                     }
                 } else if isnan_f64(val) {
                     // The JSON spec doesn't allow NaN and Infinity (since these are
                     // objects in ECMAScript).  Use strings instead.
-                    string::op_assign_i8_ptr(real, c"\"NaN\"".as_ptr());
+                    <basic_string<i8>>::op_assign_i8_ptr(real, c"\"NaN\"".as_ptr());
                 } else if val < 0.0 {
-                    string::op_assign_i8_ptr(real, c"\"-Infinity\"".as_ptr());
+                    <basic_string<i8>>::op_assign_i8_ptr(real, c"\"-Infinity\"".as_ptr());
                 } else {
-                    string::op_assign_i8_ptr(real, c"\"Infinity\"".as_ptr());
+                    <basic_string<i8>>::op_assign_i8_ptr(real, c"\"Infinity\"".as_ptr());
                 }
                 op_shl_i8_char_traits_i8_allocator_i8((*this).stream_, real);
             }
@@ -132,8 +132,8 @@ impl JSONTraceWriter {
     }
 
     pub unsafe fn AppendArgValue(this: *mut Self, value: *mut ConvertableToTraceFormat) {
-        rt::local!(arg_stringified, string);
-        string::ctor(arg_stringified);
+        rt::local!(arg_stringified, basic_string<i8>);
+        <basic_string<i8>>::ctor(arg_stringified);
         let _arg_stringified = rt::guard(arg_stringified);
         ((**(value as *const *const ConvertableToTraceFormat_vtable)).AppendAsTraceFormat)(value, arg_stringified);
         op_shl_i8_char_traits_i8_allocator_i8((*this).stream_, arg_stringified);
@@ -141,13 +141,13 @@ impl JSONTraceWriter {
 
     pub unsafe fn ctor(this: *mut Self, stream: *mut ostream) {
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"traceEvents".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"traceEvents".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::ctor_string_ref(this, stream, t_1.live());
         }
     }
 
-    pub unsafe fn ctor_string_ref(this: *mut Self, stream: *mut ostream, tag: *const string) {
+    pub unsafe fn ctor_string_ref(this: *mut Self, stream: *mut ostream, tag: *const basic_string<i8>) {
         *(this as *mut TraceWriter) = TraceWriter::new();
         (*this).base.vptr = &raw const JSONTraceWriter_VTABLE.0.0.slots as *const rt::Table;
         (*this).stream_ = stream;
@@ -310,7 +310,7 @@ impl TraceWriter {
         p_1 as *mut Self
     }
 
-    pub unsafe fn CreateJSONTraceWriter_string_ref(stream: *mut ostream, tag: *const string) -> *mut Self {
+    pub unsafe fn CreateJSONTraceWriter_string_ref(stream: *mut ostream, tag: *const basic_string<i8>) -> *mut Self {
         let p_1 = rt::operator_new(size_of::<JSONTraceWriter>()) as *mut JSONTraceWriter;
         JSONTraceWriter::ctor_string_ref(p_1, stream, tag);
         p_1 as *mut Self

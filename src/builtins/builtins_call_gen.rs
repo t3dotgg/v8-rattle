@@ -70,9 +70,7 @@ use crate::src::codegen::x64::macro_assembler_x64::MacroAssembler;
 use crate::src::common::globals::{JSParameterCount, branch_hint, call_api_callback_mode, convert_receiver_mode, goto_hint};
 use crate::src::common::message_template::message_template;
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssemblerVariable,
-    CodeAssembler_CheckedNode_FixedArrayBase_1, CodeAssembler_CheckedNode_HeapObject_1,
-    CodeAssembler_CheckedNode_JSAnyNotSmi_1, CodeAssembler_CheckedNode_JSAny_1, CodeAssembler_CheckedNode_Object_1,
+    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssemblerVariable, CodeAssembler_CheckedNode,
     TypedCodeAssemblerVariable,
 };
 use crate::src::execution::isolate::Isolate;
@@ -82,8 +80,8 @@ use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::arguments::JSArgumentsObject;
 use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::elements_kind::{
-    HOLEY_DOUBLE_ELEMENTS, HOLEY_ELEMENTS, LAST_ANY_NONEXTENSIBLE_ELEMENTS_KIND, LAST_FAST_ELEMENTS_KIND,
-    PACKED_DOUBLE_ELEMENTS, PACKED_ELEMENTS,
+    HOLEY_DOUBLE_ELEMENTS, HOLEY_ELEMENTS, HOLEY_SMI_ELEMENTS, LAST_ANY_NONEXTENSIBLE_ELEMENTS_KIND,
+    LAST_FAST_ELEMENTS_KIND, PACKED_DOUBLE_ELEMENTS, PACKED_ELEMENTS, PACKED_SMI_ELEMENTS,
 };
 use crate::src::objects::feedback_vector::FeedbackVector;
 use crate::src::objects::fixed_array::FixedArray;
@@ -1001,7 +999,7 @@ impl CallOrConstructBuiltinsAssembler {
                 &raw mut (*this).base.base_CodeAssembler,
                 TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsCallable(
                     this as *mut CodeStubAssembler,
-                    CodeAssembler_CheckedNode_JSAny_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<JSAny>(
+                    <CodeAssembler_CheckedNode<JSAny, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<JSAny>(
                         &raw mut (*this).base.base_CodeAssembler,
                         target,
                         rt::EMPTY.as_ptr(),
@@ -1056,7 +1054,7 @@ impl CallOrConstructBuiltinsAssembler {
                 &raw mut (*this).base.base_CodeAssembler,
                 TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsConstructor(
                     this as *mut CodeStubAssembler,
-                    CodeAssembler_CheckedNode_JSAny_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<JSAny>(
+                    <CodeAssembler_CheckedNode<JSAny, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<JSAny>(
                         &raw mut (*this).base.base_CodeAssembler,
                         target,
                         rt::EMPTY.as_ptr(),
@@ -1105,11 +1103,13 @@ impl CallOrConstructBuiltinsAssembler {
                 &raw mut (*this).base.base_CodeAssembler,
                 TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsConstructor(
                     this as *mut CodeStubAssembler,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                        &raw mut (*this).base.base_CodeAssembler,
-                        *__Cr_optional_15d95::<TNode<Object>>::__Cr_op_deref_67575(&raw mut new_target),
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(
+                            &raw mut (*this).base.base_CodeAssembler,
+                            *__Cr_optional_15d95::<TNode<Object>>::__Cr_op_deref_67575(&raw mut new_target),
+                            rt::EMPTY.as_ptr(),
+                        ),
+                    ),
                 )),
                 if_new_target_constructor,
                 if_new_target_not_constructor,
@@ -1136,7 +1136,7 @@ impl CallOrConstructBuiltinsAssembler {
         );
         let arguments_list_map = CodeStubAssembler::LoadMap(
             this as *mut CodeStubAssembler,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 arguments_list,
                 rt::EMPTY.as_ptr(),
@@ -1145,7 +1145,7 @@ impl CallOrConstructBuiltinsAssembler {
         let native_context = CodeStubAssembler::LoadNativeContext(this as *mut CodeStubAssembler, context);
         // Check if {arguments_list} is an (unmodified) arguments object.
         let sloppy_arguments_map =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                     &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
@@ -1166,7 +1166,7 @@ impl CallOrConstructBuiltinsAssembler {
             goto_hint::kNone,
         );
         let strict_arguments_map =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                     &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
@@ -1221,11 +1221,12 @@ impl CallOrConstructBuiltinsAssembler {
             if_runtime,
             goto_hint::kNone,
         );
-        let js_object = CodeAssembler_CheckedNode_Object_1::to_TNode_JSObject(&mut CodeAssembler::Cast_T::<Object>(
-            &raw mut (*this).base.base_CodeAssembler,
-            arguments_list,
-            rt::EMPTY.as_ptr(),
-        ));
+        let js_object =
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSObject(&mut CodeAssembler::Cast_T::<Object>(
+                &raw mut (*this).base.base_CodeAssembler,
+                arguments_list,
+                rt::EMPTY.as_ptr(),
+            ));
         // Try to extract the elements from a JSArray object.
         TypedCodeAssemblerVariable::<FixedArrayBase>::op_assign(
             var_elements,
@@ -1243,6 +1244,13 @@ impl CallOrConstructBuiltinsAssembler {
             ),
         );
         // Holey arrays and double backing stores need special treatment.
+        const { assert!(PACKED_SMI_ELEMENTS as i32 == 0) };
+        const { assert!(HOLEY_SMI_ELEMENTS as i32 == 1) };
+        const { assert!(PACKED_ELEMENTS as i32 == 2) };
+        const { assert!(HOLEY_ELEMENTS as i32 == 3) };
+        const { assert!(PACKED_DOUBLE_ELEMENTS as i32 == 4) };
+        const { assert!(HOLEY_DOUBLE_ELEMENTS as i32 == 5) };
+        const { assert!(LAST_FAST_ELEMENTS_KIND as i32 == HOLEY_DOUBLE_ELEMENTS as i32) };
         CodeAssembler::Branch_TNode_IntegralT(
             &raw mut (*this).base.base_CodeAssembler,
             TNode::<IntegralT>::new_T::<Int32T>(CodeAssembler::Word32And_TNode_Int32T(
@@ -1277,7 +1285,7 @@ impl CallOrConstructBuiltinsAssembler {
             branch_hint::kNone,
         );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_arguments);
-        let js_arguments = CodeAssembler_CheckedNode_Object_1::to_TNode_JSArgumentsObject_JSArgumentsObject(
+        let js_arguments = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSArgumentsObject_JSArgumentsObject(
             &mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 arguments_list,
@@ -1313,7 +1321,7 @@ impl CallOrConstructBuiltinsAssembler {
                 &raw mut (*this).base.base_CodeAssembler,
                 TNode::<Word32T>::new_T::<Int32T>(CodeStubAssembler::SmiToInt32(
                     this as *mut CodeStubAssembler,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                         &raw mut (*this).base.base_CodeAssembler,
                         length,
                         rt::EMPTY.as_ptr(),
@@ -1326,7 +1334,7 @@ impl CallOrConstructBuiltinsAssembler {
         // Ask the runtime to create the list (actually a FixedArray).
         TypedCodeAssemblerVariable::<FixedArrayBase>::op_assign(
             var_elements,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_FixedArrayBase(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_FixedArrayBase(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 CodeAssembler::CallRuntime_FunctionId_TNode_Object_TNode_Object_1410::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
@@ -1451,13 +1459,13 @@ impl CallOrConstructBuiltinsAssembler {
                 this,
                 target,
                 new_target,
-                CodeAssembler_CheckedNode_FixedArrayBase_1::to_TNode_FixedDoubleArray(&mut CodeAssembler::Cast_T::<
-                    FixedArrayBase,
-                >(
-                    &raw mut (*this).base.base_CodeAssembler,
-                    elements,
-                    rt::EMPTY.as_ptr(),
-                )),
+                <CodeAssembler_CheckedNode<FixedArrayBase, true>>::to_TNode_FixedDoubleArray(
+                    &mut CodeAssembler::Cast_T::<FixedArrayBase>(
+                        &raw mut (*this).base.base_CodeAssembler,
+                        elements,
+                        rt::EMPTY.as_ptr(),
+                    ),
+                ),
                 length,
                 args_count,
                 context,
@@ -1486,19 +1494,20 @@ impl CallOrConstructBuiltinsAssembler {
             TNode::<Word32T>::new_T::<Uint32T>(length),
         );
         // Allocate a new FixedArray of Objects.
-        let new_elements = CodeAssembler_CheckedNode_FixedArrayBase_1::to_TNode_FixedArray(
-            &mut CodeAssembler::Cast_T::<FixedArrayBase>(
+        let new_elements =
+            <CodeAssembler_CheckedNode<FixedArrayBase, true>>::to_TNode_FixedArray(&mut CodeAssembler::Cast_T::<
+                FixedArrayBase,
+            >(
                 &raw mut (*this).base.base_CodeAssembler,
                 CodeStubAssembler::AllocateFixedArray_IntPtrT(
                     this as *mut CodeStubAssembler,
                     new_kind,
                     intptr_length,
-                    Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+                    <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
                     __Cr_optional_15d95::<TNode<Map>>::__Cr_new_nullopt_t_7c9c5(nullopt),
                 ),
                 rt::EMPTY.as_ptr(),
-            ),
-        );
+            ));
         // CopyFixedArrayElements does not distinguish between holey and packed for
         // its first argument, so we don't need to dispatch on {kind} here.
         CodeStubAssembler::internal_CopyFixedArrayElements_IntPtrT_ElementsKind_TNode_FixedArrayBase_ElementsKind__66291(this as *mut CodeStubAssembler, PACKED_DOUBLE_ELEMENTS, TNode::<FixedArrayBase>::new_T::<FixedDoubleArray>(elements), new_kind, TNode::<FixedArrayBase>::new_T::<FixedArray>(new_elements), intptr_length, intptr_length, barrier_mode);
@@ -1589,11 +1598,12 @@ impl CallOrConstructBuiltinsAssembler {
                 CodeAssemblerLabel::kNonDeferred,
             );
             let _check_next = rt::guard(check_next);
-            let spread = CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSAnyNotSmi(&mut CodeAssembler::Cast_T::<JSAny>(
-                &raw mut (*this).base.base_CodeAssembler,
-                maybe_spread,
-                rt::EMPTY.as_ptr(),
-            ));
+            let spread =
+                <CodeAssembler_CheckedNode<JSAny, true>>::to_TNode_JSAnyNotSmi(&mut CodeAssembler::Cast_T::<JSAny>(
+                    &raw mut (*this).base.base_CodeAssembler,
+                    maybe_spread,
+                    rt::EMPTY.as_ptr(),
+                ));
             // TODO(ishell): unify checking code with CastFastJSArray() or
             // Cast<FastJSArrayForReadWithNoCustomIteration>() Torque macros.
             let spread_map = CodeStubAssembler::LoadMap(
@@ -1610,7 +1620,9 @@ impl CallOrConstructBuiltinsAssembler {
                 goto_hint::kNone,
             );
             let spread_array =
-                CodeAssembler_CheckedNode_JSAnyNotSmi_1::to_TNode_JSArray(&mut CodeAssembler::Cast_T::<JSAnyNotSmi>(
+                <CodeAssembler_CheckedNode<JSAnyNotSmi, true>>::to_TNode_JSArray(&mut CodeAssembler::Cast_T::<
+                    JSAnyNotSmi,
+                >(
                     &raw mut (*this).base.base_CodeAssembler,
                     spread,
                     rt::EMPTY.as_ptr(),
@@ -1717,11 +1729,12 @@ impl CallOrConstructBuiltinsAssembler {
                 CodeAssemblerLabel::kNonDeferred,
             );
             let _check_next_2 = rt::guard(check_next);
-            let spread = CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSAnyNotSmi(&mut CodeAssembler::Cast_T::<JSAny>(
-                &raw mut (*this).base.base_CodeAssembler,
-                maybe_spread,
-                rt::EMPTY.as_ptr(),
-            ));
+            let spread =
+                <CodeAssembler_CheckedNode<JSAny, true>>::to_TNode_JSAnyNotSmi(&mut CodeAssembler::Cast_T::<JSAny>(
+                    &raw mut (*this).base.base_CodeAssembler,
+                    maybe_spread,
+                    rt::EMPTY.as_ptr(),
+                ));
             CodeStubAssembler::BranchIfFastIterableToListInterceptor(
                 this as *mut CodeStubAssembler,
                 spread,
@@ -1729,16 +1742,17 @@ impl CallOrConstructBuiltinsAssembler {
                 check_next,
             );
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_fast);
-            let list = CodeAssembler_CheckedNode_Object_1::to_TNode_JSArray(&mut CodeAssembler::Cast_T::<Object>(
-                &raw mut (*this).base.base_CodeAssembler,
-                CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_1410::<JSAnyNotSmi, Object>(
+            let list =
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSArray(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
-                    Runtime::kIterableToListWithInterceptor,
-                    TNode::<Object>::new_T::<Context>(context),
-                    spread,
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
+                    CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_1410::<JSAnyNotSmi, Object>(
+                        &raw mut (*this).base.base_CodeAssembler,
+                        Runtime::kIterableToListWithInterceptor,
+                        TNode::<Object>::new_T::<Context>(context),
+                        spread,
+                    ),
+                    rt::EMPTY.as_ptr(),
+                ));
             TypedCodeAssemblerVariable::<JSArray>::op_assign(var_js_array, list);
             TypedCodeAssemblerVariable::<FixedArrayBase>::op_assign(
                 var_elements,
@@ -1823,17 +1837,18 @@ impl CallOrConstructBuiltinsAssembler {
                 if_iterator_fn_not_callable,
                 goto_hint::kNone,
             );
-            let list = CodeAssembler_CheckedNode_Object_1::to_TNode_JSArray(&mut CodeAssembler::Cast_T::<Object>(
-                &raw mut (*this).base.base_CodeAssembler,
-                CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_1449::<JSAny, Object, Object>(
+            let list =
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSArray(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
-                    builtin::IterableToListMayPreserveHoles,
-                    TNode::<Object>::new_T::<Context>(context),
-                    spread,
-                    iterator_fn,
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
+                    CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_1449::<JSAny, Object, Object>(
+                        &raw mut (*this).base.base_CodeAssembler,
+                        builtin::IterableToListMayPreserveHoles,
+                        TNode::<Object>::new_T::<Context>(context),
+                        spread,
+                        iterator_fn,
+                    ),
+                    rt::EMPTY.as_ptr(),
+                ));
             TypedCodeAssemblerVariable::<JSArray>::op_assign(var_js_array, list);
             TypedCodeAssemblerVariable::<FixedArrayBase>::op_assign(
                 var_elements,
@@ -1952,7 +1967,7 @@ impl CallOrConstructBuiltinsAssembler {
             this,
             target,
             new_target,
-            CodeAssembler_CheckedNode_FixedArrayBase_1::to_TNode_FixedDoubleArray(&mut CodeAssembler::Cast_T::<
+            <CodeAssembler_CheckedNode<FixedArrayBase, true>>::to_TNode_FixedDoubleArray(&mut CodeAssembler::Cast_T::<
                 FixedArrayBase,
             >(
                 &raw mut (*this).base.base_CodeAssembler,
@@ -2802,7 +2817,7 @@ impl CallOrConstructBuiltinsAssembler {
             //
             TypedCodeAssemblerVariable::<HeapObject>::op_assign(
                 var_template,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     constructor,
                     rt::EMPTY.as_ptr(),
@@ -2857,7 +2872,7 @@ impl CallOrConstructBuiltinsAssembler {
             );
             TypedCodeAssemblerVariable::<HeapObject>::op_assign(
                 var_template,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     template_data,
                     rt::EMPTY.as_ptr(),
@@ -2945,7 +2960,7 @@ impl CallOrConstructBuiltinsAssembler {
             );
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, holder_found);
-        CodeAssembler_CheckedNode_HeapObject_1::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<HeapObject>(
+        <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<HeapObject>(
             &raw mut (*this).base.base_CodeAssembler,
             TypedCodeAssemblerVariable::<HeapObject>::value(var_holder),
             rt::EMPTY.as_ptr(),
@@ -2991,11 +3006,12 @@ impl CallOrConstructBuiltinsAssembler {
         // on whether the "needs access check" bit is set on the receiver
         // _and_ the {function_template_info} doesn't have the "accepts
         // any receiver" bit set.
-        let mut receiver = CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<JSAny>(
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeStubArguments::GetReceiver(args),
-            rt::EMPTY.as_ptr(),
-        ));
+        let mut receiver =
+            <CodeAssembler_CheckedNode<JSAny, true>>::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<JSAny>(
+                &raw mut (*this).base.base_CodeAssembler,
+                CodeStubArguments::GetReceiver(args),
+                rt::EMPTY.as_ptr(),
+            ));
         if Self::IsAccessCheckRequired(mode) {
             let receiver_map = CodeStubAssembler::LoadMap(
                 this as *mut CodeStubAssembler,
@@ -3663,14 +3679,16 @@ impl HandleApiCallOrConstructAssembler {
         CodeStubAssembler::Bind(&raw mut (*this).base.base, if_call);
         let shared = TorqueGeneratedExportedMacrosAssembler::LoadJSFunctionSharedFunctionInfo(
             &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
-            CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSFunction(&mut CodeAssembler::Cast_T::<JSAny>(
+            <CodeAssembler_CheckedNode<JSAny, true>>::to_TNode_JSFunction(&mut CodeAssembler::Cast_T::<JSAny>(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 target,
                 rt::EMPTY.as_ptr(),
             )),
         );
         let function_template_info =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_FunctionTemplateInfo(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_FunctionTemplateInfo(&mut CodeAssembler::Cast_T::<
+                Object,
+            >(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 TorqueGeneratedExportedMacrosAssembler::LoadSharedFunctionInfoUntrustedFunctionData(
                     &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,

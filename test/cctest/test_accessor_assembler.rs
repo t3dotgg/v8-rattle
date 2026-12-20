@@ -12,7 +12,7 @@ use crate::lib::__vector::vector::{vector_Handle_JSObject, vector_Handle_Name, v
 use crate::lib::ios::{dec, hex};
 use crate::lib::source_location::source_location;
 use crate::lib::sstream::stringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::{CmpEQImpl_usize_usize, V8_Fatal, base_CmpEQImpl_T_T_424_88ed3};
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
@@ -426,13 +426,13 @@ pub unsafe fn TestTryProbeStubCache() {
                     Some(dec),
                 );
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     stringstream::str__const(t_1.p(), ss);
                     Handle::<Name>::new_T_172::<String_>(Factory::InternalizeUtf8String(
                         factory,
-                        basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(string::__Cr_c_str_const_e0295(
-                            t_1.live(),
-                        )),
+                        basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(
+                            <basic_string<i8>>::__Cr_c_str_const_e0295(t_1.live()),
+                        ),
                     ))
                 }
             }
@@ -446,13 +446,13 @@ pub unsafe fn TestTryProbeStubCache() {
                     RandomNumberGenerator::NextInt_i32(rand_gen, Smi::kMaxValue) % StubCache::kPrimaryTableSize,
                 );
                 {
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     stringstream::str__const(t_2.p(), ss);
                     Handle::<Name>::new_T_172::<String_>(Factory::InternalizeUtf8String(
                         factory,
-                        basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(string::__Cr_c_str_const_e0295(
-                            t_2.live(),
-                        )),
+                        basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(
+                            <basic_string<i8>>::__Cr_c_str_const_e0295(t_2.live()),
+                        ),
                     ))
                 }
             }

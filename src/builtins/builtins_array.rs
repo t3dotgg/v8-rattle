@@ -10,7 +10,7 @@ use crate::include::v8_object::side_effect_type;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__algorithm::sort::sort___wrap_iter_u32_ptr;
 use crate::lib::__math::abs::abs_f64;
-use crate::lib::__optional::optional::optional_Tagged_NativeContext;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_BigO;
 use crate::lib::string_view::basic_string_view;
@@ -68,7 +68,7 @@ use crate::src::objects::elements_kind::{
     SLOW_STRING_WRAPPER_ELEMENTS, TERMINAL_FAST_ELEMENTS_KIND, UINT16_ELEMENTS, UINT32_ELEMENTS,
     UINT8_CLAMPED_ELEMENTS, UINT8_ELEMENTS, WASM_ARRAY_ELEMENTS,
 };
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, kDefaultMode};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::fixed_primitive_array::{FixedDoubleArray, kMaxLength};
 use crate::src::objects::hash_table::{HashTable, HashTableBase};
@@ -92,7 +92,7 @@ use crate::src::objects::property_details::{ALL_PROPERTIES, PropertyDetails, pro
 use crate::src::objects::prototype::PrototypeIterator;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, String_};
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::union::{JSAny, Union_JSReceiver_2d8f, internal_Union_e13b5};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::runtime::runtime::Runtime;
@@ -100,11 +100,11 @@ use crate::src::runtime::runtime::Runtime;
 #[inline]
 pub unsafe fn IsJSArrayFastElementMovingAllowed(
     isolate: *mut Isolate,
-    receiver: internal_Tagged_c3d49<JSArray, Tagged_HeapObject>,
+    receiver: internal_Tagged_c3d49<JSArray>,
 ) -> bool {
-    let context = *optional_Tagged_NativeContext::__Cr_value_35947(&mut JSReceiver::GetCreationContext(
-        receiver.op_arrow() as *const JSReceiver,
-    ));
+    let context = *__Cr_optional_15d95::<internal_Tagged_c3d49<NativeContext>>::__Cr_value_35947(
+        &mut JSReceiver::GetCreationContext(receiver.op_arrow() as *const JSReceiver),
+    );
     let map = HeapObject::map(receiver.op_arrow() as *const HeapObject);
     if Map::prototype(map.op_arrow())
         .base
@@ -116,12 +116,12 @@ pub unsafe fn IsJSArrayFastElementMovingAllowed(
     }
     JSObject::PrototypeHasNoElements(
         isolate,
-        internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSArray>(receiver),
+        <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSArray>(receiver),
     )
 }
 
 #[inline]
-pub unsafe fn HasSimpleElements(current: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>) -> bool {
+pub unsafe fn HasSimpleElements(current: internal_Tagged_c3d49<JSObject>) -> bool {
     !IsCustomElementsReceiverMap(HeapObject::map(current.op_arrow() as *const HeapObject))
         && !{
             let this_1 = JSObject::GetElementsAccessor(current.op_arrow());
@@ -130,10 +130,7 @@ pub unsafe fn HasSimpleElements(current: internal_Tagged_c3d49<JSObject, Tagged_
 }
 
 #[inline]
-pub unsafe fn HasOnlySimpleReceiverElements(
-    isolate: *mut Isolate,
-    receiver: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-) -> bool {
+pub unsafe fn HasOnlySimpleReceiverElements(isolate: *mut Isolate, receiver: internal_Tagged_c3d49<JSObject>) -> bool {
     // Check that we have no accessors on the receiver's elements.
     if !HasSimpleElements(receiver) {
         return false;
@@ -142,10 +139,7 @@ pub unsafe fn HasOnlySimpleReceiverElements(
 }
 
 #[inline]
-pub unsafe fn HasOnlySimpleElements(
-    isolate: *mut Isolate,
-    receiver: internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject>,
-) -> bool {
+pub unsafe fn HasOnlySimpleElements(isolate: *mut Isolate, receiver: internal_Tagged_c3d49<JSReceiver>) -> bool {
     rt::local!(iter, PrototypeIterator);
     PrototypeIterator::ctor(iter, isolate, receiver, kStartAtReceiver, PrototypeIterator::END_AT_NULL);
     while !PrototypeIterator::IsAtEnd(iter) {
@@ -345,7 +339,6 @@ pub unsafe fn GenericArrayFill(
     end: f64,
 ) -> Tagged_Object {
     // 7. Repeat, while k < final.
-    let for_with_handle_isolate = isolate;
     let mut k = start;
     let mut should_exit = !(k < end);
     let mut for_with_handle_limit = k + 1024.0;
@@ -354,7 +347,7 @@ pub unsafe fn GenericArrayFill(
         true
     } {
         {
-            let _loop_scope = rt::scoped(HandleScope::new(for_with_handle_isolate));
+            let _loop_scope = rt::scoped(HandleScope::new(isolate));
             while k < end
                 && (k < for_with_handle_limit || {
                     should_exit = false;
@@ -401,12 +394,12 @@ pub unsafe fn GetReplacedElementsKindsMap(
 ) -> MaybeDirectHandle<Map> {
     let map = HeapObject::map(array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject);
     // Fast check for JSArrays without properties.
-    let native_context = internal_Tagged_c3d49::<Context, Tagged_HeapObject>::internal_new_T_768_2b277::<NativeContext>(
+    let native_context = <internal_Tagged_c3d49<Context>>::internal_new_T_768_2b277::<NativeContext>(
         Map::native_context(HeapObject::map(map.op_arrow() as *const HeapObject).op_arrow()),
     );
     if Context::GetInitialJSArrayMap(native_context.op_arrow(), origin_kind).base.base.op_eq::<1>(map.base.base) {
         let maybe_target_map = Context::GetNoCell(native_context.op_arrow(), Context::ArrayMapIndex(target_kind));
-        let mut target_map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut target_map = <internal_Tagged_c3d49<Map>>::new();
         if TryCast_Map_Object_Tagged(maybe_target_map, &raw mut target_map) {
             Map::NotifyLeafMapLayoutChange(map.op_arrow(), isolate);
             return MaybeDirectHandle::<Map>::new_T_259::<Map>(internal_direct_handle_T_Isolate_ptr_140_6c2a3::<Map>(
@@ -598,20 +591,18 @@ pub unsafe fn Builtin_Impl_ArrayPrototypeFill(mut args: BuiltinArguments, isolat
     let _scope = rt::scoped(HandleScope::new(isolate));
     // 1. Let O be ? ToObject(this value).
     let mut receiver = DirectHandle::<JSReceiver>::new();
-    let isolate_2 = isolate;
     if !Object::ToObject_JSAny_Handle(isolate, args.receiver(), std::ptr::null::<i8>())
         .internal_To_T_const_85_50569(&raw mut receiver)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     // 2. Let len be ? ToLength(? Get(O, "length")).
     let mut length: usize = 0;
-    let isolate_3 = isolate;
     if !Maybe::<usize>::v8_To_T_const_78c1d(&GetLengthProperty(isolate, receiver), &raw mut length) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     // 3. Let relativeStart be ? ToInteger(start).
@@ -619,10 +610,9 @@ pub unsafe fn Builtin_Impl_ArrayPrototypeFill(mut args: BuiltinArguments, isolat
     //    else let k be min(relativeStart, len).
     let start = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2));
     let mut start_index: usize = 0;
-    let isolate_4 = isolate;
     if !Maybe::<usize>::v8_To_T_const_78c1d(&GetRelativeIndex(isolate, length, start, 0), &raw mut start_index) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     // 5. If end is undefined, let relativeEnd be len;
@@ -631,10 +621,9 @@ pub unsafe fn Builtin_Impl_ArrayPrototypeFill(mut args: BuiltinArguments, isolat
     //    else let final be min(relativeEnd, len).
     let end = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 3));
     let mut end_index: usize = 0;
-    let isolate_5 = isolate;
     if !Maybe::<usize>::v8_To_T_const_78c1d(&GetRelativeIndex(isolate, length, end, length), &raw mut end_index) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_5).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     if start_index >= end_index {
@@ -696,10 +685,9 @@ pub unsafe fn local_CommonArrayPush_Lambda_ref_Isolate_ptr_DirectHandle_JSReceiv
 ) -> Tagged_Object {
     // 2. Let len be ? ToLength(? Get(O, "length")).
     let mut raw_length_number = DirectHandle::<Object>::new();
-    let isolate_2 = isolate;
     if !Object::GetLengthFromArrayLike(isolate, receiver).internal_To_T_const_289_0bbc7(&raw mut raw_length_number) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     // 3. Let args be a List whose elements are, in left to right order,
@@ -710,14 +698,13 @@ pub unsafe fn local_CommonArrayPush_Lambda_ref_Isolate_ptr_DirectHandle_JSReceiv
     // 5. If len + arg_count > 2^53-1, throw a TypeError exception.
     let mut length = Object::NumberValue_Tagged_Object(raw_length_number.internal_op_deref_const_1a7e3());
     if total_args as f64 > kMaxSafeInteger - length {
-        let isolate_3 = isolate;
         return Isolate::Throw(
-            isolate_3,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_DirectHandle_Object_1094_a4ddb::<
                     internal_Union_e13b5<Smi, HeapNumber>,
                 >(
-                    Isolate::factory(isolate_3),
+                    Isolate::factory(isolate),
                     message_template::kPushPastSafeLength,
                     FactoryBase::<Factory>::NewNumberFromInt_0(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -747,7 +734,6 @@ pub unsafe fn local_CommonArrayPush_Lambda_ref_Isolate_ptr_DirectHandle_JSReceiv
                 DirectHandle::<Object>::internal_new_T_674_f08ef(GenericArrayPush_Lambda::call(element_provider, i));
             // b. Perform ? Set(O, ! ToString(len), E, true).
             if length <= JSObject::kMaxElementIndex as f64 {
-                let isolate_4 = isolate;
                 if Object::SetElement(
                     isolate,
                     DirectHandle::<JSAny>::new_T_669::<JSReceiver>(receiver),
@@ -758,7 +744,7 @@ pub unsafe fn local_CommonArrayPush_Lambda_ref_Isolate_ptr_DirectHandle_JSReceiv
                 .IsEmpty()
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
             } else {
@@ -793,9 +779,8 @@ pub unsafe fn local_CommonArrayPush_Lambda_ref_Isolate_ptr_DirectHandle_JSReceiv
     let final_length = DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(
         FactoryBase::<Factory>::NewNumber::<0>(Isolate::factory(isolate) as *mut FactoryBase<Factory>, length),
     );
-    let isolate_5 = isolate;
     if Object::SetProperty_Isolate_ptr(isolate, DirectHandle::<JSAny>::new_T_669::<JSReceiver>(receiver), DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(FactoryBase::<Factory>::internal_length_string_e82f3(Isolate::factory(isolate) as *mut FactoryBase<Factory>)), final_length, store_origin::kMaybeKeyed, v8_Just_T_148_b0ff5::<ShouldThrow>(kThrowOnError)).IsEmpty() {
-        return Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate_5).exception().base.base.base);
+        return Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base);
     }
     // 8. Return len.
     final_length.internal_op_deref_const_1a7e3()
@@ -809,10 +794,9 @@ pub unsafe fn local_CommonArrayPush_Lambda_ref_Isolate_ptr_DirectHandle_JSReceiv
 ) -> Tagged_Object {
     // 2. Let len be ? ToLength(? Get(O, "length")).
     let mut raw_length_number = DirectHandle::<Object>::new();
-    let isolate_2 = isolate;
     if !Object::GetLengthFromArrayLike(isolate, receiver).internal_To_T_const_289_0bbc7(&raw mut raw_length_number) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     // 3. Let args be a List whose elements are, in left to right order,
@@ -823,14 +807,13 @@ pub unsafe fn local_CommonArrayPush_Lambda_ref_Isolate_ptr_DirectHandle_JSReceiv
     // 5. If len + arg_count > 2^53-1, throw a TypeError exception.
     let mut length = Object::NumberValue_Tagged_Object(raw_length_number.internal_op_deref_const_1a7e3());
     if total_args as f64 > kMaxSafeInteger - length {
-        let isolate_3 = isolate;
         return Isolate::Throw(
-            isolate_3,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_DirectHandle_Object_1094_a4ddb::<
                     internal_Union_e13b5<Smi, HeapNumber>,
                 >(
-                    Isolate::factory(isolate_3),
+                    Isolate::factory(isolate),
                     message_template::kPushPastSafeLength,
                     FactoryBase::<Factory>::NewNumberFromInt_0(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -859,7 +842,6 @@ pub unsafe fn local_CommonArrayPush_Lambda_ref_Isolate_ptr_DirectHandle_JSReceiv
             let element = GenericArrayPushVararg_Lambda::call(element_provider, i);
             // b. Perform ? Set(O, ! ToString(len), E, true).
             if length <= JSObject::kMaxElementIndex as f64 {
-                let isolate_4 = isolate;
                 if Object::SetElement(
                     isolate,
                     DirectHandle::<JSAny>::new_T_669::<JSReceiver>(receiver),
@@ -870,7 +852,7 @@ pub unsafe fn local_CommonArrayPush_Lambda_ref_Isolate_ptr_DirectHandle_JSReceiv
                 .IsEmpty()
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
             } else {
@@ -905,9 +887,8 @@ pub unsafe fn local_CommonArrayPush_Lambda_ref_Isolate_ptr_DirectHandle_JSReceiv
     let final_length = DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(
         FactoryBase::<Factory>::NewNumber::<0>(Isolate::factory(isolate) as *mut FactoryBase<Factory>, length),
     );
-    let isolate_5 = isolate;
     if Object::SetProperty_Isolate_ptr(isolate, DirectHandle::<JSAny>::new_T_669::<JSReceiver>(receiver), DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(FactoryBase::<Factory>::internal_length_string_e82f3(Isolate::factory(isolate) as *mut FactoryBase<Factory>)), final_length, store_origin::kMaybeKeyed, v8_Just_T_148_b0ff5::<ShouldThrow>(kThrowOnError)).IsEmpty() {
-        return Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate_5).exception().base.base.base);
+        return Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base);
     }
     // 8. Return len.
     final_length.internal_op_deref_const_1a7e3()
@@ -916,12 +897,11 @@ pub unsafe fn local_CommonArrayPush_Lambda_ref_Isolate_ptr_DirectHandle_JSReceiv
 pub unsafe fn GenericArrayPush(isolate: *mut Isolate, mut args: *mut BuiltinArguments) -> Tagged_Object {
     // 1. Let O be ? ToObject(this value).
     let mut receiver = DirectHandle::<JSReceiver>::new();
-    let isolate_2 = isolate;
     if !Object::ToObject_JSAny_Handle(isolate, (*args).receiver(), std::ptr::null::<i8>())
         .internal_To_T_const_85_50569(&raw mut receiver)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     // 3. Let args be a List whose elements are, in left to right order,
@@ -990,7 +970,6 @@ pub unsafe fn Builtin_Impl_ArrayPush(mut args: BuiltinArguments, isolate: *mut I
     let accessor =
         JSObject::GetElementsAccessor(array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSObject);
     let mut new_length: u32 = 0;
-    let isolate_2 = isolate;
     if !Maybe::<u32>::v8_To_T_const_78c1d(
         &((**(accessor as *const *const ElementsAccessor_vtable)).Push)(
             accessor,
@@ -1002,7 +981,7 @@ pub unsafe fn Builtin_Impl_ArrayPush(mut args: BuiltinArguments, isolate: *mut I
         &raw mut new_length,
     ) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     FactoryBase::<Factory>::NewNumberFromUint::<0>(Isolate::factory(isolate) as *mut FactoryBase<Factory>, new_length)
@@ -1039,9 +1018,9 @@ impl GenericArrayPushVararg_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, i: u32) -> DirectHandle<Object> {
         let element = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 (*(*this).merged_args).op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *const TaggedArrayBase_FixedArray_Object,
+                    as *const TaggedArrayBase<FixedArray, Object>,
                 i,
             ),
             *(*this).isolate,
@@ -1060,27 +1039,24 @@ impl GenericArrayPushVararg_Lambda {
 pub unsafe fn GenericArrayPop(isolate: *mut Isolate, args: *mut BuiltinArguments) -> Tagged_Object {
     // 1. Let O be ? ToObject(this value).
     let mut receiver = DirectHandle::<JSReceiver>::new();
-    let isolate_2 = isolate;
     if !Object::ToObject_JSAny_Handle(isolate, (*args).receiver(), std::ptr::null::<i8>())
         .internal_To_T_const_85_50569(&raw mut receiver)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     // 2. Let len be ? ToLength(? Get(O, "length")).
     let mut raw_length_number = DirectHandle::<Object>::new();
-    let isolate_3 = isolate;
     if !Object::GetLengthFromArrayLike(isolate, receiver).internal_To_T_const_289_0bbc7(&raw mut raw_length_number) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     let length = Object::NumberValue_Tagged_Object(raw_length_number.internal_op_deref_const_1a7e3());
     // 3. If len is zero, then.
     if length == 0.0 {
         // a. Perform ? Set(O, "length", 0, true).
-        let isolate_4 = isolate;
         if Object::SetProperty_Isolate_ptr(
             isolate,
             DirectHandle::<JSAny>::new_T_669::<JSReceiver>(receiver),
@@ -1096,7 +1072,7 @@ pub unsafe fn GenericArrayPop(isolate: *mut Isolate, args: *mut BuiltinArguments
         .IsEmpty()
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
         // b. Return undefined.
@@ -1114,12 +1090,11 @@ pub unsafe fn GenericArrayPop(isolate: *mut Isolate, args: *mut BuiltinArguments
     PropertyKey::internal_ctor_Isolate_ptr_T_171_d0afd::<Object>(index, isolate, new_length);
     // c. Let element be ? Get(O, index).
     let mut element = DirectHandle::<Object>::new();
-    let isolate_5 = isolate;
     if !Object::GetPropertyOrElement(isolate, DirectHandle::<JSAny>::new_T_669::<JSReceiver>(receiver), *index)
         .internal_To_T_const_85_50569(&raw mut element)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_5).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     // d. Perform ? DeletePropertyOrThrow(O, index).
@@ -1129,9 +1104,8 @@ pub unsafe fn GenericArrayPop(isolate: *mut Isolate, args: *mut BuiltinArguments
         );
     }
     // e. Perform ? Set(O, "length", newLen, true).
-    let isolate_6 = isolate;
     if Object::SetProperty_Isolate_ptr(isolate, DirectHandle::<JSAny>::new_T_669::<JSReceiver>(receiver), DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(FactoryBase::<Factory>::internal_length_string_e82f3(Isolate::factory(isolate) as *mut FactoryBase<Factory>)), new_length, store_origin::kMaybeKeyed, v8_Just_T_148_b0ff5::<ShouldThrow>(kThrowOnError)).IsEmpty() {
-        return Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate_6).exception().base.base.base);
+        return Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base);
     }
     // f. Return element.
     element.internal_op_deref_const_1a7e3()
@@ -1172,23 +1146,21 @@ pub unsafe fn Builtin_Impl_ArrayPop(mut args: BuiltinArguments, isolate: *mut Is
     }
     // Use Slow Lookup otherwise
     let new_length = len.wrapping_sub(1);
-    let isolate_2 = isolate;
     if !JSReceiver::GetElement(isolate, DirectHandle::<JSReceiver>::new_T_669::<JSArray>(array), new_length)
         .internal_To_T_const_85_50569(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     // The length could have become read-only during the last GetElement() call,
     // so check again.
     if JSArray::HasReadOnlyLength(array) {
-        let isolate_3 = isolate;
         return Isolate::Throw(
-            isolate_3,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewTypeError_32ef(
-                    Isolate::factory(isolate_3),
+                    Isolate::factory(isolate),
                     message_template::kStrictReadOnlyProperty,
                     FactoryBase::<Factory>::internal_length_string_e82f3(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -1205,10 +1177,9 @@ pub unsafe fn Builtin_Impl_ArrayPop(mut args: BuiltinArguments, isolate: *mut Is
         );
     }
     let mut set_len_ok = false;
-    let isolate_4 = isolate;
     if !Maybe::<bool>::v8_To_T_const_78c1d(&JSArray::SetLength(isolate, array, new_length), &raw mut set_len_ok) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     result.internal_op_deref_const_1a7e3()
@@ -1236,17 +1207,15 @@ pub unsafe fn GenericArrayShift(
 ) -> Tagged_Object {
     // 4. Let first be ? Get(O, "0").
     let mut first = DirectHandle::<Object>::new();
-    let isolate_2 = isolate;
     if !Object::GetElement(isolate, DirectHandle::<JSAny>::new_T_669::<JSReceiver>(receiver), 0)
         .internal_To_T_const_85_50569(&raw mut first)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     // 5. Let k be 1.
     // 6. Repeat, while k < len.
-    let for_with_handle_isolate = isolate;
     let mut k: f64 = 1.0;
     let mut should_exit = !(k < length);
     let mut for_with_handle_limit = k + 1024.0;
@@ -1255,7 +1224,7 @@ pub unsafe fn GenericArrayShift(
         true
     } {
         {
-            let _loop_scope = rt::scoped(HandleScope::new(for_with_handle_isolate));
+            let _loop_scope = rt::scoped(HandleScope::new(isolate));
             while k < length
                 && (k < for_with_handle_limit || {
                     should_exit = false;
@@ -1268,20 +1237,18 @@ pub unsafe fn GenericArrayShift(
                 let to = PropertyKey::new(isolate, k - 1.0);
                 // c. Let fromPresent be ? HasProperty(O, from).
                 let mut from_present = false;
-                let isolate_3 = isolate;
                 if !Maybe::<bool>::v8_To_T_const_78c1d(
                     &JSReceiver::HasPropertyOrElement(isolate, receiver, from),
                     &raw mut from_present,
                 ) {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
                 // d. If fromPresent is true, then.
                 if from_present {
                     // i. Let fromVal be ? Get(O, from).
                     let mut from_val = DirectHandle::<Object>::new();
-                    let isolate_4 = isolate;
                     if !Object::GetPropertyOrElement(
                         isolate,
                         DirectHandle::<JSAny>::new_T_669::<JSReceiver>(receiver),
@@ -1290,11 +1257,10 @@ pub unsafe fn GenericArrayShift(
                     .internal_To_T_const_85_50569(&raw mut from_val)
                     {
                         return Tagged_Object::new_TaggedImpl_1_usize(
-                            ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
+                            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                         );
                     }
                     // ii. Perform ? Set(O, to, fromVal, true).
-                    let isolate_5 = isolate;
                     if Object::SetPropertyOrElement(
                         isolate,
                         DirectHandle::<JSAny>::new_T_669::<JSReceiver>(receiver),
@@ -1306,7 +1272,7 @@ pub unsafe fn GenericArrayShift(
                     .IsEmpty()
                     {
                         return Tagged_Object::new_TaggedImpl_1_usize(
-                            ReadOnlyRoots::new_Isolate_ptr(isolate_5).exception().base.base.base,
+                            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                         );
                     }
                 } else {
@@ -1336,10 +1302,9 @@ pub unsafe fn GenericArrayShift(
         );
     }
     // 8. Perform ? Set(O, "length", len-1, true).
-    let isolate_6 = isolate;
     if SetLengthProperty(isolate, receiver, rt::f64_to_usize(length - 1.0)).IsEmpty() {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_6).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     // 9. Return first.
@@ -1375,29 +1340,26 @@ pub unsafe fn Builtin_Impl_ArrayShift(args: BuiltinArguments, isolate: *mut Isol
     }
     // 1. Let O be ? ToObject(this value).
     let mut receiver = DirectHandle::<JSReceiver>::new();
-    let isolate_2 = isolate;
     if !Object::ToObject_JSAny_Handle(isolate, args.receiver(), std::ptr::null::<i8>())
         .internal_To_T_const_85_50569(&raw mut receiver)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     // 2. Let len be ? ToLength(? Get(O, "length")).
     let mut length: usize = 0;
-    let isolate_3 = isolate;
     if !Maybe::<usize>::v8_To_T_const_78c1d(&GetLengthProperty(isolate, receiver), &raw mut length) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     // 3. If len is zero, then.
     if length == 0 {
         // a. Perform ? Set(O, "length", 0, true).
-        let isolate_4 = isolate;
         if SetLengthProperty(isolate, receiver, length).IsEmpty() {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
         // b. Return undefined.
@@ -1434,7 +1396,6 @@ pub unsafe fn Builtin_Impl_ArrayUnshift(mut args: BuiltinArguments, isolate: *mu
     let accessor =
         JSObject::GetElementsAccessor(array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSObject);
     let mut new_length: u32 = 0;
-    let isolate_2 = isolate;
     if !Maybe::<u32>::v8_To_T_const_78c1d(
         &((**(accessor as *const *const ElementsAccessor_vtable)).Unshift)(
             accessor,
@@ -1446,7 +1407,7 @@ pub unsafe fn Builtin_Impl_ArrayUnshift(mut args: BuiltinArguments, isolate: *mu
         &raw mut new_length,
     ) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(new_length as i32).base)
@@ -1549,9 +1510,9 @@ impl ArrayConcatVisitor {
                         as *const FixedArrayBase,
                 ))
             {
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     Self::storage_fixed_array(this).op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     index,
                     elm.internal_op_deref_const_1a7e3(),
                     kDefaultMode,
@@ -1588,7 +1549,7 @@ impl ArrayConcatVisitor {
             Self::clear_storage(this);
             Self::set_storage(
                 this,
-                internal_Tagged_c3d49::<FixedArray, Tagged_HeapObject>::internal_new_T_768_2b277::<NumberDictionary>(
+                <internal_Tagged_c3d49<FixedArray>>::internal_new_T_768_2b277::<NumberDictionary>(
                     result.internal_op_deref_const_6bcd5(),
                 ),
             );
@@ -1649,7 +1610,7 @@ impl ArrayConcatVisitor {
         JSArray::set_length_Tagged_Number(raw.op_arrow(), length.internal_op_deref_const_8c205(), UPDATE_WRITE_BARRIER);
         JSObject::set_elements(
             raw.op_arrow() as *mut JSObject,
-            internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(
+            <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(
                 Self::storage_fixed_array(this).internal_op_deref_const_6bcd5(),
             ),
             UPDATE_WRITE_BARRIER,
@@ -1729,9 +1690,9 @@ impl ArrayConcatVisitor {
                     })
                 {
                     let element = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-                        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                             current_storage.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                as *const TaggedArrayBase_FixedArray_Object,
+                                as *const TaggedArrayBase<FixedArray, Object>,
                             i,
                         ),
                         (*this).isolate_,
@@ -1763,7 +1724,7 @@ impl ArrayConcatVisitor {
         Self::clear_storage(this);
         Self::set_storage(
             this,
-            internal_Tagged_c3d49::<FixedArray, Tagged_HeapObject>::internal_new_T_768_2b277::<NumberDictionary>(
+            <internal_Tagged_c3d49<FixedArray>>::internal_new_T_768_2b277::<NumberDictionary>(
                 slow_storage.internal_op_deref_const_6bcd5(),
             ),
         );
@@ -1774,7 +1735,7 @@ impl ArrayConcatVisitor {
     pub unsafe fn clear_storage(this: *mut Self) { GlobalHandles::Destroy((*this).storage_.base.location()); }
 
     #[inline]
-    pub unsafe fn set_storage(this: *mut Self, storage: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>) {
+    pub unsafe fn set_storage(this: *mut Self, storage: internal_Tagged_c3d49<FixedArray>) {
         (*this).storage_ =
             Handle::<Union_JSReceiver_2d8f>::new_T_172::<FixedArray>(GlobalHandles::internal_Create_T_19_50ebd::<
                 FixedArray,
@@ -1839,14 +1800,15 @@ pub unsafe fn EstimateElementCount(isolate: *mut Isolate, array: DirectHandle<JS
         | HOLEY_ELEMENTS => {
             // Fast elements can't have lengths that are not representable by
             // a 32-bit signed integer.
+            const { assert!(FixedArray::kMaxLength as i32 >= 0) };
             let fast_length = length as i32;
             let elements = internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, FixedArray>(
                 JSObject::elements(array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSObject),
                 SourceLocation::CurrentIfDebug(),
             );
             for i in 0..fast_length {
-                if !IsTheHole(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                if !IsTheHole(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    elements.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i as u32,
                 )) {
                     element_count = element_count.wrapping_add(1);
@@ -1967,8 +1929,8 @@ pub unsafe fn CollectElementIndices(
             }
             let mut i: u32 = 0;
             while i < length {
-                if !IsTheHole(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                if !IsTheHole(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    elements.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 )) {
                     vector_BigO::__Cr_push_back_T_7444b(indices, i);
@@ -2010,7 +1972,6 @@ pub unsafe fn CollectElementIndices(
             );
             let capacity = HashTableBase::Capacity(dict.op_arrow() as *const HashTableBase);
             let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
-            let for_with_handle_isolate = isolate;
             let mut j: u32 = 0;
             let mut should_exit = j >= capacity;
             let mut for_with_handle_limit = j.wrapping_add(1024);
@@ -2019,7 +1980,7 @@ pub unsafe fn CollectElementIndices(
                 true
             } {
                 {
-                    let _loop_scope = rt::scoped(HandleScope::new(for_with_handle_isolate));
+                    let _loop_scope = rt::scoped(HandleScope::new(isolate));
                     while j < capacity
                         && (j < for_with_handle_limit || {
                             should_exit = false;
@@ -2187,7 +2148,6 @@ pub unsafe fn IterateElementsSlow(
     length: u32,
     visitor: *mut ArrayConcatVisitor,
 ) -> bool {
-    let for_with_handle_isolate = isolate;
     let mut i: u32 = 0;
     let mut should_exit = i >= length;
     let mut for_with_handle_limit = i.wrapping_add(1024);
@@ -2196,7 +2156,7 @@ pub unsafe fn IterateElementsSlow(
         true
     } {
         {
-            let _loop_scope = rt::scoped(HandleScope::new(for_with_handle_isolate));
+            let _loop_scope = rt::scoped(HandleScope::new(isolate));
             while i < length
                 && (i < for_with_handle_limit || {
                     should_exit = false;
@@ -2308,7 +2268,6 @@ pub unsafe fn IterateElements(
                 ),
                 isolate,
             );
-            let for_with_handle_isolate = isolate;
             let mut j: u32 = 0;
             let mut should_exit = j >= length;
             let mut for_with_handle_limit = j.wrapping_add(1024);
@@ -2317,7 +2276,7 @@ pub unsafe fn IterateElements(
                 true
             } {
                 {
-                    let _loop_scope = rt::scoped(HandleScope::new(for_with_handle_isolate));
+                    let _loop_scope = rt::scoped(HandleScope::new(isolate));
                     while j < length
                         && (j < for_with_handle_limit || {
                             should_exit = false;
@@ -2325,9 +2284,9 @@ pub unsafe fn IterateElements(
                         })
                     {
                         let mut element_value = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-                            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                                 elements.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                    as *const TaggedArrayBase_FixedArray_Object,
+                                    as *const TaggedArrayBase<FixedArray, Object>,
                                 j,
                             ),
                             isolate,
@@ -2391,7 +2350,6 @@ pub unsafe fn IterateElements(
                 ),
                 isolate,
             );
-            let for_with_handle_isolate = isolate;
             let mut j: u32 = 0;
             let mut should_exit = j >= length;
             let mut for_with_handle_limit = j.wrapping_add(1024);
@@ -2400,7 +2358,7 @@ pub unsafe fn IterateElements(
                 true
             } {
                 {
-                    let _loop_scope_2 = rt::scoped(HandleScope::new(for_with_handle_isolate));
+                    let _loop_scope_2 = rt::scoped(HandleScope::new(isolate));
                     while j < length
                         && (j < for_with_handle_limit || {
                             should_exit = false;
@@ -2500,7 +2458,6 @@ pub unsafe fn IterateElements(
             );
             sort___wrap_iter_u32_ptr(vector_BigO::begin(&raw mut indices), vector_BigO::end(&raw mut indices));
             let n = vector_BigO::size(&raw const indices);
-            let for_with_handle_isolate = isolate;
             let mut j: usize = 0;
             let mut should_exit = j >= n;
             let mut for_with_handle_limit = j.wrapping_add(1024);
@@ -2509,7 +2466,7 @@ pub unsafe fn IterateElements(
                 true
             } {
                 {
-                    let _loop_scope_3 = rt::scoped(HandleScope::new(for_with_handle_isolate));
+                    let _loop_scope_3 = rt::scoped(HandleScope::new(isolate));
                     while j < n
                         && (j < for_with_handle_limit || {
                             should_exit = false;
@@ -2543,7 +2500,6 @@ pub unsafe fn IterateElements(
             }
         }
         FAST_SLOPPY_ARGUMENTS_ELEMENTS | SLOW_SLOPPY_ARGUMENTS_ELEMENTS => {
-            let for_with_handle_isolate = isolate;
             let mut index: u32 = 0;
             let mut should_exit = index >= length;
             let mut for_with_handle_limit = index.wrapping_add(1024);
@@ -2552,7 +2508,7 @@ pub unsafe fn IterateElements(
                 true
             } {
                 {
-                    let _loop_scope_4 = rt::scoped(HandleScope::new(for_with_handle_isolate));
+                    let _loop_scope_4 = rt::scoped(HandleScope::new(isolate));
                     while index < length
                         && (index < for_with_handle_limit || {
                             should_exit = false;
@@ -2671,7 +2627,6 @@ pub unsafe fn Slow_ArrayConcat(
     let mut kind = PACKED_SMI_ELEMENTS;
     let mut estimate_result_length: u32 = 0;
     let mut estimate_nof: u32 = 0;
-    let for_with_handle_isolate = isolate;
     let mut i: i32 = 0;
     let mut should_exit = i >= argument_count;
     let mut for_with_handle_limit = i.wrapping_add(1024);
@@ -2680,7 +2635,7 @@ pub unsafe fn Slow_ArrayConcat(
         true
     } {
         {
-            let _loop_scope = rt::scoped(HandleScope::new(for_with_handle_isolate));
+            let _loop_scope = rt::scoped(HandleScope::new(isolate));
             while i < argument_count
                 && (i < for_with_handle_limit || {
                     should_exit = false;
@@ -2836,8 +2791,8 @@ pub unsafe fn Slow_ArrayConcat(
                                 SourceLocation::CurrentIfDebug(),
                             );
                             for k in 0..length {
-                                let element = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                                    elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                                let element = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                                    elements.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                                     k,
                                 );
                                 if element.base.op_eq::<1>(the_hole.base) {
@@ -2904,11 +2859,10 @@ pub unsafe fn Slow_ArrayConcat(
     if fast_case {
         if estimate_result_length > FixedArray::kMaxLength {
             // TODO(ishell): eventually, this should be thrown by NewFixedArrayXXX.
-            let isolate_2 = isolate;
             return Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidArrayLength)
+                    Factory::NewRangeError(Isolate::factory(isolate), message_template::kInvalidArrayLength)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -2929,8 +2883,7 @@ pub unsafe fn Slow_ArrayConcat(
     } else if is_array_species {
         if !HashTable::<NumberDictionary, NumberDictionaryShape>::internal_TryNew_Isolate_Isolate_ptr_u32_AllocationType_MinimumCapacity__eb3d5(isolate, estimate_nof, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY).internal_To_T_const_85_94851::<Union_JSReceiver_2d8f>(&raw mut storage) {
             // We hit the capacity limit.
-            let isolate_3 = isolate;
-            return Isolate::Throw(isolate_3, Tagged_Object::new_TaggedImpl_1_usize(Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kInvalidArrayLength).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
+            return Isolate::Throw(isolate, Tagged_Object::new_TaggedImpl_1_usize(Factory::NewRangeError(Isolate::factory(isolate), message_template::kInvalidArrayLength).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
         }
     } else {
         let length = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
@@ -2938,7 +2891,6 @@ pub unsafe fn Slow_ArrayConcat(
             isolate,
         );
         let mut storage_object = DirectHandle::<JSReceiver>::new();
-        let isolate_4 = isolate;
         if !Execution::New_DirectHandle_Object(
             isolate,
             species,
@@ -2949,7 +2901,7 @@ pub unsafe fn Slow_ArrayConcat(
         .internal_To_T_const_289_0bbc7(&raw mut storage_object)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
         storage = DirectHandle::<Union_JSReceiver_2d8f>::new_T_669::<JSReceiver>(storage_object);
@@ -2982,11 +2934,10 @@ pub unsafe fn Slow_ArrayConcat(
         }
     }
     if ArrayConcatVisitor::exceeds_array_limit(&raw const visitor) {
-        let isolate_5 = isolate;
         return Isolate::Throw(
-            isolate_5,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewRangeError(Isolate::factory(isolate_5), message_template::kInvalidArrayLength)
+                Factory::NewRangeError(Isolate::factory(isolate), message_template::kInvalidArrayLength)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -3001,10 +2952,9 @@ pub unsafe fn Slow_ArrayConcat(
         )
     } else {
         let mut result = DirectHandle::<JSReceiver>::new();
-        let isolate_6 = isolate;
         if !ArrayConcatVisitor::ToJSReceiver(&raw mut visitor).internal_To_T_const_289_0bbc7(&raw mut result) {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_6).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
         Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
@@ -3070,11 +3020,10 @@ pub unsafe fn Fast_ArrayConcat(isolate: *mut Isolate, args: *mut BuiltinArgument
         ));
         // Throw an Error if we overflow the FixedArray limits
         if kMaxLength < result_len || FixedArray::kMaxLength < result_len {
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidArrayLength)
+                    Factory::NewRangeError(Isolate::factory(isolate), message_template::kInvalidArrayLength)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -3105,12 +3054,11 @@ impl CppBuiltin {
 pub unsafe fn Builtin_Impl_ArrayConcat(mut args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut receiver = DirectHandle::<JSAny>::internal_new_T_674_f08ef(args.receiver());
-    let isolate_2 = isolate;
     if !Object::ToObject_JSAny_Handle(isolate, args.receiver(), c"Array.prototype.concat".as_ptr())
         .internal_To_T_const_85_94851::<JSAny>(&raw mut receiver)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     let _set_receiver_value_scope = rt::scoped(Arguments_ChangeValueScope::<1>::new(
@@ -3143,10 +3091,9 @@ pub unsafe fn Builtin_Impl_ArrayConcat(mut args: BuiltinArguments, isolate: *mut
     // Reading @@species happens before anything else with a side effect, so
     // we can do it here to determine whether to take the fast path.
     let mut species = DirectHandle::<Object>::new();
-    let isolate_3 = isolate;
     if !Object::ArraySpeciesConstructor(isolate, receiver).internal_To_T_const_289_0bbc7(&raw mut species) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     if species

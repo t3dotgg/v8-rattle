@@ -63,7 +63,7 @@ use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::debug_objects::{ErrorStackData, StackTraceInfo};
 use crate::src::objects::elements_kind::TERMINAL_FAST_ELEMENTS_KIND;
 use crate::src::objects::fixed_array::{
-    ArrayList, FixedArray, TaggedArrayBase_ArrayList_Object_HeapObject, TaggedArrayBase_FixedArray_Object, kDefaultMode,
+    ArrayList, FixedArray, TaggedArrayBase, TaggedArrayBase_ArrayList_Object_HeapObject, kDefaultMode,
 };
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::foreign::Foreign;
@@ -345,14 +345,14 @@ impl MessageHandler {
                     SourceLocation::CurrentIfDebug(),
                 );
                 let callback_obj = internal_Cast_Tagged_Object_SourceLocation_520_19179::<Foreign>(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                        listener.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                        listener.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         0,
                     ),
                     SourceLocation::CurrentIfDebug(),
                 );
-                let message_levels = Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    listener.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                let message_levels = Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    listener.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     2,
                 ));
                 if (message_levels & error_level) == 0 {
@@ -363,8 +363,8 @@ impl MessageHandler {
                     Tagged_Object::new_TaggedImpl_1_usize(callback_obj.base.base),
                 );
                 let callback_data = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                        listener.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                        listener.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         1,
                     ),
                     isolate,
@@ -468,8 +468,8 @@ pub unsafe fn GetStackFrames(
         {
             return MaybeDirectHandle::<JSArray>::new_NullMaybeType(kNullMaybe);
         }
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            sites.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            sites.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             i,
             Tagged_Object::new_TaggedImpl_1_usize(site.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
@@ -1540,12 +1540,11 @@ impl ErrorUtils {
         // 2. If Type(O) is not Object, throw a TypeError exception.
         let mut recv = DirectHandle::<JSReceiver>::new();
         if !TryCast_JSReceiver_Object_DirectHandle(receiver, &raw mut recv) {
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_DirectHandle_Object_1094_a4ddb::<String_>(
-                        Isolate::factory(isolate_2),
+                        Isolate::factory(isolate),
                         message_template::kIncompatibleMethodReceiver,
                         FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -2533,12 +2532,11 @@ impl ErrorUtils {
         // Explicitly check for frozen objects to simplify things since we need to
         // add both "stack" and "error_stack_symbol" properties in one go.
         if !JSObject::IsExtensible(isolate, object) {
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<Name>(
-                        Isolate::factory(isolate_2),
+                        Isolate::factory(isolate),
                         message_template::kDefineDisallowed,
                         name,
                     )

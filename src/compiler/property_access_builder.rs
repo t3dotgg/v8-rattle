@@ -190,11 +190,11 @@ impl PropertyAccessBuilder {
                 has_migration_target = true;
             }
         }
-        let mut flags = Flags::<u8, u8>::base_new_T_a7beb(check_maps_flag::kNone);
+        let mut flags = <Flags<u8>>::base_new_T_a7beb(check_maps_flag::kNone);
         if has_migration_target {
-            flags = Flags::<u8, u8>::base_new_T_a7beb(check_maps_flag::kTryMigrateInstance);
+            flags = <Flags<u8>>::base_new_T_a7beb(check_maps_flag::kTryMigrateInstance);
         } else if has_deprecated_map_without_migration_target {
-            flags = Flags::<u8, u8>::base_new_T_a7beb(check_maps_flag::kTryMigrateInstanceAndDeopt);
+            flags = <Flags<u8>>::base_new_T_a7beb(check_maps_flag::kTryMigrateInstanceAndDeopt);
         }
         Effect::op_assign(
             effect,

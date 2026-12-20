@@ -33,7 +33,7 @@ use crate::lib::__vector::vector::{
     vector_VariableDeclarator_ptr,
 };
 use crate::lib::deque::__Cr_deque_04573;
-use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, string};
+use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734};
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
     FlatHashMapPolicy, FlatHashMapPolicy_string_view_Binding_ptr, flat_hash_map_Scope_ptr_48fa,
@@ -1972,14 +1972,18 @@ impl ScopeAnalysis {
     }
 
     /// A name of the form `<prefix><n>` that occurs nowhere in the program.
-    pub unsafe fn FreshName(ret: *mut string, this: *const Self, prefix: basic_string_view<i8, char_traits_i8>) {
+    pub unsafe fn FreshName(
+        ret: *mut basic_string<i8>,
+        this: *const Self,
+        prefix: basic_string_view<i8, char_traits_i8>,
+    ) {
         let mut i: i32 = 0;
         loop {
             {
                 {
-                    rt::temp!(t_1, string);
-                    rt::temp!(t_2, string);
-                    string::ctor_string_view_0(t_1.p(), prefix, rt::zeroed!(allocator<i8>));
+                    rt::temp!(t_1, basic_string<i8>);
+                    rt::temp!(t_2, basic_string<i8>);
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), prefix, rt::zeroed!(allocator<i8>));
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(ret, t_1.live(), {
                         to_string_i32(t_2.p(), i);
                         t_2.live()
@@ -2054,18 +2058,18 @@ pub unsafe fn RenameAllBindings(
         if which == rename_scope::kVariables && is_function_like {
             continue;
         }
-        rt::local!(candidate, string);
-        string::ctor(candidate);
+        rt::local!(candidate, basic_string<i8>);
+        <basic_string<i8>>::ctor(candidate);
         let _candidate = rt::guard(candidate);
         loop {
             {
-                rt::temp!(t_2, string);
-                rt::temp!(t_3, string);
-                rt::temp!(t_1, string);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, basic_string<i8>);
+                rt::temp!(t_1, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                     t_1.p(),
                     {
-                        string::ctor_string_view_0(t_2.p(), prefix, rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_string_view_0(t_2.p(), prefix, rt::zeroed!(allocator<i8>));
                         t_2.live()
                     },
                     {
@@ -2073,7 +2077,7 @@ pub unsafe fn RenameAllBindings(
                         t_3.live()
                     },
                 );
-                string::__Cr_op_assign_string_ref_7549b(candidate, t_1.live());
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(candidate, t_1.live());
             }
             counter = counter.wrapping_add(1);
             if container_internal_raw_hash_set_60269::<FlatHashSetPolicy_string_view>::count_string(
@@ -2085,7 +2089,7 @@ pub unsafe fn RenameAllBindings(
                 break;
             }
         }
-        RenameBinding(tree, binding, string::to_string_view(candidate));
+        RenameBinding(tree, binding, <basic_string<i8>>::to_string_view(candidate));
         renamed = renamed.wrapping_add(1);
     }
     renamed
@@ -2093,8 +2097,8 @@ pub unsafe fn RenameAllBindings(
 
 impl ScopeAnalysis {
     /// Human-readable dump (used by `redline parse --scopes`).
-    pub unsafe fn Dump(ret: *mut string, this: *const Self) {
-        string::ctor(ret);
+    pub unsafe fn Dump(ret: *mut basic_string<i8>, this: *const Self) {
+        <basic_string<i8>>::ctor(ret);
         let _out = rt::guard(ret);
         rt::local!(dump, __Cr_function_fn_acf67);
         __Cr_function_fn_acf67::__Cr_ctor_Lambda_void_Lambda_647_97dec(
@@ -2108,7 +2112,7 @@ impl ScopeAnalysis {
         if !__Cr_vector_Identifier_ptr_0287e::empty(&raw const (*this).unresolved_) {
             let mut names = flat_hash_set_string_view_8258::absl_new_4ccbb();
             let _names = rt::guard(&raw mut names);
-            string::op_add_assign_i8_ptr(ret, c"globals:".as_ptr());
+            <basic_string<i8>>::op_add_assign_i8_ptr(ret, c"globals:".as_ptr());
             let mut begin_1 = __Cr_vector_Identifier_ptr_0287e::begin_const(&raw const (*this).unresolved_);
             let end_1 = __Cr_vector_Identifier_ptr_0287e::end_const(&raw const (*this).unresolved_);
             while !__Cr_op_eq_T_T_1f82b::<*mut Identifier>(begin_1, end_1) {
@@ -2120,14 +2124,14 @@ impl ScopeAnalysis {
                 .second
                 {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         StringPrintf(t_1.p(), c" %.*s".as_ptr(), rt::va!((*id).name.size() as i32, (*id).name.data()));
-                        string::op_add_assign_string_ref(ret, t_1.live());
+                        <basic_string<i8>>::op_add_assign_string_ref(ret, t_1.live());
                     }
                 }
                 __wrap_iter::<*const *mut Identifier>::__Cr_op_inc_9f5ff(&raw mut begin_1);
             }
-            string::op_add_assign(ret, b'\n' as i8);
+            <basic_string<i8>>::op_add_assign(ret, b'\n' as i8);
         }
         core::mem::forget(_out);
     }
@@ -2136,17 +2140,17 @@ impl ScopeAnalysis {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScopeAnalysis_Dump_Lambda {
-    pub out: *mut string,
+    pub out: *mut basic_string<i8>,
     pub dump: *mut __Cr_function_fn_acf67,
 }
 
 impl ScopeAnalysis_Dump_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, scope: *const Scope, indent: i32) {
-        string::append_usize_i8((*this).out, (indent as usize).wrapping_mul(2), b' ' as i8);
+        <basic_string<i8>>::append_usize_i8((*this).out, (indent as usize).wrapping_mul(2), b' ' as i8);
         {
-            rt::temp!(t_1, string);
-            string::op_add_assign_string_ref((*this).out, {
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::op_add_assign_string_ref((*this).out, {
                 StringPrintf(
                     t_1.p(),
                     c"%s scope n%u (%s)%s%s%s%s\n".as_ptr(),
@@ -2167,10 +2171,14 @@ impl ScopeAnalysis_Dump_Lambda {
         let end_1 = vector_Binding_ptr::end_const(&raw const (*scope).bindings);
         while !__Cr_op_eq_T_T_1f82b::<*mut Binding>(begin_1, end_1) {
             let binding = *begin_1.op_deref() as *const Binding;
-            string::append_usize_i8((*this).out, (indent as usize).wrapping_mul(2).wrapping_add(2), b' ' as i8);
+            <basic_string<i8>>::append_usize_i8(
+                (*this).out,
+                (indent as usize).wrapping_mul(2).wrapping_add(2),
+                b' ' as i8,
+            );
             {
-                rt::temp!(t_2, string);
-                string::op_add_assign_string_ref((*this).out, {
+                rt::temp!(t_2, basic_string<i8>);
+                <basic_string<i8>>::op_add_assign_string_ref((*this).out, {
                     StringPrintf(
                         t_2.p(),
                         c"%s %.*s".as_ptr(),
@@ -2185,16 +2193,16 @@ impl ScopeAnalysis_Dump_Lambda {
             }
             if !(*binding).identifier.is_null() {
                 {
-                    rt::temp!(t_3, string);
-                    string::op_add_assign_string_ref((*this).out, {
+                    rt::temp!(t_3, basic_string<i8>);
+                    <basic_string<i8>>::op_add_assign_string_ref((*this).out, {
                         StringPrintf(t_3.p(), c" (n%u)".as_ptr(), rt::va!((*(*binding).identifier).base.base.id));
                         t_3.live()
                     });
                 }
             }
             {
-                rt::temp!(t_4, string);
-                string::op_add_assign_string_ref((*this).out, {
+                rt::temp!(t_4, basic_string<i8>);
+                <basic_string<i8>>::op_add_assign_string_ref((*this).out, {
                     StringPrintf(
                         t_4.p(),
                         c": %zu refs%s%s%s".as_ptr(),
@@ -2209,15 +2217,15 @@ impl ScopeAnalysis_Dump_Lambda {
                 });
             }
             if !__Cr_vector_Identifier_ptr_0287e::empty(&raw const (*binding).references) {
-                string::op_add_assign_i8_ptr((*this).out, c" [".as_ptr());
+                <basic_string<i8>>::op_add_assign_i8_ptr((*this).out, c" [".as_ptr());
                 let mut i: usize = 0;
                 while i < __Cr_vector_Identifier_ptr_0287e::size(&raw const (*binding).references) && i < 8 {
                     if i > 0 {
-                        string::op_add_assign((*this).out, b' ' as i8);
+                        <basic_string<i8>>::op_add_assign((*this).out, b' ' as i8);
                     }
                     {
-                        rt::temp!(t_5, string);
-                        string::op_add_assign_string_ref((*this).out, {
+                        rt::temp!(t_5, basic_string<i8>);
+                        <basic_string<i8>>::op_add_assign_string_ref((*this).out, {
                             StringPrintf(
                                 t_5.p(),
                                 c"n%u".as_ptr(),
@@ -2237,11 +2245,11 @@ impl ScopeAnalysis_Dump_Lambda {
                     i = i.wrapping_add(1);
                 }
                 if __Cr_vector_Identifier_ptr_0287e::size(&raw const (*binding).references) > 8 {
-                    string::op_add_assign_i8_ptr((*this).out, c" ...".as_ptr());
+                    <basic_string<i8>>::op_add_assign_i8_ptr((*this).out, c" ...".as_ptr());
                 }
-                string::op_add_assign((*this).out, b']' as i8);
+                <basic_string<i8>>::op_add_assign((*this).out, b']' as i8);
             }
-            string::op_add_assign((*this).out, b'\n' as i8);
+            <basic_string<i8>>::op_add_assign((*this).out, b'\n' as i8);
             __wrap_iter::<*const *mut Binding>::__Cr_op_inc_9f5ff(&raw mut begin_1);
         }
         let mut begin_2 = __Cr_vector_Scope_ptr_89828::begin_const(&raw const (*scope).children);

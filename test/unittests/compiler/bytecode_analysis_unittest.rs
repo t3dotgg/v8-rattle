@@ -5,7 +5,7 @@
 // From test/unittests/compiler/bytecode-analysis-unittest.cc
 
 use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
-use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter_const_pair_string_string_ptr};
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter};
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_5530_f5530, __Cr_unique_ptr_abe6_7abe6, __Cr_unique_ptr_ebf3_aebf3, make_unique_T_712,
@@ -13,11 +13,11 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_ddf1, unique_ptr_f30d,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::pair;
+use crate::lib::__utility::pair::pair_const_string_const_string;
 use crate::lib::__vector::vector::vector_pair_string_string;
 use crate::lib::iomanip::{op_shl_i8_char_traits_i8, setw};
 use crate::lib::sstream::stringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::ast::ast::{AstNode, TryCatchStatement};
 use crate::src::base::logging::V8_Fatal;
@@ -41,8 +41,7 @@ use crate::src::utils::utils::BytecodeOffset;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_BytecodeAnalysisTest;
 use crate::test_::unittests::interpreter::bytecode_utils::BytecodeUtils;
 use crate::test_::unittests::test_utils::{
-    TestWithIsolateAndZone, WithDefaultPlatformMixin, WithInternalIsolateMixin, WithIsolateMixin_TestWithPlatform,
-    WithIsolateScopeMixin,
+    TestWithIsolate, WithDefaultPlatformMixin, WithInternalIsolateMixin, WithZoneMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -60,7 +59,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAsserti
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeAnalysisTest {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -94,13 +93,17 @@ pub static BytecodeAnalysisTest_VTABLE: rt::Const<(rt::VTable<BytecodeAnalysisTe
 impl BytecodeAnalysisTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) = &raw const BytecodeAnalysisTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 
     #[inline]
@@ -133,7 +136,9 @@ impl BytecodeAnalysisTest {
         BytecodeAnalysis::ctor(
             analysis,
             bytecode,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             BytecodeOffset::None_(),
             true,
         );
@@ -143,10 +148,10 @@ impl BytecodeAnalysisTest {
         let _iterator = rt::guard(iterator);
         let mut begin_1 = vector_pair_string_string::begin_const(expected_liveness);
         let end_1 = vector_pair_string_string::end_const(expected_liveness);
-        while !__Cr_op_eq_T_T_1f82b::<pair<string, string>>(begin_1, end_1) {
+        while !__Cr_op_eq_T_T_1f82b::<pair_const_string_const_string>(begin_1, end_1) {
             {
-                rt::local!(liveness, pair<string, string>);
-                pair::<string, string>::__Cr_ctor_T_eb847(liveness, begin_1.op_deref());
+                rt::local!(liveness, pair_const_string_const_string);
+                pair_const_string_const_string::__Cr_ctor_T_eb847(liveness, begin_1.op_deref());
                 let _liveness = rt::guard(liveness);
                 rt::local!(ss, stringstream);
                 stringstream::ctor(ss);
@@ -162,7 +167,7 @@ impl BytecodeAnalysisTest {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         EqHelper::Compare_string_string(
                             &raw mut gtest_ar,
                             c"liveness.first".as_ptr(),
@@ -184,7 +189,7 @@ impl BytecodeAnalysisTest {
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
                         {
                             rt::temp!(t_2, Message);
-                            rt::temp!(t_3, string);
+                            rt::temp!(t_3, basic_string<i8>);
                             rt::temp!(t_5, AssertHelper);
                             Message::ctor(t_2.p());
                             let a_4 = Message::op_shl_string(
@@ -211,7 +216,7 @@ impl BytecodeAnalysisTest {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
-                        rt::temp!(t_6, string);
+                        rt::temp!(t_6, basic_string<i8>);
                         EqHelper::Compare_string_string(
                             &raw mut gtest_ar,
                             c"liveness.second".as_ptr(),
@@ -233,7 +238,7 @@ impl BytecodeAnalysisTest {
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
                         {
                             rt::temp!(t_7, Message);
-                            rt::temp!(t_8, string);
+                            rt::temp!(t_8, basic_string<i8>);
                             rt::temp!(t_10, AssertHelper);
                             Message::ctor(t_7.p());
                             let a_9 = Message::op_shl_string(
@@ -259,7 +264,7 @@ impl BytecodeAnalysisTest {
                 }
                 BytecodeArrayIterator::Advance(iterator);
             }
-            __wrap_iter_const_pair_string_string_ptr::__Cr_op_inc_9f5ff(&raw mut begin_1);
+            __wrap_iter::<*const pair_const_string_const_string>::__Cr_op_inc_9f5ff(&raw mut begin_1);
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -270,7 +275,7 @@ impl BytecodeAnalysisTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_11, Message);
-                    rt::temp!(t_14, string);
+                    rt::temp!(t_14, basic_string<i8>);
                     rt::temp!(t_13, AssertHelper);
                     Message::ctor(t_11.p());
                     let a_12 = t_11.live() as *const Message;
@@ -283,7 +288,7 @@ impl BytecodeAnalysisTest {
                             _of: std::marker::PhantomData,
                         },
                         70,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_14.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -351,7 +356,9 @@ impl BytecodeAnalysisTest_EmptyBlock_Test {
         rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             3,
             3,
             std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -368,11 +375,8 @@ impl BytecodeAnalysisTest_EmptyBlock_Test {
         );
         let bytecode = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
         );
         BytecodeAnalysisTest::EnsureLivenessMatches(
@@ -387,11 +391,11 @@ pub static BytecodeAnalysisTest_EmptyBlock_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_BytecodeAnalysisTest_EmptyBlock_Test_test_info_() {
     *BytecodeAnalysisTest_EmptyBlock_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_ebf3_aebf3);
-        string::ctor_0(t_1.p(), c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EmptyBlock".as_ptr(),
@@ -401,7 +405,7 @@ pub unsafe fn start_BytecodeAnalysisTest_EmptyBlock_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -485,7 +489,9 @@ impl BytecodeAnalysisTest_SimpleLoad_Test {
         rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             3,
             3,
             std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -508,11 +514,8 @@ impl BytecodeAnalysisTest_SimpleLoad_Test {
         );
         let bytecode = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
         );
         BytecodeAnalysisTest::EnsureLivenessMatches(
@@ -527,11 +530,11 @@ pub static BytecodeAnalysisTest_SimpleLoad_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_BytecodeAnalysisTest_SimpleLoad_Test_test_info_() {
     *BytecodeAnalysisTest_SimpleLoad_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ddf1);
-        string::ctor_0(t_1.p(), c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimpleLoad".as_ptr(),
@@ -541,7 +544,7 @@ pub unsafe fn start_BytecodeAnalysisTest_SimpleLoad_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -625,7 +628,9 @@ impl BytecodeAnalysisTest_StoreThenLoad_Test {
         rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             3,
             3,
             std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -655,11 +660,8 @@ impl BytecodeAnalysisTest_StoreThenLoad_Test {
         );
         let bytecode = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
         );
         BytecodeAnalysisTest::EnsureLivenessMatches(
@@ -675,11 +677,11 @@ pub static BytecodeAnalysisTest_StoreThenLoad_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_BytecodeAnalysisTest_StoreThenLoad_Test_test_info_() {
     *BytecodeAnalysisTest_StoreThenLoad_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_2503);
-            string::ctor_0(t_1.p(), c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"StoreThenLoad".as_ptr(),
@@ -689,7 +691,7 @@ pub unsafe fn start_BytecodeAnalysisTest_StoreThenLoad_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -771,7 +773,9 @@ impl BytecodeAnalysisTest_DiamondLoad_Test {
         rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             3,
             3,
             std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -829,11 +833,8 @@ impl BytecodeAnalysisTest_DiamondLoad_Test {
         );
         let bytecode = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
         );
         BytecodeAnalysisTest::EnsureLivenessMatches(
@@ -848,11 +849,11 @@ pub static BytecodeAnalysisTest_DiamondLoad_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_BytecodeAnalysisTest_DiamondLoad_Test_test_info_() {
     *BytecodeAnalysisTest_DiamondLoad_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_db3f);
-        string::ctor_0(t_1.p(), c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DiamondLoad".as_ptr(),
@@ -862,7 +863,7 @@ pub unsafe fn start_BytecodeAnalysisTest_DiamondLoad_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -947,7 +948,9 @@ impl BytecodeAnalysisTest_DiamondLookupsAndBinds_Test {
         rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             3,
             3,
             std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -1017,11 +1020,8 @@ impl BytecodeAnalysisTest_DiamondLookupsAndBinds_Test {
         );
         let bytecode = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
         );
         BytecodeAnalysisTest::EnsureLivenessMatches(
@@ -1036,11 +1036,11 @@ pub static BytecodeAnalysisTest_DiamondLookupsAndBinds_Test_test_info_: rt::Late
 
 pub unsafe fn start_BytecodeAnalysisTest_DiamondLookupsAndBinds_Test_test_info_() {
     *BytecodeAnalysisTest_DiamondLookupsAndBinds_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8f51);
-        string::ctor_0(t_1.p(), c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DiamondLookupsAndBinds".as_ptr(),
@@ -1050,7 +1050,7 @@ pub unsafe fn start_BytecodeAnalysisTest_DiamondLookupsAndBinds_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1132,7 +1132,9 @@ impl BytecodeAnalysisTest_SimpleLoop_Test {
         rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             3,
             3,
             std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -1140,7 +1142,12 @@ impl BytecodeAnalysisTest_SimpleLoop_Test {
         );
         let _builder = rt::guard(builder);
         rt::local!(spec_, FeedbackVectorSpec);
-        FeedbackVectorSpec::ctor(spec_, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
+        FeedbackVectorSpec::ctor(
+            spec_,
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
+        );
         let mut expected_liveness = vector_pair_string_string::new();
         let _expected_liveness = rt::guard(&raw mut expected_liveness);
         let reg_0 = Register::new(0);
@@ -1218,11 +1225,8 @@ impl BytecodeAnalysisTest_SimpleLoop_Test {
         );
         let bytecode = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
         );
         BytecodeAnalysisTest::EnsureLivenessMatches(
@@ -1237,11 +1241,11 @@ pub static BytecodeAnalysisTest_SimpleLoop_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_BytecodeAnalysisTest_SimpleLoop_Test_test_info_() {
     *BytecodeAnalysisTest_SimpleLoop_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_abe6_7abe6);
-        string::ctor_0(t_1.p(), c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimpleLoop".as_ptr(),
@@ -1251,7 +1255,7 @@ pub unsafe fn start_BytecodeAnalysisTest_SimpleLoop_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1335,7 +1339,9 @@ impl BytecodeAnalysisTest_TryCatch_Test {
         rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             3,
             3,
             std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -1411,11 +1417,8 @@ impl BytecodeAnalysisTest_TryCatch_Test {
         );
         let bytecode = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
         );
         BytecodeAnalysisTest::EnsureLivenessMatches(
@@ -1430,11 +1433,11 @@ pub static BytecodeAnalysisTest_TryCatch_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_BytecodeAnalysisTest_TryCatch_Test_test_info_() {
     *BytecodeAnalysisTest_TryCatch_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f30d);
-        string::ctor_0(t_1.p(), c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TryCatch".as_ptr(),
@@ -1444,7 +1447,7 @@ pub unsafe fn start_BytecodeAnalysisTest_TryCatch_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1531,7 +1534,9 @@ impl BytecodeAnalysisTest_DiamondInLoop_Test {
         rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             3,
             3,
             std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -1539,7 +1544,12 @@ impl BytecodeAnalysisTest_DiamondInLoop_Test {
         );
         let _builder = rt::guard(builder);
         rt::local!(spec_, FeedbackVectorSpec);
-        FeedbackVectorSpec::ctor(spec_, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
+        FeedbackVectorSpec::ctor(
+            spec_,
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
+        );
         let mut expected_liveness = vector_pair_string_string::new();
         let _expected_liveness = rt::guard(&raw mut expected_liveness);
         let reg_0 = Register::new(0);
@@ -1621,11 +1631,8 @@ impl BytecodeAnalysisTest_DiamondInLoop_Test {
         );
         let bytecode = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
         );
         BytecodeAnalysisTest::EnsureLivenessMatches(
@@ -1641,11 +1648,11 @@ pub static BytecodeAnalysisTest_DiamondInLoop_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_BytecodeAnalysisTest_DiamondInLoop_Test_test_info_() {
     *BytecodeAnalysisTest_DiamondInLoop_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_1af8);
-            string::ctor_0(t_1.p(), c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"DiamondInLoop".as_ptr(),
@@ -1655,7 +1662,7 @@ pub unsafe fn start_BytecodeAnalysisTest_DiamondInLoop_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1758,7 +1765,9 @@ impl BytecodeAnalysisTest_KillingLoopInsideLoop_Test {
         rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             3,
             3,
             std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -1766,7 +1775,12 @@ impl BytecodeAnalysisTest_KillingLoopInsideLoop_Test {
         );
         let _builder = rt::guard(builder);
         rt::local!(spec_, FeedbackVectorSpec);
-        FeedbackVectorSpec::ctor(spec_, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
+        FeedbackVectorSpec::ctor(
+            spec_,
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
+        );
         let mut expected_liveness = vector_pair_string_string::new();
         let _expected_liveness = rt::guard(&raw mut expected_liveness);
         let reg_0 = Register::new(0);
@@ -1874,11 +1888,8 @@ impl BytecodeAnalysisTest_KillingLoopInsideLoop_Test {
         );
         let bytecode = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
         );
         BytecodeAnalysisTest::EnsureLivenessMatches(
@@ -1893,11 +1904,11 @@ pub static BytecodeAnalysisTest_KillingLoopInsideLoop_Test_test_info_: rt::Late<
 
 pub unsafe fn start_BytecodeAnalysisTest_KillingLoopInsideLoop_Test_test_info_() {
     *BytecodeAnalysisTest_KillingLoopInsideLoop_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3042);
-        string::ctor_0(t_1.p(), c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"KillingLoopInsideLoop".as_ptr(),
@@ -1907,7 +1918,7 @@ pub unsafe fn start_BytecodeAnalysisTest_KillingLoopInsideLoop_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1989,7 +2000,9 @@ impl BytecodeAnalysisTest_SuspendPoint_Test {
         rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             3,
             3,
             std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -2072,11 +2085,8 @@ impl BytecodeAnalysisTest_SuspendPoint_Test {
         );
         let bytecode = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
         );
         BytecodeAnalysisTest::EnsureLivenessMatches(
@@ -2092,11 +2102,11 @@ pub static BytecodeAnalysisTest_SuspendPoint_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_BytecodeAnalysisTest_SuspendPoint_Test_test_info_() {
     *BytecodeAnalysisTest_SuspendPoint_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_5530_f5530);
-            string::ctor_0(t_1.p(), c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"SuspendPoint".as_ptr(),
@@ -2106,7 +2116,7 @@ pub unsafe fn start_BytecodeAnalysisTest_SuspendPoint_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2189,7 +2199,9 @@ impl BytecodeAnalysisTest_JumpIfToBooleanTryCatch_Test {
         rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             3,
             3,
             std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -2242,11 +2254,8 @@ impl BytecodeAnalysisTest_JumpIfToBooleanTryCatch_Test {
         );
         let bytecode = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
         );
         BytecodeAnalysisTest::EnsureLivenessMatches(
@@ -2261,11 +2270,11 @@ pub static BytecodeAnalysisTest_JumpIfToBooleanTryCatch_Test_test_info_: rt::Lat
 
 pub unsafe fn start_BytecodeAnalysisTest_JumpIfToBooleanTryCatch_Test_test_info_() {
     *BytecodeAnalysisTest_JumpIfToBooleanTryCatch_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a661);
-        string::ctor_0(t_1.p(), c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeAnalysisTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"JumpIfToBooleanTryCatch".as_ptr(),
@@ -2275,7 +2284,7 @@ pub unsafe fn start_BytecodeAnalysisTest_JumpIfToBooleanTryCatch_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/bytecode-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

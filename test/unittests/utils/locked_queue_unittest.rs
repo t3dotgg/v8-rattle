@@ -9,7 +9,7 @@ use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_419d_1419d, make_unique_T_712, unique_ptr_270b, unique_ptr_2ac8, unique_ptr_9a93, unique_ptr_e53d,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::utils::locked_queue::LockedQueue;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -82,7 +82,7 @@ impl LockedQueue_ConstructorEmpty_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -95,7 +95,7 @@ impl LockedQueue_ConstructorEmpty_Test {
                             _of: std::marker::PhantomData,
                         },
                         19,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -117,11 +117,11 @@ pub static LockedQueue_ConstructorEmpty_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_LockedQueue_ConstructorEmpty_Test_test_info_() {
     *LockedQueue_ConstructorEmpty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2ac8);
-        string::ctor_0(t_1.p(), c"LockedQueue".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LockedQueue".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConstructorEmpty".as_ptr(),
@@ -131,7 +131,7 @@ pub unsafe fn start_LockedQueue_ConstructorEmpty_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -222,7 +222,7 @@ impl LockedQueue_SingleRecordEnqueueDequeue_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -235,7 +235,7 @@ impl LockedQueue_SingleRecordEnqueueDequeue_Test {
                             _of: std::marker::PhantomData,
                         },
                         24,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -260,7 +260,7 @@ impl LockedQueue_SingleRecordEnqueueDequeue_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -273,7 +273,7 @@ impl LockedQueue_SingleRecordEnqueueDequeue_Test {
                             _of: std::marker::PhantomData,
                         },
                         26,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -299,7 +299,7 @@ impl LockedQueue_SingleRecordEnqueueDequeue_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -312,7 +312,7 @@ impl LockedQueue_SingleRecordEnqueueDequeue_Test {
                             _of: std::marker::PhantomData,
                         },
                         29,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -357,7 +357,7 @@ impl LockedQueue_SingleRecordEnqueueDequeue_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_16, Message);
-                    rt::temp!(t_19, string);
+                    rt::temp!(t_19, basic_string<i8>);
                     rt::temp!(t_18, AssertHelper);
                     Message::ctor(t_16.p());
                     let a_17 = t_16.live() as *const Message;
@@ -370,7 +370,7 @@ impl LockedQueue_SingleRecordEnqueueDequeue_Test {
                             _of: std::marker::PhantomData,
                         },
                         31,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_19.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -392,11 +392,11 @@ pub static LockedQueue_SingleRecordEnqueueDequeue_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_LockedQueue_SingleRecordEnqueueDequeue_Test_test_info_() {
     *LockedQueue_SingleRecordEnqueueDequeue_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9a93);
-        string::ctor_0(t_1.p(), c"LockedQueue".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LockedQueue".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleRecordEnqueueDequeue".as_ptr(),
@@ -406,7 +406,7 @@ pub unsafe fn start_LockedQueue_SingleRecordEnqueueDequeue_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -495,7 +495,7 @@ impl LockedQueue_Peek_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -508,7 +508,7 @@ impl LockedQueue_Peek_Test {
                             _of: std::marker::PhantomData,
                         },
                         36,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -533,7 +533,7 @@ impl LockedQueue_Peek_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -546,7 +546,7 @@ impl LockedQueue_Peek_Test {
                             _of: std::marker::PhantomData,
                         },
                         38,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -572,7 +572,7 @@ impl LockedQueue_Peek_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -585,7 +585,7 @@ impl LockedQueue_Peek_Test {
                             _of: std::marker::PhantomData,
                         },
                         41,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -630,7 +630,7 @@ impl LockedQueue_Peek_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_16, Message);
-                    rt::temp!(t_19, string);
+                    rt::temp!(t_19, basic_string<i8>);
                     rt::temp!(t_18, AssertHelper);
                     Message::ctor(t_16.p());
                     let a_17 = t_16.live() as *const Message;
@@ -643,7 +643,7 @@ impl LockedQueue_Peek_Test {
                             _of: std::marker::PhantomData,
                         },
                         43,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_19.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -668,7 +668,7 @@ impl LockedQueue_Peek_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_20, Message);
-                    rt::temp!(t_23, string);
+                    rt::temp!(t_23, basic_string<i8>);
                     rt::temp!(t_22, AssertHelper);
                     Message::ctor(t_20.p());
                     let a_21 = t_20.live() as *const Message;
@@ -681,7 +681,7 @@ impl LockedQueue_Peek_Test {
                             _of: std::marker::PhantomData,
                         },
                         45,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_23.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -726,7 +726,7 @@ impl LockedQueue_Peek_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_27, Message);
-                    rt::temp!(t_30, string);
+                    rt::temp!(t_30, basic_string<i8>);
                     rt::temp!(t_29, AssertHelper);
                     Message::ctor(t_27.p());
                     let a_28 = t_27.live() as *const Message;
@@ -739,7 +739,7 @@ impl LockedQueue_Peek_Test {
                             _of: std::marker::PhantomData,
                         },
                         47,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_30.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -761,11 +761,11 @@ pub static LockedQueue_Peek_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late:
 
 pub unsafe fn start_LockedQueue_Peek_Test_test_info_() {
     *LockedQueue_Peek_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_419d_1419d);
-        string::ctor_0(t_1.p(), c"LockedQueue".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LockedQueue".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Peek".as_ptr(),
@@ -775,7 +775,7 @@ pub unsafe fn start_LockedQueue_Peek_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -865,7 +865,7 @@ impl LockedQueue_PeekOnEmpty_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -878,7 +878,7 @@ impl LockedQueue_PeekOnEmpty_Test {
                             _of: std::marker::PhantomData,
                         },
                         52,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -904,7 +904,7 @@ impl LockedQueue_PeekOnEmpty_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -917,7 +917,7 @@ impl LockedQueue_PeekOnEmpty_Test {
                             _of: std::marker::PhantomData,
                         },
                         55,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -939,11 +939,11 @@ pub static LockedQueue_PeekOnEmpty_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_LockedQueue_PeekOnEmpty_Test_test_info_() {
     *LockedQueue_PeekOnEmpty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e53d);
-        string::ctor_0(t_1.p(), c"LockedQueue".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LockedQueue".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PeekOnEmpty".as_ptr(),
@@ -953,7 +953,7 @@ pub unsafe fn start_LockedQueue_PeekOnEmpty_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1043,7 +1043,7 @@ impl LockedQueue_MultipleRecords_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1056,7 +1056,7 @@ impl LockedQueue_MultipleRecords_Test {
                             _of: std::marker::PhantomData,
                         },
                         60,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1081,7 +1081,7 @@ impl LockedQueue_MultipleRecords_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1094,7 +1094,7 @@ impl LockedQueue_MultipleRecords_Test {
                             _of: std::marker::PhantomData,
                         },
                         62,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1121,7 +1121,7 @@ impl LockedQueue_MultipleRecords_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_9, Message);
-                        rt::temp!(t_12, string);
+                        rt::temp!(t_12, basic_string<i8>);
                         rt::temp!(t_11, AssertHelper);
                         Message::ctor(t_9.p());
                         let a_10 = t_9.live() as *const Message;
@@ -1134,7 +1134,7 @@ impl LockedQueue_MultipleRecords_Test {
                                 _of: std::marker::PhantomData,
                             },
                             65,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_12.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1163,7 +1163,7 @@ impl LockedQueue_MultipleRecords_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_13, Message);
-                        rt::temp!(t_16, string);
+                        rt::temp!(t_16, basic_string<i8>);
                         rt::temp!(t_15, AssertHelper);
                         Message::ctor(t_13.p());
                         let a_14 = t_13.live() as *const Message;
@@ -1176,7 +1176,7 @@ impl LockedQueue_MultipleRecords_Test {
                                 _of: std::marker::PhantomData,
                             },
                             69,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_16.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1233,7 +1233,7 @@ impl LockedQueue_MultipleRecords_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_20, Message);
-                        rt::temp!(t_23, string);
+                        rt::temp!(t_23, basic_string<i8>);
                         rt::temp!(t_22, AssertHelper);
                         Message::ctor(t_20.p());
                         let a_21 = t_20.live() as *const Message;
@@ -1246,7 +1246,7 @@ impl LockedQueue_MultipleRecords_Test {
                                 _of: std::marker::PhantomData,
                             },
                             75,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_23.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1274,7 +1274,7 @@ impl LockedQueue_MultipleRecords_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_24, Message);
-                        rt::temp!(t_27, string);
+                        rt::temp!(t_27, basic_string<i8>);
                         rt::temp!(t_26, AssertHelper);
                         Message::ctor(t_24.p());
                         let a_25 = t_24.live() as *const Message;
@@ -1287,7 +1287,7 @@ impl LockedQueue_MultipleRecords_Test {
                                 _of: std::marker::PhantomData,
                             },
                             78,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_27.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1341,7 +1341,7 @@ impl LockedQueue_MultipleRecords_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_31, Message);
-                    rt::temp!(t_34, string);
+                    rt::temp!(t_34, basic_string<i8>);
                     rt::temp!(t_33, AssertHelper);
                     Message::ctor(t_31.p());
                     let a_32 = t_31.live() as *const Message;
@@ -1354,7 +1354,7 @@ impl LockedQueue_MultipleRecords_Test {
                             _of: std::marker::PhantomData,
                         },
                         82,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_34.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1376,11 +1376,11 @@ pub static LockedQueue_MultipleRecords_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_LockedQueue_MultipleRecords_Test_test_info_() {
     *LockedQueue_MultipleRecords_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_270b);
-        string::ctor_0(t_1.p(), c"LockedQueue".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LockedQueue".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MultipleRecords".as_ptr(),
@@ -1390,7 +1390,7 @@ pub unsafe fn start_LockedQueue_MultipleRecords_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/locked-queue-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

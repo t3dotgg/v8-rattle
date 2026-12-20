@@ -34,11 +34,11 @@ use crate::lib::__functional::perfect_forward::__perfect_forward_impl;
 use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::lib::__memory::unique_ptr::unique_ptr_FuzzTestFuzzer;
 use crate::lib::__optional::optional::{
-    __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_string_0, __optional_move_base_tuple_array_i32_4_1,
+    __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_tuple_array_i32_4_1,
     __optional_move_base_tuple_i32_i32_vector_u8_0, __optional_move_base_tuple_i32_i32_vector_u8_bool_0,
     __optional_move_base_tuple_string_string_0, __optional_move_base_tuple_vector_i32_i32_0,
     __optional_move_base_vector_i32_0, __optional_move_base_vector_u8_0, optional_array_i32_4, optional_array_u8_16,
-    optional_tuple_i32, optional_tuple_string, optional_tuple_u32,
+    optional_string, optional_tuple_i32, optional_tuple_string, optional_tuple_u32,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__type_traits::invoke::{
@@ -47,14 +47,14 @@ use crate::lib::__type_traits::invoke::{
 use crate::lib::__utility::pair::pair;
 use crate::lib::__variant::monostate::monostate;
 use crate::lib::__vector::vector::{
-    __Cr_vector_Edge_d92ad, vector_ASTNode, vector_FuzzBinopOp, vector_IRObject, vector_JsType, vector_Nullability,
-    vector_ValueType, vector_i16, vector_i32,
+    __Cr_vector_Edge_d92ad, vector_ASTNode, vector_FuzzBinopOp, vector_IRObject, vector_JsType, vector_i16, vector_i32,
 };
 use crate::lib::__vector::vector_bool::vector_bool;
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::list::{list_CopyableAny, list_c801, list_tuple_string_CopyableAny};
+use crate::lib::map::map_string_Value;
 use crate::lib::set::set_i32;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::base::fast_type_id::FastTypeIdType;
 use crate::lib::third_party::abseil_cpp::absl::functional::any_invocable::AnyInvocable;
@@ -62,9 +62,8 @@ use crate::lib::third_party::abseil_cpp::absl::functional::internal::any_invocab
 use crate::lib::third_party::abseil_cpp::absl::random::bernoulli_distribution::bernoulli_distribution;
 use crate::lib::third_party::abseil_cpp::absl::random::internal::uniform_helper::{
     IntervalClosedClosedTag, IntervalClosedOpenTag, IntervalOpenClosedTag, IntervalOpenOpenTag,
-    UniformDistributionWrapper_f64, UniformDistributionWrapper_i32, UniformDistributionWrapper_i8,
-    UniformDistributionWrapper_u16, UniformDistributionWrapper_u32, UniformDistributionWrapper_u8,
-    UniformDistributionWrapper_usize,
+    UniformDistributionWrapper, UniformDistributionWrapper_f64, UniformDistributionWrapper_i32,
+    UniformDistributionWrapper_i8,
 };
 use crate::lib::third_party::abseil_cpp::absl::random::poisson_distribution::poisson_distribution;
 use crate::lib::third_party::abseil_cpp::absl::random::zipf_distribution::zipf_distribution;
@@ -72,25 +71,24 @@ use crate::lib::third_party::abseil_cpp::absl::strings::cord::Cord;
 use crate::lib::third_party::abseil_cpp::absl::strings::str_format::FormatRawSink;
 use crate::lib::third_party::abseil_cpp::absl::types::span::Span;
 use crate::lib::tuple::{
-    __Cr_tuple_273e7, __Cr_tuple_39ed7, make_from_tuple_1ded_Lambda, make_from_tuple_Lambda,
-    make_from_tuple_aae8_Lambda, make_from_tuple_f8c2_Lambda, make_from_tuple_fdb5_Lambda, tuple_1705, tuple_225c,
-    tuple_292b, tuple_4b37, tuple_59c5, tuple_5abf, tuple_5bd2, tuple_7018, tuple_7caf, tuple_7de6, tuple_8356,
-    tuple_8723, tuple_ConstOrV_Smi_Tagged_Smi, tuple_CopyableAny_7dda, tuple_CopyableAny_aefe,
-    tuple_ElementOfImplCorpusType_u8, tuple_IntervalClosedClosedTag_i32_i32, tuple_IntervalClosedClosedTag_i8_i8,
-    tuple_IntervalClosedClosedTag_u16_u16, tuple_IntervalClosedClosedTag_u32_u32, tuple_IntervalClosedClosedTag_u8_u8,
-    tuple_IntervalClosedOpenTag_f64_f64, tuple_IntervalClosedOpenTag_i32_i32, tuple_IntervalClosedOpenTag_i8_i8,
-    tuple_IntervalClosedOpenTag_u16_u16, tuple_IntervalClosedOpenTag_u32_u32, tuple_IntervalClosedOpenTag_u8_u8,
-    tuple_IntervalOpenClosedTag_f64_f64, tuple_IntervalOpenClosedTag_i32_i32, tuple_IntervalOpenClosedTag_i8_i8,
-    tuple_IntervalOpenClosedTag_u16_u16, tuple_IntervalOpenClosedTag_u32_u32, tuple_IntervalOpenClosedTag_u8_u8,
-    tuple_V_Float64, tuple_V_Word32, tuple_V_Word32_V_Word32, tuple_V_Word64, tuple_WasmOpcode_25df,
-    tuple_WasmOpcode_913c, tuple_WasmOpcode_Float32, tuple_WasmOpcode_Float32_Float32, tuple_WasmOpcode_ca5a,
-    tuple_array_i32_4, tuple_b38f, tuple_c20e, tuple_c903, tuple_cefd, tuple_d73d, tuple_f64_f64, tuple_f893,
-    tuple_fff1, tuple_i32_i32, tuple_i32_i32_tuple_i32, tuple_i32_i32_vector_u8, tuple_i32_i32_vector_u8_bool,
-    tuple_list_i32_list_i32, tuple_set_i32_set_i32, tuple_string_CopyableAny, tuple_string_string, tuple_usize_usize,
-    tuple_vector_i32_i32,
+    __Cr_tuple_39ed7, make_from_tuple_0471_Lambda, make_from_tuple_06c5_Lambda, make_from_tuple_1ded_Lambda,
+    make_from_tuple_1f83_Lambda, make_from_tuple_5148_Lambda, make_from_tuple_8a75_Lambda, make_from_tuple_914d_Lambda,
+    make_from_tuple_Lambda, make_from_tuple_aae8_Lambda, make_from_tuple_ace9_Lambda, make_from_tuple_ade4_Lambda,
+    make_from_tuple_bc5d_Lambda, make_from_tuple_cdc0_Lambda, make_from_tuple_d8d4_Lambda, make_from_tuple_f8c2_Lambda,
+    make_from_tuple_fdb5_Lambda, tuple_1705, tuple_225c, tuple_292b, tuple_4b37, tuple_59c5, tuple_5abf, tuple_5bd2,
+    tuple_7018, tuple_7caf, tuple_8356, tuple_8723, tuple_ConstOrV_Smi_Tagged_Smi, tuple_CopyableAny_7dda,
+    tuple_CopyableAny_CopyableAny, tuple_CopyableAny_aefe, tuple_ElementOfImplCorpusType_u8,
+    tuple_IntervalClosedClosedTag_i32_i32, tuple_IntervalClosedClosedTag_i8_i8, tuple_IntervalClosedOpenTag_f64_f64,
+    tuple_IntervalClosedOpenTag_i32_i32, tuple_IntervalClosedOpenTag_i8_i8, tuple_IntervalOpenClosedTag_f64_f64,
+    tuple_IntervalOpenClosedTag_i32_i32, tuple_IntervalOpenClosedTag_i8_i8, tuple_V_Float64, tuple_V_Word32,
+    tuple_V_Word32_V_Word32, tuple_V_Word64, tuple_WasmOpcode_25df, tuple_WasmOpcode_913c, tuple_WasmOpcode_Float32,
+    tuple_WasmOpcode_Float32_Float32, tuple_WasmOpcode_ca5a, tuple_array_i32_4, tuple_b38f, tuple_c20e, tuple_c903,
+    tuple_cefd, tuple_d73d, tuple_f64_f64, tuple_f893, tuple_fff1, tuple_i32_i32, tuple_i32_i32_tuple_i32,
+    tuple_i32_i32_vector_u8, tuple_i32_i32_vector_u8_bool, tuple_list_i32_list_i32, tuple_set_i32_set_i32,
+    tuple_string_CopyableAny, tuple_string_string, tuple_u8_ElementOfImplCorpusType, tuple_vector_i32_i32,
 };
 use crate::lib::variant::{
-    __alt, __alt_1_67f6, __alt_1_tuple_list_CopyableAny, __alt_2_56a9, __alt_2_81b2,
+    __alt, __alt_1_67f6, __alt_1_tuple_list_CopyableAny, __alt_2_56a9, __alt_2_81b2, __alt_3_string,
     __assignment_5254___generic_assign_dbd6_Lambda, __assignment_a117___generic_assign_5ec1_Lambda,
     __assignment_a117___generic_assign_d70a_Lambda, __ctor_5be1___generic_construct_2e81_Lambda,
     __ctor_5be1___generic_construct_7c08_Lambda, __ctor_659e___generic_construct_db0e_Lambda,
@@ -274,9 +272,7 @@ use crate::test_::unittests::compiler::verify_type_unittest::{
     VerifyTypeTest_TestVerifyType_Test_TestBody_Lambda_37, VerifyTypeTest_TestVerifyType_Test_TestBody_Lambda_42,
 };
 use crate::test_::unittests::copies::lib::list::list_24c3;
-use crate::test_::unittests::copies::lib::tuple::{
-    __tuple_impl_2842, __tuple_impl_4bba, __tuple_impl_ca8d, __tuple_impl_d752,
-};
+use crate::test_::unittests::copies::lib::tuple::{__tuple_impl_4bba, __tuple_impl_ca8d};
 use crate::test_::unittests::copies::lib::variant::{
     __ctor_9bd8___generic_construct_0fa4_Lambda, __ctor_9bd8___generic_construct_38be_Lambda,
     __traits_monostate_usize_26d2, variant_09ab,
@@ -490,42 +486,42 @@ use crate::third_party::fuzztest::src::fuzztest::init_fuzztest::{ListRegisteredT
 use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
     AggregateOfImpl_0512_Init_Lambda, AggregateOfImpl_0700_Init_Lambda, AggregateOfImpl_0be6_Init_Lambda,
-    AggregateOfImpl_0eec_Init_Lambda, AggregateOfImpl_22b7_Init_Lambda, AggregateOfImpl_501d_Init_Lambda,
-    AggregateOfImpl_85b5_Init_Lambda, AggregateOfImpl_860a_Init_Lambda, AggregateOfImpl_ArrayType_1_e6c3_Init_Lambda,
-    AggregateOfImpl_DriverActionSpec_3f17_Init_Lambda, AggregateOfImpl_EdgeSpec_1_4dbe_Init_Lambda,
-    AggregateOfImpl_FieldType_1_661c, AggregateOfImpl_FieldType_1_661c_Init_Lambda,
-    AggregateOfImpl_FunctionType_1_8b68_Init_Lambda, AggregateOfImpl_ModuleGraphSpec_b23a,
-    AggregateOfImpl_ModuleGraphSpec_b23a_Init_Lambda, AggregateOfImpl_Module_1_7774_Init_Lambda,
-    AggregateOfImpl_NumType_1_7ad2, AggregateOfImpl_NumType_1_7ad2_Init_Lambda,
-    AggregateOfImpl_RecursionGroup_1_5817_Init_Lambda, AggregateOfImpl_SourceModuleSpec_d111_Init_Lambda,
-    AggregateOfImpl_StmtSpec_1_041e_Init_Lambda, AggregateOfImpl_StructType_1_323a_Init_Lambda,
-    AggregateOfImpl_ThenExportSpec_1_e32b, AggregateOfImpl_ThenExportSpec_1_e32b_Init_Lambda,
-    AggregateOfImpl_a0e1_Init_Lambda, AggregateOfImpl_a415_Init_Lambda, AggregateOfImpl_aa58_Init_Lambda,
-    AggregateOfImpl_array_Simd128_2_fa4c, AggregateOfImpl_array_Simd128_2_fa4c_Init_Lambda,
-    AggregateOfImpl_array_Simd128_3_fe02, AggregateOfImpl_array_Simd128_3_fe02_Init_Lambda,
-    AggregateOfImpl_array_Simd128_4_f915, AggregateOfImpl_array_Simd128_4_f915_Init_Lambda,
-    AggregateOfImpl_array_i32_4_0_8b08, AggregateOfImpl_array_i32_4_0_8b08_Init_Lambda,
-    AggregateOfImpl_array_u8_16_0_89f1, AggregateOfImpl_array_u8_16_0_89f1_Init_Lambda,
-    AggregateOfImpl_c116_Init_Lambda, AggregateOfImpl_daa3_Init_Lambda, AggregateOfImpl_ef16_Init_Lambda,
-    AggregateOfImpl_fdc7_Init_Lambda, AggregateOfImpl_tuple_i32_0_InRangeImpl_i32_Init_Lambda,
-    AggregateOfImpl_tuple_string_0_4be0_Init_Lambda, AggregateOfImpl_tuple_string_0_cf4a_Init_Lambda,
+    AggregateOfImpl_0eec_Init_Lambda, AggregateOfImpl_22b7, AggregateOfImpl_22b7_Init_Lambda,
+    AggregateOfImpl_501d_Init_Lambda, AggregateOfImpl_85b5_Init_Lambda, AggregateOfImpl_860a_Init_Lambda,
+    AggregateOfImpl_ArrayType_1_e6c3_Init_Lambda, AggregateOfImpl_DriverActionSpec_3f17_Init_Lambda,
+    AggregateOfImpl_EdgeSpec_1_4dbe_Init_Lambda, AggregateOfImpl_FieldType_1_661c,
+    AggregateOfImpl_FieldType_1_661c_Init_Lambda, AggregateOfImpl_FunctionType_1_8b68_Init_Lambda,
+    AggregateOfImpl_ModuleGraphSpec_b23a, AggregateOfImpl_ModuleGraphSpec_b23a_Init_Lambda,
+    AggregateOfImpl_Module_1_7774_Init_Lambda, AggregateOfImpl_NumType_1_7ad2,
+    AggregateOfImpl_NumType_1_7ad2_Init_Lambda, AggregateOfImpl_RecursionGroup_1_5817_Init_Lambda,
+    AggregateOfImpl_SourceModuleSpec_d111_Init_Lambda, AggregateOfImpl_StmtSpec_1_041e_Init_Lambda,
+    AggregateOfImpl_StructType_1_323a_Init_Lambda, AggregateOfImpl_ThenExportSpec_1_e32b,
+    AggregateOfImpl_ThenExportSpec_1_e32b_Init_Lambda, AggregateOfImpl_a0e1_Init_Lambda,
+    AggregateOfImpl_a415_Init_Lambda, AggregateOfImpl_aa58_Init_Lambda, AggregateOfImpl_array_Simd128_2_fa4c,
+    AggregateOfImpl_array_Simd128_2_fa4c_Init_Lambda, AggregateOfImpl_array_Simd128_3_fe02,
+    AggregateOfImpl_array_Simd128_3_fe02_Init_Lambda, AggregateOfImpl_array_Simd128_4_f915,
+    AggregateOfImpl_array_Simd128_4_f915_Init_Lambda, AggregateOfImpl_array_i32_4_0_8b08,
+    AggregateOfImpl_array_i32_4_0_8b08_Init_Lambda, AggregateOfImpl_array_u8_16_0_89f1,
+    AggregateOfImpl_array_u8_16_0_89f1_Init_Lambda, AggregateOfImpl_c116_Init_Lambda, AggregateOfImpl_daa3_Init_Lambda,
+    AggregateOfImpl_ef16_Init_Lambda, AggregateOfImpl_fdc7_Init_Lambda,
+    AggregateOfImpl_tuple_i32_0_InRangeImpl_i32_Init_Lambda, AggregateOfImpl_tuple_string_0_4be0_Init_Lambda,
+    AggregateOfImpl_tuple_string_0_cf4a_Init_Lambda,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_impl::{
     ArbitraryImpl, ArbitraryImpl_bool, ArbitraryImpl_f64, ArbitraryImpl_string,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::{
-    AssociativeContainerOfImpl_map_string_Value_0029, AssociativeContainerOfImpl_set_i32_InRangeImpl_i32,
-    SequenceContainerOfImpl_0fef, SequenceContainerOfImpl_4edc, SequenceContainerOfImpl_6df2,
-    SequenceContainerOfImpl_cccd, SequenceContainerOfImpl_string_InRangeImpl_i8,
-    SequenceContainerOfImpl_vector_EdgeSpec_0b25, SequenceContainerOfImpl_vector_FieldType_ad7d,
-    SequenceContainerOfImpl_vector_Module_Domain_Module, SequenceContainerOfImpl_vector_StmtSpec_3667,
-    SequenceContainerOfImpl_vector_SubType_db79, SequenceContainerOfImpl_vector_ValType_dc8a,
-    SequenceContainerOfImpl_vector_Value_Domain_Value, SequenceContainerOfImpl_vector_i32_InRangeImpl_i32,
-    SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8,
+    AssociativeContainerOfImpl, AssociativeContainerOfImpl_set_i32_InRangeImpl_i32, SequenceContainerOfImpl_0fef,
+    SequenceContainerOfImpl_4edc, SequenceContainerOfImpl_6df2, SequenceContainerOfImpl_cccd,
+    SequenceContainerOfImpl_string_InRangeImpl_i8, SequenceContainerOfImpl_vector_EdgeSpec_0b25,
+    SequenceContainerOfImpl_vector_FieldType_ad7d, SequenceContainerOfImpl_vector_Module_Domain_Module,
+    SequenceContainerOfImpl_vector_StmtSpec_3667, SequenceContainerOfImpl_vector_SubType_db79,
+    SequenceContainerOfImpl_vector_ValType_dc8a, SequenceContainerOfImpl_vector_Value_Domain_Value,
+    SequenceContainerOfImpl_vector_i32_InRangeImpl_i32, SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::Domain;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::{
-    ElementOfImpl, ElementOfImplCorpusType, ElementOfImpl_SharedFlag,
+    ElementOfImpl, ElementOfImpl_SharedFlag,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::filter_impl::FilterImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_impl::{
@@ -553,8 +549,8 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::variant_of_i
     VariantOfImpl_53a7, VariantOfImpl_8c94, VariantOfImpl_fd79,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::fixture_driver::{
-    FixtureDriver_1281_Test_Lambda, FixtureDriver_1bca_Test_Lambda, FixtureDriver_7529_Test_Lambda,
-    FixtureDriver_Domain_tuple_i32_e2f4_Test_Lambda, FixtureDriver_Test_Lambda_267, FixtureDriver_fb50_Test_Lambda,
+    FixtureDriver_1281_Test_Lambda, FixtureDriver_1bca_Test_Lambda, FixtureDriver_Domain_tuple_i32_e2f4_Test_Lambda,
+    FixtureDriver_Test_Lambda_267, FixtureDriver_Test_Lambda_323, FixtureDriver_fb50_Test_Lambda,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::FuzzingMockStream;
 use crate::third_party::fuzztest::src::fuzztest::internal::googletest_adaptor::{
@@ -585,8 +581,9 @@ use crate::third_party::fuzztest::src::fuzztest::internal::runtime::{
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::serialization::{
     BinaryOutputVisitor, IRObject, IRObject_FromCorpus_Lambda, IRObject_FromCorpus_array_i32_4_Lambda,
-    IRObject_FromCorpus_array_u8_16_Lambda, IRObject_ToCorpus_Lambda_315, IRObject_ToCorpus_array_i32_4_Lambda_315,
-    IRObject_ToCorpus_array_u8_16_Lambda_315, OutputVisitor,
+    IRObject_FromCorpus_array_u8_16_Lambda, IRObject_FromCorpus_tuple_string_Lambda, IRObject_ToCorpus_Lambda_315,
+    IRObject_ToCorpus_array_i32_4_Lambda_315, IRObject_ToCorpus_array_u8_16_Lambda_315,
+    IRObject_ToCorpus_tuple_string_Lambda_315, OutputVisitor,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::status::SetMessage_Lambda;
 use crate::third_party::fuzztest::src::fuzztest::internal::subprocess::{
@@ -2628,7 +2625,7 @@ pub unsafe fn __invoke_Lambda_ref_a397(
 }
 
 #[inline]
-pub unsafe fn __invoke_Lambda_ref_Flags_ref(__args: *mut ArbitraryFlags_Lambda_58, __args_2: Flags<i32, i32>) -> bool {
+pub unsafe fn __invoke_Lambda_ref_Flags_ref(__args: *mut ArbitraryFlags_Lambda_58, __args_2: Flags<i32>) -> bool {
     ArbitraryFlags_Lambda_58::call(__args, __args_2)
 }
 
@@ -2800,12 +2797,9 @@ pub unsafe fn __invoke_Lambda_ref_i32(
 #[inline]
 pub unsafe fn __invoke_Lambda_ref_c834(
     __args: *mut TestModuleSharingBetweenIsolates_Lambda,
-    __args_2: *mut shared_ptr<NativeModule, *mut NativeModule>,
+    __args_2: *mut shared_ptr<NativeModule>,
 ) {
-    TestModuleSharingBetweenIsolates_Lambda::call(
-        __args,
-        shared_ptr::<NativeModule, *mut NativeModule>::__Cr_new_T_8c1f9(__args_2),
-    );
+    TestModuleSharingBetweenIsolates_Lambda::call(__args, <shared_ptr<NativeModule>>::__Cr_new_T_8c1f9(__args_2));
 }
 
 #[inline]
@@ -3055,7 +3049,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_Simd128_ref_Lambda_ref_Simd128_ref_88_3ae
 #[inline]
 pub unsafe fn __invoke_Lambda_ref_25a4(
     __args: *mut RunStream_TestIncrementalCaching_Lambda,
-    __args_2: *const shared_ptr<NativeModule, *mut NativeModule>,
+    __args_2: *const shared_ptr<NativeModule>,
 ) {
     RunStream_TestIncrementalCaching_Lambda::call(__args, __args_2);
 }
@@ -3063,29 +3057,29 @@ pub unsafe fn __invoke_Lambda_ref_25a4(
 #[inline]
 pub unsafe fn __invoke_Lambda_ref_2cfe(
     __args: *mut RunStream_TestMoreFunctionsCanBeSerializedCallback_Lambda,
-    __args_2: shared_ptr<NativeModule, *mut NativeModule>,
+    __args_2: shared_ptr<NativeModule>,
 ) {
     RunStream_TestMoreFunctionsCanBeSerializedCallback_Lambda::call(
         __args,
-        shared_ptr::<NativeModule, *mut NativeModule>::__Cr_new_T_d58d3(__args_2),
+        <shared_ptr<NativeModule>>::__Cr_new_T_d58d3(__args_2),
     );
 }
 
 #[inline]
 pub unsafe fn __invoke_Lambda_ref_12e9(
     __args: *mut RunStream_TestMoreFunctionsCanBeSerializedCallbackWithTimeout_Lambda_1625,
-    __args_2: shared_ptr<NativeModule, *mut NativeModule>,
+    __args_2: shared_ptr<NativeModule>,
 ) {
     RunStream_TestMoreFunctionsCanBeSerializedCallbackWithTimeout_Lambda_1625::call(
         __args,
-        shared_ptr::<NativeModule, *mut NativeModule>::__Cr_new_T_d58d3(__args_2),
+        <shared_ptr<NativeModule>>::__Cr_new_T_d58d3(__args_2),
     );
 }
 
 #[inline]
 pub unsafe fn __invoke_Lambda_ref_e524(
     __args: *mut RunStream_TestHardCachingThreshold_Lambda,
-    __args_2: *const shared_ptr<NativeModule, *mut NativeModule>,
+    __args_2: *const shared_ptr<NativeModule>,
 ) {
     RunStream_TestHardCachingThreshold_Lambda::call(__args, __args_2);
 }
@@ -3093,7 +3087,7 @@ pub unsafe fn __invoke_Lambda_ref_e524(
 #[inline]
 pub unsafe fn __invoke_Lambda_ref_dc8c(
     __args: *mut RunStream_RegressCachingTimeoutStuckAfterHardThreshold_Lambda_1834,
-    __args_2: *const shared_ptr<NativeModule, *mut NativeModule>,
+    __args_2: *const shared_ptr<NativeModule>,
 ) {
     RunStream_RegressCachingTimeoutStuckAfterHardThreshold_Lambda_1834::call(__args, __args_2);
 }
@@ -3512,7 +3506,7 @@ pub unsafe fn __invoke_Lambda_2fd8(
 
 #[inline]
 pub unsafe fn __invoke_Lambda_fbac(
-    ret: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
+    ret: *mut tuple_CopyableAny_CopyableAny,
     __args: *mut AggregateOfImpl_array_Simd128_2_fa4c_Init_Lambda,
     __args_2: *mut Domain<Simd128>,
     __args_3: *mut Domain<Simd128>,
@@ -3597,7 +3591,7 @@ pub unsafe fn __invoke_Lambda_d990(
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ArbitraryImpl_string_ref_Lambda_ref_ArbitraryImpl_string_ref_88_19f53(
-    ret: *mut __Cr_tuple_39ed7<string>,
+    ret: *mut __Cr_tuple_39ed7<basic_string<i8>>,
     __args: *mut AggregateOfImpl_tuple_string_0_cf4a_Init_Lambda,
     __args_2: *mut ArbitraryImpl_string,
 ) {
@@ -3609,7 +3603,7 @@ pub unsafe fn __invoke_Lambda_83de(
     __args: *mut AggregateOfImpl_EdgeSpec_1_4dbe_Init_Lambda,
     __args_2: *mut ArbitraryImpl<u8>,
     __args_3: *mut ElementOfImpl_EdgeKind,
-) -> __Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842> {
+) -> tuple_u8_ElementOfImplCorpusType {
     AggregateOfImpl_EdgeSpec_1_4dbe_Init_Lambda::call_ArbitraryImpl_u8_484a(__args, __args_2, __args_3)
 }
 
@@ -3656,7 +3650,7 @@ pub unsafe fn __invoke_Lambda_f29f(
 #[inline]
 pub unsafe fn __invoke_Lambda_c635(
     __args: *mut AggregateOfImpl_NumType_1_7ad2_Init_Lambda,
-    __args_2: *mut ElementOfImpl<ValueType, vector_ValueType>,
+    __args_2: *mut ElementOfImpl<ValueType>,
 ) -> __Cr_tuple_39ed7<usize> {
     AggregateOfImpl_NumType_1_7ad2_Init_Lambda::call_ElementOfImpl_ValueType(__args, __args_2)
 }
@@ -3989,7 +3983,7 @@ pub unsafe fn __invoke_Lambda_ArbitraryImpl_f64_ref(
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ArbitraryImpl_string_ref_Lambda_ref_ArbitraryImpl_string_ref_88_8cd0f(
-    ret: *mut __Cr_tuple_39ed7<string>,
+    ret: *mut __Cr_tuple_39ed7<basic_string<i8>>,
     __args: *mut MapImpl_Lambda_ArbitraryImpl_string_Init_Lambda,
     __args_2: *mut ArbitraryImpl_string,
 ) {
@@ -4000,7 +3994,7 @@ pub unsafe fn __Cr___invoke_Lambda_ArbitraryImpl_string_ref_Lambda_ref_Arbitrary
 pub unsafe fn __invoke_Lambda_aed6(
     ret: *mut __Cr_tuple_39ed7<list_tuple_string_CopyableAny>,
     __args: *mut MapImpl_fn_9d1d_Init_Lambda,
-    __args_2: *mut AssociativeContainerOfImpl_map_string_Value_0029,
+    __args_2: *mut AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>,
 ) {
     MapImpl_fn_9d1d_Init_Lambda::call_084d(ret, __args, __args_2);
 }
@@ -4068,7 +4062,7 @@ pub unsafe fn __invoke_Lambda_2728(
     __args: *mut MapImpl_Lambda_3383_Init_Lambda,
     __args_2: *mut VariantOfImpl_53a7,
     __args_3: *mut ElementOfImpl_SharedFlag,
-    __args_4: *mut ElementOfImpl<Nullability, vector_Nullability>,
+    __args_4: *mut ElementOfImpl<Nullability>,
 ) -> tuple_7caf {
     MapImpl_Lambda_3383_Init_Lambda::call_4a4f(__args, __args_2, __args_3, __args_4)
 }
@@ -4237,18 +4231,18 @@ pub unsafe fn __invoke_Lambda_4e22(
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_string_ref_string_ref_Lambda_ref_string_ref_string_ref_88_64828(
     __args: *mut FixtureDriver_fb50_Test_Lambda,
-    __args_2: *mut string,
-    __args_3: *mut string,
+    __args_2: *mut basic_string<i8>,
+    __args_3: *mut basic_string<i8>,
 ) {
     FixtureDriver_fb50_Test_Lambda::call_string_ref_string_ref(__args, __args_2, __args_3);
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_string_ref_Lambda_ref_string_ref_88_bd4cc(
-    __args: *mut FixtureDriver_7529_Test_Lambda,
-    __args_2: *mut string,
+    __args: *mut FixtureDriver_Test_Lambda_323<Option<unsafe fn(*mut basic_string<i8>)>>,
+    __args_2: *mut basic_string<i8>,
 ) {
-    FixtureDriver_7529_Test_Lambda::call_string_ref(__args, __args_2);
+    <FixtureDriver_Test_Lambda_323<Option<unsafe fn(*mut basic_string<i8>)>>>::call_string_ref(__args, __args_2);
 }
 
 #[inline]
@@ -4367,12 +4361,12 @@ pub unsafe fn __invoke_Lambda_ref_7d26(
     __args: *mut FuzzTestFuzzerImpl_ForEachInput_Lambda,
     __args_2: basic_string_view<i8, char_traits_i8>,
     __args_3: __Cr_optional_15d95<i32>,
-    __args_4: *mut string,
+    __args_4: *mut basic_string<i8>,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         FuzzTestFuzzerImpl_ForEachInput_Lambda::call(ret, __args, __args_2, __args_3, {
-            string::__Cr_ctor_string_ref_c350e(t_1.p(), __args_4);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_1.p(), __args_4);
             t_1.live()
         });
     }
@@ -4445,8 +4439,8 @@ pub unsafe fn __Cr___invoke_Lambda_i32_ref_Lambda_ref_i32_ref_88_17172(
 pub unsafe fn __Cr___invoke_Lambda_string_ref_string_ref_Lambda_ref_string_ref_string_ref_88_190be(
     ret: *mut IRObject,
     __args: *mut IRObject_FromCorpus_Lambda<tuple_string_string>,
-    __args_2: *const string,
-    __args_3: *const string,
+    __args_2: *const basic_string<i8>,
+    __args_3: *const basic_string<i8>,
 ) {
     IRObject_FromCorpus_Lambda::<tuple_string_string>::call_string_string(ret, __args, __args_2, __args_3);
 }
@@ -4454,10 +4448,10 @@ pub unsafe fn __Cr___invoke_Lambda_string_ref_string_ref_Lambda_ref_string_ref_s
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_string_ref_Lambda_ref_string_ref_88_e1d65(
     ret: *mut IRObject,
-    __args: *mut IRObject_FromCorpus_Lambda<__Cr_tuple_39ed7<string>>,
-    __args_2: *const string,
+    __args: *mut IRObject_FromCorpus_tuple_string_Lambda,
+    __args_2: *const basic_string<i8>,
 ) {
-    IRObject_FromCorpus_Lambda::<__Cr_tuple_39ed7<string>>::call_string(ret, __args, __args_2);
+    IRObject_FromCorpus_tuple_string_Lambda::call_string(ret, __args, __args_2);
 }
 
 #[inline]
@@ -4547,8 +4541,8 @@ pub unsafe fn __invoke_Lambda_optional_i32_ref(
 pub unsafe fn __invoke_Lambda_2830(
     ret: *mut __Cr_optional_695cf<tuple_string_string, __optional_move_base_tuple_string_string_0>,
     __args: *mut IRObject_ToCorpus_Lambda_315<tuple_string_string>,
-    __args_2: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
-    __args_3: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    __args_2: *mut optional_string,
+    __args_3: *mut optional_string,
 ) {
     IRObject_ToCorpus_Lambda_315::<tuple_string_string>::call_optional_string_optional_string(
         ret, __args, __args_2, __args_3,
@@ -4558,10 +4552,10 @@ pub unsafe fn __invoke_Lambda_2830(
 #[inline]
 pub unsafe fn __invoke_Lambda_optional_string_ref(
     ret: *mut optional_tuple_string,
-    __args: *mut IRObject_ToCorpus_Lambda_315<__Cr_tuple_39ed7<string>>,
-    __args_2: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    __args: *mut IRObject_ToCorpus_tuple_string_Lambda_315,
+    __args_2: *mut optional_string,
 ) {
-    IRObject_ToCorpus_Lambda_315::<__Cr_tuple_39ed7<string>>::call_optional_string(ret, __args, __args_2);
+    IRObject_ToCorpus_tuple_string_Lambda_315::call_optional_string(ret, __args, __args_2);
 }
 
 #[inline]
@@ -4744,50 +4738,42 @@ pub unsafe fn __invoke_Lambda_3049(
 
 #[inline]
 pub unsafe fn __invoke_Lambda_13cb(
-    __args: *mut make_from_tuple_Lambda<UniformDistributionWrapper_u8, *mut tuple_IntervalClosedClosedTag_u8_u8>,
+    __args: *mut make_from_tuple_5148_Lambda,
     __args_2: IntervalClosedClosedTag,
     __args_3: u8,
     __args_4: u8,
-) -> UniformDistributionWrapper_u8 {
-    make_from_tuple_Lambda::<UniformDistributionWrapper_u8, *mut tuple_IntervalClosedClosedTag_u8_u8>::call_4980(
-        __args, __args_2, __args_3, __args_4,
-    )
+) -> UniformDistributionWrapper<u8> {
+    make_from_tuple_5148_Lambda::call_4980(__args, __args_2, __args_3, __args_4)
 }
 
 #[inline]
 pub unsafe fn __invoke_Lambda_2fa8(
-    __args: *mut make_from_tuple_Lambda<UniformDistributionWrapper_u32, *mut tuple_IntervalClosedClosedTag_u32_u32>,
+    __args: *mut make_from_tuple_914d_Lambda,
     __args_2: IntervalClosedClosedTag,
     __args_3: u32,
     __args_4: u32,
-) -> UniformDistributionWrapper_u32 {
-    make_from_tuple_Lambda::<UniformDistributionWrapper_u32, *mut tuple_IntervalClosedClosedTag_u32_u32>::call_2451(
-        __args, __args_2, __args_3, __args_4,
-    )
+) -> UniformDistributionWrapper<u32> {
+    make_from_tuple_914d_Lambda::call_2451(__args, __args_2, __args_3, __args_4)
 }
 
 #[inline]
 pub unsafe fn __invoke_Lambda_887f(
-    __args: *mut make_from_tuple_Lambda<UniformDistributionWrapper_usize, *mut tuple_7de6>,
+    __args: *mut make_from_tuple_0471_Lambda,
     __args_2: IntervalClosedClosedTag,
     __args_3: usize,
     __args_4: usize,
-) -> UniformDistributionWrapper_usize {
-    make_from_tuple_Lambda::<UniformDistributionWrapper_usize, *mut tuple_7de6>::call_d06d(
-        __args, __args_2, __args_3, __args_4,
-    )
+) -> UniformDistributionWrapper<usize> {
+    make_from_tuple_0471_Lambda::call_d06d(__args, __args_2, __args_3, __args_4)
 }
 
 #[inline]
 pub unsafe fn __invoke_Lambda_e373(
-    __args: *mut make_from_tuple_Lambda<UniformDistributionWrapper_u16, *mut tuple_IntervalClosedClosedTag_u16_u16>,
+    __args: *mut make_from_tuple_ade4_Lambda,
     __args_2: IntervalClosedClosedTag,
     __args_3: u16,
     __args_4: u16,
-) -> UniformDistributionWrapper_u16 {
-    make_from_tuple_Lambda::<UniformDistributionWrapper_u16, *mut tuple_IntervalClosedClosedTag_u16_u16>::call_2aef(
-        __args, __args_2, __args_3, __args_4,
-    )
+) -> UniformDistributionWrapper<u16> {
+    make_from_tuple_ade4_Lambda::call_2aef(__args, __args_2, __args_3, __args_4)
 }
 
 #[inline]
@@ -4828,38 +4814,32 @@ pub unsafe fn __invoke_Lambda_96f9(
 
 #[inline]
 pub unsafe fn __invoke_Lambda_690b(
-    __args: *mut make_from_tuple_Lambda<UniformDistributionWrapper_u8, *mut tuple_IntervalClosedOpenTag_u8_u8>,
+    __args: *mut make_from_tuple_06c5_Lambda,
     __args_2: IntervalClosedOpenTag,
     __args_3: u8,
     __args_4: u8,
-) -> UniformDistributionWrapper_u8 {
-    make_from_tuple_Lambda::<UniformDistributionWrapper_u8, *mut tuple_IntervalClosedOpenTag_u8_u8>::call_b48d(
-        __args, __args_2, __args_3, __args_4,
-    )
+) -> UniformDistributionWrapper<u8> {
+    make_from_tuple_06c5_Lambda::call_b48d(__args, __args_2, __args_3, __args_4)
 }
 
 #[inline]
 pub unsafe fn __invoke_Lambda_953c(
-    __args: *mut make_from_tuple_Lambda<UniformDistributionWrapper_u32, *mut tuple_IntervalClosedOpenTag_u32_u32>,
+    __args: *mut make_from_tuple_ace9_Lambda,
     __args_2: IntervalClosedOpenTag,
     __args_3: u32,
     __args_4: u32,
-) -> UniformDistributionWrapper_u32 {
-    make_from_tuple_Lambda::<UniformDistributionWrapper_u32, *mut tuple_IntervalClosedOpenTag_u32_u32>::call_83b7(
-        __args, __args_2, __args_3, __args_4,
-    )
+) -> UniformDistributionWrapper<u32> {
+    make_from_tuple_ace9_Lambda::call_83b7(__args, __args_2, __args_3, __args_4)
 }
 
 #[inline]
 pub unsafe fn __invoke_Lambda_0354(
-    __args: *mut make_from_tuple_Lambda<UniformDistributionWrapper_u16, *mut tuple_IntervalClosedOpenTag_u16_u16>,
+    __args: *mut make_from_tuple_d8d4_Lambda,
     __args_2: IntervalClosedOpenTag,
     __args_3: u16,
     __args_4: u16,
-) -> UniformDistributionWrapper_u16 {
-    make_from_tuple_Lambda::<UniformDistributionWrapper_u16, *mut tuple_IntervalClosedOpenTag_u16_u16>::call_9cca(
-        __args, __args_2, __args_3, __args_4,
-    )
+) -> UniformDistributionWrapper<u16> {
+    make_from_tuple_d8d4_Lambda::call_9cca(__args, __args_2, __args_3, __args_4)
 }
 
 #[inline]
@@ -4900,38 +4880,32 @@ pub unsafe fn __invoke_Lambda_2897(
 
 #[inline]
 pub unsafe fn __invoke_Lambda_2d3c(
-    __args: *mut make_from_tuple_Lambda<UniformDistributionWrapper_u8, *mut tuple_IntervalOpenClosedTag_u8_u8>,
+    __args: *mut make_from_tuple_8a75_Lambda,
     __args_2: IntervalOpenClosedTag,
     __args_3: u8,
     __args_4: u8,
-) -> UniformDistributionWrapper_u8 {
-    make_from_tuple_Lambda::<UniformDistributionWrapper_u8, *mut tuple_IntervalOpenClosedTag_u8_u8>::call_d3ff(
-        __args, __args_2, __args_3, __args_4,
-    )
+) -> UniformDistributionWrapper<u8> {
+    make_from_tuple_8a75_Lambda::call_d3ff(__args, __args_2, __args_3, __args_4)
 }
 
 #[inline]
 pub unsafe fn __invoke_Lambda_d235(
-    __args: *mut make_from_tuple_Lambda<UniformDistributionWrapper_u32, *mut tuple_IntervalOpenClosedTag_u32_u32>,
+    __args: *mut make_from_tuple_cdc0_Lambda,
     __args_2: IntervalOpenClosedTag,
     __args_3: u32,
     __args_4: u32,
-) -> UniformDistributionWrapper_u32 {
-    make_from_tuple_Lambda::<UniformDistributionWrapper_u32, *mut tuple_IntervalOpenClosedTag_u32_u32>::call_fad0(
-        __args, __args_2, __args_3, __args_4,
-    )
+) -> UniformDistributionWrapper<u32> {
+    make_from_tuple_cdc0_Lambda::call_fad0(__args, __args_2, __args_3, __args_4)
 }
 
 #[inline]
 pub unsafe fn __invoke_Lambda_930f(
-    __args: *mut make_from_tuple_Lambda<UniformDistributionWrapper_u16, *mut tuple_IntervalOpenClosedTag_u16_u16>,
+    __args: *mut make_from_tuple_1f83_Lambda,
     __args_2: IntervalOpenClosedTag,
     __args_3: u16,
     __args_4: u16,
-) -> UniformDistributionWrapper_u16 {
-    make_from_tuple_Lambda::<UniformDistributionWrapper_u16, *mut tuple_IntervalOpenClosedTag_u16_u16>::call_fa2f(
-        __args, __args_2, __args_3, __args_4,
-    )
+) -> UniformDistributionWrapper<u16> {
+    make_from_tuple_1f83_Lambda::call_fa2f(__args, __args_2, __args_3, __args_4)
 }
 
 #[inline]
@@ -4994,13 +4968,11 @@ pub unsafe fn __invoke_Lambda_usize_ref_f64_ref_f64_ref(
 
 #[inline]
 pub unsafe fn __invoke_Lambda_usize_ref_usize_ref(
-    __args: *mut make_from_tuple_Lambda<UniformDistributionWrapper_usize, *mut tuple_usize_usize>,
+    __args: *mut make_from_tuple_bc5d_Lambda,
     __args_2: usize,
     __args_3: usize,
-) -> UniformDistributionWrapper_usize {
-    make_from_tuple_Lambda::<UniformDistributionWrapper_usize, *mut tuple_usize_usize>::call_usize_ref_usize_ref(
-        __args, __args_2, __args_3,
-    )
+) -> UniformDistributionWrapper<usize> {
+    make_from_tuple_bc5d_Lambda::call_usize_ref_usize_ref(__args, __args_2, __args_3)
 }
 
 #[inline]
@@ -5203,7 +5175,7 @@ pub unsafe fn __invoke_Lambda___alt_3_CopyableAny_ref(
 #[inline]
 pub unsafe fn __invoke_Lambda___alt_3_string_ref(
     __args: *mut __ctor_fefc___generic_construct_9641_Lambda,
-    __args_2: *const __alt<3, string>,
+    __args_2: *const __alt_3_string,
 ) {
     __ctor_fefc___generic_construct_9641_Lambda::call___alt_3_string_ref(__args, __args_2);
 }
@@ -5355,7 +5327,7 @@ pub unsafe fn __invoke_Lambda___alt_3_CopyableAny(
 #[inline]
 pub unsafe fn __invoke_Lambda___alt_3_string(
     __args: *mut __ctor_fefc___generic_construct_30a9_Lambda,
-    __args_2: *mut __alt<3, string>,
+    __args_2: *mut __alt_3_string,
 ) {
     __ctor_fefc___generic_construct_30a9_Lambda::call___alt_3_string(__args, __args_2);
 }
@@ -5735,7 +5707,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_FuzzTest_ref_Lambda_ref_FuzzTest_ref_88_c
 pub unsafe fn __invoke_Lambda_ref_ac3f(
     __args: *const Runtime_ctor_Lambda_244,
     __args_2: basic_string_view<i8, char_traits_i8>,
-    __args_3: Span<string, *const string>,
+    __args_3: Span<basic_string<i8>>,
 ) {
     Runtime_ctor_Lambda_244::call(__args, __args_2, __args_3);
 }
@@ -5744,7 +5716,7 @@ pub unsafe fn __invoke_Lambda_ref_ac3f(
 pub unsafe fn __invoke_358e(
     __args: *const AnyInvocable<Impl<CoreImpl_0_void_ce91>>,
     __args_2: basic_string_view<i8, char_traits_i8>,
-    __args_3: Span<string, *const string>,
+    __args_3: Span<basic_string<i8>>,
 ) {
     Impl::<CoreImpl_0_void_ce91>::call_string_view(__args as *const Impl<CoreImpl_0_void_ce91>, __args_2, __args_3);
 }
@@ -5760,7 +5732,10 @@ pub unsafe fn __invoke_d655(__args: *mut BinaryOutputVisitor, __args_2: monostat
 }
 
 #[inline]
-pub unsafe fn __invoke_BinaryOutputVisitor_string_ref(__args: *mut BinaryOutputVisitor, __args_2: *const string) {
+pub unsafe fn __invoke_BinaryOutputVisitor_string_ref(
+    __args: *mut BinaryOutputVisitor,
+    __args_2: *const basic_string<i8>,
+) {
     BinaryOutputVisitor::call_string_ref(__args, __args_2);
 }
 
@@ -6527,7 +6502,7 @@ pub unsafe fn __invoke_OutputVisitor_f64_ref(__args: *mut OutputVisitor, __args_
 }
 
 #[inline]
-pub unsafe fn __invoke_OutputVisitor_string_ref(__args: *mut OutputVisitor, __args_2: *const string) {
+pub unsafe fn __invoke_OutputVisitor_string_ref(__args: *mut OutputVisitor, __args_2: *const basic_string<i8>) {
     OutputVisitor::call_string_ref(__args, __args_2);
 }
 
@@ -6614,7 +6589,11 @@ pub unsafe fn __invoke___equal_to_ref_8573(
 }
 
 #[inline]
-pub unsafe fn __invoke___equal_to_ref_f4e7(__args: __equal_to, __args_2: *mut string, __args_3: *mut string) -> bool {
+pub unsafe fn __invoke___equal_to_ref_f4e7(
+    __args: __equal_to,
+    __args_2: *mut basic_string<i8>,
+    __args_3: *mut basic_string<i8>,
+) -> bool {
     __args.call_string_string(__args_2, __args_3)
 }
 
@@ -6849,10 +6828,7 @@ impl __invoke_void_return_wrapper<bool> {
     }
 
     #[inline]
-    pub unsafe fn __call_Lambda_ref_Flags_ref(
-        __args: *mut ArbitraryFlags_Lambda_58,
-        __args_2: Flags<i32, i32>,
-    ) -> bool {
+    pub unsafe fn __call_Lambda_ref_Flags_ref(__args: *mut ArbitraryFlags_Lambda_58, __args_2: Flags<i32>) -> bool {
         __invoke_Lambda_ref_Flags_ref(__args, __args_2)
     }
 
@@ -9205,7 +9181,7 @@ impl __invoke_void_return_wrapper_void_1 {
     #[inline]
     pub unsafe fn __call_Lambda_ref_c189(
         __args: *mut TestModuleSharingBetweenIsolates_Lambda,
-        __args_2: *mut shared_ptr<NativeModule, *mut NativeModule>,
+        __args_2: *mut shared_ptr<NativeModule>,
     ) {
         __invoke_Lambda_ref_c834(__args, __args_2);
     }
@@ -9213,7 +9189,7 @@ impl __invoke_void_return_wrapper_void_1 {
     #[inline]
     pub unsafe fn __call_Lambda_ref_dbf9(
         __args: *mut RunStream_TestIncrementalCaching_Lambda,
-        __args_2: *const shared_ptr<NativeModule, *mut NativeModule>,
+        __args_2: *const shared_ptr<NativeModule>,
     ) {
         __invoke_Lambda_ref_25a4(__args, __args_2);
     }
@@ -9221,7 +9197,7 @@ impl __invoke_void_return_wrapper_void_1 {
     #[inline]
     pub unsafe fn __call_Lambda_ref_a510(
         __args: *mut RunStream_TestMoreFunctionsCanBeSerializedCallback_Lambda,
-        __args_2: shared_ptr<NativeModule, *mut NativeModule>,
+        __args_2: shared_ptr<NativeModule>,
     ) {
         __invoke_Lambda_ref_2cfe(__args, __args_2);
     }
@@ -9229,7 +9205,7 @@ impl __invoke_void_return_wrapper_void_1 {
     #[inline]
     pub unsafe fn __call_Lambda_ref_c302(
         __args: *mut RunStream_TestMoreFunctionsCanBeSerializedCallbackWithTimeout_Lambda_1625,
-        __args_2: shared_ptr<NativeModule, *mut NativeModule>,
+        __args_2: shared_ptr<NativeModule>,
     ) {
         __invoke_Lambda_ref_12e9(__args, __args_2);
     }
@@ -9237,7 +9213,7 @@ impl __invoke_void_return_wrapper_void_1 {
     #[inline]
     pub unsafe fn __call_Lambda_ref_ec2b(
         __args: *mut RunStream_TestHardCachingThreshold_Lambda,
-        __args_2: *const shared_ptr<NativeModule, *mut NativeModule>,
+        __args_2: *const shared_ptr<NativeModule>,
     ) {
         __invoke_Lambda_ref_e524(__args, __args_2);
     }
@@ -9245,7 +9221,7 @@ impl __invoke_void_return_wrapper_void_1 {
     #[inline]
     pub unsafe fn __call_Lambda_ref_0d28(
         __args: *mut RunStream_RegressCachingTimeoutStuckAfterHardThreshold_Lambda_1834,
-        __args_2: *const shared_ptr<NativeModule, *mut NativeModule>,
+        __args_2: *const shared_ptr<NativeModule>,
     ) {
         __invoke_Lambda_ref_dc8c(__args, __args_2);
     }
@@ -9430,7 +9406,7 @@ pub unsafe fn __invoke_r_bool_Lambda_ref_Isolate_ptr(
 #[inline]
 pub unsafe fn __invoke_r_bool_Lambda_ref_Flags_ref(
     __args: *mut ArbitraryFlags_Lambda_58,
-    __args_2: Flags<i32, i32>,
+    __args_2: Flags<i32>,
 ) -> bool {
     __invoke_void_return_wrapper::<bool>::__call_Lambda_ref_Flags_ref(__args, __args_2)
 }
@@ -11805,7 +11781,7 @@ pub unsafe fn __Cr___invoke_r_void_Lambda_ref_JsonValue_Lambda_ref_JsonValue_ref
 #[inline]
 pub unsafe fn __invoke_r_void_Lambda_ref_b5fd(
     __args: *mut TestModuleSharingBetweenIsolates_Lambda,
-    __args_2: *mut shared_ptr<NativeModule, *mut NativeModule>,
+    __args_2: *mut shared_ptr<NativeModule>,
 ) {
     __invoke_void_return_wrapper_void_1::__call_Lambda_ref_c189(__args, __args_2);
 }
@@ -11813,7 +11789,7 @@ pub unsafe fn __invoke_r_void_Lambda_ref_b5fd(
 #[inline]
 pub unsafe fn __invoke_r_void_Lambda_ref_59c3(
     __args: *mut RunStream_TestIncrementalCaching_Lambda,
-    __args_2: *const shared_ptr<NativeModule, *mut NativeModule>,
+    __args_2: *const shared_ptr<NativeModule>,
 ) {
     __invoke_void_return_wrapper_void_1::__call_Lambda_ref_dbf9(__args, __args_2);
 }
@@ -11821,7 +11797,7 @@ pub unsafe fn __invoke_r_void_Lambda_ref_59c3(
 #[inline]
 pub unsafe fn __invoke_r_void_Lambda_ref_7811(
     __args: *mut RunStream_TestMoreFunctionsCanBeSerializedCallback_Lambda,
-    __args_2: shared_ptr<NativeModule, *mut NativeModule>,
+    __args_2: shared_ptr<NativeModule>,
 ) {
     __invoke_void_return_wrapper_void_1::__call_Lambda_ref_a510(__args, __args_2);
 }
@@ -11829,7 +11805,7 @@ pub unsafe fn __invoke_r_void_Lambda_ref_7811(
 #[inline]
 pub unsafe fn __invoke_r_void_Lambda_ref_6bf9(
     __args: *mut RunStream_TestMoreFunctionsCanBeSerializedCallbackWithTimeout_Lambda_1625,
-    __args_2: shared_ptr<NativeModule, *mut NativeModule>,
+    __args_2: shared_ptr<NativeModule>,
 ) {
     __invoke_void_return_wrapper_void_1::__call_Lambda_ref_c302(__args, __args_2);
 }
@@ -11837,7 +11813,7 @@ pub unsafe fn __invoke_r_void_Lambda_ref_6bf9(
 #[inline]
 pub unsafe fn __invoke_r_void_Lambda_ref_d108(
     __args: *mut RunStream_TestHardCachingThreshold_Lambda,
-    __args_2: *const shared_ptr<NativeModule, *mut NativeModule>,
+    __args_2: *const shared_ptr<NativeModule>,
 ) {
     __invoke_void_return_wrapper_void_1::__call_Lambda_ref_ec2b(__args, __args_2);
 }
@@ -11845,7 +11821,7 @@ pub unsafe fn __invoke_r_void_Lambda_ref_d108(
 #[inline]
 pub unsafe fn __invoke_r_void_Lambda_ref_8c4b(
     __args: *mut RunStream_RegressCachingTimeoutStuckAfterHardThreshold_Lambda_1834,
-    __args_2: *const shared_ptr<NativeModule, *mut NativeModule>,
+    __args_2: *const shared_ptr<NativeModule>,
 ) {
     __invoke_void_return_wrapper_void_1::__call_Lambda_ref_0d28(__args, __args_2);
 }

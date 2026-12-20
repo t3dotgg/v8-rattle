@@ -16,7 +16,7 @@ use crate::lib::__optional::optional::{
 };
 use crate::lib::fstream::ofstream;
 use crate::lib::ios::ios_base;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::template_meta_programming::string_literal::{
     StringLiteral, StringLiteral_11_value, StringLiteral_13_value, StringLiteral_17_value, StringLiteral_25_value,
 };
@@ -370,7 +370,7 @@ pub struct CodegenComponent {
     pub dependencies: *mut CompilationDependency,
     /// TODO(nicohartmann): Make {osr_helper} an optional once TurboFan's
     /// PipelineData is gone.
-    pub osr_helper: shared_ptr<OsrHelper, *mut OsrHelper>,
+    pub osr_helper: shared_ptr<OsrHelper>,
     pub jump_optimization_info: *mut JumpOptimizationInfo,
     pub max_unoptimized_frame_height: usize,
     pub max_pushed_argument_count: usize,
@@ -384,7 +384,7 @@ impl CodegenComponent {
             frame: std::ptr::null_mut::<Frame>(),
             code_generator: unique_ptr_CodeGenerator::new_157(),
             dependencies: std::ptr::null_mut::<CompilationDependency>(),
-            osr_helper: shared_ptr::<OsrHelper, *mut OsrHelper>::__Cr_new_2f63b(),
+            osr_helper: <shared_ptr<OsrHelper>>::__Cr_new_2f63b(),
             jump_optimization_info: std::ptr::null_mut::<JumpOptimizationInfo>(),
             max_unoptimized_frame_height: 0,
             max_pushed_argument_count: 0,
@@ -393,7 +393,7 @@ impl CodegenComponent {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        shared_ptr::<OsrHelper, *mut OsrHelper>::dtor(&raw mut (*this).osr_helper);
+        <shared_ptr<OsrHelper>>::dtor(&raw mut (*this).osr_helper);
         unique_ptr_CodeGenerator::__Cr_dtor_ac81a(&raw mut (*this).code_generator);
         ComponentWithZone::dtor(this as *mut ComponentWithZone);
     }
@@ -461,13 +461,13 @@ pub struct PipelineData {
     pub info_: *mut OptimizedCompilationInfo,
     pub debug_name_: unique_ptr_i8_array,
     /// TODO(nicohartmann): Use unique_ptr once TurboFan's pipeline data is gone.
-    pub broker_: shared_ptr<JSHeapBroker, *mut JSHeapBroker>,
+    pub broker_: shared_ptr<JSHeapBroker>,
     pub pipeline_statistics_: *mut TurbofanPipelineStatistics,
     pub dependencies_: *mut CompilationDependencies,
     pub start_source_position_: i32,
     pub assembler_options_: AssemblerOptions,
     pub code_: MaybeHandle<Code>,
-    pub source_position_output_: string,
+    pub source_position_output_: basic_string<i8>,
     pub runtime_call_stats_: *mut RuntimeCallStats,
     pub linkage_: *const Linkage,
     /// Components
@@ -524,8 +524,8 @@ impl PipelineData {
         __Cr_optional_695cf::<GraphComponent, __optional_move_base_GraphComponent_0>::__Cr_dtor_d0b13(
             &raw mut (*this).graph_component_,
         );
-        string::__Cr_dtor_8796b(&raw mut (*this).source_position_output_);
-        shared_ptr::<JSHeapBroker, *mut JSHeapBroker>::dtor(&raw mut (*this).broker_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).source_position_output_);
+        <shared_ptr<JSHeapBroker>>::dtor(&raw mut (*this).broker_);
         unique_ptr_i8_array::__Cr_dtor_1d923(&raw mut (*this).debug_name_);
         ZoneWithName::dtor(&raw mut (*this).compilation_zone_);
     }
@@ -550,13 +550,13 @@ impl PipelineData {
         } else {
             unique_ptr_i8_array::__Cr_new_435_2f58f()
         };
-        (*this).broker_ = shared_ptr::<JSHeapBroker, *mut JSHeapBroker>::__Cr_new_2f63b();
+        (*this).broker_ = <shared_ptr<JSHeapBroker>>::__Cr_new_2f63b();
         (*this).pipeline_statistics_ = std::ptr::null_mut::<TurbofanPipelineStatistics>();
         (*this).dependencies_ = std::ptr::null_mut::<CompilationDependencies>();
         (*this).start_source_position_ = start_source_position;
         (*this).assembler_options_ = *assembler_options;
         (*this).code_ = MaybeHandle::<Code>::new();
-        string::ctor(&raw mut (*this).source_position_output_);
+        <basic_string<i8>>::ctor(&raw mut (*this).source_position_output_);
         (*this).runtime_call_stats_ = std::ptr::null_mut::<RuntimeCallStats>();
         (*this).linkage_ = std::ptr::null::<Linkage>();
         (*this).builtin_component_ = __Cr_optional_15d95::<BuiltinComponent>::__Cr_new_0c043();
@@ -583,14 +583,11 @@ impl PipelineData {
     #[inline]
     pub unsafe fn InitializeBrokerAndDependencies(
         this: *mut Self,
-        mut broker: shared_ptr<JSHeapBroker, *mut JSHeapBroker>,
+        mut broker: shared_ptr<JSHeapBroker>,
         dependencies: *mut CompilationDependencies,
     ) {
         let _broker = rt::guard(&raw mut broker);
-        shared_ptr::<JSHeapBroker, *mut JSHeapBroker>::__Cr_op_assign_T_9eac1(
-            &raw mut (*this).broker_,
-            &raw mut broker,
-        );
+        <shared_ptr<JSHeapBroker>>::__Cr_op_assign_T_9eac1(&raw mut (*this).broker_, &raw mut broker);
         (*this).dependencies_ = dependencies;
     }
 
@@ -681,12 +678,12 @@ impl PipelineData {
     #[inline]
     pub unsafe fn InitializeCodegenComponent(
         this: *mut Self,
-        mut osr_helper: shared_ptr<OsrHelper, *mut OsrHelper>,
+        mut osr_helper: shared_ptr<OsrHelper>,
         jump_optimization_info: *mut JumpOptimizationInfo,
     ) {
         let _osr_helper = rt::guard(&raw mut osr_helper);
         __Cr_optional_695cf::<CodegenComponent, __optional_move_base_CodegenComponent_0>::__Cr_emplace_ZoneStats_ptr_ref_0_ZoneStats_ptr_ref_467_94d76(&raw mut (*this).codegen_component_, &raw mut (*this).zone_stats_);
-        shared_ptr::<OsrHelper, *mut OsrHelper>::__Cr_op_assign_T_9eac1(&raw mut (*__Cr_optional_695cf::<CodegenComponent, __optional_move_base_CodegenComponent_0>::__Cr_op_arrow_f3827(&raw mut (*this).codegen_component_)).osr_helper, &raw mut osr_helper);
+        <shared_ptr<OsrHelper>>::__Cr_op_assign_T_9eac1(&raw mut (*__Cr_optional_695cf::<CodegenComponent, __optional_move_base_CodegenComponent_0>::__Cr_op_arrow_f3827(&raw mut (*this).codegen_component_)).osr_helper, &raw mut osr_helper);
         (*__Cr_optional_695cf::<CodegenComponent, __optional_move_base_CodegenComponent_0>::__Cr_op_arrow_f3827(
             &raw mut (*this).codegen_component_,
         ))
@@ -1086,8 +1083,8 @@ impl PipelineData {
     }
 
     #[inline]
-    pub unsafe fn source_position_output(ret: *mut string, this: *const Self) {
-        string::__Cr_ctor_string_ref_366d5(ret, &raw const (*this).source_position_output_);
+    pub unsafe fn source_position_output(ret: *mut basic_string<i8>, this: *const Self) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, &raw const (*this).source_position_output_);
     }
 
     #[inline]

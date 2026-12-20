@@ -16,7 +16,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::opaque::{HeapObjectSizeTag, SharedFlagTag};
 use crate::src::api::api::Utils;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_i32_T_443_64a3b};
@@ -33,7 +33,7 @@ use crate::src::objects::casting::{
     internal_Cast_Tagged_Object_SourceLocation_520_19179,
 };
 use crate::src::objects::contexts::Context;
-use crate::src::objects::fixed_array::TaggedArrayBase_FixedArray_Object;
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_object::IsJSError;
 use crate::src::objects::js_function::JSFunction;
@@ -94,8 +94,8 @@ pub unsafe fn CheckExceptionInfos<const N: usize, const N_2: i32>(
     for i in 0..N_2 {
         let info = DirectHandle::<CallSiteInfo>::internal_new_T_Isolate_ptr_439a9(
             internal_Cast_Tagged_Object_SourceLocation_520_19179::<CallSiteInfo>(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    stack.internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    stack.internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i as u32,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -245,11 +245,11 @@ pub static WasmTrapPositionTest_RunWasmLiftoff_Unreachable_Test_test_info_: rt::
 
 pub unsafe fn start_WasmTrapPositionTest_RunWasmLiftoff_Unreachable_Test_test_info_() {
     *WasmTrapPositionTest_RunWasmLiftoff_Unreachable_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e2d2);
-        string::ctor_0(t_1.p(), c"WasmTrapPositionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmTrapPositionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Unreachable".as_ptr(),
@@ -259,7 +259,7 @@ pub unsafe fn start_WasmTrapPositionTest_RunWasmLiftoff_Unreachable_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-trap-position-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -351,11 +351,11 @@ pub static WasmTrapPositionTest_RunWasmTurbofan_Unreachable_Test_test_info_: rt:
 
 pub unsafe fn start_WasmTrapPositionTest_RunWasmTurbofan_Unreachable_Test_test_info_() {
     *WasmTrapPositionTest_RunWasmTurbofan_Unreachable_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_de00);
-        string::ctor_0(t_1.p(), c"WasmTrapPositionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmTrapPositionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Unreachable".as_ptr(),
@@ -365,7 +365,7 @@ pub unsafe fn start_WasmTrapPositionTest_RunWasmTurbofan_Unreachable_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-trap-position-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -539,11 +539,11 @@ pub static WasmTrapPositionTest_RunWasmLiftoff_IllegalLoad_Test_test_info_: rt::
 
 pub unsafe fn start_WasmTrapPositionTest_RunWasmLiftoff_IllegalLoad_Test_test_info_() {
     *WasmTrapPositionTest_RunWasmLiftoff_IllegalLoad_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0aca);
-        string::ctor_0(t_1.p(), c"WasmTrapPositionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmTrapPositionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_IllegalLoad".as_ptr(),
@@ -553,7 +553,7 @@ pub unsafe fn start_WasmTrapPositionTest_RunWasmLiftoff_IllegalLoad_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-trap-position-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -645,11 +645,11 @@ pub static WasmTrapPositionTest_RunWasmTurbofan_IllegalLoad_Test_test_info_: rt:
 
 pub unsafe fn start_WasmTrapPositionTest_RunWasmTurbofan_IllegalLoad_Test_test_info_() {
     *WasmTrapPositionTest_RunWasmTurbofan_IllegalLoad_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f228);
-        string::ctor_0(t_1.p(), c"WasmTrapPositionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmTrapPositionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_IllegalLoad".as_ptr(),
@@ -659,7 +659,7 @@ pub unsafe fn start_WasmTrapPositionTest_RunWasmTurbofan_IllegalLoad_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-trap-position-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

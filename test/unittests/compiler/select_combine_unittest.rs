@@ -9,7 +9,7 @@ use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_e6b1_4e6b1, make_unique_T_712, unique_ptr_0f1b, unique_ptr_1115, unique_ptr_8f0e, unique_ptr_e0ac,
     unique_ptr_e28c, unique_ptr_e570, unique_ptr_eb01,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{CmpEQImpl_usize_usize, V8_Fatal, base_CmpEQImpl_T_T_424_88ed3};
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::common::globals::branch_hint;
@@ -25,14 +25,12 @@ use crate::test_::unittests::compiler::codegen_tester::{
 };
 use crate::test_::unittests::copies::src::base::logging::{CmpEQImpl_90ae, CmpEQImpl_e87b};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithIsolateAndZone;
-use crate::test_::unittests::test_utils::{
-    TestWithIsolateAndZone, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithInternalIsolateMixin, WithZoneMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver_TestWithIsolateAndZone, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -2311,7 +2309,7 @@ pub static int32_bin_opcodes: rt::Const<[IrOpcode_Value; 6]> = rt::Const::new([
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SelectCombineTest_Word32SelectCombineInt32CompareZero_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -2348,7 +2346,9 @@ pub static SelectCombineTest_Word32SelectCombineInt32CompareZero_Test_VTABLE: rt
 impl SelectCombineTest_Word32SelectCombineInt32CompareZero_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SelectCombineTest_Word32SelectCombineInt32CompareZero_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2357,10 +2357,10 @@ impl SelectCombineTest_Word32SelectCombineInt32CompareZero_Test {
         rt::local!(features, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             features,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Uint32(),
         );
         let _features = rt::guard(features);
@@ -2377,10 +2377,10 @@ impl SelectCombineTest_Word32SelectCombineInt32CompareZero_Test {
                     rt::local!(m, BufferedRawMachineAssemblerTester<u32>);
                     BufferedRawMachineAssemblerTester::<u32>::ctor_MachineType_7130(
                         m,
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                         ),
-                        TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                         MachineType::Uint32(),
                         MachineType::Uint32(),
                         MachineType::Int32(),
@@ -2418,11 +2418,11 @@ pub static SelectCombineTest_Word32SelectCombineInt32CompareZero_Test_test_info_
 
 pub unsafe fn start_SelectCombineTest_Word32SelectCombineInt32CompareZero_Test_test_info_() {
     *SelectCombineTest_Word32SelectCombineInt32CompareZero_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8f0e);
-        string::ctor_0(t_1.p(), c"SelectCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SelectCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Word32SelectCombineInt32CompareZero".as_ptr(),
@@ -2432,7 +2432,7 @@ pub unsafe fn start_SelectCombineTest_Word32SelectCombineInt32CompareZero_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/select-combine-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2444,11 +2444,11 @@ pub unsafe fn start_SelectCombineTest_Word32SelectCombineInt32CompareZero_Test_t
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/select-combine-unittest.cc".as_ptr(),
                 239,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/select-combine-unittest.cc".as_ptr(),
                 239,
             ),
@@ -2467,14 +2467,16 @@ pub unsafe fn start_SelectCombineTest_Word32SelectCombineInt32CompareZero_Test_t
 impl SelectCombineTest_Word32SelectCombineInt32CompareZero_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SelectCombineTest_Word64SelectCombineInt32CompareZero_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -2511,7 +2513,9 @@ pub static SelectCombineTest_Word64SelectCombineInt32CompareZero_Test_VTABLE: rt
 impl SelectCombineTest_Word64SelectCombineInt32CompareZero_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SelectCombineTest_Word64SelectCombineInt32CompareZero_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2520,10 +2524,10 @@ impl SelectCombineTest_Word64SelectCombineInt32CompareZero_Test {
         rt::local!(features, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             features,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int32(),
         );
         let _features = rt::guard(features);
@@ -2540,10 +2544,10 @@ impl SelectCombineTest_Word64SelectCombineInt32CompareZero_Test {
                     rt::local!(m, BufferedRawMachineAssemblerTester<usize>);
                     BufferedRawMachineAssemblerTester::<usize>::ctor_MachineType_e5a9(
                         m,
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                         ),
-                        TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                         MachineType::Uint32(),
                         MachineType::Uint32(),
                         MachineType::Uint64(),
@@ -2589,11 +2593,11 @@ pub static SelectCombineTest_Word64SelectCombineInt32CompareZero_Test_test_info_
 
 pub unsafe fn start_SelectCombineTest_Word64SelectCombineInt32CompareZero_Test_test_info_() {
     *SelectCombineTest_Word64SelectCombineInt32CompareZero_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0f1b);
-        string::ctor_0(t_1.p(), c"SelectCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SelectCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Word64SelectCombineInt32CompareZero".as_ptr(),
@@ -2603,7 +2607,7 @@ pub unsafe fn start_SelectCombineTest_Word64SelectCombineInt32CompareZero_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/select-combine-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2615,11 +2619,11 @@ pub unsafe fn start_SelectCombineTest_Word64SelectCombineInt32CompareZero_Test_t
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/select-combine-unittest.cc".as_ptr(),
                 271,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/select-combine-unittest.cc".as_ptr(),
                 271,
             ),
@@ -2638,14 +2642,16 @@ pub unsafe fn start_SelectCombineTest_Word64SelectCombineInt32CompareZero_Test_t
 impl SelectCombineTest_Word64SelectCombineInt32CompareZero_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SelectCombineTest_Float32SelectCombineInt32CompareZero_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -2682,7 +2688,9 @@ pub static SelectCombineTest_Float32SelectCombineInt32CompareZero_Test_VTABLE: r
 impl SelectCombineTest_Float32SelectCombineInt32CompareZero_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SelectCombineTest_Float32SelectCombineInt32CompareZero_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2691,10 +2699,10 @@ impl SelectCombineTest_Float32SelectCombineInt32CompareZero_Test {
         rt::local!(features, RawMachineAssemblerTester_u32);
         RawMachineAssemblerTester_u32::ctor_MachineType(
             features,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Uint32(),
         );
         let _features = rt::guard(features);
@@ -2711,10 +2719,10 @@ impl SelectCombineTest_Float32SelectCombineInt32CompareZero_Test {
                     rt::local!(m, BufferedRawMachineAssemblerTester<f32>);
                     BufferedRawMachineAssemblerTester::<f32>::ctor_MachineType_223c(
                         m,
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                         ),
-                        TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                         MachineType::Uint32(),
                         MachineType::Uint32(),
                         MachineType::Float32(),
@@ -2754,11 +2762,11 @@ pub static SelectCombineTest_Float32SelectCombineInt32CompareZero_Test_test_info
 
 pub unsafe fn start_SelectCombineTest_Float32SelectCombineInt32CompareZero_Test_test_info_() {
     *SelectCombineTest_Float32SelectCombineInt32CompareZero_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1115);
-        string::ctor_0(t_1.p(), c"SelectCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SelectCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Float32SelectCombineInt32CompareZero".as_ptr(),
@@ -2768,7 +2776,7 @@ pub unsafe fn start_SelectCombineTest_Float32SelectCombineInt32CompareZero_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/select-combine-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2780,11 +2788,11 @@ pub unsafe fn start_SelectCombineTest_Float32SelectCombineInt32CompareZero_Test_
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/select-combine-unittest.cc".as_ptr(),
                 305,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/select-combine-unittest.cc".as_ptr(),
                 305,
             ),
@@ -2803,14 +2811,16 @@ pub unsafe fn start_SelectCombineTest_Float32SelectCombineInt32CompareZero_Test_
 impl SelectCombineTest_Float32SelectCombineInt32CompareZero_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SelectCombineTest_Float64SelectCombineInt32CompareZero_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -2847,7 +2857,9 @@ pub static SelectCombineTest_Float64SelectCombineInt32CompareZero_Test_VTABLE: r
 impl SelectCombineTest_Float64SelectCombineInt32CompareZero_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SelectCombineTest_Float64SelectCombineInt32CompareZero_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2856,10 +2868,10 @@ impl SelectCombineTest_Float64SelectCombineInt32CompareZero_Test {
         rt::local!(features, RawMachineAssemblerTester_u32);
         RawMachineAssemblerTester_u32::ctor_MachineType(
             features,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Uint32(),
         );
         let _features = rt::guard(features);
@@ -2876,10 +2888,10 @@ impl SelectCombineTest_Float64SelectCombineInt32CompareZero_Test {
                     rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
                     BufferedRawMachineAssemblerTester::<f64>::ctor_MachineType_ed22(
                         m,
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                         ),
-                        TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                         MachineType::Uint32(),
                         MachineType::Uint32(),
                         MachineType::Float64(),
@@ -2921,11 +2933,11 @@ pub static SelectCombineTest_Float64SelectCombineInt32CompareZero_Test_test_info
 
 pub unsafe fn start_SelectCombineTest_Float64SelectCombineInt32CompareZero_Test_test_info_() {
     *SelectCombineTest_Float64SelectCombineInt32CompareZero_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e28c);
-        string::ctor_0(t_1.p(), c"SelectCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SelectCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Float64SelectCombineInt32CompareZero".as_ptr(),
@@ -2935,7 +2947,7 @@ pub unsafe fn start_SelectCombineTest_Float64SelectCombineInt32CompareZero_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/select-combine-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2947,11 +2959,11 @@ pub unsafe fn start_SelectCombineTest_Float64SelectCombineInt32CompareZero_Test_
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/select-combine-unittest.cc".as_ptr(),
                 337,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/select-combine-unittest.cc".as_ptr(),
                 337,
             ),
@@ -2970,7 +2982,9 @@ pub unsafe fn start_SelectCombineTest_Float64SelectCombineInt32CompareZero_Test_
 impl SelectCombineTest_Float64SelectCombineInt32CompareZero_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -2994,7 +3008,7 @@ pub static int64_cmp_opcodes: rt::Const<[IrOpcode_Value; 5]> = rt::Const::new([
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SelectCombineTest_Word32SelectCombineInt64CompareZero_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -3031,7 +3045,9 @@ pub static SelectCombineTest_Word32SelectCombineInt64CompareZero_Test_VTABLE: rt
 impl SelectCombineTest_Word32SelectCombineInt64CompareZero_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SelectCombineTest_Word32SelectCombineInt64CompareZero_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3040,10 +3056,10 @@ impl SelectCombineTest_Word32SelectCombineInt64CompareZero_Test {
         rt::local!(features, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             features,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int32(),
         );
         let _features = rt::guard(features);
@@ -3060,10 +3076,10 @@ impl SelectCombineTest_Word32SelectCombineInt64CompareZero_Test {
                     rt::local!(m, BufferedRawMachineAssemblerTester<u32>);
                     BufferedRawMachineAssemblerTester::<u32>::ctor_MachineType_7130(
                         m,
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                         ),
-                        TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                         MachineType::Uint64(),
                         MachineType::Uint64(),
                         MachineType::Int32(),
@@ -3107,11 +3123,11 @@ pub static SelectCombineTest_Word32SelectCombineInt64CompareZero_Test_test_info_
 
 pub unsafe fn start_SelectCombineTest_Word32SelectCombineInt64CompareZero_Test_test_info_() {
     *SelectCombineTest_Word32SelectCombineInt64CompareZero_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_eb01);
-        string::ctor_0(t_1.p(), c"SelectCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SelectCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Word32SelectCombineInt64CompareZero".as_ptr(),
@@ -3121,7 +3137,7 @@ pub unsafe fn start_SelectCombineTest_Word32SelectCombineInt64CompareZero_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/select-combine-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3133,11 +3149,11 @@ pub unsafe fn start_SelectCombineTest_Word32SelectCombineInt64CompareZero_Test_t
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/select-combine-unittest.cc".as_ptr(),
                 378,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/select-combine-unittest.cc".as_ptr(),
                 378,
             ),
@@ -3156,14 +3172,16 @@ pub unsafe fn start_SelectCombineTest_Word32SelectCombineInt64CompareZero_Test_t
 impl SelectCombineTest_Word32SelectCombineInt64CompareZero_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SelectCombineTest_Word64SelectCombineInt64CompareZero_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -3200,7 +3218,9 @@ pub static SelectCombineTest_Word64SelectCombineInt64CompareZero_Test_VTABLE: rt
 impl SelectCombineTest_Word64SelectCombineInt64CompareZero_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SelectCombineTest_Word64SelectCombineInt64CompareZero_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3209,10 +3229,10 @@ impl SelectCombineTest_Word64SelectCombineInt64CompareZero_Test {
         rt::local!(features, RawMachineAssemblerTester_u32);
         RawMachineAssemblerTester_u32::ctor_MachineType(
             features,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Uint32(),
         );
         let _features = rt::guard(features);
@@ -3229,10 +3249,10 @@ impl SelectCombineTest_Word64SelectCombineInt64CompareZero_Test {
                     rt::local!(m, BufferedRawMachineAssemblerTester<usize>);
                     BufferedRawMachineAssemblerTester::<usize>::ctor_MachineType_e5a9(
                         m,
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                         ),
-                        TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                         MachineType::Uint64(),
                         MachineType::Uint64(),
                         MachineType::Uint64(),
@@ -3278,11 +3298,11 @@ pub static SelectCombineTest_Word64SelectCombineInt64CompareZero_Test_test_info_
 
 pub unsafe fn start_SelectCombineTest_Word64SelectCombineInt64CompareZero_Test_test_info_() {
     *SelectCombineTest_Word64SelectCombineInt64CompareZero_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_e6b1_4e6b1);
-        string::ctor_0(t_1.p(), c"SelectCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SelectCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Word64SelectCombineInt64CompareZero".as_ptr(),
@@ -3292,7 +3312,7 @@ pub unsafe fn start_SelectCombineTest_Word64SelectCombineInt64CompareZero_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/select-combine-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3304,11 +3324,11 @@ pub unsafe fn start_SelectCombineTest_Word64SelectCombineInt64CompareZero_Test_t
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/select-combine-unittest.cc".as_ptr(),
                 410,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/select-combine-unittest.cc".as_ptr(),
                 410,
             ),
@@ -3327,14 +3347,16 @@ pub unsafe fn start_SelectCombineTest_Word64SelectCombineInt64CompareZero_Test_t
 impl SelectCombineTest_Word64SelectCombineInt64CompareZero_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SelectCombineTest_Float32SelectCombineInt64CompareZero_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -3371,7 +3393,9 @@ pub static SelectCombineTest_Float32SelectCombineInt64CompareZero_Test_VTABLE: r
 impl SelectCombineTest_Float32SelectCombineInt64CompareZero_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SelectCombineTest_Float32SelectCombineInt64CompareZero_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3380,10 +3404,10 @@ impl SelectCombineTest_Float32SelectCombineInt64CompareZero_Test {
         rt::local!(features, RawMachineAssemblerTester_u32);
         RawMachineAssemblerTester_u32::ctor_MachineType(
             features,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Uint32(),
         );
         let _features = rt::guard(features);
@@ -3400,10 +3424,10 @@ impl SelectCombineTest_Float32SelectCombineInt64CompareZero_Test {
                     rt::local!(m, BufferedRawMachineAssemblerTester<f32>);
                     BufferedRawMachineAssemblerTester::<f32>::ctor_MachineType_223c(
                         m,
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                         ),
-                        TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                         MachineType::Uint64(),
                         MachineType::Uint64(),
                         MachineType::Float32(),
@@ -3448,11 +3472,11 @@ pub static SelectCombineTest_Float32SelectCombineInt64CompareZero_Test_test_info
 
 pub unsafe fn start_SelectCombineTest_Float32SelectCombineInt64CompareZero_Test_test_info_() {
     *SelectCombineTest_Float32SelectCombineInt64CompareZero_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e570);
-        string::ctor_0(t_1.p(), c"SelectCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SelectCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Float32SelectCombineInt64CompareZero".as_ptr(),
@@ -3462,7 +3486,7 @@ pub unsafe fn start_SelectCombineTest_Float32SelectCombineInt64CompareZero_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/select-combine-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3474,11 +3498,11 @@ pub unsafe fn start_SelectCombineTest_Float32SelectCombineInt64CompareZero_Test_
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/select-combine-unittest.cc".as_ptr(),
                 444,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/select-combine-unittest.cc".as_ptr(),
                 444,
             ),
@@ -3497,14 +3521,16 @@ pub unsafe fn start_SelectCombineTest_Float32SelectCombineInt64CompareZero_Test_
 impl SelectCombineTest_Float32SelectCombineInt64CompareZero_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SelectCombineTest_Float64SelectCombineInt64CompareZero_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -3541,7 +3567,9 @@ pub static SelectCombineTest_Float64SelectCombineInt64CompareZero_Test_VTABLE: r
 impl SelectCombineTest_Float64SelectCombineInt64CompareZero_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SelectCombineTest_Float64SelectCombineInt64CompareZero_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3550,10 +3578,10 @@ impl SelectCombineTest_Float64SelectCombineInt64CompareZero_Test {
         rt::local!(features, RawMachineAssemblerTester_u32);
         RawMachineAssemblerTester_u32::ctor_MachineType(
             features,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Uint32(),
         );
         let _features = rt::guard(features);
@@ -3570,10 +3598,10 @@ impl SelectCombineTest_Float64SelectCombineInt64CompareZero_Test {
                     rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
                     BufferedRawMachineAssemblerTester::<f64>::ctor_MachineType_ed22(
                         m,
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                         ),
-                        TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                         MachineType::Uint64(),
                         MachineType::Uint64(),
                         MachineType::Float64(),
@@ -3620,11 +3648,11 @@ pub static SelectCombineTest_Float64SelectCombineInt64CompareZero_Test_test_info
 
 pub unsafe fn start_SelectCombineTest_Float64SelectCombineInt64CompareZero_Test_test_info_() {
     *SelectCombineTest_Float64SelectCombineInt64CompareZero_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e0ac);
-        string::ctor_0(t_1.p(), c"SelectCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SelectCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Float64SelectCombineInt64CompareZero".as_ptr(),
@@ -3634,7 +3662,7 @@ pub unsafe fn start_SelectCombineTest_Float64SelectCombineInt64CompareZero_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/select-combine-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3646,11 +3674,11 @@ pub unsafe fn start_SelectCombineTest_Float64SelectCombineInt64CompareZero_Test_
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/select-combine-unittest.cc".as_ptr(),
                 476,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/select-combine-unittest.cc".as_ptr(),
                 476,
             ),
@@ -3669,6 +3697,8 @@ pub unsafe fn start_SelectCombineTest_Float64SelectCombineInt64CompareZero_Test_
 impl SelectCombineTest_Float64SelectCombineInt64CompareZero_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }

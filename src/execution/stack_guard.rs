@@ -364,6 +364,7 @@ pub struct StackGuard {
     pub isolate_: *mut Isolate,
     pub thread_local_: StackGuard_ThreadLocal,
 }
+const _: () = assert!(StackGuard::ALL_INTERRUPTS < u32::MAX);
 
 impl StackGuard {
     #[inline]
@@ -478,17 +479,17 @@ impl StackGuard {
     pub const INSTALL_MAGLEV_CODE: StackGuard_InterruptFlag = 1 << 8;
     pub const GLOBAL_SAFEPOINT: StackGuard_InterruptFlag = 1 << 9;
     pub const START_INCREMENTAL_MARKING: StackGuard_InterruptFlag = 1 << 10;
-    pub const ALL_INTERRUPTS: StackGuard_InterruptFlag = StackGuard::TERMINATE_EXECUTION
-        | StackGuard::GC_REQUEST
-        | StackGuard::INSTALL_CODE
-        | StackGuard::INSTALL_BASELINE_CODE
-        | StackGuard::API_INTERRUPT
-        | StackGuard::GROW_SHARED_MEMORY
-        | StackGuard::LOG_WASM_CODE
-        | StackGuard::WASM_CODE_GC
-        | StackGuard::INSTALL_MAGLEV_CODE
-        | StackGuard::GLOBAL_SAFEPOINT
-        | StackGuard::START_INCREMENTAL_MARKING
+    pub const ALL_INTERRUPTS: StackGuard_InterruptFlag = Self::TERMINATE_EXECUTION
+        | Self::GC_REQUEST
+        | Self::INSTALL_CODE
+        | Self::INSTALL_BASELINE_CODE
+        | Self::API_INTERRUPT
+        | Self::GROW_SHARED_MEMORY
+        | Self::LOG_WASM_CODE
+        | Self::WASM_CODE_GC
+        | Self::INSTALL_MAGLEV_CODE
+        | Self::GLOBAL_SAFEPOINT
+        | Self::START_INCREMENTAL_MARKING
         | 0;
 
     #[inline]

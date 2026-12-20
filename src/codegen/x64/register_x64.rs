@@ -4,7 +4,7 @@
 //
 // From src/codegen/x64/register-x64.h
 
-use crate::src::codegen::register_base::RegisterBase;
+use crate::src::codegen::register_base::{RegisterBase, kNumRegisters};
 use crate::src::common::globals::{AliasingKind, aliasing_kind};
 
 pub type RegisterCode = u32;
@@ -289,6 +289,7 @@ pub static RegisterName_Names_354: rt::Const<[*const i8; 16]> = rt::Const::new([
 #[inline]
 pub unsafe fn RegisterName(reg: Register) -> *const i8 {
     // Define {RegisterName} methods for the register types.
+    const { assert!(rt::len(RegisterName_Names_354.p()) == kNumRegisters as usize) };
     if reg.base.is_valid() {
         *(RegisterName_Names_354.p() as *const *const i8).offset(reg.base.code() as isize)
     } else {

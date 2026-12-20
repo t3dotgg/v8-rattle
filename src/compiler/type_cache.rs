@@ -157,6 +157,14 @@ pub struct TypeCache {
     /// range [0, 2], representing the possible IterationKinds.
     pub kJSArrayIteratorKindType: Type,
 }
+const _: () = assert!(JSDate::kYear as i32 == 0);
+const _: () = assert!(JSDate::kMonth as i32 == 1);
+const _: () = assert!(JSDate::kDay as i32 == 2);
+const _: () = assert!(JSDate::kWeekday as i32 == 3);
+const _: () = assert!(JSDate::kHour as i32 == 4);
+const _: () = assert!(JSDate::kMinute as i32 == 5);
+const _: () = assert!(JSDate::kSecond as i32 == 6);
+const _: () = assert!(JSDate::kFirstUncachedField as i32 == 7);
 
 impl TypeCache {
     #[inline]

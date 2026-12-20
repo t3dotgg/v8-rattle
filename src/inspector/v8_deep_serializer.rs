@@ -35,7 +35,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_DeepSerializationResult, unique_ptr_DictionaryValue, unique_ptr_FundamentalValue, unique_ptr_ListValue,
     unique_ptr_StringValue, unique_ptr_Value,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::copies::lib::__math::traits::signbit_void_f64;
 use crate::src::debug::debug_interface::{GetBigIntStringValue, GetInspector};
 use crate::src::inspector::string_16::{String16, String16Builder};
@@ -122,8 +122,8 @@ pub unsafe fn SerializeRegexp(
     let source = RegExp::GetSource(Local::<RegExp>::op_arrow(&raw const value));
     if !V8SerializationDuplicateTracker::takeCharacters(duplicateTracker, source) {
         {
-            rt::temp!(t_3, string);
-            string::ctor_0(
+            rt::temp!(t_3, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(
                 t_3.p(),
                 c"Object is too large to be returned by value".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -221,8 +221,8 @@ pub unsafe fn SerializeArrayValue(
     let length = Array::Length(Local::<Array>::op_arrow(&raw const value));
     if length > kMaxArrayLength {
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(
                 t_1.p(),
                 c"Array length exceeds maximum limit for deep serialization".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -233,8 +233,8 @@ pub unsafe fn SerializeArrayValue(
     }
     if !V8SerializationDuplicateTracker::takeValues(duplicateTracker, length) {
         {
-            rt::temp!(t_2, string);
-            string::ctor_0(
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(
                 t_2.p(),
                 c"Object is too large to be returned by value".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -253,8 +253,12 @@ pub unsafe fn SerializeArrayValue(
             &raw mut elementValue,
         ) {
             {
-                rt::temp!(t_3, string);
-                string::ctor_0(t_3.p(), c"exception during deep serialization".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_3, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_3.p(),
+                    c"exception during deep serialization".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 DispatchResponse::ServerError(ret, t_3.live());
             }
             return;
@@ -357,8 +361,8 @@ pub unsafe fn SerializeMap(
         let length = Array::Length(Local::<Array>::op_arrow(&raw const propertiesAndValues));
         if !V8SerializationDuplicateTracker::takeValues(duplicateTracker, length) {
             {
-                rt::temp!(t_3, string);
-                string::ctor_0(
+                rt::temp!(t_3, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
                     t_3.p(),
                     c"Object is too large to be returned by value".as_ptr(),
                     rt::zeroed!(allocator<i8>),
@@ -391,8 +395,8 @@ pub unsafe fn SerializeMap(
                     &raw mut propertyV8Value,
                 ) {
                     {
-                        rt::temp!(t_4, string);
-                        string::ctor_0(
+                        rt::temp!(t_4, basic_string<i8>);
+                        <basic_string<i8>>::ctor_0(
                             t_4.p(),
                             c"exception during deep serialization".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -405,8 +409,8 @@ pub unsafe fn SerializeMap(
                     let keyString = keyV8Value.v8_As_const_432_fa655::<String_>();
                     if !V8SerializationDuplicateTracker::takeCharacters(duplicateTracker, keyString) {
                         {
-                            rt::temp!(t_5, string);
-                            string::ctor_0(
+                            rt::temp!(t_5, basic_string<i8>);
+                            <basic_string<i8>>::ctor_0(
                                 t_5.p(),
                                 c"Object is too large to be returned by value".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -559,8 +563,12 @@ pub unsafe fn SerializeObjectValue(
         &raw mut propertyNames,
     ) {
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"exception during deep serialization".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(
+                t_1.p(),
+                c"exception during deep serialization".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             DispatchResponse::ServerError(ret, t_1.live());
         }
         return;
@@ -568,8 +576,8 @@ pub unsafe fn SerializeObjectValue(
     let length = Array::Length(Local::<Array>::op_arrow(&raw const propertyNames));
     if !V8SerializationDuplicateTracker::takeValues(duplicateTracker, length) {
         {
-            rt::temp!(t_2, string);
-            string::ctor_0(
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(
                 t_2.p(),
                 c"Object is too large to be returned by value".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -593,8 +601,12 @@ pub unsafe fn SerializeObjectValue(
             &raw mut keyV8Value,
         ) {
             {
-                rt::temp!(t_3, string);
-                string::ctor_0(t_3.p(), c"exception during deep serialization".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_3, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_3.p(),
+                    c"exception during deep serialization".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 DispatchResponse::ServerError(ret, t_3.live());
             }
             return;
@@ -609,8 +621,12 @@ pub unsafe fn SerializeObjectValue(
         );
         if hasRealNamedProperty.v8_IsNothing_const_179c1() {
             {
-                rt::temp!(t_4, string);
-                string::ctor_0(t_4.p(), c"exception during deep serialization".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_4, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_4.p(),
+                    c"exception during deep serialization".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 DispatchResponse::ServerError(ret, t_4.live());
             }
             return;
@@ -622,8 +638,8 @@ pub unsafe fn SerializeObjectValue(
         let keyString = keyV8Value.v8_As_const_432_fa655::<String_>();
         if !V8SerializationDuplicateTracker::takeCharacters(duplicateTracker, keyString) {
             {
-                rt::temp!(t_5, string);
-                string::ctor_0(
+                rt::temp!(t_5, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
                     t_5.p(),
                     c"Object is too large to be returned by value".as_ptr(),
                     rt::zeroed!(allocator<i8>),
@@ -644,8 +660,12 @@ pub unsafe fn SerializeObjectValue(
             &raw mut propertyV8Value,
         ) {
             {
-                rt::temp!(t_8, string);
-                string::ctor_0(t_8.p(), c"exception during deep serialization".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_8, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_8.p(),
+                    c"exception during deep serialization".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 DispatchResponse::ServerError(ret, t_8.live());
             }
             return;
@@ -1099,8 +1119,8 @@ impl V8DeepSerializer {
             let stringValue = GetBigIntStringValue(Isolate::GetCurrent(), bigInt);
             if !V8SerializationDuplicateTracker::takeCharacters(duplicateTracker, stringValue) {
                 {
-                    rt::temp!(t_18, string);
-                    string::ctor_0(
+                    rt::temp!(t_18, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(
                         t_18.p(),
                         c"Object is too large to be returned by value".as_ptr(),
                         rt::zeroed!(allocator<i8>),
@@ -1152,8 +1172,8 @@ impl V8DeepSerializer {
             let stringValue = value.v8_As_const_432_fa655::<String_>();
             if !V8SerializationDuplicateTracker::takeCharacters(duplicateTracker, stringValue) {
                 {
-                    rt::temp!(t_24, string);
-                    string::ctor_0(
+                    rt::temp!(t_24, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(
                         t_24.p(),
                         c"Object is too large to be returned by value".as_ptr(),
                         rt::zeroed!(allocator<i8>),
@@ -1212,8 +1232,8 @@ impl V8DeepSerializer {
             );
             if !(*result).to_bool() {
                 {
-                    rt::temp!(t_29, string);
-                    string::ctor_0(
+                    rt::temp!(t_29, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(
                         t_29.p(),
                         c"exception during deep serialization".as_ptr(),
                         rt::zeroed!(allocator<i8>),
@@ -1259,8 +1279,8 @@ impl V8DeepSerializer {
             );
             if !(*result).to_bool() {
                 {
-                    rt::temp!(t_32, string);
-                    string::ctor_0(
+                    rt::temp!(t_32, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(
                         t_32.p(),
                         c"exception during deep serialization".as_ptr(),
                         rt::zeroed!(allocator<i8>),
@@ -1288,7 +1308,7 @@ impl V8DeepSerializer {
                     {
                         let mut t_37 = rt::room!(StringView);
                         rt::temp!(t_35, String16);
-                        rt::temp!(t_34, string);
+                        rt::temp!(t_34, basic_string<i8>);
                         String16::utf8(t_34.p(), {
                             toString16(t_35.p(), {
                                 let this_36 = (*embedderDeepSerializedResult.op_arrow()).errorMessage.op_arrow()
@@ -1385,8 +1405,12 @@ impl V8DeepSerializer {
         );
         if !(*result).to_bool() {
             {
-                rt::temp!(t_43, string);
-                string::ctor_0(t_43.p(), c"exception during deep serialization".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_43, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_43.p(),
+                    c"exception during deep serialization".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 DispatchResponse::ServerError(ret, t_43.live());
             }
             return;

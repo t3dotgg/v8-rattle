@@ -27,7 +27,7 @@ use crate::lib::__vector::vector::vector_i8_ptr;
 use crate::lib::future::{async__fn_i32_ref_FunctionRef_fn_ref, future_i32, launch_};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::spawn::{posix_spawn_file_actions_t, posix_spawnattr_t};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::functional::function_ref::{FunctionRef, absl_FunctionRef_fn_f1771};
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
@@ -40,11 +40,13 @@ use crate::lib::variant::variant_ExitCodeT_SignalT;
 use crate::lib::x86_64_linux_gnu::bits::poll2::poll;
 use crate::lib::x86_64_linux_gnu::bits::unistd::read;
 use crate::lib::x86_64_linux_gnu::sys::poll::pollfd;
-use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapPolicy, flat_hash_map_string_string_e516};
-use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
+    FlatHashMapPolicy_string_string, flat_hash_map_string_string_e516,
+};
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type_string_string;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    container_internal_op_ne_const_iterator_ref_const_iterator_ref_2711f, raw_hash_set_FlatHashMapPolicy_string_string,
-    raw_hash_set_FlatHashMapPolicy_string_string_const_iterator,
+    container_internal_op_ne_const_iterator_ref_const_iterator_ref_2711f, container_internal_raw_hash_set_60269,
+    container_internal_raw_hash_set_const_iterator_3b3d9,
 };
 
 impl TerminationStatus {
@@ -323,7 +325,7 @@ impl SubProcess {
     /// Do fork() and exec() in one step, using posix_spawnp().
     pub unsafe fn StartChild(
         this: *mut Self,
-        command_line: Span<string, *const string>,
+        command_line: Span<basic_string<i8>>,
         environment: *const __Cr_optional_695cf<flat_hash_map_string_string_e516, __optional_move_base_0a2f>,
     ) -> i32 {
         let mut actions = Self::CreateChildFileActions(this);
@@ -335,8 +337,8 @@ impl SubProcess {
         let mut i: i32 = 0;
         while (i as usize) < argc {
             *vector_i8_ptr::op_index(argv, i as usize) = strndup(
-                string::__Cr_data_const_40dc9(command_line.absl_op_index_usize_const_f35fb(i as usize)),
-                string::__Cr_size_const_a6eef(command_line.absl_op_index_usize_const_f35fb(i as usize)),
+                <basic_string<i8>>::__Cr_data_const_40dc9(command_line.absl_op_index_usize_const_f35fb(i as usize)),
+                <basic_string<i8>>::__Cr_size_const_a6eef(command_line.absl_op_index_usize_const_f35fb(i as usize)),
             );
             i = i.wrapping_add(1);
         }
@@ -345,35 +347,43 @@ impl SubProcess {
         let _envp = rt::guard(&raw mut envp);
         if __optional_storage_base_380b::__Cr_has_value_const_c7ad7(&raw const (*environment).base.base.base.base.base)
         {
-            let envc = raw_hash_set_FlatHashMapPolicy_string_string::size(__Cr_optional_695cf::<
-                flat_hash_map_string_string_e516,
-                __optional_move_base_0a2f,
-            >::__Cr_op_arrow_const_f305d(
-                environment
-            )
-                as *const raw_hash_set_FlatHashMapPolicy_string_string);
+            let envc =
+                container_internal_raw_hash_set_60269::<FlatHashMapPolicy_string_string>::size(__Cr_optional_695cf::<
+                    flat_hash_map_string_string_e516,
+                    __optional_move_base_0a2f,
+                >::__Cr_op_arrow_const_f305d(
+                    environment
+                )
+                    as *const container_internal_raw_hash_set_60269<FlatHashMapPolicy_string_string>);
             vector_i8_ptr::__Cr_resize_usize_7584b(&raw mut envp, envc.wrapping_add(1));
             let mut i: i32 = 0;
             let range_1 = __Cr_optional_695cf::<flat_hash_map_string_string_e516, __optional_move_base_0a2f>::__Cr_op_deref_const_09ebd(environment);
-            let mut begin_1 = raw_hash_set_FlatHashMapPolicy_string_string::begin_const::<map_slot_type<string, string>>(
-                range_1 as *const raw_hash_set_FlatHashMapPolicy_string_string,
+            let mut begin_1 = container_internal_raw_hash_set_60269::<FlatHashMapPolicy_string_string>::begin_const::<
+                map_slot_type_string_string,
+            >(
+                range_1 as *const container_internal_raw_hash_set_60269<FlatHashMapPolicy_string_string>,
             );
-            let end_1 = raw_hash_set_FlatHashMapPolicy_string_string::end_const::<map_slot_type<string, string>>(
-                range_1 as *const raw_hash_set_FlatHashMapPolicy_string_string,
+            let end_1 = container_internal_raw_hash_set_60269::<FlatHashMapPolicy_string_string>::end_const::<
+                map_slot_type_string_string,
+            >(
+                range_1 as *const container_internal_raw_hash_set_60269<FlatHashMapPolicy_string_string>
             );
             while container_internal_op_ne_const_iterator_ref_const_iterator_ref_2711f::<
-                FlatHashMapPolicy<string, string>,
-                map_slot_type<string, string>,
+                FlatHashMapPolicy_string_string,
+                map_slot_type_string_string,
             >(&raw const begin_1, &raw const end_1)
             {
-                let parts = raw_hash_set_FlatHashMapPolicy_string_string_const_iterator::container_internal_op_deref_const_bf147(&raw const begin_1);
-                let key = __Cr_get_T_604_b0417::<string, string>(parts);
-                let value = __Cr_get_T_604_94f2d::<string, string>(parts);
+                let parts = container_internal_raw_hash_set_const_iterator_3b3d9::<
+                    FlatHashMapPolicy_string_string,
+                    map_slot_type_string_string,
+                >::container_internal_op_deref_const_bf147(&raw const begin_1);
+                let key = __Cr_get_T_604_b0417::<basic_string<i8>, basic_string<i8>>(parts);
+                let value = __Cr_get_T_604_94f2d::<basic_string<i8>, basic_string<i8>>(parts);
                 {
                     let mut t_3 = rt::room!(AlphaNum);
                     let mut t_4 = rt::room!(AlphaNum);
                     let mut t_5 = rt::room!(AlphaNum);
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref(
                         t_1.p(),
                         {
@@ -393,9 +403,12 @@ impl SubProcess {
                         let v_2 = i;
                         i = v_2.wrapping_add(1);
                         v_2
-                    } as usize) = strdup(string::__Cr_c_str_const_e0295(t_1.live()));
+                    } as usize) = strdup(<basic_string<i8>>::__Cr_c_str_const_e0295(t_1.live()));
                 }
-                raw_hash_set_FlatHashMapPolicy_string_string_const_iterator::op_inc(&raw mut begin_1);
+                container_internal_raw_hash_set_const_iterator_3b3d9::<
+                    FlatHashMapPolicy_string_string,
+                    map_slot_type_string_string,
+                >::op_inc(&raw mut begin_1);
             }
             *vector_i8_ptr::op_index(&raw mut envp, envc) = std::ptr::null_mut::<i8>();
         }
@@ -636,7 +649,7 @@ pub unsafe fn WaitWithStopChecker(pid: i32, should_stop: FunctionRef<unsafe fn(u
 impl SubProcess {
     pub unsafe fn Run(
         this: *mut Self,
-        command_line: Span<string, *const string>,
+        command_line: Span<basic_string<i8>>,
         on_stdout_output: absl_FunctionRef_fn_f1771,
         on_stderr_output: absl_FunctionRef_fn_f1771,
         mut should_stop: FunctionRef<unsafe fn(usize) -> bool>,
@@ -671,7 +684,7 @@ impl SubProcess {
 /// `should_stop` callback is provided, it will be periodically called: process
 /// would be terminated when it returns true.
 pub unsafe fn RunCommandWithCallbacks(
-    command_line: Span<string, *const string>,
+    command_line: Span<basic_string<i8>>,
     on_stdout_output: absl_FunctionRef_fn_f1771,
     on_stderr_output: absl_FunctionRef_fn_f1771,
     should_stop: FunctionRef<unsafe fn(usize) -> bool>,
@@ -689,16 +702,16 @@ pub unsafe fn RunCommandWithCallbacks(
 /// timeout. The timeout will be rounded up to seconds.
 pub unsafe fn RunCommand(
     ret: *mut RunResults,
-    command_line: Span<string, *const string>,
+    command_line: Span<basic_string<i8>>,
     environment: *const __Cr_optional_695cf<flat_hash_map_string_string_e516, __optional_move_base_0a2f>,
     timeout: Duration,
 ) {
     let wait_until = op_add(Now(), timeout);
-    rt::local!(stdout_str, string);
-    string::ctor(stdout_str);
+    rt::local!(stdout_str, basic_string<i8>);
+    <basic_string<i8>>::ctor(stdout_str);
     let _stdout_str = rt::guard(stdout_str);
-    rt::local!(stderr_str, string);
-    string::ctor(stderr_str);
+    rt::local!(stderr_str, basic_string<i8>);
+    <basic_string<i8>>::ctor(stderr_str);
     let _stderr_str = rt::guard(stderr_str);
     let status = RunCommandWithCallbacks(
         command_line,
@@ -710,33 +723,33 @@ pub unsafe fn RunCommand(
         environment,
     );
     (*ret).status = status;
-    string::__Cr_ctor_string_ref_c350e(&raw mut (*ret).stdout_output, stdout_str);
-    string::__Cr_ctor_string_ref_c350e(&raw mut (*ret).stderr_output, stderr_str);
+    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*ret).stdout_output, stdout_str);
+    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*ret).stderr_output, stderr_str);
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunCommand_Lambda_351 {
-    pub stdout_str: *mut string,
+    pub stdout_str: *mut basic_string<i8>,
 }
 
 impl RunCommand_Lambda_351 {
     #[inline]
     pub unsafe fn call(this: *const Self, output: basic_string_view<i8, char_traits_i8>) {
-        string::append_string_view_0((*this).stdout_str, output);
+        <basic_string<i8>>::append_string_view_0((*this).stdout_str, output);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunCommand_Lambda_352 {
-    pub stderr_str: *mut string,
+    pub stderr_str: *mut basic_string<i8>,
 }
 
 impl RunCommand_Lambda_352 {
     #[inline]
     pub unsafe fn call(this: *const Self, output: basic_string_view<i8, char_traits_i8>) {
-        string::append_string_view_0((*this).stderr_str, output);
+        <basic_string<i8>>::append_string_view_0((*this).stderr_str, output);
     }
 }
 
@@ -769,7 +782,7 @@ pub struct RunResults {
     /// Termination status.
     pub status: TerminationStatus,
     /// Contents of stdout.
-    pub stdout_output: string,
+    pub stdout_output: basic_string<i8>,
     /// Contents of stderr.
-    pub stderr_output: string,
+    pub stderr_output: basic_string<i8>,
 }

@@ -6,11 +6,11 @@
 
 use crate::include::v8_internal::{
     TagRange, kCppHeapPointerIndexShift, kCppHeapPointerMarkBit, kCppHeapPointerPayloadShift, kCppHeapPointerTagMask,
-    kCppHeapPointerTagShift, kNullAddress, kNullCppHeapPointerHandle,
+    kCppHeapPointerTagShift, kMaxCppHeapPointers, kNullAddress, kNullCppHeapPointerHandle,
 };
 use crate::include::v8_sandbox::{CppHeapPointerTag, cpp_heap_pointer_tag};
 use crate::lib::__atomic::atomic::{
-    __Cr___atomic_base_FreelistHead_0_a99c2, __atomic_base_ForceState_0, __atomic_base_e7bb, atomic_e0bc,
+    __Cr___atomic_base_65f19, __Cr___atomic_base_FreelistHead_0_a99c2, __atomic_base_e7bb, atomic_e0bc,
 };
 use crate::lib::__atomic::memory_order::{memory_order_acquire, memory_order_relaxed, memory_order_release};
 use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_fef81, reverse_iterator};
@@ -121,6 +121,7 @@ impl CppHeapPointerTableEntry {
     /// on the freelist.
     #[inline]
     pub unsafe fn MakeFreelistEntry(this: *mut Self, next_entry_index: u32) {
+        const { assert!(kMaxCppHeapPointers <= u32::MAX as usize) };
         let new_payload = TaggedPayload::<CppHeapPointerTableEntry_CppHeapPointerTablePayloadTaggingScheme>::new::<
             {
                 TaggedPayload::<CppHeapPointerTableEntry_CppHeapPointerTablePayloadTaggingScheme>::internal_kPayloadShift_764b9
@@ -381,7 +382,7 @@ impl CppHeapPointerTable {
         __Cr___atomic_base_FreelistHead_0_a99c2::store_FreelistHead(&raw mut (*(space as *mut ExternalEntityTable_Space<CppHeapPointerTableEntry, 536870912>)).freelist_head_.base, ExternalEntityTable::<CppHeapPointerTableEntry, 536870912>::internal_kEntryAllocationIsForbiddenMarker_56a23, memory_order_relaxed);
         // When compacting, we can compute the number of unused segments at the end of
         // the table and skip those during sweeping.
-        let mut start_of_evacuation_area = __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+        let mut start_of_evacuation_area = <__Cr___atomic_base_65f19<u32>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*space).base.start_of_evacuation_area_.base.base,
             memory_order_relaxed,
         );

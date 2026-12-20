@@ -15,27 +15,25 @@ use crate::src::execution::simulator::{
     GeneratedCode_i32_i32_i32, GeneratedCode_i32_i32_i32_i32, GeneratedCode_i32_i32_i32_ptr_i32_ptr_i32_ptr,
     GeneratedCode_i32_i32_i32_u32, GeneratedCode_i32_i32_u32_i32, GeneratedCode_i32_i32_u32_u32,
     GeneratedCode_i32_i8_i8_ptr_i8_ptr_i8_ptr, GeneratedCode_i32_i8_ptr_i16_ptr, GeneratedCode_i32_i8_ptr_i8_ptr,
-    GeneratedCode_i32_i8_ptr_i8_ptr_i16_ptr, GeneratedCode_i32_isize, GeneratedCode_i32_isize_4703,
-    GeneratedCode_i32_isize_isize, GeneratedCode_i32_isize_ptr_isize_ptr, GeneratedCode_i32_u16_ptr_i16_ptr,
-    GeneratedCode_i32_u16_ptr_u16_ptr, GeneratedCode_i32_u16_ptr_u32_ptr, GeneratedCode_i32_u32,
-    GeneratedCode_i32_u32_i32_u32, GeneratedCode_i32_u32_u32, GeneratedCode_i32_u32_u32_u32,
-    GeneratedCode_i32_u8_ptr_u16_ptr, GeneratedCode_i32_usize, GeneratedCode_i32_usize_ptr_37c0,
-    GeneratedCode_i32_usize_ptr_d7e2, GeneratedCode_i32_void_ptr, GeneratedCode_i32_void_ptr_3196,
-    GeneratedCode_i32_void_ptr_void_ptr, GeneratedCode_i32_void_ptr_void_ptr_i32,
-    GeneratedCode_i32_void_ptr_void_ptr_void_ptr, GeneratedCode_isize_f64_f64_0eb3, GeneratedCode_isize_f64_f64_83b9,
-    GeneratedCode_isize_f64_f64_eb14, GeneratedCode_isize_f64_isize_e13c, GeneratedCode_isize_isize,
-    GeneratedCode_isize_isize_a07f, GeneratedCode_isize_isize_bd22, GeneratedCode_isize_isize_c73c,
-    GeneratedCode_isize_isize_f64_a5f0, GeneratedCode_isize_isize_f64_isize, GeneratedCode_isize_isize_isize,
-    GeneratedCode_u16_u16_ptr, GeneratedCode_u32_f32_f32_f32_f32, GeneratedCode_u32_f64,
+    GeneratedCode_i32_i8_ptr_i8_ptr_i16_ptr, GeneratedCode_i32_isize_4703, GeneratedCode_i32_isize_isize,
+    GeneratedCode_i32_isize_ptr_isize_ptr, GeneratedCode_i32_u16_ptr_i16_ptr, GeneratedCode_i32_u16_ptr_u16_ptr,
+    GeneratedCode_i32_u16_ptr_u32_ptr, GeneratedCode_i32_u32_i32_u32, GeneratedCode_i32_u32_u32,
+    GeneratedCode_i32_u32_u32_u32, GeneratedCode_i32_u8_ptr_u16_ptr, GeneratedCode_i32_usize_ptr_37c0,
+    GeneratedCode_i32_usize_ptr_d7e2, GeneratedCode_i32_void_ptr_3196, GeneratedCode_i32_void_ptr_void_ptr,
+    GeneratedCode_i32_void_ptr_void_ptr_i32, GeneratedCode_i32_void_ptr_void_ptr_void_ptr,
+    GeneratedCode_isize_f64_f64_0eb3, GeneratedCode_isize_f64_f64_83b9, GeneratedCode_isize_f64_f64_eb14,
+    GeneratedCode_isize_f64_isize_e13c, GeneratedCode_isize_isize, GeneratedCode_isize_isize_a07f,
+    GeneratedCode_isize_isize_bd22, GeneratedCode_isize_isize_c73c, GeneratedCode_isize_isize_f64_a5f0,
+    GeneratedCode_isize_isize_f64_isize, GeneratedCode_isize_isize_isize, GeneratedCode_u32_f32_f32_f32_f32,
     GeneratedCode_u32_f64_f64_f64_f64, GeneratedCode_u32_u32, GeneratedCode_u32_u32_u32_f32_f64,
     GeneratedCode_u32_u32_u32_u32, GeneratedCode_u32_u32_u32_u32_u32, GeneratedCode_u32_usize_usize_usize_usize,
-    GeneratedCode_usize_i32, GeneratedCode_usize_usize, GeneratedCode_usize_usize_ptr_usize_ptr,
-    GeneratedCode_void_const_u32_ptr_u32_ptr, GeneratedCode_void_i32, GeneratedCode_void_void_ptr,
-    GeneratedCode_void_void_ptr_8696, GeneratedCode_void_void_ptr_void_ptr,
-    GeneratedCode_void_void_ptr_void_ptr_void_ptr, internal_GeneratedCode_f6563,
+    GeneratedCode_usize_usize, GeneratedCode_usize_usize_ptr_usize_ptr, GeneratedCode_void_const_u32_ptr_u32_ptr,
+    GeneratedCode_void_i32, GeneratedCode_void_void_ptr, GeneratedCode_void_void_ptr_8696,
+    GeneratedCode_void_void_ptr_void_ptr, GeneratedCode_void_void_ptr_void_ptr_void_ptr, internal_GeneratedCode_5aa81,
+    internal_GeneratedCode_f6563,
 };
 use crate::src::objects::code::Code;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 
 /// Use this class either as {GeneratedCode<ret, arg1, arg2>} or
 /// {GeneratedCode<ret(arg1, arg2)>} (see specialization below).
@@ -193,7 +191,7 @@ impl GeneratedCode_f64_isize_isize_8731 {
     }
 }
 
-impl internal_GeneratedCode_f6563<f64, unsafe fn() -> f64> {
+impl internal_GeneratedCode_f6563<f64> {
     #[inline]
     pub unsafe fn internal_FromAddress_Isolate_ptr_usize_50195(isolate: *mut Isolate, addr: usize) -> Self {
         Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr), _of: std::marker::PhantomData }
@@ -217,7 +215,7 @@ impl GeneratedCode_f32_f32_f32 {
     #[inline]
     pub unsafe fn internal_FromCode_Isolate_ptr_Tagged_Code_a8015(
         isolate: *mut Isolate,
-        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        code: internal_Tagged_c3d49<Code>,
     ) -> Self {
         Self::internal_FromAddress_Isolate_ptr_usize_3684e(isolate, Code::instruction_start(code.op_arrow()))
     }
@@ -228,7 +226,7 @@ impl GeneratedCode_f32_f32_f32 {
     }
 }
 
-impl internal_GeneratedCode_f6563<*mut i32, unsafe fn() -> *mut i32> {
+impl internal_GeneratedCode_f6563<*mut i32> {
     #[inline]
     pub unsafe fn internal_FromAddress_Isolate_ptr_usize_48f43(isolate: *mut Isolate, addr: usize) -> Self {
         Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr), _of: std::marker::PhantomData }
@@ -252,7 +250,7 @@ impl GeneratedCode_i32_f64_f64_f64 {
     #[inline]
     pub unsafe fn internal_FromCode_Isolate_ptr_Tagged_Code_8aba7(
         isolate: *mut Isolate,
-        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        code: internal_Tagged_c3d49<Code>,
     ) -> Self {
         Self::internal_FromAddress_Isolate_ptr_usize_bc69c(isolate, Code::instruction_start(code.op_arrow()))
     }
@@ -272,7 +270,7 @@ impl GeneratedCode_i32_f32_f32_f32 {
     #[inline]
     pub unsafe fn internal_FromCode_Isolate_ptr_Tagged_Code_ba543(
         isolate: *mut Isolate,
-        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        code: internal_Tagged_c3d49<Code>,
     ) -> Self {
         Self::internal_FromAddress_Isolate_ptr_usize_91ce9(isolate, Code::instruction_start(code.op_arrow()))
     }
@@ -292,7 +290,7 @@ impl GeneratedCode_i32_f32_f32 {
     #[inline]
     pub unsafe fn internal_FromCode_Isolate_ptr_Tagged_Code_1302f(
         isolate: *mut Isolate,
-        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        code: internal_Tagged_c3d49<Code>,
     ) -> Self {
         Self::internal_FromAddress_Isolate_ptr_usize_2be74(isolate, Code::instruction_start(code.op_arrow()))
     }
@@ -410,7 +408,7 @@ impl GeneratedCode_i32_i32 {
     }
 }
 
-impl GeneratedCode_i32_isize {
+impl internal_GeneratedCode_5aa81<i32, isize> {
     #[inline]
     pub unsafe fn internal_FromAddress_Isolate_ptr_usize_7c671(isolate: *mut Isolate, addr: usize) -> Self {
         Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr), _of: std::marker::PhantomData }
@@ -419,7 +417,7 @@ impl GeneratedCode_i32_isize {
     #[inline]
     pub unsafe fn internal_FromCode_Isolate_ptr_Tagged_Code_d62c1(
         isolate: *mut Isolate,
-        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        code: internal_Tagged_c3d49<Code>,
     ) -> Self {
         Self::internal_FromAddress_Isolate_ptr_usize_7c671(isolate, Code::instruction_start(code.op_arrow()))
     }
@@ -491,7 +489,7 @@ impl GeneratedCode_i32_u32_u32 {
     }
 }
 
-impl GeneratedCode_i32_u32 {
+impl internal_GeneratedCode_5aa81<i32, u32> {
     #[inline]
     pub unsafe fn internal_FromAddress_Isolate_ptr_usize_51c9b(isolate: *mut Isolate, addr: usize) -> Self {
         Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr), _of: std::marker::PhantomData }
@@ -508,7 +506,7 @@ impl GeneratedCode_i32_u32 {
     }
 }
 
-impl GeneratedCode_i32_usize {
+impl internal_GeneratedCode_5aa81<i32, usize> {
     #[inline]
     pub unsafe fn internal_FromAddress_Isolate_ptr_usize_14be6(isolate: *mut Isolate, addr: usize) -> Self {
         Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr), _of: std::marker::PhantomData }
@@ -679,7 +677,7 @@ impl GeneratedCode_i32_void_ptr_void_ptr {
     }
 }
 
-impl GeneratedCode_i32_void_ptr {
+impl internal_GeneratedCode_5aa81<i32, *mut rt::c_void> {
     #[inline]
     pub unsafe fn internal_FromAddress_Isolate_ptr_usize_502c9(isolate: *mut Isolate, addr: usize) -> Self {
         Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr), _of: std::marker::PhantomData }
@@ -1426,7 +1424,7 @@ impl GeneratedCode_isize_isize {
     }
 }
 
-impl internal_GeneratedCode_f6563<isize, unsafe fn() -> isize> {
+impl internal_GeneratedCode_f6563<isize> {
     #[inline]
     pub unsafe fn internal_FromAddress_Isolate_ptr_usize_5e5fa(isolate: *mut Isolate, addr: usize) -> Self {
         Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr), _of: std::marker::PhantomData }
@@ -1440,7 +1438,7 @@ impl internal_GeneratedCode_f6563<isize, unsafe fn() -> isize> {
     #[inline]
     pub unsafe fn internal_FromCode_Isolate_ptr_Tagged_Code_6681f(
         isolate: *mut Isolate,
-        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        code: internal_Tagged_c3d49<Code>,
     ) -> Self {
         Self::internal_FromAddress_Isolate_ptr_usize_5e5fa(isolate, Code::instruction_start(code.op_arrow()))
     }
@@ -1454,7 +1452,7 @@ impl internal_GeneratedCode_f6563<isize, unsafe fn() -> isize> {
     pub unsafe fn internal_CallSandboxed_95d25(this: *mut Self) -> isize { Self::internal_Call_d48a2(this) }
 }
 
-impl internal_GeneratedCode_f6563<i16, unsafe fn() -> i16> {
+impl internal_GeneratedCode_f6563<i16> {
     #[inline]
     pub unsafe fn internal_FromAddress_Isolate_ptr_usize_8b2d8(isolate: *mut Isolate, addr: usize) -> Self {
         Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr), _of: std::marker::PhantomData }
@@ -1469,7 +1467,7 @@ impl internal_GeneratedCode_f6563<i16, unsafe fn() -> i16> {
     pub unsafe fn internal_CallSandboxed_d799b(this: *mut Self) -> i16 { Self::internal_Call_91e0c(this) }
 }
 
-impl internal_GeneratedCode_f6563<i8, unsafe fn() -> i8> {
+impl internal_GeneratedCode_f6563<i8> {
     #[inline]
     pub unsafe fn internal_FromAddress_Isolate_ptr_usize_775be(isolate: *mut Isolate, addr: usize) -> Self {
         Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr), _of: std::marker::PhantomData }
@@ -1484,7 +1482,7 @@ impl internal_GeneratedCode_f6563<i8, unsafe fn() -> i8> {
     pub unsafe fn internal_CallSandboxed_17daa(this: *mut Self) -> i8 { Self::internal_Call_fc5b2(this) }
 }
 
-impl internal_GeneratedCode_f6563<u8, unsafe fn() -> u8> {
+impl internal_GeneratedCode_f6563<u8> {
     #[inline]
     pub unsafe fn internal_FromAddress_Isolate_ptr_usize_f5089(isolate: *mut Isolate, addr: usize) -> Self {
         Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr), _of: std::marker::PhantomData }
@@ -1519,7 +1517,7 @@ impl GeneratedCode_u32_f64_f64_f64_f64 {
     }
 }
 
-impl GeneratedCode_u32_f64 {
+impl internal_GeneratedCode_5aa81<u32, f64> {
     #[inline]
     pub unsafe fn internal_FromAddress_Isolate_ptr_usize_3bcd6(isolate: *mut Isolate, addr: usize) -> Self {
         Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr), _of: std::marker::PhantomData }
@@ -1528,7 +1526,7 @@ impl GeneratedCode_u32_f64 {
     #[inline]
     pub unsafe fn internal_FromCode_Isolate_ptr_Tagged_Code_7aeca(
         isolate: *mut Isolate,
-        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        code: internal_Tagged_c3d49<Code>,
     ) -> Self {
         Self::internal_FromAddress_Isolate_ptr_usize_3bcd6(isolate, Code::instruction_start(code.op_arrow()))
     }
@@ -1676,7 +1674,7 @@ impl GeneratedCode_u32_usize_usize_usize_usize {
     }
 }
 
-impl internal_GeneratedCode_f6563<u32, unsafe fn() -> u32> {
+impl internal_GeneratedCode_f6563<u32> {
     #[inline]
     pub unsafe fn internal_FromAddress_Isolate_ptr_usize_e2862(isolate: *mut Isolate, addr: usize) -> Self {
         Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr), _of: std::marker::PhantomData }
@@ -1691,7 +1689,7 @@ impl internal_GeneratedCode_f6563<u32, unsafe fn() -> u32> {
     pub unsafe fn internal_CallSandboxed_b6f34(this: *mut Self) -> u32 { Self::internal_Call_9ed63(this) }
 }
 
-impl GeneratedCode_usize_i32 {
+impl internal_GeneratedCode_5aa81<usize, i32> {
     #[inline]
     pub unsafe fn internal_FromAddress_Isolate_ptr_usize_c5aee(isolate: *mut Isolate, addr: usize) -> Self {
         Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr), _of: std::marker::PhantomData }
@@ -1730,7 +1728,7 @@ impl GeneratedCode_usize_usize {
     }
 }
 
-impl internal_GeneratedCode_f6563<usize, unsafe fn() -> usize> {
+impl internal_GeneratedCode_f6563<usize> {
     #[inline]
     pub unsafe fn internal_FromAddress_Isolate_ptr_usize_42632(isolate: *mut Isolate, addr: usize) -> Self {
         Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr), _of: std::marker::PhantomData }
@@ -1739,7 +1737,7 @@ impl internal_GeneratedCode_f6563<usize, unsafe fn() -> usize> {
     #[inline]
     pub unsafe fn internal_FromCode_Isolate_ptr_Tagged_Code_f343f(
         isolate: *mut Isolate,
-        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        code: internal_Tagged_c3d49<Code>,
     ) -> Self {
         Self::internal_FromAddress_Isolate_ptr_usize_42632(isolate, Code::instruction_start(code.op_arrow()))
     }
@@ -1753,7 +1751,7 @@ impl internal_GeneratedCode_f6563<usize, unsafe fn() -> usize> {
     pub unsafe fn internal_CallSandboxed_27427(this: *mut Self) -> usize { Self::internal_Call_259a8(this) }
 }
 
-impl internal_GeneratedCode_f6563<u16, unsafe fn() -> u16> {
+impl internal_GeneratedCode_f6563<u16> {
     #[inline]
     pub unsafe fn internal_FromAddress_Isolate_ptr_usize_cfaf8(isolate: *mut Isolate, addr: usize) -> Self {
         Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr), _of: std::marker::PhantomData }
@@ -1768,7 +1766,7 @@ impl internal_GeneratedCode_f6563<u16, unsafe fn() -> u16> {
     pub unsafe fn internal_CallSandboxed_b1177(this: *mut Self) -> u16 { Self::internal_Call_6fb2d(this) }
 }
 
-impl internal_GeneratedCode_f6563<*mut rt::c_void, unsafe fn() -> *mut rt::c_void> {
+impl internal_GeneratedCode_f6563<*mut rt::c_void> {
     #[inline]
     pub unsafe fn internal_FromAddress_Isolate_ptr_usize_b87d4(isolate: *mut Isolate, addr: usize) -> Self {
         Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr), _of: std::marker::PhantomData }
@@ -2210,7 +2208,7 @@ impl GeneratedCode_i32_u16_ptr_u16_ptr {
     }
 }
 
-impl internal_GeneratedCode_f6563<i32, unsafe fn() -> i32> {
+impl internal_GeneratedCode_f6563<i32> {
     #[inline]
     pub unsafe fn internal_FromBuffer_Isolate_ptr_u8_ptr_57fbe(isolate: *mut Isolate, buffer: *mut u8) -> Self {
         Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(buffer as usize), _of: std::marker::PhantomData }
@@ -2232,7 +2230,7 @@ impl GeneratedCode_usize_usize_ptr_usize_ptr {
     }
 }
 
-impl GeneratedCode_u16_u16_ptr {
+impl internal_GeneratedCode_5aa81<u16, *mut u16> {
     #[inline]
     pub unsafe fn internal_FromBuffer_Isolate_ptr_u8_ptr_2f361(isolate: *mut Isolate, buffer: *mut u8) -> Self {
         Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(buffer as usize), _of: std::marker::PhantomData }

@@ -16,7 +16,7 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::__Cr_vector_a38e9;
 use crate::lib::array::{__Cr_array_8103f, __Cr_array_b7f31};
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::small_vector::{base_SmallVector_cb3a9, base_SmallVector_fb147};
 use crate::src::base::unique_array::UniqueArray;
@@ -39,7 +39,7 @@ pub unsafe fn __Cr_data_T_25_b71a5<T: Copy, const N: usize>(__c: *mut __Cr_array
 pub unsafe fn data_span_const_u8(__c: __Cr_span_af3c9<u8, *const u8>) -> *const u8 { __c.data() }
 
 #[inline]
-pub unsafe fn data_string(__c: *mut string) -> *mut i8 { string::__Cr_data_2ff9e(__c) }
+pub unsafe fn data_string(__c: *mut basic_string<i8>) -> *mut i8 { <basic_string<i8>>::__Cr_data_2ff9e(__c) }
 
 #[inline]
 pub unsafe fn __Cr_data_T_25_39683<T: Copy>(__c: *mut __Cr_vector_a38e9<T, allocator<T>>) -> *mut T {
@@ -100,7 +100,7 @@ pub unsafe fn data_UsePositionVector(__c: *mut DoubleEndedSplitVector<*mut UsePo
 }
 
 #[inline]
-pub unsafe fn __Cr_data_T_31_2a697<T: Copy>(__c: __Cr_array_8103f<T, 1>) -> *const T { __c.data_const() }
+pub unsafe fn __Cr_data_T_31_2a697<T: Copy>(__c: __Cr_array_8103f<T>) -> *const T { __c.data_const() }
 
 #[inline]
 pub unsafe fn __Cr_data_T_31_57bb3<T: Copy, const N: usize>(__c: *const __Cr_array_b7f31<T, N>) -> *const T {
@@ -111,7 +111,9 @@ pub unsafe fn __Cr_data_T_31_57bb3<T: Copy, const N: usize>(__c: *const __Cr_arr
 pub unsafe fn __Cr_data_T_31_0dfef<T: Copy>(__c: __Cr_span_af3c9<T, *const T>) -> *const T { __c.data() }
 
 #[inline]
-pub unsafe fn data_string_31(__c: *const string) -> *const i8 { string::__Cr_data_const_40dc9(__c) }
+pub unsafe fn data_string_31(__c: *const basic_string<i8>) -> *const i8 {
+    <basic_string<i8>>::__Cr_data_const_40dc9(__c)
+}
 
 #[inline]
 pub unsafe fn data_string_view(__c: basic_string_view<i8, char_traits_i8>) -> *const i8 { __c.data() }

@@ -36,7 +36,7 @@ use crate::lib::deque::{
     __deque_iterator_CompressedEntry_701e, __deque_iterator_HeapEntry_f72d, __deque_iterator_HeapGraphEdge_2df6,
     __deque_iterator_Node_Node_ptr_95e4, __deque_iterator_State_State_ptr_4d3b, __deque_iterator___state_i8_f415,
     __deque_iterator_d6ff, __deque_iterator_eb47, __deque_iterator_f71c, __deque_iterator_fe89,
-    __deque_iterator_pair_usize_usize_b982, __deque_iterator_unique_ptr_Task_9da9, deque_State,
+    __deque_iterator_pair_usize_usize_b982, __deque_iterator_unique_ptr_Task_9da9,
     deque_pair_Nestability_unique_ptr_Task, deque_pair_usize_usize,
 };
 use crate::lib::initializer_list::initializer_list;
@@ -1635,7 +1635,7 @@ impl __Cr_deque_ed089<SafepointTableBuilder_CompressedEntry> {
     }
 }
 
-impl deque_State {
+impl __Cr_deque_04573<State> {
     pub unsafe fn emplace_back_Container(this: *mut Self, __args: *mut Container) -> *mut State {
         let a = Self::__alloc(this);
         if Self::__back_spare::<64>(this) == 0 {

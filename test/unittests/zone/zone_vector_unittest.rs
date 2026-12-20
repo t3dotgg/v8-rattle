@@ -18,7 +18,7 @@ use crate::lib::__optional::optional::{
 use crate::lib::__tree::{__Cr___tree_16ad7, __Cr___tree_node_c55ed, __Cr_op_ne_T_T_76893, __tree_node_destructor};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::set::set;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{CmpEQImpl_i32_usize, CmpEQImpl_usize_usize, V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::zone::zone_containers::ZoneVector;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_ZoneVectorTest;
@@ -75,7 +75,6 @@ impl<T: Copy> LiveSet<T> {
         __Cr_unique_ptr_b539b<
             __Cr___tree_node_c55ed<*const T, *const T>,
             __tree_node_destructor<allocator<__Cr___tree_node_c55ed<*const T, *const T>>>,
-            __Cr___tree_node_c55ed<*const T, *const T>,
         >: rt::Destroy,
     {
         rt::check!(!Self::Contains(this, new_entry), V8_Fatal, c"!Contains(new_entry)");
@@ -2906,11 +2905,11 @@ pub static ZoneVectorTest_Basic_Test_test_info_: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_ZoneVectorTest_Basic_Test_test_info_() {
     *ZoneVectorTest_Basic_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6254);
-        string::ctor_0(t_1.p(), c"ZoneVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ZoneVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Basic".as_ptr(),
@@ -2920,7 +2919,7 @@ pub unsafe fn start_ZoneVectorTest_Basic_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/zone/zone-vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3009,11 +3008,11 @@ pub static ZoneVectorTest_Assign_Test_test_info_: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_ZoneVectorTest_Assign_Test_test_info_() {
     *ZoneVectorTest_Assign_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3734);
-        string::ctor_0(t_1.p(), c"ZoneVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ZoneVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Assign".as_ptr(),
@@ -3023,7 +3022,7 @@ pub unsafe fn start_ZoneVectorTest_Assign_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/zone/zone-vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3112,11 +3111,11 @@ pub static ZoneVectorTest_Insert_Test_test_info_: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_ZoneVectorTest_Insert_Test_test_info_() {
     *ZoneVectorTest_Insert_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_d519_ad519);
-        string::ctor_0(t_1.p(), c"ZoneVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ZoneVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Insert".as_ptr(),
@@ -3126,7 +3125,7 @@ pub unsafe fn start_ZoneVectorTest_Insert_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/zone/zone-vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3215,11 +3214,11 @@ pub static ZoneVectorTest_Erase_Test_test_info_: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_ZoneVectorTest_Erase_Test_test_info_() {
     *ZoneVectorTest_Erase_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8b1d);
-        string::ctor_0(t_1.p(), c"ZoneVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ZoneVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Erase".as_ptr(),
@@ -3229,7 +3228,7 @@ pub unsafe fn start_ZoneVectorTest_Erase_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/zone/zone-vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

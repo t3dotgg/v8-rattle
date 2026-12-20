@@ -127,10 +127,7 @@ use crate::src::objects::tagged::{
     Tagged_HeapObject, Tagged_JSPrototype, Tagged_Object, Tagged_Union_Smi_Code, internal_Tagged_351e1,
     internal_Tagged_c3d49,
 };
-use crate::src::objects::tagged_field::{
-    JSDispatchHandleMember, TaggedMember_55dd, TaggedMember_8f8e, TaggedMember_Context, TaggedMember_FeedbackCell,
-    TaggedMember_FixedArray, TaggedMember_JSCallable, TaggedMember_NativeContext, TaggedMember_SharedFunctionInfo,
-};
+use crate::src::objects::tagged_field::{JSDispatchHandleMember, TaggedMember};
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::union::{
     JSAny, JSCallable, Union_JSReceiver_Map_Tuple2_TheHole, Union_Smi_HeapNumber_66d4, Union_Undefined_b0bf,
@@ -155,17 +152,17 @@ impl JSBoundFunction {
 
     /// JSBoundFunction accessors.
     #[inline]
-    pub unsafe fn bound_target_function(this: *const Self) -> internal_Tagged_351e1<JSCallable, Tagged_HeapObject> {
+    pub unsafe fn bound_target_function(this: *const Self) -> internal_Tagged_351e1<JSCallable> {
         (*this).bound_target_function_.internal_load_const_f543d()
     }
 
     #[inline]
     pub unsafe fn set_bound_target_function(
         this: *mut Self,
-        value: internal_Tagged_351e1<JSCallable, Tagged_HeapObject>,
+        value: internal_Tagged_351e1<JSCallable>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_JSCallable::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
+        <TaggedMember<JSCallable>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
             &raw mut (*this).bound_target_function_,
             &raw mut (*this).base.base.base.base,
             value,
@@ -184,7 +181,7 @@ impl JSBoundFunction {
         value: internal_Tagged_351e1<Union_Smi_HeapNumber_66d4, Tagged_Object>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_8f8e::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
+        <TaggedMember<Union_Smi_HeapNumber_66d4>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
             &raw mut (*this).bound_this_,
             &raw mut (*this).base.base.base.base,
             value,
@@ -193,7 +190,7 @@ impl JSBoundFunction {
     }
 
     #[inline]
-    pub unsafe fn bound_arguments(this: *const Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+    pub unsafe fn bound_arguments(this: *const Self) -> internal_Tagged_c3d49<FixedArray> {
         internal_Cast_T_SourceLocation_520_d1ea1::<FixedArray, FixedArray>(
             (*this).bound_arguments_.internal_load_const_2c95f(),
             SourceLocation::CurrentIfDebug(),
@@ -203,10 +200,10 @@ impl JSBoundFunction {
     #[inline]
     pub unsafe fn set_bound_arguments(
         this: *mut Self,
-        value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<FixedArray>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_FixedArray::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+        <TaggedMember<FixedArray>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).bound_arguments_,
             &raw mut (*this).base.base.base.base,
             value,
@@ -218,17 +215,17 @@ impl JSBoundFunction {
 impl JSWrappedFunction {
     /// JSWrappedFunction accessors.
     #[inline]
-    pub unsafe fn wrapped_target_function(this: *const Self) -> internal_Tagged_351e1<JSCallable, Tagged_HeapObject> {
+    pub unsafe fn wrapped_target_function(this: *const Self) -> internal_Tagged_351e1<JSCallable> {
         (*this).wrapped_target_function_.internal_load_const_f543d()
     }
 
     #[inline]
     pub unsafe fn set_wrapped_target_function(
         this: *mut Self,
-        value: internal_Tagged_351e1<JSCallable, Tagged_HeapObject>,
+        value: internal_Tagged_351e1<JSCallable>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_JSCallable::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
+        <TaggedMember<JSCallable>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
             &raw mut (*this).wrapped_target_function_,
             &raw mut (*this).base.base.base.base,
             value,
@@ -237,12 +234,8 @@ impl JSWrappedFunction {
     }
 
     #[inline]
-    pub unsafe fn set_context(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<NativeContext, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_NativeContext::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_context(this: *mut Self, value: internal_Tagged_c3d49<NativeContext>, mode: WriteBarrierMode) {
+        <TaggedMember<NativeContext>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).context_,
             &raw mut (*this).base.base.base.base,
             value,
@@ -257,7 +250,7 @@ impl JSFunction {
     /// feedback_vector, instead use feedback_vector() which correctly deals with
     /// the JSFunction's bytecode being flushed.
     #[inline]
-    pub unsafe fn raw_feedback_cell(this: *const Self) -> internal_Tagged_c3d49<FeedbackCell, Tagged_HeapObject> {
+    pub unsafe fn raw_feedback_cell(this: *const Self) -> internal_Tagged_c3d49<FeedbackCell> {
         internal_Cast_T_SourceLocation_520_d1ea1::<FeedbackCell, FeedbackCell>(
             (*this).feedback_cell_.internal_load_const_2c95f(),
             SourceLocation::CurrentIfDebug(),
@@ -271,10 +264,10 @@ impl JSFunction {
     #[inline]
     pub unsafe fn set_raw_feedback_cell(
         this: *mut Self,
-        value: internal_Tagged_c3d49<FeedbackCell, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<FeedbackCell>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_FeedbackCell::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+        <TaggedMember<FeedbackCell>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).feedback_cell_,
             &raw mut (*this).base.base.base.base,
             value,
@@ -289,9 +282,9 @@ impl JSFunction {
     pub unsafe fn raw_feedback_cell_AcquireLoadTag(
         this: *const Self,
         p1: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<FeedbackCell, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<FeedbackCell> {
         internal_Cast_T_SourceLocation_520_d1ea1::<FeedbackCell, FeedbackCell>(
-            TaggedMember_FeedbackCell::internal_Acquire_Load_const_00ee9(&raw const (*this).feedback_cell_),
+            <TaggedMember<FeedbackCell>>::internal_Acquire_Load_const_00ee9(&raw const (*this).feedback_cell_),
             SourceLocation::CurrentIfDebug(),
         )
     }
@@ -302,11 +295,11 @@ impl JSFunction {
     #[inline]
     pub unsafe fn set_raw_feedback_cell_ReleaseStoreTag(
         this: *mut Self,
-        value: internal_Tagged_c3d49<FeedbackCell, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<FeedbackCell>,
         p2: ReleaseStoreTag,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_FeedbackCell::internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_5500f(
+        <TaggedMember<FeedbackCell>>::internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_5500f(
             &raw mut (*this).feedback_cell_,
             &raw mut (*this).base.base.base.base,
             value,
@@ -318,7 +311,7 @@ impl JSFunction {
     /// the function has feedback vectors allocated. feedback vectors may not be
     /// available after compile when lazily allocating feedback vectors.
     #[inline]
-    pub unsafe fn feedback_vector(this: *const Self) -> internal_Tagged_c3d49<FeedbackVector, Tagged_HeapObject> {
+    pub unsafe fn feedback_vector(this: *const Self) -> internal_Tagged_c3d49<FeedbackVector> {
         internal_Cast_T_SourceLocation_520_31341::<Union_Undefined_b0bf, FeedbackVector>(
             FeedbackCell::value(Self::raw_feedback_cell(this).op_arrow()),
             SourceLocation::CurrentIfDebug(),
@@ -326,9 +319,7 @@ impl JSFunction {
     }
 
     #[inline]
-    pub unsafe fn closure_feedback_cell_array(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<ClosureFeedbackCellArray, Tagged_HeapObject> {
+    pub unsafe fn closure_feedback_cell_array(this: *const Self) -> internal_Tagged_c3d49<ClosureFeedbackCellArray> {
         internal_Cast_T_SourceLocation_520_31341::<Union_Undefined_b0bf, ClosureFeedbackCellArray>(
             FeedbackCell::value(Self::raw_feedback_cell(this).op_arrow()),
             SourceLocation::CurrentIfDebug(),
@@ -341,7 +332,7 @@ impl JSFunction {
         if !Self::has_prototype_slot(this) {
             return;
         }
-        let mut initial_map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut initial_map = <internal_Tagged_c3d49<Map>>::new();
         if Self::TryGetInitialMap(this, &raw mut initial_map)
             && Map::IsInobjectSlackTrackingInProgress(initial_map.op_arrow())
         {
@@ -352,10 +343,7 @@ impl JSFunction {
     /// Get the abstract code associated with the function, which will either be
     /// an InstructionStream object or a BytecodeArray.
     #[inline]
-    pub unsafe fn abstract_code_Isolate(
-        this: *mut Self,
-        isolate: *mut Isolate,
-    ) -> internal_Tagged_c3d49<AbstractCode, Tagged_HeapObject> {
+    pub unsafe fn abstract_code_Isolate(this: *mut Self, isolate: *mut Isolate) -> internal_Tagged_c3d49<AbstractCode> {
         if Self::ActiveTierIsIgnition(this, IsolateForSandbox::new_Isolate(isolate)) {
             internal_Cast_T_SourceLocation_520_d1ea1::<BytecodeArray, AbstractCode>(
                 SharedFunctionInfo::GetBytecodeArray_Isolate(Self::shared(this).op_arrow(), isolate),
@@ -376,7 +364,7 @@ impl JSFunction {
     pub unsafe fn UpdateOptimizedCode(
         this: *mut Self,
         isolate: *mut Isolate,
-        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        code: internal_Tagged_c3d49<Code>,
         mode: WriteBarrierMode,
     ) {
         if Code::is_context_specialized(code.op_arrow()) {
@@ -396,7 +384,7 @@ impl JSFunction {
     pub unsafe fn UpdateCodeImpl(
         this: *mut Self,
         isolate: *mut Isolate,
-        value: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<Code>,
         mode: WriteBarrierMode,
         keep_tiering_request: bool,
     ) {
@@ -442,7 +430,7 @@ impl JSFunction {
     pub unsafe fn UpdateCode(
         this: *mut Self,
         isolate: *mut Isolate,
-        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        code: internal_Tagged_c3d49<Code>,
         mode: WriteBarrierMode,
     ) {
         // Optimized code must go through UpdateOptimized code, which sets a
@@ -456,7 +444,7 @@ impl JSFunction {
     pub unsafe fn UpdateCodeKeepTieringRequests(
         this: *mut Self,
         isolate: *mut Isolate,
-        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        code: internal_Tagged_c3d49<Code>,
         mode: WriteBarrierMode,
     ) {
         rt::check!(!Code::is_optimized_code(code.op_arrow()), V8_Fatal, c"!code->is_optimized_code()");
@@ -472,10 +460,7 @@ impl JSFunction {
     /// Storing a builtin doesn't require release semantics because these objects
     /// are fully initialized.
     #[inline]
-    pub unsafe fn code(
-        this: *const Self,
-        isolate: IsolateForSandbox,
-    ) -> internal_Tagged_c3d49<Code, Tagged_HeapObject> {
+    pub unsafe fn code(this: *const Self, isolate: IsolateForSandbox) -> internal_Tagged_c3d49<Code> {
         JSDispatchTable::GetCode(Isolate::js_dispatch_table(Isolate::Current()), Self::dispatch_handle(this))
     }
 
@@ -492,7 +477,7 @@ impl JSFunction {
         this: *const Self,
         isolate: IsolateForSandbox,
         tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<Code, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<Code> {
         JSDispatchTable::GetCode(
             Isolate::js_dispatch_table(Isolate::Current()),
             Self::dispatch_handle_AcquireLoadTag(this, tag),
@@ -581,12 +566,9 @@ impl JSFunction {
     }
 
     #[inline]
-    pub unsafe fn context_AcquireLoadTag(
-        this: *const Self,
-        p1: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<Context, Tagged_HeapObject> {
+    pub unsafe fn context_AcquireLoadTag(this: *const Self, p1: AcquireLoadTag) -> internal_Tagged_c3d49<Context> {
         internal_Cast_T_SourceLocation_520_d1ea1::<Context, Context>(
-            TaggedMember_Context::internal_Acquire_Load_const_00ee9(&raw const (*this).context_),
+            <TaggedMember<Context>>::internal_Acquire_Load_const_00ee9(&raw const (*this).context_),
             SourceLocation::CurrentIfDebug(),
         )
     }
@@ -594,11 +576,11 @@ impl JSFunction {
     #[inline]
     pub unsafe fn set_context_ReleaseStoreTag(
         this: *mut Self,
-        value: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<Context>,
         p2: ReleaseStoreTag,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_Context::internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_5500f(
+        <TaggedMember<Context>>::internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_5500f(
             &raw mut (*this).context_,
             &raw mut (*this).base.base.base.base,
             value,
@@ -607,12 +589,8 @@ impl JSFunction {
     }
 
     #[inline]
-    pub unsafe fn set_context(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_Context::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_context(this: *mut Self, value: internal_Tagged_c3d49<Context>, mode: WriteBarrierMode) {
+        <TaggedMember<Context>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).context_,
             &raw mut (*this).base.base.base.base,
             value,
@@ -624,9 +602,9 @@ impl JSFunction {
     /// instances.
     /// TODO(ishell): Why relaxed read but release store?
     #[inline]
-    pub unsafe fn shared(this: *const Self) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    pub unsafe fn shared(this: *const Self) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         internal_Cast_T_SourceLocation_520_d1ea1::<SharedFunctionInfo, SharedFunctionInfo>(
-            TaggedMember_SharedFunctionInfo::internal_Relaxed_Load_const_4fbeb(
+            <TaggedMember<SharedFunctionInfo>>::internal_Relaxed_Load_const_4fbeb(
                 &raw const (*this).shared_function_info_,
             ),
             SourceLocation::CurrentIfDebug(),
@@ -637,9 +615,9 @@ impl JSFunction {
     pub unsafe fn shared_RelaxedLoadTag(
         this: *const Self,
         p1: RelaxedLoadTag,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         internal_Cast_T_SourceLocation_520_d1ea1::<SharedFunctionInfo, SharedFunctionInfo>(
-            TaggedMember_SharedFunctionInfo::internal_Relaxed_Load_const_4fbeb(
+            <TaggedMember<SharedFunctionInfo>>::internal_Relaxed_Load_const_4fbeb(
                 &raw const (*this).shared_function_info_,
             ),
             SourceLocation::CurrentIfDebug(),
@@ -651,11 +629,11 @@ impl JSFunction {
     #[inline]
     pub unsafe fn set_shared(
         this: *mut Self,
-        value: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<SharedFunctionInfo>,
         mode: WriteBarrierMode,
     ) {
         // Release semantics to support acquire read in NeedsResetDueToFlushedBytecode
-        TaggedMember_SharedFunctionInfo::internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_5500f(
+        <TaggedMember<SharedFunctionInfo>>::internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_5500f(
             &raw mut (*this).shared_function_info_,
             &raw mut (*this).base.base.base.base,
             value,
@@ -867,7 +845,7 @@ impl JSFunction {
 
     /// [context]: The context for this function.
     #[inline]
-    pub unsafe fn context(this: *mut Self) -> internal_Tagged_c3d49<Context, Tagged_HeapObject> {
+    pub unsafe fn context(this: *mut Self) -> internal_Tagged_c3d49<Context> {
         internal_Cast_T_SourceLocation_520_d1ea1::<Context, Context>(
             (*this).context_.internal_load_const_2c95f(),
             SourceLocation::CurrentIfDebug(),
@@ -880,12 +858,12 @@ impl JSFunction {
     }
 
     #[inline]
-    pub unsafe fn global_proxy(this: *mut Self) -> internal_Tagged_c3d49<JSGlobalProxy, Tagged_HeapObject> {
+    pub unsafe fn global_proxy(this: *mut Self) -> internal_Tagged_c3d49<JSGlobalProxy> {
         Context::global_proxy(Self::context(this).op_arrow())
     }
 
     #[inline]
-    pub unsafe fn native_context(this: *mut Self) -> internal_Tagged_c3d49<NativeContext, Tagged_HeapObject> {
+    pub unsafe fn native_context(this: *mut Self) -> internal_Tagged_c3d49<NativeContext> {
         Context::native_context(Self::context(this).op_arrow())
     }
 }
@@ -905,12 +883,14 @@ impl JSFunctionWithPrototype {
     pub unsafe fn prototype_or_initial_map(
         this: *const Self,
         p1: AcquireLoadTag,
-    ) -> internal_Tagged_351e1<Union_JSReceiver_Map_Tuple2_TheHole, Tagged_HeapObject> {
+    ) -> internal_Tagged_351e1<Union_JSReceiver_Map_Tuple2_TheHole> {
         internal_Cast_T_SourceLocation_520_aa431::<
             Union_JSReceiver_Map_Tuple2_TheHole,
             Union_JSReceiver_Map_Tuple2_TheHole,
         >(
-            TaggedMember_55dd::internal_Acquire_Load_const_f16c1(&raw const (*this).prototype_or_initial_map_),
+            <TaggedMember<Union_JSReceiver_Map_Tuple2_TheHole>>::internal_Acquire_Load_const_f16c1(
+                &raw const (*this).prototype_or_initial_map_,
+            ),
             SourceLocation::CurrentIfDebug(),
         )
     }
@@ -928,16 +908,11 @@ impl JSFunctionWithPrototype {
     #[inline]
     pub unsafe fn set_prototype_or_initial_map(
         this: *mut Self,
-        value: internal_Tagged_351e1<Union_JSReceiver_Map_Tuple2_TheHole, Tagged_HeapObject>,
+        value: internal_Tagged_351e1<Union_JSReceiver_Map_Tuple2_TheHole>,
         p2: ReleaseStoreTag,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_55dd::internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_3a5b3(
-            &raw mut (*this).prototype_or_initial_map_,
-            &raw mut (*this).base.base.base.base.base,
-            value,
-            mode,
-        );
+        <TaggedMember<Union_JSReceiver_Map_Tuple2_TheHole>>::internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_3a5b3(&raw mut (*this).prototype_or_initial_map_, &raw mut (*this).base.base.base.base.base, value, mode);
     }
 }
 
@@ -946,7 +921,7 @@ impl JSFunction {
     pub unsafe fn prototype_or_initial_map(
         this: *const Self,
         tag: AcquireLoadTag,
-    ) -> internal_Tagged_351e1<Union_JSReceiver_Map_Tuple2_TheHole, Tagged_HeapObject> {
+    ) -> internal_Tagged_351e1<Union_JSReceiver_Map_Tuple2_TheHole> {
         JSFunctionWithPrototype::prototype_or_initial_map(
             Cast_569::<Self, JSFunctionWithPrototype>(this, SourceLocation::CurrentIfDebug()).op_arrow(),
             tag,
@@ -956,7 +931,7 @@ impl JSFunction {
     #[inline]
     pub unsafe fn set_prototype_or_initial_map(
         this: *mut Self,
-        value: internal_Tagged_351e1<Union_JSReceiver_Map_Tuple2_TheHole, Tagged_HeapObject>,
+        value: internal_Tagged_351e1<Union_JSReceiver_Map_Tuple2_TheHole>,
         tag: ReleaseStoreTag,
         mode: WriteBarrierMode,
     ) {
@@ -983,9 +958,9 @@ impl JSFunction {
 #[derive(Clone, Copy)]
 pub struct JSFunction_PrototypeOrInitialMapData {
     pub instance_prototype: Tagged_JSPrototype,
-    pub non_instance_prototype_tuple: internal_Tagged_c3d49<Tuple2, Tagged_HeapObject>,
+    pub non_instance_prototype_tuple: internal_Tagged_c3d49<Tuple2>,
     pub non_instance_prototype: internal_Tagged_351e1<JSAny, Tagged_Object>,
-    pub initial_map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    pub initial_map: internal_Tagged_c3d49<Map>,
     pub has_instance_prototype: bool,
     pub has_non_instance_prototype: bool,
     pub has_initial_map: bool,
@@ -996,9 +971,9 @@ impl JSFunction_PrototypeOrInitialMapData {
     pub unsafe fn new() -> Self {
         Self {
             instance_prototype: Tagged_JSPrototype::internal_new_2bde7(),
-            non_instance_prototype_tuple: internal_Tagged_c3d49::<Tuple2, Tagged_HeapObject>::new(),
+            non_instance_prototype_tuple: <internal_Tagged_c3d49<Tuple2>>::new(),
             non_instance_prototype: internal_Tagged_351e1::<JSAny, Tagged_Object>::internal_new_1607f(),
-            initial_map: internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new(),
+            initial_map: <internal_Tagged_c3d49<Map>>::new(),
             has_instance_prototype: false,
             has_non_instance_prototype: false,
             has_initial_map: false,
@@ -1019,7 +994,7 @@ impl JSFunction {
         (*out).has_instance_prototype = false;
         (*out).has_non_instance_prototype = false;
         (*out).has_initial_map = false;
-        let mut tuple = internal_Tagged_c3d49::<Tuple2, Tagged_HeapObject>::new();
+        let mut tuple = <internal_Tagged_c3d49<Tuple2>>::new();
         if TryCast_Tuple2_HeapObject_Tagged(proto_or_map, &raw mut tuple) {
             (*out).non_instance_prototype_tuple = tuple;
             (*out).has_non_instance_prototype = true;
@@ -1030,7 +1005,7 @@ impl JSFunction {
             proto_or_map =
                 Cast_HeapObject_Object_Tagged(Tuple2::value1(tuple.op_arrow()), SourceLocation::CurrentIfDebug());
         }
-        let mut initial_map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut initial_map = <internal_Tagged_c3d49<Map>>::new();
         if TryCast_Map_HeapObject_Tagged(proto_or_map, &raw mut initial_map) {
             (*out).instance_prototype = Map::prototype(initial_map.op_arrow());
             (*out).has_initial_map = true;
@@ -1050,10 +1025,7 @@ impl JSFunction {
     }
 
     #[inline]
-    pub unsafe fn TryGetInitialMap(
-        this: *const Self,
-        out_initial_map: *mut internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn TryGetInitialMap(this: *const Self, out_initial_map: *mut internal_Tagged_c3d49<Map>) -> bool {
         let mut pomd = JSFunction_PrototypeOrInitialMapData::new();
         if !Self::TryGetPrototypeOrInitialMap(this, &raw mut pomd) {
             return false;
@@ -1067,15 +1039,15 @@ impl JSFunction {
 
     /// The initial map for an object created by this constructor.
     #[inline]
-    pub unsafe fn initial_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
-        let mut initial_map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+    pub unsafe fn initial_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
+        let mut initial_map = <internal_Tagged_c3d49<Map>>::new();
         Self::TryGetInitialMap(this, &raw mut initial_map);
         initial_map
     }
 
     #[inline]
     pub unsafe fn has_initial_map(this: *const Self) -> bool {
-        let mut initial_map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut initial_map = <internal_Tagged_c3d49<Map>>::new();
         Self::TryGetInitialMap(this, &raw mut initial_map)
     }
 
@@ -1134,24 +1106,22 @@ impl JSFunction {
     /// See https://tc39.es/ecma262/#sec-ordinarycreatefromconstructor and
     /// https://tc39.es/ecma262/#sec-getprototypefromconstructor.
     #[inline]
-    pub unsafe fn GetIntrinsicDefaultProto(this: *const Self) -> internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject> {
+    pub unsafe fn GetIntrinsicDefaultProto(this: *const Self) -> internal_Tagged_c3d49<JSReceiver> {
         let kind = SharedFunctionInfo::kind(Self::shared(this).op_arrow());
         let native_context = Context::native_context(Self::context_AcquireLoadTag(this, kAcquireLoad).op_arrow());
-        internal_Tagged_c3d49::<JSReceiver, Tagged_HeapObject>::internal_new_T_768_2b277::<JSObject>(
-            if IsGeneratorFunction(kind) {
-                if IsAsyncFunction(kind) {
-                    Context::initial_async_generator_prototype(native_context.op_arrow() as *const Context)
-                } else {
-                    Context::initial_generator_prototype(native_context.op_arrow() as *const Context)
-                }
+        <internal_Tagged_c3d49<JSReceiver>>::internal_new_T_768_2b277::<JSObject>(if IsGeneratorFunction(kind) {
+            if IsAsyncFunction(kind) {
+                Context::initial_async_generator_prototype(native_context.op_arrow() as *const Context)
             } else {
-                Context::initial_object_prototype(native_context.op_arrow() as *const Context)
-            },
-        )
+                Context::initial_generator_prototype(native_context.op_arrow() as *const Context)
+            }
+        } else {
+            Context::initial_object_prototype(native_context.op_arrow() as *const Context)
+        })
     }
 
     #[inline]
-    pub unsafe fn instance_prototype(this: *const Self) -> internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject> {
+    pub unsafe fn instance_prototype(this: *const Self) -> internal_Tagged_c3d49<JSReceiver> {
         let mut pomd = JSFunction_PrototypeOrInitialMapData::new();
         Self::TryGetPrototypeOrInitialMap(this, &raw mut pomd);
         // By the time of this query, the instance prototype must already be fully
@@ -1205,8 +1175,8 @@ impl JSFunction {
     pub unsafe fn NeedsResetDueToFlushedBytecode_Tagged_SharedFunctionInfo(
         this: *mut Self,
         isolate: *mut Isolate,
-        sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
-        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        sfi: internal_Tagged_c3d49<SharedFunctionInfo>,
+        code: internal_Tagged_c3d49<Code>,
     ) -> bool {
         // With leaptiering we can have CompileLazy as the code object but
         // still an optimization trampoline installed.
@@ -1281,16 +1251,16 @@ impl JSFunction {
     /// TODO(jgruber): Currently at most one code kind can be attached. Consider
     /// adding a NOT_COMPILED kind and changing this function to simply return the
     /// kind if this becomes more convenient in the future.
-    pub unsafe fn GetAttachedCodeKinds(this: *const Self, isolate: IsolateForSandbox) -> Flags<i32, i32> {
+    pub unsafe fn GetAttachedCodeKinds(this: *const Self, isolate: IsolateForSandbox) -> Flags<i32> {
         let kind = Code::kind(Self::code(this, isolate).op_arrow());
         if !CodeKindIsJSFunction(kind) {
-            return Flags::<i32, i32>::base_new_c6769();
+            return <Flags<i32>>::base_new_c6769();
         }
         if CodeKindIsOptimizedJSFunction(kind) && Code::marked_for_deoptimization(Self::code(this, isolate).op_arrow())
         {
-            return Flags::<i32, i32>::base_new_c6769();
+            return <Flags<i32>>::base_new_c6769();
         }
-        Flags::<i32, i32>::base_new_T_a7beb(CodeKindToCodeKindFlag(kind))
+        <Flags<i32>>::base_new_T_a7beb(CodeKindToCodeKindFlag(kind))
     }
 
     /// Returns the set of code kinds of compilation artifacts (bytecode,
@@ -1300,18 +1270,18 @@ impl JSFunction {
     /// Also considers locations outside of this JSFunction. For example the
     /// optimized code cache slot in the feedback vector, and the shared function
     /// info.
-    pub unsafe fn GetAvailableCodeKinds(this: *const Self, isolate: IsolateForSandbox) -> Flags<i32, i32> {
+    pub unsafe fn GetAvailableCodeKinds(this: *const Self, isolate: IsolateForSandbox) -> Flags<i32> {
         let mut result = Self::GetAttachedCodeKinds(this, isolate);
         if base_op_and_T_T_10d27(result, code_kind_flag::INTERPRETED_FUNCTION).to_i32() == 0 {
             // The SharedFunctionInfo could have attached bytecode.
             if SharedFunctionInfo::HasBytecodeArray(Self::shared(this).op_arrow()) {
-                Flags::<i32, i32>::base_op_or_assign_T_4c4fb(&raw mut result, code_kind_flag::INTERPRETED_FUNCTION);
+                <Flags<i32>>::base_op_or_assign_T_4c4fb(&raw mut result, code_kind_flag::INTERPRETED_FUNCTION);
             }
         }
         if base_op_and_T_T_10d27(result, code_kind_flag::BASELINE).to_i32() == 0 {
             // The SharedFunctionInfo could have attached baseline code.
             if SharedFunctionInfo::HasBaselineCode(Self::shared(this).op_arrow()) {
-                Flags::<i32, i32>::base_op_or_assign_T_4c4fb(&raw mut result, code_kind_flag::BASELINE);
+                <Flags<i32>>::base_op_or_assign_T_4c4fb(&raw mut result, code_kind_flag::BASELINE);
             }
         }
         result
@@ -1421,13 +1391,13 @@ impl JSFunction {
         this: *const Self,
         isolate: IsolateForSandbox,
         kind: CodeKind,
-        filter_mask: Flags<i32, i32>,
+        filter_mask: Flags<i32>,
     ) -> bool {
         let kind_as_int_flag = CodeKindToCodeKindFlag(kind);
         // Smear right - any higher present bit means we have a higher tier available.
         let mask = kind_as_int_flag | kind_as_int_flag.wrapping_sub(1);
         let masked_available_kinds = base_op_and_T_T_701e5(Self::GetAvailableCodeKinds(this, isolate), filter_mask);
-        base_op_and_T_T_701e5(masked_available_kinds, Flags::<i32, i32>::base_new_T_8f479(!mask)).to_i32() != 0
+        base_op_and_T_T_701e5(masked_available_kinds, <Flags<i32>>::base_new_T_8f479(!mask)).to_i32() != 0
     }
 
     pub unsafe fn HasAvailableOptimizedCode(this: *const Self, isolate: IsolateForSandbox) -> bool {
@@ -1448,8 +1418,9 @@ impl JSFunction {
 
 /// Returns false if no highest tier exists (i.e. the function is not compiled),
 /// otherwise returns true and sets highest_tier.
-pub unsafe fn HighestTierOf(kinds: Flags<i32, i32>, highest_tier: *mut CodeKind) -> bool {
+pub unsafe fn HighestTierOf(kinds: Flags<i32>, highest_tier: *mut CodeKind) -> bool {
     // Higher tiers > lower tiers.
+    const { assert!(code_kind::TURBOFAN_JS > code_kind::INTERPRETED_FUNCTION) };
     if kinds.to_i32() == 0 {
         return false;
     }
@@ -1638,7 +1609,7 @@ impl JSFunction {
         let current = FeedbackCell::interrupt_budget(Self::raw_feedback_cell(this).op_arrow());
         let mut new_budget = TieringManager::InterruptBudgetFor(
             isolate,
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+            <internal_Tagged_c3d49<Self>>::new_T(this),
             override_active_tier,
         );
         match kind {
@@ -1977,9 +1948,9 @@ impl JSWrappedFunction {
             FactoryBase::<Factory>::internal_empty_string_2ea47(factory as *mut FactoryBase<Factory>),
         );
         let target = DirectHandle::<JSReceiver>::internal_new_T_Isolate_ptr_439a9(
-            internal_Tagged_c3d49::<JSReceiver, Tagged_HeapObject>::internal_new_T_768_847ed::<JSCallable>(
-                Self::wrapped_target_function(function.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            ),
+            <internal_Tagged_c3d49<JSReceiver>>::internal_new_T_768_847ed::<JSCallable>(Self::wrapped_target_function(
+                function.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            )),
             isolate,
         );
         if IsJSBoundFunction_Tagged_HeapObject(target.internal_op_deref_const_6bcd5().base) {
@@ -2017,9 +1988,9 @@ impl JSWrappedFunction {
             return v8_Nothing_135_f3b17();
         }
         let target = DirectHandle::<JSReceiver>::internal_new_T_Isolate_ptr_439a9(
-            internal_Tagged_c3d49::<JSReceiver, Tagged_HeapObject>::internal_new_T_768_847ed::<JSCallable>(
-                Self::wrapped_target_function(function.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            ),
+            <internal_Tagged_c3d49<JSReceiver>>::internal_new_T_768_847ed::<JSCallable>(Self::wrapped_target_function(
+                function.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            )),
             isolate,
         );
         if IsJSBoundFunction_Tagged_HeapObject(target.internal_op_deref_const_6bcd5().base) {
@@ -2115,12 +2086,11 @@ impl JSWrappedFunction {
                 isolate,
             );
             let string = Object::NoSideEffectsToString(isolate, exception);
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::NewError_DirectHandle_JSFunction_MessageTemplate_T_1052::<String_>(
-                        Isolate::factory(isolate_2),
+                        Isolate::factory(isolate),
                         type_error_function,
                         message_template::kCannotWrap,
                         string,
@@ -2210,9 +2180,9 @@ impl JSFunction {
         } else {
             FeedbackCell::set_value_ReleaseStoreTag(
                 Self::raw_feedback_cell(function.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
-                internal_Tagged_351e1::<Union_Undefined_b0bf, Tagged_HeapObject>::internal_new_T_674_418ab::<
-                    ClosureFeedbackCellArray,
-                >(feedback_cell_array.internal_op_deref_const_6bcd5()),
+                <internal_Tagged_351e1<Union_Undefined_b0bf>>::internal_new_T_674_418ab::<ClosureFeedbackCellArray>(
+                    feedback_cell_array.internal_op_deref_const_6bcd5(),
+                ),
                 kReleaseStore,
                 UPDATE_WRITE_BARRIER,
             );
@@ -2443,7 +2413,7 @@ pub unsafe fn SetInstancePrototype(
     DependentCode::DeoptimizeDependencyGroups_Map(
         isolate,
         old_initial_map.internal_op_deref_const_6bcd5(),
-        Flags::<u32, u32>::base_new_T_a7beb(DependentCode::kInitialMapChangedGroup),
+        <Flags<u32>>::base_new_T_a7beb(DependentCode::kInitialMapChangedGroup),
     );
 }
 
@@ -2514,12 +2484,19 @@ impl JSFunction {
                 kRelaxedStore,
                 allocation_type::kYoung,
             );
-            Self::set_prototype_or_initial_map(function.op_arrow().internal_op_arrow_const_e867b().op_arrow(), internal_Tagged_351e1::<Union_JSReceiver_Map_Tuple2_TheHole, Tagged_HeapObject>::internal_new_T_674_418ab::<Tuple2>(tuple.internal_op_deref_const_6bcd5()), kReleaseStore, UPDATE_WRITE_BARRIER);
+            Self::set_prototype_or_initial_map(
+                function.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                <internal_Tagged_351e1<Union_JSReceiver_Map_Tuple2_TheHole>>::internal_new_T_674_418ab::<Tuple2>(
+                    tuple.internal_op_deref_const_6bcd5(),
+                ),
+                kReleaseStore,
+                UPDATE_WRITE_BARRIER,
+            );
         } else {
             // New prototype value is a JSReceiver, i.e. instance prototype.
             new_instance_prototype =
                 internal_Cast_T_SourceLocation_520_cef79::<Object, JSReceiver>(value, SourceLocation::CurrentIfDebug());
-            let mut raw_initial_map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+            let mut raw_initial_map = <internal_Tagged_c3d49<Map>>::new();
             if Self::TryGetInitialMap(
                 function.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 &raw mut raw_initial_map,
@@ -2532,7 +2509,14 @@ impl JSFunction {
                 {
                     // We are setting the same prototype value, so initial map does not
                     // change. Just switch the function to instance prototype mode.
-                    Self::set_prototype_or_initial_map(function.op_arrow().internal_op_arrow_const_e867b().op_arrow(), internal_Tagged_351e1::<Union_JSReceiver_Map_Tuple2_TheHole, Tagged_HeapObject>::internal_new_T_674_418ab::<Map>(raw_initial_map), kReleaseStore, UPDATE_WRITE_BARRIER);
+                    Self::set_prototype_or_initial_map(
+                        function.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                        <internal_Tagged_351e1<Union_JSReceiver_Map_Tuple2_TheHole>>::internal_new_T_674_418ab::<Map>(
+                            raw_initial_map,
+                        ),
+                        kReleaseStore,
+                        UPDATE_WRITE_BARRIER,
+                    );
                     return;
                 }
                 // Old initial map can't be reused. Fall through to switch the function
@@ -2541,7 +2525,14 @@ impl JSFunction {
             }
             // Switch function to instance prototype mode and let the initial map
             // be created lazily when needed.
-            Self::set_prototype_or_initial_map(function.op_arrow().internal_op_arrow_const_e867b().op_arrow(), internal_Tagged_351e1::<Union_JSReceiver_Map_Tuple2_TheHole, Tagged_HeapObject>::internal_new_T_674_418ab::<JSReceiver>(new_instance_prototype.internal_op_deref_const_6bcd5()), kReleaseStore, UPDATE_WRITE_BARRIER);
+            Self::set_prototype_or_initial_map(
+                function.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                <internal_Tagged_351e1<Union_JSReceiver_Map_Tuple2_TheHole>>::internal_new_T_674_418ab::<JSReceiver>(
+                    new_instance_prototype.internal_op_deref_const_6bcd5(),
+                ),
+                kReleaseStore,
+                UPDATE_WRITE_BARRIER,
+            );
             if IsJSObjectThatCanBeTrackedAsPrototype_Tagged_HeapObject(
                 new_instance_prototype.internal_op_deref_const_6bcd5().base,
             ) {
@@ -2605,7 +2596,14 @@ impl JSFunction {
                 UPDATE_WRITE_BARRIER,
             );
         } else {
-            Self::set_prototype_or_initial_map(function.op_arrow().internal_op_arrow_const_e867b().op_arrow(), internal_Tagged_351e1::<Union_JSReceiver_Map_Tuple2_TheHole, Tagged_HeapObject>::internal_new_T_674_418ab::<Map>(initial_map.internal_op_deref_const_6bcd5()), kReleaseStore, UPDATE_WRITE_BARRIER);
+            Self::set_prototype_or_initial_map(
+                function.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                <internal_Tagged_351e1<Union_JSReceiver_Map_Tuple2_TheHole>>::internal_new_T_674_418ab::<Map>(
+                    initial_map.internal_op_deref_const_6bcd5(),
+                ),
+                kReleaseStore,
+                UPDATE_WRITE_BARRIER,
+            );
         }
         if (*v8_flags.p()).log_maps.to_bool() {
             if (*v8_flags.p()).log.to_bool() {
@@ -3025,9 +3023,9 @@ impl JSFunction {
         new_target: DirectHandle<JSReceiver>,
     ) -> MaybeDirectHandle<Map> {
         let context = DirectHandle::<Context>::internal_new_T_Isolate_ptr_439a9(
-            internal_Tagged_c3d49::<Context, Tagged_HeapObject>::internal_new_T_768_2b277::<NativeContext>(
-                Context::native_context(Isolate::context(isolate).op_arrow()),
-            ),
+            <internal_Tagged_c3d49<Context>>::internal_new_T_768_2b277::<NativeContext>(Context::native_context(
+                Isolate::context(isolate).op_arrow(),
+            )),
             isolate,
         );
         let constructor = DirectHandle::<Self>::internal_new_T_Isolate_ptr_439a9(
@@ -3091,10 +3089,7 @@ impl JSFunction {
     }
 }
 
-pub unsafe fn UseFastFunctionNameLookup(
-    isolate: *mut Isolate,
-    map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-) -> bool {
+pub unsafe fn UseFastFunctionNameLookup(isolate: *mut Isolate, map: internal_Tagged_c3d49<Map>) -> bool {
     if Map::NumberOfOwnDescriptors(map.op_arrow()) < JSFunction::kMinDescriptorsForFastBindAndWrap {
         return false;
     }
@@ -3505,9 +3500,9 @@ impl JSFunctionOrBoundFunctionOrWrappedFunction {
 #[derive(Clone, Copy)]
 pub struct JSBoundFunction {
     pub base: JSFunctionOrBoundFunctionOrWrappedFunction,
-    pub bound_target_function_: TaggedMember_JSCallable,
-    pub bound_this_: TaggedMember_8f8e,
-    pub bound_arguments_: TaggedMember_FixedArray,
+    pub bound_target_function_: TaggedMember<JSCallable>,
+    pub bound_this_: TaggedMember<Union_Smi_HeapNumber_66d4>,
+    pub bound_arguments_: TaggedMember<FixedArray>,
 }
 
 impl JSBoundFunction {
@@ -3518,8 +3513,8 @@ impl JSBoundFunction {
 #[derive(Clone, Copy)]
 pub struct JSWrappedFunction {
     pub base: JSFunctionOrBoundFunctionOrWrappedFunction,
-    pub wrapped_target_function_: TaggedMember_JSCallable,
-    pub context_: TaggedMember_NativeContext,
+    pub wrapped_target_function_: TaggedMember<JSCallable>,
+    pub context_: TaggedMember<NativeContext>,
 }
 
 impl JSWrappedFunction {
@@ -3538,9 +3533,9 @@ pub mod budget_modification {
 pub struct JSFunction {
     pub base: JSFunctionOrBoundFunctionOrWrappedFunction,
     pub dispatch_handle_: JSDispatchHandleMember,
-    pub shared_function_info_: TaggedMember_SharedFunctionInfo,
-    pub context_: TaggedMember_Context,
-    pub feedback_cell_: TaggedMember_FeedbackCell,
+    pub shared_function_info_: TaggedMember<SharedFunctionInfo>,
+    pub context_: TaggedMember<Context>,
+    pub feedback_cell_: TaggedMember<FeedbackCell>,
 }
 
 impl JSFunction {
@@ -3566,7 +3561,7 @@ impl JSFunctionWithoutPrototype {
 #[derive(Clone, Copy)]
 pub struct JSFunctionWithPrototype {
     pub base: JSFunction,
-    pub prototype_or_initial_map_: TaggedMember_55dd,
+    pub prototype_or_initial_map_: TaggedMember<Union_JSReceiver_Map_Tuple2_TheHole>,
 }
 
 impl JSFunctionWithPrototype {

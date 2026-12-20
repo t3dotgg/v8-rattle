@@ -8,7 +8,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_c166_9bb91e51747cc166, make_unique_T_712, unique_ptr_08bc, unique_ptr_dd26,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::opaque::{InitializedFlagTag, SharedFlagTag};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::strong_alias::StrongAlias;
@@ -181,11 +181,11 @@ pub static WasmBackingStoreTest_Run_WasmModule_Buffer_Externalized_Detach_Test_t
 
 pub unsafe fn start_WasmBackingStoreTest_Run_WasmModule_Buffer_Externalized_Detach_Test_test_info_() {
     *WasmBackingStoreTest_Run_WasmModule_Buffer_Externalized_Detach_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_c166_9bb91e51747cc166);
-        string::ctor_0(t_1.p(), c"WasmBackingStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmBackingStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Run_WasmModule_Buffer_Externalized_Detach".as_ptr(),
@@ -195,7 +195,7 @@ pub unsafe fn start_WasmBackingStoreTest_Run_WasmModule_Buffer_Externalized_Deta
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/backing-store-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -328,11 +328,11 @@ pub static WasmBackingStoreTest_Run_WasmModule_Buffer_Externalized_Regression_Us
 
 pub unsafe fn start_WasmBackingStoreTest_Run_WasmModule_Buffer_Externalized_Regression_UseAfterFree_Test_test_info_() {
     *WasmBackingStoreTest_Run_WasmModule_Buffer_Externalized_Regression_UseAfterFree_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dd26);
-        string::ctor_0(t_1.p(), c"WasmBackingStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmBackingStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Run_WasmModule_Buffer_Externalized_Regression_UseAfterFree".as_ptr(),
@@ -342,7 +342,7 @@ pub unsafe fn start_WasmBackingStoreTest_Run_WasmModule_Buffer_Externalized_Regr
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/backing-store-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -448,11 +448,11 @@ pub static WasmBackingStoreTest_BackingStore_Reclaim_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_WasmBackingStoreTest_BackingStore_Reclaim_Test_test_info_() {
     *WasmBackingStoreTest_BackingStore_Reclaim_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_08bc);
-        string::ctor_0(t_1.p(), c"WasmBackingStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmBackingStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BackingStore_Reclaim".as_ptr(),
@@ -462,7 +462,7 @@ pub unsafe fn start_WasmBackingStoreTest_BackingStore_Reclaim_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/backing-store-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

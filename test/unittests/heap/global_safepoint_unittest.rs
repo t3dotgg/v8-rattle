@@ -13,7 +13,7 @@ use crate::include::v8_value::Value;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_0ab1};
 use crate::lib::__vector::vector::vector_unique_ptr_InfiniteLooperThread;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::macros::Use;
 use crate::src::base::platform::platform::{OS, Thread, Thread_Options};
@@ -26,14 +26,13 @@ use crate::src::sandbox::sandboxable_thread::SandboxableThread;
 use crate::test_::unittests::copies::lib::__memory::unique_ptr::make_unique_InfiniteLooperThread_0;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_b574;
 use crate::test_::unittests::test_utils::{
-    IsolateWithContextWrapper, TestJSSharedMemoryWithNativeContext, WithIsolateMixin_TestJSSharedMemoryWithPlatform,
-    WithIsolateScopeMixin,
+    IsolateWithContextWrapper, WithContextMixin, WithInternalIsolateMixin, WithIsolateScopeMixin_d3d0,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver_0b05, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -133,7 +132,7 @@ impl InfiniteLooperThread {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GlobalSafepointTest_Interrupt_Test {
-    pub base: TestJSSharedMemoryWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixin_d3d0>>,
 }
 
 #[repr(C)]
@@ -168,16 +167,16 @@ pub static GlobalSafepointTest_Interrupt_Test_VTABLE: rt::Const<(
 impl GlobalSafepointTest_Interrupt_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestJSSharedMemoryWithNativeContext::internal_ctor_0fb5c(this as *mut TestJSSharedMemoryWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<WithIsolateScopeMixin_d3d0>>::internal_ctor_0fb5c(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixin_d3d0>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const GlobalSafepointTest_Interrupt_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kThreads: i32 = 4;
-        let i_main_isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
-        );
+        let i_main_isolate = WithIsolateScopeMixin_d3d0::i_isolate(this as *const WithIsolateScopeMixin_d3d0);
         rt::local!(sema_ready, ParkingSemaphore);
         ParkingSemaphore::ctor(sema_ready, 0);
         let _sema_ready = rt::guard(sema_ready);
@@ -229,11 +228,11 @@ pub static GlobalSafepointTest_Interrupt_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_GlobalSafepointTest_Interrupt_Test_test_info_() {
     *GlobalSafepointTest_Interrupt_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0ab1);
-        string::ctor_0(t_1.p(), c"GlobalSafepointTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GlobalSafepointTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Interrupt".as_ptr(),
@@ -243,7 +242,7 @@ pub unsafe fn start_GlobalSafepointTest_Interrupt_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/global-safepoint-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -255,11 +254,11 @@ pub unsafe fn start_GlobalSafepointTest_Interrupt_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_b574(),
-            SuiteApiResolver::<TestJSSharedMemoryWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_0b05::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/global-safepoint-unittest.cc".as_ptr(),
                 64,
             ),
-            SuiteApiResolver::<TestJSSharedMemoryWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_0b05::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/global-safepoint-unittest.cc".as_ptr(),
                 64,
             ),
@@ -277,7 +276,9 @@ pub unsafe fn start_GlobalSafepointTest_Interrupt_Test_test_info_() {
 impl GlobalSafepointTest_Interrupt_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestJSSharedMemoryWithNativeContext::internal_dtor_4ca7a(this as *mut TestJSSharedMemoryWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<WithIsolateScopeMixin_d3d0>>::internal_dtor_4ca7a(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixin_d3d0>>,
+        );
     }
 }
 

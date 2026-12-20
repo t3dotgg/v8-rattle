@@ -9,7 +9,7 @@ use crate::include::v8_message::ScriptOriginOptions;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__iterator::access::{cbegin, cend};
 use crate::lib::__vector::vector::vector_WasmFunction;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::opaque::HeapObjectSizeTag;
 use crate::src::ast::ast::FunctionLiteral;
 use crate::src::base::bit_field::{
@@ -43,8 +43,7 @@ use crate::src::objects::casting::{
 };
 use crate::src::objects::contexts::Context;
 use crate::src::objects::fixed_array::{
-    FixedArray, TaggedArrayBase_FixedArray_Object, TaggedArrayBase_WeakFixedArray_MaybeObject, WeakArrayList,
-    WeakArrayList_Iterator_, WeakFixedArray,
+    FixedArray, TaggedArrayBase, WeakArrayList, WeakArrayList_Iterator_, WeakFixedArray,
 };
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_object::{
@@ -52,7 +51,7 @@ use crate::src::objects::heap_object::{
     IsString, IsString_Tagged_HeapObject,
 };
 use crate::src::objects::managed::{CppGCManaged, CppGCManagedBase, CppGCManaged_Ptr, TypeIdForManaged};
-use crate::src::objects::objects::{UPDATE_WRITE_BARRIER, WriteBarrierMode};
+use crate::src::objects::objects::{Object, UPDATE_WRITE_BARRIER, WriteBarrierMode};
 use crate::src::objects::oddball::Undefined;
 use crate::src::objects::oddball_predicates::IsUndefined_Tagged_HeapObject;
 use crate::src::objects::scope_info::ScopeInfo;
@@ -68,12 +67,12 @@ use crate::src::objects::tagged::{
     internal_Tagged_c3d49,
 };
 use crate::src::objects::tagged_field::{
-    SmiBitFieldMember, TaggedMember_0049, TaggedMember_0392, TaggedMember_FixedArray, TaggedMember_Object,
-    TaggedMember_Smi, TaggedMember_Union_ArrayList_Undefined, TaggedMember_Union_ScopeInfo_Undefined,
-    TaggedMember_Union_Smi_CppGCManagedBase, TaggedMember_Union_Smi_FixedArray, TaggedMember_Union_String__Undefined,
+    SmiBitFieldMember, TaggedMember, TaggedMember_0392, TaggedMember_Union_ArrayList_Undefined,
+    TaggedMember_Union_ScopeInfo_Undefined, TaggedMember_Union_Smi_CppGCManagedBase, TaggedMember_Union_Smi_FixedArray,
+    TaggedMember_Union_String__Undefined,
 };
 use crate::src::objects::tagged_impl::TaggedImpl;
-use crate::src::objects::union::{Union_FixedArray_8262, internal_Union_e13b5};
+use crate::src::objects::union::{MaybeObject, Union_FixedArray_8262, internal_Union_e13b5};
 use crate::src::roots::roots::{GetReadOnlyRoots, ReadOnlyRoots};
 use crate::src::tracing::traced_value::TracedValue;
 use crate::src::utils::hex_format::FormatBytesToHex;
@@ -99,19 +98,19 @@ impl Script {
             witness,
             source,
         );
-        TaggedMember_Object::internal_ctor_T_77_39d19::<Undefined>(
+        <TaggedMember<Object>>::internal_ctor_T_77_39d19::<Undefined>(
             &raw mut (*this).name_,
             AllocationWitness::roots(witness).undefined_value(),
         );
-        TaggedMember_Smi::internal_ctor_Tagged_Smi_daa5d(&raw mut (*this).line_offset_, Smi::zero());
-        TaggedMember_Smi::internal_ctor_Tagged_Smi_daa5d(&raw mut (*this).column_offset_, Smi::zero());
-        TaggedMember_Smi::internal_ctor_Tagged_Smi_daa5d(
+        <TaggedMember<Smi>>::internal_ctor_Tagged_Smi_daa5d(&raw mut (*this).line_offset_, Smi::zero());
+        <TaggedMember<Smi>>::internal_ctor_Tagged_Smi_daa5d(&raw mut (*this).column_offset_, Smi::zero());
+        <TaggedMember<Smi>>::internal_ctor_Tagged_Smi_daa5d(
             &raw mut (*this).script_type_,
             Smi::internal_FromEnum_T_92_7a213(script_type::kNormal),
         );
         TaggedMember_Union_Smi_FixedArray::internal_ctor_Tagged_Smi_111e7(&raw mut (*this).line_ends_, Smi::zero());
-        TaggedMember_Smi::internal_ctor_Tagged_Smi_daa5d(&raw mut (*this).id_, Smi::FromInt(script_id));
-        TaggedMember_0049::internal_ctor_T_77_b5e59::<Undefined>(
+        <TaggedMember<Smi>>::internal_ctor_Tagged_Smi_daa5d(&raw mut (*this).id_, Smi::FromInt(script_id));
+        <TaggedMember<Union_FixedArray_8262>>::internal_ctor_T_77_b5e59::<Undefined>(
             &raw mut (*this).eval_from_shared_or_wrapped_arguments_,
             AllocationWitness::roots(witness).undefined_value(),
         );
@@ -140,7 +139,7 @@ impl Script {
             &raw mut (*this).source_url_,
             AllocationWitness::roots(witness).undefined_value(),
         );
-        TaggedMember_Object::internal_ctor_T_77_39d19::<Undefined>(
+        <TaggedMember<Object>>::internal_ctor_T_77_39d19::<Undefined>(
             &raw mut (*this).source_mapping_url_,
             AllocationWitness::roots(witness).undefined_value(),
         );
@@ -148,7 +147,7 @@ impl Script {
             &raw mut (*this).debug_id_,
             AllocationWitness::roots(witness).undefined_value(),
         );
-        TaggedMember_FixedArray::ctor_FixedArray(
+        <TaggedMember<FixedArray>>::ctor_FixedArray(
             &raw mut (*this).host_defined_options_,
             AllocationWitness::roots(witness).empty_fixed_array(),
         );
@@ -162,8 +161,8 @@ impl Script {
     pub unsafe fn ctor_Tagged_Script(
         this: *mut Self,
         witness: *const AllocationWitness,
-        old_script: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
-        source: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        old_script: internal_Tagged_c3d49<Self>,
+        source: internal_Tagged_c3d49<String_>,
         script_id: i32,
     ) {
         Struct::ctor(this as *mut Struct, AllocationWitness::roots(witness).script_map());
@@ -172,26 +171,26 @@ impl Script {
             witness,
             Tagged_Union_String__Undefined::internal_new_T_674_418ab::<String_>(source),
         );
-        TaggedMember_Object::ctor_AllocationWitness_ref_Tagged_Object(
+        <TaggedMember<Object>>::ctor_AllocationWitness_ref_Tagged_Object(
             &raw mut (*this).name_,
             witness,
             Self::name(old_script.op_arrow()),
         );
-        TaggedMember_Smi::internal_ctor_Tagged_Smi_daa5d(
+        <TaggedMember<Smi>>::internal_ctor_Tagged_Smi_daa5d(
             &raw mut (*this).line_offset_,
             Smi::FromInt(Self::line_offset(old_script.op_arrow())),
         );
-        TaggedMember_Smi::internal_ctor_Tagged_Smi_daa5d(
+        <TaggedMember<Smi>>::internal_ctor_Tagged_Smi_daa5d(
             &raw mut (*this).column_offset_,
             Smi::FromInt(Self::column_offset(old_script.op_arrow())),
         );
-        TaggedMember_Smi::internal_ctor_Tagged_Smi_daa5d(
+        <TaggedMember<Smi>>::internal_ctor_Tagged_Smi_daa5d(
             &raw mut (*this).script_type_,
             Smi::internal_FromEnum_T_92_7a213(Self::type_(old_script.op_arrow())),
         );
         TaggedMember_Union_Smi_FixedArray::internal_ctor_Tagged_Smi_111e7(&raw mut (*this).line_ends_, Smi::zero());
-        TaggedMember_Smi::internal_ctor_Tagged_Smi_daa5d(&raw mut (*this).id_, Smi::FromInt(script_id));
-        TaggedMember_0049::internal_ctor_AllocationWitness_ref_T_e5ded(
+        <TaggedMember<Smi>>::internal_ctor_Tagged_Smi_daa5d(&raw mut (*this).id_, Smi::FromInt(script_id));
+        <TaggedMember<Union_FixedArray_8262>>::internal_ctor_AllocationWitness_ref_T_e5ded(
             &raw mut (*this).eval_from_shared_or_wrapped_arguments_,
             witness,
             Self::eval_from_shared_or_wrapped_arguments(old_script.op_arrow()),
@@ -222,7 +221,7 @@ impl Script {
             &raw mut (*this).source_url_,
             AllocationWitness::roots(witness).undefined_value(),
         );
-        TaggedMember_Object::internal_ctor_T_77_39d19::<Undefined>(
+        <TaggedMember<Object>>::internal_ctor_T_77_39d19::<Undefined>(
             &raw mut (*this).source_mapping_url_,
             AllocationWitness::roots(witness).undefined_value(),
         );
@@ -230,7 +229,7 @@ impl Script {
             &raw mut (*this).debug_id_,
             AllocationWitness::roots(witness).undefined_value(),
         );
-        TaggedMember_FixedArray::internal_ctor_AllocationWitness_ref_T_b078b(
+        <TaggedMember<FixedArray>>::internal_ctor_AllocationWitness_ref_T_b078b(
             &raw mut (*this).host_defined_options_,
             witness,
             Self::host_defined_options(old_script.op_arrow()),
@@ -263,7 +262,7 @@ impl Script {
 
     #[inline]
     pub unsafe fn set_name(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        TaggedMember_Object::store_Tagged_Object(&raw mut (*this).name_, this as *mut HeapObject, value, mode);
+        <TaggedMember<Object>>::store_Tagged_Object(&raw mut (*this).name_, this as *mut HeapObject, value, mode);
     }
 
     /// [line_offset]: script line offset in resource from where it was extracted.
@@ -272,7 +271,7 @@ impl Script {
 
     #[inline]
     pub unsafe fn set_line_offset(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store_Tagged_Smi(
+        <TaggedMember<Smi>>::store_Tagged_Smi(
             &raw mut (*this).line_offset_,
             this as *mut HeapObject,
             Smi::FromInt(value),
@@ -287,7 +286,7 @@ impl Script {
 
     #[inline]
     pub unsafe fn set_column_offset(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store_Tagged_Smi(
+        <TaggedMember<Smi>>::store_Tagged_Smi(
             &raw mut (*this).column_offset_,
             this as *mut HeapObject,
             Smi::FromInt(value),
@@ -301,7 +300,7 @@ impl Script {
 
     #[inline]
     pub unsafe fn set_type(this: *mut Self, value: Script_Type) {
-        TaggedMember_Smi::store_Tagged_Smi(
+        <TaggedMember<Smi>>::store_Tagged_Smi(
             &raw mut (*this).script_type_,
             this as *mut HeapObject,
             Smi::FromInt(value),
@@ -331,7 +330,7 @@ impl Script {
 
     #[inline]
     pub unsafe fn set_id(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store_Tagged_Smi(
+        <TaggedMember<Smi>>::store_Tagged_Smi(
             &raw mut (*this).id_,
             this as *mut HeapObject,
             Smi::FromInt(value),
@@ -342,17 +341,17 @@ impl Script {
     #[inline]
     pub unsafe fn eval_from_shared_or_wrapped_arguments(
         this: *const Self,
-    ) -> internal_Tagged_351e1<Union_FixedArray_8262, Tagged_HeapObject> {
+    ) -> internal_Tagged_351e1<Union_FixedArray_8262> {
         (*this).eval_from_shared_or_wrapped_arguments_.internal_load_const_f543d()
     }
 
     #[inline]
     pub unsafe fn set_eval_from_shared_or_wrapped_arguments(
         this: *mut Self,
-        value: internal_Tagged_351e1<Union_FixedArray_8262, Tagged_HeapObject>,
+        value: internal_Tagged_351e1<Union_FixedArray_8262>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_0049::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
+        <TaggedMember<Union_FixedArray_8262>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
             &raw mut (*this).eval_from_shared_or_wrapped_arguments_,
             this as *mut HeapObject,
             value,
@@ -364,7 +363,7 @@ impl Script {
     /// all WebAssembly breakpoints for modules/instances managed via this script.
     /// This must only be called if the type of this script is TYPE_WASM.
     #[inline]
-    pub unsafe fn wasm_breakpoint_infos(this: *const Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+    pub unsafe fn wasm_breakpoint_infos(this: *const Self) -> internal_Tagged_c3d49<FixedArray> {
         internal_Cast_T_SourceLocation_520_31341::<Union_FixedArray_8262, FixedArray>(
             Self::eval_from_shared_or_wrapped_arguments(this),
             SourceLocation::CurrentIfDebug(),
@@ -374,14 +373,12 @@ impl Script {
     #[inline]
     pub unsafe fn set_wasm_breakpoint_infos(
         this: *mut Self,
-        value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<FixedArray>,
         mode: WriteBarrierMode,
     ) {
         Self::set_eval_from_shared_or_wrapped_arguments(
             this,
-            internal_Tagged_351e1::<Union_FixedArray_8262, Tagged_HeapObject>::internal_new_T_674_418ab::<FixedArray>(
-                value,
-            ),
+            <internal_Tagged_351e1<Union_FixedArray_8262>>::internal_new_T_674_418ab::<FixedArray>(value),
             mode,
         );
     }
@@ -397,9 +394,7 @@ impl Script {
     /// affected by breakpoints that are managed via this script.
     /// This must only be called if the type of this script is TYPE_WASM.
     #[inline]
-    pub unsafe fn wasm_weak_instance_list(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<WeakArrayList, Tagged_HeapObject> {
+    pub unsafe fn wasm_weak_instance_list(this: *const Self) -> internal_Tagged_c3d49<WeakArrayList> {
         internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<WeakFixedArray, WeakArrayList>, WeakArrayList>(
             (*this).infos_.internal_load_const_f543d(),
             SourceLocation::CurrentIfDebug(),
@@ -409,7 +404,7 @@ impl Script {
     #[inline]
     pub unsafe fn set_wasm_weak_instance_list(
         this: *mut Self,
-        value: internal_Tagged_c3d49<WeakArrayList, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<WeakArrayList>,
         mode: WriteBarrierMode,
     ) {
         TaggedMember_0392::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
@@ -464,21 +459,19 @@ impl Script {
     #[inline]
     pub unsafe fn set_wrapped_arguments(
         this: *mut Self,
-        value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<FixedArray>,
         mode: WriteBarrierMode,
     ) {
         Self::set_eval_from_shared_or_wrapped_arguments(
             this,
-            internal_Tagged_351e1::<Union_FixedArray_8262, Tagged_HeapObject>::internal_new_T_674_418ab::<FixedArray>(
-                value,
-            ),
+            <internal_Tagged_351e1<Union_FixedArray_8262>>::internal_new_T_674_418ab::<FixedArray>(value),
             mode,
         );
     }
 
     /// [wrapped_arguments]: for the list of arguments in a wrapped script.
     #[inline]
-    pub unsafe fn wrapped_arguments(this: *const Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+    pub unsafe fn wrapped_arguments(this: *const Self) -> internal_Tagged_c3d49<FixedArray> {
         internal_Cast_T_SourceLocation_520_31341::<Union_FixedArray_8262, FixedArray>(
             Self::eval_from_shared_or_wrapped_arguments(this),
             SourceLocation::CurrentIfDebug(),
@@ -518,11 +511,11 @@ impl Script {
     /// [infos]: weak fixed array containing all shared function infos and scope
     /// infos for eval created from this script.
     #[inline]
-    pub unsafe fn infos(this: *const Self) -> internal_Tagged_c3d49<WeakFixedArray, Tagged_HeapObject> {
+    pub unsafe fn infos(this: *const Self) -> internal_Tagged_c3d49<WeakFixedArray> {
         if Self::type_(this) == script_type::kWasm {
-            return internal_Tagged_c3d49::<WeakFixedArray, Tagged_HeapObject>::internal_new_T_768_ad19d::<
-                WeakFixedArray,
-            >(GetReadOnlyRoots().empty_weak_fixed_array());
+            return <internal_Tagged_c3d49<WeakFixedArray>>::internal_new_T_768_ad19d::<WeakFixedArray>(
+                GetReadOnlyRoots().empty_weak_fixed_array(),
+            );
         }
         internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<WeakFixedArray, WeakArrayList>, WeakFixedArray>(
             (*this).infos_.internal_load_const_f543d(),
@@ -531,11 +524,7 @@ impl Script {
     }
 
     #[inline]
-    pub unsafe fn set_infos(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<WeakFixedArray, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
+    pub unsafe fn set_infos(this: *mut Self, value: internal_Tagged_c3d49<WeakFixedArray>, mode: WriteBarrierMode) {
         TaggedMember_0392::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
             &raw mut (*this).infos_,
             this as *mut HeapObject,
@@ -685,7 +674,7 @@ impl Script {
 
     #[inline]
     pub unsafe fn set_source_mapping_url(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        TaggedMember_Object::store_Tagged_Object(
+        <TaggedMember<Object>>::store_Tagged_Object(
             &raw mut (*this).source_mapping_url_,
             this as *mut HeapObject,
             value,
@@ -709,17 +698,17 @@ impl Script {
     }
 
     #[inline]
-    pub unsafe fn host_defined_options(this: *const Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+    pub unsafe fn host_defined_options(this: *const Self) -> internal_Tagged_c3d49<FixedArray> {
         (*this).host_defined_options_.internal_load_const_2c95f()
     }
 
     #[inline]
     pub unsafe fn set_host_defined_options(
         this: *mut Self,
-        value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<FixedArray>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_FixedArray::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+        <TaggedMember<FixedArray>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).host_defined_options_,
             this as *mut HeapObject,
             value,
@@ -929,9 +918,9 @@ impl Script {
             )),
         );
         rt::check!(_cmp, V8_Fatal, c"static_cast<uint32_t>(function_literal_id) < script->infos()->ulength().value()");
-        let shared = TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_AcquireLoadTag_const_546b8(
+        let shared = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_AcquireLoadTag_const_546b8(
             Self::infos(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
             function_literal_id as u32,
             kAcquireLoad,
         );
@@ -1006,9 +995,9 @@ impl Script {
             )),
         );
         rt::check!(_cmp, V8_Fatal, c"static_cast<uint32_t>(function_literal_id) < script->infos()->ulength().value()");
-        let shared = TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_AcquireLoadTag_const_546b8(
+        let shared = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_AcquireLoadTag_const_546b8(
             Self::infos(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
             function_literal_id as u32,
             kAcquireLoad,
         );
@@ -1069,12 +1058,12 @@ impl Script_Iterator_ {
         *(*this).iterator_() = WeakArrayList_Iterator_::new(Heap::script_list(Isolate::heap(isolate)));
     }
 
-    pub unsafe fn Next(this: *mut Self) -> internal_Tagged_c3d49<Script, Tagged_HeapObject> {
+    pub unsafe fn Next(this: *mut Self) -> internal_Tagged_c3d49<Script> {
         let o = Tagged_Object::new_TaggedImpl_1_usize(WeakArrayList_Iterator_::Next((*this).iterator_()).base);
         if o.base.op_ne::<1>(Tagged_Object::new().base) {
             return internal_Cast_Tagged_Object_SourceLocation_520_19179::<Script>(o, SourceLocation::CurrentIfDebug());
         }
-        internal_Tagged_c3d49::<Script, Tagged_HeapObject>::new()
+        <internal_Tagged_c3d49<Script>>::new()
     }
 }
 
@@ -1111,27 +1100,25 @@ impl Script {
 
     pub unsafe fn set_eval_from_shared(
         this: *mut Self,
-        shared: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        shared: internal_Tagged_c3d49<SharedFunctionInfo>,
         mode: WriteBarrierMode,
     ) {
         Self::set_eval_from_shared_or_wrapped_arguments(
             this,
-            internal_Tagged_351e1::<Union_FixedArray_8262, Tagged_HeapObject>::internal_new_T_674_418ab::<
-                SharedFunctionInfo,
-            >(shared),
+            <internal_Tagged_351e1<Union_FixedArray_8262>>::internal_new_T_674_418ab::<SharedFunctionInfo>(shared),
             mode,
         );
     }
 
-    pub unsafe fn eval_from_shared(this: *const Self) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    pub unsafe fn eval_from_shared(this: *const Self) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         internal_Cast_T_SourceLocation_520_31341::<Union_FixedArray_8262, SharedFunctionInfo>(
             Self::eval_from_shared_or_wrapped_arguments(this),
             SourceLocation::CurrentIfDebug(),
         )
     }
 
-    pub unsafe fn GetEvalOrigin(this: *mut Self) -> internal_Tagged_c3d49<Self, Tagged_HeapObject> {
-        let mut origin_script = internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this);
+    pub unsafe fn GetEvalOrigin(this: *mut Self) -> internal_Tagged_c3d49<Self> {
+        let mut origin_script = <internal_Tagged_c3d49<Self>>::new_T(this);
         while Self::has_eval_from_shared(origin_script.op_arrow()) {
             let maybe_script = SharedFunctionInfo::script(Self::eval_from_shared(origin_script.op_arrow()).op_arrow());
             rt::check!(IsScript_Tagged_HeapObject(maybe_script), V8_Fatal, c"IsScript(maybe_script)");
@@ -1298,7 +1285,7 @@ impl Script {
         TracedValue::SetInteger(value.op_arrow(), c"scriptId".as_ptr(), Self::id(this));
         TracedValue::SetInteger(value.op_arrow(), c"executionContextId".as_ptr(), contextId);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             TracedValue::SetString_string_ref(value.op_arrow(), c"isolate".as_ptr(), {
                 to_string_usize(t_1.p(), Debug::IsolateId(Isolate::debug(isolate)));
                 t_1.live()
@@ -1380,7 +1367,7 @@ impl Script {
             let mut value = TracedValue::Create();
             let _value = rt::guard(&raw mut value);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 TracedValue::SetString_string_ref(value.op_arrow(), c"isolate".as_ptr(), {
                     to_string_usize(t_1.p(), Debug::IsolateId(Isolate::debug(isolate)));
                     t_1.live()
@@ -1393,7 +1380,7 @@ impl Script {
             let mut value = TracedValue::Create();
             let _value_2 = rt::guard(&raw mut value);
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 TracedValue::SetString_string_ref(value.op_arrow(), c"isolate".as_ptr(), {
                     to_string_usize(t_2.p(), Debug::IsolateId(Isolate::debug(isolate)));
                     t_2.live()
@@ -1416,7 +1403,7 @@ impl Script {
                 TracedValue::SetInteger(split_trace_value.op_arrow(), c"splitIndex".as_ptr(), i);
                 TracedValue::SetInteger(split_trace_value.op_arrow(), c"splitCount".as_ptr(), split_count);
                 {
-                    rt::temp!(t_3, string);
+                    rt::temp!(t_3, basic_string<i8>);
                     TracedValue::SetString_string_ref(split_trace_value.op_arrow(), c"isolate".as_ptr(), {
                         to_string_usize(t_3.p(), Debug::IsolateId(Isolate::debug(isolate)));
                         t_3.live()
@@ -1509,7 +1496,7 @@ pub unsafe fn GetPositionInfoSlowImpl_const_u16(
 }
 
 pub unsafe fn GetPositionInfoSlow(
-    script: internal_Tagged_c3d49<Script, Tagged_HeapObject>,
+    script: internal_Tagged_c3d49<Script>,
     position: i32,
     no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     info: *mut Script_PositionInfo,
@@ -1534,9 +1521,9 @@ pub unsafe fn GetLineEnd_SmallVector_i32_32_ref(vector: *const SmallVector_i32_3
     *SmallVector_i32_32::op_index_const(vector, line as usize)
 }
 
-pub unsafe fn GetLineEnd(array: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>, line: i32) -> i32 {
-    Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-        array.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+pub unsafe fn GetLineEnd(array: internal_Tagged_c3d49<FixedArray>, line: i32) -> i32 {
+    Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+        array.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
         line as u32,
     ))
 }
@@ -1545,7 +1532,7 @@ pub unsafe fn GetLength_SmallVector_i32_32_ref(vector: *const SmallVector_i32_32
     SmallVector_i32_32::size(vector) as u32
 }
 
-pub unsafe fn GetLength(array: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>) -> u32 {
+pub unsafe fn GetLength(array: internal_Tagged_c3d49<FixedArray>) -> u32 {
     *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
         array.op_arrow() as *const FixedArrayBase
     ))
@@ -1594,7 +1581,7 @@ pub unsafe fn GetLineEndsContainerPositionInfo_SmallVector_i32_32(
 }
 
 pub unsafe fn GetLineEndsContainerPositionInfo_Tagged_FixedArray(
-    ends: *const internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+    ends: *const internal_Tagged_c3d49<FixedArray>,
     mut position: i32,
     info: *mut Script_PositionInfo,
     no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
@@ -1664,7 +1651,7 @@ impl Script {
 
     pub unsafe fn GetPositionInfoInternal_Tagged_FixedArray(
         this: *const Self,
-        ends: *const internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        ends: *const internal_Tagged_c3d49<FixedArray>,
         position: i32,
         info: *mut Script_PositionInfo,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
@@ -1713,12 +1700,7 @@ impl Script {
         }
         if !Self::has_line_ends(this) {
             // Slow mode: we do not have line_ends. We have to iterate through source.
-            if !GetPositionInfoSlow(
-                internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
-                position,
-                &raw const no_gc,
-                info,
-            ) {
+            if !GetPositionInfoSlow(<internal_Tagged_c3d49<Self>>::new_T(this), position, &raw const no_gc, info) {
                 return false;
             }
         } else {
@@ -1884,22 +1866,22 @@ impl Script {
 pub struct Script {
     pub base: Struct,
     pub source_: TaggedMember_Union_String__Undefined,
-    pub name_: TaggedMember_Object,
-    pub line_offset_: TaggedMember_Smi,
-    pub column_offset_: TaggedMember_Smi,
-    pub script_type_: TaggedMember_Smi,
+    pub name_: TaggedMember<Object>,
+    pub line_offset_: TaggedMember<Smi>,
+    pub column_offset_: TaggedMember<Smi>,
+    pub script_type_: TaggedMember<Smi>,
     pub line_ends_: TaggedMember_Union_Smi_FixedArray,
-    pub id_: TaggedMember_Smi,
-    pub eval_from_shared_or_wrapped_arguments_: TaggedMember_0049,
+    pub id_: TaggedMember<Smi>,
+    pub eval_from_shared_or_wrapped_arguments_: TaggedMember<Union_FixedArray_8262>,
     pub eval_from_position_: TaggedMember_Union_Smi_CppGCManagedBase,
     pub eval_from_scope_info_: TaggedMember_Union_ScopeInfo_Undefined,
     pub infos_: TaggedMember_0392,
     pub compiled_lazy_function_positions_: TaggedMember_Union_ArrayList_Undefined,
     pub flags_: SmiBitFieldMember<Script_Flags>,
     pub source_url_: TaggedMember_Union_String__Undefined,
-    pub source_mapping_url_: TaggedMember_Object,
+    pub source_mapping_url_: TaggedMember<Object>,
     pub debug_id_: TaggedMember_Union_String__Undefined,
-    pub host_defined_options_: TaggedMember_FixedArray,
+    pub host_defined_options_: TaggedMember<FixedArray>,
     pub source_hash_: TaggedMember_Union_String__Undefined,
 }
 

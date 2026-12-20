@@ -13,7 +13,7 @@ use crate::lib::__optional::optional::{
     __Cr___optional_destruct_base_85709, __Cr___optional_move_base_b371d, __Cr_optional_15d95, __Cr_optional_695cf,
 };
 #[cfg(feature = "v8")]
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 
 // [optional.relops] Relational operators
 
@@ -73,11 +73,11 @@ pub unsafe fn __Cr_op_eq_T_T_206_ee55d(__x: *const __Cr_optional_15d95<u8>, __v:
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __Cr_op_eq_T_T_206_2ee73<T: Copy>(
-    __x: *const __Cr_optional_15d95<internal_Tagged_c3d49<T, Tagged_HeapObject>>,
-    __v: *const internal_Tagged_c3d49<T, Tagged_HeapObject>,
+    __x: *const __Cr_optional_15d95<internal_Tagged_c3d49<T>>,
+    __v: *const internal_Tagged_c3d49<T>,
 ) -> bool {
     if (*__x).base.base.base.base.base.__Cr_has_value_const_bef97() {
-        return (*__Cr_optional_15d95::<internal_Tagged_c3d49<T, Tagged_HeapObject>>::__Cr_op_deref_const_d5249(__x))
+        return (*__Cr_optional_15d95::<internal_Tagged_c3d49<T>>::__Cr_op_deref_const_d5249(__x))
             .base
             .base
             .op_eq::<1>((*__v).base.base);

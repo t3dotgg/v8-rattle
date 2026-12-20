@@ -5,6 +5,7 @@
 // From src/heap/cppgc-internal/heap-object-header.cc, src/heap/cppgc-internal/heap-object-header.h
 
 use crate::include::cppgc::allocation::MakeGarbageCollectedTraitInternal;
+use crate::include::cppgc::internal::api_constants::{kFullyConstructedBitFieldOffsetFromPayload, kFullyConstructedBitMask};
 use crate::include::cppgc::internal::member_storage::CompressedPointer;
 use crate::include::cppgc::internal::name_trait::{HeapObjectName, HeapObjectNameForUnnamedObject};
 use crate::include::cppgc::visitor::Visitor;
@@ -19,7 +20,10 @@ use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::heap_page::BasePage;
 
 impl HeapObjectHeader {
-    pub unsafe fn CheckApiConstants(this: *mut Self) {}
+    pub unsafe fn CheckApiConstants(this: *mut Self) {
+        const { assert!(kFullyConstructedBitMask as i32 == BitField_bool_15_1_u16::base_kMask_783fb as i32) };
+        const { assert!(kFullyConstructedBitFieldOffsetFromPayload == size_of::<u16>() + size_of::<u16>()) };
+    }
 
     pub unsafe fn Finalize(this: *mut Self) {
         let gc_info = GlobalGCInfoTable::GCInfoFromIndex(Self::GetGCInfoIndex_0(this));

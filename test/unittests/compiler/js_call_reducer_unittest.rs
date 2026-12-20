@@ -15,7 +15,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::ctype::toupper;
-use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, string};
+use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734};
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::flags::Flags;
 use crate::src::codegen::machine_type::{MachineType, machine_representation};
@@ -66,10 +66,10 @@ use crate::test_::unittests::copies::third_party::googletest::src::googlemock::i
     MakePredicateFormatterFromMatcher_Matcher_Node_ptr, MakePredicateFormatterFromMatcher_string,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_JSCallReducerTest;
-use crate::test_::unittests::test_utils::{TestWithNativeContext, WithDefaultPlatformMixin, WithZoneMixin};
-use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    PredicateFormatterFromMatcher, PredicateFormatterFromMatcher_Matcher_Node_ptr,
+use crate::test_::unittests::test_utils::{
+    TestWithIsolate, TestWithNativeContextAndZone, WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin,
 };
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::PredicateFormatterFromMatcher;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, ScopedTrace, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -127,12 +127,12 @@ impl JSCallReducerTest {
         *(this as *mut *const rt::Table) = &raw const JSCallReducerTest_VTABLE.0.0.slots as *const rt::Table;
         JSOperatorBuilder::ctor(
             &raw mut (*this).javascript_,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         CompilationDependencies::ctor(
             &raw mut (*this).deps_,
             GraphTest::broker(this as *mut GraphTest),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
     }
 
@@ -148,7 +148,7 @@ impl JSCallReducerTest {
         rt::local!(machine, MachineOperatorBuilder);
         MachineOperatorBuilder::ctor(
             machine,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             MachineType::PointerRepresentation(),
             MachineOperatorBuilder::kNoFlags,
             MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
@@ -156,12 +156,14 @@ impl JSCallReducerTest {
         rt::local!(simplified, SimplifiedOperatorBuilder);
         SimplifiedOperatorBuilder::ctor(
             simplified,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         rt::local!(jsgraph, JSGraph);
         JSGraph::ctor(
             jsgraph,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::common(this as *mut GraphTest),
             Self::javascript(this),
@@ -172,7 +174,7 @@ impl JSCallReducerTest {
         rt::local!(graph_reducer, GraphReducer);
         GraphReducer::ctor(
             graph_reducer,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::tick_counter(this as *mut GraphTest),
             GraphTest::broker(this as *mut GraphTest),
@@ -186,8 +188,8 @@ impl JSCallReducerTest {
             graph_reducer as *mut AdvancedReducer_Editor,
             jsgraph,
             GraphTest::broker(this as *mut GraphTest),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
-            Flags::<u32, u32>::base_new_T_a7beb(JSCallReducer::kNoFlags),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            <Flags<u32>>::base_new_T_a7beb(JSCallReducer::kNoFlags),
         );
         let _reducer = rt::guard(reducer);
         JSCallReducer::Reduce(reducer, node)
@@ -200,18 +202,23 @@ impl JSCallReducerTest {
     pub unsafe fn GlobalFunction(this: *mut Self, name: *const i8) -> *mut Node {
         let f = internal_Cast_T_SourceLocation_520_d4b93::<Object, JSFunction>(
             Object::GetProperty_Isolate_ptr(
-                TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    this as *const TestWithNativeContext,
-                ),
+                WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
                 DirectHandle::<JSAny>::internal_new_T_674_84c5b::<JSGlobalObject>(Isolate::global_object(
-                    TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                        this as *const TestWithNativeContext,
-                    ),
+                    WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                        WithDefaultPlatformMixin<Test>,
+                        0,
+                    >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
                 )),
                 DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                        Isolate::factory(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                            this as *const TestWithNativeContext,
+                        Isolate::factory(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                            WithDefaultPlatformMixin<Test>,
+                            0,
+                        >(
+                            this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
                         )) as *mut FactoryBase<Factory>,
                         name,
                         allocation_type::kYoung,
@@ -231,43 +238,54 @@ impl JSCallReducerTest {
     }
 
     #[inline]
-    pub unsafe fn MathFunction(this: *mut Self, name: *const string) -> *mut Node {
-        let m =
-            DirectHandle::<JSAny>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<Object, JSAny>(
-                JSReceiver::GetProperty_DirectHandle_Name(
-                    TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                        this as *const TestWithNativeContext,
+    pub unsafe fn MathFunction(this: *mut Self, name: *const basic_string<i8>) -> *mut Node {
+        let m = DirectHandle::<JSAny>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
+            Object,
+            JSAny,
+        >(
+            JSReceiver::GetProperty_DirectHandle_Name(
+                WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
+                DirectHandle::<JSReceiver>::internal_new_T_674_84c5b::<JSGlobalObject>(Isolate::global_object(
+                    WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                        WithDefaultPlatformMixin<Test>,
+                        0,
+                    >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
+                )),
+                DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                            WithDefaultPlatformMixin<Test>,
+                            0,
+                        >(
+                            this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
+                        )) as *mut FactoryBase<Factory>,
+                        c"Math".as_ptr(),
+                        allocation_type::kYoung,
                     ),
-                    DirectHandle::<JSReceiver>::internal_new_T_674_84c5b::<JSGlobalObject>(Isolate::global_object(
-                        TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                            this as *const TestWithNativeContext,
-                        ),
-                    )),
-                    DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(
-                        FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                            Isolate::factory(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                                this as *const TestWithNativeContext,
-                            )) as *mut FactoryBase<Factory>,
-                            c"Math".as_ptr(),
-                            allocation_type::kYoung,
-                        ),
-                    ),
-                )
-                .ToHandleChecked(),
-                SourceLocation::CurrentIfDebug(),
-            ));
+                ),
+            )
+            .ToHandleChecked(),
+            SourceLocation::CurrentIfDebug(),
+        ));
         let f = internal_Cast_T_SourceLocation_520_d4b93::<Object, JSFunction>(
             Object::GetProperty_Isolate_ptr(
-                TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    this as *const TestWithNativeContext,
-                ),
+                WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
                 m,
                 DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                        Isolate::factory(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                            this as *const TestWithNativeContext,
+                        Isolate::factory(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                            WithDefaultPlatformMixin<Test>,
+                            0,
+                        >(
+                            this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
                         )) as *mut FactoryBase<Factory>,
-                        string::__Cr_c_str_const_e0295(name),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(name),
                         allocation_type::kYoung,
                     ),
                 ),
@@ -286,40 +304,51 @@ impl JSCallReducerTest {
 
     #[inline]
     pub unsafe fn StringFunction(this: *mut Self, name: *const i8) -> *mut Node {
-        let m =
-            DirectHandle::<JSAny>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<Object, JSAny>(
-                JSReceiver::GetProperty_DirectHandle_Name(
-                    TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                        this as *const TestWithNativeContext,
+        let m = DirectHandle::<JSAny>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
+            Object,
+            JSAny,
+        >(
+            JSReceiver::GetProperty_DirectHandle_Name(
+                WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
+                DirectHandle::<JSReceiver>::internal_new_T_674_84c5b::<JSGlobalObject>(Isolate::global_object(
+                    WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                        WithDefaultPlatformMixin<Test>,
+                        0,
+                    >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
+                )),
+                DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                            WithDefaultPlatformMixin<Test>,
+                            0,
+                        >(
+                            this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
+                        )) as *mut FactoryBase<Factory>,
+                        c"String".as_ptr(),
+                        allocation_type::kYoung,
                     ),
-                    DirectHandle::<JSReceiver>::internal_new_T_674_84c5b::<JSGlobalObject>(Isolate::global_object(
-                        TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                            this as *const TestWithNativeContext,
-                        ),
-                    )),
-                    DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(
-                        FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                            Isolate::factory(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                                this as *const TestWithNativeContext,
-                            )) as *mut FactoryBase<Factory>,
-                            c"String".as_ptr(),
-                            allocation_type::kYoung,
-                        ),
-                    ),
-                )
-                .ToHandleChecked(),
-                SourceLocation::CurrentIfDebug(),
-            ));
+                ),
+            )
+            .ToHandleChecked(),
+            SourceLocation::CurrentIfDebug(),
+        ));
         let f = internal_Cast_T_SourceLocation_520_d4b93::<Object, JSFunction>(
             Object::GetProperty_Isolate_ptr(
-                TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    this as *const TestWithNativeContext,
-                ),
+                WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
                 m,
                 DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                        Isolate::factory(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                            this as *const TestWithNativeContext,
+                        Isolate::factory(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                            WithDefaultPlatformMixin<Test>,
+                            0,
+                        >(
+                            this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
                         )) as *mut FactoryBase<Factory>,
                         name,
                         allocation_type::kYoung,
@@ -340,40 +369,51 @@ impl JSCallReducerTest {
 
     #[inline]
     pub unsafe fn NumberFunction(this: *mut Self, name: *const i8) -> *mut Node {
-        let m =
-            DirectHandle::<JSAny>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<Object, JSAny>(
-                JSReceiver::GetProperty_DirectHandle_Name(
-                    TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                        this as *const TestWithNativeContext,
+        let m = DirectHandle::<JSAny>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
+            Object,
+            JSAny,
+        >(
+            JSReceiver::GetProperty_DirectHandle_Name(
+                WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
+                DirectHandle::<JSReceiver>::internal_new_T_674_84c5b::<JSGlobalObject>(Isolate::global_object(
+                    WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                        WithDefaultPlatformMixin<Test>,
+                        0,
+                    >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
+                )),
+                DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                            WithDefaultPlatformMixin<Test>,
+                            0,
+                        >(
+                            this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
+                        )) as *mut FactoryBase<Factory>,
+                        c"Number".as_ptr(),
+                        allocation_type::kYoung,
                     ),
-                    DirectHandle::<JSReceiver>::internal_new_T_674_84c5b::<JSGlobalObject>(Isolate::global_object(
-                        TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                            this as *const TestWithNativeContext,
-                        ),
-                    )),
-                    DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(
-                        FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                            Isolate::factory(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                                this as *const TestWithNativeContext,
-                            )) as *mut FactoryBase<Factory>,
-                            c"Number".as_ptr(),
-                            allocation_type::kYoung,
-                        ),
-                    ),
-                )
-                .ToHandleChecked(),
-                SourceLocation::CurrentIfDebug(),
-            ));
+                ),
+            )
+            .ToHandleChecked(),
+            SourceLocation::CurrentIfDebug(),
+        ));
         let f = internal_Cast_T_SourceLocation_520_d4b93::<Object, JSFunction>(
             Object::GetProperty_Isolate_ptr(
-                TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    this as *const TestWithNativeContext,
-                ),
+                WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
                 m,
                 DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                        Isolate::factory(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                            this as *const TestWithNativeContext,
+                        Isolate::factory(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                            WithDefaultPlatformMixin<Test>,
+                            0,
+                        >(
+                            this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
                         )) as *mut FactoryBase<Factory>,
                         name,
                         allocation_type::kYoung,
@@ -393,25 +433,25 @@ impl JSCallReducerTest {
     }
 
     #[inline]
-    pub unsafe fn op_name_for(ret: *mut string, this: *mut Self, fnc: *const i8) {
-        rt::local!(string_fnc, string);
-        string::ctor_0(string_fnc, fnc, rt::zeroed!(allocator<i8>));
+    pub unsafe fn op_name_for(ret: *mut basic_string<i8>, this: *mut Self, fnc: *const i8) {
+        rt::local!(string_fnc, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(string_fnc, fnc, rt::zeroed!(allocator<i8>));
         let _string_fnc = rt::guard(string_fnc);
         let initial = toupper(*fnc.add(0) as i32) as i8;
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_3759(
                 t_1.p(),
                 {
-                    string::ctor_0(t_2.p(), c"Number".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"Number".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 initial,
             );
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(ret, t_1.live(), {
-                string::__Cr_substr_usize_usize_const_bd081(t_3.p(), string_fnc, 1, usize::MAX);
+                <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(t_3.p(), string_fnc, 1, usize::MAX);
                 t_3.live()
             });
         }
@@ -420,13 +460,12 @@ impl JSCallReducerTest {
     #[inline]
     pub unsafe fn Call(this: *mut Self, arity: i32) -> *const Operator {
         rt::local!(spec_, FeedbackVectorSpec);
-        FeedbackVectorSpec::ctor(
-            spec_,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
-        );
+        FeedbackVectorSpec::ctor(spec_, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
         FeedbackVectorSpec::AddCallICSlot(spec_);
         let vector = FeedbackVector::NewForTesting(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             spec_,
         );
         rt::local!(feedback, FeedbackSource);
@@ -521,9 +560,9 @@ impl JSCallReducerTest_PromiseConstructorNoArgs_Test {
             &Handle::<HeapObject>::new_T_172::<JSFunction>(GraphTest::CanonicalHandle::<JSFunction>(
                 this as *mut GraphTest,
                 Context::promise_function(
-                    TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                        this as *const TestWithNativeContext,
-                    )
+                    WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                        WithDefaultPlatformMixin<Test>,
+                    >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>)
                     .op_arrow()
                     .internal_op_arrow_const_e867b()
                     .op_arrow() as *const Context,
@@ -561,7 +600,7 @@ impl JSCallReducerTest_PromiseConstructorNoArgs_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -574,7 +613,7 @@ impl JSCallReducerTest_PromiseConstructorNoArgs_Test {
                             _of: std::marker::PhantomData,
                         },
                         144,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -597,11 +636,11 @@ pub static JSCallReducerTest_PromiseConstructorNoArgs_Test_test_info_: rt::Late<
 
 pub unsafe fn start_JSCallReducerTest_PromiseConstructorNoArgs_Test_test_info_() {
     *JSCallReducerTest_PromiseConstructorNoArgs_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bb1b);
-        string::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PromiseConstructorNoArgs".as_ptr(),
@@ -611,7 +650,7 @@ pub unsafe fn start_JSCallReducerTest_PromiseConstructorNoArgs_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -696,9 +735,9 @@ impl JSCallReducerTest_PromiseConstructorSubclass_Test {
             &Handle::<HeapObject>::new_T_172::<JSFunction>(GraphTest::CanonicalHandle::<JSFunction>(
                 this as *mut GraphTest,
                 Context::promise_function(
-                    TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                        this as *const TestWithNativeContext,
-                    )
+                    WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                        WithDefaultPlatformMixin<Test>,
+                    >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>)
                     .op_arrow()
                     .internal_op_arrow_const_e867b()
                     .op_arrow() as *const Context,
@@ -710,9 +749,9 @@ impl JSCallReducerTest_PromiseConstructorSubclass_Test {
             &Handle::<HeapObject>::new_T_172::<JSFunction>(GraphTest::CanonicalHandle::<JSFunction>(
                 this as *mut GraphTest,
                 Context::array_function(
-                    TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                        this as *const TestWithNativeContext,
-                    )
+                    WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                        WithDefaultPlatformMixin<Test>,
+                    >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>)
                     .op_arrow()
                     .internal_op_arrow_const_e867b()
                     .op_arrow() as *const Context,
@@ -752,7 +791,7 @@ impl JSCallReducerTest_PromiseConstructorSubclass_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -765,7 +804,7 @@ impl JSCallReducerTest_PromiseConstructorSubclass_Test {
                             _of: std::marker::PhantomData,
                         },
                         165,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -788,11 +827,11 @@ pub static JSCallReducerTest_PromiseConstructorSubclass_Test_test_info_: rt::Lat
 
 pub unsafe fn start_JSCallReducerTest_PromiseConstructorSubclass_Test_test_info_() {
     *JSCallReducerTest_PromiseConstructorSubclass_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_22e8);
-        string::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PromiseConstructorSubclass".as_ptr(),
@@ -802,7 +841,7 @@ pub unsafe fn start_JSCallReducerTest_PromiseConstructorSubclass_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -887,9 +926,9 @@ impl JSCallReducerTest_PromiseConstructorBasic_Test {
             &Handle::<HeapObject>::new_T_172::<JSFunction>(GraphTest::CanonicalHandle::<JSFunction>(
                 this as *mut GraphTest,
                 Context::promise_function(
-                    TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                        this as *const TestWithNativeContext,
-                    )
+                    WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                        WithDefaultPlatformMixin<Test>,
+                    >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>)
                     .op_arrow()
                     .internal_op_arrow_const_e867b()
                     .op_arrow() as *const Context,
@@ -929,7 +968,7 @@ impl JSCallReducerTest_PromiseConstructorBasic_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -942,7 +981,7 @@ impl JSCallReducerTest_PromiseConstructorBasic_Test {
                             _of: std::marker::PhantomData,
                         },
                         183,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -965,11 +1004,11 @@ pub static JSCallReducerTest_PromiseConstructorBasic_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_JSCallReducerTest_PromiseConstructorBasic_Test_test_info_() {
     *JSCallReducerTest_PromiseConstructorBasic_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4a1e);
-        string::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PromiseConstructorBasic".as_ptr(),
@@ -979,7 +1018,7 @@ pub unsafe fn start_JSCallReducerTest_PromiseConstructorBasic_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1068,9 +1107,9 @@ impl JSCallReducerTest_PromiseConstructorWithHook_Test {
             &Handle::<HeapObject>::new_T_172::<JSFunction>(GraphTest::CanonicalHandle::<JSFunction>(
                 this as *mut GraphTest,
                 Context::promise_function(
-                    TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                        this as *const TestWithNativeContext,
-                    )
+                    WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                        WithDefaultPlatformMixin<Test>,
+                    >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>)
                     .op_arrow()
                     .internal_op_arrow_const_e867b()
                     .op_arrow() as *const Context,
@@ -1100,8 +1139,11 @@ impl JSCallReducerTest_PromiseConstructorWithHook_Test {
             effect,
             control,
         );
-        Protectors::InvalidatePromiseHook(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-            this as *const TestWithNativeContext,
+        Protectors::InvalidatePromiseHook(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+            WithDefaultPlatformMixin<Test>,
+            0,
+        >(
+            this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
         ));
         let r = JSCallReducerTest::Reduce(this as *mut JSCallReducerTest, construct);
         {
@@ -1113,7 +1155,7 @@ impl JSCallReducerTest_PromiseConstructorWithHook_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1126,7 +1168,7 @@ impl JSCallReducerTest_PromiseConstructorWithHook_Test {
                             _of: std::marker::PhantomData,
                         },
                         206,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1149,11 +1191,11 @@ pub static JSCallReducerTest_PromiseConstructorWithHook_Test_test_info_: rt::Lat
 
 pub unsafe fn start_JSCallReducerTest_PromiseConstructorWithHook_Test_test_info_() {
     *JSCallReducerTest_PromiseConstructorWithHook_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f41d);
-        string::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PromiseConstructorWithHook".as_ptr(),
@@ -1163,7 +1205,7 @@ pub unsafe fn start_JSCallReducerTest_PromiseConstructorWithHook_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1307,8 +1349,8 @@ impl JSCallReducerTest_MathUnaryWithNumber_Test {
                         let context = GraphTest::UndefinedConstant(this as *mut GraphTest);
                         let frame_state = JSCallReducerTest::DummyFrameState(this as *mut JSCallReducerTest);
                         let jsfunction: *mut Node = {
-                            rt::temp!(t_2, string);
-                            string::ctor_0(t_2.p(), fnc, rt::zeroed!(allocator<i8>));
+                            rt::temp!(t_2, basic_string<i8>);
+                            <basic_string<i8>>::ctor_0(t_2.p(), fnc, rt::zeroed!(allocator<i8>));
                             JSCallReducerTest::MathFunction(this as *mut JSCallReducerTest, t_2.live())
                         };
                         let p0 = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Any(), 0);
@@ -1335,7 +1377,7 @@ impl JSCallReducerTest_MathUnaryWithNumber_Test {
                             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                 {
                                     rt::temp!(t_3, Message);
-                                    rt::temp!(t_6, string);
+                                    rt::temp!(t_6, basic_string<i8>);
                                     rt::temp!(t_5, AssertHelper);
                                     Message::ctor(t_3.p());
                                     let a_4 = t_3.live() as *const Message;
@@ -1349,7 +1391,7 @@ impl JSCallReducerTest_MathUnaryWithNumber_Test {
                                             _of: std::marker::PhantomData,
                                         },
                                         235,
-                                        string::to_string_view({
+                                        <basic_string<i8>>::to_string_view({
                                             GetBoolAssertionFailureMessage(
                                                 t_6.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -1368,15 +1410,15 @@ impl JSCallReducerTest_MathUnaryWithNumber_Test {
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
                             {
-                                rt::temp!(t_8, string);
-                                rt::temp!(t_7, PredicateFormatterFromMatcher<string>);
-                                rt::temp!(t_9, string);
+                                rt::temp!(t_8, basic_string<i8>);
+                                rt::temp!(t_7, PredicateFormatterFromMatcher<basic_string<i8>>);
+                                rt::temp!(t_9, basic_string<i8>);
                                 MakePredicateFormatterFromMatcher_string(t_7.p(), {
                                     JSCallReducerTest::op_name_for(t_8.p(), this as *mut JSCallReducerTest, fnc);
                                     t_8.live()
                                 });
-                                PredicateFormatterFromMatcher::<string>::internal_call_string_i8_ptr_string_ref_const_1693_75e63(&raw mut gtest_ar, t_7.live(), c"std::string(IrOpcode::Mnemonic(r.replacement()->opcode()))".as_ptr(), {
-                                    string::ctor_0(t_9.p(), IrOpcode::Mnemonic(Node::opcode(r.replacement())), rt::zeroed!(allocator<i8>));
+                                PredicateFormatterFromMatcher::<basic_string<i8>>::internal_call_string_i8_ptr_string_ref_const_1693_75e63(&raw mut gtest_ar, t_7.live(), c"std::string(IrOpcode::Mnemonic(r.replacement()->opcode()))".as_ptr(), {
+                                    <basic_string<i8>>::ctor_0(t_9.p(), IrOpcode::Mnemonic(Node::opcode(r.replacement())), rt::zeroed!(allocator<i8>));
                                     t_9.live()
                                 });
                             }
@@ -1410,11 +1452,11 @@ pub static JSCallReducerTest_MathUnaryWithNumber_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_JSCallReducerTest_MathUnaryWithNumber_Test_test_info_() {
     *JSCallReducerTest_MathUnaryWithNumber_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a3de);
-        string::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MathUnaryWithNumber".as_ptr(),
@@ -1424,7 +1466,7 @@ pub unsafe fn start_JSCallReducerTest_MathUnaryWithNumber_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1537,8 +1579,8 @@ impl JSCallReducerTest_MathBinaryWithNumber_Test {
                     let _gtest_trace_251 = rt::guard(gtest_trace_251);
                     while !fnc_done {
                         let jsfunction: *mut Node = {
-                            rt::temp!(t_2, string);
-                            string::ctor_0(t_2.p(), fnc, rt::zeroed!(allocator<i8>));
+                            rt::temp!(t_2, basic_string<i8>);
+                            <basic_string<i8>>::ctor_0(t_2.p(), fnc, rt::zeroed!(allocator<i8>));
                             JSCallReducerTest::MathFunction(this as *mut JSCallReducerTest, t_2.live())
                         };
                         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
@@ -1571,7 +1613,7 @@ impl JSCallReducerTest_MathBinaryWithNumber_Test {
                             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                 {
                                     rt::temp!(t_3, Message);
-                                    rt::temp!(t_6, string);
+                                    rt::temp!(t_6, basic_string<i8>);
                                     rt::temp!(t_5, AssertHelper);
                                     Message::ctor(t_3.p());
                                     let a_4 = t_3.live() as *const Message;
@@ -1585,7 +1627,7 @@ impl JSCallReducerTest_MathBinaryWithNumber_Test {
                                             _of: std::marker::PhantomData,
                                         },
                                         266,
-                                        string::to_string_view({
+                                        <basic_string<i8>>::to_string_view({
                                             GetBoolAssertionFailureMessage(
                                                 t_6.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -1604,15 +1646,15 @@ impl JSCallReducerTest_MathBinaryWithNumber_Test {
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
                             {
-                                rt::temp!(t_8, string);
-                                rt::temp!(t_7, PredicateFormatterFromMatcher<string>);
-                                rt::temp!(t_9, string);
+                                rt::temp!(t_8, basic_string<i8>);
+                                rt::temp!(t_7, PredicateFormatterFromMatcher<basic_string<i8>>);
+                                rt::temp!(t_9, basic_string<i8>);
                                 MakePredicateFormatterFromMatcher_string(t_7.p(), {
                                     JSCallReducerTest::op_name_for(t_8.p(), this as *mut JSCallReducerTest, fnc);
                                     t_8.live()
                                 });
-                                PredicateFormatterFromMatcher::<string>::internal_call_string_i8_ptr_string_ref_const_1693_75e63(&raw mut gtest_ar, t_7.live(), c"std::string(IrOpcode::Mnemonic(r.replacement()->opcode()))".as_ptr(), {
-                                    string::ctor_0(t_9.p(), IrOpcode::Mnemonic(Node::opcode(r.replacement())), rt::zeroed!(allocator<i8>));
+                                PredicateFormatterFromMatcher::<basic_string<i8>>::internal_call_string_i8_ptr_string_ref_const_1693_75e63(&raw mut gtest_ar, t_7.live(), c"std::string(IrOpcode::Mnemonic(r.replacement()->opcode()))".as_ptr(), {
+                                    <basic_string<i8>>::ctor_0(t_9.p(), IrOpcode::Mnemonic(Node::opcode(r.replacement())), rt::zeroed!(allocator<i8>));
                                     t_9.live()
                                 });
                             }
@@ -1646,11 +1688,11 @@ pub static JSCallReducerTest_MathBinaryWithNumber_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_JSCallReducerTest_MathBinaryWithNumber_Test_test_info_() {
     *JSCallReducerTest_MathBinaryWithNumber_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_f0ef_7f0ef);
-        string::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MathBinaryWithNumber".as_ptr(),
@@ -1660,7 +1702,7 @@ pub unsafe fn start_JSCallReducerTest_MathBinaryWithNumber_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1746,8 +1788,8 @@ impl JSCallReducerTest_MathClz32WithUnsigned32_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let jsfunction: *mut Node = {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"clz32".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"clz32".as_ptr(), rt::zeroed!(allocator<i8>));
             JSCallReducerTest::MathFunction(this as *mut JSCallReducerTest, t_1.live())
         };
         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
@@ -1778,7 +1820,7 @@ impl JSCallReducerTest_MathClz32WithUnsigned32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_2.p());
                     let a_3 = t_2.live() as *const Message;
@@ -1791,7 +1833,7 @@ impl JSCallReducerTest_MathClz32WithUnsigned32_Test {
                             _of: std::marker::PhantomData,
                         },
                         289,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1810,16 +1852,16 @@ impl JSCallReducerTest_MathClz32WithUnsigned32_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_10, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_9, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_8, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_6, PredicateFormatterFromMatcher_Matcher_Node_ptr);
+                rt::temp!(t_10, Matcher<*mut Node>);
+                rt::temp!(t_9, Matcher<*mut Node>);
+                rt::temp!(t_8, Matcher<*mut Node>);
+                rt::temp!(t_7, Matcher<*mut Node>);
+                rt::temp!(t_6, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_6.p(), {
                     IsNumberClz32(t_7.p(), {
                         IsNumberToUint32(t_8.p(), {
                             IsSpeculativeToNumber(t_9.p(), {
-                                Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_10.p(), p0);
+                                <Matcher<*mut Node>>::ctor_Node_ptr(t_10.p(), p0);
                                 t_10.live()
                             });
                             t_9.live()
@@ -1828,7 +1870,7 @@ impl JSCallReducerTest_MathClz32WithUnsigned32_Test {
                     });
                     t_7.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_6.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_6.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1855,11 +1897,11 @@ pub static JSCallReducerTest_MathClz32WithUnsigned32_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_JSCallReducerTest_MathClz32WithUnsigned32_Test_test_info_() {
     *JSCallReducerTest_MathClz32WithUnsigned32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bc16);
-        string::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MathClz32WithUnsigned32".as_ptr(),
@@ -1869,7 +1911,7 @@ pub unsafe fn start_JSCallReducerTest_MathClz32WithUnsigned32_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1950,8 +1992,8 @@ impl JSCallReducerTest_MathClz32WithUnsigned32NoArg_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let jsfunction: *mut Node = {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"clz32".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"clz32".as_ptr(), rt::zeroed!(allocator<i8>));
             JSCallReducerTest::MathFunction(this as *mut JSCallReducerTest, t_1.live())
         };
         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
@@ -1980,7 +2022,7 @@ impl JSCallReducerTest_MathClz32WithUnsigned32NoArg_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_2.p());
                     let a_3 = t_2.live() as *const Message;
@@ -1993,7 +2035,7 @@ impl JSCallReducerTest_MathClz32WithUnsigned32NoArg_Test {
                             _of: std::marker::PhantomData,
                         },
                         307,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2012,17 +2054,17 @@ impl JSCallReducerTest_MathClz32WithUnsigned32NoArg_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_8, Matcher<f64, f64>);
-                rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_6, PredicateFormatterFromMatcher_Matcher_Node_ptr);
+                rt::temp!(t_8, Matcher<f64>);
+                rt::temp!(t_7, Matcher<*mut Node>);
+                rt::temp!(t_6, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_6.p(), {
                     IsNumberConstant(t_7.p(), {
-                        Matcher::<f64, f64>::ctor_f64(t_8.p(), 32.0);
+                        <Matcher<f64>>::ctor_f64(t_8.p(), 32.0);
                         t_8.live()
                     });
                     t_7.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_6.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_6.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2049,11 +2091,11 @@ pub static JSCallReducerTest_MathClz32WithUnsigned32NoArg_Test_test_info_: rt::L
 
 pub unsafe fn start_JSCallReducerTest_MathClz32WithUnsigned32NoArg_Test_test_info_() {
     *JSCallReducerTest_MathClz32WithUnsigned32NoArg_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2fe4);
-        string::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MathClz32WithUnsigned32NoArg".as_ptr(),
@@ -2063,7 +2105,7 @@ pub unsafe fn start_JSCallReducerTest_MathClz32WithUnsigned32NoArg_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2148,8 +2190,8 @@ impl JSCallReducerTest_MathImulWithUnsigned32_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let jsfunction: *mut Node = {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"imul".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"imul".as_ptr(), rt::zeroed!(allocator<i8>));
             JSCallReducerTest::MathFunction(this as *mut JSCallReducerTest, t_1.live())
         };
         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
@@ -2182,7 +2224,7 @@ impl JSCallReducerTest_MathImulWithUnsigned32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_2.p());
                     let a_3 = t_2.live() as *const Message;
@@ -2195,7 +2237,7 @@ impl JSCallReducerTest_MathImulWithUnsigned32_Test {
                             _of: std::marker::PhantomData,
                         },
                         329,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2214,26 +2256,17 @@ impl JSCallReducerTest_MathImulWithUnsigned32_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_7, string);
-                rt::temp!(t_6, PredicateFormatterFromMatcher<string>);
-                rt::temp!(t_8, string);
+                rt::temp!(t_7, basic_string<i8>);
+                rt::temp!(t_6, PredicateFormatterFromMatcher<basic_string<i8>>);
+                rt::temp!(t_8, basic_string<i8>);
                 MakePredicateFormatterFromMatcher_string(t_6.p(), {
                     JSCallReducerTest::op_name_for(t_7.p(), this as *mut JSCallReducerTest, c"imul".as_ptr());
                     t_7.live()
                 });
-                PredicateFormatterFromMatcher::<string>::internal_call_string_i8_ptr_string_ref_const_1693_75e63(
-                    &raw mut gtest_ar,
-                    t_6.live(),
-                    c"std::string(IrOpcode::Mnemonic(r.replacement()->opcode()))".as_ptr(),
-                    {
-                        string::ctor_0(
-                            t_8.p(),
-                            IrOpcode::Mnemonic(Node::opcode(r.replacement())),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_8.live()
-                    },
-                );
+                PredicateFormatterFromMatcher::<basic_string<i8>>::internal_call_string_i8_ptr_string_ref_const_1693_75e63(&raw mut gtest_ar, t_6.live(), c"std::string(IrOpcode::Mnemonic(r.replacement()->opcode()))".as_ptr(), {
+                    <basic_string<i8>>::ctor_0(t_8.p(), IrOpcode::Mnemonic(Node::opcode(r.replacement())), rt::zeroed!(allocator<i8>));
+                    t_8.live()
+                });
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2260,11 +2293,11 @@ pub static JSCallReducerTest_MathImulWithUnsigned32_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_JSCallReducerTest_MathImulWithUnsigned32_Test_test_info_() {
     *JSCallReducerTest_MathImulWithUnsigned32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e69f);
-        string::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MathImulWithUnsigned32".as_ptr(),
@@ -2274,7 +2307,7 @@ pub unsafe fn start_JSCallReducerTest_MathImulWithUnsigned32_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2359,8 +2392,8 @@ impl JSCallReducerTest_MathMinWithNoArguments_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let jsfunction: *mut Node = {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"min".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"min".as_ptr(), rt::zeroed!(allocator<i8>));
             JSCallReducerTest::MathFunction(this as *mut JSCallReducerTest, t_1.live())
         };
         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
@@ -2389,7 +2422,7 @@ impl JSCallReducerTest_MathMinWithNoArguments_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_2.p());
                     let a_3 = t_2.live() as *const Message;
@@ -2402,7 +2435,7 @@ impl JSCallReducerTest_MathMinWithNoArguments_Test {
                             _of: std::marker::PhantomData,
                         },
                         349,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2421,17 +2454,17 @@ impl JSCallReducerTest_MathMinWithNoArguments_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_8, Matcher<f64, f64>);
-                rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_6, PredicateFormatterFromMatcher_Matcher_Node_ptr);
+                rt::temp!(t_8, Matcher<f64>);
+                rt::temp!(t_7, Matcher<*mut Node>);
+                rt::temp!(t_6, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_6.p(), {
                     IsNumberConstant(t_7.p(), {
-                        Matcher::<f64, f64>::ctor_f64(t_8.p(), f64::INFINITY);
+                        <Matcher<f64>>::ctor_f64(t_8.p(), f64::INFINITY);
                         t_8.live()
                     });
                     t_7.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_6.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_6.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2458,11 +2491,11 @@ pub static JSCallReducerTest_MathMinWithNoArguments_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_JSCallReducerTest_MathMinWithNoArguments_Test_test_info_() {
     *JSCallReducerTest_MathMinWithNoArguments_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fe68);
-        string::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MathMinWithNoArguments".as_ptr(),
@@ -2472,7 +2505,7 @@ pub unsafe fn start_JSCallReducerTest_MathMinWithNoArguments_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2552,8 +2585,8 @@ impl JSCallReducerTest_MathMinWithNumber_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let jsfunction: *mut Node = {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"min".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"min".as_ptr(), rt::zeroed!(allocator<i8>));
             JSCallReducerTest::MathFunction(this as *mut JSCallReducerTest, t_1.live())
         };
         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
@@ -2584,7 +2617,7 @@ impl JSCallReducerTest_MathMinWithNumber_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_2.p());
                     let a_3 = t_2.live() as *const Message;
@@ -2597,7 +2630,7 @@ impl JSCallReducerTest_MathMinWithNumber_Test {
                             _of: std::marker::PhantomData,
                         },
                         366,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2616,17 +2649,17 @@ impl JSCallReducerTest_MathMinWithNumber_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_8, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_6, PredicateFormatterFromMatcher_Matcher_Node_ptr);
+                rt::temp!(t_8, Matcher<*mut Node>);
+                rt::temp!(t_7, Matcher<*mut Node>);
+                rt::temp!(t_6, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_6.p(), {
                     IsSpeculativeToNumber(t_7.p(), {
-                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_8.p(), p0);
+                        <Matcher<*mut Node>>::ctor_Node_ptr(t_8.p(), p0);
                         t_8.live()
                     });
                     t_7.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_6.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_6.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2654,11 +2687,11 @@ pub static JSCallReducerTest_MathMinWithNumber_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_JSCallReducerTest_MathMinWithNumber_Test_test_info_() {
     *JSCallReducerTest_MathMinWithNumber_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_d061);
-            string::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"MathMinWithNumber".as_ptr(),
@@ -2668,7 +2701,7 @@ pub unsafe fn start_JSCallReducerTest_MathMinWithNumber_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2749,8 +2782,8 @@ impl JSCallReducerTest_MathMinWithTwoArguments_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let jsfunction: *mut Node = {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"min".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"min".as_ptr(), rt::zeroed!(allocator<i8>));
             JSCallReducerTest::MathFunction(this as *mut JSCallReducerTest, t_1.live())
         };
         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
@@ -2783,7 +2816,7 @@ impl JSCallReducerTest_MathMinWithTwoArguments_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_2.p());
                     let a_3 = t_2.live() as *const Message;
@@ -2796,7 +2829,7 @@ impl JSCallReducerTest_MathMinWithTwoArguments_Test {
                             _of: std::marker::PhantomData,
                         },
                         384,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2815,25 +2848,25 @@ impl JSCallReducerTest_MathMinWithTwoArguments_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_9, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_8, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_11, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_10, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_6, PredicateFormatterFromMatcher_Matcher_Node_ptr);
+                rt::temp!(t_9, Matcher<*mut Node>);
+                rt::temp!(t_8, Matcher<*mut Node>);
+                rt::temp!(t_11, Matcher<*mut Node>);
+                rt::temp!(t_10, Matcher<*mut Node>);
+                rt::temp!(t_7, Matcher<*mut Node>);
+                rt::temp!(t_6, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_6.p(), {
                     IsNumberMin(
                         t_7.p(),
                         {
                             IsSpeculativeToNumber(t_8.p(), {
-                                Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_9.p(), p0);
+                                <Matcher<*mut Node>>::ctor_Node_ptr(t_9.p(), p0);
                                 t_9.live()
                             });
                             t_8.live()
                         },
                         {
                             IsSpeculativeToNumber(t_10.p(), {
-                                Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_11.p(), p1);
+                                <Matcher<*mut Node>>::ctor_Node_ptr(t_11.p(), p1);
                                 t_11.live()
                             });
                             t_10.live()
@@ -2841,7 +2874,7 @@ impl JSCallReducerTest_MathMinWithTwoArguments_Test {
                     );
                     t_7.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_6.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_6.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2868,11 +2901,11 @@ pub static JSCallReducerTest_MathMinWithTwoArguments_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_JSCallReducerTest_MathMinWithTwoArguments_Test_test_info_() {
     *JSCallReducerTest_MathMinWithTwoArguments_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_09b4_283bee58df1209b4);
-        string::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MathMinWithTwoArguments".as_ptr(),
@@ -2882,7 +2915,7 @@ pub unsafe fn start_JSCallReducerTest_MathMinWithTwoArguments_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2967,8 +3000,8 @@ impl JSCallReducerTest_MathMaxWithNoArguments_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let jsfunction: *mut Node = {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"max".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"max".as_ptr(), rt::zeroed!(allocator<i8>));
             JSCallReducerTest::MathFunction(this as *mut JSCallReducerTest, t_1.live())
         };
         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
@@ -2997,7 +3030,7 @@ impl JSCallReducerTest_MathMaxWithNoArguments_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_2.p());
                     let a_3 = t_2.live() as *const Message;
@@ -3010,7 +3043,7 @@ impl JSCallReducerTest_MathMaxWithNoArguments_Test {
                             _of: std::marker::PhantomData,
                         },
                         405,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3029,17 +3062,17 @@ impl JSCallReducerTest_MathMaxWithNoArguments_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_8, Matcher<f64, f64>);
-                rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_6, PredicateFormatterFromMatcher_Matcher_Node_ptr);
+                rt::temp!(t_8, Matcher<f64>);
+                rt::temp!(t_7, Matcher<*mut Node>);
+                rt::temp!(t_6, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_6.p(), {
                     IsNumberConstant(t_7.p(), {
-                        Matcher::<f64, f64>::ctor_f64(t_8.p(), -f64::INFINITY);
+                        <Matcher<f64>>::ctor_f64(t_8.p(), -f64::INFINITY);
                         t_8.live()
                     });
                     t_7.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_6.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_6.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3066,11 +3099,11 @@ pub static JSCallReducerTest_MathMaxWithNoArguments_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_JSCallReducerTest_MathMaxWithNoArguments_Test_test_info_() {
     *JSCallReducerTest_MathMaxWithNoArguments_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5220);
-        string::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MathMaxWithNoArguments".as_ptr(),
@@ -3080,7 +3113,7 @@ pub unsafe fn start_JSCallReducerTest_MathMaxWithNoArguments_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3160,8 +3193,8 @@ impl JSCallReducerTest_MathMaxWithNumber_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let jsfunction: *mut Node = {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"max".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"max".as_ptr(), rt::zeroed!(allocator<i8>));
             JSCallReducerTest::MathFunction(this as *mut JSCallReducerTest, t_1.live())
         };
         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
@@ -3192,7 +3225,7 @@ impl JSCallReducerTest_MathMaxWithNumber_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_2.p());
                     let a_3 = t_2.live() as *const Message;
@@ -3205,7 +3238,7 @@ impl JSCallReducerTest_MathMaxWithNumber_Test {
                             _of: std::marker::PhantomData,
                         },
                         422,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3224,17 +3257,17 @@ impl JSCallReducerTest_MathMaxWithNumber_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_8, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_6, PredicateFormatterFromMatcher_Matcher_Node_ptr);
+                rt::temp!(t_8, Matcher<*mut Node>);
+                rt::temp!(t_7, Matcher<*mut Node>);
+                rt::temp!(t_6, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_6.p(), {
                     IsSpeculativeToNumber(t_7.p(), {
-                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_8.p(), p0);
+                        <Matcher<*mut Node>>::ctor_Node_ptr(t_8.p(), p0);
                         t_8.live()
                     });
                     t_7.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_6.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_6.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3262,11 +3295,11 @@ pub static JSCallReducerTest_MathMaxWithNumber_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_JSCallReducerTest_MathMaxWithNumber_Test_test_info_() {
     *JSCallReducerTest_MathMaxWithNumber_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_3c89);
-            string::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"MathMaxWithNumber".as_ptr(),
@@ -3276,7 +3309,7 @@ pub unsafe fn start_JSCallReducerTest_MathMaxWithNumber_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -3357,8 +3390,8 @@ impl JSCallReducerTest_MathMaxWithTwoArguments_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let jsfunction: *mut Node = {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"max".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"max".as_ptr(), rt::zeroed!(allocator<i8>));
             JSCallReducerTest::MathFunction(this as *mut JSCallReducerTest, t_1.live())
         };
         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
@@ -3391,7 +3424,7 @@ impl JSCallReducerTest_MathMaxWithTwoArguments_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_2.p());
                     let a_3 = t_2.live() as *const Message;
@@ -3404,7 +3437,7 @@ impl JSCallReducerTest_MathMaxWithTwoArguments_Test {
                             _of: std::marker::PhantomData,
                         },
                         441,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3423,25 +3456,25 @@ impl JSCallReducerTest_MathMaxWithTwoArguments_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_9, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_8, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_11, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_10, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_6, PredicateFormatterFromMatcher_Matcher_Node_ptr);
+                rt::temp!(t_9, Matcher<*mut Node>);
+                rt::temp!(t_8, Matcher<*mut Node>);
+                rt::temp!(t_11, Matcher<*mut Node>);
+                rt::temp!(t_10, Matcher<*mut Node>);
+                rt::temp!(t_7, Matcher<*mut Node>);
+                rt::temp!(t_6, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_6.p(), {
                     IsNumberMax(
                         t_7.p(),
                         {
                             IsSpeculativeToNumber(t_8.p(), {
-                                Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_9.p(), p0);
+                                <Matcher<*mut Node>>::ctor_Node_ptr(t_9.p(), p0);
                                 t_9.live()
                             });
                             t_8.live()
                         },
                         {
                             IsSpeculativeToNumber(t_10.p(), {
-                                Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_11.p(), p1);
+                                <Matcher<*mut Node>>::ctor_Node_ptr(t_11.p(), p1);
                                 t_11.live()
                             });
                             t_10.live()
@@ -3449,7 +3482,7 @@ impl JSCallReducerTest_MathMaxWithTwoArguments_Test {
                     );
                     t_7.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_6.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_6.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3476,11 +3509,11 @@ pub static JSCallReducerTest_MathMaxWithTwoArguments_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_JSCallReducerTest_MathMaxWithTwoArguments_Test_test_info_() {
     *JSCallReducerTest_MathMaxWithTwoArguments_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b961);
-        string::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MathMaxWithTwoArguments".as_ptr(),
@@ -3490,7 +3523,7 @@ pub unsafe fn start_JSCallReducerTest_MathMaxWithTwoArguments_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3605,7 +3638,7 @@ impl JSCallReducerTest_StringFromSingleCharCodeWithNumber_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -3618,7 +3651,7 @@ impl JSCallReducerTest_StringFromSingleCharCodeWithNumber_Test {
                             _of: std::marker::PhantomData,
                         },
                         463,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3637,21 +3670,21 @@ impl JSCallReducerTest_StringFromSingleCharCodeWithNumber_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_8, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_6, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_5, PredicateFormatterFromMatcher_Matcher_Node_ptr);
+                rt::temp!(t_8, Matcher<*mut Node>);
+                rt::temp!(t_7, Matcher<*mut Node>);
+                rt::temp!(t_6, Matcher<*mut Node>);
+                rt::temp!(t_5, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_5.p(), {
                     IsStringFromSingleCharCode(t_6.p(), {
                         IsSpeculativeToNumber(t_7.p(), {
-                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_8.p(), p0);
+                            <Matcher<*mut Node>>::ctor_Node_ptr(t_8.p(), p0);
                             t_8.live()
                         });
                         t_7.live()
                     });
                     t_6.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3679,11 +3712,11 @@ pub static JSCallReducerTest_StringFromSingleCharCodeWithNumber_Test_test_info_:
 
 pub unsafe fn start_JSCallReducerTest_StringFromSingleCharCodeWithNumber_Test_test_info_() {
     *JSCallReducerTest_StringFromSingleCharCodeWithNumber_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_9a3d_19a3d);
-        string::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StringFromSingleCharCodeWithNumber".as_ptr(),
@@ -3693,7 +3726,7 @@ pub unsafe fn start_JSCallReducerTest_StringFromSingleCharCodeWithNumber_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3806,7 +3839,7 @@ impl JSCallReducerTest_StringFromSingleCharCodeWithPlainPrimitive_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -3819,7 +3852,7 @@ impl JSCallReducerTest_StringFromSingleCharCodeWithPlainPrimitive_Test {
                             _of: std::marker::PhantomData,
                         },
                         482,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3838,21 +3871,21 @@ impl JSCallReducerTest_StringFromSingleCharCodeWithPlainPrimitive_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_8, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_6, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_5, PredicateFormatterFromMatcher_Matcher_Node_ptr);
+                rt::temp!(t_8, Matcher<*mut Node>);
+                rt::temp!(t_7, Matcher<*mut Node>);
+                rt::temp!(t_6, Matcher<*mut Node>);
+                rt::temp!(t_5, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_5.p(), {
                     IsStringFromSingleCharCode(t_6.p(), {
                         IsSpeculativeToNumber(t_7.p(), {
-                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_8.p(), p0);
+                            <Matcher<*mut Node>>::ctor_Node_ptr(t_8.p(), p0);
                             t_8.live()
                         });
                         t_7.live()
                     });
                     t_6.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3880,11 +3913,11 @@ pub static JSCallReducerTest_StringFromSingleCharCodeWithPlainPrimitive_Test_tes
 
 pub unsafe fn start_JSCallReducerTest_StringFromSingleCharCodeWithPlainPrimitive_Test_test_info_() {
     *JSCallReducerTest_StringFromSingleCharCodeWithPlainPrimitive_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0739);
-        string::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StringFromSingleCharCodeWithPlainPrimitive".as_ptr(),
@@ -3894,7 +3927,7 @@ pub unsafe fn start_JSCallReducerTest_StringFromSingleCharCodeWithPlainPrimitive
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4009,7 +4042,7 @@ impl JSCallReducerTest_NumberIsFinite_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -4022,7 +4055,7 @@ impl JSCallReducerTest_NumberIsFinite_Test {
                             _of: std::marker::PhantomData,
                         },
                         504,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4041,17 +4074,17 @@ impl JSCallReducerTest_NumberIsFinite_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_6, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_5, PredicateFormatterFromMatcher_Matcher_Node_ptr);
+                rt::temp!(t_7, Matcher<*mut Node>);
+                rt::temp!(t_6, Matcher<*mut Node>);
+                rt::temp!(t_5, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_5.p(), {
                     IsObjectIsFiniteNumber(t_6.p(), {
-                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_7.p(), p0);
+                        <Matcher<*mut Node>>::ctor_Node_ptr(t_7.p(), p0);
                         t_7.live()
                     });
                     t_6.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4078,11 +4111,11 @@ pub static JSCallReducerTest_NumberIsFinite_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_JSCallReducerTest_NumberIsFinite_Test_test_info_() {
     *JSCallReducerTest_NumberIsFinite_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_82a0);
-        string::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NumberIsFinite".as_ptr(),
@@ -4092,7 +4125,7 @@ pub unsafe fn start_JSCallReducerTest_NumberIsFinite_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4208,7 +4241,7 @@ impl JSCallReducerTest_NumberIsIntegerWithNumber_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -4221,7 +4254,7 @@ impl JSCallReducerTest_NumberIsIntegerWithNumber_Test {
                             _of: std::marker::PhantomData,
                         },
                         525,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4240,17 +4273,17 @@ impl JSCallReducerTest_NumberIsIntegerWithNumber_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_6, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_5, PredicateFormatterFromMatcher_Matcher_Node_ptr);
+                rt::temp!(t_7, Matcher<*mut Node>);
+                rt::temp!(t_6, Matcher<*mut Node>);
+                rt::temp!(t_5, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_5.p(), {
                     IsObjectIsInteger(t_6.p(), {
-                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_7.p(), p0);
+                        <Matcher<*mut Node>>::ctor_Node_ptr(t_7.p(), p0);
                         t_7.live()
                     });
                     t_6.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4277,11 +4310,11 @@ pub static JSCallReducerTest_NumberIsIntegerWithNumber_Test_test_info_: rt::Late
 
 pub unsafe fn start_JSCallReducerTest_NumberIsIntegerWithNumber_Test_test_info_() {
     *JSCallReducerTest_NumberIsIntegerWithNumber_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6dd0);
-        string::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NumberIsIntegerWithNumber".as_ptr(),
@@ -4291,7 +4324,7 @@ pub unsafe fn start_JSCallReducerTest_NumberIsIntegerWithNumber_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4404,7 +4437,7 @@ impl JSCallReducerTest_NumberIsNaNWithNumber_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -4417,7 +4450,7 @@ impl JSCallReducerTest_NumberIsNaNWithNumber_Test {
                             _of: std::marker::PhantomData,
                         },
                         546,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4436,17 +4469,17 @@ impl JSCallReducerTest_NumberIsNaNWithNumber_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_6, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_5, PredicateFormatterFromMatcher_Matcher_Node_ptr);
+                rt::temp!(t_7, Matcher<*mut Node>);
+                rt::temp!(t_6, Matcher<*mut Node>);
+                rt::temp!(t_5, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_5.p(), {
                     IsObjectIsNaN(t_6.p(), {
-                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_7.p(), p0);
+                        <Matcher<*mut Node>>::ctor_Node_ptr(t_7.p(), p0);
                         t_7.live()
                     });
                     t_6.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4473,11 +4506,11 @@ pub static JSCallReducerTest_NumberIsNaNWithNumber_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_JSCallReducerTest_NumberIsNaNWithNumber_Test_test_info_() {
     *JSCallReducerTest_NumberIsNaNWithNumber_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1f63);
-        string::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NumberIsNaNWithNumber".as_ptr(),
@@ -4487,7 +4520,7 @@ pub unsafe fn start_JSCallReducerTest_NumberIsNaNWithNumber_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4602,7 +4635,7 @@ impl JSCallReducerTest_NumberIsSafeIntegerWithIntegral32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -4615,7 +4648,7 @@ impl JSCallReducerTest_NumberIsSafeIntegerWithIntegral32_Test {
                             _of: std::marker::PhantomData,
                         },
                         567,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4634,17 +4667,17 @@ impl JSCallReducerTest_NumberIsSafeIntegerWithIntegral32_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_6, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_5, PredicateFormatterFromMatcher_Matcher_Node_ptr);
+                rt::temp!(t_7, Matcher<*mut Node>);
+                rt::temp!(t_6, Matcher<*mut Node>);
+                rt::temp!(t_5, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_5.p(), {
                     IsObjectIsSafeInteger(t_6.p(), {
-                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_7.p(), p0);
+                        <Matcher<*mut Node>>::ctor_Node_ptr(t_7.p(), p0);
                         t_7.live()
                     });
                     t_6.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4672,11 +4705,11 @@ pub static JSCallReducerTest_NumberIsSafeIntegerWithIntegral32_Test_test_info_: 
 
 pub unsafe fn start_JSCallReducerTest_NumberIsSafeIntegerWithIntegral32_Test_test_info_() {
     *JSCallReducerTest_NumberIsSafeIntegerWithIntegral32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7ecf);
-        string::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NumberIsSafeIntegerWithIntegral32".as_ptr(),
@@ -4686,7 +4719,7 @@ pub unsafe fn start_JSCallReducerTest_NumberIsSafeIntegerWithIntegral32_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4800,7 +4833,7 @@ impl JSCallReducerTest_GlobalIsFiniteWithNumber_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -4813,7 +4846,7 @@ impl JSCallReducerTest_GlobalIsFiniteWithNumber_Test {
                             _of: std::marker::PhantomData,
                         },
                         588,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4832,21 +4865,21 @@ impl JSCallReducerTest_GlobalIsFiniteWithNumber_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_8, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_6, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_5, PredicateFormatterFromMatcher_Matcher_Node_ptr);
+                rt::temp!(t_8, Matcher<*mut Node>);
+                rt::temp!(t_7, Matcher<*mut Node>);
+                rt::temp!(t_6, Matcher<*mut Node>);
+                rt::temp!(t_5, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_5.p(), {
                     IsNumberIsFinite(t_6.p(), {
                         IsSpeculativeToNumber(t_7.p(), {
-                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_8.p(), p0);
+                            <Matcher<*mut Node>>::ctor_Node_ptr(t_8.p(), p0);
                             t_8.live()
                         });
                         t_7.live()
                     });
                     t_6.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4873,11 +4906,11 @@ pub static JSCallReducerTest_GlobalIsFiniteWithNumber_Test_test_info_: rt::Late<
 
 pub unsafe fn start_JSCallReducerTest_GlobalIsFiniteWithNumber_Test_test_info_() {
     *JSCallReducerTest_GlobalIsFiniteWithNumber_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5b55);
-        string::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GlobalIsFiniteWithNumber".as_ptr(),
@@ -4887,7 +4920,7 @@ pub unsafe fn start_JSCallReducerTest_GlobalIsFiniteWithNumber_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5000,7 +5033,7 @@ impl JSCallReducerTest_GlobalIsNaN_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -5013,7 +5046,7 @@ impl JSCallReducerTest_GlobalIsNaN_Test {
                             _of: std::marker::PhantomData,
                         },
                         609,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5032,21 +5065,21 @@ impl JSCallReducerTest_GlobalIsNaN_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_8, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_6, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_5, PredicateFormatterFromMatcher_Matcher_Node_ptr);
+                rt::temp!(t_8, Matcher<*mut Node>);
+                rt::temp!(t_7, Matcher<*mut Node>);
+                rt::temp!(t_6, Matcher<*mut Node>);
+                rt::temp!(t_5, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_5.p(), {
                     IsNumberIsNaN(t_6.p(), {
                         IsSpeculativeToNumber(t_7.p(), {
-                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_8.p(), p0);
+                            <Matcher<*mut Node>>::ctor_Node_ptr(t_8.p(), p0);
                             t_8.live()
                         });
                         t_7.live()
                     });
                     t_6.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5073,11 +5106,11 @@ pub static JSCallReducerTest_GlobalIsNaN_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_JSCallReducerTest_GlobalIsNaN_Test_test_info_() {
     *JSCallReducerTest_GlobalIsNaN_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8e24);
-        string::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GlobalIsNaN".as_ptr(),
@@ -5087,7 +5120,7 @@ pub unsafe fn start_JSCallReducerTest_GlobalIsNaN_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5203,7 +5236,7 @@ impl JSCallReducerTest_NumberParseInt_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -5216,7 +5249,7 @@ impl JSCallReducerTest_NumberParseInt_Test {
                             _of: std::marker::PhantomData,
                         },
                         631,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5235,25 +5268,25 @@ impl JSCallReducerTest_NumberParseInt_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_8, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_6, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_5, PredicateFormatterFromMatcher_Matcher_Node_ptr);
+                rt::temp!(t_7, Matcher<*mut Node>);
+                rt::temp!(t_8, Matcher<*mut Node>);
+                rt::temp!(t_6, Matcher<*mut Node>);
+                rt::temp!(t_5, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_5.p(), {
                     IsJSParseInt(
                         t_6.p(),
                         {
-                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_7.p(), p0);
+                            <Matcher<*mut Node>>::ctor_Node_ptr(t_7.p(), p0);
                             t_7.live()
                         },
                         {
-                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_8.p(), p1);
+                            <Matcher<*mut Node>>::ctor_Node_ptr(t_8.p(), p1);
                             t_8.live()
                         },
                     );
                     t_6.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5280,11 +5313,11 @@ pub static JSCallReducerTest_NumberParseInt_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_JSCallReducerTest_NumberParseInt_Test_test_info_() {
     *JSCallReducerTest_NumberParseInt_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7a8c);
-        string::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NumberParseInt".as_ptr(),
@@ -5294,7 +5327,7 @@ pub unsafe fn start_JSCallReducerTest_NumberParseInt_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5454,7 +5487,7 @@ impl JSCallReducerTest_ConstructForwardAllArgsWithDeadParameters_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -5467,7 +5500,7 @@ impl JSCallReducerTest_ConstructForwardAllArgsWithDeadParameters_Test {
                             _of: std::marker::PhantomData,
                         },
                         667,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5491,11 +5524,11 @@ pub static JSCallReducerTest_ConstructForwardAllArgsWithDeadParameters_Test_test
 
 pub unsafe fn start_JSCallReducerTest_ConstructForwardAllArgsWithDeadParameters_Test_test_info_() {
     *JSCallReducerTest_ConstructForwardAllArgsWithDeadParameters_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_91d1);
-        string::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConstructForwardAllArgsWithDeadParameters".as_ptr(),
@@ -5505,7 +5538,7 @@ pub unsafe fn start_JSCallReducerTest_ConstructForwardAllArgsWithDeadParameters_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

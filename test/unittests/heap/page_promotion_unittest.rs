@@ -10,7 +10,7 @@ use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_92fb3, reverse
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_8fd5};
 use crate::lib::__vector::vector::vector_Handle_FixedArray;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::iterator::base_Reversed_T_104_62a3b;
 use crate::src::base::logging::{CmpGEImpl_usize_i32, V8_Fatal};
 use crate::src::copies::base::logging::CmpGTImpl_usize_u32;
@@ -284,11 +284,11 @@ pub static PagePromotionTest_PagePromotion_NewToOld_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_PagePromotionTest_PagePromotion_NewToOld_Test_test_info_() {
     *PagePromotionTest_PagePromotion_NewToOld_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8fd5);
-        string::ctor_0(t_1.p(), c"PagePromotionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PagePromotionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PagePromotion_NewToOld".as_ptr(),
@@ -298,7 +298,7 @@ pub unsafe fn start_PagePromotionTest_PagePromotion_NewToOld_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/page-promotion-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

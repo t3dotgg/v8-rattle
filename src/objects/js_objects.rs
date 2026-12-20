@@ -22,7 +22,7 @@ use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_template::Intercepted;
 use crate::lib::__math::traits::isnan_f64;
 use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_PropertyDescriptor_e0e2f;
-use crate::lib::__optional::optional::{__Cr_optional_15d95, optional_Tagged_NativeContext};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair_8f24};
 use crate::lib::__vector::vector::vector_PropertyDescriptor;
@@ -49,8 +49,9 @@ use crate::src::common::globals::{
     PropertiesEnumerationMode, RelaxedLoadTag, RelaxedStoreTag, ReleaseStoreTag, ShouldThrow, StoreOrigin,
     ToPrimitiveHint, WhereToStart, allocation_type, concurrency_mode, interceptor_result, is_sloppy, kAcquireLoad,
     kCppHeapPointerSlotSize, kDontThrow, kEmbedderDataSlotSize, kEmbedderDataSlotSizeInTaggedSlots, kEnumerationOrder,
-    kMaxUInt32, kRelaxedLoad, kRelaxedStore, kReleaseStore, kStartAtPrototype, kStartAtReceiver, kTaggedSize,
-    kTaggedSizeLog2, kThrowOnError, new_js_object_type, ordinary_to_primitive_hint, store_origin, to_primitive_hint,
+    kMaxUInt32, kMaxUInt8, kRelaxedLoad, kRelaxedStore, kReleaseStore, kStartAtPrototype, kStartAtReceiver,
+    kTaggedSize, kTaggedSizeLog2, kThrowOnError, new_js_object_type, ordinary_to_primitive_hint, store_origin,
+    to_primitive_hint,
 };
 use crate::src::common::message_template::{MessageTemplate, MessageTemplateFromInt, message_template};
 use crate::src::date::date::DateCache;
@@ -125,7 +126,7 @@ use crate::src::objects::elements_kind::{
 use crate::src::objects::embedder_data_slot::EmbedderDataSlot;
 use crate::src::objects::field_index::FieldIndex;
 use crate::src::objects::field_type::FieldType;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, WeakArrayList, kDefaultMode};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, WeakArrayList, kDefaultMode};
 use crate::src::objects::fixed_array_base::{FixedArrayBase, kMaxFixedArrayCapacity};
 use crate::src::objects::fixed_primitive_array::FixedDoubleArray;
 use crate::src::objects::hash_table::{HashTable, HashTableBase};
@@ -226,7 +227,7 @@ use crate::src::objects::prototype_info::{PrototypeInfo, PrototypeUsers};
 use crate::src::objects::script::{Script, Script_PositionInfo, script_offset_flag, script_type};
 use crate::src::objects::shared_function_info::{IsCompiledScope, SharedFunctionInfo};
 use crate::src::objects::slots::{
-    FullObjectSlot, SlotBase_CompressedObjectSlot_u32_4, SlotBase_FullObjectSlot_usize_8, internal_kSlotDataSize_4d82c,
+    FullObjectSlot, SlotBase, SlotBase_FullObjectSlot_usize_8, internal_kSlotDataSize_4d82c,
     internal_kSlotDataSize_e5c4a,
 };
 use crate::src::objects::smi::Smi;
@@ -238,10 +239,8 @@ use crate::src::objects::tagged::{
     internal_Tagged_351e1, internal_Tagged_c3d49,
 };
 use crate::src::objects::tagged_field::{
-    TaggedField_JSAny, TaggedField_Object, TaggedField_Object_12, TaggedField_Object_16, TaggedMember_9463,
-    TaggedMember_FixedArrayBase, TaggedMember_JSAny, TaggedMember_JSGlobalProxy, TaggedMember_JSReceiver,
-    TaggedMember_Number, TaggedMember_Object, TaggedMember_Script, TaggedMember_Smi, TaggedMember_String_,
-    TaggedMember_Union_Smi_SharedFunctionInfo, TaggedMember_Union_StackTraceInfo_TheHole, UnalignedDoubleMember,
+    TaggedField, TaggedMember, TaggedMember_Number, TaggedMember_Union_Smi_SharedFunctionInfo,
+    TaggedMember_Union_StackTraceInfo_TheHole, UnalignedDoubleMember,
 };
 use crate::src::objects::tagged_impl::{ShortPrint__IO_FILE_ptr, TaggedImpl};
 use crate::src::objects::templates::{FunctionTemplateInfo, ObjectTemplateInfo};
@@ -273,7 +272,7 @@ impl JSObject {
     // Has to be the last include (doesn't have include guards):
 
     #[inline]
-    pub unsafe fn elements(this: *const Self) -> internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject> {
+    pub unsafe fn elements(this: *const Self) -> internal_Tagged_c3d49<FixedArrayBase> {
         (*this).elements_.internal_load_const_2c95f()
     }
 
@@ -281,17 +280,13 @@ impl JSObject {
     pub unsafe fn elements_RelaxedLoadTag(
         this: *const Self,
         p1: RelaxedLoadTag,
-    ) -> internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject> {
-        TaggedMember_FixedArrayBase::internal_Relaxed_Load_const_4fbeb(&raw const (*this).elements_)
+    ) -> internal_Tagged_c3d49<FixedArrayBase> {
+        <TaggedMember<FixedArrayBase>>::internal_Relaxed_Load_const_4fbeb(&raw const (*this).elements_)
     }
 
     #[inline]
-    pub unsafe fn set_elements(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_FixedArrayBase::internal_Relaxed_Store_HeapObject_ptr_T_WriteBarrierMode_c13ad(
+    pub unsafe fn set_elements(this: *mut Self, value: internal_Tagged_c3d49<FixedArrayBase>, mode: WriteBarrierMode) {
+        <TaggedMember<FixedArrayBase>>::internal_Relaxed_Store_HeapObject_ptr_T_WriteBarrierMode_c13ad(
             &raw mut (*this).elements_,
             &raw mut (*this).base.base,
             value,
@@ -427,23 +422,18 @@ impl JSReceiver {
 impl JSObject {
     /// Utility used by many Array builtins and runtime functions
     #[inline]
-    pub unsafe fn PrototypeHasNoElements(
-        isolate: *mut Isolate,
-        object: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn PrototypeHasNoElements(isolate: *mut Isolate, object: internal_Tagged_c3d49<Self>) -> bool {
         let mut prototype = internal_Cast_T_SourceLocation_520_97cd9::<internal_Union_e13b5<JSReceiver, Null>>(
             Map::prototype(HeapObject::map(object.op_arrow() as *const HeapObject).op_arrow()),
             SourceLocation::CurrentIfDebug(),
         );
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         let null = roots.null_value().base.base;
-        let empty_fixed_array = internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_ad19d::<
-            FixedArray,
-        >(roots.empty_fixed_array());
-        let empty_slow_element_dictionary =
-            internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_ad19d::<NumberDictionary>(
-                roots.empty_slow_element_dictionary(),
-            );
+        let empty_fixed_array =
+            <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_ad19d::<FixedArray>(roots.empty_fixed_array());
+        let empty_slow_element_dictionary = <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_ad19d::<
+            NumberDictionary,
+        >(roots.empty_slow_element_dictionary());
         while prototype.base.op_ne::<1>(null.base) {
             let map = HeapObject::map(prototype.op_arrow());
             if IsCustomElementsReceiverMap(map) {
@@ -499,7 +489,7 @@ impl JSReceiver {
         value: internal_Tagged_351e1<Union_Smi_b316, Tagged_Object>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_9463::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
+        <TaggedMember<Union_Smi_b316>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
             &raw mut (*this).properties_or_hash_,
             this as *mut HeapObject,
             value,
@@ -512,7 +502,7 @@ impl JSReceiver {
         this: *const Self,
         tag: RelaxedLoadTag,
     ) -> internal_Tagged_351e1<Union_Smi_b316, Tagged_Object> {
-        TaggedMember_9463::internal_Relaxed_Load_const_9bd37(&raw const (*this).properties_or_hash_)
+        <TaggedMember<Union_Smi_b316>>::internal_Relaxed_Load_const_9bd37(&raw const (*this).properties_or_hash_)
     }
 
     #[inline]
@@ -522,7 +512,7 @@ impl JSReceiver {
         p2: RelaxedStoreTag,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_9463::internal_Relaxed_Store_HeapObject_ptr_T_WriteBarrierMode_b1fd5(
+        <TaggedMember<Union_Smi_b316>>::internal_Relaxed_Store_HeapObject_ptr_T_WriteBarrierMode_b1fd5(
             &raw mut (*this).properties_or_hash_,
             this as *mut HeapObject,
             value,
@@ -581,8 +571,8 @@ impl JSObject {
                     target_kind = PACKED_ELEMENTS;
                 }
             }
-            SlotBase_CompressedObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut elements as *mut SlotBase_CompressedObjectSlot_u32_4,
+            <SlotBase<CompressedObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut elements as *mut SlotBase<CompressedObjectSlot, u32>,
             );
         }
         target_kind
@@ -694,14 +684,14 @@ impl JSObject {
             if mode == ALLOW_COPIED_DOUBLE_ELEMENTS {
                 mode = DONT_ALLOW_DOUBLE_ELEMENTS;
             }
-            let objects = TaggedArrayBase_FixedArray_Object::internal_RawFieldOfFirstElement_const_04709(
+            let objects = <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfFirstElement_const_04709(
                 internal_Cast_T_SourceLocation_520_cef79::<FixedArrayBase, FixedArray>(
                     elements,
                     SourceLocation::CurrentIfDebug(),
                 )
                 .op_arrow()
                 .internal_op_arrow_const_e867b()
-                .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             );
             Self::EnsureCanContainElements_CompressedObjectSlot(isolate, object, objects, length, mode);
             return;
@@ -748,20 +738,18 @@ impl JSObject {
     }
 
     #[inline]
-    pub unsafe fn GetIndexedInterceptor(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<InterceptorInfo, Tagged_HeapObject> {
+    pub unsafe fn GetIndexedInterceptor(this: *const Self) -> internal_Tagged_c3d49<InterceptorInfo> {
         Map::GetIndexedInterceptor(HeapObject::map(&raw const (*this).base.base).op_arrow())
     }
 
     /// Retrieve interceptors.
     #[inline]
-    pub unsafe fn GetNamedInterceptor(this: *const Self) -> internal_Tagged_c3d49<InterceptorInfo, Tagged_HeapObject> {
+    pub unsafe fn GetNamedInterceptor(this: *const Self) -> internal_Tagged_c3d49<InterceptorInfo> {
         Map::GetNamedInterceptor(HeapObject::map(&raw const (*this).base.base).op_arrow())
     }
 
     #[inline]
-    pub unsafe fn GetHeaderSize(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> i32 {
+    pub unsafe fn GetHeaderSize(map: internal_Tagged_c3d49<Map>) -> i32 {
         // Check for the most common kind of JavaScript object before
         // falling into the generic switch. This speeds up the internal
         // field operations considerably on average.
@@ -774,7 +762,7 @@ impl JSObject {
     }
 
     #[inline]
-    pub unsafe fn GetEmbedderFieldsStartOffset_Tagged_Map(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> i32 {
+    pub unsafe fn GetEmbedderFieldsStartOffset_Tagged_Map(map: internal_Tagged_c3d49<Map>) -> i32 {
         // Embedder fields are located after the object header.
         Self::GetHeaderSize(map)
     }
@@ -785,7 +773,7 @@ impl JSObject {
     }
 
     #[inline]
-    pub unsafe fn MayHaveEmbedderFields_Tagged_Map(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+    pub unsafe fn MayHaveEmbedderFields_Tagged_Map(map: internal_Tagged_c3d49<Map>) -> bool {
         let instance_type = Map::instance_type(map.op_arrow());
         // TODO(v8) It'd be nice if all objects with embedder data slots inherited
         // from JSObjectJSAPIObjectWithEmbedderSlotsWithEmbedderSlots, but this is
@@ -801,7 +789,7 @@ impl JSObject {
     }
 
     #[inline]
-    pub unsafe fn GetEmbedderFieldCount_Tagged_Map(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> i32 {
+    pub unsafe fn GetEmbedderFieldCount_Tagged_Map(map: internal_Tagged_c3d49<Map>) -> i32 {
         // We inline some code from Map::instance_size and Map::GetInObjectProperties
         // here, to avoid reading the map's instance size field twice.
         // See https://crbug.com/355120682.
@@ -836,18 +824,18 @@ impl JSObject {
 
     #[inline]
     pub unsafe fn GetEmbedderField(this: *mut Self, index: i32) -> Tagged_Object {
-        EmbedderDataSlot::new(internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this), index).load_tagged()
+        EmbedderDataSlot::new(<internal_Tagged_c3d49<Self>>::new_T(this), index).load_tagged()
     }
 
     #[inline]
     pub unsafe fn SetEmbedderField_Tagged_Object(this: *mut Self, index: i32, value: Tagged_Object) {
-        EmbedderDataSlot::store_tagged(internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this), index, value);
+        EmbedderDataSlot::store_tagged(<internal_Tagged_c3d49<Self>>::new_T(this), index, value);
     }
 
     #[inline]
     pub unsafe fn SetEmbedderField(this: *mut Self, index: i32, value: Tagged_Smi) {
         EmbedderDataSlot::store_smi(
-            &mut EmbedderDataSlot::new(internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this), index),
+            &mut EmbedderDataSlot::new(<internal_Tagged_c3d49<Self>>::new_T(this), index),
             value,
         );
     }
@@ -855,7 +843,7 @@ impl JSObject {
     /// Returns true if this object is an Api object which can, if unmodified, be
     /// dropped during minor GC because the embedder can recreate it again later.
     #[inline]
-    pub unsafe fn IsDroppableApiObject(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+    pub unsafe fn IsDroppableApiObject(map: internal_Tagged_c3d49<Map>) -> bool {
         let instance_type = Map::instance_type(map.op_arrow());
         IsJSApiObject_InstanceType(instance_type) || instance_type == instance_types::JS_SPECIAL_API_OBJECT_TYPE
     }
@@ -880,7 +868,7 @@ impl JSObject {
         index: FieldIndex,
     ) -> internal_Tagged_351e1<JSAny, Tagged_Object> {
         if index.is_inobject() {
-            TaggedField_JSAny::internal_Relaxed_Load_Tagged_HeapObject_i32_a9f93(
+            <TaggedField<JSAny>>::internal_Relaxed_Load_Tagged_HeapObject_i32_a9f93(
                 Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base),
                 index.offset(),
             )
@@ -899,7 +887,7 @@ impl JSObject {
     #[inline]
     pub unsafe fn RawInobjectPropertyAt(
         this: *const Self,
-        original_map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        original_map: internal_Tagged_c3d49<Map>,
         index: FieldIndex,
     ) -> __Cr_optional_15d95<Tagged_Object> {
         rt::check!(index.is_inobject(), V8_Fatal, c"index.is_inobject()");
@@ -928,7 +916,7 @@ impl JSObject {
         // Only if the maps match can the property be inspected. It may have a "wrong"
         // value, but it will be within the bounds of the objects instance size as
         // given by the map and it will be a valid Smi or object pointer.
-        let maybe_tagged_object = TaggedField_Object::Acquire_Load(
+        let maybe_tagged_object = <TaggedField<Object>>::Acquire_Load(
             Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base),
             index.offset(),
         );
@@ -950,7 +938,7 @@ impl JSObject {
         mode: WriteBarrierMode,
     ) {
         let offset = index.offset();
-        TaggedField_Object::Relaxed_Store_Tagged_HeapObject_i32_Tagged_Object(
+        <TaggedField<Object>>::Relaxed_Store_Tagged_HeapObject_i32_Tagged_Object(
             Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base),
             offset,
             value,
@@ -1022,7 +1010,7 @@ impl JSObject {
                 HeapObject::set_map_safe_transition_no_write_barrier(
                     box_.base.op_arrow(),
                     isolate,
-                    internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+                    <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
                         ReadOnlyRoots::new_Isolate_ptr(isolate).heap_number_map(),
                     ),
                     kRelaxedStore,
@@ -1050,7 +1038,7 @@ impl JSObject {
 
     #[inline]
     pub unsafe fn InObjectPropertyAtOffset(this: *mut Self, offset: i32) -> Tagged_Object {
-        TaggedField_Object::internal_load_Tagged_HeapObject_i32_07ce6(
+        <TaggedField<Object>>::internal_load_Tagged_HeapObject_i32_07ce6(
             Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base),
             offset,
         )
@@ -1074,7 +1062,7 @@ impl JSObject {
         value: Tagged_Object,
         mode: WriteBarrierMode,
     ) -> Tagged_Object {
-        TaggedField_Object::store_Tagged_HeapObject_i32_Tagged_Object(
+        <TaggedField<Object>>::store_Tagged_HeapObject_i32_Tagged_Object(
             Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base),
             offset,
             value,
@@ -1096,7 +1084,7 @@ impl JSObject {
     #[inline]
     pub unsafe fn InitializeBody(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         start_offset: i32,
         is_slack_tracking_in_progress: bool,
         new_js_object_type: NewJSObjectType,
@@ -1123,7 +1111,7 @@ impl JSObject {
             while i < Self::GetEmbedderFieldCount_Tagged_Map(map) {
                 // TODO(v8): consider initializing embedded data slots with Smi::zero().
                 EmbedderDataSlot::Initialize(
-                    &mut EmbedderDataSlot::new(internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this), i),
+                    &mut EmbedderDataSlot::new(<internal_Tagged_c3d49<Self>>::new_T(this), i),
                     Tagged_Object::new_TaggedImpl_1_usize(GetReadOnlyRoots().undefined_value().base.base.base),
                 );
                 current_offset = current_offset.wrapping_add(kEmbedderDataSlotSize as u32);
@@ -1283,12 +1271,8 @@ impl JSExternalObject {
 
 impl JSStringIterator {
     #[inline]
-    pub unsafe fn set_string(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_String_::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_string(this: *mut Self, value: internal_Tagged_c3d49<String_>, mode: WriteBarrierMode) {
+        <TaggedMember<String_>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).string_,
             &raw mut (*this).base.base.base,
             value,
@@ -1298,7 +1282,7 @@ impl JSStringIterator {
 
     #[inline]
     pub unsafe fn set_index(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store_Tagged_Smi(
+        <TaggedMember<Smi>>::store_Tagged_Smi(
             &raw mut (*this).index_,
             &raw mut (*this).base.base.base,
             Smi::FromInt(value),
@@ -1309,12 +1293,8 @@ impl JSStringIterator {
 
 impl JSAsyncFromSyncIterator {
     #[inline]
-    pub unsafe fn set_sync_iterator(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_JSReceiver::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_sync_iterator(this: *mut Self, value: internal_Tagged_c3d49<JSReceiver>, mode: WriteBarrierMode) {
+        <TaggedMember<JSReceiver>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).sync_iterator_,
             &raw mut (*this).base.base.base,
             value,
@@ -1324,7 +1304,12 @@ impl JSAsyncFromSyncIterator {
 
     #[inline]
     pub unsafe fn set_next(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        TaggedMember_Object::store_Tagged_Object(&raw mut (*this).next_, &raw mut (*this).base.base.base, value, mode);
+        <TaggedMember<Object>>::store_Tagged_Object(
+            &raw mut (*this).next_,
+            &raw mut (*this).base.base.base,
+            value,
+            mode,
+        );
     }
 }
 
@@ -1340,7 +1325,7 @@ impl JSPrimitiveWrapper {
         value: internal_Tagged_351e1<JSAny, Tagged_Object>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_JSAny::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
+        <TaggedMember<JSAny>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
             &raw mut (*this).value_,
             &raw mut (*this).base.base.base.base,
             value,
@@ -1528,7 +1513,7 @@ impl JSMessageObject {
 
     #[inline]
     pub unsafe fn set_bytecode_offset(this: *mut Self, value: Tagged_Smi) {
-        TaggedMember_Smi::store_Tagged_Smi(
+        <TaggedMember<Smi>>::store_Tagged_Smi(
             &raw mut (*this).bytecode_offset_,
             &raw mut (*this).base.base.base,
             value,
@@ -1544,7 +1529,7 @@ impl JSMessageObject {
 
     #[inline]
     pub unsafe fn set_start_position(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store_Tagged_Smi(
+        <TaggedMember<Smi>>::store_Tagged_Smi(
             &raw mut (*this).start_position_,
             &raw mut (*this).base.base.base,
             Smi::FromInt(value),
@@ -1558,7 +1543,7 @@ impl JSMessageObject {
 
     #[inline]
     pub unsafe fn set_end_position(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store_Tagged_Smi(
+        <TaggedMember<Smi>>::store_Tagged_Smi(
             &raw mut (*this).end_position_,
             &raw mut (*this).base.base.base,
             Smi::FromInt(value),
@@ -1571,7 +1556,7 @@ impl JSMessageObject {
 
     #[inline]
     pub unsafe fn set_error_level(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store_Tagged_Smi(
+        <TaggedMember<Smi>>::store_Tagged_Smi(
             &raw mut (*this).error_level_,
             &raw mut (*this).base.base.base,
             Smi::FromInt(value),
@@ -1584,7 +1569,7 @@ impl JSMessageObject {
 
     #[inline]
     pub unsafe fn set_raw_type(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store_Tagged_Smi(
+        <TaggedMember<Smi>>::store_Tagged_Smi(
             &raw mut (*this).message_type_,
             &raw mut (*this).base.base.base,
             Smi::FromInt(value),
@@ -1597,7 +1582,7 @@ impl JSMessageObject {
 
     #[inline]
     pub unsafe fn set_argument(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        TaggedMember_Object::store_Tagged_Object(
+        <TaggedMember<Object>>::store_Tagged_Object(
             &raw mut (*this).argument_,
             &raw mut (*this).base.base.base,
             value,
@@ -1606,17 +1591,13 @@ impl JSMessageObject {
     }
 
     #[inline]
-    pub unsafe fn script(this: *const Self) -> internal_Tagged_c3d49<Script, Tagged_HeapObject> {
+    pub unsafe fn script(this: *const Self) -> internal_Tagged_c3d49<Script> {
         (*this).script_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn set_script(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Script, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_Script::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_script(this: *mut Self, value: internal_Tagged_c3d49<Script>, mode: WriteBarrierMode) {
+        <TaggedMember<Script>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).script_,
             &raw mut (*this).base.base.base,
             value,
@@ -1797,17 +1778,17 @@ impl JSObject {
 
 impl JSGlobalObject {
     #[inline]
-    pub unsafe fn global_proxy(this: *const Self) -> internal_Tagged_c3d49<JSGlobalProxy, Tagged_HeapObject> {
+    pub unsafe fn global_proxy(this: *const Self) -> internal_Tagged_c3d49<JSGlobalProxy> {
         (*this).global_proxy_.internal_load_const_2c95f()
     }
 
     #[inline]
     pub unsafe fn set_global_proxy(
         this: *mut Self,
-        value: internal_Tagged_c3d49<JSGlobalProxy, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<JSGlobalProxy>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_JSGlobalProxy::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+        <TaggedMember<JSGlobalProxy>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).global_proxy_,
             &raw mut (*this).base.base.base.base.base,
             value,
@@ -1816,17 +1797,17 @@ impl JSGlobalObject {
     }
 
     #[inline]
-    pub unsafe fn global_proxy_for_api(this: *const Self) -> internal_Tagged_c3d49<JSGlobalProxy, Tagged_HeapObject> {
+    pub unsafe fn global_proxy_for_api(this: *const Self) -> internal_Tagged_c3d49<JSGlobalProxy> {
         (*this).global_proxy_for_api_.internal_load_const_2c95f()
     }
 
     #[inline]
     pub unsafe fn set_global_proxy_for_api(
         this: *mut Self,
-        value: internal_Tagged_c3d49<JSGlobalProxy, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<JSGlobalProxy>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_JSGlobalProxy::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+        <TaggedMember<JSGlobalProxy>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).global_proxy_for_api_,
             &raw mut (*this).base.base.base.base.base,
             value,
@@ -1835,12 +1816,9 @@ impl JSGlobalObject {
     }
 
     #[inline]
-    pub unsafe fn global_dictionary(
-        this: *const Self,
-        p1: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<GlobalDictionary, Tagged_HeapObject> {
+    pub unsafe fn global_dictionary(this: *const Self, p1: AcquireLoadTag) -> internal_Tagged_c3d49<GlobalDictionary> {
         internal_Cast_T_SourceLocation_520_7b03b::<Union_Smi_b316, GlobalDictionary>(
-            TaggedMember_9463::internal_Acquire_Load_const_749db(
+            <TaggedMember<Union_Smi_b316>>::internal_Acquire_Load_const_749db(
                 &raw const (*this).base.base.base.base.properties_or_hash_,
             ),
             SourceLocation::CurrentIfDebug(),
@@ -1850,11 +1828,11 @@ impl JSGlobalObject {
     #[inline]
     pub unsafe fn set_global_dictionary(
         this: *mut Self,
-        value: internal_Tagged_c3d49<GlobalDictionary, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<GlobalDictionary>,
         p2: ReleaseStoreTag,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_9463::internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_b31c3(
+        <TaggedMember<Union_Smi_b316>>::internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_b31c3(
             &raw mut (*this).base.base.base.base.properties_or_hash_,
             &raw mut (*this).base.base.base.base.base,
             internal_Tagged_351e1::<Union_Smi_b316, Tagged_Object>::internal_new_T_674_97d97::<FixedArrayBase>(
@@ -1879,7 +1857,7 @@ impl JSGlobalObject {
 impl JSObject {
     /// Gets slow elements.
     #[inline]
-    pub unsafe fn element_dictionary(this: *const Self) -> internal_Tagged_c3d49<NumberDictionary, Tagged_HeapObject> {
+    pub unsafe fn element_dictionary(this: *const Self) -> internal_Tagged_c3d49<NumberDictionary> {
         internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, NumberDictionary>(
             Self::elements(this),
             SourceLocation::CurrentIfDebug(),
@@ -1892,14 +1870,14 @@ impl JSReceiver {
     pub unsafe fn initialize_properties(this: *mut Self, isolate: *mut Isolate) {
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         if Map::is_dictionary_map(HeapObject::map(this as *const HeapObject).op_arrow()) {
-            TaggedMember_9463::internal_store_no_write_barrier_T_9cb09(
+            <TaggedMember<Union_Smi_b316>>::internal_store_no_write_barrier_T_9cb09(
                 &raw mut (*this).properties_or_hash_,
                 internal_Tagged_351e1::<Union_Smi_b316, Tagged_Object>::internal_new_T_674_d916f::<NameDictionary>(
                     roots.empty_property_dictionary(),
                 ),
             );
         } else {
-            TaggedMember_9463::internal_store_no_write_barrier_T_9cb09(
+            <TaggedMember<Union_Smi_b316>>::internal_store_no_write_barrier_T_9cb09(
                 &raw mut (*this).properties_or_hash_,
                 internal_Tagged_351e1::<Union_Smi_b316, Tagged_Object>::internal_new_T_674_d916f::<FixedArray>(
                     roots.empty_fixed_array(),
@@ -1918,12 +1896,12 @@ impl JSReceiver {
     /// Gets slow properties for non-global objects (if
     /// v8_enable_swiss_name_dictionary is not set).
     #[inline]
-    pub unsafe fn property_dictionary(this: *const Self) -> internal_Tagged_c3d49<NameDictionary, Tagged_HeapObject> {
+    pub unsafe fn property_dictionary(this: *const Self) -> internal_Tagged_c3d49<NameDictionary> {
         let prop = Self::raw_properties_or_hash(this);
         if HeapObject::IsSmi::<Union_Smi_b316>(prop) {
-            return internal_Tagged_c3d49::<NameDictionary, Tagged_HeapObject>::internal_new_T_768_ad19d::<
-                NameDictionary,
-            >(GetReadOnlyRoots().empty_property_dictionary());
+            return <internal_Tagged_c3d49<NameDictionary>>::internal_new_T_768_ad19d::<NameDictionary>(
+                GetReadOnlyRoots().empty_property_dictionary(),
+            );
         }
         internal_Cast_T_SourceLocation_520_7b03b::<Union_Smi_b316, NameDictionary>(
             prop,
@@ -1936,12 +1914,12 @@ impl JSReceiver {
     /// Smi (hash code) or an empty_fixed_array for a fast properties
     /// map.
     #[inline]
-    pub unsafe fn property_array(this: *const Self) -> internal_Tagged_c3d49<PropertyArray, Tagged_HeapObject> {
+    pub unsafe fn property_array(this: *const Self) -> internal_Tagged_c3d49<PropertyArray> {
         let prop = Self::raw_properties_or_hash(this);
         if HeapObject::IsSmi::<Union_Smi_b316>(prop)
             || prop.base.base.op_eq::<1>(GetReadOnlyRoots().empty_fixed_array().base.base.base)
         {
-            return internal_Tagged_c3d49::<PropertyArray, Tagged_HeapObject>::internal_new_T_768_ad19d::<PropertyArray>(
+            return <internal_Tagged_c3d49<PropertyArray>>::internal_new_T_768_ad19d::<PropertyArray>(
                 GetReadOnlyRoots().empty_property_array(),
             );
         }
@@ -1972,22 +1950,23 @@ impl JSObject {
 
 impl JSReceiver {
     #[inline]
-    pub unsafe fn GetCreationContext(this: *const Self) -> optional_Tagged_NativeContext {
+    pub unsafe fn GetCreationContext(this: *const Self) -> __Cr_optional_15d95<internal_Tagged_c3d49<NativeContext>> {
         let meta_map = HeapObject::map(HeapObject::map(this as *const HeapObject).op_arrow() as *const HeapObject);
         if !IsMetaMap(meta_map) {
-            return optional_Tagged_NativeContext::__Cr_new_T_389_124fd(Self::GetCreationContext_Slow(
-                HeapObject::map(this as *const HeapObject),
-            ));
+            return __Cr_optional_15d95::<internal_Tagged_c3d49<NativeContext>>::__Cr_new_T_389_124fd(
+                Self::GetCreationContext_Slow(HeapObject::map(this as *const HeapObject)),
+            );
         }
         let maybe_native_context = Map::native_context_or_null(meta_map.op_arrow());
         if IsNull(maybe_native_context) {
-            return optional_Tagged_NativeContext::__Cr_new_0c043();
+            return __Cr_optional_15d95::<internal_Tagged_c3d49<NativeContext>>::__Cr_new_0c043();
         }
-        optional_Tagged_NativeContext::__Cr_new_T_389_124fd(internal_Cast_Tagged_Object_SourceLocation_520_19179::<
-            NativeContext,
-        >(
-            maybe_native_context, SourceLocation::CurrentIfDebug()
-        ))
+        __Cr_optional_15d95::<internal_Tagged_c3d49<NativeContext>>::__Cr_new_T_389_124fd(
+            internal_Cast_Tagged_Object_SourceLocation_520_19179::<NativeContext>(
+                maybe_native_context,
+                SourceLocation::CurrentIfDebug(),
+            ),
+        )
     }
 
     #[inline]
@@ -2001,7 +1980,7 @@ impl JSReceiver {
         }
         MaybeDirectHandle::<NativeContext>::new_T_259::<NativeContext>(
             internal_direct_handle_T_Isolate_ptr_140_6c2a3::<NativeContext>(
-                *optional_Tagged_NativeContext::__Cr_value_f7c19(&raw mut maybe_context),
+                *__Cr_optional_15d95::<internal_Tagged_c3d49<NativeContext>>::__Cr_value_f7c19(&raw mut maybe_context),
                 isolate,
             ),
         )
@@ -2135,27 +2114,21 @@ impl JSReceiver {
 
 impl JSGlobalObject {
     #[inline]
-    pub unsafe fn native_context(this: *mut Self) -> internal_Tagged_c3d49<NativeContext, Tagged_HeapObject> {
-        *optional_Tagged_NativeContext::__Cr_op_deref_cb595(&mut JSReceiver::GetCreationContext(
-            &raw const (*this).base.base.base.base,
-        ))
+    pub unsafe fn native_context(this: *mut Self) -> internal_Tagged_c3d49<NativeContext> {
+        *__Cr_optional_15d95::<internal_Tagged_c3d49<NativeContext>>::__Cr_op_deref_cb595(
+            &mut JSReceiver::GetCreationContext(&raw const (*this).base.base.base.base),
+        )
     }
 
     #[inline]
     pub unsafe fn IsDetached(this: *mut Self) -> bool {
-        JSGlobalProxy::IsDetachedFrom(
-            Self::global_proxy(this).op_arrow(),
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
-        )
+        JSGlobalProxy::IsDetachedFrom(Self::global_proxy(this).op_arrow(), <internal_Tagged_c3d49<Self>>::new_T(this))
     }
 }
 
 impl JSGlobalProxy {
     #[inline]
-    pub unsafe fn IsDetachedFrom(
-        this: *const Self,
-        global: internal_Tagged_c3d49<JSGlobalObject, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn IsDetachedFrom(this: *const Self, global: internal_Tagged_c3d49<JSGlobalObject>) -> bool {
         Map::prototype(HeapObject::map(&raw const (*this).base.base.base.base.base).op_arrow())
             .base
             .base
@@ -2181,7 +2154,7 @@ impl JSGlobalProxy {
 impl JSIteratorResult {
     #[inline]
     pub unsafe fn set_value(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        TaggedField_Object_12::store_Tagged_Object::<12>(
+        <TaggedField<Object, 12>>::store_Tagged_Object::<12>(
             Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base.base),
             value,
         );
@@ -2195,7 +2168,7 @@ impl JSIteratorResult {
 
     #[inline]
     pub unsafe fn value(this: *const Self) -> Tagged_Object {
-        let value = TaggedField_Object_12::internal_load_Tagged_HeapObject_i32_bd42d::<12>(
+        let value = <TaggedField<Object, 12>>::internal_load_Tagged_HeapObject_i32_bd42d::<12>(
             Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base.base),
             0,
         );
@@ -2204,7 +2177,7 @@ impl JSIteratorResult {
 
     #[inline]
     pub unsafe fn done(this: *const Self) -> Tagged_Object {
-        let value = TaggedField_Object_16::internal_load_Tagged_HeapObject_i32_bd42d::<16>(
+        let value = <TaggedField<Object, 16>>::internal_load_Tagged_HeapObject_i32_bd42d::<16>(
             Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base.base),
             0,
         );
@@ -2213,7 +2186,7 @@ impl JSIteratorResult {
 
     #[inline]
     pub unsafe fn set_done(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        TaggedField_Object_16::store_Tagged_Object::<16>(
+        <TaggedField<Object, 16>>::store_Tagged_Object::<16>(
             Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base.base),
             value,
         );
@@ -2229,7 +2202,7 @@ impl JSIteratorResult {
 impl JSUint8ArraySetFromResult {
     #[inline]
     pub unsafe fn set_read(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        TaggedField_Object_12::store_Tagged_Object::<12>(
+        <TaggedField<Object, 12>>::store_Tagged_Object::<12>(
             Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base.base),
             value,
         );
@@ -2243,7 +2216,7 @@ impl JSUint8ArraySetFromResult {
 
     #[inline]
     pub unsafe fn set_written(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        TaggedField_Object_16::store_Tagged_Object::<16>(
+        <TaggedField<Object, 16>>::store_Tagged_Object::<16>(
             Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base.base),
             value,
         );
@@ -2269,11 +2242,12 @@ pub unsafe fn ShouldConvertToSlowElements(used_elements: u32, new_capacity: u32)
 
 #[inline]
 pub unsafe fn ShouldConvertToSlowElements_Tagged_JSObject(
-    object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+    object: internal_Tagged_c3d49<JSObject>,
     capacity: u32,
     index: u32,
     new_capacity: *mut u32,
 ) -> bool {
+    const { assert!(JSObject::kMaxUncheckedOldFastElementsLength <= JSObject::kMaxUncheckedFastElementsLength) };
     if index < capacity {
         *new_capacity = capacity;
         return false;
@@ -3214,9 +3188,9 @@ impl JSReceiver {
         ));
         for i in 0..keys_len {
             let next_key = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     keys.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 ),
                 isolate,
@@ -3273,20 +3247,20 @@ impl JSReceiver {
         v8_Just_T_148_b0ff5::<bool>(true)
     }
 
-    pub unsafe fn class_name(this: *mut Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+    pub unsafe fn class_name(this: *mut Self) -> internal_Tagged_c3d49<String_> {
         let roots = GetReadOnlyRoots();
         if Is_d493(this as *const HeapObject) {
-            return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+            return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
                 roots.Function_string(),
             );
         }
         if Is_JSArgumentsObject(this as *const HeapObject) {
-            return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+            return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
                 roots.Arguments_string(),
             );
         }
         if Is_JSArray(this as *const HeapObject) {
-            return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+            return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
                 roots.Array_string(),
             );
         }
@@ -3294,46 +3268,46 @@ impl JSReceiver {
             if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&JSArrayBuffer::is_shared(
                 Cast_569::<Self, JSArrayBuffer>(this, SourceLocation::CurrentIfDebug()).op_arrow(),
             )) {
-                return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<
-                    InternalizedString,
-                >(roots.SharedArrayBuffer_string());
+                return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
+                    roots.SharedArrayBuffer_string(),
+                );
             }
-            return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+            return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
                 roots.ArrayBuffer_string(),
             );
         }
         if Is_JSArrayIterator(this as *const HeapObject) {
-            return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+            return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
                 roots.ArrayIterator_string(),
             );
         }
         if Is_JSDate(this as *const HeapObject) {
-            return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+            return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
                 roots.Date_string(),
             );
         }
         if IsJSError_HeapObject_ptr(this as *const HeapObject) {
-            return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+            return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
                 roots.Error_string(),
             );
         }
         if Is_JSGeneratorObject(this as *const HeapObject) {
-            return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+            return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
                 roots.Generator_string(),
             );
         }
         if Is_JSMap(this as *const HeapObject) {
-            return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+            return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
                 roots.Map_string(),
             );
         }
         if Is_JSMapIterator(this as *const HeapObject) {
-            return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+            return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
                 roots.MapIterator_string(),
             );
         }
         if Is_JSProxy(this as *const HeapObject) {
-            return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+            return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
                 if Map::is_callable(HeapObject::map(this as *const HeapObject).op_arrow()) {
                     roots.Function_string()
                 } else {
@@ -3342,80 +3316,80 @@ impl JSReceiver {
             );
         }
         if Is_JSRegExp(this as *const HeapObject) {
-            return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+            return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
                 roots.RegExp_string(),
             );
         }
         if Is_JSSet(this as *const HeapObject) {
-            return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+            return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
                 roots.Set_string(),
             );
         }
         if Is_JSSetIterator(this as *const HeapObject) {
-            return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+            return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
                 roots.SetIterator_string(),
             );
         }
         if Is_JSTypedArray(this as *const HeapObject) {
             if Map::elements_kind(HeapObject::map(this as *const HeapObject).op_arrow()) == UINT8_ELEMENTS {
-                return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<
-                    InternalizedString,
-                >(roots.Uint8Array_string());
+                return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
+                    roots.Uint8Array_string(),
+                );
             }
             if Map::elements_kind(HeapObject::map(this as *const HeapObject).op_arrow()) == INT8_ELEMENTS {
-                return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<
-                    InternalizedString,
-                >(roots.Int8Array_string());
+                return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
+                    roots.Int8Array_string(),
+                );
             }
             if Map::elements_kind(HeapObject::map(this as *const HeapObject).op_arrow()) == UINT16_ELEMENTS {
-                return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<
-                    InternalizedString,
-                >(roots.Uint16Array_string());
+                return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
+                    roots.Uint16Array_string(),
+                );
             }
             if Map::elements_kind(HeapObject::map(this as *const HeapObject).op_arrow()) == INT16_ELEMENTS {
-                return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<
-                    InternalizedString,
-                >(roots.Int16Array_string());
+                return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
+                    roots.Int16Array_string(),
+                );
             }
             if Map::elements_kind(HeapObject::map(this as *const HeapObject).op_arrow()) == UINT32_ELEMENTS {
-                return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<
-                    InternalizedString,
-                >(roots.Uint32Array_string());
+                return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
+                    roots.Uint32Array_string(),
+                );
             }
             if Map::elements_kind(HeapObject::map(this as *const HeapObject).op_arrow()) == INT32_ELEMENTS {
-                return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<
-                    InternalizedString,
-                >(roots.Int32Array_string());
+                return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
+                    roots.Int32Array_string(),
+                );
             }
             if Map::elements_kind(HeapObject::map(this as *const HeapObject).op_arrow()) == BIGUINT64_ELEMENTS {
-                return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<
-                    InternalizedString,
-                >(roots.BigUint64Array_string());
+                return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
+                    roots.BigUint64Array_string(),
+                );
             }
             if Map::elements_kind(HeapObject::map(this as *const HeapObject).op_arrow()) == BIGINT64_ELEMENTS {
-                return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<
-                    InternalizedString,
-                >(roots.BigInt64Array_string());
+                return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
+                    roots.BigInt64Array_string(),
+                );
             }
             if Map::elements_kind(HeapObject::map(this as *const HeapObject).op_arrow()) == UINT8_CLAMPED_ELEMENTS {
-                return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<
-                    InternalizedString,
-                >(roots.Uint8ClampedArray_string());
+                return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
+                    roots.Uint8ClampedArray_string(),
+                );
             }
             if Map::elements_kind(HeapObject::map(this as *const HeapObject).op_arrow()) == FLOAT32_ELEMENTS {
-                return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<
-                    InternalizedString,
-                >(roots.Float32Array_string());
+                return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
+                    roots.Float32Array_string(),
+                );
             }
             if Map::elements_kind(HeapObject::map(this as *const HeapObject).op_arrow()) == FLOAT64_ELEMENTS {
-                return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<
-                    InternalizedString,
-                >(roots.Float64Array_string());
+                return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
+                    roots.Float64Array_string(),
+                );
             }
             if Map::elements_kind(HeapObject::map(this as *const HeapObject).op_arrow()) == FLOAT16_ELEMENTS {
-                return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<
-                    InternalizedString,
-                >(roots.Float16Array_string());
+                return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
+                    roots.Float16Array_string(),
+                );
             }
         }
         if Is_JSPrimitiveWrapper(this as *const HeapObject) {
@@ -3424,59 +3398,57 @@ impl JSReceiver {
             )
             .base;
             if IsBoolean(value) {
-                return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<
-                    InternalizedString,
-                >(roots.Boolean_string());
+                return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
+                    roots.Boolean_string(),
+                );
             }
             if IsString(value) {
-                return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<
-                    InternalizedString,
-                >(roots.String_string());
+                return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
+                    roots.String_string(),
+                );
             }
             if IsNumber(value) {
-                return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<
-                    InternalizedString,
-                >(roots.Number_string());
+                return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
+                    roots.Number_string(),
+                );
             }
             if IsBigInt(value) {
-                return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<
-                    InternalizedString,
-                >(roots.BigInt_string());
+                return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
+                    roots.BigInt_string(),
+                );
             }
             if IsSymbol(value) {
-                return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<
-                    InternalizedString,
-                >(roots.Symbol_string());
+                return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
+                    roots.Symbol_string(),
+                );
             }
             if IsScript(value) {
-                return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<
-                    InternalizedString,
-                >(roots.Script_string());
+                return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
+                    roots.Script_string(),
+                );
             }
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
         if Is_JSWeakMap(this as *const HeapObject) {
-            return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+            return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
                 roots.WeakMap_string(),
             );
         }
         if Is_JSWeakSet(this as *const HeapObject) {
-            return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+            return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
                 roots.WeakSet_string(),
             );
         }
         if IsShared(Tagged_Object::new_HeapObject_ptr(this as *const HeapObject)) {
             if Is_WasmObject(this as *const HeapObject) {
-                return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<
-                    InternalizedString,
-                >(roots.Object_string());
+                return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
+                    roots.Object_string(),
+                );
             }
             // Other shared values are primitives.
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
-        internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
-            roots.Object_string(),
-        )
+        <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(roots.Object_string())
     }
 }
 
@@ -3515,7 +3487,7 @@ pub unsafe fn GetConstructorHelper(isolate: *mut Isolate, receiver: DirectHandle
             if String_::length(name.op_arrow().internal_op_arrow_const_e867b().op_arrow()) != 0
                 && !String_::Equals(
                     name.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+                    <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
                         ReadOnlyRoots::new_Isolate_ptr(isolate).Object_string(),
                     ),
                 )
@@ -3680,10 +3652,8 @@ pub unsafe fn GetConstructorHelper(isolate: *mut Isolate, receiver: DirectHandle
                         if String_::length(name.internal_op_arrow_const_e867b().op_arrow()) != 0
                             && !String_::Equals(
                                 name.internal_op_arrow_const_e867b().op_arrow(),
-                                internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<
-                                    InternalizedString,
-                                >(
-                                    ReadOnlyRoots::new_Isolate_ptr(isolate).Object_string()
+                                <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
+                                    ReadOnlyRoots::new_Isolate_ptr(isolate).Object_string(),
                                 ),
                             )
                         {
@@ -3723,9 +3693,7 @@ impl JSReceiver {
         GetConstructorHelper(isolate, receiver).second
     }
 
-    pub unsafe fn GetCreationContext_Slow(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) -> internal_Tagged_c3d49<NativeContext, Tagged_HeapObject> {
+    pub unsafe fn GetCreationContext_Slow(map: internal_Tagged_c3d49<Map>) -> internal_Tagged_c3d49<NativeContext> {
         // Currently only WasmCustomMaps use this slow path.
 
         WasmCustomMap::native_context_for_wrapper(
@@ -3754,8 +3722,7 @@ impl JSReceiver {
                         SourceLocation::CurrentIfDebug(),
                     );
                     if JSProxy::IsRevoked(proxy.op_arrow()) {
-                        let isolate_2 = isolate;
-                        Isolate::Throw(isolate_2, Tagged_Object::new_TaggedImpl_1_usize(Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(Isolate::factory(isolate_2), message_template::kProxyRevoked, FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(Isolate::factory(isolate) as *mut FactoryBase<Factory>, c"GetFunctionRealm".as_ptr(), allocation_type::kYoung)).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
+                        Isolate::Throw(isolate, Tagged_Object::new_TaggedImpl_1_usize(Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(Isolate::factory(isolate), message_template::kProxyRevoked, FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(Isolate::factory(isolate) as *mut FactoryBase<Factory>, c"GetFunctionRealm".as_ptr(), allocation_type::kYoung)).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
                         return MaybeDirectHandle::<NativeContext>::new_NullMaybeType(kNullMaybe);
                     }
                     current = internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<Self, Null>, Self>(
@@ -3781,7 +3748,7 @@ impl JSReceiver {
                         current,
                         SourceLocation::CurrentIfDebug(),
                     );
-                    internal_Tagged_c3d49::<Self, Tagged_HeapObject>::internal_op_assign_T_758_32ee9::<JSCallable>(
+                    <internal_Tagged_c3d49<Self>>::internal_op_assign_T_758_32ee9::<JSCallable>(
                         &raw mut current,
                         JSBoundFunction::bound_target_function(function.op_arrow()),
                     );
@@ -3792,7 +3759,7 @@ impl JSReceiver {
                         current,
                         SourceLocation::CurrentIfDebug(),
                     );
-                    internal_Tagged_c3d49::<Self, Tagged_HeapObject>::internal_op_assign_T_758_32ee9::<JSCallable>(
+                    <internal_Tagged_c3d49<Self>>::internal_op_assign_T_758_32ee9::<JSCallable>(
                         &raw mut current,
                         JSWrappedFunction::wrapped_target_function(function.op_arrow()),
                     );
@@ -3950,7 +3917,7 @@ impl JSReceiver {
 }
 
 pub unsafe fn SetHashAndUpdateProperties(
-    properties: internal_Tagged_351e1<Union_e133, Tagged_HeapObject>,
+    properties: internal_Tagged_351e1<Union_e133>,
     hash: i32,
 ) -> internal_Tagged_351e1<Union_Smi_b316, Tagged_Object> {
     let roots = GetReadOnlyRoots();
@@ -4004,7 +3971,7 @@ pub unsafe fn SetHashAndUpdateProperties(
     internal_Tagged_351e1::<Union_Smi_b316, Tagged_Object>::internal_new_T_674_b1c67::<Union_e133>(properties)
 }
 
-pub unsafe fn GetIdentityHashHelper(object: internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject>) -> i32 {
+pub unsafe fn GetIdentityHashHelper(object: internal_Tagged_c3d49<JSReceiver>) -> i32 {
     let properties = JSReceiver::raw_properties_or_hash(object.op_arrow());
     if IsSmi_Tagged_Object(properties.base) {
         return Smi::ToInt(properties.base);
@@ -4062,8 +4029,8 @@ impl JSReceiver {
     /// Sets the properties backing store and makes sure any existing hash is moved
     /// to the new properties store. To clear out the properties store, pass in the
     /// empty_fixed_array(), the hash will be maintained in this case as well.
-    pub unsafe fn SetProperties(this: *mut Self, properties: internal_Tagged_351e1<Union_e133, Tagged_HeapObject>) {
-        let hash = GetIdentityHashHelper(internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this));
+    pub unsafe fn SetProperties(this: *mut Self, properties: internal_Tagged_351e1<Union_e133>) {
+        let hash = GetIdentityHashHelper(<internal_Tagged_c3d49<Self>>::new_T(this));
         let mut new_properties =
             internal_Tagged_351e1::<Union_Smi_b316, Tagged_Object>::internal_new_T_674_b1c67::<Union_e133>(properties);
         // TODO(cbruni): Make GetIdentityHashHelper return a bool so that we
@@ -4075,7 +4042,7 @@ impl JSReceiver {
     }
 
     pub unsafe fn GetIdentityHash(this: *mut Self) -> Tagged_Object {
-        let hash = GetIdentityHashHelper(internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this));
+        let hash = GetIdentityHashHelper(<internal_Tagged_c3d49<Self>>::new_T(this));
         if hash == PropertyArray::kNoHashSentinel {
             return Tagged_Object::new_TaggedImpl_1_usize(GetReadOnlyRoots().undefined_value().base.base.base);
         }
@@ -4084,21 +4051,18 @@ impl JSReceiver {
 
     /// Retrieves a permanent object identity hash code. May create and store a
     /// hash code if needed and none exists.
-    pub unsafe fn CreateIdentityHash(
-        isolate: *mut Isolate,
-        key: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
-    ) -> Tagged_Smi {
+    pub unsafe fn CreateIdentityHash(isolate: *mut Isolate, key: internal_Tagged_c3d49<Self>) -> Tagged_Smi {
         let hash = Isolate::GenerateIdentityHash(isolate, BitField_i32_10_20::base_kMax_ad7df);
         Self::SetIdentityHash(key.op_arrow(), hash);
         Smi::FromInt(hash)
     }
 
     pub unsafe fn GetOrCreateIdentityHash(this: *mut Self, isolate: *mut Isolate) -> Tagged_Smi {
-        let hash = GetIdentityHashHelper(internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this));
+        let hash = GetIdentityHashHelper(<internal_Tagged_c3d49<Self>>::new_T(this));
         if hash != PropertyArray::kNoHashSentinel {
             return Smi::FromInt(hash);
         }
-        Self::CreateIdentityHash(isolate, internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this))
+        Self::CreateIdentityHash(isolate, <internal_Tagged_c3d49<Self>>::new_T(this))
     }
 
     /// Deletes an existing named property in a normalized object.
@@ -4155,7 +4119,7 @@ impl JSReceiver {
                 Dictionary::<NameDictionary, NameDictionaryShape>::DeleteEntry_DirectHandle(isolate, dictionary, entry);
             Self::SetProperties(
                 object.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                internal_Tagged_351e1::<Union_e133, Tagged_HeapObject>::internal_new_T_674_418ab::<NameDictionary>(
+                <internal_Tagged_351e1<Union_e133>>::internal_new_T_674_418ab::<NameDictionary>(
                     dictionary.internal_op_deref_const_6bcd5(),
                 ),
             );
@@ -4279,9 +4243,9 @@ impl JSReceiver {
                             || (IsJSTypedArray_Tagged_HeapObject(holder.internal_op_deref_const_6bcd5().base)
                                 && LookupIterator::IsElement_Tagged_JSReceiver(
                                     it,
-                                    internal_Tagged_c3d49::<Self, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                                        JSObject,
-                                    >(holder.internal_op_deref_const_6bcd5()),
+                                    <internal_Tagged_c3d49<Self>>::internal_new_T_768_2b277::<JSObject>(
+                                        holder.internal_op_deref_const_6bcd5(),
+                                    ),
                                 ))
                         {
                             // TODO(https://crbug.com/348660658): replace language mode
@@ -4414,12 +4378,11 @@ impl JSReceiver {
                     _of: std::marker::PhantomData,
                 },
             ));
-            let isolate_2 = isolate;
             return Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_aa12d::<String_>(
-                        Isolate::factory(isolate_2),
+                        Isolate::factory(isolate),
                         message_template::kCalledOnNonObject,
                         fun_name,
                     )
@@ -4433,10 +4396,9 @@ impl JSReceiver {
         }
         // 2. Let key be ToPropertyKey(P).
         // 3. ReturnIfAbrupt(key).
-        let isolate_3 = isolate;
         if !Object::ToPropertyKey_Object_DirectHandle(isolate, key).internal_To_T_const_289_0bbc7(&raw mut key) {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
         // 4. Let desc be ToPropertyDescriptor(Attributes).
@@ -4487,12 +4449,11 @@ impl JSReceiver {
                     _of: std::marker::PhantomData,
                 },
             ));
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_aa12d::<String_>(
-                        Isolate::factory(isolate_2),
+                        Isolate::factory(isolate),
                         message_template::kCalledOnNonObject,
                         fun_name,
                     )
@@ -4541,9 +4502,9 @@ impl JSReceiver {
         for i in 0..capacity {
             let next_key = DirectHandle::<JSAny>::internal_new_T_Isolate_ptr_654e3(
                 internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<JSAny>(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         keys.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     SourceLocation::CurrentIfDebug(),
@@ -4737,7 +4698,7 @@ pub unsafe fn GetPropertyWithInterceptorInternal(
     let _args = rt::guard(args);
     let result: DirectHandle<JSAny> = if LookupIterator::IsElement_Tagged_JSReceiver(
         it,
-        internal_Tagged_c3d49::<JSReceiver, Tagged_HeapObject>::internal_new_T_768_2b277::<JSObject>(
+        <internal_Tagged_c3d49<JSReceiver>>::internal_new_T_768_2b277::<JSObject>(
             holder.internal_op_deref_const_6bcd5(),
         ),
     ) {
@@ -4746,8 +4707,7 @@ pub unsafe fn GetPropertyWithInterceptorInternal(
         PropertyCallbackArguments::CallNamedGetter(args, isolate, interceptor, LookupIterator::name(it))
     };
     // An exception was thrown in the interceptor. Propagate.
-    let isolate_2 = isolate;
-    if Isolate::has_exception(isolate_2) {
+    if Isolate::has_exception(isolate) {
         return MaybeHandle::<JSAny>::new_NullMaybeHandleType(*kNullMaybeHandle_.p());
     }
     if result.is_null() {
@@ -4778,7 +4738,7 @@ pub unsafe fn GetPropertyAttributesWithInterceptorInternal(
     if InterceptorInfo::has_query(interceptor.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
         let result: DirectHandle<Object> = if LookupIterator::IsElement_Tagged_JSReceiver(
             it,
-            internal_Tagged_c3d49::<JSReceiver, Tagged_HeapObject>::internal_new_T_768_2b277::<JSObject>(
+            <internal_Tagged_c3d49<JSReceiver>>::internal_new_T_768_2b277::<JSObject>(
                 holder.internal_op_deref_const_6bcd5(),
             ),
         ) {
@@ -4787,8 +4747,7 @@ pub unsafe fn GetPropertyAttributesWithInterceptorInternal(
             PropertyCallbackArguments::CallNamedQuery(args, isolate, interceptor, LookupIterator::name(it))
         };
         // An exception was thrown in the interceptor. Propagate.
-        let isolate_2 = isolate;
-        if Isolate::has_exception(isolate_2) {
+        if Isolate::has_exception(isolate) {
             return v8_Nothing_135_f3b17();
         }
         if !result.is_null() {
@@ -4807,7 +4766,7 @@ pub unsafe fn GetPropertyAttributesWithInterceptorInternal(
         // TODO(verwaest): Use GetPropertyWithInterceptor?
         let result: DirectHandle<Object> = if LookupIterator::IsElement_Tagged_JSReceiver(
             it,
-            internal_Tagged_c3d49::<JSReceiver, Tagged_HeapObject>::internal_new_T_768_2b277::<JSObject>(
+            <internal_Tagged_c3d49<JSReceiver>>::internal_new_T_768_2b277::<JSObject>(
                 holder.internal_op_deref_const_6bcd5(),
             ),
         ) {
@@ -4826,8 +4785,7 @@ pub unsafe fn GetPropertyAttributesWithInterceptorInternal(
             ))
         };
         // An exception was thrown in the interceptor. Propagate.
-        let isolate_3 = isolate;
-        if Isolate::has_exception(isolate_3) {
+        if Isolate::has_exception(isolate) {
             return v8_Nothing_135_f3b17();
         }
         if !result.is_null() {
@@ -4855,7 +4813,7 @@ pub unsafe fn SetPropertyWithInterceptorInternal(
     let _args = rt::guard(args);
     let intercepted: Intercepted = if LookupIterator::IsElement_Tagged_JSReceiver(
         it,
-        internal_Tagged_c3d49::<JSReceiver, Tagged_HeapObject>::internal_new_T_768_2b277::<JSObject>(
+        <internal_Tagged_c3d49<JSReceiver>>::internal_new_T_768_2b277::<JSObject>(
             holder.internal_op_deref_const_6bcd5(),
         ),
     ) {
@@ -4964,7 +4922,7 @@ pub unsafe fn DefinePropertyWithInterceptorInternal(
     let _args = rt::guard(args);
     let intercepted: Intercepted = if LookupIterator::IsElement_Tagged_JSReceiver(
         it,
-        internal_Tagged_c3d49::<JSReceiver, Tagged_HeapObject>::internal_new_T_768_2b277::<JSObject>(
+        <internal_Tagged_c3d49<JSReceiver>>::internal_new_T_768_2b277::<JSObject>(
             holder.internal_op_deref_const_6bcd5(),
         ),
     ) {
@@ -5788,7 +5746,7 @@ pub unsafe fn GetPropertyDescriptorWithInterceptor(
     let _args = rt::guard(args);
     let result: Handle<JSAny> = if LookupIterator::IsElement_Tagged_JSReceiver(
         it,
-        internal_Tagged_c3d49::<JSReceiver, Tagged_HeapObject>::internal_new_T_768_2b277::<JSObject>(
+        <internal_Tagged_c3d49<JSReceiver>>::internal_new_T_768_2b277::<JSObject>(
             holder.internal_op_deref_const_6bcd5(),
         ),
     ) {
@@ -5797,8 +5755,7 @@ pub unsafe fn GetPropertyDescriptorWithInterceptor(
         PropertyCallbackArguments::CallNamedDescriptor(args, isolate, interceptor, LookupIterator::name(it))
     };
     // An exception was thrown in the interceptor. Propagate.
-    let isolate_2 = isolate;
-    if Isolate::has_exception(isolate_2) {
+    if Isolate::has_exception(isolate) {
         return v8_Nothing_135_9b137();
     }
     if !result.base.is_null() {
@@ -5884,9 +5841,11 @@ impl JSReceiver {
                 SourceLocation::CurrentIfDebug(),
             );
             let holder_realm = DirectHandle::<NativeContext>::internal_new_T_Isolate_ptr_439a9(
-                *optional_Tagged_NativeContext::__Cr_value_35947(&mut Self::GetCreationContext(
-                    LookupIterator::GetHolder::<Self>(it).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                )),
+                *__Cr_optional_15d95::<internal_Tagged_c3d49<NativeContext>>::__Cr_value_35947(
+                    &mut Self::GetCreationContext(
+                        LookupIterator::GetHolder::<Self>(it).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                    ),
+                ),
                 isolate,
             );
             // 6a. Set D.[[Get]] to the value of X's [[Get]] attribute.
@@ -5960,9 +5919,9 @@ impl JSReceiver {
         if level_ == SEALED {
             for i in 0..keys_len {
                 let key = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         keys.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     isolate,
@@ -5983,9 +5942,9 @@ impl JSReceiver {
         }
         for i in 0..keys_len {
             let key = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     keys.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 ),
                 isolate,
@@ -6039,8 +5998,9 @@ pub unsafe fn GenericTestIntegrityLevel(
     ));
     for i in 0..keys_len {
         let key = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                keys.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                keys.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *const TaggedArrayBase<FixedArray, Object>,
                 i,
             ),
             isolate,
@@ -6177,11 +6137,10 @@ impl JSReceiver {
             if IsPrimitive(result.internal_op_deref_const_1a7e3()) {
                 return MaybeDirectHandle::<Object>::new_T_259::<Object>(result);
             }
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kCannotConvertToPrimitive)
+                    Factory::NewTypeError(Isolate::factory(isolate), message_template::kCannotConvertToPrimitive)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -6240,11 +6199,10 @@ impl JSReceiver {
             if IsPrimitive(result.internal_op_deref_const_2e33d()) {
                 return MaybeHandle::<Object>::new_T_39::<Object>(result);
             }
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kCannotConvertToPrimitive)
+                    Factory::NewTypeError(Isolate::factory(isolate), message_template::kCannotConvertToPrimitive)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -6328,11 +6286,10 @@ impl JSReceiver {
                 }
             }
         }
-        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kCannotConvertToPrimitive)
+                Factory::NewTypeError(Isolate::factory(isolate), message_template::kCannotConvertToPrimitive)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -6405,11 +6362,10 @@ impl JSReceiver {
                 }
             }
         }
-        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kCannotConvertToPrimitive)
+                Factory::NewTypeError(Isolate::factory(isolate), message_template::kCannotConvertToPrimitive)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -6607,8 +6563,9 @@ pub unsafe fn FastGetOwnValuesOrEntries(
                     prop_value,
                 );
             }
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                values_or_entries.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                values_or_entries.internal_op_arrow_const_e867b().op_arrow()
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 count,
                 prop_value.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
@@ -6667,9 +6624,9 @@ pub unsafe fn GetOwnValuesOrEntries(
     for i in 0..keys_len {
         let key = DirectHandle::<Name>::internal_new_T_Isolate_ptr_439a9(
             internal_Cast_Tagged_Object_SourceLocation_520_19179::<Name>(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     keys.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -6712,16 +6669,16 @@ pub unsafe fn GetOwnValuesOrEntries(
                     AllocationHint::new(),
                 ),
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 entry_storage.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_FixedArray_Object,
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 0,
                 Tagged_Object::new_TaggedImpl_1_usize(key.internal_op_deref_const_6bcd5().base.base),
                 kDefaultMode,
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 entry_storage.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_FixedArray_Object,
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 1,
                 value.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
@@ -6734,8 +6691,8 @@ pub unsafe fn GetOwnValuesOrEntries(
                 allocation_type::kYoung,
             ));
         }
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            values_or_entries.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            values_or_entries.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             length,
             value.internal_op_deref_const_1a7e3(),
             kDefaultMode,
@@ -6842,7 +6799,7 @@ impl JSReceiver {
             PrototypeIterator::ctor(
                 iter,
                 isolate,
-                internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+                <internal_Tagged_c3d49<Self>>::new_T(this),
                 kStartAtReceiver,
                 PrototypeIterator::END_AT_NULL,
             );
@@ -7005,7 +6962,7 @@ impl JSObject {
         ));
         Self::set_elements(
             object.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(
+            <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(
                 writable_elems.internal_op_deref_const_6bcd5(),
             ),
             UPDATE_WRITE_BARRIER,
@@ -7719,7 +7676,7 @@ impl JSObject {
                 }
                 JSReceiver::SetProperties(
                     object.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut JSReceiver,
-                    internal_Tagged_351e1::<Union_e133, Tagged_HeapObject>::internal_new_T_674_418ab::<NameDictionary>(
+                    <internal_Tagged_351e1<Union_e133>>::internal_new_T_674_418ab::<NameDictionary>(
                         dictionary.internal_op_deref_const_6bcd5(),
                     ),
                 );
@@ -7767,7 +7724,7 @@ impl JSObject {
         dictionary = NumberDictionary::Set_DirectHandle(isolate, dictionary, index, value, object, details);
         Self::set_elements(
             object.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<NumberDictionary>(
+            <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<NumberDictionary>(
                 dictionary.internal_op_deref_const_6bcd5(),
             ),
             UPDATE_WRITE_BARRIER,
@@ -7920,13 +7877,13 @@ impl JSObject {
                     );
                 }
                 if (*v8_flags.p()).trace_file_names.to_bool() {
-                    let mut script = internal_Tagged_c3d49::<Script, Tagged_HeapObject>::new();
+                    let mut script = <internal_Tagged_c3d49<Script>>::new();
                     if TryCast_Script_HeapObject_Tagged(
                         SharedFunctionInfo::script(JSFunction::shared(function.op_arrow()).op_arrow()),
                         &raw mut script,
                     ) {
                         let source_name = Script::name(script.op_arrow());
-                        let mut str_ = internal_Tagged_c3d49::<String_, Tagged_HeapObject>::new();
+                        let mut str_ = <internal_Tagged_c3d49<String_>>::new();
                         if TryCast_String__Object_Tagged(source_name, &raw mut str_) {
                             if String_::length(str_.op_arrow()) > 0 {
                                 StringStream::Add(
@@ -8189,8 +8146,8 @@ impl JSObject {
     pub unsafe fn PrintInstanceMigration(
         this: *mut Self,
         file: *mut _IO_FILE,
-        original_map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        new_map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        original_map: internal_Tagged_c3d49<Map>,
+        new_map: internal_Tagged_c3d49<Map>,
     ) {
         if Map::is_dictionary_map(new_map.op_arrow()) {
             PrintF__IO_FILE_ptr(file, c"[migrating to slow]\n".as_ptr(), rt::va!());
@@ -8292,7 +8249,7 @@ impl JSObject {
             // Only JSGlobalProxy maps can change their meta_map (upon navigation,
             // detachment, or remote context reinitialization). Clear the cached
             // ObjectCreateMap so it is not reused across native contexts.
-            let mut proto_info = internal_Tagged_c3d49::<PrototypeInfo, Tagged_HeapObject>::new();
+            let mut proto_info = <internal_Tagged_c3d49<PrototypeInfo>>::new();
             if Map::TryGetPrototypeInfo(
                 old_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 &raw mut proto_info,
@@ -8473,7 +8430,7 @@ pub unsafe fn MigrateFastToFast(isolate: *mut Isolate, object: DirectHandle<JSOb
         // Set the new property value and do the map transition.
         JSReceiver::SetProperties(
             object.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut JSReceiver,
-            internal_Tagged_351e1::<Union_e133, Tagged_HeapObject>::internal_new_T_674_418ab::<PropertyArray>(
+            <internal_Tagged_351e1<Union_e133>>::internal_new_T_674_418ab::<PropertyArray>(
                 new_storage.internal_op_deref_const_6bcd5(),
             ),
         );
@@ -8623,9 +8580,9 @@ pub unsafe fn MigrateFastToFast(isolate: *mut Isolate, object: DirectHandle<JSOb
                 let target_index = target_offset.wrapping_sub(Map::GetInObjectPropertiesStartInWords(
                     new_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 ) as i32);
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     inobject_props.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     target_index as u32,
                     value.internal_op_deref_const_fd519().base,
                     kDefaultMode,
@@ -8673,9 +8630,9 @@ pub unsafe fn MigrateFastToFast(isolate: *mut Isolate, object: DirectHandle<JSOb
                 let target_index = target_offset.wrapping_sub(Map::GetInObjectPropertiesStartInWords(
                     new_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 ) as i32);
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     inobject_props.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     target_index as u32,
                     value.internal_op_deref_const_1a7e3(),
                     kDefaultMode,
@@ -8698,9 +8655,9 @@ pub unsafe fn MigrateFastToFast(isolate: *mut Isolate, object: DirectHandle<JSOb
     let limit = inobject.min(number_of_fields);
     for i in 0..limit {
         let index = FieldIndex::ForPropertyIndex(new_map.internal_op_deref_const_6bcd5(), i, Representation::Tagged());
-        let mut value = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+        let mut value = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
             inobject_props.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *const TaggedArrayBase_FixedArray_Object,
+                as *const TaggedArrayBase<FixedArray, Object>,
             i as u32,
         );
         JSObject::FastPropertyAtPut(
@@ -8712,7 +8669,7 @@ pub unsafe fn MigrateFastToFast(isolate: *mut Isolate, object: DirectHandle<JSOb
     }
     JSReceiver::SetProperties(
         object.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut JSReceiver,
-        internal_Tagged_351e1::<Union_e133, Tagged_HeapObject>::internal_new_T_674_418ab::<PropertyArray>(
+        <internal_Tagged_351e1<Union_e133>>::internal_new_T_674_418ab::<PropertyArray>(
             array.internal_op_deref_const_6bcd5(),
         ),
     );
@@ -8883,7 +8840,7 @@ pub unsafe fn MigrateFastToSlow(
     );
     JSReceiver::SetProperties(
         object.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut JSReceiver,
-        internal_Tagged_351e1::<Union_e133, Tagged_HeapObject>::internal_new_T_674_418ab::<NameDictionary>(
+        <internal_Tagged_351e1<Union_e133>>::internal_new_T_674_418ab::<NameDictionary>(
             dictionary.internal_op_deref_const_6bcd5(),
         ),
     );
@@ -9010,7 +8967,7 @@ impl JSGlobalProxy {
         HeapObject::set_map(
             new_map.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut HeapObject,
             isolate,
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
                 ReadOnlyRoots::new_Isolate_ptr(isolate).meta_map(),
             ),
         );
@@ -9113,9 +9070,9 @@ impl JSObject {
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>
                 );
                 if index.is_inobject() {
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                         storage.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *mut TaggedArrayBase_FixedArray_Object,
+                            as *mut TaggedArrayBase<FixedArray, Object>,
                         index.property_index() as u32,
                         Tagged_Object::new_TaggedImpl_1_usize(box_.internal_op_deref_const_a21ff().base.base),
                         kDefaultMode,
@@ -9132,15 +9089,15 @@ impl JSObject {
         }
         JSReceiver::SetProperties(
             object.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut JSReceiver,
-            internal_Tagged_351e1::<Union_e133, Tagged_HeapObject>::internal_new_T_674_418ab::<PropertyArray>(
+            <internal_Tagged_351e1<Union_e133>>::internal_new_T_674_418ab::<PropertyArray>(
                 array.internal_op_deref_const_6bcd5(),
             ),
         );
         for i in 0..inobject {
             let index = FieldIndex::ForPropertyIndex(map.internal_op_deref_const_6bcd5(), i, Representation::Tagged());
-            let value = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            let value = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 storage.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *const TaggedArrayBase_FixedArray_Object,
+                    as *const TaggedArrayBase<FixedArray, Object>,
                 i as u32,
             );
             Self::FastPropertyAtPut(
@@ -9655,11 +9612,12 @@ impl JSObject {
         let mut number_of_fields: i32 = 0;
         // Compute the length of the instance descriptor.
         for i in 0..iteration_length {
-            let index = InternalIndex::new(Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                iteration_order.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *const TaggedArrayBase_FixedArray_Object,
-                i as u32,
-            )) as usize);
+            let index =
+                InternalIndex::new(Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    iteration_order.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        as *const TaggedArrayBase<FixedArray, Object>,
+                    i as u32,
+                )) as usize);
             let kind = Dictionary::<NameDictionary, NameDictionaryShape>::internal_DetailsAt_InternalIndex_247d1::<
                 DirectHandle<Name>,
                 { NameDictionary::kEntryDetailsIndex },
@@ -9705,7 +9663,7 @@ impl JSObject {
             );
             JSReceiver::SetProperties(
                 object.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut JSReceiver,
-                internal_Tagged_351e1::<Union_e133, Tagged_HeapObject>::internal_new_T_674_75701::<FixedArray>(
+                <internal_Tagged_351e1<Union_e133>>::internal_new_T_674_75701::<FixedArray>(
                     ReadOnlyRoots::new_Isolate_ptr(isolate).empty_fixed_array(),
                 ),
             );
@@ -9753,11 +9711,12 @@ impl JSObject {
         let mut descriptor_index: i32 = 0;
         for i in 0..iteration_length {
             let mut details = PropertyDetails::Empty(property_cell_type::kNoCell);
-            let index = InternalIndex::new(Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                iteration_order.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *const TaggedArrayBase_FixedArray_Object,
-                i as u32,
-            )) as usize);
+            let index =
+                InternalIndex::new(Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    iteration_order.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        as *const TaggedArrayBase<FixedArray, Object>,
+                    i as u32,
+                )) as usize);
             let k = NameDictionary::NameAt(dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow(), index);
             let value = Dictionary::<NameDictionary, NameDictionaryShape>::ValueAt::<
                 { NameDictionary::kEntryValueIndex },
@@ -9880,17 +9839,14 @@ impl JSObject {
         );
         JSReceiver::SetProperties(
             object.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut JSReceiver,
-            internal_Tagged_351e1::<Union_e133, Tagged_HeapObject>::internal_new_T_674_418ab::<PropertyArray>(
+            <internal_Tagged_351e1<Union_e133>>::internal_new_T_674_418ab::<PropertyArray>(
                 fields.internal_op_deref_const_6bcd5(),
             ),
         );
         // Check that it really works.
     }
 
-    pub unsafe fn RequireSlowElements(
-        this: *mut Self,
-        dictionary: internal_Tagged_c3d49<NumberDictionary, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn RequireSlowElements(this: *mut Self, dictionary: internal_Tagged_c3d49<NumberDictionary>) {
         if NumberDictionary::requires_slow_elements(dictionary.op_arrow()) {
             return;
         }
@@ -9910,7 +9866,7 @@ impl JSObject {
             Self::HasSloppyArgumentsElements(object.op_arrow().internal_op_arrow_const_e867b().op_arrow());
         let mut elements = Self::elements(object.op_arrow().internal_op_arrow_const_e867b().op_arrow());
         if is_sloppy_arguments {
-            internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_op_assign_T_758_32ee9::<
+            <internal_Tagged_c3d49<FixedArrayBase>>::internal_op_assign_T_758_32ee9::<
                 internal_Union_e13b5<FixedArray, NumberDictionary>,
             >(
                 &raw mut elements,
@@ -9960,7 +9916,7 @@ impl JSObject {
         } else {
             Self::set_elements(
                 object.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<NumberDictionary>(
+                <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<NumberDictionary>(
                     dictionary.internal_op_deref_const_6bcd5(),
                 ),
                 UPDATE_WRITE_BARRIER,
@@ -9988,7 +9944,7 @@ impl JSObject {
         let _args = rt::guard(args);
         let intercepted: Intercepted = if LookupIterator::IsElement_Tagged_JSReceiver(
             it,
-            internal_Tagged_c3d49::<JSReceiver, Tagged_HeapObject>::internal_new_T_768_2b277::<Self>(
+            <internal_Tagged_c3d49<JSReceiver>>::internal_new_T_768_2b277::<Self>(
                 holder.internal_op_deref_const_6bcd5(),
             ),
         ) {
@@ -10049,7 +10005,7 @@ pub unsafe fn TestDictionaryPropertiesIntegrityLevel<
     const K: i32,
     const L: i32,
 >(
-    dict: internal_Tagged_c3d49<Dictionary, Tagged_HeapObject>,
+    dict: internal_Tagged_c3d49<Dictionary>,
     roots: ReadOnlyRoots,
     level_: PropertyAttributes,
 ) -> bool {
@@ -10099,10 +10055,7 @@ pub unsafe fn TestDictionaryPropertiesIntegrityLevel<
     true
 }
 
-pub unsafe fn TestFastPropertiesIntegrityLevel(
-    map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    level_: PropertyAttributes,
-) -> bool {
+pub unsafe fn TestFastPropertiesIntegrityLevel(map: internal_Tagged_c3d49<Map>, level_: PropertyAttributes) -> bool {
     let descriptors = Map::instance_descriptors(map.op_arrow());
     let mut range_1 = Map::IterateOwnDescriptors(map.op_arrow());
     let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
@@ -10131,7 +10084,7 @@ pub unsafe fn TestFastPropertiesIntegrityLevel(
 }
 
 pub unsafe fn TestPropertiesIntegrityLevel(
-    object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+    object: internal_Tagged_c3d49<JSObject>,
     level_: PropertyAttributes,
 ) -> bool {
     if JSReceiver::HasFastProperties(object.op_arrow() as *const JSReceiver) {
@@ -10150,7 +10103,7 @@ pub unsafe fn TestPropertiesIntegrityLevel(
 
 pub unsafe fn TestElementsIntegrityLevel(
     isolate: *mut Isolate,
-    object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+    object: internal_Tagged_c3d49<JSObject>,
     level_: PropertyAttributes,
 ) -> bool {
     let kind = JSObject::GetElementsKind(object.op_arrow());
@@ -10208,7 +10161,7 @@ pub unsafe fn TestElementsIntegrityLevel(
 
 pub unsafe fn FastTestIntegrityLevel(
     isolate: *mut Isolate,
-    object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+    object: internal_Tagged_c3d49<JSObject>,
     level_: PropertyAttributes,
 ) -> bool {
     !Map::is_extensible(HeapObject::map(object.op_arrow() as *const HeapObject).op_arrow())
@@ -10353,7 +10306,7 @@ impl JSObject {
             PrototypeIterator::ctor(
                 iter,
                 isolate,
-                internal_Tagged_c3d49::<JSReceiver, Tagged_HeapObject>::internal_new_T_768_2b277::<Self>(
+                <internal_Tagged_c3d49<JSReceiver>>::internal_new_T_768_2b277::<Self>(
                     object.internal_op_deref_const_6bcd5(),
                 ),
                 kStartAtPrototype,
@@ -10773,7 +10726,7 @@ impl JSObject {
         if !new_element_dictionary.is_null() {
             Self::set_elements(
                 object.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<NumberDictionary>(
+                <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<NumberDictionary>(
                     new_element_dictionary.internal_op_deref_const_6bcd5(),
                 ),
                 UPDATE_WRITE_BARRIER,
@@ -10817,7 +10770,7 @@ impl JSObject {
         if !IsJSArray_Tagged_HeapObject(object.internal_op_deref_const_6bcd5().base) {
             return false;
         }
-        let mut raw_site = internal_Tagged_c3d49::<AllocationSite, Tagged_HeapObject>::new();
+        let mut raw_site = <internal_Tagged_c3d49<AllocationSite>>::new();
         if !AllocationSiteCache::Lookup(
             Isolate::allocation_site_cache(isolate),
             internal_Cast_T_SourceLocation_520_d1ea1::<Self, JSArray>(
@@ -10955,7 +10908,7 @@ impl JSObject {
     /// TODO(cbruni/jkummerow): Consider moving this into elements.cc.
     pub unsafe fn HasEnumerableElements(this: *mut Self) -> bool {
         // TODO(cbruni): cleanup
-        let object = internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this);
+        let object = <internal_Tagged_c3d49<Self>>::new_T(this);
         match Self::GetElementsKind(object.op_arrow()) {
             PACKED_SMI_ELEMENTS
             | PACKED_ELEMENTS
@@ -11456,7 +11409,7 @@ impl JSObject {
     }
 }
 
-pub unsafe fn PrototypeBenefitsFromNormalization(object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>) -> bool {
+pub unsafe fn PrototypeBenefitsFromNormalization(object: internal_Tagged_c3d49<JSObject>) -> bool {
     if !JSReceiver::HasFastProperties(object.op_arrow() as *const JSReceiver) {
         return false;
     }
@@ -11479,7 +11432,7 @@ impl JSObject {
         let isolate = Isolate::Current();
         let mut closure_info = DirectHandle::<PrototypeSharedClosureInfo>::new();
         if (*v8_flags.p()).proto_assign_seq_lazy_func_opt.to_bool() {
-            let mut tagged_closure_info = internal_Tagged_c3d49::<PrototypeSharedClosureInfo, Tagged_HeapObject>::new();
+            let mut tagged_closure_info = <internal_Tagged_c3d49<PrototypeSharedClosureInfo>>::new();
             if Map::TryGetPrototypeSharedClosureInfo(
                 HeapObject::map(object.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
                     .op_arrow(),
@@ -11575,7 +11528,7 @@ impl JSObject {
         }
         if (*v8_flags.p()).proto_assign_seq_lazy_func_opt.to_bool() {
             if !closure_info.is_null() {
-                let mut proto_info = internal_Tagged_c3d49::<PrototypeInfo, Tagged_HeapObject>::new();
+                let mut proto_info = <internal_Tagged_c3d49<PrototypeInfo>>::new();
                 if TryCast_PrototypeInfo_7a39(
                     Map::prototype_info(
                         HeapObject::map(
@@ -11782,7 +11735,7 @@ impl JSObject {
 /// This function must be kept in sync with
 /// AccessorAssembler::InvalidateValidityCellIfPrototype() which does pre-checks
 /// before jumping here.
-pub unsafe fn InvalidateOnePrototypeValidityCellInternal(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+pub unsafe fn InvalidateOnePrototypeValidityCellInternal(map: internal_Tagged_c3d49<Map>) {
     if (*v8_flags.p()).trace_prototype_users.to_bool() {
         PrintF(c"Invalidating prototype map %p 's cell\n".as_ptr(), rt::va!(map.base.base.ptr() as *mut rt::c_void));
     }
@@ -11799,7 +11752,7 @@ pub unsafe fn InvalidateOnePrototypeValidityCellInternal(map: internal_Tagged_c3
             );
         }
     }
-    let mut prototype_info = internal_Tagged_c3d49::<PrototypeInfo, Tagged_HeapObject>::new();
+    let mut prototype_info = <internal_Tagged_c3d49<PrototypeInfo>>::new();
     if Map::TryGetPrototypeInfo(map.op_arrow(), &raw mut prototype_info) {
         PrototypeInfo::set_prototype_chain_enum_cache(
             prototype_info.op_arrow(),
@@ -11832,15 +11785,15 @@ pub unsafe fn InvalidateOnePrototypeValidityCellInternal(map: internal_Tagged_c3
     // here, even if the cell was already invalid.
 }
 
-pub unsafe fn InvalidatePrototypeChainsInternal(mut map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+pub unsafe fn InvalidatePrototypeChainsInternal(mut map: internal_Tagged_c3d49<Map>) {
     // We handle linear prototype chains by looping, and multiple children
     // by recursion, in order to reduce the likelihood of running into stack
     // overflows. So, conceptually, the outer loop iterates the depth of the
     // prototype tree, and the inner loop iterates the breadth of a node.
-    let mut next_map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+    let mut next_map = <internal_Tagged_c3d49<Map>>::new();
     while !map.base.is_null() {
         InvalidateOnePrototypeValidityCellInternal(map);
-        let mut proto_info = internal_Tagged_c3d49::<PrototypeInfo, Tagged_HeapObject>::new();
+        let mut proto_info = <internal_Tagged_c3d49<PrototypeInfo>>::new();
         if !Map::TryGetPrototypeInfo(map.op_arrow(), &raw mut proto_info) {
             return;
         }
@@ -11879,14 +11832,12 @@ pub unsafe fn InvalidatePrototypeChainsInternal(mut map: internal_Tagged_c3d49<M
             }
         }
         map = next_map;
-        next_map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        next_map = <internal_Tagged_c3d49<Map>>::new();
     }
 }
 
 impl JSObject {
-    pub unsafe fn InvalidatePrototypeChains(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn InvalidatePrototypeChains(map: internal_Tagged_c3d49<Map>) -> internal_Tagged_c3d49<Map> {
         InvalidatePrototypeChainsInternal(map);
         map
     }
@@ -11899,7 +11850,7 @@ impl JSObject {
     /// in the prototype chain are not affected by appearance of a new lexical
     /// variable and therefore we don't propagate invalidation down.
     /// static
-    pub unsafe fn InvalidatePrototypeValidityCell(global: internal_Tagged_c3d49<JSGlobalObject, Tagged_HeapObject>) {
+    pub unsafe fn InvalidatePrototypeValidityCell(global: internal_Tagged_c3d49<JSGlobalObject>) {
         InvalidateOnePrototypeValidityCellInternal(HeapObject::map(global.op_arrow() as *const HeapObject));
     }
 
@@ -12038,7 +11989,7 @@ impl JSObject {
         // Before we can set the prototype we need to be sure prototype cycles are
         // prevented.  It is sufficient to validate that the receiver is not in the
         // new prototype chain.
-        let mut receiver = internal_Tagged_c3d49::<JSReceiver, Tagged_HeapObject>::new();
+        let mut receiver = <internal_Tagged_c3d49<JSReceiver>>::new();
         if TryCast_JSReceiver_JSPrototype_Tagged(value.internal_op_deref_const_5a375(), &raw mut receiver) {
             {
                 rt::local!(iter, PrototypeIterator);
@@ -12128,7 +12079,7 @@ impl JSObject {
         );
     }
 
-    pub unsafe fn ValidateElements(isolate: *mut Isolate, object: internal_Tagged_c3d49<Self, Tagged_HeapObject>) {}
+    pub unsafe fn ValidateElements(isolate: *mut Isolate, object: internal_Tagged_c3d49<Self>) {}
 
     /// Would we convert a fast elements array to dictionary mode given
     /// an access at key?
@@ -12141,7 +12092,7 @@ impl JSObject {
         ));
         let mut new_capacity: u32 = 0;
         ShouldConvertToSlowElements_Tagged_JSObject(
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+            <internal_Tagged_c3d49<Self>>::new_T(this),
             capacity,
             index,
             &raw mut new_capacity,
@@ -12150,8 +12101,8 @@ impl JSObject {
 }
 
 pub unsafe fn ShouldConvertToFastElements(
-    object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-    dictionary: internal_Tagged_c3d49<NumberDictionary, Tagged_HeapObject>,
+    object: internal_Tagged_c3d49<JSObject>,
+    dictionary: internal_Tagged_c3d49<NumberDictionary>,
     index: u32,
     new_capacity: *mut u32,
 ) -> bool {
@@ -12186,7 +12137,7 @@ pub unsafe fn ShouldConvertToFastElements(
     2u32.wrapping_mul(dictionary_size) >= *new_capacity
 }
 
-pub unsafe fn BestFittingFastElementsKind(object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>) -> ElementsKind {
+pub unsafe fn BestFittingFastElementsKind(object: internal_Tagged_c3d49<JSObject>) -> ElementsKind {
     if !Map::CanHaveFastTransitionableElementsKind(HeapObject::map(object.op_arrow() as *const HeapObject).op_arrow()) {
         return HOLEY_ELEMENTS;
     }
@@ -12268,7 +12219,7 @@ impl JSObject {
         let mut elements = Self::elements(object.op_arrow().internal_op_arrow_const_e867b().op_arrow());
         let mut dictionary_kind = DICTIONARY_ELEMENTS;
         if IsSloppyArgumentsElementsKind(kind) {
-            internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_op_assign_T_758_32ee9::<
+            <internal_Tagged_c3d49<FixedArrayBase>>::internal_op_assign_T_758_32ee9::<
                 internal_Union_e13b5<FixedArray, NumberDictionary>,
             >(
                 &raw mut elements,
@@ -12400,8 +12351,8 @@ impl JSObject {
 }
 
 pub unsafe fn HoleyElementsUsage_FixedArray(
-    object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-    store: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+    object: internal_Tagged_c3d49<JSObject>,
+    store: internal_Tagged_c3d49<FixedArray>,
 ) -> u32 {
     let isolate = Isolate::Current();
     let limit: u32 = if IsJSArray_Tagged_HeapObject(object.base) {
@@ -12427,8 +12378,8 @@ pub unsafe fn HoleyElementsUsage_FixedArray(
 }
 
 pub unsafe fn HoleyElementsUsage_FixedDoubleArray(
-    object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-    store: internal_Tagged_c3d49<FixedDoubleArray, Tagged_HeapObject>,
+    object: internal_Tagged_c3d49<JSObject>,
+    store: internal_Tagged_c3d49<FixedDoubleArray>,
 ) -> u32 {
     let isolate = Isolate::Current();
     let limit: u32 = if IsJSArray_Tagged_HeapObject(object.base) {
@@ -12484,7 +12435,7 @@ impl JSObject {
             | HOLEY_NONEXTENSIBLE_ELEMENTS
             | FAST_STRING_WRAPPER_ELEMENTS => {
                 if on_1 == FAST_SLOPPY_ARGUMENTS_ELEMENTS {
-                    internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_op_assign_T_758_32ee9::<
+                    <internal_Tagged_c3d49<FixedArrayBase>>::internal_op_assign_T_758_32ee9::<
                         internal_Union_e13b5<FixedArray, NumberDictionary>,
                     >(
                         &raw mut store,
@@ -12498,7 +12449,7 @@ impl JSObject {
                     );
                 }
                 return HoleyElementsUsage_FixedArray(
-                    internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+                    <internal_Tagged_c3d49<Self>>::new_T(this),
                     internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, FixedArray>(
                         store,
                         SourceLocation::CurrentIfDebug(),
@@ -12513,7 +12464,7 @@ impl JSObject {
                     return 0;
                 }
                 return HoleyElementsUsage_FixedDoubleArray(
-                    internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+                    <internal_Tagged_c3d49<Self>>::new_T(this),
                     internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, FixedDoubleArray>(
                         store,
                         SourceLocation::CurrentIfDebug(),
@@ -12858,9 +12809,8 @@ impl JSDate {
 
     pub unsafe fn SetNanValue(this: *mut Self) {
         Self::set_value(this, f64::NAN);
-        let nan = internal_Tagged_c3d49::<HeapNumber, Tagged_HeapObject>::internal_new_T_768_ad19d::<HeapNumber>(
-            GetReadOnlyRoots().nan_value(),
-        );
+        let nan =
+            <internal_Tagged_c3d49<HeapNumber>>::internal_new_T_768_ad19d::<HeapNumber>(GetReadOnlyRoots().nan_value());
         Self::set_cache_stamp(this, Tagged_Number::internal_new_T_674_97d97::<HeapNumber>(nan), SKIP_WRITE_BARRIER);
         Self::set_year(this, Tagged_Number::internal_new_T_674_97d97::<HeapNumber>(nan), SKIP_WRITE_BARRIER);
         Self::set_month(this, Tagged_Number::internal_new_T_674_97d97::<HeapNumber>(nan), SKIP_WRITE_BARRIER);
@@ -13012,7 +12962,7 @@ impl JSMessageObject {
         info.column
     }
 
-    pub unsafe fn GetSource(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+    pub unsafe fn GetSource(this: *const Self) -> internal_Tagged_c3d49<String_> {
         let script_object = Self::script(this);
         if Script::HasValidSource(script_object.op_arrow()) {
             let source = Tagged_Object::new_TaggedImpl_1_usize(Script::source(script_object.op_arrow()).base.base);
@@ -13023,7 +12973,7 @@ impl JSMessageObject {
                 );
             }
         }
-        internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+        <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
             ReadOnlyRoots::new_Isolate_ptr(Isolate::Current()).empty_string(),
         )
     }
@@ -13073,15 +13023,17 @@ impl JSMessageObject {
 #[derive(Clone, Copy)]
 pub struct JSReceiver {
     pub base: HeapObject,
-    pub properties_or_hash_: TaggedMember_9463,
+    pub properties_or_hash_: TaggedMember<Union_Smi_b316>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSObject {
     pub base: JSReceiver,
-    pub elements_: TaggedMember_FixedArrayBase,
+    pub elements_: TaggedMember<FixedArrayBase>,
 }
+// kMaxInstanceSize in words must fit in one byte.
+const _: () = assert!(JSObject::kMaxInstanceSize >> kTaggedSizeLog2 <= kMaxUInt8);
 
 impl JSObject {
     pub const kMapOffset: i32 = offset_of!(HeapObject, map_) as i32;
@@ -13246,20 +13198,19 @@ pub type JSAccessorPropertyDescriptor_Enum = u32;
 impl JSAccessorPropertyDescriptor {
     pub const JS_ACCESSOR_PROPERTY_DESCRIPTOR_FIELDS_StartOffset: JSAccessorPropertyDescriptor_Enum =
         (JSObject::kHeaderSize - 1) as u32;
-    pub const kGetOffset: JSAccessorPropertyDescriptor_Enum = 12;
-    pub const kGetOffsetEnd: JSAccessorPropertyDescriptor_Enum =
-        (JSAccessorPropertyDescriptor::kGetOffset as i32 + kTaggedSize - 1) as u32;
-    pub const kSetOffset: JSAccessorPropertyDescriptor_Enum = 16;
-    pub const kSetOffsetEnd: JSAccessorPropertyDescriptor_Enum =
-        (JSAccessorPropertyDescriptor::kSetOffset as i32 + kTaggedSize - 1) as u32;
-    pub const kEnumerableOffset: JSAccessorPropertyDescriptor_Enum = 20;
+    pub const kGetOffset: JSAccessorPropertyDescriptor_Enum =
+        Self::JS_ACCESSOR_PROPERTY_DESCRIPTOR_FIELDS_StartOffset + 1;
+    pub const kGetOffsetEnd: JSAccessorPropertyDescriptor_Enum = (Self::kGetOffset as i32 + kTaggedSize - 1) as u32;
+    pub const kSetOffset: JSAccessorPropertyDescriptor_Enum = Self::kGetOffsetEnd + 1;
+    pub const kSetOffsetEnd: JSAccessorPropertyDescriptor_Enum = (Self::kSetOffset as i32 + kTaggedSize - 1) as u32;
+    pub const kEnumerableOffset: JSAccessorPropertyDescriptor_Enum = Self::kSetOffsetEnd + 1;
     pub const kEnumerableOffsetEnd: JSAccessorPropertyDescriptor_Enum =
-        (JSAccessorPropertyDescriptor::kEnumerableOffset as i32 + kTaggedSize - 1) as u32;
-    pub const kConfigurableOffset: JSAccessorPropertyDescriptor_Enum = 24;
+        (Self::kEnumerableOffset as i32 + kTaggedSize - 1) as u32;
+    pub const kConfigurableOffset: JSAccessorPropertyDescriptor_Enum = Self::kEnumerableOffsetEnd + 1;
     pub const kConfigurableOffsetEnd: JSAccessorPropertyDescriptor_Enum =
-        (JSAccessorPropertyDescriptor::kConfigurableOffset as i32 + kTaggedSize - 1) as u32;
-    pub const kSize: JSAccessorPropertyDescriptor_Enum = 28;
-    pub const kSizeEnd: JSAccessorPropertyDescriptor_Enum = (JSAccessorPropertyDescriptor::kSize as i32 + 0 - 1) as u32;
+        (Self::kConfigurableOffset as i32 + kTaggedSize - 1) as u32;
+    pub const kSize: JSAccessorPropertyDescriptor_Enum = Self::kConfigurableOffsetEnd + 1;
+    pub const kSizeEnd: JSAccessorPropertyDescriptor_Enum = (Self::kSize as i32 + 0 - 1) as u32;
 }
 
 /// JSDataPropertyDescriptor is just a JSObject with a specific initial map.
@@ -13276,20 +13227,19 @@ pub type JSDataPropertyDescriptor_Enum = u32;
 impl JSDataPropertyDescriptor {
     pub const JS_DATA_PROPERTY_DESCRIPTOR_FIELDS_StartOffset: JSDataPropertyDescriptor_Enum =
         (JSObject::kHeaderSize - 1) as u32;
-    pub const kValueOffset: JSDataPropertyDescriptor_Enum = 12;
-    pub const kValueOffsetEnd: JSDataPropertyDescriptor_Enum =
-        (JSDataPropertyDescriptor::kValueOffset as i32 + kTaggedSize - 1) as u32;
-    pub const kWritableOffset: JSDataPropertyDescriptor_Enum = 16;
+    pub const kValueOffset: JSDataPropertyDescriptor_Enum = Self::JS_DATA_PROPERTY_DESCRIPTOR_FIELDS_StartOffset + 1;
+    pub const kValueOffsetEnd: JSDataPropertyDescriptor_Enum = (Self::kValueOffset as i32 + kTaggedSize - 1) as u32;
+    pub const kWritableOffset: JSDataPropertyDescriptor_Enum = Self::kValueOffsetEnd + 1;
     pub const kWritableOffsetEnd: JSDataPropertyDescriptor_Enum =
-        (JSDataPropertyDescriptor::kWritableOffset as i32 + kTaggedSize - 1) as u32;
-    pub const kEnumerableOffset: JSDataPropertyDescriptor_Enum = 20;
+        (Self::kWritableOffset as i32 + kTaggedSize - 1) as u32;
+    pub const kEnumerableOffset: JSDataPropertyDescriptor_Enum = Self::kWritableOffsetEnd + 1;
     pub const kEnumerableOffsetEnd: JSDataPropertyDescriptor_Enum =
-        (JSDataPropertyDescriptor::kEnumerableOffset as i32 + kTaggedSize - 1) as u32;
-    pub const kConfigurableOffset: JSDataPropertyDescriptor_Enum = 24;
+        (Self::kEnumerableOffset as i32 + kTaggedSize - 1) as u32;
+    pub const kConfigurableOffset: JSDataPropertyDescriptor_Enum = Self::kEnumerableOffsetEnd + 1;
     pub const kConfigurableOffsetEnd: JSDataPropertyDescriptor_Enum =
-        (JSDataPropertyDescriptor::kConfigurableOffset as i32 + kTaggedSize - 1) as u32;
-    pub const kSize: JSDataPropertyDescriptor_Enum = 28;
-    pub const kSizeEnd: JSDataPropertyDescriptor_Enum = (JSDataPropertyDescriptor::kSize as i32 + 0 - 1) as u32;
+        (Self::kConfigurableOffset as i32 + kTaggedSize - 1) as u32;
+    pub const kSize: JSDataPropertyDescriptor_Enum = Self::kConfigurableOffsetEnd + 1;
+    pub const kSizeEnd: JSDataPropertyDescriptor_Enum = (Self::kSize as i32 + 0 - 1) as u32;
 }
 
 /// JSIteratorResult is just a JSObject with a specific initial map.
@@ -13304,12 +13254,12 @@ pub struct JSIteratorResult {
 pub type JSIteratorResult_Enum = u32;
 impl JSIteratorResult {
     pub const JS_ITERATOR_RESULT_FIELDS_StartOffset: JSIteratorResult_Enum = (JSObject::kHeaderSize - 1) as u32;
-    pub const kValueOffset: JSIteratorResult_Enum = 12;
-    pub const kValueOffsetEnd: JSIteratorResult_Enum = (JSIteratorResult::kValueOffset as i32 + kTaggedSize - 1) as u32;
-    pub const kDoneOffset: JSIteratorResult_Enum = 16;
-    pub const kDoneOffsetEnd: JSIteratorResult_Enum = (JSIteratorResult::kDoneOffset as i32 + kTaggedSize - 1) as u32;
-    pub const kSize: JSIteratorResult_Enum = 20;
-    pub const kSizeEnd: JSIteratorResult_Enum = (JSIteratorResult::kSize as i32 + 0 - 1) as u32;
+    pub const kValueOffset: JSIteratorResult_Enum = Self::JS_ITERATOR_RESULT_FIELDS_StartOffset + 1;
+    pub const kValueOffsetEnd: JSIteratorResult_Enum = (Self::kValueOffset as i32 + kTaggedSize - 1) as u32;
+    pub const kDoneOffset: JSIteratorResult_Enum = Self::kValueOffsetEnd + 1;
+    pub const kDoneOffsetEnd: JSIteratorResult_Enum = (Self::kDoneOffset as i32 + kTaggedSize - 1) as u32;
+    pub const kSize: JSIteratorResult_Enum = Self::kDoneOffsetEnd + 1;
+    pub const kSizeEnd: JSIteratorResult_Enum = (Self::kSize as i32 + 0 - 1) as u32;
 }
 
 #[repr(C)]
@@ -13326,8 +13276,8 @@ impl JSGlobalProxy {
 #[derive(Clone, Copy)]
 pub struct JSGlobalObject {
     pub base: JSSpecialObject,
-    pub global_proxy_: TaggedMember_JSGlobalProxy,
-    pub global_proxy_for_api_: TaggedMember_JSGlobalProxy,
+    pub global_proxy_: TaggedMember<JSGlobalProxy>,
+    pub global_proxy_for_api_: TaggedMember<JSGlobalProxy>,
 }
 
 impl JSGlobalObject {
@@ -13338,7 +13288,7 @@ impl JSGlobalObject {
 #[derive(Clone, Copy)]
 pub struct JSPrimitiveWrapper {
     pub base: JSCustomElementsObject,
-    pub value_: TaggedMember_JSAny,
+    pub value_: TaggedMember<JSAny>,
 }
 
 #[repr(C)]
@@ -13368,54 +13318,54 @@ impl JSDate {
     pub const kMinute: JSDate_FieldIndex = 5;
     pub const kSecond: JSDate_FieldIndex = 6;
     pub const kFirstUncachedField: JSDate_FieldIndex = 7;
-    pub const kMillisecond: JSDate_FieldIndex = JSDate::kFirstUncachedField;
-    pub const kDays: JSDate_FieldIndex = 8;
-    pub const kTimeInDay: JSDate_FieldIndex = 9;
-    pub const kFirstUTCField: JSDate_FieldIndex = 10;
-    pub const kYearUTC: JSDate_FieldIndex = JSDate::kFirstUTCField;
-    pub const kMonthUTC: JSDate_FieldIndex = 11;
-    pub const kDayUTC: JSDate_FieldIndex = 12;
-    pub const kWeekdayUTC: JSDate_FieldIndex = 13;
-    pub const kHourUTC: JSDate_FieldIndex = 14;
-    pub const kMinuteUTC: JSDate_FieldIndex = 15;
-    pub const kSecondUTC: JSDate_FieldIndex = 16;
-    pub const kMillisecondUTC: JSDate_FieldIndex = 17;
-    pub const kDaysUTC: JSDate_FieldIndex = 18;
-    pub const kTimeInDayUTC: JSDate_FieldIndex = 19;
+    pub const kMillisecond: JSDate_FieldIndex = Self::kFirstUncachedField;
+    pub const kDays: JSDate_FieldIndex = Self::kMillisecond + 1;
+    pub const kTimeInDay: JSDate_FieldIndex = Self::kDays + 1;
+    pub const kFirstUTCField: JSDate_FieldIndex = Self::kTimeInDay + 1;
+    pub const kYearUTC: JSDate_FieldIndex = Self::kFirstUTCField;
+    pub const kMonthUTC: JSDate_FieldIndex = Self::kYearUTC + 1;
+    pub const kDayUTC: JSDate_FieldIndex = Self::kMonthUTC + 1;
+    pub const kWeekdayUTC: JSDate_FieldIndex = Self::kDayUTC + 1;
+    pub const kHourUTC: JSDate_FieldIndex = Self::kWeekdayUTC + 1;
+    pub const kMinuteUTC: JSDate_FieldIndex = Self::kHourUTC + 1;
+    pub const kSecondUTC: JSDate_FieldIndex = Self::kMinuteUTC + 1;
+    pub const kMillisecondUTC: JSDate_FieldIndex = Self::kSecondUTC + 1;
+    pub const kDaysUTC: JSDate_FieldIndex = Self::kMillisecondUTC + 1;
+    pub const kTimeInDayUTC: JSDate_FieldIndex = Self::kDaysUTC + 1;
     /// In milliseconds, see JSDate::GetUTCField.
-    pub const kTimezoneOffset: JSDate_FieldIndex = 20;
+    pub const kTimezoneOffset: JSDate_FieldIndex = Self::kTimeInDayUTC + 1;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSMessageObject {
     pub base: JSObject,
-    pub message_type_: TaggedMember_Smi,
-    pub argument_: TaggedMember_Object,
-    pub script_: TaggedMember_Script,
+    pub message_type_: TaggedMember<Smi>,
+    pub argument_: TaggedMember<Object>,
+    pub script_: TaggedMember<Script>,
     pub stack_trace_: TaggedMember_Union_StackTraceInfo_TheHole,
     pub shared_info_: TaggedMember_Union_Smi_SharedFunctionInfo,
     /// Raw data fields below (treated as non-pointers by BodyDescriptor).
-    pub bytecode_offset_: TaggedMember_Smi,
-    pub start_position_: TaggedMember_Smi,
-    pub end_position_: TaggedMember_Smi,
-    pub error_level_: TaggedMember_Smi,
+    pub bytecode_offset_: TaggedMember<Smi>,
+    pub start_position_: TaggedMember<Smi>,
+    pub end_position_: TaggedMember<Smi>,
+    pub error_level_: TaggedMember<Smi>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSAsyncFromSyncIterator {
     pub base: JSObject,
-    pub sync_iterator_: TaggedMember_JSReceiver,
-    pub next_: TaggedMember_Object,
+    pub sync_iterator_: TaggedMember<JSReceiver>,
+    pub next_: TaggedMember<Object>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSStringIterator {
     pub base: JSObject,
-    pub string_: TaggedMember_String_,
-    pub index_: TaggedMember_Smi,
+    pub string_: TaggedMember<String_>,
+    pub index_: TaggedMember<Smi>,
 }
 
 #[repr(C)]
@@ -13430,8 +13380,8 @@ pub struct JSValidIteratorWrapper {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSValidIteratorWrapper_IteratorRecord {
-    pub object_: TaggedMember_JSReceiver,
-    pub next_: TaggedMember_JSAny,
+    pub object_: TaggedMember<JSReceiver>,
+    pub next_: TaggedMember<JSAny>,
 }
 
 /// JSPromiseWithResolversResult is just a JSObject with a specific initial map.
@@ -13447,17 +13397,18 @@ pub type JSPromiseWithResolversResult_Enum = u32;
 impl JSPromiseWithResolversResult {
     pub const JS_PROMISE_WITHRESOLVERS_RESULT_FIELDS_StartOffset: JSPromiseWithResolversResult_Enum =
         (JSObject::kHeaderSize - 1) as u32;
-    pub const kPromiseOffset: JSPromiseWithResolversResult_Enum = 12;
+    pub const kPromiseOffset: JSPromiseWithResolversResult_Enum =
+        Self::JS_PROMISE_WITHRESOLVERS_RESULT_FIELDS_StartOffset + 1;
     pub const kPromiseOffsetEnd: JSPromiseWithResolversResult_Enum =
-        (JSPromiseWithResolversResult::kPromiseOffset as i32 + kTaggedSize - 1) as u32;
-    pub const kResolveOffset: JSPromiseWithResolversResult_Enum = 16;
+        (Self::kPromiseOffset as i32 + kTaggedSize - 1) as u32;
+    pub const kResolveOffset: JSPromiseWithResolversResult_Enum = Self::kPromiseOffsetEnd + 1;
     pub const kResolveOffsetEnd: JSPromiseWithResolversResult_Enum =
-        (JSPromiseWithResolversResult::kResolveOffset as i32 + kTaggedSize - 1) as u32;
-    pub const kRejectOffset: JSPromiseWithResolversResult_Enum = 20;
+        (Self::kResolveOffset as i32 + kTaggedSize - 1) as u32;
+    pub const kRejectOffset: JSPromiseWithResolversResult_Enum = Self::kResolveOffsetEnd + 1;
     pub const kRejectOffsetEnd: JSPromiseWithResolversResult_Enum =
-        (JSPromiseWithResolversResult::kRejectOffset as i32 + kTaggedSize - 1) as u32;
-    pub const kSize: JSPromiseWithResolversResult_Enum = 24;
-    pub const kSizeEnd: JSPromiseWithResolversResult_Enum = (JSPromiseWithResolversResult::kSize as i32 + 0 - 1) as u32;
+        (Self::kRejectOffset as i32 + kTaggedSize - 1) as u32;
+    pub const kSize: JSPromiseWithResolversResult_Enum = Self::kRejectOffsetEnd + 1;
+    pub const kSizeEnd: JSPromiseWithResolversResult_Enum = (Self::kSize as i32 + 0 - 1) as u32;
 }
 
 /// JSUint8ArraySetFromResult is just a JSObject with a specific initial map.
@@ -13472,14 +13423,13 @@ pub type JSUint8ArraySetFromResult_Enum = u32;
 impl JSUint8ArraySetFromResult {
     pub const JS_UINT8_ARRAY_SET_FROM_RESULT_FIELDS_StartOffset: JSUint8ArraySetFromResult_Enum =
         (JSObject::kHeaderSize - 1) as u32;
-    pub const kReadOffset: JSUint8ArraySetFromResult_Enum = 12;
-    pub const kReadOffsetEnd: JSUint8ArraySetFromResult_Enum =
-        (JSUint8ArraySetFromResult::kReadOffset as i32 + kTaggedSize - 1) as u32;
-    pub const kWrittenOffset: JSUint8ArraySetFromResult_Enum = 16;
+    pub const kReadOffset: JSUint8ArraySetFromResult_Enum = Self::JS_UINT8_ARRAY_SET_FROM_RESULT_FIELDS_StartOffset + 1;
+    pub const kReadOffsetEnd: JSUint8ArraySetFromResult_Enum = (Self::kReadOffset as i32 + kTaggedSize - 1) as u32;
+    pub const kWrittenOffset: JSUint8ArraySetFromResult_Enum = Self::kReadOffsetEnd + 1;
     pub const kWrittenOffsetEnd: JSUint8ArraySetFromResult_Enum =
-        (JSUint8ArraySetFromResult::kWrittenOffset as i32 + kTaggedSize - 1) as u32;
-    pub const kSize: JSUint8ArraySetFromResult_Enum = 20;
-    pub const kSizeEnd: JSUint8ArraySetFromResult_Enum = (JSUint8ArraySetFromResult::kSize as i32 + 0 - 1) as u32;
+        (Self::kWrittenOffset as i32 + kTaggedSize - 1) as u32;
+    pub const kSize: JSUint8ArraySetFromResult_Enum = Self::kWrittenOffsetEnd + 1;
+    pub const kSizeEnd: JSUint8ArraySetFromResult_Enum = (Self::kSize as i32 + 0 - 1) as u32;
 }
 
 #[repr(C)]

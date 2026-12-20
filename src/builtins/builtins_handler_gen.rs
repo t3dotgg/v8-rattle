@@ -50,7 +50,7 @@ use crate::src::common::globals::{
     KeyedAccessStoreMode, StoreModeSupportsTypeArray, branch_hint, kBitsPerByte, keyed_access_store_mode,
 };
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssembler_CheckedNode_Object_1,
+    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssembler_CheckedNode,
     CodeAssembler_MessageWithSourceLocation, TypedCodeAssemblerVariable,
 };
 use crate::src::flags::flags::FlagValues;
@@ -194,7 +194,7 @@ impl LoadIC_StringWrapperLengthAssembler {
             LoadWithVectorDescriptor::kReceiver,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_ec1bc.p() }),
         );
-        let string = CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
+        let string = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
             &raw mut (*this).base.base_CodeAssembler,
             CodeStubAssembler::LoadJSPrimitiveWrapperValue(this as *mut CodeStubAssembler, value),
             rt::EMPTY.as_ptr(),
@@ -251,6 +251,7 @@ impl HandlerBuiltinsAssembler {
         to_kind: TNode<Int32T>,
         case_function: *const __Cr_function_fn_9aa36,
     ) {
+        const { assert!(size_of::<ElementsKind>() == size_of::<u8>()) };
         rt::local!(next, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(next, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _next = rt::guard(next);

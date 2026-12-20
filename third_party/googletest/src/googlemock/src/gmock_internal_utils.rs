@@ -39,8 +39,9 @@ use crate::lib::__vector::vector::{vector_const_i8_ptr, vector_string};
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::ctype::isspace;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8_3740, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722, op_eq_i8_char_traits_i8_allocator_i8, string,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8_3740,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722, op_eq_i8_char_traits_i8_allocator_i8,
 };
 use crate::third_party::googletest::src::googlemock::include::gmock::internal::gmock_internal_utils::{
     Assert, FailureReporterInterface, FailureReporterInterface_FailureType, LogSeverity, WithoutMatchers,
@@ -55,7 +56,11 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetCurrentOsStackTraceExceptTop, IsTrue};
 
-pub unsafe fn JoinAsKeyValueTuple(ret: *mut string, names: *const vector_const_i8_ptr, values: *const vector_string) {
+pub unsafe fn JoinAsKeyValueTuple(
+    ret: *mut basic_string<i8>,
+    names: *const vector_const_i8_ptr,
+    values: *const vector_string,
+) {
     if !IsTrue(vector_const_i8_ptr::size(names) == vector_string::size(values)) {
         {
             rt::temp!(t_1, GTestLog);
@@ -72,12 +77,12 @@ pub unsafe fn JoinAsKeyValueTuple(ret: *mut string, names: *const vector_const_i
         }
     }
     if vector_string::empty(values) {
-        string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     let build_one = JoinAsKeyValueTuple_Lambda { names, values };
     {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8_3740(ret, c"(".as_ptr(), {
             JoinAsKeyValueTuple_Lambda::call(t_2.p(), &raw const build_one, 0);
             t_2.live()
@@ -86,15 +91,15 @@ pub unsafe fn JoinAsKeyValueTuple(ret: *mut string, names: *const vector_const_i
     let _result = rt::guard(ret);
     let mut i: usize = 1;
     while i < vector_string::size(values) {
-        string::op_add_assign_i8_ptr(ret, c", ".as_ptr());
+        <basic_string<i8>>::op_add_assign_i8_ptr(ret, c", ".as_ptr());
         {
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             JoinAsKeyValueTuple_Lambda::call(t_3.p(), &raw const build_one, i);
-            string::op_add_assign_string_ref(ret, t_3.live());
+            <basic_string<i8>>::op_add_assign_string_ref(ret, t_3.live());
         }
         i = i.wrapping_add(1);
     }
-    string::op_add_assign_i8_ptr(ret, c")".as_ptr());
+    <basic_string<i8>>::op_add_assign_i8_ptr(ret, c")".as_ptr());
     core::mem::forget(_result);
 }
 
@@ -107,14 +112,14 @@ pub struct JoinAsKeyValueTuple_Lambda {
 
 impl JoinAsKeyValueTuple_Lambda {
     #[inline]
-    pub unsafe fn call(ret: *mut string, this: *const Self, i: usize) {
+    pub unsafe fn call(ret: *mut basic_string<i8>, this: *const Self, i: usize) {
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                 t_1.p(),
                 {
-                    string::ctor_0(
+                    <basic_string<i8>>::ctor_0(
                         t_2.p(),
                         *vector_const_i8_ptr::op_index_const((*this).names, i),
                         rt::zeroed!(allocator<i8>),
@@ -132,8 +137,8 @@ impl JoinAsKeyValueTuple_Lambda {
     }
 }
 
-pub unsafe fn ConvertIdentifierNameToWords(ret: *mut string, id_name: *const i8) {
-    string::ctor(ret);
+pub unsafe fn ConvertIdentifierNameToWords(ret: *mut basic_string<i8>, id_name: *const i8) {
+    <basic_string<i8>>::ctor(ret);
     let _result = rt::guard(ret);
     let mut prev_char: i8 = 0;
     let mut p = id_name;
@@ -143,10 +148,10 @@ pub unsafe fn ConvertIdentifierNameToWords(ret: *mut string, id_name: *const i8)
         let starts_new_word =
             IsUpper(*p) || (!IsAlpha(prev_char) && IsLower(*p)) || (!IsDigit(prev_char) && IsDigit(*p));
         if IsAlNum(*p) {
-            if starts_new_word && !string::__Cr_empty_const_672c8(ret) {
-                string::op_add_assign(ret, b' ' as i8);
+            if starts_new_word && !<basic_string<i8>>::__Cr_empty_const_672c8(ret) {
+                <basic_string<i8>>::op_add_assign(ret, b' ' as i8);
             }
-            string::op_add_assign(ret, ToLower(*p));
+            <basic_string<i8>>::op_add_assign(ret, ToLower(*p));
         }
         prev_char = *p;
         p = p.add(1);
@@ -168,8 +173,13 @@ pub struct GoogleTestFailureReporter {
 pub struct GoogleTestFailureReporter_vtable {
     pub destroy: unsafe fn(*mut GoogleTestFailureReporter),
     pub delete: unsafe fn(*mut GoogleTestFailureReporter),
-    pub ReportFailure:
-        unsafe fn(*mut GoogleTestFailureReporter, FailureReporterInterface_FailureType, *const i8, i32, *const string),
+    pub ReportFailure: unsafe fn(
+        *mut GoogleTestFailureReporter,
+        FailureReporterInterface_FailureType,
+        *const i8,
+        i32,
+        *const basic_string<i8>,
+    ),
 }
 
 pub static GoogleTestFailureReporter_VTABLE: rt::Const<(rt::VTable<GoogleTestFailureReporter_vtable>,)> =
@@ -203,7 +213,7 @@ impl GoogleTestFailureReporter {
         type_: FailureReporterInterface_FailureType,
         file: *const i8,
         line: i32,
-        message: *const string,
+        message: *const basic_string<i8>,
     ) {
         {
             rt::temp!(t_1, Message);
@@ -219,7 +229,7 @@ impl GoogleTestFailureReporter {
                 },
                 file,
                 line,
-                string::__Cr_c_str_const_e0295(message),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(message),
             );
             AssertHelper::op_assign(t_3.live(), a_2);
         }
@@ -271,7 +281,7 @@ pub unsafe fn LogIsVisible(severity: LogSeverity) -> bool {
     }
 }
 
-pub unsafe fn Log(severity: LogSeverity, message: *const string, stack_frames_to_skip: i32) {
+pub unsafe fn Log(severity: LogSeverity, message: *const basic_string<i8>, stack_frames_to_skip: i32) {
     if !LogIsVisible(severity) {
         return;
     }
@@ -284,7 +294,9 @@ pub unsafe fn Log(severity: LogSeverity, message: *const string, stack_frames_to
         op_shl_char_traits_i8_i8_ptr(cout.p(), c"\nGMOCK WARNING:".as_ptr());
     }
     // Pre-pends a new-line to message if it doesn't start with one.
-    if string::__Cr_empty_const_672c8(message) || *string::__Cr_op_index_usize_const_95e27(message, 0) as u8 != b'\n' {
+    if <basic_string<i8>>::__Cr_empty_const_672c8(message)
+        || *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(message, 0) as u8 != b'\n'
+    {
         op_shl_char_traits_i8_i8_ptr(cout.p(), c"\n".as_ptr());
     }
     op_shl_i8_char_traits_i8_allocator_i8(cout.p(), message);
@@ -292,13 +304,13 @@ pub unsafe fn Log(severity: LogSeverity, message: *const string, stack_frames_to
         // In opt mode, we have to be conservative and skip no stack frame.
         let actual_to_skip: i32 = 0;
         // Appends a new-line to message if it doesn't end with one.
-        if !string::__Cr_empty_const_672c8(message)
-            && *string::rbegin_const(message).__Cr_op_deref_const_74643() as u8 != b'\n'
+        if !<basic_string<i8>>::__Cr_empty_const_672c8(message)
+            && *<basic_string<i8>>::rbegin_const(message).__Cr_op_deref_const_74643() as u8 != b'\n'
         {
             op_shl_char_traits_i8_i8_ptr(cout.p(), c"\n".as_ptr());
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(cout.p(), c"Stack trace:\n".as_ptr()),
                 {
@@ -317,22 +329,25 @@ impl WithoutMatchers {
 
 pub unsafe fn IllegalDoDefault(file: *const i8, line: i32) {
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"You are using DoDefault() inside a composite action like DoAll() or WithArgs().  This is not supported for technical reasons.  Please instead spell out the default action, or assign the default action to an Action variable and use the variable in various places.".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"You are using DoDefault() inside a composite action like DoAll() or WithArgs().  This is not supported for technical reasons.  Please instead spell out the default action, or assign the default action to an Action variable and use the variable in various places.".as_ptr(), rt::zeroed!(allocator<i8>));
         Assert(false, file, line, t_1.live());
     }
 }
 
 pub static kUnBase64: rt::Const<__Cr_array_b7f31<i8, 256>> = rt::Const::new(__Cr_array_b7f31::<i8, 256> { __elems_: rt::chars(b"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA>A>A?456789:;<=AAAAAAA\0\x01\x02\x03\x04\x05\x06\x07\x08\t\n\x0b\x0c\r\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19AAAA?A\x1a\x1b\x1c\x1d\x1e\x1f !\"#$%&'()*+,-./0123AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA") });
 
-pub unsafe fn Base64Unescape(encoded: *const string, decoded: *mut string) -> bool {
-    string::clear(decoded);
-    let encoded_len = string::__Cr_size_const_a6eef(encoded);
-    string::__Cr_reserve_usize_7eeac(decoded, 3usize.wrapping_mul(encoded_len / 4).wrapping_add(encoded_len % 4));
+pub unsafe fn Base64Unescape(encoded: *const basic_string<i8>, decoded: *mut basic_string<i8>) -> bool {
+    <basic_string<i8>>::clear(decoded);
+    let encoded_len = <basic_string<i8>>::__Cr_size_const_a6eef(encoded);
+    <basic_string<i8>>::__Cr_reserve_usize_7eeac(
+        decoded,
+        3usize.wrapping_mul(encoded_len / 4).wrapping_add(encoded_len % 4),
+    );
     let mut bit_pos: i32 = 0;
     let mut dst: i8 = 0;
-    let mut begin_1 = string::__Cr_begin_const_a7072(encoded);
-    let end_1 = string::__Cr_end_const_83253(encoded);
+    let mut begin_1 = <basic_string<i8>>::__Cr_begin_const_a7072(encoded);
+    let end_1 = <basic_string<i8>>::__Cr_end_const_83253(encoded);
     while !__Cr_op_eq_T_T_1f82b::<i8>(begin_1, end_1) {
         'next: {
             let src = *begin_1.op_deref() as i32;
@@ -341,7 +356,7 @@ pub unsafe fn Base64Unescape(encoded: *const string, decoded: *mut string) -> bo
             }
             let src_bin = *__Cr_array_b7f31::<i8, 256>::op_index_const(kUnBase64.p(), src as usize);
             if src_bin >= 64 {
-                string::clear(decoded);
+                <basic_string<i8>>::clear(decoded);
                 return false;
             }
             if bit_pos == 0 {
@@ -349,7 +364,7 @@ pub unsafe fn Base64Unescape(encoded: *const string, decoded: *mut string) -> bo
                 bit_pos = 6;
             } else {
                 dst |= (src_bin as i32).wrapping_shr(bit_pos.wrapping_sub(2) as u32) as i8;
-                string::push_back(decoded, dst);
+                <basic_string<i8>>::push_back(decoded, dst);
                 dst = (src_bin as i32).wrapping_shl(10i32.wrapping_sub(bit_pos) as u32) as i8;
                 bit_pos = bit_pos.wrapping_add(6) % 8;
             }

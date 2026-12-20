@@ -1,17 +1,26 @@
 use crate::include::v8_platform::TaskRunner;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::shared_ptr::{shared_ptr, weak_ptr};
+use crate::lib::__memory::unique_ptr::{unique_ptr_SyncPointState, unique_ptr_vector_i32};
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::pair;
+use crate::lib::__utility::pair::{pair, pair_const_string_i32};
 use crate::lib::__vector::vector::vector_u16;
 use crate::lib::array::__Cr_array_b7f31;
-use crate::lib::string::string;
+use crate::lib::map::map_string_usize;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::types::source_location::SourceLocation;
+use crate::src::base::platform::time::TimeTicks;
 use crate::third_party::abseil_cpp::absl::status::internal::status_internal::Payload;
 #[cfg(feature = "benchmarks")]
 use crate::test_::benchmarks::cpp::bindings::WrapperTypeInfo;
+#[cfg(feature = "benchmarks")]
+use crate::third_party::google_benchmark_chrome::src::src::statistics::ComputeStats_CounterStat;
+#[cfg(feature = "cctest")]
+use crate::test_::cctest::cctest::CcTest;
+#[cfg(feature = "cctest")]
+use crate::test_::cctest::test_disasm_regex_helper::RegexParser_SymbolInfo;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::core_::builder::BindingInfo;
 #[cfg(feature = "redline")]
@@ -21,27 +30,55 @@ use crate::experimental::redline::core_::selection::SelectorRegistry_Entry;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::generators::generator::Generator;
 #[cfg(feature = "redline")]
+use crate::experimental::redline::mutators::explore::Action;
+#[cfg(feature = "redline")]
 use crate::experimental::redline::mutators::mutator::Mutator;
+#[cfg(feature = "redline")]
+use crate::lib::__vector::vector::vector_Hit;
 #[cfg(feature = "shell")]
 use crate::lib::__utility::pair::pair_Global_Context_Global_Function;
 #[cfg(feature = "shell")]
-use crate::src::d8::d8::Worker;
+use crate::src::d8::d8::{Counter, Worker};
 #[cfg(feature = "shell")]
 use crate::src::d8::d8_platforms::DelayedTasksPlatform_DelayedTaskRunner;
 #[cfg(feature = "testing")]
 use crate::test_::inspector::devtools_session::DevToolsSession;
+#[cfg(feature = "testing")]
+use crate::third_party::googletest::src::googletest::include::gtest::gtest::TestSuite;
+#[cfg(feature = "testing")]
+use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo;
 #[cfg(feature = "torque_base")]
-use crate::src::torque::ast::AnnotationParameter;
+use crate::lib::__vector::vector::{vector_Declarable_ptr, vector_const_ExternMacro_ptr};
+#[cfg(feature = "torque_base")]
+use crate::lib::map::{JsonObject, map_string_SourcePosition};
+#[cfg(feature = "torque_base")]
+use crate::src::torque::ast::{AnnotationParameter, BitFieldStructDeclaration};
+#[cfg(feature = "torque_base")]
+use crate::src::torque::declarable::ExternMacro;
 #[cfg(feature = "torque_base")]
 use crate::src::torque::earley_parser::Symbol;
 #[cfg(feature = "torque_base")]
 use crate::src::torque::implementation_visitor::{Binding, LocalLabel, LocalValue};
 #[cfg(feature = "torque_base")]
+use crate::src::torque::instructions::DefinitionLocation;
+#[cfg(feature = "torque_base")]
+use crate::src::torque::ls::json::JsonValue;
+#[cfg(feature = "torque_base")]
 use crate::src::torque::ls::message::{PublishDiagnosticsParams, Request};
 #[cfg(feature = "torque_base")]
 use crate::src::torque::source_positions::{SourceId, SourcePosition};
+#[cfg(feature = "torque_base")]
+use crate::src::torque::types::{AggregateType, ClassType, VisitResult};
+#[cfg(feature = "unittests")]
+use crate::experimental::fuzztests::modules_fuzztest::ModuleGraphTest_ExportSnapshot;
+#[cfg(feature = "unittests")]
+use crate::lib::__memory::unique_ptr::{unique_ptr_Entry, unique_ptr_GcHistogram};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::base::smallmap_unittest::MoveOnlyType;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::compiler::turboshaft::reducer_test::TestInstance_CapturedOperation;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::objects::swiss_name_dictionary_infra::CachedKey;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::wasm::run_wasm_simd_unittest::ShuffleKey;
 #[cfg(feature = "unittests")]
@@ -63,9 +100,19 @@ use crate::include::v8_template::ObjectTemplate;
 #[cfg(feature = "v8")]
 use crate::include::v8_value::Value;
 #[cfg(feature = "v8")]
-use crate::lib::__memory::unique_ptr::unique_ptr_CachedData;
+use crate::lib::__bit_reference::__bit_iterator;
+#[cfg(feature = "v8")]
+use crate::lib::__memory::unique_ptr::{
+    unique_ptr_Calendar, unique_ptr_DateTimePatternGenerator, unique_ptr_SimpleDateFormat,
+};
+#[cfg(feature = "v8")]
+use crate::lib::__vector::vector::vector_Flag_ptr;
+#[cfg(feature = "v8")]
+use crate::lib::__vector::vector_bool::vector_bool;
 #[cfg(feature = "v8")]
 use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_format::arg::FormatArgImpl;
+#[cfg(feature = "v8")]
+use crate::lib::third_party::icu::source::i18n::unicode::measunit::MeasureUnit;
 #[cfg(feature = "v8")]
 use crate::src::ast::ast_value_factory::AstRawString;
 #[cfg(feature = "v8")]
@@ -76,6 +123,8 @@ use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::unique_array::UniqueArray;
 #[cfg(feature = "v8")]
 use crate::src::base::vector::{base_Vector_02473, base_Vector_d161b};
+#[cfg(feature = "v8")]
+use crate::src::builtins::profile_data_reader::ProfileDataFromFileInternal;
 #[cfg(feature = "v8")]
 use crate::src::codegen::signature::Signature;
 #[cfg(feature = "v8")]
@@ -93,12 +142,12 @@ use crate::src::compiler::node::Node;
 #[cfg(feature = "v8")]
 use crate::src::compiler::persistent_map::compiler_PersistentMap_7e2e3;
 #[cfg(feature = "v8")]
+use crate::src::compiler::schedule::BasicBlock;
+#[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::index::OpIndex;
 #[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::operations::VariableData;
-#[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::snapshot_table::{
-    SnapshotTableKey, turboshaft_SnapshotTableEntry_13633, turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6,
+    NoKeyData, SnapshotTableKey, turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6,
 };
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::wasm_load_elimination_reducer::OffsetListTraits;
@@ -108,6 +157,10 @@ use crate::src::compiler::turboshaft::wasm_revec_reducer::{PackNode, ShufflePack
 use crate::src::compiler::wasm_gc_operator_reducer::NodeWithType;
 #[cfg(feature = "v8")]
 use crate::src::compiler::wasm_load_elimination::WasmLoadElimination_FieldOrElementValue;
+#[cfg(feature = "v8")]
+use crate::src::diagnostics::compilation_statistics::{
+    CompilationStatistics_OrderedStats, CompilationStatistics_PhaseStats,
+};
 #[cfg(feature = "v8")]
 use crate::src::handles::handles::Handle;
 #[cfg(feature = "v8")]
@@ -129,11 +182,15 @@ use crate::src::inspector::v8_stack_trace_impl::{AsyncStackTrace, StackFrame};
 #[cfg(feature = "v8")]
 use crate::src::libplatform::default_foreground_task_runner::DefaultForegroundTaskRunner;
 #[cfg(feature = "v8")]
+use crate::src::maglev::maglev_ir::ValueNode;
+#[cfg(feature = "v8")]
 use crate::src::objects::backing_store::BackingStore;
 #[cfg(feature = "v8")]
 use crate::src::objects::hash_table::EphemeronHashTable;
 #[cfg(feature = "v8")]
 use crate::src::objects::heap_object::HeapObject;
+#[cfg(feature = "v8")]
+use crate::src::objects::instance_type::InstanceType;
 #[cfg(feature = "v8")]
 use crate::src::objects::map::Map;
 #[cfg(feature = "v8")]
@@ -155,7 +212,7 @@ use crate::src::regexp::regexp_ast::{Capture, CharacterRange, Tree};
 #[cfg(feature = "v8")]
 use crate::src::wasm::inlining_tree::InliningTree;
 #[cfg(feature = "v8")]
-use crate::src::wasm::value_type::{ModuleTypeIndex, ValueType};
+use crate::src::wasm::value_type::{CanonicalTypeIndex, ModuleTypeIndex, ValueType};
 #[cfg(feature = "v8")]
 use crate::src::wasm::wasm_code_manager::{NativeModule, WasmCode};
 #[cfg(feature = "v8")]
@@ -169,7 +226,7 @@ use crate::src::wasm::wasm_wrapper_cache::WasmWrapperHandle;
 #[cfg(feature = "v8")]
 use crate::src::zone::zone_compact_set::ZoneCompactSet;
 #[cfg(feature = "v8")]
-use crate::src::zone::zone_containers::ZoneVector;
+use crate::src::zone::zone_containers::{ZoneVector, internal_ZoneMap_b5bd3};
 #[cfg(feature = "v8")]
 use crate::src::zone::zone_list::ZoneList;
 #[cfg(feature = "v8")]
@@ -600,22 +657,19 @@ pub struct __hash_value_type<_Key, _Tp> {
 }
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_a458 = __hash_value_type<*const WasmCode, UniqueArray<u8, *mut u8>>;
+pub type __hash_value_type_a458 = __hash_value_type<*const WasmCode, UniqueArray<u8>>;
 
 #[cfg(feature = "v8")]
 pub type __hash_value_type_const_void_ptr_38e5 = __hash_value_type<*const rt::c_void, weak_ptr<BackingStore>>;
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_i32_shared_ptr_WasmWrapperHandle =
-    __hash_value_type<i32, shared_ptr<WasmWrapperHandle, *mut WasmWrapperHandle>>;
+pub type __hash_value_type_i32_shared_ptr_WasmWrapperHandle = __hash_value_type<i32, shared_ptr<WasmWrapperHandle>>;
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_i32_shared_ptr_InjectedScript =
-    __hash_value_type<i32, shared_ptr<InjectedScript, *mut InjectedScript>>;
+pub type __hash_value_type_i32_shared_ptr_InjectedScript = __hash_value_type<i32, shared_ptr<InjectedScript>>;
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_i32_shared_ptr_InspectedContext =
-    __hash_value_type<i32, shared_ptr<InspectedContext, *mut InspectedContext>>;
+pub type __hash_value_type_i32_shared_ptr_InspectedContext = __hash_value_type<i32, shared_ptr<InspectedContext>>;
 
 #[cfg(feature = "v8")]
 pub type __hash_value_type_i32_weak_ptr_AsyncStackTrace = __hash_value_type<i32, weak_ptr<AsyncStackTrace>>;
@@ -637,14 +691,10 @@ pub type __hash_value_type_i32_Handle_Object = __hash_value_type<i32, Handle<Obj
 pub type __hash_value_type_i32_Handle_ScopeInfo = __hash_value_type<i32, Handle<ScopeInfo>>;
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_i32_Tagged_ScopeInfo =
-    __hash_value_type<i32, internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject>>;
+pub type __hash_value_type_i32_Tagged_ScopeInfo = __hash_value_type<i32, internal_Tagged_c3d49<ScopeInfo>>;
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_i32_Variable = __hash_value_type<
-    i32,
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
->;
+pub type __hash_value_type_i32_f312 = __hash_value_type<i32, SnapshotTableKey<*const ValueNode, NoKeyData>>;
 
 #[cfg(feature = "v8")]
 pub type __hash_value_type_pair_i32_i8_Node_ptr = __hash_value_type<pair<i32, i8>, *mut Node>;
@@ -654,11 +704,53 @@ pub type __hash_value_type_pair_i32_i32_i32 = __hash_value_type<pair<i32, i32>, 
 #[cfg(feature = "v8")]
 pub type __hash_value_type_pair_isize_i8_Node_ptr = __hash_value_type<pair<isize, i8>, *mut Node>;
 
-#[cfg(feature = "torque_base")]
-pub type __hash_value_type_string_9645 = __hash_value_type<string, __Cr_optional_15d95<*mut Binding<LocalLabel>>>;
+#[cfg(feature = "cctest")]
+pub type __hash_value_type_string_CcTest_ptr = __hash_value_type<basic_string<i8>, *mut CcTest>;
+
+pub type __hash_value_type_string_bool = __hash_value_type<basic_string<i8>, bool>;
+
+pub type __hash_value_type_string_f64 = __hash_value_type<basic_string<i8>, f64>;
+
+pub type __hash_value_type_string_i32 = __hash_value_type<basic_string<i8>, i32>;
+
+#[cfg(feature = "redline")]
+pub type __hash_value_type_string_Action = __hash_value_type<basic_string<i8>, Action>;
 
 #[cfg(feature = "torque_base")]
-pub type __hash_value_type_string_0be9 = __hash_value_type<string, __Cr_optional_15d95<*mut Binding<LocalValue>>>;
+pub type __hash_value_type_string_9645 =
+    __hash_value_type<basic_string<i8>, __Cr_optional_15d95<*mut Binding<LocalLabel>>>;
+
+#[cfg(feature = "torque_base")]
+pub type __hash_value_type_string_0be9 =
+    __hash_value_type<basic_string<i8>, __Cr_optional_15d95<*mut Binding<LocalValue>>>;
+
+pub type __hash_value_type_string_string = __hash_value_type<basic_string<i8>, basic_string<i8>>;
+
+#[cfg(feature = "unittests")]
+pub type __hash_value_type_string_unique_ptr_Entry = __hash_value_type<basic_string<i8>, unique_ptr_Entry>;
+
+#[cfg(feature = "v8")]
+pub type __hash_value_type_string_vector_Flag_ptr = __hash_value_type<basic_string<i8>, vector_Flag_ptr>;
+
+#[cfg(feature = "torque_base")]
+pub type __hash_value_type_string_vector_Declarable_ptr = __hash_value_type<basic_string<i8>, vector_Declarable_ptr>;
+
+#[cfg(feature = "testing")]
+pub type __hash_value_type_string_TestSuite_ptr = __hash_value_type<basic_string<i8>, *mut TestSuite>;
+
+pub type __hash_value_type_string_usize = __hash_value_type<basic_string<i8>, usize>;
+
+#[cfg(feature = "shell")]
+pub type __hash_value_type_string_Counter_ptr = __hash_value_type<basic_string<i8>, *mut Counter>;
+
+#[cfg(feature = "builtins")]
+pub type __hash_value_type_string_67a5 = __hash_value_type<basic_string<i8>, ProfileDataFromFileInternal>;
+
+#[cfg(feature = "v8")]
+pub type __hash_value_type_string_InstanceType = __hash_value_type<basic_string<i8>, InstanceType>;
+
+#[cfg(feature = "unittests")]
+pub type __hash_value_type_string_CachedKey = __hash_value_type<basic_string<i8>, CachedKey>;
 
 #[cfg(feature = "redline")]
 pub type __hash_value_type_string_view_BindingInfo =
@@ -667,6 +759,8 @@ pub type __hash_value_type_string_view_BindingInfo =
 #[cfg(feature = "v8")]
 pub type __hash_value_type_u32_ZoneList_CharacterRange_ptr = __hash_value_type<u32, *mut ZoneList<CharacterRange>>;
 
+pub type __hash_value_type_usize_string = __hash_value_type<usize, basic_string<i8>>;
+
 #[cfg(feature = "v8")]
 pub type __hash_value_type_usize_weak_ptr_AsyncStackTrace = __hash_value_type<usize, weak_ptr<AsyncStackTrace>>;
 
@@ -674,7 +768,7 @@ pub type __hash_value_type_usize_weak_ptr_AsyncStackTrace = __hash_value_type<us
 pub type __hash_value_type_usize_Global_Context = __hash_value_type<usize, Global<Context>>;
 
 #[cfg(feature = "shell")]
-pub type __hash_value_type_Global_Module_string = __hash_value_type<Global<Module>, string>;
+pub type __hash_value_type_Global_Module_string = __hash_value_type<Global<Module>, basic_string<i8>>;
 
 #[cfg(feature = "shell")]
 pub type __hash_value_type_TaskRunner_ptr_c9b3 =
@@ -698,15 +792,15 @@ pub type __hash_value_type_FunctionSig_ModuleTypeIndex = __hash_value_type<Signa
 
 #[cfg(feature = "v8")]
 pub type __hash_value_type_c768 =
-    __hash_value_type<internal_Tagged_c3d49<EphemeronHashTable, Tagged_HeapObject>, flat_hash_set_i32_Hash_i32_e113>;
+    __hash_value_type<internal_Tagged_c3d49<EphemeronHashTable>, flat_hash_set_i32_Hash_i32_e113>;
 
 #[cfg(feature = "v8")]
 pub type __hash_value_type_Tagged_HeapObject_Tagged_Map =
-    __hash_value_type<Tagged_HeapObject, internal_Tagged_c3d49<Map, Tagged_HeapObject>>;
+    __hash_value_type<Tagged_HeapObject, internal_Tagged_c3d49<Map>>;
 
 #[cfg(feature = "v8")]
 pub type __hash_value_type_Tagged_Map_JSObjectFieldStats =
-    __hash_value_type<internal_Tagged_c3d49<Map, Tagged_HeapObject>, FieldStatsCollector_JSObjectFieldStats>;
+    __hash_value_type<internal_Tagged_c3d49<Map>, FieldStatsCollector_JSObjectFieldStats>;
 
 #[cfg(feature = "v8")]
 pub type __hash_value_type_Node_ptr_ZoneVector_Node_ptr = __hash_value_type<*mut Node, ZoneVector<*mut Node>>;
@@ -727,8 +821,7 @@ pub type __hash_value_type_9ecf = __hash_value_type<ImportWrapperCacheKey, weak_
 pub type __hash_value_type_eca0 = __hash_value_type<StackEntryWrapperCacheKey, weak_ptr<WasmWrapperHandle>>;
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_String16_716b =
-    __hash_value_type<String16, shared_ptr<V8DebuggerScript, *mut V8DebuggerScript>>;
+pub type __hash_value_type_String16_716b = __hash_value_type<String16, shared_ptr<V8DebuggerScript>>;
 
 #[cfg(feature = "v8")]
 pub type __hash_value_type_ebdf = __hash_value_type<V8Debugger_CachedStackFrameKey, weak_ptr<StackFrame>>;
@@ -742,6 +835,9 @@ pub struct __iterator_pair<A0> {
     _unknown: [u8; 0],
     pub _of: std::marker::PhantomData<A0>,
 }
+
+#[cfg(feature = "unittests")]
+pub type __iterator_pair_24da = __iterator_pair<__bit_iterator<vector_bool, true>>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -769,17 +865,30 @@ pub type __value_type_d5ee = __value_type<*mut WrapperTypeInfo, Global<ObjectTem
 #[cfg(feature = "torque_base")]
 pub type __value_type_fn_Symbol = __value_type<Option<unsafe fn(*mut *const i8) -> bool>, Symbol>;
 
+pub type __value_type_const_string_const_string = __value_type<basic_string<i8>, basic_string<i8>>;
+
+#[cfg(feature = "v8")]
+pub type __value_type_const_string_MeasureUnit = __value_type<basic_string<i8>, MeasureUnit>;
+
 #[cfg(feature = "v8")]
 pub type __value_type_9c3c = __value_type<*const AstRawString, pair<*const AstRawString, Scanner_Location>>;
 
+#[cfg(feature = "torque_base")]
+pub type __value_type_const_ExternMacro_ptr_string = __value_type<*const ExternMacro, basic_string<i8>>;
+
 #[cfg(feature = "testing")]
 pub type __value_type_i32_fd3b = __value_type<i32, BasicPersistent<DevToolsSession, StrongPersistentPolicy>>;
+
+pub type __value_type_i32_string = __value_type<i32, basic_string<i8>>;
 
 #[cfg(feature = "unittests")]
 pub type __value_type_i32_MoveOnlyType_i32 = __value_type<i32, MoveOnlyType<i32>>;
 
 #[cfg(feature = "v8")]
 pub type __value_type_i32_Handle_Script = __value_type<i32, Handle<Script>>;
+
+#[cfg(feature = "v8")]
+pub type __value_type_i32_47e8 = __value_type<i32, *mut internal_ZoneMap_b5bd3<i32, *mut BasicBlock>>;
 
 #[cfg(feature = "v8")]
 pub type __value_type_i32_216e =
@@ -794,13 +903,10 @@ pub type __value_type_pair_i32_String16_i32 = __value_type<pair<i32, String16>, 
 pub type __value_type_pair_isize_isize_i32 = __value_type<pair<isize, isize>, i32>;
 
 #[cfg(feature = "shell")]
-pub type __value_type_73d7 = __value_type<pair<string, i32>, Global<Module>>;
+pub type __value_type_73d7 = __value_type<pair_const_string_i32, Global<Module>>;
 
 #[cfg(feature = "shell")]
-pub type __value_type_0e08 = __value_type<pair<string, i32>, Global<crate::include::v8_object::Object>>;
-
-#[cfg(feature = "shell")]
-pub type __value_type_4569 = __value_type<pair<string, i32>, unique_ptr_CachedData>;
+pub type __value_type_0e08 = __value_type<pair_const_string_i32, Global<crate::include::v8_object::Object>>;
 
 pub type __value_type_pair_usize_usize_bool = __value_type<pair<usize, usize>, bool>;
 
@@ -816,29 +922,131 @@ pub type __value_type_pair_Node_ptr_usize_NodeWithType = __value_type<pair<*mut 
 pub type __value_type_5775 = __value_type<pair<*mut ParallelMove, InstructionOperand>, InstructionOperand>;
 
 #[cfg(feature = "shell")]
-pub type __value_type_1711 = __value_type<shared_ptr<Worker, *mut Worker>, pair_Global_Context_Global_Function>;
+pub type __value_type_1711 = __value_type<shared_ptr<Worker>, pair_Global_Context_Global_Function>;
 
-#[cfg(feature = "redline")]
-pub type __Cr___value_type_string_Entry_b9584 = __value_type<string, SelectorRegistry_Entry<Program>>;
+#[cfg(feature = "cctest")]
+pub type __value_type_string_CcTest_ptr = __value_type<basic_string<i8>, *mut CcTest>;
 
-#[cfg(feature = "redline")]
-pub type __Cr___value_type_string_Entry_94c25 = __value_type<string, SelectorRegistry_Entry<Generator>>;
-
-#[cfg(feature = "redline")]
-pub type __Cr___value_type_string_Entry_88e92 = __value_type<string, SelectorRegistry_Entry<Mutator>>;
-
-pub type __value_type_string_pair_usize_usize = __value_type<string, pair<usize, usize>>;
-
-#[cfg(feature = "torque_base")]
-pub type __value_type_string_5731 = __value_type<string, pair<AnnotationParameter, SourcePosition>>;
+#[cfg(feature = "benchmarks")]
+pub type __value_type_string_CounterStat = __value_type<basic_string<i8>, ComputeStats_CounterStat>;
 
 #[cfg(feature = "unittests")]
-pub type __value_type_string_Global_Module = __value_type<string, Global<Module>>;
+pub type __value_type_string_Value = __value_type<basic_string<i8>, crate::lib::json::value::Value>;
+
+#[cfg(feature = "benchmarks")]
+pub type __value_type_string_Counter = __value_type<
+    basic_string<i8>,
+    crate::third_party::google_benchmark_chrome::src::include::benchmark::counter::Counter,
+>;
+
+#[cfg(feature = "torque_base")]
+pub type __value_type_string_const_JsonObject_ptr = __value_type<basic_string<i8>, *const JsonObject>;
+
+#[cfg(feature = "torque_base")]
+pub type __value_type_string_const_AggregateType_ptr = __value_type<basic_string<i8>, *const AggregateType>;
+
+#[cfg(feature = "torque_base")]
+pub type __value_type_string_const_ClassType_ptr = __value_type<basic_string<i8>, *const ClassType>;
+
+pub type __value_type_string_i32 = __value_type<basic_string<i8>, i32>;
+
+#[cfg(feature = "redline")]
+pub type __Cr___value_type_string_Entry_b9584 = __value_type<basic_string<i8>, SelectorRegistry_Entry<Program>>;
+
+#[cfg(feature = "redline")]
+pub type __Cr___value_type_string_Entry_94c25 = __value_type<basic_string<i8>, SelectorRegistry_Entry<Generator>>;
+
+#[cfg(feature = "redline")]
+pub type __Cr___value_type_string_Entry_88e92 = __value_type<basic_string<i8>, SelectorRegistry_Entry<Mutator>>;
+
+pub type __value_type_string_map_string_usize = __value_type<basic_string<i8>, map_string_usize>;
+
+#[cfg(feature = "torque_base")]
+pub type __value_type_string_map_string_SourcePosition = __value_type<basic_string<i8>, map_string_SourcePosition>;
+
+pub type __value_type_string_pair_usize_usize = __value_type<basic_string<i8>, pair<usize, usize>>;
+
+#[cfg(feature = "torque_base")]
+pub type __value_type_string_5731 = __value_type<basic_string<i8>, pair<AnnotationParameter, SourcePosition>>;
+
+#[cfg(feature = "v8")]
+pub type __value_type_string_unique_ptr_Calendar = __value_type<basic_string<i8>, unique_ptr_Calendar>;
+
+#[cfg(feature = "v8")]
+pub type __value_type_string_43e6 = __value_type<basic_string<i8>, unique_ptr_DateTimePatternGenerator>;
+
+#[cfg(feature = "v8")]
+pub type __value_type_string_800c = __value_type<basic_string<i8>, unique_ptr_SimpleDateFormat>;
+
+pub type __value_type_string_unique_ptr_vector_i32 = __value_type<basic_string<i8>, unique_ptr_vector_i32>;
+
+pub type __value_type_string_unique_ptr_SyncPointState = __value_type<basic_string<i8>, unique_ptr_SyncPointState>;
+
+#[cfg(feature = "unittests")]
+pub type __value_type_string_unique_ptr_GcHistogram = __value_type<basic_string<i8>, unique_ptr_GcHistogram>;
+
+#[cfg(feature = "torque_base")]
+pub type __value_type_string_3e33 = __value_type<basic_string<i8>, vector_const_ExternMacro_ptr>;
+
+#[cfg(feature = "redline")]
+pub type __value_type_string_vector_Hit = __value_type<basic_string<i8>, vector_Hit>;
+
+#[cfg(feature = "testing")]
+pub type __value_type_string_2407 =
+    __value_type<basic_string<i8>, TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo>;
+
+pub type __value_type_string_usize = __value_type<basic_string<i8>, usize>;
+
+#[cfg(feature = "unittests")]
+pub type __value_type_string_ExportSnapshot = __value_type<basic_string<i8>, ModuleGraphTest_ExportSnapshot>;
+
+#[cfg(feature = "unittests")]
+pub type __value_type_string_Global_Module = __value_type<basic_string<i8>, Global<Module>>;
+
+pub type __value_type_string_TimeTicks = __value_type<basic_string<i8>, TimeTicks>;
+
+#[cfg(feature = "v8")]
+pub type __value_type_string_OrderedStats = __value_type<basic_string<i8>, CompilationStatistics_OrderedStats>;
+
+#[cfg(feature = "v8")]
+pub type __value_type_string_PhaseStats = __value_type<basic_string<i8>, CompilationStatistics_PhaseStats>;
+
+#[cfg(feature = "cctest")]
+pub type __value_type_string_SymbolInfo = __value_type<basic_string<i8>, RegexParser_SymbolInfo>;
+
+#[cfg(feature = "unittests")]
+pub type __value_type_string_CapturedOperation = __value_type<basic_string<i8>, TestInstance_CapturedOperation>;
+
+#[cfg(feature = "torque_base")]
+pub type __value_type_string_2034 = __value_type<basic_string<i8>, *mut BitFieldStructDeclaration>;
+
+#[cfg(feature = "torque_base")]
+pub type __value_type_string_LocalValue = __value_type<basic_string<i8>, LocalValue>;
+
+#[cfg(feature = "torque_base")]
+pub type __value_type_string_SourceId = __value_type<basic_string<i8>, SourceId>;
+
+#[cfg(feature = "torque_base")]
+pub type __value_type_string_SourcePosition = __value_type<basic_string<i8>, SourcePosition>;
+
+#[cfg(feature = "torque_base")]
+pub type __value_type_string_Symbol = __value_type<basic_string<i8>, Symbol>;
+
+#[cfg(feature = "torque_base")]
+pub type __value_type_string_VisitResult = __value_type<basic_string<i8>, VisitResult>;
+
+#[cfg(feature = "torque_base")]
+pub type __value_type_string_JsonValue = __value_type<basic_string<i8>, JsonValue>;
+
+#[cfg(feature = "unittests")]
+pub type __value_type_string_CanonicalTypeIndex = __value_type<basic_string<i8>, CanonicalTypeIndex>;
 
 pub type __value_type_string_view_i32 = __value_type<basic_string_view<i8, char_traits_i8>, i32>;
 
 #[cfg(feature = "testing")]
 pub type __value_type_vector_u16_Global_Module = __value_type<vector_u16, Global<Module>>;
+
+pub type __value_type_u32_string = __value_type<u32, basic_string<i8>>;
 
 #[cfg(feature = "v8")]
 pub type __value_type_u32_Vector_InliningTree_ptr = __value_type<u32, base_Vector_02473<*mut InliningTree>>;
@@ -857,8 +1065,7 @@ pub type __value_type_usize_f017 = __value_type<usize, pair<usize, *mut NativeMo
 pub type __value_type_usize_MoveOnlyType_usize = __value_type<usize, MoveOnlyType<usize>>;
 
 #[cfg(feature = "v8")]
-pub type __value_type_Isolate_ptr_b0c6 =
-    __value_type<*mut Isolate, shared_ptr<DefaultForegroundTaskRunner, *mut DefaultForegroundTaskRunner>>;
+pub type __value_type_Isolate_ptr_b0c6 = __value_type<*mut Isolate, shared_ptr<DefaultForegroundTaskRunner>>;
 
 #[cfg(feature = "v8")]
 pub type __value_type_Vector_const_u32_Tree_ptr = __value_type<base_Vector_d161b<u32>, *mut Tree>;
@@ -882,6 +1089,9 @@ pub type __value_type_Node_ptr_ebf7 =
 
 #[cfg(feature = "v8")]
 pub type __value_type_Capture_ptr_ZoneList_i32_ptr = __value_type<*mut Capture, *mut ZoneList<i32>>;
+
+#[cfg(feature = "torque_base")]
+pub type __value_type_DefinitionLocation_string = __value_type<DefinitionLocation, basic_string<i8>>;
 
 #[cfg(feature = "torque_base")]
 pub type __value_type_SourceId_e699 = __value_type<SourceId, Request<PublishDiagnosticsParams>>;

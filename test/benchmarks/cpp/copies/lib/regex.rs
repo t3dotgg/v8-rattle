@@ -10,11 +10,11 @@
 // From third_party/libc++/src/include/regex
 
 use crate::lib::regex::{match_flag_type, match_results, regex};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 
 #[inline]
 pub unsafe fn regex_search_char_traits_i8_723e(
-    __s: *const string,
+    __s: *const basic_string<i8>,
     __e: *const regex,
     __flags: match_flag_type,
 ) -> bool {
@@ -22,8 +22,8 @@ pub unsafe fn regex_search_char_traits_i8_723e(
     let _mc = rt::guard(&raw mut mc);
     regex::__search_allocator_csub_match(
         __e,
-        string::__Cr_data_const_40dc9(__s),
-        string::__Cr_data_const_40dc9(__s).add(string::__Cr_size_const_a6eef(__s)),
+        <basic_string<i8>>::__Cr_data_const_40dc9(__s),
+        <basic_string<i8>>::__Cr_data_const_40dc9(__s).add(<basic_string<i8>>::__Cr_size_const_a6eef(__s)),
         &raw mut mc,
         __flags,
     )

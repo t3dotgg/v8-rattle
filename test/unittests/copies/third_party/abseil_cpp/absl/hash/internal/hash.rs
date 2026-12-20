@@ -21,15 +21,15 @@
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_JsType;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::base::fast_type_id::{AbslHashValue_MixingHashState, FastTypeIdType};
 use crate::lib::third_party::abseil_cpp::absl::types::span::Span;
 use crate::test_::unittests::profiler::heap_snapshot_scopes_unittest::SnapshotScopeId;
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::{
-    CombineRawImpl, Hash, HashImpl, HashImpl_string_view, HashSelect_HashValueProbe,
-    HashSelect_HashValueProbe_Span_const_i32, HashSelect_UniquelyRepresentedProbe, HashStateBase_MixingHashState,
-    HashWithSeed, MixingHashState,
+    CombineRawImpl, Hash, HashImpl, HashImpl_DictionaryEntry_string, HashImpl_string_view, HashSelect_HashValueProbe,
+    HashSelect_HashValueProbe_DictionaryEntry_string, HashSelect_UniquelyRepresentedProbe,
+    HashStateBase_MixingHashState, HashWithSeed, Hash_DictionaryEntry_string, MixingHashState,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::{
     AbslHashValue_MixingHashState_string, AbslHashValue_MixingHashState_vector_u8, DictionaryEntry,
@@ -48,12 +48,12 @@ impl HashWithSeed {
     #[inline]
     pub unsafe fn hash_843b(
         self,
-        hasher: Hash<DictionaryEntry<string>>,
-        value: *const DictionaryEntry<string>,
+        hasher: Hash_DictionaryEntry_string,
+        value: *const DictionaryEntry<basic_string<i8>>,
         seed: usize,
     ) -> usize {
         // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
-        HashImpl::<DictionaryEntry<string>> { _empty: 0, _of: std::marker::PhantomData }
+        HashImpl_DictionaryEntry_string { _empty: 0, _of: std::marker::PhantomData }
             .hash_with_seed_DictionaryEntry_string_ref(value, seed)
     }
 
@@ -161,12 +161,9 @@ impl HashSelect_HashValueProbe<FastTypeIdType> {
     }
 }
 
-impl HashSelect_HashValueProbe_Span_const_i32 {
+impl HashSelect_HashValueProbe<Span<i32>> {
     #[inline]
-    pub unsafe fn Invoke_MixingHashState_Span_const_i32(
-        state: MixingHashState,
-        value: Span<i32, *const i32>,
-    ) -> MixingHashState {
+    pub unsafe fn Invoke_MixingHashState_Span_const_i32(state: MixingHashState, value: Span<i32>) -> MixingHashState {
         crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::types::span::AbslHashValue_MixingHashState(
             state, value,
         )
@@ -180,11 +177,11 @@ impl HashSelect_HashValueProbe<bool> {
     }
 }
 
-impl HashSelect_HashValueProbe<DictionaryEntry<string>> {
+impl HashSelect_HashValueProbe_DictionaryEntry_string {
     #[inline]
     pub unsafe fn Invoke_MixingHashState_DictionaryEntry_string_ref(
         state: MixingHashState,
-        value: *const DictionaryEntry<string>,
+        value: *const DictionaryEntry<basic_string<i8>>,
     ) -> MixingHashState {
         AbslHashValue_MixingHashState_string(state, value)
     }
@@ -227,12 +224,15 @@ impl HashSelect_HashValueProbe<__Cr_optional_15d95<usize>> {
     }
 }
 
-impl HashSelect_HashValueProbe<string> {
+impl HashSelect_HashValueProbe<basic_string<i8>> {
     #[inline]
-    pub unsafe fn Invoke_MixingHashState_string_ref(state: MixingHashState, value: *const string) -> MixingHashState {
+    pub unsafe fn Invoke_MixingHashState_string_ref(
+        state: MixingHashState,
+        value: *const basic_string<i8>,
+    ) -> MixingHashState {
         crate::src::copies::third_party::abseil_cpp::absl::hash::internal::hash::AbslHashValue_MixingHashState(
             state,
-            string::to_string_view(value),
+            <basic_string<i8>>::to_string_view(value),
         )
     }
 }
@@ -297,7 +297,10 @@ impl MixingHashState {
     }
 
     #[inline]
-    pub unsafe fn hash_with_seed_DictionaryEntry_string_0(value: *const DictionaryEntry<string>, seed: usize) -> usize {
+    pub unsafe fn hash_with_seed_DictionaryEntry_string_0(
+        value: *const DictionaryEntry<basic_string<i8>>,
+        seed: usize,
+    ) -> usize {
         HashStateBase_MixingHashState::combine_DictionaryEntry_string(Self::new(seed), value).state_
     }
 
@@ -349,11 +352,11 @@ impl HashImpl<FastTypeIdType> {
     }
 }
 
-impl HashImpl<DictionaryEntry<string>> {
+impl HashImpl_DictionaryEntry_string {
     #[inline]
     pub unsafe fn hash_with_seed_DictionaryEntry_string_ref(
         self,
-        value: *const DictionaryEntry<string>,
+        value: *const DictionaryEntry<basic_string<i8>>,
         seed: usize,
     ) -> usize {
         MixingHashState::hash_with_seed_DictionaryEntry_string_0(value, seed)
@@ -412,8 +415,8 @@ impl HashStateBase_MixingHashState {
         Self::combine(HashSelect_HashValueProbe::<FastTypeIdType>::Invoke_MixingHashState_FastTypeIdType(state, value))
     }
 
-    pub unsafe fn combine_Span_const_i32(state: MixingHashState, value: Span<i32, *const i32>) -> MixingHashState {
-        Self::combine(HashSelect_HashValueProbe_Span_const_i32::Invoke_MixingHashState_Span_const_i32(state, value))
+    pub unsafe fn combine_Span_const_i32(state: MixingHashState, value: Span<i32>) -> MixingHashState {
+        Self::combine(HashSelect_HashValueProbe::<Span<i32>>::Invoke_MixingHashState_Span_const_i32(state, value))
     }
 
     pub unsafe fn combine_bool(state: MixingHashState, value: bool) -> MixingHashState {
@@ -422,10 +425,10 @@ impl HashStateBase_MixingHashState {
 
     pub unsafe fn combine_DictionaryEntry_string(
         state: MixingHashState,
-        value: *const DictionaryEntry<string>,
+        value: *const DictionaryEntry<basic_string<i8>>,
     ) -> MixingHashState {
         Self::combine(
-            HashSelect_HashValueProbe::<DictionaryEntry<string>>::Invoke_MixingHashState_DictionaryEntry_string_ref(
+            HashSelect_HashValueProbe_DictionaryEntry_string::Invoke_MixingHashState_DictionaryEntry_string_ref(
                 state, value,
             ),
         )
@@ -456,7 +459,7 @@ impl HashStateBase_MixingHashState {
     pub unsafe fn combine_optional_usize_string(
         state: MixingHashState,
         value: __Cr_optional_15d95<usize>,
-        values: *const string,
+        values: *const basic_string<i8>,
     ) -> MixingHashState {
         Self::combine_string(
             HashSelect_HashValueProbe::<__Cr_optional_15d95<usize>>::Invoke_MixingHashState_optional_usize(
@@ -479,8 +482,8 @@ impl HashStateBase_MixingHashState {
         )
     }
 
-    pub unsafe fn combine_string(state: MixingHashState, value: *const string) -> MixingHashState {
-        Self::combine(HashSelect_HashValueProbe::<string>::Invoke_MixingHashState_string_ref(state, value))
+    pub unsafe fn combine_string(state: MixingHashState, value: *const basic_string<i8>) -> MixingHashState {
+        Self::combine(HashSelect_HashValueProbe::<basic_string<i8>>::Invoke_MixingHashState_string_ref(state, value))
     }
 
     pub unsafe fn combine_vector_u8(state: MixingHashState, value: *const vector_JsType) -> MixingHashState {
@@ -490,7 +493,7 @@ impl HashStateBase_MixingHashState {
     pub unsafe fn combine_u32_Span_const_i32(
         state: MixingHashState,
         value: *const u32,
-        values: Span<i32, *const i32>,
+        values: Span<i32>,
     ) -> MixingHashState {
         Self::combine_Span_const_i32(HashSelect_UniquelyRepresentedProbe::Invoke::<u32>(state, value), values)
     }

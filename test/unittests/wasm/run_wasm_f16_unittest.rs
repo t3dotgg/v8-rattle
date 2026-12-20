@@ -31,7 +31,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{
     V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_T_T_424_eb435, base_CmpEQImpl_i32_T_443_fb101,
 };
@@ -135,11 +135,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16Load_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16Load_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16Load_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_422c);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16Load".as_ptr(),
@@ -149,7 +149,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16Load_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -234,11 +234,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16Load_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16Load_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16Load_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8585);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16Load".as_ptr(),
@@ -248,7 +248,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16Load_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -369,11 +369,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16Store_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16Store_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16Store_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b16f);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16Store".as_ptr(),
@@ -383,7 +383,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16Store_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -468,11 +468,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16Store_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16Store_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16Store_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6cb7);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16Store".as_ptr(),
@@ -482,7 +482,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16Store_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -606,11 +606,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8Splat_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Splat_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8Splat_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2d1f);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Splat".as_ptr(),
@@ -620,7 +620,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Splat_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -706,11 +706,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8Splat_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Splat_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8Splat_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_37d2_637d2);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Splat".as_ptr(),
@@ -720,7 +720,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Splat_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -858,11 +858,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8ReplaceLane_Test_test_info_: rt::L
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8ReplaceLane_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8ReplaceLane_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1523);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8ReplaceLane".as_ptr(),
@@ -872,7 +872,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8ReplaceLane_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -959,11 +959,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8ReplaceLane_Test_test_info_: rt::
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8ReplaceLane_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8ReplaceLane_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4663);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8ReplaceLane".as_ptr(),
@@ -973,7 +973,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8ReplaceLane_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1172,11 +1172,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8ExtractLane_Test_test_info_: rt::L
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8ExtractLane_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8ExtractLane_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f1b5);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8ExtractLane".as_ptr(),
@@ -1186,7 +1186,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8ExtractLane_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1273,11 +1273,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8ExtractLane_Test_test_info_: rt::
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8ExtractLane_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8ExtractLane_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9806);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8ExtractLane".as_ptr(),
@@ -1287,7 +1287,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8ExtractLane_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1490,11 +1490,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8Abs_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Abs_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8Abs_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c316);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Abs".as_ptr(),
@@ -1504,7 +1504,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Abs_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1589,11 +1589,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8Ceil_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Ceil_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8Ceil_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d1e1);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Ceil".as_ptr(),
@@ -1603,7 +1603,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Ceil_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1688,11 +1688,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8Floor_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Floor_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8Floor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_8dbc_e8dbc);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Floor".as_ptr(),
@@ -1702,7 +1702,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Floor_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1788,11 +1788,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8NearestInt_Test_test_info_: rt::La
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8NearestInt_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8NearestInt_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3cab);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8NearestInt".as_ptr(),
@@ -1802,7 +1802,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8NearestInt_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1887,11 +1887,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8Neg_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Neg_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8Neg_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_157e);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Neg".as_ptr(),
@@ -1901,7 +1901,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Neg_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1986,11 +1986,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8Sqrt_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Sqrt_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8Sqrt_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0ada);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Sqrt".as_ptr(),
@@ -2000,7 +2000,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Sqrt_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2085,11 +2085,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8Trunc_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Trunc_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8Trunc_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fabb);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Trunc".as_ptr(),
@@ -2099,7 +2099,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Trunc_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2184,11 +2184,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8Abs_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Abs_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8Abs_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_999b);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Abs".as_ptr(),
@@ -2198,7 +2198,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Abs_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2283,11 +2283,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8Ceil_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Ceil_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8Ceil_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_75cc);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Ceil".as_ptr(),
@@ -2297,7 +2297,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Ceil_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2383,11 +2383,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8Floor_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Floor_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8Floor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e664);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Floor".as_ptr(),
@@ -2397,7 +2397,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Floor_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2483,11 +2483,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8NearestInt_Test_test_info_: rt::L
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8NearestInt_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8NearestInt_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d828);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8NearestInt".as_ptr(),
@@ -2497,7 +2497,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8NearestInt_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2582,11 +2582,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8Neg_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Neg_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8Neg_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_22e4_c22e4);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Neg".as_ptr(),
@@ -2596,7 +2596,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Neg_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2681,11 +2681,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8Sqrt_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Sqrt_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8Sqrt_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6d0b_e6d0b);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Sqrt".as_ptr(),
@@ -2695,7 +2695,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Sqrt_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2781,11 +2781,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8Trunc_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Trunc_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8Trunc_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_13c7);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Trunc".as_ptr(),
@@ -2795,7 +2795,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Trunc_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2920,11 +2920,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8SqrtRaw_Test_test_info_: rt::Late<
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8SqrtRaw_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8SqrtRaw_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_49dd);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8SqrtRaw".as_ptr(),
@@ -2934,7 +2934,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8SqrtRaw_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3020,11 +3020,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8SqrtRaw_Test_test_info_: rt::Late
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8SqrtRaw_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8SqrtRaw_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_90c4_190c4);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8SqrtRaw".as_ptr(),
@@ -3034,7 +3034,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8SqrtRaw_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3563,11 +3563,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8CeilRaw_Test_test_info_: rt::Late<
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8CeilRaw_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8CeilRaw_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_60f9);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8CeilRaw".as_ptr(),
@@ -3577,7 +3577,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8CeilRaw_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3663,11 +3663,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8CeilRaw_Test_test_info_: rt::Late
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8CeilRaw_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8CeilRaw_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8649);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8CeilRaw".as_ptr(),
@@ -3677,7 +3677,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8CeilRaw_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3767,11 +3767,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8FloorRaw_Test_test_info_: rt::Late
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8FloorRaw_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8FloorRaw_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_049d);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8FloorRaw".as_ptr(),
@@ -3781,7 +3781,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8FloorRaw_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3867,11 +3867,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8FloorRaw_Test_test_info_: rt::Lat
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8FloorRaw_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8FloorRaw_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1d62);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8FloorRaw".as_ptr(),
@@ -3881,7 +3881,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8FloorRaw_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3971,11 +3971,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8TruncRaw_Test_test_info_: rt::Late
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8TruncRaw_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8TruncRaw_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1400);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8TruncRaw".as_ptr(),
@@ -3985,7 +3985,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8TruncRaw_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4071,11 +4071,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8TruncRaw_Test_test_info_: rt::Lat
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8TruncRaw_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8TruncRaw_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6255);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8TruncRaw".as_ptr(),
@@ -4085,7 +4085,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8TruncRaw_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4177,11 +4177,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8NearestIntRaw_Test_test_info_: rt:
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8NearestIntRaw_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8NearestIntRaw_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_903c);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8NearestIntRaw".as_ptr(),
@@ -4191,7 +4191,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8NearestIntRaw_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4279,11 +4279,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8NearestIntRaw_Test_test_info_: rt
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8NearestIntRaw_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8NearestIntRaw_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e7ae);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8NearestIntRaw".as_ptr(),
@@ -4293,7 +4293,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8NearestIntRaw_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4406,11 +4406,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8Eq_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Eq_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8Eq_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_613c);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Eq".as_ptr(),
@@ -4420,7 +4420,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Eq_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4505,11 +4505,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8Ge_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Ge_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8Ge_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3a2d);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Ge".as_ptr(),
@@ -4519,7 +4519,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Ge_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4604,11 +4604,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8Gt_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Gt_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8Gt_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_90eb);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Gt".as_ptr(),
@@ -4618,7 +4618,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Gt_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4703,11 +4703,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8Le_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Le_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8Le_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f6d7);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Le".as_ptr(),
@@ -4717,7 +4717,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Le_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4802,11 +4802,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8Lt_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Lt_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8Lt_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9de1);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Lt".as_ptr(),
@@ -4816,7 +4816,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Lt_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4901,11 +4901,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8Ne_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Ne_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8Ne_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_11ed);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Ne".as_ptr(),
@@ -4915,7 +4915,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Ne_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5000,11 +5000,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8Eq_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Eq_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8Eq_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1ec4);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Eq".as_ptr(),
@@ -5014,7 +5014,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Eq_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5099,11 +5099,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8Ge_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Ge_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8Ge_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_372e_7372e);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Ge".as_ptr(),
@@ -5113,7 +5113,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Ge_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5198,11 +5198,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8Gt_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Gt_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8Gt_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_9293_39293);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Gt".as_ptr(),
@@ -5212,7 +5212,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Gt_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5297,11 +5297,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8Le_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Le_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8Le_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f799);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Le".as_ptr(),
@@ -5311,7 +5311,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Le_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5396,11 +5396,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8Lt_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Lt_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8Lt_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e972);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Lt".as_ptr(),
@@ -5410,7 +5410,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Lt_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5495,11 +5495,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8Ne_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Ne_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8Ne_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7ec5);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Ne".as_ptr(),
@@ -5509,7 +5509,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Ne_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5658,11 +5658,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8Add_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Add_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8Add_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8046);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Add".as_ptr(),
@@ -5672,7 +5672,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Add_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5757,11 +5757,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8Div_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Div_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8Div_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_281b);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Div".as_ptr(),
@@ -5771,7 +5771,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Div_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5856,11 +5856,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8Max_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Max_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8Max_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1c87);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Max".as_ptr(),
@@ -5870,7 +5870,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Max_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5955,11 +5955,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8Min_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Min_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8Min_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9667);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Min".as_ptr(),
@@ -5969,7 +5969,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Min_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6054,11 +6054,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8Mul_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Mul_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8Mul_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_64be);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Mul".as_ptr(),
@@ -6068,7 +6068,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Mul_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6153,11 +6153,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8Pmax_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Pmax_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8Pmax_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_89fa);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Pmax".as_ptr(),
@@ -6167,7 +6167,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Pmax_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6252,11 +6252,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8Pmin_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Pmin_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8Pmin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_416d);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Pmin".as_ptr(),
@@ -6266,7 +6266,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Pmin_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6351,11 +6351,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8Sub_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Sub_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8Sub_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_025a_7025a);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Sub".as_ptr(),
@@ -6365,7 +6365,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Sub_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6450,11 +6450,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8Add_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Add_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8Add_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7bf0);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Add".as_ptr(),
@@ -6464,7 +6464,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Add_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6549,11 +6549,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8Div_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Div_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8Div_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4357_d4357);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Div".as_ptr(),
@@ -6563,7 +6563,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Div_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6648,11 +6648,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8Max_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Max_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8Max_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7eb6);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Max".as_ptr(),
@@ -6662,7 +6662,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Max_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6747,11 +6747,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8Min_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Min_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8Min_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_5da8_35da8);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Min".as_ptr(),
@@ -6761,7 +6761,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Min_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6846,11 +6846,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8Mul_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Mul_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8Mul_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d291);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Mul".as_ptr(),
@@ -6860,7 +6860,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Mul_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6945,11 +6945,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8Pmax_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Pmax_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8Pmax_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fc1a);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Pmax".as_ptr(),
@@ -6959,7 +6959,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Pmax_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7044,11 +7044,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8Pmin_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Pmin_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8Pmin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d9e1);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Pmin".as_ptr(),
@@ -7058,7 +7058,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Pmin_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7143,11 +7143,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8Sub_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Sub_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8Sub_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_2dfb_e2dfb);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Sub".as_ptr(),
@@ -7157,7 +7157,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Sub_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7287,11 +7287,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8AddRaw_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8AddRaw_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8AddRaw_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5060);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8AddRaw".as_ptr(),
@@ -7301,7 +7301,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8AddRaw_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7387,11 +7387,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8AddRaw_Test_test_info_: rt::Late<
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8AddRaw_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8AddRaw_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9574);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8AddRaw".as_ptr(),
@@ -7401,7 +7401,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8AddRaw_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7725,11 +7725,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8SubRaw_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8SubRaw_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8SubRaw_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2818);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8SubRaw".as_ptr(),
@@ -7739,7 +7739,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8SubRaw_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7825,11 +7825,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8SubRaw_Test_test_info_: rt::Late<
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8SubRaw_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8SubRaw_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_60fb);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8SubRaw".as_ptr(),
@@ -7839,7 +7839,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8SubRaw_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8300,11 +8300,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8MulRaw_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8MulRaw_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8MulRaw_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fd08);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8MulRaw".as_ptr(),
@@ -8314,7 +8314,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8MulRaw_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8400,11 +8400,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8MulRaw_Test_test_info_: rt::Late<
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8MulRaw_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8MulRaw_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9d42);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8MulRaw".as_ptr(),
@@ -8414,7 +8414,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8MulRaw_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8897,11 +8897,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8DivRaw_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8DivRaw_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8DivRaw_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1e62);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8DivRaw".as_ptr(),
@@ -8911,7 +8911,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8DivRaw_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8997,11 +8997,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8DivRaw_Test_test_info_: rt::Late<
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8DivRaw_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8DivRaw_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1b3b);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8DivRaw".as_ptr(),
@@ -9011,7 +9011,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8DivRaw_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9959,11 +9959,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8PminRaw_Test_test_info_: rt::Late<
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8PminRaw_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8PminRaw_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b957);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8PminRaw".as_ptr(),
@@ -9973,7 +9973,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8PminRaw_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10059,11 +10059,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8PminRaw_Test_test_info_: rt::Late
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8PminRaw_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8PminRaw_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a69a);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8PminRaw".as_ptr(),
@@ -10073,7 +10073,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8PminRaw_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10161,11 +10161,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8PmaxRaw_Test_test_info_: rt::Late<
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8PmaxRaw_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8PmaxRaw_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f889);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8PmaxRaw".as_ptr(),
@@ -10175,7 +10175,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8PmaxRaw_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10261,11 +10261,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8PmaxRaw_Test_test_info_: rt::Late
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8PmaxRaw_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8PmaxRaw_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8740);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8PmaxRaw".as_ptr(),
@@ -10275,7 +10275,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8PmaxRaw_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10764,11 +10764,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8MinRaw_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8MinRaw_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8MinRaw_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5786);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8MinRaw".as_ptr(),
@@ -10778,7 +10778,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8MinRaw_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10864,11 +10864,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8MinRaw_Test_test_info_: rt::Late<
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8MinRaw_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8MinRaw_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fd1e);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8MinRaw".as_ptr(),
@@ -10878,7 +10878,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8MinRaw_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10966,11 +10966,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8MaxRaw_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8MaxRaw_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8MaxRaw_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8a5a);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8MaxRaw".as_ptr(),
@@ -10980,7 +10980,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8MaxRaw_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11066,11 +11066,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8MaxRaw_Test_test_info_: rt::Late<
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8MaxRaw_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8MaxRaw_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c557);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8MaxRaw".as_ptr(),
@@ -11080,7 +11080,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8MaxRaw_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11169,11 +11169,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8ConvertI16x8_Test_test_info_: rt::
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8ConvertI16x8_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8ConvertI16x8_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_445f);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8ConvertI16x8".as_ptr(),
@@ -11183,7 +11183,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8ConvertI16x8_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11271,11 +11271,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8ConvertI16x8_Test_test_info_: rt:
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8ConvertI16x8_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8ConvertI16x8_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4591);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8ConvertI16x8".as_ptr(),
@@ -11285,7 +11285,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8ConvertI16x8_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11479,11 +11479,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_I16x8ConvertF16x8_Test_test_info_: rt::
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_I16x8ConvertF16x8_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_I16x8ConvertF16x8_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3c15);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_I16x8ConvertF16x8".as_ptr(),
@@ -11493,7 +11493,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_I16x8ConvertF16x8_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11585,11 +11585,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_I16x8ConvertF16x8_Test_test_info_: rt:
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_I16x8ConvertF16x8_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_I16x8ConvertF16x8_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d21b);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_I16x8ConvertF16x8".as_ptr(),
@@ -11599,7 +11599,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_I16x8ConvertF16x8_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11768,11 +11768,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8DemoteF32x4Zero_Test_test_info_: r
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8DemoteF32x4Zero_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8DemoteF32x4Zero_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5592);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8DemoteF32x4Zero".as_ptr(),
@@ -11782,7 +11782,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8DemoteF32x4Zero_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11870,11 +11870,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8DemoteF32x4Zero_Test_test_info_: 
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8DemoteF32x4Zero_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8DemoteF32x4Zero_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2c3e);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8DemoteF32x4Zero".as_ptr(),
@@ -11884,7 +11884,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8DemoteF32x4Zero_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12021,11 +12021,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8DemoteF64x2Zero_Test_test_info_: r
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8DemoteF64x2Zero_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8DemoteF64x2Zero_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3d1f);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8DemoteF64x2Zero".as_ptr(),
@@ -12035,7 +12035,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8DemoteF64x2Zero_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12123,11 +12123,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8DemoteF64x2Zero_Test_test_info_: 
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8DemoteF64x2Zero_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8DemoteF64x2Zero_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b0a0);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8DemoteF64x2Zero".as_ptr(),
@@ -12137,7 +12137,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8DemoteF64x2Zero_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12274,11 +12274,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F32x4PromoteLowF16x8_Test_test_info_: r
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F32x4PromoteLowF16x8_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F32x4PromoteLowF16x8_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_89f1_e89f1);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F32x4PromoteLowF16x8".as_ptr(),
@@ -12288,7 +12288,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F32x4PromoteLowF16x8_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12376,11 +12376,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F32x4PromoteLowF16x8_Test_test_info_: 
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F32x4PromoteLowF16x8_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F32x4PromoteLowF16x8_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a96e_6a96e);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F32x4PromoteLowF16x8".as_ptr(),
@@ -12390,7 +12390,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F32x4PromoteLowF16x8_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12566,11 +12566,11 @@ pub static RunWasmF16Test_F16x8FmaReference_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_RunWasmF16Test_F16x8FmaReference_Test_test_info_() {
     *RunWasmF16Test_F16x8FmaReference_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_be03);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"F16x8FmaReference".as_ptr(),
@@ -12580,7 +12580,7 @@ pub unsafe fn start_RunWasmF16Test_F16x8FmaReference_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13362,11 +13362,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8QfmaRaw_Test_test_info_: rt::Late<
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8QfmaRaw_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8QfmaRaw_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8500);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8QfmaRaw".as_ptr(),
@@ -13376,7 +13376,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8QfmaRaw_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13462,11 +13462,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8QfmaRaw_Test_test_info_: rt::Late
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8QfmaRaw_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8QfmaRaw_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c15e);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8QfmaRaw".as_ptr(),
@@ -13476,7 +13476,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8QfmaRaw_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13564,11 +13564,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8QfmsRaw_Test_test_info_: rt::Late<
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8QfmsRaw_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8QfmsRaw_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8f90);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8QfmsRaw".as_ptr(),
@@ -13578,7 +13578,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8QfmsRaw_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13664,11 +13664,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8QfmsRaw_Test_test_info_: rt::Late
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8QfmsRaw_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8QfmsRaw_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8ad0);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8QfmsRaw".as_ptr(),
@@ -13678,7 +13678,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8QfmsRaw_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13806,11 +13806,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8Qfma_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Qfma_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8Qfma_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6484);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Qfma".as_ptr(),
@@ -13820,7 +13820,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Qfma_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13905,11 +13905,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8Qfma_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Qfma_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8Qfma_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_77af);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Qfma".as_ptr(),
@@ -13919,7 +13919,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Qfma_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14060,11 +14060,11 @@ pub static RunWasmF16Test_RunWasmLiftoff_F16x8Qfms_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Qfms_Test_test_info_() {
     *RunWasmF16Test_RunWasmLiftoff_F16x8Qfms_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a480);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_F16x8Qfms".as_ptr(),
@@ -14074,7 +14074,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmLiftoff_F16x8Qfms_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14159,11 +14159,11 @@ pub static RunWasmF16Test_RunWasmTurbofan_F16x8Qfms_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Qfms_Test_test_info_() {
     *RunWasmF16Test_RunWasmTurbofan_F16x8Qfms_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_154f);
-        string::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_F16x8Qfms".as_ptr(),
@@ -14173,7 +14173,7 @@ pub unsafe fn start_RunWasmF16Test_RunWasmTurbofan_F16x8Qfms_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-f16-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

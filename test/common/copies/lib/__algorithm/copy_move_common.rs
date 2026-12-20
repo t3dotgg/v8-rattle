@@ -20,49 +20,44 @@ use crate::lib::__algorithm::unwrap_range::{
     __Cr___rewrap_range_T_T_46_1c8f7, __Cr___rewrap_range_T_T_46_4586f, __Cr___unwrap_range_T_T_35_4158b,
     __Cr___unwrap_range_T_T_35_8c377,
 };
-use crate::lib::__hash_table::__hash_const_iterator___hash_node_string_void_ptr_ptr;
-use crate::lib::__iterator::insert_iterator::{insert_iterator, insert_iterator_vector_string};
+use crate::lib::__iterator::insert_iterator::{insert_iterator, insert_iterator_unordered_set_string};
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
-use crate::lib::string::string;
-use crate::lib::unordered_set::unordered_set_string;
+use crate::lib::__vector::vector::vector_string;
+use crate::lib::string::basic_string;
 
 #[inline]
 pub unsafe fn __copy_move_unwrap_iters_4516(
-    __first: __wrap_iter<*mut string>,
-    __last: __wrap_iter<*mut string>,
-    __out_first: insert_iterator<unordered_set_string, __hash_const_iterator___hash_node_string_void_ptr_ptr>,
+    __first: __wrap_iter<*mut basic_string<i8>>,
+    __last: __wrap_iter<*mut basic_string<i8>>,
+    __out_first: insert_iterator_unordered_set_string,
 ) -> __in_out_result_dfa4 {
-    let range = __Cr___unwrap_range_T_T_35_4158b::<*mut string>(__first, __last);
+    let range = __Cr___unwrap_range_T_T_35_4158b::<*mut basic_string<i8>>(__first, __last);
     let result = rt::zeroed!(__move_impl__ClassicAlgPolicy).call_string_ptr_f2f7(
         range.first,
         range.second,
-        __Cr___unwrap_iter_T_62_4b333::<
-            insert_iterator<unordered_set_string, __hash_const_iterator___hash_node_string_void_ptr_ptr>,
-        >(__out_first),
+        __Cr___unwrap_iter_T_62_4b333::<insert_iterator_unordered_set_string>(__out_first),
     );
     __in_out_result_dfa4 {
-        __in_: __Cr___rewrap_range_T_T_46_4586f::<string>(__first, result.__in_),
-        __out_: __Cr___rewrap_iter_T_T_75_2e6a1::<
-            insert_iterator<unordered_set_string, __hash_const_iterator___hash_node_string_void_ptr_ptr>,
-        >(__out_first, result.__out_),
+        __in_: __Cr___rewrap_range_T_T_46_4586f::<basic_string<i8>>(__first, result.__in_),
+        __out_: __Cr___rewrap_iter_T_T_75_2e6a1::<insert_iterator_unordered_set_string>(__out_first, result.__out_),
     }
 }
 
 #[inline]
 pub unsafe fn __copy_move_unwrap_iters_3200(
-    __first: __wrap_iter<*mut string>,
-    __last: __wrap_iter<*mut string>,
-    __out_first: insert_iterator_vector_string,
+    __first: __wrap_iter<*mut basic_string<i8>>,
+    __last: __wrap_iter<*mut basic_string<i8>>,
+    __out_first: insert_iterator<vector_string>,
 ) -> __in_out_result_a81d {
-    let range = __Cr___unwrap_range_T_T_35_4158b::<*mut string>(__first, __last);
+    let range = __Cr___unwrap_range_T_T_35_4158b::<*mut basic_string<i8>>(__first, __last);
     let result = rt::zeroed!(__move_impl__ClassicAlgPolicy).call_string_ptr_8c62(
         range.first,
         range.second,
-        __Cr___unwrap_iter_T_62_4b333::<insert_iterator_vector_string>(__out_first),
+        __Cr___unwrap_iter_T_62_4b333::<insert_iterator<vector_string>>(__out_first),
     );
     __in_out_result_a81d {
-        __in_: __Cr___rewrap_range_T_T_46_4586f::<string>(__first, result.__in_),
-        __out_: __Cr___rewrap_iter_T_T_75_2e6a1::<insert_iterator_vector_string>(__out_first, result.__out_),
+        __in_: __Cr___rewrap_range_T_T_46_4586f::<basic_string<i8>>(__first, result.__in_),
+        __out_: __Cr___rewrap_iter_T_T_75_2e6a1::<insert_iterator<vector_string>>(__out_first, result.__out_),
     }
 }
 

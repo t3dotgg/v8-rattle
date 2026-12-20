@@ -23,7 +23,7 @@ use crate::lib::__vector::vector::{__Cr_vector_a38e9, vector_f32, vector_f64};
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::sstream::stringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::tuple_Type_ref_Type_ref;
 use crate::src::base::container_utils::{
     base_erase_if_vector_f32_Lambda_vector_f32_ref_Lambda_ref_82_3358a,
@@ -1032,17 +1032,17 @@ impl FloatOperationTyper<32> {
             FloatOperationTyper_ProductSet_Lambda_482::<32, f32> { r, results: &raw mut results, combine };
         let mut i: i32 = 0;
         while i < FloatType::<32>::set_size(l) {
-            FloatOperationTyper_ProductSet_Lambda_482::<32, f32>::call(
+            <FloatOperationTyper_ProductSet_Lambda_482<32>>::call(
                 &raw const CombineWithLeft,
                 FloatType::<32>::set_element::<f32>(l, i),
             );
             i = i.wrapping_add(1);
         }
         if FloatType::<32>::has_minus_zero(l) {
-            FloatOperationTyper_ProductSet_Lambda_482::<32, f32>::call(&raw const CombineWithLeft, -0.0f64 as f32);
+            <FloatOperationTyper_ProductSet_Lambda_482<32>>::call(&raw const CombineWithLeft, -0.0f64 as f32);
         }
         if FloatType::<32>::has_nan(l) {
-            FloatOperationTyper_ProductSet_Lambda_482::<32, f32>::call(&raw const CombineWithLeft, nan_v_32);
+            <FloatOperationTyper_ProductSet_Lambda_482<32>>::call(&raw const CombineWithLeft, nan_v_32);
         }
         if base_erase_if_vector_f32_Lambda_vector_f32_ref_Lambda_ref_82_3358a(
             &raw mut results,
@@ -2721,13 +2721,13 @@ impl FloatOperationTyper_Set_Lambda_430<64> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FloatOperationTyper_ProductSet_Lambda_482<const Bits: usize, T> {
+pub struct FloatOperationTyper_ProductSet_Lambda_482<const Bits: usize, T = f32> {
     pub r: *const FloatType<Bits>,
     pub results: *mut __Cr_vector_a38e9<T, allocator<T>>,
     pub combine: *mut __Cr_function_3d7ed<T, T, T>,
 }
 
-impl FloatOperationTyper_ProductSet_Lambda_482<32, f32> {
+impl FloatOperationTyper_ProductSet_Lambda_482<32> {
     #[inline]
     pub unsafe fn call(this: *const Self, left: f32) {
         let mut j: i32 = 0;
@@ -3796,10 +3796,10 @@ impl Typer {
             return WordType::<32>::turboshaft_Any_a89b2();
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             V8_Fatal(
                 c"Missing proper type for TruncateWord32Input. Type is: %s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     Type::ToString(t_2.p(), input);
                     t_2.live()
                 })),
@@ -3892,16 +3892,16 @@ impl Typer {
         let _s = rt::guard(s);
         op_shl((s as *mut u8).add(16) as *mut ostream, expected);
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
             V8_Fatal(
                 c"Missing proper type (%s). Type is: %s".as_ptr(),
                 rt::va!(
-                    string::__Cr_c_str_const_e0295({
+                    <basic_string<i8>>::__Cr_c_str_const_e0295({
                         stringstream::str__const(t_1.p(), s);
                         t_1.live()
                     }),
-                    string::__Cr_c_str_const_e0295({
+                    <basic_string<i8>>::__Cr_c_str_const_e0295({
                         Type::ToString(t_2.p(), input);
                         t_2.live()
                     })

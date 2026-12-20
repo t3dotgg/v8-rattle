@@ -14,7 +14,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_95a5, unique_ptr_a2eb, unique_ptr_b25f, unique_ptr_b7a0, unique_ptr_be6e, unique_ptr_c41b,
     unique_ptr_c921, unique_ptr_cae3, unique_ptr_dd3b, unique_ptr_f2c6, unique_ptr_i8_array,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::bit_field::{
     BitField_i32_31_2_usize, BitField_i32_61_3_usize, BitField_u32_0_1, BitField_u32_0_8, BitField_u32_13_8,
     BitField_u32_7_1, base_kShift_0b8df, base_kShift_185f4, base_kShift_6949d, base_kShift_b0fcb,
@@ -40,9 +40,7 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::Tagged_Object;
 use crate::test_::common::copies::src::base::logging::CmpEQImpl_f64_f64;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_ConversionsTest;
-use crate::test_::unittests::test_utils::{
-    WithInternalIsolateMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithInternalIsolateMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -57,7 +55,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegister
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConversionsTest {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -90,24 +88,22 @@ pub static ConversionsTest_VTABLE: rt::Const<(rt::VTable<ConversionsTest_vtable>
 impl ConversionsTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) = &raw const ConversionsTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 
     #[inline]
     pub unsafe fn CheckNonArrayIndex(this: *mut Self, expected: bool, chars: *const i8) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let string = FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             chars,
@@ -191,11 +187,11 @@ pub static ConversionsTest_Hex_Test_test_info_: rt::Late<*mut TestInfo> = rt::La
 
 pub unsafe fn start_ConversionsTest_Hex_Test_test_info_() {
     *ConversionsTest_Hex_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dd3b);
-        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Hex".as_ptr(),
@@ -205,7 +201,7 @@ pub unsafe fn start_ConversionsTest_Hex_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -320,11 +316,11 @@ pub static ConversionsTest_Octal_Test_test_info_: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_ConversionsTest_Octal_Test_test_info_() {
     *ConversionsTest_Octal_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b7a0);
-        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Octal".as_ptr(),
@@ -334,7 +330,7 @@ pub unsafe fn start_ConversionsTest_Octal_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -453,11 +449,11 @@ pub static ConversionsTest_ImplicitOctal_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_ConversionsTest_ImplicitOctal_Test_test_info_() {
     *ConversionsTest_ImplicitOctal_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_822d);
-        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImplicitOctal".as_ptr(),
@@ -467,7 +463,7 @@ pub unsafe fn start_ConversionsTest_ImplicitOctal_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -572,11 +568,11 @@ pub static ConversionsTest_Binary_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_ConversionsTest_Binary_Test_test_info_() {
     *ConversionsTest_Binary_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b25f);
-        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Binary".as_ptr(),
@@ -586,7 +582,7 @@ pub unsafe fn start_ConversionsTest_Binary_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -695,11 +691,11 @@ pub static ConversionsTest_MalformedOctal_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_ConversionsTest_MalformedOctal_Test_test_info_() {
     *ConversionsTest_MalformedOctal_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f2c6);
-        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MalformedOctal".as_ptr(),
@@ -709,7 +705,7 @@ pub unsafe fn start_ConversionsTest_MalformedOctal_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -803,11 +799,11 @@ pub static ConversionsTest_TrailingJunk_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_ConversionsTest_TrailingJunk_Test_test_info_() {
     *ConversionsTest_TrailingJunk_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a2eb);
-        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TrailingJunk".as_ptr(),
@@ -817,7 +813,7 @@ pub unsafe fn start_ConversionsTest_TrailingJunk_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -924,11 +920,11 @@ pub static ConversionsTest_NonStrDecimalLiteral_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_ConversionsTest_NonStrDecimalLiteral_Test_test_info_() {
     *ConversionsTest_NonStrDecimalLiteral_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_cae3);
-            string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"NonStrDecimalLiteral".as_ptr(),
@@ -938,7 +934,7 @@ pub unsafe fn start_ConversionsTest_NonStrDecimalLiteral_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1063,11 +1059,11 @@ pub static ConversionsTest_IntegerStrLiteral_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_ConversionsTest_IntegerStrLiteral_Test_test_info_() {
     *ConversionsTest_IntegerStrLiteral_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_3bd4_43bd4);
-            string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"IntegerStrLiteral".as_ptr(),
@@ -1077,7 +1073,7 @@ pub unsafe fn start_ConversionsTest_IntegerStrLiteral_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1217,11 +1213,11 @@ pub static ConversionsTest_LongNumberStr_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_ConversionsTest_LongNumberStr_Test_test_info_() {
     *ConversionsTest_LongNumberStr_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_95a5);
-        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LongNumberStr".as_ptr(),
@@ -1231,7 +1227,7 @@ pub unsafe fn start_ConversionsTest_LongNumberStr_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1333,11 +1329,11 @@ pub static ConversionsTest_MaximumSignificantDigits_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_ConversionsTest_MaximumSignificantDigits_Test_test_info_() {
     *ConversionsTest_MaximumSignificantDigits_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_97e2_a00e393384cd97e2);
-        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MaximumSignificantDigits".as_ptr(),
@@ -1347,7 +1343,7 @@ pub unsafe fn start_ConversionsTest_MaximumSignificantDigits_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1449,11 +1445,11 @@ pub static ConversionsTest_MinimumExponent_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_ConversionsTest_MinimumExponent_Test_test_info_() {
     *ConversionsTest_MinimumExponent_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1dc6);
-        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MinimumExponent".as_ptr(),
@@ -1463,7 +1459,7 @@ pub unsafe fn start_ConversionsTest_MinimumExponent_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1557,11 +1553,11 @@ pub static ConversionsTest_MaximumExponent_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_ConversionsTest_MaximumExponent_Test_test_info_() {
     *ConversionsTest_MaximumExponent_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0b39);
-        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MaximumExponent".as_ptr(),
@@ -1571,7 +1567,7 @@ pub unsafe fn start_ConversionsTest_MaximumExponent_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1672,11 +1668,11 @@ pub static ConversionsTest_ExponentNumberStr_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_ConversionsTest_ExponentNumberStr_Test_test_info_() {
     *ConversionsTest_ExponentNumberStr_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_6105);
-            string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ExponentNumberStr".as_ptr(),
@@ -1686,7 +1682,7 @@ pub unsafe fn start_ConversionsTest_ExponentNumberStr_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1879,11 +1875,11 @@ pub static ConversionsTest_BitField_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_ConversionsTest_BitField_Test_test_info_() {
     *ConversionsTest_BitField_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_2ab5_02ab5);
-        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BitField".as_ptr(),
@@ -1893,7 +1889,7 @@ pub unsafe fn start_ConversionsTest_BitField_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2015,11 +2011,11 @@ pub static ConversionsTest_BitField64_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_ConversionsTest_BitField64_Test_test_info_() {
     *ConversionsTest_BitField64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_44e9);
-        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BitField64".as_ptr(),
@@ -2029,7 +2025,7 @@ pub unsafe fn start_ConversionsTest_BitField64_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2109,10 +2105,7 @@ impl ConversionsTest_SpecialIndexParsing_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope =
-            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         ConversionsTest::CheckNonArrayIndex(this as *mut ConversionsTest, false, rt::EMPTY.as_ptr());
         ConversionsTest::CheckNonArrayIndex(this as *mut ConversionsTest, false, c"-".as_ptr());
         ConversionsTest::CheckNonArrayIndex(this as *mut ConversionsTest, true, c"0".as_ptr());
@@ -2156,11 +2149,11 @@ pub static ConversionsTest_SpecialIndexParsing_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_ConversionsTest_SpecialIndexParsing_Test_test_info_() {
     *ConversionsTest_SpecialIndexParsing_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_2392);
-            string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"SpecialIndexParsing".as_ptr(),
@@ -2170,7 +2163,7 @@ pub unsafe fn start_ConversionsTest_SpecialIndexParsing_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2261,15 +2254,11 @@ impl ConversionsTest_NoHandlesForTryNumberToSize_Test {
         rt::check!(_cmp, V8_Fatal, c"result == 1u");
         result = 0;
         {
-            let _scope =
-                rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )));
+            let _scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
             let heap_number1 =
                 DirectHandle::<HeapNumber>::internal_new_T_674_f08ef(FactoryBase::<Factory>::NewHeapNumber::<0>(
-                    Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    )) as *mut FactoryBase<Factory>,
+                    Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                        as *mut FactoryBase<Factory>,
                     2.0,
                 ));
             rt::check!(
@@ -2284,9 +2273,8 @@ impl ConversionsTest_NoHandlesForTryNumberToSize_Test {
             rt::check!(_cmp, V8_Fatal, c"result == 2u");
             let heap_number2 =
                 DirectHandle::<HeapNumber>::internal_new_T_674_f08ef(FactoryBase::<Factory>::NewHeapNumber::<0>(
-                    Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    )) as *mut FactoryBase<Factory>,
+                    Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                        as *mut FactoryBase<Factory>,
                     usize::MAX as f64 + 10000.0,
                 ));
             rt::check!(
@@ -2305,11 +2293,11 @@ pub static ConversionsTest_NoHandlesForTryNumberToSize_Test_test_info_: rt::Late
 
 pub unsafe fn start_ConversionsTest_NoHandlesForTryNumberToSize_Test_test_info_() {
     *ConversionsTest_NoHandlesForTryNumberToSize_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5bc4);
-        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoHandlesForTryNumberToSize".as_ptr(),
@@ -2319,7 +2307,7 @@ pub unsafe fn start_ConversionsTest_NoHandlesForTryNumberToSize_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2401,18 +2389,14 @@ impl ConversionsTest_TryNumberToSizeWithMaxSizePlusOne_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let _scope =
-                rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )));
+            let _scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
             // 1 << 64, larger than the limit of size_t.
             let value: f64 = 18446744073709551616.0;
             let mut result: usize = 0;
             let heap_number =
                 DirectHandle::<HeapNumber>::internal_new_T_674_f08ef(FactoryBase::<Factory>::NewHeapNumber::<0>(
-                    Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    )) as *mut FactoryBase<Factory>,
+                    Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                        as *mut FactoryBase<Factory>,
                     value,
                 ));
             rt::check!(
@@ -2432,11 +2416,11 @@ pub static ConversionsTest_TryNumberToSizeWithMaxSizePlusOne_Test_test_info_: rt
 
 pub unsafe fn start_ConversionsTest_TryNumberToSizeWithMaxSizePlusOne_Test_test_info_() {
     *ConversionsTest_TryNumberToSizeWithMaxSizePlusOne_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_be6e);
-        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TryNumberToSizeWithMaxSizePlusOne".as_ptr(),
@@ -2446,7 +2430,7 @@ pub unsafe fn start_ConversionsTest_TryNumberToSizeWithMaxSizePlusOne_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2525,52 +2509,37 @@ impl ConversionsTest_PositiveNumberToUint32_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let max: u32 = u32::MAX;
-        let _scope =
-            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         // Test Smi conversions.
         let mut number = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
             Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(0).base),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(PositiveNumberToUint32(number.internal_op_deref_const_1a7e3()), 0);
         rt::check!(_cmp, V8_Fatal, c"PositiveNumberToUint32(*number) == 0u");
         number = DirectHandle::<Object>::new_T_669::<Smi>(direct_handle_Smi(
             Smi::FromInt(-1),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         ));
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(PositiveNumberToUint32(number.internal_op_deref_const_1a7e3()), 0);
         rt::check!(_cmp, V8_Fatal, c"PositiveNumberToUint32(*number) == 0u");
         number = DirectHandle::<Object>::new_T_669::<Smi>(direct_handle_Smi(
             Smi::FromInt(-1),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         ));
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(PositiveNumberToUint32(number.internal_op_deref_const_1a7e3()), 0);
         rt::check!(_cmp, V8_Fatal, c"PositiveNumberToUint32(*number) == 0u");
         number = DirectHandle::<Object>::new_T_669::<Smi>(direct_handle_Smi(
             Smi::FromInt(Smi::kMinValue),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         ));
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(PositiveNumberToUint32(number.internal_op_deref_const_1a7e3()), 0);
         rt::check!(_cmp, V8_Fatal, c"PositiveNumberToUint32(*number) == 0u");
         number = DirectHandle::<Object>::new_T_669::<Smi>(direct_handle_Smi(
             Smi::FromInt(Smi::kMaxValue),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         ));
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(
             PositiveNumberToUint32(number.internal_op_deref_const_1a7e3()),
@@ -2650,11 +2619,11 @@ pub static ConversionsTest_PositiveNumberToUint32_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_ConversionsTest_PositiveNumberToUint32_Test_test_info_() {
     *ConversionsTest_PositiveNumberToUint32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3f8f);
-        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PositiveNumberToUint32".as_ptr(),
@@ -2664,7 +2633,7 @@ pub unsafe fn start_ConversionsTest_PositiveNumberToUint32_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2705,7 +2674,7 @@ impl ConversionsTest_PositiveNumberToUint32_Test {
 #[derive(Clone, Copy)]
 pub struct IntStringPair {
     pub integer: i32,
-    pub string: string,
+    pub string: basic_string<i8>,
 }
 
 impl rt::Destroy for IntStringPair {
@@ -2715,7 +2684,7 @@ impl rt::Destroy for IntStringPair {
 
 impl IntStringPair {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).string); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).string); }
 }
 
 pub static int_pairs: rt::Global<[IntStringPair; 9]> = rt::Global::zeroed();
@@ -2723,31 +2692,31 @@ pub static int_pairs: rt::Global<[IntStringPair; 9]> = rt::Global::zeroed();
 pub unsafe fn start_int_pairs() {
     let a_1 = int_pairs.p() as *mut IntStringPair;
     (*a_1).integer = 0;
-    string::ctor_0(&raw mut (*a_1).string, c"0".as_ptr(), rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(&raw mut (*a_1).string, c"0".as_ptr(), rt::zeroed!(allocator<i8>));
     let v_2 = a_1.add(1);
     (*v_2).integer = 101;
-    string::ctor_0(&raw mut (*v_2).string, c"101".as_ptr(), rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(&raw mut (*v_2).string, c"101".as_ptr(), rt::zeroed!(allocator<i8>));
     let v_3 = a_1.add(2);
     (*v_3).integer = -1;
-    string::ctor_0(&raw mut (*v_3).string, c"-1".as_ptr(), rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(&raw mut (*v_3).string, c"-1".as_ptr(), rt::zeroed!(allocator<i8>));
     let v_4 = a_1.add(3);
     (*v_4).integer = 1024;
-    string::ctor_0(&raw mut (*v_4).string, c"1024".as_ptr(), rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(&raw mut (*v_4).string, c"1024".as_ptr(), rt::zeroed!(allocator<i8>));
     let v_5 = a_1.add(4);
     (*v_5).integer = 200000;
-    string::ctor_0(&raw mut (*v_5).string, c"200000".as_ptr(), rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(&raw mut (*v_5).string, c"200000".as_ptr(), rt::zeroed!(allocator<i8>));
     let v_6 = a_1.add(5);
     (*v_6).integer = -1024;
-    string::ctor_0(&raw mut (*v_6).string, c"-1024".as_ptr(), rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(&raw mut (*v_6).string, c"-1024".as_ptr(), rt::zeroed!(allocator<i8>));
     let v_7 = a_1.add(6);
     (*v_7).integer = -200000;
-    string::ctor_0(&raw mut (*v_7).string, c"-200000".as_ptr(), rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(&raw mut (*v_7).string, c"-200000".as_ptr(), rt::zeroed!(allocator<i8>));
     let v_8 = a_1.add(7);
     (*v_8).integer = kMinInt;
-    string::ctor_0(&raw mut (*v_8).string, c"-2147483648".as_ptr(), rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(&raw mut (*v_8).string, c"-2147483648".as_ptr(), rt::zeroed!(allocator<i8>));
     let v_9 = a_1.add(8);
     (*v_9).integer = kMaxInt;
-    string::ctor_0(&raw mut (*v_9).string, c"2147483647".as_ptr(), rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(&raw mut (*v_9).string, c"2147483647".as_ptr(), rt::zeroed!(allocator<i8>));
     rt::at_exit!(int_pairs.p());
 }
 
@@ -2802,13 +2771,13 @@ impl ConversionsTest_IntToStringView_Test {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     EqHelper::Compare_string_string(
                         &raw mut gtest_ar,
                         c"std::string(IntToStringView(int_pairs[i].integer, {buf.get(), 4096}))".as_ptr(),
                         c"int_pairs[i].string".as_ptr(),
                         {
-                            string::ctor_string_view_0(
+                            <basic_string<i8>>::ctor_string_view_0(
                                 t_2.p(),
                                 IntToStringView(
                                     (*(int_pairs.p() as *mut IntStringPair).add(i)).integer,
@@ -2849,11 +2818,11 @@ pub static ConversionsTest_IntToStringView_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_ConversionsTest_IntToStringView_Test_test_info_() {
     *ConversionsTest_IntToStringView_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c41b);
-        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IntToStringView".as_ptr(),
@@ -2863,7 +2832,7 @@ pub unsafe fn start_ConversionsTest_IntToStringView_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2904,7 +2873,7 @@ impl ConversionsTest_IntToStringView_Test {
 #[derive(Clone, Copy)]
 pub struct DoubleStringPair {
     pub number: f64,
-    pub string: string,
+    pub string: basic_string<i8>,
 }
 
 impl rt::Destroy for DoubleStringPair {
@@ -2914,7 +2883,7 @@ impl rt::Destroy for DoubleStringPair {
 
 impl DoubleStringPair {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).string); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).string); }
 }
 
 pub static double_pairs: rt::Global<[DoubleStringPair; 6]> = rt::Global::zeroed();
@@ -2922,22 +2891,22 @@ pub static double_pairs: rt::Global<[DoubleStringPair; 6]> = rt::Global::zeroed(
 pub unsafe fn start_double_pairs() {
     let a_1 = double_pairs.p() as *mut DoubleStringPair;
     (*a_1).number = 0.0;
-    string::ctor_0(&raw mut (*a_1).string, c"0".as_ptr(), rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(&raw mut (*a_1).string, c"0".as_ptr(), rt::zeroed!(allocator<i8>));
     let v_2 = a_1.add(1);
     (*v_2).number = kMinInt as f64;
-    string::ctor_0(&raw mut (*v_2).string, c"-2147483648".as_ptr(), rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(&raw mut (*v_2).string, c"-2147483648".as_ptr(), rt::zeroed!(allocator<i8>));
     let v_3 = a_1.add(2);
     (*v_3).number = kMaxInt as f64;
-    string::ctor_0(&raw mut (*v_3).string, c"2147483647".as_ptr(), rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(&raw mut (*v_3).string, c"2147483647".as_ptr(), rt::zeroed!(allocator<i8>));
     let v_4 = a_1.add(3);
     (*v_4).number = -0.0;
-    string::ctor_0(&raw mut (*v_4).string, c"0".as_ptr(), rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(&raw mut (*v_4).string, c"0".as_ptr(), rt::zeroed!(allocator<i8>));
     let v_5 = a_1.add(4);
     (*v_5).number = 1.1;
-    string::ctor_0(&raw mut (*v_5).string, c"1.1".as_ptr(), rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(&raw mut (*v_5).string, c"1.1".as_ptr(), rt::zeroed!(allocator<i8>));
     let v_6 = a_1.add(5);
     (*v_6).number = 0.1;
-    string::ctor_0(&raw mut (*v_6).string, c"0.1".as_ptr(), rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(&raw mut (*v_6).string, c"0.1".as_ptr(), rt::zeroed!(allocator<i8>));
     rt::at_exit!(double_pairs.p());
 }
 
@@ -2992,13 +2961,13 @@ impl ConversionsTest_DoubleToStringView_Test {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     EqHelper::Compare_string_string(
                         &raw mut gtest_ar,
                         c"std::string(DoubleToStringView(double_pairs[i].number, {buf.get(), 4096}))".as_ptr(),
                         c"double_pairs[i].string".as_ptr(),
                         {
-                            string::ctor_string_view_0(
+                            <basic_string<i8>>::ctor_string_view_0(
                                 t_2.p(),
                                 DoubleToStringView(
                                     (*(double_pairs.p() as *mut DoubleStringPair).add(i)).number,
@@ -3040,11 +3009,11 @@ pub static ConversionsTest_DoubleToStringView_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_ConversionsTest_DoubleToStringView_Test_test_info_() {
     *ConversionsTest_DoubleToStringView_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_c921);
-            string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"DoubleToStringView".as_ptr(),
@@ -3054,7 +3023,7 @@ pub unsafe fn start_ConversionsTest_DoubleToStringView_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -3196,11 +3165,11 @@ pub static ConversionsTest_DoubleToInt32_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_ConversionsTest_DoubleToInt32_Test_test_info_() {
     *ConversionsTest_DoubleToInt32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4a11);
-        string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DoubleToInt32".as_ptr(),
@@ -3210,7 +3179,7 @@ pub unsafe fn start_ConversionsTest_DoubleToInt32_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3355,11 +3324,11 @@ pub static ConversionsTest_DoubleToWebIDLInt64_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_ConversionsTest_DoubleToWebIDLInt64_Test_test_info_() {
     *ConversionsTest_DoubleToWebIDLInt64_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_5b9b_45b9b);
-            string::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"DoubleToWebIDLInt64".as_ptr(),
@@ -3369,7 +3338,7 @@ pub unsafe fn start_ConversionsTest_DoubleToWebIDLInt64_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),

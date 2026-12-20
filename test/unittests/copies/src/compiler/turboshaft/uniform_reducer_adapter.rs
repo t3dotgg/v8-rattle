@@ -2718,7 +2718,7 @@ impl UniformReducerAdapter<EmitProjectionReducer_6aec> {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         turboshaft_UniformReducerAdapter_ReduceCheckMapsContinuation_00479::<EmitProjectionReducer_6aec>::new(
@@ -4842,7 +4842,7 @@ impl UniformReducerAdapter<EmitProjectionReducer_6aec> {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         Self::ReduceOperation_126_6934(this, args, args_2, args_3, args_4, args_5, args_6)
@@ -11127,7 +11127,7 @@ impl UniformReducerAdapter_cbd2 {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         EmitProjectionReducer_2ea3::ReduceOperation_126_5568(
@@ -17420,7 +17420,7 @@ impl UniformReducerAdapter_45ad {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         EmitProjectionReducer_a72d::ReduceOperation_126_6606(
@@ -23654,7 +23654,7 @@ impl UniformReducerAdapter_033b {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         EmitProjectionReducer_6aec::ReduceOperation_126_6436(
@@ -29870,7 +29870,7 @@ impl UniformReducerAdapter_ef05 {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         EmitProjectionReducer_1d92::ReduceOperation_126_a058(
@@ -36156,7 +36156,7 @@ impl UniformReducerAdapter_898c {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         EmitProjectionReducer_3397::ReduceOperation_126_502b(
@@ -42391,7 +42391,7 @@ impl UniformReducerAdapter_c8d0 {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         EmitProjectionReducer_6235::ReduceOperation_126_8dce(
@@ -48609,7 +48609,7 @@ impl UniformReducerAdapter_1313 {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         EmitProjectionReducer_5868::ReduceOperation_126_99ec(
@@ -54868,7 +54868,7 @@ impl UniformReducerAdapter_1add {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         EmitProjectionReducer_4070::ReduceOperation_126_d7a9(
@@ -66613,7 +66613,7 @@ impl UniformReducerAdapter_8c77 {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         EmitProjectionReducer_c39a::ReduceOperation_126_ce0d(
@@ -72906,7 +72906,7 @@ impl UniformReducerAdapter_1d3d {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         EmitProjectionReducer_31bb::ReduceOperation_126_f16f(
@@ -79124,7 +79124,7 @@ impl UniformReducerAdapter_81df {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         EmitProjectionReducer_89b7::ReduceOperation_126_f851(
@@ -85351,7 +85351,7 @@ impl UniformReducerAdapter_09ef {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         EmitProjectionReducer_a2c5::ReduceOperation_126_5afb(
@@ -92929,7 +92929,7 @@ impl UniformReducerAdapter<ValueNumberingReducer_c194> {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         EmitProjectionReducer::<ValueNumberingReducer_c194>::ReduceOperation_126_896e(
@@ -97837,7 +97837,7 @@ impl turboshaft_UniformReducerAdapter_ReduceCheckMapsContinuation_00479<EmitProj
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         UniformReducerAdapter_033b::ReduceCheckMaps_OpIndex_OpIndex_83bd(
@@ -103140,7 +103140,7 @@ impl UniformReducerAdapter_cbd2_ReduceCheckMapsContinuation {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         GraphEmitter_2364::ReduceCheckMaps_OpIndex_OpIndex_3bdd(
@@ -108622,7 +108622,7 @@ impl UniformReducerAdapter_45ad_ReduceCheckMapsContinuation {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         GraphEmitter_ba5e::ReduceCheckMaps_OpIndex_OpIndex_3f79(
@@ -114029,7 +114029,7 @@ impl UniformReducerAdapter_033b_ReduceCheckMapsContinuation {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         GraphEmitter_a5d8::ReduceCheckMaps_OpIndex_OpIndex_a1f1(
@@ -119418,7 +119418,7 @@ impl UniformReducerAdapter_ef05_ReduceCheckMapsContinuation {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         GraphEmitter_a94d::ReduceCheckMaps_OpIndex_OpIndex_4022(
@@ -124875,7 +124875,7 @@ impl UniformReducerAdapter_898c_ReduceCheckMapsContinuation {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         GraphEmitter_d273::ReduceCheckMaps_OpIndex_OpIndex_0685(
@@ -130285,7 +130285,7 @@ impl UniformReducerAdapter_c8d0_ReduceCheckMapsContinuation {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         GraphEmitter_b1b8::ReduceCheckMaps_OpIndex_OpIndex_2d40(
@@ -135674,7 +135674,7 @@ impl UniformReducerAdapter_1313_ReduceCheckMapsContinuation {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         GraphEmitter_6c60::ReduceCheckMaps_OpIndex_OpIndex_87b6(
@@ -141110,7 +141110,7 @@ impl UniformReducerAdapter_1add_ReduceCheckMapsContinuation {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         GraphEmitter_9147::ReduceCheckMaps_OpIndex_OpIndex_6b1a(
@@ -151182,7 +151182,7 @@ impl UniformReducerAdapter_8c77_ReduceCheckMapsContinuation {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         GraphEmitter_b0cf::ReduceCheckMaps_OpIndex_OpIndex_91bd(
@@ -156664,7 +156664,7 @@ impl UniformReducerAdapter_1d3d_ReduceCheckMapsContinuation {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         GraphEmitter_d201::ReduceCheckMaps_OpIndex_OpIndex_b383(
@@ -162053,7 +162053,7 @@ impl UniformReducerAdapter_81df_ReduceCheckMapsContinuation {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         GraphEmitter_95e7::ReduceCheckMaps_OpIndex_OpIndex_b56a(
@@ -167455,7 +167455,7 @@ impl UniformReducerAdapter_09ef_ReduceCheckMapsContinuation {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         GraphEmitter_4d23::ReduceCheckMaps_OpIndex_OpIndex_bf96(
@@ -174418,7 +174418,7 @@ impl turboshaft_UniformReducerAdapter_ReduceCheckMapsContinuation_00479<ValueNum
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         ValueNumberingReducer_c194::ReduceCheckMaps_OpIndex_OpIndex_148b(

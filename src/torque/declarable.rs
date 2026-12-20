@@ -14,7 +14,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::{
     MaybeSpecializationKey, __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_VisitResult_0,
-    __optional_move_base_string_0, __optional_move_base_vector_TypeConstraint_0,
+    __optional_move_base_vector_TypeConstraint_0, optional_string,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::{
@@ -23,8 +23,8 @@ use crate::lib::__vector::vector::{
 };
 use crate::lib::sstream::stringstream;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722, op_eq_i8_char_traits_i8_allocator_i8, string,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722, op_eq_i8_char_traits_i8_allocator_i8,
 };
 use crate::lib::string_view::basic_string_view;
 use crate::lib::unordered_map::{
@@ -70,7 +70,7 @@ impl QualifiedName {
         }
         {
             rt::temp!(t_2, vector_string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             Self::ctor_vector_string(
                 ret,
                 {
@@ -78,7 +78,7 @@ impl QualifiedName {
                     t_2.live()
                 },
                 {
-                    string::ctor_string_view_0(t_1.p(), qualified_name, rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), qualified_name, rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
             );
@@ -200,15 +200,20 @@ pub struct op_shl_Lambda {
 
 impl op_shl_Lambda {
     #[inline]
-    pub unsafe fn call(ret: *mut string, this: *const Self, identifier: *const GenericParameter) {
-        string::__Cr_ctor_string_ref_366d5(ret, &raw const (*(*identifier).name).value);
+    pub unsafe fn call(ret: *mut basic_string<i8>, this: *const Self, identifier: *const GenericParameter) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, &raw const (*(*identifier).name).value);
     }
 }
 
 impl SpecializationRequester {
-    pub unsafe fn ctor_SourcePosition(this: *mut Self, position: SourcePosition, mut s: *mut Scope, name: *mut string) {
+    pub unsafe fn ctor_SourcePosition(
+        this: *mut Self,
+        position: SourcePosition,
+        mut s: *mut Scope,
+        name: *mut basic_string<i8>,
+    ) {
         (*this).position = position;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).name, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).name, name);
 
         // Skip scopes that are not related to template specializations, they might be
         // stack-allocated and not live for long enough.
@@ -222,7 +227,7 @@ impl SpecializationRequester {
 impl Scope {
     pub unsafe fn Lookup(ret: *mut vector_Declarable_ptr, this: *mut Self, name: *const QualifiedName) {
         if !vector_string::empty(&raw const (*name).namespace_qualification)
-            && string::__Cr_empty_const_672c8(vector_string::op_index_const(
+            && <basic_string<i8>>::__Cr_empty_const_672c8(vector_string::op_index_const(
                 &raw const (*name).namespace_qualification,
                 0,
             ))
@@ -263,11 +268,7 @@ impl Scope {
 }
 
 impl TypeConstraint {
-    pub unsafe fn IsViolated(
-        ret: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
-        this: *const Self,
-        type_: *const Type,
-    ) {
+    pub unsafe fn IsViolated(ret: *mut optional_string, this: *const Self, type_: *const Type) {
         if (*this).upper_bound.__Cr_to_bool_const_b2e93()
             && !((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(
                 type_,
@@ -276,82 +277,77 @@ impl TypeConstraint {
         {
             if TypeBase::IsTopType(type_ as *const TypeBase) {
                 {
-                    rt::temp!(t_1, string);
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_bcf1b(
-                        ret,
-                        {
-                            TopType::reason(t_1.p(), TopType::cast(type_ as *const TypeBase));
-                            t_1.live()
-                        },
-                    );
+                    rt::temp!(t_1, basic_string<i8>);
+                    optional_string::__Cr_ctor_string_ref_389_bcf1b(ret, {
+                        TopType::reason(t_1.p(), TopType::cast(type_ as *const TypeBase));
+                        t_1.live()
+                    });
                 }
                 return;
             } else {
                 {
-                    rt::temp!(t_2, string);
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_f6363(
-                        ret,
-                        {
-                            rt::ok!(ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40::<10, 21>(
-                                t_2.p(),
-                                c"expected ".as_ptr() as *const [i8; 10],
-                                type_,
-                                c" to be a subtype of ".as_ptr() as *const [i8; 21],
-                                *__Cr_optional_15d95::<*const Type>::__Cr_op_deref_const_d5249(
-                                    &raw const (*this).upper_bound
-                                )
-                            ));
-                            t_2.live()
-                        },
-                    );
+                    rt::temp!(t_2, basic_string<i8>);
+                    optional_string::__Cr_ctor_string_ref_389_f6363(ret, {
+                        rt::ok!(ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40::<10, 21>(
+                            t_2.p(),
+                            c"expected ".as_ptr() as *const [i8; 10],
+                            type_,
+                            c" to be a subtype of ".as_ptr() as *const [i8; 21],
+                            *__Cr_optional_15d95::<*const Type>::__Cr_op_deref_const_d5249(
+                                &raw const (*this).upper_bound
+                            )
+                        ));
+                        t_2.live()
+                    });
                 }
                 return;
             }
         }
-        *ret = __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(nullopt);
+        *ret = optional_string::__Cr_new_nullopt_t_77985(nullopt);
     }
 }
 
 pub unsafe fn FindConstraintViolation(
-    ret: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    ret: *mut optional_string,
     types: *const vector_const_Type_ptr,
     constraints: *const vector_TypeConstraint,
 ) {
     let mut i: usize = 0;
     while i < vector_const_Type_ptr::size(types) {
         {
-            rt::local!(violation, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::local!(violation, optional_string);
             rt::ok!(TypeConstraint::IsViolated(
                 violation,
                 vector_TypeConstraint::op_index_const(constraints, i),
                 *vector_const_Type_ptr::op_index_const(types, i)
             ));
             let _violation = rt::guard(violation);
-            if __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(violation) {
+            if optional_string::__Cr_to_bool_const_a5a8d(violation) {
                 {
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_1, string);
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_f6363(
-                        ret,
-                        {
-                            op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                                t_1.p(),
-                                {
-                                    op_add_i8_char_traits_i8_allocator_i8(t_2.p(), c"Could not instantiate generic, ".as_ptr(), __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_6c06b(violation));
-                                    t_2.live()
-                                },
-                                c".".as_ptr(),
-                            );
-                            t_1.live()
-                        },
-                    );
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_1, basic_string<i8>);
+                    optional_string::__Cr_ctor_string_ref_389_f6363(ret, {
+                        op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
+                            t_1.p(),
+                            {
+                                op_add_i8_char_traits_i8_allocator_i8(
+                                    t_2.p(),
+                                    c"Could not instantiate generic, ".as_ptr(),
+                                    optional_string::__Cr_op_deref_6c06b(violation),
+                                );
+                                t_2.live()
+                            },
+                            c".".as_ptr(),
+                        );
+                        t_1.live()
+                    });
                 }
                 return;
             }
         }
         i = i.wrapping_add(1);
     }
-    *ret = __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(nullopt);
+    *ret = optional_string::__Cr_new_nullopt_t_77985(nullopt);
 }
 
 pub unsafe fn ComputeConstraints(
@@ -409,7 +405,7 @@ impl GenericCallable {
         let _inference = rt::guard(ret);
         if !TypeArgumentInference::HasFailed(ret) {
             {
-                rt::local!(violation, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+                rt::local!(violation, optional_string);
                 {
                     rt::temp!(t_1, vector_const_Type_ptr);
                     rt::ok!(FindConstraintViolation(violation, {
@@ -418,15 +414,13 @@ impl GenericCallable {
                     }, rt::ok!(GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::torque_Constraints_e2f85(this as *mut GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>))));
                 }
                 let _violation = rt::guard(violation);
-                if __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(violation) {
+                if optional_string::__Cr_to_bool_const_a5a8d(violation) {
                     {
-                        rt::temp!(t_2, string);
+                        rt::temp!(t_2, basic_string<i8>);
                         TypeArgumentInference::Fail(ret, {
-                            string::__Cr_ctor_string_ref_366d5(
+                            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
                                 t_2.p(),
-                                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_6c06b(
-                                    violation,
-                                ),
+                                optional_string::__Cr_op_deref_6c06b(violation),
                             );
                             t_2.live()
                         });
@@ -504,7 +498,7 @@ impl TypeAlias {
                     c" due to circular dependencies.".as_ptr(),
                 );
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     {
                         ReportError_string({
                             stringstream::str__const(t_1.p(), s);
@@ -536,7 +530,7 @@ pub struct CurrentScope {
 #[derive(Clone, Copy)]
 pub struct QualifiedName {
     pub namespace_qualification: vector_string,
-    pub name: string,
+    pub name: basic_string<i8>,
 }
 
 impl rt::Destroy for QualifiedName {
@@ -547,22 +541,26 @@ impl rt::Destroy for QualifiedName {
 impl QualifiedName {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).name);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).name);
         vector_string::__Cr_dtor_81355(&raw mut (*this).namespace_qualification);
     }
 
     #[inline]
-    pub unsafe fn ctor_vector_string(this: *mut Self, namespace_qualification: *mut vector_string, name: *mut string) {
+    pub unsafe fn ctor_vector_string(
+        this: *mut Self,
+        namespace_qualification: *mut vector_string,
+        name: *mut basic_string<i8>,
+    ) {
         (*this).namespace_qualification = vector_string::__Cr_new_T_8c437(namespace_qualification);
 
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).name, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).name, name);
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, name: *mut string) {
+    pub unsafe fn ctor(this: *mut Self, name: *mut basic_string<i8>) {
         {
             rt::temp!(t_2, vector_string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             Self::ctor_vector_string(
                 this,
                 {
@@ -570,7 +568,7 @@ impl QualifiedName {
                     t_2.live()
                 },
                 {
-                    string::__Cr_ctor_string_ref_c350e(t_1.p(), name);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_1.p(), name);
                     t_1.live()
                 },
             );
@@ -586,7 +584,7 @@ impl QualifiedName {
     pub unsafe fn DropFirstNamespaceQualification(ret: *mut Self, this: *const Self) {
         {
             rt::temp!(t_1, vector_string);
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             Self::ctor_vector_string(
                 ret,
                 {
@@ -594,7 +592,7 @@ impl QualifiedName {
                     t_1.live()
                 },
                 {
-                    string::__Cr_ctor_string_ref_366d5(t_2.p(), &raw const (*this).name);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), &raw const (*this).name);
                     t_2.live()
                 },
             );
@@ -782,7 +780,7 @@ pub struct SpecializationRequester {
     /// the stack of requesters when an error occurs.
     pub scope: *mut Scope,
     /// The name of the specialization.
-    pub name: string,
+    pub name: basic_string<i8>,
 }
 
 impl rt::Destroy for SpecializationRequester {
@@ -795,26 +793,26 @@ impl SpecializationRequester {
     pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
         (*this).position = (*p1).position;
         (*this).scope = (*p1).scope;
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).name, &raw const (*p1).name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).name, &raw const (*p1).name);
     }
 
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, p1: *const Self) -> *mut Self {
         (*this).position = (*p1).position;
         (*this).scope = (*p1).scope;
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).name, &raw const (*p1).name);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).name, &raw const (*p1).name);
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).name); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).name); }
 
     #[inline]
     pub unsafe fn None_(ret: *mut Self) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             Self::ctor_SourcePosition(ret, SourcePosition::Invalid(), std::ptr::null_mut::<Scope>(), {
-                string::ctor_0(t_1.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             });
         }
@@ -950,7 +948,7 @@ impl Scope {
     }
 
     #[inline]
-    pub unsafe fn AddDeclarable<T: Copy>(this: *mut Self, name: *const string, declarable: *mut T) -> *mut T {
+    pub unsafe fn AddDeclarable<T: Copy>(this: *mut Self, name: *const basic_string<i8>, declarable: *mut T) -> *mut T {
         vector_Declarable_ptr::__Cr_push_back_T_208ff(
             unordered_map_string_vector_Declarable_ptr::__Cr_op_index_string_ref_d7148(
                 &raw mut (*this).declarations_,
@@ -981,7 +979,7 @@ pub static Namespace_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = r
 #[derive(Clone, Copy)]
 pub struct Namespace {
     pub base: Scope,
-    pub name_: string,
+    pub name_: basic_string<i8>,
 }
 
 #[repr(C)]
@@ -1014,7 +1012,7 @@ impl Namespace {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base.vptr = &raw const Namespace_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_dtor_8796b(&raw mut (*this).name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).name_);
         Scope::dtor(this as *mut Scope);
     }
 
@@ -1033,15 +1031,15 @@ impl Namespace {
     pub unsafe fn type_name(this: *const Self) -> *const i8 { c"namespace".as_ptr() }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, name: *const string) {
+    pub unsafe fn ctor(this: *mut Self, name: *const basic_string<i8>) {
         Scope::ctor(this as *mut Scope, Declarable::kNamespace);
 
         (*this).base.base.vptr = &raw const Namespace_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).name_, name);
     }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> *const string { &raw const (*this).name_ }
+    pub unsafe fn name(this: *const Self) -> *const basic_string<i8> { &raw const (*this).name_ }
 }
 
 #[inline]
@@ -1166,7 +1164,7 @@ pub static NamespaceConstant_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeIn
 #[derive(Clone, Copy)]
 pub struct NamespaceConstant {
     pub base: Value,
-    pub external_name_: string,
+    pub external_name_: basic_string<i8>,
     pub body_: *mut Expression,
 }
 
@@ -1198,7 +1196,7 @@ impl NamespaceConstant {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base.vptr = &raw const NamespaceConstant_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_dtor_8796b(&raw mut (*this).external_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).external_name_);
         Value::dtor(this as *mut Value);
     }
 
@@ -1220,7 +1218,7 @@ impl NamespaceConstant {
     pub unsafe fn type_name(this: *const Self) -> *const i8 { c"constant".as_ptr() }
 
     #[inline]
-    pub unsafe fn external_name(this: *const Self) -> *const string { &raw const (*this).external_name_ }
+    pub unsafe fn external_name(this: *const Self) -> *const basic_string<i8> { &raw const (*this).external_name_ }
 
     #[inline]
     pub unsafe fn body(this: *const Self) -> *mut Expression { (*this).body_ }
@@ -1229,14 +1227,14 @@ impl NamespaceConstant {
     pub unsafe fn ctor(
         this: *mut Self,
         constant_name: *mut Identifier,
-        external_name: *mut string,
+        external_name: *mut basic_string<i8>,
         type_: *const Type,
         body: *mut Expression,
     ) {
         Value::ctor(this as *mut Value, Declarable::kNamespaceConstant, type_, constant_name);
 
         (*this).base.base.vptr = &raw const NamespaceConstant_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).external_name_, external_name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).external_name_, external_name);
         (*this).body_ = body;
     }
 }
@@ -1285,7 +1283,7 @@ impl ExternConstant {
     pub unsafe fn type_name(this: *const Self) -> *const i8 { c"constant".as_ptr() }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, name: *mut Identifier, type_: *const Type, value: *mut string) {
+    pub unsafe fn ctor(this: *mut Self, name: *mut Identifier, type_: *const Type, value: *mut basic_string<i8>) {
         Value::ctor(this as *mut Value, Declarable::kExternConstant, type_, name);
 
         (*this).base.base.vptr = &raw const ExternConstant_VTABLE.0.0.slots as *const rt::Table;
@@ -1314,8 +1312,8 @@ pub static Callable_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt
 #[derive(Clone, Copy)]
 pub struct Callable {
     pub base: Scope,
-    pub external_name_: string,
-    pub readable_name_: string,
+    pub external_name_: basic_string<i8>,
+    pub readable_name_: basic_string<i8>,
     pub signature_: Signature,
     pub returns_: usize,
     pub body_: __Cr_optional_15d95<*mut Statement>,
@@ -1328,8 +1326,8 @@ pub struct Callable_vtable {
     pub delete: unsafe fn(*mut Callable),
     pub type_name: unsafe fn(*const Callable) -> *const i8,
     pub ShouldBeInlined: unsafe fn(*const Callable, OutputType) -> bool,
-    pub CCName: unsafe fn(*mut string, *const Callable),
-    pub CCDebugName: unsafe fn(*mut string, *const Callable),
+    pub CCName: unsafe fn(*mut basic_string<i8>, *const Callable),
+    pub CCDebugName: unsafe fn(*mut basic_string<i8>, *const Callable),
 }
 
 impl rt::Destroy for Callable {
@@ -1358,8 +1356,8 @@ impl Callable {
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base.vptr = &raw const Callable_VTABLE.0.0.slots as *const rt::Table;
         Signature::dtor(&raw mut (*this).signature_);
-        string::__Cr_dtor_8796b(&raw mut (*this).readable_name_);
-        string::__Cr_dtor_8796b(&raw mut (*this).external_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).readable_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).external_name_);
         Scope::dtor(this as *mut Scope);
     }
 
@@ -1381,10 +1379,10 @@ impl Callable {
     pub unsafe fn type_name(this: *const Self) -> *const i8 { c"callable".as_ptr() }
 
     #[inline]
-    pub unsafe fn ExternalName(this: *const Self) -> *const string { &raw const (*this).external_name_ }
+    pub unsafe fn ExternalName(this: *const Self) -> *const basic_string<i8> { &raw const (*this).external_name_ }
 
     #[inline]
-    pub unsafe fn ReadableName(this: *const Self) -> *const string { &raw const (*this).readable_name_ }
+    pub unsafe fn ReadableName(this: *const Self) -> *const basic_string<i8> { &raw const (*this).readable_name_ }
 
     #[inline]
     pub unsafe fn signature(this: *const Self) -> *const Signature { &raw const (*this).signature_ }
@@ -1423,7 +1421,7 @@ impl Callable {
     }
 
     #[inline]
-    pub unsafe fn PrefixNameForCCOutput(ret: *mut string, name: *const string) {
+    pub unsafe fn PrefixNameForCCOutput(ret: *mut basic_string<i8>, name: *const basic_string<i8>) {
         // If a Torque macro requires a C++ runtime function to be generated, then
         // the generated function begins with this prefix to avoid any naming
         // collisions with the generated CSA function for the same macro.
@@ -1431,7 +1429,7 @@ impl Callable {
     }
 
     #[inline]
-    pub unsafe fn PrefixNameForCCDebugOutput(ret: *mut string, name: *const string) {
+    pub unsafe fn PrefixNameForCCDebugOutput(ret: *mut basic_string<i8>, name: *const basic_string<i8>) {
         // If a Torque macro requires a C++ runtime function to be generated, then
         // the generated function begins with this prefix to avoid any naming
         // collisions with the generated CSA function for the same macro.
@@ -1440,13 +1438,13 @@ impl Callable {
 
     /// Name to use in runtime C++ code.
     #[inline]
-    pub unsafe fn CCName(ret: *mut string, this: *const Self) {
+    pub unsafe fn CCName(ret: *mut basic_string<i8>, this: *const Self) {
         Self::PrefixNameForCCOutput(ret, Self::ExternalName(this));
     }
 
     /// Name to use in debug C++ code.
     #[inline]
-    pub unsafe fn CCDebugName(ret: *mut string, this: *const Self) {
+    pub unsafe fn CCDebugName(ret: *mut basic_string<i8>, this: *const Self) {
         Self::PrefixNameForCCDebugOutput(ret, Self::ExternalName(this));
     }
 
@@ -1454,17 +1452,17 @@ impl Callable {
     pub unsafe fn ctor(
         this: *mut Self,
         kind: Declarable_Kind,
-        external_name: *mut string,
-        readable_name: *mut string,
+        external_name: *mut basic_string<i8>,
+        readable_name: *mut basic_string<i8>,
         signature: *mut Signature,
         body: __Cr_optional_15d95<*mut Statement>,
     ) {
         Scope::ctor(this as *mut Scope, kind);
 
         (*this).base.base.vptr = &raw const Callable_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).external_name_, external_name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).external_name_, external_name);
 
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).readable_name_, readable_name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).readable_name_, readable_name);
 
         Signature::torque_ctor_Signature_ref_a6f5d(&raw mut (*this).signature_, signature);
         (*this).returns_ = 0;
@@ -1492,8 +1490,8 @@ pub struct Macro_vtable {
     pub delete: unsafe fn(*mut Macro),
     pub type_name: unsafe fn(*const Macro) -> *const i8,
     pub ShouldBeInlined: unsafe fn(*const Macro, OutputType) -> bool,
-    pub CCName: unsafe fn(*mut string, *const Macro),
-    pub CCDebugName: unsafe fn(*mut string, *const Macro),
+    pub CCName: unsafe fn(*mut basic_string<i8>, *const Macro),
+    pub CCDebugName: unsafe fn(*mut basic_string<i8>, *const Macro),
 }
 
 impl rt::Destroy for Macro {
@@ -1555,7 +1553,10 @@ impl Macro {
         }
         // Intrinsics that are used internally in Torque and implemented as torque
         // code should be inlined and not generate C++ definitions.
-        if *string::__Cr_op_index_usize_const_95e27(Callable::ReadableName(this as *const Callable), 0) as u8 == b'%' {
+        if *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(Callable::ReadableName(this as *const Callable), 0)
+            as u8
+            == b'%'
+        {
             return true;
         }
         Callable::ShouldBeInlined(this as *const Callable, output_type)
@@ -1574,24 +1575,24 @@ impl Macro {
     pub unsafe fn ctor(
         this: *mut Self,
         kind: Declarable_Kind,
-        external_name: *mut string,
-        readable_name: *mut string,
+        external_name: *mut basic_string<i8>,
+        readable_name: *mut basic_string<i8>,
         signature: *const Signature,
         body: __Cr_optional_15d95<*mut Statement>,
     ) {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
             rt::temp!(t_3, Signature);
             Callable::ctor(
                 this as *mut Callable,
                 kind,
                 {
-                    string::__Cr_ctor_string_ref_c350e(t_1.p(), external_name);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_1.p(), external_name);
                     t_1.live()
                 },
                 {
-                    string::__Cr_ctor_string_ref_c350e(t_2.p(), readable_name);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_2.p(), readable_name);
                     t_2.live()
                 },
                 {
@@ -1622,7 +1623,7 @@ pub static ExternMacro_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
 #[derive(Clone, Copy)]
 pub struct ExternMacro {
     pub base: Macro,
-    pub external_assembler_name_: string,
+    pub external_assembler_name_: basic_string<i8>,
 }
 
 #[repr(C)]
@@ -1632,8 +1633,8 @@ pub struct ExternMacro_vtable {
     pub delete: unsafe fn(*mut ExternMacro),
     pub type_name: unsafe fn(*const ExternMacro) -> *const i8,
     pub ShouldBeInlined: unsafe fn(*const ExternMacro, OutputType) -> bool,
-    pub CCName: unsafe fn(*mut string, *const ExternMacro),
-    pub CCDebugName: unsafe fn(*mut string, *const ExternMacro),
+    pub CCName: unsafe fn(*mut basic_string<i8>, *const ExternMacro),
+    pub CCDebugName: unsafe fn(*mut basic_string<i8>, *const ExternMacro),
 }
 
 pub static ExternMacro_VTABLE: rt::Const<(rt::VTable<ExternMacro_vtable>,)> = rt::Const::new((rt::VTable {
@@ -1656,7 +1657,7 @@ impl ExternMacro {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const ExternMacro_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_dtor_8796b(&raw mut (*this).external_assembler_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).external_assembler_name_);
         Macro::dtor(this as *mut Macro);
     }
 
@@ -1686,15 +1687,15 @@ impl ExternMacro {
     pub unsafe fn type_name(this: *const Self) -> *const i8 { c"ExternMacro".as_ptr() }
 
     #[inline]
-    pub unsafe fn external_assembler_name(this: *const Self) -> *const string {
+    pub unsafe fn external_assembler_name(this: *const Self) -> *const basic_string<i8> {
         &raw const (*this).external_assembler_name_
     }
 
     #[inline]
-    pub unsafe fn CCName(ret: *mut string, this: *const Self) {
+    pub unsafe fn CCName(ret: *mut basic_string<i8>, this: *const Self) {
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 ret,
                 {
@@ -1718,10 +1719,10 @@ impl ExternMacro {
     }
 
     #[inline]
-    pub unsafe fn CCDebugName(ret: *mut string, this: *const Self) {
+    pub unsafe fn CCDebugName(ret: *mut basic_string<i8>, this: *const Self) {
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 ret,
                 {
@@ -1747,22 +1748,22 @@ impl ExternMacro {
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
-        name: *const string,
-        external_assembler_name: *mut string,
+        name: *const basic_string<i8>,
+        external_assembler_name: *mut basic_string<i8>,
         signature: *mut Signature,
     ) {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
             rt::ok!(Macro::ctor(
                 this as *mut Macro,
                 Declarable::kExternMacro,
                 {
-                    string::__Cr_ctor_string_ref_366d5(t_1.p(), name);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_1.p(), name);
                     t_1.live()
                 },
                 {
-                    string::__Cr_ctor_string_ref_366d5(t_2.p(), name);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), name);
                     t_2.live()
                 },
                 signature,
@@ -1771,7 +1772,10 @@ impl ExternMacro {
         }
 
         *(this as *mut *const rt::Table) = &raw const ExternMacro_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).external_assembler_name_, external_assembler_name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(
+            &raw mut (*this).external_assembler_name_,
+            external_assembler_name,
+        );
     }
 }
 
@@ -1795,8 +1799,8 @@ pub struct TorqueMacro_vtable {
     pub delete: unsafe fn(*mut TorqueMacro),
     pub type_name: unsafe fn(*const TorqueMacro) -> *const i8,
     pub ShouldBeInlined: unsafe fn(*const TorqueMacro, OutputType) -> bool,
-    pub CCName: unsafe fn(*mut string, *const TorqueMacro),
-    pub CCDebugName: unsafe fn(*mut string, *const TorqueMacro),
+    pub CCName: unsafe fn(*mut basic_string<i8>, *const TorqueMacro),
+    pub CCDebugName: unsafe fn(*mut basic_string<i8>, *const TorqueMacro),
 }
 
 impl rt::Destroy for TorqueMacro {
@@ -1856,7 +1860,7 @@ impl TorqueMacro {
     pub unsafe fn IsExportedToCSA(this: *const Self) -> bool { (*this).exported_to_csa_ }
 
     #[inline]
-    pub unsafe fn CCName(ret: *mut string, this: *const Self) {
+    pub unsafe fn CCName(ret: *mut basic_string<i8>, this: *const Self) {
         // Exported functions must have unique and C++-friendly readable names, so
         // prefer those wherever possible.
         Callable::PrefixNameForCCOutput(
@@ -1870,7 +1874,7 @@ impl TorqueMacro {
     }
 
     #[inline]
-    pub unsafe fn CCDebugName(ret: *mut string, this: *const Self) {
+    pub unsafe fn CCDebugName(ret: *mut basic_string<i8>, this: *const Self) {
         // Exported functions must have unique and C++-friendly readable names, so
         // prefer those wherever possible.
         Callable::PrefixNameForCCDebugOutput(
@@ -1887,25 +1891,25 @@ impl TorqueMacro {
     pub unsafe fn ctor_Kind(
         this: *mut Self,
         kind: Declarable_Kind,
-        external_name: *mut string,
-        readable_name: *mut string,
+        external_name: *mut basic_string<i8>,
+        readable_name: *mut basic_string<i8>,
         signature: *const Signature,
         body: __Cr_optional_15d95<*mut Statement>,
         is_user_defined: bool,
         exported_to_csa: bool,
     ) {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
             rt::ok!(Macro::ctor(
                 this as *mut Macro,
                 kind,
                 {
-                    string::__Cr_ctor_string_ref_c350e(t_1.p(), external_name);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_1.p(), external_name);
                     t_1.live()
                 },
                 {
-                    string::__Cr_ctor_string_ref_c350e(t_2.p(), readable_name);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_2.p(), readable_name);
                     t_2.live()
                 },
                 signature,
@@ -1921,25 +1925,25 @@ impl TorqueMacro {
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
-        external_name: *mut string,
-        readable_name: *mut string,
+        external_name: *mut basic_string<i8>,
+        readable_name: *mut basic_string<i8>,
         signature: *const Signature,
         body: __Cr_optional_15d95<*mut Statement>,
         is_user_defined: bool,
         exported_to_csa: bool,
     ) {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
             rt::ok!(Self::ctor_Kind(
                 this,
                 Declarable::kTorqueMacro,
                 {
-                    string::__Cr_ctor_string_ref_c350e(t_1.p(), external_name);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_1.p(), external_name);
                     t_1.live()
                 },
                 {
-                    string::__Cr_ctor_string_ref_c350e(t_2.p(), readable_name);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_2.p(), readable_name);
                     t_2.live()
                 },
                 signature,
@@ -1970,8 +1974,8 @@ pub struct Method_vtable {
     pub delete: unsafe fn(*mut Method),
     pub type_name: unsafe fn(*const Method) -> *const i8,
     pub ShouldBeInlined: unsafe fn(*const Method, OutputType) -> bool,
-    pub CCName: unsafe fn(*mut string, *const Method),
-    pub CCDebugName: unsafe fn(*mut string, *const Method),
+    pub CCName: unsafe fn(*mut basic_string<i8>, *const Method),
+    pub CCDebugName: unsafe fn(*mut basic_string<i8>, *const Method),
 }
 
 pub static Method_VTABLE: rt::Const<(rt::VTable<Method_vtable>,)> = rt::Const::new((rt::VTable {
@@ -2027,23 +2031,23 @@ impl Method {
     pub unsafe fn ctor(
         this: *mut Self,
         aggregate_type: *mut AggregateType,
-        external_name: *mut string,
-        readable_name: *mut string,
+        external_name: *mut basic_string<i8>,
+        readable_name: *mut basic_string<i8>,
         signature: *const Signature,
         body: *mut Statement,
     ) {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
             rt::ok!(TorqueMacro::ctor_Kind(
                 this as *mut TorqueMacro,
                 Declarable::kMethod,
                 {
-                    string::__Cr_ctor_string_ref_c350e(t_1.p(), external_name);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_1.p(), external_name);
                     t_1.live()
                 },
                 {
-                    string::__Cr_ctor_string_ref_c350e(t_2.p(), readable_name);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_2.p(), readable_name);
                     t_2.live()
                 },
                 signature,
@@ -2067,8 +2071,8 @@ pub static Builtin_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt:
 pub struct Builtin {
     pub base: Callable,
     pub kind_: Builtin_Kind,
-    pub flags_: Flags<i32, i32>,
-    pub use_counter_name_: __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    pub flags_: Flags<i32>,
+    pub use_counter_name_: optional_string,
 }
 
 #[repr(C)]
@@ -2078,8 +2082,8 @@ pub struct Builtin_vtable {
     pub delete: unsafe fn(*mut Builtin),
     pub type_name: unsafe fn(*const Builtin) -> *const i8,
     pub ShouldBeInlined: unsafe fn(*const Builtin, OutputType) -> bool,
-    pub CCName: unsafe fn(*mut string, *const Builtin),
-    pub CCDebugName: unsafe fn(*mut string, *const Builtin),
+    pub CCName: unsafe fn(*mut basic_string<i8>, *const Builtin),
+    pub CCDebugName: unsafe fn(*mut basic_string<i8>, *const Builtin),
 }
 
 pub static Builtin_VTABLE: rt::Const<(rt::VTable<Builtin_vtable>,)> = rt::Const::new((rt::VTable {
@@ -2102,9 +2106,7 @@ impl Builtin {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const Builtin_VTABLE.0.0.slots as *const rt::Table;
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_dtor_32709(
-            &raw mut (*this).use_counter_name_,
-        );
+        optional_string::__Cr_dtor_32709(&raw mut (*this).use_counter_name_);
         Callable::dtor(this as *mut Callable);
     }
 }
@@ -2145,14 +2147,8 @@ impl Builtin {
     pub unsafe fn kind(this: *const Self) -> Builtin_Kind { (*this).kind_ }
 
     #[inline]
-    pub unsafe fn use_counter_name(
-        ret: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
-        this: *const Self,
-    ) {
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_c1eb7(
-            ret,
-            &raw const (*this).use_counter_name_,
-        );
+    pub unsafe fn use_counter_name(ret: *mut optional_string, this: *const Self) {
+        optional_string::__Cr_ctor_optional_string_ref_c1eb7(ret, &raw const (*this).use_counter_name_);
     }
 
     #[inline]
@@ -2177,27 +2173,27 @@ impl Builtin {
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
-        external_name: *mut string,
-        readable_name: *mut string,
+        external_name: *mut basic_string<i8>,
+        readable_name: *mut basic_string<i8>,
         kind: Builtin_Kind,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
         signature: *const Signature,
-        use_counter_name: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+        use_counter_name: *mut optional_string,
         body: __Cr_optional_15d95<*mut Statement>,
     ) {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
             rt::temp!(t_3, Signature);
             Callable::ctor(
                 this as *mut Callable,
                 Declarable::kBuiltin,
                 {
-                    string::__Cr_ctor_string_ref_c350e(t_1.p(), external_name);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_1.p(), external_name);
                     t_1.live()
                 },
                 {
-                    string::__Cr_ctor_string_ref_c350e(t_2.p(), readable_name);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_2.p(), readable_name);
                     t_2.live()
                 },
                 {
@@ -2211,10 +2207,7 @@ impl Builtin {
         *(this as *mut *const rt::Table) = &raw const Builtin_VTABLE.0.0.slots as *const rt::Table;
         (*this).kind_ = kind;
         (*this).flags_ = flags;
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_c1eb7(
-            &raw mut (*this).use_counter_name_,
-            use_counter_name,
-        );
+        optional_string::__Cr_ctor_optional_string_ref_c1eb7(&raw mut (*this).use_counter_name_, use_counter_name);
     }
 }
 
@@ -2235,8 +2228,8 @@ pub struct RuntimeFunction_vtable {
     pub delete: unsafe fn(*mut RuntimeFunction),
     pub type_name: unsafe fn(*const RuntimeFunction) -> *const i8,
     pub ShouldBeInlined: unsafe fn(*const RuntimeFunction, OutputType) -> bool,
-    pub CCName: unsafe fn(*mut string, *const RuntimeFunction),
-    pub CCDebugName: unsafe fn(*mut string, *const RuntimeFunction),
+    pub CCName: unsafe fn(*mut basic_string<i8>, *const RuntimeFunction),
+    pub CCDebugName: unsafe fn(*mut basic_string<i8>, *const RuntimeFunction),
 }
 
 pub static RuntimeFunction_VTABLE: rt::Const<(rt::VTable<RuntimeFunction_vtable>,)> = rt::Const::new((rt::VTable {
@@ -2274,20 +2267,20 @@ impl RuntimeFunction {
     pub unsafe fn type_name(this: *const Self) -> *const i8 { c"runtime".as_ptr() }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, name: *const string, signature: *const Signature) {
+    pub unsafe fn ctor(this: *mut Self, name: *const basic_string<i8>, signature: *const Signature) {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
             rt::temp!(t_3, Signature);
             Callable::ctor(
                 this as *mut Callable,
                 Declarable::kRuntimeFunction,
                 {
-                    string::__Cr_ctor_string_ref_366d5(t_1.p(), name);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_1.p(), name);
                     t_1.live()
                 },
                 {
-                    string::__Cr_ctor_string_ref_366d5(t_2.p(), name);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), name);
                     t_2.live()
                 },
                 {
@@ -2319,8 +2312,8 @@ pub struct Intrinsic_vtable {
     pub delete: unsafe fn(*mut Intrinsic),
     pub type_name: unsafe fn(*const Intrinsic) -> *const i8,
     pub ShouldBeInlined: unsafe fn(*const Intrinsic, OutputType) -> bool,
-    pub CCName: unsafe fn(*mut string, *const Intrinsic),
-    pub CCDebugName: unsafe fn(*mut string, *const Intrinsic),
+    pub CCName: unsafe fn(*mut basic_string<i8>, *const Intrinsic),
+    pub CCDebugName: unsafe fn(*mut basic_string<i8>, *const Intrinsic),
 }
 
 pub static Intrinsic_VTABLE: rt::Const<(rt::VTable<Intrinsic_vtable>,)> = rt::Const::new((rt::VTable {
@@ -2358,20 +2351,20 @@ impl Intrinsic {
     pub unsafe fn type_name(this: *const Self) -> *const i8 { c"intrinsic".as_ptr() }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, name: *mut string, signature: *const Signature) {
+    pub unsafe fn ctor(this: *mut Self, name: *mut basic_string<i8>, signature: *const Signature) {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
             rt::temp!(t_3, Signature);
             Callable::ctor(
                 this as *mut Callable,
                 Declarable::kIntrinsic,
                 {
-                    string::__Cr_ctor_string_ref_366d5(t_1.p(), name);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_1.p(), name);
                     t_1.live()
                 },
                 {
-                    string::__Cr_ctor_string_ref_366d5(t_2.p(), name);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), name);
                     t_2.live()
                 },
                 {
@@ -2429,7 +2422,7 @@ pub static GenericDeclarable_Callable_ptr_6e9c_TYPE_INFO: rt::Const<rt::TypeInfo
 #[derive(Clone, Copy)]
 pub struct GenericDeclarable<SpecializationType, DeclarationType> {
     pub base: Declarable,
-    pub name_: string,
+    pub name_: basic_string<i8>,
     pub generic_declaration_: DeclarationType,
     pub specializations_: __Cr_unordered_map_1adad<
         vector_const_Type_ptr,
@@ -2481,7 +2474,7 @@ impl GenericDeclarable<*const Type, *mut GenericTypeDeclaration> {
             &raw mut (*this).constraints_,
         );
         unordered_map_3528::__Cr_dtor_bf5d3(&raw mut (*this).specializations_);
-        string::__Cr_dtor_8796b(&raw mut (*this).name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).name_);
         Declarable::dtor(this as *mut Declarable);
     }
 
@@ -2492,20 +2485,15 @@ impl GenericDeclarable<*const Type, *mut GenericTypeDeclaration> {
         specialization: *const Type,
     ) {
         {
-            rt::local!(violation, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::local!(violation, optional_string);
             rt::ok!(FindConstraintViolation(violation, type_arguments, rt::ok!(Self::torque_Constraints_9da0a(this))));
             let _violation = rt::guard(violation);
-            if __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(violation) {
+            if optional_string::__Cr_to_bool_const_a5a8d(violation) {
                 {
                     rt::temp!(t_1, MessageBuilder);
                     {
                         MessageBuilder::Throw({
-                            Error(
-                                t_1.p(),
-                                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_6c06b(
-                                    violation,
-                                ),
-                            );
+                            Error(t_1.p(), optional_string::__Cr_op_deref_6c06b(violation));
                             t_1.live()
                         });
                         return rt::nothing();
@@ -2565,13 +2553,13 @@ impl GenericDeclarable<*const Type, *mut GenericTypeDeclaration> {
     pub unsafe fn ctor(
         this: *mut Self,
         kind: Declarable_Kind,
-        name: *const string,
+        name: *const basic_string<i8>,
         generic_declaration: *mut GenericTypeDeclaration,
     ) {
         *(this as *mut Declarable) = Declarable::new(kind);
 
         (*this).base.vptr = &raw const GenericDeclarable_const_Type_ptr_f4d5_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).name_, name);
 
         (*this).generic_declaration_ = generic_declaration;
         (*this).specializations_ = unordered_map_3528::new();
@@ -2613,7 +2601,7 @@ impl GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration> {
             &raw mut (*this).constraints_,
         );
         unordered_map_2366::__Cr_dtor_bf5d3(&raw mut (*this).specializations_);
-        string::__Cr_dtor_8796b(&raw mut (*this).name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).name_);
         Declarable::dtor(this as *mut Declarable);
     }
 
@@ -2624,20 +2612,15 @@ impl GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration> {
         specialization: *mut Callable,
     ) {
         {
-            rt::local!(violation, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::local!(violation, optional_string);
             rt::ok!(FindConstraintViolation(violation, type_arguments, rt::ok!(Self::torque_Constraints_e2f85(this))));
             let _violation = rt::guard(violation);
-            if __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(violation) {
+            if optional_string::__Cr_to_bool_const_a5a8d(violation) {
                 {
                     rt::temp!(t_1, MessageBuilder);
                     {
                         MessageBuilder::Throw({
-                            Error(
-                                t_1.p(),
-                                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_6c06b(
-                                    violation,
-                                ),
-                            );
+                            Error(t_1.p(), optional_string::__Cr_op_deref_6c06b(violation));
                             t_1.live()
                         });
                         return rt::nothing();
@@ -2668,7 +2651,7 @@ impl GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration> {
     }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> *const string { &raw const (*this).name_ }
+    pub unsafe fn name(this: *const Self) -> *const basic_string<i8> { &raw const (*this).name_ }
 
     #[inline]
     pub unsafe fn torque_declaration_const_b53fb(this: *const Self) -> *mut CallableDeclaration {
@@ -2700,13 +2683,13 @@ impl GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration> {
     pub unsafe fn ctor_GenericCallableDeclaration_ptr(
         this: *mut Self,
         kind: Declarable_Kind,
-        name: *const string,
+        name: *const basic_string<i8>,
         generic_declaration: *mut GenericCallableDeclaration,
     ) {
         *(this as *mut Declarable) = Declarable::new(kind);
 
         (*this).base.vptr = &raw const GenericDeclarable_Callable_ptr_6e9c_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).name_, name);
 
         (*this).generic_declaration_ = generic_declaration;
         (*this).specializations_ = unordered_map_2366::new();
@@ -2776,7 +2759,11 @@ impl GenericCallable {
     pub unsafe fn type_name(this: *const Self) -> *const i8 { c"generic_callable".as_ptr() }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, name: *const string, generic_declaration: *mut GenericCallableDeclaration) {
+    pub unsafe fn ctor(
+        this: *mut Self,
+        name: *const basic_string<i8>,
+        generic_declaration: *mut GenericCallableDeclaration,
+    ) {
         GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::ctor_GenericCallableDeclaration_ptr(
             this as *mut GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>,
             Declarable::kGenericCallable,
@@ -2843,7 +2830,11 @@ impl GenericType {
     pub unsafe fn type_name(this: *const Self) -> *const i8 { c"generic_type".as_ptr() }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, name: *const string, generic_declaration: *mut GenericTypeDeclaration) {
+    pub unsafe fn ctor(
+        this: *mut Self,
+        name: *const basic_string<i8>,
+        generic_declaration: *mut GenericTypeDeclaration,
+    ) {
         GenericDeclarable::<*const Type, *mut GenericTypeDeclaration>::ctor(
             this as *mut GenericDeclarable<*const Type, *mut GenericTypeDeclaration>,
             Declarable::kGenericType,

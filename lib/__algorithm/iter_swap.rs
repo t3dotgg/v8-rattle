@@ -12,7 +12,7 @@ use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::__utility::pair::{__Cr_swap_T_T_510_c58d7, __Cr_swap_T_T_510_deef5, pair};
 use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
 use crate::lib::deque::__deque_iterator;
-use crate::lib::string::{string, swap_i8_char_traits_i8_allocator_i8};
+use crate::lib::string::{basic_string, swap_i8_char_traits_i8_allocator_i8};
 #[cfg(feature = "v8")]
 use crate::src::objects::slots::{UnalignedSlot, swap};
 
@@ -41,7 +41,10 @@ pub unsafe fn __Cr_iter_swap_T_T_23_3e1c9<T: Copy, U: Copy>(
 }
 
 #[inline]
-pub unsafe fn iter_swap___wrap_iter_string_ptr(__a: __wrap_iter<*mut string>, __b: __wrap_iter<*mut string>) {
+pub unsafe fn iter_swap___wrap_iter_string_ptr(
+    __a: __wrap_iter<*mut basic_string<i8>>,
+    __b: __wrap_iter<*mut basic_string<i8>>,
+) {
     swap_i8_char_traits_i8_allocator_i8(__a.op_deref(), __b.op_deref());
 }
 
@@ -51,12 +54,15 @@ pub unsafe fn __Cr_iter_swap_T_T_23_bb119<T: Copy, U: Copy>(__a: *mut pair<T, U>
 }
 
 #[inline]
-pub unsafe fn __Cr_iter_swap_T_T_23_2014f<T: Copy>(__a: *mut pair<string, *mut T>, __b: *mut pair<string, *mut T>) {
+pub unsafe fn __Cr_iter_swap_T_T_23_2014f<T: Copy>(
+    __a: *mut pair<basic_string<i8>, *mut T>,
+    __b: *mut pair<basic_string<i8>, *mut T>,
+) {
     __Cr_swap_T_T_510_deef5::<T>(__a, __b);
 }
 
 #[inline]
-pub unsafe fn iter_swap_string_ptr(__a: *mut string, __b: *mut string) {
+pub unsafe fn iter_swap_string_ptr(__a: *mut basic_string<i8>, __b: *mut basic_string<i8>) {
     swap_i8_char_traits_i8_allocator_i8(__a, __b);
 }
 

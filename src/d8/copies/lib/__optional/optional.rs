@@ -18,17 +18,16 @@ use crate::lib::__optional::optional::{
     __Cr___optional_move_assign_base_a32dd, __Cr___optional_storage_base_Type_ba89e, __Cr_optional_15d95,
     __Cr_optional_695cf, __optional_copy_assign_base_UniqueArray_i8_0, __optional_copy_assign_base_string_view_1,
     __optional_copy_base_Scope_0, __optional_copy_base_SharedValueConveyor_0, __optional_copy_base_UniqueArray_i8_0,
-    __optional_copy_base_Utf8Value_0, __optional_copy_base_string_view_1, __optional_destruct_base_UniqueArray_i8_0,
-    __optional_destruct_base_string_view_1, __optional_move_assign_base_UniqueArray_i8_0,
-    __optional_move_assign_base_string_view_1, __optional_move_base_Scope_0,
-    __optional_move_base_SharedValueConveyor_0, __optional_move_base_UniqueArray_i8_0,
+    __optional_copy_base_Utf8Value_0, __optional_copy_base_string_view_1, __optional_destruct_base_string_view_1,
+    __optional_move_assign_base_UniqueArray_i8_0, __optional_move_assign_base_string_view_1,
+    __optional_move_base_Scope_0, __optional_move_base_SharedValueConveyor_0, __optional_move_base_UniqueArray_i8_0,
     __optional_move_base_Utf8Value_0, __optional_move_base_string_view_1, __optional_storage_base_Scope,
     __optional_storage_base_SharedValueConveyor, __optional_storage_base_UniqueArray_i8,
     __optional_storage_base_Utf8Value, __optional_storage_base_string_view, optional_UniqueArray_i8,
     optional_string_view,
 };
 use crate::lib::__utility::in_place::{in_place, in_place_t};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::d8::copies::lib::__memory::construct_at::{
     __construct_at_76d0, __construct_at_Scope_644e, __construct_at_Utf8Value_cb56,
@@ -85,31 +84,31 @@ impl __Cr___optional_destruct_base_85709<String__Utf8Value> {
     }
 }
 
-impl __optional_destruct_base_UniqueArray_i8_0 {
+impl __Cr___optional_destruct_base_85709<UniqueArray<i8>> {
     #[inline]
     pub unsafe fn __Cr_dtor_998cc(this: *mut Self) {
         if (*this).__engaged_ {
-            UniqueArray::<i8, *mut i8>::base_dtor_4cf7b(&raw mut (*this).__val_);
+            <UniqueArray<i8>>::base_dtor_4cf7b(&raw mut (*this).__val_);
         }
     }
 
     #[inline]
-    pub unsafe fn ctor_UniqueArray_i8(this: *mut Self, p1: in_place_t, __args: *mut UniqueArray<i8, *mut i8>) {
-        UniqueArray::<i8, *mut i8>::base_ctor_T_79_06f03(&raw mut (*this).__val_, __args);
+    pub unsafe fn ctor_UniqueArray_i8(this: *mut Self, p1: in_place_t, __args: *mut UniqueArray<i8>) {
+        <UniqueArray<i8>>::base_ctor_T_79_06f03(&raw mut (*this).__val_, __args);
         (*this).__engaged_ = true;
     }
 }
 
 impl __optional_destruct_base_string_view_1 {
     #[inline]
-    pub unsafe fn new_string_ref(p1: in_place_t, __args: *const string) -> Self {
-        Self { __val_: string::to_string_view(__args), __engaged_: true }
+    pub unsafe fn new_string_ref(p1: in_place_t, __args: *const basic_string<i8>) -> Self {
+        Self { __val_: <basic_string<i8>>::to_string_view(__args), __engaged_: true }
     }
 }
 
 impl __optional_storage_base_string_view {
     #[inline]
-    pub unsafe fn new_in_place_t_string_ref(p1: in_place_t, p2: *const string) -> Self {
+    pub unsafe fn new_in_place_t_string_ref(p1: in_place_t, p2: *const basic_string<i8>) -> Self {
         Self { base: __optional_destruct_base_string_view_1::new_string_ref(p1, p2), _of: std::marker::PhantomData }
     }
 }
@@ -164,13 +163,9 @@ impl __optional_storage_base_Utf8Value {
 
 impl __optional_storage_base_UniqueArray_i8 {
     #[inline]
-    pub unsafe fn ctor_in_place_t_UniqueArray_i8_ref(
-        this: *mut Self,
-        p1: in_place_t,
-        p2: *mut UniqueArray<i8, *mut i8>,
-    ) {
-        __optional_destruct_base_UniqueArray_i8_0::ctor_UniqueArray_i8(
-            this as *mut __optional_destruct_base_UniqueArray_i8_0,
+    pub unsafe fn ctor_in_place_t_UniqueArray_i8_ref(this: *mut Self, p1: in_place_t, p2: *mut UniqueArray<i8>) {
+        __Cr___optional_destruct_base_85709::<UniqueArray<i8>>::ctor_UniqueArray_i8(
+            this as *mut __Cr___optional_destruct_base_85709<UniqueArray<i8>>,
             p1,
             p2,
         );
@@ -178,15 +173,15 @@ impl __optional_storage_base_UniqueArray_i8 {
 
     #[inline]
     pub unsafe fn __Cr_dtor_78f5f(this: *mut Self) {
-        __optional_destruct_base_UniqueArray_i8_0::__Cr_dtor_998cc(
-            this as *mut __optional_destruct_base_UniqueArray_i8_0,
+        __Cr___optional_destruct_base_85709::<UniqueArray<i8>>::__Cr_dtor_998cc(
+            this as *mut __Cr___optional_destruct_base_85709<UniqueArray<i8>>,
         );
     }
 }
 
 impl __optional_copy_base_string_view_1 {
     #[inline]
-    pub unsafe fn new_in_place_t_string_ref(p1: in_place_t, p2: *const string) -> Self {
+    pub unsafe fn new_in_place_t_string_ref(p1: in_place_t, p2: *const basic_string<i8>) -> Self {
         Self { base: __optional_storage_base_string_view::new_in_place_t_string_ref(p1, p2) }
     }
 }
@@ -216,11 +211,7 @@ impl __optional_copy_base_Utf8Value_0 {
 
 impl __optional_copy_base_UniqueArray_i8_0 {
     #[inline]
-    pub unsafe fn ctor_in_place_t_UniqueArray_i8_ref(
-        this: *mut Self,
-        p1: in_place_t,
-        p2: *mut UniqueArray<i8, *mut i8>,
-    ) {
+    pub unsafe fn ctor_in_place_t_UniqueArray_i8_ref(this: *mut Self, p1: in_place_t, p2: *mut UniqueArray<i8>) {
         __optional_storage_base_UniqueArray_i8::ctor_in_place_t_UniqueArray_i8_ref(
             this as *mut __optional_storage_base_UniqueArray_i8,
             p1,
@@ -236,7 +227,7 @@ impl __optional_copy_base_UniqueArray_i8_0 {
 
 impl __optional_move_base_string_view_1 {
     #[inline]
-    pub unsafe fn new_in_place_t_string_ref(p1: in_place_t, p2: *const string) -> Self {
+    pub unsafe fn new_in_place_t_string_ref(p1: in_place_t, p2: *const basic_string<i8>) -> Self {
         Self {
             base: __optional_copy_base_string_view_1::new_in_place_t_string_ref(p1, p2),
             _of: std::marker::PhantomData,
@@ -269,11 +260,7 @@ impl __optional_move_base_Utf8Value_0 {
 
 impl __optional_move_base_UniqueArray_i8_0 {
     #[inline]
-    pub unsafe fn ctor_in_place_t_UniqueArray_i8_ref(
-        this: *mut Self,
-        p1: in_place_t,
-        p2: *mut UniqueArray<i8, *mut i8>,
-    ) {
+    pub unsafe fn ctor_in_place_t_UniqueArray_i8_ref(this: *mut Self, p1: in_place_t, p2: *mut UniqueArray<i8>) {
         __optional_copy_base_UniqueArray_i8_0::ctor_in_place_t_UniqueArray_i8_ref(
             this as *mut __optional_copy_base_UniqueArray_i8_0,
             p1,
@@ -289,7 +276,7 @@ impl __optional_move_base_UniqueArray_i8_0 {
 
 impl __optional_copy_assign_base_string_view_1 {
     #[inline]
-    pub unsafe fn new_in_place_t_string_ref(p1: in_place_t, p2: *const string) -> Self {
+    pub unsafe fn new_in_place_t_string_ref(p1: in_place_t, p2: *const basic_string<i8>) -> Self {
         Self { base: __optional_move_base_string_view_1::new_in_place_t_string_ref(p1, p2) }
     }
 }
@@ -319,11 +306,7 @@ impl __Cr___optional_copy_assign_base_bbc01<String__Utf8Value, __optional_move_b
 
 impl __optional_copy_assign_base_UniqueArray_i8_0 {
     #[inline]
-    pub unsafe fn ctor_in_place_t_UniqueArray_i8_ref(
-        this: *mut Self,
-        p1: in_place_t,
-        p2: *mut UniqueArray<i8, *mut i8>,
-    ) {
+    pub unsafe fn ctor_in_place_t_UniqueArray_i8_ref(this: *mut Self, p1: in_place_t, p2: *mut UniqueArray<i8>) {
         __optional_move_base_UniqueArray_i8_0::ctor_in_place_t_UniqueArray_i8_ref(
             this as *mut __optional_move_base_UniqueArray_i8_0,
             p1,
@@ -339,7 +322,7 @@ impl __optional_copy_assign_base_UniqueArray_i8_0 {
 
 impl __optional_move_assign_base_string_view_1 {
     #[inline]
-    pub unsafe fn new_in_place_t_string_ref(p1: in_place_t, p2: *const string) -> Self {
+    pub unsafe fn new_in_place_t_string_ref(p1: in_place_t, p2: *const basic_string<i8>) -> Self {
         Self { base: __optional_copy_assign_base_string_view_1::new_in_place_t_string_ref(p1, p2) }
     }
 }
@@ -371,11 +354,7 @@ impl __Cr___optional_move_assign_base_a32dd<String__Utf8Value, __optional_move_b
 
 impl __optional_move_assign_base_UniqueArray_i8_0 {
     #[inline]
-    pub unsafe fn ctor_in_place_t_UniqueArray_i8_ref(
-        this: *mut Self,
-        p1: in_place_t,
-        p2: *mut UniqueArray<i8, *mut i8>,
-    ) {
+    pub unsafe fn ctor_in_place_t_UniqueArray_i8_ref(this: *mut Self, p1: in_place_t, p2: *mut UniqueArray<i8>) {
         __optional_copy_assign_base_UniqueArray_i8_0::ctor_in_place_t_UniqueArray_i8_ref(
             this as *mut __optional_copy_assign_base_UniqueArray_i8_0,
             p1,
@@ -484,7 +463,7 @@ impl optional_UniqueArray_i8 {
     }
 
     #[inline]
-    pub unsafe fn ctor_UniqueArray_i8_0(this: *mut Self, __v: *mut UniqueArray<i8, *mut i8>) {
+    pub unsafe fn ctor_UniqueArray_i8_0(this: *mut Self, __v: *mut UniqueArray<i8>) {
         __optional_move_assign_base_UniqueArray_i8_0::ctor_in_place_t_UniqueArray_i8_ref(
             this as *mut __optional_move_assign_base_UniqueArray_i8_0,
             in_place,
@@ -495,7 +474,7 @@ impl optional_UniqueArray_i8 {
 
 impl optional_string_view {
     #[inline]
-    pub unsafe fn new_string_ref_0(__v: *const string) -> Self {
+    pub unsafe fn new_string_ref_0(__v: *const basic_string<i8>) -> Self {
         Self { base: __optional_move_assign_base_string_view_1::new_in_place_t_string_ref(in_place, __v) }
     }
 }

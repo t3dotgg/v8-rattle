@@ -34,7 +34,7 @@ use crate::lib::__vector::vector::{
 };
 use crate::lib::source_location::{__Cr_source_location___impl_value_794e1, source_location};
 use crate::lib::sstream::ostringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::tuple::{make_tuple_i8_array_ref_Builtin_ref_i32_ref_1148, tuple_const_i8_ptr_Builtin_i32};
 use crate::lib::unordered_map::{__Cr_op_eq_T_T_95895, unordered_map_i32_Handle_Object};
@@ -53,7 +53,7 @@ use crate::src::codegen::signature::{
 };
 use crate::src::common::assert_scope::DisallowJavascriptExecution;
 use crate::src::common::globals::{
-    AllocationHint, allocation_type, kAcquireLoad, kAdapt, kDontThrow, kTaggedAligned, language_mode,
+    AllocationHint, allocation_type, kAcquireLoad, kAdapt, kDontThrow, kMaxUInt32, kTaggedAligned, language_mode,
 };
 use crate::src::common::message_template::message_template;
 use crate::src::compiler::fast_api_calls::CanOptimizeFastSignature;
@@ -99,11 +99,11 @@ use crate::src::objects::casting::{
 use crate::src::objects::code_kind::CodeKind;
 use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::fixed_array::{
-    FixedArray, ProtectedFixedArray, TaggedArrayBase_FixedArray_Object, TaggedArrayBase_WeakFixedArray_MaybeObject,
-    TaggedArrayBase_a8fc, TaggedArrayBase_bb52, TrustedFixedArray, WeakArrayList, WeakFixedArray, kDefaultMode,
+    FixedArray, ProtectedFixedArray, TaggedArrayBase, TaggedArrayBase_a8fc, TaggedArrayBase_bb52, TrustedFixedArray,
+    WeakArrayList, WeakFixedArray, kDefaultMode,
 };
 use crate::src::objects::fixed_array_base::{FixedArrayBase, TrustedFixedArrayBase};
-use crate::src::objects::fixed_primitive_array::{ByteArray, FixedIntegerArrayBase, PrimitiveArrayBase_ByteArray_u8};
+use crate::src::objects::fixed_primitive_array::{ByteArray, FixedIntegerArrayBase, PrimitiveArrayBase};
 use crate::src::objects::function_kind::{IsClassConstructor, function_kind};
 use crate::src::objects::heap_object::{
     HeapObject, IsBigInt, IsJSBoundFunction_Tagged_HeapObject, IsJSFunction, IsJSFunction_Tagged_HeapObject,
@@ -126,12 +126,12 @@ use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String_;
 use crate::src::objects::tagged::{
-    MakeWeak, Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, Tagged_Union_ByteArray_FixedArray,
-    Tagged_Union_Smi_TrustedObject, internal_Tagged_c3d49,
+    MakeWeak, Tagged_MaybeObject, Tagged_Object, Tagged_Union_ByteArray_FixedArray, Tagged_Union_Smi_TrustedObject,
+    internal_Tagged_c3d49,
 };
 use crate::src::objects::tagged_impl::{ShortPrint__IO_FILE_ptr, TaggedImpl};
 use crate::src::objects::templates::{CFunctionWithSignature, FunctionTemplateInfo};
-use crate::src::objects::union::{JSAny, JSCallable, internal_Union_e13b5};
+use crate::src::objects::union::{JSAny, JSCallable, MaybeObject, internal_Union_e13b5};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::sandbox::trusted_pointer_scope::TrustedPointerPublishingScope;
@@ -157,9 +157,8 @@ use crate::src::wasm::wasm_constants::{
 };
 use crate::src::wasm::wasm_engine::{GetWasmImportWrapperCache, GetWasmStackEntryWrapperCache};
 use crate::src::wasm::wasm_features::{CompileTimeImports, WasmDetectedFeatures, WasmEnabledFeatures, compile_time_import};
-use crate::src::wasm::wasm_import_wrapper_cache::{
-    ImportWrapperCacheKey, ImportWrapperCacheKey_Hash, WasmImportWrapperCache,
-};
+use crate::src::wasm::wasm_import_wrapper_cache::{ImportWrapperCacheKey, WasmImportWrapperCache};
+use crate::src::wasm::wasm_limits::kV8MaxWasmMemories;
 use crate::src::wasm::wasm_module::{
     AddressTypeToStr, TypeDefinition, WasmElemSegment, WasmGlobal, WasmMemory, WasmModule, WasmModuleSignatureStorage,
     WasmTable,
@@ -197,14 +196,14 @@ pub unsafe fn CreateMapForType(
         Heap::wasm_canonical_rtts(Isolate::heap(isolate)),
         isolate,
     );
-    let maybe_canonical_map = TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+    let maybe_canonical_map = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
         canonical_rtts.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-            as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+            as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
         canonical_type_index.base.index,
     );
     if !maybe_canonical_map.base.IsCleared::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            maps.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            maps.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             type_index.base.index,
             Tagged_Object::new_TaggedImpl_1_usize(
                 maybe_canonical_map
@@ -230,21 +229,21 @@ pub unsafe fn CreateMapForType(
             Heap::wasm_shared_canonical_rtts(Isolate::heap(shared_space_isolate)),
             isolate,
         );
-        let maybe_shared_canonical_map = TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+        let maybe_shared_canonical_map = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
             shared_canonical_rtts.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
             canonical_type_index.base.index,
         );
         if !maybe_shared_canonical_map.base.IsCleared::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
-            TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
+            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
                 canonical_rtts.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
+                    as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 canonical_type_index.base.index,
                 maybe_shared_canonical_map,
                 kDefaultMode,
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                maps.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                maps.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 type_index.base.index,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     maybe_shared_canonical_map
@@ -265,9 +264,9 @@ pub unsafe fn CreateMapForType(
         // create maps in order, so the supertype map must exist already.
         rtt_parent = internal_direct_handle_T_Isolate_ptr_140_6c2a3::<Map>(
             internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     maps.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     supertype.base.index,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -292,23 +291,23 @@ pub unsafe fn CreateMapForType(
         }
         _ => {}
     }
-    TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
+    <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
         canonical_rtts.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-            as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
+            as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
         canonical_type_index.base.index,
         Tagged_MaybeObject::internal_new_T_674_249b7::<Map>(MakeWeak::<Map>(map.internal_op_deref_const_6bcd5())),
         kDefaultMode,
     );
-    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-        maps.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+        maps.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
         type_index.base.index,
         Tagged_Object::new_TaggedImpl_1_usize(map.internal_op_deref_const_6bcd5().base.base),
         kDefaultMode,
     );
     if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const type_.is_shared) {
-        TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
+        <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
             Heap::wasm_shared_canonical_rtts(Isolate::heap(shared_space_isolate)).op_arrow()
-                as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
+                as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
             canonical_type_index.base.index,
             Tagged_MaybeObject::internal_new_T_674_249b7::<Map>(MakeWeak::<Map>(map.internal_op_deref_const_6bcd5())),
             kDefaultMode,
@@ -370,8 +369,8 @@ pub unsafe fn IsFastCallSupportedSignature(sig: *const CFunctionInfo) -> bool {
 pub unsafe fn FindSupportedWasmFastApiFunction(
     isolate: *mut Isolate,
     expected_sig: *const CanonicalSig,
-    mut shared: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
-    api_func_data: internal_Tagged_c3d49<FunctionTemplateInfo, Tagged_HeapObject>,
+    mut shared: internal_Tagged_c3d49<SharedFunctionInfo>,
+    api_func_data: internal_Tagged_c3d49<FunctionTemplateInfo>,
     receiver_kind: ReceiverKind,
     only_first_allowed: bool,
 ) -> __Cr_optional_695cf<CFunctionWithSignature, __optional_move_base_CFunctionWithSignature_1> {
@@ -539,7 +538,7 @@ pub unsafe fn FindSupportedWasmFastApiFunction(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FindSupportedWasmFastApiFunction_Lambda {
-    pub shared: *mut internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+    pub shared: *mut internal_Tagged_c3d49<SharedFunctionInfo>,
     pub isolate: *mut Isolate,
 }
 
@@ -588,7 +587,7 @@ pub unsafe fn ResolveBoundJSFastApiFunction(
                 return false;
             }
             let bound_target_function = DirectHandle::<JSReceiver>::internal_new_T_Isolate_ptr_439a9(
-                internal_Tagged_c3d49::<JSReceiver, Tagged_HeapObject>::internal_new_T_768_847ed::<JSCallable>(
+                <internal_Tagged_c3d49<JSReceiver>>::internal_new_T_768_847ed::<JSCallable>(
                     JSBoundFunction::bound_target_function(
                         bound_target.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     ),
@@ -944,7 +943,7 @@ pub unsafe fn CheckForWellKnownImport(
             let js_signature = DirectHandle::<HeapObject>::new_Tagged_HeapObject_Isolate_ptr(FunctionTemplateInfo::signature(api_func_data.op_arrow()).base, isolate);
             let callback_data = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(FunctionTemplateInfo::callback_data(api_func_data.op_arrow(), kAcquireLoad), isolate);
             let fast_api_call_data = Factory::NewWasmFastApiCallData(Isolate::factory(isolate), js_signature, callback_data);
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(WasmTrustedInstanceData::well_known_imports(trusted_instance_data.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow() as *mut TaggedArrayBase_FixedArray_Object, func_index as u32, Tagged_Object::new_TaggedImpl_1_usize(fast_api_call_data.internal_op_deref_const_6bcd5().base.base), kDefaultMode);
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(WasmTrustedInstanceData::well_known_imports(trusted_instance_data.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow() as *mut TaggedArrayBase<FixedArray, Object>, func_index as u32, Tagged_Object::new_TaggedImpl_1_usize(fast_api_call_data.internal_op_deref_const_6bcd5().base.base), kDefaultMode);
             return well_known_import::kFastAPICall;
         }
     }
@@ -968,11 +967,11 @@ pub unsafe fn CheckForWellKnownImport(
                     0,
                 ))
             {
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     WasmTrustedInstanceData::well_known_imports(
                         trusted_instance_data.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     )
-                    .op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                    .op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                     func_index as u32,
                     bound_this,
                     kDefaultMode,
@@ -1288,11 +1287,7 @@ impl ResolvedWasmImport {
         rt::check!(!((*this).suspend_ == kSuspend && ((*this).kind_ == import_call_kind::kWasmToWasm || (*this).kind_ == import_call_kind::kReexportedJSFunction)), V8_Fatal, c"!(suspend_ == kSuspend && (kind_ == ImportCallKind::kWasmToWasm || kind_ == ImportCallKind::kReexportedJSFunction))");
     }
 
-    pub unsafe fn SetCallable(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        callable: internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn SetCallable(this: *mut Self, isolate: *mut Isolate, callable: internal_Tagged_c3d49<JSReceiver>) {
         Self::SetCallable_DirectHandle_JSReceiver(
             this,
             isolate,
@@ -1317,12 +1312,12 @@ impl ResolvedWasmImport {
             )
             .op_arrow(),
         );
-        let mut function_data = internal_Tagged_c3d49::<WasmFunctionData, Tagged_HeapObject>::new();
+        let mut function_data = <internal_Tagged_c3d49<WasmFunctionData>>::new();
         if TryCast_WasmFunctionData_8de0(
             SharedFunctionInfo::GetTrustedData(sfi.op_arrow(), IsolateForSandbox::new_Isolate(isolate)),
             &raw mut function_data,
         ) {
-            let mut exported_data = internal_Tagged_c3d49::<WasmExportedFunctionData, Tagged_HeapObject>::new();
+            let mut exported_data = <internal_Tagged_c3d49<WasmExportedFunctionData>>::new();
             if TryCast_3311(function_data, &raw mut exported_data)
                 && WasmExportedFunctionData::is_promising(exported_data.op_arrow())
             {
@@ -1351,11 +1346,11 @@ impl ResolvedWasmImport {
                 // FixedArray. If that ever becomes a problem, we could switch to some
                 // unique symbol (in read-only space). As of this writing, there are only
                 // two other users of this array, and they both store HeapObjects.
-                TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
                     WasmTrustedInstanceData::well_known_imports(
                         trusted_instance_data.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     )
-                    .op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                    .op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                     func_index as u32,
                     Smi::FromInt(well_known_import::kConfigureAllPrototypes as i32),
                 );
@@ -1380,7 +1375,7 @@ impl ResolvedWasmImport {
                 ));
         }
         if !(*this).trusted_function_data_.is_null() {
-            let mut data = internal_Tagged_c3d49::<WasmExportedFunctionData, Tagged_HeapObject>::new();
+            let mut data = <internal_Tagged_c3d49<WasmExportedFunctionData>>::new();
             if TryCast_3311((*this).trusted_function_data_.internal_op_deref_const_6bcd5(), &raw mut data) {
                 if !TypeCanonicalizer::IsCanonicalSubtype(
                     GetTypeCanonicalizer(),
@@ -1498,7 +1493,7 @@ impl ResolvedWasmImport {
 pub struct InstanceBuilder {
     pub isolate_: *mut Isolate,
     pub context_id_: Recorder_ContextId,
-    pub native_module_: shared_ptr<NativeModule, *mut NativeModule>,
+    pub native_module_: shared_ptr<NativeModule>,
     pub wire_bytes_: base_Vector_d161b<u8>,
     pub enabled_: WasmEnabledFeatures,
     pub module_: *const WasmModule,
@@ -1532,11 +1527,11 @@ impl InstanceBuilder {
         vector_JsType::__Cr_dtor_6810b(&raw mut (*this).well_known_imports_);
         DirectHandleVector::<Object>::dtor(&raw mut (*this).sanitized_imports_);
         DirectHandleVector::<WasmTagObject>::dtor(&raw mut (*this).tags_wrappers_);
-        shared_ptr::<NativeModule, *mut NativeModule>::dtor(&raw mut (*this).native_module_);
+        <shared_ptr<NativeModule>>::dtor(&raw mut (*this).native_module_);
     }
 
     #[inline]
-    pub unsafe fn ImportName(ret: *mut string, this: *mut Self, index: u32) {
+    pub unsafe fn ImportName(ret: *mut basic_string<i8>, this: *mut Self, index: u32) {
         let import = vector_WasmImport::op_index_const(&raw const (*(*this).module_).import_table, index as usize);
         let wire_bytes_start = (*this).wire_bytes_.data() as *const i8;
         rt::local!(oss, ostringstream);
@@ -1563,7 +1558,7 @@ impl InstanceBuilder {
 
     #[inline]
     pub unsafe fn ImportName_DirectHandle_String_(
-        ret: *mut string,
+        ret: *mut basic_string<i8>,
         this: *mut Self,
         index: u32,
         module_name: DirectHandle<String_>,
@@ -1803,8 +1798,8 @@ impl InstanceBuilder {
             NativeModule::counter_updates((*this).native_module_.op_arrow()),
             (*this).isolate_,
         );
-        WasmWrapperCache::<ImportWrapperCacheKey, ImportWrapperCacheKey_Hash>::PublishCounterUpdates(
-            GetWasmImportWrapperCache() as *mut WasmWrapperCache<ImportWrapperCacheKey, ImportWrapperCacheKey_Hash>,
+        <WasmWrapperCache<ImportWrapperCacheKey>>::PublishCounterUpdates(
+            GetWasmImportWrapperCache() as *mut WasmWrapperCache<ImportWrapperCacheKey>,
             (*this).isolate_,
         );
         WasmWrapperCache::<StackEntryWrapperCacheKey, StackEntryWrapperCacheKey_Hash>::PublishCounterUpdates(
@@ -1848,7 +1843,7 @@ impl InstanceBuilder {
         (*this).trusted_data_ = WasmTrustedInstanceData::New(
             (*this).isolate_,
             (*this).untrusted_module_object_,
-            shared_ptr::<NativeModule, *mut NativeModule>::__Cr_new_T_d58d3((*this).native_module_),
+            <shared_ptr<NativeModule>>::__Cr_new_T_d58d3((*this).native_module_),
             (*this).maybe_instance_map_,
         );
         // --------------------------------------------------------------------------
@@ -1865,20 +1860,21 @@ impl InstanceBuilder {
         if !Self::ProcessImportedMemories(this, memory_objects) {
             return Maybe::<bool>::v8_new_0d463();
         }
+        const { assert!(kV8MaxWasmMemories <= kMaxUInt32 as usize) };
         let num_memories = vector_WasmMemory::size(&raw const (*(*this).module_).memories) as u32;
         for memory_index in 0..num_memories {
-            if !IsUndefined(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            if !IsUndefined(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 memory_objects.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *const TaggedArrayBase_FixedArray_Object,
+                    as *const TaggedArrayBase<FixedArray, Object>,
                 memory_index,
             )) {
                 continue;
             }
             let mut memory_object = DirectHandle::<WasmMemoryObject>::new();
             if Self::AllocateMemory(this, memory_index).internal_ToHandle_T_const_282_87837(&raw mut memory_object) {
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     memory_objects.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     memory_index,
                     Tagged_Object::new_TaggedImpl_1_usize(memory_object.internal_op_deref_const_6bcd5().base.base),
                     kDefaultMode,
@@ -1901,13 +1897,13 @@ impl InstanceBuilder {
                 ),
             );
             fill_u8_ptr_i32(
-                PrimitiveArrayBase_ByteArray_u8::internal_begin_d7ccd(
+                <PrimitiveArrayBase<ByteArray, u8>>::internal_begin_d7ccd(
                     (*this).untagged_globals_.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut PrimitiveArrayBase_ByteArray_u8,
+                        as *mut PrimitiveArrayBase<ByteArray, u8>,
                 ),
-                PrimitiveArrayBase_ByteArray_u8::internal_end_3258b(
+                <PrimitiveArrayBase<ByteArray, u8>>::internal_end_3258b(
                     (*this).untagged_globals_.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut PrimitiveArrayBase_ByteArray_u8,
+                        as *mut PrimitiveArrayBase<ByteArray, u8>,
                 ),
                 &0,
             );
@@ -2033,9 +2029,9 @@ impl InstanceBuilder {
                     &raw mut dispatch_table,
                     MaybeDirectHandle::<Map>::new(),
                 );
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     tables.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     i,
                     Tagged_Object::new_TaggedImpl_1_usize(table_obj.internal_op_deref_const_6bcd5().base.base),
                     kDefaultMode,
@@ -2158,9 +2154,9 @@ impl InstanceBuilder {
                     (*vector_WasmElemSegment::op_index_const(&raw const (*(*this).module_).elem_segments, i as usize))
                         .status
                         == WasmElemSegment::kStatusDeclarative;
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     elements.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     i,
                     if is_declarative {
                         internal_Cast_T_SourceLocation_520_aeb07::<FixedArray>(
@@ -2271,9 +2267,9 @@ impl InstanceBuilder {
         while (i as usize) < num_memories {
             let memory = DirectHandle::<WasmMemoryObject>::internal_new_T_Isolate_ptr_439a9(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<WasmMemoryObject>(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         memory_objects.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     SourceLocation::CurrentIfDebug(),
@@ -2290,7 +2286,7 @@ impl InstanceBuilder {
         let mut i: u32 = 0;
         while (i as usize) < num_tables {
             'next: {
-                let mut dispatch_table = internal_Tagged_c3d49::<WasmDispatchTable, Tagged_HeapObject>::new();
+                let mut dispatch_table = <internal_Tagged_c3d49<WasmDispatchTable>>::new();
                 if !TryCast_affb(
                     WasmTrustedInstanceData::dispatch_table(
                         (*this).trusted_data_.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -2442,12 +2438,12 @@ impl InstanceBuilder {
                 c"module is not an object or function".as_ptr()
             };
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 ErrorThrower::TypeError(
                     (*this).thrower_,
                     c"%s: %s".as_ptr(),
                     rt::va!(
-                        string::__Cr_c_str_const_e0295({
+                        <basic_string<i8>>::__Cr_c_str_const_e0295({
                             Self::ImportName_DirectHandle_String_(t_1.p(), this, index, module_name);
                             t_1.live()
                         }),
@@ -2465,11 +2461,11 @@ impl InstanceBuilder {
             ));
         if value.is_null() {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 ErrorThrower::LinkError(
                     (*this).thrower_,
                     c"%s: import not found".as_ptr(),
-                    rt::va!(string::__Cr_c_str_const_e0295({
+                    rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                         Self::ImportName(t_2.p(), this, index);
                         t_2.live()
                     })),
@@ -2555,8 +2551,8 @@ impl InstanceBuilder {
     pub unsafe fn WriteGlobalValue(this: *mut Self, global: *const WasmGlobal, value: *const WasmValue) {
         if FlagValues::trace_wasm_instances.to_bool() {
             {
-                rt::temp!(t_1, string);
-                rt::temp!(t_2, string);
+                rt::temp!(t_1, basic_string<i8>);
+                rt::temp!(t_2, basic_string<i8>);
                 PrintF(
                     c"init [globals_start=%p + %u] = %s, type = %s\n".as_ptr(),
                     rt::va!(
@@ -2572,11 +2568,11 @@ impl InstanceBuilder {
                             )
                         } as *mut u8,
                         *(*global).index_in_buffer(),
-                        string::__Cr_c_str_const_e0295({
+                        <basic_string<i8>>::__Cr_c_str_const_e0295({
                             WasmValue::to_string(t_1.p(), value);
                             t_1.live()
                         }),
-                        string::__Cr_c_str_const_e0295({
+                        <basic_string<i8>>::__Cr_c_str_const_e0295({
                             ValueTypeBase::name(t_2.p(), &raw const (*global).type_.base);
                             t_2.live()
                         })
@@ -2587,9 +2583,9 @@ impl InstanceBuilder {
         if (*global).type_.base.is_numeric() {
             WasmValue::CopyTo(value, Self::GetRawUntaggedGlobalPtr_u8(this, global));
         } else {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 (*this).tagged_globals_.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_FixedArray_Object,
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 *(*global).index_in_buffer(),
                 WasmValue::to_ref(value).internal_op_deref_const_1a7e3(),
                 kDefaultMode,
@@ -2853,10 +2849,11 @@ impl InstanceBuilder {
                 let import = vector_WasmImport::op_index_const(import_table, index as usize);
                 if (*import).kind == kExternalGlobal
                     && has_magic_string_constants
-                    && (*import).module_name.length() as usize == string::__Cr_size_const_a6eef(magic_string_constants)
+                    && (*import).module_name.length() as usize
+                        == <basic_string<i8>>::__Cr_size_const_a6eef(magic_string_constants)
                     && equal_0429(
-                        string::__Cr_begin_const_a7072(magic_string_constants),
-                        string::__Cr_end_const_83253(magic_string_constants),
+                        <basic_string<i8>>::__Cr_begin_const_a7072(magic_string_constants),
+                        <basic_string<i8>>::__Cr_end_const_83253(magic_string_constants),
                         (*this).wire_bytes_.begin().offset((*import).module_name.offset() as isize),
                     )
                 {
@@ -2938,11 +2935,11 @@ impl InstanceBuilder {
         if !IsCallable(value.internal_op_deref_const_1a7e3()) {
             if !IsWasmSuspendingObject(value.internal_op_deref_const_1a7e3()) {
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     ErrorThrower::LinkError(
                         (*this).thrower_,
                         c"%s: function import requires a callable".as_ptr(),
-                        rt::va!(string::__Cr_c_str_const_e0295({
+                        rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                             Self::ImportName(t_1.p(), this, import_index as u32);
                             t_1.live()
                         })),
@@ -2955,11 +2952,11 @@ impl InstanceBuilder {
         // is resolved to preserve its identity. This handles exported functions as
         // well as functions constructed via other means (e.g. WebAssembly.Function).
         if WasmExternalFunction::IsWasmExternalFunction(value.internal_op_deref_const_1a7e3()) {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 WasmTrustedInstanceData::func_refs(
                     (*this).trusted_data_.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 )
-                .op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                .op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 func_index,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     WasmExternalFunction::func_ref(
@@ -3012,11 +3009,11 @@ impl InstanceBuilder {
         match kind {
             import_call_kind::kLinkError => {
                 {
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     ErrorThrower::LinkError(
                         (*this).thrower_,
                         c"%s: imported function does not match the expected type".as_ptr(),
-                        rt::va!(string::__Cr_c_str_const_e0295({
+                        rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                             Self::ImportName(t_2.p(), this, import_index as u32);
                             t_2.live()
                         })),
@@ -3095,7 +3092,7 @@ impl InstanceBuilder {
                 ImportedFunctionEntry::SetReexportedJSFunction(
                     &raw mut imported_entry,
                     import_data,
-                    shared_ptr::<WasmWrapperHandle, *mut WasmWrapperHandle>::__Cr_new_T_8c1f9(
+                    <shared_ptr<WasmWrapperHandle>>::__Cr_new_T_8c1f9(
                         optional_shared_ptr_WasmWrapperHandle::__Cr_op_deref_a3bed(wrapper_handle),
                     ),
                 );
@@ -3113,7 +3110,7 @@ impl InstanceBuilder {
                     &raw mut imported_entry,
                     (*this).isolate_,
                     callable,
-                    shared_ptr::<WasmWrapperHandle, *mut WasmWrapperHandle>::__Cr_new_T_8c1f9(&raw mut wrapper_handle),
+                    <shared_ptr<WasmWrapperHandle>>::__Cr_new_T_8c1f9(&raw mut wrapper_handle),
                     kNoSuspend,
                     expected_sig,
                 );
@@ -3132,7 +3129,7 @@ impl InstanceBuilder {
                 &raw mut imported_entry,
                 (*this).isolate_,
                 callable,
-                shared_ptr::<WasmWrapperHandle, *mut WasmWrapperHandle>::__Cr_new_2f63b(),
+                <shared_ptr<WasmWrapperHandle>>::__Cr_new_2f63b(),
                 kNoSuspend,
                 expected_sig,
             );
@@ -3161,7 +3158,7 @@ impl InstanceBuilder {
             &raw mut imported_entry,
             (*this).isolate_,
             callable,
-            shared_ptr::<WasmWrapperHandle, *mut WasmWrapperHandle>::__Cr_new_T_8c1f9(&raw mut wrapper_handle),
+            <shared_ptr<WasmWrapperHandle>>::__Cr_new_T_8c1f9(&raw mut wrapper_handle),
             ResolvedWasmImport::suspend(resolved),
             expected_sig,
         );
@@ -3178,11 +3175,11 @@ impl InstanceBuilder {
         let table = vector_WasmTable::op_index_const(&raw const (*(*this).module_).tables, table_index as usize);
         if !IsWasmTableObject(value.internal_op_deref_const_1a7e3()) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 ErrorThrower::LinkError(
                     (*this).thrower_,
                     c"%s: table import requires a WebAssembly.Table".as_ptr(),
-                    rt::va!(string::__Cr_c_str_const_e0295({
+                    rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                         Self::ImportName(t_1.p(), this, import_index as u32);
                         t_1.live()
                     })),
@@ -3268,11 +3265,11 @@ impl InstanceBuilder {
             table_type_module,
         ) {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 ErrorThrower::LinkError(
                     (*this).thrower_,
                     c"%s: imported table does not match the expected type".as_ptr(),
-                    rt::va!(string::__Cr_c_str_const_e0295({
+                    rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                         Self::ImportName(t_2.p(), this, import_index as u32);
                         t_2.live()
                     })),
@@ -3282,9 +3279,9 @@ impl InstanceBuilder {
         }
         // Note: {trusted_instance_data} is selected by the caller to be the
         // shared or non-shared part, depending on {table.shared}.
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
             WasmTrustedInstanceData::tables((*this).trusted_data_.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-                .op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                .op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             table_index as u32,
             Tagged_Object::new_TaggedImpl_1_usize(table_object.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
@@ -3356,11 +3353,11 @@ impl InstanceBuilder {
             != (*global).mutability
         {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 ErrorThrower::LinkError(
                     (*this).thrower_,
                     c"%s: imported global does not match the expected mutability".as_ptr(),
-                    rt::va!(string::__Cr_c_str_const_e0295({
+                    rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                         Self::ImportName(t_1.p(), this, import_index as u32);
                         t_1.live()
                     })),
@@ -3405,11 +3402,11 @@ impl InstanceBuilder {
         };
         if !valid_type {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 ErrorThrower::LinkError(
                     (*this).thrower_,
                     c"%s: imported global does not match the expected type".as_ptr(),
-                    rt::va!(string::__Cr_c_str_const_e0295({
+                    rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                         Self::ImportName(t_2.p(), this, import_index as u32);
                         t_2.live()
                     })),
@@ -3418,11 +3415,11 @@ impl InstanceBuilder {
             return false;
         }
         if (*global).mutability {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 WasmTrustedInstanceData::imported_mutable_globals_buffers(
                     (*this).trusted_data_.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 )
-                .op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                .op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 (*global).mutable_imported_global_index,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     WasmGlobalObject::buffer(global_object.op_arrow().internal_op_arrow_const_e867b().op_arrow())
@@ -3522,11 +3519,11 @@ impl InstanceBuilder {
         // be allowed to declare such a global (no validation error).
         if kWasmS128.op_eq((*global).type_) && !IsWasmGlobalObject(value.internal_op_deref_const_1a7e3()) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 ErrorThrower::LinkError(
                     (*this).thrower_,
                     c"%s: global import of type v128 must be a WebAssembly.Global".as_ptr(),
-                    rt::va!(string::__Cr_c_str_const_e0295({
+                    rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                         Self::ImportName(t_1.p(), this, import_index as u32);
                         t_1.live()
                     })),
@@ -3543,11 +3540,11 @@ impl InstanceBuilder {
         }
         if (*global).mutability {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 ErrorThrower::LinkError(
                     (*this).thrower_,
                     c"%s: imported mutable global must be a WebAssembly.Global object".as_ptr(),
-                    rt::va!(string::__Cr_c_str_const_e0295({
+                    rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                         Self::ImportName(t_2.p(), this, import_index as u32);
                         t_2.live()
                     })),
@@ -3568,12 +3565,12 @@ impl InstanceBuilder {
             .internal_ToHandle_T_const_282_87837(&raw mut wasm_value)
             {
                 {
-                    rt::temp!(t_3, string);
+                    rt::temp!(t_3, basic_string<i8>);
                     ErrorThrower::LinkError(
                         (*this).thrower_,
                         c"%s: %s".as_ptr(),
                         rt::va!(
-                            string::__Cr_c_str_const_e0295({
+                            <basic_string<i8>>::__Cr_c_str_const_e0295({
                                 Self::ImportName(t_3.p(), this, import_index as u32);
                                 t_3.live()
                             }),
@@ -3629,11 +3626,11 @@ impl InstanceBuilder {
             return true;
         }
         {
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             ErrorThrower::LinkError(
                 (*this).thrower_,
                 c"%s: global import must be a number, valid Wasm reference, or WebAssembly.Global object".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     Self::ImportName(t_6.p(), this, import_index as u32);
                     t_6.live()
                 })),
@@ -3676,11 +3673,11 @@ impl InstanceBuilder {
                     // TODO(14616): Implement shared tags.
                     if !IsWasmTagObject(value.internal_op_deref_const_1a7e3()) {
                         {
-                            rt::temp!(t_1, string);
+                            rt::temp!(t_1, basic_string<i8>);
                             ErrorThrower::LinkError(
                                 (*this).thrower_,
                                 c"%s: tag import requires a WebAssembly.Tag".as_ptr(),
-                                rt::va!(string::__Cr_c_str_const_e0295({
+                                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                                     Self::ImportName(t_1.p(), this, index as u32);
                                     t_1.live()
                                 })),
@@ -3704,11 +3701,11 @@ impl InstanceBuilder {
                         ),
                     ) {
                         {
-                            rt::temp!(t_2, string);
+                            rt::temp!(t_2, basic_string<i8>);
                             ErrorThrower::LinkError(
                                 (*this).thrower_,
                                 c"%s: imported tag does not match the expected type".as_ptr(),
-                                rt::va!(string::__Cr_c_str_const_e0295({
+                                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                                     Self::ImportName(t_2.p(), this, index as u32);
                                     t_2.live()
                                 })),
@@ -3761,11 +3758,11 @@ impl InstanceBuilder {
                 *DirectHandleVector::<Object>::op_index(&raw mut (*this).sanitized_imports_, import_index as usize);
             if !IsWasmMemoryObject(value.internal_op_deref_const_1a7e3()) {
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     ErrorThrower::LinkError(
                         (*this).thrower_,
                         c"%s: memory import must be a WebAssembly.Memory object".as_ptr(),
-                        rt::va!(string::__Cr_c_str_const_e0295({
+                        rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                             Self::ImportName(t_1.p(), this, import_index as u32);
                             t_1.live()
                         })),
@@ -3804,12 +3801,12 @@ impl InstanceBuilder {
             }
             if imported_cur_pages < (*memory).initial_pages {
                 {
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     ErrorThrower::LinkError(
                         (*this).thrower_,
                         c"%s: memory import has %u pages which is smaller than the declared initial of %u".as_ptr(),
                         rt::va!(
-                            string::__Cr_c_str_const_e0295({
+                            <basic_string<i8>>::__Cr_c_str_const_e0295({
                                 Self::ImportName(t_2.p(), this, import_index as u32);
                                 t_2.live()
                             }),
@@ -3825,12 +3822,12 @@ impl InstanceBuilder {
             if (*memory).has_maximum_pages {
                 if imported_maximum_pages < 0 {
                     {
-                        rt::temp!(t_3, string);
+                        rt::temp!(t_3, basic_string<i8>);
                         ErrorThrower::LinkError(
                             (*this).thrower_,
                             c"%s: memory import has no maximum limit, expected at most %u".as_ptr(),
                             rt::va!(
-                                string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     Self::ImportName(t_3.p(), this, import_index as u32);
                                     t_3.live()
                                 }),
@@ -3842,13 +3839,13 @@ impl InstanceBuilder {
                 }
                 if imported_maximum_pages as usize > (*memory).maximum_pages {
                     {
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         ErrorThrower::LinkError(
                             (*this).thrower_,
                             c"%s: memory import has a larger maximum size %u than the module's declared maximum %lu"
                                 .as_ptr(),
                             rt::va!(
-                                string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     Self::ImportName(t_4.p(), this, import_index as u32);
                                     t_4.live()
                                 }),
@@ -3864,12 +3861,12 @@ impl InstanceBuilder {
             let a_6 = BackingStore::is_shared(CppGCManaged_Ptr::<BackingStore>::op_arrow(&raw mut backing_store));
             if !base_op_eq_T_T_b5b25::<SharedFlagTag>(*p_5, a_6) {
                 {
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     ErrorThrower::LinkError(
                         (*this).thrower_,
                         c"%s: mismatch in shared state of memory, declared = %d, imported = %d".as_ptr(),
                         rt::va!(
-                            string::__Cr_c_str_const_e0295({
+                            <basic_string<i8>>::__Cr_c_str_const_e0295({
                                 Self::ImportName(t_7.p(), this, import_index as u32);
                                 t_7.live()
                             }),
@@ -3882,9 +3879,9 @@ impl InstanceBuilder {
                 }
                 return false;
             }
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 imported_memory_objects.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_FixedArray_Object,
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 memory_index,
                 Tagged_Object::new_TaggedImpl_1_usize(memory_object.internal_op_deref_const_6bcd5().base.base),
                 kDefaultMode,
@@ -3897,7 +3894,7 @@ impl InstanceBuilder {
         HeapObject::address(
             (*this).untagged_globals_.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject
         )
-        .wrapping_add(PrimitiveArrayBase_ByteArray_u8::internal_OffsetOfElementAt_i32_f163e(
+        .wrapping_add(<PrimitiveArrayBase<ByteArray, u8>>::internal_OffsetOfElementAt_i32_f163e(
             *(*global).index_in_buffer() as i32,
         ) as usize) as *mut u8
     }
@@ -3923,9 +3920,9 @@ impl InstanceBuilder {
                 return;
             }
             if (*global).type_.base.is_ref() {
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     (*this).tagged_globals_.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     *(*global).index_in_buffer(),
                     WasmValue::to_ref(&to_value(result)).internal_op_deref_const_1a7e3(),
                     kDefaultMode,
@@ -4057,11 +4054,12 @@ impl InstanceBuilder {
                 kExternalTable => {
                     value = internal_direct_handle_T_Isolate_ptr_140_5390d::<JSAny>(
                         internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<JSAny>(
-                            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                                 WasmTrustedInstanceData::tables(
                                     (*this).trusted_data_.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                                 )
-                                .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                                .op_arrow()
+                                    as *const TaggedArrayBase<FixedArray, Object>,
                                 (*exp).index,
                             ),
                             SourceLocation::CurrentIfDebug(),
@@ -4109,11 +4107,12 @@ impl InstanceBuilder {
                         buffer = internal_Cast_Tagged_Object_SourceLocation_520_b46eb::<
                             internal_Union_e13b5<ByteArray, FixedArray>,
                         >(
-                            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                                 WasmTrustedInstanceData::imported_mutable_globals_buffers(
                                     (*this).trusted_data_.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                                 )
-                                .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                                .op_arrow()
+                                    as *const TaggedArrayBase<FixedArray, Object>,
                                 (*global).mutable_imported_global_index,
                             ),
                             SourceLocation::CurrentIfDebug(),
@@ -4132,7 +4131,7 @@ impl InstanceBuilder {
                                 (*this).trusted_data_.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                             ),
                         );
-                        TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(
+                        <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(
                             *(*global).index_in_buffer() as i32,
                         ) as u32
                     } else {
@@ -4142,7 +4141,7 @@ impl InstanceBuilder {
                                 (*this).trusted_data_.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                             ),
                         );
-                        PrimitiveArrayBase_ByteArray_u8::internal_OffsetOfElementAt_i32_f163e(
+                        <PrimitiveArrayBase<ByteArray, u8>>::internal_OffsetOfElementAt_i32_f163e(
                             *(*global).index_in_buffer() as i32,
                         ) as u32
                     };
@@ -4260,7 +4259,7 @@ pub unsafe fn SetFunctionTablePlaceholder(
     entry_index: u32,
     func_index: u32,
 ) {
-    let mut func_ref = internal_Tagged_c3d49::<WasmFuncRef, Tagged_HeapObject>::new();
+    let mut func_ref = <internal_Tagged_c3d49<WasmFuncRef>>::new();
     if WasmTrustedInstanceData::try_get_func_ref(
         trusted_instance_data.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
         func_index as i32,
@@ -4308,9 +4307,9 @@ pub unsafe fn SetFunctionTableNullEntry(
     dispatch_table: DirectHandle<WasmDispatchTable>,
     entry_index: u32,
 ) {
-    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
         WasmTableObject::entries(table_object.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-            as *mut TaggedArrayBase_FixedArray_Object,
+            as *mut TaggedArrayBase<FixedArray, Object>,
         entry_index,
         Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).wasm_null().base.base.base),
         kDefaultMode,
@@ -4337,11 +4336,11 @@ impl InstanceBuilder {
                 }
                 let table_object = DirectHandle::<WasmTableObject>::internal_new_T_Isolate_ptr_439a9(
                     internal_Cast_Tagged_Object_SourceLocation_520_19179::<WasmTableObject>(
-                        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                             WasmTrustedInstanceData::tables(
                                 (*this).trusted_data_.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                             )
-                            .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                            .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                             table_index as u32,
                         ),
                         SourceLocation::CurrentIfDebug(),
@@ -4571,11 +4570,11 @@ pub unsafe fn InitializeElementSegment(
     segment_index: u32,
     precreate_external_functions: PrecreateExternal,
 ) -> __Cr_optional_15d95<i32> {
-    if !IsUndefined(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+    if !IsUndefined(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
         WasmTrustedInstanceData::element_segments(
             trusted_instance_data.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
         )
-        .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
         segment_index,
     )) {
         return __Cr_optional_15d95::<i32>::__Cr_new_fc009();
@@ -4607,7 +4606,6 @@ pub unsafe fn InitializeElementSegment(
         // FOR_WITH_HANDLE_SCOPE saves another 50ns per function.
         let elem_count = (*elem_segment).element_count as usize;
         let mut pc = Decoder::pc(decoder);
-        let for_with_handle_isolate = isolate;
         let mut i: usize = 0;
         let mut should_exit = i >= elem_count;
         let mut for_with_handle_limit = i.wrapping_add(1024);
@@ -4616,7 +4614,7 @@ pub unsafe fn InitializeElementSegment(
             true
         } {
             {
-                let _loop_scope = rt::scoped(HandleScope::new(for_with_handle_isolate));
+                let _loop_scope = rt::scoped(HandleScope::new(isolate));
                 while i < elem_count
                     && (i < for_with_handle_limit || {
                         should_exit = false;
@@ -4639,9 +4637,9 @@ pub unsafe fn InitializeElementSegment(
                         *function_index as i32,
                         precreate_external_functions,
                     );
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                         result.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *mut TaggedArrayBase_FixedArray_Object,
+                            as *mut TaggedArrayBase<FixedArray, Object>,
                         i as u32,
                         Tagged_Object::new_TaggedImpl_1_usize(value.internal_op_deref_const_6bcd5().base.base),
                         kDefaultMode,
@@ -4668,8 +4666,9 @@ pub unsafe fn InitializeElementSegment(
             if is_error(value) {
                 return __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(to_error(value));
             }
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                result.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
                 WasmValue::to_ref(&to_value(value)).internal_op_deref_const_1a7e3(),
                 kDefaultMode,
@@ -4677,11 +4676,11 @@ pub unsafe fn InitializeElementSegment(
             i = i.wrapping_add(1);
         }
     }
-    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
         WasmTrustedInstanceData::element_segments(
             trusted_instance_data.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
         )
-        .op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        .op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
         segment_index,
         Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base),
         kDefaultMode,
@@ -4727,11 +4726,11 @@ impl InstanceBuilder {
                 let count = (*elem_segment).element_count as usize;
                 let table_object = DirectHandle::<WasmTableObject>::internal_new_T_Isolate_ptr_439a9(
                     internal_Cast_Tagged_Object_SourceLocation_520_19179::<WasmTableObject>(
-                        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                             WasmTrustedInstanceData::tables(
                                 (*this).trusted_data_.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                             )
-                            .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                            .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                             table_index,
                         ),
                         SourceLocation::CurrentIfDebug(),
@@ -4840,11 +4839,11 @@ impl InstanceBuilder {
                 }
                 // Active segment have to be set to empty after instance initialization
                 // (much like passive segments after dropping).
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     WasmTrustedInstanceData::element_segments(
                         (*this).trusted_data_.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     )
-                    .op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                    .op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                     segment_index,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         FactoryBase::<Factory>::internal_empty_fixed_array_fccb0(

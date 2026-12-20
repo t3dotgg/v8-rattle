@@ -45,8 +45,8 @@ use crate::lib::__vector::vector::{
 use crate::lib::initializer_list::{initializer_list, initializer_list_string_view};
 use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8_3740, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
-    op_eq_i8_char_traits_i8_allocator_i8, string,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8_3740,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, op_eq_i8_char_traits_i8_allocator_i8,
 };
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapPolicy_string_view_Binding_ptr;
@@ -412,14 +412,14 @@ impl CodeGen {
         let r = Self::rng(this);
         if Random::Chance(r, Tunable::call(kLiteralRandomStringChance.p())) {
             // Short random ASCII string.
-            rt::local!(s, string);
-            string::ctor(s);
+            rt::local!(s, basic_string<i8>);
+            <basic_string<i8>>::ctor(s);
             let _s = rt::guard(s);
             let n = Random::Range(r, 0, Tunable::AsInt(kLiteralRandomStringMaxLength.p()) as isize) as i32;
             for _ in 0..n {
-                string::push_back(s, (b'a' as usize).wrapping_add(Random::Index(r, 26)) as i8);
+                <basic_string<i8>>::push_back(s, (b'a' as usize).wrapping_add(Random::Index(r, 26)) as i8);
             }
-            return Str(Self::tree(this), string::to_string_view(s)) as *mut Expression;
+            return Str(Self::tree(this), <basic_string<i8>>::to_string_view(s)) as *mut Expression;
         }
         if Random::Chance(r, Tunable::call(kLiteralPropertyNameStringChance.p())) {
             // Property name as string (useful for computed access).
@@ -493,10 +493,10 @@ impl CodeGen {
             ) as *mut Expression;
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             BigInt(
                 Self::tree(this),
-                string::to_string_view({
+                <basic_string<i8>>::to_string_view({
                     to_string_isize(t_1.p(), Random::Range(r, 0, Tunable::AsInt(kLiteralRandomBigintMax.p()) as isize));
                     t_1.live()
                 }),
@@ -608,20 +608,20 @@ impl RegExpPatternBuilder {
     }
 
     #[inline]
-    pub unsafe fn Build(ret: *mut string, this: *mut Self) {
-        string::ctor(ret);
+    pub unsafe fn Build(ret: *mut basic_string<i8>, this: *mut Self) {
+        <basic_string<i8>>::ctor(ret);
         let _out = rt::guard(ret);
         Self::Disjunction(this, 0, ret);
         core::mem::forget(_out);
     }
 
     #[inline]
-    pub unsafe fn Disjunction(this: *mut Self, depth: i32, out: *mut string) {
+    pub unsafe fn Disjunction(this: *mut Self, depth: i32, out: *mut basic_string<i8>) {
         let alternatives: i32 =
             if Random::Chance((*this).r_, 0.25) { 2i32.wrapping_add(Random::Index((*this).r_, 2) as i32) } else { 1 };
         for i in 0..alternatives {
             if i > 0 {
-                string::op_add_assign(out, b'|' as i8);
+                <basic_string<i8>>::op_add_assign(out, b'|' as i8);
             }
             let terms: i32 =
                 1i32.wrapping_add(Random::Index((*this).r_, Tunable::AsInt(kRegExpMaxTerms.p()) as usize) as i32);
@@ -632,7 +632,7 @@ impl RegExpPatternBuilder {
     }
 
     #[inline]
-    pub unsafe fn Term(this: *mut Self, depth: i32, out: *mut string) {
+    pub unsafe fn Term(this: *mut Self, depth: i32, out: *mut basic_string<i8>) {
         let nest = depth < Tunable::AsInt(kRegExpMaxDepth.p());
         match Random::Index((*this).r_, if nest { 9i32 } else { 6i32 } as usize) {
             0 | 1 => {
@@ -644,7 +644,7 @@ impl RegExpPatternBuilder {
                 Self::Quantifier(this, out);
             }
             3 => {
-                string::op_add_assign_i8_ptr(
+                <basic_string<i8>>::op_add_assign_i8_ptr(
                     out,
                     Random::Pick_87::<*const i8>(
                         (*this).r_,
@@ -660,7 +660,7 @@ impl RegExpPatternBuilder {
                 Self::Backreference(this, out);
             }
             5 => {
-                string::op_add_assign(out, b'.' as i8);
+                <basic_string<i8>>::op_add_assign(out, b'.' as i8);
                 Self::Quantifier(this, out);
             }
             6 => {
@@ -670,7 +670,7 @@ impl RegExpPatternBuilder {
             7 => {
                 // Never quantified: an error for lookbehinds, and for all
                 // lookarounds in unicode mode.
-                string::op_add_assign_i8_ptr(
+                <basic_string<i8>>::op_add_assign_i8_ptr(
                     out,
                     Random::Pick_87::<*const i8>(
                         (*this).r_,
@@ -682,10 +682,10 @@ impl RegExpPatternBuilder {
                     ),
                 );
                 Self::Disjunction(this, depth.wrapping_add(1), out);
-                string::op_add_assign(out, b')' as i8);
+                <basic_string<i8>>::op_add_assign(out, b')' as i8);
             }
             _ => {
-                string::op_add_assign_i8_ptr(
+                <basic_string<i8>>::op_add_assign_i8_ptr(
                     out,
                     Random::Pick_87::<*const i8>(
                         (*this).r_,
@@ -703,17 +703,17 @@ impl RegExpPatternBuilder {
                     ),
                 );
                 Self::Disjunction(this, depth.wrapping_add(1), out);
-                string::op_add_assign(out, b')' as i8);
+                <basic_string<i8>>::op_add_assign(out, b')' as i8);
                 Self::Quantifier(this, out);
             }
         }
     }
 
     #[inline]
-    pub unsafe fn Atom(this: *mut Self, out: *mut string) {
+    pub unsafe fn Atom(this: *mut Self, out: *mut basic_string<i8>) {
         match Random::Index((*this).r_, 4) {
             0 => {
-                string::op_add_assign_i8_ptr(
+                <basic_string<i8>>::op_add_assign_i8_ptr(
                     out,
                     Random::Pick_87::<*const i8>(
                         (*this).r_,
@@ -739,7 +739,7 @@ impl RegExpPatternBuilder {
                 );
             }
             1 => {
-                string::op_add_assign_i8_ptr(
+                <basic_string<i8>>::op_add_assign_i8_ptr(
                     out,
                     Random::Pick_87::<*const i8>(
                         (*this).r_,
@@ -765,7 +765,7 @@ impl RegExpPatternBuilder {
             2 => {
                 let mut t_1 = rt::room!([*const i8; 4]);
                 let mut t_2 = rt::room!([*const i8; 3]);
-                string::op_add_assign_i8_ptr(
+                <basic_string<i8>>::op_add_assign_i8_ptr(
                     out,
                     if (*this).unicode_ {
                         Random::Pick_87::<*const i8>(
@@ -799,7 +799,7 @@ impl RegExpPatternBuilder {
             }
             _ => {
                 if (*this).unicode_ {
-                    string::op_add_assign_i8_ptr(
+                    <basic_string<i8>>::op_add_assign_i8_ptr(
                         out,
                         Random::Pick_87::<*const i8>(
                             (*this).r_,
@@ -818,7 +818,7 @@ impl RegExpPatternBuilder {
                         ),
                     );
                 } else {
-                    string::op_add_assign_i8_ptr(
+                    <basic_string<i8>>::op_add_assign_i8_ptr(
                         out,
                         Random::Pick_87::<*const i8>(
                             (*this).r_,
@@ -836,9 +836,9 @@ impl RegExpPatternBuilder {
     }
 
     #[inline]
-    pub unsafe fn Class(this: *mut Self, out: *mut string) {
+    pub unsafe fn Class(this: *mut Self, out: *mut basic_string<i8>) {
         if (*this).sets_ && Random::Chance((*this).r_, 0.4) {
-            string::op_add_assign_i8_ptr(
+            <basic_string<i8>>::op_add_assign_i8_ptr(
                 out,
                 Random::Pick_87::<*const i8>(
                     (*this).r_,
@@ -856,7 +856,7 @@ impl RegExpPatternBuilder {
             );
             return;
         }
-        string::op_add_assign_i8_ptr(
+        <basic_string<i8>>::op_add_assign_i8_ptr(
             out,
             Random::Pick_87::<*const i8>(
                 (*this).r_,
@@ -878,22 +878,22 @@ impl RegExpPatternBuilder {
     }
 
     #[inline]
-    pub unsafe fn Group(this: *mut Self, depth: i32, out: *mut string) {
+    pub unsafe fn Group(this: *mut Self, depth: i32, out: *mut basic_string<i8>) {
         match Random::Index((*this).r_, 3) {
             0 => {
-                string::op_add_assign(out, b'(' as i8);
+                <basic_string<i8>>::op_add_assign(out, b'(' as i8);
                 (*this).groups_ = (*this).groups_.wrapping_add(1);
             }
             1 => {
-                string::op_add_assign_i8_ptr(out, c"(?:".as_ptr());
+                <basic_string<i8>>::op_add_assign_i8_ptr(out, c"(?:".as_ptr());
             }
             _ => {
                 (*this).names_ = (*this).names_.wrapping_add(1);
                 (*this).groups_ = (*this).groups_.wrapping_add(1);
                 {
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_1, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         t_1.p(),
                         {
@@ -905,21 +905,21 @@ impl RegExpPatternBuilder {
                         },
                         c">".as_ptr(),
                     );
-                    string::op_add_assign_string_ref(out, t_1.live());
+                    <basic_string<i8>>::op_add_assign_string_ref(out, t_1.live());
                 }
             }
         }
         Self::Disjunction(this, depth.wrapping_add(1), out);
-        string::op_add_assign(out, b')' as i8);
+        <basic_string<i8>>::op_add_assign(out, b')' as i8);
     }
 
     #[inline]
-    pub unsafe fn Backreference(this: *mut Self, out: *mut string) {
+    pub unsafe fn Backreference(this: *mut Self, out: *mut basic_string<i8>) {
         if (*this).names_ > 0 && Random::Coin((*this).r_) {
             {
-                rt::temp!(t_3, string);
-                rt::temp!(t_2, string);
-                rt::temp!(t_1, string);
+                rt::temp!(t_3, basic_string<i8>);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_1, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     t_1.p(),
                     {
@@ -934,14 +934,14 @@ impl RegExpPatternBuilder {
                     },
                     c">".as_ptr(),
                 );
-                string::op_add_assign_string_ref(out, t_1.live());
+                <basic_string<i8>>::op_add_assign_string_ref(out, t_1.live());
             }
         } else if (*this).groups_ > 0 {
             // In a group, so that a following digit does not extend the number.
             {
-                rt::temp!(t_6, string);
-                rt::temp!(t_5, string);
-                rt::temp!(t_4, string);
+                rt::temp!(t_6, basic_string<i8>);
+                rt::temp!(t_5, basic_string<i8>);
+                rt::temp!(t_4, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     t_4.p(),
                     {
@@ -956,7 +956,7 @@ impl RegExpPatternBuilder {
                     },
                     c")".as_ptr(),
                 );
-                string::op_add_assign_string_ref(out, t_4.live());
+                <basic_string<i8>>::op_add_assign_string_ref(out, t_4.live());
             }
         } else {
             Self::Atom(this, out);
@@ -964,11 +964,11 @@ impl RegExpPatternBuilder {
     }
 
     #[inline]
-    pub unsafe fn Quantifier(this: *mut Self, out: *mut string) {
+    pub unsafe fn Quantifier(this: *mut Self, out: *mut basic_string<i8>) {
         if !Random::Chance((*this).r_, 0.4) {
             return;
         }
-        string::op_add_assign_i8_ptr(
+        <basic_string<i8>>::op_add_assign_i8_ptr(
             out,
             Random::Pick_87::<*const i8>(
                 (*this).r_,
@@ -986,7 +986,7 @@ impl RegExpPatternBuilder {
             ),
         );
         if Random::Chance((*this).r_, 0.3) {
-            string::op_add_assign(out, b'?' as i8);
+            <basic_string<i8>>::op_add_assign(out, b'?' as i8);
         }
     }
 }
@@ -998,8 +998,8 @@ impl CodeGen {
             let re = Random::Pick::<pair_string_view_string_view>(r, Environment::regexps(Self::env(this)));
             return RegExp(Self::tree(this), (*re).first, (*re).second) as *mut Expression;
         }
-        rt::local!(flags, string);
-        string::ctor(flags);
+        rt::local!(flags, basic_string<i8>);
+        <basic_string<i8>>::ctor(flags);
         let _flags = rt::guard(flags);
         {
             rt::local!(t_1, [i8; 6]);
@@ -1012,25 +1012,25 @@ impl CodeGen {
             let range_1 = initializer_list::<i8> { __begin_: t_1 as *const i8, __size_: 6 };
             for flag in rt::values(range_1.begin(), range_1.end()) {
                 if Random::Chance(r, Tunable::call(kRegExpFlagChance.p())) {
-                    string::op_add_assign(flags, flag);
+                    <basic_string<i8>>::op_add_assign(flags, flag);
                 }
             }
         }
         let unicode = Random::Chance(r, Tunable::call(kRegExpFlagChance.p()));
         let sets = unicode && Random::Coin(r);
         if unicode {
-            string::op_add_assign(flags, if sets { b'v' as i8 } else { b'u' as i8 });
+            <basic_string<i8>>::op_add_assign(flags, if sets { b'v' as i8 } else { b'u' as i8 });
         }
         let mut builder = RegExpPatternBuilder::new(r, unicode, sets);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             RegExp(
                 Self::tree(this),
-                string::to_string_view({
+                <basic_string<i8>>::to_string_view({
                     RegExpPatternBuilder::Build(t_2.p(), &raw mut builder);
                     t_2.live()
                 }),
-                string::to_string_view(flags),
+                <basic_string<i8>>::to_string_view(flags),
             ) as *mut Expression
         }
     }
@@ -2901,9 +2901,9 @@ impl CodeGen {
         }
         if numeric {
             let value: f64 = {
-                rt::temp!(t_1, string);
-                string::ctor_string_view_0(t_1.p(), name, rt::zeroed!(allocator<i8>));
-                strtod(string::__Cr_c_str_const_e0295(t_1.live()), std::ptr::null_mut::<*mut i8>())
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_string_view_0(t_1.p(), name, rt::zeroed!(allocator<i8>));
+                strtod(<basic_string<i8>>::__Cr_c_str_const_e0295(t_1.live()), std::ptr::null_mut::<*mut i8>())
             };
             return Index(Self::tree(this), object, Num(Self::tree(this), value) as *mut Expression) as *mut Expression;
         }

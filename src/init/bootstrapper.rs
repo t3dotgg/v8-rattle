@@ -25,7 +25,7 @@ use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_template::ObjectTemplate;
 use crate::include::v8_value::Value;
 use crate::lib::__memory::unique_ptr::unique_ptr_Extension;
-use crate::lib::__optional::optional::optional_Tagged_NativeContext;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair_DirectHandle_JSObject_Builtin};
 use crate::lib::array::{__Cr_array_b7f31, array_DirectHandle_Name_2, array_DirectHandle_Name_3};
@@ -115,10 +115,7 @@ use crate::src::objects::elements_kind::{
 };
 use crate::src::objects::field_index::FieldIndex;
 use crate::src::objects::field_type::FieldType;
-use crate::src::objects::fixed_array::{
-    FixedArray, TaggedArrayBase_FixedArray_Object, TaggedArrayBase_WeakFixedArray_MaybeObject, WeakFixedArray,
-    kDefaultMode,
-};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, WeakFixedArray, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::function_kind::{IsResumableFunction, function_kind};
 use crate::src::objects::hash_table::{EphemeronHashTable, EphemeronHashTableShape, HashTable};
@@ -137,7 +134,9 @@ use crate::src::objects::js_date_time_format::JSDateTimeFormat;
 use crate::src::objects::js_display_names::JSDisplayNames;
 use crate::src::objects::js_disposable_stack::{JSAsyncDisposableStack, JSDisposableStackBase, JSSyncDisposableStack};
 use crate::src::objects::js_duration_format::JSDurationFormat;
-use crate::src::objects::js_function::{JSBoundFunction, JSFunction, JSFunctionWithPrototype, JSWrappedFunction};
+use crate::src::objects::js_function::{
+    JSBoundFunction, JSFunction, JSFunctionOrBoundFunctionOrWrappedFunction, JSFunctionWithPrototype, JSWrappedFunction,
+};
 use crate::src::objects::js_generator::JSAsyncFunctionObject;
 use crate::src::objects::js_iterator_helpers::{
     JSIteratorConcatHelper, JSIteratorDropHelper, JSIteratorFilterHelper, JSIteratorFlatMapHelper, JSIteratorMapHelper,
@@ -199,12 +198,11 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, SeqOneByteString, String_};
 use crate::src::objects::struct_::AccessorPair;
 use crate::src::objects::tagged::{
-    MakeWeak, Tagged_HeapObject, Tagged_JSPrototype, Tagged_MaybeObject, Tagged_Object, internal_Tagged_351e1,
-    internal_Tagged_c3d49,
+    MakeWeak, Tagged_JSPrototype, Tagged_MaybeObject, Tagged_Object, internal_Tagged_351e1, internal_Tagged_c3d49,
 };
 use crate::src::objects::templates::{FunctionTemplateInfo, ObjectTemplateInfo, TemplateInfo};
 use crate::src::objects::union::{
-    JSAny, Union_JSReceiver_Map_Tuple2_TheHole, Union_JSReceiver_Null_Hole, internal_Union_e13b5,
+    JSAny, MaybeObject, Union_JSReceiver_Map_Tuple2_TheHole, Union_JSReceiver_Null_Hole, internal_Union_e13b5,
 };
 use crate::src::objects::visitors::{RootVisitor, RootVisitor_vtable, VisitorSynchronization, root};
 use crate::src::roots::roots::ReadOnlyRoots;
@@ -218,11 +216,11 @@ use rt::offset_of;
 impl SourceCodeCache {
     pub unsafe fn Initialize(this: *mut Self, isolate: *mut Isolate, create_heap_objects: bool) {
         (*this).cache_ = if create_heap_objects {
-            internal_Tagged_c3d49::<FixedArray, Tagged_HeapObject>::internal_new_T_768_ad19d::<FixedArray>(
+            <internal_Tagged_c3d49<FixedArray>>::internal_new_T_768_ad19d::<FixedArray>(
                 ReadOnlyRoots::new_Isolate_ptr(isolate).empty_fixed_array(),
             )
         } else {
-            internal_Tagged_c3d49::<FixedArray, Tagged_HeapObject>::new()
+            <internal_Tagged_c3d49<FixedArray>>::new()
         };
     }
 
@@ -247,8 +245,8 @@ impl SourceCodeCache {
         let mut i: u32 = 0;
         while i < cache_len {
             let str_ = internal_Cast_Tagged_Object_SourceLocation_520_19179::<SeqOneByteString>(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    (*this).cache_.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    (*this).cache_.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -256,8 +254,8 @@ impl SourceCodeCache {
             if String_::IsOneByteEqualTo(str_.op_arrow() as *mut String_, name) {
                 *handle = internal_direct_handle_T_Isolate_ptr_140_6c2a3::<SharedFunctionInfo>(
                     internal_Cast_Tagged_Object_SourceLocation_520_19179::<SharedFunctionInfo>(
-                        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                            (*this).cache_.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                            (*this).cache_.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                             i.wrapping_add(1),
                         ),
                         SourceLocation::CurrentIfDebug(),
@@ -290,7 +288,7 @@ impl SourceCodeCache {
                 AllocationHint::new(),
             ),
         );
-        TaggedArrayBase_FixedArray_Object::CopyElements_Tagged_FixedArray(
+        <TaggedArrayBase<FixedArray, Object>>::CopyElements_Tagged_FixedArray(
             isolate,
             new_array.internal_op_deref_const_6bcd5(),
             0,
@@ -308,14 +306,14 @@ impl SourceCodeCache {
             )
             .ToHandleChecked(),
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            (*this).cache_.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            (*this).cache_.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             length,
             Tagged_Object::new_TaggedImpl_1_usize(str_.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            (*this).cache_.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            (*this).cache_.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             length.wrapping_add(1),
             Tagged_Object::new_TaggedImpl_1_usize(shared.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
@@ -1204,7 +1202,7 @@ impl Genesis {
         let sfi = JSFunction::shared(empty_function.op_arrow().internal_op_arrow_const_e867b().op_arrow());
         SharedFunctionInfo::set_raw_scope_info(
             sfi.op_arrow(),
-            internal_Tagged_c3d49::<ScopeInfo, Tagged_HeapObject>::internal_new_T_768_ad19d::<ScopeInfo>(
+            <internal_Tagged_c3d49<ScopeInfo>>::internal_new_T_768_ad19d::<ScopeInfo>(
                 roots.empty_function_scope_info(),
             ),
             UPDATE_WRITE_BARRIER,
@@ -2182,13 +2180,13 @@ impl Genesis {
             DirectHandle::<NativeContext>::internal_new_T_674_f08ef(Factory::NewNativeContext(Self::factory(this)));
         Heap::AddToWeakNativeContextList(
             Isolate::heap(Self::isolate(this)),
-            internal_Tagged_c3d49::<Context, Tagged_HeapObject>::internal_new_T_768_2b277::<NativeContext>(
+            <internal_Tagged_c3d49<Context>>::internal_new_T_768_2b277::<NativeContext>(
                 Self::native_context(this).internal_op_deref_const_6bcd5(),
             ),
         );
         Isolate::set_context(
             Self::isolate(this),
-            internal_Tagged_c3d49::<Context, Tagged_HeapObject>::internal_new_T_768_2b277::<NativeContext>(
+            <internal_Tagged_c3d49<Context>>::internal_new_T_768_2b277::<NativeContext>(
                 Self::native_context(this).internal_op_deref_const_6bcd5(),
             ),
         );
@@ -5159,16 +5157,14 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle<JSObject> {
 /// The lazy Temporal accessors may be reached cross-realm, in which case the
 /// current context is the caller's. Initialize Temporal in the holder's realm,
 /// since the result is installed on the holder.
-pub unsafe fn GetHolderNativeContext(
-    info: *const PropertyCallbackInfo<Value>,
-) -> internal_Tagged_c3d49<NativeContext, Tagged_HeapObject> {
+pub unsafe fn GetHolderNativeContext(info: *const PropertyCallbackInfo<Value>) -> internal_Tagged_c3d49<NativeContext> {
     let holder = Utils::OpenDirectHandle_Object_ptr(
         Local::<crate::include::v8_object::Object>::op_deref(&PropertyCallbackInfo::<Value>::Holder::<
             { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
         >(info)),
         false,
     );
-    *optional_Tagged_NativeContext::__Cr_value_35947(&mut JSReceiver::GetCreationContext(
+    *__Cr_optional_15d95::<internal_Tagged_c3d49<NativeContext>>::__Cr_value_35947(&mut JSReceiver::GetCreationContext(
         holder.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
     ))
 }
@@ -5184,9 +5180,7 @@ pub unsafe fn LazyInitializeDateToTemporalInstant(
     SaveAndSwitchContext::ctor(
         save,
         isolate,
-        internal_Tagged_c3d49::<Context, Tagged_HeapObject>::internal_new_T_768_2b277::<NativeContext>(
-            GetHolderNativeContext(info),
-        ),
+        <internal_Tagged_c3d49<Context>>::internal_new_T_768_2b277::<NativeContext>(GetHolderNativeContext(info)),
     );
     let _save = rt::guard(save);
     InitializeTemporal(isolate);
@@ -5227,9 +5221,7 @@ pub unsafe fn LazyInitializeGlobalThisTemporal(
     SaveAndSwitchContext::ctor(
         save,
         isolate,
-        internal_Tagged_c3d49::<Context, Tagged_HeapObject>::internal_new_T_768_2b277::<NativeContext>(
-            GetHolderNativeContext(info),
-        ),
+        <internal_Tagged_c3d49<Context>>::internal_new_T_768_2b277::<NativeContext>(GetHolderNativeContext(info)),
     );
     let _save = rt::guard(save);
     let temporal = DirectHandle::<JSObject>::internal_new_T_674_f08ef(InitializeTemporal(isolate));
@@ -5273,7 +5265,7 @@ impl Bootstrapper {
                 SaveAndSwitchContext::ctor(
                     save,
                     (*this).isolate_,
-                    internal_Tagged_c3d49::<Context, Tagged_HeapObject>::internal_new_T_768_2b277::<NativeContext>(
+                    <internal_Tagged_c3d49<Context>>::internal_new_T_768_2b277::<NativeContext>(
                         native_context.internal_op_deref_const_6bcd5(),
                     ),
                 );
@@ -5819,7 +5811,7 @@ impl Genesis {
             DONT_ENUM,
         );
         let global = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalObject>(
+            <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalObject>(
                 NativeContext::global_object(
                     Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 ),
@@ -5842,16 +5834,16 @@ impl Genesis {
         );
         JSFunction::set_prototype_or_initial_map(
             function_fun.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            internal_Tagged_351e1::<Union_JSReceiver_Map_Tuple2_TheHole, Tagged_HeapObject>::internal_new_T_674_418ab::<
-                Map,
-            >(Isolate::function_map((*this).isolate_).internal_op_deref_const_a21ff()),
+            <internal_Tagged_351e1<Union_JSReceiver_Map_Tuple2_TheHole>>::internal_new_T_674_418ab::<Map>(
+                Isolate::function_map((*this).isolate_).internal_op_deref_const_a21ff(),
+            ),
             kReleaseStore,
             UPDATE_WRITE_BARRIER,
         );
         InstallWithIntrinsicDefaultProto((*this).isolate_, function_fun, Context::FUNCTION_FUNCTION_INDEX as i32);
         Context::set_function_prototype(
             Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
-            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSFunction>(
+            <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSFunction>(
                 prototype.internal_op_deref_const_6bcd5(),
             ),
         );
@@ -5996,6 +5988,7 @@ impl Genesis {
         // HGraphBuilder::JSArrayBuilder::EmitMapCode()
         Map::EnsureDescriptorSlack((*this).isolate_, initial_map, 1);
         let attribs = DONT_ENUM | DONT_DELETE;
+        const { assert!(JSArray::kLengthDescriptorIndex == 0) };
         // Add length.
         let mut d = Descriptor::AccessorConstant(
             DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
@@ -6032,7 +6025,7 @@ impl Genesis {
         JSFunction::SetPrototype((*this).isolate_, array_function, DirectHandle::<Object>::new_T_669::<JSArray>(proto));
         Context::set_initial_array_prototype(
             Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
-            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSArray>(
+            <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSArray>(
                 proto.internal_op_deref_const_6bcd5(),
             ),
         );
@@ -7054,7 +7047,7 @@ impl Genesis {
         );
         Context::set_initial_string_prototype(
             Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
-            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSPrimitiveWrapper>(
+            <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSPrimitiveWrapper>(
                 prototype.internal_op_deref_const_6bcd5(),
             ),
         );
@@ -13146,6 +13139,7 @@ impl Genesis {
         let roc_attribs = DONT_ENUM | READ_ONLY;
         Map::EnsureDescriptorSlack((*this).isolate_, map, 2);
         // length
+        const { assert!(JSFunctionOrBoundFunctionOrWrappedFunction::kLengthDescriptorIndex == 0) };
         let mut d = Descriptor::AccessorConstant(
             DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
                 FactoryBase::<Factory>::internal_length_string_e82f3(factory as *mut FactoryBase<Factory>),
@@ -13161,6 +13155,7 @@ impl Genesis {
             &raw mut d,
         );
         // name
+        const { assert!(JSFunctionOrBoundFunctionOrWrappedFunction::kNameDescriptorIndex == 1) };
         let mut d = Descriptor::AccessorConstant(
             DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
                 FactoryBase::<Factory>::internal_name_string_1aaa9(factory as *mut FactoryBase<Factory>),
@@ -13777,7 +13772,7 @@ impl Genesis {
         rab_gsab_initial_map_index: i32,
     ) -> DirectHandle<JSFunction> {
         let global = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalObject>(
+            <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalObject>(
                 NativeContext::global_object(
                     Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 ),
@@ -14055,11 +14050,11 @@ impl Genesis {
         );
         JSFunction::set_prototype_or_initial_map(
             generator_function_function.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            internal_Tagged_351e1::<Union_JSReceiver_Map_Tuple2_TheHole, Tagged_HeapObject>::internal_new_T_674_418ab::<
-                Map,
-            >(Context::generator_function_map(
-                native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
-            )),
+            <internal_Tagged_351e1<Union_JSReceiver_Map_Tuple2_TheHole>>::internal_new_T_674_418ab::<Map>(
+                Context::generator_function_map(
+                    native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context
+                ),
+            ),
             kReleaseStore,
             UPDATE_WRITE_BARRIER,
         );
@@ -14127,11 +14122,11 @@ impl Genesis {
         );
         JSFunction::set_prototype_or_initial_map(
             async_generator_function_function.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            internal_Tagged_351e1::<Union_JSReceiver_Map_Tuple2_TheHole, Tagged_HeapObject>::internal_new_T_674_418ab::<
-                Map,
-            >(Context::async_generator_function_map(
-                native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
-            )),
+            <internal_Tagged_351e1<Union_JSReceiver_Map_Tuple2_TheHole>>::internal_new_T_674_418ab::<Map>(
+                Context::async_generator_function_map(
+                    native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
+                ),
+            ),
             kReleaseStore,
             UPDATE_WRITE_BARRIER,
         );
@@ -14394,11 +14389,11 @@ impl Genesis {
         );
         JSFunction::set_prototype_or_initial_map(
             async_function_constructor.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            internal_Tagged_351e1::<Union_JSReceiver_Map_Tuple2_TheHole, Tagged_HeapObject>::internal_new_T_674_418ab::<
-                Map,
-            >(Context::async_function_map(
-                native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
-            )),
+            <internal_Tagged_351e1<Union_JSReceiver_Map_Tuple2_TheHole>>::internal_new_T_674_418ab::<Map>(
+                Context::async_function_map(
+                    native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context
+                ),
+            ),
             kReleaseStore,
             UPDATE_WRITE_BARRIER,
         );
@@ -15117,6 +15112,7 @@ impl Genesis {
         let roc_attribs = DONT_ENUM | READ_ONLY;
         Map::EnsureDescriptorSlack((*this).isolate_, map, 2);
         // length
+        const { assert!(JSFunctionOrBoundFunctionOrWrappedFunction::kLengthDescriptorIndex == 0) };
         let mut d = Descriptor::AccessorConstant(
             DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
                 FactoryBase::<Factory>::internal_length_string_e82f3(factory as *mut FactoryBase<Factory>),
@@ -15132,6 +15128,7 @@ impl Genesis {
             &raw mut d,
         );
         // name
+        const { assert!(JSFunctionOrBoundFunctionOrWrappedFunction::kNameDescriptorIndex == 1) };
         let mut d = Descriptor::AccessorConstant(
             DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
                 FactoryBase::<Factory>::internal_name_string_1aaa9(factory as *mut FactoryBase<Factory>),
@@ -15671,7 +15668,7 @@ impl Genesis {
         // on Array.prototype and below.
         JSObject::set_elements(
             proto.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut JSObject,
-            internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_ad19d::<FixedArray>(
+            <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_ad19d::<FixedArray>(
                 ReadOnlyRoots::new(Self::heap(this)).empty_fixed_array(),
             ),
             UPDATE_WRITE_BARRIER,
@@ -15921,7 +15918,7 @@ impl Genesis {
         let raw = template_object.internal_op_deref_const_a21ff();
         JSObject::set_elements(
             raw.op_arrow() as *mut JSObject,
-            internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_ad19d::<FixedArray>(
+            <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_ad19d::<FixedArray>(
                 ReadOnlyRoots::new_Isolate_ptr(Self::isolate(this)).empty_fixed_array(),
             ),
             UPDATE_WRITE_BARRIER,
@@ -15987,7 +15984,7 @@ impl Genesis {
         // Verify TemplateLiteralObject::kRawOffset
         let descriptor_index = DescriptorArray::Search(
             desc.op_arrow(),
-            internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<InternalizedString>(
+            <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<InternalizedString>(
                 FactoryBase::<Factory>::internal_raw_string_df318(Self::factory(this) as *mut FactoryBase<Factory>)
                     .internal_op_deref_const_a21ff(),
             ),
@@ -16006,7 +16003,7 @@ impl Genesis {
         // Verify TemplateLiteralObject::kFunctionLiteralIdOffset
         let descriptor_index = DescriptorArray::Search(
             desc.op_arrow(),
-            internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<Symbol>(
+            <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<Symbol>(
                 FactoryBase::<Factory>::internal_template_literal_function_literal_id_symbol_5b798(
                     Self::factory(this) as *mut FactoryBase<Factory>
                 )
@@ -16031,7 +16028,7 @@ impl Genesis {
         // Verify TemplateLiteralObject::kSlotIdOffset
         let descriptor_index = DescriptorArray::Search(
             desc.op_arrow(),
-            internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<Symbol>(
+            <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<Symbol>(
                 FactoryBase::<Factory>::internal_template_literal_slot_id_symbol_01492(
                     Self::factory(this) as *mut FactoryBase<Factory>
                 )
@@ -16368,9 +16365,9 @@ impl Genesis {
             ),
         );
         for i in 0..JSObject::kMapCacheSize {
-            TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
+            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
                 cache.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
+                    as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 i as u32,
                 Tagged_MaybeObject::new_Tagged_ClearedWeakValue(kClearedWeakValue),
                 kDefaultMode,
@@ -16386,16 +16383,16 @@ impl Genesis {
             )
             .op_arrow(),
         );
-        TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
+        <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
             cache.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
+                as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
             0,
             Tagged_MaybeObject::internal_new_T_674_249b7::<Map>(MakeWeak::<Map>(initial)),
             kDefaultMode,
         );
-        TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
+        <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
             cache.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
+                as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
             Map::GetInObjectProperties(initial.op_arrow()) as u32,
             Tagged_MaybeObject::internal_new_T_674_249b7::<Map>(MakeWeak::<Map>(initial)),
             kDefaultMode,
@@ -16605,15 +16602,13 @@ impl Genesis {
 
     pub unsafe fn ConfigureGlobalObject(this: *mut Self, global_proxy_template: Local<ObjectTemplate>) -> bool {
         let global_proxy = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalProxy>(
-                NativeContext::global_proxy(
-                    Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                ),
-            ),
+            <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalProxy>(NativeContext::global_proxy(
+                Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            )),
             Self::isolate(this),
         );
         let global_object = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalObject>(
+            <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalObject>(
                 NativeContext::global_object(
                     Self::native_context(this).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 ),
@@ -16846,9 +16841,9 @@ impl Genesis {
             ));
             for i in 0..indices_len {
                 let index =
-                    InternalIndex::new(Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    InternalIndex::new(Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         indices.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     )) as usize);
                 let cell = DirectHandle::<PropertyCell>::internal_new_T_Isolate_ptr_439a9(
@@ -16903,9 +16898,9 @@ impl Genesis {
                 ));
             for i in 0..key_indices_len {
                 let key_index =
-                    InternalIndex::new(Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    InternalIndex::new(Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         key_indices.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     )) as usize);
                 let raw_key = HashTable::<NameDictionary, NameDictionaryShape>::KeyAt::<
@@ -16970,7 +16965,7 @@ impl Genesis {
         ));
         JSObject::set_elements(
             to.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(
+            <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(
                 to_elements.internal_op_deref_const_6bcd5(),
             ),
             UPDATE_WRITE_BARRIER,
@@ -17054,9 +17049,7 @@ impl Genesis {
         let old = DescriptorArray::SearchWithCache(
             array_descriptors.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             Self::isolate(this),
-            internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
-                length.internal_op_deref_const_6bcd5(),
-            ),
+            <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(length.internal_op_deref_const_6bcd5()),
             JSFunction::initial_map(array_function.op_arrow()),
         );
         let mut d = Descriptor::AccessorConstant(
@@ -17115,9 +17108,9 @@ impl Genesis {
                 // The global proxy function to reinitialize this global proxy is in the
                 // context that is yet to be deserialized. We need to prepare a global
                 // proxy of the correct size.
-                let size = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                let size = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     Heap::serialized_global_proxy_sizes(Isolate::heap(isolate)).op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     (context_snapshot_index as i32 as usize).wrapping_sub(SnapshotCreatorImpl::kFirstAddtlContextIndex)
                         as u32,
                 );
@@ -17157,7 +17150,7 @@ impl Genesis {
         if !Self::native_context(this).is_null() {
             Isolate::set_context(
                 isolate,
-                internal_Tagged_c3d49::<Context, Tagged_HeapObject>::internal_new_T_768_2b277::<NativeContext>(
+                <internal_Tagged_c3d49<Context>>::internal_new_T_768_2b277::<NativeContext>(
                     Self::native_context(this).internal_op_deref_const_6bcd5(),
                 ),
             );
@@ -17371,14 +17364,12 @@ impl Bootstrapper {
 #[derive(Clone, Copy)]
 pub struct SourceCodeCache {
     pub type_: Script_Type,
-    pub cache_: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+    pub cache_: internal_Tagged_c3d49<FixedArray>,
 }
 
 impl SourceCodeCache {
     #[inline]
-    pub unsafe fn new(type_: Script_Type) -> Self {
-        Self { type_, cache_: internal_Tagged_c3d49::<FixedArray, Tagged_HeapObject>::new() }
-    }
+    pub unsafe fn new(type_: Script_Type) -> Self { Self { type_, cache_: <internal_Tagged_c3d49<FixedArray>>::new() } }
 }
 
 /// The Boostrapper is the public interface for creating a JavaScript global

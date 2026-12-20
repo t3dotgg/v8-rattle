@@ -15,7 +15,7 @@ use crate::lib::list::{
     __Cr_op_ne_T_T_62e59, __list_iterator, list_i32_RecyclingZoneAllocator_i32, list_i32_ZoneIntAllocator,
 };
 use crate::lib::set::{set_i32_less_i32_0a0e, set_i32_less_i32_ZoneIntAllocator};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{
     V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_T_T_424_a67a9, base_CmpNEImpl_T_T_425_71631,
 };
@@ -90,9 +90,9 @@ pub unsafe fn TestWithStdContainers_RecyclingZoneAllocator() {
             i = i.wrapping_add(1);
         }
         let mut sum_of_s: i32 = 0;
-        let mut begin_3 = set_i32_less_i32_0a0e::__Cr_begin_7a6e7::<__Cr___tree_node_51565<i32, i32>>(s);
-        let end_3 = set_i32_less_i32_0a0e::__Cr_end_fab3b::<__Cr___tree_node_51565<i32, i32>>(s);
-        while __Cr_op_ne_T_T_76893::<i32, __Cr___tree_node_51565<i32, i32>>(begin_3, end_3) {
+        let mut begin_3 = set_i32_less_i32_0a0e::__Cr_begin_7a6e7::<__Cr___tree_node_51565<i32>>(s);
+        let end_3 = set_i32_less_i32_0a0e::__Cr_end_fab3b::<__Cr___tree_node_51565<i32>>(s);
+        while __Cr_op_ne_T_T_76893::<i32, __Cr___tree_node_51565<i32>>(begin_3, end_3) {
             let mut i = *__tree_const_iterator_i32_50d3::__Cr_op_deref_const_d92db(&raw const begin_3);
             sum_of_s = sum_of_s.wrapping_add(i);
             __tree_const_iterator_i32_50d3::op_inc(&raw mut begin_3);
@@ -157,9 +157,9 @@ pub unsafe fn TestWithStdContainers_ZoneAllocator() {
             i = i.wrapping_add(1);
         }
         let mut sum_of_s: i32 = 0;
-        let mut begin_3 = set_i32_less_i32_ZoneIntAllocator::__Cr_begin_7a6e7::<__Cr___tree_node_51565<i32, i32>>(s);
-        let end_3 = set_i32_less_i32_ZoneIntAllocator::__Cr_end_fab3b::<__Cr___tree_node_51565<i32, i32>>(s);
-        while __Cr_op_ne_T_T_76893::<i32, __Cr___tree_node_51565<i32, i32>>(begin_3, end_3) {
+        let mut begin_3 = set_i32_less_i32_ZoneIntAllocator::__Cr_begin_7a6e7::<__Cr___tree_node_51565<i32>>(s);
+        let end_3 = set_i32_less_i32_ZoneIntAllocator::__Cr_end_fab3b::<__Cr___tree_node_51565<i32>>(s);
+        while __Cr_op_ne_T_T_76893::<i32, __Cr___tree_node_51565<i32>>(begin_3, end_3) {
             let mut i = *__tree_const_iterator_i32_50d3::__Cr_op_deref_const_d92db(&raw const begin_3);
             sum_of_s = sum_of_s.wrapping_add(i);
             __tree_const_iterator_i32_50d3::op_inc(&raw mut begin_3);
@@ -219,11 +219,11 @@ pub static ZoneAllocatorTest_UseWithStdContainers_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_ZoneAllocatorTest_UseWithStdContainers_Test_test_info_() {
     *ZoneAllocatorTest_UseWithStdContainers_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1f98);
-        string::ctor_0(t_1.p(), c"ZoneAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ZoneAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UseWithStdContainers".as_ptr(),
@@ -233,7 +233,7 @@ pub unsafe fn start_ZoneAllocatorTest_UseWithStdContainers_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/zone/zone-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -335,11 +335,11 @@ pub static RecyclingZoneAllocatorTest_ReuseSameSize_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_RecyclingZoneAllocatorTest_ReuseSameSize_Test_test_info_() {
     *RecyclingZoneAllocatorTest_ReuseSameSize_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f7fa);
-        string::ctor_0(t_1.p(), c"RecyclingZoneAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RecyclingZoneAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReuseSameSize".as_ptr(),
@@ -349,7 +349,7 @@ pub unsafe fn start_RecyclingZoneAllocatorTest_ReuseSameSize_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/zone/zone-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -452,11 +452,11 @@ pub static RecyclingZoneAllocatorTest_ReuseSmallerSize_Test_test_info_: rt::Late
 
 pub unsafe fn start_RecyclingZoneAllocatorTest_ReuseSmallerSize_Test_test_info_() {
     *RecyclingZoneAllocatorTest_ReuseSmallerSize_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b521);
-        string::ctor_0(t_1.p(), c"RecyclingZoneAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RecyclingZoneAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReuseSmallerSize".as_ptr(),
@@ -466,7 +466,7 @@ pub unsafe fn start_RecyclingZoneAllocatorTest_ReuseSmallerSize_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/zone/zone-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -573,11 +573,11 @@ pub static RecyclingZoneAllocatorTest_DontReuseTooSmallSize_Test_test_info_: rt:
 
 pub unsafe fn start_RecyclingZoneAllocatorTest_DontReuseTooSmallSize_Test_test_info_() {
     *RecyclingZoneAllocatorTest_DontReuseTooSmallSize_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1ca8);
-        string::ctor_0(t_1.p(), c"RecyclingZoneAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RecyclingZoneAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DontReuseTooSmallSize".as_ptr(),
@@ -587,7 +587,7 @@ pub unsafe fn start_RecyclingZoneAllocatorTest_DontReuseTooSmallSize_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/zone/zone-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -704,11 +704,11 @@ pub static RecyclingZoneAllocatorTest_ReuseMultipleSize_Test_test_info_: rt::Lat
 
 pub unsafe fn start_RecyclingZoneAllocatorTest_ReuseMultipleSize_Test_test_info_() {
     *RecyclingZoneAllocatorTest_ReuseMultipleSize_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8973);
-        string::ctor_0(t_1.p(), c"RecyclingZoneAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RecyclingZoneAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReuseMultipleSize".as_ptr(),
@@ -718,7 +718,7 @@ pub unsafe fn start_RecyclingZoneAllocatorTest_ReuseMultipleSize_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/zone/zone-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -837,11 +837,11 @@ pub static RecyclingZoneAllocatorTest_DontChainSmallerSizes_Test_test_info_: rt:
 
 pub unsafe fn start_RecyclingZoneAllocatorTest_DontChainSmallerSizes_Test_test_info_() {
     *RecyclingZoneAllocatorTest_DontChainSmallerSizes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5fdf);
-        string::ctor_0(t_1.p(), c"RecyclingZoneAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RecyclingZoneAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DontChainSmallerSizes".as_ptr(),
@@ -851,7 +851,7 @@ pub unsafe fn start_RecyclingZoneAllocatorTest_DontChainSmallerSizes_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/zone/zone-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -940,11 +940,11 @@ pub static RecyclingZoneAllocatorTest_UseWithStdContainers_Test_test_info_: rt::
 
 pub unsafe fn start_RecyclingZoneAllocatorTest_UseWithStdContainers_Test_test_info_() {
     *RecyclingZoneAllocatorTest_UseWithStdContainers_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a30f);
-        string::ctor_0(t_1.p(), c"RecyclingZoneAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RecyclingZoneAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UseWithStdContainers".as_ptr(),
@@ -954,7 +954,7 @@ pub unsafe fn start_RecyclingZoneAllocatorTest_UseWithStdContainers_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/zone/zone-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

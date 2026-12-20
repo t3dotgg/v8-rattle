@@ -4,9 +4,6 @@
 //
 // From src/base/flags.h
 
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7};
-use crate::src::common::globals::IsolateExecutionModeFlag;
-
 /// The Flags class provides a type-safe way of storing OR-combinations of enum
 /// values.
 ///
@@ -17,14 +14,12 @@ use crate::src::common::globals::IsolateExecutionModeFlag;
 /// int.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Flags<EnumT, BitfieldStorageT> {
+pub struct Flags<EnumT, BitfieldStorageT = EnumT> {
     pub mask_: BitfieldStorageT,
     pub _of: std::marker::PhantomData<EnumT>,
 }
 
-pub type Flags_63e2 = Flags<IsolateExecutionModeFlag, __Cr_atomic_d82f7<u8, __Cr___atomic_base_b8bb1<u8>>>;
-
-impl Flags<u32, u32> {
+impl Flags<u32> {
     #[inline]
     pub unsafe fn base_new_fa6b1() -> Self { Self { mask_: 0, _of: std::marker::PhantomData } }
 
@@ -70,7 +65,7 @@ impl Flags<u32, u32> {
     pub unsafe fn base_op_lnot_const_bdfd3(self) -> bool { self.mask_ == 0 }
 }
 
-impl Flags<i32, i32> {
+impl Flags<i32> {
     #[inline]
     pub unsafe fn base_new_c6769() -> Self { Self { mask_: 0, _of: std::marker::PhantomData } }
 
@@ -101,7 +96,7 @@ impl Flags<i32, i32> {
     pub unsafe fn base_op_lnot_const_daed5(self) -> bool { self.mask_ == 0 }
 }
 
-impl Flags<u8, u8> {
+impl Flags<u8> {
     #[inline]
     pub unsafe fn base_new_c7c33() -> Self { Self { mask_: 0, _of: std::marker::PhantomData } }
 
@@ -138,7 +133,7 @@ impl Flags<u8, u8> {
     pub unsafe fn base_op_lnot_const_f94f3(self) -> bool { self.mask_ == 0 }
 }
 
-impl<EnumT: Copy> Flags<EnumT, EnumT> {
+impl<EnumT: Copy> Flags<EnumT> {
     #[inline]
     pub unsafe fn base_new_T_a7beb(flag: EnumT) -> Self { Self { mask_: flag, _of: std::marker::PhantomData } }
 
@@ -147,54 +142,54 @@ impl<EnumT: Copy> Flags<EnumT, EnumT> {
 }
 
 #[inline]
-pub unsafe fn hash_value(flags: Flags<u8, u8>) -> usize { flags.mask_ as usize }
+pub unsafe fn hash_value(flags: Flags<u8>) -> usize { flags.mask_ as usize }
 
 #[inline]
-pub unsafe fn base_op_and_T_T_701e5(flags1: Flags<i32, i32>, flags2: Flags<i32, i32>) -> Flags<i32, i32> {
-    Flags::<i32, i32>::base_new_T_8f479(flags1.mask_ & flags2.mask_)
+pub unsafe fn base_op_and_T_T_701e5(flags1: Flags<i32>, flags2: Flags<i32>) -> Flags<i32> {
+    <Flags<i32>>::base_new_T_8f479(flags1.mask_ & flags2.mask_)
 }
 
 #[inline]
-pub unsafe fn base_op_and_T_T_26ac5(flags: Flags<u32, u32>, flag: u32) -> Flags<u32, u32> {
-    base_op_and_T_T_4be21(flags, Flags::<u32, u32>::base_new_T_a7beb(flag))
+pub unsafe fn base_op_and_T_T_26ac5(flags: Flags<u32>, flag: u32) -> Flags<u32> {
+    base_op_and_T_T_4be21(flags, <Flags<u32>>::base_new_T_a7beb(flag))
 }
 
 #[inline]
-pub unsafe fn base_op_and_T_T_10d27(flags: Flags<i32, i32>, flag: i32) -> Flags<i32, i32> {
-    base_op_and_T_T_701e5(flags, Flags::<i32, i32>::base_new_T_a7beb(flag))
+pub unsafe fn base_op_and_T_T_10d27(flags: Flags<i32>, flag: i32) -> Flags<i32> {
+    base_op_and_T_T_701e5(flags, <Flags<i32>>::base_new_T_a7beb(flag))
 }
 
 #[inline]
-pub unsafe fn base_op_and_T_T_4be21(flags1: Flags<u32, u32>, flags2: Flags<u32, u32>) -> Flags<u32, u32> {
-    Flags::<u32, u32>::base_new_T_8f479(flags1.mask_ & flags2.mask_)
+pub unsafe fn base_op_and_T_T_4be21(flags1: Flags<u32>, flags2: Flags<u32>) -> Flags<u32> {
+    <Flags<u32>>::base_new_T_8f479(flags1.mask_ & flags2.mask_)
 }
 
 #[inline]
-pub unsafe fn base_op_and_T_T_19eff(flags1: Flags<u8, u8>, flags2: Flags<u8, u8>) -> Flags<u8, u8> {
-    Flags::<u8, u8>::base_new_T_8f479(flags1.mask_ & flags2.mask_)
+pub unsafe fn base_op_and_T_T_19eff(flags1: Flags<u8>, flags2: Flags<u8>) -> Flags<u8> {
+    <Flags<u8>>::base_new_T_8f479(flags1.mask_ & flags2.mask_)
 }
 
 #[inline]
-pub unsafe fn base_op_and_T_T_da37f(flags: Flags<u8, u8>, flag: u8) -> Flags<u8, u8> {
-    base_op_and_T_T_19eff(flags, Flags::<u8, u8>::base_new_T_a7beb(flag))
+pub unsafe fn base_op_and_T_T_da37f(flags: Flags<u8>, flag: u8) -> Flags<u8> {
+    base_op_and_T_T_19eff(flags, <Flags<u8>>::base_new_T_a7beb(flag))
 }
 
 #[inline]
-pub unsafe fn base_op_or_T_T_7d793(flags1: Flags<u8, u8>, flags2: Flags<u8, u8>) -> Flags<u8, u8> {
-    Flags::<u8, u8>::base_new_T_8f479(flags1.mask_ | flags2.mask_)
+pub unsafe fn base_op_or_T_T_7d793(flags1: Flags<u8>, flags2: Flags<u8>) -> Flags<u8> {
+    <Flags<u8>>::base_new_T_8f479(flags1.mask_ | flags2.mask_)
 }
 
 #[inline]
-pub unsafe fn base_op_or_T_T_53507(flags1: Flags<u32, u32>, flags2: Flags<u32, u32>) -> Flags<u32, u32> {
-    Flags::<u32, u32>::base_new_T_8f479(flags1.mask_ | flags2.mask_)
+pub unsafe fn base_op_or_T_T_53507(flags1: Flags<u32>, flags2: Flags<u32>) -> Flags<u32> {
+    <Flags<u32>>::base_new_T_8f479(flags1.mask_ | flags2.mask_)
 }
 
 #[inline]
-pub unsafe fn base_op_or_T_T_62dcf(flags: Flags<u8, u8>, flag: u8) -> Flags<u8, u8> {
-    base_op_or_T_T_7d793(flags, Flags::<u8, u8>::base_new_T_a7beb(flag))
+pub unsafe fn base_op_or_T_T_62dcf(flags: Flags<u8>, flag: u8) -> Flags<u8> {
+    base_op_or_T_T_7d793(flags, <Flags<u8>>::base_new_T_a7beb(flag))
 }
 
 #[inline]
-pub unsafe fn base_op_or_T_T_bc933(flags: Flags<u32, u32>, flag: u32) -> Flags<u32, u32> {
-    base_op_or_T_T_53507(flags, Flags::<u32, u32>::base_new_T_a7beb(flag))
+pub unsafe fn base_op_or_T_T_bc933(flags: Flags<u32>, flag: u32) -> Flags<u32> {
+    base_op_or_T_T_53507(flags, <Flags<u32>>::base_new_T_a7beb(flag))
 }

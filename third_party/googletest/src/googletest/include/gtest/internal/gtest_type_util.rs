@@ -30,7 +30,8 @@
 // From third_party/googletest/src/googletest/include/gtest/internal/gtest-type-util.h
 
 use crate::lib::__memory::allocator::allocator;
-use crate::lib::string::string;
+use crate::lib::__vector::vector::vector_JsType;
+use crate::lib::string::basic_string;
 use crate::src::compiler::turboshaft::types::{FloatType, WordType};
 use crate::src::objects::swiss_hash_table_helpers::{GroupPortableImpl, GroupSse2Impl, GroupSse2Polyfill};
 use crate::test_::unittests::heap::cppgc::minor_gc_unittest::SimpleGCed;
@@ -39,7 +40,9 @@ use crate::test_::unittests::heap::cppgc::minor_gc_unittest::SimpleGCed;
 /// RTTI is enabled, otherwise it returns a dummy type name.
 /// NB: This function is also used in Google Mock, so don't move it inside of
 /// the typed-test-only section below.
-pub unsafe fn GetTypeName(ret: *mut string) { string::ctor_0(ret, c"<type>".as_ptr(), rt::zeroed!(allocator<i8>)); }
+pub unsafe fn GetTypeName(ret: *mut basic_string<i8>) {
+    <basic_string<i8>>::ctor_0(ret, c"<type>".as_ptr(), rt::zeroed!(allocator<i8>));
+}
 
 /// The template "selector" struct TemplateSel<Tmpl> is used to
 /// represent Tmpl, which must be a class template with one type
@@ -268,6 +271,8 @@ pub type Types_i8_u8_i16_u16_d9f0 =
     internal_Types_042e3<i8, u8, i16, u16, i32, u32, isize, usize, i64, u64, isize, usize>;
 
 pub type Types_i8_u8_i16_u16_05e1 = internal_Types_eb993<i8, u8, i16, u16, i32, u32, isize, usize>;
+
+pub type Types_vector_u8_string = internal_Types_d7d49<vector_JsType, basic_string<i8>>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]

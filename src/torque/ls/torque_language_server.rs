@@ -8,7 +8,7 @@ use crate::imports::strcmp;
 use crate::lib::__functional::function::{__Cr_function_703b7, __policy_storage};
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__vector::vector::{vector_SourceId, vector_string};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::contextual::ContextualVariable_Scope;
 use crate::src::torque::ls::globals::{Logger, TorqueFileList};
 use crate::src::torque::ls::json::JsonValue;
@@ -40,9 +40,9 @@ pub unsafe fn WrappedMain(argc: i32, argv: *mut *const i8) -> i32 {
         if strcmp(c"-l".as_ptr(), *argv.offset(i as isize)) == 0 {
             i = i.wrapping_add(1);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 Logger::Enable({
-                    string::ctor_0(t_1.p(), *argv.offset(i as isize), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), *argv.offset(i as isize), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }

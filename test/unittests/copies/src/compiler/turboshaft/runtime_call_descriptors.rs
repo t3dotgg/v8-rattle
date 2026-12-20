@@ -35,7 +35,7 @@ impl runtime_Descriptor<runtime_ThrowTypeError> {
             runtime_ThrowTypeError::kFunction,
             actual_argument_count as i32,
             runtime_ThrowTypeError::kProperties,
-            Flags::<u32, u32>::base_new_T_a7beb(if runtime_ThrowTypeError::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if runtime_ThrowTypeError::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags

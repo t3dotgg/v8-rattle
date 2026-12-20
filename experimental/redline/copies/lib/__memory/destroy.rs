@@ -16,11 +16,10 @@ use crate::experimental::redline::generators::generator::GenContext;
 use crate::experimental::redline::generators::wasm_module::WasmSignature;
 use crate::experimental::redline::mutators::explore::{ExploreArg, ExploreProbe};
 use crate::experimental::redline::mutators::probing::Hit;
-use crate::lib::__memory::allocator::{__Cr_allocator_pair_string_JsonValue_bb81d, allocator};
+use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::allocator_traits::allocator_traits;
 use crate::lib::__thread::thread::thread;
-use crate::lib::__utility::pair::pair;
-use crate::lib::string::string;
+use crate::lib::__utility::pair::pair_string_JsonValue;
 
 /// Destroy all elements in [__first, __last) from left to right using allocator destruction.
 #[inline]
@@ -181,14 +180,12 @@ pub unsafe fn __allocator_destroy_2b26(
 
 #[inline]
 pub unsafe fn __allocator_destroy_a0e0(
-    __alloc: *mut __Cr_allocator_pair_string_JsonValue_bb81d,
-    mut __first: *mut pair<string, JsonValue>,
-    __last: *mut pair<string, JsonValue>,
+    __alloc: *mut allocator<pair_string_JsonValue>,
+    mut __first: *mut pair_string_JsonValue,
+    __last: *mut pair_string_JsonValue,
 ) {
     while __first != __last {
-        allocator_traits::<__Cr_allocator_pair_string_JsonValue_bb81d>::destroy_pair_string_JsonValue_0(
-            *__alloc, __first,
-        );
+        allocator_traits::<allocator<pair_string_JsonValue>>::destroy_pair_string_JsonValue_0(*__alloc, __first);
         __first = __first.add(1);
     }
 }

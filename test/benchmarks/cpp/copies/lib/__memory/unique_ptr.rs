@@ -9,7 +9,7 @@
 //
 // From third_party/libc++/src/include/__memory/unique_ptr.h
 
-use crate::lib::__memory::allocator::{allocator, allocator_e322};
+use crate::lib::__memory::allocator::{allocator, allocator_c034, allocator_e322};
 use crate::lib::__memory::unique_ptr::{
     __Cr_default_delete_b7b17, __Cr_unique_ptr_7dd3_27dd3, unique_ptr_305c, unique_ptr_3582, unique_ptr_41ae,
     unique_ptr_449b, unique_ptr_4e76, unique_ptr_521a, unique_ptr_5e90, unique_ptr_6b7e, unique_ptr_Benchmark,
@@ -17,13 +17,10 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_ThreadRunnerDefault, unique_ptr_c520, unique_ptr_df48, unique_ptr_ee5c, unique_ptr_f472,
     unique_ptr_f63a, unique_ptr_fd72,
 };
-use crate::lib::__tree::{
-    __Cr___tree_node_c55ed, __tree_b5b3___tree_deleter, __tree_node_3459, __tree_node_8d61, __tree_node_d867,
-    __tree_node_destructor,
-};
-use crate::lib::__utility::pair::pair_6126;
+use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_b5b3___tree_deleter, __tree_node_d867, __tree_node_destructor};
+use crate::lib::__utility::pair::{pair_6126, pair_const_string_Counter, pair_const_string_CounterStat};
 use crate::lib::tuple::tuple_1a69;
-use crate::opaque::__value_type_d5ee;
+use crate::opaque::{__value_type_d5ee, __value_type_string_Counter, __value_type_string_CounterStat};
 use crate::test_::benchmarks::cpp::bindings::{
     ManagedBindings_AccessorReturningSmi_Benchmark, ManagedBindings_AccessorReturningSmi_Benchmark_vtable,
     ManagedBindings_AccessorReturningWrapper_Benchmark, ManagedBindings_AccessorReturningWrapper_Benchmark_vtable,
@@ -709,18 +706,22 @@ impl unique_ptr_fd72 {
 impl __Cr_unique_ptr_7dd3_27dd3 {
     #[inline]
     pub unsafe fn __Cr_dtor_9960a(this: *mut Self) {
-        Self::reset___tree_node_3459_ptr(this, std::ptr::null_mut::<__tree_node_3459>());
+        Self::reset___tree_node_3459_ptr(
+            this,
+            std::ptr::null_mut::<__Cr___tree_node_c55ed<__value_type_string_CounterStat, pair_const_string_CounterStat>>(
+            ),
+        );
     }
 
     #[inline]
-    pub unsafe fn reset___tree_node_3459_ptr(this: *mut Self, __p: *mut __tree_node_3459) {
+    pub unsafe fn reset___tree_node_3459_ptr(
+        this: *mut Self,
+        __p: *mut __Cr___tree_node_c55ed<__value_type_string_CounterStat, pair_const_string_CounterStat>,
+    ) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            __tree_node_destructor::<allocator<__tree_node_3459>>::call___tree_node_3459_ptr(
-                &raw mut (*this).__deleter_,
-                tmp,
-            );
+            __tree_node_destructor::<allocator_c034>::call___tree_node_3459_ptr(&raw mut (*this).__deleter_, tmp);
         }
     }
 }
@@ -728,11 +729,17 @@ impl __Cr_unique_ptr_7dd3_27dd3 {
 impl unique_ptr_3582 {
     #[inline]
     pub unsafe fn __Cr_dtor_12767(this: *mut Self) {
-        Self::reset___tree_node_8d61_ptr(this, std::ptr::null_mut::<__tree_node_8d61>());
+        Self::reset___tree_node_8d61_ptr(
+            this,
+            std::ptr::null_mut::<__Cr___tree_node_c55ed<__value_type_string_Counter, pair_const_string_Counter>>(),
+        );
     }
 
     #[inline]
-    pub unsafe fn reset___tree_node_8d61_ptr(this: *mut Self, __p: *mut __tree_node_8d61) {
+    pub unsafe fn reset___tree_node_8d61_ptr(
+        this: *mut Self,
+        __p: *mut __Cr___tree_node_c55ed<__value_type_string_Counter, pair_const_string_Counter>,
+    ) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {

@@ -247,7 +247,7 @@ pub unsafe fn __equal_iter_impl_eb99(
     __proj1: __identity,
     __proj2: __identity,
 ) -> bool {
-    while __Cr_op_ne_T_T_76893::<i32, __Cr___tree_node_51565<i32, i32>>(__first1, __last1) {
+    while __Cr_op_ne_T_T_76893::<i32, __Cr___tree_node_51565<i32>>(__first1, __last1) {
         if !__invoke___equal_to_ref_i32_ref_i32_ref_88(
             __pred,
             *__invoke___identity_ref::<*const i32>(

@@ -236,10 +236,10 @@ use crate::src::maglev::maglev_ir::{
 };
 use crate::src::maglev::maglev_loop_peeler::MaglevLoopPeeler_RemovePeeledBodyValuesFromBackedgeKNAs_Lambda;
 use crate::src::maglev::maglev_reducer::{
-    BranchResult, MaglevReducer_BuildFloat64Sign_Lambda_4547, MaglevReducer_BuildInt32Sign_Lambda_4528,
-    MaglevReducer_EagerDeoptFrameScope, MaglevReducer_LazyDeoptFrameScope,
-    MaglevReducer_MaglevGraphBuilder_BranchBuilder, MaglevReducer_TryReduceArrayIncludes_Lambda,
-    MaglevReducer_TryReduceArrayIndexOf_Lambda, MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1329,
+    BranchResult, MaglevReducer_BranchBuilder, MaglevReducer_BuildFloat64Sign_Lambda_4547,
+    MaglevReducer_BuildInt32Sign_Lambda_4528, MaglevReducer_EagerDeoptFrameScope, MaglevReducer_LazyDeoptFrameScope,
+    MaglevReducer_TryReduceArrayIncludes_Lambda, MaglevReducer_TryReduceArrayIndexOf_Lambda,
+    MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1329,
     MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1335,
     MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6767,
     MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6824,
@@ -2957,14 +2957,14 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_bool_VoidPtr_73_fe3a9(
 
 pub unsafe fn InvokeObject_Lambda_ref_54c6_plain(
     p0: usize,
-    p1: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    p1: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     InvokeObject_Lambda_ref_54c6(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn InvokeObject_Lambda_ref_54c6(
     ptr: VoidPtr,
-    args: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    args: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_c1e6b(
         ptr.obj as *const MaglevGraphBuilder_TryReduceReflectGet_Lambda_10595,
@@ -2994,14 +2994,14 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_7
 
 pub unsafe fn InvokeObject_Lambda_ref_50f6_plain(
     p0: usize,
-    p1: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    p1: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     InvokeObject_Lambda_ref_50f6(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn InvokeObject_Lambda_ref_50f6(
     ptr: VoidPtr,
-    args: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    args: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_e0853(
         ptr.obj as *const MaglevGraphBuilder_TryReduceReflectHas_Lambda_10628,
@@ -3065,14 +3065,14 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_i32_VoidP
 
 pub unsafe fn InvokeObject_Lambda_ref_9c54_plain(
     p0: usize,
-    p1: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    p1: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     InvokeObject_Lambda_ref_9c54(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn InvokeObject_Lambda_ref_9c54(
     ptr: VoidPtr,
-    args: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    args: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_9bf41(
         ptr.obj as *const MaglevGraphBuilder_BuildCheckInternalizedStringValueOrByReference_Lambda_11233,
@@ -3130,14 +3130,14 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_7
 
 pub unsafe fn InvokeObject_Lambda_ref_a19d_plain(
     p0: usize,
-    p1: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    p1: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     InvokeObject_Lambda_ref_a19d(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn InvokeObject_Lambda_ref_a19d(
     ptr: VoidPtr,
-    args: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    args: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_9fbe8(
         ptr.obj as *const MaglevGraphBuilder_TryReduceFunctionPrototypeApplyCallWithReceiver_Lambda_11496,
@@ -3147,14 +3147,14 @@ pub unsafe fn InvokeObject_Lambda_ref_a19d(
 
 pub unsafe fn InvokeObject_Lambda_ref_fe2c_plain(
     p0: usize,
-    p1: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    p1: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     InvokeObject_Lambda_ref_fe2c(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn InvokeObject_Lambda_ref_fe2c(
     ptr: VoidPtr,
-    args: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    args: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_4906a(
         ptr.obj as *const MaglevGraphBuilder_TryReduceConstructArrayConstructor_Lambda_12952,
@@ -3188,21 +3188,21 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_7
 
 pub unsafe fn InvokeObject_Lambda_ref_d223_plain(
     p0: usize,
-    p1: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    p1: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     functional_internal_InvokeObject_VoidPtr_BranchBuilder_ref_73_416cb::<2>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn InvokeObject_Lambda_ref_262f_plain(
     p0: usize,
-    p1: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    p1: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     functional_internal_InvokeObject_VoidPtr_BranchBuilder_ref_73_416cb::<1>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn InvokeObject_Lambda_ref_b05c_plain(
     p0: usize,
-    p1: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    p1: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     functional_internal_InvokeObject_VoidPtr_BranchBuilder_ref_73_416cb::<0>(rt::same_bytes(p0), p1)
 }
@@ -3275,14 +3275,14 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_7
 
 pub unsafe fn InvokeObject_Lambda_ref_ba80_plain(
     p0: usize,
-    p1: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    p1: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     InvokeObject_Lambda_ref_ba80(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn InvokeObject_Lambda_ref_ba80(
     ptr: VoidPtr,
-    args: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    args: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_7d6df(
         ptr.obj as *const MaglevGraphBuilder_TryReduceGetIterator_Lambda_call_Lambda_15953,
@@ -3304,14 +3304,14 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_7
 
 pub unsafe fn InvokeObject_Lambda_ref_ac0e_plain(
     p0: usize,
-    p1: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    p1: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     InvokeObject_Lambda_ref_ac0e(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn InvokeObject_Lambda_ref_ac0e(
     ptr: VoidPtr,
-    args: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    args: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_ec92e(
         ptr.obj as *const MaglevGraphBuilder_TryReduceGetIterator_Lambda_15960,
@@ -3321,14 +3321,14 @@ pub unsafe fn InvokeObject_Lambda_ref_ac0e(
 
 pub unsafe fn InvokeObject_Lambda_ref_1bfc_plain(
     p0: usize,
-    p1: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    p1: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     InvokeObject_Lambda_ref_1bfc(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn InvokeObject_Lambda_ref_1bfc(
     ptr: VoidPtr,
-    args: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    args: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_60a92(
         ptr.obj as *const maglev_MaglevGraphBuilder_TryReduceArrayIteratorForOfNext_Lambda_16108_2d407,
@@ -3362,14 +3362,14 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_7
 
 pub unsafe fn InvokeObject_Lambda_ref_53ab_plain(
     p0: usize,
-    p1: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    p1: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     InvokeObject_Lambda_ref_53ab(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn InvokeObject_Lambda_ref_53ab(
     ptr: VoidPtr,
-    args: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    args: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_af4fb(
         ptr.obj as *const maglev_MaglevGraphBuilder_BuildForOfNextFallback_Lambda_16310_f07b9,
@@ -3403,14 +3403,14 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_7
 
 pub unsafe fn InvokeObject_Lambda_ref_ab7c_plain(
     p0: usize,
-    p1: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    p1: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     InvokeObject_Lambda_ref_ab7c(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn InvokeObject_Lambda_ref_ab7c(
     ptr: VoidPtr,
-    args: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    args: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_3f852(
         ptr.obj as *const MaglevGraphBuilder_TryBuildNewConsString_Lambda_1950,
@@ -3442,14 +3442,14 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_7
 
 pub unsafe fn InvokeObject_Lambda_ref_bd8c_plain(
     p0: usize,
-    p1: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    p1: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     InvokeObject_Lambda_ref_bd8c(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn InvokeObject_Lambda_ref_bd8c(
     ptr: VoidPtr,
-    args: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    args: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_56f85(
         ptr.obj as *const MaglevGraphBuilder_TryBuildNewConsString_Lambda_call_Lambda_1958,
@@ -3483,14 +3483,14 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_7
 
 pub unsafe fn InvokeObject_Lambda_ref_cbcf_plain(
     p0: usize,
-    p1: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    p1: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     InvokeObject_Lambda_ref_cbcf(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn InvokeObject_Lambda_ref_cbcf(
     ptr: VoidPtr,
-    args: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    args: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_b821c(
         ptr.obj as *const MaglevGraphBuilder_TryReduceTypeOf_Lambda_Lambda_3169,
@@ -3592,14 +3592,14 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_7
 
 pub unsafe fn InvokeObject_Lambda_ref_5a2e_plain(
     p0: usize,
-    p1: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    p1: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     InvokeObject_Lambda_ref_5a2e(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn InvokeObject_Lambda_ref_5a2e(
     ptr: VoidPtr,
-    args: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    args: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_3ec4a(
         ptr.obj as *const MaglevGraphBuilder_TryBuildElementAccessOnString_Lambda_4938,
@@ -3633,14 +3633,14 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_7
 
 pub unsafe fn InvokeObject_Lambda_ref_9c30_plain(
     p0: usize,
-    p1: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    p1: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     InvokeObject_Lambda_ref_9c30(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn InvokeObject_Lambda_ref_9c30(
     ptr: VoidPtr,
-    args: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    args: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_72a03(
         ptr.obj as *const MaglevGraphBuilder_TryBuildElementAccessOnTypedArray_Lambda_5189,
@@ -3674,14 +3674,14 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_7
 
 pub unsafe fn InvokeObject_Lambda_ref_f5f4_plain(
     p0: usize,
-    p1: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    p1: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     InvokeObject_Lambda_ref_f5f4(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn InvokeObject_Lambda_ref_f5f4(
     ptr: VoidPtr,
-    args: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    args: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     __Cr_invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_28_cb888(
         ptr.obj as *const MaglevGraphBuilder_BuildElementLoadOnJSArrayOrJSObject_Lambda_5333,
@@ -3703,7 +3703,7 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_7
 
 pub unsafe fn InvokeObject_Lambda_ref_6680_plain(
     p0: usize,
-    p1: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    p1: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     functional_internal_InvokeObject_VoidPtr_BranchBuilder_ref_73_e6221::<
         MaglevGraphBuilder_TryBuildLoadNamedProperty_Lambda,
@@ -3712,7 +3712,7 @@ pub unsafe fn InvokeObject_Lambda_ref_6680_plain(
 
 pub unsafe fn InvokeObject_Lambda_ref_2c6e_plain(
     p0: usize,
-    p1: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    p1: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     functional_internal_InvokeObject_VoidPtr_BranchBuilder_ref_73_e6221::<
         MaglevGraphBuilder_VisitGetNamedPropertyFromSuper_Lambda,
@@ -3721,7 +3721,7 @@ pub unsafe fn InvokeObject_Lambda_ref_2c6e_plain(
 
 pub unsafe fn InvokeObject_Lambda_ref_fac6_plain(
     p0: usize,
-    p1: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    p1: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     functional_internal_InvokeObject_VoidPtr_BranchBuilder_ref_73_e6221::<MaglevGraphBuilder_BuildGetKeyedProperty_Lambda>(
         rt::same_bytes(p0),
@@ -3808,7 +3808,7 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_7
 }
 
 pub unsafe fn InvokeObject_Lambda_ref_5edf_plain(
-    p0: *mut MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+    p0: *mut MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder>,
     p1: usize,
     p2: usize,
     p3: *mut ValueNode,
@@ -3822,7 +3822,7 @@ pub unsafe fn InvokeObject_Lambda_ref_5edf_plain(
 }
 
 pub unsafe fn InvokeObject_Lambda_ref_5edf(
-    ret: *mut MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+    ret: *mut MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder>,
     ptr: VoidPtr,
     args: JSFunctionRef,
     args_3: *mut ValueNode,
@@ -3846,7 +3846,7 @@ pub unsafe fn InvokeObject_Lambda_ref_5edf(
 }
 
 pub unsafe fn InvokeObject_Lambda_ref_e675_plain(
-    p0: *mut MaglevReducer_EagerDeoptFrameScope<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+    p0: *mut MaglevReducer_EagerDeoptFrameScope<MaglevGraphBuilder>,
     p1: usize,
     p2: usize,
     p3: *mut ValueNode,
@@ -3860,7 +3860,7 @@ pub unsafe fn InvokeObject_Lambda_ref_e675_plain(
 }
 
 pub unsafe fn InvokeObject_Lambda_ref_e675(
-    ret: *mut MaglevReducer_EagerDeoptFrameScope<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+    ret: *mut MaglevReducer_EagerDeoptFrameScope<MaglevGraphBuilder>,
     ptr: VoidPtr,
     args: JSFunctionRef,
     args_3: *mut ValueNode,
@@ -3903,7 +3903,7 @@ pub unsafe fn InvokeObject_Lambda_ref_26b8(ptr: VoidPtr, args: *mut ValueNode, a
 }
 
 pub unsafe fn InvokeObject_Lambda_ref_4e66_plain(
-    p0: *mut MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+    p0: *mut MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder>,
     p1: usize,
     p2: usize,
     p3: *mut ValueNode,
@@ -3917,7 +3917,7 @@ pub unsafe fn InvokeObject_Lambda_ref_4e66_plain(
 }
 
 pub unsafe fn InvokeObject_Lambda_ref_4e66(
-    ret: *mut MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+    ret: *mut MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder>,
     ptr: VoidPtr,
     args: JSFunctionRef,
     args_3: *mut ValueNode,
@@ -3941,7 +3941,7 @@ pub unsafe fn InvokeObject_Lambda_ref_4e66(
 }
 
 pub unsafe fn InvokeObject_Lambda_ref_1d60_plain(
-    p0: *mut MaglevReducer_EagerDeoptFrameScope<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+    p0: *mut MaglevReducer_EagerDeoptFrameScope<MaglevGraphBuilder>,
     p1: usize,
     p2: usize,
     p3: *mut ValueNode,
@@ -3955,7 +3955,7 @@ pub unsafe fn InvokeObject_Lambda_ref_1d60_plain(
 }
 
 pub unsafe fn InvokeObject_Lambda_ref_1d60(
-    ret: *mut MaglevReducer_EagerDeoptFrameScope<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+    ret: *mut MaglevReducer_EagerDeoptFrameScope<MaglevGraphBuilder>,
     ptr: VoidPtr,
     args: JSFunctionRef,
     args_3: *mut ValueNode,
@@ -4037,9 +4037,9 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_Voi
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_a814b(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_VoidPtr_73_883f7::<
-        MaglevReducer_TryReduceArrayIndexOf_Lambda<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
-    >(rt::same_bytes(p0))
+    functional_internal_InvokeObject_VoidPtr_73_883f7::<MaglevReducer_TryReduceArrayIndexOf_Lambda<MaglevGraphBuilder>>(
+        rt::same_bytes(p0),
+    )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_0d1ea(
@@ -4047,7 +4047,7 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_Voi
 ) -> ReduceResult {
     functional_internal_InvokeObject_VoidPtr_73_d63ad::<
         MaglevGraphBuilder,
-        MaglevReducer_TryReduceArrayIncludes_Lambda<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+        MaglevReducer_TryReduceArrayIncludes_Lambda<MaglevGraphBuilder>,
     >(rt::same_bytes(p0))
 }
 
@@ -4063,9 +4063,9 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_Voi
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_b8a23(
     p0: usize,
 ) -> ReduceResult {
-    functional_internal_InvokeObject_VoidPtr_73_883f7::<
-        MaglevReducer_TryReduceArrayIncludes_Lambda<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
-    >(rt::same_bytes(p0))
+    functional_internal_InvokeObject_VoidPtr_73_883f7::<MaglevReducer_TryReduceArrayIncludes_Lambda<MaglevGraphBuilder>>(
+        rt::same_bytes(p0),
+    )
 }
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_VoidPtr_73_89ee9(
@@ -4073,7 +4073,7 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_Voi
 ) -> ReduceResult {
     functional_internal_InvokeObject_VoidPtr_73_d63ad::<
         MaglevGraphBuilder,
-        MaglevReducer_TryReduceArrayIndexOf_Lambda<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+        MaglevReducer_TryReduceArrayIndexOf_Lambda<MaglevGraphBuilder>,
     >(rt::same_bytes(p0))
 }
 
@@ -4113,10 +4113,7 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_Voi
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_1e485(ptr: VoidPtr) -> ReduceResult {
     __Cr_invoke_Lambda_ref_Lambda_ref_28_3e0db(
         ptr.obj
-            as *const maglev_MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_ca113<
-                MaglevGraphBuilder,
-                Subgraph_MaglevGraphBuilder,
-            >,
+            as *const maglev_MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_ca113<MaglevGraphBuilder>,
     )
 }
 
@@ -4154,11 +4151,7 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_7
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_3b779(ptr: VoidPtr) -> ReduceResult {
     __Cr_invoke_Lambda_ref_Lambda_ref_28_50605(
-        ptr.obj
-            as *const MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1329<
-                MaglevGraphBuilder,
-                Subgraph_MaglevGraphBuilder,
-            >,
+        ptr.obj as *const MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1329<MaglevGraphBuilder>,
     )
 }
 
@@ -4187,10 +4180,7 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_7
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_28350(ptr: VoidPtr) -> ReduceResult {
     __Cr_invoke_Lambda_ref_Lambda_ref_28_f58b5(
         ptr.obj
-            as *const MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1335<
-                MaglevGraphBuilder,
-                Subgraph_MaglevGraphBuilder,
-            >,
+            as *const MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1335<MaglevGraphBuilder>,
     )
 }
 
@@ -4310,7 +4300,7 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_7
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_045bd(ptr: VoidPtr) -> ReduceResult {
     __Cr_invoke_Lambda_ref_Lambda_ref_28_9328c(
-        ptr.obj as *const MaglevReducer_BuildInt32Sign_Lambda_4528<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+        ptr.obj as *const MaglevReducer_BuildInt32Sign_Lambda_4528<MaglevGraphBuilder>,
     )
 }
 
@@ -4376,7 +4366,7 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_Voi
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_86695(ptr: VoidPtr) -> ReduceResult {
     __Cr_invoke_Lambda_ref_Lambda_ref_28_b9f9f(
-        ptr.obj as *const MaglevReducer_BuildFloat64Sign_Lambda_4547<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+        ptr.obj as *const MaglevReducer_BuildFloat64Sign_Lambda_4547<MaglevGraphBuilder>,
     )
 }
 
@@ -4429,11 +4419,7 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_Voi
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_eb5b4(ptr: VoidPtr) -> ReduceResult {
     __Cr_invoke_Lambda_ref_Lambda_ref_28_eae8b(
-        ptr.obj
-            as *const MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6767<
-                MaglevGraphBuilder,
-                Subgraph_MaglevGraphBuilder,
-            >,
+        ptr.obj as *const MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6767<MaglevGraphBuilder>,
     )
 }
 
@@ -4477,11 +4463,7 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_Voi
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_c1f2f(ptr: VoidPtr) -> ReduceResult {
     __Cr_invoke_Lambda_ref_Lambda_ref_28_01ea9(
-        ptr.obj
-            as *const MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6824<
-                MaglevGraphBuilder,
-                Subgraph_MaglevGraphBuilder,
-            >,
+        ptr.obj as *const MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6824<MaglevGraphBuilder>,
     )
 }
 
@@ -4525,11 +4507,7 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_plain_Voi
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_b0e39(ptr: VoidPtr) -> ReduceResult {
     __Cr_invoke_Lambda_ref_Lambda_ref_28_6d2c2(
-        ptr.obj
-            as *const MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6873<
-                MaglevGraphBuilder,
-                Subgraph_MaglevGraphBuilder,
-            >,
+        ptr.obj as *const MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6873<MaglevGraphBuilder>,
     )
 }
 
@@ -4599,11 +4577,7 @@ pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_7
 
 pub unsafe fn functional_internal_InvokeObject_Lambda_ref_ReduceResult_VoidPtr_73_a4664(ptr: VoidPtr) -> ReduceResult {
     __Cr_invoke_Lambda_ref_Lambda_ref_28_b52c9(
-        ptr.obj
-            as *const MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6908<
-                MaglevGraphBuilder,
-                Subgraph_MaglevGraphBuilder,
-            >,
+        ptr.obj as *const MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6908<MaglevGraphBuilder>,
     )
 }
 

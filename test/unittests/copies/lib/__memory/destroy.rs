@@ -14,12 +14,11 @@ use crate::include::cppgc::internal::pointer_policies::{
     StrongCrossThreadPersistentPolicy, WeakCrossThreadPersistentPolicy,
 };
 use crate::lib::__memory::allocator::{
-    allocator, allocator_375c, allocator_3db1, allocator_AnyInvocable_fn, allocator_tuple_CopyableAny_CopyableAny,
-    allocator_tuple_tuple_CopyableAny,
+    allocator, allocator_375c, allocator_3db1, allocator_AnyInvocable_fn, allocator_DictionaryEntry_string,
+    allocator_optional_ASTNode, allocator_tuple_tuple_CopyableAny,
 };
 use crate::lib::__memory::allocator_traits::{
-    allocator_traits, allocator_traits_00ca, allocator_traits_allocator_DictionaryEntry_string,
-    allocator_traits_allocator_optional_ASTNode, allocator_traits_allocator_tuple_CopyableAny,
+    allocator_traits, allocator_traits_00ca, allocator_traits_allocator_tuple_CopyableAny,
     allocator_traits_allocator_tuple_list_CopyableAny, allocator_traits_b670, allocator_traits_f702,
     allocator_traits_ff4b,
 };
@@ -29,13 +28,14 @@ use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base
 use crate::lib::json::value::Value;
 use crate::lib::list::{list_6dd3, list_CopyableAny, list_c7b7, list_c801, list_tuple_string_CopyableAny};
 use crate::lib::map::map_i32_i32;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::third_party::abseil_cpp::absl::functional::any_invocable::AnyInvocable;
 use crate::lib::third_party::abseil_cpp::absl::functional::internal::any_invocable::{CoreImpl_0_void_ce91, Impl};
 use crate::lib::tuple::{
-    __Cr_tuple_273e7, __Cr_tuple_39ed7, tuple_1705, tuple_292b, tuple_4b37, tuple_5abf, tuple_5bd2, tuple_7018,
-    tuple_8356, tuple_8723, tuple_ASTNode_CopyableAny_CopyableAny, tuple_CopyableAny_7dda, tuple_CopyableAny_aefe,
-    tuple_b38f, tuple_c20e, tuple_d73d, tuple_fff1, tuple_list_i32_list_i32, tuple_string_CopyableAny,
+    __Cr_tuple_39ed7, tuple_1705, tuple_292b, tuple_4b37, tuple_5abf, tuple_5bd2, tuple_7018, tuple_8356, tuple_8723,
+    tuple_ASTNode_CopyableAny_CopyableAny, tuple_CopyableAny_7dda, tuple_CopyableAny_CopyableAny,
+    tuple_CopyableAny_aefe, tuple_b38f, tuple_c20e, tuple_d73d, tuple_fff1, tuple_list_i32_list_i32,
+    tuple_string_CopyableAny,
 };
 use crate::lib::variant::{
     variant_00fe, variant_37e9, variant_CopyableAny_dc04, variant_CopyableAny_f486, variant_d3fa, variant_e1d0,
@@ -43,7 +43,6 @@ use crate::lib::variant::{
 use crate::test_::unittests::base::small_vector_unittest::NonTrivial_i32;
 use crate::test_::unittests::copies::lib::__memory::construct_at::__destroy_at_NonTrivial_i32;
 use crate::test_::unittests::copies::lib::list::list_24c3;
-use crate::test_::unittests::copies::lib::tuple::__tuple_impl_d752;
 use crate::test_::unittests::heap::cppgc::free_list_unittest::Block;
 use crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed;
 use crate::test_::unittests::interpreter::bytecode_generator_unittest::GoldenCase;
@@ -162,12 +161,12 @@ pub unsafe fn __allocator_destroy_2ae5(
 
 #[inline]
 pub unsafe fn __allocator_destroy_402a(
-    __alloc: *mut allocator<DictionaryEntry<string>>,
-    mut __first: *mut DictionaryEntry<string>,
-    __last: *mut DictionaryEntry<string>,
+    __alloc: *mut allocator_DictionaryEntry_string,
+    mut __first: *mut DictionaryEntry<basic_string<i8>>,
+    __last: *mut DictionaryEntry<basic_string<i8>>,
 ) {
     while __first != __last {
-        allocator_traits_allocator_DictionaryEntry_string::destroy_DictionaryEntry_string_0(*__alloc, __first);
+        allocator_traits::<allocator_DictionaryEntry_string>::destroy_DictionaryEntry_string_0(*__alloc, __first);
         __first = __first.add(1);
     }
 }
@@ -344,12 +343,12 @@ pub unsafe fn __allocator_destroy_6cbb(
 
 #[inline]
 pub unsafe fn __allocator_destroy_331a(
-    __alloc: *mut allocator<__Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>>,
+    __alloc: *mut allocator_optional_ASTNode,
     mut __first: *mut __Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>,
     __last: *mut __Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>,
 ) {
     while __first != __last {
-        allocator_traits_allocator_optional_ASTNode::destroy_optional_ASTNode_0(*__alloc, __first);
+        allocator_traits::<allocator_optional_ASTNode>::destroy_optional_ASTNode_0(*__alloc, __first);
         __first = __first.add(1);
     }
 }
@@ -380,12 +379,12 @@ pub unsafe fn __allocator_destroy_c6fb(
 
 #[inline]
 pub unsafe fn __allocator_destroy_8423(
-    __alloc: *mut allocator_tuple_CopyableAny_CopyableAny,
-    mut __first: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
-    __last: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
+    __alloc: *mut allocator<tuple_CopyableAny_CopyableAny>,
+    mut __first: *mut tuple_CopyableAny_CopyableAny,
+    __last: *mut tuple_CopyableAny_CopyableAny,
 ) {
     while __first != __last {
-        allocator_traits::<allocator_tuple_CopyableAny_CopyableAny>::destroy_tuple_CopyableAny_CopyableAny_0(
+        allocator_traits::<allocator<tuple_CopyableAny_CopyableAny>>::destroy_tuple_CopyableAny_CopyableAny_0(
             *__alloc, __first,
         );
         __first = __first.add(1);

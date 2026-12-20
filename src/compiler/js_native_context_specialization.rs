@@ -21,7 +21,7 @@ use crate::lib::__ostream::basic_ostream::{
 use crate::lib::__utility::pair::pair;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::set::set_u8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::tuple_Node_ptr_ref_Node_ptr_ref;
 use crate::lib::unordered_set::unordered_set_Handle_String__b2e5;
 use crate::opaque::{HeapObjectSizeTag, SharedFlagTag};
@@ -42,9 +42,9 @@ use crate::src::common::globals::{
     ConvertReceiverMode, KeyedAccessLoadMode, LanguageMode, LoadModeHandlesHoles, LoadModeHandlesOOB, SpeculationMode,
     StoreModeCanGrow, StoreModeHandlesCOW, StoreModeIgnoresTypeArrayOOB, WhereToStart, allocation_type, branch_hint,
     convert_receiver_mode, define_keyed_own_property_in_literal_flag, kExternalBigInt64Array, kExternalBigUint64Array,
-    kExternalUint8ClampedArray, kMaxDoubleStringLength, kMaxInt, kRelaxedLoad, kStartAtPrototype, kStartAtReceiver,
-    kTaggedSize, keyed_access_store_mode, language_mode, silence_nan_mode, speculation_mode, stub_call_mode,
-    typed_array_access_mode,
+    kExternalUint8ClampedArray, kMaxDoubleStringLength, kMaxInt, kMaxUInt32, kRelaxedLoad, kStartAtPrototype,
+    kStartAtReceiver, kTaggedSize, keyed_access_store_mode, language_mode, silence_nan_mode, speculation_mode,
+    stub_call_mode, typed_array_access_mode,
 };
 use crate::src::common::message_template::message_template;
 use crate::src::compiler::access_builder::AccessBuilder;
@@ -190,7 +190,7 @@ impl JSNativeContextSpecialization {
         editor: *mut AdvancedReducer_Editor,
         jsgraph: *mut JSGraph,
         broker: *mut JSHeapBroker,
-        flags: Flags<u32, u32>,
+        flags: Flags<u32>,
         zone: *mut Zone,
         shared_zone: *mut Zone,
     ) {
@@ -1459,7 +1459,7 @@ impl JSNativeContextSpecialization {
             if JSHeapBroker::tracing_enabled(Self::broker(this)) {
                 {
                     rt::temp!(t_1, StdoutStream);
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     StdoutStream::ctor(t_1.p());
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -1552,7 +1552,7 @@ impl JSNativeContextSpecialization {
                 Self::graph(this),
                 SimplifiedOperatorBuilder::CheckMaps(
                     Self::simplified(this),
-                    Flags::<u8, u8>::base_new_T_a7beb(check_maps_flag::kNone),
+                    <Flags<u8>>::base_new_T_a7beb(check_maps_flag::kNone),
                     ZoneCompactSet::<MapRef>::new_MapRef(HeapObjectRef::map(
                         &NativeContextRef::global_proxy_object(&Self::native_context(this), Self::broker(this))
                             .base
@@ -1692,7 +1692,7 @@ impl JSNativeContextSpecialization {
                             Self::graph(this),
                             SimplifiedOperatorBuilder::CheckMaps(
                                 Self::simplified(this),
-                                Flags::<u8, u8>::base_new_T_a7beb(check_maps_flag::kNone),
+                                <Flags<u8>>::base_new_T_a7beb(check_maps_flag::kNone),
                                 ZoneCompactSet::<MapRef>::new_MapRef(property_cell_value_map),
                                 &FeedbackSource::new(),
                             ),
@@ -2010,8 +2010,8 @@ impl JSNativeContextSpecialization {
                 TFGraph::zone(Self::graph(this)),
                 &callable.descriptor(),
                 stack_arg_count,
-                Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
-                Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
+                <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
                 stub_call_mode::kCallCodeObject,
             );
             let mut inputs: [*mut Node; 8] = [
@@ -3265,7 +3265,7 @@ impl JSNativeContextSpecialization {
                 Self::javascript(this),
                 Runtime::kThrowIteratorError,
                 1,
-                Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             ),
             receiver,
             context,
@@ -3429,7 +3429,7 @@ impl JSNativeContextSpecialization {
                 Self::javascript(this),
                 Runtime::kThrowSymbolIteratorInvalid,
                 0,
-                Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             ),
             context,
             frame_state,
@@ -4094,6 +4094,7 @@ impl JSNativeContextSpecialization {
         if FloatMatcher::<f64, 23>::IsInteger(&raw const mkey)
             && FloatMatcher::<f64, 23>::IsInRange(&raw const mkey, &0.0, &(JSObject::kMaxElementIndex as f64))
         {
+            const { assert!(JSObject::kMaxElementIndex <= kMaxUInt32) };
             let index: u32 =
                 rt::f64_to_u32(*ValueMatcher::<f64, 23>::compiler_ResolvedValue_const_3004d(&raw const mkey.base));
             let mut element = OptionalRef::<ObjectRef>::new();
@@ -4905,8 +4906,8 @@ pub unsafe fn PushRegularApiCallInputs(
         MachineGraph::zone(jsgraph as *const MachineGraph),
         &raw const call_interface_descriptor,
         call_interface_descriptor.GetStackParameterCount().wrapping_add(argc).wrapping_add(1),
-        Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
-        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+        <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
+        <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
         stub_call_mode::kCallCodeObject,
     )
 }
@@ -4931,7 +4932,7 @@ impl JSNativeContextSpecialization {
             if JSHeapBroker::tracing_enabled(Self::broker(this)) {
                 {
                     rt::temp!(t_1, StdoutStream);
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     StdoutStream::ctor(t_1.p());
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -5127,7 +5128,7 @@ impl JSNativeContextSpecialization {
                         Self::javascript(this),
                         Runtime::kThrowTypeError,
                         3,
-                        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                        <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
                     ),
                     JSGraph::ConstantNoHole(Self::jsgraph(this), message_template::kIncompatibleMethodReceiver as f64),
                     JSGraph::HeapConstantNoHole(
@@ -5511,7 +5512,7 @@ impl JSNativeContextSpecialization {
                                 Self::graph(this),
                                 SimplifiedOperatorBuilder::CheckMaps(
                                     Self::simplified(this),
-                                    Flags::<u8, u8>::base_new_T_a7beb(check_maps_flag::kNone),
+                                    <Flags<u8>>::base_new_T_a7beb(check_maps_flag::kNone),
                                     ZoneCompactSet::<MapRef>::new_MapRef(field_map.compiler_op_deref_const_071cb()),
                                     &FeedbackSource::new(),
                                 ),
@@ -5689,7 +5690,7 @@ impl JSNativeContextSpecialization {
             V8_Fatal,
             c"mflags.HasResolvedValue()"
         );
-        let cflags = Flags::<i32, i32>::base_new_T_8f479(rt::f64_to_i32(
+        let cflags = <Flags<i32>>::base_new_T_8f479(rt::f64_to_i32(
             *ValueMatcher::<f64, 23>::compiler_ResolvedValue_const_3004d(&raw const mflags.base),
         ));
         if base_op_and_T_T_10d27(cflags, define_keyed_own_property_in_literal_flag::kSetFunctionName).to_i32() != 0 {
@@ -5788,7 +5789,7 @@ impl JSNativeContextSpecialization {
                 SimplifiedOperatorBuilder::CheckBounds(
                     Self::simplified(this),
                     &FeedbackSource::new(),
-                    Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
+                    <Flags<u8>>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
                 ),
                 index,
                 JSGraph::ConstantNoHole(Self::jsgraph(this), kMaxInt as f64),
@@ -5934,7 +5935,7 @@ impl JSNativeContextSpecialization {
                     Self::javascript(this),
                     Runtime::kThrowTypeError,
                     3,
-                    Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                    <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
                 ),
                 JSGraph::ConstantNoHole(Self::jsgraph(this), message_template::kProxyTrapReturnedFalsishFor as f64),
                 JSGraph::HeapConstantNoHole(
@@ -6055,7 +6056,7 @@ impl JSNativeContextSpecialization {
                 Self::graph(this),
                 SimplifiedOperatorBuilder::CheckMaps(
                     Self::simplified(this),
-                    Flags::<u8, u8>::base_new_T_a7beb(check_maps_flag::kNone),
+                    <Flags<u8>>::base_new_T_a7beb(check_maps_flag::kNone),
                     ZoneCompactSet::<MapRef>::new_MapRef(JSHeapBroker::fixed_array_map(Self::broker(this))),
                     &FeedbackSource::new(),
                 ),
@@ -6106,7 +6107,7 @@ impl JSNativeContextSpecialization {
                 SimplifiedOperatorBuilder::CheckBounds(
                     Self::simplified(this),
                     &FeedbackSource::new(),
-                    Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
+                    <Flags<u8>>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
                 ),
                 index,
                 JSGraph::ConstantNoHole(Self::jsgraph(this), Smi::kMaxValue as f64),
@@ -6121,7 +6122,7 @@ impl JSNativeContextSpecialization {
                 SimplifiedOperatorBuilder::CheckBounds(
                     Self::simplified(this),
                     &FeedbackSource::new(),
-                    Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
+                    <Flags<u8>>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
                 ),
                 index,
                 length,
@@ -6406,7 +6407,7 @@ impl JSNativeContextSpecialization {
                     SimplifiedOperatorBuilder::CheckBounds(
                         Self::simplified(this),
                         &FeedbackSource::new(),
-                        Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
+                        <Flags<u8>>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
                     ),
                     index,
                     length,
@@ -6607,7 +6608,7 @@ impl JSNativeContextSpecialization {
                     SimplifiedOperatorBuilder::CheckBounds(
                         Self::simplified(this),
                         &FeedbackSource::new(),
-                        Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
+                        <Flags<u8>>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
                     ),
                     index,
                     limit,
@@ -7480,7 +7481,7 @@ impl JSNativeContextSpecialization {
                             t_1 = FeedbackSource::new();
                             &raw const t_1
                         },
-                        Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
+                        <Flags<u8>>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
                     ),
                     index,
                     JSGraph::ConstantNoHole(Self::jsgraph(this), String_::kMaxLength as f64),
@@ -7582,7 +7583,7 @@ impl JSNativeContextSpecialization {
                             t_2 = FeedbackSource::new();
                             &raw const t_2
                         },
-                        Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
+                        <Flags<u8>>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
                     ),
                     index,
                     length,
@@ -8086,7 +8087,7 @@ pub struct JSNativeContextSpecialization {
     pub base: AdvancedReducer,
     pub jsgraph_: *mut JSGraph,
     pub broker_: *mut JSHeapBroker,
-    pub flags_: Flags<u32, u32>,
+    pub flags_: Flags<u32>,
     pub global_object_: Handle<JSGlobalObject>,
     pub global_proxy_: Handle<JSGlobalProxy>,
     pub zone_: *mut Zone,
@@ -8185,7 +8186,7 @@ impl JSNativeContextSpecialization {
     pub unsafe fn broker(this: *const Self) -> *mut JSHeapBroker { (*this).broker_ }
 
     #[inline]
-    pub unsafe fn flags(this: *const Self) -> Flags<u32, u32> { (*this).flags_ }
+    pub unsafe fn flags(this: *const Self) -> Flags<u32> { (*this).flags_ }
 
     #[inline]
     pub unsafe fn native_context(this: *const Self) -> NativeContextRef {

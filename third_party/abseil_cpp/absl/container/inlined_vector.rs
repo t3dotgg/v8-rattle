@@ -43,8 +43,7 @@ use crate::lib::third_party::abseil_cpp::absl::base::internal::hardening::{
 };
 use crate::lib::third_party::abseil_cpp::absl::types::source_location::SourceLocation;
 use crate::third_party::abseil_cpp::absl::container::internal::inlined_vector::{
-    IteratorValueAdapter_290d, Storage, Storage_Payload_1_allocator_Payload, Storage_Payload_1_allocator_Payload_Data,
-    Storage_SourceLocation_1_5f41, Storage_SourceLocation_1_5f41_Data,
+    IteratorValueAdapter_290d, Storage, Storage_Data, Storage_SourceLocation_1_5f41, Storage_SourceLocation_1_5f41_Data,
 };
 use crate::third_party::abseil_cpp::absl::status::internal::status_internal::Payload;
 #[cfg(feature = "unittests")]
@@ -66,18 +65,16 @@ use crate::third_party::abseil_cpp::absl::container::internal::inlined_vector::S
 /// designed to cover the same API footprint as covered by `std::vector`.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InlinedVector<T, const N: usize, U> {
+pub struct InlinedVector<T, const N: usize, U = Storage_Data<T, N, 40>> {
     pub storage_: Storage<T, N, U>,
     pub _of: std::marker::PhantomData<T>,
 }
 
 pub type InlinedVector_SourceLocation_1 = InlinedVector<SourceLocation, 1, Storage_SourceLocation_1_5f41_Data>;
 
-pub type Payloads = InlinedVector<Payload, 1, Storage_Payload_1_allocator_Payload_Data>;
-
-impl rt::Destroy for Payloads {
+impl rt::Destroy for InlinedVector<Payload, 1> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Payloads) { Payloads::absl_dtor_8cc93(this) }
+    unsafe fn destroy(this: *mut InlinedVector<Payload, 1>) { <InlinedVector<Payload, 1>>::absl_dtor_8cc93(this) }
 }
 
 #[cfg(feature = "v8")]
@@ -106,7 +103,7 @@ impl<T: Copy, U: Copy> InlinedVector<T, 1, U> {
     pub unsafe fn empty(this: *const Self) -> bool { Self::size(this) == 0 }
 }
 
-impl Payloads {
+impl InlinedVector<Payload, 1> {
     /// Creates an inlined vector by copying the contents of `other` using
     /// `other`'s allocator.
     #[inline]
@@ -114,7 +111,7 @@ impl Payloads {
         Self::ctor_Payloads_ref_allocator_Payload_ref(
             this,
             other,
-            *Storage_Payload_1_allocator_Payload::GetAllocator_const(&raw const (*other).storage_),
+            *<Storage<Payload, 1>>::GetAllocator_const(&raw const (*other).storage_),
         );
     }
 
@@ -126,7 +123,7 @@ impl Payloads {
         other: *const Self,
         allocator: allocator<Payload>,
     ) {
-        (*this).storage_ = Storage_Payload_1_allocator_Payload::new_T(allocator);
+        (*this).storage_ = <Storage<Payload, 1>>::new_T(allocator);
         // Fast path: if the other vector is empty, there's nothing for us to do.
         if Self::empty(other) {
             return;
@@ -135,12 +132,12 @@ impl Payloads {
         // allocator doesn't do anything fancy, and there is nothing on the heap
         // then we know it is legal for us to simply memcpy the other vector's
         // inlined bytes to form our copy of its elements.
-        Storage_Payload_1_allocator_Payload::InitFrom(&raw mut (*this).storage_, &raw const (*other).storage_);
+        <Storage<Payload, 1>>::InitFrom(&raw mut (*this).storage_, &raw const (*other).storage_);
     }
 
     #[inline]
     pub unsafe fn absl_dtor_8cc93(this: *mut Self) {
-        Storage_Payload_1_allocator_Payload::inlined_vector_internal_dtor_098a7(&raw mut (*this).storage_);
+        <Storage<Payload, 1>>::inlined_vector_internal_dtor_098a7(&raw mut (*this).storage_);
     }
 
     /// `InlinedVector::data()`
@@ -151,12 +148,10 @@ impl Payloads {
     /// NOTE: only elements within [`data()`, `data() + size()`) are valid.
     #[inline]
     pub unsafe fn absl_data_7c386(this: *mut Self) -> *mut Payload {
-        if Storage_Payload_1_allocator_Payload::GetIsAllocated(&raw const (*this).storage_) {
-            Storage_Payload_1_allocator_Payload::inlined_vector_internal_GetAllocatedData_53147(
-                &raw mut (*this).storage_,
-            )
+        if <Storage<Payload, 1>>::GetIsAllocated(&raw const (*this).storage_) {
+            <Storage<Payload, 1>>::inlined_vector_internal_GetAllocatedData_53147(&raw mut (*this).storage_)
         } else {
-            Storage_Payload_1_allocator_Payload::inlined_vector_internal_GetInlinedData_9f8d7(&raw mut (*this).storage_)
+            <Storage<Payload, 1>>::inlined_vector_internal_GetInlinedData_9f8d7(&raw mut (*this).storage_)
         }
     }
 
@@ -167,14 +162,10 @@ impl Payloads {
     /// NOTE: only elements within [`data()`, `data() + size()`) are valid.
     #[inline]
     pub unsafe fn absl_data_const_5c4a7(this: *const Self) -> *const Payload {
-        if Storage_Payload_1_allocator_Payload::GetIsAllocated(&raw const (*this).storage_) {
-            Storage_Payload_1_allocator_Payload::inlined_vector_internal_GetAllocatedData_const_78bd4(
-                &raw const (*this).storage_,
-            )
+        if <Storage<Payload, 1>>::GetIsAllocated(&raw const (*this).storage_) {
+            <Storage<Payload, 1>>::inlined_vector_internal_GetAllocatedData_const_78bd4(&raw const (*this).storage_)
         } else {
-            Storage_Payload_1_allocator_Payload::inlined_vector_internal_GetInlinedData_const_09ba3(
-                &raw const (*this).storage_,
-            )
+            <Storage<Payload, 1>>::inlined_vector_internal_GetInlinedData_const_09ba3(&raw const (*this).storage_)
         }
     }
 
@@ -234,7 +225,7 @@ impl Payloads {
         if Self::size(this) == Self::max_size(this) {
             ThrowStdLengthError(c"InlinedVector::emplace_back failed length check".as_ptr());
         }
-        Storage_Payload_1_allocator_Payload::EmplaceBack_Payload(&raw mut (*this).storage_, args)
+        <Storage<Payload, 1>>::EmplaceBack_Payload(&raw mut (*this).storage_, args)
     }
 
     /// Overload of `InlinedVector::push_back(...)` for inserting `v` at `end()`
@@ -258,7 +249,7 @@ impl Payloads {
         // issued. But `pos` is actually only used to compute an array index to
         // write to.
 
-        Storage_Payload_1_allocator_Payload::Erase(&raw mut (*this).storage_, pos, pos.add(1))
+        <Storage<Payload, 1>>::Erase(&raw mut (*this).storage_, pos, pos.add(1))
     }
 }
 

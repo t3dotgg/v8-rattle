@@ -18,7 +18,7 @@ use crate::lib::__memory::shared_ptr::{shared_ptr, weak_ptr};
 use crate::lib::__memory::unique_ptr::{unique_ptr_RegionAllocator, unique_ptr_VirtualAddressSpace};
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::address_region::AddressRegion;
 use crate::src::base::bits::IsPowerOfTwo_usize;
 use crate::src::base::bounds::IsInHalfOpenRange_usize_usize;
@@ -512,10 +512,10 @@ impl Sandbox {
             return false;
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             let this_1 = (*this).address_space_.op_arrow();
             ((**(this_1 as *const *const VirtualAddressSpace_vtable)).SetName)(this_1, {
-                string::ctor_0(t_2.p(), *Sandbox_kSandboxAddressSpaceName.p(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), *Sandbox_kSandboxAddressSpaceName.p(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
         }
@@ -529,11 +529,11 @@ impl Sandbox {
         (*this).size_ = size;
         (*this).end_ = (*this).base_.wrapping_add((*this).size_);
         (*this).reservation_size_ = reservation_size;
-        shared_ptr::<PageAllocator, *mut PageAllocator>::op_assign_45ea(
+        <shared_ptr<PageAllocator>>::op_assign_45ea(
             &raw mut (*this).sandbox_page_allocator_,
             &mut rt::scoped(make_unique_d878((*this).address_space_.get())).0,
         );
-        shared_ptr::<Allocator, *mut Allocator>::op_assign_DefaultInSandboxAllocator_0(
+        <shared_ptr<Allocator>>::op_assign_DefaultInSandboxAllocator_0(
             &raw mut (*this).in_sandbox_allocator_,
             &mut rt::scoped(make_shared_2b21(this)).0,
         );
@@ -637,11 +637,11 @@ impl Sandbox {
             ))
             .0,
         );
-        shared_ptr::<PageAllocator, *mut PageAllocator>::op_assign_45ea(
+        <shared_ptr<PageAllocator>>::op_assign_45ea(
             &raw mut (*this).sandbox_page_allocator_,
             &mut rt::scoped(make_unique_d878((*this).address_space_.get())).0,
         );
-        shared_ptr::<Allocator, *mut Allocator>::op_assign_DefaultInSandboxAllocator_0(
+        <shared_ptr<Allocator>>::op_assign_DefaultInSandboxAllocator_0(
             &raw mut (*this).in_sandbox_allocator_,
             &mut rt::scoped(make_shared_2b21(this)).0,
         );
@@ -700,13 +700,13 @@ impl Sandbox {
             }
             // This could be an allocator passed over the API. Destroy it with
             // everything else still being intact.
-            shared_ptr::<Allocator, *mut Allocator>::reset(&raw mut (*this).in_sandbox_allocator_);
+            <shared_ptr<Allocator>>::reset(&raw mut (*this).in_sandbox_allocator_);
             // This destroys the sub space and frees the underlying reservation.
             unique_ptr_VirtualAddressSpace::reset_VirtualAddressSpace_ptr(
                 &raw mut (*this).address_space_,
                 std::ptr::null_mut::<VirtualAddressSpace>(),
             );
-            shared_ptr::<PageAllocator, *mut PageAllocator>::reset(&raw mut (*this).sandbox_page_allocator_);
+            <shared_ptr<PageAllocator>>::reset(&raw mut (*this).sandbox_page_allocator_);
             (*this).base_ = kNullAddress;
             (*this).end_ = kNullAddress;
             (*this).size_ = 0;
@@ -749,12 +749,9 @@ impl Sandbox {
 
     /// Sets a custom in-sandbox allocator that can be retrieved with
     /// `in_sandbox_allocator()`.
-    pub unsafe fn set_in_sandbox_allocator(this: *mut Self, mut allocator: shared_ptr<Allocator, *mut Allocator>) {
+    pub unsafe fn set_in_sandbox_allocator(this: *mut Self, mut allocator: shared_ptr<Allocator>) {
         let _allocator = rt::guard(&raw mut allocator);
-        shared_ptr::<Allocator, *mut Allocator>::__Cr_op_assign_T_9eac1(
-            &raw mut (*this).in_sandbox_allocator_,
-            &raw mut allocator,
-        );
+        <shared_ptr<Allocator>>::__Cr_op_assign_T_9eac1(&raw mut (*this).in_sandbox_allocator_, &raw mut allocator);
     }
 }
 
@@ -796,9 +793,9 @@ pub struct Sandbox {
     /// The virtual address subspace backing the sandbox.
     pub address_space_: unique_ptr_VirtualAddressSpace,
     /// The page allocator instance for this sandbox.
-    pub sandbox_page_allocator_: shared_ptr<PageAllocator, *mut PageAllocator>,
+    pub sandbox_page_allocator_: shared_ptr<PageAllocator>,
     /// An allocator that can be used to allocate in-sandbox memory.
-    pub in_sandbox_allocator_: shared_ptr<Allocator, *mut Allocator>,
+    pub in_sandbox_allocator_: shared_ptr<Allocator>,
     /// Constant objects inside this sandbox.
     pub constants_: Sandbox_SandboxedPointerConstants,
     /// Besides the address space reservation for the sandbox, the first four
@@ -817,8 +814,8 @@ impl rt::Destroy for Sandbox {
 impl Sandbox {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        shared_ptr::<Allocator, *mut Allocator>::dtor(&raw mut (*this).in_sandbox_allocator_);
-        shared_ptr::<PageAllocator, *mut PageAllocator>::dtor(&raw mut (*this).sandbox_page_allocator_);
+        <shared_ptr<Allocator>>::dtor(&raw mut (*this).in_sandbox_allocator_);
+        <shared_ptr<PageAllocator>>::dtor(&raw mut (*this).sandbox_page_allocator_);
         unique_ptr_VirtualAddressSpace::__Cr_dtor_1d2df(&raw mut (*this).address_space_);
     }
 
@@ -845,8 +842,8 @@ impl Sandbox {
             initialized_: false,
             trap_handler_initialized_: false,
             address_space_: unique_ptr_VirtualAddressSpace::new_157(),
-            sandbox_page_allocator_: shared_ptr::<PageAllocator, *mut PageAllocator>::__Cr_new_2f63b(),
-            in_sandbox_allocator_: shared_ptr::<Allocator, *mut Allocator>::__Cr_new_2f63b(),
+            sandbox_page_allocator_: <shared_ptr<PageAllocator>>::__Cr_new_2f63b(),
+            in_sandbox_allocator_: <shared_ptr<Allocator>>::__Cr_new_2f63b(),
             constants_: Sandbox_SandboxedPointerConstants::new(),
             has_zero_segment_: false,
         }

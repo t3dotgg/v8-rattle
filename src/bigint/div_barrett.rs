@@ -9,7 +9,7 @@ use crate::src::bigint::bigint::{
     RWDigits, RWDigits_WritableDigitReference, Subtract, SubtractAndReturnBorrow, digit_div, digit_sub2,
     kBurnikelThreshold, kDigitBits, kNewtonInversionThreshold,
 };
-use crate::src::bigint::bigint_internal::{ProcessorImpl, ScratchDigits};
+use crate::src::bigint::bigint_internal::{ProcessorImpl, ScratchDigits, kMaxNumDigits};
 use crate::src::bigint::div_helpers::{
     DivideBarrettScratchSpace, InvertScratchSpace, LeftShift, PutAt, RightShift, ShiftedDigits, kInvertNewtonExtraSpace,
 };
@@ -59,6 +59,7 @@ impl ProcessorImpl {
         // Step (1): Setup.
         // Calculate precision required at each step.
         // {k} is the number of fraction bits for the current iteration.
+        const { assert!(kMaxNumDigits <= u32::MAX / kDigitBits as u32) };
         let mut k = vn.wrapping_mul(kDigitBits as u32);
         rt::local!(target_fraction_bits, [i32; 8 * size_of::<u32>()]); // "k_i" in the paper.
         let mut iteration: i32 = -1; // "i" in the paper, except inverted to run downwards.

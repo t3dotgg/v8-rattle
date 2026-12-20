@@ -27,7 +27,7 @@ use crate::src::objects::casting::{
     internal_Cast_T_SourceLocation_520_cef79, internal_Cast_T_SourceLocation_520_d1ea1,
     internal_Cast_Tagged_Object_SourceLocation_520_19179,
 };
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, kDefaultMode};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_object::IsString;
 use crate::src::objects::object_predicates::IsSmi_Tagged_Object;
@@ -36,7 +36,7 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{
     InternalizedString, SeqOneByteString, SeqString, SeqTwoByteString, String_, String__Encoding,
 };
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, Tagged_Smi, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, Tagged_Smi, internal_Tagged_c3d49};
 use crate::src::roots::roots::ReadOnlyRoots;
 
 impl ReplacementStringBuilder {
@@ -297,16 +297,16 @@ impl IncrementalStringBuilder {
 }
 
 pub unsafe fn StringBuilderConcatHelper_u8(
-    special: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    special: internal_Tagged_c3d49<String_>,
     sink: *mut u8,
-    fixed_array: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+    fixed_array: internal_Tagged_c3d49<FixedArray>,
     array_length: u32,
 ) {
     let mut position: i32 = 0;
     let mut i: u32 = 0;
     while i < array_length {
-        let element = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            fixed_array.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        let element = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            fixed_array.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             i,
         );
         if IsSmi_Tagged_Object(element) {
@@ -327,8 +327,8 @@ pub unsafe fn StringBuilderConcatHelper_u8(
             } else {
                 // Position and length encoded in two smis.
                 i = i.wrapping_add(1);
-                let obj = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    fixed_array.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                let obj = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    fixed_array.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 );
                 pos = Smi::ToInt(obj);
@@ -350,16 +350,16 @@ pub unsafe fn StringBuilderConcatHelper_u8(
 }
 
 pub unsafe fn StringBuilderConcatHelper_u16(
-    special: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    special: internal_Tagged_c3d49<String_>,
     sink: *mut u16,
-    fixed_array: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+    fixed_array: internal_Tagged_c3d49<FixedArray>,
     array_length: u32,
 ) {
     let mut position: i32 = 0;
     let mut i: u32 = 0;
     while i < array_length {
-        let element = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            fixed_array.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        let element = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            fixed_array.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             i,
         );
         if IsSmi_Tagged_Object(element) {
@@ -380,8 +380,8 @@ pub unsafe fn StringBuilderConcatHelper_u16(
             } else {
                 // Position and length encoded in two smis.
                 i = i.wrapping_add(1);
-                let obj = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    fixed_array.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                let obj = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    fixed_array.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 );
                 pos = Smi::ToInt(obj);
@@ -406,15 +406,15 @@ pub unsafe fn StringBuilderConcatHelper_u16(
 /// On illegal argument, -1 is returned.
 pub unsafe fn StringBuilderConcatLength(
     special_length: i32,
-    fixed_array: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+    fixed_array: internal_Tagged_c3d49<FixedArray>,
     array_length: i32,
     one_byte: *mut bool,
 ) -> i32 {
     let mut position: i32 = 0;
     let mut i: i32 = 0;
     while i < array_length {
-        let elt = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            fixed_array.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        let elt = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            fixed_array.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             i as u32,
         );
         let increment: u32;
@@ -441,8 +441,8 @@ pub unsafe fn StringBuilderConcatLength(
                 if i >= array_length {
                     return -1;
                 }
-                let next_smi = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    fixed_array.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                let next_smi = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    fixed_array.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i as u32,
                 );
                 if !IsSmi_Tagged_Object(next_smi) {
@@ -558,7 +558,7 @@ impl FixedArrayBuilder {
                     allocation_type::kYoung,
                 ),
             );
-            TaggedArrayBase_FixedArray_Object::CopyElements_Tagged_FixedArray(
+            <TaggedArrayBase<FixedArray, Object>>::CopyElements_Tagged_FixedArray(
                 isolate,
                 extended_array.internal_op_deref_const_6bcd5(),
                 0,
@@ -572,9 +572,9 @@ impl FixedArrayBuilder {
     }
 
     pub unsafe fn Add_Tagged_Object(this: *mut Self, value: Tagged_Object) {
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
             (*this).array_.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *mut TaggedArrayBase_FixedArray_Object,
+                as *mut TaggedArrayBase<FixedArray, Object>,
             (*this).length_,
             value,
             kDefaultMode,
@@ -584,9 +584,9 @@ impl FixedArrayBuilder {
     }
 
     pub unsafe fn Add(this: *mut Self, value: Tagged_Smi) {
-        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
             (*this).array_.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *mut TaggedArrayBase_FixedArray_Object,
+                as *mut TaggedArrayBase<FixedArray, Object>,
             (*this).length_,
             value,
         );
@@ -703,7 +703,7 @@ impl IncrementalStringBuilder {
         (*this).current_part_ = DirectHandle::<String_>::new();
         // Create an accumulator handle starting with the empty string.
         (*this).accumulator_ = DirectHandle::<String_>::New(
-            internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+            <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
                 ReadOnlyRoots::new_Isolate_ptr(isolate).empty_string(),
             ),
             isolate,
@@ -924,6 +924,7 @@ impl ReplacementStringBuilder {
     #[inline]
     pub unsafe fn IncrementCharacterCount(this: *mut Self, by: u32) {
         if (*this).character_count_ > String_::kMaxLength.wrapping_sub(by) {
+            const { assert!(String_::kMaxLength < kMaxInt as u32) };
             (*this).character_count_ = kMaxInt as u32;
         } else {
             (*this).character_count_ = (*this).character_count_.wrapping_add(by);

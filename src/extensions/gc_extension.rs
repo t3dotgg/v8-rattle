@@ -30,7 +30,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_Task_abff1, unique_ptr_i8_array};
 use crate::lib::source_location::{__Cr_source_location___impl_value_ad48a, source_location};
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::opaque::{PerformHeapLimitCheckTag, PerformIneffectiveMarkCompactCheckTag};
 use crate::src::base::flags::Flags;
 use crate::src::base::logging::V8_Fatal;
@@ -71,7 +71,7 @@ pub struct GCOptions {
     pub type_: GCType,
     pub execution: ExecutionType,
     pub flavor: Flavor,
-    pub filename: string,
+    pub filename: basic_string<i8>,
 }
 
 impl rt::Destroy for GCOptions {
@@ -85,7 +85,7 @@ impl GCOptions {
         (*this).type_ = (*p1).type_;
         (*this).execution = (*p1).execution;
         (*this).flavor = (*p1).flavor;
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).filename, &raw const (*p1).filename);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).filename, &raw const (*p1).filename);
     }
 
     #[inline]
@@ -93,7 +93,7 @@ impl GCOptions {
         (*this).type_ = (*p1).type_;
         (*this).execution = (*p1).execution;
         (*this).flavor = (*p1).flavor;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).filename, &raw mut (*p1).filename);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).filename, &raw mut (*p1).filename);
     }
 
     #[inline]
@@ -101,12 +101,12 @@ impl GCOptions {
         (*this).type_ = (*p1).type_;
         (*this).execution = (*p1).execution;
         (*this).flavor = (*p1).flavor;
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).filename, &raw const (*p1).filename);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).filename, &raw const (*p1).filename);
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).filename); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).filename); }
 
     #[inline]
     pub unsafe fn GetDefault(ret: *mut Self) {
@@ -116,8 +116,8 @@ impl GCOptions {
             kDefaultHeapSnapshotFileName.p() as *const i8
         };
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), filename, rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), filename, rt::zeroed!(allocator<i8>));
             Self::ctor_GCType(ret, gc_type::kMajor, execution_type::kSync, flavor::kRegular, t_1.live());
         }
     }
@@ -130,15 +130,15 @@ impl GCOptions {
             kDefaultHeapSnapshotFileName.p() as *const i8
         };
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), filename, rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), filename, rt::zeroed!(allocator<i8>));
             Self::ctor_GCType(ret, gc_type::kMinor, execution_type::kSync, flavor::kRegular, t_1.live());
         }
     }
 
     /// Used with Nothing<GCOptions>.
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) { string::ctor(&raw mut (*this).filename); }
+    pub unsafe fn ctor(this: *mut Self) { <basic_string<i8>>::ctor(&raw mut (*this).filename); }
 
     #[inline]
     pub unsafe fn ctor_GCType(
@@ -146,12 +146,12 @@ impl GCOptions {
         type_: GCType,
         execution: ExecutionType,
         flavor: Flavor,
-        filename: *mut string,
+        filename: *mut basic_string<i8>,
     ) {
         (*this).type_ = type_;
         (*this).execution = execution;
         (*this).flavor = flavor;
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).filename, filename);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).filename, filename);
     }
 }
 
@@ -371,9 +371,9 @@ pub unsafe fn Parse(ret: *mut Maybe<GCOptions>, isolate: *mut Isolate, info: *co
                     std::ptr::null_mut::<usize>(),
                 );
                 {
-                    rt::temp!(t_2, string);
-                    string::ctor_0(t_2.p(), buffer.get(), rt::zeroed!(allocator<i8>));
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut options.filename, t_2.live());
+                    rt::temp!(t_2, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(t_2.p(), buffer.get(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut options.filename, t_2.live());
                 }
                 // Not setting found_options_object as the option only makes sense with
                 // properly set type anyways.
@@ -427,7 +427,7 @@ pub unsafe fn InvokeGC(isolate: *mut Isolate, gc_options: *mut GCOptions) {
             flavor::kRegular => {
                 Heap::PreciseCollectAllGarbage(
                     heap,
-                    Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kNoFlags),
+                    <Flags<u8>>::base_new_T_a7beb(gc_flag::kNoFlags),
                     garbage_collection_reason::kTesting,
                     kGCCallbackFlagForced,
                 );
@@ -440,18 +440,18 @@ pub unsafe fn InvokeGC(isolate: *mut Isolate, gc_options: *mut GCOptions) {
         gc_type::kMajorWithSnapshot => {
             Heap::PreciseCollectAllGarbage(
                 heap,
-                Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kNoFlags),
+                <Flags<u8>>::base_new_T_a7beb(gc_flag::kNoFlags),
                 garbage_collection_reason::kTesting,
                 kGCCallbackFlagForced,
             );
             let heap_profiler = Heap::heap_profiler(heap);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 HeapProfiler::TakeSnapshotToFile(
                     heap_profiler,
                     HeapProfiler::GetDefaultHeapSnapshotOptionsForTestingUsage(),
                     {
-                        string::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const (*gc_options).filename);
+                        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const (*gc_options).filename);
                         t_1.live()
                     },
                 );
@@ -743,7 +743,7 @@ impl GCExtension {
     #[inline]
     pub unsafe fn BuildSource(buf: *mut i8, size: usize, fun_name: *const i8) -> *const i8 {
         SNPrintF(
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_usize_439_06eeb(buf, size),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_usize_439_06eeb(buf, size),
             c"native function %s();".as_ptr(),
             rt::va!(fun_name),
         );

@@ -9,8 +9,8 @@ use crate::include::v8_internal::{
     GB, KB, kGarbageCollectionReasonMaxValue, kMaxCppHeapPointers, kMaxExternalPointers, kMaxTrustedPointers,
 };
 use crate::lib::__atomic::atomic::{
-    __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __Cr_atomic_d8969, __atomic_base_atomic_i32_ptr_0,
-    __atomic_base_bool_0, __atomic_base_i32_0, __atomic_base_void_ptr_0, atomic_i32,
+    __Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __Cr_atomic_d8969,
+    __atomic_base_atomic_i32_ptr_0, atomic_i32,
 };
 use crate::lib::__atomic::memory_order::{
     memory_order_acquire, memory_order_relaxed, memory_order_release, memory_order_seq_cst,
@@ -65,7 +65,7 @@ impl Histogram {
         if Self::Enabled(this) {
             Counters::AddHistogramSample(
                 (*this).counters_,
-                __atomic_base_void_ptr_0::to_void_ptr(&raw const (*this).histogram_.base),
+                <__Cr___atomic_base_65f19<*mut rt::c_void>>::to_void_ptr(&raw const (*this).histogram_.base),
                 sample,
             );
         }
@@ -1822,7 +1822,7 @@ impl DelayedCounterUpdates {
         {
             let _mutex_guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
             vector_aa30::swap(&raw mut updates, &raw mut (*this).outstanding_updates_);
-            __atomic_base_bool_0::store(&raw mut (*this).has_updates_.base, false, memory_order_relaxed);
+            <__Cr___atomic_base_65f19<bool>>::store(&raw mut (*this).has_updates_.base, false, memory_order_relaxed);
         }
         for update in rt::each(vector_aa30::begin(&raw mut updates).__i_, vector_aa30::end(&raw mut updates).__i_) {
             let histogram_update = get_if_HistogramUpdate_710e(update);
@@ -1959,12 +1959,12 @@ impl StatsCounter {
 
     #[inline]
     pub unsafe fn Set(this: *mut Self, value: i32) {
-        __atomic_base_i32_0::store(&raw mut (*Self::GetPtr(this)).base.base, value, memory_order_relaxed);
+        <__Cr___atomic_base_65f19<i32>>::store(&raw mut (*Self::GetPtr(this)).base.base, value, memory_order_relaxed);
     }
 
     #[inline]
     pub unsafe fn Get(this: *mut Self) -> i32 {
-        __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<i32>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*Self::GetPtr(this)).base.base,
             memory_order_seq_cst,
         )
@@ -2046,7 +2046,7 @@ impl Histogram {
     /// Returns true if this histogram is enabled.
     #[inline]
     pub unsafe fn Enabled(this: *mut Self) -> bool {
-        !__atomic_base_void_ptr_0::to_void_ptr(&raw const (*this).histogram_.base).is_null()
+        !<__Cr___atomic_base_65f19<*mut rt::c_void>>::to_void_ptr(&raw const (*this).histogram_.base).is_null()
     }
 
     #[inline]
@@ -2095,20 +2095,20 @@ impl Histogram {
     #[inline]
     pub unsafe fn EnsureCreated(this: *mut Self, create_new: bool) {
         if create_new
-            && __atomic_base_void_ptr_0::__Cr_load_memory_order_const_a0a8f(
+            && <__Cr___atomic_base_65f19<*mut rt::c_void>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).histogram_.base,
                 memory_order_acquire,
             )
             .is_null()
         {
             let _Guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
-            if __atomic_base_void_ptr_0::__Cr_load_memory_order_const_a0a8f(
+            if <__Cr___atomic_base_65f19<*mut rt::c_void>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).histogram_.base,
                 memory_order_relaxed,
             )
             .is_null()
             {
-                __atomic_base_void_ptr_0::store(
+                <__Cr___atomic_base_65f19<*mut rt::c_void>>::store(
                     &raw mut (*this).histogram_.base,
                     Self::CreateHistogram(this),
                     memory_order_release,
@@ -4002,7 +4002,7 @@ impl HistogramResetter {
 pub struct DelayedCounterUpdates {
     /// `has_updates_` enables the fast path in `Publish` for the common case that
     /// no counter updates are outstanding.
-    pub has_updates_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+    pub has_updates_: __Cr_atomic_d82f7<bool>,
     pub mutex_: Mutex,
     pub outstanding_updates_: vector_aa30,
 }
@@ -4015,7 +4015,7 @@ impl rt::Destroy for DelayedCounterUpdates {
 impl DelayedCounterUpdates {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        (*this).has_updates_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_19f88();
+        (*this).has_updates_ = <__Cr_atomic_d82f7<bool>>::__Cr_new_19f88();
         Mutex::ctor(&raw mut (*this).mutex_);
         (*this).outstanding_updates_ = vector_aa30::new();
     }
@@ -4029,7 +4029,7 @@ impl DelayedCounterUpdates {
     /// `Publish` will add any outstanding samples to the given isolate.
     #[inline]
     pub unsafe fn Publish(this: *mut Self, isolate: *mut Isolate) {
-        if !__atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+        if !<__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).has_updates_.base,
             memory_order_relaxed,
         ) {
@@ -4048,7 +4048,7 @@ impl DelayedCounterUpdates {
                 sample,
             }),
         );
-        __atomic_base_bool_0::store(&raw mut (*this).has_updates_.base, true, memory_order_relaxed);
+        <__Cr___atomic_base_65f19<bool>>::store(&raw mut (*this).has_updates_.base, true, memory_order_relaxed);
     }
 
     #[inline]
@@ -4061,7 +4061,7 @@ impl DelayedCounterUpdates {
                 sample,
             }),
         );
-        __atomic_base_bool_0::store(&raw mut (*this).has_updates_.base, true, memory_order_relaxed);
+        <__Cr___atomic_base_65f19<bool>>::store(&raw mut (*this).has_updates_.base, true, memory_order_relaxed);
     }
 
     #[inline]
@@ -4074,7 +4074,7 @@ impl DelayedCounterUpdates {
                 increment,
             }),
         );
-        __atomic_base_bool_0::store(&raw mut (*this).has_updates_.base, true, memory_order_relaxed);
+        <__Cr___atomic_base_65f19<bool>>::store(&raw mut (*this).has_updates_.base, true, memory_order_relaxed);
     }
 
     #[inline]
@@ -4097,7 +4097,7 @@ impl DelayedCounterUpdates {
             );
             vector_aa30::__Cr_clear_b473f(&raw mut (*other).outstanding_updates_);
         }
-        __atomic_base_bool_0::store(&raw mut (*this).has_updates_.base, true, memory_order_relaxed);
+        <__Cr___atomic_base_65f19<bool>>::store(&raw mut (*this).has_updates_.base, true, memory_order_relaxed);
     }
 
     #[inline]

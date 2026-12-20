@@ -30,7 +30,7 @@
 // From third_party/googletest/src/googletest/include/gtest/internal/gtest-filepath.h
 
 use crate::lib::__memory::allocator::allocator;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 
 // FilePath - a class for file and directory pathname manipulation which
 // handles platform-specific conventions (like the pathname separator).
@@ -47,7 +47,7 @@ use crate::lib::string::string;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FilePath {
-    pub pathname_: string,
+    pub pathname_: basic_string<i8>,
 }
 
 impl rt::Destroy for FilePath {
@@ -57,42 +57,46 @@ impl rt::Destroy for FilePath {
 
 impl FilePath {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).pathname_); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).pathname_); }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        string::ctor_0(&raw mut (*this).pathname_, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(&raw mut (*this).pathname_, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
     }
 
     #[inline]
     pub unsafe fn ctor_FilePath_ref(this: *mut Self, rhs: *const Self) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).pathname_, &raw const (*rhs).pathname_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).pathname_, &raw const (*rhs).pathname_);
     }
 
     #[inline]
-    pub unsafe fn ctor_string(this: *mut Self, pathname: *mut string) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).pathname_, pathname);
+    pub unsafe fn ctor_string(this: *mut Self, pathname: *mut basic_string<i8>) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).pathname_, pathname);
         Self::Normalize(this);
     }
 
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, rhs: *mut Self) -> *mut Self {
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).pathname_, &raw mut (*rhs).pathname_);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).pathname_, &raw mut (*rhs).pathname_);
         this
     }
 
     #[inline]
     pub unsafe fn Set(this: *mut Self, rhs: *const Self) {
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).pathname_, &raw const (*rhs).pathname_);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).pathname_, &raw const (*rhs).pathname_);
     }
 
     #[inline]
-    pub unsafe fn string(this: *const Self) -> *const string { &raw const (*this).pathname_ }
+    pub unsafe fn string(this: *const Self) -> *const basic_string<i8> { &raw const (*this).pathname_ }
 
     #[inline]
-    pub unsafe fn c_str(this: *const Self) -> *const i8 { string::__Cr_c_str_const_e0295(&raw const (*this).pathname_) }
+    pub unsafe fn c_str(this: *const Self) -> *const i8 {
+        <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*this).pathname_)
+    }
 
     /// Returns true if and only if the path is "".
     #[inline]
-    pub unsafe fn IsEmpty(this: *const Self) -> bool { string::__Cr_empty_const_672c8(&raw const (*this).pathname_) }
+    pub unsafe fn IsEmpty(this: *const Self) -> bool {
+        <basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*this).pathname_)
+    }
 }

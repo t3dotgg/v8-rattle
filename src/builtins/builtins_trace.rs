@@ -7,7 +7,7 @@
 use crate::include::v8_platform::{ConvertableToTraceFormat, TracingController_vtable};
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__memory::unique_ptr::{make_unique_usize, unique_ptr_JsonTraceValue, unique_ptr_u8_array};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::flags::Flags;
 use crate::src::base::logging::{CmpEQImpl_usize_usize, V8_Fatal};
 use crate::src::builtins::builtins::CppBuiltin;
@@ -71,7 +71,7 @@ impl MaybeUtf8 {
             string,
             (*this).buf_ as *mut i8,
             len,
-            Flags::<i32, i32>::base_new_T_a7beb(string__utf8_encoding_flag::kNullTerminate),
+            <Flags<i32>>::base_new_T_a7beb(string__utf8_encoding_flag::kNullTerminate),
             std::ptr::null_mut::<usize>(),
         );
         let _cmp = CmpEQImpl_usize_usize(written_length, len);
@@ -97,7 +97,7 @@ impl MaybeUtf8 {
 #[derive(Clone, Copy)]
 pub struct JsonTraceValue {
     pub base: ConvertableToTraceFormat,
-    pub data_: string,
+    pub data_: basic_string<i8>,
 }
 
 #[repr(C)]
@@ -105,7 +105,7 @@ pub struct JsonTraceValue {
 pub struct JsonTraceValue_vtable {
     pub destroy: unsafe fn(*mut JsonTraceValue),
     pub delete: unsafe fn(*mut JsonTraceValue),
-    pub AppendAsTraceFormat: unsafe fn(*const JsonTraceValue, *mut string),
+    pub AppendAsTraceFormat: unsafe fn(*const JsonTraceValue, *mut basic_string<i8>),
 }
 
 pub static JsonTraceValue_VTABLE: rt::Const<(rt::VTable<JsonTraceValue_vtable>,)> = rt::Const::new((rt::VTable {
@@ -125,7 +125,7 @@ impl JsonTraceValue {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const JsonTraceValue_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_dtor_8796b(&raw mut (*this).data_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).data_);
         ConvertableToTraceFormat::dtor(this as *mut ConvertableToTraceFormat);
     }
 
@@ -133,7 +133,7 @@ impl JsonTraceValue {
     pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, object: DirectHandle<String_>) {
         *(this as *mut ConvertableToTraceFormat) = ConvertableToTraceFormat::new();
         (*this).base.vptr = &raw const JsonTraceValue_VTABLE.0.0.slots as *const rt::Table;
-        string::ctor(&raw mut (*this).data_);
+        <basic_string<i8>>::ctor(&raw mut (*this).data_);
         // object is a JSON string serialized using JSON.stringify() from within
         // the BUILTIN(Trace) method. This may (likely) contain UTF8 values so
         // to grab the appropriate buffer data we have to serialize it out. We
@@ -141,12 +141,12 @@ impl JsonTraceValue {
         rt::local!(data, MaybeUtf8);
         MaybeUtf8::ctor(data, isolate, object);
         let _data = rt::guard(data);
-        string::op_assign_i8_ptr(&raw mut (*this).data_, MaybeUtf8::op_deref(data));
+        <basic_string<i8>>::op_assign_i8_ptr(&raw mut (*this).data_, MaybeUtf8::op_deref(data));
     }
 
     #[inline]
-    pub unsafe fn AppendAsTraceFormat(this: *const Self, out: *mut string) {
-        string::op_add_assign_string_ref(out, &raw const (*this).data_);
+    pub unsafe fn AppendAsTraceFormat(this: *const Self, out: *mut basic_string<i8>) {
+        <basic_string<i8>>::op_add_assign_string_ref(out, &raw const (*this).data_);
     }
 }
 
@@ -172,11 +172,10 @@ pub unsafe fn Builtin_Impl_IsTraceCategoryEnabled(args: BuiltinArguments, isolat
         );
     }
     if !IsString(category.internal_op_deref_const_1a7e3()) {
-        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kTraceEventCategoryError)
+                Factory::NewTypeError(Isolate::factory(isolate), message_template::kTraceEventCategoryError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -218,11 +217,10 @@ pub unsafe fn Builtin_Impl_Trace(args: BuiltinArguments, isolate: *mut Isolate) 
         );
     }
     if !IsString(category.internal_op_deref_const_1a7e3()) {
-        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kTraceEventCategoryError)
+                Factory::NewTypeError(Isolate::factory(isolate), message_template::kTraceEventCategoryError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -241,11 +239,10 @@ pub unsafe fn Builtin_Impl_Trace(args: BuiltinArguments, isolate: *mut Isolate) 
         );
     }
     if !IsNumber(phase_arg.internal_op_deref_const_1a7e3()) {
-        let isolate_3 = isolate;
         return Isolate::Throw(
-            isolate_3,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate_3), message_template::kTraceEventPhaseError)
+                Factory::NewTypeError(Isolate::factory(isolate), message_template::kTraceEventPhaseError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -262,11 +259,10 @@ pub unsafe fn Builtin_Impl_Trace(args: BuiltinArguments, isolate: *mut Isolate) 
             SourceLocation::CurrentIfDebug(),
         ))) as i8;
     if !IsString(name_arg.internal_op_deref_const_1a7e3()) {
-        let isolate_4 = isolate;
         return Isolate::Throw(
-            isolate_4,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate_4), message_template::kTraceEventNameError)
+                Factory::NewTypeError(Isolate::factory(isolate), message_template::kTraceEventNameError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -279,11 +275,10 @@ pub unsafe fn Builtin_Impl_Trace(args: BuiltinArguments, isolate: *mut Isolate) 
     let mut id: i32 = 0;
     if !IsNullOrUndefined(id_arg.internal_op_deref_const_1a7e3()) {
         if !IsNumber(id_arg.internal_op_deref_const_1a7e3()) {
-            let isolate_5 = isolate;
             return Isolate::Throw(
-                isolate_5,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewTypeError(Isolate::factory(isolate_5), message_template::kTraceEventIDError)
+                    Factory::NewTypeError(Isolate::factory(isolate), message_template::kTraceEventIDError)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -303,11 +298,10 @@ pub unsafe fn Builtin_Impl_Trace(args: BuiltinArguments, isolate: *mut Isolate) 
     let name_str =
         internal_Cast_T_SourceLocation_520_cef79::<Object, String_>(name_arg, SourceLocation::CurrentIfDebug());
     if String_::length(name_str.op_arrow().internal_op_arrow_const_e867b().op_arrow()) == 0 {
-        let isolate_6 = isolate;
         return Isolate::Throw(
-            isolate_6,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate_6), message_template::kTraceEventNameLengthError)
+                Factory::NewTypeError(Isolate::factory(isolate), message_template::kTraceEventNameLengthError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -329,7 +323,6 @@ pub unsafe fn Builtin_Impl_Trace(args: BuiltinArguments, isolate: *mut Isolate) 
         // could have perf costs. It is also subject to all the same
         // limitations as JSON.stringify() as it relates to circular
         // references and value limitations (e.g. BigInt is not supported).
-        let isolate_7 = isolate;
         if !JsonStringify(
             isolate,
             data_arg,
@@ -343,7 +336,7 @@ pub unsafe fn Builtin_Impl_Trace(args: BuiltinArguments, isolate: *mut Isolate) 
         .internal_To_T_const_289_0bbc7(&raw mut arg_json)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_7).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
         if IsString(arg_json.internal_op_deref_const_1a7e3()) {

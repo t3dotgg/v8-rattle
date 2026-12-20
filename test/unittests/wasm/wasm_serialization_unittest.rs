@@ -34,7 +34,7 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::{vector_CanonicalTypeIndex, vector_CompiledWasmModule, vector_WasmFunction};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::api::api::Utils;
 use crate::src::base::enum_set::EnumSet;
@@ -205,7 +205,7 @@ impl WasmSerializationTester {
         // times.
         rt::local!(wire_bytes_copy, UniqueArray<u8, *const u8>);
         {
-            rt::temp!(t_1, UniqueArray<u8, *mut u8>);
+            rt::temp!(t_1, UniqueArray<u8>);
             base_UniqueCopyOf_T_189_66395::<u8>(t_1.p(), (*this).wire_bytes_);
             UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(wire_bytes_copy, t_1.live());
         }
@@ -336,7 +336,7 @@ impl WasmSerializationTester {
             Context::Enter(Local::<Context>::op_arrow(&raw const serialization_context));
             let maybe_module_object: MaybeDirectHandle<WasmModuleObject> = {
                 rt::temp!(t_1, CompileTimeImports);
-                rt::temp!(t_3, UniqueArray<u8, *mut u8>);
+                rt::temp!(t_3, UniqueArray<u8>);
                 rt::temp!(t_2, UniqueArray<u8, *const u8>);
                 WasmEngine::SyncCompile(
                     GetWasmEngine(),
@@ -516,11 +516,11 @@ pub static WasmSerializationTest_DeserializeValidModule_Test_test_info_: rt::Lat
 
 pub unsafe fn start_WasmSerializationTest_DeserializeValidModule_Test_test_info_() {
     *WasmSerializationTest_DeserializeValidModule_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e16f);
-        string::ctor_0(t_1.p(), c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DeserializeValidModule".as_ptr(),
@@ -530,7 +530,7 @@ pub unsafe fn start_WasmSerializationTest_DeserializeValidModule_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -608,12 +608,12 @@ impl WasmSerializationTest_DeserializeWithSourceUrl_Test {
         let _test = rt::guard(test);
         {
             let _scope = rt::scoped(HandleScope::new(WasmExecutionTestBase::current_i_isolate()));
-            rt::local!(url, string);
-            string::ctor_0(url, c"http://example.com/example.wasm".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::local!(url, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(url, c"http://example.com/example.wasm".as_ptr(), rt::zeroed!(allocator<i8>));
             let _url = rt::guard(url);
             let mut module_object = DirectHandle::<WasmModuleObject>::new();
             rt::check!(
-                WasmSerializationTester::Deserialize(test, string::to_string_view(url))
+                WasmSerializationTester::Deserialize(test, <basic_string<i8>>::to_string_view(url))
                     .internal_ToHandle_T_const_282_87837(&raw mut module_object),
                 V8_Fatal,
                 c"test.Deserialize(url).ToHandle(&module_object)"
@@ -646,11 +646,11 @@ pub static WasmSerializationTest_DeserializeWithSourceUrl_Test_test_info_: rt::L
 
 pub unsafe fn start_WasmSerializationTest_DeserializeWithSourceUrl_Test_test_info_() {
     *WasmSerializationTest_DeserializeWithSourceUrl_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b614);
-        string::ctor_0(t_1.p(), c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DeserializeWithSourceUrl".as_ptr(),
@@ -660,7 +660,7 @@ pub unsafe fn start_WasmSerializationTest_DeserializeWithSourceUrl_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -762,11 +762,11 @@ pub static WasmSerializationTest_DeserializeMismatchingVersion_Test_test_info_: 
 
 pub unsafe fn start_WasmSerializationTest_DeserializeMismatchingVersion_Test_test_info_() {
     *WasmSerializationTest_DeserializeMismatchingVersion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c3c6);
-        string::ctor_0(t_1.p(), c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DeserializeMismatchingVersion".as_ptr(),
@@ -776,7 +776,7 @@ pub unsafe fn start_WasmSerializationTest_DeserializeMismatchingVersion_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -910,11 +910,11 @@ pub static WasmSerializationTest_DeserializeEmbedderString_Test_test_info_: rt::
 
 pub unsafe fn start_WasmSerializationTest_DeserializeEmbedderString_Test_test_info_() {
     *WasmSerializationTest_DeserializeEmbedderString_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_540f);
-        string::ctor_0(t_1.p(), c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DeserializeEmbedderString".as_ptr(),
@@ -924,7 +924,7 @@ pub unsafe fn start_WasmSerializationTest_DeserializeEmbedderString_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1026,11 +1026,11 @@ pub static WasmSerializationTest_DeserializeNoSerializedData_Test_test_info_: rt
 
 pub unsafe fn start_WasmSerializationTest_DeserializeNoSerializedData_Test_test_info_() {
     *WasmSerializationTest_DeserializeNoSerializedData_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7ebd);
-        string::ctor_0(t_1.p(), c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DeserializeNoSerializedData".as_ptr(),
@@ -1040,7 +1040,7 @@ pub unsafe fn start_WasmSerializationTest_DeserializeNoSerializedData_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1144,11 +1144,11 @@ pub static WasmSerializationTest_DeserializeWireBytesAndSerializedDataInvalid_Te
 
 pub unsafe fn start_WasmSerializationTest_DeserializeWireBytesAndSerializedDataInvalid_Test_test_info_() {
     *WasmSerializationTest_DeserializeWireBytesAndSerializedDataInvalid_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_98ed);
-        string::ctor_0(t_1.p(), c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DeserializeWireBytesAndSerializedDataInvalid".as_ptr(),
@@ -1158,7 +1158,7 @@ pub unsafe fn start_WasmSerializationTest_DeserializeWireBytesAndSerializedDataI
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1267,11 +1267,11 @@ pub static WasmSerializationTest_BlockWasmCodeGenAtDeserialization_Test_test_inf
 
 pub unsafe fn start_WasmSerializationTest_BlockWasmCodeGenAtDeserialization_Test_test_info_() {
     *WasmSerializationTest_BlockWasmCodeGenAtDeserialization_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_aad5);
-        string::ctor_0(t_1.p(), c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BlockWasmCodeGenAtDeserialization".as_ptr(),
@@ -1281,7 +1281,7 @@ pub unsafe fn start_WasmSerializationTest_BlockWasmCodeGenAtDeserialization_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1398,7 +1398,7 @@ impl WasmSerializationUninitializedTest_CompiledWasmModulesTransfer_Test {
             let _thrower = rt::guard(thrower);
             let maybe_module_object: MaybeDirectHandle<WasmModuleObject> = {
                 rt::temp!(t_1, CompileTimeImports);
-                rt::temp!(t_3, UniqueArray<u8, *mut u8>);
+                rt::temp!(t_3, UniqueArray<u8>);
                 rt::temp!(t_2, UniqueArray<u8, *const u8>);
                 WasmEngine::SyncCompile(
                     GetWasmEngine(),
@@ -1505,11 +1505,11 @@ pub static WasmSerializationUninitializedTest_CompiledWasmModulesTransfer_Test_t
 
 pub unsafe fn start_WasmSerializationUninitializedTest_CompiledWasmModulesTransfer_Test_test_info_() {
     *WasmSerializationUninitializedTest_CompiledWasmModulesTransfer_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_abdf);
-        string::ctor_0(t_1.p(), c"WasmSerializationUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSerializationUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompiledWasmModulesTransfer".as_ptr(),
@@ -1519,7 +1519,7 @@ pub unsafe fn start_WasmSerializationUninitializedTest_CompiledWasmModulesTransf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1655,11 +1655,11 @@ pub static WasmSerializationTest_TierDownAfterDeserialization_Test_test_info_: r
 
 pub unsafe fn start_WasmSerializationTest_TierDownAfterDeserialization_Test_test_info_() {
     *WasmSerializationTest_TierDownAfterDeserialization_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d171);
-        string::ctor_0(t_1.p(), c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TierDownAfterDeserialization".as_ptr(),
@@ -1669,7 +1669,7 @@ pub unsafe fn start_WasmSerializationTest_TierDownAfterDeserialization_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1766,7 +1766,7 @@ impl WasmSerializationTest_SerializeLiftoffModuleFails_Test {
         let _thrower = rt::guard(thrower);
         let maybe_module_object: MaybeDirectHandle<WasmModuleObject> = {
             rt::temp!(t_1, CompileTimeImports);
-            rt::temp!(t_3, UniqueArray<u8, *mut u8>);
+            rt::temp!(t_3, UniqueArray<u8>);
             rt::temp!(t_2, UniqueArray<u8, *const u8>);
             WasmEngine::SyncCompile(
                 GetWasmEngine(),
@@ -1824,11 +1824,11 @@ pub static WasmSerializationTest_SerializeLiftoffModuleFails_Test_test_info_: rt
 
 pub unsafe fn start_WasmSerializationTest_SerializeLiftoffModuleFails_Test_test_info_() {
     *WasmSerializationTest_SerializeLiftoffModuleFails_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_2ed5_32ed5);
-        string::ctor_0(t_1.p(), c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SerializeLiftoffModuleFails".as_ptr(),
@@ -1838,7 +1838,7 @@ pub unsafe fn start_WasmSerializationTest_SerializeLiftoffModuleFails_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1977,7 +1977,7 @@ impl WasmSerializationTest_SerializeTieringBudget_Test {
         let _compile_imports = rt::guard(&raw mut compile_imports);
         rt::local!(wire_bytes_copy, UniqueArray<u8, *const u8>);
         {
-            rt::temp!(t_3, UniqueArray<u8, *mut u8>);
+            rt::temp!(t_3, UniqueArray<u8>);
             base_UniqueCopyOf_T_189_66395::<u8>(t_3.p(), WasmSerializationTester::wire_bytes(test));
             UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(wire_bytes_copy, t_3.live());
         }
@@ -2010,11 +2010,11 @@ pub static WasmSerializationTest_SerializeTieringBudget_Test_test_info_: rt::Lat
 
 pub unsafe fn start_WasmSerializationTest_SerializeTieringBudget_Test_test_info_() {
     *WasmSerializationTest_SerializeTieringBudget_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_73fe);
-        string::ctor_0(t_1.p(), c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SerializeTieringBudget".as_ptr(),
@@ -2024,7 +2024,7 @@ pub unsafe fn start_WasmSerializationTest_SerializeTieringBudget_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2143,11 +2143,11 @@ pub static WasmSerializationTest_SerializationFailsOnChangedFlags_Test_test_info
 
 pub unsafe fn start_WasmSerializationTest_SerializationFailsOnChangedFlags_Test_test_info_() {
     *WasmSerializationTest_SerializationFailsOnChangedFlags_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5870);
-        string::ctor_0(t_1.p(), c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SerializationFailsOnChangedFlags".as_ptr(),
@@ -2157,7 +2157,7 @@ pub unsafe fn start_WasmSerializationTest_SerializationFailsOnChangedFlags_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2297,11 +2297,11 @@ pub static WasmSerializationTest_SerializationFailsOnChangedTrapHandler_Test_tes
 
 pub unsafe fn start_WasmSerializationTest_SerializationFailsOnChangedTrapHandler_Test_test_info_() {
     *WasmSerializationTest_SerializationFailsOnChangedTrapHandler_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_28c5);
-        string::ctor_0(t_1.p(), c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SerializationFailsOnChangedTrapHandler".as_ptr(),
@@ -2311,7 +2311,7 @@ pub unsafe fn start_WasmSerializationTest_SerializationFailsOnChangedTrapHandler
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2431,11 +2431,11 @@ pub static WasmSerializationTest_SerializationFailsOnChangedFeatures_Test_test_i
 
 pub unsafe fn start_WasmSerializationTest_SerializationFailsOnChangedFeatures_Test_test_info_() {
     *WasmSerializationTest_SerializationFailsOnChangedFeatures_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0147);
-        string::ctor_0(t_1.p(), c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SerializationFailsOnChangedFeatures".as_ptr(),
@@ -2445,7 +2445,7 @@ pub unsafe fn start_WasmSerializationTest_SerializationFailsOnChangedFeatures_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2680,7 +2680,7 @@ impl WasmSerializationTest_DeserializeIndirectCallWithDifferentCanonicalId_Test 
                 Context::Enter(Local::<Context>::op_arrow(&raw const serialization_context));
                 let module_object: DirectHandle<WasmModuleObject> = {
                     rt::temp!(t_1, CompileTimeImports);
-                    rt::temp!(t_3, UniqueArray<u8, *mut u8>);
+                    rt::temp!(t_3, UniqueArray<u8>);
                     rt::temp!(t_2, UniqueArray<u8, *const u8>);
                     WasmEngine::SyncCompile(
                         GetWasmEngine(),
@@ -2813,7 +2813,7 @@ impl WasmSerializationTest_DeserializeIndirectCallWithDifferentCanonicalId_Test 
             let _thrower_2 = rt::guard(thrower);
             {
                 rt::temp!(t_6, CompileTimeImports);
-                rt::temp!(t_8, UniqueArray<u8, *mut u8>);
+                rt::temp!(t_8, UniqueArray<u8>);
                 rt::temp!(t_7, UniqueArray<u8, *const u8>);
                 WasmEngine::SyncCompile(
                     GetWasmEngine(),
@@ -2859,7 +2859,7 @@ impl WasmSerializationTest_DeserializeIndirectCallWithDifferentCanonicalId_Test 
             let kNoSourceUrl = basic_string_view::<i8, char_traits_i8>::new();
             rt::local!(wire_bytes_copy, UniqueArray<u8, *const u8>);
             {
-                rt::temp!(t_9, UniqueArray<u8, *mut u8>);
+                rt::temp!(t_9, UniqueArray<u8>);
                 UniqueCopyOf_ZoneBuffer(t_9.p(), &raw const zone_buffer);
                 UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(wire_bytes_copy, t_9.live());
             }
@@ -2968,11 +2968,11 @@ pub static WasmSerializationTest_DeserializeIndirectCallWithDifferentCanonicalId
 
 pub unsafe fn start_WasmSerializationTest_DeserializeIndirectCallWithDifferentCanonicalId_Test_test_info_() {
     *WasmSerializationTest_DeserializeIndirectCallWithDifferentCanonicalId_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_e72c_ce72c);
-        string::ctor_0(t_1.p(), c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DeserializeIndirectCallWithDifferentCanonicalId".as_ptr(),
@@ -2982,7 +2982,7 @@ pub unsafe fn start_WasmSerializationTest_DeserializeIndirectCallWithDifferentCa
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3153,7 +3153,7 @@ impl WasmSerializationTest_SerializeDetectedFeatures_Test {
                 Context::Enter(Local::<Context>::op_arrow(&raw const serialization_context));
                 let module_object: DirectHandle<WasmModuleObject> = {
                     rt::temp!(t_1, CompileTimeImports);
-                    rt::temp!(t_3, UniqueArray<u8, *mut u8>);
+                    rt::temp!(t_3, UniqueArray<u8>);
                     rt::temp!(t_2, UniqueArray<u8, *const u8>);
                     WasmEngine::SyncCompile(
                         GetWasmEngine(),
@@ -3295,7 +3295,7 @@ impl WasmSerializationTest_SerializeDetectedFeatures_Test {
             let kNoSourceUrl = basic_string_view::<i8, char_traits_i8>::new();
             rt::local!(wire_bytes_copy, UniqueArray<u8, *const u8>);
             {
-                rt::temp!(t_6, UniqueArray<u8, *mut u8>);
+                rt::temp!(t_6, UniqueArray<u8>);
                 UniqueCopyOf_ZoneBuffer(t_6.p(), &raw const buffer);
                 UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(wire_bytes_copy, t_6.live());
             }
@@ -3368,11 +3368,11 @@ pub static WasmSerializationTest_SerializeDetectedFeatures_Test_test_info_: rt::
 
 pub unsafe fn start_WasmSerializationTest_SerializeDetectedFeatures_Test_test_info_() {
     *WasmSerializationTest_SerializeDetectedFeatures_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ad91);
-        string::ctor_0(t_1.p(), c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SerializeDetectedFeatures".as_ptr(),
@@ -3382,7 +3382,7 @@ pub unsafe fn start_WasmSerializationTest_SerializeDetectedFeatures_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

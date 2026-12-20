@@ -4,7 +4,7 @@
 //
 // From src/utils/locked-queue-inl.h, src/utils/locked-queue.h
 
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, atomic_usize};
 use crate::src::base::atomic_utils::AtomicValue;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
@@ -23,14 +23,14 @@ impl LockedQueue<i32> {
     pub unsafe fn internal_ctor_f737d(this: *mut Self) {
         Mutex::ctor(&raw mut (*this).head_mutex_);
         Mutex::ctor(&raw mut (*this).tail_mutex_);
-        (*this).size_ = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_7b0b1();
+        (*this).size_ = atomic_usize::__Cr_new_7b0b1();
         (*this).head_ = rt::new_at(
             Malloced::op_new(size_of::<LockedQueue_Node<i32>>()) as *mut LockedQueue_Node<i32>,
             LockedQueue_Node::<i32>::internal_new_103ef(),
         );
         rt::check!(!(*this).head_.is_null(), V8_Fatal, c"(head_) != nullptr");
         (*this).tail_ = (*this).head_;
-        __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::op_assign(&raw mut (*this).size_, 0);
+        atomic_usize::op_assign(&raw mut (*this).size_, 0);
     }
 
     #[inline]

@@ -25,7 +25,7 @@ pub unsafe fn pow(x: f64, y: f64) -> f64 {
 
     // log(x), of which `low` is what `high` doesn't have. x = 2^k * z, and z is near the c of its interval.
     let above = x_bits.wrapping_sub(0x3fe6955500000000);
-    let entry = (LOG_TABLE.p() as *const u8).add((above >> 40) as usize & 0xfe0) as *const f64;
+    let entry = (rt::Pointer::address(LOG_TABLE.p()) as *const u8).add((above >> 40) as usize & 0xfe0) as *const f64;
     let k = ((above as i64) >> 52) as i32 as f64;
     let z = f64::from_bits(x_bits.wrapping_sub(above & 0xfff0000000000000));
     let (inverse_c, log_c, log_c_low) = (*entry, *entry.add(1), *entry.add(2));
@@ -66,7 +66,7 @@ pub unsafe fn pow(x: f64, y: f64) -> f64 {
     let n_bits = n.to_bits();
     let n = n - TO_INTEGER;
     let r = e_low + rt::fma(n, MINUS_LN2_LOW, rt::fma(n, MINUS_LN2_HIGH, e));
-    let entry = (EXP_TABLE.p() as *const u8).add((n_bits << 4) as usize & 0x7f0);
+    let entry = (rt::Pointer::address(EXP_TABLE.p()) as *const u8).add((n_bits << 4) as usize & 0x7f0);
     let tail = *(entry as *const f64);
     let scale = f64::from_bits((*(entry.add(8) as *const u64)).wrapping_add(n_bits << 45));
     let r2 = r * r;

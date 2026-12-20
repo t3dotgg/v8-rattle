@@ -40,7 +40,7 @@ use crate::lib::tuple::{
 };
 use crate::opaque::{LazyDeoptOnThrowTag, SharedFlagTag};
 use crate::src::base::flags::Flags;
-use crate::src::base::hashing::{hash, hash_CheckBoundsFlags, hash_Flags_Flag_u32, hash_V_Word32};
+use crate::src::base::hashing::{hash, hash_V_Word32};
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::vector::{base_Vector_02473, base_Vector_d161b};
 use crate::src::codegen::atomic_memory_order::AtomicMemoryOrder;
@@ -142,10 +142,6 @@ pub struct turboshaft_fast_hash_0e7e9<T> {
     pub _of: std::marker::PhantomData<T>,
 }
 
-pub type fast_hash_Flags_Flag_u32 = turboshaft_fast_hash_0e7e9<Flags<u32, u32>>;
-
-pub type fast_hash_CheckMapsFlags = turboshaft_fast_hash_0e7e9<Flags<u8, u8>>;
-
 pub type fast_hash_SharedFlag = turboshaft_fast_hash_0e7e9<StrongAlias<SharedFlagTag, bool>>;
 
 pub type fast_hash_LazyDeoptOnThrow = turboshaft_fast_hash_0e7e9<StrongAlias<LazyDeoptOnThrowTag, bool>>;
@@ -201,17 +197,17 @@ impl turboshaft_fast_hash_0e7e9<u16> {
     pub unsafe fn call_u16_ref(self, v: u16) -> usize { rt::zeroed!(hash<u16>).call_u16_ref(v) }
 }
 
-impl fast_hash_Flags_Flag_u32 {
+impl turboshaft_fast_hash_0e7e9<Flags<u32>> {
     #[inline]
-    pub unsafe fn call_Flags_Flag_u32_ref(self, v: Flags<u32, u32>) -> usize {
-        rt::zeroed!(hash_Flags_Flag_u32).call_Flags_Flag_u32_ref(v)
+    pub unsafe fn call_Flags_Flag_u32_ref(self, v: Flags<u32>) -> usize {
+        rt::zeroed!(hash<Flags<u32>>).call_Flags_Flag_u32_ref(v)
     }
 }
 
-impl fast_hash_CheckMapsFlags {
+impl turboshaft_fast_hash_0e7e9<Flags<u8>> {
     #[inline]
-    pub unsafe fn call_CheckMapsFlags_ref(self, v: Flags<u8, u8>) -> usize {
-        rt::zeroed!(hash_CheckBoundsFlags).base_call_T_const_0829b(v)
+    pub unsafe fn call_CheckMapsFlags_ref(self, v: Flags<u8>) -> usize {
+        rt::zeroed!(hash<Flags<u8>>).base_call_T_const_0829b(v)
     }
 }
 
@@ -2967,7 +2963,7 @@ pub unsafe fn fast_hash_combine_usize_usize_819d(
     vs_4: *const usize,
     vs_5: *const usize,
     vs_6: usize,
-    vs_7: Flags<u32, u32>,
+    vs_7: Flags<u32>,
 ) -> usize {
     fast_hash_combine_usize(
         fast_hash_combine_usize_usize_120c(vs, vs_3, vs_4, vs_5, vs_6, vs_7),
@@ -2982,7 +2978,7 @@ pub unsafe fn fast_hash_combine_usize_usize_120c(
     vs_3: *const usize,
     vs_4: *const usize,
     vs_5: usize,
-    vs_6: Flags<u32, u32>,
+    vs_6: Flags<u32>,
 ) -> usize {
     fast_hash_combine_usize(
         fast_hash_combine_usize_usize_54c0(vs, vs_3, vs_4, vs_5, vs_6),
@@ -2996,7 +2992,7 @@ pub unsafe fn fast_hash_combine_usize_usize_54c0(
     vs: *const usize,
     vs_3: *const usize,
     vs_4: usize,
-    vs_5: Flags<u32, u32>,
+    vs_5: Flags<u32>,
 ) -> usize {
     fast_hash_combine_usize(
         fast_hash_combine_usize_usize_usize_Flags_Flag_u32(vs, vs_3, vs_4, vs_5),
@@ -3009,7 +3005,7 @@ pub unsafe fn fast_hash_combine_usize_usize_usize_Flags_Flag_u32(
     v: *const usize,
     vs: *const usize,
     vs_3: usize,
-    vs_4: Flags<u32, u32>,
+    vs_4: Flags<u32>,
 ) -> usize {
     fast_hash_combine_usize(
         fast_hash_combine_usize_usize_Flags_Flag_u32(vs, vs_3, vs_4),
@@ -3018,7 +3014,7 @@ pub unsafe fn fast_hash_combine_usize_usize_usize_Flags_Flag_u32(
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_usize_usize_Flags_Flag_u32(v: *const usize, vs: usize, vs_3: Flags<u32, u32>) -> usize {
+pub unsafe fn fast_hash_combine_usize_usize_Flags_Flag_u32(v: *const usize, vs: usize, vs_3: Flags<u32>) -> usize {
     fast_hash_combine_usize(
         fast_hash_combine_usize_Flags_Flag_u32(vs, vs_3),
         rt::zeroed!(turboshaft_fast_hash_0e7e9<usize>).call_usize_ref(*v),
@@ -3026,7 +3022,7 @@ pub unsafe fn fast_hash_combine_usize_usize_Flags_Flag_u32(v: *const usize, vs: 
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_usize_Flags_Flag_u32(v: usize, vs: Flags<u32, u32>) -> usize {
+pub unsafe fn fast_hash_combine_usize_Flags_Flag_u32(v: usize, vs: Flags<u32>) -> usize {
     fast_hash_combine_usize(
         fast_hash_combine_Flags_Flag_u32(vs),
         rt::zeroed!(turboshaft_fast_hash_0e7e9<usize>).call_usize_ref(v),
@@ -3080,18 +3076,18 @@ pub unsafe fn fast_hash_combine_u16_RegisterRepresentation(v: u16, vs: RegisterR
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Flags_Flag_u32(v: Flags<u32, u32>) -> usize {
-    fast_hash_combine_usize(fast_hash_combine(), rt::zeroed!(fast_hash_Flags_Flag_u32).call_Flags_Flag_u32_ref(v))
+pub unsafe fn fast_hash_combine_Flags_Flag_u32(v: Flags<u32>) -> usize {
+    fast_hash_combine_usize(
+        fast_hash_combine(),
+        rt::zeroed!(turboshaft_fast_hash_0e7e9<Flags<u32>>).call_Flags_Flag_u32_ref(v),
+    )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_CheckMapsFlags_FeedbackSource(
-    v: *const Flags<u8, u8>,
-    vs: *const FeedbackSource,
-) -> usize {
+pub unsafe fn fast_hash_combine_CheckMapsFlags_FeedbackSource(v: *const Flags<u8>, vs: *const FeedbackSource) -> usize {
     fast_hash_combine_usize(
         fast_hash_combine_FeedbackSource(vs),
-        rt::zeroed!(fast_hash_CheckMapsFlags).call_CheckMapsFlags_ref(*v),
+        rt::zeroed!(turboshaft_fast_hash_0e7e9<Flags<u8>>).call_CheckMapsFlags_ref(*v),
     )
 }
 
@@ -4059,7 +4055,7 @@ pub unsafe fn fast_hash_combine_5c6b(
     vs_5: *const usize,
     vs_6: *const usize,
     vs_7: usize,
-    vs_8: Flags<u32, u32>,
+    vs_8: Flags<u32>,
 ) -> usize {
     fast_hash_combine_usize(
         fast_hash_combine_usize_usize_819d(vs, vs_3, vs_4, vs_5, vs_6, vs_7, vs_8),
@@ -4139,7 +4135,7 @@ pub unsafe fn fast_hash_combine_TrustedPointerTagRange_i32(v: *const TagRange, v
 #[inline(always)]
 pub unsafe fn fast_hash_combine_38ec(
     v: *const ZoneCompactSet<MapRef>,
-    vs: *const Flags<u8, u8>,
+    vs: *const Flags<u8>,
     vs_3: *const FeedbackSource,
 ) -> usize {
     fast_hash_combine_usize(
@@ -4166,7 +4162,7 @@ pub unsafe fn fast_hash_combine_Kind_b74b(
     vs_6: *const usize,
     vs_7: *const usize,
     vs_8: usize,
-    vs_9: Flags<u32, u32>,
+    vs_9: Flags<u32>,
 ) -> usize {
     fast_hash_combine_usize(
         fast_hash_combine_5c6b(vs, vs_3, vs_4, vs_5, vs_6, vs_7, vs_8, vs_9),

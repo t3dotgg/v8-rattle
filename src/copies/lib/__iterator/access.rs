@@ -45,7 +45,7 @@ pub unsafe fn begin_array_ExternalPointerTag_0(__c: array_ExternalPointerTag_0) 
 #[inline]
 pub unsafe fn begin_set_ElementsKind(__c: *const set_u8) -> __tree_const_iterator_u8_7503 {
     // --------
-    set_u8::__Cr_begin_const_c3da7::<__Cr___tree_node_51565<u8, u8>>(__c)
+    set_u8::__Cr_begin_const_c3da7::<__Cr___tree_node_51565<u8>>(__c)
 }
 
 #[inline]
@@ -81,7 +81,7 @@ pub unsafe fn end_array_ExternalPointerTag_0(__c: array_ExternalPointerTag_0) ->
 #[inline]
 pub unsafe fn end_set_ElementsKind(__c: *const set_u8) -> __tree_const_iterator_u8_7503 {
     // --------
-    set_u8::__Cr_end_const_3a711::<__Cr___tree_node_51565<u8, u8>>(__c)
+    set_u8::__Cr_end_const_3a711::<__Cr___tree_node_51565<u8>>(__c)
 }
 
 #[inline]

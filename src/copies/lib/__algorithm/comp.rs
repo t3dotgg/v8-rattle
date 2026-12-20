@@ -12,7 +12,7 @@ use crate::lib::__algorithm::comp::{__Cr___less_9257e, __equal_to};
 use crate::lib::__compare::ordering::{_CmpUnspecifiedParam, __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185};
 use crate::lib::__utility::pair::{pair, pair_Node_ptr_ZoneCompactSet_MapRef};
 use crate::lib::string::{
-    op_cmp_i8_char_traits_i8_allocator_i8_string_ref, op_eq_i8_char_traits_i8_allocator_i8_string_ref, string,
+    basic_string, op_cmp_i8_char_traits_i8_allocator_i8_string_ref, op_eq_i8_char_traits_i8_allocator_i8_string_ref,
 };
 use crate::src::base::platform::time::TimeDelta;
 use crate::src::codegen::machine_type::MachineType;
@@ -64,7 +64,7 @@ impl __equal_to {
     }
 
     #[inline]
-    pub unsafe fn call_string_string(self, __x: *const string, __y: *const string) -> bool {
+    pub unsafe fn call_string_string(self, __x: *const basic_string<i8>, __y: *const basic_string<i8>) -> bool {
         op_eq_i8_char_traits_i8_allocator_i8_string_ref(__x, __y)
     }
 
@@ -135,8 +135,8 @@ impl __Cr___less_9257e {
     #[inline]
     pub unsafe fn __Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(
         self,
-        __lhs: *const string,
-        __rhs: *const string,
+        __lhs: *const basic_string<i8>,
+        __rhs: *const basic_string<i8>,
     ) -> bool {
         __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185(
             op_cmp_i8_char_traits_i8_allocator_i8_string_ref(__lhs, __rhs),

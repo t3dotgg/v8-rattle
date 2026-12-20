@@ -19,15 +19,13 @@ use crate::lib::__memory::unique_ptr::{
     make_unique_T_712, unique_ptr_2700, unique_ptr_5fc4, unique_ptr_b00e, unique_ptr_c624, unique_ptr_e2d7,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::debug::debug_interface::PropertyIterator;
 use crate::src::debug::debug_property_iterator::DebugPropertyIterator;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::CmpHelperNE_b86a;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithContext;
-use crate::test_::unittests::test_utils::{
-    WithContextMixin, WithDefaultPlatformMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithContextMixin, WithDefaultPlatformMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -37,14 +35,14 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_TestWithContext, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugPropertyIteratorTest_WalksPrototypeChain_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -80,46 +78,31 @@ pub static DebugPropertyIteratorTest_WalksPrototypeChain_Test_VTABLE: rt::Const<
 impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const DebugPropertyIteratorTest_WalksPrototypeChain_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
-        let object = Object::New(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let object = Object::New(TestWithIsolate::isolate(this as *const TestWithIsolate));
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
                     Object::CreateDataProperty_Local_Name(
                         Local::<Object>::op_arrow(&raw const object),
-                        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                            WithDefaultPlatformMixin<Test>,
-                        >(
-                            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                        WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                            this as *const WithContextMixin<TestWithIsolate>,
                         ),
                         Local::<Name>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<13, 13>(
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
+                            TestWithIsolate::isolate(this as *const TestWithIsolate),
                             c"own_property".as_ptr() as *const [i8; 13],
                             new_string_type::kNormal,
                         )),
                         Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
+                            TestWithIsolate::isolate(this as *const TestWithIsolate),
                             42,
                         )),
                     )
@@ -131,7 +114,7 @@ impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -144,7 +127,7 @@ impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_4.p(), &raw const gtest_are_.assertion_result, c"object ->CreateDataProperty( context(), String::NewFromUtf8Literal(isolate(), \"own_property\"), Number::New(isolate(), 42)) .FromMaybe(false)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_4.live()
                         }),
@@ -154,18 +137,14 @@ impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
                 return;
             }
         }
-        let prototype = Object::New(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let prototype = Object::New(TestWithIsolate::isolate(this as *const TestWithIsolate));
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
                     Object::SetPrototype(
                         Local::<Object>::op_arrow(&raw const object),
-                        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                            WithDefaultPlatformMixin<Test>,
-                        >(
-                            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                        WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                            this as *const WithContextMixin<TestWithIsolate>,
                         ),
                         Local::<Value>::new_T_373::<Object>(prototype),
                     )
@@ -177,7 +156,7 @@ impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -190,7 +169,7 @@ impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
                             _of: std::marker::PhantomData,
                         },
                         35,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -211,22 +190,16 @@ impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
                 assertion_result: AssertionResult::new_bool_0(
                     Object::CreateDataProperty_Local_Name(
                         Local::<Object>::op_arrow(&raw const prototype),
-                        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                            WithDefaultPlatformMixin<Test>,
-                        >(
-                            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                        WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                            this as *const WithContextMixin<TestWithIsolate>,
                         ),
                         Local::<Name>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<19, 19>(
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
+                            TestWithIsolate::isolate(this as *const TestWithIsolate),
                             c"prototype_property".as_ptr() as *const [i8; 19],
                             new_string_type::kNormal,
                         )),
                         Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
+                            TestWithIsolate::isolate(this as *const TestWithIsolate),
                             21,
                         )),
                     )
@@ -238,7 +211,7 @@ impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -251,7 +224,7 @@ impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
                             _of: std::marker::PhantomData,
                         },
                         41,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_12.p(), &raw const gtest_are_.assertion_result, c"prototype ->CreateDataProperty(context(), String::NewFromUtf8Literal( isolate(), \"prototype_property\"), Number::New(isolate(), 21)) .FromMaybe(false)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_12.live()
                         }),
@@ -262,9 +235,9 @@ impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
             }
         }
         let mut iterator = PropertyIterator::Create(
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
             object,
             false,
         );
@@ -309,7 +282,7 @@ impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -322,7 +295,7 @@ impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
                             _of: std::marker::PhantomData,
                         },
                         45,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -350,7 +323,7 @@ impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_22, Message);
-                    rt::temp!(t_25, string);
+                    rt::temp!(t_25, basic_string<i8>);
                     rt::temp!(t_24, AssertHelper);
                     Message::ctor(t_22.p());
                     let a_23 = t_22.live() as *const Message;
@@ -363,7 +336,7 @@ impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
                             _of: std::marker::PhantomData,
                         },
                         46,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_25.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -385,9 +358,7 @@ impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
                 &DebugPropertyIterator::name(this_26 as *const DebugPropertyIterator)
                     .v8_As_const_432_fa655::<String_>(),
             ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             name_buffer as *mut i8,
             size_of::<[i8; 100]>(),
             String__WriteFlags::kNullTerminate as i32,
@@ -396,14 +367,14 @@ impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_27, string);
+                rt::temp!(t_27, basic_string<i8>);
                 EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<13>(
                     &raw mut gtest_ar,
                     c"\"own_property\"".as_ptr(),
                     c"std::string(name_buffer)".as_ptr(),
                     c"own_property".as_ptr() as *const [i8; 13],
                     {
-                        string::ctor_0(t_27.p(), name_buffer as *const i8, rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_27.p(), name_buffer as *const i8, rt::zeroed!(allocator<i8>));
                         t_27.live()
                     },
                 );
@@ -438,7 +409,7 @@ impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_32, Message);
-                    rt::temp!(t_35, string);
+                    rt::temp!(t_35, basic_string<i8>);
                     rt::temp!(t_34, AssertHelper);
                     Message::ctor(t_32.p());
                     let a_33 = t_32.live() as *const Message;
@@ -451,7 +422,7 @@ impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
                             _of: std::marker::PhantomData,
                         },
                         52,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_35.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -479,7 +450,7 @@ impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_37, Message);
-                    rt::temp!(t_40, string);
+                    rt::temp!(t_40, basic_string<i8>);
                     rt::temp!(t_39, AssertHelper);
                     Message::ctor(t_37.p());
                     let a_38 = t_37.live() as *const Message;
@@ -492,7 +463,7 @@ impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
                             _of: std::marker::PhantomData,
                         },
                         54,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_40.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -520,7 +491,7 @@ impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_42, Message);
-                    rt::temp!(t_45, string);
+                    rt::temp!(t_45, basic_string<i8>);
                     rt::temp!(t_44, AssertHelper);
                     Message::ctor(t_42.p());
                     let a_43 = t_42.live() as *const Message;
@@ -533,7 +504,7 @@ impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
                             _of: std::marker::PhantomData,
                         },
                         55,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_45.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -554,9 +525,7 @@ impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
                 &DebugPropertyIterator::name(this_46 as *const DebugPropertyIterator)
                     .v8_As_const_432_fa655::<String_>(),
             ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             name_buffer as *mut i8,
             size_of::<[i8; 100]>(),
             String__WriteFlags::kNullTerminate as i32,
@@ -565,14 +534,14 @@ impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_47, string);
+                rt::temp!(t_47, basic_string<i8>);
                 EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<13>(
                     &raw mut gtest_ar,
                     c"\"own_property\"".as_ptr(),
                     c"std::string(name_buffer)".as_ptr(),
                     c"own_property".as_ptr() as *const [i8; 13],
                     {
-                        string::ctor_0(t_47.p(), name_buffer as *const i8, rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_47.p(), name_buffer as *const i8, rt::zeroed!(allocator<i8>));
                         t_47.live()
                     },
                 );
@@ -607,7 +576,7 @@ impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_52, Message);
-                    rt::temp!(t_55, string);
+                    rt::temp!(t_55, basic_string<i8>);
                     rt::temp!(t_54, AssertHelper);
                     Message::ctor(t_52.p());
                     let a_53 = t_52.live() as *const Message;
@@ -620,7 +589,7 @@ impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
                             _of: std::marker::PhantomData,
                         },
                         60,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_55.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -648,7 +617,7 @@ impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_57, Message);
-                    rt::temp!(t_60, string);
+                    rt::temp!(t_60, basic_string<i8>);
                     rt::temp!(t_59, AssertHelper);
                     Message::ctor(t_57.p());
                     let a_58 = t_57.live() as *const Message;
@@ -661,7 +630,7 @@ impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
                             _of: std::marker::PhantomData,
                         },
                         62,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_60.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -689,7 +658,7 @@ impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_62, Message);
-                    rt::temp!(t_65, string);
+                    rt::temp!(t_65, basic_string<i8>);
                     rt::temp!(t_64, AssertHelper);
                     Message::ctor(t_62.p());
                     let a_63 = t_62.live() as *const Message;
@@ -702,7 +671,7 @@ impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
                             _of: std::marker::PhantomData,
                         },
                         63,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_65.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -723,9 +692,7 @@ impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
                 &DebugPropertyIterator::name(this_66 as *const DebugPropertyIterator)
                     .v8_As_const_432_fa655::<String_>(),
             ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             name_buffer as *mut i8,
             size_of::<[i8; 100]>(),
             String__WriteFlags::kNullTerminate as i32,
@@ -734,14 +701,14 @@ impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_67, string);
+                rt::temp!(t_67, basic_string<i8>);
                 EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<19>(
                     &raw mut gtest_ar,
                     c"\"prototype_property\"".as_ptr(),
                     c"std::string(name_buffer)".as_ptr(),
                     c"prototype_property".as_ptr() as *const [i8; 19],
                     {
-                        string::ctor_0(t_67.p(), name_buffer as *const i8, rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_67.p(), name_buffer as *const i8, rt::zeroed!(allocator<i8>));
                         t_67.live()
                     },
                 );
@@ -776,7 +743,7 @@ impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_72, Message);
-                    rt::temp!(t_75, string);
+                    rt::temp!(t_75, basic_string<i8>);
                     rt::temp!(t_74, AssertHelper);
                     Message::ctor(t_72.p());
                     let a_73 = t_72.live() as *const Message;
@@ -789,7 +756,7 @@ impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
                             _of: std::marker::PhantomData,
                         },
                         68,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_75.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -817,7 +784,7 @@ impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_77, Message);
-                    rt::temp!(t_80, string);
+                    rt::temp!(t_80, basic_string<i8>);
                     rt::temp!(t_79, AssertHelper);
                     Message::ctor(t_77.p());
                     let a_78 = t_77.live() as *const Message;
@@ -830,7 +797,7 @@ impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
                             _of: std::marker::PhantomData,
                         },
                         70,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_80.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -853,11 +820,11 @@ pub static DebugPropertyIteratorTest_WalksPrototypeChain_Test_test_info_: rt::La
 
 pub unsafe fn start_DebugPropertyIteratorTest_WalksPrototypeChain_Test_test_info_() {
     *DebugPropertyIteratorTest_WalksPrototypeChain_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b00e);
-        string::ctor_0(t_1.p(), c"DebugPropertyIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugPropertyIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WalksPrototypeChain".as_ptr(),
@@ -867,7 +834,7 @@ pub unsafe fn start_DebugPropertyIteratorTest_WalksPrototypeChain_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -879,11 +846,11 @@ pub unsafe fn start_DebugPropertyIteratorTest_WalksPrototypeChain_Test_test_info
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(),
                 22,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(),
                 22,
             ),
@@ -900,9 +867,7 @@ pub unsafe fn start_DebugPropertyIteratorTest_WalksPrototypeChain_Test_test_info
 impl DebugPropertyIteratorTest_WalksPrototypeChain_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -923,7 +888,7 @@ pub unsafe fn AccessCheck_plain(p0: usize, p1: usize, p2: usize) -> bool {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugPropertyIteratorTest_DoestWalksPrototypeChainIfInaccesible_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -960,9 +925,7 @@ pub static DebugPropertyIteratorTest_DoestWalksPrototypeChainIfInaccesible_Test_
 impl DebugPropertyIteratorTest_DoestWalksPrototypeChainIfInaccesible_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const DebugPropertyIteratorTest_DoestWalksPrototypeChainIfInaccesible_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -970,17 +933,10 @@ impl DebugPropertyIteratorTest_DoestWalksPrototypeChainIfInaccesible_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
         let object_template = ObjectTemplate::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Local::<FunctionTemplate>::new(),
         );
         ObjectTemplate::SetAccessCheckCallback(
@@ -990,31 +946,25 @@ impl DebugPropertyIteratorTest_DoestWalksPrototypeChainIfInaccesible_Test {
         );
         let object = MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local::<ObjectTemplate>::op_arrow(&raw const object_template),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
                     Object::CreateDataProperty_Local_Name(
                         Local::<Object>::op_arrow(&raw const object),
-                        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                            WithDefaultPlatformMixin<Test>,
-                        >(
-                            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                        WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                            this as *const WithContextMixin<TestWithIsolate>,
                         ),
                         Local::<Name>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<13, 13>(
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
+                            TestWithIsolate::isolate(this as *const TestWithIsolate),
                             c"own_property".as_ptr() as *const [i8; 13],
                             new_string_type::kNormal,
                         )),
                         Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
+                            TestWithIsolate::isolate(this as *const TestWithIsolate),
                             42,
                         )),
                     )
@@ -1026,7 +976,7 @@ impl DebugPropertyIteratorTest_DoestWalksPrototypeChainIfInaccesible_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1039,7 +989,7 @@ impl DebugPropertyIteratorTest_DoestWalksPrototypeChainIfInaccesible_Test {
                             _of: std::marker::PhantomData,
                         },
                         93,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_4.p(), &raw const gtest_are_.assertion_result, c"object ->CreateDataProperty( context(), String::NewFromUtf8Literal(isolate(), \"own_property\"), Number::New(isolate(), 42)) .FromMaybe(false)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_4.live()
                         }),
@@ -1050,9 +1000,9 @@ impl DebugPropertyIteratorTest_DoestWalksPrototypeChainIfInaccesible_Test {
             }
         }
         let mut iterator = PropertyIterator::Create(
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
             object,
             false,
         );
@@ -1098,7 +1048,7 @@ impl DebugPropertyIteratorTest_DoestWalksPrototypeChainIfInaccesible_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -1111,7 +1061,7 @@ impl DebugPropertyIteratorTest_DoestWalksPrototypeChainIfInaccesible_Test {
                             _of: std::marker::PhantomData,
                         },
                         98,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1139,7 +1089,7 @@ impl DebugPropertyIteratorTest_DoestWalksPrototypeChainIfInaccesible_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_17, string);
+                    rt::temp!(t_17, basic_string<i8>);
                     rt::temp!(t_16, AssertHelper);
                     Message::ctor(t_14.p());
                     let a_15 = t_14.live() as *const Message;
@@ -1152,7 +1102,7 @@ impl DebugPropertyIteratorTest_DoestWalksPrototypeChainIfInaccesible_Test {
                             _of: std::marker::PhantomData,
                         },
                         99,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1174,9 +1124,7 @@ impl DebugPropertyIteratorTest_DoestWalksPrototypeChainIfInaccesible_Test {
                 &DebugPropertyIterator::name(this_18 as *const DebugPropertyIterator)
                     .v8_As_const_432_fa655::<String_>(),
             ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             name_buffer as *mut i8,
             size_of::<[i8; 100]>(),
             String__WriteFlags::kNullTerminate as i32,
@@ -1185,14 +1133,14 @@ impl DebugPropertyIteratorTest_DoestWalksPrototypeChainIfInaccesible_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_19, string);
+                rt::temp!(t_19, basic_string<i8>);
                 EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<13>(
                     &raw mut gtest_ar,
                     c"\"own_property\"".as_ptr(),
                     c"std::string(name_buffer)".as_ptr(),
                     c"own_property".as_ptr() as *const [i8; 13],
                     {
-                        string::ctor_0(t_19.p(), name_buffer as *const i8, rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_19.p(), name_buffer as *const i8, rt::zeroed!(allocator<i8>));
                         t_19.live()
                     },
                 );
@@ -1227,7 +1175,7 @@ impl DebugPropertyIteratorTest_DoestWalksPrototypeChainIfInaccesible_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_24, Message);
-                    rt::temp!(t_27, string);
+                    rt::temp!(t_27, basic_string<i8>);
                     rt::temp!(t_26, AssertHelper);
                     Message::ctor(t_24.p());
                     let a_25 = t_24.live() as *const Message;
@@ -1240,7 +1188,7 @@ impl DebugPropertyIteratorTest_DoestWalksPrototypeChainIfInaccesible_Test {
                             _of: std::marker::PhantomData,
                         },
                         105,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_27.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1268,7 +1216,7 @@ impl DebugPropertyIteratorTest_DoestWalksPrototypeChainIfInaccesible_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -1281,7 +1229,7 @@ impl DebugPropertyIteratorTest_DoestWalksPrototypeChainIfInaccesible_Test {
                             _of: std::marker::PhantomData,
                         },
                         107,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1305,11 +1253,11 @@ pub static DebugPropertyIteratorTest_DoestWalksPrototypeChainIfInaccesible_Test_
 
 pub unsafe fn start_DebugPropertyIteratorTest_DoestWalksPrototypeChainIfInaccesible_Test_test_info_() {
     *DebugPropertyIteratorTest_DoestWalksPrototypeChainIfInaccesible_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c624);
-        string::ctor_0(t_1.p(), c"DebugPropertyIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugPropertyIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DoestWalksPrototypeChainIfInaccesible".as_ptr(),
@@ -1319,7 +1267,7 @@ pub unsafe fn start_DebugPropertyIteratorTest_DoestWalksPrototypeChainIfInaccesi
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1331,11 +1279,11 @@ pub unsafe fn start_DebugPropertyIteratorTest_DoestWalksPrototypeChainIfInaccesi
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(),
                 80,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(),
                 80,
             ),
@@ -1354,16 +1302,14 @@ pub unsafe fn start_DebugPropertyIteratorTest_DoestWalksPrototypeChainIfInaccesi
 impl DebugPropertyIteratorTest_DoestWalksPrototypeChainIfInaccesible_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugPropertyIteratorTest_SkipsIndicesOnArrays_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1399,47 +1345,34 @@ pub static DebugPropertyIteratorTest_SkipsIndicesOnArrays_Test_VTABLE: rt::Const
 impl DebugPropertyIteratorTest_SkipsIndicesOnArrays_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const DebugPropertyIteratorTest_SkipsIndicesOnArrays_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
         let mut elements: [Local<Value>; 2] = [
             Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 21,
             )),
             Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 42,
             )),
         ];
         let array = Array::New_Local_Value_ptr(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             &raw mut elements as *mut Local<Value>,
             rt::len(&raw const elements),
         );
         let mut iterator = PropertyIterator::Create(
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
             Local::<Object>::new_T_373::<Array>(array),
             true,
         );
@@ -1460,7 +1393,7 @@ impl DebugPropertyIteratorTest_SkipsIndicesOnArrays_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_3, Message);
-                        rt::temp!(t_6, string);
+                        rt::temp!(t_6, basic_string<i8>);
                         rt::temp!(t_5, AssertHelper);
                         Message::ctor(t_3.p());
                         let a_4 = t_3.live() as *const Message;
@@ -1473,7 +1406,7 @@ impl DebugPropertyIteratorTest_SkipsIndicesOnArrays_Test {
                                 _of: std::marker::PhantomData,
                             },
                             121,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_6.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1501,7 +1434,7 @@ impl DebugPropertyIteratorTest_SkipsIndicesOnArrays_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_8, Message);
-                        rt::temp!(t_11, string);
+                        rt::temp!(t_11, basic_string<i8>);
                         rt::temp!(t_10, AssertHelper);
                         Message::ctor(t_8.p());
                         let a_9 = t_8.live() as *const Message;
@@ -1514,7 +1447,7 @@ impl DebugPropertyIteratorTest_SkipsIndicesOnArrays_Test {
                                 _of: std::marker::PhantomData,
                             },
                             122,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_11.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1538,11 +1471,11 @@ pub static DebugPropertyIteratorTest_SkipsIndicesOnArrays_Test_test_info_: rt::L
 
 pub unsafe fn start_DebugPropertyIteratorTest_SkipsIndicesOnArrays_Test_test_info_() {
     *DebugPropertyIteratorTest_SkipsIndicesOnArrays_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e2d7);
-        string::ctor_0(t_1.p(), c"DebugPropertyIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugPropertyIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SkipsIndicesOnArrays".as_ptr(),
@@ -1552,7 +1485,7 @@ pub unsafe fn start_DebugPropertyIteratorTest_SkipsIndicesOnArrays_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1564,11 +1497,11 @@ pub unsafe fn start_DebugPropertyIteratorTest_SkipsIndicesOnArrays_Test_test_inf
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(),
                 110,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(),
                 110,
             ),
@@ -1585,16 +1518,14 @@ pub unsafe fn start_DebugPropertyIteratorTest_SkipsIndicesOnArrays_Test_test_inf
 impl DebugPropertyIteratorTest_SkipsIndicesOnArrays_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugPropertyIteratorTest_SkipsIndicesOnObjects_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1630,69 +1561,48 @@ pub static DebugPropertyIteratorTest_SkipsIndicesOnObjects_Test_VTABLE: rt::Cons
 impl DebugPropertyIteratorTest_SkipsIndicesOnObjects_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const DebugPropertyIteratorTest_SkipsIndicesOnObjects_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
         let mut names: [Local<Name>; 2] = [
             Local::<Name>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<3, 3>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 c"42".as_ptr() as *const [i8; 3],
                 new_string_type::kNormal,
             )),
             Local::<Name>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<2, 2>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 c"x".as_ptr() as *const [i8; 2],
                 new_string_type::kNormal,
             )),
         ];
         let mut values: [Local<Value>; size_of::<[i8; 2]>()] = [
             Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 42,
             )),
             Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 21,
             )),
         ];
         let object = Object::New_Local_Value(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            Local::<Value>::new_T_373::<Primitive>(Null(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            )),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
+            Local::<Value>::new_T_373::<Primitive>(Null(TestWithIsolate::isolate(this as *const TestWithIsolate))),
             &raw mut names as *mut Local<Name>,
             &raw mut values as *mut Local<Value>,
             rt::len(&raw const names),
         );
         let mut iterator = PropertyIterator::Create(
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
             object,
             true,
         );
@@ -1713,7 +1623,7 @@ impl DebugPropertyIteratorTest_SkipsIndicesOnObjects_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_3, Message);
-                        rt::temp!(t_6, string);
+                        rt::temp!(t_6, basic_string<i8>);
                         rt::temp!(t_5, AssertHelper);
                         Message::ctor(t_3.p());
                         let a_4 = t_3.live() as *const Message;
@@ -1726,7 +1636,7 @@ impl DebugPropertyIteratorTest_SkipsIndicesOnObjects_Test {
                                 _of: std::marker::PhantomData,
                             },
                             142,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_6.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1754,7 +1664,7 @@ impl DebugPropertyIteratorTest_SkipsIndicesOnObjects_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_8, Message);
-                        rt::temp!(t_11, string);
+                        rt::temp!(t_11, basic_string<i8>);
                         rt::temp!(t_10, AssertHelper);
                         Message::ctor(t_8.p());
                         let a_9 = t_8.live() as *const Message;
@@ -1767,7 +1677,7 @@ impl DebugPropertyIteratorTest_SkipsIndicesOnObjects_Test {
                                 _of: std::marker::PhantomData,
                             },
                             143,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_11.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1792,11 +1702,11 @@ pub static DebugPropertyIteratorTest_SkipsIndicesOnObjects_Test_test_info_: rt::
 
 pub unsafe fn start_DebugPropertyIteratorTest_SkipsIndicesOnObjects_Test_test_info_() {
     *DebugPropertyIteratorTest_SkipsIndicesOnObjects_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5fc4);
-        string::ctor_0(t_1.p(), c"DebugPropertyIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugPropertyIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SkipsIndicesOnObjects".as_ptr(),
@@ -1806,7 +1716,7 @@ pub unsafe fn start_DebugPropertyIteratorTest_SkipsIndicesOnObjects_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1818,11 +1728,11 @@ pub unsafe fn start_DebugPropertyIteratorTest_SkipsIndicesOnObjects_Test_test_in
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(),
                 126,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(),
                 126,
             ),
@@ -1839,16 +1749,14 @@ pub unsafe fn start_DebugPropertyIteratorTest_SkipsIndicesOnObjects_Test_test_in
 impl DebugPropertyIteratorTest_SkipsIndicesOnObjects_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugPropertyIteratorTest_SkipsIndicesOnTypedArrays_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1885,35 +1793,26 @@ pub static DebugPropertyIteratorTest_SkipsIndicesOnTypedArrays_Test_VTABLE: rt::
 impl DebugPropertyIteratorTest_SkipsIndicesOnTypedArrays_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const DebugPropertyIteratorTest_SkipsIndicesOnTypedArrays_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
         let buffer = ArrayBuffer::New_usize(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             (1024i32 * 1024) as usize,
             backing_store_initialization_mode::kZeroInitialized,
         );
         let array =
             Uint8Array::New(Local::<ArrayBufferBase>::new_T_373::<ArrayBuffer>(buffer), 0, (1024i32 * 1024) as usize);
         let mut iterator = PropertyIterator::Create(
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
             Local::<Object>::new_T_373::<Uint8Array>(array),
             true,
         );
@@ -1934,7 +1833,7 @@ impl DebugPropertyIteratorTest_SkipsIndicesOnTypedArrays_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_3, Message);
-                        rt::temp!(t_6, string);
+                        rt::temp!(t_6, basic_string<i8>);
                         rt::temp!(t_5, AssertHelper);
                         Message::ctor(t_3.p());
                         let a_4 = t_3.live() as *const Message;
@@ -1947,7 +1846,7 @@ impl DebugPropertyIteratorTest_SkipsIndicesOnTypedArrays_Test {
                                 _of: std::marker::PhantomData,
                             },
                             155,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_6.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1975,7 +1874,7 @@ impl DebugPropertyIteratorTest_SkipsIndicesOnTypedArrays_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_8, Message);
-                        rt::temp!(t_11, string);
+                        rt::temp!(t_11, basic_string<i8>);
                         rt::temp!(t_10, AssertHelper);
                         Message::ctor(t_8.p());
                         let a_9 = t_8.live() as *const Message;
@@ -1988,7 +1887,7 @@ impl DebugPropertyIteratorTest_SkipsIndicesOnTypedArrays_Test {
                                 _of: std::marker::PhantomData,
                             },
                             156,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_11.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2013,11 +1912,11 @@ pub static DebugPropertyIteratorTest_SkipsIndicesOnTypedArrays_Test_test_info_: 
 
 pub unsafe fn start_DebugPropertyIteratorTest_SkipsIndicesOnTypedArrays_Test_test_info_() {
     *DebugPropertyIteratorTest_SkipsIndicesOnTypedArrays_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2700);
-        string::ctor_0(t_1.p(), c"DebugPropertyIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugPropertyIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SkipsIndicesOnTypedArrays".as_ptr(),
@@ -2027,7 +1926,7 @@ pub unsafe fn start_DebugPropertyIteratorTest_SkipsIndicesOnTypedArrays_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2039,11 +1938,11 @@ pub unsafe fn start_DebugPropertyIteratorTest_SkipsIndicesOnTypedArrays_Test_tes
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(),
                 147,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(),
                 147,
             ),
@@ -2060,8 +1959,6 @@ pub unsafe fn start_DebugPropertyIteratorTest_SkipsIndicesOnTypedArrays_Test_tes
 impl DebugPropertyIteratorTest_SkipsIndicesOnTypedArrays_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }

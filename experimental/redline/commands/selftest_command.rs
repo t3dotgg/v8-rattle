@@ -44,8 +44,8 @@ use crate::experimental::redline::exec::target_options::TargetOptions;
 use crate::experimental::redline::minimizer::minimizer::{MinimizationResult, Minimizer, MinimizerOptions};
 use crate::imports::{__errno_location, close, mmap, munmap, pwrite, shm_open, strcmp, strerror, strtoll};
 use crate::lib::__algorithm::find::find___wrap_iter_string_ptr;
-use crate::lib::__atomic::atomic::__atomic_base_usize_0;
-use crate::lib::__functional::function::{__Cr_function_703b7, __Cr_function_8eaa9, __policy_storage};
+use crate::lib::__atomic::atomic::__Cr___atomic_base_65f19;
+use crate::lib::__functional::function::{__Cr_function_703b7, __Cr_function_8eaa9};
 use crate::lib::__iterator::back_insert_iterator::back_inserter;
 use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __Cr_op_eq_T_T_bc68b};
 use crate::lib::__math::abs::abs_f64;
@@ -64,11 +64,11 @@ use crate::lib::initializer_list::{
 };
 use crate::lib::set::{set_string, set_u32};
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, op_eq_i8_char_traits_i8_allocator_i8, string,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, op_eq_i8_char_traits_i8_allocator_i8,
 };
 use crate::lib::string_view::basic_string_view;
 use crate::lib::x86_64_linux_gnu::bits::string_fortified::memcpy;
@@ -81,7 +81,7 @@ use crate::lib::x86_64_linux_gnu::bits::string_fortified::memcpy;
 
 pub static kLog: rt::Const<*const i8> = rt::Const::new(c"selftest".as_ptr());
 
-pub unsafe fn Describe(ret: *mut string, e: *const Execution) {
+pub unsafe fn Describe(ret: *mut basic_string<i8>, e: *const Execution) {
     StringPrintf(
         ret,
         c"%s (exit code %d, signal %d, %.1f ms)".as_ptr(),
@@ -95,15 +95,15 @@ pub unsafe fn RunOrFail(
     checker: *mut Checker,
     runner: *mut ScriptRunner,
     name: *const i8,
-    script: *const string,
+    script: *const basic_string<i8>,
     result: *mut ScriptRunner_Result_,
 ) -> bool {
-    rt::local!(error, string);
-    string::ctor(error);
+    rt::local!(error, basic_string<i8>);
+    <basic_string<i8>>::ctor(error);
     let _error = rt::guard(error);
-    if !ScriptRunner::Run(runner, string::to_string_view(script), result, error) {
+    if !ScriptRunner::Run(runner, <basic_string<i8>>::to_string_view(script), result, error) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8(t_1.p(), c"execution failed: ".as_ptr(), error);
             Checker::Check(checker, name, false, t_1.live());
         }
@@ -115,26 +115,26 @@ pub unsafe fn RunOrFail(
 /// experimental/redline/testdata, found from the location of the binary, or
 /// empty. Look for testdata/selection so we do not pick up unrelated
 /// out/<dir>/testdata directories created by other build targets.
-pub unsafe fn DefaultTestdataDir(ret: *mut string) {
-    rt::local!(selection, string);
+pub unsafe fn DefaultTestdataDir(ret: *mut basic_string<i8>) {
+    rt::local!(selection, basic_string<i8>);
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"testdata/selection".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"testdata/selection".as_ptr(), rt::zeroed!(allocator<i8>));
         RedlineDataDir(selection, t_1.live());
     }
     let _selection = rt::guard(selection);
-    if !string::__Cr_empty_const_672c8(selection) {
-        string::__Cr_substr_usize_usize_const_bd081(
+    if !<basic_string<i8>>::__Cr_empty_const_672c8(selection) {
+        <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(
             ret,
             selection,
             0,
-            string::rfind(selection, b'/' as i8, usize::MAX),
+            <basic_string<i8>>::rfind(selection, b'/' as i8, usize::MAX),
         );
         return;
     }
     {
-        rt::temp!(t_2, string);
-        string::ctor_0(t_2.p(), c"testdata".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_2, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_2.p(), c"testdata".as_ptr(), rt::zeroed!(allocator<i8>));
         RedlineDataDir(ret, t_2.live());
     }
 }
@@ -148,23 +148,23 @@ pub unsafe fn RunD8FlagProfileChecks(checker: *mut Checker) {
     let draws_any = RunD8FlagProfileChecks_Lambda_87 { _empty: 0 };
     let mut parsed = d8_flag_profile::kMaglev;
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_4, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_4, basic_string<i8>);
         Checker::Check(
             checker,
             c"random flags: the profile names parse".as_ptr(),
             ParseD8FlagProfile(
                 {
-                    string::ctor_0(t_1.p(), c"turbolev".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"turbolev".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 &raw mut parsed,
             ) && parsed == d8_flag_profile::kTurbolev
                 && ParseD8FlagProfile(
                     {
-                        string::ctor_0(t_2.p(), c"maglev".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_2.p(), c"maglev".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_2.live()
                     },
                     &raw mut parsed,
@@ -172,13 +172,13 @@ pub unsafe fn RunD8FlagProfileChecks(checker: *mut Checker) {
                 && parsed == d8_flag_profile::kMaglev
                 && !ParseD8FlagProfile(
                     {
-                        string::ctor_0(t_3.p(), c"turbofan".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_3.p(), c"turbofan".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     },
                     &raw mut parsed,
                 ),
             {
-                string::ctor_0(t_4.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_4.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                 t_4.live()
             },
         );
@@ -186,7 +186,7 @@ pub unsafe fn RunD8FlagProfileChecks(checker: *mut Checker) {
     // Turbolev builds its graph with the Maglev graph builder, so it also reads
     // the Maglev assertions and the allowed --no-maglev- flags. Only Turbolev
     // reads --maglev-range-analysis.
-    let mut maglev_only = rt::room!(string);
+    let mut maglev_only = rt::room!(basic_string<i8>);
     RunD8FlagProfileChecks_Lambda_87::call(
         &raw mut maglev_only,
         &raw const draws_any,
@@ -220,15 +220,15 @@ pub unsafe fn RunD8FlagProfileChecks(checker: *mut Checker) {
     Checker::Check(
         checker,
         c"random flags: the turbolev profile draws no Maglev-only flag".as_ptr(),
-        string::__Cr_empty_const_672c8(&raw const maglev_only),
+        <basic_string<i8>>::__Cr_empty_const_672c8(&raw const maglev_only),
         &raw const maglev_only,
     );
     let turbolev_has_maglev_assert: bool = {
         let mut t_7 = rt::room!([*const i8; 1]);
         let mut t_8 = rt::room!([*const i8; 1]);
-        rt::temp!(t_5, string);
+        rt::temp!(t_5, basic_string<i8>);
         let mut t_9 = rt::room!([*const i8; 1]);
-        rt::temp!(t_6, string);
+        rt::temp!(t_6, basic_string<i8>);
         RunD8FlagProfileChecks_Lambda_87::call(
             t_5.p(),
             &raw const draws_any,
@@ -248,8 +248,8 @@ pub unsafe fn RunD8FlagProfileChecks(checker: *mut Checker) {
                 __size_: 1,
             },
         );
-        !string::__Cr_empty_const_672c8(t_5.live())
-            && !string::__Cr_empty_const_672c8({
+        !<basic_string<i8>>::__Cr_empty_const_672c8(t_5.live())
+            && !<basic_string<i8>>::__Cr_empty_const_672c8({
                 RunD8FlagProfileChecks_Lambda_87::call(
                     t_6.p(),
                     &raw const draws_any,
@@ -267,18 +267,18 @@ pub unsafe fn RunD8FlagProfileChecks(checker: *mut Checker) {
             })
     };
     {
-        rt::temp!(t_10, string);
+        rt::temp!(t_10, basic_string<i8>);
         Checker::Check(
             checker,
             c"random flags: the turbolev profile draws Maglev assertions".as_ptr(),
             turbolev_has_maglev_assert,
             {
-                string::ctor_0(t_10.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_10.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                 t_10.live()
             },
         );
     }
-    let mut turbolev_only = rt::room!(string);
+    let mut turbolev_only = rt::room!(basic_string<i8>);
     RunD8FlagProfileChecks_Lambda_87::call(
         &raw mut turbolev_only,
         &raw const draws_any,
@@ -308,7 +308,7 @@ pub unsafe fn RunD8FlagProfileChecks(checker: *mut Checker) {
     Checker::Check(
         checker,
         c"random flags: the maglev profile draws no Turbolev flag".as_ptr(),
-        string::__Cr_empty_const_672c8(&raw const turbolev_only),
+        <basic_string<i8>>::__Cr_empty_const_672c8(&raw const turbolev_only),
         &raw const turbolev_only,
     );
     // The rules of the draw. A draw names each flag at most once. A flag that
@@ -316,8 +316,8 @@ pub unsafe fn RunD8FlagProfileChecks(checker: *mut Checker) {
     // limit is not smaller than the limit for one function.
     let name_of = RunD8FlagProfileChecks_Lambda_150 { _empty: 0 };
     let value_of = RunD8FlagProfileChecks_Lambda_153 { _empty: 0 };
-    rt::local!(bad_draw, string);
-    string::ctor(bad_draw);
+    rt::local!(bad_draw, basic_string<i8>);
+    <basic_string<i8>>::ctor(bad_draw);
     let _bad_draw = rt::guard(bad_draw);
     {
         let mut t_11 = rt::room!([D8FlagProfile; 2]);
@@ -327,7 +327,7 @@ pub unsafe fn RunD8FlagProfileChecks(checker: *mut Checker) {
         for profile in rt::values(range_1.begin(), range_1.end()) {
             let mut rng = Random::new(11);
             let mut i: i32 = 0;
-            while i < 500 && string::__Cr_empty_const_672c8(bad_draw) {
+            while i < 500 && <basic_string<i8>>::__Cr_empty_const_672c8(bad_draw) {
                 {
                     rt::local!(flags, vector_string);
                     RandomD8Flags(flags, &raw mut rng, profile, &rt::scoped(vector_string::new()).0);
@@ -338,14 +338,14 @@ pub unsafe fn RunD8FlagProfileChecks(checker: *mut Checker) {
                     let mut size: isize = -1;
                     let mut chaos = false;
                     for flag in rt::each(vector_string::begin(flags).__i_, vector_string::end(flags).__i_) {
-                        let mut name = rt::room!(string);
+                        let mut name = rt::room!(basic_string<i8>);
                         RunD8FlagProfileChecks_Lambda_150::call(&raw mut name, &raw const name_of, flag);
                         let _name = rt::guard(&raw mut name);
                         if !set_string::__Cr_insert_string_ref_b454c(names, &raw const name).second {
                             {
-                                rt::temp!(t_12, string);
+                                rt::temp!(t_12, basic_string<i8>);
                                 op_add_i8_char_traits_i8_allocator_i8(t_12.p(), c"two ".as_ptr(), &raw const name);
-                                string::__Cr_op_assign_string_ref_7549b(bad_draw, t_12.live());
+                                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(bad_draw, t_12.live());
                             }
                         } else if op_eq_i8_char_traits_i8_allocator_i8(
                             &raw const name,
@@ -359,13 +359,13 @@ pub unsafe fn RunD8FlagProfileChecks(checker: *mut Checker) {
                             || RunD8FlagProfileChecks_Lambda_153::call(&raw const value_of, flag) < size)
                         {
                             {
-                                rt::temp!(t_13, string);
+                                rt::temp!(t_13, basic_string<i8>);
                                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                                     t_13.p(),
                                     flag,
                                     c" without a smaller --max-inlined-bytecode-size".as_ptr(),
                                 );
-                                string::__Cr_op_assign_string_ref_7549b(bad_draw, t_13.live());
+                                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(bad_draw, t_13.live());
                             }
                         } else if op_eq_i8_char_traits_i8_allocator_i8(
                             &raw const name,
@@ -378,24 +378,28 @@ pub unsafe fn RunD8FlagProfileChecks(checker: *mut Checker) {
                         ) && !chaos
                         {
                             {
-                                rt::temp!(t_14, string);
+                                rt::temp!(t_14, basic_string<i8>);
                                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                                     t_14.p(),
                                     flag,
                                     c" without --scavenger-chaos-mode".as_ptr(),
                                 );
-                                string::__Cr_op_assign_string_ref_7549b(bad_draw, t_14.live());
+                                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(bad_draw, t_14.live());
                             }
                         }
                     }
-                    if string::__Cr_empty_const_672c8(bad_draw) {
+                    if <basic_string<i8>>::__Cr_empty_const_672c8(bad_draw) {
                         if {
-                            rt::temp!(t_15, string);
-                            rt::temp!(t_16, string);
-                            string::ctor_0(t_15.p(), c"--verify-bytecode-full".as_ptr(), rt::zeroed!(allocator<i8>));
+                            rt::temp!(t_15, basic_string<i8>);
+                            rt::temp!(t_16, basic_string<i8>);
+                            <basic_string<i8>>::ctor_0(
+                                t_15.p(),
+                                c"--verify-bytecode-full".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             set_string::count_string_ref(names, t_15.live()) > 0
                                 && set_string::count_string_ref(names, {
-                                    string::ctor_0(
+                                    <basic_string<i8>>::ctor_0(
                                         t_16.p(),
                                         c"--verify-bytecode-light".as_ptr(),
                                         rt::zeroed!(allocator<i8>),
@@ -403,17 +407,21 @@ pub unsafe fn RunD8FlagProfileChecks(checker: *mut Checker) {
                                     t_16.live()
                                 }) > 0
                         } {
-                            string::op_assign_i8_ptr(
+                            <basic_string<i8>>::op_assign_i8_ptr(
                                 bad_draw,
                                 c"both --verify-bytecode-full and --verify-bytecode-light".as_ptr(),
                             );
                         } else if {
-                            rt::temp!(t_17, string);
-                            rt::temp!(t_18, string);
-                            string::ctor_0(t_17.p(), c"--no-sparkplug".as_ptr(), rt::zeroed!(allocator<i8>));
+                            rt::temp!(t_17, basic_string<i8>);
+                            rt::temp!(t_18, basic_string<i8>);
+                            <basic_string<i8>>::ctor_0(
+                                t_17.p(),
+                                c"--no-sparkplug".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             set_string::count_string_ref(names, t_17.live()) > 0
                                 && set_string::count_string_ref(names, {
-                                    string::ctor_0(
+                                    <basic_string<i8>>::ctor_0(
                                         t_18.p(),
                                         c"--always-sparkplug".as_ptr(),
                                         rt::zeroed!(allocator<i8>),
@@ -421,15 +429,22 @@ pub unsafe fn RunD8FlagProfileChecks(checker: *mut Checker) {
                                     t_18.live()
                                 }) > 0
                         } {
-                            string::op_assign_i8_ptr(bad_draw, c"both --no-sparkplug and --always-sparkplug".as_ptr());
+                            <basic_string<i8>>::op_assign_i8_ptr(
+                                bad_draw,
+                                c"both --no-sparkplug and --always-sparkplug".as_ptr(),
+                            );
                         } else if {
-                            rt::temp!(t_19, string);
-                            rt::temp!(t_20, string);
-                            rt::temp!(t_21, string);
-                            string::ctor_0(t_19.p(), c"--assert-types".as_ptr(), rt::zeroed!(allocator<i8>));
+                            rt::temp!(t_19, basic_string<i8>);
+                            rt::temp!(t_20, basic_string<i8>);
+                            rt::temp!(t_21, basic_string<i8>);
+                            <basic_string<i8>>::ctor_0(
+                                t_19.p(),
+                                c"--assert-types".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             set_string::count_string_ref(names, t_19.live()) > 0
                                 && (set_string::count_string_ref(names, {
-                                    string::ctor_0(
+                                    <basic_string<i8>>::ctor_0(
                                         t_20.p(),
                                         c"--stress-concurrent-inlining".as_ptr(),
                                         rt::zeroed!(allocator<i8>),
@@ -437,7 +452,7 @@ pub unsafe fn RunD8FlagProfileChecks(checker: *mut Checker) {
                                     t_20.live()
                                 }) > 0
                                     || set_string::count_string_ref(names, {
-                                        string::ctor_0(
+                                        <basic_string<i8>>::ctor_0(
                                             t_21.p(),
                                             c"--stress-concurrent-inlining-attach-code".as_ptr(),
                                             rt::zeroed!(allocator<i8>),
@@ -445,7 +460,7 @@ pub unsafe fn RunD8FlagProfileChecks(checker: *mut Checker) {
                                         t_21.live()
                                     }) > 0)
                         } {
-                            string::op_assign_i8_ptr(
+                            <basic_string<i8>>::op_assign_i8_ptr(
                                 bad_draw,
                                 c"--assert-types with --stress-concurrent-inlining".as_ptr(),
                             );
@@ -459,14 +474,14 @@ pub unsafe fn RunD8FlagProfileChecks(checker: *mut Checker) {
     Checker::Check(
         checker,
         c"random flags: a draw names each flag once, with the flags it needs".as_ptr(),
-        string::__Cr_empty_const_672c8(bad_draw),
+        <basic_string<i8>>::__Cr_empty_const_672c8(bad_draw),
         bad_draw,
     );
     // --single-threaded and --assert-types stop the extra jobs of
     // --stress-concurrent-inlining.
     let registry = TunableRegistry::Instance();
-    rt::local!(error, string);
-    string::ctor(error);
+    rt::local!(error, basic_string<i8>);
+    <basic_string<i8>>::ctor(error);
     let _error = rt::guard(error);
     let set = TunableRegistry::Set(
         registry,
@@ -496,7 +511,7 @@ pub unsafe fn RunD8FlagProfileChecks(checker: *mut Checker) {
         1.0,
         error,
     );
-    let mut concurrent = rt::room!(string);
+    let mut concurrent = rt::room!(basic_string<i8>);
     if set {
         RunD8FlagProfileChecks_Lambda_87::call(
             &raw mut concurrent,
@@ -509,14 +524,14 @@ pub unsafe fn RunD8FlagProfileChecks(checker: *mut Checker) {
             initializer_list::<*const i8>::new(),
         );
     } else {
-        string::__Cr_ctor_string_ref_366d5(&raw mut concurrent, error);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut concurrent, error);
     }
     let _concurrent = rt::guard(&raw mut concurrent);
     TunableRegistry::Reset(registry);
     Checker::Check(
         checker,
         c"random flags: --single-threaded comes without --stress-concurrent-inlining".as_ptr(),
-        set && string::__Cr_empty_const_672c8(&raw const concurrent),
+        set && <basic_string<i8>>::__Cr_empty_const_672c8(&raw const concurrent),
         &raw const concurrent,
     );
     let set_assert = TunableRegistry::Set(
@@ -547,7 +562,7 @@ pub unsafe fn RunD8FlagProfileChecks(checker: *mut Checker) {
         1.0,
         error,
     );
-    let mut assert_concurrent = rt::room!(string);
+    let mut assert_concurrent = rt::room!(basic_string<i8>);
     if set_assert {
         RunD8FlagProfileChecks_Lambda_87::call(
             &raw mut assert_concurrent,
@@ -560,14 +575,14 @@ pub unsafe fn RunD8FlagProfileChecks(checker: *mut Checker) {
             initializer_list::<*const i8>::new(),
         );
     } else {
-        string::__Cr_ctor_string_ref_366d5(&raw mut assert_concurrent, error);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut assert_concurrent, error);
     }
     let _assert_concurrent = rt::guard(&raw mut assert_concurrent);
     TunableRegistry::Reset(registry);
     Checker::Check(
         checker,
         c"random flags: --assert-types comes without --stress-concurrent-inlining".as_ptr(),
-        set_assert && string::__Cr_empty_const_672c8(&raw const assert_concurrent),
+        set_assert && <basic_string<i8>>::__Cr_empty_const_672c8(&raw const assert_concurrent),
         &raw const assert_concurrent,
     );
     // A fixed --single-threaded or --assert-types also removes the
@@ -595,30 +610,38 @@ pub unsafe fn RunD8FlagProfileChecks(checker: *mut Checker) {
     );
     let no_fixed = RunD8FlagProfileChecks_Lambda_235::call(&raw const fixed_draws, &rt::scoped(vector_string::new()).0);
     let fixed_st: i32 = {
-        rt::temp!(t_23, [string; 1]);
+        rt::temp!(t_23, [basic_string<i8>; 1]);
         rt::temp!(t_22, vector_string);
         vector_string::__Cr_ctor_initializer_list_string_a6bf0(
             t_22.p(),
-            initializer_list::<string> {
+            initializer_list::<basic_string<i8>> {
                 __begin_: {
-                    string::ctor_0(t_23.p() as *mut string, c"--single-threaded".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(
+                        t_23.p() as *mut basic_string<i8>,
+                        c"--single-threaded".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_23.live()
-                } as *const string,
+                } as *const basic_string<i8>,
                 __size_: 1,
             },
         );
         RunD8FlagProfileChecks_Lambda_235::call(&raw const fixed_draws, t_22.live())
     };
     let fixed_assert: i32 = {
-        rt::temp!(t_26, [string; 1]);
+        rt::temp!(t_26, [basic_string<i8>; 1]);
         rt::temp!(t_25, vector_string);
         vector_string::__Cr_ctor_initializer_list_string_a6bf0(
             t_25.p(),
-            initializer_list::<string> {
+            initializer_list::<basic_string<i8>> {
                 __begin_: {
-                    string::ctor_0(t_26.p() as *mut string, c"--assert-types".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(
+                        t_26.p() as *mut basic_string<i8>,
+                        c"--assert-types".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_26.live()
-                } as *const string,
+                } as *const basic_string<i8>,
                 __size_: 1,
             },
         );
@@ -626,7 +649,7 @@ pub unsafe fn RunD8FlagProfileChecks(checker: *mut Checker) {
     };
     TunableRegistry::Reset(registry);
     {
-        rt::temp!(t_28, string);
+        rt::temp!(t_28, basic_string<i8>);
         Checker::Check(
             checker,
             c"random flags: a fixed --single-threaded or --assert-types removes --stress-concurrent-inlining".as_ptr(),
@@ -660,66 +683,74 @@ pub unsafe fn RunD8FlagProfileChecks(checker: *mut Checker) {
     let top_no_fixed =
         RunD8FlagProfileChecks_Lambda_267::call(&raw const top_tier_draws, &rt::scoped(vector_string::new()).0);
     let top_no_turbofan: i32 = {
-        rt::temp!(t_30, [string; 1]);
+        rt::temp!(t_30, [basic_string<i8>; 1]);
         rt::temp!(t_29, vector_string);
         vector_string::__Cr_ctor_initializer_list_string_a6bf0(
             t_29.p(),
-            initializer_list::<string> {
+            initializer_list::<basic_string<i8>> {
                 __begin_: {
-                    string::ctor_0(t_30.p() as *mut string, c"--no-turbofan".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(
+                        t_30.p() as *mut basic_string<i8>,
+                        c"--no-turbofan".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_30.live()
-                } as *const string,
+                } as *const basic_string<i8>,
                 __size_: 1,
             },
         );
         RunD8FlagProfileChecks_Lambda_267::call(&raw const top_tier_draws, t_29.live())
     };
     let top_turbolev: i32 = {
-        rt::temp!(t_33, [string; 2]);
+        rt::temp!(t_33, [basic_string<i8>; 2]);
         rt::temp!(t_32, vector_string);
         vector_string::__Cr_ctor_initializer_list_string_a6bf0(
             t_32.p(),
-            initializer_list::<string> {
+            initializer_list::<basic_string<i8>> {
                 __begin_: {
-                    let a_34 = t_33.p() as *mut string;
-                    string::ctor_0(a_34, c"--no-turbofan".as_ptr(), rt::zeroed!(allocator<i8>));
-                    string::ctor_0(a_34.add(1), c"--turbolev".as_ptr(), rt::zeroed!(allocator<i8>));
+                    let a_34 = t_33.p() as *mut basic_string<i8>;
+                    <basic_string<i8>>::ctor_0(a_34, c"--no-turbofan".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(a_34.add(1), c"--turbolev".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_33.live()
-                } as *const string,
+                } as *const basic_string<i8>,
                 __size_: 2,
             },
         );
         RunD8FlagProfileChecks_Lambda_267::call(&raw const top_tier_draws, t_32.live())
     };
     let top_no_maglev: i32 = {
-        rt::temp!(t_36, [string; 2]);
+        rt::temp!(t_36, [basic_string<i8>; 2]);
         rt::temp!(t_35, vector_string);
         vector_string::__Cr_ctor_initializer_list_string_a6bf0(
             t_35.p(),
-            initializer_list::<string> {
+            initializer_list::<basic_string<i8>> {
                 __begin_: {
-                    let a_37 = t_36.p() as *mut string;
-                    string::ctor_0(a_37, c"--no-turbofan".as_ptr(), rt::zeroed!(allocator<i8>));
-                    string::ctor_0(a_37.add(1), c"--no-maglev".as_ptr(), rt::zeroed!(allocator<i8>));
+                    let a_37 = t_36.p() as *mut basic_string<i8>;
+                    <basic_string<i8>>::ctor_0(a_37, c"--no-turbofan".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(a_37.add(1), c"--no-maglev".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_36.live()
-                } as *const string,
+                } as *const basic_string<i8>,
                 __size_: 2,
             },
         );
         RunD8FlagProfileChecks_Lambda_267::call(&raw const top_tier_draws, t_35.live())
     };
     let top_disabled: i32 = {
-        rt::temp!(t_39, [string; 2]);
+        rt::temp!(t_39, [basic_string<i8>; 2]);
         rt::temp!(t_38, vector_string);
         vector_string::__Cr_ctor_initializer_list_string_a6bf0(
             t_38.p(),
-            initializer_list::<string> {
+            initializer_list::<basic_string<i8>> {
                 __begin_: {
-                    let a_40 = t_39.p() as *mut string;
-                    string::ctor_0(a_40, c"--no-turbofan".as_ptr(), rt::zeroed!(allocator<i8>));
-                    string::ctor_0(a_40.add(1), c"--disable-optimizing-compilers".as_ptr(), rt::zeroed!(allocator<i8>));
+                    let a_40 = t_39.p() as *mut basic_string<i8>;
+                    <basic_string<i8>>::ctor_0(a_40, c"--no-turbofan".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(
+                        a_40.add(1),
+                        c"--disable-optimizing-compilers".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_39.live()
-                } as *const string,
+                } as *const basic_string<i8>,
                 __size_: 2,
             },
         );
@@ -732,7 +763,7 @@ pub unsafe fn RunD8FlagProfileChecks(checker: *mut Checker) {
             && !RunD8FlagProfileChecks_Lambda_280::call(&raw const sanitized_has_top_tier, c"--no-maglev".as_ptr())
             && RunD8FlagProfileChecks_Lambda_280::call(&raw const sanitized_has_top_tier, c"--no-turbofan".as_ptr());
     {
-        rt::temp!(t_41, string);
+        rt::temp!(t_41, basic_string<i8>);
         Checker::Check(
             checker,
             c"random flags: --maglev-as-top-tier needs --no-turbofan and no clash".as_ptr(),
@@ -760,17 +791,17 @@ pub struct RunD8FlagProfileChecks_Lambda_87 {
 impl RunD8FlagProfileChecks_Lambda_87 {
     #[inline]
     pub unsafe fn call(
-        ret: *mut string,
+        ret: *mut basic_string<i8>,
         this: *const Self,
         profile: D8FlagProfile,
         prefixes: initializer_list<*const i8>,
         allowed: initializer_list<*const i8>,
     ) {
         let mut rng = Random::new(7);
-        string::ctor(ret);
+        <basic_string<i8>>::ctor(ret);
         let _found = rt::guard(ret);
         let mut i: i32 = 0;
-        while i < 500 && string::__Cr_empty_const_672c8(ret) {
+        while i < 500 && <basic_string<i8>>::__Cr_empty_const_672c8(ret) {
             {
                 rt::local!(range_1, vector_string);
                 RandomD8Flags(range_1, &raw mut rng, profile, &rt::scoped(vector_string::new()).0);
@@ -784,8 +815,8 @@ impl RunD8FlagProfileChecks_Lambda_87 {
                         continue;
                     }
                     for prefix in rt::values(prefixes.begin(), prefixes.end()) {
-                        if string::rfind_i8_ptr_usize_const(flag, prefix, 0) == 0 {
-                            string::__Cr_op_assign_string_ref_d0e05(ret, flag);
+                        if <basic_string<i8>>::rfind_i8_ptr_usize_const(flag, prefix, 0) == 0 {
+                            <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(ret, flag);
                         }
                     }
                 }
@@ -799,7 +830,7 @@ impl RunD8FlagProfileChecks_Lambda_87 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunD8FlagProfileChecks_Lambda_call_Lambda {
-    pub flag: *const string,
+    pub flag: *const basic_string<i8>,
 }
 
 impl RunD8FlagProfileChecks_Lambda_call_Lambda {
@@ -817,8 +848,13 @@ pub struct RunD8FlagProfileChecks_Lambda_150 {
 
 impl RunD8FlagProfileChecks_Lambda_150 {
     #[inline]
-    pub unsafe fn call(ret: *mut string, this: *const Self, flag: *const string) {
-        string::__Cr_substr_usize_usize_const_bd081(ret, flag, 0, string::find(flag, b'=' as i8, 0));
+    pub unsafe fn call(ret: *mut basic_string<i8>, this: *const Self, flag: *const basic_string<i8>) {
+        <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(
+            ret,
+            flag,
+            0,
+            <basic_string<i8>>::find(flag, b'=' as i8, 0),
+        );
     }
 }
 
@@ -830,12 +866,16 @@ pub struct RunD8FlagProfileChecks_Lambda_153 {
 
 impl RunD8FlagProfileChecks_Lambda_153 {
     #[inline]
-    pub unsafe fn call(this: *const Self, flag: *const string) -> isize {
-        let eq = string::find(flag, b'=' as i8, 0);
+    pub unsafe fn call(this: *const Self, flag: *const basic_string<i8>) -> isize {
+        let eq = <basic_string<i8>>::find(flag, b'=' as i8, 0);
         (if eq == usize::MAX {
             -1i64
         } else {
-            strtoll(string::__Cr_c_str_const_e0295(flag).add(eq).add(1), std::ptr::null_mut::<*mut i8>(), 10)
+            strtoll(
+                <basic_string<i8>>::__Cr_c_str_const_e0295(flag).add(eq).add(1),
+                std::ptr::null_mut::<*mut i8>(),
+                10,
+            )
         }) as isize
     }
 }
@@ -857,7 +897,9 @@ impl RunD8FlagProfileChecks_Lambda_235 {
                 RandomD8Flags(range_1, &raw mut rng, d8_flag_profile::kTurbolev, fixed);
                 let _range_1 = rt::guard(range_1);
                 for flag in rt::each(vector_string::begin(range_1).__i_, vector_string::end(range_1).__i_) {
-                    if string::rfind_i8_ptr_usize_const(flag, c"--stress-concurrent-inlining".as_ptr(), 0) == 0 {
+                    if <basic_string<i8>>::rfind_i8_ptr_usize_const(flag, c"--stress-concurrent-inlining".as_ptr(), 0)
+                        == 0
+                    {
                         with_concurrent = with_concurrent.wrapping_add(1);
                         break;
                     }
@@ -883,7 +925,7 @@ impl RunD8FlagProfileChecks_Lambda_267 {
             rt::local!(flags, vector_string);
             RandomD8Flags(flags, &raw mut rng, d8_flag_profile::kMaglev, fixed);
             let _flags = rt::guard(flags);
-            if !__Cr_op_eq_T_T_1f82b::<string>(
+            if !__Cr_op_eq_T_T_1f82b::<basic_string<i8>>(
                 find_d0eb(
                     vector_string::begin_const(flags),
                     vector_string::end_const(flags),
@@ -909,18 +951,18 @@ impl RunD8FlagProfileChecks_Lambda_280 {
     pub unsafe fn call(this: *const Self, other: *const i8) -> bool {
         rt::local!(flags, vector_string);
         {
-            rt::temp!(t_1, [string; 2]);
-            let a_2 = t_1.p() as *mut string;
-            string::ctor_0(a_2, c"--maglev-as-top-tier".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(1), other, rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, [basic_string<i8>; 2]);
+            let a_2 = t_1.p() as *mut basic_string<i8>;
+            <basic_string<i8>>::ctor_0(a_2, c"--maglev-as-top-tier".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(1), other, rt::zeroed!(allocator<i8>));
             vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                 flags,
-                initializer_list::<string> { __begin_: t_1.live() as *const string, __size_: 2 },
+                initializer_list::<basic_string<i8>> { __begin_: t_1.live() as *const basic_string<i8>, __size_: 2 },
             );
         }
         let _flags = rt::guard(flags);
         SanitizeD8Flags(flags, &rt::scoped(vector_string::new()).0);
-        !__Cr_op_eq_T_T_bc68b::<string>(
+        !__Cr_op_eq_T_T_bc68b::<basic_string<i8>>(
             find___wrap_iter_string_ptr::<21>(
                 vector_string::begin(flags),
                 vector_string::end(flags),
@@ -939,21 +981,21 @@ pub unsafe fn RunCrashSignatureChecks(checker: *mut Checker) {
     let trace = RunCrashSignatureChecks_Lambda_317 { frame: &raw mut frame };
     rt::local!(a, CrashSignature);
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         RunCrashSignatureChecks_Lambda_317::call(t_1.p(), &raw const trace, c"_ZN2v88internal4Top1Ev".as_ptr(), 57);
         CrashSignature::FromOutput(a, 11, 0, t_1.live());
     }
     let _a = rt::guard(a);
     rt::local!(b, CrashSignature);
     {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         RunCrashSignatureChecks_Lambda_317::call(t_2.p(), &raw const trace, c"_ZN2v88internal4Top2Ev".as_ptr(), 55);
         CrashSignature::FromOutput(b, 11, 0, t_2.live());
     }
     let _b = rt::guard(b);
     {
-        rt::temp!(t_4, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_4, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         Checker::Check(
             checker,
             c"crash signature: a stack overflow does not depend on the faulting frame".as_ptr(),
@@ -986,7 +1028,7 @@ pub unsafe fn RunCrashSignatureChecks(checker: *mut Checker) {
     );
     rt::local!(c, CrashSignature);
     {
-        rt::temp!(t_5, string);
+        rt::temp!(t_5, basic_string<i8>);
         RunCrashSignatureChecks_Lambda_317::call(t_5.p(), &raw const trace, c"_ZN2v88internal4Top1Ev".as_ptr(), 2);
         CrashSignature::FromOutput(c, 11, 0, t_5.live());
     }
@@ -1002,8 +1044,8 @@ pub unsafe fn RunCrashSignatureChecks(checker: *mut Checker) {
     );
     rt::local!(d, CrashSignature);
     {
-        rt::temp!(t_6, string);
-        string::ctor_0(t_6.p(), c"abort: CSA_DCHECK failed: Torque assert 'Is<A>(o)' failed [src/builtins/cast.tq:1025] [gen/torque-generated/src/builtins/regexp-test-tq-csa.cc:174]\n\nStacktrace:\n".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_6, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_6.p(), c"abort: CSA_DCHECK failed: Torque assert 'Is<A>(o)' failed [src/builtins/cast.tq:1025] [gen/torque-generated/src/builtins/regexp-test-tq-csa.cc:174]\n\nStacktrace:\n".as_ptr(), rt::zeroed!(allocator<i8>));
         CrashSignature::FromOutput(d, 5, 0, t_6.live());
     }
     let _d = rt::guard(d);
@@ -1026,7 +1068,7 @@ pub struct RunCrashSignatureChecks_Lambda_314 {
 
 impl RunCrashSignatureChecks_Lambda_314 {
     #[inline]
-    pub unsafe fn call(ret: *mut string, this: *const Self, mangled: *const i8) {
+    pub unsafe fn call(ret: *mut basic_string<i8>, this: *const Self, mangled: *const i8) {
         StringPrintf(ret, c"./d8(%s+0x10)[0x5555]\n".as_ptr(), rt::va!(mangled));
     }
 }
@@ -1039,27 +1081,34 @@ pub struct RunCrashSignatureChecks_Lambda_317 {
 
 impl RunCrashSignatureChecks_Lambda_317 {
     #[inline]
-    pub unsafe fn call(ret: *mut string, this: *const Self, top: *const i8, depth: i32) {
-        rt::local!(text, string);
-        string::ctor_0(text, c"Received signal 11 SEGV_MAPERR 7ffd00000ff8\n\n".as_ptr(), rt::zeroed!(allocator<i8>));
+    pub unsafe fn call(ret: *mut basic_string<i8>, this: *const Self, top: *const i8, depth: i32) {
+        rt::local!(text, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(
+            text,
+            c"Received signal 11 SEGV_MAPERR 7ffd00000ff8\n\n".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         let _text = rt::guard(text);
-        string::op_add_assign_i8_ptr(text, c"==== C stack trace ===============================\n\n".as_ptr());
+        <basic_string<i8>>::op_add_assign_i8_ptr(
+            text,
+            c"==== C stack trace ===============================\n\n".as_ptr(),
+        );
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             RunCrashSignatureChecks_Lambda_314::call(t_1.p(), (*this).frame, top);
-            string::op_add_assign_string_ref(text, t_1.live());
+            <basic_string<i8>>::op_add_assign_string_ref(text, t_1.live());
         }
         let mut cycle: [*const i8; 3] =
             [c"_ZN2v88internal3FooEv".as_ptr(), c"_ZN2v88internal3BarEv".as_ptr(), c"_ZN2v88internal3BazEv".as_ptr()];
         for i in 0..depth {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 RunCrashSignatureChecks_Lambda_314::call(
                     t_2.p(),
                     (*this).frame,
                     *(&raw mut cycle as *mut *const i8).offset((i % 3) as isize),
                 );
-                string::op_add_assign_string_ref(text, t_2.live());
+                <basic_string<i8>>::op_add_assign_string_ref(text, t_2.live());
             }
         }
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(ret, text, c"[end of stack trace]\n".as_ptr());
@@ -1068,26 +1117,30 @@ impl RunCrashSignatureChecks_Lambda_317 {
 
 /// Offline: the d8 bundle of a state-dependent crash (MakeReprlBundle).
 pub unsafe fn RunReprlBundleChecks(checker: *mut Checker) {
-    rt::local!(bundle, string);
-    string::ctor(bundle);
+    rt::local!(bundle, basic_string<i8>);
+    <basic_string<i8>>::ctor(bundle);
     let _bundle = rt::guard(bundle);
     let ok: bool = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, [string; 2]);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, [basic_string<i8>; 2]);
         rt::temp!(t_2, vector_string);
-        string::ctor_0(t_1.p(), c"// header\n//\n".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"// header\n//\n".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeReprlBundle(
             t_1.live(),
             {
                 vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                     t_2.p(),
-                    initializer_list::<string> {
+                    initializer_list::<basic_string<i8>> {
                         __begin_: {
-                            let a_4 = t_3.p() as *mut string;
-                            string::ctor_0(a_4, c"let x = 1;".as_ptr(), rt::zeroed!(allocator<i8>));
-                            string::ctor_0(a_4.add(1), c"let x = 2;\n".as_ptr(), rt::zeroed!(allocator<i8>));
+                            let a_4 = t_3.p() as *mut basic_string<i8>;
+                            <basic_string<i8>>::ctor_0(a_4, c"let x = 1;".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(
+                                a_4.add(1),
+                                c"let x = 2;\n".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             t_3.live()
-                        } as *const string,
+                        } as *const basic_string<i8>,
                         __size_: 2,
                     },
                 );
@@ -1106,30 +1159,30 @@ pub unsafe fn RunReprlBundleChecks(checker: *mut Checker) {
         bundle,
     );
     {
-        rt::temp!(t_5, string);
-        rt::temp!(t_7, [string; 1]);
+        rt::temp!(t_5, basic_string<i8>);
+        rt::temp!(t_7, [basic_string<i8>; 1]);
         rt::temp!(t_6, vector_string);
-        rt::temp!(t_9, string);
+        rt::temp!(t_9, basic_string<i8>);
         Checker::Check(
             checker,
             c"bundle: a script with the marker prefix is refused".as_ptr(),
             !MakeReprlBundle(
                 {
-                    string::ctor_0(t_5.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_5.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                     t_5.live()
                 },
                 {
                     vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                         t_6.p(),
-                        initializer_list::<string> {
+                        initializer_list::<basic_string<i8>> {
                             __begin_: {
-                                string::ctor_0(
-                                    t_7.p() as *mut string,
+                                <basic_string<i8>>::ctor_0(
+                                    t_7.p() as *mut basic_string<i8>,
                                     c"s = '// JS_BUNDLE_MODULE:a.mjs';".as_ptr(),
                                     rt::zeroed!(allocator<i8>),
                                 );
                                 t_7.live()
-                            } as *const string,
+                            } as *const basic_string<i8>,
                             __size_: 1,
                         },
                     );
@@ -1138,32 +1191,36 @@ pub unsafe fn RunReprlBundleChecks(checker: *mut Checker) {
                 bundle,
             ),
             {
-                string::ctor_0(t_9.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_9.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                 t_9.live()
             },
         );
     }
     {
-        rt::temp!(t_10, string);
-        rt::temp!(t_12, [string; 1]);
+        rt::temp!(t_10, basic_string<i8>);
+        rt::temp!(t_12, [basic_string<i8>; 1]);
         rt::temp!(t_11, vector_string);
-        rt::temp!(t_14, string);
+        rt::temp!(t_14, basic_string<i8>);
         Checker::Check(
             checker,
             c"bundle: a header line that is not a comment is refused".as_ptr(),
             !MakeReprlBundle(
                 {
-                    string::ctor_0(t_10.p(), c"// a\nvar b;\n".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_10.p(), c"// a\nvar b;\n".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_10.live()
                 },
                 {
                     vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                         t_11.p(),
-                        initializer_list::<string> {
+                        initializer_list::<basic_string<i8>> {
                             __begin_: {
-                                string::ctor_0(t_12.p() as *mut string, c"1;".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(
+                                    t_12.p() as *mut basic_string<i8>,
+                                    c"1;".as_ptr(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
                                 t_12.live()
-                            } as *const string,
+                            } as *const basic_string<i8>,
                             __size_: 1,
                         },
                     );
@@ -1172,7 +1229,7 @@ pub unsafe fn RunReprlBundleChecks(checker: *mut Checker) {
                 bundle,
             ),
             {
-                string::ctor_0(t_14.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_14.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                 t_14.live()
             },
         );
@@ -1182,8 +1239,8 @@ pub unsafe fn RunReprlBundleChecks(checker: *mut Checker) {
 /// Offline: the coverage header (experimental/redline/d8/cov.h) on synthetic
 /// shared memory.
 pub unsafe fn RunCoverageHeaderChecks(checker: *mut Checker) {
-    rt::local!(error, string);
-    string::ctor(error);
+    rt::local!(error, basic_string<i8>);
+    <basic_string<i8>>::ctor(error);
     let _error = rt::guard(error);
     let mut map = CoverageMap::Create(9998, error);
     let _map = rt::guard(&raw mut map);
@@ -1195,7 +1252,7 @@ pub unsafe fn RunCoverageHeaderChecks(checker: *mut Checker) {
     ) {
         return;
     }
-    let fd = shm_open(string::__Cr_c_str_const_e0295(CoverageMap::shm_name(map.op_arrow())), 2, 0);
+    let fd = shm_open(<basic_string<i8>>::__Cr_c_str_const_e0295(CoverageMap::shm_name(map.op_arrow())), 2, 0);
     let mapping: *mut rt::c_void = if fd < 0 {
         usize::MAX as *mut rt::c_void
     } else {
@@ -1206,9 +1263,9 @@ pub unsafe fn RunCoverageHeaderChecks(checker: *mut Checker) {
     }
     let mapped = mapping != usize::MAX as *mut rt::c_void;
     if {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         !Checker::Check(checker, c"coverage header: map the shared memory".as_ptr(), mapped, {
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 t_1.p(),
                 if mapped { rt::EMPTY.as_ptr() } else { strerror(*__errno_location()) },
                 rt::zeroed!(allocator<i8>),
@@ -1256,9 +1313,9 @@ pub unsafe fn RunCoverageHeaderChecks(checker: *mut Checker) {
     Checker::Check(checker, c"coverage header: read a valid header".as_ptr(), ok, error);
     if ok {
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             Checker::Check(
                 checker,
                 c"coverage header: geometry".as_ptr(),
@@ -1278,7 +1335,7 @@ pub unsafe fn RunCoverageHeaderChecks(checker: *mut Checker) {
                         rt::va!(
                             CoverageMap::num_edges(map.op_arrow()),
                             CoverageMap::mode_name(map.op_arrow()),
-                            string::__Cr_c_str_const_e0295({
+                            <basic_string<i8>>::__Cr_c_str_const_e0295({
                                 CoverageMap::build_id(t_4.p(), map.op_arrow());
                                 t_4.live()
                             })
@@ -1301,7 +1358,7 @@ pub unsafe fn RunCoverageHeaderChecks(checker: *mut Checker) {
         {
             rt::temp!(t_5, vector_BigO);
             rt::temp!(t_7, vector_BigO);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             Checker::Check(
                 checker,
                 c"coverage header: bits after the header".as_ptr(),
@@ -1330,14 +1387,14 @@ pub unsafe fn RunCoverageHeaderChecks(checker: *mut Checker) {
         other.num_edges = 91;
         other.regions[1].count = 11;
         memcpy(shm as *mut rt::c_void, &raw mut other as *const rt::c_void, size_of::<Header>());
-        rt::local!(changed, string);
-        string::ctor(changed);
+        rt::local!(changed, basic_string<i8>);
+        <basic_string<i8>>::ctor(changed);
         let _changed = rt::guard(changed);
         Checker::Check(
             checker,
             c"coverage header: a changed header is an error".as_ptr(),
             !CoverageMap::FinishInitialization(map.op_arrow(), changed)
-                && string::find_i8_ptr_usize_const(changed, c"mixing binaries".as_ptr(), 0) != usize::MAX,
+                && <basic_string<i8>>::find_i8_ptr_usize_const(changed, c"mixing binaries".as_ptr(), 0) != usize::MAX,
             changed,
         );
     }
@@ -1359,7 +1416,8 @@ pub unsafe fn RunCoverageHeaderChecks(checker: *mut Checker) {
             Checker::Check(checker, c"coverage header: create a coverage map".as_ptr(), false, error);
             break;
         }
-        let mut bad_fd = shm_open(string::__Cr_c_str_const_e0295(CoverageMap::shm_name(fresh.op_arrow())), 2, 0);
+        let mut bad_fd =
+            shm_open(<basic_string<i8>>::__Cr_c_str_const_e0295(CoverageMap::shm_name(fresh.op_arrow())), 2, 0);
         if bad_fd >= 0 {
             if pwrite(bad_fd, &raw const (*b).header as *const rt::c_void, size_of::<Header>(), 0)
                 != size_of::<Header>() as isize
@@ -1368,15 +1426,15 @@ pub unsafe fn RunCoverageHeaderChecks(checker: *mut Checker) {
             }
             close(bad_fd);
         }
-        rt::local!(reason, string);
-        string::ctor(reason);
+        rt::local!(reason, basic_string<i8>);
+        <basic_string<i8>>::ctor(reason);
         let _reason = rt::guard(reason);
         {
-            rt::temp!(t_8, string);
+            rt::temp!(t_8, basic_string<i8>);
             StringPrintf(t_8.p(), c"coverage header: reject %s".as_ptr(), rt::va!((*b).name));
             Checker::Check(
                 checker,
-                string::__Cr_c_str_const_e0295(t_8.live()),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(t_8.live()),
                 bad_fd >= 0 && !CoverageMap::FinishInitialization(fresh.op_arrow(), reason),
                 reason,
             );
@@ -1402,14 +1460,14 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
         buckets_ok = buckets_ok && CoverageMap::Bucket((*parts)[0] as u8) == (*parts)[1];
     }
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         Checker::Check(checker, c"coverage counters: AFL bucket table".as_ptr(), buckets_ok, {
-            string::ctor_0(t_1.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
             t_1.live()
         });
     }
-    rt::local!(error, string);
-    string::ctor(error);
+    rt::local!(error, basic_string<i8>);
+    <basic_string<i8>>::ctor(error);
     let _error = rt::guard(error);
     let mut map = CoverageMap::Create(9999, error);
     let _map = rt::guard(&raw mut map);
@@ -1423,7 +1481,7 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
     }
     // A target with 80 code edges, 10 builtins blocks and 10 optimized code
     // features writes this header.
-    let fd = shm_open(string::__Cr_c_str_const_e0295(CoverageMap::shm_name(map.op_arrow())), 2, 0);
+    let fd = shm_open(<basic_string<i8>>::__Cr_c_str_const_e0295(CoverageMap::shm_name(map.op_arrow())), 2, 0);
     let mapping: *mut rt::c_void = if fd < 0 {
         usize::MAX as *mut rt::c_void
     } else {
@@ -1434,9 +1492,9 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
     }
     let mapped = mapping != usize::MAX as *mut rt::c_void;
     if {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         !Checker::Check(checker, c"coverage counters: map the shared memory".as_ptr(), mapped, {
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 t_2.p(),
                 if mapped { rt::EMPTY.as_ptr() } else { strerror(*__errno_location()) },
                 rt::zeroed!(allocator<i8>),
@@ -1493,7 +1551,7 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
     Checker::Check(checker, c"coverage counters: read the header".as_ptr(), ok, error);
     if ok {
         {
-            rt::temp!(t_4, string);
+            rt::temp!(t_4, basic_string<i8>);
             Checker::Check(
                 checker,
                 c"coverage counters: geometry".as_ptr(),
@@ -1535,7 +1593,7 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
         {
             rt::temp!(t_5, vector_BigO);
             rt::temp!(t_7, vector_BigO);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             Checker::Check(
                 checker,
                 c"coverage counters: hit bits and bucket features".as_ptr(),
@@ -1579,7 +1637,7 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
         {
             rt::temp!(t_8, vector_BigO);
             rt::temp!(t_10, vector_BigO);
-            rt::temp!(t_9, string);
+            rt::temp!(t_9, basic_string<i8>);
             Checker::Check(
                 checker,
                 c"coverage counters: packed hit bits".as_ptr(),
@@ -1616,8 +1674,8 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
             CoverageMap::real_edges(map.op_arrow()),
         );
         CoverageMap::ResetState(map.op_arrow());
-        rt::local!(crash_results, string);
-        string::ctor(crash_results);
+        rt::local!(crash_results, basic_string<i8>);
+        <basic_string<i8>>::ctor(crash_results);
         let _crash_results = rt::guard(crash_results);
         let crash = RunCoverageCounterChecks_Lambda_577 {
             map: &raw mut map,
@@ -1689,7 +1747,7 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
         SharedCoverage::RecordFlaky(&raw mut flaky, 12, 1);
         let two_edges = SharedCoverage::coverage_fraction(&raw const flaky);
         {
-            rt::temp!(t_12, string);
+            rt::temp!(t_12, basic_string<i8>);
             Checker::Check(
                 checker,
                 c"coverage counters: only flaky counted edges reduce the coverage".as_ptr(),
@@ -1754,7 +1812,7 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
         {
             let mut t_18 = rt::room!([u32; 2]);
             rt::temp!(t_16, vector_BigO);
-            rt::temp!(t_17, string);
+            rt::temp!(t_17, basic_string<i8>);
             Checker::Check(
                 checker,
                 c"coverage counters: feature weights".as_ptr(),
@@ -1934,7 +1992,7 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
         };
         let _weights_opt = rt::guard(&raw mut weights_opt);
         {
-            rt::temp!(t_30, string);
+            rt::temp!(t_30, basic_string<i8>);
             Checker::Check(
                 checker,
                 c"coverage counters: focus".as_ptr(),
@@ -1995,13 +2053,13 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
         // target programs in change-based fuzzing.
         FeatureWeights::SetActive(weights.get());
         let sel_reg = SelectorRegistry::<Program>::redline_Instance_c61e6();
-        rt::local!(sel_err, string);
-        string::ctor(sel_err);
+        rt::local!(sel_err, basic_string<i8>);
+        <basic_string<i8>>::ctor(sel_err);
         let _sel_err = rt::guard(sel_err);
         let mut seeds: unique_ptr_Selector_const_Program = {
             rt::temp!(t_31, SelectionConfig);
             let v_32 = t_31.p();
-            string::ctor_0(&raw mut (*v_32).strategy, c"rarity".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(&raw mut (*v_32).strategy, c"rarity".as_ptr(), rt::zeroed!(allocator<i8>));
             JsonValue::ctor(&raw mut (*v_32).params);
             SelectorRegistry::<Program>::Create(sel_reg, t_31.live(), sel_err)
         };
@@ -2009,7 +2067,11 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
         let mut partners: unique_ptr_Selector_const_Program = {
             rt::temp!(t_33, SelectionConfig);
             let v_34 = t_33.p();
-            string::ctor_0(&raw mut (*v_34).strategy, c"rarity-partner".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                &raw mut (*v_34).strategy,
+                c"rarity-partner".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             JsonValue::ctor(&raw mut (*v_34).params);
             SelectorRegistry::<Program>::Create(sel_reg, t_33.live(), sel_err)
         };
@@ -2029,7 +2091,7 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
             rt::local!(l, Lineage);
             Lineage::ctor(l);
             let _l = rt::guard(l);
-            let mut pt: shared_ptr<Program, *mut Program> = {
+            let mut pt: shared_ptr<Program> = {
                 rt::temp!(t_35, Lineage);
                 Program::Parse(
                     basic_string_view::<i8, char_traits_i8> {
@@ -2061,10 +2123,9 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
             (*pt.op_arrow()).exec_time_us = if i == 9 { 1000i32 } else { 100000i32 } as usize;
             shared_ptr::<Program, *const Program>::__Cr_op_assign_T_31d8b(
                 &raw mut last_target,
-                &mut rt::scoped(Corpus::Add(rarity_corpus, shared_ptr::<Program, *mut Program>::__Cr_new_T_d58d3(pt)))
-                    .0,
+                &mut rt::scoped(Corpus::Add(rarity_corpus, <shared_ptr<Program>>::__Cr_new_T_d58d3(pt))).0,
             );
-            let mut pn: shared_ptr<Program, *mut Program> = {
+            let mut pn: shared_ptr<Program> = {
                 rt::temp!(t_36, Lineage);
                 Program::Parse(
                     basic_string_view::<i8, char_traits_i8> {
@@ -2087,8 +2148,7 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
             (*pn.op_arrow()).exec_time_us = 1000;
             shared_ptr::<Program, *const Program>::__Cr_op_assign_T_31d8b(
                 &raw mut last_non_target,
-                &mut rt::scoped(Corpus::Add(rarity_corpus, shared_ptr::<Program, *mut Program>::__Cr_new_T_d58d3(pn)))
-                    .0,
+                &mut rt::scoped(Corpus::Add(rarity_corpus, <shared_ptr<Program>>::__Cr_new_T_d58d3(pn))).0,
             );
         }
         let mut rng = Random::new(42);
@@ -2123,7 +2183,7 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
         let mut time_seeds: unique_ptr_Selector_const_Program = {
             rt::temp!(t_39, SelectionConfig);
             let v_40 = t_39.p();
-            string::ctor_0(&raw mut (*v_40).strategy, c"rarity".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(&raw mut (*v_40).strategy, c"rarity".as_ptr(), rt::zeroed!(allocator<i8>));
             JsonValue::ctor(&raw mut (*v_40).params);
             SelectorRegistry::<Program>::Create(sel_reg, t_39.live(), sel_err)
         };
@@ -2131,7 +2191,11 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
         let mut time_partners: unique_ptr_Selector_const_Program = {
             rt::temp!(t_41, SelectionConfig);
             let v_42 = t_41.p();
-            string::ctor_0(&raw mut (*v_42).strategy, c"uniform-partner".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                &raw mut (*v_42).strategy,
+                c"uniform-partner".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             JsonValue::ctor(&raw mut (*v_42).params);
             SelectorRegistry::<Program>::Create(sel_reg, t_41.live(), sel_err)
         };
@@ -2146,7 +2210,7 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
         rt::local!(l, Lineage);
         Lineage::ctor(l);
         let _l_2 = rt::guard(l);
-        let mut slow_p: shared_ptr<Program, *mut Program> = {
+        let mut slow_p: shared_ptr<Program> = {
             rt::temp!(t_43, Lineage);
             Program::Parse(
                 basic_string_view::<i8, char_traits_i8> {
@@ -2167,9 +2231,9 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
             initializer_list::<u32> { __begin_: &[20u32] as *const [u32; 1] as *const u32, __size_: 1 },
         );
         (*slow_p.op_arrow()).exec_time_us = 100000;
-        &mut rt::scoped(Corpus::Add(time_corpus, shared_ptr::<Program, *mut Program>::__Cr_new_T_d58d3(slow_p))).0
+        &mut rt::scoped(Corpus::Add(time_corpus, <shared_ptr<Program>>::__Cr_new_T_d58d3(slow_p))).0
             as *mut shared_ptr<Program, *const Program>;
-        let mut fast_p: shared_ptr<Program, *mut Program> = {
+        let mut fast_p: shared_ptr<Program> = {
             rt::temp!(t_44, Lineage);
             Program::Parse(
                 basic_string_view::<i8, char_traits_i8> {
@@ -2190,7 +2254,7 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
             initializer_list::<u32> { __begin_: &[21u32] as *const [u32; 1] as *const u32, __size_: 1 },
         );
         (*fast_p.op_arrow()).exec_time_us = 1000;
-        let mut fast_added = Corpus::Add(time_corpus, shared_ptr::<Program, *mut Program>::__Cr_new_T_d58d3(fast_p));
+        let mut fast_added = Corpus::Add(time_corpus, <shared_ptr<Program>>::__Cr_new_T_d58d3(fast_p));
         let _fast_added = rt::guard(&raw mut fast_added);
         let mut first_pick = Corpus::Pick(time_corpus, &raw mut rng);
         let _first_pick = rt::guard(&raw mut first_pick);
@@ -2203,7 +2267,7 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
             vector_BigO::end(&raw mut (*(last_target.op_arrow() as *mut Program)).rare_edges),
         );
         {
-            rt::temp!(t_45, string);
+            rt::temp!(t_45, basic_string<i8>);
             Checker::Check(
                 checker,
                 c"coverage counters: rarity target retention and time weighting".as_ptr(),
@@ -2227,46 +2291,50 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
         }
         rt::local!(base_flags, vector_string);
         {
-            rt::temp!(t_46, [string; 6]);
-            let a_47 = t_46.p() as *mut string;
-            string::ctor_0(a_47, c"--single-threaded".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(
+            rt::temp!(t_46, [basic_string<i8>; 6]);
+            let a_47 = t_46.p() as *mut basic_string<i8>;
+            <basic_string<i8>>::ctor_0(a_47, c"--single-threaded".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
                 a_47.add(1),
                 c"--max-maglev-eager-inlined-bytecode-size=0".as_ptr(),
                 rt::zeroed!(allocator<i8>),
             );
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 a_47.add(2),
                 c"--max-maglev-inlined-bytecode-size-small=0".as_ptr(),
                 rt::zeroed!(allocator<i8>),
             );
-            string::ctor_0(a_47.add(3), c"--always-sparkplug".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_47.add(4), c"--verify-bytecode-light".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_47.add(5), c"--stress-concurrent-inlining".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_47.add(3), c"--always-sparkplug".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_47.add(4), c"--verify-bytecode-light".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                a_47.add(5),
+                c"--stress-concurrent-inlining".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                 base_flags,
-                initializer_list::<string> { __begin_: t_46.live() as *const string, __size_: 6 },
+                initializer_list::<basic_string<i8>> { __begin_: t_46.live() as *const basic_string<i8>, __size_: 6 },
             );
         }
         let _base_flags = rt::guard(base_flags);
         rt::local!(extra_flags, vector_string);
         {
-            rt::temp!(t_48, [string; 5]);
-            let a_49 = t_48.p() as *mut string;
-            string::ctor_0(a_49, c"--single-threaded".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_49.add(1), c"--maglev-assert".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_49.add(2), c"--no-sparkplug".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_49.add(3), c"--verify-bytecode-full".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_49.add(4), c"--assert-types".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_48, [basic_string<i8>; 5]);
+            let a_49 = t_48.p() as *mut basic_string<i8>;
+            <basic_string<i8>>::ctor_0(a_49, c"--single-threaded".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_49.add(1), c"--maglev-assert".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_49.add(2), c"--no-sparkplug".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_49.add(3), c"--verify-bytecode-full".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_49.add(4), c"--assert-types".as_ptr(), rt::zeroed!(allocator<i8>));
             vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                 extra_flags,
-                initializer_list::<string> { __begin_: t_48.live() as *const string, __size_: 5 },
+                initializer_list::<basic_string<i8>> { __begin_: t_48.live() as *const basic_string<i8>, __size_: 5 },
             );
         }
         let _extra_flags = rt::guard(extra_flags);
         // Keep all base flags, so that only SanitizeD8Flags removes flags.
-        rt::local!(keep_error, string);
-        string::ctor(keep_error);
+        rt::local!(keep_error, basic_string<i8>);
+        <basic_string<i8>>::ctor(keep_error);
         let _keep_error = rt::guard(keep_error);
         let set_keep = TunableRegistry::Set(
             TunableRegistry::Instance(),
@@ -2282,35 +2350,35 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
         CombineD8Flags(combined, base_flags, extra_flags, &raw mut rng, &rt::scoped(vector_string::new()).0);
         let _combined = rt::guard(combined);
         TunableRegistry::Reset(TunableRegistry::Instance());
-        let stripped_orphan = __Cr_op_eq_T_T_bc68b::<string>(
+        let stripped_orphan = __Cr_op_eq_T_T_bc68b::<basic_string<i8>>(
             find___wrap_iter_string_ptr::<43>(
                 vector_string::begin(combined),
                 vector_string::end(combined),
                 c"--max-maglev-eager-inlined-bytecode-size=0".as_ptr() as *const [i8; 43],
             ),
             vector_string::end(combined),
-        ) && __Cr_op_eq_T_T_bc68b::<string>(
+        ) && __Cr_op_eq_T_T_bc68b::<basic_string<i8>>(
             find___wrap_iter_string_ptr::<43>(
                 vector_string::begin(combined),
                 vector_string::end(combined),
                 c"--max-maglev-inlined-bytecode-size-small=0".as_ptr() as *const [i8; 43],
             ),
             vector_string::end(combined),
-        ) && __Cr_op_eq_T_T_bc68b::<string>(
+        ) && __Cr_op_eq_T_T_bc68b::<basic_string<i8>>(
             find___wrap_iter_string_ptr::<19>(
                 vector_string::begin(combined),
                 vector_string::end(combined),
                 c"--always-sparkplug".as_ptr() as *const [i8; 19],
             ),
             vector_string::end(combined),
-        ) && __Cr_op_eq_T_T_bc68b::<string>(
+        ) && __Cr_op_eq_T_T_bc68b::<basic_string<i8>>(
             find___wrap_iter_string_ptr::<24>(
                 vector_string::begin(combined),
                 vector_string::end(combined),
                 c"--verify-bytecode-light".as_ptr() as *const [i8; 24],
             ),
             vector_string::end(combined),
-        ) && __Cr_op_eq_T_T_bc68b::<string>(
+        ) && __Cr_op_eq_T_T_bc68b::<basic_string<i8>>(
             find___wrap_iter_string_ptr::<29>(
                 vector_string::begin(combined),
                 vector_string::end(combined),
@@ -2318,21 +2386,21 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
             ),
             vector_string::end(combined),
         );
-        let has_assert = !__Cr_op_eq_T_T_bc68b::<string>(
+        let has_assert = !__Cr_op_eq_T_T_bc68b::<basic_string<i8>>(
             find___wrap_iter_string_ptr::<16>(
                 vector_string::begin(combined),
                 vector_string::end(combined),
                 c"--maglev-assert".as_ptr() as *const [i8; 16],
             ),
             vector_string::end(combined),
-        ) && !__Cr_op_eq_T_T_bc68b::<string>(
+        ) && !__Cr_op_eq_T_T_bc68b::<basic_string<i8>>(
             find___wrap_iter_string_ptr::<15>(
                 vector_string::begin(combined),
                 vector_string::end(combined),
                 c"--no-sparkplug".as_ptr() as *const [i8; 15],
             ),
             vector_string::end(combined),
-        ) && !__Cr_op_eq_T_T_bc68b::<string>(
+        ) && !__Cr_op_eq_T_T_bc68b::<basic_string<i8>>(
             find___wrap_iter_string_ptr::<23>(
                 vector_string::begin(combined),
                 vector_string::end(combined),
@@ -2346,7 +2414,7 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
             c"--single-threaded".as_ptr() as *const [i8; 18],
         );
         {
-            rt::temp!(t_50, string);
+            rt::temp!(t_50, basic_string<i8>);
             Checker::Check(
                 checker,
                 c"d8 flags: CombineD8Flags deduplication and orphan stripping".as_ptr(),
@@ -2370,21 +2438,21 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
             && abs_f64(EffectiveTargetGuidedChance(4, 4) - 0.0) < 1e-9
             && abs_f64(EffectiveTargetGuidedChance(20, 20) - 0.0) < 1e-9;
         {
-            rt::temp!(t_51, string);
+            rt::temp!(t_51, basic_string<i8>);
             Checker::Check(
                 checker,
                 c"d8 flags: EffectiveTargetGuidedChance warmup and scaling".as_ptr(),
                 formula_ok,
                 {
-                    string::ctor_0(t_51.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_51.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                     t_51.live()
                 },
             );
         }
         let count_sentinel_draws = RunCoverageCounterChecks_Lambda_793 { _empty: 0 };
         let tunable_reg = TunableRegistry::Instance();
-        rt::local!(tunable_err, string);
-        string::ctor(tunable_err);
+        rt::local!(tunable_err, basic_string<i8>);
+        <basic_string<i8>>::ctor(tunable_err);
         let _tunable_err = rt::guard(tunable_err);
         let set_no_mutate = TunableRegistry::Set(
             tunable_reg,
@@ -2404,7 +2472,7 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
         let all_hit_draws = RunCoverageCounterChecks_Lambda_793::call(&raw const count_sentinel_draws, 20, 20, true);
         TunableRegistry::Reset(tunable_reg);
         {
-            rt::temp!(t_52, string);
+            rt::temp!(t_52, basic_string<i8>);
             Checker::Check(
                 checker,
                 c"d8 flags: Fuzzer scales target-guided draws by child hit rate".as_ptr(),
@@ -2481,15 +2549,19 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
         FuzzConfig::ctor(st_cfg);
         let _st_cfg = rt::guard(st_cfg);
         (*st_cfg).randomize_d8_flags = true;
-        string::op_assign_i8_ptr(&raw mut (*st_cfg).d8_flag_profile, c"turbolev".as_ptr());
+        <basic_string<i8>>::op_assign_i8_ptr(&raw mut (*st_cfg).d8_flag_profile, c"turbolev".as_ptr());
         {
-            rt::temp!(t_53, [string; 2]);
-            let a_54 = t_53.p() as *mut string;
-            string::ctor_0(a_54, c"--single-threaded".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_54.add(1), c"--maglev-non-eager-inlining".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_53, [basic_string<i8>; 2]);
+            let a_54 = t_53.p() as *mut basic_string<i8>;
+            <basic_string<i8>>::ctor_0(a_54, c"--single-threaded".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                a_54.add(1),
+                c"--maglev-non-eager-inlining".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             vector_string::op_assign_initializer_list_string(
                 &raw mut (*st_cfg).target.args,
-                initializer_list::<string> { __begin_: t_53.live() as *const string, __size_: 2 },
+                initializer_list::<basic_string<i8>> { __begin_: t_53.live() as *const basic_string<i8>, __size_: 2 },
             );
         }
         rt::local!(st_fuzzer, Fuzzer);
@@ -2515,21 +2587,21 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
             Fuzzer::SetTargetsForTest(st_fuzzer, t_56.live());
         }
         {
-            rt::temp!(t_59, [string; 2]);
+            rt::temp!(t_59, [basic_string<i8>; 2]);
             rt::temp!(t_58, vector_string);
             vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                 t_58.p(),
-                initializer_list::<string> {
+                initializer_list::<basic_string<i8>> {
                     __begin_: {
-                        let a_60 = t_59.p() as *mut string;
-                        string::ctor_0(a_60, c"--sentinel-pool-flag".as_ptr(), rt::zeroed!(allocator<i8>));
-                        string::ctor_0(
+                        let a_60 = t_59.p() as *mut basic_string<i8>;
+                        <basic_string<i8>>::ctor_0(a_60, c"--sentinel-pool-flag".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(
                             a_60.add(1),
                             c"--max-maglev-eager-inlined-bytecode-size=0".as_ptr(),
                             rt::zeroed!(allocator<i8>),
                         );
                         t_59.live()
-                    } as *const string,
+                    } as *const basic_string<i8>,
                     __size_: 2,
                 },
             );
@@ -2544,7 +2616,7 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
             rt::local!(drawn, vector_string);
             Fuzzer::DrawD8Flags(drawn, st_fuzzer, &raw mut st_rng);
             let _drawn = rt::guard(drawn);
-            if !__Cr_op_eq_T_T_bc68b::<string>(
+            if !__Cr_op_eq_T_T_bc68b::<basic_string<i8>>(
                 find___wrap_iter_string_ptr::<21>(
                     vector_string::begin(drawn),
                     vector_string::end(drawn),
@@ -2553,7 +2625,7 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
                 vector_string::end(drawn),
             ) {
                 st_sentinel = st_sentinel.wrapping_add(1);
-                if !__Cr_op_eq_T_T_bc68b::<string>(
+                if !__Cr_op_eq_T_T_bc68b::<basic_string<i8>>(
                     find___wrap_iter_string_ptr::<43>(
                         vector_string::begin(drawn),
                         vector_string::end(drawn),
@@ -2565,14 +2637,15 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
                 }
             }
             for flag in rt::each(vector_string::begin(drawn).__i_, vector_string::end(drawn).__i_) {
-                if string::rfind_i8_ptr_usize_const(flag, c"--stress-concurrent-inlining".as_ptr(), 0) == 0 {
+                if <basic_string<i8>>::rfind_i8_ptr_usize_const(flag, c"--stress-concurrent-inlining".as_ptr(), 0) == 0
+                {
                     st_had_concurrent = true;
                 }
             }
         }
         TunableRegistry::Reset(tunable_reg);
         {
-            rt::temp!(t_61, string);
+            rt::temp!(t_61, basic_string<i8>);
             Checker::Check(
                 checker,
                 c"d8 flags: Fuzzer draws keep the fixed d8 flags".as_ptr(),
@@ -2594,7 +2667,7 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
         rt::local!(min_check, Minimizer);
         Minimizer::ctor(min_check, MinimizerOptions::new());
         let _min_check = rt::guard(min_check);
-        let mut min_prog: shared_ptr<Program, *mut Program> = {
+        let mut min_prog: shared_ptr<Program> = {
             rt::temp!(t_62, Lineage);
             Program::Parse(
                 basic_string_view::<i8, char_traits_i8> {
@@ -2614,12 +2687,12 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
         let mut min_tree = Program::CopyTree(min_prog.op_arrow());
         let _min_tree = rt::guard(&raw mut min_tree);
         let min_res: MinimizationResult = {
-            rt::temp!(t_63, __Cr_function_8eaa9<*const string, bool>);
+            rt::temp!(t_63, __Cr_function_8eaa9<*const basic_string<i8>>);
             Minimizer::Minimize(
                 min_check,
                 min_tree.get(),
                 {
-                    __Cr_function_8eaa9::<*const string, bool>::__Cr_ctor_Lambda_void_Lambda_647_f7a7c(
+                    <__Cr_function_8eaa9<*const basic_string<i8>>>::__Cr_ctor_Lambda_void_Lambda_647_f7a7c(
                         t_63.p(),
                         RunCoverageCounterChecks_Lambda_897 { _empty: 0 },
                     );
@@ -2628,7 +2701,7 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
                 std::ptr::null_mut::<SyntaxChecker>(),
             )
         };
-        let stmt_invocations = __atomic_base_usize_0::to_usize(
+        let stmt_invocations = <__Cr___atomic_base_65f19<usize>>::to_usize(
             &raw const (*Component::stats(Minimizer::Find(
                 min_check,
                 basic_string_view::<i8, char_traits_i8> {
@@ -2642,7 +2715,7 @@ pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
             .base,
         );
         {
-            rt::temp!(t_64, string);
+            rt::temp!(t_64, basic_string<i8>);
             Checker::Check(
                 checker,
                 c"minimizer: unreferenced declarations and fixed-point stopping".as_ptr(),
@@ -2683,7 +2756,7 @@ pub struct RunCoverageCounterChecks_Lambda_577 {
     pub map: *mut unique_ptr_CoverageMap,
     pub counters: *mut *mut u8,
     pub shared: *mut SharedCoverage,
-    pub crash_results: *mut string,
+    pub crash_results: *mut basic_string<i8>,
 }
 
 impl RunCoverageCounterChecks_Lambda_577 {
@@ -2701,13 +2774,13 @@ impl RunCoverageCounterChecks_Lambda_577 {
         let session =
             SharedCoverage::ClaimNewCrashEdges((*this).shared, CoverageMap::bitmap((*(*this).map).op_arrow()));
         {
-            rt::temp!(t_1, string);
-            string::op_add_assign_string_ref((*this).crash_results, {
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::op_add_assign_string_ref((*this).crash_results, {
                 StringPrintf(
                     t_1.p(),
                     c"%s%d%d".as_ptr(),
                     rt::va!(
-                        if string::__Cr_empty_const_672c8((*this).crash_results) {
+                        if <basic_string<i8>>::__Cr_empty_const_672c8((*this).crash_results) {
                             rt::EMPTY.as_ptr()
                         } else {
                             c" ".as_ptr()
@@ -2770,19 +2843,19 @@ impl RunCoverageCounterChecks_Lambda_793 {
         }
         if populate_pool {
             {
-                rt::temp!(t_5, [string; 1]);
+                rt::temp!(t_5, [basic_string<i8>; 1]);
                 rt::temp!(t_4, vector_string);
                 vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                     t_4.p(),
-                    initializer_list::<string> {
+                    initializer_list::<basic_string<i8>> {
                         __begin_: {
-                            string::ctor_0(
-                                t_5.p() as *mut string,
+                            <basic_string<i8>>::ctor_0(
+                                t_5.p() as *mut basic_string<i8>,
                                 c"--sentinel-pool-flag".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
                             );
                             t_5.live()
-                        } as *const string,
+                        } as *const basic_string<i8>,
                         __size_: 1,
                     },
                 );
@@ -2798,7 +2871,7 @@ impl RunCoverageCounterChecks_Lambda_793 {
             rt::local!(drawn, vector_string);
             Fuzzer::DrawD8Flags(drawn, fuzzer, &raw mut draw_rng);
             let _drawn = rt::guard(drawn);
-            if !__Cr_op_eq_T_T_bc68b::<string>(
+            if !__Cr_op_eq_T_T_bc68b::<basic_string<i8>>(
                 find___wrap_iter_string_ptr::<21>(
                     vector_string::begin(drawn),
                     vector_string::end(drawn),
@@ -2821,9 +2894,9 @@ pub struct RunCoverageCounterChecks_Lambda_897 {
 
 impl RunCoverageCounterChecks_Lambda_897 {
     #[inline]
-    pub unsafe fn call(this: *const Self, src: *const string) -> bool {
-        string::find_i8_ptr_usize_const(src, c"let keep = 1".as_ptr(), 0) != usize::MAX
-            && string::find_i8_ptr_usize_const(src, c"keep.m(1)".as_ptr(), 0) != usize::MAX
+    pub unsafe fn call(this: *const Self, src: *const basic_string<i8>) -> bool {
+        <basic_string<i8>>::find_i8_ptr_usize_const(src, c"let keep = 1".as_ptr(), 0) != usize::MAX
+            && <basic_string<i8>>::find_i8_ptr_usize_const(src, c"keep.m(1)".as_ptr(), 0) != usize::MAX
     }
 }
 
@@ -2831,8 +2904,8 @@ impl RunCoverageCounterChecks_Lambda_897 {
 /// they do not count for the coverage, they weigh in the rarity strategy and
 /// they do not admit a program.
 pub unsafe fn RunCoverageBitsChecks(checker: *mut Checker) {
-    rt::local!(error, string);
-    string::ctor(error);
+    rt::local!(error, basic_string<i8>);
+    <basic_string<i8>>::ctor(error);
     let _error = rt::guard(error);
     let mut map = CoverageMap::Create(9996, error);
     let _map = rt::guard(&raw mut map);
@@ -2844,7 +2917,7 @@ pub unsafe fn RunCoverageBitsChecks(checker: *mut Checker) {
     ) {
         return;
     }
-    let fd = shm_open(string::__Cr_c_str_const_e0295(CoverageMap::shm_name(map.op_arrow())), 2, 0);
+    let fd = shm_open(<basic_string<i8>>::__Cr_c_str_const_e0295(CoverageMap::shm_name(map.op_arrow())), 2, 0);
     let mapping: *mut rt::c_void = if fd < 0 {
         usize::MAX as *mut rt::c_void
     } else {
@@ -2855,9 +2928,9 @@ pub unsafe fn RunCoverageBitsChecks(checker: *mut Checker) {
     }
     let mapped = mapping != usize::MAX as *mut rt::c_void;
     if {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         !Checker::Check(checker, c"coverage bits: map the shared memory".as_ptr(), mapped, {
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 t_1.p(),
                 if mapped { rt::EMPTY.as_ptr() } else { strerror(*__errno_location()) },
                 rt::zeroed!(allocator<i8>),
@@ -2910,7 +2983,7 @@ pub unsafe fn RunCoverageBitsChecks(checker: *mut Checker) {
         );
         let _weights = rt::guard(&raw mut weights);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             Checker::Check(
                 checker,
                 c"coverage bits: optimized code features".as_ptr(),
@@ -2944,8 +3017,8 @@ pub unsafe fn RunCoverageBitsChecks(checker: *mut Checker) {
 
 pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
     let mut checker = Checker::new();
-    rt::local!(error, string);
-    string::ctor(error);
+    rt::local!(error, basic_string<i8>);
+    <basic_string<i8>>::ctor(error);
     let _error = rt::guard(error);
     // Offline checks first: they need no target.
     RunCrashSignatureChecks(&raw mut checker);
@@ -2956,9 +3029,9 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
     RunCoverageBitsChecks(&raw mut checker);
     RunNodeKindChecks(&raw mut checker);
     RunPresetChecks(&raw mut checker);
-    rt::local!(testdata, string);
+    rt::local!(testdata, basic_string<i8>);
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         Flags::GetString(
             testdata,
             flags,
@@ -2974,11 +3047,11 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
         );
     }
     let _testdata = rt::guard(testdata);
-    if string::__Cr_empty_const_672c8(testdata) {
+    if <basic_string<i8>>::__Cr_empty_const_672c8(testdata) {
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             Checker::Check(&raw mut checker, c"selection: locate experimental/redline/testdata".as_ptr(), false, {
-                string::ctor_0(
+                <basic_string<i8>>::ctor_0(
                     t_2.p(),
                     c"not found next to the binary; pass --testdata=DIR".as_ptr(),
                     rt::zeroed!(allocator<i8>),
@@ -3017,7 +3090,7 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
     TargetOptions::ctor(target);
     let _target = rt::guard(target);
     if !TargetOptions::FromFlags(flags, target, error) {
-        Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(error)));
+        Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(error)));
         return kExitUsage;
     }
     // The respawn behaviour is part of what is tested; use a small value.
@@ -3040,10 +3113,10 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
         200,
     ) as i32;
     {
-        rt::temp!(t_3, string);
+        rt::temp!(t_3, basic_string<i8>);
         rt::printf(
             c"target: %s\n".as_ptr(),
-            rt::va!(string::__Cr_c_str_const_e0295({
+            rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                 TargetOptions::CommandLine(t_3.p(), target);
                 t_3.live()
             })),
@@ -3068,7 +3141,7 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
         return kExitFailure;
     }
     {
-        rt::temp!(t_4, string);
+        rt::temp!(t_4, basic_string<i8>);
         Checker::Info(&raw mut checker, c"instrumented edges".as_ptr(), {
             StringPrintf(
                 t_4.p(),
@@ -3081,14 +3154,14 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
     {
         let coverage = ScriptRunner::coverage(runner.op_arrow()) as *const CoverageMap;
         let header = CoverageMap::header(coverage);
-        rt::local!(regions, string);
-        string::ctor(regions);
+        rt::local!(regions, basic_string<i8>);
+        <basic_string<i8>>::ctor(regions);
         let _regions = rt::guard(regions);
         let mut i: u32 = 0;
         while i < (*header).num_regions {
             let region = (&raw const (*header).regions as *const Region).offset(i as isize);
             {
-                rt::temp!(t_5, string);
+                rt::temp!(t_5, basic_string<i8>);
                 StringPrintf(
                     t_5.p(),
                     c" %s %u..%u".as_ptr(),
@@ -3102,13 +3175,13 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
                         (*region).first.wrapping_add((*region).count).wrapping_sub(1)
                     ),
                 );
-                string::op_add_assign_string_ref(regions, t_5.live());
+                <basic_string<i8>>::op_add_assign_string_ref(regions, t_5.live());
             }
             i = i.wrapping_add(1);
         }
         {
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
             Checker::Info(&raw mut checker, c"coverage header".as_ptr(), {
                 StringPrintf(
                     t_6.p(),
@@ -3116,8 +3189,8 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
                     rt::va!(
                         CoverageMap::mode_name(coverage),
                         (*header).bits_per_edge,
-                        string::__Cr_c_str_const_e0295(regions),
-                        string::__Cr_c_str_const_e0295({
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(regions),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295({
                             CoverageMap::build_id(t_7.p(), coverage);
                             t_7.live()
                         })
@@ -3132,20 +3205,20 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
     let _result = rt::guard(result);
     // Basic outcomes.
     if {
-        rt::temp!(t_8, string);
+        rt::temp!(t_8, basic_string<i8>);
         RunOrFail(
             &raw mut checker,
             runner.get(),
             c"empty script".as_ptr(),
             {
-                string::ctor_0(t_8.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_8.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                 t_8.live()
             },
             result,
         )
     } {
         {
-            rt::temp!(t_9, string);
+            rt::temp!(t_9, basic_string<i8>);
             Checker::Check(
                 &raw mut checker,
                 c"empty script succeeds".as_ptr(),
@@ -3158,20 +3231,24 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
         }
     }
     if {
-        rt::temp!(t_10, string);
+        rt::temp!(t_10, basic_string<i8>);
         RunOrFail(
             &raw mut checker,
             runner.get(),
             c"uncaught exception".as_ptr(),
             {
-                string::ctor_0(t_10.p(), c"throw new Error('expected');".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(
+                    t_10.p(),
+                    c"throw new Error('expected');".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 t_10.live()
             },
             result,
         )
     } {
         {
-            rt::temp!(t_11, string);
+            rt::temp!(t_11, basic_string<i8>);
             Checker::Check(
                 &raw mut checker,
                 c"uncaught exception is reported as failed".as_ptr(),
@@ -3184,20 +3261,20 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
         }
     }
     if {
-        rt::temp!(t_12, string);
+        rt::temp!(t_12, basic_string<i8>);
         RunOrFail(
             &raw mut checker,
             runner.get(),
             c"syntax error".as_ptr(),
             {
-                string::ctor_0(t_12.p(), c"let let = ;".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_12.p(), c"let let = ;".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_12.live()
             },
             result,
         )
     } {
         {
-            rt::temp!(t_13, string);
+            rt::temp!(t_13, basic_string<i8>);
             Checker::Check(
                 &raw mut checker,
                 c"syntax error is reported as failed".as_ptr(),
@@ -3211,13 +3288,13 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
     }
     // Output channels.
     if {
-        rt::temp!(t_14, string);
+        rt::temp!(t_14, basic_string<i8>);
         RunOrFail(
             &raw mut checker,
             runner.get(),
             c"fuzzout".as_ptr(),
             {
-                string::ctor_0(
+                <basic_string<i8>>::ctor_0(
                     t_14.p(),
                     c"redline('REDLINE_PRINT', 'hello fuzzout');".as_ptr(),
                     rt::zeroed!(allocator<i8>),
@@ -3228,15 +3305,15 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
         )
     } {
         {
-            rt::temp!(t_18, string);
-            rt::temp!(t_17, string);
-            rt::temp!(t_16, string);
-            rt::temp!(t_15, string);
+            rt::temp!(t_18, basic_string<i8>);
+            rt::temp!(t_17, basic_string<i8>);
+            rt::temp!(t_16, basic_string<i8>);
+            rt::temp!(t_15, basic_string<i8>);
             Checker::Check(
                 &raw mut checker,
                 c"redline('REDLINE_PRINT') is captured".as_ptr(),
                 Execution::succeeded(&raw const (*result).execution)
-                    && string::find_i8_ptr_usize_const(
+                    && <basic_string<i8>>::find_i8_ptr_usize_const(
                         &raw const (*result).execution.fuzzout,
                         c"hello fuzzout".as_ptr(),
                         0,
@@ -3270,13 +3347,13 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
         }
     }
     if {
-        rt::temp!(t_19, string);
+        rt::temp!(t_19, basic_string<i8>);
         RunOrFail(
             &raw mut checker,
             runner.get(),
             c"stdout".as_ptr(),
             {
-                string::ctor_0(
+                <basic_string<i8>>::ctor_0(
                     t_19.p(),
                     c"print('hello stdout'); console.log('hello console');".as_ptr(),
                     rt::zeroed!(allocator<i8>),
@@ -3287,21 +3364,21 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
         )
     } {
         let mut ok = Execution::succeeded(&raw const (*result).execution)
-            && string::find_i8_ptr_usize_const(
+            && <basic_string<i8>>::find_i8_ptr_usize_const(
                 &raw const (*result).execution.stdout_output,
                 c"hello stdout".as_ptr(),
                 0,
             ) != usize::MAX
-            && string::find_i8_ptr_usize_const(
+            && <basic_string<i8>>::find_i8_ptr_usize_const(
                 &raw const (*result).execution.stdout_output,
                 c"hello console".as_ptr(),
                 0,
             ) != usize::MAX;
         {
-            rt::temp!(t_23, string);
-            rt::temp!(t_22, string);
-            rt::temp!(t_21, string);
-            rt::temp!(t_20, string);
+            rt::temp!(t_23, basic_string<i8>);
+            rt::temp!(t_22, basic_string<i8>);
+            rt::temp!(t_21, basic_string<i8>);
+            rt::temp!(t_20, basic_string<i8>);
             Checker::Check(&raw mut checker, c"stdout is captured".as_ptr(), ok, {
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     t_20.p(),
@@ -3330,26 +3407,33 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
         }
     }
     if {
-        rt::temp!(t_24, string);
+        rt::temp!(t_24, basic_string<i8>);
         RunOrFail(
             &raw mut checker,
             runner.get(),
             c"stderr".as_ptr(),
             {
-                string::ctor_0(t_24.p(), c"console.error('to stderr')".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(
+                    t_24.p(),
+                    c"console.error('to stderr')".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 t_24.live()
             },
             result,
         )
     } {
         {
-            rt::temp!(t_26, string);
-            rt::temp!(t_25, string);
+            rt::temp!(t_26, basic_string<i8>);
+            rt::temp!(t_25, basic_string<i8>);
             Checker::Check(
                 &raw mut checker,
                 c"stderr is captured".as_ptr(),
-                string::find_i8_ptr_usize_const(&raw const (*result).execution.stderr_output, c"to stderr".as_ptr(), 0)
-                    != usize::MAX,
+                <basic_string<i8>>::find_i8_ptr_usize_const(
+                    &raw const (*result).execution.stderr_output,
+                    c"to stderr".as_ptr(),
+                    0,
+                ) != usize::MAX,
                 {
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         t_25.p(),
@@ -3369,27 +3453,30 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
         }
     }
     if {
-        rt::temp!(t_27, string);
+        rt::temp!(t_27, basic_string<i8>);
         RunOrFail(
             &raw mut checker,
             runner.get(),
             c"output isolation".as_ptr(),
             {
-                string::ctor_0(t_27.p(), c"print('second')".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_27.p(), c"print('second')".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_27.live()
             },
             result,
         )
     } {
         {
-            rt::temp!(t_29, string);
-            rt::temp!(t_28, string);
+            rt::temp!(t_29, basic_string<i8>);
+            rt::temp!(t_28, basic_string<i8>);
             Checker::Check(
                 &raw mut checker,
                 c"output of earlier executions is not leaked".as_ptr(),
-                string::find_i8_ptr_usize_const(&raw const (*result).execution.stdout_output, c"hello".as_ptr(), 0)
-                    == usize::MAX
-                    && string::__Cr_empty_const_672c8(&raw const (*result).execution.fuzzout),
+                <basic_string<i8>>::find_i8_ptr_usize_const(
+                    &raw const (*result).execution.stdout_output,
+                    c"hello".as_ptr(),
+                    0,
+                ) == usize::MAX
+                    && <basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*result).execution.fuzzout),
                 {
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         t_28.p(),
@@ -3424,9 +3511,9 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
     ) {
         let elapsed = Stopwatch::ElapsedUs(&raw const stopwatch);
         {
-            rt::temp!(t_31, string);
-            rt::temp!(t_32, string);
-            rt::temp!(t_30, string);
+            rt::temp!(t_31, basic_string<i8>);
+            rt::temp!(t_32, basic_string<i8>);
+            rt::temp!(t_30, basic_string<i8>);
             Checker::Check(
                 &raw mut checker,
                 c"infinite loop times out".as_ptr(),
@@ -3453,20 +3540,20 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
         Checker::Check(&raw mut checker, c"infinite loop times out".as_ptr(), false, error);
     }
     if {
-        rt::temp!(t_33, string);
+        rt::temp!(t_33, basic_string<i8>);
         RunOrFail(
             &raw mut checker,
             runner.get(),
             c"after timeout".as_ptr(),
             {
-                string::ctor_0(t_33.p(), c"1 + 1".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_33.p(), c"1 + 1".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_33.live()
             },
             result,
         )
     } {
         {
-            rt::temp!(t_34, string);
+            rt::temp!(t_34, basic_string<i8>);
             Checker::Check(
                 &raw mut checker,
                 c"target is respawned after a timeout".as_ptr(),
@@ -3480,31 +3567,32 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
     }
     // Crashes.
     for c in rt::each_in(RunSelftest_crash_cases.p()) {
-        rt::local!(script, string);
+        rt::local!(script, basic_string<i8>);
         StringPrintf(script, c"redline('REDLINE_CRASH', %d)".as_ptr(), rt::va!((*c).kind));
         let _script = rt::guard(script);
-        rt::local!(name, string);
+        rt::local!(name, basic_string<i8>);
         StringPrintf(name, c"redline('REDLINE_CRASH', %d) [%s]".as_ptr(), rt::va!((*c).kind, (*c).description));
         let _name = rt::guard(name);
-        if !RunOrFail(&raw mut checker, runner.get(), string::__Cr_c_str_const_e0295(name), script, result) {
+        if !RunOrFail(&raw mut checker, runner.get(), <basic_string<i8>>::__Cr_c_str_const_e0295(name), script, result)
+        {
             continue;
         }
         let crashed = Execution::crashed(&raw const (*result).execution);
         if (*c).required {
             {
-                rt::temp!(t_35, string);
-                Checker::Check(&raw mut checker, string::__Cr_c_str_const_e0295(name), crashed, {
+                rt::temp!(t_35, basic_string<i8>);
+                Checker::Check(&raw mut checker, <basic_string<i8>>::__Cr_c_str_const_e0295(name), crashed, {
                     Describe(t_35.p(), &raw const (*result).execution);
                     t_35.live()
                 });
             }
         } else {
             {
-                rt::temp!(t_38, string);
-                rt::temp!(t_37, string);
-                rt::temp!(t_39, string);
-                rt::temp!(t_36, string);
-                Checker::Info(&raw mut checker, string::__Cr_c_str_const_e0295(name), {
+                rt::temp!(t_38, basic_string<i8>);
+                rt::temp!(t_37, basic_string<i8>);
+                rt::temp!(t_39, basic_string<i8>);
+                rt::temp!(t_36, basic_string<i8>);
+                Checker::Info(&raw mut checker, <basic_string<i8>>::__Cr_c_str_const_e0295(name), {
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                         t_36.p(),
                         {
@@ -3512,7 +3600,7 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
                                 t_37.p(),
                                 if crashed { c"crashes".as_ptr() } else { c"does not crash".as_ptr() },
                                 {
-                                    string::ctor_0(t_38.p(), c" -- ".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    <basic_string<i8>>::ctor_0(t_38.p(), c" -- ".as_ptr(), rt::zeroed!(allocator<i8>));
                                     t_38.live()
                                 },
                             );
@@ -3528,20 +3616,20 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
             }
         }
         if {
-            rt::temp!(t_40, string);
+            rt::temp!(t_40, basic_string<i8>);
             RunOrFail(
                 &raw mut checker,
                 runner.get(),
                 c"after crash".as_ptr(),
                 {
-                    string::ctor_0(t_40.p(), c"1 + 1".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_40.p(), c"1 + 1".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_40.live()
                 },
                 result,
             )
         } {
             {
-                rt::temp!(t_41, string);
+                rt::temp!(t_41, basic_string<i8>);
                 Checker::Check(
                     &raw mut checker,
                     c"target is respawned after a crash".as_ptr(),
@@ -3560,13 +3648,13 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
     let mut edges_a = vector_BigO::new();
     let _edges_a = rt::guard(&raw mut edges_a);
     if {
-        rt::temp!(t_42, string);
+        rt::temp!(t_42, basic_string<i8>);
         RunOrFail(
             &raw mut checker,
             runner.get(),
             c"coverage A".as_ptr(),
             {
-                string::ctor_0(t_42.p(), kProgramA, rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_42.p(), kProgramA, rt::zeroed!(allocator<i8>));
                 t_42.live()
             },
             result,
@@ -3574,7 +3662,7 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
     } {
         vector_BigO::__Cr_op_assign_T_d372b(&raw mut edges_a, &raw const (*result).new_edges);
         {
-            rt::temp!(t_43, string);
+            rt::temp!(t_43, basic_string<i8>);
             Checker::Check(
                 &raw mut checker,
                 c"first execution of a program finds new edges".as_ptr(),
@@ -3592,20 +3680,20 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
         }
     }
     if {
-        rt::temp!(t_44, string);
+        rt::temp!(t_44, basic_string<i8>);
         RunOrFail(
             &raw mut checker,
             runner.get(),
             c"coverage A again".as_ptr(),
             {
-                string::ctor_0(t_44.p(), kProgramA, rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_44.p(), kProgramA, rt::zeroed!(allocator<i8>));
                 t_44.live()
             },
             result,
         )
     } {
         {
-            rt::temp!(t_45, string);
+            rt::temp!(t_45, basic_string<i8>);
             Checker::Check(
                 &raw mut checker,
                 c"re-running the same program finds (almost) no new edges".as_ptr(),
@@ -3626,20 +3714,20 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
         }
     }
     if {
-        rt::temp!(t_46, string);
+        rt::temp!(t_46, basic_string<i8>);
         RunOrFail(
             &raw mut checker,
             runner.get(),
             c"coverage B".as_ptr(),
             {
-                string::ctor_0(t_46.p(), kProgramB, rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_46.p(), kProgramB, rt::zeroed!(allocator<i8>));
                 t_46.live()
             },
             result,
         )
     } {
         {
-            rt::temp!(t_47, string);
+            rt::temp!(t_47, basic_string<i8>);
             Checker::Check(
                 &raw mut checker,
                 c"a different program finds new edges".as_ptr(),
@@ -3657,20 +3745,24 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
         }
     }
     if {
-        rt::temp!(t_48, string);
+        rt::temp!(t_48, basic_string<i8>);
         RunOrFail(
             &raw mut checker,
             runner.get(),
             c"coverage of failing program".as_ptr(),
             {
-                string::ctor_0(t_48.p(), c"let q = []; q.push(1); throw 1;".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(
+                    t_48.p(),
+                    c"let q = []; q.push(1); throw 1;".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 t_48.live()
             },
             result,
         )
     } {
         {
-            rt::temp!(t_49, string);
+            rt::temp!(t_49, basic_string<i8>);
             Checker::Check(
                 &raw mut checker,
                 c"failed executions do not advance coverage".as_ptr(),
@@ -3745,10 +3837,10 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
                 100.0 * vector_BigO::size(&raw const all_runs) as f64 / set_u32::__Cr_size_const_35003(any_run) as f64
             };
             {
-                rt::temp!(t_50, string);
-                rt::temp!(t_51, string);
+                rt::temp!(t_50, basic_string<i8>);
+                rt::temp!(t_51, basic_string<i8>);
                 StringPrintf(t_50.p(), c"edge nondeterminism of %s".as_ptr(), rt::va!((*probe).name));
-                Checker::Info(&raw mut checker, string::__Cr_c_str_const_e0295(t_50.live()), {
+                Checker::Info(&raw mut checker, <basic_string<i8>>::__Cr_c_str_const_e0295(t_50.live()), {
                     StringPrintf(
                         t_51.p(),
                         c"%zu edges in every one of 5 runs, %zu in at least one run (%.1f%% stable)".as_ptr(),
@@ -3762,8 +3854,8 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
                 });
             }
             {
-                rt::temp!(t_52, string);
-                rt::temp!(t_53, string);
+                rt::temp!(t_52, basic_string<i8>);
+                rt::temp!(t_53, basic_string<i8>);
                 StringPrintf(
                     t_52.p(),
                     c"stable edge core of %s is >= 75%% of the union".as_ptr(),
@@ -3771,7 +3863,7 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
                 );
                 Checker::Check(
                     &raw mut checker,
-                    string::__Cr_c_str_const_e0295(t_52.live()),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(t_52.live()),
                     ok && !vector_BigO::empty(&raw const all_runs) && stable_pct >= 75.0,
                     {
                         StringPrintf(t_53.p(), c"%.1f%%".as_ptr(), rt::va!(stable_pct));
@@ -3803,7 +3895,7 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
     }
     let spawns = ReprlChild::total_spawns(ScriptRunner::child(runner.op_arrow())).wrapping_sub(spawns_before);
     {
-        rt::temp!(t_54, string);
+        rt::temp!(t_54, basic_string<i8>);
         Checker::Check(
             &raw mut checker,
             c"target is respawned every max_execs_before_respawn runs".as_ptr(),
@@ -3821,7 +3913,10 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
         TargetOptions::redline_ctor_TargetOptions_ref_5ac21(random_target, target);
         let _random_target = rt::guard(random_target);
         let mut draws: i32 = 0;
-        __Cr_function_703b7::<*mut vector_string, *const __policy_storage>::__Cr_op_assign_Lambda_void_Lambda_ref_675_caeb0(&raw mut (*random_target).random_args, &mut RunSelftest_Lambda_1274 { draws: &raw mut draws });
+        <__Cr_function_703b7<*mut vector_string>>::__Cr_op_assign_Lambda_void_Lambda_ref_675_caeb0(
+            &raw mut (*random_target).random_args,
+            &mut RunSelftest_Lambda_1274 { draws: &raw mut draws },
+        );
         let mut random_runner = ScriptRunner::Create(random_target, 1, error);
         let _random_runner = rt::guard(&raw mut random_runner);
         let mut ok = !op_eq::<ScriptRunner, __Cr_default_delete_b7b17<ScriptRunner>>(
@@ -3851,7 +3946,7 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
         }
         let starts_with = RunSelftest_Lambda_1299 { _empty: 0 };
         {
-            rt::temp!(t_56, string);
+            rt::temp!(t_56, basic_string<i8>);
             Checker::Check(
                 &raw mut checker,
                 c"random flags: a new target gets new flags, a pinned one keeps them".as_ptr(),
@@ -3872,7 +3967,7 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
                     if ok {
                         StringPrintf(t_56.p(), c"%d draws".as_ptr(), rt::va!(draws));
                     } else {
-                        string::__Cr_ctor_string_ref_366d5(t_56.p(), error);
+                        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_56.p(), error);
                     }
                     t_56.live()
                 },
@@ -3930,7 +4025,7 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
             }
         }
         {
-            rt::temp!(t_59, string);
+            rt::temp!(t_59, basic_string<i8>);
             Checker::Check(
                 &raw mut checker,
                 c"random flags: unpinning replaces a target with old flags".as_ptr(),
@@ -3947,7 +4042,7 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
                     if ok {
                         StringPrintf(t_59.p(), c"%d draws".as_ptr(), rt::va!(draws));
                     } else {
-                        string::__Cr_ctor_string_ref_366d5(t_59.p(), error);
+                        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_59.p(), error);
                     }
                     t_59.live()
                 },
@@ -3975,7 +4070,7 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
         }
         let seconds = Stopwatch::ElapsedSeconds(&raw const stopwatch);
         {
-            rt::temp!(t_60, string);
+            rt::temp!(t_60, basic_string<i8>);
             Checker::Info(&raw mut checker, c"execution speed".as_ptr(), {
                 if ok {
                     StringPrintf(
@@ -4035,15 +4130,15 @@ impl RunSelftest_Lambda_1274 {
         // Two harmless flags, so that the check can see which draw a target
         // process got.
         {
-            rt::temp!(t_1, [string; 1]);
-            string::ctor_0(
-                t_1.p() as *mut string,
+            rt::temp!(t_1, [basic_string<i8>; 1]);
+            <basic_string<i8>>::ctor_0(
+                t_1.p() as *mut basic_string<i8>,
                 if *(*this).draws % 2 == 1 { c"--stress-ic".as_ptr() } else { c"--no-stress-ic".as_ptr() },
                 rt::zeroed!(allocator<i8>),
             );
             vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                 ret,
-                initializer_list::<string> { __begin_: t_1.live() as *const string, __size_: 1 },
+                initializer_list::<basic_string<i8>> { __begin_: t_1.live() as *const basic_string<i8>, __size_: 1 },
             );
         }
     }
@@ -4055,7 +4150,7 @@ pub struct RunSelftest_Lambda_1285 {
     pub random_runner: *mut unique_ptr_ScriptRunner,
     pub ok: *mut bool,
     pub result: *mut ScriptRunner_Result_,
-    pub error: *mut string,
+    pub error: *mut basic_string<i8>,
 }
 
 impl RunSelftest_Lambda_1285 {

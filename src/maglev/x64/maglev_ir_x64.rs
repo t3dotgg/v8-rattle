@@ -67,13 +67,14 @@ use crate::src::objects::contexts::NativeContext;
 use crate::src::objects::dictionary::{NameDictionary, NameDictionaryShape};
 use crate::src::objects::elements_kind::ElementsKindToShiftSize;
 use crate::src::objects::feedback_cell::FeedbackCell;
-use crate::src::objects::fixed_array::TaggedArrayBase_FixedArray_Object;
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::hash_table::{HashTable, kEntryKeyIndex};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_array_buffer::JSArrayBufferView;
 use crate::src::objects::js_objects::JSReceiver;
 use crate::src::objects::name::Name;
+use crate::src::objects::objects::Object;
 use crate::src::objects::property_details::property_kind;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{SeqTwoByteString, String_};
@@ -2171,7 +2172,7 @@ impl LoadDictionaryField {
         Assembler::cmpl_Register_Immediate(masm as *mut Assembler, length, Immediate::new(max_index));
         Assembler::j_Label_ptr(masm as *mut Assembler, below_equal, deferred_fallback, Label::kFar);
         let scratch = length;
-        let key_offset = TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(
+        let key_offset = <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(
             entry_index.wrapping_add(kEntryKeyIndex),
         );
         MaglevAssembler::LoadTaggedField_Register(masm, scratch, properties, key_offset);
@@ -2187,7 +2188,7 @@ impl LoadDictionaryField {
             masm,
             scratch,
             properties,
-            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(
+            <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(
                 entry_index.wrapping_add(NameDictionary::kEntryDetailsIndex),
             ),
         );
@@ -2208,7 +2209,7 @@ impl LoadDictionaryField {
             masm,
             result_reg,
             properties,
-            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(
+            <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(
                 entry_index.wrapping_add(NameDictionary::kEntryValueIndex),
             ),
         );

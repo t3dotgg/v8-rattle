@@ -25,6 +25,9 @@ pub struct SparseBitVector {
     pub first_segment_: SparseBitVector_Segment,
     pub zone_: *mut Zone,
 }
+// Check that {Segment}s are nicely aligned, for (hopefully) better cache line
+// alignment.
+const _: () = assert!(size_of::<SparseBitVector_Segment>() == (8 * kSystemPointerSize) as usize);
 
 impl SparseBitVector {
     /// 6 words for the bits plus {offset} plus {next} will be 8 machine words per

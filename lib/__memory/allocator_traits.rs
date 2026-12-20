@@ -11,19 +11,19 @@
 
 use crate::include::v8_internal::StrongRootAllocator;
 use crate::include::v8_platform::TaskPriority;
-use crate::lib::__functional::function::{__Cr_function_7c2b3, __Cr_function_fn_d0930};
+use crate::lib::__functional::function::__Cr_function_fn_d0930;
 use crate::lib::__functional::hash::__Cr_hash_27b25;
 use crate::lib::__functional::operations::{__Cr_equal_to_7c429, __Cr_less_755af};
 use crate::lib::__hash_table::{
-    __hash_node, __hash_node_08ec, __hash_node_0dda, __hash_node_18d6, __hash_node_3016, __hash_node_3a4c,
-    __hash_node_425e, __hash_node_459f, __hash_node_4e92, __hash_node_54df, __hash_node_590e, __hash_node_5bed,
-    __hash_node_5cec, __hash_node_5ff8, __hash_node_6bfd, __hash_node_7495, __hash_node_7511, __hash_node_7615,
+    __hash_node, __hash_node_08ec, __hash_node_18d6, __hash_node_3a4c, __hash_node_425e, __hash_node_4e92,
+    __hash_node_54df, __hash_node_5bed, __hash_node_5cec, __hash_node_6bfd, __hash_node_7511, __hash_node_7615,
     __hash_node_9506, __hash_node_9648, __hash_node_98e3, __hash_node_b13c, __hash_node_base, __hash_node_bd3b,
     __hash_node_c957, __hash_node_d24d, __hash_node_d669, __hash_node_e3c2, __hash_node_f514,
+    __hash_node_string_void_ptr,
 };
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::__memory::allocation_guard::__allocation_guard;
-use crate::lib::__memory::allocator::{allocator, allocator_pair_string_string};
+use crate::lib::__memory::allocator::{allocator, allocator_5c83, allocator_9f89};
 use crate::lib::__memory::construct_at::{
     __Cr___construct_at_T_43_16123, __Cr___construct_at_T_43_16b49, __Cr___construct_at_T_43_34b7f,
     __Cr___construct_at_T_43_4aae7, __Cr___construct_at_T_43_96549, __Cr___construct_at_T_43_aef17,
@@ -81,34 +81,32 @@ use crate::lib::__memory::construct_at::{
 use crate::lib::__memory::shared_ptr::{shared_ptr, weak_ptr};
 use crate::lib::__memory::unique_ptr::{
     __Cr_default_delete_b7b17, __Cr_unique_ptr_3dab3, __Cr_unique_ptr_80a71, __Cr_unique_ptr_Task_abff1,
-    unique_ptr_SyncPointState,
 };
-use crate::lib::__optional::optional::{__Cr_optional_15d95, __Cr_optional_695cf};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__tree::{
-    __Cr___tree_16ad7, __Cr___tree_node_51565, __Cr___tree_node_c55ed, __tree_const_iterator, __tree_node_6122,
+use crate::lib::__tree::{__Cr___tree_16ad7, __Cr___tree_node_51565, __Cr___tree_node_c55ed, __tree_const_iterator};
+use crate::lib::__utility::pair::{
+    pair, pair_const_string_4bbf, pair_const_string_const_string, pair_const_string_i32, pair_const_string_pair_fn_fn,
+    pair_const_string_usize,
 };
-use crate::lib::__utility::pair::{pair, pair_const_string_pair_fn_fn};
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
 use crate::lib::__vector::vector::{__Cr_vector_a38e9, vector_JsType, vector__ConstructTransaction, vector_i32, vector_u16};
 use crate::lib::list::{__Cr_list_f801f, __list_node};
 use crate::lib::map::{__Cr_map_a2b55, __map_const_iterator, __map_iterator};
 use crate::lib::set::set;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_ae173, __Cr_tuple_string_view_ref_c4d50};
 use crate::lib::unordered_map::__Cr_unordered_map_1adad;
 use crate::opaque::{__hash_value_type, __value_type};
+use crate::src::base::flags::Flags;
 use crate::src::base::platform::platform::OS_SharedLibraryAddress;
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::AlignedType;
 use crate::third_party::abseil_cpp::absl::status::internal::status_internal::Payload;
-#[cfg(feature = "builtins")]
-use crate::lib::__hash_table::__hash_node_e5e0;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::core_::selection::SelectorRegistry_Entry;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::fast::scope::Scope;
-#[cfg(feature = "redline")]
-use crate::lib::__hash_table::__hash_node_2135;
 #[cfg(feature = "redline")]
 use crate::lib::__memory::allocator::allocator_8b30;
 #[cfg(feature = "redline")]
@@ -118,17 +116,21 @@ use crate::lib::__memory::construct_at::{
     __destroy_at_pair_const_string_Entry_ptr,
 };
 #[cfg(feature = "shell")]
-use crate::lib::__hash_table::{__hash_node_53bb, __hash_node_shared_ptr_Worker_void_ptr};
+use crate::lib::__hash_table::__hash_node_shared_ptr_Worker_void_ptr;
 #[cfg(feature = "shell")]
 use crate::lib::__memory::construct_at::{__Cr___construct_at_T_T_43_cfde7, __Cr___destroy_at_T_58_46b2f};
 #[cfg(feature = "shell")]
 use crate::lib::__tree::__tree_iterator_c53f;
+#[cfg(feature = "shell")]
+use crate::src::d8::async_hooks_wrapper::AsyncHooksWrap;
 #[cfg(feature = "testing")]
-use crate::lib::__hash_table::{__hash_node_06fd, __hash_node_b3e6};
+use crate::lib::__hash_table::__hash_node_06fd;
 #[cfg(feature = "testing")]
 use crate::lib::__memory::construct_at::__construct_at_unique_ptr_SetupGlobalTask_ptr;
 #[cfg(feature = "testing")]
 use crate::lib::__memory::unique_ptr::unique_ptr_SetupGlobalTask;
+#[cfg(feature = "testing")]
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::ExpectationBase;
 #[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::Matcher;
 #[cfg(feature = "testing")]
@@ -144,7 +146,7 @@ use crate::test_::common::collector::Collector_Chunk;
 #[cfg(feature = "torque_base")]
 use crate::lib::__hash_table::{
     __hash_node_0053, __hash_node_0906, __hash_node_0f90, __hash_node_2dd3, __hash_node_30c1, __hash_node_3120,
-    __hash_node_57fd, __hash_node_d4ca, __hash_node_ed6e, __hash_node_f7c6,
+    __hash_node_57fd, __hash_node_ed6e, __hash_node_f7c6,
 };
 #[cfg(feature = "torque_base")]
 use crate::lib::__memory::construct_at::{
@@ -158,6 +160,8 @@ use crate::lib::__memory::construct_at::{
 #[cfg(feature = "torque_base")]
 use crate::lib::__memory::unique_ptr::unique_ptr_InstanceTypeTree;
 #[cfg(feature = "torque_base")]
+use crate::lib::__utility::pair::pair_const_string_JsonValue;
+#[cfg(feature = "torque_base")]
 use crate::lib::__vector::vector::vector_const_Type_ptr;
 #[cfg(feature = "torque_base")]
 use crate::src::torque::cfg::Block;
@@ -170,9 +174,7 @@ use crate::src::torque::implementation_visitor::{Binding, LocalLabel};
 #[cfg(feature = "torque_base")]
 use crate::src::torque::instructions::Instruction;
 #[cfg(feature = "torque_base")]
-use crate::src::torque::ls::json::JsonValue;
-#[cfg(feature = "torque_base")]
-use crate::src::torque::source_positions::SourceId;
+use crate::src::torque::source_positions::{SourceId, SourcePosition};
 #[cfg(feature = "torque_base")]
 use crate::src::torque::types::Type;
 #[cfg(feature = "torque_base")]
@@ -183,10 +185,6 @@ use crate::experimental::fuzztests::modules_fuzztest::ModuleGraphSpec;
 use crate::lib::__functional::function::{
     __Cr_function_fn_1027a, __Cr_function_fn_3eedd, __Cr_function_fn_96194, __Cr_function_fn_ccfbc,
 };
-#[cfg(feature = "unittests")]
-use crate::lib::__hash_table::{__hash_node_55b8, __hash_node_e83b};
-#[cfg(feature = "unittests")]
-use crate::lib::__memory::allocator::allocator_8405;
 #[cfg(feature = "unittests")]
 use crate::lib::__memory::construct_at::{
     __Cr___construct_at_DefaultJobState_ptr_DefaultPlatform_ptr_ref_uni_01f2f,
@@ -200,17 +198,17 @@ use crate::lib::__memory::construct_at::{
     __construct_at_T_piecewise_construct_t_ref_tuple_string_view_r, __destroy_at_InstantiationInfo_ptr,
 };
 #[cfg(feature = "unittests")]
-use crate::lib::__memory::unique_ptr::unique_ptr_MoveOnlyAny;
-#[cfg(feature = "unittests")]
-use crate::lib::__optional::optional::__optional_move_base_ASTNode_0;
+use crate::lib::__utility::pair::{pair_const_string_Value, pair_const_string_f1fd};
 #[cfg(feature = "unittests")]
 use crate::lib::__vector::vector::vector_Module;
 #[cfg(feature = "unittests")]
 use crate::lib::list::{list_CopyableAny, list_c801, list_tuple_string_CopyableAny};
 #[cfg(feature = "unittests")]
+use crate::lib::third_party::abseil_cpp::absl::flags::internal::flag::flags_internal_FlagOps_AlignedSpace_897_7221b;
+#[cfg(feature = "unittests")]
 use crate::lib::tuple::{
     tuple_59c5, tuple_5bd2, tuple_ElementOfImplCorpusType_u8, tuple_d73d, tuple_f893, tuple_fff1, tuple_fn_ref_fn_ref,
-    tuple_string_CopyableAny,
+    tuple_string_CopyableAny, tuple_u8_ElementOfImplCorpusType,
 };
 #[cfg(feature = "unittests")]
 use crate::lib::variant::variant_37e9;
@@ -232,8 +230,6 @@ use crate::test_::unittests::wasm::wasm_shared_engine_unittest::ThreadWithNewIso
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
 #[cfg(feature = "unittests")]
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_impl::ASTNode;
-#[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::DictionaryEntry;
 #[cfg(feature = "unittests")]
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_actions::{
@@ -246,7 +242,7 @@ use crate::third_party::re2::src::re2::nfa::NFA_Thread;
 #[cfg(feature = "unittests")]
 use crate::third_party::re2::src::re2::prefilter::Prefilter_Info;
 #[cfg(feature = "unittests")]
-use crate::third_party::re2::src::re2::regexp::Regexp;
+use crate::third_party::re2::src::re2::regexp::{Regexp, RuneRange};
 #[cfg(feature = "unittests")]
 use crate::third_party::re2::src::re2::sparse_array::SparseArray_IndexValue;
 #[cfg(feature = "unittests")]
@@ -256,7 +252,7 @@ use crate::include::cppgc::internal::pointer_policies::{StrongPersistentPolicy, 
 #[cfg(feature = "v8")]
 use crate::include::cppgc::persistent::BasicPersistent;
 #[cfg(feature = "v8")]
-use crate::include::v8_array_buffer::{ArrayBuffer, SharedArrayBuffer};
+use crate::include::v8_array_buffer::{ArrayBuffer, BackingStore, SharedArrayBuffer};
 #[cfg(feature = "v8")]
 use crate::include::v8_container::Array;
 #[cfg(feature = "v8")]
@@ -284,28 +280,26 @@ use crate::include::v8_wasm::WasmModuleObject;
 #[cfg(feature = "v8")]
 use crate::lib::__hash_table::{
     __hash_node_013d, __hash_node_057e, __hash_node_0605, __hash_node_0ddd, __hash_node_0e35, __hash_node_105c,
-    __hash_node_1443, __hash_node_1ab5, __hash_node_203f, __hash_node_29fa, __hash_node_2a22, __hash_node_2e31,
-    __hash_node_2ed0, __hash_node_301c, __hash_node_3796, __hash_node_3bf9, __hash_node_3fde, __hash_node_4254,
-    __hash_node_4776, __hash_node_4798, __hash_node_4a64, __hash_node_4a94, __hash_node_4d2b, __hash_node_5227,
-    __hash_node_54bb, __hash_node_5591, __hash_node_55d5, __hash_node_5af7, __hash_node_604b, __hash_node_6213,
-    __hash_node_639c, __hash_node_63f1, __hash_node_63ff, __hash_node_65cb, __hash_node_67c9, __hash_node_6e32,
-    __hash_node_6f99, __hash_node_7449, __hash_node_7906, __hash_node_7c43, __hash_node_7c4a, __hash_node_7fb2,
-    __hash_node_88a8, __hash_node_8ab7, __hash_node_8afb, __hash_node_8ce2, __hash_node_8e58, __hash_node_9076,
-    __hash_node_9117, __hash_node_911d, __hash_node_922c, __hash_node_92b2, __hash_node_9a30, __hash_node_9a32,
-    __hash_node_9eb7, __hash_node_Handle_HeapObject_void_ptr, __hash_node_Handle_Module_void_ptr,
-    __hash_node_Handle_String__void_ptr, __hash_node_Tagged_NativeContext_void_ptr,
+    __hash_node_1443, __hash_node_1ab5, __hash_node_29fa, __hash_node_2e31, __hash_node_2ed0, __hash_node_301c,
+    __hash_node_3bf9, __hash_node_3fde, __hash_node_4254, __hash_node_4776, __hash_node_4798, __hash_node_4a64,
+    __hash_node_4a94, __hash_node_4d2b, __hash_node_5227, __hash_node_54bb, __hash_node_5591, __hash_node_55d5,
+    __hash_node_5af7, __hash_node_604b, __hash_node_6213, __hash_node_639c, __hash_node_63f1, __hash_node_63ff,
+    __hash_node_65cb, __hash_node_67c9, __hash_node_6e32, __hash_node_6f99, __hash_node_7449, __hash_node_7906,
+    __hash_node_7c43, __hash_node_7c4a, __hash_node_7fb2, __hash_node_88a8, __hash_node_8ab7, __hash_node_8afb,
+    __hash_node_8ce2, __hash_node_8e58, __hash_node_9076, __hash_node_9117, __hash_node_911d, __hash_node_922c,
+    __hash_node_92b2, __hash_node_9a30, __hash_node_9a32, __hash_node_9eb7, __hash_node_Handle_HeapObject_void_ptr,
+    __hash_node_Handle_Module_void_ptr, __hash_node_Handle_String__void_ptr, __hash_node_Tagged_NativeContext_void_ptr,
     __hash_node_Tagged_SourceTextModule_void_ptr, __hash_node_a67a, __hash_node_a6ad, __hash_node_a7c8,
     __hash_node_a7e2, __hash_node_aab3, __hash_node_ab28, __hash_node_ada3, __hash_node_b561, __hash_node_b5c9,
     __hash_node_b6b4, __hash_node_b983, __hash_node_baea, __hash_node_bd3e, __hash_node_be0e, __hash_node_c253,
-    __hash_node_c54d, __hash_node_c5af, __hash_node_d457, __hash_node_d494, __hash_node_d9d0, __hash_node_df8d,
-    __hash_node_e118, __hash_node_e137, __hash_node_e151, __hash_node_e6c1, __hash_node_e6e8, __hash_node_eaaf,
-    __hash_node_ebb4, __hash_node_f2e5, __hash_node_f43b, __hash_node_f869,
+    __hash_node_c54d, __hash_node_c5af, __hash_node_d457, __hash_node_d494, __hash_node_d8d5, __hash_node_d9d0,
+    __hash_node_df8d, __hash_node_e118, __hash_node_e137, __hash_node_e151, __hash_node_e6c1, __hash_node_e6e8,
+    __hash_node_eaaf, __hash_node_ebb4, __hash_node_f2e5, __hash_node_f43b, __hash_node_f869,
 };
 #[cfg(feature = "v8")]
 use crate::lib::__memory::allocator::{
-    allocator_9892, allocator_9bdd, allocator_pair_const_NodeBase_ptr_NodeInfo,
-    allocator_pair_const_i32_GapMoveTargets, allocator_pair_const_u32_RegallocLoopInfo,
-    allocator_pair_const_u32_SmallVector_u8_8,
+    allocator_9892, allocator_pair_const_NodeBase_ptr_NodeInfo, allocator_pair_const_i32_GapMoveTargets,
+    allocator_pair_const_u32_RegallocLoopInfo, allocator_pair_const_u32_SmallVector_u8_8,
 };
 #[cfg(feature = "v8")]
 use crate::lib::__memory::construct_at::{
@@ -557,6 +551,8 @@ use crate::src::base::doubly_threaded_list::DoublyThreadedList;
 #[cfg(feature = "v8")]
 use crate::src::base::small_vector::{SmallVector_u8_8, base_SmallVector_fb147};
 #[cfg(feature = "v8")]
+use crate::src::base::unique_array::UniqueArray;
+#[cfg(feature = "v8")]
 use crate::src::base::vector::{base_Vector_02473, base_Vector_d161b};
 #[cfg(feature = "v8")]
 use crate::src::builtins::builtins::Builtin;
@@ -567,7 +563,7 @@ use crate::src::codegen::signature::Signature;
 #[cfg(feature = "v8")]
 use crate::src::common::code_memory_access::ThreadIsolation_StlAllocator;
 #[cfg(feature = "v8")]
-use crate::src::compiler::backend::instruction::InstructionOperand;
+use crate::src::compiler::backend::instruction::{InstructionOperand, RpoNumber};
 #[cfg(feature = "v8")]
 use crate::src::compiler::backend::register_allocator_verifier::Assessment;
 #[cfg(feature = "v8")]
@@ -576,6 +572,8 @@ use crate::src::compiler::code_assembler::CodeAssemblerLabel;
 use crate::src::compiler::control_equivalence::ControlEquivalence_Bracket;
 #[cfg(feature = "v8")]
 use crate::src::compiler::node::Node;
+#[cfg(feature = "v8")]
+use crate::src::compiler::persistent_map::compiler_PersistentMap_7814f;
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::index::{Any, BlockIndex, None_, OpIndex, V};
 #[cfg(feature = "v8")]
@@ -615,6 +613,10 @@ use crate::src::heap::mutable_page::MutablePage;
 use crate::src::heap::parallel_work_item::ParallelWorkItem;
 #[cfg(feature = "v8")]
 use crate::src::inspector::string_16::String16;
+#[cfg(feature = "v8")]
+use crate::src::inspector::v8_debugger_script::V8DebuggerScript;
+#[cfg(feature = "v8")]
+use crate::src::inspector::v8_stack_trace_impl::{AsyncStackTrace, StackFrame};
 #[cfg(feature = "v8")]
 use crate::src::interpreter::bytecode_label::BytecodeLabel;
 #[cfg(feature = "v8")]
@@ -722,8 +724,6 @@ use crate::src::maglev::turbolev_escape_analysis::ObjectField;
 #[cfg(feature = "v8")]
 use crate::src::objects::api_callbacks::{AccessorInfo, InterceptorInfo};
 #[cfg(feature = "v8")]
-use crate::src::objects::backing_store::BackingStore;
-#[cfg(feature = "v8")]
 use crate::src::objects::bigint::BigInt;
 #[cfg(feature = "v8")]
 use crate::src::objects::bytecode_array::BytecodeArray;
@@ -736,7 +736,7 @@ use crate::src::objects::feedback_cell::FeedbackCell;
 #[cfg(feature = "v8")]
 use crate::src::objects::feedback_vector::FeedbackVector;
 #[cfg(feature = "v8")]
-use crate::src::objects::fixed_array::FixedArray;
+use crate::src::objects::fixed_array::{FixedArray, WeakArrayList};
 #[cfg(feature = "v8")]
 use crate::src::objects::heap_number::HeapNumber;
 #[cfg(feature = "v8")]
@@ -780,7 +780,7 @@ use crate::src::objects::struct_::AccessorPair;
 #[cfg(feature = "v8")]
 use crate::src::objects::swiss_name_dictionary::SwissNameDictionary_Rehash_Entry;
 #[cfg(feature = "v8")]
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_351e1, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{internal_Tagged_351e1, internal_Tagged_c3d49};
 #[cfg(feature = "v8")]
 use crate::src::objects::templates::FunctionTemplateInfo;
 #[cfg(feature = "v8")]
@@ -788,7 +788,11 @@ use crate::src::objects::trusted_object::{ExposedTrustedObject, TrustedObject};
 #[cfg(feature = "v8")]
 use crate::src::objects::union::{JSAny, Union_JSObject_bc8a, Union_Smi_HeapNumber_Undefined};
 #[cfg(feature = "v8")]
+use crate::src::parsing::parser_base::ParserBase_DeclarationParsingResult_Declaration;
+#[cfg(feature = "v8")]
 use crate::src::parsing::pending_compilation_error_handler::PendingCompilationErrorHandler_MessageDetails;
+#[cfg(feature = "v8")]
+use crate::src::parsing::preparser::PreParser;
 #[cfg(feature = "v8")]
 use crate::src::parsing::scanner_character_streams::ChunkedStream_Chunk;
 #[cfg(feature = "v8")]
@@ -807,6 +811,8 @@ use crate::src::wasm::baseline::liftoff_compiler::DebugSideTableBuilder_EntryBui
 use crate::src::wasm::decoder::{Decoder_FullValidationTag, Decoder_NoValidationTag};
 #[cfg(feature = "v8")]
 use crate::src::wasm::function_body_decoder_impl::WasmDecoder_DecodeLocals_DecodedLocalEntry;
+#[cfg(feature = "v8")]
+use crate::src::wasm::streaming_decoder::StreamingDecoder_SectionBuffer;
 #[cfg(feature = "v8")]
 use crate::src::wasm::turboshaft_graph_interface::TurboshaftGraphBuildingInterface_BlockPhis;
 #[cfg(feature = "v8")]
@@ -846,6 +852,10 @@ pub struct allocator_traits<_Alloc> {
     pub _of: std::marker::PhantomData<_Alloc>,
 }
 
+#[cfg(feature = "unittests")]
+pub type allocator_traits_allocator_AlignedSpace =
+    allocator_traits<allocator<flags_internal_FlagOps_AlignedSpace_897_7221b<bool>>>;
+
 #[cfg(feature = "v8")]
 pub type __Cr_allocator_traits_allocator_DecodedLocalEntry_843ac =
     allocator_traits<allocator<WasmDecoder_DecodeLocals_DecodedLocalEntry<Decoder_NoValidationTag>>>;
@@ -862,8 +872,9 @@ pub type __Cr_allocator_traits_allocator_Entry_9f9c3 =
 pub type __Cr_allocator_traits_allocator_Entry_ccb62 =
     allocator_traits<allocator<SwissNameDictionary_Rehash_Entry<LocalIsolate>>>;
 
-#[cfg(feature = "unittests")]
-pub type allocator_traits_allocator_DictionaryEntry_string = allocator_traits<allocator<DictionaryEntry<string>>>;
+pub type allocator_traits_allocator_AlignedType_8 = allocator_traits<allocator<AlignedType<8>>>;
+
+pub type allocator_traits_allocator_const_string_ptr = allocator_traits<allocator<*const basic_string<i8>>>;
 
 #[cfg(feature = "unittests")]
 pub type allocator_traits_08d8 = allocator_traits<allocator<DictionaryEntry<vector_i32>>>;
@@ -1003,43 +1014,6 @@ pub type allocator_traits_7c23 = allocator_traits<allocator<*mut __hash_node_bas
 #[cfg(feature = "v8")]
 pub type allocator_traits_3936 = allocator_traits<allocator<*mut __hash_node_base<*mut __hash_node_4254>>>;
 
-pub type allocator_traits_c916 = allocator_traits<allocator<*mut __hash_node_base<*mut __hash_node_0dda>>>;
-
-pub type allocator_traits_17b9 = allocator_traits<allocator<*mut __hash_node_base<*mut __hash_node_590e>>>;
-
-pub type allocator_traits_18d5 = allocator_traits<allocator<*mut __hash_node_base<*mut __hash_node_7495>>>;
-
-#[cfg(feature = "redline")]
-pub type allocator_traits_66f4 = allocator_traits<allocator<*mut __hash_node_base<*mut __hash_node_2135>>>;
-
-pub type allocator_traits_30de = allocator_traits<allocator<*mut __hash_node_base<*mut __hash_node_459f>>>;
-
-#[cfg(feature = "unittests")]
-pub type allocator_traits_4c15 = allocator_traits<allocator<*mut __hash_node_base<*mut __hash_node_e83b>>>;
-
-#[cfg(feature = "v8")]
-pub type allocator_traits_72c2 = allocator_traits<allocator<*mut __hash_node_base<*mut __hash_node_203f>>>;
-
-#[cfg(feature = "torque_base")]
-pub type allocator_traits_09db = allocator_traits<allocator<*mut __hash_node_base<*mut __hash_node_d4ca>>>;
-
-#[cfg(feature = "testing")]
-pub type allocator_traits_64ec = allocator_traits<allocator<*mut __hash_node_base<*mut __hash_node_b3e6>>>;
-
-pub type allocator_traits_7034 = allocator_traits<allocator<*mut __hash_node_base<*mut __hash_node_5ff8>>>;
-
-#[cfg(feature = "shell")]
-pub type allocator_traits_8f1a = allocator_traits<allocator<*mut __hash_node_base<*mut __hash_node_53bb>>>;
-
-#[cfg(feature = "builtins")]
-pub type allocator_traits_c74d = allocator_traits<allocator<*mut __hash_node_base<*mut __hash_node_e5e0>>>;
-
-#[cfg(feature = "v8")]
-pub type allocator_traits_88a8 = allocator_traits<allocator<*mut __hash_node_base<*mut __hash_node_2a22>>>;
-
-#[cfg(feature = "unittests")]
-pub type allocator_traits_23e3 = allocator_traits<allocator<*mut __hash_node_base<*mut __hash_node_55b8>>>;
-
 #[cfg(feature = "torque_base")]
 pub type allocator_traits_e229 = allocator_traits<allocator<*mut __hash_node_base<*mut __hash_node_57fd>>>;
 
@@ -1067,8 +1041,6 @@ pub type allocator_traits_0ffe = allocator_traits<allocator<*mut __hash_node_bas
 pub type allocator_traits_3d34 = allocator_traits<allocator<*mut __hash_node_base<*mut __hash_node_5cec>>>;
 
 pub type allocator_traits_17e8 = allocator_traits<allocator<*mut __hash_node_base<*mut __hash_node_d669>>>;
-
-pub type allocator_traits_d780 = allocator_traits<allocator<*mut __hash_node_base<*mut __hash_node_3016>>>;
 
 pub type allocator_traits_af2b = allocator_traits<allocator<*mut __hash_node_base<*mut __hash_node_08ec>>>;
 
@@ -1214,6 +1186,8 @@ pub type allocator_traits_4e60 = allocator_traits<allocator<*mut __hash_node_bas
 #[cfg(feature = "v8")]
 pub type allocator_traits_5d80 = allocator_traits<allocator<*mut __hash_node_base<*mut __hash_node_ab28>>>;
 
+pub type allocator_traits_3d58 = allocator_traits<allocator<*mut __hash_node_base<*mut __hash_node_string_void_ptr>>>;
+
 #[cfg(feature = "v8")]
 pub type allocator_traits_e3b4 =
     allocator_traits<allocator<*mut __hash_node_base<*mut __hash_node_Handle_HeapObject_void_ptr>>>;
@@ -1246,6 +1220,9 @@ pub type allocator_traits_f1b3 = allocator_traits<allocator<__list_node<tuple_d7
 
 #[cfg(feature = "unittests")]
 pub type allocator_traits_8600 = allocator_traits<allocator<__list_node<tuple_f893>>>;
+
+#[cfg(feature = "unittests")]
+pub type allocator_traits_e009 = allocator_traits<allocator<__list_node<tuple_u8_ElementOfImplCorpusType>>>;
 
 #[cfg(feature = "v8")]
 pub type allocator_traits_5855 = allocator_traits<allocator<__list_node<unique_ptr_BasicBlockProfilerData>>>;
@@ -1288,20 +1265,74 @@ pub type allocator_traits_3ba8 = allocator_traits<allocator<__map_const_iterator
 #[cfg(feature = "shell")]
 pub type allocator_traits_1eb9 = allocator_traits<allocator<__map_iterator<__tree_iterator_c53f>>>;
 
+pub type allocator_traits_2567 = allocator_traits<allocator<__Cr___tree_node_51565<u16>>>;
+
+pub type allocator_traits_087d = allocator_traits<allocator<__Cr___tree_node_51565<f32>>>;
+
+pub type allocator_traits_0544 = allocator_traits<allocator<__Cr___tree_node_51565<i32>>>;
+
+#[cfg(feature = "unittests")]
+pub type allocator_traits_72bf = allocator_traits<allocator<__Cr___tree_node_51565<RuneRange>>>;
+
+pub type allocator_traits_60d7 = allocator_traits<allocator<__Cr___tree_node_51565<i16>>>;
+
+pub type allocator_traits_e333 = allocator_traits<allocator<__Cr___tree_node_51565<i8>>>;
+
+pub type allocator_traits_2da6 = allocator_traits<allocator<__Cr___tree_node_51565<u8>>>;
+
+pub type allocator_traits_f64e = allocator_traits<allocator<__Cr___tree_node_51565<u32>>>;
+
+#[cfg(feature = "v8")]
+pub type allocator_traits_bf1a = allocator_traits<allocator<__Cr___tree_node_51565<RpoNumber>>>;
+
+#[cfg(feature = "unittests")]
+pub type allocator_traits_d12e = allocator_traits<allocator<__Cr___tree_node_51565<OpIndex>>>;
+
+#[cfg(feature = "torque_base")]
+pub type allocator_traits_b079 = allocator_traits<allocator<__Cr___tree_node_51565<SourceId>>>;
+
+#[cfg(feature = "torque_base")]
+pub type allocator_traits_1ed7 = allocator_traits<allocator<__Cr___tree_node_51565<SourcePosition>>>;
+
 #[cfg(feature = "v8")]
 pub type allocator_traits_allocator_csub_match = allocator_traits<allocator<sub_match<*const i8>>>;
 
 #[cfg(feature = "torque_base")]
 pub type allocator_traits_d24b = allocator_traits<allocator<__Cr_optional_15d95<*const Type>>>;
 
-#[cfg(feature = "unittests")]
-pub type allocator_traits_allocator_optional_ASTNode =
-    allocator_traits<allocator<__Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>>>;
-
 pub type allocator_traits_allocator_optional_i32 = allocator_traits<allocator<__Cr_optional_15d95<i32>>>;
 
+#[cfg(feature = "testing")]
+pub type allocator_traits_d4f3 = allocator_traits<allocator<shared_ptr<ExpectationBase>>>;
+
+#[cfg(feature = "shell")]
+pub type allocator_traits_7474 = allocator_traits<allocator<shared_ptr<AsyncHooksWrap>>>;
+
 #[cfg(feature = "v8")]
-pub type allocator_traits_be88 = allocator_traits<allocator<shared_ptr<BackingStore, *mut BackingStore>>>;
+pub type allocator_traits_3ff8 = allocator_traits<allocator<shared_ptr<BackingStore>>>;
+
+#[cfg(feature = "v8")]
+pub type allocator_traits_be88 =
+    allocator_traits<allocator<shared_ptr<crate::src::objects::backing_store::BackingStore>>>;
+
+#[cfg(feature = "v8")]
+pub type allocator_traits_beb0 = allocator_traits<allocator<shared_ptr<NativeModule>>>;
+
+#[cfg(feature = "v8")]
+pub type allocator_traits_600f = allocator_traits<allocator<shared_ptr<StreamingDecoder_SectionBuffer>>>;
+
+#[cfg(feature = "v8")]
+pub type allocator_traits_4793 = allocator_traits<allocator<shared_ptr<AsyncStackTrace>>>;
+
+#[cfg(feature = "v8")]
+pub type allocator_traits_allocator_shared_ptr_StackFrame = allocator_traits<allocator<shared_ptr<StackFrame>>>;
+
+#[cfg(feature = "v8")]
+pub type allocator_traits_30b0 = allocator_traits<allocator<shared_ptr<V8DebuggerScript>>>;
+
+pub type allocator_traits_allocator_string_ptr = allocator_traits<allocator<*mut basic_string<i8>>>;
+
+pub type allocator_traits_allocator_string = allocator_traits<allocator<basic_string<i8>>>;
 
 pub type allocator_traits_allocator_tuple_bool = allocator_traits<allocator<__Cr_tuple_39ed7<bool>>>;
 
@@ -1328,8 +1359,6 @@ pub type allocator_traits_b670 = allocator_traits<allocator<__Cr_tuple_39ed7<lis
 
 #[cfg(feature = "unittests")]
 pub type allocator_traits_ff4b = allocator_traits<allocator<__Cr_tuple_39ed7<list_24c3>>>;
-
-pub type allocator_traits_allocator_tuple_string = allocator_traits<allocator<__Cr_tuple_39ed7<string>>>;
 
 #[cfg(feature = "unittests")]
 pub type allocator_traits_f702 = allocator_traits<allocator<__Cr_tuple_39ed7<tuple_fff1>>>;
@@ -1359,12 +1388,7 @@ pub type allocator_traits_allocator_tuple_ModuleGraphSpec =
 pub type allocator_traits_allocator_weak_ptr_NativeModule = allocator_traits<allocator<weak_ptr<NativeModule>>>;
 
 #[cfg(feature = "unittests")]
-pub type allocator_traits_allocator_Matcher_Node_ptr_ref =
-    allocator_traits<allocator<Matcher<*const *mut Node, *mut Node>>>;
-
-#[cfg(feature = "unittests")]
-pub type __Cr_allocator_traits_allocator_OnceAction_fn_a5e62 =
-    allocator_traits<allocator<OnceAction<__Cr_function_7c2b3<usize>>>>;
+pub type allocator_traits_allocator_Matcher_Node_ptr = allocator_traits<allocator<Matcher<*mut Node>>>;
 
 #[cfg(feature = "unittests")]
 pub type __Cr_allocator_traits_allocator_OnceAction_fn_551fb =
@@ -1428,6 +1452,11 @@ pub type allocator_traits_allocator_Local_Value = allocator_traits<allocator<Loc
 
 #[cfg(feature = "unittests")]
 pub type allocator_traits_allocator_TracedReference_Object = allocator_traits<allocator<TracedReference<Object>>>;
+
+pub type allocator_traits_allocator_Flags = allocator_traits<allocator<Flags<i32>>>;
+
+#[cfg(feature = "v8")]
+pub type allocator_traits_allocator_UniqueArray_i8 = allocator_traits<allocator<UniqueArray<i8>>>;
 
 #[cfg(feature = "v8")]
 pub type allocator_traits_allocator_Vector_const_i8 = allocator_traits<allocator<base_Vector_d161b<i8>>>;
@@ -1637,18 +1666,45 @@ pub type allocator_traits_allocator_LocalUnchecked_Object = allocator_traits<all
 pub type allocator_traits_allocator_LocalUnchecked_Value = allocator_traits<allocator<LocalUnchecked<Value>>>;
 
 #[cfg(feature = "v8")]
-pub type allocator_traits_allocator_Tagged_Map =
-    allocator_traits<allocator<internal_Tagged_c3d49<Map, Tagged_HeapObject>>>;
+pub type allocator_traits_allocator_Declaration =
+    allocator_traits<allocator<ParserBase_DeclarationParsingResult_Declaration<PreParser>>>;
+
+#[cfg(feature = "v8")]
+pub type allocator_traits_allocator_Tagged_Context =
+    allocator_traits<allocator<internal_Tagged_c3d49<crate::src::objects::contexts::Context>>>;
+
+#[cfg(feature = "unittests")]
+pub type allocator_traits_allocator_Tagged_FixedArray = allocator_traits<allocator<internal_Tagged_c3d49<FixedArray>>>;
+
+#[cfg(feature = "v8")]
+pub type allocator_traits_allocator_Tagged_Map = allocator_traits<allocator<internal_Tagged_c3d49<Map>>>;
+
+#[cfg(feature = "v8")]
+pub type allocator_traits_d78c = allocator_traits<allocator<internal_Tagged_c3d49<SharedFunctionInfo>>>;
 
 #[cfg(feature = "v8")]
 pub type allocator_traits_allocator_Tagged_String_ =
-    allocator_traits<allocator<internal_Tagged_c3d49<crate::src::objects::string::String_, Tagged_HeapObject>>>;
+    allocator_traits<allocator<internal_Tagged_c3d49<crate::src::objects::string::String_>>>;
+
+#[cfg(feature = "v8")]
+pub type allocator_traits_728c = allocator_traits<allocator<internal_Tagged_351e1<Union_JSObject_bc8a>>>;
+
+#[cfg(feature = "v8")]
+pub type allocator_traits_allocator_Tagged_WeakArrayList =
+    allocator_traits<allocator<internal_Tagged_c3d49<WeakArrayList>>>;
+
+#[cfg(feature = "unittests")]
+pub type allocator_traits_allocator_PersistentMap_i32_i32 =
+    allocator_traits<allocator<compiler_PersistentMap_7814f<i32>>>;
 
 #[cfg(feature = "unittests")]
 pub type allocator_traits_allocator_Float32Type = allocator_traits<allocator<FloatType<32>>>;
 
 #[cfg(feature = "unittests")]
 pub type allocator_traits_allocator_Float64Type = allocator_traits<allocator<FloatType<64>>>;
+
+#[cfg(feature = "v8")]
+pub type allocator_traits_allocator_Snapshot = allocator_traits<allocator<SnapshotTable_Snapshot<ValueType>>>;
 
 #[cfg(feature = "v8")]
 pub type allocator_traits_allocator_V_BigInt = allocator_traits<allocator<V<BigInt>>>;
@@ -1698,6 +1754,9 @@ pub type allocator_traits_allocator_NameMap = allocator_traits<allocator<Adaptiv
 #[cfg(feature = "unittests")]
 pub type allocator_traits_442b = allocator_traits<RecyclingZoneAllocator<__list_node<i32>>>;
 
+#[cfg(feature = "unittests")]
+pub type allocator_traits_b004 = allocator_traits<RecyclingZoneAllocator<__Cr___tree_node_51565<i32>>>;
+
 #[cfg(feature = "v8")]
 pub type allocator_traits_f74b =
     allocator_traits<RecyclingZoneAllocator<*mut Handle<Module_InState_SourceTextModule_5_6>>>;
@@ -1710,6 +1769,54 @@ pub type allocator_traits_259a = allocator_traits<RecyclingZoneAllocator<*mut Ha
 
 #[cfg(feature = "v8")]
 pub type allocator_traits_5091 = allocator_traits<RecyclingZoneAllocator<Handle<TrustedObject>>>;
+
+#[cfg(feature = "v8")]
+pub type allocator_traits_54f5 = allocator_traits<RecyclingZoneAllocator<*mut SnapshotTable_SnapshotData<bool>>>;
+
+#[cfg(feature = "v8")]
+pub type allocator_traits_9439 = allocator_traits<RecyclingZoneAllocator<SnapshotTable_SnapshotData<bool>>>;
+
+#[cfg(feature = "v8")]
+pub type allocator_traits_a7b4 =
+    allocator_traits<RecyclingZoneAllocator<*mut SnapshotTable_SnapshotData<*const ValueNode>>>;
+
+#[cfg(feature = "v8")]
+pub type allocator_traits_1ac4 = allocator_traits<RecyclingZoneAllocator<SnapshotTable_SnapshotData<*const ValueNode>>>;
+
+#[cfg(feature = "unittests")]
+pub type allocator_traits_6fa0 = allocator_traits<RecyclingZoneAllocator<*mut SnapshotTable_SnapshotData<i32>>>;
+
+#[cfg(feature = "unittests")]
+pub type allocator_traits_4450 = allocator_traits<RecyclingZoneAllocator<SnapshotTable_SnapshotData<i32>>>;
+
+#[cfg(feature = "v8")]
+pub type allocator_traits_bf6d =
+    allocator_traits<RecyclingZoneAllocator<*mut SnapshotTable_SnapshotData<MapMaskAndOr>>>;
+
+#[cfg(feature = "v8")]
+pub type allocator_traits_077e = allocator_traits<RecyclingZoneAllocator<SnapshotTable_SnapshotData<MapMaskAndOr>>>;
+
+#[cfg(feature = "v8")]
+pub type allocator_traits_c307 = allocator_traits<
+    RecyclingZoneAllocator<*mut SnapshotTable_SnapshotData<crate::src::compiler::turboshaft::types::Type>>,
+>;
+
+#[cfg(feature = "v8")]
+pub type allocator_traits_9367 =
+    allocator_traits<RecyclingZoneAllocator<SnapshotTable_SnapshotData<crate::src::compiler::turboshaft::types::Type>>>;
+
+#[cfg(feature = "v8")]
+pub type allocator_traits_1b13 =
+    allocator_traits<RecyclingZoneAllocator<*mut SnapshotTable_SnapshotData<*mut ValueNode>>>;
+
+#[cfg(feature = "v8")]
+pub type allocator_traits_1574 = allocator_traits<RecyclingZoneAllocator<SnapshotTable_SnapshotData<*mut ValueNode>>>;
+
+#[cfg(feature = "v8")]
+pub type allocator_traits_6be1 = allocator_traits<RecyclingZoneAllocator<*mut SnapshotTable_SnapshotData<ValueType>>>;
+
+#[cfg(feature = "v8")]
+pub type allocator_traits_dbb2 = allocator_traits<RecyclingZoneAllocator<SnapshotTable_SnapshotData<ValueType>>>;
 
 #[cfg(feature = "v8")]
 pub type allocator_traits_551c =
@@ -1770,6 +1877,9 @@ pub type allocator_traits_26cc =
 pub type allocator_traits_056b = allocator_traits<StrongRootAllocator<__list_node<usize>>>;
 
 #[cfg(feature = "v8")]
+pub type allocator_traits_ZoneAllocator_AlignedType_8 = allocator_traits<ZoneAllocator<AlignedType<8>>>;
+
+#[cfg(feature = "v8")]
 pub type allocator_traits_39ec =
     allocator_traits<ZoneAllocator<__forward_list_node<Handle_InState_SourceTextModule_4>>>;
 
@@ -1805,7 +1915,7 @@ pub type allocator_traits_371d = allocator_traits<ZoneAllocator<*mut __hash_node
 pub type allocator_traits_f16e = allocator_traits<ZoneAllocator<*mut __hash_node_base<*mut __hash_node_7449>>>;
 
 #[cfg(feature = "v8")]
-pub type allocator_traits_ae80 = allocator_traits<ZoneAllocator<*mut __hash_node_base<*mut __hash_node_3796>>>;
+pub type allocator_traits_9734 = allocator_traits<ZoneAllocator<*mut __hash_node_base<*mut __hash_node_d8d5>>>;
 
 #[cfg(feature = "v8")]
 pub type allocator_traits_b6b0 = allocator_traits<ZoneAllocator<*mut __hash_node_base<*mut __hash_node_b983>>>;
@@ -1884,6 +1994,18 @@ pub type allocator_traits_a5f4 = allocator_traits<ZoneAllocator<__list_node<Filt
 
 #[cfg(feature = "v8")]
 pub type allocator_traits_387d = allocator_traits<ZoneAllocator<__list_node<*mut Lookaround>>>;
+
+#[cfg(feature = "v8")]
+pub type allocator_traits_0861 = allocator_traits<ZoneAllocator<__Cr___tree_node_51565<i32>>>;
+
+#[cfg(feature = "v8")]
+pub type allocator_traits_2f5e = allocator_traits<ZoneAllocator<__Cr___tree_node_51565<u32>>>;
+
+#[cfg(feature = "v8")]
+pub type allocator_traits_77a8 = allocator_traits<ZoneAllocator<__Cr___tree_node_51565<RpoNumber>>>;
+
+#[cfg(feature = "v8")]
+pub type allocator_traits_0f8f = allocator_traits<ZoneAllocator<__Cr___tree_node_51565<OpIndex>>>;
 
 #[cfg(feature = "v8")]
 pub type allocator_traits_ZoneAllocator_V_None_ = allocator_traits<ZoneAllocator<V<None_>>>;
@@ -1983,7 +2105,7 @@ impl<T: Copy> allocator_traits<allocator<T>> {
     #[inline]
     pub unsafe fn __Cr_construct_T_T_piecewise_construct_t_ref_T_tuple_ref_361_25213<U: Copy, V: Copy>(
         p1: allocator<T>,
-        __p: *mut pair<U, shared_ptr<V, *mut V>>,
+        __p: *mut pair<U, shared_ptr<V>>,
         __args: piecewise_construct_t,
         __args_4: __Cr_tuple_39ed7<*const U>,
         __args_5: __Cr_tuple_ae173,
@@ -2037,9 +2159,9 @@ impl<T: Copy> allocator_traits<allocator<T>> {
     #[inline]
     pub unsafe fn construct_pair_const_string_i32_ptr(
         p1: allocator<T>,
-        __p: *mut pair<string, i32>,
+        __p: *mut pair_const_string_i32,
         __args: piecewise_construct_t,
-        __args_4: __Cr_tuple_39ed7<*mut string>,
+        __args_4: __Cr_tuple_39ed7<*mut basic_string<i8>>,
         __args_5: __Cr_tuple_ae173,
     ) {
         __construct_at_1d6a(__p, __args, __args_4, __args_5);
@@ -2048,8 +2170,8 @@ impl<T: Copy> allocator_traits<allocator<T>> {
     #[inline]
     pub unsafe fn __Cr_construct_T_T_T_361_bc783<U: Copy>(
         p1: allocator<T>,
-        __p: *mut pair<string, U>,
-        __args: *mut pair<string, U>,
+        __p: *mut pair<basic_string<i8>, U>,
+        __args: *mut pair<basic_string<i8>, U>,
     ) {
         __Cr___construct_at_T_T_43_b4997::<U>(__p, __args);
     }
@@ -2057,8 +2179,8 @@ impl<T: Copy> allocator_traits<allocator<T>> {
     #[inline]
     pub unsafe fn __Cr_construct_T_T_T_361_b8a59(
         p1: allocator<T>,
-        __p: *mut pair<string, string>,
-        __args: *const pair<string, string>,
+        __p: *mut pair_const_string_const_string,
+        __args: *const pair_const_string_const_string,
     ) {
         __Cr___construct_at_T_T_43_7fead(__p, __args);
     }
@@ -2067,9 +2189,9 @@ impl<T: Copy> allocator_traits<allocator<T>> {
     #[inline]
     pub unsafe fn construct_pair_const_string_string_ptr(
         p1: allocator<T>,
-        __p: *mut pair<string, string>,
-        __args: *const string,
-        __args_4: *const string,
+        __p: *mut pair_const_string_const_string,
+        __args: *const basic_string<i8>,
+        __args_4: *const basic_string<i8>,
     ) {
         __construct_at_90f9(__p, __args, __args_4);
     }
@@ -2078,9 +2200,9 @@ impl<T: Copy> allocator_traits<allocator<T>> {
     #[inline]
     pub unsafe fn __Cr_construct_T_T_piecewise_construct_t_ref_tuple_string_ref__dacf5<U: Copy>(
         p1: allocator<T>,
-        __p: *mut pair<string, __Cr_vector_a38e9<U, allocator<U>>>,
+        __p: *mut pair<basic_string<i8>, __Cr_vector_a38e9<U, allocator<U>>>,
         __args: piecewise_construct_t,
-        __args_4: __Cr_tuple_39ed7<*const string>,
+        __args_4: __Cr_tuple_39ed7<*const basic_string<i8>>,
         __args_5: __Cr_tuple_ae173,
     ) {
         __Cr___construct_at_T_piecewise_construct_t_ref_tuple_string_ref_re_55d8b::<U>(__p, __args, __args_4, __args_5);
@@ -2089,8 +2211,8 @@ impl<T: Copy> allocator_traits<allocator<T>> {
     #[inline]
     pub unsafe fn __Cr_construct_T_T_string_ref_T_361_4d685<U: Copy>(
         p1: allocator<T>,
-        __p: *mut pair<string, U>,
-        __args: *const string,
+        __p: *mut pair<basic_string<i8>, U>,
+        __args: *const basic_string<i8>,
         __args_4: *const U,
     ) {
         __Cr___construct_at_T_string_ref_T_43_495d3::<U>(__p, __args, __args_4);
@@ -2100,9 +2222,9 @@ impl<T: Copy> allocator_traits<allocator<T>> {
     #[inline]
     pub unsafe fn construct_pair_const_string_usize_ptr(
         p1: allocator<T>,
-        __p: *mut pair<string, usize>,
+        __p: *mut pair_const_string_usize,
         __args: piecewise_construct_t,
-        __args_4: __Cr_tuple_39ed7<*const string>,
+        __args_4: __Cr_tuple_39ed7<*const basic_string<i8>>,
         __args_5: __Cr_tuple_ae173,
     ) {
         __construct_at_1e20(__p, __args, __args_4, __args_5);
@@ -2111,8 +2233,8 @@ impl<T: Copy> allocator_traits<allocator<T>> {
     #[inline]
     pub unsafe fn __Cr_construct_T_T_string_ref_T_361_59c63<U: Copy>(
         p1: allocator<T>,
-        __p: *mut pair<string, U>,
-        __args: *mut string,
+        __p: *mut pair<basic_string<i8>, U>,
+        __args: *mut basic_string<i8>,
         __args_4: *mut U,
     ) {
         __Cr___construct_at_T_string_ref_T_43_c50c9::<U>(__p, __args, __args_4);
@@ -2132,8 +2254,8 @@ impl<T: Copy> allocator_traits<allocator<T>> {
     #[inline]
     pub unsafe fn __Cr_construct_T_T_T_361_7f4f5<U: Copy>(
         p1: allocator<T>,
-        __p: *mut pair<U, string>,
-        __args: *mut pair<U, string>,
+        __p: *mut pair<U, basic_string<i8>>,
+        __args: *mut pair<U, basic_string<i8>>,
     ) {
         __Cr___construct_at_T_T_43_88331::<U>(__p, __args);
     }
@@ -2162,8 +2284,8 @@ impl<T: Copy> allocator_traits<allocator<T>> {
     #[inline]
     pub unsafe fn __Cr_construct_T_T_T_361_fe785<U: Copy>(
         p1: allocator<T>,
-        __p: *mut shared_ptr<U, *mut U>,
-        __args: *mut shared_ptr<U, *mut U>,
+        __p: *mut shared_ptr<U>,
+        __args: *mut shared_ptr<U>,
     ) {
         __Cr___construct_at_T_T_43_5f1db::<U>(__p, __args);
     }
@@ -2172,8 +2294,8 @@ impl<T: Copy> allocator_traits<allocator<T>> {
     #[inline]
     pub unsafe fn __Cr_construct_T_string_ptr_string_ref_361_db93b(
         p1: allocator<T>,
-        __p: *mut string,
-        __args: *const string,
+        __p: *mut basic_string<i8>,
+        __args: *const basic_string<i8>,
     ) {
         __Cr___construct_at_string_string_ref_string_ptr_string_ptr_string_ref_43_4d227(__p, __args);
     }
@@ -2182,8 +2304,8 @@ impl<T: Copy> allocator_traits<allocator<T>> {
     #[inline]
     pub unsafe fn __Cr_construct_T_string_ptr_string_ref_361_6129b(
         p1: allocator<T>,
-        __p: *mut string,
-        __args: *const string,
+        __p: *mut basic_string<i8>,
+        __args: *const basic_string<i8>,
     ) {
         __Cr___construct_at_string_string_ref_string_ptr_string_ptr_string_ref_43_fdae7(__p, __args);
     }
@@ -2191,8 +2313,8 @@ impl<T: Copy> allocator_traits<allocator<T>> {
     #[inline]
     pub unsafe fn __Cr_construct_T_string_ptr_string_ref_361_1effb(
         p1: allocator<T>,
-        __p: *mut string,
-        __args: *mut string,
+        __p: *mut basic_string<i8>,
+        __args: *mut basic_string<i8>,
     ) {
         __construct_at_string_string_string_ptr(__p, __args);
     }
@@ -2321,8 +2443,8 @@ impl<T: Copy> allocator_traits<allocator<T>> {
     #[inline]
     pub unsafe fn __Cr_construct_T_T_T_361_57261(
         p1: allocator<T>,
-        __p: *mut pair<string, string>,
-        __args: *const pair<string, string>,
+        __p: *mut pair_const_string_const_string,
+        __args: *const pair_const_string_const_string,
     ) {
         __Cr___construct_at_T_T_43_d2499(__p, __args);
     }
@@ -2340,8 +2462,8 @@ impl<T: Copy> allocator_traits<allocator<T>> {
     #[inline]
     pub unsafe fn __Cr_construct_T_T_T_361_83ce3<U: Copy>(
         p1: allocator<T>,
-        __p: *mut pair<string, U>,
-        __args: *const pair<string, U>,
+        __p: *mut pair<basic_string<i8>, U>,
+        __args: *const pair<basic_string<i8>, U>,
     ) {
         __Cr___construct_at_T_T_43_7b49b::<U>(__p, __args);
     }
@@ -2349,7 +2471,7 @@ impl<T: Copy> allocator_traits<allocator<T>> {
     #[inline]
     pub unsafe fn construct_i8_ptr_ref<_Args1: Copy>(
         p1: allocator<T>,
-        __p: *mut pair<string, _Args1>,
+        __p: *mut pair<basic_string<i8>, _Args1>,
         __args: *const i8,
         __args_4: *mut _Args1,
     ) {
@@ -2359,9 +2481,9 @@ impl<T: Copy> allocator_traits<allocator<T>> {
     #[inline]
     pub unsafe fn construct_T_T_string_ref_string_ref_361(
         p1: allocator<T>,
-        __p: *mut pair<string, string>,
-        __args: *mut string,
-        __args_4: *mut string,
+        __p: *mut pair_const_string_const_string,
+        __args: *mut basic_string<i8>,
+        __args_4: *mut basic_string<i8>,
     ) {
         __construct_at_T_string_ref_string_ref_43(__p, __args, __args_4);
     }
@@ -2369,8 +2491,8 @@ impl<T: Copy> allocator_traits<allocator<T>> {
     #[inline]
     pub unsafe fn __Cr_construct_T_T_T_361_002fb<U: Copy>(
         p1: allocator<T>,
-        __p: *mut pair<string, __Cr_unique_ptr_3dab3<U, __Cr_default_delete_b7b17<U>>>,
-        __args: *mut pair<string, __Cr_unique_ptr_3dab3<U, __Cr_default_delete_b7b17<U>>>,
+        __p: *mut pair<basic_string<i8>, __Cr_unique_ptr_3dab3<U, __Cr_default_delete_b7b17<U>>>,
+        __args: *mut pair<basic_string<i8>, __Cr_unique_ptr_3dab3<U, __Cr_default_delete_b7b17<U>>>,
     ) {
         __Cr___construct_at_T_T_43_742d9::<U>(__p, __args);
     }
@@ -2378,8 +2500,8 @@ impl<T: Copy> allocator_traits<allocator<T>> {
     #[inline]
     pub unsafe fn __Cr_construct_T_T_string_ref_T_361_fb2d9<_Args1: Copy>(
         p1: allocator<T>,
-        __p: *mut pair<string, _Args1>,
-        __args: *const string,
+        __p: *mut pair<basic_string<i8>, _Args1>,
+        __args: *const basic_string<i8>,
         __args_4: *mut _Args1,
     ) {
         __Cr___construct_at_T_string_ref_T_43_b9865::<_Args1>(__p, __args, __args_4);
@@ -2389,8 +2511,8 @@ impl<T: Copy> allocator_traits<allocator<T>> {
     #[inline]
     pub unsafe fn __Cr_construct_T_string_ptr_string_ref_361_3e583(
         p1: allocator<T>,
-        __p: *mut string,
-        __args: *mut string,
+        __p: *mut basic_string<i8>,
+        __args: *mut basic_string<i8>,
     ) {
         crate::src::torque::copies::lib::__memory::construct_at::__construct_at_string_string_string_ptr(__p, __args);
     }
@@ -2399,7 +2521,7 @@ impl<T: Copy> allocator_traits<allocator<T>> {
     #[inline]
     pub unsafe fn construct_T_string_ptr_string_view_ref_361(
         p1: allocator<T>,
-        __p: *mut string,
+        __p: *mut basic_string<i8>,
         __args: basic_string_view<i8, char_traits_i8>,
     ) {
         __construct_at_string_ptr_string_view_ref_43(__p, __args);
@@ -2444,10 +2566,7 @@ impl<T: Copy> allocator_traits<allocator<T>> {
     }
 
     #[inline]
-    pub unsafe fn __Cr_destroy_T_T_372_f17bb<U: Copy, V: Copy>(
-        p1: allocator<T>,
-        __p: *mut pair<U, shared_ptr<V, *mut V>>,
-    ) {
+    pub unsafe fn __Cr_destroy_T_T_372_f17bb<U: Copy, V: Copy>(p1: allocator<T>, __p: *mut pair<U, shared_ptr<V>>) {
         __Cr___destroy_at_T_58_5c081::<U, V>(__p);
     }
 
@@ -2473,25 +2592,25 @@ impl<T: Copy> allocator_traits<allocator<T>> {
     }
 
     #[inline]
-    pub unsafe fn __Cr_destroy_T_T_372_52f8b<U: Copy>(p1: allocator<T>, __p: *mut pair<string, U>) {
+    pub unsafe fn __Cr_destroy_T_T_372_52f8b<U: Copy>(p1: allocator<T>, __p: *mut pair<basic_string<i8>, U>) {
         __Cr___destroy_at_T_58_a8363::<U>(__p);
     }
 
     #[inline]
-    pub unsafe fn __Cr_destroy_T_T_372_41fd7(p1: allocator<T>, __p: *mut pair<string, string>) {
+    pub unsafe fn __Cr_destroy_T_T_372_41fd7(p1: allocator<T>, __p: *mut pair_const_string_const_string) {
         __Cr___destroy_at_T_58_74923(__p);
     }
 
     #[inline]
     pub unsafe fn __Cr_destroy_T_T_372_2f3f3<U: Copy>(
         p1: allocator<T>,
-        __p: *mut pair<string, __Cr_vector_a38e9<U, allocator<U>>>,
+        __p: *mut pair<basic_string<i8>, __Cr_vector_a38e9<U, allocator<U>>>,
     ) {
         __Cr___destroy_at_T_58_ce3b9::<U>(__p);
     }
 
     #[inline]
-    pub unsafe fn __Cr_destroy_T_T_372_477a5<U: Copy>(p1: allocator<T>, __p: *mut pair<U, string>) {
+    pub unsafe fn __Cr_destroy_T_T_372_477a5<U: Copy>(p1: allocator<T>, __p: *mut pair<U, basic_string<i8>>) {
         __Cr___destroy_at_T_58_bd15d::<U>(__p);
     }
 
@@ -2510,7 +2629,7 @@ impl<T: Copy> allocator_traits<allocator<T>> {
     }
 
     #[inline]
-    pub unsafe fn destroy_string_ptr(p1: allocator<T>, __p: *mut string) { __destroy_at_string_ptr(__p); }
+    pub unsafe fn destroy_string_ptr(p1: allocator<T>, __p: *mut basic_string<i8>) { __destroy_at_string_ptr(__p); }
 
     #[cfg(feature = "v8")]
     #[inline]
@@ -2553,13 +2672,13 @@ impl<T: Copy> allocator_traits<allocator<T>> {
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn __Cr_destroy_T_T_372_fb3e1(p1: allocator<T>, __p: *mut pair<string, crate::lib::json::value::Value>) {
+    pub unsafe fn __Cr_destroy_T_T_372_fb3e1(p1: allocator<T>, __p: *mut pair_const_string_Value) {
         __Cr___destroy_at_T_58_7a2c9(__p);
     }
 
     #[cfg(feature = "torque_base")]
     #[inline]
-    pub unsafe fn __Cr_destroy_T_T_372_29a8d(p1: allocator<T>, __p: *mut pair<string, JsonValue>) {
+    pub unsafe fn __Cr_destroy_T_T_372_29a8d(p1: allocator<T>, __p: *mut pair_const_string_JsonValue) {
         __Cr___destroy_at_T_58_a3667(__p);
     }
 }
@@ -3075,7 +3194,7 @@ impl<T: Copy, U: Copy>
         p1: allocator<__hash_node<__hash_value_type<T, weak_ptr<U>>, pair<T, weak_ptr<U>>>>,
         __p: *mut pair<T, weak_ptr<U>>,
         __args: T,
-        __args_4: shared_ptr<U, *mut U>,
+        __args_4: shared_ptr<U>,
     ) {
         __Cr___construct_at_T_T_T_43_a505d::<T, U>(__p, __args, __args_4);
     }
@@ -3100,13 +3219,13 @@ impl<T: Copy, U: Copy>
     }
 }
 
-impl allocator_traits<allocator<__hash_node_7495>> {
+impl allocator_traits<allocator_5c83> {
     #[inline]
     pub unsafe fn __Cr_construct_T_T_piecewise_construct_t_ref_tuple_string_ref__e4da3(
-        p1: allocator<__hash_node_7495>,
-        __p: *mut pair<string, i32>,
+        p1: allocator_5c83,
+        __p: *mut pair_const_string_i32,
         __args: piecewise_construct_t,
-        __args_4: __Cr_tuple_39ed7<*const string>,
+        __args_4: __Cr_tuple_39ed7<*const basic_string<i8>>,
         __args_5: __Cr_tuple_ae173,
     ) {
         __Cr___construct_at_T_piecewise_construct_t_ref_tuple_string_ref_re_54e57(__p, __args, __args_4, __args_5);
@@ -3118,8 +3237,8 @@ impl<T: Copy>
     allocator_traits<
         allocator<
             __hash_node<
-                __hash_value_type<string, __Cr_optional_15d95<*mut Binding<T>>>,
-                pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
+                __hash_value_type<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
+                pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
             >,
         >,
     >
@@ -3128,13 +3247,13 @@ impl<T: Copy>
     pub unsafe fn __Cr_construct_T_T_piecewise_construct_t_ref_tuple_string_ref__18619(
         p1: allocator<
             __hash_node<
-                __hash_value_type<string, __Cr_optional_15d95<*mut Binding<T>>>,
-                pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
+                __hash_value_type<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
+                pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
             >,
         >,
-        __p: *mut pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
+        __p: *mut pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
         __args: piecewise_construct_t,
-        __args_4: __Cr_tuple_39ed7<*const string>,
+        __args_4: __Cr_tuple_39ed7<*const basic_string<i8>>,
         __args_5: __Cr_tuple_ae173,
     ) {
         __Cr___construct_at_T_piecewise_construct_t_ref_tuple_string_ref_re_4e76b::<T>(__p, __args, __args_4, __args_5);
@@ -3220,8 +3339,8 @@ impl<T: Copy>
         allocator<
             __map_const_iterator<
                 __tree_const_iterator<
-                    __value_type<string, T>,
-                    *mut __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>,
+                    __value_type<basic_string<i8>, T>,
+                    *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
                 >,
             >,
         >,
@@ -3232,15 +3351,15 @@ impl<T: Copy>
         p1: allocator<
             __map_const_iterator<
                 __tree_const_iterator<
-                    __value_type<string, T>,
-                    *mut __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>,
+                    __value_type<basic_string<i8>, T>,
+                    *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
                 >,
             >,
         >,
         __p: *mut __map_const_iterator<
             __tree_const_iterator<
-                __value_type<string, T>,
-                *mut __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>,
+                __value_type<basic_string<i8>, T>,
+                *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
             >,
         >,
     ) {
@@ -3248,11 +3367,13 @@ impl<T: Copy>
     }
 }
 
-impl<T: Copy> allocator_traits<allocator<__Cr___tree_node_c55ed<__value_type<T, string>, pair<T, string>>>> {
+impl<T: Copy>
+    allocator_traits<allocator<__Cr___tree_node_c55ed<__value_type<T, basic_string<i8>>, pair<T, basic_string<i8>>>>>
+{
     #[inline]
     pub unsafe fn __Cr_construct_T_T_piecewise_construct_t_ref_T_tuple_ref_361_ee135(
-        p1: allocator<__Cr___tree_node_c55ed<__value_type<T, string>, pair<T, string>>>,
-        __p: *mut pair<T, string>,
+        p1: allocator<__Cr___tree_node_c55ed<__value_type<T, basic_string<i8>>, pair<T, basic_string<i8>>>>,
+        __p: *mut pair<T, basic_string<i8>>,
         __args: piecewise_construct_t,
         __args_4: __Cr_tuple_39ed7<*const T>,
         __args_5: __Cr_tuple_ae173,
@@ -3295,7 +3416,10 @@ impl<T: Copy>
 impl<T: Copy>
     allocator_traits<
         allocator<
-            __Cr___tree_node_c55ed<__value_type<pair<string, i32>, Global<T>>, pair<pair<string, i32>, Global<T>>>,
+            __Cr___tree_node_c55ed<
+                __value_type<pair_const_string_i32, Global<T>>,
+                pair<pair_const_string_i32, Global<T>>,
+            >,
         >,
     >
 {
@@ -3303,10 +3427,13 @@ impl<T: Copy>
     #[inline]
     pub unsafe fn __Cr_construct_T_T_T_361_cc413(
         p1: allocator<
-            __Cr___tree_node_c55ed<__value_type<pair<string, i32>, Global<T>>, pair<pair<string, i32>, Global<T>>>,
+            __Cr___tree_node_c55ed<
+                __value_type<pair_const_string_i32, Global<T>>,
+                pair<pair_const_string_i32, Global<T>>,
+            >,
         >,
-        __p: *mut pair<pair<string, i32>, Global<T>>,
-        __args: *mut pair<pair<string, i32>, Global<T>>,
+        __p: *mut pair<pair_const_string_i32, Global<T>>,
+        __args: *mut pair<pair_const_string_i32, Global<T>>,
     ) {
         __Cr___construct_at_T_T_43_cfde7::<T>(__p, __args);
     }
@@ -3315,20 +3442,25 @@ impl<T: Copy>
     #[inline]
     pub unsafe fn __Cr_destroy_T_T_372_5806f(
         p1: allocator<
-            __Cr___tree_node_c55ed<__value_type<pair<string, i32>, Global<T>>, pair<pair<string, i32>, Global<T>>>,
+            __Cr___tree_node_c55ed<
+                __value_type<pair_const_string_i32, Global<T>>,
+                pair<pair_const_string_i32, Global<T>>,
+            >,
         >,
-        __p: *mut pair<pair<string, i32>, Global<T>>,
+        __p: *mut pair<pair_const_string_i32, Global<T>>,
     ) {
         __Cr___destroy_at_T_58_46b2f::<T>(__p);
     }
 }
 
-impl<T: Copy> allocator_traits<allocator<__Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>> {
+impl<T: Copy>
+    allocator_traits<allocator<__Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>>>
+{
     #[inline]
     pub unsafe fn __Cr_construct_T_T_string_ref_T_361_86471(
-        p1: allocator<__Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>,
-        __p: *mut pair<string, T>,
-        __args: *const string,
+        p1: allocator<__Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>>,
+        __p: *mut pair<basic_string<i8>, T>,
+        __args: *const basic_string<i8>,
         __args_4: *mut T,
     ) {
         __Cr___construct_at_T_string_ref_T_43_b4501::<T>(__p, __args, __args_4);
@@ -3336,9 +3468,9 @@ impl<T: Copy> allocator_traits<allocator<__Cr___tree_node_c55ed<__value_type<str
 
     #[inline]
     pub unsafe fn __Cr_construct_T_T_string_ref_T_361_2618d(
-        p1: allocator<__Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>,
-        __p: *mut pair<string, T>,
-        __args: *mut string,
+        p1: allocator<__Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>>,
+        __p: *mut pair<basic_string<i8>, T>,
+        __args: *mut basic_string<i8>,
         __args_4: *mut T,
     ) {
         __Cr___construct_at_T_string_ref_T_43_6ad1d::<T>(__p, __args, __args_4);
@@ -3346,24 +3478,28 @@ impl<T: Copy> allocator_traits<allocator<__Cr___tree_node_c55ed<__value_type<str
 
     #[inline]
     pub unsafe fn __Cr_construct_T_T_T_361_d637d(
-        p1: allocator<__Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>,
-        __p: *mut pair<string, T>,
-        __args: *mut pair<string, T>,
+        p1: allocator<__Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>>,
+        __p: *mut pair<basic_string<i8>, T>,
+        __args: *mut pair<basic_string<i8>, T>,
     ) {
         __Cr___construct_at_T_T_43_ea8bf::<T>(__p, __args);
     }
 }
 
 impl<T: Copy>
-    allocator_traits<allocator<__Cr___tree_node_c55ed<__value_type<string, *const T>, pair<string, *const T>>>>
+    allocator_traits<
+        allocator<__Cr___tree_node_c55ed<__value_type<basic_string<i8>, *const T>, pair<basic_string<i8>, *const T>>>,
+    >
 {
     #[cfg(feature = "torque_base")]
     #[inline]
     pub unsafe fn __Cr_construct_T_T_piecewise_construct_t_ref_tuple_string_ref__194d9(
-        p1: allocator<__Cr___tree_node_c55ed<__value_type<string, *const T>, pair<string, *const T>>>,
-        __p: *mut pair<string, *const T>,
+        p1: allocator<
+            __Cr___tree_node_c55ed<__value_type<basic_string<i8>, *const T>, pair<basic_string<i8>, *const T>>,
+        >,
+        __p: *mut pair<basic_string<i8>, *const T>,
         __args: piecewise_construct_t,
-        __args_4: __Cr_tuple_39ed7<*const string>,
+        __args_4: __Cr_tuple_39ed7<*const basic_string<i8>>,
         __args_5: __Cr_tuple_ae173,
     ) {
         __Cr___construct_at_T_piecewise_construct_t_ref_tuple_string_ref_re_df505::<T>(__p, __args, __args_4, __args_5);
@@ -3375,8 +3511,8 @@ impl<T: Copy>
     allocator_traits<
         allocator<
             __Cr___tree_node_c55ed<
-                __value_type<string, SelectorRegistry_Entry<T>>,
-                pair<string, SelectorRegistry_Entry<T>>,
+                __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
+                pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
             >,
         >,
     >
@@ -3385,12 +3521,12 @@ impl<T: Copy>
     pub unsafe fn construct_pair_const_string_Entry_ptr(
         p1: allocator<
             __Cr___tree_node_c55ed<
-                __value_type<string, SelectorRegistry_Entry<T>>,
-                pair<string, SelectorRegistry_Entry<T>>,
+                __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
+                pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
             >,
         >,
-        __p: *mut pair<string, SelectorRegistry_Entry<T>>,
-        __args: *mut string,
+        __p: *mut pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
+        __args: *mut basic_string<i8>,
         __args_4: *mut SelectorRegistry_Entry<T>,
     ) {
         __construct_at_pair_const_string_Entry_ptr::<T>(__p, __args, __args_4);
@@ -3400,11 +3536,11 @@ impl<T: Copy>
     pub unsafe fn destroy_pair_const_string_Entry_ptr(
         p1: allocator<
             __Cr___tree_node_c55ed<
-                __value_type<string, SelectorRegistry_Entry<T>>,
-                pair<string, SelectorRegistry_Entry<T>>,
+                __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
+                pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
             >,
         >,
-        __p: *mut pair<string, SelectorRegistry_Entry<T>>,
+        __p: *mut pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
     ) {
         __destroy_at_pair_const_string_Entry_ptr::<T>(__p);
     }
@@ -3414,8 +3550,8 @@ impl<T: Copy>
     allocator_traits<
         allocator<
             __Cr___tree_node_c55ed<
-                __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
             >,
         >,
     >
@@ -3424,13 +3560,13 @@ impl<T: Copy>
     pub unsafe fn __Cr_construct_T_T_piecewise_construct_t_ref_tuple_string_ref__27b65(
         p1: allocator<
             __Cr___tree_node_c55ed<
-                __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
             >,
         >,
-        __p: *mut pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        __p: *mut pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         __args: piecewise_construct_t,
-        __args_4: __Cr_tuple_39ed7<*const string>,
+        __args_4: __Cr_tuple_39ed7<*const basic_string<i8>>,
         __args_5: __Cr_tuple_ae173,
     ) {
         __Cr___construct_at_T_piecewise_construct_t_ref_tuple_string_ref_re_e37a7::<T>(__p, __args, __args_4, __args_5);
@@ -3440,13 +3576,13 @@ impl<T: Copy>
     pub unsafe fn __Cr_construct_T_T_piecewise_construct_t_ref_tuple_string_ref__43939(
         p1: allocator<
             __Cr___tree_node_c55ed<
-                __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
             >,
         >,
-        __p: *mut pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        __p: *mut pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         __args: piecewise_construct_t,
-        __args_4: __Cr_tuple_39ed7<*mut string>,
+        __args_4: __Cr_tuple_39ed7<*mut basic_string<i8>>,
         __args_5: __Cr_tuple_ae173,
     ) {
         __Cr___construct_at_T_piecewise_construct_t_ref_tuple_string_ref_re_0b461::<T>(__p, __args, __args_4, __args_5);
@@ -3619,30 +3755,30 @@ impl allocator_traits<allocator<pair_const_string_pair_fn_fn>> {
         p1: allocator<pair_const_string_pair_fn_fn>,
         __p: *mut pair_const_string_pair_fn_fn,
         __args: piecewise_construct_t,
-        __args_4: __Cr_tuple_39ed7<*mut string>,
+        __args_4: __Cr_tuple_39ed7<*mut basic_string<i8>>,
         __args_5: tuple_fn_ref_fn_ref,
     ) {
         __Cr___construct_at_T_piecewise_construct_t_ref_tuple_string_ref_re_36d31(__p, __args, __args_4, __args_5);
     }
 }
 
-impl<T: Copy> allocator_traits<allocator<pair<string, T>>> {
+impl<T: Copy> allocator_traits<allocator<pair<basic_string<i8>, T>>> {
     #[inline]
     pub unsafe fn __Cr_construct_T_T_T_361_995b3(
-        p1: allocator<pair<string, T>>,
-        __p: *mut pair<string, T>,
-        __args: *mut pair<string, T>,
+        p1: allocator<pair<basic_string<i8>, T>>,
+        __p: *mut pair<basic_string<i8>, T>,
+        __args: *mut pair<basic_string<i8>, T>,
     ) {
         __Cr___construct_at_T_T_43_09563::<T>(__p, __args);
     }
 }
 
 #[cfg(feature = "unittests")]
-impl allocator_traits<allocator_8405> {
+impl allocator_traits<allocator<pair_const_string_f1fd>> {
     #[inline]
     pub unsafe fn construct_allocator_8405_ref(
-        p1: allocator_8405,
-        __p: *mut pair<string, unique_ptr_MoveOnlyAny>,
+        p1: allocator<pair_const_string_f1fd>,
+        __p: *mut pair_const_string_f1fd,
         __args: piecewise_construct_t,
         __args_4: __Cr_tuple_string_view_ref_c4d50,
         __args_5: __Cr_tuple_ae173,
@@ -3651,7 +3787,7 @@ impl allocator_traits<allocator_8405> {
     }
 
     #[inline]
-    pub unsafe fn destroy_allocator_8405_ref(p1: allocator_8405, __p: *mut pair<string, unique_ptr_MoveOnlyAny>) {
+    pub unsafe fn destroy_allocator_8405_ref(p1: allocator<pair_const_string_f1fd>, __p: *mut pair_const_string_f1fd) {
         __Cr___destroy_at_T_58_9a64d(__p);
     }
 }
@@ -3762,11 +3898,11 @@ impl<T: Copy, U: Copy> allocator_traits<allocator<pair<T, __Cr_unique_ptr_3dab3<
     }
 }
 
-impl allocator_traits<allocator_pair_string_string> {
+impl allocator_traits<allocator<pair_const_string_const_string>> {
     #[inline]
     pub unsafe fn construct_allocator_pair_string_string_ref<const N: usize, const M: usize>(
-        p1: allocator_pair_string_string,
-        __p: *mut pair<string, string>,
+        p1: allocator<pair_const_string_const_string>,
+        __p: *mut pair_const_string_const_string,
         __args: *const [i8; N],
         __args_4: *const [i8; M],
     ) {
@@ -3787,19 +3923,19 @@ impl allocator_traits<allocator_9892> {
     }
 }
 
-impl<T: Copy> allocator_traits<allocator<shared_ptr<T, *mut T>>> {
+impl<T: Copy> allocator_traits<allocator<shared_ptr<T>>> {
     #[inline]
-    pub unsafe fn __Cr_construct_T_T_361_25b87(p1: allocator<shared_ptr<T, *mut T>>, __p: *mut shared_ptr<T, *mut T>) {
+    pub unsafe fn __Cr_construct_T_T_361_25b87(p1: allocator<shared_ptr<T>>, __p: *mut shared_ptr<T>) {
         __Cr___construct_at_T_43_4aae7::<T>(__p);
     }
 }
 
-impl allocator_traits<allocator<string>> {
+impl allocator_traits_allocator_string {
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn __Cr_construct_allocator_string_ref_string_ptr_i8_ptr_ref_361_dae2b(
-        p1: allocator<string>,
-        __p: *mut string,
+        p1: allocator<basic_string<i8>>,
+        __p: *mut basic_string<i8>,
         __args: *mut i8,
     ) {
         __Cr___construct_at_string_ptr_i8_ptr_ref_43_b15e7(__p, __args);
@@ -3808,8 +3944,8 @@ impl allocator_traits<allocator<string>> {
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn construct_allocator_string_ref_string_ptr_i8_array_ref_36<const N: usize>(
-        p1: allocator<string>,
-        __p: *mut string,
+        p1: allocator<basic_string<i8>>,
+        __p: *mut basic_string<i8>,
         __args: *const [i8; N],
     ) {
         __construct_at_string_ptr_i8_array_ref_43::<N>(__p, __args);
@@ -3818,8 +3954,8 @@ impl allocator_traits<allocator<string>> {
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn __Cr_construct_allocator_string_ref_string_ptr_i8_ptr_ref_361_b2953(
-        p1: allocator<string>,
-        __p: *mut string,
+        p1: allocator<basic_string<i8>>,
+        __p: *mut basic_string<i8>,
         __args: *const i8,
     ) {
         __Cr___construct_at_string_ptr_i8_ptr_ref_43_04af1(__p, __args);
@@ -3988,9 +4124,9 @@ impl<T: Copy, U: Copy> allocator_traits<allocator<ParameterizedTestSuiteInfo_Ins
     pub unsafe fn __Cr_construct_allocator_InstantiationInfo_ref_InstantiationIn_cb3e5(
         p1: allocator<ParameterizedTestSuiteInfo_InstantiationInfo<T, U>>,
         __p: *mut ParameterizedTestSuiteInfo_InstantiationInfo<T, U>,
-        __args: *mut string,
+        __args: *mut basic_string<i8>,
         __args_4: *mut Option<unsafe fn(*mut ParamGenerator<U>)>,
-        __args_5: *mut Option<unsafe fn(*mut string, *const TestParamInfo<U>)>,
+        __args_5: *mut Option<unsafe fn(*mut basic_string<i8>, *const TestParamInfo<U>)>,
         __args_6: *mut *const i8,
         __args_7: *mut i32,
     ) {
@@ -4213,7 +4349,7 @@ impl<T: Copy> allocator_traits<allocator<Handle<T>>> {
     pub unsafe fn construct_T_T_T_Isolate_ptr_ref_361(
         p1: allocator<Handle<T>>,
         __p: *mut Handle<T>,
-        __args: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+        __args: internal_Tagged_c3d49<T>,
         __args_4: *mut Isolate,
     ) {
         __construct_at_T_T_Isolate_ptr_ref_43::<T>(__p, __args, __args_4);
@@ -4261,12 +4397,12 @@ impl allocator_traits<allocator<Position>> {
 }
 
 #[cfg(feature = "v8")]
-impl allocator_traits<allocator_9bdd> {
+impl allocator_traits_728c {
     #[inline]
     pub unsafe fn construct_allocator_9bdd_ref<T: Copy>(
-        p1: allocator_9bdd,
-        __p: *mut internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>,
-        __args: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+        p1: allocator<internal_Tagged_351e1<Union_JSObject_bc8a>>,
+        __p: *mut internal_Tagged_351e1<Union_JSObject_bc8a>,
+        __args: internal_Tagged_c3d49<T>,
     ) {
         __construct_at_Tagged_ea67_ptr::<T>(__p, __args);
     }
@@ -8488,11 +8624,9 @@ impl<T: Copy>
     }
 }
 
-impl allocator_traits<allocator<__tree_node_6122>> {
+impl allocator_traits<allocator_9f89> {
     #[inline]
-    pub unsafe fn destroy_84e4(p1: allocator<__tree_node_6122>, __p: *mut pair<string, unique_ptr_SyncPointState>) {
-        __destroy_at_d9c8(__p);
-    }
+    pub unsafe fn destroy_84e4(p1: allocator_9f89, __p: *mut pair_const_string_4bbf) { __destroy_at_d9c8(__p); }
 }
 
 #[cfg(feature = "v8")]

@@ -9,9 +9,9 @@
 //
 // From third_party/libc++/src/include/__chrono/duration.h
 
-use crate::lib::__chrono::duration::{__duration_cast_nanoseconds_a620, duration_f64, nanoseconds};
+use crate::lib::__chrono::duration::{chrono___duration_cast_637e9, duration_f64, nanoseconds};
 
-impl __duration_cast_nanoseconds_a620 {
+impl chrono___duration_cast_637e9<nanoseconds, duration_f64> {
     #[inline]
     pub unsafe fn call_nanoseconds_ref(self, __fd: nanoseconds) -> duration_f64 {
         duration_f64::new(__fd.count() as f64 / 1e09)
@@ -20,7 +20,7 @@ impl __duration_cast_nanoseconds_a620 {
 
 #[inline]
 pub unsafe fn duration_cast_duration_f64_i64_nano_0(__fd: nanoseconds) -> duration_f64 {
-    rt::zeroed!(__duration_cast_nanoseconds_a620).call_nanoseconds_ref(__fd)
+    rt::zeroed!(chrono___duration_cast_637e9<nanoseconds, duration_f64>).call_nanoseconds_ref(__fd)
 }
 
 impl duration_f64 {

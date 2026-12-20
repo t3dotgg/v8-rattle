@@ -49,7 +49,7 @@ use crate::src::objects::elements_kind::{
     RAB_GSAB_UINT32_ELEMENTS, RAB_GSAB_UINT8_CLAMPED_ELEMENTS, RAB_GSAB_UINT8_ELEMENTS, UINT16_ELEMENTS,
     UINT32_ELEMENTS, UINT8_CLAMPED_ELEMENTS, UINT8_ELEMENTS,
 };
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::fixed_primitive_array::FixedDoubleArray;
 use crate::src::objects::heap_number::HeapNumber;
@@ -108,12 +108,11 @@ pub unsafe fn IteratorStep(
         return MaybeDirectHandle::<JSReceiver>::new_NullMaybeType(kNullMaybe);
     }
     if !IsJSReceiver(result.internal_op_deref_const_1a7e3()) {
-        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewTypeError_DirectHandle_Object_MessageTemplate_DirectHandle_Object_1094(
-                    Isolate::factory(isolate_2),
+                    Isolate::factory(isolate),
                     message_template::kIteratorResultNotAnObject,
                     result,
                 )
@@ -328,9 +327,9 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
                             SourceLocation::CurrentIfDebug(),
                         );
                         while i < len {
-                            let obj = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                            let obj = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                                 smi_elements.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                    as *const TaggedArrayBase_FixedArray_Object,
+                                    as *const TaggedArrayBase<FixedArray, Object>,
                                 i,
                             );
                             if !Builtin_Impl_MathSumPrecise_Lambda_43::call(&raw const int_visitor, Smi::ToInt(obj)) {
@@ -344,9 +343,9 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
                             SourceLocation::CurrentIfDebug(),
                         );
                         while i < len {
-                            let obj = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                            let obj = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                                 smi_elements.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                    as *const TaggedArrayBase_FixedArray_Object,
+                                    as *const TaggedArrayBase<FixedArray, Object>,
                                 i,
                             );
                             if IsTheHole(obj) {
@@ -428,9 +427,9 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
                             isolate,
                         );
                         while i < len {
-                            let obj = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                            let obj = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                                 fast_elements.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                    as *const TaggedArrayBase_FixedArray_Object,
+                                    as *const TaggedArrayBase<FixedArray, Object>,
                                 i,
                             );
                             if IsTheHole(obj) {
@@ -1047,12 +1046,11 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
         }
     }
     if IsUndefined(iterator_fn.internal_op_deref_const_1a7e3()) {
-        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_aa12d::<JSReceiver>(
-                    Isolate::factory(isolate_2),
+                    Isolate::factory(isolate),
                     message_template::kNotIterable,
                     receiver,
                 )
@@ -1077,12 +1075,11 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
         return MaybeDirectHandle::<Object>::new_NullMaybeType(kNullMaybe);
     }
     if !IsJSReceiver(iterator_obj.internal_op_deref_const_1a7e3()) {
-        let isolate_3 = isolate;
         Isolate::Throw(
-            isolate_3,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewTypeError_DirectHandle_Object_MessageTemplate_DirectHandle_Object_1094(
-                    Isolate::factory(isolate_3),
+                    Isolate::factory(isolate),
                     message_template::kNotAnIterator,
                     iterator_obj,
                 )
@@ -1195,9 +1192,9 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
                                             elements,
                                             SourceLocation::CurrentIfDebug(),
                                         );
-                                    let obj = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                                    let obj = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                                         smi_elements.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                            as *const TaggedArrayBase_FixedArray_Object,
+                                            as *const TaggedArrayBase<FixedArray, Object>,
                                         current_index,
                                     );
                                     if !Builtin_Impl_MathSumPrecise_Lambda_43::call(
@@ -1212,9 +1209,9 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
                                             elements,
                                             SourceLocation::CurrentIfDebug(),
                                         );
-                                    let obj = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                                    let obj = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                                         smi_elements.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                            as *const TaggedArrayBase_FixedArray_Object,
+                                            as *const TaggedArrayBase<FixedArray, Object>,
                                         current_index,
                                     );
                                     if IsTheHole(obj) {
@@ -1286,9 +1283,9 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
                                             elements,
                                             SourceLocation::CurrentIfDebug(),
                                         );
-                                    let obj = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                                    let obj = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                                         fast_elements.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                            as *const TaggedArrayBase_FixedArray_Object,
+                                            as *const TaggedArrayBase<FixedArray, Object>,
                                         current_index,
                                     );
                                     if IsTheHole(obj) {
@@ -2241,12 +2238,11 @@ pub unsafe fn IterableForEach_1_Lambda_Lambda_Lambda(
         }
     }
     if IsUndefined(iterator_fn.internal_op_deref_const_1a7e3()) {
-        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_aa12d::<JSReceiver>(
-                    Isolate::factory(isolate_2),
+                    Isolate::factory(isolate),
                     message_template::kNotIterable,
                     receiver,
                 )
@@ -2271,12 +2267,11 @@ pub unsafe fn IterableForEach_1_Lambda_Lambda_Lambda(
         return MaybeDirectHandle::<Object>::new_NullMaybeType(kNullMaybe);
     }
     if !IsJSReceiver(iterator_obj.internal_op_deref_const_1a7e3()) {
-        let isolate_3 = isolate;
         Isolate::Throw(
-            isolate_3,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewTypeError_DirectHandle_Object_MessageTemplate_DirectHandle_Object_1094(
-                    Isolate::factory(isolate_3),
+                    Isolate::factory(isolate),
                     message_template::kNotAnIterator,
                     iterator_obj,
                 )
@@ -2395,9 +2390,9 @@ pub unsafe fn IterableForEach_1_Lambda_Lambda_Lambda(
                                             elements,
                                             SourceLocation::CurrentIfDebug(),
                                         );
-                                    let obj = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                                    let obj = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                                         smi_elements.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                            as *const TaggedArrayBase_FixedArray_Object,
+                                            as *const TaggedArrayBase<FixedArray, Object>,
                                         current_index,
                                     );
                                     if !__RT_impl_Runtime_IterableForEach_Lambda_43::call(
@@ -2412,9 +2407,9 @@ pub unsafe fn IterableForEach_1_Lambda_Lambda_Lambda(
                                             elements,
                                             SourceLocation::CurrentIfDebug(),
                                         );
-                                    let obj = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                                    let obj = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                                         smi_elements.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                            as *const TaggedArrayBase_FixedArray_Object,
+                                            as *const TaggedArrayBase<FixedArray, Object>,
                                         current_index,
                                     );
                                     if IsTheHole(obj) {
@@ -2486,9 +2481,9 @@ pub unsafe fn IterableForEach_1_Lambda_Lambda_Lambda(
                                             elements,
                                             SourceLocation::CurrentIfDebug(),
                                         );
-                                    let obj = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                                    let obj = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                                         fast_elements.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                            as *const TaggedArrayBase_FixedArray_Object,
+                                            as *const TaggedArrayBase<FixedArray, Object>,
                                         current_index,
                                     );
                                     if IsTheHole(obj) {

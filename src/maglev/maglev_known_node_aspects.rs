@@ -83,7 +83,7 @@ use crate::src::flags::flags::v8_flags;
 use crate::src::interpreter::bytecode_flags_and_tokens::TestTypeOfFlags_LiteralFlag;
 use crate::src::interpreter::bytecode_register::Register;
 use crate::src::maglev::maglev_graph::Graph;
-use crate::src::maglev::maglev_graph_builder::{MaglevGraphBuilder, Subgraph_MaglevGraphBuilder};
+use crate::src::maglev::maglev_graph_builder::MaglevGraphBuilder;
 use crate::src::maglev::maglev_graph_labeller::{PrintNode, PrintNodeLabel, op_shl_PrintNodeLabel_ref};
 use crate::src::maglev::maglev_graph_optimizer::{MaglevGraphOptimizer, Subgraph_MaglevGraphOptimizer};
 use crate::src::maglev::maglev_interpreter_frame_state::{LoopEffects, MergePointInterpreterFrameState};
@@ -112,14 +112,13 @@ use crate::src::maglev::maglev_ir::{
     UseRepresentation, ValueNode, VirtualObjectList, op_shl_PropertyKey, opcode, use_representation,
 };
 use crate::src::maglev::maglev_kna_map::{
-    DefaultMergeFunc, KnaMap_0f6e_Pool, KnaMap_0f6e_const_iterator, KnaMap_0f6e_iterator, KnaMap_58f6,
-    KnaMap_58f6_InternalNode, KnaMap_58f6_Pool, KnaMap_58f6_const_iterator, KnaMap_PropertyKey_959f,
-    KnaMap_PropertyKey_959f_Pool, KnaMap_PropertyKey_959f_const_iterator, KnaMap_ValueNode_ptr_NodeInfo,
-    KnaMap_ValueNode_ptr_NodeInfo_Pool, KnaMap_ValueNode_ptr_NodeInfo_const_iterator,
-    KnaMap_ValueNode_ptr_NodeInfo_iterator, KnaMap_ValueNode_ptr_ValueNode_ptr,
-    KnaMap_ValueNode_ptr_ValueNode_ptr_Pool, KnaMap_ValueNode_ptr_ValueNode_ptr_const_iterator,
-    KnaMap_u32_AvailableExpression, KnaMap_u32_AvailableExpression_Pool, KnaMap_u32_AvailableExpression_const_iterator,
-    NeverKeepLhsOnly, maglev_KnaMap_49a03, maglev_KnaMap_InternalNode_12389,
+    DefaultMergeFunc, KnaMap_0f6e_Pool, KnaMap_0f6e_const_iterator, KnaMap_58f6, KnaMap_58f6_InternalNode,
+    KnaMap_58f6_Pool, KnaMap_58f6_const_iterator, KnaMap_PropertyKey_959f, KnaMap_PropertyKey_959f_Pool,
+    KnaMap_PropertyKey_959f_const_iterator, KnaMap_ValueNode_ptr_NodeInfo, KnaMap_ValueNode_ptr_NodeInfo_Pool,
+    KnaMap_ValueNode_ptr_NodeInfo_const_iterator, KnaMap_ValueNode_ptr_ValueNode_ptr_Pool,
+    KnaMap_ValueNode_ptr_ValueNode_ptr_const_iterator, KnaMap_iterator, KnaMap_u32_AvailableExpression_Pool,
+    KnaMap_u32_AvailableExpression_const_iterator, NeverKeepLhsOnly, maglev_KnaMap_0a1cf, maglev_KnaMap_49a03,
+    maglev_KnaMap_4b547, maglev_KnaMap_InternalNode_12389,
 };
 use crate::src::maglev::maglev_node_type::{
     EmptyNodeType, IntersectType, IsEmptyNodeType, IsInstanceOfNodeType, NodeType, NodeTypeCanBe, NodeTypeIs,
@@ -136,8 +135,7 @@ use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_allocator::ZoneAllocator;
 use crate::src::zone::zone_compact_set::{ZoneCompactSet, ZoneCompactSet_MapRef_const_iterator};
 use crate::src::zone::zone_containers::{
-    SmallZoneVector_tuple_ValueNode_ptr_i32_8, ZoneAbslFlatHashMap_Phi_ptr_Phi_ptr_Hash_Eq, ZoneSet,
-    ZoneSet_ValueNode_ptr, ZoneVector,
+    SmallZoneVector_tuple_ValueNode_ptr_i32_8, ZoneAbslFlatHashMap_Phi_ptr_Phi_ptr_Hash_Eq, ZoneSet, ZoneVector,
 };
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapPolicy;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
@@ -275,17 +273,12 @@ pub unsafe fn DestructivelyMerge_cf87(
 }
 
 pub unsafe fn DestructivelyMerge_u32_8d12(
-    lhs_map: *mut KnaMap_u32_AvailableExpression,
-    rhs_map: *const KnaMap_u32_AvailableExpression,
+    lhs_map: *mut maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>,
+    rhs_map: *const maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>,
     merge: *mut KnownNodeAspects_Merge_Lambda_274,
     keep_lhs_only: *mut NeverKeepLhsOnly,
 ) {
-    KnaMap_u32_AvailableExpression::DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_KnaMap_u32_AvailableExpression_ref(
-        lhs_map,
-        rhs_map,
-        merge,
-        keep_lhs_only,
-    );
+    <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_KnaMap_u32_AvailableExpression_ref(lhs_map, rhs_map, merge, keep_lhs_only);
 }
 
 pub unsafe fn DestructivelyMerge_PropertyKey_cccc(
@@ -330,30 +323,30 @@ pub unsafe fn DestructivelyMerge_ValueNode_ptr_a4fd(
 }
 
 pub unsafe fn DestructivelyMerge_ValueNode_ptr_d820(
-    lhs_map: *mut KnaMap_ValueNode_ptr_ValueNode_ptr,
-    rhs_map: *const KnaMap_ValueNode_ptr_ValueNode_ptr,
+    lhs_map: *mut maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
+    rhs_map: *const maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     merge: *mut KnownNodeAspects_MergeForLoop_Lambda_call_Lambda_353,
     keep_lhs_only: *mut NeverKeepLhsOnly,
 ) {
-    KnaMap_ValueNode_ptr_ValueNode_ptr::DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_KnaMap_ValueNode_ptr_ValueNode_ptr_ref(lhs_map, rhs_map, merge, keep_lhs_only);
+    <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_KnaMap_ValueNode_ptr_ValueNode_ptr_ref(lhs_map, rhs_map, merge, keep_lhs_only);
 }
 
 pub unsafe fn DestructivelyMerge_ValueNode_ptr_6cba(
-    lhs_map: *mut KnaMap_ValueNode_ptr_ValueNode_ptr,
-    rhs_map: *const KnaMap_ValueNode_ptr_ValueNode_ptr,
+    lhs_map: *mut maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
+    rhs_map: *const maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     merge: *mut KnownNodeAspects_MergeForLoop_Lambda_375,
     keep_lhs_only: *mut KnownNodeAspects_MergeForLoop_Lambda_371,
 ) {
-    KnaMap_ValueNode_ptr_ValueNode_ptr::DestructivelyMergeWith_Lambda_ref_Lambda_ref_KnaMap_ValueNode_ptr_ValueNode_ptr_ref(lhs_map, rhs_map, merge, keep_lhs_only);
+    <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::DestructivelyMergeWith_Lambda_ref_Lambda_ref_KnaMap_ValueNode_ptr_ValueNode_ptr_ref(lhs_map, rhs_map, merge, keep_lhs_only);
 }
 
 pub unsafe fn DestructivelyMerge_ValueNode_ptr_8217(
-    lhs_map: *mut KnaMap_ValueNode_ptr_ValueNode_ptr,
-    rhs_map: *const KnaMap_ValueNode_ptr_ValueNode_ptr,
+    lhs_map: *mut maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
+    rhs_map: *const maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     merge: *mut DefaultMergeFunc,
     keep_lhs_only: *mut NeverKeepLhsOnly,
 ) {
-    KnaMap_ValueNode_ptr_ValueNode_ptr::DestructivelyMergeWith_DefaultMergeFunc_a509(
+    <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::DestructivelyMergeWith_DefaultMergeFunc_a509(
         lhs_map,
         rhs_map,
         merge,
@@ -398,8 +391,8 @@ pub unsafe fn DestructivelyIntersect_af34(
 }
 
 pub unsafe fn DestructivelyIntersect_u32_AvailableExpression_Lambda(
-    lhs_map: *mut KnaMap_u32_AvailableExpression,
-    rhs_map: *const KnaMap_u32_AvailableExpression,
+    lhs_map: *mut maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>,
+    rhs_map: *const maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>,
     func: *mut KnownNodeAspects_Merge_Lambda_274,
 ) {
     DestructivelyMerge_u32_8d12(lhs_map, rhs_map, func, &mut rt::zeroed!(NeverKeepLhsOnly));
@@ -430,16 +423,16 @@ pub unsafe fn DestructivelyIntersect_ValueNode_ptr_NodeInfo_Lambda(
 }
 
 pub unsafe fn DestructivelyIntersect_ValueNode_ptr_4ba3(
-    lhs_map: *mut KnaMap_ValueNode_ptr_ValueNode_ptr,
-    rhs_map: *const KnaMap_ValueNode_ptr_ValueNode_ptr,
+    lhs_map: *mut maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
+    rhs_map: *const maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     func: *mut KnownNodeAspects_MergeForLoop_Lambda_call_Lambda_353,
 ) {
     DestructivelyMerge_ValueNode_ptr_d820(lhs_map, rhs_map, func, &mut rt::zeroed!(NeverKeepLhsOnly));
 }
 
 pub unsafe fn DestructivelyIntersect_ValueNode_ptr_a57b(
-    lhs_map: *mut KnaMap_ValueNode_ptr_ValueNode_ptr,
-    rhs_map: *const KnaMap_ValueNode_ptr_ValueNode_ptr,
+    lhs_map: *mut maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
+    rhs_map: *const maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     func: *mut DefaultMergeFunc,
 ) {
     DestructivelyMerge_ValueNode_ptr_8217(lhs_map, rhs_map, func, &mut rt::zeroed!(NeverKeepLhsOnly));
@@ -453,14 +446,14 @@ pub unsafe fn DestructivelyIntersect_ValueNode_ptr_a57b(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IgnoreListCursor<Key> {
-    pub set_: *const ZoneSet<Key, __Cr_less_755af<Key>, __Cr___tree_node_c55ed<Key, Key>>,
+    pub set_: *const ZoneSet<Key>,
     pub it_: __tree_const_iterator<Key, *mut __Cr___tree_node_c55ed<Key, Key>>,
     pub _of: std::marker::PhantomData<Key>,
 }
 
 impl<Key: Copy> IgnoreListCursor<Key> {
     #[inline]
-    pub unsafe fn new(set: *const ZoneSet<Key, __Cr_less_755af<Key>, __Cr___tree_node_c55ed<Key, Key>>) -> Self {
+    pub unsafe fn new(set: *const ZoneSet<Key>) -> Self {
         Self {
             set_: set,
             it_: set::<
@@ -577,7 +570,7 @@ impl LoopInvariantPropertyFilter {
     #[inline]
     pub unsafe fn new(
         loop_effects: *const LoopEffects,
-        objects_written: *const ZoneSet_ValueNode_ptr,
+        objects_written: *const ZoneSet<*mut ValueNode>,
         aspects: *const KnownNodeAspects,
     ) -> Self {
         Self {
@@ -653,12 +646,17 @@ pub unsafe fn AspectIncludes_40e9(
 }
 
 pub unsafe fn AspectIncludes_fd87(
-    as_: *const KnaMap_ValueNode_ptr_ValueNode_ptr,
-    bs: *const KnaMap_ValueNode_ptr_ValueNode_ptr,
+    as_: *const maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
+    bs: *const maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     Compare: Option<unsafe fn(*mut ValueNode, *mut ValueNode) -> bool>,
     IsEmpty: *mut rt::c_void,
 ) -> bool {
-    KnaMap_ValueNode_ptr_ValueNode_ptr::Includes_fn_mutrtcvoid(as_, bs, Compare, std::ptr::null_mut::<rt::c_void>())
+    <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::Includes_fn_mutrtcvoid(
+        as_,
+        bs,
+        Compare,
+        std::ptr::null_mut::<rt::c_void>(),
+    )
 }
 
 /// Same as above but allows `as` to contain empty collections as values, which
@@ -679,8 +677,8 @@ pub struct MaybeEmptyAspectIncludes_4200_Lambda {
 
 impl MaybeEmptyAspectIncludes_4200_Lambda {
     #[inline]
-    pub unsafe fn call_17b0(this: *const Self, x: *const KnaMap_ValueNode_ptr_ValueNode_ptr) -> bool {
-        KnaMap_ValueNode_ptr_ValueNode_ptr::empty(x)
+    pub unsafe fn call_17b0(this: *const Self, x: *const maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>) -> bool {
+        <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::empty(x)
     }
 }
 
@@ -871,13 +869,13 @@ impl KnownNodeAspects_Merge_Lambda_289 {
     pub unsafe fn call(
         this: *const Self,
         key: PropertyKey,
-        lhs: *mut KnaMap_ValueNode_ptr_ValueNode_ptr,
-        rhs: *const KnaMap_ValueNode_ptr_ValueNode_ptr,
+        lhs: *mut maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
+        rhs: *const maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     ) -> bool {
         // Loaded properties are maps of maps, so just do the destructive
         // intersection recursively.
         DestructivelyIntersect_ValueNode_ptr_a57b(lhs, rhs, &mut rt::zeroed!(DefaultMergeFunc));
-        !KnaMap_ValueNode_ptr_ValueNode_ptr::empty(lhs)
+        !<maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::empty(lhs)
     }
 }
 
@@ -908,15 +906,15 @@ impl KnownNodeAspects {
         if loop_has_effects {
             Self::increment_effect_epoch(this);
         }
-        KnaMap_u32_AvailableExpression::maglev_EraseIf_Lambda_Lambda_ref_382_0561e(
+        <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::maglev_EraseIf_Lambda_Lambda_ref_382_0561e(
             &raw mut (*this).available_expressions_,
             &mut KnownNodeAspects_MergeForLoop_Lambda_329 { loop_has_effects: &raw mut loop_has_effects, this_: this },
         );
         let keep_invariant_loads = !loop_effects.is_null() && !(*loop_effects).unstable_aspects_cleared;
         let mut same_load = KnownNodeAspects_MergeForLoop_Lambda_345 { _empty: 0 };
         let mut merge_constant_properties = KnownNodeAspects_MergeForLoop_Lambda_350 { same_load: &raw mut same_load };
-        rt::local!(objects_written, ZoneSet_ValueNode_ptr);
-        ZoneSet_ValueNode_ptr::ctor(objects_written, zone);
+        rt::local!(objects_written, ZoneSet<*mut ValueNode>);
+        <ZoneSet<*mut ValueNode>>::ctor(objects_written, zone);
         let _objects_written = rt::guard(objects_written);
         if keep_invariant_loads {
             let mut begin_1 =
@@ -1062,15 +1060,15 @@ impl KnownNodeAspects_MergeForLoop_Lambda_350 {
     pub unsafe fn call(
         this: *const Self,
         key: PropertyKey,
-        lhs: *mut KnaMap_ValueNode_ptr_ValueNode_ptr,
-        rhs: *const KnaMap_ValueNode_ptr_ValueNode_ptr,
+        lhs: *mut maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
+        rhs: *const maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     ) -> bool {
         DestructivelyIntersect_ValueNode_ptr_4ba3(
             lhs,
             rhs,
             &mut KnownNodeAspects_MergeForLoop_Lambda_call_Lambda_353 { same_load: (*this).same_load },
         );
-        !KnaMap_ValueNode_ptr_ValueNode_ptr::empty(lhs)
+        !<maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::empty(lhs)
     }
 }
 
@@ -1156,14 +1154,14 @@ impl KnownNodeAspects_MergeForLoop_Lambda_381 {
     pub unsafe fn call(
         this: *const Self,
         key: PropertyKey,
-        lhs: *mut KnaMap_ValueNode_ptr_ValueNode_ptr,
-        rhs: *const KnaMap_ValueNode_ptr_ValueNode_ptr,
+        lhs: *mut maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
+        rhs: *const maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     ) -> bool {
         if __Cr_optional_695cf::<LoopInvariantPropertyFilter, __optional_move_base_LoopInvariantPropertyFilter_1>::__Cr_to_bool_const_f2ef7((*this).filter) {
             LoopInvariantPropertyFilter::StartKey(__Cr_optional_695cf::<LoopInvariantPropertyFilter, __optional_move_base_LoopInvariantPropertyFilter_1>::__Cr_op_arrow_27cff((*this).filter), key);
         }
         DestructivelyMerge_ValueNode_ptr_6cba(lhs, rhs, (*this).merge_object_fact, (*this).keep_forward_fact);
-        !KnaMap_ValueNode_ptr_ValueNode_ptr::empty(lhs)
+        !<maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::empty(lhs)
     }
 }
 
@@ -1177,15 +1175,19 @@ pub struct KnownNodeAspects_MergeForLoop_Lambda_387 {
 
 impl KnownNodeAspects_MergeForLoop_Lambda_387 {
     #[inline]
-    pub unsafe fn call(this: *const Self, key: PropertyKey, lhs: *mut KnaMap_ValueNode_ptr_ValueNode_ptr) -> bool {
+    pub unsafe fn call(
+        this: *const Self,
+        key: PropertyKey,
+        lhs: *mut maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
+    ) -> bool {
         if !__Cr_optional_695cf::<LoopInvariantPropertyFilter, __optional_move_base_LoopInvariantPropertyFilter_1>::__Cr_to_bool_const_f2ef7((*this).filter) || !LoopInvariantPropertyFilter::StartKey(__Cr_optional_695cf::<LoopInvariantPropertyFilter, __optional_move_base_LoopInvariantPropertyFilter_1>::__Cr_op_arrow_27cff((*this).filter), key) {
             return false;
         }
-        KnaMap_ValueNode_ptr_ValueNode_ptr::maglev_EraseIf_Lambda_Lambda_ref_382_ceac1(
+        <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::maglev_EraseIf_Lambda_Lambda_ref_382_ceac1(
             lhs,
             &mut KnownNodeAspects_MergeForLoop_Lambda_call_Lambda_390 { keep_forward_fact: (*this).keep_forward_fact },
         );
-        !KnaMap_ValueNode_ptr_ValueNode_ptr::empty(lhs)
+        !<maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::empty(lhs)
     }
 }
 
@@ -1412,16 +1414,30 @@ pub struct KnownNodeAspects_RemapPropertyAndContextNodes_1_Lambda_ref_Lambda_cal
 
 impl KnownNodeAspects_RemapPropertyAndContextNodes_0_Lambda_ref_Lambda_call_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: PropertyKey, objects: *mut KnaMap_ValueNode_ptr_ValueNode_ptr) {
-        KnaMap_ValueNode_ptr_ValueNode_ptr::maglev_RemapKeys_Lambda_ref_Lambda_ref_372_904ab(objects, (*this).remap);
+    pub unsafe fn call(
+        this: *const Self,
+        p1: PropertyKey,
+        objects: *mut maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
+    ) {
+        <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::maglev_RemapKeys_Lambda_ref_Lambda_ref_372_904ab(
+            objects,
+            (*this).remap,
+        );
     }
 }
 
 impl KnownNodeAspects_RemapPropertyAndContextNodes_1_Lambda_ref_Lambda_call_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: PropertyKey, objects: *mut KnaMap_ValueNode_ptr_ValueNode_ptr) {
-        KnaMap_ValueNode_ptr_ValueNode_ptr::maglev_RemapKeys_Lambda_ref_Lambda_ref_372_d2d46(objects, (*this).remap);
-        KnaMap_ValueNode_ptr_ValueNode_ptr::MutateValues_Lambda_ref(objects, (*this).remap_value);
+    pub unsafe fn call(
+        this: *const Self,
+        p1: PropertyKey,
+        objects: *mut maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
+    ) {
+        <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::maglev_RemapKeys_Lambda_ref_Lambda_ref_372_d2d46(
+            objects,
+            (*this).remap,
+        );
+        <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::MutateValues_Lambda_ref(objects, (*this).remap_value);
     }
 }
 
@@ -1798,14 +1814,18 @@ pub struct KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_call_Lambda_541 {
 
 impl KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_call_Lambda_541 {
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: PropertyKey, objects: *mut KnaMap_ValueNode_ptr_ValueNode_ptr) -> bool {
-        KnaMap_ValueNode_ptr_ValueNode_ptr::maglev_EraseIf_Lambda_Lambda_ref_382_8d5af(
+    pub unsafe fn call(
+        this: *const Self,
+        p1: PropertyKey,
+        objects: *mut maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
+    ) -> bool {
+        <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::maglev_EraseIf_Lambda_Lambda_ref_382_8d5af(
             objects,
             &mut KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_call_Lambda_call_Lambda {
                 should_remove: (*this).should_remove,
             },
         );
-        KnaMap_ValueNode_ptr_ValueNode_ptr::empty(objects)
+        <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::empty(objects)
     }
 }
 
@@ -2031,19 +2051,20 @@ impl KnownNodeAspects {
         if KnaMap_PropertyKey_959f_const_iterator::op_eq(
             &raw const const_it,
             &KnaMap_PropertyKey_959f::end(&raw const (*this).loaded_properties_),
-        ) || KnaMap_ValueNode_ptr_ValueNode_ptr::empty(
+        ) || <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::empty(
             &raw const (*KnaMap_PropertyKey_959f_const_iterator::op_arrow(&raw const const_it)).second,
         ) {
             return;
         }
         let it = KnaMap_PropertyKey_959f::find(&raw mut (*this).loaded_properties_, &PropertyKey::Elements());
-        let dropped_any = KnaMap_ValueNode_ptr_ValueNode_ptr::maglev_EraseIf_Lambda_Lambda_ref_382_df26d(
-            &raw mut (*it.op_arrow()).second,
-            &mut KnownNodeAspects_ClearUnstableNodeAspectsForElementsTransition_Lambda_700 {
-                this_: this,
-                MaybeAliases: &raw mut MaybeAliases,
-            },
-        ) > 0;
+        let dropped_any =
+            <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::maglev_EraseIf_Lambda_Lambda_ref_382_df26d(
+                &raw mut (*it.op_arrow()).second,
+                &mut KnownNodeAspects_ClearUnstableNodeAspectsForElementsTransition_Lambda_700 {
+                    this_: this,
+                    MaybeAliases: &raw mut MaybeAliases,
+                },
+            ) > 0;
         if dropped_any && ((*v8_flags.p()).trace_maglev_kna.to_bool() && is_tracing_enabled) {
             ostream::__Cr_op_shl_fn_54236(
                 op_shl_char_traits_i8_i8_ptr(
@@ -2170,8 +2191,9 @@ impl KnownNodeAspects {
             maglev_KnaMap_49a03::<tuple_ValueNode_ptr_i32>::new(&raw const (*other).loaded_context_constants_);
         (*this).loaded_context_slots_ =
             maglev_KnaMap_49a03::<tuple_ValueNode_ptr_i32>::new_Pool_ptr(&raw mut (*(*this).pool_).context_slots_pool);
-        (*this).available_expressions_ =
-            KnaMap_u32_AvailableExpression::new(&raw mut (*(*this).pool_).available_expressions_pool);
+        (*this).available_expressions_ = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::new(
+            &raw mut (*(*this).pool_).available_expressions_pool,
+        );
         (*this).side_effects_require_invalidation_ = false;
         (*this).may_have_aliasing_contexts_ = known_node_aspects_context_slot_loads_alias::kNever;
         (*this).effect_epoch_ = (*other).effect_epoch_;
@@ -2272,12 +2294,19 @@ impl KnownNodeAspects {
         // across loop headers.
         // TODO(olivf): Only do this if the loop contains write effects.
         Self::increment_effect_epoch(this);
-        let mut begin_2 = KnaMap_u32_AvailableExpression::begin(&raw const (*other).available_expressions_);
-        let end_2 = KnaMap_u32_AvailableExpression::end(&raw const (*other).available_expressions_);
+        let mut begin_2 = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::begin(
+            &raw const (*other).available_expressions_,
+        );
+        let end_2 = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+            &raw const (*other).available_expressions_,
+        );
         while KnaMap_u32_AvailableExpression_const_iterator::op_ne(&raw const begin_2, &raw const end_2) {
             let e = KnaMap_u32_AvailableExpression_const_iterator::op_deref(&raw const begin_2);
             if (*e).second.effect_epoch >= (*this).effect_epoch_ {
-                KnaMap_u32_AvailableExpression::emplace(&raw mut (*this).available_expressions_, e);
+                <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::emplace(
+                    &raw mut (*this).available_expressions_,
+                    e,
+                );
             }
             KnaMap_u32_AvailableExpression_const_iterator::maglev_op_inc_d4afb(&raw mut begin_2);
         }
@@ -2306,12 +2335,12 @@ impl KnownNodeAspects_ctor_Lambda_790 {
     pub unsafe fn call(
         this: *const Self,
         key: PropertyKey,
-        props_for_key: *mut KnaMap_ValueNode_ptr_ValueNode_ptr,
+        props_for_key: *mut maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     ) -> bool {
         if !LoopInvariantPropertyFilter::StartKey((*this).filter, key) {
             return true;
         }
-        KnaMap_ValueNode_ptr_ValueNode_ptr::maglev_EraseIf_Lambda_Lambda_ref_382_9c65f(
+        <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::maglev_EraseIf_Lambda_Lambda_ref_382_9c65f(
             props_for_key,
             &mut KnownNodeAspects_ctor_Lambda_call_Lambda { filter: (*this).filter },
         );
@@ -2453,8 +2482,8 @@ impl KnownNodeAspects_IsCompatibleWithLoopHeader_Lambda {
     #[inline]
     pub unsafe fn call_051c(
         this: *const Self,
-        a: *const KnaMap_ValueNode_ptr_ValueNode_ptr,
-        b: *const KnaMap_ValueNode_ptr_ValueNode_ptr,
+        a: *const maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
+        b: *const maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     ) -> bool {
         AspectIncludes_fd87(a, b, Some(SameValue), std::ptr::null_mut::<rt::c_void>())
     }
@@ -2580,8 +2609,9 @@ impl KnownNodeAspects {
                 value,
             ),
         );
-        let it = __Cr_get_T_610_8d36b::<KnaMap_0f6e_iterator, bool>(&raw mut parts);
-        let inserted = __Cr_get_T_610_04e97::<KnaMap_0f6e_iterator, bool>(&raw mut parts);
+        let it = __Cr_get_T_610_8d36b::<KnaMap_iterator<tuple_ValueNode_ptr_i32, *mut ValueNode>, bool>(&raw mut parts);
+        let inserted =
+            __Cr_get_T_610_04e97::<KnaMap_iterator<tuple_ValueNode_ptr_i32, *mut ValueNode>, bool>(&raw mut parts);
         if !*inserted {
             (*(*it).op_arrow()).second = value;
             return false;
@@ -2821,7 +2851,9 @@ impl KnownNodeAspects {
             c"Loaded Context Slots".as_ptr(),
             &raw const (*this).loaded_context_slots_,
         );
-        if !KnaMap_u32_AvailableExpression::empty(&raw const (*this).available_expressions_) {
+        if !<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::empty(
+            &raw const (*this).available_expressions_,
+        ) {
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
@@ -2832,8 +2864,12 @@ impl KnownNodeAspects {
                 ),
                 c"\n".as_ptr(),
             );
-            let mut begin_2 = KnaMap_u32_AvailableExpression::begin(&raw const (*this).available_expressions_);
-            let end_2 = KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_);
+            let mut begin_2 = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::begin(
+                &raw const (*this).available_expressions_,
+            );
+            let end_2 = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            );
             while KnaMap_u32_AvailableExpression_const_iterator::op_ne(&raw const begin_2, &raw const end_2) {
                 let parts_2 = KnaMap_u32_AvailableExpression_const_iterator::op_deref(&raw const begin_2);
                 let hash = __Cr_get_T_604_b0417::<u32, KnownNodeAspects_AvailableExpression>(parts_2);
@@ -2952,8 +2988,8 @@ impl KnownNodeAspects_Print_Lambda_1079 {
         let end_1 = KnaMap_PropertyKey_959f::end(properties);
         while KnaMap_PropertyKey_959f_const_iterator::op_ne(&raw const begin_1, &raw const end_1) {
             let parts = KnaMap_PropertyKey_959f_const_iterator::op_deref(&raw const begin_1);
-            let key = __Cr_get_T_604_b0417::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>(parts);
-            let map = __Cr_get_T_604_94f2d::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>(parts);
+            let key = __Cr_get_T_604_b0417::<PropertyKey, maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>(parts);
+            let map = __Cr_get_T_604_94f2d::<PropertyKey, maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>(parts);
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_PropertyKey(
@@ -2968,8 +3004,8 @@ impl KnownNodeAspects_Print_Lambda_1079 {
                 c": { ".as_ptr(),
             );
             let mut is_first = true;
-            let mut begin_2 = KnaMap_ValueNode_ptr_ValueNode_ptr::begin(map);
-            let end_2 = KnaMap_ValueNode_ptr_ValueNode_ptr::end(map);
+            let mut begin_2 = <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::begin(map);
+            let end_2 = <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::end(map);
             while KnaMap_ValueNode_ptr_ValueNode_ptr_const_iterator::op_ne(&raw const begin_2, &raw const end_2) {
                 let parts_2 = KnaMap_ValueNode_ptr_ValueNode_ptr_const_iterator::op_deref(&raw const begin_2);
                 let object = __Cr_get_T_604_b0417::<*mut ValueNode, *mut ValueNode>(parts_2);
@@ -3222,13 +3258,14 @@ impl NodeInfo_AlternativeNodes {
     #[inline]
     pub unsafe fn maglev_get_or_set_int32_Lambda_Lambda_169_cd56c(
         this: *mut Self,
-        create: MaglevReducer_GetInt32ElementIndex_Lambda<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+        create: MaglevReducer_GetInt32ElementIndex_Lambda<MaglevGraphBuilder>,
     ) -> *mut ValueNode {
         let existing_alt = Self::int32(this);
         if !existing_alt.is_null() {
             return existing_alt;
         }
-        let new_alt = MaglevReducer_GetInt32ElementIndex_Lambda::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::maglev_call_const_d16da(&raw const create);
+        let new_alt =
+            <MaglevReducer_GetInt32ElementIndex_Lambda<MaglevGraphBuilder>>::maglev_call_const_d16da(&raw const create);
         if !new_alt.is_null() {
             return Self::set_int32(this, new_alt);
         }
@@ -3596,7 +3633,7 @@ pub struct KnownNodeAspects {
     /// Flushed after side-effecting calls.
     pub loaded_context_slots_: maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32>,
     /// For CSE.
-    pub available_expressions_: KnaMap_u32_AvailableExpression,
+    pub available_expressions_: maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>,
     /// This is an optimization. We track whether any NodeInfos require work on
     /// side effects. If not, we don't even iterate over NodeInfos.
     pub side_effects_require_invalidation_: bool,
@@ -3613,7 +3650,7 @@ impl KnownNodeAspects {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         KnaMap_ValueNode_ptr_NodeInfo::maglev_dtor_ca7bf(&raw mut (*this).node_infos_);
-        KnaMap_u32_AvailableExpression::dtor(&raw mut (*this).available_expressions_);
+        <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::dtor(&raw mut (*this).available_expressions_);
         maglev_KnaMap_49a03::<tuple_ValueNode_ptr_i32>::dtor(&raw mut (*this).loaded_context_slots_);
         maglev_KnaMap_49a03::<tuple_ValueNode_ptr_i32>::dtor(&raw mut (*this).loaded_context_constants_);
         KnaMap_58f6::dtor(&raw mut (*this).loaded_tagged_keyed_properties_);
@@ -3749,7 +3786,9 @@ impl
 impl KnownNodeAspects {
     #[inline]
     pub unsafe fn ClearAvailableExpressions(this: *mut Self) {
-        KnaMap_u32_AvailableExpression::clear(&raw mut (*this).available_expressions_);
+        <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::clear(
+            &raw mut (*this).available_expressions_,
+        );
     }
 
     /// Returned `NodeInfo*` pointers (from `TryGetInfoFor`,
@@ -3800,8 +3839,8 @@ impl KnownNodeAspects {
     ) -> *mut NodeInfo {
         node = Self::GetCanonical(node);
         let mut parts = KnaMap_ValueNode_ptr_NodeInfo::try_emplace(&raw mut (*this).node_infos_, &raw const node);
-        let info_it = __Cr_get_T_610_8d36b::<KnaMap_ValueNode_ptr_NodeInfo_iterator, bool>(&raw mut parts);
-        let inserted = __Cr_get_T_610_04e97::<KnaMap_ValueNode_ptr_NodeInfo_iterator, bool>(&raw mut parts);
+        let info_it = __Cr_get_T_610_8d36b::<KnaMap_iterator<*mut ValueNode, NodeInfo>, bool>(&raw mut parts);
+        let inserted = __Cr_get_T_610_04e97::<KnaMap_iterator<*mut ValueNode, NodeInfo>, bool>(&raw mut parts);
         let res = &raw mut (*(*info_it).op_arrow()).second;
         if *inserted {
             NodeInfo::IntersectType(res, ValueNode::GetStaticType(node, broker));
@@ -3974,7 +4013,7 @@ impl KnownNodeAspects {
         this: *mut Self,
         constness: PropertyConstness,
         key: PropertyKey,
-    ) -> *mut KnaMap_ValueNode_ptr_ValueNode_ptr {
+    ) -> *mut maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode> {
         let properties: *mut KnaMap_PropertyKey_959f = if constness == property_constness::kConst {
             &raw mut (*this).loaded_constant_properties_
         } else {
@@ -3999,10 +4038,10 @@ impl KnownNodeAspects {
             &raw const it,
             &KnaMap_PropertyKey_959f::end(&raw const (*this).loaded_properties_),
         ) {
-            if !KnaMap_ValueNode_ptr_ValueNode_ptr::empty(
+            if !<maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::empty(
                 &raw const (*KnaMap_PropertyKey_959f_const_iterator::op_arrow(&raw const it)).second,
             ) {
-                KnaMap_ValueNode_ptr_ValueNode_ptr::maglev_clear_7782b(
+                <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::maglev_clear_7782b(
                     &raw mut (*KnaMap_PropertyKey_959f::find(&raw mut (*this).loaded_properties_, &raw const key)
                         .op_arrow())
                     .second,
@@ -4090,18 +4129,25 @@ impl KnownNodeAspects {
         hash: u32,
         inputs: *mut __Cr_array_92459<*mut ValueNode>,
     ) -> *mut NodeT {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<NodeT>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<NodeT>();
         }
         let sanity_check =
@@ -4127,7 +4173,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<NodeT>()
     }
@@ -4138,18 +4187,25 @@ impl KnownNodeAspects {
         hash: u32,
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, N>,
     ) -> *mut NodeT {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<NodeT>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<NodeT>();
         }
         let sanity_check = NodeBase::Is::<M>(candidate)
@@ -4175,7 +4231,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<NodeT>()
     }
@@ -4186,18 +4245,25 @@ impl KnownNodeAspects {
         hash: u32,
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, N>,
     ) -> *mut NodeT {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<NodeT>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<NodeT>();
         }
         let sanity_check = NodeBase::Is::<M>(candidate)
@@ -4225,7 +4291,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<NodeT>()
     }
@@ -4242,18 +4311,25 @@ impl KnownNodeAspects {
         args_7: *mut IsArrayLength,
         args_8: *mut OptionalRef<MapRef>,
     ) -> *mut LoadTaggedField {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<LoadTaggedField>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<LoadTaggedField>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_LoadTaggedField }>(candidate)
@@ -4286,7 +4362,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<LoadTaggedField>()
     }
@@ -4297,18 +4376,25 @@ impl KnownNodeAspects {
         hash: u32,
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 3>,
     ) -> *mut NodeT {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<NodeT>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<NodeT>();
         }
         let sanity_check = NodeBase::Is::<N>(candidate)
@@ -4337,7 +4423,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<NodeT>()
     }
@@ -4349,7 +4438,7 @@ impl KnownNodeAspects {
         if epoch == Self::kEffectEpochOverflow {
             return;
         }
-        KnaMap_u32_AvailableExpression::emplace_AvailableExpression(
+        <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::emplace_AvailableExpression(
             &raw mut (*this).available_expressions_,
             &raw const hash,
             &mut KnownNodeAspects_AvailableExpression { node: node as *mut NodeBase, effect_epoch: epoch },
@@ -4414,18 +4503,25 @@ impl KnownNodeAspects {
         args: *const AssertCondition,
         args_4: *const AbortReason,
     ) -> *mut AssertInt32 {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<AssertInt32>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<AssertInt32>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_AssertInt32 }>(candidate)
@@ -4454,7 +4550,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<AssertInt32>()
     }
@@ -4467,18 +4566,25 @@ impl KnownNodeAspects {
         args: *mut AssertCondition,
         args_4: *mut AbortReason,
     ) -> *mut AssertInt32 {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<AssertInt32>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<AssertInt32>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_AssertInt32 }>(candidate)
@@ -4507,7 +4613,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<AssertInt32>()
     }
@@ -4519,18 +4628,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_92459<*mut ValueNode>,
         args: *mut bool,
     ) -> *mut AssertPeeled {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<AssertPeeled>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<AssertPeeled>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_AssertPeeled }>(candidate)
@@ -4559,7 +4675,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<AssertPeeled>()
     }
@@ -4571,18 +4690,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_92459<*mut ValueNode>,
         args: *const bool,
     ) -> *mut AssertPeeled {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<AssertPeeled>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<AssertPeeled>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_AssertPeeled }>(candidate)
@@ -4611,7 +4737,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<AssertPeeled>()
     }
@@ -4623,18 +4752,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *const ZoneCompactSet<MapRef>,
     ) -> *mut AssumeMap {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<AssumeMap>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<AssumeMap>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_AssumeMap }>(candidate)
@@ -4665,7 +4801,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<AssumeMap>()
     }
@@ -4677,18 +4816,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *mut ZoneCompactSet<MapRef>,
     ) -> *mut AssumeMap {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<AssumeMap>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<AssumeMap>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_AssumeMap }>(candidate)
@@ -4719,7 +4865,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<AssumeMap>()
     }
@@ -4731,18 +4880,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
         args: *mut Operation,
     ) -> *mut BigIntBinaryOperation {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<BigIntBinaryOperation>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<BigIntBinaryOperation>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_BigIntBinaryOperation }>(candidate)
@@ -4771,7 +4927,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<BigIntBinaryOperation>()
     }
@@ -4783,18 +4942,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
         args: *const Operation,
     ) -> *mut BigIntBinaryOperation {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<BigIntBinaryOperation>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<BigIntBinaryOperation>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_BigIntBinaryOperation }>(candidate)
@@ -4823,7 +4989,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<BigIntBinaryOperation>()
     }
@@ -4835,18 +5004,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
         args: *mut Operation,
     ) -> *mut BigIntCompare {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<BigIntCompare>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<BigIntCompare>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_BigIntCompare }>(candidate)
@@ -4875,7 +5051,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<BigIntCompare>()
     }
@@ -4887,18 +5066,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
         args: *const Operation,
     ) -> *mut BigIntCompare {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<BigIntCompare>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<BigIntCompare>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_BigIntCompare }>(candidate)
@@ -4927,7 +5113,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<BigIntCompare>()
     }
@@ -4939,18 +5128,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
         args: *mut BuiltinStringPrototypeCharCodeOrCodePointAt_Mode,
     ) -> *mut BuiltinStringPrototypeCharCodeOrCodePointAt {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<BuiltinStringPrototypeCharCodeOrCodePointAt>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<BuiltinStringPrototypeCharCodeOrCodePointAt>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_fc53 }>(candidate)
@@ -4983,7 +5179,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<BuiltinStringPrototypeCharCodeOrCodePointAt>()
     }
@@ -4995,18 +5194,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *const CheckType,
     ) -> *mut CheckDetectableCallable {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckDetectableCallable>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckDetectableCallable>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckDetectableCallable }>(candidate)
@@ -5035,7 +5241,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckDetectableCallable>()
     }
@@ -5047,18 +5256,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *mut CheckType,
     ) -> *mut CheckDetectableCallable {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckDetectableCallable>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckDetectableCallable>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckDetectableCallable }>(candidate)
@@ -5087,7 +5303,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckDetectableCallable>()
     }
@@ -5099,18 +5318,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
         args: *const DeoptimizeReason,
     ) -> *mut CheckDynamicValue {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckDynamicValue>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckDynamicValue>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckDynamicValue }>(candidate)
@@ -5139,7 +5365,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckDynamicValue>()
     }
@@ -5151,18 +5380,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
         args: *mut DeoptimizeReason,
     ) -> *mut CheckDynamicValue {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckDynamicValue>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckDynamicValue>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckDynamicValue }>(candidate)
@@ -5191,7 +5427,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckDynamicValue>()
     }
@@ -5204,18 +5443,25 @@ impl KnownNodeAspects {
         args: *const Float64,
         args_4: *const DeoptimizeReason,
     ) -> *mut CheckFloat64SameValue {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckFloat64SameValue>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckFloat64SameValue>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckFloat64SameValue }>(candidate)
@@ -5244,7 +5490,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckFloat64SameValue>()
     }
@@ -5257,18 +5506,25 @@ impl KnownNodeAspects {
         args: *mut Float64,
         args_4: *mut DeoptimizeReason,
     ) -> *mut CheckFloat64SameValue {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckFloat64SameValue>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckFloat64SameValue>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckFloat64SameValue }>(candidate)
@@ -5297,7 +5553,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckFloat64SameValue>()
     }
@@ -5312,18 +5571,25 @@ impl KnownNodeAspects {
         args_5: *mut i32,
         args_6: *mut CheckType,
     ) -> *mut CheckHomomorphicMap {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckHomomorphicMap>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckHomomorphicMap>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckHomomorphicMap }>(candidate)
@@ -5354,7 +5620,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckHomomorphicMap>()
     }
@@ -5368,18 +5637,25 @@ impl KnownNodeAspects {
         args_4: *const InstanceType,
         args_5: *const InstanceType,
     ) -> *mut CheckInstanceType {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckInstanceType>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckInstanceType>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckInstanceType }>(candidate)
@@ -5408,7 +5684,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckInstanceType>()
     }
@@ -5422,18 +5701,25 @@ impl KnownNodeAspects {
         args_4: *mut InstanceType,
         args_5: *mut InstanceType,
     ) -> *mut CheckInstanceType {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckInstanceType>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckInstanceType>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckInstanceType }>(candidate)
@@ -5462,7 +5748,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckInstanceType>()
     }
@@ -5475,18 +5764,25 @@ impl KnownNodeAspects {
         args: *const AssertCondition,
         args_4: *const DeoptimizeReason,
     ) -> *mut CheckInt32Condition {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckInt32Condition>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckInt32Condition>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckInt32Condition }>(candidate)
@@ -5515,7 +5811,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckInt32Condition>()
     }
@@ -5528,18 +5827,25 @@ impl KnownNodeAspects {
         args: *mut AssertCondition,
         args_4: *mut DeoptimizeReason,
     ) -> *mut CheckInt32Condition {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckInt32Condition>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckInt32Condition>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckInt32Condition }>(candidate)
@@ -5568,7 +5874,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckInt32Condition>()
     }
@@ -5581,18 +5890,25 @@ impl KnownNodeAspects {
         args: *mut AssertCondition,
         args_4: *mut DeoptimizeReason,
     ) -> *mut CheckInt32Condition {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckInt32Condition>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckInt32Condition>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckInt32Condition }>(candidate)
@@ -5621,7 +5937,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckInt32Condition>()
     }
@@ -5633,18 +5952,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
         args: *const ExternalArrayType,
     ) -> *mut CheckJSDataViewBounds {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckJSDataViewBounds>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckJSDataViewBounds>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckJSDataViewBounds }>(candidate)
@@ -5673,7 +5999,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckJSDataViewBounds>()
     }
@@ -5685,18 +6014,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
         args: *mut ExternalArrayType,
     ) -> *mut CheckJSDataViewBounds {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckJSDataViewBounds>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckJSDataViewBounds>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckJSDataViewBounds }>(candidate)
@@ -5725,7 +6061,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckJSDataViewBounds>()
     }
@@ -5737,18 +6076,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *const CheckType,
     ) -> *mut CheckJSReceiverOrNullOrUndefined {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckJSReceiverOrNullOrUndefined>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckJSReceiverOrNullOrUndefined>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckJSReceiverOrNullOrUndefined }>(candidate)
@@ -5777,7 +6123,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckJSReceiverOrNullOrUndefined>()
     }
@@ -5789,18 +6138,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *mut CheckType,
     ) -> *mut CheckJSReceiverOrNullOrUndefined {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckJSReceiverOrNullOrUndefined>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckJSReceiverOrNullOrUndefined>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckJSReceiverOrNullOrUndefined }>(candidate)
@@ -5829,7 +6185,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckJSReceiverOrNullOrUndefined>()
     }
@@ -5841,18 +6200,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *mut NodeType,
     ) -> *mut CheckMaglevType {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckMaglevType>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckMaglevType>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckMaglevType }>(candidate)
@@ -5883,7 +6249,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckMaglevType>()
     }
@@ -5895,18 +6264,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
         args: *const ZoneCompactSet<MapRef>,
     ) -> *mut CheckMapsWithAlreadyLoadedMap {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckMapsWithAlreadyLoadedMap>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckMapsWithAlreadyLoadedMap>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckMapsWithAlreadyLoadedMap }>(candidate)
@@ -5937,7 +6313,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckMapsWithAlreadyLoadedMap>()
     }
@@ -5949,18 +6328,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *const Object_Conversion,
     ) -> *mut CheckNumber {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckNumber>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckNumber>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckNumber }>(candidate)
@@ -5989,7 +6375,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckNumber>()
     }
@@ -6001,18 +6390,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *mut Object_Conversion,
     ) -> *mut CheckNumber {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckNumber>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckNumber>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckNumber }>(candidate)
@@ -6041,7 +6437,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckNumber>()
     }
@@ -6053,18 +6452,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *mut Object_Conversion,
     ) -> *mut CheckNumber {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckNumber>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckNumber>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckNumber }>(candidate)
@@ -6093,7 +6499,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckNumber>()
     }
@@ -6105,18 +6514,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *const CheckType,
     ) -> *mut CheckString {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckString>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckString>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckString }>(candidate)
@@ -6145,7 +6561,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckString>()
     }
@@ -6157,18 +6576,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *mut CheckType,
     ) -> *mut CheckString {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckString>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckString>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckString }>(candidate)
@@ -6197,7 +6623,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckString>()
     }
@@ -6209,18 +6638,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *const CheckType,
     ) -> *mut CheckStringOrOddball {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckStringOrOddball>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckStringOrOddball>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckStringOrOddball }>(candidate)
@@ -6249,7 +6685,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckStringOrOddball>()
     }
@@ -6261,18 +6700,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *mut CheckType,
     ) -> *mut CheckStringOrOddball {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckStringOrOddball>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckStringOrOddball>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckStringOrOddball }>(candidate)
@@ -6301,7 +6747,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckStringOrOddball>()
     }
@@ -6313,18 +6762,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *const CheckType,
     ) -> *mut CheckStringOrStringWrapper {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckStringOrStringWrapper>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckStringOrStringWrapper>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckStringOrStringWrapper }>(candidate)
@@ -6353,7 +6809,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckStringOrStringWrapper>()
     }
@@ -6365,18 +6824,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *mut CheckType,
     ) -> *mut CheckStringOrStringWrapper {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckStringOrStringWrapper>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckStringOrStringWrapper>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckStringOrStringWrapper }>(candidate)
@@ -6405,7 +6871,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckStringOrStringWrapper>()
     }
@@ -6417,18 +6886,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *const CheckType,
     ) -> *mut CheckSymbol {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckSymbol>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckSymbol>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckSymbol }>(candidate)
@@ -6457,7 +6933,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckSymbol>()
     }
@@ -6469,18 +6948,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *mut CheckType,
     ) -> *mut CheckSymbol {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckSymbol>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckSymbol>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckSymbol }>(candidate)
@@ -6509,7 +6995,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckSymbol>()
     }
@@ -6521,18 +7010,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *mut TypedArrayAccessMode,
     ) -> *mut CheckTypedArrayValid {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckTypedArrayValid>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckTypedArrayValid>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckTypedArrayValid }>(candidate)
@@ -6563,7 +7059,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckTypedArrayValid>()
     }
@@ -6576,18 +7075,25 @@ impl KnownNodeAspects {
         args: *const HeapObjectRef,
         args_4: *const DeoptimizeReason,
     ) -> *mut CheckValue {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckValue>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckValue>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckValue }>(candidate)
@@ -6616,7 +7122,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckValue>()
     }
@@ -6629,18 +7138,25 @@ impl KnownNodeAspects {
         args: *mut HeapObjectRef,
         args_4: *mut DeoptimizeReason,
     ) -> *mut CheckValue {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckValue>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckValue>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckValue }>(candidate)
@@ -6669,7 +7185,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckValue>()
     }
@@ -6682,18 +7201,25 @@ impl KnownNodeAspects {
         args: *mut HeapObjectRef,
         args_4: *mut DeoptimizeReason,
     ) -> *mut CheckValue {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckValue>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckValue>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckValue }>(candidate)
@@ -6722,7 +7248,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckValue>()
     }
@@ -6735,18 +7264,25 @@ impl KnownNodeAspects {
         args: *const i32,
         args_4: *const DeoptimizeReason,
     ) -> *mut CheckValueEqualsInt32 {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckValueEqualsInt32>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckValueEqualsInt32>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckValueEqualsInt32 }>(candidate)
@@ -6777,7 +7313,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckValueEqualsInt32>()
     }
@@ -6790,18 +7329,25 @@ impl KnownNodeAspects {
         args: *mut i32,
         args_4: *mut DeoptimizeReason,
     ) -> *mut CheckValueEqualsInt32 {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckValueEqualsInt32>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckValueEqualsInt32>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckValueEqualsInt32 }>(candidate)
@@ -6830,7 +7376,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckValueEqualsInt32>()
     }
@@ -6843,18 +7392,25 @@ impl KnownNodeAspects {
         args: *const InternalizedStringRef,
         args_4: *const DeoptimizeReason,
     ) -> *mut CheckValueEqualsString {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckValueEqualsString>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckValueEqualsString>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckValueEqualsString }>(candidate)
@@ -6885,7 +7441,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckValueEqualsString>()
     }
@@ -6898,18 +7457,25 @@ impl KnownNodeAspects {
         args: *mut InternalizedStringRef,
         args_4: *mut DeoptimizeReason,
     ) -> *mut CheckValueEqualsString {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckValueEqualsString>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckValueEqualsString>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckValueEqualsString }>(candidate)
@@ -6940,7 +7506,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckValueEqualsString>()
     }
@@ -6952,18 +7521,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *const CheckType,
     ) -> *mut CheckedInternalizedString {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckedInternalizedString>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckedInternalizedString>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckedInternalizedString }>(candidate)
@@ -6992,7 +7568,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckedInternalizedString>()
     }
@@ -7004,18 +7583,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *mut CheckType,
     ) -> *mut CheckedInternalizedString {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckedInternalizedString>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckedInternalizedString>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckedInternalizedString }>(candidate)
@@ -7044,7 +7630,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckedInternalizedString>()
     }
@@ -7056,18 +7645,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *const NodeType,
     ) -> *mut CheckedNumberOrOddballToFloat64 {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckedNumberOrOddballToFloat64>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckedNumberOrOddballToFloat64>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckedNumberOrOddballToFloat64 }>(candidate)
@@ -7096,7 +7692,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckedNumberOrOddballToFloat64>()
     }
@@ -7108,18 +7707,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *mut NodeType,
     ) -> *mut CheckedNumberOrOddballToFloat64 {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckedNumberOrOddballToFloat64>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckedNumberOrOddballToFloat64>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckedNumberOrOddballToFloat64 }>(candidate)
@@ -7148,7 +7754,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckedNumberOrOddballToFloat64>()
     }
@@ -7160,18 +7769,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *const NodeType,
     ) -> *mut CheckedNumberOrOddballToHoleyFloat64 {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckedNumberOrOddballToHoleyFloat64>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckedNumberOrOddballToHoleyFloat64>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_c34b }>(candidate)
@@ -7202,7 +7818,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckedNumberOrOddballToHoleyFloat64>()
     }
@@ -7214,18 +7833,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *mut NodeType,
     ) -> *mut CheckedNumberOrOddballToHoleyFloat64 {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckedNumberOrOddballToHoleyFloat64>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckedNumberOrOddballToHoleyFloat64>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_c34b }>(candidate)
@@ -7256,7 +7882,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckedNumberOrOddballToHoleyFloat64>()
     }
@@ -7268,18 +7897,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *const CheckType,
     ) -> *mut CheckedObjectToIndex {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckedObjectToIndex>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckedObjectToIndex>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckedObjectToIndex }>(candidate)
@@ -7308,7 +7944,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckedObjectToIndex>()
     }
@@ -7320,18 +7959,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *mut CheckType,
     ) -> *mut CheckedObjectToIndex {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<CheckedObjectToIndex>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<CheckedObjectToIndex>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckedObjectToIndex }>(candidate)
@@ -7360,7 +8006,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<CheckedObjectToIndex>()
     }
@@ -7372,18 +8021,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
         args: *mut Operation,
     ) -> *mut Float64Compare {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<Float64Compare>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<Float64Compare>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_Float64Compare }>(candidate)
@@ -7412,7 +8068,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<Float64Compare>()
     }
@@ -7424,18 +8083,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
         args: *const Operation,
     ) -> *mut Float64Compare {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<Float64Compare>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<Float64Compare>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_Float64Compare }>(candidate)
@@ -7464,7 +8130,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<Float64Compare>()
     }
@@ -7476,18 +8145,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
         args: *const Float64Ieee754Binary_Ieee754Function,
     ) -> *mut Float64Ieee754Binary {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<Float64Ieee754Binary>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<Float64Ieee754Binary>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_Float64Ieee754Binary }>(candidate)
@@ -7516,7 +8192,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<Float64Ieee754Binary>()
     }
@@ -7528,18 +8207,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
         args: *mut Float64Ieee754Binary_Ieee754Function,
     ) -> *mut Float64Ieee754Binary {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<Float64Ieee754Binary>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<Float64Ieee754Binary>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_Float64Ieee754Binary }>(candidate)
@@ -7568,7 +8254,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<Float64Ieee754Binary>()
     }
@@ -7580,18 +8269,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *const Float64Ieee754Unary_Ieee754Function,
     ) -> *mut Float64Ieee754Unary {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<Float64Ieee754Unary>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<Float64Ieee754Unary>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_Float64Ieee754Unary }>(candidate)
@@ -7620,7 +8316,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<Float64Ieee754Unary>()
     }
@@ -7632,18 +8331,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *mut Float64Ieee754Unary_Ieee754Function,
     ) -> *mut Float64Ieee754Unary {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<Float64Ieee754Unary>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<Float64Ieee754Unary>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_Float64Ieee754Unary }>(candidate)
@@ -7672,7 +8378,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<Float64Ieee754Unary>()
     }
@@ -7684,18 +8393,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *const Float64Round_Kind,
     ) -> *mut Float64Round {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<Float64Round>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<Float64Round>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_Float64Round }>(candidate)
@@ -7724,7 +8440,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<Float64Round>()
     }
@@ -7736,18 +8455,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *mut Float64Round_Kind,
     ) -> *mut Float64Round {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<Float64Round>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<Float64Round>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_Float64Round }>(candidate)
@@ -7776,7 +8502,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<Float64Round>()
     }
@@ -7788,18 +8517,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *mut Float64Round_Kind,
     ) -> *mut Float64Round {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<Float64Round>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<Float64Round>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_Float64Round }>(candidate)
@@ -7828,7 +8564,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<Float64Round>()
     }
@@ -7840,18 +8579,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *mut bool,
     ) -> *mut Float64ToBoolean {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<Float64ToBoolean>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<Float64ToBoolean>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_Float64ToBoolean }>(candidate)
@@ -7880,7 +8626,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<Float64ToBoolean>()
     }
@@ -7892,18 +8641,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *const bool,
     ) -> *mut Float64ToBoolean {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<Float64ToBoolean>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<Float64ToBoolean>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_Float64ToBoolean }>(candidate)
@@ -7932,7 +8688,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<Float64ToBoolean>()
     }
@@ -7943,18 +8702,25 @@ impl KnownNodeAspects {
         hash: u32,
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
     ) -> *mut Float64ToSilencedFloat64 {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<Float64ToSilencedFloat64>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<Float64ToSilencedFloat64>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_Float64ToSilencedFloat64 }>(candidate)
@@ -7983,7 +8749,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<Float64ToSilencedFloat64>()
     }
@@ -7995,18 +8764,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *const NumberConversionMode,
     ) -> *mut Float64ToTagged {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<Float64ToTagged>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<Float64ToTagged>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_Float64ToTagged }>(candidate)
@@ -8035,7 +8811,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<Float64ToTagged>()
     }
@@ -8047,18 +8826,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *mut NumberConversionMode,
     ) -> *mut Float64ToTagged {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<Float64ToTagged>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<Float64ToTagged>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_Float64ToTagged }>(candidate)
@@ -8087,7 +8873,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<Float64ToTagged>()
     }
@@ -8098,18 +8887,25 @@ impl KnownNodeAspects {
         hash: u32,
         inputs: *mut __Cr_array_92459<*mut ValueNode>,
     ) -> *mut GetContinuationPreservedEmbedderData {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<GetContinuationPreservedEmbedderData>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<GetContinuationPreservedEmbedderData>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_1ed2 }>(candidate)
@@ -8137,7 +8933,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<GetContinuationPreservedEmbedderData>()
     }
@@ -8149,18 +8948,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *const NumberConversionMode,
     ) -> *mut HoleyFloat64ToTagged {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<HoleyFloat64ToTagged>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<HoleyFloat64ToTagged>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_HoleyFloat64ToTagged }>(candidate)
@@ -8189,7 +8995,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<HoleyFloat64ToTagged>()
     }
@@ -8201,18 +9010,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *mut NumberConversionMode,
     ) -> *mut HoleyFloat64ToTagged {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<HoleyFloat64ToTagged>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<HoleyFloat64ToTagged>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_HoleyFloat64ToTagged }>(candidate)
@@ -8241,7 +9057,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<HoleyFloat64ToTagged>()
     }
@@ -8254,18 +9073,25 @@ impl KnownNodeAspects {
         args: *mut Register,
         args_4: *mut NodeType,
     ) -> *mut InitialValue {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<InitialValue>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<InitialValue>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_InitialValue }>(candidate)
@@ -8294,7 +9120,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<InitialValue>()
     }
@@ -8307,18 +9136,25 @@ impl KnownNodeAspects {
         args: *mut Register,
         args_4: *mut NodeType,
     ) -> *mut InitialValue {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<InitialValue>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<InitialValue>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_InitialValue }>(candidate)
@@ -8347,7 +9183,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<InitialValue>()
     }
@@ -8359,18 +9198,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
         args: *mut Operation,
     ) -> *mut Int32Compare {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<Int32Compare>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<Int32Compare>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_Int32Compare }>(candidate)
@@ -8399,7 +9245,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<Int32Compare>()
     }
@@ -8411,18 +9260,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
         args: *const Operation,
     ) -> *mut Int32Compare {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<Int32Compare>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<Int32Compare>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_Int32Compare }>(candidate)
@@ -8451,7 +9307,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<Int32Compare>()
     }
@@ -8463,18 +9322,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *mut bool,
     ) -> *mut Int32ToBoolean {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<Int32ToBoolean>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<Int32ToBoolean>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_Int32ToBoolean }>(candidate)
@@ -8503,7 +9369,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<Int32ToBoolean>()
     }
@@ -8515,18 +9384,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *const bool,
     ) -> *mut Int32ToBoolean {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<Int32ToBoolean>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<Int32ToBoolean>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_Int32ToBoolean }>(candidate)
@@ -8555,7 +9431,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<Int32ToBoolean>()
     }
@@ -8567,18 +9446,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *const NumberConversionMode,
     ) -> *mut Int32ToNumber {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<Int32ToNumber>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<Int32ToNumber>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_Int32ToNumber }>(candidate)
@@ -8607,7 +9493,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<Int32ToNumber>()
     }
@@ -8619,18 +9508,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *mut NumberConversionMode,
     ) -> *mut Int32ToNumber {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<Int32ToNumber>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<Int32ToNumber>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_Int32ToNumber }>(candidate)
@@ -8659,7 +9555,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<Int32ToNumber>()
     }
@@ -8671,18 +9570,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *mut bool,
     ) -> *mut IntPtrToBoolean {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<IntPtrToBoolean>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<IntPtrToBoolean>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_IntPtrToBoolean }>(candidate)
@@ -8711,7 +9617,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<IntPtrToBoolean>()
     }
@@ -8723,18 +9632,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *const bool,
     ) -> *mut IntPtrToBoolean {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<IntPtrToBoolean>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<IntPtrToBoolean>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_IntPtrToBoolean }>(candidate)
@@ -8763,7 +9679,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<IntPtrToBoolean>()
     }
@@ -8775,18 +9694,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *mut i32,
     ) -> *mut LoadContextSlot {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<LoadContextSlot>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<LoadContextSlot>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_LoadContextSlot }>(candidate)
@@ -8817,7 +9743,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<LoadContextSlot>()
     }
@@ -8830,18 +9759,25 @@ impl KnownNodeAspects {
         args: *mut i32,
         args_4: *mut MaybeAssignedFlag,
     ) -> *mut LoadContextSlotNoCells {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<LoadContextSlotNoCells>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<LoadContextSlotNoCells>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_LoadContextSlotNoCells }>(candidate)
@@ -8872,7 +9808,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<LoadContextSlotNoCells>()
     }
@@ -8885,18 +9824,25 @@ impl KnownNodeAspects {
         args: *mut i32,
         args_4: *mut MaybeAssignedFlag,
     ) -> *mut LoadContextSlotNoCells {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<LoadContextSlotNoCells>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<LoadContextSlotNoCells>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_LoadContextSlotNoCells }>(candidate)
@@ -8927,7 +9873,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<LoadContextSlotNoCells>()
     }
@@ -8938,18 +9887,25 @@ impl KnownNodeAspects {
         hash: u32,
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
     ) -> *mut LoadDataViewByteLength {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<LoadDataViewByteLength>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<LoadDataViewByteLength>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_LoadDataViewByteLength }>(candidate)
@@ -8980,7 +9936,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<LoadDataViewByteLength>()
     }
@@ -8991,18 +9950,25 @@ impl KnownNodeAspects {
         hash: u32,
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
     ) -> *mut LoadDataViewDataPointer {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<LoadDataViewDataPointer>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<LoadDataViewDataPointer>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_LoadDataViewDataPointer }>(candidate)
@@ -9033,7 +9999,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<LoadDataViewDataPointer>()
     }
@@ -9046,18 +10015,25 @@ impl KnownNodeAspects {
         args: *mut JSTypedArrayRef,
         args_4: *mut ElementsKind,
     ) -> *mut LoadDoubleConstantTypedArrayElement {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<LoadDoubleConstantTypedArrayElement>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<LoadDoubleConstantTypedArrayElement>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_d31b }>(candidate)
@@ -9088,7 +10064,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<LoadDoubleConstantTypedArrayElement>()
     }
@@ -9100,18 +10079,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 4>,
         args: *mut ExternalArrayType,
     ) -> *mut LoadDoubleDataViewElement {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<LoadDoubleDataViewElement>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<LoadDoubleDataViewElement>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_LoadDoubleDataViewElement }>(candidate)
@@ -9143,7 +10129,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<LoadDoubleDataViewElement>()
     }
@@ -9155,18 +10144,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
         args: *mut ElementsKind,
     ) -> *mut LoadDoubleTypedArrayElement {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<LoadDoubleTypedArrayElement>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<LoadDoubleTypedArrayElement>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_LoadDoubleTypedArrayElement }>(candidate)
@@ -9197,7 +10193,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<LoadDoubleTypedArrayElement>()
     }
@@ -9209,18 +10208,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
         args: *mut LoadType,
     ) -> *mut LoadFixedArrayElement {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<LoadFixedArrayElement>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<LoadFixedArrayElement>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_LoadFixedArrayElement }>(candidate)
@@ -9251,7 +10257,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<LoadFixedArrayElement>()
     }
@@ -9263,18 +10272,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
         args: *mut LoadType,
     ) -> *mut LoadFixedArrayElement {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<LoadFixedArrayElement>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<LoadFixedArrayElement>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_LoadFixedArrayElement }>(candidate)
@@ -9305,7 +10321,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<LoadFixedArrayElement>()
     }
@@ -9317,18 +10336,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *mut i32,
     ) -> *mut LoadFloat64 {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<LoadFloat64>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<LoadFloat64>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_LoadFloat64 }>(candidate)
@@ -9359,7 +10385,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<LoadFloat64>()
     }
@@ -9371,18 +10400,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *mut i32,
     ) -> *mut LoadInt32 {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<LoadInt32>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<LoadInt32>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_LoadInt32 }>(candidate)
@@ -9413,7 +10449,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<LoadInt32>()
     }
@@ -9425,18 +10464,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 4>,
         args: *mut ExternalArrayType,
     ) -> *mut LoadInt32DataViewElement {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<LoadInt32DataViewElement>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<LoadInt32DataViewElement>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_LoadInt32DataViewElement }>(candidate)
@@ -9468,7 +10514,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<LoadInt32DataViewElement>()
     }
@@ -9481,18 +10530,25 @@ impl KnownNodeAspects {
         args: *mut JSTypedArrayRef,
         args_4: *mut ElementsKind,
     ) -> *mut LoadSignedIntConstantTypedArrayElement {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<LoadSignedIntConstantTypedArrayElement>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<LoadSignedIntConstantTypedArrayElement>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_845e }>(candidate)
@@ -9525,7 +10581,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<LoadSignedIntConstantTypedArrayElement>()
     }
@@ -9537,18 +10596,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
         args: *mut ElementsKind,
     ) -> *mut LoadSignedIntTypedArrayElement {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<LoadSignedIntTypedArrayElement>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<LoadSignedIntTypedArrayElement>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_LoadSignedIntTypedArrayElement }>(candidate)
@@ -9579,7 +10645,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<LoadSignedIntTypedArrayElement>()
     }
@@ -9596,18 +10665,25 @@ impl KnownNodeAspects {
         args_7: *mut IsArrayLength,
         args_8: *mut OptionalRef<MapRef>,
     ) -> *mut LoadTaggedField {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<LoadTaggedField>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<LoadTaggedField>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_LoadTaggedField }>(candidate)
@@ -9638,7 +10714,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<LoadTaggedField>()
     }
@@ -9650,18 +10729,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *mut ElementsKind,
     ) -> *mut LoadTypedArrayLength {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<LoadTypedArrayLength>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<LoadTypedArrayLength>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_LoadTypedArrayLength }>(candidate)
@@ -9692,7 +10778,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<LoadTypedArrayLength>()
     }
@@ -9704,18 +10793,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 4>,
         args: *mut ExternalArrayType,
     ) -> *mut LoadUint32DataViewElement {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<LoadUint32DataViewElement>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<LoadUint32DataViewElement>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_LoadUint32DataViewElement }>(candidate)
@@ -9747,7 +10843,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<LoadUint32DataViewElement>()
     }
@@ -9760,18 +10859,25 @@ impl KnownNodeAspects {
         args: *mut JSTypedArrayRef,
         args_4: *mut ElementsKind,
     ) -> *mut LoadUnsignedIntConstantTypedArrayElement {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<LoadUnsignedIntConstantTypedArrayElement>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<LoadUnsignedIntConstantTypedArrayElement>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_d467 }>(candidate)
@@ -9804,7 +10910,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<LoadUnsignedIntConstantTypedArrayElement>()
     }
@@ -9816,18 +10925,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
         args: *mut ElementsKind,
     ) -> *mut LoadUnsignedIntTypedArrayElement {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<LoadUnsignedIntTypedArrayElement>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<LoadUnsignedIntTypedArrayElement>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_LoadUnsignedIntTypedArrayElement }>(candidate)
@@ -9858,7 +10974,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<LoadUnsignedIntTypedArrayElement>()
     }
@@ -9869,18 +10988,25 @@ impl KnownNodeAspects {
         hash: u32,
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 3>,
     ) -> *mut NewConsString {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<NewConsString>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<NewConsString>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_NewConsString }>(candidate)
@@ -9907,7 +11033,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<NewConsString>()
     }
@@ -9919,18 +11048,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_92459<*mut ValueNode>,
         args: *mut i32,
     ) -> *mut RestLength {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<RestLength>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<RestLength>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_RestLength }>(candidate)
@@ -9959,7 +11095,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<RestLength>()
     }
@@ -9971,18 +11110,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
         args: *const StringEqualInputMode,
     ) -> *mut StringEqual {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<StringEqual>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<StringEqual>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_StringEqual }>(candidate)
@@ -10011,7 +11157,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<StringEqual>()
     }
@@ -10023,18 +11172,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
         args: *mut StringEqualInputMode,
     ) -> *mut StringEqual {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<StringEqual>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<StringEqual>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_StringEqual }>(candidate)
@@ -10063,7 +11219,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<StringEqual>()
     }
@@ -10075,18 +11234,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *const TestTypeOfFlags_LiteralFlag,
     ) -> *mut TestTypeOf {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<TestTypeOf>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<TestTypeOf>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_TestTypeOf }>(candidate)
@@ -10115,7 +11281,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<TestTypeOf>()
     }
@@ -10127,18 +11296,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *const CheckType,
     ) -> *mut TestUndetectable {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<TestUndetectable>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<TestUndetectable>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_TestUndetectable }>(candidate)
@@ -10167,7 +11343,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<TestUndetectable>()
     }
@@ -10179,18 +11358,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *mut CheckType,
     ) -> *mut TestUndetectable {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<TestUndetectable>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<TestUndetectable>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_TestUndetectable }>(candidate)
@@ -10219,7 +11405,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<TestUndetectable>()
     }
@@ -10231,18 +11420,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *mut CheckType,
     ) -> *mut TestUndetectable {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<TestUndetectable>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<TestUndetectable>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_TestUndetectable }>(candidate)
@@ -10271,7 +11467,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<TestUndetectable>()
     }
@@ -10283,18 +11482,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *const NameRef,
     ) -> *mut ThrowReferenceErrorIfTdzHole {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<ThrowReferenceErrorIfTdzHole>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<ThrowReferenceErrorIfTdzHole>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_ThrowReferenceErrorIfTdzHole }>(candidate)
@@ -10323,7 +11529,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<ThrowReferenceErrorIfTdzHole>()
     }
@@ -10335,18 +11544,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *mut NameRef,
     ) -> *mut ThrowReferenceErrorIfTdzHole {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<ThrowReferenceErrorIfTdzHole>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<ThrowReferenceErrorIfTdzHole>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_ThrowReferenceErrorIfTdzHole }>(candidate)
@@ -10375,7 +11591,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<ThrowReferenceErrorIfTdzHole>()
     }
@@ -10387,18 +11606,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *const CheckType,
     ) -> *mut ToBoolean {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<ToBoolean>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<ToBoolean>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_ToBoolean }>(candidate)
@@ -10427,7 +11653,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<ToBoolean>()
     }
@@ -10439,18 +11668,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *mut CheckType,
     ) -> *mut ToBoolean {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<ToBoolean>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<ToBoolean>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_ToBoolean }>(candidate)
@@ -10479,7 +11715,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<ToBoolean>()
     }
@@ -10491,18 +11730,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *const CheckType,
     ) -> *mut ToBooleanLogicalNot {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<ToBooleanLogicalNot>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<ToBooleanLogicalNot>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_ToBooleanLogicalNot }>(candidate)
@@ -10531,7 +11777,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<ToBooleanLogicalNot>()
     }
@@ -10543,18 +11792,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *mut CheckType,
     ) -> *mut ToBooleanLogicalNot {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<ToBooleanLogicalNot>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<ToBooleanLogicalNot>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_ToBooleanLogicalNot }>(candidate)
@@ -10583,7 +11839,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<ToBooleanLogicalNot>()
     }
@@ -10595,18 +11854,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *const NodeType,
     ) -> *mut TruncateCheckedNumberOrOddballToInt32 {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<TruncateCheckedNumberOrOddballToInt32>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<TruncateCheckedNumberOrOddballToInt32>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_45c8 }>(candidate)
@@ -10637,7 +11903,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<TruncateCheckedNumberOrOddballToInt32>()
     }
@@ -10649,18 +11918,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *mut NodeType,
     ) -> *mut TruncateCheckedNumberOrOddballToInt32 {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<TruncateCheckedNumberOrOddballToInt32>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<TruncateCheckedNumberOrOddballToInt32>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_45c8 }>(candidate)
@@ -10691,7 +11967,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<TruncateCheckedNumberOrOddballToInt32>()
     }
@@ -10703,18 +11982,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *const NodeType,
     ) -> *mut TruncateUnsafeNumberOrOddballToInt32 {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<TruncateUnsafeNumberOrOddballToInt32>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<TruncateUnsafeNumberOrOddballToInt32>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_c1d8 }>(candidate)
@@ -10745,7 +12031,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<TruncateUnsafeNumberOrOddballToInt32>()
     }
@@ -10757,18 +12046,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *mut NodeType,
     ) -> *mut TruncateUnsafeNumberOrOddballToInt32 {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<TruncateUnsafeNumberOrOddballToInt32>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<TruncateUnsafeNumberOrOddballToInt32>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_c1d8 }>(candidate)
@@ -10799,7 +12095,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<TruncateUnsafeNumberOrOddballToInt32>()
     }
@@ -10811,18 +12110,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *mut NodeType,
     ) -> *mut TruncateUnsafeNumberOrOddballToInt32 {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<TruncateUnsafeNumberOrOddballToInt32>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<TruncateUnsafeNumberOrOddballToInt32>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_c1d8 }>(candidate)
@@ -10853,7 +12159,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<TruncateUnsafeNumberOrOddballToInt32>()
     }
@@ -10865,18 +12174,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *const NodeType,
     ) -> *mut UnsafeNumberOrOddballToFloat64 {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<UnsafeNumberOrOddballToFloat64>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<UnsafeNumberOrOddballToFloat64>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_UnsafeNumberOrOddballToFloat64 }>(candidate)
@@ -10905,7 +12221,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<UnsafeNumberOrOddballToFloat64>()
     }
@@ -10917,18 +12236,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *mut NodeType,
     ) -> *mut UnsafeNumberOrOddballToFloat64 {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<UnsafeNumberOrOddballToFloat64>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<UnsafeNumberOrOddballToFloat64>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_UnsafeNumberOrOddballToFloat64 }>(candidate)
@@ -10957,7 +12283,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<UnsafeNumberOrOddballToFloat64>()
     }
@@ -10969,18 +12298,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *const NodeType,
     ) -> *mut UnsafeNumberOrOddballToHoleyFloat64 {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<UnsafeNumberOrOddballToHoleyFloat64>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<UnsafeNumberOrOddballToHoleyFloat64>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_ba20 }>(candidate)
@@ -11009,7 +12345,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<UnsafeNumberOrOddballToHoleyFloat64>()
     }
@@ -11021,18 +12360,25 @@ impl KnownNodeAspects {
         inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
         args: *mut NodeType,
     ) -> *mut UnsafeNumberOrOddballToHoleyFloat64 {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
+        let it = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::find_u32_ref(
+            &raw const (*this).available_expressions_,
+            &raw const hash,
+        );
         if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
+            &<maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::end(
+                &raw const (*this).available_expressions_,
+            ),
         ) {
             return std::ptr::null_mut::<UnsafeNumberOrOddballToHoleyFloat64>();
         }
         let candidate = (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const it)).second.node;
         if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
             // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
             return std::ptr::null_mut::<UnsafeNumberOrOddballToHoleyFloat64>();
         }
         let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_ba20 }>(candidate)
@@ -11061,7 +12407,10 @@ impl KnownNodeAspects {
             }
         }
         if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase_u32_ref(&raw mut (*this).available_expressions_, &raw const hash);
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::erase_u32_ref(
+                &raw mut (*this).available_expressions_,
+                &raw const hash,
+            );
         }
         std::ptr::null_mut::<UnsafeNumberOrOddballToHoleyFloat64>()
     }
@@ -11997,6 +13346,9 @@ impl KnownNodeAspects_KNAPool {
 
     #[inline]
     pub unsafe fn Free(this: *mut Self, kna: *mut KnownNodeAspects) {
+        const { assert!(size_of::<KnownNodeAspects>() >= size_of::<KnownNodeAspects_KNAPool_FreeKna>()) };
+        const { assert!(align_of::<KnownNodeAspects>() >= align_of::<KnownNodeAspects_KNAPool_FreeKna>()) };
+        const { assert!(align_of::<KnownNodeAspects>() <= 8) };
         (*this).free_kna = rt::new_at(
             kna as *mut KnownNodeAspects_KNAPool_FreeKna,
             KnownNodeAspects_KNAPool_FreeKna { next: (*this).free_kna },
@@ -12083,8 +13435,9 @@ impl KnownNodeAspects {
             maglev_KnaMap_49a03::<tuple_ValueNode_ptr_i32>::new_Pool_ptr(&raw mut (*(*this).pool_).context_slots_pool);
         (*this).loaded_context_slots_ =
             maglev_KnaMap_49a03::<tuple_ValueNode_ptr_i32>::new_Pool_ptr(&raw mut (*(*this).pool_).context_slots_pool);
-        (*this).available_expressions_ =
-            KnaMap_u32_AvailableExpression::new(&raw mut (*(*this).pool_).available_expressions_pool);
+        (*this).available_expressions_ = <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::new(
+            &raw mut (*(*this).pool_).available_expressions_pool,
+        );
         (*this).side_effects_require_invalidation_ = false;
         (*this).may_have_aliasing_contexts_ = known_node_aspects_context_slot_loads_alias::kNever;
         (*this).effect_epoch_ = 0;
@@ -12105,9 +13458,10 @@ impl KnownNodeAspects {
             maglev_KnaMap_49a03::<tuple_ValueNode_ptr_i32>::new(&raw const (*other).loaded_context_constants_);
         (*this).loaded_context_slots_ =
             maglev_KnaMap_49a03::<tuple_ValueNode_ptr_i32>::new(&raw const (*other).loaded_context_slots_);
-        (*this).available_expressions_ = KnaMap_u32_AvailableExpression::new_KnaMap_u32_AvailableExpression_ref(
-            &raw const (*other).available_expressions_,
-        );
+        (*this).available_expressions_ =
+            <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::new_KnaMap_u32_AvailableExpression_ref(
+                &raw const (*other).available_expressions_,
+            );
         (*this).side_effects_require_invalidation_ = (*other).side_effects_require_invalidation_;
         (*this).may_have_aliasing_contexts_ = (*other).may_have_aliasing_contexts_;
         (*this).effect_epoch_ = (*other).effect_epoch_;
@@ -12129,13 +13483,13 @@ impl KnownNodeAspects {
         ) {
             return std::ptr::null_mut::<ValueNode>();
         }
-        let it = KnaMap_ValueNode_ptr_ValueNode_ptr::find_ValueNode_ptr_ref_const(
+        let it = <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::find_ValueNode_ptr_ref_const(
             &raw const (*KnaMap_PropertyKey_959f_const_iterator::op_arrow(&raw const props_for_name)).second,
             &raw const lookup_start_object,
         );
         if KnaMap_ValueNode_ptr_ValueNode_ptr_const_iterator::op_eq(
             &raw const it,
-            &KnaMap_ValueNode_ptr_ValueNode_ptr::end(
+            &<maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::end(
                 &raw const (*KnaMap_PropertyKey_959f_const_iterator::op_arrow(&raw const props_for_name)).second,
             ),
         ) {
@@ -12180,7 +13534,7 @@ impl KnownNodeAspects {
     }
 
     #[inline]
-    pub unsafe fn FindInfo(this: *mut Self, mut node: *mut ValueNode) -> KnaMap_ValueNode_ptr_NodeInfo_iterator {
+    pub unsafe fn FindInfo(this: *mut Self, mut node: *mut ValueNode) -> KnaMap_iterator<*mut ValueNode, NodeInfo> {
         node = Self::GetCanonical(node);
         KnaMap_ValueNode_ptr_NodeInfo::find_ValueNode_ptr_ref(&raw mut (*this).node_infos_, &raw const node)
     }
@@ -12195,7 +13549,7 @@ impl KnownNodeAspects {
     }
 
     #[inline]
-    pub unsafe fn IsValid(this: *mut Self, it: KnaMap_ValueNode_ptr_NodeInfo_iterator) -> bool {
+    pub unsafe fn IsValid(this: *mut Self, it: KnaMap_iterator<*mut ValueNode, NodeInfo>) -> bool {
         it.op_ne::<576, maglev_KnaMap_InternalNode_12389<*mut ValueNode, NodeInfo>>(
             &KnaMap_ValueNode_ptr_NodeInfo::end(&raw const (*this).node_infos_),
         )

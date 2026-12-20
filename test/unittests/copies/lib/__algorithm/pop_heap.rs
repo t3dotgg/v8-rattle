@@ -11,8 +11,7 @@
 use crate::imports::__libcpp_verbose_abort_87ddb;
 use crate::lib::__algorithm::comp::__Cr___less_9257e;
 use crate::lib::__algorithm::iterator_operations::_IterOps__ClassicAlgPolicy;
-use crate::lib::__utility::pair::pair;
-use crate::lib::string::string;
+use crate::lib::__utility::pair::pair_string_Regexp_ptr;
 use crate::src::objects::tagged::Tagged_Object;
 use crate::test_::unittests::copies::lib::__algorithm::push_heap::{
     __sift_up_3176, __sift_up_a4c6, __sift_up_ba48, __sift_up_fbc2,
@@ -24,7 +23,6 @@ use crate::test_::unittests::profiler::heap_snapshot_scopes_unittest::SnapshotSc
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::regexp_dfa::{
     RegexpDFA_BuildEntireDFA_Lambda_322, RegexpDFA_State_StateTransition,
 };
-use crate::third_party::re2::src::re2::regexp::Regexp;
 use crate::third_party::re2::src::re2::set::RE2_Set_Compile_Lambda;
 
 #[inline]
@@ -60,8 +58,8 @@ pub unsafe fn __pop_heap_2427(
 
 #[inline]
 pub unsafe fn __pop_heap_d8d3(
-    __first: *mut pair<string, *mut Regexp>,
-    mut __last: *mut pair<string, *mut Regexp>,
+    __first: *mut pair_string_Regexp_ptr,
+    mut __last: *mut pair_string_Regexp_ptr,
     __comp: *mut RE2_Set_Compile_Lambda,
     __len: isize,
 ) {
@@ -69,23 +67,23 @@ pub unsafe fn __pop_heap_d8d3(
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        rt::local!(top, pair<string, *mut Regexp>);
-        pair::<string, *mut Regexp>::__Cr_ctor_T_4273f(
+        rt::local!(top, pair_string_Regexp_ptr);
+        pair_string_Regexp_ptr::__Cr_ctor_T_4273f(
             top,
-            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<string, *mut Regexp>>(__first),
+            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair_string_Regexp_ptr>(__first),
         );
         let _top = rt::guard(top); // create a hole at __first
         let mut hole = __floyd_sift_down_b3f5(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
-            pair::<string, *mut Regexp>::__Cr_op_assign_T_c1b97(hole, top);
+            pair_string_Regexp_ptr::__Cr_op_assign_T_c1b97(hole, top);
         } else {
-            pair::<string, *mut Regexp>::__Cr_op_assign_T_c1b97(
+            pair_string_Regexp_ptr::__Cr_op_assign_T_c1b97(
                 hole,
-                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<string, *mut Regexp>>(__last),
+                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair_string_Regexp_ptr>(__last),
             );
             hole = hole.add(1);
-            pair::<string, *mut Regexp>::__Cr_op_assign_T_c1b97(__last, top);
+            pair_string_Regexp_ptr::__Cr_op_assign_T_c1b97(__last, top);
             __sift_up_3176(__first, hole, comp_ref, rt::ptr_diff(hole, __first));
         }
     }

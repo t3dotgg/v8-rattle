@@ -43,13 +43,13 @@ use crate::include::v8_local_handle::Local;
 use crate::include::v8_object::Object;
 use crate::include::v8_platform::{IdleTask, Task};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_usize_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, atomic_usize};
 use crate::lib::__filesystem::path::{op_shl_i8_char_traits_i8, path};
-use crate::lib::__hash_table::{__Cr_op_ne_T_T_abc4b, __hash_const_iterator___hash_node_string_void_ptr_ptr};
+use crate::lib::__hash_table::{__Cr_op_ne_T_T_abc4b, __hash_const_iterator, __hash_node_string_void_ptr};
 use crate::lib::__memory::shared_ptr::{__Cr_op_eq_T_mutrtcvoid_1005_9a7e5, shared_ptr};
 use crate::lib::__memory::unique_ptr::{__Cr_default_delete_b7b17, op_eq, unique_ptr_i32};
 use crate::lib::__optional::nullopt_t::{nullopt, nullopt_t};
-use crate::lib::__optional::optional::{__Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_string_0};
+use crate::lib::__optional::optional::{__Cr_optional_15d95, optional_string};
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__tree::{
     __Cr___tree_node_51565, __Cr___tree_node_c55ed, __Cr_op_ne_T_T_76893, __tree_const_iterator_5da7,
@@ -68,7 +68,7 @@ use crate::lib::map::{__Cr_op_ne_T_T_02a41, __map_const_iterator, map_i32_i32, m
 use crate::lib::set::{set_i32, set_usize, set_void_ptr};
 use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::sstream::stringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::tuple::{
     __Cr_get_T_1094_2d401, __Cr_tuple_39ed7, __Cr_tuple_ae173, tuple_016c, tuple_122e, tuple_Isolate_ptr_8b82,
@@ -131,7 +131,7 @@ use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::instance_type::InstanceType;
 use crate::src::objects::objects::{op_shl_InstanceType, op_shl_Tagged_Object};
 use crate::src::objects::scope_info::{ScopeInfo_Flags, op_shl_VariableAllocationInfo};
-use crate::src::objects::swiss_hash_table_helpers::{BitMask_u32_16, BitMask_usize_8_3, op_ne};
+use crate::src::objects::swiss_hash_table_helpers::{BitMask, BitMask_usize_8_3, op_ne};
 use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Number, Tagged_Object, Tagged_Smi};
 use crate::src::runtime::runtime::Runtime_FunctionId;
 use crate::src::torque::source_positions::SourcePosition;
@@ -171,9 +171,8 @@ use crate::test_::unittests::test_utils::PrintTo_Tagged_Object;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_printers::{
     ContainerPrinter, ConvertibleToIntegerPrinter, FormatForComparison_const_i8_ptr_string,
     FormatForComparison_i8_ptr_string, FunctionPointerPrinter, PointerPrinter, PrintTo_i8_ptr, PrintTo_string_view,
-    StreamPrinter, UniversalPrint_nullopt_t, UniversalPrint_string, UniversalPrint_void_ptr,
-    UniversalPrinter_optional_string, UniversalTersePrinter, UniversalTersePrinter_const_i8_ptr,
-    internal_FormatForComparison_e6b9b, internal_PrintTo_u8_ptr_ostream_ptr_d578b,
+    StreamPrinter, UniversalPrint_nullopt_t, UniversalPrint_string, UniversalPrint_void_ptr, UniversalTersePrinter,
+    UniversalTersePrinter_const_i8_ptr, internal_FormatForComparison_e6b9b, internal_PrintTo_u8_ptr_ostream_ptr_d578b,
     internal_PrintTo_u8_ptr_ostream_ptr_fe65d, internal_UniversalPrint_T_ostream_ptr_1190_3f3cd,
     internal_UniversalPrint_T_ostream_ptr_1190_3fe17, internal_UniversalPrint_T_ostream_ptr_1190_6190b,
     internal_UniversalPrint_T_ostream_ptr_1190_9d097, internal_UniversalPrinter_13655, internal_UniversalPrinter_b752d,
@@ -282,9 +281,9 @@ impl ContainerPrinter {
         let kMaxCount: usize = 32; // The maximum number of elements to print.
         op_shl_char_traits_i8(os, b'{' as i8);
         let mut count: usize = 0;
-        let mut begin_1 = set_i32::__Cr_begin_const_c3da7::<__Cr___tree_node_51565<i32, i32>>(container);
-        let end_1 = set_i32::__Cr_end_const_3a711::<__Cr___tree_node_51565<i32, i32>>(container);
-        while __Cr_op_ne_T_T_76893::<i32, __Cr___tree_node_51565<i32, i32>>(begin_1, end_1) {
+        let mut begin_1 = set_i32::__Cr_begin_const_c3da7::<__Cr___tree_node_51565<i32>>(container);
+        let end_1 = set_i32::__Cr_end_const_3a711::<__Cr___tree_node_51565<i32>>(container);
+        while __Cr_op_ne_T_T_76893::<i32, __Cr___tree_node_51565<i32>>(begin_1, end_1) {
             let elem = __tree_const_iterator_i32_50d3::__Cr_op_deref_const_d92db(&raw const begin_1);
             if count > 0 {
                 op_shl_char_traits_i8(os, b',' as i8);
@@ -400,7 +399,7 @@ impl ContainerPrinter {
     }
 
     #[inline]
-    pub unsafe fn PrintValue_span_i32_void(container: *const __Cr_span_af3c9<i32, *mut i32>, os: *mut ostream) {
+    pub unsafe fn PrintValue_span_i32_void(container: *const __Cr_span_af3c9<i32>, os: *mut ostream) {
         let kMaxCount: usize = 32; // The maximum number of elements to print.
         op_shl_char_traits_i8(os, b'{' as i8);
         let mut count: usize = 0;
@@ -432,7 +431,7 @@ impl ContainerPrinter {
         let mut count: usize = 0;
         let mut begin_1 = unordered_set_string::__Cr_begin_const_3158d(container);
         let end_1 = unordered_set_string::__Cr_end_const_f7e45(container);
-        while __Cr_op_ne_T_T_abc4b::<string, string>(begin_1, end_1) {
+        while __Cr_op_ne_T_T_abc4b::<basic_string<i8>, basic_string<i8>>(begin_1, end_1) {
             let elem = begin_1.op_deref();
             if count > 0 {
                 op_shl_char_traits_i8(os, b',' as i8);
@@ -447,7 +446,7 @@ impl ContainerPrinter {
             // handle `elem` being a native array.
             UniversalPrint_string(elem, os);
             count = count.wrapping_add(1);
-            __hash_const_iterator___hash_node_string_void_ptr_ptr::op_inc(&raw mut begin_1);
+            __hash_const_iterator::<*mut __hash_node_string_void_ptr>::op_inc(&raw mut begin_1);
         }
         if count > 0 {
             op_shl_char_traits_i8(os, b' ' as i8);
@@ -865,7 +864,7 @@ impl ContainerPrinter {
     }
 
     #[inline]
-    pub unsafe fn PrintValue_BitMask_u32_16_void(container: *const BitMask_u32_16, os: *mut ostream) {
+    pub unsafe fn PrintValue_BitMask_u32_16_void(container: *const BitMask<u32, 16>, os: *mut ostream) {
         let kMaxCount: usize = 32; // The maximum number of elements to print.
         op_shl_char_traits_i8(os, b'{' as i8);
         let mut count: usize = 0;
@@ -886,7 +885,7 @@ impl ContainerPrinter {
             // handle `elem` being a native array.
             internal_UniversalPrint_T_ostream_ptr_1190_3f3cd(elem, os);
             count = count.wrapping_add(1);
-            BitMask_u32_16::swiss_table_op_inc_5c417(&raw mut begin_1);
+            <BitMask<u32, 16>>::swiss_table_op_inc_5c417(&raw mut begin_1);
         }
         if count > 0 {
             op_shl_char_traits_i8(os, b' ' as i8);
@@ -1031,13 +1030,13 @@ impl StreamPrinter {
     }
 
     #[inline]
-    pub unsafe fn PrintValue_atomic_usize_void(
-        value: *const __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-        os: *mut ostream,
-    ) {
+    pub unsafe fn PrintValue_atomic_usize_void(value: *const atomic_usize, os: *mut ostream) {
         // Call streaming operator found by ADL, possibly with implicit conversions
         // of the arguments.
-        ostream::op_shl_usize(os, __atomic_base_usize_0::to_usize(value as *const __atomic_base_usize_0));
+        ostream::op_shl_usize(
+            os,
+            <__Cr___atomic_base_65f19<usize>>::to_usize(value as *const __Cr___atomic_base_65f19<usize>),
+        );
     }
 
     #[inline]
@@ -1076,7 +1075,7 @@ impl StreamPrinter {
     }
 
     #[inline]
-    pub unsafe fn PrintValue_Flags_Property_u8_void(value: Flags<u8, u8>, os: *mut ostream) {
+    pub unsafe fn PrintValue_Flags_Property_u8_void(value: Flags<u8>, os: *mut ostream) {
         // Call streaming operator found by ADL, possibly with implicit conversions
         // of the arguments.
         op_shl_char_traits_i8_u8(os, value.base_to_u8_const_a53a3());
@@ -1607,10 +1606,7 @@ pub unsafe fn PrintWithFallback_array_i8_4(value: *const __Cr_array_b7f31<i8, 4>
     ContainerPrinter::PrintValue_array_i8_4_void(value, os);
 }
 
-pub unsafe fn PrintWithFallback_atomic_usize(
-    value: *const __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    os: *mut ostream,
-) {
+pub unsafe fn PrintWithFallback_atomic_usize(value: *const atomic_usize, os: *mut ostream) {
     StreamPrinter::PrintValue_atomic_usize_void(value, os);
 }
 
@@ -1642,7 +1638,7 @@ pub unsafe fn PrintWithFallback_span_const_i32(value: *const __Cr_span_af3c9<i32
     ContainerPrinter::PrintValue_span_const_i32_void(value, os);
 }
 
-pub unsafe fn PrintWithFallback_span_i32(value: *const __Cr_span_af3c9<i32, *mut i32>, os: *mut ostream) {
+pub unsafe fn PrintWithFallback_span_i32(value: *const __Cr_span_af3c9<i32>, os: *mut ostream) {
     ContainerPrinter::PrintValue_span_i32_void(value, os);
 }
 
@@ -1694,7 +1690,7 @@ pub unsafe fn PrintWithFallback_AddressRegion(value: AddressRegion, os: *mut ost
     StreamPrinter::PrintValue_AddressRegion_void(value, os);
 }
 
-pub unsafe fn PrintWithFallback_Flags_Property_u8(value: Flags<u8, u8>, os: *mut ostream) {
+pub unsafe fn PrintWithFallback_Flags_Property_u8(value: Flags<u8>, os: *mut ostream) {
     StreamPrinter::PrintValue_Flags_Property_u8_void(value, os);
 }
 
@@ -1966,7 +1962,7 @@ pub unsafe fn PrintWithFallback_OperandScale(value: *const OperandScale, os: *mu
     StreamPrinter::PrintValue_OperandScale_void(value, os);
 }
 
-pub unsafe fn PrintWithFallback_BitMask_u32_16(value: *const BitMask_u32_16, os: *mut ostream) {
+pub unsafe fn PrintWithFallback_BitMask_u32_16(value: *const BitMask<u32, 16>, os: *mut ostream) {
     ContainerPrinter::PrintValue_BitMask_u32_16_void(value, os);
 }
 
@@ -2016,11 +2012,13 @@ pub unsafe fn PrintWithFallback_usize(value: *const usize, os: *mut ostream) {
 
 impl internal_FormatForComparison_e6b9b {
     #[inline]
-    pub unsafe fn Format_Foo_ptr_ref(ret: *mut string, value: *const *mut Foo) { PrintToString_Foo_ptr(ret, value); }
+    pub unsafe fn Format_Foo_ptr_ref(ret: *mut basic_string<i8>, value: *const *mut Foo) {
+        PrintToString_Foo_ptr(ret, value);
+    }
 
     #[inline]
     pub unsafe fn Format_BasicMember_CompactableGCed_9dbc_ref(
-        ret: *mut string,
+        ret: *mut basic_string<i8>,
         value: *const BasicMember_CompactableGCed_9dbc,
     ) {
         PrintToString_9214(ret, value);
@@ -2028,7 +2026,7 @@ impl internal_FormatForComparison_e6b9b {
 
     #[inline]
     pub unsafe fn Format_BasicPersistent_d534_ref(
-        ret: *mut string,
+        ret: *mut basic_string<i8>,
         value: *const BasicPersistent<LargeSampledObject, StrongPersistentPolicy>,
     ) {
         PrintToString_fdcf(ret, value);
@@ -2036,7 +2034,7 @@ impl internal_FormatForComparison_e6b9b {
 
     #[inline]
     pub unsafe fn Format_BasicPersistent_SubClass_StrongPersistentPolicy_ref(
-        ret: *mut string,
+        ret: *mut basic_string<i8>,
         value: *const BasicPersistent<SubClass, StrongPersistentPolicy>,
     ) {
         PrintToString_bf57(ret, value);
@@ -2044,371 +2042,380 @@ impl internal_FormatForComparison_e6b9b {
 
     #[inline]
     pub unsafe fn Format_BasicPersistent_SuperClass_5a92_ref(
-        ret: *mut string,
+        ret: *mut basic_string<i8>,
         value: *const BasicPersistent<SuperClass, StrongPersistentPolicy>,
     ) {
         PrintToString_f819(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_GCInfo_array_ref(ret: *mut string, value: *const [GCInfo; 0]) {
+    pub unsafe fn Format_GCInfo_array_ref(ret: *mut basic_string<i8>, value: *const [GCInfo; 0]) {
         PrintToString_GCInfo_array(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_i64_ref(ret: *mut string, value: *const i64) { PrintToString_i64(ret, value); }
+    pub unsafe fn Format_i64_ref(ret: *mut basic_string<i8>, value: *const i64) { PrintToString_i64(ret, value); }
 
     #[inline]
-    pub unsafe fn Format_array_i8_4_ref(ret: *mut string, value: *const __Cr_array_b7f31<i8, 4>) {
+    pub unsafe fn Format_array_i8_4_ref(ret: *mut basic_string<i8>, value: *const __Cr_array_b7f31<i8, 4>) {
         PrintToString_array_i8_4(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_atomic_usize_ref(
-        ret: *mut string,
-        value: *const __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    ) {
+    pub unsafe fn Format_atomic_usize_ref(ret: *mut basic_string<i8>, value: *const atomic_usize) {
         PrintToString_atomic_usize(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_map_i32_i32_ref(ret: *mut string, value: *const map_i32_i32) {
+    pub unsafe fn Format_map_i32_i32_ref(ret: *mut basic_string<i8>, value: *const map_i32_i32) {
         PrintToString_map_i32_i32(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_optional_i32_ref(ret: *mut string, value: *const __Cr_optional_15d95<i32>) {
+    pub unsafe fn Format_optional_i32_ref(ret: *mut basic_string<i8>, value: *const __Cr_optional_15d95<i32>) {
         PrintToString_optional_i32(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_optional_string_ref(
-        ret: *mut string,
-        value: *const __Cr_optional_695cf<string, __optional_move_base_string_0>,
-    ) {
+    pub unsafe fn Format_optional_string_ref(ret: *mut basic_string<i8>, value: *const optional_string) {
         PrintToString_optional_string(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_pair_u32_u8_ref(ret: *mut string, value: *const pair<u32, u8>) {
+    pub unsafe fn Format_pair_u32_u8_ref(ret: *mut basic_string<i8>, value: *const pair<u32, u8>) {
         PrintToString_pair_u32_u8(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_pair_VariableAllocationInfo_i32_ref(ret: *mut string, value: *const pair<i32, i32>) {
+    pub unsafe fn Format_pair_VariableAllocationInfo_i32_ref(ret: *mut basic_string<i8>, value: *const pair<i32, i32>) {
         PrintToString_pair_VariableAllocationInfo_i32(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_set_i32_ref(ret: *mut string, value: *const set_i32) { PrintToString_set_i32(ret, value); }
+    pub unsafe fn Format_set_i32_ref(ret: *mut basic_string<i8>, value: *const set_i32) {
+        PrintToString_set_i32(ret, value);
+    }
 
     #[inline]
-    pub unsafe fn Format_set_usize_ref(ret: *mut string, value: *const set_usize) {
+    pub unsafe fn Format_set_usize_ref(ret: *mut basic_string<i8>, value: *const set_usize) {
         PrintToString_set_usize(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_set_void_ptr_ref(ret: *mut string, value: *const set_void_ptr) {
+    pub unsafe fn Format_set_void_ptr_ref(ret: *mut basic_string<i8>, value: *const set_void_ptr) {
         PrintToString_set_void_ptr(ret, value);
     }
 
     #[inline]
     pub unsafe fn Format_shared_ptr_const_WasmModule_ref(
-        ret: *mut string,
+        ret: *mut basic_string<i8>,
         value: *const shared_ptr<WasmModule, *const WasmModule>,
     ) {
         PrintToString_shared_ptr_const_WasmModule(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_unique_ptr_i32_ref(ret: *mut string, value: *const unique_ptr_i32) {
+    pub unsafe fn Format_unique_ptr_i32_ref(ret: *mut basic_string<i8>, value: *const unique_ptr_i32) {
         PrintToString_unique_ptr_i32(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_vector_pair_i32_i32_ref(ret: *mut string, value: *const vector_pair_i32_i32) {
+    pub unsafe fn Format_vector_pair_i32_i32_ref(ret: *mut basic_string<i8>, value: *const vector_pair_i32_i32) {
         PrintToString_vector_pair_i32_i32(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_vector_string_ref(ret: *mut string, value: *const vector_string) {
+    pub unsafe fn Format_vector_string_ref(ret: *mut basic_string<i8>, value: *const vector_string) {
         PrintToString_vector_string(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_vector_u8_ref(ret: *mut string, value: *const vector_JsType) {
+    pub unsafe fn Format_vector_u8_ref(ret: *mut basic_string<i8>, value: *const vector_JsType) {
         PrintToString_vector_u8(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_vector_u32_ref(ret: *mut string, value: *const vector_BigO) {
+    pub unsafe fn Format_vector_u32_ref(ret: *mut basic_string<i8>, value: *const vector_BigO) {
         PrintToString_vector_u32(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_vector_u16_ref(ret: *mut string, value: *const vector_u16) {
+    pub unsafe fn Format_vector_u16_ref(ret: *mut basic_string<i8>, value: *const vector_u16) {
         PrintToString_vector_u16(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_vector_SnapshotScopeId_ref(ret: *mut string, value: *const vector_SnapshotScopeId) {
+    pub unsafe fn Format_vector_SnapshotScopeId_ref(ret: *mut basic_string<i8>, value: *const vector_SnapshotScopeId) {
         PrintToString_vector_SnapshotScopeId(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_vector_Tagged_Object_ref(ret: *mut string, value: *const vector_Tagged_Object) {
+    pub unsafe fn Format_vector_Tagged_Object_ref(ret: *mut basic_string<i8>, value: *const vector_Tagged_Object) {
         PrintToString_vector_Tagged_Object(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_u64_ref(ret: *mut string, value: *const u64) { PrintToString_u64(ret, value); }
+    pub unsafe fn Format_u64_ref(ret: *mut basic_string<i8>, value: *const u64) { PrintToString_u64(ret, value); }
 
     #[inline]
-    pub unsafe fn Format_SourceLocation_ref(ret: *mut string, value: *const SourceLocation) {
+    pub unsafe fn Format_SourceLocation_ref(ret: *mut basic_string<i8>, value: *const SourceLocation) {
         PrintToString_SourceLocation(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_AddressRegion_ref(ret: *mut string, value: *const AddressRegion) {
+    pub unsafe fn Format_AddressRegion_ref(ret: *mut basic_string<i8>, value: *const AddressRegion) {
         PrintToString_AddressRegion(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_MagicNumbersForDivision_u32_ref(ret: *mut string, value: *const MagicNumbersForDivision<u32>) {
+    pub unsafe fn Format_MagicNumbersForDivision_u32_ref(
+        ret: *mut basic_string<i8>,
+        value: *const MagicNumbersForDivision<u32>,
+    ) {
         PrintToString_MagicNumbersForDivision_u32(ret, value);
     }
 
     #[inline]
     pub unsafe fn Format_MagicNumbersForDivision_usize_ref(
-        ret: *mut string,
+        ret: *mut basic_string<i8>,
         value: *const MagicNumbersForDivision<usize>,
     ) {
         PrintToString_MagicNumbersForDivision_usize(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_Time_ref(ret: *mut string, value: *const Time) { PrintToString_Time(ret, value); }
+    pub unsafe fn Format_Time_ref(ret: *mut basic_string<i8>, value: *const Time) { PrintToString_Time(ret, value); }
 
     #[inline]
-    pub unsafe fn Format_Vector_const_i8_ref(ret: *mut string, value: *const base_Vector_d161b<i8>) {
+    pub unsafe fn Format_Vector_const_i8_ref(ret: *mut basic_string<i8>, value: *const base_Vector_d161b<i8>) {
         PrintToString_Vector_const_i8(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_Vector_const_u8_ref(ret: *mut string, value: *const base_Vector_d161b<u8>) {
+    pub unsafe fn Format_Vector_const_u8_ref(ret: *mut basic_string<i8>, value: *const base_Vector_d161b<u8>) {
         PrintToString_Vector_const_u8(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_AllocationSpace_ref(ret: *mut string, value: *const AllocationSpace) {
+    pub unsafe fn Format_AllocationSpace_ref(ret: *mut basic_string<i8>, value: *const AllocationSpace) {
         PrintToString_AllocationSpace(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_AtomicMemoryOrder_ref(ret: *mut string, value: *const AtomicMemoryOrder) {
+    pub unsafe fn Format_AtomicMemoryOrder_ref(ret: *mut basic_string<i8>, value: *const AtomicMemoryOrder) {
         PrintToString_AtomicMemoryOrder(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_BranchHint_ref(ret: *mut string, value: *const BranchHint) {
+    pub unsafe fn Format_BranchHint_ref(ret: *mut basic_string<i8>, value: *const BranchHint) {
         PrintToString_BranchHint(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_ElementsKind_ref(ret: *mut string, value: *const ElementsKind) {
+    pub unsafe fn Format_ElementsKind_ref(ret: *mut basic_string<i8>, value: *const ElementsKind) {
         PrintToString_ElementsKind(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_ExtendedMapKind_ref(ret: *mut string, value: *const ExtendedMapKind) {
+    pub unsafe fn Format_ExtendedMapKind_ref(ret: *mut basic_string<i8>, value: *const ExtendedMapKind) {
         PrintToString_ExtendedMapKind(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_FlagValue_u32_ref(ret: *mut string, value: *const FlagValue<u32>) {
+    pub unsafe fn Format_FlagValue_u32_ref(ret: *mut basic_string<i8>, value: *const FlagValue<u32>) {
         PrintToString_FlagValue_u32(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_FunctionSyntaxKind_ref(ret: *mut string, value: *const FunctionSyntaxKind) {
+    pub unsafe fn Format_FunctionSyntaxKind_ref(ret: *mut basic_string<i8>, value: *const FunctionSyntaxKind) {
         PrintToString_FunctionSyntaxKind(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_InstanceType_ref(ret: *mut string, value: *const InstanceType) {
+    pub unsafe fn Format_InstanceType_ref(ret: *mut basic_string<i8>, value: *const InstanceType) {
         PrintToString_InstanceType(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_LanguageMode_ref(ret: *mut string, value: *const LanguageMode) {
+    pub unsafe fn Format_LanguageMode_ref(ret: *mut basic_string<i8>, value: *const LanguageMode) {
         PrintToString_LanguageMode(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_MachineRepresentation_ref(ret: *mut string, value: *const MachineRepresentation) {
+    pub unsafe fn Format_MachineRepresentation_ref(ret: *mut basic_string<i8>, value: *const MachineRepresentation) {
         PrintToString_MachineRepresentation(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_MachineType_ref(ret: *mut string, value: *const MachineType) {
+    pub unsafe fn Format_MachineType_ref(ret: *mut basic_string<i8>, value: *const MachineType) {
         PrintToString_MachineType(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_ParseRestriction_ref(ret: *mut string, value: *const ParseRestriction) {
+    pub unsafe fn Format_ParseRestriction_ref(ret: *mut basic_string<i8>, value: *const ParseRestriction) {
         PrintToString_ParseRestriction(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_FunctionId_ref(ret: *mut string, value: *const Runtime_FunctionId) {
+    pub unsafe fn Format_FunctionId_ref(ret: *mut basic_string<i8>, value: *const Runtime_FunctionId) {
         PrintToString_FunctionId(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_Flags_ref(ret: *mut string, value: *const ScopeInfo_Flags) { PrintToString_Flags(ret, value); }
+    pub unsafe fn Format_Flags_ref(ret: *mut basic_string<i8>, value: *const ScopeInfo_Flags) {
+        PrintToString_Flags(ret, value);
+    }
 
     #[inline]
-    pub unsafe fn Format_Tagged_HeapObject_ref(ret: *mut string, value: *const Tagged_HeapObject) {
+    pub unsafe fn Format_Tagged_HeapObject_ref(ret: *mut basic_string<i8>, value: *const Tagged_HeapObject) {
         PrintToString_Tagged_HeapObject(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_Tagged_Number_ref(ret: *mut string, value: *const Tagged_Number) {
+    pub unsafe fn Format_Tagged_Number_ref(ret: *mut basic_string<i8>, value: *const Tagged_Number) {
         PrintToString_Tagged_Number(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_VariableAllocationInfo_ref(ret: *mut string, value: *const VariableAllocationInfo) {
+    pub unsafe fn Format_VariableAllocationInfo_ref(ret: *mut basic_string<i8>, value: *const VariableAllocationInfo) {
         PrintToString_VariableAllocationInfo(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_AddressingMode_ref(ret: *mut string, value: *const AddressingMode) {
+    pub unsafe fn Format_AddressingMode_ref(ret: *mut basic_string<i8>, value: *const AddressingMode) {
         PrintToString_AddressingMode(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_ArchOpcode_ref(ret: *mut string, value: *const ArchOpcode) {
+    pub unsafe fn Format_ArchOpcode_ref(ret: *mut basic_string<i8>, value: *const ArchOpcode) {
         PrintToString_ArchOpcode(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_DeoptimizeParameters_ref(ret: *mut string, value: *const DeoptimizeParameters) {
+    pub unsafe fn Format_DeoptimizeParameters_ref(ret: *mut basic_string<i8>, value: *const DeoptimizeParameters) {
         PrintToString_DeoptimizeParameters(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_ElementAccess_ref(ret: *mut string, value: *const ElementAccess) {
+    pub unsafe fn Format_ElementAccess_ref(ret: *mut basic_string<i8>, value: *const ElementAccess) {
         PrintToString_ElementAccess(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_FlagsCondition_ref(ret: *mut string, value: *const FlagsCondition) {
+    pub unsafe fn Format_FlagsCondition_ref(ret: *mut basic_string<i8>, value: *const FlagsCondition) {
         PrintToString_FlagsCondition(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_FlagsMode_ref(ret: *mut string, value: *const FlagsMode) {
+    pub unsafe fn Format_FlagsMode_ref(ret: *mut basic_string<i8>, value: *const FlagsMode) {
         PrintToString_FlagsMode(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_FrameStateInfo_ref(ret: *mut string, value: *const FrameStateInfo) {
+    pub unsafe fn Format_FrameStateInfo_ref(ret: *mut basic_string<i8>, value: *const FrameStateInfo) {
         PrintToString_FrameStateInfo(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_IfValueParameters_ref(ret: *mut string, value: *const IfValueParameters) {
+    pub unsafe fn Format_IfValueParameters_ref(ret: *mut basic_string<i8>, value: *const IfValueParameters) {
         PrintToString_IfValueParameters(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_NumberOperationHint_ref(ret: *mut string, value: *const NumberOperationHint) {
+    pub unsafe fn Format_NumberOperationHint_ref(ret: *mut basic_string<i8>, value: *const NumberOperationHint) {
         PrintToString_NumberOperationHint(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_StoreRepresentation_ref(ret: *mut string, value: *const StoreRepresentation) {
+    pub unsafe fn Format_StoreRepresentation_ref(ret: *mut basic_string<i8>, value: *const StoreRepresentation) {
         PrintToString_StoreRepresentation(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_WasmTypeCheckConfig_ref(ret: *mut string, value: *const WasmTypeCheckConfig) {
+    pub unsafe fn Format_WasmTypeCheckConfig_ref(ret: *mut basic_string<i8>, value: *const WasmTypeCheckConfig) {
         PrintToString_WasmTypeCheckConfig(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_WriteBarrierKind_ref(ret: *mut string, value: *const WriteBarrierKind) {
+    pub unsafe fn Format_WriteBarrierKind_ref(ret: *mut basic_string<i8>, value: *const WriteBarrierKind) {
         PrintToString_WriteBarrierKind(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_BlockIndex_ref(ret: *mut string, value: *const BlockIndex) {
+    pub unsafe fn Format_BlockIndex_ref(ret: *mut basic_string<i8>, value: *const BlockIndex) {
         PrintToString_BlockIndex(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_Kind_ref(ret: *mut string, value: *const ComparisonOp_Kind) { PrintToString_Kind(ret, value); }
+    pub unsafe fn Format_Kind_ref(ret: *mut basic_string<i8>, value: *const ComparisonOp_Kind) {
+        PrintToString_Kind(ret, value);
+    }
 
     #[inline]
-    pub unsafe fn Format_MemoryRepresentation_ref(ret: *mut string, value: *const MemoryRepresentation) {
+    pub unsafe fn Format_MemoryRepresentation_ref(ret: *mut basic_string<i8>, value: *const MemoryRepresentation) {
         PrintToString_MemoryRepresentation(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_OpIndex_ref(ret: *mut string, value: *const OpIndex) { PrintToString_OpIndex(ret, value); }
+    pub unsafe fn Format_OpIndex_ref(ret: *mut basic_string<i8>, value: *const OpIndex) {
+        PrintToString_OpIndex(ret, value);
+    }
 
     #[inline]
-    pub unsafe fn Format_RegisterRepresentation_ref(ret: *mut string, value: *const RegisterRepresentation) {
+    pub unsafe fn Format_RegisterRepresentation_ref(ret: *mut basic_string<i8>, value: *const RegisterRepresentation) {
         PrintToString_RegisterRepresentation(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_Bytecode_ref(ret: *mut string, value: *const Bytecode) { PrintToString_Bytecode(ret, value); }
+    pub unsafe fn Format_Bytecode_ref(ret: *mut basic_string<i8>, value: *const Bytecode) {
+        PrintToString_Bytecode(ret, value);
+    }
 
     #[inline]
-    pub unsafe fn Format_OperandScale_ref(ret: *mut string, value: *const OperandScale) {
+    pub unsafe fn Format_OperandScale_ref(ret: *mut basic_string<i8>, value: *const OperandScale) {
         PrintToString_OperandScale(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_SourcePosition_ref(ret: *mut string, value: *const SourcePosition) {
+    pub unsafe fn Format_SourcePosition_ref(ret: *mut basic_string<i8>, value: *const SourcePosition) {
         PrintToString_SourcePosition(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_CanonicalTypeIndex_ref(ret: *mut string, value: *const CanonicalTypeIndex) {
+    pub unsafe fn Format_CanonicalTypeIndex_ref(ret: *mut basic_string<i8>, value: *const CanonicalTypeIndex) {
         PrintToString_CanonicalTypeIndex(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_IndependentHeapType_ref(ret: *mut string, value: *const IndependentHeapType) {
+    pub unsafe fn Format_IndependentHeapType_ref(ret: *mut basic_string<i8>, value: *const IndependentHeapType) {
         PrintToString_IndependentHeapType(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_IndependentValueType_ref(ret: *mut string, value: *const IndependentValueType) {
+    pub unsafe fn Format_IndependentValueType_ref(ret: *mut basic_string<i8>, value: *const IndependentValueType) {
         PrintToString_IndependentValueType(ret, value);
     }
 
     #[inline]
-    pub unsafe fn Format_LiftoffRegList_ref(ret: *mut string, value: *const LiftoffRegList) {
+    pub unsafe fn Format_LiftoffRegList_ref(ret: *mut basic_string<i8>, value: *const LiftoffRegList) {
         PrintToString_LiftoffRegList(ret, value);
     }
 
     #[inline]
     pub unsafe fn internal_Format_fn_ref_c6b1d(
-        ret: *mut string,
+        ret: *mut basic_string<i8>,
         value: Option<unsafe fn(*mut Visitor, *const rt::c_void)>,
     ) {
         testing_PrintToString_fn_fn_ref_1230_3025e(ret, value);
     }
 
     #[inline]
-    pub unsafe fn internal_Format_u32_ref_24445(ret: *mut string, value: *const u32) { PrintToString_u32(ret, value); }
+    pub unsafe fn internal_Format_u32_ref_24445(ret: *mut basic_string<i8>, value: *const u32) {
+        PrintToString_u32(ret, value);
+    }
 
     #[inline]
-    pub unsafe fn internal_Format_usize_ref_4e6f3(ret: *mut string, value: *const usize) {
+    pub unsafe fn internal_Format_usize_ref_4e6f3(ret: *mut basic_string<i8>, value: *const usize) {
         PrintToString_usize(ret, value);
     }
 }
@@ -2421,20 +2428,24 @@ impl internal_FormatForComparison_e6b9b {
 /// against an std::string object, for example.
 ///
 /// INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
-pub unsafe fn FormatForComparisonFailureMessage_i8_ptr_string(ret: *mut string, value: *mut i8, p2: *const string) {
+pub unsafe fn FormatForComparisonFailureMessage_i8_ptr_string(
+    ret: *mut basic_string<i8>,
+    value: *mut i8,
+    p2: *const basic_string<i8>,
+) {
     FormatForComparison_i8_ptr_string::Format(ret, value);
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_const_i8_ptr_string(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const i8,
-    p2: *const string,
+    p2: *const basic_string<i8>,
 ) {
     FormatForComparison_const_i8_ptr_string::Format(ret, value);
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_Foo_ptr_const_void_ptr(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const *mut Foo,
     p2: *const *const rt::c_void,
 ) {
@@ -2442,7 +2453,7 @@ pub unsafe fn FormatForComparisonFailureMessage_Foo_ptr_const_void_ptr(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_642b(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const BasicMember_CompactableGCed_9dbc,
     p2: *const *mut CompactableGCed,
 ) {
@@ -2450,7 +2461,7 @@ pub unsafe fn FormatForComparisonFailureMessage_642b(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_4e03(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const BasicPersistent<LargeSampledObject, StrongPersistentPolicy>,
     p2: *const *mut rt::c_void,
 ) {
@@ -2458,7 +2469,7 @@ pub unsafe fn FormatForComparisonFailureMessage_4e03(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_2a47(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const BasicPersistent<SubClass, StrongPersistentPolicy>,
     p2: *const BasicPersistent<SuperClass, StrongPersistentPolicy>,
 ) {
@@ -2466,7 +2477,7 @@ pub unsafe fn FormatForComparisonFailureMessage_2a47(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_c16e(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const BasicPersistent<SuperClass, StrongPersistentPolicy>,
     p2: *const BasicPersistent<SubClass, StrongPersistentPolicy>,
 ) {
@@ -2474,19 +2485,19 @@ pub unsafe fn FormatForComparisonFailureMessage_c16e(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_GCInfo_array_GCInfo_array(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const [GCInfo; 0],
     p2: *const [GCInfo; 0],
 ) {
     internal_FormatForComparison_e6b9b::Format_GCInfo_array_ref(ret, value);
 }
 
-pub unsafe fn FormatForComparisonFailureMessage_i64_i64(ret: *mut string, value: *const i64, p2: *const i64) {
+pub unsafe fn FormatForComparisonFailureMessage_i64_i64(ret: *mut basic_string<i8>, value: *const i64, p2: *const i64) {
     internal_FormatForComparison_e6b9b::Format_i64_ref(ret, value);
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_array_i8_4_array_i8_4(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const __Cr_array_b7f31<i8, 4>,
     p2: *const __Cr_array_b7f31<i8, 4>,
 ) {
@@ -2494,15 +2505,15 @@ pub unsafe fn FormatForComparisonFailureMessage_array_i8_4_array_i8_4(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_atomic_usize_u32(
-    ret: *mut string,
-    value: *const __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    ret: *mut basic_string<i8>,
+    value: *const atomic_usize,
     p2: *const u32,
 ) {
     internal_FormatForComparison_e6b9b::Format_atomic_usize_ref(ret, value);
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_map_i32_i32_map_i32_i32(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const map_i32_i32,
     p2: *const map_i32_i32,
 ) {
@@ -2510,7 +2521,7 @@ pub unsafe fn FormatForComparisonFailureMessage_map_i32_i32_map_i32_i32(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_optional_i32_i32(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const __Cr_optional_15d95<i32>,
     p2: *const i32,
 ) {
@@ -2518,15 +2529,15 @@ pub unsafe fn FormatForComparisonFailureMessage_optional_i32_i32(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_optional_string_nullopt_t(
-    ret: *mut string,
-    value: *const __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    ret: *mut basic_string<i8>,
+    value: *const optional_string,
     p2: nullopt_t,
 ) {
     internal_FormatForComparison_e6b9b::Format_optional_string_ref(ret, value);
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_pair_u32_u8_pair_u32_u8(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const pair<u32, u8>,
     p2: *const pair<u32, u8>,
 ) {
@@ -2534,7 +2545,7 @@ pub unsafe fn FormatForComparisonFailureMessage_pair_u32_u8_pair_u32_u8(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_ae45(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const pair<i32, i32>,
     p2: *const pair<i32, i32>,
 ) {
@@ -2542,7 +2553,7 @@ pub unsafe fn FormatForComparisonFailureMessage_ae45(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_set_i32_set_i32(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const set_i32,
     p2: *const set_i32,
 ) {
@@ -2550,7 +2561,7 @@ pub unsafe fn FormatForComparisonFailureMessage_set_i32_set_i32(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_set_usize_set_usize(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const set_usize,
     p2: *const set_usize,
 ) {
@@ -2558,7 +2569,7 @@ pub unsafe fn FormatForComparisonFailureMessage_set_usize_set_usize(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_set_void_ptr_set_void_ptr(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const set_void_ptr,
     p2: *const set_void_ptr,
 ) {
@@ -2566,7 +2577,7 @@ pub unsafe fn FormatForComparisonFailureMessage_set_void_ptr_set_void_ptr(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_a025(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const shared_ptr<WasmModule, *const WasmModule>,
     p2: *const *mut rt::c_void,
 ) {
@@ -2574,7 +2585,7 @@ pub unsafe fn FormatForComparisonFailureMessage_a025(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_unique_ptr_i32_mutrtcvoid(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const unique_ptr_i32,
     p2: *const *mut rt::c_void,
 ) {
@@ -2582,7 +2593,7 @@ pub unsafe fn FormatForComparisonFailureMessage_unique_ptr_i32_mutrtcvoid(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_13c6(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const vector_pair_i32_i32,
     p2: *const vector_pair_i32_i32,
 ) {
@@ -2590,7 +2601,7 @@ pub unsafe fn FormatForComparisonFailureMessage_13c6(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_vector_string_vector_string(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const vector_string,
     p2: *const vector_string,
 ) {
@@ -2598,7 +2609,7 @@ pub unsafe fn FormatForComparisonFailureMessage_vector_string_vector_string(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_vector_u8_vector_u8(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const vector_JsType,
     p2: *const vector_JsType,
 ) {
@@ -2606,7 +2617,7 @@ pub unsafe fn FormatForComparisonFailureMessage_vector_u8_vector_u8(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_vector_u32_vector_u32(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const vector_BigO,
     p2: *const vector_BigO,
 ) {
@@ -2614,7 +2625,7 @@ pub unsafe fn FormatForComparisonFailureMessage_vector_u32_vector_u32(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_vector_u16_vector_u16(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const vector_u16,
     p2: *const vector_u16,
 ) {
@@ -2622,7 +2633,7 @@ pub unsafe fn FormatForComparisonFailureMessage_vector_u16_vector_u16(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_1e19(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const vector_SnapshotScopeId,
     p2: *const vector_SnapshotScopeId,
 ) {
@@ -2630,19 +2641,19 @@ pub unsafe fn FormatForComparisonFailureMessage_1e19(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_9e73(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const vector_Tagged_Object,
     p2: *const vector_Tagged_Object,
 ) {
     internal_FormatForComparison_e6b9b::Format_vector_Tagged_Object_ref(ret, value);
 }
 
-pub unsafe fn FormatForComparisonFailureMessage_u64_u64(ret: *mut string, value: *const u64, p2: *const u64) {
+pub unsafe fn FormatForComparisonFailureMessage_u64_u64(ret: *mut basic_string<i8>, value: *const u64, p2: *const u64) {
     internal_FormatForComparison_e6b9b::Format_u64_ref(ret, value);
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_SourceLocation_bool(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const SourceLocation,
     p2: *const bool,
 ) {
@@ -2650,7 +2661,7 @@ pub unsafe fn FormatForComparisonFailureMessage_SourceLocation_bool(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_AddressRegion_AddressRegion(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const AddressRegion,
     p2: *const AddressRegion,
 ) {
@@ -2658,7 +2669,7 @@ pub unsafe fn FormatForComparisonFailureMessage_AddressRegion_AddressRegion(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_e184(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const MagicNumbersForDivision<u32>,
     p2: *const MagicNumbersForDivision<u32>,
 ) {
@@ -2666,19 +2677,23 @@ pub unsafe fn FormatForComparisonFailureMessage_e184(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_cf66(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const MagicNumbersForDivision<usize>,
     p2: *const MagicNumbersForDivision<usize>,
 ) {
     internal_FormatForComparison_e6b9b::Format_MagicNumbersForDivision_usize_ref(ret, value);
 }
 
-pub unsafe fn FormatForComparisonFailureMessage_Time_Time(ret: *mut string, value: *const Time, p2: *const Time) {
+pub unsafe fn FormatForComparisonFailureMessage_Time_Time(
+    ret: *mut basic_string<i8>,
+    value: *const Time,
+    p2: *const Time,
+) {
     internal_FormatForComparison_e6b9b::Format_Time_ref(ret, value);
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_Vector_const_i8_Vector_const_i8(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const base_Vector_d161b<i8>,
     p2: *const base_Vector_d161b<i8>,
 ) {
@@ -2686,7 +2701,7 @@ pub unsafe fn FormatForComparisonFailureMessage_Vector_const_i8_Vector_const_i8(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_Vector_const_u8_5174(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const base_Vector_d161b<u8>,
     p2: *const UniqueArray<u8, *const u8>,
 ) {
@@ -2694,7 +2709,7 @@ pub unsafe fn FormatForComparisonFailureMessage_Vector_const_u8_5174(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_AllocationSpace_AllocationSpace(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const AllocationSpace,
     p2: *const AllocationSpace,
 ) {
@@ -2702,7 +2717,7 @@ pub unsafe fn FormatForComparisonFailureMessage_AllocationSpace_AllocationSpace(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_bdee(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const AtomicMemoryOrder,
     p2: *const AtomicMemoryOrder,
 ) {
@@ -2710,7 +2725,7 @@ pub unsafe fn FormatForComparisonFailureMessage_bdee(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_BranchHint_BranchHint(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const BranchHint,
     p2: *const BranchHint,
 ) {
@@ -2718,7 +2733,7 @@ pub unsafe fn FormatForComparisonFailureMessage_BranchHint_BranchHint(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_ElementsKind_ElementsKind(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const ElementsKind,
     p2: *const ElementsKind,
 ) {
@@ -2726,7 +2741,7 @@ pub unsafe fn FormatForComparisonFailureMessage_ElementsKind_ElementsKind(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_ExtendedMapKind_ExtendedMapKind(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const ExtendedMapKind,
     p2: *const ExtendedMapKind,
 ) {
@@ -2734,7 +2749,7 @@ pub unsafe fn FormatForComparisonFailureMessage_ExtendedMapKind_ExtendedMapKind(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_FlagValue_u32_f64(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const FlagValue<u32>,
     p2: *const f64,
 ) {
@@ -2742,7 +2757,7 @@ pub unsafe fn FormatForComparisonFailureMessage_FlagValue_u32_f64(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_ca34(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const FunctionSyntaxKind,
     p2: *const FunctionSyntaxKind,
 ) {
@@ -2750,7 +2765,7 @@ pub unsafe fn FormatForComparisonFailureMessage_ca34(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_InstanceType_InstanceType(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const InstanceType,
     p2: *const InstanceType,
 ) {
@@ -2758,7 +2773,7 @@ pub unsafe fn FormatForComparisonFailureMessage_InstanceType_InstanceType(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_LanguageMode_LanguageMode(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const LanguageMode,
     p2: *const LanguageMode,
 ) {
@@ -2766,7 +2781,7 @@ pub unsafe fn FormatForComparisonFailureMessage_LanguageMode_LanguageMode(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_291f(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const MachineRepresentation,
     p2: *const MachineRepresentation,
 ) {
@@ -2774,7 +2789,7 @@ pub unsafe fn FormatForComparisonFailureMessage_291f(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_MachineType_MachineType(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const MachineType,
     p2: *const MachineType,
 ) {
@@ -2782,7 +2797,7 @@ pub unsafe fn FormatForComparisonFailureMessage_MachineType_MachineType(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_ParseRestriction_05d9(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const ParseRestriction,
     p2: *const ParseRestriction,
 ) {
@@ -2790,7 +2805,7 @@ pub unsafe fn FormatForComparisonFailureMessage_ParseRestriction_05d9(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_FunctionId_FunctionId(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const Runtime_FunctionId,
     p2: *const Runtime_FunctionId,
 ) {
@@ -2798,7 +2813,7 @@ pub unsafe fn FormatForComparisonFailureMessage_FunctionId_FunctionId(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_Flags_Flags(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const ScopeInfo_Flags,
     p2: *const ScopeInfo_Flags,
 ) {
@@ -2806,7 +2821,7 @@ pub unsafe fn FormatForComparisonFailureMessage_Flags_Flags(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_8f32(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const Tagged_HeapObject,
     p2: *const Tagged_HeapObject,
 ) {
@@ -2814,7 +2829,7 @@ pub unsafe fn FormatForComparisonFailureMessage_8f32(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_Tagged_Number_Tagged_Smi(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const Tagged_Number,
     p2: *const Tagged_Smi,
 ) {
@@ -2822,7 +2837,7 @@ pub unsafe fn FormatForComparisonFailureMessage_Tagged_Number_Tagged_Smi(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_b6cb(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const VariableAllocationInfo,
     p2: *const VariableAllocationInfo,
 ) {
@@ -2830,7 +2845,7 @@ pub unsafe fn FormatForComparisonFailureMessage_b6cb(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_AddressingMode_AddressingMode(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const AddressingMode,
     p2: *const AddressingMode,
 ) {
@@ -2838,7 +2853,7 @@ pub unsafe fn FormatForComparisonFailureMessage_AddressingMode_AddressingMode(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_ArchOpcode_ArchOpcode(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const ArchOpcode,
     p2: *const ArchOpcode,
 ) {
@@ -2846,7 +2861,7 @@ pub unsafe fn FormatForComparisonFailureMessage_ArchOpcode_ArchOpcode(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_3e2f(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const DeoptimizeParameters,
     p2: *const DeoptimizeParameters,
 ) {
@@ -2854,7 +2869,7 @@ pub unsafe fn FormatForComparisonFailureMessage_3e2f(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_ElementAccess_ElementAccess(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const ElementAccess,
     p2: *const ElementAccess,
 ) {
@@ -2862,7 +2877,7 @@ pub unsafe fn FormatForComparisonFailureMessage_ElementAccess_ElementAccess(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_FlagsCondition_FlagsCondition(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const FlagsCondition,
     p2: *const FlagsCondition,
 ) {
@@ -2870,7 +2885,7 @@ pub unsafe fn FormatForComparisonFailureMessage_FlagsCondition_FlagsCondition(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_FlagsMode_FlagsMode(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const FlagsMode,
     p2: *const FlagsMode,
 ) {
@@ -2878,7 +2893,7 @@ pub unsafe fn FormatForComparisonFailureMessage_FlagsMode_FlagsMode(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_FrameStateInfo_FrameStateInfo(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const FrameStateInfo,
     p2: *const FrameStateInfo,
 ) {
@@ -2886,7 +2901,7 @@ pub unsafe fn FormatForComparisonFailureMessage_FrameStateInfo_FrameStateInfo(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_b8b7(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const IfValueParameters,
     p2: *const IfValueParameters,
 ) {
@@ -2894,7 +2909,7 @@ pub unsafe fn FormatForComparisonFailureMessage_b8b7(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_d485(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const NumberOperationHint,
     p2: *const NumberOperationHint,
 ) {
@@ -2902,7 +2917,7 @@ pub unsafe fn FormatForComparisonFailureMessage_d485(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_48f6(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const StoreRepresentation,
     p2: *const StoreRepresentation,
 ) {
@@ -2910,7 +2925,7 @@ pub unsafe fn FormatForComparisonFailureMessage_48f6(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_dcaa(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const WasmTypeCheckConfig,
     p2: *const WasmTypeCheckConfig,
 ) {
@@ -2918,7 +2933,7 @@ pub unsafe fn FormatForComparisonFailureMessage_dcaa(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_WriteBarrierKind_bf48(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const WriteBarrierKind,
     p2: *const WriteBarrierKind,
 ) {
@@ -2926,7 +2941,7 @@ pub unsafe fn FormatForComparisonFailureMessage_WriteBarrierKind_bf48(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_BlockIndex_BlockIndex(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const BlockIndex,
     p2: *const BlockIndex,
 ) {
@@ -2934,7 +2949,7 @@ pub unsafe fn FormatForComparisonFailureMessage_BlockIndex_BlockIndex(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_Kind_Kind(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const ComparisonOp_Kind,
     p2: *const ComparisonOp_Kind,
 ) {
@@ -2942,7 +2957,7 @@ pub unsafe fn FormatForComparisonFailureMessage_Kind_Kind(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_bd9f(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const MemoryRepresentation,
     p2: *const MemoryRepresentation,
 ) {
@@ -2950,7 +2965,7 @@ pub unsafe fn FormatForComparisonFailureMessage_bd9f(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_OpIndex_OpIndex(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const OpIndex,
     p2: *const OpIndex,
 ) {
@@ -2958,7 +2973,7 @@ pub unsafe fn FormatForComparisonFailureMessage_OpIndex_OpIndex(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_1514(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const RegisterRepresentation,
     p2: *const RegisterRepresentation,
 ) {
@@ -2966,7 +2981,7 @@ pub unsafe fn FormatForComparisonFailureMessage_1514(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_Bytecode_Bytecode(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const Bytecode,
     p2: *const Bytecode,
 ) {
@@ -2974,7 +2989,7 @@ pub unsafe fn FormatForComparisonFailureMessage_Bytecode_Bytecode(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_OperandScale_OperandScale(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const OperandScale,
     p2: *const OperandScale,
 ) {
@@ -2982,7 +2997,7 @@ pub unsafe fn FormatForComparisonFailureMessage_OperandScale_OperandScale(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_SourcePosition_SourcePosition(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const SourcePosition,
     p2: *const SourcePosition,
 ) {
@@ -2990,7 +3005,7 @@ pub unsafe fn FormatForComparisonFailureMessage_SourcePosition_SourcePosition(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_e082(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const CanonicalTypeIndex,
     p2: *const CanonicalTypeIndex,
 ) {
@@ -2998,7 +3013,7 @@ pub unsafe fn FormatForComparisonFailureMessage_e082(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_IndependentHeapType_ValueType(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const IndependentHeapType,
     p2: *const ValueType,
 ) {
@@ -3006,7 +3021,7 @@ pub unsafe fn FormatForComparisonFailureMessage_IndependentHeapType_ValueType(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_IndependentValueType_ValueType(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const IndependentValueType,
     p2: *const ValueType,
 ) {
@@ -3014,7 +3029,7 @@ pub unsafe fn FormatForComparisonFailureMessage_IndependentValueType_ValueType(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_LiftoffRegList_LiftoffRegList(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const LiftoffRegList,
     p2: *const LiftoffRegList,
 ) {
@@ -3022,18 +3037,22 @@ pub unsafe fn FormatForComparisonFailureMessage_LiftoffRegList_LiftoffRegList(
 }
 
 pub unsafe fn FormatForComparisonFailureMessage_fn_fn(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: Option<unsafe fn(*mut Visitor, *const rt::c_void)>,
     p2: *const Option<unsafe fn(*mut Visitor, *const rt::c_void)>,
 ) {
     internal_FormatForComparison_e6b9b::internal_Format_fn_ref_c6b1d(ret, value);
 }
 
-pub unsafe fn FormatForComparisonFailureMessage_u32_u32(ret: *mut string, value: *const u32, p2: *const u32) {
+pub unsafe fn FormatForComparisonFailureMessage_u32_u32(ret: *mut basic_string<i8>, value: *const u32, p2: *const u32) {
     internal_FormatForComparison_e6b9b::internal_Format_u32_ref_24445(ret, value);
 }
 
-pub unsafe fn FormatForComparisonFailureMessage_usize_usize(ret: *mut string, value: *const usize, p2: *const usize) {
+pub unsafe fn FormatForComparisonFailureMessage_usize_usize(
+    ret: *mut basic_string<i8>,
+    value: *const usize,
+    p2: *const usize,
+) {
     internal_FormatForComparison_e6b9b::internal_Format_usize_ref_4e6f3(ret, value);
 }
 
@@ -3085,10 +3104,7 @@ pub unsafe fn PrintTo_array_i8_4(value: *const __Cr_array_b7f31<i8, 4>, os: *mut
     PrintWithFallback_array_i8_4(value, os);
 }
 
-pub unsafe fn PrintTo_atomic_usize(
-    value: *const __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    os: *mut ostream,
-) {
+pub unsafe fn PrintTo_atomic_usize(value: *const atomic_usize, os: *mut ostream) {
     PrintWithFallback_atomic_usize(value, os);
 }
 
@@ -3114,7 +3130,7 @@ pub unsafe fn PrintTo_span_const_i32(value: *const __Cr_span_af3c9<i32, *const i
     PrintWithFallback_span_const_i32(value, os);
 }
 
-pub unsafe fn PrintTo_span_i32(value: *const __Cr_span_af3c9<i32, *mut i32>, os: *mut ostream) {
+pub unsafe fn PrintTo_span_i32(value: *const __Cr_span_af3c9<i32>, os: *mut ostream) {
     PrintWithFallback_span_i32(value, os);
 }
 
@@ -3166,7 +3182,7 @@ pub unsafe fn PrintTo_AddressRegion(value: AddressRegion, os: *mut ostream) {
     PrintWithFallback_AddressRegion(value, os);
 }
 
-pub unsafe fn PrintTo_Flags_Property_u8(value: Flags<u8, u8>, os: *mut ostream) {
+pub unsafe fn PrintTo_Flags_Property_u8(value: Flags<u8>, os: *mut ostream) {
     PrintWithFallback_Flags_Property_u8(value, os);
 }
 
@@ -3394,7 +3410,7 @@ pub unsafe fn PrintTo_OperandScale(value: *const OperandScale, os: *mut ostream)
     PrintWithFallback_OperandScale(value, os);
 }
 
-pub unsafe fn PrintTo_BitMask_u32_16(value: *const BitMask_u32_16, os: *mut ostream) {
+pub unsafe fn PrintTo_BitMask_u32_16(value: *const BitMask<u32, 16>, os: *mut ostream) {
     PrintWithFallback_BitMask_u32_16(value, os);
 }
 
@@ -4162,10 +4178,7 @@ impl internal_UniversalPrinter_13655 {
     }
 
     #[inline]
-    pub unsafe fn Print_atomic_usize_ref(
-        value: *const __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-        os: *mut ostream,
-    ) {
+    pub unsafe fn Print_atomic_usize_ref(value: *const atomic_usize, os: *mut ostream) {
         // By default, ::testing::internal::PrintTo() is used for printing
         // the value.
         //
@@ -4324,7 +4337,7 @@ impl internal_UniversalPrinter_13655 {
     }
 
     #[inline]
-    pub unsafe fn Print_span_i32_ref(value: *const __Cr_span_af3c9<i32, *mut i32>, os: *mut ostream) {
+    pub unsafe fn Print_span_i32_ref(value: *const __Cr_span_af3c9<i32>, os: *mut ostream) {
         // By default, ::testing::internal::PrintTo() is used for printing
         // the value.
         //
@@ -4824,7 +4837,7 @@ impl internal_UniversalPrinter_13655 {
     }
 
     #[inline]
-    pub unsafe fn Print_Flags_Property_u8_ref(value: Flags<u8, u8>, os: *mut ostream) {
+    pub unsafe fn Print_Flags_Property_u8_ref(value: Flags<u8>, os: *mut ostream) {
         // By default, ::testing::internal::PrintTo() is used for printing
         // the value.
         //
@@ -5701,7 +5714,7 @@ impl internal_UniversalPrinter_13655 {
     }
 
     #[inline]
-    pub unsafe fn Print_BitMask_u32_16_ref(value: *const BitMask_u32_16, os: *mut ostream) {
+    pub unsafe fn Print_BitMask_u32_16_ref(value: *const BitMask<u32, 16>, os: *mut ostream) {
         // By default, ::testing::internal::PrintTo() is used for printing
         // the value.
         //
@@ -5886,20 +5899,14 @@ impl internal_UniversalPrinter_b752d<__Cr_optional_15d95<i32>> {
     }
 }
 
-impl UniversalPrinter_optional_string {
+impl internal_UniversalPrinter_b752d<optional_string> {
     #[inline]
-    pub unsafe fn Print_optional_string_ref(
-        value: *const __Cr_optional_695cf<string, __optional_move_base_string_0>,
-        os: *mut ostream,
-    ) {
-        if !__Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(value) {
+    pub unsafe fn Print_optional_string_ref(value: *const optional_string, os: *mut ostream) {
+        if !optional_string::__Cr_to_bool_const_a5a8d(value) {
             UniversalPrint_nullopt_t(nullopt, os);
         } else {
             op_shl_char_traits_i8(os, b'(' as i8);
-            UniversalPrint_string(
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_const_09ebd(value),
-                os,
-            );
+            UniversalPrint_string(optional_string::__Cr_op_deref_const_09ebd(value), os);
             op_shl_char_traits_i8(os, b')' as i8);
         }
     }
@@ -6045,10 +6052,7 @@ impl UniversalTersePrinter {
     }
 
     #[inline]
-    pub unsafe fn Print_atomic_usize_ref(
-        value: *const __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-        os: *mut ostream,
-    ) {
+    pub unsafe fn Print_atomic_usize_ref(value: *const atomic_usize, os: *mut ostream) {
         UniversalPrint_atomic_usize(value, os);
     }
 
@@ -6066,10 +6070,7 @@ impl UniversalTersePrinter {
     }
 
     #[inline]
-    pub unsafe fn Print_optional_string_ref(
-        value: *const __Cr_optional_695cf<string, __optional_move_base_string_0>,
-        os: *mut ostream,
-    ) {
+    pub unsafe fn Print_optional_string_ref(value: *const optional_string, os: *mut ostream) {
         UniversalPrint_optional_string(value, os);
     }
 
@@ -6115,7 +6116,9 @@ impl UniversalTersePrinter {
     }
 
     #[inline]
-    pub unsafe fn Print_string_ref(value: *const string, os: *mut ostream) { UniversalPrint_string(value, os); }
+    pub unsafe fn Print_string_ref(value: *const basic_string<i8>, os: *mut ostream) {
+        UniversalPrint_string(value, os);
+    }
 
     #[inline]
     pub unsafe fn Print_string_view_ref(value: basic_string_view<i8, char_traits_i8>, os: *mut ostream) {
@@ -6221,7 +6224,7 @@ impl UniversalTersePrinter {
     }
 
     #[inline]
-    pub unsafe fn Print_Flags_Property_u8_ref(value: Flags<u8, u8>, os: *mut ostream) {
+    pub unsafe fn Print_Flags_Property_u8_ref(value: Flags<u8>, os: *mut ostream) {
         UniversalPrint_Flags_Property_u8(value, os);
     }
 
@@ -6727,10 +6730,7 @@ pub unsafe fn UniversalPrint_array_i8_4(value: *const __Cr_array_b7f31<i8, 4>, o
     internal_UniversalPrinter_13655::Print_array_i8_4_ref(value, os);
 }
 
-pub unsafe fn UniversalPrint_atomic_usize(
-    value: *const __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    os: *mut ostream,
-) {
+pub unsafe fn UniversalPrint_atomic_usize(value: *const atomic_usize, os: *mut ostream) {
     // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
     // UniversalPrinter with T directly.
     internal_UniversalPrinter_13655::Print_atomic_usize_ref(value, os);
@@ -6760,13 +6760,10 @@ pub unsafe fn UniversalPrint_optional_i32(value: *const __Cr_optional_15d95<i32>
     internal_UniversalPrinter_b752d::<__Cr_optional_15d95<i32>>::Print_optional_i32_ref(value, os);
 }
 
-pub unsafe fn UniversalPrint_optional_string(
-    value: *const __Cr_optional_695cf<string, __optional_move_base_string_0>,
-    os: *mut ostream,
-) {
+pub unsafe fn UniversalPrint_optional_string(value: *const optional_string, os: *mut ostream) {
     // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
     // UniversalPrinter with T directly.
-    UniversalPrinter_optional_string::Print_optional_string_ref(value, os);
+    internal_UniversalPrinter_b752d::<optional_string>::Print_optional_string_ref(value, os);
 }
 
 pub unsafe fn UniversalPrint_optional_usize(value: *const __Cr_optional_15d95<usize>, os: *mut ostream) {
@@ -6826,7 +6823,7 @@ pub unsafe fn UniversalPrint_span_const_i32(value: *const __Cr_span_af3c9<i32, *
     internal_UniversalPrinter_13655::Print_span_const_i32_ref(value, os);
 }
 
-pub unsafe fn UniversalPrint_span_i32(value: *const __Cr_span_af3c9<i32, *mut i32>, os: *mut ostream) {
+pub unsafe fn UniversalPrint_span_i32(value: *const __Cr_span_af3c9<i32>, os: *mut ostream) {
     // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
     // UniversalPrinter with T directly.
     internal_UniversalPrinter_13655::Print_span_i32_ref(value, os);
@@ -7060,7 +7057,7 @@ pub unsafe fn UniversalPrint_AddressRegion(value: AddressRegion, os: *mut ostrea
     internal_UniversalPrinter_13655::Print_AddressRegion_ref(value, os);
 }
 
-pub unsafe fn UniversalPrint_Flags_Property_u8(value: Flags<u8, u8>, os: *mut ostream) {
+pub unsafe fn UniversalPrint_Flags_Property_u8(value: Flags<u8>, os: *mut ostream) {
     // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
     // UniversalPrinter with T directly.
     internal_UniversalPrinter_13655::Print_Flags_Property_u8_ref(value, os);
@@ -7465,7 +7462,7 @@ pub unsafe fn UniversalPrint_OperandScale(value: *const OperandScale, os: *mut o
     internal_UniversalPrinter_13655::Print_OperandScale_ref(value, os);
 }
 
-pub unsafe fn UniversalPrint_BitMask_u32_16(value: *const BitMask_u32_16, os: *mut ostream) {
+pub unsafe fn UniversalPrint_BitMask_u32_16(value: *const BitMask<u32, 16>, os: *mut ostream) {
     // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
     // UniversalPrinter with T directly.
     internal_UniversalPrinter_13655::Print_BitMask_u32_16_ref(value, os);
@@ -7553,7 +7550,7 @@ pub unsafe fn TersePrintPrefixToStrings_tuple_const_i8_ptr_1(
     let _ss = rt::guard(ss);
     UniversalTersePrint_const_i8_ptr(*__Cr_get_T_1094_2d401::<*const i8>(t), (ss as *mut u8).add(16) as *mut ostream);
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         stringstream::str__const(t_1.p(), ss);
         vector_string::__Cr_push_back_string_ref_206d1(strings, t_1.live());
     }
@@ -7569,7 +7566,7 @@ pub unsafe fn TersePrintPrefixToStrings_tuple_f64_1(
     let _ss = rt::guard(ss);
     UniversalTersePrint_f64(*__Cr_get_T_1094_2d401::<f64>(t), (ss as *mut u8).add(16) as *mut ostream);
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         stringstream::str__const(t_1.p(), ss);
         vector_string::__Cr_push_back_string_ref_206d1(strings, t_1.live());
     }
@@ -7585,7 +7582,7 @@ pub unsafe fn TersePrintPrefixToStrings_tuple_f32_1(
     let _ss = rt::guard(ss);
     UniversalTersePrint_f32(*__Cr_get_T_1094_2d401::<f32>(t), (ss as *mut u8).add(16) as *mut ostream);
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         stringstream::str__const(t_1.p(), ss);
         vector_string::__Cr_push_back_string_ref_206d1(strings, t_1.live());
     }
@@ -7601,7 +7598,7 @@ pub unsafe fn TersePrintPrefixToStrings_tuple_i32_1(
     let _ss = rt::guard(ss);
     UniversalTersePrint_i32(*__Cr_get_T_1094_2d401::<i32>(t), (ss as *mut u8).add(16) as *mut ostream);
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         stringstream::str__const(t_1.p(), ss);
         vector_string::__Cr_push_back_string_ref_206d1(strings, t_1.live());
     }
@@ -7650,7 +7647,7 @@ pub unsafe fn UniversalTersePrintTupleFieldsToStrings_tuple_i32(
     core::mem::forget(_result);
 }
 
-pub unsafe fn PrintToString_i8_ptr(ret: *mut string, value: *const *mut i8) {
+pub unsafe fn PrintToString_i8_ptr(ret: *mut basic_string<i8>, value: *const *mut i8) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -7658,7 +7655,7 @@ pub unsafe fn PrintToString_i8_ptr(ret: *mut string, value: *const *mut i8) {
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_const_u8_ptr(ret: *mut string, value: *const *const u8) {
+pub unsafe fn PrintToString_const_u8_ptr(ret: *mut basic_string<i8>, value: *const *const u8) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -7666,7 +7663,7 @@ pub unsafe fn PrintToString_const_u8_ptr(ret: *mut string, value: *const *const 
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_const_void_ptr(ret: *mut string, value: *const *const rt::c_void) {
+pub unsafe fn PrintToString_const_void_ptr(ret: *mut basic_string<i8>, value: *const *const rt::c_void) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -7677,7 +7674,7 @@ pub unsafe fn PrintToString_const_void_ptr(ret: *mut string, value: *const *cons
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_Foo_ptr(ret: *mut string, value: *const *mut Foo) {
+pub unsafe fn PrintToString_Foo_ptr(ret: *mut basic_string<i8>, value: *const *mut Foo) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -7685,7 +7682,7 @@ pub unsafe fn PrintToString_Foo_ptr(ret: *mut string, value: *const *mut Foo) {
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_9214(ret: *mut string, value: *const BasicMember_CompactableGCed_9dbc) {
+pub unsafe fn PrintToString_9214(ret: *mut basic_string<i8>, value: *const BasicMember_CompactableGCed_9dbc) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -7694,7 +7691,7 @@ pub unsafe fn PrintToString_9214(ret: *mut string, value: *const BasicMember_Com
 }
 
 pub unsafe fn PrintToString_fdcf(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const BasicPersistent<LargeSampledObject, StrongPersistentPolicy>,
 ) {
     rt::local!(ss, stringstream);
@@ -7704,7 +7701,10 @@ pub unsafe fn PrintToString_fdcf(
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_bf57(ret: *mut string, value: *const BasicPersistent<SubClass, StrongPersistentPolicy>) {
+pub unsafe fn PrintToString_bf57(
+    ret: *mut basic_string<i8>,
+    value: *const BasicPersistent<SubClass, StrongPersistentPolicy>,
+) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -7715,7 +7715,10 @@ pub unsafe fn PrintToString_bf57(ret: *mut string, value: *const BasicPersistent
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_f819(ret: *mut string, value: *const BasicPersistent<SuperClass, StrongPersistentPolicy>) {
+pub unsafe fn PrintToString_f819(
+    ret: *mut basic_string<i8>,
+    value: *const BasicPersistent<SuperClass, StrongPersistentPolicy>,
+) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -7723,7 +7726,7 @@ pub unsafe fn PrintToString_f819(ret: *mut string, value: *const BasicPersistent
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_GCInfo_array(ret: *mut string, value: *const [GCInfo; 0]) {
+pub unsafe fn PrintToString_GCInfo_array(ret: *mut basic_string<i8>, value: *const [GCInfo; 0]) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -7731,7 +7734,7 @@ pub unsafe fn PrintToString_GCInfo_array(ret: *mut string, value: *const [GCInfo
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_i64(ret: *mut string, value: *const i64) {
+pub unsafe fn PrintToString_i64(ret: *mut basic_string<i8>, value: *const i64) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -7739,7 +7742,7 @@ pub unsafe fn PrintToString_i64(ret: *mut string, value: *const i64) {
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_i16(ret: *mut string, value: *const i16) {
+pub unsafe fn PrintToString_i16(ret: *mut basic_string<i8>, value: *const i16) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -7747,7 +7750,7 @@ pub unsafe fn PrintToString_i16(ret: *mut string, value: *const i16) {
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_i8(ret: *mut string, value: *const i8) {
+pub unsafe fn PrintToString_i8(ret: *mut basic_string<i8>, value: *const i8) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -7755,7 +7758,7 @@ pub unsafe fn PrintToString_i8(ret: *mut string, value: *const i8) {
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_array_i8_4(ret: *mut string, value: *const __Cr_array_b7f31<i8, 4>) {
+pub unsafe fn PrintToString_array_i8_4(ret: *mut basic_string<i8>, value: *const __Cr_array_b7f31<i8, 4>) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -7763,10 +7766,7 @@ pub unsafe fn PrintToString_array_i8_4(ret: *mut string, value: *const __Cr_arra
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_atomic_usize(
-    ret: *mut string,
-    value: *const __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-) {
+pub unsafe fn PrintToString_atomic_usize(ret: *mut basic_string<i8>, value: *const atomic_usize) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -7774,7 +7774,7 @@ pub unsafe fn PrintToString_atomic_usize(
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_path(ret: *mut string, value: *const path) {
+pub unsafe fn PrintToString_path(ret: *mut basic_string<i8>, value: *const path) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -7782,7 +7782,7 @@ pub unsafe fn PrintToString_path(ret: *mut string, value: *const path) {
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_map_i32_i32(ret: *mut string, value: *const map_i32_i32) {
+pub unsafe fn PrintToString_map_i32_i32(ret: *mut basic_string<i8>, value: *const map_i32_i32) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -7790,7 +7790,7 @@ pub unsafe fn PrintToString_map_i32_i32(ret: *mut string, value: *const map_i32_
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_optional_i32(ret: *mut string, value: *const __Cr_optional_15d95<i32>) {
+pub unsafe fn PrintToString_optional_i32(ret: *mut basic_string<i8>, value: *const __Cr_optional_15d95<i32>) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -7798,10 +7798,7 @@ pub unsafe fn PrintToString_optional_i32(ret: *mut string, value: *const __Cr_op
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_optional_string(
-    ret: *mut string,
-    value: *const __Cr_optional_695cf<string, __optional_move_base_string_0>,
-) {
+pub unsafe fn PrintToString_optional_string(ret: *mut basic_string<i8>, value: *const optional_string) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -7809,7 +7806,7 @@ pub unsafe fn PrintToString_optional_string(
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_optional_usize(ret: *mut string, value: *const __Cr_optional_15d95<usize>) {
+pub unsafe fn PrintToString_optional_usize(ret: *mut basic_string<i8>, value: *const __Cr_optional_15d95<usize>) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -7817,7 +7814,7 @@ pub unsafe fn PrintToString_optional_usize(ret: *mut string, value: *const __Cr_
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_pair_const_UseCounterFeature_i32(ret: *mut string, value: *const pair<u32, i32>) {
+pub unsafe fn PrintToString_pair_const_UseCounterFeature_i32(ret: *mut basic_string<i8>, value: *const pair<u32, i32>) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -7825,7 +7822,7 @@ pub unsafe fn PrintToString_pair_const_UseCounterFeature_i32(ret: *mut string, v
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_pair_u32_u8(ret: *mut string, value: *const pair<u32, u8>) {
+pub unsafe fn PrintToString_pair_u32_u8(ret: *mut basic_string<i8>, value: *const pair<u32, u8>) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -7833,7 +7830,7 @@ pub unsafe fn PrintToString_pair_u32_u8(ret: *mut string, value: *const pair<u32
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_pair_VariableAllocationInfo_i32(ret: *mut string, value: *const pair<i32, i32>) {
+pub unsafe fn PrintToString_pair_VariableAllocationInfo_i32(ret: *mut basic_string<i8>, value: *const pair<i32, i32>) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -7841,7 +7838,7 @@ pub unsafe fn PrintToString_pair_VariableAllocationInfo_i32(ret: *mut string, va
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_set_i32(ret: *mut string, value: *const set_i32) {
+pub unsafe fn PrintToString_set_i32(ret: *mut basic_string<i8>, value: *const set_i32) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -7849,7 +7846,7 @@ pub unsafe fn PrintToString_set_i32(ret: *mut string, value: *const set_i32) {
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_set_usize(ret: *mut string, value: *const set_usize) {
+pub unsafe fn PrintToString_set_usize(ret: *mut basic_string<i8>, value: *const set_usize) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -7857,7 +7854,7 @@ pub unsafe fn PrintToString_set_usize(ret: *mut string, value: *const set_usize)
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_set_void_ptr(ret: *mut string, value: *const set_void_ptr) {
+pub unsafe fn PrintToString_set_void_ptr(ret: *mut basic_string<i8>, value: *const set_void_ptr) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -7866,7 +7863,7 @@ pub unsafe fn PrintToString_set_void_ptr(ret: *mut string, value: *const set_voi
 }
 
 pub unsafe fn PrintToString_shared_ptr_const_WasmModule(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const shared_ptr<WasmModule, *const WasmModule>,
 ) {
     rt::local!(ss, stringstream);
@@ -7876,7 +7873,7 @@ pub unsafe fn PrintToString_shared_ptr_const_WasmModule(
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_string(ret: *mut string, value: *const string) {
+pub unsafe fn PrintToString_string(ret: *mut basic_string<i8>, value: *const basic_string<i8>) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -7884,7 +7881,10 @@ pub unsafe fn PrintToString_string(ret: *mut string, value: *const string) {
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_string_view(ret: *mut string, value: *const basic_string_view<i8, char_traits_i8>) {
+pub unsafe fn PrintToString_string_view(
+    ret: *mut basic_string<i8>,
+    value: *const basic_string_view<i8, char_traits_i8>,
+) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -7892,7 +7892,7 @@ pub unsafe fn PrintToString_string_view(ret: *mut string, value: *const basic_st
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_tuple_bool_bool(ret: *mut string, value: *const tuple_bool_bool) {
+pub unsafe fn PrintToString_tuple_bool_bool(ret: *mut basic_string<i8>, value: *const tuple_bool_bool) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -7900,7 +7900,7 @@ pub unsafe fn PrintToString_tuple_bool_bool(ret: *mut string, value: *const tupl
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_tuple_i32_TestCaseData(ret: *mut string, value: *const tuple_i32_TestCaseData) {
+pub unsafe fn PrintToString_tuple_i32_TestCaseData(ret: *mut basic_string<i8>, value: *const tuple_i32_TestCaseData) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -7908,7 +7908,7 @@ pub unsafe fn PrintToString_tuple_i32_TestCaseData(ret: *mut string, value: *con
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_2f96(ret: *mut string, value: *const tuple_d5eb) {
+pub unsafe fn PrintToString_2f96(ret: *mut basic_string<i8>, value: *const tuple_d5eb) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -7916,7 +7916,7 @@ pub unsafe fn PrintToString_2f96(ret: *mut string, value: *const tuple_d5eb) {
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_f6af(ret: *mut string, value: *const tuple_ce01) {
+pub unsafe fn PrintToString_f6af(ret: *mut basic_string<i8>, value: *const tuple_ce01) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -7924,7 +7924,7 @@ pub unsafe fn PrintToString_f6af(ret: *mut string, value: *const tuple_ce01) {
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_tuple_ParameterType_i32(ret: *mut string, value: *const tuple_ParameterType_i32) {
+pub unsafe fn PrintToString_tuple_ParameterType_i32(ret: *mut basic_string<i8>, value: *const tuple_ParameterType_i32) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -7933,7 +7933,7 @@ pub unsafe fn PrintToString_tuple_ParameterType_i32(ret: *mut string, value: *co
 }
 
 pub unsafe fn PrintToString_tuple_ValueType_bool_SharedFlag(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const tuple_ValueType_bool_SharedFlag,
 ) {
     rt::local!(ss, stringstream);
@@ -7943,7 +7943,10 @@ pub unsafe fn PrintToString_tuple_ValueType_bool_SharedFlag(
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_tuple_ValueType_SharedFlag(ret: *mut string, value: *const tuple_ValueType_SharedFlag) {
+pub unsafe fn PrintToString_tuple_ValueType_SharedFlag(
+    ret: *mut basic_string<i8>,
+    value: *const tuple_ValueType_SharedFlag,
+) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -7951,7 +7954,7 @@ pub unsafe fn PrintToString_tuple_ValueType_SharedFlag(ret: *mut string, value: 
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_unique_ptr_i32(ret: *mut string, value: *const unique_ptr_i32) {
+pub unsafe fn PrintToString_unique_ptr_i32(ret: *mut basic_string<i8>, value: *const unique_ptr_i32) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -7959,7 +7962,7 @@ pub unsafe fn PrintToString_unique_ptr_i32(ret: *mut string, value: *const uniqu
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_vector_pair_i32_i32(ret: *mut string, value: *const vector_pair_i32_i32) {
+pub unsafe fn PrintToString_vector_pair_i32_i32(ret: *mut basic_string<i8>, value: *const vector_pair_i32_i32) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -7967,7 +7970,7 @@ pub unsafe fn PrintToString_vector_pair_i32_i32(ret: *mut string, value: *const 
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_vector_string(ret: *mut string, value: *const vector_string) {
+pub unsafe fn PrintToString_vector_string(ret: *mut basic_string<i8>, value: *const vector_string) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -7975,7 +7978,7 @@ pub unsafe fn PrintToString_vector_string(ret: *mut string, value: *const vector
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_vector_u8(ret: *mut string, value: *const vector_JsType) {
+pub unsafe fn PrintToString_vector_u8(ret: *mut basic_string<i8>, value: *const vector_JsType) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -7983,7 +7986,7 @@ pub unsafe fn PrintToString_vector_u8(ret: *mut string, value: *const vector_JsT
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_vector_u32(ret: *mut string, value: *const vector_BigO) {
+pub unsafe fn PrintToString_vector_u32(ret: *mut basic_string<i8>, value: *const vector_BigO) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -7991,7 +7994,7 @@ pub unsafe fn PrintToString_vector_u32(ret: *mut string, value: *const vector_Bi
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_vector_u16(ret: *mut string, value: *const vector_u16) {
+pub unsafe fn PrintToString_vector_u16(ret: *mut basic_string<i8>, value: *const vector_u16) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -7999,7 +8002,7 @@ pub unsafe fn PrintToString_vector_u16(ret: *mut string, value: *const vector_u1
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_vector_SnapshotScopeId(ret: *mut string, value: *const vector_SnapshotScopeId) {
+pub unsafe fn PrintToString_vector_SnapshotScopeId(ret: *mut basic_string<i8>, value: *const vector_SnapshotScopeId) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8007,7 +8010,7 @@ pub unsafe fn PrintToString_vector_SnapshotScopeId(ret: *mut string, value: *con
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_vector_Tagged_Object(ret: *mut string, value: *const vector_Tagged_Object) {
+pub unsafe fn PrintToString_vector_Tagged_Object(ret: *mut basic_string<i8>, value: *const vector_Tagged_Object) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8015,7 +8018,7 @@ pub unsafe fn PrintToString_vector_Tagged_Object(ret: *mut string, value: *const
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_u8_ptr(ret: *mut string, value: *const *mut u8) {
+pub unsafe fn PrintToString_u8_ptr(ret: *mut basic_string<i8>, value: *const *mut u8) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8023,7 +8026,7 @@ pub unsafe fn PrintToString_u8_ptr(ret: *mut string, value: *const *mut u8) {
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_u8(ret: *mut string, value: *const u8) {
+pub unsafe fn PrintToString_u8(ret: *mut basic_string<i8>, value: *const u8) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8031,7 +8034,7 @@ pub unsafe fn PrintToString_u8(ret: *mut string, value: *const u8) {
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_u64(ret: *mut string, value: *const u64) {
+pub unsafe fn PrintToString_u64(ret: *mut basic_string<i8>, value: *const u64) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8039,7 +8042,7 @@ pub unsafe fn PrintToString_u64(ret: *mut string, value: *const u64) {
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_u16(ret: *mut string, value: *const u16) {
+pub unsafe fn PrintToString_u16(ret: *mut basic_string<i8>, value: *const u16) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8047,7 +8050,7 @@ pub unsafe fn PrintToString_u16(ret: *mut string, value: *const u16) {
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_SourceLocation(ret: *mut string, value: *const SourceLocation) {
+pub unsafe fn PrintToString_SourceLocation(ret: *mut basic_string<i8>, value: *const SourceLocation) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8055,7 +8058,7 @@ pub unsafe fn PrintToString_SourceLocation(ret: *mut string, value: *const Sourc
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_AddressRegion(ret: *mut string, value: *const AddressRegion) {
+pub unsafe fn PrintToString_AddressRegion(ret: *mut basic_string<i8>, value: *const AddressRegion) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8063,7 +8066,7 @@ pub unsafe fn PrintToString_AddressRegion(ret: *mut string, value: *const Addres
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_Flags_Property_u8(ret: *mut string, value: *const Flags<u8, u8>) {
+pub unsafe fn PrintToString_Flags_Property_u8(ret: *mut basic_string<i8>, value: *const Flags<u8>) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8071,7 +8074,10 @@ pub unsafe fn PrintToString_Flags_Property_u8(ret: *mut string, value: *const Fl
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_MagicNumbersForDivision_u32(ret: *mut string, value: *const MagicNumbersForDivision<u32>) {
+pub unsafe fn PrintToString_MagicNumbersForDivision_u32(
+    ret: *mut basic_string<i8>,
+    value: *const MagicNumbersForDivision<u32>,
+) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8080,7 +8086,7 @@ pub unsafe fn PrintToString_MagicNumbersForDivision_u32(ret: *mut string, value:
 }
 
 pub unsafe fn PrintToString_MagicNumbersForDivision_usize(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const MagicNumbersForDivision<usize>,
 ) {
     rt::local!(ss, stringstream);
@@ -8090,7 +8096,7 @@ pub unsafe fn PrintToString_MagicNumbersForDivision_usize(
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_StackSlot(ret: *mut string, value: *const Stack_StackSlot) {
+pub unsafe fn PrintToString_StackSlot(ret: *mut basic_string<i8>, value: *const Stack_StackSlot) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8098,7 +8104,7 @@ pub unsafe fn PrintToString_StackSlot(ret: *mut string, value: *const Stack_Stac
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_Time(ret: *mut string, value: *const Time) {
+pub unsafe fn PrintToString_Time(ret: *mut basic_string<i8>, value: *const Time) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8106,7 +8112,7 @@ pub unsafe fn PrintToString_Time(ret: *mut string, value: *const Time) {
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_Vector_const_i8(ret: *mut string, value: *const base_Vector_d161b<i8>) {
+pub unsafe fn PrintToString_Vector_const_i8(ret: *mut basic_string<i8>, value: *const base_Vector_d161b<i8>) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8114,7 +8120,7 @@ pub unsafe fn PrintToString_Vector_const_i8(ret: *mut string, value: *const base
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_Vector_const_i32(ret: *mut string, value: *const base_Vector_d161b<i32>) {
+pub unsafe fn PrintToString_Vector_const_i32(ret: *mut basic_string<i8>, value: *const base_Vector_d161b<i32>) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8122,7 +8128,7 @@ pub unsafe fn PrintToString_Vector_const_i32(ret: *mut string, value: *const bas
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_Vector_const_u8(ret: *mut string, value: *const base_Vector_d161b<u8>) {
+pub unsafe fn PrintToString_Vector_const_u8(ret: *mut basic_string<i8>, value: *const base_Vector_d161b<u8>) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8130,7 +8136,7 @@ pub unsafe fn PrintToString_Vector_const_u8(ret: *mut string, value: *const base
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_Vector_i32(ret: *mut string, value: *const base_Vector_02473<i32>) {
+pub unsafe fn PrintToString_Vector_i32(ret: *mut basic_string<i8>, value: *const base_Vector_02473<i32>) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8138,7 +8144,7 @@ pub unsafe fn PrintToString_Vector_i32(ret: *mut string, value: *const base_Vect
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_AllocationSpace(ret: *mut string, value: *const AllocationSpace) {
+pub unsafe fn PrintToString_AllocationSpace(ret: *mut basic_string<i8>, value: *const AllocationSpace) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8146,7 +8152,7 @@ pub unsafe fn PrintToString_AllocationSpace(ret: *mut string, value: *const Allo
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_AtomicMemoryOrder(ret: *mut string, value: *const AtomicMemoryOrder) {
+pub unsafe fn PrintToString_AtomicMemoryOrder(ret: *mut basic_string<i8>, value: *const AtomicMemoryOrder) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8154,7 +8160,7 @@ pub unsafe fn PrintToString_AtomicMemoryOrder(ret: *mut string, value: *const At
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_BranchHint(ret: *mut string, value: *const BranchHint) {
+pub unsafe fn PrintToString_BranchHint(ret: *mut basic_string<i8>, value: *const BranchHint) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8162,7 +8168,7 @@ pub unsafe fn PrintToString_BranchHint(ret: *mut string, value: *const BranchHin
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_ElementsKind(ret: *mut string, value: *const ElementsKind) {
+pub unsafe fn PrintToString_ElementsKind(ret: *mut basic_string<i8>, value: *const ElementsKind) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8170,7 +8176,7 @@ pub unsafe fn PrintToString_ElementsKind(ret: *mut string, value: *const Element
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_ExtendedMapKind(ret: *mut string, value: *const ExtendedMapKind) {
+pub unsafe fn PrintToString_ExtendedMapKind(ret: *mut basic_string<i8>, value: *const ExtendedMapKind) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8178,7 +8184,7 @@ pub unsafe fn PrintToString_ExtendedMapKind(ret: *mut string, value: *const Exte
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_FlagValue_u32(ret: *mut string, value: *const FlagValue<u32>) {
+pub unsafe fn PrintToString_FlagValue_u32(ret: *mut basic_string<i8>, value: *const FlagValue<u32>) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8186,7 +8192,7 @@ pub unsafe fn PrintToString_FlagValue_u32(ret: *mut string, value: *const FlagVa
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_FunctionSyntaxKind(ret: *mut string, value: *const FunctionSyntaxKind) {
+pub unsafe fn PrintToString_FunctionSyntaxKind(ret: *mut basic_string<i8>, value: *const FunctionSyntaxKind) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8194,7 +8200,7 @@ pub unsafe fn PrintToString_FunctionSyntaxKind(ret: *mut string, value: *const F
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_InstanceType(ret: *mut string, value: *const InstanceType) {
+pub unsafe fn PrintToString_InstanceType(ret: *mut basic_string<i8>, value: *const InstanceType) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8202,7 +8208,7 @@ pub unsafe fn PrintToString_InstanceType(ret: *mut string, value: *const Instanc
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_LanguageMode(ret: *mut string, value: *const LanguageMode) {
+pub unsafe fn PrintToString_LanguageMode(ret: *mut basic_string<i8>, value: *const LanguageMode) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8210,7 +8216,7 @@ pub unsafe fn PrintToString_LanguageMode(ret: *mut string, value: *const Languag
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_MachineRepresentation(ret: *mut string, value: *const MachineRepresentation) {
+pub unsafe fn PrintToString_MachineRepresentation(ret: *mut basic_string<i8>, value: *const MachineRepresentation) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8218,7 +8224,7 @@ pub unsafe fn PrintToString_MachineRepresentation(ret: *mut string, value: *cons
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_MachineType(ret: *mut string, value: *const MachineType) {
+pub unsafe fn PrintToString_MachineType(ret: *mut basic_string<i8>, value: *const MachineType) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8226,7 +8232,7 @@ pub unsafe fn PrintToString_MachineType(ret: *mut string, value: *const MachineT
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_ParseRestriction(ret: *mut string, value: *const ParseRestriction) {
+pub unsafe fn PrintToString_ParseRestriction(ret: *mut basic_string<i8>, value: *const ParseRestriction) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8234,7 +8240,7 @@ pub unsafe fn PrintToString_ParseRestriction(ret: *mut string, value: *const Par
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_FunctionId(ret: *mut string, value: *const Runtime_FunctionId) {
+pub unsafe fn PrintToString_FunctionId(ret: *mut basic_string<i8>, value: *const Runtime_FunctionId) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8242,7 +8248,7 @@ pub unsafe fn PrintToString_FunctionId(ret: *mut string, value: *const Runtime_F
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_Flags(ret: *mut string, value: *const ScopeInfo_Flags) {
+pub unsafe fn PrintToString_Flags(ret: *mut basic_string<i8>, value: *const ScopeInfo_Flags) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8250,7 +8256,7 @@ pub unsafe fn PrintToString_Flags(ret: *mut string, value: *const ScopeInfo_Flag
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_ScopeType(ret: *mut string, value: *const ScopeType) {
+pub unsafe fn PrintToString_ScopeType(ret: *mut basic_string<i8>, value: *const ScopeType) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8258,7 +8264,7 @@ pub unsafe fn PrintToString_ScopeType(ret: *mut string, value: *const ScopeType)
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_Tagged_HeapObject(ret: *mut string, value: *const Tagged_HeapObject) {
+pub unsafe fn PrintToString_Tagged_HeapObject(ret: *mut basic_string<i8>, value: *const Tagged_HeapObject) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8266,7 +8272,7 @@ pub unsafe fn PrintToString_Tagged_HeapObject(ret: *mut string, value: *const Ta
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_Tagged_Object(ret: *mut string, value: *const Tagged_Object) {
+pub unsafe fn PrintToString_Tagged_Object(ret: *mut basic_string<i8>, value: *const Tagged_Object) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8274,7 +8280,7 @@ pub unsafe fn PrintToString_Tagged_Object(ret: *mut string, value: *const Tagged
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_Tagged_Smi(ret: *mut string, value: *const Tagged_Smi) {
+pub unsafe fn PrintToString_Tagged_Smi(ret: *mut basic_string<i8>, value: *const Tagged_Smi) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8282,7 +8288,7 @@ pub unsafe fn PrintToString_Tagged_Smi(ret: *mut string, value: *const Tagged_Sm
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_Tagged_Number(ret: *mut string, value: *const Tagged_Number) {
+pub unsafe fn PrintToString_Tagged_Number(ret: *mut basic_string<i8>, value: *const Tagged_Number) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8290,7 +8296,7 @@ pub unsafe fn PrintToString_Tagged_Number(ret: *mut string, value: *const Tagged
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_VariableAllocationInfo(ret: *mut string, value: *const VariableAllocationInfo) {
+pub unsafe fn PrintToString_VariableAllocationInfo(ret: *mut basic_string<i8>, value: *const VariableAllocationInfo) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8298,7 +8304,7 @@ pub unsafe fn PrintToString_VariableAllocationInfo(ret: *mut string, value: *con
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_AddressingMode(ret: *mut string, value: *const AddressingMode) {
+pub unsafe fn PrintToString_AddressingMode(ret: *mut basic_string<i8>, value: *const AddressingMode) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8306,7 +8312,7 @@ pub unsafe fn PrintToString_AddressingMode(ret: *mut string, value: *const Addre
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_ArchOpcode(ret: *mut string, value: *const ArchOpcode) {
+pub unsafe fn PrintToString_ArchOpcode(ret: *mut basic_string<i8>, value: *const ArchOpcode) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8314,7 +8320,7 @@ pub unsafe fn PrintToString_ArchOpcode(ret: *mut string, value: *const ArchOpcod
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_DeoptimizeParameters(ret: *mut string, value: *const DeoptimizeParameters) {
+pub unsafe fn PrintToString_DeoptimizeParameters(ret: *mut basic_string<i8>, value: *const DeoptimizeParameters) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8322,7 +8328,7 @@ pub unsafe fn PrintToString_DeoptimizeParameters(ret: *mut string, value: *const
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_ElementAccess(ret: *mut string, value: *const ElementAccess) {
+pub unsafe fn PrintToString_ElementAccess(ret: *mut basic_string<i8>, value: *const ElementAccess) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8330,7 +8336,7 @@ pub unsafe fn PrintToString_ElementAccess(ret: *mut string, value: *const Elemen
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_FlagsCondition(ret: *mut string, value: *const FlagsCondition) {
+pub unsafe fn PrintToString_FlagsCondition(ret: *mut basic_string<i8>, value: *const FlagsCondition) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8338,7 +8344,7 @@ pub unsafe fn PrintToString_FlagsCondition(ret: *mut string, value: *const Flags
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_FlagsMode(ret: *mut string, value: *const FlagsMode) {
+pub unsafe fn PrintToString_FlagsMode(ret: *mut basic_string<i8>, value: *const FlagsMode) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8346,7 +8352,7 @@ pub unsafe fn PrintToString_FlagsMode(ret: *mut string, value: *const FlagsMode)
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_FrameStateInfo(ret: *mut string, value: *const FrameStateInfo) {
+pub unsafe fn PrintToString_FrameStateInfo(ret: *mut basic_string<i8>, value: *const FrameStateInfo) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8354,7 +8360,7 @@ pub unsafe fn PrintToString_FrameStateInfo(ret: *mut string, value: *const Frame
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_IfValueParameters(ret: *mut string, value: *const IfValueParameters) {
+pub unsafe fn PrintToString_IfValueParameters(ret: *mut basic_string<i8>, value: *const IfValueParameters) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8362,7 +8368,7 @@ pub unsafe fn PrintToString_IfValueParameters(ret: *mut string, value: *const If
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_Value(ret: *mut string, value: *const IrOpcode_Value) {
+pub unsafe fn PrintToString_Value(ret: *mut basic_string<i8>, value: *const IrOpcode_Value) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8370,7 +8376,7 @@ pub unsafe fn PrintToString_Value(ret: *mut string, value: *const IrOpcode_Value
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_NumberOperationHint(ret: *mut string, value: *const NumberOperationHint) {
+pub unsafe fn PrintToString_NumberOperationHint(ret: *mut basic_string<i8>, value: *const NumberOperationHint) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8378,7 +8384,7 @@ pub unsafe fn PrintToString_NumberOperationHint(ret: *mut string, value: *const 
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_StoreRepresentation(ret: *mut string, value: *const StoreRepresentation) {
+pub unsafe fn PrintToString_StoreRepresentation(ret: *mut basic_string<i8>, value: *const StoreRepresentation) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8386,7 +8392,7 @@ pub unsafe fn PrintToString_StoreRepresentation(ret: *mut string, value: *const 
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_WasmTypeCheckConfig(ret: *mut string, value: *const WasmTypeCheckConfig) {
+pub unsafe fn PrintToString_WasmTypeCheckConfig(ret: *mut basic_string<i8>, value: *const WasmTypeCheckConfig) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8394,7 +8400,7 @@ pub unsafe fn PrintToString_WasmTypeCheckConfig(ret: *mut string, value: *const 
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_WriteBarrierKind(ret: *mut string, value: *const WriteBarrierKind) {
+pub unsafe fn PrintToString_WriteBarrierKind(ret: *mut basic_string<i8>, value: *const WriteBarrierKind) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8403,7 +8409,7 @@ pub unsafe fn PrintToString_WriteBarrierKind(ret: *mut string, value: *const Wri
 }
 
 pub unsafe fn testing_PrintToString_SharedOperator_SharedOperator_ref_1230_97d27(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const SharedOperator,
 ) {
     rt::local!(ss, stringstream);
@@ -8417,7 +8423,7 @@ pub unsafe fn testing_PrintToString_SharedOperator_SharedOperator_ref_1230_97d27
 }
 
 pub unsafe fn testing_PrintToString_SharedOperator_SharedOperator_ref_1230_5b2bb(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
 ) {
     rt::local!(ss, stringstream);
@@ -8430,7 +8436,7 @@ pub unsafe fn testing_PrintToString_SharedOperator_SharedOperator_ref_1230_5b2bb
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_PureOperator(ret: *mut string, value: *const PureOperator) {
+pub unsafe fn PrintToString_PureOperator(ret: *mut basic_string<i8>, value: *const PureOperator) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8438,7 +8444,7 @@ pub unsafe fn PrintToString_PureOperator(ret: *mut string, value: *const PureOpe
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_BinaryOperation(ret: *mut string, value: *const BinaryOperation) {
+pub unsafe fn PrintToString_BinaryOperation(ret: *mut basic_string<i8>, value: *const BinaryOperation) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8446,7 +8452,10 @@ pub unsafe fn PrintToString_BinaryOperation(ret: *mut string, value: *const Bina
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_LoadWithToInt64Extension(ret: *mut string, value: *const LoadWithToInt64Extension) {
+pub unsafe fn PrintToString_LoadWithToInt64Extension(
+    ret: *mut basic_string<i8>,
+    value: *const LoadWithToInt64Extension,
+) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8454,7 +8463,7 @@ pub unsafe fn PrintToString_LoadWithToInt64Extension(ret: *mut string, value: *c
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_MemoryAccess(ret: *mut string, value: *const MemoryAccess) {
+pub unsafe fn PrintToString_MemoryAccess(ret: *mut basic_string<i8>, value: *const MemoryAccess) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8462,7 +8471,7 @@ pub unsafe fn PrintToString_MemoryAccess(ret: *mut string, value: *const MemoryA
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_AddOrSub128(ret: *mut string, value: *const AddOrSub128) {
+pub unsafe fn PrintToString_AddOrSub128(ret: *mut basic_string<i8>, value: *const AddOrSub128) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8470,7 +8479,7 @@ pub unsafe fn PrintToString_AddOrSub128(ret: *mut string, value: *const AddOrSub
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_BlockIndex(ret: *mut string, value: *const BlockIndex) {
+pub unsafe fn PrintToString_BlockIndex(ret: *mut basic_string<i8>, value: *const BlockIndex) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8478,7 +8487,7 @@ pub unsafe fn PrintToString_BlockIndex(ret: *mut string, value: *const BlockInde
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_BoundedLoop(ret: *mut string, value: *const BoundedLoop) {
+pub unsafe fn PrintToString_BoundedLoop(ret: *mut basic_string<i8>, value: *const BoundedLoop) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8486,7 +8495,7 @@ pub unsafe fn PrintToString_BoundedLoop(ret: *mut string, value: *const BoundedL
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_BoundedPartialLoop(ret: *mut string, value: *const BoundedPartialLoop) {
+pub unsafe fn PrintToString_BoundedPartialLoop(ret: *mut basic_string<i8>, value: *const BoundedPartialLoop) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8494,7 +8503,7 @@ pub unsafe fn PrintToString_BoundedPartialLoop(ret: *mut string, value: *const B
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_Kind(ret: *mut string, value: *const ComparisonOp_Kind) {
+pub unsafe fn PrintToString_Kind(ret: *mut basic_string<i8>, value: *const ComparisonOp_Kind) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8502,7 +8511,7 @@ pub unsafe fn PrintToString_Kind(ret: *mut string, value: *const ComparisonOp_Ki
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_MemoryRepresentation(ret: *mut string, value: *const MemoryRepresentation) {
+pub unsafe fn PrintToString_MemoryRepresentation(ret: *mut basic_string<i8>, value: *const MemoryRepresentation) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8510,7 +8519,7 @@ pub unsafe fn PrintToString_MemoryRepresentation(ret: *mut string, value: *const
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_OpIndex(ret: *mut string, value: *const OpIndex) {
+pub unsafe fn PrintToString_OpIndex(ret: *mut basic_string<i8>, value: *const OpIndex) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8518,7 +8527,7 @@ pub unsafe fn PrintToString_OpIndex(ret: *mut string, value: *const OpIndex) {
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_OverflowBinopOp(ret: *mut string, value: *const OverflowBinopOp) {
+pub unsafe fn PrintToString_OverflowBinopOp(ret: *mut basic_string<i8>, value: *const OverflowBinopOp) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8526,7 +8535,7 @@ pub unsafe fn PrintToString_OverflowBinopOp(ret: *mut string, value: *const Over
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_RegisterRepresentation(ret: *mut string, value: *const RegisterRepresentation) {
+pub unsafe fn PrintToString_RegisterRepresentation(ret: *mut basic_string<i8>, value: *const RegisterRepresentation) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8534,7 +8543,7 @@ pub unsafe fn PrintToString_RegisterRepresentation(ret: *mut string, value: *con
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_Type(ret: *mut string, value: *const Type) {
+pub unsafe fn PrintToString_Type(ret: *mut basic_string<i8>, value: *const Type) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8542,7 +8551,7 @@ pub unsafe fn PrintToString_Type(ret: *mut string, value: *const Type) {
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_Bytecode(ret: *mut string, value: *const Bytecode) {
+pub unsafe fn PrintToString_Bytecode(ret: *mut basic_string<i8>, value: *const Bytecode) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8550,7 +8559,7 @@ pub unsafe fn PrintToString_Bytecode(ret: *mut string, value: *const Bytecode) {
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_OperandScale(ret: *mut string, value: *const OperandScale) {
+pub unsafe fn PrintToString_OperandScale(ret: *mut basic_string<i8>, value: *const OperandScale) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8558,7 +8567,7 @@ pub unsafe fn PrintToString_OperandScale(ret: *mut string, value: *const Operand
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_SourcePosition(ret: *mut string, value: *const SourcePosition) {
+pub unsafe fn PrintToString_SourcePosition(ret: *mut basic_string<i8>, value: *const SourcePosition) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8566,7 +8575,7 @@ pub unsafe fn PrintToString_SourcePosition(ret: *mut string, value: *const Sourc
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_AddressType(ret: *mut string, value: *const AddressType) {
+pub unsafe fn PrintToString_AddressType(ret: *mut basic_string<i8>, value: *const AddressType) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8574,7 +8583,7 @@ pub unsafe fn PrintToString_AddressType(ret: *mut string, value: *const AddressT
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_CanonicalTypeIndex(ret: *mut string, value: *const CanonicalTypeIndex) {
+pub unsafe fn PrintToString_CanonicalTypeIndex(ret: *mut basic_string<i8>, value: *const CanonicalTypeIndex) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8582,7 +8591,7 @@ pub unsafe fn PrintToString_CanonicalTypeIndex(ret: *mut string, value: *const C
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_IndependentHeapType(ret: *mut string, value: *const IndependentHeapType) {
+pub unsafe fn PrintToString_IndependentHeapType(ret: *mut basic_string<i8>, value: *const IndependentHeapType) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8590,7 +8599,7 @@ pub unsafe fn PrintToString_IndependentHeapType(ret: *mut string, value: *const 
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_IndependentValueType(ret: *mut string, value: *const IndependentValueType) {
+pub unsafe fn PrintToString_IndependentValueType(ret: *mut basic_string<i8>, value: *const IndependentValueType) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8598,7 +8607,7 @@ pub unsafe fn PrintToString_IndependentValueType(ret: *mut string, value: *const
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_LiftoffRegList(ret: *mut string, value: *const LiftoffRegList) {
+pub unsafe fn PrintToString_LiftoffRegList(ret: *mut basic_string<i8>, value: *const LiftoffRegList) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8606,7 +8615,7 @@ pub unsafe fn PrintToString_LiftoffRegList(ret: *mut string, value: *const Lifto
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_ValueType(ret: *mut string, value: *const ValueType) {
+pub unsafe fn PrintToString_ValueType(ret: *mut basic_string<i8>, value: *const ValueType) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8615,7 +8624,7 @@ pub unsafe fn PrintToString_ValueType(ret: *mut string, value: *const ValueType)
 }
 
 pub unsafe fn testing_PrintToString_fn_fn_ref_1230_32067(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const Option<unsafe fn(*mut Visitor, *const rt::c_void)>,
 ) {
     rt::local!(ss, stringstream);
@@ -8626,7 +8635,7 @@ pub unsafe fn testing_PrintToString_fn_fn_ref_1230_32067(
 }
 
 pub unsafe fn testing_PrintToString_fn_fn_ref_1230_9fb1f(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: *const Option<unsafe fn(*mut rt::c_void)>,
 ) {
     rt::local!(ss, stringstream);
@@ -8637,7 +8646,7 @@ pub unsafe fn testing_PrintToString_fn_fn_ref_1230_9fb1f(
 }
 
 pub unsafe fn testing_PrintToString_fn_fn_ref_1230_3025e(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: Option<unsafe fn(*mut Visitor, *const rt::c_void)>,
 ) {
     rt::local!(ss, stringstream);
@@ -8647,7 +8656,7 @@ pub unsafe fn testing_PrintToString_fn_fn_ref_1230_3025e(
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_u32(ret: *mut string, value: *const u32) {
+pub unsafe fn PrintToString_u32(ret: *mut basic_string<i8>, value: *const u32) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -8655,7 +8664,7 @@ pub unsafe fn PrintToString_u32(ret: *mut string, value: *const u32) {
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn PrintToString_usize(ret: *mut string, value: *const usize) {
+pub unsafe fn PrintToString_usize(ret: *mut basic_string<i8>, value: *const usize) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);

@@ -11,12 +11,12 @@ use crate::imports::{
     posix_spawnattr_destroy, posix_spawnattr_init, posix_spawnattr_setflags, posix_spawnattr_setpgroup,
     posix_spawnattr_setsigdefault, posix_spawnattr_setsigmask, prlimit, sigemptyset, sigfillset, strerror, waitpid,
 };
-use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter, __wrap_iter_const_pair_string_string_ptr};
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter};
 use crate::lib::__memory::allocator::allocator;
-use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair};
+use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair_const_string_const_string};
 use crate::lib::__vector::vector::{vector_i8_ptr, vector_pair_string_string, vector_string};
 use crate::lib::spawn::{posix_spawn_file_actions_t, posix_spawnattr_t};
-use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, string};
+use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753};
 use crate::lib::x86_64_linux_gnu::bits::poll2::poll;
 use crate::lib::x86_64_linux_gnu::bits::resource::{RLIMIT_CORE, rlimit};
 use crate::lib::x86_64_linux_gnu::bits::types::__sigset_t::__sigset_t;
@@ -26,7 +26,7 @@ use crate::lib::x86_64_linux_gnu::sys::poll::pollfd;
 /// `args` without argv[0]; `env` is the complete environment of the child.
 pub unsafe fn RunProcess(
     ret: *mut ProcessResult,
-    executable: *const string,
+    executable: *const basic_string<i8>,
     args: *const vector_string,
     env: *const vector_pair_string_string,
     timeout_us: usize,
@@ -37,17 +37,17 @@ pub unsafe fn RunProcess(
     let mut err_pipe = rt::room!([i32; 2]);
     if pipe2(&raw mut err_pipe as *mut i32, 0o2000000) != 0 {
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                 t_1.p(),
                 {
-                    string::ctor_0(t_2.p(), c"pipe2: ".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"pipe2: ".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 strerror(*__errno_location()),
             );
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).error, t_1.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).error, t_1.live());
         }
         core::mem::forget(_result);
         return;
@@ -58,7 +58,7 @@ pub unsafe fn RunProcess(
     vector_string::__Cr_push_back_string_ref_ccded(&raw mut argv_storage, executable);
     vector_string::insert___wrap_iter_const_string_ptr_0(
         &raw mut argv_storage,
-        __wrap_iter::<*const string>::new_T_56(vector_string::end(&raw mut argv_storage)),
+        __wrap_iter::<*const basic_string<i8>>::new_T_56(vector_string::end(&raw mut argv_storage)),
         vector_string::begin_const(args),
         vector_string::end_const(args),
     );
@@ -70,7 +70,7 @@ pub unsafe fn RunProcess(
     );
     for s in rt::each(vector_string::begin(&raw mut argv_storage).__i_, vector_string::end(&raw mut argv_storage).__i_)
     {
-        vector_i8_ptr::__Cr_push_back_T_780bf(&raw mut argv, string::__Cr_data_2ff9e(s));
+        vector_i8_ptr::__Cr_push_back_T_780bf(&raw mut argv, <basic_string<i8>>::__Cr_data_2ff9e(s));
     }
     vector_i8_ptr::__Cr_push_back_T_780bf(&raw mut argv, std::ptr::null_mut::<i8>());
     let mut env_storage = vector_string::new();
@@ -78,25 +78,25 @@ pub unsafe fn RunProcess(
     vector_string::__Cr_reserve_usize_4df19(&raw mut env_storage, vector_pair_string_string::size(env));
     let mut begin_2 = vector_pair_string_string::begin_const(env);
     let end_2 = vector_pair_string_string::end_const(env);
-    while !__Cr_op_eq_T_T_1f82b::<pair<string, string>>(begin_2, end_2) {
+    while !__Cr_op_eq_T_T_1f82b::<pair_const_string_const_string>(begin_2, end_2) {
         {
             let parts = begin_2.op_deref();
-            let key = __Cr_get_T_604_b0417::<string, string>(parts);
-            let value = __Cr_get_T_604_94f2d::<string, string>(parts);
-            rt::local!(entry, string);
-            string::__Cr_ctor_string_ref_366d5(entry, key);
+            let key = __Cr_get_T_604_b0417::<basic_string<i8>, basic_string<i8>>(parts);
+            let value = __Cr_get_T_604_94f2d::<basic_string<i8>, basic_string<i8>>(parts);
+            rt::local!(entry, basic_string<i8>);
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(entry, key);
             let _entry = rt::guard(entry);
-            string::op_add_assign(entry, b'=' as i8);
-            string::op_add_assign_string_ref(entry, value);
+            <basic_string<i8>>::op_add_assign(entry, b'=' as i8);
+            <basic_string<i8>>::op_add_assign_string_ref(entry, value);
             vector_string::__Cr_push_back_string_ref_206d1(&raw mut env_storage, entry);
         }
-        __wrap_iter_const_pair_string_string_ptr::__Cr_op_inc_9f5ff(&raw mut begin_2);
+        __wrap_iter::<*const pair_const_string_const_string>::__Cr_op_inc_9f5ff(&raw mut begin_2);
     }
     let mut envp = vector_i8_ptr::new();
     let _envp = rt::guard(&raw mut envp);
     vector_i8_ptr::__Cr_reserve_usize_4df19(&raw mut envp, vector_string::size(&raw const env_storage).wrapping_add(1));
     for s in rt::each(vector_string::begin(&raw mut env_storage).__i_, vector_string::end(&raw mut env_storage).__i_) {
-        vector_i8_ptr::__Cr_push_back_T_780bf(&raw mut envp, string::__Cr_data_2ff9e(s));
+        vector_i8_ptr::__Cr_push_back_T_780bf(&raw mut envp, <basic_string<i8>>::__Cr_data_2ff9e(s));
     }
     vector_i8_ptr::__Cr_push_back_T_780bf(&raw mut envp, std::ptr::null_mut::<i8>());
     rt::local!(actions, posix_spawn_file_actions_t);
@@ -118,7 +118,7 @@ pub unsafe fn RunProcess(
     let clock = Stopwatch::new();
     let rc = posix_spawn(
         &raw mut pid,
-        string::__Cr_c_str_const_e0295(executable),
+        <basic_string<i8>>::__Cr_c_str_const_e0295(executable),
         actions,
         attr,
         vector_i8_ptr::data(&raw mut argv),
@@ -130,17 +130,17 @@ pub unsafe fn RunProcess(
     if rc != 0 {
         close(err_pipe[0]);
         {
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                 t_3.p(),
                 {
-                    string::ctor_0(t_4.p(), c"posix_spawn: ".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_4.p(), c"posix_spawn: ".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_4.live()
                 },
                 strerror(rc),
             );
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).error, t_3.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).error, t_3.live());
         }
         core::mem::forget(_result);
         return;
@@ -170,9 +170,13 @@ pub unsafe fn RunProcess(
         }
         let n = read(err_pipe[0], buffer as *mut rt::c_void, size_of::<[i8; 8192]>());
         if n > 0 {
-            let room =
-                max_stderr.wrapping_sub(max_stderr.min(string::__Cr_size_const_a6eef(&raw const (*ret).stderr_text)));
-            string::append_i8_ptr_usize(&raw mut (*ret).stderr_text, buffer as *const i8, room.min(n as usize));
+            let room = max_stderr
+                .wrapping_sub(max_stderr.min(<basic_string<i8>>::__Cr_size_const_a6eef(&raw const (*ret).stderr_text)));
+            <basic_string<i8>>::append_i8_ptr_usize(
+                &raw mut (*ret).stderr_text,
+                buffer as *const i8,
+                room.min(n as usize),
+            );
         } else if n == 0 || *__errno_location() != 4 {
             open = false;
         }
@@ -207,9 +211,9 @@ pub struct ProcessResult {
     pub timed_out: bool,
     pub wall_us: usize,
     /// at most max_stderr bytes
-    pub stderr_text: string,
+    pub stderr_text: basic_string<i8>,
     /// why it could not be spawned
-    pub error: string,
+    pub error: basic_string<i8>,
 }
 
 impl rt::Destroy for ProcessResult {
@@ -225,13 +229,13 @@ impl ProcessResult {
         (*this).signal = 0;
         (*this).timed_out = false;
         (*this).wall_us = 0;
-        string::ctor(&raw mut (*this).stderr_text);
-        string::ctor(&raw mut (*this).error);
+        <basic_string<i8>>::ctor(&raw mut (*this).stderr_text);
+        <basic_string<i8>>::ctor(&raw mut (*this).error);
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).error);
-        string::__Cr_dtor_8796b(&raw mut (*this).stderr_text);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).error);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).stderr_text);
     }
 }

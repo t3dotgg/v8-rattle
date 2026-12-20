@@ -9,9 +9,9 @@
 //
 // From third_party/libc++/src/include/__type_traits/invoke.h
 
-use crate::lib::__algorithm::find::__find_generic_Lambda;
+use crate::lib::__algorithm::find::__find_generic_const_string_ptr_6678_Lambda;
 use crate::lib::__type_traits::invoke::__invoke_void_return_wrapper_void_1;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::test_::inspector::inspector_test::{
     InspectorTestMain_Lambda, UtilsExtension_CancelPauseOnNextStatement_Lambda,
     UtilsExtension_ConnectSession_Lambda_506, UtilsExtension_CreateContextGroup_Lambda,
@@ -114,17 +114,17 @@ pub unsafe fn __invoke_Lambda_ref_i8_ref(__args: *mut IsGlobPattern_Lambda, __ar
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_53507(
     __args: *mut UnitTestFilter_MatchesName_Lambda,
-    __args_2: *const string,
+    __args_2: *const basic_string<i8>,
 ) -> bool {
     UnitTestFilter_MatchesName_Lambda::call(__args, __args_2)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_17a74(
-    __args: *mut __find_generic_Lambda<*const string, string>,
-    __args_2: *const string,
+    __args: *mut __find_generic_const_string_ptr_6678_Lambda,
+    __args_2: *const basic_string<i8>,
 ) -> bool {
-    __find_generic_Lambda::<*const string, string>::__Cr_call_string_ref_string_ref_const_55_5e54d(__args, __args_2)
+    __find_generic_const_string_ptr_6678_Lambda::__Cr_call_string_ref_string_ref_const_55_5e54d(__args, __args_2)
 }
 
 #[inline]

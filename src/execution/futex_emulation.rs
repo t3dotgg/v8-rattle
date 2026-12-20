@@ -12,9 +12,7 @@ use crate::include::v8_persistent_handle::{Global, PersistentBase};
 use crate::include::v8_platform::{Platform, TaskRunner, Task_vtable};
 use crate::include::v8_promise::Promise;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__atomic::atomic::{
-    __Cr_atomic_d82f7, __atomic_base_bool_0, __atomic_base_i32_0, __atomic_base_isize_0, atomic_i32, atomic_isize,
-};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr_atomic_d82f7, atomic_i32, atomic_isize};
 use crate::lib::__atomic::memory_order::memory_order_seq_cst;
 use crate::lib::__compare::ordering::{_CmpUnspecifiedParam, op_ge_strong_ordering};
 use crate::lib::__memory::shared_ptr::{shared_ptr, weak_ptr};
@@ -69,8 +67,8 @@ use crate::src::objects::oddball_predicates::IsExceptionHole;
 use crate::src::objects::ordered_hash_table::{OrderedHashSet, OrderedHashTable};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, String_};
-use crate::src::objects::tagged::{Tagged_9b98, Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
-use crate::src::objects::tagged_field::TaggedField_Object;
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged_field::TaggedField;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::tasks::cancelable_task::{Cancelable, CancelableTask, CancelableTaskManager, try_abort_result};
 
@@ -106,7 +104,7 @@ impl FutexWaitList {
 
     #[inline]
     pub unsafe fn ToWaitLocation_Tagged_JSArrayBuffer(
-        array_buffer: internal_Tagged_c3d49<JSArrayBuffer, Tagged_HeapObject>,
+        array_buffer: internal_Tagged_c3d49<JSArrayBuffer>,
         addr: usize,
     ) -> *mut rt::c_void {
         // Use the cheaper JSArrayBuffer::backing_store() accessor, but DCHECK that
@@ -594,7 +592,7 @@ impl FutexEmulation {
         isolate: *mut Isolate,
         object: Tagged_HeapObject,
         offset: i32,
-        waitqueue: Tagged_9b98,
+        waitqueue: internal_Tagged_c3d49<Managed<FutexManagedObjectWaitList>>,
         expected_value: i32,
         rel_timeout_ns: isize,
     ) -> Tagged_Object {
@@ -634,7 +632,7 @@ impl FutexEmulation {
         let _wait_list = rt::guard(&raw mut wait_list);
         let mut lock_guard = NoGarbageCollectionMutexGuard::new(FutexWaitList::mutex(GetWaitList()));
         let _lock_guard = rt::guard(&raw mut lock_guard);
-        let loaded_control_value = __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
+        let loaded_control_value = <__Cr___atomic_base_65f19<i32>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*(HeapObject::address(object.op_arrow()).wrapping_add(offset as usize) as *mut atomic_i32))
                 .base
                 .base,
@@ -658,7 +656,7 @@ impl FutexEmulation {
         isolate: *mut Isolate,
         object: Tagged_HeapObject,
         offset: i32,
-        waitqueue: Tagged_9b98,
+        waitqueue: internal_Tagged_c3d49<Managed<FutexManagedObjectWaitList>>,
         expected_value: isize,
         rel_timeout_ns: isize,
     ) -> Tagged_Object {
@@ -698,7 +696,7 @@ impl FutexEmulation {
         let _wait_list = rt::guard(&raw mut wait_list);
         let mut lock_guard = NoGarbageCollectionMutexGuard::new(FutexWaitList::mutex(GetWaitList()));
         let _lock_guard = rt::guard(&raw mut lock_guard);
-        let loaded_control_value = __atomic_base_isize_0::__Cr_load_memory_order_const_a0a8f(
+        let loaded_control_value = <__Cr___atomic_base_65f19<isize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*(HeapObject::address(object.op_arrow()).wrapping_add(offset as usize) as *mut atomic_isize))
                 .base
                 .base,
@@ -722,7 +720,7 @@ impl FutexEmulation {
         isolate: *mut Isolate,
         object: Tagged_HeapObject,
         offset: i32,
-        waitqueue: Tagged_9b98,
+        waitqueue: internal_Tagged_c3d49<Managed<FutexManagedObjectWaitList>>,
         expected_value: Tagged_Object,
         rel_timeout_ns: isize,
     ) -> Tagged_Object {
@@ -762,7 +760,7 @@ impl FutexEmulation {
         let _wait_list = rt::guard(&raw mut wait_list);
         let mut lock_guard = NoGarbageCollectionMutexGuard::new(FutexWaitList::mutex(GetWaitList()));
         let _lock_guard = rt::guard(&raw mut lock_guard);
-        let loaded_control_value = TaggedField_Object::SeqCst_Load(object, offset);
+        let loaded_control_value = <TaggedField<Object>>::SeqCst_Load(object, offset);
         Self::WaitSyncImpl_b835(
             isolate,
             Managed_Ptr::<FutexManagedObjectWaitList>::raw(&raw mut wait_list),
@@ -893,8 +891,10 @@ impl FutexEmulation {
         let mut lock_guard = NoGarbageCollectionMutexGuard::new(FutexWaitList::mutex(wait_list));
         let _lock_guard = rt::guard(&raw mut lock_guard);
         let p = wait_location as *mut atomic_i32;
-        let loaded_value =
-            __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(&raw const (*p).base.base, memory_order_seq_cst);
+        let loaded_value = <__Cr___atomic_base_65f19<i32>>::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*p).base.base,
+            memory_order_seq_cst,
+        );
         Self::WaitSyncImpl_FutexWaitList_i32(
             isolate,
             wait_list,
@@ -951,8 +951,10 @@ impl FutexEmulation {
         let mut lock_guard = NoGarbageCollectionMutexGuard::new(FutexWaitList::mutex(wait_list));
         let _lock_guard = rt::guard(&raw mut lock_guard);
         let p = wait_location as *mut atomic_isize;
-        let loaded_value =
-            __atomic_base_isize_0::__Cr_load_memory_order_const_a0a8f(&raw const (*p).base.base, memory_order_seq_cst);
+        let loaded_value = <__Cr___atomic_base_65f19<isize>>::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*p).base.base,
+            memory_order_seq_cst,
+        );
         Self::WaitSyncImpl_FutexWaitList_isize(
             isolate,
             wait_list,
@@ -986,7 +988,7 @@ impl FutexEmulation {
             (*node).wait_location_ =
                 *__Cr_optional_15d95::<*mut rt::c_void>::__Cr_op_deref_67575(&raw mut wait_location);
         }
-        __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::op_assign(&raw mut (*node).waiting_, true);
+        <__Cr_atomic_d82f7<bool>>::op_assign(&raw mut (*node).waiting_, true);
         FutexManagedObjectWaitList::AddNode(wait_list, node);
         loop {
             if (*node).interrupted_ {
@@ -1022,7 +1024,7 @@ impl FutexEmulation {
                 // An interrupt occurred while the mutex was unlocked. Don't wait yet.
                 continue;
             }
-            if !__atomic_base_bool_0::to_bool(&raw const (*node).waiting_.base) {
+            if !<__Cr___atomic_base_65f19<bool>>::to_bool(&raw const (*node).waiting_.base) {
                 // We were woken via Wake.
                 result = DirectHandle::<Object>::new_T_669::<Smi>(direct_handle_Smi(Smi::FromInt(kOk), isolate));
                 break;
@@ -1049,7 +1051,7 @@ impl FutexEmulation {
             }
             // Spurious wakeup, interrupt or timeout.
         }
-        __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::op_assign(&raw mut (*node).waiting_, false);
+        <__Cr_atomic_d82f7<bool>>::op_assign(&raw mut (*node).waiting_, false);
         FutexManagedObjectWaitList::RemoveNode(wait_list, node);
         result
     }
@@ -1073,7 +1075,7 @@ impl FutexEmulation {
             (*node).wait_location_ =
                 *__Cr_optional_15d95::<*mut rt::c_void>::__Cr_op_deref_67575(&raw mut wait_location);
         }
-        __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::op_assign(&raw mut (*node).waiting_, true);
+        <__Cr_atomic_d82f7<bool>>::op_assign(&raw mut (*node).waiting_, true);
         FutexManagedObjectWaitList::AddNode(wait_list, node);
         loop {
             if (*node).interrupted_ {
@@ -1109,7 +1111,7 @@ impl FutexEmulation {
                 // An interrupt occurred while the mutex was unlocked. Don't wait yet.
                 continue;
             }
-            if !__atomic_base_bool_0::to_bool(&raw const (*node).waiting_.base) {
+            if !<__Cr___atomic_base_65f19<bool>>::to_bool(&raw const (*node).waiting_.base) {
                 // We were woken via Wake.
                 result = DirectHandle::<Object>::new_T_669::<Smi>(direct_handle_Smi(Smi::FromInt(kOk), isolate));
                 break;
@@ -1136,7 +1138,7 @@ impl FutexEmulation {
             }
             // Spurious wakeup, interrupt or timeout.
         }
-        __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::op_assign(&raw mut (*node).waiting_, false);
+        <__Cr_atomic_d82f7<bool>>::op_assign(&raw mut (*node).waiting_, false);
         FutexManagedObjectWaitList::RemoveNode(wait_list, node);
         result
     }
@@ -1160,7 +1162,7 @@ impl FutexEmulation {
             (*node).wait_location_ =
                 *__Cr_optional_15d95::<*mut rt::c_void>::__Cr_op_deref_67575(&raw mut wait_location);
         }
-        __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::op_assign(&raw mut (*node).waiting_, true);
+        <__Cr_atomic_d82f7<bool>>::op_assign(&raw mut (*node).waiting_, true);
         FutexManagedObjectWaitList::AddNode(wait_list, node);
         loop {
             if (*node).interrupted_ {
@@ -1196,7 +1198,7 @@ impl FutexEmulation {
                 // An interrupt occurred while the mutex was unlocked. Don't wait yet.
                 continue;
             }
-            if !__atomic_base_bool_0::to_bool(&raw const (*node).waiting_.base) {
+            if !<__Cr___atomic_base_65f19<bool>>::to_bool(&raw const (*node).waiting_.base) {
                 // We were woken via Wake.
                 result = DirectHandle::<Object>::new_T_669::<Smi>(direct_handle_Smi(Smi::FromInt(kOk), isolate));
                 break;
@@ -1223,7 +1225,7 @@ impl FutexEmulation {
             }
             // Spurious wakeup, interrupt or timeout.
         }
-        __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::op_assign(&raw mut (*node).waiting_, false);
+        <__Cr_atomic_d82f7<bool>>::op_assign(&raw mut (*node).waiting_, false);
         FutexManagedObjectWaitList::RemoveNode(wait_list, node);
         result
     }
@@ -1247,7 +1249,7 @@ impl FutexEmulation {
             (*node).wait_location_ =
                 *__Cr_optional_15d95::<*mut rt::c_void>::__Cr_op_deref_67575(&raw mut wait_location);
         }
-        __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::op_assign(&raw mut (*node).waiting_, true);
+        <__Cr_atomic_d82f7<bool>>::op_assign(&raw mut (*node).waiting_, true);
         FutexWaitList::AddNode(wait_list, node);
         loop {
             if (*node).interrupted_ {
@@ -1283,7 +1285,7 @@ impl FutexEmulation {
                 // An interrupt occurred while the mutex was unlocked. Don't wait yet.
                 continue;
             }
-            if !__atomic_base_bool_0::to_bool(&raw const (*node).waiting_.base) {
+            if !<__Cr___atomic_base_65f19<bool>>::to_bool(&raw const (*node).waiting_.base) {
                 // We were woken via Wake.
                 result = DirectHandle::<Object>::new_T_669::<Smi>(direct_handle_Smi(Smi::FromInt(kOk), isolate));
                 break;
@@ -1310,7 +1312,7 @@ impl FutexEmulation {
             }
             // Spurious wakeup, interrupt or timeout.
         }
-        __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::op_assign(&raw mut (*node).waiting_, false);
+        <__Cr_atomic_d82f7<bool>>::op_assign(&raw mut (*node).waiting_, false);
         FutexWaitList::RemoveNode(wait_list, node);
         result
     }
@@ -1334,7 +1336,7 @@ impl FutexEmulation {
             (*node).wait_location_ =
                 *__Cr_optional_15d95::<*mut rt::c_void>::__Cr_op_deref_67575(&raw mut wait_location);
         }
-        __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::op_assign(&raw mut (*node).waiting_, true);
+        <__Cr_atomic_d82f7<bool>>::op_assign(&raw mut (*node).waiting_, true);
         FutexWaitList::AddNode(wait_list, node);
         loop {
             if (*node).interrupted_ {
@@ -1370,7 +1372,7 @@ impl FutexEmulation {
                 // An interrupt occurred while the mutex was unlocked. Don't wait yet.
                 continue;
             }
-            if !__atomic_base_bool_0::to_bool(&raw const (*node).waiting_.base) {
+            if !<__Cr___atomic_base_65f19<bool>>::to_bool(&raw const (*node).waiting_.base) {
                 // We were woken via Wake.
                 result = DirectHandle::<Object>::new_T_669::<Smi>(direct_handle_Smi(Smi::FromInt(kOk), isolate));
                 break;
@@ -1397,7 +1399,7 @@ impl FutexEmulation {
             }
             // Spurious wakeup, interrupt or timeout.
         }
-        __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::op_assign(&raw mut (*node).waiting_, false);
+        <__Cr_atomic_d82f7<bool>>::op_assign(&raw mut (*node).waiting_, false);
         FutexWaitList::RemoveNode(wait_list, node);
         result
     }
@@ -1425,11 +1427,11 @@ impl FutexWaitListNode {
         (*this).prev_ = std::ptr::null_mut::<Self>();
         (*this).next_ = std::ptr::null_mut::<Self>();
         (*this).wait_location_ = wait_location;
-        (*this).waiting_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(true);
+        (*this).waiting_ = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(true);
         (*this).interrupted_ = false;
         (*this).in_sync_wait_ = false;
         (*this).async_state_ = {
-            rt::temp!(t_8, shared_ptr<TaskRunner, *mut TaskRunner>);
+            rt::temp!(t_8, shared_ptr<TaskRunner>);
             rt::temp!(t_4, Global<Promise>);
             rt::temp!(t_6, Global<Context>);
             *t_8.p() = Platform::GetForegroundTaskRunner(
@@ -1490,7 +1492,7 @@ impl FutexEmulation {
             let _lock_guard = rt::scoped(NoGarbageCollectionMutexGuard::new(FutexWaitList::mutex(wait_list)));
             // 17. Let w be ! AtomicLoad(typedArray, i).
             let p = wait_location as *mut atomic_i32;
-            let loaded_value = __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
+            let loaded_value = <__Cr___atomic_base_65f19<i32>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*p).base.base,
                 memory_order_seq_cst,
             );
@@ -1629,7 +1631,7 @@ impl FutexEmulation {
             let _lock_guard = rt::scoped(NoGarbageCollectionMutexGuard::new(FutexWaitList::mutex(wait_list)));
             // 17. Let w be ! AtomicLoad(typedArray, i).
             let p = wait_location as *mut atomic_isize;
-            let loaded_value = __atomic_base_isize_0::__Cr_load_memory_order_const_a0a8f(
+            let loaded_value = <__Cr___atomic_base_65f19<isize>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*p).base.base,
                 memory_order_seq_cst,
             );
@@ -1739,7 +1741,7 @@ pub mod futex_emulation_wait_async_result_kind {
 
 impl FutexEmulation {
     pub unsafe fn Wake_Tagged_JSArrayBuffer(
-        array_buffer: internal_Tagged_c3d49<JSArrayBuffer, Tagged_HeapObject>,
+        array_buffer: internal_Tagged_c3d49<JSArrayBuffer>,
         addr: usize,
         num_waiters_to_wake: u32,
     ) -> i32 {
@@ -1762,7 +1764,7 @@ impl FutexEmulation {
         }
         let mut node = (*SmallMap_e939_iterator::base_op_arrow_const_945fd(&raw const it)).second.head;
         while !node.is_null() && num_waiters_to_wake > 0 {
-            if !__atomic_base_bool_0::to_bool(&raw const (*node).waiting_.base) {
+            if !<__Cr___atomic_base_65f19<bool>>::to_bool(&raw const (*node).waiting_.base) {
                 node = (*node).next_;
                 continue;
             }
@@ -1779,7 +1781,7 @@ impl FutexEmulation {
             let matching_backing_store =
                 !FutexWaitListNode::IsAsync(node) || !(*(*node).async_state_.op_arrow()).backing_store.expired();
             if matching_backing_store {
-                __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::op_assign(&raw mut (*node).waiting_, false);
+                <__Cr_atomic_d82f7<bool>>::op_assign(&raw mut (*node).waiting_, false);
                 // Retrieve the next node to iterate before calling NotifyAsyncWaiter,
                 // since NotifyAsyncWaiter will take the node out of the linked list.
                 let next_node = (*node).next_;
@@ -1816,7 +1818,7 @@ impl FutexEmulation {
                 // a new BackingStore has been created in the same memory area where the
                 // deleted BackingStore was.
                 (*(*node).async_state_.op_arrow()).waiting_for_main_thread_cleanup = true;
-                __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::op_assign(&raw mut (*node).waiting_, false);
+                <__Cr_atomic_d82f7<bool>>::op_assign(&raw mut (*node).waiting_, false);
                 // This will schedule a task to call ResolveAsyncWaiterPromises, which
                 // will then delete the node.
                 Self::NotifyAsyncWaiter(node);
@@ -1839,11 +1841,11 @@ impl FutexEmulation {
         let _lock_guard = rt::scoped(NoGarbageCollectionMutexGuard::new(FutexWaitList::mutex(GetWaitList())));
         let mut node = (*Managed_Ptr::<FutexManagedObjectWaitList>::op_arrow(&raw mut wait_list)).head_;
         while !node.is_null() && num_waiters_to_wake > 0 {
-            if !__atomic_base_bool_0::to_bool(&raw const (*node).waiting_.base) {
+            if !<__Cr___atomic_base_65f19<bool>>::to_bool(&raw const (*node).waiting_.base) {
                 node = (*node).next_;
                 continue;
             }
-            __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::op_assign(&raw mut (*node).waiting_, false);
+            <__Cr_atomic_d82f7<bool>>::op_assign(&raw mut (*node).waiting_, false);
             // WaitSyncImpl will remove the node from the list.
             ConditionVariable::NotifyOne(&raw mut (*node).cond_);
             node = (*node).next_;
@@ -2016,7 +2018,7 @@ impl FutexEmulation {
         {
             let _lock_guard = rt::scoped(NoGarbageCollectionMutexGuard::new(FutexWaitList::mutex(wait_list)));
             (*(*node).async_state_.op_arrow()).timeout_task_id = CancelableTaskManager::kInvalidTaskId;
-            if !__atomic_base_bool_0::to_bool(&raw const (*node).waiting_.base) {
+            if !<__Cr___atomic_base_65f19<bool>>::to_bool(&raw const (*node).waiting_.base) {
                 // If the Node is not waiting, it's already scheduled to have its Promise
                 // resolved. Ignore the timeout.
                 return;
@@ -2077,10 +2079,7 @@ impl FutexEmulation {
 
     /// Return the number of threads or async waiters waiting on |addr|. Should
     /// only be used for testing.
-    pub unsafe fn NumWaitersForTesting(
-        array_buffer: internal_Tagged_c3d49<JSArrayBuffer, Tagged_HeapObject>,
-        addr: usize,
-    ) -> i32 {
+    pub unsafe fn NumWaitersForTesting(array_buffer: internal_Tagged_c3d49<JSArrayBuffer>, addr: usize) -> i32 {
         let wait_location = FutexWaitList::ToWaitLocation_Tagged_JSArrayBuffer(array_buffer, addr);
         let wait_list = GetWaitList();
         let _lock_guard = rt::scoped(NoGarbageCollectionMutexGuard::new(FutexWaitList::mutex(wait_list)));
@@ -2096,7 +2095,7 @@ impl FutexEmulation {
         let mut node = (*SmallMap_e939_iterator::base_op_arrow_const_945fd(&raw const it)).second.head;
         while !node.is_null() {
             'next: {
-                if !__atomic_base_bool_0::to_bool(&raw const (*node).waiting_.base) {
+                if !<__Cr___atomic_base_65f19<bool>>::to_bool(&raw const (*node).waiting_.base) {
                     break 'next;
                 }
                 if FutexWaitListNode::IsAsync(node) {
@@ -2115,7 +2114,7 @@ impl FutexEmulation {
     /// now waiting for the Promises to be resolved. Should only be used for
     /// testing.
     pub unsafe fn NumUnresolvedAsyncPromisesForTesting(
-        array_buffer: internal_Tagged_c3d49<JSArrayBuffer, Tagged_HeapObject>,
+        array_buffer: internal_Tagged_c3d49<JSArrayBuffer>,
         addr: usize,
     ) -> i32 {
         let wait_location = FutexWaitList::ToWaitLocation_Tagged_JSArrayBuffer(array_buffer, addr);
@@ -2131,7 +2130,7 @@ impl FutexEmulation {
             let mut node = (*it).second.head;
             while !node.is_null() {
                 'next: {
-                    if __atomic_base_bool_0::to_bool(&raw const (*node).waiting_.base) {
+                    if <__Cr___atomic_base_65f19<bool>>::to_bool(&raw const (*node).waiting_.base) {
                         break 'next;
                     }
                     if wait_location != (*node).wait_location_ {
@@ -2183,7 +2182,7 @@ pub struct FutexWaitListNode {
     pub wait_location_: *mut rt::c_void,
     /// waiting_ is std::atomic<bool> to allow safe relaxed reads outside mutex
     /// locks.
-    pub waiting_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+    pub waiting_: __Cr_atomic_d82f7<bool>,
     pub interrupted_: bool,
     /// in_sync_wait_ tracks whether the isolate thread is executing inside a
     /// WaitSync scope. Modified exclusively by the isolate thread itself.
@@ -2206,7 +2205,7 @@ impl FutexWaitListNode {
         (*this).prev_ = std::ptr::null_mut::<Self>();
         (*this).next_ = std::ptr::null_mut::<Self>();
         (*this).wait_location_ = std::ptr::null_mut::<rt::c_void>();
-        (*this).waiting_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
+        (*this).waiting_ = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
         (*this).interrupted_ = false;
         (*this).in_sync_wait_ = false;
         (*this).async_state_ = unique_ptr_AsyncState::new_157();
@@ -2234,7 +2233,7 @@ impl FutexWaitListNode {
 #[derive(Clone, Copy)]
 pub struct FutexWaitListNode_AsyncState {
     pub isolate_for_async_waiters: *mut Isolate,
-    pub task_runner: shared_ptr<TaskRunner, *mut TaskRunner>,
+    pub task_runner: shared_ptr<TaskRunner>,
     /// The backing store on which we are waiting might die in an async wait.
     /// We keep a weak_ptr to verify during a wake operation that the original
     /// backing store is still mapped to that address.
@@ -2260,7 +2259,7 @@ impl FutexWaitListNode_AsyncState {
     pub unsafe fn ctor(
         this: *mut Self,
         isolate: *mut Isolate,
-        mut task_runner: shared_ptr<TaskRunner, *mut TaskRunner>,
+        mut task_runner: shared_ptr<TaskRunner>,
         mut backing_store: weak_ptr<BackingStore>,
         promise: *mut Global<Promise>,
         native_context: *mut Global<Context>,
@@ -2268,7 +2267,7 @@ impl FutexWaitListNode_AsyncState {
         let _task_runner = rt::guard(&raw mut task_runner);
         let _backing_store = rt::guard(&raw mut backing_store);
         (*this).isolate_for_async_waiters = isolate;
-        (*this).task_runner = shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_new_T_8c1f9(&raw mut task_runner);
+        (*this).task_runner = <shared_ptr<TaskRunner>>::__Cr_new_T_8c1f9(&raw mut task_runner);
         (*this).backing_store = weak_ptr::<BackingStore>::__Cr_new_T_c68df(&raw mut backing_store);
         Global::<Promise>::ctor(&raw mut (*this).promise, promise);
         Global::<Context>::ctor(&raw mut (*this).native_context, native_context);
@@ -2283,7 +2282,7 @@ impl FutexWaitListNode_AsyncState {
         Global::<Context>::dtor(&raw mut (*this).native_context);
         Global::<Promise>::dtor(&raw mut (*this).promise);
         weak_ptr::<BackingStore>::dtor(&raw mut (*this).backing_store);
-        shared_ptr::<TaskRunner, *mut TaskRunner>::dtor(&raw mut (*this).task_runner);
+        <shared_ptr<TaskRunner>>::dtor(&raw mut (*this).task_runner);
     }
 }
 

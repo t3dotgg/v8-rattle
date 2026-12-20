@@ -11,15 +11,15 @@
 
 use crate::lib::__functional::operations::__Cr_equal_to_7c429;
 use crate::lib::__hash_table::{
-    __hash_const_iterator, __hash_iterator, __hash_node_30c1, __hash_node_459f, __hash_node_9506, __hash_node_f7c6,
-    __hash_table_251f, __hash_table_29a1, __hash_table_46de, __hash_table_4eec, __hash_table_5868, __hash_table_67aa,
-    __hash_table_95e2, __hash_table_9907, __hash_table_9e14, __hash_table_adc8, __hash_table_c4d3,
+    __hash_const_iterator, __hash_const_iterator_5cea, __hash_iterator, __hash_node_30c1, __hash_node_9506,
+    __hash_node_f7c6, __hash_table_251f, __hash_table_29a1, __hash_table_46de, __hash_table_4eec, __hash_table_5868,
+    __hash_table_67aa, __hash_table_95e2, __hash_table_9907, __hash_table_9e14, __hash_table_adc8, __hash_table_c4d3,
 };
-use crate::lib::__utility::pair::{pair, pair_c7ea, pair_e235};
+use crate::lib::__utility::pair::{pair, pair_c7ea, pair_const_string_const_string, pair_e235};
 use crate::lib::__utility::piecewise_construct::piecewise_construct_;
 use crate::lib::__vector::vector::{vector_Declarable_ptr, vector_const_Type_ptr};
-use crate::lib::initializer_list::initializer_list_pair_const_string_string;
-use crate::lib::string::{hash_string, string};
+use crate::lib::initializer_list::initializer_list;
+use crate::lib::string::{basic_string, hash_string};
 use crate::lib::tuple::{__Cr_forward_as_tuple_T_1154_3845f, __Cr_forward_as_tuple_T_1154_70407, forward_as_tuple};
 use crate::lib::unordered_map::{
     __hash_map_const_iterator, __hash_map_iterator, __unordered_map_equal_string_e87e,
@@ -125,11 +125,14 @@ impl unordered_map_string_vector_Declarable_ptr {
     #[inline]
     pub unsafe fn __Cr_dtor_c62d5(this: *mut Self) { __hash_table_46de::__Cr_dtor_dd2dd(&raw mut (*this).__table_); }
 
-    pub unsafe fn __Cr_op_index_string_ref_d7148(this: *mut Self, __k: *const string) -> *mut vector_Declarable_ptr {
+    pub unsafe fn __Cr_op_index_string_ref_d7148(
+        this: *mut Self,
+        __k: *const basic_string<i8>,
+    ) -> *mut vector_Declarable_ptr {
         &raw mut (*__hash_table_46de::__emplace_unique_39e7(
             &raw mut (*this).__table_,
             piecewise_construct_.p(),
-            &mut __Cr_forward_as_tuple_T_1154_3845f::<*const string>(__k),
+            &mut __Cr_forward_as_tuple_T_1154_3845f::<*const basic_string<i8>>(__k),
             &mut forward_as_tuple(),
         )
         .first
@@ -243,16 +246,16 @@ impl unordered_map_string_string {
     #[inline]
     pub unsafe fn __Cr_find_string_ref_const_7751f(
         this: *const Self,
-        __k: *const string,
-    ) -> __hash_map_const_iterator<__hash_const_iterator<*mut __hash_node_459f>> {
-        __hash_map_const_iterator::<__hash_const_iterator<*mut __hash_node_459f>>::__Cr_new_T_92fa9(
+        __k: *const basic_string<i8>,
+    ) -> __hash_map_const_iterator<__hash_const_iterator_5cea> {
+        __hash_map_const_iterator::<__hash_const_iterator_5cea>::__Cr_new_T_92fa9(
             __hash_table_67aa::__Cr_find_string_string_ref_const_1813_212bf(&raw const (*this).__table_, __k),
         )
     }
 
     pub unsafe fn ctor_initializer_list_pair_const_string_string(
         this: *mut Self,
-        __il: initializer_list_pair_const_string_string,
+        __il: initializer_list<pair_const_string_const_string>,
     ) {
         (*this).__table_ = __hash_table_67aa::__Cr_new_a63f9();
 
@@ -262,8 +265,8 @@ impl unordered_map_string_string {
     #[inline]
     pub unsafe fn insert_ea69(
         this: *mut Self,
-        mut __first: *const pair<string, string>,
-        __last: *const pair<string, string>,
+        mut __first: *const pair_const_string_const_string,
+        __last: *const pair_const_string_const_string,
     ) {
         while __first != __last {
             __hash_table_67aa::__emplace_unique_pair_const_string_string_ref(&raw mut (*this).__table_, __first);
@@ -273,7 +276,12 @@ impl unordered_map_string_string {
 }
 
 impl unordered_map_string_usize {
-    pub unsafe fn ctor_usize(this: *mut Self, __n: usize, __hf: hash_string, __eql: __Cr_equal_to_7c429<string>) {
+    pub unsafe fn ctor_usize(
+        this: *mut Self,
+        __n: usize,
+        __hf: hash_string,
+        __eql: __Cr_equal_to_7c429<basic_string<i8>>,
+    ) {
         (*this).__table_ = __hash_table_9907::new___unordered_map_hasher_string_3c4e_ref(
             &__unordered_map_hasher_string_3c4e::new_T(__hf),
             &__unordered_map_equal_string_e87e::new_T(__eql),
@@ -282,11 +290,11 @@ impl unordered_map_string_usize {
         __hash_table_9907::__Cr___rehash_unique_usize_df375(&raw mut (*this).__table_, __n);
     }
 
-    pub unsafe fn __Cr_op_index_string_ref_53bd6(this: *mut Self, __k: *const string) -> *mut usize {
+    pub unsafe fn __Cr_op_index_string_ref_53bd6(this: *mut Self, __k: *const basic_string<i8>) -> *mut usize {
         &raw mut (*__hash_table_9907::__emplace_unique_43a4(
             &raw mut (*this).__table_,
             piecewise_construct_.p(),
-            &mut __Cr_forward_as_tuple_T_1154_3845f::<*const string>(__k),
+            &mut __Cr_forward_as_tuple_T_1154_3845f::<*const basic_string<i8>>(__k),
             &mut forward_as_tuple(),
         )
         .first
@@ -347,11 +355,11 @@ impl unordered_map_2366 {
 }
 
 impl unordered_map_string_bool {
-    pub unsafe fn __Cr_op_index_string_ref_4ff6e(this: *mut Self, __k: *mut string) -> *mut bool {
+    pub unsafe fn __Cr_op_index_string_ref_4ff6e(this: *mut Self, __k: *mut basic_string<i8>) -> *mut bool {
         &raw mut (*__hash_table_29a1::__emplace_unique_e4f5(
             &raw mut (*this).__table_,
             piecewise_construct_.p(),
-            &mut __Cr_forward_as_tuple_T_1154_70407::<*mut string>(__k),
+            &mut __Cr_forward_as_tuple_T_1154_70407::<*mut basic_string<i8>>(__k),
             &mut forward_as_tuple(),
         )
         .first

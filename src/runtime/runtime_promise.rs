@@ -29,7 +29,7 @@ use crate::src::objects::microtask::{CallableTask, Microtask};
 use crate::src::objects::objects::Object;
 use crate::src::objects::oddball::{Boolean, Undefined};
 use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::roots::roots::ReadOnlyRoots;
 
 pub unsafe fn Runtime_PromiseRejectEventFromStack(
@@ -129,7 +129,7 @@ pub unsafe fn __RT_impl_Runtime_EnqueueMicrotask(args: Arguments<0>, isolate: *m
     if !microtask_queue.is_null() {
         MicrotaskQueue::EnqueueMicrotask(
             microtask_queue,
-            internal_Tagged_c3d49::<Microtask, Tagged_HeapObject>::internal_new_T_768_2b277::<CallableTask>(
+            <internal_Tagged_c3d49<Microtask>>::internal_new_T_768_2b277::<CallableTask>(
                 microtask.internal_op_deref_const_6bcd5(),
             ),
         );
@@ -150,10 +150,9 @@ pub unsafe fn Runtime_PerformMicrotaskCheckpoint(
 pub unsafe fn __RT_impl_Runtime_PerformMicrotaskCheckpoint(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     MicrotasksScope::PerformCheckpoint(isolate as *mut crate::include::v8_isolate::Isolate);
-    let isolate_2 = isolate;
-    if Isolate::has_exception(isolate_2) {
+    if Isolate::has_exception(isolate) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
@@ -309,7 +308,6 @@ pub unsafe fn __RT_impl_Runtime_RejectPromise(args: Arguments<0>, isolate: *mut 
     let reason = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(1));
     let debug_event = DirectHandle::<Boolean>::internal_new_T_674_f08ef(args.at::<Boolean>(2));
     let mut result = DirectHandle::<Object>::new();
-    let isolate_2 = isolate;
     if !JSPromise::Reject(
         promise,
         reason,
@@ -321,7 +319,7 @@ pub unsafe fn __RT_impl_Runtime_RejectPromise(args: Arguments<0>, isolate: *mut 
     .internal_To_T_const_85_50569(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     result.internal_op_deref_const_1a7e3()
@@ -338,10 +336,9 @@ pub unsafe fn __RT_impl_Runtime_ResolvePromise(args: Arguments<0>, isolate: *mut
     let promise = DirectHandle::<JSPromise>::internal_new_T_674_f08ef(args.at::<JSPromise>(0));
     let resolution = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(1));
     let mut result = DirectHandle::<Object>::new();
-    let isolate_2 = isolate;
     if !JSPromise::Resolve(promise, resolution).internal_To_T_const_85_50569(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     result.internal_op_deref_const_1a7e3()
@@ -371,12 +368,11 @@ pub unsafe fn __RT_impl_Runtime_ConstructAggregateErrorHelper(
     let message = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(2));
     let options = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(3));
     let mut result = DirectHandle::<Object>::new();
-    let isolate_2 = isolate;
     if !ErrorUtils::Construct(isolate, target, new_target, message, options)
         .internal_To_T_const_289_76f8d::<Object>(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     result.internal_op_deref_const_1a7e3()
@@ -429,7 +425,6 @@ pub unsafe fn __RT_impl_Runtime_ConstructInternalAggregateErrorHelper(
         .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
     ));
     let mut result = DirectHandle::<Object>::new();
-    let isolate_2 = isolate;
     if !ErrorUtils::Construct(
         isolate,
         DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::aggregate_error_function(isolate)),
@@ -440,7 +435,7 @@ pub unsafe fn __RT_impl_Runtime_ConstructInternalAggregateErrorHelper(
     .internal_To_T_const_289_76f8d::<Object>(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     result.internal_op_deref_const_1a7e3()
@@ -462,7 +457,6 @@ pub unsafe fn __RT_impl_Runtime_ConstructSuppressedError(args: Arguments<0>, iso
     let new_target = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(1));
     let message = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(2));
     let mut result = DirectHandle::<Object>::new();
-    let isolate_2 = isolate;
     if !ErrorUtils::Construct(
         isolate,
         target,
@@ -477,7 +471,7 @@ pub unsafe fn __RT_impl_Runtime_ConstructSuppressedError(args: Arguments<0>, iso
     .internal_To_T_const_289_76f8d::<Object>(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     result.internal_op_deref_const_1a7e3()

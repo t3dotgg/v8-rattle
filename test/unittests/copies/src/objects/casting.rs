@@ -3956,7 +3956,7 @@ pub unsafe fn UncheckedCast_Weak_HeapObject_Weak_HeapObject(value: Tagged_Weak_H
 #[inline]
 pub unsafe fn TryCast_AllocationSite_HeapObject_Tagged(
     value: Tagged_HeapObject,
-    out: *mut internal_Tagged_c3d49<AllocationSite, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<AllocationSite>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_AllocationSite_HeapObject(value) {
@@ -3969,7 +3969,7 @@ pub unsafe fn TryCast_AllocationSite_HeapObject_Tagged(
 #[inline]
 pub unsafe fn TryCast_ByteArray_HeapObject_Tagged(
     value: Tagged_HeapObject,
-    out: *mut internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<ByteArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_ByteArray_HeapObject(value) {
@@ -3982,7 +3982,7 @@ pub unsafe fn TryCast_ByteArray_HeapObject_Tagged(
 #[inline]
 pub unsafe fn TryCast_ByteArray_Object_Tagged(
     value: Tagged_Object,
-    out: *mut internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<ByteArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_ByteArray_Object(value) {
@@ -3995,7 +3995,7 @@ pub unsafe fn TryCast_ByteArray_Object_Tagged(
 #[inline]
 pub unsafe fn TryCast_ByteArray_bc61(
     value: Tagged_ReadOnly_HeapObject,
-    out: *mut internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<ByteArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_ByteArray_ReadOnly_HeapObject(value) {
@@ -4006,10 +4006,7 @@ pub unsafe fn TryCast_ByteArray_bc61(
 }
 
 #[inline]
-pub unsafe fn TryCast_ByteArray_Smi_Tagged(
-    value: Tagged_Smi,
-    out: *mut internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
-) -> bool {
+pub unsafe fn TryCast_ByteArray_Smi_Tagged(value: Tagged_Smi, out: *mut internal_Tagged_c3d49<ByteArray>) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_ByteArray_Smi(value) {
         return false;
@@ -4021,7 +4018,7 @@ pub unsafe fn TryCast_ByteArray_Smi_Tagged(
 #[inline]
 pub unsafe fn TryCast_ByteArray_cc0a(
     value: Tagged_Union_FixedArray_Weak_FixedArray,
-    out: *mut internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<ByteArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_ByteArray_679b(value) {
@@ -4034,7 +4031,7 @@ pub unsafe fn TryCast_ByteArray_cc0a(
 #[inline]
 pub unsafe fn TryCast_ByteArray_ff62(
     value: Tagged_HeapObjectReference,
-    out: *mut internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<ByteArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_ByteArray_HeapObjectReference(value) {
@@ -4047,7 +4044,7 @@ pub unsafe fn TryCast_ByteArray_ff62(
 #[inline]
 pub unsafe fn TryCast_ByteArray_1ed5(
     value: Tagged_Union_Smi_FixedArray,
-    out: *mut internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<ByteArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_ByteArray_Union_Smi_FixedArray(value) {
@@ -4060,7 +4057,7 @@ pub unsafe fn TryCast_ByteArray_1ed5(
 #[inline]
 pub unsafe fn TryCast_ByteArray_MaybeObject_Tagged(
     value: Tagged_MaybeObject,
-    out: *mut internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<ByteArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_ByteArray_MaybeObject(value) {
@@ -4073,7 +4070,7 @@ pub unsafe fn TryCast_ByteArray_MaybeObject_Tagged(
 #[inline]
 pub unsafe fn TryCast_ByteArray_e976(
     value: Tagged_Union_Smi_Weak_FixedArray,
-    out: *mut internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<ByteArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_ByteArray_168a(value) {
@@ -4086,7 +4083,7 @@ pub unsafe fn TryCast_ByteArray_e976(
 #[inline]
 pub unsafe fn TryCast_ByteArray_Weak_HeapObject_Tagged(
     value: Tagged_Weak_HeapObject,
-    out: *mut internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<ByteArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_ByteArray_Weak_HeapObject(value) {
@@ -4201,7 +4198,7 @@ pub unsafe fn TryCast_FieldType_b5a5(
 #[inline]
 pub unsafe fn TryCast_FixedArray_HeapObject_Tagged(
     value: Tagged_HeapObject,
-    out: *mut internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<FixedArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_FixedArray_HeapObject(value) {
@@ -4214,7 +4211,7 @@ pub unsafe fn TryCast_FixedArray_HeapObject_Tagged(
 #[inline]
 pub unsafe fn TryCast_FixedArray_Object_Tagged(
     value: Tagged_Object,
-    out: *mut internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<FixedArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_FixedArray_Object(value) {
@@ -4227,7 +4224,7 @@ pub unsafe fn TryCast_FixedArray_Object_Tagged(
 #[inline]
 pub unsafe fn TryCast_FixedArray_73a8(
     value: Tagged_ReadOnly_HeapObject,
-    out: *mut internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<FixedArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_FixedArray_ReadOnly_HeapObject(value) {
@@ -4238,10 +4235,7 @@ pub unsafe fn TryCast_FixedArray_73a8(
 }
 
 #[inline]
-pub unsafe fn TryCast_FixedArray_Smi_Tagged(
-    value: Tagged_Smi,
-    out: *mut internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
-) -> bool {
+pub unsafe fn TryCast_FixedArray_Smi_Tagged(value: Tagged_Smi, out: *mut internal_Tagged_c3d49<FixedArray>) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_FixedArray_Smi(value) {
         return false;
@@ -4253,7 +4247,7 @@ pub unsafe fn TryCast_FixedArray_Smi_Tagged(
 #[inline]
 pub unsafe fn TryCast_FixedArray_5755(
     value: Tagged_Union_FixedArray_Weak_FixedArray,
-    out: *mut internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<FixedArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_FixedArray_1b5a(value) {
@@ -4266,7 +4260,7 @@ pub unsafe fn TryCast_FixedArray_5755(
 #[inline]
 pub unsafe fn TryCast_FixedArray_329b(
     value: Tagged_HeapObjectReference,
-    out: *mut internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<FixedArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_FixedArray_HeapObjectReference(value) {
@@ -4279,7 +4273,7 @@ pub unsafe fn TryCast_FixedArray_329b(
 #[inline]
 pub unsafe fn TryCast_FixedArray_3bd8(
     value: Tagged_Union_Smi_FixedArray,
-    out: *mut internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<FixedArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_FixedArray_Union_Smi_FixedArray(value) {
@@ -4292,7 +4286,7 @@ pub unsafe fn TryCast_FixedArray_3bd8(
 #[inline]
 pub unsafe fn TryCast_FixedArray_MaybeObject_Tagged(
     value: Tagged_MaybeObject,
-    out: *mut internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<FixedArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_FixedArray_MaybeObject(value) {
@@ -4305,7 +4299,7 @@ pub unsafe fn TryCast_FixedArray_MaybeObject_Tagged(
 #[inline]
 pub unsafe fn TryCast_FixedArray_6dff(
     value: Tagged_Union_Smi_Weak_FixedArray,
-    out: *mut internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<FixedArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_FixedArray_7554(value) {
@@ -4318,7 +4312,7 @@ pub unsafe fn TryCast_FixedArray_6dff(
 #[inline]
 pub unsafe fn TryCast_FixedArray_4798(
     value: Tagged_Weak_HeapObject,
-    out: *mut internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<FixedArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_FixedArray_Weak_HeapObject(value) {
@@ -5152,7 +5146,7 @@ pub unsafe fn TryCast_8214(value: Tagged_Weak_HeapObject, out: *mut Tagged_Union
 #[inline]
 pub unsafe fn TryCast_2138(
     value: Tagged_HeapObject,
-    out: *mut internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
+    out: *mut internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_87de(value) {
@@ -5165,7 +5159,7 @@ pub unsafe fn TryCast_2138(
 #[inline]
 pub unsafe fn TryCast_375e(
     value: Tagged_Object,
-    out: *mut internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
+    out: *mut internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_c81e(value) {
@@ -5178,7 +5172,7 @@ pub unsafe fn TryCast_375e(
 #[inline]
 pub unsafe fn TryCast_5bf6(
     value: Tagged_ReadOnly_HeapObject,
-    out: *mut internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
+    out: *mut internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_c8d1(value) {
@@ -5191,7 +5185,7 @@ pub unsafe fn TryCast_5bf6(
 #[inline]
 pub unsafe fn TryCast_9bfc(
     value: Tagged_Smi,
-    out: *mut internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
+    out: *mut internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_9e05(value) {
@@ -5204,7 +5198,7 @@ pub unsafe fn TryCast_9bfc(
 #[inline]
 pub unsafe fn TryCast_c73e(
     value: Tagged_Union_FixedArray_Weak_FixedArray,
-    out: *mut internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
+    out: *mut internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_eed5(value) {
@@ -5217,7 +5211,7 @@ pub unsafe fn TryCast_c73e(
 #[inline]
 pub unsafe fn TryCast_1d37(
     value: Tagged_HeapObjectReference,
-    out: *mut internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
+    out: *mut internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_a3fb(value) {
@@ -5230,7 +5224,7 @@ pub unsafe fn TryCast_1d37(
 #[inline]
 pub unsafe fn TryCast_2ea9(
     value: Tagged_Union_Smi_FixedArray,
-    out: *mut internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
+    out: *mut internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_9d62(value) {
@@ -5246,7 +5240,7 @@ pub unsafe fn TryCast_2ea9(
 #[inline]
 pub unsafe fn TryCast_6f65(
     value: Tagged_MaybeObject,
-    out: *mut internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
+    out: *mut internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_60ee(value) {
@@ -5259,7 +5253,7 @@ pub unsafe fn TryCast_6f65(
 #[inline]
 pub unsafe fn TryCast_d441(
     value: Tagged_Union_Smi_Weak_FixedArray,
-    out: *mut internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
+    out: *mut internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_ddc7(value) {
@@ -5272,7 +5266,7 @@ pub unsafe fn TryCast_d441(
 #[inline]
 pub unsafe fn TryCast_d239(
     value: Tagged_Weak_HeapObject,
-    out: *mut internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
+    out: *mut internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_f8fd(value) {
@@ -8386,7 +8380,7 @@ pub unsafe fn OutsideSandboxCast_TrustedByteArray_12b8(
 pub unsafe fn OutsideSandboxCast_TrustedByteArray_554d(
     value: Tagged_HeapObject,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<TrustedByteArray> {
     // Verify that `value` lives outside the sandbox before trusting its Map.
     rt::check!(OutsideSandbox(value.base.ptr()), V8_Fatal, c"OutsideSandbox(value.ptr())");
     rt::check!(Is_TrustedByteArray_HeapObject(value), V8_Fatal, c"Is<To>(value)");
@@ -8411,7 +8405,7 @@ pub unsafe fn OutsideSandboxCast_TrustedByteArray_Object_Handle(
 pub unsafe fn OutsideSandboxCast_TrustedByteArray_Object_Tagged(
     value: Tagged_Object,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<TrustedByteArray> {
     // Verify that `value` lives outside the sandbox before trusting its Map.
     rt::check!(OutsideSandbox(value.base.ptr()), V8_Fatal, c"OutsideSandbox(value.ptr())");
     rt::check!(Is_TrustedByteArray_Object(value), V8_Fatal, c"Is<To>(value)");
@@ -8545,7 +8539,7 @@ pub unsafe fn SbxCast_ReadOnlyPage_BasePage(from: *mut BasePage, loc: SourceLoca
 pub unsafe fn CheckedCast_ByteArray_HeapObject_Tagged(
     value: Tagged_HeapObject,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<ByteArray, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<ByteArray> {
     rt::check!(NullOrIs_ByteArray_HeapObject(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_Tagged_HeapObject_244_eea31::<ByteArray>(value)
 }
@@ -8554,7 +8548,7 @@ pub unsafe fn CheckedCast_ByteArray_HeapObject_Tagged(
 pub unsafe fn CheckedCast_ByteArray_Object_Tagged(
     value: Tagged_Object,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<ByteArray, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<ByteArray> {
     rt::check!(NullOrIs_ByteArray_Object(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_Tagged_Object_244_56155::<ByteArray>(value)
 }
@@ -8563,7 +8557,7 @@ pub unsafe fn CheckedCast_ByteArray_Object_Tagged(
 pub unsafe fn CheckedCast_ByteArray_7ffb(
     value: Tagged_ReadOnly_HeapObject,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<ByteArray, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<ByteArray> {
     rt::check!(NullOrIs_ByteArray_ReadOnly_HeapObject(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_Tagged_ReadOnly_HeapObject_244_d7d99::<ByteArray>(value)
 }
@@ -8572,7 +8566,7 @@ pub unsafe fn CheckedCast_ByteArray_7ffb(
 pub unsafe fn CheckedCast_ByteArray_Smi_Tagged(
     value: Tagged_Smi,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<ByteArray, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<ByteArray> {
     rt::check!(NullOrIs_ByteArray_Smi(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_Tagged_Smi_244_fd9d3::<ByteArray>(value)
 }
@@ -8581,7 +8575,7 @@ pub unsafe fn CheckedCast_ByteArray_Smi_Tagged(
 pub unsafe fn CheckedCast_ByteArray_f1fc(
     value: Tagged_Union_FixedArray_Weak_FixedArray,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<ByteArray, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<ByteArray> {
     rt::check!(NullOrIs_ByteArray_89cf(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_T_244_bf3e3::<Union_FixedArray_Weak_FixedArray, ByteArray>(value)
 }
@@ -8590,7 +8584,7 @@ pub unsafe fn CheckedCast_ByteArray_f1fc(
 pub unsafe fn CheckedCast_ByteArray_1b91(
     value: Tagged_HeapObjectReference,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<ByteArray, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<ByteArray> {
     rt::check!(NullOrIs_ByteArray_HeapObjectReference(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_T_244_bf3e3::<HeapObjectReference, ByteArray>(value)
 }
@@ -8599,7 +8593,7 @@ pub unsafe fn CheckedCast_ByteArray_1b91(
 pub unsafe fn CheckedCast_ByteArray_14e3(
     value: Tagged_Union_Smi_FixedArray,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<ByteArray, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<ByteArray> {
     rt::check!(NullOrIs_ByteArray_Union_Smi_FixedArray(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_T_244_43efd::<internal_Union_e13b5<Smi, FixedArray>, ByteArray>(value)
 }
@@ -8608,7 +8602,7 @@ pub unsafe fn CheckedCast_ByteArray_14e3(
 pub unsafe fn CheckedCast_ByteArray_MaybeObject_Tagged(
     value: Tagged_MaybeObject,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<ByteArray, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<ByteArray> {
     rt::check!(NullOrIs_ByteArray_MaybeObject(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_T_244_bf3e3::<MaybeObject, ByteArray>(value)
 }
@@ -8617,7 +8611,7 @@ pub unsafe fn CheckedCast_ByteArray_MaybeObject_Tagged(
 pub unsafe fn CheckedCast_ByteArray_3427(
     value: Tagged_Union_Smi_Weak_FixedArray,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<ByteArray, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<ByteArray> {
     rt::check!(NullOrIs_ByteArray_d85c(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_T_244_bf3e3::<Union_Smi_Weak_FixedArray, ByteArray>(value)
 }
@@ -8626,7 +8620,7 @@ pub unsafe fn CheckedCast_ByteArray_3427(
 pub unsafe fn CheckedCast_ByteArray_Weak_HeapObject_Tagged(
     value: Tagged_Weak_HeapObject,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<ByteArray, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<ByteArray> {
     rt::check!(NullOrIs_ByteArray_Weak_HeapObject(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_Tagged_Weak_HeapObject_244_440ef::<ByteArray>(value)
 }
@@ -8716,7 +8710,7 @@ pub unsafe fn CheckedCast_FieldType_c916(
 pub unsafe fn CheckedCast_FixedArray_HeapObject_Tagged(
     value: Tagged_HeapObject,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<FixedArray> {
     rt::check!(NullOrIs_FixedArray_HeapObject(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_Tagged_HeapObject_244_eea31::<FixedArray>(value)
 }
@@ -8725,7 +8719,7 @@ pub unsafe fn CheckedCast_FixedArray_HeapObject_Tagged(
 pub unsafe fn CheckedCast_FixedArray_Object_Tagged(
     value: Tagged_Object,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<FixedArray> {
     rt::check!(NullOrIs_FixedArray_Object(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_Tagged_Object_244_56155::<FixedArray>(value)
 }
@@ -8734,7 +8728,7 @@ pub unsafe fn CheckedCast_FixedArray_Object_Tagged(
 pub unsafe fn CheckedCast_FixedArray_531f(
     value: Tagged_ReadOnly_HeapObject,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<FixedArray> {
     rt::check!(NullOrIs_FixedArray_ReadOnly_HeapObject(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_Tagged_ReadOnly_HeapObject_244_d7d99::<FixedArray>(value)
 }
@@ -8743,7 +8737,7 @@ pub unsafe fn CheckedCast_FixedArray_531f(
 pub unsafe fn CheckedCast_FixedArray_Smi_Tagged(
     value: Tagged_Smi,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<FixedArray> {
     rt::check!(NullOrIs_FixedArray_Smi(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_Tagged_Smi_244_fd9d3::<FixedArray>(value)
 }
@@ -8752,7 +8746,7 @@ pub unsafe fn CheckedCast_FixedArray_Smi_Tagged(
 pub unsafe fn CheckedCast_FixedArray_4da8(
     value: Tagged_Union_FixedArray_Weak_FixedArray,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<FixedArray> {
     rt::check!(NullOrIs_FixedArray_e993(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_T_244_bf3e3::<Union_FixedArray_Weak_FixedArray, FixedArray>(value)
 }
@@ -8761,7 +8755,7 @@ pub unsafe fn CheckedCast_FixedArray_4da8(
 pub unsafe fn CheckedCast_FixedArray_c121(
     value: Tagged_HeapObjectReference,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<FixedArray> {
     rt::check!(NullOrIs_FixedArray_HeapObjectReference(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_T_244_bf3e3::<HeapObjectReference, FixedArray>(value)
 }
@@ -8770,7 +8764,7 @@ pub unsafe fn CheckedCast_FixedArray_c121(
 pub unsafe fn CheckedCast_FixedArray_5d72(
     value: Tagged_Union_Smi_FixedArray,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<FixedArray> {
     rt::check!(NullOrIs_FixedArray_Union_Smi_FixedArray(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_T_244_43efd::<internal_Union_e13b5<Smi, FixedArray>, FixedArray>(value)
 }
@@ -8779,7 +8773,7 @@ pub unsafe fn CheckedCast_FixedArray_5d72(
 pub unsafe fn CheckedCast_FixedArray_MaybeObject_Tagged(
     value: Tagged_MaybeObject,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<FixedArray> {
     rt::check!(NullOrIs_FixedArray_MaybeObject(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_T_244_bf3e3::<MaybeObject, FixedArray>(value)
 }
@@ -8788,7 +8782,7 @@ pub unsafe fn CheckedCast_FixedArray_MaybeObject_Tagged(
 pub unsafe fn CheckedCast_FixedArray_5a99(
     value: Tagged_Union_Smi_Weak_FixedArray,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<FixedArray> {
     rt::check!(NullOrIs_FixedArray_db65(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_T_244_bf3e3::<Union_Smi_Weak_FixedArray, FixedArray>(value)
 }
@@ -8797,7 +8791,7 @@ pub unsafe fn CheckedCast_FixedArray_5a99(
 pub unsafe fn CheckedCast_FixedArray_f47f(
     value: Tagged_Weak_HeapObject,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<FixedArray> {
     rt::check!(NullOrIs_FixedArray_Weak_HeapObject(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_Tagged_Weak_HeapObject_244_440ef::<FixedArray>(value)
 }
@@ -8889,9 +8883,9 @@ pub unsafe fn CheckedCast_HeapObject_aca9(value: Tagged_Weak_HeapObject, loc: So
 
 #[inline]
 pub unsafe fn CheckedCast_IrRegExpData_RegExpData_Tagged(
-    value: internal_Tagged_c3d49<RegExpData, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<RegExpData>,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<IrRegExpData, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<IrRegExpData> {
     rt::check!(internal_NullOrIs_T_329_969ff::<RegExpData>(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_T_244_a746d::<RegExpData, IrRegExpData>(value)
 }
@@ -9423,7 +9417,7 @@ pub unsafe fn CheckedCast_f575(
 pub unsafe fn CheckedCast_8c71(
     value: Tagged_HeapObject,
     loc: SourceLocation,
-) -> internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject> {
+) -> internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray> {
     rt::check!(NullOrIs_a390(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_Tagged_HeapObject_244_c5a15::<Union_ReadOnly_FixedArray_ByteArray>(value)
 }
@@ -9432,7 +9426,7 @@ pub unsafe fn CheckedCast_8c71(
 pub unsafe fn CheckedCast_07ca(
     value: Tagged_Object,
     loc: SourceLocation,
-) -> internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject> {
+) -> internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray> {
     rt::check!(NullOrIs_9f47(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_Tagged_Object_244_8da91::<Union_ReadOnly_FixedArray_ByteArray>(value)
 }
@@ -9441,7 +9435,7 @@ pub unsafe fn CheckedCast_07ca(
 pub unsafe fn CheckedCast_3712(
     value: Tagged_ReadOnly_HeapObject,
     loc: SourceLocation,
-) -> internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject> {
+) -> internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray> {
     rt::check!(NullOrIs_933a(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_Tagged_ReadOnly_HeapObject_244_2b889::<ReadOnly<FixedArray>>(value)
 }
@@ -9450,7 +9444,7 @@ pub unsafe fn CheckedCast_3712(
 pub unsafe fn CheckedCast_f0b5(
     value: Tagged_Smi,
     loc: SourceLocation,
-) -> internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject> {
+) -> internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray> {
     rt::check!(NullOrIs_277f(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_Tagged_Smi_244_56211::<ReadOnly<FixedArray>>(value)
 }
@@ -9459,7 +9453,7 @@ pub unsafe fn CheckedCast_f0b5(
 pub unsafe fn CheckedCast_6af5(
     value: Tagged_Union_FixedArray_Weak_FixedArray,
     loc: SourceLocation,
-) -> internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject> {
+) -> internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray> {
     rt::check!(NullOrIs_5bd4(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_T_244_9502f::<Union_FixedArray_Weak_FixedArray, ReadOnly<FixedArray>>(value)
 }
@@ -9468,7 +9462,7 @@ pub unsafe fn CheckedCast_6af5(
 pub unsafe fn CheckedCast_98d4(
     value: Tagged_HeapObjectReference,
     loc: SourceLocation,
-) -> internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject> {
+) -> internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray> {
     rt::check!(NullOrIs_bde2(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_T_244_9502f::<HeapObjectReference, ReadOnly<FixedArray>>(value)
 }
@@ -9477,7 +9471,7 @@ pub unsafe fn CheckedCast_98d4(
 pub unsafe fn CheckedCast_bb63(
     value: Tagged_Union_Smi_FixedArray,
     loc: SourceLocation,
-) -> internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject> {
+) -> internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray> {
     rt::check!(NullOrIs_7b3b(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_T_244_3f9b3::<internal_Union_e13b5<Smi, FixedArray>, Union_ReadOnly_FixedArray_ByteArray>(
         value,
@@ -9488,7 +9482,7 @@ pub unsafe fn CheckedCast_bb63(
 pub unsafe fn CheckedCast_e8be(
     value: Tagged_MaybeObject,
     loc: SourceLocation,
-) -> internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject> {
+) -> internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray> {
     rt::check!(NullOrIs_d5fe(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_T_244_9502f::<MaybeObject, ReadOnly<FixedArray>>(value)
 }
@@ -9497,7 +9491,7 @@ pub unsafe fn CheckedCast_e8be(
 pub unsafe fn CheckedCast_c623(
     value: Tagged_Union_Smi_Weak_FixedArray,
     loc: SourceLocation,
-) -> internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject> {
+) -> internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray> {
     rt::check!(NullOrIs_e2ec(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_T_244_9502f::<Union_Smi_Weak_FixedArray, ReadOnly<FixedArray>>(value)
 }
@@ -9506,7 +9500,7 @@ pub unsafe fn CheckedCast_c623(
 pub unsafe fn CheckedCast_88d0(
     value: Tagged_Weak_HeapObject,
     loc: SourceLocation,
-) -> internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject> {
+) -> internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray> {
     rt::check!(NullOrIs_94b7(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_Tagged_Weak_HeapObject_244_4b2d1::<ReadOnly<FixedArray>>(value)
 }

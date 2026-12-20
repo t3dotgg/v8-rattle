@@ -7,7 +7,7 @@
 use crate::src::base::flags::{Flags, base_op_and_T_T_4be21};
 use crate::test_::unittests::base::flags_unittest::Flag1;
 
-impl Flags<u32, u32> {
+impl Flags<u32> {
     #[inline]
     pub unsafe fn op_ne_Flags1_ref(self, flags: Self) -> bool { !self.base_op_eq_T_const_3938b(flags) }
 
@@ -18,6 +18,6 @@ impl Flags<u32, u32> {
 }
 
 #[inline]
-pub unsafe fn op_and(flag: Flag1, flags: Flags<u32, u32>) -> Flags<u32, u32> {
-    base_op_and_T_T_4be21(Flags::<u32, u32>::base_new_T_a7beb(flag), flags)
+pub unsafe fn op_and(flag: Flag1, flags: Flags<u32>) -> Flags<u32> {
+    base_op_and_T_T_4be21(<Flags<u32>>::base_new_T_a7beb(flag), flags)
 }

@@ -11,7 +11,7 @@ use crate::lib::iomanip::{op_shl_i8_char_traits_i8, setw};
 use crate::lib::ios::{ios, ios_base};
 use crate::lib::sstream::stringstream;
 use crate::lib::streambuf::streambuf;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::common::globals::{allocation_type, kSystemPointerSize};
 use crate::src::execution::frame_constants::UnoptimizedFrameConstants;
@@ -23,21 +23,19 @@ use crate::src::objects::contexts::Context;
 use crate::src::runtime::runtime::Runtime;
 use crate::test_::shared::copies::src::base::logging::CmpEQImpl_string_ref_string_ref;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::internal_GetTypeId_TestWithIsolate_417_06a64;
-use crate::test_::unittests::test_utils::{
-    WithDefaultPlatformMixin, WithInternalIsolateMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithDefaultPlatformMixin, WithInternalIsolateMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_TestWithIsolate, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeDecoderTest_DecodeBytecodeAndOperands_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -73,8 +71,8 @@ pub static BytecodeDecoderTest_DecodeBytecodeAndOperands_Test_VTABLE: rt::Const<
 impl BytecodeDecoderTest_DecodeBytecodeAndOperands_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const BytecodeDecoderTest_DecodeBytecodeAndOperands_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -82,10 +80,8 @@ impl BytecodeDecoderTest_DecodeBytecodeAndOperands_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let constant_pool = FactoryBase::<Factory>::internal_NewTrustedFixedArray_u32_AllocationType_26428(
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::factory::<
-                WithDefaultPlatformMixin<Test>,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::factory::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ) as *mut FactoryBase<Factory>,
             2000,
             allocation_type::kTrusted,
@@ -137,8 +133,8 @@ impl BytecodeDecoderTest_DecodeBytecodeAndOperands_Test {
                 );
                 // Compare.
                 let _cmp: bool = {
-                    rt::temp!(t_1, string);
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_1, basic_string<i8>);
+                    rt::temp!(t_2, basic_string<i8>);
                     stringstream::str__const(t_1.p(), actual_ss);
                     CmpEQImpl_string_ref_string_ref(t_1.live(), {
                         stringstream::str__const(t_2.p(), expected_ss);
@@ -156,55 +152,29 @@ pub static BytecodeDecoderTest_DecodeBytecodeAndOperands_Test_test_info_: rt::La
 
 pub unsafe fn start_BytecodeDecoderTest_DecodeBytecodeAndOperands_Test_test_info_() {
     *BytecodeDecoderTest_DecodeBytecodeAndOperands_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_f187_8f187);
-        string::ctor_0(t_1.p(), c"BytecodeDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"DecodeBytecodeAndOperands".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/interpreter/bytecode-decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    27,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/interpreter/bytecode-decoder-unittest.cc".as_ptr(),
-                27,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/interpreter/bytecode-decoder-unittest.cc".as_ptr(),
-                27,
-            ),
-            __Cr_unique_ptr_f187_8f187::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BytecodeDecoderTest_DecodeBytecodeAndOperands_Test>>(
-                    TestFactoryImpl::<BytecodeDecoderTest_DecodeBytecodeAndOperands_Test>::internal_new_599de(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"DecodeBytecodeAndOperands".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/interpreter/bytecode-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 27);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/interpreter/bytecode-decoder-unittest.cc".as_ptr(), 27), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/interpreter/bytecode-decoder-unittest.cc".as_ptr(), 27), __Cr_unique_ptr_f187_8f187::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<BytecodeDecoderTest_DecodeBytecodeAndOperands_Test>>(TestFactoryImpl::<BytecodeDecoderTest_DecodeBytecodeAndOperands_Test>::internal_new_599de());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl BytecodeDecoderTest_DecodeBytecodeAndOperands_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }

@@ -8,15 +8,12 @@ use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8, op_shl
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::sstream::ostringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::tuple::{
+    __Cr___tuple_impl_10d9b, __Cr___tuple_impl_643c1, __Cr___tuple_impl_ca119, __Cr___tuple_impl_dcaa5,
     __Cr_apply_fn_ref_T_1370_0cb4b, __Cr_apply_fn_ref_T_1370_afd89, __Cr_make_tuple_T_1148_7d1d1, __Cr_tuple_273e7,
-    __Cr_tuple_39ed7, __Cr_tuple_5e5fd, __Cr_tuple_616ed, __Cr_tuple_78ba7, __Cr_tuple_ae173, __tuple_impl_02fc,
-    __tuple_impl_0795, __tuple_impl_1729, __tuple_impl_1a0d, __tuple_impl_1d0a, __tuple_impl_1da5, __tuple_impl_2438,
-    __tuple_impl_29d1, __tuple_impl_4860, __tuple_impl_5d78, __tuple_impl_72a0, __tuple_impl_7615, __tuple_impl_7755,
-    __tuple_impl_83ab, __tuple_impl_8d6a, __tuple_impl_9578, __tuple_impl_a089, __tuple_impl_b6e8, __tuple_impl_dd02,
-    __tuple_impl_e63e, __tuple_impl_ec24, __tuple_impl_ff62, tuple_cat,
+    __Cr_tuple_39ed7, __Cr_tuple_5e5fd, __Cr_tuple_616ed, __Cr_tuple_78ba7, __Cr_tuple_ae173, tuple_cat,
 };
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::platform::platform::OS;
@@ -400,7 +397,12 @@ pub struct base_FormattedString_04b8e {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct base_FormattedString_b3fe7<Ts0, Ts1, Ts2, T> {
+pub struct base_FormattedString_b3fe7<
+    Ts0,
+    Ts1,
+    Ts2,
+    T = __Cr___tuple_impl_dcaa5<impl__FormattedStringPart_53111<Ts0>, impl__FormattedStringPart_53111<Ts2>>,
+> {
     pub parts_: __Cr_tuple_616ed<
         impl__FormattedStringPart_53111<Ts0>,
         impl__FormattedStringPart_e418b<Ts1>,
@@ -417,7 +419,13 @@ pub type FormattedString_i8_array_i32_84de = base_FormattedString_b3fe7<[i8; 10]
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct base_FormattedString_4f371<Ts0, Ts1, Ts2, Ts3, T> {
+pub struct base_FormattedString_4f371<
+    Ts0,
+    Ts1,
+    Ts2,
+    Ts3,
+    T = __Cr___tuple_impl_643c1<impl__FormattedStringPart_53111<Ts0>, impl__FormattedStringPart_53111<Ts2>>,
+> {
     pub parts_: __Cr_tuple_78ba7<
         impl__FormattedStringPart_53111<Ts0>,
         impl__FormattedStringPart_e418b<Ts1>,
@@ -434,7 +442,15 @@ pub type FormattedString_i8_array_i32_i8_array_usize =
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct base_FormattedString_9c41b<Ts0, Ts1, Ts2, T, U, V, W> {
+pub struct base_FormattedString_9c41b<
+    Ts0,
+    Ts1,
+    Ts2,
+    T = impl__FormattedStringPart_53111<Ts0>,
+    U = impl__FormattedStringPart_e418b<Ts1>,
+    V = impl__FormattedStringPart_53111<Ts2>,
+    W = __Cr___tuple_impl_10d9b<T, V>,
+> {
     pub parts_: __Cr_tuple_5e5fd<T, U, V, W>,
     pub _of: std::marker::PhantomData<(Ts0, Ts1, Ts2, T, U, V)>,
 }
@@ -452,7 +468,13 @@ pub type FormattedString_i8_array_i32_i8_array = base_FormattedString_9c41b<
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct base_FormattedString_81b8d<Ts0, Ts1, T, U, V> {
+pub struct base_FormattedString_81b8d<
+    Ts0,
+    Ts1,
+    T = impl__FormattedStringPart_53111<Ts0>,
+    U = impl__FormattedStringPart_e418b<Ts1>,
+    V = __Cr___tuple_impl_ca119<T>,
+> {
     pub parts_: __Cr_tuple_273e7<T, U, V>,
     pub _of: std::marker::PhantomData<(Ts0, Ts1, T, U)>,
 }
@@ -468,7 +490,7 @@ pub type FormattedString_i8_array_i32 = base_FormattedString_81b8d<
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct base_FormattedString_a08dd<Ts0, T> {
+pub struct base_FormattedString_a08dd<Ts0, T = impl__FormattedStringPart_53111<Ts0>> {
     pub parts_: __Cr_tuple_39ed7<T>,
     pub _of: std::marker::PhantomData<Ts0>,
 }
@@ -479,107 +501,31 @@ pub type base_FormattedString_i8_array_8be71 =
 pub type FormattedString_i8_array_usize_i8_array_u32 =
     base_FormattedString_4f371<[i8; 13], usize, [i8; 11], u32, __tuple_impl_7958>;
 
-pub type base_FormattedString_i8_array_usize_i8_array_24c8d = base_FormattedString_9c41b<
-    [i8; 13],
-    usize,
-    [i8; 11],
-    impl__FormattedStringPart_53111<[i8; 13]>,
-    impl__FormattedStringPart_e418b<usize>,
-    impl__FormattedStringPart_53111<[i8; 11]>,
-    __tuple_impl_5d78,
->;
+pub type base_FormattedString_i8_array_usize_i8_array_24c8d = base_FormattedString_9c41b<[i8; 13], usize, [i8; 11]>;
 
-pub type base_FormattedString_i8_array_usize_i8_array_ed8e1 = base_FormattedString_9c41b<
-    [i8; 13],
-    usize,
-    [i8; 24],
-    impl__FormattedStringPart_53111<[i8; 13]>,
-    impl__FormattedStringPart_e418b<usize>,
-    impl__FormattedStringPart_53111<[i8; 24]>,
-    __tuple_impl_a089,
->;
+pub type base_FormattedString_i8_array_usize_i8_array_ed8e1 = base_FormattedString_9c41b<[i8; 13], usize, [i8; 24]>;
 
-pub type base_FormattedString_i8_array_usize_i8_array_47afb = base_FormattedString_9c41b<
-    [i8; 13],
-    usize,
-    [i8; 26],
-    impl__FormattedStringPart_53111<[i8; 13]>,
-    impl__FormattedStringPart_e418b<usize>,
-    impl__FormattedStringPart_53111<[i8; 26]>,
-    __tuple_impl_b6e8,
->;
+pub type base_FormattedString_i8_array_usize_i8_array_47afb = base_FormattedString_9c41b<[i8; 13], usize, [i8; 26]>;
 
-pub type base_FormattedString_i8_array_usize_8d4bb = base_FormattedString_81b8d<
-    [i8; 13],
-    usize,
-    impl__FormattedStringPart_53111<[i8; 13]>,
-    impl__FormattedStringPart_e418b<usize>,
-    __tuple_impl_1da5,
->;
+pub type base_FormattedString_i8_array_usize_8d4bb = base_FormattedString_81b8d<[i8; 13], usize>;
 
-pub type base_FormattedString_i8_array_7268a =
-    base_FormattedString_a08dd<[i8; 13], impl__FormattedStringPart_53111<[i8; 13]>>;
-
-pub type base_FormattedString_i8_array_usize_08842 = base_FormattedString_81b8d<
-    [i8; 14],
-    usize,
-    impl__FormattedStringPart_53111<[i8; 14]>,
-    impl__FormattedStringPart_e418b<usize>,
-    __tuple_impl_29d1,
->;
-
-pub type base_FormattedString_i8_array_b9625 =
-    base_FormattedString_a08dd<[i8; 14], impl__FormattedStringPart_53111<[i8; 14]>>;
+pub type base_FormattedString_i8_array_usize_08842 = base_FormattedString_81b8d<[i8; 14], usize>;
 
 pub type base_FormattedString_i8_array_usize_i8_array_usize_7d710 =
-    base_FormattedString_4f371<[i8; 18], usize, [i8; 21], usize, __tuple_impl_1729>;
+    base_FormattedString_4f371<[i8; 18], usize, [i8; 21], usize>;
 
-pub type base_FormattedString_i8_array_usize_i8_array_d0b39 = base_FormattedString_9c41b<
-    [i8; 18],
-    usize,
-    [i8; 21],
-    impl__FormattedStringPart_53111<[i8; 18]>,
-    impl__FormattedStringPart_e418b<usize>,
-    impl__FormattedStringPart_53111<[i8; 21]>,
-    __tuple_impl_ff62,
->;
+pub type base_FormattedString_i8_array_usize_i8_array_d0b39 = base_FormattedString_9c41b<[i8; 18], usize, [i8; 21]>;
 
-pub type base_FormattedString_i8_array_usize_31eb7 = base_FormattedString_81b8d<
-    [i8; 18],
-    usize,
-    impl__FormattedStringPart_53111<[i8; 18]>,
-    impl__FormattedStringPart_e418b<usize>,
-    __tuple_impl_02fc,
->;
+pub type base_FormattedString_i8_array_usize_31eb7 = base_FormattedString_81b8d<[i8; 18], usize>;
 
-pub type base_FormattedString_i8_array_4aff1 =
-    base_FormattedString_a08dd<[i8; 18], impl__FormattedStringPart_53111<[i8; 18]>>;
-
-pub type FormattedString_i8_array_usize_866e = base_FormattedString_b3fe7<[i8; 26], usize, [i8; 44], __tuple_impl_1a0d>;
+pub type FormattedString_i8_array_usize_866e = base_FormattedString_b3fe7<[i8; 26], usize, [i8; 44]>;
 
 pub type base_FormattedString_i8_array_usize_i8_array_usize_61fd2 =
-    base_FormattedString_4f371<[i8; 26], usize, [i8; 44], usize, __tuple_impl_0795>;
+    base_FormattedString_4f371<[i8; 26], usize, [i8; 44], usize>;
 
-pub type base_FormattedString_i8_array_usize_i8_array_a9a0a = base_FormattedString_9c41b<
-    [i8; 26],
-    usize,
-    [i8; 44],
-    impl__FormattedStringPart_53111<[i8; 26]>,
-    impl__FormattedStringPart_e418b<usize>,
-    impl__FormattedStringPart_53111<[i8; 44]>,
-    __tuple_impl_ec24,
->;
+pub type base_FormattedString_i8_array_usize_i8_array_a9a0a = base_FormattedString_9c41b<[i8; 26], usize, [i8; 44]>;
 
-pub type base_FormattedString_i8_array_usize_3b078 = base_FormattedString_81b8d<
-    [i8; 26],
-    usize,
-    impl__FormattedStringPart_53111<[i8; 26]>,
-    impl__FormattedStringPart_e418b<usize>,
-    __tuple_impl_1d0a,
->;
-
-pub type base_FormattedString_i8_array_2cbb2 =
-    base_FormattedString_a08dd<[i8; 26], impl__FormattedStringPart_53111<[i8; 26]>>;
+pub type base_FormattedString_i8_array_usize_3b078 = base_FormattedString_81b8d<[i8; 26], usize>;
 
 pub type FormattedString_i8_array_u32 = base_FormattedString_81b8d<
     [i8; 28],
@@ -589,81 +535,27 @@ pub type FormattedString_i8_array_u32 = base_FormattedString_81b8d<
     __tuple_impl_749f,
 >;
 
-pub type base_FormattedString_i8_array_2d03c =
-    base_FormattedString_a08dd<[i8; 28], impl__FormattedStringPart_53111<[i8; 28]>>;
-
-pub type FormattedString_i8_array_usize_399e = base_FormattedString_b3fe7<[i8; 31], usize, [i8; 37], __tuple_impl_8d6a>;
+pub type FormattedString_i8_array_usize_399e = base_FormattedString_b3fe7<[i8; 31], usize, [i8; 37]>;
 
 pub type base_FormattedString_i8_array_usize_i8_array_usize_94e51 =
-    base_FormattedString_4f371<[i8; 31], usize, [i8; 37], usize, __tuple_impl_4860>;
+    base_FormattedString_4f371<[i8; 31], usize, [i8; 37], usize>;
 
-pub type base_FormattedString_i8_array_usize_i8_array_80684 = base_FormattedString_9c41b<
-    [i8; 31],
-    usize,
-    [i8; 37],
-    impl__FormattedStringPart_53111<[i8; 31]>,
-    impl__FormattedStringPart_e418b<usize>,
-    impl__FormattedStringPart_53111<[i8; 37]>,
-    __tuple_impl_2438,
->;
+pub type base_FormattedString_i8_array_usize_i8_array_80684 = base_FormattedString_9c41b<[i8; 31], usize, [i8; 37]>;
 
-pub type base_FormattedString_i8_array_usize_52725 = base_FormattedString_81b8d<
-    [i8; 31],
-    usize,
-    impl__FormattedStringPart_53111<[i8; 31]>,
-    impl__FormattedStringPart_e418b<usize>,
-    __tuple_impl_83ab,
->;
+pub type base_FormattedString_i8_array_usize_52725 = base_FormattedString_81b8d<[i8; 31], usize>;
 
-pub type base_FormattedString_i8_array_8a67d =
-    base_FormattedString_a08dd<[i8; 31], impl__FormattedStringPart_53111<[i8; 31]>>;
-
-pub type FormattedString_i8_array_usize_1dd6 = base_FormattedString_b3fe7<[i8; 34], usize, [i8; 19], __tuple_impl_7615>;
+pub type FormattedString_i8_array_usize_1dd6 = base_FormattedString_b3fe7<[i8; 34], usize, [i8; 19]>;
 
 pub type base_FormattedString_i8_array_usize_i8_array_usize_d6244 =
-    base_FormattedString_4f371<[i8; 34], usize, [i8; 19], usize, __tuple_impl_72a0>;
+    base_FormattedString_4f371<[i8; 34], usize, [i8; 19], usize>;
 
-pub type base_FormattedString_i8_array_usize_i8_array_e2976 = base_FormattedString_9c41b<
-    [i8; 34],
-    usize,
-    [i8; 19],
-    impl__FormattedStringPart_53111<[i8; 34]>,
-    impl__FormattedStringPart_e418b<usize>,
-    impl__FormattedStringPart_53111<[i8; 19]>,
-    __tuple_impl_e63e,
->;
+pub type base_FormattedString_i8_array_usize_i8_array_e2976 = base_FormattedString_9c41b<[i8; 34], usize, [i8; 19]>;
 
-pub type base_FormattedString_i8_array_usize_b117b = base_FormattedString_81b8d<
-    [i8; 34],
-    usize,
-    impl__FormattedStringPart_53111<[i8; 34]>,
-    impl__FormattedStringPart_e418b<usize>,
-    __tuple_impl_dd02,
->;
+pub type base_FormattedString_i8_array_usize_b117b = base_FormattedString_81b8d<[i8; 34], usize>;
 
-pub type base_FormattedString_i8_array_67e40 =
-    base_FormattedString_a08dd<[i8; 34], impl__FormattedStringPart_53111<[i8; 34]>>;
+pub type base_FormattedString_i8_array_usize_i8_array_ee7e3 = base_FormattedString_9c41b<[i8; 47], usize, [i8; 7]>;
 
-pub type base_FormattedString_i8_array_usize_i8_array_ee7e3 = base_FormattedString_9c41b<
-    [i8; 47],
-    usize,
-    [i8; 7],
-    impl__FormattedStringPart_53111<[i8; 47]>,
-    impl__FormattedStringPart_e418b<usize>,
-    impl__FormattedStringPart_53111<[i8; 7]>,
-    __tuple_impl_9578,
->;
-
-pub type base_FormattedString_i8_array_usize_b795f = base_FormattedString_81b8d<
-    [i8; 47],
-    usize,
-    impl__FormattedStringPart_53111<[i8; 47]>,
-    impl__FormattedStringPart_e418b<usize>,
-    __tuple_impl_7755,
->;
-
-pub type base_FormattedString_i8_array_924cd =
-    base_FormattedString_a08dd<[i8; 47], impl__FormattedStringPart_53111<[i8; 47]>>;
+pub type base_FormattedString_i8_array_usize_b795f = base_FormattedString_81b8d<[i8; 47], usize>;
 
 pub type base_FormattedString_i8_array_93eb6 =
     base_FormattedString_a08dd<[i8; 4], impl__FormattedStringPart_53111<[i8; 4]>>;
@@ -860,7 +752,7 @@ impl base_FormattedString_i8_array_usize_8d4bb {
     }
 }
 
-impl base_FormattedString_i8_array_7268a {
+impl base_FormattedString_a08dd<[i8; 13]> {
     #[inline]
     pub unsafe fn base_op_shl_usize_usize_ref_const_159_dd6b2(
         this: *const Self,
@@ -875,7 +767,7 @@ impl base_FormattedString_i8_array_7268a {
     }
 }
 
-impl base_FormattedString_i8_array_b9625 {
+impl base_FormattedString_a08dd<[i8; 14]> {
     #[inline]
     pub unsafe fn base_op_shl_usize_usize_ref_const_159_93ffd(
         this: *const Self,
@@ -920,7 +812,7 @@ impl base_FormattedString_i8_array_usize_31eb7 {
     }
 }
 
-impl base_FormattedString_i8_array_4aff1 {
+impl base_FormattedString_a08dd<[i8; 18]> {
     #[inline]
     pub unsafe fn base_op_shl_usize_usize_ref_const_159_1e15d(
         this: *const Self,
@@ -980,7 +872,7 @@ impl base_FormattedString_i8_array_usize_3b078 {
     }
 }
 
-impl base_FormattedString_i8_array_2cbb2 {
+impl base_FormattedString_a08dd<[i8; 26]> {
     #[inline]
     pub unsafe fn base_op_shl_usize_ref_usize_ref_const_159_5ef5e(
         this: *const Self,
@@ -995,7 +887,7 @@ impl base_FormattedString_i8_array_2cbb2 {
     }
 }
 
-impl base_FormattedString_i8_array_2d03c {
+impl base_FormattedString_a08dd<[i8; 28]> {
     #[inline]
     pub unsafe fn op_shl_u32(this: *const Self, t: u32) -> FormattedString_i8_array_u32 {
         FormattedString_i8_array_u32::new(tuple_cat_74d9(
@@ -1052,7 +944,7 @@ impl base_FormattedString_i8_array_usize_52725 {
     }
 }
 
-impl base_FormattedString_i8_array_8a67d {
+impl base_FormattedString_a08dd<[i8; 31]> {
     #[inline]
     pub unsafe fn base_op_shl_usize_ref_usize_ref_const_159_7e66c(
         this: *const Self,
@@ -1112,7 +1004,7 @@ impl base_FormattedString_i8_array_usize_b117b {
     }
 }
 
-impl base_FormattedString_i8_array_67e40 {
+impl base_FormattedString_a08dd<[i8; 34]> {
     #[inline]
     pub unsafe fn base_op_shl_usize_ref_usize_ref_const_159_41fdf(
         this: *const Self,
@@ -1142,7 +1034,7 @@ impl base_FormattedString_i8_array_usize_b795f {
     }
 }
 
-impl base_FormattedString_i8_array_924cd {
+impl base_FormattedString_a08dd<[i8; 47]> {
     #[inline]
     pub unsafe fn base_op_shl_usize_ref_usize_ref_const_159_19dc0(
         this: *const Self,
@@ -1304,7 +1196,7 @@ impl<Ts0: Copy, T: Copy> base_FormattedString_a08dd<Ts0, T> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSONEscaped {
-    pub str_: string,
+    pub str_: basic_string<i8>,
 }
 
 impl rt::Destroy for JSONEscaped {
@@ -1314,53 +1206,53 @@ impl rt::Destroy for JSONEscaped {
 
 impl JSONEscaped {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).str_); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).str_); }
 
     #[inline]
     pub unsafe fn ctor_Handle_HeapObject(this: *mut Self, value: *const Handle<HeapObject>) {
-        string::ctor(&raw mut (*this).str_);
+        <basic_string<i8>>::ctor(&raw mut (*this).str_);
         rt::local!(s, ostringstream);
         ostringstream::ctor(s);
         let _s = rt::guard(s);
         op_shl_HeapObject(s as *mut ostream, *value);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             ostringstream::str__const(t_1.p(), s);
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).str_, t_1.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).str_, t_1.live());
         }
     }
 
     #[inline]
     pub unsafe fn ctor_Handle_Map(this: *mut Self, value: *const Handle<Map>) {
-        string::ctor(&raw mut (*this).str_);
+        <basic_string<i8>>::ctor(&raw mut (*this).str_);
         rt::local!(s, ostringstream);
         ostringstream::ctor(s);
         let _s = rt::guard(s);
         crate::src::handles::handles::op_shl::<Map>(s as *mut ostream, *value);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             ostringstream::str__const(t_1.p(), s);
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).str_, t_1.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).str_, t_1.live());
         }
     }
 
     #[inline]
     pub unsafe fn ctor_Tagged_Object(this: *mut Self, value: *const Tagged_Object) {
-        string::ctor(&raw mut (*this).str_);
+        <basic_string<i8>>::ctor(&raw mut (*this).str_);
         rt::local!(s, ostringstream);
         ostringstream::ctor(s);
         let _s = rt::guard(s);
         op_shl_Tagged_Object(s as *mut ostream, *value);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             ostringstream::str__const(t_1.p(), s);
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).str_, t_1.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).str_, t_1.live());
         }
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, str_: *mut string) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).str_, str_);
+    pub unsafe fn ctor(this: *mut Self, str_: *mut basic_string<i8>) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).str_, str_);
     }
 
     #[inline]
@@ -1372,8 +1264,8 @@ impl JSONEscaped {
 #[inline]
 pub unsafe fn op_shl(os: *mut ostream, e: *const JSONEscaped) -> *mut ostream {
     for c in rt::values(
-        string::__Cr_begin_const_a7072(&raw const (*e).str_).__i_,
-        string::__Cr_end_const_83253(&raw const (*e).str_).__i_,
+        <basic_string<i8>>::__Cr_begin_const_a7072(&raw const (*e).str_).__i_,
+        <basic_string<i8>>::__Cr_end_const_83253(&raw const (*e).str_).__i_,
     ) {
         JSONEscaped::PipeCharacter(os, c);
     }

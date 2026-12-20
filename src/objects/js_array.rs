@@ -7,13 +7,13 @@
 use crate::include::v8_source_location::SourceLocation;
 use crate::opaque::HeapObjectSizeTag;
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::common::globals::{IterationKind, RelaxedLoadTag, kDoubleSizeLog2, kMaxRegularHeapObjectSize};
+use crate::src::common::globals::{IterationKind, RelaxedLoadTag, kDoubleSizeLog2, kMaxRegularHeapObjectSize, kMaxUInt32};
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::DirectHandle;
 use crate::src::heap::heap::Heap;
 use crate::src::objects::casting::internal_Cast_T_SourceLocation_520_cef79;
 use crate::src::objects::fixed_array::FixedArray;
-use crate::src::objects::fixed_array_base::FixedArrayBase;
+use crate::src::objects::fixed_array_base::{FixedArrayBase, kMaxFixedArrayCapacity};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_function::JSFunctionWithPrototype;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
@@ -22,10 +22,8 @@ use crate::src::objects::objects::{
     ALLOW_COPIED_DOUBLE_ELEMENTS, SKIP_WRITE_BARRIER, UPDATE_WRITE_BARRIER, WriteBarrierMode,
 };
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Number, Tagged_Smi, internal_Tagged_c3d49};
-use crate::src::objects::tagged_field::{
-    TaggedMember_JSArray, TaggedMember_JSReceiver, TaggedMember_Number, TaggedMember_Smi,
-};
+use crate::src::objects::tagged::{Tagged_Number, Tagged_Smi, internal_Tagged_c3d49};
+use crate::src::objects::tagged_field::{TaggedMember, TaggedMember_Number};
 
 impl JSArray {
     // Include the non-inl header before the rest of the headers.
@@ -103,12 +101,8 @@ impl JSArray {
 
 impl TemplateLiteralObject {
     #[inline]
-    pub unsafe fn set_raw(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSArray, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_JSArray::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_raw(this: *mut Self, value: internal_Tagged_c3d49<JSArray>, mode: WriteBarrierMode) {
+        <TaggedMember<JSArray>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).raw_,
             &raw mut (*this).base.base.base.base,
             value,
@@ -123,7 +117,7 @@ impl TemplateLiteralObject {
 
     #[inline]
     pub unsafe fn set_function_literal_id(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store_Tagged_Smi(
+        <TaggedMember<Smi>>::store_Tagged_Smi(
             &raw mut (*this).function_literal_id_,
             &raw mut (*this).base.base.base.base,
             Smi::FromInt(value),
@@ -136,7 +130,7 @@ impl TemplateLiteralObject {
 
     #[inline]
     pub unsafe fn set_slot_id(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store_Tagged_Smi(
+        <TaggedMember<Smi>>::store_Tagged_Smi(
             &raw mut (*this).slot_id_,
             &raw mut (*this).base.base.base.base,
             Smi::FromInt(value),
@@ -147,17 +141,17 @@ impl TemplateLiteralObject {
 
 impl JSArrayIterator {
     #[inline]
-    pub unsafe fn iterated_object(this: *const Self) -> internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject> {
+    pub unsafe fn iterated_object(this: *const Self) -> internal_Tagged_c3d49<JSReceiver> {
         (*this).iterated_object_.internal_load_const_2c95f()
     }
 
     #[inline]
     pub unsafe fn set_iterated_object(
         this: *mut Self,
-        value: internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<JSReceiver>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_JSReceiver::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+        <TaggedMember<JSReceiver>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).iterated_object_,
             &raw mut (*this).base.base.base,
             value,
@@ -183,7 +177,7 @@ impl JSArrayIterator {
 
     #[inline]
     pub unsafe fn set_raw_kind(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store_Tagged_Smi(
+        <TaggedMember<Smi>>::store_Tagged_Smi(
             &raw mut (*this).kind_,
             &raw mut (*this).base.base.base,
             Smi::FromInt(value),
@@ -205,6 +199,10 @@ pub struct JSArray {
     pub base: JSObject,
     pub length_: TaggedMember_Number,
 }
+const _: () = assert!(JSArray::kMaxArrayLength == kMaxUInt32);
+const _: () = assert!(JSArray::kMaxArrayIndex == kMaxUInt32 - 1);
+const _: () = assert!(JSArray::kMaxFastArrayLength <= JSArray::kMaxArrayLength);
+const _: () = assert!(JSArray::kMaxFastArrayLength <= kMaxFixedArrayCapacity);
 
 impl JSArray {
     /// Number of element slots to pre-allocate for an empty array.
@@ -241,19 +239,19 @@ impl JSArray {
 #[derive(Clone, Copy)]
 pub struct JSArrayIterator {
     pub base: JSObject,
-    pub iterated_object_: TaggedMember_JSReceiver,
+    pub iterated_object_: TaggedMember<JSReceiver>,
     pub next_index_: TaggedMember_Number,
     /// SmiTagged<IterationKind>.
-    pub kind_: TaggedMember_Smi,
+    pub kind_: TaggedMember<Smi>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TemplateLiteralObject {
     pub base: JSArray,
-    pub raw_: TaggedMember_JSArray,
-    pub function_literal_id_: TaggedMember_Smi,
-    pub slot_id_: TaggedMember_Smi,
+    pub raw_: TaggedMember<JSArray>,
+    pub function_literal_id_: TaggedMember<Smi>,
+    pub slot_id_: TaggedMember<Smi>,
 }
 
 impl TemplateLiteralObject {

@@ -19,7 +19,7 @@ use crate::lib::__utility::pair::{
     __Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair_CanonicalShuffle_d4ca, pair_CanonicalShuffle_d4f0,
 };
 use crate::lib::array::__Cr_array_b7f31;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::tuple::tuple_i32_i32_i32_i32;
 use crate::src::compiler::backend::simd_shuffle::{
@@ -92,7 +92,7 @@ impl SimdShuffleTest {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SimdShuffleTest_TestShuffle<const Size: i32, const N: usize> {
+pub struct SimdShuffleTest_TestShuffle<const Size: i32, const N: usize = 16> {
     pub non_canonical: __Cr_array_b7f31<u8, N>,
     pub canonical: __Cr_array_b7f31<u8, N>,
     pub needs_swap: bool,
@@ -282,7 +282,7 @@ impl SimdShuffleTest_CanonicalizeShuffle_Test {
         // Non-canonical identity requires a swap.
         // General shuffle, canonical is unchanged.
         // Non-canonical shuffle requires a swap.
-        let mut test_shuffles: [SimdShuffleTest_TestShuffle<16, 16>; 4] = [
+        let mut test_shuffles: [SimdShuffleTest_TestShuffle<16>; 4] = [
             SimdShuffleTest_TestShuffle::<16, 16> {
                 non_canonical: __Cr_array_b7f31::<u8, 16> {
                     __elems_: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
@@ -326,8 +326,7 @@ impl SimdShuffleTest_CanonicalizeShuffle_Test {
         ];
         let mut i: usize = 0;
         while i < rt::len(&raw const test_shuffles) {
-            let mut shuffle =
-                (*(&raw mut test_shuffles as *mut SimdShuffleTest_TestShuffle<16, 16>).add(i)).non_canonical;
+            let mut shuffle = (*(&raw mut test_shuffles as *mut SimdShuffleTest_TestShuffle<16>).add(i)).non_canonical;
             SimdShuffleTest::CanonicalizeShuffle(
                 !kInputsEqual,
                 &raw mut shuffle,
@@ -341,7 +340,7 @@ impl SimdShuffleTest_CanonicalizeShuffle_Test {
                     c"shuffle".as_ptr(),
                     c"test_shuffles[i].canonical".as_ptr(),
                     &raw const shuffle,
-                    &raw const (*(&raw mut test_shuffles as *mut SimdShuffleTest_TestShuffle<16, 16>).add(i)).canonical,
+                    &raw const (*(&raw mut test_shuffles as *mut SimdShuffleTest_TestShuffle<16>).add(i)).canonical,
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -368,8 +367,7 @@ impl SimdShuffleTest_CanonicalizeShuffle_Test {
                     c"needs_swap".as_ptr(),
                     c"test_shuffles[i].needs_swap".as_ptr(),
                     &raw const needs_swap,
-                    &raw const (*(&raw mut test_shuffles as *mut SimdShuffleTest_TestShuffle<16, 16>).add(i))
-                        .needs_swap,
+                    &raw const (*(&raw mut test_shuffles as *mut SimdShuffleTest_TestShuffle<16>).add(i)).needs_swap,
                 );
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -396,8 +394,7 @@ impl SimdShuffleTest_CanonicalizeShuffle_Test {
                     c"is_swizzle".as_ptr(),
                     c"test_shuffles[i].is_swizzle".as_ptr(),
                     &raw const is_swizzle,
-                    &raw const (*(&raw mut test_shuffles as *mut SimdShuffleTest_TestShuffle<16, 16>).add(i))
-                        .is_swizzle,
+                    &raw const (*(&raw mut test_shuffles as *mut SimdShuffleTest_TestShuffle<16>).add(i)).is_swizzle,
                 );
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -424,7 +421,7 @@ impl SimdShuffleTest_CanonicalizeShuffle_Test {
         // Non-canonical identity requires a swap.
         // Canonicalized to swizzle.
         // Canonicalized to swizzle.
-        let mut test_swizzles: [SimdShuffleTest_TestShuffle<16, 16>; 4] = [
+        let mut test_swizzles: [SimdShuffleTest_TestShuffle<16>; 4] = [
             SimdShuffleTest_TestShuffle::<16, 16> {
                 non_canonical: __Cr_array_b7f31::<u8, 16> {
                     __elems_: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
@@ -464,8 +461,7 @@ impl SimdShuffleTest_CanonicalizeShuffle_Test {
         ];
         let mut i: usize = 0;
         while i < rt::len(&raw const test_swizzles) {
-            let mut shuffle =
-                (*(&raw mut test_swizzles as *mut SimdShuffleTest_TestShuffle<16, 16>).add(i)).non_canonical;
+            let mut shuffle = (*(&raw mut test_swizzles as *mut SimdShuffleTest_TestShuffle<16>).add(i)).non_canonical;
             SimdShuffleTest::CanonicalizeShuffle(
                 kInputsEqual,
                 &raw mut shuffle,
@@ -479,7 +475,7 @@ impl SimdShuffleTest_CanonicalizeShuffle_Test {
                     c"shuffle".as_ptr(),
                     c"test_swizzles[i].canonical".as_ptr(),
                     &raw const shuffle,
-                    &raw const (*(&raw mut test_swizzles as *mut SimdShuffleTest_TestShuffle<16, 16>).add(i)).canonical,
+                    &raw const (*(&raw mut test_swizzles as *mut SimdShuffleTest_TestShuffle<16>).add(i)).canonical,
                 );
                 let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -506,8 +502,7 @@ impl SimdShuffleTest_CanonicalizeShuffle_Test {
                     c"needs_swap".as_ptr(),
                     c"test_swizzles[i].needs_swap".as_ptr(),
                     &raw const needs_swap,
-                    &raw const (*(&raw mut test_swizzles as *mut SimdShuffleTest_TestShuffle<16, 16>).add(i))
-                        .needs_swap,
+                    &raw const (*(&raw mut test_swizzles as *mut SimdShuffleTest_TestShuffle<16>).add(i)).needs_swap,
                 );
                 let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -534,8 +529,7 @@ impl SimdShuffleTest_CanonicalizeShuffle_Test {
                     c"is_swizzle".as_ptr(),
                     c"test_swizzles[i].is_swizzle".as_ptr(),
                     &raw const is_swizzle,
-                    &raw const (*(&raw mut test_swizzles as *mut SimdShuffleTest_TestShuffle<16, 16>).add(i))
-                        .is_swizzle,
+                    &raw const (*(&raw mut test_swizzles as *mut SimdShuffleTest_TestShuffle<16>).add(i)).is_swizzle,
                 );
                 let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -565,11 +559,11 @@ pub static SimdShuffleTest_CanonicalizeShuffle_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_SimdShuffleTest_CanonicalizeShuffle_Test_test_info_() {
     *SimdShuffleTest_CanonicalizeShuffle_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_909d);
-            string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"CanonicalizeShuffle".as_ptr(),
@@ -579,7 +573,7 @@ pub unsafe fn start_SimdShuffleTest_CanonicalizeShuffle_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -932,11 +926,11 @@ pub static SimdShuffleTest_CanonicalizeHalfShuffle_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_SimdShuffleTest_CanonicalizeHalfShuffle_Test_test_info_() {
     *SimdShuffleTest_CanonicalizeHalfShuffle_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_46fb);
-        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CanonicalizeHalfShuffle".as_ptr(),
@@ -946,7 +940,7 @@ pub unsafe fn start_SimdShuffleTest_CanonicalizeHalfShuffle_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1039,7 +1033,7 @@ impl SimdShuffleTest_TryMatchIdentity_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1052,7 +1046,7 @@ impl SimdShuffleTest_TryMatchIdentity_Test {
                             _of: std::marker::PhantomData,
                         },
                         283,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1082,7 +1076,7 @@ impl SimdShuffleTest_TryMatchIdentity_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1095,7 +1089,7 @@ impl SimdShuffleTest_TryMatchIdentity_Test {
                             _of: std::marker::PhantomData,
                         },
                         286,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_8.p(), &raw const gtest_are_.assertion_result, c"TryMatchIdentity( {{16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31}})".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_8.live()
                         }),
@@ -1119,7 +1113,7 @@ impl SimdShuffleTest_TryMatchIdentity_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -1132,7 +1126,7 @@ impl SimdShuffleTest_TryMatchIdentity_Test {
                             _of: std::marker::PhantomData,
                         },
                         289,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1154,11 +1148,11 @@ pub static SimdShuffleTest_TryMatchIdentity_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_SimdShuffleTest_TryMatchIdentity_Test_test_info_() {
     *SimdShuffleTest_TryMatchIdentity_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_db66);
-        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TryMatchIdentity".as_ptr(),
@@ -1168,7 +1162,7 @@ pub unsafe fn start_SimdShuffleTest_TryMatchIdentity_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1262,7 +1256,7 @@ impl SimdShuffleTest_TryMatchSplat_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1275,7 +1269,7 @@ impl SimdShuffleTest_TryMatchSplat_Test {
                             _of: std::marker::PhantomData,
                         },
                         296,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1325,7 +1319,7 @@ impl SimdShuffleTest_TryMatchSplat_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -1338,7 +1332,7 @@ impl SimdShuffleTest_TryMatchSplat_Test {
                             _of: std::marker::PhantomData,
                         },
                         300,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1366,7 +1360,7 @@ impl SimdShuffleTest_TryMatchSplat_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_12, Message);
-                    rt::temp!(t_15, string);
+                    rt::temp!(t_15, basic_string<i8>);
                     rt::temp!(t_14, AssertHelper);
                     Message::ctor(t_12.p());
                     let a_13 = t_12.live() as *const Message;
@@ -1379,7 +1373,7 @@ impl SimdShuffleTest_TryMatchSplat_Test {
                             _of: std::marker::PhantomData,
                         },
                         302,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_15.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1410,7 +1404,7 @@ impl SimdShuffleTest_TryMatchSplat_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_16, Message);
-                    rt::temp!(t_19, string);
+                    rt::temp!(t_19, basic_string<i8>);
                     rt::temp!(t_18, AssertHelper);
                     Message::ctor(t_16.p());
                     let a_17 = t_16.live() as *const Message;
@@ -1423,7 +1417,7 @@ impl SimdShuffleTest_TryMatchSplat_Test {
                             _of: std::marker::PhantomData,
                         },
                         306,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_19.p(), &raw const gtest_are_.assertion_result, c"TryMatchSplat<8>( {{16, 17, 16, 17, 16, 17, 16, 17, 16, 17, 16, 17, 16, 17, 16, 17}}, &index)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_19.live()
                         }),
@@ -1468,7 +1462,7 @@ impl SimdShuffleTest_TryMatchSplat_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_23, Message);
-                    rt::temp!(t_26, string);
+                    rt::temp!(t_26, basic_string<i8>);
                     rt::temp!(t_25, AssertHelper);
                     Message::ctor(t_23.p());
                     let a_24 = t_23.live() as *const Message;
@@ -1481,7 +1475,7 @@ impl SimdShuffleTest_TryMatchSplat_Test {
                             _of: std::marker::PhantomData,
                         },
                         311,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_26.p(), &raw const gtest_are_.assertion_result, c"TryMatchSplat<4>( {{16, 17, 16, 17, 16, 17, 16, 17, 16, 17, 16, 17, 16, 17, 16, 17}}, &index)".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_26.live()
                         }),
@@ -1504,7 +1498,7 @@ impl SimdShuffleTest_TryMatchSplat_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_27, Message);
-                    rt::temp!(t_30, string);
+                    rt::temp!(t_30, basic_string<i8>);
                     rt::temp!(t_29, AssertHelper);
                     Message::ctor(t_27.p());
                     let a_28 = t_27.live() as *const Message;
@@ -1517,7 +1511,7 @@ impl SimdShuffleTest_TryMatchSplat_Test {
                             _of: std::marker::PhantomData,
                         },
                         314,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_30.p(), &raw const gtest_are_.assertion_result, c"TryMatchSplat<16>( {{16, 17, 16, 17, 16, 17, 16, 17, 16, 17, 16, 17, 16, 17, 16, 17}}, &index)".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_30.live()
                         }),
@@ -1539,7 +1533,7 @@ impl SimdShuffleTest_TryMatchSplat_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_31, Message);
-                    rt::temp!(t_34, string);
+                    rt::temp!(t_34, basic_string<i8>);
                     rt::temp!(t_33, AssertHelper);
                     Message::ctor(t_31.p());
                     let a_32 = t_31.live() as *const Message;
@@ -1552,7 +1546,7 @@ impl SimdShuffleTest_TryMatchSplat_Test {
                             _of: std::marker::PhantomData,
                         },
                         317,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_34.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1602,7 +1596,7 @@ impl SimdShuffleTest_TryMatchSplat_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_38, Message);
-                    rt::temp!(t_41, string);
+                    rt::temp!(t_41, basic_string<i8>);
                     rt::temp!(t_40, AssertHelper);
                     Message::ctor(t_38.p());
                     let a_39 = t_38.live() as *const Message;
@@ -1615,7 +1609,7 @@ impl SimdShuffleTest_TryMatchSplat_Test {
                             _of: std::marker::PhantomData,
                         },
                         321,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_41.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1643,7 +1637,7 @@ impl SimdShuffleTest_TryMatchSplat_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_42, Message);
-                    rt::temp!(t_45, string);
+                    rt::temp!(t_45, basic_string<i8>);
                     rt::temp!(t_44, AssertHelper);
                     Message::ctor(t_42.p());
                     let a_43 = t_42.live() as *const Message;
@@ -1656,7 +1650,7 @@ impl SimdShuffleTest_TryMatchSplat_Test {
                             _of: std::marker::PhantomData,
                         },
                         323,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_45.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1679,11 +1673,11 @@ pub static SimdShuffleTest_TryMatchSplat_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_SimdShuffleTest_TryMatchSplat_Test_test_info_() {
     *SimdShuffleTest_TryMatchSplat_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_dad1_1dad1);
-        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TryMatchSplat".as_ptr(),
@@ -1693,7 +1687,7 @@ pub unsafe fn start_SimdShuffleTest_TryMatchSplat_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1786,7 +1780,7 @@ impl SimdShuffleTest_TryMatchConcat_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1799,7 +1793,7 @@ impl SimdShuffleTest_TryMatchConcat_Test {
                             _of: std::marker::PhantomData,
                         },
                         330,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1851,7 +1845,7 @@ impl SimdShuffleTest_TryMatchConcat_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -1864,7 +1858,7 @@ impl SimdShuffleTest_TryMatchConcat_Test {
                             _of: std::marker::PhantomData,
                         },
                         334,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_11.p(), &raw const gtest_are_.assertion_result, c"TryMatchConcat( {{4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19}}, &offset)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_11.live()
                         }),
@@ -1908,7 +1902,7 @@ impl SimdShuffleTest_TryMatchConcat_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_18, string);
+                    rt::temp!(t_18, basic_string<i8>);
                     rt::temp!(t_17, AssertHelper);
                     Message::ctor(t_15.p());
                     let a_16 = t_15.live() as *const Message;
@@ -1921,7 +1915,7 @@ impl SimdShuffleTest_TryMatchConcat_Test {
                             _of: std::marker::PhantomData,
                         },
                         340,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1950,7 +1944,7 @@ impl SimdShuffleTest_TryMatchConcat_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_19, Message);
-                    rt::temp!(t_22, string);
+                    rt::temp!(t_22, basic_string<i8>);
                     rt::temp!(t_21, AssertHelper);
                     Message::ctor(t_19.p());
                     let a_20 = t_19.live() as *const Message;
@@ -1963,7 +1957,7 @@ impl SimdShuffleTest_TryMatchConcat_Test {
                             _of: std::marker::PhantomData,
                         },
                         343,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_22.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1986,11 +1980,11 @@ pub static SimdShuffleTest_TryMatchConcat_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_SimdShuffleTest_TryMatchConcat_Test_test_info_() {
     *SimdShuffleTest_TryMatchConcat_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1d7a);
-        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TryMatchConcat".as_ptr(),
@@ -2000,7 +1994,7 @@ pub unsafe fn start_SimdShuffleTest_TryMatchConcat_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2094,7 +2088,7 @@ impl SimdShuffleTest_TryMatch32x1Shuffle_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2107,7 +2101,7 @@ impl SimdShuffleTest_TryMatch32x1Shuffle_Test {
                             _of: std::marker::PhantomData,
                         },
                         348,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2161,7 +2155,7 @@ impl SimdShuffleTest_TryMatch32x1Shuffle_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -2174,7 +2168,7 @@ impl SimdShuffleTest_TryMatch32x1Shuffle_Test {
                             _of: std::marker::PhantomData,
                         },
                         350,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2228,7 +2222,7 @@ impl SimdShuffleTest_TryMatch32x1Shuffle_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_18, string);
+                    rt::temp!(t_18, basic_string<i8>);
                     rt::temp!(t_17, AssertHelper);
                     Message::ctor(t_15.p());
                     let a_16 = t_15.live() as *const Message;
@@ -2241,7 +2235,7 @@ impl SimdShuffleTest_TryMatch32x1Shuffle_Test {
                             _of: std::marker::PhantomData,
                         },
                         353,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2268,7 +2262,7 @@ impl SimdShuffleTest_TryMatch32x1Shuffle_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_19, Message);
-                    rt::temp!(t_22, string);
+                    rt::temp!(t_22, basic_string<i8>);
                     rt::temp!(t_21, AssertHelper);
                     Message::ctor(t_19.p());
                     let a_20 = t_19.live() as *const Message;
@@ -2281,7 +2275,7 @@ impl SimdShuffleTest_TryMatch32x1Shuffle_Test {
                             _of: std::marker::PhantomData,
                         },
                         354,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_22.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2304,11 +2298,11 @@ pub static SimdShuffleTest_TryMatch32x1Shuffle_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_SimdShuffleTest_TryMatch32x1Shuffle_Test_test_info_() {
     *SimdShuffleTest_TryMatch32x1Shuffle_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_be9f);
-            string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TryMatch32x1Shuffle".as_ptr(),
@@ -2318,7 +2312,7 @@ pub unsafe fn start_SimdShuffleTest_TryMatch32x1Shuffle_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2410,7 +2404,7 @@ impl SimdShuffleTest_TryMatch32x2Shuffle_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2423,7 +2417,7 @@ impl SimdShuffleTest_TryMatch32x2Shuffle_Test {
                             _of: std::marker::PhantomData,
                         },
                         360,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2504,7 +2498,7 @@ impl SimdShuffleTest_TryMatch32x2Shuffle_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_11, Message);
-                    rt::temp!(t_14, string);
+                    rt::temp!(t_14, basic_string<i8>);
                     rt::temp!(t_13, AssertHelper);
                     Message::ctor(t_11.p());
                     let a_12 = t_11.live() as *const Message;
@@ -2517,7 +2511,7 @@ impl SimdShuffleTest_TryMatch32x2Shuffle_Test {
                             _of: std::marker::PhantomData,
                         },
                         364,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_14.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2598,7 +2592,7 @@ impl SimdShuffleTest_TryMatch32x2Shuffle_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -2611,7 +2605,7 @@ impl SimdShuffleTest_TryMatch32x2Shuffle_Test {
                             _of: std::marker::PhantomData,
                         },
                         369,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2638,7 +2632,7 @@ impl SimdShuffleTest_TryMatch32x2Shuffle_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -2651,7 +2645,7 @@ impl SimdShuffleTest_TryMatch32x2Shuffle_Test {
                             _of: std::marker::PhantomData,
                         },
                         372,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2673,11 +2667,11 @@ pub static SimdShuffleTest_TryMatch32x2Shuffle_Test_test_info_: rt::Late<*mut Te
 
 pub unsafe fn start_SimdShuffleTest_TryMatch32x2Shuffle_Test_test_info_() {
     *SimdShuffleTest_TryMatch32x2Shuffle_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9baf);
-        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TryMatch32x2Shuffle".as_ptr(),
@@ -2687,7 +2681,7 @@ pub unsafe fn start_SimdShuffleTest_TryMatch32x2Shuffle_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2782,7 +2776,7 @@ impl SimdShuffleTest_TryMatch32x4Shuffle_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2795,7 +2789,7 @@ impl SimdShuffleTest_TryMatch32x4Shuffle_Test {
                             _of: std::marker::PhantomData,
                         },
                         380,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_4.p(), &raw const gtest_are_.assertion_result, c"TryMatch32x4Shuffle( {{12, 13, 14, 15, 8, 9, 10, 11, 4, 5, 6, 7, 16, 17, 18, 19}}, shuffle32x4)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_4.live()
                         }),
@@ -2927,7 +2921,7 @@ impl SimdShuffleTest_TryMatch32x4Shuffle_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -2940,7 +2934,7 @@ impl SimdShuffleTest_TryMatch32x4Shuffle_Test {
                             _of: std::marker::PhantomData,
                         },
                         388,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_20.p(), &raw const gtest_are_.assertion_result, c"TryMatch32x4Shuffle( {{12, 13, 14, 14, 8, 9, 10, 11, 4, 5, 6, 7, 16, 17, 18, 19}}, shuffle32x4)".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_20.live()
                         }),
@@ -2964,7 +2958,7 @@ impl SimdShuffleTest_TryMatch32x4Shuffle_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -2977,7 +2971,7 @@ impl SimdShuffleTest_TryMatch32x4Shuffle_Test {
                             _of: std::marker::PhantomData,
                         },
                         392,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_24.p(), &raw const gtest_are_.assertion_result, c"TryMatch32x4Shuffle( {{13, 14, 15, 12, 8, 9, 10, 11, 4, 5, 6, 7, 16, 17, 18, 19}}, shuffle32x4)".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_24.live()
                         }),
@@ -2993,11 +2987,11 @@ pub static SimdShuffleTest_TryMatch32x4Shuffle_Test_test_info_: rt::Late<*mut Te
 
 pub unsafe fn start_SimdShuffleTest_TryMatch32x4Shuffle_Test_test_info_() {
     *SimdShuffleTest_TryMatch32x4Shuffle_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_80ca);
-        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TryMatch32x4Shuffle".as_ptr(),
@@ -3007,7 +3001,7 @@ pub unsafe fn start_SimdShuffleTest_TryMatch32x4Shuffle_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3105,7 +3099,7 @@ impl SimdShuffleTest_TryMatch32x8Shuffle_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -3118,7 +3112,7 @@ impl SimdShuffleTest_TryMatch32x8Shuffle_Test {
                             _of: std::marker::PhantomData,
                         },
                         401,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_4.p(), &raw const gtest_are_.assertion_result, c"TryMatch32x8Shuffle( {{12, 13, 14, 15, 8, 9, 10, 11, 4, 5, 6, 7, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 0, 1, 2, 3}}, shuffle32x8)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_4.live()
                         }),
@@ -3361,7 +3355,7 @@ impl SimdShuffleTest_TryMatch32x8Shuffle_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -3374,7 +3368,7 @@ impl SimdShuffleTest_TryMatch32x8Shuffle_Test {
                             _of: std::marker::PhantomData,
                         },
                         414,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_32.p(), &raw const gtest_are_.assertion_result, c"TryMatch32x8Shuffle( {{12, 13, 14, 14, 8, 9, 10, 11, 4, 5, 6, 7, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 0, 1, 2, 3}}, shuffle32x8)".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_32.live()
                         }),
@@ -3401,7 +3395,7 @@ impl SimdShuffleTest_TryMatch32x8Shuffle_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_33, Message);
-                    rt::temp!(t_36, string);
+                    rt::temp!(t_36, basic_string<i8>);
                     rt::temp!(t_35, AssertHelper);
                     Message::ctor(t_33.p());
                     let a_34 = t_33.live() as *const Message;
@@ -3414,7 +3408,7 @@ impl SimdShuffleTest_TryMatch32x8Shuffle_Test {
                             _of: std::marker::PhantomData,
                         },
                         419,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_36.p(), &raw const gtest_are_.assertion_result, c"TryMatch32x8Shuffle( {{13, 14, 15, 12, 8, 9, 10, 11, 4, 5, 6, 7, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 0, 1, 2, 3}}, shuffle32x8)".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_36.live()
                         }),
@@ -3431,11 +3425,11 @@ pub static SimdShuffleTest_TryMatch32x8Shuffle_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_SimdShuffleTest_TryMatch32x8Shuffle_Test_test_info_() {
     *SimdShuffleTest_TryMatch32x8Shuffle_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_194f);
-            string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TryMatch32x8Shuffle".as_ptr(),
@@ -3445,7 +3439,7 @@ pub unsafe fn start_SimdShuffleTest_TryMatch32x8Shuffle_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -3539,7 +3533,7 @@ impl SimdShuffleTest_TryMatch32x4Reverse_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -3552,7 +3546,7 @@ impl SimdShuffleTest_TryMatch32x4Reverse_Test {
                             _of: std::marker::PhantomData,
                         },
                         427,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3686,7 +3680,7 @@ impl SimdShuffleTest_TryMatch32x4Reverse_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -3699,7 +3693,7 @@ impl SimdShuffleTest_TryMatch32x4Reverse_Test {
                             _of: std::marker::PhantomData,
                         },
                         432,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3756,7 +3750,7 @@ impl SimdShuffleTest_TryMatch32x4Reverse_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_24, Message);
-                    rt::temp!(t_27, string);
+                    rt::temp!(t_27, basic_string<i8>);
                     rt::temp!(t_26, AssertHelper);
                     Message::ctor(t_24.p());
                     let a_25 = t_24.live() as *const Message;
@@ -3769,7 +3763,7 @@ impl SimdShuffleTest_TryMatch32x4Reverse_Test {
                             _of: std::marker::PhantomData,
                         },
                         439,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_27.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3904,7 +3898,7 @@ impl SimdShuffleTest_TryMatch32x4Reverse_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_40, Message);
-                    rt::temp!(t_43, string);
+                    rt::temp!(t_43, basic_string<i8>);
                     rt::temp!(t_42, AssertHelper);
                     Message::ctor(t_40.p());
                     let a_41 = t_40.live() as *const Message;
@@ -3917,7 +3911,7 @@ impl SimdShuffleTest_TryMatch32x4Reverse_Test {
                             _of: std::marker::PhantomData,
                         },
                         448,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_43.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3941,7 +3935,7 @@ impl SimdShuffleTest_TryMatch32x4Reverse_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_44, Message);
-                    rt::temp!(t_47, string);
+                    rt::temp!(t_47, basic_string<i8>);
                     rt::temp!(t_46, AssertHelper);
                     Message::ctor(t_44.p());
                     let a_45 = t_44.live() as *const Message;
@@ -3954,7 +3948,7 @@ impl SimdShuffleTest_TryMatch32x4Reverse_Test {
                             _of: std::marker::PhantomData,
                         },
                         449,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_47.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3981,7 +3975,7 @@ impl SimdShuffleTest_TryMatch32x4Reverse_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_48, Message);
-                    rt::temp!(t_51, string);
+                    rt::temp!(t_51, basic_string<i8>);
                     rt::temp!(t_50, AssertHelper);
                     Message::ctor(t_48.p());
                     let a_49 = t_48.live() as *const Message;
@@ -3994,7 +3988,7 @@ impl SimdShuffleTest_TryMatch32x4Reverse_Test {
                             _of: std::marker::PhantomData,
                         },
                         450,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_51.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4020,7 +4014,7 @@ impl SimdShuffleTest_TryMatch32x4Reverse_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_52, Message);
-                    rt::temp!(t_55, string);
+                    rt::temp!(t_55, basic_string<i8>);
                     rt::temp!(t_54, AssertHelper);
                     Message::ctor(t_52.p());
                     let a_53 = t_52.live() as *const Message;
@@ -4033,7 +4027,7 @@ impl SimdShuffleTest_TryMatch32x4Reverse_Test {
                             _of: std::marker::PhantomData,
                         },
                         451,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_55.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4083,11 +4077,11 @@ pub static SimdShuffleTest_TryMatch32x4Reverse_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_SimdShuffleTest_TryMatch32x4Reverse_Test_test_info_() {
     *SimdShuffleTest_TryMatch32x4Reverse_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_91ae);
-            string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TryMatch32x4Reverse".as_ptr(),
@@ -4097,7 +4091,7 @@ pub unsafe fn start_SimdShuffleTest_TryMatch32x4Reverse_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4195,7 +4189,7 @@ impl SimdShuffleTest_TryMatch32x4OneLaneSwizzle_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -4208,7 +4202,7 @@ impl SimdShuffleTest_TryMatch32x4OneLaneSwizzle_Test {
                             _of: std::marker::PhantomData,
                         },
                         463,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_4.p(), &raw const gtest_are_.assertion_result, c"TryMatch32x4Shuffle( {{12, 13, 14, 15, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}}, shuffle32x4)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_4.live()
                         }),
@@ -4338,7 +4332,7 @@ impl SimdShuffleTest_TryMatch32x4OneLaneSwizzle_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -4351,7 +4345,7 @@ impl SimdShuffleTest_TryMatch32x4OneLaneSwizzle_Test {
                             _of: std::marker::PhantomData,
                         },
                         468,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4423,7 +4417,7 @@ impl SimdShuffleTest_TryMatch32x4OneLaneSwizzle_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_27, Message);
-                    rt::temp!(t_30, string);
+                    rt::temp!(t_30, basic_string<i8>);
                     rt::temp!(t_29, AssertHelper);
                     Message::ctor(t_27.p());
                     let a_28 = t_27.live() as *const Message;
@@ -4436,7 +4430,7 @@ impl SimdShuffleTest_TryMatch32x4OneLaneSwizzle_Test {
                             _of: std::marker::PhantomData,
                         },
                         475,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_30.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4571,7 +4565,7 @@ impl SimdShuffleTest_TryMatch32x4OneLaneSwizzle_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_43, Message);
-                    rt::temp!(t_46, string);
+                    rt::temp!(t_46, basic_string<i8>);
                     rt::temp!(t_45, AssertHelper);
                     Message::ctor(t_43.p());
                     let a_44 = t_43.live() as *const Message;
@@ -4584,7 +4578,7 @@ impl SimdShuffleTest_TryMatch32x4OneLaneSwizzle_Test {
                             _of: std::marker::PhantomData,
                         },
                         484,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_46.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4608,7 +4602,7 @@ impl SimdShuffleTest_TryMatch32x4OneLaneSwizzle_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_47, Message);
-                    rt::temp!(t_50, string);
+                    rt::temp!(t_50, basic_string<i8>);
                     rt::temp!(t_49, AssertHelper);
                     Message::ctor(t_47.p());
                     let a_48 = t_47.live() as *const Message;
@@ -4621,7 +4615,7 @@ impl SimdShuffleTest_TryMatch32x4OneLaneSwizzle_Test {
                             _of: std::marker::PhantomData,
                         },
                         485,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_50.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4648,7 +4642,7 @@ impl SimdShuffleTest_TryMatch32x4OneLaneSwizzle_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_51, Message);
-                    rt::temp!(t_54, string);
+                    rt::temp!(t_54, basic_string<i8>);
                     rt::temp!(t_53, AssertHelper);
                     Message::ctor(t_51.p());
                     let a_52 = t_51.live() as *const Message;
@@ -4661,7 +4655,7 @@ impl SimdShuffleTest_TryMatch32x4OneLaneSwizzle_Test {
                             _of: std::marker::PhantomData,
                         },
                         486,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_54.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4689,7 +4683,7 @@ impl SimdShuffleTest_TryMatch32x4OneLaneSwizzle_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_55, Message);
-                    rt::temp!(t_58, string);
+                    rt::temp!(t_58, basic_string<i8>);
                     rt::temp!(t_57, AssertHelper);
                     Message::ctor(t_55.p());
                     let a_56 = t_55.live() as *const Message;
@@ -4702,7 +4696,7 @@ impl SimdShuffleTest_TryMatch32x4OneLaneSwizzle_Test {
                             _of: std::marker::PhantomData,
                         },
                         487,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_58.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4766,11 +4760,11 @@ pub static SimdShuffleTest_TryMatch32x4OneLaneSwizzle_Test_test_info_: rt::Late<
 
 pub unsafe fn start_SimdShuffleTest_TryMatch32x4OneLaneSwizzle_Test_test_info_() {
     *SimdShuffleTest_TryMatch32x4OneLaneSwizzle_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e6af);
-        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TryMatch32x4OneLaneSwizzle".as_ptr(),
@@ -4780,7 +4774,7 @@ pub unsafe fn start_SimdShuffleTest_TryMatch32x4OneLaneSwizzle_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4873,7 +4867,7 @@ impl SimdShuffleTest_TryMatch16x1Shuffle_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -4886,7 +4880,7 @@ impl SimdShuffleTest_TryMatch16x1Shuffle_Test {
                             _of: std::marker::PhantomData,
                         },
                         495,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4940,7 +4934,7 @@ impl SimdShuffleTest_TryMatch16x1Shuffle_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -4953,7 +4947,7 @@ impl SimdShuffleTest_TryMatch16x1Shuffle_Test {
                             _of: std::marker::PhantomData,
                         },
                         497,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5008,7 +5002,7 @@ impl SimdShuffleTest_TryMatch16x1Shuffle_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_18, string);
+                    rt::temp!(t_18, basic_string<i8>);
                     rt::temp!(t_17, AssertHelper);
                     Message::ctor(t_15.p());
                     let a_16 = t_15.live() as *const Message;
@@ -5021,7 +5015,7 @@ impl SimdShuffleTest_TryMatch16x1Shuffle_Test {
                             _of: std::marker::PhantomData,
                         },
                         501,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5049,7 +5043,7 @@ impl SimdShuffleTest_TryMatch16x1Shuffle_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_19, Message);
-                    rt::temp!(t_22, string);
+                    rt::temp!(t_22, basic_string<i8>);
                     rt::temp!(t_21, AssertHelper);
                     Message::ctor(t_19.p());
                     let a_20 = t_19.live() as *const Message;
@@ -5062,7 +5056,7 @@ impl SimdShuffleTest_TryMatch16x1Shuffle_Test {
                             _of: std::marker::PhantomData,
                         },
                         503,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_22.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5085,11 +5079,11 @@ pub static SimdShuffleTest_TryMatch16x1Shuffle_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_SimdShuffleTest_TryMatch16x1Shuffle_Test_test_info_() {
     *SimdShuffleTest_TryMatch16x1Shuffle_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_3a9f);
-            string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TryMatch16x1Shuffle".as_ptr(),
@@ -5099,7 +5093,7 @@ pub unsafe fn start_SimdShuffleTest_TryMatch16x1Shuffle_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -5192,7 +5186,7 @@ impl SimdShuffleTest_TryMatch16x2Shuffle_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -5205,7 +5199,7 @@ impl SimdShuffleTest_TryMatch16x2Shuffle_Test {
                             _of: std::marker::PhantomData,
                         },
                         509,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5286,7 +5280,7 @@ impl SimdShuffleTest_TryMatch16x2Shuffle_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_11, Message);
-                    rt::temp!(t_14, string);
+                    rt::temp!(t_14, basic_string<i8>);
                     rt::temp!(t_13, AssertHelper);
                     Message::ctor(t_11.p());
                     let a_12 = t_11.live() as *const Message;
@@ -5299,7 +5293,7 @@ impl SimdShuffleTest_TryMatch16x2Shuffle_Test {
                             _of: std::marker::PhantomData,
                         },
                         512,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_14.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5380,7 +5374,7 @@ impl SimdShuffleTest_TryMatch16x2Shuffle_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -5393,7 +5387,7 @@ impl SimdShuffleTest_TryMatch16x2Shuffle_Test {
                             _of: std::marker::PhantomData,
                         },
                         516,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5474,7 +5468,7 @@ impl SimdShuffleTest_TryMatch16x2Shuffle_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_31, Message);
-                    rt::temp!(t_34, string);
+                    rt::temp!(t_34, basic_string<i8>);
                     rt::temp!(t_33, AssertHelper);
                     Message::ctor(t_31.p());
                     let a_32 = t_31.live() as *const Message;
@@ -5487,7 +5481,7 @@ impl SimdShuffleTest_TryMatch16x2Shuffle_Test {
                             _of: std::marker::PhantomData,
                         },
                         519,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_34.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5569,7 +5563,7 @@ impl SimdShuffleTest_TryMatch16x2Shuffle_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_41, Message);
-                    rt::temp!(t_44, string);
+                    rt::temp!(t_44, basic_string<i8>);
                     rt::temp!(t_43, AssertHelper);
                     Message::ctor(t_41.p());
                     let a_42 = t_41.live() as *const Message;
@@ -5582,7 +5576,7 @@ impl SimdShuffleTest_TryMatch16x2Shuffle_Test {
                             _of: std::marker::PhantomData,
                         },
                         524,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_44.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5610,7 +5604,7 @@ impl SimdShuffleTest_TryMatch16x2Shuffle_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_45, Message);
-                    rt::temp!(t_48, string);
+                    rt::temp!(t_48, basic_string<i8>);
                     rt::temp!(t_47, AssertHelper);
                     Message::ctor(t_45.p());
                     let a_46 = t_45.live() as *const Message;
@@ -5623,7 +5617,7 @@ impl SimdShuffleTest_TryMatch16x2Shuffle_Test {
                             _of: std::marker::PhantomData,
                         },
                         526,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_48.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5646,11 +5640,11 @@ pub static SimdShuffleTest_TryMatch16x2Shuffle_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_SimdShuffleTest_TryMatch16x2Shuffle_Test_test_info_() {
     *SimdShuffleTest_TryMatch16x2Shuffle_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_3d9d);
-            string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TryMatch16x2Shuffle".as_ptr(),
@@ -5660,7 +5654,7 @@ pub unsafe fn start_SimdShuffleTest_TryMatch16x2Shuffle_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -5753,7 +5747,7 @@ impl SimdShuffleTest_TryMatch16x4Shuffle_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -5766,7 +5760,7 @@ impl SimdShuffleTest_TryMatch16x4Shuffle_Test {
                             _of: std::marker::PhantomData,
                         },
                         533,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5901,7 +5895,7 @@ impl SimdShuffleTest_TryMatch16x4Shuffle_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -5914,7 +5908,7 @@ impl SimdShuffleTest_TryMatch16x4Shuffle_Test {
                             _of: std::marker::PhantomData,
                         },
                         539,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6050,7 +6044,7 @@ impl SimdShuffleTest_TryMatch16x4Shuffle_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_33, Message);
-                    rt::temp!(t_36, string);
+                    rt::temp!(t_36, basic_string<i8>);
                     rt::temp!(t_35, AssertHelper);
                     Message::ctor(t_33.p());
                     let a_34 = t_33.live() as *const Message;
@@ -6063,7 +6057,7 @@ impl SimdShuffleTest_TryMatch16x4Shuffle_Test {
                             _of: std::marker::PhantomData,
                         },
                         547,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_36.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6091,7 +6085,7 @@ impl SimdShuffleTest_TryMatch16x4Shuffle_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_37, Message);
-                    rt::temp!(t_40, string);
+                    rt::temp!(t_40, basic_string<i8>);
                     rt::temp!(t_39, AssertHelper);
                     Message::ctor(t_37.p());
                     let a_38 = t_37.live() as *const Message;
@@ -6104,7 +6098,7 @@ impl SimdShuffleTest_TryMatch16x4Shuffle_Test {
                             _of: std::marker::PhantomData,
                         },
                         550,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_40.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6127,11 +6121,11 @@ pub static SimdShuffleTest_TryMatch16x4Shuffle_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_SimdShuffleTest_TryMatch16x4Shuffle_Test_test_info_() {
     *SimdShuffleTest_TryMatch16x4Shuffle_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_441e_d441e);
-            string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TryMatch16x4Shuffle".as_ptr(),
@@ -6141,7 +6135,7 @@ pub unsafe fn start_SimdShuffleTest_TryMatch16x4Shuffle_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -6236,7 +6230,7 @@ impl SimdShuffleTest_TryMatch16x8Shuffle_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -6249,7 +6243,7 @@ impl SimdShuffleTest_TryMatch16x8Shuffle_Test {
                             _of: std::marker::PhantomData,
                         },
                         558,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_4.p(), &raw const gtest_are_.assertion_result, c"TryMatch16x8Shuffle( {{12, 13, 30, 31, 8, 9, 26, 27, 4, 5, 22, 23, 16, 17, 2, 3}}, shuffle16x8)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_4.live()
                         }),
@@ -6489,7 +6483,7 @@ impl SimdShuffleTest_TryMatch16x8Shuffle_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -6502,7 +6496,7 @@ impl SimdShuffleTest_TryMatch16x8Shuffle_Test {
                             _of: std::marker::PhantomData,
                         },
                         570,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_32.p(), &raw const gtest_are_.assertion_result, c"TryMatch16x8Shuffle( {{12, 13, 30, 30, 8, 9, 26, 27, 4, 5, 22, 23, 16, 17, 2, 3}}, shuffle16x8)".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_32.live()
                         }),
@@ -6526,7 +6520,7 @@ impl SimdShuffleTest_TryMatch16x8Shuffle_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_33, Message);
-                    rt::temp!(t_36, string);
+                    rt::temp!(t_36, basic_string<i8>);
                     rt::temp!(t_35, AssertHelper);
                     Message::ctor(t_33.p());
                     let a_34 = t_33.live() as *const Message;
@@ -6539,7 +6533,7 @@ impl SimdShuffleTest_TryMatch16x8Shuffle_Test {
                             _of: std::marker::PhantomData,
                         },
                         574,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_36.p(), &raw const gtest_are_.assertion_result, c"TryMatch16x8Shuffle( {{12, 13, 31, 30, 8, 9, 26, 27, 4, 5, 22, 23, 16, 17, 2, 3}}, shuffle16x8)".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_36.live()
                         }),
@@ -6556,11 +6550,11 @@ pub static SimdShuffleTest_TryMatch16x8Shuffle_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_SimdShuffleTest_TryMatch16x8Shuffle_Test_test_info_() {
     *SimdShuffleTest_TryMatch16x8Shuffle_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_8416);
-            string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TryMatch16x8Shuffle".as_ptr(),
@@ -6570,7 +6564,7 @@ pub unsafe fn start_SimdShuffleTest_TryMatch16x8Shuffle_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -6663,7 +6657,7 @@ impl SimdShuffleTest_TryMatchBlend_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -6676,7 +6670,7 @@ impl SimdShuffleTest_TryMatchBlend_Test {
                             _of: std::marker::PhantomData,
                         },
                         580,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6707,7 +6701,7 @@ impl SimdShuffleTest_TryMatchBlend_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -6720,7 +6714,7 @@ impl SimdShuffleTest_TryMatchBlend_Test {
                             _of: std::marker::PhantomData,
                         },
                         583,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6750,7 +6744,7 @@ impl SimdShuffleTest_TryMatchBlend_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -6763,7 +6757,7 @@ impl SimdShuffleTest_TryMatchBlend_Test {
                             _of: std::marker::PhantomData,
                         },
                         586,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6786,11 +6780,11 @@ pub static SimdShuffleTest_TryMatchBlend_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_SimdShuffleTest_TryMatchBlend_Test_test_info_() {
     *SimdShuffleTest_TryMatchBlend_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_e65c_8e65c);
-        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TryMatchBlend".as_ptr(),
@@ -6800,7 +6794,7 @@ pub unsafe fn start_SimdShuffleTest_TryMatchBlend_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6892,7 +6886,7 @@ impl SimdShuffleTest_PairwiseReduce_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -6905,7 +6899,7 @@ impl SimdShuffleTest_PairwiseReduce_Test {
                             _of: std::marker::PhantomData,
                         },
                         592,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_4.p(), &raw const gtest_are_.assertion_result, c"TryMatch64x2Shuffle( {{8, 9, 10, 11, 12, 13, 14, 15, 0, 1, 2, 3, 4, 5, 6, 7}}, shuffle64x2)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_4.live()
                         }),
@@ -6925,7 +6919,7 @@ impl SimdShuffleTest_PairwiseReduce_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -6938,7 +6932,7 @@ impl SimdShuffleTest_PairwiseReduce_Test {
                             _of: std::marker::PhantomData,
                         },
                         593,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6965,7 +6959,7 @@ impl SimdShuffleTest_PairwiseReduce_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -6978,7 +6972,7 @@ impl SimdShuffleTest_PairwiseReduce_Test {
                             _of: std::marker::PhantomData,
                         },
                         600,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7000,11 +6994,11 @@ pub static SimdShuffleTest_PairwiseReduce_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_SimdShuffleTest_PairwiseReduce_Test_test_info_() {
     *SimdShuffleTest_PairwiseReduce_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_431b);
-        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PairwiseReduce".as_ptr(),
@@ -7014,7 +7008,7 @@ pub unsafe fn start_SimdShuffleTest_PairwiseReduce_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7113,7 +7107,7 @@ impl SimdShuffleTest_UpperToLowerReduce_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -7126,7 +7120,7 @@ impl SimdShuffleTest_UpperToLowerReduce_Test {
                             _of: std::marker::PhantomData,
                         },
                         609,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_4.p(), &raw const gtest_are_.assertion_result, c"SimdShuffle::TryMatch32x4UpperToLowerReduce(upper_to_lower_32x4, upper_to_lower_32x2)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_4.live()
                         }),
@@ -7148,7 +7142,7 @@ impl SimdShuffleTest_UpperToLowerReduce_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -7161,7 +7155,7 @@ impl SimdShuffleTest_UpperToLowerReduce_Test {
                             _of: std::marker::PhantomData,
                         },
                         618,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_8.p(), &raw const gtest_are_.assertion_result, c"SimdShuffle::TryMatch16x8UpperToLowerReduce( upper_to_lower_16x8, upper_to_lower_16x4, upper_to_lower_16x2)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_8.live()
                         }),
@@ -7184,7 +7178,7 @@ impl SimdShuffleTest_UpperToLowerReduce_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -7197,7 +7191,7 @@ impl SimdShuffleTest_UpperToLowerReduce_Test {
                             _of: std::marker::PhantomData,
                         },
                         630,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_12.p(), &raw const gtest_are_.assertion_result, c"SimdShuffle::TryMatch8x16UpperToLowerReduce( upper_to_lower_8x16, upper_to_lower_8x8, upper_to_lower_8x4, upper_to_lower_8x2)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_12.live()
                         }),
@@ -7214,11 +7208,11 @@ pub static SimdShuffleTest_UpperToLowerReduce_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_SimdShuffleTest_UpperToLowerReduce_Test_test_info_() {
     *SimdShuffleTest_UpperToLowerReduce_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_6822);
-            string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"UpperToLowerReduce".as_ptr(),
@@ -7228,7 +7222,7 @@ pub unsafe fn start_SimdShuffleTest_UpperToLowerReduce_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -7345,7 +7339,7 @@ impl SimdShuffleTest_Shuffle64x1_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -7358,7 +7352,7 @@ impl SimdShuffleTest_Shuffle64x1_Test {
                             _of: std::marker::PhantomData,
                         },
                         636,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7412,7 +7406,7 @@ impl SimdShuffleTest_Shuffle64x1_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -7425,7 +7419,7 @@ impl SimdShuffleTest_Shuffle64x1_Test {
                             _of: std::marker::PhantomData,
                         },
                         639,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7479,7 +7473,7 @@ impl SimdShuffleTest_Shuffle64x1_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_18, string);
+                    rt::temp!(t_18, basic_string<i8>);
                     rt::temp!(t_17, AssertHelper);
                     Message::ctor(t_15.p());
                     let a_16 = t_15.live() as *const Message;
@@ -7492,7 +7486,7 @@ impl SimdShuffleTest_Shuffle64x1_Test {
                             _of: std::marker::PhantomData,
                         },
                         642,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7514,11 +7508,11 @@ pub static SimdShuffleTest_Shuffle64x1_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_SimdShuffleTest_Shuffle64x1_Test_test_info_() {
     *SimdShuffleTest_Shuffle64x1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_016d_f016d);
-        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Shuffle64x1".as_ptr(),
@@ -7528,7 +7522,7 @@ pub unsafe fn start_SimdShuffleTest_Shuffle64x1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7619,7 +7613,7 @@ impl SimdShuffleTest_Shuffle64x2_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -7632,7 +7626,7 @@ impl SimdShuffleTest_Shuffle64x2_Test {
                             _of: std::marker::PhantomData,
                         },
                         650,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7713,7 +7707,7 @@ impl SimdShuffleTest_Shuffle64x2_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_11, Message);
-                    rt::temp!(t_14, string);
+                    rt::temp!(t_14, basic_string<i8>);
                     rt::temp!(t_13, AssertHelper);
                     Message::ctor(t_11.p());
                     let a_12 = t_11.live() as *const Message;
@@ -7726,7 +7720,7 @@ impl SimdShuffleTest_Shuffle64x2_Test {
                             _of: std::marker::PhantomData,
                         },
                         657,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_14.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7807,7 +7801,7 @@ impl SimdShuffleTest_Shuffle64x2_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -7820,7 +7814,7 @@ impl SimdShuffleTest_Shuffle64x2_Test {
                             _of: std::marker::PhantomData,
                         },
                         663,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7901,7 +7895,7 @@ impl SimdShuffleTest_Shuffle64x2_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_31, Message);
-                    rt::temp!(t_34, string);
+                    rt::temp!(t_34, basic_string<i8>);
                     rt::temp!(t_33, AssertHelper);
                     Message::ctor(t_31.p());
                     let a_32 = t_31.live() as *const Message;
@@ -7914,7 +7908,7 @@ impl SimdShuffleTest_Shuffle64x2_Test {
                             _of: std::marker::PhantomData,
                         },
                         669,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_34.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7995,7 +7989,7 @@ impl SimdShuffleTest_Shuffle64x2_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_41, Message);
-                    rt::temp!(t_44, string);
+                    rt::temp!(t_44, basic_string<i8>);
                     rt::temp!(t_43, AssertHelper);
                     Message::ctor(t_41.p());
                     let a_42 = t_41.live() as *const Message;
@@ -8008,7 +8002,7 @@ impl SimdShuffleTest_Shuffle64x2_Test {
                             _of: std::marker::PhantomData,
                         },
                         675,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_44.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8084,11 +8078,11 @@ pub static SimdShuffleTest_Shuffle64x2_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_SimdShuffleTest_Shuffle64x2_Test_test_info_() {
     *SimdShuffleTest_Shuffle64x2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a7d2);
-        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Shuffle64x2".as_ptr(),
@@ -8098,7 +8092,7 @@ pub unsafe fn start_SimdShuffleTest_Shuffle64x2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8239,11 +8233,11 @@ pub static SimdShuffleTest_CanonicalMatchers_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_SimdShuffleTest_CanonicalMatchers_Test_test_info_() {
     *SimdShuffleTest_CanonicalMatchers_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_bd9a);
-            string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"CanonicalMatchers".as_ptr(),
@@ -8253,7 +8247,7 @@ pub unsafe fn start_SimdShuffleTest_CanonicalMatchers_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -8535,11 +8529,11 @@ pub static SimdShuffleTest_CanonicalHalfSizeMatchers_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_SimdShuffleTest_CanonicalHalfSizeMatchers_Test_test_info_() {
     *SimdShuffleTest_CanonicalHalfSizeMatchers_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2499);
-        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CanonicalHalfSizeMatchers".as_ptr(),
@@ -8549,7 +8543,7 @@ pub unsafe fn start_SimdShuffleTest_CanonicalHalfSizeMatchers_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8805,11 +8799,11 @@ pub static SimdShufflePackTest_PackShuffle4_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_SimdShufflePackTest_PackShuffle4_Test_test_info_() {
     *SimdShufflePackTest_PackShuffle4_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_af5f);
-        string::ctor_0(t_1.p(), c"SimdShufflePackTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SimdShufflePackTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PackShuffle4".as_ptr(),
@@ -8819,7 +8813,7 @@ pub unsafe fn start_SimdShufflePackTest_PackShuffle4_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8934,11 +8928,11 @@ pub static SimdShufflePackTest_PackBlend8_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_SimdShufflePackTest_PackBlend8_Test_test_info_() {
     *SimdShufflePackTest_PackBlend8_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_29db_529db);
-        string::ctor_0(t_1.p(), c"SimdShufflePackTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SimdShufflePackTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PackBlend8".as_ptr(),
@@ -8948,7 +8942,7 @@ pub unsafe fn start_SimdShufflePackTest_PackBlend8_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9063,11 +9057,11 @@ pub static SimdShufflePackTest_PackBlend4_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_SimdShufflePackTest_PackBlend4_Test_test_info_() {
     *SimdShufflePackTest_PackBlend4_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2ff8);
-        string::ctor_0(t_1.p(), c"SimdShufflePackTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SimdShufflePackTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PackBlend4".as_ptr(),
@@ -9077,7 +9071,7 @@ pub unsafe fn start_SimdShufflePackTest_PackBlend4_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9192,11 +9186,11 @@ pub static SimdShufflePackTest_Pack4Lanes_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_SimdShufflePackTest_Pack4Lanes_Test_test_info_() {
     *SimdShufflePackTest_Pack4Lanes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_d18d_553d6404547bd18d);
-        string::ctor_0(t_1.p(), c"SimdShufflePackTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SimdShufflePackTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Pack4Lanes".as_ptr(),
@@ -9206,7 +9200,7 @@ pub unsafe fn start_SimdShufflePackTest_Pack4Lanes_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9324,11 +9318,11 @@ pub static SimdShufflePackTest_Pack16Lanes_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_SimdShufflePackTest_Pack16Lanes_Test_test_info_() {
     *SimdShufflePackTest_Pack16Lanes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_67f0);
-        string::ctor_0(t_1.p(), c"SimdShufflePackTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SimdShufflePackTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Pack16Lanes".as_ptr(),
@@ -9338,7 +9332,7 @@ pub unsafe fn start_SimdShufflePackTest_Pack16Lanes_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9436,7 +9430,7 @@ impl SimdShuffleTest_TryMatchVpshufd_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -9449,7 +9443,7 @@ impl SimdShuffleTest_TryMatchVpshufd_Test {
                             _of: std::marker::PhantomData,
                         },
                         842,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_4.p(), &raw const gtest_are_.assertion_result, c"TryMatch32x8Shuffle( {{12, 13, 14, 15, 8, 9, 10, 11, 4, 5, 6, 7, 0, 1, 2, 3, 28, 29, 30, 31, 24, 25, 26, 27, 20, 21, 22, 23, 16, 17, 18, 19}}, shuffle32x8)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_4.live()
                         }),
@@ -9687,7 +9681,7 @@ impl SimdShuffleTest_TryMatchVpshufd_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -9700,7 +9694,7 @@ impl SimdShuffleTest_TryMatchVpshufd_Test {
                             _of: std::marker::PhantomData,
                         },
                         854,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9749,11 +9743,11 @@ pub static SimdShuffleTest_TryMatchVpshufd_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_SimdShuffleTest_TryMatchVpshufd_Test_test_info_() {
     *SimdShuffleTest_TryMatchVpshufd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_78e6);
-        string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TryMatchVpshufd".as_ptr(),
@@ -9763,7 +9757,7 @@ pub unsafe fn start_SimdShuffleTest_TryMatchVpshufd_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9861,7 +9855,7 @@ impl SimdShuffleTest_TryMatchShufps256_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -9874,7 +9868,7 @@ impl SimdShuffleTest_TryMatchShufps256_Test {
                             _of: std::marker::PhantomData,
                         },
                         863,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_4.p(), &raw const gtest_are_.assertion_result, c"TryMatch32x8Shuffle( {{12, 13, 14, 15, 8, 9, 10, 11, 36, 37, 38, 39, 32, 33, 34, 35, 28, 29, 30, 31, 24, 25, 26, 27, 52, 53, 54, 55, 48, 49, 50, 51}}, shuffle32x8)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_4.live()
                         }),
@@ -10112,7 +10106,7 @@ impl SimdShuffleTest_TryMatchShufps256_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -10125,7 +10119,7 @@ impl SimdShuffleTest_TryMatchShufps256_Test {
                             _of: std::marker::PhantomData,
                         },
                         874,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10175,11 +10169,11 @@ pub static SimdShuffleTest_TryMatchShufps256_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_SimdShuffleTest_TryMatchShufps256_Test_test_info_() {
     *SimdShuffleTest_TryMatchShufps256_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_c131);
-            string::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SimdShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TryMatchShufps256".as_ptr(),
@@ -10189,7 +10183,7 @@ pub unsafe fn start_SimdShuffleTest_TryMatchShufps256_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/simd-shuffle-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),

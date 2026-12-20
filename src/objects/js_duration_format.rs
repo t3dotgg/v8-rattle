@@ -28,14 +28,17 @@ use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::lib::__memory::unique_ptr::unique_ptr_ListFormatter;
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__tree::{__tree_iterator_af2b, __tree_node_1f21};
+use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_iterator_af2b};
+use crate::lib::__utility::pair::pair_const_string_const_string;
 use crate::lib::__vector::vector::{vector_Part, vector_UnicodeString, vector_string, vector_vector_Part};
 use crate::lib::array::{__Cr_array_b7f31, array_string_view_3, array_string_view_4, array_string_view_5};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::map::{__Cr_op_ne_T_T_c0603, __map_iterator, map_string_string};
 use crate::lib::set::set_string;
 use crate::lib::span::{__Cr_span_af3c9, span_const_string_view};
-use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8, op_eq_i8_char_traits_i8_allocator_i8_string_ref, string};
+use crate::lib::string::{
+    basic_string, op_eq_i8_char_traits_i8_allocator_i8, op_eq_i8_char_traits_i8_allocator_i8_string_ref,
+};
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::stringpiece::StringPiece;
@@ -63,6 +66,7 @@ use crate::lib::third_party::icu::source::i18n::unicode::unumberformatter::{
 use crate::lib::third_party::icu::source::i18n::unicode::unumberoptions::{
     UNUM_GROUPING_OFF, UNUM_ROUND_DOWN, UNUM_ROUND_HALFUP,
 };
+use crate::opaque::__value_type_const_string_const_string;
 use crate::src::base::bit_field::{
     BitField_CallFeedbackContent_2_1, BitField_Display_4_1, BitField_Display_5_1, BitField_Display_6_1,
     BitField_Display_7_1, BitField_Display_8_1, BitField_Display_9_1, BitField_DisposableStackState_0_1,
@@ -104,11 +108,8 @@ use crate::src::objects::objects::{Object, UPDATE_WRITE_BARRIER, WriteBarrierMod
 use crate::src::objects::option_utils::{GetNumberOption, GetOptionsObject, GetStringOption_span_const_string_view};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, String_};
-use crate::src::objects::tagged::{
-    Tagged_HeapObject, Tagged_Managed_Locale, Tagged_Managed_LocalizedNumberFormatter, Tagged_Object,
-    internal_Tagged_c3d49,
-};
-use crate::src::objects::tagged_field::{SmiBitFieldMember, TaggedMember_Foreign};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged_field::{SmiBitFieldMember, TaggedMember};
 use crate::third_party::libc__::src::src::string::to_string_isize;
 
 impl JSDurationFormat {
@@ -137,7 +138,7 @@ impl JSDurationFormat {
     }
 
     #[inline]
-    pub unsafe fn icu_locale(this: *const Self) -> Tagged_Managed_Locale {
+    pub unsafe fn icu_locale(this: *const Self) -> internal_Tagged_c3d49<Managed<Locale>> {
         internal_Cast_T_SourceLocation_520_d1ea1::<Foreign, Managed<Locale>>(
             (*this).icu_locale_.internal_load_const_2c95f(),
             SourceLocation::CurrentIfDebug(),
@@ -145,11 +146,15 @@ impl JSDurationFormat {
     }
 
     #[inline]
-    pub unsafe fn set_icu_locale(this: *mut Self, value: Tagged_Managed_Locale, mode: WriteBarrierMode) {
-        TaggedMember_Foreign::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_icu_locale(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Managed<Locale>>,
+        mode: WriteBarrierMode,
+    ) {
+        <TaggedMember<Foreign>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).icu_locale_,
             &raw mut (*this).base.base.base,
-            internal_Tagged_c3d49::<Foreign, Tagged_HeapObject>::internal_new_T_768_2b277::<Managed<Locale>>(value),
+            <internal_Tagged_c3d49<Foreign>>::internal_new_T_768_2b277::<Managed<Locale>>(value),
             mode,
         );
     }
@@ -380,7 +385,7 @@ impl JSDurationFormat {
     }
 
     #[inline]
-    pub unsafe fn icu_number_formatter(this: *const Self) -> Tagged_Managed_LocalizedNumberFormatter {
+    pub unsafe fn icu_number_formatter(this: *const Self) -> internal_Tagged_c3d49<Managed<LocalizedNumberFormatter>> {
         internal_Cast_T_SourceLocation_520_d1ea1::<Foreign, Managed<LocalizedNumberFormatter>>(
             (*this).icu_number_formatter_.internal_load_const_2c95f(),
             SourceLocation::CurrentIfDebug(),
@@ -390,15 +395,13 @@ impl JSDurationFormat {
     #[inline]
     pub unsafe fn set_icu_number_formatter(
         this: *mut Self,
-        value: Tagged_Managed_LocalizedNumberFormatter,
+        value: internal_Tagged_c3d49<Managed<LocalizedNumberFormatter>>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_Foreign::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+        <TaggedMember<Foreign>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).icu_number_formatter_,
             &raw mut (*this).base.base.base,
-            internal_Tagged_c3d49::<Foreign, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                Managed<LocalizedNumberFormatter>,
-            >(value),
+            <internal_Tagged_c3d49<Foreign>>::internal_new_T_768_2b277::<Managed<LocalizedNumberFormatter>>(value),
             mode,
         );
     }
@@ -661,12 +664,11 @@ pub unsafe fn GetDurationUnitOptions(
     // 7. If display is "always" and style is "fractional", then
     if display == js_duration_format_display::kAlways && style == js_duration_format_field_style::kFractional {
         // a. Throw a RangeError exception.
-        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewRangeError_MessageTemplate_T_T_1090::<InternalizedString, JSReceiver>(
-                    Isolate::factory(isolate_2),
+                    Isolate::factory(isolate),
                     message_template::kInvalid,
                     FactoryBase::<Factory>::internal_object_string_4e092(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -687,12 +689,11 @@ pub unsafe fn GetDurationUnitOptions(
         // a. If style is not "fractional", then
         if style != js_duration_format_field_style::kFractional {
             // i. Throw a RangeError exception.
-            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate_3,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::NewRangeError_MessageTemplate_T_T_1090::<InternalizedString, JSReceiver>(
-                        Isolate::factory(isolate_3),
+                        Isolate::factory(isolate),
                         message_template::kInvalid,
                         FactoryBase::<Factory>::internal_object_string_4e092(
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -717,12 +718,11 @@ pub unsafe fn GetDurationUnitOptions(
             && style != js_duration_format_field_style::k2Digit
         {
             // i. Throw a RangeError exception.
-            let isolate_4 = isolate;
             Isolate::Throw(
-                isolate_4,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::NewRangeError_MessageTemplate_T_T_1090::<InternalizedString, JSReceiver>(
-                        Isolate::factory(isolate_4),
+                        Isolate::factory(isolate),
                         message_template::kInvalid,
                         FactoryBase::<Factory>::internal_object_string_4e092(
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -819,8 +819,8 @@ impl JSDurationFormat {
         // nonterminal, throw a RangeError exception.
         // Note: The matching test and throw in Step 7-a is throw inside
         // Intl::GetNumberingSystem.
-        rt::local!(numbering_system_str, string);
-        string::ctor(numbering_system_str);
+        rt::local!(numbering_system_str, basic_string<i8>);
+        <basic_string<i8>>::ctor(numbering_system_str);
         let _numbering_system_str = rt::guard(numbering_system_str);
         let mut get = false;
         if !Maybe::<bool>::v8_To_T_const_78c1d(
@@ -838,7 +838,7 @@ impl JSDurationFormat {
         Intl_ResolvedLocale::ctor(r);
         let _r = rt::guard(r);
         if {
-            rt::temp!(t_4, [string; 1]);
+            rt::temp!(t_4, [basic_string<i8>; 1]);
             rt::temp!(t_3, set_string);
             rt::temp!(t_2, Maybe<Intl_ResolvedLocale>);
             Intl::ResolveLocale(
@@ -850,25 +850,28 @@ impl JSDurationFormat {
                 {
                     set_string::__Cr_ctor_initializer_list_string_less_string_ref_e0677(
                         t_3.p(),
-                        initializer_list::<string> {
+                        initializer_list::<basic_string<i8>> {
                             __begin_: {
-                                string::ctor_0(t_4.p() as *mut string, c"nu".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(
+                                    t_4.p() as *mut basic_string<i8>,
+                                    c"nu".as_ptr(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
                                 t_4.live()
-                            } as *const string,
+                            } as *const basic_string<i8>,
                             __size_: 1,
                         },
-                        rt::zeroed!(__Cr_less_755af<string>),
+                        rt::zeroed!(__Cr_less_755af<basic_string<i8>>),
                     );
                     t_3.live()
                 },
             );
             !Maybe::<Intl_ResolvedLocale>::To_ResolvedLocale_ptr(t_2.live(), r)
         } {
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kIcuError)
+                    Factory::NewRangeError(Isolate::factory(isolate), message_template::kIcuError)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -888,9 +891,15 @@ impl JSDurationFormat {
         if get {
             let nu_extension_it =
                 map_string_string::find_i8_array_ref::<3>(&raw mut (*r).extensions, c"nu".as_ptr() as *const [i8; 3]);
-            if __Cr_op_ne_T_T_c0603::<string, string, __tree_node_1f21>(
+            if __Cr_op_ne_T_T_c0603::<
+                basic_string<i8>,
+                basic_string<i8>,
+                __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+            >(
                 nu_extension_it,
-                map_string_string::end::<__tree_node_1f21>(&raw mut (*r).extensions),
+                map_string_string::end::<
+                    __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+                >(&raw mut (*r).extensions),
             ) && !op_eq_i8_char_traits_i8_allocator_i8_string_ref(
                 &raw const (*__map_iterator::<__tree_iterator_af2b>::__Cr_op_arrow_const_f7497(
                     &raw const nu_extension_it,
@@ -926,7 +935,7 @@ impl JSDurationFormat {
                 &raw mut status,
             );
         }
-        rt::local!(numbering_system, string);
+        rt::local!(numbering_system, basic_string<i8>);
         Intl::GetNumberingSystem(numbering_system, r_locale);
         let _numbering_system = rt::guard(numbering_system);
         let separator = GetSeparator(r_locale);
@@ -984,7 +993,7 @@ impl JSDurationFormat {
         let managed_locale = Managed::<Locale>::From(
             isolate,
             0,
-            shared_ptr::<Locale, *mut Locale>::new_Locale_0(icu_78_clone_const_19204(icu_locale)),
+            <shared_ptr<Locale>>::new_Locale_0(icu_78_clone_const_19204(icu_locale)),
             allocation_type::kYoung,
         );
         // 16. Let prevStyle be the empty String.
@@ -1300,7 +1309,7 @@ impl JSDurationFormat {
             number_locale_Locale_ref_e3f7c(fmt, t_8.live(), icu_locale);
         }
         let _fmt = rt::guard(fmt);
-        if !string::__Cr_empty_const_672c8(numbering_system)
+        if !<basic_string<i8>>::__Cr_empty_const_672c8(numbering_system)
             && !op_eq_i8_char_traits_i8_allocator_i8(numbering_system, c"latn".as_ptr())
         {
             {
@@ -1308,7 +1317,7 @@ impl JSDurationFormat {
                 number_adoptSymbols_NumberingSystem_ptr_const_25906(
                     t_10.p(),
                     fmt as *const NumberFormatterSettings<LocalizedNumberFormatter>,
-                    createInstanceByName(string::__Cr_c_str_const_e0295(numbering_system), &raw mut status),
+                    createInstanceByName(<basic_string<i8>>::__Cr_c_str_const_e0295(numbering_system), &raw mut status),
                 );
                 op_assign_LocalizedNumberFormatter_ref(fmt, t_10.live());
             }
@@ -1561,9 +1570,9 @@ impl JSDurationFormat {
         ));
         let locale: DirectHandle<String_> = {
             rt::temp!(t_3, Managed_Ptr<Locale>);
-            rt::temp!(t_2, Maybe<string>);
-            rt::temp!(t_1, string);
-            Maybe::<string>::v8_FromJust_7221e(t_1.p(), {
+            rt::temp!(t_2, Maybe<basic_string<i8>>);
+            rt::temp!(t_1, basic_string<i8>);
+            Maybe::<basic_string<i8>>::v8_FromJust_7221e(t_1.p(), {
                 Intl::ToLanguageTag(
                     t_2.p(),
                     Managed_Ptr::<Locale>::op_deref({
@@ -1578,7 +1587,7 @@ impl JSDurationFormat {
             DirectHandle::<String_>::internal_new_T_674_f08ef(
                 FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                     factory as *mut FactoryBase<Factory>,
-                    string::__Cr_c_str_const_e0295(t_1.live()),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(t_1.live()),
                     allocation_type::kYoung,
                 ),
             )
@@ -2066,7 +2075,7 @@ pub unsafe fn ToUNumberUnitWidth(style: JSDurationFormat_FieldStyle) -> UNumberU
 #[derive(Clone, Copy)]
 pub struct Part {
     pub part_type: Part_Type,
-    pub type_: string,
+    pub type_: basic_string<i8>,
     pub formatted: FormattedNumber,
 }
 
@@ -2079,14 +2088,14 @@ impl Part {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
         (*this).part_type = (*p1).part_type;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).type_, &raw mut (*p1).type_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).type_, &raw mut (*p1).type_);
         ctor_FormattedNumber_ref(&raw mut (*this).formatted, &raw mut (*p1).formatted);
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         number_dtor_26296(&raw mut (*this).formatted);
-        string::__Cr_dtor_8796b(&raw mut (*this).type_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).type_);
     }
 }
 
@@ -2165,7 +2174,7 @@ pub unsafe fn FormattedToParts(
     let _unit_string = rt::guard(unit_string);
     let mut p = rt::room!(Part);
     p.part_type = Part::kFormatted;
-    string::ctor_0(&raw mut p.type_, type_, rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(&raw mut p.type_, type_, rt::zeroed!(allocator<i8>));
     ctor_FormattedNumber_ref(&raw mut p.formatted, formatted);
     let _p = rt::guard(&raw mut p);
     if addToLast && !vector_UnicodeString::empty(strings) {
@@ -2176,7 +2185,7 @@ pub unsafe fn FormattedToParts(
             let _dummy = rt::guard(&raw mut dummy);
             let mut s = rt::room!(Part);
             s.part_type = Part::kSeparator;
-            string::ctor(&raw mut s.type_);
+            <basic_string<i8>>::ctor(&raw mut s.type_);
             ctor_FormattedNumber_ref(&raw mut s.formatted, &raw mut dummy);
             let _s = rt::guard(&raw mut s);
             vector_Part::push_back_Part_ref(vector_vector_Part::back(parts), &raw mut s);
@@ -2405,28 +2414,28 @@ pub unsafe fn OutputFractional(
         rt::check!(U_SUCCESS(status) != 0, V8_Fatal, c"U_SUCCESS(status)");
         FormattedToParts(type_, formatted, addToLast, display_negative_sign, separator, parts, strings);
     } else {
-        rt::local!(fraction, string);
+        rt::local!(fraction, basic_string<i8>);
         to_string_isize(fraction, if nanoseconds < 0 { nanoseconds.wrapping_neg() } else { nanoseconds });
         let _fraction = rt::guard(fraction);
-        rt::local!(digits, string);
+        rt::local!(digits, basic_string<i8>);
         to_string_isize(digits, integer);
         let _digits = rt::guard(digits);
         // add padding '0' to form total powerOfTen digits after '.'.
-        if (string::__Cr_length_const_f9999(fraction) as i32) < powerOfTen {
-            string::append_usize_i8(
+        if (<basic_string<i8>>::__Cr_length_const_f9999(fraction) as i32) < powerOfTen {
+            <basic_string<i8>>::append_usize_i8(
                 digits,
-                (powerOfTen as usize).wrapping_sub(string::__Cr_length_const_f9999(fraction)),
+                (powerOfTen as usize).wrapping_sub(<basic_string<i8>>::__Cr_length_const_f9999(fraction)),
                 b'0' as i8,
             );
         }
-        string::append_string_ref(digits, fraction);
+        <basic_string<i8>>::append_string_ref(digits, fraction);
         rt::local!(formatted, FormattedNumber);
         formatDecimal(
             formatted,
             nfOpts,
             {
                 rt::local!(v_10, StringPiece);
-                icu_78_ctor_i8_ptr_0e3bd(v_10, string::__Cr_c_str_const_e0295(digits));
+                icu_78_ctor_i8_ptr_0e3bd(v_10, <basic_string<i8>>::__Cr_c_str_const_e0295(digits));
                 *v_10
             },
             &raw mut status,
@@ -3228,7 +3237,7 @@ pub unsafe fn FormattedListToJSArray(
                         let type_string = DirectHandle::<String_>::internal_new_T_674_f08ef(
                             FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                                 factory as *mut FactoryBase<Factory>,
-                                string::__Cr_c_str_const_e0295(&raw const (*it).type_),
+                                <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*it).type_),
                                 allocation_type::kYoung,
                             ),
                         );
@@ -3272,11 +3281,10 @@ pub unsafe fn FormattedListToJSArray(
         }
     }
     if U_FAILURE(status) != 0 {
-        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kIcuError)
+                Factory::NewTypeError(Isolate::factory(isolate), message_template::kIcuError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -3288,9 +3296,7 @@ pub unsafe fn FormattedListToJSArray(
     }
     JSObject::ValidateElements(
         isolate,
-        internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSArray>(
-            array.internal_op_deref_const_6bcd5(),
-        ),
+        <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSArray>(array.internal_op_deref_const_6bcd5()),
     );
     MaybeDirectHandle::<JSArray>::new_T_259::<JSArray>(array)
 }
@@ -3358,8 +3364,8 @@ pub struct JSDurationFormat {
     pub base: JSObject,
     pub style_flags_: SmiBitFieldMember<JSDurationFormat_StyleFlags>,
     pub display_flags_: SmiBitFieldMember<JSDurationFormat_DisplayFlags>,
-    pub icu_locale_: TaggedMember_Foreign,
-    pub icu_number_formatter_: TaggedMember_Foreign,
+    pub icu_locale_: TaggedMember<Foreign>,
+    pub icu_number_formatter_: TaggedMember<Foreign>,
 }
 
 pub type JSDurationFormat_Display = i32;

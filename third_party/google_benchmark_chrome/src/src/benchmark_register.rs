@@ -28,7 +28,7 @@ use crate::lib::__vector::vector::{
     vector_pair_isize_isize, vector_string, vector_unique_ptr_Benchmark, vector_vector_isize,
 };
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8, string};
+use crate::lib::string::{basic_string, op_eq_i8_char_traits_i8_allocator_i8};
 use crate::test_::benchmarks::cpp::copies::lib::__algorithm::for_each::{
     for_each___wrap_iter_i32_ptr_Lambda, for_each___wrap_iter_isize_ptr_Lambda,
 };
@@ -122,22 +122,22 @@ impl BenchmarkFamilies {
     /// regular expression.
     pub unsafe fn FindBenchmarks(
         this: *mut Self,
-        spec_: *mut string,
+        spec_: *mut basic_string<i8>,
         benchmarks: *mut vector_BenchmarkInstance,
         ErrStream: *mut ostream,
     ) -> bool {
         GetNullLogInstance();
         let Err_ = ErrStream;
         // Make regular expression out of command-line flag
-        rt::local!(error_msg, string);
-        string::ctor(error_msg);
+        rt::local!(error_msg, basic_string<i8>);
+        <basic_string<i8>>::ctor(error_msg);
         let _error_msg = rt::guard(error_msg);
         rt::local!(re, Regex);
         Regex::ctor(re);
         let _re = rt::guard(re);
         let mut is_negative_filter = false;
-        if *string::__Cr_op_index_usize_7901d(spec_, 0) as u8 == b'-' {
-            string::replace(spec_, 0, 1, rt::EMPTY.as_ptr());
+        if *<basic_string<i8>>::__Cr_op_index_usize_7901d(spec_, 0) as u8 == b'-' {
+            <basic_string<i8>>::replace(spec_, 0, 1, rt::EMPTY.as_ptr());
             is_negative_filter = true;
         }
         if !Regex::Init(re, spec_, error_msg) {
@@ -221,10 +221,10 @@ impl BenchmarkFamilies {
                         num_threads,
                     );
                     let _instance = rt::guard(instance);
-                    rt::local!(full_name, string);
+                    rt::local!(full_name, basic_string<i8>);
                     BenchmarkName::str_(full_name, BenchmarkInstance::name(instance));
                     let _full_name = rt::guard(full_name);
-                    if string::rfind_i8_ptr_usize_const(full_name, kDisabledPrefix.p() as *const i8, 0) != 0
+                    if <basic_string<i8>>::rfind_i8_ptr_usize_const(full_name, kDisabledPrefix.p() as *const i8, 0) != 0
                         && ((Regex::Match(re, full_name) && !is_negative_filter)
                             || (!Regex::Match(re, full_name) && is_negative_filter))
                     {
@@ -254,15 +254,15 @@ pub unsafe fn RegisterBenchmarkInternal(mut bench: unique_ptr_Benchmark) -> *mut
 /// FIXME: This function is a hack so that benchmark.cc can access
 /// `BenchmarkFamilies`
 pub unsafe fn FindBenchmarksInternal(
-    re: *const string,
+    re: *const basic_string<i8>,
     benchmarks: *mut vector_BenchmarkInstance,
     Err_: *mut ostream,
 ) -> bool {
-    rt::temp!(t_1, string);
+    rt::temp!(t_1, basic_string<i8>);
     BenchmarkFamilies::FindBenchmarks(
         BenchmarkFamilies::GetInstance(),
         {
-            string::__Cr_ctor_string_ref_366d5(t_1.p(), re);
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_1.p(), re);
             t_1.live()
         },
         benchmarks,
@@ -275,9 +275,9 @@ impl Benchmark {
     //                               Benchmark
     // =============================================================================//
 
-    pub unsafe fn ctor(this: *mut Self, name: *const string) {
+    pub unsafe fn ctor(this: *mut Self, name: *const basic_string<i8>) {
         (*this).vptr = &raw const Benchmark_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).name_, name);
         (*this).aggregation_report_mode_ = ARM_Unspecified;
         (*this).arg_names_ = vector_string::new();
         (*this).args_ = vector_vector_isize::new();
@@ -299,23 +299,23 @@ impl Benchmark {
         (*this).teardown_ = __Cr_function_703b7::<*const __policy_storage, *const State>::__Cr_new_134fe();
         (*this).threadrunner_ = __Cr_function_8eaa9::<i32, unique_ptr_ThreadRunnerBase>::__Cr_new_30b60();
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"mean".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"mean".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::ComputeStatistics(this, t_1.live(), Some(StatisticsMean), kTime);
         }
         {
-            rt::temp!(t_2, string);
-            string::ctor_0(t_2.p(), c"median".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_2.p(), c"median".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::ComputeStatistics(this, t_2.live(), Some(StatisticsMedian), kTime);
         }
         {
-            rt::temp!(t_3, string);
-            string::ctor_0(t_3.p(), c"stddev".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_3, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_3.p(), c"stddev".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::ComputeStatistics(this, t_3.live(), Some(StatisticsStdDev), kTime);
         }
         {
-            rt::temp!(t_4, string);
-            string::ctor_0(t_4.p(), c"cv".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_4, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_4.p(), c"cv".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::ComputeStatistics(this, t_4.live(), Some(StatisticsCV), kPercentage);
         }
     }
@@ -329,10 +329,10 @@ impl Benchmark {
         vector_Statistics::__Cr_dtor_9f6f9(&raw mut (*this).statistics_);
         vector_vector_isize::__Cr_dtor_ac359(&raw mut (*this).args_);
         vector_string::__Cr_dtor_617c0(&raw mut (*this).arg_names_);
-        string::__Cr_dtor_8796b(&raw mut (*this).name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).name_);
     }
 
-    pub unsafe fn Name(this: *mut Self, name: *const string) -> *mut Self {
+    pub unsafe fn Name(this: *mut Self, name: *const basic_string<i8>) -> *mut Self {
         Self::SetName(this, name);
         this
     }
@@ -468,14 +468,14 @@ impl Benchmark_ArgsProduct_Lambda {
 }
 
 impl Benchmark {
-    pub unsafe fn ArgName(this: *mut Self, name: *const string) -> *mut Self {
+    pub unsafe fn ArgName(this: *mut Self, name: *const basic_string<i8>) -> *mut Self {
         GetNullLogInstance();
         {
-            rt::temp!(t_1, [string; 1]);
-            string::__Cr_ctor_string_ref_366d5(t_1.p() as *mut string, name);
+            rt::temp!(t_1, [basic_string<i8>; 1]);
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_1.p() as *mut basic_string<i8>, name);
             vector_string::op_assign_initializer_list_string(
                 &raw mut (*this).arg_names_,
-                initializer_list::<string> { __begin_: t_1.live() as *const string, __size_: 1 },
+                initializer_list::<basic_string<i8>> { __begin_: t_1.live() as *const basic_string<i8>, __size_: 1 },
             );
         }
         this
@@ -661,7 +661,7 @@ impl Benchmark {
 
     pub unsafe fn ComputeStatistics(
         this: *mut Self,
-        name: *const string,
+        name: *const basic_string<i8>,
         mut statistics: Option<unsafe fn(*const vector_f64) -> f64>,
         mut unit: StatisticUnit,
     ) -> *mut Self {
@@ -717,11 +717,13 @@ impl Benchmark {
         this
     }
 
-    pub unsafe fn SetName(this: *mut Self, name: *const string) {
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).name_, name);
+    pub unsafe fn SetName(this: *mut Self, name: *const basic_string<i8>) {
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).name_, name);
     }
 
-    pub unsafe fn GetName(this: *const Self) -> *const i8 { string::__Cr_c_str_const_e0295(&raw const (*this).name_) }
+    pub unsafe fn GetName(this: *const Self) -> *const i8 {
+        <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*this).name_)
+    }
 
     pub unsafe fn ArgsCnt(this: *const Self) -> i32 {
         if vector_vector_isize::empty(&raw const (*this).args_) {
@@ -737,7 +739,7 @@ impl Benchmark {
         GetNullLogInstance();
         let uarg = arg as usize;
         GetNullLogInstance();
-        string::__Cr_c_str_const_e0295(vector_string::op_index_const(&raw const (*this).arg_names_, uarg))
+        <basic_string<i8>>::__Cr_c_str_const_e0295(vector_string::op_index_const(&raw const (*this).arg_names_, uarg))
     }
 
     pub unsafe fn GetTimeUnit(this: *const Self) -> TimeUnit {

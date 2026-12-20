@@ -22,7 +22,7 @@ impl Hasher {
     }
 
     #[inline]
-    pub unsafe fn AddRange_span_u8(this: *mut Self, collection: __Cr_span_af3c9<u8, *mut u8>) -> *mut Self {
+    pub unsafe fn AddRange_span_u8(this: *mut Self, collection: __Cr_span_af3c9<u8>) -> *mut Self {
         Self::AddRange___wrap_iter_u8_ptr(this, __Cr_begin_T_35_12849::<*mut u8>(collection), end_span_u8(collection))
     }
 

@@ -7,7 +7,7 @@
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_b9e7};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::bit_field::BitField_u32_8_23;
 use crate::src::common::globals::kAcquireLoad;
@@ -23,7 +23,9 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String_;
 use crate::src::objects::tagged::Tagged_Object;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithNativeContextAndZone;
-use crate::test_::unittests::test_utils::{TestWithNativeContext, WithDefaultPlatformMixin, WithZoneMixin};
+use crate::test_::unittests::test_utils::{
+    TestWithIsolate, TestWithNativeContextAndZone, WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin,
+};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -35,7 +37,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegister
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EnumIndexOverflowTest_GlobalObject_Test {
-    pub base: WithZoneMixin<TestWithNativeContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 #[repr(C)]
@@ -70,7 +72,7 @@ pub static EnumIndexOverflowTest_GlobalObject_Test_VTABLE: rt::Const<(
 impl EnumIndexOverflowTest_GlobalObject_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
             &raw const EnumIndexOverflowTest_GlobalObject_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -78,14 +80,19 @@ impl EnumIndexOverflowTest_GlobalObject_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let dictionary = DirectHandle::<GlobalDictionary>::internal_new_T_Isolate_ptr_439a9(
             JSGlobalObject::global_dictionary(
-                Isolate::global_object(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    this as *const TestWithNativeContext,
+                Isolate::global_object(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
                 ))
                 .internal_op_arrow_const_e867b()
                 .op_arrow(),
                 kAcquireLoad,
             ),
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
         );
         BaseNameDictionary::<GlobalDictionary, GlobalDictionaryShape>::set_next_enumeration_index(
             dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow()
@@ -94,10 +101,14 @@ impl EnumIndexOverflowTest_GlobalObject_Test {
         );
         let value = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
             Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(42).base),
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
         );
         let name = DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(Factory::InternalizeUtf8String(
-            TestWithNativeContext::factory::<WithDefaultPlatformMixin<Test>>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::factory::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             basic_string_view::<i8, char_traits_i8> {
                 __data_: c"eeeee".as_ptr(),
                 __size_: 5,
@@ -105,11 +116,14 @@ impl EnumIndexOverflowTest_GlobalObject_Test {
             },
         ));
         JSObject::AddProperty_DirectHandle_Name(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             DirectHandle::<JSObject>::internal_new_T_674_84c5b::<JSGlobalObject>(Isolate::global_object(
-                TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    this as *const TestWithNativeContext,
-                ),
+                WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
             )),
             name,
             value,
@@ -121,56 +135,55 @@ impl EnumIndexOverflowTest_GlobalObject_Test {
 pub static EnumIndexOverflowTest_GlobalObject_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_EnumIndexOverflowTest_GlobalObject_Test_test_info_() {
-    *EnumIndexOverflowTest_GlobalObject_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_b9e7);
-        string::ctor_0(t_1.p(), c"EnumIndexOverflowTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"GlobalObject".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/regress/regress-crbug-1056054-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
+    *EnumIndexOverflowTest_GlobalObject_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_b9e7);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"EnumIndexOverflowTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"GlobalObject".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/regress/regress-crbug-1056054-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        15,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_TestWithNativeContextAndZone(),
+                SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/regress/regress-crbug-1056054-unittest.cc".as_ptr(),
                     15,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/regress/regress-crbug-1056054-unittest.cc".as_ptr(),
-                15,
-            ),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/regress/regress-crbug-1056054-unittest.cc".as_ptr(),
-                15,
-            ),
-            unique_ptr_b9e7::release({
-                *t_4.p() =
-                    make_unique_T_712::<TestFactoryImpl<EnumIndexOverflowTest_GlobalObject_Test>>(TestFactoryImpl::<
-                        EnumIndexOverflowTest_GlobalObject_Test,
-                    >::internal_new_b3bb2(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/regress/regress-crbug-1056054-unittest.cc".as_ptr(),
+                    15,
+                ),
+                unique_ptr_b9e7::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<EnumIndexOverflowTest_GlobalObject_Test>>(
+                        TestFactoryImpl::<EnumIndexOverflowTest_GlobalObject_Test>::internal_new_b3bb2(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl EnumIndexOverflowTest_GlobalObject_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
     }
 }

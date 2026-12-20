@@ -38,7 +38,7 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::{vector_CustomSpaceIndex, vector_unique_ptr_CustomSpaceBase};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::source_location::source_location;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::opaque::{PerformHeapLimitCheckTag, PerformIneffectiveMarkCompactCheckTag};
 use crate::src::api::api::Utils;
@@ -87,14 +87,16 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
     GetTypeId_0f11, GetTypeId_TestWithHeapInternals, GetTypeId_UnifiedHeapTest, GetTypeId_b163, GetTypeId_b605,
     GetTypeId_f049,
 };
-use crate::test_::unittests::heap::cppgc_js::unified_heap_utils::{WithUnifiedHeap, WrapperHelper};
+use crate::test_::unittests::heap::cppgc_js::unified_heap_utils::{
+    WithUnifiedHeap, WithUnifiedHeap_2329, WithUnifiedHeap_8bcf, WrapperHelper,
+};
 use crate::test_::unittests::heap::heap_utils::{
     InvokeMajorGC, IsNewObjectInCorrectGeneration, ManualGCScope, TestWithHeapInternals, WithCppHeap, WithHeapInternals,
 };
 use crate::test_::unittests::test_utils::{
-    IsolateWrapper, WithContextMixin, WithContextMixin_1866, WithContextMixin_5831, WithDefaultPlatformMixin,
-    WithInternalIsolateMixin, WithIsolateMixin, WithIsolateMixin_WithCppHeap_TestWithPlatform, WithIsolateScopeMixin,
-    WithIsolateScopeMixin_2fbc,
+    IsolateWrapper, WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin,
+    WithInternalIsolateMixin_4ce3, WithIsolateMixin, WithIsolateMixin_WithCppHeap_TestWithPlatform,
+    WithIsolateScopeMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -187,11 +189,11 @@ pub static UnifiedHeapTest_OnlyGC_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_UnifiedHeapTest_OnlyGC_Test_test_info_() {
     *UnifiedHeapTest_OnlyGC_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_c033_6c033);
-        string::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OnlyGC".as_ptr(),
@@ -201,7 +203,7 @@ pub unsafe fn start_UnifiedHeapTest_OnlyGC_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -299,7 +301,7 @@ impl UnifiedHeapTest_FindingV8ToCppReference_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -312,7 +314,7 @@ impl UnifiedHeapTest_FindingV8ToCppReference_Test {
                             _of: std::marker::PhantomData,
                         },
                         68,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -442,11 +444,11 @@ pub static UnifiedHeapTest_FindingV8ToCppReference_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_UnifiedHeapTest_FindingV8ToCppReference_Test_test_info_() {
     *UnifiedHeapTest_FindingV8ToCppReference_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d56c);
-        string::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FindingV8ToCppReference".as_ptr(),
@@ -456,7 +458,7 @@ pub unsafe fn start_UnifiedHeapTest_FindingV8ToCppReference_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -557,7 +559,7 @@ impl UnifiedHeapTest_WriteBarrierV8ToCppReference_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -570,7 +572,7 @@ impl UnifiedHeapTest_WriteBarrierV8ToCppReference_Test {
                             _of: std::marker::PhantomData,
                         },
                         87,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -658,11 +660,11 @@ pub static UnifiedHeapTest_WriteBarrierV8ToCppReference_Test_test_info_: rt::Lat
 
 pub unsafe fn start_UnifiedHeapTest_WriteBarrierV8ToCppReference_Test_test_info_() {
     *UnifiedHeapTest_WriteBarrierV8ToCppReference_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b94a);
-        string::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WriteBarrierV8ToCppReference".as_ptr(),
@@ -672,7 +674,7 @@ pub unsafe fn start_UnifiedHeapTest_WriteBarrierV8ToCppReference_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -770,7 +772,7 @@ impl UnifiedHeapTest_TracedReferenceRetainsFromStack_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -783,7 +785,7 @@ impl UnifiedHeapTest_TracedReferenceRetainsFromStack_Test {
                                 _of: std::marker::PhantomData,
                             },
                             141,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -827,7 +829,7 @@ impl UnifiedHeapTest_TracedReferenceRetainsFromStack_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -840,7 +842,7 @@ impl UnifiedHeapTest_TracedReferenceRetainsFromStack_Test {
                             _of: std::marker::PhantomData,
                         },
                         146,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -872,11 +874,11 @@ pub static UnifiedHeapTest_TracedReferenceRetainsFromStack_Test_test_info_: rt::
 
 pub unsafe fn start_UnifiedHeapTest_TracedReferenceRetainsFromStack_Test_test_info_() {
     *UnifiedHeapTest_TracedReferenceRetainsFromStack_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4138_b4138);
-        string::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TracedReferenceRetainsFromStack".as_ptr(),
@@ -886,7 +888,7 @@ pub unsafe fn start_UnifiedHeapTest_TracedReferenceRetainsFromStack_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1010,7 +1012,7 @@ impl WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnifiedHeapTestWithAllocationBeforeConfigureHeap_AllocationBeforeConfigureHeap_Test {
-    pub base: WithUnifiedHeap<WithContextMixin_5831>,
+    pub base: WithUnifiedHeap_8bcf,
 }
 
 #[repr(C)]
@@ -1047,19 +1049,15 @@ pub static UnifiedHeapTestWithAllocationBeforeConfigureHeap_AllocationBeforeConf
 impl UnifiedHeapTestWithAllocationBeforeConfigureHeap_AllocationBeforeConfigureHeap_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let js_heap =
-            crate::src::execution::isolate::Isolate::heap(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin_2fbc>::isolate::<
-                    WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform,
-                    0,
-                >(this as *const WithInternalIsolateMixin<WithIsolateScopeMixin_2fbc>),
-            );
+            crate::src::execution::isolate::Isolate::heap(WithInternalIsolateMixin_4ce3::isolate::<
+                WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform,
+                0,
+            >(this as *const WithInternalIsolateMixin_4ce3));
         let cpp_heap = crate::src::heap::cppgc_js::cpp_heap::CppHeap::From(Heap::cpp_heap(
-            crate::src::execution::isolate::Isolate::heap(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin_2fbc>::isolate::<
-                    WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform,
-                    0,
-                >(this as *const WithInternalIsolateMixin<WithIsolateScopeMixin_2fbc>),
-            ),
+            crate::src::execution::isolate::Isolate::heap(WithInternalIsolateMixin_4ce3::isolate::<
+                WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform,
+                0,
+            >(this as *const WithInternalIsolateMixin_4ce3)),
         ));
         rt::local!(weak_holder, BasicPersistent<Wrappable, WeakPersistentPolicy>);
         BasicPersistent::<Wrappable, WeakPersistentPolicy>::ctor(
@@ -1068,8 +1066,8 @@ impl UnifiedHeapTestWithAllocationBeforeConfigureHeap_AllocationBeforeConfigureH
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_94a51.p() }),
         );
         let _weak_holder = rt::guard(weak_holder);
-        WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin_2fbc>>::InvokeMajorGC(
-            this as *mut WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin_2fbc>>,
+        WithHeapInternals::<WithInternalIsolateMixin_4ce3>::InvokeMajorGC(
+            this as *mut WithHeapInternals<WithInternalIsolateMixin_4ce3>,
         );
         Sweeper::FinishIfRunning(HeapBase::sweeper(crate::src::heap::cppgc_js::cpp_heap::CppHeap::AsBase(cpp_heap)));
         {
@@ -1083,7 +1081,7 @@ impl UnifiedHeapTestWithAllocationBeforeConfigureHeap_AllocationBeforeConfigureH
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1096,7 +1094,7 @@ impl UnifiedHeapTestWithAllocationBeforeConfigureHeap_AllocationBeforeConfigureH
                             _of: std::marker::PhantomData,
                         },
                         182,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1120,8 +1118,8 @@ impl UnifiedHeapTestWithAllocationBeforeConfigureHeap_AllocationBeforeConfigureH
                 embedder_stack_state::kNoHeapPointers,
             );
             let _stack_scope = rt::guard(stack_scope);
-            WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin_2fbc>>::InvokeMajorGC(
-                this as *mut WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin_2fbc>>,
+            WithHeapInternals::<WithInternalIsolateMixin_4ce3>::InvokeMajorGC(
+                this as *mut WithHeapInternals<WithInternalIsolateMixin_4ce3>,
             );
             Sweeper::FinishIfRunning(HeapBase::sweeper(crate::src::heap::cppgc_js::cpp_heap::CppHeap::AsBase(
                 cpp_heap,
@@ -1137,7 +1135,7 @@ impl UnifiedHeapTestWithAllocationBeforeConfigureHeap_AllocationBeforeConfigureH
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_5, Message);
-                        rt::temp!(t_8, string);
+                        rt::temp!(t_8, basic_string<i8>);
                         rt::temp!(t_7, AssertHelper);
                         Message::ctor(t_5.p());
                         let a_6 = t_5.live() as *const Message;
@@ -1150,7 +1148,7 @@ impl UnifiedHeapTestWithAllocationBeforeConfigureHeap_AllocationBeforeConfigureH
                                 _of: std::marker::PhantomData,
                             },
                             190,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_8.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1170,9 +1168,7 @@ impl UnifiedHeapTestWithAllocationBeforeConfigureHeap_AllocationBeforeConfigureH
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithUnifiedHeap::<WithContextMixin_5831>::internal_ctor_28f31(
-            this as *mut WithUnifiedHeap<WithContextMixin_5831>,
-        );
+        WithUnifiedHeap_8bcf::internal_ctor_28f31(this as *mut WithUnifiedHeap_8bcf);
         *(this as *mut *const rt::Table) =
             &raw const UnifiedHeapTestWithAllocationBeforeConfigureHeap_AllocationBeforeConfigureHeap_Test_VTABLE
                 .0
@@ -1187,34 +1183,62 @@ pub static UnifiedHeapTestWithAllocationBeforeConfigureHeap_AllocationBeforeConf
 
 pub unsafe fn start_UnifiedHeapTestWithAllocationBeforeConfigureHeap_AllocationBeforeConfigureHeap_Test_test_info_() {
     *UnifiedHeapTestWithAllocationBeforeConfigureHeap_AllocationBeforeConfigureHeap_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_469e);
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             t_1.p(),
             c"UnifiedHeapTestWithAllocationBeforeConfigureHeap".as_ptr(),
             rt::zeroed!(allocator<i8>),
         );
-        MakeAndRegisterTestInfo(t_1.live(), c"AllocationBeforeConfigureHeap".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 175);
-            t_2.live()
-        }, GetTypeId_b163(), SuiteApiResolver::<WithUnifiedHeap<WithContextMixin_5831>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(), 175), SuiteApiResolver::<WithUnifiedHeap<WithContextMixin_5831>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(), 175), unique_ptr_469e::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<UnifiedHeapTestWithAllocationBeforeConfigureHeap_AllocationBeforeConfigureHeap_Test>>(TestFactoryImpl::<UnifiedHeapTestWithAllocationBeforeConfigureHeap_AllocationBeforeConfigureHeap_Test>::internal_new_06d87());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"AllocationBeforeConfigureHeap".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    175,
+                );
+                t_2.live()
+            },
+            GetTypeId_b163(),
+            SuiteApiResolver::<WithUnifiedHeap_8bcf>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                175,
+            ),
+            SuiteApiResolver::<WithUnifiedHeap_8bcf>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                175,
+            ),
+            unique_ptr_469e::release({
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<
+                        UnifiedHeapTestWithAllocationBeforeConfigureHeap_AllocationBeforeConfigureHeap_Test,
+                    >,
+                >(TestFactoryImpl::<
+                    UnifiedHeapTestWithAllocationBeforeConfigureHeap_AllocationBeforeConfigureHeap_Test,
+                >::internal_new_06d87());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl UnifiedHeapTestWithAllocationBeforeConfigureHeap_AllocationBeforeConfigureHeap_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithUnifiedHeap::<WithContextMixin_5831>::internal_dtor_c6a4d(
-            this as *mut WithUnifiedHeap<WithContextMixin_5831>,
-        );
+        WithUnifiedHeap_8bcf::internal_dtor_c6a4d(this as *mut WithUnifiedHeap_8bcf);
     }
 }
 
@@ -1286,7 +1310,7 @@ impl UnifiedHeapDetachedTest_StandAloneCppGC_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1299,7 +1323,7 @@ impl UnifiedHeapDetachedTest_StandAloneCppGC_Test {
                             _of: std::marker::PhantomData,
                         },
                         208,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1326,7 +1350,7 @@ impl UnifiedHeapDetachedTest_StandAloneCppGC_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1339,7 +1363,7 @@ impl UnifiedHeapDetachedTest_StandAloneCppGC_Test {
                             _of: std::marker::PhantomData,
                         },
                         213,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1368,11 +1392,11 @@ pub static UnifiedHeapDetachedTest_StandAloneCppGC_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_UnifiedHeapDetachedTest_StandAloneCppGC_Test_test_info_() {
     *UnifiedHeapDetachedTest_StandAloneCppGC_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_26ca);
-        string::ctor_0(t_1.p(), c"UnifiedHeapDetachedTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UnifiedHeapDetachedTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StandAloneCppGC".as_ptr(),
@@ -1382,7 +1406,7 @@ pub unsafe fn start_UnifiedHeapDetachedTest_StandAloneCppGC_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1483,11 +1507,11 @@ pub static UnifiedHeapDetachedTest_StandaloneTestingHeap_Test_test_info_: rt::La
 
 pub unsafe fn start_UnifiedHeapDetachedTest_StandaloneTestingHeap_Test_test_info_() {
     *UnifiedHeapDetachedTest_StandaloneTestingHeap_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e7d9);
-        string::ctor_0(t_1.p(), c"UnifiedHeapDetachedTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UnifiedHeapDetachedTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StandaloneTestingHeap".as_ptr(),
@@ -1497,7 +1521,7 @@ pub unsafe fn start_UnifiedHeapDetachedTest_StandaloneTestingHeap_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1778,7 +1802,7 @@ impl WithCppHeapWithCustomSpace_TestWithPlatform {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test {
-    pub base: WithUnifiedHeap<WithContextMixin_1866>,
+    pub base: WithUnifiedHeap_2329,
 }
 
 #[repr(C)]
@@ -1821,9 +1845,7 @@ impl UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test {
             rt::temp!(t_1, vector_CustomSpaceIndex);
             rt::temp!(t_3, unique_ptr_StatisticsReceiver);
             crate::src::heap::cppgc_js::cpp_heap::CppHeap::CollectCustomSpaceStatisticsAtLastGC(
-                WithUnifiedHeap::<WithContextMixin_1866>::cpp_heap(
-                    this as *const WithUnifiedHeap<WithContextMixin_1866>,
-                ),
+                WithUnifiedHeap_2329::cpp_heap(this as *const WithUnifiedHeap_2329),
                 {
                     vector_CustomSpaceIndex::__Cr_ctor_T_494ed(
                         t_1.p(),
@@ -1877,27 +1899,21 @@ impl UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test {
         rt::local!(live_obj, BasicPersistent<GCed, StrongPersistentPolicy>);
         BasicPersistent::<GCed, StrongPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_d86ed(
             live_obj,
-            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_eef50(
-                WithUnifiedHeap::<WithContextMixin_1866>::allocation_handle(
-                    this as *mut WithUnifiedHeap<WithContextMixin_1866>,
-                ),
-            ),
+            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_eef50(WithUnifiedHeap_2329::allocation_handle(
+                this as *mut WithUnifiedHeap_2329,
+            )),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_d4410.p() }),
         );
         let _live_obj = rt::guard(live_obj);
-        cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_eef50(
-            WithUnifiedHeap::<WithContextMixin_1866>::allocation_handle(
-                this as *mut WithUnifiedHeap<WithContextMixin_1866>,
-            ),
-        );
+        cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_eef50(WithUnifiedHeap_2329::allocation_handle(
+            this as *mut WithUnifiedHeap_2329,
+        ));
         {
             let mut t_8 = rt::room!([CustomSpaceIndex; 1]);
             rt::temp!(t_7, vector_CustomSpaceIndex);
             rt::temp!(t_9, unique_ptr_StatisticsReceiver);
             crate::src::heap::cppgc_js::cpp_heap::CppHeap::CollectCustomSpaceStatisticsAtLastGC(
-                WithUnifiedHeap::<WithContextMixin_1866>::cpp_heap(
-                    this as *const WithUnifiedHeap<WithContextMixin_1866>,
-                ),
+                WithUnifiedHeap_2329::cpp_heap(this as *const WithUnifiedHeap_2329),
                 {
                     vector_CustomSpaceIndex::__Cr_ctor_T_494ed(
                         t_7.p(),
@@ -1948,8 +1964,8 @@ impl UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test {
             }
         }
         // Check state after GC.
-        WithUnifiedHeap::<WithContextMixin_1866>::CollectGarbageWithoutEmbedderStack(
-            this as *mut WithUnifiedHeap<WithContextMixin_1866>,
+        WithUnifiedHeap_2329::CollectGarbageWithoutEmbedderStack(
+            this as *mut WithUnifiedHeap_2329,
             heap_sweeping_type::kAtomic,
         );
         {
@@ -1957,9 +1973,7 @@ impl UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test {
             rt::temp!(t_13, vector_CustomSpaceIndex);
             rt::temp!(t_15, unique_ptr_StatisticsReceiver);
             crate::src::heap::cppgc_js::cpp_heap::CppHeap::CollectCustomSpaceStatisticsAtLastGC(
-                WithUnifiedHeap::<WithContextMixin_1866>::cpp_heap(
-                    this as *const WithUnifiedHeap<WithContextMixin_1866>,
-                ),
+                WithUnifiedHeap_2329::cpp_heap(this as *const WithUnifiedHeap_2329),
                 {
                     vector_CustomSpaceIndex::__Cr_ctor_T_494ed(
                         t_13.p(),
@@ -2013,26 +2027,24 @@ impl UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test {
         rt::local!(another_live_obj, BasicPersistent<GCed, StrongPersistentPolicy>);
         BasicPersistent::<GCed, StrongPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_d86ed(
             another_live_obj,
-            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_eef50(
-                WithUnifiedHeap::<WithContextMixin_1866>::allocation_handle(
-                    this as *mut WithUnifiedHeap<WithContextMixin_1866>,
-                ),
-            ),
+            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_eef50(WithUnifiedHeap_2329::allocation_handle(
+                this as *mut WithUnifiedHeap_2329,
+            )),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_d42f9.p() }),
         );
         let _another_live_obj = rt::guard(another_live_obj);
         while PumpMessageLoop(
             V8::GetCurrentPlatform(),
-            WithIsolateMixin::<WithCppHeapWithCustomSpace_TestWithPlatform, 0>::v8_isolate(
-                this as *const WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform, 0>,
+            <WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform>>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform>,
             ),
             message_loop_behavior::kDoNotWait,
         ) {
             // Empty the message loop to avoid finalizing garbage collections through
             // unrelated tasks.
         }
-        WithUnifiedHeap::<WithContextMixin_1866>::CollectGarbageWithoutEmbedderStack(
-            this as *mut WithUnifiedHeap<WithContextMixin_1866>,
+        WithUnifiedHeap_2329::CollectGarbageWithoutEmbedderStack(
+            this as *mut WithUnifiedHeap_2329,
             heap_sweeping_type::kIncrementalAndConcurrent,
         );
         {
@@ -2040,9 +2052,7 @@ impl UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test {
             rt::temp!(t_19, vector_CustomSpaceIndex);
             rt::temp!(t_21, unique_ptr_StatisticsReceiver);
             crate::src::heap::cppgc_js::cpp_heap::CppHeap::CollectCustomSpaceStatisticsAtLastGC(
-                WithUnifiedHeap::<WithContextMixin_1866>::cpp_heap(
-                    this as *const WithUnifiedHeap<WithContextMixin_1866>,
-                ),
+                WithUnifiedHeap_2329::cpp_heap(this as *const WithUnifiedHeap_2329),
                 {
                     vector_CustomSpaceIndex::__Cr_ctor_T_494ed(
                         t_19.p(),
@@ -2067,8 +2077,8 @@ impl UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test {
         }
         while PumpMessageLoop(
             V8::GetCurrentPlatform(),
-            WithIsolateMixin::<WithCppHeapWithCustomSpace_TestWithPlatform, 0>::v8_isolate(
-                this as *const WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform, 0>,
+            <WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform>>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform>,
             ),
             message_loop_behavior::kWaitForWork,
         ) {
@@ -2076,9 +2086,9 @@ impl UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test {
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::new_bool_0(Sweeper::IsSweepingInProgress(
-                            HeapBase::sweeper(WithUnifiedHeap::<WithContextMixin_1866>::cpp_heap(
-                                this as *const WithUnifiedHeap<WithContextMixin_1866>,
-                            ) as *mut HeapBase),
+                            HeapBase::sweeper(
+                                WithUnifiedHeap_2329::cpp_heap(this as *const WithUnifiedHeap_2329) as *mut HeapBase
+                            ),
                         )),
                         expected_result: false,
                     };
@@ -2086,7 +2096,7 @@ impl UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_22, Message);
-                            rt::temp!(t_25, string);
+                            rt::temp!(t_25, basic_string<i8>);
                             rt::temp!(t_24, AssertHelper);
                             Message::ctor(t_22.p());
                             let a_23 = t_22.live() as *const Message;
@@ -2099,7 +2109,7 @@ impl UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 368,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_25.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -2148,9 +2158,7 @@ impl UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithUnifiedHeap::<WithContextMixin_1866>::internal_ctor_bb43b(
-            this as *mut WithUnifiedHeap<WithContextMixin_1866>,
-        );
+        WithUnifiedHeap_2329::internal_ctor_bb43b(this as *mut WithUnifiedHeap_2329);
         *(this as *mut *const rt::Table) =
             &raw const UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -2163,30 +2171,56 @@ pub static UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_T
 
 pub unsafe fn start_UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test_test_info_() {
     *UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fa94);
-        string::ctor_0(t_1.p(), c"UnifiedHeapWithCustomSpaceTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"CollectCustomSpaceStatisticsAtLastGC".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 323);
-            t_2.live()
-        }, GetTypeId_b605(), SuiteApiResolver::<WithUnifiedHeap<WithContextMixin_1866>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(), 323), SuiteApiResolver::<WithUnifiedHeap<WithContextMixin_1866>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(), 323), unique_ptr_fa94::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test>>(TestFactoryImpl::<UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test>::internal_new_56eeb());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UnifiedHeapWithCustomSpaceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"CollectCustomSpaceStatisticsAtLastGC".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    323,
+                );
+                t_2.live()
+            },
+            GetTypeId_b605(),
+            SuiteApiResolver::<WithUnifiedHeap_2329>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                323,
+            ),
+            SuiteApiResolver::<WithUnifiedHeap_2329>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                323,
+            ),
+            unique_ptr_fa94::release({
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test>,
+                >(TestFactoryImpl::<
+                    UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test,
+                >::internal_new_56eeb());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithUnifiedHeap::<WithContextMixin_1866>::internal_dtor_8bba3(
-            this as *mut WithUnifiedHeap<WithContextMixin_1866>,
-        );
+        WithUnifiedHeap_2329::internal_dtor_8bba3(this as *mut WithUnifiedHeap_2329);
     }
 }
 
@@ -2318,11 +2352,11 @@ pub static UnifiedHeapTest_InConstructionObjectReferringToGlobalHandle_Test_test
 
 pub unsafe fn start_UnifiedHeapTest_InConstructionObjectReferringToGlobalHandle_Test_test_info_() {
     *UnifiedHeapTest_InConstructionObjectReferringToGlobalHandle_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_096c);
-        string::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InConstructionObjectReferringToGlobalHandle".as_ptr(),
@@ -2332,7 +2366,7 @@ pub unsafe fn start_UnifiedHeapTest_InConstructionObjectReferringToGlobalHandle_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2479,11 +2513,11 @@ pub static UnifiedHeapTest_ResetReferenceInDestructor_Test_test_info_: rt::Late<
 
 pub unsafe fn start_UnifiedHeapTest_ResetReferenceInDestructor_Test_test_info_() {
     *UnifiedHeapTest_ResetReferenceInDestructor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_91d6);
-        string::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ResetReferenceInDestructor".as_ptr(),
@@ -2493,7 +2527,7 @@ pub unsafe fn start_UnifiedHeapTest_ResetReferenceInDestructor_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2617,7 +2651,7 @@ impl UnifiedHeapTest_OnStackReferencesAreTemporary_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2630,7 +2664,7 @@ impl UnifiedHeapTest_OnStackReferencesAreTemporary_Test {
                             _of: std::marker::PhantomData,
                         },
                         454,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2672,7 +2706,7 @@ impl UnifiedHeapTest_OnStackReferencesAreTemporary_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -2685,7 +2719,7 @@ impl UnifiedHeapTest_OnStackReferencesAreTemporary_Test {
                             _of: std::marker::PhantomData,
                         },
                         462,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2716,11 +2750,11 @@ pub static UnifiedHeapTest_OnStackReferencesAreTemporary_Test_test_info_: rt::La
 
 pub unsafe fn start_UnifiedHeapTest_OnStackReferencesAreTemporary_Test_test_info_() {
     *UnifiedHeapTest_OnStackReferencesAreTemporary_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0a5e);
-        string::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OnStackReferencesAreTemporary".as_ptr(),
@@ -2730,7 +2764,7 @@ pub unsafe fn start_UnifiedHeapTest_OnStackReferencesAreTemporary_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2853,7 +2887,7 @@ impl UnifiedHeapTest_TracedReferenceOnStack_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2866,7 +2900,7 @@ impl UnifiedHeapTest_TracedReferenceOnStack_Test {
                             _of: std::marker::PhantomData,
                         },
                         477,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2891,7 +2925,7 @@ impl UnifiedHeapTest_TracedReferenceOnStack_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -2904,7 +2938,7 @@ impl UnifiedHeapTest_TracedReferenceOnStack_Test {
                             _of: std::marker::PhantomData,
                         },
                         479,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2935,11 +2969,11 @@ pub static UnifiedHeapTest_TracedReferenceOnStack_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_UnifiedHeapTest_TracedReferenceOnStack_Test_test_info_() {
     *UnifiedHeapTest_TracedReferenceOnStack_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_8378_d8378);
-        string::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TracedReferenceOnStack".as_ptr(),
@@ -2949,7 +2983,7 @@ pub unsafe fn start_UnifiedHeapTest_TracedReferenceOnStack_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3072,7 +3106,7 @@ pub unsafe fn StackToHeapTest(v8_isolate: *mut Isolate, op: Operation, target_ha
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -3085,7 +3119,7 @@ pub unsafe fn StackToHeapTest(v8_isolate: *mut Isolate, op: Operation, target_ha
                             _of: std::marker::PhantomData,
                         },
                         530,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3115,7 +3149,7 @@ pub unsafe fn StackToHeapTest(v8_isolate: *mut Isolate, op: Operation, target_ha
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_5, Message);
-                        rt::temp!(t_8, string);
+                        rt::temp!(t_8, basic_string<i8>);
                         rt::temp!(t_7, AssertHelper);
                         Message::ctor(t_5.p());
                         let a_6 = t_5.live() as *const Message;
@@ -3128,7 +3162,7 @@ pub unsafe fn StackToHeapTest(v8_isolate: *mut Isolate, op: Operation, target_ha
                                 _of: std::marker::PhantomData,
                             },
                             535,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_8.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3179,7 +3213,7 @@ pub unsafe fn StackToHeapTest(v8_isolate: *mut Isolate, op: Operation, target_ha
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_9, Message);
-                rt::temp!(t_12, string);
+                rt::temp!(t_12, basic_string<i8>);
                 rt::temp!(t_11, AssertHelper);
                 Message::ctor(t_9.p());
                 let a_10 = t_9.live() as *const Message;
@@ -3192,7 +3226,7 @@ pub unsafe fn StackToHeapTest(v8_isolate: *mut Isolate, op: Operation, target_ha
                         _of: std::marker::PhantomData,
                     },
                     547,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_12.p(),
                             &raw const gtest_are_.assertion_result,
@@ -3217,7 +3251,7 @@ pub unsafe fn StackToHeapTest(v8_isolate: *mut Isolate, op: Operation, target_ha
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_13, Message);
-                rt::temp!(t_16, string);
+                rt::temp!(t_16, basic_string<i8>);
                 rt::temp!(t_15, AssertHelper);
                 Message::ctor(t_13.p());
                 let a_14 = t_13.live() as *const Message;
@@ -3230,7 +3264,7 @@ pub unsafe fn StackToHeapTest(v8_isolate: *mut Isolate, op: Operation, target_ha
                         _of: std::marker::PhantomData,
                     },
                     549,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_16.p(),
                             &raw const gtest_are_.assertion_result,
@@ -3260,7 +3294,7 @@ pub unsafe fn StackToHeapTest(v8_isolate: *mut Isolate, op: Operation, target_ha
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_17, Message);
-                rt::temp!(t_20, string);
+                rt::temp!(t_20, basic_string<i8>);
                 rt::temp!(t_19, AssertHelper);
                 Message::ctor(t_17.p());
                 let a_18 = t_17.live() as *const Message;
@@ -3273,7 +3307,7 @@ pub unsafe fn StackToHeapTest(v8_isolate: *mut Isolate, op: Operation, target_ha
                         _of: std::marker::PhantomData,
                     },
                     552,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_20.p(),
                             &raw const gtest_are_.assertion_result,
@@ -3309,7 +3343,7 @@ pub unsafe fn StackToHeapTest(v8_isolate: *mut Isolate, op: Operation, target_ha
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_21, Message);
-                rt::temp!(t_24, string);
+                rt::temp!(t_24, basic_string<i8>);
                 rt::temp!(t_23, AssertHelper);
                 Message::ctor(t_21.p());
                 let a_22 = t_21.live() as *const Message;
@@ -3322,7 +3356,7 @@ pub unsafe fn StackToHeapTest(v8_isolate: *mut Isolate, op: Operation, target_ha
                         _of: std::marker::PhantomData,
                     },
                     561,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_24.p(),
                             &raw const gtest_are_.assertion_result,
@@ -3377,7 +3411,7 @@ pub unsafe fn HeapToStackTest(v8_isolate: *mut Isolate, op: Operation, target_ha
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -3390,7 +3424,7 @@ pub unsafe fn HeapToStackTest(v8_isolate: *mut Isolate, op: Operation, target_ha
                             _of: std::marker::PhantomData,
                         },
                         579,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3420,7 +3454,7 @@ pub unsafe fn HeapToStackTest(v8_isolate: *mut Isolate, op: Operation, target_ha
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_5, Message);
-                        rt::temp!(t_8, string);
+                        rt::temp!(t_8, basic_string<i8>);
                         rt::temp!(t_7, AssertHelper);
                         Message::ctor(t_5.p());
                         let a_6 = t_5.live() as *const Message;
@@ -3433,7 +3467,7 @@ pub unsafe fn HeapToStackTest(v8_isolate: *mut Isolate, op: Operation, target_ha
                                 _of: std::marker::PhantomData,
                             },
                             584,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_8.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3484,7 +3518,7 @@ pub unsafe fn HeapToStackTest(v8_isolate: *mut Isolate, op: Operation, target_ha
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_9, Message);
-                rt::temp!(t_12, string);
+                rt::temp!(t_12, basic_string<i8>);
                 rt::temp!(t_11, AssertHelper);
                 Message::ctor(t_9.p());
                 let a_10 = t_9.live() as *const Message;
@@ -3497,7 +3531,7 @@ pub unsafe fn HeapToStackTest(v8_isolate: *mut Isolate, op: Operation, target_ha
                         _of: std::marker::PhantomData,
                     },
                     596,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_12.p(),
                             &raw const gtest_are_.assertion_result,
@@ -3522,7 +3556,7 @@ pub unsafe fn HeapToStackTest(v8_isolate: *mut Isolate, op: Operation, target_ha
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_13, Message);
-                rt::temp!(t_16, string);
+                rt::temp!(t_16, basic_string<i8>);
                 rt::temp!(t_15, AssertHelper);
                 Message::ctor(t_13.p());
                 let a_14 = t_13.live() as *const Message;
@@ -3535,7 +3569,7 @@ pub unsafe fn HeapToStackTest(v8_isolate: *mut Isolate, op: Operation, target_ha
                         _of: std::marker::PhantomData,
                     },
                     598,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_16.p(),
                             &raw const gtest_are_.assertion_result,
@@ -3565,7 +3599,7 @@ pub unsafe fn HeapToStackTest(v8_isolate: *mut Isolate, op: Operation, target_ha
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_17, Message);
-                rt::temp!(t_20, string);
+                rt::temp!(t_20, basic_string<i8>);
                 rt::temp!(t_19, AssertHelper);
                 Message::ctor(t_17.p());
                 let a_18 = t_17.live() as *const Message;
@@ -3578,7 +3612,7 @@ pub unsafe fn HeapToStackTest(v8_isolate: *mut Isolate, op: Operation, target_ha
                         _of: std::marker::PhantomData,
                     },
                     601,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_20.p(),
                             &raw const gtest_are_.assertion_result,
@@ -3614,7 +3648,7 @@ pub unsafe fn HeapToStackTest(v8_isolate: *mut Isolate, op: Operation, target_ha
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_21, Message);
-                rt::temp!(t_24, string);
+                rt::temp!(t_24, basic_string<i8>);
                 rt::temp!(t_23, AssertHelper);
                 Message::ctor(t_21.p());
                 let a_22 = t_21.live() as *const Message;
@@ -3627,7 +3661,7 @@ pub unsafe fn HeapToStackTest(v8_isolate: *mut Isolate, op: Operation, target_ha
                         _of: std::marker::PhantomData,
                     },
                     610,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_24.p(),
                             &raw const gtest_are_.assertion_result,
@@ -3674,7 +3708,7 @@ pub unsafe fn StackToStackTest(v8_isolate: *mut Isolate, op: Operation, target_h
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -3687,7 +3721,7 @@ pub unsafe fn StackToStackTest(v8_isolate: *mut Isolate, op: Operation, target_h
                             _of: std::marker::PhantomData,
                         },
                         625,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3717,7 +3751,7 @@ pub unsafe fn StackToStackTest(v8_isolate: *mut Isolate, op: Operation, target_h
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_5, Message);
-                        rt::temp!(t_8, string);
+                        rt::temp!(t_8, basic_string<i8>);
                         rt::temp!(t_7, AssertHelper);
                         Message::ctor(t_5.p());
                         let a_6 = t_5.live() as *const Message;
@@ -3730,7 +3764,7 @@ pub unsafe fn StackToStackTest(v8_isolate: *mut Isolate, op: Operation, target_h
                                 _of: std::marker::PhantomData,
                             },
                             630,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_8.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3781,7 +3815,7 @@ pub unsafe fn StackToStackTest(v8_isolate: *mut Isolate, op: Operation, target_h
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_9, Message);
-                rt::temp!(t_12, string);
+                rt::temp!(t_12, basic_string<i8>);
                 rt::temp!(t_11, AssertHelper);
                 Message::ctor(t_9.p());
                 let a_10 = t_9.live() as *const Message;
@@ -3794,7 +3828,7 @@ pub unsafe fn StackToStackTest(v8_isolate: *mut Isolate, op: Operation, target_h
                         _of: std::marker::PhantomData,
                     },
                     642,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_12.p(),
                             &raw const gtest_are_.assertion_result,
@@ -3819,7 +3853,7 @@ pub unsafe fn StackToStackTest(v8_isolate: *mut Isolate, op: Operation, target_h
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_13, Message);
-                rt::temp!(t_16, string);
+                rt::temp!(t_16, basic_string<i8>);
                 rt::temp!(t_15, AssertHelper);
                 Message::ctor(t_13.p());
                 let a_14 = t_13.live() as *const Message;
@@ -3832,7 +3866,7 @@ pub unsafe fn StackToStackTest(v8_isolate: *mut Isolate, op: Operation, target_h
                         _of: std::marker::PhantomData,
                     },
                     644,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_16.p(),
                             &raw const gtest_are_.assertion_result,
@@ -3858,7 +3892,7 @@ pub unsafe fn StackToStackTest(v8_isolate: *mut Isolate, op: Operation, target_h
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_17, Message);
-                rt::temp!(t_20, string);
+                rt::temp!(t_20, basic_string<i8>);
                 rt::temp!(t_19, AssertHelper);
                 Message::ctor(t_17.p());
                 let a_18 = t_17.live() as *const Message;
@@ -3871,7 +3905,7 @@ pub unsafe fn StackToStackTest(v8_isolate: *mut Isolate, op: Operation, target_h
                         _of: std::marker::PhantomData,
                     },
                     647,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_20.p(),
                             &raw const gtest_are_.assertion_result,
@@ -3907,7 +3941,7 @@ pub unsafe fn StackToStackTest(v8_isolate: *mut Isolate, op: Operation, target_h
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_21, Message);
-                rt::temp!(t_24, string);
+                rt::temp!(t_24, basic_string<i8>);
                 rt::temp!(t_23, AssertHelper);
                 Message::ctor(t_21.p());
                 let a_22 = t_21.live() as *const Message;
@@ -3920,7 +3954,7 @@ pub unsafe fn StackToStackTest(v8_isolate: *mut Isolate, op: Operation, target_h
                         _of: std::marker::PhantomData,
                     },
                     656,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_24.p(),
                             &raw const gtest_are_.assertion_result,
@@ -4062,11 +4096,11 @@ pub static UnifiedHeapTest_TracedReferenceMove_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_UnifiedHeapTest_TracedReferenceMove_Test_test_info_() {
     *UnifiedHeapTest_TracedReferenceMove_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_2c71);
-            string::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TracedReferenceMove".as_ptr(),
@@ -4076,7 +4110,7 @@ pub unsafe fn start_UnifiedHeapTest_TracedReferenceMove_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4240,11 +4274,11 @@ pub static UnifiedHeapTest_TracedReferenceCopy_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_UnifiedHeapTest_TracedReferenceCopy_Test_test_info_() {
     *UnifiedHeapTest_TracedReferenceCopy_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_c812);
-            string::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TracedReferenceCopy".as_ptr(),
@@ -4254,7 +4288,7 @@ pub unsafe fn start_UnifiedHeapTest_TracedReferenceCopy_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4382,7 +4416,7 @@ impl UnifiedHeapTest_TracingInEphemerons_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -4395,7 +4429,7 @@ impl UnifiedHeapTest_TracingInEphemerons_Test {
                                 _of: std::marker::PhantomData,
                             },
                             721,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4483,11 +4517,11 @@ pub static UnifiedHeapTest_TracingInEphemerons_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_UnifiedHeapTest_TracingInEphemerons_Test_test_info_() {
     *UnifiedHeapTest_TracingInEphemerons_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_016d_8016d);
-            string::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TracingInEphemerons".as_ptr(),
@@ -4497,7 +4531,7 @@ pub unsafe fn start_UnifiedHeapTest_TracingInEphemerons_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4654,11 +4688,11 @@ pub static UnifiedHeapTest_TracedReferenceHandlesDoNotLeak_Test_test_info_: rt::
 
 pub unsafe fn start_UnifiedHeapTest_TracedReferenceHandlesDoNotLeak_Test_test_info_() {
     *UnifiedHeapTest_TracedReferenceHandlesDoNotLeak_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0a29);
-        string::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TracedReferenceHandlesDoNotLeak".as_ptr(),
@@ -4668,7 +4702,7 @@ pub unsafe fn start_UnifiedHeapTest_TracedReferenceHandlesDoNotLeak_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4831,11 +4865,11 @@ pub static UnifiedHeapTest_WrapperWithTracedReferenceData_Test_test_info_: rt::L
 
 pub unsafe fn start_UnifiedHeapTest_WrapperWithTracedReferenceData_Test_test_info_() {
     *UnifiedHeapTest_WrapperWithTracedReferenceData_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e99d);
-        string::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WrapperWithTracedReferenceData".as_ptr(),
@@ -4845,7 +4879,7 @@ pub unsafe fn start_UnifiedHeapTest_WrapperWithTracedReferenceData_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5031,11 +5065,11 @@ pub static UnifiedHeapTest_CppgcSweepingDuringMinorV8Sweeping_Test_test_info_: r
 
 pub unsafe fn start_UnifiedHeapTest_CppgcSweepingDuringMinorV8Sweeping_Test_test_info_() {
     *UnifiedHeapTest_CppgcSweepingDuringMinorV8Sweeping_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_2ed5_e2ed5);
-        string::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CppgcSweepingDuringMinorV8Sweeping".as_ptr(),
@@ -5045,7 +5079,7 @@ pub unsafe fn start_UnifiedHeapTest_CppgcSweepingDuringMinorV8Sweeping_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5365,11 +5399,15 @@ pub static UnifiedHeapTestWithRandomGCInterval_AllocationTimeout_Test_test_info_
 
 pub unsafe fn start_UnifiedHeapTestWithRandomGCInterval_AllocationTimeout_Test_test_info_() {
     *UnifiedHeapTestWithRandomGCInterval_AllocationTimeout_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0c4d);
-        string::ctor_0(t_1.p(), c"UnifiedHeapTestWithRandomGCInterval".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"UnifiedHeapTestWithRandomGCInterval".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllocationTimeout".as_ptr(),
@@ -5379,7 +5417,7 @@ pub unsafe fn start_UnifiedHeapTestWithRandomGCInterval_AllocationTimeout_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5609,14 +5647,14 @@ pub static UnifiedHeapMinimalTest_UsingV8Locker_Test_test_info_: rt::Late<*mut T
 
 pub unsafe fn start_UnifiedHeapMinimalTest_UsingV8Locker_Test_test_info_() {
     *UnifiedHeapMinimalTest_UsingV8Locker_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_57da_757da);
-        string::ctor_0(t_1.p(), c"UnifiedHeapMinimalTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UnifiedHeapMinimalTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"UsingV8Locker".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 900);
             t_2.live()
@@ -5744,11 +5782,11 @@ pub static UnifiedHeapTest_WrappedWithConservativeGCInCtor_Test_test_info_: rt::
 
 pub unsafe fn start_UnifiedHeapTest_WrappedWithConservativeGCInCtor_Test_test_info_() {
     *UnifiedHeapTest_WrappedWithConservativeGCInCtor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2b97);
-        string::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WrappedWithConservativeGCInCtor".as_ptr(),
@@ -5758,7 +5796,7 @@ pub unsafe fn start_UnifiedHeapTest_WrappedWithConservativeGCInCtor_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5932,11 +5970,11 @@ pub static UnifiedHeapTest_TriggerGCWithNoIncrementalMarking_Test_test_info_: rt
 
 pub unsafe fn start_UnifiedHeapTest_TriggerGCWithNoIncrementalMarking_Test_test_info_() {
     *UnifiedHeapTest_TriggerGCWithNoIncrementalMarking_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_b264_ab264);
-        string::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TriggerGCWithNoIncrementalMarking".as_ptr(),
@@ -5946,7 +5984,7 @@ pub unsafe fn start_UnifiedHeapTest_TriggerGCWithNoIncrementalMarking_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

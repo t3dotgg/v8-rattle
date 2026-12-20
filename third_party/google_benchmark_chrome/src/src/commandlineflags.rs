@@ -21,9 +21,9 @@ use crate::lib::__vector::vector::vector_string;
 use crate::lib::ctype::{isalnum, tolower, toupper};
 use crate::lib::map::map_string_string;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, op_eq_i8_char_traits_i8_allocator_i8, string,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, op_eq_i8_char_traits_i8_allocator_i8,
 };
 use crate::test_::benchmarks::cpp::copies::lib::__algorithm::transform::transform_575f;
 use crate::third_party::google_benchmark_chrome::src::src::string_util::StrSplit;
@@ -31,7 +31,7 @@ use crate::third_party::google_benchmark_chrome::src::src::string_util::StrSplit
 /// Parses 'str' for a 32-bit signed integer.  If successful, writes
 /// the result to *value and returns true; otherwise leaves *value
 /// unchanged and returns false.
-pub unsafe fn ParseInt32(src_text: *const string, str_: *const i8, value: *mut i32) -> bool {
+pub unsafe fn ParseInt32(src_text: *const basic_string<i8>, str_: *const i8, value: *mut i32) -> bool {
     // Parses the environment variable as a decimal integer.
     let mut end: *mut i8 = std::ptr::null_mut::<i8>();
     let long_value = strtol(str_, &raw mut end, 10); // NOLINT
@@ -83,7 +83,7 @@ pub unsafe fn ParseInt32(src_text: *const string, str_: *const i8, value: *mut i
 
 /// Parses 'str' for a double.  If successful, writes the result to *value and
 /// returns true; otherwise leaves *value unchanged and returns false.
-pub unsafe fn ParseDouble(src_text: *const string, str_: *const i8, value: *mut f64) -> bool {
+pub unsafe fn ParseDouble(src_text: *const basic_string<i8>, str_: *const i8, value: *mut f64) -> bool {
     // Parses the environment variable as a decimal integer.
     let mut end: *mut i8 = std::ptr::null_mut::<i8>();
     let double_value = strtod(str_, &raw mut end); // NOLINT
@@ -111,15 +111,15 @@ pub unsafe fn ParseDouble(src_text: *const string, str_: *const i8, value: *mut 
 
 /// Parses 'str' into KV pairs. If successful, writes the result to *value and
 /// returns true; otherwise leaves *value unchanged and returns false.
-pub unsafe fn ParseKvPairs(src_text: *const string, str_: *const i8, value: *mut map_string_string) -> bool {
+pub unsafe fn ParseKvPairs(src_text: *const basic_string<i8>, str_: *const i8, value: *mut map_string_string) -> bool {
     rt::local!(kvs, map_string_string);
     map_string_string::ctor(kvs);
     let _kvs = rt::guard(kvs);
     {
         rt::local!(range_1, vector_string);
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), str_, rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), str_, rt::zeroed!(allocator<i8>));
             StrSplit(range_1, t_1.live(), b',' as i8);
         }
         let _range_1 = rt::guard(range_1);
@@ -171,52 +171,59 @@ pub unsafe fn ParseKvPairs(src_text: *const string, str_: *const i8, value: *mut
 /// Returns the name of the environment variable corresponding to the
 /// given flag.  For example, FlagToEnvVar("foo") will return
 /// "BENCHMARK_FOO" in the open-source version.
-pub unsafe fn FlagToEnvVar(ret: *mut string, flag: *const i8) {
-    rt::local!(flag_str, string);
-    string::ctor_0(flag_str, flag, rt::zeroed!(allocator<i8>));
+pub unsafe fn FlagToEnvVar(ret: *mut basic_string<i8>, flag: *const i8) {
+    rt::local!(flag_str, basic_string<i8>);
+    <basic_string<i8>>::ctor_0(flag_str, flag, rt::zeroed!(allocator<i8>));
     let _flag_str = rt::guard(flag_str);
-    string::ctor(ret);
+    <basic_string<i8>>::ctor(ret);
     let _env_var = rt::guard(ret);
     let mut i: usize = 0;
-    while i != string::__Cr_length_const_f9999(flag_str) {
-        string::op_add_assign(ret, toupper(*string::__Cr_c_str_const_e0295(flag_str).add(i) as i32) as i8);
+    while i != <basic_string<i8>>::__Cr_length_const_f9999(flag_str) {
+        <basic_string<i8>>::op_add_assign(
+            ret,
+            toupper(*<basic_string<i8>>::__Cr_c_str_const_e0295(flag_str).add(i) as i32) as i8,
+        );
         i = i.wrapping_add(1);
     }
     core::mem::forget(_env_var);
 }
 
 pub unsafe fn BoolFromEnv(flag: *const i8, default_val: bool) -> bool {
-    rt::local!(env_var, string);
+    rt::local!(env_var, basic_string<i8>);
     FlagToEnvVar(env_var, flag);
     let _env_var = rt::guard(env_var);
-    let value_str = getenv(string::__Cr_c_str_const_e0295(env_var)) as *const i8;
+    let value_str = getenv(<basic_string<i8>>::__Cr_c_str_const_e0295(env_var)) as *const i8;
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         if value_str.is_null() {
             default_val
         } else {
-            string::ctor_0(t_1.p(), value_str, rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), value_str, rt::zeroed!(allocator<i8>));
             IsTruthyFlagValue(t_1.live())
         }
     }
 }
 
 pub unsafe fn Int32FromEnv(flag: *const i8, default_val: i32) -> i32 {
-    rt::local!(env_var, string);
+    rt::local!(env_var, basic_string<i8>);
     FlagToEnvVar(env_var, flag);
     let _env_var = rt::guard(env_var);
-    let value_str = getenv(string::__Cr_c_str_const_e0295(env_var)) as *const i8;
+    let value_str = getenv(<basic_string<i8>>::__Cr_c_str_const_e0295(env_var)) as *const i8;
     let mut value = default_val;
     if {
-        rt::temp!(t_2, string);
-        rt::temp!(t_1, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_1, basic_string<i8>);
         value_str.is_null()
             || !ParseInt32(
                 {
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                         t_1.p(),
                         {
-                            string::ctor_0(t_2.p(), c"Environment variable ".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(
+                                t_2.p(),
+                                c"Environment variable ".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             t_2.live()
                         },
                         env_var,
@@ -233,21 +240,25 @@ pub unsafe fn Int32FromEnv(flag: *const i8, default_val: i32) -> i32 {
 }
 
 pub unsafe fn DoubleFromEnv(flag: *const i8, default_val: f64) -> f64 {
-    rt::local!(env_var, string);
+    rt::local!(env_var, basic_string<i8>);
     FlagToEnvVar(env_var, flag);
     let _env_var = rt::guard(env_var);
-    let value_str = getenv(string::__Cr_c_str_const_e0295(env_var)) as *const i8;
+    let value_str = getenv(<basic_string<i8>>::__Cr_c_str_const_e0295(env_var)) as *const i8;
     let mut value = default_val;
     if {
-        rt::temp!(t_2, string);
-        rt::temp!(t_1, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_1, basic_string<i8>);
         value_str.is_null()
             || !ParseDouble(
                 {
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                         t_1.p(),
                         {
-                            string::ctor_0(t_2.p(), c"Environment variable ".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(
+                                t_2.p(),
+                                c"Environment variable ".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             t_2.live()
                         },
                         env_var,
@@ -264,18 +275,18 @@ pub unsafe fn DoubleFromEnv(flag: *const i8, default_val: f64) -> f64 {
 }
 
 pub unsafe fn StringFromEnv(flag: *const i8, default_val: *const i8) -> *const i8 {
-    rt::local!(env_var, string);
+    rt::local!(env_var, basic_string<i8>);
     FlagToEnvVar(env_var, flag);
     let _env_var = rt::guard(env_var);
-    let value = getenv(string::__Cr_c_str_const_e0295(env_var)) as *const i8;
+    let value = getenv(<basic_string<i8>>::__Cr_c_str_const_e0295(env_var)) as *const i8;
     if value.is_null() { default_val } else { value }
 }
 
 pub unsafe fn KvPairsFromEnv(ret: *mut map_string_string, flag: *const i8, default_val: *mut map_string_string) {
-    rt::local!(env_var, string);
+    rt::local!(env_var, basic_string<i8>);
     FlagToEnvVar(env_var, flag);
     let _env_var = rt::guard(env_var);
-    let value_str = getenv(string::__Cr_c_str_const_e0295(env_var)) as *const i8;
+    let value_str = getenv(<basic_string<i8>>::__Cr_c_str_const_e0295(env_var)) as *const i8;
     if value_str.is_null() {
         map_string_string::ctor_T(ret, default_val);
         return;
@@ -284,7 +295,7 @@ pub unsafe fn KvPairsFromEnv(ret: *mut map_string_string, flag: *const i8, defau
     map_string_string::ctor(value);
     let _value = rt::guard(value);
     if {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8(t_1.p(), c"Environment variable ".as_ptr(), env_var);
         !ParseKvPairs(t_1.live(), value_str, value)
     } {
@@ -305,19 +316,19 @@ pub unsafe fn ParseFlagValue(str_: *const i8, flag: *const i8, def_optional: boo
         return std::ptr::null::<i8>();
     }
     // The flag must start with "--".
-    let mut flag_str = rt::room!(string);
+    let mut flag_str = rt::room!(basic_string<i8>);
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
-        string::ctor_0(t_1.p(), c"--".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"--".as_ptr(), rt::zeroed!(allocator<i8>));
         op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(&raw mut flag_str, t_1.live(), {
-            string::ctor_0(t_2.p(), flag, rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_2.p(), flag, rt::zeroed!(allocator<i8>));
             t_2.live()
         });
     }
     let _flag_str = rt::guard(&raw mut flag_str);
-    let flag_len = string::__Cr_length_const_f9999(&raw const flag_str);
-    if strncmp(str_, string::__Cr_c_str_const_e0295(&raw const flag_str), flag_len) != 0 {
+    let flag_len = <basic_string<i8>>::__Cr_length_const_f9999(&raw const flag_str);
+    if strncmp(str_, <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const flag_str), flag_len) != 0 {
         return std::ptr::null::<i8>();
     }
     // Skips the flag name.
@@ -345,8 +356,8 @@ pub unsafe fn ParseBoolFlag(str_: *const i8, flag: *const i8, value: *mut bool) 
     }
     // Converts the string value to a bool.
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), value_str, rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), value_str, rt::zeroed!(allocator<i8>));
         *value = IsTruthyFlagValue(t_1.live());
     }
     true
@@ -361,12 +372,12 @@ pub unsafe fn ParseInt32Flag(str_: *const i8, flag: *const i8, value: *mut i32) 
     }
     // Sets *value to the value of the flag.
     {
-        rt::temp!(t_2, string);
-        rt::temp!(t_1, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_1, basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
             t_1.p(),
             {
-                string::ctor_0(t_2.p(), c"The value of flag --".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"The value of flag --".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             },
             flag,
@@ -384,12 +395,12 @@ pub unsafe fn ParseDoubleFlag(str_: *const i8, flag: *const i8, value: *mut f64)
     }
     // Sets *value to the value of the flag.
     {
-        rt::temp!(t_2, string);
-        rt::temp!(t_1, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_1, basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
             t_1.p(),
             {
-                string::ctor_0(t_2.p(), c"The value of flag --".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"The value of flag --".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             },
             flag,
@@ -398,14 +409,14 @@ pub unsafe fn ParseDoubleFlag(str_: *const i8, flag: *const i8, value: *mut f64)
     }
 }
 
-pub unsafe fn ParseStringFlag(str_: *const i8, flag: *const i8, value: *mut string) -> bool {
+pub unsafe fn ParseStringFlag(str_: *const i8, flag: *const i8, value: *mut basic_string<i8>) -> bool {
     // Gets the value of the flag as a string.
     let value_str = ParseFlagValue(str_, flag, false);
     // Aborts if the parsing failed.
     if value_str.is_null() {
         return false;
     }
-    string::op_assign_i8_ptr(value, value_str);
+    <basic_string<i8>>::op_assign_i8_ptr(value, value_str);
     true
 }
 
@@ -417,8 +428,8 @@ pub unsafe fn ParseKeyValueFlag(str_: *const i8, flag: *const i8, value: *mut ma
     {
         rt::local!(range_1, vector_string);
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), value_str, rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), value_str, rt::zeroed!(allocator<i8>));
             StrSplit(range_1, t_1.live(), b',' as i8);
         }
         let _range_1 = rt::guard(range_1);
@@ -441,20 +452,20 @@ pub unsafe fn ParseKeyValueFlag(str_: *const i8, flag: *const i8, value: *mut ma
 
 pub unsafe fn IsFlag(str_: *const i8, flag: *const i8) -> bool { !ParseFlagValue(str_, flag, true).is_null() }
 
-pub unsafe fn IsTruthyFlagValue(value: *const string) -> bool {
-    if string::__Cr_size_const_a6eef(value) == 1 {
-        let v = *string::__Cr_op_index_usize_const_95e27(value, 0);
+pub unsafe fn IsTruthyFlagValue(value: *const basic_string<i8>) -> bool {
+    if <basic_string<i8>>::__Cr_size_const_a6eef(value) == 1 {
+        let v = *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(value, 0);
         return isalnum(v as i32) != 0
             && !(v as u8 == b'0' || v as u8 == b'f' || v as u8 == b'F' || v as u8 == b'n' || v as u8 == b'N');
     }
-    if !string::__Cr_empty_const_672c8(value) {
-        rt::local!(value_lower, string);
-        string::__Cr_ctor_string_ref_366d5(value_lower, value);
+    if !<basic_string<i8>>::__Cr_empty_const_672c8(value) {
+        rt::local!(value_lower, basic_string<i8>);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(value_lower, value);
         let _value_lower = rt::guard(value_lower);
         transform_575f(
-            string::__Cr_begin_97e26(value_lower),
-            string::end(value_lower),
-            string::__Cr_begin_97e26(value_lower),
+            <basic_string<i8>>::__Cr_begin_97e26(value_lower),
+            <basic_string<i8>>::end(value_lower),
+            <basic_string<i8>>::__Cr_begin_97e26(value_lower),
             IsTruthyFlagValue_Lambda { _empty: 0 },
         );
         return !(op_eq_i8_char_traits_i8_allocator_i8(value_lower, c"false".as_ptr())

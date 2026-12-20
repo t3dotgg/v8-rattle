@@ -26,6 +26,7 @@ void **rt_heap_functions(uintptr_t (*begin)(void)) {
     begin_thread = begin;
     return rt_heap;
 }
+void rt_thread_begins(uintptr_t (*prepare)(void), size_t stack_size); // thread.c
 
 void *rt_aligned(size_t size, size_t align);
 
@@ -68,12 +69,13 @@ done:
     return block;
 }
 
-// Whether the program has begun. Then C has started this thread, and it gets thread locals here, so that the door works.
+// Whether the program has begun. Then C has started this thread, and it gets thread locals here, so that the door works. They are in the thread's static memory, which is there
+// for as long as the thread is: libc still frees something after the last destructor.
 static int begins(void) {
     static __thread int is_beginning;
     if (rt_heap[0] == (void *)rt_early_malloc || is_beginning) return 0;
     is_beginning = 1;
-    begin_thread();
+    rt_thread_begins(begin_thread, 0);
     is_beginning = 0;
     return 1;
 }
@@ -97,15 +99,16 @@ void *rt_early_realloc(void *block, size_t size) {
 
 // ------------------------------------------------------------------------------------------------- the other names
 
+static int is_power_of_2(size_t align) { return align && !(align & (align - 1)); }
 int posix_memalign(void **block, size_t align, size_t size) {
-    if (align & (align - 1) || align < sizeof(void *)) return EINVAL;
+    if (!is_power_of_2(align) || align < sizeof(void *)) return EINVAL;
     void *new = rt_aligned(size, align);
     return new ? *block = new, 0 : ENOMEM;
 }
-void *aligned_alloc(size_t align, size_t size) { return rt_aligned(size, align); }
-void *memalign(size_t align, size_t size) { return rt_aligned(size, align); }
+void *aligned_alloc(size_t align, size_t size) { return is_power_of_2(align) ? rt_aligned(size, align) : (errno = EINVAL, NULL); }
+void *memalign(size_t align, size_t size) { return aligned_alloc(align, size); }
 void *valloc(size_t size) { return rt_aligned(size, PAGE); }
-void *pvalloc(size_t size) { return rt_aligned((size + PAGE - 1) & -(size_t)PAGE, PAGE); }
+void *pvalloc(size_t size) { return size > -(size_t)PAGE ? (errno = ENOMEM, NULL) : rt_aligned((size + PAGE - 1) & -(size_t)PAGE, PAGE); }
 void cfree(void *block) { free(block); }
 
 int __posix_memalign(void **, size_t, size_t) __attribute__((alias("posix_memalign")));

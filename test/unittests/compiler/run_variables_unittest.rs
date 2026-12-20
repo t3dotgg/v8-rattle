@@ -18,7 +18,7 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 use crate::src::api::api::Utils;
 use crate::src::base::strings::SNPrintF;
@@ -28,12 +28,12 @@ use crate::src::objects::objects::Object;
 use crate::src::utils::utils::PrintF;
 use crate::test_::unittests::compiler::function_tester::FunctionTester;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithContext;
-use crate::test_::unittests::test_utils::{WithContextMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithContextMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_TestWithContext, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -370,7 +370,7 @@ pub unsafe fn RunVariableTests(
         let test_case = test_cases.__Cr_op_index_usize_const_0f167(i);
         rt::local!(buffer, __Cr_array_b7f31<i8, 512>);
         SNPrintF(
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<512>(buffer),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<512>(buffer),
             source_format.data(),
             rt::va!((*test_case).code.data()),
         );
@@ -431,7 +431,7 @@ pub unsafe fn RunVariableTests(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunVariablesTest_StackLoadVariables_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -466,18 +466,14 @@ pub static RunVariablesTest_StackLoadVariables_Test_VTABLE: rt::Const<(
 impl RunVariablesTest_StackLoadVariables_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunVariablesTest_StackLoadVariables_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         RunVariableTests(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             *RunVariablesTest_StackLoadVariables_Test_TestBody_source.p(),
             __Cr_span_af3c9::<TestCase, *const TestCase>::new_T_461::<11>(kLoadTests.p()),
         );
@@ -489,11 +485,11 @@ pub static RunVariablesTest_StackLoadVariables_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_RunVariablesTest_StackLoadVariables_Test_test_info_() {
     *RunVariablesTest_StackLoadVariables_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_bdae);
-            string::ctor_0(t_1.p(), c"RunVariablesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunVariablesTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"StackLoadVariables".as_ptr(),
@@ -503,7 +499,7 @@ pub unsafe fn start_RunVariablesTest_StackLoadVariables_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -515,11 +511,11 @@ pub unsafe fn start_RunVariablesTest_StackLoadVariables_Test_test_info_() {
                     t_2.live()
                 },
                 GetTypeId_TestWithContext(),
-                SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                     c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(),
                     97,
                 ),
-                SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                     c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(),
                     97,
                 ),
@@ -536,9 +532,7 @@ pub unsafe fn start_RunVariablesTest_StackLoadVariables_Test_test_info_() {
 impl RunVariablesTest_StackLoadVariables_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -552,7 +546,7 @@ pub static RunVariablesTest_StackLoadVariables_Test_TestBody_source: rt::Const<b
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunVariablesTest_ContextLoadVariables_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -587,18 +581,14 @@ pub static RunVariablesTest_ContextLoadVariables_Test_VTABLE: rt::Const<(
 impl RunVariablesTest_ContextLoadVariables_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunVariablesTest_ContextLoadVariables_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         RunVariableTests(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             *RunVariablesTest_ContextLoadVariables_Test_TestBody_source.p(),
             __Cr_span_af3c9::<TestCase, *const TestCase>::new_T_461::<11>(kLoadTests.p()),
         );
@@ -609,11 +599,11 @@ pub static RunVariablesTest_ContextLoadVariables_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_RunVariablesTest_ContextLoadVariables_Test_test_info_() {
     *RunVariablesTest_ContextLoadVariables_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_aaf2);
-        string::ctor_0(t_1.p(), c"RunVariablesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunVariablesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ContextLoadVariables".as_ptr(),
@@ -623,7 +613,7 @@ pub unsafe fn start_RunVariablesTest_ContextLoadVariables_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -635,11 +625,11 @@ pub unsafe fn start_RunVariablesTest_ContextLoadVariables_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(),
                 102,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(),
                 102,
             ),
@@ -656,9 +646,7 @@ pub unsafe fn start_RunVariablesTest_ContextLoadVariables_Test_test_info_() {
 impl RunVariablesTest_ContextLoadVariables_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -673,7 +661,7 @@ pub static RunVariablesTest_ContextLoadVariables_Test_TestBody_source: rt::Const
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunVariablesTest_StackStoreVariables_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -708,18 +696,14 @@ pub static RunVariablesTest_StackStoreVariables_Test_VTABLE: rt::Const<(
 impl RunVariablesTest_StackStoreVariables_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunVariablesTest_StackStoreVariables_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         RunVariableTests(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             *RunVariablesTest_StackStoreVariables_Test_TestBody_source.p(),
             __Cr_span_af3c9::<TestCase, *const TestCase>::new_T_461::<6>(kStoreTests.p()),
         );
@@ -731,11 +715,11 @@ pub static RunVariablesTest_StackStoreVariables_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_RunVariablesTest_StackStoreVariables_Test_test_info_() {
     *RunVariablesTest_StackStoreVariables_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_5bd1);
-            string::ctor_0(t_1.p(), c"RunVariablesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunVariablesTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"StackStoreVariables".as_ptr(),
@@ -745,7 +729,7 @@ pub unsafe fn start_RunVariablesTest_StackStoreVariables_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -757,11 +741,11 @@ pub unsafe fn start_RunVariablesTest_StackStoreVariables_Test_test_info_() {
                     t_2.live()
                 },
                 GetTypeId_TestWithContext(),
-                SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                     c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(),
                     108,
                 ),
-                SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                     c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(),
                     108,
                 ),
@@ -778,9 +762,7 @@ pub unsafe fn start_RunVariablesTest_StackStoreVariables_Test_test_info_() {
 impl RunVariablesTest_StackStoreVariables_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -794,7 +776,7 @@ pub static RunVariablesTest_StackStoreVariables_Test_TestBody_source: rt::Const<
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunVariablesTest_ContextStoreVariables_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -829,18 +811,14 @@ pub static RunVariablesTest_ContextStoreVariables_Test_VTABLE: rt::Const<(
 impl RunVariablesTest_ContextStoreVariables_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunVariablesTest_ContextStoreVariables_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         RunVariableTests(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             *RunVariablesTest_ContextStoreVariables_Test_TestBody_source.p(),
             __Cr_span_af3c9::<TestCase, *const TestCase>::new_T_461::<6>(kStoreTests.p()),
         );
@@ -851,11 +829,11 @@ pub static RunVariablesTest_ContextStoreVariables_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunVariablesTest_ContextStoreVariables_Test_test_info_() {
     *RunVariablesTest_ContextStoreVariables_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b98b);
-        string::ctor_0(t_1.p(), c"RunVariablesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunVariablesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ContextStoreVariables".as_ptr(),
@@ -865,7 +843,7 @@ pub unsafe fn start_RunVariablesTest_ContextStoreVariables_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -877,11 +855,11 @@ pub unsafe fn start_RunVariablesTest_ContextStoreVariables_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(),
                 113,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(),
                 113,
             ),
@@ -898,9 +876,7 @@ pub unsafe fn start_RunVariablesTest_ContextStoreVariables_Test_test_info_() {
 impl RunVariablesTest_ContextStoreVariables_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -915,7 +891,7 @@ pub static RunVariablesTest_ContextStoreVariables_Test_TestBody_source: rt::Cons
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunVariablesTest_SelfReferenceVariable_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -950,9 +926,7 @@ pub static RunVariablesTest_SelfReferenceVariable_Test_VTABLE: rt::Const<(
 impl RunVariablesTest_SelfReferenceVariable_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunVariablesTest_SelfReferenceVariable_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -961,19 +935,12 @@ impl RunVariablesTest_SelfReferenceVariable_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"(function self() { return self; })".as_ptr(),
             0,
         );
         FunctionTester::CheckCall(T, DirectHandle::<Object>::internal_new_T_674_84c5b::<JSFunction>((*T).function));
-        CompileRun(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            c"var self = 'not a function'".as_ptr(),
-        );
+        CompileRun(TestWithIsolate::isolate(this as *const TestWithIsolate), c"var self = 'not a function'".as_ptr());
         FunctionTester::CheckCall(T, DirectHandle::<Object>::internal_new_T_674_84c5b::<JSFunction>((*T).function));
     }
 }
@@ -982,11 +949,11 @@ pub static RunVariablesTest_SelfReferenceVariable_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunVariablesTest_SelfReferenceVariable_Test_test_info_() {
     *RunVariablesTest_SelfReferenceVariable_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b9a4);
-        string::ctor_0(t_1.p(), c"RunVariablesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunVariablesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SelfReferenceVariable".as_ptr(),
@@ -996,7 +963,7 @@ pub unsafe fn start_RunVariablesTest_SelfReferenceVariable_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1008,11 +975,11 @@ pub unsafe fn start_RunVariablesTest_SelfReferenceVariable_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(),
                 119,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(),
                 119,
             ),
@@ -1029,8 +996,6 @@ pub unsafe fn start_RunVariablesTest_SelfReferenceVariable_Test_test_info_() {
 impl RunVariablesTest_SelfReferenceVariable_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }

@@ -17,7 +17,7 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_u16;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::platform::platform::{Stack, Stack_PreventNonDefaultParameters, Thread, Thread_Options};
 use crate::src::base::platform::semaphore::Semaphore;
@@ -40,7 +40,7 @@ use crate::src::objects::string::{SeqTwoByteString, String_};
 use crate::src::utils::allocation::{NewArray, StrDup, internal_DeleteArray_T_63_a7703, internal_DeleteArray_T_63_f1433};
 use crate::src::utils::memcopy::CopyChars_u16_u16;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithContext;
-use crate::test_::unittests::test_utils::{WithContextMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithContextMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
     internal_CmpHelperNE_i8_ptr_i8_ptr_T_T_1477_25aff,
@@ -51,7 +51,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_TestWithContext, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
@@ -418,7 +418,7 @@ impl ConcurrentStringThread {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentStringTest_InspectOneByteExternalizing_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -455,30 +455,21 @@ pub static ConcurrentStringTest_InspectOneByteExternalizing_Test_VTABLE: rt::Con
 impl ConcurrentStringTest_InspectOneByteExternalizing_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ConcurrentStringTest_InspectOneByteExternalizing_Test_VTABLE.0.0.slots as *const rt::Table;
         // Inspect a one byte string, while the main thread externalizes it.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut ph = crate::src::execution::isolate::Isolate::NewPersistentHandles(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let mut ph = crate::src::execution::isolate::Isolate::NewPersistentHandles(TestWithIsolate::i_isolate(
+            this as *const TestWithIsolate,
         ));
         let _ph = rt::guard(&raw mut ph);
-        let factory = crate::src::execution::isolate::Isolate::factory(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let factory = crate::src::execution::isolate::Isolate::factory(TestWithIsolate::i_isolate(
+            this as *const TestWithIsolate,
         ));
-        let _handle_scope =
-            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
+        let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         // Crate an internalized one-byte string.
         let raw_string: *const i8 = c"28.123456789".as_ptr();
         let one_byte_string = Factory::InternalizeString_String_(
@@ -500,7 +491,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -513,7 +504,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_Test {
                             _of: std::marker::PhantomData,
                         },
                         121,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -539,7 +530,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -552,7 +543,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_Test {
                             _of: std::marker::PhantomData,
                         },
                         122,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -578,7 +569,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -591,7 +582,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_Test {
                             _of: std::marker::PhantomData,
                         },
                         123,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -625,9 +616,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_Test {
             let p_13 = rt::operator_new(size_of::<ConcurrentStringThread>()) as *mut ConcurrentStringThread;
             ConcurrentStringThread::ctor(
                 p_13,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 persistent_string,
                 unique_ptr_PersistentHandles::new(&raw mut ph),
                 sema_started,
@@ -648,7 +637,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_18, string);
+                    rt::temp!(t_18, basic_string<i8>);
                     rt::temp!(t_17, AssertHelper);
                     Message::ctor(t_15.p());
                     let a_16 = t_15.live() as *const Message;
@@ -661,7 +650,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_Test {
                             _of: std::marker::PhantomData,
                         },
                         136,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -683,9 +672,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(String_::MakeExternal_ExternalOneByteStringResource_ptr(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     DirectHandle::<String_>::internal_new_T_674_f08ef(one_byte_string),
                     rt::new_at(
                         rt::operator_new(size_of::<TestOneByteResource>()) as *mut TestOneByteResource,
@@ -698,7 +685,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_20, Message);
-                    rt::temp!(t_23, string);
+                    rt::temp!(t_23, basic_string<i8>);
                     rt::temp!(t_22, AssertHelper);
                     Message::ctor(t_20.p());
                     let a_21 = t_20.live() as *const Message;
@@ -711,7 +698,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_Test {
                             _of: std::marker::PhantomData,
                         },
                         145,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_23.p(), &raw const gtest_are_.assertion_result, c"String::MakeExternal(i_isolate(), one_byte_string, new TestOneByteResource(i::StrDup(raw_string)))".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_23.live()
                         }),
@@ -731,7 +718,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_24, Message);
-                    rt::temp!(t_27, string);
+                    rt::temp!(t_27, basic_string<i8>);
                     rt::temp!(t_26, AssertHelper);
                     Message::ctor(t_24.p());
                     let a_25 = t_24.live() as *const Message;
@@ -744,7 +731,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_Test {
                             _of: std::marker::PhantomData,
                         },
                         146,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_27.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -770,7 +757,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_28, Message);
-                    rt::temp!(t_31, string);
+                    rt::temp!(t_31, basic_string<i8>);
                     rt::temp!(t_30, AssertHelper);
                     Message::ctor(t_28.p());
                     let a_29 = t_28.live() as *const Message;
@@ -783,7 +770,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_Test {
                             _of: std::marker::PhantomData,
                         },
                         147,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_31.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -807,11 +794,11 @@ pub static ConcurrentStringTest_InspectOneByteExternalizing_Test_test_info_: rt:
 
 pub unsafe fn start_ConcurrentStringTest_InspectOneByteExternalizing_Test_test_info_() {
     *ConcurrentStringTest_InspectOneByteExternalizing_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_687a);
-        string::ctor_0(t_1.p(), c"ConcurrentStringTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConcurrentStringTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InspectOneByteExternalizing".as_ptr(),
@@ -821,7 +808,7 @@ pub unsafe fn start_ConcurrentStringTest_InspectOneByteExternalizing_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/concurrent-string-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -833,11 +820,11 @@ pub unsafe fn start_ConcurrentStringTest_InspectOneByteExternalizing_Test_test_i
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/concurrent-string-unittest.cc".as_ptr(),
                 111,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/concurrent-string-unittest.cc".as_ptr(),
                 111,
             ),
@@ -854,9 +841,7 @@ pub unsafe fn start_ConcurrentStringTest_InspectOneByteExternalizing_Test_test_i
 impl ConcurrentStringTest_InspectOneByteExternalizing_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -864,7 +849,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentStringTest_InspectTwoByteExternalizing_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -901,30 +886,21 @@ pub static ConcurrentStringTest_InspectTwoByteExternalizing_Test_VTABLE: rt::Con
 impl ConcurrentStringTest_InspectTwoByteExternalizing_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ConcurrentStringTest_InspectTwoByteExternalizing_Test_VTABLE.0.0.slots as *const rt::Table;
         // Inspect a two byte string, while the main thread externalizes it.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut ph = crate::src::execution::isolate::Isolate::NewPersistentHandles(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let mut ph = crate::src::execution::isolate::Isolate::NewPersistentHandles(TestWithIsolate::i_isolate(
+            this as *const TestWithIsolate,
         ));
         let _ph = rt::guard(&raw mut ph);
-        let factory = crate::src::execution::isolate::Isolate::factory(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let factory = crate::src::execution::isolate::Isolate::factory(TestWithIsolate::i_isolate(
+            this as *const TestWithIsolate,
         ));
-        let _handle_scope =
-            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
+        let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         // Create an internalized two-byte string. Content includes a non-ASCII
         // char to keep the two-byte representation through internalization.
         let kLength: i32 = 13;
@@ -954,7 +930,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -967,7 +943,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_Test {
                             _of: std::marker::PhantomData,
                         },
                         172,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -993,7 +969,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1006,7 +982,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_Test {
                             _of: std::marker::PhantomData,
                         },
                         173,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1032,7 +1008,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -1045,7 +1021,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_Test {
                             _of: std::marker::PhantomData,
                         },
                         174,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1079,9 +1055,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_Test {
             let p_13 = rt::operator_new(size_of::<ConcurrentStringThread>()) as *mut ConcurrentStringThread;
             ConcurrentStringThread::ctor(
                 p_13,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 persistent_string,
                 unique_ptr_PersistentHandles::new(&raw mut ph),
                 sema_started,
@@ -1102,7 +1076,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_18, string);
+                    rt::temp!(t_18, basic_string<i8>);
                     rt::temp!(t_17, AssertHelper);
                     Message::ctor(t_15.p());
                     let a_16 = t_15.live() as *const Message;
@@ -1115,7 +1089,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_Test {
                             _of: std::marker::PhantomData,
                         },
                         185,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1144,9 +1118,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(String_::MakeExternal(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     DirectHandle::<String_>::internal_new_T_674_f08ef(two_bytes_string),
                     rt::new_at(
                         rt::operator_new(size_of::<TestTwoByteResource>()) as *mut TestTwoByteResource,
@@ -1159,7 +1131,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_20, Message);
-                    rt::temp!(t_23, string);
+                    rt::temp!(t_23, basic_string<i8>);
                     rt::temp!(t_22, AssertHelper);
                     Message::ctor(t_20.p());
                     let a_21 = t_20.live() as *const Message;
@@ -1172,7 +1144,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_Test {
                             _of: std::marker::PhantomData,
                         },
                         196,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_23.p(), &raw const gtest_are_.assertion_result, c"String::MakeExternal(i_isolate(), two_bytes_string, new TestTwoByteResource(resource_data))".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_23.live()
                         }),
@@ -1192,7 +1164,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_24, Message);
-                    rt::temp!(t_27, string);
+                    rt::temp!(t_27, basic_string<i8>);
                     rt::temp!(t_26, AssertHelper);
                     Message::ctor(t_24.p());
                     let a_25 = t_24.live() as *const Message;
@@ -1205,7 +1177,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_Test {
                             _of: std::marker::PhantomData,
                         },
                         197,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_27.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1231,7 +1203,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_28, Message);
-                    rt::temp!(t_31, string);
+                    rt::temp!(t_31, basic_string<i8>);
                     rt::temp!(t_30, AssertHelper);
                     Message::ctor(t_28.p());
                     let a_29 = t_28.live() as *const Message;
@@ -1244,7 +1216,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_Test {
                             _of: std::marker::PhantomData,
                         },
                         198,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_31.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1268,11 +1240,11 @@ pub static ConcurrentStringTest_InspectTwoByteExternalizing_Test_test_info_: rt:
 
 pub unsafe fn start_ConcurrentStringTest_InspectTwoByteExternalizing_Test_test_info_() {
     *ConcurrentStringTest_InspectTwoByteExternalizing_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6b22_c6b22);
-        string::ctor_0(t_1.p(), c"ConcurrentStringTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConcurrentStringTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InspectTwoByteExternalizing".as_ptr(),
@@ -1282,7 +1254,7 @@ pub unsafe fn start_ConcurrentStringTest_InspectTwoByteExternalizing_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/concurrent-string-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1294,11 +1266,11 @@ pub unsafe fn start_ConcurrentStringTest_InspectTwoByteExternalizing_Test_test_i
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/concurrent-string-unittest.cc".as_ptr(),
                 153,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/concurrent-string-unittest.cc".as_ptr(),
                 153,
             ),
@@ -1315,9 +1287,7 @@ pub unsafe fn start_ConcurrentStringTest_InspectTwoByteExternalizing_Test_test_i
 impl ConcurrentStringTest_InspectTwoByteExternalizing_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -1343,7 +1313,7 @@ pub static ConcurrentStringTest_InspectTwoByteExternalizing_Test_TestBody_two_by
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1380,9 +1350,7 @@ pub static ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test_VTAB
 impl ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -1399,21 +1367,14 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test {
         if FlagValues::always_use_string_forwarding_table.to_bool() {
             return;
         }
-        let mut ph = crate::src::execution::isolate::Isolate::NewPersistentHandles(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let mut ph = crate::src::execution::isolate::Isolate::NewPersistentHandles(TestWithIsolate::i_isolate(
+            this as *const TestWithIsolate,
         ));
         let _ph = rt::guard(&raw mut ph);
-        let factory = crate::src::execution::isolate::Isolate::factory(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let factory = crate::src::execution::isolate::Isolate::factory(TestWithIsolate::i_isolate(
+            this as *const TestWithIsolate,
         ));
-        let _handle_scope =
-            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
+        let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         // Create a string.
         let raw_string: *const i8 = c"28.123456789".as_ptr();
         let thin_string = FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
@@ -1432,7 +1393,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1445,7 +1406,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test {
                             _of: std::marker::PhantomData,
                         },
                         218,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1471,7 +1432,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1484,7 +1445,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test {
                             _of: std::marker::PhantomData,
                         },
                         219,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1513,7 +1474,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -1526,7 +1487,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test {
                             _of: std::marker::PhantomData,
                         },
                         224,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1552,7 +1513,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -1565,7 +1526,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test {
                             _of: std::marker::PhantomData,
                         },
                         225,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1591,7 +1552,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -1604,7 +1565,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test {
                             _of: std::marker::PhantomData,
                         },
                         226,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1632,7 +1593,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -1645,7 +1606,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test {
                             _of: std::marker::PhantomData,
                         },
                         230,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1706,9 +1667,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test {
             let p_28 = rt::operator_new(size_of::<ConcurrentStringThread>()) as *mut ConcurrentStringThread;
             ConcurrentStringThread::ctor(
                 p_28,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 persistent_string,
                 unique_ptr_PersistentHandles::new(&raw mut ph),
                 sema_started,
@@ -1729,7 +1688,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_30, Message);
-                    rt::temp!(t_33, string);
+                    rt::temp!(t_33, basic_string<i8>);
                     rt::temp!(t_32, AssertHelper);
                     Message::ctor(t_30.p());
                     let a_31 = t_30.live() as *const Message;
@@ -1742,7 +1701,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test {
                             _of: std::marker::PhantomData,
                         },
                         244,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_33.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1764,9 +1723,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(String_::MakeExternal_ExternalOneByteStringResource_ptr(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     internalized_string,
                     rt::new_at(
                         rt::operator_new(size_of::<TestOneByteResource>()) as *mut TestOneByteResource,
@@ -1779,7 +1736,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_35, Message);
-                    rt::temp!(t_38, string);
+                    rt::temp!(t_38, basic_string<i8>);
                     rt::temp!(t_37, AssertHelper);
                     Message::ctor(t_35.p());
                     let a_36 = t_35.live() as *const Message;
@@ -1792,7 +1749,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test {
                             _of: std::marker::PhantomData,
                         },
                         253,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_38.p(), &raw const gtest_are_.assertion_result, c"String::MakeExternal(i_isolate(), internalized_string, new TestOneByteResource(i::StrDup(raw_string)))".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_38.live()
                         }),
@@ -1812,7 +1769,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_39, Message);
-                    rt::temp!(t_42, string);
+                    rt::temp!(t_42, basic_string<i8>);
                     rt::temp!(t_41, AssertHelper);
                     Message::ctor(t_39.p());
                     let a_40 = t_39.live() as *const Message;
@@ -1825,7 +1782,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test {
                             _of: std::marker::PhantomData,
                         },
                         254,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_42.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1851,7 +1808,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_43, Message);
-                    rt::temp!(t_46, string);
+                    rt::temp!(t_46, basic_string<i8>);
                     rt::temp!(t_45, AssertHelper);
                     Message::ctor(t_43.p());
                     let a_44 = t_43.live() as *const Message;
@@ -1864,7 +1821,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test {
                             _of: std::marker::PhantomData,
                         },
                         255,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_46.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1891,7 +1848,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_47, Message);
-                    rt::temp!(t_50, string);
+                    rt::temp!(t_50, basic_string<i8>);
                     rt::temp!(t_49, AssertHelper);
                     Message::ctor(t_47.p());
                     let a_48 = t_47.live() as *const Message;
@@ -1904,7 +1861,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test {
                             _of: std::marker::PhantomData,
                         },
                         258,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_50.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1930,7 +1887,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_51, Message);
-                    rt::temp!(t_54, string);
+                    rt::temp!(t_54, basic_string<i8>);
                     rt::temp!(t_53, AssertHelper);
                     Message::ctor(t_51.p());
                     let a_52 = t_51.live() as *const Message;
@@ -1943,7 +1900,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test {
                             _of: std::marker::PhantomData,
                         },
                         259,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_54.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1969,7 +1926,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_55, Message);
-                    rt::temp!(t_58, string);
+                    rt::temp!(t_58, basic_string<i8>);
                     rt::temp!(t_57, AssertHelper);
                     Message::ctor(t_55.p());
                     let a_56 = t_55.live() as *const Message;
@@ -1982,7 +1939,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test {
                             _of: std::marker::PhantomData,
                         },
                         260,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_58.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2006,11 +1963,11 @@ pub static ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test_test
 
 pub unsafe fn start_ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test_test_info_() {
     *ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8ab4);
-        string::ctor_0(t_1.p(), c"ConcurrentStringTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConcurrentStringTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InspectOneByteExternalizing_ThinString".as_ptr(),
@@ -2020,7 +1977,7 @@ pub unsafe fn start_ConcurrentStringTest_InspectOneByteExternalizing_ThinString_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/concurrent-string-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2032,11 +1989,11 @@ pub unsafe fn start_ConcurrentStringTest_InspectOneByteExternalizing_ThinString_
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/concurrent-string-unittest.cc".as_ptr(),
                 205,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/concurrent-string-unittest.cc".as_ptr(),
                 205,
             ),
@@ -2055,9 +2012,7 @@ pub unsafe fn start_ConcurrentStringTest_InspectOneByteExternalizing_ThinString_
 impl ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -2066,7 +2021,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -2103,9 +2058,7 @@ pub static ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test_VTAB
 impl ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -2122,21 +2075,14 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test {
         if FlagValues::always_use_string_forwarding_table.to_bool() {
             return;
         }
-        let mut ph = crate::src::execution::isolate::Isolate::NewPersistentHandles(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let mut ph = crate::src::execution::isolate::Isolate::NewPersistentHandles(TestWithIsolate::i_isolate(
+            this as *const TestWithIsolate,
         ));
         let _ph = rt::guard(&raw mut ph);
-        let factory = crate::src::execution::isolate::Isolate::factory(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let factory = crate::src::execution::isolate::Isolate::factory(TestWithIsolate::i_isolate(
+            this as *const TestWithIsolate,
         ));
-        let _handle_scope =
-            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
+        let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         // Create an internalized two-byte string. Content includes a non-ASCII
         // char to keep the two-byte representation through internalization.
         let kLength: i32 = 13;
@@ -2167,7 +2113,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2180,7 +2126,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test {
                             _of: std::marker::PhantomData,
                         },
                         292,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2206,7 +2152,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -2219,7 +2165,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test {
                             _of: std::marker::PhantomData,
                         },
                         293,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2245,7 +2191,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -2258,7 +2204,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test {
                             _of: std::marker::PhantomData,
                         },
                         294,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2292,9 +2238,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test {
             let p_13 = rt::operator_new(size_of::<ConcurrentStringThread>()) as *mut ConcurrentStringThread;
             ConcurrentStringThread::ctor(
                 p_13,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 persistent_string,
                 unique_ptr_PersistentHandles::new(&raw mut ph),
                 sema_started,
@@ -2315,7 +2259,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_18, string);
+                    rt::temp!(t_18, basic_string<i8>);
                     rt::temp!(t_17, AssertHelper);
                     Message::ctor(t_15.p());
                     let a_16 = t_15.live() as *const Message;
@@ -2328,7 +2272,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test {
                             _of: std::marker::PhantomData,
                         },
                         305,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2357,9 +2301,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(String_::MakeExternal(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     internalized_string,
                     rt::new_at(
                         rt::operator_new(size_of::<TestTwoByteResource>()) as *mut TestTwoByteResource,
@@ -2372,7 +2314,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_20, Message);
-                    rt::temp!(t_23, string);
+                    rt::temp!(t_23, basic_string<i8>);
                     rt::temp!(t_22, AssertHelper);
                     Message::ctor(t_20.p());
                     let a_21 = t_20.live() as *const Message;
@@ -2385,7 +2327,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test {
                             _of: std::marker::PhantomData,
                         },
                         316,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_23.p(), &raw const gtest_are_.assertion_result, c"String::MakeExternal(i_isolate(), internalized_string, new TestTwoByteResource(resource_data))".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_23.live()
                         }),
@@ -2405,7 +2347,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_24, Message);
-                    rt::temp!(t_27, string);
+                    rt::temp!(t_27, basic_string<i8>);
                     rt::temp!(t_26, AssertHelper);
                     Message::ctor(t_24.p());
                     let a_25 = t_24.live() as *const Message;
@@ -2418,7 +2360,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test {
                             _of: std::marker::PhantomData,
                         },
                         317,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_27.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2444,7 +2386,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_28, Message);
-                    rt::temp!(t_31, string);
+                    rt::temp!(t_31, basic_string<i8>);
                     rt::temp!(t_30, AssertHelper);
                     Message::ctor(t_28.p());
                     let a_29 = t_28.live() as *const Message;
@@ -2457,7 +2399,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test {
                             _of: std::marker::PhantomData,
                         },
                         318,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_31.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2484,7 +2426,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_32, Message);
-                    rt::temp!(t_35, string);
+                    rt::temp!(t_35, basic_string<i8>);
                     rt::temp!(t_34, AssertHelper);
                     Message::ctor(t_32.p());
                     let a_33 = t_32.live() as *const Message;
@@ -2497,7 +2439,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test {
                             _of: std::marker::PhantomData,
                         },
                         321,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_35.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2523,7 +2465,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_36, Message);
-                    rt::temp!(t_39, string);
+                    rt::temp!(t_39, basic_string<i8>);
                     rt::temp!(t_38, AssertHelper);
                     Message::ctor(t_36.p());
                     let a_37 = t_36.live() as *const Message;
@@ -2536,7 +2478,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test {
                             _of: std::marker::PhantomData,
                         },
                         322,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_39.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2562,7 +2504,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_40, Message);
-                    rt::temp!(t_43, string);
+                    rt::temp!(t_43, basic_string<i8>);
                     rt::temp!(t_42, AssertHelper);
                     Message::ctor(t_40.p());
                     let a_41 = t_40.live() as *const Message;
@@ -2575,7 +2517,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test {
                             _of: std::marker::PhantomData,
                         },
                         323,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_43.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2599,11 +2541,11 @@ pub static ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test_test
 
 pub unsafe fn start_ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test_test_info_() {
     *ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0965);
-        string::ctor_0(t_1.p(), c"ConcurrentStringTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConcurrentStringTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InspectTwoByteExternalizing_ThinString".as_ptr(),
@@ -2613,7 +2555,7 @@ pub unsafe fn start_ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/concurrent-string-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2625,11 +2567,11 @@ pub unsafe fn start_ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/concurrent-string-unittest.cc".as_ptr(),
                 267,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/concurrent-string-unittest.cc".as_ptr(),
                 267,
             ),
@@ -2648,9 +2590,7 @@ pub unsafe fn start_ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_
 impl ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 

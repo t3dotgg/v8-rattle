@@ -7,7 +7,7 @@
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_c3f5};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::flags::flags::v8_flags;
 use crate::src::heap::pending_allocations::{YoungPendingAllocations, YoungPendingAllocations_Snapshot};
@@ -86,7 +86,7 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -99,7 +99,7 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
                             _of: std::marker::PhantomData,
                         },
                         26,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -125,7 +125,7 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -138,7 +138,7 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
                             _of: std::marker::PhantomData,
                         },
                         27,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -194,7 +194,7 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_12, Message);
-                    rt::temp!(t_15, string);
+                    rt::temp!(t_15, basic_string<i8>);
                     rt::temp!(t_14, AssertHelper);
                     Message::ctor(t_12.p());
                     let a_13 = t_12.live() as *const Message;
@@ -207,7 +207,7 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_15.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -234,7 +234,7 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_16, Message);
-                    rt::temp!(t_19, string);
+                    rt::temp!(t_19, basic_string<i8>);
                     rt::temp!(t_18, AssertHelper);
                     Message::ctor(t_16.p());
                     let a_17 = t_16.live() as *const Message;
@@ -247,7 +247,7 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
                             _of: std::marker::PhantomData,
                         },
                         33,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_19.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -274,7 +274,7 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_20, Message);
-                    rt::temp!(t_23, string);
+                    rt::temp!(t_23, basic_string<i8>);
                     rt::temp!(t_22, AssertHelper);
                     Message::ctor(t_20.p());
                     let a_21 = t_20.live() as *const Message;
@@ -287,7 +287,7 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
                             _of: std::marker::PhantomData,
                         },
                         34,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_23.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -313,7 +313,7 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_24, Message);
-                    rt::temp!(t_27, string);
+                    rt::temp!(t_27, basic_string<i8>);
                     rt::temp!(t_26, AssertHelper);
                     Message::ctor(t_24.p());
                     let a_25 = t_24.live() as *const Message;
@@ -326,7 +326,7 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
                             _of: std::marker::PhantomData,
                         },
                         35,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_27.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -382,7 +382,7 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_31, Message);
-                    rt::temp!(t_34, string);
+                    rt::temp!(t_34, basic_string<i8>);
                     rt::temp!(t_33, AssertHelper);
                     Message::ctor(t_31.p());
                     let a_32 = t_31.live() as *const Message;
@@ -395,7 +395,7 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
                             _of: std::marker::PhantomData,
                         },
                         40,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_34.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -422,7 +422,7 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_35, Message);
-                    rt::temp!(t_38, string);
+                    rt::temp!(t_38, basic_string<i8>);
                     rt::temp!(t_37, AssertHelper);
                     Message::ctor(t_35.p());
                     let a_36 = t_35.live() as *const Message;
@@ -435,7 +435,7 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
                             _of: std::marker::PhantomData,
                         },
                         41,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_38.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -462,7 +462,7 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_39, Message);
-                    rt::temp!(t_42, string);
+                    rt::temp!(t_42, basic_string<i8>);
                     rt::temp!(t_41, AssertHelper);
                     Message::ctor(t_39.p());
                     let a_40 = t_39.live() as *const Message;
@@ -475,7 +475,7 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
                             _of: std::marker::PhantomData,
                         },
                         42,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_42.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -501,7 +501,7 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_43, Message);
-                    rt::temp!(t_46, string);
+                    rt::temp!(t_46, basic_string<i8>);
                     rt::temp!(t_45, AssertHelper);
                     Message::ctor(t_43.p());
                     let a_44 = t_43.live() as *const Message;
@@ -514,7 +514,7 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
                             _of: std::marker::PhantomData,
                         },
                         43,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_46.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -570,7 +570,7 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_50, Message);
-                    rt::temp!(t_53, string);
+                    rt::temp!(t_53, basic_string<i8>);
                     rt::temp!(t_52, AssertHelper);
                     Message::ctor(t_50.p());
                     let a_51 = t_50.live() as *const Message;
@@ -583,7 +583,7 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
                             _of: std::marker::PhantomData,
                         },
                         48,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_53.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -610,7 +610,7 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_54, Message);
-                    rt::temp!(t_57, string);
+                    rt::temp!(t_57, basic_string<i8>);
                     rt::temp!(t_56, AssertHelper);
                     Message::ctor(t_54.p());
                     let a_55 = t_54.live() as *const Message;
@@ -623,7 +623,7 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
                             _of: std::marker::PhantomData,
                         },
                         49,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_57.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -679,7 +679,7 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_61, Message);
-                    rt::temp!(t_64, string);
+                    rt::temp!(t_64, basic_string<i8>);
                     rt::temp!(t_63, AssertHelper);
                     Message::ctor(t_61.p());
                     let a_62 = t_61.live() as *const Message;
@@ -692,7 +692,7 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
                             _of: std::marker::PhantomData,
                         },
                         54,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_64.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -718,7 +718,7 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_65, Message);
-                    rt::temp!(t_68, string);
+                    rt::temp!(t_68, basic_string<i8>);
                     rt::temp!(t_67, AssertHelper);
                     Message::ctor(t_65.p());
                     let a_66 = t_65.live() as *const Message;
@@ -731,7 +731,7 @@ impl YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test {
                             _of: std::marker::PhantomData,
                         },
                         55,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_68.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -788,11 +788,11 @@ pub static YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test_test_info_:
 
 pub unsafe fn start_YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test_test_info_() {
     *YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c3f5);
-        string::ctor_0(t_1.p(), c"YoungPendingAllocationsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"YoungPendingAllocationsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BasicTrackingAndSnapshot".as_ptr(),
@@ -802,7 +802,7 @@ pub unsafe fn start_YoungPendingAllocationsTest_BasicTrackingAndSnapshot_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/pending-allocations-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

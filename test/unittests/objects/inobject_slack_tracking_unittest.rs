@@ -31,7 +31,7 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_i32;
 use crate::lib::sstream::ostringstream;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, string,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
 };
 use crate::lib::string_view::basic_string_view;
 use crate::src::api::api::Utils;
@@ -63,14 +63,13 @@ use crate::src::objects::property_details::Representation;
 use crate::src::objects::scope_info::VariableLookupResult;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::test_::common::copies::src::base::logging::CmpEQImpl_f64_f64;
 use crate::test_::common::flag_utils::FlagScope;
 use crate::test_::shared::copies::src::base::logging::CmpEQImpl_Tagged_Smi_ref_Tagged_Object_ref;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_InObjectSlackTrackingTest;
 use crate::test_::unittests::test_utils::{
-    TestWithNativeContext, WithContextMixin, WithDefaultPlatformMixin, WithIsolateMixin_TestWithPlatform,
-    WithIsolateScopeMixin,
+    TestWithIsolate, WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -87,10 +86,7 @@ pub unsafe fn OpenHandle_JSObject(value: Local<Value>) -> Handle<JSObject> {
     internal_Cast_T_SourceLocation_520_d4b93::<Object, JSObject>(obj, SourceLocation::CurrentIfDebug())
 }
 
-pub unsafe fn GetFieldValue(
-    obj: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-    property_index: i32,
-) -> Tagged_Object {
+pub unsafe fn GetFieldValue(obj: internal_Tagged_c3d49<JSObject>, property_index: i32) -> Tagged_Object {
     let index = FieldIndex::ForPropertyIndex(
         HeapObject::map(obj.op_arrow() as *const HeapObject),
         property_index,
@@ -99,10 +95,7 @@ pub unsafe fn GetFieldValue(
     JSObject::RawFastPropertyAt(obj.op_arrow(), index).base
 }
 
-pub unsafe fn GetDoubleFieldValue_FieldIndex(
-    obj: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-    field_index: FieldIndex,
-) -> f64 {
+pub unsafe fn GetDoubleFieldValue_FieldIndex(obj: internal_Tagged_c3d49<JSObject>, field_index: FieldIndex) -> f64 {
     let value = JSObject::RawFastPropertyAt(obj.op_arrow(), field_index).base;
     if IsHeapNumber(value) {
         HeapNumber::value(
@@ -114,7 +107,7 @@ pub unsafe fn GetDoubleFieldValue_FieldIndex(
     }
 }
 
-pub unsafe fn GetDoubleFieldValue(obj: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>, property_index: i32) -> f64 {
+pub unsafe fn GetDoubleFieldValue(obj: internal_Tagged_c3d49<JSObject>, property_index: i32) -> f64 {
     let index = FieldIndex::ForPropertyIndex(
         HeapObject::map(obj.op_arrow() as *const HeapObject),
         property_index,
@@ -123,7 +116,7 @@ pub unsafe fn GetDoubleFieldValue(obj: internal_Tagged_c3d49<JSObject, Tagged_He
     GetDoubleFieldValue_FieldIndex(obj, index)
 }
 
-pub unsafe fn GetClassName(ret: *mut string, class_index: i32) {
+pub unsafe fn GetClassName(ret: *mut basic_string<i8>, class_index: i32) {
     rt::local!(os, ostringstream);
     ostringstream::ctor(os);
     let _os = rt::guard(os);
@@ -134,7 +127,7 @@ pub unsafe fn GetClassName(ret: *mut string, class_index: i32) {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InObjectSlackTrackingTest {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -168,25 +161,26 @@ pub static InObjectSlackTrackingTest_VTABLE: rt::Const<(rt::VTable<InObjectSlack
 impl InObjectSlackTrackingTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) = &raw const InObjectSlackTrackingTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 
     #[inline]
     pub unsafe fn v8_compile(this: *mut Self, source: *const i8) -> Local<Script> {
         MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                source,
+            WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
             ),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, source),
             std::ptr::null_mut::<ScriptOrigin>(),
         ))
     }
@@ -197,10 +191,8 @@ impl InObjectSlackTrackingTest {
         if MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
             &Script::Run(
                 Local::<Script>::op_arrow(&raw const script),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
             ),
             &raw mut result,
@@ -212,9 +204,7 @@ impl InObjectSlackTrackingTest {
 
     #[inline]
     pub unsafe fn GetLexical_JSFunction(this: *mut Self, name: *const i8) -> DirectHandle<JSFunction> {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let str_name = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
             factory,
@@ -250,8 +240,11 @@ impl InObjectSlackTrackingTest {
     }
 
     #[inline]
-    pub unsafe fn GetLexical_JSFunction_string_ref(this: *mut Self, name: *const string) -> DirectHandle<JSFunction> {
-        Self::GetLexical_JSFunction(this, string::__Cr_c_str_const_e0295(name))
+    pub unsafe fn GetLexical_JSFunction_string_ref(
+        this: *mut Self,
+        name: *const basic_string<i8>,
+    ) -> DirectHandle<JSFunction> {
+        Self::GetLexical_JSFunction(this, <basic_string<i8>>::__Cr_c_str_const_e0295(name))
     }
 
     #[inline]
@@ -261,20 +254,20 @@ impl InObjectSlackTrackingTest {
 
     #[inline]
     pub unsafe fn CompileRunI_JSObject(this: *mut Self, script: *const i8) -> DirectHandle<JSObject> {
-        DirectHandle::<JSObject>::internal_new_T_674_f08ef(TestWithNativeContext::RunJS::<
-            JSObject,
-            WithDefaultPlatformMixin<Test>,
-            0,
-        >(this as *mut TestWithNativeContext, script))
+        DirectHandle::<JSObject>::internal_new_T_674_f08ef(
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS::<
+                JSObject,
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>, script),
+        )
     }
 
     #[inline]
-    pub unsafe fn IsObjectShrinkable(this: *mut Self, obj: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>) -> bool {
+    pub unsafe fn IsObjectShrinkable(this: *mut Self, obj: internal_Tagged_c3d49<JSObject>) -> bool {
         let filler_map = DirectHandle::<Map>::internal_new_T_674_f08ef(
-            FactoryBase::<Factory>::internal_one_pointer_filler_map_54636(Isolate::factory(WithIsolateScopeMixin::<
-                WithIsolateMixin_TestWithPlatform,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            FactoryBase::<Factory>::internal_one_pointer_filler_map_54636(Isolate::factory(TestWithIsolate::i_isolate(
+                this as *const TestWithIsolate,
             )) as *mut FactoryBase<Factory>),
         );
         let inobject_properties =
@@ -338,17 +331,21 @@ impl InObjectSlackTrackingTest {
             op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"  }\n};\n\n".as_ptr());
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             ostringstream::str__const(t_1.p(), os);
-            TestWithNativeContext::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(
-                this as *mut TestWithNativeContext,
-                string::__Cr_c_str_const_e0295(t_1.live()),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS::<
+                Object,
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+                <basic_string<i8>>::__Cr_c_str_const_e0295(t_1.live()),
             );
         }
     }
 
     #[inline]
-    pub unsafe fn GetNewObjectScript(this: *mut Self, class_name: *const string) -> Local<Script> {
+    pub unsafe fn GetNewObjectScript(this: *mut Self, class_name: *const basic_string<i8>) -> Local<Script> {
         rt::local!(os, ostringstream);
         ostringstream::ctor(os);
         let _os = rt::guard(os);
@@ -360,9 +357,9 @@ impl InObjectSlackTrackingTest {
             c"();".as_ptr(),
         );
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             ostringstream::str__const(t_1.p(), os);
-            Self::v8_compile(this, string::__Cr_c_str_const_e0295(t_1.live()))
+            Self::v8_compile(this, <basic_string<i8>>::__Cr_c_str_const_e0295(t_1.live()))
         }
     }
 
@@ -374,7 +371,7 @@ impl InObjectSlackTrackingTest {
     pub unsafe fn TestClassHierarchy(this: *mut Self, hierarchy_desc: *const vector_i32, n: i32) {
         let mut fields_count: i32 = 0;
         for cur_class in 0..n {
-            rt::local!(class_name, string);
+            rt::local!(class_name, basic_string<i8>);
             GetClassName(class_name, cur_class);
             let _class_name = rt::guard(class_name);
             let fields_count_at_current_level = *vector_i32::op_index_const(hierarchy_desc, cur_class as usize);
@@ -393,9 +390,7 @@ impl InObjectSlackTrackingTest {
             );
             let initial_map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
                 JSFunction::initial_map(func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             );
             // There must be at least some slack.
             let _cmp = CmpLTImpl_i32_i32(
@@ -489,15 +484,13 @@ impl InObjectSlackTrackingTest {
     #[inline]
     pub unsafe fn CheckExpectedProperties(this: *mut Self, expected: i32, os: *mut ostringstream) {
         let obj: DirectHandle<HeapObject> = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             ostringstream::str__const(t_1.p(), os);
-            DirectHandle::<HeapObject>::internal_new_T_674_f08ef(TestWithNativeContext::RunJS::<
-                HeapObject,
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *mut TestWithNativeContext,
-                string::__Cr_c_str_const_e0295(t_1.live()),
+            DirectHandle::<HeapObject>::internal_new_T_674_f08ef(WithInternalIsolateMixin::<
+                WithContextMixin<TestWithIsolate>,
+            >::RunJS::<HeapObject, WithDefaultPlatformMixin<Test>, 0>(
+                this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+                <basic_string<i8>>::__Cr_c_str_const_e0295(t_1.live()),
             ))
         };
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
@@ -524,11 +517,15 @@ impl InObjectSlackTrackingTest {
             let _os = rt::guard(os);
             op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"'use strict';\nclass ".as_ptr()), subclass_name), c" extends ".as_ptr()), builtin_name), c" {\n  constructor(...args) {\n    super(...args);\n    this.a = 42;\n    this.d = 4.2;\n    this.o = this;\n  }\n};\n".as_ptr());
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 ostringstream::str__const(t_1.p(), os);
-                TestWithNativeContext::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(
-                    this as *mut TestWithNativeContext,
-                    string::__Cr_c_str_const_e0295(t_1.live()),
+                WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS::<
+                    Object,
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(t_1.live()),
                 );
             }
         }
@@ -557,9 +554,9 @@ impl InObjectSlackTrackingTest {
                 c");".as_ptr(),
             );
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 ostringstream::str__const(t_2.p(), os);
-                Self::v8_compile(this, string::__Cr_c_str_const_e0295(t_2.live()))
+                Self::v8_compile(this, <basic_string<i8>>::__Cr_c_str_const_e0295(t_2.live()))
             }
         };
         Self::RunI_JSObject(this, new_script);
@@ -570,9 +567,7 @@ impl InObjectSlackTrackingTest {
         );
         let initial_map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
             JSFunction::initial_map(func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         let _cmp = base_CmpEQImpl_T_T_424_eb435(
             instance_type,
@@ -683,14 +678,11 @@ impl InObjectSlackTrackingTest {
     #[inline]
     pub unsafe fn TestJSObjectBasic(this: *mut Self) {
         let source: *const i8 = c"function A() {  this.a = 42;  this.d = 4.2;  this.o = this;}".as_ptr();
-        TestWithNativeContext::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(
-            this as *mut TestWithNativeContext,
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
             source,
         );
-        let func = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::GetGlobal_JSFunction(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"A".as_ptr(),
-        );
+        let func = TestWithIsolate::GetGlobal_JSFunction(this as *mut TestWithIsolate, c"A".as_ptr());
         // Zero instances were created so far.
         rt::check!(
             !JSFunction::has_initial_map(func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -706,9 +698,7 @@ impl InObjectSlackTrackingTest {
         );
         let initial_map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
             JSFunction::initial_map(func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         // One instance created.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
@@ -789,14 +779,11 @@ impl InObjectSlackTrackingTest {
     #[inline]
     pub unsafe fn TestJSObjectComplex(this: *mut Self) {
         let source: *const i8 = c"function A(n) {  if (n > 0) this.a = 42;  if (n > 1) this.d = 4.2;  if (n > 2) this.o1 = this;  if (n > 3) this.o2 = this;  if (n > 4) this.o3 = this;  if (n > 5) this.o4 = this;}".as_ptr();
-        TestWithNativeContext::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(
-            this as *mut TestWithNativeContext,
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
             source,
         );
-        let func = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::GetGlobal_JSFunction(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"A".as_ptr(),
-        );
+        let func = TestWithIsolate::GetGlobal_JSFunction(this as *mut TestWithIsolate, c"A".as_ptr());
         // Zero instances were created so far.
         rt::check!(
             !JSFunction::has_initial_map(func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -813,9 +800,7 @@ impl InObjectSlackTrackingTest {
         );
         let initial_map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
             JSFunction::initial_map(func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         // Three instances created.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
@@ -873,9 +858,12 @@ impl InObjectSlackTrackingTest {
                 V8_Fatal,
                 c"initial_map->IsInobjectSlackTrackingInProgress()"
             );
-            TestWithNativeContext::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(
-                this as *mut TestWithNativeContext,
-                c"new A(3);".as_ptr(),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS::<
+                Object,
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>, c"new A(3);".as_ptr()
             );
         }
         rt::check!(
@@ -972,14 +960,11 @@ impl InObjectSlackTrackingTest {
     #[inline]
     pub unsafe fn TestJSGeneratorObjectBasic(this: *mut Self) {
         let source: *const i8 = c"function* A() {  var i = 0;  while(true) {    yield i++;  }};function CreateGenerator() {  var o = A();  o.a = 42;  o.d = 4.2;  o.o = o;  return o;}".as_ptr();
-        TestWithNativeContext::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(
-            this as *mut TestWithNativeContext,
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
             source,
         );
-        let func = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::GetGlobal_JSFunction(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"A".as_ptr(),
-        );
+        let func = TestWithIsolate::GetGlobal_JSFunction(this as *mut TestWithIsolate, c"A".as_ptr());
         // Zero instances were created so far.
         rt::check!(
             !JSFunction::has_initial_map(func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -995,9 +980,7 @@ impl InObjectSlackTrackingTest {
         );
         let initial_map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
             JSFunction::initial_map(func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         // One instance created.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
@@ -1082,8 +1065,8 @@ impl InObjectSlackTrackingTest {
         // In this test we never create base class instances.
 
         let source: *const i8 = c"'use strict';class A {  constructor(...args) {    this.aa = 42;    this.ad = 4.2;    this.ao = this;  }};class B extends A {  constructor(...args) {    super(...args);    this.ba = 142;    this.bd = 14.2;    this.bo = this;  }};".as_ptr();
-        TestWithNativeContext::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(
-            this as *mut TestWithNativeContext,
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
             source,
         );
         let a_func = Self::GetLexical_JSFunction(this, c"A".as_ptr());
@@ -1108,9 +1091,7 @@ impl InObjectSlackTrackingTest {
         );
         let a_initial_map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
             JSFunction::initial_map(a_func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         rt::check!(
             JSFunction::has_initial_map(b_func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -1119,9 +1100,7 @@ impl InObjectSlackTrackingTest {
         );
         let b_initial_map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
             JSFunction::initial_map(b_func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         // Zero instances of A created.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
@@ -1247,8 +1226,8 @@ impl InObjectSlackTrackingTest {
         // the slack tracking and then proceed creating subclass instances.
 
         let source: *const i8 = c"'use strict';class A {  constructor(...args) {    this.aa = 42;    this.ad = 4.2;    this.ao = this;  }};class B extends A {  constructor(...args) {    super(...args);    this.ba = 142;    this.bd = 14.2;    this.bo = this;  }};".as_ptr();
-        TestWithNativeContext::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(
-            this as *mut TestWithNativeContext,
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
             source,
         );
         let a_func = Self::GetLexical_JSFunction(this, c"A".as_ptr());
@@ -1275,9 +1254,7 @@ impl InObjectSlackTrackingTest {
         );
         let a_initial_map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
             JSFunction::initial_map(a_func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         rt::check!(
             JSFunction::has_initial_map(b_func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -1286,9 +1263,7 @@ impl InObjectSlackTrackingTest {
         );
         let b_initial_map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
             JSFunction::initial_map(b_func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         // One instance of a base class created.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
@@ -1865,11 +1840,11 @@ pub static InObjectSlackTrackingTest_JSObjectBasic_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_InObjectSlackTrackingTest_JSObjectBasic_Test_test_info_() {
     *InObjectSlackTrackingTest_JSObjectBasic_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6f3a_66f3a);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"JSObjectBasic".as_ptr(),
@@ -1879,7 +1854,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_JSObjectBasic_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1963,11 +1938,7 @@ impl InObjectSlackTrackingTest_JSObjectBasicNoInlineNew_Test {
         rt::local!(no_inline_new, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
         let _no_inline_new = rt::guard(no_inline_new);
-        Heap::DisableInlineAllocation(Isolate::heap(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        ));
+        Heap::DisableInlineAllocation(Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         InObjectSlackTrackingTest::TestJSObjectBasic(this as *mut InObjectSlackTrackingTest);
     }
 }
@@ -1977,11 +1948,11 @@ pub static InObjectSlackTrackingTest_JSObjectBasicNoInlineNew_Test_test_info_: r
 
 pub unsafe fn start_InObjectSlackTrackingTest_JSObjectBasicNoInlineNew_Test_test_info_() {
     *InObjectSlackTrackingTest_JSObjectBasicNoInlineNew_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_9e9d_49e9d);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"JSObjectBasicNoInlineNew".as_ptr(),
@@ -1991,7 +1962,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_JSObjectBasicNoInlineNew_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2079,11 +2050,11 @@ pub static InObjectSlackTrackingTest_JSObjectComplex_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_InObjectSlackTrackingTest_JSObjectComplex_Test_test_info_() {
     *InObjectSlackTrackingTest_JSObjectComplex_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a027);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"JSObjectComplex".as_ptr(),
@@ -2093,7 +2064,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_JSObjectComplex_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2177,11 +2148,7 @@ impl InObjectSlackTrackingTest_JSObjectComplexNoInlineNew_Test {
         rt::local!(no_inline_new, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
         let _no_inline_new = rt::guard(no_inline_new);
-        Heap::DisableInlineAllocation(Isolate::heap(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        ));
+        Heap::DisableInlineAllocation(Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         InObjectSlackTrackingTest::TestJSObjectComplex(this as *mut InObjectSlackTrackingTest);
     }
 }
@@ -2191,11 +2158,11 @@ pub static InObjectSlackTrackingTest_JSObjectComplexNoInlineNew_Test_test_info_:
 
 pub unsafe fn start_InObjectSlackTrackingTest_JSObjectComplexNoInlineNew_Test_test_info_() {
     *InObjectSlackTrackingTest_JSObjectComplexNoInlineNew_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_ec37_fec37);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"JSObjectComplexNoInlineNew".as_ptr(),
@@ -2205,7 +2172,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_JSObjectComplexNoInlineNew_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2297,11 +2264,11 @@ pub static InObjectSlackTrackingTest_JSGeneratorObjectBasic_Test_test_info_: rt:
 
 pub unsafe fn start_InObjectSlackTrackingTest_JSGeneratorObjectBasic_Test_test_info_() {
     *InObjectSlackTrackingTest_JSGeneratorObjectBasic_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b4fe);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"JSGeneratorObjectBasic".as_ptr(),
@@ -2311,7 +2278,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_JSGeneratorObjectBasic_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2396,11 +2363,7 @@ impl InObjectSlackTrackingTest_JSGeneratorObjectBasicNoInlineNew_Test {
         rt::local!(no_inline_new, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
         let _no_inline_new = rt::guard(no_inline_new);
-        Heap::DisableInlineAllocation(Isolate::heap(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        ));
+        Heap::DisableInlineAllocation(Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         InObjectSlackTrackingTest::TestJSGeneratorObjectBasic(this as *mut InObjectSlackTrackingTest);
     }
 }
@@ -2410,11 +2373,11 @@ pub static InObjectSlackTrackingTest_JSGeneratorObjectBasicNoInlineNew_Test_test
 
 pub unsafe fn start_InObjectSlackTrackingTest_JSGeneratorObjectBasicNoInlineNew_Test_test_info_() {
     *InObjectSlackTrackingTest_JSGeneratorObjectBasicNoInlineNew_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5a4a);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"JSGeneratorObjectBasicNoInlineNew".as_ptr(),
@@ -2424,7 +2387,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_JSGeneratorObjectBasicNoInlineNew_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2517,11 +2480,11 @@ pub static InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstances_Test_test
 
 pub unsafe fn start_InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstances_Test_test_info_() {
     *InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstances_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_33ee);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SubclassBasicNoBaseClassInstances".as_ptr(),
@@ -2531,7 +2494,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstances_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2618,11 +2581,7 @@ impl InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstancesNoInlineNew_Test
         rt::local!(no_inline_new, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
         let _no_inline_new = rt::guard(no_inline_new);
-        Heap::DisableInlineAllocation(Isolate::heap(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        ));
+        Heap::DisableInlineAllocation(Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         InObjectSlackTrackingTest::TestSubclassBasicNoBaseClassInstances(this as *mut InObjectSlackTrackingTest);
     }
 }
@@ -2633,11 +2592,11 @@ pub static InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstancesNoInlineNe
 
 pub unsafe fn start_InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstancesNoInlineNew_Test_test_info_() {
     *InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstancesNoInlineNew_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8400);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SubclassBasicNoBaseClassInstancesNoInlineNew".as_ptr(),
@@ -2647,7 +2606,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassBasicNoBaseClassInstancesN
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2736,11 +2695,11 @@ pub static InObjectSlackTrackingTest_SubclassBasic_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_InObjectSlackTrackingTest_SubclassBasic_Test_test_info_() {
     *InObjectSlackTrackingTest_SubclassBasic_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4475);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SubclassBasic".as_ptr(),
@@ -2750,7 +2709,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassBasic_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2834,11 +2793,7 @@ impl InObjectSlackTrackingTest_SubclassBasicNoInlineNew_Test {
         rt::local!(no_inline_new, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
         let _no_inline_new = rt::guard(no_inline_new);
-        Heap::DisableInlineAllocation(Isolate::heap(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        ));
+        Heap::DisableInlineAllocation(Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         InObjectSlackTrackingTest::TestSubclassBasic(this as *mut InObjectSlackTrackingTest);
     }
 }
@@ -2848,11 +2803,11 @@ pub static InObjectSlackTrackingTest_SubclassBasicNoInlineNew_Test_test_info_: r
 
 pub unsafe fn start_InObjectSlackTrackingTest_SubclassBasicNoInlineNew_Test_test_info_() {
     *InObjectSlackTrackingTest_SubclassBasicNoInlineNew_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ad2d);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SubclassBasicNoInlineNew".as_ptr(),
@@ -2862,7 +2817,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassBasicNoInlineNew_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2954,11 +2909,11 @@ pub static InObjectSlackTrackingTest_Subclasses_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_InObjectSlackTrackingTest_Subclasses_Test_test_info_() {
     *InObjectSlackTrackingTest_Subclasses_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_85c9_885c9);
-            string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Subclasses".as_ptr(),
@@ -2968,7 +2923,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_Subclasses_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -3061,11 +3016,11 @@ pub static InObjectSlackTrackingTest_LongSubclassChain1_Test_test_info_: rt::Lat
 
 pub unsafe fn start_InObjectSlackTrackingTest_LongSubclassChain1_Test_test_info_() {
     *InObjectSlackTrackingTest_LongSubclassChain1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4ac6);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LongSubclassChain1".as_ptr(),
@@ -3075,7 +3030,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_LongSubclassChain1_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3170,11 +3125,11 @@ pub static InObjectSlackTrackingTest_LongSubclassChain2_Test_test_info_: rt::Lat
 
 pub unsafe fn start_InObjectSlackTrackingTest_LongSubclassChain2_Test_test_info_() {
     *InObjectSlackTrackingTest_LongSubclassChain2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6d39);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LongSubclassChain2".as_ptr(),
@@ -3184,7 +3139,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_LongSubclassChain2_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3277,11 +3232,11 @@ pub static InObjectSlackTrackingTest_LongSubclassChain3_Test_test_info_: rt::Lat
 
 pub unsafe fn start_InObjectSlackTrackingTest_LongSubclassChain3_Test_test_info_() {
     *InObjectSlackTrackingTest_LongSubclassChain3_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3c70);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LongSubclassChain3".as_ptr(),
@@ -3291,7 +3246,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_LongSubclassChain3_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3388,7 +3343,7 @@ impl InObjectSlackTrackingTest_InobjectPropetiesCountOverflowInSubclass_Test {
         // For the last class in the hierarchy we need different checks.
         {
             let cur_class = kNoOverflowCount;
-            rt::local!(class_name, string);
+            rt::local!(class_name, basic_string<i8>);
             GetClassName(class_name, cur_class);
             let _class_name = rt::guard(class_name);
             // Create |class_name| objects and check slack tracking.
@@ -3409,9 +3364,7 @@ impl InObjectSlackTrackingTest_InobjectPropetiesCountOverflowInSubclass_Test {
             );
             let initial_map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
                 JSFunction::initial_map(func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             );
             // There must be no slack left.
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
@@ -3504,11 +3457,11 @@ pub static InObjectSlackTrackingTest_InobjectPropetiesCountOverflowInSubclass_Te
 
 pub unsafe fn start_InObjectSlackTrackingTest_InobjectPropetiesCountOverflowInSubclass_Test_test_info_() {
     *InObjectSlackTrackingTest_InobjectPropetiesCountOverflowInSubclass_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2bff);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InobjectPropetiesCountOverflowInSubclass".as_ptr(),
@@ -3518,7 +3471,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_InobjectPropetiesCountOverflowInSu
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3657,11 +3610,11 @@ pub static InObjectSlackTrackingTest_ObjectLiteralPropertyBackingStoreSize_Test_
 
 pub unsafe fn start_InObjectSlackTrackingTest_ObjectLiteralPropertyBackingStoreSize_Test_test_info_() {
     *InObjectSlackTrackingTest_ObjectLiteralPropertyBackingStoreSize_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cb2e);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ObjectLiteralPropertyBackingStoreSize".as_ptr(),
@@ -3671,7 +3624,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_ObjectLiteralPropertyBackingStoreS
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3771,7 +3724,7 @@ impl InObjectSlackTrackingTest_SlowModeSubclass_Test {
         // For the last class in the hierarchy we need different checks.
         {
             let cur_class = kNoOverflowCount;
-            rt::local!(class_name, string);
+            rt::local!(class_name, basic_string<i8>);
             GetClassName(class_name, cur_class);
             let _class_name = rt::guard(class_name);
             // Create |class_name| objects and check slack tracking.
@@ -3792,9 +3745,7 @@ impl InObjectSlackTrackingTest_SlowModeSubclass_Test {
             );
             let initial_map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
                 JSFunction::initial_map(func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             );
             // Object should go dictionary mode.
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
@@ -3894,11 +3845,11 @@ pub static InObjectSlackTrackingTest_SlowModeSubclass_Test_test_info_: rt::Late<
 
 pub unsafe fn start_InObjectSlackTrackingTest_SlowModeSubclass_Test_test_info_() {
     *InObjectSlackTrackingTest_SlowModeSubclass_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6416);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SlowModeSubclass".as_ptr(),
@@ -3908,7 +3859,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_SlowModeSubclass_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3997,11 +3948,11 @@ pub static InObjectSlackTrackingTest_SubclassObjectBuiltin_Test_test_info_: rt::
 
 pub unsafe fn start_InObjectSlackTrackingTest_SubclassObjectBuiltin_Test_test_info_() {
     *InObjectSlackTrackingTest_SubclassObjectBuiltin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_818e);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SubclassObjectBuiltin".as_ptr(),
@@ -4011,7 +3962,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassObjectBuiltin_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4096,11 +4047,7 @@ impl InObjectSlackTrackingTest_SubclassObjectBuiltinNoInlineNew_Test {
         rt::local!(no_inline_new, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
         let _no_inline_new = rt::guard(no_inline_new);
-        Heap::DisableInlineAllocation(Isolate::heap(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        ));
+        Heap::DisableInlineAllocation(Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         InObjectSlackTrackingTest::TestSubclassObjectBuiltin(this as *mut InObjectSlackTrackingTest);
     }
 }
@@ -4110,11 +4057,11 @@ pub static InObjectSlackTrackingTest_SubclassObjectBuiltinNoInlineNew_Test_test_
 
 pub unsafe fn start_InObjectSlackTrackingTest_SubclassObjectBuiltinNoInlineNew_Test_test_info_() {
     *InObjectSlackTrackingTest_SubclassObjectBuiltinNoInlineNew_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c1e9);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SubclassObjectBuiltinNoInlineNew".as_ptr(),
@@ -4124,7 +4071,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassObjectBuiltinNoInlineNew_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4216,11 +4163,11 @@ pub static InObjectSlackTrackingTest_SubclassFunctionBuiltin_Test_test_info_: rt
 
 pub unsafe fn start_InObjectSlackTrackingTest_SubclassFunctionBuiltin_Test_test_info_() {
     *InObjectSlackTrackingTest_SubclassFunctionBuiltin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b1e7);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SubclassFunctionBuiltin".as_ptr(),
@@ -4230,7 +4177,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassFunctionBuiltin_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4315,11 +4262,7 @@ impl InObjectSlackTrackingTest_SubclassFunctionBuiltinNoInlineNew_Test {
         rt::local!(no_inline_new, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
         let _no_inline_new = rt::guard(no_inline_new);
-        Heap::DisableInlineAllocation(Isolate::heap(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        ));
+        Heap::DisableInlineAllocation(Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         InObjectSlackTrackingTest::TestSubclassFunctionBuiltin(this as *mut InObjectSlackTrackingTest);
     }
 }
@@ -4329,11 +4272,11 @@ pub static InObjectSlackTrackingTest_SubclassFunctionBuiltinNoInlineNew_Test_tes
 
 pub unsafe fn start_InObjectSlackTrackingTest_SubclassFunctionBuiltinNoInlineNew_Test_test_info_() {
     *InObjectSlackTrackingTest_SubclassFunctionBuiltinNoInlineNew_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_f278_7f278);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SubclassFunctionBuiltinNoInlineNew".as_ptr(),
@@ -4343,7 +4286,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassFunctionBuiltinNoInlineNew
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4435,11 +4378,11 @@ pub static InObjectSlackTrackingTest_SubclassBooleanBuiltin_Test_test_info_: rt:
 
 pub unsafe fn start_InObjectSlackTrackingTest_SubclassBooleanBuiltin_Test_test_info_() {
     *InObjectSlackTrackingTest_SubclassBooleanBuiltin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bcd8);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SubclassBooleanBuiltin".as_ptr(),
@@ -4449,7 +4392,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassBooleanBuiltin_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4534,11 +4477,7 @@ impl InObjectSlackTrackingTest_SubclassBooleanBuiltinNoInlineNew_Test {
         rt::local!(no_inline_new, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
         let _no_inline_new = rt::guard(no_inline_new);
-        Heap::DisableInlineAllocation(Isolate::heap(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        ));
+        Heap::DisableInlineAllocation(Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         InObjectSlackTrackingTest::TestSubclassBooleanBuiltin(this as *mut InObjectSlackTrackingTest);
     }
 }
@@ -4548,11 +4487,11 @@ pub static InObjectSlackTrackingTest_SubclassBooleanBuiltinNoInlineNew_Test_test
 
 pub unsafe fn start_InObjectSlackTrackingTest_SubclassBooleanBuiltinNoInlineNew_Test_test_info_() {
     *InObjectSlackTrackingTest_SubclassBooleanBuiltinNoInlineNew_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4163);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SubclassBooleanBuiltinNoInlineNew".as_ptr(),
@@ -4562,7 +4501,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassBooleanBuiltinNoInlineNew_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4652,11 +4591,11 @@ pub static InObjectSlackTrackingTest_SubclassErrorBuiltin_Test_test_info_: rt::L
 
 pub unsafe fn start_InObjectSlackTrackingTest_SubclassErrorBuiltin_Test_test_info_() {
     *InObjectSlackTrackingTest_SubclassErrorBuiltin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4aad);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SubclassErrorBuiltin".as_ptr(),
@@ -4666,7 +4605,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassErrorBuiltin_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4751,11 +4690,7 @@ impl InObjectSlackTrackingTest_SubclassErrorBuiltinNoInlineNew_Test {
         rt::local!(no_inline_new, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
         let _no_inline_new = rt::guard(no_inline_new);
-        Heap::DisableInlineAllocation(Isolate::heap(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        ));
+        Heap::DisableInlineAllocation(Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         InObjectSlackTrackingTest::TestSubclassErrorBuiltin(this as *mut InObjectSlackTrackingTest);
     }
 }
@@ -4765,11 +4700,11 @@ pub static InObjectSlackTrackingTest_SubclassErrorBuiltinNoInlineNew_Test_test_i
 
 pub unsafe fn start_InObjectSlackTrackingTest_SubclassErrorBuiltinNoInlineNew_Test_test_info_() {
     *InObjectSlackTrackingTest_SubclassErrorBuiltinNoInlineNew_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1f51);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SubclassErrorBuiltinNoInlineNew".as_ptr(),
@@ -4779,7 +4714,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassErrorBuiltinNoInlineNew_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4870,11 +4805,11 @@ pub static InObjectSlackTrackingTest_SubclassNumberBuiltin_Test_test_info_: rt::
 
 pub unsafe fn start_InObjectSlackTrackingTest_SubclassNumberBuiltin_Test_test_info_() {
     *InObjectSlackTrackingTest_SubclassNumberBuiltin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_744a);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SubclassNumberBuiltin".as_ptr(),
@@ -4884,7 +4819,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassNumberBuiltin_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4969,11 +4904,7 @@ impl InObjectSlackTrackingTest_SubclassNumberBuiltinNoInlineNew_Test {
         rt::local!(no_inline_new, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
         let _no_inline_new = rt::guard(no_inline_new);
-        Heap::DisableInlineAllocation(Isolate::heap(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        ));
+        Heap::DisableInlineAllocation(Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         InObjectSlackTrackingTest::TestSubclassNumberBuiltin(this as *mut InObjectSlackTrackingTest);
     }
 }
@@ -4983,11 +4914,11 @@ pub static InObjectSlackTrackingTest_SubclassNumberBuiltinNoInlineNew_Test_test_
 
 pub unsafe fn start_InObjectSlackTrackingTest_SubclassNumberBuiltinNoInlineNew_Test_test_info_() {
     *InObjectSlackTrackingTest_SubclassNumberBuiltinNoInlineNew_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dc98);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SubclassNumberBuiltinNoInlineNew".as_ptr(),
@@ -4997,7 +4928,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassNumberBuiltinNoInlineNew_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5087,11 +5018,11 @@ pub static InObjectSlackTrackingTest_SubclassDateBuiltin_Test_test_info_: rt::La
 
 pub unsafe fn start_InObjectSlackTrackingTest_SubclassDateBuiltin_Test_test_info_() {
     *InObjectSlackTrackingTest_SubclassDateBuiltin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_190d);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SubclassDateBuiltin".as_ptr(),
@@ -5101,7 +5032,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassDateBuiltin_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5186,11 +5117,7 @@ impl InObjectSlackTrackingTest_SubclassDateBuiltinNoInlineNew_Test {
         rt::local!(no_inline_new, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
         let _no_inline_new = rt::guard(no_inline_new);
-        Heap::DisableInlineAllocation(Isolate::heap(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        ));
+        Heap::DisableInlineAllocation(Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         InObjectSlackTrackingTest::TestSubclassDateBuiltin(this as *mut InObjectSlackTrackingTest);
     }
 }
@@ -5200,11 +5127,11 @@ pub static InObjectSlackTrackingTest_SubclassDateBuiltinNoInlineNew_Test_test_in
 
 pub unsafe fn start_InObjectSlackTrackingTest_SubclassDateBuiltinNoInlineNew_Test_test_info_() {
     *InObjectSlackTrackingTest_SubclassDateBuiltinNoInlineNew_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_99d7);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SubclassDateBuiltinNoInlineNew".as_ptr(),
@@ -5214,7 +5141,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassDateBuiltinNoInlineNew_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5305,11 +5232,11 @@ pub static InObjectSlackTrackingTest_SubclassStringBuiltin_Test_test_info_: rt::
 
 pub unsafe fn start_InObjectSlackTrackingTest_SubclassStringBuiltin_Test_test_info_() {
     *InObjectSlackTrackingTest_SubclassStringBuiltin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5b70);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SubclassStringBuiltin".as_ptr(),
@@ -5319,7 +5246,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassStringBuiltin_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5404,11 +5331,7 @@ impl InObjectSlackTrackingTest_SubclassStringBuiltinNoInlineNew_Test {
         rt::local!(no_inline_new, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
         let _no_inline_new = rt::guard(no_inline_new);
-        Heap::DisableInlineAllocation(Isolate::heap(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        ));
+        Heap::DisableInlineAllocation(Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         InObjectSlackTrackingTest::TestSubclassStringBuiltin(this as *mut InObjectSlackTrackingTest);
     }
 }
@@ -5418,11 +5341,11 @@ pub static InObjectSlackTrackingTest_SubclassStringBuiltinNoInlineNew_Test_test_
 
 pub unsafe fn start_InObjectSlackTrackingTest_SubclassStringBuiltinNoInlineNew_Test_test_info_() {
     *InObjectSlackTrackingTest_SubclassStringBuiltinNoInlineNew_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b39c);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SubclassStringBuiltinNoInlineNew".as_ptr(),
@@ -5432,7 +5355,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassStringBuiltinNoInlineNew_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5523,11 +5446,11 @@ pub static InObjectSlackTrackingTest_SubclassRegExpBuiltin_Test_test_info_: rt::
 
 pub unsafe fn start_InObjectSlackTrackingTest_SubclassRegExpBuiltin_Test_test_info_() {
     *InObjectSlackTrackingTest_SubclassRegExpBuiltin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_11a9);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SubclassRegExpBuiltin".as_ptr(),
@@ -5537,7 +5460,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassRegExpBuiltin_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5622,11 +5545,7 @@ impl InObjectSlackTrackingTest_SubclassRegExpBuiltinNoInlineNew_Test {
         rt::local!(no_inline_new, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
         let _no_inline_new = rt::guard(no_inline_new);
-        Heap::DisableInlineAllocation(Isolate::heap(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        ));
+        Heap::DisableInlineAllocation(Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         InObjectSlackTrackingTest::TestSubclassRegExpBuiltin(this as *mut InObjectSlackTrackingTest);
     }
 }
@@ -5636,11 +5555,11 @@ pub static InObjectSlackTrackingTest_SubclassRegExpBuiltinNoInlineNew_Test_test_
 
 pub unsafe fn start_InObjectSlackTrackingTest_SubclassRegExpBuiltinNoInlineNew_Test_test_info_() {
     *InObjectSlackTrackingTest_SubclassRegExpBuiltinNoInlineNew_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6f1c);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SubclassRegExpBuiltinNoInlineNew".as_ptr(),
@@ -5650,7 +5569,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassRegExpBuiltinNoInlineNew_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5740,11 +5659,11 @@ pub static InObjectSlackTrackingTest_SubclassArrayBuiltin_Test_test_info_: rt::L
 
 pub unsafe fn start_InObjectSlackTrackingTest_SubclassArrayBuiltin_Test_test_info_() {
     *InObjectSlackTrackingTest_SubclassArrayBuiltin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ab1c);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SubclassArrayBuiltin".as_ptr(),
@@ -5754,7 +5673,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassArrayBuiltin_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5839,11 +5758,7 @@ impl InObjectSlackTrackingTest_SubclassArrayBuiltinNoInlineNew_Test {
         rt::local!(no_inline_new, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
         let _no_inline_new = rt::guard(no_inline_new);
-        Heap::DisableInlineAllocation(Isolate::heap(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        ));
+        Heap::DisableInlineAllocation(Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         InObjectSlackTrackingTest::TestSubclassArrayBuiltin(this as *mut InObjectSlackTrackingTest);
     }
 }
@@ -5853,11 +5768,11 @@ pub static InObjectSlackTrackingTest_SubclassArrayBuiltinNoInlineNew_Test_test_i
 
 pub unsafe fn start_InObjectSlackTrackingTest_SubclassArrayBuiltinNoInlineNew_Test_test_info_() {
     *InObjectSlackTrackingTest_SubclassArrayBuiltinNoInlineNew_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_cabf_ecabf);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SubclassArrayBuiltinNoInlineNew".as_ptr(),
@@ -5867,7 +5782,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassArrayBuiltinNoInlineNew_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5959,11 +5874,11 @@ pub static InObjectSlackTrackingTest_SubclassTypedArrayBuiltin_Test_test_info_: 
 
 pub unsafe fn start_InObjectSlackTrackingTest_SubclassTypedArrayBuiltin_Test_test_info_() {
     *InObjectSlackTrackingTest_SubclassTypedArrayBuiltin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d531);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SubclassTypedArrayBuiltin".as_ptr(),
@@ -5973,7 +5888,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassTypedArrayBuiltin_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6058,11 +5973,7 @@ impl InObjectSlackTrackingTest_SubclassTypedArrayBuiltinNoInlineNew_Test {
         rt::local!(no_inline_new, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
         let _no_inline_new = rt::guard(no_inline_new);
-        Heap::DisableInlineAllocation(Isolate::heap(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        ));
+        Heap::DisableInlineAllocation(Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         InObjectSlackTrackingTest::TestSubclassTypedArrayBuiltin(this as *mut InObjectSlackTrackingTest);
     }
 }
@@ -6072,11 +5983,11 @@ pub static InObjectSlackTrackingTest_SubclassTypedArrayBuiltinNoInlineNew_Test_t
 
 pub unsafe fn start_InObjectSlackTrackingTest_SubclassTypedArrayBuiltinNoInlineNew_Test_test_info_() {
     *InObjectSlackTrackingTest_SubclassTypedArrayBuiltinNoInlineNew_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_08bd);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SubclassTypedArrayBuiltinNoInlineNew".as_ptr(),
@@ -6086,7 +5997,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassTypedArrayBuiltinNoInlineN
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6178,11 +6089,11 @@ pub static InObjectSlackTrackingTest_SubclassCollectionBuiltin_Test_test_info_: 
 
 pub unsafe fn start_InObjectSlackTrackingTest_SubclassCollectionBuiltin_Test_test_info_() {
     *InObjectSlackTrackingTest_SubclassCollectionBuiltin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c6e4);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SubclassCollectionBuiltin".as_ptr(),
@@ -6192,7 +6103,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassCollectionBuiltin_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6277,11 +6188,7 @@ impl InObjectSlackTrackingTest_SubclassCollectionBuiltinNoInlineNew_Test {
         rt::local!(no_inline_new, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
         let _no_inline_new = rt::guard(no_inline_new);
-        Heap::DisableInlineAllocation(Isolate::heap(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        ));
+        Heap::DisableInlineAllocation(Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         InObjectSlackTrackingTest::TestSubclassCollectionBuiltin(this as *mut InObjectSlackTrackingTest);
     }
 }
@@ -6291,11 +6198,11 @@ pub static InObjectSlackTrackingTest_SubclassCollectionBuiltinNoInlineNew_Test_t
 
 pub unsafe fn start_InObjectSlackTrackingTest_SubclassCollectionBuiltinNoInlineNew_Test_test_info_() {
     *InObjectSlackTrackingTest_SubclassCollectionBuiltinNoInlineNew_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_674b);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SubclassCollectionBuiltinNoInlineNew".as_ptr(),
@@ -6305,7 +6212,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassCollectionBuiltinNoInlineN
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6397,11 +6304,11 @@ pub static InObjectSlackTrackingTest_SubclassArrayBufferBuiltin_Test_test_info_:
 
 pub unsafe fn start_InObjectSlackTrackingTest_SubclassArrayBufferBuiltin_Test_test_info_() {
     *InObjectSlackTrackingTest_SubclassArrayBufferBuiltin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_57e2);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SubclassArrayBufferBuiltin".as_ptr(),
@@ -6411,7 +6318,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassArrayBufferBuiltin_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6498,11 +6405,7 @@ impl InObjectSlackTrackingTest_SubclassArrayBufferBuiltinNoInlineNew_Test {
         rt::local!(no_inline_new, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
         let _no_inline_new = rt::guard(no_inline_new);
-        Heap::DisableInlineAllocation(Isolate::heap(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        ));
+        Heap::DisableInlineAllocation(Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         InObjectSlackTrackingTest::TestSubclassArrayBufferBuiltin(this as *mut InObjectSlackTrackingTest);
     }
 }
@@ -6512,11 +6415,11 @@ pub static InObjectSlackTrackingTest_SubclassArrayBufferBuiltinNoInlineNew_Test_
 
 pub unsafe fn start_InObjectSlackTrackingTest_SubclassArrayBufferBuiltinNoInlineNew_Test_test_info_() {
     *InObjectSlackTrackingTest_SubclassArrayBufferBuiltinNoInlineNew_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a9d9);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SubclassArrayBufferBuiltinNoInlineNew".as_ptr(),
@@ -6526,7 +6429,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassArrayBufferBuiltinNoInline
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6618,11 +6521,11 @@ pub static InObjectSlackTrackingTest_SubclassPromiseBuiltin_Test_test_info_: rt:
 
 pub unsafe fn start_InObjectSlackTrackingTest_SubclassPromiseBuiltin_Test_test_info_() {
     *InObjectSlackTrackingTest_SubclassPromiseBuiltin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c1ae);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SubclassPromiseBuiltin".as_ptr(),
@@ -6632,7 +6535,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassPromiseBuiltin_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6717,11 +6620,7 @@ impl InObjectSlackTrackingTest_SubclassPromiseBuiltinNoInlineNew_Test {
         rt::local!(no_inline_new, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_inline_new, &raw mut (*v8_flags.p()).inline_new, false);
         let _no_inline_new = rt::guard(no_inline_new);
-        Heap::DisableInlineAllocation(Isolate::heap(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        ));
+        Heap::DisableInlineAllocation(Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         InObjectSlackTrackingTest::TestSubclassPromiseBuiltin(this as *mut InObjectSlackTrackingTest);
     }
 }
@@ -6731,11 +6630,11 @@ pub static InObjectSlackTrackingTest_SubclassPromiseBuiltinNoInlineNew_Test_test
 
 pub unsafe fn start_InObjectSlackTrackingTest_SubclassPromiseBuiltinNoInlineNew_Test_test_info_() {
     *InObjectSlackTrackingTest_SubclassPromiseBuiltinNoInlineNew_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0449);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SubclassPromiseBuiltinNoInlineNew".as_ptr(),
@@ -6745,7 +6644,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassPromiseBuiltinNoInlineNew_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6829,11 +6728,8 @@ impl InObjectSlackTrackingTest_SubclassTranspiledClassHierarchy_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        TestWithNativeContext::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(this as *mut TestWithNativeContext, c"Object.setPrototypeOf(B, A);\nfunction A() {\n  this.a0 = 0;\n  this.a1 = 1;\n  this.a2 = 1;\n  this.a3 = 1;\n  this.a4 = 1;\n  this.a5 = 1;\n  this.a6 = 1;\n  this.a7 = 1;\n  this.a8 = 1;\n  this.a9 = 1;\n  this.a10 = 1;\n  this.a11 = 1;\n  this.a12 = 1;\n  this.a13 = 1;\n  this.a14 = 1;\n  this.a15 = 1;\n  this.a16 = 1;\n  this.a17 = 1;\n  this.a18 = 1;\n  this.a19 = 1;\n};\nfunction B() {\n  A.call(this);\n  this.b = 1;\n};\n".as_ptr());
-        let func = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::GetGlobal_JSFunction(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"B".as_ptr(),
-        );
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>, c"Object.setPrototypeOf(B, A);\nfunction A() {\n  this.a0 = 0;\n  this.a1 = 1;\n  this.a2 = 1;\n  this.a3 = 1;\n  this.a4 = 1;\n  this.a5 = 1;\n  this.a6 = 1;\n  this.a7 = 1;\n  this.a8 = 1;\n  this.a9 = 1;\n  this.a10 = 1;\n  this.a11 = 1;\n  this.a12 = 1;\n  this.a13 = 1;\n  this.a14 = 1;\n  this.a15 = 1;\n  this.a16 = 1;\n  this.a17 = 1;\n  this.a18 = 1;\n  this.a19 = 1;\n};\nfunction B() {\n  A.call(this);\n  this.b = 1;\n};\n".as_ptr());
+        let func = TestWithIsolate::GetGlobal_JSFunction(this as *mut TestWithIsolate, c"B".as_ptr());
         // Zero instances have been created so far.
         rt::check!(
             !JSFunction::has_initial_map(func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -6850,9 +6746,7 @@ impl InObjectSlackTrackingTest_SubclassTranspiledClassHierarchy_Test {
         );
         let initial_map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
             JSFunction::initial_map(func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         let _cmp = base_CmpEQImpl_T_T_424_eb435(
             instance_types::JS_OBJECT_TYPE,
@@ -6957,11 +6851,11 @@ pub static InObjectSlackTrackingTest_SubclassTranspiledClassHierarchy_Test_test_
 
 pub unsafe fn start_InObjectSlackTrackingTest_SubclassTranspiledClassHierarchy_Test_test_info_() {
     *InObjectSlackTrackingTest_SubclassTranspiledClassHierarchy_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1444_41444);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SubclassTranspiledClassHierarchy".as_ptr(),
@@ -6971,7 +6865,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_SubclassTranspiledClassHierarchy_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7122,11 +7016,11 @@ pub static InObjectSlackTrackingTest_Regress8853_ClassConstructor_Test_test_info
 
 pub unsafe fn start_InObjectSlackTrackingTest_Regress8853_ClassConstructor_Test_test_info_() {
     *InObjectSlackTrackingTest_Regress8853_ClassConstructor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_12d7);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Regress8853_ClassConstructor".as_ptr(),
@@ -7136,7 +7030,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_Regress8853_ClassConstructor_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7222,13 +7116,13 @@ impl InObjectSlackTrackingTest_Regress8853_ClassHierarchy_Test {
         // For class hierarchies without any this.prop assignments in their
         // constructors we reserve 2 inobject properties per constructor plus
         // 8 inobject properties slack on top.
-        rt::local!(base, string);
-        string::ctor_0(base, c"(class {})".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::local!(base, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(base, c"(class {})".as_ptr(), rt::zeroed!(allocator<i8>));
         let _base = rt::guard(base);
         for i in 1..10i32 {
-            let mut script = rt::room!(string);
+            let mut script = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8(t_1.p(), c"new ".as_ptr(), base);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     &raw mut script,
@@ -7239,7 +7133,7 @@ impl InObjectSlackTrackingTest_Regress8853_ClassHierarchy_Test {
             let _script = rt::guard(&raw mut script);
             let obj = InObjectSlackTrackingTest::CompileRunI_JSObject(
                 this as *mut InObjectSlackTrackingTest,
-                string::__Cr_c_str_const_e0295(&raw const script),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const script),
             );
             rt::check!(
                 Map::IsInobjectSlackTrackingInProgress(
@@ -7266,8 +7160,8 @@ impl InObjectSlackTrackingTest_Regress8853_ClassHierarchy_Test {
             );
             rt::check!(_cmp, V8_Fatal, c"8 + 2 * i == obj->map()->GetInObjectProperties()");
             {
-                rt::temp!(t_3, string);
-                rt::temp!(t_2, string);
+                rt::temp!(t_3, basic_string<i8>);
+                rt::temp!(t_2, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     t_2.p(),
                     {
@@ -7276,7 +7170,7 @@ impl InObjectSlackTrackingTest_Regress8853_ClassHierarchy_Test {
                     },
                     c" {})".as_ptr(),
                 );
-                string::__Cr_op_assign_string_ref_7549b(base, t_2.live());
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(base, t_2.live());
             }
         }
     }
@@ -7287,11 +7181,11 @@ pub static InObjectSlackTrackingTest_Regress8853_ClassHierarchy_Test_test_info_:
 
 pub unsafe fn start_InObjectSlackTrackingTest_Regress8853_ClassHierarchy_Test_test_info_() {
     *InObjectSlackTrackingTest_Regress8853_ClassHierarchy_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_c0aa_2c0aa);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Regress8853_ClassHierarchy".as_ptr(),
@@ -7301,7 +7195,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_Regress8853_ClassHierarchy_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7450,11 +7344,11 @@ pub static InObjectSlackTrackingTest_Regress8853_FunctionConstructor_Test_test_i
 
 pub unsafe fn start_InObjectSlackTrackingTest_Regress8853_FunctionConstructor_Test_test_info_() {
     *InObjectSlackTrackingTest_Regress8853_FunctionConstructor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e507);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Regress8853_FunctionConstructor".as_ptr(),
@@ -7464,7 +7358,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_Regress8853_FunctionConstructor_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7566,11 +7460,11 @@ pub static InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstruct
 
 pub unsafe fn start_InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorLazy_Test_test_info_() {
     *InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorLazy_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ae31);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InstanceFieldsArePropertiesDefaultConstructorLazy".as_ptr(),
@@ -7580,7 +7474,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefault
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7684,11 +7578,11 @@ pub static InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstru
 
 pub unsafe fn start_InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorLazy_Test_test_info_() {
     *InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorLazy_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0d92);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InstanceFieldsArePropertiesFieldsAndConstructorLazy".as_ptr(),
@@ -7698,7 +7592,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsA
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7805,11 +7699,11 @@ pub static InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstruct
 
 pub unsafe fn start_InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorEager_Test_test_info_() {
     *InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefaultConstructorEager_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4f37);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InstanceFieldsArePropertiesDefaultConstructorEager".as_ptr(),
@@ -7819,7 +7713,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_InstanceFieldsArePropertiesDefault
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7926,11 +7820,11 @@ pub static InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstru
 
 pub unsafe fn start_InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorEager_Test_test_info_() {
     *InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsAndConstructorEager_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f358);
-        string::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InObjectSlackTrackingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InstanceFieldsArePropertiesFieldsAndConstructorEager".as_ptr(),
@@ -7940,7 +7834,7 @@ pub unsafe fn start_InObjectSlackTrackingTest_InstanceFieldsArePropertiesFieldsA
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/inobject-slack-tracking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

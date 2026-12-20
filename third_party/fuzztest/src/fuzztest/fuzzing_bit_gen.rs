@@ -58,21 +58,21 @@ pub unsafe fn mix(state: uint128) -> usize {
 }
 
 #[inline]
-pub unsafe fn GetSeedFromDataStream(data_stream: *mut Span<u8, *const u8>) -> usize {
+pub unsafe fn GetSeedFromDataStream(data_stream: *mut Span<u8>) -> usize {
     // Seed the internal URBG with the first 8 bytes of the data stream.
     let mut stream_seed: usize = 0x6C7FD535EDC7A62D;
     if !(*data_stream).empty() {
         let num_bytes: usize = size_of::<usize>().min((*data_stream).size());
         rt::memcpy(&raw mut stream_seed as *mut rt::c_void, (*data_stream).data() as *const rt::c_void, num_bytes);
-        Span::<u8, *const u8>::remove_prefix(data_stream, num_bytes);
+        <Span<u8>>::remove_prefix(data_stream, num_bytes);
     }
     stream_seed
 }
 
 impl FuzzingBitGen {
-    pub unsafe fn ctor(this: *mut Self, data_stream: Span<u8, *const u8>) {
+    pub unsafe fn ctor(this: *mut Self, data_stream: Span<u8>) {
         (*this).urbg_state_ = uint128::new(0);
-        (*this).control_stream_ = Span::<u8, *const u8>::new_T_302(initializer_list::<u8>::new());
+        (*this).control_stream_ = <Span<u8>>::new_T_302(initializer_list::<u8>::new());
         (*this).data_stream_ = data_stream;
         Self::seed(this, GetSeedFromDataStream(&raw mut (*this).data_stream_));
     }
@@ -82,8 +82,8 @@ impl FuzzingBitGen {
     /// Both streams must outlive the FuzzingBitGen.
     pub unsafe fn ctor_Span_const_u8(
         this: *mut Self,
-        data_stream: Span<u8, *const u8>,
-        control_stream: Span<u8, *const u8>,
+        data_stream: Span<u8>,
+        control_stream: Span<u8>,
         seed_value: usize,
     ) {
         (*this).urbg_state_ = uint128::new(0);
@@ -102,7 +102,7 @@ impl FuzzingBitGen {
             // leaving the remaining bytes unchanged.
             let n = result_size.min((*this).data_stream_.size());
             rt::memcpy(result, (*this).data_stream_.data() as *const rt::c_void, n);
-            Span::<u8, *const u8>::remove_prefix(&raw mut (*this).data_stream_, n);
+            <Span<u8>>::remove_prefix(&raw mut (*this).data_stream_, n);
             return;
         }
         // The stream is expired. Generate up to 16 bytes from the LCG, and copy to
@@ -161,7 +161,7 @@ impl FuzzingBitGen {
             {
                 let mut t_2 = rt::room!(FuzzingBitGen_InvokeMock_Lambda_136);
                 rt::temp!(t_1, flat_hash_map_FastTypeIdType_a1b0);
-                NoDestructor::<flat_hash_map_FastTypeIdType_a1b0, 16>::ctor(
+                <NoDestructor<flat_hash_map_FastTypeIdType_a1b0>>::ctor(
                     FuzzingBitGen_InvokeMock_fuzzing_map.start(),
                     {
                         FuzzingBitGen_InvokeMock_Lambda_136::call(t_1.p(), {
@@ -176,9 +176,8 @@ impl FuzzingBitGen {
         }
         let it =
             container_internal_raw_hash_set_60269::<FlatHashMapPolicy_FastTypeIdType_fn>::find_FastTypeIdType_const(
-                NoDestructor::<flat_hash_map_FastTypeIdType_a1b0, 16>::op_arrow(
-                    FuzzingBitGen_InvokeMock_fuzzing_map.p(),
-                ) as *const container_internal_raw_hash_set_60269<FlatHashMapPolicy_FastTypeIdType_fn>,
+                <NoDestructor<flat_hash_map_FastTypeIdType_a1b0>>::op_arrow(FuzzingBitGen_InvokeMock_fuzzing_map.p())
+                    as *const container_internal_raw_hash_set_60269<FlatHashMapPolicy_FastTypeIdType_fn>,
                 &raw const key_id,
             );
         if container_internal_op_eq_const_iterator_ref_const_iterator_ref_1f01f::<
@@ -188,7 +187,7 @@ impl FuzzingBitGen {
             &raw const it,
             &container_internal_raw_hash_set_60269::<FlatHashMapPolicy_FastTypeIdType_fn>::end_const::<
                 map_slot_type_FastTypeIdType_fn,
-            >(NoDestructor::<flat_hash_map_FastTypeIdType_a1b0, 16>::op_arrow(
+            >(<NoDestructor<flat_hash_map_FastTypeIdType_a1b0>>::op_arrow(
                 FuzzingBitGen_InvokeMock_fuzzing_map.p(),
             )
                 as *const container_internal_raw_hash_set_60269<FlatHashMapPolicy_FastTypeIdType_fn>),
@@ -223,7 +222,7 @@ pub struct FuzzingBitGen_InvokeMock_Lambda_136 {
     pub _empty: u8,
 }
 
-pub static FuzzingBitGen_InvokeMock_fuzzing_map: rt::Late<NoDestructor<flat_hash_map_FastTypeIdType_a1b0, 16>> =
+pub static FuzzingBitGen_InvokeMock_fuzzing_map: rt::Late<NoDestructor<flat_hash_map_FastTypeIdType_a1b0>> =
     rt::Late::zeroed();
 
 pub static FuzzingBitGen_InvokeMock_fuzzing_map_guard: rt::StaticGuard = rt::StaticGuard::new();
@@ -303,6 +302,6 @@ impl FuzzingBitGen_InvokeMock_Lambda_154 {
 #[derive(Clone, Copy)]
 pub struct FuzzingBitGen {
     pub urbg_state_: uint128,
-    pub control_stream_: Span<u8, *const u8>,
-    pub data_stream_: Span<u8, *const u8>,
+    pub control_stream_: Span<u8>,
+    pub data_stream_: Span<u8>,
 }

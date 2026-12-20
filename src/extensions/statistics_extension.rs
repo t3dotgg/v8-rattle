@@ -18,7 +18,7 @@ use crate::include::v8_primitive::{Name, Number, String_, new_string_type};
 use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_template::{FunctionTemplate, Signature, constructor_behavior};
 use crate::include::v8_value::Value;
-use crate::lib::__atomic::atomic::__atomic_base_i32_0;
+use crate::lib::__atomic::atomic::__Cr___atomic_base_65f19;
 use crate::lib::__tuple::ignore::{__ignore_type, ignore_};
 use crate::opaque::{HeapObjectSizeTag, PerformHeapLimitCheckTag};
 use crate::src::base::flags::Flags;
@@ -79,7 +79,8 @@ pub unsafe fn AddCounter(isolate: *mut Isolate, object: Local<Object>, counter: 
         ));
         let value = Number::New(
             isolate,
-            __atomic_base_i32_0::to_i32(&raw const (*StatsCounter::GetInternalPointer(counter)).base.base) as f64,
+            <__Cr___atomic_base_65f19<i32>>::to_i32(&raw const (*StatsCounter::GetInternalPointer(counter)).base.base)
+                as f64,
         );
         // Ignore failure due to throwing setters.
         __ignore_type::op_assign::<Maybe<bool>>(
@@ -152,7 +153,7 @@ impl StatisticsExtension {
             {
                 Heap::CollectAllGarbage(
                     heap,
-                    Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kNoFlags),
+                    <Flags<u8>>::base_new_T_a7beb(gc_flag::kNoFlags),
                     garbage_collection_reason::kCountersExtension,
                     kNoGCCallbackFlags,
                     StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(true),

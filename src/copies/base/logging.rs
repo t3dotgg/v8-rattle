@@ -89,7 +89,7 @@ pub unsafe fn CmpEQImpl_3d85(lhs: __wrap_iter<*const usize>, rhs: __wrap_iter<*c
 pub unsafe fn CmpEQImpl_d0a9(lhs: AddressRegion, rhs: AddressRegion) -> bool { lhs.op_eq(rhs) }
 
 #[inline(always)]
-pub unsafe fn CmpEQImpl_395b(lhs: Flags<MemoryChunk_Flag, usize>, rhs: Flags<MemoryChunk_Flag, usize>) -> bool {
+pub unsafe fn CmpEQImpl_395b(lhs: Flags<MemoryChunk_Flag>, rhs: Flags<MemoryChunk_Flag>) -> bool {
     lhs.op_eq_Flags_Flag_usize_ref(rhs)
 }
 
@@ -113,7 +113,7 @@ pub unsafe fn CmpEQImpl_SharedFlag_ref_SharedFlag_ref(
 pub unsafe fn CmpEQImpl_ThreadId_ref_ThreadId_ref(lhs: ThreadId, rhs: ThreadId) -> bool { lhs.op_eq(rhs) }
 
 #[inline(always)]
-pub unsafe fn CmpEQImpl_1f9a(lhs: *const UniqueArray<u32, *mut u32>, rhs: *const UniqueArray<u32, *mut u32>) -> bool {
+pub unsafe fn CmpEQImpl_1f9a(lhs: *const UniqueArray<u32>, rhs: *const UniqueArray<u32>) -> bool {
     op_eq::<u32>(lhs, rhs)
 }
 
@@ -127,25 +127,22 @@ pub unsafe fn CmpEQImpl_0611(lhs: InternalIndex, rhs: InternalIndex) -> bool { l
 pub unsafe fn CmpEQImpl_MachineType_ref_MachineType_ref(lhs: MachineType, rhs: MachineType) -> bool { lhs.op_eq(rhs) }
 
 #[inline(always)]
-pub unsafe fn CmpEQImpl_deaa(lhs: Tagged_HeapObject, rhs: internal_Tagged_c3d49<Script, Tagged_HeapObject>) -> bool {
+pub unsafe fn CmpEQImpl_deaa(lhs: Tagged_HeapObject, rhs: internal_Tagged_c3d49<Script>) -> bool {
     lhs.base.op_eq::<1>(rhs.base.base)
 }
 
 #[inline(always)]
-pub unsafe fn CmpEQImpl_8300(lhs: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>, rhs: Tagged_Object) -> bool {
+pub unsafe fn CmpEQImpl_8300(lhs: internal_Tagged_c3d49<JSFunction>, rhs: Tagged_Object) -> bool {
     lhs.base.base.op_eq::<1>(rhs.base)
 }
 
 #[inline(always)]
-pub unsafe fn CmpEQImpl_e869(lhs: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>, rhs: Tagged_JSPrototype) -> bool {
+pub unsafe fn CmpEQImpl_e869(lhs: internal_Tagged_c3d49<JSObject>, rhs: Tagged_JSPrototype) -> bool {
     lhs.base.base.op_eq::<1>(rhs.base.base)
 }
 
 #[inline(always)]
-pub unsafe fn CmpEQImpl_Tagged_Map_ref_d225(
-    lhs: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    rhs: Tagged_ReadOnly_Map,
-) -> bool {
+pub unsafe fn CmpEQImpl_Tagged_Map_ref_d225(lhs: internal_Tagged_c3d49<Map>, rhs: Tagged_ReadOnly_Map) -> bool {
     lhs.base.base.op_eq::<1>(rhs.base.base.base)
 }
 
@@ -155,10 +152,7 @@ pub unsafe fn CmpEQImpl_478f(lhs: Tagged_Object, rhs: internal_Tagged_c3d49<Fiel
 }
 
 #[inline(always)]
-pub unsafe fn CmpEQImpl_Tagged_Object_ref_Tagged_Map_ref(
-    lhs: Tagged_Object,
-    rhs: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-) -> bool {
+pub unsafe fn CmpEQImpl_Tagged_Object_ref_Tagged_Map_ref(lhs: Tagged_Object, rhs: internal_Tagged_c3d49<Map>) -> bool {
     lhs.base.op_eq::<1>(rhs.base.base)
 }
 
@@ -166,10 +160,7 @@ pub unsafe fn CmpEQImpl_Tagged_Object_ref_Tagged_Map_ref(
 pub unsafe fn CmpEQImpl_5af9(lhs: Tagged_Object, rhs: Tagged_Object) -> bool { lhs.base.op_eq::<1>(rhs.base) }
 
 #[inline(always)]
-pub unsafe fn CmpEQImpl_ee2b(
-    lhs: Tagged_Object,
-    rhs: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
-) -> bool {
+pub unsafe fn CmpEQImpl_ee2b(lhs: Tagged_Object, rhs: internal_Tagged_c3d49<SharedFunctionInfo>) -> bool {
     lhs.base.op_eq::<1>(rhs.base.base)
 }
 
@@ -300,10 +291,7 @@ pub unsafe fn CmpNEImpl_dd16(
     lhs: __hash_const_iterator<*mut __hash_node_ab28>,
     rhs: __hash_const_iterator<*mut __hash_node_ab28>,
 ) -> bool {
-    __Cr_op_ne_T_T_abc4b::<
-        shared_ptr<EvaluateCallback, *mut EvaluateCallback>,
-        shared_ptr<EvaluateCallback, *mut EvaluateCallback>,
-    >(lhs, rhs)
+    __Cr_op_ne_T_T_abc4b::<shared_ptr<EvaluateCallback>, shared_ptr<EvaluateCallback>>(lhs, rhs)
 }
 
 #[inline(always)]
@@ -339,10 +327,7 @@ pub unsafe fn CmpNEImpl_da35(lhs: __wrap_iter<*const usize>, rhs: __wrap_iter<*c
 pub unsafe fn CmpNEImpl_Register_ref_Register_ref(lhs: Register, rhs: Register) -> bool { lhs.base.op_ne(rhs.base) }
 
 #[inline(always)]
-pub unsafe fn CmpNEImpl_3cd4(
-    lhs: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-    rhs: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-) -> bool {
+pub unsafe fn CmpNEImpl_3cd4(lhs: internal_Tagged_c3d49<String_>, rhs: internal_Tagged_c3d49<String_>) -> bool {
     lhs.base.base.op_ne::<1>(rhs.base.base)
 }
 

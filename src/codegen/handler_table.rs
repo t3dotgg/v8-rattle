@@ -25,11 +25,11 @@ use crate::src::objects::code::Code;
 use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
 use crate::src::objects::fixed_primitive_array::{PrimitiveArrayBase_TrustedByteArray_4388, TrustedByteArray};
 use crate::src::objects::instruction_stream::InstructionStream;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::wasm::wasm_code_manager::WasmCode;
 
 impl HandlerTable {
-    pub unsafe fn ctor(this: *mut Self, code: internal_Tagged_c3d49<Code, Tagged_HeapObject>) {
+    pub unsafe fn ctor(this: *mut Self, code: internal_Tagged_c3d49<Code>) {
         Self::ctor_usize(
             this,
             Code::handler_table_address(code.op_arrow()),
@@ -47,17 +47,11 @@ impl HandlerTable {
         );
     }
 
-    pub unsafe fn ctor_Tagged_BytecodeArray(
-        this: *mut Self,
-        bytecode_array: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn ctor_Tagged_BytecodeArray(this: *mut Self, bytecode_array: internal_Tagged_c3d49<BytecodeArray>) {
         Self::ctor_Tagged_TrustedByteArray(this, BytecodeArray::handler_table(bytecode_array.op_arrow()));
     }
 
-    pub unsafe fn ctor_Tagged_TrustedByteArray(
-        this: *mut Self,
-        byte_array: internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn ctor_Tagged_TrustedByteArray(this: *mut Self, byte_array: internal_Tagged_c3d49<TrustedByteArray>) {
         Self::ctor_usize(
             this,
             PrimitiveArrayBase_TrustedByteArray_4388::internal_begin_61dbb(
@@ -81,6 +75,7 @@ impl HandlerTable {
             / size_of::<i32>()) as u32;
         (*this).raw_encoded_data_ = handler_table;
         // Check padding.
+        const { assert!(4 < Self::kReturnEntrySize as usize * size_of::<i32>(), "allowed padding") };
         // For return address encoding, maximum padding is 4; otherwise, there should
         // be no padding.
     }

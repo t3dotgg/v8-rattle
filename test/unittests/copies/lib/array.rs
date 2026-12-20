@@ -115,7 +115,7 @@ impl __Cr_array_8103f<MachineType, 2> {
     }
 }
 
-impl __Cr_array_389e5<WasmValue, 20> {
+impl __Cr_array_389e5<WasmValue> {
     #[inline]
     pub unsafe fn begin(this: *mut Self) -> __wrap_iter<*mut WasmValue> {
         __wrap_iter::<*mut WasmValue>::new_T(Self::data(this))

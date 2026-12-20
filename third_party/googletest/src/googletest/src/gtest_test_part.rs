@@ -36,7 +36,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_TestPartResult;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::{
     HasNewFatalFailureHelper, HasNewFatalFailureHelper_VTABLE, TestPartResult, TestPartResultArray,
@@ -55,9 +55,9 @@ impl TestPartResult {
     /// trace in it.
     /// Gets the summary of the failure message by omitting the stack trace
     /// in it.
-    pub unsafe fn ExtractSummary(ret: *mut string, message: basic_string_view<i8, char_traits_i8>) {
+    pub unsafe fn ExtractSummary(ret: *mut basic_string<i8>, message: basic_string_view<i8, char_traits_i8>) {
         let stack_trace = message.__Cr_find_i8_ptr_usize_const_47807(kStackTraceMarker.p() as *const i8, 0);
-        string::ctor_string_view_0(
+        <basic_string<i8>>::ctor_string_view_0(
             ret,
             message.__Cr_substr_usize_usize_const_620df(0, stack_trace),
             rt::zeroed!(allocator<i8>),
@@ -67,7 +67,7 @@ impl TestPartResult {
 
 /// Prints a TestPartResult object.
 pub unsafe fn op_shl(os: *mut ostream, result: *const TestPartResult) -> *mut ostream {
-    rt::temp!(t_1, string);
+    rt::temp!(t_1, basic_string<i8>);
     FormatFileLocation(t_1.p(), TestPartResult::file_name(result), TestPartResult::line_number(result));
     ostream::__Cr_op_shl_fn_54236(
         op_shl_char_traits_i8_i8_ptr(

@@ -42,7 +42,7 @@ use crate::src::logging::log::{TimerEventRecompileConcurrent, TimerEventScope};
 use crate::src::objects::contexts::NativeContext;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::objects::tagged_impl::ShortPrint__IO_FILE_ptr;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::utils::utils::{BytecodeOffset, PrintF};
@@ -92,11 +92,10 @@ impl OptimizingCompileTaskExecutor_CompileTask {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self, delegate: *mut JobDelegate) {
-        let task_state =
-            UniqueArray::<OptimizingCompileTaskState, *mut OptimizingCompileTaskState>::base_op_index_usize_const_9276d(
-                &raw const (*(*this).task_executor_).task_states_,
-                ((**(delegate as *const *const JobDelegate_vtable)).GetTaskId)(delegate) as usize,
-            );
+        let task_state = <UniqueArray<OptimizingCompileTaskState>>::base_op_index_usize_const_9276d(
+            &raw const (*(*this).task_executor_).task_states_,
+            ((**(delegate as *const *const JobDelegate_vtable)).GetTaskId)(delegate) as usize,
+        );
         let mut should_yield: bool = ((**(delegate as *const *const JobDelegate_vtable)).ShouldYield)(delegate);
         while !should_yield {
             // NextInput() sets the isolate for task_state to job->isolate() while
@@ -153,9 +152,8 @@ impl OptimizingCompileTaskExecutor_CompileTask {
     pub unsafe fn GetMaxConcurrency(this: *const Self, worker_count: usize) -> usize {
         let num_tasks = OptimizingCompileInputQueue::Length(&raw mut (*(*this).task_executor_).input_queue_)
             .wrapping_add(worker_count);
-        num_tasks.min(UniqueArray::<OptimizingCompileTaskState, *mut OptimizingCompileTaskState>::size(
-            &raw const (*(*this).task_executor_).task_states_,
-        ))
+        num_tasks
+            .min(<UniqueArray<OptimizingCompileTaskState>>::size(&raw const (*(*this).task_executor_).task_states_))
     }
 }
 
@@ -167,15 +165,12 @@ impl OptimizingCompileTaskExecutor {
         );
         (*this).recompilation_delay_ = (*v8_flags.p()).concurrent_recompilation_delay.to_i32();
         (*this).job_handle_ = unique_ptr_JobHandle::new_157();
-        (*this).task_states_ =
-            UniqueArray::<OptimizingCompileTaskState, *mut OptimizingCompileTaskState>::base_new_491a7();
+        (*this).task_states_ = <UniqueArray<OptimizingCompileTaskState>>::base_new_491a7();
         (*this).is_initialized_ = false;
     }
 
     pub unsafe fn dtor(this: *mut Self) {
-        UniqueArray::<OptimizingCompileTaskState, *mut OptimizingCompileTaskState>::base_dtor_f33b6(
-            &raw mut (*this).task_states_,
-        );
+        <UniqueArray<OptimizingCompileTaskState>>::base_dtor_f33b6(&raw mut (*this).task_states_);
         unique_ptr_JobHandle::__Cr_dtor_1a1d1(&raw mut (*this).job_handle_);
         OptimizingCompileInputQueue::dtor(&raw mut (*this).input_queue_);
     }
@@ -195,12 +190,12 @@ impl OptimizingCompileTaskExecutor {
                 (*v8_flags.p()).concurrent_turbofan_max_threads.to_u32() as i32
             };
             {
-                rt::temp!(t_2, UniqueArray<OptimizingCompileTaskState, *mut OptimizingCompileTaskState>);
-                UniqueArray::<OptimizingCompileTaskState, *mut OptimizingCompileTaskState>::base_New_usize_c3aae(
-                    t_2.p(),
-                    max_tasks as usize,
+                rt::temp!(t_2, UniqueArray<OptimizingCompileTaskState>);
+                <UniqueArray<OptimizingCompileTaskState>>::base_New_usize_c3aae(t_2.p(), max_tasks as usize);
+                <UniqueArray<OptimizingCompileTaskState>>::op_assign_OptimizingCompileTaskState(
+                    &raw mut (*this).task_states_,
+                    t_2.live(),
                 );
-                UniqueArray::<OptimizingCompileTaskState, *mut OptimizingCompileTaskState>::op_assign_OptimizingCompileTaskState(&raw mut (*this).task_states_, t_2.live());
             }
             unique_ptr_JobHandle::op_assign_unique_ptr_JobHandle_ref(
                 &raw mut (*this).job_handle_,
@@ -282,12 +277,8 @@ impl OptimizingCompileTaskExecutor {
     /// anymore as well.
     pub unsafe fn IsTaskRunningForIsolate(this: *mut Self, isolate: *mut Isolate) -> bool {
         for task_state in rt::each(
-            UniqueArray::<OptimizingCompileTaskState, *mut OptimizingCompileTaskState>::begin(
-                &raw const (*this).task_states_,
-            ),
-            UniqueArray::<OptimizingCompileTaskState, *mut OptimizingCompileTaskState>::base_end_const_b725b(
-                &raw const (*this).task_states_,
-            ),
+            <UniqueArray<OptimizingCompileTaskState>>::begin(&raw const (*this).task_states_),
+            <UniqueArray<OptimizingCompileTaskState>>::base_end_const_b725b(&raw const (*this).task_states_),
         ) {
             if (*task_state).isolate == isolate {
                 return true;
@@ -373,12 +364,8 @@ impl OptimizingCompileTaskExecutor {
     pub unsafe fn CancelCompilationJobsForIsolate(this: *mut Self, isolate: *mut Isolate) {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).input_queue_.mutex_));
         for task_state in rt::each(
-            UniqueArray::<OptimizingCompileTaskState, *mut OptimizingCompileTaskState>::begin(
-                &raw const (*this).task_states_,
-            ),
-            UniqueArray::<OptimizingCompileTaskState, *mut OptimizingCompileTaskState>::base_end_const_b725b(
-                &raw const (*this).task_states_,
-            ),
+            <UniqueArray<OptimizingCompileTaskState>>::begin(&raw const (*this).task_states_),
+            <UniqueArray<OptimizingCompileTaskState>>::base_end_const_b725b(&raw const (*this).task_states_),
         ) {
             if (*task_state).isolate == isolate && !(*task_state).job.is_null() {
                 TurbofanCompilationJob::Cancel((*task_state).job);
@@ -562,7 +549,7 @@ impl OptimizingCompileDispatcher {
         OptimizingCompileTaskExecutor::TryQueueForOptimization((*this).task_executor_, job)
     }
 
-    pub unsafe fn Prioritize(this: *mut Self, function: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>) {
+    pub unsafe fn Prioritize(this: *mut Self, function: internal_Tagged_c3d49<SharedFunctionInfo>) {
         OptimizingCompileInputQueue::Prioritize(Self::input_queue(this), (*this).isolate_, function);
     }
 }
@@ -571,7 +558,7 @@ impl OptimizingCompileInputQueue {
     pub unsafe fn Prioritize(
         this: *mut Self,
         isolate: *mut Isolate,
-        function: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        function: internal_Tagged_c3d49<SharedFunctionInfo>,
     ) {
         // Ensure that we only run this method on the main thread. This makes sure
         // that we never dereference handles during a safepoint.
@@ -599,7 +586,7 @@ impl OptimizingCompileInputQueue {
 #[derive(Clone, Copy)]
 pub struct OptimizingCompileInputQueue_Prioritize_Lambda_397 {
     pub isolate: *mut Isolate,
-    pub function: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+    pub function: internal_Tagged_c3d49<SharedFunctionInfo>,
 }
 
 impl OptimizingCompileInputQueue_Prioritize_Lambda_397 {
@@ -923,7 +910,7 @@ pub struct OptimizingCompileTaskExecutor {
     /// is not safe to access them directly.
     pub recompilation_delay_: i32,
     pub job_handle_: unique_ptr_JobHandle,
-    pub task_states_: UniqueArray<OptimizingCompileTaskState, *mut OptimizingCompileTaskState>,
+    pub task_states_: UniqueArray<OptimizingCompileTaskState>,
     /// Used to avoid creating the JobHandle twice.
     pub is_initialized_: bool,
 }

@@ -2677,7 +2677,7 @@ impl ArrayBufferViewAccessBuilder {
             return __Cr_optional_15d95::<i32>::__Cr_new_nullopt_t_f52e7(nullopt);
         }
         let shift = ElementsKindToShiftSize(*__tree_const_iterator_u8_7503::__Cr_op_deref_const_d92db(
-            &set_u8::__Cr_begin_23251::<__Cr___tree_node_51565<u8, u8>>(&raw mut (*this).candidates_),
+            &set_u8::__Cr_begin_23251::<__Cr___tree_node_51565<u8>>(&raw mut (*this).candidates_),
         ));
         if !base_all_of_set_ElementsKind_Lambda_set_ElementsKind_ref_Lambda_ref_98_71608(
             &raw const (*this).candidates_,
@@ -2712,7 +2712,7 @@ impl ArrayBufferViewAccessBuilder {
             return __Cr_optional_15d95::<i32>::__Cr_new_nullopt_t_f52e7(nullopt);
         }
         let size = ElementsKindToByteSize(*__tree_const_iterator_u8_7503::__Cr_op_deref_const_d92db(
-            &set_u8::__Cr_begin_23251::<__Cr___tree_node_51565<u8, u8>>(&raw mut (*this).candidates_),
+            &set_u8::__Cr_begin_23251::<__Cr___tree_node_51565<u8>>(&raw mut (*this).candidates_),
         ));
         if !base_all_of_set_ElementsKind_Lambda_set_ElementsKind_ref_Lambda_ref_98_bc39d(
             &raw const (*this).candidates_,
@@ -3153,7 +3153,7 @@ impl ArrayBufferViewAccessBuilder_BuildLength_Lambda_724 {
                     TNode::<Object>::new_T::<HeapObject>(*(*this).buffer),
                     *(*this).context,
                     __Cr_optional_15d95::<FrameState>::__Cr_new_nullopt_t_7c9c5(nullopt),
-                    Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoWrite),
+                    <Flags<u8>>::base_new_T_a7beb(Operator::kNoWrite),
                 ),
             )
             .to_Node_ptr(),
@@ -3741,7 +3741,7 @@ impl ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_860 {
                     TNode::<Object>::new_T::<HeapObject>(*(*this).buffer),
                     *(*this).context,
                     __Cr_optional_15d95::<FrameState>::__Cr_new_nullopt_t_7c9c5(nullopt),
-                    Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoWrite),
+                    <Flags<u8>>::base_new_T_a7beb(Operator::kNoWrite),
                 ),
             )
             .to_Node_ptr(),
@@ -4353,7 +4353,7 @@ impl JSGraphAssembler {
         mut arg0: TNode<Object>,
         mut context: TNode<Context>,
         mut frame_state: __Cr_optional_15d95<FrameState>,
-        mut properties: Flags<u8, u8>,
+        mut properties: Flags<u8>,
     ) -> TNode<Object> {
         rt::temp!(t_1, __Cr_function_7c2b3<TNode<Object>>);
         __Cr_function_7c2b3::<TNode<Object>>::__Cr_ctor_Lambda_void_Lambda_647_0852a(
@@ -4377,7 +4377,7 @@ pub struct JSGraphAssembler_JSCallRuntime1_Lambda {
     pub frame_state: *mut __Cr_optional_15d95<FrameState>,
     pub this_: *mut JSGraphAssembler,
     pub function_id: *mut Runtime_FunctionId,
-    pub properties: *mut Flags<u8, u8>,
+    pub properties: *mut Flags<u8>,
     pub arg0: *mut TNode<Object>,
     pub context: *mut TNode<Context>,
 }
@@ -4474,7 +4474,7 @@ impl JSGraphAssembler_JSCallRuntime2_Lambda {
                     JSGraphAssembler::javascript((*this).this_),
                     *(*this).function_id,
                     2,
-                    Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                    <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
                 ),
                 *(*this).arg0,
                 *(*this).arg1,
@@ -5066,16 +5066,16 @@ impl JSGraphAssembler {
     pub unsafe fn PlainPrimitiveToNumberOperator(this: *mut Self) -> *const Operator {
         if !(*this).to_number_operator_.internal_is_set_const_6db27() {
             let callable = Builtins::CallableFor(Self::isolate(this), builtin::PlainPrimitiveToNumber);
-            let flags = Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags);
+            let flags = <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags);
             let call_descriptor = Linkage::GetStubCallDescriptor(
                 TFGraph::zone(GraphAssembler::graph(this as *const GraphAssembler)),
                 &callable.descriptor(),
                 callable.descriptor().GetStackParameterCount(),
                 flags,
-                Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable),
+                <Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable),
                 stub_call_mode::kCallCodeObject,
             );
-            SetOncePointer::<Operator, *const Operator>::set(
+            <SetOncePointer<Operator>>::set(
                 &raw mut (*this).to_number_operator_,
                 CommonOperatorBuilder::Call(GraphAssembler::common(this as *const GraphAssembler), call_descriptor),
             );
@@ -5100,7 +5100,7 @@ pub struct GraphAssemblerHelper<const VarCount: usize> {
 impl GraphAssemblerHelper<0> {
     #[inline]
     pub unsafe fn InitNodeArray_array_MachineRepresentation_0_ref(
-        reps: *const __Cr_array_8103f<u8, 1>,
+        reps: *const __Cr_array_8103f<u8>,
     ) -> __Cr_array_92459<*mut Node> {
         __Cr_array_92459::<*mut Node> { __elems_: [__empty { _empty: 0 }; 8], _of: std::marker::PhantomData }
     }
@@ -5146,7 +5146,7 @@ pub struct GraphAssemblerLabel<const VarCount: usize, T, U> {
     pub representations_: U,
 }
 
-pub type GraphAssemblerLabel_0 = GraphAssemblerLabel<0, __Cr_array_92459<*mut Node>, __Cr_array_8103f<u8, 1>>;
+pub type GraphAssemblerLabel_0 = GraphAssemblerLabel<0, __Cr_array_92459<*mut Node>, __Cr_array_8103f<u8>>;
 
 pub type GraphAssemblerLabel_1 = GraphAssemblerLabel<1, __Cr_array_b7f31<*mut Node, 1>, __Cr_array_b7f31<u8, 1>>;
 
@@ -5170,7 +5170,7 @@ impl GraphAssemblerLabel_0 {
     pub unsafe fn new_array_MachineRepresentation_0(
         type_: GraphAssemblerLabelType,
         loop_nesting_level: i32,
-        reps: __Cr_array_8103f<u8, 1>,
+        reps: __Cr_array_8103f<u8>,
     ) -> Self {
         Self {
             is_bound_: false,
@@ -7549,7 +7549,7 @@ pub struct JSGraphAssembler {
     pub base: GraphAssembler,
     pub broker_: *mut JSHeapBroker,
     pub jsgraph_: *mut JSGraph,
-    pub to_number_operator_: SetOncePointer<Operator, *const Operator>,
+    pub to_number_operator_: SetOncePointer<Operator>,
     pub outermost_catch_scope_: JSGraphAssembler_CatchScope,
     pub outermost_handler_: *mut Node,
     pub catch_scope_: *mut JSGraphAssembler_CatchScope,
@@ -7616,7 +7616,7 @@ impl JSGraphAssembler {
         (*this).base.vptr = &raw const JSGraphAssembler_VTABLE.0.0.slots as *const rt::Table;
         (*this).broker_ = broker;
         (*this).jsgraph_ = jsgraph;
-        (*this).to_number_operator_ = SetOncePointer::<Operator, *const Operator>::internal_new_1aefd();
+        (*this).to_number_operator_ = <SetOncePointer<Operator>>::internal_new_1aefd();
         JSGraphAssembler_CatchScope::Outermost(&raw mut (*this).outermost_catch_scope_, zone);
         (*this).catch_scope_ = &raw mut (*this).outermost_catch_scope_;
         JSGraphAssembler_CatchScope::set_gasm(&raw mut (*this).outermost_catch_scope_, this);

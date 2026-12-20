@@ -8,17 +8,13 @@
 //
 // From third_party/libc++/src/include/__memory/destroy.h
 
-use crate::lib::__iterator::reverse_iterator::{
-    __Cr_op_ne_T_T_222_178e3, reverse_iterator, reverse_iterator_b9b8, reverse_iterator_pair_string_JsonValue_ptr,
-    reverse_iterator_pair_string_string_ptr,
+use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_178e3, reverse_iterator};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::allocator_traits::{allocator_traits, allocator_traits_allocator_string};
+use crate::lib::__utility::pair::{
+    pair_GenericCallable_ptr_string, pair_const_string_JsonValue, pair_const_string_const_string,
 };
-use crate::lib::__memory::allocator::{
-    __Cr_allocator_pair_string_JsonValue_033b7, allocator, allocator_pair_GenericCallable_ptr_string,
-    allocator_pair_string_string,
-};
-use crate::lib::__memory::allocator_traits::allocator_traits;
-use crate::lib::__utility::pair::pair;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::torque::ast::{
     Annotation, ClassFieldExpression, ConditionalAnnotation, EnumDescription, EnumDescription_Entry, LabelAndTypes,
 };
@@ -35,70 +31,69 @@ use crate::src::torque::utils::TorqueMessage;
 /// Destroy all elements in [__first, __last) from left to right using allocator destruction.
 #[inline]
 pub unsafe fn __allocator_destroy_c915(
-    __alloc: *mut allocator_pair_string_string,
-    mut __first: reverse_iterator_pair_string_string_ptr,
-    __last: reverse_iterator_pair_string_string_ptr,
+    __alloc: *mut allocator<pair_const_string_const_string>,
+    mut __first: reverse_iterator<*mut pair_const_string_const_string>,
+    __last: reverse_iterator<*mut pair_const_string_const_string>,
 ) {
-    while __Cr_op_ne_T_T_222_178e3::<pair<string, string>>(__first, __last) {
-        allocator_traits::<allocator_pair_string_string>::__Cr_destroy_T_T_372_41fd7(
+    while __Cr_op_ne_T_T_222_178e3::<pair_const_string_const_string>(__first, __last) {
+        allocator_traits::<allocator<pair_const_string_const_string>>::__Cr_destroy_T_T_372_41fd7(
             *__alloc,
             __first.__Cr_op_deref_const_71233(),
         );
-        reverse_iterator_pair_string_string_ptr::__Cr_op_inc_a5871(&raw mut __first);
+        reverse_iterator::<*mut pair_const_string_const_string>::__Cr_op_inc_a5871(&raw mut __first);
     }
 }
 
 #[inline]
 pub unsafe fn __allocator_destroy_74f2(
-    __alloc: *mut __Cr_allocator_pair_string_JsonValue_033b7,
-    mut __first: *mut pair<string, JsonValue>,
-    __last: *mut pair<string, JsonValue>,
+    __alloc: *mut allocator<pair_const_string_JsonValue>,
+    mut __first: *mut pair_const_string_JsonValue,
+    __last: *mut pair_const_string_JsonValue,
 ) {
     while __first != __last {
-        allocator_traits::<__Cr_allocator_pair_string_JsonValue_033b7>::__Cr_destroy_T_T_372_29a8d(*__alloc, __first);
+        allocator_traits::<allocator<pair_const_string_JsonValue>>::__Cr_destroy_T_T_372_29a8d(*__alloc, __first);
         __first = __first.add(1);
     }
 }
 
 #[inline]
 pub unsafe fn __allocator_destroy_4ae7(
-    __alloc: *mut __Cr_allocator_pair_string_JsonValue_033b7,
-    mut __first: reverse_iterator_pair_string_JsonValue_ptr,
-    __last: reverse_iterator_pair_string_JsonValue_ptr,
+    __alloc: *mut allocator<pair_const_string_JsonValue>,
+    mut __first: reverse_iterator<*mut pair_const_string_JsonValue>,
+    __last: reverse_iterator<*mut pair_const_string_JsonValue>,
 ) {
-    while __Cr_op_ne_T_T_222_178e3::<pair<string, JsonValue>>(__first, __last) {
-        allocator_traits::<__Cr_allocator_pair_string_JsonValue_033b7>::__Cr_destroy_T_T_372_29a8d(
+    while __Cr_op_ne_T_T_222_178e3::<pair_const_string_JsonValue>(__first, __last) {
+        allocator_traits::<allocator<pair_const_string_JsonValue>>::__Cr_destroy_T_T_372_29a8d(
             *__alloc,
             __first.__Cr_op_deref_const_71233(),
         );
-        reverse_iterator_pair_string_JsonValue_ptr::__Cr_op_inc_a5871(&raw mut __first);
+        reverse_iterator::<*mut pair_const_string_JsonValue>::__Cr_op_inc_a5871(&raw mut __first);
     }
 }
 
 #[inline]
 pub unsafe fn __allocator_destroy_5fce(
-    __alloc: *mut allocator_pair_GenericCallable_ptr_string,
-    mut __first: reverse_iterator_b9b8,
-    __last: reverse_iterator_b9b8,
+    __alloc: *mut allocator<pair_GenericCallable_ptr_string>,
+    mut __first: reverse_iterator<*mut pair_GenericCallable_ptr_string>,
+    __last: reverse_iterator<*mut pair_GenericCallable_ptr_string>,
 ) {
-    while __Cr_op_ne_T_T_222_178e3::<pair<*mut GenericCallable, string>>(__first, __last) {
-        allocator_traits::<allocator_pair_GenericCallable_ptr_string>::__Cr_destroy_T_T_372_477a5::<*mut GenericCallable>(
-            *__alloc,
-            __first.__Cr_op_deref_const_71233(),
-        );
-        reverse_iterator_b9b8::__Cr_op_inc_a5871(&raw mut __first);
+    while __Cr_op_ne_T_T_222_178e3::<pair_GenericCallable_ptr_string>(__first, __last) {
+        allocator_traits::<allocator<pair_GenericCallable_ptr_string>>::__Cr_destroy_T_T_372_477a5::<
+            *mut GenericCallable,
+        >(*__alloc, __first.__Cr_op_deref_const_71233());
+        reverse_iterator::<*mut pair_GenericCallable_ptr_string>::__Cr_op_inc_a5871(&raw mut __first);
     }
 }
 
 #[inline]
 pub unsafe fn __allocator_destroy_allocator_string_ab01(
-    __alloc: *mut allocator<string>,
-    mut __first: reverse_iterator<*mut string>,
-    __last: reverse_iterator<*mut string>,
+    __alloc: *mut allocator<basic_string<i8>>,
+    mut __first: reverse_iterator<*mut basic_string<i8>>,
+    __last: reverse_iterator<*mut basic_string<i8>>,
 ) {
-    while __Cr_op_ne_T_T_222_178e3::<string>(__first, __last) {
-        allocator_traits::<allocator<string>>::destroy_string_ptr(*__alloc, __first.__Cr_op_deref_const_71233());
-        reverse_iterator::<*mut string>::__Cr_op_inc_a5871(&raw mut __first);
+    while __Cr_op_ne_T_T_222_178e3::<basic_string<i8>>(__first, __last) {
+        allocator_traits_allocator_string::destroy_string_ptr(*__alloc, __first.__Cr_op_deref_const_71233());
+        reverse_iterator::<*mut basic_string<i8>>::__Cr_op_inc_a5871(&raw mut __first);
     }
 }
 

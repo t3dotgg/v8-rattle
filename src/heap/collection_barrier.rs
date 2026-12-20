@@ -6,7 +6,7 @@
 
 use crate::include::v8_platform::{Platform, TaskRunner, Task_vtable, blocking_type};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_WaitState_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, atomic_u8};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_Task_abff1;
@@ -126,12 +126,12 @@ impl CollectionBarrier_CollectionRequest {
 
     /// Clear all flags.
     pub unsafe fn ClearAll(this: *mut Self) {
-        __atomic_base_WaitState_0::store(&raw mut (*this).state_.base.base, 0, memory_order_relaxed);
+        <__Cr___atomic_base_65f19<u8>>::store(&raw mut (*this).state_.base.base, 0, memory_order_relaxed);
     }
 
     /// Returns whether `kind` flag was set.
     pub unsafe fn Has(this: *const Self, kind: RequestedGCKind) -> bool {
-        (__atomic_base_WaitState_0::__Cr_load_memory_order_const_a0a8f(
+        (<__Cr___atomic_base_65f19<u8>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).state_.base.base,
             memory_order_relaxed,
         ) & kind)
@@ -140,7 +140,7 @@ impl CollectionBarrier_CollectionRequest {
 
     /// Returns true if any flag is set.
     pub unsafe fn HasAny(this: *const Self) -> bool {
-        __atomic_base_WaitState_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<u8>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).state_.base.base,
             memory_order_relaxed,
         ) != 0
@@ -148,7 +148,7 @@ impl CollectionBarrier_CollectionRequest {
 
     /// Returns the highest priority flag if any, or std::nullopt.
     pub unsafe fn Get(this: *const Self) -> __Cr_optional_15d95<u8> {
-        let state = __atomic_base_WaitState_0::__Cr_load_memory_order_const_a0a8f(
+        let state = <__Cr___atomic_base_65f19<u8>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).state_.base.base,
             memory_order_relaxed,
         );
@@ -162,11 +162,7 @@ impl CollectionBarrier_CollectionRequest {
 }
 
 impl CollectionBarrier {
-    pub unsafe fn ctor(
-        this: *mut Self,
-        heap: *mut Heap,
-        mut foreground_task_runner: shared_ptr<TaskRunner, *mut TaskRunner>,
-    ) {
+    pub unsafe fn ctor(this: *mut Self, heap: *mut Heap, mut foreground_task_runner: shared_ptr<TaskRunner>) {
         let _foreground_task_runner = rt::guard(&raw mut foreground_task_runner);
         (*this).heap_ = heap;
         Mutex::ctor(&raw mut (*this).mutex_);
@@ -176,8 +172,7 @@ impl CollectionBarrier {
         (*this).collection_request_ = CollectionBarrier_CollectionRequest::new();
         (*this).collection_performed_ = false;
         (*this).shutdown_requested_ = false;
-        (*this).foreground_task_runner_ =
-            shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_new_T_d58d3(foreground_task_runner);
+        (*this).foreground_task_runner_ = <shared_ptr<TaskRunner>>::__Cr_new_T_d58d3(foreground_task_runner);
     }
 
     /// Returns the requested collection kind if any.
@@ -366,13 +361,13 @@ pub struct CollectionBarrier {
     /// Will be set as soon as Isolate starts tear down.
     pub shutdown_requested_: bool,
     /// Used to post tasks on the main thread.
-    pub foreground_task_runner_: shared_ptr<TaskRunner, *mut TaskRunner>,
+    pub foreground_task_runner_: shared_ptr<TaskRunner>,
 }
 
 impl CollectionBarrier {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        shared_ptr::<TaskRunner, *mut TaskRunner>::dtor(&raw mut (*this).foreground_task_runner_);
+        <shared_ptr<TaskRunner>>::dtor(&raw mut (*this).foreground_task_runner_);
         ConditionVariable::dtor(&raw mut (*this).cv_wakeup_);
         Mutex::dtor(&raw mut (*this).mutex_);
     }
@@ -381,12 +376,10 @@ impl CollectionBarrier {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CollectionBarrier_CollectionRequest {
-    pub state_: __Cr_atomic_d82f7<u8, __Cr___atomic_base_b8bb1<u8>>,
+    pub state_: atomic_u8,
 }
 
 impl CollectionBarrier_CollectionRequest {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { state_: __Cr_atomic_d82f7::<u8, __Cr___atomic_base_b8bb1<u8>>::__Cr_new_T_c444d(0) }
-    }
+    pub unsafe fn new() -> Self { Self { state_: atomic_u8::__Cr_new_T_c444d(0) } }
 }

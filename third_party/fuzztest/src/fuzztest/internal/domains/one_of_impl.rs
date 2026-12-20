@@ -16,25 +16,23 @@
 
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__optional::optional::{
-    __Cr___optional_destruct_base_85709, __Cr___optional_move_base_b371d, __Cr_optional_15d95, __Cr_optional_695cf,
-    __optional_move_base_0988, __optional_move_base_2b07, __optional_move_base_6f69, __optional_move_base_712c,
-    __optional_move_base_8618, __optional_move_base_CopyableAny_0, __optional_move_base_ba1d,
-    __optional_move_base_e052, __optional_move_base_e903, __optional_move_base_ef52,
-    __optional_move_base_list_tuple_i8_0, __optional_move_base_vector_u16_0, __optional_move_base_vector_u8_0,
-    __optional_storage_base_65c1, __optional_storage_base_9345, __optional_storage_base_99a1,
-    __optional_storage_base_CopyableAny, __optional_storage_base_e2d3, __optional_storage_base_f747,
-    __optional_storage_base_list_tuple_i8, __optional_storage_base_tuple_list_CopyableAny,
-    __optional_storage_base_vector_u16, __optional_storage_base_vector_u8, optional_581d, optional_720b, optional_a48c,
-    optional_a58a, optional_tuple_list_CopyableAny,
+    __Cr___optional_copy_base_def05, __Cr___optional_destruct_base_85709, __Cr___optional_move_base_2a4f5,
+    __Cr___optional_move_base_b371d, __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_0988,
+    __optional_move_base_2b07, __optional_move_base_6f69, __optional_move_base_712c, __optional_move_base_8618,
+    __optional_move_base_CopyableAny_0, __optional_move_base_ba1d, __optional_move_base_e052,
+    __optional_move_base_e903, __optional_move_base_ef52, __optional_move_base_list_tuple_i8_0,
+    __optional_move_base_vector_u16_0, __optional_move_base_vector_u8_0, __optional_storage_base_65c1,
+    __optional_storage_base_9345, __optional_storage_base_99a1, __optional_storage_base_CopyableAny,
+    __optional_storage_base_e2d3, __optional_storage_base_f747, __optional_storage_base_list_tuple_i8,
+    __optional_storage_base_tuple_list_CopyableAny, __optional_storage_base_vector_u16,
+    __optional_storage_base_vector_u8, optional_581d, optional_720b, optional_a48c, optional_tuple_list_CopyableAny,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__type_traits::integral_constant::integral_constant;
-use crate::lib::__vector::vector::{
-    __Cr_vector_a38e9, vector_BigO, vector_FuzzExtMulPairwiseTree, vector_JsType, vector_i32, vector_i8, vector_u16,
-    vector_vector_u16, vector_vector_u8,
-};
+use crate::lib::__vector::vector::{__Cr_vector_a38e9, vector_BigO, vector_JsType, vector_u16};
 use crate::lib::json::value::Value;
-use crate::lib::list::{list_CopyableAny, list_ff33, list_tuple_i8, list_tuple_string_CopyableAny};
+use crate::lib::list::{__Cr_list_f801f, list_CopyableAny, list_ff33, list_tuple_i8, list_tuple_string_CopyableAny};
+use crate::lib::string::{basic_string, string___short};
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::random::bit_gen_ref::BitGenRef;
 use crate::lib::third_party::abseil_cpp::absl::random::distributions::{
@@ -50,12 +48,14 @@ use crate::lib::variant::{
     __Cr_get_T_1362_c3c8f, __Cr_get_T_1362_c6f39, __Cr_get_T_1362_e5031, __Cr_get_T_1378_1c6b7, __Cr_get_T_1378_45a01,
     __Cr_get_T_1378_52a39, __Cr_get_T_1378_7ec69, __Cr_get_T_1378_99c31, __Cr_get_T_1378_a4a37, __Cr_get_T_1378_a6db1,
     __Cr_get_T_1378_c24db, __Cr_variant_38731, __Cr_variant_8a68b, __Cr_variant_f03ad, __base_0_af66,
-    __base_1_CopyableAny_5146, __traits_296e, __traits_CopyableAny_afc7, __union_0_0_ElementOfImplCorpusType_i32,
-    __union_1_0_19a5, __union_1_0_a1c4, __variant_detail___base_0c6d9, __variant_detail___copy_assignment_c92f9,
-    __variant_detail___copy_constructor_de01d, __variant_detail___copy_constructor_f4995,
-    __variant_detail___traits_205bf, __variant_detail___traits_3951b, variant_37e9, variant_CopyableAny_dc04,
-    variant_CopyableAny_f486, variant_ElementOfImplCorpusType_u32, variant_ExitCodeT_SignalT, variant_d3fa,
-    variant_e1d0, variant_ede0, variant_i8_ElementOfImplCorpusType,
+    __base_1_CopyableAny_5146, __traits_296e, __traits_CopyableAny_afc7, __variant_detail___base_0c6d9,
+    __variant_detail___base_30e35, __variant_detail___copy_assignment_c92f9, __variant_detail___copy_constructor_de01d,
+    __variant_detail___copy_constructor_f4995, __variant_detail___traits_205bf, __variant_detail___traits_3951b,
+    __variant_detail___union_5e2bd, __variant_detail___union_79a2d, __variant_detail___union_8360d,
+    __variant_detail___union_c1de9, __variant_detail___union_d70fb, __variant_detail___union_ee079, variant_37e9,
+    variant_CopyableAny_dc04, variant_CopyableAny_f486, variant_ElementOfImplCorpusType_i32,
+    variant_ElementOfImplCorpusType_u32, variant_ExitCodeT_SignalT, variant_d3fa, variant_e1d0, variant_ede0,
+    variant_i8_ElementOfImplCorpusType,
 };
 use crate::src::copies::lib::__utility::in_place::{in_place_index_0, in_place_index_1, in_place_index_2, in_place_index_3};
 use crate::src::regexp::regexp_flags::Flag;
@@ -64,16 +64,17 @@ use crate::test_::unittests::copies::lib::__utility::in_place::{
     in_place_index_0_, in_place_index_1_, in_place_index_2_, in_place_index_3_,
 };
 use crate::test_::unittests::copies::lib::tuple::{
-    __tuple_impl_2246, __tuple_impl_2678, __tuple_impl_477c, __tuple_impl_7b67, __tuple_impl_8387, __tuple_impl_9fdf,
-    __tuple_impl_d4aa, get_0_0147, get_0_02d5, get_0_0957, get_0_3f3c, get_0_4746, get_0_4789, get_0_6ab7, get_0_6b95,
-    get_0_6cd7, get_0_6dc3, get_0_7089, get_0_7ce6, get_0_7ebf, get_0_Domain_Value_5c01, get_0_Domain_Value_63b8,
-    get_0_Domain_Value_9943, get_0_Domain_Value_b2b0, get_0_InRangeImpl_i8_7e27, get_0_InRangeImpl_i8_b1a3, get_0_a9dc,
-    get_0_b40b, get_0_e590, get_1_3ebc, get_1_42f5, get_1_479c, get_1_4801, get_1_567b, get_1_5f6e, get_1_6a0f,
-    get_1_73ea, get_1_Domain_Value_022c, get_1_Domain_Value_66cb, get_1_Domain_Value_a829, get_1_Domain_Value_d1a0,
-    get_1_InRangeImpl_i8_510f, get_1_InRangeImpl_i8_e73b, get_1_a27b, get_1_a873, get_1_abaa, get_1_b1f6, get_1_c3d3,
-    get_1_e4cc, get_1_e790, get_1_fee1, get_2_21da, get_2_221d, get_2_3689, get_2_9b1a, get_2_9dac,
-    get_2_Domain_Value_45b6, get_2_Domain_Value_4779, get_2_Domain_Value_ee18, get_2_Domain_Value_eee4, get_2_b233,
-    get_3_3047, get_3_461a, get_3_6ebc, get_3_Domain_Value_3fed, get_3_Domain_Value_84ce, get_3_b284,
+    __tuple_impl_2246, __tuple_impl_2678, __tuple_impl_2773, __tuple_impl_477c, __tuple_impl_7b67, __tuple_impl_8387,
+    __tuple_impl_9fdf, __tuple_impl_d4aa, get_0_0147, get_0_02d5, get_0_0957, get_0_3f3c, get_0_4746, get_0_4789,
+    get_0_6ab7, get_0_6b95, get_0_6cd7, get_0_6dc3, get_0_7089, get_0_7ce6, get_0_7ebf, get_0_Domain_Value_5c01,
+    get_0_Domain_Value_63b8, get_0_Domain_Value_9943, get_0_Domain_Value_b2b0, get_0_InRangeImpl_i8_7e27,
+    get_0_InRangeImpl_i8_b1a3, get_0_a9dc, get_0_b40b, get_0_e590, get_1_3ebc, get_1_42f5, get_1_479c, get_1_4801,
+    get_1_567b, get_1_5f6e, get_1_6a0f, get_1_73ea, get_1_Domain_Value_022c, get_1_Domain_Value_66cb,
+    get_1_Domain_Value_a829, get_1_Domain_Value_d1a0, get_1_InRangeImpl_i8_510f, get_1_InRangeImpl_i8_e73b, get_1_a27b,
+    get_1_a873, get_1_abaa, get_1_b1f6, get_1_c3d3, get_1_e4cc, get_1_e790, get_1_fee1, get_2_21da, get_2_221d,
+    get_2_3689, get_2_9b1a, get_2_9dac, get_2_Domain_Value_45b6, get_2_Domain_Value_4779, get_2_Domain_Value_ee18,
+    get_2_Domain_Value_eee4, get_2_b233, get_3_3047, get_3_461a, get_3_6ebc, get_3_Domain_Value_3fed,
+    get_3_Domain_Value_84ce, get_3_b284,
 };
 use crate::test_::unittests::copies::lib::variant::{
     __union_1_0_CopyableAny_8e33, get_0_56a9, get_0_86fa, get_0_CopyableAny_7171, get_0_CopyableAny_9bd5,
@@ -358,7 +359,25 @@ impl OneOfImpl_Domain_Value_566e {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_OneOfImpl_f5b15<Inner0, Inner1, Inner2, T, U, V, W, X, Y> {
+pub struct internal_OneOfImpl_f5b15<
+    Inner0,
+    Inner1,
+    Inner2,
+    T = Value,
+    U = CopyableAny,
+    V = __Cr_tuple_39ed7<__Cr_list_f801f<U, allocator<U>>>,
+    W = __Cr_tuple_39ed7<
+        __Cr_list_f801f<
+            __Cr_tuple_273e7<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>,
+            allocator<__Cr_tuple_273e7<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>>,
+        >,
+    >,
+    X = __variant_detail___copy_constructor_f4995<
+        __variant_detail___traits_205bf<U, V, W>,
+        __variant_detail___base_30e35<1, U, V, W, __variant_detail___union_5e2bd<0, U, V, W, 1, 2, 3>>,
+    >,
+    Y = __tuple_impl_8387,
+> {
     pub base: DomainBase<
         internal_OneOfImpl_f5b15<Inner0, Inner1, Inner2, T, U, V, W, X, Y>,
         T,
@@ -368,39 +387,12 @@ pub struct internal_OneOfImpl_f5b15<Inner0, Inner1, Inner2, T, U, V, W, X, Y> {
             W,
             __variant_detail___copy_assignment_c92f9<__variant_detail___traits_205bf<U, V, W>, X>,
         >,
-        __Cr_vector_a38e9<
-            __Cr_variant_8a68b<
-                U,
-                V,
-                W,
-                __variant_detail___copy_assignment_c92f9<__variant_detail___traits_205bf<U, V, W>, X>,
-            >,
-            allocator<
-                __Cr_variant_8a68b<
-                    U,
-                    V,
-                    W,
-                    __variant_detail___copy_assignment_c92f9<__variant_detail___traits_205bf<U, V, W>, X>,
-                >,
-            >,
-        >,
-        __Cr_vector_a38e9<T, allocator<T>>,
     >,
     pub domains_: __Cr_tuple_5e5fd<Inner0, Inner1, Inner2, Y>,
-    pub _of: std::marker::PhantomData<(Inner0, Inner1, Inner2, U, V, W)>,
+    pub _of: std::marker::PhantomData<(Inner0, Inner1, Inner2, T, U, V, W, X)>,
 }
 
-pub type OneOfImpl_Domain_Value_48b3 = internal_OneOfImpl_f5b15<
-    Domain<Value>,
-    MapImpl_fn_fb3d,
-    MapImpl_fn_9d1d,
-    Value,
-    CopyableAny,
-    __Cr_tuple_39ed7<list_CopyableAny>,
-    __Cr_tuple_39ed7<list_tuple_string_CopyableAny>,
-    __variant_detail___copy_constructor_f4995<__traits_CopyableAny_afc7, __base_1_CopyableAny_5146>,
-    __tuple_impl_8387,
->;
+pub type OneOfImpl_Domain_Value_48b3 = internal_OneOfImpl_f5b15<Domain<Value>, MapImpl_fn_fb3d, MapImpl_fn_9d1d>;
 
 impl rt::Destroy for OneOfImpl_Domain_Value_48b3 {
     #[inline(always)]
@@ -909,10 +901,10 @@ impl OneOfImpl_9ab7 {
 }
 
 pub type OneOfImpl_2538 = internal_OneOfImpl_8f627<
-    ElementOfImpl<i32, vector_i32>,
+    ElementOfImpl<i32>,
     ArbitraryImpl<i32>,
     i32,
-    __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
+    variant_ElementOfImplCorpusType_i32,
     __tuple_impl_2246,
 >;
 
@@ -943,7 +935,7 @@ impl OneOfImpl_2538 {
     #[inline]
     pub unsafe fn ctor_ElementOfImpl_i32(
         this: *mut Self,
-        domains: *mut ElementOfImpl<i32, vector_i32>,
+        domains: *mut ElementOfImpl<i32>,
         domains_2: *mut ArbitraryImpl<i32>,
     ) {
         *(this as *mut DomainBase_20f1) = DomainBase_20f1::domain_implementor_new_a7feb();
@@ -954,11 +946,11 @@ impl OneOfImpl_2538 {
     pub unsafe fn internal_Init_BitGenRef_f5a41(
         this: *mut Self,
         mut prng: BitGenRef,
-    ) -> __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32> {
+    ) -> variant_ElementOfImplCorpusType_i32 {
         let mut seed =
             DomainBase_20f1::domain_implementor_MaybeGetRandomSeed_BitGenRef_30ad5(this as *mut DomainBase_20f1, prng);
-        if optional_a58a::__Cr_to_bool_const_7821f(&raw const seed) {
-            return *optional_a58a::__Cr_op_deref_c7901(&raw mut seed);
+        if __Cr_optional_15d95::<variant_ElementOfImplCorpusType_i32>::__Cr_to_bool_const_7821f(&raw const seed) {
+            return *__Cr_optional_15d95::<variant_ElementOfImplCorpusType_i32>::__Cr_op_deref_c7901(&raw mut seed);
         }
         // TODO(b/191368509): Consider the cardinality of the subdomains to weight
         // them.
@@ -971,7 +963,7 @@ impl OneOfImpl_2538 {
     #[inline]
     pub unsafe fn Mutate_variant_ElementOfImplCorpusType_i32_ref(
         this: *mut Self,
-        val: *mut __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
+        val: *mut variant_ElementOfImplCorpusType_i32,
         mut prng: BitGenRef,
         metadata: *const MutationMetadata,
         mut only_shrink: bool,
@@ -1012,7 +1004,7 @@ impl OneOfImpl_2538 {
     #[inline]
     pub unsafe fn GetValue_variant_ElementOfImplCorpusType_i32_ref(
         this: *const Self,
-        v: *const __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
+        v: *const variant_ElementOfImplCorpusType_i32,
     ) -> i32 {
         internal_Switch_2_Lambda_usize_Lambda_63_a00c3(
             (*v).__Cr_index_const_55223(),
@@ -1021,8 +1013,11 @@ impl OneOfImpl_2538 {
     }
 
     #[inline]
-    pub unsafe fn FromValue_i32_ref(this: *const Self, v: *const i32) -> optional_a58a {
-        let mut res = optional_a58a::__Cr_new_0c043();
+    pub unsafe fn FromValue_i32_ref(
+        this: *const Self,
+        v: *const i32,
+    ) -> __Cr_optional_15d95<variant_ElementOfImplCorpusType_i32> {
+        let mut res = __Cr_optional_15d95::<variant_ElementOfImplCorpusType_i32>::__Cr_new_0c043();
         let try_one_corpus =
             OneOfImpl_2538_FromValue_Lambda_96 { this_: this, v, res: &raw mut res, _of: std::marker::PhantomData };
         internal_ApplyIndex_2_Lambda_Lambda_54_7a0b1(OneOfImpl_2538_FromValue_Lambda_108 {
@@ -1036,7 +1031,7 @@ impl OneOfImpl_2538 {
     pub unsafe fn internal_ParseCorpus_IRObject_ref_const_77229(
         this: *const Self,
         obj: *const IRObject,
-    ) -> optional_a58a {
+    ) -> __Cr_optional_15d95<variant_ElementOfImplCorpusType_i32> {
         ParseWithDomainVariant_dffd(&raw const (*this).domains_, obj)
     }
 
@@ -1044,7 +1039,7 @@ impl OneOfImpl_2538 {
     pub unsafe fn SerializeCorpus_variant_ElementOfImplCorpusType_i32_ref(
         ret: *mut IRObject,
         this: *const Self,
-        v: *const __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
+        v: *const variant_ElementOfImplCorpusType_i32,
     ) {
         SerializeWithDomainVariant_3f0b(ret, &raw const (*this).domains_, v);
     }
@@ -1053,7 +1048,7 @@ impl OneOfImpl_2538 {
     pub unsafe fn ValidateCorpusValue_variant_ElementOfImplCorpusType_i32_ref(
         ret: *mut Status,
         this: *const Self,
-        corpus_value: *const __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
+        corpus_value: *const variant_ElementOfImplCorpusType_i32,
     ) {
         internal_Switch_2_Lambda_usize_Lambda_63_d69c3(
             ret,
@@ -1097,7 +1092,7 @@ impl OneOfImpl_9a48 {
     #[inline]
     pub unsafe fn ctor_ElementOfImpl_vector_u8(
         this: *mut Self,
-        domains: *mut ElementOfImpl<vector_JsType, vector_vector_u8>,
+        domains: *mut ElementOfImpl<vector_JsType>,
         domains_2: *mut SequenceContainerOfImpl_vector_u8_8317,
         domains_3: *mut SequenceContainerOfImpl_vector_u8_7bbb,
         domains_4: *mut SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8,
@@ -1260,7 +1255,7 @@ impl OneOfImpl_2674 {
     #[inline]
     pub unsafe fn ctor_ElementOfImpl_vector_u16(
         this: *mut Self,
-        domains: *mut ElementOfImpl<vector_u16, vector_vector_u16>,
+        domains: *mut ElementOfImpl<vector_u16>,
         domains_2: *mut SequenceContainerOfImpl_vector_u16_fa3a,
         domains_3: *mut SequenceContainerOfImpl_vector_u16_fd77,
         domains_4: *mut SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16,
@@ -1548,8 +1543,8 @@ impl OneOfImpl_bebd {
 }
 
 pub type OneOfImpl_9f26 = internal_OneOfImpl_f5b15<
-    ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>,
-    ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>,
+    ElementOfImpl<FuzzExtMulPairwiseTree>,
+    ElementOfImpl<FuzzExtMulPairwiseTree>,
     MapImpl_Lambda_e246,
     FuzzExtMulPairwiseTree,
     ElementOfImplCorpusType,
@@ -1586,8 +1581,8 @@ impl OneOfImpl_9f26 {
     #[inline]
     pub unsafe fn ctor_ElementOfImpl_FuzzExtMulPairwiseTree(
         this: *mut Self,
-        domains: *mut ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>,
-        domains_2: *mut ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>,
+        domains: *mut ElementOfImpl<FuzzExtMulPairwiseTree>,
+        domains_2: *mut ElementOfImpl<FuzzExtMulPairwiseTree>,
         domains_3: *mut MapImpl_Lambda_e246,
     ) {
         *(this as *mut DomainBase_37e8) = DomainBase_37e8::domain_implementor_new_27332();
@@ -1698,7 +1693,7 @@ impl OneOfImpl_9f26 {
 
 pub type OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8 = internal_OneOfImpl_8f627<
     InRangeImpl<i8>,
-    ElementOfImpl<i8, vector_i8>,
+    ElementOfImpl<i8>,
     i8,
     variant_i8_ElementOfImplCorpusType,
     __tuple_impl_7b67,
@@ -1740,7 +1735,7 @@ impl OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8 {
     pub unsafe fn ctor_InRangeImpl_i8(
         this: *mut Self,
         domains: *mut InRangeImpl<i8>,
-        domains_2: *mut ElementOfImpl<i8, vector_i8>,
+        domains_2: *mut ElementOfImpl<i8>,
     ) {
         *(this as *mut DomainBase_b357) = DomainBase_b357::domain_implementor_new_378f6();
         tuple_InRangeImpl_i8_ElementOfImpl_i8::ctor_InRangeImpl_i8_5542(&raw mut (*this).domains_, domains, domains_2);
@@ -2022,27 +2017,26 @@ pub struct internal_OneOfImpl_Init_Lambda_59_76013<Inner0, Inner1, T, U, V> {
 }
 
 pub type OneOfImpl_2538_Init_Lambda = internal_OneOfImpl_Init_Lambda_59_76013<
-    ElementOfImpl<i32, vector_i32>,
+    ElementOfImpl<i32>,
     ArbitraryImpl<i32>,
     i32,
-    __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
+    variant_ElementOfImplCorpusType_i32,
     __tuple_impl_2246,
 >;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_OneOfImpl_Init_Lambda_59_ffcb3<Inner0, Inner1, Inner2, Inner3, T> {
+pub struct internal_OneOfImpl_Init_Lambda_59_ffcb3<Inner0, Inner1, Inner2, Inner3, T = OneOfImpl_2674> {
     pub this_: *mut T,
     pub prng: *mut BitGenRef,
     pub _of: std::marker::PhantomData<(Inner0, Inner1, Inner2, Inner3)>,
 }
 
 pub type OneOfImpl_2674_Init_Lambda = internal_OneOfImpl_Init_Lambda_59_ffcb3<
-    ElementOfImpl<vector_u16, vector_vector_u16>,
+    ElementOfImpl<vector_u16>,
     SequenceContainerOfImpl_vector_u16_fa3a,
     SequenceContainerOfImpl_vector_u16_fd77,
     SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16,
-    OneOfImpl_2674,
 >;
 
 #[repr(C)]
@@ -2054,15 +2048,33 @@ pub struct OneOfImpl_8399_Init_Lambda {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_OneOfImpl_Init_Lambda_59_4f8ed<Inner0, Inner1, Inner2, T, U, V, W, X, Y> {
+pub struct internal_OneOfImpl_Init_Lambda_59_4f8ed<
+    Inner0,
+    Inner1,
+    Inner2,
+    T = Value,
+    U = CopyableAny,
+    V = __Cr_tuple_39ed7<__Cr_list_f801f<U, allocator<U>>>,
+    W = __Cr_tuple_39ed7<
+        __Cr_list_f801f<
+            __Cr_tuple_273e7<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>,
+            allocator<__Cr_tuple_273e7<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>>,
+        >,
+    >,
+    X = __variant_detail___copy_constructor_f4995<
+        __variant_detail___traits_205bf<U, V, W>,
+        __variant_detail___base_30e35<1, U, V, W, __variant_detail___union_5e2bd<0, U, V, W, 1, 2, 3>>,
+    >,
+    Y = __tuple_impl_8387,
+> {
     pub this_: *mut internal_OneOfImpl_f5b15<Inner0, Inner1, Inner2, T, U, V, W, X, Y>,
     pub prng: *mut BitGenRef,
-    pub _of: std::marker::PhantomData<(Inner0, Inner1, Inner2, U, V, W)>,
+    pub _of: std::marker::PhantomData<(Inner0, Inner1, Inner2, T, U, V, W, X)>,
 }
 
 pub type OneOfImpl_9f26_Init_Lambda = internal_OneOfImpl_Init_Lambda_59_4f8ed<
-    ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>,
-    ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>,
+    ElementOfImpl<FuzzExtMulPairwiseTree>,
+    ElementOfImpl<FuzzExtMulPairwiseTree>,
     MapImpl_Lambda_e246,
     FuzzExtMulPairwiseTree,
     ElementOfImplCorpusType,
@@ -2080,21 +2092,12 @@ pub type OneOfImpl_9ab7_Init_Lambda = internal_OneOfImpl_Init_Lambda_59_76013<
     __tuple_impl_477c,
 >;
 
-pub type OneOfImpl_Domain_Value_48b3_Init_Lambda = internal_OneOfImpl_Init_Lambda_59_4f8ed<
-    Domain<Value>,
-    MapImpl_fn_fb3d,
-    MapImpl_fn_9d1d,
-    Value,
-    CopyableAny,
-    __Cr_tuple_39ed7<list_CopyableAny>,
-    __Cr_tuple_39ed7<list_tuple_string_CopyableAny>,
-    __variant_detail___copy_constructor_f4995<__traits_CopyableAny_afc7, __base_1_CopyableAny_5146>,
-    __tuple_impl_8387,
->;
+pub type OneOfImpl_Domain_Value_48b3_Init_Lambda =
+    internal_OneOfImpl_Init_Lambda_59_4f8ed<Domain<Value>, MapImpl_fn_fb3d, MapImpl_fn_9d1d>;
 
 pub type OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8_Init_Lambda = internal_OneOfImpl_Init_Lambda_59_76013<
     InRangeImpl<i8>,
-    ElementOfImpl<i8, vector_i8>,
+    ElementOfImpl<i8>,
     i8,
     variant_i8_ElementOfImplCorpusType,
     __tuple_impl_7b67,
@@ -2117,7 +2120,7 @@ pub type OneOfImpl_Domain_Value_566e_Init_Lambda = internal_OneOfImpl_Init_Lambd
 >;
 
 pub type OneOfImpl_9a48_Init_Lambda = internal_OneOfImpl_Init_Lambda_59_ffcb3<
-    ElementOfImpl<vector_JsType, vector_vector_u8>,
+    ElementOfImpl<vector_JsType>,
     SequenceContainerOfImpl_vector_u8_8317,
     SequenceContainerOfImpl_vector_u8_7bbb,
     SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8,
@@ -2320,16 +2323,28 @@ impl OneOfImpl_2538_Init_Lambda {
     pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_59_1bf9e(
         this: *const Self,
         I: integral_constant<usize>,
-    ) -> __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32> {
-        __Cr_variant_38731::<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>::new_in_place_index_t_0(in_place_index_0, ElementOfImpl::<i32, vector_i32>::internal_Init_BitGenRef_9e4e4(get_0_6b95(&raw mut (*(*this).this_).domains_), *(*this).prng))
+    ) -> variant_ElementOfImplCorpusType_i32 {
+        variant_ElementOfImplCorpusType_i32::new_in_place_index_t_0(
+            in_place_index_0,
+            <ElementOfImpl<i32>>::internal_Init_BitGenRef_9e4e4(
+                get_0_6b95(&raw mut (*(*this).this_).domains_),
+                *(*this).prng,
+            ),
+        )
     }
 
     #[inline]
     pub unsafe fn internal_call_integral_constant_usize_1_integral_constant_usize_1_const_59_e415a(
         this: *const Self,
         I: integral_constant<usize>,
-    ) -> __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32> {
-        __Cr_variant_38731::<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>::new_in_place_index_t_1(in_place_index_1, ArbitraryImpl::<i32>::internal_Init_BitGenRef_2cca6(get_1_5f6e(&raw mut (*(*this).this_).domains_), *(*this).prng))
+    ) -> variant_ElementOfImplCorpusType_i32 {
+        variant_ElementOfImplCorpusType_i32::new_in_place_index_t_1(
+            in_place_index_1,
+            ArbitraryImpl::<i32>::internal_Init_BitGenRef_2cca6(
+                get_1_5f6e(&raw mut (*(*this).this_).domains_),
+                *(*this).prng,
+            ),
+        )
     }
 }
 
@@ -2342,7 +2357,7 @@ impl OneOfImpl_9a48_Init_Lambda {
     ) {
         *ret = variant_d3fa::new_in_place_index_t_0(
             in_place_index_0,
-            ElementOfImpl::<vector_JsType, vector_vector_u8>::internal_Init_BitGenRef_d2264(
+            <ElementOfImpl<vector_JsType>>::internal_Init_BitGenRef_d2264(
                 get_0_b40b(&raw mut (*(*this).this_).domains_),
                 *(*this).prng,
             ),
@@ -2410,7 +2425,7 @@ impl OneOfImpl_2674_Init_Lambda {
     ) {
         *ret = variant_e1d0::new_in_place_index_t_0(
             in_place_index_0,
-            ElementOfImpl::<vector_u16, vector_vector_u16>::internal_Init_BitGenRef_59f67(
+            <ElementOfImpl<vector_u16>>::internal_Init_BitGenRef_59f67(
                 get_0_7ebf(&raw mut (*(*this).this_).domains_),
                 *(*this).prng,
             ),
@@ -2507,7 +2522,7 @@ impl OneOfImpl_9f26_Init_Lambda {
     ) -> variant_ede0 {
         variant_ede0::new_0_6369(
             in_place_index_0,
-            ElementOfImpl::<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>::internal_Init_BitGenRef_8d201(
+            <ElementOfImpl<FuzzExtMulPairwiseTree>>::internal_Init_BitGenRef_8d201(
                 get_0_e590(&raw mut (*(*this).this_).domains_),
                 *(*this).prng,
             ),
@@ -2521,7 +2536,7 @@ impl OneOfImpl_9f26_Init_Lambda {
     ) -> variant_ede0 {
         variant_ede0::new_1_7d6d(
             in_place_index_1,
-            ElementOfImpl::<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>::internal_Init_BitGenRef_8d201(
+            <ElementOfImpl<FuzzExtMulPairwiseTree>>::internal_Init_BitGenRef_8d201(
                 get_1_fee1(&raw mut (*(*this).this_).domains_),
                 *(*this).prng,
             ),
@@ -2562,7 +2577,7 @@ impl OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8_Init_Lambda {
     ) -> variant_i8_ElementOfImplCorpusType {
         variant_i8_ElementOfImplCorpusType::new_1_3622(
             in_place_index_1,
-            ElementOfImpl::<i8, vector_i8>::internal_Init_BitGenRef_76fee(
+            <ElementOfImpl<i8>>::internal_Init_BitGenRef_76fee(
                 get_1_InRangeImpl_i8_510f(&raw mut (*(*this).this_).domains_),
                 *(*this).prng,
             ),
@@ -2610,16 +2625,42 @@ pub struct internal_OneOfImpl_Mutate_Lambda_75_fbd1d<Inner0, Inner1, T, U, V> {
 }
 
 pub type OneOfImpl_2538_Mutate_Lambda_75 = internal_OneOfImpl_Mutate_Lambda_75_fbd1d<
-    ElementOfImpl<i32, vector_i32>,
+    ElementOfImpl<i32>,
     ArbitraryImpl<i32>,
     i32,
-    __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
+    variant_ElementOfImplCorpusType_i32,
     __tuple_impl_2246,
 >;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_OneOfImpl_Mutate_Lambda_75_544a9<Inner0, Inner1, Inner2, Inner3, T, U, V, W, X, Y> {
+pub struct internal_OneOfImpl_Mutate_Lambda_75_544a9<
+    Inner0,
+    Inner1,
+    Inner2,
+    Inner3,
+    T = OneOfImpl_2674,
+    U = ElementOfImplCorpusType,
+    V = __Cr_list_f801f<
+        __Cr_tuple_39ed7<__Cr_variant_38731<i8, U, __variant_detail___union_ee079<0, i8, U, 1, 2>>>,
+        allocator<__Cr_tuple_39ed7<__Cr_variant_38731<i8, U, __variant_detail___union_ee079<0, i8, U, 1, 2>>>>,
+    >,
+    W = __Cr_list_f801f<__Cr_tuple_39ed7<i8>, allocator<__Cr_tuple_39ed7<i8>>>,
+    X = __Cr_vector_a38e9<u16, allocator<u16>>,
+    Y = __variant_detail___union_d70fb<
+        0,
+        V,
+        W,
+        X,
+        __variant_detail___union_c1de9<
+            1,
+            V,
+            W,
+            X,
+            __variant_detail___union_8360d<2, W, X, __variant_detail___union_79a2d<3, X, 4>>,
+        >,
+    >,
+> {
     pub this_: *mut T,
     pub val: *mut __Cr_variant_f03ad<
         U,
@@ -2639,16 +2680,10 @@ pub struct internal_OneOfImpl_Mutate_Lambda_75_544a9<Inner0, Inner1, Inner2, Inn
 }
 
 pub type OneOfImpl_2674_Mutate_Lambda_75 = internal_OneOfImpl_Mutate_Lambda_75_544a9<
-    ElementOfImpl<vector_u16, vector_vector_u16>,
+    ElementOfImpl<vector_u16>,
     SequenceContainerOfImpl_vector_u16_fa3a,
     SequenceContainerOfImpl_vector_u16_fd77,
     SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16,
-    OneOfImpl_2674,
-    ElementOfImplCorpusType,
-    list_ff33,
-    list_tuple_i8,
-    vector_u16,
-    __union_1_0_19a5,
 >;
 
 #[repr(C)]
@@ -2661,7 +2696,25 @@ pub struct OneOfImpl_8399_Mutate_Lambda_75 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_OneOfImpl_Mutate_Lambda_75_41315<Inner0, Inner1, Inner2, T, U, V, W, X, Y> {
+pub struct internal_OneOfImpl_Mutate_Lambda_75_41315<
+    Inner0,
+    Inner1,
+    Inner2,
+    T = Value,
+    U = CopyableAny,
+    V = __Cr_tuple_39ed7<__Cr_list_f801f<U, allocator<U>>>,
+    W = __Cr_tuple_39ed7<
+        __Cr_list_f801f<
+            __Cr_tuple_273e7<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>,
+            allocator<__Cr_tuple_273e7<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>>,
+        >,
+    >,
+    X = __variant_detail___copy_constructor_f4995<
+        __variant_detail___traits_205bf<U, V, W>,
+        __variant_detail___base_30e35<1, U, V, W, __variant_detail___union_5e2bd<0, U, V, W, 1, 2, 3>>,
+    >,
+    Y = __tuple_impl_8387,
+> {
     pub this_: *mut internal_OneOfImpl_f5b15<Inner0, Inner1, Inner2, T, U, V, W, X, Y>,
     pub val: *mut __Cr_variant_8a68b<
         U,
@@ -2670,12 +2723,12 @@ pub struct internal_OneOfImpl_Mutate_Lambda_75_41315<Inner0, Inner1, Inner2, T, 
         __variant_detail___copy_assignment_c92f9<__variant_detail___traits_205bf<U, V, W>, X>,
     >,
     pub prng: *mut BitGenRef,
-    pub _of: std::marker::PhantomData<(Inner0, Inner1, Inner2, U, V, W)>,
+    pub _of: std::marker::PhantomData<(Inner0, Inner1, Inner2, T, U, V, W)>,
 }
 
 pub type OneOfImpl_9f26_Mutate_Lambda_75 = internal_OneOfImpl_Mutate_Lambda_75_41315<
-    ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>,
-    ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>,
+    ElementOfImpl<FuzzExtMulPairwiseTree>,
+    ElementOfImpl<FuzzExtMulPairwiseTree>,
     MapImpl_Lambda_e246,
     FuzzExtMulPairwiseTree,
     ElementOfImplCorpusType,
@@ -2693,21 +2746,12 @@ pub type OneOfImpl_9ab7_Mutate_Lambda_75 = internal_OneOfImpl_Mutate_Lambda_75_f
     __tuple_impl_477c,
 >;
 
-pub type OneOfImpl_Domain_Value_48b3_Mutate_Lambda_75 = internal_OneOfImpl_Mutate_Lambda_75_41315<
-    Domain<Value>,
-    MapImpl_fn_fb3d,
-    MapImpl_fn_9d1d,
-    Value,
-    CopyableAny,
-    __Cr_tuple_39ed7<list_CopyableAny>,
-    __Cr_tuple_39ed7<list_tuple_string_CopyableAny>,
-    __variant_detail___copy_constructor_f4995<__traits_CopyableAny_afc7, __base_1_CopyableAny_5146>,
-    __tuple_impl_8387,
->;
+pub type OneOfImpl_Domain_Value_48b3_Mutate_Lambda_75 =
+    internal_OneOfImpl_Mutate_Lambda_75_41315<Domain<Value>, MapImpl_fn_fb3d, MapImpl_fn_9d1d>;
 
 pub type OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8_Mutate_Lambda_75 = internal_OneOfImpl_Mutate_Lambda_75_fbd1d<
     InRangeImpl<i8>,
-    ElementOfImpl<i8, vector_i8>,
+    ElementOfImpl<i8>,
     i8,
     variant_i8_ElementOfImplCorpusType,
     __tuple_impl_7b67,
@@ -2735,7 +2779,7 @@ pub type OneOfImpl_Domain_Value_566e_Mutate_Lambda_75 = internal_OneOfImpl_Mutat
 >;
 
 pub type OneOfImpl_9a48_Mutate_Lambda_75 = internal_OneOfImpl_Mutate_Lambda_75_544a9<
-    ElementOfImpl<vector_JsType, vector_vector_u8>,
+    ElementOfImpl<vector_JsType>,
     SequenceContainerOfImpl_vector_u8_8317,
     SequenceContainerOfImpl_vector_u8_7bbb,
     SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8,
@@ -2744,7 +2788,6 @@ pub type OneOfImpl_9a48_Mutate_Lambda_75 = internal_OneOfImpl_Mutate_Lambda_75_5
     list_ff33,
     list_tuple_i8,
     vector_JsType,
-    __union_1_0_a1c4,
 >;
 
 pub type OneOfImpl_a0e3_Mutate_Lambda_75 = internal_OneOfImpl_Mutate_Lambda_75_fbd1d<
@@ -2923,7 +2966,10 @@ impl OneOfImpl_2538_Mutate_Lambda_75 {
         I: integral_constant<usize>,
     ) {
         let domain = get_0_6b95(&raw mut (*(*this).this_).domains_);
-        __Cr_variant_38731::<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>::__Cr_emplace_T_1263_ae817((*this).val, &mut ElementOfImpl::<i32, vector_i32>::internal_Init_BitGenRef_9e4e4(domain, *(*this).prng));
+        variant_ElementOfImplCorpusType_i32::__Cr_emplace_T_1263_ae817(
+            (*this).val,
+            &mut <ElementOfImpl<i32>>::internal_Init_BitGenRef_9e4e4(domain, *(*this).prng),
+        );
     }
 
     #[inline]
@@ -2932,7 +2978,10 @@ impl OneOfImpl_2538_Mutate_Lambda_75 {
         I: integral_constant<usize>,
     ) {
         let domain = get_1_5f6e(&raw mut (*(*this).this_).domains_);
-        __Cr_variant_38731::<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>::__Cr_emplace_T_1263_29c2b((*this).val, &mut ArbitraryImpl::<i32>::internal_Init_BitGenRef_2cca6(domain, *(*this).prng));
+        variant_ElementOfImplCorpusType_i32::__Cr_emplace_T_1263_29c2b(
+            (*this).val,
+            &mut ArbitraryImpl::<i32>::internal_Init_BitGenRef_2cca6(domain, *(*this).prng),
+        );
     }
 }
 
@@ -2945,7 +2994,7 @@ impl OneOfImpl_9a48_Mutate_Lambda_75 {
         let domain = get_0_b40b(&raw mut (*(*this).this_).domains_);
         variant_d3fa::emplace_0_40f6(
             (*this).val,
-            &mut ElementOfImpl::<vector_JsType, vector_vector_u8>::internal_Init_BitGenRef_d2264(domain, *(*this).prng),
+            &mut <ElementOfImpl<vector_JsType>>::internal_Init_BitGenRef_d2264(domain, *(*this).prng),
         );
     }
 
@@ -3016,7 +3065,7 @@ impl OneOfImpl_2674_Mutate_Lambda_75 {
         let domain = get_0_7ebf(&raw mut (*(*this).this_).domains_);
         variant_e1d0::emplace_0_24b0(
             (*this).val,
-            &mut ElementOfImpl::<vector_u16, vector_vector_u16>::internal_Init_BitGenRef_59f67(domain, *(*this).prng),
+            &mut <ElementOfImpl<vector_u16>>::internal_Init_BitGenRef_59f67(domain, *(*this).prng),
         );
     }
 
@@ -3113,10 +3162,7 @@ impl OneOfImpl_9f26_Mutate_Lambda_75 {
         let domain = get_0_e590(&raw mut (*(*this).this_).domains_);
         variant_ede0::emplace_0_7f4c(
             (*this).val,
-            &mut ElementOfImpl::<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>::internal_Init_BitGenRef_8d201(
-                domain,
-                *(*this).prng,
-            ),
+            &mut <ElementOfImpl<FuzzExtMulPairwiseTree>>::internal_Init_BitGenRef_8d201(domain, *(*this).prng),
         );
     }
 
@@ -3128,10 +3174,7 @@ impl OneOfImpl_9f26_Mutate_Lambda_75 {
         let domain = get_1_fee1(&raw mut (*(*this).this_).domains_);
         variant_ede0::emplace_1_8cc0(
             (*this).val,
-            &mut ElementOfImpl::<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>::internal_Init_BitGenRef_8d201(
-                domain,
-                *(*this).prng,
-            ),
+            &mut <ElementOfImpl<FuzzExtMulPairwiseTree>>::internal_Init_BitGenRef_8d201(domain, *(*this).prng),
         );
     }
 
@@ -3166,7 +3209,7 @@ impl OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8_Mutate_Lambda_75 {
         let domain = get_1_InRangeImpl_i8_510f(&raw mut (*(*this).this_).domains_);
         variant_i8_ElementOfImplCorpusType::emplace_1_df8a(
             (*this).val,
-            &mut ElementOfImpl::<i8, vector_i8>::internal_Init_BitGenRef_76fee(domain, *(*this).prng),
+            &mut <ElementOfImpl<i8>>::internal_Init_BitGenRef_76fee(domain, *(*this).prng),
         );
     }
 }
@@ -3209,16 +3252,42 @@ pub struct internal_OneOfImpl_Mutate_Lambda_80_8fa35<Inner0, Inner1, T, U, V> {
 }
 
 pub type OneOfImpl_2538_Mutate_Lambda_80 = internal_OneOfImpl_Mutate_Lambda_80_8fa35<
-    ElementOfImpl<i32, vector_i32>,
+    ElementOfImpl<i32>,
     ArbitraryImpl<i32>,
     i32,
-    __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
+    variant_ElementOfImplCorpusType_i32,
     __tuple_impl_2246,
 >;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_OneOfImpl_Mutate_Lambda_80_92973<Inner0, Inner1, Inner2, Inner3, T, U, V, W, X, Y> {
+pub struct internal_OneOfImpl_Mutate_Lambda_80_92973<
+    Inner0,
+    Inner1,
+    Inner2,
+    Inner3,
+    T = OneOfImpl_2674,
+    U = ElementOfImplCorpusType,
+    V = __Cr_list_f801f<
+        __Cr_tuple_39ed7<__Cr_variant_38731<i8, U, __variant_detail___union_ee079<0, i8, U, 1, 2>>>,
+        allocator<__Cr_tuple_39ed7<__Cr_variant_38731<i8, U, __variant_detail___union_ee079<0, i8, U, 1, 2>>>>,
+    >,
+    W = __Cr_list_f801f<__Cr_tuple_39ed7<i8>, allocator<__Cr_tuple_39ed7<i8>>>,
+    X = __Cr_vector_a38e9<u16, allocator<u16>>,
+    Y = __variant_detail___union_d70fb<
+        0,
+        V,
+        W,
+        X,
+        __variant_detail___union_c1de9<
+            1,
+            V,
+            W,
+            X,
+            __variant_detail___union_8360d<2, W, X, __variant_detail___union_79a2d<3, X, 4>>,
+        >,
+    >,
+> {
     pub this_: *mut T,
     pub val: *mut __Cr_variant_f03ad<
         U,
@@ -3240,16 +3309,10 @@ pub struct internal_OneOfImpl_Mutate_Lambda_80_92973<Inner0, Inner1, Inner2, Inn
 }
 
 pub type OneOfImpl_2674_Mutate_Lambda_80 = internal_OneOfImpl_Mutate_Lambda_80_92973<
-    ElementOfImpl<vector_u16, vector_vector_u16>,
+    ElementOfImpl<vector_u16>,
     SequenceContainerOfImpl_vector_u16_fa3a,
     SequenceContainerOfImpl_vector_u16_fd77,
     SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16,
-    OneOfImpl_2674,
-    ElementOfImplCorpusType,
-    list_ff33,
-    list_tuple_i8,
-    vector_u16,
-    __union_1_0_19a5,
 >;
 
 #[repr(C)]
@@ -3264,7 +3327,25 @@ pub struct OneOfImpl_8399_Mutate_Lambda_80 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_OneOfImpl_Mutate_Lambda_80_486f5<Inner0, Inner1, Inner2, T, U, V, W, X, Y> {
+pub struct internal_OneOfImpl_Mutate_Lambda_80_486f5<
+    Inner0,
+    Inner1,
+    Inner2,
+    T = Value,
+    U = CopyableAny,
+    V = __Cr_tuple_39ed7<__Cr_list_f801f<U, allocator<U>>>,
+    W = __Cr_tuple_39ed7<
+        __Cr_list_f801f<
+            __Cr_tuple_273e7<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>,
+            allocator<__Cr_tuple_273e7<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>>,
+        >,
+    >,
+    X = __variant_detail___copy_constructor_f4995<
+        __variant_detail___traits_205bf<U, V, W>,
+        __variant_detail___base_30e35<1, U, V, W, __variant_detail___union_5e2bd<0, U, V, W, 1, 2, 3>>,
+    >,
+    Y = __tuple_impl_8387,
+> {
     pub this_: *mut internal_OneOfImpl_f5b15<Inner0, Inner1, Inner2, T, U, V, W, X, Y>,
     pub val: *mut __Cr_variant_8a68b<
         U,
@@ -3275,12 +3356,12 @@ pub struct internal_OneOfImpl_Mutate_Lambda_80_486f5<Inner0, Inner1, Inner2, T, 
     pub prng: *mut BitGenRef,
     pub metadata: *const MutationMetadata,
     pub only_shrink: *mut bool,
-    pub _of: std::marker::PhantomData<(Inner0, Inner1, Inner2, U, V, W)>,
+    pub _of: std::marker::PhantomData<(Inner0, Inner1, Inner2, T, U, V, W)>,
 }
 
 pub type OneOfImpl_9f26_Mutate_Lambda_80 = internal_OneOfImpl_Mutate_Lambda_80_486f5<
-    ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>,
-    ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>,
+    ElementOfImpl<FuzzExtMulPairwiseTree>,
+    ElementOfImpl<FuzzExtMulPairwiseTree>,
     MapImpl_Lambda_e246,
     FuzzExtMulPairwiseTree,
     ElementOfImplCorpusType,
@@ -3298,21 +3379,12 @@ pub type OneOfImpl_9ab7_Mutate_Lambda_80 = internal_OneOfImpl_Mutate_Lambda_80_8
     __tuple_impl_477c,
 >;
 
-pub type OneOfImpl_Domain_Value_48b3_Mutate_Lambda_80 = internal_OneOfImpl_Mutate_Lambda_80_486f5<
-    Domain<Value>,
-    MapImpl_fn_fb3d,
-    MapImpl_fn_9d1d,
-    Value,
-    CopyableAny,
-    __Cr_tuple_39ed7<list_CopyableAny>,
-    __Cr_tuple_39ed7<list_tuple_string_CopyableAny>,
-    __variant_detail___copy_constructor_f4995<__traits_CopyableAny_afc7, __base_1_CopyableAny_5146>,
-    __tuple_impl_8387,
->;
+pub type OneOfImpl_Domain_Value_48b3_Mutate_Lambda_80 =
+    internal_OneOfImpl_Mutate_Lambda_80_486f5<Domain<Value>, MapImpl_fn_fb3d, MapImpl_fn_9d1d>;
 
 pub type OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8_Mutate_Lambda_80 = internal_OneOfImpl_Mutate_Lambda_80_8fa35<
     InRangeImpl<i8>,
-    ElementOfImpl<i8, vector_i8>,
+    ElementOfImpl<i8>,
     i8,
     variant_i8_ElementOfImplCorpusType,
     __tuple_impl_7b67,
@@ -3340,7 +3412,7 @@ pub type OneOfImpl_Domain_Value_566e_Mutate_Lambda_80 = internal_OneOfImpl_Mutat
 >;
 
 pub type OneOfImpl_9a48_Mutate_Lambda_80 = internal_OneOfImpl_Mutate_Lambda_80_92973<
-    ElementOfImpl<vector_JsType, vector_vector_u8>,
+    ElementOfImpl<vector_JsType>,
     SequenceContainerOfImpl_vector_u8_8317,
     SequenceContainerOfImpl_vector_u8_7bbb,
     SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8,
@@ -3349,7 +3421,6 @@ pub type OneOfImpl_9a48_Mutate_Lambda_80 = internal_OneOfImpl_Mutate_Lambda_80_9
     list_ff33,
     list_tuple_i8,
     vector_JsType,
-    __union_1_0_a1c4,
 >;
 
 pub type OneOfImpl_a0e3_Mutate_Lambda_80 = internal_OneOfImpl_Mutate_Lambda_80_8fa35<
@@ -3542,7 +3613,7 @@ impl OneOfImpl_2538_Mutate_Lambda_80 {
         I: integral_constant<usize>,
     ) {
         let domain = get_0_6b95(&raw mut (*(*this).this_).domains_);
-        ElementOfImpl::<i32, vector_i32>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(
+        <ElementOfImpl<i32>>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(
             domain,
             __Cr_get_T_1362_c3c8f::<ElementOfImplCorpusType, i32>((*this).val),
             *(*this).prng,
@@ -3574,7 +3645,13 @@ impl OneOfImpl_9a48_Mutate_Lambda_80 {
         I: integral_constant<usize>,
     ) {
         let domain = get_0_b40b(&raw mut (*(*this).this_).domains_);
-        ElementOfImpl::<vector_JsType, vector_vector_u8>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(domain, __Cr_get_T_1362_010f7::<u8>((*this).val), *(*this).prng, (*this).metadata, *(*this).only_shrink);
+        <ElementOfImpl<vector_JsType>>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(
+            domain,
+            __Cr_get_T_1362_010f7::<u8>((*this).val),
+            *(*this).prng,
+            (*this).metadata,
+            *(*this).only_shrink,
+        );
     }
 
     #[inline]
@@ -3630,7 +3707,13 @@ impl OneOfImpl_2674_Mutate_Lambda_80 {
         I: integral_constant<usize>,
     ) {
         let domain = get_0_7ebf(&raw mut (*(*this).this_).domains_);
-        ElementOfImpl::<vector_u16, vector_vector_u16>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(domain, __Cr_get_T_1362_010f7::<u16>((*this).val), *(*this).prng, (*this).metadata, *(*this).only_shrink);
+        <ElementOfImpl<vector_u16>>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(
+            domain,
+            __Cr_get_T_1362_010f7::<u16>((*this).val),
+            *(*this).prng,
+            (*this).metadata,
+            *(*this).only_shrink,
+        );
     }
 
     #[inline]
@@ -3718,7 +3801,13 @@ impl OneOfImpl_9f26_Mutate_Lambda_80 {
         I: integral_constant<usize>,
     ) {
         let domain = get_0_e590(&raw mut (*(*this).this_).domains_);
-        ElementOfImpl::<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(domain, get_0_a7ee((*this).val), *(*this).prng, (*this).metadata, *(*this).only_shrink);
+        <ElementOfImpl<FuzzExtMulPairwiseTree>>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(
+            domain,
+            get_0_a7ee((*this).val),
+            *(*this).prng,
+            (*this).metadata,
+            *(*this).only_shrink,
+        );
     }
 
     #[inline]
@@ -3727,7 +3816,13 @@ impl OneOfImpl_9f26_Mutate_Lambda_80 {
         I: integral_constant<usize>,
     ) {
         let domain = get_1_fee1(&raw mut (*(*this).this_).domains_);
-        ElementOfImpl::<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(domain, get_1_5438((*this).val), *(*this).prng, (*this).metadata, *(*this).only_shrink);
+        <ElementOfImpl<FuzzExtMulPairwiseTree>>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(
+            domain,
+            get_1_5438((*this).val),
+            *(*this).prng,
+            (*this).metadata,
+            *(*this).only_shrink,
+        );
     }
 
     #[inline]
@@ -3768,7 +3863,7 @@ impl OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8_Mutate_Lambda_80 {
         I: integral_constant<usize>,
     ) {
         let domain = get_1_InRangeImpl_i8_510f(&raw mut (*(*this).this_).domains_);
-        ElementOfImpl::<i8, vector_i8>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(
+        <ElementOfImpl<i8>>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(
             domain,
             get_1_i8_ElementOfImplCorpusType((*this).val),
             *(*this).prng,
@@ -3819,16 +3914,42 @@ pub struct internal_OneOfImpl_GetValue_Lambda_88_043cd<Inner0, Inner1, T, U, V> 
 }
 
 pub type OneOfImpl_2538_GetValue_Lambda = internal_OneOfImpl_GetValue_Lambda_88_043cd<
-    ElementOfImpl<i32, vector_i32>,
+    ElementOfImpl<i32>,
     ArbitraryImpl<i32>,
     i32,
-    __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
+    variant_ElementOfImplCorpusType_i32,
     __tuple_impl_2246,
 >;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_OneOfImpl_GetValue_Lambda_88_52d5b<Inner0, Inner1, Inner2, Inner3, T, U, V, W, X, Y> {
+pub struct internal_OneOfImpl_GetValue_Lambda_88_52d5b<
+    Inner0,
+    Inner1,
+    Inner2,
+    Inner3,
+    T = OneOfImpl_2674,
+    U = ElementOfImplCorpusType,
+    V = __Cr_list_f801f<
+        __Cr_tuple_39ed7<__Cr_variant_38731<i8, U, __variant_detail___union_ee079<0, i8, U, 1, 2>>>,
+        allocator<__Cr_tuple_39ed7<__Cr_variant_38731<i8, U, __variant_detail___union_ee079<0, i8, U, 1, 2>>>>,
+    >,
+    W = __Cr_list_f801f<__Cr_tuple_39ed7<i8>, allocator<__Cr_tuple_39ed7<i8>>>,
+    X = __Cr_vector_a38e9<u16, allocator<u16>>,
+    Y = __variant_detail___union_d70fb<
+        0,
+        V,
+        W,
+        X,
+        __variant_detail___union_c1de9<
+            1,
+            V,
+            W,
+            X,
+            __variant_detail___union_8360d<2, W, X, __variant_detail___union_79a2d<3, X, 4>>,
+        >,
+    >,
+> {
     pub this_: *const T,
     pub v: *const __Cr_variant_f03ad<
         U,
@@ -3847,16 +3968,10 @@ pub struct internal_OneOfImpl_GetValue_Lambda_88_52d5b<Inner0, Inner1, Inner2, I
 }
 
 pub type OneOfImpl_2674_GetValue_Lambda = internal_OneOfImpl_GetValue_Lambda_88_52d5b<
-    ElementOfImpl<vector_u16, vector_vector_u16>,
+    ElementOfImpl<vector_u16>,
     SequenceContainerOfImpl_vector_u16_fa3a,
     SequenceContainerOfImpl_vector_u16_fd77,
     SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16,
-    OneOfImpl_2674,
-    ElementOfImplCorpusType,
-    list_ff33,
-    list_tuple_i8,
-    vector_u16,
-    __union_1_0_19a5,
 >;
 
 #[repr(C)]
@@ -3868,7 +3983,25 @@ pub struct OneOfImpl_8399_GetValue_Lambda {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_OneOfImpl_GetValue_Lambda_88_90505<Inner0, Inner1, Inner2, T, U, V, W, X, Y> {
+pub struct internal_OneOfImpl_GetValue_Lambda_88_90505<
+    Inner0,
+    Inner1,
+    Inner2,
+    T = Value,
+    U = CopyableAny,
+    V = __Cr_tuple_39ed7<__Cr_list_f801f<U, allocator<U>>>,
+    W = __Cr_tuple_39ed7<
+        __Cr_list_f801f<
+            __Cr_tuple_273e7<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>,
+            allocator<__Cr_tuple_273e7<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>>,
+        >,
+    >,
+    X = __variant_detail___copy_constructor_f4995<
+        __variant_detail___traits_205bf<U, V, W>,
+        __variant_detail___base_30e35<1, U, V, W, __variant_detail___union_5e2bd<0, U, V, W, 1, 2, 3>>,
+    >,
+    Y = __tuple_impl_8387,
+> {
     pub this_: *const internal_OneOfImpl_f5b15<Inner0, Inner1, Inner2, T, U, V, W, X, Y>,
     pub v: *const __Cr_variant_8a68b<
         U,
@@ -3876,12 +4009,12 @@ pub struct internal_OneOfImpl_GetValue_Lambda_88_90505<Inner0, Inner1, Inner2, T
         W,
         __variant_detail___copy_assignment_c92f9<__variant_detail___traits_205bf<U, V, W>, X>,
     >,
-    pub _of: std::marker::PhantomData<(Inner0, Inner1, Inner2, U, V, W)>,
+    pub _of: std::marker::PhantomData<(Inner0, Inner1, Inner2, T, U, V, W)>,
 }
 
 pub type OneOfImpl_9f26_GetValue_Lambda = internal_OneOfImpl_GetValue_Lambda_88_90505<
-    ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>,
-    ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>,
+    ElementOfImpl<FuzzExtMulPairwiseTree>,
+    ElementOfImpl<FuzzExtMulPairwiseTree>,
     MapImpl_Lambda_e246,
     FuzzExtMulPairwiseTree,
     ElementOfImplCorpusType,
@@ -3899,21 +4032,12 @@ pub type OneOfImpl_9ab7_GetValue_Lambda = internal_OneOfImpl_GetValue_Lambda_88_
     __tuple_impl_477c,
 >;
 
-pub type OneOfImpl_Domain_Value_48b3_GetValue_Lambda = internal_OneOfImpl_GetValue_Lambda_88_90505<
-    Domain<Value>,
-    MapImpl_fn_fb3d,
-    MapImpl_fn_9d1d,
-    Value,
-    CopyableAny,
-    __Cr_tuple_39ed7<list_CopyableAny>,
-    __Cr_tuple_39ed7<list_tuple_string_CopyableAny>,
-    __variant_detail___copy_constructor_f4995<__traits_CopyableAny_afc7, __base_1_CopyableAny_5146>,
-    __tuple_impl_8387,
->;
+pub type OneOfImpl_Domain_Value_48b3_GetValue_Lambda =
+    internal_OneOfImpl_GetValue_Lambda_88_90505<Domain<Value>, MapImpl_fn_fb3d, MapImpl_fn_9d1d>;
 
 pub type OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8_GetValue_Lambda = internal_OneOfImpl_GetValue_Lambda_88_043cd<
     InRangeImpl<i8>,
-    ElementOfImpl<i8, vector_i8>,
+    ElementOfImpl<i8>,
     i8,
     variant_i8_ElementOfImplCorpusType,
     __tuple_impl_7b67,
@@ -3941,7 +4065,7 @@ pub type OneOfImpl_Domain_Value_566e_GetValue_Lambda = internal_OneOfImpl_GetVal
 >;
 
 pub type OneOfImpl_9a48_GetValue_Lambda = internal_OneOfImpl_GetValue_Lambda_88_52d5b<
-    ElementOfImpl<vector_JsType, vector_vector_u8>,
+    ElementOfImpl<vector_JsType>,
     SequenceContainerOfImpl_vector_u8_8317,
     SequenceContainerOfImpl_vector_u8_7bbb,
     SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8,
@@ -3950,7 +4074,6 @@ pub type OneOfImpl_9a48_GetValue_Lambda = internal_OneOfImpl_GetValue_Lambda_88_
     list_ff33,
     list_tuple_i8,
     vector_JsType,
-    __union_1_0_a1c4,
 >;
 
 pub type OneOfImpl_a0e3_GetValue_Lambda = internal_OneOfImpl_GetValue_Lambda_88_043cd<
@@ -4100,7 +4223,7 @@ impl OneOfImpl_2538_GetValue_Lambda {
         I: integral_constant<usize>,
     ) -> i32 {
         let domain = get_0_0147(&raw const (*(*this).this_).domains_);
-        ElementOfImpl::<i32, vector_i32>::internal_GetValue_ElementOfImplCorpusType_const_b261d(
+        <ElementOfImpl<i32>>::internal_GetValue_ElementOfImplCorpusType_const_b261d(
             domain,
             *__Cr_get_T_1378_1c6b7::<ElementOfImplCorpusType, i32>((*this).v),
         )
@@ -4127,7 +4250,7 @@ impl OneOfImpl_9a48_GetValue_Lambda {
         I: integral_constant<usize>,
     ) {
         let domain = get_0_02d5(&raw const (*(*this).this_).domains_);
-        ElementOfImpl::<vector_JsType, vector_vector_u8>::internal_GetValue_ElementOfImplCorpusType_const_2afcb(
+        <ElementOfImpl<vector_JsType>>::internal_GetValue_ElementOfImplCorpusType_const_2afcb(
             ret,
             domain,
             *__Cr_get_T_1378_c24db::<u8>((*this).v),
@@ -4185,7 +4308,7 @@ impl OneOfImpl_2674_GetValue_Lambda {
         I: integral_constant<usize>,
     ) {
         let domain = get_0_4746(&raw const (*(*this).this_).domains_);
-        ElementOfImpl::<vector_u16, vector_vector_u16>::internal_GetValue_ElementOfImplCorpusType_const_2afcb(
+        <ElementOfImpl<vector_u16>>::internal_GetValue_ElementOfImplCorpusType_const_2afcb(
             ret,
             domain,
             *__Cr_get_T_1378_c24db::<u16>((*this).v),
@@ -4268,7 +4391,10 @@ impl OneOfImpl_9f26_GetValue_Lambda {
         I: integral_constant<usize>,
     ) -> FuzzExtMulPairwiseTree {
         let domain = get_0_6cd7(&raw const (*(*this).this_).domains_);
-        ElementOfImpl::<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>::internal_GetValue_ElementOfImplCorpusType_const_b261d(domain, *get_0_86fa((*this).v))
+        <ElementOfImpl<FuzzExtMulPairwiseTree>>::internal_GetValue_ElementOfImplCorpusType_const_b261d(
+            domain,
+            *get_0_86fa((*this).v),
+        )
     }
 
     #[inline]
@@ -4277,7 +4403,10 @@ impl OneOfImpl_9f26_GetValue_Lambda {
         I: integral_constant<usize>,
     ) -> FuzzExtMulPairwiseTree {
         let domain = get_1_73ea(&raw const (*(*this).this_).domains_);
-        ElementOfImpl::<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>::internal_GetValue_ElementOfImplCorpusType_const_b261d(domain, *get_1_29e2((*this).v))
+        <ElementOfImpl<FuzzExtMulPairwiseTree>>::internal_GetValue_ElementOfImplCorpusType_const_b261d(
+            domain,
+            *get_1_29e2((*this).v),
+        )
     }
 
     #[inline]
@@ -4309,7 +4438,7 @@ impl OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8_GetValue_Lambda {
         I: integral_constant<usize>,
     ) -> i8 {
         let domain = get_1_InRangeImpl_i8_e73b(&raw const (*(*this).this_).domains_);
-        ElementOfImpl::<i8, vector_i8>::internal_GetValue_ElementOfImplCorpusType_const_b261d(
+        <ElementOfImpl<i8>>::internal_GetValue_ElementOfImplCorpusType_const_b261d(
             domain,
             *get_1_i8_ElementOfImplCorpusType_1378((*this).v),
         )
@@ -4346,17 +4475,44 @@ pub struct internal_OneOfImpl_FromValue_Lambda_96_5aa39<Inner0, Inner1, T, U, V,
 }
 
 pub type OneOfImpl_2538_FromValue_Lambda_96 = internal_OneOfImpl_FromValue_Lambda_96_5aa39<
-    ElementOfImpl<i32, vector_i32>,
+    ElementOfImpl<i32>,
     ArbitraryImpl<i32>,
     i32,
-    __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
-    optional_a58a,
+    variant_ElementOfImplCorpusType_i32,
+    __Cr_optional_15d95<variant_ElementOfImplCorpusType_i32>,
     __tuple_impl_2246,
 >;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_OneOfImpl_FromValue_Lambda_96_8e20d<Inner0, Inner1, Inner2, Inner3, T, U, V, W, X, Y, Z> {
+pub struct internal_OneOfImpl_FromValue_Lambda_96_8e20d<
+    Inner0,
+    Inner1,
+    Inner2,
+    Inner3,
+    T = OneOfImpl_2674,
+    U = Value,
+    V = ElementOfImplCorpusType,
+    W = __Cr_list_f801f<
+        __Cr_tuple_39ed7<__Cr_variant_38731<i8, V, __variant_detail___union_ee079<0, i8, V, 1, 2>>>,
+        allocator<__Cr_tuple_39ed7<__Cr_variant_38731<i8, V, __variant_detail___union_ee079<0, i8, V, 1, 2>>>>,
+    >,
+    X = __Cr_list_f801f<__Cr_tuple_39ed7<i8>, allocator<__Cr_tuple_39ed7<i8>>>,
+    Y = U,
+    Z = __variant_detail___union_d70fb<
+        0,
+        W,
+        X,
+        U,
+        __variant_detail___union_c1de9<
+            1,
+            W,
+            X,
+            U,
+            __variant_detail___union_8360d<2, X, U, __variant_detail___union_79a2d<3, U, 4>>,
+        >,
+    >,
+> {
     pub this_: *const T,
     pub v: *const U,
     pub res: *mut __Cr_optional_695cf<
@@ -4408,17 +4564,12 @@ pub struct internal_OneOfImpl_FromValue_Lambda_96_8e20d<Inner0, Inner1, Inner2, 
 }
 
 pub type OneOfImpl_2674_FromValue_Lambda_96 = internal_OneOfImpl_FromValue_Lambda_96_8e20d<
-    ElementOfImpl<vector_u16, vector_vector_u16>,
+    ElementOfImpl<vector_u16>,
     SequenceContainerOfImpl_vector_u16_fa3a,
     SequenceContainerOfImpl_vector_u16_fd77,
     SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16,
     OneOfImpl_2674,
     vector_u16,
-    ElementOfImplCorpusType,
-    list_ff33,
-    list_tuple_i8,
-    vector_u16,
-    __union_1_0_19a5,
 >;
 
 #[repr(C)]
@@ -4431,7 +4582,41 @@ pub struct OneOfImpl_8399_FromValue_Lambda_96 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_OneOfImpl_FromValue_Lambda_96_31d73<Inner0, Inner1, Inner2, T, U, V, W, X, Y, Z> {
+pub struct internal_OneOfImpl_FromValue_Lambda_96_31d73<
+    Inner0,
+    Inner1,
+    Inner2,
+    T = Value,
+    U = CopyableAny,
+    V = __Cr_tuple_39ed7<__Cr_list_f801f<U, allocator<U>>>,
+    W = __Cr_tuple_39ed7<
+        __Cr_list_f801f<
+            __Cr_tuple_273e7<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>,
+            allocator<__Cr_tuple_273e7<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>>,
+        >,
+    >,
+    X = __variant_detail___copy_constructor_f4995<
+        __variant_detail___traits_205bf<U, V, W>,
+        __variant_detail___base_30e35<1, U, V, W, __variant_detail___union_5e2bd<0, U, V, W, 1, 2, 3>>,
+    >,
+    Y = __tuple_impl_8387,
+    Z = __Cr___optional_move_base_2a4f5<
+        __Cr_variant_8a68b<
+            U,
+            U,
+            W,
+            __variant_detail___copy_assignment_c92f9<__variant_detail___traits_205bf<U, U, W>, X>,
+        >,
+        __Cr___optional_copy_base_def05<
+            __Cr_variant_8a68b<
+                U,
+                U,
+                W,
+                __variant_detail___copy_assignment_c92f9<__variant_detail___traits_205bf<U, U, W>, X>,
+            >,
+        >,
+    >,
+> {
     pub this_: *const internal_OneOfImpl_f5b15<Inner0, Inner1, Inner2, T, U, V, W, X, Y>,
     pub v: *const T,
     pub res: *mut __Cr_optional_695cf<
@@ -4443,12 +4628,12 @@ pub struct internal_OneOfImpl_FromValue_Lambda_96_31d73<Inner0, Inner1, Inner2, 
         >,
         Z,
     >,
-    pub _of: std::marker::PhantomData<(Inner0, Inner1, Inner2, U, V, W)>,
+    pub _of: std::marker::PhantomData<(Inner0, Inner1, Inner2, U, V, W, X)>,
 }
 
 pub type OneOfImpl_9f26_FromValue_Lambda_96 = internal_OneOfImpl_FromValue_Lambda_96_31d73<
-    ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>,
-    ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>,
+    ElementOfImpl<FuzzExtMulPairwiseTree>,
+    ElementOfImpl<FuzzExtMulPairwiseTree>,
     MapImpl_Lambda_e246,
     FuzzExtMulPairwiseTree,
     ElementOfImplCorpusType,
@@ -4456,7 +4641,6 @@ pub type OneOfImpl_9f26_FromValue_Lambda_96 = internal_OneOfImpl_FromValue_Lambd
     tuple_cefd,
     __variant_detail___copy_constructor_de01d<__traits_296e, __base_0_af66>,
     __tuple_impl_2678,
-    __optional_move_base_e052,
 >;
 
 pub type OneOfImpl_9ab7_FromValue_Lambda_96 = internal_OneOfImpl_FromValue_Lambda_96_5aa39<
@@ -4483,7 +4667,7 @@ pub type OneOfImpl_Domain_Value_48b3_FromValue_Lambda_96 = internal_OneOfImpl_Fr
 
 pub type OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8_FromValue_Lambda_96 = internal_OneOfImpl_FromValue_Lambda_96_5aa39<
     InRangeImpl<i8>,
-    ElementOfImpl<i8, vector_i8>,
+    ElementOfImpl<i8>,
     i8,
     variant_i8_ElementOfImplCorpusType,
     __Cr_optional_15d95<variant_i8_ElementOfImplCorpusType>,
@@ -4514,17 +4698,12 @@ pub type OneOfImpl_Domain_Value_566e_FromValue_Lambda_96 = internal_OneOfImpl_Fr
 >;
 
 pub type OneOfImpl_9a48_FromValue_Lambda_96 = internal_OneOfImpl_FromValue_Lambda_96_8e20d<
-    ElementOfImpl<vector_JsType, vector_vector_u8>,
+    ElementOfImpl<vector_JsType>,
     SequenceContainerOfImpl_vector_u8_8317,
     SequenceContainerOfImpl_vector_u8_7bbb,
     SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8,
     OneOfImpl_9a48,
     vector_JsType,
-    ElementOfImplCorpusType,
-    list_ff33,
-    list_tuple_i8,
-    vector_JsType,
-    __union_1_0_a1c4,
 >;
 
 pub type OneOfImpl_a0e3_FromValue_Lambda_96 = internal_OneOfImpl_FromValue_Lambda_96_5aa39<
@@ -4928,15 +5107,13 @@ impl OneOfImpl_2538_FromValue_Lambda_96 {
         this: *const Self,
         I: integral_constant<usize>,
     ) -> bool {
-        let mut corpus_value = ElementOfImpl::<i32, vector_i32>::FromValue_i32_ref(
-            get_0_0147(&raw const (*(*this).this_).domains_),
-            *(*this).v,
-        );
+        let mut corpus_value =
+            <ElementOfImpl<i32>>::FromValue_i32_ref(get_0_0147(&raw const (*(*this).this_).domains_), *(*this).v);
         if !corpus_value.base.base.base.base.base.__Cr_has_value_const_bef97() {
             return false;
         }
         let mut valid = rt::room!(Status);
-        ElementOfImpl::<i32, vector_i32>::internal_ValidateCorpusValue_ElementOfImplCorpusType_ref_const_29653(
+        <ElementOfImpl<i32>>::internal_ValidateCorpusValue_ElementOfImplCorpusType_ref_const_29653(
             &raw mut valid,
             get_0_0147(&raw const (*(*this).this_).domains_),
             *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut corpus_value),
@@ -4945,7 +5122,7 @@ impl OneOfImpl_2538_FromValue_Lambda_96 {
         if !Status::ok(&raw const valid) {
             return false;
         }
-        optional_a58a::emplace_in_place_index_t_0_ref(
+        __Cr_optional_15d95::<variant_ElementOfImplCorpusType_i32>::emplace_in_place_index_t_0_ref(
             (*this).res,
             in_place_index_0_.p(),
             __Cr_optional_15d95::<usize>::__Cr_op_deref_cb595(&raw mut corpus_value),
@@ -4975,7 +5152,7 @@ impl OneOfImpl_2538_FromValue_Lambda_96 {
         if !Status::ok(&raw const valid) {
             return false;
         }
-        optional_a58a::emplace_in_place_index_t_1_ref(
+        __Cr_optional_15d95::<variant_ElementOfImplCorpusType_i32>::emplace_in_place_index_t_1_ref(
             (*this).res,
             in_place_index_1_.p(),
             __Cr_optional_15d95::<i32>::__Cr_op_deref_cb595(&raw mut corpus_value),
@@ -4990,7 +5167,7 @@ impl OneOfImpl_9a48_FromValue_Lambda_96 {
         this: *const Self,
         I: integral_constant<usize>,
     ) -> bool {
-        let mut corpus_value = ElementOfImpl::<vector_JsType, vector_vector_u8>::internal_FromValue_T_const_a3af7(
+        let mut corpus_value = <ElementOfImpl<vector_JsType>>::internal_FromValue_T_const_a3af7(
             get_0_02d5(&raw const (*(*this).this_).domains_),
             (*this).v,
         );
@@ -4998,7 +5175,11 @@ impl OneOfImpl_9a48_FromValue_Lambda_96 {
             return false;
         }
         let mut valid = rt::room!(Status);
-        ElementOfImpl::<vector_JsType, vector_vector_u8>::internal_ValidateCorpusValue_ElementOfImplCorpusType_ref_const_29653(&raw mut valid, get_0_02d5(&raw const (*(*this).this_).domains_), *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut corpus_value));
+        <ElementOfImpl<vector_JsType>>::internal_ValidateCorpusValue_ElementOfImplCorpusType_ref_const_29653(
+            &raw mut valid,
+            get_0_02d5(&raw const (*(*this).this_).domains_),
+            *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut corpus_value),
+        );
         let _valid = rt::guard(&raw mut valid);
         if !Status::ok(&raw const valid) {
             return false;
@@ -5129,7 +5310,7 @@ impl OneOfImpl_2674_FromValue_Lambda_96 {
         this: *const Self,
         I: integral_constant<usize>,
     ) -> bool {
-        let mut corpus_value = ElementOfImpl::<vector_u16, vector_vector_u16>::internal_FromValue_T_const_a3af7(
+        let mut corpus_value = <ElementOfImpl<vector_u16>>::internal_FromValue_T_const_a3af7(
             get_0_4746(&raw const (*(*this).this_).domains_),
             (*this).v,
         );
@@ -5137,7 +5318,11 @@ impl OneOfImpl_2674_FromValue_Lambda_96 {
             return false;
         }
         let mut valid = rt::room!(Status);
-        ElementOfImpl::<vector_u16, vector_vector_u16>::internal_ValidateCorpusValue_ElementOfImplCorpusType_ref_const_29653(&raw mut valid, get_0_4746(&raw const (*(*this).this_).domains_), *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut corpus_value));
+        <ElementOfImpl<vector_u16>>::internal_ValidateCorpusValue_ElementOfImplCorpusType_ref_const_29653(
+            &raw mut valid,
+            get_0_4746(&raw const (*(*this).this_).domains_),
+            *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut corpus_value),
+        );
         let _valid = rt::guard(&raw mut valid);
         if !Status::ok(&raw const valid) {
             return false;
@@ -5330,16 +5515,19 @@ impl OneOfImpl_9f26_FromValue_Lambda_96 {
         this: *const Self,
         I: integral_constant<usize>,
     ) -> bool {
-        let mut corpus_value =
-            ElementOfImpl::<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>::internal_FromValue_T_const_a3af7(
-                get_0_6cd7(&raw const (*(*this).this_).domains_),
-                (*this).v,
-            );
+        let mut corpus_value = <ElementOfImpl<FuzzExtMulPairwiseTree>>::internal_FromValue_T_const_a3af7(
+            get_0_6cd7(&raw const (*(*this).this_).domains_),
+            (*this).v,
+        );
         if !corpus_value.base.base.base.base.base.__Cr_has_value_const_bef97() {
             return false;
         }
         let mut valid = rt::room!(Status);
-        ElementOfImpl::<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>::internal_ValidateCorpusValue_ElementOfImplCorpusType_ref_const_29653(&raw mut valid, get_0_6cd7(&raw const (*(*this).this_).domains_), *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut corpus_value));
+        <ElementOfImpl<FuzzExtMulPairwiseTree>>::internal_ValidateCorpusValue_ElementOfImplCorpusType_ref_const_29653(
+            &raw mut valid,
+            get_0_6cd7(&raw const (*(*this).this_).domains_),
+            *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut corpus_value),
+        );
         let _valid = rt::guard(&raw mut valid);
         if !Status::ok(&raw const valid) {
             return false;
@@ -5357,16 +5545,19 @@ impl OneOfImpl_9f26_FromValue_Lambda_96 {
         this: *const Self,
         I: integral_constant<usize>,
     ) -> bool {
-        let mut corpus_value =
-            ElementOfImpl::<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>::internal_FromValue_T_const_a3af7(
-                get_1_73ea(&raw const (*(*this).this_).domains_),
-                (*this).v,
-            );
+        let mut corpus_value = <ElementOfImpl<FuzzExtMulPairwiseTree>>::internal_FromValue_T_const_a3af7(
+            get_1_73ea(&raw const (*(*this).this_).domains_),
+            (*this).v,
+        );
         if !corpus_value.base.base.base.base.base.__Cr_has_value_const_bef97() {
             return false;
         }
         let mut valid = rt::room!(Status);
-        ElementOfImpl::<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>::internal_ValidateCorpusValue_ElementOfImplCorpusType_ref_const_29653(&raw mut valid, get_1_73ea(&raw const (*(*this).this_).domains_), *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut corpus_value));
+        <ElementOfImpl<FuzzExtMulPairwiseTree>>::internal_ValidateCorpusValue_ElementOfImplCorpusType_ref_const_29653(
+            &raw mut valid,
+            get_1_73ea(&raw const (*(*this).this_).domains_),
+            *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut corpus_value),
+        );
         let _valid = rt::guard(&raw mut valid);
         if !Status::ok(&raw const valid) {
             return false;
@@ -5444,7 +5635,7 @@ impl OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8_FromValue_Lambda_96 {
         this: *const Self,
         I: integral_constant<usize>,
     ) -> bool {
-        let mut corpus_value = ElementOfImpl::<i8, vector_i8>::FromValue_i8_ref(
+        let mut corpus_value = <ElementOfImpl<i8>>::FromValue_i8_ref(
             get_1_InRangeImpl_i8_e73b(&raw const (*(*this).this_).domains_),
             *(*this).v,
         );
@@ -5452,7 +5643,7 @@ impl OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8_FromValue_Lambda_96 {
             return false;
         }
         let mut valid = rt::room!(Status);
-        ElementOfImpl::<i8, vector_i8>::internal_ValidateCorpusValue_ElementOfImplCorpusType_ref_const_29653(
+        <ElementOfImpl<i8>>::internal_ValidateCorpusValue_ElementOfImplCorpusType_ref_const_29653(
             &raw mut valid,
             get_1_InRangeImpl_i8_e73b(&raw const (*(*this).this_).domains_),
             *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut corpus_value),
@@ -5540,17 +5731,17 @@ pub struct internal_OneOfImpl_FromValue_Lambda_108_6ca67<Inner0, Inner1, T, U, V
 }
 
 pub type OneOfImpl_2538_FromValue_Lambda_108 = internal_OneOfImpl_FromValue_Lambda_108_6ca67<
-    ElementOfImpl<i32, vector_i32>,
+    ElementOfImpl<i32>,
     ArbitraryImpl<i32>,
     i32,
-    __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
-    optional_a58a,
+    variant_ElementOfImplCorpusType_i32,
+    __Cr_optional_15d95<variant_ElementOfImplCorpusType_i32>,
     __tuple_impl_2246,
 >;
 
 pub type OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8_FromValue_Lambda_108 = internal_OneOfImpl_FromValue_Lambda_108_6ca67<
     InRangeImpl<i8>,
-    ElementOfImpl<i8, vector_i8>,
+    ElementOfImpl<i8>,
     i8,
     variant_i8_ElementOfImplCorpusType,
     __Cr_optional_15d95<variant_i8_ElementOfImplCorpusType>,
@@ -5559,51 +5750,102 @@ pub type OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8_FromValue_Lambda_108 = intern
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_OneOfImpl_FromValue_Lambda_108_2fb29<Inner0, Inner1, Inner2, Inner3, T, U, V, W, X, Y, Z> {
+pub struct internal_OneOfImpl_FromValue_Lambda_108_2fb29<
+    Inner0,
+    Inner1,
+    Inner2,
+    Inner3,
+    T = OneOfImpl_2674,
+    U = Value,
+    V = ElementOfImplCorpusType,
+    W = __Cr_list_f801f<
+        __Cr_tuple_39ed7<__Cr_variant_38731<i8, V, __variant_detail___union_ee079<0, i8, V, 1, 2>>>,
+        allocator<__Cr_tuple_39ed7<__Cr_variant_38731<i8, V, __variant_detail___union_ee079<0, i8, V, 1, 2>>>>,
+    >,
+    X = __Cr_list_f801f<__Cr_tuple_39ed7<i8>, allocator<__Cr_tuple_39ed7<i8>>>,
+    Y = U,
+    Z = __variant_detail___union_d70fb<
+        0,
+        W,
+        X,
+        U,
+        __variant_detail___union_c1de9<
+            1,
+            W,
+            X,
+            U,
+            __variant_detail___union_8360d<2, X, U, __variant_detail___union_79a2d<3, U, 4>>,
+        >,
+    >,
+> {
     pub try_one_corpus:
         *const internal_OneOfImpl_FromValue_Lambda_96_8e20d<Inner0, Inner1, Inner2, Inner3, T, U, V, W, X, Y, Z>,
     pub _of: std::marker::PhantomData<(Inner0, Inner1, Inner2, Inner3, V, W, X, Y)>,
 }
 
 pub type OneOfImpl_9a48_FromValue_Lambda_108 = internal_OneOfImpl_FromValue_Lambda_108_2fb29<
-    ElementOfImpl<vector_JsType, vector_vector_u8>,
+    ElementOfImpl<vector_JsType>,
     SequenceContainerOfImpl_vector_u8_8317,
     SequenceContainerOfImpl_vector_u8_7bbb,
     SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8,
     OneOfImpl_9a48,
     vector_JsType,
-    ElementOfImplCorpusType,
-    list_ff33,
-    list_tuple_i8,
-    vector_JsType,
-    __union_1_0_a1c4,
 >;
 
 pub type OneOfImpl_2674_FromValue_Lambda_108 = internal_OneOfImpl_FromValue_Lambda_108_2fb29<
-    ElementOfImpl<vector_u16, vector_vector_u16>,
+    ElementOfImpl<vector_u16>,
     SequenceContainerOfImpl_vector_u16_fa3a,
     SequenceContainerOfImpl_vector_u16_fd77,
     SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16,
     OneOfImpl_2674,
     vector_u16,
-    ElementOfImplCorpusType,
-    list_ff33,
-    list_tuple_i8,
-    vector_u16,
-    __union_1_0_19a5,
 >;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_OneOfImpl_FromValue_Lambda_108_11ffd<Inner0, Inner1, Inner2, T, U, V, W, X, Y, Z> {
+pub struct internal_OneOfImpl_FromValue_Lambda_108_11ffd<
+    Inner0,
+    Inner1,
+    Inner2,
+    T = Value,
+    U = CopyableAny,
+    V = __Cr_tuple_39ed7<__Cr_list_f801f<U, allocator<U>>>,
+    W = __Cr_tuple_39ed7<
+        __Cr_list_f801f<
+            __Cr_tuple_273e7<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>,
+            allocator<__Cr_tuple_273e7<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>>,
+        >,
+    >,
+    X = __variant_detail___copy_constructor_f4995<
+        __variant_detail___traits_205bf<U, V, W>,
+        __variant_detail___base_30e35<1, U, V, W, __variant_detail___union_5e2bd<0, U, V, W, 1, 2, 3>>,
+    >,
+    Y = __tuple_impl_8387,
+    Z = __Cr___optional_move_base_2a4f5<
+        __Cr_variant_8a68b<
+            U,
+            U,
+            W,
+            __variant_detail___copy_assignment_c92f9<__variant_detail___traits_205bf<U, U, W>, X>,
+        >,
+        __Cr___optional_copy_base_def05<
+            __Cr_variant_8a68b<
+                U,
+                U,
+                W,
+                __variant_detail___copy_assignment_c92f9<__variant_detail___traits_205bf<U, U, W>, X>,
+            >,
+        >,
+    >,
+> {
     pub try_one_corpus:
         *const internal_OneOfImpl_FromValue_Lambda_96_31d73<Inner0, Inner1, Inner2, T, U, V, W, X, Y, Z>,
-    pub _of: std::marker::PhantomData<(Inner0, Inner1, Inner2, U, V, W)>,
+    pub _of: std::marker::PhantomData<(Inner0, Inner1, Inner2, U, V, W, X)>,
 }
 
 pub type OneOfImpl_9f26_FromValue_Lambda_108 = internal_OneOfImpl_FromValue_Lambda_108_11ffd<
-    ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>,
-    ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>,
+    ElementOfImpl<FuzzExtMulPairwiseTree>,
+    ElementOfImpl<FuzzExtMulPairwiseTree>,
     MapImpl_Lambda_e246,
     FuzzExtMulPairwiseTree,
     ElementOfImplCorpusType,
@@ -5611,7 +5853,6 @@ pub type OneOfImpl_9f26_FromValue_Lambda_108 = internal_OneOfImpl_FromValue_Lamb
     tuple_cefd,
     __variant_detail___copy_constructor_de01d<__traits_296e, __base_0_af66>,
     __tuple_impl_2678,
-    __optional_move_base_e052,
 >;
 
 pub type OneOfImpl_9ab7_FromValue_Lambda_108 = internal_OneOfImpl_FromValue_Lambda_108_6ca67<
@@ -5848,16 +6089,42 @@ pub struct internal_OneOfImpl_ValidateCorpusValue_Lambda_127_d5d33<Inner0, Inner
 }
 
 pub type OneOfImpl_2538_ValidateCorpusValue_Lambda = internal_OneOfImpl_ValidateCorpusValue_Lambda_127_d5d33<
-    ElementOfImpl<i32, vector_i32>,
+    ElementOfImpl<i32>,
     ArbitraryImpl<i32>,
     i32,
-    __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
+    variant_ElementOfImplCorpusType_i32,
     __tuple_impl_2246,
 >;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_OneOfImpl_ValidateCorpusValue_Lambda_127_3e8ed<Inner0, Inner1, Inner2, Inner3, T, U, V, W, X, Y> {
+pub struct internal_OneOfImpl_ValidateCorpusValue_Lambda_127_3e8ed<
+    Inner0,
+    Inner1,
+    Inner2,
+    Inner3,
+    T = OneOfImpl_2674,
+    U = ElementOfImplCorpusType,
+    V = __Cr_list_f801f<
+        __Cr_tuple_39ed7<__Cr_variant_38731<i8, U, __variant_detail___union_ee079<0, i8, U, 1, 2>>>,
+        allocator<__Cr_tuple_39ed7<__Cr_variant_38731<i8, U, __variant_detail___union_ee079<0, i8, U, 1, 2>>>>,
+    >,
+    W = __Cr_list_f801f<__Cr_tuple_39ed7<i8>, allocator<__Cr_tuple_39ed7<i8>>>,
+    X = __Cr_vector_a38e9<u16, allocator<u16>>,
+    Y = __variant_detail___union_d70fb<
+        0,
+        V,
+        W,
+        X,
+        __variant_detail___union_c1de9<
+            1,
+            V,
+            W,
+            X,
+            __variant_detail___union_8360d<2, W, X, __variant_detail___union_79a2d<3, X, 4>>,
+        >,
+    >,
+> {
     pub this_: *const T,
     pub corpus_value: *const __Cr_variant_f03ad<
         U,
@@ -5876,16 +6143,10 @@ pub struct internal_OneOfImpl_ValidateCorpusValue_Lambda_127_3e8ed<Inner0, Inner
 }
 
 pub type OneOfImpl_2674_ValidateCorpusValue_Lambda = internal_OneOfImpl_ValidateCorpusValue_Lambda_127_3e8ed<
-    ElementOfImpl<vector_u16, vector_vector_u16>,
+    ElementOfImpl<vector_u16>,
     SequenceContainerOfImpl_vector_u16_fa3a,
     SequenceContainerOfImpl_vector_u16_fd77,
     SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16,
-    OneOfImpl_2674,
-    ElementOfImplCorpusType,
-    list_ff33,
-    list_tuple_i8,
-    vector_u16,
-    __union_1_0_19a5,
 >;
 
 #[repr(C)]
@@ -5897,7 +6158,25 @@ pub struct OneOfImpl_8399_ValidateCorpusValue_Lambda {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_OneOfImpl_ValidateCorpusValue_Lambda_127_35475<Inner0, Inner1, Inner2, T, U, V, W, X, Y> {
+pub struct internal_OneOfImpl_ValidateCorpusValue_Lambda_127_35475<
+    Inner0,
+    Inner1,
+    Inner2,
+    T = Value,
+    U = CopyableAny,
+    V = __Cr_tuple_39ed7<__Cr_list_f801f<U, allocator<U>>>,
+    W = __Cr_tuple_39ed7<
+        __Cr_list_f801f<
+            __Cr_tuple_273e7<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>,
+            allocator<__Cr_tuple_273e7<basic_string<i8, char_traits_i8, string___short>, U, __tuple_impl_2773>>,
+        >,
+    >,
+    X = __variant_detail___copy_constructor_f4995<
+        __variant_detail___traits_205bf<U, V, W>,
+        __variant_detail___base_30e35<1, U, V, W, __variant_detail___union_5e2bd<0, U, V, W, 1, 2, 3>>,
+    >,
+    Y = __tuple_impl_8387,
+> {
     pub this_: *const internal_OneOfImpl_f5b15<Inner0, Inner1, Inner2, T, U, V, W, X, Y>,
     pub corpus_value: *const __Cr_variant_8a68b<
         U,
@@ -5905,12 +6184,12 @@ pub struct internal_OneOfImpl_ValidateCorpusValue_Lambda_127_35475<Inner0, Inner
         W,
         __variant_detail___copy_assignment_c92f9<__variant_detail___traits_205bf<U, V, W>, X>,
     >,
-    pub _of: std::marker::PhantomData<(Inner0, Inner1, Inner2, U, V, W)>,
+    pub _of: std::marker::PhantomData<(Inner0, Inner1, Inner2, T, U, V, W)>,
 }
 
 pub type OneOfImpl_9f26_ValidateCorpusValue_Lambda = internal_OneOfImpl_ValidateCorpusValue_Lambda_127_35475<
-    ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>,
-    ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>,
+    ElementOfImpl<FuzzExtMulPairwiseTree>,
+    ElementOfImpl<FuzzExtMulPairwiseTree>,
     MapImpl_Lambda_e246,
     FuzzExtMulPairwiseTree,
     ElementOfImplCorpusType,
@@ -5929,22 +6208,12 @@ pub type OneOfImpl_9ab7_ValidateCorpusValue_Lambda = internal_OneOfImpl_Validate
 >;
 
 pub type OneOfImpl_Domain_Value_48b3_ValidateCorpusValue_Lambda =
-    internal_OneOfImpl_ValidateCorpusValue_Lambda_127_35475<
-        Domain<Value>,
-        MapImpl_fn_fb3d,
-        MapImpl_fn_9d1d,
-        Value,
-        CopyableAny,
-        __Cr_tuple_39ed7<list_CopyableAny>,
-        __Cr_tuple_39ed7<list_tuple_string_CopyableAny>,
-        __variant_detail___copy_constructor_f4995<__traits_CopyableAny_afc7, __base_1_CopyableAny_5146>,
-        __tuple_impl_8387,
-    >;
+    internal_OneOfImpl_ValidateCorpusValue_Lambda_127_35475<Domain<Value>, MapImpl_fn_fb3d, MapImpl_fn_9d1d>;
 
 pub type OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8_ValidateCorpusValue_Lambda =
     internal_OneOfImpl_ValidateCorpusValue_Lambda_127_d5d33<
         InRangeImpl<i8>,
-        ElementOfImpl<i8, vector_i8>,
+        ElementOfImpl<i8>,
         i8,
         variant_i8_ElementOfImplCorpusType,
         __tuple_impl_7b67,
@@ -5973,7 +6242,7 @@ pub type OneOfImpl_Domain_Value_566e_ValidateCorpusValue_Lambda =
     >;
 
 pub type OneOfImpl_9a48_ValidateCorpusValue_Lambda = internal_OneOfImpl_ValidateCorpusValue_Lambda_127_3e8ed<
-    ElementOfImpl<vector_JsType, vector_vector_u8>,
+    ElementOfImpl<vector_JsType>,
     SequenceContainerOfImpl_vector_u8_8317,
     SequenceContainerOfImpl_vector_u8_7bbb,
     SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8,
@@ -5982,7 +6251,6 @@ pub type OneOfImpl_9a48_ValidateCorpusValue_Lambda = internal_OneOfImpl_Validate
     list_ff33,
     list_tuple_i8,
     vector_JsType,
-    __union_1_0_a1c4,
 >;
 
 pub type OneOfImpl_a0e3_ValidateCorpusValue_Lambda = internal_OneOfImpl_ValidateCorpusValue_Lambda_127_d5d33<
@@ -6273,7 +6541,7 @@ impl OneOfImpl_2538_ValidateCorpusValue_Lambda {
         I: integral_constant<usize>,
     ) {
         let mut s = rt::room!(Status);
-        ElementOfImpl::<i32, vector_i32>::internal_ValidateCorpusValue_ElementOfImplCorpusType_ref_const_29653(
+        <ElementOfImpl<i32>>::internal_ValidateCorpusValue_ElementOfImplCorpusType_ref_const_29653(
             &raw mut s,
             get_0_0147(&raw const (*(*this).this_).domains_),
             *__Cr_get_T_1378_1c6b7::<ElementOfImplCorpusType, i32>((*this).corpus_value),
@@ -6323,7 +6591,11 @@ impl OneOfImpl_9a48_ValidateCorpusValue_Lambda {
         I: integral_constant<usize>,
     ) {
         let mut s = rt::room!(Status);
-        ElementOfImpl::<vector_JsType, vector_vector_u8>::internal_ValidateCorpusValue_ElementOfImplCorpusType_ref_const_29653(&raw mut s, get_0_02d5(&raw const (*(*this).this_).domains_), *__Cr_get_T_1378_c24db::<u8>((*this).corpus_value));
+        <ElementOfImpl<vector_JsType>>::internal_ValidateCorpusValue_ElementOfImplCorpusType_ref_const_29653(
+            &raw mut s,
+            get_0_02d5(&raw const (*(*this).this_).domains_),
+            *__Cr_get_T_1378_c24db::<u8>((*this).corpus_value),
+        );
         let _s = rt::guard(&raw mut s);
         Prefix(
             ret,
@@ -6417,7 +6689,11 @@ impl OneOfImpl_2674_ValidateCorpusValue_Lambda {
         I: integral_constant<usize>,
     ) {
         let mut s = rt::room!(Status);
-        ElementOfImpl::<vector_u16, vector_vector_u16>::internal_ValidateCorpusValue_ElementOfImplCorpusType_ref_const_29653(&raw mut s, get_0_4746(&raw const (*(*this).this_).domains_), *__Cr_get_T_1378_c24db::<u16>((*this).corpus_value));
+        <ElementOfImpl<vector_u16>>::internal_ValidateCorpusValue_ElementOfImplCorpusType_ref_const_29653(
+            &raw mut s,
+            get_0_4746(&raw const (*(*this).this_).domains_),
+            *__Cr_get_T_1378_c24db::<u16>((*this).corpus_value),
+        );
         let _s = rt::guard(&raw mut s);
         Prefix(
             ret,
@@ -6561,7 +6837,11 @@ impl OneOfImpl_9f26_ValidateCorpusValue_Lambda {
         I: integral_constant<usize>,
     ) {
         let mut s = rt::room!(Status);
-        ElementOfImpl::<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>::internal_ValidateCorpusValue_ElementOfImplCorpusType_ref_const_29653(&raw mut s, get_0_6cd7(&raw const (*(*this).this_).domains_), *get_0_86fa((*this).corpus_value));
+        <ElementOfImpl<FuzzExtMulPairwiseTree>>::internal_ValidateCorpusValue_ElementOfImplCorpusType_ref_const_29653(
+            &raw mut s,
+            get_0_6cd7(&raw const (*(*this).this_).domains_),
+            *get_0_86fa((*this).corpus_value),
+        );
         let _s = rt::guard(&raw mut s);
         Prefix(
             ret,
@@ -6581,7 +6861,11 @@ impl OneOfImpl_9f26_ValidateCorpusValue_Lambda {
         I: integral_constant<usize>,
     ) {
         let mut s = rt::room!(Status);
-        ElementOfImpl::<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>::internal_ValidateCorpusValue_ElementOfImplCorpusType_ref_const_29653(&raw mut s, get_1_73ea(&raw const (*(*this).this_).domains_), *get_1_29e2((*this).corpus_value));
+        <ElementOfImpl<FuzzExtMulPairwiseTree>>::internal_ValidateCorpusValue_ElementOfImplCorpusType_ref_const_29653(
+            &raw mut s,
+            get_1_73ea(&raw const (*(*this).this_).domains_),
+            *get_1_29e2((*this).corpus_value),
+        );
         let _s = rt::guard(&raw mut s);
         Prefix(
             ret,
@@ -6651,7 +6935,7 @@ impl OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8_ValidateCorpusValue_Lambda {
         I: integral_constant<usize>,
     ) {
         let mut s = rt::room!(Status);
-        ElementOfImpl::<i8, vector_i8>::internal_ValidateCorpusValue_ElementOfImplCorpusType_ref_const_29653(
+        <ElementOfImpl<i8>>::internal_ValidateCorpusValue_ElementOfImplCorpusType_ref_const_29653(
             &raw mut s,
             get_1_InRangeImpl_i8_e73b(&raw const (*(*this).this_).domains_),
             *get_1_i8_ElementOfImplCorpusType_1378((*this).corpus_value),

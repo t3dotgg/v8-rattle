@@ -403,7 +403,7 @@ impl V8ConsoleMessage {
         String16::ctor(&raw mut (*this).m_url);
         (*this).m_lineNumber = 0;
         (*this).m_columnNumber = 0;
-        (*this).m_stackTrace = shared_ptr::<V8StackTraceImpl, *mut V8StackTraceImpl>::__Cr_new_2f63b();
+        (*this).m_stackTrace = <shared_ptr<V8StackTraceImpl>>::__Cr_new_2f63b();
         (*this).m_scriptId = 0;
         (*this).m_contextId = 0;
         (*this).m_type = console_api_type::kLog;
@@ -419,7 +419,7 @@ impl V8ConsoleMessage {
         String16::dtor(&raw mut (*this).m_consoleContext);
         String16::dtor(&raw mut (*this).m_detailedMessage);
         vector_shared_ptr_Global_Value::__Cr_dtor_9a447(&raw mut (*this).m_arguments);
-        shared_ptr::<V8StackTraceImpl, *mut V8StackTraceImpl>::dtor(&raw mut (*this).m_stackTrace);
+        <shared_ptr<V8StackTraceImpl>>::dtor(&raw mut (*this).m_stackTrace);
         String16::dtor(&raw mut (*this).m_url);
         String16::dtor(&raw mut (*this).m_message);
     }
@@ -453,7 +453,7 @@ impl V8ConsoleMessage {
         }
         (*this).m_lineNumber = lineNumber;
         (*this).m_columnNumber = columnNumber;
-        shared_ptr::<V8StackTraceImpl, *mut V8StackTraceImpl>::op_assign_V8StackTraceImpl_91af(
+        <shared_ptr<V8StackTraceImpl>>::op_assign_V8StackTraceImpl_91af(
             &raw mut (*this).m_stackTrace,
             &raw mut stackTrace,
         );
@@ -608,7 +608,7 @@ impl V8ConsoleMessage {
             let mut wrapped =
                 V8InspectorSessionImpl::wrapTable(session, context, value.v8_As_const_432_fa655::<Object>(), columns);
             let _wrapped = rt::guard(&raw mut wrapped);
-            shared_ptr::<InspectedContext, *mut InspectedContext>::__Cr_op_assign_T_9eac1(
+            <shared_ptr<InspectedContext>>::__Cr_op_assign_T_9eac1(
                 &raw mut inspectedContext,
                 &mut rt::scoped(V8InspectorImpl::getContext_i32(inspector, contextGroupId, contextId)).0,
             );
@@ -645,7 +645,7 @@ impl V8ConsoleMessage {
                         )
                     };
                     let _wrapped_2 = rt::guard(&raw mut wrapped);
-                    shared_ptr::<InspectedContext, *mut InspectedContext>::__Cr_op_assign_T_9eac1(
+                    <shared_ptr<InspectedContext>>::__Cr_op_assign_T_9eac1(
                         &raw mut inspectedContext,
                         &mut rt::scoped(V8InspectorImpl::getContext_i32(inspector, contextGroupId, contextId)).0,
                     );
@@ -993,7 +993,7 @@ impl V8ConsoleMessage {
             let this_9 = stackTrace.op_arrow() as *const V8StackTraceImpl;
             (*message.op_arrow()).m_columnNumber = V8StackTraceImpl::topColumnNumber(this_9) as u32;
         }
-        shared_ptr::<V8StackTraceImpl, *mut V8StackTraceImpl>::op_assign_V8StackTraceImpl_91af(
+        <shared_ptr<V8StackTraceImpl>>::op_assign_V8StackTraceImpl_91af(
             &raw mut (*message.op_arrow()).m_stackTrace,
             &raw mut stackTrace,
         );
@@ -1507,7 +1507,7 @@ pub struct V8ConsoleMessage {
     pub m_columnNumber: u32,
     /// V8ConsoleMessage needs to be copyable to prevent a UAF. See
     /// https://crbug.com/485672657.
-    pub m_stackTrace: shared_ptr<V8StackTraceImpl, *mut V8StackTraceImpl>,
+    pub m_stackTrace: shared_ptr<V8StackTraceImpl>,
     pub m_scriptId: i32,
     pub m_contextId: i32,
     pub m_type: ConsoleAPIType,
@@ -1533,8 +1533,7 @@ impl V8ConsoleMessage {
         String16::v8_inspector_ctor_String16_ref_58ce5(&raw mut (*this).m_url, &raw const (*p1).m_url);
         (*this).m_lineNumber = (*p1).m_lineNumber;
         (*this).m_columnNumber = (*p1).m_columnNumber;
-        (*this).m_stackTrace =
-            shared_ptr::<V8StackTraceImpl, *mut V8StackTraceImpl>::__Cr_new_T_d58d3((*p1).m_stackTrace);
+        (*this).m_stackTrace = <shared_ptr<V8StackTraceImpl>>::__Cr_new_T_d58d3((*p1).m_stackTrace);
         (*this).m_scriptId = (*p1).m_scriptId;
         (*this).m_contextId = (*p1).m_contextId;
         (*this).m_type = (*p1).m_type;

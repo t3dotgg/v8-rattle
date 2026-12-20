@@ -18,7 +18,7 @@ use crate::src::objects::fixed_array::{ProtectedWeakFixedArray, TaggedArrayBase_
 use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
 use crate::src::objects::internal_index::InternalIndex;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{MakeWeak, Tagged_8d14, Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{MakeWeak, Tagged_8d14, internal_Tagged_c3d49};
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::wasm::value_type::CanonicalTypeIndex;
 
@@ -58,16 +58,13 @@ impl WasmExportWrapperCache {
     }
 
     /// Returns an empty Tagged if no cache entry was found.
-    pub unsafe fn Get(
-        isolate: *mut Isolate,
-        sig_index: CanonicalTypeIndex,
-    ) -> internal_Tagged_c3d49<Code, Tagged_HeapObject> {
+    pub unsafe fn Get(isolate: *mut Isolate, sig_index: CanonicalTypeIndex) -> internal_Tagged_c3d49<Code> {
         let cache = Heap::js_to_wasm_wrappers(Isolate::heap(isolate));
         let hash = Self::Hash(sig_index);
         let capacity = Self::Capacity(cache);
         if capacity == 0 {
             // Not found (cache is uninitialized).
-            return internal_Tagged_c3d49::<Code, Tagged_HeapObject>::new();
+            return <internal_Tagged_c3d49<Code>>::new();
         }
         let mut count: u32 = 1;
         let mut entry = Self::FirstProbe(hash, capacity);
@@ -81,7 +78,7 @@ impl WasmExportWrapperCache {
                 let key = raw_key.base.ToSmi().value();
                 if key == Self::kUnused {
                     // Not found.
-                    return internal_Tagged_c3d49::<Code, Tagged_HeapObject>::new();
+                    return <internal_Tagged_c3d49<Code>>::new();
                 }
                 if key as u32 != hash {
                     break 'next;
@@ -92,7 +89,7 @@ impl WasmExportWrapperCache {
                 );
                 if value.base.IsCleared::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
                     // Not found.
-                    return internal_Tagged_c3d49::<Code, Tagged_HeapObject>::new();
+                    return <internal_Tagged_c3d49<Code>>::new();
                 }
                 return TrustedCast_Tagged_HeapObject::<Code>(
                     value.base.GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
@@ -104,17 +101,16 @@ impl WasmExportWrapperCache {
         }
     }
 
-    pub unsafe fn Capacity(cache: internal_Tagged_c3d49<ProtectedWeakFixedArray, Tagged_HeapObject>) -> u32 {
+    pub unsafe fn Capacity(cache: internal_Tagged_c3d49<ProtectedWeakFixedArray>) -> u32 {
         // If we ever add more reserved slots, we'll have to subtract them properly
         // rather than just shifting them out implicitly.
+        const { assert!(Self::kReservedSlots >> 1 == 0) };
         *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut TrustedFixedArrayBase::ulength(
             cache.op_arrow() as *const TrustedFixedArrayBase
         )) >> 1
     }
 
-    pub unsafe fn EnsureCapacity(
-        isolate: *mut Isolate,
-    ) -> internal_Tagged_c3d49<ProtectedWeakFixedArray, Tagged_HeapObject> {
+    pub unsafe fn EnsureCapacity(isolate: *mut Isolate) -> internal_Tagged_c3d49<ProtectedWeakFixedArray> {
         let mut cache = Heap::js_to_wasm_wrappers(Isolate::heap(isolate));
         let cache_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut TrustedFixedArrayBase::ulength(
             cache.op_arrow() as *const TrustedFixedArrayBase,
@@ -181,11 +177,7 @@ impl WasmExportWrapperCache {
 pub const WasmExportWrapperCache_EnsureCapacity_kInitialCapacity: u32 = 16;
 
 impl WasmExportWrapperCache {
-    pub unsafe fn PutInternal_0(
-        cache: internal_Tagged_c3d49<ProtectedWeakFixedArray, Tagged_HeapObject>,
-        hash: u32,
-        value: Tagged_8d14,
-    ) {
+    pub unsafe fn PutInternal_0(cache: internal_Tagged_c3d49<ProtectedWeakFixedArray>, hash: u32, value: Tagged_8d14) {
         let capacity = Self::Capacity(cache);
         let mut count: u32 = 1;
         let mut entry = Self::FirstProbe(hash, capacity);
@@ -232,11 +224,7 @@ impl WasmExportWrapperCache {
         }
     }
 
-    pub unsafe fn PutInternal_1(
-        cache: internal_Tagged_c3d49<ProtectedWeakFixedArray, Tagged_HeapObject>,
-        hash: u32,
-        value: Tagged_8d14,
-    ) {
+    pub unsafe fn PutInternal_1(cache: internal_Tagged_c3d49<ProtectedWeakFixedArray>, hash: u32, value: Tagged_8d14) {
         let capacity = Self::Capacity(cache);
         let mut count: u32 = 1;
         let mut entry = Self::FirstProbe(hash, capacity);

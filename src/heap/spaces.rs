@@ -22,7 +22,7 @@ use crate::src::heap::paged_spaces::{OldGenerationMemoryChunkIterator, PagedSpac
 use crate::src::objects::tagged::Tagged_HeapObject;
 use crate::src::utils::allocation::Malloced;
 
-impl PageIteratorImpl<LargePage, *const LargePage> {
+impl PageIteratorImpl<LargePage> {
     // Include the non-inl header before the rest of the headers.
 
     #[inline]
@@ -32,7 +32,7 @@ impl PageIteratorImpl<LargePage, *const LargePage> {
     }
 }
 
-impl PageIteratorImpl<NormalPage, *const NormalPage> {
+impl PageIteratorImpl<NormalPage> {
     #[inline]
     pub unsafe fn internal_op_inc_91afd(this: *mut Self) -> *mut Self {
         (*this).p_ = NormalPage::next_page_const((*this).p_);
@@ -483,7 +483,7 @@ impl ObjectIterator {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct PageIteratorImpl<PageType, T> {
+pub struct PageIteratorImpl<PageType, T = *const PageType> {
     pub p_: T,
     pub _of: std::marker::PhantomData<PageType>,
 }
@@ -496,7 +496,7 @@ impl<PageType: Copy, T: Copy> PageIteratorImpl<PageType, T> {
     pub unsafe fn op_deref(this: *mut Self) -> T { (*this).p_ }
 }
 
-impl<PageType: Copy> PageIteratorImpl<PageType, *const PageType> {
+impl<PageType: Copy> PageIteratorImpl<PageType> {
     #[inline]
     pub unsafe fn internal_op_ne_T_const_fff1b(self, rhs: Self) -> bool { rhs.p_ != self.p_ }
 }
@@ -540,13 +540,13 @@ impl ConstPageRange {
     pub unsafe fn new(begin: *const NormalPage, end: *const NormalPage) -> Self { Self { begin_: begin, end_: end } }
 
     #[inline]
-    pub unsafe fn begin(this: *mut Self) -> PageIteratorImpl<NormalPage, *const NormalPage> {
-        PageIteratorImpl::<NormalPage, *const NormalPage>::new((*this).begin_)
+    pub unsafe fn begin(this: *mut Self) -> PageIteratorImpl<NormalPage> {
+        <PageIteratorImpl<NormalPage>>::new((*this).begin_)
     }
 
     #[inline]
-    pub unsafe fn end(this: *mut Self) -> PageIteratorImpl<NormalPage, *const NormalPage> {
-        PageIteratorImpl::<NormalPage, *const NormalPage>::new((*this).end_)
+    pub unsafe fn end(this: *mut Self) -> PageIteratorImpl<NormalPage> {
+        <PageIteratorImpl<NormalPage>>::new((*this).end_)
     }
 }
 

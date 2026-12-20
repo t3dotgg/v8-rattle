@@ -13,7 +13,7 @@ use crate::lib::fstream::ofstream;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::sstream::stringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::iterator::{DerefPtrIterator, iterator_range};
 use crate::src::base::small_vector::{SmallVector_Block_ptr_8, SmallVector_OpIndex_32, base_kInlineSize_ac348};
 use crate::src::codegen::source_position::SourcePosition;
@@ -304,7 +304,7 @@ pub unsafe fn PrintTurboshaftCustomDataPerOperation(
                 index,
             ) {
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     op_shl_char_traits_i8_i8_ptr(
                         op_shl_i8_char_traits_i8_allocator_i8(
                             op_shl_char_traits_i8_i8_ptr(
@@ -367,7 +367,7 @@ pub unsafe fn PrintTurboshaftCustomDataPerBlock(
                 index,
             ) {
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     op_shl_char_traits_i8_i8_ptr(
                         op_shl_i8_char_traits_i8_allocator_i8(
                             op_shl_char_traits_i8_i8_ptr(

@@ -86,7 +86,7 @@ use crate::lib::initializer_list::initializer_list;
 use crate::lib::map::{__map_const_iterator, map_40e3, map_7e33, map_ff67, multimap_c7b2};
 use crate::lib::set::set_e53c;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, string,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
 };
 use crate::lib::string_view::basic_string_view;
 use crate::opaque::ReportStatisticsModeTag;
@@ -111,7 +111,7 @@ use crate::src::base::logging::{
 use crate::src::base::platform::platform::Stack;
 use crate::src::base::strings::SNPrintF;
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::base::threaded_list::ThreadedListBase_Declaration_EmptyBase;
+use crate::src::base::threaded_list::ThreadedListBase;
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
 use crate::src::common::globals::{
@@ -145,7 +145,7 @@ use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::{InternalizedString, String_, String__FlatContent};
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::parsing::parse_info::{
     ParseInfo, ReusableUnoptimizedCompileState, UnoptimizedCompileFlags, UnoptimizedCompileState,
@@ -169,8 +169,7 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
 use crate::test_::unittests::parser::scope_test_helper::ScopeTestHelper;
 use crate::test_::unittests::parser::unicode_helpers::Utf8LengthHelper;
 use crate::test_::unittests::test_utils::{
-    AsciiToTwoByteString, TestWithContextAndZone, WithContextMixin, WithDefaultPlatformMixin,
-    WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
+    AsciiToTwoByteString, TestWithIsolate, WithContextMixin, WithDefaultPlatformMixin, WithIsolateMixin, WithZoneMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -212,7 +211,7 @@ pub unsafe fn SetParserFlags(compile_flags: *mut UnoptimizedCompileFlags, flags:
 #[derive(Clone, Copy)]
 pub struct Input {
     pub assigned: bool,
-    pub source: string,
+    pub source: basic_string<i8>,
     /// "Directions" to the relevant scope.
     pub location: vector_BigO,
 }
@@ -225,28 +224,28 @@ impl rt::Destroy for Input {
 impl Input {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        string::ctor(&raw mut (*this).source);
+        <basic_string<i8>>::ctor(&raw mut (*this).source);
         (*this).location = vector_BigO::new();
     }
 
     #[inline]
     pub unsafe fn local_ctor_Input_ref_9936d(this: *mut Self, p1: *const Self) {
         (*this).assigned = (*p1).assigned;
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).source, &raw const (*p1).source);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).source, &raw const (*p1).source);
         vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*this).location, &raw const (*p1).location);
     }
 
     #[inline]
     pub unsafe fn local_ctor_Input_ref_fa1ed(this: *mut Self, p1: *mut Self) {
         (*this).assigned = (*p1).assigned;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).source, &raw mut (*p1).source);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).source, &raw mut (*p1).source);
         (*this).location = vector_BigO::__Cr_new_T_8c437(&raw mut (*p1).location);
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         vector_BigO::__Cr_dtor_6810b(&raw mut (*this).location);
-        string::__Cr_dtor_8796b(&raw mut (*this).source);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).source);
     }
 }
 
@@ -260,7 +259,7 @@ pub unsafe fn TokenIsAutoSemicolon(token: Token_Value) -> bool {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParsingTest {
-    pub base: TestWithContextAndZone,
+    pub base: WithZoneMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -293,13 +292,17 @@ pub static ParsingTest_VTABLE: rt::Const<(rt::VTable<ParsingTest_vtable>,)> = rt
 impl ParsingTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContextAndZone::internal_ctor_b9332(this as *mut TestWithContextAndZone);
+        WithZoneMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_b9332(
+            this as *mut WithZoneMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) = &raw const ParsingTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithContextAndZone::internal_dtor_1aaf9(this as *mut TestWithContextAndZone);
+        WithZoneMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_1aaf9(
+            this as *mut WithZoneMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 
     #[inline]
@@ -310,10 +313,7 @@ impl ParsingTest {
         skip_pos: i32,
         skip_to: i32,
     ) {
-        let flags =
-            UnoptimizedCompileFlags::ForTest(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ));
+        let flags = UnoptimizedCompileFlags::ForTest(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         rt::local!(scanner, Scanner);
         Scanner::ctor(scanner, stream, flags);
         let _scanner = rt::guard(scanner);
@@ -338,10 +338,7 @@ impl ParsingTest {
     pub unsafe fn TestScanRegExp(this: *mut Self, re_source: *const i8, expected: *const i8) {
         let mut stream = ScannerStream::ForTesting(re_source);
         let _stream = rt::guard(&raw mut stream);
-        let flags =
-            UnoptimizedCompileFlags::ForTest(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ));
+        let flags = UnoptimizedCompileFlags::ForTest(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         rt::local!(scanner, Scanner);
         Scanner::ctor(scanner, stream.get(), flags);
         let _scanner = rt::guard(scanner);
@@ -357,23 +354,19 @@ impl ParsingTest {
         rt::local!(ast_value_factory, AstValueFactory);
         AstValueFactory::ctor(
             ast_value_factory,
-            TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
-            crate::src::execution::isolate::Isolate::ast_string_constants(WithIsolateScopeMixin::<
-                WithIsolateMixin_TestWithPlatform,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            WithZoneMixin::<WithContextMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            crate::src::execution::isolate::Isolate::ast_string_constants(TestWithIsolate::i_isolate(
+                this as *const TestWithIsolate,
             )),
-            HashSeed::new_Isolate_ptr(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            HashSeed::new_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
         );
         let _ast_value_factory = rt::guard(ast_value_factory);
         let current_symbol = Scanner::CurrentSymbol(scanner, ast_value_factory);
         AstValueFactory::Internalize_Isolate(
             ast_value_factory,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         let val = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(AstRawString::string(
             current_symbol,
@@ -397,18 +390,20 @@ impl ParsingTest {
 
     #[inline]
     pub unsafe fn CheckParsesToNumber(this: *mut Self, source: *const i8) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = crate::src::execution::isolate::Isolate::factory(isolate);
-        rt::local!(full_source, string);
-        string::ctor_0(full_source, c"function f() { return ".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::local!(full_source, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(full_source, c"function f() { return ".as_ptr(), rt::zeroed!(allocator<i8>));
         let _full_source = rt::guard(full_source);
-        string::op_add_assign_i8_ptr(full_source, source);
-        string::op_add_assign_i8_ptr(full_source, c"; }".as_ptr());
+        <basic_string<i8>>::op_add_assign_i8_ptr(full_source, source);
+        <basic_string<i8>>::op_add_assign_i8_ptr(full_source, c"; }".as_ptr());
         let source_code = DirectHandle::<String_>::internal_new_T_674_f08ef(
-            Factory::NewStringFromUtf8(factory, string::to_string_view(full_source), allocation_type::kYoung)
-                .ToHandleChecked(),
+            Factory::NewStringFromUtf8(
+                factory,
+                <basic_string<i8>>::to_string_view(full_source),
+                allocation_type::kYoung,
+            )
+            .ToHandleChecked(),
         );
         let script = FactoryBase::<Factory>::internal_NewScript_DirectHandle_Union_String__Undefined_ScriptEven_db99e(
             factory as *mut FactoryBase<Factory>,
@@ -485,12 +480,12 @@ impl ParsingTest {
         rt::check!(!ParseInfo::literal(info).is_null(), V8_Fatal, c"((&info)->literal()) != nullptr");
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             1,
-            ThreadedListBase_Declaration_EmptyBase::base_LengthForTest_116c4(Scope::declarations(
-                ParseInfo::scope(info) as *mut Scope,
+            <ThreadedListBase<Declaration>>::base_LengthForTest_116c4(Scope::declarations(
+                ParseInfo::scope(info) as *mut Scope
             )),
         );
         rt::check!(_cmp, V8_Fatal, c"1 == info.scope()->declarations()->LengthForTest()");
-        let decl = ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(
+        let decl = <ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
             Scope::declarations(ParseInfo::scope(info) as *mut Scope),
             0,
         );
@@ -518,9 +513,7 @@ impl ParsingTest {
         test_preparser: bool,
         ignore_error_msg: bool,
     ) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = crate::src::execution::isolate::Isolate::factory(isolate);
         let mut compile_state = UnoptimizedCompileState::new();
         let _compile_state = rt::guard(&raw mut compile_state);
@@ -550,7 +543,9 @@ impl ParsingTest {
             rt::local!(ast_value_factory, AstValueFactory);
             AstValueFactory::ctor(
                 ast_value_factory,
-                TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
+                WithZoneMixin::<WithContextMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithContextMixin<TestWithIsolate>>,
+                ),
                 crate::src::execution::isolate::Isolate::ast_string_constants(isolate),
                 HashSeed::new_Isolate_ptr(isolate),
             );
@@ -558,7 +553,9 @@ impl ParsingTest {
             rt::local!(preparser, PreParser);
             PreParser::ctor(
                 preparser,
-                TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
+                WithZoneMixin::<WithContextMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithContextMixin<TestWithIsolate>>,
+                ),
                 scanner,
                 stack_limit,
                 ast_value_factory,
@@ -690,9 +687,7 @@ impl ParsingTest {
             {
                 let preparser_message = PendingCompilationErrorHandler::FormatErrorMessageForTest(
                     &raw mut pending_error_handler,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 );
                 if !String_::Equals_Isolate_ptr(isolate, message_string, preparser_message) {
                     V8_Fatal(c"Expected parser and preparser to produce the same error on:\n\t%s\nHowever, found the following error messages\n\tparser:    %s\n\tpreparser: %s\n".as_ptr(), rt::va!(rt::scoped(String_::ToCString(source.internal_op_arrow_const_e867b().op_arrow(), std::ptr::null_mut::<usize>())).0.get(), rt::scoped(String_::ToCString(message_string.op_arrow().internal_op_arrow_const_e867b().op_arrow(), std::ptr::null_mut::<usize>())).0.get(), rt::scoped(String_::ToCString(preparser_message.op_arrow().internal_op_arrow_const_e867b().op_arrow(), std::ptr::null_mut::<usize>())).0.get()));
@@ -712,9 +707,7 @@ impl ParsingTest {
                     rt::scoped(String_::ToCString(
                         PendingCompilationErrorHandler::FormatErrorMessageForTest(
                             &raw mut pending_error_handler,
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                            )
+                            TestWithIsolate::i_isolate(this as *const TestWithIsolate)
                         )
                         .op_arrow()
                         .internal_op_arrow_const_e867b()
@@ -756,11 +749,9 @@ impl ParsingTest {
         ignore_error_msg: bool,
     ) {
         let str_ = Factory::NewStringFromUtf8(
-            crate::src::execution::isolate::Isolate::factory(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            ),
+            crate::src::execution::isolate::Isolate::factory(TestWithIsolate::i_isolate(
+                this as *const TestWithIsolate,
+            )),
             basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(source),
             allocation_type::kYoung,
         )
@@ -799,10 +790,8 @@ impl ParsingTest {
         ignore_error_msg: bool,
     ) {
         StackGuard::SetStackLimit(
-            crate::src::execution::isolate::Isolate::stack_guard(WithIsolateScopeMixin::<
-                WithIsolateMixin_TestWithPlatform,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            crate::src::execution::isolate::Isolate::stack_guard(TestWithIsolate::i_isolate(
+                this as *const TestWithIsolate,
             )),
             GetCurrentStackPosition().wrapping_sub((128i32 * 1024) as usize),
         );
@@ -866,14 +855,14 @@ impl ParsingTest {
                     let kSuffixLen = rt::strlen((*context_data.offset(i as isize))[1]) as i32;
                     let kProgramSize = kPrefixLen.wrapping_add(kStatementLen).wrapping_add(kSuffixLen);
                     // Plug the source code pieces together.
-                    let mut program = rt::room!(UniqueArray<i8, *mut i8>);
-                    UniqueArray::<i8, *mut i8>::base_NewForOverwrite_usize_e4919(
+                    let mut program = rt::room!(UniqueArray<i8>);
+                    <UniqueArray<i8>>::base_NewForOverwrite_usize_e4919(
                         &raw mut program,
                         kProgramSize.wrapping_add(1) as usize,
                     );
                     let _program = rt::guard(&raw mut program);
                     let length = SNPrintF(
-                        UniqueArray::<i8, *mut i8>::base_as_span_const_05b4d(&raw const program),
+                        <UniqueArray<i8>>::base_as_span_const_05b4d(&raw const program),
                         c"%s%s%s".as_ptr(),
                         rt::va!(
                             (*context_data.offset(i as isize))[0],
@@ -881,12 +870,12 @@ impl ParsingTest {
                             (*context_data.offset(i as isize))[1]
                         ),
                     );
-                    PrintF(c"%s\n".as_ptr(), rt::va!(UniqueArray::<i8, *mut i8>::begin(&raw const program)));
+                    PrintF(c"%s\n".as_ptr(), rt::va!(<UniqueArray<i8>>::begin(&raw const program)));
                     let _cmp = base_CmpEQImpl_T_T_424_52daf(length, kProgramSize);
                     rt::check!(_cmp, V8_Fatal, c"length == kProgramSize");
                     Self::TestParserSync(
                         this,
-                        UniqueArray::<i8, *mut i8>::begin(&raw const program),
+                        <UniqueArray<i8>>::begin(&raw const program),
                         flags,
                         flags_len as usize,
                         result,
@@ -949,9 +938,7 @@ impl ParsingTest {
 
     #[inline]
     pub unsafe fn TestLanguageMode(this: *mut Self, source: *const i8, expected_language_mode: LanguageMode) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = crate::src::execution::isolate::Isolate::factory(isolate);
         StackGuard::SetStackLimit(
             crate::src::execution::isolate::Isolate::stack_guard(isolate),
@@ -1049,13 +1036,11 @@ impl ParsingTest {
         module: bool,
         allow_lazy_parsing: bool,
     ) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = crate::src::execution::isolate::Isolate::factory(isolate);
         let string = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
             factory,
-            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(string::__Cr_c_str_const_e0295(
+            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(<basic_string<i8>>::__Cr_c_str_const_e0295(
                 &raw const (*input).source,
             )),
         ));
@@ -1152,6 +1137,7 @@ impl ParsingTest {
         let var = Scope::LookupForTesting(scope, var_name);
         rt::check!(!var.is_null(), V8_Fatal, c"(var) != nullptr");
         rt::check!(!(*input).assigned || Variable::is_used(var), V8_Fatal, c"input.assigned implies var->is_used()");
+        const { assert!(true as i32 == kMaybeAssigned as i32) };
         let _cmp = CmpEQImpl_bool_bool((*input).assigned, Variable::maybe_assigned(var) == kMaybeAssigned);
         rt::check!(_cmp, V8_Fatal, c"input.assigned == var->maybe_assigned() == i::kMaybeAssigned");
     }
@@ -1213,11 +1199,11 @@ pub static ParsingTest_AutoSemicolonToken_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_ParsingTest_AutoSemicolonToken_Test_test_info_() {
     *ParsingTest_AutoSemicolonToken_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7eed);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AutoSemicolonToken".as_ptr(),
@@ -1227,7 +1213,7 @@ pub unsafe fn start_ParsingTest_AutoSemicolonToken_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1339,11 +1325,11 @@ pub static ParsingTest_AnyIdentifierToken_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_ParsingTest_AnyIdentifierToken_Test_test_info_() {
     *ParsingTest_AnyIdentifierToken_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_cc2b_2cc2b);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AnyIdentifierToken".as_ptr(),
@@ -1353,7 +1339,7 @@ pub unsafe fn start_ParsingTest_AnyIdentifierToken_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1465,11 +1451,11 @@ pub static ParsingTest_CallableToken_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_ParsingTest_CallableToken_Test_test_info_() {
     *ParsingTest_CallableToken_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9fe6);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CallableToken".as_ptr(),
@@ -1479,7 +1465,7 @@ pub unsafe fn start_ParsingTest_CallableToken_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1605,11 +1591,11 @@ pub static ParsingTest_IsValidIdentifierToken_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_ParsingTest_IsValidIdentifierToken_Test_test_info_() {
     *ParsingTest_IsValidIdentifierToken_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_b2b4);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"IsValidIdentifierToken".as_ptr(),
@@ -1619,7 +1605,7 @@ pub unsafe fn start_ParsingTest_IsValidIdentifierToken_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1721,11 +1707,11 @@ pub static ParsingTest_IsStrictReservedWord_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_ParsingTest_IsStrictReservedWord_Test_test_info_() {
     *ParsingTest_IsStrictReservedWord_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e2b4);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsStrictReservedWord".as_ptr(),
@@ -1735,7 +1721,7 @@ pub unsafe fn start_ParsingTest_IsStrictReservedWord_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1840,11 +1826,11 @@ pub static ParsingTest_IsLiteralToken_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_ParsingTest_IsLiteralToken_Test_test_info_() {
     *ParsingTest_IsLiteralToken_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6a87_f6a87);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsLiteralToken".as_ptr(),
@@ -1854,7 +1840,7 @@ pub unsafe fn start_ParsingTest_IsLiteralToken_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1968,11 +1954,11 @@ pub static ParsingTest_AssignmentOp_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_ParsingTest_AssignmentOp_Test_test_info_() {
     *ParsingTest_AssignmentOp_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5b76);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AssignmentOp".as_ptr(),
@@ -1982,7 +1968,7 @@ pub unsafe fn start_ParsingTest_AssignmentOp_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2078,11 +2064,11 @@ pub static ParsingTest_ArrowOrAssignmentOp_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_ParsingTest_ArrowOrAssignmentOp_Test_test_info_() {
     *ParsingTest_ArrowOrAssignmentOp_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8d4c);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ArrowOrAssignmentOp".as_ptr(),
@@ -2092,7 +2078,7 @@ pub unsafe fn start_ParsingTest_ArrowOrAssignmentOp_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2205,11 +2191,11 @@ pub static ParsingTest_BinaryOp_Test_test_info_: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_ParsingTest_BinaryOp_Test_test_info_() {
     *ParsingTest_BinaryOp_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7ac1);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BinaryOp".as_ptr(),
@@ -2219,7 +2205,7 @@ pub unsafe fn start_ParsingTest_BinaryOp_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2325,11 +2311,11 @@ pub static ParsingTest_CompareOp_Test_test_info_: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_ParsingTest_CompareOp_Test_test_info_() {
     *ParsingTest_CompareOp_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6817);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompareOp".as_ptr(),
@@ -2339,7 +2325,7 @@ pub unsafe fn start_ParsingTest_CompareOp_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2445,11 +2431,11 @@ pub static ParsingTest_IsOrderedRelationalCompareOp_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_ParsingTest_IsOrderedRelationalCompareOp_Test_test_info_() {
     *ParsingTest_IsOrderedRelationalCompareOp_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_174b_3174b);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsOrderedRelationalCompareOp".as_ptr(),
@@ -2459,7 +2445,7 @@ pub unsafe fn start_ParsingTest_IsOrderedRelationalCompareOp_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2556,11 +2542,11 @@ pub static ParsingTest_IsEqualityOp_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_ParsingTest_IsEqualityOp_Test_test_info_() {
     *ParsingTest_IsEqualityOp_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6884);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsEqualityOp".as_ptr(),
@@ -2570,7 +2556,7 @@ pub unsafe fn start_ParsingTest_IsEqualityOp_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2669,11 +2655,11 @@ pub static ParsingTest_IsBitOp_Test_test_info_: rt::Late<*mut TestInfo> = rt::La
 
 pub unsafe fn start_ParsingTest_IsBitOp_Test_test_info_() {
     *ParsingTest_IsBitOp_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_558a);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsBitOp".as_ptr(),
@@ -2683,7 +2669,7 @@ pub unsafe fn start_ParsingTest_IsBitOp_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2782,11 +2768,11 @@ pub static ParsingTest_IsUnaryOp_Test_test_info_: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_ParsingTest_IsUnaryOp_Test_test_info_() {
     *ParsingTest_IsUnaryOp_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1d3f);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsUnaryOp".as_ptr(),
@@ -2796,7 +2782,7 @@ pub unsafe fn start_ParsingTest_IsUnaryOp_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2900,11 +2886,11 @@ pub static ParsingTest_IsPropertyOrCall_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_ParsingTest_IsPropertyOrCall_Test_test_info_() {
     *ParsingTest_IsPropertyOrCall_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3786);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsPropertyOrCall".as_ptr(),
@@ -2914,7 +2900,7 @@ pub unsafe fn start_ParsingTest_IsPropertyOrCall_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3025,11 +3011,11 @@ pub static ParsingTest_IsMember_Test_test_info_: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_ParsingTest_IsMember_Test_test_info_() {
     *ParsingTest_IsMember_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5377);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsMember".as_ptr(),
@@ -3039,7 +3025,7 @@ pub unsafe fn start_ParsingTest_IsMember_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3129,11 +3115,11 @@ pub static ParsingTest_IsTemplate_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_ParsingTest_IsTemplate_Test_test_info_() {
     *ParsingTest_IsTemplate_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bfaa);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsTemplate".as_ptr(),
@@ -3143,7 +3129,7 @@ pub unsafe fn start_ParsingTest_IsTemplate_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3233,11 +3219,11 @@ pub static ParsingTest_IsProperty_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_ParsingTest_IsProperty_Test_test_info_() {
     *ParsingTest_IsProperty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a31c_e63ba12c54c6a31c);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsProperty".as_ptr(),
@@ -3247,7 +3233,7 @@ pub unsafe fn start_ParsingTest_IsProperty_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3344,11 +3330,11 @@ pub static ParsingTest_IsCountOp_Test_test_info_: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_ParsingTest_IsCountOp_Test_test_info_() {
     *ParsingTest_IsCountOp_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2b43);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsCountOp".as_ptr(),
@@ -3358,7 +3344,7 @@ pub unsafe fn start_ParsingTest_IsCountOp_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3455,11 +3441,11 @@ pub static ParsingTest_IsUnaryOrCountOp_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_ParsingTest_IsUnaryOrCountOp_Test_test_info_() {
     *ParsingTest_IsUnaryOrCountOp_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_20ed);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsUnaryOrCountOp".as_ptr(),
@@ -3469,7 +3455,7 @@ pub unsafe fn start_ParsingTest_IsUnaryOrCountOp_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3566,11 +3552,11 @@ pub static ParsingTest_IsShiftOp_Test_test_info_: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_ParsingTest_IsShiftOp_Test_test_info_() {
     *ParsingTest_IsShiftOp_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7b22);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsShiftOp".as_ptr(),
@@ -3580,7 +3566,7 @@ pub unsafe fn start_ParsingTest_IsShiftOp_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3659,10 +3645,7 @@ impl ParsingTest_ScanKeywords_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let flags =
-            UnoptimizedCompileFlags::ForTest(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ));
+        let flags = UnoptimizedCompileFlags::ForTest(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let mut key_token = rt::room!(ParsingTest_ScanKeywords_Test_TestBody_KeywordToken);
         rt::local!(buffer, [i8; 32]);
         let mut i: i32 = 0;
@@ -3751,11 +3734,11 @@ pub static ParsingTest_ScanKeywords_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_ParsingTest_ScanKeywords_Test_test_info_() {
     *ParsingTest_ScanKeywords_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_eadd);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ScanKeywords".as_ptr(),
@@ -3765,7 +3748,7 @@ pub unsafe fn start_ParsingTest_ScanKeywords_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3908,10 +3891,7 @@ impl ParsingTest_ScanHTMLEndComments_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let flags =
-            UnoptimizedCompileFlags::ForTest(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ));
+        let flags = UnoptimizedCompileFlags::ForTest(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         // Regression test. See:
         //    http://code.google.com/p/chromium/issues/detail?id=53548
         // Tests that --> is correctly interpreted as comment-to-end-of-line if there
@@ -3957,19 +3937,14 @@ impl ParsingTest_ScanHTMLEndComments_Test {
 
         // Parser/Scanner needs a stack limit.
         StackGuard::SetStackLimit(
-            crate::src::execution::isolate::Isolate::stack_guard(WithIsolateScopeMixin::<
-                WithIsolateMixin_TestWithPlatform,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            crate::src::execution::isolate::Isolate::stack_guard(TestWithIsolate::i_isolate(
+                this as *const TestWithIsolate,
             )),
             GetCurrentStackPosition().wrapping_sub((128i32 * 1024) as usize),
         );
-        let stack_limit =
-            StackGuard::real_climit(crate::src::execution::isolate::Isolate::stack_guard(WithIsolateScopeMixin::<
-                WithIsolateMixin_TestWithPlatform,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
+        let stack_limit = StackGuard::real_climit(crate::src::execution::isolate::Isolate::stack_guard(
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        ));
         let mut i: i32 = 0;
         while !(*(&raw mut tests as *mut *const i8).offset(i as isize)).is_null() {
             {
@@ -3983,15 +3958,13 @@ impl ParsingTest_ScanHTMLEndComments_Test {
                 rt::local!(ast_value_factory, AstValueFactory);
                 AstValueFactory::ctor(
                     ast_value_factory,
-                    TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
-                    crate::src::execution::isolate::Isolate::ast_string_constants(WithIsolateScopeMixin::<
-                        WithIsolateMixin_TestWithPlatform,
-                    >::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    WithZoneMixin::<WithContextMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithContextMixin<TestWithIsolate>>,
+                    ),
+                    crate::src::execution::isolate::Isolate::ast_string_constants(TestWithIsolate::i_isolate(
+                        this as *const TestWithIsolate,
                     )),
-                    HashSeed::new_Isolate_ptr(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    )),
+                    HashSeed::new_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 );
                 let _ast_value_factory = rt::guard(ast_value_factory);
                 let mut pending_error_handler = PendingCompilationErrorHandler::new();
@@ -3999,20 +3972,18 @@ impl ParsingTest_ScanHTMLEndComments_Test {
                 rt::local!(preparser, PreParser);
                 PreParser::ctor(
                     preparser,
-                    TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
+                    WithZoneMixin::<WithContextMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithContextMixin<TestWithIsolate>>,
+                    ),
                     scanner,
                     stack_limit,
                     ast_value_factory,
                     &raw mut pending_error_handler,
                     Counters::runtime_call_stats(crate::src::execution::isolate::Isolate::counters(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     )),
-                    crate::src::execution::isolate::Isolate::v8_file_logger(WithIsolateScopeMixin::<
-                        WithIsolateMixin_TestWithPlatform,
-                    >::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    crate::src::execution::isolate::Isolate::v8_file_logger(TestWithIsolate::i_isolate(
+                        this as *const TestWithIsolate,
                     )),
                     flags,
                     true,
@@ -4042,15 +4013,13 @@ impl ParsingTest_ScanHTMLEndComments_Test {
                 rt::local!(ast_value_factory, AstValueFactory);
                 AstValueFactory::ctor(
                     ast_value_factory,
-                    TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
-                    crate::src::execution::isolate::Isolate::ast_string_constants(WithIsolateScopeMixin::<
-                        WithIsolateMixin_TestWithPlatform,
-                    >::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    WithZoneMixin::<WithContextMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithContextMixin<TestWithIsolate>>,
+                    ),
+                    crate::src::execution::isolate::Isolate::ast_string_constants(TestWithIsolate::i_isolate(
+                        this as *const TestWithIsolate,
                     )),
-                    HashSeed::new_Isolate_ptr(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    )),
+                    HashSeed::new_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 );
                 let _ast_value_factory_2 = rt::guard(ast_value_factory);
                 let mut pending_error_handler = PendingCompilationErrorHandler::new();
@@ -4058,20 +4027,18 @@ impl ParsingTest_ScanHTMLEndComments_Test {
                 rt::local!(preparser, PreParser);
                 PreParser::ctor(
                     preparser,
-                    TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
+                    WithZoneMixin::<WithContextMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithContextMixin<TestWithIsolate>>,
+                    ),
                     scanner,
                     stack_limit,
                     ast_value_factory,
                     &raw mut pending_error_handler,
                     Counters::runtime_call_stats(crate::src::execution::isolate::Isolate::counters(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     )),
-                    crate::src::execution::isolate::Isolate::v8_file_logger(WithIsolateScopeMixin::<
-                        WithIsolateMixin_TestWithPlatform,
-                    >::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    crate::src::execution::isolate::Isolate::v8_file_logger(TestWithIsolate::i_isolate(
+                        this as *const TestWithIsolate,
                     )),
                     flags,
                     true,
@@ -4092,11 +4059,11 @@ pub static ParsingTest_ScanHTMLEndComments_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_ParsingTest_ScanHTMLEndComments_Test_test_info_() {
     *ParsingTest_ScanHTMLEndComments_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_22f1);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ScanHTMLEndComments".as_ptr(),
@@ -4106,7 +4073,7 @@ pub unsafe fn start_ParsingTest_ScanHTMLEndComments_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4187,10 +4154,7 @@ impl ParsingTest_ScanHtmlComments_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut flags =
-            UnoptimizedCompileFlags::ForTest(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ));
+        let mut flags = UnoptimizedCompileFlags::ForTest(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let src: *const i8 = c"a <!-- b --> c".as_ptr();
         // Disallow HTML comments.
         {
@@ -4227,11 +4191,11 @@ pub static ParsingTest_ScanHtmlComments_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_ParsingTest_ScanHtmlComments_Test_test_info_() {
     *ParsingTest_ScanHtmlComments_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_41c1);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ScanHtmlComments".as_ptr(),
@@ -4241,7 +4205,7 @@ pub unsafe fn start_ParsingTest_ScanHtmlComments_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4321,16 +4285,11 @@ impl ParsingTest_StandAlonePreParser_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut flags =
-            UnoptimizedCompileFlags::ForTest(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ));
+        let mut flags = UnoptimizedCompileFlags::ForTest(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         UnoptimizedCompileFlags::set_allow_natives_syntax(&raw mut flags, true);
         StackGuard::SetStackLimit(
-            crate::src::execution::isolate::Isolate::stack_guard(WithIsolateScopeMixin::<
-                WithIsolateMixin_TestWithPlatform,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            crate::src::execution::isolate::Isolate::stack_guard(TestWithIsolate::i_isolate(
+                this as *const TestWithIsolate,
             )),
             GetCurrentStackPosition().wrapping_sub((128i32 * 1024) as usize),
         );
@@ -4343,12 +4302,9 @@ impl ParsingTest_StandAlonePreParser_Test {
             c"var f = (x, y) => x + y;".as_ptr(),
             std::ptr::null::<i8>(),
         ];
-        let stack_limit =
-            StackGuard::real_climit(crate::src::execution::isolate::Isolate::stack_guard(WithIsolateScopeMixin::<
-                WithIsolateMixin_TestWithPlatform,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
+        let stack_limit = StackGuard::real_climit(crate::src::execution::isolate::Isolate::stack_guard(
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        ));
         let mut i: i32 = 0;
         while !(*(&raw mut programs as *mut *const i8).offset(i as isize)).is_null() {
             {
@@ -4361,15 +4317,13 @@ impl ParsingTest_StandAlonePreParser_Test {
                 rt::local!(ast_value_factory, AstValueFactory);
                 AstValueFactory::ctor(
                     ast_value_factory,
-                    TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
-                    crate::src::execution::isolate::Isolate::ast_string_constants(WithIsolateScopeMixin::<
-                        WithIsolateMixin_TestWithPlatform,
-                    >::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    WithZoneMixin::<WithContextMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithContextMixin<TestWithIsolate>>,
+                    ),
+                    crate::src::execution::isolate::Isolate::ast_string_constants(TestWithIsolate::i_isolate(
+                        this as *const TestWithIsolate,
                     )),
-                    HashSeed::new_Isolate_ptr(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    )),
+                    HashSeed::new_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 );
                 let _ast_value_factory = rt::guard(ast_value_factory);
                 let mut pending_error_handler = PendingCompilationErrorHandler::new();
@@ -4377,20 +4331,18 @@ impl ParsingTest_StandAlonePreParser_Test {
                 rt::local!(preparser, PreParser);
                 PreParser::ctor(
                     preparser,
-                    TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
+                    WithZoneMixin::<WithContextMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithContextMixin<TestWithIsolate>>,
+                    ),
                     scanner,
                     stack_limit,
                     ast_value_factory,
                     &raw mut pending_error_handler,
                     Counters::runtime_call_stats(crate::src::execution::isolate::Isolate::counters(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     )),
-                    crate::src::execution::isolate::Isolate::v8_file_logger(WithIsolateScopeMixin::<
-                        WithIsolateMixin_TestWithPlatform,
-                    >::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    crate::src::execution::isolate::Isolate::v8_file_logger(TestWithIsolate::i_isolate(
+                        this as *const TestWithIsolate,
                     )),
                     flags,
                     true,
@@ -4414,11 +4366,11 @@ pub static ParsingTest_StandAlonePreParser_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_ParsingTest_StandAlonePreParser_Test_test_info_() {
     *ParsingTest_StandAlonePreParser_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_b974_ab974);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StandAlonePreParser".as_ptr(),
@@ -4428,7 +4380,7 @@ pub unsafe fn start_ParsingTest_StandAlonePreParser_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4509,9 +4461,7 @@ impl ParsingTest_StandAlonePreParserNoNatives_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let flags = UnoptimizedCompileFlags::ForTest(isolate);
         StackGuard::SetStackLimit(
             crate::src::execution::isolate::Isolate::stack_guard(isolate),
@@ -4533,7 +4483,9 @@ impl ParsingTest_StandAlonePreParserNoNatives_Test {
                 rt::local!(ast_value_factory, AstValueFactory);
                 AstValueFactory::ctor(
                     ast_value_factory,
-                    TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
+                    WithZoneMixin::<WithContextMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithContextMixin<TestWithIsolate>>,
+                    ),
                     crate::src::execution::isolate::Isolate::ast_string_constants(isolate),
                     HashSeed::new_Isolate_ptr(isolate),
                 );
@@ -4543,7 +4495,9 @@ impl ParsingTest_StandAlonePreParserNoNatives_Test {
                 rt::local!(preparser, PreParser);
                 PreParser::ctor(
                     preparser,
-                    TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
+                    WithZoneMixin::<WithContextMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithContextMixin<TestWithIsolate>>,
+                    ),
                     scanner,
                     stack_limit,
                     ast_value_factory,
@@ -4568,11 +4522,11 @@ pub static ParsingTest_StandAlonePreParserNoNatives_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_ParsingTest_StandAlonePreParserNoNatives_Test_test_info_() {
     *ParsingTest_StandAlonePreParserNoNatives_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9477);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StandAlonePreParserNoNatives".as_ptr(),
@@ -4582,7 +4536,7 @@ pub unsafe fn start_ParsingTest_StandAlonePreParserNoNatives_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4661,9 +4615,7 @@ impl ParsingTest_RegressChromium62639_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let flags = UnoptimizedCompileFlags::ForTest(isolate);
         StackGuard::SetStackLimit(
             crate::src::execution::isolate::Isolate::stack_guard(isolate),
@@ -4684,7 +4636,9 @@ impl ParsingTest_RegressChromium62639_Test {
         rt::local!(ast_value_factory, AstValueFactory);
         AstValueFactory::ctor(
             ast_value_factory,
-            TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
+            WithZoneMixin::<WithContextMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             crate::src::execution::isolate::Isolate::ast_string_constants(isolate),
             HashSeed::new_Isolate_ptr(isolate),
         );
@@ -4694,7 +4648,9 @@ impl ParsingTest_RegressChromium62639_Test {
         rt::local!(preparser, PreParser);
         PreParser::ctor(
             preparser,
-            TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
+            WithZoneMixin::<WithContextMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             scanner,
             StackGuard::real_climit(crate::src::execution::isolate::Isolate::stack_guard(isolate)),
             ast_value_factory,
@@ -4717,11 +4673,11 @@ pub static ParsingTest_RegressChromium62639_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_ParsingTest_RegressChromium62639_Test_test_info_() {
     *ParsingTest_RegressChromium62639_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f7d6);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RegressChromium62639".as_ptr(),
@@ -4731,7 +4687,7 @@ pub unsafe fn start_ParsingTest_RegressChromium62639_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4812,9 +4768,7 @@ impl ParsingTest_PreParseOverflow_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let flags = UnoptimizedCompileFlags::ForTest(isolate);
         StackGuard::SetStackLimit(
             crate::src::execution::isolate::Isolate::stack_guard(isolate),
@@ -4835,7 +4789,9 @@ impl ParsingTest_PreParseOverflow_Test {
         rt::local!(ast_value_factory, AstValueFactory);
         AstValueFactory::ctor(
             ast_value_factory,
-            TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
+            WithZoneMixin::<WithContextMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             crate::src::execution::isolate::Isolate::ast_string_constants(isolate),
             HashSeed::new_Isolate_ptr(isolate),
         );
@@ -4845,7 +4801,9 @@ impl ParsingTest_PreParseOverflow_Test {
         rt::local!(preparser, PreParser);
         PreParser::ctor(
             preparser,
-            TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
+            WithZoneMixin::<WithContextMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             scanner,
             stack_limit,
             ast_value_factory,
@@ -4866,11 +4824,11 @@ pub static ParsingTest_PreParseOverflow_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_ParsingTest_PreParseOverflow_Test_test_info_() {
     *ParsingTest_PreParseOverflow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_02d9);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PreParseOverflow".as_ptr(),
@@ -4880,7 +4838,7 @@ pub unsafe fn start_ParsingTest_PreParseOverflow_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5043,11 +5001,11 @@ pub static ParsingTest_StreamScanner_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_ParsingTest_StreamScanner_Test_test_info_() {
     *ParsingTest_StreamScanner_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ec1d);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StreamScanner".as_ptr(),
@@ -5057,7 +5015,7 @@ pub unsafe fn start_ParsingTest_StreamScanner_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5174,11 +5132,11 @@ pub static ParsingTest_RegExpScanning_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_ParsingTest_RegExpScanning_Test_test_info_() {
     *ParsingTest_RegExpScanning_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_8378_88378);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RegExpScanning".as_ptr(),
@@ -5188,7 +5146,7 @@ pub unsafe fn start_ParsingTest_RegExpScanning_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5271,9 +5229,7 @@ impl ParsingTest_ScopeUsesArgumentsSuperThis_Test {
         // clang-format off
         // clang-format on
 
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = crate::src::execution::isolate::Isolate::factory(isolate);
         StackGuard::SetStackLimit(
             crate::src::execution::isolate::Isolate::stack_guard(isolate),
@@ -5318,14 +5274,14 @@ impl ParsingTest_ScopeUsesArgumentsSuperThis_Test {
                             .offset(i as isize))
                         .body,
                     )) as i32;
-                    let mut program = rt::room!(UniqueArray<i8, *mut i8>);
-                    UniqueArray::<i8, *mut i8>::base_NewForOverwrite_usize_e4919(
+                    let mut program = rt::room!(UniqueArray<i8>);
+                    <UniqueArray<i8>>::base_NewForOverwrite_usize_e4919(
                         &raw mut program,
                         kProgramByteSize.wrapping_add(1) as usize,
                     );
                     let _program = rt::guard(&raw mut program);
                     SNPrintF(
-                        UniqueArray::<i8, *mut i8>::base_as_span_const_05b4d(&raw const program),
+                        <UniqueArray<i8>>::base_as_span_const_05b4d(&raw const program),
                         c"%s%s%s".as_ptr(),
                         rt::va!(
                             (*(ParsingTest_ScopeUsesArgumentsSuperThis_Test_TestBody_surroundings.p()
@@ -5345,9 +5301,9 @@ impl ParsingTest_ScopeUsesArgumentsSuperThis_Test {
                     let source = DirectHandle::<String_>::internal_new_T_674_f08ef(
                         Factory::NewStringFromUtf8(
                             factory,
-                            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(
-                                UniqueArray::<i8, *mut i8>::begin(&raw const program),
-                            ),
+                            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(<UniqueArray<i8>>::begin(
+                                &raw const program,
+                            )),
                             allocation_type::kYoung,
                         )
                         .ToHandleChecked(),
@@ -5504,11 +5460,11 @@ pub static ParsingTest_ScopeUsesArgumentsSuperThis_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_ParsingTest_ScopeUsesArgumentsSuperThis_Test_test_info_() {
     *ParsingTest_ScopeUsesArgumentsSuperThis_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ec0a);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ScopeUsesArgumentsSuperThis".as_ptr(),
@@ -5518,7 +5474,7 @@ pub unsafe fn start_ParsingTest_ScopeUsesArgumentsSuperThis_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5814,11 +5770,11 @@ pub static ParsingTest_ParseNumbers_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_ParsingTest_ParseNumbers_Test_test_info_() {
     *ParsingTest_ParseNumbers_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d398);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ParseNumbers".as_ptr(),
@@ -5828,7 +5784,7 @@ pub unsafe fn start_ParsingTest_ParseNumbers_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5913,9 +5869,7 @@ impl ParsingTest_ScopePositions_Test {
         // source code that determines the part of the source belonging
         // to the nested scope. 'outer_prefix' and 'outer_suffix' are
         // parts of the source that belong to the global scope.
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = crate::src::execution::isolate::Isolate::factory(isolate);
         StackGuard::SetStackLimit(
             crate::src::execution::isolate::Isolate::stack_guard(isolate),
@@ -5967,14 +5921,14 @@ impl ParsingTest_ScopePositions_Test {
                 ) as i32;
                 let kProgramSize = kPrefixLen.wrapping_add(kInnerLen).wrapping_add(kSuffixLen);
                 let kProgramByteSize = kPrefixByteLen.wrapping_add(kInnerByteLen).wrapping_add(kSuffixByteLen);
-                let mut program = rt::room!(UniqueArray<i8, *mut i8>);
-                UniqueArray::<i8, *mut i8>::base_NewForOverwrite_usize_e4919(
+                let mut program = rt::room!(UniqueArray<i8>);
+                <UniqueArray<i8>>::base_NewForOverwrite_usize_e4919(
                     &raw mut program,
                     kProgramByteSize.wrapping_add(1) as usize,
                 );
                 let _program = rt::guard(&raw mut program);
                 SNPrintF(
-                    UniqueArray::<i8, *mut i8>::base_as_span_const_05b4d(&raw const program),
+                    <UniqueArray<i8>>::base_as_span_const_05b4d(&raw const program),
                     c"%s%s%s".as_ptr(),
                     rt::va!(
                         (*(ParsingTest_ScopePositions_Test_TestBody_source_data.p()
@@ -5995,9 +5949,9 @@ impl ParsingTest_ScopePositions_Test {
                 let source = DirectHandle::<String_>::internal_new_T_674_f08ef(
                     Factory::NewStringFromUtf8(
                         factory,
-                        basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(
-                            UniqueArray::<i8, *mut i8>::begin(&raw const program),
-                        ),
+                        basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(<UniqueArray<i8>>::begin(
+                            &raw const program,
+                        )),
                         allocation_type::kYoung,
                     )
                     .ToHandleChecked(),
@@ -6126,11 +6080,11 @@ pub static ParsingTest_ScopePositions_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_ParsingTest_ScopePositions_Test_test_info_() {
     *ParsingTest_ScopePositions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3569);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ScopePositions".as_ptr(),
@@ -6140,7 +6094,7 @@ pub unsafe fn start_ParsingTest_ScopePositions_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6617,9 +6571,7 @@ impl ParsingTest_DiscardFunctionBody_Test {
             c"(function f() { function g() { { function h() { } } } })();".as_ptr(),
             std::ptr::null::<i8>(),
         ];
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = crate::src::execution::isolate::Isolate::factory(isolate);
         let mut function = std::ptr::null_mut::<FunctionLiteral>();
         let mut i: i32 = 0;
@@ -6735,9 +6687,9 @@ impl ParsingTest_DiscardFunctionBody_Test {
                     as *const CallBase) as *mut AstNode);
                 let inner_scope = FunctionLiteral::scope(inner) as *mut Scope;
                 let fun: *mut FunctionLiteral =
-                    if !ThreadedListBase_Declaration_EmptyBase::is_empty(Scope::declarations(inner_scope)) {
+                    if !<ThreadedListBase<Declaration>>::is_empty(Scope::declarations(inner_scope)) {
                         FunctionDeclaration::fun(AstNode::AsFunctionDeclaration(
-                            ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(
+                            <ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
                                 Scope::declarations(inner_scope),
                                 0,
                             ) as *mut AstNode,
@@ -6758,11 +6710,11 @@ pub static ParsingTest_DiscardFunctionBody_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_ParsingTest_DiscardFunctionBody_Test_test_info_() {
     *ParsingTest_DiscardFunctionBody_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2593);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DiscardFunctionBody".as_ptr(),
@@ -6772,7 +6724,7 @@ pub unsafe fn start_ParsingTest_DiscardFunctionBody_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6918,10 +6870,8 @@ impl ParsingTest_ParserSync_Test {
             std::ptr::null::<i8>(),
         ];
         StackGuard::SetStackLimit(
-            crate::src::execution::isolate::Isolate::stack_guard(WithIsolateScopeMixin::<
-                WithIsolateMixin_TestWithPlatform,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            crate::src::execution::isolate::Isolate::stack_guard(TestWithIsolate::i_isolate(
+                this as *const TestWithIsolate,
             )),
             GetCurrentStackPosition().wrapping_sub((128i32 * 1024) as usize),
         );
@@ -6946,14 +6896,14 @@ impl ParsingTest_ParserSync_Test {
                             .wrapping_add(kSuffixLen)
                             .wrapping_add(20);
                         // Plug the source code pieces together.
-                        let mut program = rt::room!(UniqueArray<i8, *mut i8>);
-                        UniqueArray::<i8, *mut i8>::base_NewForOverwrite_usize_e4919(
+                        let mut program = rt::room!(UniqueArray<i8>);
+                        <UniqueArray<i8>>::base_NewForOverwrite_usize_e4919(
                             &raw mut program,
                             kProgramSize.wrapping_add(1) as usize,
                         );
                         let _program = rt::guard(&raw mut program);
                         let length = SNPrintF(
-                            UniqueArray::<i8, *mut i8>::base_as_span_const_05b4d(&raw const program),
+                            <UniqueArray<i8>>::base_as_span_const_05b4d(&raw const program),
                             c"label: for (;;) { %s%s%s%s }".as_ptr(),
                             rt::va!(
                                 (*(&raw mut context_data as *mut [*const i8; 2]).offset(i as isize))[0],
@@ -6966,7 +6916,7 @@ impl ParsingTest_ParserSync_Test {
                         rt::check!(_cmp, V8_Fatal, c"length == kProgramSize");
                         ParsingTest::TestParserSync(
                             this as *mut ParsingTest,
-                            UniqueArray::<i8, *mut i8>::begin(&raw const program),
+                            <UniqueArray<i8>>::begin(&raw const program),
                             std::ptr::null::<ParserFlag>(),
                             0,
                             kSuccessOrError,
@@ -7037,11 +6987,11 @@ pub static ParsingTest_ParserSync_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_ParsingTest_ParserSync_Test_test_info_() {
     *ParsingTest_ParserSync_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1ca7);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ParserSync".as_ptr(),
@@ -7051,7 +7001,7 @@ pub unsafe fn start_ParsingTest_ParserSync_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7136,21 +7086,18 @@ impl ParsingTest_StrictOctal_Test {
         rt::local!(try_catch, TryCatch);
         TryCatch::ctor(
             try_catch,
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
         let _try_catch = rt::guard(try_catch);
         let script: *const i8 = c"\"use strict\";       \na = function() {      \n  b = function() {    \n    01;               \n  };                  \n};                    \n".as_ptr();
         rt::check!(
             crate::include::v8_script::Script::Compile(
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    script
-                ),
+                TestWithIsolate::NewString(this as *mut TestWithIsolate, script),
                 std::ptr::null_mut::<ScriptOrigin>()
             )
             .IsEmpty(),
@@ -7161,7 +7108,9 @@ impl ParsingTest_StrictOctal_Test {
         rt::local!(exception, String__Utf8Value);
         String__Utf8Value::ctor(
             exception,
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             TryCatch::Exception(try_catch),
         );
         let _exception = rt::guard(exception);
@@ -7184,11 +7133,11 @@ pub static ParsingTest_StrictOctal_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_ParsingTest_StrictOctal_Test_test_info_() {
     *ParsingTest_StrictOctal_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2735);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StrictOctal".as_ptr(),
@@ -7198,7 +7147,7 @@ pub unsafe fn start_ParsingTest_StrictOctal_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7304,11 +7253,11 @@ pub static ParsingTest_NonOctalDecimalIntegerStrictError_Test_test_info_: rt::La
 
 pub unsafe fn start_ParsingTest_NonOctalDecimalIntegerStrictError_Test_test_info_() {
     *ParsingTest_NonOctalDecimalIntegerStrictError_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ebcd);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NonOctalDecimalIntegerStrictError".as_ptr(),
@@ -7318,7 +7267,7 @@ pub unsafe fn start_ParsingTest_NonOctalDecimalIntegerStrictError_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7437,11 +7386,11 @@ pub static ParsingTest_NumericSeparator_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_ParsingTest_NumericSeparator_Test_test_info_() {
     *ParsingTest_NumericSeparator_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4ef2_84ef2);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NumericSeparator".as_ptr(),
@@ -7451,7 +7400,7 @@ pub unsafe fn start_ParsingTest_NumericSeparator_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7584,11 +7533,11 @@ pub static ParsingTest_NumericSeparatorErrors_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_ParsingTest_NumericSeparatorErrors_Test_test_info_() {
     *ParsingTest_NumericSeparatorErrors_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_93a7);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"NumericSeparatorErrors".as_ptr(),
@@ -7598,7 +7547,7 @@ pub unsafe fn start_ParsingTest_NumericSeparatorErrors_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -7718,11 +7667,11 @@ pub static ParsingTest_NumericSeparatorImplicitOctalsErrors_Test_test_info_: rt:
 
 pub unsafe fn start_ParsingTest_NumericSeparatorImplicitOctalsErrors_Test_test_info_() {
     *ParsingTest_NumericSeparatorImplicitOctalsErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_9dcf_99dcf);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NumericSeparatorImplicitOctalsErrors".as_ptr(),
@@ -7732,7 +7681,7 @@ pub unsafe fn start_ParsingTest_NumericSeparatorImplicitOctalsErrors_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7839,11 +7788,11 @@ pub static ParsingTest_NumericSeparatorNonOctalDecimalInteger_Test_test_info_: r
 
 pub unsafe fn start_ParsingTest_NumericSeparatorNonOctalDecimalInteger_Test_test_info_() {
     *ParsingTest_NumericSeparatorNonOctalDecimalInteger_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a96f);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NumericSeparatorNonOctalDecimalInteger".as_ptr(),
@@ -7853,7 +7802,7 @@ pub unsafe fn start_ParsingTest_NumericSeparatorNonOctalDecimalInteger_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7961,11 +7910,11 @@ pub static ParsingTest_NumericSeparatorNonOctalDecimalIntegerErrors_Test_test_in
 
 pub unsafe fn start_ParsingTest_NumericSeparatorNonOctalDecimalIntegerErrors_Test_test_info_() {
     *ParsingTest_NumericSeparatorNonOctalDecimalIntegerErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4b41);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NumericSeparatorNonOctalDecimalIntegerErrors".as_ptr(),
@@ -7975,7 +7924,7 @@ pub unsafe fn start_ParsingTest_NumericSeparatorNonOctalDecimalIntegerErrors_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8089,11 +8038,11 @@ pub static ParsingTest_NumericSeparatorUnicodeEscapeSequencesErrors_Test_test_in
 
 pub unsafe fn start_ParsingTest_NumericSeparatorUnicodeEscapeSequencesErrors_Test_test_info_() {
     *ParsingTest_NumericSeparatorUnicodeEscapeSequencesErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0d19);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NumericSeparatorUnicodeEscapeSequencesErrors".as_ptr(),
@@ -8103,7 +8052,7 @@ pub unsafe fn start_ParsingTest_NumericSeparatorUnicodeEscapeSequencesErrors_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8213,11 +8162,11 @@ pub static ParsingTest_OptionalChaining_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_ParsingTest_OptionalChaining_Test_test_info_() {
     *ParsingTest_OptionalChaining_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_019b);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OptionalChaining".as_ptr(),
@@ -8227,7 +8176,7 @@ pub unsafe fn start_ParsingTest_OptionalChaining_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8336,11 +8285,11 @@ pub static ParsingTest_OptionalChainingTaggedError_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_ParsingTest_OptionalChainingTaggedError_Test_test_info_() {
     *ParsingTest_OptionalChainingTaggedError_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5bd2);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OptionalChainingTaggedError".as_ptr(),
@@ -8350,7 +8299,7 @@ pub unsafe fn start_ParsingTest_OptionalChainingTaggedError_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8460,11 +8409,11 @@ pub static ParsingTest_Nullish_Test_test_info_: rt::Late<*mut TestInfo> = rt::La
 
 pub unsafe fn start_ParsingTest_Nullish_Test_test_info_() {
     *ParsingTest_Nullish_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9029);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Nullish".as_ptr(),
@@ -8474,7 +8423,7 @@ pub unsafe fn start_ParsingTest_Nullish_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8587,11 +8536,11 @@ pub static ParsingTest_NullishNotContained_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_ParsingTest_NullishNotContained_Test_test_info_() {
     *ParsingTest_NullishNotContained_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bd43);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NullishNotContained".as_ptr(),
@@ -8601,7 +8550,7 @@ pub unsafe fn start_ParsingTest_NullishNotContained_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8740,11 +8689,11 @@ pub static ParsingTest_ErrorsEvalAndArguments_Test_test_info_: rt::Late<*mut Tes
 
 pub unsafe fn start_ParsingTest_ErrorsEvalAndArguments_Test_test_info_() {
     *ParsingTest_ErrorsEvalAndArguments_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_dee1_3dee1);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ErrorsEvalAndArguments".as_ptr(),
@@ -8754,7 +8703,7 @@ pub unsafe fn start_ParsingTest_ErrorsEvalAndArguments_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8886,11 +8835,11 @@ pub static ParsingTest_NoErrorsEvalAndArgumentsSloppy_Test_test_info_: rt::Late<
 
 pub unsafe fn start_ParsingTest_NoErrorsEvalAndArgumentsSloppy_Test_test_info_() {
     *ParsingTest_NoErrorsEvalAndArgumentsSloppy_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2727);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoErrorsEvalAndArgumentsSloppy".as_ptr(),
@@ -8900,7 +8849,7 @@ pub unsafe fn start_ParsingTest_NoErrorsEvalAndArgumentsSloppy_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9019,11 +8968,11 @@ pub static ParsingTest_NoErrorsEvalAndArgumentsStrict_Test_test_info_: rt::Late<
 
 pub unsafe fn start_ParsingTest_NoErrorsEvalAndArgumentsStrict_Test_test_info_() {
     *ParsingTest_NoErrorsEvalAndArgumentsStrict_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_112a);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoErrorsEvalAndArgumentsStrict".as_ptr(),
@@ -9033,7 +8982,7 @@ pub unsafe fn start_ParsingTest_NoErrorsEvalAndArgumentsStrict_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9270,11 +9219,11 @@ pub static ParsingTest_ErrorsFutureStrictReservedWords_Test_test_info_: rt::Late
 
 pub unsafe fn start_ParsingTest_ErrorsFutureStrictReservedWords_Test_test_info_() {
     *ParsingTest_ErrorsFutureStrictReservedWords_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3090);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ErrorsFutureStrictReservedWords".as_ptr(),
@@ -9284,7 +9233,7 @@ pub unsafe fn start_ParsingTest_ErrorsFutureStrictReservedWords_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9570,11 +9519,11 @@ pub static ParsingTest_NoErrorsFutureStrictReservedWords_Test_test_info_: rt::La
 
 pub unsafe fn start_ParsingTest_NoErrorsFutureStrictReservedWords_Test_test_info_() {
     *ParsingTest_NoErrorsFutureStrictReservedWords_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fd22);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoErrorsFutureStrictReservedWords".as_ptr(),
@@ -9584,7 +9533,7 @@ pub unsafe fn start_ParsingTest_NoErrorsFutureStrictReservedWords_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9713,11 +9662,11 @@ pub static ParsingTest_NoErrorAccessorAsIdentifier_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_ParsingTest_NoErrorAccessorAsIdentifier_Test_test_info_() {
     *ParsingTest_NoErrorAccessorAsIdentifier_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_387e);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoErrorAccessorAsIdentifier".as_ptr(),
@@ -9727,7 +9676,7 @@ pub unsafe fn start_ParsingTest_NoErrorAccessorAsIdentifier_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9865,11 +9814,11 @@ pub static ParsingTest_NoErrorAccessorAsIdentifierDecoratorsEnabled_Test_test_in
 
 pub unsafe fn start_ParsingTest_NoErrorAccessorAsIdentifierDecoratorsEnabled_Test_test_info_() {
     *ParsingTest_NoErrorAccessorAsIdentifierDecoratorsEnabled_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d55b);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoErrorAccessorAsIdentifierDecoratorsEnabled".as_ptr(),
@@ -9879,7 +9828,7 @@ pub unsafe fn start_ParsingTest_NoErrorAccessorAsIdentifierDecoratorsEnabled_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10010,11 +9959,11 @@ pub static ParsingTest_ErrorsReservedWords_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_ParsingTest_ErrorsReservedWords_Test_test_info_() {
     *ParsingTest_ErrorsReservedWords_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_207e);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ErrorsReservedWords".as_ptr(),
@@ -10024,7 +9973,7 @@ pub unsafe fn start_ParsingTest_ErrorsReservedWords_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10156,11 +10105,11 @@ pub static ParsingTest_NoErrorsLetSloppyAllModes_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_ParsingTest_NoErrorsLetSloppyAllModes_Test_test_info_() {
     *ParsingTest_NoErrorsLetSloppyAllModes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_92e5);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoErrorsLetSloppyAllModes".as_ptr(),
@@ -10170,7 +10119,7 @@ pub unsafe fn start_ParsingTest_NoErrorsLetSloppyAllModes_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10300,11 +10249,11 @@ pub static ParsingTest_NoErrorsYieldSloppyAllModes_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_ParsingTest_NoErrorsYieldSloppyAllModes_Test_test_info_() {
     *ParsingTest_NoErrorsYieldSloppyAllModes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2af1);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoErrorsYieldSloppyAllModes".as_ptr(),
@@ -10314,7 +10263,7 @@ pub unsafe fn start_ParsingTest_NoErrorsYieldSloppyAllModes_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10450,11 +10399,11 @@ pub static ParsingTest_NoErrorsYieldSloppyGeneratorsEnabled_Test_test_info_: rt:
 
 pub unsafe fn start_ParsingTest_NoErrorsYieldSloppyGeneratorsEnabled_Test_test_info_() {
     *ParsingTest_NoErrorsYieldSloppyGeneratorsEnabled_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3822);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoErrorsYieldSloppyGeneratorsEnabled".as_ptr(),
@@ -10464,7 +10413,7 @@ pub unsafe fn start_ParsingTest_NoErrorsYieldSloppyGeneratorsEnabled_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10592,11 +10541,11 @@ pub static ParsingTest_ErrorsYieldStrict_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_ParsingTest_ErrorsYieldStrict_Test_test_info_() {
     *ParsingTest_ErrorsYieldStrict_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_277a);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ErrorsYieldStrict".as_ptr(),
@@ -10606,7 +10555,7 @@ pub unsafe fn start_ParsingTest_ErrorsYieldStrict_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10715,11 +10664,11 @@ pub static ParsingTest_ErrorsYieldSloppy_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_ParsingTest_ErrorsYieldSloppy_Test_test_info_() {
     *ParsingTest_ErrorsYieldSloppy_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8bce);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ErrorsYieldSloppy".as_ptr(),
@@ -10729,7 +10678,7 @@ pub unsafe fn start_ParsingTest_ErrorsYieldSloppy_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10890,11 +10839,11 @@ pub static ParsingTest_NoErrorsGenerator_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_ParsingTest_NoErrorsGenerator_Test_test_info_() {
     *ParsingTest_NoErrorsGenerator_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2bb2);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoErrorsGenerator".as_ptr(),
@@ -10904,7 +10853,7 @@ pub unsafe fn start_ParsingTest_NoErrorsGenerator_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11065,11 +11014,11 @@ pub static ParsingTest_ErrorsYieldGenerator_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_ParsingTest_ErrorsYieldGenerator_Test_test_info_() {
     *ParsingTest_ErrorsYieldGenerator_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_07d4_007d4);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ErrorsYieldGenerator".as_ptr(),
@@ -11079,7 +11028,7 @@ pub unsafe fn start_ParsingTest_ErrorsYieldGenerator_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11201,11 +11150,11 @@ pub static ParsingTest_ErrorsNameOfStrictFunction_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_ParsingTest_ErrorsNameOfStrictFunction_Test_test_info_() {
     *ParsingTest_ErrorsNameOfStrictFunction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4a6c);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ErrorsNameOfStrictFunction".as_ptr(),
@@ -11215,7 +11164,7 @@ pub unsafe fn start_ParsingTest_ErrorsNameOfStrictFunction_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11325,11 +11274,11 @@ pub static ParsingTest_NoErrorsNameOfStrictFunction_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_ParsingTest_NoErrorsNameOfStrictFunction_Test_test_info_() {
     *ParsingTest_NoErrorsNameOfStrictFunction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fb63);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoErrorsNameOfStrictFunction".as_ptr(),
@@ -11339,7 +11288,7 @@ pub unsafe fn start_ParsingTest_NoErrorsNameOfStrictFunction_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11450,11 +11399,11 @@ pub static ParsingTest_NoErrorsNameOfStrictGenerator_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_ParsingTest_NoErrorsNameOfStrictGenerator_Test_test_info_() {
     *ParsingTest_NoErrorsNameOfStrictGenerator_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2425);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoErrorsNameOfStrictGenerator".as_ptr(),
@@ -11464,7 +11413,7 @@ pub unsafe fn start_ParsingTest_NoErrorsNameOfStrictGenerator_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11575,11 +11524,11 @@ pub static ParsingTest_ErrorsIllegalWordsAsLabelsSloppy_Test_test_info_: rt::Lat
 
 pub unsafe fn start_ParsingTest_ErrorsIllegalWordsAsLabelsSloppy_Test_test_info_() {
     *ParsingTest_ErrorsIllegalWordsAsLabelsSloppy_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_5c91_15c91);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ErrorsIllegalWordsAsLabelsSloppy".as_ptr(),
@@ -11589,7 +11538,7 @@ pub unsafe fn start_ParsingTest_ErrorsIllegalWordsAsLabelsSloppy_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11711,11 +11660,11 @@ pub static ParsingTest_ErrorsIllegalWordsAsLabelsStrict_Test_test_info_: rt::Lat
 
 pub unsafe fn start_ParsingTest_ErrorsIllegalWordsAsLabelsStrict_Test_test_info_() {
     *ParsingTest_ErrorsIllegalWordsAsLabelsStrict_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b014);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ErrorsIllegalWordsAsLabelsStrict".as_ptr(),
@@ -11725,7 +11674,7 @@ pub unsafe fn start_ParsingTest_ErrorsIllegalWordsAsLabelsStrict_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11842,11 +11791,11 @@ pub static ParsingTest_NoErrorsIllegalWordsAsLabels_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_ParsingTest_NoErrorsIllegalWordsAsLabels_Test_test_info_() {
     *ParsingTest_NoErrorsIllegalWordsAsLabels_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d005);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoErrorsIllegalWordsAsLabels".as_ptr(),
@@ -11856,7 +11805,7 @@ pub unsafe fn start_ParsingTest_NoErrorsIllegalWordsAsLabels_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11978,11 +11927,11 @@ pub static ParsingTest_NoErrorsFutureStrictReservedAsLabelsSloppy_Test_test_info
 
 pub unsafe fn start_ParsingTest_NoErrorsFutureStrictReservedAsLabelsSloppy_Test_test_info_() {
     *ParsingTest_NoErrorsFutureStrictReservedAsLabelsSloppy_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0f2c);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoErrorsFutureStrictReservedAsLabelsSloppy".as_ptr(),
@@ -11992,7 +11941,7 @@ pub unsafe fn start_ParsingTest_NoErrorsFutureStrictReservedAsLabelsSloppy_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12104,11 +12053,11 @@ pub static ParsingTest_ErrorsParenthesizedLabels_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_ParsingTest_ErrorsParenthesizedLabels_Test_test_info_() {
     *ParsingTest_ErrorsParenthesizedLabels_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1696_31696);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ErrorsParenthesizedLabels".as_ptr(),
@@ -12118,7 +12067,7 @@ pub unsafe fn start_ParsingTest_ErrorsParenthesizedLabels_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12226,11 +12175,11 @@ pub static ParsingTest_NoErrorsParenthesizedDirectivePrologue_Test_test_info_: r
 
 pub unsafe fn start_ParsingTest_NoErrorsParenthesizedDirectivePrologue_Test_test_info_() {
     *ParsingTest_NoErrorsParenthesizedDirectivePrologue_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1832);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoErrorsParenthesizedDirectivePrologue".as_ptr(),
@@ -12240,7 +12189,7 @@ pub unsafe fn start_ParsingTest_NoErrorsParenthesizedDirectivePrologue_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12355,11 +12304,11 @@ pub static ParsingTest_ErrorsNotAnIdentifierName_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_ParsingTest_ErrorsNotAnIdentifierName_Test_test_info_() {
     *ParsingTest_ErrorsNotAnIdentifierName_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d911);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ErrorsNotAnIdentifierName".as_ptr(),
@@ -12369,7 +12318,7 @@ pub unsafe fn start_ParsingTest_ErrorsNotAnIdentifierName_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12486,11 +12435,11 @@ pub static ParsingTest_NoErrorsIdentifierNames_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_ParsingTest_NoErrorsIdentifierNames_Test_test_info_() {
     *ParsingTest_NoErrorsIdentifierNames_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_1311);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"NoErrorsIdentifierNames".as_ptr(),
@@ -12500,7 +12449,7 @@ pub unsafe fn start_ParsingTest_NoErrorsIdentifierNames_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -12638,11 +12587,11 @@ pub static ParsingTest_FunctionDeclaresItselfStrict_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_ParsingTest_FunctionDeclaresItselfStrict_Test_test_info_() {
     *ParsingTest_FunctionDeclaresItselfStrict_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_58ab);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FunctionDeclaresItselfStrict".as_ptr(),
@@ -12652,7 +12601,7 @@ pub unsafe fn start_ParsingTest_FunctionDeclaresItselfStrict_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12763,11 +12712,11 @@ pub static ParsingTest_ErrorsTryWithoutCatchOrFinally_Test_test_info_: rt::Late<
 
 pub unsafe fn start_ParsingTest_ErrorsTryWithoutCatchOrFinally_Test_test_info_() {
     *ParsingTest_ErrorsTryWithoutCatchOrFinally_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f881);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ErrorsTryWithoutCatchOrFinally".as_ptr(),
@@ -12777,7 +12726,7 @@ pub unsafe fn start_ParsingTest_ErrorsTryWithoutCatchOrFinally_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12887,11 +12836,11 @@ pub static ParsingTest_NoErrorsTryCatchFinally_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_ParsingTest_NoErrorsTryCatchFinally_Test_test_info_() {
     *ParsingTest_NoErrorsTryCatchFinally_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_d3b7);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"NoErrorsTryCatchFinally".as_ptr(),
@@ -12901,7 +12850,7 @@ pub unsafe fn start_ParsingTest_NoErrorsTryCatchFinally_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -13022,11 +12971,11 @@ pub static ParsingTest_OptionalCatchBinding_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_ParsingTest_OptionalCatchBinding_Test_test_info_() {
     *ParsingTest_OptionalCatchBinding_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_97e2_48ceb81a878d97e2);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OptionalCatchBinding".as_ptr(),
@@ -13036,7 +12985,7 @@ pub unsafe fn start_ParsingTest_OptionalCatchBinding_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13142,11 +13091,11 @@ pub static ParsingTest_ErrorsRegexpLiteral_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_ParsingTest_ErrorsRegexpLiteral_Test_test_info_() {
     *ParsingTest_ErrorsRegexpLiteral_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c500);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ErrorsRegexpLiteral".as_ptr(),
@@ -13156,7 +13105,7 @@ pub unsafe fn start_ParsingTest_ErrorsRegexpLiteral_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13263,11 +13212,11 @@ pub static ParsingTest_NoErrorsRegexpLiteral_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_ParsingTest_NoErrorsRegexpLiteral_Test_test_info_() {
     *ParsingTest_NoErrorsRegexpLiteral_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_2a21);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"NoErrorsRegexpLiteral".as_ptr(),
@@ -13277,7 +13226,7 @@ pub unsafe fn start_ParsingTest_NoErrorsRegexpLiteral_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -13411,11 +13360,11 @@ pub static ParsingTest_NoErrorsNewExpression_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_ParsingTest_NoErrorsNewExpression_Test_test_info_() {
     *ParsingTest_NoErrorsNewExpression_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_d60b);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"NoErrorsNewExpression".as_ptr(),
@@ -13425,7 +13374,7 @@ pub unsafe fn start_ParsingTest_NoErrorsNewExpression_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -13538,11 +13487,11 @@ pub static ParsingTest_ErrorsNewExpression_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_ParsingTest_ErrorsNewExpression_Test_test_info_() {
     *ParsingTest_ErrorsNewExpression_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_86fe);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ErrorsNewExpression".as_ptr(),
@@ -13552,7 +13501,7 @@ pub unsafe fn start_ParsingTest_ErrorsNewExpression_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13673,11 +13622,11 @@ pub static ParsingTest_StrictObjectLiteralChecking_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_ParsingTest_StrictObjectLiteralChecking_Test_test_info_() {
     *ParsingTest_StrictObjectLiteralChecking_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7437);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StrictObjectLiteralChecking".as_ptr(),
@@ -13687,7 +13636,7 @@ pub unsafe fn start_ParsingTest_StrictObjectLiteralChecking_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13839,11 +13788,11 @@ pub static ParsingTest_ErrorsObjectLiteralChecking_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_ParsingTest_ErrorsObjectLiteralChecking_Test_test_info_() {
     *ParsingTest_ErrorsObjectLiteralChecking_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f24e);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ErrorsObjectLiteralChecking".as_ptr(),
@@ -13853,7 +13802,7 @@ pub unsafe fn start_ParsingTest_ErrorsObjectLiteralChecking_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14036,11 +13985,11 @@ pub static ParsingTest_NoErrorsObjectLiteralChecking_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_ParsingTest_NoErrorsObjectLiteralChecking_Test_test_info_() {
     *ParsingTest_NoErrorsObjectLiteralChecking_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a6ae);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoErrorsObjectLiteralChecking".as_ptr(),
@@ -14050,7 +13999,7 @@ pub unsafe fn start_ParsingTest_NoErrorsObjectLiteralChecking_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14161,11 +14110,11 @@ pub static ParsingTest_TooManyArguments_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_ParsingTest_TooManyArguments_Test_test_info_() {
     *ParsingTest_TooManyArguments_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2bdd);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TooManyArguments".as_ptr(),
@@ -14175,7 +14124,7 @@ pub unsafe fn start_ParsingTest_TooManyArguments_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14385,11 +14334,11 @@ pub static ParsingTest_StrictDelete_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_ParsingTest_StrictDelete_Test_test_info_() {
     *ParsingTest_StrictDelete_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3e8c);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StrictDelete".as_ptr(),
@@ -14399,7 +14348,7 @@ pub unsafe fn start_ParsingTest_StrictDelete_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14521,11 +14470,11 @@ pub static ParsingTest_NoErrorsDeclsInCase_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_ParsingTest_NoErrorsDeclsInCase_Test_test_info_() {
     *ParsingTest_NoErrorsDeclsInCase_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cee0);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoErrorsDeclsInCase".as_ptr(),
@@ -14535,7 +14484,7 @@ pub unsafe fn start_ParsingTest_NoErrorsDeclsInCase_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14829,11 +14778,11 @@ pub static ParsingTest_InvalidLeftHandSide_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_ParsingTest_InvalidLeftHandSide_Test_test_info_() {
     *ParsingTest_InvalidLeftHandSide_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5c9f);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InvalidLeftHandSide".as_ptr(),
@@ -14843,7 +14792,7 @@ pub unsafe fn start_ParsingTest_InvalidLeftHandSide_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14926,55 +14875,47 @@ impl ParsingTest_FuncNameInferrerBasic_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Tests that function names are inferred properly.
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"var foo1 = function() {}; var foo2 = function foo3() {}; function not_ctor() {   var foo4 = function() {};   return %FunctionGetInferredName(foo4); } function Ctor() {   var foo5 = function() {};   return %FunctionGetInferredName(foo5); } var obj1 = { foo6: function() {} }; var obj2 = { 'foo7': function() {} }; var obj3 = {}; obj3[1] = function() {}; var obj4 = {}; obj4[1] = function foo8() {}; var obj5 = {}; obj5['foo9'] = function() {}; var obj6 = { obj7 : { foo10: function() {} } };".as_ptr());
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::ExpectString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"var foo1 = function() {}; var foo2 = function foo3() {}; function not_ctor() {   var foo4 = function() {};   return %FunctionGetInferredName(foo4); } function Ctor() {   var foo5 = function() {};   return %FunctionGetInferredName(foo5); } var obj1 = { foo6: function() {} }; var obj2 = { 'foo7': function() {} }; var obj3 = {}; obj3[1] = function() {}; var obj4 = {}; obj4[1] = function foo8() {}; var obj5 = {}; obj5['foo9'] = function() {}; var obj6 = { obj7 : { foo10: function() {} } };".as_ptr());
+        TestWithIsolate::ExpectString(
+            this as *mut TestWithIsolate,
             c"%FunctionGetInferredName(foo1)".as_ptr(),
             c"foo1".as_ptr(),
         );
         // foo2 is not unnamed -> its name is not inferred.
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::ExpectString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::ExpectString(
+            this as *mut TestWithIsolate,
             c"%FunctionGetInferredName(foo2)".as_ptr(),
             rt::EMPTY.as_ptr(),
         );
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::ExpectString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"not_ctor()".as_ptr(),
-            c"foo4".as_ptr(),
-        );
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::ExpectString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"Ctor()".as_ptr(),
-            c"Ctor.foo5".as_ptr(),
-        );
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::ExpectString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::ExpectString(this as *mut TestWithIsolate, c"not_ctor()".as_ptr(), c"foo4".as_ptr());
+        TestWithIsolate::ExpectString(this as *mut TestWithIsolate, c"Ctor()".as_ptr(), c"Ctor.foo5".as_ptr());
+        TestWithIsolate::ExpectString(
+            this as *mut TestWithIsolate,
             c"%FunctionGetInferredName(obj1.foo6)".as_ptr(),
             c"obj1.foo6".as_ptr(),
         );
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::ExpectString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::ExpectString(
+            this as *mut TestWithIsolate,
             c"%FunctionGetInferredName(obj2.foo7)".as_ptr(),
             c"obj2.foo7".as_ptr(),
         );
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::ExpectString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::ExpectString(
+            this as *mut TestWithIsolate,
             c"%FunctionGetInferredName(obj3[1])".as_ptr(),
             c"obj3.<computed>".as_ptr(),
         );
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::ExpectString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::ExpectString(
+            this as *mut TestWithIsolate,
             c"%FunctionGetInferredName(obj4[1])".as_ptr(),
             rt::EMPTY.as_ptr(),
         );
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::ExpectString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::ExpectString(
+            this as *mut TestWithIsolate,
             c"%FunctionGetInferredName(obj5['foo9'])".as_ptr(),
             c"obj5.foo9".as_ptr(),
         );
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::ExpectString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::ExpectString(
+            this as *mut TestWithIsolate,
             c"%FunctionGetInferredName(obj6.obj7.foo10)".as_ptr(),
             c"obj6.obj7.foo10".as_ptr(),
         );
@@ -14986,11 +14927,11 @@ pub static ParsingTest_FuncNameInferrerBasic_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_ParsingTest_FuncNameInferrerBasic_Test_test_info_() {
     *ParsingTest_FuncNameInferrerBasic_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_ae46);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"FuncNameInferrerBasic".as_ptr(),
@@ -15000,7 +14941,7 @@ pub unsafe fn start_ParsingTest_FuncNameInferrerBasic_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -15082,7 +15023,9 @@ impl ParsingTest_FuncNameInferrerTwoByte_Test {
         // Tests function name inferring in cases where some parts of the inferred
         // function name are two-byte strings.
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let isolate = WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
+        let isolate = <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+        );
         let two_byte_source = AsciiToTwoByteString(
             c"var obj1 = { oXj2 : { foo1: function() {} } }; %FunctionGetInferredName(obj1.oXj2.foo1)".as_ptr(),
         );
@@ -15100,11 +15043,9 @@ impl ParsingTest_FuncNameInferrerTwoByte_Test {
                 -1,
             ),
         );
-        let result = MaybeLocal::<Value>::ToLocalChecked(
-            &mut WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS_Isolate_ptr_Local_String_(
-                isolate, source,
-            ),
-        );
+        let result = MaybeLocal::<Value>::ToLocalChecked(&mut TestWithIsolate::TryRunJS_Isolate_ptr_Local_String_(
+            isolate, source,
+        ));
         rt::check!(Value::IsString(Local::<Value>::op_arrow(&raw const result)), V8_Fatal, c"result->IsString()");
         let expected_name = MaybeLocal::<crate::include::v8_primitive::String_>::ToLocalChecked(
             &mut crate::include::v8_primitive::String_::NewFromTwoByte(
@@ -15132,11 +15073,11 @@ pub static ParsingTest_FuncNameInferrerTwoByte_Test_test_info_: rt::Late<*mut Te
 
 pub unsafe fn start_ParsingTest_FuncNameInferrerTwoByte_Test_test_info_() {
     *ParsingTest_FuncNameInferrerTwoByte_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_50fb_a50fb);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FuncNameInferrerTwoByte".as_ptr(),
@@ -15146,7 +15087,7 @@ pub unsafe fn start_ParsingTest_FuncNameInferrerTwoByte_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -15228,7 +15169,9 @@ impl ParsingTest_FuncNameInferrerEscaped_Test {
         // The same as FuncNameInferrerTwoByte, except that we express the two-byte
         // character as a Unicode escape.
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let isolate = WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
+        let isolate = <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+        );
         let two_byte_source = AsciiToTwoByteString(
             c"var obj1 = { o\\u010dj2 : { foo1: function() {} } }; %FunctionGetInferredName(obj1.o\\u010dj2.foo1)"
                 .as_ptr(),
@@ -15244,11 +15187,9 @@ impl ParsingTest_FuncNameInferrerEscaped_Test {
                 -1,
             ),
         );
-        let result = MaybeLocal::<Value>::ToLocalChecked(
-            &mut WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS_Isolate_ptr_Local_String_(
-                isolate, source,
-            ),
-        );
+        let result = MaybeLocal::<Value>::ToLocalChecked(&mut TestWithIsolate::TryRunJS_Isolate_ptr_Local_String_(
+            isolate, source,
+        ));
         rt::check!(Value::IsString(Local::<Value>::op_arrow(&raw const result)), V8_Fatal, c"result->IsString()");
         let expected_name = MaybeLocal::<crate::include::v8_primitive::String_>::ToLocalChecked(
             &mut crate::include::v8_primitive::String_::NewFromTwoByte(
@@ -15277,11 +15218,11 @@ pub static ParsingTest_FuncNameInferrerEscaped_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_ParsingTest_FuncNameInferrerEscaped_Test_test_info_() {
     *ParsingTest_FuncNameInferrerEscaped_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_b978);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"FuncNameInferrerEscaped".as_ptr(),
@@ -15291,7 +15232,7 @@ pub unsafe fn start_ParsingTest_FuncNameInferrerEscaped_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -15371,34 +15312,25 @@ impl ParsingTest_SerializationOfMaybeAssignmentFlag_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = crate::src::execution::isolate::Isolate::factory(isolate);
         let src: *const i8 = c"function h() {  var result = [];  function f() {    result.push(2);  }  function assertResult(r) {    f();    result = [];  }  assertResult([2]);  assertResult([2]);  return f;};h();".as_ptr();
-        let mut program = rt::room!(UniqueArray<i8, *mut i8>);
-        UniqueArray::<i8, *mut i8>::base_NewForOverwrite_usize_e4919(
+        let mut program = rt::room!(UniqueArray<i8>);
+        <UniqueArray<i8>>::base_NewForOverwrite_usize_e4919(
             &raw mut program,
             Utf8LengthHelper(src).wrapping_add(1) as usize,
         );
         let _program = rt::guard(&raw mut program);
-        SNPrintF(
-            UniqueArray::<i8, *mut i8>::base_as_span_const_05b4d(&raw const program),
-            c"%s".as_ptr(),
-            rt::va!(src),
-        );
+        SNPrintF(<UniqueArray<i8>>::base_as_span_const_05b4d(&raw const program), c"%s".as_ptr(), rt::va!(src));
         let source = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
             factory,
-            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(UniqueArray::<i8, *mut i8>::begin(
+            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(<UniqueArray<i8>>::begin(
                 &raw const program,
             )),
         ));
         String_::PrintOn__IO_FILE_ptr(source.op_arrow().internal_op_arrow_const_e867b().op_arrow(), *stdout.p());
         rt::printf(c"\n".as_ptr(), rt::va!());
-        let v = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            src,
-        );
+        let v = TestWithIsolate::RunJS(this as *mut TestWithIsolate, src);
         let o = Utils::OpenDirectHandle_Data_ptr(Local::<Value>::op_deref(&raw const v) as *const Data, false);
         let f = internal_Cast_T_SourceLocation_520_cef79::<Object, JSFunction>(o, SourceLocation::CurrentIfDebug());
         let context = DirectHandle::<Context>::internal_new_T_Isolate_ptr_439a9(
@@ -15408,7 +15340,9 @@ impl ParsingTest_SerializationOfMaybeAssignmentFlag_Test {
         rt::local!(avf, AstValueFactory);
         AstValueFactory::ctor(
             avf,
-            TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
+            WithZoneMixin::<WithContextMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             crate::src::execution::isolate::Isolate::ast_string_constants(isolate),
             HashSeed::new_Isolate_ptr(isolate),
         );
@@ -15422,20 +15356,26 @@ impl ParsingTest_SerializationOfMaybeAssignmentFlag_Test {
             c"IsInternalizedString(*str)"
         );
         let script_scope = Zone::New_DeclarationScope(
-            TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
-            TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
+            WithZoneMixin::<WithContextMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            WithZoneMixin::<WithContextMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             avf,
             repl_mode::kNo,
         );
         let s = Scope::DeserializeScopeChain_Isolate(
             isolate,
-            TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
+            WithZoneMixin::<WithContextMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             Context::scope_info(context.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             script_scope,
             avf,
             scope_deserialization_mode::kIncludingVariables,
-            internal_Tagged_c3d49::<Script, Tagged_HeapObject>::new(),
-            internal_Tagged_c3d49::<ScopeInfo, Tagged_HeapObject>::new(),
+            <internal_Tagged_c3d49<Script>>::new(),
+            <internal_Tagged_c3d49<ScopeInfo>>::new(),
             std::ptr::null_mut::<ParseInfo>(),
         );
         rt::check!(s != script_scope as *mut Scope, V8_Fatal, c"s != script_scope");
@@ -15454,11 +15394,11 @@ pub static ParsingTest_SerializationOfMaybeAssignmentFlag_Test_test_info_: rt::L
 
 pub unsafe fn start_ParsingTest_SerializationOfMaybeAssignmentFlag_Test_test_info_() {
     *ParsingTest_SerializationOfMaybeAssignmentFlag_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2658);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SerializationOfMaybeAssignmentFlag".as_ptr(),
@@ -15468,7 +15408,7 @@ pub unsafe fn start_ParsingTest_SerializationOfMaybeAssignmentFlag_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -15550,36 +15490,27 @@ impl ParsingTest_IfArgumentsArrayAccessedThenParametersMaybeAssigned_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = crate::src::execution::isolate::Isolate::factory(isolate);
         let src: *const i8 =
             c"function f(x) {    var a = arguments;    function g(i) {      ++a[0];    };    return g;  }f(0);"
                 .as_ptr();
-        let mut program = rt::room!(UniqueArray<i8, *mut i8>);
-        UniqueArray::<i8, *mut i8>::base_NewForOverwrite_usize_e4919(
+        let mut program = rt::room!(UniqueArray<i8>);
+        <UniqueArray<i8>>::base_NewForOverwrite_usize_e4919(
             &raw mut program,
             Utf8LengthHelper(src).wrapping_add(1) as usize,
         );
         let _program = rt::guard(&raw mut program);
-        SNPrintF(
-            UniqueArray::<i8, *mut i8>::base_as_span_const_05b4d(&raw const program),
-            c"%s".as_ptr(),
-            rt::va!(src),
-        );
+        SNPrintF(<UniqueArray<i8>>::base_as_span_const_05b4d(&raw const program), c"%s".as_ptr(), rt::va!(src));
         let source = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
             factory,
-            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(UniqueArray::<i8, *mut i8>::begin(
+            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(<UniqueArray<i8>>::begin(
                 &raw const program,
             )),
         ));
         String_::PrintOn__IO_FILE_ptr(source.op_arrow().internal_op_arrow_const_e867b().op_arrow(), *stdout.p());
         rt::printf(c"\n".as_ptr(), rt::va!());
-        let v = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            src,
-        );
+        let v = TestWithIsolate::RunJS(this as *mut TestWithIsolate, src);
         let o = Utils::OpenDirectHandle_Data_ptr(Local::<Value>::op_deref(&raw const v) as *const Data, false);
         let f = internal_Cast_T_SourceLocation_520_cef79::<Object, JSFunction>(o, SourceLocation::CurrentIfDebug());
         let context = DirectHandle::<Context>::internal_new_T_Isolate_ptr_439a9(
@@ -15589,7 +15520,9 @@ impl ParsingTest_IfArgumentsArrayAccessedThenParametersMaybeAssigned_Test {
         rt::local!(avf, AstValueFactory);
         AstValueFactory::ctor(
             avf,
-            TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
+            WithZoneMixin::<WithContextMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             crate::src::execution::isolate::Isolate::ast_string_constants(isolate),
             HashSeed::new_Isolate_ptr(isolate),
         );
@@ -15597,20 +15530,26 @@ impl ParsingTest_IfArgumentsArrayAccessedThenParametersMaybeAssigned_Test {
         let name_x = AstValueFactory::GetOneByteString(avf, c"x".as_ptr());
         AstValueFactory::Internalize_Isolate(avf, isolate);
         let script_scope = Zone::New_DeclarationScope(
-            TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
-            TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
+            WithZoneMixin::<WithContextMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            WithZoneMixin::<WithContextMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             avf,
             repl_mode::kNo,
         );
         let s = Scope::DeserializeScopeChain_Isolate(
             isolate,
-            TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
+            WithZoneMixin::<WithContextMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             Context::scope_info(context.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             script_scope,
             avf,
             scope_deserialization_mode::kIncludingVariables,
-            internal_Tagged_c3d49::<Script, Tagged_HeapObject>::new(),
-            internal_Tagged_c3d49::<ScopeInfo, Tagged_HeapObject>::new(),
+            <internal_Tagged_c3d49<Script>>::new(),
+            <internal_Tagged_c3d49<ScopeInfo>>::new(),
             std::ptr::null_mut::<ParseInfo>(),
         );
         rt::check!(s != script_scope as *mut Scope, V8_Fatal, c"s != script_scope");
@@ -15627,11 +15566,11 @@ pub static ParsingTest_IfArgumentsArrayAccessedThenParametersMaybeAssigned_Test_
 
 pub unsafe fn start_ParsingTest_IfArgumentsArrayAccessedThenParametersMaybeAssigned_Test_test_info_() {
     *ParsingTest_IfArgumentsArrayAccessedThenParametersMaybeAssigned_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1abd);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IfArgumentsArrayAccessedThenParametersMaybeAssigned".as_ptr(),
@@ -15641,7 +15580,7 @@ pub unsafe fn start_ParsingTest_IfArgumentsArrayAccessedThenParametersMaybeAssig
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -15721,9 +15660,7 @@ impl ParsingTest_InnerAssignment_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = crate::src::execution::isolate::Isolate::factory(isolate);
         let prefix: *const i8 = c"function f() {".as_ptr();
         let midfix: *const i8 = c" function g() {".as_ptr();
@@ -16373,14 +16310,11 @@ impl ParsingTest_InnerAssignment_Test {
                         .wrapping_add(midfix_len)
                         .wrapping_add(inner_len)
                         .wrapping_add(suffix_len);
-                    let mut program = rt::room!(UniqueArray<i8, *mut i8>);
-                    UniqueArray::<i8, *mut i8>::base_NewForOverwrite_usize_e4919(
-                        &raw mut program,
-                        len.wrapping_add(1) as usize,
-                    );
+                    let mut program = rt::room!(UniqueArray<i8>);
+                    <UniqueArray<i8>>::base_NewForOverwrite_usize_e4919(&raw mut program, len.wrapping_add(1) as usize);
                     let _program = rt::guard(&raw mut program);
                     SNPrintF(
-                        UniqueArray::<i8, *mut i8>::base_as_span_const_05b4d(&raw const program),
+                        <UniqueArray<i8>>::base_as_span_const_05b4d(&raw const program),
                         c"%s%s%s%s%s".as_ptr(),
                         rt::va!(prefix, outer, midfix, inner, suffix),
                     );
@@ -16392,10 +16326,10 @@ impl ParsingTest_InnerAssignment_Test {
                     let mut info = unique_ptr_ParseInfo::new_157();
                     let _info = rt::guard(&raw mut info);
                     if lazy != 0 {
-                        rt::printf(c"%s\n".as_ptr(), rt::va!(UniqueArray::<i8, *mut i8>::begin(&raw const program)));
-                        let v = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            UniqueArray::<i8, *mut i8>::begin(&raw const program),
+                        rt::printf(c"%s\n".as_ptr(), rt::va!(<UniqueArray<i8>>::begin(&raw const program)));
+                        let v = TestWithIsolate::RunJS(
+                            this as *mut TestWithIsolate,
+                            <UniqueArray<i8>>::begin(&raw const program),
                         );
                         let o = Utils::OpenDirectHandle_Data_ptr(
                             Local::<Value>::op_deref(&raw const v) as *const Data,
@@ -16516,9 +16450,9 @@ impl ParsingTest_InnerAssignment_Test {
                     } else {
                         let source = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
                             factory,
-                            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(
-                                UniqueArray::<i8, *mut i8>::begin(&raw const program),
-                            ),
+                            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(<UniqueArray<i8>>::begin(
+                                &raw const program,
+                            )),
                         ));
                         String_::PrintOn__IO_FILE_ptr(
                             source.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -16640,11 +16574,11 @@ pub static ParsingTest_InnerAssignment_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_ParsingTest_InnerAssignment_Test_test_info_() {
     *ParsingTest_InnerAssignment_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_0126_40126);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InnerAssignment".as_ptr(),
@@ -16654,7 +16588,7 @@ pub unsafe fn start_ParsingTest_InnerAssignment_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16754,9 +16688,7 @@ impl ParsingTest_MaybeAssignedParameters_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         // strict arguments object
         // sloppy arguments object
         // default values
@@ -16984,22 +16916,20 @@ impl ParsingTest_MaybeAssignedParameters_Test {
                 .offset(i as isize))
             .source;
             for allow_lazy in 0..2u32 {
-                let mut program = rt::room!(UniqueArray<i8, *mut i8>);
-                UniqueArray::<i8, *mut i8>::base_NewForOverwrite_usize_e4919(
+                let mut program = rt::room!(UniqueArray<i8>);
+                <UniqueArray<i8>>::base_NewForOverwrite_usize_e4919(
                     &raw mut program,
                     Utf8LengthHelper(source).wrapping_add(Utf8LengthHelper(suffix)).wrapping_add(1) as usize,
                 );
                 let _program = rt::guard(&raw mut program);
                 SNPrintF(
-                    UniqueArray::<i8, *mut i8>::base_as_span_const_05b4d(&raw const program),
+                    <UniqueArray<i8>>::base_as_span_const_05b4d(&raw const program),
                     c"%s%s".as_ptr(),
                     rt::va!(source, suffix),
                 );
-                rt::printf(c"%s\n".as_ptr(), rt::va!(UniqueArray::<i8, *mut i8>::begin(&raw const program)));
-                let v = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    UniqueArray::<i8, *mut i8>::begin(&raw const program),
-                );
+                rt::printf(c"%s\n".as_ptr(), rt::va!(<UniqueArray<i8>>::begin(&raw const program)));
+                let v =
+                    TestWithIsolate::RunJS(this as *mut TestWithIsolate, <UniqueArray<i8>>::begin(&raw const program));
                 let o = Utils::OpenDirectHandle_Data_ptr(Local::<Value>::op_deref(&raw const v) as *const Data, false);
                 let f =
                     internal_Cast_T_SourceLocation_520_cef79::<Object, JSFunction>(o, SourceLocation::CurrentIfDebug());
@@ -17122,11 +17052,11 @@ pub static ParsingTest_MaybeAssignedParameters_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_ParsingTest_MaybeAssignedParameters_Test_test_info_() {
     *ParsingTest_MaybeAssignedParameters_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_4fc4);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"MaybeAssignedParameters".as_ptr(),
@@ -17136,7 +17066,7 @@ pub unsafe fn start_ParsingTest_MaybeAssignedParameters_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -17183,8 +17113,8 @@ pub unsafe fn wrap(ret: *mut Input, input: *mut Input) {
     let _result = rt::guard(ret);
     (*ret).assigned = (*input).assigned;
     {
-        rt::temp!(t_2, string);
-        rt::temp!(t_1, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_1, basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
             t_1.p(),
             {
@@ -17197,7 +17127,7 @@ pub unsafe fn wrap(ret: *mut Input, input: *mut Input) {
             },
             c" }".as_ptr(),
         );
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).source, t_1.live());
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).source, t_1.live());
     }
     vector_BigO::__Cr_push_back_T_780bf(&raw mut (*ret).location, 0);
     for n in rt::values(
@@ -17258,7 +17188,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
         rt::local!(module_and_script_tests, [Input; 410]);
         {
             (*(module_and_script_tests as *mut Input)).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*(module_and_script_tests as *mut Input)).source,
                 c"for (j=x; j<10; ++j) { foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17269,7 +17199,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_1 = (module_and_script_tests as *mut Input).add(1);
             (*v_1).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_1).source,
                 c"for (j=x; j<10; ++j) { [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17277,7 +17207,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_1).location, &raw const top);
             let v_2 = (module_and_script_tests as *mut Input).add(2);
             (*v_2).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_2).source,
                 c"for (j=x; j<10; ++j) { [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17285,7 +17215,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_2).location, &raw const top);
             let v_3 = (module_and_script_tests as *mut Input).add(3);
             (*v_3).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_3).source,
                 c"for (j=x; j<10; ++j) { var foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17293,7 +17223,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_3).location, &raw const top);
             let v_4 = (module_and_script_tests as *mut Input).add(4);
             (*v_4).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_4).source,
                 c"for (j=x; j<10; ++j) { var [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17301,7 +17231,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_4).location, &raw const top);
             let v_5 = (module_and_script_tests as *mut Input).add(5);
             (*v_5).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_5).source,
                 c"for (j=x; j<10; ++j) { var [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17309,7 +17239,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_5).location, &raw const top);
             let v_6 = (module_and_script_tests as *mut Input).add(6);
             (*v_6).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_6).source,
                 c"for (j=x; j<10; ++j) { var foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17317,7 +17247,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_6).location, &raw const top);
             let v_7 = (module_and_script_tests as *mut Input).add(7);
             (*v_7).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_7).source,
                 c"for (j=x; j<10; ++j) { var foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17325,7 +17255,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_7).location, &raw const top);
             let v_8 = (module_and_script_tests as *mut Input).add(8);
             (*v_8).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_8).source,
                 c"for (j=x; j<10; ++j) { var foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17333,7 +17263,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_8).location, &raw const top);
             let v_9 = (module_and_script_tests as *mut Input).add(9);
             (*v_9).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_9).source,
                 c"for (j=x; j<10; ++j) { let foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17345,7 +17275,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_10 = (module_and_script_tests as *mut Input).add(10);
             (*v_10).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_10).source,
                 c"for (j=x; j<10; ++j) { let foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17357,7 +17287,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_11 = (module_and_script_tests as *mut Input).add(11);
             (*v_11).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_11).source,
                 c"for (j=x; j<10; ++j) { let foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17369,7 +17299,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_12 = (module_and_script_tests as *mut Input).add(12);
             (*v_12).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_12).source,
                 c"for (j=x; j<10; ++j) { let foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17381,7 +17311,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_13 = (module_and_script_tests as *mut Input).add(13);
             (*v_13).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_13).source,
                 c"for (j=x; j<10; ++j) { let [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17393,7 +17323,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_14 = (module_and_script_tests as *mut Input).add(14);
             (*v_14).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_14).source,
                 c"for (j=x; j<10; ++j) { let [foo = j] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17405,7 +17335,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_15 = (module_and_script_tests as *mut Input).add(15);
             (*v_15).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_15).source,
                 c"for (j=x; j<10; ++j) { let {foo = j} = {} }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17417,7 +17347,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_16 = (module_and_script_tests as *mut Input).add(16);
             (*v_16).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_16).source,
                 c"for (j=x; j<10; ++j) { const foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17429,7 +17359,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_17 = (module_and_script_tests as *mut Input).add(17);
             (*v_17).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_17).source,
                 c"for (j=x; j<10; ++j) { const [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17441,7 +17371,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_18 = (module_and_script_tests as *mut Input).add(18);
             (*v_18).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_18).source,
                 c"for (j=x; j<10; ++j) { function foo() {return j} }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17453,7 +17383,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_19 = (module_and_script_tests as *mut Input).add(19);
             (*v_19).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_19).source,
                 c"for ({j}=x; j<10; ++j) { foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17461,7 +17391,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_19).location, &raw const top);
             let v_20 = (module_and_script_tests as *mut Input).add(20);
             (*v_20).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_20).source,
                 c"for ({j}=x; j<10; ++j) { [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17469,7 +17399,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_20).location, &raw const top);
             let v_21 = (module_and_script_tests as *mut Input).add(21);
             (*v_21).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_21).source,
                 c"for ({j}=x; j<10; ++j) { [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17477,7 +17407,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_21).location, &raw const top);
             let v_22 = (module_and_script_tests as *mut Input).add(22);
             (*v_22).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_22).source,
                 c"for ({j}=x; j<10; ++j) { var foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17485,7 +17415,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_22).location, &raw const top);
             let v_23 = (module_and_script_tests as *mut Input).add(23);
             (*v_23).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_23).source,
                 c"for ({j}=x; j<10; ++j) { var [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17493,7 +17423,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_23).location, &raw const top);
             let v_24 = (module_and_script_tests as *mut Input).add(24);
             (*v_24).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_24).source,
                 c"for ({j}=x; j<10; ++j) { var [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17501,7 +17431,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_24).location, &raw const top);
             let v_25 = (module_and_script_tests as *mut Input).add(25);
             (*v_25).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_25).source,
                 c"for ({j}=x; j<10; ++j) { var foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17509,7 +17439,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_25).location, &raw const top);
             let v_26 = (module_and_script_tests as *mut Input).add(26);
             (*v_26).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_26).source,
                 c"for ({j}=x; j<10; ++j) { var foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17517,7 +17447,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_26).location, &raw const top);
             let v_27 = (module_and_script_tests as *mut Input).add(27);
             (*v_27).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_27).source,
                 c"for ({j}=x; j<10; ++j) { var foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17525,7 +17455,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_27).location, &raw const top);
             let v_28 = (module_and_script_tests as *mut Input).add(28);
             (*v_28).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_28).source,
                 c"for ({j}=x; j<10; ++j) { let foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17537,7 +17467,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_29 = (module_and_script_tests as *mut Input).add(29);
             (*v_29).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_29).source,
                 c"for ({j}=x; j<10; ++j) { let foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17549,7 +17479,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_30 = (module_and_script_tests as *mut Input).add(30);
             (*v_30).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_30).source,
                 c"for ({j}=x; j<10; ++j) { let foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17561,7 +17491,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_31 = (module_and_script_tests as *mut Input).add(31);
             (*v_31).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_31).source,
                 c"for ({j}=x; j<10; ++j) { let foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17573,7 +17503,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_32 = (module_and_script_tests as *mut Input).add(32);
             (*v_32).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_32).source,
                 c"for ({j}=x; j<10; ++j) { let [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17585,7 +17515,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_33 = (module_and_script_tests as *mut Input).add(33);
             (*v_33).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_33).source,
                 c"for ({j}=x; j<10; ++j) { const foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17597,7 +17527,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_34 = (module_and_script_tests as *mut Input).add(34);
             (*v_34).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_34).source,
                 c"for ({j}=x; j<10; ++j) { const [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17609,7 +17539,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_35 = (module_and_script_tests as *mut Input).add(35);
             (*v_35).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_35).source,
                 c"for ({j}=x; j<10; ++j) { function foo() {return j} }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17621,7 +17551,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_36 = (module_and_script_tests as *mut Input).add(36);
             (*v_36).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_36).source,
                 c"for (var j=x; j<10; ++j) { foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17629,7 +17559,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_36).location, &raw const top);
             let v_37 = (module_and_script_tests as *mut Input).add(37);
             (*v_37).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_37).source,
                 c"for (var j=x; j<10; ++j) { [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17637,7 +17567,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_37).location, &raw const top);
             let v_38 = (module_and_script_tests as *mut Input).add(38);
             (*v_38).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_38).source,
                 c"for (var j=x; j<10; ++j) { [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17645,7 +17575,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_38).location, &raw const top);
             let v_39 = (module_and_script_tests as *mut Input).add(39);
             (*v_39).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_39).source,
                 c"for (var j=x; j<10; ++j) { var foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17653,7 +17583,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_39).location, &raw const top);
             let v_40 = (module_and_script_tests as *mut Input).add(40);
             (*v_40).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_40).source,
                 c"for (var j=x; j<10; ++j) { var [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17661,7 +17591,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_40).location, &raw const top);
             let v_41 = (module_and_script_tests as *mut Input).add(41);
             (*v_41).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_41).source,
                 c"for (var j=x; j<10; ++j) { var [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17669,7 +17599,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_41).location, &raw const top);
             let v_42 = (module_and_script_tests as *mut Input).add(42);
             (*v_42).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_42).source,
                 c"for (var j=x; j<10; ++j) { var foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17677,7 +17607,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_42).location, &raw const top);
             let v_43 = (module_and_script_tests as *mut Input).add(43);
             (*v_43).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_43).source,
                 c"for (var j=x; j<10; ++j) { var foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17685,7 +17615,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_43).location, &raw const top);
             let v_44 = (module_and_script_tests as *mut Input).add(44);
             (*v_44).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_44).source,
                 c"for (var j=x; j<10; ++j) { var foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17693,7 +17623,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_44).location, &raw const top);
             let v_45 = (module_and_script_tests as *mut Input).add(45);
             (*v_45).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_45).source,
                 c"for (var j=x; j<10; ++j) { let foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17705,7 +17635,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_46 = (module_and_script_tests as *mut Input).add(46);
             (*v_46).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_46).source,
                 c"for (var j=x; j<10; ++j) { let foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17717,7 +17647,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_47 = (module_and_script_tests as *mut Input).add(47);
             (*v_47).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_47).source,
                 c"for (var j=x; j<10; ++j) { let foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17729,7 +17659,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_48 = (module_and_script_tests as *mut Input).add(48);
             (*v_48).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_48).source,
                 c"for (var j=x; j<10; ++j) { let foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17741,7 +17671,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_49 = (module_and_script_tests as *mut Input).add(49);
             (*v_49).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_49).source,
                 c"for (var j=x; j<10; ++j) { let [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17753,7 +17683,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_50 = (module_and_script_tests as *mut Input).add(50);
             (*v_50).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_50).source,
                 c"for (var j=x; j<10; ++j) { const foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17765,7 +17695,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_51 = (module_and_script_tests as *mut Input).add(51);
             (*v_51).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_51).source,
                 c"for (var j=x; j<10; ++j) { const [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17777,7 +17707,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_52 = (module_and_script_tests as *mut Input).add(52);
             (*v_52).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_52).source,
                 c"for (var j=x; j<10; ++j) { function foo() {return j} }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17789,7 +17719,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_53 = (module_and_script_tests as *mut Input).add(53);
             (*v_53).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_53).source,
                 c"for (var {j}=x; j<10; ++j) { foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17797,7 +17727,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_53).location, &raw const top);
             let v_54 = (module_and_script_tests as *mut Input).add(54);
             (*v_54).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_54).source,
                 c"for (var {j}=x; j<10; ++j) { [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17805,7 +17735,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_54).location, &raw const top);
             let v_55 = (module_and_script_tests as *mut Input).add(55);
             (*v_55).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_55).source,
                 c"for (var {j}=x; j<10; ++j) { [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17813,7 +17743,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_55).location, &raw const top);
             let v_56 = (module_and_script_tests as *mut Input).add(56);
             (*v_56).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_56).source,
                 c"for (var {j}=x; j<10; ++j) { var foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17821,7 +17751,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_56).location, &raw const top);
             let v_57 = (module_and_script_tests as *mut Input).add(57);
             (*v_57).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_57).source,
                 c"for (var {j}=x; j<10; ++j) { var [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17829,7 +17759,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_57).location, &raw const top);
             let v_58 = (module_and_script_tests as *mut Input).add(58);
             (*v_58).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_58).source,
                 c"for (var {j}=x; j<10; ++j) { var [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17837,7 +17767,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_58).location, &raw const top);
             let v_59 = (module_and_script_tests as *mut Input).add(59);
             (*v_59).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_59).source,
                 c"for (var {j}=x; j<10; ++j) { var foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17845,7 +17775,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_59).location, &raw const top);
             let v_60 = (module_and_script_tests as *mut Input).add(60);
             (*v_60).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_60).source,
                 c"for (var {j}=x; j<10; ++j) { var foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17853,7 +17783,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_60).location, &raw const top);
             let v_61 = (module_and_script_tests as *mut Input).add(61);
             (*v_61).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_61).source,
                 c"for (var {j}=x; j<10; ++j) { var foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17861,7 +17791,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_61).location, &raw const top);
             let v_62 = (module_and_script_tests as *mut Input).add(62);
             (*v_62).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_62).source,
                 c"for (var {j}=x; j<10; ++j) { let foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17873,7 +17803,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_63 = (module_and_script_tests as *mut Input).add(63);
             (*v_63).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_63).source,
                 c"for (var {j}=x; j<10; ++j) { let foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17885,7 +17815,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_64 = (module_and_script_tests as *mut Input).add(64);
             (*v_64).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_64).source,
                 c"for (var {j}=x; j<10; ++j) { let foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17897,7 +17827,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_65 = (module_and_script_tests as *mut Input).add(65);
             (*v_65).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_65).source,
                 c"for (var {j}=x; j<10; ++j) { let foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17909,7 +17839,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_66 = (module_and_script_tests as *mut Input).add(66);
             (*v_66).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_66).source,
                 c"for (var {j}=x; j<10; ++j) { let [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17921,7 +17851,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_67 = (module_and_script_tests as *mut Input).add(67);
             (*v_67).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_67).source,
                 c"for (var {j}=x; j<10; ++j) { const foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17933,7 +17863,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_68 = (module_and_script_tests as *mut Input).add(68);
             (*v_68).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_68).source,
                 c"for (var {j}=x; j<10; ++j) { const [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17945,7 +17875,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_69 = (module_and_script_tests as *mut Input).add(69);
             (*v_69).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_69).source,
                 c"for (var {j}=x; j<10; ++j) { function foo() {return j} }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17957,7 +17887,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_70 = (module_and_script_tests as *mut Input).add(70);
             (*v_70).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_70).source,
                 c"for (let j=x; j<10; ++j) { foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17965,7 +17895,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_70).location, &raw const top);
             let v_71 = (module_and_script_tests as *mut Input).add(71);
             (*v_71).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_71).source,
                 c"for (let j=x; j<10; ++j) { [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17973,7 +17903,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_71).location, &raw const top);
             let v_72 = (module_and_script_tests as *mut Input).add(72);
             (*v_72).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_72).source,
                 c"for (let j=x; j<10; ++j) { [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17981,7 +17911,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_72).location, &raw const top);
             let v_73 = (module_and_script_tests as *mut Input).add(73);
             (*v_73).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_73).source,
                 c"for (let j=x; j<10; ++j) { var foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17989,7 +17919,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_73).location, &raw const top);
             let v_74 = (module_and_script_tests as *mut Input).add(74);
             (*v_74).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_74).source,
                 c"for (let j=x; j<10; ++j) { var [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -17997,7 +17927,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_74).location, &raw const top);
             let v_75 = (module_and_script_tests as *mut Input).add(75);
             (*v_75).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_75).source,
                 c"for (let j=x; j<10; ++j) { var [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18005,7 +17935,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_75).location, &raw const top);
             let v_76 = (module_and_script_tests as *mut Input).add(76);
             (*v_76).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_76).source,
                 c"for (let j=x; j<10; ++j) { var foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18013,7 +17943,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_76).location, &raw const top);
             let v_77 = (module_and_script_tests as *mut Input).add(77);
             (*v_77).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_77).source,
                 c"for (let j=x; j<10; ++j) { var foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18021,7 +17951,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_77).location, &raw const top);
             let v_78 = (module_and_script_tests as *mut Input).add(78);
             (*v_78).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_78).source,
                 c"for (let j=x; j<10; ++j) { var foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18029,7 +17959,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_78).location, &raw const top);
             let v_79 = (module_and_script_tests as *mut Input).add(79);
             (*v_79).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_79).source,
                 c"for (let j=x; j<10; ++j) { let foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18041,7 +17971,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_80 = (module_and_script_tests as *mut Input).add(80);
             (*v_80).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_80).source,
                 c"for (let j=x; j<10; ++j) { let foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18053,7 +17983,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_81 = (module_and_script_tests as *mut Input).add(81);
             (*v_81).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_81).source,
                 c"for (let j=x; j<10; ++j) { let foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18065,7 +17995,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_82 = (module_and_script_tests as *mut Input).add(82);
             (*v_82).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_82).source,
                 c"for (let j=x; j<10; ++j) { let foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18077,7 +18007,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_83 = (module_and_script_tests as *mut Input).add(83);
             (*v_83).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_83).source,
                 c"for (let j=x; j<10; ++j) { let [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18089,7 +18019,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_84 = (module_and_script_tests as *mut Input).add(84);
             (*v_84).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_84).source,
                 c"for (let j=x; j<10; ++j) { const foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18101,7 +18031,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_85 = (module_and_script_tests as *mut Input).add(85);
             (*v_85).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_85).source,
                 c"for (let j=x; j<10; ++j) { const [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18113,7 +18043,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_86 = (module_and_script_tests as *mut Input).add(86);
             (*v_86).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_86).source,
                 c"for (let j=x; j<10; ++j) { function foo() {return j} }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18125,7 +18055,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_87 = (module_and_script_tests as *mut Input).add(87);
             (*v_87).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_87).source,
                 c"for (let {j}=x; j<10; ++j) { foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18133,7 +18063,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_87).location, &raw const top);
             let v_88 = (module_and_script_tests as *mut Input).add(88);
             (*v_88).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_88).source,
                 c"for (let {j}=x; j<10; ++j) { [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18141,7 +18071,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_88).location, &raw const top);
             let v_89 = (module_and_script_tests as *mut Input).add(89);
             (*v_89).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_89).source,
                 c"for (let {j}=x; j<10; ++j) { [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18149,7 +18079,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_89).location, &raw const top);
             let v_90 = (module_and_script_tests as *mut Input).add(90);
             (*v_90).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_90).source,
                 c"for (let {j}=x; j<10; ++j) { var foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18157,7 +18087,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_90).location, &raw const top);
             let v_91 = (module_and_script_tests as *mut Input).add(91);
             (*v_91).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_91).source,
                 c"for (let {j}=x; j<10; ++j) { var [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18165,7 +18095,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_91).location, &raw const top);
             let v_92 = (module_and_script_tests as *mut Input).add(92);
             (*v_92).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_92).source,
                 c"for (let {j}=x; j<10; ++j) { var [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18173,7 +18103,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_92).location, &raw const top);
             let v_93 = (module_and_script_tests as *mut Input).add(93);
             (*v_93).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_93).source,
                 c"for (let {j}=x; j<10; ++j) { var foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18181,7 +18111,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_93).location, &raw const top);
             let v_94 = (module_and_script_tests as *mut Input).add(94);
             (*v_94).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_94).source,
                 c"for (let {j}=x; j<10; ++j) { var foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18189,7 +18119,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_94).location, &raw const top);
             let v_95 = (module_and_script_tests as *mut Input).add(95);
             (*v_95).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_95).source,
                 c"for (let {j}=x; j<10; ++j) { var foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18197,7 +18127,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_95).location, &raw const top);
             let v_96 = (module_and_script_tests as *mut Input).add(96);
             (*v_96).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_96).source,
                 c"for (let {j}=x; j<10; ++j) { let foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18209,7 +18139,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_97 = (module_and_script_tests as *mut Input).add(97);
             (*v_97).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_97).source,
                 c"for (let {j}=x; j<10; ++j) { let foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18221,7 +18151,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_98 = (module_and_script_tests as *mut Input).add(98);
             (*v_98).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_98).source,
                 c"for (let {j}=x; j<10; ++j) { let foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18233,7 +18163,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_99 = (module_and_script_tests as *mut Input).add(99);
             (*v_99).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_99).source,
                 c"for (let {j}=x; j<10; ++j) { let foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18245,7 +18175,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_100 = (module_and_script_tests as *mut Input).add(100);
             (*v_100).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_100).source,
                 c"for (let {j}=x; j<10; ++j) { let [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18257,7 +18187,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_101 = (module_and_script_tests as *mut Input).add(101);
             (*v_101).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_101).source,
                 c"for (let {j}=x; j<10; ++j) { const foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18269,7 +18199,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_102 = (module_and_script_tests as *mut Input).add(102);
             (*v_102).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_102).source,
                 c"for (let {j}=x; j<10; ++j) { const [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18281,7 +18211,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_103 = (module_and_script_tests as *mut Input).add(103);
             (*v_103).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_103).source,
                 c"for (let {j}=x; j<10; ++j) { function foo(){return j} }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18293,11 +18223,15 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_104 = (module_and_script_tests as *mut Input).add(104);
             (*v_104).assigned = true;
-            string::ctor_0(&raw mut (*v_104).source, c"for (j of x) { foo = j }".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                &raw mut (*v_104).source,
+                c"for (j of x) { foo = j }".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_104).location, &raw const top);
             let v_105 = (module_and_script_tests as *mut Input).add(105);
             (*v_105).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_105).source,
                 c"for (j of x) { [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18305,7 +18239,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_105).location, &raw const top);
             let v_106 = (module_and_script_tests as *mut Input).add(106);
             (*v_106).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_106).source,
                 c"for (j of x) { [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18313,7 +18247,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_106).location, &raw const top);
             let v_107 = (module_and_script_tests as *mut Input).add(107);
             (*v_107).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_107).source,
                 c"for (j of x) { var foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18321,7 +18255,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_107).location, &raw const top);
             let v_108 = (module_and_script_tests as *mut Input).add(108);
             (*v_108).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_108).source,
                 c"for (j of x) { var [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18329,7 +18263,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_108).location, &raw const top);
             let v_109 = (module_and_script_tests as *mut Input).add(109);
             (*v_109).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_109).source,
                 c"for (j of x) { var [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18337,7 +18271,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_109).location, &raw const top);
             let v_110 = (module_and_script_tests as *mut Input).add(110);
             (*v_110).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_110).source,
                 c"for (j of x) { var foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18345,7 +18279,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_110).location, &raw const top);
             let v_111 = (module_and_script_tests as *mut Input).add(111);
             (*v_111).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_111).source,
                 c"for (j of x) { var foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18353,7 +18287,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_111).location, &raw const top);
             let v_112 = (module_and_script_tests as *mut Input).add(112);
             (*v_112).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_112).source,
                 c"for (j of x) { var foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18361,7 +18295,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_112).location, &raw const top);
             let v_113 = (module_and_script_tests as *mut Input).add(113);
             (*v_113).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_113).source,
                 c"for (j of x) { let foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18373,7 +18307,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_114 = (module_and_script_tests as *mut Input).add(114);
             (*v_114).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_114).source,
                 c"for (j of x) { let foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18385,7 +18319,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_115 = (module_and_script_tests as *mut Input).add(115);
             (*v_115).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_115).source,
                 c"for (j of x) { let foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18397,7 +18331,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_116 = (module_and_script_tests as *mut Input).add(116);
             (*v_116).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_116).source,
                 c"for (j of x) { let foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18409,7 +18343,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_117 = (module_and_script_tests as *mut Input).add(117);
             (*v_117).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_117).source,
                 c"for (j of x) { let [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18421,7 +18355,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_118 = (module_and_script_tests as *mut Input).add(118);
             (*v_118).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_118).source,
                 c"for (j of x) { const foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18433,7 +18367,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_119 = (module_and_script_tests as *mut Input).add(119);
             (*v_119).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_119).source,
                 c"for (j of x) { const [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18445,7 +18379,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_120 = (module_and_script_tests as *mut Input).add(120);
             (*v_120).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_120).source,
                 c"for (j of x) { function foo() {return j} }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18457,7 +18391,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_121 = (module_and_script_tests as *mut Input).add(121);
             (*v_121).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_121).source,
                 c"for ({j} of x) { foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18465,7 +18399,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_121).location, &raw const top);
             let v_122 = (module_and_script_tests as *mut Input).add(122);
             (*v_122).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_122).source,
                 c"for ({j} of x) { [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18473,7 +18407,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_122).location, &raw const top);
             let v_123 = (module_and_script_tests as *mut Input).add(123);
             (*v_123).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_123).source,
                 c"for ({j} of x) { [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18481,7 +18415,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_123).location, &raw const top);
             let v_124 = (module_and_script_tests as *mut Input).add(124);
             (*v_124).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_124).source,
                 c"for ({j} of x) { var foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18489,7 +18423,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_124).location, &raw const top);
             let v_125 = (module_and_script_tests as *mut Input).add(125);
             (*v_125).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_125).source,
                 c"for ({j} of x) { var [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18497,7 +18431,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_125).location, &raw const top);
             let v_126 = (module_and_script_tests as *mut Input).add(126);
             (*v_126).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_126).source,
                 c"for ({j} of x) { var [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18505,7 +18439,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_126).location, &raw const top);
             let v_127 = (module_and_script_tests as *mut Input).add(127);
             (*v_127).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_127).source,
                 c"for ({j} of x) { var foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18513,7 +18447,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_127).location, &raw const top);
             let v_128 = (module_and_script_tests as *mut Input).add(128);
             (*v_128).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_128).source,
                 c"for ({j} of x) { var foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18521,7 +18455,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_128).location, &raw const top);
             let v_129 = (module_and_script_tests as *mut Input).add(129);
             (*v_129).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_129).source,
                 c"for ({j} of x) { var foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18529,7 +18463,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_129).location, &raw const top);
             let v_130 = (module_and_script_tests as *mut Input).add(130);
             (*v_130).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_130).source,
                 c"for ({j} of x) { let foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18541,7 +18475,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_131 = (module_and_script_tests as *mut Input).add(131);
             (*v_131).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_131).source,
                 c"for ({j} of x) { let foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18553,7 +18487,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_132 = (module_and_script_tests as *mut Input).add(132);
             (*v_132).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_132).source,
                 c"for ({j} of x) { let foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18565,7 +18499,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_133 = (module_and_script_tests as *mut Input).add(133);
             (*v_133).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_133).source,
                 c"for ({j} of x) { let foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18577,7 +18511,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_134 = (module_and_script_tests as *mut Input).add(134);
             (*v_134).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_134).source,
                 c"for ({j} of x) { let [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18589,7 +18523,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_135 = (module_and_script_tests as *mut Input).add(135);
             (*v_135).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_135).source,
                 c"for ({j} of x) { const foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18601,7 +18535,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_136 = (module_and_script_tests as *mut Input).add(136);
             (*v_136).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_136).source,
                 c"for ({j} of x) { const [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18613,7 +18547,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_137 = (module_and_script_tests as *mut Input).add(137);
             (*v_137).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_137).source,
                 c"for ({j} of x) { function foo() {return j} }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18625,7 +18559,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_138 = (module_and_script_tests as *mut Input).add(138);
             (*v_138).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_138).source,
                 c"for (var j of x) { foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18633,7 +18567,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_138).location, &raw const top);
             let v_139 = (module_and_script_tests as *mut Input).add(139);
             (*v_139).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_139).source,
                 c"for (var j of x) { [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18641,7 +18575,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_139).location, &raw const top);
             let v_140 = (module_and_script_tests as *mut Input).add(140);
             (*v_140).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_140).source,
                 c"for (var j of x) { [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18649,7 +18583,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_140).location, &raw const top);
             let v_141 = (module_and_script_tests as *mut Input).add(141);
             (*v_141).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_141).source,
                 c"for (var j of x) { var foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18657,7 +18591,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_141).location, &raw const top);
             let v_142 = (module_and_script_tests as *mut Input).add(142);
             (*v_142).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_142).source,
                 c"for (var j of x) { var [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18665,7 +18599,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_142).location, &raw const top);
             let v_143 = (module_and_script_tests as *mut Input).add(143);
             (*v_143).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_143).source,
                 c"for (var j of x) { var [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18673,7 +18607,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_143).location, &raw const top);
             let v_144 = (module_and_script_tests as *mut Input).add(144);
             (*v_144).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_144).source,
                 c"for (var j of x) { var foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18681,7 +18615,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_144).location, &raw const top);
             let v_145 = (module_and_script_tests as *mut Input).add(145);
             (*v_145).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_145).source,
                 c"for (var j of x) { var foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18689,7 +18623,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_145).location, &raw const top);
             let v_146 = (module_and_script_tests as *mut Input).add(146);
             (*v_146).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_146).source,
                 c"for (var j of x) { var foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18697,7 +18631,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_146).location, &raw const top);
             let v_147 = (module_and_script_tests as *mut Input).add(147);
             (*v_147).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_147).source,
                 c"for (var j of x) { let foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18709,7 +18643,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_148 = (module_and_script_tests as *mut Input).add(148);
             (*v_148).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_148).source,
                 c"for (var j of x) { let foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18721,7 +18655,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_149 = (module_and_script_tests as *mut Input).add(149);
             (*v_149).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_149).source,
                 c"for (var j of x) { let foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18733,7 +18667,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_150 = (module_and_script_tests as *mut Input).add(150);
             (*v_150).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_150).source,
                 c"for (var j of x) { let foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18745,7 +18679,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_151 = (module_and_script_tests as *mut Input).add(151);
             (*v_151).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_151).source,
                 c"for (var j of x) { let [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18757,7 +18691,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_152 = (module_and_script_tests as *mut Input).add(152);
             (*v_152).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_152).source,
                 c"for (var j of x) { const foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18769,7 +18703,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_153 = (module_and_script_tests as *mut Input).add(153);
             (*v_153).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_153).source,
                 c"for (var j of x) { const [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18781,7 +18715,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_154 = (module_and_script_tests as *mut Input).add(154);
             (*v_154).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_154).source,
                 c"for (var j of x) { function foo() {return j} }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18793,7 +18727,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_155 = (module_and_script_tests as *mut Input).add(155);
             (*v_155).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_155).source,
                 c"for (var {j} of x) { foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18801,7 +18735,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_155).location, &raw const top);
             let v_156 = (module_and_script_tests as *mut Input).add(156);
             (*v_156).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_156).source,
                 c"for (var {j} of x) { [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18809,7 +18743,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_156).location, &raw const top);
             let v_157 = (module_and_script_tests as *mut Input).add(157);
             (*v_157).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_157).source,
                 c"for (var {j} of x) { [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18817,7 +18751,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_157).location, &raw const top);
             let v_158 = (module_and_script_tests as *mut Input).add(158);
             (*v_158).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_158).source,
                 c"for (var {j} of x) { var foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18825,7 +18759,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_158).location, &raw const top);
             let v_159 = (module_and_script_tests as *mut Input).add(159);
             (*v_159).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_159).source,
                 c"for (var {j} of x) { var [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18833,7 +18767,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_159).location, &raw const top);
             let v_160 = (module_and_script_tests as *mut Input).add(160);
             (*v_160).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_160).source,
                 c"for (var {j} of x) { var [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18841,7 +18775,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_160).location, &raw const top);
             let v_161 = (module_and_script_tests as *mut Input).add(161);
             (*v_161).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_161).source,
                 c"for (var {j} of x) { var foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18849,7 +18783,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_161).location, &raw const top);
             let v_162 = (module_and_script_tests as *mut Input).add(162);
             (*v_162).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_162).source,
                 c"for (var {j} of x) { var foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18857,7 +18791,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_162).location, &raw const top);
             let v_163 = (module_and_script_tests as *mut Input).add(163);
             (*v_163).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_163).source,
                 c"for (var {j} of x) { var foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18865,7 +18799,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_163).location, &raw const top);
             let v_164 = (module_and_script_tests as *mut Input).add(164);
             (*v_164).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_164).source,
                 c"for (var {j} of x) { let foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18877,7 +18811,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_165 = (module_and_script_tests as *mut Input).add(165);
             (*v_165).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_165).source,
                 c"for (var {j} of x) { let foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18889,7 +18823,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_166 = (module_and_script_tests as *mut Input).add(166);
             (*v_166).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_166).source,
                 c"for (var {j} of x) { let foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18901,7 +18835,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_167 = (module_and_script_tests as *mut Input).add(167);
             (*v_167).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_167).source,
                 c"for (var {j} of x) { let foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18913,7 +18847,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_168 = (module_and_script_tests as *mut Input).add(168);
             (*v_168).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_168).source,
                 c"for (var {j} of x) { let [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18925,7 +18859,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_169 = (module_and_script_tests as *mut Input).add(169);
             (*v_169).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_169).source,
                 c"for (var {j} of x) { const foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18937,7 +18871,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_170 = (module_and_script_tests as *mut Input).add(170);
             (*v_170).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_170).source,
                 c"for (var {j} of x) { const [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18949,7 +18883,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_171 = (module_and_script_tests as *mut Input).add(171);
             (*v_171).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_171).source,
                 c"for (var {j} of x) { function foo() {return j} }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18961,7 +18895,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_172 = (module_and_script_tests as *mut Input).add(172);
             (*v_172).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_172).source,
                 c"for (let j of x) { foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18969,7 +18903,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_172).location, &raw const top);
             let v_173 = (module_and_script_tests as *mut Input).add(173);
             (*v_173).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_173).source,
                 c"for (let j of x) { [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18977,7 +18911,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_173).location, &raw const top);
             let v_174 = (module_and_script_tests as *mut Input).add(174);
             (*v_174).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_174).source,
                 c"for (let j of x) { [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18985,7 +18919,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_174).location, &raw const top);
             let v_175 = (module_and_script_tests as *mut Input).add(175);
             (*v_175).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_175).source,
                 c"for (let j of x) { var foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -18993,7 +18927,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_175).location, &raw const top);
             let v_176 = (module_and_script_tests as *mut Input).add(176);
             (*v_176).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_176).source,
                 c"for (let j of x) { var [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19001,7 +18935,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_176).location, &raw const top);
             let v_177 = (module_and_script_tests as *mut Input).add(177);
             (*v_177).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_177).source,
                 c"for (let j of x) { var [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19009,7 +18943,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_177).location, &raw const top);
             let v_178 = (module_and_script_tests as *mut Input).add(178);
             (*v_178).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_178).source,
                 c"for (let j of x) { var foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19017,7 +18951,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_178).location, &raw const top);
             let v_179 = (module_and_script_tests as *mut Input).add(179);
             (*v_179).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_179).source,
                 c"for (let j of x) { var foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19025,7 +18959,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_179).location, &raw const top);
             let v_180 = (module_and_script_tests as *mut Input).add(180);
             (*v_180).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_180).source,
                 c"for (let j of x) { var foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19033,7 +18967,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_180).location, &raw const top);
             let v_181 = (module_and_script_tests as *mut Input).add(181);
             (*v_181).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_181).source,
                 c"for (let j of x) { let foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19045,7 +18979,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_182 = (module_and_script_tests as *mut Input).add(182);
             (*v_182).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_182).source,
                 c"for (let j of x) { let foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19057,7 +18991,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_183 = (module_and_script_tests as *mut Input).add(183);
             (*v_183).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_183).source,
                 c"for (let j of x) { let foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19069,7 +19003,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_184 = (module_and_script_tests as *mut Input).add(184);
             (*v_184).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_184).source,
                 c"for (let j of x) { let foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19081,7 +19015,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_185 = (module_and_script_tests as *mut Input).add(185);
             (*v_185).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_185).source,
                 c"for (let j of x) { let [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19093,7 +19027,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_186 = (module_and_script_tests as *mut Input).add(186);
             (*v_186).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_186).source,
                 c"for (let j of x) { const foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19105,7 +19039,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_187 = (module_and_script_tests as *mut Input).add(187);
             (*v_187).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_187).source,
                 c"for (let j of x) { const [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19117,7 +19051,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_188 = (module_and_script_tests as *mut Input).add(188);
             (*v_188).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_188).source,
                 c"for (let j of x) { function foo() {return j} }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19129,7 +19063,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_189 = (module_and_script_tests as *mut Input).add(189);
             (*v_189).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_189).source,
                 c"for (let {j} of x) { foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19137,7 +19071,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_189).location, &raw const top);
             let v_190 = (module_and_script_tests as *mut Input).add(190);
             (*v_190).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_190).source,
                 c"for (let {j} of x) { [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19145,7 +19079,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_190).location, &raw const top);
             let v_191 = (module_and_script_tests as *mut Input).add(191);
             (*v_191).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_191).source,
                 c"for (let {j} of x) { [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19153,7 +19087,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_191).location, &raw const top);
             let v_192 = (module_and_script_tests as *mut Input).add(192);
             (*v_192).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_192).source,
                 c"for (let {j} of x) { var foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19161,7 +19095,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_192).location, &raw const top);
             let v_193 = (module_and_script_tests as *mut Input).add(193);
             (*v_193).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_193).source,
                 c"for (let {j} of x) { var [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19169,7 +19103,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_193).location, &raw const top);
             let v_194 = (module_and_script_tests as *mut Input).add(194);
             (*v_194).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_194).source,
                 c"for (let {j} of x) { var [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19177,7 +19111,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_194).location, &raw const top);
             let v_195 = (module_and_script_tests as *mut Input).add(195);
             (*v_195).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_195).source,
                 c"for (let {j} of x) { var foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19185,7 +19119,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_195).location, &raw const top);
             let v_196 = (module_and_script_tests as *mut Input).add(196);
             (*v_196).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_196).source,
                 c"for (let {j} of x) { var foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19193,7 +19127,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_196).location, &raw const top);
             let v_197 = (module_and_script_tests as *mut Input).add(197);
             (*v_197).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_197).source,
                 c"for (let {j} of x) { var foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19201,7 +19135,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_197).location, &raw const top);
             let v_198 = (module_and_script_tests as *mut Input).add(198);
             (*v_198).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_198).source,
                 c"for (let {j} of x) { let foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19213,7 +19147,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_199 = (module_and_script_tests as *mut Input).add(199);
             (*v_199).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_199).source,
                 c"for (let {j} of x) { let foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19225,7 +19159,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_200 = (module_and_script_tests as *mut Input).add(200);
             (*v_200).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_200).source,
                 c"for (let {j} of x) { let foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19237,7 +19171,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_201 = (module_and_script_tests as *mut Input).add(201);
             (*v_201).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_201).source,
                 c"for (let {j} of x) { let foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19249,7 +19183,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_202 = (module_and_script_tests as *mut Input).add(202);
             (*v_202).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_202).source,
                 c"for (let {j} of x) { let [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19261,7 +19195,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_203 = (module_and_script_tests as *mut Input).add(203);
             (*v_203).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_203).source,
                 c"for (let {j} of x) { const foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19273,7 +19207,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_204 = (module_and_script_tests as *mut Input).add(204);
             (*v_204).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_204).source,
                 c"for (let {j} of x) { const [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19285,7 +19219,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_205 = (module_and_script_tests as *mut Input).add(205);
             (*v_205).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_205).source,
                 c"for (let {j} of x) { function foo() {return j} }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19297,7 +19231,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_206 = (module_and_script_tests as *mut Input).add(206);
             (*v_206).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_206).source,
                 c"for (const j of x) { foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19305,7 +19239,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_206).location, &raw const top);
             let v_207 = (module_and_script_tests as *mut Input).add(207);
             (*v_207).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_207).source,
                 c"for (const j of x) { [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19313,7 +19247,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_207).location, &raw const top);
             let v_208 = (module_and_script_tests as *mut Input).add(208);
             (*v_208).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_208).source,
                 c"for (const j of x) { [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19321,7 +19255,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_208).location, &raw const top);
             let v_209 = (module_and_script_tests as *mut Input).add(209);
             (*v_209).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_209).source,
                 c"for (const j of x) { var foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19329,7 +19263,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_209).location, &raw const top);
             let v_210 = (module_and_script_tests as *mut Input).add(210);
             (*v_210).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_210).source,
                 c"for (const j of x) { var [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19337,7 +19271,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_210).location, &raw const top);
             let v_211 = (module_and_script_tests as *mut Input).add(211);
             (*v_211).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_211).source,
                 c"for (const j of x) { var [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19345,7 +19279,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_211).location, &raw const top);
             let v_212 = (module_and_script_tests as *mut Input).add(212);
             (*v_212).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_212).source,
                 c"for (const j of x) { var foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19353,7 +19287,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_212).location, &raw const top);
             let v_213 = (module_and_script_tests as *mut Input).add(213);
             (*v_213).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_213).source,
                 c"for (const j of x) { var foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19361,7 +19295,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_213).location, &raw const top);
             let v_214 = (module_and_script_tests as *mut Input).add(214);
             (*v_214).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_214).source,
                 c"for (const j of x) { var foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19369,7 +19303,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_214).location, &raw const top);
             let v_215 = (module_and_script_tests as *mut Input).add(215);
             (*v_215).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_215).source,
                 c"for (const j of x) { let foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19381,7 +19315,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_216 = (module_and_script_tests as *mut Input).add(216);
             (*v_216).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_216).source,
                 c"for (const j of x) { let foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19393,7 +19327,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_217 = (module_and_script_tests as *mut Input).add(217);
             (*v_217).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_217).source,
                 c"for (const j of x) { let foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19405,7 +19339,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_218 = (module_and_script_tests as *mut Input).add(218);
             (*v_218).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_218).source,
                 c"for (const j of x) { let foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19417,7 +19351,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_219 = (module_and_script_tests as *mut Input).add(219);
             (*v_219).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_219).source,
                 c"for (const j of x) { let [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19429,7 +19363,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_220 = (module_and_script_tests as *mut Input).add(220);
             (*v_220).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_220).source,
                 c"for (const j of x) { const foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19441,7 +19375,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_221 = (module_and_script_tests as *mut Input).add(221);
             (*v_221).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_221).source,
                 c"for (const j of x) { const [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19453,7 +19387,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_222 = (module_and_script_tests as *mut Input).add(222);
             (*v_222).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_222).source,
                 c"for (const j of x) { function foo() {return j} }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19465,7 +19399,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_223 = (module_and_script_tests as *mut Input).add(223);
             (*v_223).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_223).source,
                 c"for (const {j} of x) { foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19473,7 +19407,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_223).location, &raw const top);
             let v_224 = (module_and_script_tests as *mut Input).add(224);
             (*v_224).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_224).source,
                 c"for (const {j} of x) { [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19481,7 +19415,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_224).location, &raw const top);
             let v_225 = (module_and_script_tests as *mut Input).add(225);
             (*v_225).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_225).source,
                 c"for (const {j} of x) { [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19489,7 +19423,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_225).location, &raw const top);
             let v_226 = (module_and_script_tests as *mut Input).add(226);
             (*v_226).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_226).source,
                 c"for (const {j} of x) { var foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19497,7 +19431,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_226).location, &raw const top);
             let v_227 = (module_and_script_tests as *mut Input).add(227);
             (*v_227).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_227).source,
                 c"for (const {j} of x) { var [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19505,7 +19439,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_227).location, &raw const top);
             let v_228 = (module_and_script_tests as *mut Input).add(228);
             (*v_228).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_228).source,
                 c"for (const {j} of x) { var [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19513,7 +19447,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_228).location, &raw const top);
             let v_229 = (module_and_script_tests as *mut Input).add(229);
             (*v_229).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_229).source,
                 c"for (const {j} of x) { var foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19521,7 +19455,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_229).location, &raw const top);
             let v_230 = (module_and_script_tests as *mut Input).add(230);
             (*v_230).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_230).source,
                 c"for (const {j} of x) { var foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19529,7 +19463,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_230).location, &raw const top);
             let v_231 = (module_and_script_tests as *mut Input).add(231);
             (*v_231).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_231).source,
                 c"for (const {j} of x) { var foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19537,7 +19471,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_231).location, &raw const top);
             let v_232 = (module_and_script_tests as *mut Input).add(232);
             (*v_232).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_232).source,
                 c"for (const {j} of x) { let foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19549,7 +19483,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_233 = (module_and_script_tests as *mut Input).add(233);
             (*v_233).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_233).source,
                 c"for (const {j} of x) { let foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19561,7 +19495,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_234 = (module_and_script_tests as *mut Input).add(234);
             (*v_234).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_234).source,
                 c"for (const {j} of x) { let foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19573,7 +19507,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_235 = (module_and_script_tests as *mut Input).add(235);
             (*v_235).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_235).source,
                 c"for (const {j} of x) { let foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19585,7 +19519,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_236 = (module_and_script_tests as *mut Input).add(236);
             (*v_236).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_236).source,
                 c"for (const {j} of x) { let [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19597,7 +19531,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_237 = (module_and_script_tests as *mut Input).add(237);
             (*v_237).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_237).source,
                 c"for (const {j} of x) { const foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19609,7 +19543,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_238 = (module_and_script_tests as *mut Input).add(238);
             (*v_238).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_238).source,
                 c"for (const {j} of x) { const [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19621,7 +19555,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_239 = (module_and_script_tests as *mut Input).add(239);
             (*v_239).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_239).source,
                 c"for (const {j} of x) { function foo() {return j} }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19633,11 +19567,15 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_240 = (module_and_script_tests as *mut Input).add(240);
             (*v_240).assigned = true;
-            string::ctor_0(&raw mut (*v_240).source, c"for (j in x) { foo = j }".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                &raw mut (*v_240).source,
+                c"for (j in x) { foo = j }".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_240).location, &raw const top);
             let v_241 = (module_and_script_tests as *mut Input).add(241);
             (*v_241).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_241).source,
                 c"for (j in x) { [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19645,7 +19583,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_241).location, &raw const top);
             let v_242 = (module_and_script_tests as *mut Input).add(242);
             (*v_242).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_242).source,
                 c"for (j in x) { [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19653,7 +19591,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_242).location, &raw const top);
             let v_243 = (module_and_script_tests as *mut Input).add(243);
             (*v_243).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_243).source,
                 c"for (j in x) { var foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19661,7 +19599,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_243).location, &raw const top);
             let v_244 = (module_and_script_tests as *mut Input).add(244);
             (*v_244).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_244).source,
                 c"for (j in x) { var [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19669,7 +19607,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_244).location, &raw const top);
             let v_245 = (module_and_script_tests as *mut Input).add(245);
             (*v_245).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_245).source,
                 c"for (j in x) { var [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19677,7 +19615,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_245).location, &raw const top);
             let v_246 = (module_and_script_tests as *mut Input).add(246);
             (*v_246).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_246).source,
                 c"for (j in x) { var foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19685,7 +19623,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_246).location, &raw const top);
             let v_247 = (module_and_script_tests as *mut Input).add(247);
             (*v_247).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_247).source,
                 c"for (j in x) { var foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19693,7 +19631,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_247).location, &raw const top);
             let v_248 = (module_and_script_tests as *mut Input).add(248);
             (*v_248).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_248).source,
                 c"for (j in x) { var foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19701,7 +19639,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_248).location, &raw const top);
             let v_249 = (module_and_script_tests as *mut Input).add(249);
             (*v_249).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_249).source,
                 c"for (j in x) { let foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19713,7 +19651,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_250 = (module_and_script_tests as *mut Input).add(250);
             (*v_250).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_250).source,
                 c"for (j in x) { let foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19725,7 +19663,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_251 = (module_and_script_tests as *mut Input).add(251);
             (*v_251).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_251).source,
                 c"for (j in x) { let foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19737,7 +19675,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_252 = (module_and_script_tests as *mut Input).add(252);
             (*v_252).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_252).source,
                 c"for (j in x) { let foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19749,7 +19687,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_253 = (module_and_script_tests as *mut Input).add(253);
             (*v_253).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_253).source,
                 c"for (j in x) { let [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19761,7 +19699,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_254 = (module_and_script_tests as *mut Input).add(254);
             (*v_254).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_254).source,
                 c"for (j in x) { const foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19773,7 +19711,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_255 = (module_and_script_tests as *mut Input).add(255);
             (*v_255).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_255).source,
                 c"for (j in x) { const [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19785,7 +19723,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_256 = (module_and_script_tests as *mut Input).add(256);
             (*v_256).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_256).source,
                 c"for (j in x) { function foo() {return j} }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19797,7 +19735,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_257 = (module_and_script_tests as *mut Input).add(257);
             (*v_257).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_257).source,
                 c"for ({j} in x) { foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19805,7 +19743,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_257).location, &raw const top);
             let v_258 = (module_and_script_tests as *mut Input).add(258);
             (*v_258).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_258).source,
                 c"for ({j} in x) { [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19813,7 +19751,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_258).location, &raw const top);
             let v_259 = (module_and_script_tests as *mut Input).add(259);
             (*v_259).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_259).source,
                 c"for ({j} in x) { [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19821,7 +19759,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_259).location, &raw const top);
             let v_260 = (module_and_script_tests as *mut Input).add(260);
             (*v_260).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_260).source,
                 c"for ({j} in x) { var foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19829,7 +19767,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_260).location, &raw const top);
             let v_261 = (module_and_script_tests as *mut Input).add(261);
             (*v_261).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_261).source,
                 c"for ({j} in x) { var [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19837,7 +19775,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_261).location, &raw const top);
             let v_262 = (module_and_script_tests as *mut Input).add(262);
             (*v_262).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_262).source,
                 c"for ({j} in x) { var [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19845,7 +19783,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_262).location, &raw const top);
             let v_263 = (module_and_script_tests as *mut Input).add(263);
             (*v_263).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_263).source,
                 c"for ({j} in x) { var foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19853,7 +19791,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_263).location, &raw const top);
             let v_264 = (module_and_script_tests as *mut Input).add(264);
             (*v_264).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_264).source,
                 c"for ({j} in x) { var foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19861,7 +19799,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_264).location, &raw const top);
             let v_265 = (module_and_script_tests as *mut Input).add(265);
             (*v_265).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_265).source,
                 c"for ({j} in x) { var foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19869,7 +19807,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_265).location, &raw const top);
             let v_266 = (module_and_script_tests as *mut Input).add(266);
             (*v_266).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_266).source,
                 c"for ({j} in x) { let foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19881,7 +19819,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_267 = (module_and_script_tests as *mut Input).add(267);
             (*v_267).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_267).source,
                 c"for ({j} in x) { let foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19893,7 +19831,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_268 = (module_and_script_tests as *mut Input).add(268);
             (*v_268).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_268).source,
                 c"for ({j} in x) { let foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19905,7 +19843,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_269 = (module_and_script_tests as *mut Input).add(269);
             (*v_269).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_269).source,
                 c"for ({j} in x) { let foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19917,7 +19855,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_270 = (module_and_script_tests as *mut Input).add(270);
             (*v_270).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_270).source,
                 c"for ({j} in x) { let [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19929,7 +19867,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_271 = (module_and_script_tests as *mut Input).add(271);
             (*v_271).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_271).source,
                 c"for ({j} in x) { const foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19941,7 +19879,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_272 = (module_and_script_tests as *mut Input).add(272);
             (*v_272).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_272).source,
                 c"for ({j} in x) { const [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19953,7 +19891,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_273 = (module_and_script_tests as *mut Input).add(273);
             (*v_273).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_273).source,
                 c"for ({j} in x) { function foo() {return j} }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19965,7 +19903,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_274 = (module_and_script_tests as *mut Input).add(274);
             (*v_274).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_274).source,
                 c"for (var j in x) { foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19973,7 +19911,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_274).location, &raw const top);
             let v_275 = (module_and_script_tests as *mut Input).add(275);
             (*v_275).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_275).source,
                 c"for (var j in x) { [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19981,7 +19919,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_275).location, &raw const top);
             let v_276 = (module_and_script_tests as *mut Input).add(276);
             (*v_276).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_276).source,
                 c"for (var j in x) { [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19989,7 +19927,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_276).location, &raw const top);
             let v_277 = (module_and_script_tests as *mut Input).add(277);
             (*v_277).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_277).source,
                 c"for (var j in x) { var foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -19997,7 +19935,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_277).location, &raw const top);
             let v_278 = (module_and_script_tests as *mut Input).add(278);
             (*v_278).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_278).source,
                 c"for (var j in x) { var [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20005,7 +19943,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_278).location, &raw const top);
             let v_279 = (module_and_script_tests as *mut Input).add(279);
             (*v_279).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_279).source,
                 c"for (var j in x) { var [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20013,7 +19951,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_279).location, &raw const top);
             let v_280 = (module_and_script_tests as *mut Input).add(280);
             (*v_280).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_280).source,
                 c"for (var j in x) { var foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20021,7 +19959,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_280).location, &raw const top);
             let v_281 = (module_and_script_tests as *mut Input).add(281);
             (*v_281).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_281).source,
                 c"for (var j in x) { var foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20029,7 +19967,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_281).location, &raw const top);
             let v_282 = (module_and_script_tests as *mut Input).add(282);
             (*v_282).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_282).source,
                 c"for (var j in x) { var foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20037,7 +19975,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_282).location, &raw const top);
             let v_283 = (module_and_script_tests as *mut Input).add(283);
             (*v_283).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_283).source,
                 c"for (var j in x) { let foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20049,7 +19987,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_284 = (module_and_script_tests as *mut Input).add(284);
             (*v_284).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_284).source,
                 c"for (var j in x) { let foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20061,7 +19999,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_285 = (module_and_script_tests as *mut Input).add(285);
             (*v_285).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_285).source,
                 c"for (var j in x) { let foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20073,7 +20011,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_286 = (module_and_script_tests as *mut Input).add(286);
             (*v_286).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_286).source,
                 c"for (var j in x) { let foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20085,7 +20023,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_287 = (module_and_script_tests as *mut Input).add(287);
             (*v_287).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_287).source,
                 c"for (var j in x) { let [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20097,7 +20035,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_288 = (module_and_script_tests as *mut Input).add(288);
             (*v_288).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_288).source,
                 c"for (var j in x) { const foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20109,7 +20047,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_289 = (module_and_script_tests as *mut Input).add(289);
             (*v_289).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_289).source,
                 c"for (var j in x) { const [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20121,7 +20059,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_290 = (module_and_script_tests as *mut Input).add(290);
             (*v_290).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_290).source,
                 c"for (var j in x) { function foo() {return j} }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20133,7 +20071,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_291 = (module_and_script_tests as *mut Input).add(291);
             (*v_291).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_291).source,
                 c"for (var {j} in x) { foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20141,7 +20079,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_291).location, &raw const top);
             let v_292 = (module_and_script_tests as *mut Input).add(292);
             (*v_292).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_292).source,
                 c"for (var {j} in x) { [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20149,7 +20087,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_292).location, &raw const top);
             let v_293 = (module_and_script_tests as *mut Input).add(293);
             (*v_293).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_293).source,
                 c"for (var {j} in x) { [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20157,7 +20095,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_293).location, &raw const top);
             let v_294 = (module_and_script_tests as *mut Input).add(294);
             (*v_294).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_294).source,
                 c"for (var {j} in x) { var foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20165,7 +20103,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_294).location, &raw const top);
             let v_295 = (module_and_script_tests as *mut Input).add(295);
             (*v_295).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_295).source,
                 c"for (var {j} in x) { var [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20173,7 +20111,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_295).location, &raw const top);
             let v_296 = (module_and_script_tests as *mut Input).add(296);
             (*v_296).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_296).source,
                 c"for (var {j} in x) { var [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20181,7 +20119,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_296).location, &raw const top);
             let v_297 = (module_and_script_tests as *mut Input).add(297);
             (*v_297).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_297).source,
                 c"for (var {j} in x) { var foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20189,7 +20127,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_297).location, &raw const top);
             let v_298 = (module_and_script_tests as *mut Input).add(298);
             (*v_298).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_298).source,
                 c"for (var {j} in x) { var foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20197,7 +20135,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_298).location, &raw const top);
             let v_299 = (module_and_script_tests as *mut Input).add(299);
             (*v_299).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_299).source,
                 c"for (var {j} in x) { var foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20205,7 +20143,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_299).location, &raw const top);
             let v_300 = (module_and_script_tests as *mut Input).add(300);
             (*v_300).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_300).source,
                 c"for (var {j} in x) { let foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20217,7 +20155,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_301 = (module_and_script_tests as *mut Input).add(301);
             (*v_301).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_301).source,
                 c"for (var {j} in x) { let foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20229,7 +20167,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_302 = (module_and_script_tests as *mut Input).add(302);
             (*v_302).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_302).source,
                 c"for (var {j} in x) { let foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20241,7 +20179,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_303 = (module_and_script_tests as *mut Input).add(303);
             (*v_303).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_303).source,
                 c"for (var {j} in x) { let foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20253,7 +20191,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_304 = (module_and_script_tests as *mut Input).add(304);
             (*v_304).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_304).source,
                 c"for (var {j} in x) { let [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20265,7 +20203,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_305 = (module_and_script_tests as *mut Input).add(305);
             (*v_305).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_305).source,
                 c"for (var {j} in x) { const foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20277,7 +20215,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_306 = (module_and_script_tests as *mut Input).add(306);
             (*v_306).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_306).source,
                 c"for (var {j} in x) { const [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20289,7 +20227,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_307 = (module_and_script_tests as *mut Input).add(307);
             (*v_307).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_307).source,
                 c"for (var {j} in x) { function foo() {return j} }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20301,7 +20239,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_308 = (module_and_script_tests as *mut Input).add(308);
             (*v_308).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_308).source,
                 c"for (let j in x) { foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20309,7 +20247,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_308).location, &raw const top);
             let v_309 = (module_and_script_tests as *mut Input).add(309);
             (*v_309).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_309).source,
                 c"for (let j in x) { [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20317,7 +20255,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_309).location, &raw const top);
             let v_310 = (module_and_script_tests as *mut Input).add(310);
             (*v_310).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_310).source,
                 c"for (let j in x) { [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20325,7 +20263,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_310).location, &raw const top);
             let v_311 = (module_and_script_tests as *mut Input).add(311);
             (*v_311).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_311).source,
                 c"for (let j in x) { var foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20333,7 +20271,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_311).location, &raw const top);
             let v_312 = (module_and_script_tests as *mut Input).add(312);
             (*v_312).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_312).source,
                 c"for (let j in x) { var [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20341,7 +20279,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_312).location, &raw const top);
             let v_313 = (module_and_script_tests as *mut Input).add(313);
             (*v_313).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_313).source,
                 c"for (let j in x) { var [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20349,7 +20287,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_313).location, &raw const top);
             let v_314 = (module_and_script_tests as *mut Input).add(314);
             (*v_314).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_314).source,
                 c"for (let j in x) { var foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20357,7 +20295,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_314).location, &raw const top);
             let v_315 = (module_and_script_tests as *mut Input).add(315);
             (*v_315).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_315).source,
                 c"for (let j in x) { var foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20365,7 +20303,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_315).location, &raw const top);
             let v_316 = (module_and_script_tests as *mut Input).add(316);
             (*v_316).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_316).source,
                 c"for (let j in x) { var foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20373,7 +20311,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_316).location, &raw const top);
             let v_317 = (module_and_script_tests as *mut Input).add(317);
             (*v_317).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_317).source,
                 c"for (let j in x) { let foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20385,7 +20323,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_318 = (module_and_script_tests as *mut Input).add(318);
             (*v_318).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_318).source,
                 c"for (let j in x) { let foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20397,7 +20335,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_319 = (module_and_script_tests as *mut Input).add(319);
             (*v_319).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_319).source,
                 c"for (let j in x) { let foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20409,7 +20347,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_320 = (module_and_script_tests as *mut Input).add(320);
             (*v_320).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_320).source,
                 c"for (let j in x) { let foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20421,7 +20359,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_321 = (module_and_script_tests as *mut Input).add(321);
             (*v_321).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_321).source,
                 c"for (let j in x) { let [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20433,7 +20371,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_322 = (module_and_script_tests as *mut Input).add(322);
             (*v_322).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_322).source,
                 c"for (let j in x) { const foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20445,7 +20383,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_323 = (module_and_script_tests as *mut Input).add(323);
             (*v_323).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_323).source,
                 c"for (let j in x) { const [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20457,7 +20395,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_324 = (module_and_script_tests as *mut Input).add(324);
             (*v_324).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_324).source,
                 c"for (let j in x) { function foo() {return j} }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20469,7 +20407,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_325 = (module_and_script_tests as *mut Input).add(325);
             (*v_325).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_325).source,
                 c"for (let {j} in x) { foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20477,7 +20415,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_325).location, &raw const top);
             let v_326 = (module_and_script_tests as *mut Input).add(326);
             (*v_326).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_326).source,
                 c"for (let {j} in x) { [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20485,7 +20423,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_326).location, &raw const top);
             let v_327 = (module_and_script_tests as *mut Input).add(327);
             (*v_327).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_327).source,
                 c"for (let {j} in x) { [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20493,7 +20431,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_327).location, &raw const top);
             let v_328 = (module_and_script_tests as *mut Input).add(328);
             (*v_328).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_328).source,
                 c"for (let {j} in x) { var foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20501,7 +20439,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_328).location, &raw const top);
             let v_329 = (module_and_script_tests as *mut Input).add(329);
             (*v_329).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_329).source,
                 c"for (let {j} in x) { var [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20509,7 +20447,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_329).location, &raw const top);
             let v_330 = (module_and_script_tests as *mut Input).add(330);
             (*v_330).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_330).source,
                 c"for (let {j} in x) { var [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20517,7 +20455,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_330).location, &raw const top);
             let v_331 = (module_and_script_tests as *mut Input).add(331);
             (*v_331).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_331).source,
                 c"for (let {j} in x) { var foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20525,7 +20463,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_331).location, &raw const top);
             let v_332 = (module_and_script_tests as *mut Input).add(332);
             (*v_332).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_332).source,
                 c"for (let {j} in x) { var foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20533,7 +20471,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_332).location, &raw const top);
             let v_333 = (module_and_script_tests as *mut Input).add(333);
             (*v_333).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_333).source,
                 c"for (let {j} in x) { var foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20541,7 +20479,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_333).location, &raw const top);
             let v_334 = (module_and_script_tests as *mut Input).add(334);
             (*v_334).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_334).source,
                 c"for (let {j} in x) { let foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20553,7 +20491,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_335 = (module_and_script_tests as *mut Input).add(335);
             (*v_335).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_335).source,
                 c"for (let {j} in x) { let foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20565,7 +20503,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_336 = (module_and_script_tests as *mut Input).add(336);
             (*v_336).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_336).source,
                 c"for (let {j} in x) { let foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20577,7 +20515,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_337 = (module_and_script_tests as *mut Input).add(337);
             (*v_337).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_337).source,
                 c"for (let {j} in x) { let foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20589,7 +20527,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_338 = (module_and_script_tests as *mut Input).add(338);
             (*v_338).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_338).source,
                 c"for (let {j} in x) { let [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20601,7 +20539,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_339 = (module_and_script_tests as *mut Input).add(339);
             (*v_339).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_339).source,
                 c"for (let {j} in x) { const foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20613,7 +20551,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_340 = (module_and_script_tests as *mut Input).add(340);
             (*v_340).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_340).source,
                 c"for (let {j} in x) { const [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20625,7 +20563,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_341 = (module_and_script_tests as *mut Input).add(341);
             (*v_341).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_341).source,
                 c"for (let {j} in x) { function foo() {return j} }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20637,7 +20575,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_342 = (module_and_script_tests as *mut Input).add(342);
             (*v_342).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_342).source,
                 c"for (const j in x) { foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20645,7 +20583,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_342).location, &raw const top);
             let v_343 = (module_and_script_tests as *mut Input).add(343);
             (*v_343).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_343).source,
                 c"for (const j in x) { [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20653,7 +20591,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_343).location, &raw const top);
             let v_344 = (module_and_script_tests as *mut Input).add(344);
             (*v_344).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_344).source,
                 c"for (const j in x) { [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20661,7 +20599,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_344).location, &raw const top);
             let v_345 = (module_and_script_tests as *mut Input).add(345);
             (*v_345).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_345).source,
                 c"for (const j in x) { var foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20669,7 +20607,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_345).location, &raw const top);
             let v_346 = (module_and_script_tests as *mut Input).add(346);
             (*v_346).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_346).source,
                 c"for (const j in x) { var [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20677,7 +20615,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_346).location, &raw const top);
             let v_347 = (module_and_script_tests as *mut Input).add(347);
             (*v_347).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_347).source,
                 c"for (const j in x) { var [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20685,7 +20623,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_347).location, &raw const top);
             let v_348 = (module_and_script_tests as *mut Input).add(348);
             (*v_348).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_348).source,
                 c"for (const j in x) { var foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20693,7 +20631,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_348).location, &raw const top);
             let v_349 = (module_and_script_tests as *mut Input).add(349);
             (*v_349).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_349).source,
                 c"for (const j in x) { var foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20701,7 +20639,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_349).location, &raw const top);
             let v_350 = (module_and_script_tests as *mut Input).add(350);
             (*v_350).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_350).source,
                 c"for (const j in x) { var foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20709,7 +20647,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_350).location, &raw const top);
             let v_351 = (module_and_script_tests as *mut Input).add(351);
             (*v_351).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_351).source,
                 c"for (const j in x) { let foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20721,7 +20659,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_352 = (module_and_script_tests as *mut Input).add(352);
             (*v_352).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_352).source,
                 c"for (const j in x) { let foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20733,7 +20671,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_353 = (module_and_script_tests as *mut Input).add(353);
             (*v_353).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_353).source,
                 c"for (const j in x) { let foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20745,7 +20683,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_354 = (module_and_script_tests as *mut Input).add(354);
             (*v_354).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_354).source,
                 c"for (const j in x) { let foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20757,7 +20695,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_355 = (module_and_script_tests as *mut Input).add(355);
             (*v_355).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_355).source,
                 c"for (const j in x) { let [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20769,7 +20707,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_356 = (module_and_script_tests as *mut Input).add(356);
             (*v_356).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_356).source,
                 c"for (const j in x) { const foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20781,7 +20719,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_357 = (module_and_script_tests as *mut Input).add(357);
             (*v_357).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_357).source,
                 c"for (const j in x) { const [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20793,7 +20731,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_358 = (module_and_script_tests as *mut Input).add(358);
             (*v_358).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_358).source,
                 c"for (const j in x) { function foo() {return j} }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20805,7 +20743,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_359 = (module_and_script_tests as *mut Input).add(359);
             (*v_359).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_359).source,
                 c"for (const {j} in x) { foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20813,7 +20751,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_359).location, &raw const top);
             let v_360 = (module_and_script_tests as *mut Input).add(360);
             (*v_360).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_360).source,
                 c"for (const {j} in x) { [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20821,7 +20759,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_360).location, &raw const top);
             let v_361 = (module_and_script_tests as *mut Input).add(361);
             (*v_361).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_361).source,
                 c"for (const {j} in x) { [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20829,7 +20767,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_361).location, &raw const top);
             let v_362 = (module_and_script_tests as *mut Input).add(362);
             (*v_362).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_362).source,
                 c"for (const {j} in x) { var foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20837,7 +20775,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_362).location, &raw const top);
             let v_363 = (module_and_script_tests as *mut Input).add(363);
             (*v_363).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_363).source,
                 c"for (const {j} in x) { var [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20845,7 +20783,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_363).location, &raw const top);
             let v_364 = (module_and_script_tests as *mut Input).add(364);
             (*v_364).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_364).source,
                 c"for (const {j} in x) { var [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20853,7 +20791,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_364).location, &raw const top);
             let v_365 = (module_and_script_tests as *mut Input).add(365);
             (*v_365).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_365).source,
                 c"for (const {j} in x) { var foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20861,7 +20799,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_365).location, &raw const top);
             let v_366 = (module_and_script_tests as *mut Input).add(366);
             (*v_366).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_366).source,
                 c"for (const {j} in x) { var foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20869,7 +20807,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_366).location, &raw const top);
             let v_367 = (module_and_script_tests as *mut Input).add(367);
             (*v_367).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_367).source,
                 c"for (const {j} in x) { var foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20877,7 +20815,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_367).location, &raw const top);
             let v_368 = (module_and_script_tests as *mut Input).add(368);
             (*v_368).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_368).source,
                 c"for (const {j} in x) { let foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20889,7 +20827,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_369 = (module_and_script_tests as *mut Input).add(369);
             (*v_369).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_369).source,
                 c"for (const {j} in x) { let foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20901,7 +20839,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_370 = (module_and_script_tests as *mut Input).add(370);
             (*v_370).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_370).source,
                 c"for (const {j} in x) { let foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20913,7 +20851,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_371 = (module_and_script_tests as *mut Input).add(371);
             (*v_371).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_371).source,
                 c"for (const {j} in x) { let foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20925,7 +20863,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_372 = (module_and_script_tests as *mut Input).add(372);
             (*v_372).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_372).source,
                 c"for (const {j} in x) { let [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20937,7 +20875,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_373 = (module_and_script_tests as *mut Input).add(373);
             (*v_373).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_373).source,
                 c"for (const {j} in x) { const foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20949,7 +20887,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_374 = (module_and_script_tests as *mut Input).add(374);
             (*v_374).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_374).source,
                 c"for (const {j} in x) { const [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20961,7 +20899,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_375 = (module_and_script_tests as *mut Input).add(375);
             (*v_375).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_375).source,
                 c"for (const {j} in x) { function foo() {return j} }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20973,15 +20911,23 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_376 = (module_and_script_tests as *mut Input).add(376);
             (*v_376).assigned = true;
-            string::ctor_0(&raw mut (*v_376).source, c"while (j) { foo = j }".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                &raw mut (*v_376).source,
+                c"while (j) { foo = j }".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_376).location, &raw const top);
             let v_377 = (module_and_script_tests as *mut Input).add(377);
             (*v_377).assigned = true;
-            string::ctor_0(&raw mut (*v_377).source, c"while (j) { [foo] = [j] }".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                &raw mut (*v_377).source,
+                c"while (j) { [foo] = [j] }".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_377).location, &raw const top);
             let v_378 = (module_and_script_tests as *mut Input).add(378);
             (*v_378).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_378).source,
                 c"while (j) { [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -20989,11 +20935,15 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_378).location, &raw const top);
             let v_379 = (module_and_script_tests as *mut Input).add(379);
             (*v_379).assigned = true;
-            string::ctor_0(&raw mut (*v_379).source, c"while (j) { var foo = j }".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                &raw mut (*v_379).source,
+                c"while (j) { var foo = j }".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_379).location, &raw const top);
             let v_380 = (module_and_script_tests as *mut Input).add(380);
             (*v_380).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_380).source,
                 c"while (j) { var [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -21001,7 +20951,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_380).location, &raw const top);
             let v_381 = (module_and_script_tests as *mut Input).add(381);
             (*v_381).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_381).source,
                 c"while (j) { var [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -21009,7 +20959,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_381).location, &raw const top);
             let v_382 = (module_and_script_tests as *mut Input).add(382);
             (*v_382).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_382).source,
                 c"while (j) { var foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -21017,7 +20967,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_382).location, &raw const top);
             let v_383 = (module_and_script_tests as *mut Input).add(383);
             (*v_383).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_383).source,
                 c"while (j) { var foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -21025,7 +20975,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_383).location, &raw const top);
             let v_384 = (module_and_script_tests as *mut Input).add(384);
             (*v_384).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_384).source,
                 c"while (j) { var foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -21033,7 +20983,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_384).location, &raw const top);
             let v_385 = (module_and_script_tests as *mut Input).add(385);
             (*v_385).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_385).source,
                 c"while (j) { let foo; foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -21045,7 +20995,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_386 = (module_and_script_tests as *mut Input).add(386);
             (*v_386).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_386).source,
                 c"while (j) { let foo; [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -21057,7 +21007,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_387 = (module_and_script_tests as *mut Input).add(387);
             (*v_387).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_387).source,
                 c"while (j) { let foo; [[foo]=[42]] = [] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -21069,7 +21019,11 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_388 = (module_and_script_tests as *mut Input).add(388);
             (*v_388).assigned = false;
-            string::ctor_0(&raw mut (*v_388).source, c"while (j) { let foo = j }".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                &raw mut (*v_388).source,
+                c"while (j) { let foo = j }".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             let t_591: [u32; 1] = [0];
             vector_BigO::__Cr_ctor_T_494ed(
                 &raw mut (*v_388).location,
@@ -21077,7 +21031,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_389 = (module_and_script_tests as *mut Input).add(389);
             (*v_389).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_389).source,
                 c"while (j) { let [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -21089,7 +21043,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_390 = (module_and_script_tests as *mut Input).add(390);
             (*v_390).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_390).source,
                 c"while (j) { const foo = j }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -21101,7 +21055,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_391 = (module_and_script_tests as *mut Input).add(391);
             (*v_391).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_391).source,
                 c"while (j) { const [foo] = [j] }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -21113,7 +21067,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_392 = (module_and_script_tests as *mut Input).add(392);
             (*v_392).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_392).source,
                 c"while (j) { function foo() {return j} }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -21125,11 +21079,15 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_393 = (module_and_script_tests as *mut Input).add(393);
             (*v_393).assigned = true;
-            string::ctor_0(&raw mut (*v_393).source, c"do { foo = j } while (j)".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                &raw mut (*v_393).source,
+                c"do { foo = j } while (j)".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_393).location, &raw const top);
             let v_394 = (module_and_script_tests as *mut Input).add(394);
             (*v_394).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_394).source,
                 c"do { [foo] = [j] } while (j)".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -21137,7 +21095,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_394).location, &raw const top);
             let v_395 = (module_and_script_tests as *mut Input).add(395);
             (*v_395).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_395).source,
                 c"do { [[foo]=[42]] = [] } while (j)".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -21145,7 +21103,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_395).location, &raw const top);
             let v_396 = (module_and_script_tests as *mut Input).add(396);
             (*v_396).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_396).source,
                 c"do { var foo = j } while (j)".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -21153,7 +21111,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_396).location, &raw const top);
             let v_397 = (module_and_script_tests as *mut Input).add(397);
             (*v_397).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_397).source,
                 c"do { var [foo] = [j] } while (j)".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -21161,7 +21119,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_397).location, &raw const top);
             let v_398 = (module_and_script_tests as *mut Input).add(398);
             (*v_398).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_398).source,
                 c"do { var [[foo]=[42]] = [] } while (j)".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -21169,7 +21127,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_398).location, &raw const top);
             let v_399 = (module_and_script_tests as *mut Input).add(399);
             (*v_399).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_399).source,
                 c"do { var foo; foo = j } while (j)".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -21177,7 +21135,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_399).location, &raw const top);
             let v_400 = (module_and_script_tests as *mut Input).add(400);
             (*v_400).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_400).source,
                 c"do { var foo; [foo] = [j] } while (j)".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -21185,7 +21143,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_400).location, &raw const top);
             let v_401 = (module_and_script_tests as *mut Input).add(401);
             (*v_401).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_401).source,
                 c"do { var foo; [[foo]=[42]] = [] } while (j)".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -21193,7 +21151,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_401).location, &raw const top);
             let v_402 = (module_and_script_tests as *mut Input).add(402);
             (*v_402).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_402).source,
                 c"do { let foo; foo = j } while (j)".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -21205,7 +21163,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_403 = (module_and_script_tests as *mut Input).add(403);
             (*v_403).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_403).source,
                 c"do { let foo; [foo] = [j] } while (j)".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -21217,7 +21175,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_404 = (module_and_script_tests as *mut Input).add(404);
             (*v_404).assigned = true;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_404).source,
                 c"do { let foo; [[foo]=[42]] = [] } while (j)".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -21229,7 +21187,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_405 = (module_and_script_tests as *mut Input).add(405);
             (*v_405).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_405).source,
                 c"do { let foo = j } while (j)".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -21241,7 +21199,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_406 = (module_and_script_tests as *mut Input).add(406);
             (*v_406).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_406).source,
                 c"do { let [foo] = [j] } while (j)".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -21253,7 +21211,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_407 = (module_and_script_tests as *mut Input).add(407);
             (*v_407).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_407).source,
                 c"do { const foo = j } while (j)".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -21265,7 +21223,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_408 = (module_and_script_tests as *mut Input).add(408);
             (*v_408).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_408).source,
                 c"do { const [foo] = [j] } while (j)".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -21277,7 +21235,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             );
             let v_409 = (module_and_script_tests as *mut Input).add(409);
             (*v_409).assigned = false;
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_409).source,
                 c"do { function foo() {return j} } while (j)".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -21290,7 +21248,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
         let _module_and_script_tests = rt::guard(module_and_script_tests);
         rt::local!(script_only_tests, [Input; 24]);
         (*(script_only_tests as *mut Input)).assigned = true;
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             &raw mut (*(script_only_tests as *mut Input)).source,
             c"for (j=x; j<10; ++j) { function foo() {return j} }".as_ptr(),
             rt::zeroed!(allocator<i8>),
@@ -21298,7 +21256,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
         vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*(script_only_tests as *mut Input)).location, &raw const top);
         let v_603 = (script_only_tests as *mut Input).add(1);
         (*v_603).assigned = true;
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             &raw mut (*v_603).source,
             c"for ({j}=x; j<10; ++j) { function foo() {return j} }".as_ptr(),
             rt::zeroed!(allocator<i8>),
@@ -21306,7 +21264,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
         vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_603).location, &raw const top);
         let v_604 = (script_only_tests as *mut Input).add(2);
         (*v_604).assigned = true;
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             &raw mut (*v_604).source,
             c"for (var j=x; j<10; ++j) { function foo() {return j} }".as_ptr(),
             rt::zeroed!(allocator<i8>),
@@ -21314,7 +21272,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
         vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_604).location, &raw const top);
         let v_605 = (script_only_tests as *mut Input).add(3);
         (*v_605).assigned = true;
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             &raw mut (*v_605).source,
             c"for (var {j}=x; j<10; ++j) { function foo() {return j} }".as_ptr(),
             rt::zeroed!(allocator<i8>),
@@ -21322,7 +21280,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
         vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_605).location, &raw const top);
         let v_606 = (script_only_tests as *mut Input).add(4);
         (*v_606).assigned = true;
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             &raw mut (*v_606).source,
             c"for (let j=x; j<10; ++j) { function foo() {return j} }".as_ptr(),
             rt::zeroed!(allocator<i8>),
@@ -21330,7 +21288,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
         vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_606).location, &raw const top);
         let v_607 = (script_only_tests as *mut Input).add(5);
         (*v_607).assigned = true;
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             &raw mut (*v_607).source,
             c"for (let {j}=x; j<10; ++j) { function foo() {return j} }".as_ptr(),
             rt::zeroed!(allocator<i8>),
@@ -21338,7 +21296,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
         vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_607).location, &raw const top);
         let v_608 = (script_only_tests as *mut Input).add(6);
         (*v_608).assigned = true;
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             &raw mut (*v_608).source,
             c"for (j of x) { function foo() {return j} }".as_ptr(),
             rt::zeroed!(allocator<i8>),
@@ -21346,7 +21304,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
         vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_608).location, &raw const top);
         let v_609 = (script_only_tests as *mut Input).add(7);
         (*v_609).assigned = true;
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             &raw mut (*v_609).source,
             c"for ({j} of x) { function foo() {return j} }".as_ptr(),
             rt::zeroed!(allocator<i8>),
@@ -21354,7 +21312,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
         vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_609).location, &raw const top);
         let v_610 = (script_only_tests as *mut Input).add(8);
         (*v_610).assigned = true;
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             &raw mut (*v_610).source,
             c"for (var j of x) { function foo() {return j} }".as_ptr(),
             rt::zeroed!(allocator<i8>),
@@ -21362,7 +21320,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
         vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_610).location, &raw const top);
         let v_611 = (script_only_tests as *mut Input).add(9);
         (*v_611).assigned = true;
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             &raw mut (*v_611).source,
             c"for (var {j} of x) { function foo() {return j} }".as_ptr(),
             rt::zeroed!(allocator<i8>),
@@ -21370,7 +21328,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
         vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_611).location, &raw const top);
         let v_612 = (script_only_tests as *mut Input).add(10);
         (*v_612).assigned = true;
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             &raw mut (*v_612).source,
             c"for (let j of x) { function foo() {return j} }".as_ptr(),
             rt::zeroed!(allocator<i8>),
@@ -21378,7 +21336,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
         vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_612).location, &raw const top);
         let v_613 = (script_only_tests as *mut Input).add(11);
         (*v_613).assigned = true;
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             &raw mut (*v_613).source,
             c"for (let {j} of x) { function foo() {return j} }".as_ptr(),
             rt::zeroed!(allocator<i8>),
@@ -21386,7 +21344,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
         vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_613).location, &raw const top);
         let v_614 = (script_only_tests as *mut Input).add(12);
         (*v_614).assigned = true;
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             &raw mut (*v_614).source,
             c"for (const j of x) { function foo() {return j} }".as_ptr(),
             rt::zeroed!(allocator<i8>),
@@ -21394,7 +21352,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
         vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_614).location, &raw const top);
         let v_615 = (script_only_tests as *mut Input).add(13);
         (*v_615).assigned = true;
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             &raw mut (*v_615).source,
             c"for (const {j} of x) { function foo() {return j} }".as_ptr(),
             rt::zeroed!(allocator<i8>),
@@ -21402,7 +21360,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
         vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_615).location, &raw const top);
         let v_616 = (script_only_tests as *mut Input).add(14);
         (*v_616).assigned = true;
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             &raw mut (*v_616).source,
             c"for (j in x) { function foo() {return j} }".as_ptr(),
             rt::zeroed!(allocator<i8>),
@@ -21410,7 +21368,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
         vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_616).location, &raw const top);
         let v_617 = (script_only_tests as *mut Input).add(15);
         (*v_617).assigned = true;
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             &raw mut (*v_617).source,
             c"for ({j} in x) { function foo() {return j} }".as_ptr(),
             rt::zeroed!(allocator<i8>),
@@ -21418,7 +21376,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
         vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_617).location, &raw const top);
         let v_618 = (script_only_tests as *mut Input).add(16);
         (*v_618).assigned = true;
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             &raw mut (*v_618).source,
             c"for (var j in x) { function foo() {return j} }".as_ptr(),
             rt::zeroed!(allocator<i8>),
@@ -21426,7 +21384,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
         vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_618).location, &raw const top);
         let v_619 = (script_only_tests as *mut Input).add(17);
         (*v_619).assigned = true;
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             &raw mut (*v_619).source,
             c"for (var {j} in x) { function foo() {return j} }".as_ptr(),
             rt::zeroed!(allocator<i8>),
@@ -21434,7 +21392,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
         vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_619).location, &raw const top);
         let v_620 = (script_only_tests as *mut Input).add(18);
         (*v_620).assigned = true;
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             &raw mut (*v_620).source,
             c"for (let j in x) { function foo() {return j} }".as_ptr(),
             rt::zeroed!(allocator<i8>),
@@ -21442,7 +21400,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
         vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_620).location, &raw const top);
         let v_621 = (script_only_tests as *mut Input).add(19);
         (*v_621).assigned = true;
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             &raw mut (*v_621).source,
             c"for (let {j} in x) { function foo() {return j} }".as_ptr(),
             rt::zeroed!(allocator<i8>),
@@ -21450,7 +21408,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
         vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_621).location, &raw const top);
         let v_622 = (script_only_tests as *mut Input).add(20);
         (*v_622).assigned = true;
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             &raw mut (*v_622).source,
             c"for (const j in x) { function foo() {return j} }".as_ptr(),
             rt::zeroed!(allocator<i8>),
@@ -21458,7 +21416,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
         vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_622).location, &raw const top);
         let v_623 = (script_only_tests as *mut Input).add(21);
         (*v_623).assigned = true;
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             &raw mut (*v_623).source,
             c"for (const {j} in x) { function foo() {return j} }".as_ptr(),
             rt::zeroed!(allocator<i8>),
@@ -21466,7 +21424,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
         vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_623).location, &raw const top);
         let v_624 = (script_only_tests as *mut Input).add(22);
         (*v_624).assigned = true;
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             &raw mut (*v_624).source,
             c"while (j) { function foo() {return j} }".as_ptr(),
             rt::zeroed!(allocator<i8>),
@@ -21474,7 +21432,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
         vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_624).location, &raw const top);
         let v_625 = (script_only_tests as *mut Input).add(23);
         (*v_625).assigned = true;
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             &raw mut (*v_625).source,
             c"do { function foo() {return j} } while (j)".as_ptr(),
             rt::zeroed!(allocator<i8>),
@@ -21571,11 +21529,11 @@ pub static ParsingTest_MaybeAssignedInsideLoop_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_ParsingTest_MaybeAssignedInsideLoop_Test_test_info_() {
     *ParsingTest_MaybeAssignedInsideLoop_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_e62f);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"MaybeAssignedInsideLoop".as_ptr(),
@@ -21585,7 +21543,7 @@ pub unsafe fn start_ParsingTest_MaybeAssignedInsideLoop_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -21703,14 +21661,14 @@ impl ParsingTest_MaybeAssignedTopLevel_Test {
             let mut j: u32 = 0;
             while (j as usize) < rt::len(&raw const module_and_script_tests) {
                 {
-                    rt::local!(source, string);
-                    string::ctor_0(
+                    rt::local!(source, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(
                         source,
                         *(&raw mut prefixes as *mut *const i8).offset(i as isize),
                         rt::zeroed!(allocator<i8>),
                     );
                     let _source = rt::guard(source);
-                    string::op_add_assign_i8_ptr(
+                    <basic_string<i8>>::op_add_assign_i8_ptr(
                         source,
                         *(&raw mut module_and_script_tests as *mut *const i8).offset(j as isize),
                     );
@@ -21721,7 +21679,7 @@ impl ParsingTest_MaybeAssignedTopLevel_Test {
                         rt::temp!(t_1, Input);
                         let v_2 = t_1.p();
                         (*v_2).assigned = true;
-                        string::__Cr_ctor_string_ref_366d5(&raw mut (*v_2).source, source);
+                        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*v_2).source, source);
                         vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_2).location, &raw const top);
                         Input::local_ctor_Input_ref_fa1ed(input, t_1.live());
                     }
@@ -21755,14 +21713,14 @@ impl ParsingTest_MaybeAssignedTopLevel_Test {
             let mut j: u32 = 0;
             while (j as usize) < rt::len(&raw const script_only_tests) {
                 {
-                    rt::local!(source, string);
-                    string::ctor_0(
+                    rt::local!(source, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(
                         source,
                         *(&raw mut prefixes as *mut *const i8).offset(i as isize),
                         rt::zeroed!(allocator<i8>),
                     );
                     let _source_2 = rt::guard(source);
-                    string::op_add_assign_i8_ptr(
+                    <basic_string<i8>>::op_add_assign_i8_ptr(
                         source,
                         *(&raw mut script_only_tests as *mut *const i8).offset(j as isize),
                     );
@@ -21773,7 +21731,7 @@ impl ParsingTest_MaybeAssignedTopLevel_Test {
                         rt::temp!(t_4, Input);
                         let v_5 = t_4.p();
                         (*v_5).assigned = true;
-                        string::__Cr_ctor_string_ref_366d5(&raw mut (*v_5).source, source);
+                        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*v_5).source, source);
                         vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_5).location, &raw const top);
                         Input::local_ctor_Input_ref_fa1ed(input, t_4.live());
                     }
@@ -21806,11 +21764,11 @@ pub static ParsingTest_MaybeAssignedTopLevel_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_ParsingTest_MaybeAssignedTopLevel_Test_test_info_() {
     *ParsingTest_MaybeAssignedTopLevel_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_3277_13277);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"MaybeAssignedTopLevel".as_ptr(),
@@ -21820,7 +21778,7 @@ pub unsafe fn start_ParsingTest_MaybeAssignedTopLevel_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -21903,11 +21861,13 @@ impl ParsingTest_StrictModeUseCount_Test {
             [0; Isolate::kUseCounterFeatureCount as usize];
         *global_use_counts.p() = &raw mut use_counts as *mut i32;
         Isolate::SetUseCounterCallback(
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             Some(MockUseCounterCallback),
         );
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::RunJS(
+            this as *mut TestWithIsolate,
             c"\"use strict\";\nfunction bar() { var baz = 1; }".as_ptr(),
         ); // strict mode inherits
         let _cmp = CmpLTImpl_i32_i32(0, use_counts[9]);
@@ -21922,11 +21882,11 @@ pub static ParsingTest_StrictModeUseCount_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_ParsingTest_StrictModeUseCount_Test_test_info_() {
     *ParsingTest_StrictModeUseCount_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7ac7);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StrictModeUseCount".as_ptr(),
@@ -21936,7 +21896,7 @@ pub unsafe fn start_ParsingTest_StrictModeUseCount_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -22024,13 +21984,12 @@ impl ParsingTest_SloppyModeUseCount_Test {
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).lazy, false);
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).lazy_streaming, false);
         Isolate::SetUseCounterCallback(
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             Some(MockUseCounterCallback),
         );
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"function bar() { var baz = 1; }".as_ptr(),
-        );
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"function bar() { var baz = 1; }".as_ptr());
         let _cmp = CmpLTImpl_i32_i32(0, use_counts[8]);
         rt::check!(_cmp, V8_Fatal, c"0 < use_counts[v8::Isolate::kSloppyMode]");
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[9]);
@@ -22043,11 +22002,11 @@ pub static ParsingTest_SloppyModeUseCount_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_ParsingTest_SloppyModeUseCount_Test_test_info_() {
     *ParsingTest_SloppyModeUseCount_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_75c9);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SloppyModeUseCount".as_ptr(),
@@ -22057,7 +22016,7 @@ pub unsafe fn start_ParsingTest_SloppyModeUseCount_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -22144,13 +22103,12 @@ impl ParsingTest_BothModesUseCount_Test {
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).lazy, false);
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).lazy_streaming, false);
         Isolate::SetUseCounterCallback(
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             Some(MockUseCounterCallback),
         );
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"function bar() { 'use strict'; var baz = 1; }".as_ptr(),
-        );
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"function bar() { 'use strict'; var baz = 1; }".as_ptr());
         let _cmp = CmpLTImpl_i32_i32(0, use_counts[8]);
         rt::check!(_cmp, V8_Fatal, c"0 < use_counts[v8::Isolate::kSloppyMode]");
         let _cmp = CmpLTImpl_i32_i32(0, use_counts[9]);
@@ -22163,11 +22121,11 @@ pub static ParsingTest_BothModesUseCount_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_ParsingTest_BothModesUseCount_Test_test_info_() {
     *ParsingTest_BothModesUseCount_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4bfe);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BothModesUseCount".as_ptr(),
@@ -22177,7 +22135,7 @@ pub unsafe fn start_ParsingTest_BothModesUseCount_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -22292,11 +22250,11 @@ pub static ParsingTest_LineOrParagraphSeparatorAsLineTerminator_Test_test_info_:
 
 pub unsafe fn start_ParsingTest_LineOrParagraphSeparatorAsLineTerminator_Test_test_info_() {
     *ParsingTest_LineOrParagraphSeparatorAsLineTerminator_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_21c3);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LineOrParagraphSeparatorAsLineTerminator".as_ptr(),
@@ -22306,7 +22264,7 @@ pub unsafe fn start_ParsingTest_LineOrParagraphSeparatorAsLineTerminator_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -22425,11 +22383,11 @@ pub static ParsingTest_LineOrParagraphSeparatorInStringLiteral_Test_test_info_: 
 
 pub unsafe fn start_ParsingTest_LineOrParagraphSeparatorInStringLiteral_Test_test_info_() {
     *ParsingTest_LineOrParagraphSeparatorInStringLiteral_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6d99);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LineOrParagraphSeparatorInStringLiteral".as_ptr(),
@@ -22439,7 +22397,7 @@ pub unsafe fn start_ParsingTest_LineOrParagraphSeparatorInStringLiteral_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -22586,11 +22544,11 @@ pub static ParsingTest_ErrorsArrowFormalParameters_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_ParsingTest_ErrorsArrowFormalParameters_Test_test_info_() {
     *ParsingTest_ErrorsArrowFormalParameters_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1c5e_b1c5e);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ErrorsArrowFormalParameters".as_ptr(),
@@ -22600,7 +22558,7 @@ pub unsafe fn start_ParsingTest_ErrorsArrowFormalParameters_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -22820,11 +22778,11 @@ pub static ParsingTest_ErrorsArrowFunctions_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_ParsingTest_ErrorsArrowFunctions_Test_test_info_() {
     *ParsingTest_ErrorsArrowFunctions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3188);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ErrorsArrowFunctions".as_ptr(),
@@ -22834,7 +22792,7 @@ pub unsafe fn start_ParsingTest_ErrorsArrowFunctions_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -23035,11 +22993,11 @@ pub static ParsingTest_NoErrorsArrowFunctions_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_ParsingTest_NoErrorsArrowFunctions_Test_test_info_() {
     *ParsingTest_NoErrorsArrowFunctions_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_21ec);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"NoErrorsArrowFunctions".as_ptr(),
@@ -23049,7 +23007,7 @@ pub unsafe fn start_ParsingTest_NoErrorsArrowFunctions_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -23205,11 +23163,11 @@ pub static ParsingTest_ArrowFunctionsSloppyParameterNames_Test_test_info_: rt::L
 
 pub unsafe fn start_ParsingTest_ArrowFunctionsSloppyParameterNames_Test_test_info_() {
     *ParsingTest_ArrowFunctionsSloppyParameterNames_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5276);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ArrowFunctionsSloppyParameterNames".as_ptr(),
@@ -23219,7 +23177,7 @@ pub unsafe fn start_ParsingTest_ArrowFunctionsSloppyParameterNames_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -23376,11 +23334,11 @@ pub static ParsingTest_ArrowFunctionsYieldParameterNameInGenerator_Test_test_inf
 
 pub unsafe fn start_ParsingTest_ArrowFunctionsYieldParameterNameInGenerator_Test_test_info_() {
     *ParsingTest_ArrowFunctionsYieldParameterNameInGenerator_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4c40);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ArrowFunctionsYieldParameterNameInGenerator".as_ptr(),
@@ -23390,7 +23348,7 @@ pub unsafe fn start_ParsingTest_ArrowFunctionsYieldParameterNameInGenerator_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -23510,11 +23468,11 @@ pub static ParsingTest_SuperNoErrors_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_ParsingTest_SuperNoErrors_Test_test_info_() {
     *ParsingTest_SuperNoErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4367);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SuperNoErrors".as_ptr(),
@@ -23524,7 +23482,7 @@ pub unsafe fn start_ParsingTest_SuperNoErrors_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -23644,11 +23602,11 @@ pub static ParsingTest_SuperErrors_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_ParsingTest_SuperErrors_Test_test_info_() {
     *ParsingTest_SuperErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_eb4d);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SuperErrors".as_ptr(),
@@ -23658,7 +23616,7 @@ pub unsafe fn start_ParsingTest_SuperErrors_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -23799,11 +23757,11 @@ pub static ParsingTest_ImportExpressionSuccess_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_ParsingTest_ImportExpressionSuccess_Test_test_info_() {
     *ParsingTest_ImportExpressionSuccess_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_9ca3);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ImportExpressionSuccess".as_ptr(),
@@ -23813,7 +23771,7 @@ pub unsafe fn start_ParsingTest_ImportExpressionSuccess_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -23948,11 +23906,11 @@ pub static ParsingTest_ImportExpressionWithOptionsSuccess_Test_test_info_: rt::L
 
 pub unsafe fn start_ParsingTest_ImportExpressionWithOptionsSuccess_Test_test_info_() {
     *ParsingTest_ImportExpressionWithOptionsSuccess_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a690);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImportExpressionWithOptionsSuccess".as_ptr(),
@@ -23962,7 +23920,7 @@ pub unsafe fn start_ParsingTest_ImportExpressionWithOptionsSuccess_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -24214,11 +24172,11 @@ pub static ParsingTest_ImportExpressionErrors_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_ParsingTest_ImportExpressionErrors_Test_test_info_() {
     *ParsingTest_ImportExpressionErrors_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_2d9e);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ImportExpressionErrors".as_ptr(),
@@ -24228,7 +24186,7 @@ pub unsafe fn start_ParsingTest_ImportExpressionErrors_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -24456,11 +24414,11 @@ pub static ParsingTest_ImportExpressionWithOptionsErrors_Test_test_info_: rt::La
 
 pub unsafe fn start_ParsingTest_ImportExpressionWithOptionsErrors_Test_test_info_() {
     *ParsingTest_ImportExpressionWithOptionsErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3932);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImportExpressionWithOptionsErrors".as_ptr(),
@@ -24470,7 +24428,7 @@ pub unsafe fn start_ParsingTest_ImportExpressionWithOptionsErrors_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -24579,9 +24537,7 @@ impl ParsingTest_BasicImportAttributesParsing_Test {
         // clang-format on
 
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).harmony_import_attributes, true);
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = crate::src::execution::isolate::Isolate::factory(isolate);
         StackGuard::SetStackLimit(
             crate::src::execution::isolate::Isolate::stack_guard(isolate),
@@ -24723,11 +24679,11 @@ pub static ParsingTest_BasicImportAttributesParsing_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_ParsingTest_BasicImportAttributesParsing_Test_test_info_() {
     *ParsingTest_BasicImportAttributesParsing_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7473);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BasicImportAttributesParsing".as_ptr(),
@@ -24737,7 +24693,7 @@ pub unsafe fn start_ParsingTest_BasicImportAttributesParsing_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -24841,9 +24797,7 @@ impl ParsingTest_ImportAttributesParsingErrors_Test {
         // clang-format on
 
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).harmony_import_attributes, true);
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = crate::src::execution::isolate::Isolate::factory(isolate);
         StackGuard::SetStackLimit(
             crate::src::execution::isolate::Isolate::stack_guard(isolate),
@@ -24902,11 +24856,11 @@ pub static ParsingTest_ImportAttributesParsingErrors_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_ParsingTest_ImportAttributesParsingErrors_Test_test_info_() {
     *ParsingTest_ImportAttributesParsingErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a8bd);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImportAttributesParsingErrors".as_ptr(),
@@ -24916,7 +24870,7 @@ pub unsafe fn start_ParsingTest_ImportAttributesParsingErrors_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -25056,11 +25010,11 @@ pub static ParsingTest_SuperCall_Test_test_info_: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_ParsingTest_SuperCall_Test_test_info_() {
     *ParsingTest_SuperCall_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8f64);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SuperCall".as_ptr(),
@@ -25070,7 +25024,7 @@ pub unsafe fn start_ParsingTest_SuperCall_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -25190,11 +25144,11 @@ pub static ParsingTest_SuperNewNoErrors_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_ParsingTest_SuperNewNoErrors_Test_test_info_() {
     *ParsingTest_SuperNewNoErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_08f8);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SuperNewNoErrors".as_ptr(),
@@ -25204,7 +25158,7 @@ pub unsafe fn start_ParsingTest_SuperNewNoErrors_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -25329,11 +25283,11 @@ pub static ParsingTest_SuperNewErrors_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_ParsingTest_SuperNewErrors_Test_test_info_() {
     *ParsingTest_SuperNewErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8c6a);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SuperNewErrors".as_ptr(),
@@ -25343,7 +25297,7 @@ pub unsafe fn start_ParsingTest_SuperNewErrors_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -25477,11 +25431,11 @@ pub static ParsingTest_SuperErrorsNonMethods_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_ParsingTest_SuperErrorsNonMethods_Test_test_info_() {
     *ParsingTest_SuperErrorsNonMethods_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_1973);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"SuperErrorsNonMethods".as_ptr(),
@@ -25491,7 +25445,7 @@ pub unsafe fn start_ParsingTest_SuperErrorsNonMethods_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -25608,11 +25562,11 @@ pub static ParsingTest_NoErrorsMethodDefinition_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_ParsingTest_NoErrorsMethodDefinition_Test_test_info_() {
     *ParsingTest_NoErrorsMethodDefinition_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_ccf7);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"NoErrorsMethodDefinition".as_ptr(),
@@ -25622,7 +25576,7 @@ pub unsafe fn start_ParsingTest_NoErrorsMethodDefinition_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -25792,11 +25746,11 @@ pub static ParsingTest_MethodDefinitionNames_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_ParsingTest_MethodDefinitionNames_Test_test_info_() {
     *ParsingTest_MethodDefinitionNames_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_4dab_24dab);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"MethodDefinitionNames".as_ptr(),
@@ -25806,7 +25760,7 @@ pub unsafe fn start_ParsingTest_MethodDefinitionNames_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -25919,11 +25873,11 @@ pub static ParsingTest_MethodDefinitionStrictFormalParamereters_Test_test_info_:
 
 pub unsafe fn start_ParsingTest_MethodDefinitionStrictFormalParamereters_Test_test_info_() {
     *ParsingTest_MethodDefinitionStrictFormalParamereters_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a044);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MethodDefinitionStrictFormalParamereters".as_ptr(),
@@ -25933,7 +25887,7 @@ pub unsafe fn start_ParsingTest_MethodDefinitionStrictFormalParamereters_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -26065,11 +26019,11 @@ pub static ParsingTest_MethodDefinitionEvalArguments_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_ParsingTest_MethodDefinitionEvalArguments_Test_test_info_() {
     *ParsingTest_MethodDefinitionEvalArguments_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_43ce);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MethodDefinitionEvalArguments".as_ptr(),
@@ -26079,7 +26033,7 @@ pub unsafe fn start_ParsingTest_MethodDefinitionEvalArguments_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -26199,11 +26153,11 @@ pub static ParsingTest_MethodDefinitionDuplicateEvalArguments_Test_test_info_: r
 
 pub unsafe fn start_ParsingTest_MethodDefinitionDuplicateEvalArguments_Test_test_info_() {
     *ParsingTest_MethodDefinitionDuplicateEvalArguments_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_392f);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MethodDefinitionDuplicateEvalArguments".as_ptr(),
@@ -26213,7 +26167,7 @@ pub unsafe fn start_ParsingTest_MethodDefinitionDuplicateEvalArguments_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -26340,11 +26294,11 @@ pub static ParsingTest_MethodDefinitionDuplicateProperty_Test_test_info_: rt::La
 
 pub unsafe fn start_ParsingTest_MethodDefinitionDuplicateProperty_Test_test_info_() {
     *ParsingTest_MethodDefinitionDuplicateProperty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e643);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MethodDefinitionDuplicateProperty".as_ptr(),
@@ -26354,7 +26308,7 @@ pub unsafe fn start_ParsingTest_MethodDefinitionDuplicateProperty_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -26475,11 +26429,11 @@ pub static ParsingTest_ClassExpressionNoErrors_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_ParsingTest_ClassExpressionNoErrors_Test_test_info_() {
     *ParsingTest_ClassExpressionNoErrors_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_f542);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ClassExpressionNoErrors".as_ptr(),
@@ -26489,7 +26443,7 @@ pub unsafe fn start_ParsingTest_ClassExpressionNoErrors_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -26605,11 +26559,11 @@ pub static ParsingTest_ClassDeclarationNoErrors_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_ParsingTest_ClassDeclarationNoErrors_Test_test_info_() {
     *ParsingTest_ClassDeclarationNoErrors_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_0af5);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ClassDeclarationNoErrors".as_ptr(),
@@ -26619,7 +26573,7 @@ pub unsafe fn start_ParsingTest_ClassDeclarationNoErrors_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -26791,11 +26745,11 @@ pub static ParsingTest_ClassBodyNoErrors_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_ParsingTest_ClassBodyNoErrors_Test_test_info_() {
     *ParsingTest_ClassBodyNoErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3bcf);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClassBodyNoErrors".as_ptr(),
@@ -26805,7 +26759,7 @@ pub unsafe fn start_ParsingTest_ClassBodyNoErrors_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -26958,11 +26912,11 @@ pub static ParsingTest_ClassPropertyNameNoErrors_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_ParsingTest_ClassPropertyNameNoErrors_Test_test_info_() {
     *ParsingTest_ClassPropertyNameNoErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_421a);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClassPropertyNameNoErrors".as_ptr(),
@@ -26972,7 +26926,7 @@ pub unsafe fn start_ParsingTest_ClassPropertyNameNoErrors_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -27102,11 +27056,11 @@ pub static ParsingTest_ClassPropertyAccessorNameNoErrorsDecoratorsEnabled_Test_t
 
 pub unsafe fn start_ParsingTest_ClassPropertyAccessorNameNoErrorsDecoratorsEnabled_Test_test_info_() {
     *ParsingTest_ClassPropertyAccessorNameNoErrorsDecoratorsEnabled_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_27c0);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClassPropertyAccessorNameNoErrorsDecoratorsEnabled".as_ptr(),
@@ -27116,7 +27070,7 @@ pub unsafe fn start_ParsingTest_ClassPropertyAccessorNameNoErrorsDecoratorsEnabl
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -27297,11 +27251,11 @@ pub static ParsingTest_StaticClassFieldsNoErrors_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_ParsingTest_StaticClassFieldsNoErrors_Test_test_info_() {
     *ParsingTest_StaticClassFieldsNoErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7dd9);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StaticClassFieldsNoErrors".as_ptr(),
@@ -27311,7 +27265,7 @@ pub unsafe fn start_ParsingTest_StaticClassFieldsNoErrors_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -27491,11 +27445,11 @@ pub static ParsingTest_ClassFieldsNoErrors_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_ParsingTest_ClassFieldsNoErrors_Test_test_info_() {
     *ParsingTest_ClassFieldsNoErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_50fa);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClassFieldsNoErrors".as_ptr(),
@@ -27505,7 +27459,7 @@ pub unsafe fn start_ParsingTest_ClassFieldsNoErrors_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -27636,11 +27590,11 @@ pub static ParsingTest_ClassFieldsAccessorNameNoErrorsDecoratorsEnabled_Test_tes
 
 pub unsafe fn start_ParsingTest_ClassFieldsAccessorNameNoErrorsDecoratorsEnabled_Test_test_info_() {
     *ParsingTest_ClassFieldsAccessorNameNoErrorsDecoratorsEnabled_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1051);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClassFieldsAccessorNameNoErrorsDecoratorsEnabled".as_ptr(),
@@ -27650,7 +27604,7 @@ pub unsafe fn start_ParsingTest_ClassFieldsAccessorNameNoErrorsDecoratorsEnabled
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -27840,11 +27794,11 @@ pub static ParsingTest_PrivateMethodsNoErrors_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_ParsingTest_PrivateMethodsNoErrors_Test_test_info_() {
     *ParsingTest_PrivateMethodsNoErrors_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_2088_e2088);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"PrivateMethodsNoErrors".as_ptr(),
@@ -27854,7 +27808,7 @@ pub unsafe fn start_ParsingTest_PrivateMethodsNoErrors_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -27982,11 +27936,11 @@ pub static ParsingTest_PrivateMethodsAccessorNameNoErrorsDecoratorsEnabled_Test_
 
 pub unsafe fn start_ParsingTest_PrivateMethodsAccessorNameNoErrorsDecoratorsEnabled_Test_test_info_() {
     *ParsingTest_PrivateMethodsAccessorNameNoErrorsDecoratorsEnabled_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_37e1);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PrivateMethodsAccessorNameNoErrorsDecoratorsEnabled".as_ptr(),
@@ -27996,7 +27950,7 @@ pub unsafe fn start_ParsingTest_PrivateMethodsAccessorNameNoErrorsDecoratorsEnab
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -28149,11 +28103,11 @@ pub static ParsingTest_PrivateMethodsAndFieldsNoErrors_Test_test_info_: rt::Late
 
 pub unsafe fn start_ParsingTest_PrivateMethodsAndFieldsNoErrors_Test_test_info_() {
     *ParsingTest_PrivateMethodsAndFieldsNoErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_32d5_432d5);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PrivateMethodsAndFieldsNoErrors".as_ptr(),
@@ -28163,7 +28117,7 @@ pub unsafe fn start_ParsingTest_PrivateMethodsAndFieldsNoErrors_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -28294,11 +28248,11 @@ pub static ParsingTest_PublicAutoAccessorsInNonClassErrors_Test_test_info_: rt::
 
 pub unsafe fn start_ParsingTest_PublicAutoAccessorsInNonClassErrors_Test_test_info_() {
     *ParsingTest_PublicAutoAccessorsInNonClassErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0fa4);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PublicAutoAccessorsInNonClassErrors".as_ptr(),
@@ -28308,7 +28262,7 @@ pub unsafe fn start_ParsingTest_PublicAutoAccessorsInNonClassErrors_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -28442,11 +28396,11 @@ pub static ParsingTest_PrivateAutoAccessorsAndFieldsNoErrors_Test_test_info_: rt
 
 pub unsafe fn start_ParsingTest_PrivateAutoAccessorsAndFieldsNoErrors_Test_test_info_() {
     *ParsingTest_PrivateAutoAccessorsAndFieldsNoErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ee11);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PrivateAutoAccessorsAndFieldsNoErrors".as_ptr(),
@@ -28456,7 +28410,7 @@ pub unsafe fn start_ParsingTest_PrivateAutoAccessorsAndFieldsNoErrors_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -28648,11 +28602,11 @@ pub static ParsingTest_PublicAutoAccessorsInstanceAndStaticNoErrors_Test_test_in
 
 pub unsafe fn start_ParsingTest_PublicAutoAccessorsInstanceAndStaticNoErrors_Test_test_info_() {
     *ParsingTest_PublicAutoAccessorsInstanceAndStaticNoErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dea1);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PublicAutoAccessorsInstanceAndStaticNoErrors".as_ptr(),
@@ -28662,7 +28616,7 @@ pub unsafe fn start_ParsingTest_PublicAutoAccessorsInstanceAndStaticNoErrors_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -28825,11 +28779,11 @@ pub static ParsingTest_PrivateMethodsErrors_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_ParsingTest_PrivateMethodsErrors_Test_test_info_() {
     *ParsingTest_PrivateMethodsErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_c033_7c033);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PrivateMethodsErrors".as_ptr(),
@@ -28839,7 +28793,7 @@ pub unsafe fn start_ParsingTest_PrivateMethodsErrors_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -28968,11 +28922,11 @@ pub static ParsingTest_PrivateMembersNestedInObjectLiteralsNoErrors_Test_test_in
 
 pub unsafe fn start_ParsingTest_PrivateMembersNestedInObjectLiteralsNoErrors_Test_test_info_() {
     *ParsingTest_PrivateMembersNestedInObjectLiteralsNoErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c3ee);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PrivateMembersNestedInObjectLiteralsNoErrors".as_ptr(),
@@ -28982,7 +28936,7 @@ pub unsafe fn start_ParsingTest_PrivateMembersNestedInObjectLiteralsNoErrors_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -29110,11 +29064,11 @@ pub static ParsingTest_PrivateAutoAccessorsNestedInObjectLiteralsNoErrors_Test_t
 
 pub unsafe fn start_ParsingTest_PrivateAutoAccessorsNestedInObjectLiteralsNoErrors_Test_test_info_() {
     *ParsingTest_PrivateAutoAccessorsNestedInObjectLiteralsNoErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6d96);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PrivateAutoAccessorsNestedInObjectLiteralsNoErrors".as_ptr(),
@@ -29124,7 +29078,7 @@ pub unsafe fn start_ParsingTest_PrivateAutoAccessorsNestedInObjectLiteralsNoErro
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -29255,11 +29209,11 @@ pub static ParsingTest_PublicAutoAccessorsNestedNoErrors_Test_test_info_: rt::La
 
 pub unsafe fn start_ParsingTest_PublicAutoAccessorsNestedNoErrors_Test_test_info_() {
     *ParsingTest_PublicAutoAccessorsNestedNoErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6059_36059);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PublicAutoAccessorsNestedNoErrors".as_ptr(),
@@ -29269,7 +29223,7 @@ pub unsafe fn start_ParsingTest_PublicAutoAccessorsNestedNoErrors_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -29396,11 +29350,11 @@ pub static ParsingTest_PrivateMembersInNestedClassNoErrors_Test_test_info_: rt::
 
 pub unsafe fn start_ParsingTest_PrivateMembersInNestedClassNoErrors_Test_test_info_() {
     *ParsingTest_PrivateMembersInNestedClassNoErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_63df);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PrivateMembersInNestedClassNoErrors".as_ptr(),
@@ -29410,7 +29364,7 @@ pub unsafe fn start_ParsingTest_PrivateMembersInNestedClassNoErrors_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -29537,11 +29491,11 @@ pub static ParsingTest_PrivateAutoAccessorsInNestedClassNoErrors_Test_test_info_
 
 pub unsafe fn start_ParsingTest_PrivateAutoAccessorsInNestedClassNoErrors_Test_test_info_() {
     *ParsingTest_PrivateAutoAccessorsInNestedClassNoErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ce90);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PrivateAutoAccessorsInNestedClassNoErrors".as_ptr(),
@@ -29551,7 +29505,7 @@ pub unsafe fn start_ParsingTest_PrivateAutoAccessorsInNestedClassNoErrors_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -29683,11 +29637,11 @@ pub static ParsingTest_PrivateMembersInNonClassErrors_Test_test_info_: rt::Late<
 
 pub unsafe fn start_ParsingTest_PrivateMembersInNonClassErrors_Test_test_info_() {
     *ParsingTest_PrivateMembersInNonClassErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a2ad);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PrivateMembersInNonClassErrors".as_ptr(),
@@ -29697,7 +29651,7 @@ pub unsafe fn start_ParsingTest_PrivateMembersInNonClassErrors_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -29831,11 +29785,11 @@ pub static ParsingTest_PrivateAutoAccessorsInNonClassErrors_Test_test_info_: rt:
 
 pub unsafe fn start_ParsingTest_PrivateAutoAccessorsInNonClassErrors_Test_test_info_() {
     *ParsingTest_PrivateAutoAccessorsInNonClassErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6ef1);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PrivateAutoAccessorsInNonClassErrors".as_ptr(),
@@ -29845,7 +29799,7 @@ pub unsafe fn start_ParsingTest_PrivateAutoAccessorsInNonClassErrors_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -29965,11 +29919,11 @@ pub static ParsingTest_PrivateMembersNestedNoErrors_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_ParsingTest_PrivateMembersNestedNoErrors_Test_test_info_() {
     *ParsingTest_PrivateMembersNestedNoErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_e8d3_1e8d3);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PrivateMembersNestedNoErrors".as_ptr(),
@@ -29979,7 +29933,7 @@ pub unsafe fn start_ParsingTest_PrivateMembersNestedNoErrors_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -30099,11 +30053,11 @@ pub static ParsingTest_PrivateMembersEarlyErrors_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_ParsingTest_PrivateMembersEarlyErrors_Test_test_info_() {
     *ParsingTest_PrivateMembersEarlyErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b37f);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PrivateMembersEarlyErrors".as_ptr(),
@@ -30113,7 +30067,7 @@ pub unsafe fn start_ParsingTest_PrivateMembersEarlyErrors_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -30256,11 +30210,11 @@ pub static ParsingTest_PrivateMembersWrongAccessNoEarlyErrors_Test_test_info_: r
 
 pub unsafe fn start_ParsingTest_PrivateMembersWrongAccessNoEarlyErrors_Test_test_info_() {
     *ParsingTest_PrivateMembersWrongAccessNoEarlyErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_027f);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PrivateMembersWrongAccessNoEarlyErrors".as_ptr(),
@@ -30270,7 +30224,7 @@ pub unsafe fn start_ParsingTest_PrivateMembersWrongAccessNoEarlyErrors_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -30396,11 +30350,11 @@ pub static ParsingTest_PrivateStaticClassMethodsAndAccessorsNoErrors_Test_test_i
 
 pub unsafe fn start_ParsingTest_PrivateStaticClassMethodsAndAccessorsNoErrors_Test_test_info_() {
     *ParsingTest_PrivateStaticClassMethodsAndAccessorsNoErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7b84);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PrivateStaticClassMethodsAndAccessorsNoErrors".as_ptr(),
@@ -30410,7 +30364,7 @@ pub unsafe fn start_ParsingTest_PrivateStaticClassMethodsAndAccessorsNoErrors_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -30545,11 +30499,11 @@ pub static ParsingTest_PrivateStaticClassMethodsAndAccessorsDuplicateErrors_Test
 
 pub unsafe fn start_ParsingTest_PrivateStaticClassMethodsAndAccessorsDuplicateErrors_Test_test_info_() {
     *ParsingTest_PrivateStaticClassMethodsAndAccessorsDuplicateErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a06a);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PrivateStaticClassMethodsAndAccessorsDuplicateErrors".as_ptr(),
@@ -30559,7 +30513,7 @@ pub unsafe fn start_ParsingTest_PrivateStaticClassMethodsAndAccessorsDuplicateEr
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -30696,11 +30650,11 @@ pub static ParsingTest_PrivateStaticAutoAccessorsDuplicateErrors_Test_test_info_
 
 pub unsafe fn start_ParsingTest_PrivateStaticAutoAccessorsDuplicateErrors_Test_test_info_() {
     *ParsingTest_PrivateStaticAutoAccessorsDuplicateErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bb64);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PrivateStaticAutoAccessorsDuplicateErrors".as_ptr(),
@@ -30710,7 +30664,7 @@ pub unsafe fn start_ParsingTest_PrivateStaticAutoAccessorsDuplicateErrors_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -30840,11 +30794,11 @@ pub static ParsingTest_PrivateAutoAccessorsDuplicateErrors_Test_test_info_: rt::
 
 pub unsafe fn start_ParsingTest_PrivateAutoAccessorsDuplicateErrors_Test_test_info_() {
     *ParsingTest_PrivateAutoAccessorsDuplicateErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3d98);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PrivateAutoAccessorsDuplicateErrors".as_ptr(),
@@ -30854,7 +30808,7 @@ pub unsafe fn start_ParsingTest_PrivateAutoAccessorsDuplicateErrors_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -31012,11 +30966,11 @@ pub static ParsingTest_PrivateClassFieldsNoErrors_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_ParsingTest_PrivateClassFieldsNoErrors_Test_test_info_() {
     *ParsingTest_PrivateClassFieldsNoErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_da31);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PrivateClassFieldsNoErrors".as_ptr(),
@@ -31026,7 +30980,7 @@ pub unsafe fn start_ParsingTest_PrivateClassFieldsNoErrors_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -31190,11 +31144,11 @@ pub static ParsingTest_PrivateAutoAccessorsNoErrors_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_ParsingTest_PrivateAutoAccessorsNoErrors_Test_test_info_() {
     *ParsingTest_PrivateAutoAccessorsNoErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7961);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PrivateAutoAccessorsNoErrors".as_ptr(),
@@ -31204,7 +31158,7 @@ pub unsafe fn start_ParsingTest_PrivateAutoAccessorsNoErrors_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -31345,11 +31299,11 @@ pub static ParsingTest_StaticClassFieldsErrors_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_ParsingTest_StaticClassFieldsErrors_Test_test_info_() {
     *ParsingTest_StaticClassFieldsErrors_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_72f0);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"StaticClassFieldsErrors".as_ptr(),
@@ -31359,7 +31313,7 @@ pub unsafe fn start_ParsingTest_StaticClassFieldsErrors_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -31498,11 +31452,11 @@ pub static ParsingTest_ClassFieldsErrors_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_ParsingTest_ClassFieldsErrors_Test_test_info_() {
     *ParsingTest_ClassFieldsErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f4f3);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClassFieldsErrors".as_ptr(),
@@ -31512,7 +31466,7 @@ pub unsafe fn start_ParsingTest_ClassFieldsErrors_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -31670,11 +31624,11 @@ pub static ParsingTest_PublicAutoAccessorsInstanceAndStaticErrors_Test_test_info
 
 pub unsafe fn start_ParsingTest_PublicAutoAccessorsInstanceAndStaticErrors_Test_test_info_() {
     *ParsingTest_PublicAutoAccessorsInstanceAndStaticErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d7b1);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PublicAutoAccessorsInstanceAndStaticErrors".as_ptr(),
@@ -31684,7 +31638,7 @@ pub unsafe fn start_ParsingTest_PublicAutoAccessorsInstanceAndStaticErrors_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -31857,11 +31811,11 @@ pub static ParsingTest_PrivateClassFieldsErrors_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_ParsingTest_PrivateClassFieldsErrors_Test_test_info_() {
     *ParsingTest_PrivateClassFieldsErrors_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_ede3_2ede3);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"PrivateClassFieldsErrors".as_ptr(),
@@ -31871,7 +31825,7 @@ pub unsafe fn start_ParsingTest_PrivateClassFieldsErrors_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -32038,11 +31992,11 @@ pub static ParsingTest_PrivateClassAutoAccessorsErrors_Test_test_info_: rt::Late
 
 pub unsafe fn start_ParsingTest_PrivateClassAutoAccessorsErrors_Test_test_info_() {
     *ParsingTest_PrivateClassAutoAccessorsErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a943_8a943);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PrivateClassAutoAccessorsErrors".as_ptr(),
@@ -32052,7 +32006,7 @@ pub unsafe fn start_ParsingTest_PrivateClassAutoAccessorsErrors_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -32212,11 +32166,11 @@ pub static ParsingTest_PrivateStaticClassFieldsNoErrors_Test_test_info_: rt::Lat
 
 pub unsafe fn start_ParsingTest_PrivateStaticClassFieldsNoErrors_Test_test_info_() {
     *ParsingTest_PrivateStaticClassFieldsNoErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1988);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PrivateStaticClassFieldsNoErrors".as_ptr(),
@@ -32226,7 +32180,7 @@ pub unsafe fn start_ParsingTest_PrivateStaticClassFieldsNoErrors_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -32388,11 +32342,11 @@ pub static ParsingTest_PrivateStaticAutoAccessorsNoErrors_Test_test_info_: rt::L
 
 pub unsafe fn start_ParsingTest_PrivateStaticAutoAccessorsNoErrors_Test_test_info_() {
     *ParsingTest_PrivateStaticAutoAccessorsNoErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_727e);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PrivateStaticAutoAccessorsNoErrors".as_ptr(),
@@ -32402,7 +32356,7 @@ pub unsafe fn start_ParsingTest_PrivateStaticAutoAccessorsNoErrors_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -32583,11 +32537,11 @@ pub static ParsingTest_PrivateStaticClassFieldsErrors_Test_test_info_: rt::Late<
 
 pub unsafe fn start_ParsingTest_PrivateStaticClassFieldsErrors_Test_test_info_() {
     *ParsingTest_PrivateStaticClassFieldsErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_f8e3_af8e3);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PrivateStaticClassFieldsErrors".as_ptr(),
@@ -32597,7 +32551,7 @@ pub unsafe fn start_ParsingTest_PrivateStaticClassFieldsErrors_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -32775,11 +32729,11 @@ pub static ParsingTest_PrivateStaticAutoAccessorsErrors_Test_test_info_: rt::Lat
 
 pub unsafe fn start_ParsingTest_PrivateStaticAutoAccessorsErrors_Test_test_info_() {
     *ParsingTest_PrivateStaticAutoAccessorsErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c1f8);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PrivateStaticAutoAccessorsErrors".as_ptr(),
@@ -32789,7 +32743,7 @@ pub unsafe fn start_ParsingTest_PrivateStaticAutoAccessorsErrors_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -32925,11 +32879,11 @@ pub static ParsingTest_PrivateNameResolutionErrors_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_ParsingTest_PrivateNameResolutionErrors_Test_test_info_() {
     *ParsingTest_PrivateNameResolutionErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c358);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PrivateNameResolutionErrors".as_ptr(),
@@ -32939,7 +32893,7 @@ pub unsafe fn start_ParsingTest_PrivateNameResolutionErrors_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -33076,11 +33030,11 @@ pub static ParsingTest_PrivateNameErrors_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_ParsingTest_PrivateNameErrors_Test_test_info_() {
     *ParsingTest_PrivateNameErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bd64);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PrivateNameErrors".as_ptr(),
@@ -33090,7 +33044,7 @@ pub unsafe fn start_ParsingTest_PrivateNameErrors_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -33214,11 +33168,11 @@ pub static ParsingTest_ClassExpressionErrors_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_ParsingTest_ClassExpressionErrors_Test_test_info_() {
     *ParsingTest_ClassExpressionErrors_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_a276);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ClassExpressionErrors".as_ptr(),
@@ -33228,7 +33182,7 @@ pub unsafe fn start_ParsingTest_ClassExpressionErrors_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -33357,11 +33311,11 @@ pub static ParsingTest_ClassDeclarationErrors_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_ParsingTest_ClassDeclarationErrors_Test_test_info_() {
     *ParsingTest_ClassDeclarationErrors_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_b212);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ClassDeclarationErrors".as_ptr(),
@@ -33371,7 +33325,7 @@ pub unsafe fn start_ParsingTest_ClassDeclarationErrors_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -33498,11 +33452,11 @@ pub static ParsingTest_ClassAsyncErrors_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_ParsingTest_ClassAsyncErrors_Test_test_info_() {
     *ParsingTest_ClassAsyncErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1b57);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClassAsyncErrors".as_ptr(),
@@ -33512,7 +33466,7 @@ pub unsafe fn start_ParsingTest_ClassAsyncErrors_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -33635,11 +33589,11 @@ pub static ParsingTest_ClassNameErrors_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_ParsingTest_ClassNameErrors_Test_test_info_() {
     *ParsingTest_ClassNameErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d1d3);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClassNameErrors".as_ptr(),
@@ -33649,7 +33603,7 @@ pub unsafe fn start_ParsingTest_ClassNameErrors_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -33773,11 +33727,11 @@ pub static ParsingTest_ClassGetterParamNameErrors_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_ParsingTest_ClassGetterParamNameErrors_Test_test_info_() {
     *ParsingTest_ClassGetterParamNameErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e859);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClassGetterParamNameErrors".as_ptr(),
@@ -33787,7 +33741,7 @@ pub unsafe fn start_ParsingTest_ClassGetterParamNameErrors_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -33907,11 +33861,11 @@ pub static ParsingTest_ClassStaticPrototypeErrors_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_ParsingTest_ClassStaticPrototypeErrors_Test_test_info_() {
     *ParsingTest_ClassStaticPrototypeErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_337a);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClassStaticPrototypeErrors".as_ptr(),
@@ -33921,7 +33875,7 @@ pub unsafe fn start_ParsingTest_ClassStaticPrototypeErrors_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -34041,11 +33995,11 @@ pub static ParsingTest_ClassSpecialConstructorErrors_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_ParsingTest_ClassSpecialConstructorErrors_Test_test_info_() {
     *ParsingTest_ClassSpecialConstructorErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2c72);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClassSpecialConstructorErrors".as_ptr(),
@@ -34055,7 +34009,7 @@ pub unsafe fn start_ParsingTest_ClassSpecialConstructorErrors_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -34170,11 +34124,11 @@ pub static ParsingTest_ClassConstructorNoErrors_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_ParsingTest_ClassConstructorNoErrors_Test_test_info_() {
     *ParsingTest_ClassConstructorNoErrors_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_72b6);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ClassConstructorNoErrors".as_ptr(),
@@ -34184,7 +34138,7 @@ pub unsafe fn start_ParsingTest_ClassConstructorNoErrors_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -34293,11 +34247,11 @@ pub static ParsingTest_ClassMultipleConstructorErrors_Test_test_info_: rt::Late<
 
 pub unsafe fn start_ParsingTest_ClassMultipleConstructorErrors_Test_test_info_() {
     *ParsingTest_ClassMultipleConstructorErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_18ae);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClassMultipleConstructorErrors".as_ptr(),
@@ -34307,7 +34261,7 @@ pub unsafe fn start_ParsingTest_ClassMultipleConstructorErrors_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -34422,11 +34376,11 @@ pub static ParsingTest_ClassMultiplePropertyNamesNoErrors_Test_test_info_: rt::L
 
 pub unsafe fn start_ParsingTest_ClassMultiplePropertyNamesNoErrors_Test_test_info_() {
     *ParsingTest_ClassMultiplePropertyNamesNoErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fab5);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClassMultiplePropertyNamesNoErrors".as_ptr(),
@@ -34436,7 +34390,7 @@ pub unsafe fn start_ParsingTest_ClassMultiplePropertyNamesNoErrors_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -34549,11 +34503,11 @@ pub static ParsingTest_ClassesAreStrictErrors_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_ParsingTest_ClassesAreStrictErrors_Test_test_info_() {
     *ParsingTest_ClassesAreStrictErrors_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_44cf_244cf);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ClassesAreStrictErrors".as_ptr(),
@@ -34563,7 +34517,7 @@ pub unsafe fn start_ParsingTest_ClassesAreStrictErrors_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -34712,11 +34666,11 @@ pub static ParsingTest_ObjectLiteralPropertyShorthandKeywordsError_Test_test_inf
 
 pub unsafe fn start_ParsingTest_ObjectLiteralPropertyShorthandKeywordsError_Test_test_info_() {
     *ParsingTest_ObjectLiteralPropertyShorthandKeywordsError_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_07fc);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ObjectLiteralPropertyShorthandKeywordsError".as_ptr(),
@@ -34726,7 +34680,7 @@ pub unsafe fn start_ParsingTest_ObjectLiteralPropertyShorthandKeywordsError_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -34864,11 +34818,11 @@ pub static ParsingTest_ObjectLiteralPropertyShorthandStrictKeywords_Test_test_in
 
 pub unsafe fn start_ParsingTest_ObjectLiteralPropertyShorthandStrictKeywords_Test_test_info_() {
     *ParsingTest_ObjectLiteralPropertyShorthandStrictKeywords_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8c64);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ObjectLiteralPropertyShorthandStrictKeywords".as_ptr(),
@@ -34878,7 +34832,7 @@ pub unsafe fn start_ParsingTest_ObjectLiteralPropertyShorthandStrictKeywords_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -35000,11 +34954,11 @@ pub static ParsingTest_ObjectLiteralPropertyShorthandError_Test_test_info_: rt::
 
 pub unsafe fn start_ParsingTest_ObjectLiteralPropertyShorthandError_Test_test_info_() {
     *ParsingTest_ObjectLiteralPropertyShorthandError_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ecef);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ObjectLiteralPropertyShorthandError".as_ptr(),
@@ -35014,7 +34968,7 @@ pub unsafe fn start_ParsingTest_ObjectLiteralPropertyShorthandError_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -35122,11 +35076,11 @@ pub static ParsingTest_ObjectLiteralPropertyShorthandYieldInGeneratorError_Test_
 
 pub unsafe fn start_ParsingTest_ObjectLiteralPropertyShorthandYieldInGeneratorError_Test_test_info_() {
     *ParsingTest_ObjectLiteralPropertyShorthandYieldInGeneratorError_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f97e);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ObjectLiteralPropertyShorthandYieldInGeneratorError".as_ptr(),
@@ -35136,7 +35090,7 @@ pub unsafe fn start_ParsingTest_ObjectLiteralPropertyShorthandYieldInGeneratorEr
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -35251,11 +35205,11 @@ pub static ParsingTest_ConstParsingInForIn_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_ParsingTest_ConstParsingInForIn_Test_test_info_() {
     *ParsingTest_ConstParsingInForIn_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4753);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConstParsingInForIn".as_ptr(),
@@ -35265,7 +35219,7 @@ pub unsafe fn start_ParsingTest_ConstParsingInForIn_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -35382,11 +35336,11 @@ pub static ParsingTest_StatementParsingInForIn_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_ParsingTest_StatementParsingInForIn_Test_test_info_() {
     *ParsingTest_StatementParsingInForIn_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_16fd);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"StatementParsingInForIn".as_ptr(),
@@ -35396,7 +35350,7 @@ pub unsafe fn start_ParsingTest_StatementParsingInForIn_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -35515,11 +35469,11 @@ pub static ParsingTest_ConstParsingInForInError_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_ParsingTest_ConstParsingInForInError_Test_test_info_() {
     *ParsingTest_ConstParsingInForInError_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_fccc_4fccc);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ConstParsingInForInError".as_ptr(),
@@ -35529,7 +35483,7 @@ pub unsafe fn start_ParsingTest_ConstParsingInForInError_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -35753,11 +35707,11 @@ pub static ParsingTest_InitializedDeclarationsInForInOf_Test_test_info_: rt::Lat
 
 pub unsafe fn start_ParsingTest_InitializedDeclarationsInForInOf_Test_test_info_() {
     *ParsingTest_InitializedDeclarationsInForInOf_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5a0e);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InitializedDeclarationsInForInOf".as_ptr(),
@@ -35767,7 +35721,7 @@ pub unsafe fn start_ParsingTest_InitializedDeclarationsInForInOf_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -35891,11 +35845,11 @@ pub static ParsingTest_ForInMultipleDeclarationsError_Test_test_info_: rt::Late<
 
 pub unsafe fn start_ParsingTest_ForInMultipleDeclarationsError_Test_test_info_() {
     *ParsingTest_ForInMultipleDeclarationsError_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e96e);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ForInMultipleDeclarationsError".as_ptr(),
@@ -35905,7 +35859,7 @@ pub unsafe fn start_ParsingTest_ForInMultipleDeclarationsError_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -36029,11 +35983,11 @@ pub static ParsingTest_ForOfMultipleDeclarationsError_Test_test_info_: rt::Late<
 
 pub unsafe fn start_ParsingTest_ForOfMultipleDeclarationsError_Test_test_info_() {
     *ParsingTest_ForOfMultipleDeclarationsError_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_c919_1c919);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ForOfMultipleDeclarationsError".as_ptr(),
@@ -36043,7 +35997,7 @@ pub unsafe fn start_ParsingTest_ForOfMultipleDeclarationsError_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -36224,11 +36178,11 @@ pub static ParsingTest_ForInOfLetExpression_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_ParsingTest_ForInOfLetExpression_Test_test_info_() {
     *ParsingTest_ForInOfLetExpression_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5766);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ForInOfLetExpression".as_ptr(),
@@ -36238,7 +36192,7 @@ pub unsafe fn start_ParsingTest_ForInOfLetExpression_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -36351,11 +36305,11 @@ pub static ParsingTest_ForInNoDeclarationsError_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_ParsingTest_ForInNoDeclarationsError_Test_test_info_() {
     *ParsingTest_ForInNoDeclarationsError_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_f830_ef830);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ForInNoDeclarationsError".as_ptr(),
@@ -36365,7 +36319,7 @@ pub unsafe fn start_ParsingTest_ForInNoDeclarationsError_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -36476,11 +36430,11 @@ pub static ParsingTest_ForOfNoDeclarationsError_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_ParsingTest_ForOfNoDeclarationsError_Test_test_info_() {
     *ParsingTest_ForOfNoDeclarationsError_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_70ad);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ForOfNoDeclarationsError".as_ptr(),
@@ -36490,7 +36444,7 @@ pub unsafe fn start_ParsingTest_ForOfNoDeclarationsError_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -36603,11 +36557,11 @@ pub static ParsingTest_ForOfInOperator_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_ParsingTest_ForOfInOperator_Test_test_info_() {
     *ParsingTest_ForOfInOperator_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0eb8);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ForOfInOperator".as_ptr(),
@@ -36617,7 +36571,7 @@ pub unsafe fn start_ParsingTest_ForOfInOperator_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -36728,11 +36682,11 @@ pub static ParsingTest_ForOfYieldIdentifier_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_ParsingTest_ForOfYieldIdentifier_Test_test_info_() {
     *ParsingTest_ForOfYieldIdentifier_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4ed7_44ed7);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ForOfYieldIdentifier".as_ptr(),
@@ -36742,7 +36696,7 @@ pub unsafe fn start_ParsingTest_ForOfYieldIdentifier_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -36858,11 +36812,11 @@ pub static ParsingTest_ForOfYieldExpression_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_ParsingTest_ForOfYieldExpression_Test_test_info_() {
     *ParsingTest_ForOfYieldExpression_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f251);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ForOfYieldExpression".as_ptr(),
@@ -36872,7 +36826,7 @@ pub unsafe fn start_ParsingTest_ForOfYieldExpression_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -36993,11 +36947,11 @@ pub static ParsingTest_ForOfExpressionError_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_ParsingTest_ForOfExpressionError_Test_test_info_() {
     *ParsingTest_ForOfExpressionError_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fc50);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ForOfExpressionError".as_ptr(),
@@ -37007,7 +36961,7 @@ pub unsafe fn start_ParsingTest_ForOfExpressionError_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -37115,11 +37069,11 @@ pub static ParsingTest_ForOfAsync_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_ParsingTest_ForOfAsync_Test_test_info_() {
     *ParsingTest_ForOfAsync_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7134);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ForOfAsync".as_ptr(),
@@ -37129,7 +37083,7 @@ pub unsafe fn start_ParsingTest_ForOfAsync_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -37260,11 +37214,11 @@ pub static ParsingTest_InvalidUnicodeEscapes_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_ParsingTest_InvalidUnicodeEscapes_Test_test_info_() {
     *ParsingTest_InvalidUnicodeEscapes_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_6882);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"InvalidUnicodeEscapes".as_ptr(),
@@ -37274,7 +37228,7 @@ pub unsafe fn start_ParsingTest_InvalidUnicodeEscapes_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -37398,11 +37352,11 @@ pub static ParsingTest_UnicodeEscapes_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_ParsingTest_UnicodeEscapes_Test_test_info_() {
     *ParsingTest_UnicodeEscapes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_76a4);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UnicodeEscapes".as_ptr(),
@@ -37412,7 +37366,7 @@ pub unsafe fn start_ParsingTest_UnicodeEscapes_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -37552,11 +37506,11 @@ pub static ParsingTest_OctalEscapes_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_ParsingTest_OctalEscapes_Test_test_info_() {
     *ParsingTest_OctalEscapes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_15e4);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OctalEscapes".as_ptr(),
@@ -37566,7 +37520,7 @@ pub unsafe fn start_ParsingTest_OctalEscapes_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -37698,11 +37652,11 @@ pub static ParsingTest_ScanTemplateLiterals_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_ParsingTest_ScanTemplateLiterals_Test_test_info_() {
     *ParsingTest_ScanTemplateLiterals_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_45ac);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ScanTemplateLiterals".as_ptr(),
@@ -37712,7 +37666,7 @@ pub unsafe fn start_ParsingTest_ScanTemplateLiterals_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -37843,11 +37797,11 @@ pub static ParsingTest_ScanTaggedTemplateLiterals_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_ParsingTest_ScanTaggedTemplateLiterals_Test_test_info_() {
     *ParsingTest_ScanTaggedTemplateLiterals_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_0ab0_00ab0);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ScanTaggedTemplateLiterals".as_ptr(),
@@ -37857,7 +37811,7 @@ pub unsafe fn start_ParsingTest_ScanTaggedTemplateLiterals_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -37973,11 +37927,11 @@ pub static ParsingTest_TemplateMaterializedLiterals_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_ParsingTest_TemplateMaterializedLiterals_Test_test_info_() {
     *ParsingTest_TemplateMaterializedLiterals_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a98c_aa98c);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TemplateMaterializedLiterals".as_ptr(),
@@ -37987,7 +37941,7 @@ pub unsafe fn start_ParsingTest_TemplateMaterializedLiterals_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -38119,11 +38073,11 @@ pub static ParsingTest_ScanUnterminatedTemplateLiterals_Test_test_info_: rt::Lat
 
 pub unsafe fn start_ParsingTest_ScanUnterminatedTemplateLiterals_Test_test_info_() {
     *ParsingTest_ScanUnterminatedTemplateLiterals_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d77e);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ScanUnterminatedTemplateLiterals".as_ptr(),
@@ -38133,7 +38087,7 @@ pub unsafe fn start_ParsingTest_ScanUnterminatedTemplateLiterals_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -38251,11 +38205,11 @@ pub static ParsingTest_TemplateLiteralsIllegalTokens_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_ParsingTest_TemplateLiteralsIllegalTokens_Test_test_info_() {
     *ParsingTest_TemplateLiteralsIllegalTokens_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3dd4);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TemplateLiteralsIllegalTokens".as_ptr(),
@@ -38265,7 +38219,7 @@ pub unsafe fn start_ParsingTest_TemplateLiteralsIllegalTokens_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -38391,11 +38345,11 @@ pub static ParsingTest_ParseRestParameters_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_ParsingTest_ParseRestParameters_Test_test_info_() {
     *ParsingTest_ParseRestParameters_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4b20);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ParseRestParameters".as_ptr(),
@@ -38405,7 +38359,7 @@ pub unsafe fn start_ParsingTest_ParseRestParameters_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -38532,11 +38486,11 @@ pub static ParsingTest_ParseRestParametersErrors_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_ParsingTest_ParseRestParametersErrors_Test_test_info_() {
     *ParsingTest_ParseRestParametersErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0607);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ParseRestParametersErrors".as_ptr(),
@@ -38546,7 +38500,7 @@ pub unsafe fn start_ParsingTest_ParseRestParametersErrors_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -38659,11 +38613,11 @@ pub static ParsingTest_RestParameterInSetterMethodError_Test_test_info_: rt::Lat
 
 pub unsafe fn start_ParsingTest_RestParameterInSetterMethodError_Test_test_info_() {
     *ParsingTest_RestParameterInSetterMethodError_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4ba7);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RestParameterInSetterMethodError".as_ptr(),
@@ -38673,7 +38627,7 @@ pub unsafe fn start_ParsingTest_RestParameterInSetterMethodError_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -38806,11 +38760,11 @@ pub static ParsingTest_RestParametersEvalArguments_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_ParsingTest_RestParametersEvalArguments_Test_test_info_() {
     *ParsingTest_RestParametersEvalArguments_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7587);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RestParametersEvalArguments".as_ptr(),
@@ -38820,7 +38774,7 @@ pub unsafe fn start_ParsingTest_RestParametersEvalArguments_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -38938,11 +38892,11 @@ pub static ParsingTest_RestParametersDuplicateEvalArguments_Test_test_info_: rt:
 
 pub unsafe fn start_ParsingTest_RestParametersDuplicateEvalArguments_Test_test_info_() {
     *ParsingTest_RestParametersDuplicateEvalArguments_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cb3a);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RestParametersDuplicateEvalArguments".as_ptr(),
@@ -38952,7 +38906,7 @@ pub unsafe fn start_ParsingTest_RestParametersDuplicateEvalArguments_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -39069,11 +39023,11 @@ pub static ParsingTest_SpreadCall_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_ParsingTest_SpreadCall_Test_test_info_() {
     *ParsingTest_SpreadCall_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c04c);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SpreadCall".as_ptr(),
@@ -39083,7 +39037,7 @@ pub unsafe fn start_ParsingTest_SpreadCall_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -39191,11 +39145,11 @@ pub static ParsingTest_SpreadCallErrors_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_ParsingTest_SpreadCallErrors_Test_test_info_() {
     *ParsingTest_SpreadCallErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0f43);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SpreadCallErrors".as_ptr(),
@@ -39205,7 +39159,7 @@ pub unsafe fn start_ParsingTest_SpreadCallErrors_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -39319,11 +39273,11 @@ pub static ParsingTest_BadRestSpread_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_ParsingTest_BadRestSpread_Test_test_info_() {
     *ParsingTest_BadRestSpread_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cb1a);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BadRestSpread".as_ptr(),
@@ -39333,7 +39287,7 @@ pub unsafe fn start_ParsingTest_BadRestSpread_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -39444,11 +39398,11 @@ pub static ParsingTest_LexicalScopingSloppyMode_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_ParsingTest_LexicalScopingSloppyMode_Test_test_info_() {
     *ParsingTest_LexicalScopingSloppyMode_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_9cfd);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"LexicalScopingSloppyMode".as_ptr(),
@@ -39458,7 +39412,7 @@ pub unsafe fn start_ParsingTest_LexicalScopingSloppyMode_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -39596,11 +39550,11 @@ pub static ParsingTest_ComputedPropertyName_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_ParsingTest_ComputedPropertyName_Test_test_info_() {
     *ParsingTest_ComputedPropertyName_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f14f);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ComputedPropertyName".as_ptr(),
@@ -39610,7 +39564,7 @@ pub unsafe fn start_ParsingTest_ComputedPropertyName_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -39717,11 +39671,11 @@ pub static ParsingTest_ComputedPropertyNameShorthandError_Test_test_info_: rt::L
 
 pub unsafe fn start_ParsingTest_ComputedPropertyNameShorthandError_Test_test_info_() {
     *ParsingTest_ComputedPropertyNameShorthandError_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7bcd);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ComputedPropertyNameShorthandError".as_ptr(),
@@ -39731,7 +39685,7 @@ pub unsafe fn start_ParsingTest_ComputedPropertyNameShorthandError_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -39862,9 +39816,7 @@ impl ParsingTest_BasicImportExportParsing_Test {
         ];
         // clang-format on
 
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = crate::src::execution::isolate::Isolate::factory(isolate);
         StackGuard::SetStackLimit(
             crate::src::execution::isolate::Isolate::stack_guard(isolate),
@@ -40007,11 +39959,11 @@ pub static ParsingTest_BasicImportExportParsing_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_ParsingTest_BasicImportExportParsing_Test_test_info_() {
     *ParsingTest_BasicImportExportParsing_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_fc83);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"BasicImportExportParsing".as_ptr(),
@@ -40021,7 +39973,7 @@ pub unsafe fn start_ParsingTest_BasicImportExportParsing_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -40114,9 +40066,7 @@ impl ParsingTest_NamespaceExportParsing_Test {
         ];
         // clang-format on
 
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = crate::src::execution::isolate::Isolate::factory(isolate);
         StackGuard::SetStackLimit(
             crate::src::execution::isolate::Isolate::stack_guard(isolate),
@@ -40223,11 +40173,11 @@ pub static ParsingTest_NamespaceExportParsing_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_ParsingTest_NamespaceExportParsing_Test_test_info_() {
     *ParsingTest_NamespaceExportParsing_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_2449);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"NamespaceExportParsing".as_ptr(),
@@ -40237,7 +40187,7 @@ pub unsafe fn start_ParsingTest_NamespaceExportParsing_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -40387,9 +40337,7 @@ impl ParsingTest_ImportExportParsingErrors_Test {
         ];
         // clang-format on
 
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = crate::src::execution::isolate::Isolate::factory(isolate);
         StackGuard::SetStackLimit(
             crate::src::execution::isolate::Isolate::stack_guard(isolate),
@@ -40448,11 +40396,11 @@ pub static ParsingTest_ImportExportParsingErrors_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_ParsingTest_ImportExportParsingErrors_Test_test_info_() {
     *ParsingTest_ImportExportParsingErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_467d);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImportExportParsingErrors".as_ptr(),
@@ -40462,7 +40410,7 @@ pub unsafe fn start_ParsingTest_ImportExportParsingErrors_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -40554,9 +40502,7 @@ impl ParsingTest_ModuleTopLevelFunctionDecl_Test {
         ];
         // clang-format on
 
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = crate::src::execution::isolate::Isolate::factory(isolate);
         StackGuard::SetStackLimit(
             crate::src::execution::isolate::Isolate::stack_guard(isolate),
@@ -40615,11 +40561,11 @@ pub static ParsingTest_ModuleTopLevelFunctionDecl_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_ParsingTest_ModuleTopLevelFunctionDecl_Test_test_info_() {
     *ParsingTest_ModuleTopLevelFunctionDecl_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e1a1);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ModuleTopLevelFunctionDecl".as_ptr(),
@@ -40629,7 +40575,7 @@ pub unsafe fn start_ParsingTest_ModuleTopLevelFunctionDecl_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -40780,11 +40726,11 @@ pub static ParsingTest_ModuleAwaitReserved_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_ParsingTest_ModuleAwaitReserved_Test_test_info_() {
     *ParsingTest_ModuleAwaitReserved_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4cb6);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ModuleAwaitReserved".as_ptr(),
@@ -40794,7 +40740,7 @@ pub unsafe fn start_ParsingTest_ModuleAwaitReserved_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -40899,11 +40845,11 @@ pub static ParsingTest_ModuleAwaitReservedPreParse_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_ParsingTest_ModuleAwaitReservedPreParse_Test_test_info_() {
     *ParsingTest_ModuleAwaitReservedPreParse_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dff2);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ModuleAwaitReservedPreParse".as_ptr(),
@@ -40913,7 +40859,7 @@ pub unsafe fn start_ParsingTest_ModuleAwaitReservedPreParse_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -41029,11 +40975,11 @@ pub static ParsingTest_ModuleAwaitPermitted_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_ParsingTest_ModuleAwaitPermitted_Test_test_info_() {
     *ParsingTest_ModuleAwaitPermitted_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_c3ec_0c3ec);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ModuleAwaitPermitted".as_ptr(),
@@ -41043,7 +40989,7 @@ pub unsafe fn start_ParsingTest_ModuleAwaitPermitted_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -41195,11 +41141,11 @@ pub static ParsingTest_EnumReserved_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_ParsingTest_EnumReserved_Test_test_info_() {
     *ParsingTest_EnumReserved_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d8d0);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EnumReserved".as_ptr(),
@@ -41209,7 +41155,7 @@ pub unsafe fn start_ParsingTest_EnumReserved_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -41328,9 +41274,7 @@ impl ParsingTest_ModuleParsingInternals_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = crate::src::execution::isolate::Isolate::factory(isolate);
         StackGuard::SetStackLimit(
             crate::src::execution::isolate::Isolate::stack_guard(isolate),
@@ -41422,14 +41366,12 @@ impl ParsingTest_ModuleParsingInternals_Test {
         rt::check!(Scope::outer_scope(outer_scope).is_null(), V8_Fatal, c"(outer_scope->outer_scope()) == nullptr");
         rt::check!(Scope::is_module_scope(module_scope as *const Scope), V8_Fatal, c"module_scope->is_module_scope()");
         let declarations = Scope::declarations(module_scope as *mut Scope);
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            13,
-            ThreadedListBase_Declaration_EmptyBase::base_LengthForTest_116c4(declarations),
-        );
+        let _cmp =
+            base_CmpEQImpl_T_T_424_52daf(13, <ThreadedListBase<Declaration>>::base_LengthForTest_116c4(declarations));
         rt::check!(_cmp, V8_Fatal, c"13 == declarations->LengthForTest()");
         rt::check!(
             AstRawString::IsOneByteEqualTo(
-                Variable::raw_name(Declaration::var(ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(
+                Variable::raw_name(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
                     declarations,
                     0
                 ))),
@@ -41439,7 +41381,7 @@ impl ParsingTest_ModuleParsingInternals_Test {
             c"declarations->AtForTest(0)->var()->raw_name()->IsOneByteEqualTo(\"x\")"
         );
         rt::check!(
-            Variable::mode(Declaration::var(ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(
+            Variable::mode(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
                 declarations,
                 0
             ))) == variable_mode::kLet,
@@ -41447,14 +41389,15 @@ impl ParsingTest_ModuleParsingInternals_Test {
             c"declarations->AtForTest(0)->var()->mode() == i::VariableMode::kLet"
         );
         rt::check!(
-            Variable::binding_needs_init(Declaration::var(
-                ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(declarations, 0)
-            )),
+            Variable::binding_needs_init(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
+                declarations,
+                0
+            ))),
             V8_Fatal,
             c"declarations->AtForTest(0)->var()->binding_needs_init()"
         );
         rt::check!(
-            Variable::location(Declaration::var(ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(
+            Variable::location(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
                 declarations,
                 0
             ))) == MODULE,
@@ -41463,7 +41406,7 @@ impl ParsingTest_ModuleParsingInternals_Test {
         );
         rt::check!(
             AstRawString::IsOneByteEqualTo(
-                Variable::raw_name(Declaration::var(ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(
+                Variable::raw_name(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
                     declarations,
                     1
                 ))),
@@ -41473,7 +41416,7 @@ impl ParsingTest_ModuleParsingInternals_Test {
             c"declarations->AtForTest(1)->var()->raw_name()->IsOneByteEqualTo(\"z\")"
         );
         rt::check!(
-            Variable::mode(Declaration::var(ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(
+            Variable::mode(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
                 declarations,
                 1
             ))) == variable_mode::kConst,
@@ -41481,14 +41424,15 @@ impl ParsingTest_ModuleParsingInternals_Test {
             c"declarations->AtForTest(1)->var()->mode() == i::VariableMode::kConst"
         );
         rt::check!(
-            Variable::binding_needs_init(Declaration::var(
-                ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(declarations, 1)
-            )),
+            Variable::binding_needs_init(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
+                declarations,
+                1
+            ))),
             V8_Fatal,
             c"declarations->AtForTest(1)->var()->binding_needs_init()"
         );
         rt::check!(
-            Variable::location(Declaration::var(ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(
+            Variable::location(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
                 declarations,
                 1
             ))) == MODULE,
@@ -41497,7 +41441,7 @@ impl ParsingTest_ModuleParsingInternals_Test {
         );
         rt::check!(
             AstRawString::IsOneByteEqualTo(
-                Variable::raw_name(Declaration::var(ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(
+                Variable::raw_name(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
                     declarations,
                     2
                 ))),
@@ -41507,7 +41451,7 @@ impl ParsingTest_ModuleParsingInternals_Test {
             c"declarations->AtForTest(2)->var()->raw_name()->IsOneByteEqualTo(\"n\")"
         );
         rt::check!(
-            Variable::mode(Declaration::var(ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(
+            Variable::mode(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
                 declarations,
                 2
             ))) == variable_mode::kConst,
@@ -41515,14 +41459,15 @@ impl ParsingTest_ModuleParsingInternals_Test {
             c"declarations->AtForTest(2)->var()->mode() == i::VariableMode::kConst"
         );
         rt::check!(
-            Variable::binding_needs_init(Declaration::var(
-                ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(declarations, 2)
-            )),
+            Variable::binding_needs_init(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
+                declarations,
+                2
+            ))),
             V8_Fatal,
             c"declarations->AtForTest(2)->var()->binding_needs_init()"
         );
         rt::check!(
-            Variable::location(Declaration::var(ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(
+            Variable::location(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
                 declarations,
                 2
             ))) == MODULE,
@@ -41531,7 +41476,7 @@ impl ParsingTest_ModuleParsingInternals_Test {
         );
         rt::check!(
             AstRawString::IsOneByteEqualTo(
-                Variable::raw_name(Declaration::var(ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(
+                Variable::raw_name(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
                     declarations,
                     3
                 ))),
@@ -41541,7 +41486,7 @@ impl ParsingTest_ModuleParsingInternals_Test {
             c"declarations->AtForTest(3)->var()->raw_name()->IsOneByteEqualTo(\"foo\")"
         );
         rt::check!(
-            Variable::mode(Declaration::var(ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(
+            Variable::mode(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
                 declarations,
                 3
             ))) == variable_mode::kVar,
@@ -41549,14 +41494,15 @@ impl ParsingTest_ModuleParsingInternals_Test {
             c"declarations->AtForTest(3)->var()->mode() == i::VariableMode::kVar"
         );
         rt::check!(
-            !Variable::binding_needs_init(Declaration::var(
-                ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(declarations, 3)
-            )),
+            !Variable::binding_needs_init(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
+                declarations,
+                3
+            ))),
             V8_Fatal,
             c"!declarations->AtForTest(3)->var()->binding_needs_init()"
         );
         rt::check!(
-            Variable::location(Declaration::var(ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(
+            Variable::location(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
                 declarations,
                 3
             ))) == MODULE,
@@ -41565,7 +41511,7 @@ impl ParsingTest_ModuleParsingInternals_Test {
         );
         rt::check!(
             AstRawString::IsOneByteEqualTo(
-                Variable::raw_name(Declaration::var(ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(
+                Variable::raw_name(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
                     declarations,
                     4
                 ))),
@@ -41575,7 +41521,7 @@ impl ParsingTest_ModuleParsingInternals_Test {
             c"declarations->AtForTest(4)->var()->raw_name()->IsOneByteEqualTo(\"goo\")"
         );
         rt::check!(
-            Variable::mode(Declaration::var(ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(
+            Variable::mode(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
                 declarations,
                 4
             ))) == variable_mode::kLet,
@@ -41583,14 +41529,15 @@ impl ParsingTest_ModuleParsingInternals_Test {
             c"declarations->AtForTest(4)->var()->mode() == i::VariableMode::kLet"
         );
         rt::check!(
-            !Variable::binding_needs_init(Declaration::var(
-                ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(declarations, 4)
-            )),
+            !Variable::binding_needs_init(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
+                declarations,
+                4
+            ))),
             V8_Fatal,
             c"!declarations->AtForTest(4)->var()->binding_needs_init()"
         );
         rt::check!(
-            Variable::location(Declaration::var(ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(
+            Variable::location(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
                 declarations,
                 4
             ))) == MODULE,
@@ -41599,7 +41546,7 @@ impl ParsingTest_ModuleParsingInternals_Test {
         );
         rt::check!(
             AstRawString::IsOneByteEqualTo(
-                Variable::raw_name(Declaration::var(ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(
+                Variable::raw_name(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
                     declarations,
                     5
                 ))),
@@ -41609,7 +41556,7 @@ impl ParsingTest_ModuleParsingInternals_Test {
             c"declarations->AtForTest(5)->var()->raw_name()->IsOneByteEqualTo(\"hoo\")"
         );
         rt::check!(
-            Variable::mode(Declaration::var(ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(
+            Variable::mode(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
                 declarations,
                 5
             ))) == variable_mode::kLet,
@@ -41617,14 +41564,15 @@ impl ParsingTest_ModuleParsingInternals_Test {
             c"declarations->AtForTest(5)->var()->mode() == i::VariableMode::kLet"
         );
         rt::check!(
-            Variable::binding_needs_init(Declaration::var(
-                ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(declarations, 5)
-            )),
+            Variable::binding_needs_init(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
+                declarations,
+                5
+            ))),
             V8_Fatal,
             c"declarations->AtForTest(5)->var()->binding_needs_init()"
         );
         rt::check!(
-            Variable::location(Declaration::var(ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(
+            Variable::location(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
                 declarations,
                 5
             ))) == MODULE,
@@ -41633,7 +41581,7 @@ impl ParsingTest_ModuleParsingInternals_Test {
         );
         rt::check!(
             AstRawString::IsOneByteEqualTo(
-                Variable::raw_name(Declaration::var(ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(
+                Variable::raw_name(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
                     declarations,
                     6
                 ))),
@@ -41643,7 +41591,7 @@ impl ParsingTest_ModuleParsingInternals_Test {
             c"declarations->AtForTest(6)->var()->raw_name()->IsOneByteEqualTo(\"joo\")"
         );
         rt::check!(
-            Variable::mode(Declaration::var(ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(
+            Variable::mode(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
                 declarations,
                 6
             ))) == variable_mode::kConst,
@@ -41651,14 +41599,15 @@ impl ParsingTest_ModuleParsingInternals_Test {
             c"declarations->AtForTest(6)->var()->mode() == i::VariableMode::kConst"
         );
         rt::check!(
-            Variable::binding_needs_init(Declaration::var(
-                ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(declarations, 6)
-            )),
+            Variable::binding_needs_init(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
+                declarations,
+                6
+            ))),
             V8_Fatal,
             c"declarations->AtForTest(6)->var()->binding_needs_init()"
         );
         rt::check!(
-            Variable::location(Declaration::var(ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(
+            Variable::location(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
                 declarations,
                 6
             ))) == MODULE,
@@ -41667,7 +41616,7 @@ impl ParsingTest_ModuleParsingInternals_Test {
         );
         rt::check!(
             AstRawString::IsOneByteEqualTo(
-                Variable::raw_name(Declaration::var(ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(
+                Variable::raw_name(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
                     declarations,
                     7
                 ))),
@@ -41677,7 +41626,7 @@ impl ParsingTest_ModuleParsingInternals_Test {
             c"declarations->AtForTest(7)->var()->raw_name()->IsOneByteEqualTo( \".default\")"
         );
         rt::check!(
-            Variable::mode(Declaration::var(ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(
+            Variable::mode(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
                 declarations,
                 7
             ))) == variable_mode::kConst,
@@ -41685,14 +41634,15 @@ impl ParsingTest_ModuleParsingInternals_Test {
             c"declarations->AtForTest(7)->var()->mode() == i::VariableMode::kConst"
         );
         rt::check!(
-            Variable::binding_needs_init(Declaration::var(
-                ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(declarations, 7)
-            )),
+            Variable::binding_needs_init(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
+                declarations,
+                7
+            ))),
             V8_Fatal,
             c"declarations->AtForTest(7)->var()->binding_needs_init()"
         );
         rt::check!(
-            Variable::location(Declaration::var(ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(
+            Variable::location(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
                 declarations,
                 7
             ))) == MODULE,
@@ -41701,7 +41651,7 @@ impl ParsingTest_ModuleParsingInternals_Test {
         );
         rt::check!(
             AstRawString::IsOneByteEqualTo(
-                Variable::raw_name(Declaration::var(ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(
+                Variable::raw_name(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
                     declarations,
                     8
                 ))),
@@ -41711,14 +41661,15 @@ impl ParsingTest_ModuleParsingInternals_Test {
             c"declarations->AtForTest(8)->var()->raw_name()->IsOneByteEqualTo( \"nonexport\")"
         );
         rt::check!(
-            !Variable::binding_needs_init(Declaration::var(
-                ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(declarations, 8)
-            )),
+            !Variable::binding_needs_init(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
+                declarations,
+                8
+            ))),
             V8_Fatal,
             c"!declarations->AtForTest(8)->var()->binding_needs_init()"
         );
         rt::check!(
-            Variable::location(Declaration::var(ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(
+            Variable::location(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
                 declarations,
                 8
             ))) == LOCAL,
@@ -41727,7 +41678,7 @@ impl ParsingTest_ModuleParsingInternals_Test {
         );
         rt::check!(
             AstRawString::IsOneByteEqualTo(
-                Variable::raw_name(Declaration::var(ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(
+                Variable::raw_name(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
                     declarations,
                     9
                 ))),
@@ -41737,7 +41688,7 @@ impl ParsingTest_ModuleParsingInternals_Test {
             c"declarations->AtForTest(9)->var()->raw_name()->IsOneByteEqualTo(\"mm\")"
         );
         rt::check!(
-            Variable::mode(Declaration::var(ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(
+            Variable::mode(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
                 declarations,
                 9
             ))) == variable_mode::kConst,
@@ -41745,14 +41696,15 @@ impl ParsingTest_ModuleParsingInternals_Test {
             c"declarations->AtForTest(9)->var()->mode() == i::VariableMode::kConst"
         );
         rt::check!(
-            Variable::binding_needs_init(Declaration::var(
-                ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(declarations, 9)
-            )),
+            Variable::binding_needs_init(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
+                declarations,
+                9
+            ))),
             V8_Fatal,
             c"declarations->AtForTest(9)->var()->binding_needs_init()"
         );
         rt::check!(
-            Variable::location(Declaration::var(ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(
+            Variable::location(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
                 declarations,
                 9
             ))) == MODULE,
@@ -41761,7 +41713,7 @@ impl ParsingTest_ModuleParsingInternals_Test {
         );
         rt::check!(
             AstRawString::IsOneByteEqualTo(
-                Variable::raw_name(Declaration::var(ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(
+                Variable::raw_name(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
                     declarations,
                     10
                 ))),
@@ -41771,7 +41723,7 @@ impl ParsingTest_ModuleParsingInternals_Test {
             c"declarations->AtForTest(10)->var()->raw_name()->IsOneByteEqualTo(\"aa\")"
         );
         rt::check!(
-            Variable::mode(Declaration::var(ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(
+            Variable::mode(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
                 declarations,
                 10
             ))) == variable_mode::kConst,
@@ -41779,14 +41731,15 @@ impl ParsingTest_ModuleParsingInternals_Test {
             c"declarations->AtForTest(10)->var()->mode() == i::VariableMode::kConst"
         );
         rt::check!(
-            Variable::binding_needs_init(Declaration::var(
-                ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(declarations, 10)
-            )),
+            Variable::binding_needs_init(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
+                declarations,
+                10
+            ))),
             V8_Fatal,
             c"declarations->AtForTest(10)->var()->binding_needs_init()"
         );
         rt::check!(
-            Variable::location(Declaration::var(ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(
+            Variable::location(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
                 declarations,
                 10
             ))) == MODULE,
@@ -41795,7 +41748,7 @@ impl ParsingTest_ModuleParsingInternals_Test {
         );
         rt::check!(
             AstRawString::IsOneByteEqualTo(
-                Variable::raw_name(Declaration::var(ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(
+                Variable::raw_name(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
                     declarations,
                     11
                 ))),
@@ -41805,7 +41758,7 @@ impl ParsingTest_ModuleParsingInternals_Test {
             c"declarations->AtForTest(11)->var()->raw_name()->IsOneByteEqualTo(\"loo\")"
         );
         rt::check!(
-            Variable::mode(Declaration::var(ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(
+            Variable::mode(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
                 declarations,
                 11
             ))) == variable_mode::kConst,
@@ -41813,14 +41766,15 @@ impl ParsingTest_ModuleParsingInternals_Test {
             c"declarations->AtForTest(11)->var()->mode() == i::VariableMode::kConst"
         );
         rt::check!(
-            !Variable::binding_needs_init(Declaration::var(
-                ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(declarations, 11)
-            )),
+            !Variable::binding_needs_init(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
+                declarations,
+                11
+            ))),
             V8_Fatal,
             c"!declarations->AtForTest(11)->var()->binding_needs_init()"
         );
         rt::check!(
-            Variable::location(Declaration::var(ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(
+            Variable::location(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
                 declarations,
                 11
             ))) != MODULE,
@@ -41829,7 +41783,7 @@ impl ParsingTest_ModuleParsingInternals_Test {
         );
         rt::check!(
             AstRawString::IsOneByteEqualTo(
-                Variable::raw_name(Declaration::var(ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(
+                Variable::raw_name(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
                     declarations,
                     12
                 ))),
@@ -41839,7 +41793,7 @@ impl ParsingTest_ModuleParsingInternals_Test {
             c"declarations->AtForTest(12)->var()->raw_name()->IsOneByteEqualTo(\"foob\")"
         );
         rt::check!(
-            Variable::mode(Declaration::var(ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(
+            Variable::mode(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
                 declarations,
                 12
             ))) == variable_mode::kConst,
@@ -41847,15 +41801,16 @@ impl ParsingTest_ModuleParsingInternals_Test {
             c"declarations->AtForTest(12)->var()->mode() == i::VariableMode::kConst"
         );
         rt::check!(
-            !Variable::binding_needs_init(Declaration::var(
-                ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(declarations, 12)
-            )),
+            !Variable::binding_needs_init(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
+                declarations,
+                12
+            ))),
             V8_Fatal,
             c"!declarations->AtForTest(12)->var()->binding_needs_init()"
         );
         if (*v8_flags.p()).js_esm_ns_reexport.to_bool() {
             rt::check!(
-                Variable::location(Declaration::var(ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(
+                Variable::location(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
                     declarations,
                     12
                 ))) != MODULE,
@@ -41864,7 +41819,7 @@ impl ParsingTest_ModuleParsingInternals_Test {
             );
         } else {
             rt::check!(
-                Variable::location(Declaration::var(ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(
+                Variable::location(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
                     declarations,
                     12
                 ))) == MODULE,
@@ -41989,9 +41944,10 @@ impl ParsingTest_ModuleParsingInternals_Test {
             (*__map_const_iterator::<__tree_const_iterator_ff28>::__Cr_op_arrow_const_d574b(
                 &multimap_c7b2::find_AstRawString_ptr_ref(
                     SourceTextModuleDescriptor::regular_exports(descriptor) as *const multimap_c7b2,
-                    &Variable::raw_name(Declaration::var(
-                        ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(declarations, 3),
-                    )),
+                    &Variable::raw_name(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
+                        declarations,
+                        3,
+                    ))),
                 ),
             ))
             .second;
@@ -41999,9 +41955,10 @@ impl ParsingTest_ModuleParsingInternals_Test {
         entry = (*__map_const_iterator::<__tree_const_iterator_ff28>::__Cr_op_arrow_const_d574b(
             &multimap_c7b2::find_AstRawString_ptr_ref(
                 SourceTextModuleDescriptor::regular_exports(descriptor) as *const multimap_c7b2,
-                &Variable::raw_name(Declaration::var(
-                    ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(declarations, 4),
-                )),
+                &Variable::raw_name(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
+                    declarations,
+                    4,
+                ))),
             ),
         ))
         .second;
@@ -42009,9 +41966,10 @@ impl ParsingTest_ModuleParsingInternals_Test {
         entry = (*__map_const_iterator::<__tree_const_iterator_ff28>::__Cr_op_arrow_const_d574b(
             &multimap_c7b2::find_AstRawString_ptr_ref(
                 SourceTextModuleDescriptor::regular_exports(descriptor) as *const multimap_c7b2,
-                &Variable::raw_name(Declaration::var(
-                    ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(declarations, 5),
-                )),
+                &Variable::raw_name(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
+                    declarations,
+                    5,
+                ))),
             ),
         ))
         .second;
@@ -42019,9 +41977,10 @@ impl ParsingTest_ModuleParsingInternals_Test {
         entry = (*__map_const_iterator::<__tree_const_iterator_ff28>::__Cr_op_arrow_const_d574b(
             &multimap_c7b2::find_AstRawString_ptr_ref(
                 SourceTextModuleDescriptor::regular_exports(descriptor) as *const multimap_c7b2,
-                &Variable::raw_name(Declaration::var(
-                    ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(declarations, 6),
-                )),
+                &Variable::raw_name(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
+                    declarations,
+                    6,
+                ))),
             ),
         ))
         .second;
@@ -42029,17 +41988,19 @@ impl ParsingTest_ModuleParsingInternals_Test {
         entry = (*__map_const_iterator::<__tree_const_iterator_ff28>::__Cr_op_arrow_const_d574b(
             &multimap_c7b2::find_AstRawString_ptr_ref(
                 SourceTextModuleDescriptor::regular_exports(descriptor) as *const multimap_c7b2,
-                &Variable::raw_name(Declaration::var(
-                    ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(declarations, 7),
-                )),
+                &Variable::raw_name(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
+                    declarations,
+                    7,
+                ))),
             ),
         ))
         .second;
         CheckEntry(entry, c"default".as_ptr(), c".default".as_ptr(), std::ptr::null::<i8>(), -1);
         // TODO(neis): The next lines are terrible. Find a better way.
-        let name_x = Variable::raw_name(Declaration::var(
-            ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(declarations, 0),
-        ));
+        let name_x = Variable::raw_name(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
+            declarations,
+            0,
+        )));
         let _cmp = CmpEQImpl_usize(
             2,
             multimap_c7b2::count(
@@ -42106,9 +42067,10 @@ impl ParsingTest_ModuleParsingInternals_Test {
         entry = (*__map_const_iterator::<__tree_const_iterator_ff28>::__Cr_op_arrow_const_d574b(
             &map_7e33::find_AstRawString_ptr_ref_const(
                 SourceTextModuleDescriptor::regular_imports(descriptor) as *const map_7e33,
-                &Variable::raw_name(Declaration::var(
-                    ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(declarations, 1),
-                )),
+                &Variable::raw_name(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
+                    declarations,
+                    1,
+                ))),
             ),
         ))
         .second;
@@ -42116,9 +42078,10 @@ impl ParsingTest_ModuleParsingInternals_Test {
         entry = (*__map_const_iterator::<__tree_const_iterator_ff28>::__Cr_op_arrow_const_d574b(
             &map_7e33::find_AstRawString_ptr_ref_const(
                 SourceTextModuleDescriptor::regular_imports(descriptor) as *const map_7e33,
-                &Variable::raw_name(Declaration::var(
-                    ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(declarations, 2),
-                )),
+                &Variable::raw_name(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
+                    declarations,
+                    2,
+                ))),
             ),
         ))
         .second;
@@ -42126,9 +42089,10 @@ impl ParsingTest_ModuleParsingInternals_Test {
         entry = (*__map_const_iterator::<__tree_const_iterator_ff28>::__Cr_op_arrow_const_d574b(
             &map_7e33::find_AstRawString_ptr_ref_const(
                 SourceTextModuleDescriptor::regular_imports(descriptor) as *const map_7e33,
-                &Variable::raw_name(Declaration::var(
-                    ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(declarations, 9),
-                )),
+                &Variable::raw_name(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
+                    declarations,
+                    9,
+                ))),
             ),
         ))
         .second;
@@ -42136,9 +42100,10 @@ impl ParsingTest_ModuleParsingInternals_Test {
         entry = (*__map_const_iterator::<__tree_const_iterator_ff28>::__Cr_op_arrow_const_d574b(
             &map_7e33::find_AstRawString_ptr_ref_const(
                 SourceTextModuleDescriptor::regular_imports(descriptor) as *const map_7e33,
-                &Variable::raw_name(Declaration::var(
-                    ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(declarations, 10),
-                )),
+                &Variable::raw_name(Declaration::var(<ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
+                    declarations,
+                    10,
+                ))),
             ),
         ))
         .second;
@@ -42151,11 +42116,11 @@ pub static ParsingTest_ModuleParsingInternals_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_ParsingTest_ModuleParsingInternals_Test_test_info_() {
     *ParsingTest_ModuleParsingInternals_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_50a0);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ModuleParsingInternals".as_ptr(),
@@ -42165,7 +42130,7 @@ pub unsafe fn start_ParsingTest_ModuleParsingInternals_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -42249,9 +42214,7 @@ impl ParsingTest_ModuleParsingInternalsWithImportAttributes_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).harmony_import_attributes, true);
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = crate::src::execution::isolate::Isolate::factory(isolate);
         StackGuard::SetStackLimit(
             crate::src::execution::isolate::Isolate::stack_guard(isolate),
@@ -42631,11 +42594,11 @@ pub static ParsingTest_ModuleParsingInternalsWithImportAttributes_Test_test_info
 
 pub unsafe fn start_ParsingTest_ModuleParsingInternalsWithImportAttributes_Test_test_info_() {
     *ParsingTest_ModuleParsingInternalsWithImportAttributes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4ab7_74ab7);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ModuleParsingInternalsWithImportAttributes".as_ptr(),
@@ -42645,7 +42608,7 @@ pub unsafe fn start_ParsingTest_ModuleParsingInternalsWithImportAttributes_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -42730,9 +42693,7 @@ impl ParsingTest_ModuleParsingModuleRequestOrdering_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).harmony_import_attributes, true);
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = crate::src::execution::isolate::Isolate::factory(isolate);
         StackGuard::SetStackLimit(
             crate::src::execution::isolate::Isolate::stack_guard(isolate),
@@ -43770,11 +43731,11 @@ pub static ParsingTest_ModuleParsingModuleRequestOrdering_Test_test_info_: rt::L
 
 pub unsafe fn start_ParsingTest_ModuleParsingModuleRequestOrdering_Test_test_info_() {
     *ParsingTest_ModuleParsingModuleRequestOrdering_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b370);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ModuleParsingModuleRequestOrdering".as_ptr(),
@@ -43784,7 +43745,7 @@ pub unsafe fn start_ParsingTest_ModuleParsingModuleRequestOrdering_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -43868,9 +43829,7 @@ impl ParsingTest_ModuleParsingImportAttributesKeySorting_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).harmony_import_attributes, true);
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = crate::src::execution::isolate::Isolate::factory(isolate);
         StackGuard::SetStackLimit(
             crate::src::execution::isolate::Isolate::stack_guard(isolate),
@@ -44387,11 +44346,11 @@ pub static ParsingTest_ModuleParsingImportAttributesKeySorting_Test_test_info_: 
 
 pub unsafe fn start_ParsingTest_ModuleParsingImportAttributesKeySorting_Test_test_info_() {
     *ParsingTest_ModuleParsingImportAttributesKeySorting_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5d70);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ModuleParsingImportAttributesKeySorting".as_ptr(),
@@ -44401,7 +44360,7 @@ pub unsafe fn start_ParsingTest_ModuleParsingImportAttributesKeySorting_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -44516,11 +44475,11 @@ pub static ParsingTest_DuplicateProtoError_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_ParsingTest_DuplicateProtoError_Test_test_info_() {
     *ParsingTest_DuplicateProtoError_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e08f);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DuplicateProtoError".as_ptr(),
@@ -44530,7 +44489,7 @@ pub unsafe fn start_ParsingTest_DuplicateProtoError_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -44647,11 +44606,11 @@ pub static ParsingTest_DuplicateProtoNoError_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_ParsingTest_DuplicateProtoNoError_Test_test_info_() {
     *ParsingTest_DuplicateProtoNoError_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_4223);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"DuplicateProtoNoError".as_ptr(),
@@ -44661,7 +44620,7 @@ pub unsafe fn start_ParsingTest_DuplicateProtoNoError_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -44773,11 +44732,11 @@ pub static ParsingTest_DeclarationsError_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_ParsingTest_DeclarationsError_Test_test_info_() {
     *ParsingTest_DeclarationsError_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8b60);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DeclarationsError".as_ptr(),
@@ -44787,7 +44746,7 @@ pub unsafe fn start_ParsingTest_DeclarationsError_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -44887,11 +44846,11 @@ pub static ParsingTest_LanguageModeDirectives_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_ParsingTest_LanguageModeDirectives_Test_test_info_() {
     *ParsingTest_LanguageModeDirectives_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_9875_49875);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"LanguageModeDirectives".as_ptr(),
@@ -44901,7 +44860,7 @@ pub unsafe fn start_ParsingTest_LanguageModeDirectives_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -45033,11 +44992,11 @@ pub static ParsingTest_PropertyNameEvalArguments_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_ParsingTest_PropertyNameEvalArguments_Test_test_info_() {
     *ParsingTest_PropertyNameEvalArguments_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_76d5);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PropertyNameEvalArguments".as_ptr(),
@@ -45047,7 +45006,7 @@ pub unsafe fn start_ParsingTest_PropertyNameEvalArguments_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -45186,11 +45145,11 @@ pub static ParsingTest_FunctionLiteralDuplicateParameters_Test_test_info_: rt::L
 
 pub unsafe fn start_ParsingTest_FunctionLiteralDuplicateParameters_Test_test_info_() {
     *ParsingTest_FunctionLiteralDuplicateParameters_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_9968_99968);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FunctionLiteralDuplicateParameters".as_ptr(),
@@ -45200,7 +45159,7 @@ pub unsafe fn start_ParsingTest_FunctionLiteralDuplicateParameters_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -45316,11 +45275,11 @@ pub static ParsingTest_ArrowFunctionASIErrors_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_ParsingTest_ArrowFunctionASIErrors_Test_test_info_() {
     *ParsingTest_ArrowFunctionASIErrors_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_e33b);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ArrowFunctionASIErrors".as_ptr(),
@@ -45330,7 +45289,7 @@ pub unsafe fn start_ParsingTest_ArrowFunctionASIErrors_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -45460,11 +45419,11 @@ pub static ParsingTest_ObjectSpreadPositiveTests_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_ParsingTest_ObjectSpreadPositiveTests_Test_test_info_() {
     *ParsingTest_ObjectSpreadPositiveTests_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1fa6);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ObjectSpreadPositiveTests".as_ptr(),
@@ -45474,7 +45433,7 @@ pub unsafe fn start_ParsingTest_ObjectSpreadPositiveTests_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -45591,11 +45550,11 @@ pub static ParsingTest_ObjectSpreadNegativeTests_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_ParsingTest_ObjectSpreadNegativeTests_Test_test_info_() {
     *ParsingTest_ObjectSpreadNegativeTests_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_adad);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ObjectSpreadNegativeTests".as_ptr(),
@@ -45605,7 +45564,7 @@ pub unsafe fn start_ParsingTest_ObjectSpreadNegativeTests_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -45781,11 +45740,11 @@ pub static ParsingTest_TemplateEscapesPositiveTests_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_ParsingTest_TemplateEscapesPositiveTests_Test_test_info_() {
     *ParsingTest_TemplateEscapesPositiveTests_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6b61);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TemplateEscapesPositiveTests".as_ptr(),
@@ -45795,7 +45754,7 @@ pub unsafe fn start_ParsingTest_TemplateEscapesPositiveTests_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -45968,11 +45927,11 @@ pub static ParsingTest_TemplateEscapesNegativeTests_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_ParsingTest_TemplateEscapesNegativeTests_Test_test_info_() {
     *ParsingTest_TemplateEscapesNegativeTests_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4d11_d4d11);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TemplateEscapesNegativeTests".as_ptr(),
@@ -45982,7 +45941,7 @@ pub unsafe fn start_ParsingTest_TemplateEscapesNegativeTests_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -46156,11 +46115,11 @@ pub static ParsingTest_DestructuringPositiveTests_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_ParsingTest_DestructuringPositiveTests_Test_test_info_() {
     *ParsingTest_DestructuringPositiveTests_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_41bc_041bc);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DestructuringPositiveTests".as_ptr(),
@@ -46170,7 +46129,7 @@ pub unsafe fn start_ParsingTest_DestructuringPositiveTests_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -46298,11 +46257,11 @@ pub static ParsingTest_SloppyContextDestructuringPositiveTests_Test_test_info_: 
 
 pub unsafe fn start_ParsingTest_SloppyContextDestructuringPositiveTests_Test_test_info_() {
     *ParsingTest_SloppyContextDestructuringPositiveTests_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3522);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SloppyContextDestructuringPositiveTests".as_ptr(),
@@ -46312,7 +46271,7 @@ pub unsafe fn start_ParsingTest_SloppyContextDestructuringPositiveTests_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -46671,11 +46630,11 @@ pub static ParsingTest_DestructuringNegativeTests_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_ParsingTest_DestructuringNegativeTests_Test_test_info_() {
     *ParsingTest_DestructuringNegativeTests_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8b8c);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DestructuringNegativeTests".as_ptr(),
@@ -46685,7 +46644,7 @@ pub unsafe fn start_ParsingTest_DestructuringNegativeTests_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -46767,14 +46726,14 @@ impl ParsingTest_ObjectRestNegativeTestSlow_Test {
         // clang-format off
         let mut context_data: [[*const i8; 2]; 2] =
             [[c"var { ".as_ptr(), c" } = { a: 1};".as_ptr()], [std::ptr::null::<i8>(), std::ptr::null::<i8>()]];
-        rt::local!(statement, string);
-        string::ctor(statement);
+        rt::local!(statement, basic_string<i8>);
+        <basic_string<i8>>::ctor(statement);
         let _statement = rt::guard(statement);
         for i in 0..Code::kMaxArguments {
             {
-                rt::temp!(t_3, string);
-                rt::temp!(t_2, string);
-                rt::temp!(t_1, string);
+                rt::temp!(t_3, basic_string<i8>);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_1, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     t_1.p(),
                     {
@@ -46790,11 +46749,12 @@ impl ParsingTest_ObjectRestNegativeTestSlow_Test {
                     },
                     c"x, ".as_ptr(),
                 );
-                string::op_add_assign_string_ref(statement, t_1.live());
+                <basic_string<i8>>::op_add_assign_string_ref(statement, t_1.live());
             }
         }
-        string::op_add_assign_i8_ptr(statement, c"...y".as_ptr());
-        let mut statement_data: [*const i8; 2] = [string::__Cr_c_str_const_e0295(statement), std::ptr::null::<i8>()];
+        <basic_string<i8>>::op_add_assign_i8_ptr(statement, c"...y".as_ptr());
+        let mut statement_data: [*const i8; 2] =
+            [<basic_string<i8>>::__Cr_c_str_const_e0295(statement), std::ptr::null::<i8>()];
         // clang-format on
         // The test is quite slow, so run it with a reduced set of flags.
         ParsingTest::RunParserSyncTest(
@@ -46819,11 +46779,11 @@ pub static ParsingTest_ObjectRestNegativeTestSlow_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_ParsingTest_ObjectRestNegativeTestSlow_Test_test_info_() {
     *ParsingTest_ObjectRestNegativeTestSlow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_122e);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ObjectRestNegativeTestSlow".as_ptr(),
@@ -46833,7 +46793,7 @@ pub unsafe fn start_ParsingTest_ObjectRestNegativeTestSlow_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -47160,11 +47120,11 @@ pub static ParsingTest_DestructuringAssignmentPositiveTests_Test_test_info_: rt:
 
 pub unsafe fn start_ParsingTest_DestructuringAssignmentPositiveTests_Test_test_info_() {
     *ParsingTest_DestructuringAssignmentPositiveTests_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6815);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DestructuringAssignmentPositiveTests".as_ptr(),
@@ -47174,7 +47134,7 @@ pub unsafe fn start_ParsingTest_DestructuringAssignmentPositiveTests_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -47545,11 +47505,11 @@ pub static ParsingTest_DestructuringAssignmentNegativeTests_Test_test_info_: rt:
 
 pub unsafe fn start_ParsingTest_DestructuringAssignmentNegativeTests_Test_test_info_() {
     *ParsingTest_DestructuringAssignmentNegativeTests_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_50de);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DestructuringAssignmentNegativeTests".as_ptr(),
@@ -47559,7 +47519,7 @@ pub unsafe fn start_ParsingTest_DestructuringAssignmentNegativeTests_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -47690,11 +47650,11 @@ pub static ParsingTest_DestructuringDisallowPatternsInForVarIn_Test_test_info_: 
 
 pub unsafe fn start_ParsingTest_DestructuringDisallowPatternsInForVarIn_Test_test_info_() {
     *ParsingTest_DestructuringDisallowPatternsInForVarIn_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_429a);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DestructuringDisallowPatternsInForVarIn".as_ptr(),
@@ -47704,7 +47664,7 @@ pub unsafe fn start_ParsingTest_DestructuringDisallowPatternsInForVarIn_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -47824,11 +47784,11 @@ pub static ParsingTest_DestructuringDuplicateParams_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_ParsingTest_DestructuringDuplicateParams_Test_test_info_() {
     *ParsingTest_DestructuringDuplicateParams_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bedd);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DestructuringDuplicateParams".as_ptr(),
@@ -47838,7 +47798,7 @@ pub unsafe fn start_ParsingTest_DestructuringDuplicateParams_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -47955,11 +47915,11 @@ pub static ParsingTest_DestructuringDuplicateParamsSloppy_Test_test_info_: rt::L
 
 pub unsafe fn start_ParsingTest_DestructuringDuplicateParamsSloppy_Test_test_info_() {
     *ParsingTest_DestructuringDuplicateParamsSloppy_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_68d3);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DestructuringDuplicateParamsSloppy".as_ptr(),
@@ -47969,7 +47929,7 @@ pub unsafe fn start_ParsingTest_DestructuringDuplicateParamsSloppy_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -48085,11 +48045,11 @@ pub static ParsingTest_DestructuringDisallowPatternsInSingleParamArrows_Test_tes
 
 pub unsafe fn start_ParsingTest_DestructuringDisallowPatternsInSingleParamArrows_Test_test_info_() {
     *ParsingTest_DestructuringDisallowPatternsInSingleParamArrows_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_f2ed_8f2ed);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DestructuringDisallowPatternsInSingleParamArrows".as_ptr(),
@@ -48099,7 +48059,7 @@ pub unsafe fn start_ParsingTest_DestructuringDisallowPatternsInSingleParamArrows
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -48340,11 +48300,11 @@ pub static ParsingTest_DefaultParametersYieldInInitializers_Test_test_info_: rt:
 
 pub unsafe fn start_ParsingTest_DefaultParametersYieldInInitializers_Test_test_info_() {
     *ParsingTest_DefaultParametersYieldInInitializers_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_40d3);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DefaultParametersYieldInInitializers".as_ptr(),
@@ -48354,7 +48314,7 @@ pub unsafe fn start_ParsingTest_DefaultParametersYieldInInitializers_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -48473,11 +48433,11 @@ pub static ParsingTest_SpreadArray_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_ParsingTest_SpreadArray_Test_test_info_() {
     *ParsingTest_SpreadArray_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_19f7);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SpreadArray".as_ptr(),
@@ -48487,7 +48447,7 @@ pub unsafe fn start_ParsingTest_SpreadArray_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -48604,11 +48564,11 @@ pub static ParsingTest_SpreadArrayError_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_ParsingTest_SpreadArrayError_Test_test_info_() {
     *ParsingTest_SpreadArrayError_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f9dd);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SpreadArrayError".as_ptr(),
@@ -48618,7 +48578,7 @@ pub unsafe fn start_ParsingTest_SpreadArrayError_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -48770,11 +48730,11 @@ pub static ParsingTest_NewTarget_Test_test_info_: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_ParsingTest_NewTarget_Test_test_info_() {
     *ParsingTest_NewTarget_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a9c5);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NewTarget".as_ptr(),
@@ -48784,7 +48744,7 @@ pub unsafe fn start_ParsingTest_NewTarget_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -48945,11 +48905,11 @@ pub static ParsingTest_ImportMetaSuccess_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_ParsingTest_ImportMetaSuccess_Test_test_info_() {
     *ParsingTest_ImportMetaSuccess_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_19fb);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImportMetaSuccess".as_ptr(),
@@ -48959,7 +48919,7 @@ pub unsafe fn start_ParsingTest_ImportMetaSuccess_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -49092,11 +49052,11 @@ pub static ParsingTest_ImportMetaFailure_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_ParsingTest_ImportMetaFailure_Test_test_info_() {
     *ParsingTest_ImportMetaFailure_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_b54b_1b54b);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImportMetaFailure".as_ptr(),
@@ -49106,7 +49066,7 @@ pub unsafe fn start_ParsingTest_ImportMetaFailure_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -49244,11 +49204,11 @@ pub static ParsingTest_ImportSourceSuccess_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_ParsingTest_ImportSourceSuccess_Test_test_info_() {
     *ParsingTest_ImportSourceSuccess_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_fd71_efd71);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImportSourceSuccess".as_ptr(),
@@ -49258,7 +49218,7 @@ pub unsafe fn start_ParsingTest_ImportSourceSuccess_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -49409,11 +49369,11 @@ pub static ParsingTest_ImportSourceFailure_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_ParsingTest_ImportSourceFailure_Test_test_info_() {
     *ParsingTest_ImportSourceFailure_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1f28);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImportSourceFailure".as_ptr(),
@@ -49423,7 +49383,7 @@ pub unsafe fn start_ParsingTest_ImportSourceFailure_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -49568,11 +49528,11 @@ pub static ParsingTest_ImportSourceAttributesNotAllowed_Test_test_info_: rt::Lat
 
 pub unsafe fn start_ParsingTest_ImportSourceAttributesNotAllowed_Test_test_info_() {
     *ParsingTest_ImportSourceAttributesNotAllowed_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4ce3);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImportSourceAttributesNotAllowed".as_ptr(),
@@ -49582,7 +49542,7 @@ pub unsafe fn start_ParsingTest_ImportSourceAttributesNotAllowed_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -49725,11 +49685,11 @@ pub static ParsingTest_ImportCallSourceSuccess_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_ParsingTest_ImportCallSourceSuccess_Test_test_info_() {
     *ParsingTest_ImportCallSourceSuccess_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_92b9);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ImportCallSourceSuccess".as_ptr(),
@@ -49739,7 +49699,7 @@ pub unsafe fn start_ParsingTest_ImportCallSourceSuccess_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -49889,11 +49849,11 @@ pub static ParsingTest_ImportCallSourceFailure_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_ParsingTest_ImportCallSourceFailure_Test_test_info_() {
     *ParsingTest_ImportCallSourceFailure_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_e2c0);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ImportCallSourceFailure".as_ptr(),
@@ -49903,7 +49863,7 @@ pub unsafe fn start_ParsingTest_ImportCallSourceFailure_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -50060,11 +50020,11 @@ pub static ParsingTest_ImportCallSourceAttributesNotAllowed_Test_test_info_: rt:
 
 pub unsafe fn start_ParsingTest_ImportCallSourceAttributesNotAllowed_Test_test_info_() {
     *ParsingTest_ImportCallSourceAttributesNotAllowed_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e26b);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImportCallSourceAttributesNotAllowed".as_ptr(),
@@ -50074,7 +50034,7 @@ pub unsafe fn start_ParsingTest_ImportCallSourceAttributesNotAllowed_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -50216,11 +50176,11 @@ pub static ParsingTest_ImportDeferSuccess_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_ParsingTest_ImportDeferSuccess_Test_test_info_() {
     *ParsingTest_ImportDeferSuccess_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6b8b);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImportDeferSuccess".as_ptr(),
@@ -50230,7 +50190,7 @@ pub unsafe fn start_ParsingTest_ImportDeferSuccess_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -50385,11 +50345,11 @@ pub static ParsingTest_ImportDeferSuccessWithAttributes_Test_test_info_: rt::Lat
 
 pub unsafe fn start_ParsingTest_ImportDeferSuccessWithAttributes_Test_test_info_() {
     *ParsingTest_ImportDeferSuccessWithAttributes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1a66);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImportDeferSuccessWithAttributes".as_ptr(),
@@ -50399,7 +50359,7 @@ pub unsafe fn start_ParsingTest_ImportDeferSuccessWithAttributes_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -50538,11 +50498,11 @@ pub static ParsingTest_ImportDeferErrorNamedImport_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_ParsingTest_ImportDeferErrorNamedImport_Test_test_info_() {
     *ParsingTest_ImportDeferErrorNamedImport_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_5785_a5785);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImportDeferErrorNamedImport".as_ptr(),
@@ -50552,7 +50512,7 @@ pub unsafe fn start_ParsingTest_ImportDeferErrorNamedImport_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -50695,11 +50655,11 @@ pub static ParsingTest_ImportCallDeferSuccess_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_ParsingTest_ImportCallDeferSuccess_Test_test_info_() {
     *ParsingTest_ImportCallDeferSuccess_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_2166);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ImportCallDeferSuccess".as_ptr(),
@@ -50709,7 +50669,7 @@ pub unsafe fn start_ParsingTest_ImportCallDeferSuccess_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -50859,11 +50819,11 @@ pub static ParsingTest_ImportCallDeferFailure_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_ParsingTest_ImportCallDeferFailure_Test_test_info_() {
     *ParsingTest_ImportCallDeferFailure_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_0be1);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ImportCallDeferFailure".as_ptr(),
@@ -50873,7 +50833,7 @@ pub unsafe fn start_ParsingTest_ImportCallDeferFailure_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -51035,11 +50995,11 @@ pub static ParsingTest_ImportCallDeferWithAttributesSuccess_Test_test_info_: rt:
 
 pub unsafe fn start_ParsingTest_ImportCallDeferWithAttributesSuccess_Test_test_info_() {
     *ParsingTest_ImportCallDeferWithAttributesSuccess_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8064);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImportCallDeferWithAttributesSuccess".as_ptr(),
@@ -51049,7 +51009,7 @@ pub unsafe fn start_ParsingTest_ImportCallDeferWithAttributesSuccess_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -51162,11 +51122,11 @@ pub static ParsingTest_ConstSloppy_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_ParsingTest_ConstSloppy_Test_test_info_() {
     *ParsingTest_ConstSloppy_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_fea1_9fea1);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConstSloppy".as_ptr(),
@@ -51176,7 +51136,7 @@ pub unsafe fn start_ParsingTest_ConstSloppy_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -51293,11 +51253,11 @@ pub static ParsingTest_LetSloppy_Test_test_info_: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_ParsingTest_LetSloppy_Test_test_info_() {
     *ParsingTest_LetSloppy_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7d46);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LetSloppy".as_ptr(),
@@ -51307,7 +51267,7 @@ pub unsafe fn start_ParsingTest_LetSloppy_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -51452,11 +51412,11 @@ pub static ParsingTest_LanguageModeDirectivesNonSimpleParameterListErrors_Test_t
 
 pub unsafe fn start_ParsingTest_LanguageModeDirectivesNonSimpleParameterListErrors_Test_test_info_() {
     *ParsingTest_LanguageModeDirectivesNonSimpleParameterListErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9864);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LanguageModeDirectivesNonSimpleParameterListErrors".as_ptr(),
@@ -51466,7 +51426,7 @@ pub unsafe fn start_ParsingTest_LanguageModeDirectivesNonSimpleParameterListErro
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -51636,11 +51596,11 @@ pub static ParsingTest_LetSloppyOnly_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_ParsingTest_LetSloppyOnly_Test_test_info_() {
     *ParsingTest_LetSloppyOnly_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f10f);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LetSloppyOnly".as_ptr(),
@@ -51650,7 +51610,7 @@ pub unsafe fn start_ParsingTest_LetSloppyOnly_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -51977,11 +51937,11 @@ pub static ParsingTest_EscapedKeywords_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_ParsingTest_EscapedKeywords_Test_test_info_() {
     *ParsingTest_EscapedKeywords_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a240);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EscapedKeywords".as_ptr(),
@@ -51991,7 +51951,7 @@ pub unsafe fn start_ParsingTest_EscapedKeywords_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -52107,11 +52067,11 @@ pub static ParsingTest_MiscSyntaxErrors_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_ParsingTest_MiscSyntaxErrors_Test_test_info_() {
     *ParsingTest_MiscSyntaxErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1ebf);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MiscSyntaxErrors".as_ptr(),
@@ -52121,7 +52081,7 @@ pub unsafe fn start_ParsingTest_MiscSyntaxErrors_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -52246,11 +52206,11 @@ pub static ParsingTest_EscapeSequenceErrors_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_ParsingTest_EscapeSequenceErrors_Test_test_info_() {
     *ParsingTest_EscapeSequenceErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6ad8);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EscapeSequenceErrors".as_ptr(),
@@ -52260,7 +52220,7 @@ pub unsafe fn start_ParsingTest_EscapeSequenceErrors_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -52374,11 +52334,11 @@ pub static ParsingTest_NewTargetErrors_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_ParsingTest_NewTargetErrors_Test_test_info_() {
     *ParsingTest_NewTargetErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ed77);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NewTargetErrors".as_ptr(),
@@ -52388,7 +52348,7 @@ pub unsafe fn start_ParsingTest_NewTargetErrors_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -52598,11 +52558,11 @@ pub static ParsingTest_FunctionDeclarationError_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_ParsingTest_FunctionDeclarationError_Test_test_info_() {
     *ParsingTest_FunctionDeclarationError_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_e03f_ae03f);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"FunctionDeclarationError".as_ptr(),
@@ -52612,7 +52572,7 @@ pub unsafe fn start_ParsingTest_FunctionDeclarationError_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -52749,11 +52709,11 @@ pub static ParsingTest_ExponentiationOperator_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_ParsingTest_ExponentiationOperator_Test_test_info_() {
     *ParsingTest_ExponentiationOperator_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_983d);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ExponentiationOperator".as_ptr(),
@@ -52763,7 +52723,7 @@ pub unsafe fn start_ParsingTest_ExponentiationOperator_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -52907,11 +52867,11 @@ pub static ParsingTest_ExponentiationOperatorErrors_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_ParsingTest_ExponentiationOperatorErrors_Test_test_info_() {
     *ParsingTest_ExponentiationOperatorErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a601);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ExponentiationOperatorErrors".as_ptr(),
@@ -52921,7 +52881,7 @@ pub unsafe fn start_ParsingTest_ExponentiationOperatorErrors_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -53134,11 +53094,11 @@ pub static ParsingTest_AsyncAwait_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_ParsingTest_AsyncAwait_Test_test_info_() {
     *ParsingTest_AsyncAwait_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_edcb);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncAwait".as_ptr(),
@@ -53148,7 +53108,7 @@ pub unsafe fn start_ParsingTest_AsyncAwait_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -53400,11 +53360,11 @@ pub static ParsingTest_AsyncAwaitErrors_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_ParsingTest_AsyncAwaitErrors_Test_test_info_() {
     *ParsingTest_AsyncAwaitErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_997f_a997f);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncAwaitErrors".as_ptr(),
@@ -53414,7 +53374,7 @@ pub unsafe fn start_ParsingTest_AsyncAwaitErrors_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -53557,11 +53517,11 @@ pub static ParsingTest_Regress7173_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_ParsingTest_Regress7173_Test_test_info_() {
     *ParsingTest_Regress7173_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6b84);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Regress7173".as_ptr(),
@@ -53571,7 +53531,7 @@ pub unsafe fn start_ParsingTest_Regress7173_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -53741,11 +53701,11 @@ pub static ParsingTest_AsyncAwaitFormalParameters_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_ParsingTest_AsyncAwaitFormalParameters_Test_test_info_() {
     *ParsingTest_AsyncAwaitFormalParameters_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ad65);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncAwaitFormalParameters".as_ptr(),
@@ -53755,7 +53715,7 @@ pub unsafe fn start_ParsingTest_AsyncAwaitFormalParameters_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -53866,11 +53826,11 @@ pub static ParsingTest_AsyncAwaitModule_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_ParsingTest_AsyncAwaitModule_Test_test_info_() {
     *ParsingTest_AsyncAwaitModule_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7e90);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncAwaitModule".as_ptr(),
@@ -53880,7 +53840,7 @@ pub unsafe fn start_ParsingTest_AsyncAwaitModule_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -53996,11 +53956,11 @@ pub static ParsingTest_AsyncAwaitModuleErrors_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_ParsingTest_AsyncAwaitModuleErrors_Test_test_info_() {
     *ParsingTest_AsyncAwaitModuleErrors_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_398b);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"AsyncAwaitModuleErrors".as_ptr(),
@@ -54010,7 +53970,7 @@ pub unsafe fn start_ParsingTest_AsyncAwaitModuleErrors_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -54167,11 +54127,11 @@ pub static ParsingTest_RestrictiveForInErrors_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_ParsingTest_RestrictiveForInErrors_Test_test_info_() {
     *ParsingTest_RestrictiveForInErrors_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_155b);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RestrictiveForInErrors".as_ptr(),
@@ -54181,7 +54141,7 @@ pub unsafe fn start_ParsingTest_RestrictiveForInErrors_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -54319,11 +54279,11 @@ pub static ParsingTest_NoDuplicateGeneratorsInBlock_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_ParsingTest_NoDuplicateGeneratorsInBlock_Test_test_info_() {
     *ParsingTest_NoDuplicateGeneratorsInBlock_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3fa6);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoDuplicateGeneratorsInBlock".as_ptr(),
@@ -54333,7 +54293,7 @@ pub unsafe fn start_ParsingTest_NoDuplicateGeneratorsInBlock_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -54476,11 +54436,11 @@ pub static ParsingTest_NoDuplicateAsyncFunctionInBlock_Test_test_info_: rt::Late
 
 pub unsafe fn start_ParsingTest_NoDuplicateAsyncFunctionInBlock_Test_test_info_() {
     *ParsingTest_NoDuplicateAsyncFunctionInBlock_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1c23);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoDuplicateAsyncFunctionInBlock".as_ptr(),
@@ -54490,7 +54450,7 @@ pub unsafe fn start_ParsingTest_NoDuplicateAsyncFunctionInBlock_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -54623,11 +54583,11 @@ pub static ParsingTest_TrailingCommasInParameters_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_ParsingTest_TrailingCommasInParameters_Test_test_info_() {
     *ParsingTest_TrailingCommasInParameters_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9cc8);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TrailingCommasInParameters".as_ptr(),
@@ -54637,7 +54597,7 @@ pub unsafe fn start_ParsingTest_TrailingCommasInParameters_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -54797,11 +54757,11 @@ pub static ParsingTest_TrailingCommasInParametersErrors_Test_test_info_: rt::Lat
 
 pub unsafe fn start_ParsingTest_TrailingCommasInParametersErrors_Test_test_info_() {
     *ParsingTest_TrailingCommasInParametersErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_10e3_710e3);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TrailingCommasInParametersErrors".as_ptr(),
@@ -54811,7 +54771,7 @@ pub unsafe fn start_ParsingTest_TrailingCommasInParametersErrors_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -54951,11 +54911,11 @@ pub static ParsingTest_ArgumentsRedeclaration_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_ParsingTest_ArgumentsRedeclaration_Test_test_info_() {
     *ParsingTest_ArgumentsRedeclaration_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_546c_bccf4bb235c3546c);
-            string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ArgumentsRedeclaration".as_ptr(),
@@ -54965,7 +54925,7 @@ pub unsafe fn start_ParsingTest_ArgumentsRedeclaration_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -55049,9 +55009,7 @@ impl ParsingTest_NoPessimisticContextAllocation_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = crate::src::execution::isolate::Isolate::factory(isolate);
         let prefix: *const i8 = c"(function outer() { var my_var; ".as_ptr();
         let suffix: *const i8 = c" })();".as_ptr();
@@ -56110,19 +56068,16 @@ impl ParsingTest_NoPessimisticContextAllocation_Test {
                         .wrapping_add(params_len)
                         .wrapping_add(source_len)
                         .wrapping_add(suffix_len);
-                    let mut program = rt::room!(UniqueArray<i8, *mut i8>);
-                    UniqueArray::<i8, *mut i8>::base_NewForOverwrite_usize_e4919(
-                        &raw mut program,
-                        len.wrapping_add(1) as usize,
-                    );
+                    let mut program = rt::room!(UniqueArray<i8>);
+                    <UniqueArray<i8>>::base_NewForOverwrite_usize_e4919(&raw mut program, len.wrapping_add(1) as usize);
                     let _program = rt::guard(&raw mut program);
                     SNPrintF(
-                        UniqueArray::<i8, *mut i8>::base_as_span_const_05b4d(&raw const program),
+                        <UniqueArray<i8>>::base_as_span_const_05b4d(&raw const program),
                         c"%s".as_ptr(),
                         rt::va!(prefix),
                     );
                     SNPrintF(
-                        UniqueArray::<i8, *mut i8>::base_as_span_const_05b4d(&raw const program)
+                        <UniqueArray<i8>>::base_as_span_const_05b4d(&raw const program)
                             .__Cr_subspan_usize_usize_const_0928d(prefix_len as usize, dynamic_extent),
                         inner_function,
                         rt::va!(
@@ -56137,7 +56092,7 @@ impl ParsingTest_NoPessimisticContextAllocation_Test {
                         ),
                     );
                     SNPrintF(
-                        UniqueArray::<i8, *mut i8>::base_as_span_const_05b4d(&raw const program)
+                        <UniqueArray<i8>>::base_as_span_const_05b4d(&raw const program)
                             .__Cr_subspan_usize_usize_const_0928d(
                                 prefix_len
                                     .wrapping_add(inner_function_len)
@@ -56150,9 +56105,9 @@ impl ParsingTest_NoPessimisticContextAllocation_Test {
                     );
                     let source = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
                         factory,
-                        basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(
-                            UniqueArray::<i8, *mut i8>::begin(&raw const program),
-                        ),
+                        basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(<UniqueArray<i8>>::begin(
+                            &raw const program,
+                        )),
                     ));
                     String_::PrintOn__IO_FILE_ptr(
                         source.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -56260,11 +56215,11 @@ pub static ParsingTest_NoPessimisticContextAllocation_Test_test_info_: rt::Late<
 
 pub unsafe fn start_ParsingTest_NoPessimisticContextAllocation_Test_test_info_() {
     *ParsingTest_NoPessimisticContextAllocation_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2e3f);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoPessimisticContextAllocation".as_ptr(),
@@ -56274,7 +56229,7 @@ pub unsafe fn start_ParsingTest_NoPessimisticContextAllocation_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -56400,11 +56355,11 @@ pub static ParsingTest_EscapedStrictReservedWord_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_ParsingTest_EscapedStrictReservedWord_Test_test_info_() {
     *ParsingTest_EscapedStrictReservedWord_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_caf4);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EscapedStrictReservedWord".as_ptr(),
@@ -56414,7 +56369,7 @@ pub unsafe fn start_ParsingTest_EscapedStrictReservedWord_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -56700,11 +56655,11 @@ pub static ParsingTest_ForAwaitOf_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_ParsingTest_ForAwaitOf_Test_test_info_() {
     *ParsingTest_ForAwaitOf_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_40fd);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ForAwaitOf".as_ptr(),
@@ -56714,7 +56669,7 @@ pub unsafe fn start_ParsingTest_ForAwaitOf_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -56967,11 +56922,11 @@ pub static ParsingTest_ForAwaitOfErrors_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_ParsingTest_ForAwaitOfErrors_Test_test_info_() {
     *ParsingTest_ForAwaitOfErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_80b1);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ForAwaitOfErrors".as_ptr(),
@@ -56981,7 +56936,7 @@ pub unsafe fn start_ParsingTest_ForAwaitOfErrors_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -57101,11 +57056,11 @@ pub static ParsingTest_ForAwaitOfFunctionDeclaration_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_ParsingTest_ForAwaitOfFunctionDeclaration_Test_test_info_() {
     *ParsingTest_ForAwaitOfFunctionDeclaration_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1f33);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ForAwaitOfFunctionDeclaration".as_ptr(),
@@ -57115,7 +57070,7 @@ pub unsafe fn start_ParsingTest_ForAwaitOfFunctionDeclaration_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -57303,11 +57258,11 @@ pub static ParsingTest_AsyncGenerator_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_ParsingTest_AsyncGenerator_Test_test_info_() {
     *ParsingTest_AsyncGenerator_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cf62);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncGenerator".as_ptr(),
@@ -57317,7 +57272,7 @@ pub unsafe fn start_ParsingTest_AsyncGenerator_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -57502,11 +57457,11 @@ pub static ParsingTest_AsyncGeneratorErrors_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_ParsingTest_AsyncGeneratorErrors_Test_test_info_() {
     *ParsingTest_AsyncGeneratorErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5ead);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsyncGeneratorErrors".as_ptr(),
@@ -57516,7 +57471,7 @@ pub unsafe fn start_ParsingTest_AsyncGeneratorErrors_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -57597,9 +57552,7 @@ impl ParsingTest_LexicalLoopVariable_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let TestProgram = ParsingTest_LexicalLoopVariable_Test_TestBody_Lambda_12968 { isolate };
         // Check `let` loop variables is a stack local when not captured by
         // an eval or closure within the area of the loop body.
@@ -57698,11 +57651,11 @@ pub static ParsingTest_LexicalLoopVariable_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_ParsingTest_LexicalLoopVariable_Test_test_info_() {
     *ParsingTest_LexicalLoopVariable_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7097);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LexicalLoopVariable".as_ptr(),
@@ -57712,7 +57665,7 @@ pub unsafe fn start_ParsingTest_LexicalLoopVariable_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -58055,11 +58008,11 @@ pub static ParsingTest_PrivateNamesSyntaxErrorEarly_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_ParsingTest_PrivateNamesSyntaxErrorEarly_Test_test_info_() {
     *ParsingTest_PrivateNamesSyntaxErrorEarly_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d58c);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PrivateNamesSyntaxErrorEarly".as_ptr(),
@@ -58069,7 +58022,7 @@ pub unsafe fn start_ParsingTest_PrivateNamesSyntaxErrorEarly_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -58193,11 +58146,11 @@ pub static ParsingTest_HashbangSyntax_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_ParsingTest_HashbangSyntax_Test_test_info_() {
     *ParsingTest_HashbangSyntax_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d6a9);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"HashbangSyntax".as_ptr(),
@@ -58207,7 +58160,7 @@ pub unsafe fn start_ParsingTest_HashbangSyntax_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -58350,11 +58303,11 @@ pub static ParsingTest_HashbangSyntaxErrors_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_ParsingTest_HashbangSyntaxErrors_Test_test_info_() {
     *ParsingTest_HashbangSyntaxErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2cfc);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"HashbangSyntaxErrors".as_ptr(),
@@ -58364,7 +58317,7 @@ pub unsafe fn start_ParsingTest_HashbangSyntaxErrors_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -58536,11 +58489,11 @@ pub static ParsingTest_LogicalAssignmentDestructuringErrors_Test_test_info_: rt:
 
 pub unsafe fn start_ParsingTest_LogicalAssignmentDestructuringErrors_Test_test_info_() {
     *ParsingTest_LogicalAssignmentDestructuringErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_83d9);
-        string::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParsingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LogicalAssignmentDestructuringErrors".as_ptr(),
@@ -58550,7 +58503,7 @@ pub unsafe fn start_ParsingTest_LogicalAssignmentDestructuringErrors_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/parsing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

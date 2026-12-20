@@ -14,12 +14,13 @@ use crate::include::v8_debug::{StackTrace_ScriptData, StackTrace_ScriptIdAndCont
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_isolate::{Isolate, IsolateGroup};
 use crate::include::v8_local_handle::Local;
-use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::allocator::{allocator, allocator_0ea3, allocator_ba38};
 use crate::lib::__memory::construct_at::__Cr_construct_at_T_T_35_d9053;
 use crate::lib::__memory::unique_ptr::{unique_ptr_ApiTestFuzzer, unique_ptr_MockTraceObject};
-use crate::lib::__tree::{__tree_node_0b6a, __tree_node_5fd7, __tree_node_98ed};
-use crate::lib::__utility::pair::pair;
-use crate::lib::string::string;
+use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_node_5fd7};
+use crate::lib::__utility::pair::{pair, pair_const_string_CcTest_ptr, pair_const_string_SymbolInfo};
+use crate::lib::string::basic_string;
+use crate::opaque::{__value_type_string_CcTest_ptr, __value_type_string_SymbolInfo};
 use crate::test_::cctest::cctest::CcTest;
 use crate::test_::cctest::test_api::{
     CustomInSandboxAllocator, CustomInSandboxAllocator_vtable, MetricsRecorder, MetricsRecorder_vtable,
@@ -72,33 +73,37 @@ pub unsafe fn construct_at_79e0(
 
 #[inline]
 pub unsafe fn construct_at_1688(
-    __location: *mut __tree_node_0b6a,
-    __na: allocator<__tree_node_0b6a>,
-    __args: *mut string,
+    __location: *mut __Cr___tree_node_c55ed<__value_type_string_CcTest_ptr, pair_const_string_CcTest_ptr>,
+    __na: allocator_0ea3,
+    __args: *mut basic_string<i8>,
     __args_2: *mut *mut CcTest,
-) -> *mut __tree_node_0b6a {
-    __tree_node_0b6a::ctor_e768(__location, __na, __args, __args_2);
+) -> *mut __Cr___tree_node_c55ed<__value_type_string_CcTest_ptr, pair_const_string_CcTest_ptr> {
+    __Cr___tree_node_c55ed::<__value_type_string_CcTest_ptr, pair_const_string_CcTest_ptr>::ctor_e768(
+        __location, __na, __args, __args_2,
+    );
     __location
 }
 
 #[inline]
 pub unsafe fn construct_at_ecd9(
-    __location: *mut __tree_node_98ed,
-    __na: allocator<__tree_node_98ed>,
-    __args: *const string,
+    __location: *mut __Cr___tree_node_c55ed<__value_type_string_SymbolInfo, pair_const_string_SymbolInfo>,
+    __na: allocator_ba38,
+    __args: *const basic_string<i8>,
     __args_2: *mut RegexParser_SymbolInfo,
-) -> *mut __tree_node_98ed {
-    __tree_node_98ed::ctor_80d3(__location, __na, __args, __args_2);
+) -> *mut __Cr___tree_node_c55ed<__value_type_string_SymbolInfo, pair_const_string_SymbolInfo> {
+    __Cr___tree_node_c55ed::<__value_type_string_SymbolInfo, pair_const_string_SymbolInfo>::ctor_80d3(
+        __location, __na, __args, __args_2,
+    );
     __location
 }
 
 #[inline]
 pub unsafe fn construct_at_57ec(
-    __location: *mut pair<string, RegexParser_SymbolInfo>,
-    __u1: *const string,
+    __location: *mut pair_const_string_SymbolInfo,
+    __u1: *const basic_string<i8>,
     __u2: *mut RegexParser_SymbolInfo,
-) -> *mut pair<string, RegexParser_SymbolInfo> {
-    pair::<string, RegexParser_SymbolInfo>::ctor_string_ref_SymbolInfo_0(__location, __u1, __u2);
+) -> *mut pair_const_string_SymbolInfo {
+    pair_const_string_SymbolInfo::ctor_string_ref_SymbolInfo_0(__location, __u1, __u2);
     __location
 }
 
@@ -130,7 +135,7 @@ pub unsafe fn construct_at_TryCatch_TryCatch_ptr(__location: *mut TryCatch, isol
 pub unsafe fn construct_at_SymbolVectorElem_a888(
     __location: *mut RegexParser_SymbolVectorElem,
     is_def: bool,
-    symbol_name: *const string,
+    symbol_name: *const basic_string<i8>,
 ) -> *mut RegexParser_SymbolVectorElem {
     RegexParser_SymbolVectorElem::ctor_bool(__location, is_def, symbol_name);
     __location
@@ -216,30 +221,30 @@ pub unsafe fn __construct_at_ea07(
 
 #[inline]
 pub unsafe fn __construct_at_1eba(
-    __location: *mut __tree_node_0b6a,
-    __args: allocator<__tree_node_0b6a>,
-    __args_3: *mut string,
+    __location: *mut __Cr___tree_node_c55ed<__value_type_string_CcTest_ptr, pair_const_string_CcTest_ptr>,
+    __args: allocator_0ea3,
+    __args_3: *mut basic_string<i8>,
     __args_4: *mut *mut CcTest,
-) -> *mut __tree_node_0b6a {
+) -> *mut __Cr___tree_node_c55ed<__value_type_string_CcTest_ptr, pair_const_string_CcTest_ptr> {
     construct_at_1688(__location, __args, __args_3, __args_4)
 }
 
 #[inline]
 pub unsafe fn __construct_at_e47e(
-    __location: *mut __tree_node_98ed,
-    __args: allocator<__tree_node_98ed>,
-    __args_3: *const string,
+    __location: *mut __Cr___tree_node_c55ed<__value_type_string_SymbolInfo, pair_const_string_SymbolInfo>,
+    __args: allocator_ba38,
+    __args_3: *const basic_string<i8>,
     __args_4: *mut RegexParser_SymbolInfo,
-) -> *mut __tree_node_98ed {
+) -> *mut __Cr___tree_node_c55ed<__value_type_string_SymbolInfo, pair_const_string_SymbolInfo> {
     construct_at_ecd9(__location, __args, __args_3, __args_4)
 }
 
 #[inline]
 pub unsafe fn __construct_at_12b4(
-    __location: *mut pair<string, RegexParser_SymbolInfo>,
-    __args: *const string,
+    __location: *mut pair_const_string_SymbolInfo,
+    __args: *const basic_string<i8>,
     __args_3: *mut RegexParser_SymbolInfo,
-) -> *mut pair<string, RegexParser_SymbolInfo> {
+) -> *mut pair_const_string_SymbolInfo {
     construct_at_57ec(__location, __args, __args_3)
 }
 
@@ -282,7 +287,7 @@ pub unsafe fn __construct_at_TryCatch_c52d(__location: *mut TryCatch, __args: *m
 pub unsafe fn __construct_at_SymbolVectorElem_3624(
     __location: *mut RegexParser_SymbolVectorElem,
     __args: bool,
-    __args_3: *const string,
+    __args_3: *const basic_string<i8>,
 ) -> *mut RegexParser_SymbolVectorElem {
     construct_at_SymbolVectorElem_a888(__location, __args, __args_3)
 }
@@ -327,8 +332,8 @@ pub unsafe fn __destroy_at_DynamicScriptCompiledEvent(__loc: *mut DynamicScriptC
 pub unsafe fn __destroy_at_PersistentScriptData(__loc: *mut PersistentScriptData) { PersistentScriptData::dtor(__loc); }
 
 #[inline]
-pub unsafe fn __destroy_at_pair_const_string_SymbolInfo(__loc: *mut pair<string, RegexParser_SymbolInfo>) {
-    pair::<string, RegexParser_SymbolInfo>::__Cr_dtor_03500(__loc);
+pub unsafe fn __destroy_at_pair_const_string_SymbolInfo(__loc: *mut pair_const_string_SymbolInfo) {
+    pair_const_string_SymbolInfo::__Cr_dtor_03500(__loc);
 }
 
 #[inline]

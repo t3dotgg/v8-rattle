@@ -30,6 +30,7 @@ use crate::src::wasm::module_instantiate::kOnlyInternalFunction;
 use crate::src::wasm::value_type::{HeapType, ValueType};
 use crate::src::wasm::wasm_code_manager::NativeModule;
 use crate::src::wasm::wasm_features::{WasmDetectedFeatures, WasmEnabledFeatures};
+use crate::src::wasm::wasm_limits::kV8MaxWasmModuleSize;
 use crate::src::wasm::wasm_module::{WasmModule, WireBytesRef};
 use crate::src::wasm::wasm_objects::{WasmFuncRef, WasmNull, WasmTrustedInstanceData};
 use crate::src::wasm::wasm_value::WasmValue;
@@ -173,6 +174,9 @@ pub unsafe fn EvaluateConstantExpression(
 pub struct ConstantExpression {
     pub bit_field_: usize,
 }
+// Make sure we reserve enough bits for a {WireBytesRef}'s length and offset.
+const _: () = assert!(kV8MaxWasmModuleSize <= BitField_u32_30_30_usize::base_kMax_9845e + 1);
+const _: () = assert!(kV8MaxWasmModuleSize <= BitField_u32_0_30_usize::base_kMax_7591b + 1);
 
 pub type ConstantExpression_Kind = i32;
 pub mod constant_expression_kind {

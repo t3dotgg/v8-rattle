@@ -73,10 +73,7 @@ impl Recorder_DelayedEvent<WasmModuleDecoded> {
     }
 
     #[inline]
-    pub unsafe fn metrics_Run_shared_ptr_Recorder_ref_80a43(
-        this: *mut Self,
-        recorder: *const shared_ptr<Recorder, *mut Recorder>,
-    ) {
+    pub unsafe fn metrics_Run_shared_ptr_Recorder_ref_80a43(this: *mut Self, recorder: *const shared_ptr<Recorder>) {
         Recorder::AddMainThreadEvent_WasmModuleDecoded((*recorder).op_arrow(), &raw const (*this).event_, (*this).id_);
     }
 }

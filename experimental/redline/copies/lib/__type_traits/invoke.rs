@@ -71,13 +71,13 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__type_traits::invoke::{__invoke_void_return_wrapper, __invoke_void_return_wrapper_void_1};
 use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::{__Cr_vector_Expression_ptr_1a37f, __Cr_vector_Statement_ptr_35b77, vector_string};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_4e053(
     __args: *mut Run_Lambda_254,
-    __args_2: *const string,
+    __args_2: *const basic_string<i8>,
 ) -> bool {
     Run_Lambda_254::call(__args, __args_2)
 }
@@ -85,7 +85,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_4e053
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_92eba(
     __args: *mut Run_Lambda_265,
-    __args_2: *const string,
+    __args_2: *const basic_string<i8>,
 ) -> bool {
     Run_Lambda_265::call(__args, __args_2)
 }
@@ -93,7 +93,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_92eba
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_2b1dd(
     __args: *mut Run_Lambda_282,
-    __args_2: *const string,
+    __args_2: *const basic_string<i8>,
 ) -> bool {
     Run_Lambda_282::call(__args, __args_2)
 }
@@ -101,7 +101,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_2b1dd
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_ffe11(
     __args: *mut Run_Lambda_290,
-    __args_2: *const string,
+    __args_2: *const basic_string<i8>,
 ) -> bool {
     Run_Lambda_290::call(__args, __args_2)
 }
@@ -122,7 +122,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_d6d04(
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_2be32(
     __args: *mut RunCoverageCounterChecks_Lambda_897,
-    __args_2: *const string,
+    __args_2: *const basic_string<i8>,
 ) -> bool {
     RunCoverageCounterChecks_Lambda_897::call(__args, __args_2)
 }
@@ -167,7 +167,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_FakeComponent_ref_Lambda_ref_FakeComponen
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_80e97(
     __args: *mut Shell_Reduce_Lambda_1002,
-    __args_2: *const string,
+    __args_2: *const basic_string<i8>,
 ) -> bool {
     Shell_Reduce_Lambda_1002::call(__args, __args_2)
 }
@@ -175,7 +175,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_80e97
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_6b4d7(
     __args: *mut Shell_Reduce_Lambda_1016,
-    __args_2: *const string,
+    __args_2: *const basic_string<i8>,
 ) -> bool {
     Shell_Reduce_Lambda_1016::call(__args, __args_2)
 }
@@ -183,7 +183,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_6b4d7
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_78af2(
     __args: *mut Shell_Reduce_Lambda_1027,
-    __args_2: *const string,
+    __args_2: *const basic_string<i8>,
 ) -> bool {
     Shell_Reduce_Lambda_1027::call(__args, __args_2)
 }
@@ -191,7 +191,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_78af2
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_da1bf(
     __args: *mut Shell_Reduce_Lambda_992,
-    __args_2: *const string,
+    __args_2: *const basic_string<i8>,
 ) -> bool {
     Shell_Reduce_Lambda_992::call(__args, __args_2)
 }
@@ -257,7 +257,7 @@ pub unsafe fn __invoke_Lambda_ref_ParamSpec_ref(
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_7c615(
     __args: *mut ContainsFlag_Lambda,
-    __args_2: *const string,
+    __args_2: *const basic_string<i8>,
 ) -> bool {
     ContainsFlag_Lambda::call(__args, __args_2)
 }
@@ -265,7 +265,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_7c615
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_6951d(
     __args: *mut SanitizeD8Flags_Lambda_477,
-    __args_2: *mut string,
+    __args_2: *mut basic_string<i8>,
 ) -> bool {
     SanitizeD8Flags_Lambda_477::call(__args, __args_2)
 }
@@ -273,7 +273,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_6951d
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_328fc(
     __args: *mut SanitizeD8Flags_Lambda_call_Lambda_495,
-    __args_2: *mut string,
+    __args_2: *mut basic_string<i8>,
 ) -> bool {
     SanitizeD8Flags_Lambda_call_Lambda_495::call(__args, __args_2)
 }
@@ -281,7 +281,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_328fc
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_ca84b(
     __args: *mut SanitizeD8Flags_Lambda_call_Lambda_500,
-    __args_2: *mut string,
+    __args_2: *mut basic_string<i8>,
 ) -> bool {
     SanitizeD8Flags_Lambda_call_Lambda_500::call(__args, __args_2)
 }
@@ -289,7 +289,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_ca84b
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_6b1b8(
     __args: *mut SanitizeD8Flags_Lambda_582,
-    __args_2: *mut string,
+    __args_2: *mut basic_string<i8>,
 ) -> bool {
     SanitizeD8Flags_Lambda_582::call(__args, __args_2)
 }
@@ -297,7 +297,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_6b1b8
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_652f3(
     __args: *mut SanitizeD8Flags_Lambda_586,
-    __args_2: *mut string,
+    __args_2: *mut basic_string<i8>,
 ) -> bool {
     SanitizeD8Flags_Lambda_586::call(__args, __args_2)
 }
@@ -305,7 +305,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_652f3
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_1339a(
     __args: *mut Worker_Commit_Lambda_1073,
-    __args_2: *const string,
+    __args_2: *const basic_string<i8>,
 ) -> bool {
     Worker_Commit_Lambda_1073::call(__args, __args_2)
 }
@@ -328,7 +328,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_ebd76(__args: *mut Worker_P
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_5b5fe(
     __args: *mut Worker_ProcessCrash_Lambda_1625,
-    __args_2: *const string,
+    __args_2: *const basic_string<i8>,
 ) -> bool {
     Worker_ProcessCrash_Lambda_1625::call(__args, __args_2)
 }
@@ -614,7 +614,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_i8_ref_Lambda_ref_i8_ref_88_08ac6(
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_c55db(
     __args: *mut __find_generic_const_string_ptr_7c73_Lambda,
-    __args_2: *const string,
+    __args_2: *const basic_string<i8>,
 ) -> bool {
     __find_generic_const_string_ptr_7c73_Lambda::__Cr_call_string_ref_string_ref_const_55_64b3f(__args, __args_2)
 }
@@ -631,7 +631,7 @@ impl __invoke_void_return_wrapper<bool> {
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_string_ref_Lambda_ref_string_ref_341_5e303(
         __args: *mut Run_Lambda_254,
-        __args_2: *const string,
+        __args_2: *const basic_string<i8>,
     ) -> bool {
         __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_4e053(__args, __args_2)
     }
@@ -639,7 +639,7 @@ impl __invoke_void_return_wrapper<bool> {
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_string_ref_Lambda_ref_string_ref_341_74adf(
         __args: *mut Run_Lambda_265,
-        __args_2: *const string,
+        __args_2: *const basic_string<i8>,
     ) -> bool {
         __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_92eba(__args, __args_2)
     }
@@ -647,7 +647,7 @@ impl __invoke_void_return_wrapper<bool> {
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_string_ref_Lambda_ref_string_ref_341_dea10(
         __args: *mut Run_Lambda_282,
-        __args_2: *const string,
+        __args_2: *const basic_string<i8>,
     ) -> bool {
         __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_2b1dd(__args, __args_2)
     }
@@ -655,7 +655,7 @@ impl __invoke_void_return_wrapper<bool> {
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_string_ref_Lambda_ref_string_ref_341_1649e(
         __args: *mut Run_Lambda_290,
-        __args_2: *const string,
+        __args_2: *const basic_string<i8>,
     ) -> bool {
         __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_ffe11(__args, __args_2)
     }
@@ -663,7 +663,7 @@ impl __invoke_void_return_wrapper<bool> {
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_string_ref_Lambda_ref_string_ref_341_4c284(
         __args: *mut RunCoverageCounterChecks_Lambda_897,
-        __args_2: *const string,
+        __args_2: *const basic_string<i8>,
     ) -> bool {
         __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_2be32(__args, __args_2)
     }
@@ -687,7 +687,7 @@ impl __invoke_void_return_wrapper<bool> {
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_string_ref_Lambda_ref_string_ref_341_19e9a(
         __args: *mut Shell_Reduce_Lambda_1002,
-        __args_2: *const string,
+        __args_2: *const basic_string<i8>,
     ) -> bool {
         __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_80e97(__args, __args_2)
     }
@@ -695,7 +695,7 @@ impl __invoke_void_return_wrapper<bool> {
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_string_ref_Lambda_ref_string_ref_341_60d86(
         __args: *mut Shell_Reduce_Lambda_1016,
-        __args_2: *const string,
+        __args_2: *const basic_string<i8>,
     ) -> bool {
         __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_6b4d7(__args, __args_2)
     }
@@ -703,7 +703,7 @@ impl __invoke_void_return_wrapper<bool> {
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_string_ref_Lambda_ref_string_ref_341_ed2c9(
         __args: *mut Shell_Reduce_Lambda_1027,
-        __args_2: *const string,
+        __args_2: *const basic_string<i8>,
     ) -> bool {
         __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_78af2(__args, __args_2)
     }
@@ -711,7 +711,7 @@ impl __invoke_void_return_wrapper<bool> {
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_string_ref_Lambda_ref_string_ref_341_e45d2(
         __args: *mut Shell_Reduce_Lambda_992,
-        __args_2: *const string,
+        __args_2: *const basic_string<i8>,
     ) -> bool {
         __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_da1bf(__args, __args_2)
     }
@@ -743,7 +743,7 @@ impl __invoke_void_return_wrapper<bool> {
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_string_ref_Lambda_ref_string_ref_341_0348b(
         __args: *mut Worker_Commit_Lambda_1073,
-        __args_2: *const string,
+        __args_2: *const basic_string<i8>,
     ) -> bool {
         __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_1339a(__args, __args_2)
     }
@@ -756,7 +756,7 @@ impl __invoke_void_return_wrapper<bool> {
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_string_ref_Lambda_ref_string_ref_341_9e1f7(
         __args: *mut Worker_ProcessCrash_Lambda_1625,
-        __args_2: *const string,
+        __args_2: *const basic_string<i8>,
     ) -> bool {
         __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_5b5fe(__args, __args_2)
     }
@@ -921,7 +921,7 @@ impl __invoke_void_return_wrapper_void_1 {
 #[inline]
 pub unsafe fn __Cr___invoke_r_bool_Lambda_ref_string_ref_Lambda_ref_string_ref_355_4a074(
     __args: *mut Run_Lambda_254,
-    __args_2: *const string,
+    __args_2: *const basic_string<i8>,
 ) -> bool {
     __invoke_void_return_wrapper::<bool>::__Cr___call_Lambda_ref_string_ref_Lambda_ref_string_ref_341_5e303(
         __args, __args_2,
@@ -931,7 +931,7 @@ pub unsafe fn __Cr___invoke_r_bool_Lambda_ref_string_ref_Lambda_ref_string_ref_3
 #[inline]
 pub unsafe fn __Cr___invoke_r_bool_Lambda_ref_string_ref_Lambda_ref_string_ref_355_b9ad9(
     __args: *mut Run_Lambda_265,
-    __args_2: *const string,
+    __args_2: *const basic_string<i8>,
 ) -> bool {
     __invoke_void_return_wrapper::<bool>::__Cr___call_Lambda_ref_string_ref_Lambda_ref_string_ref_341_74adf(
         __args, __args_2,
@@ -941,7 +941,7 @@ pub unsafe fn __Cr___invoke_r_bool_Lambda_ref_string_ref_Lambda_ref_string_ref_3
 #[inline]
 pub unsafe fn __Cr___invoke_r_bool_Lambda_ref_string_ref_Lambda_ref_string_ref_355_21f6f(
     __args: *mut Run_Lambda_282,
-    __args_2: *const string,
+    __args_2: *const basic_string<i8>,
 ) -> bool {
     __invoke_void_return_wrapper::<bool>::__Cr___call_Lambda_ref_string_ref_Lambda_ref_string_ref_341_dea10(
         __args, __args_2,
@@ -951,7 +951,7 @@ pub unsafe fn __Cr___invoke_r_bool_Lambda_ref_string_ref_Lambda_ref_string_ref_3
 #[inline]
 pub unsafe fn __Cr___invoke_r_bool_Lambda_ref_string_ref_Lambda_ref_string_ref_355_e17df(
     __args: *mut Run_Lambda_290,
-    __args_2: *const string,
+    __args_2: *const basic_string<i8>,
 ) -> bool {
     __invoke_void_return_wrapper::<bool>::__Cr___call_Lambda_ref_string_ref_Lambda_ref_string_ref_341_1649e(
         __args, __args_2,
@@ -961,7 +961,7 @@ pub unsafe fn __Cr___invoke_r_bool_Lambda_ref_string_ref_Lambda_ref_string_ref_3
 #[inline]
 pub unsafe fn __Cr___invoke_r_bool_Lambda_ref_string_ref_Lambda_ref_string_ref_355_a4cc4(
     __args: *mut RunCoverageCounterChecks_Lambda_897,
-    __args_2: *const string,
+    __args_2: *const basic_string<i8>,
 ) -> bool {
     __invoke_void_return_wrapper::<bool>::__Cr___call_Lambda_ref_string_ref_Lambda_ref_string_ref_341_4c284(
         __args, __args_2,
@@ -987,7 +987,7 @@ pub unsafe fn __invoke_r_bool_Lambda_ref_0014(
 #[inline]
 pub unsafe fn __Cr___invoke_r_bool_Lambda_ref_string_ref_Lambda_ref_string_ref_355_a78a9(
     __args: *mut Shell_Reduce_Lambda_1002,
-    __args_2: *const string,
+    __args_2: *const basic_string<i8>,
 ) -> bool {
     __invoke_void_return_wrapper::<bool>::__Cr___call_Lambda_ref_string_ref_Lambda_ref_string_ref_341_19e9a(
         __args, __args_2,
@@ -997,7 +997,7 @@ pub unsafe fn __Cr___invoke_r_bool_Lambda_ref_string_ref_Lambda_ref_string_ref_3
 #[inline]
 pub unsafe fn __Cr___invoke_r_bool_Lambda_ref_string_ref_Lambda_ref_string_ref_355_1e7c1(
     __args: *mut Shell_Reduce_Lambda_1016,
-    __args_2: *const string,
+    __args_2: *const basic_string<i8>,
 ) -> bool {
     __invoke_void_return_wrapper::<bool>::__Cr___call_Lambda_ref_string_ref_Lambda_ref_string_ref_341_60d86(
         __args, __args_2,
@@ -1007,7 +1007,7 @@ pub unsafe fn __Cr___invoke_r_bool_Lambda_ref_string_ref_Lambda_ref_string_ref_3
 #[inline]
 pub unsafe fn __Cr___invoke_r_bool_Lambda_ref_string_ref_Lambda_ref_string_ref_355_9c9c2(
     __args: *mut Shell_Reduce_Lambda_1027,
-    __args_2: *const string,
+    __args_2: *const basic_string<i8>,
 ) -> bool {
     __invoke_void_return_wrapper::<bool>::__Cr___call_Lambda_ref_string_ref_Lambda_ref_string_ref_341_ed2c9(
         __args, __args_2,
@@ -1017,7 +1017,7 @@ pub unsafe fn __Cr___invoke_r_bool_Lambda_ref_string_ref_Lambda_ref_string_ref_3
 #[inline]
 pub unsafe fn __Cr___invoke_r_bool_Lambda_ref_string_ref_Lambda_ref_string_ref_355_70a33(
     __args: *mut Shell_Reduce_Lambda_992,
-    __args_2: *const string,
+    __args_2: *const basic_string<i8>,
 ) -> bool {
     __invoke_void_return_wrapper::<bool>::__Cr___call_Lambda_ref_string_ref_Lambda_ref_string_ref_341_e45d2(
         __args, __args_2,
@@ -1057,7 +1057,7 @@ pub unsafe fn __Cr___invoke_r_bool_Lambda_ref_Program_ref_Lambda_ref_Program_ref
 #[inline]
 pub unsafe fn __Cr___invoke_r_bool_Lambda_ref_string_ref_Lambda_ref_string_ref_355_161ff(
     __args: *mut Worker_Commit_Lambda_1073,
-    __args_2: *const string,
+    __args_2: *const basic_string<i8>,
 ) -> bool {
     __invoke_void_return_wrapper::<bool>::__Cr___call_Lambda_ref_string_ref_Lambda_ref_string_ref_341_0348b(
         __args, __args_2,
@@ -1072,7 +1072,7 @@ pub unsafe fn __invoke_r_bool_Lambda_ref(__args: *mut Worker_ProcessCrash_Lambda
 #[inline]
 pub unsafe fn __Cr___invoke_r_bool_Lambda_ref_string_ref_Lambda_ref_string_ref_355_a2261(
     __args: *mut Worker_ProcessCrash_Lambda_1625,
-    __args_2: *const string,
+    __args_2: *const basic_string<i8>,
 ) -> bool {
     __invoke_void_return_wrapper::<bool>::__Cr___call_Lambda_ref_string_ref_Lambda_ref_string_ref_341_9e1f7(
         __args, __args_2,

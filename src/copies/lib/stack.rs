@@ -10,13 +10,15 @@
 // From third_party/libc++/src/include/stack
 
 use crate::lib::__utility::pair::pair_Tagged_String__i32;
-use crate::lib::deque::{__Cr_deque_04573, deque_State};
-use crate::lib::stack::{stack, stack_State, stack_i32, stack_isize, stack_pair_Tagged_String__i32};
+use crate::lib::deque::__Cr_deque_04573;
+use crate::lib::stack::{
+    __Cr_stack_State_3e492, __Cr_stack_State_7d893, stack_i32, stack_isize, stack_pair_Tagged_String__i32,
+};
 use crate::third_party::inspector_protocol::crdtp::json::{Container, State};
 
-impl rt::Destroy for stack_State {
+impl rt::Destroy for __Cr_stack_State_3e492 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut stack_State) { stack_State::__Cr_dtor_1f129::<32, 32>(this) }
+    unsafe fn destroy(this: *mut __Cr_stack_State_3e492) { __Cr_stack_State_3e492::__Cr_dtor_1f129::<32, 32>(this) }
 }
 
 impl rt::Destroy for stack_i32 {
@@ -53,9 +55,9 @@ impl stack_i32 {
     }
 }
 
-impl stack<State, deque_State> {
+impl __Cr_stack_State_7d893 {
     #[inline]
     pub unsafe fn emplace_Container(this: *mut Self, __args: *mut Container) -> *mut State {
-        deque_State::emplace_back_Container(&raw mut (*this).c, __args)
+        __Cr_deque_04573::<State>::emplace_back_Container(&raw mut (*this).c, __args)
     }
 }

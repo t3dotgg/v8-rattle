@@ -28,7 +28,7 @@ use crate::src::interpreter::constant_array_builder::{
 use crate::src::objects::keys::NameComparator;
 use crate::src::objects::name::Name;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::union::Union_Map_PropertyCell_1f90;
 use crate::src::zone::zone::ZoneAllocationPolicy;
 
@@ -109,7 +109,7 @@ pub type TemplateHashMapImpl_Handle_Name_i32_54ca = TemplateHashMapImpl<
 
 pub type TemplateHashMapImpl_c966 = TemplateHashMapImpl<
     Handle<Union_Map_PropertyCell_1f90>,
-    Flags<u32, u32>,
+    Flags<u32>,
     PendingDependencies_HandleValueEqual,
     ZoneAllocationPolicy,
     TemplateHashMapImpl_c966_Impl,
@@ -124,7 +124,7 @@ pub type TemplateHashMapImpl_Literal_ptr_i32_fa46 = TemplateHashMapImpl<
 >;
 
 pub type TemplateHashMapImpl_6320 = TemplateHashMapImpl<
-    internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+    internal_Tagged_c3d49<SharedFunctionInfo>,
     u32,
     KeyEqualityMatcher<Tagged_Object>,
     DefaultAllocationPolicy,
@@ -355,13 +355,21 @@ impl<Key: Copy, Value: Copy, MatchFun: Copy>
         Value,
         MatchFun,
         ZoneAllocationPolicy,
-        base_TemplateHashMapImpl_Impl_c94e1<Key, Value, MatchFun, ZoneAllocationPolicy, ZoneAllocationPolicy>,
+        base_TemplateHashMapImpl_Impl_c94e1<Key, Value, MatchFun, ZoneAllocationPolicy>,
     >
 {
     /// Empties the map and makes it unusable for allocation.
     #[inline]
     pub unsafe fn Invalidate(this: *mut Self) {
-        base_TemplateHashMapImpl_Impl_c94e1::<Key, Value, MatchFun, ZoneAllocationPolicy, ZoneAllocationPolicy>::op_assign(&raw mut (*this).impl_, &mut base_TemplateHashMapImpl_Impl_c94e1::<Key, Value, MatchFun, ZoneAllocationPolicy, ZoneAllocationPolicy>::new(*base_TemplateHashMapImpl_Impl_c94e1::<Key, Value, MatchFun, ZoneAllocationPolicy, ZoneAllocationPolicy>::match_(&raw mut (*this).impl_), ZoneAllocationPolicy::new()));
+        <base_TemplateHashMapImpl_Impl_c94e1<Key, Value, MatchFun, ZoneAllocationPolicy>>::op_assign(
+            &raw mut (*this).impl_,
+            &mut <base_TemplateHashMapImpl_Impl_c94e1<Key, Value, MatchFun, ZoneAllocationPolicy>>::new(
+                *<base_TemplateHashMapImpl_Impl_c94e1<Key, Value, MatchFun, ZoneAllocationPolicy>>::match_(
+                    &raw mut (*this).impl_,
+                ),
+                ZoneAllocationPolicy::new(),
+            ),
+        );
     }
 
     /// initial_capacity is the size of the initial hash map;
@@ -372,18 +380,18 @@ impl<Key: Copy, Value: Copy, MatchFun: Copy>
         match_: MatchFun,
         allocator: ZoneAllocationPolicy,
     ) {
-        (*this).impl_ = base_TemplateHashMapImpl_Impl_c94e1::<
-            Key,
-            Value,
-            MatchFun,
-            ZoneAllocationPolicy,
-            ZoneAllocationPolicy,
-        >::new(match_, allocator);
+        (*this).impl_ =
+            <base_TemplateHashMapImpl_Impl_c94e1<Key, Value, MatchFun, ZoneAllocationPolicy>>::new(match_, allocator);
         Self::base_Initialize_u32_93823(this, initial_capacity);
     }
 
     pub unsafe fn base_Initialize_u32_93823(this: *mut Self, capacity: u32) {
-        (*this).impl_.map_ = ZoneAllocationPolicy::AllocateArray::<TemplateHashMapEntry<Key, Value>>(base_TemplateHashMapImpl_Impl_c94e1::<Key, Value, MatchFun, ZoneAllocationPolicy, ZoneAllocationPolicy>::allocator(&raw mut (*this).impl_), capacity as usize);
+        (*this).impl_.map_ = ZoneAllocationPolicy::AllocateArray::<TemplateHashMapEntry<Key, Value>>(
+            <base_TemplateHashMapImpl_Impl_c94e1<Key, Value, MatchFun, ZoneAllocationPolicy>>::allocator(
+                &raw mut (*this).impl_,
+            ),
+            capacity as usize,
+        );
         if (*this).impl_.map_.is_null() {
             rt::fatal!(V8_Fatal, c"Out of memory: HashMap::Initialize");
         }
@@ -1240,7 +1248,7 @@ impl TemplateHashMapImpl_void_ptr_9936 {
 /// adding match and allocator as [[no_unique_address]] fields.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct base_TemplateHashMapImpl_Impl_a6a37<Key, Value, MatchFun, T> {
+pub struct base_TemplateHashMapImpl_Impl_a6a37<Key, Value, MatchFun, T = TemplateHashMapEntry<Key, Key>> {
     pub map_: *mut T,
     pub capacity_: u32,
     pub occupancy_: u32,
@@ -1256,7 +1264,7 @@ pub type AstRawStringMap_Impl = base_TemplateHashMapImpl_Impl_a6a37<
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct base_TemplateHashMapImpl_Impl_c94e1<Key, Value, MatchFun, AllocationPolicy, T> {
+pub struct base_TemplateHashMapImpl_Impl_c94e1<Key, Value, MatchFun, AllocationPolicy, T = AllocationPolicy> {
     pub base: T,
     pub map_: *mut TemplateHashMapEntry<Key, Value>,
     pub capacity_: u32,
@@ -1264,24 +1272,14 @@ pub struct base_TemplateHashMapImpl_Impl_c94e1<Key, Value, MatchFun, AllocationP
     pub _of: std::marker::PhantomData<(MatchFun, AllocationPolicy)>,
 }
 
-pub type TemplateHashMapImpl_isize_u32_a66c_Impl = base_TemplateHashMapImpl_Impl_c94e1<
-    isize,
-    u32,
-    KeyEqualityMatcher<isize>,
-    ZoneAllocationPolicy,
-    ZoneAllocationPolicy,
->;
+pub type TemplateHashMapImpl_isize_u32_a66c_Impl =
+    base_TemplateHashMapImpl_Impl_c94e1<isize, u32, KeyEqualityMatcher<isize>, ZoneAllocationPolicy>;
 
 pub type TemplateHashMapImpl_usize_u32_07f9_Impl =
     base_TemplateHashMapImpl_Impl_a6a37<usize, u32, KeyEqualityMatcher<isize>, TemplateHashMapEntry<usize, u32>>;
 
-pub type TemplateHashMapImpl_usize_3d41_Impl = base_TemplateHashMapImpl_Impl_c94e1<
-    usize,
-    *mut ObjectData,
-    AddressMatcher,
-    ZoneAllocationPolicy,
-    ZoneAllocationPolicy,
->;
+pub type TemplateHashMapImpl_usize_3d41_Impl =
+    base_TemplateHashMapImpl_Impl_c94e1<usize, *mut ObjectData, AddressMatcher, ZoneAllocationPolicy>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1295,9 +1293,8 @@ pub struct TemplateHashMapImpl_Handle_Name_i32_54ca_Impl {
 
 pub type TemplateHashMapImpl_c966_Impl = base_TemplateHashMapImpl_Impl_c94e1<
     Handle<Union_Map_PropertyCell_1f90>,
-    Flags<u32, u32>,
+    Flags<u32>,
     PendingDependencies_HandleValueEqual,
-    ZoneAllocationPolicy,
     ZoneAllocationPolicy,
 >;
 
@@ -1312,7 +1309,7 @@ pub struct TemplateHashMapImpl_Literal_ptr_i32_fa46_Impl {
 }
 
 pub type TemplateHashMapImpl_6320_Impl = base_TemplateHashMapImpl_Impl_a6a37<
-    internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+    internal_Tagged_c3d49<SharedFunctionInfo>,
     u32,
     KeyEqualityMatcher<Tagged_Object>,
     TemplateHashMapEntry_Tagged_SharedFunctionInfo_u32,
@@ -1336,18 +1333,13 @@ pub struct TemplateHashMapImpl_void_ptr_9024_Impl {
     pub occupancy_: u32,
 }
 
-pub type TemplateHashMapImpl_void_ptr_9936_Impl = base_TemplateHashMapImpl_Impl_a6a37<
-    *mut rt::c_void,
-    *mut rt::c_void,
-    KeyEqualityMatcher<*mut rt::c_void>,
-    TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void>,
->;
+pub type TemplateHashMapImpl_void_ptr_9936_Impl =
+    base_TemplateHashMapImpl_Impl_a6a37<*mut rt::c_void, *mut rt::c_void, KeyEqualityMatcher<*mut rt::c_void>>;
 
 pub type TemplateHashMapImpl_void_ptr_3292_Impl = base_TemplateHashMapImpl_Impl_c94e1<
     *mut rt::c_void,
     *mut rt::c_void,
     KeyEqualityMatcher<*mut rt::c_void>,
-    ZoneAllocationPolicy,
     ZoneAllocationPolicy,
 >;
 
@@ -1365,7 +1357,7 @@ impl<Key: Copy, Value: Copy, MatchFun: Copy, T: Copy> base_TemplateHashMapImpl_I
 }
 
 impl<Key: Copy, Value: Copy, MatchFun: Copy>
-    base_TemplateHashMapImpl_Impl_c94e1<Key, Value, MatchFun, ZoneAllocationPolicy, ZoneAllocationPolicy>
+    base_TemplateHashMapImpl_Impl_c94e1<Key, Value, MatchFun, ZoneAllocationPolicy>
 {
     #[inline]
     pub unsafe fn new(match_: MatchFun, allocator: ZoneAllocationPolicy) -> Self {
@@ -1842,14 +1834,24 @@ impl<Key: Copy, T: Copy, MatchFun: Copy>
         *mut T,
         MatchFun,
         ZoneAllocationPolicy,
-        base_TemplateHashMapImpl_Impl_c94e1<Key, *mut T, MatchFun, ZoneAllocationPolicy, ZoneAllocationPolicy>,
+        base_TemplateHashMapImpl_Impl_c94e1<Key, *mut T, MatchFun, ZoneAllocationPolicy>,
     >
 {
     pub unsafe fn ctor(this: *mut Self, original: *const Self, allocator: ZoneAllocationPolicy) {
-        (*this).impl_ = base_TemplateHashMapImpl_Impl_c94e1::<Key, *mut T, MatchFun, ZoneAllocationPolicy, ZoneAllocationPolicy>::new(*base_TemplateHashMapImpl_Impl_c94e1::<Key, *mut T, MatchFun, ZoneAllocationPolicy, ZoneAllocationPolicy>::match__const(&raw const (*original).impl_), allocator);
+        (*this).impl_ = <base_TemplateHashMapImpl_Impl_c94e1<Key, *mut T, MatchFun, ZoneAllocationPolicy>>::new(
+            *<base_TemplateHashMapImpl_Impl_c94e1<Key, *mut T, MatchFun, ZoneAllocationPolicy>>::match__const(
+                &raw const (*original).impl_,
+            ),
+            allocator,
+        );
         (*this).impl_.capacity_ = Self::base_capacity_const_bdf93(original);
         (*this).impl_.occupancy_ = Self::base_occupancy_const_bf17b(original);
-        (*this).impl_.map_ = ZoneAllocationPolicy::AllocateArray::<TemplateHashMapEntry<Key, *mut T>>(base_TemplateHashMapImpl_Impl_c94e1::<Key, *mut T, MatchFun, ZoneAllocationPolicy, ZoneAllocationPolicy>::allocator(&raw mut (*this).impl_), Self::base_capacity_const_bdf93(this) as usize);
+        (*this).impl_.map_ = ZoneAllocationPolicy::AllocateArray::<TemplateHashMapEntry<Key, *mut T>>(
+            <base_TemplateHashMapImpl_Impl_c94e1<Key, *mut T, MatchFun, ZoneAllocationPolicy>>::allocator(
+                &raw mut (*this).impl_,
+            ),
+            Self::base_capacity_const_bdf93(this) as usize,
+        );
         rt::memcpy(
             (*this).impl_.map_ as *mut rt::c_void,
             (*original).impl_.map_ as *const rt::c_void,
@@ -2114,7 +2116,7 @@ impl TemplateHashMapImpl_usize_3d41 {
 impl TemplateHashMapImpl_6320 {
     pub unsafe fn Lookup_Tagged_SharedFunctionInfo_ref(
         this: *const Self,
-        key: *const internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        key: *const internal_Tagged_c3d49<SharedFunctionInfo>,
         hash: u32,
     ) -> *mut TemplateHashMapEntry_Tagged_SharedFunctionInfo_u32 {
         let entry = Self::Probe_Tagged_SharedFunctionInfo(this, key, hash);
@@ -2127,7 +2129,7 @@ impl TemplateHashMapImpl_6320 {
 
     pub unsafe fn LookupOrInsert_Lambda_Tagged_SharedFunctionInfo_ref(
         this: *mut Self,
-        key: *const internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        key: *const internal_Tagged_c3d49<SharedFunctionInfo>,
         hash: u32,
         value_func: *const SharedToCounterMap_Add_Lambda,
     ) -> *mut TemplateHashMapEntry_Tagged_SharedFunctionInfo_u32 {
@@ -2142,7 +2144,7 @@ impl TemplateHashMapImpl_6320 {
 
     pub unsafe fn LookupOrInsert_3134(
         this: *mut Self,
-        lookup_key: *const internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        lookup_key: *const internal_Tagged_c3d49<SharedFunctionInfo>,
         hash: u32,
         key_func: *const TemplateHashMapImpl_6320_LookupOrInsert_Lambda_Lambda,
         value_func: *const SharedToCounterMap_Add_Lambda,
@@ -2163,7 +2165,7 @@ impl TemplateHashMapImpl_6320 {
 
     pub unsafe fn Probe_Tagged_SharedFunctionInfo(
         this: *const Self,
-        key: *const internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        key: *const internal_Tagged_c3d49<SharedFunctionInfo>,
         mut hash: u32,
     ) -> *mut TemplateHashMapEntry_Tagged_SharedFunctionInfo_u32 {
         hash &= 0x7FFFFFFF;
@@ -2185,7 +2187,7 @@ impl TemplateHashMapImpl_6320 {
     pub unsafe fn FillEmptyEntry_TemplateHashMapEntry_Tagged_SharedFunctionInfo_u32_ptr(
         this: *mut Self,
         mut entry: *mut TemplateHashMapEntry_Tagged_SharedFunctionInfo_u32,
-        key: *const internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        key: *const internal_Tagged_c3d49<SharedFunctionInfo>,
         value: u32,
         mut hash: u32,
     ) -> *mut TemplateHashMapEntry_Tagged_SharedFunctionInfo_u32 {
@@ -2330,7 +2332,7 @@ impl TemplateHashMapImpl_c966 {
         this: *mut Self,
         mut entry: *mut TemplateHashMapEntry_d008,
         key: *const Handle<Union_Map_PropertyCell_1f90>,
-        value: Flags<u32, u32>,
+        value: Flags<u32>,
         mut hash: u32,
     ) -> *mut TemplateHashMapEntry_d008 {
         // The entry stores hash in 31 bits; mask the top bit to match Probe's
@@ -2402,7 +2404,7 @@ pub type TemplateHashMapImpl_Handle_Name_i32_54ca_LookupOrInsert_Lambda =
 
 pub type TemplateHashMapImpl_c966_LookupOrInsert_Lambda = TemplateHashMapImpl_LookupOrInsert_Lambda_227<
     Handle<Union_Map_PropertyCell_1f90>,
-    Flags<u32, u32>,
+    Flags<u32>,
     PendingDependencies_HandleValueEqual,
     ZoneAllocationPolicy,
 >;
@@ -2433,7 +2435,7 @@ impl TemplateHashMapImpl_Handle_Name_i32_54ca_LookupOrInsert_Lambda {
 
 impl TemplateHashMapImpl_c966_LookupOrInsert_Lambda {
     #[inline]
-    pub unsafe fn base_call_const_74bcd(this: *const Self) -> Flags<u32, u32> { Flags::<u32, u32>::base_new_fa6b1() }
+    pub unsafe fn base_call_const_74bcd(this: *const Self) -> Flags<u32> { <Flags<u32>>::base_new_fa6b1() }
 }
 
 impl<MatchFun: Copy, AllocationPolicy: Copy>
@@ -2686,14 +2688,14 @@ pub type TemplateHashMapImpl_Handle_Name_i32_54ca_LookupOrInsert_Lambda_Lambda =
 
 pub type TemplateHashMapImpl_c966_LookupOrInsert_Lambda_Lambda = TemplateHashMapImpl_LookupOrInsert_Lambda_237<
     Handle<Union_Map_PropertyCell_1f90>,
-    Flags<u32, u32>,
+    Flags<u32>,
     PendingDependencies_HandleValueEqual,
     ZoneAllocationPolicy,
     TemplateHashMapImpl_c966_LookupOrInsert_Lambda,
 >;
 
 pub type TemplateHashMapImpl_6320_LookupOrInsert_Lambda_Lambda = TemplateHashMapImpl_LookupOrInsert_Lambda_237<
-    internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+    internal_Tagged_c3d49<SharedFunctionInfo>,
     u32,
     KeyEqualityMatcher<Tagged_Object>,
     DefaultAllocationPolicy,
@@ -2928,7 +2930,16 @@ impl HashEqualityThenKeyMatcher<*mut rt::c_void> {
 /// Hashmap<void*, void*> which takes a custom key comparison function pointer.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CustomMatcherTemplateHashMapImpl<AllocationPolicy, T> {
+pub struct CustomMatcherTemplateHashMapImpl<
+    AllocationPolicy,
+    T = base_TemplateHashMapImpl_Impl_c94e1<
+        *mut rt::c_void,
+        *mut rt::c_void,
+        HashEqualityThenKeyMatcher<*mut rt::c_void>,
+        AllocationPolicy,
+        HashEqualityThenKeyMatcher<*mut rt::c_void>,
+    >,
+> {
     pub base: TemplateHashMapImpl<
         *mut rt::c_void,
         *mut rt::c_void,
@@ -2939,7 +2950,7 @@ pub struct CustomMatcherTemplateHashMapImpl<AllocationPolicy, T> {
     pub _of: std::marker::PhantomData<AllocationPolicy>,
 }
 
-impl CustomMatcherTemplateHashMapImpl<DefaultAllocationPolicy, TemplateHashMapImpl_void_ptr_97a1_Impl> {
+impl CustomMatcherTemplateHashMapImpl<DefaultAllocationPolicy> {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         TemplateHashMapImpl_void_ptr_97a1::base_dtor_2c64e(this as *mut TemplateHashMapImpl_void_ptr_97a1);
@@ -3020,7 +3031,16 @@ impl KeyEqualityMatcher<*mut rt::c_void> {
 /// Hashmap<void*, void*> which compares the key pointers directly.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct PointerTemplateHashMapImpl<AllocationPolicy, T> {
+pub struct PointerTemplateHashMapImpl<
+    AllocationPolicy,
+    T = base_TemplateHashMapImpl_Impl_c94e1<
+        *mut rt::c_void,
+        *mut rt::c_void,
+        KeyEqualityMatcher<*mut rt::c_void>,
+        AllocationPolicy,
+        AllocationPolicy,
+    >,
+> {
     pub base:
         TemplateHashMapImpl<*mut rt::c_void, *mut rt::c_void, KeyEqualityMatcher<*mut rt::c_void>, AllocationPolicy, T>,
     pub _of: std::marker::PhantomData<AllocationPolicy>,
@@ -3043,7 +3063,7 @@ impl PointerTemplateHashMapImpl<DefaultAllocationPolicy, TemplateHashMapImpl_voi
     }
 }
 
-impl PointerTemplateHashMapImpl<ZoneAllocationPolicy, TemplateHashMapImpl_void_ptr_3292_Impl> {
+impl PointerTemplateHashMapImpl<ZoneAllocationPolicy> {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, capacity: u32, allocator: ZoneAllocationPolicy) {
         TemplateHashMapImpl_void_ptr_3292::ctor_u32_T_ZoneAllocationPolicy(

@@ -14,9 +14,12 @@ use crate::lib::__hash_table::{
     __hash_table_1c7b, __hash_table_29a1, __hash_table_44bf, __hash_table_4677, __hash_table_89cd, __hash_table_92c2,
     __hash_table_9907, __hash_table_b095, __hash_table_efee,
 };
-use crate::lib::__utility::pair::{pair, pair_2ce3, pair_310d, pair_a550, pair_aed1, pair_e3db, pair_efae};
+use crate::lib::__utility::pair::{
+    pair, pair_2ce3, pair_310d, pair_a550, pair_aed1, pair_const_string_i32, pair_const_usize_string, pair_e3db,
+    pair_efae,
+};
 use crate::lib::__utility::piecewise_construct::piecewise_construct_;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::{__Cr_forward_as_tuple_T_1154_3845f, __Cr_forward_as_tuple_T_1154_70407, forward_as_tuple};
 use crate::lib::unordered_map::{
     BranchHintInfo, KeyCache, __unordered_map_hasher_i32_59a3, unordered_map_i32_String16, unordered_map_i32_i32,
@@ -72,7 +75,7 @@ impl unordered_map_usize_string {
     pub unsafe fn __Cr_dtor_c7bef(this: *mut Self) { __hash_table_4677::__Cr_dtor_3b7f3(&raw mut (*this).__table_); }
 
     #[inline]
-    pub unsafe fn insert_pair_const_usize_string_ref(this: *mut Self, __x: *mut pair<usize, string>) -> pair_2ce3 {
+    pub unsafe fn insert_pair_const_usize_string_ref(this: *mut Self, __x: *mut pair_const_usize_string) -> pair_2ce3 {
         pair_2ce3::__Cr_new_T_185_9f4a5(__hash_table_4677::__emplace_unique_pair_const_usize_string(
             &raw mut (*this).__table_,
             __x,
@@ -134,7 +137,7 @@ impl unordered_map_i32_i32 {
 
 impl unordered_map_string_i32 {
     #[inline]
-    pub unsafe fn insert_pair_const_string_i32_ref(this: *mut Self, __x: *mut pair<string, i32>) -> pair_aed1 {
+    pub unsafe fn insert_pair_const_string_i32_ref(this: *mut Self, __x: *mut pair_const_string_i32) -> pair_aed1 {
         pair_aed1::__Cr_new_T_185_9f4a5(__hash_table_1c7b::__emplace_unique_pair_const_string_i32(
             &raw mut (*this).__table_,
             __x,
@@ -154,7 +157,11 @@ impl unordered_map_string_bool {
 
 impl unordered_map_string_usize {
     #[inline]
-    pub unsafe fn emplace_string_usize(this: *mut Self, __args: *mut string, __args_2: *mut usize) -> pair_e3db {
+    pub unsafe fn emplace_string_usize(
+        this: *mut Self,
+        __args: *mut basic_string<i8>,
+        __args_2: *mut usize,
+    ) -> pair_e3db {
         pair_e3db::__Cr_new_T_185_9f4a5(__hash_table_9907::__emplace_unique_string_usize(
             &raw mut (*this).__table_,
             __args,
@@ -164,11 +171,11 @@ impl unordered_map_string_usize {
 }
 
 impl KeyCache {
-    pub unsafe fn __Cr_op_index_string_ref_1d59e(this: *mut Self, __k: *const string) -> *mut CachedKey {
+    pub unsafe fn __Cr_op_index_string_ref_1d59e(this: *mut Self, __k: *const basic_string<i8>) -> *mut CachedKey {
         &raw mut (*__hash_table_b095::__emplace_unique_ee6b(
             &raw mut (*this).__table_,
             piecewise_construct_.p(),
-            &mut __Cr_forward_as_tuple_T_1154_3845f::<*const string>(__k),
+            &mut __Cr_forward_as_tuple_T_1154_3845f::<*const basic_string<i8>>(__k),
             &mut forward_as_tuple(),
         )
         .first

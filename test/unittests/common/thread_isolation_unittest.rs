@@ -12,7 +12,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__optional::nullopt_t::nullopt_;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::common::code_memory_access::{
     ThreadIsolation, WritableFreeSpace, WritableJitPage, thread_isolation_jit_allocation_type,
@@ -109,11 +109,11 @@ pub static ThreadIsolation_ReuseJitPage_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_ThreadIsolation_ReuseJitPage_Test_test_info_() {
     *ThreadIsolation_ReuseJitPage_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a2ff);
-        string::ctor_0(t_1.p(), c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReuseJitPage".as_ptr(),
@@ -123,7 +123,7 @@ pub unsafe fn start_ThreadIsolation_ReuseJitPage_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -275,11 +275,11 @@ pub static ThreadIsolation_CatchJitPageOverlap_Test_test_info_: rt::Late<*mut Te
 
 pub unsafe fn start_ThreadIsolation_CatchJitPageOverlap_Test_test_info_() {
     *ThreadIsolation_CatchJitPageOverlap_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7d30);
-        string::ctor_0(t_1.p(), c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CatchJitPageOverlap".as_ptr(),
@@ -289,7 +289,7 @@ pub unsafe fn start_ThreadIsolation_CatchJitPageOverlap_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -404,11 +404,11 @@ pub static ThreadIsolation_JitAllocation_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_ThreadIsolation_JitAllocation_Test_test_info_() {
     *ThreadIsolation_JitAllocation_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_125a_b125a);
-        string::ctor_0(t_1.p(), c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"JitAllocation".as_ptr(),
@@ -418,7 +418,7 @@ pub unsafe fn start_ThreadIsolation_JitAllocation_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -568,11 +568,11 @@ pub static ThreadIsolation_CatchOOBJitAllocation_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_ThreadIsolation_CatchOOBJitAllocation_Test_test_info_() {
     *ThreadIsolation_CatchOOBJitAllocation_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_abfc_8abfc);
-        string::ctor_0(t_1.p(), c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CatchOOBJitAllocation".as_ptr(),
@@ -582,7 +582,7 @@ pub unsafe fn start_ThreadIsolation_CatchOOBJitAllocation_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -693,11 +693,11 @@ pub static ThreadIsolation_MergeJitPages_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_ThreadIsolation_MergeJitPages_Test_test_info_() {
     *ThreadIsolation_MergeJitPages_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1801);
-        string::ctor_0(t_1.p(), c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MergeJitPages".as_ptr(),
@@ -707,7 +707,7 @@ pub unsafe fn start_ThreadIsolation_MergeJitPages_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -825,7 +825,7 @@ impl ThreadIsolation_FreeRange_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -838,7 +838,7 @@ impl ThreadIsolation_FreeRange_Test {
                                 _of: std::marker::PhantomData,
                             },
                             143,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -866,7 +866,7 @@ impl ThreadIsolation_FreeRange_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_6, Message);
-                        rt::temp!(t_9, string);
+                        rt::temp!(t_9, basic_string<i8>);
                         rt::temp!(t_8, AssertHelper);
                         Message::ctor(t_6.p());
                         let a_7 = t_6.live() as *const Message;
@@ -879,7 +879,7 @@ impl ThreadIsolation_FreeRange_Test {
                                 _of: std::marker::PhantomData,
                             },
                             145,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_9.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -907,7 +907,7 @@ impl ThreadIsolation_FreeRange_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_11, Message);
-                        rt::temp!(t_14, string);
+                        rt::temp!(t_14, basic_string<i8>);
                         rt::temp!(t_13, AssertHelper);
                         Message::ctor(t_11.p());
                         let a_12 = t_11.live() as *const Message;
@@ -920,7 +920,7 @@ impl ThreadIsolation_FreeRange_Test {
                                 _of: std::marker::PhantomData,
                             },
                             147,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_14.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -954,7 +954,7 @@ impl ThreadIsolation_FreeRange_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_16, Message);
-                        rt::temp!(t_19, string);
+                        rt::temp!(t_19, basic_string<i8>);
                         rt::temp!(t_18, AssertHelper);
                         Message::ctor(t_16.p());
                         let a_17 = t_16.live() as *const Message;
@@ -967,7 +967,7 @@ impl ThreadIsolation_FreeRange_Test {
                                 _of: std::marker::PhantomData,
                             },
                             153,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_19.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -995,7 +995,7 @@ impl ThreadIsolation_FreeRange_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_21, Message);
-                        rt::temp!(t_24, string);
+                        rt::temp!(t_24, basic_string<i8>);
                         rt::temp!(t_23, AssertHelper);
                         Message::ctor(t_21.p());
                         let a_22 = t_21.live() as *const Message;
@@ -1008,7 +1008,7 @@ impl ThreadIsolation_FreeRange_Test {
                                 _of: std::marker::PhantomData,
                             },
                             155,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_24.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1037,7 +1037,7 @@ impl ThreadIsolation_FreeRange_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_25, Message);
-                        rt::temp!(t_28, string);
+                        rt::temp!(t_28, basic_string<i8>);
                         rt::temp!(t_27, AssertHelper);
                         Message::ctor(t_25.p());
                         let a_26 = t_25.live() as *const Message;
@@ -1050,7 +1050,7 @@ impl ThreadIsolation_FreeRange_Test {
                                 _of: std::marker::PhantomData,
                             },
                             159,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_28.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1078,7 +1078,7 @@ impl ThreadIsolation_FreeRange_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_30, Message);
-                        rt::temp!(t_33, string);
+                        rt::temp!(t_33, basic_string<i8>);
                         rt::temp!(t_32, AssertHelper);
                         Message::ctor(t_30.p());
                         let a_31 = t_30.live() as *const Message;
@@ -1091,7 +1091,7 @@ impl ThreadIsolation_FreeRange_Test {
                                 _of: std::marker::PhantomData,
                             },
                             161,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_33.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1123,11 +1123,11 @@ pub static ThreadIsolation_FreeRange_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_ThreadIsolation_FreeRange_Test_test_info_() {
     *ThreadIsolation_FreeRange_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f3aa);
-        string::ctor_0(t_1.p(), c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FreeRange".as_ptr(),
@@ -1137,7 +1137,7 @@ pub unsafe fn start_ThreadIsolation_FreeRange_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1233,7 +1233,7 @@ impl ThreadIsolation_InvalidFreeRange_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -1246,7 +1246,7 @@ impl ThreadIsolation_InvalidFreeRange_Test {
                                 _of: std::marker::PhantomData,
                             },
                             181,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1344,11 +1344,11 @@ pub static ThreadIsolation_InvalidFreeRange_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_ThreadIsolation_InvalidFreeRange_Test_test_info_() {
     *ThreadIsolation_InvalidFreeRange_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1f12);
-        string::ctor_0(t_1.p(), c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InvalidFreeRange".as_ptr(),
@@ -1358,7 +1358,7 @@ pub unsafe fn start_ThreadIsolation_InvalidFreeRange_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1901,11 +1901,11 @@ pub static ThreadIsolation_TryLookupStartOfJitAllocationAt_Test_test_info_: rt::
 
 pub unsafe fn start_ThreadIsolation_TryLookupStartOfJitAllocationAt_Test_test_info_() {
     *ThreadIsolation_TryLookupStartOfJitAllocationAt_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4570);
-        string::ctor_0(t_1.p(), c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TryLookupStartOfJitAllocationAt".as_ptr(),
@@ -1915,7 +1915,7 @@ pub unsafe fn start_ThreadIsolation_TryLookupStartOfJitAllocationAt_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

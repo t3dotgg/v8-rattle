@@ -28,14 +28,14 @@ use crate::lib::__ranges::transform_view::{
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::pair::{
-    __Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair, pair_V_Word64_V_Object, pair_const_i32_Variable,
+    __Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair, pair_V_Word64_V_Object, pair_const_i32_5d17,
 };
 use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
 use crate::lib::__vector::vector::{
     vector_GeneratorSplitEdge, vector_InlinedFunctionHolder, vector_const_VirtualObject_ptr,
 };
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_ae173};
 use crate::lib::unordered_map::{
@@ -59,10 +59,7 @@ use crate::src::base::small_vector::{
     base_kInlineSize_ac348, base_kInlineSize_b0ac7, base_kInlineSize_d7631,
 };
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::base::threaded_list::{
-    ThreadedListBase_InlinedAllocation_EmptyBase, ThreadedListBase_InlinedAllocation_EmptyBase_Iterator_,
-    ThreadedListBase_Phi_EmptyBase, ThreadedListBase_Phi_EmptyBase_Iterator_,
-};
+use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBase_Iterator_};
 use crate::src::base::vector::{
     VectorOf_265, VectorOf_Vector_const_OpIndex_ref, base_VectorOf_T_256_260ef, base_VectorOf_T_256_5c07f,
     base_VectorOf_T_256_de741, base_VectorOf_T_usize_249_a1b3f, base_Vector_d161b,
@@ -133,10 +130,9 @@ use crate::src::compiler::turboshaft::operations::{
     ConvertJSPrimitiveToUntaggedOrDeoptOp_JSPrimitiveKind, ConvertUntaggedToJSPrimitiveOp_JSPrimitiveKind,
     FloatBinopOp_Kind, FloatUnaryOp_Kind, GotoOp, LoadOp_Kind, MakeTupleOp, NewArrayOp_Kind,
     ObjectIsOp_InputAssumptions, OpEffects, Operation, OperationT, PendingLoopPhiOp, SupportedOperations,
-    SwitchOp_Case, TSCallDescriptor, TruncateJSPrimitiveToUntaggedOp_InputAssumptions, VariableData,
-    big_int_binop_op_kind, big_int_comparison_op_kind, comparison_op_kind,
-    convert_js_primitive_to_untagged_op_input_assumptions, convert_js_primitive_to_untagged_op_untagged_kind,
-    convert_js_primitive_to_untagged_or_deopt_op_js_primitive_kind,
+    SwitchOp_Case, TSCallDescriptor, TruncateJSPrimitiveToUntaggedOp_InputAssumptions, big_int_binop_op_kind,
+    big_int_comparison_op_kind, comparison_op_kind, convert_js_primitive_to_untagged_op_input_assumptions,
+    convert_js_primitive_to_untagged_op_untagged_kind, convert_js_primitive_to_untagged_or_deopt_op_js_primitive_kind,
     convert_js_primitive_to_untagged_or_deopt_op_untagged_kind,
     convert_untagged_to_js_primitive_op_input_interpretation, convert_untagged_to_js_primitive_op_js_primitive_kind,
     float_binop_op_kind, float_unary_op_kind, new_array_op_kind, object_is_op_input_assumptions, object_is_op_kind,
@@ -151,13 +147,11 @@ use crate::src::compiler::turboshaft::runtime_call_descriptors::{
     runtime_ThrowNotSuperConstructor_Arguments,
 };
 use crate::src::compiler::turboshaft::sidetable::{
-    GrowingBlockSidetable, GrowingBlockSidetable_MaybeSnapshot, GrowingOpIndexSidetable, GrowingSidetable,
-    GrowingSidetable_MaybeSnapshot_BlockIndex,
+    GrowingBlockSidetable, GrowingOpIndexSidetable, GrowingSidetable, GrowingSidetable_MaybeSnapshot_BlockIndex,
 };
 use crate::src::compiler::turboshaft::snapshot_table::{
-    NoChangeCallback, NoKeyData, SnapshotTableKey, SnapshotTableKey_const_ValueNode_ptr_NoKeyData,
-    SnapshotTable_MaybeSnapshot, SnapshotTable_Snapshot, SnapshotTable_const_ValueNode_ptr,
-    turboshaft_SnapshotTableEntry_13633,
+    NoChangeCallback, NoKeyData, SnapshotTable, SnapshotTableKey, SnapshotTable_MaybeSnapshot, SnapshotTable_Snapshot,
+    Variable,
 };
 use crate::src::compiler::turboshaft::turbolev_early_lowering_reducer::TurbolevEarlyLoweringReducer_bb5c;
 use crate::src::compiler::turboshaft::variable_reducer::VariableReducer_44b5;
@@ -293,7 +287,7 @@ use crate::src::objects::contexts::{Context, ContextCell, NativeContext};
 use crate::src::objects::elements_kind::{ElementsKind, ElementsKindToShiftSize, FLOAT32_ELEMENTS, IsDoubleElementsKind};
 use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::feedback_vector::FeedbackVector;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_primitive_array::FixedDoubleArray;
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::HeapObject;
@@ -314,7 +308,7 @@ use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{ConsString, InternalizedString, String_};
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::objects::tagged_impl::Print_1_usize_ostream_ref;
 use crate::src::objects::union::{JSPrimitive, MaybeObject, Union_Smi_HeapNumber_Undefined, internal_Union_e13b5};
 use crate::src::roots::roots::{RootIndex, root_index};
@@ -333,7 +327,6 @@ use crate::src::zone::zone_compact_set::ZoneCompactSet;
 use crate::src::zone::zone_containers::{
     ZoneAbslFlatHashMap_43e4, ZoneUnorderedMap_const_BasicBlock_ptr_Block_ptr,
     ZoneUnorderedMap_const_NodeBase_ptr_OpIndex, ZoneUnorderedMap_i32_Variable, ZoneUnorderedMap_i32_b2e1, ZoneVector,
-    internal_ZoneVector_Snapshot_a3397,
 };
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapPolicy;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
@@ -379,11 +372,11 @@ pub struct BlockOriginTrackingReducer_7550 {
     /// other hand, uniquely determines the representation. Because the value can
     /// differ per throwing predecessor, we snapshot the table in lockstep with
     /// block binds (like VariableReducer does for Variables).
-    pub exception_phi_input_table_: SnapshotTable_const_ValueNode_ptr,
+    pub exception_phi_input_table_: SnapshotTable<*const ValueNode>,
     pub register_to_exception_phi_input_key_: ZoneUnorderedMap_i32_b2e1,
-    pub block_to_exception_phi_input_snapshot_: GrowingBlockSidetable_MaybeSnapshot,
+    pub block_to_exception_phi_input_snapshot_: GrowingBlockSidetable<SnapshotTable_MaybeSnapshot<*const ValueNode>>,
     pub exception_phi_input_snapshot_block_: *const Block,
-    pub exception_phi_input_predecessors_: internal_ZoneVector_Snapshot_a3397,
+    pub exception_phi_input_predecessors_: ZoneVector<SnapshotTable_Snapshot<*const ValueNode>>,
 }
 
 impl BlockOriginTrackingReducer_7550 {
@@ -393,7 +386,7 @@ impl BlockOriginTrackingReducer_7550 {
         (*this).maglev_input_block_ = std::ptr::null::<BasicBlock>();
         (*this).turboshaft_block_origins_ =
             GrowingBlockSidetable::<*const BasicBlock>::new(Assembler_728f::phase_zone(Self::Asm(this)));
-        SnapshotTable_const_ValueNode_ptr::ctor(
+        <SnapshotTable<*const ValueNode>>::ctor(
             &raw mut (*this).exception_phi_input_table_,
             Assembler_728f::phase_zone(Self::Asm(this)),
         );
@@ -402,17 +395,18 @@ impl BlockOriginTrackingReducer_7550 {
             Assembler_728f::phase_zone(Self::Asm(this)),
             0,
         );
-        (*this).block_to_exception_phi_input_snapshot_ =
-            GrowingBlockSidetable_MaybeSnapshot::new(Assembler_728f::phase_zone(Self::Asm(this)));
+        (*this).block_to_exception_phi_input_snapshot_ = GrowingBlockSidetable::<
+            SnapshotTable_MaybeSnapshot<*const ValueNode>,
+        >::new(Assembler_728f::phase_zone(Self::Asm(this)));
         (*this).exception_phi_input_snapshot_block_ = std::ptr::null::<Block>();
         (*this).exception_phi_input_predecessors_ =
-            internal_ZoneVector_Snapshot_a3397::new(Assembler_728f::phase_zone(Self::Asm(this)));
+            ZoneVector::<SnapshotTable_Snapshot<*const ValueNode>>::new(Assembler_728f::phase_zone(Self::Asm(this)));
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         ZoneUnorderedMap_i32_b2e1::internal_dtor_01029(&raw mut (*this).register_to_exception_phi_input_key_);
-        SnapshotTable_const_ValueNode_ptr::dtor::<32, 32>(&raw mut (*this).exception_phi_input_table_);
+        <SnapshotTable<*const ValueNode>>::dtor::<32, 32>(&raw mut (*this).exception_phi_input_table_);
         TurbolevEarlyLoweringReducer_bb5c::dtor(this as *mut TurbolevEarlyLoweringReducer_bb5c);
     }
 
@@ -443,16 +437,18 @@ impl BlockOriginTrackingReducer_7550 {
     /// its (single) throwing predecessor.
     #[inline]
     pub unsafe fn StartExceptionPhiInputSnapshot(this: *mut Self, block: *mut Block) {
-        if !SnapshotTable_const_ValueNode_ptr::IsSealed(&raw mut (*this).exception_phi_input_table_) {
-            SnapshotTable_MaybeSnapshot::<*const ValueNode, NoKeyData>::Set(
+        if !<SnapshotTable<*const ValueNode>>::IsSealed(&raw mut (*this).exception_phi_input_table_) {
+            <SnapshotTable_MaybeSnapshot<*const ValueNode>>::Set(
                 GrowingSidetable_MaybeSnapshot_BlockIndex::detail_op_index_BlockIndex_dad46(
                     &raw mut (*this).block_to_exception_phi_input_snapshot_.base,
                     Block::index((*this).exception_phi_input_snapshot_block_),
                 ),
-                SnapshotTable_const_ValueNode_ptr::turboshaft_Seal_94597(&raw mut (*this).exception_phi_input_table_),
+                <SnapshotTable<*const ValueNode>>::turboshaft_Seal_94597(&raw mut (*this).exception_phi_input_table_),
             );
         }
-        internal_ZoneVector_Snapshot_a3397::internal_clear_b4641(&raw mut (*this).exception_phi_input_predecessors_);
+        ZoneVector::<SnapshotTable_Snapshot<*const ValueNode>>::internal_clear_b4641(
+            &raw mut (*this).exception_phi_input_predecessors_,
+        );
         let range_1 = Block::PredecessorsIterable(block);
         let mut begin_1 = range_1.begin();
         let end_1 = range_1.end();
@@ -462,7 +458,7 @@ impl BlockOriginTrackingReducer_7550 {
                 &raw mut (*this).block_to_exception_phi_input_snapshot_.base,
                 Block::index(pred),
             );
-            internal_ZoneVector_Snapshot_a3397::internal_push_back_T_ed28d(
+            ZoneVector::<SnapshotTable_Snapshot<*const ValueNode>>::internal_push_back_T_ed28d(
                 &raw mut (*this).exception_phi_input_predecessors_,
                 &mut pred_snapshot.value(),
             );
@@ -477,9 +473,9 @@ impl BlockOriginTrackingReducer_7550 {
         // instead always start a fresh snapshot and, right before
         // InsertTaggingForPhis, seed one with the single throwing predecessor's
         // snapshot.
-        SnapshotTable_const_ValueNode_ptr::StartNewSnapshot_Vector_const_Snapshot_NoChangeCallback_ref_152(
+        <SnapshotTable<*const ValueNode>>::StartNewSnapshot_Vector_const_Snapshot_NoChangeCallback_ref_152(
             &raw mut (*this).exception_phi_input_table_,
-            base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<*const ValueNode, NoKeyData>>(
+            base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<*const ValueNode>>(
                 &raw mut (*this).exception_phi_input_predecessors_,
             )
             .to_Vector_const_Snapshot(),
@@ -501,7 +497,7 @@ impl BlockOriginTrackingReducer_7550 {
         if Assembler_728f::generating_unreachable_operations(Self::Asm(this)) {
             return;
         }
-        SnapshotTable_const_ValueNode_ptr::Set_SnapshotTableKey_const_ValueNode_ptr_NoKeyData(
+        <SnapshotTable<*const ValueNode>>::Set_SnapshotTableKey_const_ValueNode_ptr_NoKeyData(
             &raw mut (*this).exception_phi_input_table_,
             Self::ExceptionPhiInputKeyFor(this, reg),
             node,
@@ -510,7 +506,7 @@ impl BlockOriginTrackingReducer_7550 {
 
     #[inline]
     pub unsafe fn GetExceptionPhiInput(this: *mut Self, reg: Register) -> *const ValueNode {
-        *SnapshotTable_const_ValueNode_ptr::turboshaft_Get_T_const_c099d(
+        *<SnapshotTable<*const ValueNode>>::turboshaft_Get_T_const_c099d(
             &raw const (*this).exception_phi_input_table_,
             Self::ExceptionPhiInputKeyFor(this, reg),
         )
@@ -525,20 +521,20 @@ impl BlockOriginTrackingReducer_7550 {
     pub unsafe fn ExceptionPhiInputKeyFor(
         this: *mut Self,
         reg: Register,
-    ) -> SnapshotTableKey_const_ValueNode_ptr_NoKeyData {
+    ) -> SnapshotTableKey<*const ValueNode, NoKeyData> {
         let mut it = unordered_map_i32_483c::__Cr_find_i32_ref_750c3(
             &raw mut (*this).register_to_exception_phi_input_key_.base,
             &reg.index(),
         );
-        if __Cr_op_eq_T_T_95895::<i32, SnapshotTableKey_const_ValueNode_ptr_NoKeyData>(
+        if __Cr_op_eq_T_T_95895::<i32, SnapshotTableKey<*const ValueNode, NoKeyData>>(
             it,
             unordered_map_i32_483c::end(&raw mut (*this).register_to_exception_phi_input_key_.base),
         ) {
             it = unordered_map_i32_483c::__Cr_insert_T_85e3b(
                 &raw mut (*this).register_to_exception_phi_input_key_.base,
-                &mut pair::<i32, SnapshotTableKey_const_ValueNode_ptr_NoKeyData>::__Cr_new_T_T_155_a811d(
+                &mut pair_const_i32_5d17::__Cr_new_T_T_155_a811d(
                     reg.index(),
-                    SnapshotTable_const_ValueNode_ptr::turboshaft_NewKey_T_ba651::<32>(
+                    <SnapshotTable<*const ValueNode>>::turboshaft_NewKey_T_ba651::<32>(
                         &raw mut (*this).exception_phi_input_table_,
                         std::ptr::null::<ValueNode>(),
                     ),
@@ -987,8 +983,7 @@ pub struct GraphBuildingNodeProcessor {
     pub on_generator_switch_loop_: bool,
     /// {header_switch_input_} is the value on which secondary generator switches
     /// should switch.
-    pub header_switch_input_:
-        SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    pub header_switch_input_: Variable,
     /// When secondary dispatch switches for generators are created,
     /// {loop_default_generator_value_} is used as the default inputs for
     /// {header_switch_input_} for edges that weren't manually inserted in the
@@ -1014,8 +1009,7 @@ pub struct GraphBuildingNodeProcessor {
     /// where needed, but by construction, we'll never actually use this dummy
     /// value.
     pub maglev_generator_context_node_: *mut NodeBase,
-    pub generator_context_:
-        SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    pub generator_context_: Variable,
     pub pre_loop_generator_blocks_: unordered_map_445e,
     pub native_context_: V<NativeContext>,
     pub new_target_param_: V<Object>,
@@ -1074,18 +1068,14 @@ impl GraphBuildingNodeProcessor {
         GeneratorAnalyzer::ctor(&raw mut (*this).generator_analyzer_, temp_zone);
         (*this).is_visiting_generator_main_switch_ = false;
         (*this).on_generator_switch_loop_ = false;
-        (*this).header_switch_input_ =
-            SnapshotTableKey::<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>::new(
-            );
+        (*this).header_switch_input_ = Variable::new();
         (*this).loop_default_generator_value_ = V::<WordWithBits<32>>::Invalid();
         (*this).dummy_object_input_ = V::<Object>::Invalid();
         (*this).dummy_word32_input_ = V::<WordWithBits<32>>::Invalid();
         (*this).dummy_word64_input_ = V::<WordWithBits<64>>::Invalid();
         (*this).dummy_float64_input_ = V::<FloatWithBits<64>>::Invalid();
         (*this).maglev_generator_context_node_ = std::ptr::null_mut::<NodeBase>();
-        (*this).generator_context_ =
-            SnapshotTableKey::<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>::new(
-            );
+        (*this).generator_context_ = Variable::new();
         (*this).pre_loop_generator_blocks_ = unordered_map_445e::new();
         (*this).native_context_ = V::<NativeContext>::Invalid();
         (*this).new_target_param_ = V::<Object>::Invalid();
@@ -1561,11 +1551,7 @@ pub struct GraphBuildingNodeProcessor_InsertTaggingForPhis_Lambda {
 
 impl GraphBuildingNodeProcessor_InsertTaggingForPhis_Lambda {
     #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        owner: Register,
-        var: SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-    ) {
+    pub unsafe fn call(this: *const Self, owner: Register, var: Variable) {
         let maglev_value = BlockOriginTrackingReducer_7550::GetExceptionPhiInput(
             &raw mut (*GraphBuildingNodeProcessor::Asm((*this).this_)).base_BlockOriginTrackingReducer_7550,
             owner,
@@ -1866,10 +1852,10 @@ impl GraphBuildingNodeProcessor {
             SmallVector_OpIndex_16::base_clear_85319(&raw mut (*this).loop_phis_first_input_);
             (*this).loop_phis_first_input_index_ = 0;
             let range_2 = BasicBlock::phis(maglev_loop_header);
-            let mut begin_2 = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(range_2);
-            let end_2 = ThreadedListBase_Phi_EmptyBase::end(range_2);
+            let mut begin_2 = <ThreadedListBase<Phi>>::base_begin_1acd5(range_2);
+            let end_2 = <ThreadedListBase<Phi>>::end(range_2);
             while !begin_2.op_eq(end_2) {
-                let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut begin_2);
+                let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut begin_2);
                 let kSkipBackedge: i32 = 1;
                 let input_count = NodeBase::input_count(&raw const (*phi).base.base).wrapping_sub(kSkipBackedge);
                 // Adding an input to the Phis to account for the additional
@@ -1901,7 +1887,7 @@ impl GraphBuildingNodeProcessor {
                     )
                     .base,
                 );
-                ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut begin_2);
+                <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut begin_2);
             }
         }
         // We now emit the Phi that will be used in the loop's main switch.
@@ -2569,7 +2555,7 @@ impl GraphBuildingNodeProcessor {
     pub unsafe fn TryInlineWasmWrapper(
         this: *mut Self,
         node: *mut CallKnownJSFunction,
-        function_data: internal_Tagged_c3d49<WasmExportedFunctionData, Tagged_HeapObject>,
+        function_data: internal_Tagged_c3d49<WasmExportedFunctionData>,
         instance_handle: Handle<WasmTrustedInstanceData>,
         native_module: *mut NativeModule,
     ) -> *mut JSWasmCallParameters {
@@ -2577,7 +2563,7 @@ impl GraphBuildingNodeProcessor {
         if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 14>(
@@ -2994,7 +2980,7 @@ impl GraphBuildingNodeProcessor {
         // building.
         if CallKnownJSFunction::can_inline_js_to_wasm_wrapper(node) {
             let shared = CallKnownJSFunction::shared_function_info(node);
-            let mut function_data = internal_Tagged_c3d49::<WasmExportedFunctionData, Tagged_HeapObject>::new();
+            let mut function_data = <internal_Tagged_c3d49<WasmExportedFunctionData>>::new();
             if TryCast_d8c6(
                 SharedFunctionInfo::GetTrustedData(
                     SharedFunctionInfoRef::object(&raw const shared).internal_op_arrow_const_e867b().op_arrow(),
@@ -3104,8 +3090,8 @@ impl GraphBuildingNodeProcessor {
                 false,
                 actual_parameter_count.max(CallKnownJSFunction::expected_parameter_count(node)),
                 CallKnownJSFunction::expected_parameter_count(node) as u16,
-                Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
-                Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
+                <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             ) as *const CallDescriptor;
             let lazy_deopt_on_throw = Self::ShouldLazyDeoptOnThrow(this, &raw mut (*node).base.base);
             if TooManyArgumentsForCall(SmallVector_OpIndex_16::size(arguments)) {
@@ -3279,12 +3265,12 @@ impl GraphBuildingNodeProcessor {
             } else {
                 descriptor.GetStackParameterCount()
             },
-            Flags::<u32, u32>::base_new_T_a7beb(if frame_state.base.base.valid() {
+            <Flags<u32>>::base_new_T_a7beb(if frame_state.base.base.valid() {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
             }),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             stub_call_mode::kCallCodeObject,
         );
         let stub_code =
@@ -3439,8 +3425,8 @@ impl GraphBuildingNodeProcessor {
             VarargsNodeTMixin_1_8cf1::maglev_num_args_const_693f5::<{ maglev_kFixedInputCount_da004 }>(
                 node as *const VarargsNodeTMixin_1_8cf1,
             ),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
             lazy_deopt_on_throw,
         );
         rt::local!(arguments, SmallVector_OpIndex_16);
@@ -3536,8 +3522,8 @@ impl GraphBuildingNodeProcessor {
             Self::graph_zone(this),
             Throw::runtime_function(node),
             if Throw::has_input(node) { 1 } else { 0 },
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
             lazy_deopt_on_throw,
         );
         let mut frame_state = OptionalV::<LazyFrameState>::Nullopt();
@@ -7022,7 +7008,7 @@ impl GraphBuildingNodeProcessor {
         feedback: *const FeedbackSource,
         maps: *const ZoneCompactSet<MapRef>,
         check_heap_object: bool,
-        flags: Flags<u8, u8>,
+        flags: Flags<u8>,
     ) {
         rt::local!(done, turboshaft_Label_12b82);
         turboshaft_Label_12b82::ctor_GraphBuildingNodeProcessor(done, this, kUnknown, SourceLocation::CurrentIfDebug());
@@ -7082,7 +7068,7 @@ impl GraphBuildingNodeProcessor {
             ),
             &ZoneCompactSet::<MapRef>::Clone_(CheckMaps::maps(node), Self::graph_zone(this)),
             CheckMaps::check_type(node) == check_type::kCheckHeapObject,
-            Flags::<u8, u8>::base_new_T_a7beb(check_maps_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(check_maps_flag::kNone),
         );
         process_result::kContinue
     }
@@ -7144,7 +7130,7 @@ impl GraphBuildingNodeProcessor {
             ),
             &ZoneCompactSet::<MapRef>::Clone_(CheckMapsWithAlreadyLoadedMap::maps(node), Self::graph_zone(this)),
             /* check_heap_object */ false,
-            Flags::<u8, u8>::base_new_T_a7beb(check_maps_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(check_maps_flag::kNone),
         );
         process_result::kContinue
     }
@@ -7173,7 +7159,7 @@ impl GraphBuildingNodeProcessor {
             ),
             &ZoneCompactSet::<MapRef>::Clone_(CheckMapsWithMigration::maps(node), Self::graph_zone(this)),
             CheckMapsWithMigration::check_type(node) == check_type::kCheckHeapObject,
-            Flags::<u8, u8>::base_new_T_a7beb(check_maps_flag::kTryMigrateInstance),
+            <Flags<u8>>::base_new_T_a7beb(check_maps_flag::kTryMigrateInstance),
         );
         process_result::kContinue
     }
@@ -7206,7 +7192,7 @@ impl GraphBuildingNodeProcessor {
             ),
             &ZoneCompactSet::<MapRef>::Clone_(CheckMapsWithMigrationAndDeopt::maps(node), Self::graph_zone(this)),
             CheckMapsWithMigrationAndDeopt::check_type(node) == check_type::kCheckHeapObject,
-            Flags::<u8, u8>::base_new_T_a7beb(check_maps_flag::kTryMigrateInstanceAndDeopt),
+            <Flags<u8>>::base_new_T_a7beb(check_maps_flag::kTryMigrateInstanceAndDeopt),
         );
         process_result::kContinue
     }
@@ -7592,15 +7578,15 @@ impl GraphBuildingNodeProcessor {
     ) -> ProcessResult {
         let mut size: i32 = 0;
         let range_1 = AllocationBlock::allocation_list(node);
-        let mut begin_1 = ThreadedListBase_InlinedAllocation_EmptyBase::base_begin_1acd5(range_1);
-        let end_1 = ThreadedListBase_InlinedAllocation_EmptyBase::end(range_1);
+        let mut begin_1 = <ThreadedListBase<InlinedAllocation>>::base_begin_1acd5(range_1);
+        let end_1 = <ThreadedListBase<InlinedAllocation>>::end(range_1);
         while !begin_1.op_eq(end_1) {
-            let alloc_ = *ThreadedListBase_InlinedAllocation_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+            let alloc_ = *<ThreadedListBase_Iterator_<InlinedAllocation>>::op_deref(&raw mut begin_1);
             if !InlinedAllocation::HasBeenAnalysed(alloc_) || InlinedAllocation::HasEscaped(alloc_) {
                 InlinedAllocation::set_offset(alloc_, size);
                 size = size.wrapping_add(InlinedAllocation::size(alloc_) as i32);
             }
-            ThreadedListBase_InlinedAllocation_EmptyBase_Iterator_::base_op_inc_17788(&raw mut begin_1);
+            <ThreadedListBase_Iterator_<InlinedAllocation>>::base_op_inc_17788(&raw mut begin_1);
         }
         AllocationBlock::set_size(node, size);
         Self::SetMap(this, &raw mut (*node).base.base, V::<Any>::new_T::<HeapObject>(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::FinishInitialization::<HeapObject>(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, &mut AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Allocate_ConstOrV_Word64_usize_AllocationType_Allocation_34419::<HeapObject>(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new(size as usize), AllocationBlock::allocation_type(node), kTaggedAligned))));
@@ -8739,6 +8725,8 @@ impl GraphBuildingNodeProcessor {
                             {
                                 let slot = V::<ContextCell>::Cast_T::<Object>(value);
                                 let slot_state = AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_LoadField_V_Object_FieldAccess_ref_3168_db10b::<WordWithBits<32>>(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, V::<Object>::new_T::<ContextCell>(slot), &AccessBuilder::ForContextCellState());
+                                const { assert!(ContextCell::kConst == 0) };
+                                const { assert!(ContextCell::kSmi == 1) };
                                 {
                                     let mut state = rt::room!(
                                         AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_dc6c>>
@@ -15079,13 +15067,13 @@ impl GraphBuildingNodeProcessor {
                     .base
                     .base,
                 V::<Object>::new_T::<FixedArray>(array),
-                TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(
+                <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(
                     GeneratorRestoreRegister::index(node),
                 ),
             );
         let stale =
             V::<HeapObject>::new_OpIndex(Self::Map_Input_bool(this, GeneratorRestoreRegister::StaleInput(node), true));
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Store_OpIndex_OpIndex_Kind_MemoryRepresentation_Write_2f001(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, array.base, stale.base, LoadOp_Kind::TaggedBase(), MemoryRepresentation::TaggedPointer(), kNoWriteBarrier, TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(GeneratorRestoreRegister::index(node)), false, kTrustedPointerNullTag);
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Store_OpIndex_OpIndex_Kind_MemoryRepresentation_Write_2f001(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, array.base, stale.base, LoadOp_Kind::TaggedBase(), MemoryRepresentation::TaggedPointer(), kNoWriteBarrier, <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(GeneratorRestoreRegister::index(node)), false, kTrustedPointerNullTag);
         Self::SetMap(this, &raw mut (*node).base.base, V::<Any>::new_T::<Object>(result));
         process_result::kContinue
     }
@@ -17000,10 +16988,10 @@ impl GraphBuildingNodeProcessor {
             return;
         }
         let range_1 = BasicBlock::phis(loop_);
-        let mut begin_1 = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(range_1);
-        let end_1 = ThreadedListBase_Phi_EmptyBase::end(range_1);
+        let mut begin_1 = <ThreadedListBase<Phi>>::base_begin_1acd5(range_1);
+        let end_1 = <ThreadedListBase<Phi>>::end(range_1);
         while !begin_1.op_eq(end_1) {
-            let maglev_phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+            let maglev_phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut begin_1);
             // Note that we've already emitted the backedge Goto, which means that
             // we're currently not in a block, which means that we need to pass
             // can_be_invalid=false to `Map`, otherwise it will think that we're
@@ -17031,7 +17019,7 @@ impl GraphBuildingNodeProcessor {
                 }),
                 (*pending_phi).rep,
             );
-            ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut begin_1);
+            <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut begin_1);
         }
     }
 
@@ -17277,11 +17265,7 @@ pub struct GraphBuildingNodeProcessor_ThrowingScope_ctor_Lambda {
 
 impl GraphBuildingNodeProcessor_ThrowingScope_ctor_Lambda {
     #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        owner: Register,
-        p2: SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-    ) {
+    pub unsafe fn call(this: *const Self, owner: Register, p2: Variable) {
         let mut maglev_value =
             CompactInterpreterFrameState::GetValueOf((*this).compact_frame, owner, &raw const (*this).maglev_unit)
                 as *const ValueNode;
@@ -17330,11 +17314,11 @@ impl GraphBuildingNodeProcessor {
         callback: *mut GraphBuildingNodeProcessor_ThrowingScope_ctor_Lambda,
     ) {
         let range_1 = BasicBlock::phis(catch_block);
-        let mut begin_1 = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(range_1);
-        let end_1 = ThreadedListBase_Phi_EmptyBase::end(range_1);
+        let mut begin_1 = <ThreadedListBase<Phi>>::base_begin_1acd5(range_1);
+        let end_1 = <ThreadedListBase<Phi>>::end(range_1);
         while !begin_1.op_eq(end_1) {
             'next: {
-                let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+                let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut begin_1);
                 let owner = Phi::owner(phi);
                 if owner.op_eq(Register::virtual_accumulator()) {
                     // The accumulator exception phi corresponds to the exception object
@@ -17348,16 +17332,11 @@ impl GraphBuildingNodeProcessor {
                     &raw mut (*this).regs_to_vars_.base,
                     &owner.index(),
                 );
-                let var: SnapshotTableKey<
-                    OpIndex,
-                    VariableData,
-                    turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-                >;
-                if __Cr_op_eq_T_T_95895::<
-                    i32,
-                    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-                >(it, unordered_map_i32_Variable_3ca3::end(&raw mut (*this).regs_to_vars_.base))
-                {
+                let var: Variable;
+                if __Cr_op_eq_T_T_95895::<i32, Variable>(
+                    it,
+                    unordered_map_i32_Variable_3ca3::end(&raw mut (*this).regs_to_vars_.base),
+                ) {
                     // We use a LoopInvariantVariable: if loop phis were needed, then the
                     // Maglev value would already be a loop Phi, and we wouldn't need
                     // Turboshaft to automatically insert a loop phi.
@@ -17367,14 +17346,14 @@ impl GraphBuildingNodeProcessor {
                     );
                     unordered_map_i32_Variable_3ca3::__Cr_insert_T_85e3b(
                         &raw mut (*this).regs_to_vars_.base,
-                        &mut pair_const_i32_Variable::__Cr_new_T_T_155_a811d(owner.index(), var),
+                        &mut pair::<i32, Variable>::__Cr_new_T_T_155_a811d(owner.index(), var),
                     );
                 } else {
                     var = (*it.op_arrow()).second;
                 }
                 GraphBuildingNodeProcessor_ThrowingScope_ctor_Lambda::call(callback, owner, var);
             }
-            ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut begin_1);
+            <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut begin_1);
         }
     }
 
@@ -17385,11 +17364,11 @@ impl GraphBuildingNodeProcessor {
         callback: *mut GraphBuildingNodeProcessor_InsertTaggingForPhis_Lambda,
     ) {
         let range_1 = BasicBlock::phis(catch_block);
-        let mut begin_1 = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(range_1);
-        let end_1 = ThreadedListBase_Phi_EmptyBase::end(range_1);
+        let mut begin_1 = <ThreadedListBase<Phi>>::base_begin_1acd5(range_1);
+        let end_1 = <ThreadedListBase<Phi>>::end(range_1);
         while !begin_1.op_eq(end_1) {
             'next: {
-                let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+                let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut begin_1);
                 let owner = Phi::owner(phi);
                 if owner.op_eq(Register::virtual_accumulator()) {
                     // The accumulator exception phi corresponds to the exception object
@@ -17403,16 +17382,11 @@ impl GraphBuildingNodeProcessor {
                     &raw mut (*this).regs_to_vars_.base,
                     &owner.index(),
                 );
-                let var: SnapshotTableKey<
-                    OpIndex,
-                    VariableData,
-                    turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-                >;
-                if __Cr_op_eq_T_T_95895::<
-                    i32,
-                    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-                >(it, unordered_map_i32_Variable_3ca3::end(&raw mut (*this).regs_to_vars_.base))
-                {
+                let var: Variable;
+                if __Cr_op_eq_T_T_95895::<i32, Variable>(
+                    it,
+                    unordered_map_i32_Variable_3ca3::end(&raw mut (*this).regs_to_vars_.base),
+                ) {
                     // We use a LoopInvariantVariable: if loop phis were needed, then the
                     // Maglev value would already be a loop Phi, and we wouldn't need
                     // Turboshaft to automatically insert a loop phi.
@@ -17422,14 +17396,14 @@ impl GraphBuildingNodeProcessor {
                     );
                     unordered_map_i32_Variable_3ca3::__Cr_insert_T_85e3b(
                         &raw mut (*this).regs_to_vars_.base,
-                        &mut pair_const_i32_Variable::__Cr_new_T_T_155_a811d(owner.index(), var),
+                        &mut pair::<i32, Variable>::__Cr_new_T_T_155_a811d(owner.index(), var),
                     );
                 } else {
                     var = (*it.op_arrow()).second;
                 }
                 GraphBuildingNodeProcessor_InsertTaggingForPhis_Lambda::call(callback, owner, var);
             }
-            ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut begin_1);
+            <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut begin_1);
         }
     }
 

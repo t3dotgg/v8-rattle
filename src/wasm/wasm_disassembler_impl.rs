@@ -432,7 +432,7 @@ pub unsafe fn AllocateOffsetsProvider() -> unique_ptr_OffsetsProvider { make_uni
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FunctionBodyDisassembler {
-    pub base: WasmDecoder<Decoder_FullValidationTag, 0>,
+    pub base: WasmDecoder<Decoder_FullValidationTag>,
     pub func_index_: u32,
     pub current_opcode_: WasmOpcode,
     pub wire_bytes_: ModuleWireBytes,
@@ -482,9 +482,7 @@ impl FunctionBodyDisassembler {
         (*this).base.base.vptr = &raw const FunctionBodyDisassembler_VTABLE.0.0.slots as *const rt::Table;
         __Cr_vector_LabelInfo_450ce::__Cr_dtor_6810b(&raw mut (*this).label_stack_);
         set_u32::__Cr_dtor_92975(&raw mut (*this).used_types_);
-        WasmDecoder::<Decoder_FullValidationTag, 0>::wasm_dtor_d87e2(
-            this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
-        );
+        <WasmDecoder<Decoder_FullValidationTag>>::wasm_dtor_d87e2(this as *mut WasmDecoder<Decoder_FullValidationTag>);
     }
 }
 
@@ -507,8 +505,8 @@ impl FunctionBodyDisassembler {
         wire_bytes: ModuleWireBytes,
         names: *mut NamesProvider,
     ) {
-        WasmDecoder::<Decoder_FullValidationTag, 0>::wasm_ctor_Zone_ptr_WasmModule_ptr_WasmEnabledFeatures_Was_75e10(
-            this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+        <WasmDecoder<Decoder_FullValidationTag>>::wasm_ctor_Zone_ptr_WasmModule_ptr_WasmEnabledFeatures_Was_75e10(
+            this as *mut WasmDecoder<Decoder_FullValidationTag>,
             zone,
             module,
             WasmEnabledFeatures::All(),

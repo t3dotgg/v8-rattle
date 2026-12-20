@@ -30,6 +30,6 @@ pub unsafe fn GetDataImpl<T: Copy>(c: *const __Cr_vector_a38e9<T, allocator<T>>,
 pub unsafe fn GetData<T: Copy>(c: *const __Cr_vector_a38e9<T, allocator<T>>) -> *const T { GetDataImpl::<T>(c, 0) }
 
 #[inline]
-pub unsafe fn EqualImpl_Span_const_i32(a: Span<i32, *const i32>, b: Span<i32, *const i32>) -> bool {
+pub unsafe fn EqualImpl_Span_const_i32(a: Span<i32>, b: Span<i32>) -> bool {
     __Cr_equal_T_T_T_T_315_943d9::<i32>(a.begin(), a.end(), b.begin(), b.end())
 }

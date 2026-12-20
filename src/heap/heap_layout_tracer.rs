@@ -141,17 +141,17 @@ impl HeapLayoutTracer {
             let mut begin_2 = SemiSpace::begin_const(range_2);
             let end_2 = SemiSpace::end_const(range_2);
             while begin_2.internal_op_ne_T_const_fff1b(end_2) {
-                let page = PageIteratorImpl::<NormalPage, *const NormalPage>::op_deref(&raw mut begin_2);
+                let page = <PageIteratorImpl<NormalPage>>::op_deref(&raw mut begin_2);
                 Self::PrintMemoryChunk(os, page as *const BasePage, c"to_space".as_ptr());
-                PageIteratorImpl::<NormalPage, *const NormalPage>::internal_op_inc_91afd(&raw mut begin_2);
+                <PageIteratorImpl<NormalPage>>::internal_op_inc_91afd(&raw mut begin_2);
             }
             let range_3 = SemiSpaceNewSpace::from_space_const(semi_space_new_space);
             let mut begin_3 = SemiSpace::begin_const(range_3);
             let end_3 = SemiSpace::end_const(range_3);
             while begin_3.internal_op_ne_T_const_fff1b(end_3) {
-                let page = PageIteratorImpl::<NormalPage, *const NormalPage>::op_deref(&raw mut begin_3);
+                let page = <PageIteratorImpl<NormalPage>>::op_deref(&raw mut begin_3);
                 Self::PrintMemoryChunk(os, page as *const BasePage, c"from_space".as_ptr());
-                PageIteratorImpl::<NormalPage, *const NormalPage>::internal_op_inc_91afd(&raw mut begin_3);
+                <PageIteratorImpl<NormalPage>>::internal_op_inc_91afd(&raw mut begin_3);
             }
         }
         let mut it = OldGenerationMemoryChunkIterator::new(heap);

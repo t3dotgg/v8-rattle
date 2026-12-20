@@ -6,8 +6,10 @@
 
 use crate::src::objects::dictionary::{NameDictionary, SimpleNameDictionary};
 use crate::src::objects::fixed_array::{
-    FixedArray, TaggedArrayBase_ArrayList_Object_HeapObject, TaggedArrayBase_RegExpMatchInfo_Smi, WeakFixedArray,
+    FixedArray, TaggedArrayBase, TaggedArrayBase_ArrayList_Object_HeapObject, WeakFixedArray,
 };
+use crate::src::objects::regexp_match_info::RegExpMatchInfo;
+use crate::src::objects::smi::Smi;
 use crate::src::objects::transitions::TransitionArray;
 use rt::offset_of;
 
@@ -16,7 +18,7 @@ impl TaggedArrayBase_ArrayList_Object_HeapObject {
     pub unsafe fn internal_OffsetOfElementAt_i32_c54c0(index: i32) -> i32 { Self::internal_SizeFor_i32_49a29(index) }
 }
 
-impl TaggedArrayBase_RegExpMatchInfo_Smi {
+impl TaggedArrayBase<RegExpMatchInfo, Smi> {
     #[inline]
     pub unsafe fn internal_OffsetOfElementAt_i32_afcaa(index: i32) -> i32 { Self::internal_SizeFor_i32_1cede(index) }
 }

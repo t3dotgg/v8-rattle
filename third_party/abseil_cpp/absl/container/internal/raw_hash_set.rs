@@ -163,11 +163,11 @@ use crate::lib::__bit::countl::countl_zero_usize;
 use crate::lib::__functional::operations::__Cr_equal_to_7c429;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::pair;
+use crate::lib::__utility::pair::{pair, pair_FindInfo_687e};
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
 use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
 use crate::lib::__vector::vector::{__Cr_vector_a38e9, vector_JsType, vector__ConstructTransaction, vector_i32, vector_u16};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::base::internal::endian::{Load64, Store64};
 use crate::lib::third_party::abseil_cpp::absl::base::internal::unaligned_access::{UnalignedLoad64, UnalignedStore64};
@@ -188,8 +188,8 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
 };
 use crate::third_party::abseil_cpp::absl::container::internal::hash_policy_traits::hash_policy_traits;
 use crate::third_party::abseil_cpp::absl::container::internal::hashtable_control_bytes::{
-    BitMask_u32_16, BitMask_usize_8_3, GroupPortableImpl, GroupSse2Impl, IsDeleted, IsEmpty, IsEmptyOrDeleted, IsFull,
-    NonIterableBitMask_u32_16, TrailingZeros_usize, ctrl_t, ctrl_t_, op_ne, op_ne_BitMask_usize_8_3_ref,
+    BitMask, BitMask_usize_8_3, GroupPortableImpl, GroupSse2Impl, IsDeleted, IsEmpty, IsEmptyOrDeleted, IsFull,
+    NonIterableBitMask, TrailingZeros_usize, ctrl_t, ctrl_t_, op_ne, op_ne_BitMask_usize_8_3_ref,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::hashtablez_sampler::{
     ForcedTrySample, HashtablezInfoHandle, ShouldSampleNextTable,
@@ -216,11 +216,11 @@ use crate::third_party::abseil_cpp::absl::container::node_hash_map::NodeHashMapP
 #[cfg(feature = "torque_base")]
 use crate::third_party::abseil_cpp::absl::container::node_hash_set::NodeHashSetPolicy_Item;
 #[cfg(feature = "unittests")]
-use crate::lib::__memory::unique_ptr::unique_ptr_MoveOnlyAny;
-#[cfg(feature = "unittests")]
 use crate::lib::__vector::vector::vector_ASTNode_ptr;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::profiler::heap_snapshot_scopes_unittest::{SnapshotScopeId, SnapshotSourceScopeData};
+#[cfg(feature = "unittests")]
+use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetPolicy_DictionaryEntry_string;
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::DictionaryEntry;
 #[cfg(feature = "unittests")]
@@ -236,13 +236,12 @@ use crate::include::cppgc::trace_trait::TraceDescriptor;
 #[cfg(feature = "v8")]
 use crate::lib::__functional::operations::equal_to_pair_OpIndex_i32;
 #[cfg(feature = "v8")]
-use crate::lib::__memory::allocator::allocator_9bdd;
-#[cfg(feature = "v8")]
 use crate::lib::__memory::unique_ptr::unique_ptr_TypedSlots;
 #[cfg(feature = "v8")]
 use crate::lib::__utility::pair::{
     pair_1028, pair_BasicBlock_ptr_MaybeSnapshot, pair_DeoptFrame_ptr_pair_Register_i32, pair_NodeBase_ptr_Snapshot,
-    pair_const_BlockIndex_035c, pair_const_OpIndex_ZoneVector_OpIndex, pair_const_V_String__c781, pair_const_i32_9ae8,
+    pair_Phi_ptr_13cd, pair_const_BlockIndex_035c, pair_const_OpIndex_0ba2, pair_const_OpIndex_22af,
+    pair_const_OpIndex_54da, pair_const_OpIndex_ZoneVector_OpIndex, pair_const_V_String__c781, pair_const_i32_9ae8,
 };
 #[cfg(feature = "v8")]
 use crate::lib::__vector::vector::{vector_PooledPage, vector_PooledVirtualMemory};
@@ -263,11 +262,7 @@ use crate::src::compiler::turboshaft::late_load_elimination_reducer::{BaseData, 
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::operations::AllocateOp;
 #[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::snapshot_table::{
-    Key, SnapshotTableKey_MapMaskAndOr_NoKeyData, SnapshotTableKey_ValueNode_ptr_NoKeyData,
-    SnapshotTableKey_ValueType_NoKeyData, SnapshotTableKey_bool_NoKeyData,
-    turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776,
-};
+use crate::src::compiler::turboshaft::snapshot_table::{Key, turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776};
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::string_escape_analysis_reducer::StringEscapeAnalysisReducer_6c3f_Deduplicator;
 #[cfg(feature = "v8")]
@@ -320,13 +315,12 @@ use crate::src::wasm::turboshaft_graph_interface::TurboshaftGraphBuildingInterfa
 #[cfg(feature = "v8")]
 use crate::src::zone::zone_allocator::{
     ZoneAllocator, ZoneAllocator_1b93, ZoneAllocator_2516, ZoneAllocator_3338, ZoneAllocator_3628, ZoneAllocator_3672,
-    ZoneAllocator_40c4, ZoneAllocator_4cc7, ZoneAllocator_5449, ZoneAllocator_5e4d, ZoneAllocator_6244,
-    ZoneAllocator_6e76, ZoneAllocator_7189, ZoneAllocator_93c7, ZoneAllocator_9cbb, ZoneAllocator_eebc,
-    ZoneAllocator_f68d, ZoneAllocator_pair_const_AllocateOp_ptr_u32, ZoneAllocator_pair_const_AstRawString_ptr_i32,
-    ZoneAllocator_pair_const_Block_ptr_BlockPhis, ZoneAllocator_pair_const_ObjectField_Key,
-    ZoneAllocator_pair_const_OpIndex_BlockIndex, ZoneAllocator_pair_const_Phi_ptr_Phi_ptr,
-    ZoneAllocator_pair_const_ValueNode_ptr_isize, ZoneAllocator_pair_const_u32_u32,
-    internal_ZoneAllocator_pair_const_OpIndex_BaseData_9e3c9,
+    ZoneAllocator_40c4, ZoneAllocator_4cc7, ZoneAllocator_5449, ZoneAllocator_6e76, ZoneAllocator_7189,
+    ZoneAllocator_93c7, ZoneAllocator_eebc, ZoneAllocator_pair_const_AllocateOp_ptr_u32,
+    ZoneAllocator_pair_const_AstRawString_ptr_i32, ZoneAllocator_pair_const_Block_ptr_BlockPhis,
+    ZoneAllocator_pair_const_ObjectField_Key, ZoneAllocator_pair_const_OpIndex_BlockIndex,
+    ZoneAllocator_pair_const_Phi_ptr_Phi_ptr, ZoneAllocator_pair_const_ValueNode_ptr_isize,
+    ZoneAllocator_pair_const_u32_u32, internal_ZoneAllocator_pair_const_OpIndex_BaseData_9e3c9,
 };
 #[cfg(feature = "v8")]
 use crate::src::zone::zone_containers::ZoneVector_pair_Phi_ptr_Key;
@@ -334,28 +328,34 @@ use crate::src::zone::zone_containers::ZoneVector_pair_Phi_ptr_Key;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
     FlatHashMapPolicy, FlatHashMapPolicy_BasicBlock_ptr_MaybeSnapshot, FlatHashMapPolicy_BlockIndex_6995,
     FlatHashMapPolicy_DeoptFrame_ptr_pair_Register_i32, FlatHashMapPolicy_NodeBase_ptr_Snapshot,
-    FlatHashMapPolicy_OpIndex_ZoneVector_OpIndex, FlatHashMapPolicy_V_String__6c52, FlatHashMapPolicy_i32_2a0c,
-    FlatHashMapPolicy_pair_OpIndex_i32_b5c0,
+    FlatHashMapPolicy_OpIndex_2593, FlatHashMapPolicy_OpIndex_259d, FlatHashMapPolicy_OpIndex_6535,
+    FlatHashMapPolicy_OpIndex_ZoneVector_OpIndex, FlatHashMapPolicy_Phi_ptr_04f0, FlatHashMapPolicy_V_String__6c52,
+    FlatHashMapPolicy_i32_2a0c, FlatHashMapPolicy_pair_OpIndex_i32_b5c0,
 };
 #[cfg(feature = "v8")]
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{
-    FlatHashSetPolicy, FlatHashSetPolicy_f50e, FlatHashSetPolicy_string_view, flat_hash_set_string_view_8258,
+    FlatHashSetPolicy, FlatHashSetPolicy_string_view, flat_hash_set_string_view_8258,
 };
 #[cfg(feature = "v8")]
 use crate::third_party::abseil_cpp::absl::container::internal::common::{CommonAccess, node_handle};
+#[cfg(feature = "v8")]
+use crate::third_party::abseil_cpp::absl::container::internal::common_policy_traits::common_policy_traits_2f96;
 #[cfg(feature = "v8")]
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
     EqualElement_OpIndex_equal_to_OpIndex, EqualElement_mutrtcvoid_Eq, EqualElement_string_view_StringEq,
     HashElement_Hash_OpIndex_1_0, HashElement_Hasher_0_8, HashElement_StringHash_1_0,
     container_internal_HashElement_Hash_1_0_bc3d7, map_slot_type_BasicBlock_ptr_MaybeSnapshot,
     map_slot_type_BlockIndex_f6c8, map_slot_type_DeoptFrame_ptr_pair_Register_i32, map_slot_type_NodeBase_ptr_Snapshot,
-    map_slot_type_OpIndex_ZoneVector_OpIndex, map_slot_type_V_String__7626, map_slot_type_i32_ec83,
+    map_slot_type_OpIndex_10c9, map_slot_type_OpIndex_167a, map_slot_type_OpIndex_ZoneVector_OpIndex,
+    map_slot_type_OpIndex_ca8e, map_slot_type_Phi_ptr_2336, map_slot_type_V_String__7626, map_slot_type_i32_ec83,
     map_slot_type_pair_OpIndex_i32_36c9,
 };
 #[cfg(feature = "v8")]
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{
     HashEq_Eq, HashEq_Hash, StringEq, StringHash,
 };
+#[cfg(feature = "v8")]
+use crate::third_party::abseil_cpp::absl::container::internal::hash_policy_traits::hash_policy_traits_2eed;
 #[cfg(feature = "v8")]
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::Hash_pair_OpIndex_i32;
 
@@ -461,7 +461,7 @@ pub unsafe fn probe_till_first_non_full_group(
     ctrl: *const ctrl_t,
     seq: *mut probe_seq_16,
     capacity: usize,
-) -> NonIterableBitMask_u32_16 {
+) -> NonIterableBitMask<u32, 16> {
     loop {
         let g = GroupSse2Impl::new(ctrl.add(probe_seq_16::offset(seq)));
         let mask = g.MaskEmptyOrDeleted();
@@ -498,13 +498,10 @@ pub unsafe fn find_first_non_full(cap: usize, ctrl: *const ctrl_t, hash: usize) 
 
 /// Same as `find_first_non_full`, but returns the mask corresponding to the
 /// first group with a deleted or empty slot.
-pub unsafe fn find_first_non_full_group(
-    common: CommonFields,
-    hash: usize,
-) -> pair<FindInfo, NonIterableBitMask_u32_16> {
+pub unsafe fn find_first_non_full_group(common: CommonFields, hash: usize) -> pair_FindInfo_687e {
     let mut seq = probe_CommonFields_ref(common, hash);
     let mask = probe_till_first_non_full_group(common.control(), &raw mut seq, common.capacity());
-    pair::<FindInfo, NonIterableBitMask_u32_16>::__Cr_new_T_T_141_d5787(
+    pair_FindInfo_687e::__Cr_new_T_T_141_d5787(
         FindInfo { offset: probe_seq_16::offset(&raw const seq), probe_length: probe_seq_16::index(&raw const seq) },
         mask,
     )
@@ -562,7 +559,7 @@ pub unsafe fn local_IterateOverFullSlotsImpl_Lambda_CommonFields_ref_usize_Lambd
             let i = begin_2.container_internal_op_deref_const_a6164();
             Copy__Lambda::call(&raw const cb, ctrl.offset(i as isize), SlotAddress(slot, i as usize, slot_size));
             remaining = remaining.wrapping_sub(1);
-            BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_2);
+            <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_2);
         }
         ctrl = ctrl.add(GroupSse2Impl::kWidth);
         slot = NextSlot(slot, slot_size, GroupSse2Impl::kWidth);
@@ -610,7 +607,7 @@ pub unsafe fn local_IterateOverFullSlotsImpl_Lambda_CommonFields_ref_usize_Lambd
             let i = begin_2.container_internal_op_deref_const_a6164();
             DestroySlots_Lambda::call(&raw const cb, ctrl.offset(i as isize), SlotAddress(slot, i as usize, slot_size));
             remaining = remaining.wrapping_sub(1);
-            BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_2);
+            <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_2);
         }
         ctrl = ctrl.add(GroupSse2Impl::kWidth);
         slot = NextSlot(slot, slot_size, GroupSse2Impl::kWidth);
@@ -658,7 +655,7 @@ pub unsafe fn IterateOverFullSlotsImpl_FunctionRef_fn(
             let i = begin_2.container_internal_op_deref_const_a6164();
             cb.call_T_T_const(ctrl.offset(i as isize), SlotAddress(slot, i as usize, slot_size));
             remaining = remaining.wrapping_sub(1);
-            BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_2);
+            <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_2);
         }
         ctrl = ctrl.add(GroupSse2Impl::kWidth);
         slot = NextSlot(slot, slot_size, GroupSse2Impl::kWidth);
@@ -1332,6 +1329,7 @@ pub unsafe fn DestructNonSoo(
     if !(*policy).destroy_slot.is_none() {
         if (*c).is_small() {
             if !(*c).empty_when_small() {
+                const { assert!(kMaxSmallCapacity == 1) };
                 rt::known((*policy).destroy_slot)(c as *mut rt::c_void, (*c).single_non_soo_slot());
             }
         } else {
@@ -1988,6 +1986,7 @@ pub unsafe fn GrowIntoSingleGroupShuffleControlBytes(
     new_capacity: usize,
 ) {
     let kHalfWidth = GroupSse2Impl::kWidth / 2;
+    const { assert!(GroupSse2Impl::kWidth == 8 || GroupSse2Impl::kWidth == 16, "Group size is not supported.") };
     // NOTE: operations are done with compile time known size = 8.
     // Compiler optimizes that into single ASM operation.
 
@@ -2274,7 +2273,7 @@ pub unsafe fn InitializeMirroredControlBytes(new_ctrl: *mut ctrl_t, new_capacity
 /// should be extremely rare.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ProbedItemEncoder<ProbedItemType, const kGuaranteedFitToBuffer: bool, const N: usize> {
+pub struct ProbedItemEncoder<ProbedItemType, const kGuaranteedFitToBuffer: bool = false, const N: usize = 128> {
     pub common_: *mut CommonFields,
     pub policy_: *const PolicyFunctions,
     pub control_: *mut ctrl_t,
@@ -2290,10 +2289,6 @@ pub struct ProbedItemEncoder<ProbedItemType, const kGuaranteedFitToBuffer: bool,
     pub local_buffer_full_: bool,
     pub buffer_: [ProbedItemType; N],
 }
-
-pub type ProbedItemEncoder_ProbedItem4Bytes = ProbedItemEncoder<ProbedItem4Bytes, false, 128>;
-
-pub type ProbedItemEncoder_ProbedItem4Bytes_1 = ProbedItemEncoder<ProbedItem4Bytes, true, 128>;
 
 pub type ProbedItemEncoder_ProbedItem16Bytes = ProbedItemEncoder<ProbedItem16Bytes, false, 32>;
 
@@ -2325,7 +2320,7 @@ impl<ProbedItemType: Copy, const kGuaranteedFitToBuffer: bool, const N: usize>
     }
 }
 
-impl ProbedItemEncoder_ProbedItem4Bytes {
+impl ProbedItemEncoder<ProbedItem4Bytes> {
     /// Transfers item to the first probe group if possible, otherwise encodes it
     /// into the best available location.
     #[inline]
@@ -2464,7 +2459,7 @@ impl ProbedItemEncoder_ProbedItem4Bytes {
     }
 }
 
-impl ProbedItemEncoder_ProbedItem4Bytes_1 {
+impl ProbedItemEncoder<ProbedItem4Bytes, true> {
     #[inline]
     pub unsafe fn local_EncodeProbedElement_usize_usize_ab05e(this: *mut Self, hash: usize, source_offset: usize) {
         let h1 = hash;
@@ -2784,8 +2779,8 @@ pub unsafe fn GrowToNextCapacity_f9aa(
     old_slots: *mut rt::c_void,
     new_capacity: usize,
 ) -> usize {
-    rt::local!(encoder, ProbedItemEncoder_ProbedItem4Bytes);
-    ProbedItemEncoder_ProbedItem4Bytes::ctor::<{ kBufferSize }>(
+    rt::local!(encoder, ProbedItemEncoder<ProbedItem4Bytes>);
+    <ProbedItemEncoder<ProbedItem4Bytes>>::ctor::<{ kBufferSize }>(
         encoder,
         common,
         policy,
@@ -2799,15 +2794,15 @@ pub unsafe fn GrowToNextCapacity_f9aa(
         encoder as *mut rt::c_void,
         old_slots,
         PreviousCapacity(new_capacity),
-        GrowToNextCapacity_Lambda::<ProbedItemEncoder_ProbedItem4Bytes>::local_to_fn_const_a5fe7(
-            &GrowToNextCapacity_Lambda::<ProbedItemEncoder_ProbedItem4Bytes> {
+        GrowToNextCapacity_Lambda::<ProbedItemEncoder<ProbedItem4Bytes>>::local_to_fn_const_a5fe7(
+            &GrowToNextCapacity_Lambda::<ProbedItemEncoder<ProbedItem4Bytes>> {
                 _empty: 0,
                 _of: std::marker::PhantomData,
             },
         ),
     );
     InitializeMirroredControlBytes((*common).control(), new_capacity);
-    ProbedItemEncoder_ProbedItem4Bytes::local_DecodeAndInsertToTable_const_f49a4(encoder)
+    <ProbedItemEncoder<ProbedItem4Bytes>>::local_DecodeAndInsertToTable_const_f49a4(encoder)
 }
 
 pub unsafe fn GrowToNextCapacity_c4fc(
@@ -2817,8 +2812,8 @@ pub unsafe fn GrowToNextCapacity_c4fc(
     old_slots: *mut rt::c_void,
     new_capacity: usize,
 ) -> usize {
-    rt::local!(encoder, ProbedItemEncoder_ProbedItem4Bytes_1);
-    ProbedItemEncoder_ProbedItem4Bytes_1::ctor::<{ kBufferSize }>(
+    rt::local!(encoder, ProbedItemEncoder<ProbedItem4Bytes, true>);
+    <ProbedItemEncoder<ProbedItem4Bytes, true>>::ctor::<{ kBufferSize }>(
         encoder,
         common,
         policy,
@@ -2832,15 +2827,13 @@ pub unsafe fn GrowToNextCapacity_c4fc(
         encoder as *mut rt::c_void,
         old_slots,
         PreviousCapacity(new_capacity),
-        GrowToNextCapacity_Lambda::<ProbedItemEncoder_ProbedItem4Bytes_1>::local_to_fn_const_6e2be(
-            &GrowToNextCapacity_Lambda::<ProbedItemEncoder_ProbedItem4Bytes_1> {
-                _empty: 0,
-                _of: std::marker::PhantomData,
-            },
-        ),
+        GrowToNextCapacity_c4fc_Lambda::local_to_fn_const_6e2be(&GrowToNextCapacity_c4fc_Lambda {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
     InitializeMirroredControlBytes((*common).control(), new_capacity);
-    ProbedItemEncoder_ProbedItem4Bytes_1::local_DecodeAndInsertToTable_const_83542(encoder)
+    <ProbedItemEncoder<ProbedItem4Bytes, true>>::local_DecodeAndInsertToTable_const_83542(encoder)
 }
 
 pub unsafe fn GrowToNextCapacity_05ff(
@@ -2916,7 +2909,9 @@ pub struct GrowToNextCapacity_Lambda<Encoder> {
     pub _of: std::marker::PhantomData<Encoder>,
 }
 
-impl GrowToNextCapacity_Lambda<ProbedItemEncoder_ProbedItem4Bytes> {
+pub type GrowToNextCapacity_c4fc_Lambda = GrowToNextCapacity_Lambda<ProbedItemEncoder<ProbedItem4Bytes, true>>;
+
+impl GrowToNextCapacity_Lambda<ProbedItemEncoder<ProbedItem4Bytes>> {
     #[inline]
     pub unsafe fn local___invoke_void_ptr_usize_usize_64705(
         probed_storage: *mut rt::c_void,
@@ -2943,8 +2938,8 @@ impl GrowToNextCapacity_Lambda<ProbedItemEncoder_ProbedItem4Bytes> {
         hash: usize,
         source_offset: usize,
     ) {
-        let encoder_ptr = probed_storage as *mut ProbedItemEncoder_ProbedItem4Bytes;
-        ProbedItemEncoder_ProbedItem4Bytes::local_EncodeProbedElement_usize_usize_2a1a9(
+        let encoder_ptr = probed_storage as *mut ProbedItemEncoder<ProbedItem4Bytes>;
+        <ProbedItemEncoder<ProbedItem4Bytes>>::local_EncodeProbedElement_usize_usize_2a1a9(
             encoder_ptr,
             hash,
             source_offset,
@@ -2952,7 +2947,7 @@ impl GrowToNextCapacity_Lambda<ProbedItemEncoder_ProbedItem4Bytes> {
     }
 }
 
-impl GrowToNextCapacity_Lambda<ProbedItemEncoder_ProbedItem4Bytes_1> {
+impl GrowToNextCapacity_c4fc_Lambda {
     #[inline]
     pub unsafe fn local___invoke_void_ptr_usize_usize_cd206(
         probed_storage: *mut rt::c_void,
@@ -2979,8 +2974,8 @@ impl GrowToNextCapacity_Lambda<ProbedItemEncoder_ProbedItem4Bytes_1> {
         hash: usize,
         source_offset: usize,
     ) {
-        let encoder_ptr = probed_storage as *mut ProbedItemEncoder_ProbedItem4Bytes_1;
-        ProbedItemEncoder_ProbedItem4Bytes_1::local_EncodeProbedElement_usize_usize_ab05e(
+        let encoder_ptr = probed_storage as *mut ProbedItemEncoder<ProbedItem4Bytes, true>;
+        <ProbedItemEncoder<ProbedItem4Bytes, true>>::local_EncodeProbedElement_usize_usize_ab05e(
             encoder_ptr,
             hash,
             source_offset,
@@ -3913,7 +3908,7 @@ pub unsafe fn PrepareInsertLargeImpl(
     common: *mut CommonFields,
     policy: *const PolicyFunctions,
     hash: usize,
-    mask_empty: NonIterableBitMask_u32_16,
+    mask_empty: NonIterableBitMask<u32, 16>,
     mut target_group_offset: usize,
 ) -> *mut rt::c_void {
     // When there are no deleted slots in the table
@@ -3961,7 +3956,7 @@ pub unsafe fn PrepareInsertLarge(
     common: *mut CommonFields,
     policy: *const PolicyFunctions,
     hash: usize,
-    mask_empty: NonIterableBitMask_u32_16,
+    mask_empty: NonIterableBitMask<u32, 16>,
     target_group_offset: usize,
 ) -> *mut rt::c_void {
     // NOLINTNEXTLINE(misc-static-assert)
@@ -3974,7 +3969,7 @@ pub unsafe fn PrepareInsertLargeGenerationsEnabled(
     common: *mut CommonFields,
     policy: *const PolicyFunctions,
     mut hash: usize,
-    mut mask_empty: NonIterableBitMask_u32_16,
+    mut mask_empty: NonIterableBitMask<u32, 16>,
     mut target_group_offset: usize,
     recompute_hash: absl_FunctionRef_fn_280ac,
 ) -> *mut rt::c_void {
@@ -4230,6 +4225,7 @@ impl HashtableCapacity {
         // Comparing capacity_data_ directly leads to a better generated code.
         // One byte comparison is used before computing the capacity in order to
         // detect small tables faster for critical path.
+        const { assert!(kMaxSmallCapacity == 1) };
         self.capacity_data_ <= 1
     }
 }
@@ -4307,6 +4303,7 @@ impl PerTableSeed {
 pub struct GrowthInfoLowerBound {
     pub growth_left_: u8,
 }
+const _: () = assert!(GrowthInfoLowerBound::kMaxGrowthLeftLowerBound == GrowthInfoLowerBound::kGrowthLeftMask as usize);
 
 impl GrowthInfoLowerBound {
     pub const kGrowthLeftMask: u8 = 0x7F;
@@ -4364,6 +4361,14 @@ impl GrowthInfoLowerBound {
 pub struct HashtableInlineData {
     pub data_: usize,
 }
+const _: () = assert!(
+    HashtableInlineData::kGrowthInfoLowerBoundShift + HashtableInlineData::kGrowthInfoLowerBoundBitCount
+        == HashtableInlineData::kSizeShift
+);
+// Keep the seed within the second byte of `data_` so that `gbswap_64` on
+// `data_ & kSeedMask` in `absl::Hash` simplifies to a single shift.
+const _: () = assert!(HashtableInlineData::kSeedShift == 8);
+const _: () = assert!(HashtableInlineData::kSeedShift + HashtableInlineData::kSeedBitCount <= 16);
 
 impl HashtableInlineData {
     /// The number of bits in the seed. It is big enough to ensure
@@ -5466,11 +5471,11 @@ pub unsafe fn TryFindNewIndexWithoutProbing_void(
 
 /// Allocates `n` bytes for a backing array.
 pub unsafe fn AllocateBackingArray_8_allocator_i8(alloc_: *mut rt::c_void, n: usize) -> *mut rt::c_void {
-    Allocate::<i8, AlignedType<8, *mut rt::c_void>>(alloc_ as *mut allocator<i8>, n)
+    Allocate::<i8, AlignedType<8>>(alloc_ as *mut allocator<i8>, n)
 }
 
 pub unsafe fn DeallocateBackingArray_8_allocator_i8(alloc_: *mut rt::c_void, backing_array: *mut rt::c_void, n: usize) {
-    Deallocate::<i8, AlignedType<8, *mut rt::c_void>>(alloc_ as *mut allocator<i8>, backing_array, n);
+    Deallocate::<i8, AlignedType<8>>(alloc_ as *mut allocator<i8>, backing_array, n);
 }
 
 pub static kStandardDeallocBackingArrayFn: rt::Const<Option<unsafe fn(*mut rt::c_void, *mut rt::c_void, usize)>> =
@@ -5845,16 +5850,6 @@ pub type raw_hash_set_8904 = container_internal_raw_hash_set_61e2b<
     ZoneAllocator<pair_1028>,
 >;
 
-#[cfg(feature = "unittests")]
-pub type raw_hash_set_FlatHashMapPolicy_string_string =
-    container_internal_raw_hash_set_60269<FlatHashMapPolicy<string, string>>;
-
-#[cfg(feature = "unittests")]
-pub type raw_hash_set_79d1 = container_internal_raw_hash_set_60269<FlatHashMapPolicy<string, unique_ptr_MoveOnlyAny>>;
-
-#[cfg(feature = "v8")]
-pub type raw_hash_set_560e = container_internal_raw_hash_set_60269<FlatHashMapPolicy<string, *mut HeapEntry>>;
-
 #[cfg(feature = "v8")]
 pub type raw_hash_set_c8d2 = container_internal_raw_hash_set_61e2b<
     FlatHashMapPolicy<u32, u32>,
@@ -5960,26 +5955,26 @@ pub type raw_hash_set_8f82 = container_internal_raw_hash_set_61e2b<
 
 #[cfg(feature = "v8")]
 pub type raw_hash_set_f65d = container_internal_raw_hash_set_61e2b<
-    FlatHashMapPolicy<OpIndex, SnapshotTableKey_bool_NoKeyData>,
+    FlatHashMapPolicy_OpIndex_259d,
     Hash<OpIndex>,
     __Cr_equal_to_7c429<OpIndex>,
-    ZoneAllocator_5e4d,
+    ZoneAllocator<pair_const_OpIndex_22af>,
 >;
 
 #[cfg(feature = "v8")]
 pub type raw_hash_set_6103 = container_internal_raw_hash_set_61e2b<
-    FlatHashMapPolicy<OpIndex, SnapshotTableKey_MapMaskAndOr_NoKeyData>,
+    FlatHashMapPolicy_OpIndex_2593,
     Hash<OpIndex>,
     __Cr_equal_to_7c429<OpIndex>,
-    ZoneAllocator_9cbb,
+    ZoneAllocator<pair_const_OpIndex_0ba2>,
 >;
 
 #[cfg(feature = "v8")]
 pub type raw_hash_set_66dd = container_internal_raw_hash_set_61e2b<
-    FlatHashMapPolicy<OpIndex, SnapshotTableKey_ValueType_NoKeyData>,
+    FlatHashMapPolicy_OpIndex_6535,
     Hash<OpIndex>,
     __Cr_equal_to_7c429<OpIndex>,
-    ZoneAllocator_6244,
+    ZoneAllocator<pair_const_OpIndex_54da>,
 >;
 
 #[cfg(feature = "v8")]
@@ -6072,10 +6067,10 @@ pub type raw_hash_set_fabf = container_internal_raw_hash_set_61e2b<
 
 #[cfg(feature = "v8")]
 pub type raw_hash_set_9085 = container_internal_raw_hash_set_61e2b<
-    FlatHashMapPolicy<*mut Phi, SnapshotTableKey_ValueNode_ptr_NoKeyData>,
+    FlatHashMapPolicy_Phi_ptr_04f0,
     HashEq_Hash<*mut Phi>,
     HashEq_Eq<*mut Phi>,
-    ZoneAllocator_f68d,
+    ZoneAllocator<pair_Phi_ptr_13cd>,
 >;
 
 #[cfg(feature = "v8")]
@@ -6111,9 +6106,6 @@ pub type raw_hash_set_8b9b = container_internal_raw_hash_set_61e2b<
 >;
 
 #[cfg(feature = "unittests")]
-pub type raw_hash_set_2a54 = container_internal_raw_hash_set_60269<FlatHashSetPolicy<DictionaryEntry<string>>>;
-
-#[cfg(feature = "unittests")]
 pub type raw_hash_set_9456 = container_internal_raw_hash_set_60269<FlatHashSetPolicy<DictionaryEntry<vector_i32>>>;
 
 #[cfg(feature = "unittests")]
@@ -6133,6 +6125,10 @@ pub type raw_hash_set_dc7d = container_internal_raw_hash_set_7fdff<
     PrefilterTree_PrefilterEqual,
 >;
 
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_FlatHashSetPolicy_string =
+    container_internal_raw_hash_set_60269<FlatHashSetPolicy<basic_string<i8>>>;
+
 #[cfg(feature = "v8")]
 pub type raw_hash_set_1128 = container_internal_raw_hash_set_61e2b<
     FlatHashSetPolicy<u32>,
@@ -6143,14 +6139,17 @@ pub type raw_hash_set_1128 = container_internal_raw_hash_set_61e2b<
 
 #[cfg(feature = "v8")]
 pub type raw_hash_set_2ab8 = container_internal_raw_hash_set_7fdff<
-    FlatHashSetPolicy<internal_Tagged_c3d49<String_, Tagged_HeapObject>>,
+    FlatHashSetPolicy<internal_Tagged_c3d49<String_>>,
     Object_Hasher,
     Object_KeyEqualSafe,
 >;
 
 #[cfg(feature = "v8")]
-pub type raw_hash_set_9600 =
-    container_internal_raw_hash_set_7fdff<FlatHashSetPolicy_f50e, Object_Hasher, Object_KeyEqualSafe>;
+pub type raw_hash_set_9600 = container_internal_raw_hash_set_7fdff<
+    FlatHashSetPolicy<internal_Tagged_351e1<Union_JSObject_bc8a>>,
+    Object_Hasher,
+    Object_KeyEqualSafe,
+>;
 
 #[cfg(feature = "v8")]
 pub type raw_hash_set_3a4d = container_internal_raw_hash_set_61e2b<
@@ -7241,22 +7240,6 @@ pub type raw_hash_set_8904_iterator = container_internal_raw_hash_set_iterator_9
     map_slot_type_pair_OpIndex_i32_36c9,
 >;
 
-#[cfg(feature = "unittests")]
-pub type raw_hash_set_FlatHashMapPolicy_string_string_iterator =
-    container_internal_raw_hash_set_iterator_4711d<FlatHashMapPolicy<string, string>, map_slot_type<string, string>>;
-
-#[cfg(feature = "unittests")]
-pub type raw_hash_set_79d1_iterator = container_internal_raw_hash_set_iterator_4711d<
-    FlatHashMapPolicy<string, unique_ptr_MoveOnlyAny>,
-    map_slot_type<string, unique_ptr_MoveOnlyAny>,
->;
-
-#[cfg(feature = "v8")]
-pub type raw_hash_set_560e_iterator = container_internal_raw_hash_set_iterator_4711d<
-    FlatHashMapPolicy<string, *mut HeapEntry>,
-    map_slot_type<string, *mut HeapEntry>,
->;
-
 #[cfg(feature = "v8")]
 pub type raw_hash_set_c8d2_iterator = container_internal_raw_hash_set_iterator_992f5<
     FlatHashMapPolicy<u32, u32>,
@@ -7385,29 +7368,29 @@ pub type raw_hash_set_8f82_iterator = container_internal_raw_hash_set_iterator_9
 
 #[cfg(feature = "v8")]
 pub type raw_hash_set_f65d_iterator = container_internal_raw_hash_set_iterator_992f5<
-    FlatHashMapPolicy<OpIndex, SnapshotTableKey_bool_NoKeyData>,
+    FlatHashMapPolicy_OpIndex_259d,
     Hash<OpIndex>,
     __Cr_equal_to_7c429<OpIndex>,
-    ZoneAllocator_5e4d,
-    map_slot_type<OpIndex, SnapshotTableKey_bool_NoKeyData>,
+    ZoneAllocator<pair_const_OpIndex_22af>,
+    map_slot_type_OpIndex_ca8e,
 >;
 
 #[cfg(feature = "v8")]
 pub type raw_hash_set_6103_iterator = container_internal_raw_hash_set_iterator_992f5<
-    FlatHashMapPolicy<OpIndex, SnapshotTableKey_MapMaskAndOr_NoKeyData>,
+    FlatHashMapPolicy_OpIndex_2593,
     Hash<OpIndex>,
     __Cr_equal_to_7c429<OpIndex>,
-    ZoneAllocator_9cbb,
-    map_slot_type<OpIndex, SnapshotTableKey_MapMaskAndOr_NoKeyData>,
+    ZoneAllocator<pair_const_OpIndex_0ba2>,
+    map_slot_type_OpIndex_10c9,
 >;
 
 #[cfg(feature = "v8")]
 pub type raw_hash_set_66dd_iterator = container_internal_raw_hash_set_iterator_992f5<
-    FlatHashMapPolicy<OpIndex, SnapshotTableKey_ValueType_NoKeyData>,
+    FlatHashMapPolicy_OpIndex_6535,
     Hash<OpIndex>,
     __Cr_equal_to_7c429<OpIndex>,
-    ZoneAllocator_6244,
-    map_slot_type<OpIndex, SnapshotTableKey_ValueType_NoKeyData>,
+    ZoneAllocator<pair_const_OpIndex_54da>,
+    map_slot_type_OpIndex_167a,
 >;
 
 #[cfg(feature = "v8")]
@@ -7511,11 +7494,11 @@ pub type raw_hash_set_fabf_iterator = container_internal_raw_hash_set_iterator_9
 
 #[cfg(feature = "v8")]
 pub type raw_hash_set_9085_iterator = container_internal_raw_hash_set_iterator_992f5<
-    FlatHashMapPolicy<*mut Phi, SnapshotTableKey_ValueNode_ptr_NoKeyData>,
+    FlatHashMapPolicy_Phi_ptr_04f0,
     HashEq_Hash<*mut Phi>,
     HashEq_Eq<*mut Phi>,
-    ZoneAllocator_f68d,
-    map_slot_type<*mut Phi, SnapshotTableKey_ValueNode_ptr_NoKeyData>,
+    ZoneAllocator<pair_Phi_ptr_13cd>,
+    map_slot_type_Phi_ptr_2336,
 >;
 
 #[cfg(feature = "v8")]
@@ -7579,8 +7562,10 @@ pub type raw_hash_set_b627_iterator =
     container_internal_raw_hash_set_iterator_4711d<FlatHashSetPolicy<*mut HeapObjectHeader>, *mut HeapObjectHeader>;
 
 #[cfg(feature = "unittests")]
-pub type raw_hash_set_2a54_iterator =
-    container_internal_raw_hash_set_iterator_4711d<FlatHashSetPolicy<DictionaryEntry<string>>, DictionaryEntry<string>>;
+pub type raw_hash_set_2a54_iterator = container_internal_raw_hash_set_iterator_4711d<
+    FlatHashSetPolicy_DictionaryEntry_string,
+    DictionaryEntry<basic_string<i8>>,
+>;
 
 #[cfg(feature = "unittests")]
 pub type raw_hash_set_9456_iterator = container_internal_raw_hash_set_iterator_4711d<
@@ -7626,7 +7611,7 @@ pub type raw_hash_set_FlatHashSetPolicy_Binding_ptr_iterator =
 
 #[cfg(feature = "unittests")]
 pub type raw_hash_set_FlatHashSetPolicy_string_iterator =
-    container_internal_raw_hash_set_iterator_4711d<FlatHashSetPolicy<string>, string>;
+    container_internal_raw_hash_set_iterator_4711d<FlatHashSetPolicy<basic_string<i8>>, basic_string<i8>>;
 
 #[cfg(feature = "redline")]
 pub type raw_hash_set_FlatHashSetPolicy_string_view_iterator = container_internal_raw_hash_set_iterator_4711d<
@@ -7665,18 +7650,18 @@ pub type raw_hash_set_FlatHashSetPolicy_NormalPage_ptr_iterator =
 
 #[cfg(feature = "v8")]
 pub type raw_hash_set_2ab8_iterator = container_internal_raw_hash_set_iterator_caa91<
-    FlatHashSetPolicy<internal_Tagged_c3d49<String_, Tagged_HeapObject>>,
+    FlatHashSetPolicy<internal_Tagged_c3d49<String_>>,
     Object_Hasher,
     Object_KeyEqualSafe,
-    internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    internal_Tagged_c3d49<String_>,
 >;
 
 #[cfg(feature = "v8")]
 pub type raw_hash_set_9600_iterator = container_internal_raw_hash_set_iterator_caa91<
-    FlatHashSetPolicy_f50e,
+    FlatHashSetPolicy<internal_Tagged_351e1<Union_JSObject_bc8a>>,
     Object_Hasher,
     Object_KeyEqualSafe,
-    internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>,
+    internal_Tagged_351e1<Union_JSObject_bc8a>,
 >;
 
 #[cfg(feature = "v8")]
@@ -8320,13 +8305,6 @@ pub type raw_hash_set_FlatHashMapPolicy_Regexp_ptr_i32_const_iterator =
     >;
 
 #[cfg(feature = "unittests")]
-pub type raw_hash_set_FlatHashMapPolicy_string_string_const_iterator =
-    container_internal_raw_hash_set_const_iterator_3b3d9<
-        FlatHashMapPolicy<string, string>,
-        map_slot_type<string, string>,
-    >;
-
-#[cfg(feature = "unittests")]
 pub type raw_hash_set_FlatHashMapPolicy_usize_i32_const_iterator =
     container_internal_raw_hash_set_const_iterator_3b3d9<FlatHashMapPolicy<usize, i32>, map_slot_type<usize, i32>>;
 
@@ -8342,9 +8320,15 @@ pub type raw_hash_set_1bc9_const_iterator = container_internal_raw_hash_set_cons
     map_slot_type<*mut Isolate, vector_PooledPage>,
 >;
 
+#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct container_internal_raw_hash_set_const_iterator_96e03<Policy, Params0, Params1, T> {
+pub struct container_internal_raw_hash_set_const_iterator_96e03<
+    Policy,
+    Params0,
+    Params1,
+    T = internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+> {
     pub inner_: container_internal_raw_hash_set_iterator_caa91<Policy, Params0, Params1, T>,
     pub _of: std::marker::PhantomData<(Policy, Params0, Params1)>,
 }
@@ -8383,29 +8367,29 @@ pub type raw_hash_set_8f82_const_iterator = container_internal_raw_hash_set_cons
 
 #[cfg(feature = "v8")]
 pub type raw_hash_set_f65d_const_iterator = container_internal_raw_hash_set_const_iterator_a3d47<
-    FlatHashMapPolicy<OpIndex, SnapshotTableKey_bool_NoKeyData>,
+    FlatHashMapPolicy_OpIndex_259d,
     Hash<OpIndex>,
     __Cr_equal_to_7c429<OpIndex>,
-    ZoneAllocator_5e4d,
-    map_slot_type<OpIndex, SnapshotTableKey_bool_NoKeyData>,
+    ZoneAllocator<pair_const_OpIndex_22af>,
+    map_slot_type_OpIndex_ca8e,
 >;
 
 #[cfg(feature = "v8")]
 pub type raw_hash_set_6103_const_iterator = container_internal_raw_hash_set_const_iterator_a3d47<
-    FlatHashMapPolicy<OpIndex, SnapshotTableKey_MapMaskAndOr_NoKeyData>,
+    FlatHashMapPolicy_OpIndex_2593,
     Hash<OpIndex>,
     __Cr_equal_to_7c429<OpIndex>,
-    ZoneAllocator_9cbb,
-    map_slot_type<OpIndex, SnapshotTableKey_MapMaskAndOr_NoKeyData>,
+    ZoneAllocator<pair_const_OpIndex_0ba2>,
+    map_slot_type_OpIndex_10c9,
 >;
 
 #[cfg(feature = "v8")]
 pub type raw_hash_set_66dd_const_iterator = container_internal_raw_hash_set_const_iterator_a3d47<
-    FlatHashMapPolicy<OpIndex, SnapshotTableKey_ValueType_NoKeyData>,
+    FlatHashMapPolicy_OpIndex_6535,
     Hash<OpIndex>,
     __Cr_equal_to_7c429<OpIndex>,
-    ZoneAllocator_6244,
-    map_slot_type<OpIndex, SnapshotTableKey_ValueType_NoKeyData>,
+    ZoneAllocator<pair_const_OpIndex_54da>,
+    map_slot_type_OpIndex_167a,
 >;
 
 #[cfg(feature = "v8")]
@@ -8464,11 +8448,11 @@ pub type raw_hash_set_fabf_const_iterator = container_internal_raw_hash_set_cons
 
 #[cfg(feature = "v8")]
 pub type raw_hash_set_9085_const_iterator = container_internal_raw_hash_set_const_iterator_a3d47<
-    FlatHashMapPolicy<*mut Phi, SnapshotTableKey_ValueNode_ptr_NoKeyData>,
+    FlatHashMapPolicy_Phi_ptr_04f0,
     HashEq_Hash<*mut Phi>,
     HashEq_Eq<*mut Phi>,
-    ZoneAllocator_f68d,
-    map_slot_type<*mut Phi, SnapshotTableKey_ValueNode_ptr_NoKeyData>,
+    ZoneAllocator<pair_Phi_ptr_13cd>,
+    map_slot_type_Phi_ptr_2336,
 >;
 
 #[cfg(feature = "v8")]
@@ -8540,7 +8524,7 @@ pub type raw_hash_set_FlatHashSetPolicy_Binding_ptr_const_iterator =
 
 #[cfg(feature = "unittests")]
 pub type raw_hash_set_FlatHashSetPolicy_string_const_iterator =
-    container_internal_raw_hash_set_const_iterator_3b3d9<FlatHashSetPolicy<string>, string>;
+    container_internal_raw_hash_set_const_iterator_3b3d9<FlatHashSetPolicy<basic_string<i8>>, basic_string<i8>>;
 
 #[cfg(feature = "redline")]
 pub type raw_hash_set_FlatHashSetPolicy_string_view_const_iterator =
@@ -8564,10 +8548,9 @@ pub type raw_hash_set_FlatHashSetPolicy_Isolate_ptr_const_iterator =
 
 #[cfg(feature = "v8")]
 pub type raw_hash_set_2ab8_const_iterator = container_internal_raw_hash_set_const_iterator_96e03<
-    FlatHashSetPolicy<internal_Tagged_c3d49<String_, Tagged_HeapObject>>,
+    FlatHashSetPolicy<internal_Tagged_c3d49<String_>>,
     Object_Hasher,
     Object_KeyEqualSafe,
-    internal_Tagged_c3d49<String_, Tagged_HeapObject>,
 >;
 
 #[cfg(feature = "v8")]
@@ -8658,6 +8641,7 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy, T: Copy, U: Copy>
     pub unsafe fn slot(self) -> *mut U { self.inner_.slot() }
 }
 
+#[cfg(feature = "v8")]
 impl<Policy: Copy, Params0: Copy, Params1: Copy, T: Copy>
     container_internal_raw_hash_set_const_iterator_96e03<Policy, Params0, Params1, T>
 {
@@ -8899,7 +8883,7 @@ impl<T: Copy, U: Copy, Params0: Copy> container_internal_raw_hash_set_5da91<Flat
     pub unsafe fn equal_to(this: *const Self, key: *mut T, slot: *mut map_slot_type<*mut T, U>) -> bool {
         hash_policy_traits::<FlatHashMapPolicy<*mut T, U>>::container_internal_apply_T_T_130_9522d::<T>(
             &mut {
-                let mut v_1 = rt::room::<EqualElement<*mut T, HashEq_Eq<*mut T>, *mut T>>();
+                let mut v_1 = rt::room::<EqualElement<*mut T, HashEq_Eq<*mut T>>>();
                 v_1.rhs = key;
                 _ = *Self::eq_ref_const::<HashEq_Eq<*mut T>>(this);
                 v_1
@@ -9506,7 +9490,7 @@ impl<T: Copy> container_internal_raw_hash_set_60269<FlatHashSetPolicy<*mut T>> {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -9526,7 +9510,7 @@ impl<T: Copy> container_internal_raw_hash_set_60269<FlatHashSetPolicy<*mut T>> {
     ) -> bool {
         hash_policy_traits::<FlatHashSetPolicy<*mut T>>::container_internal_apply_T_T_130_e3761::<T>(
             &mut {
-                let mut v_1 = rt::room::<EqualElement<*mut T, HashEq_Eq<*mut T>, *mut T>>();
+                let mut v_1 = rt::room::<EqualElement<*mut T, HashEq_Eq<*mut T>>>();
                 v_1.rhs = key;
                 _ = *Self::eq_ref_const::<HashEq_Eq<*mut T>>(this);
                 v_1
@@ -9757,7 +9741,7 @@ impl<T: Copy, U: Copy> container_internal_raw_hash_set_60269<FlatHashMapPolicy<*
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -9777,7 +9761,7 @@ impl<T: Copy, U: Copy> container_internal_raw_hash_set_60269<FlatHashMapPolicy<*
     ) -> bool {
         hash_policy_traits::<FlatHashMapPolicy<*const T, U>>::container_internal_apply_T_T_130_6cb1b(
             &mut {
-                let mut v_1 = rt::room::<EqualElement<*const T, HashEq_Eq<*const T>, *const T>>();
+                let mut v_1 = rt::room::<EqualElement<*const T, HashEq_Eq<*const T>>>();
                 v_1.rhs = key;
                 _ = *Self::eq_ref_const::<HashEq_Eq<*const T>>(this);
                 v_1
@@ -9794,7 +9778,7 @@ impl<T: Copy, U: Copy> container_internal_raw_hash_set_60269<FlatHashMapPolicy<*
     ) -> bool {
         hash_policy_traits::<FlatHashMapPolicy<*const T, U>>::container_internal_apply_T_T_130_90293(
             &mut {
-                let mut v_1 = rt::room::<EqualElement<*mut T, HashEq_Eq<*const T>, *mut T>>();
+                let mut v_1 = rt::room::<EqualElement<*mut T, HashEq_Eq<*const T>>>();
                 v_1.rhs = key;
                 _ = *Self::eq_ref_const::<HashEq_Eq<*const T>>(this);
                 v_1
@@ -9931,7 +9915,7 @@ impl<T: Copy, U: Copy>
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -9951,7 +9935,7 @@ impl<T: Copy, U: Copy>
     ) -> bool {
         hash_policy_traits::<FlatHashMapPolicy<*const T, U>>::container_internal_apply_T_T_130_6cb1b(
             &mut {
-                let mut v_1 = rt::room::<EqualElement<*const T, HashEq_Eq<*const T>, *const T>>();
+                let mut v_1 = rt::room::<EqualElement<*const T, HashEq_Eq<*const T>>>();
                 v_1.rhs = key;
                 _ = *Self::eq_ref_const(this);
                 v_1
@@ -10041,7 +10025,7 @@ impl<T: Copy> container_internal_raw_hash_set_60269<FlatHashMapPolicy<i32, T>> {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -10142,7 +10126,7 @@ impl<T: Copy, U: Copy> container_internal_raw_hash_set_60269<FlatHashMapPolicy<*
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -10162,7 +10146,7 @@ impl<T: Copy, U: Copy> container_internal_raw_hash_set_60269<FlatHashMapPolicy<*
     ) -> bool {
         hash_policy_traits::<FlatHashMapPolicy<*mut T, U>>::container_internal_apply_T_T_130_9522d::<T>(
             &mut {
-                let mut v_1 = rt::room::<EqualElement<*mut T, HashEq_Eq<*mut T>, *mut T>>();
+                let mut v_1 = rt::room::<EqualElement<*mut T, HashEq_Eq<*mut T>>>();
                 v_1.rhs = key;
                 _ = *Self::eq_ref_const::<HashEq_Eq<*mut T>>(this);
                 v_1
@@ -10241,7 +10225,7 @@ impl<T: Copy> container_internal_raw_hash_set_60269<FlatHashMapPolicy<u32, T>> {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -10342,7 +10326,7 @@ impl<T: Copy> container_internal_raw_hash_set_60269<FlatHashMapPolicy<usize, T>>
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -10478,7 +10462,7 @@ impl<T: Copy>
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -10650,7 +10634,7 @@ impl<T: Copy, U: Copy>
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -10670,7 +10654,7 @@ impl<T: Copy, U: Copy>
     ) -> bool {
         hash_policy_traits::<FlatHashMapPolicy<*mut T, U>>::container_internal_apply_T_T_130_9522d::<V>(
             &mut {
-                let mut v_1 = rt::room::<EqualElement<*mut V, HashEq_Eq<*mut T>, *mut V>>();
+                let mut v_1 = rt::room::<EqualElement<*mut V, HashEq_Eq<*mut T>>>();
                 v_1.rhs = key;
                 _ = *Self::eq_ref_const(this);
                 v_1
@@ -10791,7 +10775,7 @@ impl<T: Copy>
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -10951,7 +10935,7 @@ impl<T: Copy> container_internal_raw_hash_set_60269<FlatHashSetPolicy<*const T>>
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -10994,7 +10978,7 @@ impl<T: Copy> container_internal_raw_hash_set_60269<FlatHashSetPolicy<*const T>>
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -11014,7 +10998,7 @@ impl<T: Copy> container_internal_raw_hash_set_60269<FlatHashSetPolicy<*const T>>
     ) -> bool {
         hash_policy_traits::<FlatHashSetPolicy<*const T>>::container_internal_apply_T_T_130_c9657(
             &mut {
-                let mut v_1 = rt::room::<EqualElement<*const T, HashEq_Eq<*const T>, *const T>>();
+                let mut v_1 = rt::room::<EqualElement<*const T, HashEq_Eq<*const T>>>();
                 v_1.rhs = key;
                 _ = *Self::eq_ref_const::<HashEq_Eq<*const T>>(this);
                 v_1
@@ -11031,7 +11015,7 @@ impl<T: Copy> container_internal_raw_hash_set_60269<FlatHashSetPolicy<*const T>>
     ) -> bool {
         hash_policy_traits::<FlatHashSetPolicy<*const T>>::container_internal_apply_T_T_130_218a7(
             &mut {
-                let mut v_1 = rt::room::<EqualElement<*mut T, HashEq_Eq<*const T>, *mut T>>();
+                let mut v_1 = rt::room::<EqualElement<*mut T, HashEq_Eq<*const T>>>();
                 v_1.rhs = key;
                 _ = *Self::eq_ref_const::<HashEq_Eq<*const T>>(this);
                 v_1
@@ -11175,7 +11159,7 @@ impl<T: Copy>
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -11195,7 +11179,7 @@ impl<T: Copy>
     ) -> bool {
         hash_policy_traits::<FlatHashSetPolicy<*mut T>>::container_internal_apply_T_T_130_e3761::<U>(
             &mut {
-                let mut v_1 = rt::room::<EqualElement<*mut U, HashEq_Eq<*mut T>, *mut U>>();
+                let mut v_1 = rt::room::<EqualElement<*mut U, HashEq_Eq<*mut T>>>();
                 v_1.rhs = key;
                 _ = *Self::eq_ref_const(this);
                 v_1
@@ -11372,26 +11356,26 @@ pub type raw_hash_set_8f82_EmplaceDecomposable = container_internal_raw_hash_set
 
 #[cfg(feature = "v8")]
 pub type raw_hash_set_f65d_EmplaceDecomposable = container_internal_raw_hash_set_EmplaceDecomposable_ae273<
-    FlatHashMapPolicy<OpIndex, SnapshotTableKey_bool_NoKeyData>,
+    FlatHashMapPolicy_OpIndex_259d,
     Hash<OpIndex>,
     __Cr_equal_to_7c429<OpIndex>,
-    ZoneAllocator_5e4d,
+    ZoneAllocator<pair_const_OpIndex_22af>,
 >;
 
 #[cfg(feature = "v8")]
 pub type raw_hash_set_6103_EmplaceDecomposable = container_internal_raw_hash_set_EmplaceDecomposable_ae273<
-    FlatHashMapPolicy<OpIndex, SnapshotTableKey_MapMaskAndOr_NoKeyData>,
+    FlatHashMapPolicy_OpIndex_2593,
     Hash<OpIndex>,
     __Cr_equal_to_7c429<OpIndex>,
-    ZoneAllocator_9cbb,
+    ZoneAllocator<pair_const_OpIndex_0ba2>,
 >;
 
 #[cfg(feature = "v8")]
 pub type raw_hash_set_66dd_EmplaceDecomposable = container_internal_raw_hash_set_EmplaceDecomposable_ae273<
-    FlatHashMapPolicy<OpIndex, SnapshotTableKey_ValueType_NoKeyData>,
+    FlatHashMapPolicy_OpIndex_6535,
     Hash<OpIndex>,
     __Cr_equal_to_7c429<OpIndex>,
-    ZoneAllocator_6244,
+    ZoneAllocator<pair_const_OpIndex_54da>,
 >;
 
 #[cfg(feature = "v8")]
@@ -11443,10 +11427,6 @@ pub type raw_hash_set_b329_EmplaceDecomposable = container_internal_raw_hash_set
 >;
 
 #[cfg(feature = "unittests")]
-pub type raw_hash_set_2a54_EmplaceDecomposable =
-    container_internal_raw_hash_set_EmplaceDecomposable_fa565<FlatHashSetPolicy<DictionaryEntry<string>>>;
-
-#[cfg(feature = "unittests")]
 pub type raw_hash_set_9456_EmplaceDecomposable =
     container_internal_raw_hash_set_EmplaceDecomposable_fa565<FlatHashSetPolicy<DictionaryEntry<vector_i32>>>;
 
@@ -11479,6 +11459,10 @@ pub type raw_hash_set_dc7d_EmplaceDecomposable = container_internal_raw_hash_set
     PrefilterTree_PrefilterEqual,
 >;
 
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_FlatHashSetPolicy_string_EmplaceDecomposable =
+    container_internal_raw_hash_set_EmplaceDecomposable_fa565<FlatHashSetPolicy<basic_string<i8>>>;
+
 #[cfg(feature = "v8")]
 pub type raw_hash_set_1128_EmplaceDecomposable = container_internal_raw_hash_set_EmplaceDecomposable_ae273<
     FlatHashSetPolicy<u32>,
@@ -11489,14 +11473,14 @@ pub type raw_hash_set_1128_EmplaceDecomposable = container_internal_raw_hash_set
 
 #[cfg(feature = "v8")]
 pub type raw_hash_set_2ab8_EmplaceDecomposable = container_internal_raw_hash_set_EmplaceDecomposable_88c13<
-    FlatHashSetPolicy<internal_Tagged_c3d49<String_, Tagged_HeapObject>>,
+    FlatHashSetPolicy<internal_Tagged_c3d49<String_>>,
     Object_Hasher,
     Object_KeyEqualSafe,
 >;
 
 #[cfg(feature = "v8")]
 pub type raw_hash_set_9600_EmplaceDecomposable = container_internal_raw_hash_set_EmplaceDecomposable_88c13<
-    FlatHashSetPolicy_f50e,
+    FlatHashSetPolicy<internal_Tagged_351e1<Union_JSObject_bc8a>>,
     Object_Hasher,
     Object_KeyEqualSafe,
 >;
@@ -11868,41 +11852,36 @@ impl raw_hash_set_9600 {
     #[inline]
     pub unsafe fn construct_Tagged_ea67_ptr<T: Copy>(
         this: *mut Self,
-        slot: *mut internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>,
-        args: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+        slot: *mut internal_Tagged_351e1<Union_JSObject_bc8a>,
+        args: internal_Tagged_c3d49<T>,
     ) {
-        let mut alloc_ = allocator_9bdd::new::<i8>(*Self::char_alloc_ref(this));
-        common_policy_traits::<FlatHashSetPolicy_f50e>::construct_allocator_9bdd_ptr::<T>(&raw mut alloc_, slot, args);
+        let mut alloc_ =
+            allocator::<internal_Tagged_351e1<Union_JSObject_bc8a>>::new::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits_2f96::construct_allocator_9bdd_ptr::<T>(&raw mut alloc_, slot, args);
     }
 
     #[inline(always)]
     pub unsafe fn equal_to<T: Copy>(
         this: *const Self,
-        key: internal_Tagged_c3d49<T, Tagged_HeapObject>,
-        slot: *mut internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>,
+        key: internal_Tagged_c3d49<T>,
+        slot: *mut internal_Tagged_351e1<Union_JSObject_bc8a>,
     ) -> bool {
-        hash_policy_traits::<FlatHashSetPolicy_f50e>::apply_Tagged_ea67_ref::<T>(
+        hash_policy_traits_2eed::apply_Tagged_ea67_ref::<T>(
             {
-                let mut v_1 = rt::room::<
-                    EqualElement<
-                        internal_Tagged_c3d49<T, Tagged_HeapObject>,
-                        Object_KeyEqualSafe,
-                        internal_Tagged_c3d49<T, Tagged_HeapObject>,
-                    >,
-                >();
+                let mut v_1 = rt::room::<EqualElement<internal_Tagged_c3d49<T>, Object_KeyEqualSafe>>();
                 v_1.rhs = key;
                 _ = *Self::eq_ref_const(this);
                 v_1
             },
-            common_policy_traits::<FlatHashSetPolicy_f50e>::container_internal_element_T_85_c9d7d(slot),
+            common_policy_traits_2f96::container_internal_element_T_85_c9d7d(slot),
         )
     }
 
     #[inline]
     pub unsafe fn emplace_at_Tagged_ea67_ptr<T: Copy>(
         this: *mut Self,
-        slot: *mut internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>,
-        args: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+        slot: *mut internal_Tagged_351e1<Union_JSObject_bc8a>,
+        args: internal_Tagged_c3d49<T>,
     ) {
         Self::construct_Tagged_ea67_ptr::<T>(this, slot, args);
         // When is_small, find calls find_small and if size is 0, then it will
@@ -11911,15 +11890,15 @@ impl raw_hash_set_9600 {
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> container_internal_raw_hash_set_60269<FlatHashMapPolicy<string, T>> {
+impl<T: Copy> container_internal_raw_hash_set_60269<FlatHashMapPolicy<basic_string<i8>, T>> {
     #[inline]
     pub unsafe fn container_internal_transfer_T_T_318a5(
         this: *mut Self,
-        to: *mut map_slot_type<string, T>,
-        from: *mut map_slot_type<string, T>,
+        to: *mut map_slot_type<basic_string<i8>, T>,
+        from: *mut map_slot_type<basic_string<i8>, T>,
     ) {
-        let mut alloc_ = allocator::<pair<string, T>>::new::<i8>(*Self::char_alloc_ref(this));
-        common_policy_traits::<FlatHashMapPolicy<string, T>>::container_internal_transfer_T_T_T_76_f43a1(
+        let mut alloc_ = allocator::<pair<basic_string<i8>, T>>::new::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashMapPolicy<basic_string<i8>, T>>::container_internal_transfer_T_T_T_76_f43a1(
             &raw mut alloc_,
             to,
             from,
@@ -11930,30 +11909,30 @@ impl<T: Copy> container_internal_raw_hash_set_60269<FlatHashMapPolicy<string, T>
     pub unsafe fn equal_to_string_view_ref(
         this: *const Self,
         key: basic_string_view<i8, char_traits_i8>,
-        slot: *mut map_slot_type<string, T>,
+        slot: *mut map_slot_type<basic_string<i8>, T>,
     ) -> bool {
-        hash_policy_traits::<FlatHashMapPolicy<string, T>>::apply_EqualElement_string_view_StringEq_ref(
+        hash_policy_traits::<FlatHashMapPolicy<basic_string<i8>, T>>::apply_EqualElement_string_view_StringEq_ref(
             {
                 let mut v_1 = rt::room!(EqualElement_string_view_StringEq);
                 v_1.rhs = key;
                 _ = *Self::eq_ref_const::<StringEq>(this);
                 v_1
             },
-            common_policy_traits::<FlatHashMapPolicy<string, T>>::container_internal_element_T_85_aed8b(slot),
+            common_policy_traits::<FlatHashMapPolicy<basic_string<i8>, T>>::container_internal_element_T_85_aed8b(slot),
         )
     }
 
     #[inline(always)]
     pub unsafe fn container_internal_hash_of_T_const_894cd(
         this: *const Self,
-        slot: *mut map_slot_type<string, T>,
+        slot: *mut map_slot_type<basic_string<i8>, T>,
     ) -> usize {
-        hash_policy_traits::<FlatHashMapPolicy<string, T>>::apply_HashElement_StringHash_1_0_ref(
+        hash_policy_traits::<FlatHashMapPolicy<basic_string<i8>, T>>::apply_HashElement_StringHash_1_0_ref(
             &mut HashElement_StringHash_1_0::container_internal_new_T_usize_0268f(
                 *Self::hash_ref_const::<StringHash>(this),
                 (*Self::common_const(this)).seed().seed(),
             ),
-            common_policy_traits::<FlatHashMapPolicy<string, T>>::container_internal_element_T_85_aed8b(slot),
+            common_policy_traits::<FlatHashMapPolicy<basic_string<i8>, T>>::container_internal_element_T_85_aed8b(slot),
         )
     }
 }
@@ -12009,7 +11988,7 @@ impl<T: Copy> container_internal_raw_hash_set_7fdff<FlatHashSetPolicy<T>, Object
     }
 
     #[inline(always)]
-    pub unsafe fn hash_of_T<U: Copy>(this: *const Self, key: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> usize {
+    pub unsafe fn hash_of_T<U: Copy>(this: *const Self, key: internal_Tagged_c3d49<U>) -> usize {
         HashElement_Hasher_0_8::container_internal_new_T_usize_42673(
             *Self::hash_ref_const(this),
             (*Self::common_const(this)).seed().seed(),

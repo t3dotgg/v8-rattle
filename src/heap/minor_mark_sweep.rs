@@ -9,9 +9,7 @@ use crate::include::v8_internal::kAnyExternalPointerTagRange;
 use crate::include::v8_platform::task_priority;
 use crate::include::v8_sandbox::kAnyCppHeapPointer;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__atomic::atomic::{
-    __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_bool_0, __atomic_base_usize_0,
-};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, atomic_usize};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__hash_table::__hash_iterator_7535;
 use crate::lib::__memory::shared_ptr::shared_ptr;
@@ -88,7 +86,7 @@ use crate::src::heap::young_generation_marking_visitor::YoungGenerationMarkingVi
 use crate::src::objects::casting::{Cast_HeapObject_Object_Tagged, internal_Cast_Tagged_Object_SourceLocation_520_19179};
 use crate::src::objects::compressed_slots::{CompressedHeapObjectSlot, CompressedMaybeObjectSlot, CompressedObjectSlot};
 use crate::src::objects::cpp_heap_object_wrapper::CppHeapObjectWrapper;
-use crate::src::objects::fixed_array::TaggedArrayBase_FixedArray_Object;
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::hash_table::{
     EphemeronHashTable, EphemeronHashTableShape, HashTable, HashTableBase, ObjectHashTableBase, kElementsStartIndex,
     kEntrySize,
@@ -97,6 +95,7 @@ use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::internal_index::{InternalIndex, InternalIndex_Range};
 use crate::src::objects::map::Map;
 use crate::src::objects::map_word::MapWord;
+use crate::src::objects::objects::Object;
 use crate::src::objects::slots::{
     FullMaybeObjectSlot, FullObjectSlot, SlotBase_FullObjectSlot_usize_8, internal_kSlotDataSize_e5c4a,
 };
@@ -165,7 +164,7 @@ impl YoungGenerationRememberedSetsMarkingWorklist {
         visitor: *mut YoungGenerationMarkingVisitor<1>,
         index: *mut __Cr_optional_15d95<usize>,
     ) -> bool {
-        if __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        if <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).remaining_remembered_sets_marking_items_.base.base,
             memory_order_relaxed,
         ) == 0
@@ -212,7 +211,7 @@ impl YoungGenerationRememberedSetsMarkingWorklist {
         visitor: *mut YoungGenerationMarkingVisitor<0>,
         index: *mut __Cr_optional_15d95<usize>,
     ) -> bool {
-        if __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        if <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).remaining_remembered_sets_marking_items_.base.base,
             memory_order_relaxed,
         ) == 0
@@ -657,9 +656,7 @@ impl YoungGenerationRememberedSetsMarkingWorklist {
     pub unsafe fn ctor(this: *mut Self, heap: *mut Heap) {
         Self::CollectItems(&raw mut (*this).remembered_sets_marking_items_, heap);
         (*this).remaining_remembered_sets_marking_items_ =
-            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(vector_MarkingItem::size(
-                &raw const (*this).remembered_sets_marking_items_,
-            ));
+            atomic_usize::__Cr_new_T_c444d(vector_MarkingItem::size(&raw const (*this).remembered_sets_marking_items_));
         IndexGenerator::ctor(
             &raw mut (*this).remembered_sets_marking_index_generator_,
             vector_MarkingItem::size(&raw const (*this).remembered_sets_marking_items_),
@@ -689,7 +686,7 @@ impl YoungGenerationRememberedSetsMarkingWorklist {
             YoungGenerationRememberedSetsMarkingWorklist_MarkingItem::DeleteSetsOnTearDown(item);
         }
         vector_MarkingItem::__Cr_clear_b473f(&raw mut (*this).remembered_sets_marking_items_);
-        __atomic_base_usize_0::store(
+        <__Cr___atomic_base_65f19<usize>>::store(
             &raw mut (*this).remaining_remembered_sets_marking_items_.base.base,
             0,
             memory_order_relaxed,
@@ -718,8 +715,8 @@ impl MinorMarkSweepCollector {
         (*this).sweeper_ = Heap::sweeper((*this).heap_);
         (*this).remembered_sets_marking_handler_ = __Cr_unique_ptr_7f51_77f51::new_157();
         (*this).use_background_threads_in_cycle_ = __Cr_optional_15d95::<bool>::__Cr_new_0dd15();
-        (*this).is_in_atomic_pause_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
-        (*this).gc_finalization_requested_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
+        (*this).is_in_atomic_pause_ = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
+        (*this).gc_finalization_requested_ = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
     }
 
     /// Perform Wrapper Tracing if in use.
@@ -800,13 +797,13 @@ impl MinorMarkSweepCollector {
             CppHeap::InitializeMarking(
                 cpp_heap,
                 collection_type::kMinor,
-                shared_ptr::<IncrementalMarkingSchedule, *mut IncrementalMarkingSchedule>::__Cr_new_2f63b(),
-                Flags::<u8, u8>::base_new_T_a7beb(CppHeap::kNoFlags),
+                <shared_ptr<IncrementalMarkingSchedule>>::__Cr_new_2f63b(),
+                <Flags<u8>>::base_new_T_a7beb(CppHeap::kNoFlags),
             );
         }
         unique_ptr_8dff::op_assign_unique_ptr_8dff_ref(
             &raw mut (*this).ephemeron_table_list_,
-            &mut rt::scoped(make_unique::<internal_Tagged_c3d49<EphemeronHashTable, Tagged_HeapObject>, 128>()).0,
+            &mut rt::scoped(make_unique::<internal_Tagged_c3d49<EphemeronHashTable>, 128>()).0,
         );
         unique_ptr_MarkingWorklists::op_assign_unique_ptr_MarkingWorklists_ref(
             &raw mut (*this).marking_worklists_,
@@ -858,7 +855,7 @@ impl MinorMarkSweepCollector {
 
     pub unsafe fn CollectGarbage(this: *mut Self) {
         FlagValues::sticky_mark_bits.to_bool();
-        __atomic_base_bool_0::store(&raw mut (*this).is_in_atomic_pause_.base, true, memory_order_relaxed);
+        <__Cr___atomic_base_65f19<bool>>::store(&raw mut (*this).is_in_atomic_pause_.base, true, memory_order_relaxed);
         Self::MarkLiveObjects(this);
         CppHeap::ProcessCrossThreadWeakness(CppHeap::From((*(*this).heap_).cpp_heap_));
         Self::ClearNonLiveReferences(this);
@@ -869,8 +866,12 @@ impl MinorMarkSweepCollector {
         GlobalHandles::UpdateListOfYoungNodes(Isolate::global_handles(isolate));
         TracedHandles::UpdateListOfYoungNodes(Isolate::traced_handles(isolate));
         StackGuard::ClearGC(Isolate::stack_guard(isolate));
-        __atomic_base_bool_0::store(&raw mut (*this).gc_finalization_requested_.base, false, memory_order_relaxed);
-        __atomic_base_bool_0::store(&raw mut (*this).is_in_atomic_pause_.base, false, memory_order_relaxed);
+        <__Cr___atomic_base_65f19<bool>>::store(
+            &raw mut (*this).gc_finalization_requested_.base,
+            false,
+            memory_order_relaxed,
+        );
+        <__Cr___atomic_base_65f19<bool>>::store(&raw mut (*this).is_in_atomic_pause_.base, false, memory_order_relaxed);
     }
 }
 
@@ -930,7 +931,7 @@ impl MinorMarkSweepCollector {
             let mut local_ephemeron_table_list =
                 Worklist_Tagged_EphemeronHashTable_128_Local::new((*this).ephemeron_table_list_.op_deref());
             let _local_ephemeron_table_list = rt::guard(&raw mut local_ephemeron_table_list);
-            let mut table = internal_Tagged_c3d49::<EphemeronHashTable, Tagged_HeapObject>::new();
+            let mut table = <internal_Tagged_c3d49<EphemeronHashTable>>::new();
             while Worklist_Tagged_EphemeronHashTable_128_Local::Pop(&raw mut local_ephemeron_table_list, &raw mut table)
             {
                 let mut range_1 = HashTableBase::IterateEntries(table.op_arrow() as *const HashTableBase);
@@ -940,8 +941,8 @@ impl MinorMarkSweepCollector {
                     let i = InternalIndex::op_deref(&raw mut begin_1);
                     // Keys in EphemeronHashTables must be heap objects.
                     let key_slot = CompressedHeapObjectSlot::new_T::<CompressedObjectSlot>(
-                        TaggedArrayBase_FixedArray_Object::internal_RawFieldOfElementAt_u32_const_0861e(
-                            table.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                        <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfElementAt_u32_const_0861e(
+                            table.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                             HashTable::<EphemeronHashTable, EphemeronHashTableShape>::EntryToIndex::<
                                 { kEntrySize },
                                 { kElementsStartIndex },
@@ -976,11 +977,10 @@ impl MinorMarkSweepCollector {
         // the sweeper during promoted pages iteration.
         let table_map = EphemeronRememberedSet::tables(Heap::ephemeron_remembered_set((*this).heap_));
         let mut it = unordered_map_5a3f::begin(table_map);
-        while !__Cr_op_eq_T_T_95895::<
-            internal_Tagged_c3d49<EphemeronHashTable, Tagged_HeapObject>,
-            flat_hash_set_i32_Hash_i32_e113,
-        >(it, unordered_map_5a3f::end(table_map))
-        {
+        while !__Cr_op_eq_T_T_95895::<internal_Tagged_c3d49<EphemeronHashTable>, flat_hash_set_i32_Hash_i32_e113>(
+            it,
+            unordered_map_5a3f::end(table_map),
+        ) {
             let mut table = (*it.op_arrow()).first;
             let indices = &raw mut (*it.op_arrow()).second;
             let mut iti = container_internal_raw_hash_set_60269::<FlatHashSetPolicy<i32>>::begin::<i32>(
@@ -994,8 +994,8 @@ impl MinorMarkSweepCollector {
             ) {
                 // Keys in EphemeronHashTables must be heap objects.
                 let key_slot = CompressedHeapObjectSlot::new_T::<CompressedObjectSlot>(
-                    TaggedArrayBase_FixedArray_Object::internal_RawFieldOfElementAt_u32_const_0861e(
-                        table.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfElementAt_u32_const_0861e(
+                        table.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         HashTable::<EphemeronHashTable, EphemeronHashTableShape>::EntryToIndex::<
                             { kEntrySize },
                             { kElementsStartIndex },
@@ -1042,7 +1042,7 @@ impl MinorMarkSweepCollector {
 
 pub unsafe fn VisitObjectWithCppHeapPointerField(
     isolate: *mut Isolate,
-    object: internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>,
+    object: internal_Tagged_351e1<Union_JSObject_bc8a>,
     worklist: *mut MarkingWorklists_Local,
 ) {
     // Wrapper using cpp_heap_wrappable field.
@@ -1090,7 +1090,7 @@ pub struct MinorMarkSweepCollector_MarkRootsFromTracedHandles_Lambda {
 
 impl MinorMarkSweepCollector_MarkRootsFromTracedHandles_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, obj: internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>) {
+    pub unsafe fn call(this: *const Self, obj: internal_Tagged_351e1<Union_JSObject_bc8a>) {
         VisitObjectWithCppHeapPointerField(
             Heap::isolate((*(*this).this_).heap_),
             obj,
@@ -1683,8 +1683,11 @@ impl MinorMarkSweepCollector {
         if Self::is_in_atomic_pause(this) {
             return;
         }
-        if __atomic_base_bool_0::exchange(&raw mut (*this).gc_finalization_requested_.base, true, memory_order_relaxed)
-        {
+        if <__Cr___atomic_base_65f19<bool>>::exchange(
+            &raw mut (*this).gc_finalization_requested_.base,
+            true,
+            memory_order_relaxed,
+        ) {
             return;
         }
         StackGuard::RequestGC(Isolate::stack_guard(Heap::isolate((*this).heap_)));
@@ -1695,7 +1698,7 @@ impl MinorMarkSweepCollector {
 #[derive(Clone, Copy)]
 pub struct YoungGenerationRememberedSetsMarkingWorklist {
     pub remembered_sets_marking_items_: vector_MarkingItem,
-    pub remaining_remembered_sets_marking_items_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub remaining_remembered_sets_marking_items_: atomic_usize,
     pub remembered_sets_marking_index_generator_: IndexGenerator,
 }
 
@@ -1740,7 +1743,7 @@ impl YoungGenerationRememberedSetsMarkingWorklist_Local {
 impl YoungGenerationRememberedSetsMarkingWorklist {
     #[inline]
     pub unsafe fn RemainingRememberedSetsMarkingIteams(this: *const Self) -> usize {
-        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).remaining_remembered_sets_marking_items_.base.base,
             memory_order_relaxed,
         )
@@ -1885,8 +1888,8 @@ pub struct MinorMarkSweepCollector {
     pub sweeper_: *mut Sweeper,
     pub remembered_sets_marking_handler_: __Cr_unique_ptr_7f51_77f51,
     pub use_background_threads_in_cycle_: __Cr_optional_15d95<bool>,
-    pub is_in_atomic_pause_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
-    pub gc_finalization_requested_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+    pub is_in_atomic_pause_: __Cr_atomic_d82f7<bool>,
+    pub gc_finalization_requested_: __Cr_atomic_d82f7<bool>,
 }
 
 impl MinorMarkSweepCollector {
@@ -1919,7 +1922,7 @@ impl MinorMarkSweepCollector {
 
     #[inline]
     pub unsafe fn is_in_atomic_pause(this: *const Self) -> bool {
-        __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).is_in_atomic_pause_.base,
             memory_order_relaxed,
         )
@@ -1927,7 +1930,7 @@ impl MinorMarkSweepCollector {
 
     #[inline]
     pub unsafe fn gc_finalization_requsted(this: *const Self) -> bool {
-        __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).gc_finalization_requested_.base,
             memory_order_relaxed,
         )

@@ -128,7 +128,7 @@ impl WasmJSLoweringReducer_a4ab {
             Assembler_GraphVisitor_46d9::graph_zone(Self::Asm(this)),
             stub_call_mode::kCallBuiltinPointer,
             needs_frame_state,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
         ) as *const CallDescriptor;
         let ts_descriptor = TSCallDescriptor::Create(
             tf_descriptor,

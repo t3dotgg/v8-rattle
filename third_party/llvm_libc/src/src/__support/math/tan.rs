@@ -65,7 +65,7 @@ pub unsafe fn tan_eval_NumberPair_f64_ref(u: NumberPair_f64, result: *mut Number
 }
 
 #[inline]
-pub unsafe fn tan_eval(u: *const DyadicFloat<128, 2>) -> DyadicFloat<128, 2> {
+pub unsafe fn tan_eval(u: *const DyadicFloat<128>) -> DyadicFloat<128> {
     let u_sq = quick_mul_128(u, u);
     // tan(x) ~ x + x^3/3 + x^5 * 2/15 + x^7 * 17/315 + x^9 * 62/2835 +
     //          + x^11 * 1382/155925 + x^13 * 21844/6081075 +
@@ -92,7 +92,7 @@ pub unsafe fn tan_eval(u: *const DyadicFloat<128, 2>) -> DyadicFloat<128, 2> {
 ///          + x^11 * 1382/155925 + x^13 * 21844/6081075 +
 ///          + x^15 * 929569/638512875 + x^17 * 6404582/10854718875
 /// Relative errors < 2^-127 for |u| < pi/256.
-pub static tan_eval_TAN_COEFFS: rt::Const<[DyadicFloat<128, 2>; 9]> = rt::Const::new([
+pub static tan_eval_TAN_COEFFS: rt::Const<[DyadicFloat<128>; 9]> = rt::Const::new([
     DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -127,
@@ -141,13 +141,9 @@ pub static tan_eval_TAN_COEFFS: rt::Const<[DyadicFloat<128, 2>; 9]> = rt::Const:
 ]);
 
 #[inline]
-pub unsafe fn newton_raphson_div(
-    a: *const DyadicFloat<128, 2>,
-    mut b: DyadicFloat<128, 2>,
-    q: f64,
-) -> DyadicFloat<128, 2> {
-    rt::local!(q0, DyadicFloat<128, 2>);
-    DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(q0, q);
+pub unsafe fn newton_raphson_div(a: *const DyadicFloat<128>, mut b: DyadicFloat<128>, q: f64) -> DyadicFloat<128> {
+    rt::local!(q0, DyadicFloat<128>);
+    <DyadicFloat<128>>::fputil_ctor_f64_0_f64_115_6b3a0(q0, q);
     b.sign = if op_eq(b.sign, Sign::POS) { Sign::NEG } else { Sign::POS };
     let q1 = quick_mul_128(q0, &quick_add_128(*newton_raphson_div_TWO.p(), quick_mul_128(&raw const b, q0)));
     let q2 = quick_mul_128(
@@ -157,7 +153,7 @@ pub unsafe fn newton_raphson_div(
     quick_mul_128(a, &raw const q2)
 }
 
-pub static newton_raphson_div_TWO: rt::Const<DyadicFloat<128, 2>> = rt::Const::new(DyadicFloat::<128, 2> {
+pub static newton_raphson_div_TWO: rt::Const<DyadicFloat<128>> = rt::Const::new(DyadicFloat::<128, 2> {
     sign: Sign { is_negative: false },
     exponent: -126,
     mantissa: BigInt::<128, 2> { val: array::<2> { Data: [0, 9223372036854775808] } },
@@ -249,8 +245,8 @@ pub unsafe fn tan(x: f64) -> f64 {
     if tan_upper == tan_lower {
         return tan_upper;
     }
-    rt::local!(u_f128, DyadicFloat<128, 2>);
-    DyadicFloat::<128, 2>::ctor::<{ BigInt::<128, 2>::__llvm_libc_cr_WORD_COUNT_20684 }>(u_f128);
+    rt::local!(u_f128, DyadicFloat<128>);
+    <DyadicFloat<128>>::ctor::<{ BigInt::<128, 2>::__llvm_libc_cr_WORD_COUNT_20684 }>(u_f128);
     if (x_e as i32) < FPStorage::<2, usize>::internal_EXP_BIAS_a0991 + 16 {
         *u_f128 = range_reduction_small_f128(x);
     } else {
@@ -273,7 +269,7 @@ pub unsafe fn tan(x: f64) -> f64 {
     let result = newton_raphson_div(&raw const num_f128, den_f128, 1.0 / den_dd.hi);
     // TODO: Add assertion if Ziv's accuracy tests fail in debug mode.
     // https://github.com/llvm/llvm-project/issues/96452.
-    DyadicFloat::<128, 2>::fputil_to_f64_f64_void_const_496_c8e2d(&raw const result)
+    <DyadicFloat<128>>::fputil_to_f64_f64_void_const_496_c8e2d(&raw const result)
 }
 
 #[repr(C)]
@@ -284,9 +280,9 @@ pub struct tan_Lambda {
 
 impl tan_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, kk: u32) -> DyadicFloat<128, 2> {
+    pub unsafe fn call(this: *const Self, kk: u32) -> DyadicFloat<128> {
         let idx: u32 = if (kk & 64) != 0 { 64u32.wrapping_sub(kk & 63) } else { kk & 63 };
-        let mut ans = *(SIN_K_PI_OVER_128_F128.p() as *const DyadicFloat<128, 2>).offset(idx as isize);
+        let mut ans = *(SIN_K_PI_OVER_128_F128.p() as *const DyadicFloat<128>).offset(idx as isize);
         if (kk & 128) != 0 {
             ans.sign = Sign::NEG;
         }

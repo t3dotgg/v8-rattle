@@ -17,8 +17,9 @@ use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_value::Value;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8_3740, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, string,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8_3740,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734,
 };
 use crate::src::api::api::Utils;
 use crate::src::base::logging::V8_Fatal;
@@ -44,7 +45,7 @@ use crate::src::objects::oddball::Undefined;
 use crate::src::objects::shared_function_info::{IsCompiledScope, SharedFunctionInfo};
 use crate::src::objects::string::{InternalizedString, String_};
 use crate::src::objects::string_table::StringTable;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_351e1};
+use crate::src::objects::tagged::internal_Tagged_351e1;
 use crate::src::objects::union::{JSAny, Union_ScopeInfo_5fcd};
 use crate::src::parsing::token::Token_Value;
 
@@ -147,13 +148,13 @@ impl InterpreterTester {
         ))
     }
 
-    pub unsafe fn SourceForBody(ret: *mut string, body: *const i8) {
+    pub unsafe fn SourceForBody(ret: *mut basic_string<i8>, body: *const i8) {
         {
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_5, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                 t_1.p(),
                 {
@@ -171,7 +172,7 @@ impl InterpreterTester {
                     t_2.live()
                 },
                 {
-                    string::ctor_0(t_5.p(), body, rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_5.p(), body, rt::zeroed!(allocator<i8>));
                     t_5.live()
                 },
             );
@@ -179,8 +180,8 @@ impl InterpreterTester {
         }
     }
 
-    pub unsafe fn function_name(ret: *mut string) {
-        string::ctor_0(ret, InterpreterTester_kFunctionName.p() as *const i8, rt::zeroed!(allocator<i8>));
+    pub unsafe fn function_name(ret: *mut basic_string<i8>) {
+        <basic_string<i8>>::ctor_0(ret, InterpreterTester_kFunctionName.p() as *const i8, rt::zeroed!(allocator<i8>));
     }
 }
 
@@ -1331,10 +1332,10 @@ impl InterpreterTester {
             );
         } else {
             let arg_count: i32 = N;
-            let mut source = rt::room!(string);
+            let mut source = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_2, string);
-                rt::temp!(t_1, string);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_1, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(t_1.p(), c"(function ".as_ptr(), {
                     Self::function_name(t_2.p());
                     t_2.live()
@@ -1347,13 +1348,16 @@ impl InterpreterTester {
             }
             let _source = rt::guard(&raw mut source);
             for i in 0..arg_count {
-                string::op_add_assign_i8_ptr(&raw mut source, if i == 0 { c"a".as_ptr() } else { c", a".as_ptr() });
+                <basic_string<i8>>::op_add_assign_i8_ptr(
+                    &raw mut source,
+                    if i == 0 { c"a".as_ptr() } else { c", a".as_ptr() },
+                );
             }
-            string::op_add_assign_i8_ptr(&raw mut source, c"){})".as_ptr());
+            <basic_string<i8>>::op_add_assign_i8_ptr(&raw mut source, c"){})".as_ptr());
             function = internal_Cast_T_SourceLocation_520_d4b93::<JSReceiver, JSFunction>(
                 Utils::OpenHandle_Function_ptr(
                     Local::<Function>::op_deref(&Local::<Function>::v8_Cast_T_416_d5435::<Value>(CompileRun(
-                        string::__Cr_c_str_const_e0295(&raw const source),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const source),
                     ))),
                     false,
                 ),
@@ -1394,9 +1398,9 @@ impl InterpreterTester {
             // overwriting existing metadata.
             SharedFunctionInfo::set_raw_outer_scope_info_or_feedback_metadata(
                 JSFunction::shared(function.internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
-                internal_Tagged_351e1::<Union_ScopeInfo_5fcd, Tagged_HeapObject>::internal_new_T_674_418ab::<
-                    FeedbackMetadata,
-                >((*this).feedback_metadata_.ToHandleChecked().internal_op_deref_const_a21ff()),
+                <internal_Tagged_351e1<Union_ScopeInfo_5fcd>>::internal_new_T_674_418ab::<FeedbackMetadata>(
+                    (*this).feedback_metadata_.ToHandleChecked().internal_op_deref_const_a21ff(),
+                ),
                 UPDATE_WRITE_BARRIER,
             );
             JSFunction::EnsureFeedbackVector(

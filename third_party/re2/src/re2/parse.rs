@@ -11,7 +11,7 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__tree::__tree_const_iterator_RuneRange_47c9;
 use crate::lib::__vector::vector::{vector_Frame, vector_Splice};
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 use crate::lib::third_party::abseil_cpp::absl::base::log_severity::kLogDebugFatal;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::LogMessage;
@@ -136,7 +136,7 @@ impl Regexp_ParseState {
             if Regexp::op(re) == kLeftParen {
                 let p_1 = *(*re).name_();
                 if !p_1.is_null() {
-                    string::__Cr_dtor_8796b(p_1);
+                    <basic_string<i8>>::__Cr_dtor_8796b(p_1);
                     rt::operator_delete(p_1 as *mut rt::c_void);
                 }
             }
@@ -716,8 +716,8 @@ impl Regexp_ParseState {
         (*this).ncap_ = (*this).ncap_.wrapping_add(1);
         *(*re).cap_() = (*this).ncap_;
         if !name.data().is_null() {
-            let p_2 = rt::operator_new(size_of::<string>()) as *mut string;
-            string::ctor_string_view_0(p_2, name, rt::zeroed!(allocator<i8>));
+            let p_2 = rt::operator_new(size_of::<basic_string<i8>>()) as *mut basic_string<i8>;
+            <basic_string<i8>>::ctor_string_view_0(p_2, name, rt::zeroed!(allocator<i8>));
             *(*re).name_() = p_2;
         }
         Self::PushRegexp(this, re)
@@ -1457,7 +1457,7 @@ impl FactorAlternationImpl {
                         } else {
                             {
                                 rt::temp!(t_1, LogMessage);
-                                rt::temp!(t_2, string);
+                                rt::temp!(t_2, basic_string<i8>);
                                 ctor_i8_ptr_i32_LogSeverity(
                                     t_1.p(),
                                     c"../../third_party/re2/src/re2/parse.cc".as_ptr(),
@@ -2740,13 +2740,13 @@ impl Regexp_ParseState {
 /// into UTF8 encoding in string.
 /// Can't use EncodingUtils::EncodeLatin1AsUTF8 because it is
 /// deprecated and because it rejects code points 0x80-0x9F.
-pub unsafe fn ConvertLatin1ToUTF8(latin1: basic_string_view<i8, char_traits_i8>, utf: *mut string) {
+pub unsafe fn ConvertLatin1ToUTF8(latin1: basic_string_view<i8, char_traits_i8>, utf: *mut basic_string<i8>) {
     let mut buf = rt::room!([i8; UTFmax as usize]);
-    string::clear(utf);
+    <basic_string<i8>>::clear(utf);
     for i in 0..latin1.size() {
         let r = *latin1.op_index(i) as i32 & 0xFF;
         let n = runetochar(&raw mut buf as *mut i8, &raw const r);
-        string::append_i8_ptr_usize(utf, &raw mut buf as *const i8, n as usize);
+        <basic_string<i8>>::append_i8_ptr_usize(utf, &raw mut buf as *const i8, n as usize);
     }
 }
 
@@ -2776,11 +2776,11 @@ impl Regexp {
         let mut t = s;
         // Convert regexp to UTF-8 (easier on the rest of the parser).
         if op_and(global_flags, Self::Latin1) != 0 {
-            let tmp = rt::operator_new(size_of::<string>()) as *mut string;
-            string::ctor(tmp);
+            let tmp = rt::operator_new(size_of::<basic_string<i8>>()) as *mut basic_string<i8>;
+            <basic_string<i8>>::ctor(tmp);
             ConvertLatin1ToUTF8(t, tmp);
             RegexpStatus::set_tmp(status, tmp);
-            t = string::to_string_view(tmp);
+            t = <basic_string<i8>>::to_string_view(tmp);
         }
         if op_and(global_flags, Self::Literal) != 0 {
             // Special parse loop for literal string.

@@ -14,8 +14,8 @@ use crate::src::heap::memory_chunk::MemoryChunk;
 use crate::src::objects::casting::internal_UncheckedCast_Tagged_Object_244_56155;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
-use crate::src::objects::tagged_field::TaggedMember_Smi;
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged_field::TaggedMember;
 
 impl FreeSpace {
     // Include the non-inl header before the rest of the headers.
@@ -25,7 +25,7 @@ impl FreeSpace {
     /// [size]: size of the free space including the header.
     #[inline]
     pub unsafe fn size(this: *const Self, p1: RelaxedLoadTag) -> i32 {
-        TaggedMember_Smi::internal_Relaxed_Load_const_d857f(&raw const (*this).size_in_tagged_)
+        <TaggedMember<Smi>>::internal_Relaxed_Load_const_d857f(&raw const (*this).size_in_tagged_)
             .value()
             .wrapping_mul(kTaggedSize)
     }
@@ -41,11 +41,11 @@ impl FreeSpace {
 
     /// Accessors for the next field.
     #[inline]
-    pub unsafe fn next(this: *const Self) -> internal_Tagged_c3d49<Self, Tagged_HeapObject> {
+    pub unsafe fn next(this: *const Self) -> internal_Tagged_c3d49<Self> {
         let diff_to_next =
-            TaggedMember_Smi::internal_Relaxed_Load_const_d857f(&raw const (*this).next_).value() as isize;
+            <TaggedMember<Smi>>::internal_Relaxed_Load_const_d857f(&raw const (*this).next_).value() as isize;
         if diff_to_next == 0 {
-            return internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new();
+            return <internal_Tagged_c3d49<Self>>::new();
         }
         let next_ptr = HeapObject::ptr(this as *const HeapObject)
             .wrapping_add(diff_to_next.wrapping_mul(kObjectAlignment) as usize);
@@ -64,7 +64,7 @@ impl FreeSpace {
         this: *mut Self,
         heap: *const Heap,
         writable_free_space: *const WritableFreeSpace,
-        next: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
+        next: internal_Tagged_c3d49<Self>,
     ) {
         if next.base.is_null() {
             WritableFreeSpace::WriteHeaderSlot::<8, 8>(writable_free_space, Smi::zero(), kRelaxedStore);
@@ -83,8 +83,8 @@ impl FreeSpace {
 #[derive(Clone, Copy)]
 pub struct FreeSpace {
     pub base: HeapObject,
-    pub size_in_tagged_: TaggedMember_Smi,
-    pub next_: TaggedMember_Smi,
+    pub size_in_tagged_: TaggedMember<Smi>,
+    pub next_: TaggedMember<Smi>,
 }
 
 #[repr(C)]

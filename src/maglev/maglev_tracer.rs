@@ -11,7 +11,7 @@ use crate::lib::__ostream::basic_ostream::{endl_i8_char_traits_i8, op_shl_i8_af5
 use crate::lib::iomanip::{__iom_t5, __iom_t6, op_shl___iom_t5_ref, op_shl_i8_char_traits_i8, setw};
 use crate::lib::ios::{ios_base, left};
 use crate::lib::sstream::stringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::compiler::heap_refs::{ScopeInfoRef, SharedFunctionInfoRef};
 use crate::src::flags::flags::v8_flags;
 use crate::src::handles::handles::Handle;
@@ -28,7 +28,7 @@ use crate::src::maglev::maglev_known_node_aspects::KnownNodeAspects;
 use crate::src::maglev::maglev_node_type::NodeType;
 use crate::src::objects::objects::op_shl_Tagged_Object;
 use crate::src::objects::shared_function_info::{SharedFunctionInfo, SharedFunctionInfo_Inlineability};
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::utils::ostreams::StdoutStream;
 
 pub type TraceColor = u8;
@@ -139,7 +139,7 @@ pub struct TraceNewline {
 #[derive(Clone, Copy)]
 pub struct Tracer {
     pub info_: *const MaglevCompilationInfo,
-    pub cached_prefix_: string,
+    pub cached_prefix_: basic_string<i8>,
 }
 
 impl rt::Destroy for Tracer {
@@ -151,16 +151,16 @@ impl Tracer {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
         (*this).info_ = (*p1).info_;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).cached_prefix_, &raw mut (*p1).cached_prefix_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).cached_prefix_, &raw mut (*p1).cached_prefix_);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).cached_prefix_); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).cached_prefix_); }
 
     #[inline]
     pub unsafe fn ctor_MaglevCompilationInfo_ptr(this: *mut Self, info: *const MaglevCompilationInfo) {
         (*this).info_ = info;
-        string::ctor(&raw mut (*this).cached_prefix_);
+        <basic_string<i8>>::ctor(&raw mut (*this).cached_prefix_);
         rt::local!(ss, stringstream);
         stringstream::ctor(ss);
         let _ss = rt::guard(ss);
@@ -180,9 +180,9 @@ impl Tracer {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), ss);
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).cached_prefix_, t_1.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).cached_prefix_, t_1.live());
         }
     }
 
@@ -283,7 +283,7 @@ impl TraceLogger {
     }
 
     #[inline]
-    pub unsafe fn op_shl_string(this: *mut Self, value: *const string) -> *mut Self {
+    pub unsafe fn op_shl_string(this: *mut Self, value: *const basic_string<i8>) -> *mut Self {
         op_shl_i8_char_traits_i8_allocator_i8(&raw mut (*this).os_ as *mut ostream, value);
         this
     }
@@ -315,7 +315,7 @@ impl TraceLogger {
     #[inline]
     pub unsafe fn op_shl_Tagged_SharedFunctionInfo(
         this: *mut Self,
-        value: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<SharedFunctionInfo>,
     ) -> *mut Self {
         op_shl_Tagged_Object(
             &raw mut (*this).os_ as *mut ostream,

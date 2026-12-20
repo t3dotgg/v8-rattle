@@ -20,8 +20,8 @@ use crate::copies::lib::__ostream::basic_ostream::{
 use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter};
 use crate::lib::__math::traits::{isinf_f64, isnan_f64};
 use crate::lib::__memory::allocator::allocator;
-use crate::lib::__tree::{__tree_const_iterator_f38d, __tree_iterator_af2b, __tree_node_1f21, __tree_node_8d61};
-use crate::lib::__utility::pair::pair;
+use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_const_iterator_f38d, __tree_iterator_af2b};
+use crate::lib::__utility::pair::{pair_const_string_Counter, pair_const_string_const_string};
 use crate::lib::__vector::vector::{vector_BenchmarkInstance, vector_CacheInfo, vector_Run, vector_f64};
 use crate::lib::iomanip::{__Cr_setprecision_i32_62ece, op_shl___iom_t5_ref};
 use crate::lib::ios::scientific;
@@ -29,7 +29,8 @@ use crate::lib::map::{
     UserCounters, __Cr_op_ne_T_T_02a41, __Cr_op_ne_T_T_c0603, __map_const_iterator, __map_iterator, map_string_string,
 };
 use crate::lib::sstream::stringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
+use crate::opaque::{__value_type_const_string_const_string, __value_type_string_Counter};
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::counter::Counter;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::managers::MemoryManager;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::reporter::{
@@ -47,54 +48,60 @@ use crate::third_party::google_benchmark_chrome::src::src::string_util::StrForma
 use crate::third_party::google_benchmark_chrome::src::src::timers::LocalDateTimeString;
 use crate::third_party::libc__::src::src::string::to_string_isize;
 
-pub unsafe fn StrEscape(ret: *mut string, s: *const string) {
-    string::ctor(ret);
+pub unsafe fn StrEscape(ret: *mut basic_string<i8>, s: *const basic_string<i8>) {
+    <basic_string<i8>>::ctor(ret);
     let _tmp = rt::guard(ret);
-    string::__Cr_reserve_usize_7eeac(ret, string::__Cr_size_const_a6eef(s));
-    for c in rt::values(string::__Cr_begin_const_a7072(s).__i_, string::__Cr_end_const_83253(s).__i_) {
+    <basic_string<i8>>::__Cr_reserve_usize_7eeac(ret, <basic_string<i8>>::__Cr_size_const_a6eef(s));
+    for c in
+        rt::values(<basic_string<i8>>::__Cr_begin_const_a7072(s).__i_, <basic_string<i8>>::__Cr_end_const_83253(s).__i_)
+    {
         match c as u8 {
             8 => {
-                string::op_add_assign_i8_ptr(ret, c"\\b".as_ptr());
+                <basic_string<i8>>::op_add_assign_i8_ptr(ret, c"\\b".as_ptr());
             }
             12 => {
-                string::op_add_assign_i8_ptr(ret, c"\\f".as_ptr());
+                <basic_string<i8>>::op_add_assign_i8_ptr(ret, c"\\f".as_ptr());
             }
             b'\n' => {
-                string::op_add_assign_i8_ptr(ret, c"\\n".as_ptr());
+                <basic_string<i8>>::op_add_assign_i8_ptr(ret, c"\\n".as_ptr());
             }
             b'\r' => {
-                string::op_add_assign_i8_ptr(ret, c"\\r".as_ptr());
+                <basic_string<i8>>::op_add_assign_i8_ptr(ret, c"\\r".as_ptr());
             }
             b'\t' => {
-                string::op_add_assign_i8_ptr(ret, c"\\t".as_ptr());
+                <basic_string<i8>>::op_add_assign_i8_ptr(ret, c"\\t".as_ptr());
             }
             b'\\' => {
-                string::op_add_assign_i8_ptr(ret, c"\\\\".as_ptr());
+                <basic_string<i8>>::op_add_assign_i8_ptr(ret, c"\\\\".as_ptr());
             }
             b'"' => {
-                string::op_add_assign_i8_ptr(ret, c"\\\"".as_ptr());
+                <basic_string<i8>>::op_add_assign_i8_ptr(ret, c"\\\"".as_ptr());
             }
             _ => {
-                string::op_add_assign(ret, c);
+                <basic_string<i8>>::op_add_assign(ret, c);
             }
         }
     }
     core::mem::forget(_tmp);
 }
 
-pub unsafe fn FormatKV_string_ref(ret: *mut string, key: *const string, value: *const string) {
+pub unsafe fn FormatKV_string_ref(
+    ret: *mut basic_string<i8>,
+    key: *const basic_string<i8>,
+    value: *const basic_string<i8>,
+) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         StrFormat(
             ret,
             c"\"%s\": \"%s\"".as_ptr(),
             rt::va!(
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StrEscape(t_1.p(), key);
                     t_1.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StrEscape(t_2.p(), value);
                     t_2.live()
                 })
@@ -103,22 +110,22 @@ pub unsafe fn FormatKV_string_ref(ret: *mut string, key: *const string, value: *
     }
 }
 
-pub unsafe fn FormatKV_i8_ptr(ret: *mut string, key: *const string, value: *const i8) {
+pub unsafe fn FormatKV_i8_ptr(ret: *mut basic_string<i8>, key: *const basic_string<i8>, value: *const i8) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         StrFormat(
             ret,
             c"\"%s\": \"%s\"".as_ptr(),
             rt::va!(
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StrEscape(t_1.p(), key);
                     t_1.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StrEscape(t_2.p(), {
-                        string::ctor_0(t_3.p(), value, rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_3.p(), value, rt::zeroed!(allocator<i8>));
                         t_3.live()
                     });
                     t_2.live()
@@ -128,14 +135,14 @@ pub unsafe fn FormatKV_i8_ptr(ret: *mut string, key: *const string, value: *cons
     }
 }
 
-pub unsafe fn FormatKV_bool(ret: *mut string, key: *const string, value: bool) {
+pub unsafe fn FormatKV_bool(ret: *mut basic_string<i8>, key: *const basic_string<i8>, value: bool) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         StrFormat(
             ret,
             c"\"%s\": %s".as_ptr(),
             rt::va!(
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     StrEscape(t_1.p(), key);
                     t_1.live()
                 }),
@@ -145,15 +152,15 @@ pub unsafe fn FormatKV_bool(ret: *mut string, key: *const string, value: bool) {
     }
 }
 
-pub unsafe fn FormatKV_isize(ret: *mut string, key: *const string, value: isize) {
+pub unsafe fn FormatKV_isize(ret: *mut basic_string<i8>, key: *const basic_string<i8>, value: isize) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
     // We really want to just dump the integer as-is,
     // without the system locale interfering.
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         op_shl_i8_char_traits_i8_allocator_i8(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(
@@ -174,16 +181,16 @@ pub unsafe fn FormatKV_isize(ret: *mut string, key: *const string, value: isize)
     stringstream::str__const(ret, ss);
 }
 
-pub unsafe fn FormatKV_i32(ret: *mut string, key: *const string, value: i32) {
+pub unsafe fn FormatKV_i32(ret: *mut basic_string<i8>, key: *const basic_string<i8>, value: i32) {
     FormatKV_isize(ret, key, value as isize);
 }
 
-pub unsafe fn FormatKV(ret: *mut string, key: *const string, value: f64) {
+pub unsafe fn FormatKV(ret: *mut basic_string<i8>, key: *const basic_string<i8>, value: f64) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
     let _ss = rt::guard(ss);
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8((ss as *mut u8).add(16) as *mut ostream, b'"' as i8),
@@ -231,29 +238,34 @@ impl JSONReporter {
     pub unsafe fn ReportContext(this: *mut Self, context: *const BenchmarkReporter_Context) -> bool {
         let out = BenchmarkReporter::GetOutputStream(this as *const BenchmarkReporter);
         op_shl_char_traits_i8_i8_ptr(out, c"{\n".as_ptr());
-        rt::local!(inner_indent, string);
-        string::ctor_0_usize_i8_allocator_i8_ref_1051(inner_indent, 2, b' ' as i8, rt::zeroed!(allocator<i8>));
+        rt::local!(inner_indent, basic_string<i8>);
+        <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(
+            inner_indent,
+            2,
+            b' ' as i8,
+            rt::zeroed!(allocator<i8>),
+        );
         let _inner_indent = rt::guard(inner_indent);
         // Open context block and print context information.
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8_allocator_i8(out, inner_indent),
             c"\"context\": {\n".as_ptr(),
         );
-        rt::local!(indent, string);
-        string::ctor_0_usize_i8_allocator_i8_ref_1051(indent, 4, b' ' as i8, rt::zeroed!(allocator<i8>));
+        rt::local!(indent, basic_string<i8>);
+        <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(indent, 4, b' ' as i8, rt::zeroed!(allocator<i8>));
         let _indent = rt::guard(indent);
-        rt::local!(walltime_value, string);
+        rt::local!(walltime_value, basic_string<i8>);
         LocalDateTimeString(walltime_value);
         let _walltime_value = rt::guard(walltime_value);
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                     FormatKV_string_ref(
                         t_1.p(),
                         {
-                            string::ctor_0(t_2.p(), c"date".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(t_2.p(), c"date".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_2.live()
                         },
                         walltime_value,
@@ -264,14 +276,14 @@ impl JSONReporter {
             );
         }
         {
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                     FormatKV_string_ref(
                         t_3.p(),
                         {
-                            string::ctor_0(t_4.p(), c"host_name".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(t_4.p(), c"host_name".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_4.live()
                         },
                         &raw const (*(*context).sys_info).name,
@@ -283,14 +295,14 @@ impl JSONReporter {
         }
         if !(*BenchmarkReporter_Context_executable_name.p()).is_null() {
             {
-                rt::temp!(t_6, string);
-                rt::temp!(t_5, string);
+                rt::temp!(t_6, basic_string<i8>);
+                rt::temp!(t_5, basic_string<i8>);
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                         FormatKV_i8_ptr(
                             t_5.p(),
                             {
-                                string::ctor_0(t_6.p(), c"executable".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(t_6.p(), c"executable".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_6.live()
                             },
                             *BenchmarkReporter_Context_executable_name.p(),
@@ -303,14 +315,14 @@ impl JSONReporter {
         }
         let info = (*context).cpu_info;
         {
-            rt::temp!(t_8, string);
-            rt::temp!(t_7, string);
+            rt::temp!(t_8, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                     FormatKV_isize(
                         t_7.p(),
                         {
-                            string::ctor_0(t_8.p(), c"num_cpus".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(t_8.p(), c"num_cpus".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_8.live()
                         },
                         (*info).num_cpus as isize,
@@ -321,14 +333,14 @@ impl JSONReporter {
             );
         }
         {
-            rt::temp!(t_10, string);
-            rt::temp!(t_9, string);
+            rt::temp!(t_10, basic_string<i8>);
+            rt::temp!(t_9, basic_string<i8>);
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                     FormatKV_isize(
                         t_9.p(),
                         {
-                            string::ctor_0(t_10.p(), c"mhz_per_cpu".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(t_10.p(), c"mhz_per_cpu".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_10.live()
                         },
                         RoundDouble((*info).cycles_per_second / 1000000.0),
@@ -340,14 +352,18 @@ impl JSONReporter {
         }
         if CPUInfo::UNKNOWN != (*info).scaling {
             {
-                rt::temp!(t_12, string);
-                rt::temp!(t_11, string);
+                rt::temp!(t_12, basic_string<i8>);
+                rt::temp!(t_11, basic_string<i8>);
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                         FormatKV_bool(
                             t_11.p(),
                             {
-                                string::ctor_0(t_12.p(), c"cpu_scaling_enabled".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(
+                                    t_12.p(),
+                                    c"cpu_scaling_enabled".as_ptr(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
                                 t_12.live()
                             },
                             (*info).scaling == CPUInfo::ENABLED,
@@ -361,14 +377,18 @@ impl JSONReporter {
         let sysinfo = (*context).sys_info;
         if system_info_aslr::UNKNOWN != (*sysinfo).ASLRStatus {
             {
-                rt::temp!(t_14, string);
-                rt::temp!(t_13, string);
+                rt::temp!(t_14, basic_string<i8>);
+                rt::temp!(t_13, basic_string<i8>);
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                         FormatKV_bool(
                             t_13.p(),
                             {
-                                string::ctor_0(t_14.p(), c"aslr_enabled".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(
+                                    t_14.p(),
+                                    c"aslr_enabled".as_ptr(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
                                 t_14.live()
                             },
                             (*sysinfo).ASLRStatus == system_info_aslr::ENABLED,
@@ -381,26 +401,36 @@ impl JSONReporter {
         }
         op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(out, indent), c"\"caches\": [\n".as_ptr());
         {
-            rt::temp!(t_15, string);
-            string::ctor_0_usize_i8_allocator_i8_ref_1051(t_15.p(), 6, b' ' as i8, rt::zeroed!(allocator<i8>));
-            string::__Cr_op_assign_string_ref_7549b(indent, t_15.live());
+            rt::temp!(t_15, basic_string<i8>);
+            <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(
+                t_15.p(),
+                6,
+                b' ' as i8,
+                rt::zeroed!(allocator<i8>),
+            );
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(indent, t_15.live());
         }
-        rt::local!(cache_indent, string);
-        string::ctor_0_usize_i8_allocator_i8_ref_1051(cache_indent, 8, b' ' as i8, rt::zeroed!(allocator<i8>));
+        rt::local!(cache_indent, basic_string<i8>);
+        <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(
+            cache_indent,
+            8,
+            b' ' as i8,
+            rt::zeroed!(allocator<i8>),
+        );
         let _cache_indent = rt::guard(cache_indent);
         let mut i: usize = 0;
         while i < vector_CacheInfo::size(&raw const (*info).caches) {
             let CI = vector_CacheInfo::op_index_const(&raw const (*info).caches, i);
             op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(out, indent), c"{\n".as_ptr());
             {
-                rt::temp!(t_17, string);
-                rt::temp!(t_16, string);
+                rt::temp!(t_17, basic_string<i8>);
+                rt::temp!(t_16, basic_string<i8>);
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, cache_indent), {
                         FormatKV_string_ref(
                             t_16.p(),
                             {
-                                string::ctor_0(t_17.p(), c"type".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(t_17.p(), c"type".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_17.live()
                             },
                             &raw const (*CI).type_,
@@ -411,14 +441,14 @@ impl JSONReporter {
                 );
             }
             {
-                rt::temp!(t_19, string);
-                rt::temp!(t_18, string);
+                rt::temp!(t_19, basic_string<i8>);
+                rt::temp!(t_18, basic_string<i8>);
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, cache_indent), {
                         FormatKV_isize(
                             t_18.p(),
                             {
-                                string::ctor_0(t_19.p(), c"level".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(t_19.p(), c"level".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_19.live()
                             },
                             (*CI).level_ as isize,
@@ -429,14 +459,14 @@ impl JSONReporter {
                 );
             }
             {
-                rt::temp!(t_21, string);
-                rt::temp!(t_20, string);
+                rt::temp!(t_21, basic_string<i8>);
+                rt::temp!(t_20, basic_string<i8>);
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, cache_indent), {
                         FormatKV_isize(
                             t_20.p(),
                             {
-                                string::ctor_0(t_21.p(), c"size".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(t_21.p(), c"size".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_21.live()
                             },
                             (*CI).size as isize,
@@ -447,14 +477,18 @@ impl JSONReporter {
                 );
             }
             {
-                rt::temp!(t_23, string);
-                rt::temp!(t_22, string);
+                rt::temp!(t_23, basic_string<i8>);
+                rt::temp!(t_22, basic_string<i8>);
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, cache_indent), {
                         FormatKV_isize(
                             t_22.p(),
                             {
-                                string::ctor_0(t_23.p(), c"num_sharing".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(
+                                    t_23.p(),
+                                    c"num_sharing".as_ptr(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
                                 t_23.live()
                             },
                             (*CI).num_sharing as isize,
@@ -472,9 +506,14 @@ impl JSONReporter {
             i = i.wrapping_add(1);
         }
         {
-            rt::temp!(t_24, string);
-            string::ctor_0_usize_i8_allocator_i8_ref_1051(t_24.p(), 4, b' ' as i8, rt::zeroed!(allocator<i8>));
-            string::__Cr_op_assign_string_ref_7549b(indent, t_24.live());
+            rt::temp!(t_24, basic_string<i8>);
+            <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(
+                t_24.p(),
+                4,
+                b' ' as i8,
+                rt::zeroed!(allocator<i8>),
+            );
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(indent, t_24.live());
         }
         op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(out, indent), c"],\n".as_ptr());
         op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(out, indent), c"\"load_avg\": [".as_ptr());
@@ -487,14 +526,14 @@ impl JSONReporter {
         }
         op_shl_char_traits_i8_i8_ptr(out, c"],\n".as_ptr());
         {
-            rt::temp!(t_26, string);
-            rt::temp!(t_27, string);
-            rt::temp!(t_25, string);
+            rt::temp!(t_26, basic_string<i8>);
+            rt::temp!(t_27, basic_string<i8>);
+            rt::temp!(t_25, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                 FormatKV_string_ref(
                     t_25.p(),
                     {
-                        string::ctor_0(t_26.p(), c"library_version".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_26.p(), c"library_version".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_26.live()
                     },
                     {
@@ -507,13 +546,17 @@ impl JSONReporter {
         }
         op_shl_char_traits_i8_i8_ptr(out, c",\n".as_ptr());
         {
-            rt::temp!(t_29, string);
-            rt::temp!(t_28, string);
+            rt::temp!(t_29, basic_string<i8>);
+            rt::temp!(t_28, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                 FormatKV_i8_ptr(
                     t_28.p(),
                     {
-                        string::ctor_0(t_29.p(), c"library_build_type".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(
+                            t_29.p(),
+                            c"library_build_type".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_29.live()
                     },
                     JSONReporter_ReportContext_build_type.p() as *const i8,
@@ -524,13 +567,17 @@ impl JSONReporter {
         op_shl_char_traits_i8_i8_ptr(out, c",\n".as_ptr());
         // NOTE: our json schema is not strictly tied to the library version!
         {
-            rt::temp!(t_31, string);
-            rt::temp!(t_30, string);
+            rt::temp!(t_31, basic_string<i8>);
+            rt::temp!(t_30, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                 FormatKV_i32(
                     t_30.p(),
                     {
-                        string::ctor_0(t_31.p(), c"json_schema_version".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(
+                            t_31.p(),
+                            c"json_schema_version".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_31.live()
                     },
                     1,
@@ -540,14 +587,23 @@ impl JSONReporter {
         }
         let global_context = *GetGlobalContext();
         if !global_context.is_null() {
-            let mut begin_1 = map_string_string::begin::<__tree_node_1f21>(global_context);
-            let end_1 = map_string_string::end::<__tree_node_1f21>(global_context);
-            while __Cr_op_ne_T_T_c0603::<string, string, __tree_node_1f21>(begin_1, end_1) {
+            let mut begin_1 = map_string_string::begin::<
+                __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+            >(global_context);
+            let end_1 = map_string_string::end::<
+                __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+            >(global_context);
+            while __Cr_op_ne_T_T_c0603::<
+                basic_string<i8>,
+                basic_string<i8>,
+                __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+            >(begin_1, end_1)
+            {
                 let kv = __map_iterator::<__tree_iterator_af2b>::__Cr_op_deref_const_c8ca7(&raw const begin_1)
-                    as *const pair<string, string>;
+                    as *const pair_const_string_const_string;
                 op_shl_char_traits_i8_i8_ptr(out, c",\n".as_ptr());
                 {
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                         FormatKV_string_ref(t_32.p(), &raw const (*kv).first, &raw const (*kv).second);
                         t_32.live()
@@ -574,8 +630,8 @@ impl JSONReporter {
         if vector_Run::empty(reports) {
             return;
         }
-        rt::local!(indent, string);
-        string::ctor_0_usize_i8_allocator_i8_ref_1051(indent, 4, b' ' as i8, rt::zeroed!(allocator<i8>));
+        rt::local!(indent, basic_string<i8>);
+        <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(indent, 4, b' ' as i8, rt::zeroed!(allocator<i8>));
         let _indent = rt::guard(indent);
         let out = BenchmarkReporter::GetOutputStream(this as *const BenchmarkReporter);
         if !(*this).first_report_ {
@@ -607,20 +663,20 @@ impl JSONReporter {
     }
 
     pub unsafe fn PrintRunData(this: *mut Self, run: *const BenchmarkReporter_Run) {
-        rt::local!(indent, string);
-        string::ctor_0_usize_i8_allocator_i8_ref_1051(indent, 6, b' ' as i8, rt::zeroed!(allocator<i8>));
+        rt::local!(indent, basic_string<i8>);
+        <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(indent, 6, b' ' as i8, rt::zeroed!(allocator<i8>));
         let _indent = rt::guard(indent);
         let out = BenchmarkReporter::GetOutputStream(this as *const BenchmarkReporter);
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                     FormatKV_string_ref(
                         t_1.p(),
                         {
-                            string::ctor_0(t_2.p(), c"name".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(t_2.p(), c"name".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_2.live()
                         },
                         {
@@ -634,14 +690,14 @@ impl JSONReporter {
             );
         }
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                     FormatKV_isize(
                         t_4.p(),
                         {
-                            string::ctor_0(t_5.p(), c"family_index".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(t_5.p(), c"family_index".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_5.live()
                         },
                         (*run).family_index,
@@ -652,14 +708,18 @@ impl JSONReporter {
             );
         }
         {
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                     FormatKV_isize(
                         t_6.p(),
                         {
-                            string::ctor_0(t_7.p(), c"per_family_instance_index".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(
+                                t_7.p(),
+                                c"per_family_instance_index".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             t_7.live()
                         },
                         (*run).per_family_instance_index,
@@ -670,15 +730,15 @@ impl JSONReporter {
             );
         }
         {
-            rt::temp!(t_9, string);
-            rt::temp!(t_10, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_9, basic_string<i8>);
+            rt::temp!(t_10, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                     FormatKV_string_ref(
                         t_8.p(),
                         {
-                            string::ctor_0(t_9.p(), c"run_name".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(t_9.p(), c"run_name".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_9.live()
                         },
                         {
@@ -692,15 +752,15 @@ impl JSONReporter {
             );
         }
         {
-            rt::temp!(t_12, string);
+            rt::temp!(t_12, basic_string<i8>);
             let mut t_13 = rt::room!(JSONReporter_PrintRunData_Lambda_259);
-            rt::temp!(t_11, string);
+            rt::temp!(t_11, basic_string<i8>);
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                     FormatKV_i8_ptr(
                         t_11.p(),
                         {
-                            string::ctor_0(t_12.p(), c"run_type".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(t_12.p(), c"run_type".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_12.live()
                         },
                         JSONReporter_PrintRunData_Lambda_259::call({
@@ -714,14 +774,14 @@ impl JSONReporter {
             );
         }
         {
-            rt::temp!(t_15, string);
-            rt::temp!(t_14, string);
+            rt::temp!(t_15, basic_string<i8>);
+            rt::temp!(t_14, basic_string<i8>);
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                     FormatKV_isize(
                         t_14.p(),
                         {
-                            string::ctor_0(t_15.p(), c"repetitions".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(t_15.p(), c"repetitions".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_15.live()
                         },
                         (*run).repetitions,
@@ -733,14 +793,18 @@ impl JSONReporter {
         }
         if (*run).run_type != BenchmarkReporter_Run::RT_Aggregate {
             {
-                rt::temp!(t_17, string);
-                rt::temp!(t_16, string);
+                rt::temp!(t_17, basic_string<i8>);
+                rt::temp!(t_16, basic_string<i8>);
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                         FormatKV_isize(
                             t_16.p(),
                             {
-                                string::ctor_0(t_17.p(), c"repetition_index".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(
+                                    t_17.p(),
+                                    c"repetition_index".as_ptr(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
                                 t_17.live()
                             },
                             (*run).repetition_index,
@@ -752,14 +816,14 @@ impl JSONReporter {
             }
         }
         {
-            rt::temp!(t_19, string);
-            rt::temp!(t_18, string);
+            rt::temp!(t_19, basic_string<i8>);
+            rt::temp!(t_18, basic_string<i8>);
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                     FormatKV_isize(
                         t_18.p(),
                         {
-                            string::ctor_0(t_19.p(), c"threads".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(t_19.p(), c"threads".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_19.live()
                         },
                         (*run).threads,
@@ -771,14 +835,18 @@ impl JSONReporter {
         }
         if (*run).run_type == BenchmarkReporter_Run::RT_Aggregate {
             {
-                rt::temp!(t_21, string);
-                rt::temp!(t_20, string);
+                rt::temp!(t_21, basic_string<i8>);
+                rt::temp!(t_20, basic_string<i8>);
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                         FormatKV_string_ref(
                             t_20.p(),
                             {
-                                string::ctor_0(t_21.p(), c"aggregate_name".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(
+                                    t_21.p(),
+                                    c"aggregate_name".as_ptr(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
                                 t_21.live()
                             },
                             &raw const (*run).aggregate_name,
@@ -789,15 +857,19 @@ impl JSONReporter {
                 );
             }
             {
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 let mut t_24 = rt::room!(JSONReporter_PrintRunData_Lambda_276);
-                rt::temp!(t_22, string);
+                rt::temp!(t_22, basic_string<i8>);
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                         FormatKV_i8_ptr(
                             t_22.p(),
                             {
-                                string::ctor_0(t_23.p(), c"aggregate_unit".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(
+                                    t_23.p(),
+                                    c"aggregate_unit".as_ptr(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
                                 t_23.live()
                             },
                             JSONReporter_PrintRunData_Lambda_276::call({
@@ -813,14 +885,18 @@ impl JSONReporter {
         }
         if SkippedWithError == (*run).skipped {
             {
-                rt::temp!(t_26, string);
-                rt::temp!(t_25, string);
+                rt::temp!(t_26, basic_string<i8>);
+                rt::temp!(t_25, basic_string<i8>);
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                         FormatKV_bool(
                             t_25.p(),
                             {
-                                string::ctor_0(t_26.p(), c"error_occurred".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(
+                                    t_26.p(),
+                                    c"error_occurred".as_ptr(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
                                 t_26.live()
                             },
                             true,
@@ -831,14 +907,18 @@ impl JSONReporter {
                 );
             }
             {
-                rt::temp!(t_28, string);
-                rt::temp!(t_27, string);
+                rt::temp!(t_28, basic_string<i8>);
+                rt::temp!(t_27, basic_string<i8>);
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                         FormatKV_string_ref(
                             t_27.p(),
                             {
-                                string::ctor_0(t_28.p(), c"error_message".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(
+                                    t_28.p(),
+                                    c"error_message".as_ptr(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
                                 t_28.live()
                             },
                             &raw const (*run).skip_message,
@@ -850,14 +930,14 @@ impl JSONReporter {
             }
         } else if SkippedWithMessage == (*run).skipped {
             {
-                rt::temp!(t_30, string);
-                rt::temp!(t_29, string);
+                rt::temp!(t_30, basic_string<i8>);
+                rt::temp!(t_29, basic_string<i8>);
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                         FormatKV_bool(
                             t_29.p(),
                             {
-                                string::ctor_0(t_30.p(), c"skipped".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(t_30.p(), c"skipped".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_30.live()
                             },
                             true,
@@ -868,14 +948,18 @@ impl JSONReporter {
                 );
             }
             {
-                rt::temp!(t_32, string);
-                rt::temp!(t_31, string);
+                rt::temp!(t_32, basic_string<i8>);
+                rt::temp!(t_31, basic_string<i8>);
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                         FormatKV_string_ref(
                             t_31.p(),
                             {
-                                string::ctor_0(t_32.p(), c"skip_message".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(
+                                    t_32.p(),
+                                    c"skip_message".as_ptr(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
                                 t_32.live()
                             },
                             &raw const (*run).skip_message,
@@ -888,14 +972,18 @@ impl JSONReporter {
         }
         if !(*run).report_big_o && !(*run).report_rms {
             {
-                rt::temp!(t_34, string);
-                rt::temp!(t_33, string);
+                rt::temp!(t_34, basic_string<i8>);
+                rt::temp!(t_33, basic_string<i8>);
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                         FormatKV_isize(
                             t_33.p(),
                             {
-                                string::ctor_0(t_34.p(), c"iterations".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(
+                                    t_34.p(),
+                                    c"iterations".as_ptr(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
                                 t_34.live()
                             },
                             (*run).iterations,
@@ -907,14 +995,18 @@ impl JSONReporter {
             }
             if (*run).run_type != BenchmarkReporter_Run::RT_Aggregate || (*run).aggregate_unit == kTime {
                 {
-                    rt::temp!(t_36, string);
-                    rt::temp!(t_35, string);
+                    rt::temp!(t_36, basic_string<i8>);
+                    rt::temp!(t_35, basic_string<i8>);
                     op_shl_char_traits_i8_i8_ptr(
                         op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                             FormatKV(
                                 t_35.p(),
                                 {
-                                    string::ctor_0(t_36.p(), c"real_time".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    <basic_string<i8>>::ctor_0(
+                                        t_36.p(),
+                                        c"real_time".as_ptr(),
+                                        rt::zeroed!(allocator<i8>),
+                                    );
                                     t_36.live()
                                 },
                                 BenchmarkReporter_Run::GetAdjustedRealTime(run),
@@ -925,13 +1017,13 @@ impl JSONReporter {
                     );
                 }
                 {
-                    rt::temp!(t_38, string);
-                    rt::temp!(t_37, string);
+                    rt::temp!(t_38, basic_string<i8>);
+                    rt::temp!(t_37, basic_string<i8>);
                     op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                         FormatKV(
                             t_37.p(),
                             {
-                                string::ctor_0(t_38.p(), c"cpu_time".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(t_38.p(), c"cpu_time".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_38.live()
                             },
                             BenchmarkReporter_Run::GetAdjustedCPUTime(run),
@@ -941,14 +1033,18 @@ impl JSONReporter {
                 }
             } else {
                 {
-                    rt::temp!(t_40, string);
-                    rt::temp!(t_39, string);
+                    rt::temp!(t_40, basic_string<i8>);
+                    rt::temp!(t_39, basic_string<i8>);
                     op_shl_char_traits_i8_i8_ptr(
                         op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                             FormatKV(
                                 t_39.p(),
                                 {
-                                    string::ctor_0(t_40.p(), c"real_time".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    <basic_string<i8>>::ctor_0(
+                                        t_40.p(),
+                                        c"real_time".as_ptr(),
+                                        rt::zeroed!(allocator<i8>),
+                                    );
                                     t_40.live()
                                 },
                                 (*run).real_accumulated_time,
@@ -959,13 +1055,13 @@ impl JSONReporter {
                     );
                 }
                 {
-                    rt::temp!(t_42, string);
-                    rt::temp!(t_41, string);
+                    rt::temp!(t_42, basic_string<i8>);
+                    rt::temp!(t_41, basic_string<i8>);
                     op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                         FormatKV(
                             t_41.p(),
                             {
-                                string::ctor_0(t_42.p(), c"cpu_time".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(t_42.p(), c"cpu_time".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_42.live()
                             },
                             (*run).cpu_accumulated_time,
@@ -975,15 +1071,15 @@ impl JSONReporter {
                 }
             }
             {
-                rt::temp!(t_44, string);
-                rt::temp!(t_43, string);
+                rt::temp!(t_44, basic_string<i8>);
+                rt::temp!(t_43, basic_string<i8>);
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(out, c",\n".as_ptr()), indent),
                     {
                         FormatKV_i8_ptr(
                             t_43.p(),
                             {
-                                string::ctor_0(t_44.p(), c"time_unit".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(t_44.p(), c"time_unit".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_44.live()
                             },
                             GetTimeUnitString((*run).time_unit),
@@ -994,14 +1090,18 @@ impl JSONReporter {
             }
         } else if (*run).report_big_o {
             {
-                rt::temp!(t_46, string);
-                rt::temp!(t_45, string);
+                rt::temp!(t_46, basic_string<i8>);
+                rt::temp!(t_45, basic_string<i8>);
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                         FormatKV(
                             t_45.p(),
                             {
-                                string::ctor_0(t_46.p(), c"cpu_coefficient".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(
+                                    t_46.p(),
+                                    c"cpu_coefficient".as_ptr(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
                                 t_46.live()
                             },
                             BenchmarkReporter_Run::GetAdjustedCPUTime(run),
@@ -1012,14 +1112,18 @@ impl JSONReporter {
                 );
             }
             {
-                rt::temp!(t_48, string);
-                rt::temp!(t_47, string);
+                rt::temp!(t_48, basic_string<i8>);
+                rt::temp!(t_47, basic_string<i8>);
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                         FormatKV(
                             t_47.p(),
                             {
-                                string::ctor_0(t_48.p(), c"real_coefficient".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(
+                                    t_48.p(),
+                                    c"real_coefficient".as_ptr(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
                                 t_48.live()
                             },
                             BenchmarkReporter_Run::GetAdjustedRealTime(run),
@@ -1030,15 +1134,15 @@ impl JSONReporter {
                 );
             }
             {
-                rt::temp!(t_50, string);
-                rt::temp!(t_51, string);
-                rt::temp!(t_49, string);
+                rt::temp!(t_50, basic_string<i8>);
+                rt::temp!(t_51, basic_string<i8>);
+                rt::temp!(t_49, basic_string<i8>);
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                         FormatKV_string_ref(
                             t_49.p(),
                             {
-                                string::ctor_0(t_50.p(), c"big_o".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(t_50.p(), c"big_o".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_50.live()
                             },
                             {
@@ -1052,13 +1156,13 @@ impl JSONReporter {
                 );
             }
             {
-                rt::temp!(t_53, string);
-                rt::temp!(t_52, string);
+                rt::temp!(t_53, basic_string<i8>);
+                rt::temp!(t_52, basic_string<i8>);
                 op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                     FormatKV_i8_ptr(
                         t_52.p(),
                         {
-                            string::ctor_0(t_53.p(), c"time_unit".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(t_53.p(), c"time_unit".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_53.live()
                         },
                         GetTimeUnitString((*run).time_unit),
@@ -1068,13 +1172,13 @@ impl JSONReporter {
             }
         } else if (*run).report_rms {
             {
-                rt::temp!(t_55, string);
-                rt::temp!(t_54, string);
+                rt::temp!(t_55, basic_string<i8>);
+                rt::temp!(t_54, basic_string<i8>);
                 op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, indent), {
                     FormatKV(
                         t_54.p(),
                         {
-                            string::ctor_0(t_55.p(), c"rms".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(t_55.p(), c"rms".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_55.live()
                         },
                         BenchmarkReporter_Run::GetAdjustedCPUTime(run),
@@ -1083,12 +1187,21 @@ impl JSONReporter {
                 });
             }
         }
-        let mut begin_1 = UserCounters::begin_const::<__tree_node_8d61>(&raw const (*run).counters);
-        let end_1 = UserCounters::end_const::<__tree_node_8d61>(&raw const (*run).counters);
-        while __Cr_op_ne_T_T_02a41::<string, Counter, __tree_node_8d61>(begin_1, end_1) {
+        let mut begin_1 = UserCounters::begin_const::<
+            __Cr___tree_node_c55ed<__value_type_string_Counter, pair_const_string_Counter>,
+        >(&raw const (*run).counters);
+        let end_1 = UserCounters::end_const::<
+            __Cr___tree_node_c55ed<__value_type_string_Counter, pair_const_string_Counter>,
+        >(&raw const (*run).counters);
+        while __Cr_op_ne_T_T_02a41::<
+            basic_string<i8>,
+            Counter,
+            __Cr___tree_node_c55ed<__value_type_string_Counter, pair_const_string_Counter>,
+        >(begin_1, end_1)
+        {
             let c = __map_const_iterator::<__tree_const_iterator_f38d>::__Cr_op_deref_const_ff0ab(&raw const begin_1);
             {
-                rt::temp!(t_56, string);
+                rt::temp!(t_56, basic_string<i8>);
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(out, c",\n".as_ptr()), indent),
                     {
@@ -1102,15 +1215,19 @@ impl JSONReporter {
         if (*run).memory_result.memory_iterations > 0 {
             let memory_result = &raw const (*run).memory_result;
             {
-                rt::temp!(t_58, string);
-                rt::temp!(t_57, string);
+                rt::temp!(t_58, basic_string<i8>);
+                rt::temp!(t_57, basic_string<i8>);
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(out, c",\n".as_ptr()), indent),
                     {
                         FormatKV(
                             t_57.p(),
                             {
-                                string::ctor_0(t_58.p(), c"allocs_per_iter".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(
+                                    t_58.p(),
+                                    c"allocs_per_iter".as_ptr(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
                                 t_58.live()
                             },
                             (*run).allocs_per_iter,
@@ -1120,15 +1237,19 @@ impl JSONReporter {
                 );
             }
             {
-                rt::temp!(t_60, string);
-                rt::temp!(t_59, string);
+                rt::temp!(t_60, basic_string<i8>);
+                rt::temp!(t_59, basic_string<i8>);
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(out, c",\n".as_ptr()), indent),
                     {
                         FormatKV_isize(
                             t_59.p(),
                             {
-                                string::ctor_0(t_60.p(), c"max_bytes_used".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(
+                                    t_60.p(),
+                                    c"max_bytes_used".as_ptr(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
                                 t_60.live()
                             },
                             (*memory_result).max_bytes_used,
@@ -1139,8 +1260,8 @@ impl JSONReporter {
             }
             let report_if_present = JSONReporter_PrintRunData_Lambda_329 { out, indent };
             {
-                rt::temp!(t_61, string);
-                string::ctor_0(t_61.p(), c"total_allocated_bytes".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_61, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_61.p(), c"total_allocated_bytes".as_ptr(), rt::zeroed!(allocator<i8>));
                 JSONReporter_PrintRunData_Lambda_329::call(
                     &raw const report_if_present,
                     t_61.live(),
@@ -1148,8 +1269,8 @@ impl JSONReporter {
                 );
             }
             {
-                rt::temp!(t_62, string);
-                string::ctor_0(t_62.p(), c"net_heap_growth".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_62, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_62.p(), c"net_heap_growth".as_ptr(), rt::zeroed!(allocator<i8>));
                 JSONReporter_PrintRunData_Lambda_329::call(
                     &raw const report_if_present,
                     t_62.live(),
@@ -1157,17 +1278,17 @@ impl JSONReporter {
                 );
             }
         }
-        if !string::__Cr_empty_const_672c8(&raw const (*run).report_label) {
+        if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*run).report_label) {
             {
-                rt::temp!(t_64, string);
-                rt::temp!(t_63, string);
+                rt::temp!(t_64, basic_string<i8>);
+                rt::temp!(t_63, basic_string<i8>);
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(out, c",\n".as_ptr()), indent),
                     {
                         FormatKV_string_ref(
                             t_63.p(),
                             {
-                                string::ctor_0(t_64.p(), c"label".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(t_64.p(), c"label".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_64.live()
                             },
                             &raw const (*run).report_label,
@@ -1221,15 +1342,15 @@ impl JSONReporter_PrintRunData_Lambda_276 {
 #[derive(Clone, Copy)]
 pub struct JSONReporter_PrintRunData_Lambda_329 {
     pub out: *mut ostream,
-    pub indent: *mut string,
+    pub indent: *mut basic_string<i8>,
 }
 
 impl JSONReporter_PrintRunData_Lambda_329 {
     #[inline]
-    pub unsafe fn call(this: *const Self, label: *const string, val: isize) {
+    pub unsafe fn call(this: *const Self, label: *const basic_string<i8>, val: isize) {
         if val != MemoryManager::TombstoneValue {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_i8_char_traits_i8_allocator_i8(
                         op_shl_char_traits_i8_i8_ptr((*this).out, c",\n".as_ptr()),
@@ -1248,14 +1369,24 @@ impl JSONReporter_PrintRunData_Lambda_329 {
 impl JSONReporter {
     pub unsafe fn List(this: *mut Self, benchmarks: *const vector_BenchmarkInstance) {
         let out = BenchmarkReporter::GetOutputStream(this as *const BenchmarkReporter);
-        rt::local!(inner_indent, string);
-        string::ctor_0_usize_i8_allocator_i8_ref_1051(inner_indent, 2, b' ' as i8, rt::zeroed!(allocator<i8>));
+        rt::local!(inner_indent, basic_string<i8>);
+        <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(
+            inner_indent,
+            2,
+            b' ' as i8,
+            rt::zeroed!(allocator<i8>),
+        );
         let _inner_indent = rt::guard(inner_indent);
-        rt::local!(indent, string);
-        string::ctor_0_usize_i8_allocator_i8_ref_1051(indent, 4, b' ' as i8, rt::zeroed!(allocator<i8>));
+        rt::local!(indent, basic_string<i8>);
+        <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(indent, 4, b' ' as i8, rt::zeroed!(allocator<i8>));
         let _indent = rt::guard(indent);
-        rt::local!(entry_indent, string);
-        string::ctor_0_usize_i8_allocator_i8_ref_1051(entry_indent, 6, b' ' as i8, rt::zeroed!(allocator<i8>));
+        rt::local!(entry_indent, basic_string<i8>);
+        <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(
+            entry_indent,
+            6,
+            b' ' as i8,
+            rt::zeroed!(allocator<i8>),
+        );
         let _entry_indent = rt::guard(entry_indent);
         // Mirror the structure of the regular output so that consumers can read
         // the names from the same "benchmarks" array in both modes.
@@ -1276,15 +1407,15 @@ impl JSONReporter {
                 c"{\n".as_ptr(),
             );
             {
-                rt::temp!(t_2, string);
-                rt::temp!(t_3, string);
-                rt::temp!(t_1, string);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, basic_string<i8>);
+                rt::temp!(t_1, basic_string<i8>);
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(op_shl_i8_char_traits_i8_allocator_i8(out, entry_indent), {
                         FormatKV_string_ref(
                             t_1.p(),
                             {
-                                string::ctor_0(t_2.p(), c"name".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(t_2.p(), c"name".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_2.live()
                             },
                             {

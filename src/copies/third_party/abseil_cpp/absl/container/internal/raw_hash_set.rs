@@ -149,7 +149,7 @@ use crate::lib::__functional::operations::{__Cr_equal_to_7c429, equal_to_pair_Op
 use crate::lib::__memory::allocator::{
     allocator, allocator_1d69, allocator_4abe, allocator_5983, allocator_bcf2, allocator_pair_const_BasePage_ptr_isize,
     allocator_pair_const_NodeBase_ptr_NodeInfo, allocator_pair_const_i32_GapMoveTargets,
-    allocator_pair_const_string_HeapEntry_ptr, allocator_pair_const_u32_RegallocLoopInfo,
+    allocator_pair_const_u32_RegallocLoopInfo,
 };
 use crate::lib::__memory::allocator_traits::allocator_traits;
 use crate::lib::__memory::unique_ptr::unique_ptr_TypedSlots;
@@ -157,18 +157,17 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__type_traits::integral_constant::integral_constant;
 use crate::lib::__utility::pair::{
     __Cr_pair_iterator_bool_030b1, __Cr_pair_iterator_bool_9debe, pair, pair_02e7, pair_1007, pair_1028, pair_13cc,
-    pair_15e0, pair_1a51, pair_21d0, pair_25f7, pair_2a25, pair_2de6, pair_30bf, pair_34ae, pair_388b, pair_39f5,
-    pair_3ed8, pair_4044, pair_468b, pair_487c, pair_4b34, pair_4c73, pair_4ccb, pair_4de4, pair_5d77, pair_69f4,
-    pair_6be4, pair_6eba, pair_75ec, pair_8706, pair_8bfa, pair_8e9a, pair_9777, pair_9a22,
-    pair_BasicBlock_ptr_MaybeSnapshot, pair_DeoptFrame_ptr_pair_Register_i32, pair_NodeBase_ptr_Snapshot,
-    pair_Tagged_String__ptr_bool, pair_V_None__ptr_bool, pair_cdf9, pair_const_BlockIndex_035c,
-    pair_const_OpIndex_ZoneVector_OpIndex, pair_const_V_String__c781, pair_const_i32_9ae8,
-    pair_const_usize_Handle_HeapNumber, pair_d775, pair_dd3f, pair_ddcf, pair_e494, pair_e98c, pair_eee0, pair_f170,
-    pair_f7ea, pair_map_slot_type_u32_u32_ptr_bool,
+    pair_15e0, pair_1a51, pair_21d0, pair_25f7, pair_2a25, pair_2de6, pair_30bf, pair_388b, pair_39f5, pair_3ed8,
+    pair_4044, pair_487c, pair_4b34, pair_4c73, pair_4ccb, pair_4de4, pair_5d77, pair_69f4, pair_6be4, pair_6eba,
+    pair_75ec, pair_8706, pair_8bfa, pair_8e9a, pair_9a22, pair_BasicBlock_ptr_MaybeSnapshot,
+    pair_DeoptFrame_ptr_pair_Register_i32, pair_NodeBase_ptr_Snapshot, pair_Phi_ptr_13cd, pair_Tagged_String__ptr_bool,
+    pair_V_None__ptr_bool, pair_cdf9, pair_const_BlockIndex_035c, pair_const_OpIndex_0ba2, pair_const_OpIndex_22af,
+    pair_const_OpIndex_54da, pair_const_OpIndex_ZoneVector_OpIndex, pair_const_V_String__c781, pair_const_i32_9ae8,
+    pair_const_string_HeapEntry_ptr, pair_const_usize_Handle_HeapNumber, pair_d775, pair_dd3f, pair_e98c, pair_eee0,
+    pair_f170, pair_f7ea, pair_map_slot_type_u32_u32_ptr_bool,
 };
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
 use crate::lib::__vector::vector::{vector_PooledPage, vector_PooledVirtualMemory};
-use crate::lib::string::string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::base::prefetch::PrefetchToLocalCache;
 use crate::lib::third_party::abseil_cpp::absl::functional::function_ref::{
@@ -183,12 +182,13 @@ use crate::src::common::globals::WasmCodePointer;
 use crate::src::compiler::backend::instruction::Instruction;
 use crate::src::compiler::turboshaft::graph::Block;
 use crate::src::compiler::turboshaft::index::{BlockIndex, None_, OpIndex, V};
-use crate::src::compiler::turboshaft::late_load_elimination_reducer::{BaseData, MemoryAddress, OffsetListTraits};
+use crate::src::compiler::turboshaft::late_load_elimination_reducer::{
+    BaseData, MapMaskAndOr, MemoryAddress, OffsetListTraits,
+};
 use crate::src::compiler::turboshaft::operations::AllocateOp;
 use crate::src::compiler::turboshaft::snapshot_table::{
-    Key, NoKeyData, SnapshotTableKey_0019, SnapshotTableKey_MapMaskAndOr_NoKeyData,
-    SnapshotTableKey_ValueNode_ptr_NoKeyData, SnapshotTableKey_ValueType_NoKeyData, SnapshotTableKey_bool_NoKeyData,
-    SnapshotTable_Snapshot, turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776,
+    Key, NoKeyData, SnapshotTableKey, SnapshotTableKey_0019, SnapshotTable_Snapshot,
+    turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776,
 };
 use crate::src::compiler::turboshaft::string_escape_analysis_reducer::{
     StringEscapeAnalysisReducer_6c3f_Deduplicator, StringEscapeAnalysisReducer_6c3f_ElidedStringPart,
@@ -319,60 +319,62 @@ use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_351e1, inte
 use crate::src::objects::union::Union_JSObject_bc8a;
 use crate::src::profiler::heap_snapshot_generator::HeapEntry;
 use crate::src::wasm::turboshaft_graph_interface::TurboshaftGraphBuildingInterface_BlockPhis;
+use crate::src::wasm::value_type::ValueType;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_allocator::{
     ZoneAllocator, ZoneAllocator_1b93, ZoneAllocator_2516, ZoneAllocator_3338, ZoneAllocator_3628, ZoneAllocator_3672,
-    ZoneAllocator_40c4, ZoneAllocator_4cc7, ZoneAllocator_5449, ZoneAllocator_5e4d, ZoneAllocator_6244,
-    ZoneAllocator_6e76, ZoneAllocator_7189, ZoneAllocator_93c7, ZoneAllocator_9cbb, ZoneAllocator_eebc,
-    ZoneAllocator_f68d, ZoneAllocator_pair_const_AllocateOp_ptr_u32, ZoneAllocator_pair_const_AstRawString_ptr_i32,
-    ZoneAllocator_pair_const_Block_ptr_BlockPhis, ZoneAllocator_pair_const_ObjectField_Key,
-    ZoneAllocator_pair_const_OpIndex_BlockIndex, ZoneAllocator_pair_const_Phi_ptr_Phi_ptr,
-    ZoneAllocator_pair_const_ValueNode_ptr_isize, ZoneAllocator_pair_const_u32_u32,
-    internal_ZoneAllocator_pair_const_OpIndex_BaseData_9e3c9,
+    ZoneAllocator_40c4, ZoneAllocator_4cc7, ZoneAllocator_5449, ZoneAllocator_6e76, ZoneAllocator_7189,
+    ZoneAllocator_93c7, ZoneAllocator_eebc, ZoneAllocator_pair_const_AllocateOp_ptr_u32,
+    ZoneAllocator_pair_const_AstRawString_ptr_i32, ZoneAllocator_pair_const_Block_ptr_BlockPhis,
+    ZoneAllocator_pair_const_ObjectField_Key, ZoneAllocator_pair_const_OpIndex_BlockIndex,
+    ZoneAllocator_pair_const_Phi_ptr_Phi_ptr, ZoneAllocator_pair_const_ValueNode_ptr_isize,
+    ZoneAllocator_pair_const_u32_u32, internal_ZoneAllocator_pair_const_OpIndex_BaseData_9e3c9,
 };
 use crate::src::zone::zone_containers::ZoneVector_pair_Phi_ptr_Key;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
     FlatHashMapPolicy, FlatHashMapPolicy_BasicBlock_ptr_MaybeSnapshot, FlatHashMapPolicy_BlockIndex_6995,
     FlatHashMapPolicy_DeoptFrame_ptr_pair_Register_i32, FlatHashMapPolicy_NodeBase_ptr_Snapshot,
-    FlatHashMapPolicy_OpIndex_ZoneVector_OpIndex, FlatHashMapPolicy_V_String__6c52, FlatHashMapPolicy_i32_2a0c,
-    FlatHashMapPolicy_pair_OpIndex_i32_b5c0, FlatHashMapPolicy_u32_Snapshot, FlatHashMapPolicy_usize_Handle_HeapNumber,
+    FlatHashMapPolicy_OpIndex_2593, FlatHashMapPolicy_OpIndex_259d, FlatHashMapPolicy_OpIndex_6535,
+    FlatHashMapPolicy_OpIndex_ZoneVector_OpIndex, FlatHashMapPolicy_Phi_ptr_04f0, FlatHashMapPolicy_V_String__6c52,
+    FlatHashMapPolicy_i32_2a0c, FlatHashMapPolicy_pair_OpIndex_i32_b5c0, FlatHashMapPolicy_string_HeapEntry_ptr,
+    FlatHashMapPolicy_u32_Snapshot, FlatHashMapPolicy_usize_Handle_HeapNumber,
     container_internal_FlatHashMapPolicy_i32_GapMoveTargets_4b4c4,
     container_internal_FlatHashMapPolicy_i32_GapMoveTargets_54b7d,
 };
-use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetPolicy, FlatHashSetPolicy_f50e};
+use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetPolicy;
 use crate::third_party::abseil_cpp::absl::container::internal::common::{CommonAccess, node_handle_67ec};
 use crate::third_party::abseil_cpp::absl::container::internal::common_policy_traits::{
-    common_policy_traits, common_policy_traits_03ea, common_policy_traits_1ae7, common_policy_traits_313e,
-    common_policy_traits_322b, common_policy_traits_3486, common_policy_traits_488b, common_policy_traits_5079,
-    common_policy_traits_56b5, common_policy_traits_5b46, common_policy_traits_7196, common_policy_traits_85b7,
-    common_policy_traits_8aae, common_policy_traits_9679, common_policy_traits_9ab1, common_policy_traits_9ac8,
+    common_policy_traits, common_policy_traits_1ae7, common_policy_traits_2f96, common_policy_traits_322b,
+    common_policy_traits_3486, common_policy_traits_488b, common_policy_traits_5079, common_policy_traits_56b5,
+    common_policy_traits_5b46, common_policy_traits_7196, common_policy_traits_85b7, common_policy_traits_8aae,
+    common_policy_traits_9679, common_policy_traits_9ab1, common_policy_traits_9ac8,
     common_policy_traits_FlatHashMapPolicy_u32_u32, common_policy_traits_FlatHashSetPolicy_Tagged_String_,
     common_policy_traits_FlatHashSetPolicy_V_None_, common_policy_traits_afba, common_policy_traits_c855,
     common_policy_traits_cfd5, common_policy_traits_d2a3, common_policy_traits_fbd0, common_policy_traits_fffa,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    AlignedType, Allocate, Allocate_ZoneAllocator_i8_ptr, Deallocate, EqualElement_02a9, EqualElement_036b,
-    EqualElement_05e9, EqualElement_0b6c, EqualElement_0f82, EqualElement_148a, EqualElement_14aa, EqualElement_1edc,
-    EqualElement_2019, EqualElement_22a5, EqualElement_22c8, EqualElement_2435, EqualElement_246a, EqualElement_2e17,
-    EqualElement_2fa6, EqualElement_30f6, EqualElement_3645, EqualElement_378c, EqualElement_3ed3, EqualElement_407e,
-    EqualElement_46c1, EqualElement_4786, EqualElement_4b9b, EqualElement_4dfc, EqualElement_4e33, EqualElement_4e3c,
-    EqualElement_5428, EqualElement_579a, EqualElement_5a27, EqualElement_622d, EqualElement_6316, EqualElement_6eb7,
-    EqualElement_70b4, EqualElement_75e6, EqualElement_77b5, EqualElement_78cc, EqualElement_7a71, EqualElement_7d3b,
-    EqualElement_83ce, EqualElement_8811, EqualElement_8829, EqualElement_886e, EqualElement_8909, EqualElement_8bc1,
-    EqualElement_9082, EqualElement_90c3, EqualElement_976c, EqualElement_99f6, EqualElement_9ae6, EqualElement_9cc8,
-    EqualElement_Abort_ptr_Eq, EqualElement_AllocateElementsArray_ptr_Eq, EqualElement_AllocationBlock_ptr_Eq,
-    EqualElement_ArgumentsElements_ptr_Eq, EqualElement_ArgumentsLength_ptr_Eq, EqualElement_AssertInt32_ptr_Eq,
-    EqualElement_AssertPeeled_ptr_Eq, EqualElement_AssertRangeFloat64_ptr_Eq, EqualElement_AssertRangeInt32_ptr_Eq,
-    EqualElement_AssumeMap_ptr_Eq, EqualElement_AssumeType_ptr_Eq, EqualElement_BigIntBinaryOperation_ptr_Eq,
-    EqualElement_BigIntCompare_ptr_Eq, EqualElement_BigIntNegate_ptr_Eq, EqualElement_BlockIndex_equal_to_BlockIndex,
-    EqualElement_BranchIfFloat64Compare_ptr_Eq, EqualElement_BranchIfFloat64IsHole_ptr_Eq,
-    EqualElement_BranchIfInt32Compare_ptr_Eq, EqualElement_BranchIfJSReceiver_ptr_Eq,
-    EqualElement_BranchIfReferenceEqual_ptr_Eq, EqualElement_BranchIfRootConstant_ptr_Eq,
-    EqualElement_BranchIfSmi_ptr_Eq, EqualElement_BranchIfToBooleanTrue_ptr_Eq,
-    EqualElement_BranchIfTypedArrayBounds_ptr_Eq, EqualElement_BranchIfUint32Compare_ptr_Eq,
-    EqualElement_BranchIfUndefinedOrNull_ptr_Eq, EqualElement_BranchIfUndetectable_ptr_Eq,
-    EqualElement_BuiltinStringFromCharCode_ptr_Eq, EqualElement_CallBuiltin_ptr_Eq,
-    EqualElement_CallForwardVarargs_ptr_Eq, EqualElement_CallKnownApiFunction_ptr_Eq,
+    AlignedType, Allocate, Allocate_ZoneAllocator_i8_ptr, Deallocate, EqualElement, EqualElement_02a9,
+    EqualElement_036b, EqualElement_05e9, EqualElement_0b6c, EqualElement_0f82, EqualElement_148a, EqualElement_14aa,
+    EqualElement_1edc, EqualElement_2019, EqualElement_22a5, EqualElement_22c8, EqualElement_2435, EqualElement_246a,
+    EqualElement_2e17, EqualElement_2fa6, EqualElement_30f6, EqualElement_3645, EqualElement_378c, EqualElement_3ed3,
+    EqualElement_407e, EqualElement_46c1, EqualElement_4786, EqualElement_4b9b, EqualElement_4dfc, EqualElement_4e33,
+    EqualElement_4e3c, EqualElement_5428, EqualElement_579a, EqualElement_5a27, EqualElement_622d, EqualElement_6316,
+    EqualElement_6eb7, EqualElement_70b4, EqualElement_75e6, EqualElement_77b5, EqualElement_78cc, EqualElement_7a71,
+    EqualElement_7d3b, EqualElement_83ce, EqualElement_8811, EqualElement_8829, EqualElement_886e, EqualElement_8909,
+    EqualElement_8bc1, EqualElement_9082, EqualElement_90c3, EqualElement_976c, EqualElement_99f6, EqualElement_9ae6,
+    EqualElement_9cc8, EqualElement_Abort_ptr_Eq, EqualElement_AllocateElementsArray_ptr_Eq,
+    EqualElement_AllocationBlock_ptr_Eq, EqualElement_ArgumentsElements_ptr_Eq, EqualElement_ArgumentsLength_ptr_Eq,
+    EqualElement_AssertInt32_ptr_Eq, EqualElement_AssertPeeled_ptr_Eq, EqualElement_AssertRangeFloat64_ptr_Eq,
+    EqualElement_AssertRangeInt32_ptr_Eq, EqualElement_AssumeMap_ptr_Eq, EqualElement_AssumeType_ptr_Eq,
+    EqualElement_BigIntBinaryOperation_ptr_Eq, EqualElement_BigIntCompare_ptr_Eq, EqualElement_BigIntNegate_ptr_Eq,
+    EqualElement_BlockIndex_equal_to_BlockIndex, EqualElement_BranchIfFloat64Compare_ptr_Eq,
+    EqualElement_BranchIfFloat64IsHole_ptr_Eq, EqualElement_BranchIfInt32Compare_ptr_Eq,
+    EqualElement_BranchIfJSReceiver_ptr_Eq, EqualElement_BranchIfReferenceEqual_ptr_Eq,
+    EqualElement_BranchIfRootConstant_ptr_Eq, EqualElement_BranchIfSmi_ptr_Eq,
+    EqualElement_BranchIfToBooleanTrue_ptr_Eq, EqualElement_BranchIfTypedArrayBounds_ptr_Eq,
+    EqualElement_BranchIfUint32Compare_ptr_Eq, EqualElement_BranchIfUndefinedOrNull_ptr_Eq,
+    EqualElement_BranchIfUndetectable_ptr_Eq, EqualElement_BuiltinStringFromCharCode_ptr_Eq,
+    EqualElement_CallBuiltin_ptr_Eq, EqualElement_CallForwardVarargs_ptr_Eq, EqualElement_CallKnownApiFunction_ptr_Eq,
     EqualElement_CallKnownBuiltin_ptr_Eq, EqualElement_CallKnownJSFunction_ptr_Eq, EqualElement_CallRuntime_ptr_Eq,
     EqualElement_CallSelf_ptr_Eq, EqualElement_CallWithArrayLike_ptr_Eq, EqualElement_CallWithSpread_ptr_Eq,
     EqualElement_Call_ptr_Eq, EqualElement_ChangeInt32ToFloat64_ptr_Eq, EqualElement_ChangeInt32ToHoleyFloat64_ptr_Eq,
@@ -471,61 +473,59 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
     EqualElement_StringLocaleCompareIntl_ptr_Eq, EqualElement_StringSlice_ptr_Eq, EqualElement_StringSubstring_ptr_Eq,
     EqualElement_Switch_ptr_Eq, EqualElement_TaggedCountLeadingZeros_ptr_Eq, EqualElement_TaggedEqual_ptr_Eq,
     EqualElement_TaggedIndexConstant_ptr_Eq, EqualElement_TaggedNotEqual_ptr_Eq,
-    EqualElement_Tagged_HeapObject_KeyEqualSafe, EqualElement_Tagged_String__KeyEqualSafe,
-    EqualElement_TestInstanceOf_ptr_Eq, EqualElement_TestTypeOf_ptr_Eq, EqualElement_TestUndetectable_ptr_Eq,
-    EqualElement_ThrowIfNotCallable_ptr_Eq, EqualElement_Throw_ptr_Eq, EqualElement_ToBooleanLogicalNot_ptr_Eq,
-    EqualElement_ToBoolean_ptr_Eq, EqualElement_ToName_ptr_Eq, EqualElement_ToNumberOrNumeric_ptr_Eq,
-    EqualElement_ToObject_ptr_Eq, EqualElement_ToString_ptr_Eq, EqualElement_TransitionElementsKind_ptr_Eq,
-    EqualElement_Trap_ptr_Eq, EqualElement_TruncateFloat64ToInt32_ptr_Eq, EqualElement_TruncateUint32ToInt32_ptr_Eq,
-    EqualElement_TrustedConstant_ptr_Eq, EqualElement_TurbofanStaticAssert_ptr_Eq, EqualElement_Uint32Constant_ptr_Eq,
-    EqualElement_Uint32ToNumber_ptr_Eq, EqualElement_Uint32ToUint8Clamped_ptr_Eq,
-    EqualElement_UnsafeFloat64ToInt32_ptr_Eq, EqualElement_UnsafeHoleyFloat64ToInt32_ptr_Eq,
-    EqualElement_UnsafeInt32ToUint32_ptr_Eq, EqualElement_UnsafeNumberToFloat64_ptr_Eq,
-    EqualElement_UnsafeSmiTagFloat64_ptr_Eq, EqualElement_UnsafeSmiTagHoleyFloat64_ptr_Eq,
-    EqualElement_UnsafeSmiTagInt32_ptr_Eq, EqualElement_UnsafeSmiTagIntPtr_ptr_Eq,
-    EqualElement_UnsafeSmiTagUint32_ptr_Eq, EqualElement_UnsafeSmiUntag_ptr_Eq,
+    EqualElement_Tagged_String__KeyEqualSafe, EqualElement_TestInstanceOf_ptr_Eq, EqualElement_TestTypeOf_ptr_Eq,
+    EqualElement_TestUndetectable_ptr_Eq, EqualElement_ThrowIfNotCallable_ptr_Eq, EqualElement_Throw_ptr_Eq,
+    EqualElement_ToBooleanLogicalNot_ptr_Eq, EqualElement_ToBoolean_ptr_Eq, EqualElement_ToName_ptr_Eq,
+    EqualElement_ToNumberOrNumeric_ptr_Eq, EqualElement_ToObject_ptr_Eq, EqualElement_ToString_ptr_Eq,
+    EqualElement_TransitionElementsKind_ptr_Eq, EqualElement_Trap_ptr_Eq, EqualElement_TruncateFloat64ToInt32_ptr_Eq,
+    EqualElement_TruncateUint32ToInt32_ptr_Eq, EqualElement_TrustedConstant_ptr_Eq,
+    EqualElement_TurbofanStaticAssert_ptr_Eq, EqualElement_Uint32Constant_ptr_Eq, EqualElement_Uint32ToNumber_ptr_Eq,
+    EqualElement_Uint32ToUint8Clamped_ptr_Eq, EqualElement_UnsafeFloat64ToInt32_ptr_Eq,
+    EqualElement_UnsafeHoleyFloat64ToInt32_ptr_Eq, EqualElement_UnsafeInt32ToUint32_ptr_Eq,
+    EqualElement_UnsafeNumberToFloat64_ptr_Eq, EqualElement_UnsafeSmiTagFloat64_ptr_Eq,
+    EqualElement_UnsafeSmiTagHoleyFloat64_ptr_Eq, EqualElement_UnsafeSmiTagInt32_ptr_Eq,
+    EqualElement_UnsafeSmiTagIntPtr_ptr_Eq, EqualElement_UnsafeSmiTagUint32_ptr_Eq, EqualElement_UnsafeSmiUntag_ptr_Eq,
     EqualElement_UnwrapStringWrapper_ptr_Eq, EqualElement_UpdateJSArrayLength_ptr_Eq,
     EqualElement_V_None__equal_to_V_None_, EqualElement_V_String__equal_to_V_String_,
     EqualElement_WasmCodePointer_3eea, EqualElement_WeakMapPrototypeGet_ptr_Eq, EqualElement_a0c4, EqualElement_a345,
     EqualElement_a6a6, EqualElement_ac3c, EqualElement_ad00, EqualElement_ad71, EqualElement_b282, EqualElement_b641,
     EqualElement_baf7, EqualElement_bb39, EqualElement_bd11, EqualElement_c4bc, EqualElement_c711, EqualElement_c788,
-    EqualElement_caad, EqualElement_cbc5, EqualElement_ce5f, EqualElement_const_i8_ptr_StringEq, EqualElement_d29e,
-    EqualElement_d87d, EqualElement_dc20, EqualElement_dc96, EqualElement_e13a, EqualElement_e5e1, EqualElement_f41a,
-    EqualElement_f5be, EqualElement_f956, EqualElement_i32_equal_to_i32, EqualElement_pair_OpIndex_i32_c3a8,
-    EqualElement_u32_equal_to_u32, HashElement_Hash_BlockIndex_1_0, HashElement_Hash_MemoryAddress_1_0,
-    HashElement_Hash_ObjectField_1_0, HashElement_Hash_V_None__1_0, HashElement_Hash_V_String__1_0,
-    HashElement_Hash_WasmCodePointer_1_0, HashElement_Hash_i32_1_0, HashElement_Hash_pair_OpIndex_i32_1_0,
-    HashElement_Hash_u32_1_0, HashElement_Hasher_0_8, HashElement_hash_BasePage_ptr_0_8,
-    HashElement_hash_MutablePage_ptr_0_8, HashKey_8aa7, HashKey_96a3, HashKey_Hash_023b, HashKey_Hash_0358,
-    HashKey_Hash_05a1, HashKey_Hash_085d, HashKey_Hash_08b6, HashKey_Hash_09ae, HashKey_Hash_0ba6, HashKey_Hash_0e9a,
-    HashKey_Hash_0ef8, HashKey_Hash_0f0e, HashKey_Hash_0f34, HashKey_Hash_1082, HashKey_Hash_10c6, HashKey_Hash_11e3,
-    HashKey_Hash_1367, HashKey_Hash_1443, HashKey_Hash_15de, HashKey_Hash_1650, HashKey_Hash_1817, HashKey_Hash_1a35,
-    HashKey_Hash_1abf, HashKey_Hash_1bc7, HashKey_Hash_1d54, HashKey_Hash_1f32, HashKey_Hash_1f99, HashKey_Hash_225d,
-    HashKey_Hash_2283, HashKey_Hash_240e, HashKey_Hash_2910, HashKey_Hash_2a64, HashKey_Hash_2a7e, HashKey_Hash_2c09,
-    HashKey_Hash_2cb1, HashKey_Hash_2db9, HashKey_Hash_30c5, HashKey_Hash_30d6, HashKey_Hash_30d9, HashKey_Hash_30fa,
-    HashKey_Hash_31ea, HashKey_Hash_3269, HashKey_Hash_3710, HashKey_Hash_3c15, HashKey_Hash_3d57, HashKey_Hash_3e90,
-    HashKey_Hash_413b, HashKey_Hash_43ad, HashKey_Hash_455f, HashKey_Hash_457d, HashKey_Hash_4743, HashKey_Hash_4871,
-    HashKey_Hash_496f, HashKey_Hash_4a8f, HashKey_Hash_4afa, HashKey_Hash_4d49, HashKey_Hash_4d9e, HashKey_Hash_54dd,
-    HashKey_Hash_5519, HashKey_Hash_5624, HashKey_Hash_5678, HashKey_Hash_5746, HashKey_Hash_5763, HashKey_Hash_5784,
-    HashKey_Hash_58f8, HashKey_Hash_5958, HashKey_Hash_5b5a, HashKey_Hash_5cd2, HashKey_Hash_5db1, HashKey_Hash_6315,
-    HashKey_Hash_6345, HashKey_Hash_659b, HashKey_Hash_65c4, HashKey_Hash_680a, HashKey_Hash_6a1f, HashKey_Hash_6a3e,
-    HashKey_Hash_6a83, HashKey_Hash_6b5d, HashKey_Hash_6dd0, HashKey_Hash_6f2c, HashKey_Hash_6f70, HashKey_Hash_702c,
-    HashKey_Hash_7145, HashKey_Hash_73c4, HashKey_Hash_743b, HashKey_Hash_74d4, HashKey_Hash_75d3, HashKey_Hash_75e8,
-    HashKey_Hash_75ee, HashKey_Hash_760f, HashKey_Hash_77aa, HashKey_Hash_77ee, HashKey_Hash_789b, HashKey_Hash_79b9,
-    HashKey_Hash_7a0e, HashKey_Hash_7e5d, HashKey_Hash_8271, HashKey_Hash_8377, HashKey_Hash_8440, HashKey_Hash_84d8,
-    HashKey_Hash_876d, HashKey_Hash_88ad, HashKey_Hash_89f8, HashKey_Hash_8a1e, HashKey_Hash_8a9a, HashKey_Hash_8bee,
-    HashKey_Hash_8ea2, HashKey_Hash_8f0e, HashKey_Hash_8f1e, HashKey_Hash_8f59, HashKey_Hash_901d, HashKey_Hash_9160,
-    HashKey_Hash_9445, HashKey_Hash_986c, HashKey_Hash_9909, HashKey_Hash_9963, HashKey_Hash_9987, HashKey_Hash_9ab0,
-    HashKey_Hash_9b15, HashKey_Hash_9f32, HashKey_Hash_Abort_ptr_1_0, HashKey_Hash_AllocationBlock_ptr_1_0,
-    HashKey_Hash_ArgumentsElements_ptr_1_0, HashKey_Hash_ArgumentsLength_ptr_1_0, HashKey_Hash_AssertInt32_ptr_1_0,
-    HashKey_Hash_AssertPeeled_ptr_1_0, HashKey_Hash_AssertRangeFloat64_ptr_1_0, HashKey_Hash_AssertRangeInt32_ptr_1_0,
-    HashKey_Hash_AssumeMap_ptr_1_0, HashKey_Hash_AssumeType_ptr_1_0, HashKey_Hash_BasicBlock_ptr_1_0,
-    HashKey_Hash_BigIntCompare_ptr_1_0, HashKey_Hash_BigIntNegate_ptr_1_0, HashKey_Hash_BlockIndex_BlockIndex_1_0,
-    HashKey_Hash_Block_ptr_1_0, HashKey_Hash_BranchIfJSReceiver_ptr_1_0, HashKey_Hash_BranchIfSmi_ptr_1_0,
-    HashKey_Hash_CallBuiltin_ptr_1_0, HashKey_Hash_CallForwardVarargs_ptr_1_0, HashKey_Hash_CallKnownBuiltin_ptr_1_0,
-    HashKey_Hash_CallKnownJSFunction_ptr_1_0, HashKey_Hash_CallRuntime_ptr_1_0, HashKey_Hash_CallSelf_ptr_1_0,
-    HashKey_Hash_CallWithArrayLike_ptr_1_0, HashKey_Hash_CallWithSpread_ptr_1_0, HashKey_Hash_Call_ptr_1_0,
-    HashKey_Hash_CheckDynamicValue_ptr_1_0, HashKey_Hash_CheckFloat64IsSmi_ptr_1_0,
+    EqualElement_caad, EqualElement_cbc5, EqualElement_ce5f, EqualElement_d29e, EqualElement_d87d, EqualElement_dc20,
+    EqualElement_dc96, EqualElement_e13a, EqualElement_e5e1, EqualElement_f41a, EqualElement_f5be, EqualElement_f956,
+    EqualElement_i32_equal_to_i32, EqualElement_pair_OpIndex_i32_c3a8, EqualElement_u32_equal_to_u32,
+    HashElement_Hash_BlockIndex_1_0, HashElement_Hash_MemoryAddress_1_0, HashElement_Hash_ObjectField_1_0,
+    HashElement_Hash_V_None__1_0, HashElement_Hash_V_String__1_0, HashElement_Hash_WasmCodePointer_1_0,
+    HashElement_Hash_i32_1_0, HashElement_Hash_pair_OpIndex_i32_1_0, HashElement_Hash_u32_1_0, HashElement_Hasher_0_8,
+    HashElement_hash_BasePage_ptr_0_8, HashElement_hash_MutablePage_ptr_0_8, HashKey_8aa7, HashKey_96a3,
+    HashKey_Hash_023b, HashKey_Hash_0358, HashKey_Hash_05a1, HashKey_Hash_085d, HashKey_Hash_08b6, HashKey_Hash_09ae,
+    HashKey_Hash_0ba6, HashKey_Hash_0e9a, HashKey_Hash_0ef8, HashKey_Hash_0f0e, HashKey_Hash_0f34, HashKey_Hash_1082,
+    HashKey_Hash_10c6, HashKey_Hash_11e3, HashKey_Hash_1367, HashKey_Hash_1443, HashKey_Hash_15de, HashKey_Hash_1650,
+    HashKey_Hash_1817, HashKey_Hash_1a35, HashKey_Hash_1abf, HashKey_Hash_1bc7, HashKey_Hash_1d54, HashKey_Hash_1f32,
+    HashKey_Hash_1f99, HashKey_Hash_225d, HashKey_Hash_2283, HashKey_Hash_240e, HashKey_Hash_2910, HashKey_Hash_2a64,
+    HashKey_Hash_2a7e, HashKey_Hash_2c09, HashKey_Hash_2cb1, HashKey_Hash_2db9, HashKey_Hash_30c5, HashKey_Hash_30d6,
+    HashKey_Hash_30d9, HashKey_Hash_30fa, HashKey_Hash_31ea, HashKey_Hash_3269, HashKey_Hash_3710, HashKey_Hash_3c15,
+    HashKey_Hash_3d57, HashKey_Hash_3e90, HashKey_Hash_413b, HashKey_Hash_43ad, HashKey_Hash_455f, HashKey_Hash_457d,
+    HashKey_Hash_4743, HashKey_Hash_4871, HashKey_Hash_496f, HashKey_Hash_4a8f, HashKey_Hash_4afa, HashKey_Hash_4d49,
+    HashKey_Hash_4d9e, HashKey_Hash_54dd, HashKey_Hash_5519, HashKey_Hash_5624, HashKey_Hash_5678, HashKey_Hash_5746,
+    HashKey_Hash_5763, HashKey_Hash_5784, HashKey_Hash_58f8, HashKey_Hash_5958, HashKey_Hash_5b5a, HashKey_Hash_5cd2,
+    HashKey_Hash_5db1, HashKey_Hash_6315, HashKey_Hash_6345, HashKey_Hash_659b, HashKey_Hash_65c4, HashKey_Hash_680a,
+    HashKey_Hash_6a1f, HashKey_Hash_6a3e, HashKey_Hash_6a83, HashKey_Hash_6b5d, HashKey_Hash_6dd0, HashKey_Hash_6f2c,
+    HashKey_Hash_6f70, HashKey_Hash_702c, HashKey_Hash_7145, HashKey_Hash_73c4, HashKey_Hash_743b, HashKey_Hash_74d4,
+    HashKey_Hash_75d3, HashKey_Hash_75e8, HashKey_Hash_75ee, HashKey_Hash_760f, HashKey_Hash_77aa, HashKey_Hash_77ee,
+    HashKey_Hash_789b, HashKey_Hash_79b9, HashKey_Hash_7a0e, HashKey_Hash_7e5d, HashKey_Hash_8271, HashKey_Hash_8377,
+    HashKey_Hash_8440, HashKey_Hash_84d8, HashKey_Hash_876d, HashKey_Hash_88ad, HashKey_Hash_89f8, HashKey_Hash_8a1e,
+    HashKey_Hash_8a9a, HashKey_Hash_8bee, HashKey_Hash_8ea2, HashKey_Hash_8f0e, HashKey_Hash_8f1e, HashKey_Hash_8f59,
+    HashKey_Hash_901d, HashKey_Hash_9160, HashKey_Hash_9445, HashKey_Hash_986c, HashKey_Hash_9909, HashKey_Hash_9963,
+    HashKey_Hash_9987, HashKey_Hash_9ab0, HashKey_Hash_9b15, HashKey_Hash_9f32, HashKey_Hash_Abort_ptr_1_0,
+    HashKey_Hash_AllocationBlock_ptr_1_0, HashKey_Hash_ArgumentsElements_ptr_1_0, HashKey_Hash_ArgumentsLength_ptr_1_0,
+    HashKey_Hash_AssertInt32_ptr_1_0, HashKey_Hash_AssertPeeled_ptr_1_0, HashKey_Hash_AssertRangeFloat64_ptr_1_0,
+    HashKey_Hash_AssertRangeInt32_ptr_1_0, HashKey_Hash_AssumeMap_ptr_1_0, HashKey_Hash_AssumeType_ptr_1_0,
+    HashKey_Hash_BasicBlock_ptr_1_0, HashKey_Hash_BigIntCompare_ptr_1_0, HashKey_Hash_BigIntNegate_ptr_1_0,
+    HashKey_Hash_BlockIndex_BlockIndex_1_0, HashKey_Hash_Block_ptr_1_0, HashKey_Hash_BranchIfJSReceiver_ptr_1_0,
+    HashKey_Hash_BranchIfSmi_ptr_1_0, HashKey_Hash_CallBuiltin_ptr_1_0, HashKey_Hash_CallForwardVarargs_ptr_1_0,
+    HashKey_Hash_CallKnownBuiltin_ptr_1_0, HashKey_Hash_CallKnownJSFunction_ptr_1_0, HashKey_Hash_CallRuntime_ptr_1_0,
+    HashKey_Hash_CallSelf_ptr_1_0, HashKey_Hash_CallWithArrayLike_ptr_1_0, HashKey_Hash_CallWithSpread_ptr_1_0,
+    HashKey_Hash_Call_ptr_1_0, HashKey_Hash_CheckDynamicValue_ptr_1_0, HashKey_Hash_CheckFloat64IsSmi_ptr_1_0,
     HashKey_Hash_CheckHeapObject_ptr_1_0, HashKey_Hash_CheckHomomorphicMap_ptr_1_0,
     HashKey_Hash_CheckInstanceType_ptr_1_0, HashKey_Hash_CheckInt32Condition_ptr_1_0,
     HashKey_Hash_CheckInt32IsSmi_ptr_1_0, HashKey_Hash_CheckIntPtrIsSmi_ptr_1_0, HashKey_Hash_CheckMaglevType_ptr_1_0,
@@ -621,26 +621,27 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
     container_internal_map_slot_type_i32_GapMoveTargets_5722a,
     container_internal_map_slot_type_i32_GapMoveTargets_701de, map_slot_type,
     map_slot_type_BasicBlock_ptr_MaybeSnapshot, map_slot_type_BlockIndex_f6c8,
-    map_slot_type_DeoptFrame_ptr_pair_Register_i32, map_slot_type_NodeBase_ptr_Snapshot,
-    map_slot_type_OpIndex_ZoneVector_OpIndex, map_slot_type_V_String__7626, map_slot_type_i32_ec83,
-    map_slot_type_pair_OpIndex_i32_36c9, map_slot_type_u32_Snapshot, map_slot_type_usize_Handle_HeapNumber,
+    map_slot_type_DeoptFrame_ptr_pair_Register_i32, map_slot_type_NodeBase_ptr_Snapshot, map_slot_type_OpIndex_10c9,
+    map_slot_type_OpIndex_167a, map_slot_type_OpIndex_ZoneVector_OpIndex, map_slot_type_OpIndex_ca8e,
+    map_slot_type_Phi_ptr_2336, map_slot_type_V_String__7626, map_slot_type_i32_ec83,
+    map_slot_type_pair_OpIndex_i32_36c9, map_slot_type_string_HeapEntry_ptr, map_slot_type_u32_Snapshot,
+    map_slot_type_usize_Handle_HeapNumber,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{
     HashEq_Eq, HashEq_Hash, StringEq, StringHash,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::hash_policy_traits::{
     hash_policy_traits, hash_policy_traits_27db, hash_policy_traits_28b8, hash_policy_traits_2972,
-    hash_policy_traits_32d4, hash_policy_traits_38ac, hash_policy_traits_3f48, hash_policy_traits_4288,
-    hash_policy_traits_491c, hash_policy_traits_4b9c, hash_policy_traits_5583, hash_policy_traits_57ed,
-    hash_policy_traits_6732, hash_policy_traits_6817, hash_policy_traits_6b5c, hash_policy_traits_84c8,
-    hash_policy_traits_9039, hash_policy_traits_9a25, hash_policy_traits_FlatHashMapPolicy_u32_u32,
+    hash_policy_traits_2eed, hash_policy_traits_32d4, hash_policy_traits_38ac, hash_policy_traits_4288,
+    hash_policy_traits_491c, hash_policy_traits_4b9c, hash_policy_traits_5583, hash_policy_traits_6732,
+    hash_policy_traits_6817, hash_policy_traits_6b5c, hash_policy_traits_84c8, hash_policy_traits_9039,
+    hash_policy_traits_9a25, hash_policy_traits_FlatHashMapPolicy_u32_u32,
     hash_policy_traits_FlatHashSetPolicy_Tagged_String_, hash_policy_traits_FlatHashSetPolicy_V_None_,
     hash_policy_traits_ac24, hash_policy_traits_b36b, hash_policy_traits_b779, hash_policy_traits_c186,
-    hash_policy_traits_c702, hash_policy_traits_cd7b, hash_policy_traits_e3f1, hash_policy_traits_f1c5,
-    hash_policy_traits_f58b,
+    hash_policy_traits_cd7b, hash_policy_traits_e3f1, hash_policy_traits_f58b,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::hashtable_control_bytes::{
-    BitMask_u32_16, GroupSse2Impl, ctrl_t, ctrl_t_, op_ne,
+    BitMask, GroupSse2Impl, ctrl_t, ctrl_t_, op_ne,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     AllocPolicy, AllocPolicy_P_16_8_4_16, AllocPolicy_P_16_8_8_16, AllocPolicy_P_24_8_8_24, AllocPolicy_P_32_8_24_32,
@@ -671,8 +672,8 @@ use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     raw_hash_set_4141_EmplaceDecomposable, raw_hash_set_4141_iterator, raw_hash_set_4215,
     raw_hash_set_4215_EmplaceDecomposable, raw_hash_set_4215_iterator, raw_hash_set_49ce, raw_hash_set_4bd7,
     raw_hash_set_4d9d, raw_hash_set_4d9d_EmplaceDecomposable, raw_hash_set_4d9d_const_iterator,
-    raw_hash_set_4d9d_iterator, raw_hash_set_560e, raw_hash_set_567d, raw_hash_set_567d_iterator, raw_hash_set_5795,
-    raw_hash_set_5e65, raw_hash_set_5e65_EmplaceDecomposable, raw_hash_set_5e65_iterator, raw_hash_set_6103,
+    raw_hash_set_4d9d_iterator, raw_hash_set_567d, raw_hash_set_567d_iterator, raw_hash_set_5795, raw_hash_set_5e65,
+    raw_hash_set_5e65_EmplaceDecomposable, raw_hash_set_5e65_iterator, raw_hash_set_6103,
     raw_hash_set_6103_EmplaceDecomposable, raw_hash_set_6103_iterator, raw_hash_set_66dd,
     raw_hash_set_66dd_EmplaceDecomposable, raw_hash_set_66dd_iterator, raw_hash_set_6822,
     raw_hash_set_6822_EmplaceDecomposable, raw_hash_set_6822_iterator, raw_hash_set_687d,
@@ -721,7 +722,7 @@ pub unsafe fn AllocateBackingArray_4_ZoneAllocator_i8(alloc_: *mut rt::c_void, n
 }
 
 pub unsafe fn AllocateBackingArray_8_ZoneAllocator_i8(alloc_: *mut rt::c_void, n: usize) -> *mut rt::c_void {
-    Allocate_ZoneAllocator_i8_ptr::<AlignedType<8, *mut rt::c_void>>(alloc_ as *mut ZoneAllocator<i8>, n)
+    Allocate_ZoneAllocator_i8_ptr::<AlignedType<8>>(alloc_ as *mut ZoneAllocator<i8>, n)
 }
 
 pub unsafe fn DeallocateBackingArray_4_allocator_i8(alloc_: *mut rt::c_void, backing_array: *mut rt::c_void, n: usize) {
@@ -1485,8 +1486,8 @@ pub static DtorPolicy_R_0049_p: rt::Const<DtorPolicy> = rt::Const::new(DtorPolic
 });
 
 pub static DtorPolicy_R_264e_p: rt::Const<DtorPolicy> = rt::Const::new(DtorPolicy {
-    slot_size: size_of::<map_slot_type<*mut Phi, SnapshotTableKey_ValueNode_ptr_NoKeyData>>() as u32,
-    slot_align_mask: (align_of::<map_slot_type<*mut Phi, SnapshotTableKey_ValueNode_ptr_NoKeyData>>() - 1) as u16,
+    slot_size: size_of::<map_slot_type_Phi_ptr_2336>() as u32,
+    slot_align_mask: (align_of::<map_slot_type_Phi_ptr_2336>() - 1) as u16,
     destroy_slot: Some(raw_hash_set_9085::container_internal_destroy_slot_fn_impl_void_ptr_void_ptr_5e3b9),
 });
 
@@ -1496,11 +1497,7 @@ pub static DtorPolicy_R_3e06_p: rt::Const<DtorPolicy> = rt::Const::new(DtorPolic
     destroy_slot: Some(raw_hash_set_2e8c::container_internal_destroy_slot_fn_impl_void_ptr_void_ptr_4e28e),
 });
 
-pub static DtorPolicy_R_e387_p: rt::Const<DtorPolicy> = rt::Const::new(DtorPolicy {
-    slot_size: size_of::<map_slot_type<string, *mut HeapEntry>>() as u32,
-    slot_align_mask: (align_of::<map_slot_type<string, *mut HeapEntry>>() - 1) as u16,
-    destroy_slot: Some(raw_hash_set_560e::container_internal_destroy_slot_fn_impl_void_ptr_void_ptr_fde79),
-});
+pub static DtorPolicy_R_e387_p: rt::Const<DtorPolicy> = rt::Const::new(DtorPolicy { slot_size: size_of::<map_slot_type_string_HeapEntry_ptr>() as u32, slot_align_mask: (align_of::<map_slot_type_string_HeapEntry_ptr>() - 1) as u16, destroy_slot: Some(container_internal_raw_hash_set_60269::<FlatHashMapPolicy_string_HeapEntry_ptr>::container_internal_destroy_slot_fn_impl_void_ptr_void_ptr_fde79) });
 
 pub static DtorPolicy_R_1332_p: rt::Const<DtorPolicy> = rt::Const::new(DtorPolicy {
     slot_size: size_of::<map_slot_type<OpIndex, BlockIndex>>() as u32,
@@ -1533,8 +1530,8 @@ pub static DtorPolicy_R_dc0a_p: rt::Const<DtorPolicy> = rt::Const::new(DtorPolic
 });
 
 pub static DtorPolicy_R_d993_p: rt::Const<DtorPolicy> = rt::Const::new(DtorPolicy {
-    slot_size: size_of::<map_slot_type<OpIndex, SnapshotTableKey_bool_NoKeyData>>() as u32,
-    slot_align_mask: (align_of::<map_slot_type<OpIndex, SnapshotTableKey_bool_NoKeyData>>() - 1) as u16,
+    slot_size: size_of::<map_slot_type_OpIndex_ca8e>() as u32,
+    slot_align_mask: (align_of::<map_slot_type_OpIndex_ca8e>() - 1) as u16,
     destroy_slot: Some(raw_hash_set_f65d::container_internal_destroy_slot_fn_impl_void_ptr_void_ptr_b8fb7),
 });
 
@@ -1675,8 +1672,8 @@ pub static DtorPolicy_R_326b_p: rt::Const<DtorPolicy> = rt::Const::new(DtorPolic
 });
 
 pub static DtorPolicy_R_e2fd_p: rt::Const<DtorPolicy> = rt::Const::new(DtorPolicy {
-    slot_size: size_of::<map_slot_type<OpIndex, SnapshotTableKey_MapMaskAndOr_NoKeyData>>() as u32,
-    slot_align_mask: (align_of::<map_slot_type<OpIndex, SnapshotTableKey_MapMaskAndOr_NoKeyData>>() - 1) as u16,
+    slot_size: size_of::<map_slot_type_OpIndex_10c9>() as u32,
+    slot_align_mask: (align_of::<map_slot_type_OpIndex_10c9>() - 1) as u16,
     destroy_slot: Some(raw_hash_set_6103::container_internal_destroy_slot_fn_impl_void_ptr_void_ptr_4510d),
 });
 
@@ -1725,8 +1722,8 @@ pub static DtorPolicy_R_30da_p: rt::Const<DtorPolicy> = rt::Const::new(DtorPolic
 });
 
 pub static DtorPolicy_R_5461_p: rt::Const<DtorPolicy> = rt::Const::new(DtorPolicy {
-    slot_size: size_of::<map_slot_type<OpIndex, SnapshotTableKey_ValueType_NoKeyData>>() as u32,
-    slot_align_mask: (align_of::<map_slot_type<OpIndex, SnapshotTableKey_ValueType_NoKeyData>>() - 1) as u16,
+    slot_size: size_of::<map_slot_type_OpIndex_167a>() as u32,
+    slot_align_mask: (align_of::<map_slot_type_OpIndex_167a>() - 1) as u16,
     destroy_slot: Some(raw_hash_set_66dd::container_internal_destroy_slot_fn_impl_void_ptr_void_ptr_5061c),
 });
 
@@ -1914,7 +1911,7 @@ impl raw_hash_set_1302 {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -2011,7 +2008,7 @@ impl raw_hash_set_1302 {
                     if Self::equal_to(this, key, slot) {
                         return pair_2a25::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -2157,7 +2154,7 @@ impl raw_hash_set_1302 {
                     let new_slot = new_slots.add(new_index);
                     Self::transfer_map_slot_type_BasePage_ptr_isize_ptr(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -2177,7 +2174,7 @@ impl raw_hash_set_1302 {
 impl raw_hash_set_9600 {
     #[inline]
     pub unsafe fn is_soo(this: *const Self) -> bool {
-        Self::SooEnabled::<internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>>()
+        Self::SooEnabled::<internal_Tagged_351e1<Union_JSObject_bc8a>>()
             && Self::maybe_invalid_capacity(this).is_small()
     }
 
@@ -2187,9 +2184,7 @@ impl raw_hash_set_9600 {
     #[inline(never)]
     pub unsafe fn new_raw_hash_set_9600_ref(that: *mut Self) -> Self {
         let this = Self {
-            common_: if common_policy_traits::<FlatHashSetPolicy_f50e>::transfer_uses_memcpy::<true>()
-                || !Self::is_full_soo(that)
-            {
+            common_: if common_policy_traits_2f96::transfer_uses_memcpy::<true>() || !Self::is_full_soo(that) {
                 *Self::common(that)
             } else {
                 CommonFields::new_full_soo_tag_t(
@@ -2220,7 +2215,7 @@ impl raw_hash_set_9600 {
     #[inline]
     pub unsafe fn insert_Tagged_CppGCManagedBase_0(
         this: *mut Self,
-        value: *const internal_Tagged_c3d49<CppGCManagedBase, Tagged_HeapObject>,
+        value: *const internal_Tagged_c3d49<CppGCManagedBase>,
     ) -> pair<raw_hash_set_9600_iterator, bool> {
         Self::emplace_Tagged_CppGCManagedBase_ref_0(this, value)
     }
@@ -2228,7 +2223,7 @@ impl raw_hash_set_9600 {
     #[inline]
     pub unsafe fn insert_Tagged_CppHeapExternalObject_0(
         this: *mut Self,
-        value: *const internal_Tagged_c3d49<CppHeapExternalObject, Tagged_HeapObject>,
+        value: *const internal_Tagged_c3d49<CppHeapExternalObject>,
     ) -> pair<raw_hash_set_9600_iterator, bool> {
         Self::emplace_8732(this, value)
     }
@@ -2236,7 +2231,7 @@ impl raw_hash_set_9600 {
     #[inline]
     pub unsafe fn insert_Tagged_ExternalString_0(
         this: *mut Self,
-        value: *const internal_Tagged_c3d49<ExternalString, Tagged_HeapObject>,
+        value: *const internal_Tagged_c3d49<ExternalString>,
     ) -> pair<raw_hash_set_9600_iterator, bool> {
         Self::emplace_Tagged_ExternalString_ref_0(this, value)
     }
@@ -2244,7 +2239,7 @@ impl raw_hash_set_9600 {
     #[inline]
     pub unsafe fn insert_Tagged_JSObject_0(
         this: *mut Self,
-        value: *const internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        value: *const internal_Tagged_c3d49<JSObject>,
     ) -> pair<raw_hash_set_9600_iterator, bool> {
         Self::emplace_Tagged_JSObject_ref_0(this, value)
     }
@@ -2252,9 +2247,9 @@ impl raw_hash_set_9600 {
     #[inline]
     pub unsafe fn emplace_Tagged_CppGCManagedBase_ref_0(
         this: *mut Self,
-        args: *const internal_Tagged_c3d49<CppGCManagedBase, Tagged_HeapObject>,
+        args: *const internal_Tagged_c3d49<CppGCManagedBase>,
     ) -> pair<raw_hash_set_9600_iterator, bool> {
-        hash_policy_traits::<FlatHashSetPolicy_f50e>::apply_2d92(
+        hash_policy_traits_2eed::apply_2d92(
             &mut raw_hash_set_9600_EmplaceDecomposable { s: this, _of: std::marker::PhantomData },
             args,
         )
@@ -2263,9 +2258,9 @@ impl raw_hash_set_9600 {
     #[inline]
     pub unsafe fn emplace_8732(
         this: *mut Self,
-        args: *const internal_Tagged_c3d49<CppHeapExternalObject, Tagged_HeapObject>,
+        args: *const internal_Tagged_c3d49<CppHeapExternalObject>,
     ) -> pair<raw_hash_set_9600_iterator, bool> {
-        hash_policy_traits::<FlatHashSetPolicy_f50e>::apply_2d77(
+        hash_policy_traits_2eed::apply_2d77(
             &mut raw_hash_set_9600_EmplaceDecomposable { s: this, _of: std::marker::PhantomData },
             args,
         )
@@ -2274,9 +2269,9 @@ impl raw_hash_set_9600 {
     #[inline]
     pub unsafe fn emplace_Tagged_ExternalString_ref_0(
         this: *mut Self,
-        args: *const internal_Tagged_c3d49<ExternalString, Tagged_HeapObject>,
+        args: *const internal_Tagged_c3d49<ExternalString>,
     ) -> pair<raw_hash_set_9600_iterator, bool> {
-        hash_policy_traits::<FlatHashSetPolicy_f50e>::apply_1254(
+        hash_policy_traits_2eed::apply_1254(
             &mut raw_hash_set_9600_EmplaceDecomposable { s: this, _of: std::marker::PhantomData },
             args,
         )
@@ -2285,9 +2280,9 @@ impl raw_hash_set_9600 {
     #[inline]
     pub unsafe fn emplace_Tagged_JSObject_ref_0(
         this: *mut Self,
-        args: *const internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        args: *const internal_Tagged_c3d49<JSObject>,
     ) -> pair<raw_hash_set_9600_iterator, bool> {
-        hash_policy_traits::<FlatHashSetPolicy_f50e>::apply_58df(
+        hash_policy_traits_2eed::apply_58df(
             &mut raw_hash_set_9600_EmplaceDecomposable { s: this, _of: std::marker::PhantomData },
             args,
         )
@@ -2296,23 +2291,23 @@ impl raw_hash_set_9600 {
     #[inline(always)]
     pub unsafe fn hash_of_Tagged_ea67_ptr(
         this: *const Self,
-        slot: *mut internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>,
+        slot: *mut internal_Tagged_351e1<Union_JSObject_bc8a>,
     ) -> usize {
-        hash_policy_traits::<FlatHashSetPolicy_f50e>::apply_5e0c(
+        hash_policy_traits_2eed::apply_5e0c(
             HashElement_Hasher_0_8::container_internal_new_T_usize_42673(
                 *Self::hash_ref_const(this),
                 (*Self::common_const(this)).seed().seed(),
             ),
-            common_policy_traits::<FlatHashSetPolicy_f50e>::container_internal_element_T_85_c9d7d(slot),
+            common_policy_traits_2f96::container_internal_element_T_85_c9d7d(slot),
         )
     }
 
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_soo_Tagged_CppGCManagedBase(
         this: *mut Self,
-        key: *const internal_Tagged_c3d49<CppGCManagedBase, Tagged_HeapObject>,
+        key: *const internal_Tagged_c3d49<CppGCManagedBase>,
     ) -> pair_388b {
-        let mut slot = Self::single_slot::<internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>>(this);
+        let mut slot = Self::single_slot::<internal_Tagged_351e1<Union_JSObject_bc8a>>(this);
         let force_sampling: bool = if Self::empty_when_small(this) {
             if !Self::should_sample_soo(this) {
                 CommonFields::set_full_soo(Self::common(this));
@@ -2330,7 +2325,7 @@ impl raw_hash_set_9600 {
             v_1.key = *key;
             v_1
         };
-        slot = Self::to_slot::<internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>>(
+        slot = Self::to_slot::<internal_Tagged_351e1<Union_JSObject_bc8a>>(
             GrowSooTableToNextCapacityAndPrepareInsert::<8>(
                 Self::common(this),
                 Self::container_internal_GetPolicyFunctions_9bc23(),
@@ -2345,9 +2340,9 @@ impl raw_hash_set_9600 {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_soo_Tagged_CppHeapExternalObject(
         this: *mut Self,
-        key: *const internal_Tagged_c3d49<CppHeapExternalObject, Tagged_HeapObject>,
+        key: *const internal_Tagged_c3d49<CppHeapExternalObject>,
     ) -> pair_388b {
-        let mut slot = Self::single_slot::<internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>>(this);
+        let mut slot = Self::single_slot::<internal_Tagged_351e1<Union_JSObject_bc8a>>(this);
         let force_sampling: bool = if Self::empty_when_small(this) {
             if !Self::should_sample_soo(this) {
                 CommonFields::set_full_soo(Self::common(this));
@@ -2365,7 +2360,7 @@ impl raw_hash_set_9600 {
             v_1.key = *key;
             v_1
         };
-        slot = Self::to_slot::<internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>>(
+        slot = Self::to_slot::<internal_Tagged_351e1<Union_JSObject_bc8a>>(
             GrowSooTableToNextCapacityAndPrepareInsert::<8>(
                 Self::common(this),
                 Self::container_internal_GetPolicyFunctions_9bc23(),
@@ -2380,9 +2375,9 @@ impl raw_hash_set_9600 {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_soo_Tagged_ExternalString(
         this: *mut Self,
-        key: *const internal_Tagged_c3d49<ExternalString, Tagged_HeapObject>,
+        key: *const internal_Tagged_c3d49<ExternalString>,
     ) -> pair_388b {
-        let mut slot = Self::single_slot::<internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>>(this);
+        let mut slot = Self::single_slot::<internal_Tagged_351e1<Union_JSObject_bc8a>>(this);
         let force_sampling: bool = if Self::empty_when_small(this) {
             if !Self::should_sample_soo(this) {
                 CommonFields::set_full_soo(Self::common(this));
@@ -2400,7 +2395,7 @@ impl raw_hash_set_9600 {
             v_1.key = *key;
             v_1
         };
-        slot = Self::to_slot::<internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>>(
+        slot = Self::to_slot::<internal_Tagged_351e1<Union_JSObject_bc8a>>(
             GrowSooTableToNextCapacityAndPrepareInsert::<8>(
                 Self::common(this),
                 Self::container_internal_GetPolicyFunctions_9bc23(),
@@ -2415,9 +2410,9 @@ impl raw_hash_set_9600 {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_soo_Tagged_JSObject(
         this: *mut Self,
-        key: *const internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        key: *const internal_Tagged_c3d49<JSObject>,
     ) -> pair_388b {
-        let mut slot = Self::single_slot::<internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>>(this);
+        let mut slot = Self::single_slot::<internal_Tagged_351e1<Union_JSObject_bc8a>>(this);
         let force_sampling: bool = if Self::empty_when_small(this) {
             if !Self::should_sample_soo(this) {
                 CommonFields::set_full_soo(Self::common(this));
@@ -2435,7 +2430,7 @@ impl raw_hash_set_9600 {
             v_1.key = *key;
             v_1
         };
-        slot = Self::to_slot::<internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>>(
+        slot = Self::to_slot::<internal_Tagged_351e1<Union_JSObject_bc8a>>(
             GrowSooTableToNextCapacityAndPrepareInsert::<8>(
                 Self::common(this),
                 Self::container_internal_GetPolicyFunctions_9bc23(),
@@ -2450,7 +2445,7 @@ impl raw_hash_set_9600 {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small_Tagged_CppGCManagedBase(
         this: *mut Self,
-        key: *const internal_Tagged_c3d49<CppGCManagedBase, Tagged_HeapObject>,
+        key: *const internal_Tagged_c3d49<CppGCManagedBase>,
     ) -> pair_388b {
         Self::find_or_prepare_insert_soo_Tagged_CppGCManagedBase(this, key)
     }
@@ -2458,7 +2453,7 @@ impl raw_hash_set_9600 {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small_Tagged_CppHeapExternalObject(
         this: *mut Self,
-        key: *const internal_Tagged_c3d49<CppHeapExternalObject, Tagged_HeapObject>,
+        key: *const internal_Tagged_c3d49<CppHeapExternalObject>,
     ) -> pair_388b {
         Self::find_or_prepare_insert_soo_Tagged_CppHeapExternalObject(this, key)
     }
@@ -2466,7 +2461,7 @@ impl raw_hash_set_9600 {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small_Tagged_ExternalString(
         this: *mut Self,
-        key: *const internal_Tagged_c3d49<ExternalString, Tagged_HeapObject>,
+        key: *const internal_Tagged_c3d49<ExternalString>,
     ) -> pair_388b {
         Self::find_or_prepare_insert_soo_Tagged_ExternalString(this, key)
     }
@@ -2474,7 +2469,7 @@ impl raw_hash_set_9600 {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small_Tagged_JSObject(
         this: *mut Self,
-        key: *const internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        key: *const internal_Tagged_c3d49<JSObject>,
     ) -> pair_388b {
         Self::find_or_prepare_insert_soo_Tagged_JSObject(this, key)
     }
@@ -2482,7 +2477,7 @@ impl raw_hash_set_9600 {
     #[inline]
     pub unsafe fn find_or_prepare_insert_large_Tagged_CppGCManagedBase(
         this: *mut Self,
-        key: internal_Tagged_c3d49<CppGCManagedBase, Tagged_HeapObject>,
+        key: internal_Tagged_c3d49<CppGCManagedBase>,
     ) -> pair_388b {
         Self::prefetch_heap_block(this);
         let hash = Self::hash_of_T::<CppGCManagedBase>(this, key);
@@ -2490,7 +2485,7 @@ impl raw_hash_set_9600 {
         let mut seq = probe(ProbeCapacity { capacity: cap }, hash);
         let h2 = H2(hash);
         let ctrl = Self::control(this) as *const ctrl_t;
-        let slot_array = Self::slot_array::<internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>>(this, cap);
+        let slot_array = Self::slot_array::<internal_Tagged_351e1<Union_JSObject_bc8a>>(this, cap);
         loop {
             // Loading the group before slot prefetch decreases critical path latency.
             let g = GroupSse2Impl::new(ctrl.add(probe_seq_16::offset(&raw const seq)));
@@ -2506,7 +2501,7 @@ impl raw_hash_set_9600 {
                     if Self::equal_to::<CppGCManagedBase>(this, key, slot) {
                         return pair_388b::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -2538,7 +2533,7 @@ impl raw_hash_set_9600 {
                     )
                 };
                 return pair_388b::__Cr_new_T_T_155_a811d(
-                    Self::to_slot::<internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>>(slot),
+                    Self::to_slot::<internal_Tagged_351e1<Union_JSObject_bc8a>>(slot),
                     true,
                 );
             }
@@ -2549,7 +2544,7 @@ impl raw_hash_set_9600 {
     #[inline]
     pub unsafe fn find_or_prepare_insert_large_Tagged_CppHeapExternalObject(
         this: *mut Self,
-        key: internal_Tagged_c3d49<CppHeapExternalObject, Tagged_HeapObject>,
+        key: internal_Tagged_c3d49<CppHeapExternalObject>,
     ) -> pair_388b {
         Self::prefetch_heap_block(this);
         let hash = Self::hash_of_T::<CppHeapExternalObject>(this, key);
@@ -2557,7 +2552,7 @@ impl raw_hash_set_9600 {
         let mut seq = probe(ProbeCapacity { capacity: cap }, hash);
         let h2 = H2(hash);
         let ctrl = Self::control(this) as *const ctrl_t;
-        let slot_array = Self::slot_array::<internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>>(this, cap);
+        let slot_array = Self::slot_array::<internal_Tagged_351e1<Union_JSObject_bc8a>>(this, cap);
         loop {
             // Loading the group before slot prefetch decreases critical path latency.
             let g = GroupSse2Impl::new(ctrl.add(probe_seq_16::offset(&raw const seq)));
@@ -2573,7 +2568,7 @@ impl raw_hash_set_9600 {
                     if Self::equal_to::<CppHeapExternalObject>(this, key, slot) {
                         return pair_388b::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -2605,7 +2600,7 @@ impl raw_hash_set_9600 {
                     )
                 };
                 return pair_388b::__Cr_new_T_T_155_a811d(
-                    Self::to_slot::<internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>>(slot),
+                    Self::to_slot::<internal_Tagged_351e1<Union_JSObject_bc8a>>(slot),
                     true,
                 );
             }
@@ -2616,7 +2611,7 @@ impl raw_hash_set_9600 {
     #[inline]
     pub unsafe fn find_or_prepare_insert_large_Tagged_ExternalString(
         this: *mut Self,
-        key: internal_Tagged_c3d49<ExternalString, Tagged_HeapObject>,
+        key: internal_Tagged_c3d49<ExternalString>,
     ) -> pair_388b {
         Self::prefetch_heap_block(this);
         let hash = Self::hash_of_T::<ExternalString>(this, key);
@@ -2624,7 +2619,7 @@ impl raw_hash_set_9600 {
         let mut seq = probe(ProbeCapacity { capacity: cap }, hash);
         let h2 = H2(hash);
         let ctrl = Self::control(this) as *const ctrl_t;
-        let slot_array = Self::slot_array::<internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>>(this, cap);
+        let slot_array = Self::slot_array::<internal_Tagged_351e1<Union_JSObject_bc8a>>(this, cap);
         loop {
             // Loading the group before slot prefetch decreases critical path latency.
             let g = GroupSse2Impl::new(ctrl.add(probe_seq_16::offset(&raw const seq)));
@@ -2640,7 +2635,7 @@ impl raw_hash_set_9600 {
                     if Self::equal_to::<ExternalString>(this, key, slot) {
                         return pair_388b::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -2672,7 +2667,7 @@ impl raw_hash_set_9600 {
                     )
                 };
                 return pair_388b::__Cr_new_T_T_155_a811d(
-                    Self::to_slot::<internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>>(slot),
+                    Self::to_slot::<internal_Tagged_351e1<Union_JSObject_bc8a>>(slot),
                     true,
                 );
             }
@@ -2683,7 +2678,7 @@ impl raw_hash_set_9600 {
     #[inline]
     pub unsafe fn find_or_prepare_insert_large_Tagged_JSObject(
         this: *mut Self,
-        key: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        key: internal_Tagged_c3d49<JSObject>,
     ) -> pair_388b {
         Self::prefetch_heap_block(this);
         let hash = Self::hash_of_T::<JSObject>(this, key);
@@ -2691,7 +2686,7 @@ impl raw_hash_set_9600 {
         let mut seq = probe(ProbeCapacity { capacity: cap }, hash);
         let h2 = H2(hash);
         let ctrl = Self::control(this) as *const ctrl_t;
-        let slot_array = Self::slot_array::<internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>>(this, cap);
+        let slot_array = Self::slot_array::<internal_Tagged_351e1<Union_JSObject_bc8a>>(this, cap);
         loop {
             // Loading the group before slot prefetch decreases critical path latency.
             let g = GroupSse2Impl::new(ctrl.add(probe_seq_16::offset(&raw const seq)));
@@ -2707,7 +2702,7 @@ impl raw_hash_set_9600 {
                     if Self::equal_to::<JSObject>(this, key, slot) {
                         return pair_388b::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -2739,7 +2734,7 @@ impl raw_hash_set_9600 {
                     )
                 };
                 return pair_388b::__Cr_new_T_T_155_a811d(
-                    Self::to_slot::<internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>>(slot),
+                    Self::to_slot::<internal_Tagged_351e1<Union_JSObject_bc8a>>(slot),
                     true,
                 );
             }
@@ -2750,7 +2745,7 @@ impl raw_hash_set_9600 {
     #[inline]
     pub unsafe fn find_or_prepare_insert_Tagged_CppGCManagedBase(
         this: *mut Self,
-        key: *const internal_Tagged_c3d49<CppGCManagedBase, Tagged_HeapObject>,
+        key: *const internal_Tagged_c3d49<CppGCManagedBase>,
     ) -> pair_388b {
         if Self::is_small(this) {
             Self::find_or_prepare_insert_small_Tagged_CppGCManagedBase(this, key)
@@ -2762,7 +2757,7 @@ impl raw_hash_set_9600 {
     #[inline]
     pub unsafe fn find_or_prepare_insert_Tagged_CppHeapExternalObject(
         this: *mut Self,
-        key: *const internal_Tagged_c3d49<CppHeapExternalObject, Tagged_HeapObject>,
+        key: *const internal_Tagged_c3d49<CppHeapExternalObject>,
     ) -> pair_388b {
         if Self::is_small(this) {
             Self::find_or_prepare_insert_small_Tagged_CppHeapExternalObject(this, key)
@@ -2774,7 +2769,7 @@ impl raw_hash_set_9600 {
     #[inline]
     pub unsafe fn find_or_prepare_insert_Tagged_ExternalString(
         this: *mut Self,
-        key: *const internal_Tagged_c3d49<ExternalString, Tagged_HeapObject>,
+        key: *const internal_Tagged_c3d49<ExternalString>,
     ) -> pair_388b {
         if Self::is_small(this) {
             Self::find_or_prepare_insert_small_Tagged_ExternalString(this, key)
@@ -2786,7 +2781,7 @@ impl raw_hash_set_9600 {
     #[inline]
     pub unsafe fn find_or_prepare_insert_Tagged_JSObject(
         this: *mut Self,
-        key: *const internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        key: *const internal_Tagged_c3d49<JSObject>,
     ) -> pair_388b {
         if Self::is_small(this) {
             Self::find_or_prepare_insert_small_Tagged_JSObject(this, key)
@@ -2809,10 +2804,9 @@ impl raw_hash_set_9600 {
     ) {
         let new_capacity = NextCapacity(old_capacity);
         let set = common as *mut Self;
-        let old_slots_ptr = Self::to_slot::<internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>>(old_slots);
+        let old_slots_ptr = Self::to_slot::<internal_Tagged_351e1<Union_JSObject_bc8a>>(old_slots);
         let new_ctrl = (*common).control();
-        let new_slots =
-            Self::slot_array::<internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>>(set, new_capacity);
+        let new_slots = Self::slot_array::<internal_Tagged_351e1<Union_JSObject_bc8a>>(set, new_capacity);
         let mut group_index: usize = 0;
         while group_index < old_capacity {
             let old_g = GroupSse2Impl::new(old_ctrl.add(group_index));
@@ -2850,7 +2844,7 @@ impl raw_hash_set_9600 {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_a8323(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -2913,7 +2907,7 @@ impl raw_hash_set_acbb_const_iterator {
 
 impl raw_hash_set_9085_const_iterator {
     #[inline]
-    pub unsafe fn unchecked_deref(self) -> *const pair<*mut Phi, SnapshotTableKey_ValueNode_ptr_NoKeyData> {
+    pub unsafe fn unchecked_deref(self) -> *const pair_Phi_ptr_13cd {
         self.inner_.container_internal_unchecked_deref_const_e2db5()
     }
 }
@@ -3043,7 +3037,7 @@ impl raw_hash_set_3740 {
                             this, ctrl.add(offset), slot_array.add(offset) as *mut rt::c_void
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -3113,7 +3107,7 @@ impl raw_hash_set_3740 {
     ) -> bool {
         hash_policy_traits_2972::apply_8d8e(
             {
-                let mut v_1 = rt::room!(EqualElement_Tagged_HeapObject_KeyEqualSafe);
+                let mut v_1 = rt::room!(EqualElement<Tagged_HeapObject, Object_KeyEqualSafe>);
                 v_1.rhs = key;
                 _ = *Self::eq_ref_const(this);
                 v_1
@@ -3203,7 +3197,7 @@ impl raw_hash_set_3740 {
                     if Self::equal_to_Tagged_HeapObject(this, key, slot) {
                         return pair_9a22::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -3358,7 +3352,7 @@ impl raw_hash_set_3740 {
                     let new_slot = new_slots.add(new_index);
                     Self::transfer_map_slot_type_2485_ptr(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -3493,7 +3487,7 @@ impl raw_hash_set_6822 {
                     if Self::container_internal_equal_to_T_T_const_3790_f9e6b(this, key, slot) {
                         return pair_30bf::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -3603,7 +3597,7 @@ impl raw_hash_set_6822 {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_ce0eb::<true>(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -3723,7 +3717,7 @@ impl raw_hash_set_026a {
                     if Self::container_internal_equal_to_T_T_const_3790_f9e6b(this, key, slot) {
                         return pair_21d0::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -3826,7 +3820,7 @@ impl raw_hash_set_026a {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_ce0eb::<true>(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -3976,7 +3970,7 @@ impl raw_hash_set_49ce {
                     if Self::container_internal_equal_to_T_T_const_3790_f9e6b(this, key, slot) {
                         return pair_f170::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -4103,7 +4097,7 @@ impl raw_hash_set_49ce {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_ce0eb::<true>(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -4232,7 +4226,7 @@ impl raw_hash_set_9335 {
                     if Self::container_internal_equal_to_T_T_const_3790_f9e6b(this, key, slot) {
                         return pair_3ed8::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -4359,7 +4353,7 @@ impl raw_hash_set_9335 {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_ce0eb::<true>(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -4476,7 +4470,7 @@ impl raw_hash_set_5795 {
                     if Self::container_internal_equal_to_T_T_const_3790_f9e6b(this, key, slot) {
                         return pair_1a51::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -4586,7 +4580,7 @@ impl raw_hash_set_5795 {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_ce0eb::<true>(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -4713,7 +4707,7 @@ impl raw_hash_set_78a6 {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -4833,7 +4827,7 @@ impl raw_hash_set_78a6 {
                     if Self::equal_to_i32(this, key, slot) {
                         return pair::<*mut map_slot_type_i32_ec83, bool>::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -4973,7 +4967,7 @@ impl raw_hash_set_78a6 {
                     let new_slot = new_slots.add(new_index);
                     Self::transfer_map_slot_type_i32_ec83_ptr(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -5080,7 +5074,7 @@ impl raw_hash_set_8904 {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -5217,7 +5211,7 @@ impl raw_hash_set_8904 {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -5345,7 +5339,7 @@ impl raw_hash_set_8904 {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_ce0eb::<false>(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -5464,7 +5458,7 @@ impl raw_hash_set_c8d2 {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -5591,7 +5585,7 @@ impl raw_hash_set_c8d2 {
                     if Self::equal_to_u32_map_slot_type_u32_u32_ptr(this, key, slot) {
                         return pair_map_slot_type_u32_u32_ptr_bool::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -5701,7 +5695,7 @@ impl raw_hash_set_c8d2 {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_ce0eb::<true>(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -5852,7 +5846,7 @@ impl raw_hash_set_8d60 {
                     if Self::container_internal_equal_to_T_T_const_3790_6eb1f::<Block>(this, key, slot) {
                         return pair_eee0::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -5993,7 +5987,7 @@ impl raw_hash_set_8d60 {
                     let new_slot = new_slots.add(new_index);
                     Self::transfer_map_slot_type_Block_ptr_BlockPhis_ptr(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -6114,7 +6108,7 @@ impl raw_hash_set_567d {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -6241,7 +6235,7 @@ impl raw_hash_set_567d {
                     if Self::equal_to_BlockIndex(this, key, slot) {
                         return pair::<*mut map_slot_type_BlockIndex_f6c8, bool>::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -6384,7 +6378,7 @@ impl raw_hash_set_567d {
                     let new_slot = new_slots.add(new_index);
                     Self::transfer_map_slot_type_BlockIndex_f6c8_ptr(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -6507,7 +6501,7 @@ impl raw_hash_set_795e {
                             this, ctrl.add(offset), slot_array.add(offset) as *mut rt::c_void
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -6645,7 +6639,7 @@ impl raw_hash_set_795e {
                     if Self::equal_to_MemoryAddress(this, key, slot) {
                         return pair_6eba::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -6757,7 +6751,7 @@ impl raw_hash_set_795e {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_91d2d::<true>(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -6904,7 +6898,7 @@ impl raw_hash_set_fec1 {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -7044,7 +7038,7 @@ impl raw_hash_set_fec1 {
                     let new_slot = new_slots.add(new_index);
                     Self::transfer_map_slot_type_OpIndex_ZoneVector_OpIndex_ptr(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -7199,7 +7193,7 @@ impl raw_hash_set_5e65 {
                     if Self::equal_to_OpIndex_ref(this, key, slot) {
                         return pair_8706::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -7339,7 +7333,7 @@ impl raw_hash_set_5e65 {
                     let new_slot = new_slots.add(new_index);
                     Self::transfer_map_slot_type_OpIndex_BaseData_ptr(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -7614,7 +7608,7 @@ impl raw_hash_set_8f82 {
                     if Self::equal_to_OpIndex_ref(this, key, slot) {
                         return pair_02e7::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -7749,7 +7743,7 @@ impl raw_hash_set_8f82 {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_ce0eb::<true>(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -7771,11 +7765,11 @@ impl raw_hash_set_f65d {
         reservation_size: usize,
         hash: Hash<OpIndex>,
         eq: __Cr_equal_to_7c429<OpIndex>,
-        alloc_: ZoneAllocator_5e4d,
+        alloc_: ZoneAllocator<pair_const_OpIndex_22af>,
     ) {
         (*this).common_ = CommonFields::CreateDefault_0();
-        (*this).alloc_ = ZoneAllocator::<i8>::new_T::<pair<OpIndex, SnapshotTableKey_bool_NoKeyData>>(alloc_);
-        if reservation_size > Self::DefaultCapacity::<map_slot_type<OpIndex, SnapshotTableKey_bool_NoKeyData>>() {
+        (*this).alloc_ = ZoneAllocator::<i8>::new_T::<pair_const_OpIndex_22af>(alloc_);
+        if reservation_size > Self::DefaultCapacity::<map_slot_type_OpIndex_ca8e>() {
             ReserveTableToFitNewSize(
                 Self::common(this),
                 Self::container_internal_GetPolicyFunctions_51a88(),
@@ -7792,7 +7786,7 @@ impl raw_hash_set_f65d {
     #[inline]
     pub unsafe fn insert_pair_OpIndex_bb46_ref(
         this: *mut Self,
-        value: *mut pair<OpIndex, SnapshotTableKey_bool_NoKeyData>,
+        value: *mut pair_const_OpIndex_22af,
     ) -> pair<raw_hash_set_f65d_iterator, bool> {
         Self::emplace_4a3d(this, value)
     }
@@ -7800,9 +7794,9 @@ impl raw_hash_set_f65d {
     #[inline]
     pub unsafe fn emplace_4a3d(
         this: *mut Self,
-        args: *mut pair<OpIndex, SnapshotTableKey_bool_NoKeyData>,
+        args: *mut pair_const_OpIndex_22af,
     ) -> pair<raw_hash_set_f65d_iterator, bool> {
-        hash_policy_traits_f1c5::apply_6e3c(
+        hash_policy_traits::<FlatHashMapPolicy_OpIndex_259d>::apply_6e3c(
             &mut raw_hash_set_f65d_EmplaceDecomposable { s: this, _of: std::marker::PhantomData },
             args,
         )
@@ -7828,15 +7822,11 @@ impl raw_hash_set_f65d {
     pub unsafe fn container_internal_find_or_prepare_insert_small_OpIndex_OpIndex_ref_3943_e7653(
         this: *mut Self,
         key: *const OpIndex,
-    ) -> pair_ddcf {
+    ) -> pair<*mut map_slot_type_OpIndex_ca8e, bool> {
         if !Self::empty_when_small(this) {
-            if Self::equal_to_OpIndex_ref(
-                this,
-                *key,
-                Self::single_slot::<map_slot_type<OpIndex, SnapshotTableKey_bool_NoKeyData>>(this),
-            ) {
-                return pair_ddcf::__Cr_new_T_T_155_a811d(
-                    Self::single_slot::<map_slot_type<OpIndex, SnapshotTableKey_bool_NoKeyData>>(this),
+            if Self::equal_to_OpIndex_ref(this, *key, Self::single_slot::<map_slot_type_OpIndex_ca8e>(this)) {
+                return pair::<*mut map_slot_type_OpIndex_ca8e, bool>::__Cr_new_T_T_155_a811d(
+                    Self::single_slot::<map_slot_type_OpIndex_ca8e>(this),
                     false,
                 );
             }
@@ -7847,8 +7837,8 @@ impl raw_hash_set_f65d {
             v_1.key = *key;
             v_1
         };
-        pair_ddcf::__Cr_new_T_T_155_a811d(
-            Self::to_slot::<map_slot_type<OpIndex, SnapshotTableKey_bool_NoKeyData>>(PrepareInsertSmallNonSoo(
+        pair::<*mut map_slot_type_OpIndex_ca8e, bool>::__Cr_new_T_T_155_a811d(
+            Self::to_slot::<map_slot_type_OpIndex_ca8e>(PrepareInsertSmallNonSoo(
                 Self::common(this),
                 Self::container_internal_GetPolicyFunctions_51a88(),
                 &raw mut hash_key as *mut rt::c_void,
@@ -7862,14 +7852,14 @@ impl raw_hash_set_f65d {
     pub unsafe fn container_internal_find_or_prepare_insert_large_OpIndex_OpIndex_3960_75ddb(
         this: *mut Self,
         key: OpIndex,
-    ) -> pair_ddcf {
+    ) -> pair<*mut map_slot_type_OpIndex_ca8e, bool> {
         Self::prefetch_heap_block(this);
         let hash = Self::hash_of_OpIndex_ref(this, key);
         let cap = Self::capacity(this);
         let mut seq = probe(ProbeCapacity { capacity: cap }, hash);
         let h2 = H2(hash);
         let ctrl = Self::control(this) as *const ctrl_t;
-        let slot_array = Self::slot_array::<map_slot_type<OpIndex, SnapshotTableKey_bool_NoKeyData>>(this, cap);
+        let slot_array = Self::slot_array::<map_slot_type_OpIndex_ca8e>(this, cap);
         loop {
             // Loading the group before slot prefetch decreases critical path latency.
             let g = GroupSse2Impl::new(ctrl.add(probe_seq_16::offset(&raw const seq)));
@@ -7883,9 +7873,9 @@ impl raw_hash_set_f65d {
                         match_.container_internal_op_deref_const_a6164() as usize,
                     ));
                     if Self::equal_to_OpIndex_ref(this, key, slot) {
-                        return pair_ddcf::__Cr_new_T_T_155_a811d(slot, false);
+                        return pair::<*mut map_slot_type_OpIndex_ca8e, bool>::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -7916,8 +7906,8 @@ impl raw_hash_set_f65d {
                         target_group_offset,
                     )
                 };
-                return pair_ddcf::__Cr_new_T_T_155_a811d(
-                    Self::to_slot::<map_slot_type<OpIndex, SnapshotTableKey_bool_NoKeyData>>(slot),
+                return pair::<*mut map_slot_type_OpIndex_ca8e, bool>::__Cr_new_T_T_155_a811d(
+                    Self::to_slot::<map_slot_type_OpIndex_ca8e>(slot),
                     true,
                 );
             }
@@ -7929,7 +7919,7 @@ impl raw_hash_set_f65d {
     pub unsafe fn container_internal_find_or_prepare_insert_OpIndex_OpIndex_ref_4048_55dd2(
         this: *mut Self,
         key: *const OpIndex,
-    ) -> pair_ddcf {
+    ) -> pair<*mut map_slot_type_OpIndex_ca8e, bool> {
         if Self::is_small(this) {
             Self::container_internal_find_or_prepare_insert_small_OpIndex_OpIndex_ref_3943_e7653(this, key)
         } else {
@@ -7955,9 +7945,9 @@ impl raw_hash_set_f65d {
     ) {
         let new_capacity = NextCapacity(old_capacity);
         let set = common as *mut Self;
-        let old_slots_ptr = Self::to_slot::<map_slot_type<OpIndex, SnapshotTableKey_bool_NoKeyData>>(old_slots);
+        let old_slots_ptr = Self::to_slot::<map_slot_type_OpIndex_ca8e>(old_slots);
         let new_ctrl = (*common).control();
-        let new_slots = Self::slot_array::<map_slot_type<OpIndex, SnapshotTableKey_bool_NoKeyData>>(set, new_capacity);
+        let new_slots = Self::slot_array::<map_slot_type_OpIndex_ca8e>(set, new_capacity);
         let mut group_index: usize = 0;
         while group_index < old_capacity {
             let old_g = GroupSse2Impl::new(old_ctrl.add(group_index));
@@ -7995,7 +7985,7 @@ impl raw_hash_set_f65d {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_ce0eb::<true>(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -8017,12 +8007,11 @@ impl raw_hash_set_6103 {
         reservation_size: usize,
         hash: Hash<OpIndex>,
         eq: __Cr_equal_to_7c429<OpIndex>,
-        alloc_: ZoneAllocator_9cbb,
+        alloc_: ZoneAllocator<pair_const_OpIndex_0ba2>,
     ) {
         (*this).common_ = CommonFields::CreateDefault_0();
-        (*this).alloc_ = ZoneAllocator::<i8>::new_T::<pair<OpIndex, SnapshotTableKey_MapMaskAndOr_NoKeyData>>(alloc_);
-        if reservation_size > Self::DefaultCapacity::<map_slot_type<OpIndex, SnapshotTableKey_MapMaskAndOr_NoKeyData>>()
-        {
+        (*this).alloc_ = ZoneAllocator::<i8>::new_T::<pair_const_OpIndex_0ba2>(alloc_);
+        if reservation_size > Self::DefaultCapacity::<map_slot_type_OpIndex_10c9>() {
             ReserveTableToFitNewSize(
                 Self::common(this),
                 Self::container_internal_GetPolicyFunctions_69b88(),
@@ -8039,7 +8028,7 @@ impl raw_hash_set_6103 {
     #[inline]
     pub unsafe fn insert_pair_OpIndex_6a5b_ref(
         this: *mut Self,
-        value: *mut pair<OpIndex, SnapshotTableKey_MapMaskAndOr_NoKeyData>,
+        value: *mut pair_const_OpIndex_0ba2,
     ) -> pair<raw_hash_set_6103_iterator, bool> {
         Self::emplace_7ac1(this, value)
     }
@@ -8047,9 +8036,9 @@ impl raw_hash_set_6103 {
     #[inline]
     pub unsafe fn emplace_7ac1(
         this: *mut Self,
-        args: *mut pair<OpIndex, SnapshotTableKey_MapMaskAndOr_NoKeyData>,
+        args: *mut pair_const_OpIndex_0ba2,
     ) -> pair<raw_hash_set_6103_iterator, bool> {
-        hash_policy_traits_3f48::apply_cd6e(
+        hash_policy_traits::<FlatHashMapPolicy_OpIndex_2593>::apply_cd6e(
             &mut raw_hash_set_6103_EmplaceDecomposable { s: this, _of: std::marker::PhantomData },
             args,
         )
@@ -8075,15 +8064,11 @@ impl raw_hash_set_6103 {
     pub unsafe fn container_internal_find_or_prepare_insert_small_OpIndex_OpIndex_ref_3943_bf0d6(
         this: *mut Self,
         key: *const OpIndex,
-    ) -> pair_468b {
+    ) -> pair<*mut map_slot_type_OpIndex_10c9, bool> {
         if !Self::empty_when_small(this) {
-            if Self::equal_to_OpIndex_ref(
-                this,
-                *key,
-                Self::single_slot::<map_slot_type<OpIndex, SnapshotTableKey_MapMaskAndOr_NoKeyData>>(this),
-            ) {
-                return pair_468b::__Cr_new_T_T_155_a811d(
-                    Self::single_slot::<map_slot_type<OpIndex, SnapshotTableKey_MapMaskAndOr_NoKeyData>>(this),
+            if Self::equal_to_OpIndex_ref(this, *key, Self::single_slot::<map_slot_type_OpIndex_10c9>(this)) {
+                return pair::<*mut map_slot_type_OpIndex_10c9, bool>::__Cr_new_T_T_155_a811d(
+                    Self::single_slot::<map_slot_type_OpIndex_10c9>(this),
                     false,
                 );
             }
@@ -8094,8 +8079,8 @@ impl raw_hash_set_6103 {
             v_1.key = *key;
             v_1
         };
-        pair_468b::__Cr_new_T_T_155_a811d(
-            Self::to_slot::<map_slot_type<OpIndex, SnapshotTableKey_MapMaskAndOr_NoKeyData>>(PrepareInsertSmallNonSoo(
+        pair::<*mut map_slot_type_OpIndex_10c9, bool>::__Cr_new_T_T_155_a811d(
+            Self::to_slot::<map_slot_type_OpIndex_10c9>(PrepareInsertSmallNonSoo(
                 Self::common(this),
                 Self::container_internal_GetPolicyFunctions_69b88(),
                 &raw mut hash_key as *mut rt::c_void,
@@ -8109,14 +8094,14 @@ impl raw_hash_set_6103 {
     pub unsafe fn container_internal_find_or_prepare_insert_large_OpIndex_OpIndex_3960_b059a(
         this: *mut Self,
         key: OpIndex,
-    ) -> pair_468b {
+    ) -> pair<*mut map_slot_type_OpIndex_10c9, bool> {
         Self::prefetch_heap_block(this);
         let hash = Self::hash_of_OpIndex_ref(this, key);
         let cap = Self::capacity(this);
         let mut seq = probe(ProbeCapacity { capacity: cap }, hash);
         let h2 = H2(hash);
         let ctrl = Self::control(this) as *const ctrl_t;
-        let slot_array = Self::slot_array::<map_slot_type<OpIndex, SnapshotTableKey_MapMaskAndOr_NoKeyData>>(this, cap);
+        let slot_array = Self::slot_array::<map_slot_type_OpIndex_10c9>(this, cap);
         loop {
             // Loading the group before slot prefetch decreases critical path latency.
             let g = GroupSse2Impl::new(ctrl.add(probe_seq_16::offset(&raw const seq)));
@@ -8130,9 +8115,9 @@ impl raw_hash_set_6103 {
                         match_.container_internal_op_deref_const_a6164() as usize,
                     ));
                     if Self::equal_to_OpIndex_ref(this, key, slot) {
-                        return pair_468b::__Cr_new_T_T_155_a811d(slot, false);
+                        return pair::<*mut map_slot_type_OpIndex_10c9, bool>::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -8163,8 +8148,8 @@ impl raw_hash_set_6103 {
                         target_group_offset,
                     )
                 };
-                return pair_468b::__Cr_new_T_T_155_a811d(
-                    Self::to_slot::<map_slot_type<OpIndex, SnapshotTableKey_MapMaskAndOr_NoKeyData>>(slot),
+                return pair::<*mut map_slot_type_OpIndex_10c9, bool>::__Cr_new_T_T_155_a811d(
+                    Self::to_slot::<map_slot_type_OpIndex_10c9>(slot),
                     true,
                 );
             }
@@ -8176,7 +8161,7 @@ impl raw_hash_set_6103 {
     pub unsafe fn container_internal_find_or_prepare_insert_OpIndex_OpIndex_ref_4048_f4ca4(
         this: *mut Self,
         key: *const OpIndex,
-    ) -> pair_468b {
+    ) -> pair<*mut map_slot_type_OpIndex_10c9, bool> {
         if Self::is_small(this) {
             Self::container_internal_find_or_prepare_insert_small_OpIndex_OpIndex_ref_3943_bf0d6(this, key)
         } else {
@@ -8202,10 +8187,9 @@ impl raw_hash_set_6103 {
     ) {
         let new_capacity = NextCapacity(old_capacity);
         let set = common as *mut Self;
-        let old_slots_ptr = Self::to_slot::<map_slot_type<OpIndex, SnapshotTableKey_MapMaskAndOr_NoKeyData>>(old_slots);
+        let old_slots_ptr = Self::to_slot::<map_slot_type_OpIndex_10c9>(old_slots);
         let new_ctrl = (*common).control();
-        let new_slots =
-            Self::slot_array::<map_slot_type<OpIndex, SnapshotTableKey_MapMaskAndOr_NoKeyData>>(set, new_capacity);
+        let new_slots = Self::slot_array::<map_slot_type_OpIndex_10c9>(set, new_capacity);
         let mut group_index: usize = 0;
         while group_index < old_capacity {
             let old_g = GroupSse2Impl::new(old_ctrl.add(group_index));
@@ -8243,7 +8227,7 @@ impl raw_hash_set_6103 {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_ce0eb::<true>(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -8265,11 +8249,11 @@ impl raw_hash_set_66dd {
         reservation_size: usize,
         hash: Hash<OpIndex>,
         eq: __Cr_equal_to_7c429<OpIndex>,
-        alloc_: ZoneAllocator_6244,
+        alloc_: ZoneAllocator<pair_const_OpIndex_54da>,
     ) {
         (*this).common_ = CommonFields::CreateDefault_0();
-        (*this).alloc_ = ZoneAllocator::<i8>::new_T::<pair<OpIndex, SnapshotTableKey_ValueType_NoKeyData>>(alloc_);
-        if reservation_size > Self::DefaultCapacity::<map_slot_type<OpIndex, SnapshotTableKey_ValueType_NoKeyData>>() {
+        (*this).alloc_ = ZoneAllocator::<i8>::new_T::<pair_const_OpIndex_54da>(alloc_);
+        if reservation_size > Self::DefaultCapacity::<map_slot_type_OpIndex_167a>() {
             ReserveTableToFitNewSize(
                 Self::common(this),
                 Self::container_internal_GetPolicyFunctions_e140d(),
@@ -8286,7 +8270,7 @@ impl raw_hash_set_66dd {
     #[inline]
     pub unsafe fn insert_pair_OpIndex_fc65_ref(
         this: *mut Self,
-        value: *mut pair<OpIndex, SnapshotTableKey_ValueType_NoKeyData>,
+        value: *mut pair_const_OpIndex_54da,
     ) -> pair<raw_hash_set_66dd_iterator, bool> {
         Self::emplace_5b39(this, value)
     }
@@ -8294,9 +8278,9 @@ impl raw_hash_set_66dd {
     #[inline]
     pub unsafe fn emplace_5b39(
         this: *mut Self,
-        args: *mut pair<OpIndex, SnapshotTableKey_ValueType_NoKeyData>,
+        args: *mut pair_const_OpIndex_54da,
     ) -> pair<raw_hash_set_66dd_iterator, bool> {
-        hash_policy_traits_c702::apply_1a26(
+        hash_policy_traits::<FlatHashMapPolicy_OpIndex_6535>::apply_1a26(
             &mut raw_hash_set_66dd_EmplaceDecomposable { s: this, _of: std::marker::PhantomData },
             args,
         )
@@ -8322,15 +8306,11 @@ impl raw_hash_set_66dd {
     pub unsafe fn container_internal_find_or_prepare_insert_small_OpIndex_OpIndex_ref_3943_16987(
         this: *mut Self,
         key: *const OpIndex,
-    ) -> pair_e494 {
+    ) -> pair<*mut map_slot_type_OpIndex_167a, bool> {
         if !Self::empty_when_small(this) {
-            if Self::equal_to_OpIndex_ref(
-                this,
-                *key,
-                Self::single_slot::<map_slot_type<OpIndex, SnapshotTableKey_ValueType_NoKeyData>>(this),
-            ) {
-                return pair_e494::__Cr_new_T_T_155_a811d(
-                    Self::single_slot::<map_slot_type<OpIndex, SnapshotTableKey_ValueType_NoKeyData>>(this),
+            if Self::equal_to_OpIndex_ref(this, *key, Self::single_slot::<map_slot_type_OpIndex_167a>(this)) {
+                return pair::<*mut map_slot_type_OpIndex_167a, bool>::__Cr_new_T_T_155_a811d(
+                    Self::single_slot::<map_slot_type_OpIndex_167a>(this),
                     false,
                 );
             }
@@ -8341,8 +8321,8 @@ impl raw_hash_set_66dd {
             v_1.key = *key;
             v_1
         };
-        pair_e494::__Cr_new_T_T_155_a811d(
-            Self::to_slot::<map_slot_type<OpIndex, SnapshotTableKey_ValueType_NoKeyData>>(PrepareInsertSmallNonSoo(
+        pair::<*mut map_slot_type_OpIndex_167a, bool>::__Cr_new_T_T_155_a811d(
+            Self::to_slot::<map_slot_type_OpIndex_167a>(PrepareInsertSmallNonSoo(
                 Self::common(this),
                 Self::container_internal_GetPolicyFunctions_e140d(),
                 &raw mut hash_key as *mut rt::c_void,
@@ -8356,14 +8336,14 @@ impl raw_hash_set_66dd {
     pub unsafe fn container_internal_find_or_prepare_insert_large_OpIndex_OpIndex_3960_5174a(
         this: *mut Self,
         key: OpIndex,
-    ) -> pair_e494 {
+    ) -> pair<*mut map_slot_type_OpIndex_167a, bool> {
         Self::prefetch_heap_block(this);
         let hash = Self::hash_of_OpIndex_ref(this, key);
         let cap = Self::capacity(this);
         let mut seq = probe(ProbeCapacity { capacity: cap }, hash);
         let h2 = H2(hash);
         let ctrl = Self::control(this) as *const ctrl_t;
-        let slot_array = Self::slot_array::<map_slot_type<OpIndex, SnapshotTableKey_ValueType_NoKeyData>>(this, cap);
+        let slot_array = Self::slot_array::<map_slot_type_OpIndex_167a>(this, cap);
         loop {
             // Loading the group before slot prefetch decreases critical path latency.
             let g = GroupSse2Impl::new(ctrl.add(probe_seq_16::offset(&raw const seq)));
@@ -8377,9 +8357,9 @@ impl raw_hash_set_66dd {
                         match_.container_internal_op_deref_const_a6164() as usize,
                     ));
                     if Self::equal_to_OpIndex_ref(this, key, slot) {
-                        return pair_e494::__Cr_new_T_T_155_a811d(slot, false);
+                        return pair::<*mut map_slot_type_OpIndex_167a, bool>::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -8410,8 +8390,8 @@ impl raw_hash_set_66dd {
                         target_group_offset,
                     )
                 };
-                return pair_e494::__Cr_new_T_T_155_a811d(
-                    Self::to_slot::<map_slot_type<OpIndex, SnapshotTableKey_ValueType_NoKeyData>>(slot),
+                return pair::<*mut map_slot_type_OpIndex_167a, bool>::__Cr_new_T_T_155_a811d(
+                    Self::to_slot::<map_slot_type_OpIndex_167a>(slot),
                     true,
                 );
             }
@@ -8423,7 +8403,7 @@ impl raw_hash_set_66dd {
     pub unsafe fn container_internal_find_or_prepare_insert_OpIndex_OpIndex_ref_4048_c3949(
         this: *mut Self,
         key: *const OpIndex,
-    ) -> pair_e494 {
+    ) -> pair<*mut map_slot_type_OpIndex_167a, bool> {
         if Self::is_small(this) {
             Self::container_internal_find_or_prepare_insert_small_OpIndex_OpIndex_ref_3943_16987(this, key)
         } else {
@@ -8449,10 +8429,9 @@ impl raw_hash_set_66dd {
     ) {
         let new_capacity = NextCapacity(old_capacity);
         let set = common as *mut Self;
-        let old_slots_ptr = Self::to_slot::<map_slot_type<OpIndex, SnapshotTableKey_ValueType_NoKeyData>>(old_slots);
+        let old_slots_ptr = Self::to_slot::<map_slot_type_OpIndex_167a>(old_slots);
         let new_ctrl = (*common).control();
-        let new_slots =
-            Self::slot_array::<map_slot_type<OpIndex, SnapshotTableKey_ValueType_NoKeyData>>(set, new_capacity);
+        let new_slots = Self::slot_array::<map_slot_type_OpIndex_167a>(set, new_capacity);
         let mut group_index: usize = 0;
         while group_index < old_capacity {
             let old_g = GroupSse2Impl::new(old_ctrl.add(group_index));
@@ -8490,7 +8469,7 @@ impl raw_hash_set_66dd {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_ce0eb::<true>(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -8615,7 +8594,7 @@ impl raw_hash_set_12a2 {
                     if Self::equal_to_OpIndex_ref(this, key, slot) {
                         return pair_dd3f::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -8729,7 +8708,7 @@ impl raw_hash_set_12a2 {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_ce0eb::<true>(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -8849,7 +8828,7 @@ impl raw_hash_set_4d9d {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -8965,7 +8944,7 @@ impl raw_hash_set_4d9d {
                     if Self::equal_to_V_String_(this, key, slot) {
                         return pair::<*mut map_slot_type_V_String__7626, bool>::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -9093,7 +9072,7 @@ impl raw_hash_set_4d9d {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_91d2d::<false>(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -9226,7 +9205,7 @@ impl raw_hash_set_ba4b {
                     if Self::container_internal_equal_to_T_T_const_3790_6eb1f::<BasicBlock>(this, key, slot) {
                         return pair_f7ea::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -9352,7 +9331,7 @@ impl raw_hash_set_ba4b {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_ce0eb::<true>(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -9489,7 +9468,7 @@ impl raw_hash_set_0494 {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -9614,7 +9593,7 @@ impl raw_hash_set_0494 {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_ce0eb::<true>(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -9731,7 +9710,7 @@ impl raw_hash_set_1ec0 {
                     if Self::container_internal_equal_to_T_T_const_3790_6eb1f::<BasicBlock>(this, key, slot) {
                         return pair_cdf9::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -9843,7 +9822,7 @@ impl raw_hash_set_1ec0 {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_ce0eb::<true>(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -9961,7 +9940,7 @@ impl raw_hash_set_687d {
                     if Self::container_internal_equal_to_T_T_const_3790_6eb1f::<DeoptFrame>(this, key, slot) {
                         return pair::<*mut map_slot_type_DeoptFrame_ptr_pair_Register_i32, bool>::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -10101,7 +10080,7 @@ impl raw_hash_set_687d {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_ce0eb::<false>(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -10218,7 +10197,7 @@ impl raw_hash_set_9513 {
                     if Self::container_internal_equal_to_T_T_const_3790_6eb1f::<InlinedAllocation>(this, key, slot) {
                         return pair_e98c::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -10330,7 +10309,7 @@ impl raw_hash_set_9513 {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_ce0eb::<true>(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -10478,7 +10457,7 @@ impl raw_hash_set_872d {
                     if Self::container_internal_equal_to_T_T_const_3790_6eb1f::<InlinedAllocation>(this, key, slot) {
                         return pair_13cc::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -10603,7 +10582,7 @@ impl raw_hash_set_872d {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_ce0eb::<true>(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -10712,7 +10691,7 @@ impl raw_hash_set_a668 {
                     if Self::container_internal_equal_to_T_T_const_3790_6eb1f::<LoadTaggedField>(this, key, slot) {
                         return pair_5d77::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -10826,7 +10805,7 @@ impl raw_hash_set_a668 {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_ce0eb::<true>(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -34566,7 +34545,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -34609,7 +34588,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -34652,7 +34631,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -34695,7 +34674,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -34738,7 +34717,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -34781,7 +34760,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -34821,7 +34800,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -34861,7 +34840,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -34904,7 +34883,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -34947,7 +34926,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -34987,7 +34966,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -35027,7 +35006,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -35070,7 +35049,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -35110,7 +35089,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -35150,7 +35129,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -35193,7 +35172,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -35236,7 +35215,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -35279,7 +35258,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -35322,7 +35301,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -35365,7 +35344,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -35408,7 +35387,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -35451,7 +35430,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -35494,7 +35473,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -35537,7 +35516,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -35580,7 +35559,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -35623,7 +35602,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -35666,7 +35645,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -35706,7 +35685,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -35749,7 +35728,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -35792,7 +35771,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -35835,7 +35814,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -35878,7 +35857,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -35921,7 +35900,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -35964,7 +35943,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -36007,7 +35986,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -36047,7 +36026,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -36087,7 +36066,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -36130,7 +36109,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -36173,7 +36152,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -36216,7 +36195,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -36259,7 +36238,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -36299,7 +36278,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -36339,7 +36318,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -36382,7 +36361,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -36425,7 +36404,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -36468,7 +36447,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -36511,7 +36490,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -36554,7 +36533,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -36597,7 +36576,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -36640,7 +36619,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -36683,7 +36662,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -36726,7 +36705,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -36769,7 +36748,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -36812,7 +36791,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -36855,7 +36834,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -36898,7 +36877,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -36941,7 +36920,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -36984,7 +36963,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -37027,7 +37006,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -37070,7 +37049,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -37113,7 +37092,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -37156,7 +37135,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -37199,7 +37178,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -37242,7 +37221,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -37285,7 +37264,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -37328,7 +37307,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -37371,7 +37350,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -37414,7 +37393,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -37457,7 +37436,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -37497,7 +37476,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -37540,7 +37519,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -37583,7 +37562,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -37626,7 +37605,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -37666,7 +37645,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -37709,7 +37688,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -37749,7 +37728,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -37789,7 +37768,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -37829,7 +37808,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -37872,7 +37851,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -37915,7 +37894,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -37955,7 +37934,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -37998,7 +37977,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -38041,7 +38020,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -38084,7 +38063,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -38124,7 +38103,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -38167,7 +38146,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -38210,7 +38189,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -38253,7 +38232,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -38296,7 +38275,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -38339,7 +38318,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -38382,7 +38361,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -38425,7 +38404,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -38468,7 +38447,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -38511,7 +38490,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -38554,7 +38533,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -38597,7 +38576,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -38640,7 +38619,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -38683,7 +38662,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -38726,7 +38705,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -38769,7 +38748,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -38812,7 +38791,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -38855,7 +38834,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -38898,7 +38877,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -38941,7 +38920,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -38984,7 +38963,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -39027,7 +39006,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -39070,7 +39049,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -39113,7 +39092,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -39156,7 +39135,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -39199,7 +39178,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -39242,7 +39221,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -39285,7 +39264,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -39328,7 +39307,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -39371,7 +39350,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -39414,7 +39393,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -39454,7 +39433,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -39497,7 +39476,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -39537,7 +39516,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -39580,7 +39559,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -39623,7 +39602,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -39666,7 +39645,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -39709,7 +39688,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -39752,7 +39731,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -39792,7 +39771,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -39835,7 +39814,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -39878,7 +39857,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -39921,7 +39900,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -39964,7 +39943,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -40007,7 +39986,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -40050,7 +40029,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -40090,7 +40069,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -40130,7 +40109,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -40170,7 +40149,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -40213,7 +40192,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -40256,7 +40235,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -40299,7 +40278,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -40339,7 +40318,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -40382,7 +40361,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -40425,7 +40404,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -40468,7 +40447,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -40508,7 +40487,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -40548,7 +40527,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -40591,7 +40570,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -40634,7 +40613,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -40677,7 +40656,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -40717,7 +40696,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -40760,7 +40739,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -40803,7 +40782,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -40846,7 +40825,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -40886,7 +40865,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -40926,7 +40905,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -40969,7 +40948,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -41012,7 +40991,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -41052,7 +41031,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -41092,7 +41071,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -41135,7 +41114,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -41178,7 +41157,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -41221,7 +41200,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -41261,7 +41240,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -41304,7 +41283,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -41347,7 +41326,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -41390,7 +41369,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -41433,7 +41412,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -41476,7 +41455,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -41519,7 +41498,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -41559,7 +41538,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -41599,7 +41578,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -41642,7 +41621,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -41685,7 +41664,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -41725,7 +41704,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -41768,7 +41747,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -41811,7 +41790,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -41851,7 +41830,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -41894,7 +41873,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -41937,7 +41916,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -41980,7 +41959,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -42023,7 +42002,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -42066,7 +42045,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -42106,7 +42085,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -42146,7 +42125,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -42189,7 +42168,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -42232,7 +42211,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -42275,7 +42254,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -42318,7 +42297,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -42361,7 +42340,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -42404,7 +42383,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -42447,7 +42426,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -42490,7 +42469,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -42530,7 +42509,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -42573,7 +42552,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -42616,7 +42595,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -42659,7 +42638,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -42702,7 +42681,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -42745,7 +42724,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -42788,7 +42767,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -42828,7 +42807,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -42871,7 +42850,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -42914,7 +42893,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -42957,7 +42936,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -43000,7 +42979,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -43043,7 +43022,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -43083,7 +43062,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -43126,7 +43105,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -43169,7 +43148,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -43212,7 +43191,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -43252,7 +43231,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -43292,7 +43271,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -43335,7 +43314,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -43378,7 +43357,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -43418,7 +43397,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -43461,7 +43440,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -43504,7 +43483,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -43547,7 +43526,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -43590,7 +43569,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -43633,7 +43612,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -43673,7 +43652,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -43713,7 +43692,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -43756,7 +43735,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -43799,7 +43778,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -43842,7 +43821,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -43882,7 +43861,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -43925,7 +43904,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -43968,7 +43947,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -44011,7 +43990,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -44054,7 +44033,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -44094,7 +44073,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -44137,7 +44116,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -44180,7 +44159,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -44223,7 +44202,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -44266,7 +44245,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -44309,7 +44288,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -44352,7 +44331,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -44392,7 +44371,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -44435,7 +44414,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -44478,7 +44457,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -44518,7 +44497,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -44558,7 +44537,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -44601,7 +44580,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -44644,7 +44623,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -44687,7 +44666,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -44730,7 +44709,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -44770,7 +44749,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -44810,7 +44789,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -44853,7 +44832,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -44896,7 +44875,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -44939,7 +44918,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -44982,7 +44961,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -45025,7 +45004,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -45068,7 +45047,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -45111,7 +45090,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -45154,7 +45133,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -45197,7 +45176,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -45240,7 +45219,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -45283,7 +45262,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -45323,7 +45302,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -45363,7 +45342,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -45406,7 +45385,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -45446,7 +45425,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -45489,7 +45468,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -45532,7 +45511,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -45575,7 +45554,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -45618,7 +45597,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -45661,7 +45640,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -45704,7 +45683,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -45747,7 +45726,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -45790,7 +45769,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -45833,7 +45812,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -45876,7 +45855,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -45919,7 +45898,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -45959,7 +45938,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -46002,7 +45981,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -46045,7 +46024,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -46088,7 +46067,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -46131,7 +46110,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -46174,7 +46153,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -46214,7 +46193,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -46257,7 +46236,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -46297,7 +46276,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -46337,7 +46316,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -46380,7 +46359,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -46423,7 +46402,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -46466,7 +46445,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -46506,7 +46485,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -46546,7 +46525,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -46586,7 +46565,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -46626,7 +46605,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -46666,7 +46645,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -46706,7 +46685,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -46749,7 +46728,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -46792,7 +46771,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -46835,7 +46814,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -46878,7 +46857,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -46921,7 +46900,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -46961,7 +46940,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -47001,7 +46980,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -47044,7 +47023,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -47087,7 +47066,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -47130,7 +47109,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -47173,7 +47152,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -47216,7 +47195,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -47259,7 +47238,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -47302,7 +47281,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -47345,7 +47324,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -47388,7 +47367,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -47428,7 +47407,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -47471,7 +47450,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -47511,7 +47490,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -47554,7 +47533,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -47594,7 +47573,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -47637,7 +47616,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -47680,7 +47659,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -47723,7 +47702,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -47766,7 +47745,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -47806,7 +47785,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -47849,7 +47828,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -47892,7 +47871,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -47935,7 +47914,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -47978,7 +47957,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -48018,7 +47997,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -48058,7 +48037,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -48098,7 +48077,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -48138,7 +48117,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -48178,7 +48157,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -48221,7 +48200,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -48261,7 +48240,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -48304,7 +48283,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -48344,7 +48323,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -48387,7 +48366,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -48427,7 +48406,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -48470,7 +48449,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -48513,7 +48492,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -48556,7 +48535,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -48596,7 +48575,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -48639,7 +48618,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -48679,7 +48658,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -48722,7 +48701,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -48765,7 +48744,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -48808,7 +48787,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -48851,7 +48830,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -48894,7 +48873,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -48934,7 +48913,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -48977,7 +48956,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -49017,7 +48996,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -49060,7 +49039,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -49100,7 +49079,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -49140,7 +49119,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -49183,7 +49162,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -49226,7 +49205,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -49269,7 +49248,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -49309,7 +49288,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -49352,7 +49331,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -49395,7 +49374,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -49438,7 +49417,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -49481,7 +49460,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -49524,7 +49503,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -49567,7 +49546,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -49610,7 +49589,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -49653,7 +49632,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -49696,7 +49675,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -49739,7 +49718,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -49782,7 +49761,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -49825,7 +49804,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -49868,7 +49847,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -49911,7 +49890,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -49954,7 +49933,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -49997,7 +49976,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -50040,7 +50019,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -50083,7 +50062,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -50126,7 +50105,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -50169,7 +50148,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -50212,7 +50191,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -50255,7 +50234,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -50298,7 +50277,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -50341,7 +50320,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -50384,7 +50363,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -50427,7 +50406,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -50470,7 +50449,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -50513,7 +50492,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -50556,7 +50535,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -50599,7 +50578,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -50643,7 +50622,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -50686,7 +50665,7 @@ impl raw_hash_set_34eb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -74874,7 +74853,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -74943,7 +74922,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -75012,7 +74991,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -75081,7 +75060,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -75150,7 +75129,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -75219,7 +75198,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -75288,7 +75267,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -75357,7 +75336,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -75426,7 +75405,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -75495,7 +75474,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -75564,7 +75543,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -75633,7 +75612,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -75702,7 +75681,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -75771,7 +75750,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -75840,7 +75819,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -75909,7 +75888,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -75978,7 +75957,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -76047,7 +76026,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -76116,7 +76095,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -76185,7 +76164,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -76254,7 +76233,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -76323,7 +76302,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -76392,7 +76371,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -76461,7 +76440,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -76530,7 +76509,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -76599,7 +76578,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -76668,7 +76647,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -76737,7 +76716,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -76806,7 +76785,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -76875,7 +76854,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -76944,7 +76923,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -77013,7 +76992,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -77082,7 +77061,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -77151,7 +77130,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -77220,7 +77199,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -77289,7 +77268,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -77358,7 +77337,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -77427,7 +77406,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -77496,7 +77475,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -77565,7 +77544,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -77634,7 +77613,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -77703,7 +77682,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -77772,7 +77751,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -77841,7 +77820,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -77910,7 +77889,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -77979,7 +77958,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -78048,7 +78027,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -78117,7 +78096,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -78186,7 +78165,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -78255,7 +78234,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -78324,7 +78303,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -78393,7 +78372,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -78462,7 +78441,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -78531,7 +78510,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -78600,7 +78579,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -78669,7 +78648,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -78738,7 +78717,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -78807,7 +78786,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -78876,7 +78855,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -78945,7 +78924,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -79014,7 +78993,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -79083,7 +79062,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -79152,7 +79131,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -79221,7 +79200,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -79290,7 +79269,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -79359,7 +79338,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -79428,7 +79407,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -79497,7 +79476,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -79566,7 +79545,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -79635,7 +79614,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -79704,7 +79683,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -79773,7 +79752,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -79842,7 +79821,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -79911,7 +79890,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -79980,7 +79959,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -80049,7 +80028,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -80118,7 +80097,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -80187,7 +80166,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -80256,7 +80235,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -80325,7 +80304,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -80394,7 +80373,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -80463,7 +80442,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -80532,7 +80511,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -80601,7 +80580,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -80670,7 +80649,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -80739,7 +80718,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -80808,7 +80787,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -80877,7 +80856,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -80946,7 +80925,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -81015,7 +80994,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -81084,7 +81063,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -81153,7 +81132,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -81222,7 +81201,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -81291,7 +81270,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -81360,7 +81339,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -81429,7 +81408,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -81498,7 +81477,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -81567,7 +81546,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -81636,7 +81615,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -81705,7 +81684,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -81774,7 +81753,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -81843,7 +81822,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -81912,7 +81891,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -81981,7 +81960,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -82050,7 +82029,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -82119,7 +82098,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -82188,7 +82167,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -82257,7 +82236,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -82326,7 +82305,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -82395,7 +82374,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -82464,7 +82443,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -82533,7 +82512,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -82602,7 +82581,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -82671,7 +82650,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -82740,7 +82719,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -82809,7 +82788,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -82878,7 +82857,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -82947,7 +82926,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -83016,7 +82995,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -83085,7 +83064,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -83154,7 +83133,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -83223,7 +83202,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -83292,7 +83271,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -83361,7 +83340,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -83430,7 +83409,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -83499,7 +83478,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -83568,7 +83547,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -83637,7 +83616,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -83706,7 +83685,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -83775,7 +83754,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -83844,7 +83823,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -83913,7 +83892,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -83982,7 +83961,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -84051,7 +84030,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -84120,7 +84099,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -84189,7 +84168,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -84258,7 +84237,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -84327,7 +84306,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -84396,7 +84375,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -84465,7 +84444,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -84534,7 +84513,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -84603,7 +84582,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -84672,7 +84651,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -84741,7 +84720,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -84810,7 +84789,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -84879,7 +84858,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -84948,7 +84927,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -85017,7 +84996,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -85086,7 +85065,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -85155,7 +85134,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -85224,7 +85203,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -85293,7 +85272,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -85362,7 +85341,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -85431,7 +85410,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -85500,7 +85479,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -85569,7 +85548,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -85638,7 +85617,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -85707,7 +85686,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -85776,7 +85755,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -85845,7 +85824,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -85914,7 +85893,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -85983,7 +85962,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -86052,7 +86031,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -86121,7 +86100,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -86190,7 +86169,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -86259,7 +86238,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -86328,7 +86307,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -86397,7 +86376,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -86466,7 +86445,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -86535,7 +86514,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -86604,7 +86583,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -86673,7 +86652,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -86742,7 +86721,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -86811,7 +86790,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -86880,7 +86859,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -86949,7 +86928,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -87018,7 +86997,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -87087,7 +87066,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -87156,7 +87135,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -87225,7 +87204,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -87294,7 +87273,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -87363,7 +87342,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -87432,7 +87411,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -87501,7 +87480,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -87570,7 +87549,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -87639,7 +87618,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -87708,7 +87687,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -87777,7 +87756,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -87846,7 +87825,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -87915,7 +87894,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -87984,7 +87963,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -88053,7 +88032,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -88122,7 +88101,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -88191,7 +88170,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -88260,7 +88239,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -88329,7 +88308,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -88398,7 +88377,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -88467,7 +88446,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -88536,7 +88515,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -88605,7 +88584,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -88674,7 +88653,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -88743,7 +88722,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -88812,7 +88791,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -88881,7 +88860,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -88950,7 +88929,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -89019,7 +88998,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -89088,7 +89067,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -89157,7 +89136,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -89226,7 +89205,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -89295,7 +89274,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -89364,7 +89343,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -89433,7 +89412,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -89502,7 +89481,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -89571,7 +89550,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -89640,7 +89619,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -89709,7 +89688,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -89778,7 +89757,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -89847,7 +89826,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -89916,7 +89895,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -89985,7 +89964,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -90054,7 +90033,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -90123,7 +90102,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -90192,7 +90171,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -90261,7 +90240,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -90330,7 +90309,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -90399,7 +90378,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -90468,7 +90447,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -90537,7 +90516,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -90606,7 +90585,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -90675,7 +90654,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -90744,7 +90723,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -90813,7 +90792,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -90882,7 +90861,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -90951,7 +90930,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -91020,7 +90999,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -91089,7 +91068,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -91158,7 +91137,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -91227,7 +91206,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -91296,7 +91275,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -91365,7 +91344,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -91434,7 +91413,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -91503,7 +91482,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -91572,7 +91551,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -91641,7 +91620,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -91710,7 +91689,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -91779,7 +91758,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -91848,7 +91827,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -91917,7 +91896,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -91986,7 +91965,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -92055,7 +92034,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -92124,7 +92103,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -92193,7 +92172,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -92262,7 +92241,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -92331,7 +92310,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -92400,7 +92379,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -92469,7 +92448,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -92538,7 +92517,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -92607,7 +92586,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -92676,7 +92655,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -92745,7 +92724,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -92814,7 +92793,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -92883,7 +92862,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -92952,7 +92931,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -93021,7 +93000,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -93090,7 +93069,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -93159,7 +93138,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -93228,7 +93207,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -93297,7 +93276,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -93366,7 +93345,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -93435,7 +93414,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -93504,7 +93483,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -93573,7 +93552,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -93642,7 +93621,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -93711,7 +93690,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -93780,7 +93759,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -93849,7 +93828,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -93918,7 +93897,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -93987,7 +93966,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -94056,7 +94035,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -94125,7 +94104,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -94194,7 +94173,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -94263,7 +94242,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -94332,7 +94311,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -94401,7 +94380,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -94470,7 +94449,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -94539,7 +94518,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -94608,7 +94587,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -94677,7 +94656,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -94746,7 +94725,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -94815,7 +94794,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -94884,7 +94863,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -94953,7 +94932,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -95022,7 +95001,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -95091,7 +95070,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -95160,7 +95139,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -95229,7 +95208,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -95298,7 +95277,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -95367,7 +95346,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -95436,7 +95415,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -95505,7 +95484,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -95574,7 +95553,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -95643,7 +95622,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -95712,7 +95691,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -95781,7 +95760,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -95850,7 +95829,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -95919,7 +95898,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -95988,7 +95967,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -96057,7 +96036,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -96126,7 +96105,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -96195,7 +96174,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -96264,7 +96243,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -96333,7 +96312,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -96402,7 +96381,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -96471,7 +96450,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -96540,7 +96519,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -96609,7 +96588,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -96678,7 +96657,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -96747,7 +96726,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -96816,7 +96795,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -96885,7 +96864,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -96954,7 +96933,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -97023,7 +97002,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -97092,7 +97071,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -97161,7 +97140,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -97230,7 +97209,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -97299,7 +97278,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -97368,7 +97347,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -97437,7 +97416,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -97506,7 +97485,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -97575,7 +97554,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -97644,7 +97623,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -97713,7 +97692,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -97782,7 +97761,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -97851,7 +97830,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -97920,7 +97899,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -97989,7 +97968,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -98058,7 +98037,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -98127,7 +98106,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -98196,7 +98175,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -98265,7 +98244,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -98334,7 +98313,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -98403,7 +98382,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -98472,7 +98451,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -98541,7 +98520,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -98610,7 +98589,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -98679,7 +98658,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -98748,7 +98727,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -98817,7 +98796,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -98886,7 +98865,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -98955,7 +98934,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -99024,7 +99003,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -99093,7 +99072,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -99162,7 +99141,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -99231,7 +99210,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -99300,7 +99279,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -99369,7 +99348,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -99438,7 +99417,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -99507,7 +99486,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -99576,7 +99555,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -99645,7 +99624,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -99714,7 +99693,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -99783,7 +99762,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -99852,7 +99831,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -99921,7 +99900,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -99990,7 +99969,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -100059,7 +100038,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -100128,7 +100107,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -100197,7 +100176,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -100266,7 +100245,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -100335,7 +100314,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -100404,7 +100383,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -100473,7 +100452,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -100542,7 +100521,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -100611,7 +100590,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -100680,7 +100659,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -100749,7 +100728,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -100818,7 +100797,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -100887,7 +100866,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -100956,7 +100935,7 @@ impl raw_hash_set_34eb {
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -110154,7 +110133,7 @@ impl raw_hash_set_34eb {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_ce0eb::<true>(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -110278,7 +110257,7 @@ impl raw_hash_set_fabf {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -110399,7 +110378,7 @@ impl raw_hash_set_fabf {
                     if Self::equal_to_ObjectField(this, key, slot) {
                         return pair_15e0::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -110503,7 +110482,7 @@ impl raw_hash_set_fabf {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_91d2d::<true>(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -110525,13 +110504,11 @@ impl raw_hash_set_9085 {
         reservation_size: usize,
         hash: HashEq_Hash<*mut Phi>,
         eq: HashEq_Eq<*mut Phi>,
-        alloc_: ZoneAllocator_f68d,
+        alloc_: ZoneAllocator<pair_Phi_ptr_13cd>,
     ) {
         (*this).common_ = CommonFields::CreateDefault_0();
-        (*this).alloc_ = ZoneAllocator::<i8>::new_T::<pair<*mut Phi, SnapshotTableKey_ValueNode_ptr_NoKeyData>>(alloc_);
-        if reservation_size
-            > Self::DefaultCapacity::<map_slot_type<*mut Phi, SnapshotTableKey_ValueNode_ptr_NoKeyData>>()
-        {
+        (*this).alloc_ = ZoneAllocator::<i8>::new_T::<pair_Phi_ptr_13cd>(alloc_);
+        if reservation_size > Self::DefaultCapacity::<map_slot_type_Phi_ptr_2336>() {
             ReserveTableToFitNewSize(
                 Self::common(this),
                 Self::container_internal_GetPolicyFunctions_a4d8a(),
@@ -110548,13 +110525,19 @@ impl raw_hash_set_9085 {
     #[inline]
     pub unsafe fn construct_2c83(
         this: *mut Self,
-        slot: *mut map_slot_type<*mut Phi, SnapshotTableKey_ValueNode_ptr_NoKeyData>,
+        slot: *mut map_slot_type_Phi_ptr_2336,
         args: *const piecewise_construct_t,
         args_3: *mut __Cr_tuple_39ed7<*mut *mut Phi>,
         args_4: *mut __Cr_tuple_ae173,
     ) {
-        let mut alloc_ = ZoneAllocator_f68d::new_T::<i8>(*Self::char_alloc_ref(this));
-        common_policy_traits_313e::construct_e0a5(&raw mut alloc_, slot, args, args_3, args_4);
+        let mut alloc_ = ZoneAllocator::<pair_Phi_ptr_13cd>::new_T::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashMapPolicy_Phi_ptr_04f0>::construct_e0a5(
+            &raw mut alloc_,
+            slot,
+            args,
+            args_3,
+            args_4,
+        );
     }
 
     #[inline]
@@ -110577,15 +110560,15 @@ impl raw_hash_set_9085 {
     pub unsafe fn container_internal_find_or_prepare_insert_small_Phi_ptr_Phi_ptr_ref_3943_5abf9(
         this: *mut Self,
         key: *const *mut Phi,
-    ) -> pair_9777 {
+    ) -> pair<*mut map_slot_type_Phi_ptr_2336, bool> {
         if !Self::empty_when_small(this) {
             if Self::container_internal_equal_to_T_T_const_3790_6eb1f::<Phi>(
                 this,
                 *key,
-                Self::single_slot::<map_slot_type<*mut Phi, SnapshotTableKey_ValueNode_ptr_NoKeyData>>(this),
+                Self::single_slot::<map_slot_type_Phi_ptr_2336>(this),
             ) {
-                return pair_9777::__Cr_new_T_T_155_a811d(
-                    Self::single_slot::<map_slot_type<*mut Phi, SnapshotTableKey_ValueNode_ptr_NoKeyData>>(this),
+                return pair::<*mut map_slot_type_Phi_ptr_2336, bool>::__Cr_new_T_T_155_a811d(
+                    Self::single_slot::<map_slot_type_Phi_ptr_2336>(this),
                     false,
                 );
             }
@@ -110596,22 +110579,31 @@ impl raw_hash_set_9085 {
             v_1.key = *key;
             v_1
         };
-        pair_9777::__Cr_new_T_T_155_a811d(Self::to_slot::<map_slot_type<*mut Phi, SnapshotTableKey_ValueNode_ptr_NoKeyData>>(PrepareInsertSmallNonSoo(Self::common(this), Self::container_internal_GetPolicyFunctions_a4d8a(), &raw mut hash_key as *mut rt::c_void, Some(container_internal_HashKey_Hash_Phi_ptr_1_0_700d5::container_internal_GetHash_void_ptr_usize_72b97))), true)
+        pair::<*mut map_slot_type_Phi_ptr_2336, bool>::__Cr_new_T_T_155_a811d(
+            Self::to_slot::<map_slot_type_Phi_ptr_2336>(PrepareInsertSmallNonSoo(
+                Self::common(this),
+                Self::container_internal_GetPolicyFunctions_a4d8a(),
+                &raw mut hash_key as *mut rt::c_void,
+                Some(
+                    container_internal_HashKey_Hash_Phi_ptr_1_0_700d5::container_internal_GetHash_void_ptr_usize_72b97,
+                ),
+            )),
+            true,
+        )
     }
 
     #[inline]
     pub unsafe fn container_internal_find_or_prepare_insert_large_Phi_ptr_Phi_ptr_3960_24783(
         this: *mut Self,
         key: *mut Phi,
-    ) -> pair_9777 {
+    ) -> pair<*mut map_slot_type_Phi_ptr_2336, bool> {
         Self::prefetch_heap_block(this);
         let hash = Self::container_internal_hash_of_T_const_3796_7a571(this, key);
         let cap = Self::capacity(this);
         let mut seq = probe(ProbeCapacity { capacity: cap }, hash);
         let h2 = H2(hash);
         let ctrl = Self::control(this) as *const ctrl_t;
-        let slot_array =
-            Self::slot_array::<map_slot_type<*mut Phi, SnapshotTableKey_ValueNode_ptr_NoKeyData>>(this, cap);
+        let slot_array = Self::slot_array::<map_slot_type_Phi_ptr_2336>(this, cap);
         loop {
             // Loading the group before slot prefetch decreases critical path latency.
             let g = GroupSse2Impl::new(ctrl.add(probe_seq_16::offset(&raw const seq)));
@@ -110625,9 +110617,9 @@ impl raw_hash_set_9085 {
                         match_.container_internal_op_deref_const_a6164() as usize,
                     ));
                     if Self::container_internal_equal_to_T_T_const_3790_6eb1f::<Phi>(this, key, slot) {
-                        return pair_9777::__Cr_new_T_T_155_a811d(slot, false);
+                        return pair::<*mut map_slot_type_Phi_ptr_2336, bool>::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -110651,8 +110643,8 @@ impl raw_hash_set_9085 {
                         target_group_offset,
                     )
                 };
-                return pair_9777::__Cr_new_T_T_155_a811d(
-                    Self::to_slot::<map_slot_type<*mut Phi, SnapshotTableKey_ValueNode_ptr_NoKeyData>>(slot),
+                return pair::<*mut map_slot_type_Phi_ptr_2336, bool>::__Cr_new_T_T_155_a811d(
+                    Self::to_slot::<map_slot_type_Phi_ptr_2336>(slot),
                     true,
                 );
             }
@@ -110664,7 +110656,7 @@ impl raw_hash_set_9085 {
     pub unsafe fn container_internal_find_or_prepare_insert_Phi_ptr_Phi_ptr_ref_4048_6f53f(
         this: *mut Self,
         key: *const *mut Phi,
-    ) -> pair_9777 {
+    ) -> pair<*mut map_slot_type_Phi_ptr_2336, bool> {
         if Self::is_small(this) {
             Self::container_internal_find_or_prepare_insert_small_Phi_ptr_Phi_ptr_ref_3943_5abf9(this, key)
         } else {
@@ -110675,7 +110667,7 @@ impl raw_hash_set_9085 {
     #[inline]
     pub unsafe fn emplace_at_e452(
         this: *mut Self,
-        slot: *mut map_slot_type<*mut Phi, SnapshotTableKey_ValueNode_ptr_NoKeyData>,
+        slot: *mut map_slot_type_Phi_ptr_2336,
         args: *const piecewise_construct_t,
         args_3: *mut __Cr_tuple_39ed7<*mut *mut Phi>,
         args_4: *mut __Cr_tuple_ae173,
@@ -110686,9 +110678,7 @@ impl raw_hash_set_9085 {
     }
 
     #[inline]
-    pub unsafe fn unchecked_deref_const_iterator(
-        it: raw_hash_set_9085_const_iterator,
-    ) -> *const pair<*mut Phi, SnapshotTableKey_ValueNode_ptr_NoKeyData> {
+    pub unsafe fn unchecked_deref_const_iterator(it: raw_hash_set_9085_const_iterator) -> *const pair_Phi_ptr_13cd {
         it.unchecked_deref()
     }
 
@@ -110718,11 +110708,9 @@ impl raw_hash_set_9085 {
     ) {
         let new_capacity = NextCapacity(old_capacity);
         let set = common as *mut Self;
-        let old_slots_ptr =
-            Self::to_slot::<map_slot_type<*mut Phi, SnapshotTableKey_ValueNode_ptr_NoKeyData>>(old_slots);
+        let old_slots_ptr = Self::to_slot::<map_slot_type_Phi_ptr_2336>(old_slots);
         let new_ctrl = (*common).control();
-        let new_slots =
-            Self::slot_array::<map_slot_type<*mut Phi, SnapshotTableKey_ValueNode_ptr_NoKeyData>>(set, new_capacity);
+        let new_slots = Self::slot_array::<map_slot_type_Phi_ptr_2336>(set, new_capacity);
         let mut group_index: usize = 0;
         while group_index < old_capacity {
             let old_g = GroupSse2Impl::new(old_ctrl.add(group_index));
@@ -110760,7 +110748,7 @@ impl raw_hash_set_9085 {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_ce0eb::<true>(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -110879,7 +110867,7 @@ impl raw_hash_set_20a8 {
                     if Self::container_internal_equal_to_T_T_const_3790_6eb1f::<Phi>(this, key, slot) {
                         return pair_487c::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -110982,7 +110970,7 @@ impl raw_hash_set_20a8 {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_ce0eb::<true>(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -111112,7 +111100,7 @@ impl raw_hash_set_f401 {
                     if Self::container_internal_equal_to_T_T_const_3790_6eb1f::<ValueNode>(this, key, slot) {
                         return pair_25f7::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -111222,7 +111210,7 @@ impl raw_hash_set_f401 {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_ce0eb::<true>(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -111352,7 +111340,7 @@ impl raw_hash_set_b329 {
                     if Self::container_internal_equal_to_T_T_const_3790_6eb1f::<ValueNode>(this, key, slot) {
                         return pair_8e9a::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -111462,7 +111450,7 @@ impl raw_hash_set_b329 {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_ce0eb::<true>(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -111627,7 +111615,7 @@ impl raw_hash_set_8b9b {
                     if Self::container_internal_equal_to_T_T_const_3790_6eb1f::<Phi>(this, key, slot) {
                         return pair_4b34::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -111687,7 +111675,7 @@ impl raw_hash_set_8b9b {
                     if Self::container_internal_equal_to_T_T_const_3790_6eb1f::<ValueNode>(this, key, slot) {
                         return pair_4b34::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -111822,7 +111810,7 @@ impl raw_hash_set_8b9b {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_ce0eb::<true>(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -112038,7 +112026,7 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<i32>> {
                     if Self::equal_to_i32(this, key, slot) {
                         return pair::<*mut i32, bool>::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -112152,7 +112140,7 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<i32>> {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_5d301(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -112277,7 +112265,7 @@ impl raw_hash_set_1128 {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -112381,7 +112369,7 @@ impl raw_hash_set_1128 {
                     if Self::equal_to_u32(this, key, slot) {
                         return pair::<*mut u32, bool>::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -112498,7 +112486,7 @@ impl raw_hash_set_1128 {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_8364f(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -112645,7 +112633,7 @@ impl raw_hash_set_3a4d {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -112759,7 +112747,7 @@ impl raw_hash_set_3a4d {
                     if Self::equal_to_V_None_(this, key, slot) {
                         return pair_V_None__ptr_bool::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -112863,7 +112851,7 @@ impl raw_hash_set_3a4d {
                     let new_slot = new_slots.add(new_index);
                     Self::transfer_V_None__ptr(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -113009,7 +112997,7 @@ impl raw_hash_set_4215 {
                     if Self::container_internal_equal_to_T_T_const_3790_d42bd::<BasicBlock>(this, key, slot) {
                         return pair::<*mut *mut BasicBlock, bool>::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -113121,7 +113109,7 @@ impl raw_hash_set_4215 {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_8364f(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -113252,7 +113240,7 @@ impl raw_hash_set_4141 {
                     if Self::container_internal_equal_to_T_T_const_3790_d42bd::<DeoptFrame>(this, key, slot) {
                         return pair::<*mut *mut DeoptFrame, bool>::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -113374,7 +113362,7 @@ impl raw_hash_set_4141 {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_8364f(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -113527,7 +113515,7 @@ impl raw_hash_set_7646 {
                     if Self::container_internal_equal_to_T_T_const_3790_d42bd::<Phi>(this, key, slot) {
                         return pair::<*mut *mut Phi, bool>::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -113627,7 +113615,7 @@ impl raw_hash_set_7646 {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_8364f(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -113867,7 +113855,7 @@ impl raw_hash_set_80a2 {
                     if Self::container_internal_equal_to_T_T_const_3790_d42bd::<Phi>(this, key, slot) {
                         return pair::<*mut *mut ValueNode, bool>::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -113927,7 +113915,7 @@ impl raw_hash_set_80a2 {
                     if Self::container_internal_equal_to_T_T_const_3790_d42bd::<ValueNode>(this, key, slot) {
                         return pair::<*mut *mut ValueNode, bool>::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -114066,7 +114054,7 @@ impl raw_hash_set_80a2 {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_8364f(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -114291,7 +114279,7 @@ impl raw_hash_set_6dd8 {
                     if Self::container_internal_equal_to_T_T_const_3790_5bf5b(this, key, slot) {
                         return pair_d775::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -114434,7 +114422,7 @@ impl raw_hash_set_6dd8 {
                     let new_slot = new_slots.add(new_index);
                     Self::transfer_map_slot_type_Isolate_ptr_e1d7_ptr(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -114660,7 +114648,7 @@ impl raw_hash_set_1bc9 {
                     if Self::container_internal_equal_to_T_T_const_3790_5bf5b(this, key, slot) {
                         return pair_75ec::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -114803,7 +114791,7 @@ impl raw_hash_set_1bc9 {
                     let new_slot = new_slots.add(new_index);
                     Self::transfer_map_slot_type_Isolate_ptr_vector_PooledPage_ptr(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -114969,7 +114957,7 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<*mut HeapObjectHead
                     if Self::container_internal_equal_to_T_T_const_3790_a89af(this, key, slot) {
                         return pair::<*mut *mut HeapObjectHeader, bool>::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -115091,7 +115079,7 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<*mut HeapObjectHead
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_5d301(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -115184,7 +115172,7 @@ impl raw_hash_set_cc36 {
                             this, ctrl.add(offset), slot_array.add(offset) as *mut rt::c_void
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -115269,7 +115257,7 @@ impl raw_hash_set_cc36 {
                     if Self::container_internal_equal_to_T_T_const_3790_eac07(this, key, slot) {
                         return pair_4044::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -115376,7 +115364,7 @@ impl raw_hash_set_cc36 {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_e6c2b(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -115490,7 +115478,7 @@ impl raw_hash_set_8a71 {
                     if Self::container_internal_equal_to_T_T_const_3790_eac07(this, key, slot) {
                         return pair_4de4::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -115604,7 +115592,7 @@ impl raw_hash_set_8a71 {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_e6c2b(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -115693,7 +115681,7 @@ impl container_internal_raw_hash_set_60269<container_internal_FlatHashMapPolicy_
                     if Self::equal_to_i32_ref(this, key, slot) {
                         return pair::<*mut container_internal_map_slot_type_i32_GapMoveTargets_701de, bool>::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -115828,7 +115816,7 @@ impl container_internal_raw_hash_set_60269<container_internal_FlatHashMapPolicy_
                         set, new_slot, old_slot,
                     );
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -115976,7 +115964,7 @@ impl raw_hash_set_7aac {
                     if Self::equal_to_i32_ref(this, key, slot) {
                         return pair_39f5::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -116128,7 +116116,7 @@ impl raw_hash_set_7aac {
                         set, new_slot, old_slot,
                     );
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -116215,7 +116203,7 @@ impl container_internal_raw_hash_set_60269<container_internal_FlatHashMapPolicy_
                     if Self::equal_to_i32_ref(this, key, slot) {
                         return pair::<*mut container_internal_map_slot_type_i32_GapMoveTargets_5722a, bool>::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -116350,7 +116338,7 @@ impl container_internal_raw_hash_set_60269<container_internal_FlatHashMapPolicy_
                         set, new_slot, old_slot,
                     );
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -116365,7 +116353,7 @@ impl container_internal_raw_hash_set_60269<container_internal_FlatHashMapPolicy_
     }
 }
 
-impl raw_hash_set_560e {
+impl container_internal_raw_hash_set_60269<FlatHashMapPolicy_string_HeapEntry_ptr> {
     #[inline]
     pub unsafe fn container_internal_dtor_90b10(this: *mut Self) {
         Self::container_internal_destructor_impl_fa1b1(this);
@@ -116374,21 +116362,26 @@ impl raw_hash_set_560e {
     #[inline]
     pub unsafe fn construct_i8_ptr_ref_HeapEntry_ptr(
         this: *mut Self,
-        slot: *mut map_slot_type<string, *mut HeapEntry>,
+        slot: *mut map_slot_type_string_HeapEntry_ptr,
         args: *const *const i8,
         args_3: *mut *mut HeapEntry,
     ) {
-        let mut alloc_ = allocator_pair_const_string_HeapEntry_ptr::new::<i8>(*Self::char_alloc_ref(this));
-        common_policy_traits_03ea::construct_1199(&raw mut alloc_, slot, args, args_3);
+        let mut alloc_ = allocator::<pair_const_string_HeapEntry_ptr>::new::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashMapPolicy_string_HeapEntry_ptr>::construct_1199(
+            &raw mut alloc_,
+            slot,
+            args,
+            args_3,
+        );
     }
 
     #[inline]
     pub unsafe fn destroy_map_slot_type_string_HeapEntry_ptr_ptr(
         this: *mut Self,
-        slot: *mut map_slot_type<string, *mut HeapEntry>,
+        slot: *mut map_slot_type_string_HeapEntry_ptr,
     ) {
-        let mut alloc_ = allocator_pair_const_string_HeapEntry_ptr::new::<i8>(*Self::char_alloc_ref(this));
-        common_policy_traits_03ea::destroy_2b41(&raw mut alloc_, slot);
+        let mut alloc_ = allocator::<pair_const_string_HeapEntry_ptr>::new::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashMapPolicy_string_HeapEntry_ptr>::destroy_2b41(&raw mut alloc_, slot);
     }
 
     #[inline]
@@ -116406,26 +116399,29 @@ impl raw_hash_set_560e {
     pub unsafe fn equal_to_const_i8_ptr(
         this: *const Self,
         key: *const i8,
-        slot: *mut map_slot_type<string, *mut HeapEntry>,
+        slot: *mut map_slot_type_string_HeapEntry_ptr,
     ) -> bool {
-        hash_policy_traits_57ed::apply_8b5d(
+        hash_policy_traits::<FlatHashMapPolicy_string_HeapEntry_ptr>::apply_8b5d(
             {
-                let mut v_1 = rt::room!(EqualElement_const_i8_ptr_StringEq);
+                let mut v_1 = rt::room!(EqualElement<*const i8, StringEq>);
                 v_1.rhs = key;
                 _ = *Self::eq_ref_const::<StringEq>(this);
                 v_1
             },
-            common_policy_traits_03ea::container_internal_element_T_85_aed8b(slot),
+            common_policy_traits::<FlatHashMapPolicy_string_HeapEntry_ptr>::container_internal_element_T_85_aed8b(slot),
         )
     }
 
     #[inline(always)]
-    pub unsafe fn find_or_prepare_insert_small_const_i8_ptr(this: *mut Self, key: *const *const i8) -> pair_34ae {
+    pub unsafe fn find_or_prepare_insert_small_const_i8_ptr(
+        this: *mut Self,
+        key: *const *const i8,
+    ) -> pair<*mut map_slot_type_string_HeapEntry_ptr, bool> {
         if !Self::empty_when_small(this) {
-            let a_2 = Self::single_slot::<map_slot_type<string, *mut HeapEntry>>(this);
+            let a_2 = Self::single_slot::<map_slot_type_string_HeapEntry_ptr>(this);
             if Self::equal_to_const_i8_ptr(this, *key, a_2) {
-                return pair_34ae::__Cr_new_T_T_155_a811d(
-                    Self::single_slot::<map_slot_type<string, *mut HeapEntry>>(this),
+                return pair::<*mut map_slot_type_string_HeapEntry_ptr, bool>::__Cr_new_T_T_155_a811d(
+                    Self::single_slot::<map_slot_type_string_HeapEntry_ptr>(this),
                     false,
                 );
             }
@@ -116436,8 +116432,8 @@ impl raw_hash_set_560e {
             v_3.key = *key;
             v_3
         };
-        pair_34ae::__Cr_new_T_T_155_a811d(
-            Self::to_slot::<map_slot_type<string, *mut HeapEntry>>(PrepareInsertSmallNonSoo(
+        pair::<*mut map_slot_type_string_HeapEntry_ptr, bool>::__Cr_new_T_T_155_a811d(
+            Self::to_slot::<map_slot_type_string_HeapEntry_ptr>(PrepareInsertSmallNonSoo(
                 Self::common(this),
                 Self::container_internal_GetPolicyFunctions_82c37(),
                 &raw mut hash_key as *mut rt::c_void,
@@ -116451,14 +116447,14 @@ impl raw_hash_set_560e {
     pub unsafe fn container_internal_find_or_prepare_insert_large_string_view_string_view_3960_c05ed(
         this: *mut Self,
         key: basic_string_view<i8, char_traits_i8>,
-    ) -> pair_34ae {
+    ) -> pair<*mut map_slot_type_string_HeapEntry_ptr, bool> {
         Self::prefetch_heap_block(this);
         let hash = Self::hash_of_string_view_ref(this, key);
         let cap = Self::capacity(this);
         let mut seq = probe(ProbeCapacity { capacity: cap }, hash);
         let h2 = H2(hash);
         let ctrl = Self::control(this) as *const ctrl_t;
-        let slot_array = Self::slot_array::<map_slot_type<string, *mut HeapEntry>>(this, cap);
+        let slot_array = Self::slot_array::<map_slot_type_string_HeapEntry_ptr>(this, cap);
         loop {
             // Loading the group before slot prefetch decreases critical path latency.
             let g = GroupSse2Impl::new(ctrl.add(probe_seq_16::offset(&raw const seq)));
@@ -116472,9 +116468,11 @@ impl raw_hash_set_560e {
                         match_.container_internal_op_deref_const_a6164() as usize,
                     ));
                     if Self::equal_to_string_view_ref(this, key, slot) {
-                        return pair_34ae::__Cr_new_T_T_155_a811d(slot, false);
+                        return pair::<*mut map_slot_type_string_HeapEntry_ptr, bool>::__Cr_new_T_T_155_a811d(
+                            slot, false,
+                        );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -116505,8 +116503,8 @@ impl raw_hash_set_560e {
                         target_group_offset,
                     )
                 };
-                return pair_34ae::__Cr_new_T_T_155_a811d(
-                    Self::to_slot::<map_slot_type<string, *mut HeapEntry>>(slot),
+                return pair::<*mut map_slot_type_string_HeapEntry_ptr, bool>::__Cr_new_T_T_155_a811d(
+                    Self::to_slot::<map_slot_type_string_HeapEntry_ptr>(slot),
                     true,
                 );
             }
@@ -116515,7 +116513,10 @@ impl raw_hash_set_560e {
     }
 
     #[inline]
-    pub unsafe fn find_or_prepare_insert_const_i8_ptr(this: *mut Self, key: *const *const i8) -> pair_34ae {
+    pub unsafe fn find_or_prepare_insert_const_i8_ptr(
+        this: *mut Self,
+        key: *const *const i8,
+    ) -> pair<*mut map_slot_type_string_HeapEntry_ptr, bool> {
         if Self::is_small(this) {
             Self::find_or_prepare_insert_small_const_i8_ptr(this, key)
         } else {
@@ -116529,7 +116530,7 @@ impl raw_hash_set_560e {
     #[inline]
     pub unsafe fn emplace_at_i8_ptr_ref_HeapEntry_ptr(
         this: *mut Self,
-        slot: *mut map_slot_type<string, *mut HeapEntry>,
+        slot: *mut map_slot_type_string_HeapEntry_ptr,
         args: *const *const i8,
         args_3: *mut *mut HeapEntry,
     ) {
@@ -116545,8 +116546,8 @@ impl raw_hash_set_560e {
         src: *mut rt::c_void,
         mut count: usize,
     ) {
-        let mut src_slot = Self::to_slot::<map_slot_type<string, *mut HeapEntry>>(src);
-        let mut dst_slot = Self::to_slot::<map_slot_type<string, *mut HeapEntry>>(dst);
+        let mut src_slot = Self::to_slot::<map_slot_type_string_HeapEntry_ptr>(src);
+        let mut dst_slot = Self::to_slot::<map_slot_type_string_HeapEntry_ptr>(dst);
         let h = set as *mut Self;
         while count > 0 {
             Self::container_internal_transfer_T_T_318a5(h, dst_slot, src_slot);
@@ -116564,7 +116565,7 @@ impl raw_hash_set_560e {
         let h = set as *mut Self;
         Self::destroy_map_slot_type_string_HeapEntry_ptr_ptr(
             h,
-            Self::to_slot::<map_slot_type<string, *mut HeapEntry>>(slot),
+            Self::to_slot::<map_slot_type_string_HeapEntry_ptr>(slot),
         );
     }
 
@@ -116579,9 +116580,9 @@ impl raw_hash_set_560e {
     ) {
         let new_capacity = NextCapacity(old_capacity);
         let set = common as *mut Self;
-        let old_slots_ptr = Self::to_slot::<map_slot_type<string, *mut HeapEntry>>(old_slots);
+        let old_slots_ptr = Self::to_slot::<map_slot_type_string_HeapEntry_ptr>(old_slots);
         let new_ctrl = (*common).control();
-        let new_slots = Self::slot_array::<map_slot_type<string, *mut HeapEntry>>(set, new_capacity);
+        let new_slots = Self::slot_array::<map_slot_type_string_HeapEntry_ptr>(set, new_capacity);
         let mut group_index: usize = 0;
         while group_index < old_capacity {
             let old_g = GroupSse2Impl::new(old_ctrl.add(group_index));
@@ -116619,7 +116620,7 @@ impl raw_hash_set_560e {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_318a5(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -116743,7 +116744,7 @@ impl raw_hash_set_1ad9 {
                     if Self::equal_to_u32_ref(this, key, slot) {
                         return pair_69f4::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -116876,7 +116877,7 @@ impl raw_hash_set_1ad9 {
                     let new_slot = new_slots.add(new_index);
                     Self::transfer_map_slot_type_u32_RegallocLoopInfo_ptr(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -116983,7 +116984,7 @@ impl raw_hash_set_2e8c {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -117081,7 +117082,7 @@ impl raw_hash_set_2e8c {
                     if Self::equal_to(this, key, slot) {
                         return pair_1007::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -117233,7 +117234,7 @@ impl raw_hash_set_2e8c {
                     let new_slot = new_slots.add(new_index);
                     Self::transfer_map_slot_type_MutablePage_ptr_9767_ptr(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -117251,15 +117252,13 @@ impl raw_hash_set_2e8c {
 impl raw_hash_set_2ab8 {
     #[inline]
     pub unsafe fn end_const(this: *const Self) -> raw_hash_set_2ab8_const_iterator {
-        raw_hash_set_2ab8_const_iterator::new(Self::end::<internal_Tagged_c3d49<String_, Tagged_HeapObject>>(
-            this as *mut Self,
-        ))
+        raw_hash_set_2ab8_const_iterator::new(Self::end::<internal_Tagged_c3d49<String_>>(this as *mut Self))
     }
 
     #[inline]
     pub unsafe fn insert_Tagged_String_(
         this: *mut Self,
-        mut value: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        mut value: internal_Tagged_c3d49<String_>,
     ) -> pair<raw_hash_set_2ab8_iterator, bool> {
         Self::emplace_Tagged_String__0(this, &raw mut value)
     }
@@ -117267,7 +117266,7 @@ impl raw_hash_set_2ab8 {
     #[inline]
     pub unsafe fn emplace_Tagged_String__0(
         this: *mut Self,
-        args: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        args: *mut internal_Tagged_c3d49<String_>,
     ) -> pair<raw_hash_set_2ab8_iterator, bool> {
         hash_policy_traits_FlatHashSetPolicy_Tagged_String_::apply_1688(
             &mut raw_hash_set_2ab8_EmplaceDecomposable { s: this, _of: std::marker::PhantomData },
@@ -117278,7 +117277,7 @@ impl raw_hash_set_2ab8 {
     #[inline]
     pub unsafe fn find_Tagged_String_(
         this: *mut Self,
-        key: *const internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        key: *const internal_Tagged_c3d49<String_>,
     ) -> raw_hash_set_2ab8_iterator {
         if Self::is_small(this) {
             return Self::find_small_Tagged_String_(this, key);
@@ -117289,16 +117288,13 @@ impl raw_hash_set_2ab8 {
     #[inline]
     pub unsafe fn find_Tagged_String__const(
         this: *const Self,
-        key: *const internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        key: *const internal_Tagged_c3d49<String_>,
     ) -> raw_hash_set_2ab8_const_iterator {
         raw_hash_set_2ab8_const_iterator::new(Self::find_Tagged_String_(this as *mut Self, key))
     }
 
     #[inline]
-    pub unsafe fn contains_Tagged_String_(
-        this: *const Self,
-        key: *const internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn contains_Tagged_String_(this: *const Self, key: *const internal_Tagged_c3d49<String_>) -> bool {
         // Here neither the iterator returned by `find()` nor `end()` can be invalid
         // outside of potential thread-safety issues.
         // `find()`'s return value is constructed, used, and then destructed
@@ -117309,24 +117305,24 @@ impl raw_hash_set_2ab8 {
     #[inline(always)]
     pub unsafe fn find_small_Tagged_String_(
         this: *mut Self,
-        key: *const internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        key: *const internal_Tagged_c3d49<String_>,
     ) -> raw_hash_set_2ab8_iterator {
         if Self::empty_when_small(this)
             || !{
-                let a_2 = Self::single_slot::<internal_Tagged_c3d49<String_, Tagged_HeapObject>>(this);
+                let a_2 = Self::single_slot::<internal_Tagged_c3d49<String_>>(this);
                 Self::equal_to_Tagged_String_(this, *key, a_2)
             }
         {
-            Self::end::<internal_Tagged_c3d49<String_, Tagged_HeapObject>>(this)
+            Self::end::<internal_Tagged_c3d49<String_>>(this)
         } else {
-            Self::single_iterator::<internal_Tagged_c3d49<String_, Tagged_HeapObject>>(this)
+            Self::single_iterator::<internal_Tagged_c3d49<String_>>(this)
         }
     }
 
     #[inline]
     pub unsafe fn find_large_Tagged_String_(
         this: *mut Self,
-        key: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        key: internal_Tagged_c3d49<String_>,
     ) -> raw_hash_set_2ab8_iterator {
         Self::prefetch_heap_block(this);
         let hash = Self::hash_of_T::<String_>(this, key);
@@ -117334,7 +117330,7 @@ impl raw_hash_set_2ab8 {
         let mut seq = probe(ProbeCapacity { capacity: cap }, hash);
         let h2 = H2(hash);
         let ctrl = Self::control(this);
-        let slot_array = Self::slot_array::<internal_Tagged_c3d49<String_, Tagged_HeapObject>>(this, cap);
+        let slot_array = Self::slot_array::<internal_Tagged_c3d49<String_>>(this, cap);
         loop {
             // Loading the group before slot prefetch decreases critical path latency.
             let g = GroupSse2Impl::new(ctrl.add(probe_seq_16::offset(&raw const seq)));
@@ -117348,19 +117344,19 @@ impl raw_hash_set_2ab8 {
                         match_.container_internal_op_deref_const_a6164() as usize,
                     );
                     if Self::equal_to_Tagged_String_(this, key, slot_array.add(offset)) {
-                        return Self::iterator_at_ptr::<internal_Tagged_c3d49<String_, Tagged_HeapObject>>(
+                        return Self::iterator_at_ptr::<internal_Tagged_c3d49<String_>>(
                             this,
                             ctrl.add(offset),
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
             }
             if g.MaskEmpty().to_bool() {
-                return Self::end::<internal_Tagged_c3d49<String_, Tagged_HeapObject>>(this);
+                return Self::end::<internal_Tagged_c3d49<String_>>(this);
             }
             probe_seq_16::next(&raw mut seq);
         }
@@ -117369,8 +117365,8 @@ impl raw_hash_set_2ab8 {
     #[inline(always)]
     pub unsafe fn equal_to_Tagged_String_(
         this: *const Self,
-        key: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-        slot: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        key: internal_Tagged_c3d49<String_>,
+        slot: *mut internal_Tagged_c3d49<String_>,
     ) -> bool {
         hash_policy_traits_FlatHashSetPolicy_Tagged_String_::apply_7f42(
             {
@@ -117384,10 +117380,7 @@ impl raw_hash_set_2ab8 {
     }
 
     #[inline(always)]
-    pub unsafe fn hash_of_Tagged_String__ptr(
-        this: *const Self,
-        slot: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-    ) -> usize {
+    pub unsafe fn hash_of_Tagged_String__ptr(this: *const Self, slot: *mut internal_Tagged_c3d49<String_>) -> usize {
         hash_policy_traits_FlatHashSetPolicy_Tagged_String_::apply_6d0a(
             HashElement_Hasher_0_8::container_internal_new_T_usize_42673(
                 *Self::hash_ref_const(this),
@@ -117400,9 +117393,9 @@ impl raw_hash_set_2ab8 {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_soo_Tagged_String_(
         this: *mut Self,
-        key: *const internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        key: *const internal_Tagged_c3d49<String_>,
     ) -> pair_Tagged_String__ptr_bool {
-        let mut slot = Self::single_slot::<internal_Tagged_c3d49<String_, Tagged_HeapObject>>(this);
+        let mut slot = Self::single_slot::<internal_Tagged_c3d49<String_>>(this);
         let force_sampling: bool = if Self::empty_when_small(this) {
             if !Self::should_sample_soo(this) {
                 CommonFields::set_full_soo(Self::common(this));
@@ -117420,22 +117413,20 @@ impl raw_hash_set_2ab8 {
             v_1.key = *key;
             v_1
         };
-        slot = Self::to_slot::<internal_Tagged_c3d49<String_, Tagged_HeapObject>>(
-            GrowSooTableToNextCapacityAndPrepareInsert::<8>(
-                Self::common(this),
-                Self::container_internal_GetPolicyFunctions_3b374(),
-                &raw mut hash_key as *mut rt::c_void,
-                Some(HashKey_Hasher_Tagged_String__0_8::container_internal_GetHash_void_ptr_usize_7463f),
-                force_sampling,
-            ),
-        );
+        slot = Self::to_slot::<internal_Tagged_c3d49<String_>>(GrowSooTableToNextCapacityAndPrepareInsert::<8>(
+            Self::common(this),
+            Self::container_internal_GetPolicyFunctions_3b374(),
+            &raw mut hash_key as *mut rt::c_void,
+            Some(HashKey_Hasher_Tagged_String__0_8::container_internal_GetHash_void_ptr_usize_7463f),
+            force_sampling,
+        ));
         pair_Tagged_String__ptr_bool::__Cr_new_T_T_155_a811d(slot, true)
     }
 
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small_Tagged_String_(
         this: *mut Self,
-        key: *const internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        key: *const internal_Tagged_c3d49<String_>,
     ) -> pair_Tagged_String__ptr_bool {
         Self::find_or_prepare_insert_soo_Tagged_String_(this, key)
     }
@@ -117443,7 +117434,7 @@ impl raw_hash_set_2ab8 {
     #[inline]
     pub unsafe fn find_or_prepare_insert_large_Tagged_String_(
         this: *mut Self,
-        key: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        key: internal_Tagged_c3d49<String_>,
     ) -> pair_Tagged_String__ptr_bool {
         Self::prefetch_heap_block(this);
         let hash = Self::hash_of_T::<String_>(this, key);
@@ -117451,7 +117442,7 @@ impl raw_hash_set_2ab8 {
         let mut seq = probe(ProbeCapacity { capacity: cap }, hash);
         let h2 = H2(hash);
         let ctrl = Self::control(this) as *const ctrl_t;
-        let slot_array = Self::slot_array::<internal_Tagged_c3d49<String_, Tagged_HeapObject>>(this, cap);
+        let slot_array = Self::slot_array::<internal_Tagged_c3d49<String_>>(this, cap);
         loop {
             // Loading the group before slot prefetch decreases critical path latency.
             let g = GroupSse2Impl::new(ctrl.add(probe_seq_16::offset(&raw const seq)));
@@ -117467,7 +117458,7 @@ impl raw_hash_set_2ab8 {
                     if Self::equal_to_Tagged_String_(this, key, slot) {
                         return pair_Tagged_String__ptr_bool::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -117499,7 +117490,7 @@ impl raw_hash_set_2ab8 {
                     )
                 };
                 return pair_Tagged_String__ptr_bool::__Cr_new_T_T_155_a811d(
-                    Self::to_slot::<internal_Tagged_c3d49<String_, Tagged_HeapObject>>(slot),
+                    Self::to_slot::<internal_Tagged_c3d49<String_>>(slot),
                     true,
                 );
             }
@@ -117510,7 +117501,7 @@ impl raw_hash_set_2ab8 {
     #[inline]
     pub unsafe fn find_or_prepare_insert_Tagged_String_(
         this: *mut Self,
-        key: *const internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        key: *const internal_Tagged_c3d49<String_>,
     ) -> pair_Tagged_String__ptr_bool {
         if Self::is_small(this) {
             Self::find_or_prepare_insert_small_Tagged_String_(this, key)
@@ -117530,9 +117521,9 @@ impl raw_hash_set_2ab8 {
     ) {
         let new_capacity = NextCapacity(old_capacity);
         let set = common as *mut Self;
-        let old_slots_ptr = Self::to_slot::<internal_Tagged_c3d49<String_, Tagged_HeapObject>>(old_slots);
+        let old_slots_ptr = Self::to_slot::<internal_Tagged_c3d49<String_>>(old_slots);
         let new_ctrl = (*common).control();
-        let new_slots = Self::slot_array::<internal_Tagged_c3d49<String_, Tagged_HeapObject>>(set, new_capacity);
+        let new_slots = Self::slot_array::<internal_Tagged_c3d49<String_>>(set, new_capacity);
         let mut group_index: usize = 0;
         while group_index < old_capacity {
             let old_g = GroupSse2Impl::new(old_ctrl.add(group_index));
@@ -117570,7 +117561,7 @@ impl raw_hash_set_2ab8 {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_a8323(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -117682,7 +117673,7 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<*mut NormalPage>> {
                     if Self::container_internal_equal_to_T_T_const_3790_a89af(this, key, slot) {
                         return pair::<*mut *mut NormalPage, bool>::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -117802,7 +117793,7 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<*mut NormalPage>> {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_5d301(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -117968,7 +117959,7 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<*const HeapObjectHe
                     if Self::container_internal_equal_to_T_T_const_3790_126b3(this, key, slot) {
                         return pair::<*mut *const HeapObjectHeader, bool>::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -118036,7 +118027,7 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<*const HeapObjectHe
                     if Self::container_internal_equal_to_T_T_const_3790_cf8cd(this, key, slot) {
                         return pair::<*mut *const HeapObjectHeader, bool>::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -118153,7 +118144,7 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<*const HeapObjectHe
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_5d301(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -118248,7 +118239,7 @@ impl container_internal_raw_hash_set_60269<FlatHashMapPolicy_usize_Handle_HeapNu
                             slot, false,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -118351,7 +118342,7 @@ impl container_internal_raw_hash_set_60269<FlatHashMapPolicy_usize_Handle_HeapNu
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_8fc0f(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -118454,7 +118445,7 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<*const AstRawString
                     if Self::container_internal_equal_to_T_T_const_3790_126b3(this, key, slot) {
                         return pair::<*mut *const AstRawString, bool>::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -118557,7 +118548,7 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<*const AstRawString
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_5d301(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -118670,7 +118661,7 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<*const PackNode>> {
                     if Self::container_internal_equal_to_T_T_const_3790_126b3(this, key, slot) {
                         return pair::<*mut *const PackNode, bool>::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -118773,7 +118764,7 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<*const PackNode>> {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_5d301(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -118876,7 +118867,7 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<*mut Isolate>> {
                     if Self::container_internal_equal_to_T_T_const_3790_a89af(this, key, slot) {
                         return pair::<*mut *mut Isolate, bool>::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -118979,7 +118970,7 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<*mut Isolate>> {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_5d301(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -119076,7 +119067,7 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<*mut VirtualObject>
                     if Self::container_internal_equal_to_T_T_const_3790_a89af(this, key, slot) {
                         return pair::<*mut *mut VirtualObject, bool>::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -119179,7 +119170,7 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<*mut VirtualObject>
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_5d301(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -119271,7 +119262,7 @@ impl raw_hash_set_3842 {
                     if Self::container_internal_equal_to_T_T_const_3790_eac07(this, key, slot) {
                         return pair_2de6::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -119374,7 +119365,7 @@ impl raw_hash_set_3842 {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_e6c2b(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -119458,7 +119449,7 @@ impl raw_hash_set_3816 {
                     if Self::equal_to_i32_ref(this, key, slot) {
                         return pair_8bfa::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -119561,7 +119552,7 @@ impl raw_hash_set_3816 {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_8fc0f(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -119652,7 +119643,7 @@ impl raw_hash_set_84ce {
                     if Self::equal_to_u32_ref(this, key, slot) {
                         return pair_4ccb::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -119755,7 +119746,7 @@ impl raw_hash_set_84ce {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_8fc0f(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -119772,7 +119763,7 @@ impl container_internal_raw_hash_set_60269<FlatHashMapPolicy_u32_Snapshot> {
     pub unsafe fn emplace_u32_Snapshot_0(
         this: *mut Self,
         args: *mut u32,
-        args_2: *mut SnapshotTable_Snapshot<*mut ValueNode, NoKeyData>,
+        args_2: *mut SnapshotTable_Snapshot<*mut ValueNode>,
     ) -> __Cr_pair_iterator_bool_9debe {
         hash_policy_traits::<FlatHashMapPolicy_u32_Snapshot>::apply_08da(
             &mut container_internal_raw_hash_set_EmplaceDecomposable_fa565::<FlatHashMapPolicy_u32_Snapshot> {
@@ -119860,7 +119851,7 @@ impl container_internal_raw_hash_set_60269<FlatHashMapPolicy_u32_Snapshot> {
                     if Self::equal_to_u32_ref(this, key, slot) {
                         return pair::<*mut map_slot_type_u32_Snapshot, bool>::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -119971,7 +119962,7 @@ impl container_internal_raw_hash_set_60269<FlatHashMapPolicy_u32_Snapshot> {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_8fc0f(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -120058,7 +120049,7 @@ impl raw_hash_set_acbb {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -120177,7 +120168,7 @@ impl raw_hash_set_acbb {
                     if Self::equal_to_WasmCodePointer(this, key, slot) {
                         return pair_4c73::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -120292,7 +120283,7 @@ impl raw_hash_set_acbb {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_8fc0f(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -120561,7 +120552,7 @@ impl container_internal_raw_hash_set_EmplaceDecomposable_fa565<FlatHashMapPolicy
         this: *const Self,
         key: *const u32,
         args: *mut u32,
-        args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, NoKeyData>,
+        args_3: *mut SnapshotTable_Snapshot<*mut ValueNode>,
     ) -> __Cr_pair_iterator_bool_9debe {
         let res = container_internal_raw_hash_set_60269::<FlatHashMapPolicy_u32_Snapshot>::container_internal_find_or_prepare_insert_u32_u32_ref_4048_0c823((*this).s, key);
         if res.second {
@@ -120799,7 +120790,7 @@ impl raw_hash_set_f65d_EmplaceDecomposable {
         this: *const Self,
         key: *const OpIndex,
         args: *mut OpIndex,
-        args_3: *mut SnapshotTableKey_bool_NoKeyData,
+        args_3: *mut SnapshotTableKey<bool, NoKeyData>,
     ) -> pair<raw_hash_set_f65d_iterator, bool> {
         let res =
             raw_hash_set_f65d::container_internal_find_or_prepare_insert_OpIndex_OpIndex_ref_4048_55dd2((*this).s, key);
@@ -120807,10 +120798,7 @@ impl raw_hash_set_f65d_EmplaceDecomposable {
             raw_hash_set_f65d::emplace_at_T((*this).s, res.first, args, args_3);
         }
         pair::<raw_hash_set_f65d_iterator, bool>::__Cr_new_T_T_155_a811d(
-            raw_hash_set_f65d::non_iterable_iterator_at_slot::<map_slot_type<OpIndex, SnapshotTableKey_bool_NoKeyData>>(
-                (*this).s,
-                res.first,
-            ),
+            raw_hash_set_f65d::non_iterable_iterator_at_slot::<map_slot_type_OpIndex_ca8e>((*this).s, res.first),
             res.second,
         )
     }
@@ -120822,7 +120810,7 @@ impl raw_hash_set_6103_EmplaceDecomposable {
         this: *const Self,
         key: *const OpIndex,
         args: *mut OpIndex,
-        args_3: *mut SnapshotTableKey_MapMaskAndOr_NoKeyData,
+        args_3: *mut SnapshotTableKey<MapMaskAndOr, NoKeyData>,
     ) -> pair<raw_hash_set_6103_iterator, bool> {
         let res =
             raw_hash_set_6103::container_internal_find_or_prepare_insert_OpIndex_OpIndex_ref_4048_f4ca4((*this).s, key);
@@ -120830,9 +120818,7 @@ impl raw_hash_set_6103_EmplaceDecomposable {
             raw_hash_set_6103::emplace_at_T((*this).s, res.first, args, args_3);
         }
         pair::<raw_hash_set_6103_iterator, bool>::__Cr_new_T_T_155_a811d(
-            raw_hash_set_6103::non_iterable_iterator_at_slot::<
-                map_slot_type<OpIndex, SnapshotTableKey_MapMaskAndOr_NoKeyData>,
-            >((*this).s, res.first),
+            raw_hash_set_6103::non_iterable_iterator_at_slot::<map_slot_type_OpIndex_10c9>((*this).s, res.first),
             res.second,
         )
     }
@@ -120844,7 +120830,7 @@ impl raw_hash_set_66dd_EmplaceDecomposable {
         this: *const Self,
         key: *const OpIndex,
         args: *mut OpIndex,
-        args_3: *mut SnapshotTableKey_ValueType_NoKeyData,
+        args_3: *mut SnapshotTableKey<ValueType, NoKeyData>,
     ) -> pair<raw_hash_set_66dd_iterator, bool> {
         let res =
             raw_hash_set_66dd::container_internal_find_or_prepare_insert_OpIndex_OpIndex_ref_4048_c3949((*this).s, key);
@@ -120852,9 +120838,7 @@ impl raw_hash_set_66dd_EmplaceDecomposable {
             raw_hash_set_66dd::emplace_at_T((*this).s, res.first, args, args_3);
         }
         pair::<raw_hash_set_66dd_iterator, bool>::__Cr_new_T_T_155_a811d(
-            raw_hash_set_66dd::non_iterable_iterator_at_slot::<
-                map_slot_type<OpIndex, SnapshotTableKey_ValueType_NoKeyData>,
-            >((*this).s, res.first),
+            raw_hash_set_66dd::non_iterable_iterator_at_slot::<map_slot_type_OpIndex_167a>((*this).s, res.first),
             res.second,
         )
     }
@@ -121162,18 +121146,15 @@ impl raw_hash_set_2ab8_EmplaceDecomposable {
     #[inline]
     pub unsafe fn call_Tagged_String__Tagged_String_(
         this: *const Self,
-        key: *const internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-        args: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        key: *const internal_Tagged_c3d49<String_>,
+        args: *mut internal_Tagged_c3d49<String_>,
     ) -> pair<raw_hash_set_2ab8_iterator, bool> {
         let res = raw_hash_set_2ab8::find_or_prepare_insert_Tagged_String_((*this).s, key);
         if res.second {
             raw_hash_set_2ab8::emplace_at((*this).s, res.first, *args);
         }
         pair::<raw_hash_set_2ab8_iterator, bool>::__Cr_new_T_T_155_a811d(
-            raw_hash_set_2ab8::non_iterable_iterator_at_slot::<internal_Tagged_c3d49<String_, Tagged_HeapObject>>(
-                (*this).s,
-                res.first,
-            ),
+            raw_hash_set_2ab8::non_iterable_iterator_at_slot::<internal_Tagged_c3d49<String_>>((*this).s, res.first),
             res.second,
         )
     }
@@ -121183,17 +121164,18 @@ impl raw_hash_set_9600_EmplaceDecomposable {
     #[inline]
     pub unsafe fn call_645a(
         this: *const Self,
-        key: *const internal_Tagged_c3d49<CppGCManagedBase, Tagged_HeapObject>,
-        args: *const internal_Tagged_c3d49<CppGCManagedBase, Tagged_HeapObject>,
+        key: *const internal_Tagged_c3d49<CppGCManagedBase>,
+        args: *const internal_Tagged_c3d49<CppGCManagedBase>,
     ) -> pair<raw_hash_set_9600_iterator, bool> {
         let res = raw_hash_set_9600::find_or_prepare_insert_Tagged_CppGCManagedBase((*this).s, key);
         if res.second {
             raw_hash_set_9600::emplace_at_Tagged_ea67_ptr::<CppGCManagedBase>((*this).s, res.first, *args);
         }
         pair::<raw_hash_set_9600_iterator, bool>::__Cr_new_T_T_155_a811d(
-            raw_hash_set_9600::non_iterable_iterator_at_slot::<
-                internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>,
-            >((*this).s, res.first),
+            raw_hash_set_9600::non_iterable_iterator_at_slot::<internal_Tagged_351e1<Union_JSObject_bc8a>>(
+                (*this).s,
+                res.first,
+            ),
             res.second,
         )
     }
@@ -121201,17 +121183,18 @@ impl raw_hash_set_9600_EmplaceDecomposable {
     #[inline]
     pub unsafe fn call_530d(
         this: *const Self,
-        key: *const internal_Tagged_c3d49<CppHeapExternalObject, Tagged_HeapObject>,
-        args: *const internal_Tagged_c3d49<CppHeapExternalObject, Tagged_HeapObject>,
+        key: *const internal_Tagged_c3d49<CppHeapExternalObject>,
+        args: *const internal_Tagged_c3d49<CppHeapExternalObject>,
     ) -> pair<raw_hash_set_9600_iterator, bool> {
         let res = raw_hash_set_9600::find_or_prepare_insert_Tagged_CppHeapExternalObject((*this).s, key);
         if res.second {
             raw_hash_set_9600::emplace_at_Tagged_ea67_ptr::<CppHeapExternalObject>((*this).s, res.first, *args);
         }
         pair::<raw_hash_set_9600_iterator, bool>::__Cr_new_T_T_155_a811d(
-            raw_hash_set_9600::non_iterable_iterator_at_slot::<
-                internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>,
-            >((*this).s, res.first),
+            raw_hash_set_9600::non_iterable_iterator_at_slot::<internal_Tagged_351e1<Union_JSObject_bc8a>>(
+                (*this).s,
+                res.first,
+            ),
             res.second,
         )
     }
@@ -121219,17 +121202,18 @@ impl raw_hash_set_9600_EmplaceDecomposable {
     #[inline]
     pub unsafe fn call_02b7(
         this: *const Self,
-        key: *const internal_Tagged_c3d49<ExternalString, Tagged_HeapObject>,
-        args: *const internal_Tagged_c3d49<ExternalString, Tagged_HeapObject>,
+        key: *const internal_Tagged_c3d49<ExternalString>,
+        args: *const internal_Tagged_c3d49<ExternalString>,
     ) -> pair<raw_hash_set_9600_iterator, bool> {
         let res = raw_hash_set_9600::find_or_prepare_insert_Tagged_ExternalString((*this).s, key);
         if res.second {
             raw_hash_set_9600::emplace_at_Tagged_ea67_ptr::<ExternalString>((*this).s, res.first, *args);
         }
         pair::<raw_hash_set_9600_iterator, bool>::__Cr_new_T_T_155_a811d(
-            raw_hash_set_9600::non_iterable_iterator_at_slot::<
-                internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>,
-            >((*this).s, res.first),
+            raw_hash_set_9600::non_iterable_iterator_at_slot::<internal_Tagged_351e1<Union_JSObject_bc8a>>(
+                (*this).s,
+                res.first,
+            ),
             res.second,
         )
     }
@@ -121237,17 +121221,18 @@ impl raw_hash_set_9600_EmplaceDecomposable {
     #[inline]
     pub unsafe fn call_Tagged_JSObject_83cf(
         this: *const Self,
-        key: *const internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        args: *const internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        key: *const internal_Tagged_c3d49<JSObject>,
+        args: *const internal_Tagged_c3d49<JSObject>,
     ) -> pair<raw_hash_set_9600_iterator, bool> {
         let res = raw_hash_set_9600::find_or_prepare_insert_Tagged_JSObject((*this).s, key);
         if res.second {
             raw_hash_set_9600::emplace_at_Tagged_ea67_ptr::<JSObject>((*this).s, res.first, *args);
         }
         pair::<raw_hash_set_9600_iterator, bool>::__Cr_new_T_T_155_a811d(
-            raw_hash_set_9600::non_iterable_iterator_at_slot::<
-                internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>,
-            >((*this).s, res.first),
+            raw_hash_set_9600::non_iterable_iterator_at_slot::<internal_Tagged_351e1<Union_JSObject_bc8a>>(
+                (*this).s,
+                res.first,
+            ),
             res.second,
         )
     }
@@ -121500,7 +121485,7 @@ impl raw_hash_set_4bd7 {
                     if Self::container_internal_equal_to_T_T_const_3790_eac07(this, key, slot) {
                         return pair_6be4::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -121603,7 +121588,7 @@ impl raw_hash_set_4bd7 {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_8fc0f(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -121619,7 +121604,7 @@ pub static raw_hash_set_3842_GetPolicyFunctions_value: rt::Const<PolicyFunctions
 
 pub static raw_hash_set_3a4d_GetPolicyFunctions_value: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<V<None_>>() as u32, hasher_offset: 0, hash_slot: Some(TypeErasedApplyToSlotFn_Hash_V_None__V_None__1_0), transfer_n: Some(TransferNRelocatable_4), alloc_policy: container_internal_AllocPolicy_S_kP_c6c74.p() as *const AllocPolicy, transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_3a4d::container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_b58b9) });
 
-pub static raw_hash_set_9085_GetPolicyFunctions_value: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<map_slot_type<*mut Phi, SnapshotTableKey_ValueNode_ptr_NoKeyData>>() as u32, hasher_offset: 0, hash_slot: Some(TypeErasedApplyToSlotFn_Hash_Phi_ptr_1_0), transfer_n: Some(TransferNRelocatable_16), alloc_policy: container_internal_AllocPolicy_S_kP_772aa.p() as *const AllocPolicy, transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_9085::container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_7d0d5) });
+pub static raw_hash_set_9085_GetPolicyFunctions_value: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<map_slot_type_Phi_ptr_2336>() as u32, hasher_offset: 0, hash_slot: Some(TypeErasedApplyToSlotFn_Hash_Phi_ptr_1_0), transfer_n: Some(TransferNRelocatable_16), alloc_policy: container_internal_AllocPolicy_S_kP_772aa.p() as *const AllocPolicy, transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_9085::container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_7d0d5) });
 
 pub static raw_hash_set_2e8c_GetPolicyFunctions_value: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<map_slot_type<*mut MutablePage, unique_ptr_TypedSlots>>() as u32, hasher_offset: 0, hash_slot: Some(TypeErasedApplyToSlotFn_582e), transfer_n: Some(raw_hash_set_2e8c::transfer_n_slots_fn), alloc_policy: AllocPolicy_P_16_8_8_16_kP_.p(), transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_2e8c::container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_d9c20) });
 
@@ -121627,7 +121612,7 @@ pub static raw_hash_set_8a71_GetPolicyFunctions_value: rt::Const<PolicyFunctions
 
 pub static raw_hash_set_acbb_GetPolicyFunctions_value: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<map_slot_type<WasmCodePointer, u32>>() as u32, hasher_offset: 0, hash_slot: Some(TypeErasedApplyToSlotFn_8ab0), transfer_n: Some(TransferNRelocatable_8), alloc_policy: container_internal_AllocPolicy_S_kP_11ceb.p() as *const AllocPolicy, transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_acbb::container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_1b9c0) });
 
-pub static raw_hash_set_560e_GetPolicyFunctions_value: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<map_slot_type<string, *mut HeapEntry>>() as u32, hasher_offset: 0, hash_slot: Some(TypeErasedApplyToSlotFn_StringHash_string_1_0), transfer_n: Some(raw_hash_set_560e::container_internal_transfer_n_slots_fn_void_ptr_void_ptr_void_ptr_usize_d7c2a), alloc_policy: AllocPolicy_P_32_8_24_32_kP_.p(), transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_560e::container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_e115c) });
+pub static raw_hash_set_560e_GetPolicyFunctions_value: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<map_slot_type_string_HeapEntry_ptr>() as u32, hasher_offset: 0, hash_slot: Some(TypeErasedApplyToSlotFn_StringHash_string_1_0), transfer_n: Some(container_internal_raw_hash_set_60269::<FlatHashMapPolicy_string_HeapEntry_ptr>::container_internal_transfer_n_slots_fn_void_ptr_void_ptr_void_ptr_usize_d7c2a), alloc_policy: AllocPolicy_P_32_8_24_32_kP_.p(), transfer_unprobed_elements_to_next_capacity: Some(container_internal_raw_hash_set_60269::<FlatHashMapPolicy_string_HeapEntry_ptr>::container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_e115c) });
 
 pub static raw_hash_set_8f82_GetPolicyFunctions_value: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<map_slot_type<OpIndex, BlockIndex>>() as u32, hasher_offset: 0, hash_slot: Some(TypeErasedApplyToSlotFn_Hash_OpIndex_OpIndex_1_0), transfer_n: Some(TransferNRelocatable_8), alloc_policy: container_internal_AllocPolicy_S_kP_5b24c.p() as *const AllocPolicy, transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_8f82::container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_f322e) });
 
@@ -121641,9 +121626,9 @@ pub static raw_hash_set_ba4b_GetPolicyFunctions_value: rt::Const<PolicyFunctions
 
 pub static raw_hash_set_34eb_GetPolicyFunctions_value: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<map_slot_type_NodeBase_ptr_Snapshot>() as u32, hasher_offset: 0, hash_slot: Some(TypeErasedApplyToSlotFn_Hash_NodeBase_ptr_1_0), transfer_n: Some(TransferNRelocatable_16), alloc_policy: container_internal_AllocPolicy_S_kP_772aa.p() as *const AllocPolicy, transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_34eb::container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_8268a) });
 
-pub static raw_hash_set_f65d_GetPolicyFunctions_value: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<map_slot_type<OpIndex, SnapshotTableKey_bool_NoKeyData>>() as u32, hasher_offset: 0, hash_slot: Some(TypeErasedApplyToSlotFn_Hash_OpIndex_OpIndex_1_0), transfer_n: Some(TransferNRelocatable_16), alloc_policy: container_internal_AllocPolicy_S_kP_4df9e.p() as *const AllocPolicy, transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_f65d::container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_eae18) });
+pub static raw_hash_set_f65d_GetPolicyFunctions_value: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<map_slot_type_OpIndex_ca8e>() as u32, hasher_offset: 0, hash_slot: Some(TypeErasedApplyToSlotFn_Hash_OpIndex_OpIndex_1_0), transfer_n: Some(TransferNRelocatable_16), alloc_policy: container_internal_AllocPolicy_S_kP_4df9e.p() as *const AllocPolicy, transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_f65d::container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_eae18) });
 
-pub static raw_hash_set_9600_GetPolicyFunctions_value: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>>() as u32, hasher_offset: 0, hash_slot: Some(TypeErasedApplyToSlotFn_Hasher_7bb0), transfer_n: Some(TransferNRelocatable_8), alloc_policy: AllocPolicy_P_8_8_8_8_kP_.p(), transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_9600::container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_95ec7) });
+pub static raw_hash_set_9600_GetPolicyFunctions_value: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<internal_Tagged_351e1<Union_JSObject_bc8a>>() as u32, hasher_offset: 0, hash_slot: Some(TypeErasedApplyToSlotFn_Hasher_7bb0), transfer_n: Some(TransferNRelocatable_8), alloc_policy: AllocPolicy_P_8_8_8_8_kP_.p(), transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_9600::container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_95ec7) });
 
 pub static raw_hash_set_5795_GetPolicyFunctions_value: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<map_slot_type<*const BasicBlock, *const BasicBlock>>() as u32, hasher_offset: 0, hash_slot: Some(TypeErasedApplyToSlotFn_Hash_const_BasicBlock_ptr_1_0), transfer_n: Some(TransferNRelocatable_16), alloc_policy: container_internal_AllocPolicy_S_kP_772aa.p() as *const AllocPolicy, transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_5795::container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_05055) });
 
@@ -121701,7 +121686,7 @@ pub static raw_hash_set_9513_GetPolicyFunctions_value: rt::Const<PolicyFunctions
 
 pub static raw_hash_set_0494_GetPolicyFunctions_value: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<map_slot_type_BasicBlock_ptr_MaybeSnapshot>() as u32, hasher_offset: 0, hash_slot: Some(TypeErasedApplyToSlotFn_Hash_BasicBlock_ptr_1_0), transfer_n: Some(TransferNRelocatable_16), alloc_policy: container_internal_AllocPolicy_S_kP_772aa.p() as *const AllocPolicy, transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_0494::container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_e8e87) });
 
-pub static raw_hash_set_6103_GetPolicyFunctions_value: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<map_slot_type<OpIndex, SnapshotTableKey_MapMaskAndOr_NoKeyData>>() as u32, hasher_offset: 0, hash_slot: Some(TypeErasedApplyToSlotFn_Hash_OpIndex_OpIndex_1_0), transfer_n: Some(TransferNRelocatable_16), alloc_policy: container_internal_AllocPolicy_S_kP_4df9e.p() as *const AllocPolicy, transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_6103::container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_612a5) });
+pub static raw_hash_set_6103_GetPolicyFunctions_value: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<map_slot_type_OpIndex_10c9>() as u32, hasher_offset: 0, hash_slot: Some(TypeErasedApplyToSlotFn_Hash_OpIndex_OpIndex_1_0), transfer_n: Some(TransferNRelocatable_16), alloc_policy: container_internal_AllocPolicy_S_kP_4df9e.p() as *const AllocPolicy, transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_6103::container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_612a5) });
 
 pub static raw_hash_set_998e_GetPolicyFunctions_value: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<container_internal_map_slot_type_i32_GapMoveTargets_701de>() as u32, hasher_offset: 0, hash_slot: Some(TypeErasedApplyToSlotFn_Hash_i32_i32_1_0), transfer_n: Some(container_internal_raw_hash_set_60269::<container_internal_FlatHashMapPolicy_i32_GapMoveTargets_54b7d>::container_internal_transfer_n_slots_fn_void_ptr_void_ptr_void_ptr_usize_4a3b8), alloc_policy: AllocPolicy_P_48_8_4_48_kP_.p(), transfer_unprobed_elements_to_next_capacity: Some(container_internal_raw_hash_set_60269::<container_internal_FlatHashMapPolicy_i32_GapMoveTargets_54b7d>::container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_0b1a0) });
 
@@ -121715,11 +121700,11 @@ pub static raw_hash_set_fabf_GetPolicyFunctions_value: rt::Const<PolicyFunctions
 
 pub static raw_hash_set_567d_GetPolicyFunctions_value: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<map_slot_type_BlockIndex_f6c8>() as u32, hasher_offset: 0, hash_slot: Some(TypeErasedApplyToSlotFn_Hash_BlockIndex_BlockIndex_1_0), transfer_n: Some(raw_hash_set_567d::container_internal_transfer_n_slots_fn_void_ptr_void_ptr_void_ptr_usize_51d75), alloc_policy: AllocPolicy_S_c5a8_kP.p() as *const AllocPolicy, transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_567d::container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_77e4e) });
 
-pub static raw_hash_set_66dd_GetPolicyFunctions_value: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<map_slot_type<OpIndex, SnapshotTableKey_ValueType_NoKeyData>>() as u32, hasher_offset: 0, hash_slot: Some(TypeErasedApplyToSlotFn_Hash_OpIndex_OpIndex_1_0), transfer_n: Some(TransferNRelocatable_16), alloc_policy: container_internal_AllocPolicy_S_kP_4df9e.p() as *const AllocPolicy, transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_66dd::container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_72910) });
+pub static raw_hash_set_66dd_GetPolicyFunctions_value: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<map_slot_type_OpIndex_167a>() as u32, hasher_offset: 0, hash_slot: Some(TypeErasedApplyToSlotFn_Hash_OpIndex_OpIndex_1_0), transfer_n: Some(TransferNRelocatable_16), alloc_policy: container_internal_AllocPolicy_S_kP_4df9e.p() as *const AllocPolicy, transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_66dd::container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_72910) });
 
 pub static raw_hash_set_a668_GetPolicyFunctions_value: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<map_slot_type<*mut LoadTaggedField, *mut ValueNode>>() as u32, hasher_offset: 0, hash_slot: Some(TypeErasedApplyToSlotFn_Hash_LoadTaggedField_ptr_1_0), transfer_n: Some(TransferNRelocatable_16), alloc_policy: container_internal_AllocPolicy_S_kP_772aa.p() as *const AllocPolicy, transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_a668::container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_1bb0b) });
 
-pub static raw_hash_set_2ab8_GetPolicyFunctions_value: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<internal_Tagged_c3d49<String_, Tagged_HeapObject>>() as u32, hasher_offset: 0, hash_slot: Some(TypeErasedApplyToSlotFn_Hasher_Tagged_String__0_8), transfer_n: Some(TransferNRelocatable_8), alloc_policy: AllocPolicy_P_8_8_8_8_kP_.p(), transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_2ab8::container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_1c86f) });
+pub static raw_hash_set_2ab8_GetPolicyFunctions_value: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<internal_Tagged_c3d49<String_>>() as u32, hasher_offset: 0, hash_slot: Some(TypeErasedApplyToSlotFn_Hasher_Tagged_String__0_8), transfer_n: Some(TransferNRelocatable_8), alloc_policy: AllocPolicy_P_8_8_8_8_kP_.p(), transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_2ab8::container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_1c86f) });
 
 pub static raw_hash_set_84ce_GetPolicyFunctions_value: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<map_slot_type<u32, *mut HeapEntry>>() as u32, hasher_offset: 0, hash_slot: Some(TypeErasedApplyToSlotFn_Hash_u32_u32_1_0), transfer_n: Some(TransferNRelocatable_16), alloc_policy: AllocPolicy_P_16_8_4_16_kP_.p(), transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_84ce::container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_b02b4) });
 

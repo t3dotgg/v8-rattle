@@ -21,7 +21,7 @@ use crate::lib::map::{
     UserCounters, __map_const_iterator, map_c042, map_i32_PerFamilyRunReports, map_string_CounterStat,
     map_string_string,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::{__Cr_forward_as_tuple_T_1154_3845f, __Cr_forward_as_tuple_T_1154_70407, forward_as_tuple};
 use crate::test_::benchmarks::cpp::bindings::WrapperTypeInfo;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::counter::Counter;
@@ -66,12 +66,12 @@ impl UserCounters {
         )
     }
 
-    pub unsafe fn __Cr_op_index_string_ref_d70c5(this: *mut Self, __k: *const string) -> *mut Counter {
+    pub unsafe fn __Cr_op_index_string_ref_d70c5(this: *mut Self, __k: *const basic_string<i8>) -> *mut Counter {
         &raw mut (*__tree_iterator_d769::__Cr_op_arrow_const_e5f95(
             &__tree_b5b3::__emplace_unique_d396(
                 &raw mut (*this).__tree_,
                 piecewise_construct_.p(),
-                &mut __Cr_forward_as_tuple_T_1154_3845f::<*const string>(__k),
+                &mut __Cr_forward_as_tuple_T_1154_3845f::<*const basic_string<i8>>(__k),
                 &mut forward_as_tuple(),
             )
             .first,
@@ -127,7 +127,7 @@ impl map_string_CounterStat {
     #[inline]
     pub unsafe fn emplace_string_ref_CounterStat(
         this: *mut Self,
-        __args: *const string,
+        __args: *const basic_string<i8>,
         __args_2: *mut ComputeStats_CounterStat,
     ) -> pair_ad47 {
         pair_ad47::__Cr_new_T_185_7f1c3(__tree_4626::__emplace_unique_string_ref_CounterStat(
@@ -137,12 +137,15 @@ impl map_string_CounterStat {
         ))
     }
 
-    pub unsafe fn __Cr_op_index_string_ref_2fe07(this: *mut Self, __k: *const string) -> *mut ComputeStats_CounterStat {
+    pub unsafe fn __Cr_op_index_string_ref_2fe07(
+        this: *mut Self,
+        __k: *const basic_string<i8>,
+    ) -> *mut ComputeStats_CounterStat {
         &raw mut (*__tree_iterator_c21f::__Cr_op_arrow_const_e5f95(
             &__tree_4626::__emplace_unique_149b(
                 &raw mut (*this).__tree_,
                 piecewise_construct_.p(),
-                &mut __Cr_forward_as_tuple_T_1154_3845f::<*const string>(__k),
+                &mut __Cr_forward_as_tuple_T_1154_3845f::<*const basic_string<i8>>(__k),
                 &mut forward_as_tuple(),
             )
             .first,
@@ -155,8 +158,8 @@ impl map_string_string {
     #[inline]
     pub unsafe fn __Cr_emplace_string_ref_string_ref_string_ref_string_ref_1185_0cf50(
         this: *mut Self,
-        __args: *const string,
-        __args_2: *const string,
+        __args: *const basic_string<i8>,
+        __args_2: *const basic_string<i8>,
     ) -> pair_b505 {
         pair_b505::__Cr_new_T_185_7f1c3(
             __tree_2d39::__Cr___emplace_unique_string_ref_string_ref_string_ref_string_ref_1076_14c6f(
@@ -168,7 +171,11 @@ impl map_string_string {
     }
 
     #[inline]
-    pub unsafe fn emplace_string_string(this: *mut Self, __args: *mut string, __args_2: *mut string) -> pair_b505 {
+    pub unsafe fn emplace_string_string(
+        this: *mut Self,
+        __args: *mut basic_string<i8>,
+        __args_2: *mut basic_string<i8>,
+    ) -> pair_b505 {
         pair_b505::__Cr_new_T_185_7f1c3(__tree_2d39::__emplace_unique_string_string(
             &raw mut (*this).__tree_,
             __args,

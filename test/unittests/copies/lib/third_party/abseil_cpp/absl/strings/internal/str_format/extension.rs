@@ -17,7 +17,7 @@
 
 use crate::copies::lib::__ostream::basic_ostream::ostream;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_format::extension::{
     FormatRawSinkImpl, FormatSinkImpl,
@@ -47,7 +47,7 @@ impl FormatRawSinkImpl {
     }
 
     #[inline]
-    pub unsafe fn new_string(raw: *mut string) -> Self {
+    pub unsafe fn new_string(raw: *mut basic_string<i8>) -> Self {
         Self { sink_: raw as *mut rt::c_void, write_: Some(Self::Flush_string_c) }
     }
 
@@ -83,7 +83,7 @@ impl FormatRawSinkImpl {
 
     #[inline]
     pub unsafe fn Flush_string(r: *mut rt::c_void, s: basic_string_view<i8, char_traits_i8>) {
-        InvokeFlush_string(r as *mut string, s);
+        InvokeFlush_string(r as *mut basic_string<i8>, s);
     }
 
     pub unsafe extern "C" fn Flush_string_c(p0: *mut rt::c_void, p1: basic_string_view<i8, char_traits_i8>) {

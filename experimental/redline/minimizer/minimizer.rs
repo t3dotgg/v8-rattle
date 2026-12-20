@@ -55,7 +55,7 @@ use crate::lib::__vector::vector::{
 use crate::lib::__vector::vector_bool::vector_bool;
 use crate::lib::initializer_list::{initializer_list, initializer_list_string_view};
 use crate::lib::map::{__Cr_op_ne_T_T_c0603, __map_iterator, map_usize_vector_usize};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 use crate::lib::unordered_set::{
     unordered_set_Statement_ptr, unordered_set_const_Identifier_ptr, unordered_set_usize,
@@ -69,7 +69,7 @@ impl MinimizationHelper {
     pub unsafe fn ctor(
         this: *mut Self,
         tree: *mut Tree,
-        oracle: *const __Cr_function_8eaa9<*const string, bool>,
+        oracle: *const __Cr_function_8eaa9<*const basic_string<i8>>,
         checker: *mut SyntaxChecker,
         options: *const MinimizerOptions,
     ) {
@@ -101,14 +101,14 @@ impl MinimizationHelper {
             (*this).result_.budget_exhausted = true;
             return false;
         }
-        rt::local!(source, string);
+        rt::local!(source, basic_string<i8>);
         Print(source, Tree::root((*this).tree_) as *const Node, &PrintOptions::new());
         let _source = rt::guard(source);
         if !(*this).checker_.is_null() {
-            rt::local!(message, string);
-            string::ctor(message);
+            rt::local!(message, basic_string<i8>);
+            <basic_string<i8>>::ctor(message);
             let _message = rt::guard(message);
-            if !SyntaxChecker::Accepts((*this).checker_, string::to_string_view(source), message) {
+            if !SyntaxChecker::Accepts((*this).checker_, <basic_string<i8>>::to_string_view(source), message) {
                 (*this).result_.syntax_rejected = (*this).result_.syntax_rejected.wrapping_add(1);
                 if !(*this).reducer_.is_null() {
                     __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
@@ -121,7 +121,7 @@ impl MinimizationHelper {
         }
         (*this).result_.tests = (*this).result_.tests.wrapping_add(1);
         let stopwatch = Stopwatch::new();
-        let ok = __Cr_function_8eaa9::<*const string, bool>::__Cr_call_T_const_a7ced((*this).oracle_, source);
+        let ok = <__Cr_function_8eaa9<*const basic_string<i8>>>::__Cr_call_T_const_a7ced((*this).oracle_, source);
         if !(*this).reducer_.is_null() {
             let stats = Component::stats((*this).reducer_ as *mut Component);
             __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(&raw mut (*stats).executed.base, 0);
@@ -485,8 +485,8 @@ impl Truncator {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"truncate".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"truncate".as_ptr(), rt::zeroed!(allocator<i8>));
             Reducer::ctor(
                 this as *mut Reducer,
                 t_1.live(),
@@ -578,8 +578,8 @@ impl DataflowReducer {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"dataflow".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"dataflow".as_ptr(), rt::zeroed!(allocator<i8>));
             Reducer::ctor(
                 this as *mut Reducer,
                 t_1.live(),
@@ -873,8 +873,8 @@ impl StatementRemover {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"statements".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"statements".as_ptr(), rt::zeroed!(allocator<i8>));
             Reducer::ctor(
                 this as *mut Reducer,
                 t_1.live(),
@@ -1048,8 +1048,8 @@ impl Unwrapper {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"unwrap".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"unwrap".as_ptr(), rt::zeroed!(allocator<i8>));
             Reducer::ctor(
                 this as *mut Reducer,
                 t_1.live(),
@@ -1394,8 +1394,8 @@ impl ListTrimmer {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"lists".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"lists".as_ptr(), rt::zeroed!(allocator<i8>));
             Reducer::ctor(
                 this as *mut Reducer,
                 t_1.live(),
@@ -1571,8 +1571,8 @@ impl ExpressionSimplifier {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"expressions".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"expressions".as_ptr(), rt::zeroed!(allocator<i8>));
             Reducer::ctor(
                 this as *mut Reducer,
                 t_1.live(),
@@ -2232,7 +2232,7 @@ impl Minimizer {
         ) {
             if op_eq_i8_char_traits_i8_1(
                 name,
-                string::to_string_view(Component::name((*reducer).op_arrow() as *const Component)),
+                <basic_string<i8>>::to_string_view(Component::name((*reducer).op_arrow() as *const Component)),
             ) {
                 return (*reducer).get();
             }
@@ -2277,7 +2277,7 @@ impl Minimizer {
     pub unsafe fn Minimize(
         this: *const Self,
         tree: *mut Tree,
-        oracle: *const __Cr_function_8eaa9<*const string, bool>,
+        oracle: *const __Cr_function_8eaa9<*const basic_string<i8>>,
         checker: *mut SyntaxChecker,
     ) -> MinimizationResult {
         Self::Minimize_MinimizerOptions_ref(this, tree, oracle, checker, &raw const (*this).options_)
@@ -2286,7 +2286,7 @@ impl Minimizer {
     pub unsafe fn Minimize_MinimizerOptions_ref(
         this: *const Self,
         tree: *mut Tree,
-        oracle: *const __Cr_function_8eaa9<*const string, bool>,
+        oracle: *const __Cr_function_8eaa9<*const basic_string<i8>>,
         checker: *mut SyntaxChecker,
         options: *const MinimizerOptions,
     ) -> MinimizationResult {
@@ -2306,7 +2306,7 @@ impl Minimizer {
         this: *const Self,
         reducers: *const vector_Reducer_ptr,
         tree: *mut Tree,
-        oracle: *const __Cr_function_8eaa9<*const string, bool>,
+        oracle: *const __Cr_function_8eaa9<*const basic_string<i8>>,
         checker: *mut SyntaxChecker,
     ) -> MinimizationResult {
         Self::MinimizeWith_MinimizerOptions_ref(this, reducers, tree, oracle, checker, &raw const (*this).options_)
@@ -2316,7 +2316,7 @@ impl Minimizer {
         this: *const Self,
         reducers: *const vector_Reducer_ptr,
         tree: *mut Tree,
-        oracle: *const __Cr_function_8eaa9<*const string, bool>,
+        oracle: *const __Cr_function_8eaa9<*const basic_string<i8>>,
         checker: *mut SyntaxChecker,
         options: *const MinimizerOptions,
     ) -> MinimizationResult {
@@ -2451,7 +2451,7 @@ impl MinimizationResult {
 #[derive(Clone, Copy)]
 pub struct MinimizationHelper {
     pub tree_: *mut Tree,
-    pub oracle_: *const __Cr_function_8eaa9<*const string, bool>,
+    pub oracle_: *const __Cr_function_8eaa9<*const basic_string<i8>>,
     pub checker_: *mut SyntaxChecker,
     pub options_: *const MinimizerOptions,
     pub reducer_: *mut Reducer,
@@ -2510,10 +2510,14 @@ impl Reducer {
     pub unsafe fn dtor(this: *mut Self) { Component::dtor(this as *mut Component); }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, name: *mut string, description: basic_string_view<i8, char_traits_i8>) {
+    pub unsafe fn ctor(
+        this: *mut Self,
+        name: *mut basic_string<i8>,
+        description: basic_string_view<i8, char_traits_i8>,
+    ) {
         {
-            rt::temp!(t_1, string);
-            string::__Cr_ctor_string_ref_c350e(t_1.p(), name);
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_1.p(), name);
             Component::ctor(this as *mut Component, t_1.live());
         }
         (*this).base.vptr = &raw const Reducer_VTABLE.0.0.slots as *const rt::Table;

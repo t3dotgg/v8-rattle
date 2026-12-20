@@ -13,7 +13,7 @@ use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_80a71, make_unique_for_overwrite, unique_ptr_i8_array, unique_ptr_u16_array,
 };
 use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 
 // A simple implementation of an external string resource that uniquely owns the
 // string buffer.
@@ -142,7 +142,7 @@ pub static OwningExternalStringResource_VTABLE: rt::Const<(rt::VTable<OwningExte
 
 impl OwningExternalOneByteStringResource {
     #[inline]
-    pub unsafe fn internal_new_Tagged_String__f68d0(source: internal_Tagged_c3d49<String_, Tagged_HeapObject>) -> Self {
+    pub unsafe fn internal_new_Tagged_String__f68d0(source: internal_Tagged_c3d49<String_>) -> Self {
         let mut this = Self {
             base: String__ExternalOneByteStringResource::new(),
             length_: String_::length(source.op_arrow()) as usize,
@@ -171,7 +171,7 @@ impl OwningExternalOneByteStringResource {
 
 impl OwningExternalStringResource {
     #[inline]
-    pub unsafe fn internal_new_Tagged_String__2aa78(source: internal_Tagged_c3d49<String_, Tagged_HeapObject>) -> Self {
+    pub unsafe fn internal_new_Tagged_String__2aa78(source: internal_Tagged_c3d49<String_>) -> Self {
         let mut this = Self {
             base: String__ExternalStringResource::new(),
             length_: String_::length(source.op_arrow()) as usize,

@@ -22,12 +22,12 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_vector_usize_0};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::pair;
+use crate::lib::__utility::pair::pair_const_string_f64;
 use crate::lib::__vector::vector::{vector_ElementOfImplCorpusType, vector_i32, vector_pair_string_f64, vector_string};
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::linux::perf_event::{PERF_COUNT_HW_MAX, PERF_FORMAT_GROUP, PERF_TYPE_HARDWARE, perf_event_attr};
-use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, string};
+use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753};
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 use crate::lib::x86_64_linux_gnu::bits::dirent::dirent;
 use crate::lib::x86_64_linux_gnu::bits::stat::stat;
@@ -128,7 +128,7 @@ pub static PerfCounters_Initialize_success_guard: rt::StaticGuard = rt::StaticGu
 impl PerfCounters {
     /// Check if the given counter is supported, if the app wants to
     /// check before passing
-    pub unsafe fn IsCounterSupported(name: *const string) -> bool {
+    pub unsafe fn IsCounterSupported(name: *const basic_string<i8>) -> bool {
         Self::Initialize();
         let mut attr = rt::room!(perf_event_attr);
         rt::memset_inline(&raw mut attr as *mut rt::c_void, 0i32, size_of::<perf_event_attr>());
@@ -137,7 +137,7 @@ impl PerfCounters {
         arg.attr = &raw mut attr;
         let mode: i32 = 8; // user mode only
         let ret_ = pfm_get_os_event_encoding(
-            string::__Cr_c_str_const_e0295(name),
+            <basic_string<i8>>::__Cr_c_str_const_e0295(name),
             mode,
             PFM_OS_PERF_EVENT_EXT,
             &raw mut arg as *mut rt::c_void,
@@ -166,7 +166,7 @@ pub unsafe fn QueryCPUPMUTypes(
         let node_path = QueryCPUPMUTypes_Lambda { ent: &raw mut ent };
         rt::local!(st, stat);
         if {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_eq_i8_char_traits_i8_1(
                 name_str,
                 basic_string_view::<i8, char_traits_i8> {
@@ -182,7 +182,7 @@ pub unsafe fn QueryCPUPMUTypes(
                     _of: std::marker::PhantomData,
                 },
             ) || crate::lib::x86_64_linux_gnu::sys::stat::stat(
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     QueryCPUPMUTypes_Lambda::call(t_1.p(), &raw const node_path, c"cpus".as_ptr());
                     t_1.live()
                 }),
@@ -191,9 +191,9 @@ pub unsafe fn QueryCPUPMUTypes(
                 || *__errno_location() != 2
         } {
             let type_fd: i32 = {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 QueryCPUPMUTypes_Lambda::call(t_2.p(), &raw const node_path, c"type".as_ptr());
-                open64_a3272(string::__Cr_c_str_const_e0295(t_2.live()), 0)
+                open64_a3272(<basic_string<i8>>::__Cr_c_str_const_e0295(t_2.live()), 0)
             };
             if type_fd < 0 {
                 closedir(dir);
@@ -229,18 +229,18 @@ pub struct QueryCPUPMUTypes_Lambda {
 
 impl QueryCPUPMUTypes_Lambda {
     #[inline]
-    pub unsafe fn call(ret: *mut string, this: *const Self, node: *const i8) {
+    pub unsafe fn call(ret: *mut basic_string<i8>, this: *const Self, node: *const i8) {
         {
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                 t_1.p(),
                 {
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"/sys/bus/event_source/devices/".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -332,7 +332,7 @@ impl PerfCounters {
                 }
                 // Check if this name is empty
                 let name = vector_string::op_index_const(counter_names, i);
-                if string::__Cr_empty_const_672c8(name) {
+                if <basic_string<i8>>::__Cr_empty_const_672c8(name) {
                     op_shl::<49>(
                         GetErrorLogInstance(),
                         c"A performance counter name was the empty string\n".as_ptr() as *const [i8; 49],
@@ -381,7 +381,7 @@ impl PerfCounters {
                 };
                 arg.attr = &raw mut attr;
                 let pfm_get = pfm_get_os_event_encoding(
-                    string::__Cr_c_str_const_e0295(name),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(name),
                     kCounterMode,
                     PFM_OS_PERF_EVENT,
                     &raw mut arg as *mut rt::c_void,
@@ -722,8 +722,8 @@ impl PerfCountersMeasurement {
             let mut measurement = PerfCounterValues::op_index(&raw const (*this).end_values_, i) as f64
                 - PerfCounterValues::op_index(&raw const (*this).start_values_, i) as f64;
             {
-                rt::temp!(t_1, pair<string, f64>);
-                pair::<string, f64>::__Cr_ctor_string_ref_T_155_d60c1(
+                rt::temp!(t_1, pair_const_string_f64);
+                pair_const_string_f64::__Cr_ctor_string_ref_T_155_d60c1(
                     t_1.p(),
                     vector_string::op_index_const(PerfCounters::names(&raw const (*this).counters_), i),
                     &raw mut measurement,

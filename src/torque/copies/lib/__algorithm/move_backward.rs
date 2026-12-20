@@ -8,11 +8,11 @@
 //
 // From third_party/libc++/src/include/__algorithm/move_backward.h
 
-use crate::lib::__algorithm::in_out_result::{__in_out_result, __in_out_result_ae76};
+use crate::lib::__algorithm::in_out_result::{__in_out_result, __in_out_result_ae76, __in_out_result_string_ptr_string_ptr};
 use crate::lib::__algorithm::iterator_operations::_IterOps__ClassicAlgPolicy;
 use crate::lib::__algorithm::move_backward::__move_backward_impl__ClassicAlgPolicy;
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::torque::copies::lib::__algorithm::copy_move_common::{
     __copy_move_unwrap_iters_00b6, __copy_move_unwrap_iters_4750, __copy_move_unwrap_iters_84de,
     __copy_move_unwrap_iters_913f, __copy_move_unwrap_iters_aabb, __copy_move_unwrap_iters_f247,
@@ -25,18 +25,19 @@ impl __move_backward_impl__ClassicAlgPolicy {
     #[inline]
     pub unsafe fn __Cr_call_string_ptr_string_ptr_string_ptr_string_ptr_string_ptr_string_ptr_const_45_4c2c4(
         self,
-        __first: *mut string,
-        __last: *mut string,
-        mut __result: *mut string,
-    ) -> __in_out_result<*mut string, *mut string> {
-        let mut last_iter: *mut string = _IterOps__ClassicAlgPolicy::next::<*mut string>(__first, __last);
+        __first: *mut basic_string<i8>,
+        __last: *mut basic_string<i8>,
+        mut __result: *mut basic_string<i8>,
+    ) -> __in_out_result_string_ptr_string_ptr {
+        let mut last_iter: *mut basic_string<i8> =
+            _IterOps__ClassicAlgPolicy::next::<*mut basic_string<i8>>(__first, __last);
         let original_last_iter = last_iter;
         while __first != last_iter {
-            let a_1 = _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>({
+            let a_1 = _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<basic_string<i8>>({
                 last_iter = last_iter.sub(1);
                 last_iter
             });
-            string::__Cr_op_assign_string_ref_7549b(
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
                 {
                     __result = __result.sub(1);
                     __result
@@ -44,7 +45,7 @@ impl __move_backward_impl__ClassicAlgPolicy {
                 a_1,
             );
         }
-        __in_out_result::<*mut string, *mut string> { __in_: original_last_iter, __out_: __result }
+        __in_out_result_string_ptr_string_ptr { __in_: original_last_iter, __out_: __result }
     }
 
     #[inline]
@@ -159,10 +160,10 @@ pub unsafe fn __move_backward_9580(
 
 #[inline]
 pub unsafe fn __move_backward_e173(
-    __first: *mut string,
-    __last: *mut string,
-    __result: *mut string,
-) -> __in_out_result<*mut string, *mut string> {
+    __first: *mut basic_string<i8>,
+    __last: *mut basic_string<i8>,
+    __result: *mut basic_string<i8>,
+) -> __in_out_result_string_ptr_string_ptr {
     __copy_move_unwrap_iters_84de(__first, __last, __result)
 }
 
@@ -204,10 +205,10 @@ pub unsafe fn __move_backward_8df5(
 
 #[inline]
 pub unsafe fn move_backward_string_ptr_string_ptr(
-    __first: *mut string,
-    __last: *mut string,
-    __result: *mut string,
-) -> *mut string {
+    __first: *mut basic_string<i8>,
+    __last: *mut basic_string<i8>,
+    __result: *mut basic_string<i8>,
+) -> *mut basic_string<i8> {
     __move_backward_e173(__first, __last, __result).__out_
 }
 

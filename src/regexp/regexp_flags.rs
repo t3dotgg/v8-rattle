@@ -21,33 +21,33 @@ pub mod flag {
 }
 
 #[inline]
-pub unsafe fn IsDotAll(f: Flags<i32, i32>) -> bool { base_op_and_T_T_10d27(f, flag::kDotAll).to_i32() != 0 }
+pub unsafe fn IsDotAll(f: Flags<i32>) -> bool { base_op_and_T_T_10d27(f, flag::kDotAll).to_i32() != 0 }
 
 #[inline]
-pub unsafe fn IsGlobal(f: Flags<i32, i32>) -> bool { base_op_and_T_T_10d27(f, flag::kGlobal).to_i32() != 0 }
+pub unsafe fn IsGlobal(f: Flags<i32>) -> bool { base_op_and_T_T_10d27(f, flag::kGlobal).to_i32() != 0 }
 
 #[inline]
-pub unsafe fn IsIgnoreCase(f: Flags<i32, i32>) -> bool { base_op_and_T_T_10d27(f, flag::kIgnoreCase).to_i32() != 0 }
+pub unsafe fn IsIgnoreCase(f: Flags<i32>) -> bool { base_op_and_T_T_10d27(f, flag::kIgnoreCase).to_i32() != 0 }
 
 #[inline]
-pub unsafe fn IsMultiline(f: Flags<i32, i32>) -> bool { base_op_and_T_T_10d27(f, flag::kMultiline).to_i32() != 0 }
+pub unsafe fn IsMultiline(f: Flags<i32>) -> bool { base_op_and_T_T_10d27(f, flag::kMultiline).to_i32() != 0 }
 
 #[inline]
-pub unsafe fn IsSticky(f: Flags<i32, i32>) -> bool { base_op_and_T_T_10d27(f, flag::kSticky).to_i32() != 0 }
+pub unsafe fn IsSticky(f: Flags<i32>) -> bool { base_op_and_T_T_10d27(f, flag::kSticky).to_i32() != 0 }
 
 #[inline]
-pub unsafe fn IsUnicode(f: Flags<i32, i32>) -> bool { base_op_and_T_T_10d27(f, flag::kUnicode).to_i32() != 0 }
+pub unsafe fn IsUnicode(f: Flags<i32>) -> bool { base_op_and_T_T_10d27(f, flag::kUnicode).to_i32() != 0 }
 
 #[inline]
-pub unsafe fn IsUnicodeSets(f: Flags<i32, i32>) -> bool { base_op_and_T_T_10d27(f, flag::kUnicodeSets).to_i32() != 0 }
+pub unsafe fn IsUnicodeSets(f: Flags<i32>) -> bool { base_op_and_T_T_10d27(f, flag::kUnicodeSets).to_i32() != 0 }
 
 #[inline]
-pub unsafe fn IsEitherUnicode(f: Flags<i32, i32>) -> bool { IsUnicode(f) || IsUnicodeSets(f) }
+pub unsafe fn IsEitherUnicode(f: Flags<i32>) -> bool { IsUnicode(f) || IsUnicodeSets(f) }
 
 /// Whether to rewind the index when it initially points into the middle of a
 /// surrogate pair.
 #[inline]
-pub unsafe fn ShouldOptionallyStepBackToLeadSurrogate(f: Flags<i32, i32>) -> bool {
+pub unsafe fn ShouldOptionallyStepBackToLeadSurrogate(f: Flags<i32>) -> bool {
     IsEitherUnicode(f) && (IsGlobal(f) || IsSticky(f))
 }
 

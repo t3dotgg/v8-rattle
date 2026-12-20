@@ -7,7 +7,7 @@
 use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_178e3, reverse_iterator};
 use crate::src::base::iterator::base_Reversed_T_104_4e1c9;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::threaded_list::{ThreadedListBase_Phi_EmptyBase, ThreadedListBase_Phi_EmptyBase_Iterator_};
+use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBase_Iterator_};
 use crate::src::compiler::heap_refs::HeapObjectRef;
 use crate::src::heap::local_heap::LocalHeap;
 use crate::src::maglev::maglev_basic_block::BasicBlock;
@@ -175,22 +175,22 @@ impl GraphBackwardProcessor_ad07 {
                 }
                 if BasicBlock::has_phi(block) {
                     let phis = BasicBlock::phis(block);
-                    let mut it = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(phis);
+                    let mut it = <ThreadedListBase<Phi>>::base_begin_1acd5(phis);
                     while !{
-                        let a_1 = ThreadedListBase_Phi_EmptyBase::end(phis);
+                        let a_1 = <ThreadedListBase<Phi>>::end(phis);
                         it.op_eq(a_1)
                     } {
-                        let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut it);
+                        let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut it);
                         let result =
                             maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
                                 Phi,
                             >(&raw mut (*this).node_processor_, phi);
                         match result {
                             process_result::kContinue => {
-                                ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut it);
+                                <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut it);
                             }
                             process_result::kRemove => {
-                                it = ThreadedListBase_Phi_EmptyBase::base_RemoveAt_Iterator__4ecb6(phis, it);
+                                it = <ThreadedListBase<Phi>>::base_RemoveAt_Iterator__4ecb6(phis, it);
                             }
                             process_result::kAbort => return,
                             process_result::kTruncateBlock | process_result::kRevisit => {

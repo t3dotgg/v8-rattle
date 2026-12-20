@@ -6,7 +6,7 @@
 
 use crate::copies::lib::__ostream::basic_ostream::{op_shl_i8_char_traits_i8_allocator_i8, ostream};
 use crate::lib::array::{__Cr_array_b7f31, op_eq};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_format::bind::str_format_internal_FormatSpecTemplate_19611;
 use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
 #[cfg(feature = "unittests")]
@@ -95,7 +95,7 @@ impl Simd128 {
 #[inline]
 pub unsafe fn op_shl(os: *mut ostream, simd: *const Simd128) -> *mut ostream {
     let mut t_2 = rt::room!(str_format_internal_FormatSpecTemplate_19611<524288>);
-    rt::temp!(t_1, string);
+    rt::temp!(t_1, basic_string<i8>);
     StrFormat_Simd128(
         t_1.p(),
         {

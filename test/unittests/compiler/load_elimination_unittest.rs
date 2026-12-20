@@ -12,7 +12,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_964f, unique_ptr_f2bc, unique_ptr_fb52, unique_ptr_ff2c, unique_ptr_ff81,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::tuple::tuple_Matcher_Node_ptr_c7d4;
 use crate::opaque::SharedFlagTag;
@@ -41,9 +41,11 @@ use crate::test_::unittests::compiler::graph_unittest::{GraphTest, TypedGraphTes
 use crate::test_::unittests::compiler::node_test_utils::IsTypeGuard;
 use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::MakePredicateFormatterFromMatcher_Matcher_Node_ptr;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_LoadEliminationTest;
-use crate::test_::unittests::test_utils::{TestWithNativeContext, WithDefaultPlatformMixin, WithZoneMixin};
+use crate::test_::unittests::test_utils::{
+    TestWithIsolate, TestWithNativeContextAndZone, WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin,
+};
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    PredicateFormatterFromMatcher_Matcher_Node_ptr, unused__,
+    PredicateFormatterFromMatcher, unused__,
 };
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_nice_strict::StrictMock;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::MockSpec;
@@ -105,11 +107,13 @@ impl LoadEliminationTest {
         *(this as *mut *const rt::Table) = &raw const LoadEliminationTest_VTABLE.0.0.slots as *const rt::Table;
         SimplifiedOperatorBuilder::ctor(
             &raw mut (*this).simplified_,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         JSGraph::ctor(
             &raw mut (*this).jsgraph_,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::common(this as *mut GraphTest),
             std::ptr::null_mut::<JSOperatorBuilder>(),
@@ -195,7 +199,7 @@ impl LoadEliminationTest_LoadElementAndLoadElement_Test {
             editor as *mut AdvancedReducer_Editor,
             GraphTest::broker(this as *mut GraphTest),
             LoadEliminationTest::jsgraph(this as *mut LoadEliminationTest),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let _load_elimination = rt::guard(&raw mut load_elimination);
         LoadElimination::Reduce(&raw mut load_elimination, TFGraph::start(GraphTest::graph(this as *mut GraphTest)));
@@ -225,28 +229,31 @@ impl LoadEliminationTest_LoadElementAndLoadElement_Test {
         );
         let load2 = effect;
         {
-            rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_3, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_4, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_5, Matcher<*mut Node, *mut Node>);
+            rt::temp!(t_2, Matcher<*mut Node>);
+            rt::temp!(t_3, Matcher<*mut Node>);
+            rt::temp!(t_4, Matcher<*mut Node>);
+            rt::temp!(t_5, Matcher<*mut Node>);
             rt::temp!(t_1, MockSpec<tuple_Matcher_Node_ptr_c7d4>);
             MockAdvancedReducerEditor::gmock_ReplaceWithValue(
                 t_1.p(),
                 editor as *mut MockAdvancedReducerEditor,
                 {
-                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_2.p(), load2);
+                    <Matcher<*mut Node>>::ctor_Node_ptr(t_2.p(), load2);
                     t_2.live()
                 },
                 {
-                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_3.p(), load1);
+                    <Matcher<*mut Node>>::ctor_Node_ptr(t_3.p(), load1);
                     t_3.live()
                 },
                 {
-                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_4.p(), load1);
+                    <Matcher<*mut Node>>::ctor_Node_ptr(t_4.p(), load1);
                     t_4.live()
                 },
                 {
-                    Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_5.p(), unused__.p());
+                    <Matcher<*mut Node>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(
+                        t_5.p(),
+                        unused__.p(),
+                    );
                     t_5.live()
                 },
             );
@@ -272,7 +279,7 @@ impl LoadEliminationTest_LoadElementAndLoadElement_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_7, Message);
-                    rt::temp!(t_10, string);
+                    rt::temp!(t_10, basic_string<i8>);
                     rt::temp!(t_9, AssertHelper);
                     Message::ctor(t_7.p());
                     let a_8 = t_7.live() as *const Message;
@@ -285,7 +292,7 @@ impl LoadEliminationTest_LoadElementAndLoadElement_Test {
                             _of: std::marker::PhantomData,
                         },
                         61,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -335,11 +342,11 @@ pub static LoadEliminationTest_LoadElementAndLoadElement_Test_test_info_: rt::La
 
 pub unsafe fn start_LoadEliminationTest_LoadElementAndLoadElement_Test_test_info_() {
     *LoadEliminationTest_LoadElementAndLoadElement_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_964f);
-        string::ctor_0(t_1.p(), c"LoadEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoadEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoadElementAndLoadElement".as_ptr(),
@@ -349,7 +356,7 @@ pub unsafe fn start_LoadEliminationTest_LoadElementAndLoadElement_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/load-elimination-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -448,7 +455,7 @@ impl LoadEliminationTest_StoreElementAndLoadElement_Test {
             editor as *mut AdvancedReducer_Editor,
             GraphTest::broker(this as *mut GraphTest),
             LoadEliminationTest::jsgraph(this as *mut LoadEliminationTest),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let _load_elimination = rt::guard(&raw mut load_elimination);
         LoadElimination::Reduce(&raw mut load_elimination, TFGraph::start(GraphTest::graph(this as *mut GraphTest)));
@@ -479,28 +486,31 @@ impl LoadEliminationTest_StoreElementAndLoadElement_Test {
         );
         let load = effect;
         {
-            rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_3, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_4, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_5, Matcher<*mut Node, *mut Node>);
+            rt::temp!(t_2, Matcher<*mut Node>);
+            rt::temp!(t_3, Matcher<*mut Node>);
+            rt::temp!(t_4, Matcher<*mut Node>);
+            rt::temp!(t_5, Matcher<*mut Node>);
             rt::temp!(t_1, MockSpec<tuple_Matcher_Node_ptr_c7d4>);
             MockAdvancedReducerEditor::gmock_ReplaceWithValue(
                 t_1.p(),
                 editor as *mut MockAdvancedReducerEditor,
                 {
-                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_2.p(), load);
+                    <Matcher<*mut Node>>::ctor_Node_ptr(t_2.p(), load);
                     t_2.live()
                 },
                 {
-                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_3.p(), value);
+                    <Matcher<*mut Node>>::ctor_Node_ptr(t_3.p(), value);
                     t_3.live()
                 },
                 {
-                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_4.p(), store);
+                    <Matcher<*mut Node>>::ctor_Node_ptr(t_4.p(), store);
                     t_4.live()
                 },
                 {
-                    Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_5.p(), unused__.p());
+                    <Matcher<*mut Node>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(
+                        t_5.p(),
+                        unused__.p(),
+                    );
                     t_5.live()
                 },
             );
@@ -526,7 +536,7 @@ impl LoadEliminationTest_StoreElementAndLoadElement_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_7, Message);
-                    rt::temp!(t_10, string);
+                    rt::temp!(t_10, basic_string<i8>);
                     rt::temp!(t_9, AssertHelper);
                     Message::ctor(t_7.p());
                     let a_8 = t_7.live() as *const Message;
@@ -539,7 +549,7 @@ impl LoadEliminationTest_StoreElementAndLoadElement_Test {
                             _of: std::marker::PhantomData,
                         },
                         88,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -589,11 +599,11 @@ pub static LoadEliminationTest_StoreElementAndLoadElement_Test_test_info_: rt::L
 
 pub unsafe fn start_LoadEliminationTest_StoreElementAndLoadElement_Test_test_info_() {
     *LoadEliminationTest_StoreElementAndLoadElement_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5acf);
-        string::ctor_0(t_1.p(), c"LoadEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoadEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StoreElementAndLoadElement".as_ptr(),
@@ -603,7 +613,7 @@ pub unsafe fn start_LoadEliminationTest_StoreElementAndLoadElement_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/load-elimination-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -704,7 +714,7 @@ impl LoadEliminationTest_StoreElementAndStoreFieldAndLoadElement_Test {
             editor as *mut AdvancedReducer_Editor,
             GraphTest::broker(this as *mut GraphTest),
             LoadEliminationTest::jsgraph(this as *mut LoadEliminationTest),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let _load_elimination = rt::guard(&raw mut load_elimination);
         LoadElimination::Reduce(&raw mut load_elimination, TFGraph::start(GraphTest::graph(this as *mut GraphTest)));
@@ -749,28 +759,31 @@ impl LoadEliminationTest_StoreElementAndStoreFieldAndLoadElement_Test {
         );
         let load = effect;
         {
-            rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_3, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_4, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_5, Matcher<*mut Node, *mut Node>);
+            rt::temp!(t_2, Matcher<*mut Node>);
+            rt::temp!(t_3, Matcher<*mut Node>);
+            rt::temp!(t_4, Matcher<*mut Node>);
+            rt::temp!(t_5, Matcher<*mut Node>);
             rt::temp!(t_1, MockSpec<tuple_Matcher_Node_ptr_c7d4>);
             MockAdvancedReducerEditor::gmock_ReplaceWithValue(
                 t_1.p(),
                 editor as *mut MockAdvancedReducerEditor,
                 {
-                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_2.p(), load);
+                    <Matcher<*mut Node>>::ctor_Node_ptr(t_2.p(), load);
                     t_2.live()
                 },
                 {
-                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_3.p(), value);
+                    <Matcher<*mut Node>>::ctor_Node_ptr(t_3.p(), value);
                     t_3.live()
                 },
                 {
-                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_4.p(), store2);
+                    <Matcher<*mut Node>>::ctor_Node_ptr(t_4.p(), store2);
                     t_4.live()
                 },
                 {
-                    Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_5.p(), unused__.p());
+                    <Matcher<*mut Node>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(
+                        t_5.p(),
+                        unused__.p(),
+                    );
                     t_5.live()
                 },
             );
@@ -796,7 +809,7 @@ impl LoadEliminationTest_StoreElementAndStoreFieldAndLoadElement_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_7, Message);
-                    rt::temp!(t_10, string);
+                    rt::temp!(t_10, basic_string<i8>);
                     rt::temp!(t_9, AssertHelper);
                     Message::ctor(t_7.p());
                     let a_8 = t_7.live() as *const Message;
@@ -809,7 +822,7 @@ impl LoadEliminationTest_StoreElementAndStoreFieldAndLoadElement_Test {
                             _of: std::marker::PhantomData,
                         },
                         120,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -860,11 +873,11 @@ pub static LoadEliminationTest_StoreElementAndStoreFieldAndLoadElement_Test_test
 
 pub unsafe fn start_LoadEliminationTest_StoreElementAndStoreFieldAndLoadElement_Test_test_info_() {
     *LoadEliminationTest_StoreElementAndStoreFieldAndLoadElement_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6a36);
-        string::ctor_0(t_1.p(), c"LoadEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoadEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StoreElementAndStoreFieldAndLoadElement".as_ptr(),
@@ -874,7 +887,7 @@ pub unsafe fn start_LoadEliminationTest_StoreElementAndStoreFieldAndLoadElement_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/load-elimination-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -985,7 +998,7 @@ impl LoadEliminationTest_LoadFieldAndLoadField_Test {
             editor as *mut AdvancedReducer_Editor,
             GraphTest::broker(this as *mut GraphTest),
             LoadEliminationTest::jsgraph(this as *mut LoadEliminationTest),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let _load_elimination = rt::guard(&raw mut load_elimination);
         LoadElimination::Reduce(&raw mut load_elimination, TFGraph::start(GraphTest::graph(this as *mut GraphTest)));
@@ -1013,28 +1026,31 @@ impl LoadEliminationTest_LoadFieldAndLoadField_Test {
         );
         let load2 = effect;
         {
-            rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_3, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_4, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_5, Matcher<*mut Node, *mut Node>);
+            rt::temp!(t_2, Matcher<*mut Node>);
+            rt::temp!(t_3, Matcher<*mut Node>);
+            rt::temp!(t_4, Matcher<*mut Node>);
+            rt::temp!(t_5, Matcher<*mut Node>);
             rt::temp!(t_1, MockSpec<tuple_Matcher_Node_ptr_c7d4>);
             MockAdvancedReducerEditor::gmock_ReplaceWithValue(
                 t_1.p(),
                 editor as *mut MockAdvancedReducerEditor,
                 {
-                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_2.p(), load2);
+                    <Matcher<*mut Node>>::ctor_Node_ptr(t_2.p(), load2);
                     t_2.live()
                 },
                 {
-                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_3.p(), load1);
+                    <Matcher<*mut Node>>::ctor_Node_ptr(t_3.p(), load1);
                     t_3.live()
                 },
                 {
-                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_4.p(), load1);
+                    <Matcher<*mut Node>>::ctor_Node_ptr(t_4.p(), load1);
                     t_4.live()
                 },
                 {
-                    Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_5.p(), unused__.p());
+                    <Matcher<*mut Node>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(
+                        t_5.p(),
+                        unused__.p(),
+                    );
                     t_5.live()
                 },
             );
@@ -1060,7 +1076,7 @@ impl LoadEliminationTest_LoadFieldAndLoadField_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_7, Message);
-                    rt::temp!(t_10, string);
+                    rt::temp!(t_10, basic_string<i8>);
                     rt::temp!(t_9, AssertHelper);
                     Message::ctor(t_7.p());
                     let a_8 = t_7.live() as *const Message;
@@ -1073,7 +1089,7 @@ impl LoadEliminationTest_LoadFieldAndLoadField_Test {
                             _of: std::marker::PhantomData,
                         },
                         146,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1123,11 +1139,11 @@ pub static LoadEliminationTest_LoadFieldAndLoadField_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_LoadEliminationTest_LoadFieldAndLoadField_Test_test_info_() {
     *LoadEliminationTest_LoadFieldAndLoadField_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_976c_6976c);
-        string::ctor_0(t_1.p(), c"LoadEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoadEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoadFieldAndLoadField".as_ptr(),
@@ -1137,7 +1153,7 @@ pub unsafe fn start_LoadEliminationTest_LoadFieldAndLoadField_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/load-elimination-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1247,7 +1263,7 @@ impl LoadEliminationTest_StoreFieldAndLoadField_Test {
             editor as *mut AdvancedReducer_Editor,
             GraphTest::broker(this as *mut GraphTest),
             LoadEliminationTest::jsgraph(this as *mut LoadEliminationTest),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let _load_elimination = rt::guard(&raw mut load_elimination);
         LoadElimination::Reduce(&raw mut load_elimination, TFGraph::start(GraphTest::graph(this as *mut GraphTest)));
@@ -1277,28 +1293,31 @@ impl LoadEliminationTest_StoreFieldAndLoadField_Test {
         );
         let load = effect;
         {
-            rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_3, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_4, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_5, Matcher<*mut Node, *mut Node>);
+            rt::temp!(t_2, Matcher<*mut Node>);
+            rt::temp!(t_3, Matcher<*mut Node>);
+            rt::temp!(t_4, Matcher<*mut Node>);
+            rt::temp!(t_5, Matcher<*mut Node>);
             rt::temp!(t_1, MockSpec<tuple_Matcher_Node_ptr_c7d4>);
             MockAdvancedReducerEditor::gmock_ReplaceWithValue(
                 t_1.p(),
                 editor as *mut MockAdvancedReducerEditor,
                 {
-                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_2.p(), load);
+                    <Matcher<*mut Node>>::ctor_Node_ptr(t_2.p(), load);
                     t_2.live()
                 },
                 {
-                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_3.p(), value);
+                    <Matcher<*mut Node>>::ctor_Node_ptr(t_3.p(), value);
                     t_3.live()
                 },
                 {
-                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_4.p(), store);
+                    <Matcher<*mut Node>>::ctor_Node_ptr(t_4.p(), store);
                     t_4.live()
                 },
                 {
-                    Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_5.p(), unused__.p());
+                    <Matcher<*mut Node>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(
+                        t_5.p(),
+                        unused__.p(),
+                    );
                     t_5.live()
                 },
             );
@@ -1324,7 +1343,7 @@ impl LoadEliminationTest_StoreFieldAndLoadField_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_7, Message);
-                    rt::temp!(t_10, string);
+                    rt::temp!(t_10, basic_string<i8>);
                     rt::temp!(t_9, AssertHelper);
                     Message::ctor(t_7.p());
                     let a_8 = t_7.live() as *const Message;
@@ -1337,7 +1356,7 @@ impl LoadEliminationTest_StoreFieldAndLoadField_Test {
                             _of: std::marker::PhantomData,
                         },
                         172,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1387,11 +1406,11 @@ pub static LoadEliminationTest_StoreFieldAndLoadField_Test_test_info_: rt::Late<
 
 pub unsafe fn start_LoadEliminationTest_StoreFieldAndLoadField_Test_test_info_() {
     *LoadEliminationTest_StoreFieldAndLoadField_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fb52);
-        string::ctor_0(t_1.p(), c"LoadEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoadEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StoreFieldAndLoadField".as_ptr(),
@@ -1401,7 +1420,7 @@ pub unsafe fn start_LoadEliminationTest_StoreFieldAndLoadField_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/load-elimination-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1531,7 +1550,7 @@ impl LoadEliminationTest_StoreFieldAndKillFields_Test {
             editor as *mut AdvancedReducer_Editor,
             GraphTest::broker(this as *mut GraphTest),
             LoadEliminationTest::jsgraph(this as *mut LoadEliminationTest),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let _load_elimination = rt::guard(&raw mut load_elimination);
         LoadElimination::Reduce(&raw mut load_elimination, TFGraph::start(GraphTest::graph(this as *mut GraphTest)));
@@ -1612,11 +1631,11 @@ pub static LoadEliminationTest_StoreFieldAndKillFields_Test_test_info_: rt::Late
 
 pub unsafe fn start_LoadEliminationTest_StoreFieldAndKillFields_Test_test_info_() {
     *LoadEliminationTest_StoreFieldAndKillFields_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ff81);
-        string::ctor_0(t_1.p(), c"LoadEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoadEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StoreFieldAndKillFields".as_ptr(),
@@ -1626,7 +1645,7 @@ pub unsafe fn start_LoadEliminationTest_StoreFieldAndKillFields_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/load-elimination-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1739,7 +1758,7 @@ impl LoadEliminationTest_StoreFieldAndStoreElementAndLoadField_Test {
             editor as *mut AdvancedReducer_Editor,
             GraphTest::broker(this as *mut GraphTest),
             LoadEliminationTest::jsgraph(this as *mut LoadEliminationTest),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let _load_elimination = rt::guard(&raw mut load_elimination);
         LoadElimination::Reduce(&raw mut load_elimination, TFGraph::start(GraphTest::graph(this as *mut GraphTest)));
@@ -1783,28 +1802,31 @@ impl LoadEliminationTest_StoreFieldAndStoreElementAndLoadField_Test {
         );
         let load = effect;
         {
-            rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_3, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_4, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_5, Matcher<*mut Node, *mut Node>);
+            rt::temp!(t_2, Matcher<*mut Node>);
+            rt::temp!(t_3, Matcher<*mut Node>);
+            rt::temp!(t_4, Matcher<*mut Node>);
+            rt::temp!(t_5, Matcher<*mut Node>);
             rt::temp!(t_1, MockSpec<tuple_Matcher_Node_ptr_c7d4>);
             MockAdvancedReducerEditor::gmock_ReplaceWithValue(
                 t_1.p(),
                 editor as *mut MockAdvancedReducerEditor,
                 {
-                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_2.p(), load);
+                    <Matcher<*mut Node>>::ctor_Node_ptr(t_2.p(), load);
                     t_2.live()
                 },
                 {
-                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_3.p(), value);
+                    <Matcher<*mut Node>>::ctor_Node_ptr(t_3.p(), value);
                     t_3.live()
                 },
                 {
-                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_4.p(), store2);
+                    <Matcher<*mut Node>>::ctor_Node_ptr(t_4.p(), store2);
                     t_4.live()
                 },
                 {
-                    Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_5.p(), unused__.p());
+                    <Matcher<*mut Node>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(
+                        t_5.p(),
+                        unused__.p(),
+                    );
                     t_5.live()
                 },
             );
@@ -1830,7 +1852,7 @@ impl LoadEliminationTest_StoreFieldAndStoreElementAndLoadField_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_7, Message);
-                    rt::temp!(t_10, string);
+                    rt::temp!(t_10, basic_string<i8>);
                     rt::temp!(t_9, AssertHelper);
                     Message::ctor(t_7.p());
                     let a_8 = t_7.live() as *const Message;
@@ -1843,7 +1865,7 @@ impl LoadEliminationTest_StoreFieldAndStoreElementAndLoadField_Test {
                             _of: std::marker::PhantomData,
                         },
                         244,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1894,11 +1916,11 @@ pub static LoadEliminationTest_StoreFieldAndStoreElementAndLoadField_Test_test_i
 
 pub unsafe fn start_LoadEliminationTest_StoreFieldAndStoreElementAndLoadField_Test_test_info_() {
     *LoadEliminationTest_StoreFieldAndStoreElementAndLoadField_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8cac);
-        string::ctor_0(t_1.p(), c"LoadEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoadEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StoreFieldAndStoreElementAndLoadField".as_ptr(),
@@ -1908,7 +1930,7 @@ pub unsafe fn start_LoadEliminationTest_StoreFieldAndStoreElementAndLoadField_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/load-elimination-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2010,7 +2032,7 @@ impl LoadEliminationTest_LoadElementOnTrueBranchOfDiamond_Test {
             editor as *mut AdvancedReducer_Editor,
             GraphTest::broker(this as *mut GraphTest),
             LoadEliminationTest::jsgraph(this as *mut LoadEliminationTest),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let _load_elimination = rt::guard(&raw mut load_elimination);
         LoadElimination::Reduce(&raw mut load_elimination, TFGraph::start(GraphTest::graph(this as *mut GraphTest)));
@@ -2082,7 +2104,7 @@ impl LoadEliminationTest_LoadElementOnTrueBranchOfDiamond_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2095,7 +2117,7 @@ impl LoadEliminationTest_LoadElementOnTrueBranchOfDiamond_Test {
                             _of: std::marker::PhantomData,
                         },
                         279,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2146,11 +2168,11 @@ pub static LoadEliminationTest_LoadElementOnTrueBranchOfDiamond_Test_test_info_:
 
 pub unsafe fn start_LoadEliminationTest_LoadElementOnTrueBranchOfDiamond_Test_test_info_() {
     *LoadEliminationTest_LoadElementOnTrueBranchOfDiamond_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f2bc);
-        string::ctor_0(t_1.p(), c"LoadEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoadEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoadElementOnTrueBranchOfDiamond".as_ptr(),
@@ -2160,7 +2182,7 @@ pub unsafe fn start_LoadEliminationTest_LoadElementOnTrueBranchOfDiamond_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/load-elimination-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2262,7 +2284,7 @@ impl LoadEliminationTest_LoadElementOnFalseBranchOfDiamond_Test {
             editor as *mut AdvancedReducer_Editor,
             GraphTest::broker(this as *mut GraphTest),
             LoadEliminationTest::jsgraph(this as *mut LoadEliminationTest),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let _load_elimination = rt::guard(&raw mut load_elimination);
         LoadElimination::Reduce(&raw mut load_elimination, TFGraph::start(GraphTest::graph(this as *mut GraphTest)));
@@ -2334,7 +2356,7 @@ impl LoadEliminationTest_LoadElementOnFalseBranchOfDiamond_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2347,7 +2369,7 @@ impl LoadEliminationTest_LoadElementOnFalseBranchOfDiamond_Test {
                             _of: std::marker::PhantomData,
                         },
                         314,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2398,11 +2420,11 @@ pub static LoadEliminationTest_LoadElementOnFalseBranchOfDiamond_Test_test_info_
 
 pub unsafe fn start_LoadEliminationTest_LoadElementOnFalseBranchOfDiamond_Test_test_info_() {
     *LoadEliminationTest_LoadElementOnFalseBranchOfDiamond_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_473c);
-        string::ctor_0(t_1.p(), c"LoadEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoadEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoadElementOnFalseBranchOfDiamond".as_ptr(),
@@ -2412,7 +2434,7 @@ pub unsafe fn start_LoadEliminationTest_LoadElementOnFalseBranchOfDiamond_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/load-elimination-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2525,7 +2547,7 @@ impl LoadEliminationTest_LoadFieldOnFalseBranchOfDiamond_Test {
             editor as *mut AdvancedReducer_Editor,
             GraphTest::broker(this as *mut GraphTest),
             LoadEliminationTest::jsgraph(this as *mut LoadEliminationTest),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let _load_elimination = rt::guard(&raw mut load_elimination);
         LoadElimination::Reduce(&raw mut load_elimination, TFGraph::start(GraphTest::graph(this as *mut GraphTest)));
@@ -2595,7 +2617,7 @@ impl LoadEliminationTest_LoadFieldOnFalseBranchOfDiamond_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2608,7 +2630,7 @@ impl LoadEliminationTest_LoadFieldOnFalseBranchOfDiamond_Test {
                             _of: std::marker::PhantomData,
                         },
                         350,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2659,11 +2681,11 @@ pub static LoadEliminationTest_LoadFieldOnFalseBranchOfDiamond_Test_test_info_: 
 
 pub unsafe fn start_LoadEliminationTest_LoadFieldOnFalseBranchOfDiamond_Test_test_info_() {
     *LoadEliminationTest_LoadFieldOnFalseBranchOfDiamond_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_df56_bdf56);
-        string::ctor_0(t_1.p(), c"LoadEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoadEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoadFieldOnFalseBranchOfDiamond".as_ptr(),
@@ -2673,7 +2695,7 @@ pub unsafe fn start_LoadEliminationTest_LoadFieldOnFalseBranchOfDiamond_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/load-elimination-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2784,7 +2806,7 @@ impl LoadEliminationTest_LoadFieldOnTrueBranchOfDiamond_Test {
             editor as *mut AdvancedReducer_Editor,
             GraphTest::broker(this as *mut GraphTest),
             LoadEliminationTest::jsgraph(this as *mut LoadEliminationTest),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let _load_elimination = rt::guard(&raw mut load_elimination);
         LoadElimination::Reduce(&raw mut load_elimination, TFGraph::start(GraphTest::graph(this as *mut GraphTest)));
@@ -2854,7 +2876,7 @@ impl LoadEliminationTest_LoadFieldOnTrueBranchOfDiamond_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2867,7 +2889,7 @@ impl LoadEliminationTest_LoadFieldOnTrueBranchOfDiamond_Test {
                             _of: std::marker::PhantomData,
                         },
                         386,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2918,11 +2940,11 @@ pub static LoadEliminationTest_LoadFieldOnTrueBranchOfDiamond_Test_test_info_: r
 
 pub unsafe fn start_LoadEliminationTest_LoadFieldOnTrueBranchOfDiamond_Test_test_info_() {
     *LoadEliminationTest_LoadFieldOnTrueBranchOfDiamond_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ff2c);
-        string::ctor_0(t_1.p(), c"LoadEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoadEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoadFieldOnTrueBranchOfDiamond".as_ptr(),
@@ -2932,7 +2954,7 @@ pub unsafe fn start_LoadEliminationTest_LoadFieldOnTrueBranchOfDiamond_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/load-elimination-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3042,7 +3064,7 @@ impl LoadEliminationTest_LoadFieldWithTypeMismatch_Test {
             editor as *mut AdvancedReducer_Editor,
             GraphTest::broker(this as *mut GraphTest),
             LoadEliminationTest::jsgraph(this as *mut LoadEliminationTest),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let _load_elimination = rt::guard(&raw mut load_elimination);
         LoadElimination::Reduce(&raw mut load_elimination, TFGraph::start(GraphTest::graph(this as *mut GraphTest)));
@@ -3070,40 +3092,49 @@ impl LoadEliminationTest_LoadFieldWithTypeMismatch_Test {
             control,
         );
         {
-            rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_4, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_5, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_3, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_6, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
+            rt::temp!(t_2, Matcher<*mut Node>);
+            rt::temp!(t_4, Matcher<*mut Node>);
+            rt::temp!(t_5, Matcher<*mut Node>);
+            rt::temp!(t_3, Matcher<*mut Node>);
+            rt::temp!(t_6, Matcher<*mut Node>);
+            rt::temp!(t_7, Matcher<*mut Node>);
             rt::temp!(t_1, MockSpec<tuple_Matcher_Node_ptr_c7d4>);
             MockAdvancedReducerEditor::gmock_ReplaceWithValue(
                 t_1.p(),
                 editor as *mut MockAdvancedReducerEditor,
                 {
-                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_2.p(), load);
+                    <Matcher<*mut Node>>::ctor_Node_ptr(t_2.p(), load);
                     t_2.live()
                 },
                 {
                     IsTypeGuard(
                         t_3.p(),
                         {
-                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_4.p(), value);
+                            <Matcher<*mut Node>>::ctor_Node_ptr(t_4.p(), value);
                             t_4.live()
                         },
                         {
-                            Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_5.p(), unused__.p());
+                            <Matcher<*mut Node>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(
+                                t_5.p(),
+                                unused__.p(),
+                            );
                             t_5.live()
                         },
                     );
                     t_3.live()
                 },
                 {
-                    Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_6.p(), unused__.p());
+                    <Matcher<*mut Node>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(
+                        t_6.p(),
+                        unused__.p(),
+                    );
                     t_6.live()
                 },
                 {
-                    Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_7.p(), unused__.p());
+                    <Matcher<*mut Node>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(
+                        t_7.p(),
+                        unused__.p(),
+                    );
                     t_7.live()
                 },
             );
@@ -3129,7 +3160,7 @@ impl LoadEliminationTest_LoadFieldWithTypeMismatch_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -3142,7 +3173,7 @@ impl LoadEliminationTest_LoadFieldWithTypeMismatch_Test {
                             _of: std::marker::PhantomData,
                         },
                         413,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3161,25 +3192,28 @@ impl LoadEliminationTest_LoadFieldWithTypeMismatch_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_15, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_16, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_14, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_13, PredicateFormatterFromMatcher_Matcher_Node_ptr);
+                rt::temp!(t_15, Matcher<*mut Node>);
+                rt::temp!(t_16, Matcher<*mut Node>);
+                rt::temp!(t_14, Matcher<*mut Node>);
+                rt::temp!(t_13, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_13.p(), {
                     IsTypeGuard(
                         t_14.p(),
                         {
-                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_15.p(), value);
+                            <Matcher<*mut Node>>::ctor_Node_ptr(t_15.p(), value);
                             t_15.live()
                         },
                         {
-                            Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_16.p(), unused__.p());
+                            <Matcher<*mut Node>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(
+                                t_16.p(),
+                                unused__.p(),
+                            );
                             t_16.live()
                         },
                     );
                     t_14.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_13.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_13.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3206,11 +3240,11 @@ pub static LoadEliminationTest_LoadFieldWithTypeMismatch_Test_test_info_: rt::La
 
 pub unsafe fn start_LoadEliminationTest_LoadFieldWithTypeMismatch_Test_test_info_() {
     *LoadEliminationTest_LoadFieldWithTypeMismatch_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_44f6);
-        string::ctor_0(t_1.p(), c"LoadEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoadEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoadFieldWithTypeMismatch".as_ptr(),
@@ -3220,7 +3254,7 @@ pub unsafe fn start_LoadEliminationTest_LoadFieldWithTypeMismatch_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/load-elimination-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3319,7 +3353,7 @@ impl LoadEliminationTest_LoadElementWithTypeMismatch_Test {
             editor as *mut AdvancedReducer_Editor,
             GraphTest::broker(this as *mut GraphTest),
             LoadEliminationTest::jsgraph(this as *mut LoadEliminationTest),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let _load_elimination = rt::guard(&raw mut load_elimination);
         LoadElimination::Reduce(&raw mut load_elimination, TFGraph::start(GraphTest::graph(this as *mut GraphTest)));
@@ -3357,7 +3391,7 @@ impl LoadEliminationTest_LoadElementWithTypeMismatch_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -3370,7 +3404,7 @@ impl LoadEliminationTest_LoadElementWithTypeMismatch_Test {
                             _of: std::marker::PhantomData,
                         },
                         438,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3421,11 +3455,11 @@ pub static LoadEliminationTest_LoadElementWithTypeMismatch_Test_test_info_: rt::
 
 pub unsafe fn start_LoadEliminationTest_LoadElementWithTypeMismatch_Test_test_info_() {
     *LoadEliminationTest_LoadElementWithTypeMismatch_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_3a9b_23a9b);
-        string::ctor_0(t_1.p(), c"LoadEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoadEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoadElementWithTypeMismatch".as_ptr(),
@@ -3435,7 +3469,7 @@ pub unsafe fn start_LoadEliminationTest_LoadElementWithTypeMismatch_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/load-elimination-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3546,7 +3580,7 @@ impl LoadEliminationTest_AliasAnalysisForFinishRegion_Test {
             editor as *mut AdvancedReducer_Editor,
             GraphTest::broker(this as *mut GraphTest),
             LoadEliminationTest::jsgraph(this as *mut LoadEliminationTest),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let _load_elimination = rt::guard(&raw mut load_elimination);
         LoadElimination::Reduce(&raw mut load_elimination, effect);
@@ -3647,28 +3681,31 @@ impl LoadEliminationTest_AliasAnalysisForFinishRegion_Test {
             control,
         );
         {
-            rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_3, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_4, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_5, Matcher<*mut Node, *mut Node>);
+            rt::temp!(t_2, Matcher<*mut Node>);
+            rt::temp!(t_3, Matcher<*mut Node>);
+            rt::temp!(t_4, Matcher<*mut Node>);
+            rt::temp!(t_5, Matcher<*mut Node>);
             rt::temp!(t_1, MockSpec<tuple_Matcher_Node_ptr_c7d4>);
             MockAdvancedReducerEditor::gmock_ReplaceWithValue(
                 t_1.p(),
                 editor as *mut MockAdvancedReducerEditor,
                 {
-                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_2.p(), load);
+                    <Matcher<*mut Node>>::ctor_Node_ptr(t_2.p(), load);
                     t_2.live()
                 },
                 {
-                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_3.p(), value0);
+                    <Matcher<*mut Node>>::ctor_Node_ptr(t_3.p(), value0);
                     t_3.live()
                 },
                 {
-                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_4.p(), effect);
+                    <Matcher<*mut Node>>::ctor_Node_ptr(t_4.p(), effect);
                     t_4.live()
                 },
                 {
-                    Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_5.p(), unused__.p());
+                    <Matcher<*mut Node>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(
+                        t_5.p(),
+                        unused__.p(),
+                    );
                     t_5.live()
                 },
             );
@@ -3694,7 +3731,7 @@ impl LoadEliminationTest_AliasAnalysisForFinishRegion_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_7, Message);
-                    rt::temp!(t_10, string);
+                    rt::temp!(t_10, basic_string<i8>);
                     rt::temp!(t_9, AssertHelper);
                     Message::ctor(t_7.p());
                     let a_8 = t_7.live() as *const Message;
@@ -3707,7 +3744,7 @@ impl LoadEliminationTest_AliasAnalysisForFinishRegion_Test {
                             _of: std::marker::PhantomData,
                         },
                         495,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3758,11 +3795,11 @@ pub static LoadEliminationTest_AliasAnalysisForFinishRegion_Test_test_info_: rt:
 
 pub unsafe fn start_LoadEliminationTest_AliasAnalysisForFinishRegion_Test_test_info_() {
     *LoadEliminationTest_AliasAnalysisForFinishRegion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_014e_5014e);
-        string::ctor_0(t_1.p(), c"LoadEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoadEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AliasAnalysisForFinishRegion".as_ptr(),
@@ -3772,7 +3809,7 @@ pub unsafe fn start_LoadEliminationTest_AliasAnalysisForFinishRegion_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/load-elimination-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

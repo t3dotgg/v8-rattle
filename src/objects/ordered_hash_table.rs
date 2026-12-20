@@ -25,7 +25,7 @@ use crate::src::objects::casting::{
     internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15, internal_Cast_Tagged_Object_SourceLocation_520_19179,
 };
 use crate::src::objects::compressed_slots::CompressedObjectSlot;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, kDefaultMode};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode};
 use crate::src::objects::heap_object::{
     HeapObject, IsName, IsOrderedHashMap, IsOrderedHashSet_Tagged_HeapObject, IsSmallOrderedHashMap,
     IsSmallOrderedHashSet, IsSmallOrderedNameDictionary,
@@ -46,7 +46,7 @@ use crate::src::objects::slots::MemsetTagged_T;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::InternalizedString;
 use crate::src::objects::tagged::{ReadOnly, Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, internal_Tagged_c3d49};
-use crate::src::objects::tagged_field::{TaggedField_Object, TaggedMember_Object};
+use crate::src::objects::tagged_field::{TaggedField, TaggedMember};
 use crate::src::roots::roots::{GetReadOnlyRoots, ReadOnlyRoots, RootIndex, RootsTable, root_index};
 
 impl<Derived: Copy> SmallOrderedHashTableImpl<Derived> {
@@ -56,7 +56,7 @@ impl<Derived: Copy> SmallOrderedHashTableImpl<Derived> {
         entry: InternalIndex,
     ) -> Tagged_Object {
         let entry_offset = Self::GetDataEntryOffset::<M, K>(this, entry.as_int(), N);
-        TaggedField_Object::internal_load_Tagged_HeapObject_i32_07ce6(
+        <TaggedField<Object>>::internal_load_Tagged_HeapObject_i32_07ce6(
             Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base),
             entry_offset,
         )
@@ -69,7 +69,7 @@ impl<Derived: Copy> SmallOrderedHashTableImpl<Derived> {
         relative_index: i32,
     ) -> Tagged_Object {
         let entry_offset = Self::GetDataEntryOffset::<N, M>(this, entry, relative_index);
-        TaggedField_Object::internal_load_Tagged_HeapObject_i32_07ce6(
+        <TaggedField<Object>>::internal_load_Tagged_HeapObject_i32_07ce6(
             Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base),
             entry_offset,
         )
@@ -82,7 +82,7 @@ impl<Derived: Copy> SmallOrderedHashTableImpl<Derived> {
         value: Tagged_Object,
     ) {
         let entry_offset = Self::GetDataEntryOffset::<N, M>(this, entry, relative_index);
-        TaggedField_Object::Relaxed_Store_Tagged_HeapObject_i32_Tagged_Object(
+        <TaggedField<Object>>::Relaxed_Store_Tagged_HeapObject_i32_Tagged_Object(
             Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base),
             entry_offset,
             value,
@@ -90,7 +90,7 @@ impl<Derived: Copy> SmallOrderedHashTableImpl<Derived> {
         WriteBarrier::ForValue_Object_CompressedMaybeObjectSlot(
             &raw mut (*this).base.base,
             HeapObject::RawMaybeWeakField(
-                internal_Tagged_c3d49::<SmallOrderedHashTableImpl<Derived>, Tagged_HeapObject>::new_T(this).op_arrow()
+                <internal_Tagged_c3d49<SmallOrderedHashTableImpl<Derived>>>::new_T(this).op_arrow()
                     as *const HeapObject,
                 entry_offset,
             ),
@@ -210,7 +210,7 @@ impl OrderedNameDictionary {
 impl OrderedHashMap {
     #[inline]
     pub unsafe fn ValueAt(this: *mut Self, entry: InternalIndex) -> Tagged_Object {
-        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
             &raw const (*this).base.base.base,
             OrderedHashTable::<Self, 2>::EntryToIndex::<
                 { Self::kPrefixSize },
@@ -225,7 +225,7 @@ impl OrderedNameDictionary {
     /// Returns the value for entry.
     #[inline]
     pub unsafe fn ValueAt(this: *mut Self, entry: InternalIndex) -> Tagged_Object {
-        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
             &raw const (*this).base.base.base,
             OrderedHashTable::<Self, 3>::EntryToIndex::<
                 { Self::kPrefixSize },
@@ -238,7 +238,7 @@ impl OrderedNameDictionary {
     /// Set the value for entry.
     #[inline]
     pub unsafe fn ValueAtPut(this: *mut Self, entry: InternalIndex, value: Tagged_Object) {
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
             &raw mut (*this).base.base.base,
             OrderedHashTable::<Self, 3>::EntryToIndex::<
                 { Self::kPrefixSize },
@@ -255,7 +255,7 @@ impl OrderedNameDictionary {
     pub unsafe fn DetailsAt(this: *mut Self, entry: InternalIndex) -> PropertyDetails {
         // TODO(gsathya): Optimize the cast away.
         PropertyDetails::new_Tagged_Smi(Cast_Smi_Object_Tagged(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 &raw const (*this).base.base.base,
                 OrderedHashTable::<Self, 3>::EntryToIndex::<
                     { Self::kPrefixSize },
@@ -271,7 +271,7 @@ impl OrderedNameDictionary {
     #[inline]
     pub unsafe fn DetailsAtPut(this: *mut Self, entry: InternalIndex, value: PropertyDetails) {
         // TODO(gsathya): Optimize the cast away.
-        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
             &raw mut (*this).base.base.base,
             OrderedHashTable::<Self, 3>::EntryToIndex::<
                 { Self::kPrefixSize },
@@ -447,7 +447,7 @@ impl SmallOrderedNameDictionary {
 impl OrderedNameDictionary {
     #[inline]
     pub unsafe fn SetHash(this: *mut Self, hash: i32) {
-        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
             &raw mut (*this).base.base.base,
             Self::HashIndex() as u32,
             Smi::FromInt(hash),
@@ -456,7 +456,7 @@ impl OrderedNameDictionary {
 
     #[inline]
     pub unsafe fn Hash(this: *mut Self) -> i32 {
-        let hash_obj = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+        let hash_obj = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
             &raw const (*this).base.base.base,
             Self::HashIndex() as u32,
         );
@@ -480,12 +480,11 @@ impl OrderedHashTable<OrderedHashMap, 2> {
         capacity = bit_ceil_u32(kInitialCapacity.max(capacity) as u32) as i32;
         if capacity > Self::MaxCapacity::<{ OrderedHashMap::kPrefixSize }, { Self::internal_kEntrySize_46205 }>() {
             // Throw RangeError with a generic message.
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<InternalizedString>(
-                        Isolate::factory(isolate_2),
+                        Isolate::factory(isolate),
                         message_template::kCollectionGrowFailed,
                         FactoryBase::<Factory>::internal_empty_string_2ea47(
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -518,8 +517,8 @@ impl OrderedHashTable<OrderedHashMap, 2> {
         );
         let raw_table = table.internal_op_deref_const_a21ff();
         for i in 0..num_buckets {
-            TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-                raw_table.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                raw_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 Self::HashTableStartIndex::<{ OrderedHashMap::kPrefixSize }>().wrapping_add(i) as u32,
                 Smi::FromInt(kNotFound),
             );
@@ -750,14 +749,14 @@ impl OrderedHashTable<OrderedHashMap, 2> {
                     new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Self,
                     Smi::ToInt(Object::GetHash(key)),
                 );
-                let chain_entry = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                let chain_entry = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     Self::HashTableStartIndex::<{ OrderedHashMap::kPrefixSize }>().wrapping_add(bucket) as u32,
                 );
-                TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
                     new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     Self::HashTableStartIndex::<{ OrderedHashMap::kPrefixSize }>().wrapping_add(bucket) as u32,
                     Smi::FromInt(new_entry),
                 );
@@ -772,22 +771,22 @@ impl OrderedHashTable<OrderedHashMap, 2> {
                         old_entry_raw,
                     );
                 for i in 0..2i32 {
-                    let value = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    let value = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         old_index.wrapping_add(i) as u32,
                     );
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                         new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *mut TaggedArrayBase_FixedArray_Object,
+                            as *mut TaggedArrayBase<FixedArray, Object>,
                         new_index.wrapping_add(i) as u32,
                         value,
                         kDefaultMode,
                     );
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     new_index.wrapping_add(Self::internal_kChainOffset_4683c) as u32,
                     chain_entry,
                     kDefaultMode,
@@ -861,14 +860,14 @@ impl OrderedHashTable<OrderedHashMap, 2> {
                     new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Self,
                     Smi::ToInt(Object::GetHash(key)),
                 );
-                let chain_entry = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                let chain_entry = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     Self::HashTableStartIndex::<{ OrderedHashMap::kPrefixSize }>().wrapping_add(bucket) as u32,
                 );
-                TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
                     new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     Self::HashTableStartIndex::<{ OrderedHashMap::kPrefixSize }>().wrapping_add(bucket) as u32,
                     Smi::FromInt(new_entry),
                 );
@@ -883,21 +882,21 @@ impl OrderedHashTable<OrderedHashMap, 2> {
                         old_entry_raw,
                     );
                 for i in 0..2i32 {
-                    let value = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                        table.internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    let value = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                        table.internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         old_index.wrapping_add(i) as u32,
                     );
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                         new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *mut TaggedArrayBase_FixedArray_Object,
+                            as *mut TaggedArrayBase<FixedArray, Object>,
                         new_index.wrapping_add(i) as u32,
                         value,
                         kDefaultMode,
                     );
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     new_index.wrapping_add(Self::internal_kChainOffset_4683c) as u32,
                     chain_entry,
                     kDefaultMode,
@@ -932,7 +931,7 @@ impl OrderedHashTable<OrderedHashMap, 2> {
 
     #[inline]
     pub unsafe fn HashTableStartOffset() -> i32 {
-        TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(Self::HashTableStartIndex::<
+        <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(Self::HashTableStartIndex::<
             { OrderedHashMap::kPrefixSize },
         >())
     }
@@ -952,12 +951,11 @@ impl OrderedHashTable<OrderedHashSet, 1> {
         capacity = bit_ceil_u32(kInitialCapacity.max(capacity) as u32) as i32;
         if capacity > Self::MaxCapacity::<{ OrderedHashSet::kPrefixSize }, { Self::internal_kEntrySize_730b9 }>() {
             // Throw RangeError with a generic message.
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<InternalizedString>(
-                        Isolate::factory(isolate_2),
+                        Isolate::factory(isolate),
                         message_template::kCollectionGrowFailed,
                         FactoryBase::<Factory>::internal_empty_string_2ea47(
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -990,8 +988,8 @@ impl OrderedHashTable<OrderedHashSet, 1> {
         );
         let raw_table = table.internal_op_deref_const_a21ff();
         for i in 0..num_buckets {
-            TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-                raw_table.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                raw_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 Self::HashTableStartIndex::<{ OrderedHashSet::kPrefixSize }>().wrapping_add(i) as u32,
                 Smi::FromInt(kNotFound),
             );
@@ -1225,14 +1223,14 @@ impl OrderedHashTable<OrderedHashSet, 1> {
                     new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Self,
                     Smi::ToInt(Object::GetHash(key)),
                 );
-                let chain_entry = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                let chain_entry = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     Self::HashTableStartIndex::<{ OrderedHashSet::kPrefixSize }>().wrapping_add(bucket) as u32,
                 );
-                TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
                     new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     Self::HashTableStartIndex::<{ OrderedHashSet::kPrefixSize }>().wrapping_add(bucket) as u32,
                     Smi::FromInt(new_entry),
                 );
@@ -1247,22 +1245,22 @@ impl OrderedHashTable<OrderedHashSet, 1> {
                         old_entry_raw,
                     );
                 for i in 0..1i32 {
-                    let value = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    let value = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         old_index.wrapping_add(i) as u32,
                     );
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                         new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *mut TaggedArrayBase_FixedArray_Object,
+                            as *mut TaggedArrayBase<FixedArray, Object>,
                         new_index.wrapping_add(i) as u32,
                         value,
                         kDefaultMode,
                     );
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     new_index.wrapping_add(Self::internal_kChainOffset_5f96b) as u32,
                     chain_entry,
                     kDefaultMode,
@@ -1336,14 +1334,14 @@ impl OrderedHashTable<OrderedHashSet, 1> {
                     new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Self,
                     Smi::ToInt(Object::GetHash(key)),
                 );
-                let chain_entry = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                let chain_entry = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     Self::HashTableStartIndex::<{ OrderedHashSet::kPrefixSize }>().wrapping_add(bucket) as u32,
                 );
-                TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
                     new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     Self::HashTableStartIndex::<{ OrderedHashSet::kPrefixSize }>().wrapping_add(bucket) as u32,
                     Smi::FromInt(new_entry),
                 );
@@ -1358,21 +1356,21 @@ impl OrderedHashTable<OrderedHashSet, 1> {
                         old_entry_raw,
                     );
                 for i in 0..1i32 {
-                    let value = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                        table.internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    let value = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                        table.internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         old_index.wrapping_add(i) as u32,
                     );
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                         new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *mut TaggedArrayBase_FixedArray_Object,
+                            as *mut TaggedArrayBase<FixedArray, Object>,
                         new_index.wrapping_add(i) as u32,
                         value,
                         kDefaultMode,
                     );
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     new_index.wrapping_add(Self::internal_kChainOffset_5f96b) as u32,
                     chain_entry,
                     kDefaultMode,
@@ -1420,12 +1418,11 @@ impl OrderedHashTable<OrderedNameDictionary, 3> {
         if capacity > Self::MaxCapacity::<{ OrderedNameDictionary::kPrefixSize }, { Self::internal_kEntrySize_140aa }>()
         {
             // Throw RangeError with a generic message.
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<InternalizedString>(
-                        Isolate::factory(isolate_2),
+                        Isolate::factory(isolate),
                         message_template::kCollectionGrowFailed,
                         FactoryBase::<Factory>::internal_empty_string_2ea47(
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -1460,8 +1457,8 @@ impl OrderedHashTable<OrderedNameDictionary, 3> {
         );
         let raw_table = table.internal_op_deref_const_a21ff();
         for i in 0..num_buckets {
-            TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-                raw_table.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                raw_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 Self::HashTableStartIndex::<{ OrderedNameDictionary::kPrefixSize }>().wrapping_add(i) as u32,
                 Smi::FromInt(kNotFound),
             );
@@ -1636,7 +1633,7 @@ impl OrderedHashTable<OrderedNameDictionary, 3> {
     /// Returns true if the OrderedHashTable contains the key
     pub unsafe fn HasKey_Tagged_OrderedNameDictionary(
         isolate: *mut Isolate,
-        table: internal_Tagged_c3d49<OrderedNameDictionary, Tagged_HeapObject>,
+        table: internal_Tagged_c3d49<OrderedNameDictionary>,
         key: Tagged_Object,
     ) -> bool {
         let entry = OrderedNameDictionary::FindEntry::<Isolate>(table.op_arrow(), isolate, key);
@@ -1690,14 +1687,14 @@ impl OrderedHashTable<OrderedNameDictionary, 3> {
                     new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Self,
                     Smi::ToInt(Object::GetHash(key)),
                 );
-                let chain_entry = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                let chain_entry = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     Self::HashTableStartIndex::<{ OrderedNameDictionary::kPrefixSize }>().wrapping_add(bucket) as u32,
                 );
-                TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
                     new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     Self::HashTableStartIndex::<{ OrderedNameDictionary::kPrefixSize }>().wrapping_add(bucket) as u32,
                     Smi::FromInt(new_entry),
                 );
@@ -1716,22 +1713,22 @@ impl OrderedHashTable<OrderedNameDictionary, 3> {
                     old_entry_raw,
                 );
                 for i in 0..3i32 {
-                    let value = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    let value = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         old_index.wrapping_add(i) as u32,
                     );
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                         new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *mut TaggedArrayBase_FixedArray_Object,
+                            as *mut TaggedArrayBase<FixedArray, Object>,
                         new_index.wrapping_add(i) as u32,
                         value,
                         kDefaultMode,
                     );
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     new_index.wrapping_add(Self::internal_kChainOffset_21e6a) as u32,
                     chain_entry,
                     kDefaultMode,
@@ -1805,14 +1802,14 @@ impl OrderedHashTable<OrderedNameDictionary, 3> {
                     new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Self,
                     Smi::ToInt(Object::GetHash(key)),
                 );
-                let chain_entry = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                let chain_entry = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     Self::HashTableStartIndex::<{ OrderedNameDictionary::kPrefixSize }>().wrapping_add(bucket) as u32,
                 );
-                TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
                     new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     Self::HashTableStartIndex::<{ OrderedNameDictionary::kPrefixSize }>().wrapping_add(bucket) as u32,
                     Smi::FromInt(new_entry),
                 );
@@ -1830,21 +1827,21 @@ impl OrderedHashTable<OrderedNameDictionary, 3> {
                     table.internal_op_arrow_const_e867b().op_arrow() as *mut Self, old_entry_raw
                 );
                 for i in 0..3i32 {
-                    let value = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                        table.internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    let value = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                        table.internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         old_index.wrapping_add(i) as u32,
                     );
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                         new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *mut TaggedArrayBase_FixedArray_Object,
+                            as *mut TaggedArrayBase<FixedArray, Object>,
                         new_index.wrapping_add(i) as u32,
                         value,
                         kDefaultMode,
                     );
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     new_index.wrapping_add(Self::internal_kChainOffset_21e6a) as u32,
                     chain_entry,
                     kDefaultMode,
@@ -1876,7 +1873,7 @@ impl OrderedHashTable<OrderedNameDictionary, 3> {
     /// the key has been deleted. This does not shrink the table.
     pub unsafe fn Delete_Tagged_OrderedNameDictionary(
         isolate: *mut Isolate,
-        table: internal_Tagged_c3d49<OrderedNameDictionary, Tagged_HeapObject>,
+        table: internal_Tagged_c3d49<OrderedNameDictionary>,
         key: Tagged_Object,
     ) -> bool {
         let entry = OrderedNameDictionary::FindEntry::<Isolate>(table.op_arrow(), isolate, key);
@@ -1894,8 +1891,8 @@ impl OrderedHashTable<OrderedNameDictionary, 3> {
             ReadOnlyRoots::new_Isolate_ptr(isolate).hash_table_hole_value().base.base.base,
         );
         for i in 0..3i32 {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                table.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 index.wrapping_add(i) as u32,
                 hash_table_hole,
                 kDefaultMode,
@@ -1923,7 +1920,7 @@ impl OrderedHashTable<OrderedNameDictionary, 3> {
 impl<Derived: Copy, const ENTRYSIZE: i32> OrderedHashTable<Derived, ENTRYSIZE> {
     pub unsafe fn HasKey<const N: i32, const M: i32, const K: i32>(
         isolate: *mut Isolate,
-        table: internal_Tagged_c3d49<Derived, Tagged_HeapObject>,
+        table: internal_Tagged_c3d49<Derived>,
         key: Tagged_Object,
     ) -> bool {
         let entry = Self::FindEntry::<N, M, K>(table.op_arrow() as *mut Self, isolate, key);
@@ -1959,7 +1956,7 @@ impl<Derived: Copy, const ENTRYSIZE: i32> OrderedHashTable<Derived, ENTRYSIZE> {
 
     pub unsafe fn Delete<const N: i32, const M: i32, const K: i32>(
         isolate: *mut Isolate,
-        table: internal_Tagged_c3d49<Derived, Tagged_HeapObject>,
+        table: internal_Tagged_c3d49<Derived>,
         key: Tagged_Object,
     ) -> bool {
         let entry = Self::FindEntry::<N, M, K>(table.op_arrow() as *mut Self, isolate, key);
@@ -1973,8 +1970,8 @@ impl<Derived: Copy, const ENTRYSIZE: i32> OrderedHashTable<Derived, ENTRYSIZE> {
             ReadOnlyRoots::new_Isolate_ptr(isolate).hash_table_hole_value().base.base.base,
         );
         for i in 0..ENTRYSIZE {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                table.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 index.wrapping_add(i) as u32,
                 hash_table_hole,
                 kDefaultMode,
@@ -1988,7 +1985,7 @@ impl<Derived: Copy, const ENTRYSIZE: i32> OrderedHashTable<Derived, ENTRYSIZE> {
     /// TODO(375937549): Convert return values to uint32_t.
     #[inline]
     pub unsafe fn NumberOfElements<const N: i32>(this: *const Self) -> i32 {
-        Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+        Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
             &raw const (*this).base.base,
             Self::NumberOfElementsIndex::<N>() as u32,
         ))
@@ -1996,7 +1993,7 @@ impl<Derived: Copy, const ENTRYSIZE: i32> OrderedHashTable<Derived, ENTRYSIZE> {
 
     #[inline]
     pub unsafe fn NumberOfDeletedElements<const N: i32>(this: *const Self) -> i32 {
-        Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+        Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
             &raw const (*this).base.base,
             Self::NumberOfDeletedElementsIndex::<N>() as u32,
         ))
@@ -2016,7 +2013,7 @@ impl<Derived: Copy, const ENTRYSIZE: i32> OrderedHashTable<Derived, ENTRYSIZE> {
 
     #[inline]
     pub unsafe fn NumberOfBuckets<const N: i32>(this: *const Self) -> i32 {
-        Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+        Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
             &raw const (*this).base.base,
             Self::NumberOfBucketsIndex::<N>() as u32,
         ))
@@ -2030,7 +2027,7 @@ impl<Derived: Copy, const ENTRYSIZE: i32> OrderedHashTable<Derived, ENTRYSIZE> {
     /// use IsKey to check if this is a deleted entry.
     #[inline]
     pub unsafe fn KeyAt<const N: i32, const M: i32>(this: *mut Self, entry: InternalIndex) -> Tagged_Object {
-        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
             &raw const (*this).base.base,
             Self::EntryToIndex::<N, M>(this, entry) as u32,
         )
@@ -2038,7 +2035,7 @@ impl<Derived: Copy, const ENTRYSIZE: i32> OrderedHashTable<Derived, ENTRYSIZE> {
 
     #[inline]
     pub unsafe fn IsObsolete<const N: i32>(this: *mut Self) -> bool {
-        !HeapObject::IsSmi_Object(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+        !HeapObject::IsSmi_Object(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
             &raw const (*this).base.base,
             Self::NextTableIndex::<N>() as u32,
         ))
@@ -2046,9 +2043,9 @@ impl<Derived: Copy, const ENTRYSIZE: i32> OrderedHashTable<Derived, ENTRYSIZE> {
 
     /// The next newer table. This is only valid if the table is obsolete.
     #[inline]
-    pub unsafe fn NextTable<const N: i32>(this: *mut Self) -> internal_Tagged_c3d49<Derived, Tagged_HeapObject> {
+    pub unsafe fn NextTable<const N: i32>(this: *mut Self) -> internal_Tagged_c3d49<Derived> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Derived>(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 &raw const (*this).base.base,
                 Self::NextTableIndex::<N>() as u32,
             ),
@@ -2059,7 +2056,7 @@ impl<Derived: Copy, const ENTRYSIZE: i32> OrderedHashTable<Derived, ENTRYSIZE> {
     /// When the table is obsolete we store the indexes of the removed holes.
     #[inline]
     pub unsafe fn RemovedIndexAt<const N: i32>(this: *mut Self, index: i32) -> i32 {
-        Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+        Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
             &raw const (*this).base.base,
             Self::RemovedHolesIndex::<N>().wrapping_add(index) as u32,
         ))
@@ -2090,24 +2087,24 @@ impl<Derived: Copy, const ENTRYSIZE: i32> OrderedHashTable<Derived, ENTRYSIZE> {
 
     #[inline]
     pub unsafe fn NumberOfElementsOffset<const N: i32>() -> i32 {
-        TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(Self::NumberOfElementsIndex::<N>())
+        <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(Self::NumberOfElementsIndex::<N>())
     }
 
     #[inline]
     pub unsafe fn NextTableOffset<const N: i32>() -> i32 {
-        TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(Self::NextTableIndex::<N>())
+        <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(Self::NextTableIndex::<N>())
     }
 
     #[inline]
     pub unsafe fn NumberOfDeletedElementsOffset<const N: i32>() -> i32 {
-        TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(
+        <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(
             Self::NumberOfDeletedElementsIndex::<N>(),
         )
     }
 
     #[inline]
     pub unsafe fn NumberOfBucketsOffset<const N: i32>() -> i32 {
-        TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(Self::NumberOfBucketsIndex::<N>())
+        <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(Self::NumberOfBucketsIndex::<N>())
     }
 
     #[inline]
@@ -2119,7 +2116,7 @@ impl<Derived: Copy, const ENTRYSIZE: i32> OrderedHashTable<Derived, ENTRYSIZE> {
     #[inline]
     pub unsafe fn HashToEntryRaw<const N: i32>(this: *mut Self, hash: i32) -> i32 {
         let bucket = Self::HashToBucket::<N>(this, hash);
-        let entry = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+        let entry = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
             &raw const (*this).base.base,
             Self::HashTableStartIndex::<N>().wrapping_add(bucket) as u32,
         );
@@ -2129,7 +2126,7 @@ impl<Derived: Copy, const ENTRYSIZE: i32> OrderedHashTable<Derived, ENTRYSIZE> {
 
     #[inline]
     pub unsafe fn NextChainEntryRaw<const N: i32, const M: i32, const K: i32>(this: *mut Self, entry: i32) -> i32 {
-        let next_entry = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+        let next_entry = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
             &raw const (*this).base.base,
             Self::EntryToIndexRaw::<M, K>(this, entry).wrapping_add(N) as u32,
         );
@@ -2157,7 +2154,7 @@ impl<Derived: Copy, const ENTRYSIZE: i32> OrderedHashTable<Derived, ENTRYSIZE> {
 
     #[inline]
     pub unsafe fn SetNumberOfBuckets<const N: i32>(this: *mut Self, num: i32) {
-        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
             &raw mut (*this).base.base,
             Self::NumberOfBucketsIndex::<N>() as u32,
             Smi::FromInt(num),
@@ -2166,7 +2163,7 @@ impl<Derived: Copy, const ENTRYSIZE: i32> OrderedHashTable<Derived, ENTRYSIZE> {
 
     #[inline]
     pub unsafe fn SetNumberOfElements<const N: i32>(this: *mut Self, num: i32) {
-        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
             &raw mut (*this).base.base,
             Self::NumberOfElementsIndex::<N>() as u32,
             Smi::FromInt(num),
@@ -2175,7 +2172,7 @@ impl<Derived: Copy, const ENTRYSIZE: i32> OrderedHashTable<Derived, ENTRYSIZE> {
 
     #[inline]
     pub unsafe fn SetNumberOfDeletedElements<const N: i32>(this: *mut Self, num: i32) {
-        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
             &raw mut (*this).base.base,
             Self::NumberOfDeletedElementsIndex::<N>() as u32,
             Smi::FromInt(num),
@@ -2183,11 +2180,8 @@ impl<Derived: Copy, const ENTRYSIZE: i32> OrderedHashTable<Derived, ENTRYSIZE> {
     }
 
     #[inline]
-    pub unsafe fn SetNextTable<const N: i32>(
-        this: *mut Self,
-        next_table: internal_Tagged_c3d49<Derived, Tagged_HeapObject>,
-    ) {
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+    pub unsafe fn SetNextTable<const N: i32>(this: *mut Self, next_table: internal_Tagged_c3d49<Derived>) {
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
             &raw mut (*this).base.base,
             Self::NextTableIndex::<N>() as u32,
             Tagged_Object::new_TaggedImpl_1_usize(next_table.base.base),
@@ -2197,7 +2191,7 @@ impl<Derived: Copy, const ENTRYSIZE: i32> OrderedHashTable<Derived, ENTRYSIZE> {
 
     #[inline]
     pub unsafe fn SetRemovedIndexAt<const N: i32>(this: *mut Self, index: i32, removed_index: i32) {
-        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
             &raw mut (*this).base.base,
             Self::RemovedHolesIndex::<N>().wrapping_add(index) as u32,
             Smi::FromInt(removed_index),
@@ -2272,20 +2266,20 @@ impl OrderedHashSet {
             { Self::kPrefixSize },
             { OrderedHashTable::<Self, 1>::internal_kEntrySize_730b9 },
         >(raw_table.op_arrow() as *mut OrderedHashTable<Self, 1>, new_entry);
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            raw_table.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            raw_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             new_index as u32,
             key.internal_op_deref_const_1a7e3(),
             kDefaultMode,
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-            raw_table.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+            raw_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             new_index.wrapping_add(OrderedHashTable::<Self, 1>::internal_kChainOffset_5f96b) as u32,
             Smi::FromInt(previous_entry),
         );
         // and point the bucket to the new entry.
-        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-            raw_table.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+            raw_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             OrderedHashTable::<Self, 1>::HashTableStartIndex::<{ Self::kPrefixSize }>().wrapping_add(bucket) as u32,
             Smi::FromInt(new_entry),
         );
@@ -2360,20 +2354,20 @@ impl OrderedHashSet {
             { Self::kPrefixSize },
             { OrderedHashTable::<Self, 1>::internal_kEntrySize_730b9 },
         >(raw_table.op_arrow() as *mut OrderedHashTable<Self, 1>, new_entry);
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            raw_table.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            raw_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             new_index as u32,
             key.internal_op_deref_const_1a7e3(),
             kDefaultMode,
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-            raw_table.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+            raw_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             new_index.wrapping_add(OrderedHashTable::<Self, 1>::internal_kChainOffset_5f96b) as u32,
             Smi::FromInt(previous_entry),
         );
         // and point the bucket to the new entry.
-        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-            raw_table.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+            raw_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             OrderedHashTable::<Self, 1>::HashTableStartIndex::<{ Self::kPrefixSize }>().wrapping_add(bucket) as u32,
             Smi::FromInt(new_entry),
         );
@@ -2402,7 +2396,7 @@ impl OrderedHashSet {
         HeapObject::set_map(
             result.internal_op_arrow_const_e867b().op_arrow() as *mut HeapObject,
             isolate,
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
                 ReadOnlyRoots::new_Isolate_ptr(isolate).fixed_array_map(),
             ),
         );
@@ -2410,8 +2404,8 @@ impl OrderedHashSet {
             let index = OrderedHashTable::<Self, 1>::HashTableStartIndex::<{ Self::kPrefixSize }>()
                 .wrapping_add(nof_buckets)
                 .wrapping_add((i as i32).wrapping_mul(OrderedHashTable::<Self, 1>::internal_kEntrySize_730b9));
-            let mut key = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                table.internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            let mut key = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                table.internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 index as u32,
             );
             let mut index_value: u32 = 0;
@@ -2431,8 +2425,8 @@ impl OrderedHashSet {
                     rt::check!(IsName(key), V8_Fatal, c"IsName(key)");
                 }
             }
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
                 key,
                 kDefaultMode,
@@ -2621,26 +2615,26 @@ impl OrderedHashMap {
             { Self::kPrefixSize },
             { OrderedHashTable::<Self, 2>::internal_kEntrySize_46205 },
         >(raw_table.op_arrow() as *mut OrderedHashTable<Self, 2>, new_entry);
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            raw_table.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            raw_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             new_index as u32,
             key.internal_op_deref_const_1a7e3(),
             kDefaultMode,
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            raw_table.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            raw_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             new_index.wrapping_add(Self::kValueOffset) as u32,
             value.internal_op_deref_const_1a7e3(),
             kDefaultMode,
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-            raw_table.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+            raw_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             new_index.wrapping_add(OrderedHashTable::<Self, 2>::internal_kChainOffset_4683c) as u32,
             Smi::FromInt(previous_entry),
         );
         // and point the bucket to the new entry.
-        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-            raw_table.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+            raw_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             OrderedHashTable::<Self, 2>::HashTableStartIndex::<{ Self::kPrefixSize }>().wrapping_add(bucket) as u32,
             Smi::FromInt(new_entry),
         );
@@ -2656,13 +2650,13 @@ impl OrderedHashMap {
             { Self::kPrefixSize },
             { OrderedHashTable::<Self, 2>::internal_kEntrySize_46205 },
         >(this as *mut OrderedHashTable<Self, 2>, entry);
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
             &raw mut (*this).base.base.base,
             index as u32,
             key,
             kDefaultMode,
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
             &raw mut (*this).base.base.base,
             index.wrapping_add(Self::kValueOffset) as u32,
             value,
@@ -2747,14 +2741,14 @@ impl OrderedNameDictionary {
             { Self::kPrefixSize },
             { OrderedHashTable::<Self, 3>::internal_kEntrySize_140aa },
         >(raw_table.op_arrow() as *mut OrderedHashTable<Self, 3>, new_entry);
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            raw_table.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            raw_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             new_index as u32,
             Tagged_Object::new_TaggedImpl_1_usize(key.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            raw_table.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            raw_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             new_index.wrapping_add(Self::kValueOffset) as u32,
             value.internal_op_deref_const_1a7e3(),
             kDefaultMode,
@@ -2762,19 +2756,19 @@ impl OrderedNameDictionary {
         // TODO(gsathya): Optimize how PropertyDetails are stored in this
         // dictionary to save memory (by reusing padding?) and performance
         // (by not doing the Smi conversion).
-        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-            raw_table.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+            raw_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             new_index.wrapping_add(Self::kPropertyDetailsOffset) as u32,
             details.AsSmi(),
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-            raw_table.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+            raw_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             new_index.wrapping_add(OrderedHashTable::<Self, 3>::internal_kChainOffset_21e6a) as u32,
             Smi::FromInt(previous_entry),
         );
         // and point the bucket to the new entry.
-        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-            raw_table.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+            raw_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             OrderedHashTable::<Self, 3>::HashTableStartIndex::<{ Self::kPrefixSize }>().wrapping_add(bucket) as u32,
             Smi::FromInt(new_entry),
         );
@@ -2796,13 +2790,13 @@ impl OrderedNameDictionary {
             { Self::kPrefixSize },
             { OrderedHashTable::<Self, 3>::internal_kEntrySize_140aa },
         >(this as *mut OrderedHashTable<Self, 3>, entry);
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
             &raw mut (*this).base.base.base,
             index as u32,
             key,
             kDefaultMode,
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
             &raw mut (*this).base.base.base,
             index.wrapping_add(Self::kValueOffset) as u32,
             value,
@@ -2811,7 +2805,7 @@ impl OrderedNameDictionary {
         // TODO(gsathya): Optimize how PropertyDetails are stored in this
         // dictionary to save memory (by reusing padding?) and performance
         // (by not doing the Smi conversion).
-        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
             &raw mut (*this).base.base.base,
             index.wrapping_add(Self::kPropertyDetailsOffset) as u32,
             details.AsSmi(),
@@ -2977,7 +2971,7 @@ impl SmallOrderedHashTableImpl<SmallOrderedHashSet> {
     /// the key has been deleted. This does not shrink the table.
     pub unsafe fn Delete_Tagged_SmallOrderedHashSet(
         isolate: *mut Isolate,
-        table: internal_Tagged_c3d49<SmallOrderedHashSet, Tagged_HeapObject>,
+        table: internal_Tagged_c3d49<SmallOrderedHashSet>,
         key: Tagged_Object,
     ) -> bool {
         let entry =
@@ -3317,7 +3311,7 @@ impl SmallOrderedHashTableImpl<SmallOrderedHashMap> {
 
     pub unsafe fn Delete(
         isolate: *mut Isolate,
-        table: internal_Tagged_c3d49<SmallOrderedHashMap, Tagged_HeapObject>,
+        table: internal_Tagged_c3d49<SmallOrderedHashMap>,
         key: Tagged_Object,
     ) -> bool {
         let entry =
@@ -3658,7 +3652,7 @@ impl SmallOrderedHashTableImpl<SmallOrderedNameDictionary> {
 
     pub unsafe fn Delete_Tagged_SmallOrderedNameDictionary(
         isolate: *mut Isolate,
-        table: internal_Tagged_c3d49<SmallOrderedNameDictionary, Tagged_HeapObject>,
+        table: internal_Tagged_c3d49<SmallOrderedNameDictionary>,
         key: Tagged_Object,
     ) -> bool {
         let entry =
@@ -3963,11 +3957,7 @@ impl SmallOrderedHashSet {
         MaybeHandle::<Self>::new_T_39::<Self>(table)
     }
 
-    pub unsafe fn Delete(
-        isolate: *mut Isolate,
-        table: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
-        key: Tagged_Object,
-    ) -> bool {
+    pub unsafe fn Delete(isolate: *mut Isolate, table: internal_Tagged_c3d49<Self>, key: Tagged_Object) -> bool {
         SmallOrderedHashTableImpl::<Self>::Delete_Tagged_SmallOrderedHashSet(isolate, table, key)
     }
 
@@ -4049,11 +4039,7 @@ impl SmallOrderedHashMap {
         MaybeHandle::<Self>::new_T_39::<Self>(table)
     }
 
-    pub unsafe fn Delete(
-        isolate: *mut Isolate,
-        table: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
-        key: Tagged_Object,
-    ) -> bool {
+    pub unsafe fn Delete(isolate: *mut Isolate, table: internal_Tagged_c3d49<Self>, key: Tagged_Object) -> bool {
         SmallOrderedHashTableImpl::<Self>::Delete(isolate, table, key)
     }
 
@@ -4746,7 +4732,7 @@ impl OrderedNameDictionaryHandler {
     pub unsafe fn FindEntry(
         isolate: *mut Isolate,
         table: Tagged_HeapObject,
-        key: internal_Tagged_c3d49<Name, Tagged_HeapObject>,
+        key: internal_Tagged_c3d49<Name>,
     ) -> InternalIndex {
         if IsSmallOrderedNameDictionary(table) {
             return SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::internal_FindEntry_Isolate_ptr_Tagged_Object_1cb79(internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<SmallOrderedNameDictionary>(table, SourceLocation::CurrentIfDebug()).op_arrow() as *mut SmallOrderedHashTableImpl<SmallOrderedNameDictionary>, isolate, Tagged_Object::new_TaggedImpl_1_usize(key.base.base));
@@ -4897,10 +4883,7 @@ impl OrderedNameDictionaryHandler {
         );
     }
 
-    pub unsafe fn KeyAt(
-        table: Tagged_HeapObject,
-        entry: InternalIndex,
-    ) -> internal_Tagged_c3d49<Name, Tagged_HeapObject> {
+    pub unsafe fn KeyAt(table: Tagged_HeapObject, entry: InternalIndex) -> internal_Tagged_c3d49<Name> {
         if IsSmallOrderedNameDictionary(table) {
             return internal_Cast_Tagged_Object_SourceLocation_520_19179::<Name>(
                 SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::KeyAt::<
@@ -5193,6 +5176,7 @@ impl OrderedHashMap {
 pub struct SmallOrderedHashTable {
     pub base: HeapObject,
 }
+const _: () = assert!(SmallOrderedHashTable::kMaxCapacity < SmallOrderedHashTable::kNotFound as i32);
 
 impl SmallOrderedHashTable {
     pub const kMinCapacity: i32 = 4;
@@ -5234,7 +5218,7 @@ pub struct SmallOrderedHashSet {
     pub number_of_deleted_elements_: u8,
     pub number_of_buckets_: u8,
     pub padding_: [u8; 1],
-    pub flexible_array_member_data_: [TaggedMember_Object; 0],
+    pub flexible_array_member_data_: [TaggedMember<Object>; 0],
 }
 
 impl SmallOrderedHashSet {
@@ -5253,7 +5237,7 @@ pub struct SmallOrderedHashMap {
     pub number_of_deleted_elements_: u8,
     pub number_of_buckets_: u8,
     pub padding_: [u8; 1],
-    pub flexible_array_member_data_: [TaggedMember_Object; 0],
+    pub flexible_array_member_data_: [TaggedMember<Object>; 0],
 }
 
 impl SmallOrderedHashMap {
@@ -5325,7 +5309,7 @@ pub struct SmallOrderedNameDictionary {
     pub number_of_deleted_elements_: u8,
     pub number_of_buckets_: u8,
     pub padding_1_: [u8; 1],
-    pub flexible_array_member_data_: [TaggedMember_Object; 0],
+    pub flexible_array_member_data_: [TaggedMember<Object>; 0],
 }
 
 impl SmallOrderedNameDictionary {

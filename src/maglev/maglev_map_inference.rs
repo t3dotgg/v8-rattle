@@ -6,7 +6,7 @@
 
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::src::base::small_vector::{SmallVector_MapRef_8_ZoneAllocator_MapRef, base_kInlineSize_ff5f3};
+use crate::src::base::small_vector::{base_SmallVector_cb3a9, base_kInlineSize_ff5f3};
 use crate::src::base::vector::base_VectorOf_T_256_6f4f1;
 use crate::src::compiler::heap_refs::{MapRef, ObjectData};
 use crate::src::flags::flags::v8_flags;
@@ -20,7 +20,7 @@ use crate::src::maglev::maglev_reducer::{
 use crate::src::maglev::maglev_tracer::{TraceLogger, Tracer, trace_color};
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_compact_set::{ZoneCompactSet, ZoneCompactSet_MapRef_const_iterator};
-use crate::src::zone::zone_containers::SmallZoneVector_MapRef_8;
+use crate::src::zone::zone_containers::SmallZoneVector;
 
 /// This class is a thin wrapper around fetching and using maps known for
 /// `object`.
@@ -101,18 +101,18 @@ impl MapInference<MaglevGraphBuilder> {
             // `maps` uses linear storage, but unfortunately we cannot exploit that
             // easily for BuildCheckMaps since it stores ObjectData underneath, which
             // needs to be converted to MapRefs first.
-            rt::local!(maps_vector, SmallZoneVector_MapRef_8);
-            SmallZoneVector_MapRef_8::ctor::<{ base_kInlineSize_ff5f3 }>(maps_vector, zone);
-            SmallVector_MapRef_8_ZoneAllocator_MapRef::reserve(
-                maps_vector as *mut SmallVector_MapRef_8_ZoneAllocator_MapRef,
+            rt::local!(maps_vector, SmallZoneVector<MapRef, 8>);
+            <SmallZoneVector<MapRef, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(maps_vector, zone);
+            <base_SmallVector_cb3a9<MapRef, 8>>::reserve(
+                maps_vector as *mut base_SmallVector_cb3a9<MapRef, 8>,
                 (*maps).size::<ObjectData>(),
             );
             let mut begin_1 = ZoneCompactSet::<MapRef>::begin(maps);
             let end_1 = ZoneCompactSet::<MapRef>::end(maps);
             while begin_1.op_ne(end_1) {
                 let m = begin_1.op_deref();
-                SmallVector_MapRef_8_ZoneAllocator_MapRef::push_back(
-                    maps_vector as *mut SmallVector_MapRef_8_ZoneAllocator_MapRef,
+                <base_SmallVector_cb3a9<MapRef, 8>>::push_back(
+                    maps_vector as *mut base_SmallVector_cb3a9<MapRef, 8>,
                     m,
                 );
                 ZoneCompactSet_MapRef_const_iterator::op_inc(&raw mut begin_1);
@@ -211,18 +211,18 @@ impl MapInference<MaglevReducer_MaglevGraphBuilder> {
             // `maps` uses linear storage, but unfortunately we cannot exploit that
             // easily for BuildCheckMaps since it stores ObjectData underneath, which
             // needs to be converted to MapRefs first.
-            rt::local!(maps_vector, SmallZoneVector_MapRef_8);
-            SmallZoneVector_MapRef_8::ctor::<{ base_kInlineSize_ff5f3 }>(maps_vector, zone);
-            SmallVector_MapRef_8_ZoneAllocator_MapRef::reserve(
-                maps_vector as *mut SmallVector_MapRef_8_ZoneAllocator_MapRef,
+            rt::local!(maps_vector, SmallZoneVector<MapRef, 8>);
+            <SmallZoneVector<MapRef, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(maps_vector, zone);
+            <base_SmallVector_cb3a9<MapRef, 8>>::reserve(
+                maps_vector as *mut base_SmallVector_cb3a9<MapRef, 8>,
                 (*maps).size::<ObjectData>(),
             );
             let mut begin_1 = ZoneCompactSet::<MapRef>::begin(maps);
             let end_1 = ZoneCompactSet::<MapRef>::end(maps);
             while begin_1.op_ne(end_1) {
                 let m = begin_1.op_deref();
-                SmallVector_MapRef_8_ZoneAllocator_MapRef::push_back(
-                    maps_vector as *mut SmallVector_MapRef_8_ZoneAllocator_MapRef,
+                <base_SmallVector_cb3a9<MapRef, 8>>::push_back(
+                    maps_vector as *mut base_SmallVector_cb3a9<MapRef, 8>,
                     m,
                 );
                 ZoneCompactSet_MapRef_const_iterator::op_inc(&raw mut begin_1);
@@ -313,18 +313,18 @@ impl MapInference<MaglevReducer_MaglevGraphOptimizer> {
             // `maps` uses linear storage, but unfortunately we cannot exploit that
             // easily for BuildCheckMaps since it stores ObjectData underneath, which
             // needs to be converted to MapRefs first.
-            rt::local!(maps_vector, SmallZoneVector_MapRef_8);
-            SmallZoneVector_MapRef_8::ctor::<{ base_kInlineSize_ff5f3 }>(maps_vector, zone);
-            SmallVector_MapRef_8_ZoneAllocator_MapRef::reserve(
-                maps_vector as *mut SmallVector_MapRef_8_ZoneAllocator_MapRef,
+            rt::local!(maps_vector, SmallZoneVector<MapRef, 8>);
+            <SmallZoneVector<MapRef, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(maps_vector, zone);
+            <base_SmallVector_cb3a9<MapRef, 8>>::reserve(
+                maps_vector as *mut base_SmallVector_cb3a9<MapRef, 8>,
                 (*maps).size::<ObjectData>(),
             );
             let mut begin_1 = ZoneCompactSet::<MapRef>::begin(maps);
             let end_1 = ZoneCompactSet::<MapRef>::end(maps);
             while begin_1.op_ne(end_1) {
                 let m = begin_1.op_deref();
-                SmallVector_MapRef_8_ZoneAllocator_MapRef::push_back(
-                    maps_vector as *mut SmallVector_MapRef_8_ZoneAllocator_MapRef,
+                <base_SmallVector_cb3a9<MapRef, 8>>::push_back(
+                    maps_vector as *mut base_SmallVector_cb3a9<MapRef, 8>,
                     m,
                 );
                 ZoneCompactSet_MapRef_const_iterator::op_inc(&raw mut begin_1);

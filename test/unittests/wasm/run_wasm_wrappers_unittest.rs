@@ -12,7 +12,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::opaque::HeapObjectSizeTag;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_i32_T_443_64a3b};
@@ -33,7 +33,7 @@ use crate::src::objects::casting::{
 use crate::src::objects::cell::Cell;
 use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::code_kind;
-use crate::src::objects::fixed_array::{TaggedArrayBase_0a70, TaggedArrayBase_FixedArray_Object};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, TaggedArrayBase_0a70};
 use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
 use crate::src::objects::heap_object::IsCode_Tagged_HeapObject;
 use crate::src::objects::js_function::JSFunction;
@@ -42,7 +42,7 @@ use crate::src::objects::objects::{Object, UPDATE_WRITE_BARRIER};
 use crate::src::objects::oddball::Undefined;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::wasm::value_type::kWasmFuncRef;
@@ -146,11 +146,11 @@ pub unsafe fn CompileModule(
     maybe_instance.ToHandleChecked()
 }
 
-pub unsafe fn IsGeneric(wrapper: internal_Tagged_c3d49<Code, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsGeneric(wrapper: internal_Tagged_c3d49<Code>) -> bool {
     Code::is_builtin(wrapper.op_arrow()) && Code::builtin_id(wrapper.op_arrow()) == builtin::JSToWasmWrapper
 }
 
-pub unsafe fn IsSpecific(wrapper: internal_Tagged_c3d49<Code, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsSpecific(wrapper: internal_Tagged_c3d49<Code>) -> bool {
     Code::kind(wrapper.op_arrow()) == code_kind::JS_TO_WASM_FUNCTION
 }
 
@@ -304,6 +304,7 @@ impl RunWasmWrappersTest_WrapperBudget_Test {
                 V8_Fatal,
                 c"Smi::ToInt(main_function_data->wrapper_budget()->value()) == kGenericWrapperBudget"
             );
+            const { assert!(kGenericWrapperBudget > 0) };
             // Call the exported Wasm function.
             let mut params: [DirectHandle<Object>; 2] = [SmiHandle(isolate, 6), SmiHandle(isolate, 7)];
             SmiCall(
@@ -338,11 +339,11 @@ pub static RunWasmWrappersTest_WrapperBudget_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_RunWasmWrappersTest_WrapperBudget_Test_test_info_() {
     *RunWasmWrappersTest_WrapperBudget_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_1592);
-            string::ctor_0(t_1.p(), c"RunWasmWrappersTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmWrappersTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"WrapperBudget".as_ptr(),
@@ -352,7 +353,7 @@ pub unsafe fn start_RunWasmWrappersTest_WrapperBudget_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -498,6 +499,7 @@ impl RunWasmWrappersTest_WrapperReplacement_Test {
                 V8_Fatal,
                 c"Smi::ToInt(main_function_data->wrapper_budget()->value()) == kGenericWrapperBudget"
             );
+            const { assert!(kGenericWrapperBudget > 0) };
             // Set the generic-wrapper budget to a value that allows for a few
             // more calls through the generic wrapper.
             let remaining_budget: i32 = 2;
@@ -589,11 +591,11 @@ pub static RunWasmWrappersTest_WrapperReplacement_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunWasmWrappersTest_WrapperReplacement_Test_test_info_() {
     *RunWasmWrappersTest_WrapperReplacement_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ad15);
-        string::ctor_0(t_1.p(), c"RunWasmWrappersTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmWrappersTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WrapperReplacement".as_ptr(),
@@ -603,7 +605,7 @@ pub unsafe fn start_RunWasmWrappersTest_WrapperReplacement_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1004,11 +1006,11 @@ pub static RunWasmWrappersTest_EagerWrapperReplacement_Test_test_info_: rt::Late
 
 pub unsafe fn start_RunWasmWrappersTest_EagerWrapperReplacement_Test_test_info_() {
     *RunWasmWrappersTest_EagerWrapperReplacement_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_43a5_743a5);
-        string::ctor_0(t_1.p(), c"RunWasmWrappersTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmWrappersTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EagerWrapperReplacement".as_ptr(),
@@ -1018,7 +1020,7 @@ pub unsafe fn start_RunWasmWrappersTest_EagerWrapperReplacement_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1155,7 +1157,7 @@ impl RunWasmWrappersTest_WrapperReplacement_IndirectExport_Test {
             // Get the exported table.
             let table = DirectHandle::<WasmTableObject>::internal_new_T_Isolate_ptr_439a9(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<WasmTableObject>(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         WasmTrustedInstanceData::tables(
                             WasmInstanceObject::trusted_data(
                                 instance.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -1163,7 +1165,7 @@ impl RunWasmWrappersTest_WrapperReplacement_IndirectExport_Test {
                             )
                             .op_arrow(),
                         )
-                        .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                        .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         table_index,
                     ),
                     SourceLocation::CurrentIfDebug(),
@@ -1267,11 +1269,11 @@ pub static RunWasmWrappersTest_WrapperReplacement_IndirectExport_Test_test_info_
 
 pub unsafe fn start_RunWasmWrappersTest_WrapperReplacement_IndirectExport_Test_test_info_() {
     *RunWasmWrappersTest_WrapperReplacement_IndirectExport_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_62eb);
-        string::ctor_0(t_1.p(), c"RunWasmWrappersTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmWrappersTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WrapperReplacement_IndirectExport".as_ptr(),
@@ -1281,7 +1283,7 @@ pub unsafe fn start_RunWasmWrappersTest_WrapperReplacement_IndirectExport_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1458,11 +1460,11 @@ pub static RunWasmWrappersTest_JSToWasmWrapperGarbageCollection_Test_test_info_:
 
 pub unsafe fn start_RunWasmWrappersTest_JSToWasmWrapperGarbageCollection_Test_test_info_() {
     *RunWasmWrappersTest_JSToWasmWrapperGarbageCollection_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c3c9);
-        string::ctor_0(t_1.p(), c"RunWasmWrappersTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmWrappersTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"JSToWasmWrapperGarbageCollection".as_ptr(),
@@ -1472,7 +1474,7 @@ pub unsafe fn start_RunWasmWrappersTest_JSToWasmWrapperGarbageCollection_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-wrappers-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

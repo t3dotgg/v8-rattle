@@ -157,7 +157,7 @@ impl MemoryReducer {
             }
             Heap::StartIncrementalMarking(
                 MemoryReducerBase::heap(this as *mut MemoryReducerBase),
-                Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kReduceMemoryFootprint),
+                <Flags<u8>>::base_new_T_a7beb(gc_flag::kReduceMemoryFootprint),
                 garbage_collection_reason::kMemoryReducer,
                 kGCCallbackFlagCollectAllExternalMemory,
                 garbage_collector::MARK_COMPACTOR,
@@ -485,7 +485,7 @@ impl LimitBasedMemoryReducer_TimerTask {
         if should_start_marking {
             Heap::StartIncrementalMarking(
                 heap,
-                Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kReduceMemoryFootprint),
+                <Flags<u8>>::base_new_T_a7beb(gc_flag::kReduceMemoryFootprint),
                 garbage_collection_reason::kMemoryReducer,
                 kGCCallbackFlagCollectAllExternalMemory,
                 garbage_collector::MARK_COMPACTOR,
@@ -510,7 +510,7 @@ pub struct MemoryReducerBase_vtable {
 pub struct MemoryReducerBase {
     pub vptr: *const rt::Table,
     pub heap_: *mut Heap,
-    pub task_runner_: shared_ptr<TaskRunner, *mut TaskRunner>,
+    pub task_runner_: shared_ptr<TaskRunner>,
 }
 
 pub static MemoryReducerBase_VTABLE: rt::Const<(rt::VTable<MemoryReducerBase_vtable>,)> =
@@ -533,7 +533,7 @@ impl MemoryReducerBase {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).vptr = &raw const MemoryReducerBase_VTABLE.0.0.slots as *const rt::Table;
-        shared_ptr::<TaskRunner, *mut TaskRunner>::dtor(&raw mut (*this).task_runner_);
+        <shared_ptr<TaskRunner>>::dtor(&raw mut (*this).task_runner_);
     }
 
     #[inline]

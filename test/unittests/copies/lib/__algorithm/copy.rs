@@ -11,15 +11,15 @@
 use crate::lib::__algorithm::copy::__copy_impl;
 use crate::lib::__algorithm::in_out_result::{
     __in_out_result, __in_out_result_1e6a, __in_out_result_47f3, __in_out_result_48cd, __in_out_result_52a0,
-    __in_out_result_710b, __in_out_result_const_i8_ptr_88eb,
+    __in_out_result_710b, __in_out_result_9b43, __in_out_result_const_i8_ptr_88eb,
 };
 use crate::lib::__bit_reference::{
-    __bit_iterator_vector_bool_0, __bit_iterator_vector_bool_1, __bit_reference, __specialized_algorithm___copy_14b5,
+    __bit_iterator, __bit_iterator_vector_bool_0, __bit_reference, __specialized_algorithm___copy_14b5,
 };
 use crate::lib::__iterator::back_insert_iterator::back_insert_iterator;
-use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__iterator::wrap_iter::{__wrap_iter, __wrap_iter_const_DictionaryEntry_string_ptr};
 use crate::lib::__vector::vector_bool::vector_bool;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::copies::lib::__algorithm::copy::__copy_50e9;
 use crate::test_::unittests::base::small_vector_unittest::NonTrivial_i32;
 use crate::test_::unittests::copies::lib::__algorithm::copy_move_common::{
@@ -84,12 +84,12 @@ impl __copy_impl {
     #[inline]
     pub unsafe fn call_4731(
         self,
-        mut __first: *const DictionaryEntry<string>,
-        __last: *const DictionaryEntry<string>,
-        mut __result: *mut DictionaryEntry<string>,
+        mut __first: *const DictionaryEntry<basic_string<i8>>,
+        __last: *const DictionaryEntry<basic_string<i8>>,
+        mut __result: *mut DictionaryEntry<basic_string<i8>>,
     ) -> __in_out_result_1e6a {
         while __first != __last {
-            DictionaryEntry::<string>::internal_op_assign_DictionaryEntry_string_ref_61846(__result, __first);
+            DictionaryEntry::<basic_string<i8>>::internal_op_assign_DictionaryEntry_string_ref_61846(__result, __first);
             __first = __first.add(1);
             __result = __result.add(1);
         }
@@ -143,10 +143,10 @@ impl __copy_impl {
 
     #[inline]
     pub unsafe fn call_f05a(
-        __first: __bit_iterator_vector_bool_1,
-        __last: __bit_iterator_vector_bool_1,
+        __first: __bit_iterator<vector_bool, true>,
+        __last: __bit_iterator<vector_bool, true>,
         __result: __bit_iterator_vector_bool_0,
-    ) -> __in_out_result<__bit_iterator_vector_bool_1, __bit_iterator_vector_bool_0> {
+    ) -> __in_out_result_9b43 {
         __specialized_algorithm___copy_14b5::call(__first, __last, __result)
     }
 }
@@ -164,7 +164,7 @@ pub unsafe fn __copy_const_bool_ptr_b7b7(
 pub unsafe fn __copy_const_i8_ptr_421e(
     __first: *const i8,
     __last: *const i8,
-    __result: back_insert_iterator<string>,
+    __result: back_insert_iterator<basic_string<i8>>,
 ) -> __in_out_result_const_i8_ptr_88eb {
     __copy_move_unwrap_iters___copy_impl_e5d8(__first, __last, __result)
 }
@@ -198,10 +198,10 @@ pub unsafe fn __copy_78b1(
 
 #[inline]
 pub unsafe fn __copy_d4a6(
-    __first: __bit_iterator_vector_bool_1,
-    __last: __bit_iterator_vector_bool_1,
+    __first: __bit_iterator<vector_bool, true>,
+    __last: __bit_iterator<vector_bool, true>,
     __result: __bit_iterator_vector_bool_0,
-) -> __in_out_result<__bit_iterator_vector_bool_1, __bit_iterator_vector_bool_0> {
+) -> __in_out_result_9b43 {
     __copy_move_unwrap_iters___copy_impl_930c(__first, __last, __result)
 }
 
@@ -216,9 +216,9 @@ pub unsafe fn __copy_e32d(
 
 #[inline]
 pub unsafe fn __copy_85d3(
-    __first: __wrap_iter<*const DictionaryEntry<string>>,
-    __last: __wrap_iter<*const DictionaryEntry<string>>,
-    __result: *mut DictionaryEntry<string>,
+    __first: __wrap_iter_const_DictionaryEntry_string_ptr,
+    __last: __wrap_iter_const_DictionaryEntry_string_ptr,
+    __result: *mut DictionaryEntry<basic_string<i8>>,
 ) -> __in_out_result_52a0 {
     __copy_move_unwrap_iters___copy_impl_94f9(__first, __last, __result)
 }
@@ -254,8 +254,8 @@ pub unsafe fn __copy_0e3c(
 pub unsafe fn copy_const_i8_ptr_dcd2(
     __first: *const i8,
     __last: *const i8,
-    __result: back_insert_iterator<string>,
-) -> back_insert_iterator<string> {
+    __result: back_insert_iterator<basic_string<i8>>,
+) -> back_insert_iterator<basic_string<i8>> {
     __copy_const_i8_ptr_421e(__first, __last, __result).__out_
 }
 

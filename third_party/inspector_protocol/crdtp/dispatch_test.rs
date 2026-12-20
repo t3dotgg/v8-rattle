@@ -17,10 +17,10 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::pair::pair_span_const_u8_span_const_u8;
 use crate::lib::__vector::vector::{vector_JsType, vector_i32, vector_pair_span_const_u8_span_const_u8, vector_string};
-use crate::lib::array::__Cr_array_b7f31;
+use crate::lib::array::{array_string_2, array_string_4};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8, string};
+use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8};
 use crate::lib::string_view::basic_string_view;
 use crate::lib::tuple::__Cr_tuple_39ed7;
 use crate::test_::unittests::copies::lib::__memory::unique_ptr::make_unique_TestDomain_0;
@@ -155,7 +155,7 @@ impl DispatchResponseTest_OK_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_6, Message);
-                    rt::temp!(t_9, string);
+                    rt::temp!(t_9, basic_string<i8>);
                     rt::temp!(t_8, AssertHelper);
                     Message::ctor(t_6.p());
                     let a_7 = t_6.live() as *const Message;
@@ -168,7 +168,7 @@ impl DispatchResponseTest_OK_Test {
                             _of: std::marker::PhantomData,
                         },
                         20,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_9.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -190,11 +190,11 @@ pub static DispatchResponseTest_OK_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_DispatchResponseTest_OK_Test_test_info_() {
     *DispatchResponseTest_OK_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ded1);
-        string::ctor_0(t_1.p(), c"DispatchResponseTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DispatchResponseTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OK".as_ptr(),
@@ -204,7 +204,7 @@ pub unsafe fn start_DispatchResponseTest_OK_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -285,8 +285,8 @@ impl DispatchResponseTest_ServerError_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(error, DispatchResponse);
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"Oops!".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"Oops!".as_ptr(), rt::zeroed!(allocator<i8>));
             DispatchResponse::ServerError(error, t_1.live());
         }
         let _error = rt::guard(error);
@@ -299,7 +299,7 @@ impl DispatchResponseTest_ServerError_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_2.p());
                     let a_3 = t_2.live() as *const Message;
@@ -312,7 +312,7 @@ impl DispatchResponseTest_ServerError_Test {
                             _of: std::marker::PhantomData,
                         },
                         25,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -388,11 +388,11 @@ pub static DispatchResponseTest_ServerError_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_DispatchResponseTest_ServerError_Test_test_info_() {
     *DispatchResponseTest_ServerError_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8ed6);
-        string::ctor_0(t_1.p(), c"DispatchResponseTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DispatchResponseTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ServerError".as_ptr(),
@@ -402,7 +402,7 @@ pub unsafe fn start_DispatchResponseTest_ServerError_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -484,8 +484,8 @@ impl DispatchResponseTest_SessionNotFound_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(error, DispatchResponse);
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"OMG!".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"OMG!".as_ptr(), rt::zeroed!(allocator<i8>));
             DispatchResponse::SessionNotFound(error, t_1.live());
         }
         let _error = rt::guard(error);
@@ -498,7 +498,7 @@ impl DispatchResponseTest_SessionNotFound_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_2.p());
                     let a_3 = t_2.live() as *const Message;
@@ -511,7 +511,7 @@ impl DispatchResponseTest_SessionNotFound_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -588,11 +588,11 @@ pub static DispatchResponseTest_SessionNotFound_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_DispatchResponseTest_SessionNotFound_Test_test_info_() {
     *DispatchResponseTest_SessionNotFound_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_cbf0);
-            string::ctor_0(t_1.p(), c"DispatchResponseTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"DispatchResponseTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"SessionNotFound".as_ptr(),
@@ -602,7 +602,7 @@ pub unsafe fn start_DispatchResponseTest_SessionNotFound_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -692,7 +692,7 @@ impl DispatchResponseTest_InternalError_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -705,7 +705,7 @@ impl DispatchResponseTest_InternalError_Test {
                             _of: std::marker::PhantomData,
                         },
                         39,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -782,11 +782,11 @@ pub static DispatchResponseTest_InternalError_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_DispatchResponseTest_InternalError_Test_test_info_() {
     *DispatchResponseTest_InternalError_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_be1a);
-            string::ctor_0(t_1.p(), c"DispatchResponseTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"DispatchResponseTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"InternalError".as_ptr(),
@@ -796,7 +796,7 @@ pub unsafe fn start_DispatchResponseTest_InternalError_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -876,8 +876,8 @@ impl DispatchResponseTest_InvalidParams_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(error, DispatchResponse);
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"too cool".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"too cool".as_ptr(), rt::zeroed!(allocator<i8>));
             DispatchResponse::InvalidParams(error, t_1.live());
         }
         let _error = rt::guard(error);
@@ -890,7 +890,7 @@ impl DispatchResponseTest_InvalidParams_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_2.p());
                     let a_3 = t_2.live() as *const Message;
@@ -903,7 +903,7 @@ impl DispatchResponseTest_InvalidParams_Test {
                             _of: std::marker::PhantomData,
                         },
                         46,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -980,11 +980,11 @@ pub static DispatchResponseTest_InvalidParams_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_DispatchResponseTest_InvalidParams_Test_test_info_() {
     *DispatchResponseTest_InvalidParams_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_9e1b);
-            string::ctor_0(t_1.p(), c"DispatchResponseTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"DispatchResponseTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"InvalidParams".as_ptr(),
@@ -994,7 +994,7 @@ pub unsafe fn start_DispatchResponseTest_InvalidParams_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1084,7 +1084,7 @@ impl DispatchResponseTest_FallThrough_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1097,7 +1097,7 @@ impl DispatchResponseTest_FallThrough_Test {
                             _of: std::marker::PhantomData,
                         },
                         53,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1121,7 +1121,7 @@ impl DispatchResponseTest_FallThrough_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1134,7 +1134,7 @@ impl DispatchResponseTest_FallThrough_Test {
                             _of: std::marker::PhantomData,
                         },
                         54,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1183,11 +1183,11 @@ pub static DispatchResponseTest_FallThrough_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_DispatchResponseTest_FallThrough_Test_test_info_() {
     *DispatchResponseTest_FallThrough_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d893);
-        string::ctor_0(t_1.p(), c"DispatchResponseTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DispatchResponseTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FallThrough".as_ptr(),
@@ -1197,7 +1197,7 @@ pub unsafe fn start_DispatchResponseTest_FallThrough_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1282,8 +1282,8 @@ impl DispatchResponseTest_FallThroughWithAssociatedData_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(fall_through, DispatchResponse);
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"some details".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"some details".as_ptr(), rt::zeroed!(allocator<i8>));
             DispatchResponse::FallThrough_string(fall_through, t_1.live());
         }
         let _fall_through = rt::guard(fall_through);
@@ -1296,7 +1296,7 @@ impl DispatchResponseTest_FallThroughWithAssociatedData_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_2.p());
                     let a_3 = t_2.live() as *const Message;
@@ -1309,7 +1309,7 @@ impl DispatchResponseTest_FallThroughWithAssociatedData_Test {
                             _of: std::marker::PhantomData,
                         },
                         60,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1333,7 +1333,7 @@ impl DispatchResponseTest_FallThroughWithAssociatedData_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_6, Message);
-                    rt::temp!(t_9, string);
+                    rt::temp!(t_9, basic_string<i8>);
                     rt::temp!(t_8, AssertHelper);
                     Message::ctor(t_6.p());
                     let a_7 = t_6.live() as *const Message;
@@ -1346,7 +1346,7 @@ impl DispatchResponseTest_FallThroughWithAssociatedData_Test {
                             _of: std::marker::PhantomData,
                         },
                         61,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_9.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1423,11 +1423,11 @@ pub static DispatchResponseTest_FallThroughWithAssociatedData_Test_test_info_: r
 
 pub unsafe fn start_DispatchResponseTest_FallThroughWithAssociatedData_Test_test_info_() {
     *DispatchResponseTest_FallThroughWithAssociatedData_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6c59);
-        string::ctor_0(t_1.p(), c"DispatchResponseTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DispatchResponseTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FallThroughWithAssociatedData".as_ptr(),
@@ -1437,7 +1437,7 @@ pub unsafe fn start_DispatchResponseTest_FallThroughWithAssociatedData_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1540,7 +1540,7 @@ impl DispatchableTest_MessageMustBeAnObject_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1553,7 +1553,7 @@ impl DispatchableTest_MessageMustBeAnObject_Test {
                             _of: std::marker::PhantomData,
                         },
                         73,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1641,11 +1641,11 @@ pub static DispatchableTest_MessageMustBeAnObject_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_DispatchableTest_MessageMustBeAnObject_Test_test_info_() {
     *DispatchableTest_MessageMustBeAnObject_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4dc9);
-        string::ctor_0(t_1.p(), c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MessageMustBeAnObject".as_ptr(),
@@ -1655,7 +1655,7 @@ pub unsafe fn start_DispatchableTest_MessageMustBeAnObject_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1750,7 +1750,7 @@ impl DispatchableTest_MessageMustHaveIntegerIdProperty_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1763,7 +1763,7 @@ impl DispatchableTest_MessageMustHaveIntegerIdProperty_Test {
                             _of: std::marker::PhantomData,
                         },
                         81,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1796,7 +1796,7 @@ impl DispatchableTest_MessageMustHaveIntegerIdProperty_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1809,7 +1809,7 @@ impl DispatchableTest_MessageMustHaveIntegerIdProperty_Test {
                             _of: std::marker::PhantomData,
                         },
                         83,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1833,7 +1833,7 @@ impl DispatchableTest_MessageMustHaveIntegerIdProperty_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -1846,7 +1846,7 @@ impl DispatchableTest_MessageMustHaveIntegerIdProperty_Test {
                             _of: std::marker::PhantomData,
                         },
                         84,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1935,11 +1935,11 @@ pub static DispatchableTest_MessageMustHaveIntegerIdProperty_Test_test_info_: rt
 
 pub unsafe fn start_DispatchableTest_MessageMustHaveIntegerIdProperty_Test_test_info_() {
     *DispatchableTest_MessageMustHaveIntegerIdProperty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9927);
-        string::ctor_0(t_1.p(), c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MessageMustHaveIntegerIdProperty".as_ptr(),
@@ -1949,7 +1949,7 @@ pub unsafe fn start_DispatchableTest_MessageMustHaveIntegerIdProperty_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2045,7 +2045,7 @@ impl DispatchableTest_MessageMustHaveIntegerIdProperty_IncorrectType_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2058,7 +2058,7 @@ impl DispatchableTest_MessageMustHaveIntegerIdProperty_IncorrectType_Test {
                             _of: std::marker::PhantomData,
                         },
                         94,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2091,7 +2091,7 @@ impl DispatchableTest_MessageMustHaveIntegerIdProperty_IncorrectType_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -2104,7 +2104,7 @@ impl DispatchableTest_MessageMustHaveIntegerIdProperty_IncorrectType_Test {
                             _of: std::marker::PhantomData,
                         },
                         96,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2128,7 +2128,7 @@ impl DispatchableTest_MessageMustHaveIntegerIdProperty_IncorrectType_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -2141,7 +2141,7 @@ impl DispatchableTest_MessageMustHaveIntegerIdProperty_IncorrectType_Test {
                             _of: std::marker::PhantomData,
                         },
                         97,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2230,11 +2230,11 @@ pub static DispatchableTest_MessageMustHaveIntegerIdProperty_IncorrectType_Test_
 
 pub unsafe fn start_DispatchableTest_MessageMustHaveIntegerIdProperty_IncorrectType_Test_test_info_() {
     *DispatchableTest_MessageMustHaveIntegerIdProperty_IncorrectType_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_7e8e_47e8e);
-        string::ctor_0(t_1.p(), c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MessageMustHaveIntegerIdProperty_IncorrectType".as_ptr(),
@@ -2244,7 +2244,7 @@ pub unsafe fn start_DispatchableTest_MessageMustHaveIntegerIdProperty_IncorrectT
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2341,7 +2341,7 @@ impl DispatchableTest_MessageMustHaveStringMethodProperty_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2354,7 +2354,7 @@ impl DispatchableTest_MessageMustHaveStringMethodProperty_Test {
                             _of: std::marker::PhantomData,
                         },
                         106,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2387,7 +2387,7 @@ impl DispatchableTest_MessageMustHaveStringMethodProperty_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -2400,7 +2400,7 @@ impl DispatchableTest_MessageMustHaveStringMethodProperty_Test {
                             _of: std::marker::PhantomData,
                         },
                         108,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2424,7 +2424,7 @@ impl DispatchableTest_MessageMustHaveStringMethodProperty_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -2437,7 +2437,7 @@ impl DispatchableTest_MessageMustHaveStringMethodProperty_Test {
                             _of: std::marker::PhantomData,
                         },
                         109,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2526,11 +2526,11 @@ pub static DispatchableTest_MessageMustHaveStringMethodProperty_Test_test_info_:
 
 pub unsafe fn start_DispatchableTest_MessageMustHaveStringMethodProperty_Test_test_info_() {
     *DispatchableTest_MessageMustHaveStringMethodProperty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1b9a);
-        string::ctor_0(t_1.p(), c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MessageMustHaveStringMethodProperty".as_ptr(),
@@ -2540,7 +2540,7 @@ pub unsafe fn start_DispatchableTest_MessageMustHaveStringMethodProperty_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2638,7 +2638,7 @@ impl DispatchableTest_MessageMustHaveStringMethodProperty_IncorrectType_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2651,7 +2651,7 @@ impl DispatchableTest_MessageMustHaveStringMethodProperty_IncorrectType_Test {
                             _of: std::marker::PhantomData,
                         },
                         120,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_4.p(), &raw const gtest_are_.assertion_result, c"json::ConvertJSONToCBOR(SpanFrom(\"{\\\"id\\\":42,\\\"method\\\":42}\"), &cbor) .ok()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_4.live()
                         }),
@@ -2678,7 +2678,7 @@ impl DispatchableTest_MessageMustHaveStringMethodProperty_IncorrectType_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -2691,7 +2691,7 @@ impl DispatchableTest_MessageMustHaveStringMethodProperty_IncorrectType_Test {
                             _of: std::marker::PhantomData,
                         },
                         122,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2715,7 +2715,7 @@ impl DispatchableTest_MessageMustHaveStringMethodProperty_IncorrectType_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -2728,7 +2728,7 @@ impl DispatchableTest_MessageMustHaveStringMethodProperty_IncorrectType_Test {
                             _of: std::marker::PhantomData,
                         },
                         123,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2817,11 +2817,11 @@ pub static DispatchableTest_MessageMustHaveStringMethodProperty_IncorrectType_Te
 
 pub unsafe fn start_DispatchableTest_MessageMustHaveStringMethodProperty_IncorrectType_Test_test_info_() {
     *DispatchableTest_MessageMustHaveStringMethodProperty_IncorrectType_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_70c9_770c9);
-        string::ctor_0(t_1.p(), c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MessageMustHaveStringMethodProperty_IncorrectType".as_ptr(),
@@ -2831,7 +2831,7 @@ pub unsafe fn start_DispatchableTest_MessageMustHaveStringMethodProperty_Incorre
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2934,7 +2934,7 @@ impl DispatchableTest_MessageMayHaveStringSessionIdProperty_Test {
                 // int32 is wrong type
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2947,7 +2947,7 @@ impl DispatchableTest_MessageMayHaveStringSessionIdProperty_Test {
                             _of: std::marker::PhantomData,
                         },
                         138,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_4.p(), &raw const gtest_are_.assertion_result, c"json::ConvertJSONToCBOR( SpanFrom(\"{\\\"id\\\":42,\\\"method\\\":\\\"Foo.executeBar\\\",\" \"\\\"sessionId\\\":42\" \"}\"), &cbor) .ok()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_4.live()
                         }),
@@ -2974,7 +2974,7 @@ impl DispatchableTest_MessageMayHaveStringSessionIdProperty_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -2987,7 +2987,7 @@ impl DispatchableTest_MessageMayHaveStringSessionIdProperty_Test {
                             _of: std::marker::PhantomData,
                         },
                         140,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3011,7 +3011,7 @@ impl DispatchableTest_MessageMayHaveStringSessionIdProperty_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -3024,7 +3024,7 @@ impl DispatchableTest_MessageMayHaveStringSessionIdProperty_Test {
                             _of: std::marker::PhantomData,
                         },
                         141,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3113,11 +3113,11 @@ pub static DispatchableTest_MessageMayHaveStringSessionIdProperty_Test_test_info
 
 pub unsafe fn start_DispatchableTest_MessageMayHaveStringSessionIdProperty_Test_test_info_() {
     *DispatchableTest_MessageMayHaveStringSessionIdProperty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3fb6);
-        string::ctor_0(t_1.p(), c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MessageMayHaveStringSessionIdProperty".as_ptr(),
@@ -3127,7 +3127,7 @@ pub unsafe fn start_DispatchableTest_MessageMayHaveStringSessionIdProperty_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3229,7 +3229,7 @@ impl DispatchableTest_MessageMayHaveObjectParamsProperty_Test {
                 // int32 is wrong type
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -3242,7 +3242,7 @@ impl DispatchableTest_MessageMayHaveObjectParamsProperty_Test {
                             _of: std::marker::PhantomData,
                         },
                         155,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_4.p(), &raw const gtest_are_.assertion_result, c"json::ConvertJSONToCBOR( SpanFrom(\"{\\\"id\\\":42,\\\"method\\\":\\\"Foo.executeBar\\\",\" \"\\\"params\\\":42\" \"}\"), &cbor) .ok()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_4.live()
                         }),
@@ -3269,7 +3269,7 @@ impl DispatchableTest_MessageMayHaveObjectParamsProperty_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -3282,7 +3282,7 @@ impl DispatchableTest_MessageMayHaveObjectParamsProperty_Test {
                             _of: std::marker::PhantomData,
                         },
                         157,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3306,7 +3306,7 @@ impl DispatchableTest_MessageMayHaveObjectParamsProperty_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -3319,7 +3319,7 @@ impl DispatchableTest_MessageMayHaveObjectParamsProperty_Test {
                             _of: std::marker::PhantomData,
                         },
                         158,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3408,11 +3408,11 @@ pub static DispatchableTest_MessageMayHaveObjectParamsProperty_Test_test_info_: 
 
 pub unsafe fn start_DispatchableTest_MessageMayHaveObjectParamsProperty_Test_test_info_() {
     *DispatchableTest_MessageMayHaveObjectParamsProperty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_ec85_dec85);
-        string::ctor_0(t_1.p(), c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MessageMayHaveObjectParamsProperty".as_ptr(),
@@ -3422,7 +3422,7 @@ pub unsafe fn start_DispatchableTest_MessageMayHaveObjectParamsProperty_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3516,7 +3516,7 @@ impl DispatchableTest_MessageWithUnknownProperty_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -3529,7 +3529,7 @@ impl DispatchableTest_MessageWithUnknownProperty_Test {
                             _of: std::marker::PhantomData,
                         },
                         169,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_4.p(), &raw const gtest_are_.assertion_result, c"json::ConvertJSONToCBOR(SpanFrom(\"{\\\"id\\\":42,\\\"unknown\\\":42}\"), &cbor) .ok()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_4.live()
                         }),
@@ -3556,7 +3556,7 @@ impl DispatchableTest_MessageWithUnknownProperty_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -3569,7 +3569,7 @@ impl DispatchableTest_MessageWithUnknownProperty_Test {
                             _of: std::marker::PhantomData,
                         },
                         171,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3593,7 +3593,7 @@ impl DispatchableTest_MessageWithUnknownProperty_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -3606,7 +3606,7 @@ impl DispatchableTest_MessageWithUnknownProperty_Test {
                             _of: std::marker::PhantomData,
                         },
                         172,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3695,11 +3695,11 @@ pub static DispatchableTest_MessageWithUnknownProperty_Test_test_info_: rt::Late
 
 pub unsafe fn start_DispatchableTest_MessageWithUnknownProperty_Test_test_info_() {
     *DispatchableTest_MessageWithUnknownProperty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6b7a);
-        string::ctor_0(t_1.p(), c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MessageWithUnknownProperty".as_ptr(),
@@ -3709,7 +3709,7 @@ pub unsafe fn start_DispatchableTest_MessageWithUnknownProperty_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3787,35 +3787,35 @@ impl DispatchableTest_DuplicateMapKey_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut jsons = rt::room!(__Cr_array_b7f31<string, 4>);
-        string::ctor_0(
-            &raw mut jsons.__elems_ as *mut string,
+        let mut jsons = rt::room!(array_string_4);
+        <basic_string<i8>>::ctor_0(
+            &raw mut jsons.__elems_ as *mut basic_string<i8>,
             c"{\"id\":42,\"id\":42}".as_ptr(),
             rt::zeroed!(allocator<i8>),
         );
-        string::ctor_0(
-            (&raw mut jsons.__elems_ as *mut string).add(1),
+        <basic_string<i8>>::ctor_0(
+            (&raw mut jsons.__elems_ as *mut basic_string<i8>).add(1),
             c"{\"params\":null,\"params\":null}".as_ptr(),
             rt::zeroed!(allocator<i8>),
         );
-        string::ctor_0(
-            (&raw mut jsons.__elems_ as *mut string).add(2),
+        <basic_string<i8>>::ctor_0(
+            (&raw mut jsons.__elems_ as *mut basic_string<i8>).add(2),
             c"{\"method\":\"foo\",\"method\":\"foo\"}".as_ptr(),
             rt::zeroed!(allocator<i8>),
         );
-        string::ctor_0(
-            (&raw mut jsons.__elems_ as *mut string).add(3),
+        <basic_string<i8>>::ctor_0(
+            (&raw mut jsons.__elems_ as *mut basic_string<i8>).add(3),
             c"{\"sessionId\":\"42\",\"sessionId\":\"42\"}".as_ptr(),
             rt::zeroed!(allocator<i8>),
         );
         let _jsons = rt::guard(&raw mut jsons);
         for json in rt::each(
-            __Cr_array_b7f31::<string, 4>::begin_const(&raw const jsons).__i_,
-            __Cr_array_b7f31::<string, 4>::end_const(&raw const jsons).__i_,
+            array_string_4::begin_const(&raw const jsons).__i_,
+            array_string_4::end_const(&raw const jsons).__i_,
         ) {
             rt::local!(gtest_trace_185, ScopedTrace);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 ScopedTrace::ctor_string_ref(
                     gtest_trace_185,
                     c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
@@ -3840,7 +3840,7 @@ impl DispatchableTest_DuplicateMapKey_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_2, Message);
-                        rt::temp!(t_5, string);
+                        rt::temp!(t_5, basic_string<i8>);
                         rt::temp!(t_4, AssertHelper);
                         Message::ctor(t_2.p());
                         let a_3 = t_2.live() as *const Message;
@@ -3853,7 +3853,7 @@ impl DispatchableTest_DuplicateMapKey_Test {
                                 _of: std::marker::PhantomData,
                             },
                             187,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_5.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3886,7 +3886,7 @@ impl DispatchableTest_DuplicateMapKey_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_6, Message);
-                        rt::temp!(t_9, string);
+                        rt::temp!(t_9, basic_string<i8>);
                         rt::temp!(t_8, AssertHelper);
                         Message::ctor(t_6.p());
                         let a_7 = t_6.live() as *const Message;
@@ -3899,7 +3899,7 @@ impl DispatchableTest_DuplicateMapKey_Test {
                                 _of: std::marker::PhantomData,
                             },
                             189,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_9.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3991,11 +3991,11 @@ pub static DispatchableTest_DuplicateMapKey_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_DispatchableTest_DuplicateMapKey_Test_test_info_() {
     *DispatchableTest_DuplicateMapKey_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c526);
-        string::ctor_0(t_1.p(), c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DuplicateMapKey".as_ptr(),
@@ -4005,7 +4005,7 @@ pub unsafe fn start_DispatchableTest_DuplicateMapKey_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4087,25 +4087,25 @@ impl DispatchableTest_ValidMessageParsesOK_NoParams_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut jsons = rt::room!(__Cr_array_b7f31<string, 2>);
-        string::ctor_0(
-            &raw mut jsons.__elems_ as *mut string,
+        let mut jsons = rt::room!(array_string_2);
+        <basic_string<i8>>::ctor_0(
+            &raw mut jsons.__elems_ as *mut basic_string<i8>,
             c"{\"id\":42,\"method\":\"Foo.executeBar\",\"sessionId\":\"f421ssvaz4\"}".as_ptr(),
             rt::zeroed!(allocator<i8>),
         );
-        string::ctor_0(
-            (&raw mut jsons.__elems_ as *mut string).add(1),
+        <basic_string<i8>>::ctor_0(
+            (&raw mut jsons.__elems_ as *mut basic_string<i8>).add(1),
             c"{\"id\":42,\"method\":\"Foo.executeBar\",\"sessionId\":\"f421ssvaz4\",\"params\":null}".as_ptr(),
             rt::zeroed!(allocator<i8>),
         );
         let _jsons = rt::guard(&raw mut jsons);
         for json in rt::each(
-            __Cr_array_b7f31::<string, 2>::begin_const(&raw const jsons).__i_,
-            __Cr_array_b7f31::<string, 2>::end_const(&raw const jsons).__i_,
+            array_string_2::begin_const(&raw const jsons).__i_,
+            array_string_2::end_const(&raw const jsons).__i_,
         ) {
             rt::local!(gtest_trace_203, ScopedTrace);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 ScopedTrace::ctor_string_ref(
                     gtest_trace_203,
                     c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
@@ -4130,7 +4130,7 @@ impl DispatchableTest_ValidMessageParsesOK_NoParams_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_2, Message);
-                        rt::temp!(t_5, string);
+                        rt::temp!(t_5, basic_string<i8>);
                         rt::temp!(t_4, AssertHelper);
                         Message::ctor(t_2.p());
                         let a_3 = t_2.live() as *const Message;
@@ -4143,7 +4143,7 @@ impl DispatchableTest_ValidMessageParsesOK_NoParams_Test {
                                 _of: std::marker::PhantomData,
                             },
                             205,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_5.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4176,7 +4176,7 @@ impl DispatchableTest_ValidMessageParsesOK_NoParams_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_6, Message);
-                        rt::temp!(t_9, string);
+                        rt::temp!(t_9, basic_string<i8>);
                         rt::temp!(t_8, AssertHelper);
                         Message::ctor(t_6.p());
                         let a_7 = t_6.live() as *const Message;
@@ -4189,7 +4189,7 @@ impl DispatchableTest_ValidMessageParsesOK_NoParams_Test {
                                 _of: std::marker::PhantomData,
                             },
                             207,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_9.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4213,7 +4213,7 @@ impl DispatchableTest_ValidMessageParsesOK_NoParams_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_10, Message);
-                        rt::temp!(t_13, string);
+                        rt::temp!(t_13, basic_string<i8>);
                         rt::temp!(t_12, AssertHelper);
                         Message::ctor(t_10.p());
                         let a_11 = t_10.live() as *const Message;
@@ -4226,7 +4226,7 @@ impl DispatchableTest_ValidMessageParsesOK_NoParams_Test {
                                 _of: std::marker::PhantomData,
                             },
                             208,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_13.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4271,14 +4271,14 @@ impl DispatchableTest_ValidMessageParsesOK_NoParams_Test {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
-                    rt::temp!(t_17, string);
+                    rt::temp!(t_17, basic_string<i8>);
                     EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<15>(
                         &raw mut gtest_ar,
                         c"\"Foo.executeBar\"".as_ptr(),
                         c"std::string(dispatchable.Method().begin(), dispatchable.Method().end())".as_ptr(),
                         c"Foo.executeBar".as_ptr() as *const [i8; 15],
                         {
-                            string::ctor___wrap_iter_const_u8_ptr_0(
+                            <basic_string<i8>>::ctor___wrap_iter_const_u8_ptr_0(
                                 t_17.p(),
                                 Dispatchable::Method(dispatchable).begin(),
                                 Dispatchable::Method(dispatchable).__Cr_end_const_2c54d(),
@@ -4309,14 +4309,14 @@ impl DispatchableTest_ValidMessageParsesOK_NoParams_Test {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
-                    rt::temp!(t_21, string);
+                    rt::temp!(t_21, basic_string<i8>);
                     EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<11>(
                         &raw mut gtest_ar,
                         c"\"f421ssvaz4\"".as_ptr(),
                         c"std::string(dispatchable.SessionId().begin(), dispatchable.SessionId().end())".as_ptr(),
                         c"f421ssvaz4".as_ptr() as *const [i8; 11],
                         {
-                            string::ctor___wrap_iter_const_u8_ptr_0(
+                            <basic_string<i8>>::ctor___wrap_iter_const_u8_ptr_0(
                                 t_21.p(),
                                 Dispatchable::SessionId(dispatchable).begin(),
                                 Dispatchable::SessionId(dispatchable).__Cr_end_const_2c54d(),
@@ -4353,7 +4353,7 @@ impl DispatchableTest_ValidMessageParsesOK_NoParams_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_25, Message);
-                        rt::temp!(t_28, string);
+                        rt::temp!(t_28, basic_string<i8>);
                         rt::temp!(t_27, AssertHelper);
                         Message::ctor(t_25.p());
                         let a_26 = t_25.live() as *const Message;
@@ -4366,7 +4366,7 @@ impl DispatchableTest_ValidMessageParsesOK_NoParams_Test {
                                 _of: std::marker::PhantomData,
                             },
                             214,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_28.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4389,11 +4389,11 @@ pub static DispatchableTest_ValidMessageParsesOK_NoParams_Test_test_info_: rt::L
 
 pub unsafe fn start_DispatchableTest_ValidMessageParsesOK_NoParams_Test_test_info_() {
     *DispatchableTest_ValidMessageParsesOK_NoParams_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e35e);
-        string::ctor_0(t_1.p(), c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ValidMessageParsesOK_NoParams".as_ptr(),
@@ -4403,7 +4403,7 @@ pub unsafe fn start_DispatchableTest_ValidMessageParsesOK_NoParams_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4526,7 +4526,7 @@ impl DispatchableTest_ValidMessageParsesOK_WithParams_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -4539,7 +4539,7 @@ impl DispatchableTest_ValidMessageParsesOK_WithParams_Test {
                             _of: std::marker::PhantomData,
                         },
                         240,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4563,7 +4563,7 @@ impl DispatchableTest_ValidMessageParsesOK_WithParams_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -4576,7 +4576,7 @@ impl DispatchableTest_ValidMessageParsesOK_WithParams_Test {
                             _of: std::marker::PhantomData,
                         },
                         241,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4621,14 +4621,14 @@ impl DispatchableTest_ValidMessageParsesOK_WithParams_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_12, string);
+                rt::temp!(t_12, basic_string<i8>);
                 EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<15>(
                     &raw mut gtest_ar,
                     c"\"Foo.executeBar\"".as_ptr(),
                     c"std::string(dispatchable.Method().begin(), dispatchable.Method().end())".as_ptr(),
                     c"Foo.executeBar".as_ptr() as *const [i8; 15],
                     {
-                        string::ctor___wrap_iter_const_u8_ptr_0(
+                        <basic_string<i8>>::ctor___wrap_iter_const_u8_ptr_0(
                             t_12.p(),
                             Dispatchable::Method(dispatchable).begin(),
                             Dispatchable::Method(dispatchable).__Cr_end_const_2c54d(),
@@ -4659,14 +4659,14 @@ impl DispatchableTest_ValidMessageParsesOK_WithParams_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_16, string);
+                rt::temp!(t_16, basic_string<i8>);
                 EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<11>(
                     &raw mut gtest_ar,
                     c"\"f421ssvaz4\"".as_ptr(),
                     c"std::string(dispatchable.SessionId().begin(), dispatchable.SessionId().end())".as_ptr(),
                     c"f421ssvaz4".as_ptr() as *const [i8; 11],
                     {
-                        string::ctor___wrap_iter_const_u8_ptr_0(
+                        <basic_string<i8>>::ctor___wrap_iter_const_u8_ptr_0(
                             t_16.p(),
                             Dispatchable::SessionId(dispatchable).begin(),
                             Dispatchable::SessionId(dispatchable).__Cr_end_const_2c54d(),
@@ -4757,14 +4757,14 @@ impl DispatchableTest_ValidMessageParsesOK_WithParams_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_26, string);
+                rt::temp!(t_26, basic_string<i8>);
                 EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<15>(
                     &raw mut gtest_ar,
                     c"\"params payload\"".as_ptr(),
                     c"std::string(params_tokenizer.GetString8().begin(), params_tokenizer.GetString8().end())".as_ptr(),
                     c"params payload".as_ptr() as *const [i8; 15],
                     {
-                        string::ctor___wrap_iter_const_u8_ptr_0(
+                        <basic_string<i8>>::ctor___wrap_iter_const_u8_ptr_0(
                             t_26.p(),
                             CBORTokenizer::GetString8(params_tokenizer).begin(),
                             CBORTokenizer::GetString8(params_tokenizer).__Cr_end_const_2c54d(),
@@ -4827,11 +4827,11 @@ pub static DispatchableTest_ValidMessageParsesOK_WithParams_Test_test_info_: rt:
 
 pub unsafe fn start_DispatchableTest_ValidMessageParsesOK_WithParams_Test_test_info_() {
     *DispatchableTest_ValidMessageParsesOK_WithParams_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7cb1);
-        string::ctor_0(t_1.p(), c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ValidMessageParsesOK_WithParams".as_ptr(),
@@ -4841,7 +4841,7 @@ pub unsafe fn start_DispatchableTest_ValidMessageParsesOK_WithParams_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4959,7 +4959,7 @@ impl DispatchableTest_FaultyCBORTrailingJunk_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -4972,7 +4972,7 @@ impl DispatchableTest_FaultyCBORTrailingJunk_Test {
                             _of: std::marker::PhantomData,
                         },
                         279,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5087,11 +5087,11 @@ pub static DispatchableTest_FaultyCBORTrailingJunk_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_DispatchableTest_FaultyCBORTrailingJunk_Test_test_info_() {
     *DispatchableTest_FaultyCBORTrailingJunk_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_25a5_525a5);
-        string::ctor_0(t_1.p(), c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FaultyCBORTrailingJunk".as_ptr(),
@@ -5101,7 +5101,7 @@ pub unsafe fn start_DispatchableTest_FaultyCBORTrailingJunk_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5186,17 +5186,17 @@ impl CreateErrorResponseTest_SmokeTest_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut serializable: unique_ptr_Serializable = {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::temp!(t_1, DispatchResponse);
             DispatchResponse::InvalidParams(t_1.p(), {
-                string::ctor_0(t_2.p(), c"invalid params message".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"invalid params message".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             CreateErrorResponse(42, t_1.live())
         };
         let _serializable = rt::guard(&raw mut serializable);
-        rt::local!(json, string);
-        string::ctor(json);
+        rt::local!(json, basic_string<i8>);
+        <basic_string<i8>>::ctor(json);
         let _json = rt::guard(json);
         let status: Status = {
             rt::temp!(t_3, vector_JsType);
@@ -5212,7 +5212,7 @@ impl CreateErrorResponseTest_SmokeTest_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -5225,7 +5225,7 @@ impl CreateErrorResponseTest_SmokeTest_Test {
                             _of: std::marker::PhantomData,
                         },
                         295,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5270,11 +5270,11 @@ pub static CreateErrorResponseTest_SmokeTest_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_CreateErrorResponseTest_SmokeTest_Test_test_info_() {
     *CreateErrorResponseTest_SmokeTest_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_4a78);
-            string::ctor_0(t_1.p(), c"CreateErrorResponseTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"CreateErrorResponseTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"SmokeTest".as_ptr(),
@@ -5284,7 +5284,7 @@ pub unsafe fn start_CreateErrorResponseTest_SmokeTest_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -5363,17 +5363,17 @@ impl CreateErrorNotificationTest_SmokeTest_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut serializable: unique_ptr_Serializable = {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::temp!(t_1, DispatchResponse);
             DispatchResponse::InvalidRequest(t_1.p(), {
-                string::ctor_0(t_2.p(), c"oops!".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"oops!".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             CreateErrorNotification(t_1.live())
         };
         let _serializable = rt::guard(&raw mut serializable);
-        rt::local!(json, string);
-        string::ctor(json);
+        rt::local!(json, basic_string<i8>);
+        <basic_string<i8>>::ctor(json);
         let _json = rt::guard(json);
         let status: Status = {
             rt::temp!(t_3, vector_JsType);
@@ -5389,7 +5389,7 @@ impl CreateErrorNotificationTest_SmokeTest_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -5402,7 +5402,7 @@ impl CreateErrorNotificationTest_SmokeTest_Test {
                             _of: std::marker::PhantomData,
                         },
                         309,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5452,11 +5452,11 @@ pub static CreateErrorNotificationTest_SmokeTest_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_CreateErrorNotificationTest_SmokeTest_Test_test_info_() {
     *CreateErrorNotificationTest_SmokeTest_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9699);
-        string::ctor_0(t_1.p(), c"CreateErrorNotificationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CreateErrorNotificationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SmokeTest".as_ptr(),
@@ -5466,7 +5466,7 @@ pub unsafe fn start_CreateErrorNotificationTest_SmokeTest_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5547,8 +5547,8 @@ impl CreateResponseTest_SmokeTest_Test {
         let mut serializable =
             CreateResponse(42, unique_ptr_Serializable::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()));
         let _serializable = rt::guard(&raw mut serializable);
-        rt::local!(json, string);
-        string::ctor(json);
+        rt::local!(json, basic_string<i8>);
+        <basic_string<i8>>::ctor(json);
         let _json = rt::guard(json);
         let status: Status = {
             rt::temp!(t_1, vector_JsType);
@@ -5564,7 +5564,7 @@ impl CreateResponseTest_SmokeTest_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_2.p());
                     let a_3 = t_2.live() as *const Message;
@@ -5577,7 +5577,7 @@ impl CreateResponseTest_SmokeTest_Test {
                             _of: std::marker::PhantomData,
                         },
                         318,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5627,11 +5627,11 @@ pub static CreateResponseTest_SmokeTest_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_CreateResponseTest_SmokeTest_Test_test_info_() {
     *CreateResponseTest_SmokeTest_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9551);
-        string::ctor_0(t_1.p(), c"CreateResponseTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CreateResponseTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SmokeTest".as_ptr(),
@@ -5641,7 +5641,7 @@ pub unsafe fn start_CreateResponseTest_SmokeTest_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5725,8 +5725,8 @@ impl CreateNotificationTest_SmokeTest_Test {
             unique_ptr_Serializable::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
         );
         let _serializable = rt::guard(&raw mut serializable);
-        rt::local!(json, string);
-        string::ctor(json);
+        rt::local!(json, basic_string<i8>);
+        <basic_string<i8>>::ctor(json);
         let _json = rt::guard(json);
         let status: Status = {
             rt::temp!(t_1, vector_JsType);
@@ -5742,7 +5742,7 @@ impl CreateNotificationTest_SmokeTest_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_2.p());
                     let a_3 = t_2.live() as *const Message;
@@ -5755,7 +5755,7 @@ impl CreateNotificationTest_SmokeTest_Test {
                             _of: std::marker::PhantomData,
                         },
                         327,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5805,11 +5805,11 @@ pub static CreateNotificationTest_SmokeTest_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_CreateNotificationTest_SmokeTest_Test_test_info_() {
     *CreateNotificationTest_SmokeTest_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1227_f1227);
-        string::ctor_0(t_1.p(), c"CreateNotificationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CreateNotificationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SmokeTest".as_ptr(),
@@ -5819,7 +5819,7 @@ pub unsafe fn start_CreateNotificationTest_SmokeTest_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5912,8 +5912,8 @@ impl TestChannel {
     }
 
     #[inline]
-    pub unsafe fn JSON(ret: *mut string, this: *const Self) {
-        string::ctor(ret);
+    pub unsafe fn JSON(ret: *mut basic_string<i8>, this: *const Self) {
+        <basic_string<i8>>::ctor(ret);
         let _json = rt::guard(ret);
         ConvertCBORToJSON(SpanFrom_T::<u8>(&raw const (*this).cbor_), ret);
         core::mem::forget(_json);
@@ -6008,7 +6008,7 @@ impl UberDispatcherTest_MethodNotFound_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -6021,7 +6021,7 @@ impl UberDispatcherTest_MethodNotFound_Test {
                             _of: std::marker::PhantomData,
                         },
                         368,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6041,7 +6041,7 @@ impl UberDispatcherTest_MethodNotFound_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_5, string);
+                rt::temp!(t_5, basic_string<i8>);
                 EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<69>(&raw mut gtest_ar, c"\"{\\\"id\\\":42,\\\"error\\\":\" \"{\\\"code\\\":-32601,\\\"message\\\":\\\"'Foo.bar' wasn't found\\\"}}\"".as_ptr(), c"channel.JSON()".as_ptr(), c"{\"id\":42,\"error\":{\"code\":-32601,\"message\":\"'Foo.bar' wasn't found\"}}".as_ptr() as *const [i8; 69], {
                     TestChannel::JSON(t_5.p(), &raw const channel);
                     t_5.live()
@@ -6079,11 +6079,11 @@ pub static UberDispatcherTest_MethodNotFound_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_UberDispatcherTest_MethodNotFound_Test_test_info_() {
     *UberDispatcherTest_MethodNotFound_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_febd);
-            string::ctor_0(t_1.p(), c"UberDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"UberDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"MethodNotFound".as_ptr(),
@@ -6093,7 +6093,7 @@ pub unsafe fn start_UberDispatcherTest_MethodNotFound_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -6183,8 +6183,8 @@ impl TestDomain {
         dispatchable: *mut Dispatchable,
     ) -> bool {
         {
-            rt::temp!(t_1, string);
-            string::ctor___wrap_iter_const_u8_ptr_0(
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor___wrap_iter_const_u8_ptr_0(
                 t_1.p(),
                 command_name.begin(),
                 command_name.__Cr_end_const_2c54d(),
@@ -6314,7 +6314,7 @@ impl UberDispatcherTest_DispatchingToDomainWithRedirects_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_3, Message);
-                        rt::temp!(t_6, string);
+                        rt::temp!(t_6, basic_string<i8>);
                         rt::temp!(t_5, AssertHelper);
                         Message::ctor(t_3.p());
                         let a_4 = t_3.live() as *const Message;
@@ -6327,7 +6327,7 @@ impl UberDispatcherTest_DispatchingToDomainWithRedirects_Test {
                                 _of: std::marker::PhantomData,
                             },
                             424,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_6.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -6366,7 +6366,7 @@ impl UberDispatcherTest_DispatchingToDomainWithRedirects_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_7, Message);
-                        rt::temp!(t_10, string);
+                        rt::temp!(t_10, basic_string<i8>);
                         rt::temp!(t_9, AssertHelper);
                         Message::ctor(t_7.p());
                         let a_8 = t_7.live() as *const Message;
@@ -6379,7 +6379,7 @@ impl UberDispatcherTest_DispatchingToDomainWithRedirects_Test {
                                 _of: std::marker::PhantomData,
                             },
                             432,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_10.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -6534,11 +6534,11 @@ pub static UberDispatcherTest_DispatchingToDomainWithRedirects_Test_test_info_: 
 
 pub unsafe fn start_UberDispatcherTest_DispatchingToDomainWithRedirects_Test_test_info_() {
     *UberDispatcherTest_DispatchingToDomainWithRedirects_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_305f);
-        string::ctor_0(t_1.p(), c"UberDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UberDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DispatchingToDomainWithRedirects".as_ptr(),
@@ -6548,7 +6548,7 @@ pub unsafe fn start_UberDispatcherTest_DispatchingToDomainWithRedirects_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

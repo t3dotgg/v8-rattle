@@ -10,7 +10,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_afdc, unique_ptr_b960,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::common::globals::{FUNCTION_SCOPE, create_arguments_type};
@@ -43,9 +43,11 @@ use crate::test_::unittests::compiler::graph_unittest::{GraphTest, TypedGraphTes
 use crate::test_::unittests::compiler::node_test_utils::{IsAllocate, IsBeginRegion, IsFinishRegion, IsNumberConstant};
 use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::MakePredicateFormatterFromMatcher_Matcher_Node_ptr;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_JSCreateLoweringTest;
-use crate::test_::unittests::test_utils::{TestWithNativeContext, WithDefaultPlatformMixin, WithZoneMixin};
+use crate::test_::unittests::test_utils::{
+    TestWithIsolate, TestWithNativeContextAndZone, WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin,
+};
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    PredicateFormatterFromMatcher_Matcher_Node_ptr, unused__,
+    PredicateFormatterFromMatcher, unused__,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -104,12 +106,12 @@ impl JSCreateLoweringTest {
         *(this as *mut *const rt::Table) = &raw const JSCreateLoweringTest_VTABLE.0.0.slots as *const rt::Table;
         JSOperatorBuilder::ctor(
             &raw mut (*this).javascript_,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         CompilationDependencies::ctor(
             &raw mut (*this).deps_,
             GraphTest::broker(this as *mut GraphTest),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
     }
 
@@ -125,7 +127,7 @@ impl JSCreateLoweringTest {
         rt::local!(machine, MachineOperatorBuilder);
         MachineOperatorBuilder::ctor(
             machine,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             MachineType::PointerRepresentation(),
             MachineOperatorBuilder::kNoFlags,
             MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
@@ -133,12 +135,14 @@ impl JSCreateLoweringTest {
         rt::local!(simplified, SimplifiedOperatorBuilder);
         SimplifiedOperatorBuilder::ctor(
             simplified,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         rt::local!(jsgraph, JSGraph);
         JSGraph::ctor(
             jsgraph,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::common(this as *mut GraphTest),
             Self::javascript(this),
@@ -149,7 +153,7 @@ impl JSCreateLoweringTest {
         rt::local!(graph_reducer, GraphReducer);
         GraphReducer::ctor(
             graph_reducer,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::tick_counter(this as *mut GraphTest),
             GraphTest::broker(this as *mut GraphTest),
@@ -161,7 +165,7 @@ impl JSCreateLoweringTest {
             graph_reducer as *mut AdvancedReducer_Editor,
             jsgraph,
             GraphTest::broker(this as *mut GraphTest),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         JSCreateLowering::Reduce(&raw mut reducer, node)
     }
@@ -257,8 +261,11 @@ impl JSCreateLoweringTest_JSCreate_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let function = GraphTest::CanonicalHandle::<JSFunction>(
             this as *mut GraphTest,
-            Isolate::object_function(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                this as *const TestWithNativeContext,
+            Isolate::object_function(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
             ))
             .internal_op_deref_const_a21ff(),
         );
@@ -294,7 +301,7 @@ impl JSCreateLoweringTest_JSCreate_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -307,7 +314,7 @@ impl JSCreateLoweringTest_JSCreate_Test {
                             _of: std::marker::PhantomData,
                         },
                         76,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -326,15 +333,15 @@ impl JSCreateLoweringTest_JSCreate_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_9, Matcher<f64, f64>);
-                rt::temp!(t_8, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_11, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_10, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_12, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_13, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_6, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_5, PredicateFormatterFromMatcher_Matcher_Node_ptr);
+                rt::temp!(t_9, Matcher<f64>);
+                rt::temp!(t_8, Matcher<*mut Node>);
+                rt::temp!(t_11, Matcher<*mut Node>);
+                rt::temp!(t_10, Matcher<*mut Node>);
+                rt::temp!(t_12, Matcher<*mut Node>);
+                rt::temp!(t_7, Matcher<*mut Node>);
+                rt::temp!(t_13, Matcher<*mut Node>);
+                rt::temp!(t_6, Matcher<*mut Node>);
+                rt::temp!(t_5, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_5.p(), {
                     IsFinishRegion(
                         t_6.p(),
@@ -343,7 +350,7 @@ impl JSCreateLoweringTest_JSCreate_Test {
                                 t_7.p(),
                                 {
                                     IsNumberConstant(t_8.p(), {
-                                        Matcher::<f64, f64>::ctor_f64(
+                                        <Matcher<f64>>::ctor_f64(
                                             t_9.p(),
                                             Map::instance_size(
                                                 JSFunction::initial_map(
@@ -358,26 +365,29 @@ impl JSCreateLoweringTest_JSCreate_Test {
                                 },
                                 {
                                     IsBeginRegion(t_10.p(), {
-                                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_11.p(), effect);
+                                        <Matcher<*mut Node>>::ctor_Node_ptr(t_11.p(), effect);
                                         t_11.live()
                                     });
                                     t_10.live()
                                 },
                                 {
-                                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_12.p(), control);
+                                    <Matcher<*mut Node>>::ctor_Node_ptr(t_12.p(), control);
                                     t_12.live()
                                 },
                             );
                             t_7.live()
                         },
                         {
-                            Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_13.p(), unused__.p());
+                            <Matcher<*mut Node>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(
+                                t_13.p(),
+                                unused__.p(),
+                            );
                             t_13.live()
                         },
                     );
                     t_6.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -404,11 +414,11 @@ pub static JSCreateLoweringTest_JSCreate_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_JSCreateLoweringTest_JSCreate_Test_test_info_() {
     *JSCreateLoweringTest_JSCreate_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7ecc);
-        string::ctor_0(t_1.p(), c"JSCreateLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSCreateLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"JSCreate".as_ptr(),
@@ -418,7 +428,7 @@ pub unsafe fn start_JSCreateLoweringTest_JSCreate_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -511,8 +521,11 @@ impl JSCreateLoweringTest_JSCreateArgumentsInlinedMapped_Test {
         let shared = GraphTest::CanonicalHandle::<SharedFunctionInfo>(
             this as *mut GraphTest,
             JSFunction::shared(
-                Isolate::regexp_function(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    this as *const TestWithNativeContext,
+                Isolate::regexp_function(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
                 ))
                 .internal_op_arrow_const_e867b()
                 .op_arrow(),
@@ -549,7 +562,7 @@ impl JSCreateLoweringTest_JSCreateArgumentsInlinedMapped_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -562,7 +575,7 @@ impl JSCreateLoweringTest_JSCreateArgumentsInlinedMapped_Test {
                             _of: std::marker::PhantomData,
                         },
                         99,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -581,14 +594,14 @@ impl JSCreateLoweringTest_JSCreateArgumentsInlinedMapped_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_9, Matcher<f64, f64>);
-                rt::temp!(t_8, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_10, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_11, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_12, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_6, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_5, PredicateFormatterFromMatcher_Matcher_Node_ptr);
+                rt::temp!(t_9, Matcher<f64>);
+                rt::temp!(t_8, Matcher<*mut Node>);
+                rt::temp!(t_10, Matcher<*mut Node>);
+                rt::temp!(t_11, Matcher<*mut Node>);
+                rt::temp!(t_7, Matcher<*mut Node>);
+                rt::temp!(t_12, Matcher<*mut Node>);
+                rt::temp!(t_6, Matcher<*mut Node>);
+                rt::temp!(t_5, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_5.p(), {
                     IsFinishRegion(
                         t_6.p(),
@@ -597,30 +610,33 @@ impl JSCreateLoweringTest_JSCreateArgumentsInlinedMapped_Test {
                                 t_7.p(),
                                 {
                                     IsNumberConstant(t_8.p(), {
-                                        Matcher::<f64, f64>::ctor_f64(t_9.p(), JSSloppyArgumentsObject::kSize as f64);
+                                        <Matcher<f64>>::ctor_f64(t_9.p(), JSSloppyArgumentsObject::kSize as f64);
                                         t_9.live()
                                     });
                                     t_8.live()
                                 },
                                 {
-                                    Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_10.p(), unused__.p());
+                                    <Matcher<*mut Node>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_10.p(), unused__.p());
                                     t_10.live()
                                 },
                                 {
-                                    Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_11.p(), unused__.p());
+                                    <Matcher<*mut Node>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_11.p(), unused__.p());
                                     t_11.live()
                                 },
                             );
                             t_7.live()
                         },
                         {
-                            Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_12.p(), unused__.p());
+                            <Matcher<*mut Node>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(
+                                t_12.p(),
+                                unused__.p(),
+                            );
                             t_12.live()
                         },
                     );
                     t_6.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -648,11 +664,11 @@ pub static JSCreateLoweringTest_JSCreateArgumentsInlinedMapped_Test_test_info_: 
 
 pub unsafe fn start_JSCreateLoweringTest_JSCreateArgumentsInlinedMapped_Test_test_info_() {
     *JSCreateLoweringTest_JSCreateArgumentsInlinedMapped_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3b8f);
-        string::ctor_0(t_1.p(), c"JSCreateLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSCreateLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"JSCreateArgumentsInlinedMapped".as_ptr(),
@@ -662,7 +678,7 @@ pub unsafe fn start_JSCreateLoweringTest_JSCreateArgumentsInlinedMapped_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -749,8 +765,11 @@ impl JSCreateLoweringTest_JSCreateArgumentsInlinedUnmapped_Test {
         let shared = GraphTest::CanonicalHandle::<SharedFunctionInfo>(
             this as *mut GraphTest,
             JSFunction::shared(
-                Isolate::regexp_function(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    this as *const TestWithNativeContext,
+                Isolate::regexp_function(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
                 ))
                 .internal_op_arrow_const_e867b()
                 .op_arrow(),
@@ -787,7 +806,7 @@ impl JSCreateLoweringTest_JSCreateArgumentsInlinedUnmapped_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -800,7 +819,7 @@ impl JSCreateLoweringTest_JSCreateArgumentsInlinedUnmapped_Test {
                             _of: std::marker::PhantomData,
                         },
                         118,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -819,14 +838,14 @@ impl JSCreateLoweringTest_JSCreateArgumentsInlinedUnmapped_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_9, Matcher<f64, f64>);
-                rt::temp!(t_8, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_10, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_11, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_12, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_6, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_5, PredicateFormatterFromMatcher_Matcher_Node_ptr);
+                rt::temp!(t_9, Matcher<f64>);
+                rt::temp!(t_8, Matcher<*mut Node>);
+                rt::temp!(t_10, Matcher<*mut Node>);
+                rt::temp!(t_11, Matcher<*mut Node>);
+                rt::temp!(t_7, Matcher<*mut Node>);
+                rt::temp!(t_12, Matcher<*mut Node>);
+                rt::temp!(t_6, Matcher<*mut Node>);
+                rt::temp!(t_5, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_5.p(), {
                     IsFinishRegion(
                         t_6.p(),
@@ -835,30 +854,33 @@ impl JSCreateLoweringTest_JSCreateArgumentsInlinedUnmapped_Test {
                                 t_7.p(),
                                 {
                                     IsNumberConstant(t_8.p(), {
-                                        Matcher::<f64, f64>::ctor_f64(t_9.p(), JSStrictArgumentsObject::kSize as f64);
+                                        <Matcher<f64>>::ctor_f64(t_9.p(), JSStrictArgumentsObject::kSize as f64);
                                         t_9.live()
                                     });
                                     t_8.live()
                                 },
                                 {
-                                    Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_10.p(), unused__.p());
+                                    <Matcher<*mut Node>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_10.p(), unused__.p());
                                     t_10.live()
                                 },
                                 {
-                                    Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_11.p(), unused__.p());
+                                    <Matcher<*mut Node>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_11.p(), unused__.p());
                                     t_11.live()
                                 },
                             );
                             t_7.live()
                         },
                         {
-                            Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_12.p(), unused__.p());
+                            <Matcher<*mut Node>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(
+                                t_12.p(),
+                                unused__.p(),
+                            );
                             t_12.live()
                         },
                     );
                     t_6.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -886,11 +908,11 @@ pub static JSCreateLoweringTest_JSCreateArgumentsInlinedUnmapped_Test_test_info_
 
 pub unsafe fn start_JSCreateLoweringTest_JSCreateArgumentsInlinedUnmapped_Test_test_info_() {
     *JSCreateLoweringTest_JSCreateArgumentsInlinedUnmapped_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8589);
-        string::ctor_0(t_1.p(), c"JSCreateLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSCreateLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"JSCreateArgumentsInlinedUnmapped".as_ptr(),
@@ -900,7 +922,7 @@ pub unsafe fn start_JSCreateLoweringTest_JSCreateArgumentsInlinedUnmapped_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -989,8 +1011,11 @@ impl JSCreateLoweringTest_JSCreateArgumentsInlinedRestArray_Test {
         let shared = GraphTest::CanonicalHandle::<SharedFunctionInfo>(
             this as *mut GraphTest,
             JSFunction::shared(
-                Isolate::regexp_function(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    this as *const TestWithNativeContext,
+                Isolate::regexp_function(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
                 ))
                 .internal_op_arrow_const_e867b()
                 .op_arrow(),
@@ -1035,7 +1060,7 @@ impl JSCreateLoweringTest_JSCreateArgumentsInlinedRestArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1048,7 +1073,7 @@ impl JSCreateLoweringTest_JSCreateArgumentsInlinedRestArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         141,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1067,14 +1092,14 @@ impl JSCreateLoweringTest_JSCreateArgumentsInlinedRestArray_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_9, Matcher<f64, f64>);
-                rt::temp!(t_8, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_10, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_11, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_12, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_6, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_5, PredicateFormatterFromMatcher_Matcher_Node_ptr);
+                rt::temp!(t_9, Matcher<f64>);
+                rt::temp!(t_8, Matcher<*mut Node>);
+                rt::temp!(t_10, Matcher<*mut Node>);
+                rt::temp!(t_11, Matcher<*mut Node>);
+                rt::temp!(t_7, Matcher<*mut Node>);
+                rt::temp!(t_12, Matcher<*mut Node>);
+                rt::temp!(t_6, Matcher<*mut Node>);
+                rt::temp!(t_5, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_5.p(), {
                     IsFinishRegion(
                         t_6.p(),
@@ -1083,30 +1108,33 @@ impl JSCreateLoweringTest_JSCreateArgumentsInlinedRestArray_Test {
                                 t_7.p(),
                                 {
                                     IsNumberConstant(t_8.p(), {
-                                        Matcher::<f64, f64>::ctor_f64(t_9.p(), JSArray::kHeaderSize as f64);
+                                        <Matcher<f64>>::ctor_f64(t_9.p(), JSArray::kHeaderSize as f64);
                                         t_9.live()
                                     });
                                     t_8.live()
                                 },
                                 {
-                                    Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_10.p(), unused__.p());
+                                    <Matcher<*mut Node>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_10.p(), unused__.p());
                                     t_10.live()
                                 },
                                 {
-                                    Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_11.p(), unused__.p());
+                                    <Matcher<*mut Node>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_11.p(), unused__.p());
                                     t_11.live()
                                 },
                             );
                             t_7.live()
                         },
                         {
-                            Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_12.p(), unused__.p());
+                            <Matcher<*mut Node>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(
+                                t_12.p(),
+                                unused__.p(),
+                            );
                             t_12.live()
                         },
                     );
                     t_6.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1134,11 +1162,11 @@ pub static JSCreateLoweringTest_JSCreateArgumentsInlinedRestArray_Test_test_info
 
 pub unsafe fn start_JSCreateLoweringTest_JSCreateArgumentsInlinedRestArray_Test_test_info_() {
     *JSCreateLoweringTest_JSCreateArgumentsInlinedRestArray_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b960);
-        string::ctor_0(t_1.p(), c"JSCreateLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSCreateLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"JSCreateArgumentsInlinedRestArray".as_ptr(),
@@ -1148,7 +1176,7 @@ pub unsafe fn start_JSCreateLoweringTest_JSCreateArgumentsInlinedRestArray_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1264,7 +1292,7 @@ impl JSCreateLoweringTest_JSCreateFunctionContextViaInlinedAllocation_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1277,7 +1305,7 @@ impl JSCreateLoweringTest_JSCreateFunctionContextViaInlinedAllocation_Test {
                             _of: std::marker::PhantomData,
                         },
                         158,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1296,15 +1324,15 @@ impl JSCreateLoweringTest_JSCreateFunctionContextViaInlinedAllocation_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_9, Matcher<f64, f64>);
-                rt::temp!(t_8, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_11, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_10, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_12, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_13, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_6, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_5, PredicateFormatterFromMatcher_Matcher_Node_ptr);
+                rt::temp!(t_9, Matcher<f64>);
+                rt::temp!(t_8, Matcher<*mut Node>);
+                rt::temp!(t_11, Matcher<*mut Node>);
+                rt::temp!(t_10, Matcher<*mut Node>);
+                rt::temp!(t_12, Matcher<*mut Node>);
+                rt::temp!(t_7, Matcher<*mut Node>);
+                rt::temp!(t_13, Matcher<*mut Node>);
+                rt::temp!(t_6, Matcher<*mut Node>);
+                rt::temp!(t_5, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_5.p(), {
                     IsFinishRegion(
                         t_6.p(),
@@ -1313,7 +1341,7 @@ impl JSCreateLoweringTest_JSCreateFunctionContextViaInlinedAllocation_Test {
                                 t_7.p(),
                                 {
                                     IsNumberConstant(t_8.p(), {
-                                        Matcher::<f64, f64>::ctor_f64(
+                                        <Matcher<f64>>::ctor_f64(
                                             t_9.p(),
                                             Context::SizeFor(8 + Context::MIN_CONTEXT_SLOTS as i32) as f64,
                                         );
@@ -1323,26 +1351,29 @@ impl JSCreateLoweringTest_JSCreateFunctionContextViaInlinedAllocation_Test {
                                 },
                                 {
                                     IsBeginRegion(t_10.p(), {
-                                        Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_11.p(), unused__.p());
+                                        <Matcher<*mut Node>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_11.p(), unused__.p());
                                         t_11.live()
                                     });
                                     t_10.live()
                                 },
                                 {
-                                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_12.p(), control);
+                                    <Matcher<*mut Node>>::ctor_Node_ptr(t_12.p(), control);
                                     t_12.live()
                                 },
                             );
                             t_7.live()
                         },
                         {
-                            Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_13.p(), unused__.p());
+                            <Matcher<*mut Node>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(
+                                t_13.p(),
+                                unused__.p(),
+                            );
                             t_13.live()
                         },
                     );
                     t_6.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1370,11 +1401,11 @@ pub static JSCreateLoweringTest_JSCreateFunctionContextViaInlinedAllocation_Test
 
 pub unsafe fn start_JSCreateLoweringTest_JSCreateFunctionContextViaInlinedAllocation_Test_test_info_() {
     *JSCreateLoweringTest_JSCreateFunctionContextViaInlinedAllocation_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6b38);
-        string::ctor_0(t_1.p(), c"JSCreateLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSCreateLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"JSCreateFunctionContextViaInlinedAllocation".as_ptr(),
@@ -1384,7 +1415,7 @@ pub unsafe fn start_JSCreateLoweringTest_JSCreateFunctionContextViaInlinedAlloca
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1498,7 +1529,7 @@ impl JSCreateLoweringTest_JSCreateWithContext_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1511,7 +1542,7 @@ impl JSCreateLoweringTest_JSCreateWithContext_Test {
                             _of: std::marker::PhantomData,
                         },
                         178,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1530,15 +1561,15 @@ impl JSCreateLoweringTest_JSCreateWithContext_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_9, Matcher<f64, f64>);
-                rt::temp!(t_8, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_11, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_10, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_12, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_13, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_6, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_5, PredicateFormatterFromMatcher_Matcher_Node_ptr);
+                rt::temp!(t_9, Matcher<f64>);
+                rt::temp!(t_8, Matcher<*mut Node>);
+                rt::temp!(t_11, Matcher<*mut Node>);
+                rt::temp!(t_10, Matcher<*mut Node>);
+                rt::temp!(t_12, Matcher<*mut Node>);
+                rt::temp!(t_7, Matcher<*mut Node>);
+                rt::temp!(t_13, Matcher<*mut Node>);
+                rt::temp!(t_6, Matcher<*mut Node>);
+                rt::temp!(t_5, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_5.p(), {
                     IsFinishRegion(
                         t_6.p(),
@@ -1547,7 +1578,7 @@ impl JSCreateLoweringTest_JSCreateWithContext_Test {
                                 t_7.p(),
                                 {
                                     IsNumberConstant(t_8.p(), {
-                                        Matcher::<f64, f64>::ctor_f64(
+                                        <Matcher<f64>>::ctor_f64(
                                             t_9.p(),
                                             Context::SizeFor(Context::MIN_CONTEXT_EXTENDED_SLOTS as i32) as f64,
                                         );
@@ -1557,26 +1588,29 @@ impl JSCreateLoweringTest_JSCreateWithContext_Test {
                                 },
                                 {
                                     IsBeginRegion(t_10.p(), {
-                                        Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_11.p(), unused__.p());
+                                        <Matcher<*mut Node>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_11.p(), unused__.p());
                                         t_11.live()
                                     });
                                     t_10.live()
                                 },
                                 {
-                                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_12.p(), control);
+                                    <Matcher<*mut Node>>::ctor_Node_ptr(t_12.p(), control);
                                     t_12.live()
                                 },
                             );
                             t_7.live()
                         },
                         {
-                            Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_13.p(), unused__.p());
+                            <Matcher<*mut Node>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(
+                                t_13.p(),
+                                unused__.p(),
+                            );
                             t_13.live()
                         },
                     );
                     t_6.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1603,11 +1637,11 @@ pub static JSCreateLoweringTest_JSCreateWithContext_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_JSCreateLoweringTest_JSCreateWithContext_Test_test_info_() {
     *JSCreateLoweringTest_JSCreateWithContext_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3989);
-        string::ctor_0(t_1.p(), c"JSCreateLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSCreateLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"JSCreateWithContext".as_ptr(),
@@ -1617,7 +1651,7 @@ pub unsafe fn start_JSCreateLoweringTest_JSCreateWithContext_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1730,7 +1764,7 @@ impl JSCreateLoweringTest_JSCreateCatchContext_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1743,7 +1777,7 @@ impl JSCreateLoweringTest_JSCreateCatchContext_Test {
                             _of: std::marker::PhantomData,
                         },
                         199,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1762,15 +1796,15 @@ impl JSCreateLoweringTest_JSCreateCatchContext_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_9, Matcher<f64, f64>);
-                rt::temp!(t_8, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_11, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_10, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_12, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_13, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_6, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_5, PredicateFormatterFromMatcher_Matcher_Node_ptr);
+                rt::temp!(t_9, Matcher<f64>);
+                rt::temp!(t_8, Matcher<*mut Node>);
+                rt::temp!(t_11, Matcher<*mut Node>);
+                rt::temp!(t_10, Matcher<*mut Node>);
+                rt::temp!(t_12, Matcher<*mut Node>);
+                rt::temp!(t_7, Matcher<*mut Node>);
+                rt::temp!(t_13, Matcher<*mut Node>);
+                rt::temp!(t_6, Matcher<*mut Node>);
+                rt::temp!(t_5, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_5.p(), {
                     IsFinishRegion(
                         t_6.p(),
@@ -1779,7 +1813,7 @@ impl JSCreateLoweringTest_JSCreateCatchContext_Test {
                                 t_7.p(),
                                 {
                                     IsNumberConstant(t_8.p(), {
-                                        Matcher::<f64, f64>::ctor_f64(
+                                        <Matcher<f64>>::ctor_f64(
                                             t_9.p(),
                                             Context::SizeFor(Context::MIN_CONTEXT_SLOTS as i32 + 1) as f64,
                                         );
@@ -1789,26 +1823,29 @@ impl JSCreateLoweringTest_JSCreateCatchContext_Test {
                                 },
                                 {
                                     IsBeginRegion(t_10.p(), {
-                                        Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_11.p(), unused__.p());
+                                        <Matcher<*mut Node>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_11.p(), unused__.p());
                                         t_11.live()
                                     });
                                     t_10.live()
                                 },
                                 {
-                                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_12.p(), control);
+                                    <Matcher<*mut Node>>::ctor_Node_ptr(t_12.p(), control);
                                     t_12.live()
                                 },
                             );
                             t_7.live()
                         },
                         {
-                            Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_13.p(), unused__.p());
+                            <Matcher<*mut Node>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(
+                                t_13.p(),
+                                unused__.p(),
+                            );
                             t_13.live()
                         },
                     );
                     t_6.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1835,11 +1872,11 @@ pub static JSCreateLoweringTest_JSCreateCatchContext_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_JSCreateLoweringTest_JSCreateCatchContext_Test_test_info_() {
     *JSCreateLoweringTest_JSCreateCatchContext_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_afdc);
-        string::ctor_0(t_1.p(), c"JSCreateLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSCreateLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"JSCreateCatchContext".as_ptr(),
@@ -1849,7 +1886,7 @@ pub unsafe fn start_JSCreateLoweringTest_JSCreateCatchContext_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-create-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

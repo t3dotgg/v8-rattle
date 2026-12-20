@@ -6,7 +6,7 @@
 
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_42cc, unique_ptr_DeathTest};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::handles::handles::Handle;
 use crate::src::objects::bytecode_array::BytecodeArray;
@@ -14,7 +14,9 @@ use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::objects::Object;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithNativeContext;
-use crate::test_::unittests::test_utils::{TestWithNativeContext, WithDefaultPlatformMixin};
+use crate::test_::unittests::test_utils::{
+    TestWithIsolate, WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin,
+};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -25,7 +27,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     DeathTest, DeathTest_ReturnSentinel, DeathTest_vtable, MakeDeathTestMatcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver_TestWithNativeContext, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{AlwaysTrue, MakeAndRegisterTestInfo};
 use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
@@ -35,7 +37,7 @@ use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SandboxViolationTest_SandboxViolationOnInvalidBytecode_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -72,7 +74,9 @@ pub static SandboxViolationTest_SandboxViolationOnInvalidBytecode_Test_VTABLE: r
 impl SandboxViolationTest_SandboxViolationOnInvalidBytecode_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SandboxViolationTest_SandboxViolationOnInvalidBytecode_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -86,12 +90,15 @@ impl SandboxViolationTest_SandboxViolationOnInvalidBytecode_Test {
         // For this test we create a function with valid bytecode, then corrupt it to
         // test that we detect this correctly.
         let script: *const i8 = c"function f() { return 42; }; f(); f".as_ptr();
-        let func = TestWithNativeContext::RunJS::<JSFunction, WithDefaultPlatformMixin<Test>, 0>(
-            this as *mut TestWithNativeContext,
-            script,
-        );
-        let i_isolate =
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext);
+        let func = WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS::<
+            JSFunction,
+            WithDefaultPlatformMixin<Test>,
+            0,
+        >(this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>, script);
+        let i_isolate = WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+            WithDefaultPlatformMixin<Test>,
+            0,
+        >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>);
         let shared = Handle::<SharedFunctionInfo>::internal_new_T_Isolate_ptr_8d6f3(
             JSFunction::shared(func.internal_op_arrow_const_e867b().op_arrow()),
             i_isolate,
@@ -142,8 +149,12 @@ impl SandboxViolationTest_SandboxViolationOnInvalidBytecode_Test {
                         DeathTest::EXECUTE_TEST => {
                             let _gtest_sentinel = rt::scoped(DeathTest_ReturnSentinel::new(gtest_dt));
                             if AlwaysTrue() {
-                                TestWithNativeContext::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(
-                                    this as *mut TestWithNativeContext,
+                                WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS::<
+                                    Object,
+                                    WithDefaultPlatformMixin<Test>,
+                                    0,
+                                >(
+                                    this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
                                     c"f()".as_ptr(),
                                 );
                             }
@@ -180,11 +191,11 @@ pub static SandboxViolationTest_SandboxViolationOnInvalidBytecode_Test_test_info
 
 pub unsafe fn start_SandboxViolationTest_SandboxViolationOnInvalidBytecode_Test_test_info_() {
     *SandboxViolationTest_SandboxViolationOnInvalidBytecode_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_42cc);
-        string::ctor_0(t_1.p(), c"SandboxViolationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SandboxViolationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SandboxViolationOnInvalidBytecode".as_ptr(),
@@ -194,7 +205,7 @@ pub unsafe fn start_SandboxViolationTest_SandboxViolationOnInvalidBytecode_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/sandbox-violation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -206,11 +217,11 @@ pub unsafe fn start_SandboxViolationTest_SandboxViolationOnInvalidBytecode_Test_
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/sandbox/sandbox-violation-unittest.cc".as_ptr(),
                 19,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/sandbox/sandbox-violation-unittest.cc".as_ptr(),
                 19,
             ),
@@ -229,6 +240,8 @@ pub unsafe fn start_SandboxViolationTest_SandboxViolationOnInvalidBytecode_Test_
 impl SandboxViolationTest_SandboxViolationOnInvalidBytecode_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }

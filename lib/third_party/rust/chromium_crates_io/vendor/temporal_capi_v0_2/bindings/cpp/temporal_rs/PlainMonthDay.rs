@@ -10,7 +10,7 @@ use crate::imports::{
 };
 use crate::lib::__memory::unique_ptr::{unique_ptr_PlainDate, unique_ptr_PlainMonthDay};
 use crate::lib::__optional::optional::{__Cr_optional_15d95, __optional_storage_base_PartialDate};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::AnyCalendarKind::temporal_rs_AnyCalendarKind;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ArithmeticOverflow::{ArithmeticOverflow_option,
 temporal_rs_ArithmeticOverflow};
@@ -22,7 +22,7 @@ capi_PartialDate, temporal_rs_PartialDate};
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::TemporalError::{capi_TemporalError,
 temporal_rs_TemporalError};
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::{DiplomatStringView,
-Err_, Ok_, OptionI32, OptionU8, WriteFromString, result_ad16, result_ed68, result_isize_TemporalError};
+Err_, Ok_, OptionI32, OptionU8, WriteFromString, result, result_isize_TemporalError};
 use crate::opaque::PlainDate;
 
 #[repr(C)]
@@ -32,7 +32,7 @@ pub struct PlainMonthDay {
 }
 
 impl PlainMonthDay {
-    pub unsafe fn to_ixdtf_string_plain(p0: *mut string, p1: *const Self, p2: u32) {
+    pub unsafe fn to_ixdtf_string_plain(p0: *mut basic_string<i8>, p1: *const Self, p2: u32) {
         Self::to_ixdtf_string(p0, p1, rt::same_bytes(p2))
     }
 }
@@ -138,7 +138,7 @@ impl temporal_rs_PlainMonthDay_epoch_ms_for_utc_result {
 impl PlainMonthDay {
     #[inline]
     pub unsafe fn try_new_with_overflow(
-        ret: *mut result_ed68,
+        ret: *mut result<unique_ptr_PlainMonthDay, temporal_rs_TemporalError>,
         month: u8,
         day: u8,
         calendar: temporal_rs_AnyCalendarKind,
@@ -158,23 +158,23 @@ impl PlainMonthDay {
         );
         *ret = {
             if result.is_ok {
-                result_ed68::diplomat_new_T_640c7(
+                <result<unique_ptr_PlainMonthDay, temporal_rs_TemporalError>>::diplomat_new_T_640c7(
                     &mut rt::scoped(Ok_::<unique_ptr_PlainMonthDay>::diplomat_new_T_45ef5(
                         &mut rt::scoped(unique_ptr_PlainMonthDay::new_165(Self::FromFFI(*result.ok()))).0,
                     ))
                     .0,
                 )
             } else {
-                result_ed68::diplomat_new_Err__TemporalError_ref_3c7b1(&mut Err_::<temporal_rs_TemporalError>::new(
-                    &mut temporal_rs_TemporalError::FromFFI(*result.err()),
-                ))
+                <result<unique_ptr_PlainMonthDay, temporal_rs_TemporalError>>::diplomat_new_Err__TemporalError_ref_3c7b1(
+                    &mut Err_::<temporal_rs_TemporalError>::new(&mut temporal_rs_TemporalError::FromFFI(*result.err())),
+                )
             }
         };
     }
 
     #[inline]
     pub unsafe fn from_partial(
-        ret: *mut result_ed68,
+        ret: *mut result<unique_ptr_PlainMonthDay, temporal_rs_TemporalError>,
         partial: temporal_rs_PartialDate,
         mut overflow: __Cr_optional_15d95<temporal_rs_ArithmeticOverflow>,
     ) {
@@ -196,42 +196,45 @@ impl PlainMonthDay {
         );
         *ret = {
             if result.is_ok {
-                result_ed68::diplomat_new_T_640c7(
+                <result<unique_ptr_PlainMonthDay, temporal_rs_TemporalError>>::diplomat_new_T_640c7(
                     &mut rt::scoped(Ok_::<unique_ptr_PlainMonthDay>::diplomat_new_T_45ef5(
                         &mut rt::scoped(unique_ptr_PlainMonthDay::new_165(Self::FromFFI(*result.ok()))).0,
                     ))
                     .0,
                 )
             } else {
-                result_ed68::diplomat_new_Err__TemporalError_ref_3c7b1(&mut Err_::<temporal_rs_TemporalError>::new(
-                    &mut temporal_rs_TemporalError::FromFFI(*result.err()),
-                ))
+                <result<unique_ptr_PlainMonthDay, temporal_rs_TemporalError>>::diplomat_new_Err__TemporalError_ref_3c7b1(
+                    &mut Err_::<temporal_rs_TemporalError>::new(&mut temporal_rs_TemporalError::FromFFI(*result.err())),
+                )
             }
         };
     }
 
     #[inline]
-    pub unsafe fn from_parsed(ret: *mut result_ed68, parsed: *const ParsedDate) {
+    pub unsafe fn from_parsed(
+        ret: *mut result<unique_ptr_PlainMonthDay, temporal_rs_TemporalError>,
+        parsed: *const ParsedDate,
+    ) {
         let mut result = temporal_rs_PlainMonthDay_from_parsed(ParsedDate::AsFFI(parsed));
         *ret = {
             if result.is_ok {
-                result_ed68::diplomat_new_T_640c7(
+                <result<unique_ptr_PlainMonthDay, temporal_rs_TemporalError>>::diplomat_new_T_640c7(
                     &mut rt::scoped(Ok_::<unique_ptr_PlainMonthDay>::diplomat_new_T_45ef5(
                         &mut rt::scoped(unique_ptr_PlainMonthDay::new_165(Self::FromFFI(*result.ok()))).0,
                     ))
                     .0,
                 )
             } else {
-                result_ed68::diplomat_new_Err__TemporalError_ref_3c7b1(&mut Err_::<temporal_rs_TemporalError>::new(
-                    &mut temporal_rs_TemporalError::FromFFI(*result.err()),
-                ))
+                <result<unique_ptr_PlainMonthDay, temporal_rs_TemporalError>>::diplomat_new_Err__TemporalError_ref_3c7b1(
+                    &mut Err_::<temporal_rs_TemporalError>::new(&mut temporal_rs_TemporalError::FromFFI(*result.err())),
+                )
             }
         };
     }
 
     #[inline]
     pub unsafe fn with(
-        ret: *mut result_ed68,
+        ret: *mut result<unique_ptr_PlainMonthDay, temporal_rs_TemporalError>,
         this: *const Self,
         partial: temporal_rs_PartialDate,
         mut overflow: __Cr_optional_15d95<temporal_rs_ArithmeticOverflow>,
@@ -255,16 +258,16 @@ impl PlainMonthDay {
         );
         *ret = {
             if result.is_ok {
-                result_ed68::diplomat_new_T_640c7(
+                <result<unique_ptr_PlainMonthDay, temporal_rs_TemporalError>>::diplomat_new_T_640c7(
                     &mut rt::scoped(Ok_::<unique_ptr_PlainMonthDay>::diplomat_new_T_45ef5(
                         &mut rt::scoped(unique_ptr_PlainMonthDay::new_165(Self::FromFFI(*result.ok()))).0,
                     ))
                     .0,
                 )
             } else {
-                result_ed68::diplomat_new_Err__TemporalError_ref_3c7b1(&mut Err_::<temporal_rs_TemporalError>::new(
-                    &mut temporal_rs_TemporalError::FromFFI(*result.err()),
-                ))
+                <result<unique_ptr_PlainMonthDay, temporal_rs_TemporalError>>::diplomat_new_Err__TemporalError_ref_3c7b1(
+                    &mut Err_::<temporal_rs_TemporalError>::new(&mut temporal_rs_TemporalError::FromFFI(*result.err())),
+                )
             }
         };
     }
@@ -288,8 +291,8 @@ impl PlainMonthDay {
     }
 
     #[inline]
-    pub unsafe fn month_code(ret: *mut string, this: *const Self) {
-        string::ctor(ret);
+    pub unsafe fn month_code(ret: *mut basic_string<i8>, this: *const Self) {
+        <basic_string<i8>>::ctor(ret);
         let _output = rt::guard(ret);
         let mut write = WriteFromString(ret);
         temporal_rs_PlainMonthDay_month_code(Self::AsFFI(this), &raw mut write);
@@ -298,7 +301,7 @@ impl PlainMonthDay {
 
     #[inline]
     pub unsafe fn to_plain_date(
-        ret: *mut result_ad16,
+        ret: *mut result<unique_ptr_PlainDate, temporal_rs_TemporalError>,
         this: *const Self,
         mut year: __Cr_optional_15d95<temporal_rs_PartialDate>,
     ) {
@@ -329,11 +332,11 @@ impl PlainMonthDay {
         );
         *ret = {
             if result.is_ok {
-                result_ad16::diplomat_new_T_640c7(&mut rt::scoped(Ok_::<unique_ptr_PlainDate>::diplomat_new_T_45ef5(&mut rt::scoped(unique_ptr_PlainDate::new_165(crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::PlainDate::FromFFI(*result.ok()))).0)).0)
+                <result<unique_ptr_PlainDate, temporal_rs_TemporalError>>::diplomat_new_T_640c7(&mut rt::scoped(Ok_::<unique_ptr_PlainDate>::diplomat_new_T_45ef5(&mut rt::scoped(unique_ptr_PlainDate::new_165(crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::PlainDate::FromFFI(*result.ok()))).0)).0)
             } else {
-                result_ad16::diplomat_new_Err__TemporalError_ref_3c7b1(&mut Err_::<temporal_rs_TemporalError>::new(
-                    &mut temporal_rs_TemporalError::FromFFI(*result.err()),
-                ))
+                <result<unique_ptr_PlainDate, temporal_rs_TemporalError>>::diplomat_new_Err__TemporalError_ref_3c7b1(
+                    &mut Err_::<temporal_rs_TemporalError>::new(&mut temporal_rs_TemporalError::FromFFI(*result.err())),
+                )
             }
         };
     }
@@ -351,8 +354,12 @@ impl PlainMonthDay {
     }
 
     #[inline]
-    pub unsafe fn to_ixdtf_string(ret: *mut string, this: *const Self, display_calendar: temporal_rs_DisplayCalendar) {
-        string::ctor(ret);
+    pub unsafe fn to_ixdtf_string(
+        ret: *mut basic_string<i8>,
+        this: *const Self,
+        display_calendar: temporal_rs_DisplayCalendar,
+    ) {
+        <basic_string<i8>>::ctor(ret);
         let _output = rt::guard(ret);
         let mut write = WriteFromString(ret);
         temporal_rs_PlainMonthDay_to_ixdtf_string(Self::AsFFI(this), display_calendar.AsFFI(), &raw mut write);

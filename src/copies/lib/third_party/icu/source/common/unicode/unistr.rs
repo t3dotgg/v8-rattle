@@ -24,7 +24,7 @@
 
 use crate::imports::{UnicodeString_VTABLE, doAppend, doEquals, doReplace, toUTF8, unBogus};
 use crate::lib::__string::char_traits::char_traits_u16;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::icu::source::common::unicode::bytestream::StringByteSink_string;
 use crate::lib::third_party::icu::source::common::unicode::char16ptr::{
@@ -73,7 +73,7 @@ impl UnicodeString {
     /// @stable ICU 4.2
     /// @see toUTF8
     #[inline]
-    pub unsafe fn toUTF8String_string(this: *const Self, result: *mut string) -> *mut string {
+    pub unsafe fn toUTF8String_string(this: *const Self, result: *mut basic_string<i8>) -> *mut basic_string<i8> {
         let mut sbs = StringByteSink_string::new_i32(result, Self::length(this));
         let _sbs = rt::guard(&raw mut sbs);
         toUTF8(this, &raw mut sbs.base);

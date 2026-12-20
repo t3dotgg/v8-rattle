@@ -17,7 +17,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_Platform_41566, __Cr_unique_ptr_TracingController_f7ec3, make_unique_T_712, unique_ptr_395b,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::flags::flags::{FlagList, FlagValue, v8_flags};
 use crate::src::handles::handles::HandleScope;
@@ -25,7 +25,7 @@ use crate::src::init::v8::V8;
 use crate::src::libplatform::default_platform::NewSingleThreadedDefaultPlatform;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_43c8;
 use crate::test_::unittests::heap::heap_utils::InvokeMemoryReducingMajorGCs;
-use crate::test_::unittests::test_utils::WithIsolateScopeMixin_af6f;
+use crate::test_::unittests::test_utils::{WithIsolateMixin, WithIsolateScopeMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -104,7 +104,7 @@ impl WithSingleThreadedDefaultPlatformMixin_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SingleThreadedDefaultPlatformTest {
-    pub base: WithIsolateScopeMixin_af6f,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin_Test>>,
 }
 
 #[repr(C)]
@@ -139,14 +139,18 @@ pub static SingleThreadedDefaultPlatformTest_VTABLE: rt::Const<
 impl SingleThreadedDefaultPlatformTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin_af6f::v8_ctor_970e1(this as *mut WithIsolateScopeMixin_af6f);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin_Test>>::v8_ctor_970e1(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin_Test>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SingleThreadedDefaultPlatformTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin_af6f::v8_dtor_1ab9e(this as *mut WithIsolateScopeMixin_af6f);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin_Test>>::v8_dtor_1ab9e(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin_Test>>,
+        );
     }
 
     #[inline]
@@ -207,11 +211,15 @@ impl SingleThreadedDefaultPlatformTest_SingleThreadedDefaultPlatform_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin_af6f::i_isolate(
-                this as *const WithIsolateScopeMixin_af6f,
+            let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<
+                WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin_Test>,
+            >::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin_Test>>,
             )));
             let env = Context::New(
-                WithIsolateScopeMixin_af6f::isolate(this as *const WithIsolateScopeMixin_af6f),
+                WithIsolateScopeMixin::<WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin_Test>>::isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin_Test>>,
+                ),
                 std::ptr::null_mut::<ExtensionConfiguration>(),
                 MaybeLocal::<ObjectTemplate>::new(),
                 MaybeLocal::<Value>::new(),
@@ -223,16 +231,22 @@ impl SingleThreadedDefaultPlatformTest_SingleThreadedDefaultPlatform_Test {
             rt::local!(context_scope, Context_Scope);
             Context_Scope::ctor(context_scope, env);
             let _context_scope = rt::guard(context_scope);
-            WithIsolateScopeMixin_af6f::RunJS(
-                this as *mut WithIsolateScopeMixin_af6f,
+            WithIsolateScopeMixin::<WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin_Test>>::RunJS(
+                this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin_Test>>,
                 c"function f() {  for (let i = 0; i < 10; i++)    (new Array(10)).fill(0);  return 0;}f();".as_ptr(),
             );
         }
-        WithIsolateScopeMixin_af6f::InvokeMinorGC(
-            this as *mut WithIsolateScopeMixin_af6f,
-            WithIsolateScopeMixin_af6f::i_isolate(this as *const WithIsolateScopeMixin_af6f),
+        WithIsolateScopeMixin::<WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin_Test>>::InvokeMinorGC(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin_Test>>,
+            WithIsolateScopeMixin::<WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin_Test>>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin_Test>>,
+            ),
         );
-        InvokeMemoryReducingMajorGCs(WithIsolateScopeMixin_af6f::i_isolate(this as *const WithIsolateScopeMixin_af6f));
+        InvokeMemoryReducingMajorGCs(WithIsolateScopeMixin::<
+            WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin_Test>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin_Test>>,
+        ));
     }
 }
 
@@ -241,11 +255,11 @@ pub static SingleThreadedDefaultPlatformTest_SingleThreadedDefaultPlatform_Test_
 
 pub unsafe fn start_SingleThreadedDefaultPlatformTest_SingleThreadedDefaultPlatform_Test_test_info_() {
     *SingleThreadedDefaultPlatformTest_SingleThreadedDefaultPlatform_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_395b);
-        string::ctor_0(t_1.p(), c"SingleThreadedDefaultPlatformTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SingleThreadedDefaultPlatformTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleThreadedDefaultPlatform".as_ptr(),
@@ -255,7 +269,7 @@ pub unsafe fn start_SingleThreadedDefaultPlatformTest_SingleThreadedDefaultPlatf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libplatform/single-threaded-default-platform-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

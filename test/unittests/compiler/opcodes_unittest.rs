@@ -9,7 +9,7 @@ use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_5c06_15c06, __Cr_unique_ptr_91eb_e91eb, make_unique_T_712, unique_ptr_08f7, unique_ptr_4487,
     unique_ptr_e18d, unique_ptr_ed91,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::compiler::opcodes::{IrOpcode, IrOpcode_Value};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, ScopedTrace, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -2512,11 +2512,11 @@ pub static IrOpcodeTest_IsCommonOpcode_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_IrOpcodeTest_IsCommonOpcode_Test_test_info_() {
     *IrOpcodeTest_IsCommonOpcode_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_08f7);
-        string::ctor_0(t_1.p(), c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsCommonOpcode".as_ptr(),
@@ -2526,7 +2526,7 @@ pub unsafe fn start_IrOpcodeTest_IsCommonOpcode_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2672,11 +2672,11 @@ pub static IrOpcodeTest_IsControlOpcode_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_IrOpcodeTest_IsControlOpcode_Test_test_info_() {
     *IrOpcodeTest_IsControlOpcode_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_91eb_e91eb);
-        string::ctor_0(t_1.p(), c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsControlOpcode".as_ptr(),
@@ -2686,7 +2686,7 @@ pub unsafe fn start_IrOpcodeTest_IsControlOpcode_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2831,11 +2831,11 @@ pub static IrOpcodeTest_IsJsOpcode_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_IrOpcodeTest_IsJsOpcode_Test_test_info_() {
     *IrOpcodeTest_IsJsOpcode_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4487);
-        string::ctor_0(t_1.p(), c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsJsOpcode".as_ptr(),
@@ -2845,7 +2845,7 @@ pub unsafe fn start_IrOpcodeTest_IsJsOpcode_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2991,11 +2991,11 @@ pub static IrOpcodeTest_IsConstantOpcode_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_IrOpcodeTest_IsConstantOpcode_Test_test_info_() {
     *IrOpcodeTest_IsConstantOpcode_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e18d);
-        string::ctor_0(t_1.p(), c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsConstantOpcode".as_ptr(),
@@ -3005,7 +3005,7 @@ pub unsafe fn start_IrOpcodeTest_IsConstantOpcode_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3151,11 +3151,11 @@ pub static IrOpcodeTest_IsComparisonOpcode_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_IrOpcodeTest_IsComparisonOpcode_Test_test_info_() {
     *IrOpcodeTest_IsComparisonOpcode_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_5c06_15c06);
-        string::ctor_0(t_1.p(), c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsComparisonOpcode".as_ptr(),
@@ -3165,7 +3165,7 @@ pub unsafe fn start_IrOpcodeTest_IsComparisonOpcode_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3311,11 +3311,11 @@ pub static IrOpcodeTest_Mnemonic_Test_test_info_: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_IrOpcodeTest_Mnemonic_Test_test_info_() {
     *IrOpcodeTest_Mnemonic_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ed91);
-        string::ctor_0(t_1.p(), c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Mnemonic".as_ptr(),
@@ -3325,7 +3325,7 @@ pub unsafe fn start_IrOpcodeTest_Mnemonic_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

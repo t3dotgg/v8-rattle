@@ -376,7 +376,7 @@ pub unsafe fn FromInt64_1000000000(v: isize, p2: ratio<1, 1000000000>) -> Durati
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn FromInt64(v: isize, p2: ratio<60, 1>) -> Duration {
+pub unsafe fn FromInt64(v: isize, p2: ratio<60>) -> Duration {
     if v <= isize::MAX / 60 && v >= isize::MIN / 60 {
         MakeDuration(v.wrapping_mul(60), 0)
     } else if v > 0 {

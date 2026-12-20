@@ -4,7 +4,7 @@
 //
 // From src/baseline/baseline.cc
 
-use crate::lib::__optional::optional::optional_Tagged_DebugInfo;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::src::baseline::baseline_assembler::BaselineAssembler;
 use crate::src::baseline::baseline_compiler::BaselineCompiler;
 use crate::src::codegen::x64::macro_assembler_x64::MacroAssembler;
@@ -17,13 +17,10 @@ use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::code::Code;
 use crate::src::objects::debug_objects::DebugInfo;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::objects::tagged_impl::Print_1_usize;
 
-pub unsafe fn CanCompileWithBaseline(
-    isolate: *mut Isolate,
-    shared: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
-) -> bool {
+pub unsafe fn CanCompileWithBaseline(isolate: *mut Isolate, shared: internal_Tagged_c3d49<SharedFunctionInfo>) -> bool {
     // Check that baseline compiler is enabled.
     if !(*v8_flags.p()).sparkplug.to_bool() {
         return false;
@@ -43,13 +40,17 @@ pub unsafe fn CanCompileWithBaseline(
     let mut debug_info = SharedFunctionInfo::TryGetDebugInfo(shared.op_arrow(), isolate);
     if debug_info.__Cr_to_bool_const_b2e93() {
         // Functions with breakpoints have to stay interpreted.
-        if DebugInfo::HasBreakInfo((*optional_Tagged_DebugInfo::__Cr_value_f7c19(&raw mut debug_info)).op_arrow()) {
+        if DebugInfo::HasBreakInfo(
+            (*__Cr_optional_15d95::<internal_Tagged_c3d49<DebugInfo>>::__Cr_value_f7c19(&raw mut debug_info))
+                .op_arrow(),
+        ) {
             return false;
         }
         // Functions with instrumented bytecode can't be baseline compiled since the
         // baseline code's bytecode array pointer is immutable.
         if DebugInfo::HasInstrumentedBytecodeArray(
-            (*optional_Tagged_DebugInfo::__Cr_value_f7c19(&raw mut debug_info)).op_arrow(),
+            (*__Cr_optional_15d95::<internal_Tagged_c3d49<DebugInfo>>::__Cr_value_f7c19(&raw mut debug_info))
+                .op_arrow(),
         ) {
             return false;
         }

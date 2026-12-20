@@ -18,7 +18,7 @@ use crate::imports::StrCat;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_string;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_split_internal::{
     ConvertibleToStringView, Splitter_ByChar_AllowEmpty_string_view,
@@ -29,7 +29,7 @@ use crate::lib::third_party::abseil_cpp::absl::strings::str_split::StrSplit_i8;
 use crate::lib::third_party::abseil_cpp::absl::types::source_location::{SourceLocation, SourceLocation_PrivateTag};
 use crate::test_::unittests::copies::third_party::abseil_cpp::absl::status::status::InvalidArgumentError_string_void;
 use crate::third_party::abseil_cpp::absl::status::status::Status;
-use crate::third_party::abseil_cpp::absl::status::statusor::StatusOr_InputFileComponents;
+use crate::third_party::abseil_cpp::absl::status::statusor::StatusOr;
 use crate::third_party::fuzztest::src::fuzztest::internal::io::Basename;
 
 /// Returns the components of an input file extracted from the file name.
@@ -38,7 +38,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::io::Basename;
 /// backwards compatibility, where `<crash_signature>` and `<input_signature>`
 /// don't contain dashes.
 pub unsafe fn ParseCrashingInputFilename(
-    ret: *mut StatusOr_InputFileComponents,
+    ret: *mut StatusOr<InputFileComponents>,
     input_file_path: basic_string_view<i8, char_traits_i8>,
 ) {
     let file_name =
@@ -55,17 +55,20 @@ pub unsafe fn ParseCrashingInputFilename(
         {
             rt::temp!(t_1, InputFileComponents);
             let v_2 = t_1.p();
-            string::__Cr_ctor_string_ref_366d5(&raw mut (*v_2).bug_id, vector_string::op_index(&raw mut parts, 0));
-            string::ctor_0(
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
+                &raw mut (*v_2).bug_id,
+                vector_string::op_index(&raw mut parts, 0),
+            );
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_2).crash_signature,
                 /* crash_signature= */ rt::EMPTY.as_ptr(),
                 rt::zeroed!(allocator<i8>),
             );
-            string::__Cr_ctor_string_ref_366d5(
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
                 &raw mut (*v_2).input_signature,
                 vector_string::op_index(&raw mut parts, 0),
             );
-            StatusOr_InputFileComponents::ctor_InputFileComponents_0(ret, t_1.live());
+            <StatusOr<InputFileComponents>>::ctor_InputFileComponents_0(ret, t_1.live());
         }
         return;
     }
@@ -73,7 +76,7 @@ pub unsafe fn ParseCrashingInputFilename(
         {
             let mut t_5 = rt::room!(AlphaNum);
             let mut t_6 = rt::room!(AlphaNum);
-            rt::temp!(t_4, string);
+            rt::temp!(t_4, basic_string<i8>);
             rt::temp!(t_3, Status);
             InvalidArgumentError_string_void(
                 t_3.p(),
@@ -100,7 +103,7 @@ pub unsafe fn ParseCrashingInputFilename(
                     c"../../third_party/fuzztest/src/common/crashing_input_filename.cc".as_ptr(),
                 ),
             );
-            StatusOr_InputFileComponents::absl_ctor_Status_ref_374_99855(ret, t_3.live());
+            <StatusOr<InputFileComponents>>::absl_ctor_Status_ref_374_99855(ret, t_3.live());
         }
         return;
     }
@@ -118,17 +121,17 @@ pub unsafe fn ParseCrashingInputFilename(
                 _of: std::marker::PhantomData,
             },
         );
-        string::__Cr_ctor_string_ref_c350e(
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(
             &raw mut (*v_8).crash_signature,
             /* crash_signature= */
             vector_string::op_index(&raw mut parts, vector_string::size(&raw const parts).wrapping_sub(2)),
         );
-        string::__Cr_ctor_string_ref_c350e(
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(
             &raw mut (*v_8).input_signature,
             /* input_signature= */
             vector_string::op_index(&raw mut parts, vector_string::size(&raw const parts).wrapping_sub(1)),
         );
-        StatusOr_InputFileComponents::ctor_InputFileComponents_0(ret, t_7.live());
+        <StatusOr<InputFileComponents>>::ctor_InputFileComponents_0(ret, t_7.live());
     }
 }
 
@@ -137,11 +140,11 @@ pub unsafe fn ParseCrashingInputFilename(
 pub struct InputFileComponents {
     /// The identifier that is used to keep track of the crash over time even if
     /// the crash signature or the crashing input changes.
-    pub bug_id: string,
+    pub bug_id: basic_string<i8>,
     /// The hash of the crash metadata used to deduplicate crashes.
-    pub crash_signature: string,
+    pub crash_signature: basic_string<i8>,
     /// The hash of the input.
-    pub input_signature: string,
+    pub input_signature: basic_string<i8>,
 }
 
 impl rt::Destroy for InputFileComponents {
@@ -152,15 +155,21 @@ impl rt::Destroy for InputFileComponents {
 impl InputFileComponents {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).bug_id, &raw mut (*p1).bug_id);
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).crash_signature, &raw mut (*p1).crash_signature);
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).input_signature, &raw mut (*p1).input_signature);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).bug_id, &raw mut (*p1).bug_id);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(
+            &raw mut (*this).crash_signature,
+            &raw mut (*p1).crash_signature,
+        );
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(
+            &raw mut (*this).input_signature,
+            &raw mut (*p1).input_signature,
+        );
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).input_signature);
-        string::__Cr_dtor_8796b(&raw mut (*this).crash_signature);
-        string::__Cr_dtor_8796b(&raw mut (*this).bug_id);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).input_signature);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).crash_signature);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).bug_id);
     }
 }

@@ -8,7 +8,7 @@
 use crate::imports::Json_dtor_17501;
 use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_Impl_1c7c5;
 use crate::lib::json::value::Value;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 
 /// * Interface for reading JSON from a char array.
 /// CharReader
@@ -17,7 +17,7 @@ use crate::lib::string::string;
 pub struct CharReader_vtable {
     pub destroy: unsafe extern "C" fn(*mut CharReader),
     pub delete: unsafe extern "C" fn(*mut CharReader),
-    pub parse: unsafe extern "C" fn(*mut CharReader, *const i8, *const i8, *mut Value, *mut string) -> bool,
+    pub parse: unsafe extern "C" fn(*mut CharReader, *const i8, *const i8, *mut Value, *mut basic_string<i8>) -> bool,
 }
 
 #[repr(C)]

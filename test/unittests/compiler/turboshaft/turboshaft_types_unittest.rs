@@ -12,14 +12,14 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::{vector_f32, vector_f64};
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::{CmpGTImpl_i32_i32, V8_Fatal};
 use crate::src::compiler::turboshaft::types::{
     FloatType, Type, WordType, turboshaft_kMaxSetSize_e2510, type_resolution_mode,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TurboshaftTypesTest;
-use crate::test_::unittests::test_utils::{TestWithNativeContext, WithZoneMixin};
+use crate::test_::unittests::test_utils::TestWithNativeContextAndZone;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -36,7 +36,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAsserti
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftTypesTest {
-    pub base: WithZoneMixin<TestWithNativeContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 #[repr(C)]
@@ -70,12 +70,12 @@ pub static TurboshaftTypesTest_VTABLE: rt::Const<(rt::VTable<TurboshaftTypesTest
 impl TurboshaftTypesTest {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) = &raw const TurboshaftTypesTest_VTABLE.0.0.slots as *const rt::Table;
     }
 }
@@ -131,7 +131,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -144,7 +144,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         25,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -171,7 +171,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -184,7 +184,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         26,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -211,7 +211,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -224,7 +224,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         27,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -244,7 +244,7 @@ impl TurboshaftTypesTest_Word32_Test {
                 assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
                     &WordType::<32>::Set_initializer_list_u32_ref(
                         initializer_list::<u32> { __begin_: &[0u32, 1] as *const [u32; 2] as *const u32, __size_: 2 },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -254,7 +254,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -267,7 +267,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         28,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -290,7 +290,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             __begin_: &[0u32, max_value] as *const [u32; 2] as *const u32,
                             __size_: 2,
                         },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -300,7 +300,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -313,7 +313,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         29,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -336,7 +336,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             __begin_: &[3u32, 9, max_value.wrapping_sub(1)] as *const [u32; 3] as *const u32,
                             __size_: 3,
                         },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -346,7 +346,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -359,7 +359,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         30,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -380,7 +380,7 @@ impl TurboshaftTypesTest_Word32_Test {
                     &WordType::<32>::Range(
                         0,
                         10,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -390,7 +390,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -403,7 +403,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         31,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -424,7 +424,7 @@ impl TurboshaftTypesTest_Word32_Test {
                     &WordType::<32>::Range(
                         800,
                         1200,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -434,7 +434,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -447,7 +447,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -468,7 +468,7 @@ impl TurboshaftTypesTest_Word32_Test {
                     &WordType::<32>::Range(
                         1,
                         max_value.wrapping_sub(1),
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -478,7 +478,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_33, Message);
-                    rt::temp!(t_36, string);
+                    rt::temp!(t_36, basic_string<i8>);
                     rt::temp!(t_35, AssertHelper);
                     Message::ctor(t_33.p());
                     let a_34 = t_33.live() as *const Message;
@@ -491,7 +491,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         33,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_36.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -512,7 +512,7 @@ impl TurboshaftTypesTest_Word32_Test {
                     &WordType::<32>::Range(
                         0,
                         max_value,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -522,7 +522,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_37, Message);
-                    rt::temp!(t_40, string);
+                    rt::temp!(t_40, basic_string<i8>);
                     rt::temp!(t_39, AssertHelper);
                     Message::ctor(t_37.p());
                     let a_38 = t_37.live() as *const Message;
@@ -535,7 +535,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         34,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_40.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -556,7 +556,7 @@ impl TurboshaftTypesTest_Word32_Test {
                     &WordType::<32>::Range(
                         max_value.wrapping_sub(20),
                         20,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -566,7 +566,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_41, Message);
-                    rt::temp!(t_44, string);
+                    rt::temp!(t_44, basic_string<i8>);
                     rt::temp!(t_43, AssertHelper);
                     Message::ctor(t_41.p());
                     let a_42 = t_41.live() as *const Message;
@@ -579,7 +579,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         35,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_44.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -600,7 +600,7 @@ impl TurboshaftTypesTest_Word32_Test {
                     &WordType::<32>::Range(
                         1000,
                         999,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -610,7 +610,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_45, Message);
-                    rt::temp!(t_48, string);
+                    rt::temp!(t_48, basic_string<i8>);
                     rt::temp!(t_47, AssertHelper);
                     Message::ctor(t_45.p());
                     let a_46 = t_45.live() as *const Message;
@@ -623,7 +623,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         36,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_48.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -650,7 +650,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_49, Message);
-                    rt::temp!(t_52, string);
+                    rt::temp!(t_52, basic_string<i8>);
                     rt::temp!(t_51, AssertHelper);
                     Message::ctor(t_49.p());
                     let a_50 = t_49.live() as *const Message;
@@ -663,7 +663,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         37,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_52.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -687,7 +687,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_53, Message);
-                    rt::temp!(t_56, string);
+                    rt::temp!(t_56, basic_string<i8>);
                     rt::temp!(t_55, AssertHelper);
                     Message::ctor(t_53.p());
                     let a_54 = t_53.live() as *const Message;
@@ -700,7 +700,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         38,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_56.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -719,7 +719,7 @@ impl TurboshaftTypesTest_Word32_Test {
         let t = WordType::<32>::Range(
             100,
             300,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -733,7 +733,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_57, Message);
-                    rt::temp!(t_60, string);
+                    rt::temp!(t_60, basic_string<i8>);
                     rt::temp!(t_59, AssertHelper);
                     Message::ctor(t_57.p());
                     let a_58 = t_57.live() as *const Message;
@@ -746,7 +746,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         44,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_60.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -773,7 +773,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_61, Message);
-                    rt::temp!(t_64, string);
+                    rt::temp!(t_64, basic_string<i8>);
                     rt::temp!(t_63, AssertHelper);
                     Message::ctor(t_61.p());
                     let a_62 = t_61.live() as *const Message;
@@ -786,7 +786,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         45,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_64.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -813,7 +813,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_65, Message);
-                    rt::temp!(t_68, string);
+                    rt::temp!(t_68, basic_string<i8>);
                     rt::temp!(t_67, AssertHelper);
                     Message::ctor(t_65.p());
                     let a_66 = t_65.live() as *const Message;
@@ -826,7 +826,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         46,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_68.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -853,7 +853,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_69, Message);
-                    rt::temp!(t_72, string);
+                    rt::temp!(t_72, basic_string<i8>);
                     rt::temp!(t_71, AssertHelper);
                     Message::ctor(t_69.p());
                     let a_70 = t_69.live() as *const Message;
@@ -866,7 +866,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         47,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_72.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -893,7 +893,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_73, Message);
-                    rt::temp!(t_76, string);
+                    rt::temp!(t_76, basic_string<i8>);
                     rt::temp!(t_75, AssertHelper);
                     Message::ctor(t_73.p());
                     let a_74 = t_73.live() as *const Message;
@@ -906,7 +906,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         48,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_76.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -933,7 +933,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_77, Message);
-                    rt::temp!(t_80, string);
+                    rt::temp!(t_80, basic_string<i8>);
                     rt::temp!(t_79, AssertHelper);
                     Message::ctor(t_77.p());
                     let a_78 = t_77.live() as *const Message;
@@ -946,7 +946,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         49,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_80.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -966,7 +966,7 @@ impl TurboshaftTypesTest_Word32_Test {
                 assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
                     &WordType::<32>::Set_initializer_list_u32_ref(
                         initializer_list::<u32> { __begin_: &[0u32, 150] as *const [u32; 2] as *const u32, __size_: 2 },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -976,7 +976,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_81, Message);
-                    rt::temp!(t_84, string);
+                    rt::temp!(t_84, basic_string<i8>);
                     rt::temp!(t_83, AssertHelper);
                     Message::ctor(t_81.p());
                     let a_82 = t_81.live() as *const Message;
@@ -989,7 +989,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         50,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_84.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1012,7 +1012,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             __begin_: &[99u32, 100] as *const [u32; 2] as *const u32,
                             __size_: 2,
                         },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -1022,7 +1022,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_85, Message);
-                    rt::temp!(t_88, string);
+                    rt::temp!(t_88, basic_string<i8>);
                     rt::temp!(t_87, AssertHelper);
                     Message::ctor(t_85.p());
                     let a_86 = t_85.live() as *const Message;
@@ -1035,7 +1035,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         51,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_88.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1058,7 +1058,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             __begin_: &[100u32, 105] as *const [u32; 2] as *const u32,
                             __size_: 2,
                         },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -1068,7 +1068,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_89, Message);
-                    rt::temp!(t_92, string);
+                    rt::temp!(t_92, basic_string<i8>);
                     rt::temp!(t_91, AssertHelper);
                     Message::ctor(t_89.p());
                     let a_90 = t_89.live() as *const Message;
@@ -1081,7 +1081,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         52,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_92.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1104,7 +1104,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             __begin_: &[150u32, 200, 250] as *const [u32; 3] as *const u32,
                             __size_: 3,
                         },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -1114,7 +1114,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_93, Message);
-                    rt::temp!(t_96, string);
+                    rt::temp!(t_96, basic_string<i8>);
                     rt::temp!(t_95, AssertHelper);
                     Message::ctor(t_93.p());
                     let a_94 = t_93.live() as *const Message;
@@ -1127,7 +1127,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         53,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_96.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1150,7 +1150,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             __begin_: &[150u32, 300] as *const [u32; 2] as *const u32,
                             __size_: 2,
                         },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -1160,7 +1160,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_97, Message);
-                    rt::temp!(t_100, string);
+                    rt::temp!(t_100, basic_string<i8>);
                     rt::temp!(t_99, AssertHelper);
                     Message::ctor(t_97.p());
                     let a_98 = t_97.live() as *const Message;
@@ -1173,7 +1173,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         54,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_100.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1196,7 +1196,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             __begin_: &[300u32, 301] as *const [u32; 2] as *const u32,
                             __size_: 2,
                         },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -1206,7 +1206,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_101, Message);
-                    rt::temp!(t_104, string);
+                    rt::temp!(t_104, basic_string<i8>);
                     rt::temp!(t_103, AssertHelper);
                     Message::ctor(t_101.p());
                     let a_102 = t_101.live() as *const Message;
@@ -1219,7 +1219,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         55,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_104.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1240,7 +1240,7 @@ impl TurboshaftTypesTest_Word32_Test {
                     &WordType::<32>::Range(
                         50,
                         150,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -1250,7 +1250,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_105, Message);
-                    rt::temp!(t_108, string);
+                    rt::temp!(t_108, basic_string<i8>);
                     rt::temp!(t_107, AssertHelper);
                     Message::ctor(t_105.p());
                     let a_106 = t_105.live() as *const Message;
@@ -1263,7 +1263,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         56,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_108.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1284,7 +1284,7 @@ impl TurboshaftTypesTest_Word32_Test {
                     &WordType::<32>::Range(
                         99,
                         150,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -1294,7 +1294,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_109, Message);
-                    rt::temp!(t_112, string);
+                    rt::temp!(t_112, basic_string<i8>);
                     rt::temp!(t_111, AssertHelper);
                     Message::ctor(t_109.p());
                     let a_110 = t_109.live() as *const Message;
@@ -1307,7 +1307,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         57,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_112.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1328,7 +1328,7 @@ impl TurboshaftTypesTest_Word32_Test {
                     &WordType::<32>::Range(
                         100,
                         150,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -1338,7 +1338,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_113, Message);
-                    rt::temp!(t_116, string);
+                    rt::temp!(t_116, basic_string<i8>);
                     rt::temp!(t_115, AssertHelper);
                     Message::ctor(t_113.p());
                     let a_114 = t_113.live() as *const Message;
@@ -1351,7 +1351,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         58,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_116.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1372,7 +1372,7 @@ impl TurboshaftTypesTest_Word32_Test {
                     &WordType::<32>::Range(
                         150,
                         250,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -1382,7 +1382,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_117, Message);
-                    rt::temp!(t_120, string);
+                    rt::temp!(t_120, basic_string<i8>);
                     rt::temp!(t_119, AssertHelper);
                     Message::ctor(t_117.p());
                     let a_118 = t_117.live() as *const Message;
@@ -1395,7 +1395,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         59,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_120.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1416,7 +1416,7 @@ impl TurboshaftTypesTest_Word32_Test {
                     &WordType::<32>::Range(
                         250,
                         300,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -1426,7 +1426,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_121, Message);
-                    rt::temp!(t_124, string);
+                    rt::temp!(t_124, basic_string<i8>);
                     rt::temp!(t_123, AssertHelper);
                     Message::ctor(t_121.p());
                     let a_122 = t_121.live() as *const Message;
@@ -1439,7 +1439,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         60,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_124.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1460,7 +1460,7 @@ impl TurboshaftTypesTest_Word32_Test {
                     &WordType::<32>::Range(
                         250,
                         301,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -1470,7 +1470,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_125, Message);
-                    rt::temp!(t_128, string);
+                    rt::temp!(t_128, basic_string<i8>);
                     rt::temp!(t_127, AssertHelper);
                     Message::ctor(t_125.p());
                     let a_126 = t_125.live() as *const Message;
@@ -1483,7 +1483,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         61,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_128.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1504,7 +1504,7 @@ impl TurboshaftTypesTest_Word32_Test {
                     &WordType::<32>::Range(
                         99,
                         301,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -1514,7 +1514,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_129, Message);
-                    rt::temp!(t_132, string);
+                    rt::temp!(t_132, basic_string<i8>);
                     rt::temp!(t_131, AssertHelper);
                     Message::ctor(t_129.p());
                     let a_130 = t_129.live() as *const Message;
@@ -1527,7 +1527,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         62,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_132.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1548,7 +1548,7 @@ impl TurboshaftTypesTest_Word32_Test {
                     &WordType::<32>::Range(
                         800,
                         9000,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -1558,7 +1558,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_133, Message);
-                    rt::temp!(t_136, string);
+                    rt::temp!(t_136, basic_string<i8>);
                     rt::temp!(t_135, AssertHelper);
                     Message::ctor(t_133.p());
                     let a_134 = t_133.live() as *const Message;
@@ -1571,7 +1571,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         63,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_136.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1592,7 +1592,7 @@ impl TurboshaftTypesTest_Word32_Test {
                     &WordType::<32>::Range(
                         max_value.wrapping_sub(100),
                         100,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -1602,7 +1602,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_137, Message);
-                    rt::temp!(t_140, string);
+                    rt::temp!(t_140, basic_string<i8>);
                     rt::temp!(t_139, AssertHelper);
                     Message::ctor(t_137.p());
                     let a_138 = t_137.live() as *const Message;
@@ -1615,7 +1615,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         65,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_140.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1636,7 +1636,7 @@ impl TurboshaftTypesTest_Word32_Test {
                     &WordType::<32>::Range(
                         250,
                         200,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -1646,7 +1646,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_141, Message);
-                    rt::temp!(t_144, string);
+                    rt::temp!(t_144, basic_string<i8>);
                     rt::temp!(t_143, AssertHelper);
                     Message::ctor(t_141.p());
                     let a_142 = t_141.live() as *const Message;
@@ -1659,7 +1659,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         66,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_144.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1686,7 +1686,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_145, Message);
-                    rt::temp!(t_148, string);
+                    rt::temp!(t_148, basic_string<i8>);
                     rt::temp!(t_147, AssertHelper);
                     Message::ctor(t_145.p());
                     let a_146 = t_145.live() as *const Message;
@@ -1699,7 +1699,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         67,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_148.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1723,7 +1723,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_149, Message);
-                    rt::temp!(t_152, string);
+                    rt::temp!(t_152, basic_string<i8>);
                     rt::temp!(t_151, AssertHelper);
                     Message::ctor(t_149.p());
                     let a_150 = t_149.live() as *const Message;
@@ -1736,7 +1736,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         68,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_152.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1756,7 +1756,7 @@ impl TurboshaftTypesTest_Word32_Test {
         let t = WordType::<32>::Range(
             large_value,
             800,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -1770,7 +1770,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_153, Message);
-                    rt::temp!(t_156, string);
+                    rt::temp!(t_156, basic_string<i8>);
                     rt::temp!(t_155, AssertHelper);
                     Message::ctor(t_153.p());
                     let a_154 = t_153.live() as *const Message;
@@ -1783,7 +1783,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         75,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_156.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1810,7 +1810,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_157, Message);
-                    rt::temp!(t_160, string);
+                    rt::temp!(t_160, basic_string<i8>);
                     rt::temp!(t_159, AssertHelper);
                     Message::ctor(t_157.p());
                     let a_158 = t_157.live() as *const Message;
@@ -1823,7 +1823,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         76,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_160.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1850,7 +1850,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_161, Message);
-                    rt::temp!(t_164, string);
+                    rt::temp!(t_164, basic_string<i8>);
                     rt::temp!(t_163, AssertHelper);
                     Message::ctor(t_161.p());
                     let a_162 = t_161.live() as *const Message;
@@ -1863,7 +1863,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         77,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_164.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1890,7 +1890,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_165, Message);
-                    rt::temp!(t_168, string);
+                    rt::temp!(t_168, basic_string<i8>);
                     rt::temp!(t_167, AssertHelper);
                     Message::ctor(t_165.p());
                     let a_166 = t_165.live() as *const Message;
@@ -1903,7 +1903,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         78,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_168.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1930,7 +1930,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_169, Message);
-                    rt::temp!(t_172, string);
+                    rt::temp!(t_172, basic_string<i8>);
                     rt::temp!(t_171, AssertHelper);
                     Message::ctor(t_169.p());
                     let a_170 = t_169.live() as *const Message;
@@ -1943,7 +1943,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         79,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_172.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1970,7 +1970,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_173, Message);
-                    rt::temp!(t_176, string);
+                    rt::temp!(t_176, basic_string<i8>);
                     rt::temp!(t_175, AssertHelper);
                     Message::ctor(t_173.p());
                     let a_174 = t_173.live() as *const Message;
@@ -1983,7 +1983,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         80,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_176.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2010,7 +2010,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_177, Message);
-                    rt::temp!(t_180, string);
+                    rt::temp!(t_180, basic_string<i8>);
                     rt::temp!(t_179, AssertHelper);
                     Message::ctor(t_177.p());
                     let a_178 = t_177.live() as *const Message;
@@ -2023,7 +2023,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         81,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_180.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2050,7 +2050,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_181, Message);
-                    rt::temp!(t_184, string);
+                    rt::temp!(t_184, basic_string<i8>);
                     rt::temp!(t_183, AssertHelper);
                     Message::ctor(t_181.p());
                     let a_182 = t_181.live() as *const Message;
@@ -2063,7 +2063,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         82,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_184.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2083,7 +2083,7 @@ impl TurboshaftTypesTest_Word32_Test {
                 assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
                     &WordType::<32>::Set_initializer_list_u32_ref(
                         initializer_list::<u32> { __begin_: &[0u32, 800] as *const [u32; 2] as *const u32, __size_: 2 },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -2093,7 +2093,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_185, Message);
-                    rt::temp!(t_188, string);
+                    rt::temp!(t_188, basic_string<i8>);
                     rt::temp!(t_187, AssertHelper);
                     Message::ctor(t_185.p());
                     let a_186 = t_185.live() as *const Message;
@@ -2106,7 +2106,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         83,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_188.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2126,7 +2126,7 @@ impl TurboshaftTypesTest_Word32_Test {
                 assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
                     &WordType::<32>::Set_initializer_list_u32_ref(
                         initializer_list::<u32> { __begin_: &[0u32, 801] as *const [u32; 2] as *const u32, __size_: 2 },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -2136,7 +2136,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_189, Message);
-                    rt::temp!(t_192, string);
+                    rt::temp!(t_192, basic_string<i8>);
                     rt::temp!(t_191, AssertHelper);
                     Message::ctor(t_189.p());
                     let a_190 = t_189.live() as *const Message;
@@ -2149,7 +2149,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         84,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_192.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2172,7 +2172,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             __begin_: &[0u32, 600, 900] as *const [u32; 3] as *const u32,
                             __size_: 3,
                         },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -2182,7 +2182,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_193, Message);
-                    rt::temp!(t_196, string);
+                    rt::temp!(t_196, basic_string<i8>);
                     rt::temp!(t_195, AssertHelper);
                     Message::ctor(t_193.p());
                     let a_194 = t_193.live() as *const Message;
@@ -2195,7 +2195,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         85,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_196.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2218,7 +2218,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             __begin_: &[0u32, max_value] as *const [u32; 2] as *const u32,
                             __size_: 2,
                         },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -2228,7 +2228,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_197, Message);
-                    rt::temp!(t_200, string);
+                    rt::temp!(t_200, basic_string<i8>);
                     rt::temp!(t_199, AssertHelper);
                     Message::ctor(t_197.p());
                     let a_198 = t_197.live() as *const Message;
@@ -2241,7 +2241,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         86,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_200.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2264,7 +2264,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             __begin_: &[100u32, max_value.wrapping_sub(100)] as *const [u32; 2] as *const u32,
                             __size_: 2,
                         },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -2274,7 +2274,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_201, Message);
-                    rt::temp!(t_204, string);
+                    rt::temp!(t_204, basic_string<i8>);
                     rt::temp!(t_203, AssertHelper);
                     Message::ctor(t_201.p());
                     let a_202 = t_201.live() as *const Message;
@@ -2287,7 +2287,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         87,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_204.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2311,7 +2311,7 @@ impl TurboshaftTypesTest_Word32_Test {
                                 as *const u32,
                             __size_: 2,
                         },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -2321,7 +2321,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_205, Message);
-                    rt::temp!(t_208, string);
+                    rt::temp!(t_208, basic_string<i8>);
                     rt::temp!(t_207, AssertHelper);
                     Message::ctor(t_205.p());
                     let a_206 = t_205.live() as *const Message;
@@ -2334,7 +2334,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         89,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_208.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2359,7 +2359,7 @@ impl TurboshaftTypesTest_Word32_Test {
                                 as *const [u32; 3] as *const u32,
                             __size_: 3,
                         },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -2369,7 +2369,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_209, Message);
-                    rt::temp!(t_212, string);
+                    rt::temp!(t_212, basic_string<i8>);
                     rt::temp!(t_211, AssertHelper);
                     Message::ctor(t_209.p());
                     let a_210 = t_209.live() as *const Message;
@@ -2382,7 +2382,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         92,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_212.p(), &raw const gtest_are_.assertion_result, c"Word32Type::Set({large_value, large_value + 5, max_value - 5}, zone()) .IsSubtypeOf(t)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_212.live()
                         }),
@@ -2397,7 +2397,7 @@ impl TurboshaftTypesTest_Word32_Test {
                     &WordType::<32>::Range(
                         0,
                         800,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -2407,7 +2407,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_213, Message);
-                    rt::temp!(t_216, string);
+                    rt::temp!(t_216, basic_string<i8>);
                     rt::temp!(t_215, AssertHelper);
                     Message::ctor(t_213.p());
                     let a_214 = t_213.live() as *const Message;
@@ -2420,7 +2420,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         93,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_216.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2441,7 +2441,7 @@ impl TurboshaftTypesTest_Word32_Test {
                     &WordType::<32>::Range(
                         100,
                         300,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -2451,7 +2451,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_217, Message);
-                    rt::temp!(t_220, string);
+                    rt::temp!(t_220, basic_string<i8>);
                     rt::temp!(t_219, AssertHelper);
                     Message::ctor(t_217.p());
                     let a_218 = t_217.live() as *const Message;
@@ -2464,7 +2464,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         94,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_220.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2485,7 +2485,7 @@ impl TurboshaftTypesTest_Word32_Test {
                     &WordType::<32>::Range(
                         0,
                         801,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -2495,7 +2495,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_221, Message);
-                    rt::temp!(t_224, string);
+                    rt::temp!(t_224, basic_string<i8>);
                     rt::temp!(t_223, AssertHelper);
                     Message::ctor(t_221.p());
                     let a_222 = t_221.live() as *const Message;
@@ -2508,7 +2508,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         95,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_224.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2529,7 +2529,7 @@ impl TurboshaftTypesTest_Word32_Test {
                     &WordType::<32>::Range(
                         200,
                         max_value.wrapping_sub(200),
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -2539,7 +2539,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_225, Message);
-                    rt::temp!(t_228, string);
+                    rt::temp!(t_228, basic_string<i8>);
                     rt::temp!(t_227, AssertHelper);
                     Message::ctor(t_225.p());
                     let a_226 = t_225.live() as *const Message;
@@ -2552,7 +2552,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         97,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_228.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2573,7 +2573,7 @@ impl TurboshaftTypesTest_Word32_Test {
                     &WordType::<32>::Range(
                         large_value.wrapping_sub(1),
                         max_value,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -2583,7 +2583,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_229, Message);
-                    rt::temp!(t_232, string);
+                    rt::temp!(t_232, basic_string<i8>);
                     rt::temp!(t_231, AssertHelper);
                     Message::ctor(t_229.p());
                     let a_230 = t_229.live() as *const Message;
@@ -2596,7 +2596,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         99,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_232.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2617,7 +2617,7 @@ impl TurboshaftTypesTest_Word32_Test {
                     &WordType::<32>::Range(
                         large_value,
                         max_value,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -2627,7 +2627,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_233, Message);
-                    rt::temp!(t_236, string);
+                    rt::temp!(t_236, basic_string<i8>);
                     rt::temp!(t_235, AssertHelper);
                     Message::ctor(t_233.p());
                     let a_234 = t_233.live() as *const Message;
@@ -2640,7 +2640,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         101,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_236.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2661,7 +2661,7 @@ impl TurboshaftTypesTest_Word32_Test {
                     &WordType::<32>::Range(
                         large_value.wrapping_add(100),
                         max_value.wrapping_sub(100),
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -2671,7 +2671,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_237, Message);
-                    rt::temp!(t_240, string);
+                    rt::temp!(t_240, basic_string<i8>);
                     rt::temp!(t_239, AssertHelper);
                     Message::ctor(t_237.p());
                     let a_238 = t_237.live() as *const Message;
@@ -2684,7 +2684,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         103,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_240.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2706,7 +2706,7 @@ impl TurboshaftTypesTest_Word32_Test {
                     &WordType::<32>::Range(
                         large_value,
                         800,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -2716,7 +2716,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_241, Message);
-                    rt::temp!(t_244, string);
+                    rt::temp!(t_244, basic_string<i8>);
                     rt::temp!(t_243, AssertHelper);
                     Message::ctor(t_241.p());
                     let a_242 = t_241.live() as *const Message;
@@ -2729,7 +2729,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         104,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_244.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2750,7 +2750,7 @@ impl TurboshaftTypesTest_Word32_Test {
                     &WordType::<32>::Range(
                         large_value.wrapping_add(100),
                         700,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -2760,7 +2760,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_245, Message);
-                    rt::temp!(t_248, string);
+                    rt::temp!(t_248, basic_string<i8>);
                     rt::temp!(t_247, AssertHelper);
                     Message::ctor(t_245.p());
                     let a_246 = t_245.live() as *const Message;
@@ -2773,7 +2773,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         106,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_248.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2794,7 +2794,7 @@ impl TurboshaftTypesTest_Word32_Test {
                     &WordType::<32>::Range(
                         large_value.wrapping_sub(1),
                         799,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -2804,7 +2804,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_249, Message);
-                    rt::temp!(t_252, string);
+                    rt::temp!(t_252, basic_string<i8>);
                     rt::temp!(t_251, AssertHelper);
                     Message::ctor(t_249.p());
                     let a_250 = t_249.live() as *const Message;
@@ -2817,7 +2817,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         108,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_252.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2838,7 +2838,7 @@ impl TurboshaftTypesTest_Word32_Test {
                     &WordType::<32>::Range(
                         large_value.wrapping_add(1),
                         801,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -2848,7 +2848,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_253, Message);
-                    rt::temp!(t_256, string);
+                    rt::temp!(t_256, basic_string<i8>);
                     rt::temp!(t_255, AssertHelper);
                     Message::ctor(t_253.p());
                     let a_254 = t_253.live() as *const Message;
@@ -2861,7 +2861,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         110,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_256.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2882,7 +2882,7 @@ impl TurboshaftTypesTest_Word32_Test {
                     &WordType::<32>::Range(
                         5000,
                         100,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -2892,7 +2892,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_257, Message);
-                    rt::temp!(t_260, string);
+                    rt::temp!(t_260, basic_string<i8>);
                     rt::temp!(t_259, AssertHelper);
                     Message::ctor(t_257.p());
                     let a_258 = t_257.live() as *const Message;
@@ -2905,7 +2905,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         111,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_260.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2932,7 +2932,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_261, Message);
-                    rt::temp!(t_264, string);
+                    rt::temp!(t_264, basic_string<i8>);
                     rt::temp!(t_263, AssertHelper);
                     Message::ctor(t_261.p());
                     let a_262 = t_261.live() as *const Message;
@@ -2945,7 +2945,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         112,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_264.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2969,7 +2969,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_265, Message);
-                    rt::temp!(t_268, string);
+                    rt::temp!(t_268, basic_string<i8>);
                     rt::temp!(t_267, AssertHelper);
                     Message::ctor(t_265.p());
                     let a_266 = t_265.live() as *const Message;
@@ -2982,7 +2982,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         113,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_268.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3002,7 +3002,7 @@ impl TurboshaftTypesTest_Word32_Test {
         rt::check!(_cmp, V8_Fatal, c"Word32Type::kMaxSetSize > 2");
         let t = WordType::<32>::Set_initializer_list_u32_ref(
             initializer_list::<u32> { __begin_: &[4u32, 890] as *const [u32; 2] as *const u32, __size_: 2 },
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -3016,7 +3016,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_269, Message);
-                    rt::temp!(t_272, string);
+                    rt::temp!(t_272, basic_string<i8>);
                     rt::temp!(t_271, AssertHelper);
                     Message::ctor(t_269.p());
                     let a_270 = t_269.live() as *const Message;
@@ -3029,7 +3029,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         120,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_272.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3056,7 +3056,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_273, Message);
-                    rt::temp!(t_276, string);
+                    rt::temp!(t_276, basic_string<i8>);
                     rt::temp!(t_275, AssertHelper);
                     Message::ctor(t_273.p());
                     let a_274 = t_273.live() as *const Message;
@@ -3069,7 +3069,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         121,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_276.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3096,7 +3096,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_277, Message);
-                    rt::temp!(t_280, string);
+                    rt::temp!(t_280, basic_string<i8>);
                     rt::temp!(t_279, AssertHelper);
                     Message::ctor(t_277.p());
                     let a_278 = t_277.live() as *const Message;
@@ -3109,7 +3109,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         122,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_280.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3136,7 +3136,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_281, Message);
-                    rt::temp!(t_284, string);
+                    rt::temp!(t_284, basic_string<i8>);
                     rt::temp!(t_283, AssertHelper);
                     Message::ctor(t_281.p());
                     let a_282 = t_281.live() as *const Message;
@@ -3149,7 +3149,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         123,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_284.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3176,7 +3176,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_285, Message);
-                    rt::temp!(t_288, string);
+                    rt::temp!(t_288, basic_string<i8>);
                     rt::temp!(t_287, AssertHelper);
                     Message::ctor(t_285.p());
                     let a_286 = t_285.live() as *const Message;
@@ -3189,7 +3189,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         124,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_288.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3216,7 +3216,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_289, Message);
-                    rt::temp!(t_292, string);
+                    rt::temp!(t_292, basic_string<i8>);
                     rt::temp!(t_291, AssertHelper);
                     Message::ctor(t_289.p());
                     let a_290 = t_289.live() as *const Message;
@@ -3229,7 +3229,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         125,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_292.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3249,7 +3249,7 @@ impl TurboshaftTypesTest_Word32_Test {
                 assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
                     &WordType::<32>::Set_initializer_list_u32_ref(
                         initializer_list::<u32> { __begin_: &[0u32, 4] as *const [u32; 2] as *const u32, __size_: 2 },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -3259,7 +3259,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_293, Message);
-                    rt::temp!(t_296, string);
+                    rt::temp!(t_296, basic_string<i8>);
                     rt::temp!(t_295, AssertHelper);
                     Message::ctor(t_293.p());
                     let a_294 = t_293.live() as *const Message;
@@ -3272,7 +3272,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         126,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_296.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3292,7 +3292,7 @@ impl TurboshaftTypesTest_Word32_Test {
                 assertion_result: AssertionResult::new_bool_0(!WordType::<32>::IsSubtypeOf(
                     &WordType::<32>::Set_initializer_list_u32_ref(
                         initializer_list::<u32> { __begin_: &[4u32, 90] as *const [u32; 2] as *const u32, __size_: 2 },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -3302,7 +3302,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_297, Message);
-                    rt::temp!(t_300, string);
+                    rt::temp!(t_300, basic_string<i8>);
                     rt::temp!(t_299, AssertHelper);
                     Message::ctor(t_297.p());
                     let a_298 = t_297.live() as *const Message;
@@ -3315,7 +3315,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         127,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_300.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3335,7 +3335,7 @@ impl TurboshaftTypesTest_Word32_Test {
                 assertion_result: AssertionResult::new_bool_0(WordType::<32>::IsSubtypeOf(
                     &WordType::<32>::Set_initializer_list_u32_ref(
                         initializer_list::<u32> { __begin_: &[4u32, 890] as *const [u32; 2] as *const u32, __size_: 2 },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -3345,7 +3345,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_301, Message);
-                    rt::temp!(t_304, string);
+                    rt::temp!(t_304, basic_string<i8>);
                     rt::temp!(t_303, AssertHelper);
                     Message::ctor(t_301.p());
                     let a_302 = t_301.live() as *const Message;
@@ -3358,7 +3358,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         128,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_304.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3381,7 +3381,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             __begin_: &[0u32, 4, 890] as *const [u32; 3] as *const u32,
                             __size_: 3,
                         },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -3391,7 +3391,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_305, Message);
-                    rt::temp!(t_308, string);
+                    rt::temp!(t_308, basic_string<i8>);
                     rt::temp!(t_307, AssertHelper);
                     Message::ctor(t_305.p());
                     let a_306 = t_305.live() as *const Message;
@@ -3404,7 +3404,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         129,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_308.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3427,7 +3427,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             __begin_: &[4u32, 890, 1000] as *const [u32; 3] as *const u32,
                             __size_: 3,
                         },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -3437,7 +3437,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_309, Message);
-                    rt::temp!(t_312, string);
+                    rt::temp!(t_312, basic_string<i8>);
                     rt::temp!(t_311, AssertHelper);
                     Message::ctor(t_309.p());
                     let a_310 = t_309.live() as *const Message;
@@ -3450,7 +3450,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         130,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_312.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3473,7 +3473,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             __begin_: &[890u32, max_value] as *const [u32; 2] as *const u32,
                             __size_: 2,
                         },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -3483,7 +3483,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_313, Message);
-                    rt::temp!(t_316, string);
+                    rt::temp!(t_316, basic_string<i8>);
                     rt::temp!(t_315, AssertHelper);
                     Message::ctor(t_313.p());
                     let a_314 = t_313.live() as *const Message;
@@ -3496,7 +3496,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         131,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_316.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3517,7 +3517,7 @@ impl TurboshaftTypesTest_Word32_Test {
                     &WordType::<32>::Range(
                         0,
                         100,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -3527,7 +3527,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_317, Message);
-                    rt::temp!(t_320, string);
+                    rt::temp!(t_320, basic_string<i8>);
                     rt::temp!(t_319, AssertHelper);
                     Message::ctor(t_317.p());
                     let a_318 = t_317.live() as *const Message;
@@ -3540,7 +3540,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         132,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_320.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3561,7 +3561,7 @@ impl TurboshaftTypesTest_Word32_Test {
                     &WordType::<32>::Range(
                         4,
                         890,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -3571,7 +3571,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_321, Message);
-                    rt::temp!(t_324, string);
+                    rt::temp!(t_324, basic_string<i8>);
                     rt::temp!(t_323, AssertHelper);
                     Message::ctor(t_321.p());
                     let a_322 = t_321.live() as *const Message;
@@ -3584,7 +3584,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         133,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_324.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3605,7 +3605,7 @@ impl TurboshaftTypesTest_Word32_Test {
                     &WordType::<32>::Range(
                         800,
                         900,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -3615,7 +3615,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_325, Message);
-                    rt::temp!(t_328, string);
+                    rt::temp!(t_328, basic_string<i8>);
                     rt::temp!(t_327, AssertHelper);
                     Message::ctor(t_325.p());
                     let a_326 = t_325.live() as *const Message;
@@ -3628,7 +3628,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         134,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_328.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3649,7 +3649,7 @@ impl TurboshaftTypesTest_Word32_Test {
                     &WordType::<32>::Range(
                         800,
                         100,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -3659,7 +3659,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_329, Message);
-                    rt::temp!(t_332, string);
+                    rt::temp!(t_332, basic_string<i8>);
                     rt::temp!(t_331, AssertHelper);
                     Message::ctor(t_329.p());
                     let a_330 = t_329.live() as *const Message;
@@ -3672,7 +3672,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         135,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_332.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3693,7 +3693,7 @@ impl TurboshaftTypesTest_Word32_Test {
                     &WordType::<32>::Range(
                         890,
                         4,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -3703,7 +3703,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_333, Message);
-                    rt::temp!(t_336, string);
+                    rt::temp!(t_336, basic_string<i8>);
                     rt::temp!(t_335, AssertHelper);
                     Message::ctor(t_333.p());
                     let a_334 = t_333.live() as *const Message;
@@ -3716,7 +3716,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         136,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_336.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3737,7 +3737,7 @@ impl TurboshaftTypesTest_Word32_Test {
                     &WordType::<32>::Range(
                         max_value.wrapping_sub(5),
                         4,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -3747,7 +3747,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_337, Message);
-                    rt::temp!(t_340, string);
+                    rt::temp!(t_340, basic_string<i8>);
                     rt::temp!(t_339, AssertHelper);
                     Message::ctor(t_337.p());
                     let a_338 = t_337.live() as *const Message;
@@ -3760,7 +3760,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         137,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_340.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3787,7 +3787,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_341, Message);
-                    rt::temp!(t_344, string);
+                    rt::temp!(t_344, basic_string<i8>);
                     rt::temp!(t_343, AssertHelper);
                     Message::ctor(t_341.p());
                     let a_342 = t_341.live() as *const Message;
@@ -3800,7 +3800,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         138,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_344.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3824,7 +3824,7 @@ impl TurboshaftTypesTest_Word32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_345, Message);
-                    rt::temp!(t_348, string);
+                    rt::temp!(t_348, basic_string<i8>);
                     rt::temp!(t_347, AssertHelper);
                     Message::ctor(t_345.p());
                     let a_346 = t_345.live() as *const Message;
@@ -3837,7 +3837,7 @@ impl TurboshaftTypesTest_Word32_Test {
                             _of: std::marker::PhantomData,
                         },
                         139,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_348.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3866,11 +3866,11 @@ pub static TurboshaftTypesTest_Word32_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_TurboshaftTypesTest_Word32_Test_test_info_() {
     *TurboshaftTypesTest_Word32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b65c);
-        string::ctor_0(t_1.p(), c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Word32".as_ptr(),
@@ -3880,7 +3880,7 @@ pub unsafe fn start_TurboshaftTypesTest_Word32_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3967,7 +3967,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -3980,7 +3980,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         149,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4007,7 +4007,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -4020,7 +4020,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         150,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4047,7 +4047,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -4060,7 +4060,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         151,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4083,7 +4083,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             __begin_: &[0usize, 1] as *const [usize; 2] as *const usize,
                             __size_: 2,
                         },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -4093,7 +4093,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -4106,7 +4106,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         152,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4129,7 +4129,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             __begin_: &[0usize, max_value] as *const [usize; 2] as *const usize,
                             __size_: 2,
                         },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -4139,7 +4139,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -4152,7 +4152,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         153,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4175,7 +4175,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             __begin_: &[3usize, 9, max_value.wrapping_sub(1)] as *const [usize; 3] as *const usize,
                             __size_: 3,
                         },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -4185,7 +4185,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -4198,7 +4198,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         154,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4219,7 +4219,7 @@ impl TurboshaftTypesTest_Word64_Test {
                     &WordType::<64>::Range_usize(
                         0,
                         10,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -4229,7 +4229,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -4242,7 +4242,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         155,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4263,7 +4263,7 @@ impl TurboshaftTypesTest_Word64_Test {
                     &WordType::<64>::Range_usize(
                         800,
                         1200,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -4273,7 +4273,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -4286,7 +4286,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         156,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4307,7 +4307,7 @@ impl TurboshaftTypesTest_Word64_Test {
                     &WordType::<64>::Range_usize(
                         1,
                         max_value.wrapping_sub(1),
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -4317,7 +4317,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_33, Message);
-                    rt::temp!(t_36, string);
+                    rt::temp!(t_36, basic_string<i8>);
                     rt::temp!(t_35, AssertHelper);
                     Message::ctor(t_33.p());
                     let a_34 = t_33.live() as *const Message;
@@ -4330,7 +4330,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         157,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_36.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4351,7 +4351,7 @@ impl TurboshaftTypesTest_Word64_Test {
                     &WordType::<64>::Range_usize(
                         0,
                         max_value,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -4361,7 +4361,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_37, Message);
-                    rt::temp!(t_40, string);
+                    rt::temp!(t_40, basic_string<i8>);
                     rt::temp!(t_39, AssertHelper);
                     Message::ctor(t_37.p());
                     let a_38 = t_37.live() as *const Message;
@@ -4374,7 +4374,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         158,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_40.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4395,7 +4395,7 @@ impl TurboshaftTypesTest_Word64_Test {
                     &WordType::<64>::Range_usize(
                         max_value.wrapping_sub(20),
                         20,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -4405,7 +4405,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_41, Message);
-                    rt::temp!(t_44, string);
+                    rt::temp!(t_44, basic_string<i8>);
                     rt::temp!(t_43, AssertHelper);
                     Message::ctor(t_41.p());
                     let a_42 = t_41.live() as *const Message;
@@ -4418,7 +4418,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         159,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_44.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4439,7 +4439,7 @@ impl TurboshaftTypesTest_Word64_Test {
                     &WordType::<64>::Range_usize(
                         1000,
                         999,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -4449,7 +4449,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_45, Message);
-                    rt::temp!(t_48, string);
+                    rt::temp!(t_48, basic_string<i8>);
                     rt::temp!(t_47, AssertHelper);
                     Message::ctor(t_45.p());
                     let a_46 = t_45.live() as *const Message;
@@ -4462,7 +4462,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         160,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_48.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4489,7 +4489,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_49, Message);
-                    rt::temp!(t_52, string);
+                    rt::temp!(t_52, basic_string<i8>);
                     rt::temp!(t_51, AssertHelper);
                     Message::ctor(t_49.p());
                     let a_50 = t_49.live() as *const Message;
@@ -4502,7 +4502,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         161,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_52.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4529,7 +4529,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_53, Message);
-                    rt::temp!(t_56, string);
+                    rt::temp!(t_56, basic_string<i8>);
                     rt::temp!(t_55, AssertHelper);
                     Message::ctor(t_53.p());
                     let a_54 = t_53.live() as *const Message;
@@ -4542,7 +4542,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         162,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_56.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4561,7 +4561,7 @@ impl TurboshaftTypesTest_Word64_Test {
         let t = WordType::<64>::Range_usize(
             100,
             300,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -4575,7 +4575,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_57, Message);
-                    rt::temp!(t_60, string);
+                    rt::temp!(t_60, basic_string<i8>);
                     rt::temp!(t_59, AssertHelper);
                     Message::ctor(t_57.p());
                     let a_58 = t_57.live() as *const Message;
@@ -4588,7 +4588,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         168,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_60.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4615,7 +4615,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_61, Message);
-                    rt::temp!(t_64, string);
+                    rt::temp!(t_64, basic_string<i8>);
                     rt::temp!(t_63, AssertHelper);
                     Message::ctor(t_61.p());
                     let a_62 = t_61.live() as *const Message;
@@ -4628,7 +4628,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         169,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_64.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4655,7 +4655,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_65, Message);
-                    rt::temp!(t_68, string);
+                    rt::temp!(t_68, basic_string<i8>);
                     rt::temp!(t_67, AssertHelper);
                     Message::ctor(t_65.p());
                     let a_66 = t_65.live() as *const Message;
@@ -4668,7 +4668,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         170,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_68.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4695,7 +4695,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_69, Message);
-                    rt::temp!(t_72, string);
+                    rt::temp!(t_72, basic_string<i8>);
                     rt::temp!(t_71, AssertHelper);
                     Message::ctor(t_69.p());
                     let a_70 = t_69.live() as *const Message;
@@ -4708,7 +4708,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         171,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_72.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4735,7 +4735,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_73, Message);
-                    rt::temp!(t_76, string);
+                    rt::temp!(t_76, basic_string<i8>);
                     rt::temp!(t_75, AssertHelper);
                     Message::ctor(t_73.p());
                     let a_74 = t_73.live() as *const Message;
@@ -4748,7 +4748,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         172,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_76.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4775,7 +4775,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_77, Message);
-                    rt::temp!(t_80, string);
+                    rt::temp!(t_80, basic_string<i8>);
                     rt::temp!(t_79, AssertHelper);
                     Message::ctor(t_77.p());
                     let a_78 = t_77.live() as *const Message;
@@ -4788,7 +4788,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         173,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_80.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4811,7 +4811,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             __begin_: &[0usize, 150] as *const [usize; 2] as *const usize,
                             __size_: 2,
                         },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -4821,7 +4821,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_81, Message);
-                    rt::temp!(t_84, string);
+                    rt::temp!(t_84, basic_string<i8>);
                     rt::temp!(t_83, AssertHelper);
                     Message::ctor(t_81.p());
                     let a_82 = t_81.live() as *const Message;
@@ -4834,7 +4834,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         174,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_84.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4857,7 +4857,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             __begin_: &[99usize, 100] as *const [usize; 2] as *const usize,
                             __size_: 2,
                         },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -4867,7 +4867,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_85, Message);
-                    rt::temp!(t_88, string);
+                    rt::temp!(t_88, basic_string<i8>);
                     rt::temp!(t_87, AssertHelper);
                     Message::ctor(t_85.p());
                     let a_86 = t_85.live() as *const Message;
@@ -4880,7 +4880,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         175,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_88.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4903,7 +4903,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             __begin_: &[100usize, 105] as *const [usize; 2] as *const usize,
                             __size_: 2,
                         },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -4913,7 +4913,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_89, Message);
-                    rt::temp!(t_92, string);
+                    rt::temp!(t_92, basic_string<i8>);
                     rt::temp!(t_91, AssertHelper);
                     Message::ctor(t_89.p());
                     let a_90 = t_89.live() as *const Message;
@@ -4926,7 +4926,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         176,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_92.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4949,7 +4949,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             __begin_: &[150usize, 200, 250] as *const [usize; 3] as *const usize,
                             __size_: 3,
                         },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -4959,7 +4959,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_93, Message);
-                    rt::temp!(t_96, string);
+                    rt::temp!(t_96, basic_string<i8>);
                     rt::temp!(t_95, AssertHelper);
                     Message::ctor(t_93.p());
                     let a_94 = t_93.live() as *const Message;
@@ -4972,7 +4972,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         177,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_96.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4995,7 +4995,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             __begin_: &[150usize, 300] as *const [usize; 2] as *const usize,
                             __size_: 2,
                         },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -5005,7 +5005,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_97, Message);
-                    rt::temp!(t_100, string);
+                    rt::temp!(t_100, basic_string<i8>);
                     rt::temp!(t_99, AssertHelper);
                     Message::ctor(t_97.p());
                     let a_98 = t_97.live() as *const Message;
@@ -5018,7 +5018,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         178,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_100.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5041,7 +5041,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             __begin_: &[300usize, 301] as *const [usize; 2] as *const usize,
                             __size_: 2,
                         },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -5051,7 +5051,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_101, Message);
-                    rt::temp!(t_104, string);
+                    rt::temp!(t_104, basic_string<i8>);
                     rt::temp!(t_103, AssertHelper);
                     Message::ctor(t_101.p());
                     let a_102 = t_101.live() as *const Message;
@@ -5064,7 +5064,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         179,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_104.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5085,7 +5085,7 @@ impl TurboshaftTypesTest_Word64_Test {
                     &WordType::<64>::Range_usize(
                         50,
                         150,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -5095,7 +5095,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_105, Message);
-                    rt::temp!(t_108, string);
+                    rt::temp!(t_108, basic_string<i8>);
                     rt::temp!(t_107, AssertHelper);
                     Message::ctor(t_105.p());
                     let a_106 = t_105.live() as *const Message;
@@ -5108,7 +5108,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         180,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_108.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5129,7 +5129,7 @@ impl TurboshaftTypesTest_Word64_Test {
                     &WordType::<64>::Range_usize(
                         99,
                         150,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -5139,7 +5139,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_109, Message);
-                    rt::temp!(t_112, string);
+                    rt::temp!(t_112, basic_string<i8>);
                     rt::temp!(t_111, AssertHelper);
                     Message::ctor(t_109.p());
                     let a_110 = t_109.live() as *const Message;
@@ -5152,7 +5152,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         181,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_112.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5173,7 +5173,7 @@ impl TurboshaftTypesTest_Word64_Test {
                     &WordType::<64>::Range_usize(
                         100,
                         150,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -5183,7 +5183,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_113, Message);
-                    rt::temp!(t_116, string);
+                    rt::temp!(t_116, basic_string<i8>);
                     rt::temp!(t_115, AssertHelper);
                     Message::ctor(t_113.p());
                     let a_114 = t_113.live() as *const Message;
@@ -5196,7 +5196,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         182,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_116.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5217,7 +5217,7 @@ impl TurboshaftTypesTest_Word64_Test {
                     &WordType::<64>::Range_usize(
                         150,
                         250,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -5227,7 +5227,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_117, Message);
-                    rt::temp!(t_120, string);
+                    rt::temp!(t_120, basic_string<i8>);
                     rt::temp!(t_119, AssertHelper);
                     Message::ctor(t_117.p());
                     let a_118 = t_117.live() as *const Message;
@@ -5240,7 +5240,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         183,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_120.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5261,7 +5261,7 @@ impl TurboshaftTypesTest_Word64_Test {
                     &WordType::<64>::Range_usize(
                         250,
                         300,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -5271,7 +5271,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_121, Message);
-                    rt::temp!(t_124, string);
+                    rt::temp!(t_124, basic_string<i8>);
                     rt::temp!(t_123, AssertHelper);
                     Message::ctor(t_121.p());
                     let a_122 = t_121.live() as *const Message;
@@ -5284,7 +5284,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         184,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_124.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5305,7 +5305,7 @@ impl TurboshaftTypesTest_Word64_Test {
                     &WordType::<64>::Range_usize(
                         250,
                         301,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -5315,7 +5315,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_125, Message);
-                    rt::temp!(t_128, string);
+                    rt::temp!(t_128, basic_string<i8>);
                     rt::temp!(t_127, AssertHelper);
                     Message::ctor(t_125.p());
                     let a_126 = t_125.live() as *const Message;
@@ -5328,7 +5328,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         185,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_128.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5349,7 +5349,7 @@ impl TurboshaftTypesTest_Word64_Test {
                     &WordType::<64>::Range_usize(
                         99,
                         301,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -5359,7 +5359,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_129, Message);
-                    rt::temp!(t_132, string);
+                    rt::temp!(t_132, basic_string<i8>);
                     rt::temp!(t_131, AssertHelper);
                     Message::ctor(t_129.p());
                     let a_130 = t_129.live() as *const Message;
@@ -5372,7 +5372,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         186,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_132.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5393,7 +5393,7 @@ impl TurboshaftTypesTest_Word64_Test {
                     &WordType::<64>::Range_usize(
                         800,
                         9000,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -5403,7 +5403,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_133, Message);
-                    rt::temp!(t_136, string);
+                    rt::temp!(t_136, basic_string<i8>);
                     rt::temp!(t_135, AssertHelper);
                     Message::ctor(t_133.p());
                     let a_134 = t_133.live() as *const Message;
@@ -5416,7 +5416,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         187,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_136.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5437,7 +5437,7 @@ impl TurboshaftTypesTest_Word64_Test {
                     &WordType::<64>::Range_usize(
                         max_value.wrapping_sub(100),
                         100,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -5447,7 +5447,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_137, Message);
-                    rt::temp!(t_140, string);
+                    rt::temp!(t_140, basic_string<i8>);
                     rt::temp!(t_139, AssertHelper);
                     Message::ctor(t_137.p());
                     let a_138 = t_137.live() as *const Message;
@@ -5460,7 +5460,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         189,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_140.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5481,7 +5481,7 @@ impl TurboshaftTypesTest_Word64_Test {
                     &WordType::<64>::Range_usize(
                         250,
                         200,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -5491,7 +5491,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_141, Message);
-                    rt::temp!(t_144, string);
+                    rt::temp!(t_144, basic_string<i8>);
                     rt::temp!(t_143, AssertHelper);
                     Message::ctor(t_141.p());
                     let a_142 = t_141.live() as *const Message;
@@ -5504,7 +5504,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         190,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_144.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5531,7 +5531,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_145, Message);
-                    rt::temp!(t_148, string);
+                    rt::temp!(t_148, basic_string<i8>);
                     rt::temp!(t_147, AssertHelper);
                     Message::ctor(t_145.p());
                     let a_146 = t_145.live() as *const Message;
@@ -5544,7 +5544,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         191,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_148.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5571,7 +5571,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_149, Message);
-                    rt::temp!(t_152, string);
+                    rt::temp!(t_152, basic_string<i8>);
                     rt::temp!(t_151, AssertHelper);
                     Message::ctor(t_149.p());
                     let a_150 = t_149.live() as *const Message;
@@ -5584,7 +5584,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         192,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_152.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5604,7 +5604,7 @@ impl TurboshaftTypesTest_Word64_Test {
         let t = WordType::<64>::Range_usize(
             large_value,
             800,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -5618,7 +5618,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_153, Message);
-                    rt::temp!(t_156, string);
+                    rt::temp!(t_156, basic_string<i8>);
                     rt::temp!(t_155, AssertHelper);
                     Message::ctor(t_153.p());
                     let a_154 = t_153.live() as *const Message;
@@ -5631,7 +5631,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         199,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_156.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5658,7 +5658,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_157, Message);
-                    rt::temp!(t_160, string);
+                    rt::temp!(t_160, basic_string<i8>);
                     rt::temp!(t_159, AssertHelper);
                     Message::ctor(t_157.p());
                     let a_158 = t_157.live() as *const Message;
@@ -5671,7 +5671,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         200,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_160.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5698,7 +5698,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_161, Message);
-                    rt::temp!(t_164, string);
+                    rt::temp!(t_164, basic_string<i8>);
                     rt::temp!(t_163, AssertHelper);
                     Message::ctor(t_161.p());
                     let a_162 = t_161.live() as *const Message;
@@ -5711,7 +5711,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         201,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_164.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5738,7 +5738,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_165, Message);
-                    rt::temp!(t_168, string);
+                    rt::temp!(t_168, basic_string<i8>);
                     rt::temp!(t_167, AssertHelper);
                     Message::ctor(t_165.p());
                     let a_166 = t_165.live() as *const Message;
@@ -5751,7 +5751,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         202,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_168.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5778,7 +5778,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_169, Message);
-                    rt::temp!(t_172, string);
+                    rt::temp!(t_172, basic_string<i8>);
                     rt::temp!(t_171, AssertHelper);
                     Message::ctor(t_169.p());
                     let a_170 = t_169.live() as *const Message;
@@ -5791,7 +5791,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         203,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_172.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5818,7 +5818,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_173, Message);
-                    rt::temp!(t_176, string);
+                    rt::temp!(t_176, basic_string<i8>);
                     rt::temp!(t_175, AssertHelper);
                     Message::ctor(t_173.p());
                     let a_174 = t_173.live() as *const Message;
@@ -5831,7 +5831,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         204,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_176.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5858,7 +5858,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_177, Message);
-                    rt::temp!(t_180, string);
+                    rt::temp!(t_180, basic_string<i8>);
                     rt::temp!(t_179, AssertHelper);
                     Message::ctor(t_177.p());
                     let a_178 = t_177.live() as *const Message;
@@ -5871,7 +5871,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         205,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_180.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5898,7 +5898,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_181, Message);
-                    rt::temp!(t_184, string);
+                    rt::temp!(t_184, basic_string<i8>);
                     rt::temp!(t_183, AssertHelper);
                     Message::ctor(t_181.p());
                     let a_182 = t_181.live() as *const Message;
@@ -5911,7 +5911,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         206,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_184.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5934,7 +5934,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             __begin_: &[0usize, 800] as *const [usize; 2] as *const usize,
                             __size_: 2,
                         },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -5944,7 +5944,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_185, Message);
-                    rt::temp!(t_188, string);
+                    rt::temp!(t_188, basic_string<i8>);
                     rt::temp!(t_187, AssertHelper);
                     Message::ctor(t_185.p());
                     let a_186 = t_185.live() as *const Message;
@@ -5957,7 +5957,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         207,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_188.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5980,7 +5980,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             __begin_: &[0usize, 801] as *const [usize; 2] as *const usize,
                             __size_: 2,
                         },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -5990,7 +5990,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_189, Message);
-                    rt::temp!(t_192, string);
+                    rt::temp!(t_192, basic_string<i8>);
                     rt::temp!(t_191, AssertHelper);
                     Message::ctor(t_189.p());
                     let a_190 = t_189.live() as *const Message;
@@ -6003,7 +6003,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         208,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_192.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6026,7 +6026,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             __begin_: &[0usize, 600, 900] as *const [usize; 3] as *const usize,
                             __size_: 3,
                         },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -6036,7 +6036,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_193, Message);
-                    rt::temp!(t_196, string);
+                    rt::temp!(t_196, basic_string<i8>);
                     rt::temp!(t_195, AssertHelper);
                     Message::ctor(t_193.p());
                     let a_194 = t_193.live() as *const Message;
@@ -6049,7 +6049,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         209,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_196.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6072,7 +6072,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             __begin_: &[0usize, max_value] as *const [usize; 2] as *const usize,
                             __size_: 2,
                         },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -6082,7 +6082,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_197, Message);
-                    rt::temp!(t_200, string);
+                    rt::temp!(t_200, basic_string<i8>);
                     rt::temp!(t_199, AssertHelper);
                     Message::ctor(t_197.p());
                     let a_198 = t_197.live() as *const Message;
@@ -6095,7 +6095,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         210,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_200.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6118,7 +6118,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             __begin_: &[100usize, max_value.wrapping_sub(100)] as *const [usize; 2] as *const usize,
                             __size_: 2,
                         },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -6128,7 +6128,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_201, Message);
-                    rt::temp!(t_204, string);
+                    rt::temp!(t_204, basic_string<i8>);
                     rt::temp!(t_203, AssertHelper);
                     Message::ctor(t_201.p());
                     let a_202 = t_201.live() as *const Message;
@@ -6141,7 +6141,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         211,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_204.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6165,7 +6165,7 @@ impl TurboshaftTypesTest_Word64_Test {
                                 as *const usize,
                             __size_: 2,
                         },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -6175,7 +6175,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_205, Message);
-                    rt::temp!(t_208, string);
+                    rt::temp!(t_208, basic_string<i8>);
                     rt::temp!(t_207, AssertHelper);
                     Message::ctor(t_205.p());
                     let a_206 = t_205.live() as *const Message;
@@ -6188,7 +6188,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         213,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_208.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6213,7 +6213,7 @@ impl TurboshaftTypesTest_Word64_Test {
                                 as *const [usize; 3] as *const usize,
                             __size_: 3,
                         },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -6223,7 +6223,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_209, Message);
-                    rt::temp!(t_212, string);
+                    rt::temp!(t_212, basic_string<i8>);
                     rt::temp!(t_211, AssertHelper);
                     Message::ctor(t_209.p());
                     let a_210 = t_209.live() as *const Message;
@@ -6236,7 +6236,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         216,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_212.p(), &raw const gtest_are_.assertion_result, c"Word64Type::Set({large_value, large_value + 5, max_value - 5}, zone()) .IsSubtypeOf(t)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_212.live()
                         }),
@@ -6251,7 +6251,7 @@ impl TurboshaftTypesTest_Word64_Test {
                     &WordType::<64>::Range_usize(
                         0,
                         800,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -6261,7 +6261,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_213, Message);
-                    rt::temp!(t_216, string);
+                    rt::temp!(t_216, basic_string<i8>);
                     rt::temp!(t_215, AssertHelper);
                     Message::ctor(t_213.p());
                     let a_214 = t_213.live() as *const Message;
@@ -6274,7 +6274,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         217,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_216.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6295,7 +6295,7 @@ impl TurboshaftTypesTest_Word64_Test {
                     &WordType::<64>::Range_usize(
                         100,
                         300,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -6305,7 +6305,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_217, Message);
-                    rt::temp!(t_220, string);
+                    rt::temp!(t_220, basic_string<i8>);
                     rt::temp!(t_219, AssertHelper);
                     Message::ctor(t_217.p());
                     let a_218 = t_217.live() as *const Message;
@@ -6318,7 +6318,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         218,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_220.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6339,7 +6339,7 @@ impl TurboshaftTypesTest_Word64_Test {
                     &WordType::<64>::Range_usize(
                         0,
                         801,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -6349,7 +6349,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_221, Message);
-                    rt::temp!(t_224, string);
+                    rt::temp!(t_224, basic_string<i8>);
                     rt::temp!(t_223, AssertHelper);
                     Message::ctor(t_221.p());
                     let a_222 = t_221.live() as *const Message;
@@ -6362,7 +6362,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         219,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_224.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6383,7 +6383,7 @@ impl TurboshaftTypesTest_Word64_Test {
                     &WordType::<64>::Range_usize(
                         200,
                         max_value.wrapping_sub(200),
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -6393,7 +6393,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_225, Message);
-                    rt::temp!(t_228, string);
+                    rt::temp!(t_228, basic_string<i8>);
                     rt::temp!(t_227, AssertHelper);
                     Message::ctor(t_225.p());
                     let a_226 = t_225.live() as *const Message;
@@ -6406,7 +6406,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         221,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_228.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6427,7 +6427,7 @@ impl TurboshaftTypesTest_Word64_Test {
                     &WordType::<64>::Range_usize(
                         large_value.wrapping_sub(1),
                         max_value,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -6437,7 +6437,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_229, Message);
-                    rt::temp!(t_232, string);
+                    rt::temp!(t_232, basic_string<i8>);
                     rt::temp!(t_231, AssertHelper);
                     Message::ctor(t_229.p());
                     let a_230 = t_229.live() as *const Message;
@@ -6450,7 +6450,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         223,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_232.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6471,7 +6471,7 @@ impl TurboshaftTypesTest_Word64_Test {
                     &WordType::<64>::Range_usize(
                         large_value,
                         max_value,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -6481,7 +6481,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_233, Message);
-                    rt::temp!(t_236, string);
+                    rt::temp!(t_236, basic_string<i8>);
                     rt::temp!(t_235, AssertHelper);
                     Message::ctor(t_233.p());
                     let a_234 = t_233.live() as *const Message;
@@ -6494,7 +6494,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         225,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_236.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6515,7 +6515,7 @@ impl TurboshaftTypesTest_Word64_Test {
                     &WordType::<64>::Range_usize(
                         large_value.wrapping_add(100),
                         max_value.wrapping_sub(100),
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -6525,7 +6525,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_237, Message);
-                    rt::temp!(t_240, string);
+                    rt::temp!(t_240, basic_string<i8>);
                     rt::temp!(t_239, AssertHelper);
                     Message::ctor(t_237.p());
                     let a_238 = t_237.live() as *const Message;
@@ -6538,7 +6538,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         227,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_240.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6560,7 +6560,7 @@ impl TurboshaftTypesTest_Word64_Test {
                     &WordType::<64>::Range_usize(
                         large_value,
                         800,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -6570,7 +6570,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_241, Message);
-                    rt::temp!(t_244, string);
+                    rt::temp!(t_244, basic_string<i8>);
                     rt::temp!(t_243, AssertHelper);
                     Message::ctor(t_241.p());
                     let a_242 = t_241.live() as *const Message;
@@ -6583,7 +6583,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         228,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_244.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6604,7 +6604,7 @@ impl TurboshaftTypesTest_Word64_Test {
                     &WordType::<64>::Range_usize(
                         large_value.wrapping_add(100),
                         700,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -6614,7 +6614,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_245, Message);
-                    rt::temp!(t_248, string);
+                    rt::temp!(t_248, basic_string<i8>);
                     rt::temp!(t_247, AssertHelper);
                     Message::ctor(t_245.p());
                     let a_246 = t_245.live() as *const Message;
@@ -6627,7 +6627,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         230,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_248.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6648,7 +6648,7 @@ impl TurboshaftTypesTest_Word64_Test {
                     &WordType::<64>::Range_usize(
                         large_value.wrapping_sub(1),
                         799,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -6658,7 +6658,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_249, Message);
-                    rt::temp!(t_252, string);
+                    rt::temp!(t_252, basic_string<i8>);
                     rt::temp!(t_251, AssertHelper);
                     Message::ctor(t_249.p());
                     let a_250 = t_249.live() as *const Message;
@@ -6671,7 +6671,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         232,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_252.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6692,7 +6692,7 @@ impl TurboshaftTypesTest_Word64_Test {
                     &WordType::<64>::Range_usize(
                         large_value.wrapping_add(1),
                         801,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -6702,7 +6702,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_253, Message);
-                    rt::temp!(t_256, string);
+                    rt::temp!(t_256, basic_string<i8>);
                     rt::temp!(t_255, AssertHelper);
                     Message::ctor(t_253.p());
                     let a_254 = t_253.live() as *const Message;
@@ -6715,7 +6715,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         234,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_256.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6736,7 +6736,7 @@ impl TurboshaftTypesTest_Word64_Test {
                     &WordType::<64>::Range_usize(
                         5000,
                         100,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -6746,7 +6746,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_257, Message);
-                    rt::temp!(t_260, string);
+                    rt::temp!(t_260, basic_string<i8>);
                     rt::temp!(t_259, AssertHelper);
                     Message::ctor(t_257.p());
                     let a_258 = t_257.live() as *const Message;
@@ -6759,7 +6759,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         235,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_260.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6786,7 +6786,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_261, Message);
-                    rt::temp!(t_264, string);
+                    rt::temp!(t_264, basic_string<i8>);
                     rt::temp!(t_263, AssertHelper);
                     Message::ctor(t_261.p());
                     let a_262 = t_261.live() as *const Message;
@@ -6799,7 +6799,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         236,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_264.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6826,7 +6826,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_265, Message);
-                    rt::temp!(t_268, string);
+                    rt::temp!(t_268, basic_string<i8>);
                     rt::temp!(t_267, AssertHelper);
                     Message::ctor(t_265.p());
                     let a_266 = t_265.live() as *const Message;
@@ -6839,7 +6839,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         237,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_268.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6859,7 +6859,7 @@ impl TurboshaftTypesTest_Word64_Test {
         rt::check!(_cmp, V8_Fatal, c"Word64Type::kMaxSetSize > 2");
         let t = WordType::<64>::Set_initializer_list_usize_ref(
             initializer_list::<usize> { __begin_: &[4usize, 890] as *const [usize; 2] as *const usize, __size_: 2 },
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -6873,7 +6873,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_269, Message);
-                    rt::temp!(t_272, string);
+                    rt::temp!(t_272, basic_string<i8>);
                     rt::temp!(t_271, AssertHelper);
                     Message::ctor(t_269.p());
                     let a_270 = t_269.live() as *const Message;
@@ -6886,7 +6886,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         244,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_272.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6913,7 +6913,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_273, Message);
-                    rt::temp!(t_276, string);
+                    rt::temp!(t_276, basic_string<i8>);
                     rt::temp!(t_275, AssertHelper);
                     Message::ctor(t_273.p());
                     let a_274 = t_273.live() as *const Message;
@@ -6926,7 +6926,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         245,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_276.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6953,7 +6953,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_277, Message);
-                    rt::temp!(t_280, string);
+                    rt::temp!(t_280, basic_string<i8>);
                     rt::temp!(t_279, AssertHelper);
                     Message::ctor(t_277.p());
                     let a_278 = t_277.live() as *const Message;
@@ -6966,7 +6966,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         246,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_280.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6993,7 +6993,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_281, Message);
-                    rt::temp!(t_284, string);
+                    rt::temp!(t_284, basic_string<i8>);
                     rt::temp!(t_283, AssertHelper);
                     Message::ctor(t_281.p());
                     let a_282 = t_281.live() as *const Message;
@@ -7006,7 +7006,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         247,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_284.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7033,7 +7033,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_285, Message);
-                    rt::temp!(t_288, string);
+                    rt::temp!(t_288, basic_string<i8>);
                     rt::temp!(t_287, AssertHelper);
                     Message::ctor(t_285.p());
                     let a_286 = t_285.live() as *const Message;
@@ -7046,7 +7046,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         248,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_288.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7073,7 +7073,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_289, Message);
-                    rt::temp!(t_292, string);
+                    rt::temp!(t_292, basic_string<i8>);
                     rt::temp!(t_291, AssertHelper);
                     Message::ctor(t_289.p());
                     let a_290 = t_289.live() as *const Message;
@@ -7086,7 +7086,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         249,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_292.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7109,7 +7109,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             __begin_: &[0usize, 4] as *const [usize; 2] as *const usize,
                             __size_: 2,
                         },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -7119,7 +7119,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_293, Message);
-                    rt::temp!(t_296, string);
+                    rt::temp!(t_296, basic_string<i8>);
                     rt::temp!(t_295, AssertHelper);
                     Message::ctor(t_293.p());
                     let a_294 = t_293.live() as *const Message;
@@ -7132,7 +7132,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         250,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_296.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7155,7 +7155,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             __begin_: &[4usize, 90] as *const [usize; 2] as *const usize,
                             __size_: 2,
                         },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -7165,7 +7165,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_297, Message);
-                    rt::temp!(t_300, string);
+                    rt::temp!(t_300, basic_string<i8>);
                     rt::temp!(t_299, AssertHelper);
                     Message::ctor(t_297.p());
                     let a_298 = t_297.live() as *const Message;
@@ -7178,7 +7178,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         251,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_300.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7201,7 +7201,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             __begin_: &[4usize, 890] as *const [usize; 2] as *const usize,
                             __size_: 2,
                         },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -7211,7 +7211,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_301, Message);
-                    rt::temp!(t_304, string);
+                    rt::temp!(t_304, basic_string<i8>);
                     rt::temp!(t_303, AssertHelper);
                     Message::ctor(t_301.p());
                     let a_302 = t_301.live() as *const Message;
@@ -7224,7 +7224,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         252,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_304.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7247,7 +7247,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             __begin_: &[0usize, 4, 890] as *const [usize; 3] as *const usize,
                             __size_: 3,
                         },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -7257,7 +7257,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_305, Message);
-                    rt::temp!(t_308, string);
+                    rt::temp!(t_308, basic_string<i8>);
                     rt::temp!(t_307, AssertHelper);
                     Message::ctor(t_305.p());
                     let a_306 = t_305.live() as *const Message;
@@ -7270,7 +7270,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         253,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_308.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7293,7 +7293,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             __begin_: &[4usize, 890, 1000] as *const [usize; 3] as *const usize,
                             __size_: 3,
                         },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -7303,7 +7303,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_309, Message);
-                    rt::temp!(t_312, string);
+                    rt::temp!(t_312, basic_string<i8>);
                     rt::temp!(t_311, AssertHelper);
                     Message::ctor(t_309.p());
                     let a_310 = t_309.live() as *const Message;
@@ -7316,7 +7316,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         254,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_312.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7339,7 +7339,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             __begin_: &[890usize, max_value] as *const [usize; 2] as *const usize,
                             __size_: 2,
                         },
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -7349,7 +7349,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_313, Message);
-                    rt::temp!(t_316, string);
+                    rt::temp!(t_316, basic_string<i8>);
                     rt::temp!(t_315, AssertHelper);
                     Message::ctor(t_313.p());
                     let a_314 = t_313.live() as *const Message;
@@ -7362,7 +7362,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         255,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_316.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7383,7 +7383,7 @@ impl TurboshaftTypesTest_Word64_Test {
                     &WordType::<64>::Range_usize(
                         0,
                         100,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -7393,7 +7393,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_317, Message);
-                    rt::temp!(t_320, string);
+                    rt::temp!(t_320, basic_string<i8>);
                     rt::temp!(t_319, AssertHelper);
                     Message::ctor(t_317.p());
                     let a_318 = t_317.live() as *const Message;
@@ -7406,7 +7406,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         256,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_320.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7427,7 +7427,7 @@ impl TurboshaftTypesTest_Word64_Test {
                     &WordType::<64>::Range_usize(
                         4,
                         890,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -7437,7 +7437,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_321, Message);
-                    rt::temp!(t_324, string);
+                    rt::temp!(t_324, basic_string<i8>);
                     rt::temp!(t_323, AssertHelper);
                     Message::ctor(t_321.p());
                     let a_322 = t_321.live() as *const Message;
@@ -7450,7 +7450,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         257,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_324.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7471,7 +7471,7 @@ impl TurboshaftTypesTest_Word64_Test {
                     &WordType::<64>::Range_usize(
                         800,
                         900,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -7481,7 +7481,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_325, Message);
-                    rt::temp!(t_328, string);
+                    rt::temp!(t_328, basic_string<i8>);
                     rt::temp!(t_327, AssertHelper);
                     Message::ctor(t_325.p());
                     let a_326 = t_325.live() as *const Message;
@@ -7494,7 +7494,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         258,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_328.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7515,7 +7515,7 @@ impl TurboshaftTypesTest_Word64_Test {
                     &WordType::<64>::Range_usize(
                         800,
                         100,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -7525,7 +7525,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_329, Message);
-                    rt::temp!(t_332, string);
+                    rt::temp!(t_332, basic_string<i8>);
                     rt::temp!(t_331, AssertHelper);
                     Message::ctor(t_329.p());
                     let a_330 = t_329.live() as *const Message;
@@ -7538,7 +7538,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         259,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_332.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7559,7 +7559,7 @@ impl TurboshaftTypesTest_Word64_Test {
                     &WordType::<64>::Range_usize(
                         890,
                         4,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -7569,7 +7569,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_333, Message);
-                    rt::temp!(t_336, string);
+                    rt::temp!(t_336, basic_string<i8>);
                     rt::temp!(t_335, AssertHelper);
                     Message::ctor(t_333.p());
                     let a_334 = t_333.live() as *const Message;
@@ -7582,7 +7582,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         260,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_336.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7603,7 +7603,7 @@ impl TurboshaftTypesTest_Word64_Test {
                     &WordType::<64>::Range_usize(
                         max_value.wrapping_sub(5),
                         4,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &raw const t,
                 )),
@@ -7613,7 +7613,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_337, Message);
-                    rt::temp!(t_340, string);
+                    rt::temp!(t_340, basic_string<i8>);
                     rt::temp!(t_339, AssertHelper);
                     Message::ctor(t_337.p());
                     let a_338 = t_337.live() as *const Message;
@@ -7626,7 +7626,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         261,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_340.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7653,7 +7653,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_341, Message);
-                    rt::temp!(t_344, string);
+                    rt::temp!(t_344, basic_string<i8>);
                     rt::temp!(t_343, AssertHelper);
                     Message::ctor(t_341.p());
                     let a_342 = t_341.live() as *const Message;
@@ -7666,7 +7666,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         262,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_344.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7693,7 +7693,7 @@ impl TurboshaftTypesTest_Word64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_345, Message);
-                    rt::temp!(t_348, string);
+                    rt::temp!(t_348, basic_string<i8>);
                     rt::temp!(t_347, AssertHelper);
                     Message::ctor(t_345.p());
                     let a_346 = t_345.live() as *const Message;
@@ -7706,7 +7706,7 @@ impl TurboshaftTypesTest_Word64_Test {
                             _of: std::marker::PhantomData,
                         },
                         263,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_348.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7735,11 +7735,11 @@ pub static TurboshaftTypesTest_Word64_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_TurboshaftTypesTest_Word64_Test_test_info_() {
     *TurboshaftTypesTest_Word64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dcb6);
-        string::ctor_0(t_1.p(), c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Word64".as_ptr(),
@@ -7749,7 +7749,7 @@ pub unsafe fn start_TurboshaftTypesTest_Word64_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7847,7 +7847,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_2, Message);
-                            rt::temp!(t_5, string);
+                            rt::temp!(t_5, basic_string<i8>);
                             rt::temp!(t_4, AssertHelper);
                             Message::ctor(t_2.p());
                             let a_3 = t_2.live() as *const Message;
@@ -7861,7 +7861,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 279,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_5.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7888,7 +7888,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_6, Message);
-                            rt::temp!(t_9, string);
+                            rt::temp!(t_9, basic_string<i8>);
                             rt::temp!(t_8, AssertHelper);
                             Message::ctor(t_6.p());
                             let a_7 = t_6.live() as *const Message;
@@ -7902,7 +7902,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 280,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_9.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7929,7 +7929,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_10, Message);
-                            rt::temp!(t_13, string);
+                            rt::temp!(t_13, basic_string<i8>);
                             rt::temp!(t_12, AssertHelper);
                             Message::ctor(t_10.p());
                             let a_11 = t_10.live() as *const Message;
@@ -7943,7 +7943,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 281,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_13.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7970,7 +7970,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_14, Message);
-                            rt::temp!(t_17, string);
+                            rt::temp!(t_17, basic_string<i8>);
                             rt::temp!(t_16, AssertHelper);
                             Message::ctor(t_14.p());
                             let a_15 = t_14.live() as *const Message;
@@ -7984,7 +7984,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 282,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_17.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -8008,9 +8008,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -8020,7 +8018,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_18, Message);
-                            rt::temp!(t_21, string);
+                            rt::temp!(t_21, basic_string<i8>);
                             rt::temp!(t_20, AssertHelper);
                             Message::ctor(t_18.p());
                             let a_19 = t_18.live() as *const Message;
@@ -8034,7 +8032,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 283,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_21.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -8058,9 +8056,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -8070,7 +8066,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_22, Message);
-                            rt::temp!(t_25, string);
+                            rt::temp!(t_25, basic_string<i8>);
                             rt::temp!(t_24, AssertHelper);
                             Message::ctor(t_22.p());
                             let a_23 = t_22.live() as *const Message;
@@ -8084,7 +8080,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 285,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_25.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -8108,9 +8104,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -8120,7 +8114,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_26, Message);
-                            rt::temp!(t_29, string);
+                            rt::temp!(t_29, basic_string<i8>);
                             rt::temp!(t_28, AssertHelper);
                             Message::ctor(t_26.p());
                             let a_27 = t_26.live() as *const Message;
@@ -8134,7 +8128,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 286,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_29.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -8156,9 +8150,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                 0.0,
                                 inf,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -8168,7 +8160,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_30, Message);
-                            rt::temp!(t_33, string);
+                            rt::temp!(t_33, basic_string<i8>);
                             rt::temp!(t_32, AssertHelper);
                             Message::ctor(t_30.p());
                             let a_31 = t_30.live() as *const Message;
@@ -8182,7 +8174,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 287,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_33.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -8204,9 +8196,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                 -inf,
                                 12.3,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -8216,7 +8206,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_34, Message);
-                            rt::temp!(t_37, string);
+                            rt::temp!(t_37, basic_string<i8>);
                             rt::temp!(t_36, AssertHelper);
                             Message::ctor(t_34.p());
                             let a_35 = t_34.live() as *const Message;
@@ -8230,7 +8220,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 288,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_37.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -8252,9 +8242,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                 -inf,
                                 inf,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -8264,7 +8252,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_38, Message);
-                            rt::temp!(t_41, string);
+                            rt::temp!(t_41, basic_string<i8>);
                             rt::temp!(t_40, AssertHelper);
                             Message::ctor(t_38.p());
                             let a_39 = t_38.live() as *const Message;
@@ -8278,7 +8266,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 289,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_41.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -8305,7 +8293,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_42, Message);
-                            rt::temp!(t_45, string);
+                            rt::temp!(t_45, basic_string<i8>);
                             rt::temp!(t_44, AssertHelper);
                             Message::ctor(t_42.p());
                             let a_43 = t_42.live() as *const Message;
@@ -8319,7 +8307,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 290,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_45.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -8346,7 +8334,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_46, Message);
-                            rt::temp!(t_49, string);
+                            rt::temp!(t_49, basic_string<i8>);
                             rt::temp!(t_48, AssertHelper);
                             Message::ctor(t_46.p());
                             let a_47 = t_46.live() as *const Message;
@@ -8360,7 +8348,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 291,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_49.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -8398,7 +8386,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_51, Message);
-                            rt::temp!(t_54, string);
+                            rt::temp!(t_54, basic_string<i8>);
                             rt::temp!(t_53, AssertHelper);
                             Message::ctor(t_51.p());
                             let a_52 = t_51.live() as *const Message;
@@ -8412,7 +8400,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 298,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_54.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -8439,7 +8427,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_55, Message);
-                            rt::temp!(t_58, string);
+                            rt::temp!(t_58, basic_string<i8>);
                             rt::temp!(t_57, AssertHelper);
                             Message::ctor(t_55.p());
                             let a_56 = t_55.live() as *const Message;
@@ -8453,7 +8441,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 299,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_58.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -8480,7 +8468,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_59, Message);
-                            rt::temp!(t_62, string);
+                            rt::temp!(t_62, basic_string<i8>);
                             rt::temp!(t_61, AssertHelper);
                             Message::ctor(t_59.p());
                             let a_60 = t_59.live() as *const Message;
@@ -8494,7 +8482,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 300,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_62.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -8521,7 +8509,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_63, Message);
-                            rt::temp!(t_66, string);
+                            rt::temp!(t_66, basic_string<i8>);
                             rt::temp!(t_65, AssertHelper);
                             Message::ctor(t_63.p());
                             let a_64 = t_63.live() as *const Message;
@@ -8535,7 +8523,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 301,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_66.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -8564,9 +8552,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         ),
@@ -8603,9 +8589,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         ),
@@ -8642,9 +8626,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         ),
@@ -8679,9 +8661,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                 0.0,
                                 inf,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         ),
@@ -8716,9 +8696,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                 -inf,
                                 12.3,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         ),
@@ -8753,9 +8731,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                 -inf,
                                 inf,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         ),
@@ -8817,7 +8793,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_88, Message);
-                            rt::temp!(t_91, string);
+                            rt::temp!(t_91, basic_string<i8>);
                             rt::temp!(t_90, AssertHelper);
                             Message::ctor(t_88.p());
                             let a_89 = t_88.live() as *const Message;
@@ -8831,7 +8807,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 316,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_91.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -8860,7 +8836,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     -1.0,
                     3.14159,
                     kNaN | kMinusZero,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 );
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
@@ -8874,7 +8850,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_93, Message);
-                            rt::temp!(t_96, string);
+                            rt::temp!(t_96, basic_string<i8>);
                             rt::temp!(t_95, AssertHelper);
                             Message::ctor(t_93.p());
                             let a_94 = t_93.live() as *const Message;
@@ -8888,7 +8864,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 324,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_96.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -8915,7 +8891,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_97, Message);
-                            rt::temp!(t_100, string);
+                            rt::temp!(t_100, basic_string<i8>);
                             rt::temp!(t_99, AssertHelper);
                             Message::ctor(t_97.p());
                             let a_98 = t_97.live() as *const Message;
@@ -8929,7 +8905,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 325,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_100.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -8956,7 +8932,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_101, Message);
-                            rt::temp!(t_104, string);
+                            rt::temp!(t_104, basic_string<i8>);
                             rt::temp!(t_103, AssertHelper);
                             Message::ctor(t_101.p());
                             let a_102 = t_101.live() as *const Message;
@@ -8970,7 +8946,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 326,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_104.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -8997,7 +8973,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_105, Message);
-                            rt::temp!(t_108, string);
+                            rt::temp!(t_108, basic_string<i8>);
                             rt::temp!(t_107, AssertHelper);
                             Message::ctor(t_105.p());
                             let a_106 = t_105.live() as *const Message;
@@ -9011,7 +8987,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 327,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_108.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -9038,7 +9014,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_109, Message);
-                            rt::temp!(t_112, string);
+                            rt::temp!(t_112, basic_string<i8>);
                             rt::temp!(t_111, AssertHelper);
                             Message::ctor(t_109.p());
                             let a_110 = t_109.live() as *const Message;
@@ -9052,7 +9028,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 328,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_112.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -9079,7 +9055,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_113, Message);
-                            rt::temp!(t_116, string);
+                            rt::temp!(t_116, basic_string<i8>);
                             rt::temp!(t_115, AssertHelper);
                             Message::ctor(t_113.p());
                             let a_114 = t_113.live() as *const Message;
@@ -9093,7 +9069,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 329,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_116.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -9120,7 +9096,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_117, Message);
-                            rt::temp!(t_120, string);
+                            rt::temp!(t_120, basic_string<i8>);
                             rt::temp!(t_119, AssertHelper);
                             Message::ctor(t_117.p());
                             let a_118 = t_117.live() as *const Message;
@@ -9134,7 +9110,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 330,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_120.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -9161,7 +9137,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_121, Message);
-                            rt::temp!(t_124, string);
+                            rt::temp!(t_124, basic_string<i8>);
                             rt::temp!(t_123, AssertHelper);
                             Message::ctor(t_121.p());
                             let a_122 = t_121.live() as *const Message;
@@ -9175,7 +9151,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 331,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_124.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -9202,7 +9178,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_125, Message);
-                            rt::temp!(t_128, string);
+                            rt::temp!(t_128, basic_string<i8>);
                             rt::temp!(t_127, AssertHelper);
                             Message::ctor(t_125.p());
                             let a_126 = t_125.live() as *const Message;
@@ -9216,7 +9192,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 332,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_128.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -9240,9 +9216,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     __size_: 1,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -9252,7 +9226,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_129, Message);
-                            rt::temp!(t_132, string);
+                            rt::temp!(t_132, basic_string<i8>);
                             rt::temp!(t_131, AssertHelper);
                             Message::ctor(t_129.p());
                             let a_130 = t_129.live() as *const Message;
@@ -9266,7 +9240,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 333,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_132.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -9290,9 +9264,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -9302,7 +9274,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_133, Message);
-                            rt::temp!(t_136, string);
+                            rt::temp!(t_136, basic_string<i8>);
                             rt::temp!(t_135, AssertHelper);
                             Message::ctor(t_133.p());
                             let a_134 = t_133.live() as *const Message;
@@ -9316,7 +9288,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 334,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_136.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -9340,9 +9312,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -9352,7 +9322,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_137, Message);
-                            rt::temp!(t_140, string);
+                            rt::temp!(t_140, basic_string<i8>);
                             rt::temp!(t_139, AssertHelper);
                             Message::ctor(t_137.p());
                             let a_138 = t_137.live() as *const Message;
@@ -9366,7 +9336,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 335,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_140.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -9390,9 +9360,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -9402,7 +9370,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_141, Message);
-                            rt::temp!(t_144, string);
+                            rt::temp!(t_144, basic_string<i8>);
                             rt::temp!(t_143, AssertHelper);
                             Message::ctor(t_141.p());
                             let a_142 = t_141.live() as *const Message;
@@ -9416,7 +9384,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 336,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_144.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -9440,9 +9408,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -9452,7 +9418,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_145, Message);
-                            rt::temp!(t_148, string);
+                            rt::temp!(t_148, basic_string<i8>);
                             rt::temp!(t_147, AssertHelper);
                             Message::ctor(t_145.p());
                             let a_146 = t_145.live() as *const Message;
@@ -9466,7 +9432,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 337,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_148.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -9488,9 +9454,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                 -inf,
                                 0.0,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -9500,7 +9464,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_149, Message);
-                            rt::temp!(t_152, string);
+                            rt::temp!(t_152, basic_string<i8>);
                             rt::temp!(t_151, AssertHelper);
                             Message::ctor(t_149.p());
                             let a_150 = t_149.live() as *const Message;
@@ -9514,7 +9478,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 338,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_152.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -9536,9 +9500,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                 -1.01,
                                 0.0,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -9548,7 +9510,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_153, Message);
-                            rt::temp!(t_156, string);
+                            rt::temp!(t_156, basic_string<i8>);
                             rt::temp!(t_155, AssertHelper);
                             Message::ctor(t_153.p());
                             let a_154 = t_153.live() as *const Message;
@@ -9562,7 +9524,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 339,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_156.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -9584,9 +9546,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                 -1.0,
                                 1.0,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -9596,7 +9556,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_157, Message);
-                            rt::temp!(t_160, string);
+                            rt::temp!(t_160, basic_string<i8>);
                             rt::temp!(t_159, AssertHelper);
                             Message::ctor(t_157.p());
                             let a_158 = t_157.live() as *const Message;
@@ -9610,7 +9570,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 340,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_160.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -9632,9 +9592,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                 0.0,
                                 3.14159,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -9644,7 +9602,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_161, Message);
-                            rt::temp!(t_164, string);
+                            rt::temp!(t_164, basic_string<i8>);
                             rt::temp!(t_163, AssertHelper);
                             Message::ctor(t_161.p());
                             let a_162 = t_161.live() as *const Message;
@@ -9658,7 +9616,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 341,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_164.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -9680,9 +9638,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                 0.0,
                                 3.142,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -9692,7 +9648,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_165, Message);
-                            rt::temp!(t_168, string);
+                            rt::temp!(t_168, basic_string<i8>);
                             rt::temp!(t_167, AssertHelper);
                             Message::ctor(t_165.p());
                             let a_166 = t_165.live() as *const Message;
@@ -9706,7 +9662,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 342,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_168.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -9728,9 +9684,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                 3.0,
                                 inf,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -9740,7 +9694,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_169, Message);
-                            rt::temp!(t_172, string);
+                            rt::temp!(t_172, basic_string<i8>);
                             rt::temp!(t_171, AssertHelper);
                             Message::ctor(t_169.p());
                             let a_170 = t_169.live() as *const Message;
@@ -9754,7 +9708,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 343,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_172.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -9781,7 +9735,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_173, Message);
-                            rt::temp!(t_176, string);
+                            rt::temp!(t_176, basic_string<i8>);
                             rt::temp!(t_175, AssertHelper);
                             Message::ctor(t_173.p());
                             let a_174 = t_173.live() as *const Message;
@@ -9795,7 +9749,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 344,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_176.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -9822,7 +9776,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_177, Message);
-                            rt::temp!(t_180, string);
+                            rt::temp!(t_180, basic_string<i8>);
                             rt::temp!(t_179, AssertHelper);
                             Message::ctor(t_177.p());
                             let a_178 = t_177.live() as *const Message;
@@ -9836,7 +9790,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 345,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_180.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -9865,7 +9819,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     -1.0,
                     3.14159,
                     kMinusZero,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 );
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
@@ -9879,7 +9833,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_182, Message);
-                            rt::temp!(t_185, string);
+                            rt::temp!(t_185, basic_string<i8>);
                             rt::temp!(t_184, AssertHelper);
                             Message::ctor(t_182.p());
                             let a_183 = t_182.live() as *const Message;
@@ -9893,7 +9847,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 352,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_185.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -9920,7 +9874,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_186, Message);
-                            rt::temp!(t_189, string);
+                            rt::temp!(t_189, basic_string<i8>);
                             rt::temp!(t_188, AssertHelper);
                             Message::ctor(t_186.p());
                             let a_187 = t_186.live() as *const Message;
@@ -9934,7 +9888,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 353,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_189.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -9961,7 +9915,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_190, Message);
-                            rt::temp!(t_193, string);
+                            rt::temp!(t_193, basic_string<i8>);
                             rt::temp!(t_192, AssertHelper);
                             Message::ctor(t_190.p());
                             let a_191 = t_190.live() as *const Message;
@@ -9975,7 +9929,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 354,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_193.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10002,7 +9956,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_194, Message);
-                            rt::temp!(t_197, string);
+                            rt::temp!(t_197, basic_string<i8>);
                             rt::temp!(t_196, AssertHelper);
                             Message::ctor(t_194.p());
                             let a_195 = t_194.live() as *const Message;
@@ -10016,7 +9970,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 355,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_197.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10043,7 +9997,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_198, Message);
-                            rt::temp!(t_201, string);
+                            rt::temp!(t_201, basic_string<i8>);
                             rt::temp!(t_200, AssertHelper);
                             Message::ctor(t_198.p());
                             let a_199 = t_198.live() as *const Message;
@@ -10057,7 +10011,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 356,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_201.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10084,7 +10038,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_202, Message);
-                            rt::temp!(t_205, string);
+                            rt::temp!(t_205, basic_string<i8>);
                             rt::temp!(t_204, AssertHelper);
                             Message::ctor(t_202.p());
                             let a_203 = t_202.live() as *const Message;
@@ -10098,7 +10052,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 357,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_205.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10125,7 +10079,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_206, Message);
-                            rt::temp!(t_209, string);
+                            rt::temp!(t_209, basic_string<i8>);
                             rt::temp!(t_208, AssertHelper);
                             Message::ctor(t_206.p());
                             let a_207 = t_206.live() as *const Message;
@@ -10139,7 +10093,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 358,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_209.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10166,7 +10120,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_210, Message);
-                            rt::temp!(t_213, string);
+                            rt::temp!(t_213, basic_string<i8>);
                             rt::temp!(t_212, AssertHelper);
                             Message::ctor(t_210.p());
                             let a_211 = t_210.live() as *const Message;
@@ -10180,7 +10134,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 359,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_213.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10207,7 +10161,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_214, Message);
-                            rt::temp!(t_217, string);
+                            rt::temp!(t_217, basic_string<i8>);
                             rt::temp!(t_216, AssertHelper);
                             Message::ctor(t_214.p());
                             let a_215 = t_214.live() as *const Message;
@@ -10221,7 +10175,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 360,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_217.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10250,9 +10204,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     __size_: 1,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         ),
@@ -10284,9 +10236,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -10296,7 +10246,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_221, Message);
-                            rt::temp!(t_224, string);
+                            rt::temp!(t_224, basic_string<i8>);
                             rt::temp!(t_223, AssertHelper);
                             Message::ctor(t_221.p());
                             let a_222 = t_221.live() as *const Message;
@@ -10310,7 +10260,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 362,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_224.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10339,9 +10289,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         ),
@@ -10373,9 +10321,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -10385,7 +10331,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_228, Message);
-                            rt::temp!(t_231, string);
+                            rt::temp!(t_231, basic_string<i8>);
                             rt::temp!(t_230, AssertHelper);
                             Message::ctor(t_228.p());
                             let a_229 = t_228.live() as *const Message;
@@ -10399,7 +10345,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 365,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_231.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10423,9 +10369,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -10435,7 +10379,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_232, Message);
-                            rt::temp!(t_235, string);
+                            rt::temp!(t_235, basic_string<i8>);
                             rt::temp!(t_234, AssertHelper);
                             Message::ctor(t_232.p());
                             let a_233 = t_232.live() as *const Message;
@@ -10449,7 +10393,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 366,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_235.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10471,9 +10415,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                 -inf,
                                 0.0,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -10483,7 +10425,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_236, Message);
-                            rt::temp!(t_239, string);
+                            rt::temp!(t_239, basic_string<i8>);
                             rt::temp!(t_238, AssertHelper);
                             Message::ctor(t_236.p());
                             let a_237 = t_236.live() as *const Message;
@@ -10497,7 +10439,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 367,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_239.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10519,9 +10461,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                 -1.01,
                                 0.0,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -10531,7 +10471,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_240, Message);
-                            rt::temp!(t_243, string);
+                            rt::temp!(t_243, basic_string<i8>);
                             rt::temp!(t_242, AssertHelper);
                             Message::ctor(t_240.p());
                             let a_241 = t_240.live() as *const Message;
@@ -10545,7 +10485,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 368,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_243.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10572,9 +10512,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                 -1.0,
                                 1.0,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         ),
@@ -10609,9 +10547,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                 0.0,
                                 3.14159,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         ),
@@ -10641,9 +10577,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                 0.0,
                                 3.142,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -10653,7 +10587,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_250, Message);
-                            rt::temp!(t_253, string);
+                            rt::temp!(t_253, basic_string<i8>);
                             rt::temp!(t_252, AssertHelper);
                             Message::ctor(t_250.p());
                             let a_251 = t_250.live() as *const Message;
@@ -10667,7 +10601,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 373,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_253.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10689,9 +10623,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                 3.0,
                                 inf,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -10701,7 +10633,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_254, Message);
-                            rt::temp!(t_257, string);
+                            rt::temp!(t_257, basic_string<i8>);
                             rt::temp!(t_256, AssertHelper);
                             Message::ctor(t_254.p());
                             let a_255 = t_254.live() as *const Message;
@@ -10715,7 +10647,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 374,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_257.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10742,7 +10674,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_258, Message);
-                            rt::temp!(t_261, string);
+                            rt::temp!(t_261, basic_string<i8>);
                             rt::temp!(t_260, AssertHelper);
                             Message::ctor(t_258.p());
                             let a_259 = t_258.live() as *const Message;
@@ -10756,7 +10688,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 375,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_261.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10783,7 +10715,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_262, Message);
-                            rt::temp!(t_265, string);
+                            rt::temp!(t_265, basic_string<i8>);
                             rt::temp!(t_264, AssertHelper);
                             Message::ctor(t_262.p());
                             let a_263 = t_262.live() as *const Message;
@@ -10797,7 +10729,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 376,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_265.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10828,7 +10760,7 @@ impl TurboshaftTypesTest_Float32_Test {
                         __size_: 2,
                     },
                     kNaN,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 );
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
@@ -10842,7 +10774,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_267, Message);
-                            rt::temp!(t_270, string);
+                            rt::temp!(t_270, basic_string<i8>);
                             rt::temp!(t_269, AssertHelper);
                             Message::ctor(t_267.p());
                             let a_268 = t_267.live() as *const Message;
@@ -10856,7 +10788,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 383,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_270.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10883,7 +10815,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_271, Message);
-                            rt::temp!(t_274, string);
+                            rt::temp!(t_274, basic_string<i8>);
                             rt::temp!(t_273, AssertHelper);
                             Message::ctor(t_271.p());
                             let a_272 = t_271.live() as *const Message;
@@ -10897,7 +10829,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 384,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_274.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10924,7 +10856,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_275, Message);
-                            rt::temp!(t_278, string);
+                            rt::temp!(t_278, basic_string<i8>);
                             rt::temp!(t_277, AssertHelper);
                             Message::ctor(t_275.p());
                             let a_276 = t_275.live() as *const Message;
@@ -10938,7 +10870,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 385,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_278.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10965,7 +10897,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_279, Message);
-                            rt::temp!(t_282, string);
+                            rt::temp!(t_282, basic_string<i8>);
                             rt::temp!(t_281, AssertHelper);
                             Message::ctor(t_279.p());
                             let a_280 = t_279.live() as *const Message;
@@ -10979,7 +10911,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 386,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_282.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -11006,7 +10938,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_283, Message);
-                            rt::temp!(t_286, string);
+                            rt::temp!(t_286, basic_string<i8>);
                             rt::temp!(t_285, AssertHelper);
                             Message::ctor(t_283.p());
                             let a_284 = t_283.live() as *const Message;
@@ -11020,7 +10952,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 387,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_286.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -11047,7 +10979,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_287, Message);
-                            rt::temp!(t_290, string);
+                            rt::temp!(t_290, basic_string<i8>);
                             rt::temp!(t_289, AssertHelper);
                             Message::ctor(t_287.p());
                             let a_288 = t_287.live() as *const Message;
@@ -11061,7 +10993,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 388,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_290.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -11088,7 +11020,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_291, Message);
-                            rt::temp!(t_294, string);
+                            rt::temp!(t_294, basic_string<i8>);
                             rt::temp!(t_293, AssertHelper);
                             Message::ctor(t_291.p());
                             let a_292 = t_291.live() as *const Message;
@@ -11102,7 +11034,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 389,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_294.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -11129,7 +11061,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_295, Message);
-                            rt::temp!(t_298, string);
+                            rt::temp!(t_298, basic_string<i8>);
                             rt::temp!(t_297, AssertHelper);
                             Message::ctor(t_295.p());
                             let a_296 = t_295.live() as *const Message;
@@ -11143,7 +11075,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 390,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_298.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -11167,9 +11099,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -11179,7 +11109,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_299, Message);
-                            rt::temp!(t_302, string);
+                            rt::temp!(t_302, basic_string<i8>);
                             rt::temp!(t_301, AssertHelper);
                             Message::ctor(t_299.p());
                             let a_300 = t_299.live() as *const Message;
@@ -11193,7 +11123,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 391,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_302.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -11217,9 +11147,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -11229,7 +11157,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_303, Message);
-                            rt::temp!(t_306, string);
+                            rt::temp!(t_306, basic_string<i8>);
                             rt::temp!(t_305, AssertHelper);
                             Message::ctor(t_303.p());
                             let a_304 = t_303.live() as *const Message;
@@ -11243,7 +11171,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 392,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_306.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -11267,9 +11195,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -11279,7 +11205,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_307, Message);
-                            rt::temp!(t_310, string);
+                            rt::temp!(t_310, basic_string<i8>);
                             rt::temp!(t_309, AssertHelper);
                             Message::ctor(t_307.p());
                             let a_308 = t_307.live() as *const Message;
@@ -11293,7 +11219,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 393,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_310.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -11317,9 +11243,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -11329,7 +11253,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_311, Message);
-                            rt::temp!(t_314, string);
+                            rt::temp!(t_314, basic_string<i8>);
                             rt::temp!(t_313, AssertHelper);
                             Message::ctor(t_311.p());
                             let a_312 = t_311.live() as *const Message;
@@ -11343,7 +11267,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 395,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_314.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -11365,9 +11289,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                 -inf,
                                 -1.0,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -11377,7 +11299,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_315, Message);
-                            rt::temp!(t_318, string);
+                            rt::temp!(t_318, basic_string<i8>);
                             rt::temp!(t_317, AssertHelper);
                             Message::ctor(t_315.p());
                             let a_316 = t_315.live() as *const Message;
@@ -11391,7 +11313,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 396,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_318.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -11413,9 +11335,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                 -1.01,
                                 -1.0,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -11425,7 +11345,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_319, Message);
-                            rt::temp!(t_322, string);
+                            rt::temp!(t_322, basic_string<i8>);
                             rt::temp!(t_321, AssertHelper);
                             Message::ctor(t_319.p());
                             let a_320 = t_319.live() as *const Message;
@@ -11439,7 +11359,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 397,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_322.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -11461,9 +11381,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                 -1.0,
                                 3.14159,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -11473,7 +11391,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_323, Message);
-                            rt::temp!(t_326, string);
+                            rt::temp!(t_326, basic_string<i8>);
                             rt::temp!(t_325, AssertHelper);
                             Message::ctor(t_323.p());
                             let a_324 = t_323.live() as *const Message;
@@ -11487,7 +11405,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 399,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_326.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -11509,9 +11427,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                 3.14159,
                                 4.0,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -11521,7 +11437,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_327, Message);
-                            rt::temp!(t_330, string);
+                            rt::temp!(t_330, basic_string<i8>);
                             rt::temp!(t_329, AssertHelper);
                             Message::ctor(t_327.p());
                             let a_328 = t_327.live() as *const Message;
@@ -11535,7 +11451,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 400,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_330.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -11562,7 +11478,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_331, Message);
-                            rt::temp!(t_334, string);
+                            rt::temp!(t_334, basic_string<i8>);
                             rt::temp!(t_333, AssertHelper);
                             Message::ctor(t_331.p());
                             let a_332 = t_331.live() as *const Message;
@@ -11576,7 +11492,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 401,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_334.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -11603,7 +11519,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_335, Message);
-                            rt::temp!(t_338, string);
+                            rt::temp!(t_338, basic_string<i8>);
                             rt::temp!(t_337, AssertHelper);
                             Message::ctor(t_335.p());
                             let a_336 = t_335.live() as *const Message;
@@ -11617,7 +11533,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 402,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_338.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -11648,7 +11564,7 @@ impl TurboshaftTypesTest_Float32_Test {
                         __size_: 2,
                     },
                     kNoSpecialValues,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 );
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
@@ -11662,7 +11578,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_340, Message);
-                            rt::temp!(t_343, string);
+                            rt::temp!(t_343, basic_string<i8>);
                             rt::temp!(t_342, AssertHelper);
                             Message::ctor(t_340.p());
                             let a_341 = t_340.live() as *const Message;
@@ -11676,7 +11592,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 410,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_343.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -11703,7 +11619,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_344, Message);
-                            rt::temp!(t_347, string);
+                            rt::temp!(t_347, basic_string<i8>);
                             rt::temp!(t_346, AssertHelper);
                             Message::ctor(t_344.p());
                             let a_345 = t_344.live() as *const Message;
@@ -11717,7 +11633,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 411,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_347.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -11744,7 +11660,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_348, Message);
-                            rt::temp!(t_351, string);
+                            rt::temp!(t_351, basic_string<i8>);
                             rt::temp!(t_350, AssertHelper);
                             Message::ctor(t_348.p());
                             let a_349 = t_348.live() as *const Message;
@@ -11758,7 +11674,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 412,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_351.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -11785,7 +11701,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_352, Message);
-                            rt::temp!(t_355, string);
+                            rt::temp!(t_355, basic_string<i8>);
                             rt::temp!(t_354, AssertHelper);
                             Message::ctor(t_352.p());
                             let a_353 = t_352.live() as *const Message;
@@ -11799,7 +11715,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 413,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_355.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -11826,7 +11742,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_356, Message);
-                            rt::temp!(t_359, string);
+                            rt::temp!(t_359, basic_string<i8>);
                             rt::temp!(t_358, AssertHelper);
                             Message::ctor(t_356.p());
                             let a_357 = t_356.live() as *const Message;
@@ -11840,7 +11756,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 414,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_359.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -11867,7 +11783,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_360, Message);
-                            rt::temp!(t_363, string);
+                            rt::temp!(t_363, basic_string<i8>);
                             rt::temp!(t_362, AssertHelper);
                             Message::ctor(t_360.p());
                             let a_361 = t_360.live() as *const Message;
@@ -11881,7 +11797,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 415,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_363.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -11908,7 +11824,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_364, Message);
-                            rt::temp!(t_367, string);
+                            rt::temp!(t_367, basic_string<i8>);
                             rt::temp!(t_366, AssertHelper);
                             Message::ctor(t_364.p());
                             let a_365 = t_364.live() as *const Message;
@@ -11922,7 +11838,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 416,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_367.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -11949,7 +11865,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_368, Message);
-                            rt::temp!(t_371, string);
+                            rt::temp!(t_371, basic_string<i8>);
                             rt::temp!(t_370, AssertHelper);
                             Message::ctor(t_368.p());
                             let a_369 = t_368.live() as *const Message;
@@ -11963,7 +11879,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 417,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_371.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -11987,9 +11903,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -11999,7 +11913,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_372, Message);
-                            rt::temp!(t_375, string);
+                            rt::temp!(t_375, basic_string<i8>);
                             rt::temp!(t_374, AssertHelper);
                             Message::ctor(t_372.p());
                             let a_373 = t_372.live() as *const Message;
@@ -12013,7 +11927,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 418,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_375.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -12037,9 +11951,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -12049,7 +11961,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_376, Message);
-                            rt::temp!(t_379, string);
+                            rt::temp!(t_379, basic_string<i8>);
                             rt::temp!(t_378, AssertHelper);
                             Message::ctor(t_376.p());
                             let a_377 = t_376.live() as *const Message;
@@ -12063,7 +11975,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 419,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_379.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -12092,9 +12004,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         ),
@@ -12126,9 +12036,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -12138,7 +12046,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_383, Message);
-                            rt::temp!(t_386, string);
+                            rt::temp!(t_386, basic_string<i8>);
                             rt::temp!(t_385, AssertHelper);
                             Message::ctor(t_383.p());
                             let a_384 = t_383.live() as *const Message;
@@ -12152,7 +12060,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 423,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_386.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -12174,9 +12082,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                 -inf,
                                 -1.0,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -12186,7 +12092,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_387, Message);
-                            rt::temp!(t_390, string);
+                            rt::temp!(t_390, basic_string<i8>);
                             rt::temp!(t_389, AssertHelper);
                             Message::ctor(t_387.p());
                             let a_388 = t_387.live() as *const Message;
@@ -12200,7 +12106,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 424,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_390.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -12222,9 +12128,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                 -1.01,
                                 -1.0,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -12234,7 +12138,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_391, Message);
-                            rt::temp!(t_394, string);
+                            rt::temp!(t_394, basic_string<i8>);
                             rt::temp!(t_393, AssertHelper);
                             Message::ctor(t_391.p());
                             let a_392 = t_391.live() as *const Message;
@@ -12248,7 +12152,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 425,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_394.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -12270,9 +12174,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                 -1.0,
                                 3.14159,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -12282,7 +12184,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_395, Message);
-                            rt::temp!(t_398, string);
+                            rt::temp!(t_398, basic_string<i8>);
                             rt::temp!(t_397, AssertHelper);
                             Message::ctor(t_395.p());
                             let a_396 = t_395.live() as *const Message;
@@ -12296,7 +12198,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 427,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_398.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -12318,9 +12220,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                 3.14159,
                                 4.0,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -12330,7 +12230,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_399, Message);
-                            rt::temp!(t_402, string);
+                            rt::temp!(t_402, basic_string<i8>);
                             rt::temp!(t_401, AssertHelper);
                             Message::ctor(t_399.p());
                             let a_400 = t_399.live() as *const Message;
@@ -12344,7 +12244,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 428,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_402.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -12371,7 +12271,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_403, Message);
-                            rt::temp!(t_406, string);
+                            rt::temp!(t_406, basic_string<i8>);
                             rt::temp!(t_405, AssertHelper);
                             Message::ctor(t_403.p());
                             let a_404 = t_403.live() as *const Message;
@@ -12385,7 +12285,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 429,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_406.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -12412,7 +12312,7 @@ impl TurboshaftTypesTest_Float32_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_407, Message);
-                            rt::temp!(t_410, string);
+                            rt::temp!(t_410, basic_string<i8>);
                             rt::temp!(t_409, AssertHelper);
                             Message::ctor(t_407.p());
                             let a_408 = t_407.live() as *const Message;
@@ -12426,7 +12326,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 430,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_410.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -12465,9 +12365,7 @@ impl TurboshaftTypesTest_Float32_Test {
                                 );
                                 t_411.live()
                             },
-                            WithZoneMixin::<TestWithNativeContext>::zone(
-                                this as *mut WithZoneMixin<TestWithNativeContext>,
-                            ),
+                            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                         ),
                     )),
                     expected_result: true,
@@ -12477,7 +12375,7 @@ impl TurboshaftTypesTest_Float32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_413, Message);
-                    rt::temp!(t_416, string);
+                    rt::temp!(t_416, basic_string<i8>);
                     rt::temp!(t_415, AssertHelper);
                     Message::ctor(t_413.p());
                     let a_414 = t_413.live() as *const Message;
@@ -12490,7 +12388,7 @@ impl TurboshaftTypesTest_Float32_Test {
                             _of: std::marker::PhantomData,
                         },
                         436,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_416.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12518,7 +12416,7 @@ impl TurboshaftTypesTest_Float32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_417, Message);
-                    rt::temp!(t_420, string);
+                    rt::temp!(t_420, basic_string<i8>);
                     rt::temp!(t_419, AssertHelper);
                     Message::ctor(t_417.p());
                     let a_418 = t_417.live() as *const Message;
@@ -12531,7 +12429,7 @@ impl TurboshaftTypesTest_Float32_Test {
                             _of: std::marker::PhantomData,
                         },
                         438,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_420.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12552,13 +12450,13 @@ impl TurboshaftTypesTest_Float32_Test {
                     &FloatType::<32>::Set_initializer_list_f32_ref(
                         initializer_list::<f32> { __begin_: &[3.2f32] as *const [f32; 1] as *const f32, __size_: 1 },
                         kMinusZero,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &FloatType::<32>::Range_u32(
                         0.0,
                         4.0,
                         kMinusZero,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                 )),
                 expected_result: true,
@@ -12567,7 +12465,7 @@ impl TurboshaftTypesTest_Float32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_421, Message);
-                    rt::temp!(t_424, string);
+                    rt::temp!(t_424, basic_string<i8>);
                     rt::temp!(t_423, AssertHelper);
                     Message::ctor(t_421.p());
                     let a_422 = t_421.live() as *const Message;
@@ -12580,7 +12478,7 @@ impl TurboshaftTypesTest_Float32_Test {
                             _of: std::marker::PhantomData,
                         },
                         441,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_424.p(), &raw const gtest_are_.assertion_result, c"Float32Type::Set({3.2f}, kMinusZero, zone()) .IsSubtypeOf(Float32Type::Range(0.0f, 4.0f, kMinusZero, zone()))".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_424.live()
                         }),
@@ -12598,12 +12496,12 @@ impl TurboshaftTypesTest_Float32_Test {
                             __size_: 2,
                         },
                         kMinusZero,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &FloatType::<32>::Range(
                         -inf,
                         0.0,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                 )),
                 expected_result: true,
@@ -12612,7 +12510,7 @@ impl TurboshaftTypesTest_Float32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_425, Message);
-                    rt::temp!(t_428, string);
+                    rt::temp!(t_428, basic_string<i8>);
                     rt::temp!(t_427, AssertHelper);
                     Message::ctor(t_425.p());
                     let a_426 = t_425.live() as *const Message;
@@ -12625,7 +12523,7 @@ impl TurboshaftTypesTest_Float32_Test {
                             _of: std::marker::PhantomData,
                         },
                         443,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_428.p(), &raw const gtest_are_.assertion_result, c"!Float32Type::Set({-1.0f, 0.0f}, kMinusZero, zone()) .IsSubtypeOf(Float32Type::Range(-inf, 0.0f, zone()))".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_428.live()
                         }),
@@ -12648,11 +12546,11 @@ pub static TurboshaftTypesTest_Float32_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_TurboshaftTypesTest_Float32_Test_test_info_() {
     *TurboshaftTypesTest_Float32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_87f3_887f3);
-        string::ctor_0(t_1.p(), c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Float32".as_ptr(),
@@ -12662,7 +12560,7 @@ pub unsafe fn start_TurboshaftTypesTest_Float32_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12760,7 +12658,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_2, Message);
-                            rt::temp!(t_5, string);
+                            rt::temp!(t_5, basic_string<i8>);
                             rt::temp!(t_4, AssertHelper);
                             Message::ctor(t_2.p());
                             let a_3 = t_2.live() as *const Message;
@@ -12774,7 +12672,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 459,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_5.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -12801,7 +12699,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_6, Message);
-                            rt::temp!(t_9, string);
+                            rt::temp!(t_9, basic_string<i8>);
                             rt::temp!(t_8, AssertHelper);
                             Message::ctor(t_6.p());
                             let a_7 = t_6.live() as *const Message;
@@ -12815,7 +12713,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 460,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_9.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -12842,7 +12740,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_10, Message);
-                            rt::temp!(t_13, string);
+                            rt::temp!(t_13, basic_string<i8>);
                             rt::temp!(t_12, AssertHelper);
                             Message::ctor(t_10.p());
                             let a_11 = t_10.live() as *const Message;
@@ -12856,7 +12754,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 461,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_13.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -12883,7 +12781,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_14, Message);
-                            rt::temp!(t_17, string);
+                            rt::temp!(t_17, basic_string<i8>);
                             rt::temp!(t_16, AssertHelper);
                             Message::ctor(t_14.p());
                             let a_15 = t_14.live() as *const Message;
@@ -12897,7 +12795,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 462,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_17.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -12921,9 +12819,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -12933,7 +12829,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_18, Message);
-                            rt::temp!(t_21, string);
+                            rt::temp!(t_21, basic_string<i8>);
                             rt::temp!(t_20, AssertHelper);
                             Message::ctor(t_18.p());
                             let a_19 = t_18.live() as *const Message;
@@ -12947,7 +12843,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 463,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_21.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -12971,9 +12867,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -12983,7 +12877,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_22, Message);
-                            rt::temp!(t_25, string);
+                            rt::temp!(t_25, basic_string<i8>);
                             rt::temp!(t_24, AssertHelper);
                             Message::ctor(t_22.p());
                             let a_23 = t_22.live() as *const Message;
@@ -12997,7 +12891,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 465,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_25.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -13021,9 +12915,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -13033,7 +12925,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_26, Message);
-                            rt::temp!(t_29, string);
+                            rt::temp!(t_29, basic_string<i8>);
                             rt::temp!(t_28, AssertHelper);
                             Message::ctor(t_26.p());
                             let a_27 = t_26.live() as *const Message;
@@ -13047,7 +12939,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 466,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_29.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -13069,9 +12961,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                 0.0,
                                 inf,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -13081,7 +12971,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_30, Message);
-                            rt::temp!(t_33, string);
+                            rt::temp!(t_33, basic_string<i8>);
                             rt::temp!(t_32, AssertHelper);
                             Message::ctor(t_30.p());
                             let a_31 = t_30.live() as *const Message;
@@ -13095,7 +12985,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 467,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_33.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -13117,9 +13007,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                 -inf,
                                 12.3,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -13129,7 +13017,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_34, Message);
-                            rt::temp!(t_37, string);
+                            rt::temp!(t_37, basic_string<i8>);
                             rt::temp!(t_36, AssertHelper);
                             Message::ctor(t_34.p());
                             let a_35 = t_34.live() as *const Message;
@@ -13143,7 +13031,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 468,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_37.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -13165,9 +13053,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                 -inf,
                                 inf,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -13177,7 +13063,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_38, Message);
-                            rt::temp!(t_41, string);
+                            rt::temp!(t_41, basic_string<i8>);
                             rt::temp!(t_40, AssertHelper);
                             Message::ctor(t_38.p());
                             let a_39 = t_38.live() as *const Message;
@@ -13191,7 +13077,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 469,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_41.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -13218,7 +13104,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_42, Message);
-                            rt::temp!(t_45, string);
+                            rt::temp!(t_45, basic_string<i8>);
                             rt::temp!(t_44, AssertHelper);
                             Message::ctor(t_42.p());
                             let a_43 = t_42.live() as *const Message;
@@ -13232,7 +13118,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 470,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_45.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -13259,7 +13145,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_46, Message);
-                            rt::temp!(t_49, string);
+                            rt::temp!(t_49, basic_string<i8>);
                             rt::temp!(t_48, AssertHelper);
                             Message::ctor(t_46.p());
                             let a_47 = t_46.live() as *const Message;
@@ -13273,7 +13159,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 471,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_49.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -13311,7 +13197,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_51, Message);
-                            rt::temp!(t_54, string);
+                            rt::temp!(t_54, basic_string<i8>);
                             rt::temp!(t_53, AssertHelper);
                             Message::ctor(t_51.p());
                             let a_52 = t_51.live() as *const Message;
@@ -13325,7 +13211,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 478,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_54.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -13352,7 +13238,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_55, Message);
-                            rt::temp!(t_58, string);
+                            rt::temp!(t_58, basic_string<i8>);
                             rt::temp!(t_57, AssertHelper);
                             Message::ctor(t_55.p());
                             let a_56 = t_55.live() as *const Message;
@@ -13366,7 +13252,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 479,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_58.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -13393,7 +13279,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_59, Message);
-                            rt::temp!(t_62, string);
+                            rt::temp!(t_62, basic_string<i8>);
                             rt::temp!(t_61, AssertHelper);
                             Message::ctor(t_59.p());
                             let a_60 = t_59.live() as *const Message;
@@ -13407,7 +13293,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 480,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_62.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -13434,7 +13320,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_63, Message);
-                            rt::temp!(t_66, string);
+                            rt::temp!(t_66, basic_string<i8>);
                             rt::temp!(t_65, AssertHelper);
                             Message::ctor(t_63.p());
                             let a_64 = t_63.live() as *const Message;
@@ -13448,7 +13334,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 481,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_66.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -13477,9 +13363,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         ),
@@ -13516,9 +13400,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         ),
@@ -13555,9 +13437,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         ),
@@ -13592,9 +13472,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                 0.0,
                                 inf,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         ),
@@ -13629,9 +13507,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                 -inf,
                                 12.3,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         ),
@@ -13666,9 +13542,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                 -inf,
                                 inf,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         ),
@@ -13733,7 +13607,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_88, Message);
-                            rt::temp!(t_91, string);
+                            rt::temp!(t_91, basic_string<i8>);
                             rt::temp!(t_90, AssertHelper);
                             Message::ctor(t_88.p());
                             let a_89 = t_88.live() as *const Message;
@@ -13747,7 +13621,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 496,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_91.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -13776,7 +13650,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     -1.0,
                     3.14159,
                     kNaN | kMinusZero,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 );
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
@@ -13790,7 +13664,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_93, Message);
-                            rt::temp!(t_96, string);
+                            rt::temp!(t_96, basic_string<i8>);
                             rt::temp!(t_95, AssertHelper);
                             Message::ctor(t_93.p());
                             let a_94 = t_93.live() as *const Message;
@@ -13804,7 +13678,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 504,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_96.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -13831,7 +13705,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_97, Message);
-                            rt::temp!(t_100, string);
+                            rt::temp!(t_100, basic_string<i8>);
                             rt::temp!(t_99, AssertHelper);
                             Message::ctor(t_97.p());
                             let a_98 = t_97.live() as *const Message;
@@ -13845,7 +13719,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 505,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_100.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -13872,7 +13746,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_101, Message);
-                            rt::temp!(t_104, string);
+                            rt::temp!(t_104, basic_string<i8>);
                             rt::temp!(t_103, AssertHelper);
                             Message::ctor(t_101.p());
                             let a_102 = t_101.live() as *const Message;
@@ -13886,7 +13760,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 506,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_104.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -13913,7 +13787,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_105, Message);
-                            rt::temp!(t_108, string);
+                            rt::temp!(t_108, basic_string<i8>);
                             rt::temp!(t_107, AssertHelper);
                             Message::ctor(t_105.p());
                             let a_106 = t_105.live() as *const Message;
@@ -13927,7 +13801,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 507,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_108.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -13954,7 +13828,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_109, Message);
-                            rt::temp!(t_112, string);
+                            rt::temp!(t_112, basic_string<i8>);
                             rt::temp!(t_111, AssertHelper);
                             Message::ctor(t_109.p());
                             let a_110 = t_109.live() as *const Message;
@@ -13968,7 +13842,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 508,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_112.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -13995,7 +13869,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_113, Message);
-                            rt::temp!(t_116, string);
+                            rt::temp!(t_116, basic_string<i8>);
                             rt::temp!(t_115, AssertHelper);
                             Message::ctor(t_113.p());
                             let a_114 = t_113.live() as *const Message;
@@ -14009,7 +13883,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 509,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_116.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -14036,7 +13910,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_117, Message);
-                            rt::temp!(t_120, string);
+                            rt::temp!(t_120, basic_string<i8>);
                             rt::temp!(t_119, AssertHelper);
                             Message::ctor(t_117.p());
                             let a_118 = t_117.live() as *const Message;
@@ -14050,7 +13924,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 510,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_120.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -14077,7 +13951,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_121, Message);
-                            rt::temp!(t_124, string);
+                            rt::temp!(t_124, basic_string<i8>);
                             rt::temp!(t_123, AssertHelper);
                             Message::ctor(t_121.p());
                             let a_122 = t_121.live() as *const Message;
@@ -14091,7 +13965,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 511,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_124.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -14118,7 +13992,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_125, Message);
-                            rt::temp!(t_128, string);
+                            rt::temp!(t_128, basic_string<i8>);
                             rt::temp!(t_127, AssertHelper);
                             Message::ctor(t_125.p());
                             let a_126 = t_125.live() as *const Message;
@@ -14132,7 +14006,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 512,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_128.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -14156,9 +14030,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     __size_: 1,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -14168,7 +14040,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_129, Message);
-                            rt::temp!(t_132, string);
+                            rt::temp!(t_132, basic_string<i8>);
                             rt::temp!(t_131, AssertHelper);
                             Message::ctor(t_129.p());
                             let a_130 = t_129.live() as *const Message;
@@ -14182,7 +14054,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 513,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_132.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -14206,9 +14078,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -14218,7 +14088,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_133, Message);
-                            rt::temp!(t_136, string);
+                            rt::temp!(t_136, basic_string<i8>);
                             rt::temp!(t_135, AssertHelper);
                             Message::ctor(t_133.p());
                             let a_134 = t_133.live() as *const Message;
@@ -14232,7 +14102,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 514,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_136.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -14256,9 +14126,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -14268,7 +14136,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_137, Message);
-                            rt::temp!(t_140, string);
+                            rt::temp!(t_140, basic_string<i8>);
                             rt::temp!(t_139, AssertHelper);
                             Message::ctor(t_137.p());
                             let a_138 = t_137.live() as *const Message;
@@ -14282,7 +14150,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 515,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_140.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -14306,9 +14174,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -14318,7 +14184,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_141, Message);
-                            rt::temp!(t_144, string);
+                            rt::temp!(t_144, basic_string<i8>);
                             rt::temp!(t_143, AssertHelper);
                             Message::ctor(t_141.p());
                             let a_142 = t_141.live() as *const Message;
@@ -14332,7 +14198,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 516,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_144.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -14356,9 +14222,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -14368,7 +14232,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_145, Message);
-                            rt::temp!(t_148, string);
+                            rt::temp!(t_148, basic_string<i8>);
                             rt::temp!(t_147, AssertHelper);
                             Message::ctor(t_145.p());
                             let a_146 = t_145.live() as *const Message;
@@ -14382,7 +14246,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 517,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_148.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -14404,9 +14268,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                 -inf,
                                 0.0,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -14416,7 +14278,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_149, Message);
-                            rt::temp!(t_152, string);
+                            rt::temp!(t_152, basic_string<i8>);
                             rt::temp!(t_151, AssertHelper);
                             Message::ctor(t_149.p());
                             let a_150 = t_149.live() as *const Message;
@@ -14430,7 +14292,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 518,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_152.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -14452,9 +14314,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                 -1.01,
                                 0.0,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -14464,7 +14324,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_153, Message);
-                            rt::temp!(t_156, string);
+                            rt::temp!(t_156, basic_string<i8>);
                             rt::temp!(t_155, AssertHelper);
                             Message::ctor(t_153.p());
                             let a_154 = t_153.live() as *const Message;
@@ -14478,7 +14338,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 519,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_156.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -14500,9 +14360,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                 -1.0,
                                 1.0,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -14512,7 +14370,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_157, Message);
-                            rt::temp!(t_160, string);
+                            rt::temp!(t_160, basic_string<i8>);
                             rt::temp!(t_159, AssertHelper);
                             Message::ctor(t_157.p());
                             let a_158 = t_157.live() as *const Message;
@@ -14526,7 +14384,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 520,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_160.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -14548,9 +14406,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                 0.0,
                                 3.14159,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -14560,7 +14416,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_161, Message);
-                            rt::temp!(t_164, string);
+                            rt::temp!(t_164, basic_string<i8>);
                             rt::temp!(t_163, AssertHelper);
                             Message::ctor(t_161.p());
                             let a_162 = t_161.live() as *const Message;
@@ -14574,7 +14430,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 521,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_164.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -14596,9 +14452,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                 0.0,
                                 3.142,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -14608,7 +14462,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_165, Message);
-                            rt::temp!(t_168, string);
+                            rt::temp!(t_168, basic_string<i8>);
                             rt::temp!(t_167, AssertHelper);
                             Message::ctor(t_165.p());
                             let a_166 = t_165.live() as *const Message;
@@ -14622,7 +14476,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 522,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_168.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -14644,9 +14498,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                 3.0,
                                 inf,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -14656,7 +14508,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_169, Message);
-                            rt::temp!(t_172, string);
+                            rt::temp!(t_172, basic_string<i8>);
                             rt::temp!(t_171, AssertHelper);
                             Message::ctor(t_169.p());
                             let a_170 = t_169.live() as *const Message;
@@ -14670,7 +14522,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 523,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_172.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -14697,7 +14549,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_173, Message);
-                            rt::temp!(t_176, string);
+                            rt::temp!(t_176, basic_string<i8>);
                             rt::temp!(t_175, AssertHelper);
                             Message::ctor(t_173.p());
                             let a_174 = t_173.live() as *const Message;
@@ -14711,7 +14563,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 524,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_176.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -14738,7 +14590,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_177, Message);
-                            rt::temp!(t_180, string);
+                            rt::temp!(t_180, basic_string<i8>);
                             rt::temp!(t_179, AssertHelper);
                             Message::ctor(t_177.p());
                             let a_178 = t_177.live() as *const Message;
@@ -14752,7 +14604,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 525,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_180.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -14781,7 +14633,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     -1.0,
                     3.14159,
                     kMinusZero,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 );
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
@@ -14795,7 +14647,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_182, Message);
-                            rt::temp!(t_185, string);
+                            rt::temp!(t_185, basic_string<i8>);
                             rt::temp!(t_184, AssertHelper);
                             Message::ctor(t_182.p());
                             let a_183 = t_182.live() as *const Message;
@@ -14809,7 +14661,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 532,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_185.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -14836,7 +14688,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_186, Message);
-                            rt::temp!(t_189, string);
+                            rt::temp!(t_189, basic_string<i8>);
                             rt::temp!(t_188, AssertHelper);
                             Message::ctor(t_186.p());
                             let a_187 = t_186.live() as *const Message;
@@ -14850,7 +14702,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 533,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_189.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -14877,7 +14729,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_190, Message);
-                            rt::temp!(t_193, string);
+                            rt::temp!(t_193, basic_string<i8>);
                             rt::temp!(t_192, AssertHelper);
                             Message::ctor(t_190.p());
                             let a_191 = t_190.live() as *const Message;
@@ -14891,7 +14743,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 534,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_193.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -14918,7 +14770,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_194, Message);
-                            rt::temp!(t_197, string);
+                            rt::temp!(t_197, basic_string<i8>);
                             rt::temp!(t_196, AssertHelper);
                             Message::ctor(t_194.p());
                             let a_195 = t_194.live() as *const Message;
@@ -14932,7 +14784,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 535,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_197.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -14959,7 +14811,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_198, Message);
-                            rt::temp!(t_201, string);
+                            rt::temp!(t_201, basic_string<i8>);
                             rt::temp!(t_200, AssertHelper);
                             Message::ctor(t_198.p());
                             let a_199 = t_198.live() as *const Message;
@@ -14973,7 +14825,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 536,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_201.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15000,7 +14852,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_202, Message);
-                            rt::temp!(t_205, string);
+                            rt::temp!(t_205, basic_string<i8>);
                             rt::temp!(t_204, AssertHelper);
                             Message::ctor(t_202.p());
                             let a_203 = t_202.live() as *const Message;
@@ -15014,7 +14866,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 537,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_205.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15041,7 +14893,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_206, Message);
-                            rt::temp!(t_209, string);
+                            rt::temp!(t_209, basic_string<i8>);
                             rt::temp!(t_208, AssertHelper);
                             Message::ctor(t_206.p());
                             let a_207 = t_206.live() as *const Message;
@@ -15055,7 +14907,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 538,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_209.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15082,7 +14934,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_210, Message);
-                            rt::temp!(t_213, string);
+                            rt::temp!(t_213, basic_string<i8>);
                             rt::temp!(t_212, AssertHelper);
                             Message::ctor(t_210.p());
                             let a_211 = t_210.live() as *const Message;
@@ -15096,7 +14948,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 539,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_213.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15123,7 +14975,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_214, Message);
-                            rt::temp!(t_217, string);
+                            rt::temp!(t_217, basic_string<i8>);
                             rt::temp!(t_216, AssertHelper);
                             Message::ctor(t_214.p());
                             let a_215 = t_214.live() as *const Message;
@@ -15137,7 +14989,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 540,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_217.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15166,9 +15018,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     __size_: 1,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         ),
@@ -15200,9 +15050,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -15212,7 +15060,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_221, Message);
-                            rt::temp!(t_224, string);
+                            rt::temp!(t_224, basic_string<i8>);
                             rt::temp!(t_223, AssertHelper);
                             Message::ctor(t_221.p());
                             let a_222 = t_221.live() as *const Message;
@@ -15226,7 +15074,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 542,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_224.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15255,9 +15103,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         ),
@@ -15289,9 +15135,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -15301,7 +15145,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_228, Message);
-                            rt::temp!(t_231, string);
+                            rt::temp!(t_231, basic_string<i8>);
                             rt::temp!(t_230, AssertHelper);
                             Message::ctor(t_228.p());
                             let a_229 = t_228.live() as *const Message;
@@ -15315,7 +15159,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 545,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_231.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15339,9 +15183,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -15351,7 +15193,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_232, Message);
-                            rt::temp!(t_235, string);
+                            rt::temp!(t_235, basic_string<i8>);
                             rt::temp!(t_234, AssertHelper);
                             Message::ctor(t_232.p());
                             let a_233 = t_232.live() as *const Message;
@@ -15365,7 +15207,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 546,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_235.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15387,9 +15229,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                 -inf,
                                 0.0,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -15399,7 +15239,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_236, Message);
-                            rt::temp!(t_239, string);
+                            rt::temp!(t_239, basic_string<i8>);
                             rt::temp!(t_238, AssertHelper);
                             Message::ctor(t_236.p());
                             let a_237 = t_236.live() as *const Message;
@@ -15413,7 +15253,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 547,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_239.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15435,9 +15275,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                 -1.01,
                                 0.0,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -15447,7 +15285,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_240, Message);
-                            rt::temp!(t_243, string);
+                            rt::temp!(t_243, basic_string<i8>);
                             rt::temp!(t_242, AssertHelper);
                             Message::ctor(t_240.p());
                             let a_241 = t_240.live() as *const Message;
@@ -15461,7 +15299,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 548,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_243.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15488,9 +15326,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                 -1.0,
                                 1.0,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         ),
@@ -15525,9 +15361,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                 0.0,
                                 3.14159,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         ),
@@ -15557,9 +15391,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                 0.0,
                                 3.142,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -15569,7 +15401,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_250, Message);
-                            rt::temp!(t_253, string);
+                            rt::temp!(t_253, basic_string<i8>);
                             rt::temp!(t_252, AssertHelper);
                             Message::ctor(t_250.p());
                             let a_251 = t_250.live() as *const Message;
@@ -15583,7 +15415,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 553,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_253.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15605,9 +15437,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                 3.0,
                                 inf,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -15617,7 +15447,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_254, Message);
-                            rt::temp!(t_257, string);
+                            rt::temp!(t_257, basic_string<i8>);
                             rt::temp!(t_256, AssertHelper);
                             Message::ctor(t_254.p());
                             let a_255 = t_254.live() as *const Message;
@@ -15631,7 +15461,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 554,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_257.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15658,7 +15488,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_258, Message);
-                            rt::temp!(t_261, string);
+                            rt::temp!(t_261, basic_string<i8>);
                             rt::temp!(t_260, AssertHelper);
                             Message::ctor(t_258.p());
                             let a_259 = t_258.live() as *const Message;
@@ -15672,7 +15502,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 555,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_261.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15699,7 +15529,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_262, Message);
-                            rt::temp!(t_265, string);
+                            rt::temp!(t_265, basic_string<i8>);
                             rt::temp!(t_264, AssertHelper);
                             Message::ctor(t_262.p());
                             let a_263 = t_262.live() as *const Message;
@@ -15713,7 +15543,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 556,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_265.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15744,7 +15574,7 @@ impl TurboshaftTypesTest_Float64_Test {
                         __size_: 2,
                     },
                     kNaN,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 );
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
@@ -15758,7 +15588,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_267, Message);
-                            rt::temp!(t_270, string);
+                            rt::temp!(t_270, basic_string<i8>);
                             rt::temp!(t_269, AssertHelper);
                             Message::ctor(t_267.p());
                             let a_268 = t_267.live() as *const Message;
@@ -15772,7 +15602,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 563,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_270.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15799,7 +15629,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_271, Message);
-                            rt::temp!(t_274, string);
+                            rt::temp!(t_274, basic_string<i8>);
                             rt::temp!(t_273, AssertHelper);
                             Message::ctor(t_271.p());
                             let a_272 = t_271.live() as *const Message;
@@ -15813,7 +15643,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 564,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_274.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15840,7 +15670,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_275, Message);
-                            rt::temp!(t_278, string);
+                            rt::temp!(t_278, basic_string<i8>);
                             rt::temp!(t_277, AssertHelper);
                             Message::ctor(t_275.p());
                             let a_276 = t_275.live() as *const Message;
@@ -15854,7 +15684,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 565,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_278.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15881,7 +15711,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_279, Message);
-                            rt::temp!(t_282, string);
+                            rt::temp!(t_282, basic_string<i8>);
                             rt::temp!(t_281, AssertHelper);
                             Message::ctor(t_279.p());
                             let a_280 = t_279.live() as *const Message;
@@ -15895,7 +15725,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 566,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_282.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15922,7 +15752,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_283, Message);
-                            rt::temp!(t_286, string);
+                            rt::temp!(t_286, basic_string<i8>);
                             rt::temp!(t_285, AssertHelper);
                             Message::ctor(t_283.p());
                             let a_284 = t_283.live() as *const Message;
@@ -15936,7 +15766,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 567,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_286.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -15963,7 +15793,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_287, Message);
-                            rt::temp!(t_290, string);
+                            rt::temp!(t_290, basic_string<i8>);
                             rt::temp!(t_289, AssertHelper);
                             Message::ctor(t_287.p());
                             let a_288 = t_287.live() as *const Message;
@@ -15977,7 +15807,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 568,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_290.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -16004,7 +15834,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_291, Message);
-                            rt::temp!(t_294, string);
+                            rt::temp!(t_294, basic_string<i8>);
                             rt::temp!(t_293, AssertHelper);
                             Message::ctor(t_291.p());
                             let a_292 = t_291.live() as *const Message;
@@ -16018,7 +15848,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 569,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_294.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -16045,7 +15875,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_295, Message);
-                            rt::temp!(t_298, string);
+                            rt::temp!(t_298, basic_string<i8>);
                             rt::temp!(t_297, AssertHelper);
                             Message::ctor(t_295.p());
                             let a_296 = t_295.live() as *const Message;
@@ -16059,7 +15889,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 570,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_298.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -16083,9 +15913,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -16095,7 +15923,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_299, Message);
-                            rt::temp!(t_302, string);
+                            rt::temp!(t_302, basic_string<i8>);
                             rt::temp!(t_301, AssertHelper);
                             Message::ctor(t_299.p());
                             let a_300 = t_299.live() as *const Message;
@@ -16109,7 +15937,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 571,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_302.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -16133,9 +15961,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -16145,7 +15971,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_303, Message);
-                            rt::temp!(t_306, string);
+                            rt::temp!(t_306, basic_string<i8>);
                             rt::temp!(t_305, AssertHelper);
                             Message::ctor(t_303.p());
                             let a_304 = t_303.live() as *const Message;
@@ -16159,7 +15985,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 572,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_306.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -16183,9 +16009,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -16195,7 +16019,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_307, Message);
-                            rt::temp!(t_310, string);
+                            rt::temp!(t_310, basic_string<i8>);
                             rt::temp!(t_309, AssertHelper);
                             Message::ctor(t_307.p());
                             let a_308 = t_307.live() as *const Message;
@@ -16209,7 +16033,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 573,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_310.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -16233,9 +16057,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -16245,7 +16067,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_311, Message);
-                            rt::temp!(t_314, string);
+                            rt::temp!(t_314, basic_string<i8>);
                             rt::temp!(t_313, AssertHelper);
                             Message::ctor(t_311.p());
                             let a_312 = t_311.live() as *const Message;
@@ -16259,7 +16081,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 575,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_314.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -16281,9 +16103,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                 -inf,
                                 -1.0,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -16293,7 +16113,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_315, Message);
-                            rt::temp!(t_318, string);
+                            rt::temp!(t_318, basic_string<i8>);
                             rt::temp!(t_317, AssertHelper);
                             Message::ctor(t_315.p());
                             let a_316 = t_315.live() as *const Message;
@@ -16307,7 +16127,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 576,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_318.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -16329,9 +16149,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                 -1.01,
                                 -1.0,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -16341,7 +16159,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_319, Message);
-                            rt::temp!(t_322, string);
+                            rt::temp!(t_322, basic_string<i8>);
                             rt::temp!(t_321, AssertHelper);
                             Message::ctor(t_319.p());
                             let a_320 = t_319.live() as *const Message;
@@ -16355,7 +16173,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 577,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_322.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -16377,9 +16195,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                 -1.0,
                                 3.14159,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -16389,7 +16205,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_323, Message);
-                            rt::temp!(t_326, string);
+                            rt::temp!(t_326, basic_string<i8>);
                             rt::temp!(t_325, AssertHelper);
                             Message::ctor(t_323.p());
                             let a_324 = t_323.live() as *const Message;
@@ -16403,7 +16219,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 578,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_326.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -16425,9 +16241,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                 3.14159,
                                 4.0,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -16437,7 +16251,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_327, Message);
-                            rt::temp!(t_330, string);
+                            rt::temp!(t_330, basic_string<i8>);
                             rt::temp!(t_329, AssertHelper);
                             Message::ctor(t_327.p());
                             let a_328 = t_327.live() as *const Message;
@@ -16451,7 +16265,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 579,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_330.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -16478,7 +16292,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_331, Message);
-                            rt::temp!(t_334, string);
+                            rt::temp!(t_334, basic_string<i8>);
                             rt::temp!(t_333, AssertHelper);
                             Message::ctor(t_331.p());
                             let a_332 = t_331.live() as *const Message;
@@ -16492,7 +16306,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 580,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_334.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -16519,7 +16333,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_335, Message);
-                            rt::temp!(t_338, string);
+                            rt::temp!(t_338, basic_string<i8>);
                             rt::temp!(t_337, AssertHelper);
                             Message::ctor(t_335.p());
                             let a_336 = t_335.live() as *const Message;
@@ -16533,7 +16347,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 581,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_338.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -16564,7 +16378,7 @@ impl TurboshaftTypesTest_Float64_Test {
                         __size_: 2,
                     },
                     kNoSpecialValues,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 );
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
@@ -16578,7 +16392,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_340, Message);
-                            rt::temp!(t_343, string);
+                            rt::temp!(t_343, basic_string<i8>);
                             rt::temp!(t_342, AssertHelper);
                             Message::ctor(t_340.p());
                             let a_341 = t_340.live() as *const Message;
@@ -16592,7 +16406,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 588,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_343.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -16619,7 +16433,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_344, Message);
-                            rt::temp!(t_347, string);
+                            rt::temp!(t_347, basic_string<i8>);
                             rt::temp!(t_346, AssertHelper);
                             Message::ctor(t_344.p());
                             let a_345 = t_344.live() as *const Message;
@@ -16633,7 +16447,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 589,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_347.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -16660,7 +16474,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_348, Message);
-                            rt::temp!(t_351, string);
+                            rt::temp!(t_351, basic_string<i8>);
                             rt::temp!(t_350, AssertHelper);
                             Message::ctor(t_348.p());
                             let a_349 = t_348.live() as *const Message;
@@ -16674,7 +16488,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 590,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_351.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -16701,7 +16515,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_352, Message);
-                            rt::temp!(t_355, string);
+                            rt::temp!(t_355, basic_string<i8>);
                             rt::temp!(t_354, AssertHelper);
                             Message::ctor(t_352.p());
                             let a_353 = t_352.live() as *const Message;
@@ -16715,7 +16529,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 591,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_355.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -16742,7 +16556,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_356, Message);
-                            rt::temp!(t_359, string);
+                            rt::temp!(t_359, basic_string<i8>);
                             rt::temp!(t_358, AssertHelper);
                             Message::ctor(t_356.p());
                             let a_357 = t_356.live() as *const Message;
@@ -16756,7 +16570,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 592,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_359.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -16783,7 +16597,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_360, Message);
-                            rt::temp!(t_363, string);
+                            rt::temp!(t_363, basic_string<i8>);
                             rt::temp!(t_362, AssertHelper);
                             Message::ctor(t_360.p());
                             let a_361 = t_360.live() as *const Message;
@@ -16797,7 +16611,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 593,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_363.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -16824,7 +16638,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_364, Message);
-                            rt::temp!(t_367, string);
+                            rt::temp!(t_367, basic_string<i8>);
                             rt::temp!(t_366, AssertHelper);
                             Message::ctor(t_364.p());
                             let a_365 = t_364.live() as *const Message;
@@ -16838,7 +16652,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 594,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_367.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -16865,7 +16679,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_368, Message);
-                            rt::temp!(t_371, string);
+                            rt::temp!(t_371, basic_string<i8>);
                             rt::temp!(t_370, AssertHelper);
                             Message::ctor(t_368.p());
                             let a_369 = t_368.live() as *const Message;
@@ -16879,7 +16693,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 595,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_371.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -16903,9 +16717,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -16915,7 +16727,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_372, Message);
-                            rt::temp!(t_375, string);
+                            rt::temp!(t_375, basic_string<i8>);
                             rt::temp!(t_374, AssertHelper);
                             Message::ctor(t_372.p());
                             let a_373 = t_372.live() as *const Message;
@@ -16929,7 +16741,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 596,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_375.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -16953,9 +16765,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -16965,7 +16775,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_376, Message);
-                            rt::temp!(t_379, string);
+                            rt::temp!(t_379, basic_string<i8>);
                             rt::temp!(t_378, AssertHelper);
                             Message::ctor(t_376.p());
                             let a_377 = t_376.live() as *const Message;
@@ -16979,7 +16789,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 597,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_379.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -17008,9 +16818,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         ),
@@ -17042,9 +16850,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     __size_: 2,
                                 },
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -17054,7 +16860,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_383, Message);
-                            rt::temp!(t_386, string);
+                            rt::temp!(t_386, basic_string<i8>);
                             rt::temp!(t_385, AssertHelper);
                             Message::ctor(t_383.p());
                             let a_384 = t_383.live() as *const Message;
@@ -17068,7 +16874,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 601,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_386.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -17090,9 +16896,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                 -inf,
                                 -1.0,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -17102,7 +16906,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_387, Message);
-                            rt::temp!(t_390, string);
+                            rt::temp!(t_390, basic_string<i8>);
                             rt::temp!(t_389, AssertHelper);
                             Message::ctor(t_387.p());
                             let a_388 = t_387.live() as *const Message;
@@ -17116,7 +16920,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 602,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_390.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -17138,9 +16942,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                 -1.01,
                                 -1.0,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -17150,7 +16952,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_391, Message);
-                            rt::temp!(t_394, string);
+                            rt::temp!(t_394, basic_string<i8>);
                             rt::temp!(t_393, AssertHelper);
                             Message::ctor(t_391.p());
                             let a_392 = t_391.live() as *const Message;
@@ -17164,7 +16966,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 603,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_394.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -17186,9 +16988,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                 -1.0,
                                 3.14159,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -17198,7 +16998,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_395, Message);
-                            rt::temp!(t_398, string);
+                            rt::temp!(t_398, basic_string<i8>);
                             rt::temp!(t_397, AssertHelper);
                             Message::ctor(t_395.p());
                             let a_396 = t_395.live() as *const Message;
@@ -17212,7 +17012,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 604,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_398.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -17234,9 +17034,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                 3.14159,
                                 4.0,
                                 sv,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             ),
                             &raw const t,
                         )),
@@ -17246,7 +17044,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_399, Message);
-                            rt::temp!(t_402, string);
+                            rt::temp!(t_402, basic_string<i8>);
                             rt::temp!(t_401, AssertHelper);
                             Message::ctor(t_399.p());
                             let a_400 = t_399.live() as *const Message;
@@ -17260,7 +17058,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 605,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_402.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -17287,7 +17085,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_403, Message);
-                            rt::temp!(t_406, string);
+                            rt::temp!(t_406, basic_string<i8>);
                             rt::temp!(t_405, AssertHelper);
                             Message::ctor(t_403.p());
                             let a_404 = t_403.live() as *const Message;
@@ -17301,7 +17099,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 606,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_406.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -17328,7 +17126,7 @@ impl TurboshaftTypesTest_Float64_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_407, Message);
-                            rt::temp!(t_410, string);
+                            rt::temp!(t_410, basic_string<i8>);
                             rt::temp!(t_409, AssertHelper);
                             Message::ctor(t_407.p());
                             let a_408 = t_407.live() as *const Message;
@@ -17342,7 +17140,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 607,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_410.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -17381,9 +17179,7 @@ impl TurboshaftTypesTest_Float64_Test {
                                 );
                                 t_411.live()
                             },
-                            WithZoneMixin::<TestWithNativeContext>::zone(
-                                this as *mut WithZoneMixin<TestWithNativeContext>,
-                            ),
+                            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                         ),
                     )),
                     expected_result: true,
@@ -17393,7 +17189,7 @@ impl TurboshaftTypesTest_Float64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_413, Message);
-                    rt::temp!(t_416, string);
+                    rt::temp!(t_416, basic_string<i8>);
                     rt::temp!(t_415, AssertHelper);
                     Message::ctor(t_413.p());
                     let a_414 = t_413.live() as *const Message;
@@ -17406,7 +17202,7 @@ impl TurboshaftTypesTest_Float64_Test {
                             _of: std::marker::PhantomData,
                         },
                         613,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_416.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17434,7 +17230,7 @@ impl TurboshaftTypesTest_Float64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_417, Message);
-                    rt::temp!(t_420, string);
+                    rt::temp!(t_420, basic_string<i8>);
                     rt::temp!(t_419, AssertHelper);
                     Message::ctor(t_417.p());
                     let a_418 = t_417.live() as *const Message;
@@ -17447,7 +17243,7 @@ impl TurboshaftTypesTest_Float64_Test {
                             _of: std::marker::PhantomData,
                         },
                         615,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_420.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17468,13 +17264,13 @@ impl TurboshaftTypesTest_Float64_Test {
                     &FloatType::<64>::Set_initializer_list_f64_ref(
                         initializer_list::<f64> { __begin_: &[3.2f64] as *const [f64; 1] as *const f64, __size_: 1 },
                         kMinusZero,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &FloatType::<64>::Range_f64_f64_u32_Zone_ptr(
                         0.0,
                         4.0,
                         kMinusZero,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                 )),
                 expected_result: true,
@@ -17483,7 +17279,7 @@ impl TurboshaftTypesTest_Float64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_421, Message);
-                    rt::temp!(t_424, string);
+                    rt::temp!(t_424, basic_string<i8>);
                     rt::temp!(t_423, AssertHelper);
                     Message::ctor(t_421.p());
                     let a_422 = t_421.live() as *const Message;
@@ -17496,7 +17292,7 @@ impl TurboshaftTypesTest_Float64_Test {
                             _of: std::marker::PhantomData,
                         },
                         618,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_424.p(), &raw const gtest_are_.assertion_result, c"Float64Type::Set({3.2}, kMinusZero, zone()) .IsSubtypeOf(Float64Type::Range(0.0, 4.0, kMinusZero, zone()))".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_424.live()
                         }),
@@ -17511,13 +17307,13 @@ impl TurboshaftTypesTest_Float64_Test {
                     &FloatType::<64>::Set_initializer_list_f64_ref(
                         initializer_list::<f64> { __begin_: &[0.0f64] as *const [f64; 1] as *const f64, __size_: 1 },
                         kMinusZero,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                     &FloatType::<64>::Range_f64_f64_u32_Zone_ptr(
                         -inf,
                         0.0,
                         kMinusZero,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                 )),
                 expected_result: true,
@@ -17526,7 +17322,7 @@ impl TurboshaftTypesTest_Float64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_425, Message);
-                    rt::temp!(t_428, string);
+                    rt::temp!(t_428, basic_string<i8>);
                     rt::temp!(t_427, AssertHelper);
                     Message::ctor(t_425.p());
                     let a_426 = t_425.live() as *const Message;
@@ -17539,7 +17335,7 @@ impl TurboshaftTypesTest_Float64_Test {
                             _of: std::marker::PhantomData,
                         },
                         621,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_428.p(), &raw const gtest_are_.assertion_result, c"Float64Type::Set({0.0}, kMinusZero, zone()) .IsSubtypeOf(Float64Type::Range(-inf, 0.0, kMinusZero, zone()))".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_428.live()
                         }),
@@ -17562,11 +17358,11 @@ pub static TurboshaftTypesTest_Float64_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_TurboshaftTypesTest_Float64_Test_test_info_() {
     *TurboshaftTypesTest_Float64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a505);
-        string::ctor_0(t_1.p(), c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Float64".as_ptr(),
@@ -17576,7 +17372,7 @@ pub unsafe fn start_TurboshaftTypesTest_Float64_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17654,7 +17450,7 @@ impl TurboshaftTypesTest_Word32LeastUpperBound_Test {
         let lhs = WordType::<32>::Range(
             100,
             400,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         TurboshaftTypesTest_Word32LeastUpperBound_Test_TestBody_Lambda::call(
             &raw const CheckLubIs,
@@ -17668,12 +17464,12 @@ impl TurboshaftTypesTest_Word32LeastUpperBound_Test {
             &WordType::<32>::Range(
                 50,
                 350,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
             &WordType::<32>::Range(
                 50,
                 400,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
         );
         TurboshaftTypesTest_Word32LeastUpperBound_Test_TestBody_Lambda::call(
@@ -17682,12 +17478,12 @@ impl TurboshaftTypesTest_Word32LeastUpperBound_Test {
             &WordType::<32>::Range(
                 150,
                 600,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
             &WordType::<32>::Range(
                 100,
                 600,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
         );
         TurboshaftTypesTest_Word32LeastUpperBound_Test_TestBody_Lambda::call(
@@ -17696,7 +17492,7 @@ impl TurboshaftTypesTest_Word32LeastUpperBound_Test {
             &WordType::<32>::Range(
                 150,
                 350,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
             &raw const lhs,
         );
@@ -17706,12 +17502,12 @@ impl TurboshaftTypesTest_Word32LeastUpperBound_Test {
             &WordType::<32>::Range(
                 350,
                 0,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
             &WordType::<32>::Range(
                 100,
                 0,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
         );
         TurboshaftTypesTest_Word32LeastUpperBound_Test_TestBody_Lambda::call(
@@ -17720,7 +17516,7 @@ impl TurboshaftTypesTest_Word32LeastUpperBound_Test {
             &WordType::<32>::Range(
                 400,
                 100,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
             &WordType::<32>::turboshaft_Any_a89b2(),
         );
@@ -17730,12 +17526,12 @@ impl TurboshaftTypesTest_Word32LeastUpperBound_Test {
             &WordType::<32>::Range(
                 600,
                 0,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
             &WordType::<32>::Range(
                 600,
                 400,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
         );
         TurboshaftTypesTest_Word32LeastUpperBound_Test_TestBody_Lambda::call(
@@ -17744,7 +17540,7 @@ impl TurboshaftTypesTest_Word32LeastUpperBound_Test {
             &WordType::<32>::Range(
                 300,
                 150,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
             &WordType::<32>::turboshaft_Any_a89b2(),
         );
@@ -17761,7 +17557,7 @@ impl TurboshaftTypesTest_Word32LeastUpperBound_Test {
             &WordType::<32>::Constant(1119),
             &WordType::<32>::Set_initializer_list_u32_ref(
                 initializer_list::<u32> { __begin_: &[18u32, 1119] as *const [u32; 2] as *const u32, __size_: 2 },
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
         );
         TurboshaftTypesTest_Word32LeastUpperBound_Test_TestBody_Lambda::call(
@@ -17770,7 +17566,7 @@ impl TurboshaftTypesTest_Word32LeastUpperBound_Test {
             &WordType::<32>::Constant(0),
             &WordType::<32>::Set_initializer_list_u32_ref(
                 initializer_list::<u32> { __begin_: &[0u32, 18] as *const [u32; 2] as *const u32, __size_: 2 },
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
         );
         TurboshaftTypesTest_Word32LeastUpperBound_Test_TestBody_Lambda::call(
@@ -17779,12 +17575,12 @@ impl TurboshaftTypesTest_Word32LeastUpperBound_Test {
             &WordType::<32>::Range(
                 40,
                 100,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
             &WordType::<32>::Range(
                 18,
                 100,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
         );
         TurboshaftTypesTest_Word32LeastUpperBound_Test_TestBody_Lambda::call(
@@ -17793,12 +17589,12 @@ impl TurboshaftTypesTest_Word32LeastUpperBound_Test {
             &WordType::<32>::Range(
                 4,
                 90,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
             &WordType::<32>::Range(
                 4,
                 90,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
         );
         TurboshaftTypesTest_Word32LeastUpperBound_Test_TestBody_Lambda::call(
@@ -17806,11 +17602,11 @@ impl TurboshaftTypesTest_Word32LeastUpperBound_Test {
             &raw const lhs,
             &WordType::<32>::Set_initializer_list_u32_ref(
                 initializer_list::<u32> { __begin_: &[0u32, 1, 2, 3] as *const [u32; 4] as *const u32, __size_: 4 },
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
             &WordType::<32>::Set_initializer_list_u32_ref(
                 initializer_list::<u32> { __begin_: &[0u32, 1, 2, 3, 18] as *const [u32; 5] as *const u32, __size_: 5 },
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
         );
         TurboshaftTypesTest_Word32LeastUpperBound_Test_TestBody_Lambda::call(
@@ -17819,7 +17615,7 @@ impl TurboshaftTypesTest_Word32LeastUpperBound_Test {
             &WordType::<32>::Constant(u32::MAX),
             &WordType::<32>::Set_initializer_list_u32_ref(
                 initializer_list::<u32> { __begin_: &[18u32, u32::MAX] as *const [u32; 2] as *const u32, __size_: 2 },
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
         );
     }
@@ -17836,11 +17632,11 @@ pub static TurboshaftTypesTest_Word32LeastUpperBound_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_TurboshaftTypesTest_Word32LeastUpperBound_Test_test_info_() {
     *TurboshaftTypesTest_Word32LeastUpperBound_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_39f7_739f7);
-        string::ctor_0(t_1.p(), c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Word32LeastUpperBound".as_ptr(),
@@ -17850,7 +17646,7 @@ pub unsafe fn start_TurboshaftTypesTest_Word32LeastUpperBound_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17906,9 +17702,7 @@ impl TurboshaftTypesTest_Word32LeastUpperBound_Test_TestBody_Lambda {
                     &WordType::<32>::LeastUpperBound(
                         lhs,
                         rhs,
-                        WithZoneMixin::<TestWithNativeContext>::zone(
-                            (*this).this_ as *mut WithZoneMixin<TestWithNativeContext>,
-                        ),
+                        TestWithNativeContextAndZone::zone((*this).this_ as *mut TestWithNativeContextAndZone),
                     ),
                 )),
                 expected_result: true,
@@ -17917,7 +17711,7 @@ impl TurboshaftTypesTest_Word32LeastUpperBound_Test_TestBody_Lambda {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -17930,7 +17724,7 @@ impl TurboshaftTypesTest_Word32LeastUpperBound_Test_TestBody_Lambda {
                             _of: std::marker::PhantomData,
                         },
                         629,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17990,7 +17784,7 @@ impl TurboshaftTypesTest_Word64LeastUpperBound_Test {
         let lhs = WordType::<64>::Range_usize(
             100,
             400,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         TurboshaftTypesTest_Word64LeastUpperBound_Test_TestBody_Lambda::call(
             &raw const CheckLubIs,
@@ -18004,12 +17798,12 @@ impl TurboshaftTypesTest_Word64LeastUpperBound_Test {
             &WordType::<64>::Range_usize(
                 50,
                 350,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
             &WordType::<64>::Range_usize(
                 50,
                 400,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
         );
         TurboshaftTypesTest_Word64LeastUpperBound_Test_TestBody_Lambda::call(
@@ -18018,12 +17812,12 @@ impl TurboshaftTypesTest_Word64LeastUpperBound_Test {
             &WordType::<64>::Range_usize(
                 150,
                 600,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
             &WordType::<64>::Range_usize(
                 100,
                 600,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
         );
         TurboshaftTypesTest_Word64LeastUpperBound_Test_TestBody_Lambda::call(
@@ -18032,7 +17826,7 @@ impl TurboshaftTypesTest_Word64LeastUpperBound_Test {
             &WordType::<64>::Range_usize(
                 150,
                 350,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
             &raw const lhs,
         );
@@ -18042,12 +17836,12 @@ impl TurboshaftTypesTest_Word64LeastUpperBound_Test {
             &WordType::<64>::Range_usize(
                 350,
                 0,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
             &WordType::<64>::Range_usize(
                 100,
                 0,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
         );
         TurboshaftTypesTest_Word64LeastUpperBound_Test_TestBody_Lambda::call(
@@ -18056,7 +17850,7 @@ impl TurboshaftTypesTest_Word64LeastUpperBound_Test {
             &WordType::<64>::Range_usize(
                 400,
                 100,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
             &WordType::<64>::turboshaft_Any_2fdb6(),
         );
@@ -18066,12 +17860,12 @@ impl TurboshaftTypesTest_Word64LeastUpperBound_Test {
             &WordType::<64>::Range_usize(
                 600,
                 0,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
             &WordType::<64>::Range_usize(
                 600,
                 400,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
         );
         TurboshaftTypesTest_Word64LeastUpperBound_Test_TestBody_Lambda::call(
@@ -18080,7 +17874,7 @@ impl TurboshaftTypesTest_Word64LeastUpperBound_Test {
             &WordType::<64>::Range_usize(
                 300,
                 150,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
             &WordType::<64>::turboshaft_Any_2fdb6(),
         );
@@ -18100,7 +17894,7 @@ impl TurboshaftTypesTest_Word64LeastUpperBound_Test {
                     __begin_: &[18usize, 1119] as *const [usize; 2] as *const usize,
                     __size_: 2,
                 },
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
         );
         TurboshaftTypesTest_Word64LeastUpperBound_Test_TestBody_Lambda::call(
@@ -18109,7 +17903,7 @@ impl TurboshaftTypesTest_Word64LeastUpperBound_Test {
             &WordType::<64>::Constant_usize(0),
             &WordType::<64>::Set_initializer_list_usize_ref(
                 initializer_list::<usize> { __begin_: &[0usize, 18] as *const [usize; 2] as *const usize, __size_: 2 },
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
         );
         TurboshaftTypesTest_Word64LeastUpperBound_Test_TestBody_Lambda::call(
@@ -18118,12 +17912,12 @@ impl TurboshaftTypesTest_Word64LeastUpperBound_Test {
             &WordType::<64>::Range_usize(
                 40,
                 100,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
             &WordType::<64>::Range_usize(
                 18,
                 100,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
         );
         TurboshaftTypesTest_Word64LeastUpperBound_Test_TestBody_Lambda::call(
@@ -18132,12 +17926,12 @@ impl TurboshaftTypesTest_Word64LeastUpperBound_Test {
             &WordType::<64>::Range_usize(
                 4,
                 90,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
             &WordType::<64>::Range_usize(
                 4,
                 90,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
         );
         TurboshaftTypesTest_Word64LeastUpperBound_Test_TestBody_Lambda::call(
@@ -18146,14 +17940,14 @@ impl TurboshaftTypesTest_Word64LeastUpperBound_Test {
             &WordType::<64>::Range_usize(
                 0,
                 3,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
             &WordType::<64>::Set_initializer_list_usize_ref(
                 initializer_list::<usize> {
                     __begin_: &[0usize, 1, 2, 3, 18] as *const [usize; 5] as *const usize,
                     __size_: 5,
                 },
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
         );
         TurboshaftTypesTest_Word64LeastUpperBound_Test_TestBody_Lambda::call(
@@ -18165,7 +17959,7 @@ impl TurboshaftTypesTest_Word64LeastUpperBound_Test {
                     __begin_: &[18usize, usize::MAX] as *const [usize; 2] as *const usize,
                     __size_: 2,
                 },
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
         );
     }
@@ -18182,11 +17976,11 @@ pub static TurboshaftTypesTest_Word64LeastUpperBound_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_TurboshaftTypesTest_Word64LeastUpperBound_Test_test_info_() {
     *TurboshaftTypesTest_Word64LeastUpperBound_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6054);
-        string::ctor_0(t_1.p(), c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Word64LeastUpperBound".as_ptr(),
@@ -18196,7 +17990,7 @@ pub unsafe fn start_TurboshaftTypesTest_Word64LeastUpperBound_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -18252,9 +18046,7 @@ impl TurboshaftTypesTest_Word64LeastUpperBound_Test_TestBody_Lambda {
                     &WordType::<64>::LeastUpperBound_Word64Type_ref(
                         lhs,
                         rhs,
-                        WithZoneMixin::<TestWithNativeContext>::zone(
-                            (*this).this_ as *mut WithZoneMixin<TestWithNativeContext>,
-                        ),
+                        TestWithNativeContextAndZone::zone((*this).this_ as *mut TestWithNativeContextAndZone),
                     ),
                 )),
                 expected_result: true,
@@ -18263,7 +18055,7 @@ impl TurboshaftTypesTest_Word64LeastUpperBound_Test_TestBody_Lambda {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -18276,7 +18068,7 @@ impl TurboshaftTypesTest_Word64LeastUpperBound_Test_TestBody_Lambda {
                             _of: std::marker::PhantomData,
                         },
                         670,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18337,7 +18129,7 @@ impl TurboshaftTypesTest_Float32LeastUpperBound_Test {
         let lhs = FloatType::<32>::Range(
             -32.19,
             94.07,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         TurboshaftTypesTest_Float32LeastUpperBound_Test_TestBody_Lambda::call(
             &raw const CheckLubIs,
@@ -18352,13 +18144,13 @@ impl TurboshaftTypesTest_Float32LeastUpperBound_Test {
                 -32.19,
                 94.07,
                 kNaN,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
             &FloatType::<32>::Range_u32(
                 -32.19,
                 94.07,
                 kNaN,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
         );
         TurboshaftTypesTest_Float32LeastUpperBound_Test_TestBody_Lambda::call(
@@ -18369,7 +18161,7 @@ impl TurboshaftTypesTest_Float32LeastUpperBound_Test {
                 -32.19,
                 94.07,
                 kNaN,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
         );
         TurboshaftTypesTest_Float32LeastUpperBound_Test_TestBody_Lambda::call(
@@ -18384,7 +18176,7 @@ impl TurboshaftTypesTest_Float32LeastUpperBound_Test {
             &FloatType::<32>::Range(
                 -19.9,
                 31.29,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
             &raw const lhs,
         );
@@ -18394,12 +18186,12 @@ impl TurboshaftTypesTest_Float32LeastUpperBound_Test {
             &FloatType::<32>::Range(
                 -91.22,
                 -40.0,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
             &FloatType::<32>::Range(
                 -91.22,
                 94.07,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
         );
         TurboshaftTypesTest_Float32LeastUpperBound_Test_TestBody_Lambda::call(
@@ -18408,12 +18200,12 @@ impl TurboshaftTypesTest_Float32LeastUpperBound_Test {
             &FloatType::<32>::Range(
                 0.0,
                 1993.0,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
             &FloatType::<32>::Range(
                 -32.19,
                 1993.0,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
         );
         TurboshaftTypesTest_Float32LeastUpperBound_Test_TestBody_Lambda::call(
@@ -18423,13 +18215,13 @@ impl TurboshaftTypesTest_Float32LeastUpperBound_Test {
                 -100.0,
                 100.0,
                 kNaN,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
             &FloatType::<32>::Range_u32(
                 -100.0,
                 100.0,
                 kNaN,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
         );
         let lhs = FloatType::<32>::Constant(-0.04);
@@ -18446,7 +18238,7 @@ impl TurboshaftTypesTest_Float32LeastUpperBound_Test {
             &FloatType::<32>::Set_initializer_list_f32_ref(
                 initializer_list::<f32> { __begin_: &[-0.04f32] as *const [f32; 1] as *const f32, __size_: 1 },
                 kNaN,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
         );
         {
@@ -18470,7 +18262,7 @@ impl TurboshaftTypesTest_Float32LeastUpperBound_Test {
                         );
                         t_1.live()
                     },
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
         }
@@ -18480,12 +18272,12 @@ impl TurboshaftTypesTest_Float32LeastUpperBound_Test {
             &FloatType::<32>::Range(
                 -75.4,
                 -12.7,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
             &FloatType::<32>::Range(
                 -75.4,
                 -0.04,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
         );
         TurboshaftTypesTest_Float32LeastUpperBound_Test_TestBody_Lambda::call(
@@ -18494,12 +18286,12 @@ impl TurboshaftTypesTest_Float32LeastUpperBound_Test {
             &FloatType::<32>::Set_initializer_list_f32_ref(
                 initializer_list::<f32> { __begin_: &[0.04f32] as *const [f32; 1] as *const f32, __size_: 1 },
                 kNaN,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
             &FloatType::<32>::Set_initializer_list_f32_ref(
                 initializer_list::<f32> { __begin_: &[-0.04f32, 0.04] as *const [f32; 2] as *const f32, __size_: 2 },
                 kNaN,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
         );
     }
@@ -18516,11 +18308,11 @@ pub static TurboshaftTypesTest_Float32LeastUpperBound_Test_test_info_: rt::Late<
 
 pub unsafe fn start_TurboshaftTypesTest_Float32LeastUpperBound_Test_test_info_() {
     *TurboshaftTypesTest_Float32LeastUpperBound_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7786);
-        string::ctor_0(t_1.p(), c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Float32LeastUpperBound".as_ptr(),
@@ -18530,7 +18322,7 @@ pub unsafe fn start_TurboshaftTypesTest_Float32LeastUpperBound_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -18586,9 +18378,7 @@ impl TurboshaftTypesTest_Float32LeastUpperBound_Test_TestBody_Lambda {
                     &FloatType::<32>::LeastUpperBound(
                         lhs,
                         rhs,
-                        WithZoneMixin::<TestWithNativeContext>::zone(
-                            (*this).this_ as *mut WithZoneMixin<TestWithNativeContext>,
-                        ),
+                        TestWithNativeContextAndZone::zone((*this).this_ as *mut TestWithNativeContextAndZone),
                     ),
                 )),
                 expected_result: true,
@@ -18597,7 +18387,7 @@ impl TurboshaftTypesTest_Float32LeastUpperBound_Test_TestBody_Lambda {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -18610,7 +18400,7 @@ impl TurboshaftTypesTest_Float32LeastUpperBound_Test_TestBody_Lambda {
                             _of: std::marker::PhantomData,
                         },
                         711,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18671,7 +18461,7 @@ impl TurboshaftTypesTest_Float64LeastUpperBound_Test {
         let lhs = FloatType::<64>::Range_f64_f64_Zone_ptr(
             -32.19,
             94.07,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         TurboshaftTypesTest_Float64LeastUpperBound_Test_TestBody_Lambda::call(
             &raw const CheckLubIs,
@@ -18686,13 +18476,13 @@ impl TurboshaftTypesTest_Float64LeastUpperBound_Test {
                 -32.19,
                 94.07,
                 kNaN,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
             &FloatType::<64>::Range_f64_f64_u32_Zone_ptr(
                 -32.19,
                 94.07,
                 kNaN,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
         );
         TurboshaftTypesTest_Float64LeastUpperBound_Test_TestBody_Lambda::call(
@@ -18703,7 +18493,7 @@ impl TurboshaftTypesTest_Float64LeastUpperBound_Test {
                 -32.19,
                 94.07,
                 kNaN,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
         );
         TurboshaftTypesTest_Float64LeastUpperBound_Test_TestBody_Lambda::call(
@@ -18718,7 +18508,7 @@ impl TurboshaftTypesTest_Float64LeastUpperBound_Test {
             &FloatType::<64>::Range_f64_f64_Zone_ptr(
                 -19.9,
                 31.29,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
             &raw const lhs,
         );
@@ -18728,12 +18518,12 @@ impl TurboshaftTypesTest_Float64LeastUpperBound_Test {
             &FloatType::<64>::Range_f64_f64_Zone_ptr(
                 -91.22,
                 -40.0,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
             &FloatType::<64>::Range_f64_f64_Zone_ptr(
                 -91.22,
                 94.07,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
         );
         TurboshaftTypesTest_Float64LeastUpperBound_Test_TestBody_Lambda::call(
@@ -18742,12 +18532,12 @@ impl TurboshaftTypesTest_Float64LeastUpperBound_Test {
             &FloatType::<64>::Range_f64_f64_Zone_ptr(
                 0.0,
                 1993.0,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
             &FloatType::<64>::Range_f64_f64_Zone_ptr(
                 -32.19,
                 1993.0,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
         );
         TurboshaftTypesTest_Float64LeastUpperBound_Test_TestBody_Lambda::call(
@@ -18757,13 +18547,13 @@ impl TurboshaftTypesTest_Float64LeastUpperBound_Test {
                 -100.0,
                 100.0,
                 kNaN,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
             &FloatType::<64>::Range_f64_f64_u32_Zone_ptr(
                 -100.0,
                 100.0,
                 kNaN,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
         );
         let lhs = FloatType::<64>::Constant_f64(-0.04);
@@ -18780,7 +18570,7 @@ impl TurboshaftTypesTest_Float64LeastUpperBound_Test {
             &FloatType::<64>::Set_initializer_list_f64_ref(
                 initializer_list::<f64> { __begin_: &[-0.04f64] as *const [f64; 1] as *const f64, __size_: 1 },
                 kNaN,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
         );
         {
@@ -18804,7 +18594,7 @@ impl TurboshaftTypesTest_Float64LeastUpperBound_Test {
                         );
                         t_1.live()
                     },
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
         }
@@ -18814,12 +18604,12 @@ impl TurboshaftTypesTest_Float64LeastUpperBound_Test {
             &FloatType::<64>::Range_f64_f64_Zone_ptr(
                 -75.4,
                 -12.7,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
             &FloatType::<64>::Range_f64_f64_Zone_ptr(
                 -75.4,
                 -0.04,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
         );
         TurboshaftTypesTest_Float64LeastUpperBound_Test_TestBody_Lambda::call(
@@ -18828,12 +18618,12 @@ impl TurboshaftTypesTest_Float64LeastUpperBound_Test {
             &FloatType::<64>::Set_initializer_list_f64_ref(
                 initializer_list::<f64> { __begin_: &[0.04f64] as *const [f64; 1] as *const f64, __size_: 1 },
                 kNaN,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
             &FloatType::<64>::Set_initializer_list_f64_ref(
                 initializer_list::<f64> { __begin_: &[-0.04f64, 0.04] as *const [f64; 2] as *const f64, __size_: 2 },
                 kNaN,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
         );
     }
@@ -18850,11 +18640,11 @@ pub static TurboshaftTypesTest_Float64LeastUpperBound_Test_test_info_: rt::Late<
 
 pub unsafe fn start_TurboshaftTypesTest_Float64LeastUpperBound_Test_test_info_() {
     *TurboshaftTypesTest_Float64LeastUpperBound_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9532);
-        string::ctor_0(t_1.p(), c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Float64LeastUpperBound".as_ptr(),
@@ -18864,7 +18654,7 @@ pub unsafe fn start_TurboshaftTypesTest_Float64LeastUpperBound_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -18920,9 +18710,7 @@ impl TurboshaftTypesTest_Float64LeastUpperBound_Test_TestBody_Lambda {
                     &FloatType::<64>::LeastUpperBound_Float64Type_ref(
                         lhs,
                         rhs,
-                        WithZoneMixin::<TestWithNativeContext>::zone(
-                            (*this).this_ as *mut WithZoneMixin<TestWithNativeContext>,
-                        ),
+                        TestWithNativeContextAndZone::zone((*this).this_ as *mut TestWithNativeContextAndZone),
                     ),
                 )),
                 expected_result: true,
@@ -18931,7 +18719,7 @@ impl TurboshaftTypesTest_Float64LeastUpperBound_Test_TestBody_Lambda {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -18944,7 +18732,7 @@ impl TurboshaftTypesTest_Float64LeastUpperBound_Test_TestBody_Lambda {
                             _of: std::marker::PhantomData,
                         },
                         750,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19013,12 +18801,12 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         let lhs = WordType::<32>::Range(
             max32.wrapping_sub(100),
             50,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let rhs = WordType::<32>::Range(
             max32.wrapping_sub(200),
             20,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -19031,7 +18819,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -19044,7 +18832,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         800,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19070,7 +18858,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -19083,7 +18871,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         801,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19102,7 +18890,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             &raw const lhs,
             &raw const rhs,
             type_resolution_mode::kPreciseOrInvalid,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -19113,7 +18901,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -19126,7 +18914,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         805,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19153,7 +18941,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -19166,7 +18954,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         806,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19188,7 +18976,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                     &WordType::<32>::Range(
                         max32.wrapping_sub(100),
                         20,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                 )),
                 expected_result: true,
@@ -19197,7 +18985,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -19210,7 +18998,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         808,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19237,7 +19025,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -19250,7 +19038,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         809,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19277,7 +19065,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -19290,7 +19078,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         810,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19317,7 +19105,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -19330,7 +19118,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         811,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19357,7 +19145,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_33, Message);
-                    rt::temp!(t_36, string);
+                    rt::temp!(t_36, basic_string<i8>);
                     rt::temp!(t_35, AssertHelper);
                     Message::ctor(t_33.p());
                     let a_34 = t_33.live() as *const Message;
@@ -19370,7 +19158,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         812,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_36.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19397,7 +19185,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_37, Message);
-                    rt::temp!(t_40, string);
+                    rt::temp!(t_40, basic_string<i8>);
                     rt::temp!(t_39, AssertHelper);
                     Message::ctor(t_37.p());
                     let a_38 = t_37.live() as *const Message;
@@ -19410,7 +19198,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         813,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_40.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19437,7 +19225,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_41, Message);
-                    rt::temp!(t_44, string);
+                    rt::temp!(t_44, basic_string<i8>);
                     rt::temp!(t_43, AssertHelper);
                     Message::ctor(t_41.p());
                     let a_42 = t_41.live() as *const Message;
@@ -19450,7 +19238,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         814,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_44.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19479,12 +19267,12 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         let lhs = WordType::<32>::Range(
             u32::MAX,
             2438280307,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let rhs = WordType::<32>::Range(
             2126514467,
             829474146,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -19497,7 +19285,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_45, Message);
-                    rt::temp!(t_48, string);
+                    rt::temp!(t_48, basic_string<i8>);
                     rt::temp!(t_47, AssertHelper);
                     Message::ctor(t_45.p());
                     let a_46 = t_45.live() as *const Message;
@@ -19510,7 +19298,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         831,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_48.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19536,7 +19324,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_49, Message);
-                    rt::temp!(t_52, string);
+                    rt::temp!(t_52, basic_string<i8>);
                     rt::temp!(t_51, AssertHelper);
                     Message::ctor(t_49.p());
                     let a_50 = t_49.live() as *const Message;
@@ -19549,7 +19337,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         832,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_52.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19570,7 +19358,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             &raw const lhs,
             &raw const rhs,
             type_resolution_mode::kPreciseOrInvalid,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -19581,7 +19369,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_53, Message);
-                    rt::temp!(t_56, string);
+                    rt::temp!(t_56, basic_string<i8>);
                     rt::temp!(t_55, AssertHelper);
                     Message::ctor(t_53.p());
                     let a_54 = t_53.live() as *const Message;
@@ -19594,7 +19382,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         838,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_56.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19615,7 +19403,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             &raw const lhs,
             &raw const rhs,
             type_resolution_mode::kOverApproximate,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -19626,7 +19414,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_57, Message);
-                    rt::temp!(t_60, string);
+                    rt::temp!(t_60, basic_string<i8>);
                     rt::temp!(t_59, AssertHelper);
                     Message::ctor(t_57.p());
                     let a_58 = t_57.live() as *const Message;
@@ -19639,7 +19427,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         844,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_60.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19666,7 +19454,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_61, Message);
-                    rt::temp!(t_64, string);
+                    rt::temp!(t_64, basic_string<i8>);
                     rt::temp!(t_63, AssertHelper);
                     Message::ctor(t_61.p());
                     let a_62 = t_61.live() as *const Message;
@@ -19679,7 +19467,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         845,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_64.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19703,7 +19491,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_65, Message);
-                    rt::temp!(t_68, string);
+                    rt::temp!(t_68, basic_string<i8>);
                     rt::temp!(t_67, AssertHelper);
                     Message::ctor(t_65.p());
                     let a_66 = t_65.live() as *const Message;
@@ -19716,7 +19504,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         846,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_68.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19740,7 +19528,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_69, Message);
-                    rt::temp!(t_72, string);
+                    rt::temp!(t_72, basic_string<i8>);
                     rt::temp!(t_71, AssertHelper);
                     Message::ctor(t_69.p());
                     let a_70 = t_69.live() as *const Message;
@@ -19753,7 +19541,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         847,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_72.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19780,7 +19568,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_73, Message);
-                    rt::temp!(t_76, string);
+                    rt::temp!(t_76, basic_string<i8>);
                     rt::temp!(t_75, AssertHelper);
                     Message::ctor(t_73.p());
                     let a_74 = t_73.live() as *const Message;
@@ -19793,7 +19581,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         848,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_76.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19820,7 +19608,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_77, Message);
-                    rt::temp!(t_80, string);
+                    rt::temp!(t_80, basic_string<i8>);
                     rt::temp!(t_79, AssertHelper);
                     Message::ctor(t_77.p());
                     let a_78 = t_77.live() as *const Message;
@@ -19833,7 +19621,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         849,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_80.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19860,7 +19648,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_81, Message);
-                    rt::temp!(t_84, string);
+                    rt::temp!(t_84, basic_string<i8>);
                     rt::temp!(t_83, AssertHelper);
                     Message::ctor(t_81.p());
                     let a_82 = t_81.live() as *const Message;
@@ -19873,7 +19661,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         850,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_84.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19894,7 +19682,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             &raw const lhs,
             &raw const rhs,
             type_resolution_mode::kGreatestLowerBound,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -19905,7 +19693,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_85, Message);
-                    rt::temp!(t_88, string);
+                    rt::temp!(t_88, basic_string<i8>);
                     rt::temp!(t_87, AssertHelper);
                     Message::ctor(t_85.p());
                     let a_86 = t_85.live() as *const Message;
@@ -19918,7 +19706,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         856,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_88.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19945,7 +19733,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_89, Message);
-                    rt::temp!(t_92, string);
+                    rt::temp!(t_92, basic_string<i8>);
                     rt::temp!(t_91, AssertHelper);
                     Message::ctor(t_89.p());
                     let a_90 = t_89.live() as *const Message;
@@ -19958,7 +19746,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         857,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_92.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19985,7 +19773,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_93, Message);
-                    rt::temp!(t_96, string);
+                    rt::temp!(t_96, basic_string<i8>);
                     rt::temp!(t_95, AssertHelper);
                     Message::ctor(t_93.p());
                     let a_94 = t_93.live() as *const Message;
@@ -19998,7 +19786,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         858,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_96.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20025,7 +19813,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_97, Message);
-                    rt::temp!(t_100, string);
+                    rt::temp!(t_100, basic_string<i8>);
                     rt::temp!(t_99, AssertHelper);
                     Message::ctor(t_97.p());
                     let a_98 = t_97.live() as *const Message;
@@ -20038,7 +19826,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         859,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_100.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20065,7 +19853,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_101, Message);
-                    rt::temp!(t_104, string);
+                    rt::temp!(t_104, basic_string<i8>);
                     rt::temp!(t_103, AssertHelper);
                     Message::ctor(t_101.p());
                     let a_102 = t_101.live() as *const Message;
@@ -20078,7 +19866,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         860,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_104.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20106,12 +19894,12 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         let lhs = WordType::<32>::Range(
             max32.wrapping_sub(10),
             0,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let rhs = WordType::<32>::Range(
             max32,
             100,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -20124,7 +19912,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_105, Message);
-                    rt::temp!(t_108, string);
+                    rt::temp!(t_108, basic_string<i8>);
                     rt::temp!(t_107, AssertHelper);
                     Message::ctor(t_105.p());
                     let a_106 = t_105.live() as *const Message;
@@ -20137,7 +19925,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         876,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_108.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20163,7 +19951,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_109, Message);
-                    rt::temp!(t_112, string);
+                    rt::temp!(t_112, basic_string<i8>);
                     rt::temp!(t_111, AssertHelper);
                     Message::ctor(t_109.p());
                     let a_110 = t_109.live() as *const Message;
@@ -20176,7 +19964,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         877,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_112.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20195,7 +19983,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             &raw const lhs,
             &raw const rhs,
             type_resolution_mode::kPreciseOrInvalid,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -20206,7 +19994,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_113, Message);
-                    rt::temp!(t_116, string);
+                    rt::temp!(t_116, basic_string<i8>);
                     rt::temp!(t_115, AssertHelper);
                     Message::ctor(t_113.p());
                     let a_114 = t_113.live() as *const Message;
@@ -20219,7 +20007,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         881,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_116.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20244,7 +20032,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_117, Message);
-                    rt::temp!(t_120, string);
+                    rt::temp!(t_120, basic_string<i8>);
                     rt::temp!(t_119, AssertHelper);
                     Message::ctor(t_117.p());
                     let a_118 = t_117.live() as *const Message;
@@ -20257,7 +20045,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         882,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_120.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20311,7 +20099,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_124, Message);
-                    rt::temp!(t_127, string);
+                    rt::temp!(t_127, basic_string<i8>);
                     rt::temp!(t_126, AssertHelper);
                     Message::ctor(t_124.p());
                     let a_125 = t_124.live() as *const Message;
@@ -20324,7 +20112,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         884,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_127.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20351,7 +20139,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_128, Message);
-                    rt::temp!(t_131, string);
+                    rt::temp!(t_131, basic_string<i8>);
                     rt::temp!(t_130, AssertHelper);
                     Message::ctor(t_128.p());
                     let a_129 = t_128.live() as *const Message;
@@ -20364,7 +20152,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         885,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_131.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20391,7 +20179,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_132, Message);
-                    rt::temp!(t_135, string);
+                    rt::temp!(t_135, basic_string<i8>);
                     rt::temp!(t_134, AssertHelper);
                     Message::ctor(t_132.p());
                     let a_133 = t_132.live() as *const Message;
@@ -20404,7 +20192,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         886,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_135.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20431,7 +20219,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_136, Message);
-                    rt::temp!(t_139, string);
+                    rt::temp!(t_139, basic_string<i8>);
                     rt::temp!(t_138, AssertHelper);
                     Message::ctor(t_136.p());
                     let a_137 = t_136.live() as *const Message;
@@ -20444,7 +20232,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         887,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_139.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20464,12 +20252,12 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
         let lhs = WordType::<64>::Range_usize(
             max64.wrapping_sub(10),
             0,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let rhs = WordType::<64>::Range_usize(
             max64,
             100,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -20482,7 +20270,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_140, Message);
-                    rt::temp!(t_143, string);
+                    rt::temp!(t_143, basic_string<i8>);
                     rt::temp!(t_142, AssertHelper);
                     Message::ctor(t_140.p());
                     let a_141 = t_140.live() as *const Message;
@@ -20495,7 +20283,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         895,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_143.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20521,7 +20309,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_144, Message);
-                    rt::temp!(t_147, string);
+                    rt::temp!(t_147, basic_string<i8>);
                     rt::temp!(t_146, AssertHelper);
                     Message::ctor(t_144.p());
                     let a_145 = t_144.live() as *const Message;
@@ -20534,7 +20322,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         896,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_147.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20553,7 +20341,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             &raw const lhs,
             &raw const rhs,
             type_resolution_mode::kPreciseOrInvalid,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -20564,7 +20352,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_148, Message);
-                    rt::temp!(t_151, string);
+                    rt::temp!(t_151, basic_string<i8>);
                     rt::temp!(t_150, AssertHelper);
                     Message::ctor(t_148.p());
                     let a_149 = t_148.live() as *const Message;
@@ -20577,7 +20365,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         900,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_151.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20602,7 +20390,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_152, Message);
-                    rt::temp!(t_155, string);
+                    rt::temp!(t_155, basic_string<i8>);
                     rt::temp!(t_154, AssertHelper);
                     Message::ctor(t_152.p());
                     let a_153 = t_152.live() as *const Message;
@@ -20615,7 +20403,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         901,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_155.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20669,7 +20457,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_159, Message);
-                    rt::temp!(t_162, string);
+                    rt::temp!(t_162, basic_string<i8>);
                     rt::temp!(t_161, AssertHelper);
                     Message::ctor(t_159.p());
                     let a_160 = t_159.live() as *const Message;
@@ -20682,7 +20470,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         903,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_162.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20709,7 +20497,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_163, Message);
-                    rt::temp!(t_166, string);
+                    rt::temp!(t_166, basic_string<i8>);
                     rt::temp!(t_165, AssertHelper);
                     Message::ctor(t_163.p());
                     let a_164 = t_163.live() as *const Message;
@@ -20722,7 +20510,7 @@ impl TurboshaftTypesTest_WordIntersectWrappingRanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         904,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_166.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20752,11 +20540,11 @@ pub static TurboshaftTypesTest_WordIntersectWrappingRanges_Test_test_info_: rt::
 
 pub unsafe fn start_TurboshaftTypesTest_WordIntersectWrappingRanges_Test_test_info_() {
     *TurboshaftTypesTest_WordIntersectWrappingRanges_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fb8a);
-        string::ctor_0(t_1.p(), c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftTypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WordIntersectWrappingRanges".as_ptr(),
@@ -20766,7 +20554,7 @@ pub unsafe fn start_TurboshaftTypesTest_WordIntersectWrappingRanges_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/turboshaft-types-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

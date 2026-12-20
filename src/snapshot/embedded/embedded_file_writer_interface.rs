@@ -4,7 +4,7 @@
 //
 // From src/snapshot/embedded/embedded-file-writer-interface.h
 
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::builtins::builtins::Builtins;
 
 pub static kDefaultEmbeddedVariant: rt::Const<[i8; 8]> = rt::Const::new(rt::chars(b"Default"));
@@ -13,12 +13,12 @@ pub static kDefaultEmbeddedVariant: rt::Const<[i8; 8]> = rt::Const::new(rt::char
 #[derive(Clone, Copy)]
 pub struct LabelInfo {
     pub offset: i32,
-    pub name: string,
+    pub name: basic_string<i8>,
 }
 
 impl LabelInfo {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).name); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).name); }
 }
 
 /// Detailed source-code information about builtins can only be obtained by

@@ -33,17 +33,17 @@ use crate::lib::__iterator::wrap_iter::{
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__variant::monostate::monostate;
-use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, string};
+use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753};
 use crate::lib::string_view::basic_string_view;
 use crate::test_::shared::copies::lib::__algorithm::copy_n::copy_n_7aba;
 
 #[inline]
 pub unsafe fn __throw_invalid_option_format_error(__id: *const i8, __option: *const i8) -> ! {
-    rt::temp!(t_5, string);
-    rt::temp!(t_4, string);
-    rt::temp!(t_3, string);
-    rt::temp!(t_2, string);
-    rt::temp!(t_1, string);
+    rt::temp!(t_5, basic_string<i8>);
+    rt::temp!(t_4, basic_string<i8>);
+    rt::temp!(t_3, basic_string<i8>);
+    rt::temp!(t_2, basic_string<i8>);
+    rt::temp!(t_1, basic_string<i8>);
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
         t_1.p(),
         {
@@ -56,7 +56,7 @@ pub unsafe fn __throw_invalid_option_format_error(__id: *const i8, __option: *co
                             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                 t_4.p(),
                                 {
-                                    string::ctor_0(
+                                    <basic_string<i8>>::ctor_0(
                                         t_5.p(),
                                         c"The format specifier for ".as_ptr(),
                                         rt::zeroed!(allocator<i8>),
@@ -77,21 +77,21 @@ pub unsafe fn __throw_invalid_option_format_error(__id: *const i8, __option: *co
         },
         c" option".as_ptr(),
     );
-    __throw_format_error(string::__Cr_c_str_const_e0295(t_1.live()))
+    __throw_format_error(<basic_string<i8>>::__Cr_c_str_const_e0295(t_1.live()))
 }
 
 #[inline]
 pub unsafe fn __throw_invalid_type_format_error(__id: *const i8) -> ! {
-    rt::temp!(t_3, string);
-    rt::temp!(t_2, string);
-    rt::temp!(t_1, string);
+    rt::temp!(t_3, basic_string<i8>);
+    rt::temp!(t_2, basic_string<i8>);
+    rt::temp!(t_1, basic_string<i8>);
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
         t_1.p(),
         {
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                 t_2.p(),
                 {
-                    string::ctor_0(
+                    <basic_string<i8>>::ctor_0(
                         t_3.p(),
                         c"The type option contains an invalid value for ".as_ptr(),
                         rt::zeroed!(allocator<i8>),
@@ -104,7 +104,7 @@ pub unsafe fn __throw_invalid_type_format_error(__id: *const i8) -> ! {
         },
         c" formatting argument".as_ptr(),
     );
-    __throw_format_error(string::__Cr_c_str_const_e0295(t_1.live()))
+    __throw_format_error(<basic_string<i8>>::__Cr_c_str_const_e0295(t_1.live()))
 }
 
 #[inline]

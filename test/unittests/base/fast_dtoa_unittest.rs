@@ -33,7 +33,7 @@ use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_7adc_87adc, __Cr_unique_ptr_8962_78962, make_unique_T_712, unique_ptr_44f1, unique_ptr_e717,
 };
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::base::numbers::double::Double;
 use crate::src::base::numbers::fast_dtoa::{FAST_DTOA_PRECISION, FAST_DTOA_SHORTEST, FastDtoa, kFastDtoaMaximalLength};
@@ -117,7 +117,7 @@ impl FastDtoaTest_FastDtoaShortestVariousDoubles_Test {
             min_double,
             FAST_DTOA_SHORTEST,
             0,
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -131,7 +131,7 @@ impl FastDtoaTest_FastDtoaShortestVariousDoubles_Test {
             max_double,
             FAST_DTOA_SHORTEST,
             0,
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -144,7 +144,7 @@ impl FastDtoaTest_FastDtoaShortestVariousDoubles_Test {
             4294967272.0,
             FAST_DTOA_SHORTEST,
             0,
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -157,7 +157,7 @@ impl FastDtoaTest_FastDtoaShortestVariousDoubles_Test {
             4.1855804968213567e298,
             FAST_DTOA_SHORTEST,
             0,
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -170,7 +170,7 @@ impl FastDtoaTest_FastDtoaShortestVariousDoubles_Test {
             5.5626846462680035e-309,
             FAST_DTOA_SHORTEST,
             0,
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -183,7 +183,7 @@ impl FastDtoaTest_FastDtoaShortestVariousDoubles_Test {
             2147483648.0,
             FAST_DTOA_SHORTEST,
             0,
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -196,7 +196,7 @@ impl FastDtoaTest_FastDtoaShortestVariousDoubles_Test {
             3.5844466002796428e+298,
             FAST_DTOA_SHORTEST,
             0,
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -213,7 +213,7 @@ impl FastDtoaTest_FastDtoaShortestVariousDoubles_Test {
             v,
             FAST_DTOA_SHORTEST,
             0,
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -229,7 +229,7 @@ impl FastDtoaTest_FastDtoaShortestVariousDoubles_Test {
             v,
             FAST_DTOA_SHORTEST,
             0,
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -246,11 +246,11 @@ pub static FastDtoaTest_FastDtoaShortestVariousDoubles_Test_test_info_: rt::Late
 
 pub unsafe fn start_FastDtoaTest_FastDtoaShortestVariousDoubles_Test_test_info_() {
     *FastDtoaTest_FastDtoaShortestVariousDoubles_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_8962_78962);
-        string::ctor_0(t_1.p(), c"FastDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FastDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FastDtoaShortestVariousDoubles".as_ptr(),
@@ -260,7 +260,7 @@ pub unsafe fn start_FastDtoaTest_FastDtoaShortestVariousDoubles_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/fast-dtoa-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -348,7 +348,7 @@ impl FastDtoaTest_FastDtoaPrecisionVariousDoubles_Test {
             1.0,
             FAST_DTOA_PRECISION,
             3,
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -364,7 +364,7 @@ impl FastDtoaTest_FastDtoaPrecisionVariousDoubles_Test {
             1.5,
             FAST_DTOA_PRECISION,
             10,
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -382,7 +382,7 @@ impl FastDtoaTest_FastDtoaPrecisionVariousDoubles_Test {
             min_double,
             FAST_DTOA_PRECISION,
             5,
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -396,7 +396,7 @@ impl FastDtoaTest_FastDtoaPrecisionVariousDoubles_Test {
             max_double,
             FAST_DTOA_PRECISION,
             7,
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -409,7 +409,7 @@ impl FastDtoaTest_FastDtoaPrecisionVariousDoubles_Test {
             4294967272.0,
             FAST_DTOA_PRECISION,
             14,
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -426,7 +426,7 @@ impl FastDtoaTest_FastDtoaPrecisionVariousDoubles_Test {
             4.1855804968213567e298,
             FAST_DTOA_PRECISION,
             17,
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -439,7 +439,7 @@ impl FastDtoaTest_FastDtoaPrecisionVariousDoubles_Test {
             5.5626846462680035e-309,
             FAST_DTOA_PRECISION,
             1,
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -452,7 +452,7 @@ impl FastDtoaTest_FastDtoaPrecisionVariousDoubles_Test {
             2147483648.0,
             FAST_DTOA_PRECISION,
             5,
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -465,7 +465,7 @@ impl FastDtoaTest_FastDtoaPrecisionVariousDoubles_Test {
             3.5844466002796428e+298,
             FAST_DTOA_PRECISION,
             10,
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -483,7 +483,7 @@ impl FastDtoaTest_FastDtoaPrecisionVariousDoubles_Test {
             v,
             FAST_DTOA_PRECISION,
             17,
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -498,7 +498,7 @@ impl FastDtoaTest_FastDtoaPrecisionVariousDoubles_Test {
             v,
             FAST_DTOA_PRECISION,
             17,
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -515,7 +515,7 @@ impl FastDtoaTest_FastDtoaPrecisionVariousDoubles_Test {
             v,
             FAST_DTOA_PRECISION,
             18,
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -529,7 +529,7 @@ impl FastDtoaTest_FastDtoaPrecisionVariousDoubles_Test {
             v,
             FAST_DTOA_PRECISION,
             4,
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
@@ -545,11 +545,11 @@ pub static FastDtoaTest_FastDtoaPrecisionVariousDoubles_Test_test_info_: rt::Lat
 
 pub unsafe fn start_FastDtoaTest_FastDtoaPrecisionVariousDoubles_Test_test_info_() {
     *FastDtoaTest_FastDtoaPrecisionVariousDoubles_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_44f1);
-        string::ctor_0(t_1.p(), c"FastDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FastDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FastDtoaPrecisionVariousDoubles".as_ptr(),
@@ -559,7 +559,7 @@ pub unsafe fn start_FastDtoaTest_FastDtoaPrecisionVariousDoubles_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/fast-dtoa-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -656,7 +656,7 @@ impl FastDtoaTest_FastDtoaGayShortest_Test {
                     v,
                     FAST_DTOA_SHORTEST,
                     0,
-                    __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                    <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                     &raw mut length,
                     &raw mut point,
                 );
@@ -686,11 +686,11 @@ pub static FastDtoaTest_FastDtoaGayShortest_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_FastDtoaTest_FastDtoaGayShortest_Test_test_info_() {
     *FastDtoaTest_FastDtoaGayShortest_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e717);
-        string::ctor_0(t_1.p(), c"FastDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FastDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FastDtoaGayShortest".as_ptr(),
@@ -700,7 +700,7 @@ pub unsafe fn start_FastDtoaTest_FastDtoaGayShortest_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/fast-dtoa-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -805,7 +805,7 @@ impl FastDtoaTest_FastDtoaGayPrecision_Test {
                     v,
                     FAST_DTOA_PRECISION,
                     number_digits,
-                    __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                    <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                     &raw mut length,
                     &raw mut point,
                 );
@@ -843,11 +843,11 @@ pub static FastDtoaTest_FastDtoaGayPrecision_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_FastDtoaTest_FastDtoaGayPrecision_Test_test_info_() {
     *FastDtoaTest_FastDtoaGayPrecision_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_7adc_87adc);
-            string::ctor_0(t_1.p(), c"FastDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FastDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"FastDtoaGayPrecision".as_ptr(),
@@ -857,7 +857,7 @@ pub unsafe fn start_FastDtoaTest_FastDtoaGayPrecision_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/base/fast-dtoa-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),

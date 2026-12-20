@@ -107,8 +107,8 @@ use crate::src::execution::isolate::Isolate;
 use crate::src::execution::isolate_data::IsolateData;
 use crate::src::execution::isolate_data_fields::isolate_field_id;
 use crate::src::execution::x64::frame_constants_x64::{
-    WasmDebugBreakFrameConstants, WasmDebugBreakFrameConstants_kPushedFpRegs_,
-    WasmDebugBreakFrameConstants_kPushedGpRegs_,
+    EntryFrameConstants, WasmDebugBreakFrameConstants, WasmDebugBreakFrameConstants_kPushedFpRegs_,
+    WasmDebugBreakFrameConstants_kPushedGpRegs_, WasmLiftoffSetupFrameConstants,
 };
 use crate::src::flags::flags::FlagValues;
 use crate::src::gen_::intl_wasm::interface_descriptors::{
@@ -555,6 +555,7 @@ pub unsafe fn Generate_JSEntryVariant(masm: *mut MacroAssembler, type_: StackFra
     }
     // Save copies of the top frame descriptor on the stack.
     let c_entry_fp_operand = MacroAssembler::AsMemOperand(masm, isolate_field_id::kCEntryFP);
+    const { assert!(EntryFrameConstants::kNextExitFrameFPOffset == -3 * kSystemPointerSize + -5 * kSystemPointerSize) };
     MacroAssembler::Push(masm, c_entry_fp_operand);
     // Clear c_entry_fp, now we've pushed its previous value to the stack.
     // If the c_entry_fp is not already zero and we don't clear it, the
@@ -1110,6 +1111,10 @@ pub unsafe fn AdvanceBytecodeOffsetOrReturn(
     // Check if the bytecode is a Wide or ExtraWide prefix bytecode.
     let mut process_bytecode = Label::new();
     let mut extra_wide = Label::new();
+    const { assert!(0 == bytecode::kWide as i32) };
+    const { assert!(1 == bytecode::kExtraWide as i32) };
+    const { assert!(2 == bytecode::kDebugBreakWide as i32) };
+    const { assert!(3 == bytecode::kDebugBreakExtraWide as i32) };
     Assembler::cmpb_Register_Immediate(masm as *mut Assembler, bytecode, Immediate::new(3));
     Assembler::j_Label_ptr(masm as *mut Assembler, above, &raw mut process_bytecode, Label::kNear);
     // The code to load the next bytecode is common to both wide and extra wide.
@@ -2941,11 +2946,15 @@ impl Generate {
         // Pop return address
         MacroAssembler::Pop_Register(masm, kScratchRegister);
         // - receiver already on the stack.
+        const { assert!(SuperSpreadArgs::kReceiverOffsetFromEnd == 4) };
         // - target
+        const { assert!(SuperSpreadArgs::kTargetOffsetFromEnd == 3) };
         MacroAssembler::Push_Register(masm, rdi);
         // - arguments list
+        const { assert!(SuperSpreadArgs::kArglistOffsetFromEnd == 2) };
         MacroAssembler::Push_Register(masm, rbx);
         // - len of arguments list
+        const { assert!(SuperSpreadArgs::kArglistLengthOffsetFromEnd == 1) };
         MacroAssembler::SmiTag(masm, rcx);
         MacroAssembler::Push_Register(masm, rcx);
         // - return address
@@ -3531,6 +3540,7 @@ pub unsafe fn OnStackReplacement(
 
 impl Generate {
     pub unsafe fn InterpreterOnStackReplacement(masm: *mut MacroAssembler) {
+        const { assert!(OnStackReplacementDescriptor::kParameterCount == 2) };
         OnStackReplacement(
             masm,
             osr_source_tier::kInterpreter,
@@ -3540,6 +3550,7 @@ impl Generate {
     }
 
     pub unsafe fn BaselineOnStackReplacement(masm: *mut MacroAssembler) {
+        const { assert!(OnStackReplacementDescriptor::kParameterCount == 2) };
         Assembler::movq_Register_Operand(masm as *mut Assembler, kContextRegister, {
             rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rbp, StandardFrameConstants::kContextOffset);
@@ -3606,6 +3617,12 @@ pub unsafe fn SaveWasmParams(masm: *mut MacroAssembler) -> i32 {
     // Save all parameter registers (see wasm-linkage.h). They might be
     // overwritten in the subsequent runtime call. We don't have any callee-saved
     // registers in wasm, so no need to store anything else.
+    const {
+        assert!(
+            (WasmLiftoffSetupFrameConstants::kNumberOfSavedGpParamRegs + 1) as usize == rt::len(kGpParamRegisters.p()),
+            "frame size mismatch"
+        )
+    };
     for reg in rt::values_in(kGpParamRegisters.p()) {
         MacroAssembler::Push_Register(masm, reg);
     }
@@ -4129,6 +4146,12 @@ pub unsafe fn SwitchToAllocatedStack(
     // Copy data needed for return handling from old wrapper buffer to new one.
     // kWrapperBufferRefReturnCount will be copied too, because 8 bytes are copied
     // at the same time.
+    const {
+        assert!(
+            JSToWasmWrapperFrameConstants::kWrapperBufferRefReturnCount
+                == JSToWasmWrapperFrameConstants::kWrapperBufferReturnCount + 4
+        )
+    };
     Assembler::movq_Register_Operand(masm as *mut Assembler, kScratchRegister, {
         rt::local!(v_1, Operand);
         Operand::ctor_Register_i32(
@@ -6001,6 +6024,7 @@ impl Generate {
         Assembler::movq_Register_Register(masm as *mut Assembler, name_arg, property_callback_info_arg);
         if for_setter {
             // value_arg = Local<Value>(&value), which is &args_[kValueIndex].
+            const { assert!(PropertyCallbackArguments::kValueIndex != 0) };
             Assembler::leaq_Register_Operand(masm as *mut Assembler, value_arg, {
                 rt::local!(v_3, Operand);
                 Operand::ctor_Register_i32(
@@ -6516,6 +6540,7 @@ impl Generate {
             *v_2
         });
         // Replace bytecode offset with feedback cell.
+        const { assert!(InterpreterFrameConstants::kBytecodeOffsetFromFp == BaselineFrameConstants::kFeedbackCellFromFp) };
         Assembler::movq_Operand_Register(
             masm as *mut Assembler,
             {
@@ -6527,6 +6552,11 @@ impl Generate {
         );
         feedback_cell = no_reg;
         // Update feedback vector cache.
+        const {
+            assert!(
+                UnoptimizedFrameConstants::kFeedbackVectorFromFp == UnoptimizedFrameConstants::kFeedbackVectorFromFp
+            )
+        };
         Assembler::movq_Operand_Register(
             masm as *mut Assembler,
             {

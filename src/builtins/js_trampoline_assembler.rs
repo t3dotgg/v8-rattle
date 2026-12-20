@@ -31,8 +31,7 @@ use crate::src::codegen::interface_descriptors::{JSTrampolineDescriptor, JSTramp
 use crate::src::codegen::tnode::{BoolT, Int32T, IntegralT, JSDispatchHandleT, PhiMachineRepresentationOf, TNode, Uint16T};
 use crate::src::common::globals::goto_hint;
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssembler_CheckedNode_Object_1,
-    TypedCodeAssemblerVariable,
+    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssembler_CheckedNode, TypedCodeAssemblerVariable,
 };
 use crate::src::objects::contexts::Context;
 use crate::src::objects::heap_object::HeapObject;
@@ -148,8 +147,8 @@ impl CompileLazyAssembler {
         // Check the code object for the SFI. If SFI's code entry points to
         // CompileLazy, then we need to lazy compile regardless of the function or
         // tiering state.
-        let shared =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_SharedFunctionInfo(&mut CodeAssembler::Cast_T::<Object>(
+        let shared = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_SharedFunctionInfo(
+            &mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 CodeStubAssembler::LoadObjectField(
                     &raw mut (*this).base.base,
@@ -157,7 +156,8 @@ impl CompileLazyAssembler {
                     offset_of!(JSFunction, shared_function_info_) as i32,
                 ),
                 rt::EMPTY.as_ptr(),
-            ));
+            ),
+        );
         rt::local!(sfi_data_type, TypedCodeAssemblerVariable<Uint16T>);
         TypedCodeAssemblerVariable::<Uint16T>::ctor::<{ PhiMachineRepresentationOf }>(
             sfi_data_type,

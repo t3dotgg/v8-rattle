@@ -9,7 +9,7 @@ use crate::imports::{
     address_of_pkey_set, pkey_alloc, pkey_free, pkey_get, pkey_mprotect, pkey_set, pthread_attr_destroy,
     pthread_attr_getstack, pthread_getattr_np, pthread_self, sysconf,
 };
-use crate::include::v8_platform::PagePermissions;
+use crate::include::v8_platform::{PagePermissions, page_permissions};
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::x86_64_linux_gnu::bits::confname::_SC_PAGESIZE;
 use crate::lib::x86_64_linux_gnu::bits::pthreadtypes::pthread_attr_t;
@@ -31,7 +31,13 @@ pub unsafe fn pkey_alloc_plain(p0: u32, p1: u32) -> i32 { pkey_alloc(p0, p1) }
 
 pub unsafe fn pkey_free_plain(p0: i32) -> i32 { pkey_free(p0) }
 
-pub unsafe fn GetProtectionFromMemoryPermission(permission: PagePermissions) -> i32 { permission }
+pub unsafe fn GetProtectionFromMemoryPermission(permission: PagePermissions) -> i32 {
+    const { assert!(page_permissions::kNoAccess == 0) };
+    const { assert!(page_permissions::kRead == 1) };
+    const { assert!(page_permissions::kWrite == 2) };
+    const { assert!(page_permissions::kExecute == 4) };
+    permission
+}
 
 /// 16 keys on x64, 8 keys on arm64.
 pub const kMaxAvailableKeys: i32 = 16;

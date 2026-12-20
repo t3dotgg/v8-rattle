@@ -13,7 +13,8 @@ use crate::lib::__algorithm::copy_n::__Cr___copy_n_T_isize_T_35_a3d21;
 use crate::lib::__algorithm::in_out_result::{
     __in_out_result, __in_out_result_0927, __in_out_result_0aba, __in_out_result_4368, __in_out_result_4490,
     __in_out_result_47f6, __in_out_result_6390, __in_out_result_9e08, __in_out_result_a6b9,
-    __in_out_result_const_u8_ptr___wrap_iter_u8_ptr, __in_out_result_d2f4, __in_out_result_f256,
+    __in_out_result_const_string_ptr_string_ptr, __in_out_result_const_u8_ptr___wrap_iter_u8_ptr, __in_out_result_d2f4,
+    __in_out_result_f256,
 };
 use crate::lib::__iterator::move_iterator::move_iterator;
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
@@ -21,7 +22,7 @@ use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_Task_abff1;
 use crate::lib::__utility::pair::pair_span_const_u8_span_const_u8;
 use crate::lib::__vector::vector::vector_JsType;
 use crate::lib::regex::sub_match;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::copies::lib::__algorithm::copy::{
     __copy_0578, __copy_2712, __copy_4315, __copy_43e5, __copy_4ab3, __copy_5057, __copy_50e9, __copy_6de6,
     __copy_c064, __copy_c0d5, __copy_const_string_ptr_5f27, __copy_const_u16_ptr_c3a0, __copy_const_u8_ptr_ba6c,
@@ -46,12 +47,12 @@ pub unsafe fn __copy_n_7a8a(
 
 #[inline]
 pub unsafe fn __copy_n_4e0d(
-    __first: *const string,
+    __first: *const basic_string<i8>,
     __n: isize,
-    __result: *mut string,
-) -> __in_out_result<*const string, *mut string> {
+    __result: *mut basic_string<i8>,
+) -> __in_out_result_const_string_ptr_string_ptr {
     if __n <= 0 {
-        return __in_out_result::<*const string, *mut string> { __in_: __first, __out_: __result };
+        return __in_out_result_const_string_ptr_string_ptr { __in_: __first, __out_: __result };
     }
     __copy_const_string_ptr_5f27(__first, __first.offset(__n), __result)
 }

@@ -35,7 +35,7 @@ use crate::lib::__filesystem::path::{op_shl_i8_char_traits_i8, path};
 use crate::lib::__memory::unique_ptr::unique_ptr_LogMessageData;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::streambuf::streambuf;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::base::internal::errno_saver::ErrnoSaver;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::nullguard::{
@@ -234,12 +234,12 @@ impl LogMessage {
     }
 
     #[inline(never)]
-    pub unsafe fn op_shl_string_ptr(this: *mut Self, v: *const *mut string) -> *mut Self {
+    pub unsafe fn op_shl_string_ptr(this: *mut Self, v: *const *mut basic_string<i8>) -> *mut Self {
         {
             rt::local!(view, LogMessage_OstreamView);
             ctor_LogMessageData_ref(view, (*this).data_.op_deref());
             let _view = rt::guard(view);
-            ostream::op_shl_void_ptr(stream(view), *NullGuard::<*mut string>::Guard(v) as *const rt::c_void);
+            ostream::op_shl_void_ptr(stream(view), *NullGuard::<*mut basic_string<i8>>::Guard(v) as *const rt::c_void);
         }
         this
     }

@@ -106,7 +106,7 @@ use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::runtime::runtime::{Runtime, Runtime_FunctionId};
 use crate::src::utils::utils::{BytecodeOffset, FeedbackSlot, SetOncePointer};
 use crate::src::zone::zone::{Zone, ZoneObject};
-use crate::src::zone::zone_containers::{ZoneMap_i32_Environment_ptr, ZoneStack, ZoneVector};
+use crate::src::zone::zone_containers::{ZoneStack, ZoneVector, internal_ZoneMap_b5bd3};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -136,14 +136,14 @@ pub struct BytecodeGraphBuilder {
     /// control flow merges. This models a forward data flow propagation of all
     /// values from all predecessors of the merge in question. They are indexed by
     /// the bytecode offset
-    pub merge_environments_: ZoneMap_i32_Environment_ptr,
+    pub merge_environments_: internal_ZoneMap_b5bd3<i32, *mut BytecodeGraphBuilder_Environment>,
     /// Generator merge environments are snapshots of the current resume
     /// environment, tracing back through loop headers to the resume switch of a
     /// generator. They allow us to model a single resume jump as several switch
     /// statements across loop headers, keeping those loop headers reducible,
     /// without having to merge the "executing" environments of the generator into
     /// the "resuming" ones. They are indexed by the suspend id of the resume.
-    pub generator_merge_environments_: ZoneMap_i32_Environment_ptr,
+    pub generator_merge_environments_: internal_ZoneMap_b5bd3<i32, *mut BytecodeGraphBuilder_Environment>,
     pub cached_parameters_: ZoneVector<*mut Node>,
     /// Exception handlers currently entered by the iteration.
     pub exception_handlers_: ZoneStack<BytecodeGraphBuilder_ExceptionHandler>,
@@ -181,8 +181,12 @@ impl BytecodeGraphBuilder {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         ZoneStack::<BytecodeGraphBuilder_ExceptionHandler>::dtor::<32, 32>(&raw mut (*this).exception_handlers_);
-        ZoneMap_i32_Environment_ptr::dtor(&raw mut (*this).generator_merge_environments_);
-        ZoneMap_i32_Environment_ptr::dtor(&raw mut (*this).merge_environments_);
+        <internal_ZoneMap_b5bd3<i32, *mut BytecodeGraphBuilder_Environment>>::dtor(
+            &raw mut (*this).generator_merge_environments_,
+        );
+        <internal_ZoneMap_b5bd3<i32, *mut BytecodeGraphBuilder_Environment>>::dtor(
+            &raw mut (*this).merge_environments_,
+        );
         BytecodeAnalysis::dtor(&raw mut (*this).bytecode_analysis_);
         BytecodeArrayIterator::dtor(&raw mut (*this).bytecode_iterator_);
     }
@@ -1396,7 +1400,7 @@ impl BytecodeGraphBuilder {
         node_origins: *mut NodeOriginTable,
         inlining_id: i32,
         code_kind: CodeKind,
-        flags: Flags<u8, u8>,
+        flags: Flags<u8>,
         tick_counter: *mut TickCounter,
         observe_node_info: *const ObserveNodeInfo,
     ) {
@@ -1420,7 +1424,7 @@ impl BytecodeGraphBuilder {
             broker,
             jsgraph,
             (*this).feedback_vector_,
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if base_op_and_T_T_da37f(flags, bytecode_graph_builder_flag::kBailoutOnUninitialized)
                     .base_to_u8_const_a53a3()
                     != 0
@@ -1468,8 +1472,14 @@ impl BytecodeGraphBuilder {
             base_op_and_T_T_da37f(flags, bytecode_graph_builder_flag::kSkipFirstStackAndTierupCheck)
                 .base_to_u8_const_a53a3()
                 != 0;
-        ZoneMap_i32_Environment_ptr::ctor(&raw mut (*this).merge_environments_, local_zone);
-        ZoneMap_i32_Environment_ptr::ctor(&raw mut (*this).generator_merge_environments_, local_zone);
+        <internal_ZoneMap_b5bd3<i32, *mut BytecodeGraphBuilder_Environment>>::ctor(
+            &raw mut (*this).merge_environments_,
+            local_zone,
+        );
+        <internal_ZoneMap_b5bd3<i32, *mut BytecodeGraphBuilder_Environment>>::ctor(
+            &raw mut (*this).generator_merge_environments_,
+            local_zone,
+        );
         (*this).cached_parameters_ = ZoneVector::<*mut Node>::new(local_zone);
         (*this).exception_handlers_ = ZoneStack::<BytecodeGraphBuilder_ExceptionHandler>::new(local_zone);
         (*this).current_exception_handler_ = 0;
@@ -4600,7 +4610,7 @@ impl BytecodeGraphBuilder {
                 Self::javascript(this),
                 function_id,
                 reg_count,
-                Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             );
             let value = Self::ProcessCallRuntimeArguments(this, call, receiver, reg_count);
             BytecodeGraphBuilder_Environment::BindAccumulator(
@@ -4628,7 +4638,7 @@ impl BytecodeGraphBuilder {
             Self::javascript(this),
             functionId,
             reg_count,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
         );
         let return_pair = Self::ProcessCallRuntimeArguments(this, call, receiver, reg_count);
         BytecodeGraphBuilder_Environment::BindRegistersToProjections(
@@ -4793,7 +4803,7 @@ impl BytecodeGraphBuilder {
             Self::javascript(this),
             functionId,
             reg_count,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
         );
         let value = Self::ProcessCallRuntimeArguments(this, call, receiver, reg_count);
         BytecodeGraphBuilder_Environment::BindAccumulator(
@@ -7479,7 +7489,7 @@ pub unsafe fn BuildGraphFromBytecode(
     node_origins: *mut NodeOriginTable,
     inlining_id: i32,
     code_kind: CodeKind,
-    flags: Flags<u8, u8>,
+    flags: Flags<u8>,
     tick_counter: *mut TickCounter,
     observe_node_info: *const ObserveNodeInfo,
 ) {

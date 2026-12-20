@@ -20,7 +20,7 @@ use crate::src::objects::objects::WriteBarrierMode;
 use crate::src::objects::tagged::{
     Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, internal_Tagged_351e1, internal_Tagged_c3d49,
 };
-use crate::src::objects::tagged_field::{TaggedField_MapWord, TaggedMember_Map};
+use crate::src::objects::tagged_field::{TaggedField, TaggedMember};
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::union::Union_Smi_b316;
 use crate::src::roots::roots::ReadOnlyRoots;
@@ -35,28 +35,25 @@ impl HeapObject {
     /// necessarily contain a map pointer.
     #[inline]
     pub unsafe fn map_word_RelaxedLoadTag(this: *const Self, tag: RelaxedLoadTag) -> MapWord {
-        TaggedField_MapWord::Relaxed_Load_Map_Word(Tagged_HeapObject::new_HeapObject_ptr(this))
+        <TaggedField<MapWord>>::Relaxed_Load_Map_Word(Tagged_HeapObject::new_HeapObject_ptr(this))
     }
 
     /// Access the map word using acquire load and release store.
     #[inline]
     pub unsafe fn map_word(this: *const Self, tag: AcquireLoadTag) -> MapWord {
-        TaggedField_MapWord::Acquire_Load_No_Unpack(Tagged_HeapObject::new_HeapObject_ptr(this), 0)
+        <TaggedField<MapWord>>::Acquire_Load_No_Unpack(Tagged_HeapObject::new_HeapObject_ptr(this), 0)
     }
 
     /// [map]: Contains a map which contains the object's reflective
     /// information.
     #[inline]
-    pub unsafe fn map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         Self::map_word_RelaxedLoadTag(this, kRelaxedLoad).ToMap()
     }
 
     /// Access the map using acquire load and release store.
     #[inline]
-    pub unsafe fn map_AcquireLoadTag(
-        this: *const Self,
-        tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn map_AcquireLoadTag(this: *const Self, tag: AcquireLoadTag) -> internal_Tagged_c3d49<Map> {
         Self::map_word(this, kAcquireLoad).ToMap()
     }
 
@@ -2934,7 +2931,7 @@ impl AllocationWitness {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapObject {
-    pub map_: TaggedMember_Map,
+    pub map_: TaggedMember<Map>,
 }
 
 impl HeapObject {

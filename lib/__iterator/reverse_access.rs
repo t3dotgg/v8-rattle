@@ -54,10 +54,7 @@ pub unsafe fn rbegin_set_Segment_ref<T: Copy, const N: usize>(
         >,
     >,
 ) -> reverse_iterator<
-    __tree_const_iterator<
-        SegmentedTable_Segment<T, N>,
-        *mut __Cr___tree_node_51565<SegmentedTable_Segment<T, N>, SegmentedTable_Segment<T, N>>,
-    >,
+    __tree_const_iterator<SegmentedTable_Segment<T, N>, *mut __Cr___tree_node_51565<SegmentedTable_Segment<T, N>>>,
 > {
     // --------
     set::<
@@ -161,10 +158,7 @@ pub unsafe fn rend_set_Segment_ref<T: Copy, const N: usize>(
         >,
     >,
 ) -> reverse_iterator<
-    __tree_const_iterator<
-        SegmentedTable_Segment<T, N>,
-        *mut __Cr___tree_node_51565<SegmentedTable_Segment<T, N>, SegmentedTable_Segment<T, N>>,
-    >,
+    __tree_const_iterator<SegmentedTable_Segment<T, N>, *mut __Cr___tree_node_51565<SegmentedTable_Segment<T, N>>>,
 > {
     // --------
     set::<

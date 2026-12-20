@@ -32,7 +32,7 @@ use crate::lib::__iterator::reverse_iterator::{
 use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter, __wrap_iter_pair_Slot_Statement_ptr_ptr};
 use crate::lib::__memory::construct_at::{__Cr___construct_at_T_T_43_03aab, __Cr___construct_at_T_T_43_58845};
 use crate::lib::__memory::destruct_n::__destruct_n;
-use crate::lib::__memory::unique_ptr::{unique_ptr_1363, unique_ptr_u32___destruct_n_ref};
+use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_b539b, unique_ptr_1363};
 use crate::lib::__utility::pair::pair;
 
 impl __invert<*mut RarityState_OnAdded_Lambda> {
@@ -278,7 +278,8 @@ pub unsafe fn __buffered_inplace_merge_8ef8(
     __buff: *mut u32,
 ) {
     let mut d = __destruct_n::__Cr_new_usize_e0045(0);
-    let _h2 = rt::scoped(unique_ptr_u32___destruct_n_ref::new_T___destruct_n_ref_170(__buff, &raw mut d));
+    let _h2 =
+        rt::scoped(<__Cr_unique_ptr_b539b<u32, *mut __destruct_n>>::new_T___destruct_n_ref_170(__buff, &raw mut d));
     if __len1 <= __len2 {
         let mut p = __buff;
         let mut i = __first;

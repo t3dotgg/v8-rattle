@@ -120,6 +120,7 @@ impl CompilationCacheRegExp {
     /// Ages the sub-cache by evicting the oldest generation and creating a new
     /// young generation.
     pub unsafe fn Age(this: *mut Self) {
+        const { assert!(Self::kGenerations > 1) };
         // Age the generations implicitly killing off the oldest.
         let mut i = Self::kGenerations - 1;
         while i > 0 {
@@ -436,7 +437,7 @@ impl CompilationCacheRegExp {
     pub unsafe fn Lookup(
         this: *mut Self,
         original_source: DirectHandle<String_>,
-        flags: Flags<u32, u32>,
+        flags: Flags<u32>,
     ) -> MaybeDirectHandle<RegExpData> {
         let mut scope = HandleScope::new(Self::isolate(this));
         let _scope = rt::guard(&raw mut scope);
@@ -491,7 +492,7 @@ impl CompilationCacheRegExp {
     pub unsafe fn Put(
         this: *mut Self,
         original_source: DirectHandle<String_>,
-        flags: Flags<u32, u32>,
+        flags: Flags<u32>,
         data: DirectHandle<RegExpData>,
     ) {
         let _scope = rt::scoped(HandleScope::new(Self::isolate(this)));
@@ -623,7 +624,7 @@ impl CompilationCache {
     pub unsafe fn LookupRegExp(
         this: *mut Self,
         original_source: DirectHandle<String_>,
-        flags: Flags<u32, u32>,
+        flags: Flags<u32>,
     ) -> MaybeDirectHandle<RegExpData> {
         CompilationCacheRegExp::Lookup(&raw mut (*this).reg_exp_, original_source, flags)
     }
@@ -686,7 +687,7 @@ impl CompilationCache {
     pub unsafe fn PutRegExp(
         this: *mut Self,
         original_source: DirectHandle<String_>,
-        flags: Flags<u32, u32>,
+        flags: Flags<u32>,
         data: DirectHandle<RegExpData>,
     ) {
         CompilationCacheRegExp::Put(&raw mut (*this).reg_exp_, original_source, flags, data);

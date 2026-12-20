@@ -14,6 +14,7 @@ use crate::src::flags::flags::v8_flags;
 use crate::src::wasm::value_type::{
     CanonicalTypeIndex, CanonicalValueType, ModuleTypeIndex, ValueType, ValueTypeBase, generic_kind,
 };
+use crate::src::wasm::wasm_limits::kV8MaxWasmStructFields;
 use crate::src::wasm::wasm_module::WasmModuleSignatureStorage;
 use crate::src::zone::zone::Zone;
 
@@ -27,6 +28,7 @@ pub struct StructTypeBase {
     pub reps_: *const ValueTypeBase,
     pub mutabilities_: *const bool,
 }
+const _: () = assert!(kV8MaxWasmStructFields < u16::MAX as usize);
 
 impl StructTypeBase {
     #[inline]

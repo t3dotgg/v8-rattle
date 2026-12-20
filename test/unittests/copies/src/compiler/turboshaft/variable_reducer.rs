@@ -10,12 +10,10 @@ use crate::lib::__algorithm::reverse::__Cr_reverse_T_T_54_e3b37;
 use crate::lib::__functional::operations::__Cr_equal_to_7c429;
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::{__Cr_optional_695cf, __Cr_optional_Snapshot_1e592, __optional_move_base_4c2e};
-use crate::lib::__utility::pair::{
-    __Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair_Variable_OpIndex, pair_const_BlockIndex_035c,
-};
+use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair, pair_const_BlockIndex_035c};
 use crate::lib::initializer_list::initializer_list;
 use crate::src::base::intrusive_set::{
-    IntrusiveSet_Variable_14fb, IntrusiveSet_Variable_14fb_iterator, IntrusiveSet_Variable_229d,
+    IntrusiveSet, IntrusiveSet_Variable_14fb, IntrusiveSet_Variable_14fb_iterator, IntrusiveSet_Variable_229d,
     IntrusiveSet_Variable_229d_iterator, IntrusiveSet_Variable_3c00, IntrusiveSet_Variable_3c00_iterator,
     IntrusiveSet_Variable_43bc, IntrusiveSet_Variable_43bc_iterator, IntrusiveSet_Variable_4429,
     IntrusiveSet_Variable_4429_iterator, IntrusiveSet_Variable_53cb, IntrusiveSet_Variable_53cb_iterator,
@@ -24,7 +22,7 @@ use crate::src::base::intrusive_set::{
     IntrusiveSet_Variable_989c, IntrusiveSet_Variable_989c_iterator, IntrusiveSet_Variable_999d,
     IntrusiveSet_Variable_999d_iterator, IntrusiveSet_Variable_bb63, IntrusiveSet_Variable_bb63_iterator,
     IntrusiveSet_Variable_c882, IntrusiveSet_Variable_c882_iterator, IntrusiveSet_Variable_ca20,
-    IntrusiveSet_Variable_ca20_iterator, IntrusiveSet_Variable_f279, IntrusiveSet_Variable_f279_iterator,
+    IntrusiveSet_Variable_ca20_iterator, IntrusiveSet_iterator,
 };
 use crate::src::base::small_vector::{
     SmallVector_OpIndex_32, SmallVector_const_FrameStateOp_ptr_32, base_kInlineSize_ac348,
@@ -64,15 +62,15 @@ use crate::src::compiler::turboshaft::required_optimization_reducer::{
 use crate::src::compiler::turboshaft::select_lowering_reducer::SelectLoweringReducer;
 use crate::src::compiler::turboshaft::sidetable::{GrowingBlockSidetable, GrowingSidetable};
 use crate::src::compiler::turboshaft::snapshot_table::{
-    ChangeTrackingSnapshotTable_VariableTable_02e0, ChangeTrackingSnapshotTable_VariableTable_140a,
+    ChangeTrackingSnapshotTable, ChangeTrackingSnapshotTable_VariableTable_02e0,
     ChangeTrackingSnapshotTable_VariableTable_1d70, ChangeTrackingSnapshotTable_VariableTable_22e3,
     ChangeTrackingSnapshotTable_VariableTable_5dca, ChangeTrackingSnapshotTable_VariableTable_80a0,
     ChangeTrackingSnapshotTable_VariableTable_8625, ChangeTrackingSnapshotTable_VariableTable_913f,
     ChangeTrackingSnapshotTable_VariableTable_a73b, ChangeTrackingSnapshotTable_VariableTable_b9b5,
     ChangeTrackingSnapshotTable_VariableTable_bcb9, ChangeTrackingSnapshotTable_VariableTable_dede,
     ChangeTrackingSnapshotTable_VariableTable_e49d, ChangeTrackingSnapshotTable_VariableTable_ee6a,
-    ChangeTrackingSnapshotTable_VariableTable_f1da, SnapshotTableKey, SnapshotTable_OpIndex_VariableData,
-    SnapshotTable_Snapshot, turboshaft_SnapshotTableEntry_13633,
+    ChangeTrackingSnapshotTable_VariableTable_f1da, SnapshotTable_OpIndex_VariableData, SnapshotTable_Snapshot,
+    Variable,
 };
 use crate::src::compiler::turboshaft::store_store_elimination_reducer::StoreStoreEliminationReducer;
 use crate::src::compiler::turboshaft::uniform_reducer_adapter::{
@@ -82,13 +80,15 @@ use crate::src::compiler::turboshaft::uniform_reducer_adapter::{
 };
 use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingReducer_c194;
 use crate::src::compiler::turboshaft::variable_reducer::{
-    VariableReducer, VariableReducer_2c3b, VariableReducer_2c3b_Bind_Lambda, VariableReducer_2c3b_VariableTable,
-    VariableReducer_Bind_Lambda, VariableReducer_VariableTable,
+    VariableReducer, VariableReducer_2c3b, VariableReducer_2c3b_Bind_Lambda,
+    VariableReducer_2c3b_GetActiveLoopVariablesIndex, VariableReducer_2c3b_VariableTable, VariableReducer_Bind_Lambda,
+    VariableReducer_VariableTable,
 };
 use crate::src::compiler::turboshaft::wasm_load_elimination_reducer::WasmLoadEliminationReducer;
 use crate::src::flags::flags::v8_flags;
 use crate::src::zone::zone_containers::{
-    ZoneAbslFlatHashMap_BlockIndex_780c, ZoneVector, internal_ZoneVector_Snapshot_9a288,
+    ZoneAbslFlatHashMap_BlockIndex_780c, ZoneVector, ZoneVector_pair_Variable_OpIndex,
+    internal_ZoneVector_Snapshot_9a288,
 };
 use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::{
     Assembler_GraphVisitor_01e4, Assembler_GraphVisitor_04bb, Assembler_GraphVisitor_1320, Assembler_GraphVisitor_4f84,
@@ -211,7 +211,7 @@ impl VariableReducer<BranchEliminationReducer<EmitProjectionReducer_a72d>> {
                 active_loop_variables_end,
             ) {
                 let mut pending_phis =
-                    ZoneVector::<pair_Variable_OpIndex>::new(Assembler_GraphVisitor_d67f::phase_zone(Self::Asm::<
+                    ZoneVector_pair_Variable_OpIndex::new(Assembler_GraphVisitor_d67f::phase_zone(Self::Asm::<
                         Assembler_GraphVisitor_d67f,
                     >(
                         this
@@ -221,21 +221,16 @@ impl VariableReducer<BranchEliminationReducer<EmitProjectionReducer_a72d>> {
                 let end_2 = IntrusiveSet_Variable_999d::end(&raw const (*this).table_.active_loop_variables.base);
                 while IntrusiveSet_Variable_999d_iterator::op_ne(&raw const begin_2, end_2) {
                     let mut var = IntrusiveSet_Variable_999d_iterator::base_op_deref_562dd(&raw mut begin_2);
-                    let rep = (*SnapshotTableKey::<
-                        OpIndex,
-                        VariableData,
-                        turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-                    >::data(&raw mut var))
-                    .rep;
+                    let rep = (*Variable::data(&raw mut var)).rep;
                     let pending_loop_phi = V::<Any>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_ba5e>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_3f10c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_d67f>(this)).base_GraphVisitor_cea6.base.base.base.base.base.base.base, *SnapshotTable_OpIndex_VariableData::turboshaft_Get_T_const_6e83d(&raw const (*this).table_.base.base, var), RegisterRepresentation::new_MaybeRegisterRepresentation(rep)));
                     Self::turboshaft_SetVariable_Variable_OpIndex_ed958(this, var, pending_loop_phi.base);
-                    ZoneVector::<pair_Variable_OpIndex>::internal_push_back_T_687cb(
+                    ZoneVector_pair_Variable_OpIndex::internal_push_back_T_687cb(
                         &raw mut pending_phis,
-                        &mut pair_Variable_OpIndex::new_V_Any_ref(var, pending_loop_phi),
+                        &mut pair::<Variable, OpIndex>::new_V_Any_ref(var, pending_loop_phi),
                     );
                     IntrusiveSet_Variable_999d_iterator::base_op_inc_f5863(&raw mut begin_2);
                 }
-                __Cr_optional_695cf::<ZoneVector<pair_Variable_OpIndex>, __optional_move_base_4c2e>::emplace_efc5(
+                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::emplace_efc5(
                     raw_hash_map_b5e4::op_index_BlockIndex_44fc(
                         &raw mut (*this).loop_pending_phis_.base.base,
                         &mut Block::index(new_block),
@@ -279,22 +274,16 @@ impl VariableReducer<BranchEliminationReducer<EmitProjectionReducer_a72d>> {
             ),
         ) {
             let range_1 =
-                __Cr_optional_695cf::<ZoneVector<pair_Variable_OpIndex>, __optional_move_base_4c2e>::__Cr_value_cdb01(
+                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::__Cr_value_cdb01(
                     &raw mut (*raw_hash_set_567d_iterator::op_arrow(&raw const it)).second,
                 );
             for at_1 in rt::each(
-                ZoneVector::<pair_Variable_OpIndex>::begin(range_1),
-                ZoneVector::<pair_Variable_OpIndex>::end(range_1),
+                ZoneVector_pair_Variable_OpIndex::begin(range_1),
+                ZoneVector_pair_Variable_OpIndex::end(range_1),
             ) {
                 let mut parts = *at_1;
-                let var = __Cr_get_T_610_8d36b::<
-                    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-                    OpIndex,
-                >(&raw mut parts);
-                let pending_phi_idx = __Cr_get_T_610_04e97::<
-                    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-                    OpIndex,
-                >(&raw mut parts);
+                let var = __Cr_get_T_610_8d36b::<Variable, OpIndex>(&raw mut parts);
+                let pending_phi_idx = __Cr_get_T_610_04e97::<Variable, OpIndex>(&raw mut parts);
                 let pending_phi = Operation::Cast_const::<PendingLoopPhiOp>(Assembler_GraphVisitor_d67f::Get(
                     Self::Asm::<Assembler_GraphVisitor_d67f>(this),
                     *pending_phi_idx,
@@ -340,11 +329,7 @@ impl VariableReducer<BranchEliminationReducer<EmitProjectionReducer_a72d>> {
     }
 
     #[inline]
-    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_ed958(
-        this: *mut Self,
-        var: SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-        new_index: OpIndex,
-    ) {
+    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_ed958(this: *mut Self, var: Variable, new_index: OpIndex) {
         if Assembler_GraphVisitor_d67f::generating_unreachable_operations(Self::Asm::<Assembler_GraphVisitor_d67f>(
             this,
         )) {
@@ -549,46 +534,51 @@ impl VariableReducer_2c3b {
             internal_ZoneVector_Snapshot_9a288::end(&raw mut (*this).predecessors_),
         );
         let merge_variables = VariableReducer_2c3b_Bind_Lambda { this_: this };
-        ChangeTrackingSnapshotTable_VariableTable_140a::turboshaft_StartNewSnapshot_Lambda_Vector_const_Snapshot_Lambda_ref_538_985e0(&raw mut (*this).table_.base, base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<OpIndex, VariableData>>(&raw mut (*this).predecessors_).to_Vector_const_Snapshot(), &raw const merge_variables);
+        <ChangeTrackingSnapshotTable<VariableReducer_2c3b_VariableTable, OpIndex>>::turboshaft_StartNewSnapshot_Lambda_Vector_const_Snapshot_Lambda_ref_538_985e0(&raw mut (*this).table_.base, base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<OpIndex, VariableData>>(&raw mut (*this).predecessors_).to_Vector_const_Snapshot(), &raw const merge_variables);
         (*this).current_block_ = new_block;
         if Block::IsLoop(new_block) {
             // When starting a loop, we need to create a PendingLoopPhi for each
             // currently active variable (except those that are marked as
             // loop-invariant).
             let active_loop_variables_begin =
-                IntrusiveSet_Variable_f279::begin(&raw const (*this).table_.active_loop_variables.base);
+                IntrusiveSet::<Variable, VariableReducer_2c3b_GetActiveLoopVariablesIndex>::begin(
+                    &raw const (*this).table_.active_loop_variables.base,
+                );
             let active_loop_variables_end =
-                IntrusiveSet_Variable_f279::end(&raw const (*this).table_.active_loop_variables.base);
-            if IntrusiveSet_Variable_f279_iterator::op_ne(
+                IntrusiveSet::<Variable, VariableReducer_2c3b_GetActiveLoopVariablesIndex>::end(
+                    &raw const (*this).table_.active_loop_variables.base,
+                );
+            if IntrusiveSet_iterator::<Variable, VariableReducer_2c3b_GetActiveLoopVariablesIndex>::op_ne(
                 &raw const active_loop_variables_begin,
                 active_loop_variables_end,
             ) {
                 let mut pending_phis =
-                    ZoneVector::<pair_Variable_OpIndex>::new(Assembler_GraphVisitor_edd0::phase_zone(Self::Asm::<
+                    ZoneVector_pair_Variable_OpIndex::new(Assembler_GraphVisitor_edd0::phase_zone(Self::Asm::<
                         Assembler_GraphVisitor_edd0,
                     >(
                         this
                     )));
-                let mut begin_2 =
-                    IntrusiveSet_Variable_f279::begin(&raw const (*this).table_.active_loop_variables.base);
-                let end_2 = IntrusiveSet_Variable_f279::end(&raw const (*this).table_.active_loop_variables.base);
-                while IntrusiveSet_Variable_f279_iterator::op_ne(&raw const begin_2, end_2) {
-                    let mut var = IntrusiveSet_Variable_f279_iterator::base_op_deref_562dd(&raw mut begin_2);
-                    let rep = (*SnapshotTableKey::<
-                        OpIndex,
-                        VariableData,
-                        turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-                    >::data(&raw mut var))
-                    .rep;
+                let mut begin_2 = IntrusiveSet::<Variable, VariableReducer_2c3b_GetActiveLoopVariablesIndex>::begin(
+                    &raw const (*this).table_.active_loop_variables.base,
+                );
+                let end_2 = IntrusiveSet::<Variable, VariableReducer_2c3b_GetActiveLoopVariablesIndex>::end(
+                    &raw const (*this).table_.active_loop_variables.base,
+                );
+                while IntrusiveSet_iterator::<Variable, VariableReducer_2c3b_GetActiveLoopVariablesIndex>::op_ne(
+                    &raw const begin_2,
+                    end_2,
+                ) {
+                    let mut var = IntrusiveSet_iterator::<Variable, VariableReducer_2c3b_GetActiveLoopVariablesIndex>::base_op_deref_562dd(&raw mut begin_2);
+                    let rep = (*Variable::data(&raw mut var)).rep;
                     let pending_loop_phi = V::<Any>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_2364>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_025bd(&raw mut (*Self::Asm::<Assembler_GraphVisitor_edd0>(this)).base_GraphVisitor_e067.base.base.base.base.base.base.base.base, *SnapshotTable_OpIndex_VariableData::turboshaft_Get_T_const_6e83d(&raw const (*this).table_.base.base, var), RegisterRepresentation::new_MaybeRegisterRepresentation(rep)));
                     Self::turboshaft_SetVariable_Variable_OpIndex_5dfbb(this, var, pending_loop_phi.base);
-                    ZoneVector::<pair_Variable_OpIndex>::internal_push_back_T_687cb(
+                    ZoneVector_pair_Variable_OpIndex::internal_push_back_T_687cb(
                         &raw mut pending_phis,
-                        &mut pair_Variable_OpIndex::new_V_Any_ref(var, pending_loop_phi),
+                        &mut pair::<Variable, OpIndex>::new_V_Any_ref(var, pending_loop_phi),
                     );
-                    IntrusiveSet_Variable_f279_iterator::base_op_inc_f5863(&raw mut begin_2);
+                    IntrusiveSet_iterator::<Variable, VariableReducer_2c3b_GetActiveLoopVariablesIndex>::base_op_inc_f5863(&raw mut begin_2);
                 }
-                __Cr_optional_695cf::<ZoneVector<pair_Variable_OpIndex>, __optional_move_base_4c2e>::emplace_efc5(
+                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::emplace_efc5(
                     raw_hash_map_b5e4::op_index_BlockIndex_44fc(
                         &raw mut (*this).loop_pending_phis_.base.base,
                         &mut Block::index(new_block),
@@ -628,22 +618,16 @@ impl VariableReducer_2c3b {
             ),
         ) {
             let range_1 =
-                __Cr_optional_695cf::<ZoneVector<pair_Variable_OpIndex>, __optional_move_base_4c2e>::__Cr_value_cdb01(
+                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::__Cr_value_cdb01(
                     &raw mut (*raw_hash_set_567d_iterator::op_arrow(&raw const it)).second,
                 );
             for at_1 in rt::each(
-                ZoneVector::<pair_Variable_OpIndex>::begin(range_1),
-                ZoneVector::<pair_Variable_OpIndex>::end(range_1),
+                ZoneVector_pair_Variable_OpIndex::begin(range_1),
+                ZoneVector_pair_Variable_OpIndex::end(range_1),
             ) {
                 let mut parts = *at_1;
-                let var = __Cr_get_T_610_8d36b::<
-                    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-                    OpIndex,
-                >(&raw mut parts);
-                let pending_phi_idx = __Cr_get_T_610_04e97::<
-                    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-                    OpIndex,
-                >(&raw mut parts);
+                let var = __Cr_get_T_610_8d36b::<Variable, OpIndex>(&raw mut parts);
+                let pending_phi_idx = __Cr_get_T_610_04e97::<Variable, OpIndex>(&raw mut parts);
                 let pending_phi = Operation::Cast_const::<PendingLoopPhiOp>(Assembler_GraphVisitor_edd0::Get(
                     Self::Asm::<Assembler_GraphVisitor_edd0>(this),
                     *pending_phi_idx,
@@ -689,17 +673,17 @@ impl VariableReducer_2c3b {
     }
 
     #[inline]
-    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_5dfbb(
-        this: *mut Self,
-        var: SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-        new_index: OpIndex,
-    ) {
+    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_5dfbb(this: *mut Self, var: Variable, new_index: OpIndex) {
         if Assembler_GraphVisitor_edd0::generating_unreachable_operations(Self::Asm::<Assembler_GraphVisitor_edd0>(
             this,
         )) {
             return;
         }
-        ChangeTrackingSnapshotTable_VariableTable_140a::Set(&raw mut (*this).table_.base, var, new_index);
+        <ChangeTrackingSnapshotTable<VariableReducer_2c3b_VariableTable, OpIndex>>::Set(
+            &raw mut (*this).table_.base,
+            var,
+            new_index,
+        );
     }
 
     #[inline]
@@ -919,7 +903,7 @@ impl VariableReducer<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>> {
                 active_loop_variables_end,
             ) {
                 let mut pending_phis =
-                    ZoneVector::<pair_Variable_OpIndex>::new(Assembler_GraphVisitor_1320::phase_zone(Self::Asm::<
+                    ZoneVector_pair_Variable_OpIndex::new(Assembler_GraphVisitor_1320::phase_zone(Self::Asm::<
                         Assembler_GraphVisitor_1320,
                     >(
                         this
@@ -929,21 +913,16 @@ impl VariableReducer<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>> {
                 let end_2 = IntrusiveSet_Variable_229d::end(&raw const (*this).table_.active_loop_variables.base);
                 while IntrusiveSet_Variable_229d_iterator::op_ne(&raw const begin_2, end_2) {
                     let mut var = IntrusiveSet_Variable_229d_iterator::base_op_deref_562dd(&raw mut begin_2);
-                    let rep = (*SnapshotTableKey::<
-                        OpIndex,
-                        VariableData,
-                        turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-                    >::data(&raw mut var))
-                    .rep;
+                    let rep = (*Variable::data(&raw mut var)).rep;
                     let pending_loop_phi = V::<Any>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_a5d8>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_85d94(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1320>(this)).base_GraphVisitor_a699.base.base.base.base.base.base.base.base, *SnapshotTable_OpIndex_VariableData::turboshaft_Get_T_const_6e83d(&raw const (*this).table_.base.base, var), RegisterRepresentation::new_MaybeRegisterRepresentation(rep)));
                     Self::turboshaft_SetVariable_Variable_OpIndex_916ed(this, var, pending_loop_phi.base);
-                    ZoneVector::<pair_Variable_OpIndex>::internal_push_back_T_687cb(
+                    ZoneVector_pair_Variable_OpIndex::internal_push_back_T_687cb(
                         &raw mut pending_phis,
-                        &mut pair_Variable_OpIndex::new_V_Any_ref(var, pending_loop_phi),
+                        &mut pair::<Variable, OpIndex>::new_V_Any_ref(var, pending_loop_phi),
                     );
                     IntrusiveSet_Variable_229d_iterator::base_op_inc_f5863(&raw mut begin_2);
                 }
-                __Cr_optional_695cf::<ZoneVector<pair_Variable_OpIndex>, __optional_move_base_4c2e>::emplace_efc5(
+                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::emplace_efc5(
                     raw_hash_map_b5e4::op_index_BlockIndex_44fc(
                         &raw mut (*this).loop_pending_phis_.base.base,
                         &mut Block::index(new_block),
@@ -983,22 +962,16 @@ impl VariableReducer<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>> {
             ),
         ) {
             let range_1 =
-                __Cr_optional_695cf::<ZoneVector<pair_Variable_OpIndex>, __optional_move_base_4c2e>::__Cr_value_cdb01(
+                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::__Cr_value_cdb01(
                     &raw mut (*raw_hash_set_567d_iterator::op_arrow(&raw const it)).second,
                 );
             for at_1 in rt::each(
-                ZoneVector::<pair_Variable_OpIndex>::begin(range_1),
-                ZoneVector::<pair_Variable_OpIndex>::end(range_1),
+                ZoneVector_pair_Variable_OpIndex::begin(range_1),
+                ZoneVector_pair_Variable_OpIndex::end(range_1),
             ) {
                 let mut parts = *at_1;
-                let var = __Cr_get_T_610_8d36b::<
-                    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-                    OpIndex,
-                >(&raw mut parts);
-                let pending_phi_idx = __Cr_get_T_610_04e97::<
-                    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-                    OpIndex,
-                >(&raw mut parts);
+                let var = __Cr_get_T_610_8d36b::<Variable, OpIndex>(&raw mut parts);
+                let pending_phi_idx = __Cr_get_T_610_04e97::<Variable, OpIndex>(&raw mut parts);
                 let pending_phi = Operation::Cast_const::<PendingLoopPhiOp>(Assembler_GraphVisitor_1320::Get(
                     Self::Asm::<Assembler_GraphVisitor_1320>(this),
                     *pending_phi_idx,
@@ -1044,11 +1017,7 @@ impl VariableReducer<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>> {
     }
 
     #[inline]
-    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_916ed(
-        this: *mut Self,
-        var: SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-        new_index: OpIndex,
-    ) {
+    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_916ed(this: *mut Self, var: Variable, new_index: OpIndex) {
         if Assembler_GraphVisitor_1320::generating_unreachable_operations(Self::Asm::<Assembler_GraphVisitor_1320>(
             this,
         )) {
@@ -1270,7 +1239,7 @@ impl VariableReducer<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>>
                 active_loop_variables_end,
             ) {
                 let mut pending_phis =
-                    ZoneVector::<pair_Variable_OpIndex>::new(Assembler_GraphVisitor_7f3a::phase_zone(Self::Asm::<
+                    ZoneVector_pair_Variable_OpIndex::new(Assembler_GraphVisitor_7f3a::phase_zone(Self::Asm::<
                         Assembler_GraphVisitor_7f3a,
                     >(
                         this
@@ -1280,21 +1249,16 @@ impl VariableReducer<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>>
                 let end_2 = IntrusiveSet_Variable_94b6::end(&raw const (*this).table_.active_loop_variables.base);
                 while IntrusiveSet_Variable_94b6_iterator::op_ne(&raw const begin_2, end_2) {
                     let mut var = IntrusiveSet_Variable_94b6_iterator::base_op_deref_562dd(&raw mut begin_2);
-                    let rep = (*SnapshotTableKey::<
-                        OpIndex,
-                        VariableData,
-                        turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-                    >::data(&raw mut var))
-                    .rep;
+                    let rep = (*Variable::data(&raw mut var)).rep;
                     let pending_loop_phi = V::<Any>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_a94d>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_00bf6(&raw mut (*Self::Asm::<Assembler_GraphVisitor_7f3a>(this)).base_GraphVisitor_2609.base.base.base.base.base.base.base, *SnapshotTable_OpIndex_VariableData::turboshaft_Get_T_const_6e83d(&raw const (*this).table_.base.base, var), RegisterRepresentation::new_MaybeRegisterRepresentation(rep)));
                     Self::turboshaft_SetVariable_Variable_OpIndex_11fd0(this, var, pending_loop_phi.base);
-                    ZoneVector::<pair_Variable_OpIndex>::internal_push_back_T_687cb(
+                    ZoneVector_pair_Variable_OpIndex::internal_push_back_T_687cb(
                         &raw mut pending_phis,
-                        &mut pair_Variable_OpIndex::new_V_Any_ref(var, pending_loop_phi),
+                        &mut pair::<Variable, OpIndex>::new_V_Any_ref(var, pending_loop_phi),
                     );
                     IntrusiveSet_Variable_94b6_iterator::base_op_inc_f5863(&raw mut begin_2);
                 }
-                __Cr_optional_695cf::<ZoneVector<pair_Variable_OpIndex>, __optional_move_base_4c2e>::emplace_efc5(
+                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::emplace_efc5(
                     raw_hash_map_b5e4::op_index_BlockIndex_44fc(
                         &raw mut (*this).loop_pending_phis_.base.base,
                         &mut Block::index(new_block),
@@ -1340,22 +1304,16 @@ impl VariableReducer<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>>
             ),
         ) {
             let range_1 =
-                __Cr_optional_695cf::<ZoneVector<pair_Variable_OpIndex>, __optional_move_base_4c2e>::__Cr_value_cdb01(
+                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::__Cr_value_cdb01(
                     &raw mut (*raw_hash_set_567d_iterator::op_arrow(&raw const it)).second,
                 );
             for at_1 in rt::each(
-                ZoneVector::<pair_Variable_OpIndex>::begin(range_1),
-                ZoneVector::<pair_Variable_OpIndex>::end(range_1),
+                ZoneVector_pair_Variable_OpIndex::begin(range_1),
+                ZoneVector_pair_Variable_OpIndex::end(range_1),
             ) {
                 let mut parts = *at_1;
-                let var = __Cr_get_T_610_8d36b::<
-                    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-                    OpIndex,
-                >(&raw mut parts);
-                let pending_phi_idx = __Cr_get_T_610_04e97::<
-                    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-                    OpIndex,
-                >(&raw mut parts);
+                let var = __Cr_get_T_610_8d36b::<Variable, OpIndex>(&raw mut parts);
+                let pending_phi_idx = __Cr_get_T_610_04e97::<Variable, OpIndex>(&raw mut parts);
                 let pending_phi = Operation::Cast_const::<PendingLoopPhiOp>(Assembler_GraphVisitor_7f3a::Get(
                     Self::Asm::<Assembler_GraphVisitor_7f3a>(this),
                     *pending_phi_idx,
@@ -1401,11 +1359,7 @@ impl VariableReducer<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>>
     }
 
     #[inline]
-    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_11fd0(
-        this: *mut Self,
-        var: SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-        new_index: OpIndex,
-    ) {
+    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_11fd0(this: *mut Self, var: Variable, new_index: OpIndex) {
         if Assembler_GraphVisitor_7f3a::generating_unreachable_operations(Self::Asm::<Assembler_GraphVisitor_7f3a>(
             this,
         )) {
@@ -1604,7 +1558,7 @@ impl VariableReducer<EmitProjectionReducer_dbf2> {
                 active_loop_variables_end,
             ) {
                 let mut pending_phis =
-                    ZoneVector::<pair_Variable_OpIndex>::new(Assembler_VariableReducer::phase_zone(Self::Asm::<
+                    ZoneVector_pair_Variable_OpIndex::new(Assembler_VariableReducer::phase_zone(Self::Asm::<
                         Assembler_VariableReducer,
                     >(
                         this
@@ -1614,21 +1568,16 @@ impl VariableReducer<EmitProjectionReducer_dbf2> {
                 let end_2 = IntrusiveSet_Variable_5e5a::end(&raw const (*this).table_.active_loop_variables.base);
                 while IntrusiveSet_Variable_5e5a_iterator::op_ne(&raw const begin_2, end_2) {
                     let mut var = IntrusiveSet_Variable_5e5a_iterator::base_op_deref_562dd(&raw mut begin_2);
-                    let rep = (*SnapshotTableKey::<
-                        OpIndex,
-                        VariableData,
-                        turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-                    >::data(&raw mut var))
-                    .rep;
+                    let rep = (*Variable::data(&raw mut var)).rep;
                     let pending_loop_phi = V::<Any>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_68956(&raw mut (*Self::Asm::<Assembler_VariableReducer>(this)).base_VariableReducer_c677.base.base.base.base, *SnapshotTable_OpIndex_VariableData::turboshaft_Get_T_const_6e83d(&raw const (*this).table_.base.base, var), RegisterRepresentation::new_MaybeRegisterRepresentation(rep)));
                     Self::turboshaft_SetVariable_Variable_OpIndex_667c2(this, var, pending_loop_phi.base);
-                    ZoneVector::<pair_Variable_OpIndex>::internal_push_back_T_687cb(
+                    ZoneVector_pair_Variable_OpIndex::internal_push_back_T_687cb(
                         &raw mut pending_phis,
-                        &mut pair_Variable_OpIndex::new_V_Any_ref(var, pending_loop_phi),
+                        &mut pair::<Variable, OpIndex>::new_V_Any_ref(var, pending_loop_phi),
                     );
                     IntrusiveSet_Variable_5e5a_iterator::base_op_inc_f5863(&raw mut begin_2);
                 }
-                __Cr_optional_695cf::<ZoneVector<pair_Variable_OpIndex>, __optional_move_base_4c2e>::emplace_efc5(
+                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::emplace_efc5(
                     raw_hash_map_b5e4::op_index_BlockIndex_44fc(
                         &raw mut (*this).loop_pending_phis_.base.base,
                         &mut Block::index(new_block),
@@ -1674,22 +1623,16 @@ impl VariableReducer<EmitProjectionReducer_dbf2> {
             ),
         ) {
             let range_1 =
-                __Cr_optional_695cf::<ZoneVector<pair_Variable_OpIndex>, __optional_move_base_4c2e>::__Cr_value_cdb01(
+                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::__Cr_value_cdb01(
                     &raw mut (*raw_hash_set_567d_iterator::op_arrow(&raw const it)).second,
                 );
             for at_1 in rt::each(
-                ZoneVector::<pair_Variable_OpIndex>::begin(range_1),
-                ZoneVector::<pair_Variable_OpIndex>::end(range_1),
+                ZoneVector_pair_Variable_OpIndex::begin(range_1),
+                ZoneVector_pair_Variable_OpIndex::end(range_1),
             ) {
                 let mut parts = *at_1;
-                let var = __Cr_get_T_610_8d36b::<
-                    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-                    OpIndex,
-                >(&raw mut parts);
-                let pending_phi_idx = __Cr_get_T_610_04e97::<
-                    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-                    OpIndex,
-                >(&raw mut parts);
+                let var = __Cr_get_T_610_8d36b::<Variable, OpIndex>(&raw mut parts);
+                let pending_phi_idx = __Cr_get_T_610_04e97::<Variable, OpIndex>(&raw mut parts);
                 let pending_phi = Operation::Cast_const::<PendingLoopPhiOp>(Assembler_VariableReducer::Get(
                     Self::Asm::<Assembler_VariableReducer>(this),
                     *pending_phi_idx,
@@ -1710,11 +1653,7 @@ impl VariableReducer<EmitProjectionReducer_dbf2> {
     }
 
     #[inline]
-    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_667c2(
-        this: *mut Self,
-        var: SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-        new_index: OpIndex,
-    ) {
+    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_667c2(this: *mut Self, var: Variable, new_index: OpIndex) {
         if Assembler_VariableReducer::generating_unreachable_operations(Self::Asm::<Assembler_VariableReducer>(this)) {
             return;
         }
@@ -1913,7 +1852,7 @@ impl VariableReducer<EmitProjectionReducer<ValueNumberingReducer_c194>> {
                 active_loop_variables_end,
             ) {
                 let mut pending_phis =
-                    ZoneVector::<pair_Variable_OpIndex>::new(Assembler_GraphVisitor_f4d1::phase_zone(Self::Asm::<
+                    ZoneVector_pair_Variable_OpIndex::new(Assembler_GraphVisitor_f4d1::phase_zone(Self::Asm::<
                         Assembler_GraphVisitor_f4d1,
                     >(
                         this
@@ -1923,21 +1862,16 @@ impl VariableReducer<EmitProjectionReducer<ValueNumberingReducer_c194>> {
                 let end_2 = IntrusiveSet_Variable_989c::end(&raw const (*this).table_.active_loop_variables.base);
                 while IntrusiveSet_Variable_989c_iterator::op_ne(&raw const begin_2, end_2) {
                     let mut var = IntrusiveSet_Variable_989c_iterator::base_op_deref_562dd(&raw mut begin_2);
-                    let rep = (*SnapshotTableKey::<
-                        OpIndex,
-                        VariableData,
-                        turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-                    >::data(&raw mut var))
-                    .rep;
+                    let rep = (*Variable::data(&raw mut var)).rep;
                     let pending_loop_phi = V::<Any>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc67>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_69b0f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_f4d1>(this)).base_GraphVisitor_4e79.base.base.base.base.base.base.base, *SnapshotTable_OpIndex_VariableData::turboshaft_Get_T_const_6e83d(&raw const (*this).table_.base.base, var), RegisterRepresentation::new_MaybeRegisterRepresentation(rep)));
                     Self::turboshaft_SetVariable_Variable_OpIndex_2788b(this, var, pending_loop_phi.base);
-                    ZoneVector::<pair_Variable_OpIndex>::internal_push_back_T_687cb(
+                    ZoneVector_pair_Variable_OpIndex::internal_push_back_T_687cb(
                         &raw mut pending_phis,
-                        &mut pair_Variable_OpIndex::new_V_Any_ref(var, pending_loop_phi),
+                        &mut pair::<Variable, OpIndex>::new_V_Any_ref(var, pending_loop_phi),
                     );
                     IntrusiveSet_Variable_989c_iterator::base_op_inc_f5863(&raw mut begin_2);
                 }
-                __Cr_optional_695cf::<ZoneVector<pair_Variable_OpIndex>, __optional_move_base_4c2e>::emplace_efc5(
+                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::emplace_efc5(
                     raw_hash_map_b5e4::op_index_BlockIndex_44fc(
                         &raw mut (*this).loop_pending_phis_.base.base,
                         &mut Block::index(new_block),
@@ -1977,22 +1911,16 @@ impl VariableReducer<EmitProjectionReducer<ValueNumberingReducer_c194>> {
             ),
         ) {
             let range_1 =
-                __Cr_optional_695cf::<ZoneVector<pair_Variable_OpIndex>, __optional_move_base_4c2e>::__Cr_value_cdb01(
+                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::__Cr_value_cdb01(
                     &raw mut (*raw_hash_set_567d_iterator::op_arrow(&raw const it)).second,
                 );
             for at_1 in rt::each(
-                ZoneVector::<pair_Variable_OpIndex>::begin(range_1),
-                ZoneVector::<pair_Variable_OpIndex>::end(range_1),
+                ZoneVector_pair_Variable_OpIndex::begin(range_1),
+                ZoneVector_pair_Variable_OpIndex::end(range_1),
             ) {
                 let mut parts = *at_1;
-                let var = __Cr_get_T_610_8d36b::<
-                    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-                    OpIndex,
-                >(&raw mut parts);
-                let pending_phi_idx = __Cr_get_T_610_04e97::<
-                    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-                    OpIndex,
-                >(&raw mut parts);
+                let var = __Cr_get_T_610_8d36b::<Variable, OpIndex>(&raw mut parts);
+                let pending_phi_idx = __Cr_get_T_610_04e97::<Variable, OpIndex>(&raw mut parts);
                 let pending_phi = Operation::Cast_const::<PendingLoopPhiOp>(Assembler_GraphVisitor_f4d1::Get(
                     Self::Asm::<Assembler_GraphVisitor_f4d1>(this),
                     *pending_phi_idx,
@@ -2038,11 +1966,7 @@ impl VariableReducer<EmitProjectionReducer<ValueNumberingReducer_c194>> {
     }
 
     #[inline]
-    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_2788b(
-        this: *mut Self,
-        var: SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-        new_index: OpIndex,
-    ) {
+    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_2788b(this: *mut Self, var: Variable, new_index: OpIndex) {
         if Assembler_GraphVisitor_f4d1::generating_unreachable_operations(Self::Asm::<Assembler_GraphVisitor_f4d1>(
             this,
         )) {
@@ -2266,7 +2190,7 @@ impl VariableReducer<InstructionSelectionNormalizationReducer<EmitProjectionRedu
                 active_loop_variables_end,
             ) {
                 let mut pending_phis =
-                    ZoneVector::<pair_Variable_OpIndex>::new(Assembler_GraphVisitor_f472::phase_zone(Self::Asm::<
+                    ZoneVector_pair_Variable_OpIndex::new(Assembler_GraphVisitor_f472::phase_zone(Self::Asm::<
                         Assembler_GraphVisitor_f472,
                     >(
                         this
@@ -2276,21 +2200,16 @@ impl VariableReducer<InstructionSelectionNormalizationReducer<EmitProjectionRedu
                 let end_2 = IntrusiveSet_Variable_92ed::end(&raw const (*this).table_.active_loop_variables.base);
                 while IntrusiveSet_Variable_92ed_iterator::op_ne(&raw const begin_2, end_2) {
                     let mut var = IntrusiveSet_Variable_92ed_iterator::base_op_deref_562dd(&raw mut begin_2);
-                    let rep = (*SnapshotTableKey::<
-                        OpIndex,
-                        VariableData,
-                        turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-                    >::data(&raw mut var))
-                    .rep;
+                    let rep = (*Variable::data(&raw mut var)).rep;
                     let pending_loop_phi = V::<Any>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_d273>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_144a7(&raw mut (*Self::Asm::<Assembler_GraphVisitor_f472>(this)).base_GraphVisitor_2a23.base.base.base.base.base.base.base, *SnapshotTable_OpIndex_VariableData::turboshaft_Get_T_const_6e83d(&raw const (*this).table_.base.base, var), RegisterRepresentation::new_MaybeRegisterRepresentation(rep)));
                     Self::turboshaft_SetVariable_Variable_OpIndex_32978(this, var, pending_loop_phi.base);
-                    ZoneVector::<pair_Variable_OpIndex>::internal_push_back_T_687cb(
+                    ZoneVector_pair_Variable_OpIndex::internal_push_back_T_687cb(
                         &raw mut pending_phis,
-                        &mut pair_Variable_OpIndex::new_V_Any_ref(var, pending_loop_phi),
+                        &mut pair::<Variable, OpIndex>::new_V_Any_ref(var, pending_loop_phi),
                     );
                     IntrusiveSet_Variable_92ed_iterator::base_op_inc_f5863(&raw mut begin_2);
                 }
-                __Cr_optional_695cf::<ZoneVector<pair_Variable_OpIndex>, __optional_move_base_4c2e>::emplace_efc5(
+                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::emplace_efc5(
                     raw_hash_map_b5e4::op_index_BlockIndex_44fc(
                         &raw mut (*this).loop_pending_phis_.base.base,
                         &mut Block::index(new_block),
@@ -2336,22 +2255,16 @@ impl VariableReducer<InstructionSelectionNormalizationReducer<EmitProjectionRedu
             ),
         ) {
             let range_1 =
-                __Cr_optional_695cf::<ZoneVector<pair_Variable_OpIndex>, __optional_move_base_4c2e>::__Cr_value_cdb01(
+                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::__Cr_value_cdb01(
                     &raw mut (*raw_hash_set_567d_iterator::op_arrow(&raw const it)).second,
                 );
             for at_1 in rt::each(
-                ZoneVector::<pair_Variable_OpIndex>::begin(range_1),
-                ZoneVector::<pair_Variable_OpIndex>::end(range_1),
+                ZoneVector_pair_Variable_OpIndex::begin(range_1),
+                ZoneVector_pair_Variable_OpIndex::end(range_1),
             ) {
                 let mut parts = *at_1;
-                let var = __Cr_get_T_610_8d36b::<
-                    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-                    OpIndex,
-                >(&raw mut parts);
-                let pending_phi_idx = __Cr_get_T_610_04e97::<
-                    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-                    OpIndex,
-                >(&raw mut parts);
+                let var = __Cr_get_T_610_8d36b::<Variable, OpIndex>(&raw mut parts);
+                let pending_phi_idx = __Cr_get_T_610_04e97::<Variable, OpIndex>(&raw mut parts);
                 let pending_phi = Operation::Cast_const::<PendingLoopPhiOp>(Assembler_GraphVisitor_f472::Get(
                     Self::Asm::<Assembler_GraphVisitor_f472>(this),
                     *pending_phi_idx,
@@ -2397,11 +2310,7 @@ impl VariableReducer<InstructionSelectionNormalizationReducer<EmitProjectionRedu
     }
 
     #[inline]
-    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_32978(
-        this: *mut Self,
-        var: SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-        new_index: OpIndex,
-    ) {
+    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_32978(this: *mut Self, var: Variable, new_index: OpIndex) {
         if Assembler_GraphVisitor_f472::generating_unreachable_operations(Self::Asm::<Assembler_GraphVisitor_f472>(
             this,
         )) {
@@ -2625,7 +2534,7 @@ impl VariableReducer<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionR
                 active_loop_variables_end,
             ) {
                 let mut pending_phis =
-                    ZoneVector::<pair_Variable_OpIndex>::new(Assembler_GraphVisitor_accf::phase_zone(Self::Asm::<
+                    ZoneVector_pair_Variable_OpIndex::new(Assembler_GraphVisitor_accf::phase_zone(Self::Asm::<
                         Assembler_GraphVisitor_accf,
                     >(
                         this
@@ -2635,21 +2544,16 @@ impl VariableReducer<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionR
                 let end_2 = IntrusiveSet_Variable_3c00::end(&raw const (*this).table_.active_loop_variables.base);
                 while IntrusiveSet_Variable_3c00_iterator::op_ne(&raw const begin_2, end_2) {
                     let mut var = IntrusiveSet_Variable_3c00_iterator::base_op_deref_562dd(&raw mut begin_2);
-                    let rep = (*SnapshotTableKey::<
-                        OpIndex,
-                        VariableData,
-                        turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-                    >::data(&raw mut var))
-                    .rep;
+                    let rep = (*Variable::data(&raw mut var)).rep;
                     let pending_loop_phi = V::<Any>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_b1b8>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_b0f4b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_accf>(this)).base_GraphVisitor_a230.base.base.base.base.base.base.base, *SnapshotTable_OpIndex_VariableData::turboshaft_Get_T_const_6e83d(&raw const (*this).table_.base.base, var), RegisterRepresentation::new_MaybeRegisterRepresentation(rep)));
                     Self::turboshaft_SetVariable_Variable_OpIndex_46ada(this, var, pending_loop_phi.base);
-                    ZoneVector::<pair_Variable_OpIndex>::internal_push_back_T_687cb(
+                    ZoneVector_pair_Variable_OpIndex::internal_push_back_T_687cb(
                         &raw mut pending_phis,
-                        &mut pair_Variable_OpIndex::new_V_Any_ref(var, pending_loop_phi),
+                        &mut pair::<Variable, OpIndex>::new_V_Any_ref(var, pending_loop_phi),
                     );
                     IntrusiveSet_Variable_3c00_iterator::base_op_inc_f5863(&raw mut begin_2);
                 }
-                __Cr_optional_695cf::<ZoneVector<pair_Variable_OpIndex>, __optional_move_base_4c2e>::emplace_efc5(
+                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::emplace_efc5(
                     raw_hash_map_b5e4::op_index_BlockIndex_44fc(
                         &raw mut (*this).loop_pending_phis_.base.base,
                         &mut Block::index(new_block),
@@ -2695,22 +2599,16 @@ impl VariableReducer<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionR
             ),
         ) {
             let range_1 =
-                __Cr_optional_695cf::<ZoneVector<pair_Variable_OpIndex>, __optional_move_base_4c2e>::__Cr_value_cdb01(
+                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::__Cr_value_cdb01(
                     &raw mut (*raw_hash_set_567d_iterator::op_arrow(&raw const it)).second,
                 );
             for at_1 in rt::each(
-                ZoneVector::<pair_Variable_OpIndex>::begin(range_1),
-                ZoneVector::<pair_Variable_OpIndex>::end(range_1),
+                ZoneVector_pair_Variable_OpIndex::begin(range_1),
+                ZoneVector_pair_Variable_OpIndex::end(range_1),
             ) {
                 let mut parts = *at_1;
-                let var = __Cr_get_T_610_8d36b::<
-                    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-                    OpIndex,
-                >(&raw mut parts);
-                let pending_phi_idx = __Cr_get_T_610_04e97::<
-                    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-                    OpIndex,
-                >(&raw mut parts);
+                let var = __Cr_get_T_610_8d36b::<Variable, OpIndex>(&raw mut parts);
+                let pending_phi_idx = __Cr_get_T_610_04e97::<Variable, OpIndex>(&raw mut parts);
                 let pending_phi = Operation::Cast_const::<PendingLoopPhiOp>(Assembler_GraphVisitor_accf::Get(
                     Self::Asm::<Assembler_GraphVisitor_accf>(this),
                     *pending_phi_idx,
@@ -2756,11 +2654,7 @@ impl VariableReducer<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionR
     }
 
     #[inline]
-    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_46ada(
-        this: *mut Self,
-        var: SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-        new_index: OpIndex,
-    ) {
+    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_46ada(this: *mut Self, var: Variable, new_index: OpIndex) {
         if Assembler_GraphVisitor_accf::generating_unreachable_operations(Self::Asm::<Assembler_GraphVisitor_accf>(
             this,
         )) {
@@ -2982,7 +2876,7 @@ impl VariableReducer<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>>
                 active_loop_variables_end,
             ) {
                 let mut pending_phis =
-                    ZoneVector::<pair_Variable_OpIndex>::new(Assembler_GraphVisitor_fe30::phase_zone(Self::Asm::<
+                    ZoneVector_pair_Variable_OpIndex::new(Assembler_GraphVisitor_fe30::phase_zone(Self::Asm::<
                         Assembler_GraphVisitor_fe30,
                     >(
                         this
@@ -2992,21 +2886,16 @@ impl VariableReducer<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>>
                 let end_2 = IntrusiveSet_Variable_4429::end(&raw const (*this).table_.active_loop_variables.base);
                 while IntrusiveSet_Variable_4429_iterator::op_ne(&raw const begin_2, end_2) {
                     let mut var = IntrusiveSet_Variable_4429_iterator::base_op_deref_562dd(&raw mut begin_2);
-                    let rep = (*SnapshotTableKey::<
-                        OpIndex,
-                        VariableData,
-                        turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-                    >::data(&raw mut var))
-                    .rep;
+                    let rep = (*Variable::data(&raw mut var)).rep;
                     let pending_loop_phi = V::<Any>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_6c60>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_9f653(&raw mut (*Self::Asm::<Assembler_GraphVisitor_fe30>(this)).base_GraphVisitor_3294.base.base.base.base.base.base.base, *SnapshotTable_OpIndex_VariableData::turboshaft_Get_T_const_6e83d(&raw const (*this).table_.base.base, var), RegisterRepresentation::new_MaybeRegisterRepresentation(rep)));
                     Self::turboshaft_SetVariable_Variable_OpIndex_39e1c(this, var, pending_loop_phi.base);
-                    ZoneVector::<pair_Variable_OpIndex>::internal_push_back_T_687cb(
+                    ZoneVector_pair_Variable_OpIndex::internal_push_back_T_687cb(
                         &raw mut pending_phis,
-                        &mut pair_Variable_OpIndex::new_V_Any_ref(var, pending_loop_phi),
+                        &mut pair::<Variable, OpIndex>::new_V_Any_ref(var, pending_loop_phi),
                     );
                     IntrusiveSet_Variable_4429_iterator::base_op_inc_f5863(&raw mut begin_2);
                 }
-                __Cr_optional_695cf::<ZoneVector<pair_Variable_OpIndex>, __optional_move_base_4c2e>::emplace_efc5(
+                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::emplace_efc5(
                     raw_hash_map_b5e4::op_index_BlockIndex_44fc(
                         &raw mut (*this).loop_pending_phis_.base.base,
                         &mut Block::index(new_block),
@@ -3052,22 +2941,16 @@ impl VariableReducer<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>>
             ),
         ) {
             let range_1 =
-                __Cr_optional_695cf::<ZoneVector<pair_Variable_OpIndex>, __optional_move_base_4c2e>::__Cr_value_cdb01(
+                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::__Cr_value_cdb01(
                     &raw mut (*raw_hash_set_567d_iterator::op_arrow(&raw const it)).second,
                 );
             for at_1 in rt::each(
-                ZoneVector::<pair_Variable_OpIndex>::begin(range_1),
-                ZoneVector::<pair_Variable_OpIndex>::end(range_1),
+                ZoneVector_pair_Variable_OpIndex::begin(range_1),
+                ZoneVector_pair_Variable_OpIndex::end(range_1),
             ) {
                 let mut parts = *at_1;
-                let var = __Cr_get_T_610_8d36b::<
-                    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-                    OpIndex,
-                >(&raw mut parts);
-                let pending_phi_idx = __Cr_get_T_610_04e97::<
-                    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-                    OpIndex,
-                >(&raw mut parts);
+                let var = __Cr_get_T_610_8d36b::<Variable, OpIndex>(&raw mut parts);
+                let pending_phi_idx = __Cr_get_T_610_04e97::<Variable, OpIndex>(&raw mut parts);
                 let pending_phi = Operation::Cast_const::<PendingLoopPhiOp>(Assembler_GraphVisitor_fe30::Get(
                     Self::Asm::<Assembler_GraphVisitor_fe30>(this),
                     *pending_phi_idx,
@@ -3113,11 +2996,7 @@ impl VariableReducer<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>>
     }
 
     #[inline]
-    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_39e1c(
-        this: *mut Self,
-        var: SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-        new_index: OpIndex,
-    ) {
+    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_39e1c(this: *mut Self, var: Variable, new_index: OpIndex) {
         if Assembler_GraphVisitor_fe30::generating_unreachable_operations(Self::Asm::<Assembler_GraphVisitor_fe30>(
             this,
         )) {
@@ -3347,7 +3226,7 @@ impl VariableReducer<LoopPeelingReducer_ec23> {
                 active_loop_variables_end,
             ) {
                 let mut pending_phis =
-                    ZoneVector::<pair_Variable_OpIndex>::new(Assembler_GraphVisitor_LoopPeelingReducer::phase_zone(
+                    ZoneVector_pair_Variable_OpIndex::new(Assembler_GraphVisitor_LoopPeelingReducer::phase_zone(
                         Self::Asm::<Assembler_GraphVisitor_LoopPeelingReducer>(this),
                     ));
                 let mut begin_2 =
@@ -3355,21 +3234,16 @@ impl VariableReducer<LoopPeelingReducer_ec23> {
                 let end_2 = IntrusiveSet_Variable_ca20::end(&raw const (*this).table_.active_loop_variables.base);
                 while IntrusiveSet_Variable_ca20_iterator::op_ne(&raw const begin_2, end_2) {
                     let mut var = IntrusiveSet_Variable_ca20_iterator::base_op_deref_562dd(&raw mut begin_2);
-                    let rep = (*SnapshotTableKey::<
-                        OpIndex,
-                        VariableData,
-                        turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-                    >::data(&raw mut var))
-                    .rep;
+                    let rep = (*Variable::data(&raw mut var)).rep;
                     let pending_loop_phi = V::<Any>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_9147>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_a2f97(&raw mut (*Self::Asm::<Assembler_GraphVisitor_LoopPeelingReducer>(this)).base_GraphVisitor_d639.base.base.base.base.base.base.base, *SnapshotTable_OpIndex_VariableData::turboshaft_Get_T_const_6e83d(&raw const (*this).table_.base.base, var), RegisterRepresentation::new_MaybeRegisterRepresentation(rep)));
                     Self::turboshaft_SetVariable_Variable_OpIndex_cbe2d(this, var, pending_loop_phi.base);
-                    ZoneVector::<pair_Variable_OpIndex>::internal_push_back_T_687cb(
+                    ZoneVector_pair_Variable_OpIndex::internal_push_back_T_687cb(
                         &raw mut pending_phis,
-                        &mut pair_Variable_OpIndex::new_V_Any_ref(var, pending_loop_phi),
+                        &mut pair::<Variable, OpIndex>::new_V_Any_ref(var, pending_loop_phi),
                     );
                     IntrusiveSet_Variable_ca20_iterator::base_op_inc_f5863(&raw mut begin_2);
                 }
-                __Cr_optional_695cf::<ZoneVector<pair_Variable_OpIndex>, __optional_move_base_4c2e>::emplace_efc5(
+                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::emplace_efc5(
                     raw_hash_map_b5e4::op_index_BlockIndex_44fc(
                         &raw mut (*this).loop_pending_phis_.base.base,
                         &mut Block::index(new_block),
@@ -3415,22 +3289,16 @@ impl VariableReducer<LoopPeelingReducer_ec23> {
             ),
         ) {
             let range_1 =
-                __Cr_optional_695cf::<ZoneVector<pair_Variable_OpIndex>, __optional_move_base_4c2e>::__Cr_value_cdb01(
+                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::__Cr_value_cdb01(
                     &raw mut (*raw_hash_set_567d_iterator::op_arrow(&raw const it)).second,
                 );
             for at_1 in rt::each(
-                ZoneVector::<pair_Variable_OpIndex>::begin(range_1),
-                ZoneVector::<pair_Variable_OpIndex>::end(range_1),
+                ZoneVector_pair_Variable_OpIndex::begin(range_1),
+                ZoneVector_pair_Variable_OpIndex::end(range_1),
             ) {
                 let mut parts = *at_1;
-                let var = __Cr_get_T_610_8d36b::<
-                    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-                    OpIndex,
-                >(&raw mut parts);
-                let pending_phi_idx = __Cr_get_T_610_04e97::<
-                    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-                    OpIndex,
-                >(&raw mut parts);
+                let var = __Cr_get_T_610_8d36b::<Variable, OpIndex>(&raw mut parts);
+                let pending_phi_idx = __Cr_get_T_610_04e97::<Variable, OpIndex>(&raw mut parts);
                 let pending_phi =
                     Operation::Cast_const::<PendingLoopPhiOp>(Assembler_GraphVisitor_LoopPeelingReducer::Get(
                         Self::Asm::<Assembler_GraphVisitor_LoopPeelingReducer>(this),
@@ -3480,11 +3348,7 @@ impl VariableReducer<LoopPeelingReducer_ec23> {
     }
 
     #[inline]
-    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_cbe2d(
-        this: *mut Self,
-        var: SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-        new_index: OpIndex,
-    ) {
+    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_cbe2d(this: *mut Self, var: Variable, new_index: OpIndex) {
         if Assembler_GraphVisitor_LoopPeelingReducer::generating_unreachable_operations(Self::Asm::<
             Assembler_GraphVisitor_LoopPeelingReducer,
         >(this))
@@ -3719,7 +3583,7 @@ impl VariableReducer<MachineLoweringReducer<EmitProjectionReducer_4497>> {
                 active_loop_variables_end,
             ) {
                 let mut pending_phis =
-                    ZoneVector::<pair_Variable_OpIndex>::new(Assembler_GraphVisitor_04bb::phase_zone(Self::Asm::<
+                    ZoneVector_pair_Variable_OpIndex::new(Assembler_GraphVisitor_04bb::phase_zone(Self::Asm::<
                         Assembler_GraphVisitor_04bb,
                     >(
                         this
@@ -3729,21 +3593,16 @@ impl VariableReducer<MachineLoweringReducer<EmitProjectionReducer_4497>> {
                 let end_2 = IntrusiveSet_Variable_bb63::end(&raw const (*this).table_.active_loop_variables.base);
                 while IntrusiveSet_Variable_bb63_iterator::op_ne(&raw const begin_2, end_2) {
                     let mut var = IntrusiveSet_Variable_bb63_iterator::base_op_deref_562dd(&raw mut begin_2);
-                    let rep = (*SnapshotTableKey::<
-                        OpIndex,
-                        VariableData,
-                        turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-                    >::data(&raw mut var))
-                    .rep;
+                    let rep = (*Variable::data(&raw mut var)).rep;
                     let pending_loop_phi = V::<Any>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_496a0(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, *SnapshotTable_OpIndex_VariableData::turboshaft_Get_T_const_6e83d(&raw const (*this).table_.base.base, var), RegisterRepresentation::new_MaybeRegisterRepresentation(rep)));
                     Self::turboshaft_SetVariable_Variable_OpIndex_2f590(this, var, pending_loop_phi.base);
-                    ZoneVector::<pair_Variable_OpIndex>::internal_push_back_T_687cb(
+                    ZoneVector_pair_Variable_OpIndex::internal_push_back_T_687cb(
                         &raw mut pending_phis,
-                        &mut pair_Variable_OpIndex::new_V_Any_ref(var, pending_loop_phi),
+                        &mut pair::<Variable, OpIndex>::new_V_Any_ref(var, pending_loop_phi),
                     );
                     IntrusiveSet_Variable_bb63_iterator::base_op_inc_f5863(&raw mut begin_2);
                 }
-                __Cr_optional_695cf::<ZoneVector<pair_Variable_OpIndex>, __optional_move_base_4c2e>::emplace_efc5(
+                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::emplace_efc5(
                     raw_hash_map_b5e4::op_index_BlockIndex_44fc(
                         &raw mut (*this).loop_pending_phis_.base.base,
                         &mut Block::index(new_block),
@@ -3789,22 +3648,16 @@ impl VariableReducer<MachineLoweringReducer<EmitProjectionReducer_4497>> {
             ),
         ) {
             let range_1 =
-                __Cr_optional_695cf::<ZoneVector<pair_Variable_OpIndex>, __optional_move_base_4c2e>::__Cr_value_cdb01(
+                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::__Cr_value_cdb01(
                     &raw mut (*raw_hash_set_567d_iterator::op_arrow(&raw const it)).second,
                 );
             for at_1 in rt::each(
-                ZoneVector::<pair_Variable_OpIndex>::begin(range_1),
-                ZoneVector::<pair_Variable_OpIndex>::end(range_1),
+                ZoneVector_pair_Variable_OpIndex::begin(range_1),
+                ZoneVector_pair_Variable_OpIndex::end(range_1),
             ) {
                 let mut parts = *at_1;
-                let var = __Cr_get_T_610_8d36b::<
-                    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-                    OpIndex,
-                >(&raw mut parts);
-                let pending_phi_idx = __Cr_get_T_610_04e97::<
-                    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-                    OpIndex,
-                >(&raw mut parts);
+                let var = __Cr_get_T_610_8d36b::<Variable, OpIndex>(&raw mut parts);
+                let pending_phi_idx = __Cr_get_T_610_04e97::<Variable, OpIndex>(&raw mut parts);
                 let pending_phi = Operation::Cast_const::<PendingLoopPhiOp>(Assembler_GraphVisitor_04bb::Get(
                     Self::Asm::<Assembler_GraphVisitor_04bb>(this),
                     *pending_phi_idx,
@@ -3850,11 +3703,7 @@ impl VariableReducer<MachineLoweringReducer<EmitProjectionReducer_4497>> {
     }
 
     #[inline]
-    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_2f590(
-        this: *mut Self,
-        var: SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-        new_index: OpIndex,
-    ) {
+    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_2f590(this: *mut Self, var: Variable, new_index: OpIndex) {
         if Assembler_GraphVisitor_04bb::generating_unreachable_operations(Self::Asm::<Assembler_GraphVisitor_04bb>(
             this,
         )) {
@@ -4080,7 +3929,7 @@ impl VariableReducer<MachineOptimizationReducer<EmitProjectionReducer_c39a>> {
                 active_loop_variables_end,
             ) {
                 let mut pending_phis =
-                    ZoneVector::<pair_Variable_OpIndex>::new(Assembler_GraphVisitor_01e4::phase_zone(Self::Asm::<
+                    ZoneVector_pair_Variable_OpIndex::new(Assembler_GraphVisitor_01e4::phase_zone(Self::Asm::<
                         Assembler_GraphVisitor_01e4,
                     >(
                         this
@@ -4090,21 +3939,16 @@ impl VariableReducer<MachineOptimizationReducer<EmitProjectionReducer_c39a>> {
                 let end_2 = IntrusiveSet_Variable_14fb::end(&raw const (*this).table_.active_loop_variables.base);
                 while IntrusiveSet_Variable_14fb_iterator::op_ne(&raw const begin_2, end_2) {
                     let mut var = IntrusiveSet_Variable_14fb_iterator::base_op_deref_562dd(&raw mut begin_2);
-                    let rep = (*SnapshotTableKey::<
-                        OpIndex,
-                        VariableData,
-                        turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-                    >::data(&raw mut var))
-                    .rep;
+                    let rep = (*Variable::data(&raw mut var)).rep;
                     let pending_loop_phi = V::<Any>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_b0cf>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_53363(&raw mut (*Self::Asm::<Assembler_GraphVisitor_01e4>(this)).base_GraphVisitor_161e.base.base.base.base.base.base.base, *SnapshotTable_OpIndex_VariableData::turboshaft_Get_T_const_6e83d(&raw const (*this).table_.base.base, var), RegisterRepresentation::new_MaybeRegisterRepresentation(rep)));
                     Self::turboshaft_SetVariable_Variable_OpIndex_5ddc5(this, var, pending_loop_phi.base);
-                    ZoneVector::<pair_Variable_OpIndex>::internal_push_back_T_687cb(
+                    ZoneVector_pair_Variable_OpIndex::internal_push_back_T_687cb(
                         &raw mut pending_phis,
-                        &mut pair_Variable_OpIndex::new_V_Any_ref(var, pending_loop_phi),
+                        &mut pair::<Variable, OpIndex>::new_V_Any_ref(var, pending_loop_phi),
                     );
                     IntrusiveSet_Variable_14fb_iterator::base_op_inc_f5863(&raw mut begin_2);
                 }
-                __Cr_optional_695cf::<ZoneVector<pair_Variable_OpIndex>, __optional_move_base_4c2e>::emplace_efc5(
+                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::emplace_efc5(
                     raw_hash_map_b5e4::op_index_BlockIndex_44fc(
                         &raw mut (*this).loop_pending_phis_.base.base,
                         &mut Block::index(new_block),
@@ -4150,22 +3994,16 @@ impl VariableReducer<MachineOptimizationReducer<EmitProjectionReducer_c39a>> {
             ),
         ) {
             let range_1 =
-                __Cr_optional_695cf::<ZoneVector<pair_Variable_OpIndex>, __optional_move_base_4c2e>::__Cr_value_cdb01(
+                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::__Cr_value_cdb01(
                     &raw mut (*raw_hash_set_567d_iterator::op_arrow(&raw const it)).second,
                 );
             for at_1 in rt::each(
-                ZoneVector::<pair_Variable_OpIndex>::begin(range_1),
-                ZoneVector::<pair_Variable_OpIndex>::end(range_1),
+                ZoneVector_pair_Variable_OpIndex::begin(range_1),
+                ZoneVector_pair_Variable_OpIndex::end(range_1),
             ) {
                 let mut parts = *at_1;
-                let var = __Cr_get_T_610_8d36b::<
-                    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-                    OpIndex,
-                >(&raw mut parts);
-                let pending_phi_idx = __Cr_get_T_610_04e97::<
-                    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-                    OpIndex,
-                >(&raw mut parts);
+                let var = __Cr_get_T_610_8d36b::<Variable, OpIndex>(&raw mut parts);
+                let pending_phi_idx = __Cr_get_T_610_04e97::<Variable, OpIndex>(&raw mut parts);
                 let pending_phi = Operation::Cast_const::<PendingLoopPhiOp>(Assembler_GraphVisitor_01e4::Get(
                     Self::Asm::<Assembler_GraphVisitor_01e4>(this),
                     *pending_phi_idx,
@@ -4211,11 +4049,7 @@ impl VariableReducer<MachineOptimizationReducer<EmitProjectionReducer_c39a>> {
     }
 
     #[inline]
-    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_5ddc5(
-        this: *mut Self,
-        var: SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-        new_index: OpIndex,
-    ) {
+    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_5ddc5(this: *mut Self, var: Variable, new_index: OpIndex) {
         if Assembler_GraphVisitor_01e4::generating_unreachable_operations(Self::Asm::<Assembler_GraphVisitor_01e4>(
             this,
         )) {
@@ -4441,7 +4275,7 @@ impl VariableReducer<SelectLoweringReducer<EmitProjectionReducer_31bb>> {
                 active_loop_variables_end,
             ) {
                 let mut pending_phis =
-                    ZoneVector::<pair_Variable_OpIndex>::new(Assembler_GraphVisitor_4f84::phase_zone(Self::Asm::<
+                    ZoneVector_pair_Variable_OpIndex::new(Assembler_GraphVisitor_4f84::phase_zone(Self::Asm::<
                         Assembler_GraphVisitor_4f84,
                     >(
                         this
@@ -4451,21 +4285,16 @@ impl VariableReducer<SelectLoweringReducer<EmitProjectionReducer_31bb>> {
                 let end_2 = IntrusiveSet_Variable_c882::end(&raw const (*this).table_.active_loop_variables.base);
                 while IntrusiveSet_Variable_c882_iterator::op_ne(&raw const begin_2, end_2) {
                     let mut var = IntrusiveSet_Variable_c882_iterator::base_op_deref_562dd(&raw mut begin_2);
-                    let rep = (*SnapshotTableKey::<
-                        OpIndex,
-                        VariableData,
-                        turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-                    >::data(&raw mut var))
-                    .rep;
+                    let rep = (*Variable::data(&raw mut var)).rep;
                     let pending_loop_phi = V::<Any>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_d201>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_d79ce(&raw mut (*Self::Asm::<Assembler_GraphVisitor_4f84>(this)).base_GraphVisitor_f4f1.base.base.base.base.base.base.base, *SnapshotTable_OpIndex_VariableData::turboshaft_Get_T_const_6e83d(&raw const (*this).table_.base.base, var), RegisterRepresentation::new_MaybeRegisterRepresentation(rep)));
                     Self::turboshaft_SetVariable_Variable_OpIndex_cd3c2(this, var, pending_loop_phi.base);
-                    ZoneVector::<pair_Variable_OpIndex>::internal_push_back_T_687cb(
+                    ZoneVector_pair_Variable_OpIndex::internal_push_back_T_687cb(
                         &raw mut pending_phis,
-                        &mut pair_Variable_OpIndex::new_V_Any_ref(var, pending_loop_phi),
+                        &mut pair::<Variable, OpIndex>::new_V_Any_ref(var, pending_loop_phi),
                     );
                     IntrusiveSet_Variable_c882_iterator::base_op_inc_f5863(&raw mut begin_2);
                 }
-                __Cr_optional_695cf::<ZoneVector<pair_Variable_OpIndex>, __optional_move_base_4c2e>::emplace_efc5(
+                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::emplace_efc5(
                     raw_hash_map_b5e4::op_index_BlockIndex_44fc(
                         &raw mut (*this).loop_pending_phis_.base.base,
                         &mut Block::index(new_block),
@@ -4511,22 +4340,16 @@ impl VariableReducer<SelectLoweringReducer<EmitProjectionReducer_31bb>> {
             ),
         ) {
             let range_1 =
-                __Cr_optional_695cf::<ZoneVector<pair_Variable_OpIndex>, __optional_move_base_4c2e>::__Cr_value_cdb01(
+                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::__Cr_value_cdb01(
                     &raw mut (*raw_hash_set_567d_iterator::op_arrow(&raw const it)).second,
                 );
             for at_1 in rt::each(
-                ZoneVector::<pair_Variable_OpIndex>::begin(range_1),
-                ZoneVector::<pair_Variable_OpIndex>::end(range_1),
+                ZoneVector_pair_Variable_OpIndex::begin(range_1),
+                ZoneVector_pair_Variable_OpIndex::end(range_1),
             ) {
                 let mut parts = *at_1;
-                let var = __Cr_get_T_610_8d36b::<
-                    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-                    OpIndex,
-                >(&raw mut parts);
-                let pending_phi_idx = __Cr_get_T_610_04e97::<
-                    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-                    OpIndex,
-                >(&raw mut parts);
+                let var = __Cr_get_T_610_8d36b::<Variable, OpIndex>(&raw mut parts);
+                let pending_phi_idx = __Cr_get_T_610_04e97::<Variable, OpIndex>(&raw mut parts);
                 let pending_phi = Operation::Cast_const::<PendingLoopPhiOp>(Assembler_GraphVisitor_4f84::Get(
                     Self::Asm::<Assembler_GraphVisitor_4f84>(this),
                     *pending_phi_idx,
@@ -4572,11 +4395,7 @@ impl VariableReducer<SelectLoweringReducer<EmitProjectionReducer_31bb>> {
     }
 
     #[inline]
-    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_cd3c2(
-        this: *mut Self,
-        var: SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-        new_index: OpIndex,
-    ) {
+    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_cd3c2(this: *mut Self, var: Variable, new_index: OpIndex) {
         if Assembler_GraphVisitor_4f84::generating_unreachable_operations(Self::Asm::<Assembler_GraphVisitor_4f84>(
             this,
         )) {
@@ -4802,7 +4621,7 @@ impl VariableReducer<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>> {
                 active_loop_variables_end,
             ) {
                 let mut pending_phis =
-                    ZoneVector::<pair_Variable_OpIndex>::new(Assembler_GraphVisitor_79d5::phase_zone(Self::Asm::<
+                    ZoneVector_pair_Variable_OpIndex::new(Assembler_GraphVisitor_79d5::phase_zone(Self::Asm::<
                         Assembler_GraphVisitor_79d5,
                     >(
                         this
@@ -4812,21 +4631,16 @@ impl VariableReducer<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>> {
                 let end_2 = IntrusiveSet_Variable_43bc::end(&raw const (*this).table_.active_loop_variables.base);
                 while IntrusiveSet_Variable_43bc_iterator::op_ne(&raw const begin_2, end_2) {
                     let mut var = IntrusiveSet_Variable_43bc_iterator::base_op_deref_562dd(&raw mut begin_2);
-                    let rep = (*SnapshotTableKey::<
-                        OpIndex,
-                        VariableData,
-                        turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-                    >::data(&raw mut var))
-                    .rep;
+                    let rep = (*Variable::data(&raw mut var)).rep;
                     let pending_loop_phi = V::<Any>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_95e7>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_1081d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_79d5>(this)).base_GraphVisitor_eef9.base.base.base.base.base.base.base, *SnapshotTable_OpIndex_VariableData::turboshaft_Get_T_const_6e83d(&raw const (*this).table_.base.base, var), RegisterRepresentation::new_MaybeRegisterRepresentation(rep)));
                     Self::turboshaft_SetVariable_Variable_OpIndex_916f4(this, var, pending_loop_phi.base);
-                    ZoneVector::<pair_Variable_OpIndex>::internal_push_back_T_687cb(
+                    ZoneVector_pair_Variable_OpIndex::internal_push_back_T_687cb(
                         &raw mut pending_phis,
-                        &mut pair_Variable_OpIndex::new_V_Any_ref(var, pending_loop_phi),
+                        &mut pair::<Variable, OpIndex>::new_V_Any_ref(var, pending_loop_phi),
                     );
                     IntrusiveSet_Variable_43bc_iterator::base_op_inc_f5863(&raw mut begin_2);
                 }
-                __Cr_optional_695cf::<ZoneVector<pair_Variable_OpIndex>, __optional_move_base_4c2e>::emplace_efc5(
+                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::emplace_efc5(
                     raw_hash_map_b5e4::op_index_BlockIndex_44fc(
                         &raw mut (*this).loop_pending_phis_.base.base,
                         &mut Block::index(new_block),
@@ -4872,22 +4686,16 @@ impl VariableReducer<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>> {
             ),
         ) {
             let range_1 =
-                __Cr_optional_695cf::<ZoneVector<pair_Variable_OpIndex>, __optional_move_base_4c2e>::__Cr_value_cdb01(
+                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::__Cr_value_cdb01(
                     &raw mut (*raw_hash_set_567d_iterator::op_arrow(&raw const it)).second,
                 );
             for at_1 in rt::each(
-                ZoneVector::<pair_Variable_OpIndex>::begin(range_1),
-                ZoneVector::<pair_Variable_OpIndex>::end(range_1),
+                ZoneVector_pair_Variable_OpIndex::begin(range_1),
+                ZoneVector_pair_Variable_OpIndex::end(range_1),
             ) {
                 let mut parts = *at_1;
-                let var = __Cr_get_T_610_8d36b::<
-                    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-                    OpIndex,
-                >(&raw mut parts);
-                let pending_phi_idx = __Cr_get_T_610_04e97::<
-                    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-                    OpIndex,
-                >(&raw mut parts);
+                let var = __Cr_get_T_610_8d36b::<Variable, OpIndex>(&raw mut parts);
+                let pending_phi_idx = __Cr_get_T_610_04e97::<Variable, OpIndex>(&raw mut parts);
                 let pending_phi = Operation::Cast_const::<PendingLoopPhiOp>(Assembler_GraphVisitor_79d5::Get(
                     Self::Asm::<Assembler_GraphVisitor_79d5>(this),
                     *pending_phi_idx,
@@ -4933,11 +4741,7 @@ impl VariableReducer<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>> {
     }
 
     #[inline]
-    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_916f4(
-        this: *mut Self,
-        var: SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-        new_index: OpIndex,
-    ) {
+    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_916f4(this: *mut Self, var: Variable, new_index: OpIndex) {
         if Assembler_GraphVisitor_79d5::generating_unreachable_operations(Self::Asm::<Assembler_GraphVisitor_79d5>(
             this,
         )) {
@@ -5163,7 +4967,7 @@ impl VariableReducer<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>> {
                 active_loop_variables_end,
             ) {
                 let mut pending_phis =
-                    ZoneVector::<pair_Variable_OpIndex>::new(Assembler_GraphVisitor_d259::phase_zone(Self::Asm::<
+                    ZoneVector_pair_Variable_OpIndex::new(Assembler_GraphVisitor_d259::phase_zone(Self::Asm::<
                         Assembler_GraphVisitor_d259,
                     >(
                         this
@@ -5173,21 +4977,16 @@ impl VariableReducer<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>> {
                 let end_2 = IntrusiveSet_Variable_53cb::end(&raw const (*this).table_.active_loop_variables.base);
                 while IntrusiveSet_Variable_53cb_iterator::op_ne(&raw const begin_2, end_2) {
                     let mut var = IntrusiveSet_Variable_53cb_iterator::base_op_deref_562dd(&raw mut begin_2);
-                    let rep = (*SnapshotTableKey::<
-                        OpIndex,
-                        VariableData,
-                        turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-                    >::data(&raw mut var))
-                    .rep;
+                    let rep = (*Variable::data(&raw mut var)).rep;
                     let pending_loop_phi = V::<Any>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_4d23>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_b5166(&raw mut (*Self::Asm::<Assembler_GraphVisitor_d259>(this)).base_GraphVisitor_4c4c.base.base.base.base.base.base.base, *SnapshotTable_OpIndex_VariableData::turboshaft_Get_T_const_6e83d(&raw const (*this).table_.base.base, var), RegisterRepresentation::new_MaybeRegisterRepresentation(rep)));
                     Self::turboshaft_SetVariable_Variable_OpIndex_e1a3d(this, var, pending_loop_phi.base);
-                    ZoneVector::<pair_Variable_OpIndex>::internal_push_back_T_687cb(
+                    ZoneVector_pair_Variable_OpIndex::internal_push_back_T_687cb(
                         &raw mut pending_phis,
-                        &mut pair_Variable_OpIndex::new_V_Any_ref(var, pending_loop_phi),
+                        &mut pair::<Variable, OpIndex>::new_V_Any_ref(var, pending_loop_phi),
                     );
                     IntrusiveSet_Variable_53cb_iterator::base_op_inc_f5863(&raw mut begin_2);
                 }
-                __Cr_optional_695cf::<ZoneVector<pair_Variable_OpIndex>, __optional_move_base_4c2e>::emplace_efc5(
+                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::emplace_efc5(
                     raw_hash_map_b5e4::op_index_BlockIndex_44fc(
                         &raw mut (*this).loop_pending_phis_.base.base,
                         &mut Block::index(new_block),
@@ -5233,22 +5032,16 @@ impl VariableReducer<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>> {
             ),
         ) {
             let range_1 =
-                __Cr_optional_695cf::<ZoneVector<pair_Variable_OpIndex>, __optional_move_base_4c2e>::__Cr_value_cdb01(
+                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::__Cr_value_cdb01(
                     &raw mut (*raw_hash_set_567d_iterator::op_arrow(&raw const it)).second,
                 );
             for at_1 in rt::each(
-                ZoneVector::<pair_Variable_OpIndex>::begin(range_1),
-                ZoneVector::<pair_Variable_OpIndex>::end(range_1),
+                ZoneVector_pair_Variable_OpIndex::begin(range_1),
+                ZoneVector_pair_Variable_OpIndex::end(range_1),
             ) {
                 let mut parts = *at_1;
-                let var = __Cr_get_T_610_8d36b::<
-                    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-                    OpIndex,
-                >(&raw mut parts);
-                let pending_phi_idx = __Cr_get_T_610_04e97::<
-                    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-                    OpIndex,
-                >(&raw mut parts);
+                let var = __Cr_get_T_610_8d36b::<Variable, OpIndex>(&raw mut parts);
+                let pending_phi_idx = __Cr_get_T_610_04e97::<Variable, OpIndex>(&raw mut parts);
                 let pending_phi = Operation::Cast_const::<PendingLoopPhiOp>(Assembler_GraphVisitor_d259::Get(
                     Self::Asm::<Assembler_GraphVisitor_d259>(this),
                     *pending_phi_idx,
@@ -5294,11 +5087,7 @@ impl VariableReducer<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>> {
     }
 
     #[inline]
-    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_e1a3d(
-        this: *mut Self,
-        var: SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-        new_index: OpIndex,
-    ) {
+    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_e1a3d(this: *mut Self, var: Variable, new_index: OpIndex) {
         if Assembler_GraphVisitor_d259::generating_unreachable_operations(Self::Asm::<Assembler_GraphVisitor_d259>(
             this,
         )) {
@@ -5426,7 +5215,7 @@ impl VariableReducer_Bind_Lambda<BranchEliminationReducer<EmitProjectionReducer_
     #[inline]
     pub unsafe fn turboshaft_call_Variable_Vector_const_OpIndex_const_eda91(
         this: *const Self,
-        mut var: SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+        mut var: Variable,
         predecessors: base_Vector_d161b<OpIndex>,
     ) -> OpIndex {
         for idx in rt::values(predecessors.begin(), predecessors.end()) {
@@ -5461,7 +5250,7 @@ impl VariableReducer_Bind_Lambda<BranchEliminationReducer<EmitProjectionReducer_
                 );
             }
         }
-        VariableReducer::<BranchEliminationReducer<EmitProjectionReducer_a72d>>::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_3aa3f((*this).this_, predecessors, (*SnapshotTableKey::<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>::data(&raw mut var)).rep)
+        VariableReducer::<BranchEliminationReducer<EmitProjectionReducer_a72d>>::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_3aa3f((*this).this_, predecessors, (*Variable::data(&raw mut var)).rep)
     }
 }
 
@@ -5469,7 +5258,7 @@ impl VariableReducer_2c3b_Bind_Lambda {
     #[inline]
     pub unsafe fn turboshaft_call_Variable_Vector_const_OpIndex_const_24cfd(
         this: *const Self,
-        mut var: SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+        mut var: Variable,
         predecessors: base_Vector_d161b<OpIndex>,
     ) -> OpIndex {
         for idx in rt::values(predecessors.begin(), predecessors.end()) {
@@ -5501,7 +5290,11 @@ impl VariableReducer_2c3b_Bind_Lambda {
                 );
             }
         }
-        VariableReducer_2c3b::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_7e514((*this).this_, predecessors, (*SnapshotTableKey::<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>::data(&raw mut var)).rep)
+        VariableReducer_2c3b::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_7e514(
+            (*this).this_,
+            predecessors,
+            (*Variable::data(&raw mut var)).rep,
+        )
     }
 }
 
@@ -5509,7 +5302,7 @@ impl VariableReducer_Bind_Lambda<DeadCodeEliminationReducer<EmitProjectionReduce
     #[inline]
     pub unsafe fn turboshaft_call_Variable_Vector_const_OpIndex_const_f0f6c(
         this: *const Self,
-        mut var: SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+        mut var: Variable,
         predecessors: base_Vector_d161b<OpIndex>,
     ) -> OpIndex {
         for idx in rt::values(predecessors.begin(), predecessors.end()) {
@@ -5545,7 +5338,7 @@ impl VariableReducer_Bind_Lambda<DeadCodeEliminationReducer<EmitProjectionReduce
                 );
             }
         }
-        VariableReducer::<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>>::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_bf9de((*this).this_, predecessors, (*SnapshotTableKey::<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>::data(&raw mut var)).rep)
+        VariableReducer::<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>>::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_bf9de((*this).this_, predecessors, (*Variable::data(&raw mut var)).rep)
     }
 }
 
@@ -5553,7 +5346,7 @@ impl VariableReducer_Bind_Lambda<DuplicationOptimizationReducer<EmitProjectionRe
     #[inline]
     pub unsafe fn turboshaft_call_Variable_Vector_const_OpIndex_const_c5da2(
         this: *const Self,
-        mut var: SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+        mut var: Variable,
         predecessors: base_Vector_d161b<OpIndex>,
     ) -> OpIndex {
         for idx in rt::values(predecessors.begin(), predecessors.end()) {
@@ -5588,7 +5381,7 @@ impl VariableReducer_Bind_Lambda<DuplicationOptimizationReducer<EmitProjectionRe
                 );
             }
         }
-        VariableReducer::<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>>::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_2dcd7((*this).this_, predecessors, (*SnapshotTableKey::<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>::data(&raw mut var)).rep)
+        VariableReducer::<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>>::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_2dcd7((*this).this_, predecessors, (*Variable::data(&raw mut var)).rep)
     }
 }
 
@@ -5596,7 +5389,7 @@ impl VariableReducer_Bind_Lambda<EmitProjectionReducer_dbf2> {
     #[inline]
     pub unsafe fn turboshaft_call_Variable_Vector_const_OpIndex_const_d7a2d(
         this: *const Self,
-        mut var: SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+        mut var: Variable,
         predecessors: base_Vector_d161b<OpIndex>,
     ) -> OpIndex {
         for idx in rt::values(predecessors.begin(), predecessors.end()) {
@@ -5626,7 +5419,7 @@ impl VariableReducer_Bind_Lambda<EmitProjectionReducer_dbf2> {
                 );
             }
         }
-        VariableReducer::<EmitProjectionReducer_dbf2>::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_eb07a((*this).this_, predecessors, (*SnapshotTableKey::<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>::data(&raw mut var)).rep)
+        VariableReducer::<EmitProjectionReducer_dbf2>::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_eb07a((*this).this_, predecessors, (*Variable::data(&raw mut var)).rep)
     }
 }
 
@@ -5634,7 +5427,7 @@ impl VariableReducer_Bind_Lambda<EmitProjectionReducer<ValueNumberingReducer_c19
     #[inline]
     pub unsafe fn turboshaft_call_Variable_Vector_const_OpIndex_const_2a295(
         this: *const Self,
-        mut var: SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+        mut var: Variable,
         predecessors: base_Vector_d161b<OpIndex>,
     ) -> OpIndex {
         for idx in rt::values(predecessors.begin(), predecessors.end()) {
@@ -5669,7 +5462,7 @@ impl VariableReducer_Bind_Lambda<EmitProjectionReducer<ValueNumberingReducer_c19
                 );
             }
         }
-        VariableReducer::<EmitProjectionReducer<ValueNumberingReducer_c194>>::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_528b1((*this).this_, predecessors, (*SnapshotTableKey::<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>::data(&raw mut var)).rep)
+        VariableReducer::<EmitProjectionReducer<ValueNumberingReducer_c194>>::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_528b1((*this).this_, predecessors, (*Variable::data(&raw mut var)).rep)
     }
 }
 
@@ -5677,7 +5470,7 @@ impl VariableReducer_Bind_Lambda<InstructionSelectionNormalizationReducer<EmitPr
     #[inline]
     pub unsafe fn turboshaft_call_Variable_Vector_const_OpIndex_const_a5799(
         this: *const Self,
-        mut var: SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+        mut var: Variable,
         predecessors: base_Vector_d161b<OpIndex>,
     ) -> OpIndex {
         for idx in rt::values(predecessors.begin(), predecessors.end()) {
@@ -5700,7 +5493,7 @@ impl VariableReducer_Bind_Lambda<InstructionSelectionNormalizationReducer<EmitPr
                 return AssemblerOpInterface::<ReducerBase<GraphEmitter_d273>>::turboshaft_LoadRootRegister_39932(&raw mut (*VariableReducer::<InstructionSelectionNormalizationReducer<EmitProjectionReducer_3397>>::Asm::<Assembler_GraphVisitor_f472>((*this).this_)).base_GraphVisitor_2a23.base.base.base.base.base.base.base);
             }
         }
-        VariableReducer::<InstructionSelectionNormalizationReducer<EmitProjectionReducer_3397>>::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_a92ea((*this).this_, predecessors, (*SnapshotTableKey::<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>::data(&raw mut var)).rep)
+        VariableReducer::<InstructionSelectionNormalizationReducer<EmitProjectionReducer_3397>>::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_a92ea((*this).this_, predecessors, (*Variable::data(&raw mut var)).rep)
     }
 }
 
@@ -5708,7 +5501,7 @@ impl VariableReducer_Bind_Lambda<turboshaft_LateLoadEliminationReducer_5058f<Emi
     #[inline]
     pub unsafe fn turboshaft_call_Variable_Vector_const_OpIndex_const_e7851(
         this: *const Self,
-        mut var: SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+        mut var: Variable,
         predecessors: base_Vector_d161b<OpIndex>,
     ) -> OpIndex {
         for idx in rt::values(predecessors.begin(), predecessors.end()) {
@@ -5743,7 +5536,7 @@ impl VariableReducer_Bind_Lambda<turboshaft_LateLoadEliminationReducer_5058f<Emi
                 );
             }
         }
-        VariableReducer::<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionReducer_6235>>::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_6c37a((*this).this_, predecessors, (*SnapshotTableKey::<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>::data(&raw mut var)).rep)
+        VariableReducer::<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionReducer_6235>>::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_6c37a((*this).this_, predecessors, (*Variable::data(&raw mut var)).rep)
     }
 }
 
@@ -5751,7 +5544,7 @@ impl VariableReducer_Bind_Lambda<LoadStoreSimplificationReducer<EmitProjectionRe
     #[inline]
     pub unsafe fn turboshaft_call_Variable_Vector_const_OpIndex_const_33ebb(
         this: *const Self,
-        mut var: SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+        mut var: Variable,
         predecessors: base_Vector_d161b<OpIndex>,
     ) -> OpIndex {
         for idx in rt::values(predecessors.begin(), predecessors.end()) {
@@ -5786,7 +5579,7 @@ impl VariableReducer_Bind_Lambda<LoadStoreSimplificationReducer<EmitProjectionRe
                 );
             }
         }
-        VariableReducer::<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>>::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_66157((*this).this_, predecessors, (*SnapshotTableKey::<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>::data(&raw mut var)).rep)
+        VariableReducer::<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>>::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_66157((*this).this_, predecessors, (*Variable::data(&raw mut var)).rep)
     }
 }
 
@@ -5794,7 +5587,7 @@ impl VariableReducer_Bind_Lambda<LoopPeelingReducer_ec23> {
     #[inline]
     pub unsafe fn turboshaft_call_Variable_Vector_const_OpIndex_const_8fe4d(
         this: *const Self,
-        mut var: SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+        mut var: Variable,
         predecessors: base_Vector_d161b<OpIndex>,
     ) -> OpIndex {
         for idx in rt::values(predecessors.begin(), predecessors.end()) {
@@ -5829,7 +5622,7 @@ impl VariableReducer_Bind_Lambda<LoopPeelingReducer_ec23> {
                 );
             }
         }
-        VariableReducer::<LoopPeelingReducer_ec23>::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_e5eb1((*this).this_, predecessors, (*SnapshotTableKey::<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>::data(&raw mut var)).rep)
+        VariableReducer::<LoopPeelingReducer_ec23>::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_e5eb1((*this).this_, predecessors, (*Variable::data(&raw mut var)).rep)
     }
 }
 
@@ -5837,7 +5630,7 @@ impl VariableReducer_Bind_Lambda<MachineLoweringReducer<EmitProjectionReducer_44
     #[inline]
     pub unsafe fn turboshaft_call_Variable_Vector_const_OpIndex_const_2c688(
         this: *const Self,
-        mut var: SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+        mut var: Variable,
         predecessors: base_Vector_d161b<OpIndex>,
     ) -> OpIndex {
         for idx in rt::values(predecessors.begin(), predecessors.end()) {
@@ -5872,7 +5665,7 @@ impl VariableReducer_Bind_Lambda<MachineLoweringReducer<EmitProjectionReducer_44
                 );
             }
         }
-        VariableReducer::<MachineLoweringReducer<EmitProjectionReducer_4497>>::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_3d522((*this).this_, predecessors, (*SnapshotTableKey::<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>::data(&raw mut var)).rep)
+        VariableReducer::<MachineLoweringReducer<EmitProjectionReducer_4497>>::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_3d522((*this).this_, predecessors, (*Variable::data(&raw mut var)).rep)
     }
 }
 
@@ -5880,7 +5673,7 @@ impl VariableReducer_Bind_Lambda<MachineOptimizationReducer<EmitProjectionReduce
     #[inline]
     pub unsafe fn turboshaft_call_Variable_Vector_const_OpIndex_const_90514(
         this: *const Self,
-        mut var: SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+        mut var: Variable,
         predecessors: base_Vector_d161b<OpIndex>,
     ) -> OpIndex {
         for idx in rt::values(predecessors.begin(), predecessors.end()) {
@@ -5915,7 +5708,7 @@ impl VariableReducer_Bind_Lambda<MachineOptimizationReducer<EmitProjectionReduce
                 );
             }
         }
-        VariableReducer::<MachineOptimizationReducer<EmitProjectionReducer_c39a>>::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_53d67((*this).this_, predecessors, (*SnapshotTableKey::<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>::data(&raw mut var)).rep)
+        VariableReducer::<MachineOptimizationReducer<EmitProjectionReducer_c39a>>::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_53d67((*this).this_, predecessors, (*Variable::data(&raw mut var)).rep)
     }
 }
 
@@ -5923,7 +5716,7 @@ impl VariableReducer_Bind_Lambda<SelectLoweringReducer<EmitProjectionReducer_31b
     #[inline]
     pub unsafe fn turboshaft_call_Variable_Vector_const_OpIndex_const_8655d(
         this: *const Self,
-        mut var: SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+        mut var: Variable,
         predecessors: base_Vector_d161b<OpIndex>,
     ) -> OpIndex {
         for idx in rt::values(predecessors.begin(), predecessors.end()) {
@@ -5958,7 +5751,7 @@ impl VariableReducer_Bind_Lambda<SelectLoweringReducer<EmitProjectionReducer_31b
                 );
             }
         }
-        VariableReducer::<SelectLoweringReducer<EmitProjectionReducer_31bb>>::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_0326c((*this).this_, predecessors, (*SnapshotTableKey::<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>::data(&raw mut var)).rep)
+        VariableReducer::<SelectLoweringReducer<EmitProjectionReducer_31bb>>::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_0326c((*this).this_, predecessors, (*Variable::data(&raw mut var)).rep)
     }
 }
 
@@ -5966,7 +5759,7 @@ impl VariableReducer_Bind_Lambda<StoreStoreEliminationReducer<EmitProjectionRedu
     #[inline]
     pub unsafe fn turboshaft_call_Variable_Vector_const_OpIndex_const_db98f(
         this: *const Self,
-        mut var: SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+        mut var: Variable,
         predecessors: base_Vector_d161b<OpIndex>,
     ) -> OpIndex {
         for idx in rt::values(predecessors.begin(), predecessors.end()) {
@@ -6001,7 +5794,7 @@ impl VariableReducer_Bind_Lambda<StoreStoreEliminationReducer<EmitProjectionRedu
                 );
             }
         }
-        VariableReducer::<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>>::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_61de6((*this).this_, predecessors, (*SnapshotTableKey::<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>::data(&raw mut var)).rep)
+        VariableReducer::<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>>::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_61de6((*this).this_, predecessors, (*Variable::data(&raw mut var)).rep)
     }
 }
 
@@ -6009,7 +5802,7 @@ impl VariableReducer_Bind_Lambda<WasmLoadEliminationReducer<EmitProjectionReduce
     #[inline]
     pub unsafe fn turboshaft_call_Variable_Vector_const_OpIndex_const_01147(
         this: *const Self,
-        mut var: SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+        mut var: Variable,
         predecessors: base_Vector_d161b<OpIndex>,
     ) -> OpIndex {
         for idx in rt::values(predecessors.begin(), predecessors.end()) {
@@ -6044,6 +5837,6 @@ impl VariableReducer_Bind_Lambda<WasmLoadEliminationReducer<EmitProjectionReduce
                 );
             }
         }
-        VariableReducer::<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>>::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_a7f86((*this).this_, predecessors, (*SnapshotTableKey::<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>::data(&raw mut var)).rep)
+        VariableReducer::<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>>::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_a7f86((*this).this_, predecessors, (*Variable::data(&raw mut var)).rep)
     }
 }

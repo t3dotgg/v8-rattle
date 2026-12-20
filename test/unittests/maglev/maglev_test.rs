@@ -13,41 +13,51 @@ use crate::src::handles::handles::DirectHandle;
 use crate::src::handles::persistent_handles::PersistentHandlesScope;
 use crate::src::objects::code_kind::code_kind;
 use crate::src::objects::contexts::NativeContext;
-use crate::test_::unittests::test_utils::{TestWithNativeContext, WithDefaultPlatformMixin, WithZoneMixin};
+use crate::test_::unittests::test_utils::{
+    TestWithIsolate, TestWithNativeContextAndZone, WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin,
+};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{Test, Test_Setup_should_be_spelled_SetUp};
 
 impl MaglevTest {
     pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) = &raw const MaglevTest_VTABLE.0.0.slots as *const rt::Table;
         JSHeapBroker::ctor_bool(
             &raw mut (*this).broker_,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             (*v8_flags.p()).trace_heap_broker.to_bool(),
             code_kind::MAGLEV,
         );
         (*this).broker_scope_ = JSHeapBrokerScopeForTesting::new_Isolate_ptr(
             &raw mut (*this).broker_,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         (*this).persistent_scope_ = __Cr_optional_695cf::<
             PersistentHandlesScope,
             __optional_move_base_PersistentHandlesScope_0,
         >::__Cr_new_5e35f();
         _ = CurrentHeapBrokerScope::new(&raw mut (*this).broker_);
-        if !PersistentHandlesScope::IsActive(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-            this as *const TestWithNativeContext,
+        if !PersistentHandlesScope::IsActive(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+            WithDefaultPlatformMixin<Test>,
+            0,
+        >(
+            this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
         )) {
-            __Cr_optional_695cf::<PersistentHandlesScope, __optional_move_base_PersistentHandlesScope_0>::__Cr_emplace_Isolate_ptr_ref_467_c744d(&raw mut (*this).persistent_scope_, &mut TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext));
+            __Cr_optional_695cf::<PersistentHandlesScope, __optional_move_base_PersistentHandlesScope_0>::__Cr_emplace_Isolate_ptr_ref_467_c744d(&raw mut (*this).persistent_scope_, &mut WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>));
         }
         JSHeapBroker::SetTargetNativeContextRef(
             Self::broker(this),
             DirectHandle::<NativeContext>::internal_new_T_674_f08ef(Isolate::native_context(
-                TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    this as *const TestWithNativeContext,
-                ),
+                WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
             )),
         );
     }
@@ -62,14 +72,14 @@ impl MaglevTest {
         );
         JSHeapBrokerScopeForTesting::dtor(&raw mut (*this).broker_scope_);
         JSHeapBroker::dtor(&raw mut (*this).broker_);
-        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaglevTest {
-    pub base: WithZoneMixin<TestWithNativeContext>,
+    pub base: TestWithNativeContextAndZone,
     pub broker_: JSHeapBroker,
     pub broker_scope_: JSHeapBrokerScopeForTesting,
     pub persistent_scope_: __Cr_optional_695cf<PersistentHandlesScope, __optional_move_base_PersistentHandlesScope_0>,

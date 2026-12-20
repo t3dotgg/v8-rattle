@@ -6,6 +6,7 @@
 
 use crate::src::base::logging::V8_Fatal;
 use crate::src::common::globals::kCodeAlignmentBits;
+use crate::src::objects::instruction_stream::InstructionStream;
 use crate::src::snapshot::embedded::embedded_data::EmbeddedData;
 use crate::src::snapshot::embedded::platform_embedded_file_writer_base::{
     DataDirective, EmbeddedTargetArch, EmbeddedTargetOs, PlatformEmbeddedFileWriterBase, kByte, kLong, kQuad,
@@ -47,6 +48,7 @@ impl PlatformEmbeddedFileWriterAIX {
     }
 
     pub unsafe fn AlignToDataAlignment(this: *mut Self) {
+        const { assert!(1 << 3 >= InstructionStream::kMetadataAlignment) };
         rt::fprintf((*this).base.fp_, c".align 3\n".as_ptr(), rt::va!());
     }
 

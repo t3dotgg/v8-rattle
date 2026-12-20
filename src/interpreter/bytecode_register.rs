@@ -8,24 +8,24 @@ use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr,
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::sstream::ostringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::common::globals::kMaxInt;
 use crate::src::interpreter::bytecodes::{Bytecode, Bytecodes, bytecode};
 
 impl Register {
-    pub unsafe fn ToString(ret: *mut string, this: *const Self) {
+    pub unsafe fn ToString(ret: *mut basic_string<i8>, this: *const Self) {
         if (*this).is_current_context() {
-            string::ctor_0(ret, c"<context>".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"<context>".as_ptr(), rt::zeroed!(allocator<i8>));
         } else if (*this).is_function_closure() {
-            string::ctor_0(ret, c"<closure>".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"<closure>".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         } else if (*this).op_eq(Self::virtual_accumulator()) {
-            string::ctor_0(ret, c"<accumulator>".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"<accumulator>".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         } else if (*this).is_parameter() {
             let parameter_index = (*this).ToParameterIndex();
             if parameter_index == 0 {
-                string::ctor_0(ret, c"<this>".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(ret, c"<this>".as_ptr(), rt::zeroed!(allocator<i8>));
                 return;
             } else {
                 rt::local!(s, ostringstream);

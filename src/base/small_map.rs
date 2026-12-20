@@ -9,7 +9,10 @@
 // From src/base/small-map.h
 
 use crate::lib::__functional::operations::{__Cr_equal_to_7c429, __Cr_less_755af};
-use crate::lib::__hash_table::{__hash_const_iterator, __hash_iterator, __hash_node, __hash_node_54df, __hash_node_7495};
+use crate::lib::__hash_table::{
+    __hash_const_iterator, __hash_const_iterator_539c, __hash_iterator, __hash_iterator_d41a, __hash_node,
+    __hash_node_54df,
+};
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{
     __Cr_default_delete_b7b17, __Cr_unique_ptr_3dab3, __Cr_unique_ptr_b539b, unique_ptr_Calendar,
@@ -22,14 +25,17 @@ use crate::lib::__tree::{
     __tree_iterator_b17b, __tree_iterator_d060, __tree_iterator_e836, __tree_iterator_f541, __tree_node_bc6c,
     __tree_node_destructor,
 };
-use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair};
+use crate::lib::__utility::pair::{
+    __Cr_make_pair_T_T_525_9be21, pair, pair_const_string_d470, pair_const_string_efc8,
+    pair_const_string_unique_ptr_Calendar,
+};
 use crate::lib::map::{
     __Cr_map_70abd, __Cr_map_a2b55, __Cr_op_eq_T_T_414b9, __Cr_op_eq_T_T_70eaf, __map_const_iterator, __map_iterator,
     map_2ef9, map_44a7, map_Isolate_ptr_HeadAndTail, map_MoveKey_Dummy_d057, map_MoveKey_usize_5ca7,
     map_OpIndex_OpIndex, map_i32_i32, map_string_41f4, map_string_7210, map_string_unique_ptr_Calendar,
     map_void_ptr_HeadAndTail,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::unordered_map::{
     __Cr_op_eq_T_T_7a4cb, __Cr_op_eq_T_T_95895, __Cr_unordered_map_1adad, __hash_map_const_iterator,
     __hash_map_iterator, unordered_map_i32_i32, unordered_map_string_i32,
@@ -204,7 +210,7 @@ impl select_equal_key_equal_key<map_OpIndex_OpIndex> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct base_SmallMap_9134b<EqualKey, T> {
+pub struct base_SmallMap_9134b<EqualKey, T = i32> {
     /// When `size_ == kUsingFullMapSentinel`, we have switched storage strategies
     /// from `array_[kArraySize] to `NormalMap map_`. See ConvertToRealMap and
     /// UsingFullMap.
@@ -222,18 +228,20 @@ impl<EqualKey: Copy, T: Copy> base_SmallMap_9134b<EqualKey, T> {
     }
 }
 
-pub type SmallMap_map_i32_i32_4_equal_to_i32 = base_SmallMap_9134b<__Cr_equal_to_7c429<i32>, i32>;
-
-impl<EqualKey: Copy> rt::Destroy for base_SmallMap_9134b<EqualKey, i32> {
+impl<EqualKey: Copy> rt::Destroy for base_SmallMap_9134b<EqualKey> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut base_SmallMap_9134b<EqualKey, i32>) {
-        base_SmallMap_9134b::<EqualKey, i32>::dtor(this)
-    }
+    unsafe fn destroy(this: *mut base_SmallMap_9134b<EqualKey>) { <base_SmallMap_9134b<EqualKey>>::dtor(this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct base_SmallMap_d1e8f<NormalMap, const kArraySize: usize, EqualKey, MapInit, T> {
+pub struct base_SmallMap_d1e8f<
+    NormalMap,
+    const kArraySize: usize = 4,
+    EqualKey = __Cr_equal_to_7c429<i32>,
+    MapInit = SmallMapDefaultInit<NormalMap>,
+    T = i32,
+> {
     /// When `size_ == kUsingFullMapSentinel`, we have switched storage strategies
     /// from `array_[kArraySize] to `NormalMap map_`. See ConvertToRealMap and
     /// UsingFullMap.
@@ -263,7 +271,7 @@ pub type SmallMap_38ac = base_SmallMap_d1e8f<
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct base_SmallMap_c3a61<NormalMap, const kArraySize: usize, EqualKey, MapInit, const N: usize, T, U> {
+pub struct base_SmallMap_c3a61<NormalMap, const kArraySize: usize, EqualKey, MapInit, const N: usize, T, U = i32> {
     /// When `size_ == kUsingFullMapSentinel`, we have switched storage strategies
     /// from `array_[kArraySize] to `NormalMap map_`. See ConvertToRealMap and
     /// UsingFullMap.
@@ -318,27 +326,27 @@ impl<NormalMap: Copy, const kArraySize: usize, EqualKey: Copy, MapInit: Copy, T:
 pub type SmallMap_bc8d = base_SmallMap_8e927<
     map_string_unique_ptr_Calendar,
     9,
-    __Cr_equal_to_7c429<string>,
+    __Cr_equal_to_7c429<basic_string<i8>>,
     SmallMapDefaultInit<map_string_unique_ptr_Calendar>,
-    string,
+    basic_string<i8>,
     unique_ptr_Calendar,
 >;
 
 pub type SmallMap_abde = base_SmallMap_8e927<
     map_string_41f4,
     9,
-    __Cr_equal_to_7c429<string>,
+    __Cr_equal_to_7c429<basic_string<i8>>,
     SmallMapDefaultInit<map_string_41f4>,
-    string,
+    basic_string<i8>,
     unique_ptr_DateTimePatternGenerator,
 >;
 
 pub type SmallMap_6129 = base_SmallMap_8e927<
     map_string_7210,
     9,
-    __Cr_equal_to_7c429<string>,
+    __Cr_equal_to_7c429<basic_string<i8>>,
     SmallMapDefaultInit<map_string_7210>,
-    string,
+    basic_string<i8>,
     unique_ptr_SimpleDateFormat,
 >;
 
@@ -348,7 +356,7 @@ pub type SmallMap_fb36 = base_SmallMap_8e927<
     4,
     select_equal_key_equal_key<map_string_CapturedOperation>,
     SmallMapDefaultInit<map_string_CapturedOperation>,
-    string,
+    basic_string<i8>,
     TestInstance_CapturedOperation,
 >;
 
@@ -383,27 +391,18 @@ pub type SmallMap_e939 = base_SmallMap_8e927<
     FutexWaitList_HeadAndTail,
 >;
 
-pub type SmallMap_a279 = base_SmallMap_d1e8f<
-    unordered_map_i32_i32,
-    4,
-    __Cr_equal_to_7c429<i32>,
-    SmallMapDefaultInit<unordered_map_i32_i32>,
-    i32,
->;
-
 pub type SmallMap_16a0 = base_SmallMap_c3a61<
     unordered_map_string_i32,
     4,
-    __Cr_equal_to_7c429<string>,
+    __Cr_equal_to_7c429<basic_string<i8>>,
     SmallMapDefaultInit<unordered_map_string_i32>,
     16,
-    string,
-    i32,
+    basic_string<i8>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type SmallMap_2dbe =
-    base_SmallMap_d1e8f<unordered_map_add_item, 4, __Cr_equal_to_7c429<i32>, unordered_map_add_item_initializer, i32>;
+    base_SmallMap_d1e8f<unordered_map_add_item, 4, __Cr_equal_to_7c429<i32>, unordered_map_add_item_initializer>;
 
 #[cfg(feature = "unittests")]
 pub type SmallMap_1524 = base_SmallMap_d1e8f<
@@ -411,7 +410,6 @@ pub type SmallMap_1524 = base_SmallMap_d1e8f<
     4,
     __Cr_equal_to_7c429<i32>,
     Option<unsafe fn(*mut unordered_map_add_item)>,
-    i32,
 >;
 
 pub type SmallMap_c691 = base_SmallMap_c3a61<
@@ -459,7 +457,6 @@ pub type SmallMap_4241 = base_SmallMap_c3a61<
     ZoneMapInit<ZoneMap_TopLevelLiveRange_ptr_i32>,
     32,
     *mut TopLevelLiveRange,
-    i32,
 >;
 
 pub const kUsingFullMapSentinel: usize = usize::MAX;
@@ -707,7 +704,7 @@ impl<T: Copy, U: Copy>
 }
 
 #[cfg(feature = "unittests")]
-impl<MapInit: Copy> base_SmallMap_d1e8f<unordered_map_add_item, 4, __Cr_equal_to_7c429<i32>, MapInit, i32> {
+impl<MapInit: Copy> base_SmallMap_d1e8f<unordered_map_add_item, 4, __Cr_equal_to_7c429<i32>, MapInit> {
     #[inline]
     pub unsafe fn new_T(functor: MapInit) -> Self {
         Self { size_: 0, functor_: functor, map_: rt::room!(unordered_map_add_item), _of: std::marker::PhantomData }
@@ -1228,9 +1225,9 @@ pub type SmallMap_map_i32_Block_ptr_8_equal_key_iterator = SmallMap_iterator<
 pub type SmallMap_bc8d_iterator = SmallMap_iterator<
     map_string_unique_ptr_Calendar,
     9,
-    __Cr_equal_to_7c429<string>,
+    __Cr_equal_to_7c429<basic_string<i8>>,
     SmallMapDefaultInit<map_string_unique_ptr_Calendar>,
-    string,
+    basic_string<i8>,
     unique_ptr_Calendar,
     __map_iterator<__tree_iterator_678a>,
 >;
@@ -1238,9 +1235,9 @@ pub type SmallMap_bc8d_iterator = SmallMap_iterator<
 pub type SmallMap_abde_iterator = SmallMap_iterator<
     map_string_41f4,
     9,
-    __Cr_equal_to_7c429<string>,
+    __Cr_equal_to_7c429<basic_string<i8>>,
     SmallMapDefaultInit<map_string_41f4>,
-    string,
+    basic_string<i8>,
     unique_ptr_DateTimePatternGenerator,
     __map_iterator<__tree_iterator_f541>,
 >;
@@ -1248,9 +1245,9 @@ pub type SmallMap_abde_iterator = SmallMap_iterator<
 pub type SmallMap_6129_iterator = SmallMap_iterator<
     map_string_7210,
     9,
-    __Cr_equal_to_7c429<string>,
+    __Cr_equal_to_7c429<basic_string<i8>>,
     SmallMapDefaultInit<map_string_7210>,
-    string,
+    basic_string<i8>,
     unique_ptr_SimpleDateFormat,
     __map_iterator<__tree_iterator_7c45>,
 >;
@@ -1261,7 +1258,7 @@ pub type SmallMap_fb36_iterator = SmallMap_iterator<
     4,
     select_equal_key_equal_key<map_string_CapturedOperation>,
     SmallMapDefaultInit<map_string_CapturedOperation>,
-    string,
+    basic_string<i8>,
     TestInstance_CapturedOperation,
     __map_iterator<__tree_iterator_03f3>,
 >;
@@ -1320,11 +1317,11 @@ pub type SmallMap_a279_iterator = SmallMap_iterator<
 pub type SmallMap_16a0_iterator = SmallMap_iterator<
     unordered_map_string_i32,
     4,
-    __Cr_equal_to_7c429<string>,
+    __Cr_equal_to_7c429<basic_string<i8>>,
     SmallMapDefaultInit<unordered_map_string_i32>,
-    string,
+    basic_string<i8>,
     i32,
-    __hash_map_iterator<__hash_iterator<*mut __hash_node_7495>>,
+    __hash_map_iterator<__hash_iterator_d41a>,
 >;
 
 pub type SmallMap_c691_iterator = SmallMap_iterator<
@@ -1535,7 +1532,7 @@ pub type SmallMap_fb36_const_iterator = SmallMap_const_iterator<
     4,
     select_equal_key_equal_key<map_string_CapturedOperation>,
     SmallMapDefaultInit<map_string_CapturedOperation>,
-    string,
+    basic_string<i8>,
     TestInstance_CapturedOperation,
     __map_const_iterator<__tree_const_iterator_d3b5>,
 >;
@@ -1563,11 +1560,11 @@ pub type SmallMap_a279_const_iterator = SmallMap_const_iterator<
 pub type SmallMap_16a0_const_iterator = SmallMap_const_iterator<
     unordered_map_string_i32,
     4,
-    __Cr_equal_to_7c429<string>,
+    __Cr_equal_to_7c429<basic_string<i8>>,
     SmallMapDefaultInit<unordered_map_string_i32>,
-    string,
+    basic_string<i8>,
     i32,
-    __hash_map_const_iterator<__hash_const_iterator<*mut __hash_node_7495>>,
+    __hash_map_const_iterator<__hash_const_iterator_539c>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -1708,168 +1705,169 @@ impl<NormalMap: Copy, const kArraySize: usize, EqualKey: Copy, MapInit: Copy, T:
 impl<T: Copy>
     base_SmallMap_8e927<
         __Cr_map_a2b55<
-            string,
+            basic_string<i8>,
             __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
-            __Cr_less_755af<string>,
-            allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+            __Cr_less_755af<basic_string<i8>>,
+            allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
         >,
         9,
-        __Cr_equal_to_7c429<string>,
+        __Cr_equal_to_7c429<basic_string<i8>>,
         SmallMapDefaultInit<
             __Cr_map_a2b55<
-                string,
+                basic_string<i8>,
                 __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
-                __Cr_less_755af<string>,
-                allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+                __Cr_less_755af<basic_string<i8>>,
+                allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
             >,
         >,
-        string,
+        basic_string<i8>,
         __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
     >
 {
     #[inline]
     pub unsafe fn find_string_ref(
         this: *mut Self,
-        key: *const string,
+        key: *const basic_string<i8>,
     ) -> SmallMap_iterator<
         __Cr_map_a2b55<
-            string,
+            basic_string<i8>,
             __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
-            __Cr_less_755af<string>,
-            allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+            __Cr_less_755af<basic_string<i8>>,
+            allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
         >,
         9,
-        __Cr_equal_to_7c429<string>,
+        __Cr_equal_to_7c429<basic_string<i8>>,
         SmallMapDefaultInit<
             __Cr_map_a2b55<
-                string,
+                basic_string<i8>,
                 __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
-                __Cr_less_755af<string>,
-                allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+                __Cr_less_755af<basic_string<i8>>,
+                allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
             >,
         >,
-        string,
+        basic_string<i8>,
         __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
         __map_iterator<
             __tree_iterator<
-                __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
                 *mut __Cr___tree_node_c55ed<
-                    __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                    pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                    __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                    pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
                 >,
             >,
         >,
     > {
-        let compare = rt::room!(__Cr_equal_to_7c429<string>);
+        let compare = rt::room!(__Cr_equal_to_7c429<basic_string<i8>>);
         if Self::UsingFullMap(this) {
             return SmallMap_iterator::<
                 __Cr_map_a2b55<
-                    string,
+                    basic_string<i8>,
                     __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
-                    __Cr_less_755af<string>,
-                    allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+                    __Cr_less_755af<basic_string<i8>>,
+                    allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
                 >,
                 9,
-                __Cr_equal_to_7c429<string>,
+                __Cr_equal_to_7c429<basic_string<i8>>,
                 SmallMapDefaultInit<
                     __Cr_map_a2b55<
-                        string,
+                        basic_string<i8>,
                         __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
-                        __Cr_less_755af<string>,
-                        allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+                        __Cr_less_755af<basic_string<i8>>,
+                        allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
                     >,
                 >,
-                string,
+                basic_string<i8>,
                 __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
                 __map_iterator<
                     __tree_iterator<
-                        __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                        __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
                         *mut __Cr___tree_node_c55ed<
-                            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                            pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                            __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                            pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
                         >,
                     >,
                 >,
             >::base_new_T_c4bef(__Cr_map_a2b55::<
-                string,
+                basic_string<i8>,
                 __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
-                __Cr_less_755af<string>,
-                allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+                __Cr_less_755af<basic_string<i8>>,
+                allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
             >::__Cr_find_string_ref_ad113(Self::map(this), key));
         }
         for i in 0..(*this).size_ {
             if compare.call_string_ref(
                 &raw const (*(&raw mut (*this).array_
-                    as *mut pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>)
+                    as *mut pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>)
                     .add(i))
                 .first,
                 key,
             ) {
                 return SmallMap_iterator::<
                     __Cr_map_a2b55<
-                        string,
+                        basic_string<i8>,
                         __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
-                        __Cr_less_755af<string>,
-                        allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+                        __Cr_less_755af<basic_string<i8>>,
+                        allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
                     >,
                     9,
-                    __Cr_equal_to_7c429<string>,
+                    __Cr_equal_to_7c429<basic_string<i8>>,
                     SmallMapDefaultInit<
                         __Cr_map_a2b55<
-                            string,
+                            basic_string<i8>,
                             __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
-                            __Cr_less_755af<string>,
-                            allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+                            __Cr_less_755af<basic_string<i8>>,
+                            allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
                         >,
                     >,
-                    string,
+                    basic_string<i8>,
                     __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
                     __map_iterator<
                         __tree_iterator<
-                            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                            __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
                             *mut __Cr___tree_node_c55ed<
-                                __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                                pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                                __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                                pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
                             >,
                         >,
                     >,
                 >::base_new_T_19fff(
                     (&raw mut (*this).array_
-                        as *mut pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>)
+                        as *mut pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>)
                         .add(i),
                 );
             }
         }
         SmallMap_iterator::<
             __Cr_map_a2b55<
-                string,
+                basic_string<i8>,
                 __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
-                __Cr_less_755af<string>,
-                allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+                __Cr_less_755af<basic_string<i8>>,
+                allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
             >,
             9,
-            __Cr_equal_to_7c429<string>,
+            __Cr_equal_to_7c429<basic_string<i8>>,
             SmallMapDefaultInit<
                 __Cr_map_a2b55<
-                    string,
+                    basic_string<i8>,
                     __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
-                    __Cr_less_755af<string>,
-                    allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+                    __Cr_less_755af<basic_string<i8>>,
+                    allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
                 >,
             >,
-            string,
+            basic_string<i8>,
             __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
             __map_iterator<
                 __tree_iterator<
-                    __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                    __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
                     *mut __Cr___tree_node_c55ed<
-                        __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                        pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                        __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                        pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
                     >,
                 >,
             >,
         >::base_new_T_19fff(
-            (&raw mut (*this).array_ as *mut pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>)
+            (&raw mut (*this).array_
+                as *mut pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>)
                 .add((*this).size_),
         )
     }
@@ -2662,7 +2660,6 @@ impl<T: Copy>
                     __Cr___tree_node_c55ed<__value_type<*mut TopLevelLiveRange, T>, pair<*mut TopLevelLiveRange, T>>,
                 >,
             >,
-            __Cr___tree_node_c55ed<__value_type<*mut TopLevelLiveRange, T>, pair<*mut TopLevelLiveRange, T>>,
         >: rt::Destroy,
     {
         // Storage for the elements in the temporary array. This is intentionally
@@ -2724,8 +2721,11 @@ impl<T: Copy>
 impl SmallMap_bc8d {
     /// Invalidates iterators.
     #[inline]
-    pub unsafe fn base_op_index_string_ref_c56c9(this: *mut Self, key: *const string) -> *mut unique_ptr_Calendar {
-        let compare = rt::room!(__Cr_equal_to_7c429<string>);
+    pub unsafe fn base_op_index_string_ref_c56c9(
+        this: *mut Self,
+        key: *const basic_string<i8>,
+    ) -> *mut unique_ptr_Calendar {
+        let compare = rt::room!(__Cr_equal_to_7c429<basic_string<i8>>);
         if Self::UsingFullMap(this) {
             return map_string_unique_ptr_Calendar::__Cr_op_index_string_ref_26663((*this).map_(), key);
         }
@@ -2734,10 +2734,10 @@ impl SmallMap_bc8d {
         while i > 0 {
             let index = i.wrapping_sub(1);
             if compare.call_string_ref(
-                &raw const (*(&raw mut (*this).array_ as *mut pair<string, unique_ptr_Calendar>).add(index)).first,
+                &raw const (*(&raw mut (*this).array_ as *mut pair_const_string_unique_ptr_Calendar).add(index)).first,
                 key,
             ) {
-                return &raw mut (*(&raw mut (*this).array_ as *mut pair<string, unique_ptr_Calendar>).add(index))
+                return &raw mut (*(&raw mut (*this).array_ as *mut pair_const_string_unique_ptr_Calendar).add(index))
                     .second;
             }
             i = i.wrapping_sub(1);
@@ -2748,13 +2748,13 @@ impl SmallMap_bc8d {
         }
         {
             rt::temp!(t_2, unique_ptr_Calendar);
-            let p_1 = (&raw mut (*this).array_ as *mut pair<string, unique_ptr_Calendar>).add((*this).size_);
+            let p_1 = (&raw mut (*this).array_ as *mut pair_const_string_unique_ptr_Calendar).add((*this).size_);
             *t_2.p() = unique_ptr_Calendar::new_157();
-            pair::<string, unique_ptr_Calendar>::__Cr_ctor_string_ref_T_155_98837(p_1, key, t_2.live());
+            pair_const_string_unique_ptr_Calendar::__Cr_ctor_string_ref_T_155_98837(p_1, key, t_2.live());
         }
         let v_3 = (*this).size_;
         (*this).size_ = v_3.wrapping_add(1);
-        &raw mut (*(&raw mut (*this).array_ as *mut pair<string, unique_ptr_Calendar>).add(v_3)).second
+        &raw mut (*(&raw mut (*this).array_ as *mut pair_const_string_unique_ptr_Calendar).add(v_3)).second
     }
 
     #[inline]
@@ -2764,8 +2764,8 @@ impl SmallMap_bc8d {
         } else {
             let mut i: usize = 0;
             while i < (*this).size_ {
-                pair::<string, unique_ptr_Calendar>::__Cr_dtor_6cda5(
-                    (&raw mut (*this).array_ as *mut pair<string, unique_ptr_Calendar>).add(i),
+                pair_const_string_unique_ptr_Calendar::__Cr_dtor_6cda5(
+                    (&raw mut (*this).array_ as *mut pair_const_string_unique_ptr_Calendar).add(i),
                 );
                 i = i.wrapping_add(1);
             }
@@ -2783,12 +2783,12 @@ impl SmallMap_bc8d {
         let _temp = rt::guard(temp);
         // Move the current elements into a temporary array.
         for i in 0..9usize {
-            pair::<string, unique_ptr_Calendar>::__Cr_ctor_T_06c59(
-                (&raw mut (*temp).array as *mut pair<string, unique_ptr_Calendar>).add(i),
-                (&raw mut (*this).array_ as *mut pair<string, unique_ptr_Calendar>).add(i),
+            pair_const_string_unique_ptr_Calendar::__Cr_ctor_T_06c59(
+                (&raw mut (*temp).array as *mut pair_const_string_unique_ptr_Calendar).add(i),
+                (&raw mut (*this).array_ as *mut pair_const_string_unique_ptr_Calendar).add(i),
             );
-            pair::<string, unique_ptr_Calendar>::__Cr_dtor_6cda5(
-                (&raw mut (*this).array_ as *mut pair<string, unique_ptr_Calendar>).add(i),
+            pair_const_string_unique_ptr_Calendar::__Cr_dtor_6cda5(
+                (&raw mut (*this).array_ as *mut pair_const_string_unique_ptr_Calendar).add(i),
             );
         }
         // Initialize the map.
@@ -2798,10 +2798,10 @@ impl SmallMap_bc8d {
         for i in 0..9usize {
             map_string_unique_ptr_Calendar::__Cr_insert_T_bd097(
                 (*this).map_(),
-                (&raw mut (*temp).array as *mut pair<string, unique_ptr_Calendar>).add(i),
+                (&raw mut (*temp).array as *mut pair_const_string_unique_ptr_Calendar).add(i),
             );
-            pair::<string, unique_ptr_Calendar>::__Cr_dtor_6cda5(
-                (&raw mut (*temp).array as *mut pair<string, unique_ptr_Calendar>).add(i),
+            pair_const_string_unique_ptr_Calendar::__Cr_dtor_6cda5(
+                (&raw mut (*temp).array as *mut pair_const_string_unique_ptr_Calendar).add(i),
             );
         }
     }
@@ -2811,9 +2811,9 @@ impl SmallMap_abde {
     #[inline]
     pub unsafe fn base_op_index_string_ref_8d712(
         this: *mut Self,
-        key: *const string,
+        key: *const basic_string<i8>,
     ) -> *mut unique_ptr_DateTimePatternGenerator {
-        let compare = rt::room!(__Cr_equal_to_7c429<string>);
+        let compare = rt::room!(__Cr_equal_to_7c429<basic_string<i8>>);
         if Self::UsingFullMap(this) {
             return map_string_41f4::__Cr_op_index_string_ref_26663((*this).map_(), key);
         }
@@ -2822,14 +2822,10 @@ impl SmallMap_abde {
         while i > 0 {
             let index = i.wrapping_sub(1);
             if compare.call_string_ref(
-                &raw const (*(&raw mut (*this).array_ as *mut pair<string, unique_ptr_DateTimePatternGenerator>)
-                    .add(index))
-                .first,
+                &raw const (*(&raw mut (*this).array_ as *mut pair_const_string_d470).add(index)).first,
                 key,
             ) {
-                return &raw mut (*(&raw mut (*this).array_ as *mut pair<string, unique_ptr_DateTimePatternGenerator>)
-                    .add(index))
-                .second;
+                return &raw mut (*(&raw mut (*this).array_ as *mut pair_const_string_d470).add(index)).second;
             }
             i = i.wrapping_sub(1);
         }
@@ -2839,14 +2835,13 @@ impl SmallMap_abde {
         }
         {
             rt::temp!(t_2, unique_ptr_DateTimePatternGenerator);
-            let p_1 =
-                (&raw mut (*this).array_ as *mut pair<string, unique_ptr_DateTimePatternGenerator>).add((*this).size_);
+            let p_1 = (&raw mut (*this).array_ as *mut pair_const_string_d470).add((*this).size_);
             *t_2.p() = unique_ptr_DateTimePatternGenerator::new_157();
-            pair::<string, unique_ptr_DateTimePatternGenerator>::__Cr_ctor_string_ref_T_155_98837(p_1, key, t_2.live());
+            pair_const_string_d470::__Cr_ctor_string_ref_T_155_98837(p_1, key, t_2.live());
         }
         let v_3 = (*this).size_;
         (*this).size_ = v_3.wrapping_add(1);
-        &raw mut (*(&raw mut (*this).array_ as *mut pair<string, unique_ptr_DateTimePatternGenerator>).add(v_3)).second
+        &raw mut (*(&raw mut (*this).array_ as *mut pair_const_string_d470).add(v_3)).second
     }
 
     #[inline]
@@ -2856,8 +2851,8 @@ impl SmallMap_abde {
         } else {
             let mut i: usize = 0;
             while i < (*this).size_ {
-                pair::<string, unique_ptr_DateTimePatternGenerator>::__Cr_dtor_18611(
-                    (&raw mut (*this).array_ as *mut pair<string, unique_ptr_DateTimePatternGenerator>).add(i),
+                pair_const_string_d470::__Cr_dtor_18611(
+                    (&raw mut (*this).array_ as *mut pair_const_string_d470).add(i),
                 );
                 i = i.wrapping_add(1);
             }
@@ -2875,13 +2870,11 @@ impl SmallMap_abde {
         let _temp = rt::guard(temp);
         // Move the current elements into a temporary array.
         for i in 0..9usize {
-            pair::<string, unique_ptr_DateTimePatternGenerator>::__Cr_ctor_T_06c59(
-                (&raw mut (*temp).array as *mut pair<string, unique_ptr_DateTimePatternGenerator>).add(i),
-                (&raw mut (*this).array_ as *mut pair<string, unique_ptr_DateTimePatternGenerator>).add(i),
+            pair_const_string_d470::__Cr_ctor_T_06c59(
+                (&raw mut (*temp).array as *mut pair_const_string_d470).add(i),
+                (&raw mut (*this).array_ as *mut pair_const_string_d470).add(i),
             );
-            pair::<string, unique_ptr_DateTimePatternGenerator>::__Cr_dtor_18611(
-                (&raw mut (*this).array_ as *mut pair<string, unique_ptr_DateTimePatternGenerator>).add(i),
-            );
+            pair_const_string_d470::__Cr_dtor_18611((&raw mut (*this).array_ as *mut pair_const_string_d470).add(i));
         }
         // Initialize the map.
         (*this).size_ = kUsingFullMapSentinel;
@@ -2890,11 +2883,9 @@ impl SmallMap_abde {
         for i in 0..9usize {
             map_string_41f4::__Cr_insert_T_bd097(
                 (*this).map_(),
-                (&raw mut (*temp).array as *mut pair<string, unique_ptr_DateTimePatternGenerator>).add(i),
+                (&raw mut (*temp).array as *mut pair_const_string_d470).add(i),
             );
-            pair::<string, unique_ptr_DateTimePatternGenerator>::__Cr_dtor_18611(
-                (&raw mut (*temp).array as *mut pair<string, unique_ptr_DateTimePatternGenerator>).add(i),
-            );
+            pair_const_string_d470::__Cr_dtor_18611((&raw mut (*temp).array as *mut pair_const_string_d470).add(i));
         }
     }
 }
@@ -2903,9 +2894,9 @@ impl SmallMap_6129 {
     #[inline]
     pub unsafe fn base_op_index_string_ref_af1d7(
         this: *mut Self,
-        key: *const string,
+        key: *const basic_string<i8>,
     ) -> *mut unique_ptr_SimpleDateFormat {
-        let compare = rt::room!(__Cr_equal_to_7c429<string>);
+        let compare = rt::room!(__Cr_equal_to_7c429<basic_string<i8>>);
         if Self::UsingFullMap(this) {
             return map_string_7210::__Cr_op_index_string_ref_26663((*this).map_(), key);
         }
@@ -2914,13 +2905,10 @@ impl SmallMap_6129 {
         while i > 0 {
             let index = i.wrapping_sub(1);
             if compare.call_string_ref(
-                &raw const (*(&raw mut (*this).array_ as *mut pair<string, unique_ptr_SimpleDateFormat>).add(index))
-                    .first,
+                &raw const (*(&raw mut (*this).array_ as *mut pair_const_string_efc8).add(index)).first,
                 key,
             ) {
-                return &raw mut (*(&raw mut (*this).array_ as *mut pair<string, unique_ptr_SimpleDateFormat>)
-                    .add(index))
-                .second;
+                return &raw mut (*(&raw mut (*this).array_ as *mut pair_const_string_efc8).add(index)).second;
             }
             i = i.wrapping_sub(1);
         }
@@ -2930,13 +2918,13 @@ impl SmallMap_6129 {
         }
         {
             rt::temp!(t_2, unique_ptr_SimpleDateFormat);
-            let p_1 = (&raw mut (*this).array_ as *mut pair<string, unique_ptr_SimpleDateFormat>).add((*this).size_);
+            let p_1 = (&raw mut (*this).array_ as *mut pair_const_string_efc8).add((*this).size_);
             *t_2.p() = unique_ptr_SimpleDateFormat::new_157();
-            pair::<string, unique_ptr_SimpleDateFormat>::__Cr_ctor_string_ref_T_155_98837(p_1, key, t_2.live());
+            pair_const_string_efc8::__Cr_ctor_string_ref_T_155_98837(p_1, key, t_2.live());
         }
         let v_3 = (*this).size_;
         (*this).size_ = v_3.wrapping_add(1);
-        &raw mut (*(&raw mut (*this).array_ as *mut pair<string, unique_ptr_SimpleDateFormat>).add(v_3)).second
+        &raw mut (*(&raw mut (*this).array_ as *mut pair_const_string_efc8).add(v_3)).second
     }
 
     #[inline]
@@ -2946,8 +2934,8 @@ impl SmallMap_6129 {
         } else {
             let mut i: usize = 0;
             while i < (*this).size_ {
-                pair::<string, unique_ptr_SimpleDateFormat>::__Cr_dtor_8bfc3(
-                    (&raw mut (*this).array_ as *mut pair<string, unique_ptr_SimpleDateFormat>).add(i),
+                pair_const_string_efc8::__Cr_dtor_8bfc3(
+                    (&raw mut (*this).array_ as *mut pair_const_string_efc8).add(i),
                 );
                 i = i.wrapping_add(1);
             }
@@ -2965,13 +2953,11 @@ impl SmallMap_6129 {
         let _temp = rt::guard(temp);
         // Move the current elements into a temporary array.
         for i in 0..9usize {
-            pair::<string, unique_ptr_SimpleDateFormat>::__Cr_ctor_T_06c59(
-                (&raw mut (*temp).array as *mut pair<string, unique_ptr_SimpleDateFormat>).add(i),
-                (&raw mut (*this).array_ as *mut pair<string, unique_ptr_SimpleDateFormat>).add(i),
+            pair_const_string_efc8::__Cr_ctor_T_06c59(
+                (&raw mut (*temp).array as *mut pair_const_string_efc8).add(i),
+                (&raw mut (*this).array_ as *mut pair_const_string_efc8).add(i),
             );
-            pair::<string, unique_ptr_SimpleDateFormat>::__Cr_dtor_8bfc3(
-                (&raw mut (*this).array_ as *mut pair<string, unique_ptr_SimpleDateFormat>).add(i),
-            );
+            pair_const_string_efc8::__Cr_dtor_8bfc3((&raw mut (*this).array_ as *mut pair_const_string_efc8).add(i));
         }
         // Initialize the map.
         (*this).size_ = kUsingFullMapSentinel;
@@ -2980,11 +2966,9 @@ impl SmallMap_6129 {
         for i in 0..9usize {
             map_string_7210::__Cr_insert_T_bd097(
                 (*this).map_(),
-                (&raw mut (*temp).array as *mut pair<string, unique_ptr_SimpleDateFormat>).add(i),
+                (&raw mut (*temp).array as *mut pair_const_string_efc8).add(i),
             );
-            pair::<string, unique_ptr_SimpleDateFormat>::__Cr_dtor_8bfc3(
-                (&raw mut (*temp).array as *mut pair<string, unique_ptr_SimpleDateFormat>).add(i),
-            );
+            pair_const_string_efc8::__Cr_dtor_8bfc3((&raw mut (*temp).array as *mut pair_const_string_efc8).add(i));
         }
     }
 }
@@ -3347,7 +3331,6 @@ impl<Args1: Copy>
                     >,
                 >,
             >,
-            __Cr___tree_node_c55ed<__value_type<*mut TopLevelLiveRange, Args1>, pair<*mut TopLevelLiveRange, Args1>>,
         >: rt::Destroy,
     {
         let compare = rt::room!(__Cr_equal_to_7c429<*mut TopLevelLiveRange>);
@@ -3846,7 +3829,7 @@ impl<NormalMap: Copy, const kArraySize: usize, EqualKey: Copy, MapInit: Copy, T:
     }
 }
 
-impl<NormalMap: Copy, MapInit: Copy> base_SmallMap_d1e8f<NormalMap, 4, __Cr_equal_to_7c429<i32>, MapInit, i32> {
+impl<NormalMap: Copy, MapInit: Copy> base_SmallMap_d1e8f<NormalMap, 4, __Cr_equal_to_7c429<i32>, MapInit> {
     #[inline(always)]
     pub unsafe fn map_const(this: *const Self) -> *const NormalMap {
         rt::check!(Self::UsingFullMap(this), V8_Fatal, c"UsingFullMap()");
@@ -3859,7 +3842,14 @@ impl<NormalMap: Copy, MapInit: Copy> base_SmallMap_d1e8f<NormalMap, 4, __Cr_equa
 /// elements, only to move construct over them in the initial loop.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SmallMap_ConvertToRealMap_Storage<NormalMap, const kArraySize: usize, EqualKey, MapInit, T, U> {
+pub struct SmallMap_ConvertToRealMap_Storage<
+    NormalMap,
+    const kArraySize: usize,
+    EqualKey,
+    MapInit = SmallMapDefaultInit<NormalMap>,
+    T = i32,
+    U = T,
+> {
     pub array: [pair<T, U>; kArraySize],
     pub _of: std::marker::PhantomData<(NormalMap, EqualKey, MapInit)>,
 }
@@ -3870,7 +3860,7 @@ pub type SmallMap_fb36_ConvertToRealMap_Storage = SmallMap_ConvertToRealMap_Stor
     4,
     select_equal_key_equal_key<map_string_CapturedOperation>,
     SmallMapDefaultInit<map_string_CapturedOperation>,
-    string,
+    basic_string<i8>,
     TestInstance_CapturedOperation,
 >;
 
@@ -3904,9 +3894,9 @@ pub type SmallMap_4241_ConvertToRealMap_Storage = SmallMap_ConvertToRealMap_Stor
 pub type SmallMap_16a0_ConvertToRealMap_Storage = SmallMap_ConvertToRealMap_Storage<
     unordered_map_string_i32,
     4,
-    __Cr_equal_to_7c429<string>,
+    __Cr_equal_to_7c429<basic_string<i8>>,
     SmallMapDefaultInit<unordered_map_string_i32>,
-    string,
+    basic_string<i8>,
     i32,
 >;
 
@@ -3916,8 +3906,6 @@ pub type SmallMap_2dbe_ConvertToRealMap_Storage = SmallMap_ConvertToRealMap_Stor
     4,
     __Cr_equal_to_7c429<i32>,
     unordered_map_add_item_initializer,
-    i32,
-    i32,
 >;
 
 #[cfg(feature = "unittests")]
@@ -3926,26 +3914,16 @@ pub type SmallMap_1524_ConvertToRealMap_Storage = SmallMap_ConvertToRealMap_Stor
     4,
     __Cr_equal_to_7c429<i32>,
     Option<unsafe fn(*mut unordered_map_add_item)>,
-    i32,
-    i32,
 >;
 
-pub type SmallMap_map_i32_i32_4_equal_to_i32_ConvertToRealMap_Storage = SmallMap_ConvertToRealMap_Storage<
-    map_i32_i32,
-    4,
-    __Cr_equal_to_7c429<i32>,
-    SmallMapDefaultInit<map_i32_i32>,
-    i32,
-    i32,
->;
+pub type SmallMap_map_i32_i32_4_equal_to_i32_ConvertToRealMap_Storage =
+    SmallMap_ConvertToRealMap_Storage<map_i32_i32, 4, __Cr_equal_to_7c429<i32>, SmallMapDefaultInit<map_i32_i32>>;
 
 pub type SmallMap_a279_ConvertToRealMap_Storage = SmallMap_ConvertToRealMap_Storage<
     unordered_map_i32_i32,
     4,
     __Cr_equal_to_7c429<i32>,
     SmallMapDefaultInit<unordered_map_i32_i32>,
-    i32,
-    i32,
 >;
 
 #[cfg(feature = "unittests")]
@@ -3961,27 +3939,27 @@ pub type SmallMap_3b85_ConvertToRealMap_Storage = SmallMap_ConvertToRealMap_Stor
 pub type SmallMap_6129_ConvertToRealMap_Storage = SmallMap_ConvertToRealMap_Storage<
     map_string_7210,
     9,
-    __Cr_equal_to_7c429<string>,
+    __Cr_equal_to_7c429<basic_string<i8>>,
     SmallMapDefaultInit<map_string_7210>,
-    string,
+    basic_string<i8>,
     unique_ptr_SimpleDateFormat,
 >;
 
 pub type SmallMap_bc8d_ConvertToRealMap_Storage = SmallMap_ConvertToRealMap_Storage<
     map_string_unique_ptr_Calendar,
     9,
-    __Cr_equal_to_7c429<string>,
+    __Cr_equal_to_7c429<basic_string<i8>>,
     SmallMapDefaultInit<map_string_unique_ptr_Calendar>,
-    string,
+    basic_string<i8>,
     unique_ptr_Calendar,
 >;
 
 pub type SmallMap_abde_ConvertToRealMap_Storage = SmallMap_ConvertToRealMap_Storage<
     map_string_41f4,
     9,
-    __Cr_equal_to_7c429<string>,
+    __Cr_equal_to_7c429<basic_string<i8>>,
     SmallMapDefaultInit<map_string_41f4>,
-    string,
+    basic_string<i8>,
     unique_ptr_DateTimePatternGenerator,
 >;
 
@@ -4038,7 +4016,6 @@ pub type SmallMap_map_OpIndex_OpIndex_4_equal_key_ConvertToRealMap_Storage = Sma
     select_equal_key_equal_key<map_OpIndex_OpIndex>,
     SmallMapDefaultInit<map_OpIndex_OpIndex>,
     OpIndex,
-    OpIndex,
 >;
 
 pub type SmallMap_aef9_ConvertToRealMap_Storage = SmallMap_ConvertToRealMap_Storage<
@@ -4051,7 +4028,14 @@ pub type SmallMap_aef9_ConvertToRealMap_Storage = SmallMap_ConvertToRealMap_Stor
 >;
 
 impl<NormalMap: Copy, const kArraySize: usize, EqualKey: Copy, T: Copy> rt::Destroy
-    for SmallMap_ConvertToRealMap_Storage<NormalMap, kArraySize, EqualKey, SmallMapDefaultInit<NormalMap>, string, T>
+    for SmallMap_ConvertToRealMap_Storage<
+        NormalMap,
+        kArraySize,
+        EqualKey,
+        SmallMapDefaultInit<NormalMap>,
+        basic_string<i8>,
+        T,
+    >
 {
     #[inline(always)]
     unsafe fn destroy(
@@ -4060,11 +4044,18 @@ impl<NormalMap: Copy, const kArraySize: usize, EqualKey: Copy, T: Copy> rt::Dest
             kArraySize,
             EqualKey,
             SmallMapDefaultInit<NormalMap>,
-            string,
+            basic_string<i8>,
             T,
         >,
     ) {
-        SmallMap_ConvertToRealMap_Storage::<NormalMap, kArraySize, EqualKey, SmallMapDefaultInit<NormalMap>, string, T>::dtor(this)
+        SmallMap_ConvertToRealMap_Storage::<
+            NormalMap,
+            kArraySize,
+            EqualKey,
+            SmallMapDefaultInit<NormalMap>,
+            basic_string<i8>,
+            T,
+        >::dtor(this)
     }
 }
 
@@ -4081,7 +4072,14 @@ impl<NormalMap: Copy, const kArraySize: usize, EqualKey: Copy, MapInit: Copy, T:
 }
 
 impl<NormalMap: Copy, const kArraySize: usize, EqualKey: Copy, T: Copy>
-    SmallMap_ConvertToRealMap_Storage<NormalMap, kArraySize, EqualKey, SmallMapDefaultInit<NormalMap>, string, T>
+    SmallMap_ConvertToRealMap_Storage<
+        NormalMap,
+        kArraySize,
+        EqualKey,
+        SmallMapDefaultInit<NormalMap>,
+        basic_string<i8>,
+        T,
+    >
 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {}

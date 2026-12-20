@@ -32,7 +32,7 @@ use crate::lib::__memory::unique_ptr::unique_ptr_Benchmark;
 use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_iterator_5fba};
 use crate::lib::__utility::pair::pair_6126;
 use crate::lib::map::{__Cr_op_eq_T_T_414b9, __map_iterator, map_c042};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::opaque::__value_type_d5ee;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::heap::cppgc_internal::object_allocator::AllocationHandle;
@@ -319,15 +319,15 @@ impl UnmanagedWrappableBase {
     }
 
     #[inline]
-    pub unsafe fn FirstWeakCallback(data: *const WeakCallbackInfo<Self, Self>) {
-        let wrappable = WeakCallbackInfo::<Self, Self>::GetParameter(data);
+    pub unsafe fn FirstWeakCallback(data: *const WeakCallbackInfo<Self>) {
+        let wrappable = <WeakCallbackInfo<Self>>::GetParameter(data);
         PersistentBase::<Value>::Reset(&raw mut (*wrappable).wrapper_.base);
-        WeakCallbackInfo::<Self, Self>::SetSecondPassCallback(data, Some(Self::SecondWeakCallback));
+        <WeakCallbackInfo<Self>>::SetSecondPassCallback(data, Some(Self::SecondWeakCallback));
     }
 
     #[inline]
-    pub unsafe fn SecondWeakCallback(data: *const WeakCallbackInfo<Self, Self>) {
-        let wrappable = WeakCallbackInfo::<Self, Self>::GetParameter(data);
+    pub unsafe fn SecondWeakCallback(data: *const WeakCallbackInfo<Self>) {
+        let wrappable = <WeakCallbackInfo<Self>>::GetParameter(data);
         if !wrappable.is_null() {
             ((**(wrappable as *const *const UnmanagedWrappableBase_vtable)).delete)(wrappable);
         }
@@ -1375,8 +1375,12 @@ impl UnmanagedBindings_AccessorReturningWrapper_Benchmark {
         *(this as *mut *const rt::Table) =
             &raw const UnmanagedBindings_AccessorReturningWrapper_Benchmark_VTABLE.0.0.slots as *const rt::Table;
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"UnmanagedBindings/AccessorReturningWrapper".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(
+                t_1.p(),
+                c"UnmanagedBindings/AccessorReturningWrapper".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             Benchmark::SetName(this as *mut Benchmark, t_1.live());
         }
     }
@@ -1475,8 +1479,12 @@ impl ManagedBindings_AccessorReturningWrapper_Benchmark {
         *(this as *mut *const rt::Table) =
             &raw const ManagedBindings_AccessorReturningWrapper_Benchmark_VTABLE.0.0.slots as *const rt::Table;
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"ManagedBindings/AccessorReturningWrapper".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(
+                t_1.p(),
+                c"ManagedBindings/AccessorReturningWrapper".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             Benchmark::SetName(this as *mut Benchmark, t_1.live());
         }
     }
@@ -1580,8 +1588,12 @@ impl UnmanagedBindings_AccessorReturningSmi_Benchmark {
         *(this as *mut *const rt::Table) =
             &raw const UnmanagedBindings_AccessorReturningSmi_Benchmark_VTABLE.0.0.slots as *const rt::Table;
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"UnmanagedBindings/AccessorReturningSmi".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(
+                t_1.p(),
+                c"UnmanagedBindings/AccessorReturningSmi".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             Benchmark::SetName(this as *mut Benchmark, t_1.live());
         }
     }
@@ -1680,8 +1692,12 @@ impl ManagedBindings_AccessorReturningSmi_Benchmark {
         *(this as *mut *const rt::Table) =
             &raw const ManagedBindings_AccessorReturningSmi_Benchmark_VTABLE.0.0.slots as *const rt::Table;
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"ManagedBindings/AccessorReturningSmi".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(
+                t_1.p(),
+                c"ManagedBindings/AccessorReturningSmi".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             Benchmark::SetName(this as *mut Benchmark, t_1.live());
         }
     }

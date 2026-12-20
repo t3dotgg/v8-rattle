@@ -35,13 +35,11 @@ impl builtin_Descriptor<builtin_NonNumberToNumeric> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
-                if builtin_NonNumberToNumeric::kCanTriggerLazyDeopt && caller_can_deopt {
-                    CallDescriptor::kNeedsFrameState
-                } else {
-                    CallDescriptor::kNoFlags
-                },
-            ),
+            <Flags<u32>>::base_new_T_a7beb(if builtin_NonNumberToNumeric::kCanTriggerLazyDeopt && caller_can_deopt {
+                CallDescriptor::kNeedsFrameState
+            } else {
+                CallDescriptor::kNoFlags
+            }),
             builtin_NonNumberToNumeric::kProperties,
             call_mode,
         );

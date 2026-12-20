@@ -14,7 +14,7 @@ use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__vector::vector::{
     vector_ClassFieldExpression, vector_Method_ptr, vector_optional_const_Type_ptr, vector_string,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::torque::ast::ClassFieldExpression;
 use crate::src::torque::declarable::Method;
 use crate::src::torque::types::Type;
@@ -51,7 +51,7 @@ impl back_insert_iterator<vector_optional_const_Type_ptr> {
 
 impl back_insert_iterator<vector_string> {
     #[inline]
-    pub unsafe fn op_assign_string_ref(this: *mut Self, __value: *mut string) -> *mut Self {
+    pub unsafe fn op_assign_string_ref(this: *mut Self, __value: *mut basic_string<i8>) -> *mut Self {
         vector_string::__Cr_push_back_string_ref_dcb97((*this).container, __value);
         this
     }

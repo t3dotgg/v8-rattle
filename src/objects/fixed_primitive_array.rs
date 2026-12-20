@@ -40,7 +40,7 @@ use crate::src::objects::map::Map;
 use crate::src::objects::objects::{Object, SKIP_WRITE_BARRIER, WriteBarrierMode};
 use crate::src::objects::oddball::Undefined;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::objects::tagged_field::UnalignedDoubleMember;
 use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::roots::roots::{ReadOnlyRoots, RootIndex, root_index};
@@ -48,7 +48,7 @@ use crate::src::utils::boxed_float::Float64;
 use crate::src::utils::memcopy::MemMove;
 use rt::offset_of;
 
-impl PrimitiveArrayBase_ByteArray_u8 {
+impl PrimitiveArrayBase<ByteArray, u8> {
     #[inline]
     pub unsafe fn internal_get_i32_const_ed5bf(this: *const Self, index: i32) -> u8 {
         *(ByteArray::values_const(Self::derived_const(this)) as *const u8).offset(index as isize)
@@ -157,7 +157,7 @@ impl PrimitiveArrayBase_ByteArray_u8 {
     }
 }
 
-impl PrimitiveArrayBase_FixedDoubleArray_f64 {
+impl PrimitiveArrayBase<FixedDoubleArray, f64> {
     #[inline]
     pub unsafe fn internal_AllocatedSize_const_b3943(this: *const Self) -> i32 {
         Self::internal_SizeFor_i32_1c1a1(*StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(
@@ -377,7 +377,7 @@ impl FixedDoubleArray {
             );
         }
         let mut no_gc = __Cr_optional_15d95::<internal_PerThreadAssertScopeEmpty_a2f5d<false>>::__Cr_new_0c043();
-        Handle::<FixedArrayBase>::new_T_172::<Self>(internal_Cast_T_SourceLocation_520_d4b93::<Self, Self>(PrimitiveArrayBase_FixedDoubleArray_f64::internal_Allocate_Isolate_Isolate_ptr_u32_optional_DisallowGarbageCollect_3b840(isolate, length, &raw mut no_gc, allocation, kTaggedAligned), SourceLocation::CurrentIfDebug()))
+        Handle::<FixedArrayBase>::new_T_172::<Self>(internal_Cast_T_SourceLocation_520_d4b93::<Self, Self>(<PrimitiveArrayBase<Self, f64>>::internal_Allocate_Isolate_Isolate_ptr_u32_optional_DisallowGarbageCollect_3b840(isolate, length, &raw mut no_gc, allocation, kTaggedAligned), SourceLocation::CurrentIfDebug()))
     }
 
     #[inline]
@@ -399,7 +399,7 @@ impl FixedDoubleArray {
             );
         }
         let mut no_gc = __Cr_optional_15d95::<internal_PerThreadAssertScopeEmpty_a2f5d<false>>::__Cr_new_0c043();
-        Handle::<FixedArrayBase>::new_T_172::<Self>(internal_Cast_T_SourceLocation_520_d4b93::<Self, Self>(PrimitiveArrayBase_FixedDoubleArray_f64::internal_Allocate_LocalIsolate_LocalIsolate_ptr_u32_optional_DisallowGarbageCo_21747(isolate, length, &raw mut no_gc, allocation, kTaggedAligned), SourceLocation::CurrentIfDebug()))
+        Handle::<FixedArrayBase>::new_T_172::<Self>(internal_Cast_T_SourceLocation_520_d4b93::<Self, Self>(<PrimitiveArrayBase<Self, f64>>::internal_Allocate_LocalIsolate_LocalIsolate_ptr_u32_optional_DisallowGarbageCo_21747(isolate, length, &raw mut no_gc, allocation, kTaggedAligned), SourceLocation::CurrentIfDebug()))
     }
 
     #[inline]
@@ -422,7 +422,7 @@ impl FixedDoubleArray {
             );
         }
         let mut no_gc = __Cr_optional_15d95::<internal_PerThreadAssertScopeEmpty_a2f5d<false>>::__Cr_new_0c043();
-        let array = internal_Cast_T_SourceLocation_520_d4b93::<Self, Self>(PrimitiveArrayBase_FixedDoubleArray_f64::internal_Allocate_Isolate_Isolate_ptr_u32_optional_DisallowGarbageCollect_3b840(isolate, length, &raw mut no_gc, allocation, kTaggedAligned), SourceLocation::CurrentIfDebug());
+        let array = internal_Cast_T_SourceLocation_520_d4b93::<Self, Self>(<PrimitiveArrayBase<Self, f64>>::internal_Allocate_Isolate_Isolate_ptr_u32_optional_DisallowGarbageCollect_3b840(isolate, length, &raw mut no_gc, allocation, kTaggedAligned), SourceLocation::CurrentIfDebug());
         for i in 0..length {
             Self::set(
                 array.internal_op_arrow_const_e867b().op_arrow(),
@@ -445,11 +445,7 @@ impl FixedDoubleArray {
     }
 
     #[inline]
-    pub unsafe fn get(
-        array: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
-        index: u32,
-        isolate: *mut Isolate,
-    ) -> Handle<Object> {
+    pub unsafe fn get(array: internal_Tagged_c3d49<Self>, index: u32, isolate: *mut Isolate) -> Handle<Object> {
         if Self::is_the_hole(array.op_arrow(), index) {
             Handle::<Object>::new_T_172::<TheHole>(FactoryBase::<Factory>::internal_the_hole_value_53af7(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -535,7 +531,7 @@ impl FixedDoubleArray {
         MemMove(
             (Self::values(this) as *mut UnalignedDoubleMember).offset(dst_index as isize) as *mut rt::c_void,
             (Self::values(this) as *mut UnalignedDoubleMember).offset(src_index as isize) as *const rt::c_void,
-            len.wrapping_mul(PrimitiveArrayBase_FixedDoubleArray_f64::kElementSize as u32) as usize,
+            len.wrapping_mul(<PrimitiveArrayBase<Self, f64>>::kElementSize as u32) as usize,
         );
     }
 
@@ -563,9 +559,9 @@ impl ByteArray {
             );
         }
         let mut no_gc = __Cr_optional_15d95::<internal_PerThreadAssertScopeEmpty_a2f5d<false>>::__Cr_new_0c043();
-        let result = internal_Cast_T_SourceLocation_520_d4b93::<Self, Self>(PrimitiveArrayBase_ByteArray_u8::internal_Allocate_Isolate_Isolate_ptr_u32_optional_DisallowGarbageCollect_8a1fe(isolate, length, &raw mut no_gc, allocation, alignment), SourceLocation::CurrentIfDebug());
-        let padding_size = PrimitiveArrayBase_ByteArray_u8::internal_SizeFor_i32_899b3(length as i32)
-            .wrapping_sub(PrimitiveArrayBase_ByteArray_u8::internal_OffsetOfElementAt_i32_f163e(length as i32));
+        let result = internal_Cast_T_SourceLocation_520_d4b93::<Self, Self>(<PrimitiveArrayBase<Self, u8>>::internal_Allocate_Isolate_Isolate_ptr_u32_optional_DisallowGarbageCollect_8a1fe(isolate, length, &raw mut no_gc, allocation, alignment), SourceLocation::CurrentIfDebug());
+        let padding_size = <PrimitiveArrayBase<Self, u8>>::internal_SizeFor_i32_899b3(length as i32)
+            .wrapping_sub(<PrimitiveArrayBase<Self, u8>>::internal_OffsetOfElementAt_i32_f163e(length as i32));
         rt::memset(
             (Self::values(result.internal_op_arrow_const_e867b().op_arrow()) as *mut u8).offset(length as isize)
                 as *mut rt::c_void,
@@ -590,9 +586,9 @@ impl ByteArray {
             );
         }
         let mut no_gc = __Cr_optional_15d95::<internal_PerThreadAssertScopeEmpty_a2f5d<false>>::__Cr_new_0c043();
-        let result = internal_Cast_T_SourceLocation_520_d4b93::<Self, Self>(PrimitiveArrayBase_ByteArray_u8::internal_Allocate_LocalIsolate_LocalIsolate_ptr_u32_optional_DisallowGarbageCo_8f24e(isolate, length, &raw mut no_gc, allocation, alignment), SourceLocation::CurrentIfDebug());
-        let padding_size = PrimitiveArrayBase_ByteArray_u8::internal_SizeFor_i32_899b3(length as i32)
-            .wrapping_sub(PrimitiveArrayBase_ByteArray_u8::internal_OffsetOfElementAt_i32_f163e(length as i32));
+        let result = internal_Cast_T_SourceLocation_520_d4b93::<Self, Self>(<PrimitiveArrayBase<Self, u8>>::internal_Allocate_LocalIsolate_LocalIsolate_ptr_u32_optional_DisallowGarbageCo_8f24e(isolate, length, &raw mut no_gc, allocation, alignment), SourceLocation::CurrentIfDebug());
+        let padding_size = <PrimitiveArrayBase<Self, u8>>::internal_SizeFor_i32_899b3(length as i32)
+            .wrapping_sub(<PrimitiveArrayBase<Self, u8>>::internal_OffsetOfElementAt_i32_f163e(length as i32));
         rt::memset(
             (Self::values(result.internal_op_arrow_const_e867b().op_arrow()) as *mut u8).offset(length as isize)
                 as *mut rt::c_void,
@@ -781,14 +777,10 @@ impl FixedIntegerArrayBase<u16, ByteArray> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct PrimitiveArrayBase<Derived, ElementT_, Super> {
+pub struct PrimitiveArrayBase<Derived, ElementT_, Super = FixedArrayBase> {
     pub base: Super,
     pub _of: std::marker::PhantomData<(Derived, ElementT_)>,
 }
-
-pub type PrimitiveArrayBase_ByteArray_u8 = PrimitiveArrayBase<ByteArray, u8, FixedArrayBase>;
-
-pub type PrimitiveArrayBase_FixedDoubleArray_f64 = PrimitiveArrayBase<FixedDoubleArray, f64, FixedArrayBase>;
 
 pub type PrimitiveArrayBase_TrustedByteArray_4388 = PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>;
 
@@ -802,7 +794,7 @@ impl<Derived: Copy, ElementT_: Copy, Super: Copy> PrimitiveArrayBase<Derived, El
 
 pub const kElementSize: i32 = size_of::<u8>() as i32;
 
-impl<Derived: Copy, ElementT_: Copy> PrimitiveArrayBase<Derived, ElementT_, FixedArrayBase> {
+impl<Derived: Copy, ElementT_: Copy> PrimitiveArrayBase<Derived, ElementT_> {
     #[inline]
     pub unsafe fn set_capacity(this: *mut Self, value: u32, tag: ReleaseStoreTag) {
         FixedArrayBase::set_length_ReleaseStoreTag(this as *mut FixedArrayBase, value, tag);
@@ -817,7 +809,7 @@ pub const kMaxLength: u32 = kMaxFixedArrayCapacity;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FixedDoubleArray {
-    pub base: PrimitiveArrayBase_FixedDoubleArray_f64,
+    pub base: PrimitiveArrayBase<FixedDoubleArray, f64>,
     pub flexible_array_member_data_: [UnalignedDoubleMember; 0],
 }
 
@@ -836,7 +828,7 @@ impl FixedDoubleArray {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ByteArray {
-    pub base: PrimitiveArrayBase_ByteArray_u8,
+    pub base: PrimitiveArrayBase<ByteArray, u8>,
     pub flexible_array_member_data_: [u8; 0],
 }
 

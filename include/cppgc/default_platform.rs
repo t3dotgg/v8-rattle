@@ -34,9 +34,8 @@ pub struct DefaultPlatform_vtable {
     pub delete: unsafe fn(*mut DefaultPlatform),
     pub GetPageAllocator: unsafe fn(*mut DefaultPlatform) -> *mut PageAllocator,
     pub MonotonicallyIncreasingTime: unsafe fn(*mut DefaultPlatform) -> f64,
-    pub GetForegroundTaskRunner: unsafe fn(*mut DefaultPlatform) -> shared_ptr<TaskRunner, *mut TaskRunner>,
-    pub GetForegroundTaskRunner_2:
-        unsafe fn(*mut DefaultPlatform, TaskPriority) -> shared_ptr<TaskRunner, *mut TaskRunner>,
+    pub GetForegroundTaskRunner: unsafe fn(*mut DefaultPlatform) -> shared_ptr<TaskRunner>,
+    pub GetForegroundTaskRunner_2: unsafe fn(*mut DefaultPlatform, TaskPriority) -> shared_ptr<TaskRunner>,
     pub PostJob: unsafe fn(*mut DefaultPlatform, TaskPriority, usize) -> unique_ptr_JobHandle,
     pub GetTracingController: unsafe fn(*mut DefaultPlatform) -> *mut TracingController,
 }
@@ -101,10 +100,7 @@ impl DefaultPlatform {
     }
 
     #[inline]
-    pub unsafe fn GetForegroundTaskRunner(
-        this: *mut Self,
-        priority: TaskPriority,
-    ) -> shared_ptr<TaskRunner, *mut TaskRunner> {
+    pub unsafe fn GetForegroundTaskRunner(this: *mut Self, priority: TaskPriority) -> shared_ptr<TaskRunner> {
         // V8's default platform creates a new task runner when passed the
         // `v8::Isolate` pointer the first time. For non-default platforms this will
         // require getting the appropriate task runner.

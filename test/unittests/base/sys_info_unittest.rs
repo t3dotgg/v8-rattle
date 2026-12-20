@@ -6,7 +6,7 @@
 
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_33c1_a33c1, make_unique_T_712, unique_ptr_5ea0, unique_ptr_7813};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::sys_info::SysInfo;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
     CmpHelperLE_i32_isize, CmpHelperLT_i32_i32, CmpHelperLT_i32_isize,
@@ -99,11 +99,11 @@ pub static SysInfoTest_NumberOfProcessors_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_SysInfoTest_NumberOfProcessors_Test_test_info_() {
     *SysInfoTest_NumberOfProcessors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7813);
-        string::ctor_0(t_1.p(), c"SysInfoTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SysInfoTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NumberOfProcessors".as_ptr(),
@@ -113,7 +113,7 @@ pub unsafe fn start_SysInfoTest_NumberOfProcessors_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/sys-info-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -228,11 +228,11 @@ pub static SysInfoTest_AmountOfPhysicalMemory_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_SysInfoTest_AmountOfPhysicalMemory_Test_test_info_() {
     *SysInfoTest_AmountOfPhysicalMemory_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_5ea0);
-            string::ctor_0(t_1.p(), c"SysInfoTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SysInfoTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"AmountOfPhysicalMemory".as_ptr(),
@@ -242,7 +242,7 @@ pub unsafe fn start_SysInfoTest_AmountOfPhysicalMemory_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/base/sys-info-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -355,11 +355,11 @@ pub static SysInfoTest_AmountOfVirtualMemory_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_SysInfoTest_AmountOfVirtualMemory_Test_test_info_() {
     *SysInfoTest_AmountOfVirtualMemory_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_33c1_a33c1);
-            string::ctor_0(t_1.p(), c"SysInfoTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SysInfoTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"AmountOfVirtualMemory".as_ptr(),
@@ -369,7 +369,7 @@ pub unsafe fn start_SysInfoTest_AmountOfVirtualMemory_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/base/sys-info-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),

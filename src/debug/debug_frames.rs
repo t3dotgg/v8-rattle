@@ -31,7 +31,7 @@ use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::wasm::wasm_objects::WasmTrustedInstanceData;
 
 impl FrameInspector {
@@ -160,7 +160,7 @@ impl RedirectActiveFunctions {
     pub unsafe fn ctor(
         this: *mut Self,
         isolate: *mut Isolate,
-        shared: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        shared: internal_Tagged_c3d49<SharedFunctionInfo>,
         mode: RedirectActiveFunctions_Mode,
     ) {
         *(this as *mut ThreadVisitor) = ThreadVisitor::new();
@@ -183,8 +183,7 @@ impl RedirectActiveFunctions {
                     if Debug::ShouldRestartFrame(Isolate::debug(isolate), StackFrame::id(frame as *const StackFrame)) {
                         break 'next;
                     }
-                    let function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> =
-                        JavaScriptFrame::function(frame);
+                    let function: internal_Tagged_c3d49<JSFunction> = JavaScriptFrame::function(frame);
                     if !StackFrame::is_interpreted(frame as *const StackFrame) {
                         break 'next;
                     }
@@ -258,7 +257,7 @@ pub struct RedirectActiveFunctions_vtable {
 #[derive(Clone, Copy)]
 pub struct RedirectActiveFunctions {
     pub base: ThreadVisitor,
-    pub shared_: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+    pub shared_: internal_Tagged_c3d49<SharedFunctionInfo>,
     pub mode_: RedirectActiveFunctions_Mode,
 }
 

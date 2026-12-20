@@ -349,7 +349,7 @@ impl Variable {
     pub const kHasHoleCheckUseInDifferentClosureScope: Variable_ForceHoleInitializationFlag = 1 << 0;
     pub const kHasHoleCheckUseInSameClosureScope: Variable_ForceHoleInitializationFlag = 1 << 1;
     pub const kHasHoleCheckUseInUnknownScope: Variable_ForceHoleInitializationFlag =
-        Variable::kHasHoleCheckUseInDifferentClosureScope | Variable::kHasHoleCheckUseInSameClosureScope;
+        Self::kHasHoleCheckUseInDifferentClosureScope | Self::kHasHoleCheckUseInSameClosureScope;
 
     #[inline]
     pub unsafe fn force_hole_initialization_flag_field(this: *const Self) -> Variable_ForceHoleInitializationFlag {

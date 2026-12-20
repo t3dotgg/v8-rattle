@@ -268,12 +268,15 @@ class Build:
     def modules(self):
         """A folder with the crate as one: links to the source, and beside them what the generators write."""
         os.makedirs(self.crate, exist_ok=True)
+        wanted = {it for it in os.listdir(source) if it.endswith('.rs') or os.path.exists(f'{source}/{it}/mod.rs')}
         for it in os.listdir(self.crate):
-            if it not in generated and not os.path.exists(f'{source}/{it}'):
-                os.remove(f'{self.crate}/{it}')
-        for it in os.listdir(source):
-            if (it.endswith('.rs') or os.path.exists(f'{source}/{it}/mod.rs')) and not os.path.islink(f'{self.crate}/{it}'):
-                os.symlink(f'{source}/{it}', f'{self.crate}/{it}')
+            link = f'{self.crate}/{it}'
+            if it in wanted and os.path.islink(link) and os.readlink(link) == f'{source}/{it}':
+                wanted.remove(it)
+            elif it not in generated:  # Another worktree may have used the same --out.
+                os.remove(link)
+        for it in wanted:
+            os.symlink(f'{source}/{it}', f'{self.crate}/{it}')
 
     def of_profile(self):
         """The profile with the numbers that the compiler has for the functions of this source: what it optimizes by, and the order of the code. And the tool for the order."""

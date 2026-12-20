@@ -10,7 +10,7 @@ use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base
 use crate::lib::__vector::vector::vector_Symbol_ptr;
 use crate::lib::ctype::{isdigit, isspace};
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::contextual::ContextualVariable_Scope;
 use crate::src::torque::earley_parser::{DefaultAction, Grammar, ParseResult, ParseResultIterator, Rule, Symbol};
 use crate::src::torque::source_positions::{CurrentSourceFile, SourceFileMap, SourceId};
@@ -34,14 +34,14 @@ pub unsafe fn MakeBinop_minus(
     // std::string. This is possible, but requires adding int to the list of
     // supported ParseResult types in torque-parser.cc. To avoid changing that
     // code, we use std::string here, which is already used in the Torque parser.
-    let mut a = rt::room!(string);
+    let mut a = rt::room!(basic_string<i8>);
     ParseResultIterator::NextAs_string(&raw mut a, child_results);
     let _a = rt::guard(&raw mut a);
-    let mut b = rt::room!(string);
+    let mut b = rt::room!(basic_string<i8>);
     ParseResultIterator::NextAs_string(&raw mut b, child_results);
     let _b = rt::guard(&raw mut b);
     *ret = {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::temp!(t_2, ParseResult);
         to_string_i32(
             t_1.p(),
@@ -63,14 +63,14 @@ pub unsafe fn MakeBinop_mul(
     // std::string. This is possible, but requires adding int to the list of
     // supported ParseResult types in torque-parser.cc. To avoid changing that
     // code, we use std::string here, which is already used in the Torque parser.
-    let mut a = rt::room!(string);
+    let mut a = rt::room!(basic_string<i8>);
     ParseResultIterator::NextAs_string(&raw mut a, child_results);
     let _a = rt::guard(&raw mut a);
-    let mut b = rt::room!(string);
+    let mut b = rt::room!(basic_string<i8>);
     ParseResultIterator::NextAs_string(&raw mut b, child_results);
     let _b = rt::guard(&raw mut b);
     *ret = {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::temp!(t_2, ParseResult);
         to_string_i32(
             t_1.p(),
@@ -92,14 +92,14 @@ pub unsafe fn MakeBinop_plus(
     // std::string. This is possible, but requires adding int to the list of
     // supported ParseResult types in torque-parser.cc. To avoid changing that
     // code, we use std::string here, which is already used in the Torque parser.
-    let mut a = rt::room!(string);
+    let mut a = rt::room!(basic_string<i8>);
     ParseResultIterator::NextAs_string(&raw mut a, child_results);
     let _a = rt::guard(&raw mut a);
-    let mut b = rt::room!(string);
+    let mut b = rt::room!(basic_string<i8>);
     ParseResultIterator::NextAs_string(&raw mut b, child_results);
     let _b = rt::guard(&raw mut b);
     *ret = {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::temp!(t_2, ParseResult);
         to_string_i32(
             t_1.p(),
@@ -188,8 +188,8 @@ impl SimpleArithmeticGrammar {
         {
             let mut t_8 = rt::room!([*mut Symbol; 1]);
             rt::temp!(t_4, vector_Symbol_ptr);
-            rt::temp!(t_6, string);
-            rt::temp!(t_7, string);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
             let mut t_9 = rt::room!([*mut Symbol; 3]);
             rt::temp!(t_5, vector_Symbol_ptr);
             rt::temp!(t_10, [Rule; 2]);
@@ -211,12 +211,16 @@ impl SimpleArithmeticGrammar {
                             t_5.p(),
                             initializer_list::<*mut Symbol> {
                                 __begin_: {
-                                    string::ctor_0(t_6.p(), c"(".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    <basic_string<i8>>::ctor_0(t_6.p(), c"(".as_ptr(), rt::zeroed!(allocator<i8>));
                                     t_9 = [
                                         Grammar::Token(this as *mut Grammar, t_6.live()),
                                         &raw mut (*this).sum_expression,
                                         Grammar::Token(this as *mut Grammar, {
-                                            string::ctor_0(t_7.p(), c")".as_ptr(), rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(
+                                                t_7.p(),
+                                                c")".as_ptr(),
+                                                rt::zeroed!(allocator<i8>),
+                                            );
                                             t_7.live()
                                         }),
                                     ];
@@ -238,7 +242,7 @@ impl SimpleArithmeticGrammar {
         {
             let mut t_14 = rt::room!([*mut Symbol; 1]);
             rt::temp!(t_11, vector_Symbol_ptr);
-            rt::temp!(t_13, string);
+            rt::temp!(t_13, basic_string<i8>);
             let mut t_15 = rt::room!([*mut Symbol; 3]);
             rt::temp!(t_12, vector_Symbol_ptr);
             rt::temp!(t_16, [Rule; 2]);
@@ -260,7 +264,7 @@ impl SimpleArithmeticGrammar {
                             t_12.p(),
                             initializer_list::<*mut Symbol> {
                                 __begin_: {
-                                    string::ctor_0(t_13.p(), c"*".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    <basic_string<i8>>::ctor_0(t_13.p(), c"*".as_ptr(), rt::zeroed!(allocator<i8>));
                                     t_15 = [
                                         &raw mut (*this).mul_expression,
                                         Grammar::Token(this as *mut Grammar, t_13.live()),
@@ -284,10 +288,10 @@ impl SimpleArithmeticGrammar {
         {
             let mut t_22 = rt::room!([*mut Symbol; 1]);
             rt::temp!(t_17, vector_Symbol_ptr);
-            rt::temp!(t_19, string);
+            rt::temp!(t_19, basic_string<i8>);
             let mut t_23 = rt::room!([*mut Symbol; 3]);
             rt::temp!(t_18, vector_Symbol_ptr);
-            rt::temp!(t_21, string);
+            rt::temp!(t_21, basic_string<i8>);
             let mut t_24 = rt::room!([*mut Symbol; 3]);
             rt::temp!(t_20, vector_Symbol_ptr);
             rt::temp!(t_25, [Rule; 3]);
@@ -309,7 +313,7 @@ impl SimpleArithmeticGrammar {
                             t_18.p(),
                             initializer_list::<*mut Symbol> {
                                 __begin_: {
-                                    string::ctor_0(t_19.p(), c"+".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    <basic_string<i8>>::ctor_0(t_19.p(), c"+".as_ptr(), rt::zeroed!(allocator<i8>));
                                     t_23 = [
                                         &raw mut (*this).sum_expression,
                                         Grammar::Token(this as *mut Grammar, t_19.live()),
@@ -330,7 +334,7 @@ impl SimpleArithmeticGrammar {
                             t_20.p(),
                             initializer_list::<*mut Symbol> {
                                 __begin_: {
-                                    string::ctor_0(t_21.p(), c"-".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    <basic_string<i8>>::ctor_0(t_21.p(), c"-".as_ptr(), rt::zeroed!(allocator<i8>));
                                     t_24 = [
                                         &raw mut (*this).sum_expression,
                                         Grammar::Token(this as *mut Grammar, t_21.live()),
@@ -409,23 +413,23 @@ impl EarleyParser_SimpleArithmetic_Test {
         let _source_file_map = rt::guard(source_file_map);
         rt::local!(current_source_file, ContextualVariable_Scope<CurrentSourceFile, SourceId>);
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"dummy_filename".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"dummy_filename".as_ptr(), rt::zeroed!(allocator<i8>));
             ContextualVariable_Scope::<CurrentSourceFile, SourceId>::ctor_SourceId_ref(
                 current_source_file,
                 SourceFileMap::AddSource(t_1.live()),
             );
         }
         let _current_source_file = rt::guard(current_source_file);
-        rt::local!(result1, string);
+        rt::local!(result1, basic_string<i8>);
         {
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>);
             Grammar::Parse(t_2.p(), grammar as *mut Grammar, {
-                string::ctor_0(t_3.p(), c"-5 - 5 + (3 + 5) * 2".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"-5 - 5 + (3 + 5) * 2".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             });
-            string::__Cr_ctor_string_ref_366d5(
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
                 result1,
                 ParseResult::Cast_string(
                     __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::__Cr_op_arrow_85e75(
@@ -463,15 +467,19 @@ impl EarleyParser_SimpleArithmetic_Test {
                 return;
             }
         }
-        rt::local!(result2, string);
+        rt::local!(result2, basic_string<i8>);
         {
-            rt::temp!(t_8, string);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_7, __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>);
             Grammar::Parse(t_7.p(), grammar as *mut Grammar, {
-                string::ctor_0(t_8.p(), c"((-1 + (1) * 2 + 3 - 4 * 5 + -6 * 7))".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(
+                    t_8.p(),
+                    c"((-1 + (1) * 2 + 3 - 4 * 5 + -6 * 7))".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 t_8.live()
             });
-            string::__Cr_ctor_string_ref_366d5(
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
                 result2,
                 ParseResult::Cast_string(
                     __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::__Cr_op_arrow_85e75(
@@ -516,11 +524,11 @@ pub static EarleyParser_SimpleArithmetic_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_EarleyParser_SimpleArithmetic_Test_test_info_() {
     *EarleyParser_SimpleArithmetic_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8bbc);
-        string::ctor_0(t_1.p(), c"EarleyParser".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EarleyParser".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimpleArithmetic".as_ptr(),
@@ -530,7 +538,7 @@ pub unsafe fn start_EarleyParser_SimpleArithmetic_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/earley-parser-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

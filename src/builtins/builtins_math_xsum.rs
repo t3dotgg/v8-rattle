@@ -100,6 +100,7 @@ impl Xsum {
         // Search for the uppermost non-zero chunk.
         // Unrolling the check for the first few chunks (66, 65, 64)
         // so that the loop can handle groups of 4 starting from 63.
+        const { assert!(Self::kSchunks == 67, "Logic assumes kSchunks is 67") };
         'once: {
             if *__Cr_array_b7f31::<isize, 67>::op_index(&raw mut (*this).chunk_, u as usize) != 0 {
                 break 'once;

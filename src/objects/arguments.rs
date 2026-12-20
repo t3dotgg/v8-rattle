@@ -12,10 +12,8 @@ use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::objects::{UPDATE_WRITE_BARRIER, WriteBarrierMode};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::struct_::Struct;
-use crate::src::objects::tagged::{Tagged_803d, Tagged_HeapObject, Tagged_Union_Smi_Hole, internal_Tagged_c3d49};
-use crate::src::objects::tagged_field::{
-    TaggedMember_7e2d, TaggedMember_Context, TaggedMember_Smi, TaggedMember_Union_Smi_Hole,
-};
+use crate::src::objects::tagged::{Tagged_803d, Tagged_Union_Smi_Hole, internal_Tagged_c3d49};
+use crate::src::objects::tagged_field::{TaggedMember, TaggedMember_7e2d, TaggedMember_Union_Smi_Hole};
 use rt::offset_of;
 
 impl AliasedArgumentsEntry {
@@ -26,7 +24,7 @@ impl AliasedArgumentsEntry {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness, aliased_context_slot: i32) {
         Struct::ctor(this as *mut Struct, AllocationWitness::roots(witness).aliased_arguments_entry_map());
-        TaggedMember_Smi::internal_ctor_Tagged_Smi_daa5d(
+        <TaggedMember<Smi>>::internal_ctor_Tagged_Smi_daa5d(
             &raw mut (*this).aliased_context_slot_,
             Smi::FromInt(aliased_context_slot),
         );
@@ -40,17 +38,13 @@ impl AliasedArgumentsEntry {
 
 impl SloppyArgumentsElements {
     #[inline]
-    pub unsafe fn context(this: *const Self) -> internal_Tagged_c3d49<Context, Tagged_HeapObject> {
+    pub unsafe fn context(this: *const Self) -> internal_Tagged_c3d49<Context> {
         (*this).context_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn set_context(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_Context::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_context(this: *mut Self, value: internal_Tagged_c3d49<Context>, mode: WriteBarrierMode) {
+        <TaggedMember<Context>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).context_,
             &raw mut (*this).base.base.base,
             value,
@@ -149,7 +143,7 @@ impl JSStrictArgumentsObject {
 #[derive(Clone, Copy)]
 pub struct AliasedArgumentsEntry {
     pub base: Struct,
-    pub aliased_context_slot_: TaggedMember_Smi,
+    pub aliased_context_slot_: TaggedMember<Smi>,
 }
 
 #[repr(C)]
@@ -157,7 +151,7 @@ pub struct AliasedArgumentsEntry {
 pub struct SloppyArgumentsElements {
     pub base: TaggedArrayBase_bd90,
     /// length_ / optional_padding_ live in FixedArrayBase.
-    pub context_: TaggedMember_Context,
+    pub context_: TaggedMember<Context>,
     pub arguments_: TaggedMember_7e2d,
     pub flexible_array_member_data_: [TaggedMember_Union_Smi_Hole; 0],
 }

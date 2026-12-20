@@ -6,7 +6,8 @@
 
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::src::base::vector::{base_VectorOf_T_256_de741, base_Vector_d161b};
-use crate::src::base::vlq::{VLQEncode_Lambda, base_VLQEncodeUnsigned_Lambda_Lambda_ref_u32_23_22ef4};
+use crate::src::base::vlq::{VLQEncode_Lambda, base_VLQEncodeUnsigned_Lambda_Lambda_ref_u32_23_22ef4, kDataMask};
+use crate::src::codegen::register_base::kNumRegisters;
 use crate::src::codegen::x64::register_x64::{Register, XMMRegister};
 use crate::src::common::globals::{CreateArgumentsType, kSystemPointerSize};
 use crate::src::deoptimizer::translated_state::kNoWasmReturnKind;
@@ -1281,6 +1282,7 @@ impl FrameTranslationBuilder {
     }
 
     pub unsafe fn StoreRegister_TranslationOpcode(this: *mut Self, opcode: TranslationOpcode, reg: Register) {
+        const { assert!((kNumRegisters as i32 - 1) as u32 <= kDataMask) };
         Self::Add_SmallUnsignedOperand(this, opcode, SmallUnsignedOperand::new(reg.base.code() as u8 as u32));
     }
 

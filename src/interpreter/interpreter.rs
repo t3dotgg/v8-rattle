@@ -40,7 +40,7 @@ use crate::src::objects::code::Code;
 use crate::src::objects::objects::UPDATE_WRITE_BARRIER;
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::parsing::parse_info::ParseInfo;
 use crate::src::utils::ostreams::StdoutStream;
 use crate::src::zone::accounting_allocator::AccountingAllocator;
@@ -141,7 +141,7 @@ impl Interpreter {
         this: *mut Self,
         bytecode: Bytecode,
         operand_scale: OperandScale,
-    ) -> internal_Tagged_c3d49<Code, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<Code> {
         let builtin = BuiltinIndexFromBytecode(bytecode, operand_scale);
         Builtins::code(Isolate::builtins((*this).isolate_), builtin)
     }
@@ -151,7 +151,7 @@ impl Interpreter {
         this: *mut Self,
         bytecode: Bytecode,
         operand_scale: OperandScale,
-        handler: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        handler: internal_Tagged_c3d49<Code>,
     ) {
         let index = Self::GetDispatchTableIndex(bytecode, operand_scale);
         *(&raw mut (*this).dispatch_table_ as *mut usize).add(index) = Code::instruction_start(handler.op_arrow());

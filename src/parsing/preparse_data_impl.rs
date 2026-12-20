@@ -13,7 +13,7 @@ use crate::src::common::globals::LanguageMode;
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::handles::handles::Handle;
 use crate::src::objects::shared_function_info::PreparseData;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::parsing::preparse_data::{ConsumedPreparseData, PreparseDataBuilder_ByteData, ProducedPreparseData};
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
@@ -75,9 +75,6 @@ pub struct BaseConsumedPreparseData<Data> {
     pub child_index_: i32,
 }
 
-pub type BaseConsumedPreparseData_Tagged_PreparseData =
-    BaseConsumedPreparseData<internal_Tagged_c3d49<PreparseData, Tagged_HeapObject>>;
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BaseConsumedPreparseData_vtable<Data> {
@@ -100,17 +97,14 @@ pub struct BaseConsumedPreparseData_vtable<Data> {
     pub GetChildData: unsafe fn(*mut BaseConsumedPreparseData<Data>, *mut Zone, i32) -> *mut ProducedPreparseData,
 }
 
-pub type BaseConsumedPreparseData_Tagged_PreparseData_vtable =
-    BaseConsumedPreparseData_vtable<internal_Tagged_c3d49<PreparseData, Tagged_HeapObject>>;
-
-pub static BaseConsumedPreparseData_Tagged_PreparseData_VTABLE: rt::Const<(rt::VTable<BaseConsumedPreparseData_Tagged_PreparseData_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: BaseConsumedPreparseData_Tagged_PreparseData_vtable { destroy: BaseConsumedPreparseData_Tagged_PreparseData::internal_dtor_7a00a, delete: |p0| unsafe {
-        BaseConsumedPreparseData_Tagged_PreparseData::internal_dtor_7a00a(p0);
+pub static BaseConsumedPreparseData_Tagged_PreparseData_VTABLE: rt::Const<(rt::VTable<BaseConsumedPreparseData_vtable<internal_Tagged_c3d49<PreparseData>>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: BaseConsumedPreparseData_vtable::<internal_Tagged_c3d49<PreparseData>> { destroy: BaseConsumedPreparseData::<internal_Tagged_c3d49<PreparseData>>::internal_dtor_7a00a, delete: |p0| unsafe {
+        BaseConsumedPreparseData::<internal_Tagged_c3d49<PreparseData>>::internal_dtor_7a00a(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, GetDataForSkippableFunction: BaseConsumedPreparseData_Tagged_PreparseData::internal_GetDataForSkippableFunction_Zone_ptr_i32_i32_ptr_i32_ptr_i32_ptr_i32_ptr_bo_f913e, RestoreScopeAllocationData: BaseConsumedPreparseData_Tagged_PreparseData::internal_RestoreScopeAllocationData_DeclarationScope_ptr_AstValueFactory_ptr_Zone_p_b322f, GetScopeData: |p0| rt::pure_virtual(), GetChildData: |p0, p1, p2| rt::pure_virtual() } },
+    }, GetDataForSkippableFunction: BaseConsumedPreparseData::<internal_Tagged_c3d49<PreparseData>>::internal_GetDataForSkippableFunction_Zone_ptr_i32_i32_ptr_i32_ptr_i32_ptr_i32_ptr_bo_f913e, RestoreScopeAllocationData: BaseConsumedPreparseData::<internal_Tagged_c3d49<PreparseData>>::internal_RestoreScopeAllocationData_DeclarationScope_ptr_AstValueFactory_ptr_Zone_p_b322f, GetScopeData: |p0| rt::pure_virtual(), GetChildData: |p0, p1, p2| rt::pure_virtual() } },
 ));
 
-impl BaseConsumedPreparseData_Tagged_PreparseData {
+impl BaseConsumedPreparseData<internal_Tagged_c3d49<PreparseData>> {
     #[inline]
     pub unsafe fn internal_dtor_7a00a(this: *mut Self) {
         (*this).base.vptr =
@@ -124,9 +118,9 @@ impl BaseConsumedPreparseData_Tagged_PreparseData {
         let mut this = Self {
             base: ConsumedPreparseData::new(),
             scope_data_: __Cr_unique_ptr_ByteData_512b4::new_165(rt::new_at(
-                rt::operator_new(size_of::<BaseConsumedPreparseData_Tagged_PreparseData_ByteData>())
-                    as *mut BaseConsumedPreparseData_Tagged_PreparseData_ByteData,
-                BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_new_9c199(),
+                rt::operator_new(size_of::<BaseConsumedPreparseData_ByteData<internal_Tagged_c3d49<PreparseData>>>())
+                    as *mut BaseConsumedPreparseData_ByteData<internal_Tagged_c3d49<PreparseData>>,
+                BaseConsumedPreparseData_ByteData::<internal_Tagged_c3d49<PreparseData>>::internal_new_9c199(),
             )),
             child_index_: 0,
         };
@@ -175,18 +169,10 @@ pub struct BaseConsumedPreparseData_ByteData<Data> {
     pub stored_byte_: u8,
 }
 
-pub type BaseConsumedPreparseData_Tagged_PreparseData_ByteData =
-    BaseConsumedPreparseData_ByteData<internal_Tagged_c3d49<PreparseData, Tagged_HeapObject>>;
-
-impl BaseConsumedPreparseData_Tagged_PreparseData_ByteData {
+impl BaseConsumedPreparseData_ByteData<internal_Tagged_c3d49<PreparseData>> {
     #[inline]
     pub unsafe fn internal_new_9c199() -> Self {
-        Self {
-            data_: internal_Tagged_c3d49::<PreparseData, Tagged_HeapObject>::new(),
-            index_: 0,
-            stored_quarters_: 0,
-            stored_byte_: 0,
-        }
+        Self { data_: <internal_Tagged_c3d49<PreparseData>>::new(), index_: 0, stored_quarters_: 0, stored_byte_: 0 }
     }
 
     #[inline]
@@ -327,9 +313,6 @@ pub struct BaseConsumedPreparseData_ByteData_ReadingScope<Data> {
     pub consumed_data_: *mut BaseConsumedPreparseData_ByteData<Data>,
 }
 
-pub type BaseConsumedPreparseData_Tagged_PreparseData_ByteData_ReadingScope =
-    BaseConsumedPreparseData_ByteData_ReadingScope<internal_Tagged_c3d49<PreparseData, Tagged_HeapObject>>;
-
 impl<Data: Copy> BaseConsumedPreparseData_ByteData_ReadingScope<Data> {
     #[inline]
     pub unsafe fn new_ByteData_ptr(consumed_data: *mut BaseConsumedPreparseData_ByteData<Data>, data: Data) -> Self {
@@ -339,10 +322,10 @@ impl<Data: Copy> BaseConsumedPreparseData_ByteData_ReadingScope<Data> {
     }
 }
 
-impl BaseConsumedPreparseData_Tagged_PreparseData_ByteData_ReadingScope {
+impl BaseConsumedPreparseData_ByteData_ReadingScope<internal_Tagged_c3d49<PreparseData>> {
     #[inline]
     pub unsafe fn new_BaseConsumedPreparseData_Tagged_PreparseData_ptr(
-        parent: *mut BaseConsumedPreparseData_Tagged_PreparseData,
+        parent: *mut BaseConsumedPreparseData<internal_Tagged_c3d49<PreparseData>>,
     ) -> Self {
         Self::new_ByteData_ptr(
             (*parent).scope_data_.get(),
@@ -365,7 +348,7 @@ impl BaseConsumedPreparseData_ByteData_ReadingScope<ZoneVectorWrapper> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OnHeapConsumedPreparseData {
-    pub base: BaseConsumedPreparseData_Tagged_PreparseData,
+    pub base: BaseConsumedPreparseData<internal_Tagged_c3d49<PreparseData>>,
     pub isolate_: *mut LocalIsolate,
     pub data_: Handle<PreparseData>,
 }
@@ -388,8 +371,7 @@ pub struct OnHeapConsumedPreparseData_vtable {
     ) -> *mut ProducedPreparseData,
     pub RestoreScopeAllocationData:
         unsafe fn(*mut OnHeapConsumedPreparseData, *mut DeclarationScope, *mut AstValueFactory, *mut Zone),
-    pub GetScopeData:
-        unsafe fn(*mut OnHeapConsumedPreparseData) -> internal_Tagged_c3d49<PreparseData, Tagged_HeapObject>,
+    pub GetScopeData: unsafe fn(*mut OnHeapConsumedPreparseData) -> internal_Tagged_c3d49<PreparseData>,
     pub GetChildData: unsafe fn(*mut OnHeapConsumedPreparseData, *mut Zone, i32) -> *mut ProducedPreparseData,
 }
 
@@ -404,10 +386,10 @@ pub static OnHeapConsumedPreparseData_VTABLE: rt::Const<(rt::VTable<OnHeapConsum
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             GetDataForSkippableFunction: |p0, p1, p2, p3, p4, p5, p6, p7, p8| unsafe {
-                BaseConsumedPreparseData_Tagged_PreparseData::internal_GetDataForSkippableFunction_Zone_ptr_i32_i32_ptr_i32_ptr_i32_ptr_i32_ptr_bo_f913e(p0 as *mut BaseConsumedPreparseData_Tagged_PreparseData, p1, p2, p3, p4, p5, p6, p7, p8)
+                BaseConsumedPreparseData::<internal_Tagged_c3d49<PreparseData>>::internal_GetDataForSkippableFunction_Zone_ptr_i32_i32_ptr_i32_ptr_i32_ptr_i32_ptr_bo_f913e(p0 as *mut BaseConsumedPreparseData<internal_Tagged_c3d49<PreparseData>>, p1, p2, p3, p4, p5, p6, p7, p8)
             },
             RestoreScopeAllocationData: |p0, p1, p2, p3| unsafe {
-                BaseConsumedPreparseData_Tagged_PreparseData::internal_RestoreScopeAllocationData_DeclarationScope_ptr_AstValueFactory_ptr_Zone_p_b322f(p0 as *mut BaseConsumedPreparseData_Tagged_PreparseData, p1, p2, p3)
+                BaseConsumedPreparseData::<internal_Tagged_c3d49<PreparseData>>::internal_RestoreScopeAllocationData_DeclarationScope_ptr_AstValueFactory_ptr_Zone_p_b322f(p0 as *mut BaseConsumedPreparseData<internal_Tagged_c3d49<PreparseData>>, p1, p2, p3)
             },
             GetScopeData: OnHeapConsumedPreparseData::GetScopeData,
             GetChildData: OnHeapConsumedPreparseData::GetChildData,
@@ -417,8 +399,8 @@ pub static OnHeapConsumedPreparseData_VTABLE: rt::Const<(rt::VTable<OnHeapConsum
 impl OnHeapConsumedPreparseData {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        BaseConsumedPreparseData_Tagged_PreparseData::internal_dtor_7a00a(
-            this as *mut BaseConsumedPreparseData_Tagged_PreparseData,
+        BaseConsumedPreparseData::<internal_Tagged_c3d49<PreparseData>>::internal_dtor_7a00a(
+            this as *mut BaseConsumedPreparseData<internal_Tagged_c3d49<PreparseData>>,
         );
     }
 }

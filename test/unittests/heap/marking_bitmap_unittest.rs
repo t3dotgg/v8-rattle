@@ -11,7 +11,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_c1a3, unique_ptr_ccca, unique_ptr_e757, unique_ptr_f2f3, unique_ptr_fedb,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::{CmpEQImpl_usize_usize, V8_Fatal};
 use crate::src::copies::base::logging::CmpEQImpl_usize_u32;
@@ -187,11 +187,11 @@ pub static NonAtomicBitmapTest_IsZeroInitialized_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_NonAtomicBitmapTest_IsZeroInitialized_Test_test_info_() {
     *NonAtomicBitmapTest_IsZeroInitialized_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_99c9);
-        string::ctor_0(t_1.p(), c"NonAtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NonAtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsZeroInitialized".as_ptr(),
@@ -201,7 +201,7 @@ pub unsafe fn start_NonAtomicBitmapTest_IsZeroInitialized_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -318,11 +318,11 @@ pub static NonAtomicBitmapTest_Cells_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_NonAtomicBitmapTest_Cells_Test_test_info_() {
     *NonAtomicBitmapTest_Cells_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e757);
-        string::ctor_0(t_1.p(), c"NonAtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NonAtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Cells".as_ptr(),
@@ -332,7 +332,7 @@ pub unsafe fn start_NonAtomicBitmapTest_Cells_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -483,11 +483,11 @@ pub static NonAtomicBitmapTest_CellsCount_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_NonAtomicBitmapTest_CellsCount_Test_test_info_() {
     *NonAtomicBitmapTest_CellsCount_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_29d3);
-        string::ctor_0(t_1.p(), c"NonAtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NonAtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CellsCount".as_ptr(),
@@ -497,7 +497,7 @@ pub unsafe fn start_NonAtomicBitmapTest_CellsCount_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -586,7 +586,7 @@ impl NonAtomicBitmapTest_IsClean_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -599,7 +599,7 @@ impl NonAtomicBitmapTest_IsClean_Test {
                             _of: std::marker::PhantomData,
                         },
                         67,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -624,7 +624,7 @@ impl NonAtomicBitmapTest_IsClean_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -637,7 +637,7 @@ impl NonAtomicBitmapTest_IsClean_Test {
                             _of: std::marker::PhantomData,
                         },
                         69,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -659,11 +659,11 @@ pub static NonAtomicBitmapTest_IsClean_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_NonAtomicBitmapTest_IsClean_Test_test_info_() {
     *NonAtomicBitmapTest_IsClean_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c1a3);
-        string::ctor_0(t_1.p(), c"NonAtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NonAtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsClean".as_ptr(),
@@ -673,7 +673,7 @@ pub unsafe fn start_NonAtomicBitmapTest_IsClean_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1188,11 +1188,11 @@ pub static AtomicBitmapTest_Clear_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_AtomicBitmapTest_Clear_Test_test_info_() {
     *AtomicBitmapTest_Clear_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f2f3);
-        string::ctor_0(t_1.p(), c"AtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Clear".as_ptr(),
@@ -1202,7 +1202,7 @@ pub unsafe fn start_AtomicBitmapTest_Clear_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1291,11 +1291,11 @@ pub static NonAtomicBitmapTest_Clear_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_NonAtomicBitmapTest_Clear_Test_test_info_() {
     *NonAtomicBitmapTest_Clear_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1aa0_d1aa0);
-        string::ctor_0(t_1.p(), c"NonAtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NonAtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Clear".as_ptr(),
@@ -1305,7 +1305,7 @@ pub unsafe fn start_NonAtomicBitmapTest_Clear_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1395,11 +1395,11 @@ pub static AtomicBitmapTest_ClearRange1_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_AtomicBitmapTest_ClearRange1_Test_test_info_() {
     *AtomicBitmapTest_ClearRange1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2ca0);
-        string::ctor_0(t_1.p(), c"AtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClearRange1".as_ptr(),
@@ -1409,7 +1409,7 @@ pub unsafe fn start_AtomicBitmapTest_ClearRange1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1499,11 +1499,11 @@ pub static NonAtomicBitmapTest_ClearRange1_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_NonAtomicBitmapTest_ClearRange1_Test_test_info_() {
     *NonAtomicBitmapTest_ClearRange1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b828);
-        string::ctor_0(t_1.p(), c"NonAtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NonAtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClearRange1".as_ptr(),
@@ -1513,7 +1513,7 @@ pub unsafe fn start_NonAtomicBitmapTest_ClearRange1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1604,11 +1604,11 @@ pub static AtomicBitmapTest_ClearRange2_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_AtomicBitmapTest_ClearRange2_Test_test_info_() {
     *AtomicBitmapTest_ClearRange2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1b8c_ef98399a61f91b8c);
-        string::ctor_0(t_1.p(), c"AtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClearRange2".as_ptr(),
@@ -1618,7 +1618,7 @@ pub unsafe fn start_AtomicBitmapTest_ClearRange2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1708,11 +1708,11 @@ pub static NonAtomicBitmapTest_ClearRange2_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_NonAtomicBitmapTest_ClearRange2_Test_test_info_() {
     *NonAtomicBitmapTest_ClearRange2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2a57);
-        string::ctor_0(t_1.p(), c"NonAtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NonAtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClearRange2".as_ptr(),
@@ -1722,7 +1722,7 @@ pub unsafe fn start_NonAtomicBitmapTest_ClearRange2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1814,11 +1814,11 @@ pub static AtomicBitmapTest_SetAndClearRange_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_AtomicBitmapTest_SetAndClearRange_Test_test_info_() {
     *AtomicBitmapTest_SetAndClearRange_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_9648);
-            string::ctor_0(t_1.p(), c"AtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"AtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"SetAndClearRange".as_ptr(),
@@ -1828,7 +1828,7 @@ pub unsafe fn start_AtomicBitmapTest_SetAndClearRange_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1919,11 +1919,11 @@ pub static NonAtomicBitmapTest_SetAndClearRange_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_NonAtomicBitmapTest_SetAndClearRange_Test_test_info_() {
     *NonAtomicBitmapTest_SetAndClearRange_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_fedb);
-            string::ctor_0(t_1.p(), c"NonAtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"NonAtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"SetAndClearRange".as_ptr(),
@@ -1933,7 +1933,7 @@ pub unsafe fn start_NonAtomicBitmapTest_SetAndClearRange_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2088,11 +2088,11 @@ pub static NonAtomicBitmapTest_ClearMultipleRanges_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_NonAtomicBitmapTest_ClearMultipleRanges_Test_test_info_() {
     *NonAtomicBitmapTest_ClearMultipleRanges_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6d8a_76d8a);
-        string::ctor_0(t_1.p(), c"NonAtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NonAtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClearMultipleRanges".as_ptr(),
@@ -2102,7 +2102,7 @@ pub unsafe fn start_NonAtomicBitmapTest_ClearMultipleRanges_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2206,11 +2206,11 @@ pub static NonAtomicBitmapTest_TransitionMarkBit_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_NonAtomicBitmapTest_TransitionMarkBit_Test_test_info_() {
     *NonAtomicBitmapTest_TransitionMarkBit_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ccca);
-        string::ctor_0(t_1.p(), c"NonAtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NonAtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TransitionMarkBit".as_ptr(),
@@ -2220,7 +2220,7 @@ pub unsafe fn start_NonAtomicBitmapTest_TransitionMarkBit_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

@@ -167,7 +167,7 @@ use crate::src::objects::elements_kind::{
 };
 use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::feedback_vector::FeedbackVector;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_primitive_array::FixedDoubleArray;
 use crate::src::objects::hash_table::{EphemeronHashTable, HashTable, kEntryKeyIndex};
 use crate::src::objects::heap_number::HeapNumber;
@@ -2554,8 +2554,8 @@ impl MachineLoweringReducer_d739 {
                                                 this
                                             )),
                                             SignatureBuilder_MachineSignature_MachineType::Get(&raw const builder),
-                                            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-                                            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
+                                            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+                                            <Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow),
                                         );
                                         let ts_desc = TSCallDescriptor::Create(
                                             desc,
@@ -3769,7 +3769,7 @@ impl MachineLoweringReducer_d739 {
                         bound
                     } != 0
                 {
-                    let key_offset = TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(
+                    let key_offset = <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(
                         entry_index.wrapping_add(kEntryKeyIndex),
                     );
                     let key = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_LoadTaggedField_V_Object_i32_3274_94bc9::<Object>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, V::<Object>::new_T::<HeapObject>(properties), key_offset);
@@ -3788,7 +3788,7 @@ impl MachineLoweringReducer_d739 {
                                 } != 0
                             {
                                 let details_offset =
-                                    TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(
+                                    <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(
                                         entry_index.wrapping_add(NameDictionary::kEntryDetailsIndex),
                                     );
                                 let details = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_LoadTaggedField_V_Object_i32_3274_94bc9::<Smi>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, V::<Object>::new_T::<HeapObject>(properties), details_offset);
@@ -3809,10 +3809,7 @@ impl MachineLoweringReducer_d739 {
                                                 bound
                                             } != 0
                                         {
-                                            let value_offset =
-                                                TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(
-                                                    entry_index.wrapping_add(NameDictionary::kEntryValueIndex),
-                                                );
+                                            let value_offset = <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(entry_index.wrapping_add(NameDictionary::kEntryValueIndex));
                                             let value = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_LoadTaggedField_V_Object_i32_3274_94bc9::<Object>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, V::<Object>::new_T::<HeapObject>(properties), value_offset);
                                             AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_aec23::<Object>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_7c417(value));
                                         }
@@ -6701,7 +6698,7 @@ impl MachineLoweringReducer_d739 {
         frame_state: V<EagerFrameState>,
         map: OptionalV<Map>,
         maps: *const ZoneCompactSet<MapRef>,
-        flags: Flags<u8, u8>,
+        flags: Flags<u8>,
         feedback: *const FeedbackSource,
     ) -> V<None_> {
         if (*maps).is_empty() {
@@ -6892,7 +6889,7 @@ impl MachineLoweringReducer_d739 {
         let cache_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_WordPtrBitwiseAnd_ConstOrV_Word64_usize_ConstOrV_Word64_usize_595e5(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_WordPtrShiftRightLogical_ConstOrV_Word64_usize_ConstOrV_Word32_u32_1eda2(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(map_word), ConstOrV_Word32_u32::new(kTaggedSizeLog2 as u32))), ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_WordPtrConstant_usize_3031b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, (*v8_flags.p()).homomorphic_ic_count.to_u32().wrapping_sub(1) as usize)));
         let array = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_HeapConstant_HeapObject_Handle_HeapObject_2471_da2de(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, HeapObjectRef::object(&raw const homomorphic_array.base));
         let weak_map = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_WordPtrBitwiseOr_ConstOrV_Word64_usize_ConstOrV_Word64_usize_9cdb0(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(map_word), ConstOrV_Word64_usize::new(kWeakHeapObjectMask));
-        let array_entry = V::<Object>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Load_OpIndex_OptionalOpIndex_Kind_MemoryRepresentati_b2e17(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, array.base, OptionalOpIndex::new_OpIndex(cache_index.base), LoadOp_Kind::TaggedBase(), MemoryRepresentation::AnyTagged(), TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(0), kTaggedSizeLog2 as u8));
+        let array_entry = V::<Object>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Load_OpIndex_OptionalOpIndex_Kind_MemoryRepresentati_b2e17(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, array.base, OptionalOpIndex::new_OpIndex(cache_index.base), LoadOp_Kind::TaggedBase(), MemoryRepresentation::AnyTagged(), <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(0), kTaggedSizeLog2 as u8));
         {
             let mut state = rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_f57e>>);
             let mut iteration: i32 = 0;
@@ -7025,7 +7022,7 @@ impl MachineLoweringReducer_d739 {
                         let masked_repr = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_c080d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(details), ConstOrV_Word32_u32::new(repr_mask));
                         AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_DeoptimizeIf_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_5c9fb(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_920c9(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(masked_repr), ConstOrV_Word32_u32::new(expected_repr)), frame_state, deoptimize_reason::kWrongMap, feedback);
                     }
-                    AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Store_OpIndex_OptionalOpIndex_OpIndex_Kind_MemoryRepr_a8e5c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, array.base, OptionalOpIndex::new_OpIndex(cache_index.base), AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_BitcastWordPtrToTagged_Object_ConstOrV_Word64_usize_2126_de3b4(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(weak_map)).base, LoadOp_Kind::TaggedBase(), MemoryRepresentation::AnyTagged(), kFullWriteBarrier, TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(0), kTaggedSizeLog2 as u8, false, kTrustedPointerNullTag);
+                    AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Store_OpIndex_OptionalOpIndex_OpIndex_Kind_MemoryRepr_a8e5c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, array.base, OptionalOpIndex::new_OpIndex(cache_index.base), AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_BitcastWordPtrToTagged_Object_ConstOrV_Word64_usize_2126_de3b4(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(weak_map)).base, LoadOp_Kind::TaggedBase(), MemoryRepresentation::AnyTagged(), kFullWriteBarrier, <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(0), kTaggedSizeLog2 as u8, false, kTrustedPointerNullTag);
                 }
                 if bound != 0 {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_9cf1d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
@@ -7695,7 +7692,7 @@ impl MachineLoweringReducer_d739 {
                     SignatureBuilder_MachineSignature_MachineType::AddParam(&raw mut builder, MachineType::AnyTagged());
                     let try_string_to_index_or_lookup_existing = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ExternalConstant_ExternalReference_38d68(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ExternalReference::try_string_to_index_or_lookup_existing());
                     let isolate_ptr = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ExternalConstant_ExternalReference_38d68(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ExternalReference::isolate_address());
-                    let value_internalized = V::<String_>::Cast_T::<UntaggedUnion<Any, None_>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Call_AnyOrNone_V_CallTarget_initializer_list_OpIndex_TSCallDes_477e1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, V::<CallTarget>::new_OpIndex(try_string_to_index_or_lookup_existing), initializer_list::<OpIndex> { __begin_: &[isolate_ptr, value.base] as *const [OpIndex; 2] as *const OpIndex, __size_: 2 }, TSCallDescriptor::Create(Linkage::GetSimplifiedCDescriptor(Assembler_GraphVisitor_bef9::graph_zone(Self::Asm::<Assembler_GraphVisitor_bef9>(this)), SignatureBuilder_MachineSignature_MachineType::Get(&raw const builder), Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags), Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow)), StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false), StrongAlias::<LazyDeoptOnThrowTag, bool>::base_new_T_68e01(false), Assembler_GraphVisitor_bef9::graph_zone(Self::Asm::<Assembler_GraphVisitor_bef9>(this)), std::ptr::null::<JSWasmCallParameters>()), OpEffects::new().CanCallAnything()));
+                    let value_internalized = V::<String_>::Cast_T::<UntaggedUnion<Any, None_>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Call_AnyOrNone_V_CallTarget_initializer_list_OpIndex_TSCallDes_477e1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, V::<CallTarget>::new_OpIndex(try_string_to_index_or_lookup_existing), initializer_list::<OpIndex> { __begin_: &[isolate_ptr, value.base] as *const [OpIndex; 2] as *const OpIndex, __size_: 2 }, TSCallDescriptor::Create(Linkage::GetSimplifiedCDescriptor(Assembler_GraphVisitor_bef9::graph_zone(Self::Asm::<Assembler_GraphVisitor_bef9>(this)), SignatureBuilder_MachineSignature_MachineType::Get(&raw const builder), <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags), <Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow)), StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false), StrongAlias::<LazyDeoptOnThrowTag, bool>::base_new_T_68e01(false), Assembler_GraphVisitor_bef9::graph_zone(Self::Asm::<Assembler_GraphVisitor_bef9>(this)), std::ptr::null::<JSWasmCallParameters>()), OpEffects::new().CanCallAnything()));
                     // Now see if the results match.
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_DeoptimizeIfNot_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_e5f3f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_TaggedEqual_V_MaybeObject_V_MaybeObject_9b00f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, V::<MaybeObject>::new_T::<Object>(expected), V::<MaybeObject>::new_T::<String_>(value_internalized)), frame_state, deoptimize_reason::kWrongName, &FeedbackSource::new());
                 }
@@ -9168,7 +9165,7 @@ impl MachineLoweringReducer_d739 {
             Assembler_GraphVisitor_bef9::graph_zone(Self::Asm::<Assembler_GraphVisitor_bef9>(this)),
             &callable.descriptor(),
             callable.descriptor().GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
             op_or(Operator::kFoldable, Operator::kNoThrow),
             stub_call_mode::kCallCodeObject,
         );
@@ -9404,7 +9401,7 @@ pub mod machine_lowering_reducer_string_encoding {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MachineLoweringReducer_ReduceNewArray_Lambda<Next, T> {
+pub struct MachineLoweringReducer_ReduceNewArray_Lambda<Next, T = Assembler_GraphVisitor_bef9> {
     pub this_: *mut MachineLoweringReducer<Next>,
     pub index: *mut ScopedVar<WordWithBits<64>, T>,
     pub length: *mut V<WordWithBits<64>>,
@@ -9412,7 +9409,6 @@ pub struct MachineLoweringReducer_ReduceNewArray_Lambda<Next, T> {
 
 pub type MachineLoweringReducer_d739_ReduceNewArray_Lambda = MachineLoweringReducer_ReduceNewArray_Lambda<
     FastApiCallLoweringReducer<VariableReducer<SelectLoweringReducer_4c77>>,
-    Assembler_GraphVisitor_bef9,
 >;
 
 impl MachineLoweringReducer_d739_ReduceNewArray_Lambda {
@@ -9424,7 +9420,7 @@ impl MachineLoweringReducer_d739_ReduceNewArray_Lambda {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MachineLoweringReducer_ReduceDoubleArrayMinMax_Lambda<Next, T> {
+pub struct MachineLoweringReducer_ReduceDoubleArrayMinMax_Lambda<Next, T = Assembler_GraphVisitor_bef9> {
     pub this_: *mut MachineLoweringReducer<Next>,
     pub index: *mut ScopedVar<WordWithBits<64>, T>,
     pub array_length: *mut V<WordWithBits<64>>,
@@ -9433,7 +9429,6 @@ pub struct MachineLoweringReducer_ReduceDoubleArrayMinMax_Lambda<Next, T> {
 pub type MachineLoweringReducer_d739_ReduceDoubleArrayMinMax_Lambda =
     MachineLoweringReducer_ReduceDoubleArrayMinMax_Lambda<
         FastApiCallLoweringReducer<VariableReducer<SelectLoweringReducer_4c77>>,
-        Assembler_GraphVisitor_bef9,
     >;
 
 impl MachineLoweringReducer_d739_ReduceDoubleArrayMinMax_Lambda {
@@ -9445,7 +9440,7 @@ impl MachineLoweringReducer_d739_ReduceDoubleArrayMinMax_Lambda {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MachineLoweringReducer_CreateSubstring_Lambda_2904<Next, T> {
+pub struct MachineLoweringReducer_CreateSubstring_Lambda_2904<Next, T = Assembler_GraphVisitor_bef9> {
     /// TODO(marja): Loop 4 bytes at once.
     pub this_: *mut MachineLoweringReducer<Next>,
     pub index: *mut ScopedVar<WordWithBits<64>, T>,
@@ -9454,7 +9449,6 @@ pub struct MachineLoweringReducer_CreateSubstring_Lambda_2904<Next, T> {
 
 pub type MachineLoweringReducer_d739_CreateSubstring_Lambda_2904 = MachineLoweringReducer_CreateSubstring_Lambda_2904<
     FastApiCallLoweringReducer<VariableReducer<SelectLoweringReducer_4c77>>,
-    Assembler_GraphVisitor_bef9,
 >;
 
 impl MachineLoweringReducer_d739_CreateSubstring_Lambda_2904 {
@@ -9468,7 +9462,7 @@ impl MachineLoweringReducer_d739_CreateSubstring_Lambda_2904 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MachineLoweringReducer_CreateSubstring_Lambda_2915<Next, T> {
+pub struct MachineLoweringReducer_CreateSubstring_Lambda_2915<Next, T = Assembler_GraphVisitor_bef9> {
     pub this_: *mut MachineLoweringReducer<Next>,
     pub index: *mut ScopedVar<WordWithBits<64>, T>,
     pub payload_size: *mut V<WordWithBits<64>>,
@@ -9476,7 +9470,6 @@ pub struct MachineLoweringReducer_CreateSubstring_Lambda_2915<Next, T> {
 
 pub type MachineLoweringReducer_d739_CreateSubstring_Lambda_2915 = MachineLoweringReducer_CreateSubstring_Lambda_2915<
     FastApiCallLoweringReducer<VariableReducer<SelectLoweringReducer_4c77>>,
-    Assembler_GraphVisitor_bef9,
 >;
 
 impl MachineLoweringReducer_d739_CreateSubstring_Lambda_2915 {
@@ -9663,7 +9656,7 @@ impl MachineLoweringReducer_d739_ReduceStringLocaleCompareIntl_Lambda_3223 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MachineLoweringReducer_ReduceStringLocaleCompareIntl_Lambda_3259<Next, T> {
+pub struct MachineLoweringReducer_ReduceStringLocaleCompareIntl_Lambda_3259<Next, T = Assembler_GraphVisitor_bef9> {
     pub this_: *mut MachineLoweringReducer<Next>,
     pub i: *mut ScopedVar<WordWithBits<64>, T>,
     pub min_length_ptr: *mut V<WordWithBits<64>>,
@@ -9672,7 +9665,6 @@ pub struct MachineLoweringReducer_ReduceStringLocaleCompareIntl_Lambda_3259<Next
 pub type MachineLoweringReducer_d739_ReduceStringLocaleCompareIntl_Lambda_3259 =
     MachineLoweringReducer_ReduceStringLocaleCompareIntl_Lambda_3259<
         FastApiCallLoweringReducer<VariableReducer<SelectLoweringReducer_4c77>>,
-        Assembler_GraphVisitor_bef9,
     >;
 
 impl MachineLoweringReducer_d739_ReduceStringLocaleCompareIntl_Lambda_3259 {

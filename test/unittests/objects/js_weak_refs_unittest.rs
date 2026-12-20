@@ -15,7 +15,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_0e7c, unique_ptr_1d8a, unique_ptr_204d, unique_ptr_2c6a, unique_ptr_3544, unique_ptr_76b2,
     unique_ptr_c003, unique_ptr_cfd6, unique_ptr_d9ce, unique_ptr_ee8a, unique_ptr_fa97, unique_ptr_ff07,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_62d8f, base_CmpEQImpl_T_Tagged_Object_ref_424_b0a97};
 use crate::src::base::platform::time::TimeTicks;
 use crate::src::base::vector::base_VectorOf_T_256_260ef;
@@ -121,11 +121,9 @@ pub unsafe fn ConstructJSFinalizationRegistry(isolate: *mut Isolate) -> DirectHa
     );
     JSFinalizationRegistry::set_cleanup(
         finalization_registry.internal_op_arrow_const_e867b().op_arrow(),
-        internal_Tagged_351e1::<JSCallable, Tagged_HeapObject>::internal_new_T_674_418ab::<JSFunction>(
-            Context::empty_function(
-                Isolate::native_context(isolate).internal_op_arrow_const_e867b().op_arrow() as *const Context
-            ),
-        ),
+        <internal_Tagged_351e1<JSCallable>>::internal_new_T_674_418ab::<JSFunction>(Context::empty_function(
+            Isolate::native_context(isolate).internal_op_arrow_const_e867b().op_arrow() as *const Context,
+        )),
         UPDATE_WRITE_BARRIER,
     );
     JSFinalizationRegistry::set_flags(
@@ -169,9 +167,9 @@ pub unsafe fn ConstructJSWeakRef(target: DirectHandle<JSReceiver>, isolate: *mut
     );
     JSWeakRef::set_target(
         weak_ref.internal_op_arrow_const_e867b().op_arrow(),
-        internal_Tagged_351e1::<Union_Symbol_JSReceiver_Undefined, Tagged_HeapObject>::internal_new_T_674_418ab::<
-            JSReceiver,
-        >(target.internal_op_deref_const_6bcd5()),
+        <internal_Tagged_351e1<Union_Symbol_JSReceiver_Undefined>>::internal_new_T_674_418ab::<JSReceiver>(
+            target.internal_op_deref_const_6bcd5(),
+        ),
         UPDATE_WRITE_BARRIER,
     );
     weak_ref
@@ -420,7 +418,7 @@ pub unsafe fn VerifyWeakCellChain(isolate: *mut Isolate, list_head: Tagged_Objec
 /// and key_list_next instead of prev and next.
 pub unsafe fn VerifyWeakCellKeyChain(
     isolate: *mut Isolate,
-    key_map: internal_Tagged_c3d49<SimpleNumberDictionary, Tagged_HeapObject>,
+    key_map: internal_Tagged_c3d49<SimpleNumberDictionary>,
     unregister_token: Tagged_Object,
     n_args: i32,
     va_: rt::Varargs,
@@ -573,9 +571,7 @@ impl JSWeakRefsTest_TestRegister_Test {
                 .base,
             ),
             1,
-            rt::va!(rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                weak_cell1.internal_op_deref_const_6bcd5()
-            )),
+            rt::va!(rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell1.internal_op_deref_const_6bcd5())),
         );
         rt::check!(
             IsUndefined_Tagged_HeapObject(
@@ -622,12 +618,8 @@ impl JSWeakRefsTest_TestRegister_Test {
             ),
             2,
             rt::va!(
-                rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                    weak_cell2.internal_op_deref_const_6bcd5()
-                ),
-                rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                    weak_cell1.internal_op_deref_const_6bcd5()
-                )
+                rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell2.internal_op_deref_const_6bcd5()),
+                rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell1.internal_op_deref_const_6bcd5())
             ),
         );
         rt::check!(
@@ -668,14 +660,14 @@ pub static JSWeakRefsTest_TestRegister_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_JSWeakRefsTest_TestRegister_Test_test_info_() {
     *JSWeakRefsTest_TestRegister_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2c6a);
-        string::ctor_0(t_1.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"TestRegister".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 251);
             t_2.live()
@@ -776,9 +768,7 @@ impl JSWeakRefsTest_TestRegisterWithKey_Test {
             key_map,
             Tagged_Object::new_TaggedImpl_1_usize(token1.internal_op_deref_const_6bcd5().base.base),
             1,
-            rt::va!(rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                weak_cell1.internal_op_deref_const_6bcd5()
-            )),
+            rt::va!(rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell1.internal_op_deref_const_6bcd5())),
         );
         VerifyWeakCellKeyChain(
             isolate,
@@ -807,18 +797,14 @@ impl JSWeakRefsTest_TestRegisterWithKey_Test {
             key_map,
             Tagged_Object::new_TaggedImpl_1_usize(token1.internal_op_deref_const_6bcd5().base.base),
             1,
-            rt::va!(rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                weak_cell1.internal_op_deref_const_6bcd5()
-            )),
+            rt::va!(rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell1.internal_op_deref_const_6bcd5())),
         );
         VerifyWeakCellKeyChain(
             isolate,
             key_map,
             Tagged_Object::new_TaggedImpl_1_usize(token2.internal_op_deref_const_6bcd5().base.base),
             1,
-            rt::va!(rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                weak_cell2.internal_op_deref_const_6bcd5()
-            )),
+            rt::va!(rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell2.internal_op_deref_const_6bcd5())),
         );
         // Register another weak reference with token1 and verify internal data
         // structures.
@@ -841,12 +827,8 @@ impl JSWeakRefsTest_TestRegisterWithKey_Test {
             Tagged_Object::new_TaggedImpl_1_usize(token1.internal_op_deref_const_6bcd5().base.base),
             2,
             rt::va!(
-                rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                    weak_cell3.internal_op_deref_const_6bcd5()
-                ),
-                rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                    weak_cell1.internal_op_deref_const_6bcd5()
-                )
+                rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell3.internal_op_deref_const_6bcd5()),
+                rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell1.internal_op_deref_const_6bcd5())
             ),
         );
         VerifyWeakCellKeyChain(
@@ -854,9 +836,7 @@ impl JSWeakRefsTest_TestRegisterWithKey_Test {
             key_map,
             Tagged_Object::new_TaggedImpl_1_usize(token2.internal_op_deref_const_6bcd5().base.base),
             1,
-            rt::va!(rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                weak_cell2.internal_op_deref_const_6bcd5()
-            )),
+            rt::va!(rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell2.internal_op_deref_const_6bcd5())),
         );
     }
 }
@@ -865,14 +845,14 @@ pub static JSWeakRefsTest_TestRegisterWithKey_Test_test_info_: rt::Late<*mut Tes
 
 pub unsafe fn start_JSWeakRefsTest_TestRegisterWithKey_Test_test_info_() {
     *JSWeakRefsTest_TestRegisterWithKey_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_04d9_504d9);
-        string::ctor_0(t_1.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"TestRegisterWithKey".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 286);
             t_2.live()
@@ -1049,14 +1029,14 @@ pub static JSWeakRefsTest_TestWeakCellNullify1_Test_test_info_: rt::Late<*mut Te
 
 pub unsafe fn start_JSWeakRefsTest_TestWeakCellNullify1_Test_test_info_() {
     *JSWeakRefsTest_TestWeakCellNullify1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c003);
-        string::ctor_0(t_1.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"TestWeakCellNullify1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 336);
             t_2.live()
@@ -1232,14 +1212,14 @@ pub static JSWeakRefsTest_TestWeakCellNullify2_Test_test_info_: rt::Late<*mut Te
 
 pub unsafe fn start_JSWeakRefsTest_TestWeakCellNullify2_Test_test_info_() {
     *JSWeakRefsTest_TestWeakCellNullify2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1d8a);
-        string::ctor_0(t_1.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"TestWeakCellNullify2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 369);
             t_2.live()
@@ -1490,14 +1470,14 @@ pub static JSWeakRefsTest_TestJSFinalizationRegistryPopClearedCellHoldings1_Test
 
 pub unsafe fn start_JSWeakRefsTest_TestJSFinalizationRegistryPopClearedCellHoldings1_Test_test_info_() {
     *JSWeakRefsTest_TestJSFinalizationRegistryPopClearedCellHoldings1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cfd6);
-        string::ctor_0(t_1.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"TestJSFinalizationRegistryPopClearedCellHoldings1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 401);
             t_2.live()
@@ -1629,12 +1609,8 @@ impl JSWeakRefsTest_TestJSFinalizationRegistryPopClearedCellHoldings2_Test {
             Tagged_Object::new_TaggedImpl_1_usize(token1.internal_op_deref_const_6bcd5().base.base),
             2,
             rt::va!(
-                rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                    weak_cell2.internal_op_deref_const_6bcd5()
-                ),
-                rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                    weak_cell1.internal_op_deref_const_6bcd5()
-                )
+                rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell2.internal_op_deref_const_6bcd5()),
+                rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell1.internal_op_deref_const_6bcd5())
             ),
         );
         let cleared1 = PopClearedCellHoldings(finalization_registry, isolate);
@@ -1651,9 +1627,7 @@ impl JSWeakRefsTest_TestJSFinalizationRegistryPopClearedCellHoldings2_Test {
             key_map,
             Tagged_Object::new_TaggedImpl_1_usize(token1.internal_op_deref_const_6bcd5().base.base),
             1,
-            rt::va!(rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                weak_cell1.internal_op_deref_const_6bcd5()
-            )),
+            rt::va!(rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell1.internal_op_deref_const_6bcd5())),
         );
         let cleared2 = PopClearedCellHoldings(finalization_registry, isolate);
         let _cmp = CmpEQImpl_5af9(cleared2, holdings1.internal_op_deref_const_1a7e3());
@@ -1679,14 +1653,14 @@ pub static JSWeakRefsTest_TestJSFinalizationRegistryPopClearedCellHoldings2_Test
 
 pub unsafe fn start_JSWeakRefsTest_TestJSFinalizationRegistryPopClearedCellHoldings2_Test_test_info_() {
     *JSWeakRefsTest_TestJSFinalizationRegistryPopClearedCellHoldings2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_796b_d796b);
-        string::ctor_0(t_1.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"TestJSFinalizationRegistryPopClearedCellHoldings2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 459);
             t_2.live()
@@ -1807,18 +1781,10 @@ impl JSWeakRefsTest_TestUnregisterActiveCells_Test {
             ),
             4,
             rt::va!(
-                rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                    weak_cell2b.internal_op_deref_const_6bcd5()
-                ),
-                rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                    weak_cell2a.internal_op_deref_const_6bcd5()
-                ),
-                rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                    weak_cell1b.internal_op_deref_const_6bcd5()
-                ),
-                rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                    weak_cell1a.internal_op_deref_const_6bcd5()
-                )
+                rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell2b.internal_op_deref_const_6bcd5()),
+                rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell2a.internal_op_deref_const_6bcd5()),
+                rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell1b.internal_op_deref_const_6bcd5()),
+                rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell1a.internal_op_deref_const_6bcd5())
             ),
         );
         VerifyWeakCellChain(
@@ -1845,12 +1811,8 @@ impl JSWeakRefsTest_TestUnregisterActiveCells_Test {
             Tagged_Object::new_TaggedImpl_1_usize(token1.internal_op_deref_const_6bcd5().base.base),
             2,
             rt::va!(
-                rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                    weak_cell1b.internal_op_deref_const_6bcd5()
-                ),
-                rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                    weak_cell1a.internal_op_deref_const_6bcd5()
-                )
+                rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell1b.internal_op_deref_const_6bcd5()),
+                rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell1a.internal_op_deref_const_6bcd5())
             ),
         );
         VerifyWeakCellKeyChain(
@@ -1859,12 +1821,8 @@ impl JSWeakRefsTest_TestUnregisterActiveCells_Test {
             Tagged_Object::new_TaggedImpl_1_usize(token2.internal_op_deref_const_6bcd5().base.base),
             2,
             rt::va!(
-                rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                    weak_cell2b.internal_op_deref_const_6bcd5()
-                ),
-                rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                    weak_cell2a.internal_op_deref_const_6bcd5()
-                )
+                rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell2b.internal_op_deref_const_6bcd5()),
+                rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell2a.internal_op_deref_const_6bcd5())
             ),
         );
         JSFinalizationRegistry::Unregister(
@@ -1891,12 +1849,8 @@ impl JSWeakRefsTest_TestUnregisterActiveCells_Test {
             Tagged_Object::new_TaggedImpl_1_usize(token2.internal_op_deref_const_6bcd5().base.base),
             2,
             rt::va!(
-                rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                    weak_cell2b.internal_op_deref_const_6bcd5()
-                ),
-                rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                    weak_cell2a.internal_op_deref_const_6bcd5()
-                )
+                rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell2b.internal_op_deref_const_6bcd5()),
+                rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell2a.internal_op_deref_const_6bcd5())
             ),
         );
         // Both weak_cell1a and weak_cell1b removed from active_cells.
@@ -1911,12 +1865,8 @@ impl JSWeakRefsTest_TestUnregisterActiveCells_Test {
             ),
             2,
             rt::va!(
-                rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                    weak_cell2b.internal_op_deref_const_6bcd5()
-                ),
-                rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                    weak_cell2a.internal_op_deref_const_6bcd5()
-                )
+                rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell2b.internal_op_deref_const_6bcd5()),
+                rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell2a.internal_op_deref_const_6bcd5())
             ),
         );
         VerifyWeakCellChain(
@@ -1938,14 +1888,14 @@ pub static JSWeakRefsTest_TestUnregisterActiveCells_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_JSWeakRefsTest_TestUnregisterActiveCells_Test_test_info_() {
     *JSWeakRefsTest_TestUnregisterActiveCells_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_03ec);
-        string::ctor_0(t_1.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"TestUnregisterActiveCells".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 514);
             t_2.live()
@@ -2077,15 +2027,9 @@ impl JSWeakRefsTest_TestUnregisterActiveAndClearedCells_Test {
             ),
             3,
             rt::va!(
-                rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                    weak_cell2b.internal_op_deref_const_6bcd5()
-                ),
-                rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                    weak_cell1b.internal_op_deref_const_6bcd5()
-                ),
-                rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                    weak_cell1a.internal_op_deref_const_6bcd5()
-                )
+                rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell2b.internal_op_deref_const_6bcd5()),
+                rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell1b.internal_op_deref_const_6bcd5()),
+                rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell1a.internal_op_deref_const_6bcd5())
             ),
         );
         VerifyWeakCellChain(
@@ -2098,9 +2042,7 @@ impl JSWeakRefsTest_TestUnregisterActiveAndClearedCells_Test {
                 .base,
             ),
             1,
-            rt::va!(rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                weak_cell2a.internal_op_deref_const_6bcd5()
-            )),
+            rt::va!(rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell2a.internal_op_deref_const_6bcd5())),
         );
         let key_map = internal_Cast_Tagged_Object_SourceLocation_520_19179::<SimpleNumberDictionary>(
             JSFinalizationRegistry::key_map(
@@ -2114,12 +2056,8 @@ impl JSWeakRefsTest_TestUnregisterActiveAndClearedCells_Test {
             Tagged_Object::new_TaggedImpl_1_usize(token1.internal_op_deref_const_6bcd5().base.base),
             2,
             rt::va!(
-                rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                    weak_cell1b.internal_op_deref_const_6bcd5()
-                ),
-                rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                    weak_cell1a.internal_op_deref_const_6bcd5()
-                )
+                rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell1b.internal_op_deref_const_6bcd5()),
+                rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell1a.internal_op_deref_const_6bcd5())
             ),
         );
         VerifyWeakCellKeyChain(
@@ -2128,12 +2066,8 @@ impl JSWeakRefsTest_TestUnregisterActiveAndClearedCells_Test {
             Tagged_Object::new_TaggedImpl_1_usize(token2.internal_op_deref_const_6bcd5().base.base),
             2,
             rt::va!(
-                rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                    weak_cell2b.internal_op_deref_const_6bcd5()
-                ),
-                rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                    weak_cell2a.internal_op_deref_const_6bcd5()
-                )
+                rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell2b.internal_op_deref_const_6bcd5()),
+                rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell2a.internal_op_deref_const_6bcd5())
             ),
         );
         JSFinalizationRegistry::Unregister(
@@ -2153,12 +2087,8 @@ impl JSWeakRefsTest_TestUnregisterActiveAndClearedCells_Test {
             ),
             2,
             rt::va!(
-                rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                    weak_cell1b.internal_op_deref_const_6bcd5()
-                ),
-                rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                    weak_cell1a.internal_op_deref_const_6bcd5()
-                )
+                rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell1b.internal_op_deref_const_6bcd5()),
+                rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell1a.internal_op_deref_const_6bcd5())
             ),
         );
         VerifyWeakCellChain(
@@ -2185,12 +2115,8 @@ impl JSWeakRefsTest_TestUnregisterActiveAndClearedCells_Test {
             Tagged_Object::new_TaggedImpl_1_usize(token1.internal_op_deref_const_6bcd5().base.base),
             2,
             rt::va!(
-                rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                    weak_cell1b.internal_op_deref_const_6bcd5()
-                ),
-                rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                    weak_cell1a.internal_op_deref_const_6bcd5()
-                )
+                rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell1b.internal_op_deref_const_6bcd5()),
+                rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell1a.internal_op_deref_const_6bcd5())
             ),
         );
         VerifyWeakCellKeyChain(
@@ -2208,14 +2134,14 @@ pub static JSWeakRefsTest_TestUnregisterActiveAndClearedCells_Test_test_info_: r
 
 pub unsafe fn start_JSWeakRefsTest_TestUnregisterActiveAndClearedCells_Test_test_info_() {
     *JSWeakRefsTest_TestUnregisterActiveAndClearedCells_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fa97);
-        string::ctor_0(t_1.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"TestUnregisterActiveAndClearedCells".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 564);
             t_2.live()
@@ -2314,9 +2240,7 @@ impl JSWeakRefsTest_TestWeakCellUnregisterTwice_Test {
                 .base,
             ),
             1,
-            rt::va!(rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                weak_cell1.internal_op_deref_const_6bcd5()
-            )),
+            rt::va!(rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell1.internal_op_deref_const_6bcd5())),
         );
         VerifyWeakCellChain(
             isolate,
@@ -2341,9 +2265,7 @@ impl JSWeakRefsTest_TestWeakCellUnregisterTwice_Test {
             key_map,
             Tagged_Object::new_TaggedImpl_1_usize(token1.internal_op_deref_const_6bcd5().base.base),
             1,
-            rt::va!(rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                weak_cell1.internal_op_deref_const_6bcd5()
-            )),
+            rt::va!(rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell1.internal_op_deref_const_6bcd5())),
         );
         JSFinalizationRegistry::Unregister(
             finalization_registry,
@@ -2436,14 +2358,14 @@ pub static JSWeakRefsTest_TestWeakCellUnregisterTwice_Test_test_info_: rt::Late<
 
 pub unsafe fn start_JSWeakRefsTest_TestWeakCellUnregisterTwice_Test_test_info_() {
     *JSWeakRefsTest_TestWeakCellUnregisterTwice_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d9ce);
-        string::ctor_0(t_1.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"TestWeakCellUnregisterTwice".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 618);
             t_2.live()
@@ -2638,14 +2560,14 @@ pub static JSWeakRefsTest_TestWeakCellUnregisterPopped_Test_test_info_: rt::Late
 
 pub unsafe fn start_JSWeakRefsTest_TestWeakCellUnregisterPopped_Test_test_info_() {
     *JSWeakRefsTest_TestWeakCellUnregisterPopped_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4763_74763);
-        string::ctor_0(t_1.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"TestWeakCellUnregisterPopped".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 663);
             t_2.live()
@@ -2728,14 +2650,14 @@ pub static JSWeakRefsTest_TestWeakCellUnregisterNonexistentKey_Test_test_info_: 
 
 pub unsafe fn start_JSWeakRefsTest_TestWeakCellUnregisterNonexistentKey_Test_test_info_() {
     *JSWeakRefsTest_TestWeakCellUnregisterNonexistentKey_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_76b2);
-        string::ctor_0(t_1.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"TestWeakCellUnregisterNonexistentKey".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 704);
             t_2.live()
@@ -2849,14 +2771,14 @@ pub static JSWeakRefsTest_TestJSWeakRef_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_JSWeakRefsTest_TestJSWeakRef_Test_test_info_() {
     *JSWeakRefsTest_TestJSWeakRef_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_afa7_fafa7);
-        string::ctor_0(t_1.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"TestJSWeakRef".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 714);
             t_2.live()
@@ -2987,14 +2909,14 @@ pub static JSWeakRefsTest_TestJSWeakRefMinorGC_Test_test_info_: rt::Late<*mut Te
 
 pub unsafe fn start_JSWeakRefsTest_TestJSWeakRefMinorGC_Test_test_info_() {
     *JSWeakRefsTest_TestJSWeakRefMinorGC_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3544);
-        string::ctor_0(t_1.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"TestJSWeakRefMinorGC".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 741);
             t_2.live()
@@ -3122,14 +3044,14 @@ pub static JSWeakRefsTest_TestJSWeakRefIncrementalMarking_Test_test_info_: rt::L
 
 pub unsafe fn start_JSWeakRefsTest_TestJSWeakRefIncrementalMarking_Test_test_info_() {
     *JSWeakRefsTest_TestJSWeakRefIncrementalMarking_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0e7c);
-        string::ctor_0(t_1.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"TestJSWeakRefIncrementalMarking".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 778);
             t_2.live()
@@ -3279,14 +3201,14 @@ pub static JSWeakRefsTest_TestJSWeakRefKeepDuringJob_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_JSWeakRefsTest_TestJSWeakRefKeepDuringJob_Test_test_info_() {
     *JSWeakRefsTest_TestJSWeakRefKeepDuringJob_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_d934_7abdd51f55efd934);
-        string::ctor_0(t_1.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"TestJSWeakRefKeepDuringJob".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 812);
             t_2.live()
@@ -3406,14 +3328,14 @@ pub static JSWeakRefsTest_TestJSWeakRefKeepDuringJobIncrementalMarking_Test_test
 
 pub unsafe fn start_JSWeakRefsTest_TestJSWeakRefKeepDuringJobIncrementalMarking_Test_test_info_() {
     *JSWeakRefsTest_TestJSWeakRefKeepDuringJobIncrementalMarking_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ff07);
-        string::ctor_0(t_1.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"TestJSWeakRefKeepDuringJobIncrementalMarking".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 848);
             t_2.live()
@@ -3542,15 +3464,9 @@ impl JSWeakRefsTest_TestRemoveUnregisterToken_Test {
             ),
             3,
             rt::va!(
-                rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                    weak_cell2b.internal_op_deref_const_6bcd5()
-                ),
-                rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                    weak_cell1b.internal_op_deref_const_6bcd5()
-                ),
-                rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                    weak_cell1a.internal_op_deref_const_6bcd5()
-                )
+                rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell2b.internal_op_deref_const_6bcd5()),
+                rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell1b.internal_op_deref_const_6bcd5()),
+                rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell1a.internal_op_deref_const_6bcd5())
             ),
         );
         VerifyWeakCellChain(
@@ -3563,9 +3479,7 @@ impl JSWeakRefsTest_TestRemoveUnregisterToken_Test {
                 .base,
             ),
             1,
-            rt::va!(rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                weak_cell2a.internal_op_deref_const_6bcd5()
-            )),
+            rt::va!(rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell2a.internal_op_deref_const_6bcd5())),
         );
         let key_map = internal_Cast_Tagged_Object_SourceLocation_520_19179::<SimpleNumberDictionary>(
             JSFinalizationRegistry::key_map(
@@ -3579,12 +3493,8 @@ impl JSWeakRefsTest_TestRemoveUnregisterToken_Test {
             Tagged_Object::new_TaggedImpl_1_usize(token1.internal_op_deref_const_6bcd5().base.base),
             2,
             rt::va!(
-                rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                    weak_cell1b.internal_op_deref_const_6bcd5()
-                ),
-                rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                    weak_cell1a.internal_op_deref_const_6bcd5()
-                )
+                rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell1b.internal_op_deref_const_6bcd5()),
+                rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell1a.internal_op_deref_const_6bcd5())
             ),
         );
         VerifyWeakCellKeyChain(
@@ -3593,12 +3503,8 @@ impl JSWeakRefsTest_TestRemoveUnregisterToken_Test {
             Tagged_Object::new_TaggedImpl_1_usize(token2.internal_op_deref_const_6bcd5().base.base),
             2,
             rt::va!(
-                rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                    weak_cell2b.internal_op_deref_const_6bcd5()
-                ),
-                rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                    weak_cell2a.internal_op_deref_const_6bcd5()
-                )
+                rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell2b.internal_op_deref_const_6bcd5()),
+                rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell2a.internal_op_deref_const_6bcd5())
             ),
         );
         JSFinalizationRegistry::RemoveUnregisterToken::<JSWeakRefsTest_TestRemoveUnregisterToken_Test_TestBody_Lambda>(
@@ -3625,15 +3531,9 @@ impl JSWeakRefsTest_TestRemoveUnregisterToken_Test {
             ),
             3,
             rt::va!(
-                rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                    weak_cell2b.internal_op_deref_const_6bcd5()
-                ),
-                rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                    weak_cell1b.internal_op_deref_const_6bcd5()
-                ),
-                rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                    weak_cell1a.internal_op_deref_const_6bcd5()
-                )
+                rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell2b.internal_op_deref_const_6bcd5()),
+                rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell1b.internal_op_deref_const_6bcd5()),
+                rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell1a.internal_op_deref_const_6bcd5())
             ),
         );
         VerifyWeakCellChain(
@@ -3646,9 +3546,7 @@ impl JSWeakRefsTest_TestRemoveUnregisterToken_Test {
                 .base,
             ),
             1,
-            rt::va!(rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                weak_cell2a.internal_op_deref_const_6bcd5()
-            )),
+            rt::va!(rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell2a.internal_op_deref_const_6bcd5())),
         );
         // But both weak_cell2a and weak_cell2b are removed from the key chain.
         let key_map = internal_Cast_Tagged_Object_SourceLocation_520_19179::<SimpleNumberDictionary>(
@@ -3663,12 +3561,8 @@ impl JSWeakRefsTest_TestRemoveUnregisterToken_Test {
             Tagged_Object::new_TaggedImpl_1_usize(token1.internal_op_deref_const_6bcd5().base.base),
             2,
             rt::va!(
-                rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                    weak_cell1b.internal_op_deref_const_6bcd5()
-                ),
-                rt::word_of::<internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>>(
-                    weak_cell1a.internal_op_deref_const_6bcd5()
-                )
+                rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell1b.internal_op_deref_const_6bcd5()),
+                rt::word_of::<internal_Tagged_c3d49<WeakCell>>(weak_cell1a.internal_op_deref_const_6bcd5())
             ),
         );
         VerifyWeakCellKeyChain(
@@ -3685,14 +3579,14 @@ pub static JSWeakRefsTest_TestRemoveUnregisterToken_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_JSWeakRefsTest_TestRemoveUnregisterToken_Test_test_info_() {
     *JSWeakRefsTest_TestRemoveUnregisterToken_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_204d);
-        string::ctor_0(t_1.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"TestRemoveUnregisterToken".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 874);
             t_2.live()
@@ -3822,14 +3716,14 @@ pub static JSWeakRefsTest_UnregisterTokenHeapVerifier_Test_test_info_: rt::Late<
 
 pub unsafe fn start_JSWeakRefsTest_UnregisterTokenHeapVerifier_Test_test_info_() {
     *JSWeakRefsTest_UnregisterTokenHeapVerifier_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ee8a);
-        string::ctor_0(t_1.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"UnregisterTokenHeapVerifier".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 934);
             t_2.live()
@@ -3957,14 +3851,14 @@ pub static JSWeakRefsTest_UnregisteredAndUnclearedCellHeapVerifier_Test_test_inf
 
 pub unsafe fn start_JSWeakRefsTest_UnregisteredAndUnclearedCellHeapVerifier_Test_test_info_() {
     *JSWeakRefsTest_UnregisteredAndUnclearedCellHeapVerifier_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_8f75_f8f75);
-        string::ctor_0(t_1.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"UnregisteredAndUnclearedCellHeapVerifier".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 981);
             t_2.live()

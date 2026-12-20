@@ -9,7 +9,7 @@ use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_1135_41135, __Cr_unique_ptr_df78_edf78, make_unique_T_712, unique_ptr_0749, unique_ptr_10b9,
     unique_ptr_1b93, unique_ptr_2a25, unique_ptr_cc3d, unique_ptr_f516,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{
     CmpEQImpl_usize_usize, V8_Fatal, base_CmpEQImpl_T_T_424_16181, base_CmpEQImpl_T_T_424_52daf,
     base_CmpEQImpl_T_T_424_88ed3, base_CmpEQImpl_T_T_424_d0d1d, base_CmpEQImpl_T_T_424_eb435,
@@ -40,9 +40,7 @@ use crate::test_::unittests::copies::src::base::logging::{
     CmpEQImpl_b471, CmpEQImpl_i16_i16, CmpNEImpl_2ff3, CmpNEImpl_Tagged_Smi_ref_Tagged_Smi_ref, CmpNEImpl_b115,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_AtomicLoadStoreCodegenTest;
-use crate::test_::unittests::test_utils::{
-    TestWithIsolateAndZone, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithInternalIsolateMixin, WithZoneMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -54,7 +52,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegister
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AtomicLoadStoreCodegenTest {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -88,12 +86,16 @@ pub static AtomicLoadStoreCodegenTest_VTABLE: rt::Const<(rt::VTable<AtomicLoadSt
 impl AtomicLoadStoreCodegenTest {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) = &raw const AtomicLoadStoreCodegenTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
@@ -102,9 +104,7 @@ impl AtomicLoadStoreCodegenTest {
         let kBufferSize: usize = size_of::<T>().wrapping_mul(length);
         // Tagged field loads require values to be properly tagged because of
         // pointer decompression that may be happening during load.
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let smi_view = buffer.add(0) as *mut Tagged_Smi;
         if type_.IsTaggedSigned() {
             for i in 0..length {
@@ -130,9 +130,7 @@ impl AtomicLoadStoreCodegenTest {
         let kBufferSize: usize = size_of::<Tagged_Smi>().wrapping_mul(length);
         // Tagged field loads require values to be properly tagged because of
         // pointer decompression that may be happening during load.
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let smi_view = buffer.add(0);
         if type_.IsTaggedSigned() {
             for i in 0..length {
@@ -163,10 +161,10 @@ impl AtomicLoadStoreCodegenTest {
             rt::local!(m, BufferedRawMachineAssemblerTester<Tagged_HeapObject>);
             BufferedRawMachineAssemblerTester::<Tagged_HeapObject>::compiler_ctor_Isolate_ptr_Zone_ptr_106_68d63(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             let mut base_pointer = &raw mut (*buffer)[0];
@@ -206,10 +204,10 @@ impl AtomicLoadStoreCodegenTest {
             rt::local!(m, BufferedRawMachineAssemblerTester<Tagged_Object>);
             BufferedRawMachineAssemblerTester::<Tagged_Object>::compiler_ctor_Isolate_ptr_Zone_ptr_106_a4044(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             let mut base_pointer = &raw mut (*buffer)[0];
@@ -249,10 +247,10 @@ impl AtomicLoadStoreCodegenTest {
             rt::local!(m, BufferedRawMachineAssemblerTester<Tagged_Smi>);
             BufferedRawMachineAssemblerTester::<Tagged_Smi>::compiler_ctor_Isolate_ptr_Zone_ptr_106_a2b54(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             let mut base_pointer = &raw mut (*buffer)[0];
@@ -313,10 +311,10 @@ impl AtomicLoadStoreCodegenTest {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             let OK: i32 = 0x29000i32.wrapping_add(x);
@@ -426,10 +424,10 @@ impl AtomicLoadStoreCodegenTest {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             let OK: i32 = 0x29000i32.wrapping_add(x);
@@ -535,10 +533,10 @@ impl AtomicLoadStoreCodegenTest {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             let OK: i32 = 0x29000i32.wrapping_add(x);
@@ -675,10 +673,10 @@ impl AtomicLoadStoreCodegenTest_AcquireLoadInteger_Test {
             rt::local!(m, RawMachineAssemblerTester_i8);
             RawMachineAssemblerTester_i8::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             let base = RawMachineAssembler::PointerConstant(
@@ -715,10 +713,10 @@ impl AtomicLoadStoreCodegenTest_AcquireLoadInteger_Test {
             rt::local!(m, RawMachineAssemblerTester_u8);
             RawMachineAssemblerTester_u8::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
             let base = RawMachineAssembler::PointerConstant(
@@ -755,10 +753,10 @@ impl AtomicLoadStoreCodegenTest_AcquireLoadInteger_Test {
             rt::local!(m, RawMachineAssemblerTester_i16);
             RawMachineAssemblerTester_i16::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_3 = rt::guard(m);
             let base = RawMachineAssembler::PointerConstant(
@@ -794,10 +792,10 @@ impl AtomicLoadStoreCodegenTest_AcquireLoadInteger_Test {
             rt::local!(m, RawMachineAssemblerTester_u16);
             RawMachineAssemblerTester_u16::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_4 = rt::guard(m);
             let base = RawMachineAssembler::PointerConstant(
@@ -836,10 +834,10 @@ impl AtomicLoadStoreCodegenTest_AcquireLoadInteger_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_5 = rt::guard(m);
             let base = RawMachineAssembler::PointerConstant(
@@ -878,10 +876,10 @@ impl AtomicLoadStoreCodegenTest_AcquireLoadInteger_Test {
             rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_6 = rt::guard(m);
             let base = RawMachineAssembler::PointerConstant(
@@ -920,10 +918,10 @@ impl AtomicLoadStoreCodegenTest_AcquireLoadInteger_Test {
             rt::local!(m, RawMachineAssemblerTester_usize);
             RawMachineAssemblerTester_usize::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_7 = rt::guard(m);
             let base = RawMachineAssembler::PointerConstant(
@@ -962,11 +960,11 @@ pub static AtomicLoadStoreCodegenTest_AcquireLoadInteger_Test_test_info_: rt::La
 
 pub unsafe fn start_AtomicLoadStoreCodegenTest_AcquireLoadInteger_Test_test_info_() {
     *AtomicLoadStoreCodegenTest_AcquireLoadInteger_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0749);
-        string::ctor_0(t_1.p(), c"AtomicLoadStoreCodegenTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AtomicLoadStoreCodegenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AcquireLoadInteger".as_ptr(),
@@ -976,7 +974,7 @@ pub unsafe fn start_AtomicLoadStoreCodegenTest_AcquireLoadInteger_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1061,10 +1059,10 @@ impl AtomicLoadStoreCodegenTest_SeqCstLoadInteger_Test {
             rt::local!(m, RawMachineAssemblerTester_i8);
             RawMachineAssemblerTester_i8::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             let base = RawMachineAssembler::PointerConstant(
@@ -1101,10 +1099,10 @@ impl AtomicLoadStoreCodegenTest_SeqCstLoadInteger_Test {
             rt::local!(m, RawMachineAssemblerTester_u8);
             RawMachineAssemblerTester_u8::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
             let base = RawMachineAssembler::PointerConstant(
@@ -1141,10 +1139,10 @@ impl AtomicLoadStoreCodegenTest_SeqCstLoadInteger_Test {
             rt::local!(m, RawMachineAssemblerTester_i16);
             RawMachineAssemblerTester_i16::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_3 = rt::guard(m);
             let base = RawMachineAssembler::PointerConstant(
@@ -1180,10 +1178,10 @@ impl AtomicLoadStoreCodegenTest_SeqCstLoadInteger_Test {
             rt::local!(m, RawMachineAssemblerTester_u16);
             RawMachineAssemblerTester_u16::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_4 = rt::guard(m);
             let base = RawMachineAssembler::PointerConstant(
@@ -1222,10 +1220,10 @@ impl AtomicLoadStoreCodegenTest_SeqCstLoadInteger_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_5 = rt::guard(m);
             let base = RawMachineAssembler::PointerConstant(
@@ -1264,10 +1262,10 @@ impl AtomicLoadStoreCodegenTest_SeqCstLoadInteger_Test {
             rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_6 = rt::guard(m);
             let base = RawMachineAssembler::PointerConstant(
@@ -1306,10 +1304,10 @@ impl AtomicLoadStoreCodegenTest_SeqCstLoadInteger_Test {
             rt::local!(m, RawMachineAssemblerTester_usize);
             RawMachineAssemblerTester_usize::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_7 = rt::guard(m);
             let base = RawMachineAssembler::PointerConstant(
@@ -1348,11 +1346,11 @@ pub static AtomicLoadStoreCodegenTest_SeqCstLoadInteger_Test_test_info_: rt::Lat
 
 pub unsafe fn start_AtomicLoadStoreCodegenTest_SeqCstLoadInteger_Test_test_info_() {
     *AtomicLoadStoreCodegenTest_SeqCstLoadInteger_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_df78_edf78);
-        string::ctor_0(t_1.p(), c"AtomicLoadStoreCodegenTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AtomicLoadStoreCodegenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SeqCstLoadInteger".as_ptr(),
@@ -1362,7 +1360,7 @@ pub unsafe fn start_AtomicLoadStoreCodegenTest_SeqCstLoadInteger_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1464,11 +1462,11 @@ pub static AtomicLoadStoreCodegenTest_AcquireLoadTagged_Test_test_info_: rt::Lat
 
 pub unsafe fn start_AtomicLoadStoreCodegenTest_AcquireLoadTagged_Test_test_info_() {
     *AtomicLoadStoreCodegenTest_AcquireLoadTagged_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_10b9);
-        string::ctor_0(t_1.p(), c"AtomicLoadStoreCodegenTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AtomicLoadStoreCodegenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AcquireLoadTagged".as_ptr(),
@@ -1478,7 +1476,7 @@ pub unsafe fn start_AtomicLoadStoreCodegenTest_AcquireLoadTagged_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1580,11 +1578,11 @@ pub static AtomicLoadStoreCodegenTest_SeqCstLoadTagged_Test_test_info_: rt::Late
 
 pub unsafe fn start_AtomicLoadStoreCodegenTest_SeqCstLoadTagged_Test_test_info_() {
     *AtomicLoadStoreCodegenTest_SeqCstLoadTagged_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1b93);
-        string::ctor_0(t_1.p(), c"AtomicLoadStoreCodegenTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AtomicLoadStoreCodegenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SeqCstLoadTagged".as_ptr(),
@@ -1594,7 +1592,7 @@ pub unsafe fn start_AtomicLoadStoreCodegenTest_SeqCstLoadTagged_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1678,7 +1676,7 @@ impl AtomicLoadStoreCodegenTest_ReleaseStoreInteger_Test {
             let mut buffer = rt::room!([i8; 1]);
             buffer[0] = -1;
             rt::local!(m, BufferedRawMachineAssemblerTester<i32>);
-            BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_8f6c9(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Int8());
+            BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_8f6c9(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Int8());
             let _m = rt::guard(m);
             let value = BufferedRawMachineAssemblerTester::<i32>::Parameter(m, 0);
             let base = RawMachineAssembler::PointerConstant(
@@ -1727,7 +1725,7 @@ impl AtomicLoadStoreCodegenTest_ReleaseStoreInteger_Test {
             let mut buffer = rt::room!([u8; 1]);
             buffer[0] = 255;
             rt::local!(m, BufferedRawMachineAssemblerTester<i32>);
-            BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_8f6c9(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Uint8());
+            BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_8f6c9(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Uint8());
             let _m_2 = rt::guard(m);
             let value = BufferedRawMachineAssemblerTester::<i32>::Parameter(m, 0);
             let base = RawMachineAssembler::PointerConstant(
@@ -1776,7 +1774,7 @@ impl AtomicLoadStoreCodegenTest_ReleaseStoreInteger_Test {
             let mut buffer = rt::room!([i16; 1]);
             buffer[0] = -1;
             rt::local!(m, BufferedRawMachineAssemblerTester<i32>);
-            BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_8f6c9(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Int16());
+            BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_8f6c9(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Int16());
             let _m_3 = rt::guard(m);
             let value = BufferedRawMachineAssemblerTester::<i32>::Parameter(m, 0);
             let base = RawMachineAssembler::PointerConstant(
@@ -1825,7 +1823,7 @@ impl AtomicLoadStoreCodegenTest_ReleaseStoreInteger_Test {
             let mut buffer = rt::room!([u16; 1]);
             buffer[0] = 65535;
             rt::local!(m, BufferedRawMachineAssemblerTester<i32>);
-            BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_8f6c9(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Uint16());
+            BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_8f6c9(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Uint16());
             let _m_4 = rt::guard(m);
             let value = BufferedRawMachineAssemblerTester::<i32>::Parameter(m, 0);
             let base = RawMachineAssembler::PointerConstant(
@@ -1874,7 +1872,7 @@ impl AtomicLoadStoreCodegenTest_ReleaseStoreInteger_Test {
             let mut buffer = rt::room!([i32; 1]);
             buffer[0] = -1;
             rt::local!(m, BufferedRawMachineAssemblerTester<i32>);
-            BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_8f6c9(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Int32());
+            BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_8f6c9(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Int32());
             let _m_5 = rt::guard(m);
             let value = BufferedRawMachineAssemblerTester::<i32>::Parameter(m, 0);
             let base = RawMachineAssembler::PointerConstant(
@@ -1926,7 +1924,7 @@ impl AtomicLoadStoreCodegenTest_ReleaseStoreInteger_Test {
             let mut buffer = rt::room!([u32; 1]);
             buffer[0] = u32::MAX;
             rt::local!(m, BufferedRawMachineAssemblerTester<i32>);
-            BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_8f6c9(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Uint32());
+            BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_8f6c9(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Uint32());
             let _m_6 = rt::guard(m);
             let value = BufferedRawMachineAssemblerTester::<i32>::Parameter(m, 0);
             let base = RawMachineAssembler::PointerConstant(
@@ -1978,7 +1976,7 @@ impl AtomicLoadStoreCodegenTest_ReleaseStoreInteger_Test {
             let mut buffer = rt::room!([usize; 1]);
             buffer[0] = usize::MAX;
             rt::local!(m, BufferedRawMachineAssemblerTester<i32>);
-            BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_8f6c9(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Uint64());
+            BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_8f6c9(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Uint64());
             let _m_7 = rt::guard(m);
             let value = BufferedRawMachineAssemblerTester::<i32>::Parameter(m, 0);
             let base = RawMachineAssembler::PointerConstant(
@@ -2033,11 +2031,11 @@ pub static AtomicLoadStoreCodegenTest_ReleaseStoreInteger_Test_test_info_: rt::L
 
 pub unsafe fn start_AtomicLoadStoreCodegenTest_ReleaseStoreInteger_Test_test_info_() {
     *AtomicLoadStoreCodegenTest_ReleaseStoreInteger_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1135_41135);
-        string::ctor_0(t_1.p(), c"AtomicLoadStoreCodegenTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AtomicLoadStoreCodegenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReleaseStoreInteger".as_ptr(),
@@ -2047,7 +2045,7 @@ pub unsafe fn start_AtomicLoadStoreCodegenTest_ReleaseStoreInteger_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2131,7 +2129,7 @@ impl AtomicLoadStoreCodegenTest_SeqCstStoreInteger_Test {
             let mut buffer = rt::room!([i8; 1]);
             buffer[0] = -1;
             rt::local!(m, BufferedRawMachineAssemblerTester<i32>);
-            BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_8f6c9(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Int8());
+            BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_8f6c9(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Int8());
             let _m = rt::guard(m);
             let value = BufferedRawMachineAssemblerTester::<i32>::Parameter(m, 0);
             let base = RawMachineAssembler::PointerConstant(
@@ -2180,7 +2178,7 @@ impl AtomicLoadStoreCodegenTest_SeqCstStoreInteger_Test {
             let mut buffer = rt::room!([u8; 1]);
             buffer[0] = 255;
             rt::local!(m, BufferedRawMachineAssemblerTester<i32>);
-            BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_8f6c9(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Uint8());
+            BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_8f6c9(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Uint8());
             let _m_2 = rt::guard(m);
             let value = BufferedRawMachineAssemblerTester::<i32>::Parameter(m, 0);
             let base = RawMachineAssembler::PointerConstant(
@@ -2229,7 +2227,7 @@ impl AtomicLoadStoreCodegenTest_SeqCstStoreInteger_Test {
             let mut buffer = rt::room!([i16; 1]);
             buffer[0] = -1;
             rt::local!(m, BufferedRawMachineAssemblerTester<i32>);
-            BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_8f6c9(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Int16());
+            BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_8f6c9(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Int16());
             let _m_3 = rt::guard(m);
             let value = BufferedRawMachineAssemblerTester::<i32>::Parameter(m, 0);
             let base = RawMachineAssembler::PointerConstant(
@@ -2278,7 +2276,7 @@ impl AtomicLoadStoreCodegenTest_SeqCstStoreInteger_Test {
             let mut buffer = rt::room!([u16; 1]);
             buffer[0] = 65535;
             rt::local!(m, BufferedRawMachineAssemblerTester<i32>);
-            BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_8f6c9(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Uint16());
+            BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_8f6c9(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Uint16());
             let _m_4 = rt::guard(m);
             let value = BufferedRawMachineAssemblerTester::<i32>::Parameter(m, 0);
             let base = RawMachineAssembler::PointerConstant(
@@ -2327,7 +2325,7 @@ impl AtomicLoadStoreCodegenTest_SeqCstStoreInteger_Test {
             let mut buffer = rt::room!([i32; 1]);
             buffer[0] = -1;
             rt::local!(m, BufferedRawMachineAssemblerTester<i32>);
-            BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_8f6c9(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Int32());
+            BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_8f6c9(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Int32());
             let _m_5 = rt::guard(m);
             let value = BufferedRawMachineAssemblerTester::<i32>::Parameter(m, 0);
             let base = RawMachineAssembler::PointerConstant(
@@ -2379,7 +2377,7 @@ impl AtomicLoadStoreCodegenTest_SeqCstStoreInteger_Test {
             let mut buffer = rt::room!([u32; 1]);
             buffer[0] = u32::MAX;
             rt::local!(m, BufferedRawMachineAssemblerTester<i32>);
-            BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_8f6c9(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Uint32());
+            BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_8f6c9(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Uint32());
             let _m_6 = rt::guard(m);
             let value = BufferedRawMachineAssemblerTester::<i32>::Parameter(m, 0);
             let base = RawMachineAssembler::PointerConstant(
@@ -2431,7 +2429,7 @@ impl AtomicLoadStoreCodegenTest_SeqCstStoreInteger_Test {
             let mut buffer = rt::room!([usize; 1]);
             buffer[0] = usize::MAX;
             rt::local!(m, BufferedRawMachineAssemblerTester<i32>);
-            BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_8f6c9(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Uint64());
+            BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_8f6c9(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Uint64());
             let _m_7 = rt::guard(m);
             let value = BufferedRawMachineAssemblerTester::<i32>::Parameter(m, 0);
             let base = RawMachineAssembler::PointerConstant(
@@ -2486,11 +2484,11 @@ pub static AtomicLoadStoreCodegenTest_SeqCstStoreInteger_Test_test_info_: rt::La
 
 pub unsafe fn start_AtomicLoadStoreCodegenTest_SeqCstStoreInteger_Test_test_info_() {
     *AtomicLoadStoreCodegenTest_SeqCstStoreInteger_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cc3d);
-        string::ctor_0(t_1.p(), c"AtomicLoadStoreCodegenTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AtomicLoadStoreCodegenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SeqCstStoreInteger".as_ptr(),
@@ -2500,7 +2498,7 @@ pub unsafe fn start_AtomicLoadStoreCodegenTest_SeqCstStoreInteger_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2602,11 +2600,11 @@ pub static AtomicLoadStoreCodegenTest_ReleaseStoreTagged_Test_test_info_: rt::La
 
 pub unsafe fn start_AtomicLoadStoreCodegenTest_ReleaseStoreTagged_Test_test_info_() {
     *AtomicLoadStoreCodegenTest_ReleaseStoreTagged_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f516);
-        string::ctor_0(t_1.p(), c"AtomicLoadStoreCodegenTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AtomicLoadStoreCodegenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReleaseStoreTagged".as_ptr(),
@@ -2616,7 +2614,7 @@ pub unsafe fn start_AtomicLoadStoreCodegenTest_ReleaseStoreTagged_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2718,11 +2716,11 @@ pub static AtomicLoadStoreCodegenTest_SeqCstStoreTagged_Test_test_info_: rt::Lat
 
 pub unsafe fn start_AtomicLoadStoreCodegenTest_SeqCstStoreTagged_Test_test_info_() {
     *AtomicLoadStoreCodegenTest_SeqCstStoreTagged_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2a25);
-        string::ctor_0(t_1.p(), c"AtomicLoadStoreCodegenTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AtomicLoadStoreCodegenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SeqCstStoreTagged".as_ptr(),
@@ -2732,7 +2730,7 @@ pub unsafe fn start_AtomicLoadStoreCodegenTest_SeqCstStoreTagged_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

@@ -94,9 +94,10 @@ use crate::lib::initializer_list::initializer_list;
 use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::sstream::{ostringstream, stringstream};
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8_3740, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8_3740,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, op_eq_i8_char_traits_i8_allocator_i8_string_ref,
-    string, strstr_i8_ptr_i8_ptr_f5909,
+    strstr_i8_ptr_i8_ptr_f5909,
 };
 use crate::lib::string_view::basic_string_view;
 use crate::lib::unordered_set::{unordered_set_u32, unordered_set_usize};
@@ -143,7 +144,7 @@ use crate::src::objects::code_kind::code_kind;
 use crate::src::objects::contexts::NativeContext;
 use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::feedback_vector::{ClosureFeedbackCellArray, FeedbackVector};
-use crate::src::objects::fixed_array::TaggedArrayBase_FixedArray_Object;
+use crate::src::objects::fixed_array::TaggedArrayBase;
 use crate::src::objects::heap_object::{HeapObject, IsCode_Tagged_HeapObject};
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSGlobalObject, JSGlobalProxy, JSObject, JSReceiver};
@@ -152,7 +153,7 @@ use crate::src::objects::objects::UPDATE_WRITE_BARRIER;
 use crate::src::objects::oddball::Null;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::{ExternalOneByteString, ExternalTwoByteString};
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Union_String__Undefined, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Union_String__Undefined, internal_Tagged_c3d49};
 use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::profiler::allocation_tracker::{
     AddressToTraceMap, AllocationTraceNode, AllocationTraceTree, AllocationTracker,
@@ -303,19 +304,23 @@ pub unsafe fn GetNativeContext(snapshot: *const HeapSnapshot) -> *const HeapGrap
     while i < HeapSnapshot::GetNodesCount(snapshot) {
         {
             let node = HeapSnapshot::GetNode(snapshot, i);
-            rt::local!(expected_name_prefix, string);
-            string::ctor_0(expected_name_prefix, c"system / NativeContext".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::local!(expected_name_prefix, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(
+                expected_name_prefix,
+                c"system / NativeContext".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             let _expected_name_prefix = rt::guard(expected_name_prefix);
-            rt::local!(node_name, string);
-            string::ctor_0(node_name, GetName_HeapGraphNode_ptr(node), rt::zeroed!(allocator<i8>));
+            rt::local!(node_name, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(node_name, GetName_HeapGraphNode_ptr(node), rt::zeroed!(allocator<i8>));
             let _node_name = rt::guard(node_name);
             if {
-                rt::temp!(t_1, string);
-                string::__Cr_substr_usize_usize_const_bd081(
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(
                     t_1.p(),
                     node_name,
                     0,
-                    string::__Cr_length_const_f9999(expected_name_prefix),
+                    <basic_string<i8>>::__Cr_length_const_f9999(expected_name_prefix),
                 );
                 op_eq_i8_char_traits_i8_allocator_i8_string_ref(t_1.live(), expected_name_prefix)
             } {
@@ -333,15 +338,19 @@ pub unsafe fn GetGlobalObject(snapshot: *const HeapSnapshot, check_global_name: 
     rt::check!(!global_obj.is_null(), V8_Fatal, c"(global_obj) != nullptr");
     if check_global_name {
         let _cmp: bool = {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), c"Object".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"Object".as_ptr(), rt::zeroed!(allocator<i8>));
             CmpEQImpl_string_ref_string_ref(t_1.live(), {
-                string::__Cr_substr_usize_usize_const_bd081(
+                <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(
                     t_2.p(),
                     {
-                        string::ctor_0(t_3.p(), GetName_HeapGraphNode_ptr(global_obj), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            GetName_HeapGraphNode_ptr(global_obj),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_3.live()
                     },
                     0,
@@ -406,13 +415,13 @@ pub unsafe fn FindEphemeronEdge(
     rt::local!(key_name, String__Utf8Value);
     String__Utf8Value::ctor(key_name, isolate, Local::<Value>::new_T_373::<String_>(HeapGraphNode::GetName(key)));
     let _key_name = rt::guard(key_name);
-    let mut prefix = rt::room!(string);
+    let mut prefix = rt::room!(basic_string<i8>);
     {
-        rt::temp!(t_4, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, string);
-        rt::temp!(t_5, string);
-        rt::temp!(t_1, string);
+        rt::temp!(t_4, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_5, basic_string<i8>);
+        rt::temp!(t_1, basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
             t_1.p(),
             {
@@ -420,7 +429,11 @@ pub unsafe fn FindEphemeronEdge(
                     t_2.p(),
                     {
                         op_add_i8_char_traits_i8_allocator_i8_3740(t_3.p(), c"part of key (".as_ptr(), {
-                            string::ctor_0(t_4.p(), String__Utf8Value::op_deref(key_name), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(
+                                t_4.p(),
+                                String__Utf8Value::op_deref(key_name),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             t_4.live()
                         });
                         t_3.live()
@@ -441,10 +454,10 @@ pub unsafe fn FindEphemeronEdge(
         );
     }
     let _prefix = rt::guard(&raw mut prefix);
-    let mut suffix = rt::room!(string);
+    let mut suffix = rt::room!(basic_string<i8>);
     {
-        rt::temp!(t_7, string);
-        rt::temp!(t_6, string);
+        rt::temp!(t_7, basic_string<i8>);
+        rt::temp!(t_6, basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8_3740(t_6.p(), c") pair in WeakMap (table @".as_ptr(), {
             to_string_u32(t_7.p(), HeapGraphNode::GetId(table));
             t_7.live()
@@ -465,11 +478,11 @@ pub unsafe fn FindEphemeronEdge(
             rt::local!(name, String__Utf8Value);
             String__Utf8Value::ctor(name, isolate, crate::include::v8_profiler::HeapGraphEdge::GetName(prop));
             let _name = rt::guard(name);
-            rt::local!(name_str, string);
-            string::ctor_0(name_str, String__Utf8Value::op_deref(name), rt::zeroed!(allocator<i8>));
+            rt::local!(name_str, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(name_str, String__Utf8Value::op_deref(name), rt::zeroed!(allocator<i8>));
             let _name_str = rt::guard(name_str);
-            if string::find_string_ref(name_str, &raw const prefix, 0) != usize::MAX
-                && string::find_string_ref(name_str, &raw const suffix, 0) != usize::MAX
+            if <basic_string<i8>>::find_string_ref(name_str, &raw const prefix, 0) != usize::MAX
+                && <basic_string<i8>>::find_string_ref(name_str, &raw const suffix, 0) != usize::MAX
             {
                 return prop;
             }
@@ -492,7 +505,10 @@ pub unsafe fn GetProperties(ret: *mut vector_string, isolate: *mut Isolate, node
         rt::local!(prop_name, String__Utf8Value);
         String__Utf8Value::ctor(prop_name, isolate, crate::include::v8_profiler::HeapGraphEdge::GetName(prop));
         let _prop_name = rt::guard(prop_name);
-        string::op_assign_i8_ptr(vector_string::op_index(ret, i as usize), String__Utf8Value::op_deref(prop_name));
+        <basic_string<i8>>::op_assign_i8_ptr(
+            vector_string::op_index(ret, i as usize),
+            String__Utf8Value::op_deref(prop_name),
+        );
     }
     sort___wrap_iter_string_ptr(vector_string::begin(ret), vector_string::end(ret));
     core::mem::forget(_properties);
@@ -501,12 +517,14 @@ pub unsafe fn GetProperties(ret: *mut vector_string, isolate: *mut Isolate, node
 pub unsafe fn CheckProperties(
     isolate: *mut Isolate,
     node: *const HeapGraphNode,
-    expected_properties: initializer_list<string>,
+    expected_properties: initializer_list<basic_string<i8>>,
 ) {
     rt::local!(properties, vector_string);
     GetProperties(properties, isolate, node);
     let _properties = rt::guard(properties);
-    if base_VectorOf_T_256_c0fd9::<string>(properties).op_eq_string(VectorOf_265::<string>(expected_properties)) {
+    if base_VectorOf_T_256_c0fd9::<basic_string<i8>>(properties)
+        .op_eq_string(VectorOf_265::<basic_string<i8>>(expected_properties))
+    {
         return;
     }
     rt::local!(full_error, ostringstream);
@@ -522,15 +540,15 @@ pub unsafe fn CheckProperties(
     op_shl_char_traits_i8_i8_ptr(
         op_shl___wrap_iter_const_string_ptr(
             op_shl_char_traits_i8_i8_ptr(full_error as *mut ostream, c"Found properties:    ".as_ptr()),
-            &internal_PrintCollection_T_186_4a817::<string>(properties),
+            &internal_PrintCollection_T_186_4a817::<basic_string<i8>>(properties),
         ),
         c"\n".as_ptr(),
     );
     {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         OS::PrintError(
             c"%s\n".as_ptr(),
-            rt::va!(string::__Cr_c_str_const_e0295({
+            rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                 ostringstream::str__const(t_2.p(), full_error);
                 t_2.live()
             })),
@@ -568,13 +586,13 @@ pub unsafe fn EnsureNoUninstrumentedInternals(isolate: *mut Isolate, node: *cons
         let str_ = IntToStringView(i, base_Vector_02473::<i8>::new_T_64::<10>(buffer));
         // GetProperty requires a null-terminated string.
         let internal: *const HeapGraphNode = {
-            rt::temp!(t_1, string);
-            string::ctor_string_view_0(t_1.p(), str_, rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_string_view_0(t_1.p(), str_, rt::zeroed!(allocator<i8>));
             GetProperty(
                 isolate,
                 node,
                 crate::include::v8_profiler::HeapGraphEdge::kInternal,
-                string::__Cr_c_str_const_e0295(t_1.live()),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(t_1.live()),
             )
         };
         rt::check!(internal.is_null(), V8_Fatal, c"!internal");
@@ -1590,8 +1608,8 @@ impl StringResourceReportingSize {
 #[derive(Clone, Copy)]
 pub struct StringResourceWithSecondaryStorage {
     pub base: String__ExternalOneByteStringResource,
-    pub data_: shared_ptr<string, *mut string>,
-    pub other_data_: shared_ptr<usize, *mut usize>,
+    pub data_: shared_ptr<basic_string<i8>>,
+    pub other_data_: shared_ptr<usize>,
 }
 
 #[repr(C)]
@@ -1648,32 +1666,33 @@ impl StringResourceWithSecondaryStorage {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base.vptr = &raw const StringResourceWithSecondaryStorage_VTABLE.0.0.slots as *const rt::Table;
-        shared_ptr::<usize, *mut usize>::dtor(&raw mut (*this).other_data_);
-        shared_ptr::<string, *mut string>::dtor(&raw mut (*this).data_);
+        <shared_ptr<usize>>::dtor(&raw mut (*this).other_data_);
+        <shared_ptr<basic_string<i8>>>::dtor(&raw mut (*this).data_);
         String__ExternalOneByteStringResource::dtor(this as *mut String__ExternalOneByteStringResource);
     }
 
     #[inline]
-    pub unsafe fn new(
-        mut data: shared_ptr<string, *mut string>,
-        mut other_data: shared_ptr<usize, *mut usize>,
-    ) -> Self {
+    pub unsafe fn new(mut data: shared_ptr<basic_string<i8>>, mut other_data: shared_ptr<usize>) -> Self {
         let _data = rt::guard(&raw mut data);
         let _other_data = rt::guard(&raw mut other_data);
         let mut this = Self {
             base: String__ExternalOneByteStringResource::new(),
-            data_: shared_ptr::<string, *mut string>::__Cr_new_T_8c1f9(&raw mut data),
-            other_data_: shared_ptr::<usize, *mut usize>::__Cr_new_T_8c1f9(&raw mut other_data),
+            data_: <shared_ptr<basic_string<i8>>>::__Cr_new_T_8c1f9(&raw mut data),
+            other_data_: <shared_ptr<usize>>::__Cr_new_T_8c1f9(&raw mut other_data),
         };
         this.base.base.vptr = &raw const StringResourceWithSecondaryStorage_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn data(this: *const Self) -> *const i8 { string::__Cr_c_str_const_e0295((*this).data_.op_arrow()) }
+    pub unsafe fn data(this: *const Self) -> *const i8 {
+        <basic_string<i8>>::__Cr_c_str_const_e0295((*this).data_.op_arrow())
+    }
 
     #[inline]
-    pub unsafe fn length(this: *const Self) -> usize { string::__Cr_size_const_a6eef((*this).data_.op_arrow()) }
+    pub unsafe fn length(this: *const Self) -> usize {
+        <basic_string<i8>>::__Cr_size_const_a6eef((*this).data_.op_arrow())
+    }
 
     #[inline]
     pub unsafe fn EstimateMemoryUsage(this: *const Self) -> usize { size_of::<Self>() }
@@ -1686,7 +1705,7 @@ impl StringResourceWithSecondaryStorage {
         ExternalStringRecorder::RecordSharedMemoryUsage(
             recorder as *mut ExternalStringRecorder,
             (*this).data_.get() as *const rt::c_void,
-            size_of::<string>().wrapping_add(Self::length(this)),
+            size_of::<basic_string<i8>>().wrapping_add(Self::length(this)),
         );
         if !__Cr_op_eq_T_mutrtcvoid_1005_5d793::<usize>((*this).other_data_, std::ptr::null_mut::<rt::c_void>()) {
             ExternalStringRecorder::RecordSharedMemoryUsage(
@@ -1751,8 +1770,8 @@ pub unsafe fn TestHeapSnapshotExternalString() {
                 rt::operator_new(size_of::<StringResourceWithSecondaryStorage>())
                     as *mut StringResourceWithSecondaryStorage,
                 StringResourceWithSecondaryStorage::new(
-                    shared_ptr::<string, *mut string>::__Cr_new_T_d58d3(shared_content_1),
-                    shared_ptr::<usize, *mut usize>::__Cr_new_T_d58d3(shared_number),
+                    <shared_ptr<basic_string<i8>>>::__Cr_new_T_d58d3(shared_content_1),
+                    <shared_ptr<usize>>::__Cr_new_T_d58d3(shared_number),
                 ),
             ) as *mut String__ExternalOneByteStringResource,
         ))),
@@ -1766,8 +1785,8 @@ pub unsafe fn TestHeapSnapshotExternalString() {
                 rt::operator_new(size_of::<StringResourceWithSecondaryStorage>())
                     as *mut StringResourceWithSecondaryStorage,
                 StringResourceWithSecondaryStorage::new(
-                    shared_ptr::<string, *mut string>::__Cr_new_T_d58d3(shared_content_1),
-                    shared_ptr::<usize, *mut usize>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>()),
+                    <shared_ptr<basic_string<i8>>>::__Cr_new_T_d58d3(shared_content_1),
+                    <shared_ptr<usize>>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>()),
                 ),
             ) as *mut String__ExternalOneByteStringResource,
         ))),
@@ -1781,8 +1800,8 @@ pub unsafe fn TestHeapSnapshotExternalString() {
                 rt::operator_new(size_of::<StringResourceWithSecondaryStorage>())
                     as *mut StringResourceWithSecondaryStorage,
                 StringResourceWithSecondaryStorage::new(
-                    shared_ptr::<string, *mut string>::__Cr_new_T_d58d3(shared_content_2),
-                    shared_ptr::<usize, *mut usize>::__Cr_new_T_d58d3(shared_number),
+                    <shared_ptr<basic_string<i8>>>::__Cr_new_T_d58d3(shared_content_2),
+                    <shared_ptr<usize>>::__Cr_new_T_d58d3(shared_number),
                 ),
             ) as *mut String__ExternalOneByteStringResource,
         ))),
@@ -1843,7 +1862,8 @@ pub unsafe fn TestHeapSnapshotExternalString() {
     rt::check!(!string_3_data.is_null(), V8_Fatal, c"string_3_data");
     let _cmp = CmpEQImpl_usize_usize(
         GetSize(string_3_data),
-        size_of::<string>().wrapping_add(string::__Cr_size_const_a6eef(shared_content_1.op_arrow())),
+        size_of::<basic_string<i8>>()
+            .wrapping_add(<basic_string<i8>>::__Cr_size_const_a6eef(shared_content_1.op_arrow())),
     );
     rt::check!(_cmp, V8_Fatal, c"GetSize(string_3_data) == sizeof(std::string) + shared_content_1->size()");
     let string_3_other_data = GetProperty(
@@ -1911,7 +1931,8 @@ pub unsafe fn TestHeapSnapshotExternalString() {
     rt::check!(!string_5_data.is_null(), V8_Fatal, c"string_5_data");
     let _cmp = CmpEQImpl_usize_usize(
         GetSize(string_5_data),
-        size_of::<string>().wrapping_add(string::__Cr_size_const_a6eef(shared_content_2.op_arrow())),
+        size_of::<basic_string<i8>>()
+            .wrapping_add(<basic_string<i8>>::__Cr_size_const_a6eef(shared_content_2.op_arrow())),
     );
     rt::check!(_cmp, V8_Fatal, c"GetSize(string_5_data) == sizeof(std::string) + shared_content_2->size()");
     let string_5_other_data = GetProperty(
@@ -3027,10 +3048,10 @@ pub unsafe fn TestHeapSnapshotEphemeron() {
             );
             rt::check!(
                 !{
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     !EndsWith(
                         String__Utf8Value::op_deref(edge_name),
-                        string::__Cr_c_str_const_e0295({
+                        <basic_string<i8>>::__Cr_c_str_const_e0295({
                             stringstream::str__const(t_1.p(), end_of_label);
                             t_1.live()
                         }),
@@ -3344,20 +3365,17 @@ pub unsafe fn TestHeapSnapshotJSONSerialization() {
     rt::check!(_cmp, V8_Fatal, c"stream.size() > 0");
     let _cmp = base_CmpEQImpl_T_T_424_52daf(1, TestJSONStream::eos_signaled(&raw mut stream));
     rt::check!(_cmp, V8_Fatal, c"1 == stream.eos_signaled()");
-    let mut json = rt::room!(UniqueArray<i8, *mut i8>);
-    UniqueArray::<i8, *mut i8>::base_NewForOverwrite_usize_e4919(
-        &raw mut json,
-        TestJSONStream::size(&raw mut stream) as usize,
-    );
+    let mut json = rt::room!(UniqueArray<i8>);
+    <UniqueArray<i8>>::base_NewForOverwrite_usize_e4919(&raw mut json, TestJSONStream::size(&raw mut stream) as usize);
     let _json = rt::guard(&raw mut json);
     TestJSONStream::WriteTo(
         &raw mut stream,
-        base_Vector_02473::<i8>::new_T_59(UniqueArray::<i8, *mut i8>::base_as_span_const_05b4d(&raw const json)),
+        base_Vector_02473::<i8>::new_T_59(<UniqueArray<i8>>::base_as_span_const_05b4d(&raw const json)),
     );
     // Verify that snapshot string is valid JSON.
     let json_res = rt::new_at(
         rt::operator_new(size_of::<OneByteResource>()) as *mut OneByteResource,
-        OneByteResource::new(base_Vector_02473::<i8>::new_T_59(UniqueArray::<i8, *mut i8>::base_as_span_const_05b4d(
+        OneByteResource::new(base_Vector_02473::<i8>::new_T_59(<UniqueArray<i8>>::base_as_span_const_05b4d(
             &raw const json,
         ))),
     );
@@ -3503,10 +3521,10 @@ pub unsafe fn TestHeapSnapshotJSONSerialization() {
     ));
     let _cmp: bool = {
         rt::temp!(t_3, String__Utf8Value);
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_5, String__Utf8Value);
-        rt::temp!(t_4, string);
-        string::ctor_0(
+        rt::temp!(t_4, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(
             t_2.p(),
             String__Utf8Value::op_deref({
                 String__Utf8Value::ctor(
@@ -3519,7 +3537,7 @@ pub unsafe fn TestHeapSnapshotJSONSerialization() {
             rt::zeroed!(allocator<i8>),
         );
         CmpEQImpl_string_ref_string_ref(t_2.live(), {
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 t_4.p(),
                 String__Utf8Value::op_deref({
                     String__Utf8Value::ctor(
@@ -5538,11 +5556,15 @@ pub unsafe fn TestContextNameSimple() {
     let native_context = GetNativeContext(snapshot);
     rt::check!(!native_context.is_null(), V8_Fatal, c"(native_context) != nullptr");
     let _cmp: bool = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
-        string::ctor_0(t_1.p(), c"system / NativeContext / Native context name".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"system / NativeContext / Native context name".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         CmpEQImpl_string_ref_string_ref(t_1.live(), {
-            string::ctor_0(t_2.p(), GetName_HeapGraphNode_ptr(native_context), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_2.p(), GetName_HeapGraphNode_ptr(native_context), rt::zeroed!(allocator<i8>));
             t_2.live()
         })
     };
@@ -5554,11 +5576,15 @@ pub unsafe fn TestContextNameSimple() {
     let global = GetGlobalObject(snapshot, true);
     rt::check!(!global.is_null(), V8_Fatal, c"(global) != nullptr");
     let _cmp: bool = {
-        rt::temp!(t_3, string);
-        rt::temp!(t_4, string);
-        string::ctor_0(t_3.p(), c"Object [JSGlobalObject] / Native context name".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_4, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(
+            t_3.p(),
+            c"Object [JSGlobalObject] / Native context name".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         CmpEQImpl_string_ref_string_ref(t_3.live(), {
-            string::ctor_0(t_4.p(), GetName_HeapGraphNode_ptr(global), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_4.p(), GetName_HeapGraphNode_ptr(global), rt::zeroed!(allocator<i8>));
             t_4.live()
         })
     };
@@ -5575,11 +5601,15 @@ pub unsafe fn TestContextNameSimple() {
     );
     rt::check!(!global_proxy.is_null(), V8_Fatal, c"(global_proxy) != nullptr");
     let _cmp: bool = {
-        rt::temp!(t_5, string);
-        rt::temp!(t_6, string);
-        string::ctor_0(t_5.p(), c"Object [JSGlobalProxy] / Native context name".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_5, basic_string<i8>);
+        rt::temp!(t_6, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(
+            t_5.p(),
+            c"Object [JSGlobalProxy] / Native context name".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         CmpEQImpl_string_ref_string_ref(t_5.live(), {
-            string::ctor_0(t_6.p(), GetName_HeapGraphNode_ptr(global_proxy), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_6.p(), GetName_HeapGraphNode_ptr(global_proxy), rt::zeroed!(allocator<i8>));
             t_6.live()
         })
     };
@@ -5650,11 +5680,15 @@ pub unsafe fn TestContextName() {
     let native_context = GetNativeContext(snapshot);
     rt::check!(!native_context.is_null(), V8_Fatal, c"(native_context) != nullptr");
     let _cmp: bool = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
-        string::ctor_0(t_1.p(), c"system / NativeContext / Native context name".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"system / NativeContext / Native context name".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         CmpEQImpl_string_ref_string_ref(t_1.live(), {
-            string::ctor_0(t_2.p(), GetName_HeapGraphNode_ptr(native_context), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_2.p(), GetName_HeapGraphNode_ptr(native_context), rt::zeroed!(allocator<i8>));
             t_2.live()
         })
     };
@@ -5666,15 +5700,15 @@ pub unsafe fn TestContextName() {
     let global = GetGlobalObject(snapshot, false);
     rt::check!(!global.is_null(), V8_Fatal, c"(global) != nullptr");
     let _cmp: bool = {
-        rt::temp!(t_3, string);
-        rt::temp!(t_4, string);
-        string::ctor_0(
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_4, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(
             t_3.p(),
             c"MyGlobal [JSGlobalObject] / Native context name".as_ptr(),
             rt::zeroed!(allocator<i8>),
         );
         CmpEQImpl_string_ref_string_ref(t_3.live(), {
-            string::ctor_0(t_4.p(), GetName_HeapGraphNode_ptr(global), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_4.p(), GetName_HeapGraphNode_ptr(global), rt::zeroed!(allocator<i8>));
             t_4.live()
         })
     };
@@ -5691,11 +5725,15 @@ pub unsafe fn TestContextName() {
     );
     rt::check!(!global_proxy.is_null(), V8_Fatal, c"(global_proxy) != nullptr");
     let _cmp: bool = {
-        rt::temp!(t_5, string);
-        rt::temp!(t_6, string);
-        string::ctor_0(t_5.p(), c"MyGlobal [JSGlobalProxy] / Native context name".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_5, basic_string<i8>);
+        rt::temp!(t_6, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(
+            t_5.p(),
+            c"MyGlobal [JSGlobalProxy] / Native context name".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         CmpEQImpl_string_ref_string_ref(t_5.live(), {
-            string::ctor_0(t_6.p(), GetName_HeapGraphNode_ptr(global_proxy), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_6.p(), GetName_HeapGraphNode_ptr(global_proxy), rt::zeroed!(allocator<i8>));
             t_6.live()
         })
     };
@@ -5767,11 +5805,15 @@ pub unsafe fn TestContextNameDetached() {
     let native_context = GetNativeContext(snapshot);
     rt::check!(!native_context.is_null(), V8_Fatal, c"(native_context) != nullptr");
     let _cmp: bool = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
-        string::ctor_0(t_1.p(), c"system / NativeContext / Native context name".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"system / NativeContext / Native context name".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         CmpEQImpl_string_ref_string_ref(t_1.live(), {
-            string::ctor_0(t_2.p(), GetName_HeapGraphNode_ptr(native_context), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_2.p(), GetName_HeapGraphNode_ptr(native_context), rt::zeroed!(allocator<i8>));
             t_2.live()
         })
     };
@@ -5783,15 +5825,15 @@ pub unsafe fn TestContextNameDetached() {
     let global = GetGlobalObject(snapshot, false);
     rt::check!(!global.is_null(), V8_Fatal, c"(global) != nullptr");
     let _cmp: bool = {
-        rt::temp!(t_3, string);
-        rt::temp!(t_4, string);
-        string::ctor_0(
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_4, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(
             t_3.p(),
             c"MyGlobal [JSGlobalObject] / Native context name".as_ptr(),
             rt::zeroed!(allocator<i8>),
         );
         CmpEQImpl_string_ref_string_ref(t_3.live(), {
-            string::ctor_0(t_4.p(), GetName_HeapGraphNode_ptr(global), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_4.p(), GetName_HeapGraphNode_ptr(global), rt::zeroed!(allocator<i8>));
             t_4.live()
         })
     };
@@ -5808,11 +5850,15 @@ pub unsafe fn TestContextNameDetached() {
     );
     rt::check!(!global_proxy.is_null(), V8_Fatal, c"(global_proxy) != nullptr");
     let _cmp: bool = {
-        rt::temp!(t_5, string);
-        rt::temp!(t_6, string);
-        string::ctor_0(t_5.p(), c"Object [JSGlobalProxy] / <detached>".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_5, basic_string<i8>);
+        rt::temp!(t_6, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(
+            t_5.p(),
+            c"Object [JSGlobalProxy] / <detached>".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         CmpEQImpl_string_ref_string_ref(t_5.live(), {
-            string::ctor_0(t_6.p(), GetName_HeapGraphNode_ptr(global_proxy), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_6.p(), GetName_HeapGraphNode_ptr(global_proxy), rt::zeroed!(allocator<i8>));
             t_6.live()
         })
     };
@@ -6141,10 +6187,7 @@ pub unsafe fn start_register_test_GetHeapValueForDeletedObject() {
     rt::at_exit!(register_test_GetHeapValueForDeletedObject.p());
 }
 
-pub unsafe fn StringCmp(
-    ref_: *const i8,
-    act: internal_Tagged_c3d49<crate::src::objects::string::String_, Tagged_HeapObject>,
-) -> i32 {
+pub unsafe fn StringCmp(ref_: *const i8, act: internal_Tagged_c3d49<crate::src::objects::string::String_>) -> i32 {
     let mut s_act = crate::src::objects::string::String_::ToCString(act.op_arrow(), std::ptr::null_mut::<usize>());
     let _s_act = rt::guard(&raw mut s_act);
     let result = strcmp(ref_, s_act.get());
@@ -6180,7 +6223,7 @@ pub unsafe fn TestGetConstructor() {
     rt::check!(
         !V8HeapExplorer::GetConstructor(
             i_isolate,
-            internal_Tagged_c3d49::<JSReceiver, Tagged_HeapObject>::internal_new_T_768_2b277::<JSObject>(
+            <internal_Tagged_c3d49<JSReceiver>>::internal_new_T_768_2b277::<JSObject>(
                 js_obj1.internal_op_deref_const_6bcd5()
             )
         )
@@ -6202,7 +6245,7 @@ pub unsafe fn TestGetConstructor() {
     rt::check!(
         !V8HeapExplorer::GetConstructor(
             i_isolate,
-            internal_Tagged_c3d49::<JSReceiver, Tagged_HeapObject>::internal_new_T_768_2b277::<JSObject>(
+            <internal_Tagged_c3d49<JSReceiver>>::internal_new_T_768_2b277::<JSObject>(
                 js_obj2.internal_op_deref_const_6bcd5()
             )
         )
@@ -6224,7 +6267,7 @@ pub unsafe fn TestGetConstructor() {
     rt::check!(
         !V8HeapExplorer::GetConstructor(
             i_isolate,
-            internal_Tagged_c3d49::<JSReceiver, Tagged_HeapObject>::internal_new_T_768_2b277::<JSObject>(
+            <internal_Tagged_c3d49<JSReceiver>>::internal_new_T_768_2b277::<JSObject>(
                 js_obj3.internal_op_deref_const_6bcd5()
             )
         )
@@ -6246,7 +6289,7 @@ pub unsafe fn TestGetConstructor() {
     rt::check!(
         !V8HeapExplorer::GetConstructor(
             i_isolate,
-            internal_Tagged_c3d49::<JSReceiver, Tagged_HeapObject>::internal_new_T_768_2b277::<JSObject>(
+            <internal_Tagged_c3d49<JSReceiver>>::internal_new_T_768_2b277::<JSObject>(
                 js_obj4.internal_op_deref_const_6bcd5()
             )
         )
@@ -6268,7 +6311,7 @@ pub unsafe fn TestGetConstructor() {
     rt::check!(
         V8HeapExplorer::GetConstructor(
             i_isolate,
-            internal_Tagged_c3d49::<JSReceiver, Tagged_HeapObject>::internal_new_T_768_2b277::<JSObject>(
+            <internal_Tagged_c3d49<JSReceiver>>::internal_new_T_768_2b277::<JSObject>(
                 js_obj5.internal_op_deref_const_6bcd5()
             )
         )
@@ -6290,7 +6333,7 @@ pub unsafe fn TestGetConstructor() {
     rt::check!(
         V8HeapExplorer::GetConstructor(
             i_isolate,
-            internal_Tagged_c3d49::<JSReceiver, Tagged_HeapObject>::internal_new_T_768_2b277::<JSObject>(
+            <internal_Tagged_c3d49<JSReceiver>>::internal_new_T_768_2b277::<JSObject>(
                 js_obj6.internal_op_deref_const_6bcd5()
             )
         )
@@ -7314,11 +7357,7 @@ pub unsafe fn TestManyLocalsInSharedContext() {
     while i < num_objects.wrapping_sub(1) {
         {
             rt::local!(var_name, __Cr_array_b7f31<i8, 100>);
-            SNPrintF(
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<100>(var_name),
-                c"f_%d".as_ptr(),
-                rt::va!(i),
-            );
+            SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<100>(var_name), c"f_%d".as_ptr(), rt::va!(i));
             let f_object = GetProperty(
                 LocalContext::isolate(env),
                 context_object,
@@ -7419,10 +7458,7 @@ pub unsafe fn TestAllocationSitesAreVisible() {
     rt::check!(!elements.is_null(), V8_Fatal, c"elements");
     let _cmp = base_CmpEQImpl_T_T_424_88ed3(HeapGraphNode::kCode, HeapGraphNode::GetType(elements));
     rt::check!(_cmp, V8_Fatal, c"v8::HeapGraphNode::kCode == elements->GetType()");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(
-        TaggedArrayBase_FixedArray_Object::internal_SizeFor_i32_c090c(3),
-        HeapGraphNode::GetShallowSize(elements) as i32,
-    );
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(<TaggedArrayBase<crate::src::objects::fixed_array::FixedArray, crate::src::objects::objects::Object>>::internal_SizeFor_i32_c090c(3), HeapGraphNode::GetShallowSize(elements) as i32);
     rt::check!(_cmp, V8_Fatal, c"i::FixedArray::SizeFor(3) == static_cast<int>(elements->GetShallowSize())");
     let array_val = HeapProfiler::FindObjectById(heap_profiler, HeapGraphNode::GetId(transition_info));
     rt::check!(Value::IsArray(Local::<Value>::op_arrow(&raw const array_val)), V8_Fatal, c"array_val->IsArray()");
@@ -7524,7 +7560,7 @@ pub unsafe fn GetNodeByPath(
                 let _node_name = rt::guard(node_name);
                 rt::local!(name, __Cr_array_b7f31<i8, 100>);
                 SNPrintF(
-                    __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<100>(name),
+                    <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<100>(name),
                     c"%s::%s".as_ptr(),
                     rt::va!(String__Utf8Value::op_deref(edge_name), String__Utf8Value::op_deref(node_name)),
                 );
@@ -8022,7 +8058,7 @@ pub unsafe fn TestArrayBufferSharedBackingStore() {
     rt::check!(_cmp, V8_Fatal, c"1024 == static_cast<int>(backing_store->ByteLength())");
     let data = BackingStore::Data(backing_store.op_arrow());
     rt::check!(!data.is_null(), V8_Fatal, c"(data) != nullptr");
-    let ab2 = ArrayBuffer::New(isolate, shared_ptr::<BackingStore, *mut BackingStore>::__Cr_new_T_d58d3(backing_store));
+    let ab2 = ArrayBuffer::New(isolate, <shared_ptr<BackingStore>>::__Cr_new_T_d58d3(backing_store));
     Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
         Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
         LocalContext::local(env),
@@ -8629,7 +8665,7 @@ pub unsafe fn TestEmbedderGraph() {
     let isolate = LocalContext::isolate(env) as *mut crate::src::execution::isolate::Isolate;
     let mut global_object = Local::<Value>::new_T_373::<Object>(Utils::ToLocal_DirectHandle_JSObject(
         DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalObject>(
+            <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalObject>(
                 NativeContext::global_object(
                     crate::src::objects::contexts::Context::native_context(
                         crate::src::execution::isolate::Isolate::context(isolate).op_arrow(),
@@ -8783,7 +8819,7 @@ pub unsafe fn TestEmbedderGraphWithNamedEdges() {
     let isolate = LocalContext::isolate(env) as *mut crate::src::execution::isolate::Isolate;
     let mut global_object = Local::<Value>::new_T_373::<Object>(Utils::ToLocal_DirectHandle_JSObject(
         DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalObject>(
+            <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalObject>(
                 NativeContext::global_object(
                     crate::src::objects::contexts::Context::native_context(
                         crate::src::execution::isolate::Isolate::context(isolate).op_arrow(),
@@ -8920,7 +8956,7 @@ pub unsafe fn TestEmbedderGraphMultipleCallbacks() {
     let isolate = LocalContext::isolate(env) as *mut crate::src::execution::isolate::Isolate;
     let mut global_object = Local::<Value>::new_T_373::<Object>(Utils::ToLocal_DirectHandle_JSObject(
         DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalObject>(
+            <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalObject>(
                 NativeContext::global_object(
                     crate::src::objects::contexts::Context::native_context(
                         crate::src::execution::isolate::Isolate::context(isolate).op_arrow(),
@@ -9113,7 +9149,7 @@ pub unsafe fn TestEmbedderGraphWithWrapperNode() {
     let isolate = LocalContext::isolate(env) as *mut crate::src::execution::isolate::Isolate;
     let mut global_object = Local::<Value>::new_T_373::<Object>(Utils::ToLocal_DirectHandle_JSObject(
         DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalObject>(
+            <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalObject>(
                 NativeContext::global_object(
                     crate::src::objects::contexts::Context::native_context(
                         crate::src::execution::isolate::Isolate::context(isolate).op_arrow(),
@@ -9258,7 +9294,7 @@ pub unsafe fn TestEmbedderGraphWithPrefix() {
     let isolate = LocalContext::isolate(env) as *mut crate::src::execution::isolate::Isolate;
     let mut global_object = Local::<Value>::new_T_373::<Object>(Utils::ToLocal_DirectHandle_JSObject(
         DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalObject>(
+            <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalObject>(
                 NativeContext::global_object(
                     crate::src::objects::contexts::Context::native_context(
                         crate::src::execution::isolate::Isolate::context(isolate).op_arrow(),
@@ -11106,41 +11142,25 @@ pub struct TestHeapSnapshotDeleteDuringTakeSnapshot_Lambda {
 
 impl TestHeapSnapshotDeleteDuringTakeSnapshot_Lambda {
     #[inline]
-    pub unsafe fn __invoke(
-        data: *const WeakCallbackInfo<
-            TestHeapSnapshotDeleteDuringTakeSnapshot_WeakData,
-            TestHeapSnapshotDeleteDuringTakeSnapshot_WeakData,
-        >,
-    ) {
+    pub unsafe fn __invoke(data: *const WeakCallbackInfo<TestHeapSnapshotDeleteDuringTakeSnapshot_WeakData>) {
         Self::call(std::ptr::null::<Self>(), data);
     }
 
     #[inline]
     pub unsafe fn to_fn(
         this: *const Self,
-    ) -> Option<
-        unsafe fn(
-            *const WeakCallbackInfo<
-                TestHeapSnapshotDeleteDuringTakeSnapshot_WeakData,
-                TestHeapSnapshotDeleteDuringTakeSnapshot_WeakData,
-            >,
-        ),
-    > {
+    ) -> Option<unsafe fn(*const WeakCallbackInfo<TestHeapSnapshotDeleteDuringTakeSnapshot_WeakData>)> {
         Some(Self::__invoke)
     }
 
     #[inline]
     pub unsafe fn call(
         this: *const Self,
-        data: *const WeakCallbackInfo<
-            TestHeapSnapshotDeleteDuringTakeSnapshot_WeakData,
-            TestHeapSnapshotDeleteDuringTakeSnapshot_WeakData,
-        >,
+        data: *const WeakCallbackInfo<TestHeapSnapshotDeleteDuringTakeSnapshot_WeakData>,
     ) {
-        let mut weakdata = unique_ptr_WeakData::new_165(WeakCallbackInfo::<
+        let mut weakdata = unique_ptr_WeakData::new_165(<WeakCallbackInfo<
             TestHeapSnapshotDeleteDuringTakeSnapshot_WeakData,
-            TestHeapSnapshotDeleteDuringTakeSnapshot_WeakData,
-        >::GetParameter(data));
+        >>::GetParameter(data));
         let _weakdata = rt::guard(&raw mut weakdata);
         HeapSnapshot::Delete((*weakdata.op_arrow()).snapshot as *mut HeapSnapshot);
         let p_1 = (*weakdata.op_arrow()).gc_calls;
@@ -11259,14 +11279,15 @@ pub unsafe fn TestAllocationTrackerConsStringScriptSource() {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let part1: *const i8 = c"function allocateOnHeap() {\n".as_ptr();
     let part2: *const i8 = c"  return new Array(10000);\n}\nallocateOnHeap;".as_ptr();
-    let mut full_source = rt::room!(string);
+    let mut full_source = rt::room!(basic_string<i8>);
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), part1, rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), part1, rt::zeroed!(allocator<i8>));
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(&raw mut full_source, t_1.live(), part2);
     }
     let _full_source = rt::guard(&raw mut full_source);
-    let fn_ = CompileRun(string::__Cr_c_str_const_e0295(&raw const full_source)).v8_As_const_432_fa655::<Function>();
+    let fn_ = CompileRun(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const full_source))
+        .v8_As_const_432_fa655::<Function>();
     // Make sure the function is compiled, since compiling it would flatten the
     // source again.
     MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
@@ -11451,17 +11472,17 @@ pub unsafe fn TestHeapSnapshotWithWasmInstance() {
         GetProperty(isolate, global, crate::include::v8_profiler::HeapGraphEdge::kProperty, c"instance".as_ptr());
     rt::check!(!instance_node.is_null(), V8_Fatal, c"(instance_node) != nullptr");
     {
-        rt::temp!(t_1, [string; 5]);
-        let a_2 = t_1.p() as *mut string;
-        string::ctor_0(a_2, c"__proto__".as_ptr(), rt::zeroed!(allocator<i8>));
-        string::ctor_0(a_2.add(1), c"exports".as_ptr(), rt::zeroed!(allocator<i8>));
-        string::ctor_0(a_2.add(2), c"map".as_ptr(), rt::zeroed!(allocator<i8>));
-        string::ctor_0(a_2.add(3), c"module_object".as_ptr(), rt::zeroed!(allocator<i8>));
-        string::ctor_0(a_2.add(4), c"trusted_data".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, [basic_string<i8>; 5]);
+        let a_2 = t_1.p() as *mut basic_string<i8>;
+        <basic_string<i8>>::ctor_0(a_2, c"__proto__".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(a_2.add(1), c"exports".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(a_2.add(2), c"map".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(a_2.add(3), c"module_object".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(a_2.add(4), c"trusted_data".as_ptr(), rt::zeroed!(allocator<i8>));
         CheckProperties(
             isolate,
             instance_node,
-            initializer_list::<string> { __begin_: t_1.live() as *const string, __size_: 5 },
+            initializer_list::<basic_string<i8>> { __begin_: t_1.live() as *const basic_string<i8>, __size_: 5 },
         );
     }
     // Check the properties of the WasmTrustedInstanceData.
@@ -11473,22 +11494,22 @@ pub unsafe fn TestHeapSnapshotWithWasmInstance() {
     );
     rt::check!(!trusted_instance_data_node.is_null(), V8_Fatal, c"(trusted_instance_data_node) != nullptr");
     {
-        rt::temp!(t_3, [string; 10]);
-        let a_4 = t_3.p() as *mut string;
-        string::ctor_0(a_4, c"data_segments".as_ptr(), rt::zeroed!(allocator<i8>));
-        string::ctor_0(a_4.add(1), c"dispatch_table0".as_ptr(), rt::zeroed!(allocator<i8>));
-        string::ctor_0(a_4.add(2), c"dispatch_table_for_imports".as_ptr(), rt::zeroed!(allocator<i8>));
-        string::ctor_0(a_4.add(3), c"dispatch_tables".as_ptr(), rt::zeroed!(allocator<i8>));
-        string::ctor_0(a_4.add(4), c"instance_object".as_ptr(), rt::zeroed!(allocator<i8>));
-        string::ctor_0(a_4.add(5), c"managed_native_module".as_ptr(), rt::zeroed!(allocator<i8>));
-        string::ctor_0(a_4.add(6), c"map".as_ptr(), rt::zeroed!(allocator<i8>));
-        string::ctor_0(a_4.add(7), c"memory_bases_and_sizes".as_ptr(), rt::zeroed!(allocator<i8>));
-        string::ctor_0(a_4.add(8), c"native_context".as_ptr(), rt::zeroed!(allocator<i8>));
-        string::ctor_0(a_4.add(9), c"shared_memory_backing_stores".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_3, [basic_string<i8>; 10]);
+        let a_4 = t_3.p() as *mut basic_string<i8>;
+        <basic_string<i8>>::ctor_0(a_4, c"data_segments".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(a_4.add(1), c"dispatch_table0".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(a_4.add(2), c"dispatch_table_for_imports".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(a_4.add(3), c"dispatch_tables".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(a_4.add(4), c"instance_object".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(a_4.add(5), c"managed_native_module".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(a_4.add(6), c"map".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(a_4.add(7), c"memory_bases_and_sizes".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(a_4.add(8), c"native_context".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(a_4.add(9), c"shared_memory_backing_stores".as_ptr(), rt::zeroed!(allocator<i8>));
         CheckProperties(
             isolate,
             trusted_instance_data_node,
-            initializer_list::<string> { __begin_: t_3.live() as *const string, __size_: 10 },
+            initializer_list::<basic_string<i8>> { __begin_: t_3.live() as *const basic_string<i8>, __size_: 10 },
         );
     }
     // "module_object" should be the same as the global "module".
@@ -11512,16 +11533,16 @@ pub unsafe fn TestHeapSnapshotWithWasmInstance() {
     // Check that all properties of the WasmModuleObject are there (adapt this
     // when fields are added or removed).
     {
-        rt::temp!(t_5, [string; 4]);
-        let a_6 = t_5.p() as *mut string;
-        string::ctor_0(a_6, c"__proto__".as_ptr(), rt::zeroed!(allocator<i8>));
-        string::ctor_0(a_6.add(1), c"managed_native_module".as_ptr(), rt::zeroed!(allocator<i8>));
-        string::ctor_0(a_6.add(2), c"map".as_ptr(), rt::zeroed!(allocator<i8>));
-        string::ctor_0(a_6.add(3), c"script".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_5, [basic_string<i8>; 4]);
+        let a_6 = t_5.p() as *mut basic_string<i8>;
+        <basic_string<i8>>::ctor_0(a_6, c"__proto__".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(a_6.add(1), c"managed_native_module".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(a_6.add(2), c"map".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(a_6.add(3), c"script".as_ptr(), rt::zeroed!(allocator<i8>));
         CheckProperties(
             isolate,
             module_node,
-            initializer_list::<string> { __begin_: t_5.live() as *const string, __size_: 4 },
+            initializer_list::<basic_string<i8>> { __begin_: t_5.live() as *const basic_string<i8>, __size_: 4 },
         );
     }
     // Check the "managed_native_module" specifically. It should say

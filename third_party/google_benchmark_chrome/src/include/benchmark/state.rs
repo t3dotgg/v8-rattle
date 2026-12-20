@@ -17,7 +17,7 @@
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__vector::vector::vector_isize;
 use crate::lib::map::UserCounters;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::counter::Counter;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::managers::ProfilerManager;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::statistics::{NotSkipped, Skipped};
@@ -37,7 +37,7 @@ pub struct State {
     pub range_: vector_isize,
     pub complexity_n_: isize,
     pub counters: UserCounters,
-    pub name_: string,
+    pub name_: basic_string<i8>,
     pub thread_index_: i32,
     pub threads_: i32,
     pub timer_: *mut ThreadTimer,
@@ -54,7 +54,7 @@ impl rt::Destroy for State {
 impl State {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).name_);
         UserCounters::__Cr_dtor_10063(&raw mut (*this).counters);
         vector_isize::__Cr_dtor_6810b(&raw mut (*this).range_);
     }
@@ -79,9 +79,9 @@ impl State {
     #[inline(always)]
     pub unsafe fn SetBytesProcessed(this: *mut Self, bytes: isize) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             *UserCounters::__Cr_op_index_string_ref_222e3(&raw mut (*this).counters, {
-                string::ctor_0(t_1.p(), c"bytes_per_second".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"bytes_per_second".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }) = Counter::new(bytes as f64, Counter::kIsRate, Counter::kIs1024);
         }

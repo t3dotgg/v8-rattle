@@ -5,7 +5,7 @@
 // From src/objects/objects-body-descriptors-inl.h, src/objects/objects-body-descriptors.h
 
 use crate::include::v8_internal::{
-    TagRange, kAccessorInfoGetterTag, kAccessorInfoSetterTag, kAnyForeignExternalPointerTagRange,
+    Internals, TagRange, kAccessorInfoGetterTag, kAccessorInfoSetterTag, kAnyForeignExternalPointerTagRange,
     kAnySharedManagedExternalPointerTagRange, kApiIndexedPropertyDefinerCallbackTag,
     kApiIndexedPropertyDeleterCallbackTag, kApiIndexedPropertyDescriptorCallbackTag,
     kApiIndexedPropertyEnumeratorCallbackTag, kApiIndexedPropertyGetterCallbackTag,
@@ -59,15 +59,13 @@ use crate::src::objects::embedder_data_slot::EmbedderDataSlot;
 use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::feedback_vector::{ClosureFeedbackCellArray, FeedbackMetadata, FeedbackVector};
 use crate::src::objects::fixed_array::{
-    ArrayList, FixedArray, ProtectedFixedArray, ProtectedWeakFixedArray, TaggedArrayBase_0a70, TaggedArrayBase_442b,
-    TaggedArrayBase_56cf, TaggedArrayBase_6b0d, TaggedArrayBase_ArrayList_Object_HeapObject,
-    TaggedArrayBase_FixedArray_Object, TaggedArrayBase_RegExpMatchInfo_Smi, TaggedArrayBase_WeakFixedArray_MaybeObject,
-    TaggedArrayBase_a8fc, TaggedArrayBase_bb52, TaggedArrayBase_bc34, TaggedArrayBase_bd90, TaggedArrayBase_ebc1,
-    TrustedFixedArray, TrustedWeakFixedArray, WeakArrayList, WeakFixedArray, WeakHomomorphicFixedArray,
+    ArrayList, FixedArray, ProtectedFixedArray, ProtectedWeakFixedArray, TaggedArrayBase, TaggedArrayBase_0a70,
+    TaggedArrayBase_442b, TaggedArrayBase_6b0d, TaggedArrayBase_ArrayList_Object_HeapObject, TaggedArrayBase_a8fc,
+    TaggedArrayBase_bb52, TaggedArrayBase_bd90, TrustedFixedArray, TrustedWeakFixedArray, WeakArrayList,
+    WeakFixedArray, WeakHomomorphicFixedArray,
 };
 use crate::src::objects::fixed_primitive_array::{
-    ByteArray, FixedDoubleArray, PrimitiveArrayBase_ByteArray_u8, PrimitiveArrayBase_FixedDoubleArray_f64,
-    PrimitiveArrayBase_TrustedByteArray_4388, TrustedByteArray,
+    ByteArray, FixedDoubleArray, PrimitiveArrayBase, PrimitiveArrayBase_TrustedByteArray_4388, TrustedByteArray,
 };
 use crate::src::objects::foreign::Foreign;
 use crate::src::objects::hash_seed_wrapper::HashSeedWrapper;
@@ -95,6 +93,7 @@ use crate::src::objects::literal_objects::ObjectBoilerplateDescription;
 use crate::src::objects::managed::CppGCManagedBase;
 use crate::src::objects::map::{ExtendedMap, IsExtendedMap, Map};
 use crate::src::objects::number_string_cache::{DoubleStringCache, DoubleStringCache_Entry};
+use crate::src::objects::objects::Object;
 use crate::src::objects::ordered_hash_table::{
     SmallOrderedHashMap, SmallOrderedHashSet, SmallOrderedHashTableImpl, SmallOrderedNameDictionary,
 };
@@ -105,6 +104,7 @@ use crate::src::objects::shared_function_info::{
     UncompiledDataWithPreparseDataAndJob, UncompiledDataWithoutPreparseData, UncompiledDataWithoutPreparseDataWithJob,
 };
 use crate::src::objects::slots::{CppHeapPointerSlot, ExternalPointerSlot, TrustedPointerSlot};
+use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{ExternalString, UncachedExternalString};
 use crate::src::objects::swiss_name_dictionary::SwissNameDictionary;
 use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
@@ -115,6 +115,7 @@ use crate::src::objects::turboshaft_types::{
     TurboshaftFloat64RangeType, TurboshaftFloat64SetType, TurboshaftWord32RangeType, TurboshaftWord32SetType,
     TurboshaftWord64RangeType, TurboshaftWord64SetType,
 };
+use crate::src::objects::union::MaybeObject;
 use crate::src::objects::visitors::{ObjectVisitor, ObjectVisitor_vtable};
 use crate::src::sandbox::trusted_pointer::TrustedPointerMember;
 use crate::src::sandbox::trusted_pointer_tag::{
@@ -138,7 +139,7 @@ impl<const START_OFFSET: i32> FlexibleBodyDescriptor<START_OFFSET> {
     // Include the non-inl header before the rest of the headers.
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         HeapObject::SizeFromMap(object.op_arrow(), map)
     }
 }
@@ -149,7 +150,7 @@ impl BodyDescriptorBase {
     /// accordingly (as tagged fields and as external pointers).
     #[inline]
     pub unsafe fn IterateJSObjectBodyImpl_ExternalPointerSlotInvalidator(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         mut start_offset: i32,
         end_offset: i32,
@@ -185,7 +186,7 @@ impl BodyDescriptorBase {
 
     #[inline]
     pub unsafe fn IterateJSObjectBodyImpl_ee14(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         mut start_offset: i32,
         end_offset: i32,
@@ -219,7 +220,7 @@ impl BodyDescriptorBase {
 
     #[inline]
     pub unsafe fn IterateJSObjectBodyImpl_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         mut start_offset: i32,
         end_offset: i32,
@@ -257,7 +258,7 @@ impl BodyDescriptorBase {
 
     #[inline]
     pub unsafe fn IterateJSObjectBodyImpl_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         mut start_offset: i32,
         end_offset: i32,
@@ -295,7 +296,7 @@ impl BodyDescriptorBase {
 
     #[inline]
     pub unsafe fn IterateJSObjectBodyImpl_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         mut start_offset: i32,
         end_offset: i32,
@@ -333,7 +334,7 @@ impl BodyDescriptorBase {
 
     #[inline]
     pub unsafe fn IterateJSObjectBodyImpl_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         mut start_offset: i32,
         end_offset: i32,
@@ -371,7 +372,7 @@ impl BodyDescriptorBase {
 
     #[inline]
     pub unsafe fn IterateJSObjectBodyImpl_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         mut start_offset: i32,
         end_offset: i32,
@@ -409,7 +410,7 @@ impl BodyDescriptorBase {
 
     #[inline]
     pub unsafe fn IterateJSObjectBodyImpl_ScavengerCopiedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         mut start_offset: i32,
         end_offset: i32,
@@ -447,7 +448,7 @@ impl BodyDescriptorBase {
 
     #[inline]
     pub unsafe fn IterateJSObjectBodyImpl_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         mut start_offset: i32,
         end_offset: i32,
@@ -485,7 +486,7 @@ impl BodyDescriptorBase {
 
     #[inline]
     pub unsafe fn IterateJSObjectBodyImpl<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         mut start_offset: i32,
         end_offset: i32,
@@ -524,7 +525,7 @@ impl BodyDescriptorBase {
     /// Treats all header and in-object fields in the range as tagged.
     #[inline]
     pub unsafe fn IterateJSObjectBodyWithoutEmbedderFieldsImpl<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         start_offset: i32,
         end_offset: i32,
@@ -932,7 +933,7 @@ impl BodyDescriptorBase {
 
     #[inline]
     pub unsafe fn IterateJSObjectBodyWithoutEmbedderFieldsImpl_eae8(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         start_offset: i32,
         end_offset: i32,
@@ -944,7 +945,7 @@ impl BodyDescriptorBase {
 
     #[inline]
     pub unsafe fn IterateJSObjectBodyWithoutEmbedderFieldsImpl_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         start_offset: i32,
         end_offset: i32,
@@ -956,7 +957,7 @@ impl BodyDescriptorBase {
 
     #[inline]
     pub unsafe fn IterateJSObjectBodyWithoutEmbedderFieldsImpl_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         start_offset: i32,
         end_offset: i32,
@@ -968,7 +969,7 @@ impl BodyDescriptorBase {
 
     #[inline]
     pub unsafe fn IterateJSObjectBodyWithoutEmbedderFieldsImpl_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         start_offset: i32,
         end_offset: i32,
@@ -980,7 +981,7 @@ impl BodyDescriptorBase {
 
     #[inline]
     pub unsafe fn IterateJSObjectBodyWithoutEmbedderFieldsImpl_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         start_offset: i32,
         end_offset: i32,
@@ -992,7 +993,7 @@ impl BodyDescriptorBase {
 
     #[inline]
     pub unsafe fn IterateJSObjectBodyWithoutEmbedderFieldsImpl_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         start_offset: i32,
         end_offset: i32,
@@ -1004,7 +1005,7 @@ impl BodyDescriptorBase {
 
     #[inline]
     pub unsafe fn IterateJSObjectBodyWithoutEmbedderFieldsImpl_ScavengerCopiedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         start_offset: i32,
         end_offset: i32,
@@ -1016,7 +1017,7 @@ impl BodyDescriptorBase {
 
     #[inline]
     pub unsafe fn IterateJSObjectBodyWithoutEmbedderFieldsImpl_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         start_offset: i32,
         end_offset: i32,
@@ -1035,11 +1036,13 @@ impl BodyDescriptorBase {
 pub struct JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor {
     pub _empty: u8,
 }
+const _: () = assert!(JSAPIObjectWithEmbedderSlots::kHeaderSize == JSSpecialObject::kHeaderSize);
+const _: () = assert!(Internals::kJSAPIObjectWithEmbedderSlotsHeaderSize == JSSpecialObject::kHeaderSize);
 
 impl JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor {
     #[inline]
     pub unsafe fn IterateJSAPIObjectWithEmbedderSlotsHeader_ExternalPointerSlotInvalidator(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
@@ -1058,7 +1061,7 @@ impl JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateJSAPIObjectWithEmbedderSlotsHeader_38ae(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -1083,7 +1086,7 @@ impl JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateJSAPIObjectWithEmbedderSlotsHeader_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -1108,7 +1111,7 @@ impl JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateJSAPIObjectWithEmbedderSlotsHeader_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -1133,7 +1136,7 @@ impl JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateJSAPIObjectWithEmbedderSlotsHeader_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -1158,7 +1161,7 @@ impl JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateJSAPIObjectWithEmbedderSlotsHeader_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -1183,7 +1186,7 @@ impl JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateJSAPIObjectWithEmbedderSlotsHeader_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -1208,7 +1211,7 @@ impl JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateJSAPIObjectWithEmbedderSlotsHeader_ScavengerCopiedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -1233,7 +1236,7 @@ impl JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateJSAPIObjectWithEmbedderSlotsHeader_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -1258,7 +1261,7 @@ impl JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateJSAPIObjectWithEmbedderSlotsHeader<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -1283,7 +1286,7 @@ impl JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateJSAPIObjectWithEmbedderSlotsTail<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -1297,7 +1300,7 @@ impl JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateJSAPIObjectWithoutEmbedderSlotsTail_PromotedPageRecordMigratedSlotVisitor_ptr<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -1307,7 +1310,7 @@ impl JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateJSAPIObjectWithoutEmbedderSlotsTail_ConcurrentMarkingVisitor_ptr<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -1323,7 +1326,7 @@ impl JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateJSAPIObjectWithoutEmbedderSlotsTail_MainMarkingVisitor_ptr<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -1339,7 +1342,7 @@ impl JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateJSAPIObjectWithoutEmbedderSlotsTail_SharedHeapObjectVisitor_ptr<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -1355,7 +1358,7 @@ impl JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateJSAPIObjectWithoutEmbedderSlotsTail_ObjectVisitorForwarder_ptr<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -1371,7 +1374,7 @@ impl JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateJSAPIObjectWithoutEmbedderSlotsTail_RecordMigratedSlotVisitor_ptr<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -1387,7 +1390,7 @@ impl JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateJSAPIObjectWithoutEmbedderSlotsTail_ScavengerCopiedObjectVisitor_ptr<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -1403,7 +1406,7 @@ impl JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateJSAPIObjectWithoutEmbedderSlotsTail_ScavengerPromotedObjectVisitor_ptr<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -1419,7 +1422,7 @@ impl JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateJSAPIObjectWithoutEmbedderSlotsTail<const N: i32, const M: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -1429,7 +1432,7 @@ impl JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateJSAPIObjectWithEmbedderSlotsTail_d376(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
@@ -1449,7 +1452,7 @@ impl JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateJSAPIObjectWithEmbedderSlotsTail_2888(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -1463,7 +1466,7 @@ impl JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateJSAPIObjectWithEmbedderSlotsTail_0e8e(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -1483,7 +1486,7 @@ impl JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateJSAPIObjectWithEmbedderSlotsTail_de1b(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -1497,7 +1500,7 @@ impl JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateJSAPIObjectWithEmbedderSlotsTail_9b79(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -1517,7 +1520,7 @@ impl JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateJSAPIObjectWithEmbedderSlotsTail_8286(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -1531,7 +1534,7 @@ impl JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateJSAPIObjectWithEmbedderSlotsTail_580d(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -1551,7 +1554,7 @@ impl JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateJSAPIObjectWithEmbedderSlotsTail_2c22(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -1571,7 +1574,7 @@ impl JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateJSAPIObjectWithEmbedderSlotsTail_c7c9(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -1601,7 +1604,7 @@ pub struct JSAPIObjectWithEmbedderSlots_BodyDescriptor {
 impl JSAPIObjectWithEmbedderSlots_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody_ExternalPointerSlotInvalidator(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
@@ -1617,7 +1620,7 @@ impl JSAPIObjectWithEmbedderSlots_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_0ede(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -1638,7 +1641,7 @@ impl JSAPIObjectWithEmbedderSlots_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -1654,7 +1657,7 @@ impl JSAPIObjectWithEmbedderSlots_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -1670,7 +1673,7 @@ impl JSAPIObjectWithEmbedderSlots_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -1686,7 +1689,7 @@ impl JSAPIObjectWithEmbedderSlots_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -1702,7 +1705,7 @@ impl JSAPIObjectWithEmbedderSlots_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -1718,7 +1721,7 @@ impl JSAPIObjectWithEmbedderSlots_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -1734,7 +1737,7 @@ impl JSAPIObjectWithEmbedderSlots_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -1750,7 +1753,7 @@ impl JSAPIObjectWithEmbedderSlots_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -1770,7 +1773,7 @@ impl JSAPIObjectWithEmbedderSlots_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         Map::instance_size(map.op_arrow())
     }
 }
@@ -1784,7 +1787,7 @@ pub struct JSGlobalProxy_BodyDescriptor {
 impl JSGlobalProxy_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody_ExternalPointerSlotInvalidator(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
@@ -1800,7 +1803,7 @@ impl JSGlobalProxy_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_9f7e(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -1821,7 +1824,7 @@ impl JSGlobalProxy_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -1837,7 +1840,7 @@ impl JSGlobalProxy_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -1853,7 +1856,7 @@ impl JSGlobalProxy_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -1869,7 +1872,7 @@ impl JSGlobalProxy_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -1885,7 +1888,7 @@ impl JSGlobalProxy_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -1901,7 +1904,7 @@ impl JSGlobalProxy_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -1917,7 +1920,7 @@ impl JSGlobalProxy_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -1933,7 +1936,7 @@ impl JSGlobalProxy_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -1953,7 +1956,7 @@ impl JSGlobalProxy_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         Map::instance_size(map.op_arrow())
     }
 }
@@ -1967,7 +1970,7 @@ pub struct CppHeapExternalObject_BodyDescriptor {
 impl CppHeapExternalObject_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody_ExternalPointerSlotInvalidator(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
@@ -1984,7 +1987,7 @@ impl CppHeapExternalObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_206_85e21<ObjectVisitor: Copy>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitor,
@@ -2001,7 +2004,7 @@ impl CppHeapExternalObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_206_454af<ObjectVisitor: Copy>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitor,
@@ -2018,7 +2021,7 @@ impl CppHeapExternalObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_206_e9b2f<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -2035,7 +2038,7 @@ impl CppHeapExternalObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -2052,7 +2055,7 @@ impl CppHeapExternalObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -2068,7 +2071,7 @@ impl CppHeapExternalObject_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         CppHeapExternalObject::kHeaderSize
     }
 }
@@ -2715,7 +2718,7 @@ pub struct HeapNumber_BodyDescriptor {
 
 impl HeapNumber_BodyDescriptor {
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         size_of::<HeapNumber>() as i32
     }
 }
@@ -2728,7 +2731,7 @@ pub struct UninitializedHeapNumber_BodyDescriptor {
 
 impl UninitializedHeapNumber_BodyDescriptor {
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         size_of::<UninitializedHeapNumber>() as i32
     }
 }
@@ -2741,7 +2744,7 @@ pub struct HashSeedWrapper_BodyDescriptor {
 
 impl HashSeedWrapper_BodyDescriptor {
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         size_of::<HashSeedWrapper>() as i32
     }
 }
@@ -2754,7 +2757,7 @@ pub struct TurboshaftWord32RangeType_BodyDescriptor {
 
 impl TurboshaftWord32RangeType_BodyDescriptor {
     #[inline]
-    pub unsafe fn SizeOf(p1: internal_Tagged_c3d49<Map, Tagged_HeapObject>, p2: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(p1: internal_Tagged_c3d49<Map>, p2: Tagged_HeapObject) -> i32 {
         size_of::<TurboshaftWord32RangeType>() as i32
     }
 }
@@ -2767,7 +2770,7 @@ pub struct TurboshaftWord64RangeType_BodyDescriptor {
 
 impl TurboshaftWord64RangeType_BodyDescriptor {
     #[inline]
-    pub unsafe fn SizeOf(p1: internal_Tagged_c3d49<Map, Tagged_HeapObject>, p2: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(p1: internal_Tagged_c3d49<Map>, p2: Tagged_HeapObject) -> i32 {
         size_of::<TurboshaftWord64RangeType>() as i32
     }
 }
@@ -2780,7 +2783,7 @@ pub struct TurboshaftFloat64RangeType_BodyDescriptor {
 
 impl TurboshaftFloat64RangeType_BodyDescriptor {
     #[inline]
-    pub unsafe fn SizeOf(p1: internal_Tagged_c3d49<Map, Tagged_HeapObject>, p2: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(p1: internal_Tagged_c3d49<Map>, p2: Tagged_HeapObject) -> i32 {
         size_of::<TurboshaftFloat64RangeType>() as i32
     }
 }
@@ -2793,7 +2796,7 @@ pub struct TurboshaftWord32SetType_BodyDescriptor {
 
 impl TurboshaftWord32SetType_BodyDescriptor {
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, obj: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, obj: Tagged_HeapObject) -> i32 {
         TurboshaftWord32SetType::SizeFor(TurboshaftWord32SetType::set_size(
             internal_UncheckedCast_Tagged_HeapObject_244_eea31::<TurboshaftWord32SetType>(obj).op_arrow(),
         ) as i32)
@@ -2808,7 +2811,7 @@ pub struct TurboshaftWord64SetType_BodyDescriptor {
 
 impl TurboshaftWord64SetType_BodyDescriptor {
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, obj: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, obj: Tagged_HeapObject) -> i32 {
         TurboshaftWord64SetType::SizeFor(TurboshaftWord64SetType::set_size(
             internal_UncheckedCast_Tagged_HeapObject_244_eea31::<TurboshaftWord64SetType>(obj).op_arrow(),
         ) as i32)
@@ -2823,7 +2826,7 @@ pub struct TurboshaftFloat64SetType_BodyDescriptor {
 
 impl TurboshaftFloat64SetType_BodyDescriptor {
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, obj: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, obj: Tagged_HeapObject) -> i32 {
         TurboshaftFloat64SetType::SizeFor(TurboshaftFloat64SetType::set_size(
             internal_UncheckedCast_Tagged_HeapObject_244_eea31::<TurboshaftFloat64SetType>(obj).op_arrow(),
         ) as i32)
@@ -2838,7 +2841,7 @@ pub struct TurbofanBitsetType_BodyDescriptor {
 
 impl TurbofanBitsetType_BodyDescriptor {
     #[inline]
-    pub unsafe fn SizeOf(p1: internal_Tagged_c3d49<Map, Tagged_HeapObject>, p2: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(p1: internal_Tagged_c3d49<Map>, p2: Tagged_HeapObject) -> i32 {
         size_of::<TurbofanBitsetType>() as i32
     }
 }
@@ -2851,7 +2854,7 @@ pub struct TurbofanRangeType_BodyDescriptor {
 
 impl TurbofanRangeType_BodyDescriptor {
     #[inline]
-    pub unsafe fn SizeOf(p1: internal_Tagged_c3d49<Map, Tagged_HeapObject>, p2: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(p1: internal_Tagged_c3d49<Map>, p2: Tagged_HeapObject) -> i32 {
         size_of::<TurbofanRangeType>() as i32
     }
 }
@@ -2864,7 +2867,7 @@ pub struct TurbofanOtherNumberConstantType_BodyDescriptor {
 
 impl TurbofanOtherNumberConstantType_BodyDescriptor {
     #[inline]
-    pub unsafe fn SizeOf(p1: internal_Tagged_c3d49<Map, Tagged_HeapObject>, p2: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(p1: internal_Tagged_c3d49<Map>, p2: Tagged_HeapObject) -> i32 {
         size_of::<TurbofanOtherNumberConstantType>() as i32
     }
 }
@@ -2880,7 +2883,7 @@ impl JSObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ExternalPointerSlotInvalidator(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
@@ -2896,7 +2899,7 @@ impl JSObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_7226(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -2906,7 +2909,7 @@ impl JSObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -2922,7 +2925,7 @@ impl JSObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -2932,7 +2935,7 @@ impl JSObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -2948,7 +2951,7 @@ impl JSObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -2964,7 +2967,7 @@ impl JSObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -2980,7 +2983,7 @@ impl JSObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -2996,7 +2999,7 @@ impl JSObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -3012,7 +3015,7 @@ impl JSObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -3021,7 +3024,7 @@ impl JSObject_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         Map::instance_size(map.op_arrow())
     }
 }
@@ -3037,7 +3040,7 @@ impl JSObject_FastBodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_f2af(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -3047,7 +3050,7 @@ impl JSObject_FastBodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -3057,7 +3060,7 @@ impl JSObject_FastBodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -3067,7 +3070,7 @@ impl JSObject_FastBodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -3077,7 +3080,7 @@ impl JSObject_FastBodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -3087,7 +3090,7 @@ impl JSObject_FastBodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -3097,7 +3100,7 @@ impl JSObject_FastBodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -3107,7 +3110,7 @@ impl JSObject_FastBodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -3117,7 +3120,7 @@ impl JSObject_FastBodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -3126,7 +3129,7 @@ impl JSObject_FastBodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         Map::instance_size(map.op_arrow())
     }
 }
@@ -3140,7 +3143,7 @@ pub struct JSDate_BodyDescriptor {
 impl JSDate_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody_ExternalPointerSlotInvalidator(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
@@ -3156,7 +3159,7 @@ impl JSDate_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_499c(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -3172,7 +3175,7 @@ impl JSDate_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -3194,7 +3197,7 @@ impl JSDate_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -3216,7 +3219,7 @@ impl JSDate_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -3238,7 +3241,7 @@ impl JSDate_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -3260,7 +3263,7 @@ impl JSDate_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -3282,7 +3285,7 @@ impl JSDate_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -3304,7 +3307,7 @@ impl JSDate_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -3326,7 +3329,7 @@ impl JSDate_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -3341,7 +3344,7 @@ impl JSDate_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         Map::instance_size(map.op_arrow())
     }
 }
@@ -3355,7 +3358,7 @@ pub struct JSRegExp_BodyDescriptor {
 impl JSRegExp_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody_ExternalPointerSlotInvalidator(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
@@ -3382,7 +3385,7 @@ impl JSRegExp_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_2f3d(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -3405,7 +3408,7 @@ impl JSRegExp_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -3434,7 +3437,7 @@ impl JSRegExp_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -3457,7 +3460,7 @@ impl JSRegExp_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -3486,7 +3489,7 @@ impl JSRegExp_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -3514,7 +3517,7 @@ impl JSRegExp_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -3537,7 +3540,7 @@ impl JSRegExp_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -3570,7 +3573,7 @@ impl JSRegExp_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -3603,7 +3606,7 @@ impl JSRegExp_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -3629,7 +3632,7 @@ impl JSRegExp_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         Map::instance_size(map.op_arrow())
     }
 }
@@ -3643,7 +3646,7 @@ pub struct RegExpData_BodyDescriptor {
 impl RegExpData_BodyDescriptor {
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_560_f0ff9<ObjectVisitor: Copy>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitor,
@@ -3676,7 +3679,7 @@ impl RegExpData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_560_02773<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -3709,7 +3712,7 @@ impl RegExpData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_cb35(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -3730,7 +3733,7 @@ impl RegExpData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -3759,7 +3762,7 @@ impl RegExpData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -3780,7 +3783,7 @@ impl RegExpData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -3809,7 +3812,7 @@ impl RegExpData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -3840,7 +3843,7 @@ impl RegExpData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -3865,7 +3868,7 @@ impl RegExpData_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, obj: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, obj: Tagged_HeapObject) -> i32 {
         size_of::<RegExpData>() as i32
     }
 }
@@ -3879,7 +3882,7 @@ pub struct AtomRegExpData_BodyDescriptor {
 impl AtomRegExpData_BodyDescriptor {
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_582_8a831<ObjectVisitor: Copy>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitor,
@@ -3911,7 +3914,7 @@ impl AtomRegExpData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_582_133d1<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -3943,7 +3946,7 @@ impl AtomRegExpData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_8749(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -3959,7 +3962,7 @@ impl AtomRegExpData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -3991,7 +3994,7 @@ impl AtomRegExpData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -4015,7 +4018,7 @@ impl AtomRegExpData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -4043,7 +4046,7 @@ impl AtomRegExpData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -4073,7 +4076,7 @@ impl AtomRegExpData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -4101,7 +4104,7 @@ impl AtomRegExpData_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, obj: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, obj: Tagged_HeapObject) -> i32 {
         size_of::<AtomRegExpData>() as i32
     }
 }
@@ -4115,7 +4118,7 @@ pub struct IrRegExpData_BodyDescriptor {
 impl IrRegExpData_BodyDescriptor {
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_601_dd6e3<ObjectVisitor: Copy>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitor,
@@ -4175,7 +4178,7 @@ impl IrRegExpData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_601_bbe0d<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -4235,7 +4238,7 @@ impl IrRegExpData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_25da(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -4283,7 +4286,7 @@ impl IrRegExpData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -4343,7 +4346,7 @@ impl IrRegExpData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -4399,7 +4402,7 @@ impl IrRegExpData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -4459,7 +4462,7 @@ impl IrRegExpData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -4517,7 +4520,7 @@ impl IrRegExpData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -4555,7 +4558,7 @@ impl IrRegExpData_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, obj: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, obj: Tagged_HeapObject) -> i32 {
         size_of::<IrRegExpData>() as i32
     }
 }
@@ -4569,7 +4572,7 @@ pub struct RegExpDataWrapper_BodyDescriptor {
 impl RegExpDataWrapper_BodyDescriptor {
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_626_20c57<ObjectVisitor: Copy>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitor,
@@ -4593,7 +4596,7 @@ impl RegExpDataWrapper_BodyDescriptor {
 
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_626_cb5fb<ObjectVisitor: Copy>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitor,
@@ -4617,7 +4620,7 @@ impl RegExpDataWrapper_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -4639,7 +4642,7 @@ impl RegExpDataWrapper_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, obj: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, obj: Tagged_HeapObject) -> i32 {
         size_of::<RegExpDataWrapper>() as i32
     }
 }
@@ -4655,7 +4658,7 @@ pub struct ScopeInfo_BodyDescriptor {
 
 impl ScopeInfo_BodyDescriptor {
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, raw_object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, raw_object: Tagged_HeapObject) -> i32 {
         ScopeInfo::AllocatedSize(internal_UncheckedCast_Tagged_HeapObject_244_eea31::<ScopeInfo>(raw_object).op_arrow())
     }
 }
@@ -4672,7 +4675,7 @@ pub struct FeedbackVector_BodyDescriptor {
 impl FeedbackVector_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody_6639(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -4688,7 +4691,7 @@ impl FeedbackVector_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -4709,7 +4712,7 @@ impl FeedbackVector_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -4730,7 +4733,7 @@ impl FeedbackVector_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -4751,7 +4754,7 @@ impl FeedbackVector_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -4772,7 +4775,7 @@ impl FeedbackVector_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -4793,7 +4796,7 @@ impl FeedbackVector_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -4814,7 +4817,7 @@ impl FeedbackVector_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -4835,7 +4838,7 @@ impl FeedbackVector_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -4850,7 +4853,7 @@ impl FeedbackVector_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, obj: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, obj: Tagged_HeapObject) -> i32 {
         FeedbackVector::SizeFor(*StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FeedbackVector::length(
             internal_UncheckedCast_Tagged_HeapObject_244_eea31::<FeedbackVector>(obj).op_arrow(),
         )) as i32)
@@ -4874,7 +4877,7 @@ pub struct DescriptorArray_BodyDescriptor {
 impl DescriptorArray_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody_ExternalPointerSlotInvalidator(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
@@ -4897,7 +4900,7 @@ impl DescriptorArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ff16(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -4924,7 +4927,7 @@ impl DescriptorArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -4955,7 +4958,7 @@ impl DescriptorArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -4986,7 +4989,7 @@ impl DescriptorArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -5017,7 +5020,7 @@ impl DescriptorArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -5046,7 +5049,7 @@ impl DescriptorArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -5075,7 +5078,7 @@ impl DescriptorArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -5105,7 +5108,7 @@ impl DescriptorArray_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, obj: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, obj: Tagged_HeapObject) -> i32 {
         DescriptorArray::SizeFor(DescriptorArray::number_of_all_descriptors(
             internal_UncheckedCast_Tagged_HeapObject_244_eea31::<DescriptorArray>(obj).op_arrow(),
         ) as i32)
@@ -5117,6 +5120,8 @@ impl DescriptorArray_BodyDescriptor {
 pub struct WeakCell_BodyDescriptor {
     pub _empty: u8,
 }
+const _: () =
+    assert!(WeakCell_BodyDescriptor::kUnregisterTokenOffset == WeakCell_BodyDescriptor::kTargetOffset + kTaggedSize);
 
 impl WeakCell_BodyDescriptor {
     pub const kTargetOffset: i32 = offset_of!(WeakCell, target_) as i32;
@@ -5125,7 +5130,7 @@ impl WeakCell_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ExternalPointerSlotInvalidator(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
@@ -5140,7 +5145,7 @@ impl WeakCell_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_235c(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -5161,7 +5166,7 @@ impl WeakCell_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -5184,7 +5189,7 @@ impl WeakCell_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -5207,7 +5212,7 @@ impl WeakCell_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -5238,7 +5243,7 @@ impl WeakCell_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -5261,7 +5266,7 @@ impl WeakCell_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -5284,7 +5289,7 @@ impl WeakCell_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -5311,7 +5316,7 @@ impl WeakCell_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -5338,7 +5343,7 @@ impl WeakCell_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -5354,7 +5359,7 @@ impl WeakCell_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         Map::instance_size(map.op_arrow())
     }
 }
@@ -5368,7 +5373,7 @@ pub struct JSWeakRef_BodyDescriptor {
 impl JSWeakRef_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody_ExternalPointerSlotInvalidator(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
@@ -5389,7 +5394,7 @@ impl JSWeakRef_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_e286(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -5416,7 +5421,7 @@ impl JSWeakRef_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -5443,7 +5448,7 @@ impl JSWeakRef_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -5470,7 +5475,7 @@ impl JSWeakRef_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -5497,7 +5502,7 @@ impl JSWeakRef_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -5524,7 +5529,7 @@ impl JSWeakRef_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -5551,7 +5556,7 @@ impl JSWeakRef_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -5578,7 +5583,7 @@ impl JSWeakRef_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -5605,7 +5610,7 @@ impl JSWeakRef_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -5631,7 +5636,7 @@ impl JSWeakRef_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         Map::instance_size(map.op_arrow())
     }
 }
@@ -5645,7 +5650,7 @@ pub struct JSProxy_BodyDescriptor {
 impl JSProxy_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody_17a4(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -5661,7 +5666,7 @@ impl JSProxy_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -5677,7 +5682,7 @@ impl JSProxy_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -5693,7 +5698,7 @@ impl JSProxy_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -5709,7 +5714,7 @@ impl JSProxy_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -5725,7 +5730,7 @@ impl JSProxy_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -5741,7 +5746,7 @@ impl JSProxy_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -5757,7 +5762,7 @@ impl JSProxy_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -5773,7 +5778,7 @@ impl JSProxy_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -5788,7 +5793,7 @@ impl JSProxy_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         size_of::<JSProxy>() as i32
     }
 }
@@ -5802,7 +5807,7 @@ pub struct JSFinalizationRegistry_BodyDescriptor {
 impl JSFinalizationRegistry_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody_ExternalPointerSlotInvalidator(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
@@ -5823,7 +5828,7 @@ impl JSFinalizationRegistry_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_b414(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -5850,7 +5855,7 @@ impl JSFinalizationRegistry_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -5877,7 +5882,7 @@ impl JSFinalizationRegistry_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -5904,7 +5909,7 @@ impl JSFinalizationRegistry_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -5931,7 +5936,7 @@ impl JSFinalizationRegistry_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -5958,7 +5963,7 @@ impl JSFinalizationRegistry_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -5985,7 +5990,7 @@ impl JSFinalizationRegistry_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -6012,7 +6017,7 @@ impl JSFinalizationRegistry_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -6039,7 +6044,7 @@ impl JSFinalizationRegistry_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -6065,7 +6070,7 @@ impl JSFinalizationRegistry_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         Map::instance_size(map.op_arrow())
     }
 }
@@ -6075,6 +6080,7 @@ impl JSFinalizationRegistry_BodyDescriptor {
 pub struct AllocationSite_BodyDescriptor {
     pub _empty: u8,
 }
+const _: () = assert!(AllocationSite_BodyDescriptor::kEndOffset as usize == size_of::<AllocationSite>());
 
 impl AllocationSite_BodyDescriptor {
     pub const kStartOffset: i32 = size_of::<HeapObject>() as i32;
@@ -6083,7 +6089,7 @@ impl AllocationSite_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -6093,7 +6099,7 @@ impl AllocationSite_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -6103,7 +6109,7 @@ impl AllocationSite_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -6113,7 +6119,7 @@ impl AllocationSite_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -6123,7 +6129,7 @@ impl AllocationSite_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -6132,7 +6138,7 @@ impl AllocationSite_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         size_of::<AllocationSite>() as i32
     }
 }
@@ -6150,7 +6156,7 @@ impl JSFunction_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ExternalPointerSlotInvalidator(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
@@ -6171,7 +6177,7 @@ impl JSFunction_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ca22(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -6193,7 +6199,7 @@ impl JSFunction_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -6222,7 +6228,7 @@ impl JSFunction_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -6246,7 +6252,7 @@ impl JSFunction_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -6273,7 +6279,7 @@ impl JSFunction_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -6298,7 +6304,7 @@ impl JSFunction_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -6323,7 +6329,7 @@ impl JSFunction_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -6350,7 +6356,7 @@ impl JSFunction_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -6377,7 +6383,7 @@ impl JSFunction_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -6398,7 +6404,7 @@ impl JSFunction_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         Map::instance_size(map.op_arrow())
     }
 }
@@ -6412,7 +6418,7 @@ pub struct JSArrayBuffer_BodyDescriptor {
 impl JSArrayBuffer_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody_ExternalPointerSlotInvalidator(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
@@ -6434,7 +6440,7 @@ impl JSArrayBuffer_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_9899(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -6459,7 +6465,7 @@ impl JSArrayBuffer_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -6488,7 +6494,7 @@ impl JSArrayBuffer_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -6517,7 +6523,7 @@ impl JSArrayBuffer_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -6546,7 +6552,7 @@ impl JSArrayBuffer_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -6575,7 +6581,7 @@ impl JSArrayBuffer_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -6595,7 +6601,7 @@ impl JSArrayBuffer_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -6616,7 +6622,7 @@ impl JSArrayBuffer_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -6637,7 +6643,7 @@ impl JSArrayBuffer_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -6673,7 +6679,7 @@ impl JSArrayBuffer_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         Map::instance_size(map.op_arrow())
     }
 }
@@ -6687,7 +6693,7 @@ pub struct JSArrayBufferView_BodyDescriptor {
 impl JSArrayBufferView_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody_ExternalPointerSlotInvalidator(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
@@ -6699,7 +6705,7 @@ impl JSArrayBufferView_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_6699(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -6722,7 +6728,7 @@ impl JSArrayBufferView_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -6740,7 +6746,7 @@ impl JSArrayBufferView_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -6758,7 +6764,7 @@ impl JSArrayBufferView_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -6776,7 +6782,7 @@ impl JSArrayBufferView_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -6794,7 +6800,7 @@ impl JSArrayBufferView_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -6812,7 +6818,7 @@ impl JSArrayBufferView_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -6830,7 +6836,7 @@ impl JSArrayBufferView_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -6848,7 +6854,7 @@ impl JSArrayBufferView_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -6879,7 +6885,7 @@ pub struct JSTypedArray_BodyDescriptor {
 impl JSTypedArray_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody_ExternalPointerSlotInvalidator(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
@@ -6893,7 +6899,7 @@ impl JSTypedArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_1d66(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -6914,7 +6920,7 @@ impl JSTypedArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -6935,7 +6941,7 @@ impl JSTypedArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -6956,7 +6962,7 @@ impl JSTypedArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -6977,7 +6983,7 @@ impl JSTypedArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -6998,7 +7004,7 @@ impl JSTypedArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -7019,7 +7025,7 @@ impl JSTypedArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -7040,7 +7046,7 @@ impl JSTypedArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -7061,7 +7067,7 @@ impl JSTypedArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -7084,7 +7090,7 @@ impl JSTypedArray_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         Map::instance_size(map.op_arrow())
     }
 }
@@ -7098,7 +7104,7 @@ pub struct JSDataViewOrRabGsabDataView_BodyDescriptor {
 impl JSDataViewOrRabGsabDataView_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody_ExternalPointerSlotInvalidator(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
@@ -7112,7 +7118,7 @@ impl JSDataViewOrRabGsabDataView_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_66c1(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -7127,7 +7133,7 @@ impl JSDataViewOrRabGsabDataView_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -7142,7 +7148,7 @@ impl JSDataViewOrRabGsabDataView_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -7157,7 +7163,7 @@ impl JSDataViewOrRabGsabDataView_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -7172,7 +7178,7 @@ impl JSDataViewOrRabGsabDataView_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -7187,7 +7193,7 @@ impl JSDataViewOrRabGsabDataView_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -7202,7 +7208,7 @@ impl JSDataViewOrRabGsabDataView_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -7217,7 +7223,7 @@ impl JSDataViewOrRabGsabDataView_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -7232,7 +7238,7 @@ impl JSDataViewOrRabGsabDataView_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -7249,7 +7255,7 @@ impl JSDataViewOrRabGsabDataView_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         Map::instance_size(map.op_arrow())
     }
 }
@@ -7263,7 +7269,7 @@ pub struct JSExternalObject_BodyDescriptor {
 impl JSExternalObject_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody_ExternalPointerSlotInvalidator(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
@@ -7278,7 +7284,7 @@ impl JSExternalObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_b32a(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -7293,7 +7299,7 @@ impl JSExternalObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -7314,7 +7320,7 @@ impl JSExternalObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -7335,7 +7341,7 @@ impl JSExternalObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -7356,7 +7362,7 @@ impl JSExternalObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -7377,7 +7383,7 @@ impl JSExternalObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -7392,7 +7398,7 @@ impl JSExternalObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -7409,7 +7415,7 @@ impl JSExternalObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -7426,7 +7432,7 @@ impl JSExternalObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -7446,7 +7452,7 @@ impl JSExternalObject_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         Map::instance_size(map.op_arrow())
     }
 }
@@ -7460,7 +7466,7 @@ pub struct Foreign_BodyDescriptor {
 impl Foreign_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody_ExternalPointerSlotInvalidator(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
@@ -7480,7 +7486,7 @@ impl Foreign_BodyDescriptor {
 
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_941_bd173<ObjectVisitor: Copy>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitor,
@@ -7500,7 +7506,7 @@ impl Foreign_BodyDescriptor {
 
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_941_51d73<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -7520,7 +7526,7 @@ impl Foreign_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -7540,7 +7546,7 @@ impl Foreign_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -7560,7 +7566,7 @@ impl Foreign_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -7576,7 +7582,7 @@ impl Foreign_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -7591,7 +7597,7 @@ impl Foreign_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         size_of::<Foreign>() as i32
     }
 }
@@ -7605,7 +7611,7 @@ pub struct CppGCManagedBase_BodyDescriptor {
 impl CppGCManagedBase_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody_ExternalPointerSlotInvalidator(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
@@ -7620,7 +7626,7 @@ impl CppGCManagedBase_BodyDescriptor {
 
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_960_a4965<ObjectVisitor: Copy>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitor,
@@ -7635,7 +7641,7 @@ impl CppGCManagedBase_BodyDescriptor {
 
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_960_80465<ObjectVisitor: Copy>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitor,
@@ -7650,7 +7656,7 @@ impl CppGCManagedBase_BodyDescriptor {
 
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_960_3d863<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -7665,7 +7671,7 @@ impl CppGCManagedBase_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -7680,7 +7686,7 @@ impl CppGCManagedBase_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -7694,9 +7700,7 @@ impl CppGCManagedBase_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
-        CppGCManagedBase::kSize
-    }
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 { CppGCManagedBase::kSize }
 }
 
 #[repr(C)]
@@ -7709,7 +7713,7 @@ pub struct SmallOrderedHashTableImpl_BodyDescriptor<Derived> {
 impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedHashMap> {
     #[inline]
     pub unsafe fn IterateBody_5b3a(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -7729,7 +7733,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedHashMap> {
 
     #[inline]
     pub unsafe fn internal_IterateBody_ConcurrentMarkingVisitor_Tagged_Map_Tagged_HeapObject_i32_ConcurrentMark_22add(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -7749,7 +7753,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedHashMap> {
 
     #[inline]
     pub unsafe fn internal_IterateBody_MainMarkingVisitor_Tagged_Map_Tagged_HeapObject_i32_MainMarkingVis_e1554(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -7769,7 +7773,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedHashMap> {
 
     #[inline]
     pub unsafe fn internal_IterateBody_SharedHeapObjectVisitor_Tagged_Map_Tagged_HeapObject_i32_SharedHeapObje_342e3(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -7789,7 +7793,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedHashMap> {
 
     #[inline]
     pub unsafe fn internal_IterateBody_ObjectVisitorForwarder_Tagged_Map_Tagged_HeapObject_i32_ObjectVisitorF_e41d4(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -7809,7 +7813,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedHashMap> {
 
     #[inline]
     pub unsafe fn internal_IterateBody_RecordMigratedSlotVisitor_Tagged_Map_Tagged_HeapObject_i32_RecordMigrated_110f3(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -7829,7 +7833,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedHashMap> {
 
     #[inline]
     pub unsafe fn internal_IterateBody_ScavengerCopiedObjectVisitor_Tagged_Map_Tagged_HeapObject_i32_ScavengerCopie_ae1e9(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -7849,7 +7853,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedHashMap> {
 
     #[inline]
     pub unsafe fn internal_IterateBody_ScavengerPromotedObjectVisitor_Tagged_Map_Tagged_HeapObject_i32_ScavengerPromo_331f0(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -7869,7 +7873,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedHashMap> {
 
     #[inline]
     pub unsafe fn internal_SizeOf_Tagged_Map_Tagged_HeapObject_5c609(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
     ) -> i32 {
         let table = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<SmallOrderedHashMap>(
@@ -7886,7 +7890,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedHashMap> {
 
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_976_712b5<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -7908,7 +7912,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedHashMap> {
 impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedHashSet> {
     #[inline]
     pub unsafe fn IterateBody_1834(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -7928,7 +7932,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedHashSet> {
 
     #[inline]
     pub unsafe fn internal_IterateBody_ConcurrentMarkingVisitor_Tagged_Map_Tagged_HeapObject_i32_ConcurrentMark_db60a(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -7948,7 +7952,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedHashSet> {
 
     #[inline]
     pub unsafe fn internal_IterateBody_MainMarkingVisitor_Tagged_Map_Tagged_HeapObject_i32_MainMarkingVis_6d90a(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -7968,7 +7972,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedHashSet> {
 
     #[inline]
     pub unsafe fn internal_IterateBody_SharedHeapObjectVisitor_Tagged_Map_Tagged_HeapObject_i32_SharedHeapObje_a1aea(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -7988,7 +7992,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedHashSet> {
 
     #[inline]
     pub unsafe fn internal_IterateBody_ObjectVisitorForwarder_Tagged_Map_Tagged_HeapObject_i32_ObjectVisitorF_65c24(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -8008,7 +8012,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedHashSet> {
 
     #[inline]
     pub unsafe fn internal_IterateBody_RecordMigratedSlotVisitor_Tagged_Map_Tagged_HeapObject_i32_RecordMigrated_96f6d(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -8028,7 +8032,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedHashSet> {
 
     #[inline]
     pub unsafe fn internal_IterateBody_ScavengerCopiedObjectVisitor_Tagged_Map_Tagged_HeapObject_i32_ScavengerCopie_c31b3(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -8048,7 +8052,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedHashSet> {
 
     #[inline]
     pub unsafe fn internal_IterateBody_ScavengerPromotedObjectVisitor_Tagged_Map_Tagged_HeapObject_i32_ScavengerPromo_7ebd3(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -8068,7 +8072,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedHashSet> {
 
     #[inline]
     pub unsafe fn internal_SizeOf_Tagged_Map_Tagged_HeapObject_dbe87(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
     ) -> i32 {
         let table = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<SmallOrderedHashSet>(
@@ -8085,7 +8089,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedHashSet> {
 
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_976_6a227<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -8107,7 +8111,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedHashSet> {
 impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedNameDictionary> {
     #[inline]
     pub unsafe fn IterateBody_07d6(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -8128,7 +8132,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedNameDictionary> {
 
     #[inline]
     pub unsafe fn internal_IterateBody_ConcurrentMarkingVisitor_Tagged_Map_Tagged_HeapObject_i32_ConcurrentMark_a1dcf(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -8149,7 +8153,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedNameDictionary> {
 
     #[inline]
     pub unsafe fn internal_IterateBody_MainMarkingVisitor_Tagged_Map_Tagged_HeapObject_i32_MainMarkingVis_d1cbb(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -8170,7 +8174,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedNameDictionary> {
 
     #[inline]
     pub unsafe fn internal_IterateBody_SharedHeapObjectVisitor_Tagged_Map_Tagged_HeapObject_i32_SharedHeapObje_1c639(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -8191,7 +8195,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedNameDictionary> {
 
     #[inline]
     pub unsafe fn internal_IterateBody_ObjectVisitorForwarder_Tagged_Map_Tagged_HeapObject_i32_ObjectVisitorF_fc78c(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -8212,7 +8216,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedNameDictionary> {
 
     #[inline]
     pub unsafe fn internal_IterateBody_RecordMigratedSlotVisitor_Tagged_Map_Tagged_HeapObject_i32_RecordMigrated_09814(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -8233,7 +8237,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedNameDictionary> {
 
     #[inline]
     pub unsafe fn internal_IterateBody_ScavengerCopiedObjectVisitor_Tagged_Map_Tagged_HeapObject_i32_ScavengerCopie_bef29(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -8254,7 +8258,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedNameDictionary> {
 
     #[inline]
     pub unsafe fn internal_IterateBody_ScavengerPromotedObjectVisitor_Tagged_Map_Tagged_HeapObject_i32_ScavengerPromo_d1c73(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -8275,7 +8279,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedNameDictionary> {
 
     #[inline]
     pub unsafe fn internal_SizeOf_Tagged_Map_Tagged_HeapObject_4225b(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
     ) -> i32 {
         let table = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<SmallOrderedNameDictionary>(
@@ -8292,7 +8296,7 @@ impl SmallOrderedHashTableImpl_BodyDescriptor<SmallOrderedNameDictionary> {
 
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_976_137d1<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -8321,7 +8325,7 @@ pub struct SwissNameDictionary_BodyDescriptor {
 impl SwissNameDictionary_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody_a40b(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -8335,7 +8339,7 @@ impl SwissNameDictionary_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -8349,7 +8353,7 @@ impl SwissNameDictionary_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -8363,7 +8367,7 @@ impl SwissNameDictionary_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -8377,7 +8381,7 @@ impl SwissNameDictionary_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -8391,7 +8395,7 @@ impl SwissNameDictionary_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -8405,7 +8409,7 @@ impl SwissNameDictionary_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -8419,7 +8423,7 @@ impl SwissNameDictionary_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -8433,7 +8437,7 @@ impl SwissNameDictionary_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -8446,7 +8450,7 @@ impl SwissNameDictionary_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, obj: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, obj: Tagged_HeapObject) -> i32 {
         let table = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<SwissNameDictionary>(obj);
         SwissNameDictionary::SizeFor(SwissNameDictionary::Capacity(table.op_arrow())) as i32
     }
@@ -8460,10 +8464,10 @@ pub struct ByteArray_BodyDescriptor {
 
 impl ByteArray_BodyDescriptor {
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, obj: Tagged_HeapObject) -> i32 {
-        PrimitiveArrayBase_ByteArray_u8::internal_AllocatedSize_const_5c2e7(
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, obj: Tagged_HeapObject) -> i32 {
+        <PrimitiveArrayBase<ByteArray, u8>>::internal_AllocatedSize_const_5c2e7(
             internal_UncheckedCast_Tagged_HeapObject_244_eea31::<ByteArray>(obj).op_arrow()
-                as *const PrimitiveArrayBase_ByteArray_u8,
+                as *const PrimitiveArrayBase<ByteArray, u8>,
         )
     }
 }
@@ -8476,7 +8480,7 @@ pub struct TrustedByteArray_BodyDescriptor {
 
 impl TrustedByteArray_BodyDescriptor {
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, obj: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, obj: Tagged_HeapObject) -> i32 {
         PrimitiveArrayBase_TrustedByteArray_4388::internal_AllocatedSize_const_ccfa3(
             internal_UncheckedCast_Tagged_HeapObject_244_eea31::<TrustedByteArray>(obj).op_arrow()
                 as *const PrimitiveArrayBase_TrustedByteArray_4388,
@@ -8493,7 +8497,7 @@ pub struct BytecodeArray_BodyDescriptor {
 impl BytecodeArray_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody_ExternalPointerSlotInvalidator(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
@@ -8525,7 +8529,7 @@ impl BytecodeArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -8553,7 +8557,7 @@ impl BytecodeArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -8581,7 +8585,7 @@ impl BytecodeArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -8609,7 +8613,7 @@ impl BytecodeArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -8639,7 +8643,7 @@ impl BytecodeArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -8667,10 +8671,7 @@ impl BytecodeArray_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        obj: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
-    ) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, obj: internal_Tagged_c3d49<BytecodeArray>) -> i32 {
         BytecodeArray::SizeFor(BytecodeArray::length_AcquireLoadTag(obj.op_arrow(), kAcquireLoad))
     }
 }
@@ -8684,7 +8685,7 @@ pub struct BytecodeWrapper_BodyDescriptor {
 impl BytecodeWrapper_BodyDescriptor {
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_1045_3f3e5<ObjectVisitor: Copy>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitor,
@@ -8699,7 +8700,7 @@ impl BytecodeWrapper_BodyDescriptor {
 
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_1045_94ed9<ObjectVisitor: Copy>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitor,
@@ -8714,7 +8715,7 @@ impl BytecodeWrapper_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -8727,7 +8728,7 @@ impl BytecodeWrapper_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, obj: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, obj: Tagged_HeapObject) -> i32 {
         size_of::<BytecodeWrapper>() as i32
     }
 }
@@ -8740,7 +8741,7 @@ pub struct BigInt_BodyDescriptor {
 
 impl BigInt_BodyDescriptor {
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, obj: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, obj: Tagged_HeapObject) -> i32 {
         BigInt::SizeFor(BigIntBase::length_AcquireLoadTag(
             internal_UncheckedCast_Tagged_HeapObject_244_eea31::<BigInt>(obj).op_arrow() as *const BigIntBase,
             kAcquireLoad,
@@ -8756,10 +8757,10 @@ pub struct FixedDoubleArray_BodyDescriptor {
 
 impl FixedDoubleArray_BodyDescriptor {
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, obj: Tagged_HeapObject) -> i32 {
-        PrimitiveArrayBase_FixedDoubleArray_f64::internal_AllocatedSize_const_b3943(
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, obj: Tagged_HeapObject) -> i32 {
+        <PrimitiveArrayBase<FixedDoubleArray, f64>>::internal_AllocatedSize_const_b3943(
             internal_UncheckedCast_Tagged_HeapObject_244_eea31::<FixedDoubleArray>(obj).op_arrow()
-                as *const PrimitiveArrayBase_FixedDoubleArray_f64,
+                as *const PrimitiveArrayBase<FixedDoubleArray, f64>,
         )
     }
 }
@@ -8772,7 +8773,7 @@ pub struct FeedbackMetadata_BodyDescriptor {
 
 impl FeedbackMetadata_BodyDescriptor {
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, obj: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, obj: Tagged_HeapObject) -> i32 {
         FeedbackMetadata::AllocatedSize(
             internal_UncheckedCast_Tagged_HeapObject_244_eea31::<FeedbackMetadata>(obj).op_arrow(),
         )
@@ -8788,7 +8789,7 @@ pub struct PreparseData_BodyDescriptor {
 impl PreparseData_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody_a16c(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -8802,7 +8803,7 @@ impl PreparseData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -8816,7 +8817,7 @@ impl PreparseData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -8830,7 +8831,7 @@ impl PreparseData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -8844,7 +8845,7 @@ impl PreparseData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -8858,7 +8859,7 @@ impl PreparseData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -8872,7 +8873,7 @@ impl PreparseData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -8886,7 +8887,7 @@ impl PreparseData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -8900,7 +8901,7 @@ impl PreparseData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -8913,7 +8914,7 @@ impl PreparseData_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, obj: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, obj: Tagged_HeapObject) -> i32 {
         let data = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<PreparseData>(obj);
         PreparseData::SizeFor(
             PreparseData::data_length(data.op_arrow()),
@@ -8931,7 +8932,7 @@ pub struct InterpreterData_BodyDescriptor {
 impl InterpreterData_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody<ObjectVisitor: Copy>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitor,
@@ -8953,7 +8954,7 @@ impl InterpreterData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -8975,7 +8976,7 @@ impl InterpreterData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -8997,7 +8998,7 @@ impl InterpreterData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -9021,7 +9022,7 @@ impl InterpreterData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -9039,7 +9040,7 @@ impl InterpreterData_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, raw_object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, raw_object: Tagged_HeapObject) -> i32 {
         size_of::<InterpreterData>() as i32
     }
 }
@@ -9053,7 +9054,7 @@ pub struct UncompiledDataWithoutPreparseData_BodyDescriptor {
 impl UncompiledDataWithoutPreparseData_BodyDescriptor {
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_1115_8346b<ObjectVisitor: Copy>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitor,
@@ -9070,7 +9071,7 @@ impl UncompiledDataWithoutPreparseData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_1115_a2cbd<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -9087,7 +9088,7 @@ impl UncompiledDataWithoutPreparseData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_7672(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -9104,7 +9105,7 @@ impl UncompiledDataWithoutPreparseData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -9121,7 +9122,7 @@ impl UncompiledDataWithoutPreparseData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -9138,7 +9139,7 @@ impl UncompiledDataWithoutPreparseData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -9155,7 +9156,7 @@ impl UncompiledDataWithoutPreparseData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -9174,7 +9175,7 @@ impl UncompiledDataWithoutPreparseData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -9187,7 +9188,7 @@ impl UncompiledDataWithoutPreparseData_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, raw_object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, raw_object: Tagged_HeapObject) -> i32 {
         size_of::<UncompiledDataWithoutPreparseData>() as i32
     }
 }
@@ -9201,7 +9202,7 @@ pub struct UncompiledDataWithPreparseData_BodyDescriptor {
 impl UncompiledDataWithPreparseData_BodyDescriptor {
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_1131_d0667<ObjectVisitor: Copy>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitor,
@@ -9223,7 +9224,7 @@ impl UncompiledDataWithPreparseData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_1131_f94e9<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -9245,7 +9246,7 @@ impl UncompiledDataWithPreparseData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_f65a(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -9267,7 +9268,7 @@ impl UncompiledDataWithPreparseData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -9289,7 +9290,7 @@ impl UncompiledDataWithPreparseData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -9311,7 +9312,7 @@ impl UncompiledDataWithPreparseData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -9333,7 +9334,7 @@ impl UncompiledDataWithPreparseData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -9357,7 +9358,7 @@ impl UncompiledDataWithPreparseData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -9375,7 +9376,7 @@ impl UncompiledDataWithPreparseData_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, raw_object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, raw_object: Tagged_HeapObject) -> i32 {
         size_of::<UncompiledDataWithPreparseData>() as i32
     }
 }
@@ -9389,7 +9390,7 @@ pub struct UncompiledDataWithoutPreparseDataWithJob_BodyDescriptor {
 impl UncompiledDataWithoutPreparseDataWithJob_BodyDescriptor {
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_1149_d44b5<ObjectVisitor: Copy>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitor,
@@ -9406,7 +9407,7 @@ impl UncompiledDataWithoutPreparseDataWithJob_BodyDescriptor {
 
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_1149_55457<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -9423,7 +9424,7 @@ impl UncompiledDataWithoutPreparseDataWithJob_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_41a9(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -9440,7 +9441,7 @@ impl UncompiledDataWithoutPreparseDataWithJob_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -9457,7 +9458,7 @@ impl UncompiledDataWithoutPreparseDataWithJob_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -9474,7 +9475,7 @@ impl UncompiledDataWithoutPreparseDataWithJob_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -9491,7 +9492,7 @@ impl UncompiledDataWithoutPreparseDataWithJob_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -9510,7 +9511,7 @@ impl UncompiledDataWithoutPreparseDataWithJob_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -9523,7 +9524,7 @@ impl UncompiledDataWithoutPreparseDataWithJob_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, raw_object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, raw_object: Tagged_HeapObject) -> i32 {
         size_of::<UncompiledDataWithoutPreparseDataWithJob>() as i32
     }
 }
@@ -9537,7 +9538,7 @@ pub struct UncompiledDataWithPreparseDataAndJob_BodyDescriptor {
 impl UncompiledDataWithPreparseDataAndJob_BodyDescriptor {
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_1166_8575b<ObjectVisitor: Copy>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitor,
@@ -9559,7 +9560,7 @@ impl UncompiledDataWithPreparseDataAndJob_BodyDescriptor {
 
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_1166_723a1<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -9581,7 +9582,7 @@ impl UncompiledDataWithPreparseDataAndJob_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_2fd8(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -9603,7 +9604,7 @@ impl UncompiledDataWithPreparseDataAndJob_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -9625,7 +9626,7 @@ impl UncompiledDataWithPreparseDataAndJob_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -9647,7 +9648,7 @@ impl UncompiledDataWithPreparseDataAndJob_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -9669,7 +9670,7 @@ impl UncompiledDataWithPreparseDataAndJob_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -9693,7 +9694,7 @@ impl UncompiledDataWithPreparseDataAndJob_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -9711,7 +9712,7 @@ impl UncompiledDataWithPreparseDataAndJob_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, raw_object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, raw_object: Tagged_HeapObject) -> i32 {
         size_of::<UncompiledDataWithPreparseDataAndJob>() as i32
     }
 }
@@ -9725,7 +9726,7 @@ pub struct SharedFunctionInfo_BodyDescriptor {
 impl SharedFunctionInfo_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody_ExternalPointerSlotInvalidator(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
@@ -9743,7 +9744,7 @@ impl SharedFunctionInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -9767,7 +9768,7 @@ impl SharedFunctionInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -9791,7 +9792,7 @@ impl SharedFunctionInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -9815,7 +9816,7 @@ impl SharedFunctionInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -9837,7 +9838,7 @@ impl SharedFunctionInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -9851,7 +9852,7 @@ impl SharedFunctionInfo_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, raw_object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, raw_object: Tagged_HeapObject) -> i32 {
         SharedFunctionInfo::kSize
     }
 }
@@ -9865,7 +9866,7 @@ pub struct DebugInfo_BodyDescriptor {
 impl DebugInfo_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody_ExternalPointerSlotInvalidator(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
@@ -9887,7 +9888,7 @@ impl DebugInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_c785(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -9915,7 +9916,7 @@ impl DebugInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -9943,7 +9944,7 @@ impl DebugInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -9971,7 +9972,7 @@ impl DebugInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -9999,7 +10000,7 @@ impl DebugInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -10029,7 +10030,7 @@ impl DebugInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -10054,7 +10055,7 @@ impl DebugInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -10082,7 +10083,7 @@ impl DebugInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -10110,7 +10111,7 @@ impl DebugInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -10137,7 +10138,7 @@ impl DebugInfo_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, obj: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, obj: Tagged_HeapObject) -> i32 {
         HeapObject::SizeFromMap(obj.op_arrow(), map)
     }
 }
@@ -10151,7 +10152,7 @@ pub struct PrototypeInfo_BodyDescriptor {
 impl PrototypeInfo_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody_bb5b(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -10161,7 +10162,7 @@ impl PrototypeInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -10176,7 +10177,7 @@ impl PrototypeInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -10186,7 +10187,7 @@ impl PrototypeInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -10201,7 +10202,7 @@ impl PrototypeInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -10211,7 +10212,7 @@ impl PrototypeInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -10226,7 +10227,7 @@ impl PrototypeInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -10241,7 +10242,7 @@ impl PrototypeInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -10256,7 +10257,7 @@ impl PrototypeInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -10265,7 +10266,7 @@ impl PrototypeInfo_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, obj: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, obj: Tagged_HeapObject) -> i32 {
         HeapObject::SizeFromMap(obj.op_arrow(), map)
     }
 }
@@ -10275,11 +10276,12 @@ impl PrototypeInfo_BodyDescriptor {
 pub struct JSWeakCollection_BodyDescriptorImpl {
     pub _empty: u8,
 }
+const _: () = assert!(offset_of!(JSWeakCollection, table_) + kTaggedSize as usize == size_of::<JSWeakCollection>());
 
 impl JSWeakCollection_BodyDescriptorImpl {
     #[inline]
     pub unsafe fn IterateBody_ExternalPointerSlotInvalidator(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
@@ -10295,7 +10297,7 @@ impl JSWeakCollection_BodyDescriptorImpl {
 
     #[inline]
     pub unsafe fn IterateBody_bbd4(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -10311,7 +10313,7 @@ impl JSWeakCollection_BodyDescriptorImpl {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -10327,7 +10329,7 @@ impl JSWeakCollection_BodyDescriptorImpl {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -10343,7 +10345,7 @@ impl JSWeakCollection_BodyDescriptorImpl {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -10359,7 +10361,7 @@ impl JSWeakCollection_BodyDescriptorImpl {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -10375,7 +10377,7 @@ impl JSWeakCollection_BodyDescriptorImpl {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -10391,7 +10393,7 @@ impl JSWeakCollection_BodyDescriptorImpl {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -10407,7 +10409,7 @@ impl JSWeakCollection_BodyDescriptorImpl {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -10423,7 +10425,7 @@ impl JSWeakCollection_BodyDescriptorImpl {
 
     #[inline]
     pub unsafe fn IterateBody<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -10438,7 +10440,7 @@ impl JSWeakCollection_BodyDescriptorImpl {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         Map::instance_size(map.op_arrow())
     }
 }
@@ -10451,9 +10453,7 @@ pub struct Hole_BodyDescriptor {
 
 impl Hole_BodyDescriptor {
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
-        size_of::<Hole>() as i32
-    }
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 { size_of::<Hole>() as i32 }
 }
 
 #[repr(C)]
@@ -10465,7 +10465,7 @@ pub struct WasmTypeInfo_BodyDescriptor {
 impl WasmTypeInfo_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody_13eb(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -10480,7 +10480,7 @@ impl WasmTypeInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -10495,7 +10495,7 @@ impl WasmTypeInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -10510,7 +10510,7 @@ impl WasmTypeInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -10525,7 +10525,7 @@ impl WasmTypeInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -10540,7 +10540,7 @@ impl WasmTypeInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -10555,7 +10555,7 @@ impl WasmTypeInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -10570,7 +10570,7 @@ impl WasmTypeInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -10585,7 +10585,7 @@ impl WasmTypeInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -10599,7 +10599,7 @@ impl WasmTypeInfo_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         WasmTypeInfo::AllocatedSize(
             internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<WasmTypeInfo>(
                 object,
@@ -10619,7 +10619,7 @@ pub struct WasmFuncRef_BodyDescriptor {
 impl WasmFuncRef_BodyDescriptor {
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_1271_b9175<ObjectVisitor: Copy>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitor,
@@ -10634,7 +10634,7 @@ impl WasmFuncRef_BodyDescriptor {
 
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_1271_ba0e7<ObjectVisitor: Copy>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitor,
@@ -10649,7 +10649,7 @@ impl WasmFuncRef_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -10662,9 +10662,7 @@ impl WasmFuncRef_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
-        WasmFuncRef::kSize
-    }
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 { WasmFuncRef::kSize }
 }
 
 #[repr(C)]
@@ -10676,7 +10674,7 @@ pub struct WasmResumeData_BodyDescriptor {
 impl WasmResumeData_BodyDescriptor {
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_1286_deb61<ObjectVisitor: Copy>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitor,
@@ -10696,7 +10694,7 @@ impl WasmResumeData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_1286_bc1e3<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -10716,7 +10714,7 @@ impl WasmResumeData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_b6b7(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -10732,7 +10730,7 @@ impl WasmResumeData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -10752,7 +10750,7 @@ impl WasmResumeData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -10768,7 +10766,7 @@ impl WasmResumeData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -10788,7 +10786,7 @@ impl WasmResumeData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -10807,7 +10805,7 @@ impl WasmResumeData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -10820,9 +10818,7 @@ impl WasmResumeData_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
-        WasmResumeData::kSize
-    }
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 { WasmResumeData::kSize }
 }
 
 #[repr(C)]
@@ -10834,7 +10830,7 @@ pub struct WasmStackObject_BodyDescriptor {
 impl WasmStackObject_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody_ExternalPointerSlotInvalidator(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
@@ -10852,7 +10848,7 @@ impl WasmStackObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_1302_73c31<ObjectVisitor: Copy>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitor,
@@ -10870,7 +10866,7 @@ impl WasmStackObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_1302_2559f<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -10888,7 +10884,7 @@ impl WasmStackObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -10906,7 +10902,7 @@ impl WasmStackObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -10924,7 +10920,7 @@ impl WasmStackObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -10934,7 +10930,7 @@ impl WasmStackObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -10943,9 +10939,7 @@ impl WasmStackObject_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
-        WasmStackObject::kSize
-    }
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 { WasmStackObject::kSize }
 }
 
 #[repr(C)]
@@ -10957,7 +10951,7 @@ pub struct WasmSuspendingObject_BodyDescriptor {
 impl WasmSuspendingObject_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody_ExternalPointerSlotInvalidator(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
@@ -10973,7 +10967,7 @@ impl WasmSuspendingObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_6d7c(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -10989,7 +10983,7 @@ impl WasmSuspendingObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -11011,7 +11005,7 @@ impl WasmSuspendingObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -11033,7 +11027,7 @@ impl WasmSuspendingObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -11055,7 +11049,7 @@ impl WasmSuspendingObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -11077,7 +11071,7 @@ impl WasmSuspendingObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -11099,7 +11093,7 @@ impl WasmSuspendingObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -11121,7 +11115,7 @@ impl WasmSuspendingObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -11143,7 +11137,7 @@ impl WasmSuspendingObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -11158,7 +11152,7 @@ impl WasmSuspendingObject_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         Map::instance_size(map.op_arrow())
     }
 }
@@ -11172,7 +11166,7 @@ pub struct WasmInstanceObject_BodyDescriptor {
 impl WasmInstanceObject_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody_ExternalPointerSlotInvalidator(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
@@ -11194,7 +11188,7 @@ impl WasmInstanceObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_b157(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -11222,7 +11216,7 @@ impl WasmInstanceObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -11256,7 +11250,7 @@ impl WasmInstanceObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -11290,7 +11284,7 @@ impl WasmInstanceObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -11324,7 +11318,7 @@ impl WasmInstanceObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -11357,7 +11351,7 @@ impl WasmInstanceObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -11385,7 +11379,7 @@ impl WasmInstanceObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -11419,7 +11413,7 @@ impl WasmInstanceObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -11453,7 +11447,7 @@ impl WasmInstanceObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -11480,7 +11474,7 @@ impl WasmInstanceObject_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         Map::instance_size(map.op_arrow())
     }
 }
@@ -11494,7 +11488,7 @@ pub struct WasmTagObject_BodyDescriptor {
 impl WasmTagObject_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody_ExternalPointerSlotInvalidator(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
@@ -11516,7 +11510,7 @@ impl WasmTagObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_58ab(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -11538,7 +11532,7 @@ impl WasmTagObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -11566,7 +11560,7 @@ impl WasmTagObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -11594,7 +11588,7 @@ impl WasmTagObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -11622,7 +11616,7 @@ impl WasmTagObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -11649,7 +11643,7 @@ impl WasmTagObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -11671,7 +11665,7 @@ impl WasmTagObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -11699,7 +11693,7 @@ impl WasmTagObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -11727,7 +11721,7 @@ impl WasmTagObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -11748,7 +11742,7 @@ impl WasmTagObject_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         Map::instance_size(map.op_arrow())
     }
 }
@@ -11762,7 +11756,7 @@ pub struct WasmImportData_BodyDescriptor {
 impl WasmImportData_BodyDescriptor {
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_1390_a9529<ObjectVisitor: Copy>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitor,
@@ -11791,7 +11785,7 @@ impl WasmImportData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_1390_0be63<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -11820,7 +11814,7 @@ impl WasmImportData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_f7e3(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -11837,7 +11831,7 @@ impl WasmImportData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -11866,7 +11860,7 @@ impl WasmImportData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -11891,7 +11885,7 @@ impl WasmImportData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -11920,7 +11914,7 @@ impl WasmImportData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -11945,7 +11939,7 @@ impl WasmImportData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -11973,7 +11967,7 @@ impl WasmImportData_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         size_of::<WasmImportData>() as i32
     }
 }
@@ -11987,7 +11981,7 @@ pub struct WasmInternalFunction_BodyDescriptor {
 impl WasmInternalFunction_BodyDescriptor {
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_1409_c7dbd<ObjectVisitor: Copy>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitor,
@@ -12014,7 +12008,7 @@ impl WasmInternalFunction_BodyDescriptor {
 
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_1409_fb6ff<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -12041,7 +12035,7 @@ impl WasmInternalFunction_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_438f(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -12060,7 +12054,7 @@ impl WasmInternalFunction_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -12087,7 +12081,7 @@ impl WasmInternalFunction_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -12114,7 +12108,7 @@ impl WasmInternalFunction_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -12141,7 +12135,7 @@ impl WasmInternalFunction_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -12170,7 +12164,7 @@ impl WasmInternalFunction_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -12193,7 +12187,7 @@ impl WasmInternalFunction_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         size_of::<WasmInternalFunction>() as i32
     }
 }
@@ -12207,7 +12201,7 @@ pub struct WasmFunctionData_BodyDescriptor {
 impl WasmFunctionData_BodyDescriptor {
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_1426_89173<ObjectVisitor: Copy>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitor,
@@ -12234,7 +12228,7 @@ impl WasmFunctionData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_1426_1b0b9<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -12261,7 +12255,7 @@ impl WasmFunctionData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_fa38(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -12280,7 +12274,7 @@ impl WasmFunctionData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -12307,7 +12301,7 @@ impl WasmFunctionData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -12330,7 +12324,7 @@ impl WasmFunctionData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -12357,7 +12351,7 @@ impl WasmFunctionData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -12386,7 +12380,7 @@ impl WasmFunctionData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -12418,7 +12412,7 @@ pub struct WasmExportedFunctionData_BodyDescriptor {
 impl WasmExportedFunctionData_BodyDescriptor {
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_1444_77e91<ObjectVisitor: Copy>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitor,
@@ -12454,7 +12448,7 @@ impl WasmExportedFunctionData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_1444_3e17b<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -12493,7 +12487,7 @@ impl WasmExportedFunctionData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_1a7e(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -12515,7 +12509,7 @@ impl WasmExportedFunctionData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -12549,7 +12543,7 @@ impl WasmExportedFunctionData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -12583,7 +12577,7 @@ impl WasmExportedFunctionData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -12617,7 +12611,7 @@ impl WasmExportedFunctionData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -12654,7 +12648,7 @@ impl WasmExportedFunctionData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -12683,7 +12677,7 @@ impl WasmExportedFunctionData_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         size_of::<WasmExportedFunctionData>() as i32
     }
 }
@@ -12697,7 +12691,7 @@ pub struct WasmCapiFunctionData_BodyDescriptor {
 impl WasmCapiFunctionData_BodyDescriptor {
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_1467_e3bff<ObjectVisitor: Copy>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitor,
@@ -12714,7 +12708,7 @@ impl WasmCapiFunctionData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_1467_5ae27<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -12734,7 +12728,7 @@ impl WasmCapiFunctionData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_6699(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -12745,7 +12739,7 @@ impl WasmCapiFunctionData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -12760,7 +12754,7 @@ impl WasmCapiFunctionData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -12775,7 +12769,7 @@ impl WasmCapiFunctionData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -12790,7 +12784,7 @@ impl WasmCapiFunctionData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -12805,7 +12799,7 @@ impl WasmCapiFunctionData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -12819,7 +12813,7 @@ impl WasmCapiFunctionData_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         size_of::<WasmCapiFunctionData>() as i32
     }
 }
@@ -12833,7 +12827,7 @@ pub struct WasmSuspenderObject_BodyDescriptor {
 impl WasmSuspenderObject_BodyDescriptor {
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_1481_01f05<ObjectVisitor: Copy>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitor,
@@ -12865,7 +12859,7 @@ impl WasmSuspenderObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_1481_35da1<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -12897,7 +12891,7 @@ impl WasmSuspenderObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_d9fe(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -12917,7 +12911,7 @@ impl WasmSuspenderObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -12949,7 +12943,7 @@ impl WasmSuspenderObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -12969,7 +12963,7 @@ impl WasmSuspenderObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -13001,7 +12995,7 @@ impl WasmSuspenderObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -13035,7 +13029,7 @@ impl WasmSuspenderObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -13063,7 +13057,7 @@ impl WasmSuspenderObject_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         size_of::<WasmSuspenderObject>() as i32
     }
 }
@@ -13077,7 +13071,7 @@ pub struct WasmTrustedInstanceData_BodyDescriptor {
 impl WasmTrustedInstanceData_BodyDescriptor {
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_1499_f1f89<ObjectVisitor: Copy>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitor,
@@ -13111,7 +13105,7 @@ impl WasmTrustedInstanceData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_1499_2e2b5<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -13141,7 +13135,7 @@ impl WasmTrustedInstanceData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_da76(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -13171,7 +13165,7 @@ impl WasmTrustedInstanceData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -13201,7 +13195,7 @@ impl WasmTrustedInstanceData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -13231,7 +13225,7 @@ impl WasmTrustedInstanceData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -13265,7 +13259,7 @@ impl WasmTrustedInstanceData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -13293,7 +13287,7 @@ impl WasmTrustedInstanceData_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -13313,7 +13307,7 @@ impl WasmTrustedInstanceData_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         WasmTrustedInstanceData::kSize as i32
     }
 }
@@ -13327,7 +13321,7 @@ pub struct WasmTableObject_BodyDescriptor {
 impl WasmTableObject_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody_ExternalPointerSlotInvalidator(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
@@ -13354,7 +13348,7 @@ impl WasmTableObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_c0e0(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -13381,7 +13375,7 @@ impl WasmTableObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -13414,7 +13408,7 @@ impl WasmTableObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -13447,7 +13441,7 @@ impl WasmTableObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -13480,7 +13474,7 @@ impl WasmTableObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -13511,7 +13505,7 @@ impl WasmTableObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -13533,7 +13527,7 @@ impl WasmTableObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -13566,7 +13560,7 @@ impl WasmTableObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -13599,7 +13593,7 @@ impl WasmTableObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -13625,7 +13619,7 @@ impl WasmTableObject_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         Map::instance_size(map.op_arrow())
     }
 }
@@ -13639,7 +13633,7 @@ pub struct WasmGlobalObject_BodyDescriptor {
 impl WasmGlobalObject_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody_ExternalPointerSlotInvalidator(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
@@ -13661,7 +13655,7 @@ impl WasmGlobalObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_e460(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -13689,7 +13683,7 @@ impl WasmGlobalObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -13723,7 +13717,7 @@ impl WasmGlobalObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -13757,7 +13751,7 @@ impl WasmGlobalObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -13791,7 +13785,7 @@ impl WasmGlobalObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -13824,7 +13818,7 @@ impl WasmGlobalObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -13852,7 +13846,7 @@ impl WasmGlobalObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -13886,7 +13880,7 @@ impl WasmGlobalObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -13920,7 +13914,7 @@ impl WasmGlobalObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -13947,7 +13941,7 @@ impl WasmGlobalObject_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         Map::instance_size(map.op_arrow())
     }
 }
@@ -13961,7 +13955,7 @@ pub struct WasmDispatchTable_BodyDescriptor {
 impl WasmDispatchTable_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody<ObjectVisitor: Copy>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitor,
@@ -13997,7 +13991,7 @@ impl WasmDispatchTable_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -14033,7 +14027,7 @@ impl WasmDispatchTable_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -14069,7 +14063,7 @@ impl WasmDispatchTable_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -14103,7 +14097,7 @@ impl WasmDispatchTable_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -14132,10 +14126,7 @@ impl WasmDispatchTable_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        object: internal_Tagged_c3d49<WasmDispatchTable, Tagged_HeapObject>,
-    ) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: internal_Tagged_c3d49<WasmDispatchTable>) -> i32 {
         let capacity = WasmDispatchTable::capacity(object.op_arrow());
         WasmDispatchTable::SizeFor(capacity)
     }
@@ -14150,7 +14141,7 @@ pub struct WasmDispatchTableForImports_BodyDescriptor {
 impl WasmDispatchTableForImports_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody<ObjectVisitor: Copy>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitor,
@@ -14177,7 +14168,7 @@ impl WasmDispatchTableForImports_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -14204,7 +14195,7 @@ impl WasmDispatchTableForImports_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -14231,7 +14222,7 @@ impl WasmDispatchTableForImports_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -14258,7 +14249,7 @@ impl WasmDispatchTableForImports_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -14285,8 +14276,8 @@ impl WasmDispatchTableForImports_BodyDescriptor {
 
     #[inline]
     pub unsafe fn SizeOf(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        object: internal_Tagged_c3d49<WasmDispatchTableForImports, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
+        object: internal_Tagged_c3d49<WasmDispatchTableForImports>,
     ) -> i32 {
         let length = WasmDispatchTableForImports::length(object.op_arrow());
         WasmDispatchTableForImports::SizeFor(length)
@@ -14302,7 +14293,7 @@ pub struct WasmArray_BodyDescriptor {
 impl WasmArray_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody_ExternalPointerSlotInvalidator(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
@@ -14312,7 +14303,7 @@ impl WasmArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_8587(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -14325,7 +14316,7 @@ impl WasmArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -14343,7 +14334,7 @@ impl WasmArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -14361,7 +14352,7 @@ impl WasmArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -14379,7 +14370,7 @@ impl WasmArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -14397,7 +14388,7 @@ impl WasmArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -14415,7 +14406,7 @@ impl WasmArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -14433,7 +14424,7 @@ impl WasmArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -14451,7 +14442,7 @@ impl WasmArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -14463,7 +14454,7 @@ impl WasmArray_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         WasmArray::SizeFor(
             map,
             WasmArray::length(internal_UncheckedCast_Tagged_HeapObject_244_eea31::<WasmArray>(object).op_arrow())
@@ -14481,7 +14472,7 @@ pub struct WasmStruct_BodyDescriptor {
 impl WasmStruct_BodyDescriptor {
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_1623_b9cdb<ObjectVisitor: Copy>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitor,
@@ -14512,7 +14503,7 @@ impl WasmStruct_BodyDescriptor {
 
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_1623_78415<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -14543,7 +14534,7 @@ impl WasmStruct_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_6168(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -14574,7 +14565,7 @@ impl WasmStruct_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -14597,7 +14588,7 @@ impl WasmStruct_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -14620,7 +14611,7 @@ impl WasmStruct_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -14651,7 +14642,7 @@ impl WasmStruct_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -14678,7 +14669,7 @@ impl WasmStruct_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -14708,7 +14699,7 @@ impl WasmStruct_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         WasmStruct::GcSafeSize(map)
     }
 }
@@ -14721,9 +14712,7 @@ pub struct WasmNull_BodyDescriptor {
 
 impl WasmNull_BodyDescriptor {
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
-        WasmNull::kSize
-    }
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 { WasmNull::kSize }
 }
 
 #[repr(C)]
@@ -14735,7 +14724,7 @@ pub struct WasmMemoryObject_BodyDescriptor {
 impl WasmMemoryObject_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody_ExternalPointerSlotInvalidator(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
@@ -14751,7 +14740,7 @@ impl WasmMemoryObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_9aaf(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -14767,7 +14756,7 @@ impl WasmMemoryObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -14789,7 +14778,7 @@ impl WasmMemoryObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -14811,7 +14800,7 @@ impl WasmMemoryObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -14833,7 +14822,7 @@ impl WasmMemoryObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -14855,7 +14844,7 @@ impl WasmMemoryObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -14877,7 +14866,7 @@ impl WasmMemoryObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -14899,7 +14888,7 @@ impl WasmMemoryObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -14921,7 +14910,7 @@ impl WasmMemoryObject_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -14936,7 +14925,7 @@ impl WasmMemoryObject_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         Map::instance_size(map.op_arrow())
     }
 }
@@ -14950,7 +14939,7 @@ pub struct ExternalString_BodyDescriptor {
 impl ExternalString_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody_ExternalPointerSlotInvalidator(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
@@ -14973,7 +14962,7 @@ impl ExternalString_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_4384(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -14989,7 +14978,7 @@ impl ExternalString_BodyDescriptor {
 
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_1673_e5be9<ObjectVisitor: Copy>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitor,
@@ -15012,7 +15001,7 @@ impl ExternalString_BodyDescriptor {
 
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_1673_e2dcd<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -15035,7 +15024,7 @@ impl ExternalString_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -15058,7 +15047,7 @@ impl ExternalString_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -15081,7 +15070,7 @@ impl ExternalString_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -15097,7 +15086,7 @@ impl ExternalString_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -15116,7 +15105,7 @@ impl ExternalString_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -15134,7 +15123,7 @@ impl ExternalString_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         let type_ = Map::instance_type(map.op_arrow());
         let is_uncached = (type_ as u32 & kUncachedExternalStringMask) == kUncachedExternalStringTag;
         (if is_uncached { size_of::<UncachedExternalString>() } else { size_of::<ExternalString>() }) as i32
@@ -15149,7 +15138,7 @@ pub struct CoverageInfo_BodyDescriptor {
 
 impl CoverageInfo_BodyDescriptor {
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         let info = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<CoverageInfo>(
             object,
             SourceLocation::CurrentIfDebug(),
@@ -15163,13 +15152,18 @@ impl CoverageInfo_BodyDescriptor {
 pub struct InstructionStream_BodyDescriptor {
     pub _empty: u8,
 }
+const _: () = assert!(size_of::<HeapObject>() as i32 == InstructionStream::kCodeOffset as i32);
+const _: () =
+    assert!(InstructionStream::kCodeOffset as i32 + kTaggedSize == InstructionStream::kRelocationInfoOffset as i32);
+const _: () =
+    assert!(InstructionStream::kRelocationInfoOffset as i32 + kTaggedSize == InstructionStream::kDataStart as i32);
 
 impl InstructionStream_BodyDescriptor {
     pub const kRelocModeMask: i32 = 30910;
 
     #[inline]
     pub unsafe fn IterateBody<ObjectVisitor: Copy>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         v: *mut ObjectVisitor,
     ) {
@@ -15193,7 +15187,7 @@ impl InstructionStream_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_i32<ObjectVisitor: Copy>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitor,
@@ -15203,7 +15197,7 @@ impl InstructionStream_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         v: *mut ConcurrentMarkingVisitor,
     ) {
@@ -15227,7 +15221,7 @@ impl InstructionStream_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         v: *mut MainMarkingVisitor,
     ) {
@@ -15247,7 +15241,7 @@ impl InstructionStream_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         v: *mut ObjectVisitor,
     ) {
@@ -15267,7 +15261,7 @@ impl InstructionStream_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         v: *mut ObjectVisitorForwarder,
     ) {
@@ -15291,7 +15285,7 @@ impl InstructionStream_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         v: *mut RecordMigratedSlotVisitor,
     ) {
@@ -15315,7 +15309,7 @@ impl InstructionStream_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor_i32(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -15325,7 +15319,7 @@ impl InstructionStream_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor_i32(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -15335,7 +15329,7 @@ impl InstructionStream_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder_i32(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -15345,7 +15339,7 @@ impl InstructionStream_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor_i32(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -15354,7 +15348,7 @@ impl InstructionStream_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         InstructionStream::Size(
             internal_UncheckedCast_Tagged_HeapObject_244_eea31::<InstructionStream>(object).op_arrow(),
         )
@@ -15370,7 +15364,7 @@ pub struct Map_BodyDescriptor {
 impl Map_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody_ExternalPointerSlotInvalidator(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
@@ -15386,7 +15380,7 @@ impl Map_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_4d85(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -15416,7 +15410,7 @@ impl Map_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -15446,7 +15440,7 @@ impl Map_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -15476,7 +15470,7 @@ impl Map_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -15506,7 +15500,7 @@ impl Map_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitor,
@@ -15536,7 +15530,7 @@ impl Map_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -15566,7 +15560,7 @@ impl Map_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -15596,7 +15590,7 @@ impl Map_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -15624,7 +15618,7 @@ impl Map_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -15652,7 +15646,7 @@ impl Map_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -15681,7 +15675,7 @@ impl Map_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, obj: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, obj: Tagged_HeapObject) -> i32 {
         Map::AllocatedSize(internal_UncheckedCast_Tagged_HeapObject_244_eea31::<Map>(obj).op_arrow())
     }
 }
@@ -15695,11 +15689,12 @@ pub struct WasmCustomMap_BodyDescriptor {
 impl WasmCustomMap_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitor,
     ) {
+        const { assert!(Map::kSize as usize == offset_of!(WasmCustomMap, js_wrapper_)) };
         Map_BodyDescriptor::IterateBody_ObjectVisitor(map, obj, Map::kSize, v);
         BodyDescriptorBase::IteratePointers_ObjectVisitor(
             obj,
@@ -15728,7 +15723,7 @@ impl WasmCustomMap_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, obj: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, obj: Tagged_HeapObject) -> i32 {
         // Not a typo: WasmCustomMap reuses some WasmStruct infrastructure.
         WasmStruct::GcSafeSize(map)
     }
@@ -15743,7 +15738,7 @@ pub struct DataHandler_BodyDescriptor {
 impl DataHandler_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody_15d7(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -15764,7 +15759,7 @@ impl DataHandler_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -15785,7 +15780,7 @@ impl DataHandler_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -15806,7 +15801,7 @@ impl DataHandler_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -15827,7 +15822,7 @@ impl DataHandler_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -15848,7 +15843,7 @@ impl DataHandler_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -15869,7 +15864,7 @@ impl DataHandler_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -15890,7 +15885,7 @@ impl DataHandler_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -15911,7 +15906,7 @@ impl DataHandler_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -15931,7 +15926,7 @@ impl DataHandler_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         HeapObject::SizeFromMap(object.op_arrow(), map)
     }
 }
@@ -15947,7 +15942,7 @@ pub struct Context_BodyDescriptor {
 
 impl Context_BodyDescriptor {
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, raw_object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, raw_object: Tagged_HeapObject) -> i32 {
         Context::AllocatedSize(internal_UncheckedCast_Tagged_HeapObject_244_eea31::<Context>(raw_object).op_arrow())
     }
 }
@@ -15961,7 +15956,7 @@ pub struct NativeContext_BodyDescriptor {
 impl NativeContext_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody_ExternalPointerSlotInvalidator(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
@@ -15983,7 +15978,7 @@ impl NativeContext_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -16005,7 +16000,7 @@ impl NativeContext_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -16027,7 +16022,7 @@ impl NativeContext_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -16055,7 +16050,7 @@ impl NativeContext_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -16083,7 +16078,7 @@ impl NativeContext_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -16110,7 +16105,7 @@ impl NativeContext_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         NativeContext::kSize as i32
     }
 }
@@ -16124,7 +16119,7 @@ pub struct Code_BodyDescriptor {
 impl Code_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody_ExternalPointerSlotInvalidator(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
@@ -16149,7 +16144,7 @@ impl Code_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_97f3(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -16185,7 +16180,7 @@ impl Code_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -16215,7 +16210,7 @@ impl Code_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -16245,7 +16240,7 @@ impl Code_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -16281,7 +16276,7 @@ impl Code_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -16313,7 +16308,7 @@ impl Code_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -16348,7 +16343,7 @@ impl Code_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -16384,7 +16379,7 @@ impl Code_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -16420,7 +16415,7 @@ impl Code_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -16455,9 +16450,7 @@ impl Code_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
-        Code::kSize as i32
-    }
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 { Code::kSize as i32 }
 }
 
 #[repr(C)]
@@ -16469,7 +16462,7 @@ pub struct CodeWrapper_BodyDescriptor {
 impl CodeWrapper_BodyDescriptor {
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_1873_8c6e1<ObjectVisitor: Copy>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitor,
@@ -16482,7 +16475,7 @@ impl CodeWrapper_BodyDescriptor {
 
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_1873_8fe39<ObjectVisitor: Copy>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitor,
@@ -16495,7 +16488,7 @@ impl CodeWrapper_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -16510,7 +16503,7 @@ impl CodeWrapper_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, obj: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, obj: Tagged_HeapObject) -> i32 {
         size_of::<CodeWrapper>() as i32
     }
 }
@@ -16524,7 +16517,7 @@ pub struct EmbedderDataArray_BodyDescriptor {
 impl EmbedderDataArray_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody_ExternalPointerSlotInvalidator(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
@@ -16548,7 +16541,7 @@ impl EmbedderDataArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_32c0(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -16574,7 +16567,7 @@ impl EmbedderDataArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -16600,7 +16593,7 @@ impl EmbedderDataArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -16626,7 +16619,7 @@ impl EmbedderDataArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -16652,7 +16645,7 @@ impl EmbedderDataArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -16678,7 +16671,7 @@ impl EmbedderDataArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -16704,7 +16697,7 @@ impl EmbedderDataArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_1887_73745<ObjectVisitor: Copy>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitor,
@@ -16730,7 +16723,7 @@ impl EmbedderDataArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_1887_eb9bd<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -16755,7 +16748,7 @@ impl EmbedderDataArray_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         HeapObject::SizeFromMap(object.op_arrow(), map)
     }
 }
@@ -16769,7 +16762,7 @@ pub struct EphemeronHashTable_BodyDescriptor {
 impl EphemeronHashTable_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody_ExternalPointerSlotInvalidator(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
@@ -16788,8 +16781,8 @@ impl EphemeronHashTable_BodyDescriptor {
             BodyDescriptorBase::IterateEphemeron::<ExternalPointerSlotInvalidator>(
                 obj,
                 i.as_int(),
-                TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(key_index),
-                TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(value_index),
+                <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(key_index),
+                <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(value_index),
                 v,
             );
             InternalIndex::op_inc(&raw mut begin_1);
@@ -16798,13 +16791,13 @@ impl EphemeronHashTable_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
     ) {
         let entries_start =
-            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(kElementsStartIndex);
+            <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(kElementsStartIndex);
         BodyDescriptorBase::IteratePointers_SharedHeapObjectVisitor(
             obj,
             FixedArray::OffsetOfDataStart_EphemeronHashTable(),
@@ -16825,8 +16818,8 @@ impl EphemeronHashTable_BodyDescriptor {
             BodyDescriptorBase::IterateEphemeron::<MarkCompactCollector_SharedHeapObjectVisitor>(
                 obj,
                 i.as_int(),
-                TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(key_index),
-                TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(value_index),
+                <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(key_index),
+                <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(value_index),
                 v,
             );
             InternalIndex::op_inc(&raw mut begin_1);
@@ -16835,13 +16828,13 @@ impl EphemeronHashTable_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
     ) {
         let entries_start =
-            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(kElementsStartIndex);
+            <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(kElementsStartIndex);
         BodyDescriptorBase::IteratePointers_ObjectVisitorForwarder(
             obj,
             FixedArray::OffsetOfDataStart_EphemeronHashTable(),
@@ -16862,8 +16855,8 @@ impl EphemeronHashTable_BodyDescriptor {
             BodyDescriptorBase::IterateEphemeron_ObjectVisitorForwarder(
                 obj,
                 i.as_int(),
-                TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(key_index),
-                TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(value_index),
+                <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(key_index),
+                <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(value_index),
                 v,
             );
             InternalIndex::op_inc(&raw mut begin_1);
@@ -16872,13 +16865,13 @@ impl EphemeronHashTable_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
     ) {
         let entries_start =
-            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(kElementsStartIndex);
+            <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(kElementsStartIndex);
         BodyDescriptorBase::IteratePointers_RecordMigratedSlotVisitor(
             obj,
             FixedArray::OffsetOfDataStart_EphemeronHashTable(),
@@ -16899,8 +16892,8 @@ impl EphemeronHashTable_BodyDescriptor {
             BodyDescriptorBase::IterateEphemeron_RecordMigratedSlotVisitor(
                 obj,
                 i.as_int(),
-                TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(key_index),
-                TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(value_index),
+                <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(key_index),
+                <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(value_index),
                 v,
             );
             InternalIndex::op_inc(&raw mut begin_1);
@@ -16909,13 +16902,13 @@ impl EphemeronHashTable_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
     ) {
         let entries_start =
-            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(kElementsStartIndex);
+            <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(kElementsStartIndex);
         BodyDescriptorBase::IteratePointers_ScavengerPromotedObjectVisitor(
             obj,
             FixedArray::OffsetOfDataStart_EphemeronHashTable(),
@@ -16936,8 +16929,8 @@ impl EphemeronHashTable_BodyDescriptor {
             BodyDescriptorBase::IterateEphemeron_ScavengerPromotedObjectVisitor(
                 obj,
                 i.as_int(),
-                TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(key_index),
-                TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(value_index),
+                <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(key_index),
+                <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(value_index),
                 v,
             );
             InternalIndex::op_inc(&raw mut begin_1);
@@ -16945,7 +16938,7 @@ impl EphemeronHashTable_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         HeapObject::SizeFromMap(object.op_arrow(), map)
     }
 }
@@ -16955,11 +16948,15 @@ impl EphemeronHashTable_BodyDescriptor {
 pub struct AccessorInfo_BodyDescriptor {
     pub _empty: u8,
 }
+const _: () = assert!(AccessorInfo::kEndOfStrongFieldsOffset as usize == offset_of!(AccessorInfo, getter_));
+const _: () = assert!(offset_of!(AccessorInfo, getter_) < offset_of!(AccessorInfo, setter_));
+const _: () = assert!(offset_of!(AccessorInfo, setter_) < offset_of!(AccessorInfo, flags_));
+const _: () = assert!(offset_of!(AccessorInfo, flags_) < AccessorInfo::kSize as usize);
 
 impl AccessorInfo_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody_ExternalPointerSlotInvalidator(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
@@ -16986,7 +16983,7 @@ impl AccessorInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_29b7(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -17001,7 +16998,7 @@ impl AccessorInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -17034,7 +17031,7 @@ impl AccessorInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -17067,7 +17064,7 @@ impl AccessorInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -17100,7 +17097,7 @@ impl AccessorInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -17133,7 +17130,7 @@ impl AccessorInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -17148,7 +17145,7 @@ impl AccessorInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -17165,7 +17162,7 @@ impl AccessorInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -17182,7 +17179,7 @@ impl AccessorInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -17214,9 +17211,7 @@ impl AccessorInfo_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
-        AccessorInfo::kSize
-    }
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 { AccessorInfo::kSize }
 }
 
 #[repr(C)]
@@ -17224,11 +17219,21 @@ impl AccessorInfo_BodyDescriptor {
 pub struct InterceptorInfo_BodyDescriptor {
     pub _empty: u8,
 }
+const _: () = assert!(InterceptorInfo::kEndOfStrongFieldsOffset as usize == offset_of!(InterceptorInfo, flags_));
+const _: () = assert!(offset_of!(InterceptorInfo, flags_) < offset_of!(InterceptorInfo, getter_));
+const _: () = assert!(offset_of!(InterceptorInfo, getter_) < offset_of!(InterceptorInfo, setter_));
+const _: () = assert!(offset_of!(InterceptorInfo, setter_) < offset_of!(InterceptorInfo, query_));
+const _: () = assert!(offset_of!(InterceptorInfo, query_) < offset_of!(InterceptorInfo, descriptor_));
+const _: () = assert!(offset_of!(InterceptorInfo, descriptor_) < offset_of!(InterceptorInfo, deleter_));
+const _: () = assert!(offset_of!(InterceptorInfo, deleter_) < offset_of!(InterceptorInfo, enumerator_));
+const _: () = assert!(offset_of!(InterceptorInfo, enumerator_) < offset_of!(InterceptorInfo, definer_));
+const _: () = assert!(offset_of!(InterceptorInfo, definer_) < offset_of!(InterceptorInfo, index_of_));
+const _: () = assert!(offset_of!(InterceptorInfo, index_of_) < offset_of!(InterceptorInfo, iterable_to_list_));
 
 impl InterceptorInfo_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody_ExternalPointerSlotInvalidator(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
@@ -17391,7 +17396,7 @@ impl InterceptorInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_f0ec(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -17406,7 +17411,7 @@ impl InterceptorInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -17575,7 +17580,7 @@ impl InterceptorInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -17744,7 +17749,7 @@ impl InterceptorInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -17913,7 +17918,7 @@ impl InterceptorInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -18082,7 +18087,7 @@ impl InterceptorInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -18097,7 +18102,7 @@ impl InterceptorInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -18138,7 +18143,7 @@ impl InterceptorInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -18179,7 +18184,7 @@ impl InterceptorInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -18347,9 +18352,7 @@ impl InterceptorInfo_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
-        InterceptorInfo::kSize
-    }
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 { InterceptorInfo::kSize }
 }
 
 #[repr(C)]
@@ -18361,7 +18364,7 @@ pub struct FunctionTemplateInfo_BodyDescriptor {
 impl FunctionTemplateInfo_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody_ExternalPointerSlotInvalidator(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
@@ -18379,7 +18382,7 @@ impl FunctionTemplateInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_5db7(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -18394,7 +18397,7 @@ impl FunctionTemplateInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -18418,7 +18421,7 @@ impl FunctionTemplateInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -18442,7 +18445,7 @@ impl FunctionTemplateInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -18466,7 +18469,7 @@ impl FunctionTemplateInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -18490,7 +18493,7 @@ impl FunctionTemplateInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -18505,7 +18508,7 @@ impl FunctionTemplateInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -18521,7 +18524,7 @@ impl FunctionTemplateInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -18537,7 +18540,7 @@ impl FunctionTemplateInfo_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -18560,7 +18563,7 @@ impl FunctionTemplateInfo_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         size_of::<FunctionTemplateInfo>() as i32
     }
 }
@@ -18574,10 +18577,10 @@ pub struct FixedArray_BodyDescriptor {
 
 impl FixedArray_BodyDescriptor {
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, raw_object: Tagged_HeapObject) -> i32 {
-        TaggedArrayBase_FixedArray_Object::internal_AllocatedSize_const_bf2c7(
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, raw_object: Tagged_HeapObject) -> i32 {
+        <TaggedArrayBase<FixedArray, Object>>::internal_AllocatedSize_const_bf2c7(
             internal_UncheckedCast_Tagged_HeapObject_244_eea31::<FixedArray>(raw_object).op_arrow()
-                as *const TaggedArrayBase_FixedArray_Object,
+                as *const TaggedArrayBase<FixedArray, Object>,
         )
     }
 }
@@ -18590,7 +18593,7 @@ pub struct TrustedFixedArray_BodyDescriptor {
 
 impl TrustedFixedArray_BodyDescriptor {
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, raw_object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, raw_object: Tagged_HeapObject) -> i32 {
         TaggedArrayBase_bb52::internal_AllocatedSize_const_f31d0(
             internal_UncheckedCast_Tagged_HeapObject_244_eea31::<TrustedFixedArray>(raw_object).op_arrow()
                 as *const TaggedArrayBase_bb52,
@@ -18607,7 +18610,7 @@ pub struct ProtectedFixedArray_BodyDescriptor {
 impl ProtectedFixedArray_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody<ObjectVisitor: Copy>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitor,
@@ -18621,7 +18624,7 @@ impl ProtectedFixedArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -18635,7 +18638,7 @@ impl ProtectedFixedArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -18649,7 +18652,7 @@ impl ProtectedFixedArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -18663,7 +18666,7 @@ impl ProtectedFixedArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -18676,7 +18679,7 @@ impl ProtectedFixedArray_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, raw_object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, raw_object: Tagged_HeapObject) -> i32 {
         TaggedArrayBase_a8fc::internal_AllocatedSize_const_c1893(
             internal_UncheckedCast_Tagged_HeapObject_244_eea31::<ProtectedFixedArray>(raw_object).op_arrow()
                 as *const TaggedArrayBase_a8fc,
@@ -18692,7 +18695,7 @@ pub struct SloppyArgumentsElements_BodyDescriptor {
 
 impl SloppyArgumentsElements_BodyDescriptor {
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, raw_object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, raw_object: Tagged_HeapObject) -> i32 {
         TaggedArrayBase_bd90::internal_AllocatedSize_const_40055(
             internal_UncheckedCast_Tagged_HeapObject_244_eea31::<SloppyArgumentsElements>(raw_object).op_arrow()
                 as *const TaggedArrayBase_bd90,
@@ -18708,10 +18711,10 @@ pub struct RegExpMatchInfo_BodyDescriptor {
 
 impl RegExpMatchInfo_BodyDescriptor {
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, raw_object: Tagged_HeapObject) -> i32 {
-        TaggedArrayBase_RegExpMatchInfo_Smi::internal_AllocatedSize_const_da738(
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, raw_object: Tagged_HeapObject) -> i32 {
+        <TaggedArrayBase<RegExpMatchInfo, Smi>>::internal_AllocatedSize_const_da738(
             internal_UncheckedCast_Tagged_HeapObject_244_eea31::<RegExpMatchInfo>(raw_object).op_arrow()
-                as *const TaggedArrayBase_RegExpMatchInfo_Smi,
+                as *const TaggedArrayBase<RegExpMatchInfo, Smi>,
         )
     }
 }
@@ -18724,7 +18727,7 @@ pub struct ArrayList_BodyDescriptor {
 
 impl ArrayList_BodyDescriptor {
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, raw_object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, raw_object: Tagged_HeapObject) -> i32 {
         TaggedArrayBase_ArrayList_Object_HeapObject::internal_AllocatedSize_const_b3b4b(
             internal_UncheckedCast_Tagged_HeapObject_244_eea31::<ArrayList>(raw_object).op_arrow()
                 as *const TaggedArrayBase_ArrayList_Object_HeapObject,
@@ -18740,7 +18743,7 @@ pub struct WeakArrayList_BodyDescriptor {
 
 impl WeakArrayList_BodyDescriptor {
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, raw_object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, raw_object: Tagged_HeapObject) -> i32 {
         WeakArrayList::AllocatedSize(
             internal_UncheckedCast_Tagged_HeapObject_244_eea31::<WeakArrayList>(raw_object).op_arrow(),
         )
@@ -18755,10 +18758,10 @@ pub struct ObjectBoilerplateDescription_BodyDescriptor {
 
 impl ObjectBoilerplateDescription_BodyDescriptor {
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, raw_object: Tagged_HeapObject) -> i32 {
-        TaggedArrayBase_bc34::internal_AllocatedSize_const_fa86d(
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, raw_object: Tagged_HeapObject) -> i32 {
+        <TaggedArrayBase<ObjectBoilerplateDescription, Object>>::internal_AllocatedSize_const_fa86d(
             internal_UncheckedCast_Tagged_HeapObject_244_eea31::<ObjectBoilerplateDescription>(raw_object).op_arrow()
-                as *const TaggedArrayBase_bc34,
+                as *const TaggedArrayBase<ObjectBoilerplateDescription, Object>,
         )
     }
 }
@@ -18772,7 +18775,7 @@ pub struct FeedbackCell_BodyDescriptor {
 impl FeedbackCell_BodyDescriptor {
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_2111_d3c75<ObjectVisitor: Copy>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitor,
@@ -18791,7 +18794,7 @@ impl FeedbackCell_BodyDescriptor {
 
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_2111_ce8ff<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -18808,7 +18811,7 @@ impl FeedbackCell_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_43aa(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -18821,7 +18824,7 @@ impl FeedbackCell_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -18836,7 +18839,7 @@ impl FeedbackCell_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -18851,7 +18854,7 @@ impl FeedbackCell_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -18864,7 +18867,7 @@ impl FeedbackCell_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -18879,7 +18882,7 @@ impl FeedbackCell_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -18893,7 +18896,7 @@ impl FeedbackCell_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         size_of::<FeedbackCell>() as i32
     }
 }
@@ -18906,10 +18909,10 @@ pub struct ClosureFeedbackCellArray_BodyDescriptor {
 
 impl ClosureFeedbackCellArray_BodyDescriptor {
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, raw_object: Tagged_HeapObject) -> i32 {
-        TaggedArrayBase_ebc1::internal_AllocatedSize_const_754bd(
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, raw_object: Tagged_HeapObject) -> i32 {
+        <TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>>::internal_AllocatedSize_const_754bd(
             internal_UncheckedCast_Tagged_HeapObject_244_eea31::<ClosureFeedbackCellArray>(raw_object).op_arrow()
-                as *const TaggedArrayBase_ebc1,
+                as *const TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>,
         )
     }
 }
@@ -18922,7 +18925,7 @@ pub struct ScriptContextTable_BodyDescriptor {
 
 impl ScriptContextTable_BodyDescriptor {
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, raw_object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, raw_object: Tagged_HeapObject) -> i32 {
         TaggedArrayBase_442b::internal_AllocatedSize_const_dbc96(
             internal_UncheckedCast_Tagged_HeapObject_244_eea31::<ScriptContextTable>(raw_object).op_arrow()
                 as *const TaggedArrayBase_442b,
@@ -18938,10 +18941,10 @@ pub struct WeakFixedArray_BodyDescriptor {
 
 impl WeakFixedArray_BodyDescriptor {
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, raw_object: Tagged_HeapObject) -> i32 {
-        TaggedArrayBase_WeakFixedArray_MaybeObject::internal_AllocatedSize_const_3bc53(
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, raw_object: Tagged_HeapObject) -> i32 {
+        <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_AllocatedSize_const_3bc53(
             internal_UncheckedCast_Tagged_HeapObject_244_eea31::<WeakFixedArray>(raw_object).op_arrow()
-                as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
         )
     }
 }
@@ -18954,10 +18957,10 @@ pub struct WeakHomomorphicFixedArray_BodyDescriptor {
 
 impl WeakHomomorphicFixedArray_BodyDescriptor {
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, raw_object: Tagged_HeapObject) -> i32 {
-        TaggedArrayBase_56cf::internal_AllocatedSize_const_f7fc1(
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, raw_object: Tagged_HeapObject) -> i32 {
+        <TaggedArrayBase<WeakHomomorphicFixedArray, MaybeObject>>::internal_AllocatedSize_const_f7fc1(
             internal_UncheckedCast_Tagged_HeapObject_244_eea31::<WeakHomomorphicFixedArray>(raw_object).op_arrow()
-                as *const TaggedArrayBase_56cf,
+                as *const TaggedArrayBase<WeakHomomorphicFixedArray, MaybeObject>,
         )
     }
 }
@@ -18970,7 +18973,7 @@ pub struct TrustedWeakFixedArray_BodyDescriptor {
 
 impl TrustedWeakFixedArray_BodyDescriptor {
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, raw_object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, raw_object: Tagged_HeapObject) -> i32 {
         TaggedArrayBase_6b0d::internal_AllocatedSize_const_08741(
             internal_UncheckedCast_Tagged_HeapObject_244_eea31::<TrustedWeakFixedArray>(raw_object).op_arrow()
                 as *const TaggedArrayBase_6b0d,
@@ -18987,7 +18990,7 @@ pub struct ProtectedWeakFixedArray_BodyDescriptor {
 impl ProtectedWeakFixedArray_BodyDescriptor {
     #[inline]
     pub unsafe fn IterateBody<ObjectVisitor: Copy>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitor,
@@ -19006,7 +19009,7 @@ impl ProtectedWeakFixedArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -19021,7 +19024,7 @@ impl ProtectedWeakFixedArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -19036,7 +19039,7 @@ impl ProtectedWeakFixedArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -19055,7 +19058,7 @@ impl ProtectedWeakFixedArray_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -19073,7 +19076,7 @@ impl ProtectedWeakFixedArray_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, raw_object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, raw_object: Tagged_HeapObject) -> i32 {
         TaggedArrayBase_0a70::internal_AllocatedSize_const_32e7c(
             internal_UncheckedCast_Tagged_HeapObject_244_eea31::<ProtectedWeakFixedArray>(raw_object).op_arrow()
                 as *const TaggedArrayBase_0a70,
@@ -19090,7 +19093,7 @@ pub struct DoubleStringCache_BodyDescriptor {
 impl DoubleStringCache_BodyDescriptor {
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_2191_811ed<ObjectVisitor: Copy>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitor,
@@ -19118,7 +19121,7 @@ impl DoubleStringCache_BodyDescriptor {
 
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_2191_a5b29<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -19142,7 +19145,7 @@ impl DoubleStringCache_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_8c70(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -19166,7 +19169,7 @@ impl DoubleStringCache_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -19190,7 +19193,7 @@ impl DoubleStringCache_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -19214,7 +19217,7 @@ impl DoubleStringCache_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -19238,7 +19241,7 @@ impl DoubleStringCache_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -19262,7 +19265,7 @@ impl DoubleStringCache_BodyDescriptor {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -19285,7 +19288,7 @@ impl DoubleStringCache_BodyDescriptor {
     }
 
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, raw_object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, raw_object: Tagged_HeapObject) -> i32 {
         DoubleStringCache::AllocatedSize(
             internal_UncheckedCast_Tagged_HeapObject_244_eea31::<DoubleStringCache>(raw_object).op_arrow(),
         )
@@ -19320,7 +19323,7 @@ pub struct FixedRangeBodyDescriptor<const START_OFFSET: i32, const END_OFFSET: i
 impl<const START_OFFSET: i32, const END_OFFSET: i32> FixedRangeBodyDescriptor<START_OFFSET, END_OFFSET> {
     #[inline]
     pub unsafe fn IterateBody_PromotedPageRecordMigratedSlotVisitor_ptr(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
     ) {
@@ -19329,7 +19332,7 @@ impl<const START_OFFSET: i32, const END_OFFSET: i32> FixedRangeBodyDescriptor<ST
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor_ptr(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         v: *mut ConcurrentMarkingVisitor,
     ) {
@@ -19338,7 +19341,7 @@ impl<const START_OFFSET: i32, const END_OFFSET: i32> FixedRangeBodyDescriptor<ST
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor_ptr(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         v: *mut MainMarkingVisitor,
     ) {
@@ -19347,7 +19350,7 @@ impl<const START_OFFSET: i32, const END_OFFSET: i32> FixedRangeBodyDescriptor<ST
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor_ptr(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
     ) {
@@ -19356,7 +19359,7 @@ impl<const START_OFFSET: i32, const END_OFFSET: i32> FixedRangeBodyDescriptor<ST
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder_ptr(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         v: *mut ObjectVisitorForwarder,
     ) {
@@ -19365,7 +19368,7 @@ impl<const START_OFFSET: i32, const END_OFFSET: i32> FixedRangeBodyDescriptor<ST
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor_ptr(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         v: *mut RecordMigratedSlotVisitor,
     ) {
@@ -19374,7 +19377,7 @@ impl<const START_OFFSET: i32, const END_OFFSET: i32> FixedRangeBodyDescriptor<ST
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor_ptr(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         v: *mut ScavengerCopiedObjectVisitor,
     ) {
@@ -19383,7 +19386,7 @@ impl<const START_OFFSET: i32, const END_OFFSET: i32> FixedRangeBodyDescriptor<ST
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor_ptr(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         v: *mut ScavengerPromotedObjectVisitor,
     ) {
@@ -19392,7 +19395,7 @@ impl<const START_OFFSET: i32, const END_OFFSET: i32> FixedRangeBodyDescriptor<ST
 
     #[inline]
     pub unsafe fn IterateBody<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         v: *mut YoungGenerationMarkingVisitor<N>,
     ) {
@@ -19401,7 +19404,7 @@ impl<const START_OFFSET: i32, const END_OFFSET: i32> FixedRangeBodyDescriptor<ST
 
     #[inline]
     pub unsafe fn IterateBody_Tagged_Map_Tagged_HeapObject_i32_PromotedPageRe(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -19411,7 +19414,7 @@ impl<const START_OFFSET: i32, const END_OFFSET: i32> FixedRangeBodyDescriptor<ST
 
     #[inline]
     pub unsafe fn IterateBody_Tagged_Map_Tagged_HeapObject_i32_ConcurrentMark(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -19421,7 +19424,7 @@ impl<const START_OFFSET: i32, const END_OFFSET: i32> FixedRangeBodyDescriptor<ST
 
     #[inline]
     pub unsafe fn IterateBody_Tagged_Map_Tagged_HeapObject_i32_MainMarkingVis(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -19431,7 +19434,7 @@ impl<const START_OFFSET: i32, const END_OFFSET: i32> FixedRangeBodyDescriptor<ST
 
     #[inline]
     pub unsafe fn IterateBody_Tagged_Map_Tagged_HeapObject_i32_SharedHeapObje(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -19441,7 +19444,7 @@ impl<const START_OFFSET: i32, const END_OFFSET: i32> FixedRangeBodyDescriptor<ST
 
     #[inline]
     pub unsafe fn IterateBody_Tagged_Map_Tagged_HeapObject_i32_ObjectVisitorF(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -19451,7 +19454,7 @@ impl<const START_OFFSET: i32, const END_OFFSET: i32> FixedRangeBodyDescriptor<ST
 
     #[inline]
     pub unsafe fn IterateBody_Tagged_Map_Tagged_HeapObject_i32_RecordMigrated(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -19461,7 +19464,7 @@ impl<const START_OFFSET: i32, const END_OFFSET: i32> FixedRangeBodyDescriptor<ST
 
     #[inline]
     pub unsafe fn IterateBody_Tagged_Map_Tagged_HeapObject_i32_ScavengerCopie(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -19471,7 +19474,7 @@ impl<const START_OFFSET: i32, const END_OFFSET: i32> FixedRangeBodyDescriptor<ST
 
     #[inline]
     pub unsafe fn IterateBody_Tagged_Map_Tagged_HeapObject_i32_ScavengerPromo(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -19481,7 +19484,7 @@ impl<const START_OFFSET: i32, const END_OFFSET: i32> FixedRangeBodyDescriptor<ST
 
     #[inline]
     pub unsafe fn IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_139<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -19568,12 +19571,7 @@ impl<const START_OFFSET: i32, const END_OFFSET: i32, const SIZE: i32>
     FixedBodyDescriptor<START_OFFSET, END_OFFSET, SIZE>
 {
     #[inline]
-    pub unsafe fn SizeOf<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        object: Tagged_HeapObject,
-    ) -> i32 {
-        N
-    }
+    pub unsafe fn SizeOf<const N: i32>(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 { N }
 }
 
 /// This class describes a body of an object in which all pointer fields are
@@ -19592,7 +19590,7 @@ impl SuffixRangeBodyDescriptor<8> {
 impl<const START_OFFSET: i32> SuffixRangeBodyDescriptor<START_OFFSET> {
     #[inline]
     pub unsafe fn IterateBody_PromotedPageRecordMigratedSlotVisitor_ptr(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -19602,7 +19600,7 @@ impl<const START_OFFSET: i32> SuffixRangeBodyDescriptor<START_OFFSET> {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor_ptr(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -19612,7 +19610,7 @@ impl<const START_OFFSET: i32> SuffixRangeBodyDescriptor<START_OFFSET> {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor_ptr(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -19622,7 +19620,7 @@ impl<const START_OFFSET: i32> SuffixRangeBodyDescriptor<START_OFFSET> {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor_ptr(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -19632,7 +19630,7 @@ impl<const START_OFFSET: i32> SuffixRangeBodyDescriptor<START_OFFSET> {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder_ptr(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -19642,7 +19640,7 @@ impl<const START_OFFSET: i32> SuffixRangeBodyDescriptor<START_OFFSET> {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor_ptr(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -19652,7 +19650,7 @@ impl<const START_OFFSET: i32> SuffixRangeBodyDescriptor<START_OFFSET> {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor_ptr(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -19662,7 +19660,7 @@ impl<const START_OFFSET: i32> SuffixRangeBodyDescriptor<START_OFFSET> {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor_ptr(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -19672,7 +19670,7 @@ impl<const START_OFFSET: i32> SuffixRangeBodyDescriptor<START_OFFSET> {
 
     #[inline]
     pub unsafe fn IterateBody<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -19703,7 +19701,7 @@ pub struct SuffixRangeWeakBodyDescriptor<const START_OFFSET: i32> {
 impl<const START_OFFSET: i32> SuffixRangeWeakBodyDescriptor<START_OFFSET> {
     #[inline]
     pub unsafe fn IterateBody_PromotedPageRecordMigratedSlotVisitor_ptr(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -19713,7 +19711,7 @@ impl<const START_OFFSET: i32> SuffixRangeWeakBodyDescriptor<START_OFFSET> {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor_ptr(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -19723,7 +19721,7 @@ impl<const START_OFFSET: i32> SuffixRangeWeakBodyDescriptor<START_OFFSET> {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor_ptr(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -19733,7 +19731,7 @@ impl<const START_OFFSET: i32> SuffixRangeWeakBodyDescriptor<START_OFFSET> {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor_ptr(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -19743,7 +19741,7 @@ impl<const START_OFFSET: i32> SuffixRangeWeakBodyDescriptor<START_OFFSET> {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder_ptr(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -19753,7 +19751,7 @@ impl<const START_OFFSET: i32> SuffixRangeWeakBodyDescriptor<START_OFFSET> {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor_ptr(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -19763,7 +19761,7 @@ impl<const START_OFFSET: i32> SuffixRangeWeakBodyDescriptor<START_OFFSET> {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor_ptr(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -19773,7 +19771,7 @@ impl<const START_OFFSET: i32> SuffixRangeWeakBodyDescriptor<START_OFFSET> {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor_ptr(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -19783,7 +19781,7 @@ impl<const START_OFFSET: i32> SuffixRangeWeakBodyDescriptor<START_OFFSET> {
 
     #[inline]
     pub unsafe fn IterateBody<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -19816,7 +19814,7 @@ impl FixedWeakBodyDescriptor<8> {
 impl<const END_OFFSET: i32> FixedWeakBodyDescriptor<END_OFFSET> {
     #[inline]
     pub unsafe fn IterateBody_PromotedPageRecordMigratedSlotVisitor_ptr(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -19826,7 +19824,7 @@ impl<const END_OFFSET: i32> FixedWeakBodyDescriptor<END_OFFSET> {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor_ptr(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -19836,7 +19834,7 @@ impl<const END_OFFSET: i32> FixedWeakBodyDescriptor<END_OFFSET> {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor_ptr(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -19846,7 +19844,7 @@ impl<const END_OFFSET: i32> FixedWeakBodyDescriptor<END_OFFSET> {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor_ptr(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -19856,7 +19854,7 @@ impl<const END_OFFSET: i32> FixedWeakBodyDescriptor<END_OFFSET> {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder_ptr(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -19866,7 +19864,7 @@ impl<const END_OFFSET: i32> FixedWeakBodyDescriptor<END_OFFSET> {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor_ptr(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -19876,7 +19874,7 @@ impl<const END_OFFSET: i32> FixedWeakBodyDescriptor<END_OFFSET> {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor_ptr(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -19886,7 +19884,7 @@ impl<const END_OFFSET: i32> FixedWeakBodyDescriptor<END_OFFSET> {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor_ptr(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -19896,7 +19894,7 @@ impl<const END_OFFSET: i32> FixedWeakBodyDescriptor<END_OFFSET> {
 
     #[inline]
     pub unsafe fn IterateBody<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -19905,12 +19903,7 @@ impl<const END_OFFSET: i32> FixedWeakBodyDescriptor<END_OFFSET> {
     }
 
     #[inline]
-    pub unsafe fn SizeOf<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        object: Tagged_HeapObject,
-    ) -> i32 {
-        N
-    }
+    pub unsafe fn SizeOf<const N: i32>(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 { N }
 }
 
 /// This class describes a body of an object which has a parent class that also
@@ -19928,7 +19921,7 @@ pub struct SubclassBodyDescriptor<ChildBodyDescriptor> {
 impl<const N: i32> SubclassBodyDescriptor<FixedBodyDescriptor<32, N, N>> {
     #[inline]
     pub unsafe fn IterateBody_PromotedPageRecordMigratedSlotVisitor_ptr(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -19949,7 +19942,7 @@ impl<const N: i32> SubclassBodyDescriptor<FixedBodyDescriptor<32, N, N>> {
 
     #[inline]
     pub unsafe fn IterateBody_ConcurrentMarkingVisitor_ptr(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -19970,7 +19963,7 @@ impl<const N: i32> SubclassBodyDescriptor<FixedBodyDescriptor<32, N, N>> {
 
     #[inline]
     pub unsafe fn IterateBody_MainMarkingVisitor_ptr(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -19991,7 +19984,7 @@ impl<const N: i32> SubclassBodyDescriptor<FixedBodyDescriptor<32, N, N>> {
 
     #[inline]
     pub unsafe fn IterateBody_SharedHeapObjectVisitor_ptr(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -20012,7 +20005,7 @@ impl<const N: i32> SubclassBodyDescriptor<FixedBodyDescriptor<32, N, N>> {
 
     #[inline]
     pub unsafe fn IterateBody_ObjectVisitorForwarder_ptr(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -20033,7 +20026,7 @@ impl<const N: i32> SubclassBodyDescriptor<FixedBodyDescriptor<32, N, N>> {
 
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor_ptr(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -20054,7 +20047,7 @@ impl<const N: i32> SubclassBodyDescriptor<FixedBodyDescriptor<32, N, N>> {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerCopiedObjectVisitor_ptr(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -20075,7 +20068,7 @@ impl<const N: i32> SubclassBodyDescriptor<FixedBodyDescriptor<32, N, N>> {
 
     #[inline]
     pub unsafe fn IterateBody_ScavengerPromotedObjectVisitor_ptr(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -20096,7 +20089,7 @@ impl<const N: i32> SubclassBodyDescriptor<FixedBodyDescriptor<32, N, N>> {
 
     #[inline]
     pub unsafe fn IterateBody<const M: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<M>,
@@ -20116,10 +20109,7 @@ impl<const N: i32> SubclassBodyDescriptor<FixedBodyDescriptor<32, N, N>> {
     }
 
     #[inline]
-    pub unsafe fn SizeOf<const M: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        object: Tagged_HeapObject,
-    ) -> i32 {
+    pub unsafe fn SizeOf<const M: i32>(map: internal_Tagged_c3d49<Map>, object: Tagged_HeapObject) -> i32 {
         // The child should know its full size.
         FixedBodyDescriptor::<32, N, N>::SizeOf::<M>(map, object)
     }
@@ -20135,7 +20125,7 @@ pub struct WithStrongTrustedPointer_BodyDescriptor<Base> {
 impl WithStrongTrustedPointer_BodyDescriptor<FixedBodyDescriptor_8_24_24> {
     #[inline]
     pub unsafe fn internal_IterateBody_ExternalPointerSlotInvalidator_Tagged_Map_Tagged_HeapObject_i32_ExternalPointe_6e42c(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
@@ -20149,7 +20139,7 @@ impl WithStrongTrustedPointer_BodyDescriptor<FixedBodyDescriptor_8_24_24> {
 
     #[inline]
     pub unsafe fn IterateBody_e357(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -20169,7 +20159,7 @@ impl WithStrongTrustedPointer_BodyDescriptor<FixedBodyDescriptor_8_24_24> {
 
     #[inline]
     pub unsafe fn internal_IterateBody_ConcurrentMarkingVisitor_Tagged_Map_Tagged_HeapObject_i32_ConcurrentMark_e4141(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -20189,7 +20179,7 @@ impl WithStrongTrustedPointer_BodyDescriptor<FixedBodyDescriptor_8_24_24> {
 
     #[inline]
     pub unsafe fn internal_IterateBody_MainMarkingVisitor_Tagged_Map_Tagged_HeapObject_i32_MainMarkingVis_cf524(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -20209,7 +20199,7 @@ impl WithStrongTrustedPointer_BodyDescriptor<FixedBodyDescriptor_8_24_24> {
 
     #[inline]
     pub unsafe fn internal_IterateBody_SharedHeapObjectVisitor_Tagged_Map_Tagged_HeapObject_i32_SharedHeapObje_213b0(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -20229,7 +20219,7 @@ impl WithStrongTrustedPointer_BodyDescriptor<FixedBodyDescriptor_8_24_24> {
 
     #[inline]
     pub unsafe fn internal_IterateBody_ObjectVisitorForwarder_Tagged_Map_Tagged_HeapObject_i32_ObjectVisitorF_6257d(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -20251,7 +20241,7 @@ impl WithStrongTrustedPointer_BodyDescriptor<FixedBodyDescriptor_8_24_24> {
 
     #[inline]
     pub unsafe fn internal_IterateBody_ScavengerCopiedObjectVisitor_Tagged_Map_Tagged_HeapObject_i32_ScavengerCopie_e3884(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -20271,7 +20261,7 @@ impl WithStrongTrustedPointer_BodyDescriptor<FixedBodyDescriptor_8_24_24> {
 
     #[inline]
     pub unsafe fn internal_IterateBody_ScavengerPromotedObjectVisitor_Tagged_Map_Tagged_HeapObject_i32_ScavengerPromo_28bf7(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -20293,7 +20283,7 @@ impl WithStrongTrustedPointer_BodyDescriptor<FixedBodyDescriptor_8_24_24> {
 impl<const N: i32> WithStrongTrustedPointer_BodyDescriptor<FixedBodyDescriptor<8, N, N>> {
     #[inline]
     pub unsafe fn IterateBody_RecordMigratedSlotVisitor_ptr(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
@@ -20310,7 +20300,7 @@ impl<const N: i32> WithStrongTrustedPointer_BodyDescriptor<FixedBodyDescriptor<8
 impl WithStrongTrustedPointer_BodyDescriptor<FixedBodyDescriptor_8_24_24> {
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_311_0efd3<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
@@ -20332,7 +20322,7 @@ impl WithStrongTrustedPointer_BodyDescriptor<FixedBodyDescriptor_8_24_24> {
 impl WithStrongTrustedPointer_BodyDescriptor<FixedBodyDescriptor_8_12_12> {
     #[inline]
     pub unsafe fn internal_IterateBody_ExternalPointerSlotInvalidator_Tagged_Map_Tagged_HeapObject_i32_ExternalPointe_75925(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
@@ -20350,7 +20340,7 @@ impl WithStrongTrustedPointer_BodyDescriptor<FixedBodyDescriptor_8_12_12> {
 
     #[inline]
     pub unsafe fn IterateBody_790d(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
@@ -20374,7 +20364,7 @@ impl WithStrongTrustedPointer_BodyDescriptor<FixedBodyDescriptor_8_12_12> {
 
     #[inline]
     pub unsafe fn internal_IterateBody_ConcurrentMarkingVisitor_Tagged_Map_Tagged_HeapObject_i32_ConcurrentMark_41c6a(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
@@ -20398,7 +20388,7 @@ impl WithStrongTrustedPointer_BodyDescriptor<FixedBodyDescriptor_8_12_12> {
 
     #[inline]
     pub unsafe fn internal_IterateBody_MainMarkingVisitor_Tagged_Map_Tagged_HeapObject_i32_MainMarkingVis_bf2e6(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MainMarkingVisitor,
@@ -20422,7 +20412,7 @@ impl WithStrongTrustedPointer_BodyDescriptor<FixedBodyDescriptor_8_12_12> {
 
     #[inline]
     pub unsafe fn internal_IterateBody_SharedHeapObjectVisitor_Tagged_Map_Tagged_HeapObject_i32_SharedHeapObje_dedba(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
@@ -20446,7 +20436,7 @@ impl WithStrongTrustedPointer_BodyDescriptor<FixedBodyDescriptor_8_12_12> {
 
     #[inline]
     pub unsafe fn internal_IterateBody_ObjectVisitorForwarder_Tagged_Map_Tagged_HeapObject_i32_ObjectVisitorF_9e973(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
@@ -20468,7 +20458,7 @@ impl WithStrongTrustedPointer_BodyDescriptor<FixedBodyDescriptor_8_12_12> {
 
     #[inline]
     pub unsafe fn internal_IterateBody_ScavengerCopiedObjectVisitor_Tagged_Map_Tagged_HeapObject_i32_ScavengerCopie_9ac60(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
@@ -20492,7 +20482,7 @@ impl WithStrongTrustedPointer_BodyDescriptor<FixedBodyDescriptor_8_12_12> {
 
     #[inline]
     pub unsafe fn internal_IterateBody_ScavengerPromotedObjectVisitor_Tagged_Map_Tagged_HeapObject_i32_ScavengerPromo_9866d(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
@@ -20516,7 +20506,7 @@ impl WithStrongTrustedPointer_BodyDescriptor<FixedBodyDescriptor_8_12_12> {
 
     #[inline]
     pub unsafe fn internal_IterateBody_Tagged_Map_Tagged_HeapObject_i32_T_311_94e61<const N: i32>(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: Tagged_HeapObject,
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,

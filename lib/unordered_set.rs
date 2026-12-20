@@ -24,7 +24,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_b539b;
 use crate::lib::__utility::pair::pair;
-use crate::lib::string::{hash_string, string};
+use crate::lib::string::{basic_string, hash_string};
 use crate::src::base::hashing::hash;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::fast::ast::{Identifier, Statement};
@@ -33,13 +33,7 @@ use crate::lib::__hash_table::{__hash_table_Statement_ptr_1078, __hash_table_ecb
 #[cfg(feature = "redline")]
 use crate::lib::__vector::vector::__Cr_vector_Statement_ptr_35b77;
 #[cfg(feature = "shell")]
-use crate::lib::__functional::operations::equal_to_shared_ptr_Worker;
-#[cfg(feature = "shell")]
 use crate::lib::__hash_table::{__hash_table_6f07, __hash_table_d8ad};
-#[cfg(feature = "shell")]
-use crate::lib::__memory::allocator::allocator_shared_ptr_Worker;
-#[cfg(feature = "shell")]
-use crate::lib::__memory::shared_ptr::hash_shared_ptr_Worker;
 #[cfg(feature = "shell")]
 use crate::src::d8::d8::{DynamicImportData, Worker};
 #[cfg(feature = "torque_base")]
@@ -60,11 +54,6 @@ use crate::lib::__hash_table::{
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::wasm::wasm_metrics_unittest::MockPlatform_MockJobHandle;
 #[cfg(feature = "v8")]
-use crate::lib::__functional::operations::{
-    equal_to_Tagged_NativeContext, equal_to_Tagged_SourceTextModule, equal_to_shared_ptr_EvaluateCallback,
-    equal_to_shared_ptr_WasmWrapperHandle,
-};
-#[cfg(feature = "v8")]
 use crate::lib::__hash_table::{
     __Cr___hash_table_51e7d, __hash_table_0965, __hash_table_1a95, __hash_table_2f5b, __hash_table_3152,
     __hash_table_364f, __hash_table_5439, __hash_table_5b9a, __hash_table_7358, __hash_table_9c60, __hash_table_9cb6,
@@ -76,12 +65,6 @@ use crate::lib::__hash_table::{
     __hash_table_b25b, __hash_table_b6d8, __hash_table_c84c, __hash_table_const_Zone_ptr_c1a8, __hash_table_ea49,
     __hash_table_ff8a,
 };
-#[cfg(feature = "v8")]
-use crate::lib::__memory::allocator::{
-    allocator_Tagged_NativeContext, allocator_shared_ptr_EvaluateCallback, allocator_shared_ptr_WasmWrapperHandle,
-};
-#[cfg(feature = "v8")]
-use crate::lib::__memory::shared_ptr::{hash_shared_ptr_EvaluateCallback, hash_shared_ptr_WasmWrapperHandle};
 #[cfg(feature = "v8")]
 use crate::lib::__utility::pair::pair_d290;
 #[cfg(feature = "v8")]
@@ -144,7 +127,7 @@ use crate::src::wasm::wasm_wrapper_cache::WasmWrapperHandle;
 #[cfg(feature = "v8")]
 use crate::src::zone::zone::Zone;
 #[cfg(feature = "v8")]
-use crate::src::zone::zone_allocator::{ZoneAllocator, ZoneAllocator_Tagged_SourceTextModule};
+use crate::src::zone::zone_allocator::ZoneAllocator;
 #[cfg(feature = "v8")]
 use crate::third_party::inspector_protocol::crdtp::dispatch::DomainDispatcher_WeakPtr;
 
@@ -301,33 +284,38 @@ pub type unordered_set_b965 = unordered_set<
 
 #[cfg(feature = "shell")]
 pub type unordered_set_shared_ptr_Worker = unordered_set<
-    shared_ptr<Worker, *mut Worker>,
-    hash_shared_ptr_Worker,
-    equal_to_shared_ptr_Worker,
-    allocator_shared_ptr_Worker,
+    shared_ptr<Worker>,
+    crate::lib::__memory::shared_ptr::hash<shared_ptr<Worker>>,
+    __Cr_equal_to_7c429<shared_ptr<Worker>>,
+    allocator<shared_ptr<Worker>>,
     __hash_table_6f07,
 >;
 
 #[cfg(feature = "v8")]
 pub type unordered_set_shared_ptr_WasmWrapperHandle = unordered_set<
-    shared_ptr<WasmWrapperHandle, *mut WasmWrapperHandle>,
-    hash_shared_ptr_WasmWrapperHandle,
-    equal_to_shared_ptr_WasmWrapperHandle,
-    allocator_shared_ptr_WasmWrapperHandle,
+    shared_ptr<WasmWrapperHandle>,
+    crate::lib::__memory::shared_ptr::hash<shared_ptr<WasmWrapperHandle>>,
+    __Cr_equal_to_7c429<shared_ptr<WasmWrapperHandle>>,
+    allocator<shared_ptr<WasmWrapperHandle>>,
     __hash_table_7358,
 >;
 
 #[cfg(feature = "v8")]
 pub type unordered_set_shared_ptr_EvaluateCallback = unordered_set<
-    shared_ptr<EvaluateCallback, *mut EvaluateCallback>,
-    hash_shared_ptr_EvaluateCallback,
-    equal_to_shared_ptr_EvaluateCallback,
-    allocator_shared_ptr_EvaluateCallback,
+    shared_ptr<EvaluateCallback>,
+    crate::lib::__memory::shared_ptr::hash<shared_ptr<EvaluateCallback>>,
+    __Cr_equal_to_7c429<shared_ptr<EvaluateCallback>>,
+    allocator<shared_ptr<EvaluateCallback>>,
     __hash_table_9c60,
 >;
 
-pub type unordered_set_string =
-    unordered_set<string, hash_string, __Cr_equal_to_7c429<string>, allocator<string>, __hash_table_string_e946>;
+pub type unordered_set_string = unordered_set<
+    basic_string<i8>,
+    hash_string,
+    __Cr_equal_to_7c429<basic_string<i8>>,
+    allocator<basic_string<i8>>,
+    __hash_table_string_e946,
+>;
 
 impl rt::Destroy for unordered_set_string {
     #[inline(always)]
@@ -459,10 +447,10 @@ pub type unordered_set_21b2 = unordered_set<
 
 #[cfg(feature = "v8")]
 pub type unordered_set_Tagged_NativeContext_Hasher = unordered_set<
-    internal_Tagged_c3d49<NativeContext, Tagged_HeapObject>,
+    internal_Tagged_c3d49<NativeContext>,
     Object_Hasher,
-    equal_to_Tagged_NativeContext,
-    allocator_Tagged_NativeContext,
+    __Cr_equal_to_7c429<internal_Tagged_c3d49<NativeContext>>,
+    allocator<internal_Tagged_c3d49<NativeContext>>,
     __hash_table_2f5b,
 >;
 
@@ -477,10 +465,10 @@ pub type unordered_set_Tagged_Object_Hasher = unordered_set<
 
 #[cfg(feature = "v8")]
 pub type unordered_set_2a12 = unordered_set<
-    internal_Tagged_c3d49<SourceTextModule, Tagged_HeapObject>,
+    internal_Tagged_c3d49<SourceTextModule>,
     Module_Hash,
-    equal_to_Tagged_SourceTextModule,
-    ZoneAllocator_Tagged_SourceTextModule,
+    __Cr_equal_to_7c429<internal_Tagged_c3d49<SourceTextModule>>,
+    ZoneAllocator<internal_Tagged_c3d49<SourceTextModule>>,
     __hash_table_9cb6,
 >;
 
@@ -650,63 +638,61 @@ pub type unordered_set_void_ptr = unordered_set<
 >;
 
 impl<_Value: Copy, _Hash: Copy, _Pred: Copy>
-    unordered_set<_Value, _Hash, _Pred, allocator<_Value>, __Cr___hash_table_761e3<_Value, _Hash, _Pred, _Value>>
+    unordered_set<_Value, _Hash, _Pred, allocator<_Value>, __Cr___hash_table_761e3<_Value, _Hash, _Pred>>
 {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            __table_: __Cr___hash_table_761e3::<_Value, _Hash, _Pred, _Value>::__Cr_new_b0c7b(),
+            __table_: <__Cr___hash_table_761e3<_Value, _Hash, _Pred>>::__Cr_new_b0c7b(),
             _of: std::marker::PhantomData,
         }
     }
 
     #[inline]
     pub unsafe fn __Cr_dtor_eee2f(this: *mut Self) {
-        __Cr___hash_table_761e3::<_Value, _Hash, _Pred, _Value>::__Cr_dtor_008e3(&raw mut (*this).__table_);
+        <__Cr___hash_table_761e3<_Value, _Hash, _Pred>>::__Cr_dtor_008e3(&raw mut (*this).__table_);
     }
 
     #[inline]
     pub unsafe fn empty(this: *const Self) -> bool {
-        __Cr___hash_table_761e3::<_Value, _Hash, _Pred, _Value>::size_const(&raw const (*this).__table_) == 0
+        <__Cr___hash_table_761e3<_Value, _Hash, _Pred>>::size_const(&raw const (*this).__table_) == 0
     }
 
     #[inline]
     pub unsafe fn __Cr_size_const_25261(this: *const Self) -> usize {
-        __Cr___hash_table_761e3::<_Value, _Hash, _Pred, _Value>::size_const(&raw const (*this).__table_)
+        <__Cr___hash_table_761e3<_Value, _Hash, _Pred>>::size_const(&raw const (*this).__table_)
     }
 
     #[inline]
     pub unsafe fn __Cr_begin_aca29(this: *mut Self) -> __hash_const_iterator<*mut __hash_node<_Value, _Value>> {
-        __hash_const_iterator::<*mut __hash_node<_Value, _Value>>::__Cr_new_T_f085d(__Cr___hash_table_761e3::<
+        __hash_const_iterator::<*mut __hash_node<_Value, _Value>>::__Cr_new_T_f085d(<__Cr___hash_table_761e3<
             _Value,
             _Hash,
             _Pred,
-            _Value,
-        >::begin(
+        >>::begin(
             &raw mut (*this).__table_
         ))
     }
 
     #[inline]
     pub unsafe fn __Cr_end_58833(this: *mut Self) -> __hash_const_iterator<*mut __hash_node<_Value, _Value>> {
-        __hash_const_iterator::<*mut __hash_node<_Value, _Value>>::__Cr_new_T_f085d(__Cr___hash_table_761e3::<
+        __hash_const_iterator::<*mut __hash_node<_Value, _Value>>::__Cr_new_T_f085d(<__Cr___hash_table_761e3<
             _Value,
             _Hash,
             _Pred,
-            _Value,
-        >::end(
+        >>::end(
             &raw mut (*this).__table_
         ))
     }
 
     #[inline]
     pub unsafe fn __Cr_begin_const_3158d(this: *const Self) -> __hash_const_iterator<*mut __hash_node<_Value, _Value>> {
-        __Cr___hash_table_761e3::<_Value, _Hash, _Pred, _Value>::begin_const(&raw const (*this).__table_)
+        <__Cr___hash_table_761e3<_Value, _Hash, _Pred>>::begin_const(&raw const (*this).__table_)
     }
 
     #[inline]
     pub unsafe fn __Cr_end_const_f7e45(this: *const Self) -> __hash_const_iterator<*mut __hash_node<_Value, _Value>> {
-        __Cr___hash_table_761e3::<_Value, _Hash, _Pred, _Value>::end_const(&raw const (*this).__table_)
+        <__Cr___hash_table_761e3<_Value, _Hash, _Pred>>::end_const(&raw const (*this).__table_)
     }
 }
 
@@ -716,13 +702,13 @@ impl<_Value: Copy>
         hash<_Value>,
         __Cr_equal_to_7c429<_Value>,
         allocator<_Value>,
-        __Cr___hash_table_761e3<_Value, hash<_Value>, __Cr_equal_to_7c429<_Value>, _Value>,
+        __Cr___hash_table_761e3<_Value, hash<_Value>, __Cr_equal_to_7c429<_Value>>,
     >
 {
     #[cfg(feature = "torque_base")]
     #[inline]
     pub unsafe fn ctor(this: *mut Self, __u: *mut Self) {
-        __Cr___hash_table_761e3::<_Value, hash<_Value>, __Cr_equal_to_7c429<_Value>, _Value>::__Cr_ctor_T_a06bd(
+        <__Cr___hash_table_761e3<_Value, hash<_Value>, __Cr_equal_to_7c429<_Value>>>::__Cr_ctor_T_a06bd(
             &raw mut (*this).__table_,
             &raw mut (*__u).__table_,
         );
@@ -785,53 +771,58 @@ impl<_Value: Copy>
         __Cr_hash_1c9ed<_Value>,
         __Cr_equal_to_7c429<_Value>,
         allocator<_Value>,
-        __Cr___hash_table_761e3<_Value, __Cr_hash_1c9ed<_Value>, __Cr_equal_to_7c429<_Value>, _Value>,
+        __Cr___hash_table_761e3<_Value, __Cr_hash_1c9ed<_Value>, __Cr_equal_to_7c429<_Value>>,
     >
 {
     #[inline]
     pub unsafe fn __Cr_dtor_0f29f(this: *mut Self) {
-        __Cr___hash_table_761e3::<_Value, __Cr_hash_1c9ed<_Value>, __Cr_equal_to_7c429<_Value>, _Value>::__Cr_dtor_cc257(&raw mut (*this).__table_);
+        <__Cr___hash_table_761e3<_Value, __Cr_hash_1c9ed<_Value>, __Cr_equal_to_7c429<_Value>>>::__Cr_dtor_cc257(
+            &raw mut (*this).__table_,
+        );
     }
 }
 
 impl<T: Copy>
     unordered_set<
-        shared_ptr<T, *mut T>,
-        crate::lib::__memory::shared_ptr::hash<shared_ptr<T, *mut T>>,
-        __Cr_equal_to_7c429<shared_ptr<T, *mut T>>,
-        allocator<shared_ptr<T, *mut T>>,
+        shared_ptr<T>,
+        crate::lib::__memory::shared_ptr::hash<shared_ptr<T>>,
+        __Cr_equal_to_7c429<shared_ptr<T>>,
+        allocator<shared_ptr<T>>,
         __Cr___hash_table_761e3<
-            shared_ptr<T, *mut T>,
-            crate::lib::__memory::shared_ptr::hash<shared_ptr<T, *mut T>>,
-            __Cr_equal_to_7c429<shared_ptr<T, *mut T>>,
-            shared_ptr<T, *mut T>,
+            shared_ptr<T>,
+            crate::lib::__memory::shared_ptr::hash<shared_ptr<T>>,
+            __Cr_equal_to_7c429<shared_ptr<T>>,
         >,
     >
 {
     #[inline]
     pub unsafe fn __Cr_dtor_da333(this: *mut Self) {
-        __Cr___hash_table_761e3::<
-            shared_ptr<T, *mut T>,
-            crate::lib::__memory::shared_ptr::hash<shared_ptr<T, *mut T>>,
-            __Cr_equal_to_7c429<shared_ptr<T, *mut T>>,
-            shared_ptr<T, *mut T>,
-        >::__Cr_dtor_d4217(&raw mut (*this).__table_);
+        <__Cr___hash_table_761e3<
+            shared_ptr<T>,
+            crate::lib::__memory::shared_ptr::hash<shared_ptr<T>>,
+            __Cr_equal_to_7c429<shared_ptr<T>>,
+        >>::__Cr_dtor_d4217(&raw mut (*this).__table_);
     }
 
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn __Cr_insert_T_e7eb7(
         this: *mut Self,
-        __x: *const shared_ptr<T, *mut T>,
-    ) -> pair<__hash_const_iterator<*mut __hash_node<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>>, bool>
+        __x: *const shared_ptr<T>,
+    ) -> pair<__hash_const_iterator<*mut __hash_node<shared_ptr<T>, shared_ptr<T>>>, bool>
     where
         __Cr_unique_ptr_b539b<
-            __hash_node<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>,
-            __hash_node_destructor<allocator<__hash_node<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>>>,
-            __hash_node<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>,
+            __hash_node<shared_ptr<T>, shared_ptr<T>>,
+            __hash_node_destructor<allocator<__hash_node<shared_ptr<T>, shared_ptr<T>>>>,
         >: rt::Destroy,
     {
-        pair::<__hash_const_iterator<*mut __hash_node<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>>, bool>::__Cr_new_T_185_0b785(__Cr___hash_table_761e3::<shared_ptr<T, *mut T>, crate::lib::__memory::shared_ptr::hash<shared_ptr<T, *mut T>>, __Cr_equal_to_7c429<shared_ptr<T, *mut T>>, shared_ptr<T, *mut T>>::__Cr___emplace_unique_T_790_7d07f(&raw mut (*this).__table_, __x))
+        pair::<__hash_const_iterator<*mut __hash_node<shared_ptr<T>, shared_ptr<T>>>, bool>::__Cr_new_T_185_0b785(
+            <__Cr___hash_table_761e3<
+                shared_ptr<T>,
+                crate::lib::__memory::shared_ptr::hash<shared_ptr<T>>,
+                __Cr_equal_to_7c429<shared_ptr<T>>,
+            >>::__Cr___emplace_unique_T_790_7d07f(&raw mut (*this).__table_, __x),
+        )
     }
 }
 
@@ -872,7 +863,7 @@ impl<T: Copy>
         __Cr_hash_1c9ed<*const T>,
         __Cr_equal_to_7c429<*const T>,
         allocator<*const T>,
-        __Cr___hash_table_761e3<*const T, __Cr_hash_1c9ed<*const T>, __Cr_equal_to_7c429<*const T>, *const T>,
+        __Cr___hash_table_761e3<*const T, __Cr_hash_1c9ed<*const T>, __Cr_equal_to_7c429<*const T>>,
     >
 {
     #[cfg(feature = "unittests")]
@@ -885,10 +876,9 @@ impl<T: Copy>
         __Cr_unique_ptr_b539b<
             __hash_node<*const T, *const T>,
             __hash_node_destructor<allocator<__hash_node<*const T, *const T>>>,
-            __hash_node<*const T, *const T>,
         >: rt::Destroy,
     {
-        pair::<__hash_const_iterator<*mut __hash_node<*const T, *const T>>, bool>::__Cr_new_T_185_0b785(__Cr___hash_table_761e3::<*const T, __Cr_hash_1c9ed<*const T>, __Cr_equal_to_7c429<*const T>, *const T>::__Cr___emplace_unique_T_790_f4be9(&raw mut (*this).__table_, __x))
+        pair::<__hash_const_iterator<*mut __hash_node<*const T, *const T>>, bool>::__Cr_new_T_185_0b785(<__Cr___hash_table_761e3<*const T, __Cr_hash_1c9ed<*const T>, __Cr_equal_to_7c429<*const T>>>::__Cr___emplace_unique_T_790_f4be9(&raw mut (*this).__table_, __x))
     }
 
     #[cfg(feature = "v8")]
@@ -901,10 +891,9 @@ impl<T: Copy>
         __Cr_unique_ptr_b539b<
             __hash_node<*const T, *const T>,
             __hash_node_destructor<allocator<__hash_node<*const T, *const T>>>,
-            __hash_node<*const T, *const T>,
         >: rt::Destroy,
     {
-        pair::<__hash_const_iterator<*mut __hash_node<*const T, *const T>>, bool>::__Cr_new_T_185_0b785(__Cr___hash_table_761e3::<*const T, __Cr_hash_1c9ed<*const T>, __Cr_equal_to_7c429<*const T>, *const T>::__Cr___emplace_unique_T_790_515e5(&raw mut (*this).__table_, __x))
+        pair::<__hash_const_iterator<*mut __hash_node<*const T, *const T>>, bool>::__Cr_new_T_185_0b785(<__Cr___hash_table_761e3<*const T, __Cr_hash_1c9ed<*const T>, __Cr_equal_to_7c429<*const T>>>::__Cr___emplace_unique_T_790_515e5(&raw mut (*this).__table_, __x))
     }
 
     #[inline]
@@ -912,12 +901,11 @@ impl<T: Copy>
         this: *mut Self,
         __k: *const *const T,
     ) -> __hash_const_iterator<*mut __hash_node<*const T, *const T>> {
-        __hash_const_iterator::<*mut __hash_node<*const T, *const T>>::__Cr_new_T_f085d(__Cr___hash_table_761e3::<
+        __hash_const_iterator::<*mut __hash_node<*const T, *const T>>::__Cr_new_T_f085d(<__Cr___hash_table_761e3<
             *const T,
             __Cr_hash_1c9ed<*const T>,
             __Cr_equal_to_7c429<*const T>,
-            *const T,
-        >::__Cr_find_T_1792_a21e1(
+        >>::__Cr_find_T_1792_a21e1(
             &raw mut (*this).__table_,
             __k,
         ))
@@ -928,7 +916,7 @@ impl<T: Copy>
         this: *const Self,
         __k: *const *const T,
     ) -> __hash_const_iterator<*mut __hash_node<*const T, *const T>> {
-        __Cr___hash_table_761e3::<*const T, __Cr_hash_1c9ed<*const T>, __Cr_equal_to_7c429<*const T>, *const T>::__Cr_find_T_const_1813_c3747(&raw const (*this).__table_, __k)
+        <__Cr___hash_table_761e3<*const T, __Cr_hash_1c9ed<*const T>, __Cr_equal_to_7c429<*const T>>>::__Cr_find_T_const_1813_c3747(&raw const (*this).__table_, __k)
     }
 }
 
@@ -938,7 +926,7 @@ impl<T: Copy>
         __Cr_hash_1c9ed<*mut T>,
         __Cr_equal_to_7c429<*mut T>,
         allocator<*mut T>,
-        __Cr___hash_table_761e3<*mut T, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>, *mut T>,
+        __Cr___hash_table_761e3<*mut T, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>>,
     >
 {
     #[cfg(feature = "v8")]
@@ -951,10 +939,9 @@ impl<T: Copy>
         __Cr_unique_ptr_b539b<
             __hash_node<*mut T, *mut T>,
             __hash_node_destructor<allocator<__hash_node<*mut T, *mut T>>>,
-            __hash_node<*mut T, *mut T>,
         >: rt::Destroy,
     {
-        pair::<__hash_const_iterator<*mut __hash_node<*mut T, *mut T>>, bool>::__Cr_new_T_185_0b785(__Cr___hash_table_761e3::<*mut T, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>, *mut T>::__Cr___emplace_unique_T_790_9e87b(&raw mut (*this).__table_, __x))
+        pair::<__hash_const_iterator<*mut __hash_node<*mut T, *mut T>>, bool>::__Cr_new_T_185_0b785(<__Cr___hash_table_761e3<*mut T, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>>>::__Cr___emplace_unique_T_790_9e87b(&raw mut (*this).__table_, __x))
     }
 
     #[cfg(feature = "v8")]
@@ -967,10 +954,9 @@ impl<T: Copy>
         __Cr_unique_ptr_b539b<
             __hash_node<*mut T, *mut T>,
             __hash_node_destructor<allocator<__hash_node<*mut T, *mut T>>>,
-            __hash_node<*mut T, *mut T>,
         >: rt::Destroy,
     {
-        pair::<__hash_const_iterator<*mut __hash_node<*mut T, *mut T>>, bool>::__Cr_new_T_185_0b785(__Cr___hash_table_761e3::<*mut T, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>, *mut T>::__Cr___emplace_unique_T_790_df467(&raw mut (*this).__table_, __x))
+        pair::<__hash_const_iterator<*mut __hash_node<*mut T, *mut T>>, bool>::__Cr_new_T_185_0b785(<__Cr___hash_table_761e3<*mut T, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>>>::__Cr___emplace_unique_T_790_df467(&raw mut (*this).__table_, __x))
     }
 
     #[inline]
@@ -979,10 +965,9 @@ impl<T: Copy>
         __Cr_unique_ptr_b539b<
             __hash_node<*mut T, *mut T>,
             __hash_node_destructor<allocator<__hash_node<*mut T, *mut T>>>,
-            __hash_node<*mut T, *mut T>,
         >: rt::Destroy,
     {
-        __Cr___hash_table_761e3::<*mut T, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>, *mut T>::__Cr___erase_unique_T_1941_90163(&raw mut (*this).__table_, __k)
+        <__Cr___hash_table_761e3<*mut T, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>>>::__Cr___erase_unique_T_1941_90163(&raw mut (*this).__table_, __k)
     }
 
     #[inline]
@@ -990,19 +975,18 @@ impl<T: Copy>
         this: *mut Self,
         __k: *const *mut T,
     ) -> __hash_const_iterator<*mut __hash_node<*mut T, *mut T>> {
-        __hash_const_iterator::<*mut __hash_node<*mut T, *mut T>>::__Cr_new_T_f085d(__Cr___hash_table_761e3::<
+        __hash_const_iterator::<*mut __hash_node<*mut T, *mut T>>::__Cr_new_T_f085d(<__Cr___hash_table_761e3<
             *mut T,
             __Cr_hash_1c9ed<*mut T>,
             __Cr_equal_to_7c429<*mut T>,
-            *mut T,
-        >::__Cr_find_T_1792_f5345(
+        >>::__Cr_find_T_1792_f5345(
             &raw mut (*this).__table_, __k
         ))
     }
 
     #[inline]
     pub unsafe fn count(this: *const Self, __k: *const *mut T) -> usize {
-        __Cr___hash_table_761e3::<*mut T, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>, *mut T>::__count_unique(
+        <__Cr___hash_table_761e3<*mut T, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>>>::__count_unique(
             &raw const (*this).__table_,
             __k,
         )
@@ -1072,7 +1056,6 @@ impl<T: Copy>
         __Cr_unique_ptr_b539b<
             __hash_node<*mut T, *mut T>,
             __hash_node_destructor<ZoneAllocator<__hash_node<*mut T, *mut T>>>,
-            __hash_node<*mut T, *mut T>,
         >: rt::Destroy,
     {
         pair::<__hash_const_iterator<*mut __hash_node<*mut T, *mut T>>, bool>::__Cr_new_T_185_0b785(__Cr___hash_table_51e7d::<*mut T, hash<*mut T>, __Cr_equal_to_7c429<*mut T>, *mut T>::__Cr___emplace_unique_T_790_14a1d(&raw mut (*this).__table_, __x))
@@ -1085,7 +1068,7 @@ impl<_Value: Copy, _Hash: Copy>
         _Hash,
         __Cr_equal_to_7c429<_Value>,
         allocator<_Value>,
-        __Cr___hash_table_761e3<_Value, _Hash, __Cr_equal_to_7c429<_Value>, _Value>,
+        __Cr___hash_table_761e3<_Value, _Hash, __Cr_equal_to_7c429<_Value>>,
     >
 {
     #[inline]
@@ -1097,22 +1080,20 @@ impl<_Value: Copy, _Hash: Copy>
         __Cr_unique_ptr_b539b<
             __hash_node<_Value, _Value>,
             __hash_node_destructor<allocator<__hash_node<_Value, _Value>>>,
-            __hash_node<_Value, _Value>,
         >: rt::Destroy,
     {
-        __hash_const_iterator::<*mut __hash_node<_Value, _Value>>::__Cr_new_T_f085d(__Cr___hash_table_761e3::<
+        __hash_const_iterator::<*mut __hash_node<_Value, _Value>>::__Cr_new_T_f085d(<__Cr___hash_table_761e3<
             _Value,
             _Hash,
             __Cr_equal_to_7c429<_Value>,
-            _Value,
-        >::__Cr_erase_T_4d0b1(
+        >>::__Cr_erase_T_4d0b1(
             &raw mut (*this).__table_, __p
         ))
     }
 
     #[inline]
     pub unsafe fn __Cr_clear_625cf(this: *mut Self) {
-        __Cr___hash_table_761e3::<_Value, _Hash, __Cr_equal_to_7c429<_Value>, _Value>::__Cr_clear_2d6c5(
+        <__Cr___hash_table_761e3<_Value, _Hash, __Cr_equal_to_7c429<_Value>>>::__Cr_clear_2d6c5(
             &raw mut (*this).__table_,
         );
     }

@@ -6,8 +6,7 @@
 // From src/utils/detachable-vector.cc, src/utils/detachable-vector.h
 
 use crate::lib::__algorithm::copy::__Cr_copy_T_T_T_128_8e2cf;
-use crate::src::objects::contexts::{Context, NativeContext};
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use rt::offset_of;
 
 pub static DetachableVectorBase_kMinimumCapacity: rt::Const<usize> = rt::Const::new(8);
@@ -69,11 +68,6 @@ impl<T: Copy> rt::Destroy for DetachableVector<T> {
     unsafe fn destroy(this: *mut DetachableVector<T>) { DetachableVector::<T>::dtor(this) }
 }
 
-pub type DetachableVector_Tagged_Context = DetachableVector<internal_Tagged_c3d49<Context, Tagged_HeapObject>>;
-
-pub type DetachableVector_Tagged_NativeContext =
-    DetachableVector<internal_Tagged_c3d49<NativeContext, Tagged_HeapObject>>;
-
 impl<T: Copy> DetachableVector<T> {
     #[inline]
     pub unsafe fn new() -> Self { Self { base: DetachableVectorBase::new(), _of: std::marker::PhantomData } }
@@ -134,12 +128,9 @@ impl<T: Copy> DetachableVector<T> {
     }
 }
 
-impl<T: Copy> DetachableVector<internal_Tagged_c3d49<T, Tagged_HeapObject>> {
+impl<T: Copy> DetachableVector<internal_Tagged_c3d49<T>> {
     #[inline]
-    pub unsafe fn internal_push_back_T_a034f(
-        this: *mut Self,
-        value: *const internal_Tagged_c3d49<T, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn internal_push_back_T_a034f(this: *mut Self, value: *const internal_Tagged_c3d49<T>) {
         if (*this).base.size_ == (*this).base.capacity_ {
             let new_capacity =
                 (*DetachableVectorBase_kMinimumCapacity.p()).max(2usize.wrapping_mul((*this).base.capacity_));
@@ -159,10 +150,10 @@ impl<T: Copy> DetachableVector<internal_Tagged_c3d49<T, Tagged_HeapObject>> {
 
     #[inline]
     pub unsafe fn internal_Resize_usize_b4435(this: *mut Self, new_capacity: usize) {
-        let new_data_ = rt::operator_new(rt::array_size::<internal_Tagged_c3d49<T, Tagged_HeapObject>>(new_capacity, 0))
-            as *mut internal_Tagged_c3d49<T, Tagged_HeapObject>;
-        rt::construct_array(new_data_, new_capacity, |e_2| *e_2 = internal_Tagged_c3d49::<T, Tagged_HeapObject>::new());
-        __Cr_copy_T_T_T_128_8e2cf::<internal_Tagged_c3d49<T, Tagged_HeapObject>>(
+        let new_data_ = rt::operator_new(rt::array_size::<internal_Tagged_c3d49<T>>(new_capacity, 0))
+            as *mut internal_Tagged_c3d49<T>;
+        rt::construct_array(new_data_, new_capacity, |e_2| *e_2 = <internal_Tagged_c3d49<T>>::new());
+        __Cr_copy_T_T_T_128_8e2cf::<internal_Tagged_c3d49<T>>(
             Self::data(this),
             Self::data(this).add((*this).base.size_),
             new_data_,

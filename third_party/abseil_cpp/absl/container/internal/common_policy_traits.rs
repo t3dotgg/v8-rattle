@@ -20,7 +20,7 @@ use crate::lib::__type_traits::integral_constant::integral_constant;
 use crate::lib::__utility::pair::pair;
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
 use crate::lib::__vector::vector::{__Cr_vector_a38e9, vector_JsType, vector__ConstructTransaction, vector_i32, vector_u16};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_ae173};
 use crate::src::common::globals::WasmCodePointer;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{map_slot_policy, map_slot_type};
@@ -30,8 +30,6 @@ use crate::experimental::redline::fast::ast::Node;
 use crate::experimental::redline::fast::scope::Scope;
 #[cfg(feature = "torque_base")]
 use crate::third_party::abseil_cpp::absl::container::internal::node_slot_policy::node_slot_policy;
-#[cfg(feature = "unittests")]
-use crate::lib::__memory::unique_ptr::unique_ptr_MoveOnlyAny;
 #[cfg(feature = "unittests")]
 use crate::lib::__vector::vector::vector_ASTNode_ptr;
 #[cfg(feature = "unittests")]
@@ -44,8 +42,6 @@ use crate::third_party::re2::src::re2::dfa::DFA_State;
 use crate::third_party::re2::src::re2::regexp::Regexp;
 #[cfg(feature = "v8")]
 use crate::include::cppgc::trace_trait::TraceDescriptor;
-#[cfg(feature = "v8")]
-use crate::lib::__memory::allocator::allocator_9bdd;
 #[cfg(feature = "v8")]
 use crate::lib::__memory::unique_ptr::unique_ptr_TypedSlots;
 #[cfg(feature = "v8")]
@@ -67,11 +63,7 @@ use crate::src::compiler::turboshaft::late_load_elimination_reducer::{BaseData, 
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::operations::AllocateOp;
 #[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::snapshot_table::{
-    Key, SnapshotTableKey_MapMaskAndOr_NoKeyData, SnapshotTableKey_ValueNode_ptr_NoKeyData,
-    SnapshotTableKey_ValueType_NoKeyData, SnapshotTableKey_bool_NoKeyData,
-    turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776,
-};
+use crate::src::compiler::turboshaft::snapshot_table::{Key, turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776};
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::string_escape_analysis_reducer::StringEscapeAnalysisReducer_6c3f_Deduplicator;
 #[cfg(feature = "v8")]
@@ -115,9 +107,7 @@ use crate::src::zone::zone_containers::ZoneVector_pair_Phi_ptr_Key;
 #[cfg(feature = "v8")]
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapPolicy;
 #[cfg(feature = "v8")]
-use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{
-    FlatHashSetPolicy, FlatHashSetPolicy_f50e, flat_hash_set_string_view_8258,
-};
+use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetPolicy, flat_hash_set_string_view_8258};
 
 /// Defines how slots are initialized/destroyed/moved.
 #[repr(C)]
@@ -187,15 +177,6 @@ pub type common_policy_traits_FlatHashMapPolicy_Regexp_ptr_i32 =
 pub type common_policy_traits_53d9 =
     common_policy_traits<FlatHashMapPolicy<*mut Scope, flat_hash_set_string_view_8258>>;
 
-#[cfg(feature = "unittests")]
-pub type common_policy_traits_FlatHashMapPolicy_string_string = common_policy_traits<FlatHashMapPolicy<string, string>>;
-
-#[cfg(feature = "unittests")]
-pub type common_policy_traits_45f0 = common_policy_traits<FlatHashMapPolicy<string, unique_ptr_MoveOnlyAny>>;
-
-#[cfg(feature = "v8")]
-pub type common_policy_traits_03ea = common_policy_traits<FlatHashMapPolicy<string, *mut HeapEntry>>;
-
 #[cfg(feature = "v8")]
 pub type common_policy_traits_FlatHashMapPolicy_u32_u32 = common_policy_traits<FlatHashMapPolicy<u32, u32>>;
 
@@ -243,17 +224,6 @@ pub type common_policy_traits_85b7 = common_policy_traits<FlatHashMapPolicy<OpIn
 pub type common_policy_traits_fbd0 = common_policy_traits<FlatHashMapPolicy<OpIndex, BlockIndex>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_36c2 = common_policy_traits<FlatHashMapPolicy<OpIndex, SnapshotTableKey_bool_NoKeyData>>;
-
-#[cfg(feature = "v8")]
-pub type common_policy_traits_3ffd =
-    common_policy_traits<FlatHashMapPolicy<OpIndex, SnapshotTableKey_MapMaskAndOr_NoKeyData>>;
-
-#[cfg(feature = "v8")]
-pub type common_policy_traits_482f =
-    common_policy_traits<FlatHashMapPolicy<OpIndex, SnapshotTableKey_ValueType_NoKeyData>>;
-
-#[cfg(feature = "v8")]
 pub type common_policy_traits_6ec9 =
     common_policy_traits<FlatHashMapPolicy<OpIndex, *mut StringEscapeAnalysisReducer_6c3f_Deduplicator>>;
 
@@ -277,10 +247,6 @@ pub type common_policy_traits_641a = common_policy_traits<FlatHashMapPolicy<*mut
 pub type common_policy_traits_56b5 = common_policy_traits<FlatHashMapPolicy<ObjectField, Key>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_313e =
-    common_policy_traits<FlatHashMapPolicy<*mut Phi, SnapshotTableKey_ValueNode_ptr_NoKeyData>>;
-
-#[cfg(feature = "v8")]
 pub type common_policy_traits_e84d = common_policy_traits<FlatHashMapPolicy<*mut Phi, *mut Phi>>;
 
 #[cfg(feature = "v8")]
@@ -293,9 +259,6 @@ pub type common_policy_traits_5e14 = common_policy_traits<FlatHashMapPolicy<*mut
 pub type common_policy_traits_3486 = common_policy_traits<FlatHashMapPolicy<*mut ValueNode, *mut ValueNode>>;
 
 #[cfg(feature = "unittests")]
-pub type common_policy_traits_d02b = common_policy_traits<FlatHashSetPolicy<DictionaryEntry<string>>>;
-
-#[cfg(feature = "unittests")]
 pub type common_policy_traits_9972 = common_policy_traits<FlatHashSetPolicy<DictionaryEntry<vector_i32>>>;
 
 #[cfg(feature = "unittests")]
@@ -304,9 +267,16 @@ pub type common_policy_traits_9307 = common_policy_traits<FlatHashSetPolicy<Dict
 #[cfg(feature = "unittests")]
 pub type common_policy_traits_da82 = common_policy_traits<FlatHashSetPolicy<DictionaryEntry<vector_u16>>>;
 
+#[cfg(feature = "unittests")]
+pub type common_policy_traits_FlatHashSetPolicy_string = common_policy_traits<FlatHashSetPolicy<basic_string<i8>>>;
+
 #[cfg(feature = "v8")]
 pub type common_policy_traits_FlatHashSetPolicy_Tagged_String_ =
-    common_policy_traits<FlatHashSetPolicy<internal_Tagged_c3d49<String_, Tagged_HeapObject>>>;
+    common_policy_traits<FlatHashSetPolicy<internal_Tagged_c3d49<String_>>>;
+
+#[cfg(feature = "v8")]
+pub type common_policy_traits_2f96 =
+    common_policy_traits<FlatHashSetPolicy<internal_Tagged_351e1<Union_JSObject_bc8a>>>;
 
 #[cfg(feature = "v8")]
 pub type common_policy_traits_FlatHashSetPolicy_V_None_ = common_policy_traits<FlatHashSetPolicy<V<None_>>>;
@@ -748,41 +718,48 @@ impl<T: Copy> common_policy_traits<FlatHashSetPolicy<DictionaryEntry<__Cr_vector
 }
 
 #[cfg(feature = "v8")]
-impl common_policy_traits<FlatHashSetPolicy_f50e> {
+impl common_policy_traits_2f96 {
     #[inline]
     pub unsafe fn construct_allocator_9bdd_ptr<T: Copy>(
-        alloc_: *mut allocator_9bdd,
-        slot: *mut internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>,
-        args: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+        alloc_: *mut allocator<internal_Tagged_351e1<Union_JSObject_bc8a>>,
+        slot: *mut internal_Tagged_351e1<Union_JSObject_bc8a>,
+        args: internal_Tagged_c3d49<T>,
     ) {
-        FlatHashSetPolicy_f50e::construct_allocator_9bdd_ptr::<T>(alloc_, slot, args);
+        FlatHashSetPolicy::<internal_Tagged_351e1<Union_JSObject_bc8a>>::construct_allocator_9bdd_ptr::<T>(
+            alloc_, slot, args,
+        );
     }
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> common_policy_traits<FlatHashMapPolicy<string, T>> {
+impl<T: Copy> common_policy_traits<FlatHashMapPolicy<basic_string<i8>, T>> {
     #[inline]
     pub unsafe fn container_internal_transfer_T_T_T_76_f43a1(
-        alloc_: *mut allocator<pair<string, T>>,
-        new_slot: *mut map_slot_type<string, T>,
-        old_slot: *mut map_slot_type<string, T>,
+        alloc_: *mut allocator<pair<basic_string<i8>, T>>,
+        new_slot: *mut map_slot_type<basic_string<i8>, T>,
+        old_slot: *mut map_slot_type<basic_string<i8>, T>,
     ) {
         Self::container_internal_transfer_impl_T_T_T_Rank2_117_5214f(
             alloc_,
             new_slot,
             old_slot,
-            common_policy_traits_Rank2::<FlatHashMapPolicy<string, T>> { _empty: 0, _of: std::marker::PhantomData },
+            common_policy_traits_Rank2::<FlatHashMapPolicy<basic_string<i8>, T>> {
+                _empty: 0,
+                _of: std::marker::PhantomData,
+            },
         );
     }
 
     #[inline]
     pub unsafe fn container_internal_transfer_impl_T_T_T_Rank2_117_5214f(
-        alloc_: *mut allocator<pair<string, T>>,
-        new_slot: *mut map_slot_type<string, T>,
-        old_slot: *mut map_slot_type<string, T>,
-        p4: common_policy_traits_Rank2<FlatHashMapPolicy<string, T>>,
+        alloc_: *mut allocator<pair<basic_string<i8>, T>>,
+        new_slot: *mut map_slot_type<basic_string<i8>, T>,
+        old_slot: *mut map_slot_type<basic_string<i8>, T>,
+        p4: common_policy_traits_Rank2<FlatHashMapPolicy<basic_string<i8>, T>>,
     ) -> integral_constant<bool> {
-        FlatHashMapPolicy::<string, T>::container_internal_transfer_T_T_T_702_b7ab5(alloc_, new_slot, old_slot)
+        FlatHashMapPolicy::<basic_string<i8>, T>::container_internal_transfer_T_T_T_702_b7ab5(
+            alloc_, new_slot, old_slot,
+        )
     }
 }
 
@@ -894,9 +871,6 @@ pub struct common_policy_traits_Rank0<Policy> {
 }
 
 #[cfg(feature = "unittests")]
-pub type common_policy_traits_d02b_Rank0 = common_policy_traits_Rank0<FlatHashSetPolicy<DictionaryEntry<string>>>;
-
-#[cfg(feature = "unittests")]
 pub type common_policy_traits_9972_Rank0 = common_policy_traits_Rank0<FlatHashSetPolicy<DictionaryEntry<vector_i32>>>;
 
 #[cfg(feature = "unittests")]
@@ -905,6 +879,10 @@ pub type common_policy_traits_9307_Rank0 =
 
 #[cfg(feature = "unittests")]
 pub type common_policy_traits_da82_Rank0 = common_policy_traits_Rank0<FlatHashSetPolicy<DictionaryEntry<vector_u16>>>;
+
+#[cfg(feature = "unittests")]
+pub type common_policy_traits_FlatHashSetPolicy_string_Rank0 =
+    common_policy_traits_Rank0<FlatHashSetPolicy<basic_string<i8>>>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -915,7 +893,11 @@ pub struct common_policy_traits_Rank1<Policy> {
 
 #[cfg(feature = "v8")]
 pub type common_policy_traits_FlatHashSetPolicy_Tagged_String__Rank1 =
-    common_policy_traits_Rank1<FlatHashSetPolicy<internal_Tagged_c3d49<String_, Tagged_HeapObject>>>;
+    common_policy_traits_Rank1<FlatHashSetPolicy<internal_Tagged_c3d49<String_>>>;
+
+#[cfg(feature = "v8")]
+pub type common_policy_traits_2f96_Rank1 =
+    common_policy_traits_Rank1<FlatHashSetPolicy<internal_Tagged_351e1<Union_JSObject_bc8a>>>;
 
 #[cfg(feature = "v8")]
 pub type common_policy_traits_FlatHashSetPolicy_V_None__Rank1 = common_policy_traits_Rank1<FlatHashSetPolicy<V<None_>>>;
@@ -992,13 +974,6 @@ pub type common_policy_traits_FlatHashMapPolicy_Regexp_ptr_i32_Rank2 =
 pub type common_policy_traits_53d9_Rank2 =
     common_policy_traits_Rank2<FlatHashMapPolicy<*mut Scope, flat_hash_set_string_view_8258>>;
 
-#[cfg(feature = "unittests")]
-pub type common_policy_traits_45f0_Rank2 =
-    common_policy_traits_Rank2<FlatHashMapPolicy<string, unique_ptr_MoveOnlyAny>>;
-
-#[cfg(feature = "v8")]
-pub type common_policy_traits_03ea_Rank2 = common_policy_traits_Rank2<FlatHashMapPolicy<string, *mut HeapEntry>>;
-
 #[cfg(feature = "v8")]
 pub type common_policy_traits_FlatHashMapPolicy_u32_u32_Rank2 = common_policy_traits_Rank2<FlatHashMapPolicy<u32, u32>>;
 
@@ -1051,18 +1026,6 @@ pub type common_policy_traits_85b7_Rank2 = common_policy_traits_Rank2<FlatHashMa
 pub type common_policy_traits_fbd0_Rank2 = common_policy_traits_Rank2<FlatHashMapPolicy<OpIndex, BlockIndex>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_36c2_Rank2 =
-    common_policy_traits_Rank2<FlatHashMapPolicy<OpIndex, SnapshotTableKey_bool_NoKeyData>>;
-
-#[cfg(feature = "v8")]
-pub type common_policy_traits_3ffd_Rank2 =
-    common_policy_traits_Rank2<FlatHashMapPolicy<OpIndex, SnapshotTableKey_MapMaskAndOr_NoKeyData>>;
-
-#[cfg(feature = "v8")]
-pub type common_policy_traits_482f_Rank2 =
-    common_policy_traits_Rank2<FlatHashMapPolicy<OpIndex, SnapshotTableKey_ValueType_NoKeyData>>;
-
-#[cfg(feature = "v8")]
 pub type common_policy_traits_6ec9_Rank2 =
     common_policy_traits_Rank2<FlatHashMapPolicy<OpIndex, *mut StringEscapeAnalysisReducer_6c3f_Deduplicator>>;
 
@@ -1088,10 +1051,6 @@ pub type common_policy_traits_641a_Rank2 =
 
 #[cfg(feature = "v8")]
 pub type common_policy_traits_56b5_Rank2 = common_policy_traits_Rank2<FlatHashMapPolicy<ObjectField, Key>>;
-
-#[cfg(feature = "v8")]
-pub type common_policy_traits_313e_Rank2 =
-    common_policy_traits_Rank2<FlatHashMapPolicy<*mut Phi, SnapshotTableKey_ValueNode_ptr_NoKeyData>>;
 
 #[cfg(feature = "v8")]
 pub type common_policy_traits_e84d_Rank2 = common_policy_traits_Rank2<FlatHashMapPolicy<*mut Phi, *mut Phi>>;

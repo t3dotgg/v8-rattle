@@ -12,7 +12,7 @@ use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::{vector_JsType, vector_ValueType, vector_WasmCodeRange, vector_WasmFunction};
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::opaque::SharedFlagTag;
 use crate::src::base::logging::V8_Fatal;
@@ -44,15 +44,14 @@ use crate::src::wasm::wasm_opcodes::{
     kExprLocalSet, kExprLocalTee, kExprLoop, kExprRefNull, kExprReturn, kExprThrow, kExprTry, kExprTryTable,
     kExprUnreachable,
 };
-use crate::src::wasm::wasm_result::{ErrorThrower, Result__shared_ptr_WasmModule};
+use crate::src::wasm::wasm_result::{ErrorThrower, Result_};
 use crate::src::zone::zone::Zone;
 use crate::test_::common::wasm::test_signatures::TestSignatures;
 use crate::test_::common::wasm::wasm_macro_gen::ToByte_ModuleTypeIndex;
 use crate::test_::unittests::copies::src::base::unique_array::UniqueCopyOf_UniqueArray_const_u8;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_WasmBasicBlockCalculatorTest;
 use crate::test_::unittests::test_utils::{
-    TestWithIsolateAndZone, WithDefaultPlatformMixin, WithInternalIsolateMixin, WithIsolateMixin_TestWithPlatform,
-    WithIsolateScopeMixin,
+    TestWithIsolate, WithDefaultPlatformMixin, WithInternalIsolateMixin, WithZoneMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -115,7 +114,7 @@ impl TestWireBytesStorage {
         *(this as *mut WireBytesStorage) = WireBytesStorage::new();
         (*this).base.vptr = &raw const TestWireBytesStorage_VTABLE.0.0.slots as *const rt::Table;
         {
-            rt::temp!(t_1, UniqueArray<u8, *mut u8>);
+            rt::temp!(t_1, UniqueArray<u8>);
             UniqueCopyOf_UniqueArray_const_u8(t_1.p(), wire_bytes);
             UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(&raw mut (*this).wire_bytes_, t_1.live());
         }
@@ -143,7 +142,7 @@ impl TestWireBytesStorage {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBasicBlockCalculatorTest {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
     pub builder_: WasmModuleBuilder,
 }
 
@@ -180,16 +179,22 @@ impl WasmBasicBlockCalculatorTest {
     pub unsafe fn dtor(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const WasmBasicBlockCalculatorTest_VTABLE.0.0.slots as *const rt::Table;
         WasmModuleBuilder::dtor(&raw mut (*this).builder_);
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) = &raw const WasmBasicBlockCalculatorTest_VTABLE.0.0.slots as *const rt::Table;
         WasmModuleBuilder::ctor(
             &raw mut (*this).builder_,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
         );
     }
 
@@ -198,8 +203,8 @@ impl WasmBasicBlockCalculatorTest {
         this: *mut Self,
         module_bytes: *mut UniqueArray<u8, *const u8>,
         detected_features: *mut WasmDetectedFeatures,
-    ) -> shared_ptr<NativeModule, *mut NativeModule> {
-        rt::local!(result, Result__shared_ptr_WasmModule);
+    ) -> shared_ptr<NativeModule> {
+        rt::local!(result, Result_<shared_ptr<WasmModule>>);
         DecodeWasmModule(
             result,
             WasmEnabledFeatures::All(),
@@ -210,30 +215,24 @@ impl WasmBasicBlockCalculatorTest {
             detected_features,
         );
         let _result = rt::guard(result);
-        rt::check!(Result__shared_ptr_WasmModule::ok(result), V8_Fatal, c"result.ok()");
+        rt::check!(Result_::<shared_ptr<WasmModule>>::ok(result), V8_Fatal, c"result.ok()");
         rt::local!(thrower, ErrorThrower);
         ErrorThrower::ctor(
             thrower,
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
             rt::EMPTY.as_ptr(),
         );
         let _thrower = rt::guard(thrower);
         let kNoCompilationId: i32 = 0;
         let kNoProfileInformation: *mut ProfileInformation = std::ptr::null_mut::<ProfileInformation>();
-        let mut native_module: shared_ptr<NativeModule, *mut NativeModule> = {
+        let mut native_module: shared_ptr<NativeModule> = {
             rt::temp!(t_1, CompileTimeImports);
             rt::temp!(t_2, UniqueArray<u8, *const u8>);
             CompileToNativeModule(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
                 ),
                 WasmEnabledFeatures::All(),
                 *detected_features,
@@ -243,7 +242,7 @@ impl WasmBasicBlockCalculatorTest {
                 },
                 thrower,
                 shared_ptr::<WasmModule, *const WasmModule>::__Cr_new_T_418_96f2b(
-                    Result__shared_ptr_WasmModule::value(result),
+                    Result_::<shared_ptr<WasmModule>>::value(result),
                 ),
                 {
                     UniqueArray::<u8, *const u8>::base_ctor_T_79_54fb1(t_2.p(), module_bytes);
@@ -306,13 +305,15 @@ impl WasmBasicBlockCalculatorTest {
         );
         WasmFunctionBuilder::Emit(func_builder, kExprEnd);
         let mut buffer = ZoneBuffer::new(
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             ZoneBuffer::kInitialSize,
         );
         WasmModuleBuilder::WriteTo(&raw const (*this).builder_, &raw mut buffer);
         rt::local!(bytes, UniqueArray<u8, *const u8>);
         {
-            rt::temp!(t_1, UniqueArray<u8, *mut u8>);
+            rt::temp!(t_1, UniqueArray<u8>);
             UniqueCopyOf_ZoneBuffer(t_1.p(), &raw const buffer);
             UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(bytes, t_1.live());
         }
@@ -327,8 +328,12 @@ impl WasmBasicBlockCalculatorTest {
         let _env = rt::guard(&raw mut env);
         let func = vector_WasmFunction::op_index_const(&raw const (*env.module).functions, func_index as usize);
         let code = TestWireBytesStorage::GetCode(wire_bytes_storage, (*func).code);
-        let mut basic_block_calculator =
-            BasicBlockCalculator::new(TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), code);
+        let mut basic_block_calculator = BasicBlockCalculator::new(
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
+            code,
+        );
         BasicBlockCalculator::ComputeBasicBlocks(&raw mut basic_block_calculator);
         let code_ranges = BasicBlockCalculator::GetCodeRanges(&raw const basic_block_calculator);
         {
@@ -344,7 +349,7 @@ impl WasmBasicBlockCalculatorTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_2.p());
                     let a_3 = t_2.live() as *const Message;
@@ -357,7 +362,7 @@ impl WasmBasicBlockCalculatorTest {
                             _of: std::marker::PhantomData,
                         },
                         110,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1320,7 +1325,9 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
         let array_type_index = WasmModuleBuilder::AddArrayType(
             &raw mut (*this).base.builder_,
             Zone::internal_New_T_102_41a51::<ArrayType>(
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                ),
                 ArrayType::new(
                     kWasmI32.to_ValueType(),
                     false,
@@ -2078,11 +2085,11 @@ pub static WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test_test_info_
 
 pub unsafe fn start_WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test_test_info_() {
     *WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9ac1);
-        string::ctor_0(t_1.p(), c"WasmBasicBlockCalculatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmBasicBlockCalculatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestBasicBlockCalculator".as_ptr(),
@@ -2092,7 +2099,7 @@ pub unsafe fn start_WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/basic-block-calculator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

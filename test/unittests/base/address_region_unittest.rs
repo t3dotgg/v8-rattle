@@ -6,7 +6,7 @@
 
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_9694, unique_ptr_a7de, unique_ptr_f721};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::address_region::AddressRegion;
 use crate::src::base::logging::V8_Fatal;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -134,11 +134,11 @@ pub static AddressRegionTest_Contains_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_AddressRegionTest_Contains_Test_test_info_() {
     *AddressRegionTest_Contains_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a7de);
-        string::ctor_0(t_1.p(), c"AddressRegionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AddressRegionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Contains".as_ptr(),
@@ -148,7 +148,7 @@ pub unsafe fn start_AddressRegionTest_Contains_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/address-region-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -572,11 +572,11 @@ pub static AddressRegionTest_GetOverlap_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_AddressRegionTest_GetOverlap_Test_test_info_() {
     *AddressRegionTest_GetOverlap_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f721);
-        string::ctor_0(t_1.p(), c"AddressRegionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AddressRegionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetOverlap".as_ptr(),
@@ -586,7 +586,7 @@ pub unsafe fn start_AddressRegionTest_GetOverlap_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/address-region-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -670,11 +670,11 @@ pub static AddressRegionTest_Constexpr_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_AddressRegionTest_Constexpr_Test_test_info_() {
     *AddressRegionTest_Constexpr_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9694);
-        string::ctor_0(t_1.p(), c"AddressRegionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AddressRegionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Constexpr".as_ptr(),
@@ -684,7 +684,7 @@ pub unsafe fn start_AddressRegionTest_Constexpr_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/address-region-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

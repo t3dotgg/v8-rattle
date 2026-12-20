@@ -17,7 +17,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_Handle_Object;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::{
     CmpLTImpl_i32_i32, V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_Tagged_Object_ref_T_424_497c1,
@@ -43,17 +43,17 @@ use crate::src::objects::property_array::PropertyArray;
 use crate::src::objects::property_details::{PropertyDetails, READ_ONLY, property_cell_type, property_kind};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::test_::shared::copies::src::base::logging::CmpEQImpl_Tagged_Smi_ref_Tagged_Smi_ref;
 use crate::test_::unittests::copies::src::base::logging::CmpNEImpl_Tagged_Smi_ref_Tagged_Smi_ref;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithNativeContext;
-use crate::test_::unittests::test_utils::{TestWithNativeContext, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithContextMixin, WithInternalIsolateMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver_TestWithNativeContext, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -154,7 +154,7 @@ pub unsafe fn Delete_OrderedNameDictionary(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OrderedHashTableTest_SmallOrderedHashSetInsertion_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -191,15 +191,15 @@ pub static OrderedHashTableTest_SmallOrderedHashSetInsertion_Test_VTABLE: rt::Co
 impl OrderedHashTableTest_SmallOrderedHashSetInsertion_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const OrderedHashTableTest_SmallOrderedHashSetInsertion_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut set =
@@ -577,11 +577,11 @@ pub static OrderedHashTableTest_SmallOrderedHashSetInsertion_Test_test_info_: rt
 
 pub unsafe fn start_OrderedHashTableTest_SmallOrderedHashSetInsertion_Test_test_info_() {
     *OrderedHashTableTest_SmallOrderedHashSetInsertion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_104b);
-        string::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SmallOrderedHashSetInsertion".as_ptr(),
@@ -591,7 +591,7 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedHashSetInsertion_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -603,11 +603,11 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedHashSetInsertion_Test_test_
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 97,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 97,
             ),
@@ -624,14 +624,16 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedHashSetInsertion_Test_test_
 impl OrderedHashTableTest_SmallOrderedHashSetInsertion_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OrderedHashTableTest_SmallOrderedHashMapInsertion_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -668,15 +670,15 @@ pub static OrderedHashTableTest_SmallOrderedHashMapInsertion_Test_VTABLE: rt::Co
 impl OrderedHashTableTest_SmallOrderedHashMapInsertion_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const OrderedHashTableTest_SmallOrderedHashMapInsertion_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut map =
@@ -1096,11 +1098,11 @@ pub static OrderedHashTableTest_SmallOrderedHashMapInsertion_Test_test_info_: rt
 
 pub unsafe fn start_OrderedHashTableTest_SmallOrderedHashMapInsertion_Test_test_info_() {
     *OrderedHashTableTest_SmallOrderedHashMapInsertion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_be37);
-        string::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SmallOrderedHashMapInsertion".as_ptr(),
@@ -1110,7 +1112,7 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedHashMapInsertion_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1122,11 +1124,11 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedHashMapInsertion_Test_test_
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 178,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 178,
             ),
@@ -1143,14 +1145,16 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedHashMapInsertion_Test_test_
 impl OrderedHashTableTest_SmallOrderedHashMapInsertion_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OrderedHashTableTest_SmallOrderedHashSetDuplicateHashCode_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -1187,16 +1191,16 @@ pub static OrderedHashTableTest_SmallOrderedHashSetDuplicateHashCode_Test_VTABLE
 impl OrderedHashTableTest_SmallOrderedHashSetDuplicateHashCode_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const OrderedHashTableTest_SmallOrderedHashSetDuplicateHashCode_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut set =
@@ -1276,11 +1280,11 @@ pub static OrderedHashTableTest_SmallOrderedHashSetDuplicateHashCode_Test_test_i
 
 pub unsafe fn start_OrderedHashTableTest_SmallOrderedHashSetDuplicateHashCode_Test_test_info_() {
     *OrderedHashTableTest_SmallOrderedHashSetDuplicateHashCode_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3f97);
-        string::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SmallOrderedHashSetDuplicateHashCode".as_ptr(),
@@ -1290,7 +1294,7 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedHashSetDuplicateHashCode_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1302,11 +1306,11 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedHashSetDuplicateHashCode_Te
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 261,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 261,
             ),
@@ -1325,14 +1329,16 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedHashSetDuplicateHashCode_Te
 impl OrderedHashTableTest_SmallOrderedHashSetDuplicateHashCode_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OrderedHashTableTest_SmallOrderedHashMapDuplicateHashCode_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -1369,16 +1375,16 @@ pub static OrderedHashTableTest_SmallOrderedHashMapDuplicateHashCode_Test_VTABLE
 impl OrderedHashTableTest_SmallOrderedHashMapDuplicateHashCode_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const OrderedHashTableTest_SmallOrderedHashMapDuplicateHashCode_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut map =
@@ -1483,11 +1489,11 @@ pub static OrderedHashTableTest_SmallOrderedHashMapDuplicateHashCode_Test_test_i
 
 pub unsafe fn start_OrderedHashTableTest_SmallOrderedHashMapDuplicateHashCode_Test_test_info_() {
     *OrderedHashTableTest_SmallOrderedHashMapDuplicateHashCode_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_aed7);
-        string::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SmallOrderedHashMapDuplicateHashCode".as_ptr(),
@@ -1497,7 +1503,7 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedHashMapDuplicateHashCode_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1509,11 +1515,11 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedHashMapDuplicateHashCode_Te
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 285,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 285,
             ),
@@ -1532,14 +1538,16 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedHashMapDuplicateHashCode_Te
 impl OrderedHashTableTest_SmallOrderedHashMapDuplicateHashCode_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OrderedHashTableTest_SmallOrderedHashSetGrow_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -1575,15 +1583,15 @@ pub static OrderedHashTableTest_SmallOrderedHashSetGrow_Test_VTABLE: rt::Const<(
 impl OrderedHashTableTest_SmallOrderedHashSetGrow_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const OrderedHashTableTest_SmallOrderedHashSetGrow_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut set =
@@ -1902,11 +1910,11 @@ pub static OrderedHashTableTest_SmallOrderedHashSetGrow_Test_test_info_: rt::Lat
 
 pub unsafe fn start_OrderedHashTableTest_SmallOrderedHashSetGrow_Test_test_info_() {
     *OrderedHashTableTest_SmallOrderedHashSetGrow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1f18);
-        string::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SmallOrderedHashSetGrow".as_ptr(),
@@ -1916,7 +1924,7 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedHashSetGrow_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1928,11 +1936,11 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedHashSetGrow_Test_test_info_
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 315,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 315,
             ),
@@ -1949,14 +1957,16 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedHashSetGrow_Test_test_info_
 impl OrderedHashTableTest_SmallOrderedHashSetGrow_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OrderedHashTableTest_SmallOrderedHashMapGrow_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -1992,15 +2002,15 @@ pub static OrderedHashTableTest_SmallOrderedHashMapGrow_Test_VTABLE: rt::Const<(
 impl OrderedHashTableTest_SmallOrderedHashMapGrow_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const OrderedHashTableTest_SmallOrderedHashMapGrow_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut map =
@@ -2326,11 +2336,11 @@ pub static OrderedHashTableTest_SmallOrderedHashMapGrow_Test_test_info_: rt::Lat
 
 pub unsafe fn start_OrderedHashTableTest_SmallOrderedHashMapGrow_Test_test_info_() {
     *OrderedHashTableTest_SmallOrderedHashMapGrow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d799);
-        string::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SmallOrderedHashMapGrow".as_ptr(),
@@ -2340,7 +2350,7 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedHashMapGrow_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2352,11 +2362,11 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedHashMapGrow_Test_test_info_
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 433,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 433,
             ),
@@ -2373,14 +2383,16 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedHashMapGrow_Test_test_info_
 impl OrderedHashTableTest_SmallOrderedHashMapGrow_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OrderedHashTableTest_OrderedHashTableInsertion_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -2416,15 +2428,15 @@ pub static OrderedHashTableTest_OrderedHashTableInsertion_Test_VTABLE: rt::Const
 impl OrderedHashTableTest_OrderedHashTableInsertion_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const OrderedHashTableTest_OrderedHashTableInsertion_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut map = Factory::NewOrderedHashMap(factory);
@@ -2938,11 +2950,11 @@ pub static OrderedHashTableTest_OrderedHashTableInsertion_Test_test_info_: rt::L
 
 pub unsafe fn start_OrderedHashTableTest_OrderedHashTableInsertion_Test_test_info_() {
     *OrderedHashTableTest_OrderedHashTableInsertion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_76db);
-        string::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OrderedHashTableInsertion".as_ptr(),
@@ -2952,7 +2964,7 @@ pub unsafe fn start_OrderedHashTableTest_OrderedHashTableInsertion_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2964,11 +2976,11 @@ pub unsafe fn start_OrderedHashTableTest_OrderedHashTableInsertion_Test_test_inf
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 558,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 558,
             ),
@@ -2985,14 +2997,16 @@ pub unsafe fn start_OrderedHashTableTest_OrderedHashTableInsertion_Test_test_inf
 impl OrderedHashTableTest_OrderedHashTableInsertion_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OrderedHashTableTest_OrderedHashMapDuplicateHashCode_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -3029,15 +3043,15 @@ pub static OrderedHashTableTest_OrderedHashMapDuplicateHashCode_Test_VTABLE: rt:
 impl OrderedHashTableTest_OrderedHashMapDuplicateHashCode_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const OrderedHashTableTest_OrderedHashMapDuplicateHashCode_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut map = Factory::NewOrderedHashMap(factory);
@@ -3139,11 +3153,11 @@ pub static OrderedHashTableTest_OrderedHashMapDuplicateHashCode_Test_test_info_:
 
 pub unsafe fn start_OrderedHashTableTest_OrderedHashMapDuplicateHashCode_Test_test_info_() {
     *OrderedHashTableTest_OrderedHashMapDuplicateHashCode_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_12c4);
-        string::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OrderedHashMapDuplicateHashCode".as_ptr(),
@@ -3153,7 +3167,7 @@ pub unsafe fn start_OrderedHashTableTest_OrderedHashMapDuplicateHashCode_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3165,11 +3179,11 @@ pub unsafe fn start_OrderedHashTableTest_OrderedHashMapDuplicateHashCode_Test_te
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 641,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 641,
             ),
@@ -3188,14 +3202,16 @@ pub unsafe fn start_OrderedHashTableTest_OrderedHashMapDuplicateHashCode_Test_te
 impl OrderedHashTableTest_OrderedHashMapDuplicateHashCode_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OrderedHashTableTest_OrderedHashMapDeletion_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -3231,15 +3247,15 @@ pub static OrderedHashTableTest_OrderedHashMapDeletion_Test_VTABLE: rt::Const<(
 impl OrderedHashTableTest_OrderedHashMapDeletion_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const OrderedHashTableTest_OrderedHashMapDeletion_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let value1 = DirectHandle::<Smi>::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(1), isolate);
@@ -4049,11 +4065,11 @@ pub static OrderedHashTableTest_OrderedHashMapDeletion_Test_test_info_: rt::Late
 
 pub unsafe fn start_OrderedHashTableTest_OrderedHashMapDeletion_Test_test_info_() {
     *OrderedHashTableTest_OrderedHashMapDeletion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9f93);
-        string::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OrderedHashMapDeletion".as_ptr(),
@@ -4063,7 +4079,7 @@ pub unsafe fn start_OrderedHashTableTest_OrderedHashMapDeletion_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4075,11 +4091,11 @@ pub unsafe fn start_OrderedHashTableTest_OrderedHashMapDeletion_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 666,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 666,
             ),
@@ -4096,14 +4112,16 @@ pub unsafe fn start_OrderedHashTableTest_OrderedHashMapDeletion_Test_test_info_(
 impl OrderedHashTableTest_OrderedHashMapDeletion_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OrderedHashTableTest_SmallOrderedHashMapDeletion_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -4140,15 +4158,15 @@ pub static OrderedHashTableTest_SmallOrderedHashMapDeletion_Test_VTABLE: rt::Con
 impl OrderedHashTableTest_SmallOrderedHashMapDeletion_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const OrderedHashTableTest_SmallOrderedHashMapDeletion_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let value1 = DirectHandle::<Smi>::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(1), isolate);
@@ -4819,11 +4837,11 @@ pub static OrderedHashTableTest_SmallOrderedHashMapDeletion_Test_test_info_: rt:
 
 pub unsafe fn start_OrderedHashTableTest_SmallOrderedHashMapDeletion_Test_test_info_() {
     *OrderedHashTableTest_SmallOrderedHashMapDeletion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6db7_d6db7);
-        string::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SmallOrderedHashMapDeletion".as_ptr(),
@@ -4833,7 +4851,7 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedHashMapDeletion_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4845,11 +4863,11 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedHashMapDeletion_Test_test_i
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 788,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 788,
             ),
@@ -4866,14 +4884,16 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedHashMapDeletion_Test_test_i
 impl OrderedHashTableTest_SmallOrderedHashMapDeletion_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OrderedHashTableTest_OrderedHashMapDuplicateHashCodeDeletion_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -4910,16 +4930,16 @@ pub static OrderedHashTableTest_OrderedHashMapDuplicateHashCodeDeletion_Test_VTA
 impl OrderedHashTableTest_OrderedHashMapDuplicateHashCodeDeletion_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const OrderedHashTableTest_OrderedHashMapDuplicateHashCodeDeletion_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut map = Factory::NewOrderedHashMap(factory);
@@ -5042,11 +5062,11 @@ pub static OrderedHashTableTest_OrderedHashMapDuplicateHashCodeDeletion_Test_tes
 
 pub unsafe fn start_OrderedHashTableTest_OrderedHashMapDuplicateHashCodeDeletion_Test_test_info_() {
     *OrderedHashTableTest_OrderedHashMapDuplicateHashCodeDeletion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a98c_3a98c);
-        string::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OrderedHashMapDuplicateHashCodeDeletion".as_ptr(),
@@ -5056,7 +5076,7 @@ pub unsafe fn start_OrderedHashTableTest_OrderedHashMapDuplicateHashCodeDeletion
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5068,11 +5088,11 @@ pub unsafe fn start_OrderedHashTableTest_OrderedHashMapDuplicateHashCodeDeletion
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 909,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 909,
             ),
@@ -5091,14 +5111,16 @@ pub unsafe fn start_OrderedHashTableTest_OrderedHashMapDuplicateHashCodeDeletion
 impl OrderedHashTableTest_OrderedHashMapDuplicateHashCodeDeletion_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OrderedHashTableTest_SmallOrderedHashMapDuplicateHashCodeDeletion_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -5135,16 +5157,16 @@ pub static OrderedHashTableTest_SmallOrderedHashMapDuplicateHashCodeDeletion_Tes
 impl OrderedHashTableTest_SmallOrderedHashMapDuplicateHashCodeDeletion_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const OrderedHashTableTest_SmallOrderedHashMapDuplicateHashCodeDeletion_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut map =
@@ -5252,11 +5274,11 @@ pub static OrderedHashTableTest_SmallOrderedHashMapDuplicateHashCodeDeletion_Tes
 
 pub unsafe fn start_OrderedHashTableTest_SmallOrderedHashMapDuplicateHashCodeDeletion_Test_test_info_() {
     *OrderedHashTableTest_SmallOrderedHashMapDuplicateHashCodeDeletion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_65f0);
-        string::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SmallOrderedHashMapDuplicateHashCodeDeletion".as_ptr(),
@@ -5266,7 +5288,7 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedHashMapDuplicateHashCodeDel
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5278,11 +5300,11 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedHashMapDuplicateHashCodeDel
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 937,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 937,
             ),
@@ -5301,14 +5323,16 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedHashMapDuplicateHashCodeDel
 impl OrderedHashTableTest_SmallOrderedHashMapDuplicateHashCodeDeletion_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OrderedHashTableTest_OrderedHashSetDeletion_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -5344,15 +5368,15 @@ pub static OrderedHashTableTest_OrderedHashSetDeletion_Test_VTABLE: rt::Const<(
 impl OrderedHashTableTest_OrderedHashSetDeletion_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const OrderedHashTableTest_OrderedHashSetDeletion_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut set = Factory::NewOrderedHashSet(factory);
@@ -6129,11 +6153,11 @@ pub static OrderedHashTableTest_OrderedHashSetDeletion_Test_test_info_: rt::Late
 
 pub unsafe fn start_OrderedHashTableTest_OrderedHashSetDeletion_Test_test_info_() {
     *OrderedHashTableTest_OrderedHashSetDeletion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6d1c);
-        string::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OrderedHashSetDeletion".as_ptr(),
@@ -6143,7 +6167,7 @@ pub unsafe fn start_OrderedHashTableTest_OrderedHashSetDeletion_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6155,11 +6179,11 @@ pub unsafe fn start_OrderedHashTableTest_OrderedHashSetDeletion_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 965,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 965,
             ),
@@ -6176,14 +6200,16 @@ pub unsafe fn start_OrderedHashTableTest_OrderedHashSetDeletion_Test_test_info_(
 impl OrderedHashTableTest_OrderedHashSetDeletion_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OrderedHashTableTest_SmallOrderedHashSetDeletion_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -6220,15 +6246,15 @@ pub static OrderedHashTableTest_SmallOrderedHashSetDeletion_Test_VTABLE: rt::Con
 impl OrderedHashTableTest_SmallOrderedHashSetDeletion_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const OrderedHashTableTest_SmallOrderedHashSetDeletion_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut set =
@@ -6863,11 +6889,11 @@ pub static OrderedHashTableTest_SmallOrderedHashSetDeletion_Test_test_info_: rt:
 
 pub unsafe fn start_OrderedHashTableTest_SmallOrderedHashSetDeletion_Test_test_info_() {
     *OrderedHashTableTest_SmallOrderedHashSetDeletion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0d66);
-        string::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SmallOrderedHashSetDeletion".as_ptr(),
@@ -6877,7 +6903,7 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedHashSetDeletion_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6889,11 +6915,11 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedHashSetDeletion_Test_test_i
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1085,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1085,
             ),
@@ -6910,14 +6936,16 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedHashSetDeletion_Test_test_i
 impl OrderedHashTableTest_SmallOrderedHashSetDeletion_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OrderedHashTableTest_OrderedHashSetDuplicateHashCodeDeletion_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -6954,16 +6982,16 @@ pub static OrderedHashTableTest_OrderedHashSetDuplicateHashCodeDeletion_Test_VTA
 impl OrderedHashTableTest_OrderedHashSetDuplicateHashCodeDeletion_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const OrderedHashTableTest_OrderedHashSetDuplicateHashCodeDeletion_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut set = Factory::NewOrderedHashSet(factory);
@@ -7080,11 +7108,11 @@ pub static OrderedHashTableTest_OrderedHashSetDuplicateHashCodeDeletion_Test_tes
 
 pub unsafe fn start_OrderedHashTableTest_OrderedHashSetDuplicateHashCodeDeletion_Test_test_info_() {
     *OrderedHashTableTest_OrderedHashSetDuplicateHashCodeDeletion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9459);
-        string::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OrderedHashSetDuplicateHashCodeDeletion".as_ptr(),
@@ -7094,7 +7122,7 @@ pub unsafe fn start_OrderedHashTableTest_OrderedHashSetDuplicateHashCodeDeletion
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7106,11 +7134,11 @@ pub unsafe fn start_OrderedHashTableTest_OrderedHashSetDuplicateHashCodeDeletion
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1204,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1204,
             ),
@@ -7129,14 +7157,16 @@ pub unsafe fn start_OrderedHashTableTest_OrderedHashSetDuplicateHashCodeDeletion
 impl OrderedHashTableTest_OrderedHashSetDuplicateHashCodeDeletion_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OrderedHashTableTest_SmallOrderedHashSetDuplicateHashCodeDeletion_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -7173,16 +7203,16 @@ pub static OrderedHashTableTest_SmallOrderedHashSetDuplicateHashCodeDeletion_Tes
 impl OrderedHashTableTest_SmallOrderedHashSetDuplicateHashCodeDeletion_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const OrderedHashTableTest_SmallOrderedHashSetDuplicateHashCodeDeletion_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut set =
@@ -7284,11 +7314,11 @@ pub static OrderedHashTableTest_SmallOrderedHashSetDuplicateHashCodeDeletion_Tes
 
 pub unsafe fn start_OrderedHashTableTest_SmallOrderedHashSetDuplicateHashCodeDeletion_Test_test_info_() {
     *OrderedHashTableTest_SmallOrderedHashSetDuplicateHashCodeDeletion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5e5c);
-        string::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SmallOrderedHashSetDuplicateHashCodeDeletion".as_ptr(),
@@ -7298,7 +7328,7 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedHashSetDuplicateHashCodeDel
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7310,11 +7340,11 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedHashSetDuplicateHashCodeDel
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1231,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1231,
             ),
@@ -7333,14 +7363,16 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedHashSetDuplicateHashCodeDel
 impl OrderedHashTableTest_SmallOrderedHashSetDuplicateHashCodeDeletion_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OrderedHashTableTest_OrderedHashSetHandlerInsertion_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -7377,15 +7409,15 @@ pub static OrderedHashTableTest_OrderedHashSetHandlerInsertion_Test_VTABLE: rt::
 impl OrderedHashTableTest_OrderedHashSetHandlerInsertion_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const OrderedHashTableTest_OrderedHashSetHandlerInsertion_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut set =
             OrderedHashTableHandler::<SmallOrderedHashSet, OrderedHashSet>::internal_Allocate_Isolate_ptr_i32_c8459(
@@ -7435,11 +7467,11 @@ pub static OrderedHashTableTest_OrderedHashSetHandlerInsertion_Test_test_info_: 
 
 pub unsafe fn start_OrderedHashTableTest_OrderedHashSetHandlerInsertion_Test_test_info_() {
     *OrderedHashTableTest_OrderedHashSetHandlerInsertion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f127);
-        string::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OrderedHashSetHandlerInsertion".as_ptr(),
@@ -7449,7 +7481,7 @@ pub unsafe fn start_OrderedHashTableTest_OrderedHashSetHandlerInsertion_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7461,11 +7493,11 @@ pub unsafe fn start_OrderedHashTableTest_OrderedHashSetHandlerInsertion_Test_tes
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1258,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1258,
             ),
@@ -7482,14 +7514,16 @@ pub unsafe fn start_OrderedHashTableTest_OrderedHashSetHandlerInsertion_Test_tes
 impl OrderedHashTableTest_OrderedHashSetHandlerInsertion_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OrderedHashTableTest_OrderedHashMapHandlerInsertion_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -7526,15 +7560,15 @@ pub static OrderedHashTableTest_OrderedHashMapHandlerInsertion_Test_VTABLE: rt::
 impl OrderedHashTableTest_OrderedHashMapHandlerInsertion_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const OrderedHashTableTest_OrderedHashMapHandlerInsertion_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut map =
             OrderedHashTableHandler::<SmallOrderedHashMap, OrderedHashMap>::internal_Allocate_Isolate_ptr_i32_b021e(
@@ -7601,11 +7635,11 @@ pub static OrderedHashTableTest_OrderedHashMapHandlerInsertion_Test_test_info_: 
 
 pub unsafe fn start_OrderedHashTableTest_OrderedHashMapHandlerInsertion_Test_test_info_() {
     *OrderedHashTableTest_OrderedHashMapHandlerInsertion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_b69d_6b69d);
-        string::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OrderedHashMapHandlerInsertion".as_ptr(),
@@ -7615,7 +7649,7 @@ pub unsafe fn start_OrderedHashTableTest_OrderedHashMapHandlerInsertion_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7627,11 +7661,11 @@ pub unsafe fn start_OrderedHashTableTest_OrderedHashMapHandlerInsertion_Test_tes
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1291,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1291,
             ),
@@ -7648,14 +7682,16 @@ pub unsafe fn start_OrderedHashTableTest_OrderedHashMapHandlerInsertion_Test_tes
 impl OrderedHashTableTest_OrderedHashMapHandlerInsertion_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OrderedHashTableTest_OrderedHashSetHandlerDeletion_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -7692,15 +7728,15 @@ pub static OrderedHashTableTest_OrderedHashSetHandlerDeletion_Test_VTABLE: rt::C
 impl OrderedHashTableTest_OrderedHashSetHandlerDeletion_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const OrderedHashTableTest_OrderedHashSetHandlerDeletion_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut set =
             OrderedHashTableHandler::<SmallOrderedHashSet, OrderedHashSet>::internal_Allocate_Isolate_ptr_i32_c8459(
@@ -7753,11 +7789,11 @@ pub static OrderedHashTableTest_OrderedHashSetHandlerDeletion_Test_test_info_: r
 
 pub unsafe fn start_OrderedHashTableTest_OrderedHashSetHandlerDeletion_Test_test_info_() {
     *OrderedHashTableTest_OrderedHashSetHandlerDeletion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4357_a4357);
-        string::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OrderedHashSetHandlerDeletion".as_ptr(),
@@ -7767,7 +7803,7 @@ pub unsafe fn start_OrderedHashTableTest_OrderedHashSetHandlerDeletion_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7779,11 +7815,11 @@ pub unsafe fn start_OrderedHashTableTest_OrderedHashSetHandlerDeletion_Test_test
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1329,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1329,
             ),
@@ -7800,14 +7836,16 @@ pub unsafe fn start_OrderedHashTableTest_OrderedHashSetHandlerDeletion_Test_test
 impl OrderedHashTableTest_OrderedHashSetHandlerDeletion_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OrderedHashTableTest_OrderedHashMapHandlerDeletion_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -7844,15 +7882,15 @@ pub static OrderedHashTableTest_OrderedHashMapHandlerDeletion_Test_VTABLE: rt::C
 impl OrderedHashTableTest_OrderedHashMapHandlerDeletion_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const OrderedHashTableTest_OrderedHashMapHandlerDeletion_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut map =
             OrderedHashTableHandler::<SmallOrderedHashMap, OrderedHashMap>::internal_Allocate_Isolate_ptr_i32_b021e(
@@ -7916,11 +7954,11 @@ pub static OrderedHashTableTest_OrderedHashMapHandlerDeletion_Test_test_info_: r
 
 pub unsafe fn start_OrderedHashTableTest_OrderedHashMapHandlerDeletion_Test_test_info_() {
     *OrderedHashTableTest_OrderedHashMapHandlerDeletion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_35cf);
-        string::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OrderedHashMapHandlerDeletion".as_ptr(),
@@ -7930,7 +7968,7 @@ pub unsafe fn start_OrderedHashTableTest_OrderedHashMapHandlerDeletion_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7942,11 +7980,11 @@ pub unsafe fn start_OrderedHashTableTest_OrderedHashMapHandlerDeletion_Test_test
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1365,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1365,
             ),
@@ -7963,14 +8001,16 @@ pub unsafe fn start_OrderedHashTableTest_OrderedHashMapHandlerDeletion_Test_test
 impl OrderedHashTableTest_OrderedHashMapHandlerDeletion_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OrderedHashTableTest_OrderedNameDictionaryInsertion_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -8007,15 +8047,15 @@ pub static OrderedHashTableTest_OrderedNameDictionaryInsertion_Test_VTABLE: rt::
 impl OrderedHashTableTest_OrderedNameDictionaryInsertion_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const OrderedHashTableTest_OrderedNameDictionaryInsertion_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut dict = OrderedNameDictionary::Allocate(isolate, 2, allocation_type::kYoung).ToHandleChecked();
@@ -8153,11 +8193,11 @@ pub static OrderedHashTableTest_OrderedNameDictionaryInsertion_Test_test_info_: 
 
 pub unsafe fn start_OrderedHashTableTest_OrderedNameDictionaryInsertion_Test_test_info_() {
     *OrderedHashTableTest_OrderedNameDictionaryInsertion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0f3a);
-        string::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OrderedNameDictionaryInsertion".as_ptr(),
@@ -8167,7 +8207,7 @@ pub unsafe fn start_OrderedHashTableTest_OrderedNameDictionaryInsertion_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8179,11 +8219,11 @@ pub unsafe fn start_OrderedHashTableTest_OrderedNameDictionaryInsertion_Test_tes
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1404,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1404,
             ),
@@ -8200,14 +8240,16 @@ pub unsafe fn start_OrderedHashTableTest_OrderedNameDictionaryInsertion_Test_tes
 impl OrderedHashTableTest_OrderedNameDictionaryInsertion_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OrderedHashTableTest_OrderedNameDictionaryFindEntry_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -8244,15 +8286,15 @@ pub static OrderedHashTableTest_OrderedNameDictionaryFindEntry_Test_VTABLE: rt::
 impl OrderedHashTableTest_OrderedNameDictionaryFindEntry_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const OrderedHashTableTest_OrderedNameDictionaryFindEntry_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut dict = OrderedNameDictionary::Allocate(isolate, 2, allocation_type::kYoung).ToHandleChecked();
@@ -8367,11 +8409,11 @@ pub static OrderedHashTableTest_OrderedNameDictionaryFindEntry_Test_test_info_: 
 
 pub unsafe fn start_OrderedHashTableTest_OrderedNameDictionaryFindEntry_Test_test_info_() {
     *OrderedHashTableTest_OrderedNameDictionaryFindEntry_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_e90d_8e90d);
-        string::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OrderedNameDictionaryFindEntry".as_ptr(),
@@ -8381,7 +8423,7 @@ pub unsafe fn start_OrderedHashTableTest_OrderedNameDictionaryFindEntry_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8393,11 +8435,11 @@ pub unsafe fn start_OrderedHashTableTest_OrderedNameDictionaryFindEntry_Test_tes
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1438,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1438,
             ),
@@ -8414,14 +8456,16 @@ pub unsafe fn start_OrderedHashTableTest_OrderedNameDictionaryFindEntry_Test_tes
 impl OrderedHashTableTest_OrderedNameDictionaryFindEntry_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OrderedHashTableTest_OrderedNameDictionaryValueAtAndValueAtPut_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -8458,16 +8502,16 @@ pub static OrderedHashTableTest_OrderedNameDictionaryValueAtAndValueAtPut_Test_V
 impl OrderedHashTableTest_OrderedNameDictionaryValueAtAndValueAtPut_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const OrderedHashTableTest_OrderedNameDictionaryValueAtAndValueAtPut_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut dict = OrderedNameDictionary::Allocate(isolate, 2, allocation_type::kYoung).ToHandleChecked();
@@ -8695,11 +8739,11 @@ pub static OrderedHashTableTest_OrderedNameDictionaryValueAtAndValueAtPut_Test_t
 
 pub unsafe fn start_OrderedHashTableTest_OrderedNameDictionaryValueAtAndValueAtPut_Test_test_info_() {
     *OrderedHashTableTest_OrderedNameDictionaryValueAtAndValueAtPut_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d92f);
-        string::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OrderedNameDictionaryValueAtAndValueAtPut".as_ptr(),
@@ -8709,7 +8753,7 @@ pub unsafe fn start_OrderedHashTableTest_OrderedNameDictionaryValueAtAndValueAtP
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8721,11 +8765,11 @@ pub unsafe fn start_OrderedHashTableTest_OrderedNameDictionaryValueAtAndValueAtP
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1478,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1478,
             ),
@@ -8744,14 +8788,16 @@ pub unsafe fn start_OrderedHashTableTest_OrderedNameDictionaryValueAtAndValueAtP
 impl OrderedHashTableTest_OrderedNameDictionaryValueAtAndValueAtPut_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OrderedHashTableTest_OrderedNameDictionaryDetailsAtAndDetailsAtPut_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -8788,16 +8834,16 @@ pub static OrderedHashTableTest_OrderedNameDictionaryDetailsAtAndDetailsAtPut_Te
 impl OrderedHashTableTest_OrderedNameDictionaryDetailsAtAndDetailsAtPut_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const OrderedHashTableTest_OrderedNameDictionaryDetailsAtAndDetailsAtPut_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut dict = OrderedNameDictionary::Allocate(isolate, 2, allocation_type::kYoung).ToHandleChecked();
@@ -8988,11 +9034,11 @@ pub static OrderedHashTableTest_OrderedNameDictionaryDetailsAtAndDetailsAtPut_Te
 
 pub unsafe fn start_OrderedHashTableTest_OrderedNameDictionaryDetailsAtAndDetailsAtPut_Test_test_info_() {
     *OrderedHashTableTest_OrderedNameDictionaryDetailsAtAndDetailsAtPut_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_ca58_dca58);
-        string::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OrderedNameDictionaryDetailsAtAndDetailsAtPut".as_ptr(),
@@ -9002,7 +9048,7 @@ pub unsafe fn start_OrderedHashTableTest_OrderedNameDictionaryDetailsAtAndDetail
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9014,11 +9060,11 @@ pub unsafe fn start_OrderedHashTableTest_OrderedNameDictionaryDetailsAtAndDetail
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1539,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1539,
             ),
@@ -9037,14 +9083,16 @@ pub unsafe fn start_OrderedHashTableTest_OrderedNameDictionaryDetailsAtAndDetail
 impl OrderedHashTableTest_OrderedNameDictionaryDetailsAtAndDetailsAtPut_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OrderedHashTableTest_SmallOrderedNameDictionaryInsertion_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -9081,16 +9129,16 @@ pub static OrderedHashTableTest_SmallOrderedNameDictionaryInsertion_Test_VTABLE:
 impl OrderedHashTableTest_SmallOrderedNameDictionaryInsertion_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const OrderedHashTableTest_SmallOrderedNameDictionaryInsertion_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut dict =
@@ -9220,11 +9268,11 @@ pub static OrderedHashTableTest_SmallOrderedNameDictionaryInsertion_Test_test_in
 
 pub unsafe fn start_OrderedHashTableTest_SmallOrderedNameDictionaryInsertion_Test_test_info_() {
     *OrderedHashTableTest_SmallOrderedNameDictionaryInsertion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2a64);
-        string::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SmallOrderedNameDictionaryInsertion".as_ptr(),
@@ -9234,7 +9282,7 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedNameDictionaryInsertion_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9246,11 +9294,11 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedNameDictionaryInsertion_Tes
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1596,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1596,
             ),
@@ -9269,14 +9317,16 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedNameDictionaryInsertion_Tes
 impl OrderedHashTableTest_SmallOrderedNameDictionaryInsertion_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OrderedHashTableTest_SmallOrderedNameDictionaryInsertionMax_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -9313,16 +9363,16 @@ pub static OrderedHashTableTest_SmallOrderedNameDictionaryInsertionMax_Test_VTAB
 impl OrderedHashTableTest_SmallOrderedNameDictionaryInsertionMax_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const OrderedHashTableTest_SmallOrderedNameDictionaryInsertionMax_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut dict =
@@ -9395,11 +9445,11 @@ pub static OrderedHashTableTest_SmallOrderedNameDictionaryInsertionMax_Test_test
 
 pub unsafe fn start_OrderedHashTableTest_SmallOrderedNameDictionaryInsertionMax_Test_test_info_() {
     *OrderedHashTableTest_SmallOrderedNameDictionaryInsertionMax_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7df4);
-        string::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SmallOrderedNameDictionaryInsertionMax".as_ptr(),
@@ -9409,7 +9459,7 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedNameDictionaryInsertionMax_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9421,11 +9471,11 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedNameDictionaryInsertionMax_
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1629,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1629,
             ),
@@ -9444,14 +9494,16 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedNameDictionaryInsertionMax_
 impl OrderedHashTableTest_SmallOrderedNameDictionaryInsertionMax_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OrderedHashTableTest_SmallOrderedNameDictionaryFindEntry_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -9488,16 +9540,16 @@ pub static OrderedHashTableTest_SmallOrderedNameDictionaryFindEntry_Test_VTABLE:
 impl OrderedHashTableTest_SmallOrderedNameDictionaryFindEntry_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const OrderedHashTableTest_SmallOrderedNameDictionaryFindEntry_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut dict =
@@ -9635,11 +9687,11 @@ pub static OrderedHashTableTest_SmallOrderedNameDictionaryFindEntry_Test_test_in
 
 pub unsafe fn start_OrderedHashTableTest_SmallOrderedNameDictionaryFindEntry_Test_test_info_() {
     *OrderedHashTableTest_SmallOrderedNameDictionaryFindEntry_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2d8d);
-        string::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SmallOrderedNameDictionaryFindEntry".as_ptr(),
@@ -9649,7 +9701,7 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedNameDictionaryFindEntry_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9661,11 +9713,11 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedNameDictionaryFindEntry_Tes
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1657,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1657,
             ),
@@ -9684,14 +9736,16 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedNameDictionaryFindEntry_Tes
 impl OrderedHashTableTest_SmallOrderedNameDictionaryFindEntry_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OrderedHashTableTest_SmallOrderedNameDictionaryValueAtAndValueAtPut_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -9728,16 +9782,16 @@ pub static OrderedHashTableTest_SmallOrderedNameDictionaryValueAtAndValueAtPut_T
 impl OrderedHashTableTest_SmallOrderedNameDictionaryValueAtAndValueAtPut_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const OrderedHashTableTest_SmallOrderedNameDictionaryValueAtAndValueAtPut_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut dict =
@@ -9968,11 +10022,11 @@ pub static OrderedHashTableTest_SmallOrderedNameDictionaryValueAtAndValueAtPut_T
 
 pub unsafe fn start_OrderedHashTableTest_SmallOrderedNameDictionaryValueAtAndValueAtPut_Test_test_info_() {
     *OrderedHashTableTest_SmallOrderedNameDictionaryValueAtAndValueAtPut_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_665f_c665f);
-        string::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SmallOrderedNameDictionaryValueAtAndValueAtPut".as_ptr(),
@@ -9982,7 +10036,7 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedNameDictionaryValueAtAndVal
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9994,11 +10048,11 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedNameDictionaryValueAtAndVal
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1695,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1695,
             ),
@@ -10017,14 +10071,16 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedNameDictionaryValueAtAndVal
 impl OrderedHashTableTest_SmallOrderedNameDictionaryValueAtAndValueAtPut_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OrderedHashTableTest_SmallOrderedNameDictionaryDetailsAtAndDetailsAtPut_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -10061,16 +10117,16 @@ pub static OrderedHashTableTest_SmallOrderedNameDictionaryDetailsAtAndDetailsAtP
 impl OrderedHashTableTest_SmallOrderedNameDictionaryDetailsAtAndDetailsAtPut_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const OrderedHashTableTest_SmallOrderedNameDictionaryDetailsAtAndDetailsAtPut_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut dict =
@@ -10260,11 +10316,11 @@ pub static OrderedHashTableTest_SmallOrderedNameDictionaryDetailsAtAndDetailsAtP
 
 pub unsafe fn start_OrderedHashTableTest_SmallOrderedNameDictionaryDetailsAtAndDetailsAtPut_Test_test_info_() {
     *OrderedHashTableTest_SmallOrderedNameDictionaryDetailsAtAndDetailsAtPut_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5715);
-        string::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SmallOrderedNameDictionaryDetailsAtAndDetailsAtPut".as_ptr(),
@@ -10274,7 +10330,7 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedNameDictionaryDetailsAtAndD
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10286,11 +10342,11 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedNameDictionaryDetailsAtAndD
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1757,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1757,
             ),
@@ -10309,14 +10365,16 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedNameDictionaryDetailsAtAndD
 impl OrderedHashTableTest_SmallOrderedNameDictionaryDetailsAtAndDetailsAtPut_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OrderedHashTableTest_SmallOrderedNameDictionarySetAndMigrateHash_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -10353,16 +10411,16 @@ pub static OrderedHashTableTest_SmallOrderedNameDictionarySetAndMigrateHash_Test
 impl OrderedHashTableTest_SmallOrderedNameDictionarySetAndMigrateHash_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const OrderedHashTableTest_SmallOrderedNameDictionarySetAndMigrateHash_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut dict =
@@ -10421,11 +10479,11 @@ pub static OrderedHashTableTest_SmallOrderedNameDictionarySetAndMigrateHash_Test
 
 pub unsafe fn start_OrderedHashTableTest_SmallOrderedNameDictionarySetAndMigrateHash_Test_test_info_() {
     *OrderedHashTableTest_SmallOrderedNameDictionarySetAndMigrateHash_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8859);
-        string::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SmallOrderedNameDictionarySetAndMigrateHash".as_ptr(),
@@ -10435,7 +10493,7 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedNameDictionarySetAndMigrate
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10447,11 +10505,11 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedNameDictionarySetAndMigrate
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1814,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1814,
             ),
@@ -10470,14 +10528,16 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedNameDictionarySetAndMigrate
 impl OrderedHashTableTest_SmallOrderedNameDictionarySetAndMigrateHash_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OrderedHashTableTest_OrderedNameDictionarySetAndMigrateHash_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -10514,16 +10574,16 @@ pub static OrderedHashTableTest_OrderedNameDictionarySetAndMigrateHash_Test_VTAB
 impl OrderedHashTableTest_OrderedNameDictionarySetAndMigrateHash_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const OrderedHashTableTest_OrderedNameDictionarySetAndMigrateHash_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut dict = OrderedNameDictionary::Allocate(isolate, 2, allocation_type::kYoung).ToHandleChecked();
         let value = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
@@ -10582,11 +10642,11 @@ pub static OrderedHashTableTest_OrderedNameDictionarySetAndMigrateHash_Test_test
 
 pub unsafe fn start_OrderedHashTableTest_OrderedNameDictionarySetAndMigrateHash_Test_test_info_() {
     *OrderedHashTableTest_OrderedNameDictionarySetAndMigrateHash_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a0ad);
-        string::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OrderedNameDictionarySetAndMigrateHash".as_ptr(),
@@ -10596,7 +10656,7 @@ pub unsafe fn start_OrderedHashTableTest_OrderedNameDictionarySetAndMigrateHash_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10608,11 +10668,11 @@ pub unsafe fn start_OrderedHashTableTest_OrderedNameDictionarySetAndMigrateHash_
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1838,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1838,
             ),
@@ -10631,14 +10691,16 @@ pub unsafe fn start_OrderedHashTableTest_OrderedNameDictionarySetAndMigrateHash_
 impl OrderedHashTableTest_OrderedNameDictionarySetAndMigrateHash_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OrderedHashTableTest_OrderedNameDictionaryHandlerInsertion_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -10675,16 +10737,16 @@ pub static OrderedHashTableTest_OrderedNameDictionaryHandlerInsertion_Test_VTABL
 impl OrderedHashTableTest_OrderedNameDictionaryHandlerInsertion_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const OrderedHashTableTest_OrderedNameDictionaryHandlerInsertion_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut table = OrderedHashTableHandler::<SmallOrderedNameDictionary, OrderedNameDictionary>::internal_Allocate_Isolate_ptr_i32_c1ae2(isolate, 4).ToHandleChecked();
         rt::check!(
@@ -10729,9 +10791,7 @@ impl OrderedHashTableTest_OrderedNameDictionaryHandlerInsertion_Test {
             OrderedNameDictionaryHandler::FindEntry(
                 isolate,
                 table.internal_op_deref_const_34859(),
-                internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
-                    key.internal_op_deref_const_6bcd5()
-                )
+                <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(key.internal_op_deref_const_6bcd5())
             )
             .is_found(),
             V8_Fatal,
@@ -10815,11 +10875,11 @@ pub static OrderedHashTableTest_OrderedNameDictionaryHandlerInsertion_Test_test_
 
 pub unsafe fn start_OrderedHashTableTest_OrderedNameDictionaryHandlerInsertion_Test_test_info_() {
     *OrderedHashTableTest_OrderedNameDictionaryHandlerInsertion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_57d8);
-        string::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OrderedNameDictionaryHandlerInsertion".as_ptr(),
@@ -10829,7 +10889,7 @@ pub unsafe fn start_OrderedHashTableTest_OrderedNameDictionaryHandlerInsertion_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10841,11 +10901,11 @@ pub unsafe fn start_OrderedHashTableTest_OrderedNameDictionaryHandlerInsertion_T
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1861,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1861,
             ),
@@ -10864,14 +10924,16 @@ pub unsafe fn start_OrderedHashTableTest_OrderedNameDictionaryHandlerInsertion_T
 impl OrderedHashTableTest_OrderedNameDictionaryHandlerInsertion_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OrderedHashTableTest_OrderedNameDictionaryHandlerDeletion_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -10908,16 +10970,16 @@ pub static OrderedHashTableTest_OrderedNameDictionaryHandlerDeletion_Test_VTABLE
 impl OrderedHashTableTest_OrderedNameDictionaryHandlerDeletion_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const OrderedHashTableTest_OrderedNameDictionaryHandlerDeletion_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut table = OrderedHashTableHandler::<SmallOrderedNameDictionary, OrderedNameDictionary>::internal_Allocate_Isolate_ptr_i32_c1ae2(isolate, 4).ToHandleChecked();
         rt::check!(
@@ -10970,9 +11032,7 @@ impl OrderedHashTableTest_OrderedNameDictionaryHandlerDeletion_Test {
             OrderedNameDictionaryHandler::FindEntry(
                 isolate,
                 table.internal_op_deref_const_34859(),
-                internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
-                    key.internal_op_deref_const_6bcd5()
-                )
+                <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(key.internal_op_deref_const_6bcd5())
             )
             .is_found(),
             V8_Fatal,
@@ -10990,7 +11050,7 @@ impl OrderedHashTableTest_OrderedNameDictionaryHandlerDeletion_Test {
             OrderedNameDictionaryHandler::FindEntry(
                 isolate,
                 table.internal_op_deref_const_34859(),
-                internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
+                <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(
                     key2.internal_op_deref_const_6bcd5()
                 )
             )
@@ -11002,9 +11062,7 @@ impl OrderedHashTableTest_OrderedNameDictionaryHandlerDeletion_Test {
             OrderedNameDictionaryHandler::FindEntry(
                 isolate,
                 table.internal_op_deref_const_34859(),
-                internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
-                    key.internal_op_deref_const_6bcd5()
-                )
+                <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(key.internal_op_deref_const_6bcd5())
             )
             .is_found(),
             V8_Fatal,
@@ -11022,9 +11080,7 @@ impl OrderedHashTableTest_OrderedNameDictionaryHandlerDeletion_Test {
             OrderedNameDictionaryHandler::FindEntry(
                 isolate,
                 table.internal_op_deref_const_34859(),
-                internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
-                    key.internal_op_deref_const_6bcd5()
-                )
+                <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(key.internal_op_deref_const_6bcd5())
             )
             .is_not_found(),
             V8_Fatal,
@@ -11043,11 +11099,11 @@ pub static OrderedHashTableTest_OrderedNameDictionaryHandlerDeletion_Test_test_i
 
 pub unsafe fn start_OrderedHashTableTest_OrderedNameDictionaryHandlerDeletion_Test_test_info_() {
     *OrderedHashTableTest_OrderedNameDictionaryHandlerDeletion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_349e_4349e);
-        string::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OrderedNameDictionaryHandlerDeletion".as_ptr(),
@@ -11057,7 +11113,7 @@ pub unsafe fn start_OrderedHashTableTest_OrderedNameDictionaryHandlerDeletion_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11069,11 +11125,11 @@ pub unsafe fn start_OrderedHashTableTest_OrderedNameDictionaryHandlerDeletion_Te
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1911,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1911,
             ),
@@ -11092,14 +11148,16 @@ pub unsafe fn start_OrderedHashTableTest_OrderedNameDictionaryHandlerDeletion_Te
 impl OrderedHashTableTest_OrderedNameDictionaryHandlerDeletion_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OrderedHashTableTest_OrderedNameDictionarySetEntry_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -11136,15 +11194,15 @@ pub static OrderedHashTableTest_OrderedNameDictionarySetEntry_Test_VTABLE: rt::C
 impl OrderedHashTableTest_OrderedNameDictionarySetEntry_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const OrderedHashTableTest_OrderedNameDictionarySetEntry_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut dict = OrderedNameDictionary::Allocate(isolate, 2, allocation_type::kYoung).ToHandleChecked();
@@ -11302,11 +11360,11 @@ pub static OrderedHashTableTest_OrderedNameDictionarySetEntry_Test_test_info_: r
 
 pub unsafe fn start_OrderedHashTableTest_OrderedNameDictionarySetEntry_Test_test_info_() {
     *OrderedHashTableTest_OrderedNameDictionarySetEntry_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_51f7_b51f7);
-        string::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OrderedNameDictionarySetEntry".as_ptr(),
@@ -11316,7 +11374,7 @@ pub unsafe fn start_OrderedHashTableTest_OrderedNameDictionarySetEntry_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11328,11 +11386,11 @@ pub unsafe fn start_OrderedHashTableTest_OrderedNameDictionarySetEntry_Test_test
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1953,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1953,
             ),
@@ -11349,14 +11407,16 @@ pub unsafe fn start_OrderedHashTableTest_OrderedNameDictionarySetEntry_Test_test
 impl OrderedHashTableTest_OrderedNameDictionarySetEntry_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OrderedHashTableTest_SmallOrderedNameDictionarySetEntry_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -11393,16 +11453,16 @@ pub static OrderedHashTableTest_SmallOrderedNameDictionarySetEntry_Test_VTABLE: 
 impl OrderedHashTableTest_SmallOrderedNameDictionarySetEntry_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const OrderedHashTableTest_SmallOrderedNameDictionarySetEntry_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut dict =
@@ -11562,11 +11622,11 @@ pub static OrderedHashTableTest_SmallOrderedNameDictionarySetEntry_Test_test_inf
 
 pub unsafe fn start_OrderedHashTableTest_SmallOrderedNameDictionarySetEntry_Test_test_info_() {
     *OrderedHashTableTest_SmallOrderedNameDictionarySetEntry_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_50b0);
-        string::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SmallOrderedNameDictionarySetEntry".as_ptr(),
@@ -11576,7 +11636,7 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedNameDictionarySetEntry_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11588,11 +11648,11 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedNameDictionarySetEntry_Test
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1997,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 1997,
             ),
@@ -11611,14 +11671,16 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedNameDictionarySetEntry_Test
 impl OrderedHashTableTest_SmallOrderedNameDictionarySetEntry_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OrderedHashTableTest_OrderedNameDictionaryDeleteEntry_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -11655,15 +11717,15 @@ pub static OrderedHashTableTest_OrderedNameDictionaryDeleteEntry_Test_VTABLE: rt
 impl OrderedHashTableTest_OrderedNameDictionaryDeleteEntry_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const OrderedHashTableTest_OrderedNameDictionaryDeleteEntry_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut dict = OrderedNameDictionary::Allocate(isolate, 2, allocation_type::kYoung).ToHandleChecked();
@@ -11853,11 +11915,11 @@ pub static OrderedHashTableTest_OrderedNameDictionaryDeleteEntry_Test_test_info_
 
 pub unsafe fn start_OrderedHashTableTest_OrderedNameDictionaryDeleteEntry_Test_test_info_() {
     *OrderedHashTableTest_OrderedNameDictionaryDeleteEntry_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_18ff);
-        string::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OrderedNameDictionaryDeleteEntry".as_ptr(),
@@ -11867,7 +11929,7 @@ pub unsafe fn start_OrderedHashTableTest_OrderedNameDictionaryDeleteEntry_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11879,11 +11941,11 @@ pub unsafe fn start_OrderedHashTableTest_OrderedNameDictionaryDeleteEntry_Test_t
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 2040,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 2040,
             ),
@@ -11902,14 +11964,16 @@ pub unsafe fn start_OrderedHashTableTest_OrderedNameDictionaryDeleteEntry_Test_t
 impl OrderedHashTableTest_OrderedNameDictionaryDeleteEntry_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OrderedHashTableTest_SmallOrderedNameDictionaryDeleteEntry_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -11946,16 +12010,16 @@ pub static OrderedHashTableTest_SmallOrderedNameDictionaryDeleteEntry_Test_VTABL
 impl OrderedHashTableTest_SmallOrderedNameDictionaryDeleteEntry_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const OrderedHashTableTest_SmallOrderedNameDictionaryDeleteEntry_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut dict =
@@ -12134,11 +12198,11 @@ pub static OrderedHashTableTest_SmallOrderedNameDictionaryDeleteEntry_Test_test_
 
 pub unsafe fn start_OrderedHashTableTest_SmallOrderedNameDictionaryDeleteEntry_Test_test_info_() {
     *OrderedHashTableTest_SmallOrderedNameDictionaryDeleteEntry_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1ff2);
-        string::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SmallOrderedNameDictionaryDeleteEntry".as_ptr(),
@@ -12148,7 +12212,7 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedNameDictionaryDeleteEntry_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12160,11 +12224,11 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedNameDictionaryDeleteEntry_T
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 2101,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 2101,
             ),
@@ -12183,7 +12247,9 @@ pub unsafe fn start_OrderedHashTableTest_SmallOrderedNameDictionaryDeleteEntry_T
 impl OrderedHashTableTest_SmallOrderedNameDictionaryDeleteEntry_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -13107,7 +13173,7 @@ pub unsafe fn TestEmptyOrderedHashTable_OrderedNameDictionary(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OrderedHashTableTest_ZeroSizeOrderedHashMap_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -13143,22 +13209,22 @@ pub static OrderedHashTableTest_ZeroSizeOrderedHashMap_Test_VTABLE: rt::Const<(
 impl OrderedHashTableTest_ZeroSizeOrderedHashMap_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const OrderedHashTableTest_ZeroSizeOrderedHashMap_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let ro_roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         let key1 = DirectHandle::<Smi>::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(1), isolate);
         let value1 = DirectHandle::<Smi>::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(1), isolate);
         let empty = Handle::<OrderedHashMap>::internal_new_T_Isolate_ptr_8d6f3(
-            internal_Tagged_c3d49::<OrderedHashMap, Tagged_HeapObject>::internal_new_T_768_ad19d::<OrderedHashMap>(
+            <internal_Tagged_c3d49<OrderedHashMap>>::internal_new_T_768_ad19d::<OrderedHashMap>(
                 ro_roots.empty_ordered_hash_map(),
             ),
             isolate,
@@ -13279,11 +13345,11 @@ pub static OrderedHashTableTest_ZeroSizeOrderedHashMap_Test_test_info_: rt::Late
 
 pub unsafe fn start_OrderedHashTableTest_ZeroSizeOrderedHashMap_Test_test_info_() {
     *OrderedHashTableTest_ZeroSizeOrderedHashMap_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ccdd);
-        string::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ZeroSizeOrderedHashMap".as_ptr(),
@@ -13293,7 +13359,7 @@ pub unsafe fn start_OrderedHashTableTest_ZeroSizeOrderedHashMap_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13305,11 +13371,11 @@ pub unsafe fn start_OrderedHashTableTest_ZeroSizeOrderedHashMap_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 2219,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 2219,
             ),
@@ -13326,14 +13392,16 @@ pub unsafe fn start_OrderedHashTableTest_ZeroSizeOrderedHashMap_Test_test_info_(
 impl OrderedHashTableTest_ZeroSizeOrderedHashMap_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OrderedHashTableTest_ZeroSizeOrderedHashSet_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -13369,22 +13437,22 @@ pub static OrderedHashTableTest_ZeroSizeOrderedHashSet_Test_VTABLE: rt::Const<(
 impl OrderedHashTableTest_ZeroSizeOrderedHashSet_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const OrderedHashTableTest_ZeroSizeOrderedHashSet_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let ro_roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         let key1 = DirectHandle::<Smi>::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(1), isolate);
         DirectHandle::<Smi>::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(1), isolate);
         let empty = Handle::<OrderedHashSet>::internal_new_T_Isolate_ptr_8d6f3(
-            internal_Tagged_c3d49::<OrderedHashSet, Tagged_HeapObject>::internal_new_T_768_ad19d::<OrderedHashSet>(
+            <internal_Tagged_c3d49<OrderedHashSet>>::internal_new_T_768_ad19d::<OrderedHashSet>(
                 ro_roots.empty_ordered_hash_set(),
             ),
             isolate,
@@ -13501,11 +13569,11 @@ pub static OrderedHashTableTest_ZeroSizeOrderedHashSet_Test_test_info_: rt::Late
 
 pub unsafe fn start_OrderedHashTableTest_ZeroSizeOrderedHashSet_Test_test_info_() {
     *OrderedHashTableTest_ZeroSizeOrderedHashSet_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9e7c);
-        string::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ZeroSizeOrderedHashSet".as_ptr(),
@@ -13515,7 +13583,7 @@ pub unsafe fn start_OrderedHashTableTest_ZeroSizeOrderedHashSet_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13527,11 +13595,11 @@ pub unsafe fn start_OrderedHashTableTest_ZeroSizeOrderedHashSet_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 2293,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 2293,
             ),
@@ -13548,14 +13616,16 @@ pub unsafe fn start_OrderedHashTableTest_ZeroSizeOrderedHashSet_Test_test_info_(
 impl OrderedHashTableTest_ZeroSizeOrderedHashSet_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OrderedHashTableTest_ZeroSizeOrderedNameDictionary_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -13592,15 +13662,15 @@ pub static OrderedHashTableTest_ZeroSizeOrderedNameDictionary_Test_VTABLE: rt::C
 impl OrderedHashTableTest_ZeroSizeOrderedNameDictionary_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const OrderedHashTableTest_ZeroSizeOrderedNameDictionary_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let ro_roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
@@ -13622,9 +13692,9 @@ impl OrderedHashTableTest_ZeroSizeOrderedNameDictionary_Test {
         ));
         let details = PropertyDetails::Empty(property_cell_type::kNoCell);
         let empty = Handle::<OrderedNameDictionary>::internal_new_T_Isolate_ptr_8d6f3(
-            internal_Tagged_c3d49::<OrderedNameDictionary, Tagged_HeapObject>::internal_new_T_768_ad19d::<
-                OrderedNameDictionary,
-            >(ro_roots.empty_ordered_property_dictionary()),
+            <internal_Tagged_c3d49<OrderedNameDictionary>>::internal_new_T_768_ad19d::<OrderedNameDictionary>(
+                ro_roots.empty_ordered_property_dictionary(),
+            ),
             isolate,
         );
         let mut dict = empty;
@@ -13703,11 +13773,11 @@ pub static OrderedHashTableTest_ZeroSizeOrderedNameDictionary_Test_test_info_: r
 
 pub unsafe fn start_OrderedHashTableTest_ZeroSizeOrderedNameDictionary_Test_test_info_() {
     *OrderedHashTableTest_ZeroSizeOrderedNameDictionary_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cccc);
-        string::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OrderedHashTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ZeroSizeOrderedNameDictionary".as_ptr(),
@@ -13717,7 +13787,7 @@ pub unsafe fn start_OrderedHashTableTest_ZeroSizeOrderedNameDictionary_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13729,11 +13799,11 @@ pub unsafe fn start_OrderedHashTableTest_ZeroSizeOrderedNameDictionary_Test_test
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 2368,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/orderedhashtable-unittest.cc".as_ptr(),
                 2368,
             ),
@@ -13750,6 +13820,8 @@ pub unsafe fn start_OrderedHashTableTest_ZeroSizeOrderedNameDictionary_Test_test
 impl OrderedHashTableTest_ZeroSizeOrderedNameDictionary_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }

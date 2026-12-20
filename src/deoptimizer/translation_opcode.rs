@@ -79,10 +79,17 @@ pub unsafe fn TranslationOpcodeIsBegin(o: TranslationOpcode) -> bool {
 }
 
 #[inline]
-pub unsafe fn IsTranslationFrameOpcode(o: TranslationOpcode) -> bool { o < kNumTranslationFrameOpcodes }
+pub unsafe fn IsTranslationFrameOpcode(o: TranslationOpcode) -> bool {
+    const { assert!(0 == translation_opcode::INTERPRETED_FRAME_WITH_RETURN) };
+    const { assert!(kNumTranslationJsFrameOpcodes < kNumTranslationFrameOpcodes) };
+    o < kNumTranslationFrameOpcodes
+}
 
 #[inline]
-pub unsafe fn IsTranslationJsFrameOpcode(o: TranslationOpcode) -> bool { o < kNumTranslationJsFrameOpcodes }
+pub unsafe fn IsTranslationJsFrameOpcode(o: TranslationOpcode) -> bool {
+    const { assert!(kNumTranslationJsFrameOpcodes == translation_opcode::CONSTRUCT_CREATE_STUB_FRAME) };
+    o < kNumTranslationJsFrameOpcodes
+}
 
 #[inline]
 pub unsafe fn IsTranslationInterpreterFrameOpcode(o: TranslationOpcode) -> bool {

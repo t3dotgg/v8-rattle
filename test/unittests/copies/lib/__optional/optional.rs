@@ -10,7 +10,7 @@
 
 use crate::imports::__libcpp_verbose_abort_87ddb;
 use crate::lib::__bit_reference::__bit_reference;
-use crate::lib::__functional::function::{__Cr_function_703b7, __policy_storage};
+use crate::lib::__functional::function::__Cr_function_703b7;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::construct_at::__construct_at_string_ptr_i8_array_ref_43;
 use crate::lib::__optional::nullopt_t::nullopt_t;
@@ -34,84 +34,76 @@ use crate::lib::__optional::optional::{
     __Cr___optional_copy_base_function_fn_0_bc7b8, __Cr___optional_copy_base_function_fn_0_c2227,
     __Cr___optional_copy_base_function_fn_0_e64a1, __Cr___optional_copy_base_function_fn_0_ed126,
     __Cr___optional_copy_base_function_fn_0_fdce0, __Cr___optional_destruct_base_48189,
-    __Cr___optional_destruct_base_85709, __Cr___optional_destruct_base_function_fn_0_01867,
-    __Cr___optional_destruct_base_function_fn_0_10e4f, __Cr___optional_destruct_base_function_fn_0_1b078,
-    __Cr___optional_destruct_base_function_fn_0_3c390, __Cr___optional_destruct_base_function_fn_0_512b5,
-    __Cr___optional_destruct_base_function_fn_0_60c72, __Cr___optional_destruct_base_function_fn_0_70bc2,
-    __Cr___optional_destruct_base_function_fn_0_72a52, __Cr___optional_destruct_base_function_fn_0_7bc59,
-    __Cr___optional_destruct_base_function_fn_0_902a8, __Cr___optional_destruct_base_function_fn_0_90999,
-    __Cr___optional_destruct_base_function_fn_0_95980, __Cr___optional_destruct_base_function_fn_0_9752c,
-    __Cr___optional_destruct_base_function_fn_0_98120, __Cr___optional_destruct_base_function_fn_0_a677e,
-    __Cr___optional_destruct_base_function_fn_0_c7ede, __Cr___optional_destruct_base_function_fn_0_cfcf6,
-    __Cr___optional_move_assign_base_0df29, __Cr___optional_move_assign_base_a32dd,
-    __Cr___optional_move_assign_base_function_fn_0_0094f, __Cr___optional_move_assign_base_function_fn_0_126d3,
-    __Cr___optional_move_assign_base_function_fn_0_1c2aa, __Cr___optional_move_assign_base_function_fn_0_412e9,
-    __Cr___optional_move_assign_base_function_fn_0_49beb, __Cr___optional_move_assign_base_function_fn_0_6b195,
-    __Cr___optional_move_assign_base_function_fn_0_7cd99, __Cr___optional_move_assign_base_function_fn_0_80680,
-    __Cr___optional_move_assign_base_function_fn_0_9dd51, __Cr___optional_move_assign_base_function_fn_0_a6278,
-    __Cr___optional_move_assign_base_function_fn_0_a66d8, __Cr___optional_move_assign_base_function_fn_0_bec74,
-    __Cr___optional_move_assign_base_function_fn_0_edbc4, __Cr___optional_move_assign_base_function_fn_0_f07ac,
-    __Cr___optional_move_assign_base_function_fn_0_f25de, __Cr___optional_move_assign_base_function_fn_0_f40e3,
-    __Cr___optional_move_assign_base_function_fn_0_fd59c, __Cr___optional_move_base_function_fn_0_02ecb,
-    __Cr___optional_move_base_function_fn_0_041b3, __Cr___optional_move_base_function_fn_0_05980,
-    __Cr___optional_move_base_function_fn_0_05c26, __Cr___optional_move_base_function_fn_0_3b50f,
-    __Cr___optional_move_base_function_fn_0_4254d, __Cr___optional_move_base_function_fn_0_5708a,
-    __Cr___optional_move_base_function_fn_0_59743, __Cr___optional_move_base_function_fn_0_5ce75,
-    __Cr___optional_move_base_function_fn_0_5dff5, __Cr___optional_move_base_function_fn_0_61f0d,
-    __Cr___optional_move_base_function_fn_0_8f57a, __Cr___optional_move_base_function_fn_0_aeb64,
-    __Cr___optional_move_base_function_fn_0_af260, __Cr___optional_move_base_function_fn_0_c7c1e,
-    __Cr___optional_move_base_function_fn_0_d61fb, __Cr___optional_move_base_function_fn_0_daac4,
-    __Cr___optional_storage_base_Type_ba89e, __Cr___optional_storage_base_function_fn_09bb6,
-    __Cr___optional_storage_base_function_fn_15532, __Cr___optional_storage_base_function_fn_1fc40,
-    __Cr___optional_storage_base_function_fn_21f0c, __Cr___optional_storage_base_function_fn_3a3a3,
-    __Cr___optional_storage_base_function_fn_4f020, __Cr___optional_storage_base_function_fn_5697c,
-    __Cr___optional_storage_base_function_fn_7d85a, __Cr___optional_storage_base_function_fn_7e4cb,
-    __Cr___optional_storage_base_function_fn_7f817, __Cr___optional_storage_base_function_fn_ac99f,
-    __Cr___optional_storage_base_function_fn_d8adc, __Cr___optional_storage_base_function_fn_e6a00,
-    __Cr___optional_storage_base_function_fn_eb569, __Cr___optional_storage_base_function_fn_f2428,
-    __Cr___optional_storage_base_function_fn_f4eef, __Cr___optional_storage_base_function_fn_ffc03,
-    __Cr_optional_15d95, __Cr_optional_695cf, __Cr_optional_function_fn_2e6a5, __Cr_optional_function_fn_4377c,
-    __Cr_optional_function_fn_4b1fc, __Cr_optional_function_fn_50f3d, __Cr_optional_function_fn_67f72,
-    __Cr_optional_function_fn_69778, __Cr_optional_function_fn_75944, __Cr_optional_function_fn_77e64,
-    __Cr_optional_function_fn_968e4, __Cr_optional_function_fn_b643f, __Cr_optional_function_fn_bfe17,
-    __Cr_optional_function_fn_c97fa, __Cr_optional_function_fn_cc838, __Cr_optional_function_fn_d5dcc,
-    __Cr_optional_function_fn_dd1ea, __Cr_optional_function_fn_ec40c, __Cr_optional_function_fn_ecb0b,
-    __optional_copy_assign_base_04ad, __optional_copy_assign_base_1a6c, __optional_copy_assign_base_1bfb,
-    __optional_copy_assign_base_1cc7, __optional_copy_assign_base_23bd, __optional_copy_assign_base_243e,
-    __optional_copy_assign_base_5281, __optional_copy_assign_base_5474, __optional_copy_assign_base_7178,
-    __optional_copy_assign_base_7f57, __optional_copy_assign_base_920b,
-    __optional_copy_assign_base_DictionaryEntry_string_0, __optional_copy_assign_base_Ptr_0,
-    __optional_copy_assign_base_ZoneVector_CopyAssignable_0, __optional_copy_assign_base_ZoneVector_MoveAssignable_0,
-    __optional_copy_assign_base_ZoneVector_NotAssignable_0, __optional_copy_assign_base_a816,
-    __optional_copy_assign_base_acca, __optional_copy_assign_base_c209, __optional_copy_assign_base_c2d9,
-    __optional_copy_assign_base_dd19, __optional_copy_assign_base_f0f6, __optional_copy_assign_base_f6b0,
-    __optional_copy_assign_base_tuple_CopyableAny_0, __optional_copy_assign_base_tuple_CopyableAny_CopyableAny_0,
-    __optional_copy_assign_base_tuple_list_CopyableAny_0, __optional_copy_assign_base_tuple_string_0,
-    __optional_copy_assign_base_tuple_tuple_CopyableAny_0, __optional_copy_base_058c, __optional_copy_base_0771,
-    __optional_copy_base_0b8a, __optional_copy_base_11c0, __optional_copy_base_1235, __optional_copy_base_1867,
-    __optional_copy_base_216e, __optional_copy_base_2377, __optional_copy_base_23fc, __optional_copy_base_32d3,
-    __optional_copy_base_3c76, __optional_copy_base_4d1c, __optional_copy_base_52dd, __optional_copy_base_60df,
-    __optional_copy_base_6437, __optional_copy_base_6a1d, __optional_copy_base_70a9, __optional_copy_base_73cb,
-    __optional_copy_base_7656, __optional_copy_base_7713, __optional_copy_base_7740, __optional_copy_base_7cef,
-    __optional_copy_base_8c96, __optional_copy_base_96f0, __optional_copy_base_9b7d, __optional_copy_base_ASTNode_0,
-    __optional_copy_base_CodeSpaceWriteScope_0, __optional_copy_base_CopyableAny_0,
-    __optional_copy_base_DictionaryEntry_string_0, __optional_copy_base_HandleScope_0, __optional_copy_base_IRObject_0,
-    __optional_copy_base_Input_0, __optional_copy_base_IsolateWrapper_0, __optional_copy_base_PersistentHandlesScope_0,
-    __optional_copy_base_Ptr_0, __optional_copy_base_ZoneVector_CopyAssignable_0,
-    __optional_copy_base_ZoneVector_MoveAssignable_0, __optional_copy_base_ZoneVector_NotAssignable_0,
-    __optional_copy_base_a803, __optional_copy_base_b640, __optional_copy_base_c278, __optional_copy_base_cc07,
-    __optional_copy_base_ce78, __optional_copy_base_d8a0, __optional_copy_base_ddce, __optional_copy_base_e144,
-    __optional_copy_base_e344, __optional_copy_base_e3ee, __optional_copy_base_e828, __optional_copy_base_e86d,
-    __optional_copy_base_f52b, __optional_copy_base_fc64, __optional_copy_base_fe81, __optional_copy_base_feda,
-    __optional_copy_base_list_CopyableAny_0, __optional_copy_base_list_ElementOfImplCorpusType_0,
-    __optional_copy_base_list_i32_0, __optional_copy_base_list_tuple_string_CopyableAny_0,
-    __optional_copy_base_tuple_CopyableAny_0, __optional_copy_base_tuple_CopyableAny_CopyableAny_0,
-    __optional_copy_base_tuple_i32_i32_vector_u8_0, __optional_copy_base_tuple_i32_i32_vector_u8_bool_0,
-    __optional_copy_base_tuple_list_CopyableAny_0, __optional_copy_base_tuple_list_i32_list_i32_0,
-    __optional_copy_base_tuple_string_0, __optional_copy_base_tuple_string_CopyableAny_0,
-    __optional_copy_base_tuple_string_string_0, __optional_copy_base_tuple_tuple_CopyableAny_0,
-    __optional_copy_base_tuple_vector_i32_i32_0, __optional_copy_base_vector_string_0,
-    __optional_destruct_base_tuple_CopyableAny_CopyableAny_0, __optional_destruct_base_tuple_tuple_CopyableAny_0,
+    __Cr___optional_destruct_base_85709, __Cr___optional_move_assign_base_0df29,
+    __Cr___optional_move_assign_base_a32dd, __Cr___optional_move_assign_base_function_fn_0_0094f,
+    __Cr___optional_move_assign_base_function_fn_0_126d3, __Cr___optional_move_assign_base_function_fn_0_1c2aa,
+    __Cr___optional_move_assign_base_function_fn_0_412e9, __Cr___optional_move_assign_base_function_fn_0_49beb,
+    __Cr___optional_move_assign_base_function_fn_0_6b195, __Cr___optional_move_assign_base_function_fn_0_7cd99,
+    __Cr___optional_move_assign_base_function_fn_0_80680, __Cr___optional_move_assign_base_function_fn_0_9dd51,
+    __Cr___optional_move_assign_base_function_fn_0_a6278, __Cr___optional_move_assign_base_function_fn_0_a66d8,
+    __Cr___optional_move_assign_base_function_fn_0_bec74, __Cr___optional_move_assign_base_function_fn_0_edbc4,
+    __Cr___optional_move_assign_base_function_fn_0_f07ac, __Cr___optional_move_assign_base_function_fn_0_f25de,
+    __Cr___optional_move_assign_base_function_fn_0_f40e3, __Cr___optional_move_assign_base_function_fn_0_fd59c,
+    __Cr___optional_move_base_function_fn_0_02ecb, __Cr___optional_move_base_function_fn_0_041b3,
+    __Cr___optional_move_base_function_fn_0_05980, __Cr___optional_move_base_function_fn_0_05c26,
+    __Cr___optional_move_base_function_fn_0_3b50f, __Cr___optional_move_base_function_fn_0_4254d,
+    __Cr___optional_move_base_function_fn_0_5708a, __Cr___optional_move_base_function_fn_0_59743,
+    __Cr___optional_move_base_function_fn_0_5ce75, __Cr___optional_move_base_function_fn_0_5dff5,
+    __Cr___optional_move_base_function_fn_0_61f0d, __Cr___optional_move_base_function_fn_0_8f57a,
+    __Cr___optional_move_base_function_fn_0_aeb64, __Cr___optional_move_base_function_fn_0_af260,
+    __Cr___optional_move_base_function_fn_0_c7c1e, __Cr___optional_move_base_function_fn_0_d61fb,
+    __Cr___optional_move_base_function_fn_0_daac4, __Cr___optional_storage_base_Type_ba89e,
+    __Cr___optional_storage_base_function_fn_09bb6, __Cr___optional_storage_base_function_fn_15532,
+    __Cr___optional_storage_base_function_fn_1fc40, __Cr___optional_storage_base_function_fn_21f0c,
+    __Cr___optional_storage_base_function_fn_3a3a3, __Cr___optional_storage_base_function_fn_4f020,
+    __Cr___optional_storage_base_function_fn_5697c, __Cr___optional_storage_base_function_fn_7d85a,
+    __Cr___optional_storage_base_function_fn_7e4cb, __Cr___optional_storage_base_function_fn_7f817,
+    __Cr___optional_storage_base_function_fn_ac99f, __Cr___optional_storage_base_function_fn_d8adc,
+    __Cr___optional_storage_base_function_fn_e6a00, __Cr___optional_storage_base_function_fn_eb569,
+    __Cr___optional_storage_base_function_fn_f2428, __Cr___optional_storage_base_function_fn_f4eef,
+    __Cr___optional_storage_base_function_fn_ffc03, __Cr_optional_15d95, __Cr_optional_695cf,
+    __Cr_optional_function_fn_2e6a5, __Cr_optional_function_fn_4377c, __Cr_optional_function_fn_4b1fc,
+    __Cr_optional_function_fn_50f3d, __Cr_optional_function_fn_67f72, __Cr_optional_function_fn_69778,
+    __Cr_optional_function_fn_75944, __Cr_optional_function_fn_77e64, __Cr_optional_function_fn_968e4,
+    __Cr_optional_function_fn_b643f, __Cr_optional_function_fn_bfe17, __Cr_optional_function_fn_c97fa,
+    __Cr_optional_function_fn_cc838, __Cr_optional_function_fn_d5dcc, __Cr_optional_function_fn_dd1ea,
+    __Cr_optional_function_fn_ec40c, __Cr_optional_function_fn_ecb0b, __optional_copy_assign_base_04ad,
+    __optional_copy_assign_base_1a6c, __optional_copy_assign_base_1bfb, __optional_copy_assign_base_1cc7,
+    __optional_copy_assign_base_23bd, __optional_copy_assign_base_243e, __optional_copy_assign_base_5281,
+    __optional_copy_assign_base_5474, __optional_copy_assign_base_7178, __optional_copy_assign_base_7f57,
+    __optional_copy_assign_base_920b, __optional_copy_assign_base_DictionaryEntry_string_0,
+    __optional_copy_assign_base_Ptr_0, __optional_copy_assign_base_ZoneVector_CopyAssignable_0,
+    __optional_copy_assign_base_ZoneVector_MoveAssignable_0, __optional_copy_assign_base_ZoneVector_NotAssignable_0,
+    __optional_copy_assign_base_a816, __optional_copy_assign_base_acca, __optional_copy_assign_base_c209,
+    __optional_copy_assign_base_c2d9, __optional_copy_assign_base_dd19, __optional_copy_assign_base_f0f6,
+    __optional_copy_assign_base_f6b0, __optional_copy_assign_base_string_0,
+    __optional_copy_assign_base_tuple_CopyableAny_0, __optional_copy_assign_base_tuple_list_CopyableAny_0,
+    __optional_copy_assign_base_tuple_string_0, __optional_copy_assign_base_tuple_tuple_CopyableAny_0,
+    __optional_copy_base_058c, __optional_copy_base_0771, __optional_copy_base_0b8a, __optional_copy_base_11c0,
+    __optional_copy_base_1235, __optional_copy_base_1867, __optional_copy_base_216e, __optional_copy_base_2377,
+    __optional_copy_base_23fc, __optional_copy_base_32d3, __optional_copy_base_3c76, __optional_copy_base_4d1c,
+    __optional_copy_base_52dd, __optional_copy_base_60df, __optional_copy_base_6437, __optional_copy_base_6a1d,
+    __optional_copy_base_70a9, __optional_copy_base_73cb, __optional_copy_base_7656, __optional_copy_base_7713,
+    __optional_copy_base_7740, __optional_copy_base_7cef, __optional_copy_base_8c96, __optional_copy_base_96f0,
+    __optional_copy_base_9b7d, __optional_copy_base_ASTNode_0, __optional_copy_base_CodeSpaceWriteScope_0,
+    __optional_copy_base_CopyableAny_0, __optional_copy_base_DictionaryEntry_string_0,
+    __optional_copy_base_HandleScope_0, __optional_copy_base_IRObject_0, __optional_copy_base_Input_0,
+    __optional_copy_base_IsolateWrapper_0, __optional_copy_base_PersistentHandlesScope_0, __optional_copy_base_Ptr_0,
+    __optional_copy_base_ZoneVector_CopyAssignable_0, __optional_copy_base_ZoneVector_MoveAssignable_0,
+    __optional_copy_base_ZoneVector_NotAssignable_0, __optional_copy_base_a803, __optional_copy_base_b640,
+    __optional_copy_base_c278, __optional_copy_base_cc07, __optional_copy_base_ce78, __optional_copy_base_d8a0,
+    __optional_copy_base_ddce, __optional_copy_base_e144, __optional_copy_base_e344, __optional_copy_base_e3ee,
+    __optional_copy_base_e828, __optional_copy_base_e86d, __optional_copy_base_f52b, __optional_copy_base_fc64,
+    __optional_copy_base_fe81, __optional_copy_base_feda, __optional_copy_base_list_CopyableAny_0,
+    __optional_copy_base_list_ElementOfImplCorpusType_0, __optional_copy_base_list_i32_0,
+    __optional_copy_base_list_tuple_string_CopyableAny_0, __optional_copy_base_tuple_CopyableAny_0,
+    __optional_copy_base_tuple_CopyableAny_CopyableAny_0, __optional_copy_base_tuple_i32_i32_vector_u8_0,
+    __optional_copy_base_tuple_i32_i32_vector_u8_bool_0, __optional_copy_base_tuple_list_CopyableAny_0,
+    __optional_copy_base_tuple_list_i32_list_i32_0, __optional_copy_base_tuple_string_0,
+    __optional_copy_base_tuple_string_CopyableAny_0, __optional_copy_base_tuple_string_string_0,
+    __optional_copy_base_tuple_tuple_CopyableAny_0, __optional_copy_base_tuple_vector_i32_i32_0,
+    __optional_copy_base_vector_string_0, __optional_destruct_base_DictionaryEntry_string_0,
+    __optional_destruct_base_tuple_string_0, __optional_destruct_base_tuple_tuple_CopyableAny_0,
     __optional_move_assign_base_01dc, __optional_move_assign_base_1a10, __optional_move_assign_base_30da,
     __optional_move_assign_base_3fb8, __optional_move_assign_base_49fb, __optional_move_assign_base_55de,
     __optional_move_assign_base_6b1f, __optional_move_assign_base_709d, __optional_move_assign_base_7667,
@@ -121,7 +113,7 @@ use crate::lib::__optional::optional::{
     __optional_move_assign_base_ZoneVector_NotAssignable_0, __optional_move_assign_base_ad9a,
     __optional_move_assign_base_adb3, __optional_move_assign_base_cb29, __optional_move_assign_base_d263,
     __optional_move_assign_base_dafe, __optional_move_assign_base_df90, __optional_move_assign_base_e2f4,
-    __optional_move_assign_base_tuple_CopyableAny_0, __optional_move_assign_base_tuple_CopyableAny_CopyableAny_0,
+    __optional_move_assign_base_string_0, __optional_move_assign_base_tuple_CopyableAny_0,
     __optional_move_assign_base_tuple_list_CopyableAny_0, __optional_move_assign_base_tuple_string_0,
     __optional_move_assign_base_tuple_tuple_CopyableAny_0, __optional_move_base_033c, __optional_move_base_05eb,
     __optional_move_base_0988, __optional_move_base_0b0c, __optional_move_base_0cf0, __optional_move_base_193f,
@@ -144,24 +136,23 @@ use crate::lib::__optional::optional::{
     __optional_move_base_ef49, __optional_move_base_ef52, __optional_move_base_list_CopyableAny_0,
     __optional_move_base_list_ElementOfImplCorpusType_0, __optional_move_base_list_i32_0,
     __optional_move_base_list_tuple_i8_0, __optional_move_base_list_tuple_string_CopyableAny_0,
-    __optional_move_base_string_0, __optional_move_base_tuple_CopyableAny_0,
-    __optional_move_base_tuple_CopyableAny_CopyableAny_0, __optional_move_base_tuple_i32_i32_vector_u8_0,
-    __optional_move_base_tuple_i32_i32_vector_u8_bool_0, __optional_move_base_tuple_list_CopyableAny_0,
-    __optional_move_base_tuple_list_i32_list_i32_0, __optional_move_base_tuple_string_0,
-    __optional_move_base_tuple_string_CopyableAny_0, __optional_move_base_tuple_string_string_0,
-    __optional_move_base_tuple_tuple_CopyableAny_0, __optional_move_base_tuple_vector_i32_i32_0,
-    __optional_move_base_vector_Edge_0, __optional_move_base_vector_i32_0, __optional_move_base_vector_string_0,
-    __optional_move_base_vector_u16_0, __optional_move_base_vector_u8_0, __optional_storage_base_0265,
-    __optional_storage_base_08e8, __optional_storage_base_0aaf, __optional_storage_base_1884,
-    __optional_storage_base_2588, __optional_storage_base_2626, __optional_storage_base_2c9d,
-    __optional_storage_base_3141, __optional_storage_base_3e12, __optional_storage_base_4445,
-    __optional_storage_base_48e0, __optional_storage_base_58c0, __optional_storage_base_5af7,
-    __optional_storage_base_5d93, __optional_storage_base_5ded, __optional_storage_base_5e5a,
-    __optional_storage_base_5eee, __optional_storage_base_624d, __optional_storage_base_671f,
-    __optional_storage_base_8018, __optional_storage_base_8259, __optional_storage_base_8493,
-    __optional_storage_base_9025, __optional_storage_base_94cd, __optional_storage_base_977b,
-    __optional_storage_base_99a1, __optional_storage_base_9c54, __optional_storage_base_ASTNode,
-    __optional_storage_base_CodeSpaceWriteScope, __optional_storage_base_CopyableAny,
+    __optional_move_base_tuple_CopyableAny_0, __optional_move_base_tuple_CopyableAny_CopyableAny_0,
+    __optional_move_base_tuple_i32_i32_vector_u8_0, __optional_move_base_tuple_i32_i32_vector_u8_bool_0,
+    __optional_move_base_tuple_list_CopyableAny_0, __optional_move_base_tuple_list_i32_list_i32_0,
+    __optional_move_base_tuple_string_0, __optional_move_base_tuple_string_CopyableAny_0,
+    __optional_move_base_tuple_string_string_0, __optional_move_base_tuple_tuple_CopyableAny_0,
+    __optional_move_base_tuple_vector_i32_i32_0, __optional_move_base_vector_Edge_0, __optional_move_base_vector_i32_0,
+    __optional_move_base_vector_string_0, __optional_move_base_vector_u16_0, __optional_move_base_vector_u8_0,
+    __optional_storage_base_0265, __optional_storage_base_08e8, __optional_storage_base_0aaf,
+    __optional_storage_base_1884, __optional_storage_base_2588, __optional_storage_base_2626,
+    __optional_storage_base_2c9d, __optional_storage_base_3141, __optional_storage_base_3e12,
+    __optional_storage_base_4445, __optional_storage_base_48e0, __optional_storage_base_58c0,
+    __optional_storage_base_5af7, __optional_storage_base_5d93, __optional_storage_base_5ded,
+    __optional_storage_base_5e5a, __optional_storage_base_5eee, __optional_storage_base_624d,
+    __optional_storage_base_671f, __optional_storage_base_8018, __optional_storage_base_8259,
+    __optional_storage_base_8493, __optional_storage_base_9025, __optional_storage_base_94cd,
+    __optional_storage_base_977b, __optional_storage_base_99a1, __optional_storage_base_9c54,
+    __optional_storage_base_ASTNode, __optional_storage_base_CodeSpaceWriteScope, __optional_storage_base_CopyableAny,
     __optional_storage_base_DictionaryEntry_string, __optional_storage_base_HandleScope,
     __optional_storage_base_Handle_Object, __optional_storage_base_IRObject, __optional_storage_base_Input,
     __optional_storage_base_IsolateWrapper, __optional_storage_base_PersistentHandlesScope,
@@ -188,9 +179,9 @@ use crate::lib::__optional::optional::{
     optional_DictionaryEntry_string, optional_DictionaryEntry_vector_i32, optional_DictionaryEntry_vector_u16,
     optional_DictionaryEntry_vector_u8, optional_Ptr, optional_ZoneVector_CopyAssignable,
     optional_ZoneVector_MoveAssignable, optional_ZoneVector_NotAssignable, optional_ZoneVector_Trivial, optional_a01f,
-    optional_b87e, optional_c6bf, optional_cdad, optional_d6a1, optional_e311, optional_ef67, optional_string_view,
-    optional_tuple_CopyableAny, optional_tuple_CopyableAny_CopyableAny, optional_tuple_list_CopyableAny,
-    optional_tuple_string, optional_tuple_tuple_CopyableAny,
+    optional_b87e, optional_c6bf, optional_cdad, optional_d6a1, optional_e311, optional_ef67, optional_string,
+    optional_string_view, optional_tuple_CopyableAny, optional_tuple_list_CopyableAny, optional_tuple_string,
+    optional_tuple_tuple_CopyableAny,
 };
 use crate::lib::__utility::in_place::{in_place, in_place_index_t, in_place_t};
 use crate::lib::__vector::vector::{
@@ -207,13 +198,14 @@ use crate::lib::list::{
     list_i32, list_tuple_ElementOfImplCorpusType_u8, list_tuple_i8, list_tuple_string_CopyableAny,
     list_tuple_u8_ElementOfImplCorpusType,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::third_party::abseil_cpp::absl::types::span::Span;
 use crate::lib::tuple::{
-    __Cr_tuple_273e7, __Cr_tuple_39ed7, tuple_1705, tuple_292b, tuple_4b37, tuple_5abf, tuple_5bd2, tuple_7018,
-    tuple_8356, tuple_8723, tuple_ASTNode_CopyableAny_CopyableAny, tuple_CopyableAny_7dda, tuple_CopyableAny_aefe,
-    tuple_b38f, tuple_c20e, tuple_cefd, tuple_d73d, tuple_fff1, tuple_i32_i32_vector_u8, tuple_i32_i32_vector_u8_bool,
-    tuple_list_i32_list_i32, tuple_string_CopyableAny, tuple_string_string, tuple_vector_i32_i32,
+    __Cr_tuple_39ed7, tuple_1705, tuple_292b, tuple_4b37, tuple_5abf, tuple_5bd2, tuple_7018, tuple_8356, tuple_8723,
+    tuple_ASTNode_CopyableAny_CopyableAny, tuple_CopyableAny_7dda, tuple_CopyableAny_CopyableAny,
+    tuple_CopyableAny_aefe, tuple_b38f, tuple_c20e, tuple_cefd, tuple_d73d, tuple_fff1, tuple_i32_i32_vector_u8,
+    tuple_i32_i32_vector_u8_bool, tuple_list_i32_list_i32, tuple_string_CopyableAny, tuple_string_string,
+    tuple_vector_i32_i32,
 };
 use crate::lib::variant::{
     variant_00fe, variant_37e9, variant_CopyableAny_dc04, variant_CopyableAny_f486, variant_d3fa, variant_e1d0,
@@ -260,7 +252,6 @@ use crate::test_::unittests::copies::lib::__memory::construct_at::{
     __construct_at_function_fn_ff84, __construct_at_i32_usize_ref_i32_ptr, __construct_at_string_view_0e96,
 };
 use crate::test_::unittests::copies::lib::list::list_24c3;
-use crate::test_::unittests::copies::lib::tuple::__tuple_impl_d752;
 use crate::test_::unittests::copies::lib::variant::{variant_09ab, variant_1f78};
 use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::{
     Assembler_GraphVisitor_01e4, Assembler_GraphVisitor_04bb, Assembler_GraphVisitor_1320, Assembler_GraphVisitor_4f84,
@@ -305,24 +296,31 @@ impl __Cr___optional_destruct_base_85709<CopyableAny> {
     }
 }
 
-impl __Cr___optional_destruct_base_85709<DictionaryEntry<string>> {
+impl __optional_destruct_base_DictionaryEntry_string_0 {
     #[inline]
     pub unsafe fn __Cr_dtor_fd549(this: *mut Self) {
         if (*this).__engaged_ {
-            DictionaryEntry::<string>::internal_dtor_a576f(&raw mut (*this).__val_);
+            DictionaryEntry::<basic_string<i8>>::internal_dtor_a576f(&raw mut (*this).__val_);
         }
     }
 
     #[inline]
-    pub unsafe fn ctor_DictionaryEntry_string(this: *mut Self, p1: in_place_t, __args: *mut DictionaryEntry<string>) {
-        DictionaryEntry::<string>::internal_ctor_DictionaryEntry_string_ref_722f1(&raw mut (*this).__val_, __args);
+    pub unsafe fn ctor_DictionaryEntry_string(
+        this: *mut Self,
+        p1: in_place_t,
+        __args: *mut DictionaryEntry<basic_string<i8>>,
+    ) {
+        DictionaryEntry::<basic_string<i8>>::internal_ctor_DictionaryEntry_string_ref_722f1(
+            &raw mut (*this).__val_,
+            __args,
+        );
         (*this).__engaged_ = true;
     }
 
     #[inline]
     pub unsafe fn __Cr_reset_33731(this: *mut Self) {
         if (*this).__engaged_ {
-            DictionaryEntry::<string>::internal_dtor_a576f(&raw mut (*this).__val_);
+            DictionaryEntry::<basic_string<i8>>::internal_dtor_a576f(&raw mut (*this).__val_);
             (*this).__engaged_ = false;
         }
     }
@@ -381,238 +379,194 @@ impl __Cr___optional_destruct_base_85709<IRObject> {
     }
 }
 
-impl __Cr___optional_destruct_base_function_fn_0_90999 {
+impl __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_map_string_Value>> {
     #[inline]
     pub unsafe fn __Cr_dtor_09a28(this: *mut Self) {
         if (*this).__engaged_ {
-            __Cr_function_703b7::<*mut vector_map_string_Value, *const __policy_storage>::__Cr_dtor_b3b58(
-                &raw mut (*this).__val_,
-            );
+            <__Cr_function_703b7<*mut vector_map_string_Value>>::__Cr_dtor_b3b58(&raw mut (*this).__val_);
         }
     }
 }
 
-impl __Cr___optional_destruct_base_function_fn_0_7bc59 {
+impl __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_set_i32>> {
     #[inline]
     pub unsafe fn __Cr_dtor_fc3ad(this: *mut Self) {
         if (*this).__engaged_ {
-            __Cr_function_703b7::<*mut vector_set_i32, *const __policy_storage>::__Cr_dtor_84df3(
-                &raw mut (*this).__val_,
-            );
+            <__Cr_function_703b7<*mut vector_set_i32>>::__Cr_dtor_84df3(&raw mut (*this).__val_);
         }
     }
 }
 
-impl __Cr___optional_destruct_base_function_fn_0_60c72 {
+impl __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_string>> {
     #[inline]
     pub unsafe fn __Cr_dtor_3fe2f(this: *mut Self) {
         if (*this).__engaged_ {
-            __Cr_function_703b7::<*mut vector_string, *const __policy_storage>::__Cr_dtor_a99a7(
-                &raw mut (*this).__val_,
-            );
+            <__Cr_function_703b7<*mut vector_string>>::__Cr_dtor_a99a7(&raw mut (*this).__val_);
         }
     }
 
     #[inline]
     pub unsafe fn __Cr_reset_a4f54(this: *mut Self) {
         if (*this).__engaged_ {
-            __Cr_function_703b7::<*mut vector_string, *const __policy_storage>::__Cr_dtor_a99a7(
-                &raw mut (*this).__val_,
-            );
+            <__Cr_function_703b7<*mut vector_string>>::__Cr_dtor_a99a7(&raw mut (*this).__val_);
             (*this).__engaged_ = false;
         }
     }
 }
 
-impl __Cr___optional_destruct_base_function_fn_0_72a52 {
+impl __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_Value>> {
     #[inline]
     pub unsafe fn __Cr_dtor_f918c(this: *mut Self) {
         if (*this).__engaged_ {
-            __Cr_function_703b7::<*mut vector_vector_Value, *const __policy_storage>::__Cr_dtor_cde0d(
-                &raw mut (*this).__val_,
-            );
+            <__Cr_function_703b7<*mut vector_vector_Value>>::__Cr_dtor_cde0d(&raw mut (*this).__val_);
         }
     }
 }
 
-impl __Cr___optional_destruct_base_function_fn_0_10e4f {
+impl __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_i32>> {
     #[inline]
     pub unsafe fn __Cr_dtor_1c392(this: *mut Self) {
         if (*this).__engaged_ {
-            __Cr_function_703b7::<*mut vector_vector_i32, *const __policy_storage>::__Cr_dtor_f21ab(
-                &raw mut (*this).__val_,
-            );
+            <__Cr_function_703b7<*mut vector_vector_i32>>::__Cr_dtor_f21ab(&raw mut (*this).__val_);
         }
     }
 
     #[inline]
     pub unsafe fn __Cr_reset_cd5d6(this: *mut Self) {
         if (*this).__engaged_ {
-            __Cr_function_703b7::<*mut vector_vector_i32, *const __policy_storage>::__Cr_dtor_f21ab(
-                &raw mut (*this).__val_,
-            );
+            <__Cr_function_703b7<*mut vector_vector_i32>>::__Cr_dtor_f21ab(&raw mut (*this).__val_);
             (*this).__engaged_ = false;
         }
     }
 }
 
-impl __Cr___optional_destruct_base_function_fn_0_95980 {
+impl __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_u8>> {
     #[inline]
     pub unsafe fn __Cr_dtor_4d9cc(this: *mut Self) {
         if (*this).__engaged_ {
-            __Cr_function_703b7::<*mut vector_vector_u8, *const __policy_storage>::__Cr_dtor_ec233(
-                &raw mut (*this).__val_,
-            );
+            <__Cr_function_703b7<*mut vector_vector_u8>>::__Cr_dtor_ec233(&raw mut (*this).__val_);
         }
     }
 
     #[inline]
     pub unsafe fn __Cr_dtor_15226(this: *mut Self) {
         if (*this).__engaged_ {
-            __Cr_function_703b7::<*mut vector_vector_u8, *const __policy_storage>::__Cr_dtor_3c874(
-                &raw mut (*this).__val_,
-            );
+            <__Cr_function_703b7<*mut vector_vector_u8>>::__Cr_dtor_3c874(&raw mut (*this).__val_);
         }
     }
 
     #[inline]
     pub unsafe fn __Cr_reset_b330b(this: *mut Self) {
         if (*this).__engaged_ {
-            __Cr_function_703b7::<*mut vector_vector_u8, *const __policy_storage>::__Cr_dtor_ec233(
-                &raw mut (*this).__val_,
-            );
+            <__Cr_function_703b7<*mut vector_vector_u8>>::__Cr_dtor_ec233(&raw mut (*this).__val_);
             (*this).__engaged_ = false;
         }
     }
 }
 
-impl __Cr___optional_destruct_base_function_fn_0_01867 {
+impl __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_u16>> {
     #[inline]
     pub unsafe fn __Cr_dtor_1703b(this: *mut Self) {
         if (*this).__engaged_ {
-            __Cr_function_703b7::<*mut vector_vector_u16, *const __policy_storage>::__Cr_dtor_fd2cf(
-                &raw mut (*this).__val_,
-            );
+            <__Cr_function_703b7<*mut vector_vector_u16>>::__Cr_dtor_fd2cf(&raw mut (*this).__val_);
         }
     }
 
     #[inline]
     pub unsafe fn __Cr_reset_3a3ee(this: *mut Self) {
         if (*this).__engaged_ {
-            __Cr_function_703b7::<*mut vector_vector_u16, *const __policy_storage>::__Cr_dtor_fd2cf(
-                &raw mut (*this).__val_,
-            );
+            <__Cr_function_703b7<*mut vector_vector_u16>>::__Cr_dtor_fd2cf(&raw mut (*this).__val_);
             (*this).__engaged_ = false;
         }
     }
 }
 
-impl __Cr___optional_destruct_base_function_fn_0_cfcf6 {
+impl __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_DriverActionSpec>> {
     #[inline]
     pub unsafe fn __Cr_dtor_b92fc(this: *mut Self) {
         if (*this).__engaged_ {
-            __Cr_function_703b7::<*mut vector_vector_DriverActionSpec, *const __policy_storage>::__Cr_dtor_b8bdb(
-                &raw mut (*this).__val_,
-            );
+            <__Cr_function_703b7<*mut vector_vector_DriverActionSpec>>::__Cr_dtor_b8bdb(&raw mut (*this).__val_);
         }
     }
 }
 
-impl __Cr___optional_destruct_base_function_fn_0_902a8 {
+impl __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_EdgeSpec>> {
     #[inline]
     pub unsafe fn __Cr_dtor_2851c(this: *mut Self) {
         if (*this).__engaged_ {
-            __Cr_function_703b7::<*mut vector_vector_EdgeSpec, *const __policy_storage>::__Cr_dtor_9bed1(
-                &raw mut (*this).__val_,
-            );
+            <__Cr_function_703b7<*mut vector_vector_EdgeSpec>>::__Cr_dtor_9bed1(&raw mut (*this).__val_);
         }
     }
 }
 
-impl __Cr___optional_destruct_base_function_fn_0_1b078 {
+impl __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_SourceModuleSpec>> {
     #[inline]
     pub unsafe fn __Cr_dtor_214f4(this: *mut Self) {
         if (*this).__engaged_ {
-            __Cr_function_703b7::<*mut vector_vector_SourceModuleSpec, *const __policy_storage>::__Cr_dtor_b23df(
-                &raw mut (*this).__val_,
-            );
+            <__Cr_function_703b7<*mut vector_vector_SourceModuleSpec>>::__Cr_dtor_b23df(&raw mut (*this).__val_);
         }
     }
 }
 
-impl __Cr___optional_destruct_base_function_fn_0_512b5 {
+impl __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_StmtSpec>> {
     #[inline]
     pub unsafe fn __Cr_dtor_7c01a(this: *mut Self) {
         if (*this).__engaged_ {
-            __Cr_function_703b7::<*mut vector_vector_StmtSpec, *const __policy_storage>::__Cr_dtor_4a5cc(
-                &raw mut (*this).__val_,
-            );
+            <__Cr_function_703b7<*mut vector_vector_StmtSpec>>::__Cr_dtor_4a5cc(&raw mut (*this).__val_);
         }
     }
 }
 
-impl __Cr___optional_destruct_base_function_fn_0_9752c {
+impl __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_FuzzBinopOp>> {
     #[inline]
     pub unsafe fn __Cr_dtor_f98b3(this: *mut Self) {
         if (*this).__engaged_ {
-            __Cr_function_703b7::<*mut vector_vector_FuzzBinopOp, *const __policy_storage>::__Cr_dtor_b8bab(
-                &raw mut (*this).__val_,
-            );
+            <__Cr_function_703b7<*mut vector_vector_FuzzBinopOp>>::__Cr_dtor_b8bab(&raw mut (*this).__val_);
         }
     }
 }
 
-impl __Cr___optional_destruct_base_function_fn_0_98120 {
+impl __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_FieldType>> {
     #[inline]
     pub unsafe fn __Cr_dtor_957ea(this: *mut Self) {
         if (*this).__engaged_ {
-            __Cr_function_703b7::<*mut vector_vector_FieldType, *const __policy_storage>::__Cr_dtor_83280(
-                &raw mut (*this).__val_,
-            );
+            <__Cr_function_703b7<*mut vector_vector_FieldType>>::__Cr_dtor_83280(&raw mut (*this).__val_);
         }
     }
 }
 
-impl __Cr___optional_destruct_base_function_fn_0_70bc2 {
+impl __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_Module>> {
     #[inline]
     pub unsafe fn __Cr_dtor_cf13e(this: *mut Self) {
         if (*this).__engaged_ {
-            __Cr_function_703b7::<*mut vector_vector_Module, *const __policy_storage>::__Cr_dtor_5a5ec(
-                &raw mut (*this).__val_,
-            );
+            <__Cr_function_703b7<*mut vector_vector_Module>>::__Cr_dtor_5a5ec(&raw mut (*this).__val_);
         }
     }
 }
 
-impl __Cr___optional_destruct_base_function_fn_0_c7ede {
+impl __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_RecursionGroup>> {
     #[inline]
     pub unsafe fn __Cr_dtor_da15e(this: *mut Self) {
         if (*this).__engaged_ {
-            __Cr_function_703b7::<*mut vector_vector_RecursionGroup, *const __policy_storage>::__Cr_dtor_e761d(
-                &raw mut (*this).__val_,
-            );
+            <__Cr_function_703b7<*mut vector_vector_RecursionGroup>>::__Cr_dtor_e761d(&raw mut (*this).__val_);
         }
     }
 }
 
-impl __Cr___optional_destruct_base_function_fn_0_3c390 {
+impl __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_SubType>> {
     #[inline]
     pub unsafe fn __Cr_dtor_eb5ce(this: *mut Self) {
         if (*this).__engaged_ {
-            __Cr_function_703b7::<*mut vector_vector_SubType, *const __policy_storage>::__Cr_dtor_ffb95(
-                &raw mut (*this).__val_,
-            );
+            <__Cr_function_703b7<*mut vector_vector_SubType>>::__Cr_dtor_ffb95(&raw mut (*this).__val_);
         }
     }
 }
 
-impl __Cr___optional_destruct_base_function_fn_0_a677e {
+impl __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_ValType>> {
     #[inline]
     pub unsafe fn __Cr_dtor_b5f66(this: *mut Self) {
         if (*this).__engaged_ {
-            __Cr_function_703b7::<*mut vector_vector_ValType, *const __policy_storage>::__Cr_dtor_c7d02(
-                &raw mut (*this).__val_,
-            );
+            <__Cr_function_703b7<*mut vector_vector_ValType>>::__Cr_dtor_c7d02(&raw mut (*this).__val_);
         }
     }
 }
@@ -784,34 +738,37 @@ impl __Cr___optional_destruct_base_85709<tuple_CopyableAny_aefe> {
     }
 }
 
-impl __optional_destruct_base_tuple_CopyableAny_CopyableAny_0 {
+impl __Cr___optional_destruct_base_85709<tuple_CopyableAny_CopyableAny> {
     #[inline]
     pub unsafe fn __Cr_dtor_19aaf(this: *mut Self) {
         if (*this).__engaged_ {
-            __Cr_tuple_273e7::<CopyableAny, CopyableAny, __tuple_impl_d752>::__Cr_dtor_abd5e(&raw mut (*this).__val_);
+            tuple_CopyableAny_CopyableAny::__Cr_dtor_abd5e(&raw mut (*this).__val_);
         }
     }
 
     #[inline]
-    pub unsafe fn new_cca2(
-        p1: in_place_t,
-        __args: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
-    ) -> Self {
-        Self { __val_: __Cr_tuple_273e7::<CopyableAny, CopyableAny, __tuple_impl_d752>::__Cr_new_tuple_CopyableAny_CopyableAny_ref_02ceb(__args), __engaged_: true }
+    pub unsafe fn new_cca2(p1: in_place_t, __args: *mut tuple_CopyableAny_CopyableAny) -> Self {
+        Self {
+            __val_: tuple_CopyableAny_CopyableAny::__Cr_new_tuple_CopyableAny_CopyableAny_ref_02ceb(__args),
+            __engaged_: true,
+        }
     }
 
     #[inline]
     pub unsafe fn new_tuple_CopyableAny_CopyableAny(
         p1: in_place_t,
-        __args: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
+        __args: *mut tuple_CopyableAny_CopyableAny,
     ) -> Self {
-        Self { __val_: __Cr_tuple_273e7::<CopyableAny, CopyableAny, __tuple_impl_d752>::__Cr_new_tuple_CopyableAny_CopyableAny_ref_93e4a(__args), __engaged_: true }
+        Self {
+            __val_: tuple_CopyableAny_CopyableAny::__Cr_new_tuple_CopyableAny_CopyableAny_ref_93e4a(__args),
+            __engaged_: true,
+        }
     }
 
     #[inline]
     pub unsafe fn __Cr_reset_d201a(this: *mut Self) {
         if (*this).__engaged_ {
-            __Cr_tuple_273e7::<CopyableAny, CopyableAny, __tuple_impl_d752>::__Cr_dtor_abd5e(&raw mut (*this).__val_);
+            tuple_CopyableAny_CopyableAny::__Cr_dtor_abd5e(&raw mut (*this).__val_);
             (*this).__engaged_ = false;
         }
     }
@@ -1313,11 +1270,11 @@ impl __Cr___optional_destruct_base_85709<tuple_string_string> {
     }
 }
 
-impl __Cr___optional_destruct_base_85709<__Cr_tuple_39ed7<string>> {
+impl __optional_destruct_base_tuple_string_0 {
     #[inline]
     pub unsafe fn __Cr_dtor_80934(this: *mut Self) {
         if (*this).__engaged_ {
-            __Cr_tuple_39ed7::<string>::__Cr_dtor_2d73a(&raw mut (*this).__val_);
+            __Cr_tuple_39ed7::<basic_string<i8>>::__Cr_dtor_2d73a(&raw mut (*this).__val_);
         }
     }
 
@@ -1325,9 +1282,9 @@ impl __Cr___optional_destruct_base_85709<__Cr_tuple_39ed7<string>> {
     pub unsafe fn __Cr_ctor_tuple_string_ref_in_place_t_tuple_string_ref_96_82ddb(
         this: *mut Self,
         p1: in_place_t,
-        __args: *const __Cr_tuple_39ed7<string>,
+        __args: *const __Cr_tuple_39ed7<basic_string<i8>>,
     ) {
-        __Cr_tuple_39ed7::<string>::__Cr_ctor_tuple_string_ref_07300(&raw mut (*this).__val_, __args);
+        __Cr_tuple_39ed7::<basic_string<i8>>::__Cr_ctor_tuple_string_ref_07300(&raw mut (*this).__val_, __args);
         (*this).__engaged_ = true;
     }
 
@@ -1335,15 +1292,15 @@ impl __Cr___optional_destruct_base_85709<__Cr_tuple_39ed7<string>> {
     pub unsafe fn __Cr_ctor_tuple_string_ref_in_place_t_tuple_string_ref_96_71c33(
         this: *mut Self,
         p1: in_place_t,
-        __args: *mut __Cr_tuple_39ed7<string>,
+        __args: *mut __Cr_tuple_39ed7<basic_string<i8>>,
     ) {
-        __Cr_tuple_39ed7::<string>::__Cr_ctor_tuple_string_ref_07300(&raw mut (*this).__val_, __args);
+        __Cr_tuple_39ed7::<basic_string<i8>>::__Cr_ctor_tuple_string_ref_07300(&raw mut (*this).__val_, __args);
         (*this).__engaged_ = true;
     }
 
     #[inline]
-    pub unsafe fn ctor_tuple_string(this: *mut Self, p1: in_place_t, __args: *mut __Cr_tuple_39ed7<string>) {
-        __Cr_tuple_39ed7::<string>::__Cr_ctor_tuple_string_ref_0aaaf(&raw mut (*this).__val_, __args);
+    pub unsafe fn ctor_tuple_string(this: *mut Self, p1: in_place_t, __args: *mut __Cr_tuple_39ed7<basic_string<i8>>) {
+        __Cr_tuple_39ed7::<basic_string<i8>>::__Cr_ctor_tuple_string_ref_0aaaf(&raw mut (*this).__val_, __args);
         (*this).__engaged_ = true;
     }
 }
@@ -2047,10 +2004,10 @@ impl __Cr___optional_destruct_base_85709<list_i32> {
     }
 }
 
-impl __Cr___optional_destruct_base_48189<Span<IRObject, *const IRObject>> {
+impl __Cr___optional_destruct_base_48189<Span<IRObject>> {
     #[inline]
     pub unsafe fn new_vector_IRObject_ref(p1: in_place_t, __args: *const vector_IRObject) -> Self {
-        Self { __val_: Span::<IRObject, *const IRObject>::new_T_247(__args), __engaged_: true }
+        Self { __val_: <Span<IRObject>>::new_T_247(__args), __engaged_: true }
     }
 }
 
@@ -2065,9 +2022,7 @@ impl __optional_storage_base_Span_const_IRObject {
     #[inline]
     pub unsafe fn new_in_place_t_vector_IRObject_ref(p1: in_place_t, p2: *const vector_IRObject) -> Self {
         Self {
-            base: __Cr___optional_destruct_base_48189::<Span<IRObject, *const IRObject>>::new_vector_IRObject_ref(
-                p1, p2,
-            ),
+            base: __Cr___optional_destruct_base_48189::<Span<IRObject>>::new_vector_IRObject_ref(p1, p2),
             _of: std::marker::PhantomData,
         }
     }
@@ -2122,10 +2077,10 @@ impl __optional_storage_base_DictionaryEntry_string {
     pub unsafe fn ctor_in_place_t_DictionaryEntry_string_ref(
         this: *mut Self,
         p1: in_place_t,
-        p2: *mut DictionaryEntry<string>,
+        p2: *mut DictionaryEntry<basic_string<i8>>,
     ) {
-        __Cr___optional_destruct_base_85709::<DictionaryEntry<string>>::ctor_DictionaryEntry_string(
-            this as *mut __Cr___optional_destruct_base_85709<DictionaryEntry<string>>,
+        __optional_destruct_base_DictionaryEntry_string_0::ctor_DictionaryEntry_string(
+            this as *mut __optional_destruct_base_DictionaryEntry_string_0,
             p1,
             p2,
         );
@@ -2133,19 +2088,22 @@ impl __optional_storage_base_DictionaryEntry_string {
 
     #[inline]
     pub unsafe fn __Cr_dtor_c7c7f(this: *mut Self) {
-        __Cr___optional_destruct_base_85709::<DictionaryEntry<string>>::__Cr_dtor_fd549(
-            this as *mut __Cr___optional_destruct_base_85709<DictionaryEntry<string>>,
+        __optional_destruct_base_DictionaryEntry_string_0::__Cr_dtor_fd549(
+            this as *mut __optional_destruct_base_DictionaryEntry_string_0,
         );
     }
 
     #[inline]
-    pub unsafe fn __construct_DictionaryEntry_string_ref(this: *mut Self, __args: *const DictionaryEntry<string>) {
+    pub unsafe fn __construct_DictionaryEntry_string_ref(
+        this: *mut Self,
+        __args: *const DictionaryEntry<basic_string<i8>>,
+    ) {
         __construct_at_75fe(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
     }
 
     #[inline]
-    pub unsafe fn __construct_DictionaryEntry_string(this: *mut Self, __args: *mut DictionaryEntry<string>) {
+    pub unsafe fn __construct_DictionaryEntry_string(this: *mut Self, __args: *mut DictionaryEntry<basic_string<i8>>) {
         __construct_at_468a(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
     }
@@ -2171,14 +2129,14 @@ impl __optional_storage_base_DictionaryEntry_string {
     ) {
         if (*this).base.__engaged_ == Self::__Cr_has_value_const_c7ad7(__opt as *const Self) {
             if (*this).base.__engaged_ {
-                DictionaryEntry::<string>::internal_op_assign_DictionaryEntry_string_ref_ce695(
+                DictionaryEntry::<basic_string<i8>>::internal_op_assign_DictionaryEntry_string_ref_ce695(
                     &raw mut (*this).base.__val_,
                     Self::__Cr___get_7d6cb(__opt as *mut Self),
                 );
             }
         } else if (*this).base.__engaged_ {
-            __Cr___optional_destruct_base_85709::<DictionaryEntry<string>>::__Cr_reset_33731(
-                this as *mut __Cr___optional_destruct_base_85709<DictionaryEntry<string>>,
+            __optional_destruct_base_DictionaryEntry_string_0::__Cr_reset_33731(
+                this as *mut __optional_destruct_base_DictionaryEntry_string_0,
             );
         } else {
             Self::__construct_DictionaryEntry_string(this, Self::__Cr___get_7d6cb(__opt as *mut Self));
@@ -2292,15 +2250,15 @@ impl __optional_storage_base_IRObject {
 impl __Cr___optional_storage_base_function_fn_e6a00 {
     #[inline]
     pub unsafe fn __Cr_dtor_11666(this: *mut Self) {
-        __Cr___optional_destruct_base_function_fn_0_90999::__Cr_dtor_09a28(
-            this as *mut __Cr___optional_destruct_base_function_fn_0_90999,
+        __Cr___optional_destruct_base_85709::<__Cr_function_703b7<*mut vector_map_string_Value>>::__Cr_dtor_09a28(
+            this as *mut __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_map_string_Value>>,
         );
     }
 
     #[inline]
     pub unsafe fn __Cr___construct_function_fn_ref_function_fn_ref_163_84394(
         this: *mut Self,
-        __args: *const __Cr_function_703b7<*mut vector_map_string_Value, *const __policy_storage>,
+        __args: *const __Cr_function_703b7<*mut vector_map_string_Value>,
     ) {
         __construct_at_function_fn_975a(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
@@ -2309,7 +2267,7 @@ impl __Cr___optional_storage_base_function_fn_e6a00 {
     #[inline]
     pub unsafe fn __Cr___construct_function_fn_function_fn_ref_163_8ba03(
         this: *mut Self,
-        __args: *mut __Cr_function_703b7<*mut vector_map_string_Value, *const __policy_storage>,
+        __args: *mut __Cr_function_703b7<*mut vector_map_string_Value>,
     ) {
         __construct_at_function_fn_6bd2(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
@@ -2339,15 +2297,15 @@ impl __Cr___optional_storage_base_function_fn_e6a00 {
 impl __Cr___optional_storage_base_function_fn_5697c {
     #[inline]
     pub unsafe fn __Cr_dtor_aebff(this: *mut Self) {
-        __Cr___optional_destruct_base_function_fn_0_7bc59::__Cr_dtor_fc3ad(
-            this as *mut __Cr___optional_destruct_base_function_fn_0_7bc59,
+        __Cr___optional_destruct_base_85709::<__Cr_function_703b7<*mut vector_set_i32>>::__Cr_dtor_fc3ad(
+            this as *mut __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_set_i32>>,
         );
     }
 
     #[inline]
     pub unsafe fn __Cr___construct_function_fn_ref_function_fn_ref_163_4f953(
         this: *mut Self,
-        __args: *const __Cr_function_703b7<*mut vector_set_i32, *const __policy_storage>,
+        __args: *const __Cr_function_703b7<*mut vector_set_i32>,
     ) {
         __construct_at_function_fn_5fa1(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
@@ -2356,7 +2314,7 @@ impl __Cr___optional_storage_base_function_fn_5697c {
     #[inline]
     pub unsafe fn __Cr___construct_function_fn_function_fn_ref_163_ddc70(
         this: *mut Self,
-        __args: *mut __Cr_function_703b7<*mut vector_set_i32, *const __policy_storage>,
+        __args: *mut __Cr_function_703b7<*mut vector_set_i32>,
     ) {
         __construct_at_function_fn_e0c3(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
@@ -2386,15 +2344,15 @@ impl __Cr___optional_storage_base_function_fn_5697c {
 impl __Cr___optional_storage_base_function_fn_3a3a3 {
     #[inline]
     pub unsafe fn __Cr_dtor_1fe56(this: *mut Self) {
-        __Cr___optional_destruct_base_function_fn_0_60c72::__Cr_dtor_3fe2f(
-            this as *mut __Cr___optional_destruct_base_function_fn_0_60c72,
+        __Cr___optional_destruct_base_85709::<__Cr_function_703b7<*mut vector_string>>::__Cr_dtor_3fe2f(
+            this as *mut __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_string>>,
         );
     }
 
     #[inline]
     pub unsafe fn __Cr___construct_function_fn_ref_function_fn_ref_163_c2daa(
         this: *mut Self,
-        __args: *const __Cr_function_703b7<*mut vector_string, *const __policy_storage>,
+        __args: *const __Cr_function_703b7<*mut vector_string>,
     ) {
         __construct_at_function_fn_2bf7(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
@@ -2403,7 +2361,7 @@ impl __Cr___optional_storage_base_function_fn_3a3a3 {
     #[inline]
     pub unsafe fn __Cr___construct_function_fn_function_fn_ref_163_4d6a5(
         this: *mut Self,
-        __args: *mut __Cr_function_703b7<*mut vector_string, *const __policy_storage>,
+        __args: *mut __Cr_function_703b7<*mut vector_string>,
     ) {
         __construct_at_function_fn_10ad(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
@@ -2433,15 +2391,15 @@ impl __Cr___optional_storage_base_function_fn_3a3a3 {
 impl __Cr___optional_storage_base_function_fn_21f0c {
     #[inline]
     pub unsafe fn __Cr_dtor_2ea46(this: *mut Self) {
-        __Cr___optional_destruct_base_function_fn_0_72a52::__Cr_dtor_f918c(
-            this as *mut __Cr___optional_destruct_base_function_fn_0_72a52,
+        __Cr___optional_destruct_base_85709::<__Cr_function_703b7<*mut vector_vector_Value>>::__Cr_dtor_f918c(
+            this as *mut __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_Value>>,
         );
     }
 
     #[inline]
     pub unsafe fn __Cr___construct_function_fn_ref_function_fn_ref_163_ff83a(
         this: *mut Self,
-        __args: *const __Cr_function_703b7<*mut vector_vector_Value, *const __policy_storage>,
+        __args: *const __Cr_function_703b7<*mut vector_vector_Value>,
     ) {
         __construct_at_function_fn_ac5e(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
@@ -2450,7 +2408,7 @@ impl __Cr___optional_storage_base_function_fn_21f0c {
     #[inline]
     pub unsafe fn __Cr___construct_function_fn_function_fn_ref_163_fa439(
         this: *mut Self,
-        __args: *mut __Cr_function_703b7<*mut vector_vector_Value, *const __policy_storage>,
+        __args: *mut __Cr_function_703b7<*mut vector_vector_Value>,
     ) {
         __construct_at_function_fn_292c(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
@@ -2480,15 +2438,15 @@ impl __Cr___optional_storage_base_function_fn_21f0c {
 impl __Cr___optional_storage_base_function_fn_f2428 {
     #[inline]
     pub unsafe fn __Cr_dtor_60d6c(this: *mut Self) {
-        __Cr___optional_destruct_base_function_fn_0_10e4f::__Cr_dtor_1c392(
-            this as *mut __Cr___optional_destruct_base_function_fn_0_10e4f,
+        __Cr___optional_destruct_base_85709::<__Cr_function_703b7<*mut vector_vector_i32>>::__Cr_dtor_1c392(
+            this as *mut __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_i32>>,
         );
     }
 
     #[inline]
     pub unsafe fn __Cr___construct_function_fn_ref_function_fn_ref_163_1977c(
         this: *mut Self,
-        __args: *const __Cr_function_703b7<*mut vector_vector_i32, *const __policy_storage>,
+        __args: *const __Cr_function_703b7<*mut vector_vector_i32>,
     ) {
         __construct_at_function_fn_c7e0(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
@@ -2497,7 +2455,7 @@ impl __Cr___optional_storage_base_function_fn_f2428 {
     #[inline]
     pub unsafe fn __Cr___construct_function_fn_function_fn_ref_163_31ed8(
         this: *mut Self,
-        __args: *mut __Cr_function_703b7<*mut vector_vector_i32, *const __policy_storage>,
+        __args: *mut __Cr_function_703b7<*mut vector_vector_i32>,
     ) {
         __construct_at_function_fn_1ac8(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
@@ -2527,22 +2485,22 @@ impl __Cr___optional_storage_base_function_fn_f2428 {
 impl __Cr___optional_storage_base_function_fn_ffc03 {
     #[inline]
     pub unsafe fn __Cr_dtor_c794a(this: *mut Self) {
-        __Cr___optional_destruct_base_function_fn_0_95980::__Cr_dtor_4d9cc(
-            this as *mut __Cr___optional_destruct_base_function_fn_0_95980,
+        __Cr___optional_destruct_base_85709::<__Cr_function_703b7<*mut vector_vector_u8>>::__Cr_dtor_4d9cc(
+            this as *mut __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_u8>>,
         );
     }
 
     #[inline]
     pub unsafe fn __Cr_dtor_b66ba(this: *mut Self) {
-        __Cr___optional_destruct_base_function_fn_0_95980::__Cr_dtor_15226(
-            this as *mut __Cr___optional_destruct_base_function_fn_0_95980,
+        __Cr___optional_destruct_base_85709::<__Cr_function_703b7<*mut vector_vector_u8>>::__Cr_dtor_15226(
+            this as *mut __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_u8>>,
         );
     }
 
     #[inline]
     pub unsafe fn __Cr___construct_function_fn_ref_function_fn_ref_163_ce1f2(
         this: *mut Self,
-        __args: *const __Cr_function_703b7<*mut vector_vector_u8, *const __policy_storage>,
+        __args: *const __Cr_function_703b7<*mut vector_vector_u8>,
     ) {
         __construct_at_function_fn_ff84(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
@@ -2551,7 +2509,7 @@ impl __Cr___optional_storage_base_function_fn_ffc03 {
     #[inline]
     pub unsafe fn __Cr___construct_function_fn_function_fn_ref_163_6b4a6(
         this: *mut Self,
-        __args: *mut __Cr_function_703b7<*mut vector_vector_u8, *const __policy_storage>,
+        __args: *mut __Cr_function_703b7<*mut vector_vector_u8>,
     ) {
         __construct_at_function_fn_b138(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
@@ -2560,7 +2518,7 @@ impl __Cr___optional_storage_base_function_fn_ffc03 {
     #[inline]
     pub unsafe fn __Cr___construct_function_fn_ref_function_fn_ref_163_da655(
         this: *mut Self,
-        __args: *const __Cr_function_703b7<*mut vector_vector_u8, *const __policy_storage>,
+        __args: *const __Cr_function_703b7<*mut vector_vector_u8>,
     ) {
         __construct_at_function_fn_bb2e(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
@@ -2569,7 +2527,7 @@ impl __Cr___optional_storage_base_function_fn_ffc03 {
     #[inline]
     pub unsafe fn __Cr___construct_function_fn_function_fn_ref_163_e6d1e(
         this: *mut Self,
-        __args: *mut __Cr_function_703b7<*mut vector_vector_u8, *const __policy_storage>,
+        __args: *mut __Cr_function_703b7<*mut vector_vector_u8>,
     ) {
         __construct_at_function_fn_8833(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
@@ -2619,15 +2577,15 @@ impl __Cr___optional_storage_base_function_fn_ffc03 {
 impl __Cr___optional_storage_base_function_fn_eb569 {
     #[inline]
     pub unsafe fn __Cr_dtor_f9ca1(this: *mut Self) {
-        __Cr___optional_destruct_base_function_fn_0_01867::__Cr_dtor_1703b(
-            this as *mut __Cr___optional_destruct_base_function_fn_0_01867,
+        __Cr___optional_destruct_base_85709::<__Cr_function_703b7<*mut vector_vector_u16>>::__Cr_dtor_1703b(
+            this as *mut __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_u16>>,
         );
     }
 
     #[inline]
     pub unsafe fn __Cr___construct_function_fn_ref_function_fn_ref_163_db83c(
         this: *mut Self,
-        __args: *const __Cr_function_703b7<*mut vector_vector_u16, *const __policy_storage>,
+        __args: *const __Cr_function_703b7<*mut vector_vector_u16>,
     ) {
         __construct_at_function_fn_3960(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
@@ -2636,7 +2594,7 @@ impl __Cr___optional_storage_base_function_fn_eb569 {
     #[inline]
     pub unsafe fn __Cr___construct_function_fn_function_fn_ref_163_8f097(
         this: *mut Self,
-        __args: *mut __Cr_function_703b7<*mut vector_vector_u16, *const __policy_storage>,
+        __args: *mut __Cr_function_703b7<*mut vector_vector_u16>,
     ) {
         __construct_at_function_fn_208a(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
@@ -2666,15 +2624,13 @@ impl __Cr___optional_storage_base_function_fn_eb569 {
 impl __Cr___optional_storage_base_function_fn_d8adc {
     #[inline]
     pub unsafe fn __Cr_dtor_8f98e(this: *mut Self) {
-        __Cr___optional_destruct_base_function_fn_0_cfcf6::__Cr_dtor_b92fc(
-            this as *mut __Cr___optional_destruct_base_function_fn_0_cfcf6,
-        );
+        __Cr___optional_destruct_base_85709::<__Cr_function_703b7<*mut vector_vector_DriverActionSpec>>::__Cr_dtor_b92fc(this as *mut __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_DriverActionSpec>>);
     }
 
     #[inline]
     pub unsafe fn __Cr___construct_function_fn_ref_function_fn_ref_163_f268b(
         this: *mut Self,
-        __args: *const __Cr_function_703b7<*mut vector_vector_DriverActionSpec, *const __policy_storage>,
+        __args: *const __Cr_function_703b7<*mut vector_vector_DriverActionSpec>,
     ) {
         __construct_at_function_fn_3684(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
@@ -2683,7 +2639,7 @@ impl __Cr___optional_storage_base_function_fn_d8adc {
     #[inline]
     pub unsafe fn __Cr___construct_function_fn_function_fn_ref_163_b8eb4(
         this: *mut Self,
-        __args: *mut __Cr_function_703b7<*mut vector_vector_DriverActionSpec, *const __policy_storage>,
+        __args: *mut __Cr_function_703b7<*mut vector_vector_DriverActionSpec>,
     ) {
         __construct_at_function_fn_7d39(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
@@ -2713,15 +2669,15 @@ impl __Cr___optional_storage_base_function_fn_d8adc {
 impl __Cr___optional_storage_base_function_fn_7f817 {
     #[inline]
     pub unsafe fn __Cr_dtor_bc0c7(this: *mut Self) {
-        __Cr___optional_destruct_base_function_fn_0_902a8::__Cr_dtor_2851c(
-            this as *mut __Cr___optional_destruct_base_function_fn_0_902a8,
+        __Cr___optional_destruct_base_85709::<__Cr_function_703b7<*mut vector_vector_EdgeSpec>>::__Cr_dtor_2851c(
+            this as *mut __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_EdgeSpec>>,
         );
     }
 
     #[inline]
     pub unsafe fn __Cr___construct_function_fn_ref_function_fn_ref_163_d6316(
         this: *mut Self,
-        __args: *const __Cr_function_703b7<*mut vector_vector_EdgeSpec, *const __policy_storage>,
+        __args: *const __Cr_function_703b7<*mut vector_vector_EdgeSpec>,
     ) {
         __construct_at_function_fn_029f(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
@@ -2730,7 +2686,7 @@ impl __Cr___optional_storage_base_function_fn_7f817 {
     #[inline]
     pub unsafe fn __Cr___construct_function_fn_function_fn_ref_163_3f740(
         this: *mut Self,
-        __args: *mut __Cr_function_703b7<*mut vector_vector_EdgeSpec, *const __policy_storage>,
+        __args: *mut __Cr_function_703b7<*mut vector_vector_EdgeSpec>,
     ) {
         __construct_at_function_fn_80f3(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
@@ -2760,15 +2716,13 @@ impl __Cr___optional_storage_base_function_fn_7f817 {
 impl __Cr___optional_storage_base_function_fn_09bb6 {
     #[inline]
     pub unsafe fn __Cr_dtor_55124(this: *mut Self) {
-        __Cr___optional_destruct_base_function_fn_0_1b078::__Cr_dtor_214f4(
-            this as *mut __Cr___optional_destruct_base_function_fn_0_1b078,
-        );
+        __Cr___optional_destruct_base_85709::<__Cr_function_703b7<*mut vector_vector_SourceModuleSpec>>::__Cr_dtor_214f4(this as *mut __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_SourceModuleSpec>>);
     }
 
     #[inline]
     pub unsafe fn __Cr___construct_function_fn_ref_function_fn_ref_163_7c4fe(
         this: *mut Self,
-        __args: *const __Cr_function_703b7<*mut vector_vector_SourceModuleSpec, *const __policy_storage>,
+        __args: *const __Cr_function_703b7<*mut vector_vector_SourceModuleSpec>,
     ) {
         __construct_at_function_fn_3ac0(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
@@ -2777,7 +2731,7 @@ impl __Cr___optional_storage_base_function_fn_09bb6 {
     #[inline]
     pub unsafe fn __Cr___construct_function_fn_function_fn_ref_163_05ac3(
         this: *mut Self,
-        __args: *mut __Cr_function_703b7<*mut vector_vector_SourceModuleSpec, *const __policy_storage>,
+        __args: *mut __Cr_function_703b7<*mut vector_vector_SourceModuleSpec>,
     ) {
         __construct_at_function_fn_42e0(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
@@ -2807,15 +2761,15 @@ impl __Cr___optional_storage_base_function_fn_09bb6 {
 impl __Cr___optional_storage_base_function_fn_7e4cb {
     #[inline]
     pub unsafe fn __Cr_dtor_408c2(this: *mut Self) {
-        __Cr___optional_destruct_base_function_fn_0_512b5::__Cr_dtor_7c01a(
-            this as *mut __Cr___optional_destruct_base_function_fn_0_512b5,
+        __Cr___optional_destruct_base_85709::<__Cr_function_703b7<*mut vector_vector_StmtSpec>>::__Cr_dtor_7c01a(
+            this as *mut __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_StmtSpec>>,
         );
     }
 
     #[inline]
     pub unsafe fn __Cr___construct_function_fn_ref_function_fn_ref_163_e48ba(
         this: *mut Self,
-        __args: *const __Cr_function_703b7<*mut vector_vector_StmtSpec, *const __policy_storage>,
+        __args: *const __Cr_function_703b7<*mut vector_vector_StmtSpec>,
     ) {
         __construct_at_function_fn_db06(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
@@ -2824,7 +2778,7 @@ impl __Cr___optional_storage_base_function_fn_7e4cb {
     #[inline]
     pub unsafe fn __Cr___construct_function_fn_function_fn_ref_163_05848(
         this: *mut Self,
-        __args: *mut __Cr_function_703b7<*mut vector_vector_StmtSpec, *const __policy_storage>,
+        __args: *mut __Cr_function_703b7<*mut vector_vector_StmtSpec>,
     ) {
         __construct_at_function_fn_a630(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
@@ -2854,15 +2808,15 @@ impl __Cr___optional_storage_base_function_fn_7e4cb {
 impl __Cr___optional_storage_base_function_fn_7d85a {
     #[inline]
     pub unsafe fn __Cr_dtor_b7d43(this: *mut Self) {
-        __Cr___optional_destruct_base_function_fn_0_9752c::__Cr_dtor_f98b3(
-            this as *mut __Cr___optional_destruct_base_function_fn_0_9752c,
+        __Cr___optional_destruct_base_85709::<__Cr_function_703b7<*mut vector_vector_FuzzBinopOp>>::__Cr_dtor_f98b3(
+            this as *mut __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_FuzzBinopOp>>,
         );
     }
 
     #[inline]
     pub unsafe fn __Cr___construct_function_fn_ref_function_fn_ref_163_404ee(
         this: *mut Self,
-        __args: *const __Cr_function_703b7<*mut vector_vector_FuzzBinopOp, *const __policy_storage>,
+        __args: *const __Cr_function_703b7<*mut vector_vector_FuzzBinopOp>,
     ) {
         __construct_at_function_fn_ac26(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
@@ -2871,7 +2825,7 @@ impl __Cr___optional_storage_base_function_fn_7d85a {
     #[inline]
     pub unsafe fn __Cr___construct_function_fn_function_fn_ref_163_26df7(
         this: *mut Self,
-        __args: *mut __Cr_function_703b7<*mut vector_vector_FuzzBinopOp, *const __policy_storage>,
+        __args: *mut __Cr_function_703b7<*mut vector_vector_FuzzBinopOp>,
     ) {
         __construct_at_function_fn_a8c2(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
@@ -2901,15 +2855,15 @@ impl __Cr___optional_storage_base_function_fn_7d85a {
 impl __Cr___optional_storage_base_function_fn_ac99f {
     #[inline]
     pub unsafe fn __Cr_dtor_e9d25(this: *mut Self) {
-        __Cr___optional_destruct_base_function_fn_0_98120::__Cr_dtor_957ea(
-            this as *mut __Cr___optional_destruct_base_function_fn_0_98120,
+        __Cr___optional_destruct_base_85709::<__Cr_function_703b7<*mut vector_vector_FieldType>>::__Cr_dtor_957ea(
+            this as *mut __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_FieldType>>,
         );
     }
 
     #[inline]
     pub unsafe fn __Cr___construct_function_fn_ref_function_fn_ref_163_d2462(
         this: *mut Self,
-        __args: *const __Cr_function_703b7<*mut vector_vector_FieldType, *const __policy_storage>,
+        __args: *const __Cr_function_703b7<*mut vector_vector_FieldType>,
     ) {
         __construct_at_function_fn_6268(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
@@ -2918,7 +2872,7 @@ impl __Cr___optional_storage_base_function_fn_ac99f {
     #[inline]
     pub unsafe fn __Cr___construct_function_fn_function_fn_ref_163_28aa3(
         this: *mut Self,
-        __args: *mut __Cr_function_703b7<*mut vector_vector_FieldType, *const __policy_storage>,
+        __args: *mut __Cr_function_703b7<*mut vector_vector_FieldType>,
     ) {
         __construct_at_function_fn_8c64(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
@@ -2948,15 +2902,15 @@ impl __Cr___optional_storage_base_function_fn_ac99f {
 impl __Cr___optional_storage_base_function_fn_1fc40 {
     #[inline]
     pub unsafe fn __Cr_dtor_91dd9(this: *mut Self) {
-        __Cr___optional_destruct_base_function_fn_0_70bc2::__Cr_dtor_cf13e(
-            this as *mut __Cr___optional_destruct_base_function_fn_0_70bc2,
+        __Cr___optional_destruct_base_85709::<__Cr_function_703b7<*mut vector_vector_Module>>::__Cr_dtor_cf13e(
+            this as *mut __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_Module>>,
         );
     }
 
     #[inline]
     pub unsafe fn __Cr___construct_function_fn_ref_function_fn_ref_163_68d47(
         this: *mut Self,
-        __args: *const __Cr_function_703b7<*mut vector_vector_Module, *const __policy_storage>,
+        __args: *const __Cr_function_703b7<*mut vector_vector_Module>,
     ) {
         __construct_at_function_fn_3471(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
@@ -2965,7 +2919,7 @@ impl __Cr___optional_storage_base_function_fn_1fc40 {
     #[inline]
     pub unsafe fn __Cr___construct_function_fn_function_fn_ref_163_d06e2(
         this: *mut Self,
-        __args: *mut __Cr_function_703b7<*mut vector_vector_Module, *const __policy_storage>,
+        __args: *mut __Cr_function_703b7<*mut vector_vector_Module>,
     ) {
         __construct_at_function_fn_238e(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
@@ -2995,15 +2949,15 @@ impl __Cr___optional_storage_base_function_fn_1fc40 {
 impl __Cr___optional_storage_base_function_fn_f4eef {
     #[inline]
     pub unsafe fn __Cr_dtor_51c89(this: *mut Self) {
-        __Cr___optional_destruct_base_function_fn_0_c7ede::__Cr_dtor_da15e(
-            this as *mut __Cr___optional_destruct_base_function_fn_0_c7ede,
+        __Cr___optional_destruct_base_85709::<__Cr_function_703b7<*mut vector_vector_RecursionGroup>>::__Cr_dtor_da15e(
+            this as *mut __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_RecursionGroup>>,
         );
     }
 
     #[inline]
     pub unsafe fn __Cr___construct_function_fn_ref_function_fn_ref_163_40cd5(
         this: *mut Self,
-        __args: *const __Cr_function_703b7<*mut vector_vector_RecursionGroup, *const __policy_storage>,
+        __args: *const __Cr_function_703b7<*mut vector_vector_RecursionGroup>,
     ) {
         __construct_at_function_fn_3265(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
@@ -3012,7 +2966,7 @@ impl __Cr___optional_storage_base_function_fn_f4eef {
     #[inline]
     pub unsafe fn __Cr___construct_function_fn_function_fn_ref_163_cdf42(
         this: *mut Self,
-        __args: *mut __Cr_function_703b7<*mut vector_vector_RecursionGroup, *const __policy_storage>,
+        __args: *mut __Cr_function_703b7<*mut vector_vector_RecursionGroup>,
     ) {
         __construct_at_function_fn_1ca9(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
@@ -3042,15 +2996,15 @@ impl __Cr___optional_storage_base_function_fn_f4eef {
 impl __Cr___optional_storage_base_function_fn_15532 {
     #[inline]
     pub unsafe fn __Cr_dtor_f7c57(this: *mut Self) {
-        __Cr___optional_destruct_base_function_fn_0_3c390::__Cr_dtor_eb5ce(
-            this as *mut __Cr___optional_destruct_base_function_fn_0_3c390,
+        __Cr___optional_destruct_base_85709::<__Cr_function_703b7<*mut vector_vector_SubType>>::__Cr_dtor_eb5ce(
+            this as *mut __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_SubType>>,
         );
     }
 
     #[inline]
     pub unsafe fn __Cr___construct_function_fn_ref_function_fn_ref_163_33a40(
         this: *mut Self,
-        __args: *const __Cr_function_703b7<*mut vector_vector_SubType, *const __policy_storage>,
+        __args: *const __Cr_function_703b7<*mut vector_vector_SubType>,
     ) {
         __construct_at_function_fn_58d0(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
@@ -3059,7 +3013,7 @@ impl __Cr___optional_storage_base_function_fn_15532 {
     #[inline]
     pub unsafe fn __Cr___construct_function_fn_function_fn_ref_163_9e50d(
         this: *mut Self,
-        __args: *mut __Cr_function_703b7<*mut vector_vector_SubType, *const __policy_storage>,
+        __args: *mut __Cr_function_703b7<*mut vector_vector_SubType>,
     ) {
         __construct_at_function_fn_2b93(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
@@ -3089,15 +3043,15 @@ impl __Cr___optional_storage_base_function_fn_15532 {
 impl __Cr___optional_storage_base_function_fn_4f020 {
     #[inline]
     pub unsafe fn __Cr_dtor_dbde6(this: *mut Self) {
-        __Cr___optional_destruct_base_function_fn_0_a677e::__Cr_dtor_b5f66(
-            this as *mut __Cr___optional_destruct_base_function_fn_0_a677e,
+        __Cr___optional_destruct_base_85709::<__Cr_function_703b7<*mut vector_vector_ValType>>::__Cr_dtor_b5f66(
+            this as *mut __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut vector_vector_ValType>>,
         );
     }
 
     #[inline]
     pub unsafe fn __Cr___construct_function_fn_ref_function_fn_ref_163_54d83(
         this: *mut Self,
-        __args: *const __Cr_function_703b7<*mut vector_vector_ValType, *const __policy_storage>,
+        __args: *const __Cr_function_703b7<*mut vector_vector_ValType>,
     ) {
         __construct_at_function_fn_5276(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
@@ -3106,7 +3060,7 @@ impl __Cr___optional_storage_base_function_fn_4f020 {
     #[inline]
     pub unsafe fn __Cr___construct_function_fn_function_fn_ref_163_8fe0d(
         this: *mut Self,
-        __args: *mut __Cr_function_703b7<*mut vector_vector_ValType, *const __policy_storage>,
+        __args: *mut __Cr_function_703b7<*mut vector_vector_ValType>,
     ) {
         __construct_at_function_fn_4ac2(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
@@ -3346,10 +3300,10 @@ impl __optional_storage_base_tuple_CopyableAny_CopyableAny {
     #[inline]
     pub unsafe fn __Cr_new_in_place_t_tuple_CopyableAny_CopyableAny_ref_f24cb(
         p1: in_place_t,
-        p2: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
+        p2: *mut tuple_CopyableAny_CopyableAny,
     ) -> Self {
         Self {
-            base: __optional_destruct_base_tuple_CopyableAny_CopyableAny_0::new_cca2(p1, p2),
+            base: __Cr___optional_destruct_base_85709::<tuple_CopyableAny_CopyableAny>::new_cca2(p1, p2),
             _of: std::marker::PhantomData,
         }
     }
@@ -3357,25 +3311,28 @@ impl __optional_storage_base_tuple_CopyableAny_CopyableAny {
     #[inline]
     pub unsafe fn __Cr_new_in_place_t_tuple_CopyableAny_CopyableAny_ref_ba072(
         p1: in_place_t,
-        p2: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
+        p2: *mut tuple_CopyableAny_CopyableAny,
     ) -> Self {
         Self {
-            base: __optional_destruct_base_tuple_CopyableAny_CopyableAny_0::new_tuple_CopyableAny_CopyableAny(p1, p2),
+            base:
+                __Cr___optional_destruct_base_85709::<tuple_CopyableAny_CopyableAny>::new_tuple_CopyableAny_CopyableAny(
+                    p1, p2,
+                ),
             _of: std::marker::PhantomData,
         }
     }
 
     #[inline]
     pub unsafe fn __Cr_dtor_08edd(this: *mut Self) {
-        __optional_destruct_base_tuple_CopyableAny_CopyableAny_0::__Cr_dtor_19aaf(
-            this as *mut __optional_destruct_base_tuple_CopyableAny_CopyableAny_0,
+        __Cr___optional_destruct_base_85709::<tuple_CopyableAny_CopyableAny>::__Cr_dtor_19aaf(
+            this as *mut __Cr___optional_destruct_base_85709<tuple_CopyableAny_CopyableAny>,
         );
     }
 
     #[inline]
     pub unsafe fn __construct_tuple_CopyableAny_CopyableAny(
         this: *mut Self,
-        __args: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
+        __args: *mut tuple_CopyableAny_CopyableAny,
     ) {
         __construct_at_0886(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
@@ -4013,19 +3970,23 @@ impl __optional_storage_base_tuple_string {
     pub unsafe fn __Cr_ctor_in_place_t_tuple_string_ref_8b602(
         this: *mut Self,
         p1: in_place_t,
-        p2: *const __Cr_tuple_39ed7<string>,
+        p2: *const __Cr_tuple_39ed7<basic_string<i8>>,
     ) {
-        __Cr___optional_destruct_base_85709::<__Cr_tuple_39ed7<string>>::__Cr_ctor_tuple_string_ref_in_place_t_tuple_string_ref_96_82ddb(this as *mut __Cr___optional_destruct_base_85709<__Cr_tuple_39ed7<string>>, p1, p2);
+        __optional_destruct_base_tuple_string_0::__Cr_ctor_tuple_string_ref_in_place_t_tuple_string_ref_96_82ddb(
+            this as *mut __optional_destruct_base_tuple_string_0,
+            p1,
+            p2,
+        );
     }
 
     #[inline]
     pub unsafe fn __Cr_ctor_in_place_t_tuple_string_ref_6e787(
         this: *mut Self,
         p1: in_place_t,
-        p2: *mut __Cr_tuple_39ed7<string>,
+        p2: *mut __Cr_tuple_39ed7<basic_string<i8>>,
     ) {
-        __Cr___optional_destruct_base_85709::<__Cr_tuple_39ed7<string>>::ctor_tuple_string(
-            this as *mut __Cr___optional_destruct_base_85709<__Cr_tuple_39ed7<string>>,
+        __optional_destruct_base_tuple_string_0::ctor_tuple_string(
+            this as *mut __optional_destruct_base_tuple_string_0,
             p1,
             p2,
         );
@@ -4035,16 +3996,18 @@ impl __optional_storage_base_tuple_string {
     pub unsafe fn __Cr_ctor_in_place_t_tuple_string_ref_d1dea(
         this: *mut Self,
         p1: in_place_t,
-        p2: *mut __Cr_tuple_39ed7<string>,
+        p2: *mut __Cr_tuple_39ed7<basic_string<i8>>,
     ) {
-        __Cr___optional_destruct_base_85709::<__Cr_tuple_39ed7<string>>::__Cr_ctor_tuple_string_ref_in_place_t_tuple_string_ref_96_71c33(this as *mut __Cr___optional_destruct_base_85709<__Cr_tuple_39ed7<string>>, p1, p2);
+        __optional_destruct_base_tuple_string_0::__Cr_ctor_tuple_string_ref_in_place_t_tuple_string_ref_96_71c33(
+            this as *mut __optional_destruct_base_tuple_string_0,
+            p1,
+            p2,
+        );
     }
 
     #[inline]
     pub unsafe fn __Cr_dtor_8f265(this: *mut Self) {
-        __Cr___optional_destruct_base_85709::<__Cr_tuple_39ed7<string>>::__Cr_dtor_80934(
-            this as *mut __Cr___optional_destruct_base_85709<__Cr_tuple_39ed7<string>>,
-        );
+        __optional_destruct_base_tuple_string_0::__Cr_dtor_80934(this as *mut __optional_destruct_base_tuple_string_0);
     }
 }
 
@@ -4815,20 +4778,17 @@ impl __optional_storage_base_string {
     }
 
     #[inline]
-    pub unsafe fn __assign_from_f4fa(
-        this: *mut Self,
-        __opt: *const __Cr___optional_copy_assign_base_bbc01<string, __optional_move_base_string_0>,
-    ) {
+    pub unsafe fn __assign_from_f4fa(this: *mut Self, __opt: *const __optional_copy_assign_base_string_0) {
         if (*this).base.__engaged_ == Self::__Cr_has_value_const_c7ad7(&raw const (*__opt).base.base.base) {
             if (*this).base.__engaged_ {
-                string::__Cr_op_assign_string_ref_d0e05(
+                <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(
                     &raw mut (*this).base.__val_,
                     Self::__Cr___get_const_24041(&raw const (*__opt).base.base.base),
                 );
             }
         } else if (*this).base.__engaged_ {
-            __Cr___optional_destruct_base_85709::<string>::__Cr_reset_7b03d(
-                this as *mut __Cr___optional_destruct_base_85709<string>,
+            __Cr___optional_destruct_base_85709::<basic_string<i8>>::__Cr_reset_7b03d(
+                this as *mut __Cr___optional_destruct_base_85709<basic_string<i8>>,
             );
         } else {
             Self::__Cr___construct_string_ref_string_ref_163_bf46c(
@@ -4841,7 +4801,7 @@ impl __optional_storage_base_string {
 
 impl __optional_storage_base_string_view {
     #[inline]
-    pub unsafe fn __Cr___construct_string_ref_string_ref_163_8a7d1(this: *mut Self, __args: *const string) {
+    pub unsafe fn __Cr___construct_string_ref_string_ref_163_8a7d1(this: *mut Self, __args: *const basic_string<i8>) {
         __construct_at_string_view_0e96(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
     }
@@ -4930,7 +4890,7 @@ impl __optional_storage_base_SourceFileMap {
     }
 }
 
-impl __Cr___optional_copy_base_def05<Span<IRObject, *const IRObject>> {
+impl __Cr___optional_copy_base_def05<Span<IRObject>> {
     #[inline]
     pub unsafe fn new_in_place_t_vector_IRObject_ref(p1: in_place_t, p2: *const vector_IRObject) -> Self {
         Self { base: __optional_storage_base_Span_const_IRObject::new_in_place_t_vector_IRObject_ref(p1, p2) }
@@ -4975,7 +4935,7 @@ impl __optional_copy_base_DictionaryEntry_string_0 {
     pub unsafe fn ctor_in_place_t_DictionaryEntry_string_ref(
         this: *mut Self,
         p1: in_place_t,
-        p2: *mut DictionaryEntry<string>,
+        p2: *mut DictionaryEntry<basic_string<i8>>,
     ) {
         __optional_storage_base_DictionaryEntry_string::ctor_in_place_t_DictionaryEntry_string_ref(
             this as *mut __optional_storage_base_DictionaryEntry_string,
@@ -5567,7 +5527,7 @@ impl __optional_copy_base_tuple_CopyableAny_CopyableAny_0 {
     #[inline]
     pub unsafe fn __Cr_new_in_place_t_tuple_CopyableAny_CopyableAny_ref_96fdc(
         p1: in_place_t,
-        p2: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
+        p2: *mut tuple_CopyableAny_CopyableAny,
     ) -> Self {
         Self { base: __optional_storage_base_tuple_CopyableAny_CopyableAny::__Cr_new_in_place_t_tuple_CopyableAny_CopyableAny_ref_f24cb(p1, p2), _of: std::marker::PhantomData }
     }
@@ -5575,7 +5535,7 @@ impl __optional_copy_base_tuple_CopyableAny_CopyableAny_0 {
     #[inline]
     pub unsafe fn __Cr_new_in_place_t_tuple_CopyableAny_CopyableAny_ref_e89a6(
         p1: in_place_t,
-        p2: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
+        p2: *mut tuple_CopyableAny_CopyableAny,
     ) -> Self {
         Self { base: __optional_storage_base_tuple_CopyableAny_CopyableAny::__Cr_new_in_place_t_tuple_CopyableAny_CopyableAny_ref_ba072(p1, p2), _of: std::marker::PhantomData }
     }
@@ -6189,7 +6149,7 @@ impl __optional_copy_base_tuple_string_0 {
     pub unsafe fn __Cr_ctor_in_place_t_tuple_string_ref_4edf9(
         this: *mut Self,
         p1: in_place_t,
-        p2: *const __Cr_tuple_39ed7<string>,
+        p2: *const __Cr_tuple_39ed7<basic_string<i8>>,
     ) {
         __optional_storage_base_tuple_string::__Cr_ctor_in_place_t_tuple_string_ref_8b602(
             this as *mut __optional_storage_base_tuple_string,
@@ -6202,7 +6162,7 @@ impl __optional_copy_base_tuple_string_0 {
     pub unsafe fn __Cr_ctor_in_place_t_tuple_string_ref_c3bad(
         this: *mut Self,
         p1: in_place_t,
-        p2: *mut __Cr_tuple_39ed7<string>,
+        p2: *mut __Cr_tuple_39ed7<basic_string<i8>>,
     ) {
         __optional_storage_base_tuple_string::__Cr_ctor_in_place_t_tuple_string_ref_d1dea(
             this as *mut __optional_storage_base_tuple_string,
@@ -6215,7 +6175,7 @@ impl __optional_copy_base_tuple_string_0 {
     pub unsafe fn __Cr_ctor_in_place_t_tuple_string_ref_da018(
         this: *mut Self,
         p1: in_place_t,
-        p2: *mut __Cr_tuple_39ed7<string>,
+        p2: *mut __Cr_tuple_39ed7<basic_string<i8>>,
     ) {
         __optional_storage_base_tuple_string::__Cr_ctor_in_place_t_tuple_string_ref_6e787(
             this as *mut __optional_storage_base_tuple_string,
@@ -6741,10 +6701,7 @@ impl __optional_move_base_Span_const_IRObject_1 {
     #[inline]
     pub unsafe fn new_in_place_t_vector_IRObject_ref(p1: in_place_t, p2: *const vector_IRObject) -> Self {
         Self {
-            base:
-                __Cr___optional_copy_base_def05::<Span<IRObject, *const IRObject>>::new_in_place_t_vector_IRObject_ref(
-                    p1, p2,
-                ),
+            base: __Cr___optional_copy_base_def05::<Span<IRObject>>::new_in_place_t_vector_IRObject_ref(p1, p2),
             _of: std::marker::PhantomData,
         }
     }
@@ -6791,7 +6748,7 @@ impl __optional_move_base_DictionaryEntry_string_0 {
     pub unsafe fn ctor_in_place_t_DictionaryEntry_string_ref(
         this: *mut Self,
         p1: in_place_t,
-        p2: *mut DictionaryEntry<string>,
+        p2: *mut DictionaryEntry<basic_string<i8>>,
     ) {
         __optional_copy_base_DictionaryEntry_string_0::ctor_in_place_t_DictionaryEntry_string_ref(
             this as *mut __optional_copy_base_DictionaryEntry_string_0,
@@ -7486,7 +7443,7 @@ impl __optional_move_base_tuple_CopyableAny_CopyableAny_0 {
     #[inline]
     pub unsafe fn __Cr_new_in_place_t_tuple_CopyableAny_CopyableAny_ref_82382(
         p1: in_place_t,
-        p2: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
+        p2: *mut tuple_CopyableAny_CopyableAny,
     ) -> Self {
         Self { base: __optional_copy_base_tuple_CopyableAny_CopyableAny_0::__Cr_new_in_place_t_tuple_CopyableAny_CopyableAny_ref_96fdc(p1, p2), _of: std::marker::PhantomData }
     }
@@ -7494,7 +7451,7 @@ impl __optional_move_base_tuple_CopyableAny_CopyableAny_0 {
     #[inline]
     pub unsafe fn __Cr_new_in_place_t_tuple_CopyableAny_CopyableAny_ref_d6813(
         p1: in_place_t,
-        p2: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
+        p2: *mut tuple_CopyableAny_CopyableAny,
     ) -> Self {
         Self { base: __optional_copy_base_tuple_CopyableAny_CopyableAny_0::__Cr_new_in_place_t_tuple_CopyableAny_CopyableAny_ref_e89a6(p1, p2), _of: std::marker::PhantomData }
     }
@@ -8108,7 +8065,7 @@ impl __optional_move_base_tuple_string_0 {
     pub unsafe fn __Cr_ctor_in_place_t_tuple_string_ref_e1de6(
         this: *mut Self,
         p1: in_place_t,
-        p2: *const __Cr_tuple_39ed7<string>,
+        p2: *const __Cr_tuple_39ed7<basic_string<i8>>,
     ) {
         __optional_copy_base_tuple_string_0::__Cr_ctor_in_place_t_tuple_string_ref_4edf9(
             this as *mut __optional_copy_base_tuple_string_0,
@@ -8121,7 +8078,7 @@ impl __optional_move_base_tuple_string_0 {
     pub unsafe fn __Cr_ctor_in_place_t_tuple_string_ref_2b7b7(
         this: *mut Self,
         p1: in_place_t,
-        p2: *mut __Cr_tuple_39ed7<string>,
+        p2: *mut __Cr_tuple_39ed7<basic_string<i8>>,
     ) {
         __optional_copy_base_tuple_string_0::__Cr_ctor_in_place_t_tuple_string_ref_c3bad(
             this as *mut __optional_copy_base_tuple_string_0,
@@ -8134,7 +8091,7 @@ impl __optional_move_base_tuple_string_0 {
     pub unsafe fn __Cr_ctor_in_place_t_tuple_string_ref_48a4f(
         this: *mut Self,
         p1: in_place_t,
-        p2: *mut __Cr_tuple_39ed7<string>,
+        p2: *mut __Cr_tuple_39ed7<basic_string<i8>>,
     ) {
         __optional_copy_base_tuple_string_0::__Cr_ctor_in_place_t_tuple_string_ref_da018(
             this as *mut __optional_copy_base_tuple_string_0,
@@ -8652,7 +8609,7 @@ impl __optional_move_base_CodeSpaceWriteScope_0 {
     }
 }
 
-impl __Cr___optional_copy_assign_base_754c9<Span<IRObject, *const IRObject>> {
+impl __Cr___optional_copy_assign_base_754c9<Span<IRObject>> {
     #[inline]
     pub unsafe fn new_in_place_t_vector_IRObject_ref(p1: in_place_t, p2: *const vector_IRObject) -> Self {
         Self { base: __optional_move_base_Span_const_IRObject_1::new_in_place_t_vector_IRObject_ref(p1, p2) }
@@ -8697,7 +8654,7 @@ impl __optional_copy_assign_base_DictionaryEntry_string_0 {
     pub unsafe fn ctor_in_place_t_DictionaryEntry_string_ref(
         this: *mut Self,
         p1: in_place_t,
-        p2: *mut DictionaryEntry<string>,
+        p2: *mut DictionaryEntry<basic_string<i8>>,
     ) {
         __optional_move_base_DictionaryEntry_string_0::ctor_in_place_t_DictionaryEntry_string_ref(
             this as *mut __optional_move_base_DictionaryEntry_string_0,
@@ -9415,11 +9372,16 @@ impl __Cr___optional_copy_assign_base_bbc01<tuple_CopyableAny_aefe, __optional_m
     }
 }
 
-impl __optional_copy_assign_base_tuple_CopyableAny_CopyableAny_0 {
+impl
+    __Cr___optional_copy_assign_base_bbc01<
+        tuple_CopyableAny_CopyableAny,
+        __optional_move_base_tuple_CopyableAny_CopyableAny_0,
+    >
+{
     #[inline]
     pub unsafe fn __Cr_new_in_place_t_tuple_CopyableAny_CopyableAny_ref_946b6(
         p1: in_place_t,
-        p2: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
+        p2: *mut tuple_CopyableAny_CopyableAny,
     ) -> Self {
         Self { base: __optional_move_base_tuple_CopyableAny_CopyableAny_0::__Cr_new_in_place_t_tuple_CopyableAny_CopyableAny_ref_82382(p1, p2), _of: std::marker::PhantomData }
     }
@@ -9427,7 +9389,7 @@ impl __optional_copy_assign_base_tuple_CopyableAny_CopyableAny_0 {
     #[inline]
     pub unsafe fn __Cr_new_in_place_t_tuple_CopyableAny_CopyableAny_ref_4a139(
         p1: in_place_t,
-        p2: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
+        p2: *mut tuple_CopyableAny_CopyableAny,
     ) -> Self {
         Self { base: __optional_move_base_tuple_CopyableAny_CopyableAny_0::__Cr_new_in_place_t_tuple_CopyableAny_CopyableAny_ref_d6813(p1, p2), _of: std::marker::PhantomData }
     }
@@ -10046,7 +10008,7 @@ impl __optional_copy_assign_base_tuple_string_0 {
     pub unsafe fn __Cr_ctor_in_place_t_tuple_string_ref_de2e3(
         this: *mut Self,
         p1: in_place_t,
-        p2: *const __Cr_tuple_39ed7<string>,
+        p2: *const __Cr_tuple_39ed7<basic_string<i8>>,
     ) {
         __optional_move_base_tuple_string_0::__Cr_ctor_in_place_t_tuple_string_ref_e1de6(
             this as *mut __optional_move_base_tuple_string_0,
@@ -10059,7 +10021,7 @@ impl __optional_copy_assign_base_tuple_string_0 {
     pub unsafe fn __Cr_ctor_in_place_t_tuple_string_ref_b7188(
         this: *mut Self,
         p1: in_place_t,
-        p2: *mut __Cr_tuple_39ed7<string>,
+        p2: *mut __Cr_tuple_39ed7<basic_string<i8>>,
     ) {
         __optional_move_base_tuple_string_0::__Cr_ctor_in_place_t_tuple_string_ref_48a4f(
             this as *mut __optional_move_base_tuple_string_0,
@@ -10072,7 +10034,7 @@ impl __optional_copy_assign_base_tuple_string_0 {
     pub unsafe fn __Cr_ctor_in_place_t_tuple_string_ref_dd0ba(
         this: *mut Self,
         p1: in_place_t,
-        p2: *mut __Cr_tuple_39ed7<string>,
+        p2: *mut __Cr_tuple_39ed7<basic_string<i8>>,
     ) {
         __optional_move_base_tuple_string_0::__Cr_ctor_in_place_t_tuple_string_ref_2b7b7(
             this as *mut __optional_move_base_tuple_string_0,
@@ -10588,7 +10550,7 @@ impl __Cr___optional_copy_assign_base_bbc01<CodeSpaceWriteScope, __optional_move
     }
 }
 
-impl __Cr___optional_copy_assign_base_bbc01<string, __optional_move_base_string_0> {
+impl __optional_copy_assign_base_string_0 {
     #[inline]
     pub unsafe fn __Cr_op_assign___optional_copy_assign_base_string_0_ref_778ed(
         this: *mut Self,
@@ -10599,10 +10561,12 @@ impl __Cr___optional_copy_assign_base_bbc01<string, __optional_move_base_string_
     }
 }
 
-impl __Cr___optional_move_assign_base_0df29<Span<IRObject, *const IRObject>> {
+impl __Cr___optional_move_assign_base_0df29<Span<IRObject>> {
     #[inline]
     pub unsafe fn new_in_place_t_vector_IRObject_ref(p1: in_place_t, p2: *const vector_IRObject) -> Self {
-        Self { base: __Cr___optional_copy_assign_base_754c9::<Span<IRObject, *const IRObject>>::new_in_place_t_vector_IRObject_ref(p1, p2) }
+        Self {
+            base: __Cr___optional_copy_assign_base_754c9::<Span<IRObject>>::new_in_place_t_vector_IRObject_ref(p1, p2),
+        }
     }
 }
 
@@ -10644,7 +10608,7 @@ impl __optional_move_assign_base_DictionaryEntry_string_0 {
     pub unsafe fn ctor_in_place_t_DictionaryEntry_string_ref(
         this: *mut Self,
         p1: in_place_t,
-        p2: *mut DictionaryEntry<string>,
+        p2: *mut DictionaryEntry<basic_string<i8>>,
     ) {
         __optional_copy_assign_base_DictionaryEntry_string_0::ctor_in_place_t_DictionaryEntry_string_ref(
             this as *mut __optional_copy_assign_base_DictionaryEntry_string_0,
@@ -11260,27 +11224,50 @@ impl __Cr___optional_move_assign_base_a32dd<tuple_CopyableAny_aefe, __optional_m
     }
 }
 
-impl __optional_move_assign_base_tuple_CopyableAny_CopyableAny_0 {
+impl
+    __Cr___optional_move_assign_base_a32dd<
+        tuple_CopyableAny_CopyableAny,
+        __optional_move_base_tuple_CopyableAny_CopyableAny_0,
+    >
+{
     #[inline]
     pub unsafe fn __Cr_new_in_place_t_tuple_CopyableAny_CopyableAny_ref_43e65(
         p1: in_place_t,
-        p2: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
+        p2: *mut tuple_CopyableAny_CopyableAny,
     ) -> Self {
-        Self { base: __optional_copy_assign_base_tuple_CopyableAny_CopyableAny_0::__Cr_new_in_place_t_tuple_CopyableAny_CopyableAny_ref_946b6(p1, p2), _of: std::marker::PhantomData }
+        Self {
+            base: __Cr___optional_copy_assign_base_bbc01::<
+                tuple_CopyableAny_CopyableAny,
+                __optional_move_base_tuple_CopyableAny_CopyableAny_0,
+            >::__Cr_new_in_place_t_tuple_CopyableAny_CopyableAny_ref_946b6(p1, p2),
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
     pub unsafe fn __Cr_new_in_place_t_tuple_CopyableAny_CopyableAny_ref_0c669(
         p1: in_place_t,
-        p2: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
+        p2: *mut tuple_CopyableAny_CopyableAny,
     ) -> Self {
-        Self { base: __optional_copy_assign_base_tuple_CopyableAny_CopyableAny_0::__Cr_new_in_place_t_tuple_CopyableAny_CopyableAny_ref_4a139(p1, p2), _of: std::marker::PhantomData }
+        Self {
+            base: __Cr___optional_copy_assign_base_bbc01::<
+                tuple_CopyableAny_CopyableAny,
+                __optional_move_base_tuple_CopyableAny_CopyableAny_0,
+            >::__Cr_new_in_place_t_tuple_CopyableAny_CopyableAny_ref_4a139(p1, p2),
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
     pub unsafe fn __Cr_dtor_54ac6(this: *mut Self) {
-        __optional_copy_assign_base_tuple_CopyableAny_CopyableAny_0::__Cr_dtor_51e36(
-            this as *mut __optional_copy_assign_base_tuple_CopyableAny_CopyableAny_0,
+        __Cr___optional_copy_assign_base_bbc01::<
+            tuple_CopyableAny_CopyableAny,
+            __optional_move_base_tuple_CopyableAny_CopyableAny_0,
+        >::__Cr_dtor_51e36(
+            this as *mut __Cr___optional_copy_assign_base_bbc01<
+                tuple_CopyableAny_CopyableAny,
+                __optional_move_base_tuple_CopyableAny_CopyableAny_0,
+            >,
         );
     }
 }
@@ -11855,7 +11842,7 @@ impl __optional_move_assign_base_tuple_string_0 {
     pub unsafe fn __Cr_ctor_in_place_t_tuple_string_ref_e6d81(
         this: *mut Self,
         p1: in_place_t,
-        p2: *const __Cr_tuple_39ed7<string>,
+        p2: *const __Cr_tuple_39ed7<basic_string<i8>>,
     ) {
         __optional_copy_assign_base_tuple_string_0::__Cr_ctor_in_place_t_tuple_string_ref_de2e3(
             this as *mut __optional_copy_assign_base_tuple_string_0,
@@ -11868,7 +11855,7 @@ impl __optional_move_assign_base_tuple_string_0 {
     pub unsafe fn __Cr_ctor_in_place_t_tuple_string_ref_411c0(
         this: *mut Self,
         p1: in_place_t,
-        p2: *mut __Cr_tuple_39ed7<string>,
+        p2: *mut __Cr_tuple_39ed7<basic_string<i8>>,
     ) {
         __optional_copy_assign_base_tuple_string_0::__Cr_ctor_in_place_t_tuple_string_ref_b7188(
             this as *mut __optional_copy_assign_base_tuple_string_0,
@@ -11881,7 +11868,7 @@ impl __optional_move_assign_base_tuple_string_0 {
     pub unsafe fn __Cr_ctor_in_place_t_tuple_string_ref_0ff05(
         this: *mut Self,
         p1: in_place_t,
-        p2: *mut __Cr_tuple_39ed7<string>,
+        p2: *mut __Cr_tuple_39ed7<basic_string<i8>>,
     ) {
         __optional_copy_assign_base_tuple_string_0::__Cr_ctor_in_place_t_tuple_string_ref_dd0ba(
             this as *mut __optional_copy_assign_base_tuple_string_0,
@@ -12339,13 +12326,16 @@ impl __Cr___optional_move_assign_base_a32dd<CodeSpaceWriteScope, __optional_move
     }
 }
 
-impl __Cr___optional_move_assign_base_a32dd<string, __optional_move_base_string_0> {
+impl __optional_move_assign_base_string_0 {
     #[inline]
     pub unsafe fn __Cr_op_assign___optional_move_assign_base_string_0_ref_7b0d5(
         this: *mut Self,
         p1: *const Self,
     ) -> *mut Self {
-        __Cr___optional_copy_assign_base_bbc01::<string, __optional_move_base_string_0>::__Cr_op_assign___optional_copy_assign_base_string_0_ref_778ed(this as *mut __Cr___optional_copy_assign_base_bbc01<string, __optional_move_base_string_0>, p1 as *const __Cr___optional_copy_assign_base_bbc01<string, __optional_move_base_string_0>);
+        __optional_copy_assign_base_string_0::__Cr_op_assign___optional_copy_assign_base_string_0_ref_778ed(
+            this as *mut __optional_copy_assign_base_string_0,
+            p1 as *const __optional_copy_assign_base_string_0,
+        );
         this
     }
 }
@@ -12429,7 +12419,7 @@ impl optional_DictionaryEntry_string {
     }
 
     #[inline]
-    pub unsafe fn ctor_DictionaryEntry_string_0(this: *mut Self, __v: *mut DictionaryEntry<string>) {
+    pub unsafe fn ctor_DictionaryEntry_string_0(this: *mut Self, __v: *mut DictionaryEntry<basic_string<i8>>) {
         __optional_move_assign_base_DictionaryEntry_string_0::ctor_in_place_t_DictionaryEntry_string_ref(
             this as *mut __optional_move_assign_base_DictionaryEntry_string_0,
             in_place,
@@ -12439,7 +12429,7 @@ impl optional_DictionaryEntry_string {
 
     #[inline]
     pub unsafe fn __Cr_op_assign_nullopt_t_86729(this: *mut Self, p1: nullopt_t) -> *mut Self {
-        __Cr___optional_destruct_base_85709::<DictionaryEntry<string>>::__Cr_reset_33731(
+        __optional_destruct_base_DictionaryEntry_string_0::__Cr_reset_33731(
             &raw mut (*this).base.base.base.base.base.base,
         );
         this
@@ -12454,12 +12444,12 @@ impl optional_DictionaryEntry_string {
     #[inline]
     pub unsafe fn op_assign_DictionaryEntry_string_ref_0(
         this: *mut Self,
-        __v: *const DictionaryEntry<string>,
+        __v: *const DictionaryEntry<basic_string<i8>>,
     ) -> *mut Self {
         if __optional_storage_base_DictionaryEntry_string::__Cr_has_value_const_c7ad7(
             &raw const (*this).base.base.base.base.base,
         ) {
-            DictionaryEntry::<string>::internal_op_assign_DictionaryEntry_string_ref_61846(
+            DictionaryEntry::<basic_string<i8>>::internal_op_assign_DictionaryEntry_string_ref_61846(
                 __optional_storage_base_DictionaryEntry_string::__Cr___get_724cd(
                     &raw mut (*this).base.base.base.base.base,
                 ),
@@ -12475,11 +12465,14 @@ impl optional_DictionaryEntry_string {
     }
 
     #[inline]
-    pub unsafe fn op_assign_DictionaryEntry_string_0(this: *mut Self, __v: *mut DictionaryEntry<string>) -> *mut Self {
+    pub unsafe fn op_assign_DictionaryEntry_string_0(
+        this: *mut Self,
+        __v: *mut DictionaryEntry<basic_string<i8>>,
+    ) -> *mut Self {
         if __optional_storage_base_DictionaryEntry_string::__Cr_has_value_const_c7ad7(
             &raw const (*this).base.base.base.base.base,
         ) {
-            DictionaryEntry::<string>::internal_op_assign_DictionaryEntry_string_ref_ce695(
+            DictionaryEntry::<basic_string<i8>>::internal_op_assign_DictionaryEntry_string_ref_ce695(
                 __optional_storage_base_DictionaryEntry_string::__Cr___get_724cd(
                     &raw mut (*this).base.base.base.base.base,
                 ),
@@ -12674,7 +12667,7 @@ impl __Cr_optional_function_fn_77e64 {
 
     #[inline]
     pub unsafe fn __Cr_op_assign_nullopt_t_01220(this: *mut Self, p1: nullopt_t) -> *mut Self {
-        __Cr___optional_destruct_base_function_fn_0_60c72::__Cr_reset_a4f54(
+        __Cr___optional_destruct_base_85709::<__Cr_function_703b7<*mut vector_string>>::__Cr_reset_a4f54(
             &raw mut (*this).base.base.base.base.base.base,
         );
         this
@@ -12720,7 +12713,7 @@ impl __Cr_optional_function_fn_ecb0b {
 
     #[inline]
     pub unsafe fn __Cr_op_assign_nullopt_t_2ceaa(this: *mut Self, p1: nullopt_t) -> *mut Self {
-        __Cr___optional_destruct_base_function_fn_0_10e4f::__Cr_reset_cd5d6(
+        __Cr___optional_destruct_base_85709::<__Cr_function_703b7<*mut vector_vector_i32>>::__Cr_reset_cd5d6(
             &raw mut (*this).base.base.base.base.base.base,
         );
         this
@@ -12764,7 +12757,7 @@ impl __Cr_optional_function_fn_ec40c {
 
     #[inline]
     pub unsafe fn __Cr_op_assign_nullopt_t_98fcc(this: *mut Self, p1: nullopt_t) -> *mut Self {
-        __Cr___optional_destruct_base_function_fn_0_95980::__Cr_reset_b330b(
+        __Cr___optional_destruct_base_85709::<__Cr_function_703b7<*mut vector_vector_u8>>::__Cr_reset_b330b(
             &raw mut (*this).base.base.base.base.base.base,
         );
         this
@@ -12791,7 +12784,7 @@ impl __Cr_optional_function_fn_75944 {
 
     #[inline]
     pub unsafe fn __Cr_op_assign_nullopt_t_bdc8a(this: *mut Self, p1: nullopt_t) -> *mut Self {
-        __Cr___optional_destruct_base_function_fn_0_01867::__Cr_reset_3a3ee(
+        __Cr___optional_destruct_base_85709::<__Cr_function_703b7<*mut vector_vector_u16>>::__Cr_reset_3a3ee(
             &raw mut (*this).base.base.base.base.base.base,
         );
         this
@@ -13310,39 +13303,62 @@ impl __Cr_optional_695cf<tuple_CopyableAny_aefe, __optional_move_base_5ba3> {
     }
 }
 
-impl rt::Destroy for optional_tuple_CopyableAny_CopyableAny {
+impl rt::Destroy
+    for __Cr_optional_695cf<tuple_CopyableAny_CopyableAny, __optional_move_base_tuple_CopyableAny_CopyableAny_0>
+{
     #[inline(always)]
-    unsafe fn destroy(this: *mut optional_tuple_CopyableAny_CopyableAny) {
-        optional_tuple_CopyableAny_CopyableAny::__Cr_dtor_d60bb(this)
+    unsafe fn destroy(
+        this: *mut __Cr_optional_695cf<
+            tuple_CopyableAny_CopyableAny,
+            __optional_move_base_tuple_CopyableAny_CopyableAny_0,
+        >,
+    ) {
+        __Cr_optional_695cf::<tuple_CopyableAny_CopyableAny, __optional_move_base_tuple_CopyableAny_CopyableAny_0>::__Cr_dtor_d60bb(this)
     }
 }
 
-impl optional_tuple_CopyableAny_CopyableAny {
+impl __Cr_optional_695cf<tuple_CopyableAny_CopyableAny, __optional_move_base_tuple_CopyableAny_CopyableAny_0> {
     #[inline]
     pub unsafe fn __Cr_dtor_d60bb(this: *mut Self) {
-        __optional_move_assign_base_tuple_CopyableAny_CopyableAny_0::__Cr_dtor_54ac6(
-            this as *mut __optional_move_assign_base_tuple_CopyableAny_CopyableAny_0,
+        __Cr___optional_move_assign_base_a32dd::<
+            tuple_CopyableAny_CopyableAny,
+            __optional_move_base_tuple_CopyableAny_CopyableAny_0,
+        >::__Cr_dtor_54ac6(
+            this as *mut __Cr___optional_move_assign_base_a32dd<
+                tuple_CopyableAny_CopyableAny,
+                __optional_move_base_tuple_CopyableAny_CopyableAny_0,
+            >,
         );
     }
 
     #[inline]
-    pub unsafe fn new_6412(__v: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>) -> Self {
-        Self { base: __optional_move_assign_base_tuple_CopyableAny_CopyableAny_0::__Cr_new_in_place_t_tuple_CopyableAny_CopyableAny_ref_43e65(in_place, __v), _of: std::marker::PhantomData }
+    pub unsafe fn new_6412(__v: *mut tuple_CopyableAny_CopyableAny) -> Self {
+        Self {
+            base: __Cr___optional_move_assign_base_a32dd::<
+                tuple_CopyableAny_CopyableAny,
+                __optional_move_base_tuple_CopyableAny_CopyableAny_0,
+            >::__Cr_new_in_place_t_tuple_CopyableAny_CopyableAny_ref_43e65(in_place, __v),
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
-    pub unsafe fn new_tuple_CopyableAny_CopyableAny_0(
-        __v: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
-    ) -> Self {
-        Self { base: __optional_move_assign_base_tuple_CopyableAny_CopyableAny_0::__Cr_new_in_place_t_tuple_CopyableAny_CopyableAny_ref_0c669(in_place, __v), _of: std::marker::PhantomData }
+    pub unsafe fn new_tuple_CopyableAny_CopyableAny_0(__v: *mut tuple_CopyableAny_CopyableAny) -> Self {
+        Self {
+            base: __Cr___optional_move_assign_base_a32dd::<
+                tuple_CopyableAny_CopyableAny,
+                __optional_move_base_tuple_CopyableAny_CopyableAny_0,
+            >::__Cr_new_in_place_t_tuple_CopyableAny_CopyableAny_ref_0c669(in_place, __v),
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
     pub unsafe fn emplace_tuple_CopyableAny_CopyableAny_0(
         this: *mut Self,
-        __args: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
-    ) -> *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752> {
-        __optional_destruct_base_tuple_CopyableAny_CopyableAny_0::__Cr_reset_d201a(
+        __args: *mut tuple_CopyableAny_CopyableAny,
+    ) -> *mut tuple_CopyableAny_CopyableAny {
+        __Cr___optional_destruct_base_85709::<tuple_CopyableAny_CopyableAny>::__Cr_reset_d201a(
             &raw mut (*this).base.base.base.base.base.base,
         );
         __optional_storage_base_tuple_CopyableAny_CopyableAny::__construct_tuple_CopyableAny_CopyableAny(
@@ -14044,7 +14060,7 @@ impl optional_tuple_string {
     #[inline]
     pub unsafe fn __Cr_ctor_tuple_string_ref_0_tuple_string_ref_389_65d8b(
         this: *mut Self,
-        __v: *const __Cr_tuple_39ed7<string>,
+        __v: *const __Cr_tuple_39ed7<basic_string<i8>>,
     ) {
         __optional_move_assign_base_tuple_string_0::__Cr_ctor_in_place_t_tuple_string_ref_e6d81(
             this as *mut __optional_move_assign_base_tuple_string_0,
@@ -14056,7 +14072,7 @@ impl optional_tuple_string {
     #[inline]
     pub unsafe fn __Cr_ctor_tuple_string_ref_0_tuple_string_ref_389_9baa8(
         this: *mut Self,
-        __v: *mut __Cr_tuple_39ed7<string>,
+        __v: *mut __Cr_tuple_39ed7<basic_string<i8>>,
     ) {
         __optional_move_assign_base_tuple_string_0::__Cr_ctor_in_place_t_tuple_string_ref_0ff05(
             this as *mut __optional_move_assign_base_tuple_string_0,
@@ -14066,7 +14082,7 @@ impl optional_tuple_string {
     }
 
     #[inline]
-    pub unsafe fn ctor_tuple_string_0(this: *mut Self, __v: *mut __Cr_tuple_39ed7<string>) {
+    pub unsafe fn ctor_tuple_string_0(this: *mut Self, __v: *mut __Cr_tuple_39ed7<basic_string<i8>>) {
         __optional_move_assign_base_tuple_string_0::__Cr_ctor_in_place_t_tuple_string_ref_411c0(
             this as *mut __optional_move_assign_base_tuple_string_0,
             in_place,
@@ -15263,10 +15279,14 @@ impl __Cr_optional_695cf<CodeSpaceWriteScope, __optional_move_base_CodeSpaceWrit
     }
 }
 
-impl __Cr_optional_15d95<Span<IRObject, *const IRObject>> {
+impl __Cr_optional_15d95<Span<IRObject>> {
     #[inline]
     pub unsafe fn new_vector_IRObject_ref_0(__v: *const vector_IRObject) -> Self {
-        Self { base: __Cr___optional_move_assign_base_0df29::<Span<IRObject, *const IRObject>>::new_in_place_t_vector_IRObject_ref(in_place, __v) }
+        Self {
+            base: __Cr___optional_move_assign_base_0df29::<Span<IRObject>>::new_in_place_t_vector_IRObject_ref(
+                in_place, __v,
+            ),
+        }
     }
 }
 
@@ -15305,17 +15325,20 @@ impl __Cr_optional_695cf<list_i32, __optional_move_base_list_i32_0> {
     }
 }
 
-impl __Cr_optional_695cf<string, __optional_move_base_string_0> {
+impl optional_string {
     #[inline]
     pub unsafe fn __Cr_op_assign_optional_string_ref_d1428(this: *mut Self, p1: *const Self) -> *mut Self {
-        __Cr___optional_move_assign_base_a32dd::<string, __optional_move_base_string_0>::__Cr_op_assign___optional_move_assign_base_string_0_ref_7b0d5(this as *mut __Cr___optional_move_assign_base_a32dd<string, __optional_move_base_string_0>, p1 as *const __Cr___optional_move_assign_base_a32dd<string, __optional_move_base_string_0>);
+        __optional_move_assign_base_string_0::__Cr_op_assign___optional_move_assign_base_string_0_ref_7b0d5(
+            this as *mut __optional_move_assign_base_string_0,
+            p1 as *const __optional_move_assign_base_string_0,
+        );
         this
     }
 
     #[inline]
     pub unsafe fn op_assign_i8_array_ref_0(this: *mut Self, __v: *const [i8; 12]) -> *mut Self {
         if __optional_storage_base_string::__Cr_has_value_const_c7ad7(&raw const (*this).base.base.base.base.base) {
-            string::op_assign_i8_ptr(
+            <basic_string<i8>>::op_assign_i8_ptr(
                 __optional_storage_base_string::__Cr___get_724cd(&raw mut (*this).base.base.base.base.base),
                 __v as *const i8,
             );
@@ -15329,9 +15352,12 @@ impl __Cr_optional_695cf<string, __optional_move_base_string_0> {
     }
 
     #[inline]
-    pub unsafe fn __Cr_op_assign_string_ref_0_string_ref_444_8a336(this: *mut Self, __v: *const string) -> *mut Self {
+    pub unsafe fn __Cr_op_assign_string_ref_0_string_ref_444_8a336(
+        this: *mut Self,
+        __v: *const basic_string<i8>,
+    ) -> *mut Self {
         if __optional_storage_base_string::__Cr_has_value_const_c7ad7(&raw const (*this).base.base.base.base.base) {
-            string::__Cr_op_assign_string_ref_d0e05(
+            <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(
                 __optional_storage_base_string::__Cr___get_724cd(&raw mut (*this).base.base.base.base.base),
                 __v,
             );
@@ -15345,8 +15371,10 @@ impl __Cr_optional_695cf<string, __optional_move_base_string_0> {
     }
 
     #[inline]
-    pub unsafe fn emplace_string_0(this: *mut Self, __args: *mut string) -> *mut string {
-        __Cr___optional_destruct_base_85709::<string>::__Cr_reset_7b03d(&raw mut (*this).base.base.base.base.base.base);
+    pub unsafe fn emplace_string_0(this: *mut Self, __args: *mut basic_string<i8>) -> *mut basic_string<i8> {
+        __Cr___optional_destruct_base_85709::<basic_string<i8>>::__Cr_reset_7b03d(
+            &raw mut (*this).base.base.base.base.base.base,
+        );
         __optional_storage_base_string::__Cr___construct_string_string_ref_163_52ee5(
             &raw mut (*this).base.base.base.base.base,
             __args,
@@ -15356,17 +15384,17 @@ impl __Cr_optional_695cf<string, __optional_move_base_string_0> {
 
     #[inline]
     pub unsafe fn __Cr_value_or_i8_array_ref_i8_array_ref_const_557_0e1a9(
-        ret: *mut string,
+        ret: *mut basic_string<i8>,
         this: *const Self,
         __v: *const [i8; 14],
     ) {
         if __optional_storage_base_string::__Cr_has_value_const_c7ad7(&raw const (*this).base.base.base.base.base) {
-            string::__Cr_ctor_string_ref_366d5(
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
                 ret,
                 __optional_storage_base_string::__Cr___get_const_24041(&raw const (*this).base.base.base.base.base),
             );
         } else {
-            string::ctor_0(ret, __v as *const i8, rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, __v as *const i8, rt::zeroed!(allocator<i8>));
         }
     }
 }
@@ -15389,11 +15417,14 @@ impl __Cr_optional_15d95<i32> {
 
 impl optional_string_view {
     #[inline]
-    pub unsafe fn __Cr_op_assign_string_ref_0_string_ref_444_6b75f(this: *mut Self, __v: *const string) -> *mut Self {
+    pub unsafe fn __Cr_op_assign_string_ref_0_string_ref_444_6b75f(
+        this: *mut Self,
+        __v: *const basic_string<i8>,
+    ) -> *mut Self {
         if __optional_storage_base_string_view::__Cr_has_value_const_8f61d(&raw const (*this).base.base.base.base.base)
         {
             *__optional_storage_base_string_view::__Cr___get_96e0b(&raw mut (*this).base.base.base.base.base) =
-                string::to_string_view(__v);
+                <basic_string<i8>>::to_string_view(__v);
         } else {
             __optional_storage_base_string_view::__Cr___construct_string_ref_string_ref_163_8a7d1(
                 &raw mut (*this).base.base.base.base.base,

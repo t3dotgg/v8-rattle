@@ -6,7 +6,7 @@
 
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_2856};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::ast::ast_value_factory::AstValueFactory;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::codegen::source_position_table::SourcePositionTableBuilder;
@@ -26,8 +26,7 @@ use crate::src::runtime::runtime::Runtime;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_BytecodeArrayIteratorTest;
 use crate::test_::unittests::interpreter::bytecode_utils::BytecodeUtils;
 use crate::test_::unittests::test_utils::{
-    TestWithIsolateAndZone, WithDefaultPlatformMixin, WithInternalIsolateMixin, WithIsolateMixin_TestWithPlatform,
-    WithIsolateScopeMixin,
+    TestWithIsolate, WithDefaultPlatformMixin, WithInternalIsolateMixin, WithZoneMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -43,7 +42,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegister
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeArrayIteratorTest {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -77,13 +76,17 @@ pub static BytecodeArrayIteratorTest_VTABLE: rt::Const<(rt::VTable<BytecodeArray
 impl BytecodeArrayIteratorTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) = &raw const BytecodeArrayIteratorTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -135,11 +138,18 @@ impl BytecodeArrayIteratorTest_IteratesBytecodeArray_Test {
         // Use a builder to create an array with containing multiple bytecodes
         // with 0, 1 and 2 operands.
         rt::local!(feedback_spec, FeedbackVectorSpec);
-        FeedbackVectorSpec::ctor(feedback_spec, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
+        FeedbackVectorSpec::ctor(
+            feedback_spec,
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
+        );
         rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             3,
             17,
             feedback_spec,
@@ -149,17 +159,17 @@ impl BytecodeArrayIteratorTest_IteratesBytecodeArray_Test {
         rt::local!(ast_factory, AstValueFactory);
         AstValueFactory::ctor(
             ast_factory,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-            Isolate::ast_string_constants(WithInternalIsolateMixin::<
-                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-            )),
-            HashSeed::new_Isolate_ptr(WithInternalIsolateMixin::<
-                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-            )),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
+            Isolate::ast_string_constants(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(this as *const WithInternalIsolateMixin<TestWithIsolate>)),
+            HashSeed::new_Isolate_ptr(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(this as *const WithInternalIsolateMixin<TestWithIsolate>)),
         );
         let _ast_factory = rt::guard(ast_factory);
         let heap_num_0: f64 = 2.718;
@@ -182,11 +192,8 @@ impl BytecodeArrayIteratorTest_IteratesBytecodeArray_Test {
         // Test iterator sees the expected output from the builder.
         AstValueFactory::Internalize_Isolate(
             ast_factory,
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
         );
         rt::local!(iterator, BytecodeArrayIterator);
@@ -194,11 +201,8 @@ impl BytecodeArrayIteratorTest_IteratesBytecodeArray_Test {
             iterator,
             BytecodeArrayBuilder::ToBytecodeArray_Isolate(
                 builder,
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
                 ),
             ),
             0,
@@ -297,13 +301,8 @@ impl BytecodeArrayIteratorTest_IteratesBytecodeArray_Test {
                     BytecodeArrayIterator::GetConstantForOperand(
                         iterator,
                         0,
-                        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                            WithDefaultPlatformMixin<Test>,
-                            0,
-                        >(
-                            this as *const WithInternalIsolateMixin<
-                                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            >,
+                        WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                            this as *const WithInternalIsolateMixin<TestWithIsolate>,
                         ),
                     )
                     .internal_op_deref_const_2e33d(),
@@ -506,13 +505,8 @@ impl BytecodeArrayIteratorTest_IteratesBytecodeArray_Test {
                     BytecodeArrayIterator::GetConstantForOperand(
                         iterator,
                         0,
-                        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                            WithDefaultPlatformMixin<Test>,
-                            0,
-                        >(
-                            this as *const WithInternalIsolateMixin<
-                                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            >,
+                        WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                            this as *const WithInternalIsolateMixin<TestWithIsolate>,
                         ),
                     )
                     .internal_op_deref_const_2e33d(),
@@ -2954,11 +2948,11 @@ pub static BytecodeArrayIteratorTest_IteratesBytecodeArray_Test_test_info_: rt::
 
 pub unsafe fn start_BytecodeArrayIteratorTest_IteratesBytecodeArray_Test_test_info_() {
     *BytecodeArrayIteratorTest_IteratesBytecodeArray_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2856);
-        string::ctor_0(t_1.p(), c"BytecodeArrayIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeArrayIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IteratesBytecodeArray".as_ptr(),
@@ -2968,7 +2962,7 @@ pub unsafe fn start_BytecodeArrayIteratorTest_IteratesBytecodeArray_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

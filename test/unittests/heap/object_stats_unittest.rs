@@ -8,7 +8,7 @@ use crate::lib::__hash_table::__Cr_op_ne_T_T_abc4b;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_e075};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::unordered_set::unordered_set_const_i8_ptr;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -323,7 +323,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -336,7 +336,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -363,7 +363,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -376,7 +376,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -403,7 +403,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -416,7 +416,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -443,7 +443,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -456,7 +456,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -483,7 +483,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -496,7 +496,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -524,7 +524,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -537,7 +537,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -565,7 +565,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -578,7 +578,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -605,7 +605,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -618,7 +618,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -645,7 +645,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_33, Message);
-                    rt::temp!(t_36, string);
+                    rt::temp!(t_36, basic_string<i8>);
                     rt::temp!(t_35, AssertHelper);
                     Message::ctor(t_33.p());
                     let a_34 = t_33.live() as *const Message;
@@ -658,7 +658,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_36.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -685,7 +685,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_37, Message);
-                    rt::temp!(t_40, string);
+                    rt::temp!(t_40, basic_string<i8>);
                     rt::temp!(t_39, AssertHelper);
                     Message::ctor(t_37.p());
                     let a_38 = t_37.live() as *const Message;
@@ -698,7 +698,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_40.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -725,7 +725,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_41, Message);
-                    rt::temp!(t_44, string);
+                    rt::temp!(t_44, basic_string<i8>);
                     rt::temp!(t_43, AssertHelper);
                     Message::ctor(t_41.p());
                     let a_42 = t_41.live() as *const Message;
@@ -738,7 +738,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_44.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -765,7 +765,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_45, Message);
-                    rt::temp!(t_48, string);
+                    rt::temp!(t_48, basic_string<i8>);
                     rt::temp!(t_47, AssertHelper);
                     Message::ctor(t_45.p());
                     let a_46 = t_45.live() as *const Message;
@@ -778,7 +778,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_48.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -805,7 +805,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_49, Message);
-                    rt::temp!(t_52, string);
+                    rt::temp!(t_52, basic_string<i8>);
                     rt::temp!(t_51, AssertHelper);
                     Message::ctor(t_49.p());
                     let a_50 = t_49.live() as *const Message;
@@ -818,7 +818,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_52.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -845,7 +845,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_53, Message);
-                    rt::temp!(t_56, string);
+                    rt::temp!(t_56, basic_string<i8>);
                     rt::temp!(t_55, AssertHelper);
                     Message::ctor(t_53.p());
                     let a_54 = t_53.live() as *const Message;
@@ -858,7 +858,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_56.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -885,7 +885,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_57, Message);
-                    rt::temp!(t_60, string);
+                    rt::temp!(t_60, basic_string<i8>);
                     rt::temp!(t_59, AssertHelper);
                     Message::ctor(t_57.p());
                     let a_58 = t_57.live() as *const Message;
@@ -898,7 +898,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_60.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -925,7 +925,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_61, Message);
-                    rt::temp!(t_64, string);
+                    rt::temp!(t_64, basic_string<i8>);
                     rt::temp!(t_63, AssertHelper);
                     Message::ctor(t_61.p());
                     let a_62 = t_61.live() as *const Message;
@@ -938,7 +938,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_64.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -965,7 +965,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_65, Message);
-                    rt::temp!(t_68, string);
+                    rt::temp!(t_68, basic_string<i8>);
                     rt::temp!(t_67, AssertHelper);
                     Message::ctor(t_65.p());
                     let a_66 = t_65.live() as *const Message;
@@ -978,7 +978,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_68.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1005,7 +1005,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_69, Message);
-                    rt::temp!(t_72, string);
+                    rt::temp!(t_72, basic_string<i8>);
                     rt::temp!(t_71, AssertHelper);
                     Message::ctor(t_69.p());
                     let a_70 = t_69.live() as *const Message;
@@ -1018,7 +1018,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_72.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1045,7 +1045,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_73, Message);
-                    rt::temp!(t_76, string);
+                    rt::temp!(t_76, basic_string<i8>);
                     rt::temp!(t_75, AssertHelper);
                     Message::ctor(t_73.p());
                     let a_74 = t_73.live() as *const Message;
@@ -1058,7 +1058,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_76.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1085,7 +1085,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_77, Message);
-                    rt::temp!(t_80, string);
+                    rt::temp!(t_80, basic_string<i8>);
                     rt::temp!(t_79, AssertHelper);
                     Message::ctor(t_77.p());
                     let a_78 = t_77.live() as *const Message;
@@ -1098,7 +1098,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_80.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1125,7 +1125,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_81, Message);
-                    rt::temp!(t_84, string);
+                    rt::temp!(t_84, basic_string<i8>);
                     rt::temp!(t_83, AssertHelper);
                     Message::ctor(t_81.p());
                     let a_82 = t_81.live() as *const Message;
@@ -1138,7 +1138,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_84.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1165,7 +1165,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_85, Message);
-                    rt::temp!(t_88, string);
+                    rt::temp!(t_88, basic_string<i8>);
                     rt::temp!(t_87, AssertHelper);
                     Message::ctor(t_85.p());
                     let a_86 = t_85.live() as *const Message;
@@ -1178,7 +1178,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_88.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1205,7 +1205,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_89, Message);
-                    rt::temp!(t_92, string);
+                    rt::temp!(t_92, basic_string<i8>);
                     rt::temp!(t_91, AssertHelper);
                     Message::ctor(t_89.p());
                     let a_90 = t_89.live() as *const Message;
@@ -1218,7 +1218,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_92.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1245,7 +1245,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_93, Message);
-                    rt::temp!(t_96, string);
+                    rt::temp!(t_96, basic_string<i8>);
                     rt::temp!(t_95, AssertHelper);
                     Message::ctor(t_93.p());
                     let a_94 = t_93.live() as *const Message;
@@ -1258,7 +1258,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_96.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1285,7 +1285,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_97, Message);
-                    rt::temp!(t_100, string);
+                    rt::temp!(t_100, basic_string<i8>);
                     rt::temp!(t_99, AssertHelper);
                     Message::ctor(t_97.p());
                     let a_98 = t_97.live() as *const Message;
@@ -1298,7 +1298,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_100.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1325,7 +1325,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_101, Message);
-                    rt::temp!(t_104, string);
+                    rt::temp!(t_104, basic_string<i8>);
                     rt::temp!(t_103, AssertHelper);
                     Message::ctor(t_101.p());
                     let a_102 = t_101.live() as *const Message;
@@ -1338,7 +1338,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_104.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1365,7 +1365,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_105, Message);
-                    rt::temp!(t_108, string);
+                    rt::temp!(t_108, basic_string<i8>);
                     rt::temp!(t_107, AssertHelper);
                     Message::ctor(t_105.p());
                     let a_106 = t_105.live() as *const Message;
@@ -1378,7 +1378,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_108.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1405,7 +1405,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_109, Message);
-                    rt::temp!(t_112, string);
+                    rt::temp!(t_112, basic_string<i8>);
                     rt::temp!(t_111, AssertHelper);
                     Message::ctor(t_109.p());
                     let a_110 = t_109.live() as *const Message;
@@ -1418,7 +1418,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_112.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1445,7 +1445,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_113, Message);
-                    rt::temp!(t_116, string);
+                    rt::temp!(t_116, basic_string<i8>);
                     rt::temp!(t_115, AssertHelper);
                     Message::ctor(t_113.p());
                     let a_114 = t_113.live() as *const Message;
@@ -1458,7 +1458,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_116.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1485,7 +1485,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_117, Message);
-                    rt::temp!(t_120, string);
+                    rt::temp!(t_120, basic_string<i8>);
                     rt::temp!(t_119, AssertHelper);
                     Message::ctor(t_117.p());
                     let a_118 = t_117.live() as *const Message;
@@ -1498,7 +1498,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_120.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1525,7 +1525,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_121, Message);
-                    rt::temp!(t_124, string);
+                    rt::temp!(t_124, basic_string<i8>);
                     rt::temp!(t_123, AssertHelper);
                     Message::ctor(t_121.p());
                     let a_122 = t_121.live() as *const Message;
@@ -1538,7 +1538,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_124.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1565,7 +1565,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_125, Message);
-                    rt::temp!(t_128, string);
+                    rt::temp!(t_128, basic_string<i8>);
                     rt::temp!(t_127, AssertHelper);
                     Message::ctor(t_125.p());
                     let a_126 = t_125.live() as *const Message;
@@ -1578,7 +1578,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_128.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1605,7 +1605,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_129, Message);
-                    rt::temp!(t_132, string);
+                    rt::temp!(t_132, basic_string<i8>);
                     rt::temp!(t_131, AssertHelper);
                     Message::ctor(t_129.p());
                     let a_130 = t_129.live() as *const Message;
@@ -1618,7 +1618,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_132.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1645,7 +1645,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_133, Message);
-                    rt::temp!(t_136, string);
+                    rt::temp!(t_136, basic_string<i8>);
                     rt::temp!(t_135, AssertHelper);
                     Message::ctor(t_133.p());
                     let a_134 = t_133.live() as *const Message;
@@ -1658,7 +1658,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_136.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1685,7 +1685,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_137, Message);
-                    rt::temp!(t_140, string);
+                    rt::temp!(t_140, basic_string<i8>);
                     rt::temp!(t_139, AssertHelper);
                     Message::ctor(t_137.p());
                     let a_138 = t_137.live() as *const Message;
@@ -1698,7 +1698,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_140.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1725,7 +1725,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_141, Message);
-                    rt::temp!(t_144, string);
+                    rt::temp!(t_144, basic_string<i8>);
                     rt::temp!(t_143, AssertHelper);
                     Message::ctor(t_141.p());
                     let a_142 = t_141.live() as *const Message;
@@ -1738,7 +1738,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_144.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1765,7 +1765,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_145, Message);
-                    rt::temp!(t_148, string);
+                    rt::temp!(t_148, basic_string<i8>);
                     rt::temp!(t_147, AssertHelper);
                     Message::ctor(t_145.p());
                     let a_146 = t_145.live() as *const Message;
@@ -1778,7 +1778,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_148.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1805,7 +1805,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_149, Message);
-                    rt::temp!(t_152, string);
+                    rt::temp!(t_152, basic_string<i8>);
                     rt::temp!(t_151, AssertHelper);
                     Message::ctor(t_149.p());
                     let a_150 = t_149.live() as *const Message;
@@ -1818,7 +1818,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_152.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1845,7 +1845,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_153, Message);
-                    rt::temp!(t_156, string);
+                    rt::temp!(t_156, basic_string<i8>);
                     rt::temp!(t_155, AssertHelper);
                     Message::ctor(t_153.p());
                     let a_154 = t_153.live() as *const Message;
@@ -1858,7 +1858,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_156.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1885,7 +1885,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_157, Message);
-                    rt::temp!(t_160, string);
+                    rt::temp!(t_160, basic_string<i8>);
                     rt::temp!(t_159, AssertHelper);
                     Message::ctor(t_157.p());
                     let a_158 = t_157.live() as *const Message;
@@ -1898,7 +1898,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_160.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1925,7 +1925,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_161, Message);
-                    rt::temp!(t_164, string);
+                    rt::temp!(t_164, basic_string<i8>);
                     rt::temp!(t_163, AssertHelper);
                     Message::ctor(t_161.p());
                     let a_162 = t_161.live() as *const Message;
@@ -1938,7 +1938,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_164.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1965,7 +1965,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_165, Message);
-                    rt::temp!(t_168, string);
+                    rt::temp!(t_168, basic_string<i8>);
                     rt::temp!(t_167, AssertHelper);
                     Message::ctor(t_165.p());
                     let a_166 = t_165.live() as *const Message;
@@ -1978,7 +1978,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_168.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2005,7 +2005,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_169, Message);
-                    rt::temp!(t_172, string);
+                    rt::temp!(t_172, basic_string<i8>);
                     rt::temp!(t_171, AssertHelper);
                     Message::ctor(t_169.p());
                     let a_170 = t_169.live() as *const Message;
@@ -2018,7 +2018,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_172.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2045,7 +2045,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_173, Message);
-                    rt::temp!(t_176, string);
+                    rt::temp!(t_176, basic_string<i8>);
                     rt::temp!(t_175, AssertHelper);
                     Message::ctor(t_173.p());
                     let a_174 = t_173.live() as *const Message;
@@ -2058,7 +2058,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_176.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2085,7 +2085,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_177, Message);
-                    rt::temp!(t_180, string);
+                    rt::temp!(t_180, basic_string<i8>);
                     rt::temp!(t_179, AssertHelper);
                     Message::ctor(t_177.p());
                     let a_178 = t_177.live() as *const Message;
@@ -2098,7 +2098,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_180.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2125,7 +2125,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_181, Message);
-                    rt::temp!(t_184, string);
+                    rt::temp!(t_184, basic_string<i8>);
                     rt::temp!(t_183, AssertHelper);
                     Message::ctor(t_181.p());
                     let a_182 = t_181.live() as *const Message;
@@ -2138,7 +2138,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_184.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2165,7 +2165,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_185, Message);
-                    rt::temp!(t_188, string);
+                    rt::temp!(t_188, basic_string<i8>);
                     rt::temp!(t_187, AssertHelper);
                     Message::ctor(t_185.p());
                     let a_186 = t_185.live() as *const Message;
@@ -2178,7 +2178,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_188.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2205,7 +2205,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_189, Message);
-                    rt::temp!(t_192, string);
+                    rt::temp!(t_192, basic_string<i8>);
                     rt::temp!(t_191, AssertHelper);
                     Message::ctor(t_189.p());
                     let a_190 = t_189.live() as *const Message;
@@ -2218,7 +2218,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_192.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2245,7 +2245,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_193, Message);
-                    rt::temp!(t_196, string);
+                    rt::temp!(t_196, basic_string<i8>);
                     rt::temp!(t_195, AssertHelper);
                     Message::ctor(t_193.p());
                     let a_194 = t_193.live() as *const Message;
@@ -2258,7 +2258,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_196.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2285,7 +2285,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_197, Message);
-                    rt::temp!(t_200, string);
+                    rt::temp!(t_200, basic_string<i8>);
                     rt::temp!(t_199, AssertHelper);
                     Message::ctor(t_197.p());
                     let a_198 = t_197.live() as *const Message;
@@ -2298,7 +2298,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_200.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2325,7 +2325,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_201, Message);
-                    rt::temp!(t_204, string);
+                    rt::temp!(t_204, basic_string<i8>);
                     rt::temp!(t_203, AssertHelper);
                     Message::ctor(t_201.p());
                     let a_202 = t_201.live() as *const Message;
@@ -2338,7 +2338,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_204.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2365,7 +2365,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_205, Message);
-                    rt::temp!(t_208, string);
+                    rt::temp!(t_208, basic_string<i8>);
                     rt::temp!(t_207, AssertHelper);
                     Message::ctor(t_205.p());
                     let a_206 = t_205.live() as *const Message;
@@ -2378,7 +2378,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_208.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2405,7 +2405,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_209, Message);
-                    rt::temp!(t_212, string);
+                    rt::temp!(t_212, basic_string<i8>);
                     rt::temp!(t_211, AssertHelper);
                     Message::ctor(t_209.p());
                     let a_210 = t_209.live() as *const Message;
@@ -2418,7 +2418,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_212.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2445,7 +2445,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_213, Message);
-                    rt::temp!(t_216, string);
+                    rt::temp!(t_216, basic_string<i8>);
                     rt::temp!(t_215, AssertHelper);
                     Message::ctor(t_213.p());
                     let a_214 = t_213.live() as *const Message;
@@ -2458,7 +2458,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_216.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2485,7 +2485,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_217, Message);
-                    rt::temp!(t_220, string);
+                    rt::temp!(t_220, basic_string<i8>);
                     rt::temp!(t_219, AssertHelper);
                     Message::ctor(t_217.p());
                     let a_218 = t_217.live() as *const Message;
@@ -2498,7 +2498,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_220.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2525,7 +2525,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_221, Message);
-                    rt::temp!(t_224, string);
+                    rt::temp!(t_224, basic_string<i8>);
                     rt::temp!(t_223, AssertHelper);
                     Message::ctor(t_221.p());
                     let a_222 = t_221.live() as *const Message;
@@ -2538,7 +2538,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_224.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2565,7 +2565,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_225, Message);
-                    rt::temp!(t_228, string);
+                    rt::temp!(t_228, basic_string<i8>);
                     rt::temp!(t_227, AssertHelper);
                     Message::ctor(t_225.p());
                     let a_226 = t_225.live() as *const Message;
@@ -2578,7 +2578,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_228.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2605,7 +2605,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_229, Message);
-                    rt::temp!(t_232, string);
+                    rt::temp!(t_232, basic_string<i8>);
                     rt::temp!(t_231, AssertHelper);
                     Message::ctor(t_229.p());
                     let a_230 = t_229.live() as *const Message;
@@ -2618,7 +2618,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_232.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2645,7 +2645,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_233, Message);
-                    rt::temp!(t_236, string);
+                    rt::temp!(t_236, basic_string<i8>);
                     rt::temp!(t_235, AssertHelper);
                     Message::ctor(t_233.p());
                     let a_234 = t_233.live() as *const Message;
@@ -2658,7 +2658,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_236.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2685,7 +2685,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_237, Message);
-                    rt::temp!(t_240, string);
+                    rt::temp!(t_240, basic_string<i8>);
                     rt::temp!(t_239, AssertHelper);
                     Message::ctor(t_237.p());
                     let a_238 = t_237.live() as *const Message;
@@ -2698,7 +2698,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_240.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2725,7 +2725,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_241, Message);
-                    rt::temp!(t_244, string);
+                    rt::temp!(t_244, basic_string<i8>);
                     rt::temp!(t_243, AssertHelper);
                     Message::ctor(t_241.p());
                     let a_242 = t_241.live() as *const Message;
@@ -2738,7 +2738,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_244.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2765,7 +2765,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_245, Message);
-                    rt::temp!(t_248, string);
+                    rt::temp!(t_248, basic_string<i8>);
                     rt::temp!(t_247, AssertHelper);
                     Message::ctor(t_245.p());
                     let a_246 = t_245.live() as *const Message;
@@ -2778,7 +2778,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_248.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2805,7 +2805,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_249, Message);
-                    rt::temp!(t_252, string);
+                    rt::temp!(t_252, basic_string<i8>);
                     rt::temp!(t_251, AssertHelper);
                     Message::ctor(t_249.p());
                     let a_250 = t_249.live() as *const Message;
@@ -2818,7 +2818,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_252.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2845,7 +2845,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_253, Message);
-                    rt::temp!(t_256, string);
+                    rt::temp!(t_256, basic_string<i8>);
                     rt::temp!(t_255, AssertHelper);
                     Message::ctor(t_253.p());
                     let a_254 = t_253.live() as *const Message;
@@ -2858,7 +2858,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_256.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2885,7 +2885,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_257, Message);
-                    rt::temp!(t_260, string);
+                    rt::temp!(t_260, basic_string<i8>);
                     rt::temp!(t_259, AssertHelper);
                     Message::ctor(t_257.p());
                     let a_258 = t_257.live() as *const Message;
@@ -2898,7 +2898,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_260.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2925,7 +2925,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_261, Message);
-                    rt::temp!(t_264, string);
+                    rt::temp!(t_264, basic_string<i8>);
                     rt::temp!(t_263, AssertHelper);
                     Message::ctor(t_261.p());
                     let a_262 = t_261.live() as *const Message;
@@ -2938,7 +2938,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_264.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2965,7 +2965,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_265, Message);
-                    rt::temp!(t_268, string);
+                    rt::temp!(t_268, basic_string<i8>);
                     rt::temp!(t_267, AssertHelper);
                     Message::ctor(t_265.p());
                     let a_266 = t_265.live() as *const Message;
@@ -2978,7 +2978,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_268.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3005,7 +3005,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_269, Message);
-                    rt::temp!(t_272, string);
+                    rt::temp!(t_272, basic_string<i8>);
                     rt::temp!(t_271, AssertHelper);
                     Message::ctor(t_269.p());
                     let a_270 = t_269.live() as *const Message;
@@ -3018,7 +3018,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_272.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3045,7 +3045,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_273, Message);
-                    rt::temp!(t_276, string);
+                    rt::temp!(t_276, basic_string<i8>);
                     rt::temp!(t_275, AssertHelper);
                     Message::ctor(t_273.p());
                     let a_274 = t_273.live() as *const Message;
@@ -3058,7 +3058,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_276.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3085,7 +3085,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_277, Message);
-                    rt::temp!(t_280, string);
+                    rt::temp!(t_280, basic_string<i8>);
                     rt::temp!(t_279, AssertHelper);
                     Message::ctor(t_277.p());
                     let a_278 = t_277.live() as *const Message;
@@ -3098,7 +3098,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_280.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3125,7 +3125,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_281, Message);
-                    rt::temp!(t_284, string);
+                    rt::temp!(t_284, basic_string<i8>);
                     rt::temp!(t_283, AssertHelper);
                     Message::ctor(t_281.p());
                     let a_282 = t_281.live() as *const Message;
@@ -3138,7 +3138,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_284.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3165,7 +3165,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_285, Message);
-                    rt::temp!(t_288, string);
+                    rt::temp!(t_288, basic_string<i8>);
                     rt::temp!(t_287, AssertHelper);
                     Message::ctor(t_285.p());
                     let a_286 = t_285.live() as *const Message;
@@ -3178,7 +3178,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_288.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3206,7 +3206,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_289, Message);
-                    rt::temp!(t_292, string);
+                    rt::temp!(t_292, basic_string<i8>);
                     rt::temp!(t_291, AssertHelper);
                     Message::ctor(t_289.p());
                     let a_290 = t_289.live() as *const Message;
@@ -3219,7 +3219,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_292.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3246,7 +3246,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_293, Message);
-                    rt::temp!(t_296, string);
+                    rt::temp!(t_296, basic_string<i8>);
                     rt::temp!(t_295, AssertHelper);
                     Message::ctor(t_293.p());
                     let a_294 = t_293.live() as *const Message;
@@ -3259,7 +3259,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_296.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3287,7 +3287,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_297, Message);
-                    rt::temp!(t_300, string);
+                    rt::temp!(t_300, basic_string<i8>);
                     rt::temp!(t_299, AssertHelper);
                     Message::ctor(t_297.p());
                     let a_298 = t_297.live() as *const Message;
@@ -3300,7 +3300,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_300.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3327,7 +3327,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_301, Message);
-                    rt::temp!(t_304, string);
+                    rt::temp!(t_304, basic_string<i8>);
                     rt::temp!(t_303, AssertHelper);
                     Message::ctor(t_301.p());
                     let a_302 = t_301.live() as *const Message;
@@ -3340,7 +3340,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_304.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3367,7 +3367,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_305, Message);
-                    rt::temp!(t_308, string);
+                    rt::temp!(t_308, basic_string<i8>);
                     rt::temp!(t_307, AssertHelper);
                     Message::ctor(t_305.p());
                     let a_306 = t_305.live() as *const Message;
@@ -3380,7 +3380,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_308.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3407,7 +3407,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_309, Message);
-                    rt::temp!(t_312, string);
+                    rt::temp!(t_312, basic_string<i8>);
                     rt::temp!(t_311, AssertHelper);
                     Message::ctor(t_309.p());
                     let a_310 = t_309.live() as *const Message;
@@ -3420,7 +3420,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_312.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3447,7 +3447,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_313, Message);
-                    rt::temp!(t_316, string);
+                    rt::temp!(t_316, basic_string<i8>);
                     rt::temp!(t_315, AssertHelper);
                     Message::ctor(t_313.p());
                     let a_314 = t_313.live() as *const Message;
@@ -3460,7 +3460,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_316.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3487,7 +3487,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_317, Message);
-                    rt::temp!(t_320, string);
+                    rt::temp!(t_320, basic_string<i8>);
                     rt::temp!(t_319, AssertHelper);
                     Message::ctor(t_317.p());
                     let a_318 = t_317.live() as *const Message;
@@ -3500,7 +3500,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_320.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3527,7 +3527,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_321, Message);
-                    rt::temp!(t_324, string);
+                    rt::temp!(t_324, basic_string<i8>);
                     rt::temp!(t_323, AssertHelper);
                     Message::ctor(t_321.p());
                     let a_322 = t_321.live() as *const Message;
@@ -3540,7 +3540,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_324.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3567,7 +3567,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_325, Message);
-                    rt::temp!(t_328, string);
+                    rt::temp!(t_328, basic_string<i8>);
                     rt::temp!(t_327, AssertHelper);
                     Message::ctor(t_325.p());
                     let a_326 = t_325.live() as *const Message;
@@ -3580,7 +3580,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_328.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3607,7 +3607,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_329, Message);
-                    rt::temp!(t_332, string);
+                    rt::temp!(t_332, basic_string<i8>);
                     rt::temp!(t_331, AssertHelper);
                     Message::ctor(t_329.p());
                     let a_330 = t_329.live() as *const Message;
@@ -3620,7 +3620,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_332.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3647,7 +3647,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_333, Message);
-                    rt::temp!(t_336, string);
+                    rt::temp!(t_336, basic_string<i8>);
                     rt::temp!(t_335, AssertHelper);
                     Message::ctor(t_333.p());
                     let a_334 = t_333.live() as *const Message;
@@ -3660,7 +3660,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_336.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3687,7 +3687,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_337, Message);
-                    rt::temp!(t_340, string);
+                    rt::temp!(t_340, basic_string<i8>);
                     rt::temp!(t_339, AssertHelper);
                     Message::ctor(t_337.p());
                     let a_338 = t_337.live() as *const Message;
@@ -3700,7 +3700,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_340.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3727,7 +3727,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_341, Message);
-                    rt::temp!(t_344, string);
+                    rt::temp!(t_344, basic_string<i8>);
                     rt::temp!(t_343, AssertHelper);
                     Message::ctor(t_341.p());
                     let a_342 = t_341.live() as *const Message;
@@ -3740,7 +3740,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_344.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3767,7 +3767,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_345, Message);
-                    rt::temp!(t_348, string);
+                    rt::temp!(t_348, basic_string<i8>);
                     rt::temp!(t_347, AssertHelper);
                     Message::ctor(t_345.p());
                     let a_346 = t_345.live() as *const Message;
@@ -3780,7 +3780,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_348.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3807,7 +3807,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_349, Message);
-                    rt::temp!(t_352, string);
+                    rt::temp!(t_352, basic_string<i8>);
                     rt::temp!(t_351, AssertHelper);
                     Message::ctor(t_349.p());
                     let a_350 = t_349.live() as *const Message;
@@ -3820,7 +3820,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_352.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3847,7 +3847,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_353, Message);
-                    rt::temp!(t_356, string);
+                    rt::temp!(t_356, basic_string<i8>);
                     rt::temp!(t_355, AssertHelper);
                     Message::ctor(t_353.p());
                     let a_354 = t_353.live() as *const Message;
@@ -3860,7 +3860,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_356.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3887,7 +3887,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_357, Message);
-                    rt::temp!(t_360, string);
+                    rt::temp!(t_360, basic_string<i8>);
                     rt::temp!(t_359, AssertHelper);
                     Message::ctor(t_357.p());
                     let a_358 = t_357.live() as *const Message;
@@ -3900,7 +3900,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_360.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3927,7 +3927,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_361, Message);
-                    rt::temp!(t_364, string);
+                    rt::temp!(t_364, basic_string<i8>);
                     rt::temp!(t_363, AssertHelper);
                     Message::ctor(t_361.p());
                     let a_362 = t_361.live() as *const Message;
@@ -3940,7 +3940,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_364.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3967,7 +3967,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_365, Message);
-                    rt::temp!(t_368, string);
+                    rt::temp!(t_368, basic_string<i8>);
                     rt::temp!(t_367, AssertHelper);
                     Message::ctor(t_365.p());
                     let a_366 = t_365.live() as *const Message;
@@ -3980,7 +3980,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_368.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4007,7 +4007,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_369, Message);
-                    rt::temp!(t_372, string);
+                    rt::temp!(t_372, basic_string<i8>);
                     rt::temp!(t_371, AssertHelper);
                     Message::ctor(t_369.p());
                     let a_370 = t_369.live() as *const Message;
@@ -4020,7 +4020,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_372.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4047,7 +4047,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_373, Message);
-                    rt::temp!(t_376, string);
+                    rt::temp!(t_376, basic_string<i8>);
                     rt::temp!(t_375, AssertHelper);
                     Message::ctor(t_373.p());
                     let a_374 = t_373.live() as *const Message;
@@ -4060,7 +4060,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_376.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4087,7 +4087,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_377, Message);
-                    rt::temp!(t_380, string);
+                    rt::temp!(t_380, basic_string<i8>);
                     rt::temp!(t_379, AssertHelper);
                     Message::ctor(t_377.p());
                     let a_378 = t_377.live() as *const Message;
@@ -4100,7 +4100,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_380.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4127,7 +4127,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_381, Message);
-                    rt::temp!(t_384, string);
+                    rt::temp!(t_384, basic_string<i8>);
                     rt::temp!(t_383, AssertHelper);
                     Message::ctor(t_381.p());
                     let a_382 = t_381.live() as *const Message;
@@ -4140,7 +4140,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_384.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4167,7 +4167,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_385, Message);
-                    rt::temp!(t_388, string);
+                    rt::temp!(t_388, basic_string<i8>);
                     rt::temp!(t_387, AssertHelper);
                     Message::ctor(t_385.p());
                     let a_386 = t_385.live() as *const Message;
@@ -4180,7 +4180,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_388.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4207,7 +4207,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_389, Message);
-                    rt::temp!(t_392, string);
+                    rt::temp!(t_392, basic_string<i8>);
                     rt::temp!(t_391, AssertHelper);
                     Message::ctor(t_389.p());
                     let a_390 = t_389.live() as *const Message;
@@ -4220,7 +4220,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_392.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4247,7 +4247,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_393, Message);
-                    rt::temp!(t_396, string);
+                    rt::temp!(t_396, basic_string<i8>);
                     rt::temp!(t_395, AssertHelper);
                     Message::ctor(t_393.p());
                     let a_394 = t_393.live() as *const Message;
@@ -4260,7 +4260,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_396.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4287,7 +4287,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_397, Message);
-                    rt::temp!(t_400, string);
+                    rt::temp!(t_400, basic_string<i8>);
                     rt::temp!(t_399, AssertHelper);
                     Message::ctor(t_397.p());
                     let a_398 = t_397.live() as *const Message;
@@ -4300,7 +4300,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_400.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4327,7 +4327,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_401, Message);
-                    rt::temp!(t_404, string);
+                    rt::temp!(t_404, basic_string<i8>);
                     rt::temp!(t_403, AssertHelper);
                     Message::ctor(t_401.p());
                     let a_402 = t_401.live() as *const Message;
@@ -4340,7 +4340,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_404.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4367,7 +4367,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_405, Message);
-                    rt::temp!(t_408, string);
+                    rt::temp!(t_408, basic_string<i8>);
                     rt::temp!(t_407, AssertHelper);
                     Message::ctor(t_405.p());
                     let a_406 = t_405.live() as *const Message;
@@ -4380,7 +4380,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_408.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4407,7 +4407,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_409, Message);
-                    rt::temp!(t_412, string);
+                    rt::temp!(t_412, basic_string<i8>);
                     rt::temp!(t_411, AssertHelper);
                     Message::ctor(t_409.p());
                     let a_410 = t_409.live() as *const Message;
@@ -4420,7 +4420,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_412.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4447,7 +4447,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_413, Message);
-                    rt::temp!(t_416, string);
+                    rt::temp!(t_416, basic_string<i8>);
                     rt::temp!(t_415, AssertHelper);
                     Message::ctor(t_413.p());
                     let a_414 = t_413.live() as *const Message;
@@ -4460,7 +4460,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_416.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4487,7 +4487,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_417, Message);
-                    rt::temp!(t_420, string);
+                    rt::temp!(t_420, basic_string<i8>);
                     rt::temp!(t_419, AssertHelper);
                     Message::ctor(t_417.p());
                     let a_418 = t_417.live() as *const Message;
@@ -4500,7 +4500,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_420.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4527,7 +4527,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_421, Message);
-                    rt::temp!(t_424, string);
+                    rt::temp!(t_424, basic_string<i8>);
                     rt::temp!(t_423, AssertHelper);
                     Message::ctor(t_421.p());
                     let a_422 = t_421.live() as *const Message;
@@ -4540,7 +4540,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_424.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4567,7 +4567,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_425, Message);
-                    rt::temp!(t_428, string);
+                    rt::temp!(t_428, basic_string<i8>);
                     rt::temp!(t_427, AssertHelper);
                     Message::ctor(t_425.p());
                     let a_426 = t_425.live() as *const Message;
@@ -4580,7 +4580,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_428.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4607,7 +4607,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_429, Message);
-                    rt::temp!(t_432, string);
+                    rt::temp!(t_432, basic_string<i8>);
                     rt::temp!(t_431, AssertHelper);
                     Message::ctor(t_429.p());
                     let a_430 = t_429.live() as *const Message;
@@ -4620,7 +4620,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_432.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4647,7 +4647,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_433, Message);
-                    rt::temp!(t_436, string);
+                    rt::temp!(t_436, basic_string<i8>);
                     rt::temp!(t_435, AssertHelper);
                     Message::ctor(t_433.p());
                     let a_434 = t_433.live() as *const Message;
@@ -4660,7 +4660,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_436.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4687,7 +4687,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_437, Message);
-                    rt::temp!(t_440, string);
+                    rt::temp!(t_440, basic_string<i8>);
                     rt::temp!(t_439, AssertHelper);
                     Message::ctor(t_437.p());
                     let a_438 = t_437.live() as *const Message;
@@ -4700,7 +4700,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_440.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4727,7 +4727,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_441, Message);
-                    rt::temp!(t_444, string);
+                    rt::temp!(t_444, basic_string<i8>);
                     rt::temp!(t_443, AssertHelper);
                     Message::ctor(t_441.p());
                     let a_442 = t_441.live() as *const Message;
@@ -4740,7 +4740,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_444.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4767,7 +4767,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_445, Message);
-                    rt::temp!(t_448, string);
+                    rt::temp!(t_448, basic_string<i8>);
                     rt::temp!(t_447, AssertHelper);
                     Message::ctor(t_445.p());
                     let a_446 = t_445.live() as *const Message;
@@ -4780,7 +4780,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_448.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4807,7 +4807,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_449, Message);
-                    rt::temp!(t_452, string);
+                    rt::temp!(t_452, basic_string<i8>);
                     rt::temp!(t_451, AssertHelper);
                     Message::ctor(t_449.p());
                     let a_450 = t_449.live() as *const Message;
@@ -4820,7 +4820,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_452.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4847,7 +4847,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_453, Message);
-                    rt::temp!(t_456, string);
+                    rt::temp!(t_456, basic_string<i8>);
                     rt::temp!(t_455, AssertHelper);
                     Message::ctor(t_453.p());
                     let a_454 = t_453.live() as *const Message;
@@ -4860,7 +4860,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_456.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4887,7 +4887,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_457, Message);
-                    rt::temp!(t_460, string);
+                    rt::temp!(t_460, basic_string<i8>);
                     rt::temp!(t_459, AssertHelper);
                     Message::ctor(t_457.p());
                     let a_458 = t_457.live() as *const Message;
@@ -4900,7 +4900,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_460.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4927,7 +4927,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_461, Message);
-                    rt::temp!(t_464, string);
+                    rt::temp!(t_464, basic_string<i8>);
                     rt::temp!(t_463, AssertHelper);
                     Message::ctor(t_461.p());
                     let a_462 = t_461.live() as *const Message;
@@ -4940,7 +4940,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_464.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4967,7 +4967,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_465, Message);
-                    rt::temp!(t_468, string);
+                    rt::temp!(t_468, basic_string<i8>);
                     rt::temp!(t_467, AssertHelper);
                     Message::ctor(t_465.p());
                     let a_466 = t_465.live() as *const Message;
@@ -4980,7 +4980,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_468.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5007,7 +5007,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_469, Message);
-                    rt::temp!(t_472, string);
+                    rt::temp!(t_472, basic_string<i8>);
                     rt::temp!(t_471, AssertHelper);
                     Message::ctor(t_469.p());
                     let a_470 = t_469.live() as *const Message;
@@ -5020,7 +5020,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_472.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5047,7 +5047,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_473, Message);
-                    rt::temp!(t_476, string);
+                    rt::temp!(t_476, basic_string<i8>);
                     rt::temp!(t_475, AssertHelper);
                     Message::ctor(t_473.p());
                     let a_474 = t_473.live() as *const Message;
@@ -5060,7 +5060,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_476.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5087,7 +5087,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_477, Message);
-                    rt::temp!(t_480, string);
+                    rt::temp!(t_480, basic_string<i8>);
                     rt::temp!(t_479, AssertHelper);
                     Message::ctor(t_477.p());
                     let a_478 = t_477.live() as *const Message;
@@ -5100,7 +5100,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_480.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5127,7 +5127,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_481, Message);
-                    rt::temp!(t_484, string);
+                    rt::temp!(t_484, basic_string<i8>);
                     rt::temp!(t_483, AssertHelper);
                     Message::ctor(t_481.p());
                     let a_482 = t_481.live() as *const Message;
@@ -5140,7 +5140,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_484.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5167,7 +5167,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_485, Message);
-                    rt::temp!(t_488, string);
+                    rt::temp!(t_488, basic_string<i8>);
                     rt::temp!(t_487, AssertHelper);
                     Message::ctor(t_485.p());
                     let a_486 = t_485.live() as *const Message;
@@ -5180,7 +5180,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_488.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5207,7 +5207,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_489, Message);
-                    rt::temp!(t_492, string);
+                    rt::temp!(t_492, basic_string<i8>);
                     rt::temp!(t_491, AssertHelper);
                     Message::ctor(t_489.p());
                     let a_490 = t_489.live() as *const Message;
@@ -5220,7 +5220,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_492.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5247,7 +5247,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_493, Message);
-                    rt::temp!(t_496, string);
+                    rt::temp!(t_496, basic_string<i8>);
                     rt::temp!(t_495, AssertHelper);
                     Message::ctor(t_493.p());
                     let a_494 = t_493.live() as *const Message;
@@ -5260,7 +5260,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_496.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5287,7 +5287,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_497, Message);
-                    rt::temp!(t_500, string);
+                    rt::temp!(t_500, basic_string<i8>);
                     rt::temp!(t_499, AssertHelper);
                     Message::ctor(t_497.p());
                     let a_498 = t_497.live() as *const Message;
@@ -5300,7 +5300,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_500.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5327,7 +5327,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_501, Message);
-                    rt::temp!(t_504, string);
+                    rt::temp!(t_504, basic_string<i8>);
                     rt::temp!(t_503, AssertHelper);
                     Message::ctor(t_501.p());
                     let a_502 = t_501.live() as *const Message;
@@ -5340,7 +5340,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_504.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5367,7 +5367,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_505, Message);
-                    rt::temp!(t_508, string);
+                    rt::temp!(t_508, basic_string<i8>);
                     rt::temp!(t_507, AssertHelper);
                     Message::ctor(t_505.p());
                     let a_506 = t_505.live() as *const Message;
@@ -5380,7 +5380,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_508.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5407,7 +5407,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_509, Message);
-                    rt::temp!(t_512, string);
+                    rt::temp!(t_512, basic_string<i8>);
                     rt::temp!(t_511, AssertHelper);
                     Message::ctor(t_509.p());
                     let a_510 = t_509.live() as *const Message;
@@ -5420,7 +5420,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_512.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5447,7 +5447,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_513, Message);
-                    rt::temp!(t_516, string);
+                    rt::temp!(t_516, basic_string<i8>);
                     rt::temp!(t_515, AssertHelper);
                     Message::ctor(t_513.p());
                     let a_514 = t_513.live() as *const Message;
@@ -5460,7 +5460,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_516.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5487,7 +5487,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_517, Message);
-                    rt::temp!(t_520, string);
+                    rt::temp!(t_520, basic_string<i8>);
                     rt::temp!(t_519, AssertHelper);
                     Message::ctor(t_517.p());
                     let a_518 = t_517.live() as *const Message;
@@ -5500,7 +5500,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_520.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5527,7 +5527,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_521, Message);
-                    rt::temp!(t_524, string);
+                    rt::temp!(t_524, basic_string<i8>);
                     rt::temp!(t_523, AssertHelper);
                     Message::ctor(t_521.p());
                     let a_522 = t_521.live() as *const Message;
@@ -5540,7 +5540,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_524.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5567,7 +5567,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_525, Message);
-                    rt::temp!(t_528, string);
+                    rt::temp!(t_528, basic_string<i8>);
                     rt::temp!(t_527, AssertHelper);
                     Message::ctor(t_525.p());
                     let a_526 = t_525.live() as *const Message;
@@ -5580,7 +5580,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_528.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5607,7 +5607,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_529, Message);
-                    rt::temp!(t_532, string);
+                    rt::temp!(t_532, basic_string<i8>);
                     rt::temp!(t_531, AssertHelper);
                     Message::ctor(t_529.p());
                     let a_530 = t_529.live() as *const Message;
@@ -5620,7 +5620,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_532.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5647,7 +5647,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_533, Message);
-                    rt::temp!(t_536, string);
+                    rt::temp!(t_536, basic_string<i8>);
                     rt::temp!(t_535, AssertHelper);
                     Message::ctor(t_533.p());
                     let a_534 = t_533.live() as *const Message;
@@ -5660,7 +5660,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_536.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5687,7 +5687,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_537, Message);
-                    rt::temp!(t_540, string);
+                    rt::temp!(t_540, basic_string<i8>);
                     rt::temp!(t_539, AssertHelper);
                     Message::ctor(t_537.p());
                     let a_538 = t_537.live() as *const Message;
@@ -5700,7 +5700,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_540.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5727,7 +5727,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_541, Message);
-                    rt::temp!(t_544, string);
+                    rt::temp!(t_544, basic_string<i8>);
                     rt::temp!(t_543, AssertHelper);
                     Message::ctor(t_541.p());
                     let a_542 = t_541.live() as *const Message;
@@ -5740,7 +5740,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_544.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5767,7 +5767,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_545, Message);
-                    rt::temp!(t_548, string);
+                    rt::temp!(t_548, basic_string<i8>);
                     rt::temp!(t_547, AssertHelper);
                     Message::ctor(t_545.p());
                     let a_546 = t_545.live() as *const Message;
@@ -5780,7 +5780,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_548.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5807,7 +5807,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_549, Message);
-                    rt::temp!(t_552, string);
+                    rt::temp!(t_552, basic_string<i8>);
                     rt::temp!(t_551, AssertHelper);
                     Message::ctor(t_549.p());
                     let a_550 = t_549.live() as *const Message;
@@ -5820,7 +5820,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_552.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5847,7 +5847,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_553, Message);
-                    rt::temp!(t_556, string);
+                    rt::temp!(t_556, basic_string<i8>);
                     rt::temp!(t_555, AssertHelper);
                     Message::ctor(t_553.p());
                     let a_554 = t_553.live() as *const Message;
@@ -5860,7 +5860,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_556.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5887,7 +5887,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_557, Message);
-                    rt::temp!(t_560, string);
+                    rt::temp!(t_560, basic_string<i8>);
                     rt::temp!(t_559, AssertHelper);
                     Message::ctor(t_557.p());
                     let a_558 = t_557.live() as *const Message;
@@ -5900,7 +5900,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_560.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5927,7 +5927,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_561, Message);
-                    rt::temp!(t_564, string);
+                    rt::temp!(t_564, basic_string<i8>);
                     rt::temp!(t_563, AssertHelper);
                     Message::ctor(t_561.p());
                     let a_562 = t_561.live() as *const Message;
@@ -5940,7 +5940,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_564.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5967,7 +5967,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_565, Message);
-                    rt::temp!(t_568, string);
+                    rt::temp!(t_568, basic_string<i8>);
                     rt::temp!(t_567, AssertHelper);
                     Message::ctor(t_565.p());
                     let a_566 = t_565.live() as *const Message;
@@ -5980,7 +5980,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_568.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6007,7 +6007,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_569, Message);
-                    rt::temp!(t_572, string);
+                    rt::temp!(t_572, basic_string<i8>);
                     rt::temp!(t_571, AssertHelper);
                     Message::ctor(t_569.p());
                     let a_570 = t_569.live() as *const Message;
@@ -6020,7 +6020,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_572.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6047,7 +6047,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_573, Message);
-                    rt::temp!(t_576, string);
+                    rt::temp!(t_576, basic_string<i8>);
                     rt::temp!(t_575, AssertHelper);
                     Message::ctor(t_573.p());
                     let a_574 = t_573.live() as *const Message;
@@ -6060,7 +6060,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_576.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6087,7 +6087,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_577, Message);
-                    rt::temp!(t_580, string);
+                    rt::temp!(t_580, basic_string<i8>);
                     rt::temp!(t_579, AssertHelper);
                     Message::ctor(t_577.p());
                     let a_578 = t_577.live() as *const Message;
@@ -6100,7 +6100,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_580.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6127,7 +6127,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_581, Message);
-                    rt::temp!(t_584, string);
+                    rt::temp!(t_584, basic_string<i8>);
                     rt::temp!(t_583, AssertHelper);
                     Message::ctor(t_581.p());
                     let a_582 = t_581.live() as *const Message;
@@ -6140,7 +6140,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_584.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6167,7 +6167,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_585, Message);
-                    rt::temp!(t_588, string);
+                    rt::temp!(t_588, basic_string<i8>);
                     rt::temp!(t_587, AssertHelper);
                     Message::ctor(t_585.p());
                     let a_586 = t_585.live() as *const Message;
@@ -6180,7 +6180,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_588.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6207,7 +6207,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_589, Message);
-                    rt::temp!(t_592, string);
+                    rt::temp!(t_592, basic_string<i8>);
                     rt::temp!(t_591, AssertHelper);
                     Message::ctor(t_589.p());
                     let a_590 = t_589.live() as *const Message;
@@ -6220,7 +6220,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_592.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6247,7 +6247,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_593, Message);
-                    rt::temp!(t_596, string);
+                    rt::temp!(t_596, basic_string<i8>);
                     rt::temp!(t_595, AssertHelper);
                     Message::ctor(t_593.p());
                     let a_594 = t_593.live() as *const Message;
@@ -6260,7 +6260,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_596.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6287,7 +6287,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_597, Message);
-                    rt::temp!(t_600, string);
+                    rt::temp!(t_600, basic_string<i8>);
                     rt::temp!(t_599, AssertHelper);
                     Message::ctor(t_597.p());
                     let a_598 = t_597.live() as *const Message;
@@ -6300,7 +6300,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_600.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6327,7 +6327,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_601, Message);
-                    rt::temp!(t_604, string);
+                    rt::temp!(t_604, basic_string<i8>);
                     rt::temp!(t_603, AssertHelper);
                     Message::ctor(t_601.p());
                     let a_602 = t_601.live() as *const Message;
@@ -6340,7 +6340,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_604.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6367,7 +6367,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_605, Message);
-                    rt::temp!(t_608, string);
+                    rt::temp!(t_608, basic_string<i8>);
                     rt::temp!(t_607, AssertHelper);
                     Message::ctor(t_605.p());
                     let a_606 = t_605.live() as *const Message;
@@ -6380,7 +6380,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_608.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6407,7 +6407,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_609, Message);
-                    rt::temp!(t_612, string);
+                    rt::temp!(t_612, basic_string<i8>);
                     rt::temp!(t_611, AssertHelper);
                     Message::ctor(t_609.p());
                     let a_610 = t_609.live() as *const Message;
@@ -6420,7 +6420,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_612.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6447,7 +6447,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_613, Message);
-                    rt::temp!(t_616, string);
+                    rt::temp!(t_616, basic_string<i8>);
                     rt::temp!(t_615, AssertHelper);
                     Message::ctor(t_613.p());
                     let a_614 = t_613.live() as *const Message;
@@ -6460,7 +6460,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_616.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6487,7 +6487,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_617, Message);
-                    rt::temp!(t_620, string);
+                    rt::temp!(t_620, basic_string<i8>);
                     rt::temp!(t_619, AssertHelper);
                     Message::ctor(t_617.p());
                     let a_618 = t_617.live() as *const Message;
@@ -6500,7 +6500,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_620.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6527,7 +6527,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_621, Message);
-                    rt::temp!(t_624, string);
+                    rt::temp!(t_624, basic_string<i8>);
                     rt::temp!(t_623, AssertHelper);
                     Message::ctor(t_621.p());
                     let a_622 = t_621.live() as *const Message;
@@ -6540,7 +6540,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_624.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6567,7 +6567,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_625, Message);
-                    rt::temp!(t_628, string);
+                    rt::temp!(t_628, basic_string<i8>);
                     rt::temp!(t_627, AssertHelper);
                     Message::ctor(t_625.p());
                     let a_626 = t_625.live() as *const Message;
@@ -6580,7 +6580,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_628.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6607,7 +6607,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_629, Message);
-                    rt::temp!(t_632, string);
+                    rt::temp!(t_632, basic_string<i8>);
                     rt::temp!(t_631, AssertHelper);
                     Message::ctor(t_629.p());
                     let a_630 = t_629.live() as *const Message;
@@ -6620,7 +6620,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_632.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6647,7 +6647,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_633, Message);
-                    rt::temp!(t_636, string);
+                    rt::temp!(t_636, basic_string<i8>);
                     rt::temp!(t_635, AssertHelper);
                     Message::ctor(t_633.p());
                     let a_634 = t_633.live() as *const Message;
@@ -6660,7 +6660,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_636.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6687,7 +6687,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_637, Message);
-                    rt::temp!(t_640, string);
+                    rt::temp!(t_640, basic_string<i8>);
                     rt::temp!(t_639, AssertHelper);
                     Message::ctor(t_637.p());
                     let a_638 = t_637.live() as *const Message;
@@ -6700,7 +6700,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_640.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6727,7 +6727,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_641, Message);
-                    rt::temp!(t_644, string);
+                    rt::temp!(t_644, basic_string<i8>);
                     rt::temp!(t_643, AssertHelper);
                     Message::ctor(t_641.p());
                     let a_642 = t_641.live() as *const Message;
@@ -6740,7 +6740,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_644.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6767,7 +6767,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_645, Message);
-                    rt::temp!(t_648, string);
+                    rt::temp!(t_648, basic_string<i8>);
                     rt::temp!(t_647, AssertHelper);
                     Message::ctor(t_645.p());
                     let a_646 = t_645.live() as *const Message;
@@ -6780,7 +6780,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_648.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6807,7 +6807,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_649, Message);
-                    rt::temp!(t_652, string);
+                    rt::temp!(t_652, basic_string<i8>);
                     rt::temp!(t_651, AssertHelper);
                     Message::ctor(t_649.p());
                     let a_650 = t_649.live() as *const Message;
@@ -6820,7 +6820,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_652.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6847,7 +6847,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_653, Message);
-                    rt::temp!(t_656, string);
+                    rt::temp!(t_656, basic_string<i8>);
                     rt::temp!(t_655, AssertHelper);
                     Message::ctor(t_653.p());
                     let a_654 = t_653.live() as *const Message;
@@ -6860,7 +6860,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_656.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6887,7 +6887,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_657, Message);
-                    rt::temp!(t_660, string);
+                    rt::temp!(t_660, basic_string<i8>);
                     rt::temp!(t_659, AssertHelper);
                     Message::ctor(t_657.p());
                     let a_658 = t_657.live() as *const Message;
@@ -6900,7 +6900,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_660.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6927,7 +6927,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_661, Message);
-                    rt::temp!(t_664, string);
+                    rt::temp!(t_664, basic_string<i8>);
                     rt::temp!(t_663, AssertHelper);
                     Message::ctor(t_661.p());
                     let a_662 = t_661.live() as *const Message;
@@ -6940,7 +6940,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_664.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6967,7 +6967,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_665, Message);
-                    rt::temp!(t_668, string);
+                    rt::temp!(t_668, basic_string<i8>);
                     rt::temp!(t_667, AssertHelper);
                     Message::ctor(t_665.p());
                     let a_666 = t_665.live() as *const Message;
@@ -6980,7 +6980,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_668.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7007,7 +7007,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_669, Message);
-                    rt::temp!(t_672, string);
+                    rt::temp!(t_672, basic_string<i8>);
                     rt::temp!(t_671, AssertHelper);
                     Message::ctor(t_669.p());
                     let a_670 = t_669.live() as *const Message;
@@ -7020,7 +7020,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_672.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7047,7 +7047,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_673, Message);
-                    rt::temp!(t_676, string);
+                    rt::temp!(t_676, basic_string<i8>);
                     rt::temp!(t_675, AssertHelper);
                     Message::ctor(t_673.p());
                     let a_674 = t_673.live() as *const Message;
@@ -7060,7 +7060,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_676.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7087,7 +7087,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_677, Message);
-                    rt::temp!(t_680, string);
+                    rt::temp!(t_680, basic_string<i8>);
                     rt::temp!(t_679, AssertHelper);
                     Message::ctor(t_677.p());
                     let a_678 = t_677.live() as *const Message;
@@ -7100,7 +7100,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_680.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7127,7 +7127,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_681, Message);
-                    rt::temp!(t_684, string);
+                    rt::temp!(t_684, basic_string<i8>);
                     rt::temp!(t_683, AssertHelper);
                     Message::ctor(t_681.p());
                     let a_682 = t_681.live() as *const Message;
@@ -7140,7 +7140,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_684.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7167,7 +7167,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_685, Message);
-                    rt::temp!(t_688, string);
+                    rt::temp!(t_688, basic_string<i8>);
                     rt::temp!(t_687, AssertHelper);
                     Message::ctor(t_685.p());
                     let a_686 = t_685.live() as *const Message;
@@ -7180,7 +7180,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_688.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7207,7 +7207,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_689, Message);
-                    rt::temp!(t_692, string);
+                    rt::temp!(t_692, basic_string<i8>);
                     rt::temp!(t_691, AssertHelper);
                     Message::ctor(t_689.p());
                     let a_690 = t_689.live() as *const Message;
@@ -7220,7 +7220,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_692.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7247,7 +7247,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_693, Message);
-                    rt::temp!(t_696, string);
+                    rt::temp!(t_696, basic_string<i8>);
                     rt::temp!(t_695, AssertHelper);
                     Message::ctor(t_693.p());
                     let a_694 = t_693.live() as *const Message;
@@ -7260,7 +7260,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_696.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7287,7 +7287,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_697, Message);
-                    rt::temp!(t_700, string);
+                    rt::temp!(t_700, basic_string<i8>);
                     rt::temp!(t_699, AssertHelper);
                     Message::ctor(t_697.p());
                     let a_698 = t_697.live() as *const Message;
@@ -7300,7 +7300,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_700.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7327,7 +7327,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_701, Message);
-                    rt::temp!(t_704, string);
+                    rt::temp!(t_704, basic_string<i8>);
                     rt::temp!(t_703, AssertHelper);
                     Message::ctor(t_701.p());
                     let a_702 = t_701.live() as *const Message;
@@ -7340,7 +7340,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_704.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7367,7 +7367,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_705, Message);
-                    rt::temp!(t_708, string);
+                    rt::temp!(t_708, basic_string<i8>);
                     rt::temp!(t_707, AssertHelper);
                     Message::ctor(t_705.p());
                     let a_706 = t_705.live() as *const Message;
@@ -7380,7 +7380,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_708.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7407,7 +7407,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_709, Message);
-                    rt::temp!(t_712, string);
+                    rt::temp!(t_712, basic_string<i8>);
                     rt::temp!(t_711, AssertHelper);
                     Message::ctor(t_709.p());
                     let a_710 = t_709.live() as *const Message;
@@ -7420,7 +7420,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_712.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7447,7 +7447,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_713, Message);
-                    rt::temp!(t_716, string);
+                    rt::temp!(t_716, basic_string<i8>);
                     rt::temp!(t_715, AssertHelper);
                     Message::ctor(t_713.p());
                     let a_714 = t_713.live() as *const Message;
@@ -7460,7 +7460,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_716.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7487,7 +7487,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_717, Message);
-                    rt::temp!(t_720, string);
+                    rt::temp!(t_720, basic_string<i8>);
                     rt::temp!(t_719, AssertHelper);
                     Message::ctor(t_717.p());
                     let a_718 = t_717.live() as *const Message;
@@ -7500,7 +7500,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_720.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7527,7 +7527,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_721, Message);
-                    rt::temp!(t_724, string);
+                    rt::temp!(t_724, basic_string<i8>);
                     rt::temp!(t_723, AssertHelper);
                     Message::ctor(t_721.p());
                     let a_722 = t_721.live() as *const Message;
@@ -7540,7 +7540,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_724.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7567,7 +7567,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_725, Message);
-                    rt::temp!(t_728, string);
+                    rt::temp!(t_728, basic_string<i8>);
                     rt::temp!(t_727, AssertHelper);
                     Message::ctor(t_725.p());
                     let a_726 = t_725.live() as *const Message;
@@ -7580,7 +7580,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_728.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7607,7 +7607,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_729, Message);
-                    rt::temp!(t_732, string);
+                    rt::temp!(t_732, basic_string<i8>);
                     rt::temp!(t_731, AssertHelper);
                     Message::ctor(t_729.p());
                     let a_730 = t_729.live() as *const Message;
@@ -7620,7 +7620,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_732.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7647,7 +7647,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_733, Message);
-                    rt::temp!(t_736, string);
+                    rt::temp!(t_736, basic_string<i8>);
                     rt::temp!(t_735, AssertHelper);
                     Message::ctor(t_733.p());
                     let a_734 = t_733.live() as *const Message;
@@ -7660,7 +7660,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_736.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7687,7 +7687,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_737, Message);
-                    rt::temp!(t_740, string);
+                    rt::temp!(t_740, basic_string<i8>);
                     rt::temp!(t_739, AssertHelper);
                     Message::ctor(t_737.p());
                     let a_738 = t_737.live() as *const Message;
@@ -7700,7 +7700,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_740.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7727,7 +7727,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_741, Message);
-                    rt::temp!(t_744, string);
+                    rt::temp!(t_744, basic_string<i8>);
                     rt::temp!(t_743, AssertHelper);
                     Message::ctor(t_741.p());
                     let a_742 = t_741.live() as *const Message;
@@ -7740,7 +7740,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_744.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7767,7 +7767,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_745, Message);
-                    rt::temp!(t_748, string);
+                    rt::temp!(t_748, basic_string<i8>);
                     rt::temp!(t_747, AssertHelper);
                     Message::ctor(t_745.p());
                     let a_746 = t_745.live() as *const Message;
@@ -7780,7 +7780,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_748.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7807,7 +7807,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_749, Message);
-                    rt::temp!(t_752, string);
+                    rt::temp!(t_752, basic_string<i8>);
                     rt::temp!(t_751, AssertHelper);
                     Message::ctor(t_749.p());
                     let a_750 = t_749.live() as *const Message;
@@ -7820,7 +7820,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_752.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7847,7 +7847,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_753, Message);
-                    rt::temp!(t_756, string);
+                    rt::temp!(t_756, basic_string<i8>);
                     rt::temp!(t_755, AssertHelper);
                     Message::ctor(t_753.p());
                     let a_754 = t_753.live() as *const Message;
@@ -7860,7 +7860,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_756.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7887,7 +7887,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_757, Message);
-                    rt::temp!(t_760, string);
+                    rt::temp!(t_760, basic_string<i8>);
                     rt::temp!(t_759, AssertHelper);
                     Message::ctor(t_757.p());
                     let a_758 = t_757.live() as *const Message;
@@ -7900,7 +7900,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_760.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7927,7 +7927,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_761, Message);
-                    rt::temp!(t_764, string);
+                    rt::temp!(t_764, basic_string<i8>);
                     rt::temp!(t_763, AssertHelper);
                     Message::ctor(t_761.p());
                     let a_762 = t_761.live() as *const Message;
@@ -7940,7 +7940,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_764.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7967,7 +7967,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_765, Message);
-                    rt::temp!(t_768, string);
+                    rt::temp!(t_768, basic_string<i8>);
                     rt::temp!(t_767, AssertHelper);
                     Message::ctor(t_765.p());
                     let a_766 = t_765.live() as *const Message;
@@ -7980,7 +7980,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_768.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8007,7 +8007,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_769, Message);
-                    rt::temp!(t_772, string);
+                    rt::temp!(t_772, basic_string<i8>);
                     rt::temp!(t_771, AssertHelper);
                     Message::ctor(t_769.p());
                     let a_770 = t_769.live() as *const Message;
@@ -8020,7 +8020,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_772.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8047,7 +8047,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_773, Message);
-                    rt::temp!(t_776, string);
+                    rt::temp!(t_776, basic_string<i8>);
                     rt::temp!(t_775, AssertHelper);
                     Message::ctor(t_773.p());
                     let a_774 = t_773.live() as *const Message;
@@ -8060,7 +8060,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_776.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8087,7 +8087,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_777, Message);
-                    rt::temp!(t_780, string);
+                    rt::temp!(t_780, basic_string<i8>);
                     rt::temp!(t_779, AssertHelper);
                     Message::ctor(t_777.p());
                     let a_778 = t_777.live() as *const Message;
@@ -8100,7 +8100,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_780.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8127,7 +8127,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_781, Message);
-                    rt::temp!(t_784, string);
+                    rt::temp!(t_784, basic_string<i8>);
                     rt::temp!(t_783, AssertHelper);
                     Message::ctor(t_781.p());
                     let a_782 = t_781.live() as *const Message;
@@ -8140,7 +8140,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_784.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8167,7 +8167,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_785, Message);
-                    rt::temp!(t_788, string);
+                    rt::temp!(t_788, basic_string<i8>);
                     rt::temp!(t_787, AssertHelper);
                     Message::ctor(t_785.p());
                     let a_786 = t_785.live() as *const Message;
@@ -8180,7 +8180,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_788.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8207,7 +8207,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_789, Message);
-                    rt::temp!(t_792, string);
+                    rt::temp!(t_792, basic_string<i8>);
                     rt::temp!(t_791, AssertHelper);
                     Message::ctor(t_789.p());
                     let a_790 = t_789.live() as *const Message;
@@ -8220,7 +8220,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_792.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8247,7 +8247,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_793, Message);
-                    rt::temp!(t_796, string);
+                    rt::temp!(t_796, basic_string<i8>);
                     rt::temp!(t_795, AssertHelper);
                     Message::ctor(t_793.p());
                     let a_794 = t_793.live() as *const Message;
@@ -8260,7 +8260,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_796.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8287,7 +8287,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_797, Message);
-                    rt::temp!(t_800, string);
+                    rt::temp!(t_800, basic_string<i8>);
                     rt::temp!(t_799, AssertHelper);
                     Message::ctor(t_797.p());
                     let a_798 = t_797.live() as *const Message;
@@ -8300,7 +8300,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_800.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8327,7 +8327,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_801, Message);
-                    rt::temp!(t_804, string);
+                    rt::temp!(t_804, basic_string<i8>);
                     rt::temp!(t_803, AssertHelper);
                     Message::ctor(t_801.p());
                     let a_802 = t_801.live() as *const Message;
@@ -8340,7 +8340,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_804.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8367,7 +8367,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_805, Message);
-                    rt::temp!(t_808, string);
+                    rt::temp!(t_808, basic_string<i8>);
                     rt::temp!(t_807, AssertHelper);
                     Message::ctor(t_805.p());
                     let a_806 = t_805.live() as *const Message;
@@ -8380,7 +8380,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_808.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8407,7 +8407,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_809, Message);
-                    rt::temp!(t_812, string);
+                    rt::temp!(t_812, basic_string<i8>);
                     rt::temp!(t_811, AssertHelper);
                     Message::ctor(t_809.p());
                     let a_810 = t_809.live() as *const Message;
@@ -8420,7 +8420,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_812.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8447,7 +8447,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_813, Message);
-                    rt::temp!(t_816, string);
+                    rt::temp!(t_816, basic_string<i8>);
                     rt::temp!(t_815, AssertHelper);
                     Message::ctor(t_813.p());
                     let a_814 = t_813.live() as *const Message;
@@ -8460,7 +8460,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_816.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8487,7 +8487,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_817, Message);
-                    rt::temp!(t_820, string);
+                    rt::temp!(t_820, basic_string<i8>);
                     rt::temp!(t_819, AssertHelper);
                     Message::ctor(t_817.p());
                     let a_818 = t_817.live() as *const Message;
@@ -8500,7 +8500,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_820.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8527,7 +8527,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_821, Message);
-                    rt::temp!(t_824, string);
+                    rt::temp!(t_824, basic_string<i8>);
                     rt::temp!(t_823, AssertHelper);
                     Message::ctor(t_821.p());
                     let a_822 = t_821.live() as *const Message;
@@ -8540,7 +8540,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_824.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8567,7 +8567,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_825, Message);
-                    rt::temp!(t_828, string);
+                    rt::temp!(t_828, basic_string<i8>);
                     rt::temp!(t_827, AssertHelper);
                     Message::ctor(t_825.p());
                     let a_826 = t_825.live() as *const Message;
@@ -8580,7 +8580,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_828.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8607,7 +8607,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_829, Message);
-                    rt::temp!(t_832, string);
+                    rt::temp!(t_832, basic_string<i8>);
                     rt::temp!(t_831, AssertHelper);
                     Message::ctor(t_829.p());
                     let a_830 = t_829.live() as *const Message;
@@ -8620,7 +8620,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_832.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8647,7 +8647,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_833, Message);
-                    rt::temp!(t_836, string);
+                    rt::temp!(t_836, basic_string<i8>);
                     rt::temp!(t_835, AssertHelper);
                     Message::ctor(t_833.p());
                     let a_834 = t_833.live() as *const Message;
@@ -8660,7 +8660,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_836.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8687,7 +8687,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_837, Message);
-                    rt::temp!(t_840, string);
+                    rt::temp!(t_840, basic_string<i8>);
                     rt::temp!(t_839, AssertHelper);
                     Message::ctor(t_837.p());
                     let a_838 = t_837.live() as *const Message;
@@ -8700,7 +8700,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_840.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8727,7 +8727,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_841, Message);
-                    rt::temp!(t_844, string);
+                    rt::temp!(t_844, basic_string<i8>);
                     rt::temp!(t_843, AssertHelper);
                     Message::ctor(t_841.p());
                     let a_842 = t_841.live() as *const Message;
@@ -8740,7 +8740,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_844.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8767,7 +8767,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_845, Message);
-                    rt::temp!(t_848, string);
+                    rt::temp!(t_848, basic_string<i8>);
                     rt::temp!(t_847, AssertHelper);
                     Message::ctor(t_845.p());
                     let a_846 = t_845.live() as *const Message;
@@ -8780,7 +8780,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_848.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8807,7 +8807,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_849, Message);
-                    rt::temp!(t_852, string);
+                    rt::temp!(t_852, basic_string<i8>);
                     rt::temp!(t_851, AssertHelper);
                     Message::ctor(t_849.p());
                     let a_850 = t_849.live() as *const Message;
@@ -8820,7 +8820,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_852.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8847,7 +8847,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_853, Message);
-                    rt::temp!(t_856, string);
+                    rt::temp!(t_856, basic_string<i8>);
                     rt::temp!(t_855, AssertHelper);
                     Message::ctor(t_853.p());
                     let a_854 = t_853.live() as *const Message;
@@ -8860,7 +8860,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_856.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8887,7 +8887,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_857, Message);
-                    rt::temp!(t_860, string);
+                    rt::temp!(t_860, basic_string<i8>);
                     rt::temp!(t_859, AssertHelper);
                     Message::ctor(t_857.p());
                     let a_858 = t_857.live() as *const Message;
@@ -8900,7 +8900,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_860.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8927,7 +8927,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_861, Message);
-                    rt::temp!(t_864, string);
+                    rt::temp!(t_864, basic_string<i8>);
                     rt::temp!(t_863, AssertHelper);
                     Message::ctor(t_861.p());
                     let a_862 = t_861.live() as *const Message;
@@ -8940,7 +8940,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_864.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8967,7 +8967,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_865, Message);
-                    rt::temp!(t_868, string);
+                    rt::temp!(t_868, basic_string<i8>);
                     rt::temp!(t_867, AssertHelper);
                     Message::ctor(t_865.p());
                     let a_866 = t_865.live() as *const Message;
@@ -8980,7 +8980,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_868.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9007,7 +9007,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_869, Message);
-                    rt::temp!(t_872, string);
+                    rt::temp!(t_872, basic_string<i8>);
                     rt::temp!(t_871, AssertHelper);
                     Message::ctor(t_869.p());
                     let a_870 = t_869.live() as *const Message;
@@ -9020,7 +9020,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_872.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9047,7 +9047,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_873, Message);
-                    rt::temp!(t_876, string);
+                    rt::temp!(t_876, basic_string<i8>);
                     rt::temp!(t_875, AssertHelper);
                     Message::ctor(t_873.p());
                     let a_874 = t_873.live() as *const Message;
@@ -9060,7 +9060,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_876.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9087,7 +9087,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_877, Message);
-                    rt::temp!(t_880, string);
+                    rt::temp!(t_880, basic_string<i8>);
                     rt::temp!(t_879, AssertHelper);
                     Message::ctor(t_877.p());
                     let a_878 = t_877.live() as *const Message;
@@ -9100,7 +9100,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_880.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9127,7 +9127,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_881, Message);
-                    rt::temp!(t_884, string);
+                    rt::temp!(t_884, basic_string<i8>);
                     rt::temp!(t_883, AssertHelper);
                     Message::ctor(t_881.p());
                     let a_882 = t_881.live() as *const Message;
@@ -9140,7 +9140,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_884.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9167,7 +9167,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_885, Message);
-                    rt::temp!(t_888, string);
+                    rt::temp!(t_888, basic_string<i8>);
                     rt::temp!(t_887, AssertHelper);
                     Message::ctor(t_885.p());
                     let a_886 = t_885.live() as *const Message;
@@ -9180,7 +9180,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_888.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9207,7 +9207,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_889, Message);
-                    rt::temp!(t_892, string);
+                    rt::temp!(t_892, basic_string<i8>);
                     rt::temp!(t_891, AssertHelper);
                     Message::ctor(t_889.p());
                     let a_890 = t_889.live() as *const Message;
@@ -9220,7 +9220,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_892.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9247,7 +9247,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_893, Message);
-                    rt::temp!(t_896, string);
+                    rt::temp!(t_896, basic_string<i8>);
                     rt::temp!(t_895, AssertHelper);
                     Message::ctor(t_893.p());
                     let a_894 = t_893.live() as *const Message;
@@ -9260,7 +9260,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_896.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9287,7 +9287,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_897, Message);
-                    rt::temp!(t_900, string);
+                    rt::temp!(t_900, basic_string<i8>);
                     rt::temp!(t_899, AssertHelper);
                     Message::ctor(t_897.p());
                     let a_898 = t_897.live() as *const Message;
@@ -9300,7 +9300,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_900.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9327,7 +9327,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_901, Message);
-                    rt::temp!(t_904, string);
+                    rt::temp!(t_904, basic_string<i8>);
                     rt::temp!(t_903, AssertHelper);
                     Message::ctor(t_901.p());
                     let a_902 = t_901.live() as *const Message;
@@ -9340,7 +9340,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_904.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9367,7 +9367,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_905, Message);
-                    rt::temp!(t_908, string);
+                    rt::temp!(t_908, basic_string<i8>);
                     rt::temp!(t_907, AssertHelper);
                     Message::ctor(t_905.p());
                     let a_906 = t_905.live() as *const Message;
@@ -9380,7 +9380,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_908.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9407,7 +9407,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_909, Message);
-                    rt::temp!(t_912, string);
+                    rt::temp!(t_912, basic_string<i8>);
                     rt::temp!(t_911, AssertHelper);
                     Message::ctor(t_909.p());
                     let a_910 = t_909.live() as *const Message;
@@ -9420,7 +9420,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_912.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9447,7 +9447,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_913, Message);
-                    rt::temp!(t_916, string);
+                    rt::temp!(t_916, basic_string<i8>);
                     rt::temp!(t_915, AssertHelper);
                     Message::ctor(t_913.p());
                     let a_914 = t_913.live() as *const Message;
@@ -9460,7 +9460,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_916.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9487,7 +9487,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_917, Message);
-                    rt::temp!(t_920, string);
+                    rt::temp!(t_920, basic_string<i8>);
                     rt::temp!(t_919, AssertHelper);
                     Message::ctor(t_917.p());
                     let a_918 = t_917.live() as *const Message;
@@ -9500,7 +9500,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_920.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9527,7 +9527,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_921, Message);
-                    rt::temp!(t_924, string);
+                    rt::temp!(t_924, basic_string<i8>);
                     rt::temp!(t_923, AssertHelper);
                     Message::ctor(t_921.p());
                     let a_922 = t_921.live() as *const Message;
@@ -9540,7 +9540,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_924.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9567,7 +9567,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_925, Message);
-                    rt::temp!(t_928, string);
+                    rt::temp!(t_928, basic_string<i8>);
                     rt::temp!(t_927, AssertHelper);
                     Message::ctor(t_925.p());
                     let a_926 = t_925.live() as *const Message;
@@ -9580,7 +9580,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_928.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9607,7 +9607,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_929, Message);
-                    rt::temp!(t_932, string);
+                    rt::temp!(t_932, basic_string<i8>);
                     rt::temp!(t_931, AssertHelper);
                     Message::ctor(t_929.p());
                     let a_930 = t_929.live() as *const Message;
@@ -9620,7 +9620,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_932.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9647,7 +9647,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_933, Message);
-                    rt::temp!(t_936, string);
+                    rt::temp!(t_936, basic_string<i8>);
                     rt::temp!(t_935, AssertHelper);
                     Message::ctor(t_933.p());
                     let a_934 = t_933.live() as *const Message;
@@ -9660,7 +9660,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_936.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9687,7 +9687,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_937, Message);
-                    rt::temp!(t_940, string);
+                    rt::temp!(t_940, basic_string<i8>);
                     rt::temp!(t_939, AssertHelper);
                     Message::ctor(t_937.p());
                     let a_938 = t_937.live() as *const Message;
@@ -9700,7 +9700,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_940.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9727,7 +9727,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_941, Message);
-                    rt::temp!(t_944, string);
+                    rt::temp!(t_944, basic_string<i8>);
                     rt::temp!(t_943, AssertHelper);
                     Message::ctor(t_941.p());
                     let a_942 = t_941.live() as *const Message;
@@ -9740,7 +9740,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_944.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9767,7 +9767,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_945, Message);
-                    rt::temp!(t_948, string);
+                    rt::temp!(t_948, basic_string<i8>);
                     rt::temp!(t_947, AssertHelper);
                     Message::ctor(t_945.p());
                     let a_946 = t_945.live() as *const Message;
@@ -9780,7 +9780,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_948.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9807,7 +9807,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_949, Message);
-                    rt::temp!(t_952, string);
+                    rt::temp!(t_952, basic_string<i8>);
                     rt::temp!(t_951, AssertHelper);
                     Message::ctor(t_949.p());
                     let a_950 = t_949.live() as *const Message;
@@ -9820,7 +9820,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_952.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9847,7 +9847,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_953, Message);
-                    rt::temp!(t_956, string);
+                    rt::temp!(t_956, basic_string<i8>);
                     rt::temp!(t_955, AssertHelper);
                     Message::ctor(t_953.p());
                     let a_954 = t_953.live() as *const Message;
@@ -9860,7 +9860,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_956.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9887,7 +9887,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_957, Message);
-                    rt::temp!(t_960, string);
+                    rt::temp!(t_960, basic_string<i8>);
                     rt::temp!(t_959, AssertHelper);
                     Message::ctor(t_957.p());
                     let a_958 = t_957.live() as *const Message;
@@ -9900,7 +9900,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_960.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9927,7 +9927,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_961, Message);
-                    rt::temp!(t_964, string);
+                    rt::temp!(t_964, basic_string<i8>);
                     rt::temp!(t_963, AssertHelper);
                     Message::ctor(t_961.p());
                     let a_962 = t_961.live() as *const Message;
@@ -9940,7 +9940,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_964.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9967,7 +9967,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_965, Message);
-                    rt::temp!(t_968, string);
+                    rt::temp!(t_968, basic_string<i8>);
                     rt::temp!(t_967, AssertHelper);
                     Message::ctor(t_965.p());
                     let a_966 = t_965.live() as *const Message;
@@ -9980,7 +9980,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_968.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10007,7 +10007,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_969, Message);
-                    rt::temp!(t_972, string);
+                    rt::temp!(t_972, basic_string<i8>);
                     rt::temp!(t_971, AssertHelper);
                     Message::ctor(t_969.p());
                     let a_970 = t_969.live() as *const Message;
@@ -10020,7 +10020,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_972.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10047,7 +10047,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_973, Message);
-                    rt::temp!(t_976, string);
+                    rt::temp!(t_976, basic_string<i8>);
                     rt::temp!(t_975, AssertHelper);
                     Message::ctor(t_973.p());
                     let a_974 = t_973.live() as *const Message;
@@ -10060,7 +10060,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_976.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10087,7 +10087,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_977, Message);
-                    rt::temp!(t_980, string);
+                    rt::temp!(t_980, basic_string<i8>);
                     rt::temp!(t_979, AssertHelper);
                     Message::ctor(t_977.p());
                     let a_978 = t_977.live() as *const Message;
@@ -10100,7 +10100,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_980.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10127,7 +10127,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_981, Message);
-                    rt::temp!(t_984, string);
+                    rt::temp!(t_984, basic_string<i8>);
                     rt::temp!(t_983, AssertHelper);
                     Message::ctor(t_981.p());
                     let a_982 = t_981.live() as *const Message;
@@ -10140,7 +10140,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_984.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10167,7 +10167,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_985, Message);
-                    rt::temp!(t_988, string);
+                    rt::temp!(t_988, basic_string<i8>);
                     rt::temp!(t_987, AssertHelper);
                     Message::ctor(t_985.p());
                     let a_986 = t_985.live() as *const Message;
@@ -10180,7 +10180,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_988.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10207,7 +10207,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_989, Message);
-                    rt::temp!(t_992, string);
+                    rt::temp!(t_992, basic_string<i8>);
                     rt::temp!(t_991, AssertHelper);
                     Message::ctor(t_989.p());
                     let a_990 = t_989.live() as *const Message;
@@ -10220,7 +10220,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_992.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10247,7 +10247,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_993, Message);
-                    rt::temp!(t_996, string);
+                    rt::temp!(t_996, basic_string<i8>);
                     rt::temp!(t_995, AssertHelper);
                     Message::ctor(t_993.p());
                     let a_994 = t_993.live() as *const Message;
@@ -10260,7 +10260,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_996.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10287,7 +10287,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_997, Message);
-                    rt::temp!(t_1000, string);
+                    rt::temp!(t_1000, basic_string<i8>);
                     rt::temp!(t_999, AssertHelper);
                     Message::ctor(t_997.p());
                     let a_998 = t_997.live() as *const Message;
@@ -10300,7 +10300,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1000.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10327,7 +10327,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1001, Message);
-                    rt::temp!(t_1004, string);
+                    rt::temp!(t_1004, basic_string<i8>);
                     rt::temp!(t_1003, AssertHelper);
                     Message::ctor(t_1001.p());
                     let a_1002 = t_1001.live() as *const Message;
@@ -10340,7 +10340,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1004.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10367,7 +10367,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1005, Message);
-                    rt::temp!(t_1008, string);
+                    rt::temp!(t_1008, basic_string<i8>);
                     rt::temp!(t_1007, AssertHelper);
                     Message::ctor(t_1005.p());
                     let a_1006 = t_1005.live() as *const Message;
@@ -10380,7 +10380,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1008.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10407,7 +10407,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1009, Message);
-                    rt::temp!(t_1012, string);
+                    rt::temp!(t_1012, basic_string<i8>);
                     rt::temp!(t_1011, AssertHelper);
                     Message::ctor(t_1009.p());
                     let a_1010 = t_1009.live() as *const Message;
@@ -10420,7 +10420,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1012.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10447,7 +10447,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1013, Message);
-                    rt::temp!(t_1016, string);
+                    rt::temp!(t_1016, basic_string<i8>);
                     rt::temp!(t_1015, AssertHelper);
                     Message::ctor(t_1013.p());
                     let a_1014 = t_1013.live() as *const Message;
@@ -10460,7 +10460,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1016.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10487,7 +10487,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1017, Message);
-                    rt::temp!(t_1020, string);
+                    rt::temp!(t_1020, basic_string<i8>);
                     rt::temp!(t_1019, AssertHelper);
                     Message::ctor(t_1017.p());
                     let a_1018 = t_1017.live() as *const Message;
@@ -10500,7 +10500,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1020.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10527,7 +10527,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1021, Message);
-                    rt::temp!(t_1024, string);
+                    rt::temp!(t_1024, basic_string<i8>);
                     rt::temp!(t_1023, AssertHelper);
                     Message::ctor(t_1021.p());
                     let a_1022 = t_1021.live() as *const Message;
@@ -10540,7 +10540,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1024.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10567,7 +10567,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1025, Message);
-                    rt::temp!(t_1028, string);
+                    rt::temp!(t_1028, basic_string<i8>);
                     rt::temp!(t_1027, AssertHelper);
                     Message::ctor(t_1025.p());
                     let a_1026 = t_1025.live() as *const Message;
@@ -10580,7 +10580,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1028.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10607,7 +10607,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1029, Message);
-                    rt::temp!(t_1032, string);
+                    rt::temp!(t_1032, basic_string<i8>);
                     rt::temp!(t_1031, AssertHelper);
                     Message::ctor(t_1029.p());
                     let a_1030 = t_1029.live() as *const Message;
@@ -10620,7 +10620,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1032.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10647,7 +10647,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1033, Message);
-                    rt::temp!(t_1036, string);
+                    rt::temp!(t_1036, basic_string<i8>);
                     rt::temp!(t_1035, AssertHelper);
                     Message::ctor(t_1033.p());
                     let a_1034 = t_1033.live() as *const Message;
@@ -10660,7 +10660,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1036.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10687,7 +10687,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1037, Message);
-                    rt::temp!(t_1040, string);
+                    rt::temp!(t_1040, basic_string<i8>);
                     rt::temp!(t_1039, AssertHelper);
                     Message::ctor(t_1037.p());
                     let a_1038 = t_1037.live() as *const Message;
@@ -10700,7 +10700,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1040.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10727,7 +10727,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1041, Message);
-                    rt::temp!(t_1044, string);
+                    rt::temp!(t_1044, basic_string<i8>);
                     rt::temp!(t_1043, AssertHelper);
                     Message::ctor(t_1041.p());
                     let a_1042 = t_1041.live() as *const Message;
@@ -10740,7 +10740,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1044.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10767,7 +10767,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1045, Message);
-                    rt::temp!(t_1048, string);
+                    rt::temp!(t_1048, basic_string<i8>);
                     rt::temp!(t_1047, AssertHelper);
                     Message::ctor(t_1045.p());
                     let a_1046 = t_1045.live() as *const Message;
@@ -10780,7 +10780,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1048.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10807,7 +10807,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1049, Message);
-                    rt::temp!(t_1052, string);
+                    rt::temp!(t_1052, basic_string<i8>);
                     rt::temp!(t_1051, AssertHelper);
                     Message::ctor(t_1049.p());
                     let a_1050 = t_1049.live() as *const Message;
@@ -10820,7 +10820,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1052.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10847,7 +10847,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1053, Message);
-                    rt::temp!(t_1056, string);
+                    rt::temp!(t_1056, basic_string<i8>);
                     rt::temp!(t_1055, AssertHelper);
                     Message::ctor(t_1053.p());
                     let a_1054 = t_1053.live() as *const Message;
@@ -10860,7 +10860,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1056.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10887,7 +10887,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1057, Message);
-                    rt::temp!(t_1060, string);
+                    rt::temp!(t_1060, basic_string<i8>);
                     rt::temp!(t_1059, AssertHelper);
                     Message::ctor(t_1057.p());
                     let a_1058 = t_1057.live() as *const Message;
@@ -10900,7 +10900,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1060.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10927,7 +10927,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1061, Message);
-                    rt::temp!(t_1064, string);
+                    rt::temp!(t_1064, basic_string<i8>);
                     rt::temp!(t_1063, AssertHelper);
                     Message::ctor(t_1061.p());
                     let a_1062 = t_1061.live() as *const Message;
@@ -10940,7 +10940,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1064.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10967,7 +10967,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1065, Message);
-                    rt::temp!(t_1068, string);
+                    rt::temp!(t_1068, basic_string<i8>);
                     rt::temp!(t_1067, AssertHelper);
                     Message::ctor(t_1065.p());
                     let a_1066 = t_1065.live() as *const Message;
@@ -10980,7 +10980,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1068.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11007,7 +11007,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1069, Message);
-                    rt::temp!(t_1072, string);
+                    rt::temp!(t_1072, basic_string<i8>);
                     rt::temp!(t_1071, AssertHelper);
                     Message::ctor(t_1069.p());
                     let a_1070 = t_1069.live() as *const Message;
@@ -11020,7 +11020,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1072.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11047,7 +11047,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1073, Message);
-                    rt::temp!(t_1076, string);
+                    rt::temp!(t_1076, basic_string<i8>);
                     rt::temp!(t_1075, AssertHelper);
                     Message::ctor(t_1073.p());
                     let a_1074 = t_1073.live() as *const Message;
@@ -11060,7 +11060,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1076.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11087,7 +11087,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1077, Message);
-                    rt::temp!(t_1080, string);
+                    rt::temp!(t_1080, basic_string<i8>);
                     rt::temp!(t_1079, AssertHelper);
                     Message::ctor(t_1077.p());
                     let a_1078 = t_1077.live() as *const Message;
@@ -11100,7 +11100,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1080.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11127,7 +11127,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1081, Message);
-                    rt::temp!(t_1084, string);
+                    rt::temp!(t_1084, basic_string<i8>);
                     rt::temp!(t_1083, AssertHelper);
                     Message::ctor(t_1081.p());
                     let a_1082 = t_1081.live() as *const Message;
@@ -11140,7 +11140,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1084.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11167,7 +11167,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1085, Message);
-                    rt::temp!(t_1088, string);
+                    rt::temp!(t_1088, basic_string<i8>);
                     rt::temp!(t_1087, AssertHelper);
                     Message::ctor(t_1085.p());
                     let a_1086 = t_1085.live() as *const Message;
@@ -11180,7 +11180,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1088.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11207,7 +11207,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1089, Message);
-                    rt::temp!(t_1092, string);
+                    rt::temp!(t_1092, basic_string<i8>);
                     rt::temp!(t_1091, AssertHelper);
                     Message::ctor(t_1089.p());
                     let a_1090 = t_1089.live() as *const Message;
@@ -11220,7 +11220,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1092.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11247,7 +11247,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1093, Message);
-                    rt::temp!(t_1096, string);
+                    rt::temp!(t_1096, basic_string<i8>);
                     rt::temp!(t_1095, AssertHelper);
                     Message::ctor(t_1093.p());
                     let a_1094 = t_1093.live() as *const Message;
@@ -11260,7 +11260,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1096.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11287,7 +11287,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1097, Message);
-                    rt::temp!(t_1100, string);
+                    rt::temp!(t_1100, basic_string<i8>);
                     rt::temp!(t_1099, AssertHelper);
                     Message::ctor(t_1097.p());
                     let a_1098 = t_1097.live() as *const Message;
@@ -11300,7 +11300,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1100.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11327,7 +11327,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1101, Message);
-                    rt::temp!(t_1104, string);
+                    rt::temp!(t_1104, basic_string<i8>);
                     rt::temp!(t_1103, AssertHelper);
                     Message::ctor(t_1101.p());
                     let a_1102 = t_1101.live() as *const Message;
@@ -11340,7 +11340,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1104.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11367,7 +11367,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1105, Message);
-                    rt::temp!(t_1108, string);
+                    rt::temp!(t_1108, basic_string<i8>);
                     rt::temp!(t_1107, AssertHelper);
                     Message::ctor(t_1105.p());
                     let a_1106 = t_1105.live() as *const Message;
@@ -11380,7 +11380,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1108.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11407,7 +11407,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1109, Message);
-                    rt::temp!(t_1112, string);
+                    rt::temp!(t_1112, basic_string<i8>);
                     rt::temp!(t_1111, AssertHelper);
                     Message::ctor(t_1109.p());
                     let a_1110 = t_1109.live() as *const Message;
@@ -11420,7 +11420,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1112.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11447,7 +11447,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1113, Message);
-                    rt::temp!(t_1116, string);
+                    rt::temp!(t_1116, basic_string<i8>);
                     rt::temp!(t_1115, AssertHelper);
                     Message::ctor(t_1113.p());
                     let a_1114 = t_1113.live() as *const Message;
@@ -11460,7 +11460,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1116.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11487,7 +11487,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1117, Message);
-                    rt::temp!(t_1120, string);
+                    rt::temp!(t_1120, basic_string<i8>);
                     rt::temp!(t_1119, AssertHelper);
                     Message::ctor(t_1117.p());
                     let a_1118 = t_1117.live() as *const Message;
@@ -11500,7 +11500,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1120.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11527,7 +11527,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1121, Message);
-                    rt::temp!(t_1124, string);
+                    rt::temp!(t_1124, basic_string<i8>);
                     rt::temp!(t_1123, AssertHelper);
                     Message::ctor(t_1121.p());
                     let a_1122 = t_1121.live() as *const Message;
@@ -11540,7 +11540,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1124.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11567,7 +11567,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1125, Message);
-                    rt::temp!(t_1128, string);
+                    rt::temp!(t_1128, basic_string<i8>);
                     rt::temp!(t_1127, AssertHelper);
                     Message::ctor(t_1125.p());
                     let a_1126 = t_1125.live() as *const Message;
@@ -11580,7 +11580,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1128.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11607,7 +11607,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1129, Message);
-                    rt::temp!(t_1132, string);
+                    rt::temp!(t_1132, basic_string<i8>);
                     rt::temp!(t_1131, AssertHelper);
                     Message::ctor(t_1129.p());
                     let a_1130 = t_1129.live() as *const Message;
@@ -11620,7 +11620,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1132.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11647,7 +11647,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1133, Message);
-                    rt::temp!(t_1136, string);
+                    rt::temp!(t_1136, basic_string<i8>);
                     rt::temp!(t_1135, AssertHelper);
                     Message::ctor(t_1133.p());
                     let a_1134 = t_1133.live() as *const Message;
@@ -11660,7 +11660,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1136.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11687,7 +11687,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1137, Message);
-                    rt::temp!(t_1140, string);
+                    rt::temp!(t_1140, basic_string<i8>);
                     rt::temp!(t_1139, AssertHelper);
                     Message::ctor(t_1137.p());
                     let a_1138 = t_1137.live() as *const Message;
@@ -11700,7 +11700,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1140.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11727,7 +11727,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1141, Message);
-                    rt::temp!(t_1144, string);
+                    rt::temp!(t_1144, basic_string<i8>);
                     rt::temp!(t_1143, AssertHelper);
                     Message::ctor(t_1141.p());
                     let a_1142 = t_1141.live() as *const Message;
@@ -11740,7 +11740,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1144.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11767,7 +11767,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1145, Message);
-                    rt::temp!(t_1148, string);
+                    rt::temp!(t_1148, basic_string<i8>);
                     rt::temp!(t_1147, AssertHelper);
                     Message::ctor(t_1145.p());
                     let a_1146 = t_1145.live() as *const Message;
@@ -11780,7 +11780,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1148.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11807,7 +11807,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1149, Message);
-                    rt::temp!(t_1152, string);
+                    rt::temp!(t_1152, basic_string<i8>);
                     rt::temp!(t_1151, AssertHelper);
                     Message::ctor(t_1149.p());
                     let a_1150 = t_1149.live() as *const Message;
@@ -11820,7 +11820,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1152.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11847,7 +11847,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1153, Message);
-                    rt::temp!(t_1156, string);
+                    rt::temp!(t_1156, basic_string<i8>);
                     rt::temp!(t_1155, AssertHelper);
                     Message::ctor(t_1153.p());
                     let a_1154 = t_1153.live() as *const Message;
@@ -11860,7 +11860,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1156.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11887,7 +11887,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1157, Message);
-                    rt::temp!(t_1160, string);
+                    rt::temp!(t_1160, basic_string<i8>);
                     rt::temp!(t_1159, AssertHelper);
                     Message::ctor(t_1157.p());
                     let a_1158 = t_1157.live() as *const Message;
@@ -11900,7 +11900,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1160.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11927,7 +11927,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1161, Message);
-                    rt::temp!(t_1164, string);
+                    rt::temp!(t_1164, basic_string<i8>);
                     rt::temp!(t_1163, AssertHelper);
                     Message::ctor(t_1161.p());
                     let a_1162 = t_1161.live() as *const Message;
@@ -11940,7 +11940,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1164.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11967,7 +11967,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1165, Message);
-                    rt::temp!(t_1168, string);
+                    rt::temp!(t_1168, basic_string<i8>);
                     rt::temp!(t_1167, AssertHelper);
                     Message::ctor(t_1165.p());
                     let a_1166 = t_1165.live() as *const Message;
@@ -11980,7 +11980,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1168.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12007,7 +12007,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1169, Message);
-                    rt::temp!(t_1172, string);
+                    rt::temp!(t_1172, basic_string<i8>);
                     rt::temp!(t_1171, AssertHelper);
                     Message::ctor(t_1169.p());
                     let a_1170 = t_1169.live() as *const Message;
@@ -12020,7 +12020,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1172.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12047,7 +12047,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1173, Message);
-                    rt::temp!(t_1176, string);
+                    rt::temp!(t_1176, basic_string<i8>);
                     rt::temp!(t_1175, AssertHelper);
                     Message::ctor(t_1173.p());
                     let a_1174 = t_1173.live() as *const Message;
@@ -12060,7 +12060,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1176.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12087,7 +12087,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1177, Message);
-                    rt::temp!(t_1180, string);
+                    rt::temp!(t_1180, basic_string<i8>);
                     rt::temp!(t_1179, AssertHelper);
                     Message::ctor(t_1177.p());
                     let a_1178 = t_1177.live() as *const Message;
@@ -12100,7 +12100,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1180.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12127,7 +12127,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1181, Message);
-                    rt::temp!(t_1184, string);
+                    rt::temp!(t_1184, basic_string<i8>);
                     rt::temp!(t_1183, AssertHelper);
                     Message::ctor(t_1181.p());
                     let a_1182 = t_1181.live() as *const Message;
@@ -12140,7 +12140,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1184.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12167,7 +12167,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1185, Message);
-                    rt::temp!(t_1188, string);
+                    rt::temp!(t_1188, basic_string<i8>);
                     rt::temp!(t_1187, AssertHelper);
                     Message::ctor(t_1185.p());
                     let a_1186 = t_1185.live() as *const Message;
@@ -12180,7 +12180,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1188.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12207,7 +12207,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1189, Message);
-                    rt::temp!(t_1192, string);
+                    rt::temp!(t_1192, basic_string<i8>);
                     rt::temp!(t_1191, AssertHelper);
                     Message::ctor(t_1189.p());
                     let a_1190 = t_1189.live() as *const Message;
@@ -12220,7 +12220,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1192.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12247,7 +12247,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1193, Message);
-                    rt::temp!(t_1196, string);
+                    rt::temp!(t_1196, basic_string<i8>);
                     rt::temp!(t_1195, AssertHelper);
                     Message::ctor(t_1193.p());
                     let a_1194 = t_1193.live() as *const Message;
@@ -12260,7 +12260,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1196.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12287,7 +12287,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1197, Message);
-                    rt::temp!(t_1200, string);
+                    rt::temp!(t_1200, basic_string<i8>);
                     rt::temp!(t_1199, AssertHelper);
                     Message::ctor(t_1197.p());
                     let a_1198 = t_1197.live() as *const Message;
@@ -12300,7 +12300,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1200.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12327,7 +12327,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1201, Message);
-                    rt::temp!(t_1204, string);
+                    rt::temp!(t_1204, basic_string<i8>);
                     rt::temp!(t_1203, AssertHelper);
                     Message::ctor(t_1201.p());
                     let a_1202 = t_1201.live() as *const Message;
@@ -12340,7 +12340,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1204.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12367,7 +12367,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1205, Message);
-                    rt::temp!(t_1208, string);
+                    rt::temp!(t_1208, basic_string<i8>);
                     rt::temp!(t_1207, AssertHelper);
                     Message::ctor(t_1205.p());
                     let a_1206 = t_1205.live() as *const Message;
@@ -12380,7 +12380,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1208.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12407,7 +12407,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1209, Message);
-                    rt::temp!(t_1212, string);
+                    rt::temp!(t_1212, basic_string<i8>);
                     rt::temp!(t_1211, AssertHelper);
                     Message::ctor(t_1209.p());
                     let a_1210 = t_1209.live() as *const Message;
@@ -12420,7 +12420,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1212.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12447,7 +12447,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1213, Message);
-                    rt::temp!(t_1216, string);
+                    rt::temp!(t_1216, basic_string<i8>);
                     rt::temp!(t_1215, AssertHelper);
                     Message::ctor(t_1213.p());
                     let a_1214 = t_1213.live() as *const Message;
@@ -12460,7 +12460,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1216.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12487,7 +12487,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1217, Message);
-                    rt::temp!(t_1220, string);
+                    rt::temp!(t_1220, basic_string<i8>);
                     rt::temp!(t_1219, AssertHelper);
                     Message::ctor(t_1217.p());
                     let a_1218 = t_1217.live() as *const Message;
@@ -12500,7 +12500,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1220.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12527,7 +12527,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1221, Message);
-                    rt::temp!(t_1224, string);
+                    rt::temp!(t_1224, basic_string<i8>);
                     rt::temp!(t_1223, AssertHelper);
                     Message::ctor(t_1221.p());
                     let a_1222 = t_1221.live() as *const Message;
@@ -12540,7 +12540,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1224.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12567,7 +12567,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1225, Message);
-                    rt::temp!(t_1228, string);
+                    rt::temp!(t_1228, basic_string<i8>);
                     rt::temp!(t_1227, AssertHelper);
                     Message::ctor(t_1225.p());
                     let a_1226 = t_1225.live() as *const Message;
@@ -12580,7 +12580,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1228.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12607,7 +12607,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1229, Message);
-                    rt::temp!(t_1232, string);
+                    rt::temp!(t_1232, basic_string<i8>);
                     rt::temp!(t_1231, AssertHelper);
                     Message::ctor(t_1229.p());
                     let a_1230 = t_1229.live() as *const Message;
@@ -12620,7 +12620,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1232.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12647,7 +12647,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1233, Message);
-                    rt::temp!(t_1236, string);
+                    rt::temp!(t_1236, basic_string<i8>);
                     rt::temp!(t_1235, AssertHelper);
                     Message::ctor(t_1233.p());
                     let a_1234 = t_1233.live() as *const Message;
@@ -12660,7 +12660,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1236.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12687,7 +12687,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1237, Message);
-                    rt::temp!(t_1240, string);
+                    rt::temp!(t_1240, basic_string<i8>);
                     rt::temp!(t_1239, AssertHelper);
                     Message::ctor(t_1237.p());
                     let a_1238 = t_1237.live() as *const Message;
@@ -12700,7 +12700,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1240.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12727,7 +12727,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1241, Message);
-                    rt::temp!(t_1244, string);
+                    rt::temp!(t_1244, basic_string<i8>);
                     rt::temp!(t_1243, AssertHelper);
                     Message::ctor(t_1241.p());
                     let a_1242 = t_1241.live() as *const Message;
@@ -12740,7 +12740,7 @@ impl ObjectStats_NoClashWithInstanceTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1244.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12763,11 +12763,11 @@ pub static ObjectStats_NoClashWithInstanceTypes_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_ObjectStats_NoClashWithInstanceTypes_Test_test_info_() {
     *ObjectStats_NoClashWithInstanceTypes_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_e075);
-            string::ctor_0(t_1.p(), c"ObjectStats".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ObjectStats".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"NoClashWithInstanceTypes".as_ptr(),
@@ -12777,7 +12777,7 @@ pub unsafe fn start_ObjectStats_NoClashWithInstanceTypes_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/object-stats-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),

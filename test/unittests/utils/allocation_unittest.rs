@@ -16,7 +16,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__vector::vector::vector_Segment_ptr;
 use crate::lib::setjmp::__jmp_buf_tag;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::x86_64_linux_gnu::bits::sigaction::sigaction;
 use crate::lib::x86_64_linux_gnu::bits::types::siginfo_t::siginfo_t;
 use crate::src::base::bounded_page_allocator::{BoundedPageAllocator, page_freeing_mode, page_initialization_mode};
@@ -344,11 +344,11 @@ pub static MemoryAllocationPermissionsTest_DoTest_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_MemoryAllocationPermissionsTest_DoTest_Test_test_info_() {
     *MemoryAllocationPermissionsTest_DoTest_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7a6a);
-        string::ctor_0(t_1.p(), c"MemoryAllocationPermissionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MemoryAllocationPermissionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DoTest".as_ptr(),
@@ -358,7 +358,7 @@ pub unsafe fn start_MemoryAllocationPermissionsTest_DoTest_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -527,11 +527,11 @@ pub static AllocationTest_AllocateAndFree_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_AllocationTest_AllocateAndFree_Test_test_info_() {
     *AllocationTest_AllocateAndFree_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_470f_c470f);
-        string::ctor_0(t_1.p(), c"AllocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AllocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllocateAndFree".as_ptr(),
@@ -541,7 +541,7 @@ pub unsafe fn start_AllocationTest_AllocateAndFree_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -652,11 +652,11 @@ pub static AllocationTest_ReserveMemory_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_AllocationTest_ReserveMemory_Test_test_info_() {
     *AllocationTest_ReserveMemory_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cc62);
-        string::ctor_0(t_1.p(), c"AllocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AllocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReserveMemory".as_ptr(),
@@ -666,7 +666,7 @@ pub unsafe fn start_AllocationTest_ReserveMemory_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -832,11 +832,11 @@ pub static AllocationTest_ResizeMemory_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_AllocationTest_ResizeMemory_Test_test_info_() {
     *AllocationTest_ResizeMemory_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e3ec);
-        string::ctor_0(t_1.p(), c"AllocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AllocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ResizeMemory".as_ptr(),
@@ -846,7 +846,7 @@ pub unsafe fn start_AllocationTest_ResizeMemory_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1027,11 +1027,11 @@ pub static AllocationTest_BoundedPageAllocatorInvalidSizes_Test_test_info_: rt::
 
 pub unsafe fn start_AllocationTest_BoundedPageAllocatorInvalidSizes_Test_test_info_() {
     *AllocationTest_BoundedPageAllocatorInvalidSizes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5c4f);
-        string::ctor_0(t_1.p(), c"AllocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AllocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BoundedPageAllocatorInvalidSizes".as_ptr(),
@@ -1041,7 +1041,7 @@ pub unsafe fn start_AllocationTest_BoundedPageAllocatorInvalidSizes_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1187,11 +1187,11 @@ pub static AllocationTest_AccountingAllocatorCurrentAndMax_Test_test_info_: rt::
 
 pub unsafe fn start_AllocationTest_AccountingAllocatorCurrentAndMax_Test_test_info_() {
     *AllocationTest_AccountingAllocatorCurrentAndMax_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_482e);
-        string::ctor_0(t_1.p(), c"AllocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AllocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AccountingAllocatorCurrentAndMax".as_ptr(),
@@ -1201,7 +1201,7 @@ pub unsafe fn start_AllocationTest_AccountingAllocatorCurrentAndMax_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

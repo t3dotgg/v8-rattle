@@ -6,7 +6,7 @@
 
 use crate::include::v8_internal::{ExternalPointerTag, KB, kNullAddress};
 use crate::include::v8_platform::{PageAllocator, PageAllocator_Permission, PageAllocator_vtable};
-use crate::lib::__atomic::atomic::{__Cr_atomic_d8969, __atomic_base_isize_0, atomic_isize};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr_atomic_d8969, atomic_isize};
 use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __Cr_op_eq_T_T_bc68b, __wrap_iter};
 use crate::lib::__memory::unique_ptr::{unique_ptr_ReadOnlyHeap, unique_ptr_SharedReadOnlySpace};
 use crate::lib::__optional::optional::__Cr_optional_15d95;
@@ -14,7 +14,7 @@ use crate::lib::__vector::vector::{
     vector_ExternalPointerRegistryEntry, vector_ReadOnlyPage_ptr, vector_TrustedPointerRegistryEntry,
 };
 use crate::opaque::ClearFreedMemoryModeTag;
-use crate::src::base::build_config::kRegularPageSize;
+use crate::src::base::build_config::{kMinimumOSPageSize, kRegularPageSize};
 use crate::src::base::flags::Flags;
 use crate::src::base::logging::{CmpEQImpl_usize_usize, CmpLEImpl_usize_usize, V8_Fatal};
 use crate::src::base::macros::{RoundDown_usize, RoundUp_usize};
@@ -220,8 +220,8 @@ impl ReadOnlyPage {
         BasePage::set_is_read_only_page(this as *mut BasePage);
     }
 
-    pub unsafe fn InitialFlags(this: *const Self) -> Flags<MemoryChunk_Flag, usize> {
-        let flags = Flags::<MemoryChunk_Flag, usize>::base_new_T_a7beb(MemoryChunk::NO_FLAGS);
+    pub unsafe fn InitialFlags(this: *const Self) -> Flags<MemoryChunk_Flag> {
+        let flags = <Flags<MemoryChunk_Flag>>::base_new_T_a7beb(MemoryChunk::NO_FLAGS);
         flags
     }
 
@@ -405,6 +405,7 @@ impl ReadOnlySpace {
         unmapped_payload_in_bytes: i32,
     ) -> AllocationResult {
         let kLargestPossibleOSPageSize = (64 * KB) as usize;
+        const { assert!((64 * KB) as usize >= kMinimumOSPageSize as usize) };
         // The unmapped payload should be a multiple of the largest possible OS page
         // size, so that it can always be unmapped.
         let _cmp = CmpEQImpl_usize_i32(unmapped_payload_in_bytes as usize % kLargestPossibleOSPageSize, 0);
@@ -683,9 +684,10 @@ impl ReadOnlySpace {
             vector_ReadOnlyPage_ptr::begin(&raw mut (*this).pages_).__i_,
             vector_ReadOnlyPage_ptr::end(&raw mut (*this).pages_).__i_,
         ) {
-            let top = BasePage::ChunkAddress(page as *const BasePage).wrapping_add(__atomic_base_isize_0::to_isize(
-                &raw const (*page).base.high_water_mark_.base.base,
-            ) as usize);
+            let top = BasePage::ChunkAddress(page as *const BasePage)
+                .wrapping_add(<__Cr___atomic_base_65f19<isize>>::to_isize(
+                    &raw const (*page).base.high_water_mark_.base.base,
+                ) as usize);
             Heap::CreateFillerObjectAt(
                 BaseSpace::heap(this as *const BaseSpace),
                 top,

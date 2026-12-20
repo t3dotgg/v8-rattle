@@ -29,7 +29,7 @@ use crate::lib::initializer_list::initializer_list;
 use crate::lib::map::{__Cr_op_ne_T_T_02a41, __map_const_iterator, map_u8_u8};
 use crate::lib::set::set_u32;
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, string};
+use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734};
 use crate::lib::string_view::basic_string_view;
 use crate::lib::tuple::tuple_vector_ValueType_vector_u8;
 use crate::opaque::SharedFlagTag;
@@ -75,6 +75,7 @@ use crate::src::wasm::wasm_constants::{
 };
 use crate::src::wasm::wasm_engine::{max_mem32_pages, max_mem64_pages};
 use crate::src::wasm::wasm_init_expr::{WasmInitExpr, WasmInitExpr_Operator};
+use crate::src::wasm::wasm_limits::kV8MaxWasmMemory64Pages;
 use crate::src::wasm::wasm_module::{AddressType, TypeDefinition, address_type};
 use crate::src::wasm::wasm_module_builder::{
     WasmFunctionBuilder, WasmModuleBuilder, WasmModuleBuilder_ImportEncoding, WasmModuleBuilder_WasmElemSegment,
@@ -682,6 +683,10 @@ impl TypesFixer {
     pub unsafe fn Init(this: *mut Self, builder: *mut WasmModuleBuilder) {
         let num_types = WasmModuleBuilder::NumTypes(builder) as u32;
         vector_JsType::__Cr_resize_usize_cfbe3(&raw mut (*this).kinds_, num_types as usize);
+        const { assert!(ref_type_kind::kArray == TypeDefinition::kArray as RefTypeKind) };
+        const { assert!(ref_type_kind::kStruct == TypeDefinition::kStruct as RefTypeKind) };
+        const { assert!(ref_type_kind::kFunction == TypeDefinition::kFunction as RefTypeKind) };
+        const { assert!(ref_type_kind::kCont == TypeDefinition::kCont as RefTypeKind) };
         for i in 0..num_types {
             *vector_JsType::op_index(&raw mut (*this).kinds_, i as usize) =
                 (*WasmModuleBuilder::GetType_Unsafe(builder, ModuleTypeIndex { base: TypeIndex { index: i } })).kind
@@ -744,9 +749,9 @@ pub struct GeneratorAlternativesPerOption<
     const kNumMVP: usize,
     const kAdditionalSimd: usize,
     const kAdditionalWasmGC: usize,
-    const N: usize,
-    const M: usize,
-    const K: usize,
+    const N: usize = 122,
+    const M: usize = 111,
+    const K: usize = 112,
 > {
     pub mvp_: __Cr_array_b7f31<rt::MemberFn, kNumMVP>,
     pub simd_: __Cr_array_b7f31<rt::MemberFn, N>,
@@ -760,7 +765,7 @@ pub type GeneratorAlternativesPerOption_42_1_2 = GeneratorAlternativesPerOption<
 
 pub type GeneratorAlternativesPerOption_43_5_8 = GeneratorAlternativesPerOption<43, 5, 8, 48, 51, 56>;
 
-pub type GeneratorAlternativesPerOption_94_1_17 = GeneratorAlternativesPerOption<94, 1, 17, 95, 111, 112>;
+pub type GeneratorAlternativesPerOption_94_1_17 = GeneratorAlternativesPerOption<94, 1, 17, 95>;
 
 impl<
     const kNumMVP: usize,
@@ -14045,9 +14050,9 @@ impl BodyGen {
         ) {
             set_u32::__Cr_insert_u32_ref_cc683(function_types, &raw const type_.base.index);
         }
-        let mut begin_2 = set_u32::__Cr_begin_23251::<__Cr___tree_node_51565<u32, u32>>(function_types);
-        let end_2 = set_u32::__Cr_end_f4c17::<__Cr___tree_node_51565<u32, u32>>(function_types);
-        while __Cr_op_ne_T_T_76893::<u32, __Cr___tree_node_51565<u32, u32>>(begin_2, end_2) {
+        let mut begin_2 = set_u32::__Cr_begin_23251::<__Cr___tree_node_51565<u32>>(function_types);
+        let end_2 = set_u32::__Cr_end_f4c17::<__Cr___tree_node_51565<u32>>(function_types);
+        while __Cr_op_ne_T_T_76893::<u32, __Cr___tree_node_51565<u32>>(begin_2, end_2) {
             let type_ = *__tree_const_iterator_u32_9018::__Cr_op_deref_const_d92db(&raw const begin_2);
             vector_ModuleTypeIndex::__Cr_push_back_T_780bf(
                 &raw mut (*this).function_types_,
@@ -16902,6 +16907,7 @@ impl ModuleGen {
             let random_byte = DataRange::get_u8((*this).module_range_);
             let mem64 = (random_byte & 1) != 0;
             let has_maximum = (random_byte & 2) != 0;
+            const { assert!(kV8MaxWasmMemory64Pages <= kMaxUInt32 as usize) };
             let max_supported_pages: u32 = if mem64 { max_mem64_pages() } else { max_mem32_pages() };
             let mut min_pages = DataRange::get_u8((*this).module_range_) as u32;
             if min_pages >= 128 {
@@ -17009,6 +17015,7 @@ impl ModuleGen {
             // Be frugal: only consume one byte of randomness for multiple decisions.
             // We only use two bits for the number of fields (so technically we
             // won't even reach 4 fields in one go, but subtypes will).
+            const { assert!(kMaxStructFields <= 4) };
             let config = DataRange::get_u8((*this).module_range_);
             let mut is_final = (config & 3) == 0; // Bits 0-1
             let have_supertype = (config & 4) != 0; // Bit 2
@@ -17320,9 +17327,9 @@ impl ModuleGen {
             }
             let index = WasmModuleBuilder::AddImport_FunctionSig_ptr(
                 (*this).builder_,
-                string::to_string_view(&raw const (*import).name),
+                <basic_string<i8>>::to_string_view(&raw const (*import).name),
                 (*import).sig,
-                string::to_string_view(&raw const (*import).module_name),
+                <basic_string<i8>>::to_string_view(&raw const (*import).module_name),
                 /* force_new_sig= */ false,
                 encoding,
             );
@@ -17861,6 +17868,7 @@ impl ModuleGen {
     ) {
         let num_tables = (DataRange::get_u8((*this).module_range_) as i32 % kMaxTables).wrapping_add(1);
         let mut are_table64 = DataRange::get_u8((*this).module_range_) as i32;
+        const { assert!(kMaxTables <= 8, "Too many tables. Use more random bits to choose their address type.") };
         let max_table_size = MaxTableSize();
         for i in 0..num_tables {
             let min_size = if i == 0 {
@@ -18590,10 +18598,10 @@ pub unsafe fn GenerateRandomWasmModule(
         );
         if !module_exports.is_null() {
             {
-                rt::temp!(t_4, string);
-                rt::temp!(t_5, string);
-                rt::temp!(t_3, string);
-                rt::temp!(t_6, string);
+                rt::temp!(t_4, basic_string<i8>);
+                rt::temp!(t_5, basic_string<i8>);
+                rt::temp!(t_3, basic_string<i8>);
+                rt::temp!(t_6, basic_string<i8>);
                 rt::temp!(t_2, ExportData);
                 ExportData::ctor_string(
                     t_2.p(),
@@ -18601,7 +18609,11 @@ pub unsafe fn GenerateRandomWasmModule(
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                             t_3.p(),
                             {
-                                string::ctor_0(t_4.p(), c"fuzzer_exported_".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(
+                                    t_4.p(),
+                                    c"fuzzer_exported_".as_ptr(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
                                 t_4.live()
                             },
                             {
@@ -18613,7 +18625,7 @@ pub unsafe fn GenerateRandomWasmModule(
                     },
                     WasmFunctionBuilder::signature(*vector_WasmFunctionBuilder_ptr::back(&raw mut functions)),
                     {
-                        string::ctor_0(t_6.p(), c"fuzzer_module".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_6.p(), c"fuzzer_module".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_6.live()
                     },
                     0,
@@ -18688,7 +18700,9 @@ pub unsafe fn GenerateRandomWasmModule(
         if !module_exports.is_null() {
             WasmModuleBuilder::AddExport(
                 builder,
-                string::to_string_view(&raw const (*vector_ExportData::op_index(module_exports, i as usize)).name),
+                <basic_string<i8>>::to_string_view(
+                    &raw const (*vector_ExportData::op_index(module_exports, i as usize)).name,
+                ),
                 f,
             );
         } else if i == 0 {
@@ -18914,8 +18928,7 @@ pub unsafe fn GenerateWasmModuleForInitExpressions(
             GenerateInitExpr(zone, module_range, builder, type_, &raw const struct_types, &raw const array_types, 0);
         vector_WasmInitExpr::__Cr_push_back_T_e0fab(&raw mut init_exprs, &raw const init_expr);
         let mut buffer = Zone::AllocateVector::<i8>(zone, 8);
-        let len = SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer), c"g%i".as_ptr(), rt::va!(i))
-            as usize;
+        let len = SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer), c"g%i".as_ptr(), rt::va!(i)) as usize;
         WasmModuleBuilder::AddExportedGlobal(
             builder,
             type_,
@@ -18936,8 +18949,7 @@ pub unsafe fn GenerateWasmModuleForInitExpressions(
             vector_WasmInitExpr::op_index(&raw mut init_exprs, i as usize),
         );
         let mut buffer = Zone::AllocateVector::<i8>(zone, 8);
-        let len = SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer), c"f%i".as_ptr(), rt::va!(i))
-            as usize;
+        let len = SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer), c"f%i".as_ptr(), rt::va!(i)) as usize;
         WasmModuleBuilder::AddExport(builder, basic_string_view::<i8, char_traits_i8>::new_T(buffer.begin(), len), f);
     }
     let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::kInitialSize);
@@ -19379,8 +19391,7 @@ pub unsafe fn GenerateWasmModuleForDeopt(
         WasmFunctionBuilder::Emit(f, kExprEnd);
         let mut buffer = Zone::AllocateVector::<i8>(zone, 32);
         let mut len =
-            SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer), c"inlinee_%i".as_ptr(), rt::va!(i))
-                as usize;
+            SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer), c"inlinee_%i".as_ptr(), rt::va!(i)) as usize;
         WasmModuleBuilder::AddExport(builder, basic_string_view::<i8, char_traits_i8>::new_T(buffer.begin(), len), f);
         vector_string::emplace_back_i8_ptr_usize_ref(inlinees, &mut buffer.begin(), &raw mut len);
     }
@@ -19488,8 +19499,7 @@ pub unsafe fn GenerateWasmModuleForDeopt(
         WasmFunctionBuilder::Emit(f, kExprEnd);
         let mut buffer = Zone::AllocateVector::<i8>(zone, 32);
         let mut len =
-            SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer), c"callee_%i".as_ptr(), rt::va!(i))
-                as usize;
+            SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer), c"callee_%i".as_ptr(), rt::va!(i)) as usize;
         WasmModuleBuilder::AddExport(builder, basic_string_view::<i8, char_traits_i8>::new_T(buffer.begin(), len), f);
         vector_string::emplace_back_i8_ptr_usize_ref(callees, &mut buffer.begin(), &raw mut len);
     }
@@ -19789,10 +19799,10 @@ pub const kGenerateWasmGC: WasmModuleGenerationOption = 1;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExportData {
-    pub name: string,
+    pub name: basic_string<i8>,
     pub sig: *const Signature<ValueType>,
     pub sig_index: ModuleTypeIndex,
-    pub module_name: string,
+    pub module_name: basic_string<i8>,
     pub index: u32,
 }
 
@@ -19804,30 +19814,30 @@ impl rt::Destroy for ExportData {
 impl ExportData {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).name, &raw mut (*p1).name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).name, &raw mut (*p1).name);
         (*this).sig = (*p1).sig;
         (*this).sig_index = (*p1).sig_index;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).module_name, &raw mut (*p1).module_name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).module_name, &raw mut (*p1).module_name);
         (*this).index = (*p1).index;
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).module_name);
-        string::__Cr_dtor_8796b(&raw mut (*this).name);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).module_name);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).name);
     }
 
     #[inline]
     pub unsafe fn ctor_string(
         this: *mut Self,
-        name: *mut string,
+        name: *mut basic_string<i8>,
         sig: *const Signature<ValueType>,
-        module_name: *mut string,
+        module_name: *mut basic_string<i8>,
         index: u32,
     ) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).name, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).name, name);
         (*this).sig = sig;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).module_name, module_name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).module_name, module_name);
         (*this).index = index;
     }
 }

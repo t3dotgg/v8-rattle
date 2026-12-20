@@ -49,8 +49,8 @@ use crate::src::maglev::maglev_graph_labeller::MaglevGraphLabeller;
 use crate::src::maglev::maglev_interpreter_frame_state::MergePointInterpreterFrameState;
 use crate::src::maglev::maglev_ir::{
     DeadValue, DeoptFrame, EagerDeoptInfo, Float64Constant, HeapConstant, HoleyFloat64Constant, InitialValue,
-    Int32Constant, IntPtrConstant, LazyDeoptInfo, Node, NodeBase, RootConstant, SmiConstant, TaggedIndexConstant,
-    TrustedConstant, Uint32Constant, ValueNode,
+    InlinedAllocation, Int32Constant, IntPtrConstant, LazyDeoptInfo, Node, NodeBase, RootConstant, SmiConstant,
+    TaggedIndexConstant, TrustedConstant, Uint32Constant, ValueNode,
 };
 use crate::src::maglev::maglev_known_node_aspects::KnownNodeAspects_KNAPool;
 use crate::src::maglev::maglev_tracer::{TraceLogger, TraceNewNode, Tracer};
@@ -60,11 +60,8 @@ use crate::src::sandbox::trusted_pointer_tag::TrustedPointerTag;
 use crate::src::utils::boxed_float::Float64;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{
-    MaglevCallSiteCandidates, ZoneAbslFlatHashMap_DeoptFrame_ptr_9842, ZoneAbslFlatHashSet_DeoptFrame_ptr_Hash_Eq,
-    ZoneMap_HeapObjectRef_9652, ZoneMap_HeapObjectRef_HeapConstant_ptr, ZoneMap_RootIndex_RootConstant_ptr,
-    ZoneMap_c792, ZoneMap_i32_Int32Constant_ptr, ZoneMap_i32_SmiConstant_ptr, ZoneMap_i32_TaggedIndexConstant_ptr,
-    ZoneMap_isize_IntPtrConstant_ptr, ZoneMap_u32_Uint32Constant_ptr, ZoneMap_usize_Float64Constant_ptr,
-    ZoneMap_usize_HeapConstant_ptr, ZoneMap_usize_HoleyFloat64Constant_ptr, ZoneVector,
+    MaglevCallSiteCandidates, SmallZoneVector_InlinedAllocation_ptr_2, ZoneAbslFlatHashMap_DeoptFrame_ptr_9842,
+    ZoneAbslFlatHashSet_DeoptFrame_ptr_Hash_Eq, ZoneMap_RootIndex_RootConstant_ptr, ZoneVector, internal_ZoneMap_b5bd3,
 };
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapPolicy_DeoptFrame_ptr_pair_Register_i32;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetPolicy;
@@ -431,25 +428,26 @@ pub struct Graph {
     pub blocks_: ZoneVector<*mut BasicBlock>,
     pub osr_values_: ZoneVector<*mut InitialValue>,
     pub root_constants_: ZoneMap_RootIndex_RootConstant_ptr,
-    pub smi_constants_: ZoneMap_i32_SmiConstant_ptr,
-    pub tagged_index_constants_: ZoneMap_i32_TaggedIndexConstant_ptr,
-    pub int32_constants_: ZoneMap_i32_Int32Constant_ptr,
-    pub uint32_constants_: ZoneMap_u32_Uint32Constant_ptr,
-    pub intptr_constants_: ZoneMap_isize_IntPtrConstant_ptr,
+    pub smi_constants_: internal_ZoneMap_b5bd3<i32, *mut SmiConstant>,
+    pub tagged_index_constants_: internal_ZoneMap_b5bd3<i32, *mut TaggedIndexConstant>,
+    pub int32_constants_: internal_ZoneMap_b5bd3<i32, *mut Int32Constant>,
+    pub uint32_constants_: internal_ZoneMap_b5bd3<u32, *mut Uint32Constant>,
+    pub intptr_constants_: internal_ZoneMap_b5bd3<isize, *mut IntPtrConstant>,
     /// Use the bits of the float as the key.
-    pub float64_constants_: ZoneMap_usize_Float64Constant_ptr,
-    pub holey_float64_constants_: ZoneMap_usize_HoleyFloat64Constant_ptr,
-    pub heap_number_constants_: ZoneMap_usize_HeapConstant_ptr,
+    pub float64_constants_: internal_ZoneMap_b5bd3<usize, *mut Float64Constant>,
+    pub holey_float64_constants_: internal_ZoneMap_b5bd3<usize, *mut HoleyFloat64Constant>,
+    pub heap_number_constants_: internal_ZoneMap_b5bd3<usize, *mut HeapConstant>,
     pub parameters_: ZoneVector<*mut ValueNode>,
     pub eager_deopt_top_frames_: ZoneAbslFlatHashSet_DeoptFrame_ptr_Hash_Eq,
     pub lazy_deopt_top_frames_: ZoneAbslFlatHashMap_DeoptFrame_ptr_9842,
     pub inlineable_calls_: MaglevCallSiteCandidates,
     pub peelable_loops_: ZoneVector<MaglevLoopPeelInfo>,
-    pub allocations_escape_map_: ZoneMap_c792,
-    pub allocations_elide_map_: ZoneMap_c792,
+    pub allocations_escape_map_:
+        internal_ZoneMap_b5bd3<*mut InlinedAllocation, SmallZoneVector_InlinedAllocation_ptr_2>,
+    pub allocations_elide_map_: internal_ZoneMap_b5bd3<*mut InlinedAllocation, SmallZoneVector_InlinedAllocation_ptr_2>,
     pub register_inputs_: RegListBase<crate::src::codegen::x64::register_x64::Register>,
-    pub heap_constants_: ZoneMap_HeapObjectRef_HeapConstant_ptr,
-    pub trusted_constants_: ZoneMap_HeapObjectRef_9652,
+    pub heap_constants_: internal_ZoneMap_b5bd3<HeapObjectRef, *mut HeapConstant>,
+    pub trusted_constants_: internal_ZoneMap_b5bd3<HeapObjectRef, *mut TrustedConstant>,
     pub inlined_functions_: ZoneVector<OptimizedCompilationInfo_InlinedFunctionHolder>,
     pub inlining_tree_debug_info_: *mut InliningTreeDebugInfo,
     pub kna_pool_: KnownNodeAspects_KNAPool,
@@ -483,14 +481,29 @@ impl Graph {
         (*this).blocks_ = ZoneVector::<*mut BasicBlock>::new(Self::zone(this));
         (*this).osr_values_ = ZoneVector::<*mut InitialValue>::new(Self::zone(this));
         ZoneMap_RootIndex_RootConstant_ptr::ctor(&raw mut (*this).root_constants_, Self::zone(this));
-        ZoneMap_i32_SmiConstant_ptr::ctor(&raw mut (*this).smi_constants_, Self::zone(this));
-        ZoneMap_i32_TaggedIndexConstant_ptr::ctor(&raw mut (*this).tagged_index_constants_, Self::zone(this));
-        ZoneMap_i32_Int32Constant_ptr::ctor(&raw mut (*this).int32_constants_, Self::zone(this));
-        ZoneMap_u32_Uint32Constant_ptr::ctor(&raw mut (*this).uint32_constants_, Self::zone(this));
-        ZoneMap_isize_IntPtrConstant_ptr::ctor(&raw mut (*this).intptr_constants_, Self::zone(this));
-        ZoneMap_usize_Float64Constant_ptr::ctor(&raw mut (*this).float64_constants_, Self::zone(this));
-        ZoneMap_usize_HoleyFloat64Constant_ptr::ctor(&raw mut (*this).holey_float64_constants_, Self::zone(this));
-        ZoneMap_usize_HeapConstant_ptr::ctor(&raw mut (*this).heap_number_constants_, Self::zone(this));
+        <internal_ZoneMap_b5bd3<i32, *mut SmiConstant>>::ctor(&raw mut (*this).smi_constants_, Self::zone(this));
+        <internal_ZoneMap_b5bd3<i32, *mut TaggedIndexConstant>>::ctor(
+            &raw mut (*this).tagged_index_constants_,
+            Self::zone(this),
+        );
+        <internal_ZoneMap_b5bd3<i32, *mut Int32Constant>>::ctor(&raw mut (*this).int32_constants_, Self::zone(this));
+        <internal_ZoneMap_b5bd3<u32, *mut Uint32Constant>>::ctor(&raw mut (*this).uint32_constants_, Self::zone(this));
+        <internal_ZoneMap_b5bd3<isize, *mut IntPtrConstant>>::ctor(
+            &raw mut (*this).intptr_constants_,
+            Self::zone(this),
+        );
+        <internal_ZoneMap_b5bd3<usize, *mut Float64Constant>>::ctor(
+            &raw mut (*this).float64_constants_,
+            Self::zone(this),
+        );
+        <internal_ZoneMap_b5bd3<usize, *mut HoleyFloat64Constant>>::ctor(
+            &raw mut (*this).holey_float64_constants_,
+            Self::zone(this),
+        );
+        <internal_ZoneMap_b5bd3<usize, *mut HeapConstant>>::ctor(
+            &raw mut (*this).heap_number_constants_,
+            Self::zone(this),
+        );
         (*this).parameters_ = ZoneVector::<*mut ValueNode>::new(Self::zone(this));
         ZoneAbslFlatHashSet_DeoptFrame_ptr_Hash_Eq::internal_ctor_Zone_ptr_usize_863e6(
             &raw mut (*this).eager_deopt_top_frames_,
@@ -504,11 +517,23 @@ impl Graph {
         );
         MaglevCallSiteCandidates::ctor(&raw mut (*this).inlineable_calls_, Self::zone(this));
         (*this).peelable_loops_ = ZoneVector::<MaglevLoopPeelInfo>::new(Self::zone(this));
-        ZoneMap_c792::ctor(&raw mut (*this).allocations_escape_map_, Self::zone(this));
-        ZoneMap_c792::ctor(&raw mut (*this).allocations_elide_map_, Self::zone(this));
+        <internal_ZoneMap_b5bd3<*mut InlinedAllocation, SmallZoneVector_InlinedAllocation_ptr_2>>::ctor(
+            &raw mut (*this).allocations_escape_map_,
+            Self::zone(this),
+        );
+        <internal_ZoneMap_b5bd3<*mut InlinedAllocation, SmallZoneVector_InlinedAllocation_ptr_2>>::ctor(
+            &raw mut (*this).allocations_elide_map_,
+            Self::zone(this),
+        );
         (*this).register_inputs_ = RegListBase::<crate::src::codegen::x64::register_x64::Register>::new();
-        ZoneMap_HeapObjectRef_HeapConstant_ptr::ctor(&raw mut (*this).heap_constants_, Self::zone(this));
-        ZoneMap_HeapObjectRef_9652::ctor(&raw mut (*this).trusted_constants_, Self::zone(this));
+        <internal_ZoneMap_b5bd3<HeapObjectRef, *mut HeapConstant>>::ctor(
+            &raw mut (*this).heap_constants_,
+            Self::zone(this),
+        );
+        <internal_ZoneMap_b5bd3<HeapObjectRef, *mut TrustedConstant>>::ctor(
+            &raw mut (*this).trusted_constants_,
+            Self::zone(this),
+        );
         (*this).inlined_functions_ =
             ZoneVector::<OptimizedCompilationInfo_InlinedFunctionHolder>::new(Self::zone(this));
         (*this).inlining_tree_debug_info_ = std::ptr::null_mut::<InliningTreeDebugInfo>();
@@ -665,7 +690,7 @@ impl Graph {
     }
 
     #[inline]
-    pub unsafe fn heap_constants(this: *mut Self) -> *mut ZoneMap_HeapObjectRef_HeapConstant_ptr {
+    pub unsafe fn heap_constants(this: *mut Self) -> *mut internal_ZoneMap_b5bd3<HeapObjectRef, *mut HeapConstant> {
         &raw mut (*this).heap_constants_
     }
 
@@ -673,41 +698,49 @@ impl Graph {
     pub unsafe fn root(this: *mut Self) -> *mut ZoneMap_RootIndex_RootConstant_ptr { &raw mut (*this).root_constants_ }
 
     #[inline]
-    pub unsafe fn smi(this: *mut Self) -> *mut ZoneMap_i32_SmiConstant_ptr { &raw mut (*this).smi_constants_ }
+    pub unsafe fn smi(this: *mut Self) -> *mut internal_ZoneMap_b5bd3<i32, *mut SmiConstant> {
+        &raw mut (*this).smi_constants_
+    }
 
     #[inline]
-    pub unsafe fn tagged_index(this: *mut Self) -> *mut ZoneMap_i32_TaggedIndexConstant_ptr {
+    pub unsafe fn tagged_index(this: *mut Self) -> *mut internal_ZoneMap_b5bd3<i32, *mut TaggedIndexConstant> {
         &raw mut (*this).tagged_index_constants_
     }
 
     #[inline]
-    pub unsafe fn int32(this: *mut Self) -> *mut ZoneMap_i32_Int32Constant_ptr { &raw mut (*this).int32_constants_ }
+    pub unsafe fn int32(this: *mut Self) -> *mut internal_ZoneMap_b5bd3<i32, *mut Int32Constant> {
+        &raw mut (*this).int32_constants_
+    }
 
     #[inline]
-    pub unsafe fn uint32(this: *mut Self) -> *mut ZoneMap_u32_Uint32Constant_ptr { &raw mut (*this).uint32_constants_ }
+    pub unsafe fn uint32(this: *mut Self) -> *mut internal_ZoneMap_b5bd3<u32, *mut Uint32Constant> {
+        &raw mut (*this).uint32_constants_
+    }
 
     #[inline]
-    pub unsafe fn intptr(this: *mut Self) -> *mut ZoneMap_isize_IntPtrConstant_ptr {
+    pub unsafe fn intptr(this: *mut Self) -> *mut internal_ZoneMap_b5bd3<isize, *mut IntPtrConstant> {
         &raw mut (*this).intptr_constants_
     }
 
     #[inline]
-    pub unsafe fn float64(this: *mut Self) -> *mut ZoneMap_usize_Float64Constant_ptr {
+    pub unsafe fn float64(this: *mut Self) -> *mut internal_ZoneMap_b5bd3<usize, *mut Float64Constant> {
         &raw mut (*this).float64_constants_
     }
 
     #[inline]
-    pub unsafe fn holey_float64(this: *mut Self) -> *mut ZoneMap_usize_HoleyFloat64Constant_ptr {
+    pub unsafe fn holey_float64(this: *mut Self) -> *mut internal_ZoneMap_b5bd3<usize, *mut HoleyFloat64Constant> {
         &raw mut (*this).holey_float64_constants_
     }
 
     #[inline]
-    pub unsafe fn heap_number(this: *mut Self) -> *mut ZoneMap_usize_HeapConstant_ptr {
+    pub unsafe fn heap_number(this: *mut Self) -> *mut internal_ZoneMap_b5bd3<usize, *mut HeapConstant> {
         &raw mut (*this).heap_number_constants_
     }
 
     #[inline]
-    pub unsafe fn trusted_constants(this: *mut Self) -> *mut ZoneMap_HeapObjectRef_9652 {
+    pub unsafe fn trusted_constants(
+        this: *mut Self,
+    ) -> *mut internal_ZoneMap_b5bd3<HeapObjectRef, *mut TrustedConstant> {
         &raw mut (*this).trusted_constants_
     }
 
@@ -785,14 +818,18 @@ impl Graph {
     /// If the key K of the map escape, all the set allocations_escape_map[K] must
     /// also escape.
     #[inline]
-    pub unsafe fn allocations_escape_map(this: *mut Self) -> *mut ZoneMap_c792 {
+    pub unsafe fn allocations_escape_map(
+        this: *mut Self,
+    ) -> *mut internal_ZoneMap_b5bd3<*mut InlinedAllocation, SmallZoneVector_InlinedAllocation_ptr_2> {
         &raw mut (*this).allocations_escape_map_
     }
 
     /// The K of the map can be elided if it hasn't escaped and all the set
     /// allocations_elide_map[K] can also be elided.
     #[inline]
-    pub unsafe fn allocations_elide_map(this: *mut Self) -> *mut ZoneMap_c792 {
+    pub unsafe fn allocations_elide_map(
+        this: *mut Self,
+    ) -> *mut internal_ZoneMap_b5bd3<*mut InlinedAllocation, SmallZoneVector_InlinedAllocation_ptr_2> {
         &raw mut (*this).allocations_elide_map_
     }
 
@@ -1236,7 +1273,7 @@ impl Graph {
     #[inline]
     pub unsafe fn GetOrAddNewConstantNode_Float64Constant_usize(
         this: *mut Self,
-        container: *mut ZoneMap_usize_Float64Constant_ptr,
+        container: *mut internal_ZoneMap_b5bd3<usize, *mut Float64Constant>,
         mut constant: usize,
     ) -> *mut Float64Constant {
         let it = map_usize_29e5::find_usize_ref(container as *mut map_usize_29e5, &raw const constant);
@@ -1254,7 +1291,7 @@ impl Graph {
     #[inline]
     pub unsafe fn GetOrAddNewConstantNode_HeapConstant_HeapObjectRef(
         this: *mut Self,
-        container: *mut ZoneMap_HeapObjectRef_HeapConstant_ptr,
+        container: *mut internal_ZoneMap_b5bd3<HeapObjectRef, *mut HeapConstant>,
         mut constant: HeapObjectRef,
     ) -> *mut HeapConstant {
         let it = map_HeapObjectRef_8da3::find_HeapObjectRef_ref(
@@ -1279,7 +1316,7 @@ impl Graph {
     #[inline]
     pub unsafe fn GetOrAddNewConstantNode_HoleyFloat64Constant_usize(
         this: *mut Self,
-        container: *mut ZoneMap_usize_HoleyFloat64Constant_ptr,
+        container: *mut internal_ZoneMap_b5bd3<usize, *mut HoleyFloat64Constant>,
         mut constant: usize,
     ) -> *mut HoleyFloat64Constant {
         let it = map_usize_4ac8::find_usize_ref(container as *mut map_usize_4ac8, &raw const constant);
@@ -1297,7 +1334,7 @@ impl Graph {
     #[inline]
     pub unsafe fn GetOrAddNewConstantNode_Int32Constant_i32(
         this: *mut Self,
-        container: *mut ZoneMap_i32_Int32Constant_ptr,
+        container: *mut internal_ZoneMap_b5bd3<i32, *mut Int32Constant>,
         mut constant: i32,
     ) -> *mut Int32Constant {
         let it = map_i32_ae10::__Cr_find_i32_ref_c8631(container as *mut map_i32_ae10, &raw const constant);
@@ -1319,7 +1356,7 @@ impl Graph {
     #[inline]
     pub unsafe fn GetOrAddNewConstantNode_IntPtrConstant_isize(
         this: *mut Self,
-        container: *mut ZoneMap_isize_IntPtrConstant_ptr,
+        container: *mut internal_ZoneMap_b5bd3<isize, *mut IntPtrConstant>,
         mut constant: isize,
     ) -> *mut IntPtrConstant {
         let it = map_isize_9533::find_isize_ref(container as *mut map_isize_9533, &raw const constant);
@@ -1363,7 +1400,7 @@ impl Graph {
     #[inline]
     pub unsafe fn GetOrAddNewConstantNode_SmiConstant_i32(
         this: *mut Self,
-        container: *mut ZoneMap_i32_SmiConstant_ptr,
+        container: *mut internal_ZoneMap_b5bd3<i32, *mut SmiConstant>,
         mut constant: i32,
     ) -> *mut SmiConstant {
         let it = map_i32_62c8::__Cr_find_i32_ref_c8631(container as *mut map_i32_62c8, &raw const constant);
@@ -1385,7 +1422,7 @@ impl Graph {
     #[inline]
     pub unsafe fn GetOrAddNewConstantNode_TaggedIndexConstant_i32(
         this: *mut Self,
-        container: *mut ZoneMap_i32_TaggedIndexConstant_ptr,
+        container: *mut internal_ZoneMap_b5bd3<i32, *mut TaggedIndexConstant>,
         mut constant: i32,
     ) -> *mut TaggedIndexConstant {
         let it = map_i32_5a35::__Cr_find_i32_ref_c8631(container as *mut map_i32_5a35, &raw const constant);
@@ -1407,7 +1444,7 @@ impl Graph {
     #[inline]
     pub unsafe fn GetOrAddNewConstantNode_Uint32Constant_u32(
         this: *mut Self,
-        container: *mut ZoneMap_u32_Uint32Constant_ptr,
+        container: *mut internal_ZoneMap_b5bd3<u32, *mut Uint32Constant>,
         mut constant: u32,
     ) -> *mut Uint32Constant {
         let it = map_u32_07c7::__Cr_find_u32_ref_f8be5(container as *mut map_u32_07c7, &raw const constant);

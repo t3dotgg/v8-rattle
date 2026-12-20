@@ -11,9 +11,9 @@ use crate::gen_::tools::debug_helper::heap_constants_gen::{
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__vector::vector::vector_u16;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722, string,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722,
 };
 use crate::src::heap::memory_chunk::MemoryChunk;
 use crate::src::objects::instance_type::InstanceType;
@@ -23,7 +23,7 @@ use crate::tools::debug_helper::debug_helper::HeapAddresses;
 
 /// Returns a descriptive string if the given address matches a known object, or
 /// an empty string otherwise.
-pub unsafe fn FindKnownObject(ret: *mut string, address: usize, heap_addresses: *const HeapAddresses) {
+pub unsafe fn FindKnownObject(ret: *mut basic_string<i8>, address: usize, heap_addresses: *const HeapAddresses) {
     let containing_page = MemoryChunk::address(MemoryChunk::FromAddress(address));
     let offset_in_page = MemoryChunk::AddressToOffset(address) as usize;
     // If there's a match with a known page, then search only that page.
@@ -40,37 +40,37 @@ pub unsafe fn FindKnownObject(ret: *mut string, address: usize, heap_addresses: 
         return;
     }
     // For any unknown pages, compile a list of things this object might be.
-    string::ctor(ret);
+    <basic_string<i8>>::ctor(ret);
     let _result = rt::guard(ret);
     if (*heap_addresses).map_space_first_page == 0 {
-        rt::local!(sub_result, string);
+        rt::local!(sub_result, basic_string<i8>);
         FindKnownObjectInMapSpace(sub_result, offset_in_page);
         let _sub_result = rt::guard(sub_result);
-        if !string::__Cr_empty_const_672c8(sub_result) {
+        if !<basic_string<i8>>::__Cr_empty_const_672c8(sub_result) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8(t_1.p(), c"maybe ".as_ptr(), sub_result);
-                string::op_add_assign_string_ref(ret, t_1.live());
+                <basic_string<i8>>::op_add_assign_string_ref(ret, t_1.live());
             }
         }
     }
     if (*heap_addresses).old_space_first_page == 0 {
-        rt::local!(sub_result, string);
+        rt::local!(sub_result, basic_string<i8>);
         FindKnownObjectInOldSpace(sub_result, offset_in_page);
         let _sub_result_2 = rt::guard(sub_result);
-        if !string::__Cr_empty_const_672c8(sub_result) {
+        if !<basic_string<i8>>::__Cr_empty_const_672c8(sub_result) {
             {
-                rt::temp!(t_4, string);
-                rt::temp!(t_3, string);
-                rt::temp!(t_2, string);
+                rt::temp!(t_4, basic_string<i8>);
+                rt::temp!(t_3, basic_string<i8>);
+                rt::temp!(t_2, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                     t_2.p(),
                     {
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                             t_3.p(),
                             {
-                                if string::__Cr_empty_const_672c8(ret) {
-                                    string::ctor_0(t_4.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                                if <basic_string<i8>>::__Cr_empty_const_672c8(ret) {
+                                    <basic_string<i8>>::ctor_0(t_4.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                                 } else {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                                         t_4.p(),
@@ -86,27 +86,27 @@ pub unsafe fn FindKnownObject(ret: *mut string, address: usize, heap_addresses: 
                     },
                     sub_result,
                 );
-                string::__Cr_op_assign_string_ref_7549b(ret, t_2.live());
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(ret, t_2.live());
             }
         }
     }
     if (*heap_addresses).read_only_space_first_page == 0 {
-        rt::local!(sub_result, string);
+        rt::local!(sub_result, basic_string<i8>);
         FindKnownObjectInReadOnlySpace(sub_result, offset_in_page);
         let _sub_result_3 = rt::guard(sub_result);
-        if !string::__Cr_empty_const_672c8(sub_result) {
+        if !<basic_string<i8>>::__Cr_empty_const_672c8(sub_result) {
             {
-                rt::temp!(t_7, string);
-                rt::temp!(t_6, string);
-                rt::temp!(t_5, string);
+                rt::temp!(t_7, basic_string<i8>);
+                rt::temp!(t_6, basic_string<i8>);
+                rt::temp!(t_5, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                     t_5.p(),
                     {
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                             t_6.p(),
                             {
-                                if string::__Cr_empty_const_672c8(ret) {
-                                    string::ctor_0(t_7.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                                if <basic_string<i8>>::__Cr_empty_const_672c8(ret) {
+                                    <basic_string<i8>>::ctor_0(t_7.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                                 } else {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                                         t_7.p(),
@@ -122,7 +122,7 @@ pub unsafe fn FindKnownObject(ret: *mut string, address: usize, heap_addresses: 
                     },
                     sub_result,
                 );
-                string::__Cr_op_assign_string_ref_7549b(ret, t_5.live());
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(ret, t_5.live());
             }
         }
     }

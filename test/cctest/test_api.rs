@@ -140,9 +140,10 @@ use crate::include::v8_util::{
 };
 use crate::include::v8_value::Value;
 use crate::include::v8_wasm::WasmStreaming;
-use crate::include::v8_weak_callback_info::{WeakCallbackInfo, WeakCallbackInfo_Persistent_Object, weak_callback_type};
+use crate::include::v8_weak_callback_info::{WeakCallbackInfo, weak_callback_type};
 use crate::lib::__format::format_functions::{
-    basic_format_string, basic_format_string_i8_0841, basic_format_string_i8_i8_array_ref, format_i8_array_ref,
+    basic_format_string, basic_format_string_i8_0841, basic_format_string_i8_i8_array_ref,
+    basic_format_string_i8_string_ref_string_ref, format_i8_array_ref,
 };
 use crate::lib::__functional::function::{
     __Cr_function_7c2b3, __Cr_function_fn_667c0, __Cr_function_fn_7fdfb, __Cr_function_fn_d0930,
@@ -159,8 +160,8 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::{
-    __Cr___optional_move_base_function_fn_0_1039c, __Cr_optional_695cf, __optional_move_base_ScriptOrigin_1,
-    __optional_move_base_TryCatch_0, optional_Tagged_NativeContext,
+    __Cr___optional_move_base_function_fn_0_1039c, __Cr_optional_15d95, __Cr_optional_695cf,
+    __optional_move_base_ScriptOrigin_1, __optional_move_base_TryCatch_0,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::{
@@ -173,8 +174,8 @@ use crate::lib::source_location::source_location;
 use crate::lib::span::{__Cr_span_af3c9, span_const_Local_String_};
 use crate::lib::sstream::{ostringstream, stringstream};
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, string, strstr_i8_ptr_i8_ptr_f5909,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, strstr_i8_ptr_i8_ptr_f5909,
 };
 use crate::lib::string_view::basic_string_view;
 use crate::lib::tuple::tuple_const_i8_ptr_usize_usize;
@@ -219,7 +220,7 @@ use crate::src::common::assert_scope::{
 };
 use crate::src::common::globals::{
     AllocationHint, OLD_SPACE, allocation_type, garbage_collection_reason, inline_cache_state, kAcquireLoad,
-    kEmbedderDataSlotSizeInTaggedSlots, kMaxSafeInteger, kMaxSafeIntegerUint64, script_event_type,
+    kEmbedderDataSlotSizeInTaggedSlots, kMaxSafeInteger, kMaxSafeIntegerUint64, language_mode, script_event_type,
 };
 use crate::src::common::message_template::message_template;
 use crate::src::copies::base::logging::{
@@ -271,9 +272,7 @@ use crate::src::objects::debug_objects::StackTraceInfo;
 use crate::src::objects::descriptor_array::DescriptorArray;
 use crate::src::objects::elements_kind::{ElementsKind, PACKED_DOUBLE_ELEMENTS, PACKED_ELEMENTS, PACKED_SMI_ELEMENTS};
 use crate::src::objects::feedback_vector::{FeedbackNexus, FeedbackVector, feedback_slot_kind};
-use crate::src::objects::fixed_array::{
-    TaggedArrayBase_FixedArray_Object, TaggedArrayBase_WeakFixedArray_MaybeObject, WeakFixedArray,
-};
+use crate::src::objects::fixed_array::{TaggedArrayBase, WeakFixedArray};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::hash_table::{HashTableBase, ObjectHashTable, ObjectHashTableBase, ObjectHashTableShape};
 use crate::src::objects::heap_number::HeapNumber;
@@ -305,7 +304,7 @@ use crate::src::objects::synthetic_module::SyntheticModule;
 use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_351e1, internal_Tagged_c3d49};
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::templates::{FunctionTemplateInfo, ObjectTemplateInfo, TemplateInfo};
-use crate::src::objects::union::{JSAny, Union_BytecodeArray_0e2d, internal_Union_e13b5};
+use crate::src::objects::union::{JSAny, MaybeObject, Union_BytecodeArray_0e2d, internal_Union_e13b5};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::cppheap_pointer_tag::kTagForTesting;
 use crate::src::sandbox::isolate::IsolateForSandbox;
@@ -580,7 +579,7 @@ pub unsafe fn start_register_test_IsolateOfContext() {
 pub unsafe fn TestSignatureLooped(operation: *const i8, receiver: Local<Value>, isolate: *mut Isolate) {
     rt::local!(source, __Cr_array_b7f31<i8, 200>);
     SNPrintF(
-        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<200>(source),
+        <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<200>(source),
         c"for (var i = 0; i < 10; i++) {  %s}".as_ptr(),
         rt::va!(operation),
     );
@@ -608,7 +607,7 @@ pub unsafe fn TestSignatureLooped(operation: *const i8, receiver: Local<Value>, 
 
 pub unsafe fn TestSignatureOptimized(operation: *const i8, receiver: Local<Value>, isolate: *mut Isolate) {
     rt::local!(source, __Cr_array_b7f31<i8, 200>);
-    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<200>(source), c"function test() {  %s};%%PrepareFunctionForOptimization(test);try { test() } catch(e) {}try { test() } catch(e) {}%%OptimizeFunctionOnNextCall(test);test()".as_ptr(), rt::va!(operation));
+    SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<200>(source), c"function test() {  %s};%%PrepareFunctionForOptimization(test);try { test() } catch(e) {}try { test() } catch(e) {}%%OptimizeFunctionOnNextCall(test);test()".as_ptr(), rt::va!(operation));
     *signature_callback_count.p() = 0;
     PersistentBase::<Value>::v8_Reset_Isolate_ptr_T_465_379b9(
         signature_expected_receiver_global.p() as *mut PersistentBase<Value>,
@@ -861,7 +860,7 @@ pub unsafe fn TestReceiverSignature() {
         {
             rt::local!(source, __Cr_array_b7f31<i8, 200>);
             SNPrintF(
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<200>(source),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<200>(source),
                 c"var test_object = %s; test_object".as_ptr(),
                 rt::va!(*(&raw mut test_objects as *mut *const i8).offset(i as isize)),
             );
@@ -9905,9 +9904,9 @@ pub unsafe fn TestInternalFieldsSubclassing() {
                     c"})();".as_ptr(),
                 );
                 let value: Local<Object> = {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     ostringstream::str__const(t_1.p(), src);
-                    CompileRun(string::__Cr_c_str_const_e0295(t_1.live())).v8_As_const_432_fa655::<Object>()
+                    CompileRun(<basic_string<i8>>::__Cr_c_str_const_e0295(t_1.live())).v8_As_const_432_fa655::<Object>()
                 };
                 let i_value = internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSObject>(
                     Utils::OpenDirectHandle_Object_ptr(Local::<Object>::op_deref(&raw const value), false),
@@ -10016,7 +10015,7 @@ pub unsafe fn TestInternalFieldsOfRegularObjects() {
         {
             rt::local!(source, __Cr_array_b7f31<i8, 128>);
             SNPrintF(
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<128>(source),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<128>(source),
                 c"(function() { return %s })()".as_ptr(),
                 rt::va!(*(&raw mut sources as *mut *const i8).add(i)),
             );
@@ -12718,14 +12717,14 @@ pub unsafe fn CheckWellKnownSymbol(getter: Option<unsafe fn(*mut Isolate) -> Loc
     let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let symbol: Local<Symbol> = rt::known(getter)(isolate);
-    let mut script = rt::room!(string);
+    let mut script = rt::room!(basic_string<i8>);
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"var sym = ".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"var sym = ".as_ptr(), rt::zeroed!(allocator<i8>));
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(&raw mut script, t_1.live(), name);
     }
     let _script = rt::guard(&raw mut script);
-    CompileRun(string::__Cr_c_str_const_e0295(&raw const script));
+    CompileRun(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const script));
     let value = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
         Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
         LocalContext::local(env),
@@ -13827,7 +13826,7 @@ impl TwoPassCallbackData {
         let _scope = rt::scoped(HandleScope::new(isolate));
         rt::local!(buffer, __Cr_array_b7f31<i8, 40>);
         SNPrintF(
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<40>(buffer),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<40>(buffer),
             c"%p".as_ptr(),
             rt::va!(this as *mut rt::c_void),
         );
@@ -13900,16 +13899,16 @@ impl TwoPassCallbackData {
     pub unsafe fn MarkTriggerGc(this: *mut Self) { (*this).trigger_gc_ = true; }
 }
 
-pub unsafe fn SecondPassCallback(data: *const WeakCallbackInfo<TwoPassCallbackData, TwoPassCallbackData>) {
+pub unsafe fn SecondPassCallback(data: *const WeakCallbackInfo<TwoPassCallbackData>) {
     TwoPassCallbackData::SecondPass(
-        WeakCallbackInfo::<TwoPassCallbackData, TwoPassCallbackData>::GetParameter(data),
-        WeakCallbackInfo::<TwoPassCallbackData, TwoPassCallbackData>::GetIsolate(data),
+        <WeakCallbackInfo<TwoPassCallbackData>>::GetParameter(data),
+        <WeakCallbackInfo<TwoPassCallbackData>>::GetIsolate(data),
     );
 }
 
-pub unsafe fn FirstPassCallback(data: *const WeakCallbackInfo<TwoPassCallbackData, TwoPassCallbackData>) {
-    TwoPassCallbackData::FirstPass(WeakCallbackInfo::<TwoPassCallbackData, TwoPassCallbackData>::GetParameter(data));
-    WeakCallbackInfo::<TwoPassCallbackData, TwoPassCallbackData>::SetSecondPassCallback(data, Some(SecondPassCallback));
+pub unsafe fn FirstPassCallback(data: *const WeakCallbackInfo<TwoPassCallbackData>) {
+    TwoPassCallbackData::FirstPass(<WeakCallbackInfo<TwoPassCallbackData>>::GetParameter(data));
+    <WeakCallbackInfo<TwoPassCallbackData>>::SetSecondPassCallback(data, Some(SecondPassCallback));
 }
 
 pub unsafe fn TestTwoPassPhantomCallbacks() {
@@ -14010,8 +14009,8 @@ pub unsafe fn TestTwoPassPhantomCallbacksTriggeredByStringAlloc() {
     TwoPassCallbackData::SetWeak(data);
     let _cmp = base_CmpEQImpl_T_T_424_52daf((*metadata).instance_counter, 1);
     rt::check!(_cmp, V8_Fatal, c"metadata.instance_counter == 1");
-    let mut source = rt::room!(UniqueArray<u8, *mut u8>);
-    UniqueArray::<u8, *mut u8>::base_NewForOverwrite_usize_e4919(&raw mut source, 200000);
+    let mut source = rt::room!(UniqueArray<u8>);
+    <UniqueArray<u8>>::base_NewForOverwrite_usize_e4919(&raw mut source, 200000);
     let _source = rt::guard(&raw mut source);
     // In the rest of this test, we need to invoke GC without stack, otherwise the
     // weak references may not be cleared because of conservative stack scanning.
@@ -14023,9 +14022,9 @@ pub unsafe fn TestTwoPassPhantomCallbacksTriggeredByStringAlloc() {
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new::<MaybeLocal<String_>>(&mut String_::NewFromOneByte(
             isolate,
-            UniqueArray::<u8, *mut u8>::begin(&raw const source),
+            <UniqueArray<u8>>::begin(&raw const source),
             new_string_type::kNormal,
-            UniqueArray::<u8, *mut u8>::size(&raw const source) as i32,
+            <UniqueArray<u8>>::size(&raw const source) as i32,
         ))];
     }
     EmptyMessageQueues(isolate);
@@ -14093,30 +14092,16 @@ impl PhantomStdMapTraits_i32_Object {
 
     #[inline]
     pub unsafe fn MapFromWeakCallbackInfo(
-        data: *const WeakCallbackInfo<
-            PhantomStdMapTraits_i32_Object_WeakCallbackDataType,
-            PhantomStdMapTraits_i32_Object_WeakCallbackDataType,
-        >,
+        data: *const WeakCallbackInfo<PhantomStdMapTraits_i32_Object_WeakCallbackDataType>,
     ) -> *mut GlobalValueMap<Self> {
-        (*WeakCallbackInfo::<
-            PhantomStdMapTraits_i32_Object_WeakCallbackDataType,
-            PhantomStdMapTraits_i32_Object_WeakCallbackDataType,
-        >::GetParameter(data))
-        .map
+        (*<WeakCallbackInfo<PhantomStdMapTraits_i32_Object_WeakCallbackDataType>>::GetParameter(data)).map
     }
 
     #[inline]
     pub unsafe fn KeyFromWeakCallbackInfo(
-        data: *const WeakCallbackInfo<
-            PhantomStdMapTraits_i32_Object_WeakCallbackDataType,
-            PhantomStdMapTraits_i32_Object_WeakCallbackDataType,
-        >,
+        data: *const WeakCallbackInfo<PhantomStdMapTraits_i32_Object_WeakCallbackDataType>,
     ) -> i32 {
-        (*WeakCallbackInfo::<
-            PhantomStdMapTraits_i32_Object_WeakCallbackDataType,
-            PhantomStdMapTraits_i32_Object_WeakCallbackDataType,
-        >::GetParameter(data))
-        .key
+        (*<WeakCallbackInfo<PhantomStdMapTraits_i32_Object_WeakCallbackDataType>>::GetParameter(data)).key
     }
 
     #[inline]
@@ -14144,25 +14129,16 @@ impl PhantomStdMapTraits_i32_Object {
     }
 
     #[inline]
-    pub unsafe fn DisposeWeak(
-        info: *const WeakCallbackInfo<
-            PhantomStdMapTraits_i32_Object_WeakCallbackDataType,
-            PhantomStdMapTraits_i32_Object_WeakCallbackDataType,
-        >,
-    ) {
+    pub unsafe fn DisposeWeak(info: *const WeakCallbackInfo<PhantomStdMapTraits_i32_Object_WeakCallbackDataType>) {
         let key = Self::KeyFromWeakCallbackInfo(info);
         let _cmp = CmpEQImpl_void_ptr_void_ptr(
             IntKeyToVoidPointer(key),
-            WeakCallbackInfo::<
-                PhantomStdMapTraits_i32_Object_WeakCallbackDataType,
-                PhantomStdMapTraits_i32_Object_WeakCallbackDataType,
-            >::GetInternalField(info, 0),
+            <WeakCallbackInfo<PhantomStdMapTraits_i32_Object_WeakCallbackDataType>>::GetInternalField(info, 0),
         );
         rt::check!(_cmp, V8_Fatal, c"IntKeyToVoidPointer(key) == info.GetInternalField(0)");
-        Self::DisposeCallbackData(WeakCallbackInfo::<
-            PhantomStdMapTraits_i32_Object_WeakCallbackDataType,
-            PhantomStdMapTraits_i32_Object_WeakCallbackDataType,
-        >::GetParameter(info));
+        Self::DisposeCallbackData(
+            <WeakCallbackInfo<PhantomStdMapTraits_i32_Object_WeakCallbackDataType>>::GetParameter(info),
+        );
     }
 }
 
@@ -14958,26 +14934,16 @@ impl WeakCallCounterAndPersistent_Value {
     pub unsafe fn new(counter: *mut WeakCallCounter) -> Self { Self { counter, handle: Persistent::<Value>::new() } }
 }
 
-pub unsafe fn WeakPointerCallback_Value(
-    data: *const WeakCallbackInfo<WeakCallCounterAndPersistent_Value, WeakCallCounterAndPersistent_Value>,
-) {
+pub unsafe fn WeakPointerCallback_Value(data: *const WeakCallbackInfo<WeakCallCounterAndPersistent_Value>) {
     let _cmp = base_CmpEQImpl_T_T_424_52daf(
         1234,
-        WeakCallCounter::id(
-            (*WeakCallbackInfo::<WeakCallCounterAndPersistent_Value, WeakCallCounterAndPersistent_Value>::GetParameter(
-                data,
-            ))
-            .counter,
-        ),
+        WeakCallCounter::id((*<WeakCallbackInfo<WeakCallCounterAndPersistent_Value>>::GetParameter(data)).counter),
     );
     rt::check!(_cmp, V8_Fatal, c"1234 == data.GetParameter()->counter->id()");
-    WeakCallCounter::increment(
-        (*WeakCallbackInfo::<WeakCallCounterAndPersistent_Value, WeakCallCounterAndPersistent_Value>::GetParameter(
-            data,
-        ))
-        .counter,
+    WeakCallCounter::increment((*<WeakCallbackInfo<WeakCallCounterAndPersistent_Value>>::GetParameter(data)).counter);
+    PersistentBase::<Value>::Reset(
+        &raw mut (*<WeakCallbackInfo<WeakCallCounterAndPersistent_Value>>::GetParameter(data)).handle.base,
     );
-    PersistentBase::<Value>::Reset(&raw mut (*WeakCallbackInfo::<WeakCallCounterAndPersistent_Value, WeakCallCounterAndPersistent_Value>::GetParameter(data)).handle.base);
 }
 
 pub unsafe fn TestScriptException() {
@@ -15849,7 +15815,7 @@ pub struct TestMessageGetSource_Lambda {
 impl TestMessageGetSource_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, context: Local<Context>, message: Local<Message>) {
-        rt::local!(result, string);
+        rt::local!(result, basic_string<i8>);
         {
             let mut t_2 = rt::room!(MaybeLocal<String_>);
             rt::temp!(t_1, String__Utf8Value);
@@ -15861,7 +15827,7 @@ impl TestMessageGetSource_Lambda {
                     &raw mut t_2
                 })),
             );
-            string::ctor_0(result, String__Utf8Value::op_deref(t_1.live()), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(result, String__Utf8Value::op_deref(t_1.live()), rt::zeroed!(allocator<i8>));
         }
         let _result = rt::guard(result);
         let _cmp = CmpEQImpl_const_i8_ptr_string_ref(message_attributes_script.p() as *const i8, result);
@@ -15905,7 +15871,7 @@ pub struct TestMessageGetSourceLine_Lambda {
 impl TestMessageGetSourceLine_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, context: Local<Context>, message: Local<Message>) {
-        rt::local!(result, string);
+        rt::local!(result, basic_string<i8>);
         {
             let mut t_2 = rt::room!(MaybeLocal<String_>);
             rt::temp!(t_1, String__Utf8Value);
@@ -15917,7 +15883,7 @@ impl TestMessageGetSourceLine_Lambda {
                     &raw mut t_2
                 })),
             );
-            string::ctor_0(result, String__Utf8Value::op_deref(t_1.live()), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(result, String__Utf8Value::op_deref(t_1.live()), rt::zeroed!(allocator<i8>));
         }
         let _result = rt::guard(result);
         let _cmp = CmpEQImpl_const_i8_ptr_string_ref(c"      throw new Error();".as_ptr(), result);
@@ -16202,14 +16168,14 @@ pub unsafe fn GetCurrentStackTraceImpl(args: *const FunctionCallbackInfo<Value>,
             None,
         );
     }
-    let mut str_ = rt::room!(string);
+    let mut str_ = rt::room!(basic_string<i8>);
     stringstream::str__const(&raw mut str_, ss);
     let _str = rt::guard(&raw mut str_);
     ReturnValue::<Value>::Set_T::<String_>(
         &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
             { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
         >(args),
-        v8_str(string::__Cr_c_str_const_e0295(&raw const str_)),
+        v8_str(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const str_)),
     );
 }
 
@@ -16276,11 +16242,15 @@ pub unsafe fn TestMessagePrintCurrentStackTrace() {
         Local::<Value>::new_T_373::<String_>(stack_trace.v8_As_const_432_fa655::<String_>()),
     );
     let _stack_trace_value = rt::guard(stack_trace_value);
-    rt::local!(stack_trace_string, string);
-    string::ctor_0(stack_trace_string, String__Utf8Value::op_deref(stack_trace_value), rt::zeroed!(allocator<i8>));
+    rt::local!(stack_trace_string, basic_string<i8>);
+    <basic_string<i8>>::ctor_0(
+        stack_trace_string,
+        String__Utf8Value::op_deref(stack_trace_value),
+        rt::zeroed!(allocator<i8>),
+    );
     let _stack_trace_string = rt::guard(stack_trace_string);
-    rt::local!(expected, string);
-    string::ctor_0(
+    rt::local!(expected, basic_string<i8>);
+    <basic_string<i8>>::ctor_0(
         expected,
         c"c (test:2:10)\nb (test:5:10)\na (test:8:10)\ntest:10:1".as_ptr(),
         rt::zeroed!(allocator<i8>),
@@ -16363,11 +16333,15 @@ pub unsafe fn TestMessagePrintCurrentStackTraceWithFiltering() {
         Local::<Value>::new_T_373::<String_>(stack_trace.v8_As_const_432_fa655::<String_>()),
     );
     let _stack_trace_value = rt::guard(stack_trace_value);
-    rt::local!(stack_trace_string, string);
-    string::ctor_0(stack_trace_string, String__Utf8Value::op_deref(stack_trace_value), rt::zeroed!(allocator<i8>));
+    rt::local!(stack_trace_string, basic_string<i8>);
+    <basic_string<i8>>::ctor_0(
+        stack_trace_string,
+        String__Utf8Value::op_deref(stack_trace_value),
+        rt::zeroed!(allocator<i8>),
+    );
     let _stack_trace_string = rt::guard(stack_trace_string);
-    rt::local!(expected, string);
-    string::ctor_0(expected, c"normalFunction (normal.js:3:16)\nouterFunction (normal.js:6:16)\n<redacted>\ntestFilteredStackTrace (normal.js:3:16)\nnormal.js:5:7".as_ptr(), rt::zeroed!(allocator<i8>));
+    rt::local!(expected, basic_string<i8>);
+    <basic_string<i8>>::ctor_0(expected, c"normalFunction (normal.js:3:16)\nouterFunction (normal.js:6:16)\n<redacted>\ntestFilteredStackTrace (normal.js:3:16)\nnormal.js:5:7".as_ptr(), rt::zeroed!(allocator<i8>));
     let _expected = rt::guard(expected);
     let _cmp = CmpEQImpl_string_ref_string_ref(stack_trace_string, expected);
     rt::check!(_cmp, V8_Fatal, c"stack_trace_string == expected");
@@ -22926,7 +22900,7 @@ pub unsafe fn TestExtensionWithSourceLength() {
             let _handle_scope = rt::scoped(HandleScope::new(CcTest::isolate()));
             rt::local!(extension_name, __Cr_array_b7f31<i8, 32>);
             SNPrintF(
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<32>(extension_name),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<32>(extension_name),
                 c"ext #%d".as_ptr(),
                 rt::va!(source_len),
             );
@@ -24123,11 +24097,9 @@ impl FlagAndPersistent {
     pub unsafe fn dtor(this: *mut Self) { Global::<Object>::dtor(&raw mut (*this).handle); }
 }
 
-pub unsafe fn SetFlag(data: *const WeakCallbackInfo<FlagAndPersistent, FlagAndPersistent>) {
-    (*WeakCallbackInfo::<FlagAndPersistent, FlagAndPersistent>::GetParameter(data)).flag = true;
-    PersistentBase::<Object>::Reset(
-        &raw mut (*WeakCallbackInfo::<FlagAndPersistent, FlagAndPersistent>::GetParameter(data)).handle.base,
-    );
+pub unsafe fn SetFlag(data: *const WeakCallbackInfo<FlagAndPersistent>) {
+    (*<WeakCallbackInfo<FlagAndPersistent>>::GetParameter(data)).flag = true;
+    PersistentBase::<Object>::Reset(&raw mut (*<WeakCallbackInfo<FlagAndPersistent>>::GetParameter(data)).handle.base);
 }
 
 pub unsafe fn IndependentWeakHandle(global_gc: bool, interlinked: bool) {
@@ -24303,11 +24275,11 @@ impl Trivial2 {
     pub unsafe fn set_x(this: *mut Self, x: i32) { (*this).x_ = x; }
 }
 
-pub unsafe fn CheckInternalFields(data: *const WeakCallbackInfo_Persistent_Object) {
-    let handle = WeakCallbackInfo_Persistent_Object::GetParameter(data);
+pub unsafe fn CheckInternalFields(data: *const WeakCallbackInfo<Persistent<Object>>) {
+    let handle = <WeakCallbackInfo<Persistent<Object>>>::GetParameter(data);
     PersistentBase::<Object>::Reset(handle as *mut PersistentBase<Object>);
-    let t1 = WeakCallbackInfo_Persistent_Object::GetInternalField(data, 0) as *mut Trivial;
-    let t2 = WeakCallbackInfo_Persistent_Object::GetInternalField(data, 1) as *mut Trivial2;
+    let t1 = <WeakCallbackInfo<Persistent<Object>>>::GetInternalField(data, 0) as *mut Trivial;
+    let t2 = <WeakCallbackInfo<Persistent<Object>>>::GetInternalField(data, 1) as *mut Trivial2;
     let _cmp = base_CmpEQImpl_T_T_424_52daf(42, Trivial::x(t1));
     rt::check!(_cmp, V8_Fatal, c"42 == t1->x()");
     let _cmp = base_CmpEQImpl_T_T_424_52daf(103, Trivial2::x(t2));
@@ -24448,13 +24420,11 @@ pub unsafe fn start_register_test_InternalFieldCallback() {
     rt::at_exit!(register_test_InternalFieldCallback.p());
 }
 
-pub unsafe fn ResetUseValueAndSetFlag(data: *const WeakCallbackInfo<FlagAndPersistent, FlagAndPersistent>) {
+pub unsafe fn ResetUseValueAndSetFlag(data: *const WeakCallbackInfo<FlagAndPersistent>) {
     // Blink will reset the handle, and then use the other handle, so they
     // can't use the same backing slot.
-    PersistentBase::<Object>::Reset(
-        &raw mut (*WeakCallbackInfo::<FlagAndPersistent, FlagAndPersistent>::GetParameter(data)).handle.base,
-    );
-    (*WeakCallbackInfo::<FlagAndPersistent, FlagAndPersistent>::GetParameter(data)).flag = true;
+    PersistentBase::<Object>::Reset(&raw mut (*<WeakCallbackInfo<FlagAndPersistent>>::GetParameter(data)).handle.base);
+    (*<WeakCallbackInfo<FlagAndPersistent>>::GetParameter(data)).flag = true;
 }
 
 impl HeapTester {
@@ -24557,28 +24527,24 @@ pub unsafe fn start_register_test_ResetWeakHandle() {
     rt::at_exit!(register_test_ResetWeakHandle.p());
 }
 
-pub unsafe fn ForceMinorGC2(data: *const WeakCallbackInfo<FlagAndPersistent, FlagAndPersistent>) {
-    (*WeakCallbackInfo::<FlagAndPersistent, FlagAndPersistent>::GetParameter(data)).flag = true;
+pub unsafe fn ForceMinorGC2(data: *const WeakCallbackInfo<FlagAndPersistent>) {
+    (*<WeakCallbackInfo<FlagAndPersistent>>::GetParameter(data)).flag = true;
     InvokeMinorGC(CcTest::heap());
 }
 
-pub unsafe fn ForceMinorGC1(data: *const WeakCallbackInfo<FlagAndPersistent, FlagAndPersistent>) {
-    PersistentBase::<Object>::Reset(
-        &raw mut (*WeakCallbackInfo::<FlagAndPersistent, FlagAndPersistent>::GetParameter(data)).handle.base,
-    );
-    WeakCallbackInfo::<FlagAndPersistent, FlagAndPersistent>::SetSecondPassCallback(data, Some(ForceMinorGC2));
+pub unsafe fn ForceMinorGC1(data: *const WeakCallbackInfo<FlagAndPersistent>) {
+    PersistentBase::<Object>::Reset(&raw mut (*<WeakCallbackInfo<FlagAndPersistent>>::GetParameter(data)).handle.base);
+    <WeakCallbackInfo<FlagAndPersistent>>::SetSecondPassCallback(data, Some(ForceMinorGC2));
 }
 
-pub unsafe fn ForceFullGC2(data: *const WeakCallbackInfo<FlagAndPersistent, FlagAndPersistent>) {
-    (*WeakCallbackInfo::<FlagAndPersistent, FlagAndPersistent>::GetParameter(data)).flag = true;
+pub unsafe fn ForceFullGC2(data: *const WeakCallbackInfo<FlagAndPersistent>) {
+    (*<WeakCallbackInfo<FlagAndPersistent>>::GetParameter(data)).flag = true;
     InvokeMajorGC(CcTest::heap());
 }
 
-pub unsafe fn ForceFullGC1(data: *const WeakCallbackInfo<FlagAndPersistent, FlagAndPersistent>) {
-    PersistentBase::<Object>::Reset(
-        &raw mut (*WeakCallbackInfo::<FlagAndPersistent, FlagAndPersistent>::GetParameter(data)).handle.base,
-    );
-    WeakCallbackInfo::<FlagAndPersistent, FlagAndPersistent>::SetSecondPassCallback(data, Some(ForceFullGC2));
+pub unsafe fn ForceFullGC1(data: *const WeakCallbackInfo<FlagAndPersistent>) {
+    PersistentBase::<Object>::Reset(&raw mut (*<WeakCallbackInfo<FlagAndPersistent>>::GetParameter(data)).handle.base);
+    <WeakCallbackInfo<FlagAndPersistent>>::SetSecondPassCallback(data, Some(ForceFullGC2));
 }
 
 pub unsafe fn TestGCFromWeakCallbacks() {
@@ -24622,10 +24588,10 @@ pub unsafe fn TestGCFromWeakCallbacks() {
         rt::check!(object.flag, V8_Fatal, c"object.flag");
         return;
     }
-    let mut gc_forcing_callback: [Option<unsafe fn(*const WeakCallbackInfo<FlagAndPersistent, FlagAndPersistent>)>;
+    let mut gc_forcing_callback: [Option<unsafe fn(*const WeakCallbackInfo<FlagAndPersistent>)>;
         TestGCFromWeakCallbacks_kNumberOfGCTypes as usize] = [
-        Some(ForceMinorGC1 as unsafe fn(*const WeakCallbackInfo<FlagAndPersistent, FlagAndPersistent>)),
-        Some(ForceFullGC1 as unsafe fn(*const WeakCallbackInfo<FlagAndPersistent, FlagAndPersistent>)),
+        Some(ForceMinorGC1 as unsafe fn(*const WeakCallbackInfo<FlagAndPersistent>)),
+        Some(ForceFullGC1 as unsafe fn(*const WeakCallbackInfo<FlagAndPersistent>)),
     ];
     let mut invoke_gc: [Option<unsafe fn()>; TestGCFromWeakCallbacks_kNumberOfGCTypes as usize] = [
         TestGCFromWeakCallbacks_Lambda_8638::to_fn(&TestGCFromWeakCallbacks_Lambda_8638 { _empty: 0 }),
@@ -24647,8 +24613,7 @@ pub unsafe fn TestGCFromWeakCallbacks() {
             PersistentBase::<Object>::SetWeak_T::<FlagAndPersistent>(
                 &raw mut object.handle.base,
                 &raw mut object,
-                *(&raw mut gc_forcing_callback
-                    as *mut Option<unsafe fn(*const WeakCallbackInfo<FlagAndPersistent, FlagAndPersistent>)>)
+                *(&raw mut gc_forcing_callback as *mut Option<unsafe fn(*const WeakCallbackInfo<FlagAndPersistent>)>)
                     .offset(inner_gc as isize),
                 weak_callback_type::kParameter,
             );
@@ -31417,7 +31382,7 @@ pub unsafe fn TestRegress91517() {
     rt::local!(name_buf, __Cr_array_b7f31<i8, 1024>);
     let mut i: i32 = 1;
     while i <= 1000 {
-        SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(name_buf), c"sdf%d".as_ptr(), rt::va!(i));
+        SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(name_buf), c"sdf%d".as_ptr(), rt::va!(i));
         Template::Set(
             Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(Local::<FunctionTemplate>::op_arrow(
                 &raw const t2,
@@ -38145,7 +38110,7 @@ pub unsafe fn TestSetInSandboxAllocator() {
     let _allocator = rt::guard(&raw mut allocator);
     IsolateGroup::SetInSandboxAllocator(
         group,
-        shared_ptr::<Allocator, *mut Allocator>::__Cr_new_T_407_d4e4d::<CustomInSandboxAllocator>(allocator),
+        <shared_ptr<Allocator>>::__Cr_new_T_407_d4e4d::<CustomInSandboxAllocator>(allocator),
     );
     rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
@@ -39318,11 +39283,11 @@ pub unsafe fn start_register_test_DontLeakGlobalObjects() {
     rt::at_exit!(register_test_DontLeakGlobalObjects.p());
 }
 
-pub unsafe fn WeakApiCallback(data: *const WeakCallbackInfo_Persistent_Object) {
+pub unsafe fn WeakApiCallback(data: *const WeakCallbackInfo<Persistent<Object>>) {
     PersistentBase::<Object>::Reset(
-        WeakCallbackInfo_Persistent_Object::GetParameter(data) as *mut PersistentBase<Object>
+        <WeakCallbackInfo<Persistent<Object>>>::GetParameter(data) as *mut PersistentBase<Object>
     );
-    let p_1 = WeakCallbackInfo_Persistent_Object::GetParameter(data);
+    let p_1 = <WeakCallbackInfo<Persistent<Object>>>::GetParameter(data);
     if !p_1.is_null() {
         Persistent::<Object>::dtor(p_1);
         rt::operator_delete(p_1 as *mut rt::c_void);
@@ -39408,20 +39373,20 @@ pub unsafe fn start_bad_handle() {
     rt::at_exit!(bad_handle.p());
 }
 
-pub unsafe fn NewPersistentHandleCallback2(data: *const WeakCallbackInfo_Persistent_Object) {
-    let _scope = rt::scoped(HandleScope::new(WeakCallbackInfo_Persistent_Object::GetIsolate(data)));
+pub unsafe fn NewPersistentHandleCallback2(data: *const WeakCallbackInfo<Persistent<Object>>) {
+    let _scope = rt::scoped(HandleScope::new(<WeakCallbackInfo<Persistent<Object>>>::GetIsolate(data)));
     PersistentBase::<Object>::Reset_Isolate_ptr_T_478(
         bad_handle.p() as *mut PersistentBase<Object>,
-        WeakCallbackInfo_Persistent_Object::GetIsolate(data),
+        <WeakCallbackInfo<Persistent<Object>>>::GetIsolate(data),
         some_object.p() as *const PersistentBase<Object>,
     );
 }
 
-pub unsafe fn NewPersistentHandleCallback1(data: *const WeakCallbackInfo_Persistent_Object) {
+pub unsafe fn NewPersistentHandleCallback1(data: *const WeakCallbackInfo<Persistent<Object>>) {
     PersistentBase::<Object>::Reset(
-        WeakCallbackInfo_Persistent_Object::GetParameter(data) as *mut PersistentBase<Object>
+        <WeakCallbackInfo<Persistent<Object>>>::GetParameter(data) as *mut PersistentBase<Object>
     );
-    WeakCallbackInfo_Persistent_Object::SetSecondPassCallback(data, Some(NewPersistentHandleCallback2));
+    <WeakCallbackInfo<Persistent<Object>>>::SetSecondPassCallback(data, Some(NewPersistentHandleCallback2));
 }
 
 pub unsafe fn TestNewPersistentHandleFromWeakCallback() {
@@ -39501,16 +39466,16 @@ pub unsafe fn start_to_be_disposed() {
     rt::at_exit!(to_be_disposed.p());
 }
 
-pub unsafe fn DisposeAndForceGcCallback2(data: *const WeakCallbackInfo_Persistent_Object) {
+pub unsafe fn DisposeAndForceGcCallback2(data: *const WeakCallbackInfo<Persistent<Object>>) {
     PersistentBase::<Object>::Reset(to_be_disposed.p() as *mut PersistentBase<Object>);
     InvokeMajorGC(CcTest::heap());
 }
 
-pub unsafe fn DisposeAndForceGcCallback1(data: *const WeakCallbackInfo_Persistent_Object) {
+pub unsafe fn DisposeAndForceGcCallback1(data: *const WeakCallbackInfo<Persistent<Object>>) {
     PersistentBase::<Object>::Reset(
-        WeakCallbackInfo_Persistent_Object::GetParameter(data) as *mut PersistentBase<Object>
+        <WeakCallbackInfo<Persistent<Object>>>::GetParameter(data) as *mut PersistentBase<Object>
     );
-    WeakCallbackInfo_Persistent_Object::SetSecondPassCallback(data, Some(DisposeAndForceGcCallback2));
+    <WeakCallbackInfo<Persistent<Object>>>::SetSecondPassCallback(data, Some(DisposeAndForceGcCallback2));
 }
 
 pub unsafe fn TestDoNotUseDeletedNodesInSecondLevelGc() {
@@ -39579,26 +39544,26 @@ pub unsafe fn start_register_test_DoNotUseDeletedNodesInSecondLevelGc() {
     rt::at_exit!(register_test_DoNotUseDeletedNodesInSecondLevelGc.p());
 }
 
-pub unsafe fn DisposingCallback(data: *const WeakCallbackInfo_Persistent_Object) {
+pub unsafe fn DisposingCallback(data: *const WeakCallbackInfo<Persistent<Object>>) {
     PersistentBase::<Object>::Reset(
-        WeakCallbackInfo_Persistent_Object::GetParameter(data) as *mut PersistentBase<Object>
+        <WeakCallbackInfo<Persistent<Object>>>::GetParameter(data) as *mut PersistentBase<Object>
     );
 }
 
-pub unsafe fn HandleCreatingCallback2(data: *const WeakCallbackInfo_Persistent_Object) {
-    let _scope = rt::scoped(HandleScope::new(WeakCallbackInfo_Persistent_Object::GetIsolate(data)));
+pub unsafe fn HandleCreatingCallback2(data: *const WeakCallbackInfo<Persistent<Object>>) {
+    let _scope = rt::scoped(HandleScope::new(<WeakCallbackInfo<Persistent<Object>>>::GetIsolate(data)));
     &mut rt::scoped(Global::<Object>::new_Isolate_ptr_T_367(
-        WeakCallbackInfo_Persistent_Object::GetIsolate(data),
-        Object::New(WeakCallbackInfo_Persistent_Object::GetIsolate(data)),
+        <WeakCallbackInfo<Persistent<Object>>>::GetIsolate(data),
+        Object::New(<WeakCallbackInfo<Persistent<Object>>>::GetIsolate(data)),
     ))
     .0 as *mut Global<Object>;
 }
 
-pub unsafe fn HandleCreatingCallback1(data: *const WeakCallbackInfo_Persistent_Object) {
+pub unsafe fn HandleCreatingCallback1(data: *const WeakCallbackInfo<Persistent<Object>>) {
     PersistentBase::<Object>::Reset(
-        WeakCallbackInfo_Persistent_Object::GetParameter(data) as *mut PersistentBase<Object>
+        <WeakCallbackInfo<Persistent<Object>>>::GetParameter(data) as *mut PersistentBase<Object>
     );
-    WeakCallbackInfo_Persistent_Object::SetSecondPassCallback(data, Some(HandleCreatingCallback2));
+    <WeakCallbackInfo<Persistent<Object>>>::SetSecondPassCallback(data, Some(HandleCreatingCallback2));
 }
 
 pub unsafe fn TestNoGlobalHandlesOrphaningDueToWeakCallback() {
@@ -45126,7 +45091,7 @@ pub struct PromiseHookData {
     pub promise_hook_count: i32,
     pub parent_promise_count: i32,
     pub check_value: bool,
-    pub promise_hook_value: string,
+    pub promise_hook_value: basic_string<i8>,
 }
 
 impl PromiseHookData {
@@ -45137,11 +45102,11 @@ impl PromiseHookData {
         (*this).promise_hook_count = 0;
         (*this).parent_promise_count = 0;
         (*this).check_value = true;
-        string::ctor(&raw mut (*this).promise_hook_value);
+        <basic_string<i8>>::ctor(&raw mut (*this).promise_hook_value);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).promise_hook_value); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).promise_hook_value); }
 
     #[inline]
     pub unsafe fn Reset(this: *mut Self) {
@@ -45150,7 +45115,7 @@ impl PromiseHookData {
         (*this).promise_hook_count = 0;
         (*this).parent_promise_count = 0;
         (*this).check_value = true;
-        string::op_assign_i8_ptr(&raw mut (*this).promise_hook_value, rt::EMPTY.as_ptr());
+        <basic_string<i8>>::op_assign_i8_ptr(&raw mut (*this).promise_hook_value, rt::EMPTY.as_ptr());
     }
 }
 
@@ -45195,7 +45160,7 @@ pub unsafe fn CustomPromiseHook(type_: PromiseHookType, promise: Local<Promise>,
                 c"promise_hook_data->after_hook_count <= promise_hook_data->before_hook_count"
             );
             if (**promise_hook_data.p()).check_value {
-                rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local::<Object>::op_arrow(&CcTest::global()), Isolate::GetCurrentContext(CcTest::isolate()), Local::<Value>::new_T_373::<String_>(v8_str(c"value".as_ptr()))))), Isolate::GetCurrentContext(CcTest::isolate()), Local::<Value>::new_T_373::<String_>(v8_str(string::__Cr_c_str_const_e0295(&raw const (**promise_hook_data.p()).promise_hook_value))))), V8_Fatal, c"CcTest::global() ->Get(CcTest::isolate()->GetCurrentContext(), v8_str(\"value\")) .ToLocalChecked() ->Equals(CcTest::isolate()->GetCurrentContext(), v8_str(promise_hook_data->promise_hook_value.c_str())) .FromJust()");
+                rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local::<Object>::op_arrow(&CcTest::global()), Isolate::GetCurrentContext(CcTest::isolate()), Local::<Value>::new_T_373::<String_>(v8_str(c"value".as_ptr()))))), Isolate::GetCurrentContext(CcTest::isolate()), Local::<Value>::new_T_373::<String_>(v8_str(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (**promise_hook_data.p()).promise_hook_value))))), V8_Fatal, c"CcTest::global() ->Get(CcTest::isolate()->GetCurrentContext(), v8_str(\"value\")) .ToLocalChecked() ->Equals(CcTest::isolate()->GetCurrentContext(), v8_str(promise_hook_data->promise_hook_value.c_str())) .FromJust()");
             }
             SetPromise(c"after".as_ptr(), promise);
         }
@@ -45250,7 +45215,7 @@ pub unsafe fn TestPromiseHook() {
         c"!init_promise_obj->HasHandler()"
     );
     PromiseHookData::Reset(*promise_hook_data.p());
-    string::op_assign_i8_ptr(&raw mut (**promise_hook_data.p()).promise_hook_value, c"fulfilled".as_ptr());
+    <basic_string<i8>>::op_assign_i8_ptr(&raw mut (**promise_hook_data.p()).promise_hook_value, c"fulfilled".as_ptr());
     let mut source: *const i8 = c"var resolve, value = ''; \nvar p = new Promise(r => resolve = r); \n".as_ptr();
     CompileRun(source);
     init_promise = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
@@ -45423,7 +45388,7 @@ pub unsafe fn TestPromiseHook() {
     let _cmp = base_CmpEQImpl_T_T_424_52daf(10, (**promise_hook_data.p()).promise_hook_count);
     rt::check!(_cmp, V8_Fatal, c"10 == promise_hook_data->promise_hook_count");
     PromiseHookData::Reset(*promise_hook_data.p());
-    string::op_assign_i8_ptr(&raw mut (**promise_hook_data.p()).promise_hook_value, c"rejected".as_ptr());
+    <basic_string<i8>>::op_assign_i8_ptr(&raw mut (**promise_hook_data.p()).promise_hook_value, c"rejected".as_ptr());
     source = c"var reject, value = ''; \nvar p = new Promise((_, r) => reject = r); \n".as_ptr();
     CompileRun(source);
     init_promise = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
@@ -45523,7 +45488,10 @@ pub unsafe fn TestPromiseHook() {
     let _cmp = base_CmpEQImpl_T_T_424_52daf(6, (**promise_hook_data.p()).promise_hook_count);
     rt::check!(_cmp, V8_Fatal, c"6 == promise_hook_data->promise_hook_count");
     PromiseHookData::Reset(*promise_hook_data.p());
-    string::op_assign_i8_ptr(&raw mut (**promise_hook_data.p()).promise_hook_value, c"Promise.resolve".as_ptr());
+    <basic_string<i8>>::op_assign_i8_ptr(
+        &raw mut (**promise_hook_data.p()).promise_hook_value,
+        c"Promise.resolve".as_ptr(),
+    );
     source = c"var value = ''; \nvar p = Promise.resolve('Promise.resolve'); \n".as_ptr();
     CompileRun(source);
     init_promise = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
@@ -45714,7 +45682,10 @@ pub unsafe fn TestPromiseHook() {
     // This test triggers after callbacks right after each other, so
     // lets just check the value at the end.
     (**promise_hook_data.p()).check_value = false;
-    string::op_assign_i8_ptr(&raw mut (**promise_hook_data.p()).promise_hook_value, c"Promise.all".as_ptr());
+    <basic_string<i8>>::op_assign_i8_ptr(
+        &raw mut (**promise_hook_data.p()).promise_hook_value,
+        c"Promise.all".as_ptr(),
+    );
     source = c"var resolve, value = ''; \nvar tempPromise = new Promise(r => resolve = r); \nvar p = Promise.all([tempPromise]);\n var p1 = p.then(v => value = v[0]); \n".as_ptr();
     CompileRun(source);
     // 1) init hook (tempPromise)
@@ -45725,7 +45696,10 @@ pub unsafe fn TestPromiseHook() {
     rt::check!(_cmp, V8_Fatal, c"4 == promise_hook_data->promise_hook_count");
     let _cmp = base_CmpEQImpl_T_T_424_52daf(2, (**promise_hook_data.p()).parent_promise_count);
     rt::check!(_cmp, V8_Fatal, c"2 == promise_hook_data->parent_promise_count");
-    string::op_assign_i8_ptr(&raw mut (**promise_hook_data.p()).promise_hook_value, c"Promise.all".as_ptr());
+    <basic_string<i8>>::op_assign_i8_ptr(
+        &raw mut (**promise_hook_data.p()).promise_hook_value,
+        c"Promise.all".as_ptr(),
+    );
     CompileRun(c"resolve('Promise.all'); \n".as_ptr());
     resolve_promise = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
         Local::<Object>::op_arrow(&raw const global),
@@ -45752,12 +45726,15 @@ pub unsafe fn TestPromiseHook() {
     // 12) after hook (p1)
     let _cmp = base_CmpEQImpl_T_T_424_52daf(12, (**promise_hook_data.p()).promise_hook_count);
     rt::check!(_cmp, V8_Fatal, c"12 == promise_hook_data->promise_hook_count");
-    rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local::<Object>::op_arrow(&CcTest::global()), Isolate::GetCurrentContext(CcTest::isolate()), Local::<Value>::new_T_373::<String_>(v8_str(c"value".as_ptr()))))), Isolate::GetCurrentContext(CcTest::isolate()), Local::<Value>::new_T_373::<String_>(v8_str(string::__Cr_c_str_const_e0295(&raw const (**promise_hook_data.p()).promise_hook_value))))), V8_Fatal, c"CcTest::global() ->Get(CcTest::isolate()->GetCurrentContext(), v8_str(\"value\")) .ToLocalChecked() ->Equals(CcTest::isolate()->GetCurrentContext(), v8_str(promise_hook_data->promise_hook_value.c_str())) .FromJust()");
+    rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local::<Object>::op_arrow(&CcTest::global()), Isolate::GetCurrentContext(CcTest::isolate()), Local::<Value>::new_T_373::<String_>(v8_str(c"value".as_ptr()))))), Isolate::GetCurrentContext(CcTest::isolate()), Local::<Value>::new_T_373::<String_>(v8_str(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (**promise_hook_data.p()).promise_hook_value))))), V8_Fatal, c"CcTest::global() ->Get(CcTest::isolate()->GetCurrentContext(), v8_str(\"value\")) .ToLocalChecked() ->Equals(CcTest::isolate()->GetCurrentContext(), v8_str(promise_hook_data->promise_hook_value.c_str())) .FromJust()");
     PromiseHookData::Reset(*promise_hook_data.p());
     // This test triggers after callbacks right after each other, so
     // lets just check the value at the end.
     (**promise_hook_data.p()).check_value = false;
-    string::op_assign_i8_ptr(&raw mut (**promise_hook_data.p()).promise_hook_value, c"Promise.race".as_ptr());
+    <basic_string<i8>>::op_assign_i8_ptr(
+        &raw mut (**promise_hook_data.p()).promise_hook_value,
+        c"Promise.race".as_ptr(),
+    );
     source = c"var resolve, value = ''; \nvar tempPromise = new Promise(r => resolve = r); \nvar p = Promise.race([tempPromise]);\n var p1 = p.then(v => value = v); \n".as_ptr();
     CompileRun(source);
     // 1) init hook (tempPromise)
@@ -45768,7 +45745,10 @@ pub unsafe fn TestPromiseHook() {
     rt::check!(_cmp, V8_Fatal, c"4 == promise_hook_data->promise_hook_count");
     let _cmp = base_CmpEQImpl_T_T_424_52daf(2, (**promise_hook_data.p()).parent_promise_count);
     rt::check!(_cmp, V8_Fatal, c"2 == promise_hook_data->parent_promise_count");
-    string::op_assign_i8_ptr(&raw mut (**promise_hook_data.p()).promise_hook_value, c"Promise.race".as_ptr());
+    <basic_string<i8>>::op_assign_i8_ptr(
+        &raw mut (**promise_hook_data.p()).promise_hook_value,
+        c"Promise.race".as_ptr(),
+    );
     CompileRun(c"resolve('Promise.race'); \n".as_ptr());
     resolve_promise = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
         Local::<Object>::op_arrow(&raw const global),
@@ -45795,9 +45775,9 @@ pub unsafe fn TestPromiseHook() {
     // 12) after hook (p1)
     let _cmp = base_CmpEQImpl_T_T_424_52daf(12, (**promise_hook_data.p()).promise_hook_count);
     rt::check!(_cmp, V8_Fatal, c"12 == promise_hook_data->promise_hook_count");
-    rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local::<Object>::op_arrow(&CcTest::global()), Isolate::GetCurrentContext(CcTest::isolate()), Local::<Value>::new_T_373::<String_>(v8_str(c"value".as_ptr()))))), Isolate::GetCurrentContext(CcTest::isolate()), Local::<Value>::new_T_373::<String_>(v8_str(string::__Cr_c_str_const_e0295(&raw const (**promise_hook_data.p()).promise_hook_value))))), V8_Fatal, c"CcTest::global() ->Get(CcTest::isolate()->GetCurrentContext(), v8_str(\"value\")) .ToLocalChecked() ->Equals(CcTest::isolate()->GetCurrentContext(), v8_str(promise_hook_data->promise_hook_value.c_str())) .FromJust()");
+    rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local::<Object>::op_arrow(&CcTest::global()), Isolate::GetCurrentContext(CcTest::isolate()), Local::<Value>::new_T_373::<String_>(v8_str(c"value".as_ptr()))))), Isolate::GetCurrentContext(CcTest::isolate()), Local::<Value>::new_T_373::<String_>(v8_str(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (**promise_hook_data.p()).promise_hook_value))))), V8_Fatal, c"CcTest::global() ->Get(CcTest::isolate()->GetCurrentContext(), v8_str(\"value\")) .ToLocalChecked() ->Equals(CcTest::isolate()->GetCurrentContext(), v8_str(promise_hook_data->promise_hook_value.c_str())) .FromJust()");
     PromiseHookData::Reset(*promise_hook_data.p());
-    string::op_assign_i8_ptr(&raw mut (**promise_hook_data.p()).promise_hook_value, c"subclass".as_ptr());
+    <basic_string<i8>>::op_assign_i8_ptr(&raw mut (**promise_hook_data.p()).promise_hook_value, c"subclass".as_ptr());
     source = c"var resolve, value = '';\nclass MyPromise extends Promise { \n  then(onFulfilled, onRejected) { \n      return super.then(onFulfilled, onRejected); \n  };\n};\nvar p = new MyPromise(r => resolve = r);\n".as_ptr();
     CompileRun(source);
     // 1) init hook (p)
@@ -48124,14 +48104,14 @@ pub unsafe fn TestFunctionGetDebugName() {
                 ))),
             ),
         ));
-        rt::local!(expected, string);
-        string::ctor_0(
+        rt::local!(expected, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(
             expected,
             *(&raw mut functions as *mut *const i8).add(i.wrapping_mul(2).wrapping_add(1)),
             rt::zeroed!(allocator<i8>),
         );
         let _expected = rt::guard(expected);
-        rt::local!(actual, string);
+        rt::local!(actual, basic_string<i8>);
         {
             rt::temp!(t_1, String__Utf8Value);
             String__Utf8Value::ctor(
@@ -48139,7 +48119,7 @@ pub unsafe fn TestFunctionGetDebugName() {
                 isolate,
                 Function::GetDebugName(Local::<Function>::op_arrow(&raw const f)),
             );
-            string::ctor_0(actual, String__Utf8Value::op_deref(t_1.live()), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(actual, String__Utf8Value::op_deref(t_1.live()), rt::zeroed!(allocator<i8>));
         }
         let _actual = rt::guard(actual);
         let _cmp = CmpEQImpl_string_ref_string_ref(expected, actual);
@@ -48704,14 +48684,15 @@ pub unsafe fn TestFunctionProtoToString() {
     CompileRun(
         c"\n      Function.prototype.toString = function() {\n        return 'customized toString';\n      }".as_ptr(),
     );
-    rt::local!(wrapped_function, string);
-    string::ctor_0(wrapped_function, c"(".as_ptr(), rt::zeroed!(allocator<i8>));
+    rt::local!(wrapped_function, basic_string<i8>);
+    <basic_string<i8>>::ctor_0(wrapped_function, c"(".as_ptr(), rt::zeroed!(allocator<i8>));
     let _wrapped_function = rt::guard(wrapped_function);
-    string::append(
-        string::append(wrapped_function, TestFunctionProtoToString_kTestFunction.p() as *const i8),
+    <basic_string<i8>>::append(
+        <basic_string<i8>>::append(wrapped_function, TestFunctionProtoToString_kTestFunction.p() as *const i8),
         c")".as_ptr(),
     );
-    let function = CompileRun(string::__Cr_c_str_const_e0295(wrapped_function)).v8_As_const_432_fa655::<Function>();
+    let function =
+        CompileRun(<basic_string<i8>>::__Cr_c_str_const_e0295(wrapped_function)).v8_As_const_432_fa655::<Function>();
     let mut value = MaybeLocal::<String_>::ToLocalChecked(&mut Value::ToString(
         Local::<Function>::op_arrow(&raw const function) as *const Value,
         LocalContext::local(context),
@@ -50326,7 +50307,7 @@ pub unsafe fn CalcFibonacci(isolate: *mut Isolate, limit: i32) -> i32 {
     let _context = rt::guard(context);
     rt::local!(code, __Cr_array_b7f31<i8, 1024>);
     SNPrintF(
-        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(code),
+        <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(code),
         c"function fib(n) {  if (n <= 2) return 1;  return fib(n-1) + fib(n-2);}fib(%d)".as_ptr(),
         rt::va!(limit),
     );
@@ -53120,10 +53101,10 @@ pub unsafe fn RejectStringsIncrementNumbers(
         };
     }
     let incremented: Local<String_> = {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
             CcTest::isolate(),
-            string::__Cr_c_str_const_e0295({
+            <basic_string<i8>>::__Cr_c_str_const_e0295({
                 to_string_f64(t_1.p(), Number::Value(Local::<Number>::op_arrow(&raw const number)) + 1.0);
                 t_1.live()
             }),
@@ -53477,9 +53458,7 @@ pub unsafe fn start_register_test_ReadOnlyIndexedProperties() {
     rt::at_exit!(register_test_ReadOnlyIndexedProperties.p());
 }
 
-pub unsafe fn CountLiveMapsInMapCache(
-    context: internal_Tagged_c3d49<crate::src::objects::contexts::Context, Tagged_HeapObject>,
-) -> i32 {
+pub unsafe fn CountLiveMapsInMapCache(context: internal_Tagged_c3d49<crate::src::objects::contexts::Context>) -> i32 {
     let map_cache = internal_Cast_Tagged_Object_SourceLocation_520_19179::<WeakFixedArray>(
         crate::src::objects::contexts::Context::map_cache(context.op_arrow()),
         SourceLocation::CurrentIfDebug(),
@@ -53489,8 +53468,8 @@ pub unsafe fn CountLiveMapsInMapCache(
     ));
     let mut count: i32 = 0;
     for i in 0..length {
-        if TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
-            map_cache.op_arrow() as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+        if <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
+            map_cache.op_arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
             i,
         )
         .base
@@ -53862,7 +53841,7 @@ pub unsafe fn RecursiveCall(args: *const FunctionCallbackInfo<Value>) {
         rt::local!(script, [i8; 64]);
         let script_vector = base_Vector_02473::<i8>::new_T_usize(script as *mut i8, size_of::<[i8; 64]>());
         SNPrintF(
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(script_vector),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(script_vector),
             c"recursion(%d)".as_ptr(),
             rt::va!(level_),
         );
@@ -54565,8 +54544,7 @@ pub struct MockPlatform_vtable {
     pub GetZeroSegmentSize: unsafe fn(*mut MockPlatform) -> usize,
     pub OnCriticalMemoryPressure: unsafe fn(*mut MockPlatform),
     pub NumberOfWorkerThreads: unsafe fn(*mut MockPlatform) -> i32,
-    pub GetForegroundTaskRunner:
-        unsafe fn(*mut MockPlatform, *mut Isolate, TaskPriority) -> shared_ptr<TaskRunner, *mut TaskRunner>,
+    pub GetForegroundTaskRunner: unsafe fn(*mut MockPlatform, *mut Isolate, TaskPriority) -> shared_ptr<TaskRunner>,
     pub IdleTasksEnabled: unsafe fn(*mut MockPlatform, *mut Isolate) -> bool,
     pub CreateBoostablePriorityScope: unsafe fn(*mut MockPlatform) -> unique_ptr_ScopedBoostablePriority,
     pub CreateBlockingScope: unsafe fn(*mut MockPlatform, BlockingType) -> unique_ptr_ScopedBlockingCall,
@@ -57370,7 +57348,7 @@ pub unsafe fn CheckCorrectThrow(script: *const i8) {
     *catch_callback_called.p() = false;
     rt::local!(source, __Cr_array_b7f31<i8, 1024>);
     SNPrintF(
-        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(source),
+        <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(source),
         c"try { %s; } catch (e) { catcher(e); }".as_ptr(),
         rt::va!(script),
     );
@@ -57481,6 +57459,8 @@ pub unsafe fn TestAccessCheckThrows() {
     CheckCorrectThrow(c"%GetProperty(other, 'x')".as_ptr());
     CheckCorrectThrow(c"%SetKeyedProperty(other, 'x', 'foo')".as_ptr());
     CheckCorrectThrow(c"%SetNamedProperty(other, 'y', 'foo')".as_ptr());
+    const { assert!(language_mode::kSloppy as i32 == 0) };
+    const { assert!(language_mode::kStrict as i32 == 1) };
     CheckCorrectThrow(c"%DeleteProperty(other, 'x', 0)".as_ptr()); // 0 == SLOPPY
     CheckCorrectThrow(c"%DeleteProperty(other, 'x', 1)".as_ptr()); // 1 == STRICT
     CheckCorrectThrow(c"%DeleteProperty(other, '1', 0)".as_ptr());
@@ -59563,10 +59543,11 @@ pub unsafe fn TestObjectNew() {
                 let _ost = rt::guard(ost);
                 ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ost as *mut ostream, c"a".as_ptr()), i);
                 {
-                    rt::temp!(t_3, string);
+                    rt::temp!(t_3, basic_string<i8>);
                     ostringstream::str__const(t_3.p(), ost);
-                    *(names as *mut Local<Name>).add(i) =
-                        Local::<Name>::new_T_373::<String_>(v8_str(string::__Cr_c_str_const_e0295(t_3.live())));
+                    *(names as *mut Local<Name>).add(i) = Local::<Name>::new_T_373::<String_>(v8_str(
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(t_3.live()),
+                    ));
                 }
                 *(values as *mut Local<Value>).add(i) = Local::<Value>::new_T_373::<Number>(v8_num(i as f64));
             }
@@ -60023,14 +60004,14 @@ impl ApiCallOptimizationChecker {
         // build wrap_function
         rt::local!(wrap_function, __Cr_array_b7f31<i8, 200>);
         if global {
-            SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<200>(wrap_function), c"function wrap_f_%d() { var f = g_f; return f(); }\nfunction wrap_get_%d() { return this.g_acc; }\nfunction wrap_set_%d() { return this.g_acc = 1; }\n".as_ptr(), rt::va!(key, key, key));
+            SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<200>(wrap_function), c"function wrap_f_%d() { var f = g_f; return f(); }\nfunction wrap_get_%d() { return this.g_acc; }\nfunction wrap_set_%d() { return this.g_acc = 1; }\n".as_ptr(), rt::va!(key, key, key));
         } else {
-            SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<200>(wrap_function), c"function wrap_f_%d() { return receiver_subclass.f(); }\nfunction wrap_get_%d() { return receiver_subclass.acc; }\nfunction wrap_set_%d() { return receiver_subclass.acc = 1; }\n".as_ptr(), rt::va!(key, key, key));
+            SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<200>(wrap_function), c"function wrap_f_%d() { return receiver_subclass.f(); }\nfunction wrap_get_%d() { return receiver_subclass.acc; }\nfunction wrap_set_%d() { return receiver_subclass.acc = 1; }\n".as_ptr(), rt::va!(key, key, key));
         }
         // build source string
         rt::local!(source, __Cr_array_b7f31<i8, 1000>);
         // wrap functions
-        SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1000>(source), c"%s\nfunction wrap_f() { return wrap_f_%d(); }\nfunction wrap_get() { return wrap_get_%d(); }\nfunction wrap_set() { return wrap_set_%d(); }\ncheck = function(returned) {\n  if (returned !== 'returned') { throw returned; }\n};\n\n%%PrepareFunctionForOptimization(wrap_f_%d);check(wrap_f());\ncheck(wrap_f());\n%%OptimizeFunctionOnNextCall(wrap_f_%d);\ncheck(wrap_f());\n\n%%PrepareFunctionForOptimization(wrap_get_%d);check(wrap_get());\ncheck(wrap_get());\n%%OptimizeFunctionOnNextCall(wrap_get_%d);\ncheck(wrap_get());\n\ncheck = function(returned) {\n  if (returned !== 1) { throw returned; }\n};\n%%PrepareFunctionForOptimization(wrap_set_%d);check(wrap_set());\ncheck(wrap_set());\n%%OptimizeFunctionOnNextCall(wrap_set_%d);\ncheck(wrap_set());\n".as_ptr(), rt::va!(__Cr_array_b7f31::<i8, 200>::data(wrap_function), key, key, key, key, key, key, key, key, key));
+        SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1000>(source), c"%s\nfunction wrap_f() { return wrap_f_%d(); }\nfunction wrap_get() { return wrap_get_%d(); }\nfunction wrap_set() { return wrap_set_%d(); }\ncheck = function(returned) {\n  if (returned !== 'returned') { throw returned; }\n};\n\n%%PrepareFunctionForOptimization(wrap_f_%d);check(wrap_f());\ncheck(wrap_f());\n%%OptimizeFunctionOnNextCall(wrap_f_%d);\ncheck(wrap_f());\n\n%%PrepareFunctionForOptimization(wrap_get_%d);check(wrap_get());\ncheck(wrap_get());\n%%OptimizeFunctionOnNextCall(wrap_get_%d);\ncheck(wrap_get());\n\ncheck = function(returned) {\n  if (returned !== 1) { throw returned; }\n};\n%%PrepareFunctionForOptimization(wrap_set_%d);check(wrap_set());\ncheck(wrap_set());\n%%OptimizeFunctionOnNextCall(wrap_set_%d);\ncheck(wrap_set());\n".as_ptr(), rt::va!(__Cr_array_b7f31::<i8, 200>::data(wrap_function), key, key, key, key, key, key, key, key, key));
         rt::local!(try_catch, TryCatch);
         TryCatch::ctor(try_catch, isolate);
         let _try_catch = rt::guard(try_catch);
@@ -63680,7 +63661,7 @@ pub unsafe fn TestScriptSourceURLAndSourceMappingURL() {
         std::ptr::null::<i8>(),
     );
     // Long values.
-    let mut long_url = rt::room!(string);
+    let mut long_url = rt::room!(basic_string<i8>);
     format_i8_array_ref(
         &raw mut long_url,
         basic_format_string_i8_i8_array_ref {
@@ -63693,17 +63674,17 @@ pub unsafe fn TestScriptSourceURLAndSourceMappingURL() {
         rt::EMPTY.as_ptr() as *const [i8; 1],
     );
     let _long_url = rt::guard(&raw mut long_url);
-    let mut long_map_url = rt::room!(string);
+    let mut long_map_url = rt::room!(basic_string<i8>);
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
         &raw mut long_map_url,
         &raw const long_url,
         c".map".as_ptr(),
     );
     let _long_map_url = rt::guard(&raw mut long_map_url);
-    let mut long_source = rt::room!(string);
+    let mut long_source = rt::room!(basic_string<i8>);
     format_string_ref_string_ref(
         &raw mut long_source,
-        basic_format_string::<*mut string, *mut string> {
+        basic_format_string_i8_string_ref_string_ref {
             __str_: basic_string_view::<i8, char_traits_i8> {
                 __data_: c"function foo() {{}}\n//# sourceURL={}\n//# sourceMappingURL={}\n".as_ptr(),
                 __size_: 61,
@@ -63717,9 +63698,9 @@ pub unsafe fn TestScriptSourceURLAndSourceMappingURL() {
     let _long_source = rt::guard(&raw mut long_source);
     SourceURLHelper(
         isolate,
-        string::__Cr_c_str_const_e0295(&raw const long_source),
-        string::__Cr_c_str_const_e0295(&raw const long_url),
-        string::__Cr_c_str_const_e0295(&raw const long_map_url),
+        <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const long_source),
+        <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const long_url),
+        <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const long_map_url),
     );
 }
 
@@ -65803,22 +65784,7 @@ pub unsafe fn TestCreateSyntheticModule() {
         1,
     );
     rt::check!(_cmp, V8_Fatal, c"i_module->export_names()->length().value() == 1u");
-    rt::check!(
-        crate::src::objects::string::String_::Equals(
-            internal_Cast_Tagged_Object_SourceLocation_520_19179::<crate::src::objects::string::String_>(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    SyntheticModule::export_names(i_module.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-                        .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
-                    0
-                ),
-                SourceLocation::CurrentIfDebug()
-            )
-            .op_arrow(),
-            default_name.internal_op_deref_const_6bcd5()
-        ),
-        V8_Fatal,
-        c"i::Cast<i::String>(i_module->export_names()->get(0)) ->Equals(*default_name)"
-    );
+    rt::check!(crate::src::objects::string::String_::Equals(internal_Cast_Tagged_Object_SourceLocation_520_19179::<crate::src::objects::string::String_>(<TaggedArrayBase<crate::src::objects::fixed_array::FixedArray, crate::src::objects::objects::Object>>::internal_get_u32_const_e54c5(SyntheticModule::export_names(i_module.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow() as *const TaggedArrayBase<crate::src::objects::fixed_array::FixedArray, crate::src::objects::objects::Object>, 0), SourceLocation::CurrentIfDebug()).op_arrow(), default_name.internal_op_deref_const_6bcd5()), V8_Fatal, c"i::Cast<i::String>(i_module->export_names()->get(0)) ->Equals(*default_name)");
     let _cmp = base_CmpEQImpl_T_T_424_d4273(
         crate::src::objects::module::Module::status(i_module.op_arrow().internal_op_arrow_const_e867b().op_arrow()
             as *const crate::src::objects::module::Module),
@@ -67715,7 +67681,7 @@ pub unsafe fn CompileStreamedScript(
 }
 
 pub unsafe fn SourceWithMagicComments(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     mut body: basic_string_view<i8, char_traits_i8>,
     mut value: basic_string_view<i8, char_traits_i8>,
 ) {
@@ -67739,7 +67705,7 @@ pub unsafe fn SourceWithMagicComments(
 /// ID as sequential strings.
 pub unsafe fn CheckMagicCommentValuesAreSourceSubstrings(
     script: DirectHandle<crate::src::objects::script::Script>,
-    value: *const string,
+    value: *const basic_string<i8>,
 ) {
     let source_mapping_url = crate::src::objects::script::Script::source_mapping_url(
         script.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -67782,7 +67748,10 @@ pub unsafe fn CheckMagicCommentValuesAreSourceSubstrings(
                     SourceLocation::CurrentIfDebug()
                 )
                 .op_arrow(),
-                OneByteVector_usize(string::__Cr_data_const_40dc9(value), string::__Cr_size_const_a6eef(value))
+                OneByteVector_usize(
+                    <basic_string<i8>>::__Cr_data_const_40dc9(value),
+                    <basic_string<i8>>::__Cr_size_const_a6eef(value)
+                )
             ),
             V8_Fatal,
             c"i::Cast<i::String>(field)->IsEqualTo( v8::base::OneByteVector(value.data(), value.size()))"
@@ -67801,7 +67770,7 @@ pub unsafe fn TestMagicCommentValuesAreSourceSubstrings() {
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut value = rt::room!(string);
+    let mut value = rt::room!(basic_string<i8>);
     format_i8_array_ref(
         &raw mut value,
         basic_format_string_i8_i8_array_ref {
@@ -67815,7 +67784,7 @@ pub unsafe fn TestMagicCommentValuesAreSourceSubstrings() {
     );
     let _value = rt::guard(&raw mut value);
     {
-        rt::local!(source, string);
+        rt::local!(source, basic_string<i8>);
         SourceWithMagicComments(
             source,
             basic_string_view::<i8, char_traits_i8> {
@@ -67823,21 +67792,21 @@ pub unsafe fn TestMagicCommentValuesAreSourceSubstrings() {
                 __size_: 23,
                 _of: std::marker::PhantomData,
             },
-            string::to_string_view(&raw const value),
+            <basic_string<i8>>::to_string_view(&raw const value),
         );
         let _source = rt::guard(source);
         CheckMagicCommentValuesAreSourceSubstrings(
             GetScript_Local_UnboundScript(
                 isolate,
-                Script::GetUnboundScript(Local::<Script>::op_arrow(&v8_compile(string::__Cr_c_str_const_e0295(
-                    source,
-                )))),
+                Script::GetUnboundScript(Local::<Script>::op_arrow(&v8_compile(
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(source),
+                ))),
             ),
             &raw const value,
         );
     }
     {
-        rt::local!(source, string);
+        rt::local!(source, basic_string<i8>);
         SourceWithMagicComments(
             source,
             basic_string_view::<i8, char_traits_i8> {
@@ -67845,7 +67814,7 @@ pub unsafe fn TestMagicCommentValuesAreSourceSubstrings() {
                 __size_: 20,
                 _of: std::marker::PhantomData,
             },
-            string::to_string_view(&raw const value),
+            <basic_string<i8>>::to_string_view(&raw const value),
         );
         let _source_2 = rt::guard(source);
         rt::local!(origin, ScriptOrigin);
@@ -67863,7 +67832,7 @@ pub unsafe fn TestMagicCommentValuesAreSourceSubstrings() {
             Local::<Data>::new(),
         );
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-            v8_str(string::__Cr_c_str_const_e0295(source)),
+            v8_str(<basic_string<i8>>::__Cr_c_str_const_e0295(source)),
             origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
@@ -67884,7 +67853,7 @@ pub unsafe fn TestMagicCommentValuesAreSourceSubstrings() {
         );
     }
     {
-        rt::local!(source, string);
+        rt::local!(source, basic_string<i8>);
         SourceWithMagicComments(
             source,
             basic_string_view::<i8, char_traits_i8> {
@@ -67892,11 +67861,11 @@ pub unsafe fn TestMagicCommentValuesAreSourceSubstrings() {
                 __size_: 10,
                 _of: std::marker::PhantomData,
             },
-            string::to_string_view(&raw const value),
+            <basic_string<i8>>::to_string_view(&raw const value),
         );
         let _source_3 = rt::guard(source);
         let mut script_source = ScriptCompiler_Source::new(
-            v8_str(string::__Cr_c_str_const_e0295(source)),
+            v8_str(<basic_string<i8>>::__Cr_c_str_const_e0295(source)),
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
@@ -67915,7 +67884,7 @@ pub unsafe fn TestMagicCommentValuesAreSourceSubstrings() {
     }
     {
         // Streaming creates the values from the full source when finalizing.
-        rt::local!(source, string);
+        rt::local!(source, basic_string<i8>);
         SourceWithMagicComments(
             source,
             basic_string_view::<i8, char_traits_i8> {
@@ -67923,16 +67892,16 @@ pub unsafe fn TestMagicCommentValuesAreSourceSubstrings() {
                 __size_: 23,
                 _of: std::marker::PhantomData,
             },
-            string::to_string_view(&raw const value),
+            <basic_string<i8>>::to_string_view(&raw const value),
         );
         let _source_4 = rt::guard(source);
-        let mut chunks: [*const i8; 2] = [string::__Cr_c_str_const_e0295(source), std::ptr::null::<i8>()];
+        let mut chunks: [*const i8; 2] = [<basic_string<i8>>::__Cr_c_str_const_e0295(source), std::ptr::null::<i8>()];
         let script: Local<Script> = {
             let mut t_1 = rt::room!(ScriptOrigin);
             MaybeLocal::<Script>::ToLocalChecked(&mut CompileStreamedScript(
                 env,
                 &raw mut chunks as *mut *const i8,
-                v8_str(string::__Cr_c_str_const_e0295(source)),
+                v8_str(<basic_string<i8>>::__Cr_c_str_const_e0295(source)),
                 {
                     ScriptOrigin::ctor(
                         &raw mut t_1,
@@ -68056,14 +68025,14 @@ pub unsafe fn TestMagicCommentSourceUrlIsSequential() {
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    rt::local!(value, string);
-    string::ctor_0(value, c"inside-direct-eval.js".as_ptr(), rt::zeroed!(allocator<i8>));
+    rt::local!(value, basic_string<i8>);
+    <basic_string<i8>>::ctor_0(value, c"inside-direct-eval.js".as_ptr(), rt::zeroed!(allocator<i8>));
     let _value = rt::guard(value);
-    let _cmp = CmpGEImpl_usize_u32(string::__Cr_size_const_a6eef(value), SlicedString::kMinLength);
+    let _cmp = CmpGEImpl_usize_u32(<basic_string<i8>>::__Cr_size_const_a6eef(value), SlicedString::kMinLength);
     rt::check!(_cmp, V8_Fatal, c"value.size() >= i::SlicedString::kMinLength");
     let check = TestMagicCommentSourceUrlIsSequential_Lambda { value: value };
     {
-        let mut source = rt::room!(string);
+        let mut source = rt::room!(basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8(
             &raw mut source,
             c"globalThis.Result = 13;\n//# sourceURL=".as_ptr(),
@@ -68074,28 +68043,29 @@ pub unsafe fn TestMagicCommentSourceUrlIsSequential() {
             &raw const check,
             GetScript_Local_UnboundScript(
                 isolate,
-                Script::GetUnboundScript(Local::<Script>::op_arrow(&v8_compile(string::__Cr_c_str_const_e0295(
-                    &raw const source,
-                )))),
+                Script::GetUnboundScript(Local::<Script>::op_arrow(&v8_compile(
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const source),
+                ))),
             ),
         );
     }
     {
         // Streaming creates the value from the full source when finalizing.
-        let mut source = rt::room!(string);
+        let mut source = rt::room!(basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8(
             &raw mut source,
             c"globalThis.Result = 13;\n//# sourceURL=".as_ptr(),
             value,
         );
         let _source_2 = rt::guard(&raw mut source);
-        let mut chunks: [*const i8; 2] = [string::__Cr_c_str_const_e0295(&raw const source), std::ptr::null::<i8>()];
+        let mut chunks: [*const i8; 2] =
+            [<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const source), std::ptr::null::<i8>()];
         let script: Local<Script> = {
             let mut t_1 = rt::room!(ScriptOrigin);
             MaybeLocal::<Script>::ToLocalChecked(&mut CompileStreamedScript(
                 env,
                 &raw mut chunks as *mut *const i8,
-                v8_str(string::__Cr_c_str_const_e0295(&raw const source)),
+                v8_str(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const source)),
                 {
                     ScriptOrigin::ctor(
                         &raw mut t_1,
@@ -68148,7 +68118,7 @@ pub unsafe fn start_register_test_MagicCommentSourceUrlIsSequential() {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestMagicCommentSourceUrlIsSequential_Lambda {
-    pub value: *const string,
+    pub value: *const basic_string<i8>,
 }
 
 impl TestMagicCommentSourceUrlIsSequential_Lambda {
@@ -68174,7 +68144,7 @@ impl TestMagicCommentSourceUrlIsSequential_Lambda {
             V8_Fatal,
             c"!i::IsSlicedString(script->source_url())"
         );
-        rt::check!(crate::src::objects::string::String_::IsEqualTo_0_u8(internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<crate::src::objects::string::String_, crate::src::objects::oddball::Undefined>, crate::src::objects::string::String_>(crate::src::objects::script::Script::source_url(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()), SourceLocation::CurrentIfDebug()).op_arrow(), OneByteVector_usize(string::__Cr_data_const_40dc9((*this).value), string::__Cr_size_const_a6eef((*this).value))), V8_Fatal, c"i::Cast<i::String>(script->source_url()) ->IsEqualTo(v8::base::OneByteVector(value.data(), value.size()))");
+        rt::check!(crate::src::objects::string::String_::IsEqualTo_0_u8(internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<crate::src::objects::string::String_, crate::src::objects::oddball::Undefined>, crate::src::objects::string::String_>(crate::src::objects::script::Script::source_url(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()), SourceLocation::CurrentIfDebug()).op_arrow(), OneByteVector_usize(<basic_string<i8>>::__Cr_data_const_40dc9((*this).value), <basic_string<i8>>::__Cr_size_const_a6eef((*this).value))), V8_Fatal, c"i::Cast<i::String>(script->source_url()) ->IsEqualTo(v8::base::OneByteVector(value.data(), value.size()))");
     }
 }
 
@@ -68189,7 +68159,7 @@ pub unsafe fn TestApiSourceMapURLTakesPrecedenceOverMagicComment() {
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut value = rt::room!(string);
+    let mut value = rt::room!(basic_string<i8>);
     format_i8_array_ref(
         &raw mut value,
         basic_format_string_i8_i8_array_ref {
@@ -68202,9 +68172,9 @@ pub unsafe fn TestApiSourceMapURLTakesPrecedenceOverMagicComment() {
         rt::EMPTY.as_ptr() as *const [i8; 1],
     );
     let _value = rt::guard(&raw mut value);
-    let mut source = rt::room!(string);
+    let mut source = rt::room!(basic_string<i8>);
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8(
             t_1.p(),
             c"globalThis.Result = 13;\n//# sourceMappingURL=".as_ptr(),
@@ -68213,7 +68183,8 @@ pub unsafe fn TestApiSourceMapURLTakesPrecedenceOverMagicComment() {
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(&raw mut source, t_1.live(), c"\n".as_ptr());
     }
     let _source = rt::guard(&raw mut source);
-    let mut chunks: [*const i8; 2] = [string::__Cr_c_str_const_e0295(&raw const source), std::ptr::null::<i8>()];
+    let mut chunks: [*const i8; 2] =
+        [<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const source), std::ptr::null::<i8>()];
     {
         let mut t_2 = rt::room!([bool; 2]);
         *(&raw mut t_2 as *mut bool) = false;
@@ -68245,13 +68216,13 @@ pub unsafe fn TestApiSourceMapURLTakesPrecedenceOverMagicComment() {
                         MaybeLocal::<Script>::ToLocalChecked(&mut CompileStreamedScript(
                             env,
                             &raw mut chunks as *mut *const i8,
-                            v8_str(string::__Cr_c_str_const_e0295(&raw const source)),
+                            v8_str(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const source)),
                             origin,
                         ))
                     } else {
                         let mut script_source =
                             ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-                                v8_str(string::__Cr_c_str_const_e0295(&raw const source)),
+                                v8_str(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const source)),
                                 origin,
                                 std::ptr::null_mut::<ScriptCompiler_CachedData>(),
                                 std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
@@ -68276,7 +68247,11 @@ pub unsafe fn TestApiSourceMapURLTakesPrecedenceOverMagicComment() {
                     let _cmp = base_CmpEQImpl_T_T_424_52daf(
                         0,
                         strcmp(
-                            if *api_url != 0 { api_url } else { string::__Cr_c_str_const_e0295(&raw const value) },
+                            if *api_url != 0 {
+                                api_url
+                            } else {
+                                <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const value)
+                            },
                             String__Utf8Value::op_deref(url),
                         ),
                     );
@@ -68413,8 +68388,8 @@ pub unsafe fn TestHugeMagicCommentValueDoesNotOOM() {
             Local::<Value>::new(),
         );
         let _env = rt::guard(env);
-        rt::local!(url_prefix, string);
-        string::ctor_0(url_prefix, c"data:application/json;base64,".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::local!(url_prefix, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(url_prefix, c"data:application/json;base64,".as_ptr(), rt::zeroed!(allocator<i8>));
         let _url_prefix = rt::guard(url_prefix);
         let kPayloadLength = (40 * MB) as usize;
         {
@@ -68441,7 +68416,7 @@ pub unsafe fn TestHugeMagicCommentValueDoesNotOOM() {
                         initializer_list::<*const i8> { __begin_: &raw mut t_2 as *const *const i8, __size_: 1 };
                     for mut name in rt::values(range_2.begin(), range_2.end()) {
                         let _inner_scope = rt::scoped(HandleScope::new(isolate));
-                        let mut header = rt::room!(string);
+                        let mut header = rt::room!(basic_string<i8>);
                         format_const_i8_ptr_i8_ptr_ref(
                             &raw mut header,
                             basic_format_string::<*const i8, *mut *const i8> {
@@ -68460,22 +68435,24 @@ pub unsafe fn TestHugeMagicCommentValueDoesNotOOM() {
                             &raw mut name,
                         );
                         let _header = rt::guard(&raw mut header);
-                        let value_offset = string::__Cr_size_const_a6eef(&raw const header);
-                        let value_length = string::__Cr_size_const_a6eef(url_prefix).wrapping_add(kPayloadLength);
+                        let value_offset = <basic_string<i8>>::__Cr_size_const_a6eef(&raw const header);
+                        let value_length =
+                            <basic_string<i8>>::__Cr_size_const_a6eef(url_prefix).wrapping_add(kPayloadLength);
                         let length = value_offset.wrapping_add(value_length).wrapping_add(1);
                         let data = NewArray::<i8>(length.wrapping_add(1));
                         rt::memcpy(
                             data as *mut rt::c_void,
-                            string::__Cr_data_2ff9e(&raw mut header) as *const rt::c_void,
-                            string::__Cr_size_const_a6eef(&raw const header),
+                            <basic_string<i8>>::__Cr_data_2ff9e(&raw mut header) as *const rt::c_void,
+                            <basic_string<i8>>::__Cr_size_const_a6eef(&raw const header),
                         );
                         rt::memcpy(
                             data.add(value_offset) as *mut rt::c_void,
-                            string::__Cr_data_const_40dc9(url_prefix) as *const rt::c_void,
-                            string::__Cr_size_const_a6eef(url_prefix),
+                            <basic_string<i8>>::__Cr_data_const_40dc9(url_prefix) as *const rt::c_void,
+                            <basic_string<i8>>::__Cr_size_const_a6eef(url_prefix),
                         );
                         rt::memset_inline(
-                            data.add(value_offset).add(string::__Cr_size_const_a6eef(url_prefix)) as *mut rt::c_void,
+                            data.add(value_offset).add(<basic_string<i8>>::__Cr_size_const_a6eef(url_prefix))
+                                as *mut rt::c_void,
                             b'A' as i32,
                             kPayloadLength,
                         );
@@ -70965,7 +70942,7 @@ pub unsafe fn TestObjectTemplateArrayProtoIntrinsics() {
         {
             rt::local!(test_string, __Cr_array_b7f31<i8, 64>);
             SNPrintF(
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<64>(test_string),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<64>(test_string),
                 c"typeof obj1.%s".as_ptr(),
                 rt::va!(
                     (*(TestObjectTemplateArrayProtoIntrinsics_intrinsics_comparisons.p()
@@ -70976,7 +70953,7 @@ pub unsafe fn TestObjectTemplateArrayProtoIntrinsics() {
             );
             ExpectString(__Cr_array_b7f31::<i8, 64>::data(test_string), c"function".as_ptr());
             SNPrintF(
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<64>(test_string),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<64>(test_string),
                 c"obj1.%s === %s".as_ptr(),
                 rt::va!(
                     (*(TestObjectTemplateArrayProtoIntrinsics_intrinsics_comparisons.p()
@@ -70991,7 +70968,7 @@ pub unsafe fn TestObjectTemplateArrayProtoIntrinsics() {
             );
             ExpectTrue(__Cr_array_b7f31::<i8, 64>::data(test_string));
             SNPrintF(
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<64>(test_string),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<64>(test_string),
                 c"obj1.%s = 42".as_ptr(),
                 rt::va!(
                     (*(TestObjectTemplateArrayProtoIntrinsics_intrinsics_comparisons.p()
@@ -71002,7 +70979,7 @@ pub unsafe fn TestObjectTemplateArrayProtoIntrinsics() {
             );
             CompileRun(__Cr_array_b7f31::<i8, 64>::data(test_string));
             SNPrintF(
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<64>(test_string),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<64>(test_string),
                 c"obj1.%s === %s".as_ptr(),
                 rt::va!(
                     (*(TestObjectTemplateArrayProtoIntrinsics_intrinsics_comparisons.p()
@@ -71017,7 +70994,7 @@ pub unsafe fn TestObjectTemplateArrayProtoIntrinsics() {
             );
             ExpectFalse(__Cr_array_b7f31::<i8, 64>::data(test_string));
             SNPrintF(
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<64>(test_string),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<64>(test_string),
                 c"typeof obj1.%s".as_ptr(),
                 rt::va!(
                     (*(TestObjectTemplateArrayProtoIntrinsics_intrinsics_comparisons.p()
@@ -71122,8 +71099,8 @@ pub unsafe fn TestObjectTemplatePerContextIntrinsics() {
     );
     let ctx = Utils::OpenHandle_Context_ptr(Local::<Context>::op_deref(&LocalContext::local(env)), false);
     let mut t_3 = JSReceiver::GetCreationContext(fn_.internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver);
-    let p_1 = optional_Tagged_NativeContext::__Cr_value_35947(&raw mut t_3)
-        as *const internal_Tagged_c3d49<NativeContext, Tagged_HeapObject>;
+    let p_1 = __Cr_optional_15d95::<internal_Tagged_c3d49<NativeContext>>::__Cr_value_35947(&raw mut t_3)
+        as *const internal_Tagged_c3d49<NativeContext>;
     let a_2 = ctx.internal_op_deref_const_a21ff();
     let _cmp = base_CmpEQImpl_T_T_424_f628d::<NativeContext, NativeContext>(*p_1, a_2);
     rt::check!(_cmp, V8_Fatal, c"fn->GetCreationContext().value() == *ctx");
@@ -71178,8 +71155,8 @@ pub unsafe fn TestObjectTemplatePerContextIntrinsics() {
         let ctx2 = Utils::OpenHandle_Context_ptr(Local::<Context>::op_deref(&LocalContext::local(env2)), false);
         let mut t_6 =
             JSReceiver::GetCreationContext(fn2.internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver);
-        let p_4 = optional_Tagged_NativeContext::__Cr_value_35947(&raw mut t_6)
-            as *const internal_Tagged_c3d49<NativeContext, Tagged_HeapObject>;
+        let p_4 = __Cr_optional_15d95::<internal_Tagged_c3d49<NativeContext>>::__Cr_value_35947(&raw mut t_6)
+            as *const internal_Tagged_c3d49<NativeContext>;
         let a_5 = ctx2.internal_op_deref_const_a21ff();
         let _cmp = base_CmpEQImpl_T_T_424_f628d::<NativeContext, NativeContext>(*p_4, a_5);
         rt::check!(_cmp, V8_Fatal, c"fn2->GetCreationContext().value() == *ctx2");
@@ -72375,7 +72352,7 @@ pub unsafe fn start_register_test_DeterministicRandomNumberGeneration() {
 }
 
 pub unsafe fn TestResizableArrayBuffer_OutlivesScope() {
-    let mut backing_store = shared_ptr::<BackingStore, *mut BackingStore>::__Cr_new_2f63b();
+    let mut backing_store = <shared_ptr<BackingStore>>::__Cr_new_2f63b();
     let _backing_store = rt::guard(&raw mut backing_store);
     rt::local!(create_params, Isolate_CreateParams);
     CreateTestParams(create_params);
@@ -72397,12 +72374,11 @@ pub unsafe fn TestResizableArrayBuffer_OutlivesScope() {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        shared_ptr::<BackingStore, *mut BackingStore>::op_assign_BackingStore_b143(
+        <shared_ptr<BackingStore>>::op_assign_BackingStore_b143(
             &raw mut backing_store,
             &mut rt::scoped(ArrayBuffer::NewResizableBackingStore(32, 1024)).0,
         );
-        let ab =
-            ArrayBuffer::New(isolate, shared_ptr::<BackingStore, *mut BackingStore>::__Cr_new_T_d58d3(backing_store));
+        let ab = ArrayBuffer::New(isolate, <shared_ptr<BackingStore>>::__Cr_new_T_d58d3(backing_store));
         let _cmp = base_CmpEQImpl_T_T_424_5d25d::<BackingStore>(
             backing_store.get(),
             rt::scoped(ArrayBufferBase::GetBackingStore(
@@ -72416,7 +72392,7 @@ pub unsafe fn TestResizableArrayBuffer_OutlivesScope() {
     Isolate::Dispose(isolate);
     V8::Dispose();
     V8::DisposePlatform();
-    shared_ptr::<BackingStore, *mut BackingStore>::reset(&raw mut backing_store);
+    <shared_ptr<BackingStore>>::reset(&raw mut backing_store);
     CcTest::disable_dispose_in_test();
 }
 
@@ -74408,13 +74384,13 @@ pub unsafe fn TestPersistentValueMap() {
         new_string_type::kInternalized,
     ));
     {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_1, Global<Value>);
         PersistentValueMap_string_Value_1e5d::Set(
             t_1.p(),
             map,
             {
-                string::ctor_0(t_2.p(), c"key".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"key".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             },
             value,
@@ -75882,7 +75858,7 @@ pub unsafe fn start_register_test_NestedIsolates() {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BasicApiChecker<Value, Impl, Ret> {
-    pub result_: Flags<u8, u8>,
+    pub result_: Flags<u8>,
     pub _of: std::marker::PhantomData<(Value, Impl, Ret)>,
 }
 
@@ -75891,10 +75867,7 @@ pub type BasicApiChecker_bool_ApiNumberChecker_bool_void = BasicApiChecker<bool,
 impl<Value: Copy, Impl: Copy, Ret: Copy> BasicApiChecker<Value, Impl, Ret> {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            result_: Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kNotCalled),
-            _of: std::marker::PhantomData,
-        }
+        Self { result_: <Flags<u8>>::base_new_T_a7beb(api_checker_result::kNotCalled), _of: std::marker::PhantomData }
     }
 
     #[inline]
@@ -75909,17 +75882,17 @@ impl<Value: Copy, Impl: Copy, Ret: Copy> BasicApiChecker<Value, Impl, Ret> {
 
     #[inline]
     pub unsafe fn SetCallFast(this: *mut Self) {
-        Flags::<u8, u8>::base_op_or_assign_T_c7051(&raw mut (*this).result_, api_checker_result::kFastCalled);
+        <Flags<u8>>::base_op_or_assign_T_c7051(&raw mut (*this).result_, api_checker_result::kFastCalled);
     }
 
     #[inline]
     pub unsafe fn SetCallSlow(this: *mut Self) {
-        Flags::<u8, u8>::base_op_or_assign_T_c7051(&raw mut (*this).result_, api_checker_result::kSlowCalled);
+        <Flags<u8>>::base_op_or_assign_T_c7051(&raw mut (*this).result_, api_checker_result::kSlowCalled);
     }
 
     #[inline]
     pub unsafe fn Reset(this: *mut Self) {
-        (*this).result_ = Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kNotCalled);
+        (*this).result_ = <Flags<u8>>::base_new_T_a7beb(api_checker_result::kNotCalled);
     }
 }
 
@@ -79170,7 +79143,7 @@ pub unsafe fn CallAndCheckFromWasm() {
 pub unsafe fn CallAndCheck_bool(
     expected_value: bool,
     expected_behavior: Behavior,
-    expected_path: Flags<u8, u8>,
+    expected_path: Flags<u8>,
     initial_value: Local<Value>,
     raise_exception: Behavior,
 ) {
@@ -79224,19 +79197,19 @@ pub unsafe fn CallAndCheck_bool(
         }
     }
     if {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         ostringstream::str__const(t_1.p(), error_msg);
-        string::__Cr_length_const_f9999(t_1.live()) > 0
+        <basic_string<i8>>::__Cr_length_const_f9999(t_1.live()) > 0
     } {
         ostream::op_shl_bool(
             op_shl_char_traits_i8_i8_ptr(error_msg as *mut ostream, c"Expected value was: ".as_ptr()),
             expected_value,
         );
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             V8_Fatal(
                 c"Check failed: %s.".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     ostringstream::str__const(t_2.p(), error_msg);
                     t_2.live()
                 })),
@@ -79258,9 +79231,9 @@ pub unsafe fn CallAndCheck_bool(
             );
         }
         if {
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             ostringstream::str__const(t_3.p(), error_msg);
-            string::__Cr_length_const_f9999(t_3.live()) > 0
+            <basic_string<i8>>::__Cr_length_const_f9999(t_3.live()) > 0
         } {
             op_shl_char_traits_i8_i8_ptr(error_msg as *mut ostream, c" from default path. ".as_ptr());
         }
@@ -79274,23 +79247,23 @@ pub unsafe fn CallAndCheck_bool(
         }
         CheckEqual_bool_1(checker.fast_value_, expected_value, error_msg);
         if {
-            rt::temp!(t_4, string);
+            rt::temp!(t_4, basic_string<i8>);
             ostringstream::str__const(t_4.p(), error_msg);
-            string::__Cr_length_const_f9999(t_4.live()) > 0
+            <basic_string<i8>>::__Cr_length_const_f9999(t_4.live()) > 0
         } {
             op_shl_char_traits_i8_i8_ptr(error_msg as *mut ostream, c" from fast path".as_ptr());
         }
     }
     if {
-        rt::temp!(t_5, string);
+        rt::temp!(t_5, basic_string<i8>);
         ostringstream::str__const(t_5.p(), error_msg);
-        string::__Cr_length_const_f9999(t_5.live()) > 0
+        <basic_string<i8>>::__Cr_length_const_f9999(t_5.live()) > 0
     } {
         {
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             V8_Fatal(
                 c"Check failed: %s.".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     ostringstream::str__const(t_6.p(), error_msg);
                     t_6.live()
                 })),
@@ -79302,7 +79275,7 @@ pub unsafe fn CallAndCheck_bool(
 pub unsafe fn CallAndCheck_f64(
     expected_value: f64,
     expected_behavior: Behavior,
-    expected_path: Flags<u8, u8>,
+    expected_path: Flags<u8>,
     initial_value: Local<Value>,
     raise_exception: Behavior,
 ) {
@@ -79356,19 +79329,19 @@ pub unsafe fn CallAndCheck_f64(
         }
     }
     if {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         ostringstream::str__const(t_1.p(), error_msg);
-        string::__Cr_length_const_f9999(t_1.live()) > 0
+        <basic_string<i8>>::__Cr_length_const_f9999(t_1.live()) > 0
     } {
         ostream::op_shl_f64(
             op_shl_char_traits_i8_i8_ptr(error_msg as *mut ostream, c"Expected value was: ".as_ptr()),
             expected_value,
         );
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             V8_Fatal(
                 c"Check failed: %s.".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     ostringstream::str__const(t_2.p(), error_msg);
                     t_2.live()
                 })),
@@ -79390,9 +79363,9 @@ pub unsafe fn CallAndCheck_f64(
             );
         }
         if {
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             ostringstream::str__const(t_3.p(), error_msg);
-            string::__Cr_length_const_f9999(t_3.live()) > 0
+            <basic_string<i8>>::__Cr_length_const_f9999(t_3.live()) > 0
         } {
             op_shl_char_traits_i8_i8_ptr(error_msg as *mut ostream, c" from default path. ".as_ptr());
         }
@@ -79406,23 +79379,23 @@ pub unsafe fn CallAndCheck_f64(
         }
         CheckEqual_f64_1(checker.fast_value_, expected_value, error_msg);
         if {
-            rt::temp!(t_4, string);
+            rt::temp!(t_4, basic_string<i8>);
             ostringstream::str__const(t_4.p(), error_msg);
-            string::__Cr_length_const_f9999(t_4.live()) > 0
+            <basic_string<i8>>::__Cr_length_const_f9999(t_4.live()) > 0
         } {
             op_shl_char_traits_i8_i8_ptr(error_msg as *mut ostream, c" from fast path".as_ptr());
         }
     }
     if {
-        rt::temp!(t_5, string);
+        rt::temp!(t_5, basic_string<i8>);
         ostringstream::str__const(t_5.p(), error_msg);
-        string::__Cr_length_const_f9999(t_5.live()) > 0
+        <basic_string<i8>>::__Cr_length_const_f9999(t_5.live()) > 0
     } {
         {
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             V8_Fatal(
                 c"Check failed: %s.".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     ostringstream::str__const(t_6.p(), error_msg);
                     t_6.live()
                 })),
@@ -79434,7 +79407,7 @@ pub unsafe fn CallAndCheck_f64(
 pub unsafe fn CallAndCheck_f32(
     expected_value: f32,
     expected_behavior: Behavior,
-    expected_path: Flags<u8, u8>,
+    expected_path: Flags<u8>,
     initial_value: Local<Value>,
     raise_exception: Behavior,
 ) {
@@ -79488,19 +79461,19 @@ pub unsafe fn CallAndCheck_f32(
         }
     }
     if {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         ostringstream::str__const(t_1.p(), error_msg);
-        string::__Cr_length_const_f9999(t_1.live()) > 0
+        <basic_string<i8>>::__Cr_length_const_f9999(t_1.live()) > 0
     } {
         ostream::op_shl_f32(
             op_shl_char_traits_i8_i8_ptr(error_msg as *mut ostream, c"Expected value was: ".as_ptr()),
             expected_value,
         );
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             V8_Fatal(
                 c"Check failed: %s.".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     ostringstream::str__const(t_2.p(), error_msg);
                     t_2.live()
                 })),
@@ -79522,9 +79495,9 @@ pub unsafe fn CallAndCheck_f32(
             );
         }
         if {
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             ostringstream::str__const(t_3.p(), error_msg);
-            string::__Cr_length_const_f9999(t_3.live()) > 0
+            <basic_string<i8>>::__Cr_length_const_f9999(t_3.live()) > 0
         } {
             op_shl_char_traits_i8_i8_ptr(error_msg as *mut ostream, c" from default path. ".as_ptr());
         }
@@ -79538,23 +79511,23 @@ pub unsafe fn CallAndCheck_f32(
         }
         CheckEqual_f32_1(checker.fast_value_, expected_value, error_msg);
         if {
-            rt::temp!(t_4, string);
+            rt::temp!(t_4, basic_string<i8>);
             ostringstream::str__const(t_4.p(), error_msg);
-            string::__Cr_length_const_f9999(t_4.live()) > 0
+            <basic_string<i8>>::__Cr_length_const_f9999(t_4.live()) > 0
         } {
             op_shl_char_traits_i8_i8_ptr(error_msg as *mut ostream, c" from fast path".as_ptr());
         }
     }
     if {
-        rt::temp!(t_5, string);
+        rt::temp!(t_5, basic_string<i8>);
         ostringstream::str__const(t_5.p(), error_msg);
-        string::__Cr_length_const_f9999(t_5.live()) > 0
+        <basic_string<i8>>::__Cr_length_const_f9999(t_5.live()) > 0
     } {
         {
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             V8_Fatal(
                 c"Check failed: %s.".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     ostringstream::str__const(t_6.p(), error_msg);
                     t_6.live()
                 })),
@@ -79566,7 +79539,7 @@ pub unsafe fn CallAndCheck_f32(
 pub unsafe fn CallAndCheck_i32(
     expected_value: i32,
     expected_behavior: Behavior,
-    expected_path: Flags<u8, u8>,
+    expected_path: Flags<u8>,
     initial_value: Local<Value>,
     raise_exception: Behavior,
 ) {
@@ -79620,19 +79593,19 @@ pub unsafe fn CallAndCheck_i32(
         }
     }
     if {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         ostringstream::str__const(t_1.p(), error_msg);
-        string::__Cr_length_const_f9999(t_1.live()) > 0
+        <basic_string<i8>>::__Cr_length_const_f9999(t_1.live()) > 0
     } {
         ostream::op_shl_i32(
             op_shl_char_traits_i8_i8_ptr(error_msg as *mut ostream, c"Expected value was: ".as_ptr()),
             expected_value,
         );
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             V8_Fatal(
                 c"Check failed: %s.".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     ostringstream::str__const(t_2.p(), error_msg);
                     t_2.live()
                 })),
@@ -79654,9 +79627,9 @@ pub unsafe fn CallAndCheck_i32(
             );
         }
         if {
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             ostringstream::str__const(t_3.p(), error_msg);
-            string::__Cr_length_const_f9999(t_3.live()) > 0
+            <basic_string<i8>>::__Cr_length_const_f9999(t_3.live()) > 0
         } {
             op_shl_char_traits_i8_i8_ptr(error_msg as *mut ostream, c" from default path. ".as_ptr());
         }
@@ -79670,23 +79643,23 @@ pub unsafe fn CallAndCheck_i32(
         }
         CheckEqual_i32_1(checker.fast_value_, expected_value, error_msg);
         if {
-            rt::temp!(t_4, string);
+            rt::temp!(t_4, basic_string<i8>);
             ostringstream::str__const(t_4.p(), error_msg);
-            string::__Cr_length_const_f9999(t_4.live()) > 0
+            <basic_string<i8>>::__Cr_length_const_f9999(t_4.live()) > 0
         } {
             op_shl_char_traits_i8_i8_ptr(error_msg as *mut ostream, c" from fast path".as_ptr());
         }
     }
     if {
-        rt::temp!(t_5, string);
+        rt::temp!(t_5, basic_string<i8>);
         ostringstream::str__const(t_5.p(), error_msg);
-        string::__Cr_length_const_f9999(t_5.live()) > 0
+        <basic_string<i8>>::__Cr_length_const_f9999(t_5.live()) > 0
     } {
         {
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             V8_Fatal(
                 c"Check failed: %s.".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     ostringstream::str__const(t_6.p(), error_msg);
                     t_6.live()
                 })),
@@ -79698,7 +79671,7 @@ pub unsafe fn CallAndCheck_i32(
 pub unsafe fn CallAndCheck_isize(
     expected_value: isize,
     expected_behavior: Behavior,
-    expected_path: Flags<u8, u8>,
+    expected_path: Flags<u8>,
     initial_value: Local<Value>,
     raise_exception: Behavior,
 ) {
@@ -79752,19 +79725,19 @@ pub unsafe fn CallAndCheck_isize(
         }
     }
     if {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         ostringstream::str__const(t_1.p(), error_msg);
-        string::__Cr_length_const_f9999(t_1.live()) > 0
+        <basic_string<i8>>::__Cr_length_const_f9999(t_1.live()) > 0
     } {
         ostream::op_shl_isize(
             op_shl_char_traits_i8_i8_ptr(error_msg as *mut ostream, c"Expected value was: ".as_ptr()),
             expected_value,
         );
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             V8_Fatal(
                 c"Check failed: %s.".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     ostringstream::str__const(t_2.p(), error_msg);
                     t_2.live()
                 })),
@@ -79786,9 +79759,9 @@ pub unsafe fn CallAndCheck_isize(
             );
         }
         if {
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             ostringstream::str__const(t_3.p(), error_msg);
-            string::__Cr_length_const_f9999(t_3.live()) > 0
+            <basic_string<i8>>::__Cr_length_const_f9999(t_3.live()) > 0
         } {
             op_shl_char_traits_i8_i8_ptr(error_msg as *mut ostream, c" from default path. ".as_ptr());
         }
@@ -79802,23 +79775,23 @@ pub unsafe fn CallAndCheck_isize(
         }
         CheckEqual_isize_1(checker.fast_value_, expected_value, error_msg);
         if {
-            rt::temp!(t_4, string);
+            rt::temp!(t_4, basic_string<i8>);
             ostringstream::str__const(t_4.p(), error_msg);
-            string::__Cr_length_const_f9999(t_4.live()) > 0
+            <basic_string<i8>>::__Cr_length_const_f9999(t_4.live()) > 0
         } {
             op_shl_char_traits_i8_i8_ptr(error_msg as *mut ostream, c" from fast path".as_ptr());
         }
     }
     if {
-        rt::temp!(t_5, string);
+        rt::temp!(t_5, basic_string<i8>);
         ostringstream::str__const(t_5.p(), error_msg);
-        string::__Cr_length_const_f9999(t_5.live()) > 0
+        <basic_string<i8>>::__Cr_length_const_f9999(t_5.live()) > 0
     } {
         {
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             V8_Fatal(
                 c"Check failed: %s.".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     ostringstream::str__const(t_6.p(), error_msg);
                     t_6.live()
                 })),
@@ -79830,7 +79803,7 @@ pub unsafe fn CallAndCheck_isize(
 pub unsafe fn CallAndCheck_u32(
     expected_value: u32,
     expected_behavior: Behavior,
-    expected_path: Flags<u8, u8>,
+    expected_path: Flags<u8>,
     initial_value: Local<Value>,
     raise_exception: Behavior,
 ) {
@@ -79884,19 +79857,19 @@ pub unsafe fn CallAndCheck_u32(
         }
     }
     if {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         ostringstream::str__const(t_1.p(), error_msg);
-        string::__Cr_length_const_f9999(t_1.live()) > 0
+        <basic_string<i8>>::__Cr_length_const_f9999(t_1.live()) > 0
     } {
         ostream::op_shl_u32(
             op_shl_char_traits_i8_i8_ptr(error_msg as *mut ostream, c"Expected value was: ".as_ptr()),
             expected_value,
         );
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             V8_Fatal(
                 c"Check failed: %s.".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     ostringstream::str__const(t_2.p(), error_msg);
                     t_2.live()
                 })),
@@ -79918,9 +79891,9 @@ pub unsafe fn CallAndCheck_u32(
             );
         }
         if {
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             ostringstream::str__const(t_3.p(), error_msg);
-            string::__Cr_length_const_f9999(t_3.live()) > 0
+            <basic_string<i8>>::__Cr_length_const_f9999(t_3.live()) > 0
         } {
             op_shl_char_traits_i8_i8_ptr(error_msg as *mut ostream, c" from default path. ".as_ptr());
         }
@@ -79934,23 +79907,23 @@ pub unsafe fn CallAndCheck_u32(
         }
         CheckEqual_u32_1(checker.fast_value_, expected_value, error_msg);
         if {
-            rt::temp!(t_4, string);
+            rt::temp!(t_4, basic_string<i8>);
             ostringstream::str__const(t_4.p(), error_msg);
-            string::__Cr_length_const_f9999(t_4.live()) > 0
+            <basic_string<i8>>::__Cr_length_const_f9999(t_4.live()) > 0
         } {
             op_shl_char_traits_i8_i8_ptr(error_msg as *mut ostream, c" from fast path".as_ptr());
         }
     }
     if {
-        rt::temp!(t_5, string);
+        rt::temp!(t_5, basic_string<i8>);
         ostringstream::str__const(t_5.p(), error_msg);
-        string::__Cr_length_const_f9999(t_5.live()) > 0
+        <basic_string<i8>>::__Cr_length_const_f9999(t_5.live()) > 0
     } {
         {
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             V8_Fatal(
                 c"Check failed: %s.".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     ostringstream::str__const(t_6.p(), error_msg);
                     t_6.live()
                 })),
@@ -79962,7 +79935,7 @@ pub unsafe fn CallAndCheck_u32(
 pub unsafe fn CallAndCheck_usize(
     expected_value: usize,
     expected_behavior: Behavior,
-    expected_path: Flags<u8, u8>,
+    expected_path: Flags<u8>,
     initial_value: Local<Value>,
     raise_exception: Behavior,
 ) {
@@ -80016,19 +79989,19 @@ pub unsafe fn CallAndCheck_usize(
         }
     }
     if {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         ostringstream::str__const(t_1.p(), error_msg);
-        string::__Cr_length_const_f9999(t_1.live()) > 0
+        <basic_string<i8>>::__Cr_length_const_f9999(t_1.live()) > 0
     } {
         ostream::op_shl_usize(
             op_shl_char_traits_i8_i8_ptr(error_msg as *mut ostream, c"Expected value was: ".as_ptr()),
             expected_value,
         );
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             V8_Fatal(
                 c"Check failed: %s.".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     ostringstream::str__const(t_2.p(), error_msg);
                     t_2.live()
                 })),
@@ -80050,9 +80023,9 @@ pub unsafe fn CallAndCheck_usize(
             );
         }
         if {
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             ostringstream::str__const(t_3.p(), error_msg);
-            string::__Cr_length_const_f9999(t_3.live()) > 0
+            <basic_string<i8>>::__Cr_length_const_f9999(t_3.live()) > 0
         } {
             op_shl_char_traits_i8_i8_ptr(error_msg as *mut ostream, c" from default path. ".as_ptr());
         }
@@ -80066,23 +80039,23 @@ pub unsafe fn CallAndCheck_usize(
         }
         CheckEqual_usize_1(checker.fast_value_, expected_value, error_msg);
         if {
-            rt::temp!(t_4, string);
+            rt::temp!(t_4, basic_string<i8>);
             ostringstream::str__const(t_4.p(), error_msg);
-            string::__Cr_length_const_f9999(t_4.live()) > 0
+            <basic_string<i8>>::__Cr_length_const_f9999(t_4.live()) > 0
         } {
             op_shl_char_traits_i8_i8_ptr(error_msg as *mut ostream, c" from fast path".as_ptr());
         }
     }
     if {
-        rt::temp!(t_5, string);
+        rt::temp!(t_5, basic_string<i8>);
         ostringstream::str__const(t_5.p(), error_msg);
-        string::__Cr_length_const_f9999(t_5.live()) > 0
+        <basic_string<i8>>::__Cr_length_const_f9999(t_5.live()) > 0
     } {
         {
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             V8_Fatal(
                 c"Check failed: %s.".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     ostringstream::str__const(t_6.p(), error_msg);
                     t_6.live()
                 })),
@@ -80467,7 +80440,7 @@ impl ThrowInReentrantJSChecker {
     }
 }
 
-pub unsafe fn CheckFastReturnValue_bool(expected_value: Local<Value>, expected_path: Flags<u8, u8>) {
+pub unsafe fn CheckFastReturnValue_bool(expected_value: Local<Value>, expected_path: Flags<u8>) {
     rt::local!(env, LocalContext);
     LocalContext::ctor(
         env,
@@ -80518,7 +80491,7 @@ pub unsafe fn CheckFastReturnValue_bool(expected_value: Local<Value>, expected_p
     );
 }
 
-pub unsafe fn CheckFastReturnValue_f64(expected_value: Local<Value>, expected_path: Flags<u8, u8>) {
+pub unsafe fn CheckFastReturnValue_f64(expected_value: Local<Value>, expected_path: Flags<u8>) {
     rt::local!(env, LocalContext);
     LocalContext::ctor(
         env,
@@ -80571,7 +80544,7 @@ pub unsafe fn CheckFastReturnValue_f64(expected_value: Local<Value>, expected_pa
     );
 }
 
-pub unsafe fn CheckFastReturnValue_f32(expected_value: Local<Value>, expected_path: Flags<u8, u8>) {
+pub unsafe fn CheckFastReturnValue_f32(expected_value: Local<Value>, expected_path: Flags<u8>) {
     rt::local!(env, LocalContext);
     LocalContext::ctor(
         env,
@@ -80624,7 +80597,7 @@ pub unsafe fn CheckFastReturnValue_f32(expected_value: Local<Value>, expected_pa
     );
 }
 
-pub unsafe fn CheckFastReturnValue_i32(expected_value: Local<Value>, expected_path: Flags<u8, u8>) {
+pub unsafe fn CheckFastReturnValue_i32(expected_value: Local<Value>, expected_path: Flags<u8>) {
     rt::local!(env, LocalContext);
     LocalContext::ctor(
         env,
@@ -80677,7 +80650,7 @@ pub unsafe fn CheckFastReturnValue_i32(expected_value: Local<Value>, expected_pa
     );
 }
 
-pub unsafe fn CheckFastReturnValue_u32(expected_value: Local<Value>, expected_path: Flags<u8, u8>) {
+pub unsafe fn CheckFastReturnValue_u32(expected_value: Local<Value>, expected_path: Flags<u8>) {
     rt::local!(env, LocalContext);
     LocalContext::ctor(
         env,
@@ -81324,42 +81297,42 @@ pub unsafe fn TestFastApiCalls() {
     CallAndCheck_i32(
         -42,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(-42.0)),
         behavior::kNoException,
     );
     CallAndCheck_u32(
         Smi::kMaxValue as u32,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(Smi::kMaxValue as f64)),
         behavior::kNoException,
     );
     CallAndCheck_bool(
         false,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Boolean>(Boolean::New(isolate, false)),
         behavior::kNoException,
     );
     CallAndCheck_bool(
         true,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Boolean>(Boolean::New(isolate, true)),
         behavior::kNoException,
     );
     CallAndCheck_f32(
         3.14,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(3.14)),
         behavior::kNoException,
     );
     CallAndCheck_f64(
         3.14,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(3.14)),
         behavior::kNoException,
     );
@@ -81367,77 +81340,77 @@ pub unsafe fn TestFastApiCalls() {
     CallAndCheck_i32(
         0,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(-0.0)),
         behavior::kNoException,
     );
     CallAndCheck_i32(
         0,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(f64::NAN)),
         behavior::kNoException,
     );
     CallAndCheck_i32(
         0,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(f64::INFINITY)),
         behavior::kNoException,
     );
     CallAndCheck_i32(
         0,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<String_>(v8_str(c"some_string".as_ptr())),
         behavior::kNoException,
     );
     CallAndCheck_i32(
         0,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         CompileRun(c"new Proxy({}, {});".as_ptr()),
         behavior::kNoException,
     );
     CallAndCheck_i32(
         0,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<Object>(Object::New(isolate)),
         behavior::kNoException,
     );
     CallAndCheck_i32(
         0,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<Array>(Array::New(isolate, 0)),
         behavior::kNoException,
     );
     CallAndCheck_i32(
         0,
         behavior::kException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<BigInt>(BigInt::New(isolate, 42)),
         behavior::kNoException,
     );
     CallAndCheck_i32(
         i32::MIN,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(i32::MIN as f64)),
         behavior::kNoException,
     );
     CallAndCheck_i32(
         i32::MIN,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(i32::MAX as f64 + 1.0)),
         behavior::kNoException,
     );
     CallAndCheck_i32(
         3,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(3.14)),
         behavior::kNoException,
     );
@@ -81445,63 +81418,63 @@ pub unsafe fn TestFastApiCalls() {
     CallAndCheck_u32(
         0,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(-0.0)),
         behavior::kNoException,
     );
     CallAndCheck_u32(
         0,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(f64::NAN)),
         behavior::kNoException,
     );
     CallAndCheck_u32(
         0,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(f64::INFINITY)),
         behavior::kNoException,
     );
     CallAndCheck_u32(
         0,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<String_>(v8_str(c"some_string".as_ptr())),
         behavior::kNoException,
     );
     CallAndCheck_u32(
         0,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<Object>(Object::New(isolate)),
         behavior::kNoException,
     );
     CallAndCheck_u32(
         0,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<Array>(Array::New(isolate, 0)),
         behavior::kNoException,
     );
     CallAndCheck_u32(
         0,
         behavior::kException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<BigInt>(BigInt::New(isolate, 42)),
         behavior::kNoException,
     );
     CallAndCheck_u32(
         u32::MIN,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(u32::MAX.wrapping_add(1) as f64)),
         behavior::kNoException,
     );
     CallAndCheck_u32(
         3,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(3.14)),
         behavior::kNoException,
     );
@@ -81511,105 +81484,105 @@ pub unsafe fn TestFastApiCalls() {
     CallAndCheck_isize(
         0,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(pow_i32_i32_0(2, 65))),
         behavior::kNoException,
     );
     CallAndCheck_isize(
         8192,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(pow_i32_i32_0(2, 65) + 8192.0)),
         behavior::kNoException,
     );
     CallAndCheck_isize(
         0,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(pow_i32_i32_0(2, 1023))),
         behavior::kNoException,
     );
     CallAndCheck_isize(
         0,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(f64::NAN)),
         behavior::kNoException,
     );
     CallAndCheck_isize(
         0,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(f64::INFINITY)),
         behavior::kNoException,
     );
     CallAndCheck_isize(
         0,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<String_>(v8_str(c"some_string".as_ptr())),
         behavior::kNoException,
     );
     CallAndCheck_isize(
         0,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         CompileRun(c"new Proxy({}, {});".as_ptr()),
         behavior::kNoException,
     );
     CallAndCheck_isize(
         0,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<Object>(Object::New(isolate)),
         behavior::kNoException,
     );
     CallAndCheck_isize(
         0,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<Array>(Array::New(isolate, 0)),
         behavior::kNoException,
     );
     CallAndCheck_isize(
         0,
         behavior::kException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<BigInt>(BigInt::New(isolate, 42)),
         behavior::kNoException,
     );
     CallAndCheck_isize(
         3,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(3.14)),
         behavior::kNoException,
     );
     CallAndCheck_isize(
         0,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(isize::MAX as f64 * 2.0 + 3.14)),
         behavior::kNoException,
     );
     CallAndCheck_isize(
         0,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<Number>(v8_num((1u64 << 63) as f64 * 2.0)),
         behavior::kNoException,
     );
     CallAndCheck_isize(
         4096,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<Number>(v8_num((1u64 << 63) as f64 * 2.0 + 4096.0)),
         behavior::kNoException,
     );
     CallAndCheck_isize(
         isize::MIN + 4096,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<Number>(v8_num((1u64 << 63) as f64 * 3.0 + 4096.0)),
         behavior::kNoException,
     );
@@ -81618,77 +81591,77 @@ pub unsafe fn TestFastApiCalls() {
     CallAndCheck_usize(
         0,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<Number>(v8_num((1u64 << 63) as f64 * 2.0)),
         behavior::kNoException,
     );
     CallAndCheck_usize(
         0,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(f64::NAN)),
         behavior::kNoException,
     );
     CallAndCheck_usize(
         0,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(f64::INFINITY)),
         behavior::kNoException,
     );
     CallAndCheck_usize(
         0,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<String_>(v8_str(c"some_string".as_ptr())),
         behavior::kNoException,
     );
     CallAndCheck_usize(
         0,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         CompileRun(c"new Proxy({}, {});".as_ptr()),
         behavior::kNoException,
     );
     CallAndCheck_usize(
         0,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<Object>(Object::New(isolate)),
         behavior::kNoException,
     );
     CallAndCheck_usize(
         0,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<Array>(Array::New(isolate, 0)),
         behavior::kNoException,
     );
     CallAndCheck_usize(
         0,
         behavior::kException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<BigInt>(BigInt::New(isolate, 42)),
         behavior::kNoException,
     );
     CallAndCheck_usize(
         3,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(3.14)),
         behavior::kNoException,
     );
     CallAndCheck_usize(
         4096,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<Number>(v8_num((1u64 << 63) as f64 * 2.0 + 4096.0)),
         behavior::kNoException,
     );
     CallAndCheck_usize(
         rt::f64_to_usize((1u64 << 63) as f64 + 4096.0),
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<Number>(v8_num((1u64 << 63) as f64 * 3.0 + 4096.0)),
         behavior::kNoException,
     );
@@ -81703,49 +81676,49 @@ pub unsafe fn TestFastApiCalls() {
     CallAndCheck_isize(
         Smi::kMaxValue as isize + 1,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(expected_path_for_64bit_test),
+        <Flags<u8>>::base_new_T_a7beb(expected_path_for_64bit_test),
         Local::<Value>::new_T_373::<Number>(v8_num((Smi::kMaxValue as isize + 1) as f64)),
         behavior::kNoException,
     );
     CallAndCheck_isize(
         isize::MIN,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(expected_path_for_64bit_test),
+        <Flags<u8>>::base_new_T_a7beb(expected_path_for_64bit_test),
         Local::<Value>::new_T_373::<Number>(v8_num(isize::MIN as f64)),
         behavior::kNoException,
     );
     CallAndCheck_isize(
         1 << 62,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(expected_path_for_64bit_test),
+        <Flags<u8>>::base_new_T_a7beb(expected_path_for_64bit_test),
         Local::<Value>::new_T_373::<Number>(v8_num((1i64 << 62) as f64)),
         behavior::kNoException,
     );
     CallAndCheck_isize(
         rt::f64_to_isize(kMaxSafeInteger),
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(expected_path_for_64bit_test),
+        <Flags<u8>>::base_new_T_a7beb(expected_path_for_64bit_test),
         Local::<Value>::new_T_373::<Number>(v8_num(kMaxSafeInteger)),
         behavior::kNoException,
     );
     CallAndCheck_isize(
         rt::f64_to_isize(-kMaxSafeInteger),
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(expected_path_for_64bit_test),
+        <Flags<u8>>::base_new_T_a7beb(expected_path_for_64bit_test),
         Local::<Value>::new_T_373::<Number>(v8_num(-kMaxSafeInteger)),
         behavior::kNoException,
     );
     CallAndCheck_isize(
         ((1u64 << 63) - 1024) as isize,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(expected_path_for_64bit_test),
+        <Flags<u8>>::base_new_T_a7beb(expected_path_for_64bit_test),
         Local::<Value>::new_T_373::<Number>(v8_num(((1u64 << 63) - 1024) as f64)),
         behavior::kNoException,
     );
     CallAndCheck_isize(
         0,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(expected_path_for_64bit_test),
+        <Flags<u8>>::base_new_T_a7beb(expected_path_for_64bit_test),
         Local::<Value>::new_T_373::<Number>(v8_num(-0.0)),
         behavior::kNoException,
     );
@@ -81753,28 +81726,28 @@ pub unsafe fn TestFastApiCalls() {
     CallAndCheck_usize(
         rt::f64_to_usize((1u64 << 63) as f64 * 2.0 - 2048.0),
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(expected_path_for_64bit_test),
+        <Flags<u8>>::base_new_T_a7beb(expected_path_for_64bit_test),
         Local::<Value>::new_T_373::<Number>(v8_num((1u64 << 63) as f64 * 2.0 - 2048.0)),
         behavior::kNoException,
     );
     CallAndCheck_usize(
         Smi::kMaxValue as usize + 1,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(expected_path_for_64bit_test),
+        <Flags<u8>>::base_new_T_a7beb(expected_path_for_64bit_test),
         Local::<Value>::new_T_373::<Number>(v8_num((Smi::kMaxValue as usize + 1) as f64)),
         behavior::kNoException,
     );
     CallAndCheck_usize(
         usize::MIN,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(expected_path_for_64bit_test),
+        <Flags<u8>>::base_new_T_a7beb(expected_path_for_64bit_test),
         Local::<Value>::new_T_373::<Number>(v8_num(usize::MIN as f64)),
         behavior::kNoException,
     );
     CallAndCheck_usize(
         1 << 62,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(expected_path_for_64bit_test),
+        <Flags<u8>>::base_new_T_a7beb(expected_path_for_64bit_test),
         Local::<Value>::new_T_373::<Number>(v8_num((1i64 << 62) as f64)),
         behavior::kNoException,
     );
@@ -81782,28 +81755,28 @@ pub unsafe fn TestFastApiCalls() {
     CallAndCheck_usize(
         (usize::MAX as u64 - ((1 << 62) - 1)) as usize,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(-(1i64 << 62) as f64)),
         behavior::kNoException,
     );
     CallAndCheck_usize(
         kMaxSafeIntegerUint64,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(expected_path_for_64bit_test),
+        <Flags<u8>>::base_new_T_a7beb(expected_path_for_64bit_test),
         Local::<Value>::new_T_373::<Number>(v8_num(kMaxSafeInteger)),
         behavior::kNoException,
     );
     CallAndCheck_usize(
         usize::MAX - (kMaxSafeIntegerUint64 - 1),
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(-kMaxSafeInteger)),
         behavior::kNoException,
     );
     CallAndCheck_usize(
         0,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(expected_path_for_64bit_test),
+        <Flags<u8>>::base_new_T_a7beb(expected_path_for_64bit_test),
         Local::<Value>::new_T_373::<Number>(v8_num(-0.0)),
         behavior::kNoException,
     );
@@ -81812,35 +81785,35 @@ pub unsafe fn TestFastApiCalls() {
     CallAndCheck_isize(
         isize::MIN,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<Number>(v8_num((1u64 << 63) as f64)),
         behavior::kNoException,
     );
     CallAndCheck_isize(
         isize::MIN,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(isize::MAX as f64 + 3.14)),
         behavior::kNoException,
     );
     CallAndCheck_isize(
         isize::MIN,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<Number>(v8_num((1u64 << 63) as f64)),
         behavior::kNoException,
     );
     CallAndCheck_isize(
         isize::MIN,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(-((1i64 << 63) as f64))),
         behavior::kNoException,
     );
     CallAndCheck_usize(
         1 << 63,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(expected_path_for_64bit_test),
+        <Flags<u8>>::base_new_T_a7beb(expected_path_for_64bit_test),
         Local::<Value>::new_T_373::<Number>(v8_num((1u64 << 63) as f64)),
         behavior::kNoException,
     );
@@ -81852,224 +81825,224 @@ pub unsafe fn TestFastApiCalls() {
     CallAndCheck_f32(
         f32::MIN_POSITIVE,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(f32::MIN_POSITIVE as f64)),
         behavior::kNoException,
     );
     CallAndCheck_f32(
         -kMaxSafeFloat,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(-kMaxSafeFloat as f64)),
         behavior::kNoException,
     );
     CallAndCheck_f32(
         -0.0,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(-0.0)),
         behavior::kNoException,
     );
     CallAndCheck_f32(
         0.0,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(0.0)),
         behavior::kNoException,
     );
     CallAndCheck_f32(
         kMaxSafeFloat,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(kMaxSafeFloat as f64)),
         behavior::kNoException,
     );
     CallAndCheck_f32(
         f32::MAX,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(f32::MAX as f64)),
         behavior::kNoException,
     );
     CallAndCheck_f32(
         f32::NAN,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(f32::NAN as f64)),
         behavior::kNoException,
     );
     CallAndCheck_f32(
         f32::INFINITY,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(f32::INFINITY as f64)),
         behavior::kNoException,
     );
     CallAndCheck_f32(
         f32::NAN,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<String_>(v8_str(c"some_string".as_ptr())),
         behavior::kNoException,
     );
     CallAndCheck_f32(
         f32::NAN,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         CompileRun(c"new Proxy({}, {});".as_ptr()),
         behavior::kNoException,
     );
     CallAndCheck_f32(
         f32::NAN,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<Object>(Object::New(isolate)),
         behavior::kNoException,
     );
     CallAndCheck_f32(
         0.0,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<Array>(Array::New(isolate, 0)),
         behavior::kNoException,
     );
     CallAndCheck_f32(
         f32::NAN,
         behavior::kException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<BigInt>(BigInt::New(isolate, 42)),
         behavior::kNoException,
     );
     CallAndCheck_f32(
         -f32::INFINITY,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(-f64::MAX)),
         behavior::kNoException,
     );
     CallAndCheck_f32(
         f32::INFINITY,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(f64::MAX)),
         behavior::kNoException,
     );
     CallAndCheck_f32(
         kMaxSafeFloat + 1.0,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(kMaxSafeFloat as f64 + 2.0)),
         behavior::kNoException,
     );
     CallAndCheck_f64(
         f64::MIN_POSITIVE,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(f64::MIN_POSITIVE)),
         behavior::kNoException,
     );
     CallAndCheck_f64(
         -kMaxSafeInteger,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(-kMaxSafeInteger)),
         behavior::kNoException,
     );
     CallAndCheck_f64(
         f32::MIN_POSITIVE as f64,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(f32::MIN_POSITIVE as f64)),
         behavior::kNoException,
     );
     CallAndCheck_f64(
         -0.0,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(-0.0)),
         behavior::kNoException,
     );
     CallAndCheck_f64(
         0.0,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(0.0)),
         behavior::kNoException,
     );
     CallAndCheck_f64(
         f32::MAX as f64,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(f32::MAX as f64)),
         behavior::kNoException,
     );
     CallAndCheck_f64(
         kMaxSafeInteger,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(kMaxSafeInteger)),
         behavior::kNoException,
     );
     CallAndCheck_f64(
         kMaxSafeInteger + 1.0,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(kMaxSafeInteger + 1.0)),
         behavior::kNoException,
     );
     CallAndCheck_f64(
         f64::MAX,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(f64::MAX)),
         behavior::kNoException,
     );
     CallAndCheck_f64(
         f64::NAN,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(f64::NAN)),
         behavior::kNoException,
     );
     CallAndCheck_f64(
         f64::INFINITY,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(f64::INFINITY)),
         behavior::kNoException,
     );
     CallAndCheck_f64(
         f64::NAN,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<String_>(v8_str(c"some_string".as_ptr())),
         behavior::kNoException,
     );
     CallAndCheck_f64(
         f64::NAN,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         CompileRun(c"new Proxy({}, {});".as_ptr()),
         behavior::kNoException,
     );
     CallAndCheck_f64(
         f64::NAN,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<Object>(Object::New(isolate)),
         behavior::kNoException,
     );
     CallAndCheck_f64(
         0.0,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<Array>(Array::New(isolate, 0)),
         behavior::kNoException,
     );
     CallAndCheck_f64(
         f64::NAN,
         behavior::kException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kSlowCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kSlowCalled),
         Local::<Value>::new_T_373::<BigInt>(BigInt::New(isolate, 42)),
         behavior::kNoException,
     );
@@ -82077,153 +82050,153 @@ pub unsafe fn TestFastApiCalls() {
     CallAndCheck_bool(
         false,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Primitive>(Undefined(isolate)),
         behavior::kNoException,
     );
     CallAndCheck_bool(
         false,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Primitive>(Null(isolate)),
         behavior::kNoException,
     );
     CallAndCheck_bool(
         false,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(0.0)),
         behavior::kNoException,
     );
     CallAndCheck_bool(
         true,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(42.0)),
         behavior::kNoException,
     );
     CallAndCheck_bool(
         false,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<String_>(v8_str(rt::EMPTY.as_ptr())),
         behavior::kNoException,
     );
     CallAndCheck_bool(
         true,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<String_>(v8_str(c"some_string".as_ptr())),
         behavior::kNoException,
     );
     CallAndCheck_bool(
         true,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Symbol>(Symbol::New(isolate, Local::<String_>::new())),
         behavior::kNoException,
     );
     CallAndCheck_bool(
         false,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<BigInt>(BigInt::New(isolate, 0)),
         behavior::kNoException,
     );
     CallAndCheck_bool(
         true,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<BigInt>(BigInt::New(isolate, 42)),
         behavior::kNoException,
     );
     CallAndCheck_bool(
         true,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Object>(Object::New(isolate)),
         behavior::kNoException,
     );
     // Test return values
     CheckFastReturnValue_bool(
         Local::<Value>::new_T_373::<Boolean>(Boolean::New(isolate, true)),
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
     );
     CheckFastReturnValue_bool(
         Local::<Value>::new_T_373::<Boolean>(Boolean::New(isolate, false)),
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
     );
     CheckFastReturnValue_i32(
         Local::<Value>::new_T_373::<Number>(v8_num(0.0)),
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
     );
     CheckFastReturnValue_i32(
         Local::<Value>::new_T_373::<Number>(v8_num(i32::MIN as f64)),
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
     );
     CheckFastReturnValue_i32(
         Local::<Value>::new_T_373::<Number>(v8_num(i32::MAX as f64)),
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
     );
     CheckFastReturnValue_u32(
         Local::<Value>::new_T_373::<Number>(v8_num(0.0)),
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
     );
     CheckFastReturnValue_u32(
         Local::<Value>::new_T_373::<Number>(v8_num(u32::MIN as f64)),
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
     );
     CheckFastReturnValue_u32(
         Local::<Value>::new_T_373::<Number>(v8_num(u32::MAX as f64)),
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
     );
     CheckFastReturnValue_f32(
         Local::<Value>::new_T_373::<Number>(v8_num(0.0)),
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
     );
     CheckFastReturnValue_f32(
         Local::<Value>::new_T_373::<Number>(v8_num(-0.0)),
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
     );
     CheckFastReturnValue_f32(
         Local::<Value>::new_T_373::<Number>(v8_num(f32::NAN as f64)),
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
     );
     CheckFastReturnValue_f32(
         Local::<Value>::new_T_373::<Number>(v8_num(f32::INFINITY as f64)),
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
     );
     CheckFastReturnValue_f32(
         Local::<Value>::new_T_373::<Number>(v8_num(f32::MIN_POSITIVE as f64)),
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
     );
     CheckFastReturnValue_f32(
         Local::<Value>::new_T_373::<Number>(v8_num(f32::MAX as f64)),
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
     );
     CheckFastReturnValue_f64(
         Local::<Value>::new_T_373::<Number>(v8_num(0.0)),
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
     );
     CheckFastReturnValue_f64(
         Local::<Value>::new_T_373::<Number>(v8_num(-0.0)),
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
     );
     CheckFastReturnValue_f64(
         Local::<Value>::new_T_373::<Number>(v8_num(f64::NAN)),
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
     );
     CheckFastReturnValue_f64(
         Local::<Value>::new_T_373::<Number>(v8_num(f64::INFINITY)),
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
     );
     CheckFastReturnValue_f64(
         Local::<Value>::new_T_373::<Number>(v8_num(f64::MIN_POSITIVE)),
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
     );
     CheckFastReturnValue_f64(
         Local::<Value>::new_T_373::<Number>(v8_num(f64::MAX)),
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
     );
     // Check for the deopt loop protection
     CallAndDeopt();
@@ -82236,14 +82209,14 @@ pub unsafe fn TestFastApiCalls() {
     CallAndCheck_i32(
         42,
         behavior::kException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(42.0)),
         behavior::kException,
     );
     CallAndCheck_i32(
         44,
         behavior::kNoException,
-        Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kFastCalled),
+        <Flags<u8>>::base_new_T_a7beb(api_checker_result::kFastCalled),
         Local::<Value>::new_T_373::<Number>(v8_num(44.0)),
         behavior::kNoException,
     );
@@ -82283,20 +82256,18 @@ pub unsafe fn start_register_test_FastApiCalls() {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SeqOneByteStringChecker<Ret, const Int64Repr: u8, T> {
+pub struct SeqOneByteStringChecker<Ret, const Int64Repr: u8 = 0, T = __Cr_function_7c2b3<Ret>> {
     pub func_: T,
-    pub result_: Flags<u8, u8>,
+    pub result_: Flags<u8>,
     pub _of: std::marker::PhantomData<Ret>,
 }
 
-pub type SeqOneByteStringChecker_bool_0 = SeqOneByteStringChecker<bool, 0, __Cr_function_7c2b3<bool>>;
-
-impl rt::Destroy for SeqOneByteStringChecker_bool_0 {
+impl rt::Destroy for SeqOneByteStringChecker<bool> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SeqOneByteStringChecker_bool_0) { SeqOneByteStringChecker_bool_0::dtor_86014(this) }
+    unsafe fn destroy(this: *mut SeqOneByteStringChecker<bool>) { <SeqOneByteStringChecker<bool>>::dtor_86014(this) }
 }
 
-impl SeqOneByteStringChecker_bool_0 {
+impl SeqOneByteStringChecker<bool> {
     #[inline]
     pub unsafe fn dtor_86014(this: *mut Self) { __Cr_function_7c2b3::<bool>::__Cr_dtor_4fd86(&raw mut (*this).func_); }
 
@@ -82399,13 +82370,13 @@ impl SeqOneByteStringChecker_bool_0 {
 
     #[inline]
     pub unsafe fn SlowCallback_FunctionCallbackInfo_Value_ref_771c6(info: *const FunctionCallbackInfo<Value>) {
-        let receiver_ptr = GetInternalField::<Self>(
+        let receiver_ptr = GetInternalField::<SeqOneByteStringChecker<bool>>(
             Local::<Object>::op_deref(&FunctionCallbackInfo::<Value>::This::<
                 { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
             >(info)),
             kTestTypeTagA,
         );
-        Flags::<u8, u8>::base_op_or_assign_T_c7051(&raw mut (*receiver_ptr).result_, api_checker_result::kSlowCalled);
+        <Flags<u8>>::base_op_or_assign_T_c7051(&raw mut (*receiver_ptr).result_, api_checker_result::kSlowCalled);
         rt::check!(
             Value::IsString(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
                 { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
@@ -82426,20 +82397,18 @@ impl SeqOneByteStringChecker_bool_0 {
     pub unsafe fn new_function_fn_ed981(f: *mut __Cr_function_7c2b3<bool>) -> Self {
         Self {
             func_: __Cr_function_7c2b3::<bool>::__Cr_new_function_fn_ref_57bde(f),
-            result_: Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kNotCalled),
+            result_: <Flags<u8>>::base_new_T_a7beb(api_checker_result::kNotCalled),
             _of: std::marker::PhantomData,
         }
     }
 }
 
-pub type SeqOneByteStringChecker_f64_0 = SeqOneByteStringChecker<f64, 0, __Cr_function_7c2b3<f64>>;
-
-impl rt::Destroy for SeqOneByteStringChecker_f64_0 {
+impl rt::Destroy for SeqOneByteStringChecker<f64> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SeqOneByteStringChecker_f64_0) { SeqOneByteStringChecker_f64_0::dtor_46819(this) }
+    unsafe fn destroy(this: *mut SeqOneByteStringChecker<f64>) { <SeqOneByteStringChecker<f64>>::dtor_46819(this) }
 }
 
-impl SeqOneByteStringChecker_f64_0 {
+impl SeqOneByteStringChecker<f64> {
     #[inline]
     pub unsafe fn dtor_46819(this: *mut Self) { __Cr_function_7c2b3::<f64>::__Cr_dtor_f1175(&raw mut (*this).func_); }
 
@@ -82541,13 +82510,13 @@ impl SeqOneByteStringChecker_f64_0 {
 
     #[inline]
     pub unsafe fn SlowCallback_FunctionCallbackInfo_Value_ref_c0096(info: *const FunctionCallbackInfo<Value>) {
-        let receiver_ptr = GetInternalField::<Self>(
+        let receiver_ptr = GetInternalField::<SeqOneByteStringChecker<f64>>(
             Local::<Object>::op_deref(&FunctionCallbackInfo::<Value>::This::<
                 { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
             >(info)),
             kTestTypeTagA,
         );
-        Flags::<u8, u8>::base_op_or_assign_T_c7051(&raw mut (*receiver_ptr).result_, api_checker_result::kSlowCalled);
+        <Flags<u8>>::base_op_or_assign_T_c7051(&raw mut (*receiver_ptr).result_, api_checker_result::kSlowCalled);
         rt::check!(
             Value::IsString(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
                 { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
@@ -82568,20 +82537,18 @@ impl SeqOneByteStringChecker_f64_0 {
     pub unsafe fn new_function_fn_57abf(f: *mut __Cr_function_7c2b3<f64>) -> Self {
         Self {
             func_: __Cr_function_7c2b3::<f64>::__Cr_new_function_fn_ref_52743(f),
-            result_: Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kNotCalled),
+            result_: <Flags<u8>>::base_new_T_a7beb(api_checker_result::kNotCalled),
             _of: std::marker::PhantomData,
         }
     }
 }
 
-pub type SeqOneByteStringChecker_f32_0 = SeqOneByteStringChecker<f32, 0, __Cr_function_7c2b3<f32>>;
-
-impl rt::Destroy for SeqOneByteStringChecker_f32_0 {
+impl rt::Destroy for SeqOneByteStringChecker<f32> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SeqOneByteStringChecker_f32_0) { SeqOneByteStringChecker_f32_0::dtor_057fa(this) }
+    unsafe fn destroy(this: *mut SeqOneByteStringChecker<f32>) { <SeqOneByteStringChecker<f32>>::dtor_057fa(this) }
 }
 
-impl SeqOneByteStringChecker_f32_0 {
+impl SeqOneByteStringChecker<f32> {
     #[inline]
     pub unsafe fn dtor_057fa(this: *mut Self) { __Cr_function_7c2b3::<f32>::__Cr_dtor_e9d40(&raw mut (*this).func_); }
 
@@ -82683,13 +82650,13 @@ impl SeqOneByteStringChecker_f32_0 {
 
     #[inline]
     pub unsafe fn SlowCallback_FunctionCallbackInfo_Value_ref_a35e6(info: *const FunctionCallbackInfo<Value>) {
-        let receiver_ptr = GetInternalField::<Self>(
+        let receiver_ptr = GetInternalField::<SeqOneByteStringChecker<f32>>(
             Local::<Object>::op_deref(&FunctionCallbackInfo::<Value>::This::<
                 { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
             >(info)),
             kTestTypeTagA,
         );
-        Flags::<u8, u8>::base_op_or_assign_T_c7051(&raw mut (*receiver_ptr).result_, api_checker_result::kSlowCalled);
+        <Flags<u8>>::base_op_or_assign_T_c7051(&raw mut (*receiver_ptr).result_, api_checker_result::kSlowCalled);
         rt::check!(
             Value::IsString(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
                 { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
@@ -82710,20 +82677,18 @@ impl SeqOneByteStringChecker_f32_0 {
     pub unsafe fn new_function_fn_fd592(f: *mut __Cr_function_7c2b3<f32>) -> Self {
         Self {
             func_: __Cr_function_7c2b3::<f32>::__Cr_new_function_fn_ref_04f0d(f),
-            result_: Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kNotCalled),
+            result_: <Flags<u8>>::base_new_T_a7beb(api_checker_result::kNotCalled),
             _of: std::marker::PhantomData,
         }
     }
 }
 
-pub type SeqOneByteStringChecker_i32_0 = SeqOneByteStringChecker<i32, 0, __Cr_function_7c2b3<i32>>;
-
-impl rt::Destroy for SeqOneByteStringChecker_i32_0 {
+impl rt::Destroy for SeqOneByteStringChecker<i32> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SeqOneByteStringChecker_i32_0) { SeqOneByteStringChecker_i32_0::dtor_f6a51(this) }
+    unsafe fn destroy(this: *mut SeqOneByteStringChecker<i32>) { <SeqOneByteStringChecker<i32>>::dtor_f6a51(this) }
 }
 
-impl SeqOneByteStringChecker_i32_0 {
+impl SeqOneByteStringChecker<i32> {
     #[inline]
     pub unsafe fn dtor_f6a51(this: *mut Self) { __Cr_function_7c2b3::<i32>::__Cr_dtor_a6d8f(&raw mut (*this).func_); }
 
@@ -82825,13 +82790,13 @@ impl SeqOneByteStringChecker_i32_0 {
 
     #[inline]
     pub unsafe fn SlowCallback_FunctionCallbackInfo_Value_ref_dbbab(info: *const FunctionCallbackInfo<Value>) {
-        let receiver_ptr = GetInternalField::<Self>(
+        let receiver_ptr = GetInternalField::<SeqOneByteStringChecker<i32>>(
             Local::<Object>::op_deref(&FunctionCallbackInfo::<Value>::This::<
                 { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
             >(info)),
             kTestTypeTagA,
         );
-        Flags::<u8, u8>::base_op_or_assign_T_c7051(&raw mut (*receiver_ptr).result_, api_checker_result::kSlowCalled);
+        <Flags<u8>>::base_op_or_assign_T_c7051(&raw mut (*receiver_ptr).result_, api_checker_result::kSlowCalled);
         rt::check!(
             Value::IsString(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
                 { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
@@ -82852,20 +82817,20 @@ impl SeqOneByteStringChecker_i32_0 {
     pub unsafe fn new_function_fn_55344(f: *mut __Cr_function_7c2b3<i32>) -> Self {
         Self {
             func_: __Cr_function_7c2b3::<i32>::__Cr_new_function_fn_ref_7962a(f),
-            result_: Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kNotCalled),
+            result_: <Flags<u8>>::base_new_T_a7beb(api_checker_result::kNotCalled),
             _of: std::marker::PhantomData,
         }
     }
 }
 
-pub type SeqOneByteStringChecker_isize_1 = SeqOneByteStringChecker<isize, 1, __Cr_function_7c2b3<isize>>;
-
-impl rt::Destroy for SeqOneByteStringChecker_isize_1 {
+impl rt::Destroy for SeqOneByteStringChecker<isize, 1> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SeqOneByteStringChecker_isize_1) { SeqOneByteStringChecker_isize_1::dtor_8f29b(this) }
+    unsafe fn destroy(this: *mut SeqOneByteStringChecker<isize, 1>) {
+        <SeqOneByteStringChecker<isize, 1>>::dtor_8f29b(this)
+    }
 }
 
-impl<const Int64Repr: u8> SeqOneByteStringChecker<isize, Int64Repr, __Cr_function_7c2b3<isize>> {
+impl<const Int64Repr: u8> SeqOneByteStringChecker<isize, Int64Repr> {
     #[inline]
     pub unsafe fn dtor_8f29b(this: *mut Self) { __Cr_function_7c2b3::<isize>::__Cr_dtor_b096c(&raw mut (*this).func_); }
 
@@ -82873,27 +82838,23 @@ impl<const Int64Repr: u8> SeqOneByteStringChecker<isize, Int64Repr, __Cr_functio
     pub unsafe fn new_function_fn_9dc09(f: *mut __Cr_function_7c2b3<isize>) -> Self {
         Self {
             func_: __Cr_function_7c2b3::<isize>::__Cr_new_function_fn_ref_37a9a(f),
-            result_: Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kNotCalled),
+            result_: <Flags<u8>>::base_new_T_a7beb(api_checker_result::kNotCalled),
             _of: std::marker::PhantomData,
         }
     }
 }
 
-pub type SeqOneByteStringChecker_isize_0 = SeqOneByteStringChecker<isize, 0, __Cr_function_7c2b3<isize>>;
-
-impl rt::Destroy for SeqOneByteStringChecker_isize_0 {
+impl rt::Destroy for SeqOneByteStringChecker<isize> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SeqOneByteStringChecker_isize_0) { SeqOneByteStringChecker_isize_0::dtor_8f29b(this) }
+    unsafe fn destroy(this: *mut SeqOneByteStringChecker<isize>) { <SeqOneByteStringChecker<isize>>::dtor_8f29b(this) }
 }
 
-pub type SeqOneByteStringChecker_u32_0 = SeqOneByteStringChecker<u32, 0, __Cr_function_7c2b3<u32>>;
-
-impl rt::Destroy for SeqOneByteStringChecker_u32_0 {
+impl rt::Destroy for SeqOneByteStringChecker<u32> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SeqOneByteStringChecker_u32_0) { SeqOneByteStringChecker_u32_0::dtor_fa9fb(this) }
+    unsafe fn destroy(this: *mut SeqOneByteStringChecker<u32>) { <SeqOneByteStringChecker<u32>>::dtor_fa9fb(this) }
 }
 
-impl SeqOneByteStringChecker_u32_0 {
+impl SeqOneByteStringChecker<u32> {
     #[inline]
     pub unsafe fn dtor_fa9fb(this: *mut Self) { __Cr_function_7c2b3::<u32>::__Cr_dtor_3d6fb(&raw mut (*this).func_); }
 
@@ -82995,13 +82956,13 @@ impl SeqOneByteStringChecker_u32_0 {
 
     #[inline]
     pub unsafe fn SlowCallback_FunctionCallbackInfo_Value_ref_58edb(info: *const FunctionCallbackInfo<Value>) {
-        let receiver_ptr = GetInternalField::<Self>(
+        let receiver_ptr = GetInternalField::<SeqOneByteStringChecker<u32>>(
             Local::<Object>::op_deref(&FunctionCallbackInfo::<Value>::This::<
                 { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
             >(info)),
             kTestTypeTagA,
         );
-        Flags::<u8, u8>::base_op_or_assign_T_c7051(&raw mut (*receiver_ptr).result_, api_checker_result::kSlowCalled);
+        <Flags<u8>>::base_op_or_assign_T_c7051(&raw mut (*receiver_ptr).result_, api_checker_result::kSlowCalled);
         rt::check!(
             Value::IsString(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
                 { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
@@ -83022,20 +82983,20 @@ impl SeqOneByteStringChecker_u32_0 {
     pub unsafe fn new_function_fn_5d552(f: *mut __Cr_function_7c2b3<u32>) -> Self {
         Self {
             func_: __Cr_function_7c2b3::<u32>::__Cr_new_function_fn_ref_dcee7(f),
-            result_: Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kNotCalled),
+            result_: <Flags<u8>>::base_new_T_a7beb(api_checker_result::kNotCalled),
             _of: std::marker::PhantomData,
         }
     }
 }
 
-pub type SeqOneByteStringChecker_usize_1 = SeqOneByteStringChecker<usize, 1, __Cr_function_7c2b3<usize>>;
-
-impl rt::Destroy for SeqOneByteStringChecker_usize_1 {
+impl rt::Destroy for SeqOneByteStringChecker<usize, 1> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SeqOneByteStringChecker_usize_1) { SeqOneByteStringChecker_usize_1::dtor_6179f(this) }
+    unsafe fn destroy(this: *mut SeqOneByteStringChecker<usize, 1>) {
+        <SeqOneByteStringChecker<usize, 1>>::dtor_6179f(this)
+    }
 }
 
-impl<const Int64Repr: u8> SeqOneByteStringChecker<usize, Int64Repr, __Cr_function_7c2b3<usize>> {
+impl<const Int64Repr: u8> SeqOneByteStringChecker<usize, Int64Repr> {
     #[inline]
     pub unsafe fn dtor_6179f(this: *mut Self) { __Cr_function_7c2b3::<usize>::__Cr_dtor_e8b6e(&raw mut (*this).func_); }
 
@@ -83043,30 +83004,25 @@ impl<const Int64Repr: u8> SeqOneByteStringChecker<usize, Int64Repr, __Cr_functio
     pub unsafe fn new_function_fn_4763f(f: *mut __Cr_function_7c2b3<usize>) -> Self {
         Self {
             func_: __Cr_function_7c2b3::<usize>::__Cr_new_function_fn_ref_67fe9(f),
-            result_: Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kNotCalled),
+            result_: <Flags<u8>>::base_new_T_a7beb(api_checker_result::kNotCalled),
             _of: std::marker::PhantomData,
         }
     }
 }
 
-pub type SeqOneByteStringChecker_usize_0 = SeqOneByteStringChecker<usize, 0, __Cr_function_7c2b3<usize>>;
-
-impl rt::Destroy for SeqOneByteStringChecker_usize_0 {
+impl rt::Destroy for SeqOneByteStringChecker<usize> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SeqOneByteStringChecker_usize_0) { SeqOneByteStringChecker_usize_0::dtor_6179f(this) }
+    unsafe fn destroy(this: *mut SeqOneByteStringChecker<usize>) { <SeqOneByteStringChecker<usize>>::dtor_6179f(this) }
 }
 
-pub type SeqOneByteStringChecker_void_ptr_0 =
-    SeqOneByteStringChecker<*mut rt::c_void, 0, __Cr_function_7c2b3<*mut rt::c_void>>;
-
-impl rt::Destroy for SeqOneByteStringChecker_void_ptr_0 {
+impl rt::Destroy for SeqOneByteStringChecker<*mut rt::c_void> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SeqOneByteStringChecker_void_ptr_0) {
-        SeqOneByteStringChecker_void_ptr_0::dtor_03bdf(this)
+    unsafe fn destroy(this: *mut SeqOneByteStringChecker<*mut rt::c_void>) {
+        <SeqOneByteStringChecker<*mut rt::c_void>>::dtor_03bdf(this)
     }
 }
 
-impl SeqOneByteStringChecker_void_ptr_0 {
+impl SeqOneByteStringChecker<*mut rt::c_void> {
     #[inline]
     pub unsafe fn dtor_03bdf(this: *mut Self) {
         __Cr_function_7c2b3::<*mut rt::c_void>::__Cr_dtor_c33a4(&raw mut (*this).func_);
@@ -83171,13 +83127,13 @@ impl SeqOneByteStringChecker_void_ptr_0 {
 
     #[inline]
     pub unsafe fn SlowCallback_FunctionCallbackInfo_Value_ref_17161(info: *const FunctionCallbackInfo<Value>) {
-        let receiver_ptr = GetInternalField::<Self>(
+        let receiver_ptr = GetInternalField::<SeqOneByteStringChecker<*mut rt::c_void>>(
             Local::<Object>::op_deref(&FunctionCallbackInfo::<Value>::This::<
                 { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
             >(info)),
             kTestTypeTagA,
         );
-        Flags::<u8, u8>::base_op_or_assign_T_c7051(&raw mut (*receiver_ptr).result_, api_checker_result::kSlowCalled);
+        <Flags<u8>>::base_op_or_assign_T_c7051(&raw mut (*receiver_ptr).result_, api_checker_result::kSlowCalled);
         rt::check!(
             Value::IsString(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
                 { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
@@ -83204,7 +83160,7 @@ impl SeqOneByteStringChecker_void_ptr_0 {
     pub unsafe fn new_function_fn_2cc0f(f: *mut __Cr_function_7c2b3<*mut rt::c_void>) -> Self {
         Self {
             func_: __Cr_function_7c2b3::<*mut rt::c_void>::__Cr_new_function_fn_ref_5d9fb(f),
-            result_: Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kNotCalled),
+            result_: <Flags<u8>>::base_new_T_a7beb(api_checker_result::kNotCalled),
             _of: std::marker::PhantomData,
         }
     }
@@ -83316,7 +83272,7 @@ impl SeqOneByteStringChecker_void_0 {
         string: *const FastOneByteString,
     ) {
         let receiver_ptr = GetInternalField::<Self>(Local::<Object>::op_deref(&raw const receiver), kTestTypeTagA);
-        Flags::<u8, u8>::base_op_or_assign_T_c7051(&raw mut (*receiver_ptr).result_, api_checker_result::kFastCalled);
+        <Flags<u8>>::base_op_or_assign_T_c7051(&raw mut (*receiver_ptr).result_, api_checker_result::kFastCalled);
         __Cr_function_fn_d0930::call(&raw const (*receiver_ptr).func_);
     }
 
@@ -83332,7 +83288,7 @@ impl SeqOneByteStringChecker_void_0 {
             >(info)),
             kTestTypeTagA,
         );
-        Flags::<u8, u8>::base_op_or_assign_T_c7051(&raw mut (*receiver_ptr).result_, api_checker_result::kSlowCalled);
+        <Flags<u8>>::base_op_or_assign_T_c7051(&raw mut (*receiver_ptr).result_, api_checker_result::kSlowCalled);
         rt::check!(
             Value::IsString(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
                 { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
@@ -83348,13 +83304,13 @@ impl SeqOneByteStringChecker_void_0 {
     pub unsafe fn new_function_fn_638a3(f: *mut __Cr_function_fn_d0930) -> Self {
         Self {
             func_: __Cr_function_fn_d0930::__Cr_new_function_fn_ref_31904(f),
-            result_: Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kNotCalled),
+            result_: <Flags<u8>>::base_new_T_a7beb(api_checker_result::kNotCalled),
             _of: std::marker::PhantomData,
         }
     }
 }
 
-impl SeqOneByteStringChecker_isize_1 {
+impl SeqOneByteStringChecker<isize, 1> {
     #[inline]
     pub unsafe fn Test_function_fn_4a92b(f: *mut __Cr_function_7c2b3<isize>) {
         rt::local!(env, LocalContext);
@@ -83454,13 +83410,13 @@ impl SeqOneByteStringChecker_isize_1 {
 
     #[inline]
     pub unsafe fn SlowCallback_FunctionCallbackInfo_Value_ref_3184b(info: *const FunctionCallbackInfo<Value>) {
-        let receiver_ptr = GetInternalField::<Self>(
+        let receiver_ptr = GetInternalField::<SeqOneByteStringChecker<isize, 1>>(
             Local::<Object>::op_deref(&FunctionCallbackInfo::<Value>::This::<
                 { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
             >(info)),
             kTestTypeTagA,
         );
-        Flags::<u8, u8>::base_op_or_assign_T_c7051(&raw mut (*receiver_ptr).result_, api_checker_result::kSlowCalled);
+        <Flags<u8>>::base_op_or_assign_T_c7051(&raw mut (*receiver_ptr).result_, api_checker_result::kSlowCalled);
         rt::check!(
             Value::IsString(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
                 { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
@@ -83483,7 +83439,7 @@ impl SeqOneByteStringChecker_isize_1 {
     }
 }
 
-impl SeqOneByteStringChecker_isize_0 {
+impl SeqOneByteStringChecker<isize> {
     #[inline]
     pub unsafe fn Test_function_fn_f87a1(f: *mut __Cr_function_7c2b3<isize>) {
         rt::local!(env, LocalContext);
@@ -83583,13 +83539,13 @@ impl SeqOneByteStringChecker_isize_0 {
 
     #[inline]
     pub unsafe fn SlowCallback_FunctionCallbackInfo_Value_ref_19d74(info: *const FunctionCallbackInfo<Value>) {
-        let receiver_ptr = GetInternalField::<Self>(
+        let receiver_ptr = GetInternalField::<SeqOneByteStringChecker<isize>>(
             Local::<Object>::op_deref(&FunctionCallbackInfo::<Value>::This::<
                 { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
             >(info)),
             kTestTypeTagA,
         );
-        Flags::<u8, u8>::base_op_or_assign_T_c7051(&raw mut (*receiver_ptr).result_, api_checker_result::kSlowCalled);
+        <Flags<u8>>::base_op_or_assign_T_c7051(&raw mut (*receiver_ptr).result_, api_checker_result::kSlowCalled);
         rt::check!(
             Value::IsString(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
                 { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
@@ -83607,7 +83563,7 @@ impl SeqOneByteStringChecker_isize_0 {
     }
 }
 
-impl SeqOneByteStringChecker_usize_1 {
+impl SeqOneByteStringChecker<usize, 1> {
     #[inline]
     pub unsafe fn Test_function_fn_e0e4c(f: *mut __Cr_function_7c2b3<usize>) {
         rt::local!(env, LocalContext);
@@ -83707,13 +83663,13 @@ impl SeqOneByteStringChecker_usize_1 {
 
     #[inline]
     pub unsafe fn SlowCallback_FunctionCallbackInfo_Value_ref_3e0b5(info: *const FunctionCallbackInfo<Value>) {
-        let receiver_ptr = GetInternalField::<Self>(
+        let receiver_ptr = GetInternalField::<SeqOneByteStringChecker<usize, 1>>(
             Local::<Object>::op_deref(&FunctionCallbackInfo::<Value>::This::<
                 { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
             >(info)),
             kTestTypeTagA,
         );
-        Flags::<u8, u8>::base_op_or_assign_T_c7051(&raw mut (*receiver_ptr).result_, api_checker_result::kSlowCalled);
+        <Flags<u8>>::base_op_or_assign_T_c7051(&raw mut (*receiver_ptr).result_, api_checker_result::kSlowCalled);
         rt::check!(
             Value::IsString(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
                 { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
@@ -83736,7 +83692,7 @@ impl SeqOneByteStringChecker_usize_1 {
     }
 }
 
-impl SeqOneByteStringChecker_usize_0 {
+impl SeqOneByteStringChecker<usize> {
     #[inline]
     pub unsafe fn Test_function_fn_3ceb8(f: *mut __Cr_function_7c2b3<usize>) {
         rt::local!(env, LocalContext);
@@ -83836,13 +83792,13 @@ impl SeqOneByteStringChecker_usize_0 {
 
     #[inline]
     pub unsafe fn SlowCallback_FunctionCallbackInfo_Value_ref_9cf18(info: *const FunctionCallbackInfo<Value>) {
-        let receiver_ptr = GetInternalField::<Self>(
+        let receiver_ptr = GetInternalField::<SeqOneByteStringChecker<usize>>(
             Local::<Object>::op_deref(&FunctionCallbackInfo::<Value>::This::<
                 { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
             >(info)),
             kTestTypeTagA,
         );
-        Flags::<u8, u8>::base_op_or_assign_T_c7051(&raw mut (*receiver_ptr).result_, api_checker_result::kSlowCalled);
+        <Flags<u8>>::base_op_or_assign_T_c7051(&raw mut (*receiver_ptr).result_, api_checker_result::kSlowCalled);
         rt::check!(
             Value::IsString(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
                 { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
@@ -83909,17 +83865,17 @@ pub static SeqOneByteStringChecker_usize_0_Test_c_function_guard: rt::StaticGuar
 
 pub static SeqOneByteStringChecker_u32_0_Test_c_function_guard: rt::StaticGuard = rt::StaticGuard::new();
 
-impl<Ret: Copy, const Int64Repr: u8> SeqOneByteStringChecker<Ret, Int64Repr, __Cr_function_7c2b3<Ret>> {
+impl<Ret: Copy, const Int64Repr: u8> SeqOneByteStringChecker<Ret, Int64Repr> {
     #[inline]
     pub unsafe fn FastCallback_Local_Object_FastOneByteString_ref_c14cd(
         receiver: Local<Object>,
         string: *const FastOneByteString,
     ) -> Ret {
-        let receiver_ptr = GetInternalField::<SeqOneByteStringChecker<Ret, Int64Repr, __Cr_function_7c2b3<Ret>>>(
+        let receiver_ptr = GetInternalField::<SeqOneByteStringChecker<Ret, Int64Repr>>(
             Local::<Object>::op_deref(&raw const receiver),
             kTestTypeTagA,
         );
-        Flags::<u8, u8>::base_op_or_assign_T_c7051(&raw mut (*receiver_ptr).result_, api_checker_result::kFastCalled);
+        <Flags<u8>>::base_op_or_assign_T_c7051(&raw mut (*receiver_ptr).result_, api_checker_result::kFastCalled);
         __Cr_function_7c2b3::<Ret>::call(&raw const (*receiver_ptr).func_)
     }
 }
@@ -83937,7 +83893,7 @@ impl<Ret: Copy, const Int64Repr: u8, T: Copy> SeqOneByteStringChecker<Ret, Int64
 
     #[inline]
     pub unsafe fn Reset(this: *mut Self) {
-        (*this).result_ = Flags::<u8, u8>::base_new_T_a7beb(api_checker_result::kNotCalled);
+        (*this).result_ = <Flags<u8>>::base_new_T_a7beb(api_checker_result::kNotCalled);
     }
 }
 
@@ -83978,7 +83934,7 @@ pub unsafe fn TestFastApiCallsString() {
             t_2.p(),
             TestFastApiCallsString_Lambda_30934 { _empty: 0 },
         );
-        SeqOneByteStringChecker_void_ptr_0::Test_function_fn_091ac(t_2.live());
+        <SeqOneByteStringChecker<*mut rt::c_void>>::Test_function_fn_091ac(t_2.live());
     }
     {
         rt::temp!(t_3, __Cr_function_7c2b3<bool>);
@@ -83986,7 +83942,7 @@ pub unsafe fn TestFastApiCallsString() {
             t_3.p(),
             TestFastApiCallsString_Lambda_30936 { _empty: 0 },
         );
-        SeqOneByteStringChecker_bool_0::Test_function_fn_595d1(t_3.live());
+        <SeqOneByteStringChecker<bool>>::Test_function_fn_595d1(t_3.live());
     }
     {
         rt::temp!(t_4, __Cr_function_7c2b3<bool>);
@@ -83994,7 +83950,7 @@ pub unsafe fn TestFastApiCallsString() {
             t_4.p(),
             TestFastApiCallsString_Lambda_30937 { _empty: 0 },
         );
-        SeqOneByteStringChecker_bool_0::Test_function_fn_595d1(t_4.live());
+        <SeqOneByteStringChecker<bool>>::Test_function_fn_595d1(t_4.live());
     }
     {
         rt::temp!(t_5, __Cr_function_7c2b3<i32>);
@@ -84002,7 +83958,7 @@ pub unsafe fn TestFastApiCallsString() {
             t_5.p(),
             TestFastApiCallsString_Lambda_30939 { _empty: 0 },
         );
-        SeqOneByteStringChecker_i32_0::Test_function_fn_5a72c(t_5.live());
+        <SeqOneByteStringChecker<i32>>::Test_function_fn_5a72c(t_5.live());
     }
     {
         rt::temp!(t_6, __Cr_function_7c2b3<i32>);
@@ -84010,7 +83966,7 @@ pub unsafe fn TestFastApiCallsString() {
             t_6.p(),
             TestFastApiCallsString_Lambda_30941 { _empty: 0 },
         );
-        SeqOneByteStringChecker_i32_0::Test_function_fn_5a72c(t_6.live());
+        <SeqOneByteStringChecker<i32>>::Test_function_fn_5a72c(t_6.live());
     }
     {
         rt::temp!(t_7, __Cr_function_7c2b3<i32>);
@@ -84018,7 +83974,7 @@ pub unsafe fn TestFastApiCallsString() {
             t_7.p(),
             TestFastApiCallsString_Lambda_30943 { _empty: 0 },
         );
-        SeqOneByteStringChecker_i32_0::Test_function_fn_5a72c(t_7.live());
+        <SeqOneByteStringChecker<i32>>::Test_function_fn_5a72c(t_7.live());
     }
     {
         rt::temp!(t_8, __Cr_function_7c2b3<u32>);
@@ -84026,7 +83982,7 @@ pub unsafe fn TestFastApiCallsString() {
             t_8.p(),
             TestFastApiCallsString_Lambda_30945 { _empty: 0 },
         );
-        SeqOneByteStringChecker_u32_0::Test_function_fn_ea10a(t_8.live());
+        <SeqOneByteStringChecker<u32>>::Test_function_fn_ea10a(t_8.live());
     }
     {
         rt::temp!(t_9, __Cr_function_7c2b3<u32>);
@@ -84034,7 +83990,7 @@ pub unsafe fn TestFastApiCallsString() {
             t_9.p(),
             TestFastApiCallsString_Lambda_30947 { _empty: 0 },
         );
-        SeqOneByteStringChecker_u32_0::Test_function_fn_ea10a(t_9.live());
+        <SeqOneByteStringChecker<u32>>::Test_function_fn_ea10a(t_9.live());
     }
     {
         rt::temp!(t_10, __Cr_function_7c2b3<u32>);
@@ -84042,7 +83998,7 @@ pub unsafe fn TestFastApiCallsString() {
             t_10.p(),
             TestFastApiCallsString_Lambda_30949 { _empty: 0 },
         );
-        SeqOneByteStringChecker_u32_0::Test_function_fn_ea10a(t_10.live());
+        <SeqOneByteStringChecker<u32>>::Test_function_fn_ea10a(t_10.live());
     }
     {
         rt::temp!(t_11, __Cr_function_7c2b3<f32>);
@@ -84050,7 +84006,7 @@ pub unsafe fn TestFastApiCallsString() {
             t_11.p(),
             TestFastApiCallsString_Lambda_30952 { _empty: 0 },
         );
-        SeqOneByteStringChecker_f32_0::Test_function_fn_b4b61(t_11.live());
+        <SeqOneByteStringChecker<f32>>::Test_function_fn_b4b61(t_11.live());
     }
     {
         rt::temp!(t_12, __Cr_function_7c2b3<f32>);
@@ -84058,7 +84014,7 @@ pub unsafe fn TestFastApiCallsString() {
             t_12.p(),
             TestFastApiCallsString_Lambda_30954 { _empty: 0 },
         );
-        SeqOneByteStringChecker_f32_0::Test_function_fn_b4b61(t_12.live());
+        <SeqOneByteStringChecker<f32>>::Test_function_fn_b4b61(t_12.live());
     }
     {
         rt::temp!(t_13, __Cr_function_7c2b3<f32>);
@@ -84066,7 +84022,7 @@ pub unsafe fn TestFastApiCallsString() {
             t_13.p(),
             TestFastApiCallsString_Lambda_30956 { _empty: 0 },
         );
-        SeqOneByteStringChecker_f32_0::Test_function_fn_b4b61(t_13.live());
+        <SeqOneByteStringChecker<f32>>::Test_function_fn_b4b61(t_13.live());
     }
     {
         rt::temp!(t_14, __Cr_function_7c2b3<f32>);
@@ -84074,7 +84030,7 @@ pub unsafe fn TestFastApiCallsString() {
             t_14.p(),
             TestFastApiCallsString_Lambda_30958 { _empty: 0 },
         );
-        SeqOneByteStringChecker_f32_0::Test_function_fn_b4b61(t_14.live());
+        <SeqOneByteStringChecker<f32>>::Test_function_fn_b4b61(t_14.live());
     }
     {
         rt::temp!(t_15, __Cr_function_7c2b3<f32>);
@@ -84082,7 +84038,7 @@ pub unsafe fn TestFastApiCallsString() {
             t_15.p(),
             TestFastApiCallsString_Lambda_30960 { _empty: 0 },
         );
-        SeqOneByteStringChecker_f32_0::Test_function_fn_b4b61(t_15.live());
+        <SeqOneByteStringChecker<f32>>::Test_function_fn_b4b61(t_15.live());
     }
     {
         rt::temp!(t_16, __Cr_function_7c2b3<f64>);
@@ -84090,7 +84046,7 @@ pub unsafe fn TestFastApiCallsString() {
             t_16.p(),
             TestFastApiCallsString_Lambda_30962 { _empty: 0 },
         );
-        SeqOneByteStringChecker_f64_0::Test_function_fn_b4e07(t_16.live());
+        <SeqOneByteStringChecker<f64>>::Test_function_fn_b4e07(t_16.live());
     }
     {
         rt::temp!(t_17, __Cr_function_7c2b3<f64>);
@@ -84098,7 +84054,7 @@ pub unsafe fn TestFastApiCallsString() {
             t_17.p(),
             TestFastApiCallsString_Lambda_30964 { _empty: 0 },
         );
-        SeqOneByteStringChecker_f64_0::Test_function_fn_b4e07(t_17.live());
+        <SeqOneByteStringChecker<f64>>::Test_function_fn_b4e07(t_17.live());
     }
     {
         rt::temp!(t_18, __Cr_function_7c2b3<f64>);
@@ -84106,7 +84062,7 @@ pub unsafe fn TestFastApiCallsString() {
             t_18.p(),
             TestFastApiCallsString_Lambda_30966 { _empty: 0 },
         );
-        SeqOneByteStringChecker_f64_0::Test_function_fn_b4e07(t_18.live());
+        <SeqOneByteStringChecker<f64>>::Test_function_fn_b4e07(t_18.live());
     }
     {
         rt::temp!(t_19, __Cr_function_7c2b3<f64>);
@@ -84114,7 +84070,7 @@ pub unsafe fn TestFastApiCallsString() {
             t_19.p(),
             TestFastApiCallsString_Lambda_30968 { _empty: 0 },
         );
-        SeqOneByteStringChecker_f64_0::Test_function_fn_b4e07(t_19.live());
+        <SeqOneByteStringChecker<f64>>::Test_function_fn_b4e07(t_19.live());
     }
     {
         rt::temp!(t_20, __Cr_function_7c2b3<f64>);
@@ -84122,7 +84078,7 @@ pub unsafe fn TestFastApiCallsString() {
             t_20.p(),
             TestFastApiCallsString_Lambda_30970 { _empty: 0 },
         );
-        SeqOneByteStringChecker_f64_0::Test_function_fn_b4e07(t_20.live());
+        <SeqOneByteStringChecker<f64>>::Test_function_fn_b4e07(t_20.live());
     }
     {
         rt::temp!(t_21, __Cr_function_7c2b3<isize>);
@@ -84130,7 +84086,7 @@ pub unsafe fn TestFastApiCallsString() {
             t_21.p(),
             TestFastApiCallsString_Lambda_30975 { _empty: 0 },
         );
-        SeqOneByteStringChecker_isize_0::Test_function_fn_f87a1(t_21.live());
+        <SeqOneByteStringChecker<isize>>::Test_function_fn_f87a1(t_21.live());
     }
     {
         rt::temp!(t_22, __Cr_function_7c2b3<isize>);
@@ -84138,7 +84094,7 @@ pub unsafe fn TestFastApiCallsString() {
             t_22.p(),
             TestFastApiCallsString_Lambda_30979 { _empty: 0 },
         );
-        SeqOneByteStringChecker_isize_0::Test_function_fn_f87a1(t_22.live());
+        <SeqOneByteStringChecker<isize>>::Test_function_fn_f87a1(t_22.live());
     }
     {
         rt::temp!(t_23, __Cr_function_7c2b3<isize>);
@@ -84146,7 +84102,7 @@ pub unsafe fn TestFastApiCallsString() {
             t_23.p(),
             TestFastApiCallsString_Lambda_30983 { _empty: 0 },
         );
-        SeqOneByteStringChecker_isize_0::Test_function_fn_f87a1(t_23.live());
+        <SeqOneByteStringChecker<isize>>::Test_function_fn_f87a1(t_23.live());
     }
     {
         rt::temp!(t_24, __Cr_function_7c2b3<isize>);
@@ -84154,7 +84110,7 @@ pub unsafe fn TestFastApiCallsString() {
             t_24.p(),
             TestFastApiCallsString_Lambda_30989 { _empty: 0 },
         );
-        SeqOneByteStringChecker_isize_1::Test_function_fn_4a92b(t_24.live());
+        <SeqOneByteStringChecker<isize, 1>>::Test_function_fn_4a92b(t_24.live());
     }
     {
         rt::temp!(t_25, __Cr_function_7c2b3<isize>);
@@ -84162,7 +84118,7 @@ pub unsafe fn TestFastApiCallsString() {
             t_25.p(),
             TestFastApiCallsString_Lambda_30993 { _empty: 0 },
         );
-        SeqOneByteStringChecker_isize_1::Test_function_fn_4a92b(t_25.live());
+        <SeqOneByteStringChecker<isize, 1>>::Test_function_fn_4a92b(t_25.live());
     }
     {
         rt::temp!(t_26, __Cr_function_7c2b3<isize>);
@@ -84170,7 +84126,7 @@ pub unsafe fn TestFastApiCallsString() {
             t_26.p(),
             TestFastApiCallsString_Lambda_30997 { _empty: 0 },
         );
-        SeqOneByteStringChecker_isize_1::Test_function_fn_4a92b(t_26.live());
+        <SeqOneByteStringChecker<isize, 1>>::Test_function_fn_4a92b(t_26.live());
     }
     {
         rt::temp!(t_27, __Cr_function_7c2b3<usize>);
@@ -84178,7 +84134,7 @@ pub unsafe fn TestFastApiCallsString() {
             t_27.p(),
             TestFastApiCallsString_Lambda_31002 { _empty: 0 },
         );
-        SeqOneByteStringChecker_usize_0::Test_function_fn_3ceb8(t_27.live());
+        <SeqOneByteStringChecker<usize>>::Test_function_fn_3ceb8(t_27.live());
     }
     {
         rt::temp!(t_28, __Cr_function_7c2b3<usize>);
@@ -84186,7 +84142,7 @@ pub unsafe fn TestFastApiCallsString() {
             t_28.p(),
             TestFastApiCallsString_Lambda_31006 { _empty: 0 },
         );
-        SeqOneByteStringChecker_usize_0::Test_function_fn_3ceb8(t_28.live());
+        <SeqOneByteStringChecker<usize>>::Test_function_fn_3ceb8(t_28.live());
     }
     {
         rt::temp!(t_29, __Cr_function_7c2b3<usize>);
@@ -84194,7 +84150,7 @@ pub unsafe fn TestFastApiCallsString() {
             t_29.p(),
             TestFastApiCallsString_Lambda_31010 { _empty: 0 },
         );
-        SeqOneByteStringChecker_usize_0::Test_function_fn_3ceb8(t_29.live());
+        <SeqOneByteStringChecker<usize>>::Test_function_fn_3ceb8(t_29.live());
     }
     {
         rt::temp!(t_30, __Cr_function_7c2b3<usize>);
@@ -84202,7 +84158,7 @@ pub unsafe fn TestFastApiCallsString() {
             t_30.p(),
             TestFastApiCallsString_Lambda_31016 { _empty: 0 },
         );
-        SeqOneByteStringChecker_usize_1::Test_function_fn_e0e4c(t_30.live());
+        <SeqOneByteStringChecker<usize, 1>>::Test_function_fn_e0e4c(t_30.live());
     }
     {
         rt::temp!(t_31, __Cr_function_7c2b3<usize>);
@@ -84210,7 +84166,7 @@ pub unsafe fn TestFastApiCallsString() {
             t_31.p(),
             TestFastApiCallsString_Lambda_31020 { _empty: 0 },
         );
-        SeqOneByteStringChecker_usize_1::Test_function_fn_e0e4c(t_31.live());
+        <SeqOneByteStringChecker<usize, 1>>::Test_function_fn_e0e4c(t_31.live());
     }
     {
         rt::temp!(t_32, __Cr_function_7c2b3<usize>);
@@ -84218,7 +84174,7 @@ pub unsafe fn TestFastApiCallsString() {
             t_32.p(),
             TestFastApiCallsString_Lambda_31024 { _empty: 0 },
         );
-        SeqOneByteStringChecker_usize_1::Test_function_fn_e0e4c(t_32.live());
+        <SeqOneByteStringChecker<usize, 1>>::Test_function_fn_e0e4c(t_32.live());
     }
 }
 
@@ -84872,7 +84828,7 @@ pub unsafe fn TestTriggerMainThreadMetricsEvent() {
     let _recorder = rt::guard(&raw mut recorder);
     Isolate::SetMetricsRecorder(
         iso,
-        &rt::scoped(shared_ptr::<Recorder, *mut Recorder>::__Cr_new_T_407_d4e4d::<MetricsRecorder>(recorder)).0,
+        &rt::scoped(<shared_ptr<Recorder>>::__Cr_new_T_407_d4e4d::<MetricsRecorder>(recorder)).0,
     );
     let context_id: Recorder_ContextId;
     {
@@ -84959,7 +84915,7 @@ pub unsafe fn TestTriggerDelayedMainThreadMetricsEvent() {
     let _recorder = rt::guard(&raw mut recorder);
     Isolate::SetMetricsRecorder(
         iso,
-        &rt::scoped(shared_ptr::<Recorder, *mut Recorder>::__Cr_new_T_407_d4e4d::<MetricsRecorder>(recorder)).0,
+        &rt::scoped(<shared_ptr<Recorder>>::__Cr_new_T_407_d4e4d::<MetricsRecorder>(recorder)).0,
     );
     let context_id: Recorder_ContextId;
     {
@@ -85048,7 +85004,7 @@ pub unsafe fn TestTriggerThreadSafeMetricsEvent() {
     let _recorder = rt::guard(&raw mut recorder);
     Isolate::SetMetricsRecorder(
         iso,
-        &rt::scoped(shared_ptr::<Recorder, *mut Recorder>::__Cr_new_T_407_d4e4d::<MetricsRecorder>(recorder)).0,
+        &rt::scoped(<shared_ptr<Recorder>>::__Cr_new_T_407_d4e4d::<MetricsRecorder>(recorder)).0,
     );
     // Check that event submission works.
     crate::src::logging::metrics::Recorder::AddThreadSafeEvent_WasmModulesPerIsolate(
@@ -87137,7 +87093,7 @@ pub unsafe fn TestWasmAbortStreamingAfterContextDisposal() {
             &raw mut wasm_streaming,
             &mut rt::scoped(StartStreamingForTesting(
                 i_isolate,
-                shared_ptr::<CompilationResultResolver, *mut CompilationResultResolver>::__Cr_new_T_418_2498b::<
+                <shared_ptr<CompilationResultResolver>>::__Cr_new_T_418_2498b::<
                     TestWasmAbortStreamingAfterContextDisposal_Resolver,
                 >(&raw mut resolver),
             ))
@@ -87256,8 +87212,8 @@ pub unsafe fn TestDeepFreezeIncompatibleTypes() {
         rt::local!(uS, String__Utf8Value);
         String__Utf8Value::ctor(uS, isolate, TryCatch::Exception(tc));
         let _uS = rt::guard(uS);
-        rt::local!(exception, string);
-        string::ctor_i8_ptr(
+        rt::local!(exception, basic_string<i8>);
+        <basic_string<i8>>::ctor_i8_ptr(
             exception,
             String__Utf8Value::op_deref(uS),
             String__Utf8Value::length(uS),
@@ -87265,8 +87221,8 @@ pub unsafe fn TestDeepFreezeIncompatibleTypes() {
         );
         let _exception = rt::guard(exception);
         let _cmp: bool = {
-            rt::temp!(t_1, string);
-            string::ctor_0(
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(
                 t_1.p(),
                 (*(&raw mut test_cases as *mut TestDeepFreezeIncompatibleTypes_Struct).offset(idx as isize)).exception,
                 rt::zeroed!(allocator<i8>),
@@ -87340,8 +87296,8 @@ pub unsafe fn TestDeepFreezeIsFrozen() {
             rt::local!(uS, String__Utf8Value);
             String__Utf8Value::ctor(uS, isolate, TryCatch::Exception(tc));
             let _uS = rt::guard(uS);
-            rt::local!(exception, string);
-            string::ctor_i8_ptr(
+            rt::local!(exception, basic_string<i8>);
+            <basic_string<i8>>::ctor_i8_ptr(
                 exception,
                 String__Utf8Value::op_deref(uS),
                 String__Utf8Value::length(uS),
@@ -87349,8 +87305,8 @@ pub unsafe fn TestDeepFreezeIsFrozen() {
             );
             let _exception = rt::guard(exception);
             let _cmp: bool = {
-                rt::temp!(t_1, string);
-                string::ctor_0(
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
                     t_1.p(),
                     (*(&raw mut test_cases as *mut TestDeepFreezeIsFrozen_Struct).offset(idx as isize)).exception,
                     rt::zeroed!(allocator<i8>),
@@ -87881,8 +87837,8 @@ pub unsafe fn TestDeepFreezeForbidsJSApiObjectWithoutDelegate() {
     rt::local!(uS, String__Utf8Value);
     String__Utf8Value::ctor(uS, isolate, TryCatch::Exception(tc));
     let _uS = rt::guard(uS);
-    rt::local!(exception, string);
-    string::ctor_i8_ptr(
+    rt::local!(exception, basic_string<i8>);
+    <basic_string<i8>>::ctor_i8_ptr(
         exception,
         String__Utf8Value::op_deref(uS),
         String__Utf8Value::length(uS),
@@ -87890,8 +87846,8 @@ pub unsafe fn TestDeepFreezeForbidsJSApiObjectWithoutDelegate() {
     );
     let _exception = rt::guard(exception);
     let _cmp: bool = {
-        rt::temp!(t_1, string);
-        string::ctor_0(
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(
             t_1.p(),
             c"TypeError: Cannot DeepFreeze object of type Object".as_ptr(),
             rt::zeroed!(allocator<i8>),
@@ -88836,7 +88792,7 @@ pub unsafe fn TestWrappedFunctionWithClass() {
     rt::check!(
         SharedFunctionInfo::CanDiscardCompiled(
             JSFunction::shared(i_class.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
-            std::ptr::null_mut::<internal_Tagged_351e1<Union_BytecodeArray_0e2d, Tagged_HeapObject>>()
+            std::ptr::null_mut::<internal_Tagged_351e1<Union_BytecodeArray_0e2d>>()
         ),
         V8_Fatal,
         c"i_class->shared()->CanDiscardCompiled()"
@@ -88890,7 +88846,7 @@ pub unsafe fn TestRegress40643872() {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let ta = CompileRun(c"new Uint8Array()".as_ptr()).v8_As_const_432_fa655::<Uint8Array>();
     rt::local!(buffer, [u8; JSTypedArray::kMaxSizeInHeap]);
-    let storage = __Cr_span_af3c9::<u8, *mut u8>::__Cr_new_T_452_e3f5f::<64>(buffer);
+    let storage = <__Cr_span_af3c9<u8>>::__Cr_new_T_452_e3f5f::<64>(buffer);
     let contents =
         ArrayBufferView::GetContents(Local::<Uint8Array>::op_arrow(&raw const ta) as *mut ArrayBufferView, storage);
     let _cmp = CmpEQImpl_T_mutrtcvoid_424::<u8>(contents.data(), std::ptr::null_mut::<rt::c_void>());
@@ -88968,7 +88924,7 @@ pub unsafe fn TestCanonicalizingUnicodeLocaleId() {
 
     rt::check!(
         !{
-            rt::temp!(t_1, Maybe<string>);
+            rt::temp!(t_1, Maybe<basic_string<i8>>);
             Isolate::ValidateAndCanonicalizeUnicodeLocaleId(
                 t_1.p(),
                 isolate,
@@ -88978,7 +88934,7 @@ pub unsafe fn TestCanonicalizingUnicodeLocaleId() {
                     _of: std::marker::PhantomData,
                 },
             );
-            !Maybe::<string>::v8_IsJust_const_781cf(t_1.live())
+            !Maybe::<basic_string<i8>>::v8_IsJust_const_781cf(t_1.live())
         },
         V8_Fatal,
         c"isolate->ValidateAndCanonicalizeUnicodeLocaleId(\"en\").IsJust()"

@@ -32,8 +32,7 @@ use crate::src::codegen::interface_descriptors::{
 };
 use crate::src::codegen::tnode::{TNode, TNode_Number, UintPtrT};
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssembler_CheckedNode_Numeric_1,
-    TypedCodeAssemblerVariable,
+    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssembler_CheckedNode, TypedCodeAssemblerVariable,
 };
 use crate::src::objects::bigint::BigInt;
 use crate::src::objects::contexts::Context;
@@ -250,7 +249,7 @@ impl ToNumber_BaselineAssembler {
         let result: TNode_Number = {
             rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
             __Cr_function_7c2b3::<TNode<Context>>::__Cr_ctor_Lambda_void_Lambda_647_ab2b6(t_1.p(), context);
-            CodeAssembler_CheckedNode_Numeric_1::to_TNode_Number(&mut CodeAssembler::Cast_T::<Numeric>(
+            <CodeAssembler_CheckedNode<Numeric, true>>::to_TNode_Number(&mut CodeAssembler::Cast_T::<Numeric>(
                 &raw mut (*this).base.base_CodeAssembler,
                 CodeStubAssembler::ToNumberOrNumeric(
                     this as *mut CodeStubAssembler,

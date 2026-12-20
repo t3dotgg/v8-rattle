@@ -228,6 +228,7 @@ pub unsafe fn SetTraceValue_TraceStringWithCopy_ref(
 ) {
     *type_ = 7;
     *value = 0;
+    const { assert!(size_of::<TraceStringWithCopy>() <= size_of::<usize>()) };
     rt::memcpy_inline(value as *mut rt::c_void, arg as *const rt::c_void, size_of::<TraceStringWithCopy>());
 }
 

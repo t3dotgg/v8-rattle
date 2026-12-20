@@ -9,7 +9,7 @@ use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr,
 use crate::include::v8_internal::{Is64, SmiValuesAre32Bits};
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::sstream::ostringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::flags::Flags;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::numerics::safe_conversions::{
@@ -222,10 +222,8 @@ impl RepresentationChanger {
         (*this).type_error_ = false;
         (*this).ieee754_fp16_raw_bits_to_fp32_raw_bits_code_ = SetOncePointer::<Node, *mut Node>::internal_new_4c5be();
         (*this).ieee754_fp64_to_fp16_raw_bits_code_ = SetOncePointer::<Node, *mut Node>::internal_new_4c5be();
-        (*this).ieee754_fp16_raw_bits_to_fp32_raw_bits_operator_ =
-            SetOncePointer::<Operator, *const Operator>::internal_new_1aefd();
-        (*this).ieee754_fp64_to_fp16_raw_bits_operator_ =
-            SetOncePointer::<Operator, *const Operator>::internal_new_1aefd();
+        (*this).ieee754_fp16_raw_bits_to_fp32_raw_bits_operator_ = <SetOncePointer<Operator>>::internal_new_1aefd();
+        (*this).ieee754_fp64_to_fp16_raw_bits_operator_ = <SetOncePointer<Operator>>::internal_new_1aefd();
     }
 
     /// Changes representation from {output_type} to {use_rep}. The {truncation}
@@ -2479,18 +2477,18 @@ impl RepresentationChanger {
             let _use_str = rt::guard(use_str);
             op_shl_MachineRepresentation(use_str as *mut ostream, use_);
             {
-                rt::temp!(t_1, string);
-                rt::temp!(t_2, string);
+                rt::temp!(t_1, basic_string<i8>);
+                rt::temp!(t_2, basic_string<i8>);
                 V8_Fatal(
                     c"RepresentationChangerError: node #%d:%s of %s cannot be changed to %s".as_ptr(),
                     rt::va!(
                         Node::id(node),
                         Operator::mnemonic(Node::op(node)),
-                        string::__Cr_c_str_const_e0295({
+                        <basic_string<i8>>::__Cr_c_str_const_e0295({
                             ostringstream::str__const(t_1.p(), out_str);
                             t_1.live()
                         }),
-                        string::__Cr_c_str_const_e0295({
+                        <basic_string<i8>>::__Cr_c_str_const_e0295({
                             ostringstream::str__const(t_2.p(), use_str);
                             t_2.live()
                         })
@@ -2623,10 +2621,10 @@ impl RepresentationChanger {
             let desc = Linkage::GetSimplifiedCDescriptor(
                 graph_zone,
                 SignatureBuilder_MachineSignature_MachineType::Get(&raw const builder),
-                Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-                Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+                <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+                <Flags<u8>>::base_new_T_a7beb(Operator::kPure),
             );
-            SetOncePointer::<Operator, *const Operator>::set(
+            <SetOncePointer<Operator>>::set(
                 &raw mut (*this).ieee754_fp16_raw_bits_to_fp32_raw_bits_operator_,
                 CommonOperatorBuilder::Call(MachineGraph::common(Self::jsgraph(this) as *const MachineGraph), desc),
             );
@@ -2643,10 +2641,10 @@ impl RepresentationChanger {
             let desc = Linkage::GetSimplifiedCDescriptor(
                 graph_zone,
                 SignatureBuilder_MachineSignature_MachineType::Get(&raw const builder),
-                Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-                Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+                <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+                <Flags<u8>>::base_new_T_a7beb(Operator::kPure),
             );
-            SetOncePointer::<Operator, *const Operator>::set(
+            <SetOncePointer<Operator>>::set(
                 &raw mut (*this).ieee754_fp64_to_fp16_raw_bits_operator_,
                 CommonOperatorBuilder::Call(MachineGraph::common(Self::jsgraph(this) as *const MachineGraph), desc),
             );
@@ -2722,8 +2720,8 @@ pub struct RepresentationChanger {
     pub type_error_: bool,
     pub ieee754_fp16_raw_bits_to_fp32_raw_bits_code_: SetOncePointer<Node, *mut Node>,
     pub ieee754_fp64_to_fp16_raw_bits_code_: SetOncePointer<Node, *mut Node>,
-    pub ieee754_fp16_raw_bits_to_fp32_raw_bits_operator_: SetOncePointer<Operator, *const Operator>,
-    pub ieee754_fp64_to_fp16_raw_bits_operator_: SetOncePointer<Operator, *const Operator>,
+    pub ieee754_fp16_raw_bits_to_fp32_raw_bits_operator_: SetOncePointer<Operator>,
+    pub ieee754_fp64_to_fp16_raw_bits_operator_: SetOncePointer<Operator>,
 }
 
 impl RepresentationChanger {

@@ -15,7 +15,7 @@ use crate::lib::__iterator::reverse_iterator::{__Cr_op_eq_T_T_198_c4199, __Cr_op
 use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter};
 use crate::lib::__memory::construct_at::__Cr___construct_at_T_T_43_39fcf;
 use crate::lib::__memory::destruct_n::__destruct_n;
-use crate::lib::__memory::unique_ptr::unique_ptr_b6ac;
+use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_b539b;
 use crate::src::torque::copies::lib::__algorithm::lower_bound::lower_bound_e4fb;
 use crate::src::torque::copies::lib::__algorithm::move_::{__move_3c3c, __move_7c98};
 use crate::src::torque::copies::lib::__algorithm::rotate::__rotate_315f;
@@ -98,7 +98,9 @@ pub unsafe fn __buffered_inplace_merge_3ce6(
     __buff: *mut *const ExternMacro,
 ) {
     let mut d: __destruct_n = __destruct_n::__Cr_new_usize_2d51b(0);
-    let _h2 = rt::scoped(unique_ptr_b6ac::new_T___destruct_n_ref_170(__buff, &raw mut d));
+    let _h2 = rt::scoped(<__Cr_unique_ptr_b539b<*const ExternMacro, *mut __destruct_n>>::new_T___destruct_n_ref_170(
+        __buff, &raw mut d,
+    ));
     if __len1 <= __len2 {
         let mut p = __buff;
         let mut i = __first;

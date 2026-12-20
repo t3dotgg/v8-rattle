@@ -23,14 +23,14 @@ use crate::src::base::hashing::{Hasher, hash, kCollidingHash};
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_d2581};
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::base::string_format::{
-    FormattedString_i8_array_usize_i8_array_u32, base_FormattedString_04b8e, base_FormattedString_i8_array_7268a,
+    FormattedString_i8_array_usize_i8_array_u32, base_FormattedString_04b8e, base_FormattedString_a08dd,
     base_FormattedString_i8_array_usize_8d4bb, base_FormattedString_i8_array_usize_i8_array_24c8d,
     base_FormattedString_i8_array_usize_i8_array_47afb, base_FormattedString_i8_array_usize_i8_array_ed8e1,
 };
 use crate::src::base::strong_alias::{StrongAlias, base_op_eq_T_T_b5b25};
 use crate::src::base::vector::{base_Vector_02473, base_Vector_d161b};
 use crate::src::codegen::signature::{Signature, SignatureBuilder};
-use crate::src::common::globals::{AllocationType, allocation_type};
+use crate::src::common::globals::{AllocationType, allocation_type, kMaxInt, kMaxUInt32};
 use crate::src::copies::base::logging::{CmpEQImpl_usize_i32, CmpGTImpl_u32_u32, CmpLTImpl_u32_u32};
 use crate::src::copies::lib::__algorithm::equal::{equal_42e3, equal_5cc3};
 use crate::src::copies::lib::tuple::{
@@ -45,12 +45,13 @@ use crate::src::heap::heap::Heap;
 use crate::src::heap::parked_scope::ParkedMutexGuard;
 use crate::src::init::v8::{V8, V8_kNoOOMDetails};
 use crate::src::objects::compressed_slots::CompressedMaybeObjectSlot;
-use crate::src::objects::fixed_array::{TaggedArrayBase_WeakFixedArray_MaybeObject, WeakFixedArray, kDefaultMode};
+use crate::src::objects::fixed_array::{TaggedArrayBase, WeakFixedArray, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::maybe_object::ClearedValue;
 use crate::src::objects::objects::Object;
 use crate::src::objects::slots::MemsetTagged_T;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_MaybeObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_MaybeObject, internal_Tagged_c3d49};
+use crate::src::objects::union::MaybeObject;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::utils::utils::PrintF;
 use crate::src::wasm::std_object_sizes::{ContentSize, ContentSize_55};
@@ -104,7 +105,7 @@ impl TypeCanonicalizer {
         {
             let oom_detail = base_FormattedString_i8_array_usize_i8_array_24c8d::op_shl_u32_ref(
                 &base_FormattedString_i8_array_usize_8d4bb::base_op_shl_i8_array_ref_i8_array_ref_const_159_ce90a(
-                    &base_FormattedString_i8_array_7268a::base_op_shl_usize_usize_ref_const_159_dd6b2(
+                    &<base_FormattedString_a08dd<[i8; 13]>>::base_op_shl_usize_usize_ref_const_159_dd6b2(
                         &base_FormattedString_04b8e::op_shl_i8_array_ref::<13>(
                             &base_FormattedString_04b8e::new(),
                             c"Previously: ".as_ptr() as *const [i8; 13],
@@ -205,7 +206,7 @@ impl TypeCanonicalizer {
         if vector_CanonicalTypeIndex::size(&raw const (*this).canonical_supertypes_) == kMaxCanonicalTypes {
             let oom_detail =
                 base_FormattedString_i8_array_usize_8d4bb::base_op_shl_i8_array_ref_i8_array_ref_const_159_807c2(
-                    &base_FormattedString_i8_array_7268a::base_op_shl_usize_usize_ref_const_159_dd6b2(
+                    &<base_FormattedString_a08dd<[i8; 13]>>::base_op_shl_usize_usize_ref_const_159_dd6b2(
                         &base_FormattedString_04b8e::op_shl_i8_array_ref::<13>(
                             &base_FormattedString_04b8e::new(),
                             c"Previously: ".as_ptr() as *const [i8; 13],
@@ -279,6 +280,7 @@ impl TypeCanonicalizer {
         // TODO(366180605): It would be nice to not have to rely on a cast here.
         // Is there a way to avoid it? In the meantime, these asserts provide at
         // least partial assurances that the cast is safe:
+        const { assert!(size_of::<CanonicalValueType>() == size_of::<ValueType>()) };
         let mut canonical = TypeCanonicalizer_CanonicalType::new(
             sig as *const CanonicalSig,
             CanonicalTypeIndex { base: kNoSuperType.base },
@@ -289,7 +291,7 @@ impl TypeCanonicalizer {
         if vector_CanonicalTypeIndex::size(&raw const (*this).canonical_supertypes_) == kMaxCanonicalTypes {
             let oom_detail =
                 base_FormattedString_i8_array_usize_8d4bb::base_op_shl_i8_array_ref_i8_array_ref_const_159_bfc89(
-                    &base_FormattedString_i8_array_7268a::base_op_shl_usize_usize_ref_const_159_dd6b2(
+                    &<base_FormattedString_a08dd<[i8; 13]>>::base_op_shl_usize_usize_ref_const_159_dd6b2(
                         &base_FormattedString_04b8e::op_shl_i8_array_ref::<13>(
                             &base_FormattedString_04b8e::new(),
                             c"Previously: ".as_ptr() as *const [i8; 13],
@@ -1305,6 +1307,7 @@ impl TypeCanonicalizer_CanonicalizeTypeDef_Lambda_438 {
         if !type_.base.has_index() {
             return CanonicalValueType { base: type_.base };
         }
+        const { assert!(kMaxCanonicalTypes <= (1i32 << ValueTypeBase::kNumIndexBits) as usize) };
         type_.Canonicalize(TypeCanonicalizer_CanonicalizeTypeDef_Lambda_420::call(
             &raw const (*this).CanonicalizeTypeIndex,
             type_.ref_index(),
@@ -1340,6 +1343,7 @@ impl TypeCanonicalizer {
     ) -> CanonicalTypeIndex {
         let it =
             unordered_set_29da::find_CanonicalSingletonGroup_ref(&raw const (*this).canonical_singleton_groups_, group);
+        const { assert!(kMaxCanonicalTypes <= kMaxInt as usize) };
         if __Cr_op_eq_T_T_6fbb5::<TypeCanonicalizer_CanonicalSingletonGroup, TypeCanonicalizer_CanonicalSingletonGroup>(
             it,
             unordered_set_29da::__Cr_end_const_f7e45(&raw const (*this).canonical_singleton_groups_),
@@ -1379,7 +1383,7 @@ impl TypeCanonicalizer {
 
 pub unsafe fn MaybeGrowRtts(
     isolate: *mut Isolate,
-    mut old_rtts_raw: internal_Tagged_c3d49<WeakFixedArray, Tagged_HeapObject>,
+    mut old_rtts_raw: internal_Tagged_c3d49<WeakFixedArray>,
     id: CanonicalTypeIndex,
     allocation: AllocationType,
 ) -> MaybeDirectHandle<WeakFixedArray> {
@@ -1387,6 +1391,7 @@ pub unsafe fn MaybeGrowRtts(
 
     // This invocation's {id} may be the next invocation's {old_length}, and
     // the {old_length * 3} computation below must not overflow.
+    const { assert!(kMaxCanonicalTypes <= (kMaxInt / 3 - 1) as usize) };
     // Canonical types are zero-indexed.
     let length = id.base.index.wrapping_add(1);
     // Fast path: length is sufficient.
@@ -1402,7 +1407,7 @@ pub unsafe fn MaybeGrowRtts(
     rt::check!(_cmp, V8_Fatal, c"old_length < new_length");
     // Allocation can invalidate previous unhandled pointers.
     let old_rtts = DirectHandle::<WeakFixedArray>::internal_new_T_Isolate_ptr_439a9(old_rtts_raw, isolate);
-    old_rtts_raw = internal_Tagged_c3d49::<WeakFixedArray, Tagged_HeapObject>::new();
+    old_rtts_raw = <internal_Tagged_c3d49<WeakFixedArray>>::new();
     // We allocate the WeakFixedArray filled with undefined values, as we cannot
     // pass the cleared value in a handle (see https://crbug.com/364591622). We
     // overwrite the new entries via {MemsetTagged} afterwards.
@@ -1412,7 +1417,7 @@ pub unsafe fn MaybeGrowRtts(
         allocation,
         MaybeDirectHandle::<Object>::new(),
     ));
-    TaggedArrayBase_WeakFixedArray_MaybeObject::CopyElements_Tagged_WeakFixedArray(
+    <TaggedArrayBase<WeakFixedArray, MaybeObject>>::CopyElements_Tagged_WeakFixedArray(
         isolate,
         new_rtts.internal_op_deref_const_6bcd5(),
         0,
@@ -1422,9 +1427,9 @@ pub unsafe fn MaybeGrowRtts(
         kDefaultMode,
     );
     MemsetTagged_T::<CompressedMaybeObjectSlot>(
-        TaggedArrayBase_WeakFixedArray_MaybeObject::internal_RawFieldOfFirstElement_const_b54b9(
+        <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_RawFieldOfFirstElement_const_b54b9(
             new_rtts.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
         )
         .base
         .internal_op_add_u32_const_28566(old_length)
@@ -1479,7 +1484,7 @@ impl TypeCanonicalizer {
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         Heap::SetWasmCanonicalRtts(
             Isolate::heap(isolate),
-            internal_Tagged_c3d49::<WeakFixedArray, Tagged_HeapObject>::internal_new_T_768_ad19d::<WeakFixedArray>(
+            <internal_Tagged_c3d49<WeakFixedArray>>::internal_new_T_768_ad19d::<WeakFixedArray>(
                 roots.empty_weak_fixed_array(),
             ),
         );
@@ -1849,6 +1854,7 @@ impl TypeCanonicalizer_CanonicalHashing {
         // Add several pieces of information in a single number, for faster
         // hashing.
         let supertype_index = Self::MakeGroupRelative(this, type_.supertype);
+        const { assert!(kMaxCanonicalTypes <= (kMaxUInt32 >> 3) as usize) };
         let metadata = (supertype_index << 2)
             | ((*StrongAlias::<SharedFlagTag, bool>::base_value_bcff7(&raw mut type_.is_shared) as u32) << 1)
             | type_.is_final as u32;
@@ -1886,6 +1892,7 @@ impl TypeCanonicalizer_CanonicalHashing {
             // Shift the relative index by {kMaxCanonicalTypes} to map it to a
             // different index space (note that collisions in hashing are OK
             // though).
+            const { assert!(kMaxCanonicalTypes <= (kMaxUInt32 / 2) as usize) };
             Hasher::Add_u32(&raw mut (*this).hasher, value_type.all_bits_without_index());
             Hasher::Add_usize(
                 &raw mut (*this).hasher,
@@ -2221,6 +2228,15 @@ pub struct TypeCanonicalizer_CanonicalTypeVector {
     pub segments_: [__Cr_atomic_d8969<*mut TypeCanonicalizer_CanonicalTypeVector_Segment>;
         TypeCanonicalizer_CanonicalTypeVector::kNumSegments as usize],
 }
+const _: () = assert!(
+    (TypeCanonicalizer_CanonicalTypeVector::kSegmentSize * TypeCanonicalizer_CanonicalTypeVector::kNumSegments)
+        as usize
+        >= kMaxCanonicalTypes
+);
+const _: () = assert!(
+    TypeCanonicalizer_CanonicalTypeVector::kNumSegments <= 1024,
+    "Reconsider this data structure when increasing kMaxCanonicalTypes"
+);
 
 impl TypeCanonicalizer_CanonicalTypeVector {
     #[inline]

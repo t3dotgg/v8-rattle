@@ -10,33 +10,33 @@
 
 use crate::lib::__algorithm::comp::__Cr___less_9257e;
 use crate::lib::__algorithm::iterator_operations::_IterOps__ClassicAlgPolicy;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::torque::types::ObjectSlotKind;
 
 #[inline]
 pub unsafe fn __sift_up_dde2(
-    __first: *mut string,
-    mut __last: *mut string,
+    __first: *mut basic_string<i8>,
+    mut __last: *mut basic_string<i8>,
     __comp: *mut __Cr___less_9257e,
     mut __len: isize,
 ) {
     if __len > 1 {
         __len = __len.wrapping_sub(2) / 2;
         let mut ptr = __first.offset(__len);
-        let a_1 = ptr as *const string;
+        let a_1 = ptr as *const basic_string<i8>;
         __last = __last.sub(1);
-        let a_2 = __last as *const string;
+        let a_2 = __last as *const basic_string<i8>;
         if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(a_1, a_2) {
-            rt::local!(t, string);
-            string::__Cr_ctor_string_ref_c350e(
+            rt::local!(t, basic_string<i8>);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(
                 t,
-                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(__last),
+                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<basic_string<i8>>(__last),
             );
             let _t = rt::guard(t);
             loop {
-                string::__Cr_op_assign_string_ref_7549b(
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
                     __last,
-                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(ptr),
+                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<basic_string<i8>>(ptr),
                 );
                 __last = ptr;
                 if __len == 0 {
@@ -48,7 +48,7 @@ pub unsafe fn __sift_up_dde2(
                     break;
                 }
             }
-            string::__Cr_op_assign_string_ref_7549b(__last, t);
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(__last, t);
         }
     }
 }

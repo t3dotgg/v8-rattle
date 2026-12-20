@@ -39,10 +39,8 @@ use crate::src::objects::objects::{Object, SKIP_WRITE_BARRIER, UPDATE_WRITE_BARR
 use crate::src::objects::oddball::{Boolean, Undefined};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_99ae, Tagged_HeapObject, Tagged_Number, internal_Tagged_c3d49};
-use crate::src::objects::tagged_field::{
-    SmiBitFieldMember, TaggedMember_Boolean, TaggedMember_Number, TaggedMember_String_, TaggedMember_e0a6,
-};
+use crate::src::objects::tagged::{Tagged_Number, internal_Tagged_c3d49};
+use crate::src::objects::tagged_field::{SmiBitFieldMember, TaggedMember, TaggedMember_Number};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::strings::unicode::Latin1;
 
@@ -53,7 +51,9 @@ impl JSSegmentIterator {
 
     /// SegmentIterator accessors.
     #[inline]
-    pub unsafe fn icu_iterator_with_text(this: *const Self) -> Tagged_99ae {
+    pub unsafe fn icu_iterator_with_text(
+        this: *const Self,
+    ) -> internal_Tagged_c3d49<CppGCManaged<IcuBreakIteratorWithText>> {
         internal_Cast_T_SourceLocation_520_d1ea1::<
             CppGCManaged<IcuBreakIteratorWithText>,
             CppGCManaged<IcuBreakIteratorWithText>,
@@ -61,8 +61,12 @@ impl JSSegmentIterator {
     }
 
     #[inline]
-    pub unsafe fn set_icu_iterator_with_text(this: *mut Self, value: Tagged_99ae, mode: WriteBarrierMode) {
-        TaggedMember_e0a6::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_icu_iterator_with_text(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<CppGCManaged<IcuBreakIteratorWithText>>,
+        mode: WriteBarrierMode,
+    ) {
+        <TaggedMember<CppGCManaged<IcuBreakIteratorWithText>>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).icu_iterator_with_text_,
             &raw mut (*this).base.base.base,
             value,
@@ -71,17 +75,13 @@ impl JSSegmentIterator {
     }
 
     #[inline]
-    pub unsafe fn raw_string(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+    pub unsafe fn raw_string(this: *const Self) -> internal_Tagged_c3d49<String_> {
         (*this).raw_string_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn set_raw_string(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_String_::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_raw_string(this: *mut Self, value: internal_Tagged_c3d49<String_>, mode: WriteBarrierMode) {
+        <TaggedMember<String_>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).raw_string_,
             &raw mut (*this).base.base.base,
             value,
@@ -100,12 +100,8 @@ impl JSSegmentIterator {
 
 impl JSSegmentDataObject {
     #[inline]
-    pub unsafe fn set_segment(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_String_::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_segment(this: *mut Self, value: internal_Tagged_c3d49<String_>, mode: WriteBarrierMode) {
+        <TaggedMember<String_>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).segment_,
             &raw mut (*this).base.base.base,
             value,
@@ -124,12 +120,8 @@ impl JSSegmentDataObject {
     }
 
     #[inline]
-    pub unsafe fn set_input(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_String_::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_input(this: *mut Self, value: internal_Tagged_c3d49<String_>, mode: WriteBarrierMode) {
+        <TaggedMember<String_>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).input_,
             &raw mut (*this).base.base.base,
             value,
@@ -140,12 +132,8 @@ impl JSSegmentDataObject {
 
 impl JSSegmentDataObjectWithIsWordLike {
     #[inline]
-    pub unsafe fn set_is_word_like(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Boolean, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_Boolean::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_is_word_like(this: *mut Self, value: internal_Tagged_c3d49<Boolean>, mode: WriteBarrierMode) {
+        <TaggedMember<Boolean>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).is_word_like_,
             &raw mut (*this).base.base.base.base,
             value,
@@ -189,9 +177,7 @@ impl JSSegmentIterator {
             CppGCManaged::<IcuBreakIteratorWithText>::Create_shared_ptr_IcuBreakIteratorWithText(
                 isolate,
                 0,
-                shared_ptr::<IcuBreakIteratorWithText, *mut IcuBreakIteratorWithText>::__Cr_new_T_d58d3(
-                    iterator_with_text,
-                ),
+                <shared_ptr<IcuBreakIteratorWithText>>::__Cr_new_T_d58d3(iterator_with_text),
                 allocation_type::kYoung,
             ),
         );
@@ -348,7 +334,7 @@ impl JSSegmentIterator {
             JSSegmentDataObject::set_segment(
                 raw.op_arrow(),
                 if code <= Latin1::kMaxChar {
-                    internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<String_>(
+                    <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<String_>(
                         ReadOnlyRoots::new_Isolate_ptr(isolate).single_character_string(code as i32),
                     )
                 } else {
@@ -401,8 +387,8 @@ impl JSSegmentIterator {
 #[derive(Clone, Copy)]
 pub struct JSSegmentIterator {
     pub base: JSObject,
-    pub icu_iterator_with_text_: TaggedMember_e0a6,
-    pub raw_string_: TaggedMember_String_,
+    pub icu_iterator_with_text_: TaggedMember<CppGCManaged<IcuBreakIteratorWithText>>,
+    pub raw_string_: TaggedMember<String_>,
     pub flags_: SmiBitFieldMember<JSSegmentIterator_Flags>,
 }
 
@@ -435,14 +421,14 @@ impl JSSegmentIterator {
 #[derive(Clone, Copy)]
 pub struct JSSegmentDataObject {
     pub base: JSObject,
-    pub segment_: TaggedMember_String_,
+    pub segment_: TaggedMember<String_>,
     pub index_: TaggedMember_Number,
-    pub input_: TaggedMember_String_,
+    pub input_: TaggedMember<String_>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSSegmentDataObjectWithIsWordLike {
     pub base: JSSegmentDataObject,
-    pub is_word_like_: TaggedMember_Boolean,
+    pub is_word_like_: TaggedMember<Boolean>,
 }

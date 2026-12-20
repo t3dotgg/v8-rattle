@@ -9,7 +9,7 @@ use crate::lib::__functional::function::__Cr_function_fn_f9fd1;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::tuple::{__Cr_make_tuple_T_1148_2ec47, __Cr_tuple_39ed7, tuple_bool_LoopLabel_Label};
 use crate::src::base::iterator::DerefPtrIterator;
@@ -99,7 +99,7 @@ pub struct LoopUnrollingAnalyzerSmallLoopTest {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LoopUnrollingAnalyzerTestWithParam_vtable<T, U> {
+pub struct LoopUnrollingAnalyzerTestWithParam_vtable<T, U = LoopUnrollingAnalyzerPartialUnrollTest> {
     pub destroy: unsafe fn(*mut U),
     pub delete: unsafe fn(*mut U),
     pub SetUp: unsafe fn(*mut U),
@@ -175,7 +175,7 @@ pub struct LoopUnrollingAnalyzerPartialUnrollTest {
 }
 
 pub static LoopUnrollingAnalyzerPartialUnrollTest_VTABLE: rt::Const<(
-    rt::VTable<LoopUnrollingAnalyzerTestWithParam_vtable<BoundedPartialLoop, LoopUnrollingAnalyzerPartialUnrollTest>>,
+    rt::VTable<LoopUnrollingAnalyzerTestWithParam_vtable<BoundedPartialLoop>>,
     rt::VTable<WithParamInterface_vtable<BoundedPartialLoop>>,
 )> = rt::Const::new((
     rt::VTable {
@@ -752,23 +752,23 @@ impl LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test {
         // Checking that the LoopUnrollingAnalyzer correctly computes the number of
         // iterations of small loops.
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<LoopUnrollingAnalyzerSmallLoopTest, BoundedLoop>::AddTestPattern_TestMetaFactoryBase_BoundedLoop_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_0c95(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"LoopUnrollingAnalyzerSmallLoopTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"LoopUnrollingAnalyzerSmallLoopTest".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 300);
                 t_2.live()
             }), c"LoopUnrollingAnalyzerSmallLoopTest".as_ptr(), c"ExactLoopIterCount".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, BoundedLoop>>()) as *mut TestMetaFactory<Self, BoundedLoop>, TestMetaFactory::<Self, BoundedLoop>::internal_new_99401()) as *mut TestMetaFactoryBase<BoundedLoop>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 300);
                 t_5.live()
@@ -848,7 +848,7 @@ impl LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -862,7 +862,7 @@ impl LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test {
                             _of: std::marker::PhantomData,
                         },
                         323,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -887,7 +887,7 @@ impl LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -901,7 +901,7 @@ impl LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test {
                             _of: std::marker::PhantomData,
                         },
                         326,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1044,7 +1044,7 @@ impl LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test_TestBody_Lambda_
 }
 
 pub unsafe fn gtest_LoopUnrollingAnalyzerTestLoopUnrollingAnalyzerSmallLoopTest_EvalGenerateName_(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     info: *const TestParamInfo<BoundedLoop>,
 ) {
     if AlwaysFalse() {
@@ -1070,22 +1070,26 @@ pub static gtest_LoopUnrollingAnalyzerTestLoopUnrollingAnalyzerSmallLoopTest_dum
 
 pub unsafe fn start_gtest_LoopUnrollingAnalyzerTestLoopUnrollingAnalyzerSmallLoopTest_dummy_() {
     *gtest_LoopUnrollingAnalyzerTestLoopUnrollingAnalyzerSmallLoopTest_dummy_.p() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, string);
+        rt::temp!(t_4, basic_string<i8>);
         ParameterizedTestSuiteInfo::<LoopUnrollingAnalyzerSmallLoopTest, BoundedLoop>::AddTestSuiteInstantiation(
             ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_0c95(
                 UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
                 {
-                    string::ctor_0(t_1.p(), c"LoopUnrollingAnalyzerSmallLoopTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(
+                        t_1.p(),
+                        c"LoopUnrollingAnalyzerSmallLoopTest".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_1.live()
                 },
                 {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc"
                                     .as_ptr(),
@@ -1099,7 +1103,7 @@ pub unsafe fn start_gtest_LoopUnrollingAnalyzerTestLoopUnrollingAnalyzerSmallLoo
                 },
             ),
             {
-                string::ctor_0(t_4.p(), c"LoopUnrollingAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_4.p(), c"LoopUnrollingAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_4.live()
             },
             Some(gtest_LoopUnrollingAnalyzerTestLoopUnrollingAnalyzerSmallLoopTest_EvalGenerator_),
@@ -1176,23 +1180,23 @@ impl LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test {
         // Checking that the LoopUnrollingAnalyzer correctly computes the number of
         // iterations of small loops.
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<LoopUnrollingAnalyzerSmallLoopTest, BoundedLoop>::AddTestPattern_TestMetaFactoryBase_BoundedLoop_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_0c95(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"LoopUnrollingAnalyzerLargeLoopTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"LoopUnrollingAnalyzerLargeLoopTest".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 339);
                 t_2.live()
             }), c"LoopUnrollingAnalyzerLargeLoopTest".as_ptr(), c"LargeLoopIterCount".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, BoundedLoop>>()) as *mut TestMetaFactory<Self, BoundedLoop>, TestMetaFactory::<Self, BoundedLoop>::internal_new_dabf8()) as *mut TestMetaFactoryBase<BoundedLoop>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 339);
                 t_5.live()
@@ -1272,7 +1276,7 @@ impl LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_4, Message);
-                        rt::temp!(t_7, string);
+                        rt::temp!(t_7, basic_string<i8>);
                         rt::temp!(t_6, AssertHelper);
                         Message::ctor(t_4.p());
                         let a_5 = t_4.live() as *const Message;
@@ -1287,7 +1291,7 @@ impl LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test {
                                 _of: std::marker::PhantomData,
                             },
                             365,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_7.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1312,7 +1316,7 @@ impl LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_8, Message);
-                        rt::temp!(t_11, string);
+                        rt::temp!(t_11, basic_string<i8>);
                         rt::temp!(t_10, AssertHelper);
                         Message::ctor(t_8.p());
                         let a_9 = t_8.live() as *const Message;
@@ -1327,7 +1331,7 @@ impl LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test {
                                 _of: std::marker::PhantomData,
                             },
                             368,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_11.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1355,7 +1359,7 @@ impl LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_12, Message);
-                        rt::temp!(t_15, string);
+                        rt::temp!(t_15, basic_string<i8>);
                         rt::temp!(t_14, AssertHelper);
                         Message::ctor(t_12.p());
                         let a_13 = t_12.live() as *const Message;
@@ -1370,7 +1374,7 @@ impl LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test {
                                 _of: std::marker::PhantomData,
                             },
                             370,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_15.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1426,7 +1430,7 @@ impl LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_19, Message);
-                        rt::temp!(t_22, string);
+                        rt::temp!(t_22, basic_string<i8>);
                         rt::temp!(t_21, AssertHelper);
                         Message::ctor(t_19.p());
                         let a_20 = t_19.live() as *const Message;
@@ -1441,7 +1445,7 @@ impl LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test {
                                 _of: std::marker::PhantomData,
                             },
                             373,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_22.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1466,7 +1470,7 @@ impl LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_23, Message);
-                        rt::temp!(t_26, string);
+                        rt::temp!(t_26, basic_string<i8>);
                         rt::temp!(t_25, AssertHelper);
                         Message::ctor(t_23.p());
                         let a_24 = t_23.live() as *const Message;
@@ -1481,7 +1485,7 @@ impl LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test {
                                 _of: std::marker::PhantomData,
                             },
                             376,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_26.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1509,7 +1513,7 @@ impl LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_27, Message);
-                        rt::temp!(t_30, string);
+                        rt::temp!(t_30, basic_string<i8>);
                         rt::temp!(t_29, AssertHelper);
                         Message::ctor(t_27.p());
                         let a_28 = t_27.live() as *const Message;
@@ -1524,7 +1528,7 @@ impl LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test {
                                 _of: std::marker::PhantomData,
                             },
                             378,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_30.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1641,7 +1645,7 @@ impl LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test_TestBody_Lambda_
 }
 
 pub unsafe fn gtest_LoopUnrollingAnalyzerTestLoopUnrollingAnalyzerLargeLoopTest_EvalGenerateName_(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     info: *const TestParamInfo<BoundedLoop>,
 ) {
     if AlwaysFalse() {
@@ -1667,22 +1671,26 @@ pub static gtest_LoopUnrollingAnalyzerTestLoopUnrollingAnalyzerLargeLoopTest_dum
 
 pub unsafe fn start_gtest_LoopUnrollingAnalyzerTestLoopUnrollingAnalyzerLargeLoopTest_dummy_() {
     *gtest_LoopUnrollingAnalyzerTestLoopUnrollingAnalyzerLargeLoopTest_dummy_.p() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, string);
+        rt::temp!(t_4, basic_string<i8>);
         ParameterizedTestSuiteInfo::<LoopUnrollingAnalyzerSmallLoopTest, BoundedLoop>::AddTestSuiteInstantiation(
             ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_0c95(
                 UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
                 {
-                    string::ctor_0(t_1.p(), c"LoopUnrollingAnalyzerLargeLoopTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(
+                        t_1.p(),
+                        c"LoopUnrollingAnalyzerLargeLoopTest".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_1.live()
                 },
                 {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc"
                                     .as_ptr(),
@@ -1696,7 +1704,7 @@ pub unsafe fn start_gtest_LoopUnrollingAnalyzerTestLoopUnrollingAnalyzerLargeLoo
                 },
             ),
             {
-                string::ctor_0(t_4.p(), c"LoopUnrollingAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_4.p(), c"LoopUnrollingAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_4.live()
             },
             Some(gtest_LoopUnrollingAnalyzerTestLoopUnrollingAnalyzerLargeLoopTest_EvalGenerator_),
@@ -1773,23 +1781,23 @@ impl LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test {
         // Checking that the LoopUnrollingAnalyzer correctly computes the number of
         // iterations of small loops.
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<LoopUnrollingAnalyzerSmallLoopTest, BoundedLoop>::AddTestPattern_TestMetaFactoryBase_BoundedLoop_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_0c95(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"LoopUnrollingAnalyzerOverflowTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"LoopUnrollingAnalyzerOverflowTest".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 391);
                 t_2.live()
             }), c"LoopUnrollingAnalyzerOverflowTest".as_ptr(), c"LargeLoopIterCount".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, BoundedLoop>>()) as *mut TestMetaFactory<Self, BoundedLoop>, TestMetaFactory::<Self, BoundedLoop>::internal_new_915b3()) as *mut TestMetaFactoryBase<BoundedLoop>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 391);
                 t_5.live()
@@ -1868,7 +1876,7 @@ impl LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -1882,7 +1890,7 @@ impl LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test {
                             _of: std::marker::PhantomData,
                         },
                         414,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1907,7 +1915,7 @@ impl LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -1921,7 +1929,7 @@ impl LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test {
                             _of: std::marker::PhantomData,
                         },
                         417,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2036,7 +2044,7 @@ impl LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test_TestBody_Lambda_c
 }
 
 pub unsafe fn gtest_LoopUnrollingAnalyzerTestLoopUnrollingAnalyzerOverflowTest_EvalGenerateName_(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     info: *const TestParamInfo<BoundedLoop>,
 ) {
     if AlwaysFalse() {
@@ -2062,22 +2070,26 @@ pub static gtest_LoopUnrollingAnalyzerTestLoopUnrollingAnalyzerOverflowTest_dumm
 
 pub unsafe fn start_gtest_LoopUnrollingAnalyzerTestLoopUnrollingAnalyzerOverflowTest_dummy_() {
     *gtest_LoopUnrollingAnalyzerTestLoopUnrollingAnalyzerOverflowTest_dummy_.p() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, string);
+        rt::temp!(t_4, basic_string<i8>);
         ParameterizedTestSuiteInfo::<LoopUnrollingAnalyzerSmallLoopTest, BoundedLoop>::AddTestSuiteInstantiation(
             ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_0c95(
                 UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
                 {
-                    string::ctor_0(t_1.p(), c"LoopUnrollingAnalyzerOverflowTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(
+                        t_1.p(),
+                        c"LoopUnrollingAnalyzerOverflowTest".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_1.live()
                 },
                 {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc"
                                     .as_ptr(),
@@ -2091,7 +2103,7 @@ pub unsafe fn start_gtest_LoopUnrollingAnalyzerTestLoopUnrollingAnalyzerOverflow
                 },
             ),
             {
-                string::ctor_0(t_4.p(), c"LoopUnrollingAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_4.p(), c"LoopUnrollingAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_4.live()
             },
             Some(gtest_LoopUnrollingAnalyzerTestLoopUnrollingAnalyzerOverflowTest_EvalGenerator_),
@@ -2232,23 +2244,23 @@ impl LoopUnrollingAnalyzerPartialUnrollTest_PartialUnrollCount_Test {
         // Checking that the LoopUnrollingAnalyzer determines the partial unroll count
         // base upon the size of the loop.
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<LoopUnrollingAnalyzerPartialUnrollTest, BoundedPartialLoop>::AddTestPattern_TestMetaFactoryBase_BoundedPartialLoop_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_449d(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"LoopUnrollingAnalyzerPartialUnrollTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"LoopUnrollingAnalyzerPartialUnrollTest".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 456);
                 t_2.live()
             }), c"LoopUnrollingAnalyzerPartialUnrollTest".as_ptr(), c"PartialUnrollCount".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, BoundedPartialLoop>>()) as *mut TestMetaFactory<Self, BoundedPartialLoop>, TestMetaFactory::<Self, BoundedPartialLoop>::internal_new_636e4()) as *mut TestMetaFactoryBase<BoundedPartialLoop>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 456);
                 t_5.live()
@@ -2438,7 +2450,7 @@ impl LoopUnrollingAnalyzerPartialUnrollTest_PartialUnrollCount_Test_TestBody_Lam
 }
 
 pub unsafe fn gtest_LoopUnrollingAnalyzerTestLoopUnrollingAnalyzerPartialUnrollTest_EvalGenerateName_(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     info: *const TestParamInfo<BoundedPartialLoop>,
 ) {
     if AlwaysFalse() {
@@ -2464,21 +2476,21 @@ pub static gtest_LoopUnrollingAnalyzerTestLoopUnrollingAnalyzerPartialUnrollTest
 
 pub unsafe fn start_gtest_LoopUnrollingAnalyzerTestLoopUnrollingAnalyzerPartialUnrollTest_dummy_() {
     *gtest_LoopUnrollingAnalyzerTestLoopUnrollingAnalyzerPartialUnrollTest_dummy_.p() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, string);
+        rt::temp!(t_4, basic_string<i8>);
         ParameterizedTestSuiteInfo::<LoopUnrollingAnalyzerPartialUnrollTest, BoundedPartialLoop>::AddTestSuiteInstantiation(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_449d(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-            string::ctor_0(t_1.p(), c"LoopUnrollingAnalyzerPartialUnrollTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"LoopUnrollingAnalyzerPartialUnrollTest".as_ptr(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }, {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 490);
             t_2.live()
         }), {
-            string::ctor_0(t_4.p(), c"LoopUnrollingAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_4.p(), c"LoopUnrollingAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             t_4.live()
         }, Some(gtest_LoopUnrollingAnalyzerTestLoopUnrollingAnalyzerPartialUnrollTest_EvalGenerator_), Some(gtest_LoopUnrollingAnalyzerTestLoopUnrollingAnalyzerPartialUnrollTest_EvalGenerateName_), c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc".as_ptr(), 490)
     };

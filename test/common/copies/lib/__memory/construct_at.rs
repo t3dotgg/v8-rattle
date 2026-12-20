@@ -14,22 +14,28 @@ use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::Local;
 use crate::include::v8_locker::Locker;
 use crate::lib::__filesystem::path::path;
-use crate::lib::__hash_table::{__hash_node, __hash_node_06fd, __hash_node_b3e6};
+use crate::lib::__hash_table::{__hash_node, __hash_node_06fd, __hash_node_string_void_ptr};
 use crate::lib::__memory::allocator::{
-    allocator, allocator___hash_node_string_void_ptr, allocator___tree_node_Expectation_void_ptr, allocator_a564,
+    allocator, allocator_6714, allocator_9645, allocator___tree_node_Expectation_void_ptr, allocator_a564,
     allocator_ce09,
 };
 use crate::lib::__memory::construct_at::__Cr_construct_at_T_T_35_d9053;
 use crate::lib::__memory::unique_ptr::unique_ptr_SetupGlobalTask;
-use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_node_050a, __tree_node_4bde, __tree_node_ae30};
-use crate::lib::__utility::pair::{pair, pair_const_i32_deb7, pair_const_vector_u16_Global_Module};
+use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_node_4bde, __tree_node_ae30};
+use crate::lib::__utility::pair::{
+    pair, pair_const_i32_deb7, pair_const_string_TestSuite_ptr, pair_const_string_fc4f,
+    pair_const_vector_u16_Global_Module,
+};
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
 use crate::lib::__vector::vector::{vector_Global_Context, vector_u16};
 use crate::lib::fstream::ofstream;
 use crate::lib::map::map_i32_u32;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_ae173};
-use crate::opaque::{__value_type_i32_fd3b, __value_type_vector_u16_Global_Module};
+use crate::opaque::{
+    __hash_value_type_string_TestSuite_ptr, __value_type_i32_fd3b, __value_type_string_2407,
+    __value_type_vector_u16_Global_Module,
+};
 use crate::src::wasm::c_api::{FuncData, FuncData_Kind, ManagedData};
 use crate::src::wasm::string_builder_multiline::LabelInfo;
 use crate::src::wasm::wasm_opcodes::WasmOpcode;
@@ -49,13 +55,15 @@ use crate::tools::wasm::module_inspector::InstructionStatistics_Entry;
 
 #[inline]
 pub unsafe fn construct_at_6e41(
-    __location: *mut __hash_node_b3e6,
+    __location: *mut __hash_node<__hash_value_type_string_TestSuite_ptr, pair_const_string_TestSuite_ptr>,
     __hash: usize,
-    __na: allocator<__hash_node_b3e6>,
-    __args: *const string,
+    __na: allocator_9645,
+    __args: *const basic_string<i8>,
     __args_2: *const *mut TestSuite,
-) -> *mut __hash_node_b3e6 {
-    __hash_node_b3e6::ctor_1d65(__location, __hash, __na, __args, __args_2);
+) -> *mut __hash_node<__hash_value_type_string_TestSuite_ptr, pair_const_string_TestSuite_ptr> {
+    __hash_node::<__hash_value_type_string_TestSuite_ptr, pair_const_string_TestSuite_ptr>::ctor_1d65(
+        __location, __hash, __na, __args, __args_2,
+    );
     __location
 }
 
@@ -74,12 +82,12 @@ pub unsafe fn construct_at_80f1(
 
 #[inline]
 pub unsafe fn construct_at_c1bb(
-    __location: *mut __hash_node<string, string>,
+    __location: *mut __hash_node_string_void_ptr,
     __hash: usize,
-    __na: allocator___hash_node_string_void_ptr,
-    __args: *mut string,
-) -> *mut __hash_node<string, string> {
-    __hash_node::<string, string>::ctor_d884(__location, __hash, __na, __args);
+    __na: allocator<__hash_node_string_void_ptr>,
+    __args: *mut basic_string<i8>,
+) -> *mut __hash_node_string_void_ptr {
+    __hash_node_string_void_ptr::ctor_d884(__location, __hash, __na, __args);
     __location
 }
 
@@ -111,12 +119,14 @@ pub unsafe fn construct_at_b305(
 
 #[inline]
 pub unsafe fn construct_at_1fdc(
-    __location: *mut __tree_node_050a,
-    __na: allocator<__tree_node_050a>,
-    __args: *mut string,
+    __location: *mut __Cr___tree_node_c55ed<__value_type_string_2407, pair_const_string_fc4f>,
+    __na: allocator_6714,
+    __args: *mut basic_string<i8>,
     __args_2: *mut TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo,
-) -> *mut __tree_node_050a {
-    __tree_node_050a::ctor_7ab5(__location, __na, __args, __args_2);
+) -> *mut __Cr___tree_node_c55ed<__value_type_string_2407, pair_const_string_fc4f> {
+    __Cr___tree_node_c55ed::<__value_type_string_2407, pair_const_string_fc4f>::ctor_7ab5(
+        __location, __na, __args, __args_2,
+    );
     __location
 }
 
@@ -200,13 +210,11 @@ pub unsafe fn construct_at_ofstream_ofstream_ptr(
 
 #[inline]
 pub unsafe fn construct_at_2547(
-    __location: *mut pair<string, TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo>,
-    __u1: *mut string,
+    __location: *mut pair_const_string_fc4f,
+    __u1: *mut basic_string<i8>,
     __u2: *mut TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo,
-) -> *mut pair<string, TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo> {
-    pair::<string, TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo>::ctor_string_d851(
-        __location, __u1, __u2,
-    );
+) -> *mut pair_const_string_fc4f {
+    pair_const_string_fc4f::ctor_string_d851(__location, __u1, __u2);
     __location
 }
 
@@ -311,12 +319,12 @@ pub unsafe fn __construct_at_f64_f64_ptr(__location: *mut f64) -> *mut f64 {
 
 #[inline]
 pub unsafe fn __construct_at_8d50(
-    __location: *mut __hash_node_b3e6,
+    __location: *mut __hash_node<__hash_value_type_string_TestSuite_ptr, pair_const_string_TestSuite_ptr>,
     __args: usize,
-    __args_3: allocator<__hash_node_b3e6>,
-    __args_4: *const string,
+    __args_3: allocator_9645,
+    __args_4: *const basic_string<i8>,
     __args_5: *const *mut TestSuite,
-) -> *mut __hash_node_b3e6 {
+) -> *mut __hash_node<__hash_value_type_string_TestSuite_ptr, pair_const_string_TestSuite_ptr> {
     construct_at_6e41(__location, __args, __args_3, __args_4, __args_5)
 }
 
@@ -334,11 +342,11 @@ pub unsafe fn __construct_at_7f3a(
 
 #[inline]
 pub unsafe fn __construct_at_b51a(
-    __location: *mut __hash_node<string, string>,
+    __location: *mut __hash_node_string_void_ptr,
     __args: usize,
-    __args_3: allocator___hash_node_string_void_ptr,
-    __args_4: *mut string,
-) -> *mut __hash_node<string, string> {
+    __args_3: allocator<__hash_node_string_void_ptr>,
+    __args_4: *mut basic_string<i8>,
+) -> *mut __hash_node_string_void_ptr {
     construct_at_c1bb(__location, __args, __args_3, __args_4)
 }
 
@@ -366,11 +374,11 @@ pub unsafe fn __construct_at_bdf2(
 
 #[inline]
 pub unsafe fn __construct_at_7ef4(
-    __location: *mut __tree_node_050a,
-    __args: allocator<__tree_node_050a>,
-    __args_3: *mut string,
+    __location: *mut __Cr___tree_node_c55ed<__value_type_string_2407, pair_const_string_fc4f>,
+    __args: allocator_6714,
+    __args_3: *mut basic_string<i8>,
     __args_4: *mut TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo,
-) -> *mut __tree_node_050a {
+) -> *mut __Cr___tree_node_c55ed<__value_type_string_2407, pair_const_string_fc4f> {
     construct_at_1fdc(__location, __args, __args_3, __args_4)
 }
 
@@ -452,10 +460,10 @@ pub unsafe fn __construct_at_22b8(
 
 #[inline]
 pub unsafe fn __construct_at_3662(
-    __location: *mut pair<string, TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo>,
-    __args: *mut string,
+    __location: *mut pair_const_string_fc4f,
+    __args: *mut basic_string<i8>,
     __args_3: *mut TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo,
-) -> *mut pair<string, TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo> {
+) -> *mut pair_const_string_fc4f {
     construct_at_2547(__location, __args, __args_3)
 }
 
@@ -632,11 +640,7 @@ pub unsafe fn __destroy_at_7c1d(__loc: *mut pair<i32, vector_Global_Context>) {
 }
 
 #[inline]
-pub unsafe fn __destroy_at_18e0(
-    __loc: *mut pair<string, TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo>,
-) {
-    pair::<string, TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo>::__Cr_dtor_b2f4d(__loc);
-}
+pub unsafe fn __destroy_at_18e0(__loc: *mut pair_const_string_fc4f) { pair_const_string_fc4f::__Cr_dtor_b2f4d(__loc); }
 
 #[inline]
 pub unsafe fn __destroy_at_35c5(__loc: *mut pair_const_vector_u16_Global_Module) {

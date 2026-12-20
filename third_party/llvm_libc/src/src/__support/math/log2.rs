@@ -3233,7 +3233,7 @@ pub static LOG2_TABLE: rt::Aligned<rt::Align16<()>, rt::Const<LogRR>> = rt::Alig
 /// > P;
 /// > dirtyinfnorm(log2(1 + x)/x - P, [-0x1.0002143p-29 , 0x1p-29]);
 /// 0x1.27ad5...p-121
-pub static BIG_COEFFS: rt::Const<[DyadicFloat<128, 2>; 4]> = rt::Const::new([
+pub static BIG_COEFFS: rt::Const<[DyadicFloat<128>; 4]> = rt::Const::new([
     DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -129,
@@ -3260,12 +3260,10 @@ pub static BIG_COEFFS: rt::Const<[DyadicFloat<128, 2>; 4]> = rt::Const::new([
 /// -2^-8 <= m_x < 2^-7
 #[inline]
 pub unsafe fn log2_accurate(e_x: i32, index: i32, m_x: f64) -> f64 {
-    rt::local!(sum, DyadicFloat<128, 2>);
-    DyadicFloat::<128, 2>::ctor_f32_0(sum, e_x as f32);
-    *sum = quick_add_128(
-        *sum,
-        *(&raw const (*LOG2_TABLE.p()).step_1 as *const DyadicFloat<128, 2>).offset(index as isize),
-    );
+    rt::local!(sum, DyadicFloat<128>);
+    <DyadicFloat<128>>::ctor_f32_0(sum, e_x as f32);
+    *sum =
+        quick_add_128(*sum, *(&raw const (*LOG2_TABLE.p()).step_1 as *const DyadicFloat<128>).offset(index as isize));
     let v_f128 = log_range_reduction(m_x, LOG2_TABLE.p(), sum);
     // Polynomial approximation
     let mut p = quick_mul_128(&raw const v_f128, &raw const (*BIG_COEFFS.p())[0]);
@@ -3273,7 +3271,7 @@ pub unsafe fn log2_accurate(e_x: i32, index: i32, m_x: f64) -> f64 {
     p = quick_mul_128(&raw const v_f128, &quick_add_128(p, (*BIG_COEFFS.p())[2]));
     p = quick_mul_128(&raw const v_f128, &quick_add_128(p, (*BIG_COEFFS.p())[3]));
     let r = quick_add_128(*sum, p);
-    DyadicFloat::<128, 2>::fputil_to_f64_f64_void_const_496_c8e2d(&raw const r)
+    <DyadicFloat<128>>::fputil_to_f64_f64_void_const_496_c8e2d(&raw const r)
 }
 
 #[inline]

@@ -12,7 +12,8 @@ use crate::lib::__functional::operations::__Cr_less_8c751;
 use crate::lib::__utility::default_three_way_comparator::{
     __Cr___default_three_way_comparator_51a15, __Cr___default_three_way_comparator_958c5,
     __default_three_way_comparator_363a, __default_three_way_comparator_7e1f,
-    __default_three_way_comparator_pair_isize_isize_1b46, __default_three_way_comparator_pair_usize_usize_c0c0,
+    __default_three_way_comparator_const_i8_ptr_string, __default_three_way_comparator_pair_isize_isize_1b46,
+    __default_three_way_comparator_pair_usize_usize_c0c0,
 };
 use crate::lib::__utility::lazy_synth_three_way_comparator::{
     __eager_compare_result, __lazy_compare_result, __lazy_compare_result_0b56, __lazy_compare_result_515e,
@@ -26,7 +27,7 @@ use crate::lib::__utility::lazy_synth_three_way_comparator::{
     __lazy_synth_three_way_comparator_less_isize_isize, __lazy_synth_three_way_comparator_less_u8_u8,
 };
 use crate::lib::__utility::pair::pair;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::{tuple_SlotKind_i32_const_void_ptr, tuple_ValueNode_ptr_i32};
 use crate::src::ast::ast_value_factory::AstRawString;
 use crate::src::ast::modules::{
@@ -520,10 +521,10 @@ impl __lazy_compare_result_0b56 {
 impl __lazy_synth_three_way_comparator_less_const_i8_ptr_string {
     /// Same comment as above.
     #[inline]
-    pub unsafe fn call_i8_ptr_ref(__lhs: *const i8, __rhs: *const string) -> __eager_compare_result {
-        __eager_compare_result::__Cr_new_i32_0cfb6(
-            __Cr___default_three_way_comparator_958c5::<*const i8, string>::call_i8_ptr_ref(__lhs, __rhs),
-        )
+    pub unsafe fn call_i8_ptr_ref(__lhs: *const i8, __rhs: *const basic_string<i8>) -> __eager_compare_result {
+        __eager_compare_result::__Cr_new_i32_0cfb6(__default_three_way_comparator_const_i8_ptr_string::call_i8_ptr_ref(
+            __lhs, __rhs,
+        ))
     }
 }
 

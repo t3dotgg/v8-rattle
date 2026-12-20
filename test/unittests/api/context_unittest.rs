@@ -19,10 +19,10 @@ use crate::include::v8_value::Value;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_0bd8, unique_ptr_eda8};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::internal_GetTypeId_TestWithIsolate_417_8eb79;
-use crate::test_::unittests::test_utils::{WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin};
+use crate::test_::unittests::test_utils::TestWithIsolate;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -39,7 +39,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAsserti
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ContextTest_HasTemplateLiteralObjectBasic_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -75,18 +75,14 @@ pub static ContextTest_HasTemplateLiteralObjectBasic_Test_VTABLE: rt::Const<(
 impl ContextTest_HasTemplateLiteralObjectBasic_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const ContextTest_HasTemplateLiteralObjectBasic_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         let context = Context::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -103,9 +99,7 @@ impl ContextTest_HasTemplateLiteralObjectBasic_Test {
                 assertion_result: AssertionResult::new_bool_0(Context::HasTemplateLiteralObject(
                     Local::<Context>::op_arrow(&raw const context),
                     Local::<Value>::new_T_373::<Number>(Number::New_i32(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
                         1,
                     )),
                 )),
@@ -115,7 +109,7 @@ impl ContextTest_HasTemplateLiteralObjectBasic_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -128,7 +122,7 @@ impl ContextTest_HasTemplateLiteralObjectBasic_Test {
                             _of: std::marker::PhantomData,
                         },
                         20,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -148,10 +142,8 @@ impl ContextTest_HasTemplateLiteralObjectBasic_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Context::HasTemplateLiteralObject(
                     Local::<Context>::op_arrow(&raw const context),
-                    Local::<Value>::new_T_373::<String_>(String_::Empty(WithIsolateScopeMixin::<
-                        WithIsolateMixin_TestWithPlatform,
-                    >::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    Local::<Value>::new_T_373::<String_>(String_::Empty(TestWithIsolate::isolate(
+                        this as *const TestWithIsolate,
                     ))),
                 )),
                 expected_result: false,
@@ -160,7 +152,7 @@ impl ContextTest_HasTemplateLiteralObjectBasic_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -173,7 +165,7 @@ impl ContextTest_HasTemplateLiteralObjectBasic_Test {
                             _of: std::marker::PhantomData,
                         },
                         21,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -194,9 +186,7 @@ impl ContextTest_HasTemplateLiteralObjectBasic_Test {
                 assertion_result: AssertionResult::new_bool_0(Context::HasTemplateLiteralObject(
                     Local::<Context>::op_arrow(&raw const context),
                     Local::<Value>::new_T_373::<Array>(Array::New(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
                         10,
                     )),
                 )),
@@ -206,7 +196,7 @@ impl ContextTest_HasTemplateLiteralObjectBasic_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -219,7 +209,7 @@ impl ContextTest_HasTemplateLiteralObjectBasic_Test {
                             _of: std::marker::PhantomData,
                         },
                         23,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -242,37 +232,59 @@ pub static ContextTest_HasTemplateLiteralObjectBasic_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_ContextTest_HasTemplateLiteralObjectBasic_Test_test_info_() {
     *ContextTest_HasTemplateLiteralObjectBasic_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0bd8);
-        string::ctor_0(t_1.p(), c"ContextTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"HasTemplateLiteralObjectBasic".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/api/context-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 16);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/api/context-unittest.cc".as_ptr(), 16), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/api/context-unittest.cc".as_ptr(), 16), unique_ptr_0bd8::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<ContextTest_HasTemplateLiteralObjectBasic_Test>>(TestFactoryImpl::<ContextTest_HasTemplateLiteralObjectBasic_Test>::internal_new_dcd38());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ContextTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"HasTemplateLiteralObjectBasic".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/api/context-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    16,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/api/context-unittest.cc".as_ptr(),
+                16,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/api/context-unittest.cc".as_ptr(),
+                16,
+            ),
+            unique_ptr_0bd8::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ContextTest_HasTemplateLiteralObjectBasic_Test>>(
+                    TestFactoryImpl::<ContextTest_HasTemplateLiteralObjectBasic_Test>::internal_new_dcd38(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl ContextTest_HasTemplateLiteralObjectBasic_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ContextTest_HasTemplateLiteralObject_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -307,9 +319,7 @@ pub static ContextTest_HasTemplateLiteralObject_Test_VTABLE: rt::Const<(
 impl ContextTest_HasTemplateLiteralObject_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const ContextTest_HasTemplateLiteralObject_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -320,9 +330,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
         let otherObject1Source: *const i8 = c"\n    Object.freeze(\n      Object.defineProperty(['one_', '_three'], 'raw', {\n        value: ['asdf'],\n        writable: false,\n        enumerable: false,\n        configurable: false,\n      })\n    );\n  ".as_ptr();
         let otherObject2Source: *const i8 = c"\n    Object.freeze(\n      Object.defineProperty(['one_', '_three'], 'raw', {\n        get() { return ['asdf']; },\n        enumerable: false,\n        configurable: false,\n      })\n    );\n  ".as_ptr();
         let context1 = Context::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -341,10 +349,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
             let _scope = rt::guard(scope);
             let script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
                 context1,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    source,
-                ),
+                TestWithIsolate::NewString(this as *mut TestWithIsolate, source),
                 std::ptr::null_mut::<ScriptOrigin>(),
             ));
             templateLiteral1 = MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
@@ -355,21 +360,13 @@ impl ContextTest_HasTemplateLiteralObject_Test {
                 Local::<Script>::op_arrow(&raw const script),
                 context1,
             ));
-            otherObject1_ctx1 = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS_Local_Context_i8_ptr(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                context1,
-                otherObject1Source,
-            );
-            otherObject2_ctx1 = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS_Local_Context_i8_ptr(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                context1,
-                otherObject2Source,
-            );
+            otherObject1_ctx1 =
+                TestWithIsolate::RunJS_Local_Context_i8_ptr(this as *mut TestWithIsolate, context1, otherObject1Source);
+            otherObject2_ctx1 =
+                TestWithIsolate::RunJS_Local_Context_i8_ptr(this as *mut TestWithIsolate, context1, otherObject2Source);
         }
         let context2 = Context::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -385,21 +382,12 @@ impl ContextTest_HasTemplateLiteralObject_Test {
             rt::local!(scope, Context_Scope);
             Context_Scope::ctor(scope, context2);
             let _scope_2 = rt::guard(scope);
-            templateLiteral2 = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS_Local_Context_i8_ptr(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                context2,
-                source,
-            );
-            otherObject1_ctx2 = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS_Local_Context_i8_ptr(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                context2,
-                otherObject1Source,
-            );
-            otherObject2_ctx2 = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS_Local_Context_i8_ptr(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                context1,
-                otherObject2Source,
-            );
+            templateLiteral2 =
+                TestWithIsolate::RunJS_Local_Context_i8_ptr(this as *mut TestWithIsolate, context2, source);
+            otherObject1_ctx2 =
+                TestWithIsolate::RunJS_Local_Context_i8_ptr(this as *mut TestWithIsolate, context2, otherObject1Source);
+            otherObject2_ctx2 =
+                TestWithIsolate::RunJS_Local_Context_i8_ptr(this as *mut TestWithIsolate, context1, otherObject2Source);
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -413,7 +401,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -426,7 +414,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
                             _of: std::marker::PhantomData,
                         },
                         79,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -454,7 +442,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -467,7 +455,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
                             _of: std::marker::PhantomData,
                         },
                         80,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -495,7 +483,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -508,7 +496,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
                             _of: std::marker::PhantomData,
                         },
                         81,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -536,7 +524,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -549,7 +537,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
                             _of: std::marker::PhantomData,
                         },
                         83,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -577,7 +565,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -590,7 +578,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
                             _of: std::marker::PhantomData,
                         },
                         84,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -618,7 +606,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -631,7 +619,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
                             _of: std::marker::PhantomData,
                         },
                         85,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -660,7 +648,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -673,7 +661,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
                             _of: std::marker::PhantomData,
                         },
                         88,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -701,7 +689,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -714,7 +702,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
                             _of: std::marker::PhantomData,
                         },
                         89,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -742,7 +730,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_33, Message);
-                    rt::temp!(t_36, string);
+                    rt::temp!(t_36, basic_string<i8>);
                     rt::temp!(t_35, AssertHelper);
                     Message::ctor(t_33.p());
                     let a_34 = t_33.live() as *const Message;
@@ -755,7 +743,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
                             _of: std::marker::PhantomData,
                         },
                         90,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_36.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -783,7 +771,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_37, Message);
-                    rt::temp!(t_40, string);
+                    rt::temp!(t_40, basic_string<i8>);
                     rt::temp!(t_39, AssertHelper);
                     Message::ctor(t_37.p());
                     let a_38 = t_37.live() as *const Message;
@@ -796,7 +784,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
                             _of: std::marker::PhantomData,
                         },
                         91,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_40.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -824,7 +812,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_41, Message);
-                    rt::temp!(t_44, string);
+                    rt::temp!(t_44, basic_string<i8>);
                     rt::temp!(t_43, AssertHelper);
                     Message::ctor(t_41.p());
                     let a_42 = t_41.live() as *const Message;
@@ -837,7 +825,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
                             _of: std::marker::PhantomData,
                         },
                         92,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_44.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -865,7 +853,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_45, Message);
-                    rt::temp!(t_48, string);
+                    rt::temp!(t_48, basic_string<i8>);
                     rt::temp!(t_47, AssertHelper);
                     Message::ctor(t_45.p());
                     let a_46 = t_45.live() as *const Message;
@@ -878,7 +866,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
                             _of: std::marker::PhantomData,
                         },
                         93,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_48.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -906,7 +894,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_49, Message);
-                    rt::temp!(t_52, string);
+                    rt::temp!(t_52, basic_string<i8>);
                     rt::temp!(t_51, AssertHelper);
                     Message::ctor(t_49.p());
                     let a_50 = t_49.live() as *const Message;
@@ -919,7 +907,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
                             _of: std::marker::PhantomData,
                         },
                         94,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_52.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -947,7 +935,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_53, Message);
-                    rt::temp!(t_56, string);
+                    rt::temp!(t_56, basic_string<i8>);
                     rt::temp!(t_55, AssertHelper);
                     Message::ctor(t_53.p());
                     let a_54 = t_53.live() as *const Message;
@@ -960,7 +948,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
                             _of: std::marker::PhantomData,
                         },
                         95,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_56.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -982,30 +970,53 @@ impl ContextTest_HasTemplateLiteralObject_Test {
 pub static ContextTest_HasTemplateLiteralObject_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_ContextTest_HasTemplateLiteralObject_Test_test_info_() {
-    *ContextTest_HasTemplateLiteralObject_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_eda8);
-        string::ctor_0(t_1.p(), c"ContextTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"HasTemplateLiteralObject".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/api/context-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 26);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/api/context-unittest.cc".as_ptr(), 26), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/api/context-unittest.cc".as_ptr(), 26), unique_ptr_eda8::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<ContextTest_HasTemplateLiteralObject_Test>>(TestFactoryImpl::<ContextTest_HasTemplateLiteralObject_Test>::internal_new_f1ac5());
-            t_4.live()
-        }) as *mut TestFactoryBase)
-    };
+    *ContextTest_HasTemplateLiteralObject_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_eda8);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ContextTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"HasTemplateLiteralObject".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/api/context-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        26,
+                    );
+                    t_2.live()
+                },
+                internal_GetTypeId_TestWithIsolate_417_8eb79(),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/api/context-unittest.cc".as_ptr(),
+                    26,
+                ),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/api/context-unittest.cc".as_ptr(),
+                    26,
+                ),
+                unique_ptr_eda8::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<ContextTest_HasTemplateLiteralObject_Test>>(
+                        TestFactoryImpl::<ContextTest_HasTemplateLiteralObject_Test>::internal_new_f1ac5(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl ContextTest_HasTemplateLiteralObject_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }

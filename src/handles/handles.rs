@@ -46,7 +46,6 @@ use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::hole::TheHole;
 use crate::src::objects::js_array_buffer::JSArrayBuffer;
 use crate::src::objects::js_function::JSFunction;
-use crate::src::objects::js_generator::JSGeneratorObject;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::js_promise::JSPromise;
 use crate::src::objects::js_proxy::JSProxy;
@@ -115,23 +114,17 @@ impl<T: Copy> Handle<T> {
     /// Allocate a new handle for the object.
     /// Allocate a new handle for the object, do not canonicalize.
     #[inline(always)]
-    pub unsafe fn New(object: internal_Tagged_c3d49<T, Tagged_HeapObject>, isolate: *mut Isolate) -> Self {
+    pub unsafe fn New(object: internal_Tagged_c3d49<T>, isolate: *mut Isolate) -> Self {
         Self::new_usize_ptr(HandleScope::CreateHandle(isolate, object.base.base.ptr()))
     }
 
     #[inline(always)]
-    pub unsafe fn internal_new_T_Isolate_ptr_8d6f3(
-        object: internal_Tagged_c3d49<T, Tagged_HeapObject>,
-        isolate: *mut Isolate,
-    ) -> Self {
+    pub unsafe fn internal_new_T_Isolate_ptr_8d6f3(object: internal_Tagged_c3d49<T>, isolate: *mut Isolate) -> Self {
         Self { base: HandleBase::new_usize_Isolate_ptr(object.base.base.ptr(), isolate), _of: std::marker::PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn internal_new_T_Isolate_ptr_7cd87(
-        object: internal_Tagged_351e1<T, Tagged_HeapObject>,
-        isolate: *mut Isolate,
-    ) -> Self {
+    pub unsafe fn internal_new_T_Isolate_ptr_7cd87(object: internal_Tagged_351e1<T>, isolate: *mut Isolate) -> Self {
         Self { base: HandleBase::new_usize_Isolate_ptr(object.base.base.ptr(), isolate), _of: std::marker::PhantomData }
     }
 
@@ -144,10 +137,7 @@ impl<T: Copy> Handle<T> {
     }
 
     #[inline(always)]
-    pub unsafe fn new_T_LocalIsolate_ptr(
-        object: internal_Tagged_c3d49<T, Tagged_HeapObject>,
-        isolate: *mut LocalIsolate,
-    ) -> Self {
+    pub unsafe fn new_T_LocalIsolate_ptr(object: internal_Tagged_c3d49<T>, isolate: *mut LocalIsolate) -> Self {
         Self {
             base: HandleBase::new_usize_LocalIsolate_ptr(object.base.base.ptr(), isolate),
             _of: std::marker::PhantomData,
@@ -155,10 +145,7 @@ impl<T: Copy> Handle<T> {
     }
 
     #[inline(always)]
-    pub unsafe fn new_T_LocalHeap_ptr(
-        object: internal_Tagged_c3d49<T, Tagged_HeapObject>,
-        local_heap: *mut LocalHeap,
-    ) -> Self {
+    pub unsafe fn new_T_LocalHeap_ptr(object: internal_Tagged_c3d49<T>, local_heap: *mut LocalHeap) -> Self {
         Self {
             base: HandleBase::new_usize_LocalHeap_ptr(object.base.base.ptr(), local_heap),
             _of: std::marker::PhantomData,
@@ -189,7 +176,7 @@ impl<T: Copy> Handle<T> {
     /// This means that this is only permitted for Tagged<T> with an operator->,
     /// i.e. for on-heap object T.
     #[inline(always)]
-    pub unsafe fn internal_op_arrow_const_e867b(self) -> internal_Tagged_c3d49<T, Tagged_HeapObject> {
+    pub unsafe fn internal_op_arrow_const_e867b(self) -> internal_Tagged_c3d49<T> {
         // For non-HeapObjects, there's no on-heap object to dereference, so
         // disallow using operator->.
         //
@@ -199,7 +186,7 @@ impl<T: Copy> Handle<T> {
     }
 
     #[inline(always)]
-    pub unsafe fn internal_op_arrow_const_98e75(self) -> internal_Tagged_351e1<T, Tagged_HeapObject> {
+    pub unsafe fn internal_op_arrow_const_98e75(self) -> internal_Tagged_351e1<T> {
         // For non-HeapObjects, there's no on-heap object to dereference, so
         // disallow using operator->.
         //
@@ -209,25 +196,25 @@ impl<T: Copy> Handle<T> {
     }
 
     #[inline(always)]
-    pub unsafe fn internal_op_deref_const_a21ff(self) -> internal_Tagged_c3d49<T, Tagged_HeapObject> {
+    pub unsafe fn internal_op_deref_const_a21ff(self) -> internal_Tagged_c3d49<T> {
         // This static type check also fails for forward class declarations. We
         // check on access instead of on construction to allow Handles to forward
         // declared types.
         // Direct construction of Tagged from address, without a type check, because
         // we rather trust Handle<T> to contain a T than include all the respective
         // -inl.h headers for SLOW_DCHECKs.
-        internal_Tagged_c3d49::<T, Tagged_HeapObject>::internal_new_usize_70aa1(*self.base.location())
+        <internal_Tagged_c3d49<T>>::internal_new_usize_70aa1(*self.base.location())
     }
 
     #[inline(always)]
-    pub unsafe fn internal_op_deref_const_693fd(self) -> internal_Tagged_351e1<T, Tagged_HeapObject> {
+    pub unsafe fn internal_op_deref_const_693fd(self) -> internal_Tagged_351e1<T> {
         // This static type check also fails for forward class declarations. We
         // check on access instead of on construction to allow Handles to forward
         // declared types.
         // Direct construction of Tagged from address, without a type check, because
         // we rather trust Handle<T> to contain a T than include all the respective
         // -inl.h headers for SLOW_DCHECKs.
-        internal_Tagged_351e1::<T, Tagged_HeapObject>::internal_new_usize_eb8cf(*self.base.location())
+        <internal_Tagged_351e1<T>>::internal_new_usize_eb8cf(*self.base.location())
     }
 
     #[inline(always)]
@@ -253,7 +240,7 @@ impl<T: Copy> Handle<T> {
     /// Patches this Handle's value, in-place, with a new value. All indirect
     /// handles with the same location will see this update.
     #[inline]
-    pub unsafe fn PatchValue(this: *mut Self, new_value: internal_Tagged_c3d49<T, Tagged_HeapObject>) {
+    pub unsafe fn PatchValue(this: *mut Self, new_value: internal_Tagged_c3d49<T>) {
         *(*this).base.location_ = new_value.base.base.ptr();
     }
 }
@@ -462,7 +449,7 @@ impl Handle<Object> {
 impl<T: Copy> Handle<ReadOnly<T>> {
     #[inline(always)]
     pub unsafe fn internal_new_T_Isolate_ptr_0ed17(
-        object: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+        object: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
         isolate: *mut Isolate,
     ) -> Self {
         Self {
@@ -507,7 +494,7 @@ impl Handle<ReadOnly<Undefined>> {
 
 #[inline(always)]
 pub unsafe fn internal_handle_T_Isolate_ptr_72_3c72b<T: Copy>(
-    object: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+    object: internal_Tagged_c3d49<T>,
     isolate: *mut Isolate,
 ) -> Handle<T> {
     Handle::<T>::internal_new_T_Isolate_ptr_8d6f3(object, isolate)
@@ -525,7 +512,7 @@ pub unsafe fn handle_Object(object: Tagged_Object, isolate: *mut Isolate) -> Han
 
 #[inline(always)]
 pub unsafe fn internal_handle_T_Isolate_ptr_72_9e799<T: Copy>(
-    object: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    object: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     isolate: *mut Isolate,
 ) -> Handle<ReadOnly<T>> {
     Handle::<ReadOnly<T>>::internal_new_T_Isolate_ptr_0ed17(object, isolate)
@@ -538,7 +525,7 @@ pub unsafe fn handle_Smi(object: Tagged_Smi, isolate: *mut Isolate) -> Handle<Sm
 
 #[inline(always)]
 pub unsafe fn internal_handle_T_Isolate_ptr_72_f71df<T: Copy, U: Copy>(
-    object: internal_Tagged_351e1<internal_Union_e13b5<T, U>, Tagged_HeapObject>,
+    object: internal_Tagged_351e1<internal_Union_e13b5<T, U>>,
     isolate: *mut Isolate,
 ) -> Handle<internal_Union_e13b5<T, U>> {
     Handle::<internal_Union_e13b5<T, U>>::internal_new_T_Isolate_ptr_7cd87(object, isolate)
@@ -554,7 +541,7 @@ pub unsafe fn internal_handle_T_Isolate_ptr_72_a2e4f<T: Copy>(
 
 #[inline(always)]
 pub unsafe fn handle_T_LocalIsolate_ptr_77<T: Copy>(
-    object: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+    object: internal_Tagged_c3d49<T>,
     isolate: *mut LocalIsolate,
 ) -> Handle<T> {
     Handle::<T>::new_T_LocalIsolate_ptr(object, isolate)
@@ -587,10 +574,7 @@ pub unsafe fn handle_Smi_LocalIsolate_ptr(object: Tagged_Smi, isolate: *mut Loca
 }
 
 #[inline(always)]
-pub unsafe fn handle_LocalHeap_ptr<T: Copy>(
-    object: internal_Tagged_c3d49<T, Tagged_HeapObject>,
-    local_heap: *mut LocalHeap,
-) -> Handle<T> {
+pub unsafe fn handle_LocalHeap_ptr<T: Copy>(object: internal_Tagged_c3d49<T>, local_heap: *mut LocalHeap) -> Handle<T> {
     Handle::<T>::new_T_LocalHeap_ptr(object, local_heap)
 }
 
@@ -609,12 +593,12 @@ pub unsafe fn handle_Object_LocalHeap_ptr(object: Tagged_Object, local_heap: *mu
 
 #[inline(always)]
 pub unsafe fn handle_87<T: Copy>(object: *const T, isolate: *mut Isolate) -> Handle<T> {
-    internal_handle_T_Isolate_ptr_72_3c72b::<T>(internal_Tagged_c3d49::<T, Tagged_HeapObject>::new_T(object), isolate)
+    internal_handle_T_Isolate_ptr_72_3c72b::<T>(<internal_Tagged_c3d49<T>>::new_T(object), isolate)
 }
 
 #[inline(always)]
 pub unsafe fn handle_T_LocalIsolate_ptr_92<T: Copy>(object: *const T, isolate: *mut LocalIsolate) -> Handle<T> {
-    handle_T_LocalIsolate_ptr_77::<T>(internal_Tagged_c3d49::<T, Tagged_HeapObject>::new_T(object), isolate)
+    handle_T_LocalIsolate_ptr_77::<T>(<internal_Tagged_c3d49<T>>::new_T(object), isolate)
 }
 
 #[inline]
@@ -790,7 +774,7 @@ pub unsafe fn op_shl_135<T: Copy>(os: *mut ostream, handle: DirectHandle<T>) -> 
 
 #[inline(always)]
 pub unsafe fn internal_direct_handle_T_Isolate_ptr_140_6c2a3<T: Copy>(
-    object: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+    object: internal_Tagged_c3d49<T>,
     isolate: *mut Isolate,
 ) -> DirectHandle<T> {
     DirectHandle::<T>::internal_new_T_Isolate_ptr_439a9(object, isolate)
@@ -816,7 +800,7 @@ pub unsafe fn direct_handle_Object(object: Tagged_Object, isolate: *mut Isolate)
 
 #[inline(always)]
 pub unsafe fn internal_direct_handle_T_Isolate_ptr_140_2837b<T: Copy>(
-    object: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    object: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     isolate: *mut Isolate,
 ) -> DirectHandle<ReadOnly<T>> {
     DirectHandle::<ReadOnly<T>>::internal_new_T_Isolate_ptr_00f31(object, isolate)
@@ -829,7 +813,7 @@ pub unsafe fn direct_handle_Smi(object: Tagged_Smi, isolate: *mut Isolate) -> Di
 
 #[inline(always)]
 pub unsafe fn internal_direct_handle_T_Isolate_ptr_140_b792d<T: Copy>(
-    object: internal_Tagged_351e1<T, Tagged_HeapObject>,
+    object: internal_Tagged_351e1<T>,
     isolate: *mut Isolate,
 ) -> DirectHandle<T> {
     DirectHandle::<T>::internal_new_T_Isolate_ptr_8f423(object, isolate)
@@ -845,7 +829,7 @@ pub unsafe fn internal_direct_handle_T_Isolate_ptr_140_5390d<T: Copy>(
 
 #[inline(always)]
 pub unsafe fn direct_handle_T_LocalIsolate_ptr_145<T: Copy>(
-    object: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+    object: internal_Tagged_c3d49<T>,
     isolate: *mut LocalIsolate,
 ) -> DirectHandle<T> {
     DirectHandle::<T>::new_T_LocalIsolate_ptr(object, isolate)
@@ -866,7 +850,7 @@ pub unsafe fn direct_handle_Smi_LocalIsolate_ptr(object: Tagged_Smi, isolate: *m
 
 #[inline(always)]
 pub unsafe fn direct_handle_LocalHeap_ptr<T: Copy>(
-    object: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+    object: internal_Tagged_c3d49<T>,
     local_heap: *mut LocalHeap,
 ) -> DirectHandle<T> {
     DirectHandle::<T>::new_T_LocalHeap_ptr(object, local_heap)
@@ -874,10 +858,7 @@ pub unsafe fn direct_handle_LocalHeap_ptr<T: Copy>(
 
 #[inline(always)]
 pub unsafe fn direct_handle_T_Isolate_ptr_157<T: Copy>(object: *const T, isolate: *mut Isolate) -> DirectHandle<T> {
-    internal_direct_handle_T_Isolate_ptr_140_6c2a3::<T>(
-        internal_Tagged_c3d49::<T, Tagged_HeapObject>::new_T(object),
-        isolate,
-    )
+    internal_direct_handle_T_Isolate_ptr_140_6c2a3::<T>(<internal_Tagged_c3d49<T>>::new_T(object), isolate)
 }
 
 #[inline(always)]
@@ -885,7 +866,7 @@ pub unsafe fn direct_handle_T_LocalIsolate_ptr_162<T: Copy>(
     object: *const T,
     isolate: *mut LocalIsolate,
 ) -> DirectHandle<T> {
-    direct_handle_T_LocalIsolate_ptr_145::<T>(internal_Tagged_c3d49::<T, Tagged_HeapObject>::new_T(object), isolate)
+    direct_handle_T_LocalIsolate_ptr_145::<T>(<internal_Tagged_c3d49<T>>::new_T(object), isolate)
 }
 
 impl HandleScope {
@@ -1501,7 +1482,7 @@ impl<T: Copy> DirectHandle<T> {
     pub unsafe fn null() -> Self { Self::internal_new_T_674_f08ef(Handle::<T>::null()) }
 
     #[inline(always)]
-    pub unsafe fn New(object: internal_Tagged_c3d49<T, Tagged_HeapObject>, isolate: *mut Isolate) -> Self {
+    pub unsafe fn New(object: internal_Tagged_c3d49<T>, isolate: *mut Isolate) -> Self {
         Self::internal_new_T_674_f08ef(Handle::<T>::New(object, isolate))
     }
 
@@ -1509,18 +1490,12 @@ impl<T: Copy> DirectHandle<T> {
     pub unsafe fn new() -> Self { Self { handle_: Handle::<T>::new(), _of: std::marker::PhantomData } }
 
     #[inline(always)]
-    pub unsafe fn internal_new_T_Isolate_ptr_439a9(
-        object: internal_Tagged_c3d49<T, Tagged_HeapObject>,
-        isolate: *mut Isolate,
-    ) -> Self {
+    pub unsafe fn internal_new_T_Isolate_ptr_439a9(object: internal_Tagged_c3d49<T>, isolate: *mut Isolate) -> Self {
         Self { handle_: Handle::<T>::internal_new_T_Isolate_ptr_8d6f3(object, isolate), _of: std::marker::PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn internal_new_T_Isolate_ptr_8f423(
-        object: internal_Tagged_351e1<T, Tagged_HeapObject>,
-        isolate: *mut Isolate,
-    ) -> Self {
+    pub unsafe fn internal_new_T_Isolate_ptr_8f423(object: internal_Tagged_351e1<T>, isolate: *mut Isolate) -> Self {
         Self { handle_: Handle::<T>::internal_new_T_Isolate_ptr_7cd87(object, isolate), _of: std::marker::PhantomData }
     }
 
@@ -1533,18 +1508,12 @@ impl<T: Copy> DirectHandle<T> {
     }
 
     #[inline(always)]
-    pub unsafe fn new_T_LocalIsolate_ptr(
-        object: internal_Tagged_c3d49<T, Tagged_HeapObject>,
-        isolate: *mut LocalIsolate,
-    ) -> Self {
+    pub unsafe fn new_T_LocalIsolate_ptr(object: internal_Tagged_c3d49<T>, isolate: *mut LocalIsolate) -> Self {
         Self { handle_: Handle::<T>::new_T_LocalIsolate_ptr(object, isolate), _of: std::marker::PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn new_T_LocalHeap_ptr(
-        object: internal_Tagged_c3d49<T, Tagged_HeapObject>,
-        local_heap: *mut LocalHeap,
-    ) -> Self {
+    pub unsafe fn new_T_LocalHeap_ptr(object: internal_Tagged_c3d49<T>, local_heap: *mut LocalHeap) -> Self {
         Self { handle_: Handle::<T>::new_T_LocalHeap_ptr(object, local_heap), _of: std::marker::PhantomData }
     }
 
@@ -1572,12 +1541,12 @@ impl<T: Copy> DirectHandle<T> {
     pub unsafe fn op_arrow(self) -> Handle<T> { self.handle_ }
 
     #[inline(always)]
-    pub unsafe fn internal_op_deref_const_6bcd5(self) -> internal_Tagged_c3d49<T, Tagged_HeapObject> {
+    pub unsafe fn internal_op_deref_const_6bcd5(self) -> internal_Tagged_c3d49<T> {
         self.handle_.internal_op_deref_const_a21ff()
     }
 
     #[inline(always)]
-    pub unsafe fn internal_op_deref_const_5a375(self) -> internal_Tagged_351e1<T, Tagged_HeapObject> {
+    pub unsafe fn internal_op_deref_const_5a375(self) -> internal_Tagged_351e1<T> {
         self.handle_.internal_op_deref_const_693fd()
     }
 
@@ -1597,7 +1566,7 @@ impl<T: Copy> DirectHandle<T> {
     /// TODO(42203211): Calls to this method will eventually be replaced by direct
     /// handle assignments, when the migration to direct handles is complete.
     #[inline(always)]
-    pub unsafe fn SetValue(this: *mut Self, new_value: internal_Tagged_c3d49<T, Tagged_HeapObject>) {
+    pub unsafe fn SetValue(this: *mut Self, new_value: internal_Tagged_c3d49<T>) {
         Handle::<T>::PatchValue(&raw mut (*this).handle_, new_value);
     }
 
@@ -1705,7 +1674,7 @@ impl DirectHandle<Object> {
 impl<T: Copy> DirectHandle<ReadOnly<T>> {
     #[inline(always)]
     pub unsafe fn internal_new_T_Isolate_ptr_00f31(
-        object: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+        object: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
         isolate: *mut Isolate,
     ) -> Self {
         Self {
@@ -1902,7 +1871,7 @@ impl<T: Copy> DirectHandleVector<T> {
     }
 
     #[inline]
-    pub unsafe fn emplace_back(this: *mut Self, args: internal_Tagged_c3d49<T, Tagged_HeapObject>, args_2: *mut Isolate)
+    pub unsafe fn emplace_back(this: *mut Self, args: internal_Tagged_c3d49<T>, args_2: *mut Isolate)
     where
         __Cr___split_buffer_03b59<DirectHandleUnchecked<T>>: rt::Destroy,
     {
@@ -1975,7 +1944,7 @@ impl DirectHandleVector<InternalizedString> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DirectHandleSmallVector<T, const kSize: usize, const N: usize> {
+pub struct DirectHandleSmallVector<T, const kSize: usize, const N: usize = 32> {
     pub backing_: base_SmallVector_fb147<DirectHandleUnchecked<T>, kSize, N>,
     pub _of: std::marker::PhantomData<T>,
 }
@@ -2055,12 +2024,6 @@ impl<T: Copy, const kSize: usize, const N: usize> DirectHandleSmallVector<T, kSi
     }
 }
 
-pub type DirectHandleSmallVector_JSGeneratorObject_4 = DirectHandleSmallVector<JSGeneratorObject, 4, 32>;
-
-pub type MapHandles = DirectHandleSmallVector<Map, 4, 32>;
-
-pub type DirectHandleSmallVector_Object_4 = DirectHandleSmallVector<Object, 4, 32>;
-
 pub type DirectHandleSmallVector_Object_8 = DirectHandleSmallVector<Object, 8, 64>;
 
 pub type DirectHandleSmallVector_String__10 = DirectHandleSmallVector<String_, 10, 80>;
@@ -2069,14 +2032,14 @@ pub type DirectHandleSmallVector_String__8 = DirectHandleSmallVector<String_, 8,
 
 pub type DirectHandleSmallVector_JSAny_8 = DirectHandleSmallVector<JSAny, 8, 64>;
 
-impl MapHandles {
+impl DirectHandleSmallVector<Map, 4> {
     #[inline]
     pub unsafe fn empty(this: *const Self) -> bool {
         SmallVector_DirectHandleUnchecked_Map_4::empty(&raw const (*this).backing_)
     }
 }
 
-impl<T: Copy> DirectHandleSmallVector<T, 4, 32> {
+impl<T: Copy> DirectHandleSmallVector<T, 4> {
     #[inline]
     pub unsafe fn op_index_const(this: *const Self, n: usize) -> *const DirectHandle<T> {
         base_SmallVector_fb147::<DirectHandleUnchecked<T>, 4, 32>::op_index_const(&raw const (*this).backing_, n)

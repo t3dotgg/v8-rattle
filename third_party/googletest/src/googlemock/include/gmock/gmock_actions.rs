@@ -44,7 +44,7 @@ use crate::lib::__functional::function::{
     __Cr_op_eq_function_fn_ref_mutrtcvoid_734_8d941, __Cr_op_eq_function_fn_ref_mutrtcvoid_734_93607,
     __Cr_op_eq_function_fn_ref_mutrtcvoid_734_fd06b, __policy_storage,
 };
-use crate::lib::__memory::shared_ptr::{shared_ptr, shared_ptr_Maybe_u32, shared_ptr_State};
+use crate::lib::__memory::shared_ptr::{shared_ptr, shared_ptr_State};
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__type_traits::integral_constant::integral_constant;
 use crate::lib::tuple::{
@@ -101,8 +101,7 @@ use crate::test_::unittests::objects::value_serializer_unittest::{
     ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda,
 };
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::{
-    TypedExpectation_ActionAdaptor, internal_TypedExpectation_fn_ActionAdaptor_24706,
-    internal_TypedExpectation_fn_ActionAdaptor_4dfde,
+    TypedExpectation_ActionAdaptor, TypedExpectation_fn_ActionAdaptor,
 };
 use crate::third_party::googletest::src::googlemock::include::gmock::internal::gmock_internal_utils::{
     Apply_tuple_ref, internal_Apply_function_fn_ref_T_440_589d3, internal_Apply_function_fn_ref_T_440_e3561,
@@ -298,17 +297,17 @@ pub struct OnceAction<T> {
     pub function_: T,
 }
 
-pub type testing_OnceAction_fn_b5201 = OnceAction<__Cr_function_8eaa9<*mut Isolate, bool>>;
-
-impl rt::Destroy for testing_OnceAction_fn_b5201 {
+impl rt::Destroy for OnceAction<__Cr_function_8eaa9<*mut Isolate>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut testing_OnceAction_fn_b5201) { testing_OnceAction_fn_b5201::testing_dtor_cb7e8(this) }
+    unsafe fn destroy(this: *mut OnceAction<__Cr_function_8eaa9<*mut Isolate>>) {
+        OnceAction::<__Cr_function_8eaa9<*mut Isolate>>::testing_dtor_cb7e8(this)
+    }
 }
 
-impl testing_OnceAction_fn_b5201 {
+impl OnceAction<__Cr_function_8eaa9<*mut Isolate>> {
     #[inline]
     pub unsafe fn testing_dtor_cb7e8(this: *mut Self) {
-        __Cr_function_8eaa9::<*mut Isolate, bool>::__Cr_dtor_da1a2(&raw mut (*this).function_);
+        <__Cr_function_8eaa9<*mut Isolate>>::__Cr_dtor_da1a2(&raw mut (*this).function_);
     }
 
     /// Construct from a callable that is directly compatible with our mocked
@@ -319,7 +318,7 @@ impl testing_OnceAction_fn_b5201 {
         this: *mut Self,
         callable: *mut ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_TestBody_Lambda,
     ) {
-        __Cr_function_8eaa9::<*mut Isolate, bool>::__Cr_ctor_StdFunctionAdaptor_Lambda_void_StdFunctionAdaptor_Lambda_647_2893f(&raw mut (*this).function_, OnceAction_StdFunctionAdaptor::<ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_TestBody_Lambda>::testing_new_Lambda_CallableTag_Lambda_ref_516_49a16(OnceAction_StdFunctionAdaptor_CallableTag::<ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_TestBody_Lambda> { _empty: 0, _of: std::marker::PhantomData }, callable));
+        <__Cr_function_8eaa9<*mut Isolate>>::__Cr_ctor_StdFunctionAdaptor_Lambda_void_StdFunctionAdaptor_Lambda_647_2893f(&raw mut (*this).function_, OnceAction_StdFunctionAdaptor::<ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_TestBody_Lambda>::testing_new_Lambda_CallableTag_Lambda_ref_516_49a16(OnceAction_StdFunctionAdaptor_CallableTag::<ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_TestBody_Lambda> { _empty: 0, _of: std::marker::PhantomData }, callable));
     }
 
     #[inline]
@@ -327,7 +326,7 @@ impl testing_OnceAction_fn_b5201 {
         this: *mut Self,
         callable: *mut ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335,
     ) {
-        __Cr_function_8eaa9::<*mut Isolate, bool>::__Cr_ctor_StdFunctionAdaptor_Lambda_void_StdFunctionAdaptor_Lambda_647_8c5fd(&raw mut (*this).function_, OnceAction_StdFunctionAdaptor::<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335>::testing_new_Lambda_CallableTag_Lambda_ref_516_c1b12(OnceAction_StdFunctionAdaptor_CallableTag::<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335> { _empty: 0, _of: std::marker::PhantomData }, callable));
+        <__Cr_function_8eaa9<*mut Isolate>>::__Cr_ctor_StdFunctionAdaptor_Lambda_void_StdFunctionAdaptor_Lambda_647_8c5fd(&raw mut (*this).function_, OnceAction_StdFunctionAdaptor::<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335>::testing_new_Lambda_CallableTag_Lambda_ref_516_c1b12(OnceAction_StdFunctionAdaptor_CallableTag::<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335> { _empty: 0, _of: std::marker::PhantomData }, callable));
     }
 
     #[inline]
@@ -335,7 +334,7 @@ impl testing_OnceAction_fn_b5201 {
         this: *mut Self,
         callable: *mut ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367,
     ) {
-        __Cr_function_8eaa9::<*mut Isolate, bool>::__Cr_ctor_StdFunctionAdaptor_Lambda_void_StdFunctionAdaptor_Lambda_647_4b48c(&raw mut (*this).function_, OnceAction_StdFunctionAdaptor::<ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367>::testing_new_Lambda_CallableTag_Lambda_ref_516_799e3(OnceAction_StdFunctionAdaptor_CallableTag::<ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367> { _empty: 0, _of: std::marker::PhantomData }, callable));
+        <__Cr_function_8eaa9<*mut Isolate>>::__Cr_ctor_StdFunctionAdaptor_Lambda_void_StdFunctionAdaptor_Lambda_647_4b48c(&raw mut (*this).function_, OnceAction_StdFunctionAdaptor::<ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367>::testing_new_Lambda_CallableTag_Lambda_ref_516_799e3(OnceAction_StdFunctionAdaptor_CallableTag::<ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367> { _empty: 0, _of: std::marker::PhantomData }, callable));
     }
 
     #[inline]
@@ -343,15 +342,13 @@ impl testing_OnceAction_fn_b5201 {
         this: *mut Self,
         callable: *mut ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392,
     ) {
-        __Cr_function_8eaa9::<*mut Isolate, bool>::__Cr_ctor_StdFunctionAdaptor_Lambda_void_StdFunctionAdaptor_Lambda_647_457fb(&raw mut (*this).function_, OnceAction_StdFunctionAdaptor::<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392>::testing_new_Lambda_CallableTag_Lambda_ref_516_43a18(OnceAction_StdFunctionAdaptor_CallableTag::<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392> { _empty: 0, _of: std::marker::PhantomData }, callable));
+        <__Cr_function_8eaa9<*mut Isolate>>::__Cr_ctor_StdFunctionAdaptor_Lambda_void_StdFunctionAdaptor_Lambda_647_457fb(&raw mut (*this).function_, OnceAction_StdFunctionAdaptor::<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392>::testing_new_Lambda_CallableTag_Lambda_ref_516_43a18(OnceAction_StdFunctionAdaptor_CallableTag::<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392> { _empty: 0, _of: std::marker::PhantomData }, callable));
     }
 
     #[inline]
     pub unsafe fn testing_new_OnceAction_fn_ref_2ff3f(p1: *mut Self) -> Self {
         Self {
-            function_: __Cr_function_8eaa9::<*mut Isolate, bool>::__Cr_new_function_fn_ref_b38e9(
-                &raw mut (*p1).function_,
-            ),
+            function_: <__Cr_function_8eaa9<*mut Isolate>>::__Cr_new_function_fn_ref_b38e9(&raw mut (*p1).function_),
         }
     }
 }
@@ -690,14 +687,14 @@ impl OnceAction<__Cr_function_fn_3eedd> {
     }
 }
 
-pub type testing_OnceAction_fn_a9deb = OnceAction<__Cr_function_8eaa9<*mut Node, Reduction>>;
+pub type OnceAction_fn = OnceAction<__Cr_function_8eaa9<*mut Node, Reduction>>;
 
-impl rt::Destroy for testing_OnceAction_fn_a9deb {
+impl rt::Destroy for OnceAction_fn {
     #[inline(always)]
-    unsafe fn destroy(this: *mut testing_OnceAction_fn_a9deb) { testing_OnceAction_fn_a9deb::testing_dtor_58e82(this) }
+    unsafe fn destroy(this: *mut OnceAction_fn) { OnceAction_fn::testing_dtor_58e82(this) }
 }
 
-impl testing_OnceAction_fn_a9deb {
+impl OnceAction_fn {
     #[inline]
     pub unsafe fn testing_dtor_58e82(this: *mut Self) {
         __Cr_function_8eaa9::<*mut Node, Reduction>::__Cr_dtor_ca4eb(&raw mut (*this).function_);
@@ -796,7 +793,8 @@ impl<T: Copy, U: Copy> OnceAction<__Cr_function_3d7ed<*mut Isolate, *mut Local<T
 pub struct OnceAction_StdFunctionAdaptor<Callable> {
     /// We must put the callable on the heap so that we are copyable, which
     /// std::function needs.
-    pub callable_: shared_ptr<Callable, *mut Callable>,
+    pub callable_: shared_ptr<Callable>,
+    pub _of: std::marker::PhantomData<Callable>,
 }
 
 impl<Callable: Copy> rt::Destroy for OnceAction_StdFunctionAdaptor<Callable> {
@@ -809,16 +807,19 @@ impl<Callable: Copy> rt::Destroy for OnceAction_StdFunctionAdaptor<Callable> {
 impl<Callable: Copy> OnceAction_StdFunctionAdaptor<Callable> {
     #[inline]
     pub unsafe fn testing_new_T_888c1(p1: Self) -> Self {
-        Self { callable_: shared_ptr::<Callable, *mut Callable>::__Cr_new_T_d58d3(p1.callable_) }
+        Self { callable_: <shared_ptr<Callable>>::__Cr_new_T_d58d3(p1.callable_), _of: std::marker::PhantomData }
     }
 
     #[inline]
     pub unsafe fn testing_new_T_49f03(p1: *mut Self) -> Self {
-        Self { callable_: shared_ptr::<Callable, *mut Callable>::__Cr_new_T_8c1f9(&raw mut (*p1).callable_) }
+        Self {
+            callable_: <shared_ptr<Callable>>::__Cr_new_T_8c1f9(&raw mut (*p1).callable_),
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { shared_ptr::<Callable, *mut Callable>::dtor(&raw mut (*this).callable_); }
+    pub unsafe fn dtor(this: *mut Self) { <shared_ptr<Callable>>::dtor(&raw mut (*this).callable_); }
 }
 
 pub type OnceAction_fn_StdFunctionAdaptor_OnceImpl_usize =
@@ -849,7 +850,10 @@ impl
         >,
         callable: *mut ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_TestBody_Lambda,
     ) -> Self {
-        Self { callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_f4422(callable) }
+        Self {
+            callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_f4422(callable),
+            _of: std::marker::PhantomData,
+        }
     }
 
     /// Rather than explicitly returning Result, we return whatever the wrapped
@@ -887,7 +891,10 @@ impl OnceAction_StdFunctionAdaptor<ValueSerializerTestWithHostObject_RoundTripHo
         >,
         callable: *mut ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335,
     ) -> Self {
-        Self { callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_45cfc(callable) }
+        Self {
+            callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_45cfc(callable),
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -907,7 +914,10 @@ impl OnceAction_StdFunctionAdaptor<ValueSerializerTestWithHostObject_RoundTripJS
         >,
         callable: *mut ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367,
     ) -> Self {
-        Self { callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_e9cbb(callable) }
+        Self {
+            callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_e9cbb(callable),
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -931,7 +941,10 @@ impl
         >,
         callable: *mut ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392,
     ) -> Self {
-        Self { callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_5ae7f(callable) }
+        Self {
+            callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_5ae7f(callable),
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -949,7 +962,7 @@ impl OnceAction_fn_StdFunctionAdaptor_OnceImpl_usize {
         p1: OnceAction_fn_StdFunctionAdaptor_OnceImpl_usize_CallableTag,
         callable: ReturnAction_OnceImpl<i32, usize>,
     ) -> Self {
-        Self { callable_: make_shared_OnceImpl_usize_OnceImpl_usize_0(callable) }
+        Self { callable_: make_shared_OnceImpl_usize_OnceImpl_usize_0(callable), _of: std::marker::PhantomData }
     }
 
     #[inline]
@@ -966,7 +979,10 @@ impl OnceAction_StdFunctionAdaptor<ValueSerializerTestWithHostObject_RoundTripSa
         >,
         callable: *mut ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3293,
     ) -> Self {
-        Self { callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_2294f(callable) }
+        Self {
+            callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_2294f(callable),
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -991,7 +1007,10 @@ impl OnceAction_StdFunctionAdaptor<ValueSerializerTestWithHostObject_RoundTripHo
         >,
         callable: *mut ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3343,
     ) -> Self {
-        Self { callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_48b18(callable) }
+        Self {
+            callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_48b18(callable),
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -1020,7 +1039,10 @@ impl
         >,
         callable: *mut ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3400,
     ) -> Self {
-        Self { callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_8d3f0(callable) }
+        Self {
+            callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_8d3f0(callable),
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -1049,7 +1071,10 @@ impl
         >,
         callable: *mut ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3439,
     ) -> Self {
-        Self { callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_11a94(callable) }
+        Self {
+            callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_11a94(callable),
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -1074,7 +1099,7 @@ impl OnceAction_StdFunctionAdaptor<OnceAction_IgnoreIncomingArguments<ReturnActi
         >,
         callable: OnceAction_IgnoreIncomingArguments<ReturnAction_Maybe_u32_OnceImpl_Maybe_u32>,
     ) -> Self {
-        Self { callable_: make_shared_eb84(callable) }
+        Self { callable_: make_shared_eb84(callable), _of: std::marker::PhantomData }
     }
 
     #[inline]
@@ -1099,7 +1124,10 @@ impl OnceAction_StdFunctionAdaptor<ValueSerializerTestWithHostObject_RoundTripSa
         >,
         callable: *mut ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3298,
     ) -> Self {
-        Self { callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_f6e3c(callable) }
+        Self {
+            callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_f6e3c(callable),
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -1119,7 +1147,10 @@ impl OnceAction_StdFunctionAdaptor<ValueSerializerTestWithHostObject_RoundTripHo
         >,
         callable: *mut ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3349,
     ) -> Self {
-        Self { callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_a8166(callable) }
+        Self {
+            callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_a8166(callable),
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -1143,7 +1174,10 @@ impl
         >,
         callable: *mut ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3406,
     ) -> Self {
-        Self { callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_9eec4(callable) }
+        Self {
+            callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_9eec4(callable),
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -1167,7 +1201,10 @@ impl
         >,
         callable: *mut ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3445,
     ) -> Self {
-        Self { callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_8b61c(callable) }
+        Self {
+            callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_8b61c(callable),
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -1181,7 +1218,7 @@ impl
 
 impl OnceAction_StdFunctionAdaptor<ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda> {
     #[inline]
-    pub unsafe fn testing_new_Lambda_CallableTag_Lambda_ref_516_9c466(p1: OnceAction_StdFunctionAdaptor_CallableTag<ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda>, callable: *mut ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda) -> Self { Self { callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_a37f9(callable) } }
+    pub unsafe fn testing_new_Lambda_CallableTag_Lambda_ref_516_9c466(p1: OnceAction_StdFunctionAdaptor_CallableTag<ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda>, callable: *mut ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda) -> Self { Self { callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_a37f9(callable), _of: std::marker::PhantomData } }
 
     #[inline]
     pub unsafe fn call_Isolate_ptr_u32(self, args: *mut Isolate, args_2: u32) -> MaybeLocal<SharedArrayBuffer> { ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda::call(self.callable_.op_deref(), args, args_2) }
@@ -1193,7 +1230,7 @@ impl OnceAction_StdFunctionAdaptor<OnceAction_fn_IgnoreIncomingArguments_OnceImp
         p1: OnceAction_StdFunctionAdaptor_CallableTag<OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction>,
         callable: OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction,
     ) -> Self {
-        Self { callable_: make_shared_71e9(callable) }
+        Self { callable_: make_shared_71e9(callable), _of: std::marker::PhantomData }
     }
 
     #[inline]
@@ -1208,7 +1245,10 @@ impl OnceAction_StdFunctionAdaptor<DefaultPlatformTest_PumpMessageLoopNested_Tes
         p1: OnceAction_StdFunctionAdaptor_CallableTag<DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda>,
         callable: *mut DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda,
     ) -> Self {
-        Self { callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_f55b4(callable) }
+        Self {
+            callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_f55b4(callable),
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -1658,27 +1698,27 @@ pub struct Action<T> {
     pub fun_: T,
 }
 
-pub type testing_Action_fn_ac875 = Action<__Cr_function_8eaa9<*mut Isolate, bool>>;
-
-impl rt::Destroy for testing_Action_fn_ac875 {
+impl rt::Destroy for Action<__Cr_function_8eaa9<*mut Isolate>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut testing_Action_fn_ac875) { testing_Action_fn_ac875::testing_dtor_45d1f(this) }
+    unsafe fn destroy(this: *mut Action<__Cr_function_8eaa9<*mut Isolate>>) {
+        Action::<__Cr_function_8eaa9<*mut Isolate>>::testing_dtor_45d1f(this)
+    }
 }
 
-impl testing_Action_fn_ac875 {
+impl Action<__Cr_function_8eaa9<*mut Isolate>> {
     #[inline]
     pub unsafe fn testing_new_Action_fn_ref_5c27f(p1: *const Self) -> Self {
-        Self { fun_: __Cr_function_8eaa9::<*mut Isolate, bool>::__Cr_new_function_fn_ref_f3125(&raw const (*p1).fun_) }
+        Self { fun_: <__Cr_function_8eaa9<*mut Isolate>>::__Cr_new_function_fn_ref_f3125(&raw const (*p1).fun_) }
     }
 
     #[inline]
     pub unsafe fn testing_new_Action_fn_ref_5e27f(p1: *mut Self) -> Self {
-        Self { fun_: __Cr_function_8eaa9::<*mut Isolate, bool>::__Cr_new_function_fn_ref_b38e9(&raw mut (*p1).fun_) }
+        Self { fun_: <__Cr_function_8eaa9<*mut Isolate>>::__Cr_new_function_fn_ref_b38e9(&raw mut (*p1).fun_) }
     }
 
     #[inline]
     pub unsafe fn testing_op_assign_Action_fn_ref_eed40(this: *mut Self, p1: *const Self) -> *mut Self {
-        __Cr_function_8eaa9::<*mut Isolate, bool>::__Cr_op_assign_function_fn_ref_59cd3(
+        <__Cr_function_8eaa9<*mut Isolate>>::__Cr_op_assign_function_fn_ref_59cd3(
             &raw mut (*this).fun_,
             &raw const (*p1).fun_,
         );
@@ -1687,15 +1727,13 @@ impl testing_Action_fn_ac875 {
 
     #[inline]
     pub unsafe fn testing_dtor_45d1f(this: *mut Self) {
-        __Cr_function_8eaa9::<*mut Isolate, bool>::__Cr_dtor_da1a2(&raw mut (*this).fun_);
+        <__Cr_function_8eaa9<*mut Isolate>>::__Cr_dtor_da1a2(&raw mut (*this).fun_);
     }
 
     /// Constructs a null Action.  Needed for storing Action objects in
     /// STL containers.
     #[inline]
-    pub unsafe fn testing_new_41598() -> Self {
-        Self { fun_: __Cr_function_8eaa9::<*mut Isolate, bool>::__Cr_new_59c78() }
-    }
+    pub unsafe fn testing_new_41598() -> Self { Self { fun_: <__Cr_function_8eaa9<*mut Isolate>>::__Cr_new_59c78() } }
 
     /// Construct an Action from a specified callable.
     /// This cannot take std::function directly, because then Action would not be
@@ -1705,7 +1743,7 @@ impl testing_Action_fn_ac875 {
         this: *mut Self,
         fun: *mut ValueSerializerTestWithHostObject_ctor_Lambda_3054,
     ) {
-        (*this).fun_ = __Cr_function_8eaa9::<*mut Isolate, bool>::__Cr_new_59c78();
+        (*this).fun_ = <__Cr_function_8eaa9<*mut Isolate>>::__Cr_new_59c78();
         // NOLINT
         Self::testing_Init_Lambda_Lambda_ref_true_type_823_81ee8(
             this,
@@ -1717,9 +1755,9 @@ impl testing_Action_fn_ac875 {
     #[inline]
     pub unsafe fn testing_ctor_ActionAdaptor_void_ActionAdaptor_ref_769_c2fbc(
         this: *mut Self,
-        fun: *mut internal_TypedExpectation_fn_ActionAdaptor_4dfde,
+        fun: *mut TypedExpectation_ActionAdaptor<__Cr_function_8eaa9<*mut Isolate>>,
     ) {
-        (*this).fun_ = __Cr_function_8eaa9::<*mut Isolate, bool>::__Cr_new_59c78();
+        (*this).fun_ = <__Cr_function_8eaa9<*mut Isolate>>::__Cr_new_59c78();
         // NOLINT
         Self::testing_Init_ActionAdaptor_ActionAdaptor_ref_true_type_823_68f83(
             this,
@@ -1734,19 +1772,16 @@ impl testing_Action_fn_ac875 {
         g: *mut ValueSerializerTestWithHostObject_ctor_Lambda_3054,
         p2: integral_constant<bool>,
     ) {
-        __Cr_function_8eaa9::<*mut Isolate, bool>::__Cr_op_assign_Lambda_void_Lambda_ref_675_02de3(
-            &raw mut (*this).fun_,
-            g,
-        );
+        <__Cr_function_8eaa9<*mut Isolate>>::__Cr_op_assign_Lambda_void_Lambda_ref_675_02de3(&raw mut (*this).fun_, g);
     }
 
     #[inline]
     pub unsafe fn testing_Init_ActionAdaptor_ActionAdaptor_ref_true_type_823_68f83(
         this: *mut Self,
-        g: *mut internal_TypedExpectation_fn_ActionAdaptor_4dfde,
+        g: *mut TypedExpectation_ActionAdaptor<__Cr_function_8eaa9<*mut Isolate>>,
         p2: integral_constant<bool>,
     ) {
-        __Cr_function_8eaa9::<*mut Isolate, bool>::__Cr_op_assign_ActionAdaptor_void_ActionAdaptor_ref_675_31f3e(
+        <__Cr_function_8eaa9<*mut Isolate>>::__Cr_op_assign_ActionAdaptor_void_ActionAdaptor_ref_675_31f3e(
             &raw mut (*this).fun_,
             g,
         );
@@ -2616,7 +2651,7 @@ impl testing_Action_fn_800e0 {
     #[inline]
     pub unsafe fn testing_ctor_ActionAdaptor_void_ActionAdaptor_ref_769_b0e1e(
         this: *mut Self,
-        fun: *mut internal_TypedExpectation_fn_ActionAdaptor_24706,
+        fun: *mut TypedExpectation_fn_ActionAdaptor,
     ) {
         (*this).fun_ = __Cr_function_8eaa9::<*mut Node, Reduction>::__Cr_new_4b403();
         // NOLINT
@@ -2630,7 +2665,7 @@ impl testing_Action_fn_800e0 {
     #[inline]
     pub unsafe fn testing_Init_ActionAdaptor_ActionAdaptor_ref_true_type_823_a422a(
         this: *mut Self,
-        g: *mut internal_TypedExpectation_fn_ActionAdaptor_24706,
+        g: *mut TypedExpectation_fn_ActionAdaptor,
         p2: integral_constant<bool>,
     ) {
         __Cr_function_8eaa9::<*mut Node, Reduction>::__Cr_op_assign_ActionAdaptor_void_ActionAdaptor_ref_675_02d06(
@@ -3227,9 +3262,9 @@ impl ReturnAction<Maybe<u32>> {
 
 impl ReturnAction<Reduction> {
     #[inline]
-    pub unsafe fn to_OnceAction_fn_Reduction_Node_ptr_void(ret: *mut testing_OnceAction_fn_a9deb, this: *mut Self) {
+    pub unsafe fn to_OnceAction_fn_Reduction_Node_ptr_void(ret: *mut OnceAction_fn, this: *mut Self) {
         // NOLINT
-        testing_OnceAction_fn_a9deb::ctor_OnceImpl_Reduction_0(
+        OnceAction_fn::ctor_OnceImpl_Reduction_0(
             ret,
             rt::scoped(ReturnAction_OnceImpl::<Reduction, Reduction>::new_Reduction_ref((*this).value_)).0,
         );
@@ -3256,7 +3291,8 @@ impl ReturnAction<Local<SharedArrayBuffer>> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReturnAction_Impl<R, U> {
-    pub state_: shared_ptr<ReturnAction_Impl_State<R, U>, *mut ReturnAction_Impl_State<R, U>>,
+    pub state_: shared_ptr<ReturnAction_Impl_State<R, U>>,
+    pub _of: std::marker::PhantomData<(R, U)>,
 }
 
 impl<R: Copy, U: Copy> rt::Destroy for ReturnAction_Impl<R, U> {
@@ -3268,25 +3304,21 @@ impl<R: Copy, U: Copy> ReturnAction_Impl<R, U> {
     #[inline]
     pub unsafe fn internal_new_T_a5c11(p1: Self) -> Self {
         Self {
-            state_: shared_ptr::<ReturnAction_Impl_State<R, U>, *mut ReturnAction_Impl_State<R, U>>::__Cr_new_T_d58d3(
-                p1.state_,
-            ),
+            state_: <shared_ptr<ReturnAction_Impl_State<R, U>>>::__Cr_new_T_d58d3(p1.state_),
+            _of: std::marker::PhantomData,
         }
     }
 
     #[inline]
     pub unsafe fn internal_new_T_3d943(p1: Self) -> Self {
         Self {
-            state_: shared_ptr::<ReturnAction_Impl_State<R, U>, *mut ReturnAction_Impl_State<R, U>>::__Cr_new_T_d58d3(
-                p1.state_,
-            ),
+            state_: <shared_ptr<ReturnAction_Impl_State<R, U>>>::__Cr_new_T_d58d3(p1.state_),
+            _of: std::marker::PhantomData,
         }
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        shared_ptr::<ReturnAction_Impl_State<R, U>, *mut ReturnAction_Impl_State<R, U>>::dtor(&raw mut (*this).state_);
-    }
+    pub unsafe fn dtor(this: *mut Self) { <shared_ptr<ReturnAction_Impl_State<R, U>>>::dtor(&raw mut (*this).state_); }
 
     #[inline]
     pub unsafe fn call(self) -> U { (*self.state_.op_arrow()).value }
@@ -3303,7 +3335,7 @@ impl ReturnAction_Impl<i32, usize> {
         let p_1 = rt::operator_new(size_of::<ReturnAction_Impl_State<i32, usize>>())
             as *mut ReturnAction_Impl_State<i32, usize>;
         ReturnAction_Impl_State::<i32, usize>::ctor(p_1, input_value);
-        Self { state_: shared_ptr_State::__Cr_new_State_0_State_ptr_300_c0ef8(p_1) }
+        Self { state_: shared_ptr_State::__Cr_new_State_0_State_ptr_300_c0ef8(p_1), _of: std::marker::PhantomData }
     }
 }
 
@@ -3317,12 +3349,7 @@ impl ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer {
             p_1,
             input_value,
         );
-        Self {
-            state_: shared_ptr::<
-                ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer_State,
-                *mut ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer_State,
-            >::__Cr_new_State_0_State_ptr_300_141df(p_1),
-        }
+        Self { state_: <shared_ptr<ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer_State>>::__Cr_new_State_0_State_ptr_300_141df(p_1), _of: std::marker::PhantomData }
     }
 }
 
@@ -3333,10 +3360,10 @@ impl ReturnAction_Maybe_u32_Impl_Maybe_u32 {
             as *mut ReturnAction_Maybe_u32_Impl_Maybe_u32_State;
         ReturnAction_Maybe_u32_Impl_Maybe_u32_State::ctor_Maybe_u32_ref(p_1, input_value);
         Self {
-            state_: shared_ptr::<
-                ReturnAction_Maybe_u32_Impl_Maybe_u32_State,
-                *mut ReturnAction_Maybe_u32_Impl_Maybe_u32_State,
-            >::__Cr_new_State_0_State_ptr_300_448b4(p_1),
+            state_: <shared_ptr<ReturnAction_Maybe_u32_Impl_Maybe_u32_State>>::__Cr_new_State_0_State_ptr_300_448b4(
+                p_1,
+            ),
+            _of: std::marker::PhantomData,
         }
     }
 }
@@ -3467,8 +3494,8 @@ impl ReturnAction_Maybe_u32_Impl_Maybe_u32_State {
 #[derive(Clone, Copy)]
 pub struct ReturnAction_OnceImpl<R, U> {
     /// Move the input value to the heap and make it copyable.
-    pub input_value_: shared_ptr<R, *mut R>,
-    pub _of: std::marker::PhantomData<U>,
+    pub input_value_: shared_ptr<R>,
+    pub _of: std::marker::PhantomData<(R, U)>,
 }
 
 impl<R: Copy, U: Copy> rt::Destroy for ReturnAction_OnceImpl<R, U> {
@@ -3479,11 +3506,11 @@ impl<R: Copy, U: Copy> rt::Destroy for ReturnAction_OnceImpl<R, U> {
 impl<R: Copy, U: Copy> ReturnAction_OnceImpl<R, U> {
     #[inline]
     pub unsafe fn new(p1: Self) -> Self {
-        Self { input_value_: shared_ptr::<R, *mut R>::__Cr_new_T_d58d3(p1.input_value_), _of: std::marker::PhantomData }
+        Self { input_value_: <shared_ptr<R>>::__Cr_new_T_d58d3(p1.input_value_), _of: std::marker::PhantomData }
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { shared_ptr::<R, *mut R>::dtor(&raw mut (*this).input_value_); }
+    pub unsafe fn dtor(this: *mut Self) { <shared_ptr<R>>::dtor(&raw mut (*this).input_value_); }
 }
 
 pub type ReturnAction_Maybe_u32_OnceImpl_Maybe_u32 = ReturnAction_OnceImpl<Maybe<u32>, Maybe<u32>>;
@@ -3492,7 +3519,7 @@ impl ReturnAction_OnceImpl<i32, usize> {
     #[inline]
     pub unsafe fn new_i32_ref(input_value: i32) -> Self {
         Self {
-            input_value_: shared_ptr::<i32, *mut i32>::new_i32_0(rt::new_at(
+            input_value_: <shared_ptr<i32>>::new_i32_0(rt::new_at(
                 rt::operator_new(size_of::<i32>()) as *mut i32,
                 input_value,
             )),
@@ -3508,7 +3535,7 @@ impl ReturnAction_Maybe_u32_OnceImpl_Maybe_u32 {
     #[inline]
     pub unsafe fn new_Maybe_u32_ref(input_value: Maybe<u32>) -> Self {
         Self {
-            input_value_: shared_ptr_Maybe_u32::new_Maybe_u32_0(rt::new_at(
+            input_value_: <shared_ptr<Maybe<u32>>>::new_Maybe_u32_0(rt::new_at(
                 rt::operator_new(size_of::<Maybe<u32>>()) as *mut Maybe<u32>,
                 input_value,
             )),
@@ -3521,7 +3548,7 @@ impl ReturnAction_OnceImpl<Reduction, Reduction> {
     #[inline]
     pub unsafe fn new_Reduction_ref(input_value: Reduction) -> Self {
         Self {
-            input_value_: shared_ptr::<Reduction, *mut Reduction>::new_Reduction_0(rt::new_at(
+            input_value_: <shared_ptr<Reduction>>::new_Reduction_0(rt::new_at(
                 rt::operator_new(size_of::<Reduction>()) as *mut Reduction,
                 input_value,
             )),
@@ -3547,8 +3574,11 @@ impl DoDefaultAction {
     /// used in any function.
     /// NOLINT
     #[inline]
-    pub unsafe fn internal_to_Action_fn_fn_const_1263_2dfa7(ret: *mut testing_Action_fn_ac875, this: Self) {
-        *ret = testing_Action_fn_ac875::testing_new_41598();
+    pub unsafe fn internal_to_Action_fn_fn_const_1263_2dfa7(
+        ret: *mut Action<__Cr_function_8eaa9<*mut Isolate>>,
+        this: Self,
+    ) {
+        *ret = Action::<__Cr_function_8eaa9<*mut Isolate>>::testing_new_41598();
     }
 
     #[inline]

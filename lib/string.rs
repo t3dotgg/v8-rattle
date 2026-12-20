@@ -119,19 +119,17 @@ pub struct __padding<const _PaddingSize: usize> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct basic_string<_CharT, _Traits, T> {
+pub struct basic_string<_CharT, _Traits = char_traits_i8, T = string___short> {
     pub __rep_: basic_string___rep<_CharT, _Traits, T>,
     pub _of: std::marker::PhantomData<(_Traits, T)>,
 }
 
-pub type string = basic_string<i8, char_traits_i8, string___short>;
-
-impl rt::Destroy for string {
+impl rt::Destroy for basic_string<i8> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut string) { string::__Cr_dtor_8796b(this) }
+    unsafe fn destroy(this: *mut basic_string<i8>) { <basic_string<i8>>::__Cr_dtor_8796b(this) }
 }
 
-pub type u16string = basic_string<u16, char_traits_u16, u16string___short>;
+pub type u16string = basic_string<u16, char_traits_u16, basic_string___short<u16, char_traits_u16>>;
 
 pub type wstring = basic_string<i32, char_traits_i32, wstring___short>;
 
@@ -142,7 +140,7 @@ impl rt::Destroy for wstring {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct basic_string___long<_CharT, _Traits> {
+pub struct basic_string___long<_CharT, _Traits = char_traits_i8> {
     pub __data_: *mut _CharT,
     pub __size_: usize,
     pub bits: u64,
@@ -174,13 +172,12 @@ impl<_CharT: Copy, _Traits: Copy> basic_string___long<_CharT, _Traits> {
 }
 
 pub type string_Enum = u32;
-impl string {
-    pub const string_Enum___min_cap: string_Enum =
-        if (size_of::<basic_string___long<i8, char_traits_i8>>() - 1) / size_of::<i8>() > 2 {
-            ((size_of::<basic_string___long<i8, char_traits_i8>>() - 1) / size_of::<i8>()) as u32
-        } else {
-            2
-        };
+impl basic_string<i8> {
+    pub const string_Enum___min_cap: string_Enum = if (size_of::<basic_string___long<i8>>() - 1) / size_of::<i8>() > 2 {
+        ((size_of::<basic_string___long<i8>>() - 1) / size_of::<i8>()) as u32
+    } else {
+        2
+    };
 }
 
 pub type wstring_Enum = u32;
@@ -216,7 +213,7 @@ impl string___short {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct basic_string___short<_CharT, _Traits, const N: usize, const M: usize> {
+pub struct basic_string___short<_CharT, _Traits = char_traits_i32, const N: usize = 11, const M: usize = 1> {
     pub __data_: [_CharT; N],
     pub __padding_: __padding<M>,
     pub bits: u8,
@@ -237,13 +234,11 @@ impl<_CharT: Copy, _Traits: Copy, const N: usize, const M: usize> basic_string__
     pub unsafe fn set___is_long_(&mut self, value: u8) { rt::bits_set(&raw mut self.bits, 7, 1, value as u8) }
 }
 
-pub type u16string___short = basic_string___short<u16, char_traits_u16, 11, 1>;
-
 pub type wstring___short = basic_string___short<i32, char_traits_i32, 5, 3>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct basic_string___rep<_CharT, _Traits, T> {
+pub struct basic_string___rep<_CharT, _Traits = char_traits_i8, T = string___short> {
     pub __l: basic_string___long<_CharT, _Traits>,
     pub _of: std::marker::PhantomData<(_Traits, T)>,
 }
@@ -253,9 +248,7 @@ impl<_CharT: Copy, _Traits: Copy, T: Copy> basic_string___rep<_CharT, _Traits, T
     pub unsafe fn __s(&self) -> *mut T { &raw const *self as *mut T }
 }
 
-pub type string___rep = basic_string___rep<i8, char_traits_i8, string___short>;
-
-pub type u16string___rep = basic_string___rep<u16, char_traits_u16, u16string___short>;
+pub type u16string___rep = basic_string___rep<u16, char_traits_u16, basic_string___short<u16, char_traits_u16>>;
 
 pub type wstring___rep = basic_string___rep<i32, char_traits_i32, wstring___short>;
 
@@ -281,14 +274,13 @@ impl<_CharT: Copy, _Traits: Copy, T: Copy> basic_string___rep<_CharT, _Traits, T
 /// annotate the string with its size() at scope exit. The string has to be in a valid state at that point.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct basic_string___annotate_new_size<_CharT, _Traits, T> {
+pub struct basic_string___annotate_new_size<_CharT, _Traits = char_traits_i8, T = string___short> {
     pub __str_: *mut basic_string<_CharT, _Traits, T>,
     pub _of: std::marker::PhantomData<(_Traits, T)>,
 }
 
-pub type string___annotate_new_size = basic_string___annotate_new_size<i8, char_traits_i8, string___short>;
-
-pub type u16string___annotate_new_size = basic_string___annotate_new_size<u16, char_traits_u16, u16string___short>;
+pub type u16string___annotate_new_size =
+    basic_string___annotate_new_size<u16, char_traits_u16, basic_string___short<u16, char_traits_u16>>;
 
 pub type wstring___annotate_new_size = basic_string___annotate_new_size<i32, char_traits_i32, wstring___short>;
 
@@ -299,7 +291,7 @@ impl<_CharT: Copy, _Traits: Copy, T: Copy> basic_string___annotate_new_size<_Cha
     }
 }
 
-impl string {
+impl basic_string<i8> {
     /// Construct a string with the given allocator and enough storage to hold `__size` characters, but
     /// don't initialize the characters. The contents of the string, including the null terminator, must be
     /// initialized separately.
@@ -315,7 +307,7 @@ impl string {
 
     #[inline]
     pub unsafe fn ctor_allocator_i8_ref(this: *mut Self, __a: allocator<i8>) {
-        (*this).__rep_ = rt::zeroed!(string___rep);
+        (*this).__rep_ = rt::zeroed!(basic_string___rep<i8>);
     }
 
     #[inline]
@@ -334,7 +326,7 @@ impl string {
     #[inline]
     pub unsafe fn __Cr_ctor_string_ref_c350e(this: *mut Self, __str: *mut Self) {
         (*this).__rep_ = (*__str).__rep_;
-        (*__str).__rep_ = rt::zeroed!(string___rep);
+        (*__str).__rep_ = rt::zeroed!(basic_string___rep<i8>);
         if !Self::__Cr___is_long_const_a7063(this) {}
     }
 
@@ -410,14 +402,14 @@ impl string {
     pub unsafe fn __Cr_dtor_8796b(this: *mut Self) {
         Self::__Cr___reset_internal_buffer___rep_d0a54(
             this,
-            string___rep::new___uninitialized_tag(rt::zeroed!(__uninitialized_tag)),
+            <basic_string___rep<i8>>::new___uninitialized_tag(rt::zeroed!(__uninitialized_tag)),
         );
     }
 
     #[inline]
     pub unsafe fn to_string_view(this: *const Self) -> basic_string_view<i8, char_traits_i8> {
         basic_string_view::<i8, char_traits_i8>::new___assume_valid(
-            rt::zeroed!(basic_string_view___assume_valid<i8, char_traits_i8>),
+            rt::zeroed!(basic_string_view___assume_valid<i8>),
             Self::__Cr_data_const_40dc9(this),
             Self::__Cr_size_const_a6eef(this),
         )
@@ -837,7 +829,7 @@ impl string {
     #[inline]
     pub unsafe fn starts_with_string_view(this: *const Self, __sv: basic_string_view<i8, char_traits_i8>) -> bool {
         basic_string_view::<i8, char_traits_i8>::new___assume_valid(
-            rt::zeroed!(basic_string_view___assume_valid<i8, char_traits_i8>),
+            rt::zeroed!(basic_string_view___assume_valid<i8>),
             Self::__Cr_data_const_40dc9(this),
             Self::__Cr_size_const_a6eef(this),
         )
@@ -950,25 +942,22 @@ impl string {
         __alloc: *mut allocator<i8>,
         __size: usize,
         __min_capacity: usize,
-    ) -> basic_string___long<i8, char_traits_i8> {
+    ) -> basic_string___long<i8> {
         let buffer: __allocation_result<*mut i8> = rt::ok!(__allocate_at_least_allocator_i8(
             __alloc,
             Self::__Cr___align_allocation_size_usize_64001::<16, { Self::string_Enum___min_cap }>(__min_capacity)
         ));
-        basic_string___long::<i8, char_traits_i8>::new(buffer, __size)
+        <basic_string___long<i8>>::new(buffer, __size)
     }
 
     #[inline]
-    pub unsafe fn __allocate_long_buffer(
-        __alloc: *mut allocator<i8>,
-        __size: usize,
-    ) -> basic_string___long<i8, char_traits_i8> {
+    pub unsafe fn __allocate_long_buffer(__alloc: *mut allocator<i8>, __size: usize) -> basic_string___long<i8> {
         rt::ok!(Self::__allocate_long_buffer_usize(__alloc, __size, __size))
     }
 
     /// Replace the current buffer with __new_rep. Deallocate the old long buffer if it exists.
     #[inline]
-    pub unsafe fn __Cr___reset_internal_buffer___rep_d0a54(this: *mut Self, __new_rep: string___rep) {
+    pub unsafe fn __Cr___reset_internal_buffer___rep_d0a54(this: *mut Self, __new_rep: basic_string___rep<i8>) {
         if Self::__Cr___is_long_const_a7063(this) {
             allocator_traits::<allocator<i8>>::__Cr_deallocate_T_T_usize_80f13(
                 this as *mut allocator<i8>,
@@ -1097,7 +1086,7 @@ impl string {
         mut __first: istreambuf_iterator_i8,
         __last: istreambuf_iterator_i8,
     ) {
-        (*this).__rep_ = rt::zeroed!(string___rep);
+        (*this).__rep_ = rt::zeroed!(basic_string___rep<i8>);
         let mut guard =
             rt::room!(__exception_guard_exceptions<basic_string___init_with_sentinel_Lambda<istreambuf_iterator_i8>>);
         __Cr___make_exception_guard_T_135_f6fbb::<basic_string___init_with_sentinel_Lambda<istreambuf_iterator_i8>>(
@@ -1216,14 +1205,17 @@ impl string {
         __n_add: usize,
         __p_new_stuff: *const i8,
     ) {
-        let mut buffer: basic_string___long<i8, char_traits_i8> = rt::ok!(Self::__allocate_long_buffer_usize(
+        let mut buffer: basic_string___long<i8> = rt::ok!(Self::__allocate_long_buffer_usize(
             this as *mut allocator<i8>,
             0,
             rt::ok!(Self::__Cr___get_amortized_growth_capacity_usize_25756(this, __old_cap.wrapping_add(__delta_cap)))
         ));
         let old_p: *mut i8 = Self::__Cr___data_f7e7a(this);
-        let mut guard = rt::room!(__scope_guard<string___annotate_new_size>);
-        __make_scope_guard::<string___annotate_new_size>(&raw mut guard, string___annotate_new_size::new(this));
+        let mut guard = rt::room!(__scope_guard<basic_string___annotate_new_size<i8>>);
+        __make_scope_guard::<basic_string___annotate_new_size<i8>>(
+            &raw mut guard,
+            <basic_string___annotate_new_size<i8>>::new(this),
+        );
         if __n_copy != 0 {
             char_traits_i8::__Cr_copy_i8_ptr_i8_ptr_usize_cf16c(buffer.__data_, old_p, __n_copy);
         }
@@ -1240,7 +1232,7 @@ impl string {
         }
         buffer.__size_ = __n_copy.wrapping_add(__n_add).wrapping_add(sec_cp_sz);
         char_traits_i8::__Cr_assign_i8_ref_i8_ref_88412(buffer.__data_.add(buffer.__size_), 0);
-        Self::__Cr___reset_internal_buffer___rep_d0a54(this, string___rep::new(buffer));
+        Self::__Cr___reset_internal_buffer___rep_d0a54(this, <basic_string___rep<i8>>::new(buffer));
     }
 
     /// __grow_by is deprecated because it does not set the size. It may not update the size when the size is changed, and it
@@ -1256,7 +1248,7 @@ impl string {
         __n_del: usize,
         __n_add: usize,
     ) {
-        let mut buffer: basic_string___long<i8, char_traits_i8> = rt::ok!(Self::__allocate_long_buffer_usize(
+        let mut buffer: basic_string___long<i8> = rt::ok!(Self::__allocate_long_buffer_usize(
             this as *mut allocator<i8>,
             0,
             rt::ok!(Self::__Cr___get_amortized_growth_capacity_usize_25756(this, __old_cap.wrapping_add(__delta_cap)))
@@ -1276,7 +1268,7 @@ impl string {
         // This is -1 to make sure the caller sets the size properly, since old versions of this function didn't set the size
         // at all.
         buffer.__size_ = usize::MAX;
-        Self::__Cr___reset_internal_buffer___rep_d0a54(this, string___rep::new(buffer));
+        Self::__Cr___reset_internal_buffer___rep_d0a54(this, <basic_string___rep<i8>>::new(buffer));
     }
 
     #[inline]
@@ -1289,8 +1281,11 @@ impl string {
         __n_del: usize,
         __n_add: usize,
     ) {
-        let mut guard = rt::room!(__scope_guard<string___annotate_new_size>);
-        __make_scope_guard::<string___annotate_new_size>(&raw mut guard, string___annotate_new_size::new(this));
+        let mut guard = rt::room!(__scope_guard<basic_string___annotate_new_size<i8>>);
+        __make_scope_guard::<basic_string___annotate_new_size<i8>>(
+            &raw mut guard,
+            <basic_string___annotate_new_size<i8>>::new(this),
+        );
         rt::ok!(Self::__Cr___grow_by_usize_usize_usize_usize_usize_usize_7ddf1(
             this,
             __old_cap,
@@ -1324,8 +1319,11 @@ impl string {
             );
             return this;
         }
-        let mut guard = rt::room!(__scope_guard<string___annotate_new_size>);
-        __make_scope_guard::<string___annotate_new_size>(&raw mut guard, string___annotate_new_size::new(this));
+        let mut guard = rt::room!(__scope_guard<basic_string___annotate_new_size<i8>>);
+        __make_scope_guard::<basic_string___annotate_new_size<i8>>(
+            &raw mut guard,
+            <basic_string___annotate_new_size<i8>>::new(this),
+        );
         let p: *mut i8 = Self::__get_long_pointer(this);
         Self::__set_long_size(this, __n);
         char_traits_i8::__Cr_copy_i8_ptr_i8_ptr_usize_cf16c(p, __s, __n);
@@ -1350,8 +1348,11 @@ impl string {
             );
             return this;
         }
-        let mut guard = rt::room!(__scope_guard<string___annotate_new_size>);
-        __make_scope_guard::<string___annotate_new_size>(&raw mut guard, string___annotate_new_size::new(this));
+        let mut guard = rt::room!(__scope_guard<basic_string___annotate_new_size<i8>>);
+        __make_scope_guard::<basic_string___annotate_new_size<i8>>(
+            &raw mut guard,
+            <basic_string___annotate_new_size<i8>>::new(this),
+        );
         let p: *mut i8 = Self::__Cr___get_short_pointer_6e53c(this);
         Self::__Cr___set_short_size_usize_87f44(this, __n);
         char_traits_i8::__Cr_copy_i8_ptr_i8_ptr_usize_cf16c(p, __s, __n);
@@ -1434,8 +1435,11 @@ impl string {
                 Self::__Cr_size_const_a6eef(__str),
             );
         }
-        let mut guard = rt::room!(__scope_guard<string___annotate_new_size>);
-        __make_scope_guard::<string___annotate_new_size>(&raw mut guard, string___annotate_new_size::new(this));
+        let mut guard = rt::room!(__scope_guard<basic_string___annotate_new_size<i8>>);
+        __make_scope_guard::<basic_string___annotate_new_size<i8>>(
+            &raw mut guard,
+            <basic_string___annotate_new_size<i8>>::new(this),
+        );
         (*this).__rep_ = (*__str).__rep_;
         this
     }
@@ -1445,7 +1449,7 @@ impl string {
         if Self::__Cr___is_long_const_a7063(this) {
             Self::__Cr___reset_internal_buffer___rep_d0a54(
                 this,
-                string___rep::new___short(rt::zeroed!(string___short)),
+                <basic_string___rep<i8>>::new___short(rt::zeroed!(string___short)),
             );
         }
         let str_was_short: bool = !Self::__Cr___is_long_const_a7063(__str);
@@ -1996,10 +2000,10 @@ impl string {
         if __requested_capacity <= Self::__Cr_capacity_const_ace72(this) {
             return;
         }
-        rt::local!(g, string___annotation_guard);
-        string___annotation_guard::ctor(g, this);
+        rt::local!(g, basic_string___annotation_guard<i8>);
+        <basic_string___annotation_guard<i8>>::ctor(g, this);
         let _g = rt::guard(g);
-        let buffer: basic_string___long<i8, char_traits_i8> = Self::__allocate_long_buffer_usize(
+        let buffer: basic_string___long<i8> = Self::__allocate_long_buffer_usize(
             this as *mut allocator<i8>,
             Self::__Cr_size_const_a6eef(this),
             __requested_capacity,
@@ -2009,7 +2013,7 @@ impl string {
             Self::__Cr_data_2ff9e(this),
             buffer.__size_.wrapping_add(1),
         );
-        Self::__Cr___reset_internal_buffer___rep_d0a54(this, string___rep::new(buffer));
+        Self::__Cr___reset_internal_buffer___rep_d0a54(this, <basic_string___rep<i8>>::new(buffer));
     }
 
     #[inline]
@@ -2052,7 +2056,7 @@ impl string {
     pub unsafe fn swap(this: *mut Self, __str: *mut Self) {
         if !Self::__Cr___is_long_const_a7063(this) {}
         if this != __str && !Self::__Cr___is_long_const_a7063(__str) {}
-        __Cr_swap_T_T_41_4e003::<string___rep>(&raw mut (*this).__rep_, &raw mut (*__str).__rep_);
+        __Cr_swap_T_T_41_4e003::<basic_string___rep<i8>>(&raw mut (*this).__rep_, &raw mut (*__str).__rep_);
         if !Self::__Cr___is_long_const_a7063(this) {}
         if this != __str && !Self::__Cr___is_long_const_a7063(__str) {}
     }
@@ -3345,12 +3349,10 @@ impl wstring {
 /// state at that point, so `size()` can be called safely.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct basic_string___annotation_guard<_CharT, _Traits, T> {
+pub struct basic_string___annotation_guard<_CharT, _Traits = char_traits_i8, T = string___short> {
     pub __str_: *mut basic_string<_CharT, _Traits, T>,
     pub _of: std::marker::PhantomData<(_Traits, T)>,
 }
-
-pub type string___annotation_guard = basic_string___annotation_guard<i8, char_traits_i8, string___short>;
 
 impl<_CharT: Copy, _Traits: Copy, T: Copy> rt::Destroy for basic_string___annotation_guard<_CharT, _Traits, T> {
     #[inline(always)]
@@ -3359,7 +3361,8 @@ impl<_CharT: Copy, _Traits: Copy, T: Copy> rt::Destroy for basic_string___annota
     }
 }
 
-pub type u16string___annotation_guard = basic_string___annotation_guard<u16, char_traits_u16, u16string___short>;
+pub type u16string___annotation_guard =
+    basic_string___annotation_guard<u16, char_traits_u16, basic_string___short<u16, char_traits_u16>>;
 
 pub type wstring___annotation_guard = basic_string___annotation_guard<i32, char_traits_i32, wstring___short>;
 
@@ -3371,12 +3374,12 @@ impl<_CharT: Copy, _Traits: Copy, T: Copy> basic_string___annotation_guard<_Char
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
-impl string {
+impl basic_string<i8> {
     #[inline]
     pub unsafe fn __addr_in_range<_Tp: Copy>(this: *const Self, __v: *const _Tp) -> bool {
         __is_pointer_in_range_i8_ptr::<_Tp>(
-            string::__Cr_data_const_40dc9(this),
-            string::__Cr_data_const_40dc9(this).add(string::__Cr_size_const_a6eef(this)).add(1),
+            <basic_string<i8>>::__Cr_data_const_40dc9(this),
+            <basic_string<i8>>::__Cr_data_const_40dc9(this).add(<basic_string<i8>>::__Cr_size_const_a6eef(this)).add(1),
             __v,
         )
     }
@@ -3385,23 +3388,23 @@ impl string {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct basic_string___init_with_sentinel_Lambda<_InputIterator> {
-    pub this_: *mut string,
+    pub this_: *mut basic_string<i8>,
     pub _of: std::marker::PhantomData<_InputIterator>,
 }
 
 impl basic_string___init_with_sentinel_Lambda<istreambuf_iterator_i8> {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        string::__Cr___reset_internal_buffer___rep_d0a54(
+        <basic_string<i8>>::__Cr___reset_internal_buffer___rep_d0a54(
             (*this).this_,
-            string___rep::new___short(rt::zeroed!(string___short)),
+            <basic_string___rep<i8>>::new___short(rt::zeroed!(string___short)),
         );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct basic_string___init_with_size_Lambda<_CharT, _Traits, _InputIterator, T> {
+pub struct basic_string___init_with_size_Lambda<_CharT, _Traits, _InputIterator, T = string___short> {
     pub this_: *mut basic_string<_CharT, _Traits, T>,
     pub _of: std::marker::PhantomData<(_Traits, _InputIterator, T)>,
 }
@@ -3410,38 +3413,38 @@ pub type wstring___init_with_size_i8_ptr_i8_ptr_Lambda =
     basic_string___init_with_size_Lambda<i32, char_traits_i32, *mut i8, wstring___short>;
 
 pub type string___init_with_size_const_u8_ptr_const_u8_ptr_Lambda =
-    basic_string___init_with_size_Lambda<i8, char_traits_i8, *const u8, string___short>;
+    basic_string___init_with_size_Lambda<i8, char_traits_i8, *const u8>;
 
 pub type string___init_with_size_db41_Lambda =
-    basic_string___init_with_size_Lambda<i8, char_traits_i8, __wrap_iter<*const i8>, string___short>;
+    basic_string___init_with_size_Lambda<i8, char_traits_i8, __wrap_iter<*const i8>>;
 
 pub type string___init_with_size_cd14_Lambda =
-    basic_string___init_with_size_Lambda<i8, char_traits_i8, __wrap_iter<*const u8>, string___short>;
+    basic_string___init_with_size_Lambda<i8, char_traits_i8, __wrap_iter<*const u8>>;
 
 pub type string___init_with_size_5457_Lambda =
-    basic_string___init_with_size_Lambda<i8, char_traits_i8, __wrap_iter<*mut u8>, string___short>;
+    basic_string___init_with_size_Lambda<i8, char_traits_i8, __wrap_iter<*mut u8>>;
 
 pub type string___init_with_size_const_i8_ptr_const_i8_ptr_Lambda =
-    basic_string___init_with_size_Lambda<i8, char_traits_i8, *const i8, string___short>;
+    basic_string___init_with_size_Lambda<i8, char_traits_i8, *const i8>;
 
 pub type string___init_with_size_i8_ptr_i8_ptr_Lambda =
-    basic_string___init_with_size_Lambda<i8, char_traits_i8, *mut i8, string___short>;
+    basic_string___init_with_size_Lambda<i8, char_traits_i8, *mut i8>;
 
 pub type string___init_with_size_b135_Lambda =
-    basic_string___init_with_size_Lambda<i8, char_traits_i8, __wrap_iter<*mut i8>, string___short>;
+    basic_string___init_with_size_Lambda<i8, char_traits_i8, __wrap_iter<*mut i8>>;
 
 pub type u16string___init_with_size_u16_ptr_u16_ptr_Lambda =
-    basic_string___init_with_size_Lambda<u16, char_traits_u16, *mut u16, u16string___short>;
+    basic_string___init_with_size_Lambda<u16, char_traits_u16, *mut u16, basic_string___short<u16, char_traits_u16>>;
 
 pub type u16string___init_with_size_const_i8_ptr_const_i8_ptr_Lambda =
-    basic_string___init_with_size_Lambda<u16, char_traits_u16, *const i8, u16string___short>;
+    basic_string___init_with_size_Lambda<u16, char_traits_u16, *const i8, basic_string___short<u16, char_traits_u16>>;
 
-impl<_InputIterator: Copy> basic_string___init_with_size_Lambda<i8, char_traits_i8, _InputIterator, string___short> {
+impl<_InputIterator: Copy> basic_string___init_with_size_Lambda<i8, char_traits_i8, _InputIterator> {
     #[inline]
     pub unsafe fn __Cr_call_const_48f23(this: *const Self) {
-        string::__Cr___reset_internal_buffer___rep_d0a54(
+        <basic_string<i8>>::__Cr___reset_internal_buffer___rep_d0a54(
             (*this).this_,
-            string___rep::new___short(rt::zeroed!(string___short)),
+            <basic_string___rep<i8>>::new___short(rt::zeroed!(string___short)),
         );
     }
 }
@@ -3459,41 +3462,50 @@ impl wstring___init_with_size_i8_ptr_i8_ptr_Lambda {
 // operator==
 
 #[inline]
-pub unsafe fn op_eq_i8_char_traits_i8_allocator_i8_string_ref(__lhs: *const string, __rhs: *const string) -> bool {
-    let lhs_sz: usize = string::__Cr_size_const_a6eef(__lhs);
-    lhs_sz == string::__Cr_size_const_a6eef(__rhs)
+pub unsafe fn op_eq_i8_char_traits_i8_allocator_i8_string_ref(
+    __lhs: *const basic_string<i8>,
+    __rhs: *const basic_string<i8>,
+) -> bool {
+    let lhs_sz: usize = <basic_string<i8>>::__Cr_size_const_a6eef(__lhs);
+    lhs_sz == <basic_string<i8>>::__Cr_size_const_a6eef(__rhs)
         && char_traits_i8::__Cr_compare_i8_ptr_i8_ptr_usize_13fc9(
-            string::__Cr_data_const_40dc9(__lhs),
-            string::__Cr_data_const_40dc9(__rhs),
+            <basic_string<i8>>::__Cr_data_const_40dc9(__lhs),
+            <basic_string<i8>>::__Cr_data_const_40dc9(__rhs),
             lhs_sz,
         ) == 0
 }
 
 #[inline]
-pub unsafe fn op_eq_i8_char_traits_i8_allocator_i8(__lhs: *const string, __rhs: *const i8) -> bool {
+pub unsafe fn op_eq_i8_char_traits_i8_allocator_i8(__lhs: *const basic_string<i8>, __rhs: *const i8) -> bool {
     rt::check!(!__rhs.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"string:3510: libc++ Hardening assertion __rhs != nullptr failed: operator==(basic_string, char*): received nullptr\n".as_ptr()));
     let rhs_len: usize = char_traits_i8::__Cr_length_i8_ptr_3c4ac(__rhs);
-    if rhs_len != string::__Cr_size_const_a6eef(__lhs) {
+    if rhs_len != <basic_string<i8>>::__Cr_size_const_a6eef(__lhs) {
         return false;
     }
-    rt::ok!(string::compare_usize_usize_i8_ptr_usize_const(__lhs, 0, usize::MAX, __rhs, rhs_len), rt::uncaught()) == 0
+    rt::ok!(
+        <basic_string<i8>>::compare_usize_usize_i8_ptr_usize_const(__lhs, 0, usize::MAX, __rhs, rhs_len),
+        rt::uncaught()
+    ) == 0
 }
 
 #[inline]
 pub unsafe fn op_cmp_i8_char_traits_i8_allocator_i8_string_ref(
-    __lhs: *const string,
-    __rhs: *const string,
+    __lhs: *const basic_string<i8>,
+    __rhs: *const basic_string<i8>,
 ) -> strong_ordering {
     __Cr_op_cmp_i8_char_traits_i8_string_view_string_view_766_c25cf(
-        string::to_string_view(__lhs),
-        string::to_string_view(__rhs),
+        <basic_string<i8>>::to_string_view(__lhs),
+        <basic_string<i8>>::to_string_view(__rhs),
     )
 }
 
 #[inline]
-pub unsafe fn op_cmp_i8_char_traits_i8_allocator_i8(__lhs: *const string, __rhs: *const i8) -> strong_ordering {
+pub unsafe fn op_cmp_i8_char_traits_i8_allocator_i8(
+    __lhs: *const basic_string<i8>,
+    __rhs: *const i8,
+) -> strong_ordering {
     __Cr_op_cmp_i8_char_traits_i8_string_view_string_view_766_c25cf(
-        string::to_string_view(__lhs),
+        <basic_string<i8>>::to_string_view(__lhs),
         basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_5b92d(__rhs),
     )
 }
@@ -3504,19 +3516,19 @@ pub unsafe fn op_cmp_i8_char_traits_i8_allocator_i8(__lhs: *const string, __rhs:
 
 #[inline]
 pub unsafe fn __concatenate_strings_i8_char_traits_i8_allocator_i8(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     __alloc: allocator<i8>,
     __str1: basic_string_view<i8, char_traits_i8>,
     __str2: basic_string_view<i8, char_traits_i8>,
 ) {
-    string::ctor___uninitialized_size_tag_usize_allocator_i8_ref(
+    <basic_string<i8>>::ctor___uninitialized_size_tag_usize_allocator_i8_ref(
         ret,
         rt::zeroed!(__uninitialized_size_tag),
         __str1.size().wrapping_add(__str2.size()),
         allocator_traits::<allocator<i8>>::select_on_container_copy_construction(__alloc),
     );
     let _r = rt::guard(ret);
-    let ptr: *mut i8 = string::__Cr___data_f7e7a(ret);
+    let ptr: *mut i8 = <basic_string<i8>>::__Cr___data_f7e7a(ret);
     char_traits_i8::__Cr_copy_i8_ptr_i8_ptr_usize_cf16c(ptr, __str1.data(), __str1.size());
     char_traits_i8::__Cr_copy_i8_ptr_i8_ptr_usize_cf16c(ptr.add(__str1.size()), __str2.data(), __str2.size());
     char_traits_i8::__Cr_assign_i8_ref_i8_ref_88412(ptr.add(__str1.size().wrapping_add(__str2.size())), 0);
@@ -3525,79 +3537,87 @@ pub unsafe fn __concatenate_strings_i8_char_traits_i8_allocator_i8(
 
 #[inline]
 pub unsafe fn op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3667(
-    ret: *mut string,
-    __lhs: *const string,
-    __rhs: *const string,
+    ret: *mut basic_string<i8>,
+    __lhs: *const basic_string<i8>,
+    __rhs: *const basic_string<i8>,
 ) {
     __concatenate_strings_i8_char_traits_i8_allocator_i8(
         ret,
-        string::get_allocator(__lhs),
-        string::to_string_view(__lhs),
-        string::to_string_view(__rhs),
+        <basic_string<i8>>::get_allocator(__lhs),
+        <basic_string<i8>>::to_string_view(__lhs),
+        <basic_string<i8>>::to_string_view(__rhs),
     );
 }
 
 #[inline]
-pub unsafe fn op_add_i8_char_traits_i8_allocator_i8(ret: *mut string, __lhs: *const i8, __rhs: *const string) {
+pub unsafe fn op_add_i8_char_traits_i8_allocator_i8(
+    ret: *mut basic_string<i8>,
+    __lhs: *const i8,
+    __rhs: *const basic_string<i8>,
+) {
     __concatenate_strings_i8_char_traits_i8_allocator_i8(
         ret,
-        string::get_allocator(__rhs),
+        <basic_string<i8>>::get_allocator(__rhs),
         basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_5b92d(__lhs),
-        string::to_string_view(__rhs),
+        <basic_string<i8>>::to_string_view(__rhs),
     );
 }
 
 #[inline]
 pub unsafe fn op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
-    ret: *mut string,
-    __lhs: *const string,
+    ret: *mut basic_string<i8>,
+    __lhs: *const basic_string<i8>,
     __rhs: *const i8,
 ) {
     __concatenate_strings_i8_char_traits_i8_allocator_i8(
         ret,
-        string::get_allocator(__lhs),
-        string::to_string_view(__lhs),
+        <basic_string<i8>>::get_allocator(__lhs),
+        <basic_string<i8>>::to_string_view(__lhs),
         basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_5b92d(__rhs),
     );
 }
 
 #[inline]
 pub unsafe fn op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
-    ret: *mut string,
-    __lhs: *mut string,
-    __rhs: *const string,
+    ret: *mut basic_string<i8>,
+    __lhs: *mut basic_string<i8>,
+    __rhs: *const basic_string<i8>,
 ) {
-    string::__Cr_ctor_string_ref_c350e(ret, string::append_string_ref(__lhs, __rhs));
+    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(ret, <basic_string<i8>>::append_string_ref(__lhs, __rhs));
 }
 
 #[inline]
 pub unsafe fn op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
-    ret: *mut string,
-    __lhs: *mut string,
-    __rhs: *mut string,
+    ret: *mut basic_string<i8>,
+    __lhs: *mut basic_string<i8>,
+    __rhs: *mut basic_string<i8>,
 ) {
-    string::__Cr_ctor_string_ref_c350e(ret, string::append_string_ref(__lhs, __rhs));
+    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(ret, <basic_string<i8>>::append_string_ref(__lhs, __rhs));
 }
 
 #[inline]
-pub unsafe fn op_add_i8_char_traits_i8_allocator_i8_3740(ret: *mut string, __lhs: *const i8, __rhs: *mut string) {
-    string::__Cr_ctor_string_ref_c350e(ret, string::insert(__rhs, 0, __lhs));
+pub unsafe fn op_add_i8_char_traits_i8_allocator_i8_3740(
+    ret: *mut basic_string<i8>,
+    __lhs: *const i8,
+    __rhs: *mut basic_string<i8>,
+) {
+    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(ret, <basic_string<i8>>::insert(__rhs, 0, __lhs));
 }
 
 #[inline]
 pub unsafe fn op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-    ret: *mut string,
-    __lhs: *mut string,
+    ret: *mut basic_string<i8>,
+    __lhs: *mut basic_string<i8>,
     __rhs: *const i8,
 ) {
-    string::__Cr_ctor_string_ref_c350e(ret, string::append(__lhs, __rhs));
+    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(ret, <basic_string<i8>>::append(__lhs, __rhs));
 }
 
 // swap
 
 #[inline]
-pub unsafe fn swap_i8_char_traits_i8_allocator_i8(__lhs: *mut string, __rhs: *mut string) {
-    string::swap(__lhs, __rhs);
+pub unsafe fn swap_i8_char_traits_i8_allocator_i8(__lhs: *mut basic_string<i8>, __rhs: *mut basic_string<i8>) {
+    <basic_string<i8>>::swap(__lhs, __rhs);
 }
 
 #[repr(C)]
@@ -3608,10 +3628,10 @@ pub struct __string_hash_i8_allocator_i8 {
 
 impl __string_hash_i8_allocator_i8 {
     #[inline]
-    pub unsafe fn call(self, __val: *const string) -> usize {
+    pub unsafe fn call(self, __val: *const basic_string<i8>) -> usize {
         __do_string_hash(
-            string::__Cr_data_const_40dc9(__val),
-            string::__Cr_data_const_40dc9(__val).add(string::__Cr_size_const_a6eef(__val)),
+            <basic_string<i8>>::__Cr_data_const_40dc9(__val),
+            <basic_string<i8>>::__Cr_data_const_40dc9(__val).add(<basic_string<i8>>::__Cr_size_const_a6eef(__val)),
         )
     }
 }
@@ -3624,6 +3644,6 @@ pub struct hash_string {
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn lits(ret: *mut string, __str: *const i8, __len: usize) {
-    string::ctor_i8_ptr(ret, __str, __len, rt::zeroed!(allocator<i8>));
+pub unsafe fn lits(ret: *mut basic_string<i8>, __str: *const i8, __len: usize) {
+    <basic_string<i8>>::ctor_i8_ptr(ret, __str, __len, rt::zeroed!(allocator<i8>));
 }

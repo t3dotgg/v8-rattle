@@ -29,7 +29,7 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_Handle_FixedArray;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::opaque::{ClearFreedMemoryModeTag, HeapObjectSizeTag};
 use crate::src::api::api::Utils;
@@ -69,7 +69,7 @@ use crate::src::objects::casting::{
     internal_Cast_T_SourceLocation_520_cef79, internal_Cast_Tagged_Object_SourceLocation_520_19179,
 };
 use crate::src::objects::contexts::Context;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, kDefaultMode};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_object::{
     HeapObject, IsFixedArray_Tagged_HeapObject, IsFreeSpaceOrFiller, IsJSFunction, IsJSObject,
@@ -191,7 +191,7 @@ impl MarkCompactTest_Promotion_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -204,7 +204,7 @@ impl MarkCompactTest_Promotion_Test {
                             _of: std::marker::PhantomData,
                         },
                         49,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -234,7 +234,7 @@ impl MarkCompactTest_Promotion_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -247,7 +247,7 @@ impl MarkCompactTest_Promotion_Test {
                             _of: std::marker::PhantomData,
                         },
                         52,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -269,14 +269,14 @@ pub static MarkCompactTest_Promotion_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_MarkCompactTest_Promotion_Test_test_info_() {
     *MarkCompactTest_Promotion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bc10);
-        string::ctor_0(t_1.p(), c"MarkCompactTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkCompactTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"Promotion".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 35);
             t_2.live()
@@ -494,7 +494,7 @@ impl MarkCompactTest_MarkCompactCollector_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_4, Message);
-                        rt::temp!(t_7, string);
+                        rt::temp!(t_7, basic_string<i8>);
                         rt::temp!(t_6, AssertHelper);
                         Message::ctor(t_4.p());
                         let a_5 = t_4.live() as *const Message;
@@ -507,7 +507,7 @@ impl MarkCompactTest_MarkCompactCollector_Test {
                                 _of: std::marker::PhantomData,
                             },
                             113,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_7.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -628,7 +628,7 @@ impl MarkCompactTest_MarkCompactCollector_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_11, Message);
-                        rt::temp!(t_14, string);
+                        rt::temp!(t_14, basic_string<i8>);
                         rt::temp!(t_13, AssertHelper);
                         Message::ctor(t_11.p());
                         let a_12 = t_11.live() as *const Message;
@@ -641,7 +641,7 @@ impl MarkCompactTest_MarkCompactCollector_Test {
                                 _of: std::marker::PhantomData,
                             },
                             133,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_14.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -711,14 +711,14 @@ pub static MarkCompactTest_MarkCompactCollector_Test_test_info_: rt::Late<*mut T
 
 pub unsafe fn start_MarkCompactTest_MarkCompactCollector_Test_test_info_() {
     *MarkCompactTest_MarkCompactCollector_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_9695_99695);
-        string::ctor_0(t_1.p(), c"MarkCompactTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkCompactTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"MarkCompactCollector".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 55);
             t_2.live()
@@ -830,7 +830,7 @@ impl MarkCompactTest_DoNotEvacuatePinnedPages_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -843,7 +843,7 @@ impl MarkCompactTest_DoNotEvacuatePinnedPages_Test {
                             _of: std::marker::PhantomData,
                         },
                         161,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -879,7 +879,7 @@ impl MarkCompactTest_DoNotEvacuatePinnedPages_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -892,7 +892,7 @@ impl MarkCompactTest_DoNotEvacuatePinnedPages_Test {
                             _of: std::marker::PhantomData,
                         },
                         166,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -997,14 +997,14 @@ pub static MarkCompactTest_DoNotEvacuatePinnedPages_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_MarkCompactTest_DoNotEvacuatePinnedPages_Test_test_info_() {
     *MarkCompactTest_DoNotEvacuatePinnedPages_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1e53);
-        string::ctor_0(t_1.p(), c"MarkCompactTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkCompactTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"DoNotEvacuatePinnedPages".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 141);
             t_2.live()
@@ -1103,7 +1103,7 @@ impl MarkCompactTest_Regress5829_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1116,7 +1116,7 @@ impl MarkCompactTest_Regress5829_Test {
                             _of: std::marker::PhantomData,
                         },
                         203,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1134,7 +1134,7 @@ impl MarkCompactTest_Regress5829_Test {
         if IncrementalMarking::IsStopped(marking) {
             Heap::StartIncrementalMarking(
                 heap,
-                Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kNoFlags),
+                <Flags<u8>>::base_new_T_a7beb(gc_flag::kNoFlags),
                 garbage_collection_reason::kTesting,
                 kNoGCCallbackFlags,
                 garbage_collector::MARK_COMPACTOR,
@@ -1150,7 +1150,7 @@ impl MarkCompactTest_Regress5829_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1163,7 +1163,7 @@ impl MarkCompactTest_Regress5829_Test {
                             _of: std::marker::PhantomData,
                         },
                         208,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1188,7 +1188,7 @@ impl MarkCompactTest_Regress5829_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -1201,7 +1201,7 @@ impl MarkCompactTest_Regress5829_Test {
                             _of: std::marker::PhantomData,
                         },
                         209,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1259,7 +1259,7 @@ impl MarkCompactTest_Regress5829_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_13, Message);
-                        rt::temp!(t_16, string);
+                        rt::temp!(t_16, basic_string<i8>);
                         rt::temp!(t_15, AssertHelper);
                         Message::ctor(t_13.p());
                         let a_14 = t_13.live() as *const Message;
@@ -1272,7 +1272,7 @@ impl MarkCompactTest_Regress5829_Test {
                                 _of: std::marker::PhantomData,
                             },
                             220,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_16.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1296,14 +1296,14 @@ pub static MarkCompactTest_Regress5829_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_MarkCompactTest_Regress5829_Test_test_info_() {
     *MarkCompactTest_Regress5829_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_17bd);
-        string::ctor_0(t_1.p(), c"MarkCompactTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkCompactTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"Regress5829".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 191);
             t_2.live()
@@ -1399,7 +1399,7 @@ impl MarkCompactTest_IncrementalMarkingUsingTasks_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1412,7 +1412,7 @@ impl MarkCompactTest_IncrementalMarkingUsingTasks_Test {
                             _of: std::marker::PhantomData,
                         },
                         234,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1429,7 +1429,7 @@ impl MarkCompactTest_IncrementalMarkingUsingTasks_Test {
         }
         Heap::StartIncrementalMarking(
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
-            Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(gc_flag::kNoFlags),
             garbage_collection_reason::kTesting,
             kNoGCCallbackFlags,
             garbage_collector::MARK_COMPACTOR,
@@ -1444,7 +1444,7 @@ impl MarkCompactTest_IncrementalMarkingUsingTasks_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1457,7 +1457,7 @@ impl MarkCompactTest_IncrementalMarkingUsingTasks_Test {
                             _of: std::marker::PhantomData,
                         },
                         238,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1488,7 +1488,7 @@ impl MarkCompactTest_IncrementalMarkingUsingTasks_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_9, Message);
-                        rt::temp!(t_12, string);
+                        rt::temp!(t_12, basic_string<i8>);
                         rt::temp!(t_11, AssertHelper);
                         Message::ctor(t_9.p());
                         let a_10 = t_9.live() as *const Message;
@@ -1501,7 +1501,7 @@ impl MarkCompactTest_IncrementalMarkingUsingTasks_Test {
                                 _of: std::marker::PhantomData,
                             },
                             241,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_12.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1527,7 +1527,7 @@ impl MarkCompactTest_IncrementalMarkingUsingTasks_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -1540,7 +1540,7 @@ impl MarkCompactTest_IncrementalMarkingUsingTasks_Test {
                             _of: std::marker::PhantomData,
                         },
                         243,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1562,14 +1562,14 @@ pub static MarkCompactTest_IncrementalMarkingUsingTasks_Test_test_info_: rt::Lat
 
 pub unsafe fn start_MarkCompactTest_IncrementalMarkingUsingTasks_Test_test_info_() {
     *MarkCompactTest_IncrementalMarkingUsingTasks_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_aee8);
-        string::ctor_0(t_1.p(), c"MarkCompactTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkCompactTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"IncrementalMarkingUsingTasks".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 224);
             t_2.live()
@@ -1705,14 +1705,14 @@ pub static MarkCompactTest_ConcurrentMarkingMarkedBytes_Test_test_info_: rt::Lat
 
 pub unsafe fn start_MarkCompactTest_ConcurrentMarkingMarkedBytes_Test_test_info_() {
     *MarkCompactTest_ConcurrentMarkingMarkedBytes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0e91);
-        string::ctor_0(t_1.p(), c"MarkCompactTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkCompactTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"ConcurrentMarkingMarkedBytes".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 246);
             t_2.live()
@@ -1821,11 +1821,11 @@ pub static MarkCompactPlatformTest_ConcurrentMarkingStoppedOnTeardown_Test_test_
 
 pub unsafe fn start_MarkCompactPlatformTest_ConcurrentMarkingStoppedOnTeardown_Test_test_info_() {
     *MarkCompactPlatformTest_ConcurrentMarkingStoppedOnTeardown_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ee4e);
-        string::ctor_0(t_1.p(), c"MarkCompactPlatformTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkCompactPlatformTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConcurrentMarkingStoppedOnTeardown".as_ptr(),
@@ -1835,7 +1835,7 @@ pub unsafe fn start_MarkCompactPlatformTest_ConcurrentMarkingStoppedOnTeardown_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1890,7 +1890,7 @@ pub unsafe fn CheckInvariantsOfAbortedPage(page: *mut NormalPage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_1, Message);
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 rt::temp!(t_3, AssertHelper);
                 Message::ctor(t_1.p());
                 let a_2 = t_1.live() as *const Message;
@@ -1903,7 +1903,7 @@ pub unsafe fn CheckInvariantsOfAbortedPage(page: *mut NormalPage) {
                         _of: std::marker::PhantomData,
                     },
                     306,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_4.p(),
                             &raw const gtest_are_.assertion_result,
@@ -1927,7 +1927,7 @@ pub unsafe fn CheckInvariantsOfAbortedPage(page: *mut NormalPage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_5, Message);
-                rt::temp!(t_8, string);
+                rt::temp!(t_8, basic_string<i8>);
                 rt::temp!(t_7, AssertHelper);
                 Message::ctor(t_5.p());
                 let a_6 = t_5.live() as *const Message;
@@ -1940,7 +1940,7 @@ pub unsafe fn CheckInvariantsOfAbortedPage(page: *mut NormalPage) {
                         _of: std::marker::PhantomData,
                     },
                     307,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_8.p(),
                             &raw const gtest_are_.assertion_result,
@@ -1964,7 +1964,7 @@ pub unsafe fn CheckInvariantsOfAbortedPage(page: *mut NormalPage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_9, Message);
-                rt::temp!(t_12, string);
+                rt::temp!(t_12, basic_string<i8>);
                 rt::temp!(t_11, AssertHelper);
                 Message::ctor(t_9.p());
                 let a_10 = t_9.live() as *const Message;
@@ -1977,7 +1977,7 @@ pub unsafe fn CheckInvariantsOfAbortedPage(page: *mut NormalPage) {
                         _of: std::marker::PhantomData,
                     },
                     308,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_12.p(),
                             &raw const gtest_are_.assertion_result,
@@ -2123,7 +2123,7 @@ impl MarkCompactTest_CompactionFullAbortedPage_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_1, Message);
-                            rt::temp!(t_4, string);
+                            rt::temp!(t_4, basic_string<i8>);
                             rt::temp!(t_3, AssertHelper);
                             Message::ctor(t_1.p());
                             let a_2 = t_1.live() as *const Message;
@@ -2136,7 +2136,7 @@ impl MarkCompactTest_CompactionFullAbortedPage_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 354,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(t_4.p(), &raw const gtest_are_.assertion_result, c"heap->old_space()->TryExpand(heap->main_thread_local_heap(), AllocationOrigin::kRuntime)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                     t_4.live()
                                 }),
@@ -2166,7 +2166,7 @@ impl MarkCompactTest_CompactionFullAbortedPage_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_5, Message);
-                            rt::temp!(t_8, string);
+                            rt::temp!(t_8, basic_string<i8>);
                             rt::temp!(t_7, AssertHelper);
                             Message::ctor(t_5.p());
                             let a_6 = t_5.live() as *const Message;
@@ -2179,7 +2179,7 @@ impl MarkCompactTest_CompactionFullAbortedPage_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 358,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_8.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -2259,14 +2259,14 @@ pub static MarkCompactTest_CompactionFullAbortedPage_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_MarkCompactTest_CompactionFullAbortedPage_Test_test_info_() {
     *MarkCompactTest_CompactionFullAbortedPage_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_07d4_507d4);
-        string::ctor_0(t_1.p(), c"MarkCompactTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkCompactTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"CompactionFullAbortedPage".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 329);
             t_2.live()
@@ -2398,7 +2398,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPage_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_1, Message);
-                            rt::temp!(t_4, string);
+                            rt::temp!(t_4, basic_string<i8>);
                             rt::temp!(t_3, AssertHelper);
                             Message::ctor(t_1.p());
                             let a_2 = t_1.live() as *const Message;
@@ -2411,7 +2411,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPage_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 412,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(t_4.p(), &raw const gtest_are_.assertion_result, c"heap->old_space()->TryExpand(heap->main_thread_local_heap(), AllocationOrigin::kRuntime)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                     t_4.live()
                                 }),
@@ -2441,7 +2441,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPage_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_5, Message);
-                            rt::temp!(t_8, string);
+                            rt::temp!(t_8, basic_string<i8>);
                             rt::temp!(t_7, AssertHelper);
                             Message::ctor(t_5.p());
                             let a_6 = t_5.live() as *const Message;
@@ -2454,7 +2454,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPage_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 416,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_8.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -2494,7 +2494,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPage_Test {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_9, Message);
-                                rt::temp!(t_12, string);
+                                rt::temp!(t_12, basic_string<i8>);
                                 rt::temp!(t_11, AssertHelper);
                                 Message::ctor(t_9.p());
                                 let a_10 = t_9.live() as *const Message;
@@ -2507,7 +2507,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPage_Test {
                                         _of: std::marker::PhantomData,
                                     },
                                     427,
-                                    string::to_string_view({
+                                    <basic_string<i8>>::to_string_view({
                                         GetBoolAssertionFailureMessage(t_12.p(), &raw const gtest_are_.assertion_result, c"heap->old_space()->TryExpand(heap->main_thread_local_heap(), AllocationOrigin::kRuntime)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                         t_12.live()
                                     }),
@@ -2538,7 +2538,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPage_Test {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_13, Message);
-                                rt::temp!(t_16, string);
+                                rt::temp!(t_16, basic_string<i8>);
                                 rt::temp!(t_15, AssertHelper);
                                 Message::ctor(t_13.p());
                                 let a_14 = t_13.live() as *const Message;
@@ -2551,7 +2551,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPage_Test {
                                         _of: std::marker::PhantomData,
                                     },
                                     431,
-                                    string::to_string_view({
+                                    <basic_string<i8>>::to_string_view({
                                         GetBoolAssertionFailureMessage(
                                             t_16.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -2599,7 +2599,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPage_Test {
                             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                 {
                                     rt::temp!(t_17, Message);
-                                    rt::temp!(t_20, string);
+                                    rt::temp!(t_20, basic_string<i8>);
                                     rt::temp!(t_19, AssertHelper);
                                     Message::ctor(t_17.p());
                                     let a_18 = t_17.live() as *const Message;
@@ -2612,7 +2612,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPage_Test {
                                             _of: std::marker::PhantomData,
                                         },
                                         447,
-                                        string::to_string_view({
+                                        <basic_string<i8>>::to_string_view({
                                             GetBoolAssertionFailureMessage(t_20.p(), &raw const gtest_are_.assertion_result, c"!migration_aborted || (NormalPage::FromHeapObject(*object) == to_be_aborted_page)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                             t_20.live()
                                         }),
@@ -2667,7 +2667,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPage_Test {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_24, Message);
-                                rt::temp!(t_27, string);
+                                rt::temp!(t_27, basic_string<i8>);
                                 rt::temp!(t_26, AssertHelper);
                                 Message::ctor(t_24.p());
                                 let a_25 = t_24.live() as *const Message;
@@ -2680,7 +2680,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPage_Test {
                                         _of: std::marker::PhantomData,
                                     },
                                     457,
-                                    string::to_string_view({
+                                    <basic_string<i8>>::to_string_view({
                                         GetBoolAssertionFailureMessage(
                                             t_27.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -2711,14 +2711,14 @@ pub static MarkCompactTest_CompactionPartiallyAbortedPage_Test_test_info_: rt::L
 
 pub unsafe fn start_MarkCompactTest_CompactionPartiallyAbortedPage_Test_test_info_() {
     *MarkCompactTest_CompactionPartiallyAbortedPage_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4725);
-        string::ctor_0(t_1.p(), c"MarkCompactTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkCompactTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"CompactionPartiallyAbortedPage".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 381);
             t_2.live()
@@ -2864,7 +2864,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageIntraAbortedPointers_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_1, Message);
-                            rt::temp!(t_4, string);
+                            rt::temp!(t_4, basic_string<i8>);
                             rt::temp!(t_3, AssertHelper);
                             Message::ctor(t_1.p());
                             let a_2 = t_1.live() as *const Message;
@@ -2877,7 +2877,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageIntraAbortedPointers_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 501,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(t_4.p(), &raw const gtest_are_.assertion_result, c"heap->old_space()->TryExpand(heap->main_thread_local_heap(), AllocationOrigin::kRuntime)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                     t_4.live()
                                 }),
@@ -2907,7 +2907,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageIntraAbortedPointers_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_5, Message);
-                            rt::temp!(t_8, string);
+                            rt::temp!(t_8, basic_string<i8>);
                             rt::temp!(t_7, AssertHelper);
                             Message::ctor(t_5.p());
                             let a_6 = t_5.live() as *const Message;
@@ -2920,7 +2920,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageIntraAbortedPointers_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 505,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_8.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -2944,10 +2944,10 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageIntraAbortedPointers_Test {
                 BasePage::set_forced_evacuation_candidate_for_testing(to_be_aborted_page as *mut BasePage, true);
                 let mut i = vector_Handle_FixedArray::size(&raw const compaction_page_handles).wrapping_sub(1);
                 while i > 0 {
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                         (*vector_Handle_FixedArray::op_index(&raw mut compaction_page_handles, i))
                             .internal_op_arrow_const_e867b()
-                            .op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                            .op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         0,
                         Tagged_Object::new_TaggedImpl_1_usize(
                             (*vector_Handle_FixedArray::op_index(&raw mut compaction_page_handles, i.wrapping_sub(1)))
@@ -2959,8 +2959,8 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageIntraAbortedPointers_Test {
                     );
                     i = i.wrapping_sub(1);
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                    root_array.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    root_array.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                     0,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         (*vector_Handle_FixedArray::back(&raw mut compaction_page_handles))
@@ -2989,7 +2989,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageIntraAbortedPointers_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_9, Message);
-                            rt::temp!(t_12, string);
+                            rt::temp!(t_12, basic_string<i8>);
                             rt::temp!(t_11, AssertHelper);
                             Message::ctor(t_9.p());
                             let a_10 = t_9.live() as *const Message;
@@ -3002,7 +3002,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageIntraAbortedPointers_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 520,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(t_12.p(), &raw const gtest_are_.assertion_result, c"heap->old_space()->TryExpand(heap->main_thread_local_heap(), AllocationOrigin::kRuntime)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                     t_12.live()
                                 }),
@@ -3034,7 +3034,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageIntraAbortedPointers_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_13, Message);
-                            rt::temp!(t_16, string);
+                            rt::temp!(t_16, basic_string<i8>);
                             rt::temp!(t_15, AssertHelper);
                             Message::ctor(t_13.p());
                             let a_14 = t_13.live() as *const Message;
@@ -3047,7 +3047,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageIntraAbortedPointers_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 525,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_16.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -3084,8 +3084,8 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageIntraAbortedPointers_Test {
                 // leaving others in place.
                 let mut in_place = true;
                 let mut current = root_array;
-                while TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    current.internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                while <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    current.internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     0,
                 )
                 .base
@@ -3093,9 +3093,9 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageIntraAbortedPointers_Test {
                 {
                     current = Handle::<FixedArray>::internal_new_T_Isolate_ptr_8d6f3(
                         internal_Cast_Tagged_Object_SourceLocation_520_19179::<FixedArray>(
-                            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                                 current.internal_op_arrow_const_e867b().op_arrow()
-                                    as *const TaggedArrayBase_FixedArray_Object,
+                                    as *const TaggedArrayBase<FixedArray, Object>,
                                 0,
                             ),
                             SourceLocation::CurrentIfDebug(),
@@ -3113,7 +3113,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageIntraAbortedPointers_Test {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_17, Message);
-                                rt::temp!(t_20, string);
+                                rt::temp!(t_20, basic_string<i8>);
                                 rt::temp!(t_19, AssertHelper);
                                 Message::ctor(t_17.p());
                                 let a_18 = t_17.live() as *const Message;
@@ -3126,7 +3126,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageIntraAbortedPointers_Test {
                                         _of: std::marker::PhantomData,
                                     },
                                     546,
-                                    string::to_string_view({
+                                    <basic_string<i8>>::to_string_view({
                                         GetBoolAssertionFailureMessage(
                                             t_20.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -3160,7 +3160,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageIntraAbortedPointers_Test {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_21, Message);
-                                rt::temp!(t_24, string);
+                                rt::temp!(t_24, basic_string<i8>);
                                 rt::temp!(t_23, AssertHelper);
                                 Message::ctor(t_21.p());
                                 let a_22 = t_21.live() as *const Message;
@@ -3173,7 +3173,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageIntraAbortedPointers_Test {
                                         _of: std::marker::PhantomData,
                                     },
                                     555,
-                                    string::to_string_view({
+                                    <basic_string<i8>>::to_string_view({
                                         GetBoolAssertionFailureMessage(
                                             t_24.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -3200,7 +3200,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageIntraAbortedPointers_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_25, Message);
-                            rt::temp!(t_28, string);
+                            rt::temp!(t_28, basic_string<i8>);
                             rt::temp!(t_27, AssertHelper);
                             Message::ctor(t_25.p());
                             let a_26 = t_25.live() as *const Message;
@@ -3213,7 +3213,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageIntraAbortedPointers_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 559,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_28.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -3246,14 +3246,14 @@ pub static MarkCompactTest_CompactionPartiallyAbortedPageIntraAbortedPointers_Te
 
 pub unsafe fn start_MarkCompactTest_CompactionPartiallyAbortedPageIntraAbortedPointers_Test_test_info_() {
     *MarkCompactTest_CompactionPartiallyAbortedPageIntraAbortedPointers_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_de20);
-        string::ctor_0(t_1.p(), c"MarkCompactTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkCompactTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"CompactionPartiallyAbortedPageIntraAbortedPointers".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 465);
             t_2.live()
@@ -3402,7 +3402,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageWithRememberedSetEntries_Test
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_1, Message);
-                            rt::temp!(t_4, string);
+                            rt::temp!(t_4, basic_string<i8>);
                             rt::temp!(t_3, AssertHelper);
                             Message::ctor(t_1.p());
                             let a_2 = t_1.live() as *const Message;
@@ -3415,7 +3415,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageWithRememberedSetEntries_Test
                                     _of: std::marker::PhantomData,
                                 },
                                 605,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(t_4.p(), &raw const gtest_are_.assertion_result, c"heap->old_space()->TryExpand(heap->main_thread_local_heap(), AllocationOrigin::kRuntime)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                     t_4.live()
                                 }),
@@ -3445,7 +3445,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageWithRememberedSetEntries_Test
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_5, Message);
-                            rt::temp!(t_8, string);
+                            rt::temp!(t_8, basic_string<i8>);
                             rt::temp!(t_7, AssertHelper);
                             Message::ctor(t_5.p());
                             let a_6 = t_5.live() as *const Message;
@@ -3458,7 +3458,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageWithRememberedSetEntries_Test
                                     _of: std::marker::PhantomData,
                                 },
                                 609,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_8.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -3515,10 +3515,10 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageWithRememberedSetEntries_Test
                 BasePage::set_forced_evacuation_candidate_for_testing(to_be_aborted_page as *mut BasePage, true);
                 let mut i = vector_Handle_FixedArray::size(&raw const compaction_page_handles).wrapping_sub(1);
                 while i > 0 {
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                         (*vector_Handle_FixedArray::op_index(&raw mut compaction_page_handles, i))
                             .internal_op_arrow_const_e867b()
-                            .op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                            .op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         0,
                         Tagged_Object::new_TaggedImpl_1_usize(
                             (*vector_Handle_FixedArray::op_index(&raw mut compaction_page_handles, i.wrapping_sub(1)))
@@ -3530,8 +3530,8 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageWithRememberedSetEntries_Test
                     );
                     i = i.wrapping_sub(1);
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                    root_array.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    root_array.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                     0,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         (*vector_Handle_FixedArray::back(&raw mut compaction_page_handles))
@@ -3560,7 +3560,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageWithRememberedSetEntries_Test
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_12, Message);
-                            rt::temp!(t_15, string);
+                            rt::temp!(t_15, basic_string<i8>);
                             rt::temp!(t_14, AssertHelper);
                             Message::ctor(t_12.p());
                             let a_13 = t_12.live() as *const Message;
@@ -3573,7 +3573,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageWithRememberedSetEntries_Test
                                     _of: std::marker::PhantomData,
                                 },
                                 622,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_15.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -3588,10 +3588,10 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageWithRememberedSetEntries_Test
                         }
                     }
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     (*vector_Handle_FixedArray::front(&raw mut compaction_page_handles))
                         .internal_op_arrow_const_e867b()
-                        .op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                        .op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                     1,
                     Tagged_Object::new_TaggedImpl_1_usize(new_space_array.internal_op_deref_const_6bcd5().base.base),
                     kDefaultMode,
@@ -3615,7 +3615,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageWithRememberedSetEntries_Test
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_16, Message);
-                            rt::temp!(t_19, string);
+                            rt::temp!(t_19, basic_string<i8>);
                             rt::temp!(t_18, AssertHelper);
                             Message::ctor(t_16.p());
                             let a_17 = t_16.live() as *const Message;
@@ -3628,7 +3628,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageWithRememberedSetEntries_Test
                                     _of: std::marker::PhantomData,
                                 },
                                 632,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(t_19.p(), &raw const gtest_are_.assertion_result, c"heap->old_space()->TryExpand(heap->main_thread_local_heap(), AllocationOrigin::kRuntime)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                     t_19.live()
                                 }),
@@ -3660,7 +3660,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageWithRememberedSetEntries_Test
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_20, Message);
-                            rt::temp!(t_23, string);
+                            rt::temp!(t_23, basic_string<i8>);
                             rt::temp!(t_22, AssertHelper);
                             Message::ctor(t_20.p());
                             let a_21 = t_20.live() as *const Message;
@@ -3673,7 +3673,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageWithRememberedSetEntries_Test
                                     _of: std::marker::PhantomData,
                                 },
                                 637,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_23.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -3710,8 +3710,8 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageWithRememberedSetEntries_Test
                 // leaving others in place.
                 let mut in_place = true;
                 let mut current = root_array;
-                while TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    current.internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                while <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    current.internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     0,
                 )
                 .base
@@ -3719,9 +3719,9 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageWithRememberedSetEntries_Test
                 {
                     current = Handle::<FixedArray>::internal_new_T_Isolate_ptr_8d6f3(
                         internal_Cast_Tagged_Object_SourceLocation_520_19179::<FixedArray>(
-                            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                                 current.internal_op_arrow_const_e867b().op_arrow()
-                                    as *const TaggedArrayBase_FixedArray_Object,
+                                    as *const TaggedArrayBase<FixedArray, Object>,
                                 0,
                             ),
                             SourceLocation::CurrentIfDebug(),
@@ -3741,7 +3741,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageWithRememberedSetEntries_Test
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_24, Message);
-                                rt::temp!(t_27, string);
+                                rt::temp!(t_27, basic_string<i8>);
                                 rt::temp!(t_26, AssertHelper);
                                 Message::ctor(t_24.p());
                                 let a_25 = t_24.live() as *const Message;
@@ -3754,7 +3754,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageWithRememberedSetEntries_Test
                                         _of: std::marker::PhantomData,
                                     },
                                     658,
-                                    string::to_string_view({
+                                    <basic_string<i8>>::to_string_view({
                                         GetBoolAssertionFailureMessage(
                                             t_27.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -3780,7 +3780,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageWithRememberedSetEntries_Test
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_28, Message);
-                                rt::temp!(t_31, string);
+                                rt::temp!(t_31, basic_string<i8>);
                                 rt::temp!(t_30, AssertHelper);
                                 Message::ctor(t_28.p());
                                 let a_29 = t_28.live() as *const Message;
@@ -3793,7 +3793,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageWithRememberedSetEntries_Test
                                         _of: std::marker::PhantomData,
                                     },
                                     659,
-                                    string::to_string_view({
+                                    <basic_string<i8>>::to_string_view({
                                         GetBoolAssertionFailureMessage(
                                             t_31.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -3827,7 +3827,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageWithRememberedSetEntries_Test
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_32, Message);
-                                rt::temp!(t_35, string);
+                                rt::temp!(t_35, basic_string<i8>);
                                 rt::temp!(t_34, AssertHelper);
                                 Message::ctor(t_32.p());
                                 let a_33 = t_32.live() as *const Message;
@@ -3840,7 +3840,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageWithRememberedSetEntries_Test
                                         _of: std::marker::PhantomData,
                                     },
                                     668,
-                                    string::to_string_view({
+                                    <basic_string<i8>>::to_string_view({
                                         GetBoolAssertionFailureMessage(
                                             t_35.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -3867,7 +3867,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageWithRememberedSetEntries_Test
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_36, Message);
-                            rt::temp!(t_39, string);
+                            rt::temp!(t_39, basic_string<i8>);
                             rt::temp!(t_38, AssertHelper);
                             Message::ctor(t_36.p());
                             let a_37 = t_36.live() as *const Message;
@@ -3880,7 +3880,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageWithRememberedSetEntries_Test
                                     _of: std::marker::PhantomData,
                                 },
                                 672,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_39.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -3952,14 +3952,14 @@ pub static MarkCompactTest_CompactionPartiallyAbortedPageWithRememberedSetEntrie
 
 pub unsafe fn start_MarkCompactTest_CompactionPartiallyAbortedPageWithRememberedSetEntries_Test_test_info_() {
     *MarkCompactTest_CompactionPartiallyAbortedPageWithRememberedSetEntries_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9f0f);
-        string::ctor_0(t_1.p(), c"MarkCompactTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkCompactTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"CompactionPartiallyAbortedPageWithRememberedSetEntries".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 567);
             t_2.live()

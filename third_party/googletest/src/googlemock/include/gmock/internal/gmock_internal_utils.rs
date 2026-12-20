@@ -31,7 +31,7 @@
 
 use crate::lib::__functional::function::{__Cr_function_703b7, __Cr_function_7c2b3, __Cr_function_8eaa9, __policy_storage};
 use crate::lib::__utility::integer_sequence::{__Cr_integer_sequence_b4991, integer_sequence_usize_0};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::{__Cr_get_T_1102_891b9, __Cr_tuple_39ed7, __Cr_tuple_ae173};
 use crate::third_party::googletest::src::googlemock::src::gmock_internal_utils::{
     GetFailureReporter, GoogleTestFailureReporter,
@@ -44,8 +44,13 @@ use crate::third_party::googletest::src::googlemock::src::gmock_internal_utils::
 pub struct FailureReporterInterface_vtable {
     pub destroy: unsafe fn(*mut FailureReporterInterface),
     pub delete: unsafe fn(*mut FailureReporterInterface),
-    pub ReportFailure:
-        unsafe fn(*mut FailureReporterInterface, FailureReporterInterface_FailureType, *const i8, i32, *const string),
+    pub ReportFailure: unsafe fn(
+        *mut FailureReporterInterface,
+        FailureReporterInterface_FailureType,
+        *const i8,
+        i32,
+        *const basic_string<i8>,
+    ),
 }
 
 #[repr(C)]
@@ -91,7 +96,7 @@ impl FailureReporterInterface {
 /// inline this function to prevent it from showing up in the stack
 /// trace.
 #[inline]
-pub unsafe fn Assert(condition: bool, file: *const i8, line: i32, msg: *const string) {
+pub unsafe fn Assert(condition: bool, file: *const i8, line: i32, msg: *const basic_string<i8>) {
     if !condition {
         let this_1 = GetFailureReporter();
         GoogleTestFailureReporter::ReportFailure(
@@ -107,7 +112,7 @@ pub unsafe fn Assert(condition: bool, file: *const i8, line: i32, msg: *const st
 /// Verifies that condition is true; generates a non-fatal failure if
 /// condition is false.
 #[inline]
-pub unsafe fn Expect(condition: bool, file: *const i8, line: i32, msg: *const string) {
+pub unsafe fn Expect(condition: bool, file: *const i8, line: i32, msg: *const basic_string<i8>) {
     if !condition {
         let this_1 = GetFailureReporter();
         GoogleTestFailureReporter::ReportFailure(

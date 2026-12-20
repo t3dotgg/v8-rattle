@@ -9,7 +9,7 @@ use crate::include::cppgc::common::StackStartScope;
 use crate::include::cppgc::platform::Platform;
 use crate::include::v8_platform::{PageAllocator, TracingController};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::lazy_instance::LeakyObject;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::platform::platform::{Stack, Stack_StackSlot};
@@ -41,20 +41,23 @@ pub static CreateAllocatorIfNeeded_default_page_allocator: rt::Global<
 
 pub static CreateAllocatorIfNeeded_default_page_allocator_guard: rt::StaticGuard = rt::StaticGuard::new();
 
-pub unsafe fn Fatal(reason: *const string, loc: SourceLocation) {
-    V8_Fatal(c"%s".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(reason)))
+pub unsafe fn Fatal(reason: *const basic_string<i8>, loc: SourceLocation) {
+    V8_Fatal(c"%s".as_ptr(), rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(reason)))
 }
 
 impl FatalOutOfMemoryHandler {
-    pub unsafe fn call(this: *const Self, reason: *const string, loc: SourceLocation) -> ! {
+    pub unsafe fn call(this: *const Self, reason: *const basic_string<i8>, loc: SourceLocation) -> ! {
         if (*this).custom_handler_.is_some() {
             rt::known((*this).custom_handler_)(reason, rt::same_bytes(loc), (*this).heap_);
             rt::fatal!(V8_Fatal, c"Custom out of memory handler should not have returned");
         }
-        V8_Fatal(c"Oilpan: Out of memory (%s)".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(reason)))
+        V8_Fatal(c"Oilpan: Out of memory (%s)".as_ptr(), rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(reason)))
     }
 
-    pub unsafe fn SetCustomHandler(this: *mut Self, callback: Option<unsafe fn(*const string, usize, *mut HeapBase)>) {
+    pub unsafe fn SetCustomHandler(
+        this: *mut Self,
+        callback: Option<unsafe fn(*const basic_string<i8>, usize, *mut HeapBase)>,
+    ) {
         (*this).custom_handler_ = callback;
     }
 }
@@ -132,7 +135,7 @@ impl StackStartScope {
 #[derive(Clone, Copy)]
 pub struct FatalOutOfMemoryHandler {
     pub heap_: *mut HeapBase,
-    pub custom_handler_: Option<unsafe fn(*const string, usize, *mut HeapBase)>,
+    pub custom_handler_: Option<unsafe fn(*const basic_string<i8>, usize, *mut HeapBase)>,
 }
 
 impl FatalOutOfMemoryHandler {

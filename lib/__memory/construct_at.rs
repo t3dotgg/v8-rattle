@@ -12,34 +12,39 @@
 use crate::include::v8_platform::{Platform, TaskPriority};
 use crate::lib::__functional::hash::__Cr_hash_27b25;
 use crate::lib::__functional::operations::{__Cr_equal_to_7c429, __Cr_less_755af};
-use crate::lib::__hash_table::{__hash_node, __hash_node_7495};
+use crate::lib::__hash_table::__hash_node;
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::__memory::allocation_guard::__allocation_guard;
-use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::allocator::{allocator, allocator_37d1, allocator_5c83};
 use crate::lib::__memory::shared_ptr::{shared_ptr, weak_ptr};
 use crate::lib::__memory::unique_ptr::{
     __Cr_default_delete_b7b17, __Cr_unique_ptr_3dab3, __Cr_unique_ptr_80a71, __Cr_unique_ptr_JobTask_1a2db,
-    __Cr_unique_ptr_Task_abff1, unique_ptr_SyncPointState,
+    __Cr_unique_ptr_Task_abff1,
 };
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__tree::{
-    __Cr___tree_16ad7, __Cr___tree_node_51565, __Cr___tree_node_c55ed, __tree_const_iterator, __tree_node_1f21,
+    __Cr___tree_16ad7, __Cr___tree_node_51565, __Cr___tree_node_c55ed, __tree_const_iterator,
     __tree_node___value_type_i32_i32_void_ptr,
 };
 use crate::lib::__utility::exception_guard::__exception_guard_exceptions;
 use crate::lib::__utility::in_place::in_place_index_t;
-use crate::lib::__utility::pair::{pair, pair_const_string_pair_fn_fn};
+use crate::lib::__utility::pair::{
+    pair, pair_const_string_4bbf, pair_const_string_const_string, pair_const_string_i32, pair_const_string_pair_fn_fn,
+};
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
 use crate::lib::__vector::vector::{__Cr_vector_a38e9, vector__ConstructTransaction, vector___destroy_vector};
 use crate::lib::list::{__Cr_list_f801f, __list_node, __list_node_base, list_tuple_i8};
 use crate::lib::map::{__Cr_map_a2b55, __map_const_iterator};
 use crate::lib::set::set;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_ae173, __Cr_tuple_string_view_ref_c4d50};
 use crate::lib::unordered_map::__Cr_unordered_map_1adad;
-use crate::opaque::{IsNewGenerationTag, __hash_value_type, __value_type};
+use crate::opaque::{
+    IsNewGenerationTag, __hash_value_type, __hash_value_type_string_i32, __value_type,
+    __value_type_const_string_const_string,
+};
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::base::platform::platform::OS_SharedLibraryAddress;
 use crate::third_party::abseil_cpp::absl::status::internal::status_internal::Payload;
@@ -62,9 +67,9 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 #[cfg(feature = "tests")]
 use crate::test_::common::collector::Collector_Chunk;
 #[cfg(feature = "torque_base")]
-use crate::lib::__memory::allocator::allocator___tree_node_SourceId_void_ptr;
-#[cfg(feature = "torque_base")]
 use crate::lib::__memory::unique_ptr::unique_ptr_InstanceTypeTree;
+#[cfg(feature = "torque_base")]
+use crate::lib::__utility::pair::pair_const_string_JsonValue;
 #[cfg(feature = "torque_base")]
 use crate::lib::__vector::vector::vector_const_Type_ptr;
 #[cfg(feature = "torque_base")]
@@ -72,15 +77,11 @@ use crate::src::torque::implementation_visitor::Binding;
 #[cfg(feature = "torque_base")]
 use crate::src::torque::instructions::Instruction;
 #[cfg(feature = "torque_base")]
-use crate::src::torque::ls::json::JsonValue;
-#[cfg(feature = "torque_base")]
 use crate::src::torque::source_positions::SourceId;
 #[cfg(feature = "torque_base")]
 use crate::src::torque::utils::{Stack, TorqueMessage};
 #[cfg(feature = "unittests")]
-use crate::lib::__memory::unique_ptr::unique_ptr_MoveOnlyAny;
-#[cfg(feature = "unittests")]
-use crate::lib::json::value::Value;
+use crate::lib::__utility::pair::{pair_const_string_Value, pair_const_string_f1fd};
 #[cfg(feature = "unittests")]
 use crate::lib::list::list_ff33;
 #[cfg(feature = "unittests")]
@@ -132,7 +133,6 @@ use crate::lib::initializer_list::std__initializer_list_Variable_ptr_efc17;
 use crate::lib::variant::{
     __Cr_variant_38731, __Cr_variant_f03ad, __variant_detail___base_0c6d9, __variant_detail___copy_assignment_c92f9,
     __variant_detail___copy_constructor_f4995, __variant_detail___traits_3951b, __variant_detail___union_39f7b,
-    __variant_detail___union_79a2d, __variant_detail___union_8360d, __variant_detail___union_c1de9,
     __variant_detail___union_d70fb,
 };
 #[cfg(feature = "v8")]
@@ -313,7 +313,7 @@ use crate::src::maglev::maglev_ir::{
     UpdateJSArrayLength, ValueNode, VirtualObject, WeakMapPrototypeGet,
 };
 #[cfg(feature = "v8")]
-use crate::src::maglev::maglev_reducer::{SubgraphBase_3fd1, SubgraphBase_Label};
+use crate::src::maglev::maglev_reducer::{SubgraphBase, SubgraphBase_Label};
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_regalloc::{
     RegallocBlockInfo_RegallocLoopInfo, StraightForwardRegisterAllocator_SpillSlotInfo,
@@ -325,7 +325,7 @@ use crate::src::objects::heap_object::HeapObject;
 #[cfg(feature = "v8")]
 use crate::src::objects::script::Script;
 #[cfg(feature = "v8")]
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_351e1, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{internal_Tagged_351e1, internal_Tagged_c3d49};
 #[cfg(feature = "v8")]
 use crate::src::objects::union::Union_JSObject_bc8a;
 #[cfg(feature = "v8")]
@@ -387,7 +387,7 @@ pub unsafe fn __Cr_construct_at_Payload_Payload_ptr_Payload_ptr_Payload_ref_35_5
 }
 
 #[inline]
-pub unsafe fn construct_at_Stream_Stream_ptr(__location: *mut Stream, message: *mut string) -> *mut Stream {
+pub unsafe fn construct_at_Stream_Stream_ptr(__location: *mut Stream, message: *mut basic_string<i8>) -> *mut Stream {
     Stream::ctor(__location, message);
     __location
 }
@@ -667,14 +667,14 @@ pub unsafe fn __Cr_construct_at_T_usize_T_T_35_1a8e9<T: Copy, U: Copy, V: Copy, 
 
 #[inline]
 pub unsafe fn __Cr_construct_at_T_usize_T_piecewise_construct_t_ref_tuple_i32_r_be6f7<T: Copy>(
-    __location: *mut __hash_node<__hash_value_type<i32, shared_ptr<T, *mut T>>, pair<i32, shared_ptr<T, *mut T>>>,
+    __location: *mut __hash_node<__hash_value_type<i32, shared_ptr<T>>, pair<i32, shared_ptr<T>>>,
     __hash: usize,
-    __na: allocator<__hash_node<__hash_value_type<i32, shared_ptr<T, *mut T>>, pair<i32, shared_ptr<T, *mut T>>>>,
+    __na: allocator<__hash_node<__hash_value_type<i32, shared_ptr<T>>, pair<i32, shared_ptr<T>>>>,
     __args: piecewise_construct_t,
     __args_2: __Cr_tuple_39ed7<*const i32>,
     __args_3: __Cr_tuple_ae173,
-) -> *mut __hash_node<__hash_value_type<i32, shared_ptr<T, *mut T>>, pair<i32, shared_ptr<T, *mut T>>> {
-    __hash_node::<__hash_value_type<i32, shared_ptr<T, *mut T>>, pair<i32, shared_ptr<T, *mut T>>>::__Cr_ctor_usize_T_piecewise_construct_t_ref_tuple_i32_ref_9a86b(__location, __hash, __na, __args, __args_2, __args_3);
+) -> *mut __hash_node<__hash_value_type<i32, shared_ptr<T>>, pair<i32, shared_ptr<T>>> {
+    __hash_node::<__hash_value_type<i32, shared_ptr<T>>, pair<i32, shared_ptr<T>>>::__Cr_ctor_usize_T_piecewise_construct_t_ref_tuple_i32_ref_9a86b(__location, __hash, __na, __args, __args_2, __args_3);
     __location
 }
 
@@ -735,7 +735,7 @@ pub unsafe fn __Cr_construct_at_T_usize_T_T_T_35_727c5<T: Copy, U: Copy>(
     __hash: usize,
     __na: allocator<__hash_node<__hash_value_type<T, weak_ptr<U>>, pair<T, weak_ptr<U>>>>,
     __args: T,
-    __args_2: shared_ptr<U, *mut U>,
+    __args_2: shared_ptr<U>,
 ) -> *mut __hash_node<__hash_value_type<T, weak_ptr<U>>, pair<T, weak_ptr<U>>> {
     __hash_node::<__hash_value_type<T, weak_ptr<U>>, pair<T, weak_ptr<U>>>::__Cr_ctor_usize_T_T_T_163_18dd7(
         __location, __hash, __na, __args, __args_2,
@@ -790,16 +790,14 @@ pub unsafe fn __Cr_construct_at_T_usize_T_T_35_28ecb<T: Copy, U: Copy, V: Copy, 
 
 #[inline]
 pub unsafe fn construct_at_T_usize_T_piecewise_construct_t_ref_tuple_strin(
-    __location: *mut __hash_node_7495,
+    __location: *mut __hash_node<__hash_value_type_string_i32, pair_const_string_i32>,
     __hash: usize,
-    __na: allocator<__hash_node_7495>,
+    __na: allocator_5c83,
     __args: piecewise_construct_t,
-    __args_2: __Cr_tuple_39ed7<*const string>,
+    __args_2: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_3: __Cr_tuple_ae173,
-) -> *mut __hash_node_7495 {
-    __hash_node_7495::__Cr_ctor_usize_T_piecewise_construct_t_ref_tuple_string__79e65(
-        __location, __hash, __na, __args, __args_2, __args_3,
-    );
+) -> *mut __hash_node<__hash_value_type_string_i32, pair_const_string_i32> {
+    __hash_node::<__hash_value_type_string_i32, pair_const_string_i32>::__Cr_ctor_usize_T_piecewise_construct_t_ref_tuple_string__79e65(__location, __hash, __na, __args, __args_2, __args_3);
     __location
 }
 
@@ -807,26 +805,26 @@ pub unsafe fn construct_at_T_usize_T_piecewise_construct_t_ref_tuple_strin(
 #[inline]
 pub unsafe fn construct_at_T_usize_ref_T_piecewise_construct_t_ref_tuple_s<T: Copy>(
     __location: *mut __hash_node<
-        __hash_value_type<string, __Cr_optional_15d95<*mut Binding<T>>>,
-        pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
+        __hash_value_type<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
+        pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
     >,
     __args: usize,
     __args_3: allocator<
         __hash_node<
-            __hash_value_type<string, __Cr_optional_15d95<*mut Binding<T>>>,
-            pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
+            __hash_value_type<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
+            pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
         >,
     >,
     __args_4: piecewise_construct_t,
-    __args_5: __Cr_tuple_39ed7<*const string>,
+    __args_5: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_6: __Cr_tuple_ae173,
 ) -> *mut __hash_node<
-    __hash_value_type<string, __Cr_optional_15d95<*mut Binding<T>>>,
-    pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
+    __hash_value_type<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
+    pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
 > {
     __hash_node::<
-        __hash_value_type<string, __Cr_optional_15d95<*mut Binding<T>>>,
-        pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
+        __hash_value_type<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
+        pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
     >::__Cr_ctor_usize_T_piecewise_construct_t_ref_tuple_string__890ad(
         __location, __args, __args_3, __args_4, __args_5, __args_6,
     );
@@ -1014,24 +1012,22 @@ pub unsafe fn __Cr_construct_at_T_usize_T_piecewise_construct_t_ref_tuple_Strin_
 
 #[inline]
 pub unsafe fn __Cr_construct_at_T_usize_T_T_35_4cb97<T: Copy>(
-    __location: *mut __hash_node<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>,
+    __location: *mut __hash_node<shared_ptr<T>, shared_ptr<T>>,
     __hash: usize,
-    __na: allocator<__hash_node<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>>,
-    __args: shared_ptr<T, *mut T>,
-) -> *mut __hash_node<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>> {
-    __hash_node::<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>::__Cr_ctor_usize_T_T_163_4c8db(
-        __location, __hash, __na, __args,
-    );
+    __na: allocator<__hash_node<shared_ptr<T>, shared_ptr<T>>>,
+    __args: shared_ptr<T>,
+) -> *mut __hash_node<shared_ptr<T>, shared_ptr<T>> {
+    __hash_node::<shared_ptr<T>, shared_ptr<T>>::__Cr_ctor_usize_T_T_163_4c8db(__location, __hash, __na, __args);
     __location
 }
 
 #[inline]
 pub unsafe fn __Cr_construct_at_T_T_T_35_54ab9<T: Copy>(
-    __location: *mut __Cr___tree_node_51565<T, T>,
-    __na: allocator<__Cr___tree_node_51565<T, T>>,
+    __location: *mut __Cr___tree_node_51565<T>,
+    __na: allocator<__Cr___tree_node_51565<T>>,
     __args: T,
-) -> *mut __Cr___tree_node_51565<T, T> {
-    __Cr___tree_node_51565::<T, T>::__Cr_ctor_T_T_617_11981(__location, __na, __args);
+) -> *mut __Cr___tree_node_51565<T> {
+    <__Cr___tree_node_51565<T>>::__Cr_ctor_T_T_617_11981(__location, __na, __args);
     __location
 }
 
@@ -1067,11 +1063,11 @@ pub unsafe fn __Cr_construct_at_T_T_T_35_f0b05<T: Copy, U: Copy, V: Copy, W: Cop
 
 #[inline]
 pub unsafe fn __Cr_construct_at_T_T_T_35_1b25b(
-    __location: *mut __tree_node_1f21,
-    __na: allocator<__tree_node_1f21>,
-    __args: *const pair<string, string>,
-) -> *mut __tree_node_1f21 {
-    __tree_node_1f21::__Cr_ctor_T_T_617_63caf(__location, __na, __args);
+    __location: *mut __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+    __na: allocator_37d1,
+    __args: *const pair_const_string_const_string,
+) -> *mut __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string> {
+    __Cr___tree_node_c55ed::<__value_type_const_string_const_string, pair_const_string_const_string>::__Cr_ctor_T_T_617_63caf(__location, __na, __args);
     __location
 }
 
@@ -1197,13 +1193,13 @@ pub unsafe fn __Cr_construct_at_T_T_T_T_35_93153<T: Copy, U: Copy, V: Copy, W: C
 
 #[inline]
 pub unsafe fn __Cr_construct_at_T_T_piecewise_construct_t_ref_T_tuple_ref_35_c6b3b<T: Copy>(
-    __location: *mut __Cr___tree_node_c55ed<__value_type<T, string>, pair<T, string>>,
-    __na: allocator<__Cr___tree_node_c55ed<__value_type<T, string>, pair<T, string>>>,
+    __location: *mut __Cr___tree_node_c55ed<__value_type<T, basic_string<i8>>, pair<T, basic_string<i8>>>,
+    __na: allocator<__Cr___tree_node_c55ed<__value_type<T, basic_string<i8>>, pair<T, basic_string<i8>>>>,
     __args: piecewise_construct_t,
     __args_2: __Cr_tuple_39ed7<*const T>,
     __args_3: __Cr_tuple_ae173,
-) -> *mut __Cr___tree_node_c55ed<__value_type<T, string>, pair<T, string>> {
-    __Cr___tree_node_c55ed::<__value_type<T, string>, pair<T, string>>::__Cr_ctor_T_piecewise_construct_t_ref_T_tuple_ref_617_9a43d(__location, __na, __args, __args_2, __args_3);
+) -> *mut __Cr___tree_node_c55ed<__value_type<T, basic_string<i8>>, pair<T, basic_string<i8>>> {
+    __Cr___tree_node_c55ed::<__value_type<T, basic_string<i8>>, pair<T, basic_string<i8>>>::__Cr_ctor_T_piecewise_construct_t_ref_T_tuple_ref_617_9a43d(__location, __na, __args, __args_2, __args_3);
     __location
 }
 
@@ -1343,54 +1339,53 @@ pub unsafe fn __Cr_construct_at_T_T_T_35_180cf<T: Copy, U: Copy, V: Copy, W: Cop
 #[inline]
 pub unsafe fn __Cr_construct_at_T_T_T_35_3a9d9<T: Copy>(
     __location: *mut __Cr___tree_node_c55ed<
-        __value_type<pair<string, i32>, Global<T>>,
-        pair<pair<string, i32>, Global<T>>,
+        __value_type<pair_const_string_i32, Global<T>>,
+        pair<pair_const_string_i32, Global<T>>,
     >,
     __na: allocator<
-        __Cr___tree_node_c55ed<__value_type<pair<string, i32>, Global<T>>, pair<pair<string, i32>, Global<T>>>,
+        __Cr___tree_node_c55ed<__value_type<pair_const_string_i32, Global<T>>, pair<pair_const_string_i32, Global<T>>>,
     >,
-    __args: *mut pair<pair<string, i32>, Global<T>>,
-) -> *mut __Cr___tree_node_c55ed<__value_type<pair<string, i32>, Global<T>>, pair<pair<string, i32>, Global<T>>> {
-    __Cr___tree_node_c55ed::<__value_type<pair<string, i32>, Global<T>>, pair<pair<string, i32>, Global<T>>>::__Cr_ctor_T_T_617_25b2f(__location, __na, __args);
+    __args: *mut pair<pair_const_string_i32, Global<T>>,
+) -> *mut __Cr___tree_node_c55ed<__value_type<pair_const_string_i32, Global<T>>, pair<pair_const_string_i32, Global<T>>>
+{
+    __Cr___tree_node_c55ed::<__value_type<pair_const_string_i32, Global<T>>, pair<pair_const_string_i32, Global<T>>>::__Cr_ctor_T_T_617_25b2f(__location, __na, __args);
     __location
 }
 
 #[inline]
 pub unsafe fn __Cr_construct_at_T_T_string_ref_T_35_cf82d<T: Copy>(
-    __location: *mut __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>,
-    __args: allocator<__Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>,
-    __args_3: *const string,
+    __location: *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
+    __args: allocator<__Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>>,
+    __args_3: *const basic_string<i8>,
     __args_4: *mut T,
-) -> *mut __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>> {
-    __Cr___tree_node_c55ed::<__value_type<string, T>, pair<string, T>>::__Cr_ctor_T_string_ref_T_617_d15ad(
-        __location, __args, __args_3, __args_4,
-    );
+) -> *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>> {
+    __Cr___tree_node_c55ed::<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>::__Cr_ctor_T_string_ref_T_617_d15ad(__location, __args, __args_3, __args_4);
     __location
 }
 
 #[inline]
 pub unsafe fn __Cr_construct_at_T_T_string_ref_T_35_4a533<T: Copy>(
-    __location: *mut __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>,
-    __args: allocator<__Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>,
-    __args_3: *mut string,
+    __location: *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
+    __args: allocator<__Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>>,
+    __args_3: *mut basic_string<i8>,
     __args_4: *mut T,
-) -> *mut __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>> {
-    __Cr___tree_node_c55ed::<__value_type<string, T>, pair<string, T>>::__Cr_ctor_T_string_ref_T_617_55b67(
-        __location, __args, __args_3, __args_4,
-    );
+) -> *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>> {
+    __Cr___tree_node_c55ed::<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>::__Cr_ctor_T_string_ref_T_617_55b67(__location, __args, __args_3, __args_4);
     __location
 }
 
 #[cfg(feature = "torque_base")]
 #[inline]
 pub unsafe fn __Cr_construct_at_T_T_piecewise_construct_t_ref_tuple_string_ref__8799d<T: Copy>(
-    __location: *mut __Cr___tree_node_c55ed<__value_type<string, *const T>, pair<string, *const T>>,
-    __args: allocator<__Cr___tree_node_c55ed<__value_type<string, *const T>, pair<string, *const T>>>,
+    __location: *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, *const T>, pair<basic_string<i8>, *const T>>,
+    __args: allocator<
+        __Cr___tree_node_c55ed<__value_type<basic_string<i8>, *const T>, pair<basic_string<i8>, *const T>>,
+    >,
     __args_3: piecewise_construct_t,
-    __args_4: __Cr_tuple_39ed7<*const string>,
+    __args_4: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_5: __Cr_tuple_ae173,
-) -> *mut __Cr___tree_node_c55ed<__value_type<string, *const T>, pair<string, *const T>> {
-    __Cr___tree_node_c55ed::<__value_type<string, *const T>, pair<string, *const T>>::__Cr_ctor_T_piecewise_construct_t_ref_tuple_string_ref_re_60649(__location, __args, __args_3, __args_4, __args_5);
+) -> *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, *const T>, pair<basic_string<i8>, *const T>> {
+    __Cr___tree_node_c55ed::<__value_type<basic_string<i8>, *const T>, pair<basic_string<i8>, *const T>>::__Cr_ctor_T_piecewise_construct_t_ref_tuple_string_ref_re_60649(__location, __args, __args_3, __args_4, __args_5);
     __location
 }
 
@@ -1398,45 +1393,50 @@ pub unsafe fn __Cr_construct_at_T_T_piecewise_construct_t_ref_tuple_string_ref__
 #[inline]
 pub unsafe fn construct_at_T_T_string_ref_Entry_ref_35<T: Copy>(
     __location: *mut __Cr___tree_node_c55ed<
-        __value_type<string, SelectorRegistry_Entry<T>>,
-        pair<string, SelectorRegistry_Entry<T>>,
+        __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
+        pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
     >,
     __na: allocator<
         __Cr___tree_node_c55ed<
-            __value_type<string, SelectorRegistry_Entry<T>>,
-            pair<string, SelectorRegistry_Entry<T>>,
+            __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
+            pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
         >,
     >,
-    __args: *mut string,
+    __args: *mut basic_string<i8>,
     __args_2: *mut SelectorRegistry_Entry<T>,
-) -> *mut __Cr___tree_node_c55ed<__value_type<string, SelectorRegistry_Entry<T>>, pair<string, SelectorRegistry_Entry<T>>>
-{
-    __Cr___tree_node_c55ed::<__value_type<string, SelectorRegistry_Entry<T>>, pair<string, SelectorRegistry_Entry<T>>>::ctor_T_string_ref_Entry_ref_617(__location, __na, __args, __args_2);
+) -> *mut __Cr___tree_node_c55ed<
+    __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
+    pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
+> {
+    __Cr___tree_node_c55ed::<
+        __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
+        pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
+    >::ctor_T_string_ref_Entry_ref_617(__location, __na, __args, __args_2);
     __location
 }
 
 #[inline]
 pub unsafe fn __Cr_construct_at_T_T_piecewise_construct_t_ref_tuple_string_ref__e486d<T: Copy>(
     __location: *mut __Cr___tree_node_c55ed<
-        __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-        pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
     >,
     __na: allocator<
         __Cr___tree_node_c55ed<
-            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         >,
     >,
     __args: piecewise_construct_t,
-    __args_2: __Cr_tuple_39ed7<*const string>,
+    __args_2: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_3: __Cr_tuple_ae173,
 ) -> *mut __Cr___tree_node_c55ed<
-    __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-    pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+    __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+    pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
 > {
     __Cr___tree_node_c55ed::<
-        __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-        pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
     >::__Cr_ctor_T_piecewise_construct_t_ref_tuple_string_ref_re_14fe9(__location, __na, __args, __args_2, __args_3);
     __location
 }
@@ -1444,23 +1444,23 @@ pub unsafe fn __Cr_construct_at_T_T_piecewise_construct_t_ref_tuple_string_ref__
 #[inline]
 pub unsafe fn __Cr_construct_at_T_T_T_35_83105<T: Copy>(
     __location: *mut __Cr___tree_node_c55ed<
-        __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-        pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
     >,
     __na: allocator<
         __Cr___tree_node_c55ed<
-            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         >,
     >,
-    __args: *mut pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+    __args: *mut pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
 ) -> *mut __Cr___tree_node_c55ed<
-    __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-    pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+    __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+    pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
 > {
     __Cr___tree_node_c55ed::<
-        __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-        pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
     >::__Cr_ctor_T_T_617_f54ed(__location, __na, __args);
     __location
 }
@@ -1468,36 +1468,36 @@ pub unsafe fn __Cr_construct_at_T_T_T_35_83105<T: Copy>(
 #[inline]
 pub unsafe fn __Cr_construct_at_T_T_piecewise_construct_t_ref_tuple_string_ref__fb3e1<T: Copy>(
     __location: *mut __Cr___tree_node_c55ed<
-        __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-        pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
     >,
     __na: allocator<
         __Cr___tree_node_c55ed<
-            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         >,
     >,
     __args: piecewise_construct_t,
-    __args_2: __Cr_tuple_39ed7<*mut string>,
+    __args_2: __Cr_tuple_39ed7<*mut basic_string<i8>>,
     __args_3: __Cr_tuple_ae173,
 ) -> *mut __Cr___tree_node_c55ed<
-    __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-    pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+    __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+    pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
 > {
     __Cr___tree_node_c55ed::<
-        __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-        pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
     >::__Cr_ctor_T_piecewise_construct_t_ref_tuple_string_ref_re_ce66d(__location, __na, __args, __args_2, __args_3);
     __location
 }
 
 #[inline]
 pub unsafe fn __Cr_construct_at_T_T_T_35_70181<T: Copy>(
-    __location: *mut __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>,
-    __na: allocator<__Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>,
-    __args: *mut pair<string, T>,
-) -> *mut __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>> {
-    __Cr___tree_node_c55ed::<__value_type<string, T>, pair<string, T>>::__Cr_ctor_T_T_617_32453(
+    __location: *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
+    __na: allocator<__Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>>,
+    __args: *mut pair<basic_string<i8>, T>,
+) -> *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>> {
+    __Cr___tree_node_c55ed::<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>::__Cr_ctor_T_T_617_32453(
         __location, __na, __args,
     );
     __location
@@ -1655,339 +1655,82 @@ pub unsafe fn construct_at_T_T_piecewise_construct_t_ref_tuple_SourceId_re<T: Co
 
 #[inline]
 pub unsafe fn __Cr_construct_at_T_T_T_35_fa8a9<T: Copy>(
-    __location: *mut __Cr___tree_node_c55ed<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>,
-    __na: allocator<__Cr___tree_node_c55ed<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>>,
-    __args: *mut shared_ptr<T, *mut T>,
-) -> *mut __Cr___tree_node_c55ed<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>> {
-    __Cr___tree_node_c55ed::<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>::__Cr_ctor_T_T_617_af5bb(
-        __location, __na, __args,
-    );
+    __location: *mut __Cr___tree_node_c55ed<shared_ptr<T>, shared_ptr<T>>,
+    __na: allocator<__Cr___tree_node_c55ed<shared_ptr<T>, shared_ptr<T>>>,
+    __args: *mut shared_ptr<T>,
+) -> *mut __Cr___tree_node_c55ed<shared_ptr<T>, shared_ptr<T>> {
+    __Cr___tree_node_c55ed::<shared_ptr<T>, shared_ptr<T>>::__Cr_ctor_T_T_617_af5bb(__location, __na, __args);
     __location
 }
 
 #[cfg(feature = "torque_base")]
 #[inline]
 pub unsafe fn construct_at___tree_node_SourceId_void_ptr_ptr(
-    __location: *mut __Cr___tree_node_51565<SourceId, SourceId>,
-    __args: allocator___tree_node_SourceId_void_ptr,
+    __location: *mut __Cr___tree_node_51565<SourceId>,
+    __args: allocator<__Cr___tree_node_51565<SourceId>>,
     __args_3: SourceId,
-) -> *mut __Cr___tree_node_51565<SourceId, SourceId> {
-    __Cr___tree_node_51565::<SourceId, SourceId>::ctor_allocator___tree_node_SourceId_void_ptr_ref(
-        __location, __args, __args_3,
-    );
+) -> *mut __Cr___tree_node_51565<SourceId> {
+    <__Cr___tree_node_51565<SourceId>>::ctor_allocator___tree_node_SourceId_void_ptr_ref(__location, __args, __args_3);
     __location
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn construct_at_in_place_index_t_3<T: Copy>(
-    __location: *mut __variant_detail___union_d70fb<
-        0,
-        list_ff33,
-        list_tuple_i8,
-        __Cr_vector_a38e9<T, allocator<T>>,
-        __variant_detail___union_c1de9<
-            1,
-            list_ff33,
-            list_tuple_i8,
-            __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_8360d<
-                2,
-                list_tuple_i8,
-                __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-            >,
-        >,
-    >,
+    __location: *mut __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
     p1: in_place_index_t<3>,
     __args: *const __Cr_vector_a38e9<T, allocator<T>>,
-) -> *mut __variant_detail___union_d70fb<
-    0,
-    list_ff33,
-    list_tuple_i8,
-    __Cr_vector_a38e9<T, allocator<T>>,
-    __variant_detail___union_c1de9<
-        1,
-        list_ff33,
-        list_tuple_i8,
-        __Cr_vector_a38e9<T, allocator<T>>,
-        __variant_detail___union_8360d<
-            2,
-            list_tuple_i8,
-            __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-        >,
-    >,
->
+) -> *mut __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>
 where
     vector__ConstructTransaction<T, allocator<T>, __Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
 {
-    __variant_detail___union_d70fb::<
-        0,
-        list_ff33,
-        list_tuple_i8,
-        __Cr_vector_a38e9<T, allocator<T>>,
-        __variant_detail___union_c1de9<
-            1,
-            list_ff33,
-            list_tuple_i8,
-            __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_8360d<
-                2,
-                list_tuple_i8,
-                __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-            >,
-        >,
-    >::ctor(__location, p1, __args);
+    <__variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>>::ctor(
+        __location, p1, __args,
+    );
     __location
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn __Cr_construct_at_T_in_place_index_t_2_list_tuple_i8_ref_35_4a8c9<T: Copy>(
-    __location: *mut __variant_detail___union_d70fb<
-        0,
-        list_ff33,
-        list_tuple_i8,
-        __Cr_vector_a38e9<T, allocator<T>>,
-        __variant_detail___union_c1de9<
-            1,
-            list_ff33,
-            list_tuple_i8,
-            __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_8360d<
-                2,
-                list_tuple_i8,
-                __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-            >,
-        >,
-    >,
+    __location: *mut __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
     p1: in_place_index_t<2>,
     __args: *const list_tuple_i8,
-) -> *mut __variant_detail___union_d70fb<
-    0,
-    list_ff33,
-    list_tuple_i8,
-    __Cr_vector_a38e9<T, allocator<T>>,
-    __variant_detail___union_c1de9<
-        1,
-        list_ff33,
-        list_tuple_i8,
-        __Cr_vector_a38e9<T, allocator<T>>,
-        __variant_detail___union_8360d<
-            2,
-            list_tuple_i8,
-            __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-        >,
-    >,
-> {
-    __variant_detail___union_d70fb::<
-        0,
-        list_ff33,
-        list_tuple_i8,
-        __Cr_vector_a38e9<T, allocator<T>>,
-        __variant_detail___union_c1de9<
-            1,
-            list_ff33,
-            list_tuple_i8,
-            __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_8360d<
-                2,
-                list_tuple_i8,
-                __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-            >,
-        >,
-    >::__variant_detail_ctor_in_place_index_t_2_list_tuple_i8_ref_726_383b9(__location, p1, __args);
+) -> *mut __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>> {
+    <__variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>>::__variant_detail_ctor_in_place_index_t_2_list_tuple_i8_ref_726_383b9(__location, p1, __args);
     __location
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn __Cr_construct_at_T_in_place_index_t_2_list_tuple_i8_ref_35_f6fb5<T: Copy>(
-    __location: *mut __variant_detail___union_d70fb<
-        0,
-        list_ff33,
-        list_tuple_i8,
-        __Cr_vector_a38e9<T, allocator<T>>,
-        __variant_detail___union_c1de9<
-            1,
-            list_ff33,
-            list_tuple_i8,
-            __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_8360d<
-                2,
-                list_tuple_i8,
-                __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-            >,
-        >,
-    >,
+    __location: *mut __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
     p1: in_place_index_t<2>,
     __args: *mut list_tuple_i8,
-) -> *mut __variant_detail___union_d70fb<
-    0,
-    list_ff33,
-    list_tuple_i8,
-    __Cr_vector_a38e9<T, allocator<T>>,
-    __variant_detail___union_c1de9<
-        1,
-        list_ff33,
-        list_tuple_i8,
-        __Cr_vector_a38e9<T, allocator<T>>,
-        __variant_detail___union_8360d<
-            2,
-            list_tuple_i8,
-            __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-        >,
-    >,
-> {
-    __variant_detail___union_d70fb::<
-        0,
-        list_ff33,
-        list_tuple_i8,
-        __Cr_vector_a38e9<T, allocator<T>>,
-        __variant_detail___union_c1de9<
-            1,
-            list_ff33,
-            list_tuple_i8,
-            __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_8360d<
-                2,
-                list_tuple_i8,
-                __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-            >,
-        >,
-    >::__variant_detail_ctor_in_place_index_t_2_list_tuple_i8_ref_726_60d2b(__location, p1, __args);
+) -> *mut __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>> {
+    <__variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>>::__variant_detail_ctor_in_place_index_t_2_list_tuple_i8_ref_726_60d2b(__location, p1, __args);
     __location
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn __Cr_construct_at_T_in_place_index_t_1_list_ff33_ref_35_945a5<T: Copy>(
-    __location: *mut __variant_detail___union_d70fb<
-        0,
-        list_ff33,
-        list_tuple_i8,
-        __Cr_vector_a38e9<T, allocator<T>>,
-        __variant_detail___union_c1de9<
-            1,
-            list_ff33,
-            list_tuple_i8,
-            __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_8360d<
-                2,
-                list_tuple_i8,
-                __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-            >,
-        >,
-    >,
+    __location: *mut __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
     p1: in_place_index_t<1>,
     __args: *const list_ff33,
-) -> *mut __variant_detail___union_d70fb<
-    0,
-    list_ff33,
-    list_tuple_i8,
-    __Cr_vector_a38e9<T, allocator<T>>,
-    __variant_detail___union_c1de9<
-        1,
-        list_ff33,
-        list_tuple_i8,
-        __Cr_vector_a38e9<T, allocator<T>>,
-        __variant_detail___union_8360d<
-            2,
-            list_tuple_i8,
-            __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-        >,
-    >,
-> {
-    __variant_detail___union_d70fb::<
-        0,
-        list_ff33,
-        list_tuple_i8,
-        __Cr_vector_a38e9<T, allocator<T>>,
-        __variant_detail___union_c1de9<
-            1,
-            list_ff33,
-            list_tuple_i8,
-            __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_8360d<
-                2,
-                list_tuple_i8,
-                __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-            >,
-        >,
-    >::__variant_detail_ctor_in_place_index_t_1_list_ff33_ref_726_dee77(__location, p1, __args);
+) -> *mut __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>> {
+    <__variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>>::__variant_detail_ctor_in_place_index_t_1_list_ff33_ref_726_dee77(__location, p1, __args);
     __location
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn __Cr_construct_at_T_in_place_index_t_1_list_ff33_ref_35_14ba5<T: Copy>(
-    __location: *mut __variant_detail___union_d70fb<
-        0,
-        list_ff33,
-        list_tuple_i8,
-        __Cr_vector_a38e9<T, allocator<T>>,
-        __variant_detail___union_c1de9<
-            1,
-            list_ff33,
-            list_tuple_i8,
-            __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_8360d<
-                2,
-                list_tuple_i8,
-                __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-            >,
-        >,
-    >,
+    __location: *mut __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
     p1: in_place_index_t<1>,
     __args: *mut list_ff33,
-) -> *mut __variant_detail___union_d70fb<
-    0,
-    list_ff33,
-    list_tuple_i8,
-    __Cr_vector_a38e9<T, allocator<T>>,
-    __variant_detail___union_c1de9<
-        1,
-        list_ff33,
-        list_tuple_i8,
-        __Cr_vector_a38e9<T, allocator<T>>,
-        __variant_detail___union_8360d<
-            2,
-            list_tuple_i8,
-            __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-        >,
-    >,
-> {
-    __variant_detail___union_d70fb::<
-        0,
-        list_ff33,
-        list_tuple_i8,
-        __Cr_vector_a38e9<T, allocator<T>>,
-        __variant_detail___union_c1de9<
-            1,
-            list_ff33,
-            list_tuple_i8,
-            __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_8360d<
-                2,
-                list_tuple_i8,
-                __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-            >,
-        >,
-    >::__variant_detail_ctor_in_place_index_t_1_list_ff33_ref_726_bea51(__location, p1, __args);
+) -> *mut __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>> {
+    <__variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>>::__variant_detail_ctor_in_place_index_t_1_list_ff33_ref_726_bea51(__location, p1, __args);
     __location
 }
 
@@ -2039,12 +1782,17 @@ pub unsafe fn __Cr_construct_at_T_piecewise_construct_t_T_tuple_35_24ec5<T: Copy
 
 #[inline]
 pub unsafe fn __Cr_construct_at_T_piecewise_construct_t_T_tuple_35_ca89f<T: Copy>(
-    __location: *mut pair<T, string>,
+    __location: *mut pair<T, basic_string<i8>>,
     __pc: piecewise_construct_t,
     __first_args: __Cr_tuple_39ed7<*const T>,
     __second_args: __Cr_tuple_ae173,
-) -> *mut pair<T, string> {
-    pair::<T, string>::__Cr_ctor_piecewise_construct_t_T_tuple_213_a79d1(__location, __pc, __first_args, __second_args);
+) -> *mut pair<T, basic_string<i8>> {
+    pair::<T, basic_string<i8>>::__Cr_ctor_piecewise_construct_t_T_tuple_213_a79d1(
+        __location,
+        __pc,
+        __first_args,
+        __second_args,
+    );
     __location
 }
 
@@ -2153,70 +1901,70 @@ pub unsafe fn __Cr_construct_at_T_T_35_919d1(
 #[cfg(feature = "shell")]
 #[inline]
 pub unsafe fn __Cr_construct_at_T_T_35_744b9<T: Copy>(
-    __location: *mut pair<pair<string, i32>, Global<T>>,
-    __p: *mut pair<pair<string, i32>, Global<T>>,
-) -> *mut pair<pair<string, i32>, Global<T>> {
-    pair::<pair<string, i32>, Global<T>>::__Cr_ctor_T_185_bded9(__location, __p);
+    __location: *mut pair<pair_const_string_i32, Global<T>>,
+    __p: *mut pair<pair_const_string_i32, Global<T>>,
+) -> *mut pair<pair_const_string_i32, Global<T>> {
+    pair::<pair_const_string_i32, Global<T>>::__Cr_ctor_T_185_bded9(__location, __p);
     __location
 }
 
 #[inline]
 pub unsafe fn __Cr_construct_at_T_string_ref_T_35_f2543<T: Copy>(
-    __location: *mut pair<string, T>,
-    __u1: *mut string,
+    __location: *mut pair<basic_string<i8>, T>,
+    __u1: *mut basic_string<i8>,
     __u2: *mut T,
-) -> *mut pair<string, T> {
-    pair::<string, T>::__Cr_ctor_string_ref_T_155_c3e8b(__location, __u1, __u2);
+) -> *mut pair<basic_string<i8>, T> {
+    pair::<basic_string<i8>, T>::__Cr_ctor_string_ref_T_155_c3e8b(__location, __u1, __u2);
     __location
 }
 
 #[inline]
 pub unsafe fn __Cr_construct_at_T_T_35_e30a9<T: Copy>(
-    __location: *mut pair<string, T>,
-    p1: *const pair<string, T>,
-) -> *mut pair<string, T> {
-    pair::<string, T>::__Cr_ctor_T_cebc9(__location, p1);
+    __location: *mut pair<basic_string<i8>, T>,
+    p1: *const pair<basic_string<i8>, T>,
+) -> *mut pair<basic_string<i8>, T> {
+    pair::<basic_string<i8>, T>::__Cr_ctor_T_cebc9(__location, p1);
     __location
 }
 
 #[inline]
 pub unsafe fn __Cr_construct_at_T_string_ref_T_35_474d1<T: Copy>(
-    __location: *mut pair<string, T>,
-    __args: *const string,
+    __location: *mut pair<basic_string<i8>, T>,
+    __args: *const basic_string<i8>,
     __args_3: *mut T,
-) -> *mut pair<string, T> {
-    pair::<string, T>::__Cr_ctor_string_ref_T_155_d60c1(__location, __args, __args_3);
+) -> *mut pair<basic_string<i8>, T> {
+    pair::<basic_string<i8>, T>::__Cr_ctor_string_ref_T_155_d60c1(__location, __args, __args_3);
     __location
 }
 
 #[inline]
 pub unsafe fn __Cr_construct_at_T_string_ref_T_35_07c87<T: Copy>(
-    __location: *mut pair<string, T>,
-    __args: *mut string,
+    __location: *mut pair<basic_string<i8>, T>,
+    __args: *mut basic_string<i8>,
     __args_3: *mut T,
-) -> *mut pair<string, T> {
-    pair::<string, T>::__Cr_ctor_string_ref_T_155_d32c7(__location, __args, __args_3);
+) -> *mut pair<basic_string<i8>, T> {
+    pair::<basic_string<i8>, T>::__Cr_ctor_string_ref_T_155_d32c7(__location, __args, __args_3);
     __location
 }
 
 #[inline]
 pub unsafe fn __Cr_construct_at_T_T_35_54f8f(
-    __location: *mut pair<string, string>,
-    p1: *const pair<string, string>,
-) -> *mut pair<string, string> {
-    pair::<string, string>::__Cr_ctor_T_eb847(__location, p1);
+    __location: *mut pair_const_string_const_string,
+    p1: *const pair_const_string_const_string,
+) -> *mut pair_const_string_const_string {
+    pair_const_string_const_string::__Cr_ctor_T_eb847(__location, p1);
     __location
 }
 
 #[cfg(feature = "torque_base")]
 #[inline]
 pub unsafe fn __Cr_construct_at_T_piecewise_construct_t_ref_tuple_string_ref_re_04fcd<T: Copy>(
-    __location: *mut pair<string, *const T>,
+    __location: *mut pair<basic_string<i8>, *const T>,
     __args: piecewise_construct_t,
-    __args_3: __Cr_tuple_39ed7<*const string>,
+    __args_3: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_4: __Cr_tuple_ae173,
-) -> *mut pair<string, *const T> {
-    pair::<string, *const T>::__Cr_ctor_piecewise_construct_t_tuple_string_ref_tuple_21_5016d(
+) -> *mut pair<basic_string<i8>, *const T> {
+    pair::<basic_string<i8>, *const T>::__Cr_ctor_piecewise_construct_t_tuple_string_ref_tuple_21_5016d(
         __location, __args, __args_3, __args_4,
     );
     __location
@@ -2224,12 +1972,12 @@ pub unsafe fn __Cr_construct_at_T_piecewise_construct_t_ref_tuple_string_ref_re_
 
 #[inline]
 pub unsafe fn __Cr_construct_at_T_piecewise_construct_t_tuple_string_ref_tuple__cde09(
-    __location: *mut pair<string, i32>,
+    __location: *mut pair_const_string_i32,
     __pc: piecewise_construct_t,
-    __first_args: __Cr_tuple_39ed7<*const string>,
+    __first_args: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __second_args: __Cr_tuple_ae173,
-) -> *mut pair<string, i32> {
-    pair::<string, i32>::__Cr_ctor_piecewise_construct_t_tuple_string_ref_tuple_21_46c47(
+) -> *mut pair_const_string_i32 {
+    pair_const_string_i32::__Cr_ctor_piecewise_construct_t_tuple_string_ref_tuple_21_46c47(
         __location,
         __pc,
         __first_args,
@@ -2240,43 +1988,43 @@ pub unsafe fn __Cr_construct_at_T_piecewise_construct_t_tuple_string_ref_tuple__
 
 #[inline]
 pub unsafe fn construct_at_i8_ptr_ref<T: Copy>(
-    __location: *mut pair<string, T>,
+    __location: *mut pair<basic_string<i8>, T>,
     __u1: *const i8,
     __u2: *mut T,
-) -> *mut pair<string, T> {
-    pair::<string, T>::ctor_i8_ptr_ref(__location, __u1, __u2);
+) -> *mut pair<basic_string<i8>, T> {
+    pair::<basic_string<i8>, T>::ctor_i8_ptr_ref(__location, __u1, __u2);
     __location
 }
 
 #[inline]
 pub unsafe fn __Cr_construct_at_T_T_35_81daf<T: Copy>(
-    __location: *mut pair<string, T>,
-    p1: *mut pair<string, T>,
-) -> *mut pair<string, T> {
-    pair::<string, T>::__Cr_ctor_T_4c4c3(__location, p1);
+    __location: *mut pair<basic_string<i8>, T>,
+    p1: *mut pair<basic_string<i8>, T>,
+) -> *mut pair<basic_string<i8>, T> {
+    pair::<basic_string<i8>, T>::__Cr_ctor_T_4c4c3(__location, p1);
     __location
 }
 
 #[cfg(feature = "redline")]
 #[inline]
 pub unsafe fn construct_at_pair_const_string_Entry_ptr<T: Copy>(
-    __location: *mut pair<string, SelectorRegistry_Entry<T>>,
-    __u1: *mut string,
+    __location: *mut pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
+    __u1: *mut basic_string<i8>,
     __u2: *mut SelectorRegistry_Entry<T>,
-) -> *mut pair<string, SelectorRegistry_Entry<T>> {
-    pair::<string, SelectorRegistry_Entry<T>>::ctor_string_ref_Entry_ref_155(__location, __u1, __u2);
+) -> *mut pair<basic_string<i8>, SelectorRegistry_Entry<T>> {
+    pair::<basic_string<i8>, SelectorRegistry_Entry<T>>::ctor_string_ref_Entry_ref_155(__location, __u1, __u2);
     __location
 }
 
 #[cfg(feature = "torque_base")]
 #[inline]
 pub unsafe fn __Cr_construct_at_T_piecewise_construct_t_ref_tuple_string_ref_re_46255<T: Copy>(
-    __location: *mut pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
+    __location: *mut pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
     __args: piecewise_construct_t,
-    __args_3: __Cr_tuple_39ed7<*const string>,
+    __args_3: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_4: __Cr_tuple_ae173,
-) -> *mut pair<string, __Cr_optional_15d95<*mut Binding<T>>> {
-    pair::<string, __Cr_optional_15d95<*mut Binding<T>>>::__Cr_ctor_piecewise_construct_t_tuple_string_ref_tuple_21_97793(__location, __args, __args_3, __args_4);
+) -> *mut pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>> {
+    pair::<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>::__Cr_ctor_piecewise_construct_t_tuple_string_ref_tuple_21_97793(__location, __args, __args_3, __args_4);
     __location
 }
 
@@ -2285,7 +2033,7 @@ pub unsafe fn __Cr_construct_at_T_piecewise_construct_t_ref_tuple_string_ref_re_
 pub unsafe fn __Cr_construct_at_T_piecewise_construct_t_tuple_string_ref_tuple__c38a5(
     __location: *mut pair_const_string_pair_fn_fn,
     __pc: piecewise_construct_t,
-    __first_args: __Cr_tuple_39ed7<*mut string>,
+    __first_args: __Cr_tuple_39ed7<*mut basic_string<i8>>,
     __second_args: tuple_fn_ref_fn_ref,
 ) -> *mut pair_const_string_pair_fn_fn {
     pair_const_string_pair_fn_fn::ctor_piecewise_construct_t_tuple_string_ref_tuple_fn(
@@ -2299,32 +2047,32 @@ pub unsafe fn __Cr_construct_at_T_piecewise_construct_t_tuple_string_ref_tuple__
 
 #[inline]
 pub unsafe fn construct_at_T_string_ref_string_ref_35(
-    __location: *mut pair<string, string>,
-    __u1: *mut string,
-    __u2: *mut string,
-) -> *mut pair<string, string> {
-    pair::<string, string>::ctor_string_ref_string_ref_155(__location, __u1, __u2);
+    __location: *mut pair_const_string_const_string,
+    __u1: *mut basic_string<i8>,
+    __u2: *mut basic_string<i8>,
+) -> *mut pair_const_string_const_string {
+    pair_const_string_const_string::ctor_string_ref_string_ref_155(__location, __u1, __u2);
     __location
 }
 
 #[inline]
 pub unsafe fn __Cr_construct_at_T_T_35_71bbf(
-    __location: *mut pair<string, string>,
-    __args: *const pair<string, string>,
-) -> *mut pair<string, string> {
-    pair::<string, string>::__Cr_ctor_T_1577b(__location, __args);
+    __location: *mut pair_const_string_const_string,
+    __args: *const pair_const_string_const_string,
+) -> *mut pair_const_string_const_string {
+    pair_const_string_const_string::__Cr_ctor_T_1577b(__location, __args);
     __location
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn construct_at_T_piecewise_construct_t_tuple_string_view_ref_t(
-    __location: *mut pair<string, unique_ptr_MoveOnlyAny>,
+    __location: *mut pair_const_string_f1fd,
     __pc: piecewise_construct_t,
     __first_args: __Cr_tuple_string_view_ref_c4d50,
     __second_args: __Cr_tuple_ae173,
-) -> *mut pair<string, unique_ptr_MoveOnlyAny> {
-    pair::<string, unique_ptr_MoveOnlyAny>::ctor_piecewise_construct_t_tuple_string_view_ref_tup(
+) -> *mut pair_const_string_f1fd {
+    pair_const_string_f1fd::ctor_piecewise_construct_t_tuple_string_view_ref_tup(
         __location,
         __pc,
         __first_args,
@@ -2335,75 +2083,73 @@ pub unsafe fn construct_at_T_piecewise_construct_t_tuple_string_view_ref_t(
 
 #[inline]
 pub unsafe fn __Cr_construct_at_T_T_35_39249<T: Copy>(
-    __location: *mut pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-    p1: *mut pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-) -> *mut pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>> {
-    pair::<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>::__Cr_ctor_T_06c59(__location, p1);
+    __location: *mut pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+    p1: *mut pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+) -> *mut pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>> {
+    pair::<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>::__Cr_ctor_T_06c59(__location, p1);
     __location
 }
 
 #[inline]
 pub unsafe fn __Cr_construct_at_T_piecewise_construct_t_tuple_string_ref_tuple__5bd93<T: Copy>(
-    __location: *mut pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+    __location: *mut pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
     __pc: piecewise_construct_t,
-    __first_args: __Cr_tuple_39ed7<*const string>,
+    __first_args: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __second_args: __Cr_tuple_ae173,
-) -> *mut pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>> {
-    pair::<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>::__Cr_ctor_piecewise_construct_t_tuple_string_ref_tuple_21_5264d(__location, __pc, __first_args, __second_args);
+) -> *mut pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>> {
+    pair::<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>::__Cr_ctor_piecewise_construct_t_tuple_string_ref_tuple_21_5264d(__location, __pc, __first_args, __second_args);
     __location
 }
 
 #[inline]
 pub unsafe fn __Cr_construct_at_T_piecewise_construct_t_tuple_string_ref_tuple__cb685<T: Copy>(
-    __location: *mut pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+    __location: *mut pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
     __pc: piecewise_construct_t,
-    __first_args: __Cr_tuple_39ed7<*mut string>,
+    __first_args: __Cr_tuple_39ed7<*mut basic_string<i8>>,
     __second_args: __Cr_tuple_ae173,
-) -> *mut pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>> {
-    pair::<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>::__Cr_ctor_piecewise_construct_t_tuple_string_ref_tuple_21_5b4bf(__location, __pc, __first_args, __second_args);
+) -> *mut pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>> {
+    pair::<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>::__Cr_ctor_piecewise_construct_t_tuple_string_ref_tuple_21_5b4bf(__location, __pc, __first_args, __second_args);
     __location
 }
 
 #[cfg(feature = "torque_base")]
 #[inline]
 pub unsafe fn __Cr_construct_at_T_piecewise_construct_t_ref_tuple_string_ref_re_88cbf<T: Copy>(
-    __location: *mut pair<string, __Cr_vector_a38e9<T, allocator<T>>>,
+    __location: *mut pair<basic_string<i8>, __Cr_vector_a38e9<T, allocator<T>>>,
     __args: piecewise_construct_t,
-    __args_3: __Cr_tuple_39ed7<*const string>,
+    __args_3: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_4: __Cr_tuple_ae173,
-) -> *mut pair<string, __Cr_vector_a38e9<T, allocator<T>>> {
-    pair::<string, __Cr_vector_a38e9<T, allocator<T>>>::__Cr_ctor_piecewise_construct_t_tuple_string_ref_tuple_21_45bbb(
-        __location, __args, __args_3, __args_4,
-    );
+) -> *mut pair<basic_string<i8>, __Cr_vector_a38e9<T, allocator<T>>> {
+    pair::<basic_string<i8>, __Cr_vector_a38e9<T, allocator<T>>>::__Cr_ctor_piecewise_construct_t_tuple_string_ref_tuple_21_45bbb(__location, __args, __args_3, __args_4);
     __location
 }
 
 #[inline]
 pub unsafe fn __Cr_construct_at_T_string_ref_T_35_8e5d5<T: Copy>(
-    __location: *mut pair<string, T>,
-    __t1: *const string,
+    __location: *mut pair<basic_string<i8>, T>,
+    __t1: *const basic_string<i8>,
     __t2: *const T,
-) -> *mut pair<string, T> {
-    pair::<string, T>::ctor_string_ref_T_141(__location, __t1, __t2);
+) -> *mut pair<basic_string<i8>, T> {
+    pair::<basic_string<i8>, T>::ctor_string_ref_T_141(__location, __t1, __t2);
     __location
 }
 
 #[inline]
 pub unsafe fn __Cr_construct_at_T_T_35_d7bf5<T: Copy>(
-    __location: *mut pair<string, T>,
-    __p: *mut pair<string, T>,
-) -> *mut pair<string, T> {
-    pair::<string, T>::__Cr_ctor_T_185_daacb(__location, __p);
+    __location: *mut pair<basic_string<i8>, T>,
+    __p: *mut pair<basic_string<i8>, T>,
+) -> *mut pair<basic_string<i8>, T> {
+    pair::<basic_string<i8>, T>::__Cr_ctor_T_185_daacb(__location, __p);
     __location
 }
 
 #[inline]
 pub unsafe fn __Cr_construct_at_T_string_ref_T_35_a468b<T: Copy>(
-    __location: *mut pair<string, T>,
-    __u1: *const string,
+    __location: *mut pair<basic_string<i8>, T>,
+    __u1: *const basic_string<i8>,
     __u2: *mut T,
-) -> *mut pair<string, T> {
-    pair::<string, T>::__Cr_ctor_string_ref_T_155_d60c1(__location, __u1, __u2);
+) -> *mut pair<basic_string<i8>, T> {
+    pair::<basic_string<i8>, T>::__Cr_ctor_string_ref_T_155_d60c1(__location, __u1, __u2);
     __location
 }
 
@@ -2446,10 +2192,10 @@ pub unsafe fn __Cr_construct_at_T_T_35_10cdf(
 
 #[inline]
 pub unsafe fn __Cr_construct_at_T_T_35_d8aa7<T: Copy>(
-    __location: *mut pair<T, string>,
-    p1: *mut pair<T, string>,
-) -> *mut pair<T, string> {
-    pair::<T, string>::__Cr_ctor_T_cb681(__location, p1);
+    __location: *mut pair<T, basic_string<i8>>,
+    p1: *mut pair<T, basic_string<i8>>,
+) -> *mut pair<T, basic_string<i8>> {
+    pair::<T, basic_string<i8>>::__Cr_ctor_T_cb681(__location, p1);
     __location
 }
 
@@ -2568,20 +2314,20 @@ pub unsafe fn __Cr_construct_at_T_piecewise_construct_t_tuple_String16_ref_tupl_
 
 #[inline]
 pub unsafe fn __Cr_construct_at_T_T_35_7bbb1<T: Copy>(
-    __location: *mut pair<string, T>,
-    p1: *mut pair<string, T>,
-) -> *mut pair<string, T> {
-    pair::<string, T>::__Cr_ctor_T_4273f(__location, p1);
+    __location: *mut pair<basic_string<i8>, T>,
+    p1: *mut pair<basic_string<i8>, T>,
+) -> *mut pair<basic_string<i8>, T> {
+    pair::<basic_string<i8>, T>::__Cr_ctor_T_4273f(__location, p1);
     __location
 }
 
 #[inline]
 pub unsafe fn construct_at_pair_string_string_ptr<const N: usize, const M: usize>(
-    __location: *mut pair<string, string>,
+    __location: *mut pair_const_string_const_string,
     __u1: *const [i8; N],
     __u2: *const [i8; M],
-) -> *mut pair<string, string> {
-    pair::<string, string>::__Cr_ctor_i8_array_ref_i8_array_ref_155_d9dfb::<N, M>(__location, __u1, __u2);
+) -> *mut pair_const_string_const_string {
+    pair_const_string_const_string::__Cr_ctor_i8_array_ref_i8_array_ref_155_d9dfb::<N, M>(__location, __u1, __u2);
     __location
 }
 
@@ -2612,8 +2358,11 @@ pub unsafe fn __Cr_construct_at_T_T_35_c00fb(
 }
 
 #[inline]
-pub unsafe fn construct_at_string_string_ptr(__location: *mut string, __str: *mut string) -> *mut string {
-    string::__Cr_ctor_string_ref_c350e(__location, __str);
+pub unsafe fn construct_at_string_string_ptr(
+    __location: *mut basic_string<i8>,
+    __str: *mut basic_string<i8>,
+) -> *mut basic_string<i8> {
+    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(__location, __str);
     __location
 }
 
@@ -2662,24 +2411,7 @@ pub unsafe fn __Cr_construct_at_T_in_place_index_t_2_list_tuple_i8_ref_35_2cba7<
                     list_ff33,
                     list_tuple_i8,
                     __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_d70fb<
-                        0,
-                        list_ff33,
-                        list_tuple_i8,
-                        __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_c1de9<
-                            1,
-                            list_ff33,
-                            list_tuple_i8,
-                            __Cr_vector_a38e9<T, allocator<T>>,
-                            __variant_detail___union_8360d<
-                                2,
-                                list_tuple_i8,
-                                __Cr_vector_a38e9<T, allocator<T>>,
-                                __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                            >,
-                        >,
-                    >,
+                    __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
                 >,
             >,
         >,
@@ -2711,24 +2443,7 @@ pub unsafe fn __Cr_construct_at_T_in_place_index_t_2_list_tuple_i8_ref_35_2cba7<
                 list_ff33,
                 list_tuple_i8,
                 __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_d70fb<
-                    0,
-                    list_ff33,
-                    list_tuple_i8,
-                    __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_c1de9<
-                        1,
-                        list_ff33,
-                        list_tuple_i8,
-                        __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_8360d<
-                            2,
-                            list_tuple_i8,
-                            __Cr_vector_a38e9<T, allocator<T>>,
-                            __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                        >,
-                    >,
-                >,
+                __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
             >,
         >,
     >,
@@ -2758,24 +2473,7 @@ pub unsafe fn __Cr_construct_at_T_in_place_index_t_2_list_tuple_i8_ref_35_2cba7<
                     list_ff33,
                     list_tuple_i8,
                     __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_d70fb<
-                        0,
-                        list_ff33,
-                        list_tuple_i8,
-                        __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_c1de9<
-                            1,
-                            list_ff33,
-                            list_tuple_i8,
-                            __Cr_vector_a38e9<T, allocator<T>>,
-                            __variant_detail___union_8360d<
-                                2,
-                                list_tuple_i8,
-                                __Cr_vector_a38e9<T, allocator<T>>,
-                                __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                            >,
-                        >,
-                    >,
+                    __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
                 >,
             >,
         >,
@@ -2811,24 +2509,7 @@ pub unsafe fn __Cr_construct_at_T_in_place_index_t_1_list_ff33_ref_35_fea2f<T: C
                     list_ff33,
                     list_tuple_i8,
                     __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_d70fb<
-                        0,
-                        list_ff33,
-                        list_tuple_i8,
-                        __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_c1de9<
-                            1,
-                            list_ff33,
-                            list_tuple_i8,
-                            __Cr_vector_a38e9<T, allocator<T>>,
-                            __variant_detail___union_8360d<
-                                2,
-                                list_tuple_i8,
-                                __Cr_vector_a38e9<T, allocator<T>>,
-                                __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                            >,
-                        >,
-                    >,
+                    __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
                 >,
             >,
         >,
@@ -2860,24 +2541,7 @@ pub unsafe fn __Cr_construct_at_T_in_place_index_t_1_list_ff33_ref_35_fea2f<T: C
                 list_ff33,
                 list_tuple_i8,
                 __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_d70fb<
-                    0,
-                    list_ff33,
-                    list_tuple_i8,
-                    __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_c1de9<
-                        1,
-                        list_ff33,
-                        list_tuple_i8,
-                        __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_8360d<
-                            2,
-                            list_tuple_i8,
-                            __Cr_vector_a38e9<T, allocator<T>>,
-                            __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                        >,
-                    >,
-                >,
+                __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
             >,
         >,
     >,
@@ -2907,24 +2571,7 @@ pub unsafe fn __Cr_construct_at_T_in_place_index_t_1_list_ff33_ref_35_fea2f<T: C
                     list_ff33,
                     list_tuple_i8,
                     __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_d70fb<
-                        0,
-                        list_ff33,
-                        list_tuple_i8,
-                        __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_c1de9<
-                            1,
-                            list_ff33,
-                            list_tuple_i8,
-                            __Cr_vector_a38e9<T, allocator<T>>,
-                            __variant_detail___union_8360d<
-                                2,
-                                list_tuple_i8,
-                                __Cr_vector_a38e9<T, allocator<T>>,
-                                __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                            >,
-                        >,
-                    >,
+                    __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
                 >,
             >,
         >,
@@ -2995,14 +2642,14 @@ pub unsafe fn construct_at_InstantiationInfo_ptr_InstantiationInfo_ref_35<T: Cop
 #[inline]
 pub unsafe fn construct_at_InstantiationInfo_ptr_string_ref_fn_ref_fn_ref_<T: Copy, U: Copy>(
     __location: *mut ParameterizedTestSuiteInfo_InstantiationInfo<T, U>,
-    __args: *mut string,
+    __args: *mut basic_string<i8>,
     __args_3: *mut Option<unsafe fn(*mut ParamGenerator<U>)>,
-    __args_4: *mut Option<unsafe fn(*mut string, *const TestParamInfo<U>)>,
+    __args_4: *mut Option<unsafe fn(*mut basic_string<i8>, *const TestParamInfo<U>)>,
     __args_5: *mut *const i8,
     __args_6: *mut i32,
 ) -> *mut ParameterizedTestSuiteInfo_InstantiationInfo<T, U> {
-    rt::temp!(t_2, string);
-    string::__Cr_ctor_string_ref_c350e(t_2.p(), __args);
+    rt::temp!(t_2, basic_string<i8>);
+    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_2.p(), __args);
     ParameterizedTestSuiteInfo_InstantiationInfo::<T, U>::ctor_string(
         __location,
         t_2.live(),
@@ -3050,8 +2697,8 @@ pub unsafe fn construct_at_f871(
     __args_3: *mut usize,
     __args_4: *const usize,
 ) -> *mut OS_SharedLibraryAddress {
-    rt::temp!(t_2, string);
-    string::ctor_0(t_2.p(), __args as *const i8, rt::zeroed!(allocator<i8>));
+    rt::temp!(t_2, basic_string<i8>);
+    <basic_string<i8>>::ctor_0(t_2.p(), __args as *const i8, rt::zeroed!(allocator<i8>));
     OS_SharedLibraryAddress::ctor_string_ref(__location, t_2.live(), *__args_3, *__args_4);
     __location
 }
@@ -3194,7 +2841,10 @@ pub unsafe fn __construct_at_Payload_Payload_ref_Payload_ptr(
 }
 
 #[inline]
-pub unsafe fn __construct_at_Stream_string_ref_Stream_ptr(__location: *mut Stream, __args: *mut string) -> *mut Stream {
+pub unsafe fn __construct_at_Stream_string_ref_Stream_ptr(
+    __location: *mut Stream,
+    __args: *mut basic_string<i8>,
+) -> *mut Stream {
     construct_at_Stream_Stream_ptr(__location, __args)
 }
 
@@ -3502,13 +3152,13 @@ pub unsafe fn __Cr___construct_at_T_usize_ref_T_T_43_21bb9<T: Copy, U: Copy, V: 
 
 #[inline]
 pub unsafe fn __Cr___construct_at_T_usize_ref_T_piecewise_construct_t_ref_tuple_i_6f7ad<T: Copy>(
-    __location: *mut __hash_node<__hash_value_type<i32, shared_ptr<T, *mut T>>, pair<i32, shared_ptr<T, *mut T>>>,
+    __location: *mut __hash_node<__hash_value_type<i32, shared_ptr<T>>, pair<i32, shared_ptr<T>>>,
     __args: usize,
-    __args_3: allocator<__hash_node<__hash_value_type<i32, shared_ptr<T, *mut T>>, pair<i32, shared_ptr<T, *mut T>>>>,
+    __args_3: allocator<__hash_node<__hash_value_type<i32, shared_ptr<T>>, pair<i32, shared_ptr<T>>>>,
     __args_4: piecewise_construct_t,
     __args_5: __Cr_tuple_39ed7<*const i32>,
     __args_6: __Cr_tuple_ae173,
-) -> *mut __hash_node<__hash_value_type<i32, shared_ptr<T, *mut T>>, pair<i32, shared_ptr<T, *mut T>>> {
+) -> *mut __hash_node<__hash_value_type<i32, shared_ptr<T>>, pair<i32, shared_ptr<T>>> {
     __Cr_construct_at_T_usize_T_piecewise_construct_t_ref_tuple_i32_r_be6f7::<T>(
         __location, __args, __args_3, __args_4, __args_5, __args_6,
     )
@@ -3563,7 +3213,7 @@ pub unsafe fn __Cr___construct_at_T_usize_ref_T_T_T_43_7f4fd<T: Copy, U: Copy>(
     __args: usize,
     __args_3: allocator<__hash_node<__hash_value_type<T, weak_ptr<U>>, pair<T, weak_ptr<U>>>>,
     __args_4: T,
-    __args_5: shared_ptr<U, *mut U>,
+    __args_5: shared_ptr<U>,
 ) -> *mut __hash_node<__hash_value_type<T, weak_ptr<U>>, pair<T, weak_ptr<U>>> {
     __Cr_construct_at_T_usize_T_T_T_35_727c5::<T, U>(__location, __args, __args_3, __args_4, __args_5)
 }
@@ -3614,13 +3264,13 @@ pub unsafe fn __Cr___construct_at_T_usize_ref_T_T_43_e09c1<T: Copy, U: Copy, V: 
 
 #[inline]
 pub unsafe fn __Cr___construct_at_T_usize_ref_T_piecewise_construct_t_ref_tuple_s_7d813(
-    __location: *mut __hash_node_7495,
+    __location: *mut __hash_node<__hash_value_type_string_i32, pair_const_string_i32>,
     __args: usize,
-    __args_3: allocator<__hash_node_7495>,
+    __args_3: allocator_5c83,
     __args_4: piecewise_construct_t,
-    __args_5: __Cr_tuple_39ed7<*const string>,
+    __args_5: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_6: __Cr_tuple_ae173,
-) -> *mut __hash_node_7495 {
+) -> *mut __hash_node<__hash_value_type_string_i32, pair_const_string_i32> {
     construct_at_T_usize_T_piecewise_construct_t_ref_tuple_strin(
         __location, __args, __args_3, __args_4, __args_5, __args_6,
     )
@@ -3630,22 +3280,22 @@ pub unsafe fn __Cr___construct_at_T_usize_ref_T_piecewise_construct_t_ref_tuple_
 #[inline]
 pub unsafe fn __Cr___construct_at_T_usize_ref_T_piecewise_construct_t_ref_tuple_s_dd055<T: Copy>(
     __location: *mut __hash_node<
-        __hash_value_type<string, __Cr_optional_15d95<*mut Binding<T>>>,
-        pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
+        __hash_value_type<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
+        pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
     >,
     __args: usize,
     __args_3: allocator<
         __hash_node<
-            __hash_value_type<string, __Cr_optional_15d95<*mut Binding<T>>>,
-            pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
+            __hash_value_type<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
+            pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
         >,
     >,
     __args_4: piecewise_construct_t,
-    __args_5: __Cr_tuple_39ed7<*const string>,
+    __args_5: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_6: __Cr_tuple_ae173,
 ) -> *mut __hash_node<
-    __hash_value_type<string, __Cr_optional_15d95<*mut Binding<T>>>,
-    pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
+    __hash_value_type<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
+    pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
 > {
     construct_at_T_usize_ref_T_piecewise_construct_t_ref_tuple_s::<T>(
         __location, __args, __args_3, __args_4, __args_5, __args_6,
@@ -3842,11 +3492,11 @@ pub unsafe fn __Cr___construct_at_T_usize_ref_T_piecewise_construct_t_ref_tuple_
 
 #[inline]
 pub unsafe fn __Cr___construct_at_T_usize_ref_T_T_43_a871b<T: Copy>(
-    __location: *mut __hash_node<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>,
+    __location: *mut __hash_node<shared_ptr<T>, shared_ptr<T>>,
     __args: usize,
-    __args_3: allocator<__hash_node<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>>,
-    __args_4: shared_ptr<T, *mut T>,
-) -> *mut __hash_node<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>> {
+    __args_3: allocator<__hash_node<shared_ptr<T>, shared_ptr<T>>>,
+    __args_4: shared_ptr<T>,
+) -> *mut __hash_node<shared_ptr<T>, shared_ptr<T>> {
     __Cr_construct_at_T_usize_T_T_35_4cb97::<T>(__location, __args, __args_3, __args_4)
 }
 
@@ -3875,29 +3525,29 @@ pub unsafe fn __Cr___construct_at_T_T_T_43_20271(
 pub unsafe fn __Cr___construct_at_T_43_debe1<T: Copy>(
     __location: *mut __map_const_iterator<
         __tree_const_iterator<
-            __value_type<string, T>,
-            *mut __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>,
+            __value_type<basic_string<i8>, T>,
+            *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
         >,
     >,
 ) -> *mut __map_const_iterator<
     __tree_const_iterator<
-        __value_type<string, T>,
-        *mut __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>,
+        __value_type<basic_string<i8>, T>,
+        *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
     >,
 > {
     __Cr_construct_at_T_T_35_d9053::<
         __map_const_iterator<
             __tree_const_iterator<
-                __value_type<string, T>,
-                *mut __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>,
+                __value_type<basic_string<i8>, T>,
+                *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
             >,
         >,
     >(
         __location,
         __map_const_iterator::<
             __tree_const_iterator<
-                __value_type<string, T>,
-                *mut __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>,
+                __value_type<basic_string<i8>, T>,
+                *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
             >,
         >::new(),
     )
@@ -3905,10 +3555,10 @@ pub unsafe fn __Cr___construct_at_T_43_debe1<T: Copy>(
 
 #[inline]
 pub unsafe fn __Cr___construct_at_T_T_T_43_8d4e3<T: Copy>(
-    __location: *mut __Cr___tree_node_51565<T, T>,
-    __args: allocator<__Cr___tree_node_51565<T, T>>,
+    __location: *mut __Cr___tree_node_51565<T>,
+    __args: allocator<__Cr___tree_node_51565<T>>,
     __args_3: T,
-) -> *mut __Cr___tree_node_51565<T, T> {
+) -> *mut __Cr___tree_node_51565<T> {
     __Cr_construct_at_T_T_T_35_54ab9::<T>(__location, __args, __args_3)
 }
 
@@ -3941,10 +3591,10 @@ pub unsafe fn __Cr___construct_at_T_T_T_43_71945<T: Copy, U: Copy, V: Copy, W: C
 
 #[inline]
 pub unsafe fn __Cr___construct_at_T_T_T_43_8b96b(
-    __location: *mut __tree_node_1f21,
-    __args: allocator<__tree_node_1f21>,
-    __args_3: *const pair<string, string>,
-) -> *mut __tree_node_1f21 {
+    __location: *mut __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+    __args: allocator_37d1,
+    __args_3: *const pair_const_string_const_string,
+) -> *mut __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string> {
     __Cr_construct_at_T_T_T_35_1b25b(__location, __args, __args_3)
 }
 
@@ -4056,12 +3706,12 @@ pub unsafe fn __Cr___construct_at_T_T_T_T_43_41f59<T: Copy, U: Copy, V: Copy, W:
 
 #[inline]
 pub unsafe fn __Cr___construct_at_T_T_piecewise_construct_t_ref_T_tuple_ref_43_b287f<T: Copy>(
-    __location: *mut __Cr___tree_node_c55ed<__value_type<T, string>, pair<T, string>>,
-    __args: allocator<__Cr___tree_node_c55ed<__value_type<T, string>, pair<T, string>>>,
+    __location: *mut __Cr___tree_node_c55ed<__value_type<T, basic_string<i8>>, pair<T, basic_string<i8>>>,
+    __args: allocator<__Cr___tree_node_c55ed<__value_type<T, basic_string<i8>>, pair<T, basic_string<i8>>>>,
     __args_3: piecewise_construct_t,
     __args_4: __Cr_tuple_39ed7<*const T>,
     __args_5: __Cr_tuple_ae173,
-) -> *mut __Cr___tree_node_c55ed<__value_type<T, string>, pair<T, string>> {
+) -> *mut __Cr___tree_node_c55ed<__value_type<T, basic_string<i8>>, pair<T, basic_string<i8>>> {
     __Cr_construct_at_T_T_piecewise_construct_t_ref_T_tuple_ref_35_c6b3b::<T>(
         __location, __args, __args_3, __args_4, __args_5,
     )
@@ -4195,46 +3845,49 @@ pub unsafe fn __Cr___construct_at_T_T_T_43_989d1<T: Copy, U: Copy, V: Copy, W: C
 #[inline]
 pub unsafe fn __Cr___construct_at_T_T_T_43_529a3<T: Copy>(
     __location: *mut __Cr___tree_node_c55ed<
-        __value_type<pair<string, i32>, Global<T>>,
-        pair<pair<string, i32>, Global<T>>,
+        __value_type<pair_const_string_i32, Global<T>>,
+        pair<pair_const_string_i32, Global<T>>,
     >,
     __args: allocator<
-        __Cr___tree_node_c55ed<__value_type<pair<string, i32>, Global<T>>, pair<pair<string, i32>, Global<T>>>,
+        __Cr___tree_node_c55ed<__value_type<pair_const_string_i32, Global<T>>, pair<pair_const_string_i32, Global<T>>>,
     >,
-    __args_3: *mut pair<pair<string, i32>, Global<T>>,
-) -> *mut __Cr___tree_node_c55ed<__value_type<pair<string, i32>, Global<T>>, pair<pair<string, i32>, Global<T>>> {
+    __args_3: *mut pair<pair_const_string_i32, Global<T>>,
+) -> *mut __Cr___tree_node_c55ed<__value_type<pair_const_string_i32, Global<T>>, pair<pair_const_string_i32, Global<T>>>
+{
     __Cr_construct_at_T_T_T_35_3a9d9::<T>(__location, __args, __args_3)
 }
 
 #[inline]
 pub unsafe fn __Cr___construct_at_T_T_string_ref_T_43_c5b8d<T: Copy>(
-    __location: *mut __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>,
-    __args: allocator<__Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>,
-    __args_3: *const string,
+    __location: *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
+    __args: allocator<__Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>>,
+    __args_3: *const basic_string<i8>,
     __args_4: *mut T,
-) -> *mut __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>> {
+) -> *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>> {
     __Cr_construct_at_T_T_string_ref_T_35_cf82d::<T>(__location, __args, __args_3, __args_4)
 }
 
 #[inline]
 pub unsafe fn __Cr___construct_at_T_T_string_ref_T_43_0cc61<T: Copy>(
-    __location: *mut __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>,
-    __args: allocator<__Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>,
-    __args_3: *mut string,
+    __location: *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
+    __args: allocator<__Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>>,
+    __args_3: *mut basic_string<i8>,
     __args_4: *mut T,
-) -> *mut __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>> {
+) -> *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>> {
     __Cr_construct_at_T_T_string_ref_T_35_4a533::<T>(__location, __args, __args_3, __args_4)
 }
 
 #[cfg(feature = "torque_base")]
 #[inline]
 pub unsafe fn __Cr___construct_at_T_T_piecewise_construct_t_ref_tuple_string_ref__14855<T: Copy>(
-    __location: *mut __Cr___tree_node_c55ed<__value_type<string, *const T>, pair<string, *const T>>,
-    __args: allocator<__Cr___tree_node_c55ed<__value_type<string, *const T>, pair<string, *const T>>>,
+    __location: *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, *const T>, pair<basic_string<i8>, *const T>>,
+    __args: allocator<
+        __Cr___tree_node_c55ed<__value_type<basic_string<i8>, *const T>, pair<basic_string<i8>, *const T>>,
+    >,
     __args_3: piecewise_construct_t,
-    __args_4: __Cr_tuple_39ed7<*const string>,
+    __args_4: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_5: __Cr_tuple_ae173,
-) -> *mut __Cr___tree_node_c55ed<__value_type<string, *const T>, pair<string, *const T>> {
+) -> *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, *const T>, pair<basic_string<i8>, *const T>> {
     __Cr_construct_at_T_T_piecewise_construct_t_ref_tuple_string_ref__8799d::<T>(
         __location, __args, __args_3, __args_4, __args_5,
     )
@@ -4244,40 +3897,42 @@ pub unsafe fn __Cr___construct_at_T_T_piecewise_construct_t_ref_tuple_string_ref
 #[inline]
 pub unsafe fn __construct_at_T_T_string_ref_Entry_ref_43<T: Copy>(
     __location: *mut __Cr___tree_node_c55ed<
-        __value_type<string, SelectorRegistry_Entry<T>>,
-        pair<string, SelectorRegistry_Entry<T>>,
+        __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
+        pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
     >,
     __args: allocator<
         __Cr___tree_node_c55ed<
-            __value_type<string, SelectorRegistry_Entry<T>>,
-            pair<string, SelectorRegistry_Entry<T>>,
+            __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
+            pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
         >,
     >,
-    __args_3: *mut string,
+    __args_3: *mut basic_string<i8>,
     __args_4: *mut SelectorRegistry_Entry<T>,
-) -> *mut __Cr___tree_node_c55ed<__value_type<string, SelectorRegistry_Entry<T>>, pair<string, SelectorRegistry_Entry<T>>>
-{
+) -> *mut __Cr___tree_node_c55ed<
+    __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
+    pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
+> {
     construct_at_T_T_string_ref_Entry_ref_35::<T>(__location, __args, __args_3, __args_4)
 }
 
 #[inline]
 pub unsafe fn __Cr___construct_at_T_T_piecewise_construct_t_ref_tuple_string_ref__d1f75<T: Copy>(
     __location: *mut __Cr___tree_node_c55ed<
-        __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-        pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
     >,
     __args: allocator<
         __Cr___tree_node_c55ed<
-            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         >,
     >,
     __args_3: piecewise_construct_t,
-    __args_4: __Cr_tuple_39ed7<*const string>,
+    __args_4: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_5: __Cr_tuple_ae173,
 ) -> *mut __Cr___tree_node_c55ed<
-    __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-    pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+    __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+    pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
 > {
     __Cr_construct_at_T_T_piecewise_construct_t_ref_tuple_string_ref__e486d::<T>(
         __location, __args, __args_3, __args_4, __args_5,
@@ -4287,19 +3942,19 @@ pub unsafe fn __Cr___construct_at_T_T_piecewise_construct_t_ref_tuple_string_ref
 #[inline]
 pub unsafe fn __Cr___construct_at_T_T_T_43_b6e13<T: Copy>(
     __location: *mut __Cr___tree_node_c55ed<
-        __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-        pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
     >,
     __args: allocator<
         __Cr___tree_node_c55ed<
-            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         >,
     >,
-    __args_3: *mut pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+    __args_3: *mut pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
 ) -> *mut __Cr___tree_node_c55ed<
-    __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-    pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+    __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+    pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
 > {
     __Cr_construct_at_T_T_T_35_83105::<T>(__location, __args, __args_3)
 }
@@ -4307,21 +3962,21 @@ pub unsafe fn __Cr___construct_at_T_T_T_43_b6e13<T: Copy>(
 #[inline]
 pub unsafe fn __Cr___construct_at_T_T_piecewise_construct_t_ref_tuple_string_ref__9c627<T: Copy>(
     __location: *mut __Cr___tree_node_c55ed<
-        __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-        pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
     >,
     __args: allocator<
         __Cr___tree_node_c55ed<
-            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         >,
     >,
     __args_3: piecewise_construct_t,
-    __args_4: __Cr_tuple_39ed7<*mut string>,
+    __args_4: __Cr_tuple_39ed7<*mut basic_string<i8>>,
     __args_5: __Cr_tuple_ae173,
 ) -> *mut __Cr___tree_node_c55ed<
-    __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-    pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+    __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+    pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
 > {
     __Cr_construct_at_T_T_piecewise_construct_t_ref_tuple_string_ref__fb3e1::<T>(
         __location, __args, __args_3, __args_4, __args_5,
@@ -4330,10 +3985,10 @@ pub unsafe fn __Cr___construct_at_T_T_piecewise_construct_t_ref_tuple_string_ref
 
 #[inline]
 pub unsafe fn __Cr___construct_at_T_T_T_43_93b09<T: Copy>(
-    __location: *mut __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>,
-    __args: allocator<__Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>,
-    __args_3: *mut pair<string, T>,
-) -> *mut __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>> {
+    __location: *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
+    __args: allocator<__Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>>,
+    __args_3: *mut pair<basic_string<i8>, T>,
+) -> *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>> {
     __Cr_construct_at_T_T_T_35_70181::<T>(__location, __args, __args_3)
 }
 
@@ -4471,323 +4126,80 @@ pub unsafe fn __construct_at_T_T_piecewise_construct_t_ref_tuple_SourceId_re<T: 
 
 #[inline]
 pub unsafe fn __Cr___construct_at_T_T_T_43_37019<T: Copy>(
-    __location: *mut __Cr___tree_node_c55ed<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>,
-    __args: allocator<__Cr___tree_node_c55ed<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>>,
-    __args_3: *mut shared_ptr<T, *mut T>,
-) -> *mut __Cr___tree_node_c55ed<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>> {
+    __location: *mut __Cr___tree_node_c55ed<shared_ptr<T>, shared_ptr<T>>,
+    __args: allocator<__Cr___tree_node_c55ed<shared_ptr<T>, shared_ptr<T>>>,
+    __args_3: *mut shared_ptr<T>,
+) -> *mut __Cr___tree_node_c55ed<shared_ptr<T>, shared_ptr<T>> {
     __Cr_construct_at_T_T_T_35_fa8a9::<T>(__location, __args, __args_3)
 }
 
 #[cfg(feature = "torque_base")]
 #[inline]
 pub unsafe fn __construct_at___tree_node_SourceId_void_ptr_ptr(
-    __location: *mut __Cr___tree_node_51565<SourceId, SourceId>,
-    __args: allocator___tree_node_SourceId_void_ptr,
+    __location: *mut __Cr___tree_node_51565<SourceId>,
+    __args: allocator<__Cr___tree_node_51565<SourceId>>,
     __args_3: SourceId,
-) -> *mut __Cr___tree_node_51565<SourceId, SourceId> {
+) -> *mut __Cr___tree_node_51565<SourceId> {
     construct_at___tree_node_SourceId_void_ptr_ptr(__location, __args, __args_3)
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn __Cr___construct_at_T_in_place_index_t_0_ref_ElementOfImplCorpusTyp_92a97<T: Copy>(
-    __location: *mut __variant_detail___union_d70fb<
-        0,
-        list_ff33,
-        list_tuple_i8,
-        __Cr_vector_a38e9<T, allocator<T>>,
-        __variant_detail___union_c1de9<
-            1,
-            list_ff33,
-            list_tuple_i8,
-            __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_8360d<
-                2,
-                list_tuple_i8,
-                __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-            >,
-        >,
-    >,
+    __location: *mut __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
     __args: in_place_index_t<0>,
     __args_3: ElementOfImplCorpusType,
-) -> *mut __variant_detail___union_d70fb<
-    0,
-    list_ff33,
-    list_tuple_i8,
-    __Cr_vector_a38e9<T, allocator<T>>,
-    __variant_detail___union_c1de9<
-        1,
-        list_ff33,
-        list_tuple_i8,
-        __Cr_vector_a38e9<T, allocator<T>>,
-        __variant_detail___union_8360d<
-            2,
-            list_tuple_i8,
-            __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-        >,
-    >,
-> {
-    __Cr_construct_at_T_T_35_d9053::<
-        __variant_detail___union_d70fb<
-            0,
-            list_ff33,
-            list_tuple_i8,
-            __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_c1de9<
-                1,
-                list_ff33,
-                list_tuple_i8,
-                __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_8360d<
-                    2,
-                    list_tuple_i8,
-                    __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                >,
-            >,
-        >,
-    >(
-        __location,
-        __variant_detail___union_d70fb::<
-            0,
-            list_ff33,
-            list_tuple_i8,
-            __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_c1de9<
-                1,
-                list_ff33,
-                list_tuple_i8,
-                __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_8360d<
-                    2,
-                    list_tuple_i8,
-                    __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                >,
-            >,
-        >::new_in_place_index_t_0_T_726(__args, __args_3),
-    )
+) -> *mut __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>> {
+    __Cr_construct_at_T_T_35_d9053::<__variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>>(__location, <__variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>>::new_in_place_index_t_0_T_726(__args, __args_3))
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn __Cr___construct_at_T_in_place_index_t_1_ref_list_ff33_ref_43_52215<T: Copy>(
-    __location: *mut __variant_detail___union_d70fb<
-        0,
-        list_ff33,
-        list_tuple_i8,
-        __Cr_vector_a38e9<T, allocator<T>>,
-        __variant_detail___union_c1de9<
-            1,
-            list_ff33,
-            list_tuple_i8,
-            __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_8360d<
-                2,
-                list_tuple_i8,
-                __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-            >,
-        >,
-    >,
+    __location: *mut __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
     __args: in_place_index_t<1>,
     __args_3: *const list_ff33,
-) -> *mut __variant_detail___union_d70fb<
-    0,
-    list_ff33,
-    list_tuple_i8,
-    __Cr_vector_a38e9<T, allocator<T>>,
-    __variant_detail___union_c1de9<
-        1,
-        list_ff33,
-        list_tuple_i8,
-        __Cr_vector_a38e9<T, allocator<T>>,
-        __variant_detail___union_8360d<
-            2,
-            list_tuple_i8,
-            __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-        >,
-    >,
-> {
+) -> *mut __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>> {
     __Cr_construct_at_T_in_place_index_t_1_list_ff33_ref_35_945a5::<T>(__location, __args, __args_3)
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn __Cr___construct_at_T_in_place_index_t_1_ref_list_ff33_ref_43_ed6f3<T: Copy>(
-    __location: *mut __variant_detail___union_d70fb<
-        0,
-        list_ff33,
-        list_tuple_i8,
-        __Cr_vector_a38e9<T, allocator<T>>,
-        __variant_detail___union_c1de9<
-            1,
-            list_ff33,
-            list_tuple_i8,
-            __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_8360d<
-                2,
-                list_tuple_i8,
-                __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-            >,
-        >,
-    >,
+    __location: *mut __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
     __args: in_place_index_t<1>,
     __args_3: *mut list_ff33,
-) -> *mut __variant_detail___union_d70fb<
-    0,
-    list_ff33,
-    list_tuple_i8,
-    __Cr_vector_a38e9<T, allocator<T>>,
-    __variant_detail___union_c1de9<
-        1,
-        list_ff33,
-        list_tuple_i8,
-        __Cr_vector_a38e9<T, allocator<T>>,
-        __variant_detail___union_8360d<
-            2,
-            list_tuple_i8,
-            __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-        >,
-    >,
-> {
+) -> *mut __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>> {
     __Cr_construct_at_T_in_place_index_t_1_list_ff33_ref_35_14ba5::<T>(__location, __args, __args_3)
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn __Cr___construct_at_T_in_place_index_t_2_ref_list_tuple_i8_ref_43_27011<T: Copy>(
-    __location: *mut __variant_detail___union_d70fb<
-        0,
-        list_ff33,
-        list_tuple_i8,
-        __Cr_vector_a38e9<T, allocator<T>>,
-        __variant_detail___union_c1de9<
-            1,
-            list_ff33,
-            list_tuple_i8,
-            __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_8360d<
-                2,
-                list_tuple_i8,
-                __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-            >,
-        >,
-    >,
+    __location: *mut __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
     __args: in_place_index_t<2>,
     __args_3: *const list_tuple_i8,
-) -> *mut __variant_detail___union_d70fb<
-    0,
-    list_ff33,
-    list_tuple_i8,
-    __Cr_vector_a38e9<T, allocator<T>>,
-    __variant_detail___union_c1de9<
-        1,
-        list_ff33,
-        list_tuple_i8,
-        __Cr_vector_a38e9<T, allocator<T>>,
-        __variant_detail___union_8360d<
-            2,
-            list_tuple_i8,
-            __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-        >,
-    >,
-> {
+) -> *mut __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>> {
     __Cr_construct_at_T_in_place_index_t_2_list_tuple_i8_ref_35_4a8c9::<T>(__location, __args, __args_3)
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn __Cr___construct_at_T_in_place_index_t_2_ref_list_tuple_i8_ref_43_80c23<T: Copy>(
-    __location: *mut __variant_detail___union_d70fb<
-        0,
-        list_ff33,
-        list_tuple_i8,
-        __Cr_vector_a38e9<T, allocator<T>>,
-        __variant_detail___union_c1de9<
-            1,
-            list_ff33,
-            list_tuple_i8,
-            __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_8360d<
-                2,
-                list_tuple_i8,
-                __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-            >,
-        >,
-    >,
+    __location: *mut __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
     __args: in_place_index_t<2>,
     __args_3: *mut list_tuple_i8,
-) -> *mut __variant_detail___union_d70fb<
-    0,
-    list_ff33,
-    list_tuple_i8,
-    __Cr_vector_a38e9<T, allocator<T>>,
-    __variant_detail___union_c1de9<
-        1,
-        list_ff33,
-        list_tuple_i8,
-        __Cr_vector_a38e9<T, allocator<T>>,
-        __variant_detail___union_8360d<
-            2,
-            list_tuple_i8,
-            __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-        >,
-    >,
-> {
+) -> *mut __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>> {
     __Cr_construct_at_T_in_place_index_t_2_list_tuple_i8_ref_35_f6fb5::<T>(__location, __args, __args_3)
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn __Cr___construct_at_T_in_place_index_t_3_ref_T_43_28e39<T: Copy>(
-    __location: *mut __variant_detail___union_d70fb<
-        0,
-        list_ff33,
-        list_tuple_i8,
-        __Cr_vector_a38e9<T, allocator<T>>,
-        __variant_detail___union_c1de9<
-            1,
-            list_ff33,
-            list_tuple_i8,
-            __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_8360d<
-                2,
-                list_tuple_i8,
-                __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-            >,
-        >,
-    >,
+    __location: *mut __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
     __args: in_place_index_t<3>,
     __args_3: *const __Cr_vector_a38e9<T, allocator<T>>,
-) -> *mut __variant_detail___union_d70fb<
-    0,
-    list_ff33,
-    list_tuple_i8,
-    __Cr_vector_a38e9<T, allocator<T>>,
-    __variant_detail___union_c1de9<
-        1,
-        list_ff33,
-        list_tuple_i8,
-        __Cr_vector_a38e9<T, allocator<T>>,
-        __variant_detail___union_8360d<
-            2,
-            list_tuple_i8,
-            __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-        >,
-    >,
->
+) -> *mut __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>
 where
     vector__ConstructTransaction<T, allocator<T>, __Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
 {
@@ -4797,84 +4209,11 @@ where
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn __Cr___construct_at_T_in_place_index_t_3_ref_T_43_97085<T: Copy>(
-    __location: *mut __variant_detail___union_d70fb<
-        0,
-        list_ff33,
-        list_tuple_i8,
-        __Cr_vector_a38e9<T, allocator<T>>,
-        __variant_detail___union_c1de9<
-            1,
-            list_ff33,
-            list_tuple_i8,
-            __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_8360d<
-                2,
-                list_tuple_i8,
-                __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-            >,
-        >,
-    >,
+    __location: *mut __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
     __args: in_place_index_t<3>,
     __args_3: *mut __Cr_vector_a38e9<T, allocator<T>>,
-) -> *mut __variant_detail___union_d70fb<
-    0,
-    list_ff33,
-    list_tuple_i8,
-    __Cr_vector_a38e9<T, allocator<T>>,
-    __variant_detail___union_c1de9<
-        1,
-        list_ff33,
-        list_tuple_i8,
-        __Cr_vector_a38e9<T, allocator<T>>,
-        __variant_detail___union_8360d<
-            2,
-            list_tuple_i8,
-            __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-        >,
-    >,
-> {
-    __Cr_construct_at_T_T_35_d9053::<
-        __variant_detail___union_d70fb<
-            0,
-            list_ff33,
-            list_tuple_i8,
-            __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_c1de9<
-                1,
-                list_ff33,
-                list_tuple_i8,
-                __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_8360d<
-                    2,
-                    list_tuple_i8,
-                    __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                >,
-            >,
-        >,
-    >(
-        __location,
-        __variant_detail___union_d70fb::<
-            0,
-            list_ff33,
-            list_tuple_i8,
-            __Cr_vector_a38e9<T, allocator<T>>,
-            __variant_detail___union_c1de9<
-                1,
-                list_ff33,
-                list_tuple_i8,
-                __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_8360d<
-                    2,
-                    list_tuple_i8,
-                    __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                >,
-            >,
-        >::new_in_place_index_t_3(__args, __args_3),
-    )
+) -> *mut __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>> {
+    __Cr_construct_at_T_T_35_d9053::<__variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>>(__location, <__variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>>::new_in_place_index_t_3(__args, __args_3))
 }
 
 #[cfg(feature = "unittests")]
@@ -4932,13 +4271,13 @@ pub unsafe fn __Cr___construct_at___union_1_0_monostate_3ca4_ptr_in_place_index_
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __Cr___construct_at_T_in_place_index_t_0_ref_T_43_cb09f<T: Copy, U: Copy>(
-    __location: *mut __variant_detail___union_39f7b<0, T, U, 1, 2>,
+    __location: *mut __variant_detail___union_39f7b<0, T, U>,
     __args: in_place_index_t<0>,
     __args_3: T,
-) -> *mut __variant_detail___union_39f7b<0, T, U, 1, 2> {
-    __Cr_construct_at_T_T_35_d9053::<__variant_detail___union_39f7b<0, T, U, 1, 2>>(
+) -> *mut __variant_detail___union_39f7b<0, T, U> {
+    __Cr_construct_at_T_T_35_d9053::<__variant_detail___union_39f7b<0, T, U>>(
         __location,
-        __variant_detail___union_39f7b::<0, T, U, 1, 2>::__variant_detail_new_in_place_index_t_0_T_724_b10a5(
+        <__variant_detail___union_39f7b<0, T, U>>::__variant_detail_new_in_place_index_t_0_T_724_b10a5(
             __args, __args_3,
         ),
     )
@@ -4947,13 +4286,13 @@ pub unsafe fn __Cr___construct_at_T_in_place_index_t_0_ref_T_43_cb09f<T: Copy, U
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __Cr___construct_at_T_in_place_index_t_1_ref_T_43_d0a7d<T: Copy, _Args1: Copy>(
-    __location: *mut __variant_detail___union_39f7b<0, T, _Args1, 1, 2>,
+    __location: *mut __variant_detail___union_39f7b<0, T, _Args1>,
     __args: in_place_index_t<1>,
     __args_3: _Args1,
-) -> *mut __variant_detail___union_39f7b<0, T, _Args1, 1, 2> {
-    __Cr_construct_at_T_T_35_d9053::<__variant_detail___union_39f7b<0, T, _Args1, 1, 2>>(
+) -> *mut __variant_detail___union_39f7b<0, T, _Args1> {
+    __Cr_construct_at_T_T_35_d9053::<__variant_detail___union_39f7b<0, T, _Args1>>(
         __location,
-        __variant_detail___union_39f7b::<0, T, _Args1, 1, 2>::new_in_place_index_t_1(__args, __args_3),
+        <__variant_detail___union_39f7b<0, T, _Args1>>::new_in_place_index_t_1(__args, __args_3),
     )
 }
 
@@ -5108,24 +4447,24 @@ pub unsafe fn __Cr___construct_at_T_piecewise_construct_t_ref_T_tuple_ref_43_eea
 
 #[inline]
 pub unsafe fn __Cr___construct_at_T_piecewise_construct_t_ref_T_tuple_ref_43_74edd<T: Copy, U: Copy>(
-    __location: *mut pair<T, shared_ptr<U, *mut U>>,
+    __location: *mut pair<T, shared_ptr<U>>,
     __args: piecewise_construct_t,
     __args_3: __Cr_tuple_39ed7<*const T>,
     __args_4: __Cr_tuple_ae173,
-) -> *mut pair<T, shared_ptr<U, *mut U>> {
-    __Cr_construct_at_T_T_35_d9053::<pair<T, shared_ptr<U, *mut U>>>(
+) -> *mut pair<T, shared_ptr<U>> {
+    __Cr_construct_at_T_T_35_d9053::<pair<T, shared_ptr<U>>>(
         __location,
-        pair::<T, shared_ptr<U, *mut U>>::__Cr_new_piecewise_construct_t_T_tuple_213_a8a3f(__args, __args_3, __args_4),
+        pair::<T, shared_ptr<U>>::__Cr_new_piecewise_construct_t_T_tuple_213_a8a3f(__args, __args_3, __args_4),
     )
 }
 
 #[inline]
 pub unsafe fn __Cr___construct_at_T_piecewise_construct_t_ref_T_tuple_ref_43_08a6b<T: Copy>(
-    __location: *mut pair<T, string>,
+    __location: *mut pair<T, basic_string<i8>>,
     __args: piecewise_construct_t,
     __args_3: __Cr_tuple_39ed7<*const T>,
     __args_4: __Cr_tuple_ae173,
-) -> *mut pair<T, string> {
+) -> *mut pair<T, basic_string<i8>> {
     __Cr_construct_at_T_piecewise_construct_t_T_tuple_35_ca89f::<T>(__location, __args, __args_3, __args_4)
 }
 
@@ -5201,7 +4540,7 @@ pub unsafe fn __Cr___construct_at_T_T_T_43_00307<T: Copy, U: Copy>(
 pub unsafe fn __Cr___construct_at_T_T_T_43_a505d<T: Copy, U: Copy>(
     __location: *mut pair<T, weak_ptr<U>>,
     __args: T,
-    __args_3: shared_ptr<U, *mut U>,
+    __args_3: shared_ptr<U>,
 ) -> *mut pair<T, weak_ptr<U>> {
     __Cr_construct_at_T_T_35_d9053::<pair<T, weak_ptr<U>>>(
         __location,
@@ -5386,9 +4725,9 @@ pub unsafe fn __Cr___construct_at_T_T_T_43_eecaf<T: Copy, U: Copy>(
 #[cfg(feature = "shell")]
 #[inline]
 pub unsafe fn __Cr___construct_at_T_T_43_cfde7<T: Copy>(
-    __location: *mut pair<pair<string, i32>, Global<T>>,
-    __args: *mut pair<pair<string, i32>, Global<T>>,
-) -> *mut pair<pair<string, i32>, Global<T>> {
+    __location: *mut pair<pair_const_string_i32, Global<T>>,
+    __args: *mut pair<pair_const_string_i32, Global<T>>,
+) -> *mut pair<pair_const_string_i32, Global<T>> {
     __Cr_construct_at_T_T_35_744b9::<T>(__location, __args)
 }
 
@@ -5407,103 +4746,103 @@ pub unsafe fn __Cr___construct_at_T_piecewise_construct_t_ref_T_tuple_ref_43_071
 
 #[inline]
 pub unsafe fn __Cr___construct_at_T_string_ref_T_43_c50c9<T: Copy>(
-    __location: *mut pair<string, T>,
-    __args: *mut string,
+    __location: *mut pair<basic_string<i8>, T>,
+    __args: *mut basic_string<i8>,
     __args_3: *mut T,
-) -> *mut pair<string, T> {
+) -> *mut pair<basic_string<i8>, T> {
     __Cr_construct_at_T_string_ref_T_35_f2543::<T>(__location, __args, __args_3)
 }
 
 #[inline]
 pub unsafe fn __Cr___construct_at_T_T_43_7b49b<T: Copy>(
-    __location: *mut pair<string, T>,
-    __args: *const pair<string, T>,
-) -> *mut pair<string, T> {
+    __location: *mut pair<basic_string<i8>, T>,
+    __args: *const pair<basic_string<i8>, T>,
+) -> *mut pair<basic_string<i8>, T> {
     __Cr_construct_at_T_T_35_e30a9::<T>(__location, __args)
 }
 
 #[inline]
 pub unsafe fn __Cr___construct_at_T_string_ref_T_43_b4501<T: Copy>(
-    __location: *mut pair<string, T>,
-    __args: *const string,
+    __location: *mut pair<basic_string<i8>, T>,
+    __args: *const basic_string<i8>,
     __args_3: *mut T,
-) -> *mut pair<string, T> {
+) -> *mut pair<basic_string<i8>, T> {
     __Cr_construct_at_T_string_ref_T_35_474d1::<T>(__location, __args, __args_3)
 }
 
 #[inline]
 pub unsafe fn __Cr___construct_at_T_string_ref_T_43_6ad1d<T: Copy>(
-    __location: *mut pair<string, T>,
-    __args: *mut string,
+    __location: *mut pair<basic_string<i8>, T>,
+    __args: *mut basic_string<i8>,
     __args_3: *mut T,
-) -> *mut pair<string, T> {
+) -> *mut pair<basic_string<i8>, T> {
     __Cr_construct_at_T_string_ref_T_35_07c87::<T>(__location, __args, __args_3)
 }
 
 #[inline]
 pub unsafe fn __Cr___construct_at_T_T_43_d2499(
-    __location: *mut pair<string, string>,
-    __args: *const pair<string, string>,
-) -> *mut pair<string, string> {
+    __location: *mut pair_const_string_const_string,
+    __args: *const pair_const_string_const_string,
+) -> *mut pair_const_string_const_string {
     __Cr_construct_at_T_T_35_54f8f(__location, __args)
 }
 
 #[cfg(feature = "torque_base")]
 #[inline]
 pub unsafe fn __Cr___construct_at_T_piecewise_construct_t_ref_tuple_string_ref_re_df505<T: Copy>(
-    __location: *mut pair<string, *const T>,
+    __location: *mut pair<basic_string<i8>, *const T>,
     __args: piecewise_construct_t,
-    __args_3: __Cr_tuple_39ed7<*const string>,
+    __args_3: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_4: __Cr_tuple_ae173,
-) -> *mut pair<string, *const T> {
+) -> *mut pair<basic_string<i8>, *const T> {
     __Cr_construct_at_T_piecewise_construct_t_ref_tuple_string_ref_re_04fcd::<T>(__location, __args, __args_3, __args_4)
 }
 
 #[inline]
 pub unsafe fn __construct_at_i8_ptr_ref<_Args1: Copy>(
-    __location: *mut pair<string, _Args1>,
+    __location: *mut pair<basic_string<i8>, _Args1>,
     __args: *const i8,
     __args_3: *mut _Args1,
-) -> *mut pair<string, _Args1> {
+) -> *mut pair<basic_string<i8>, _Args1> {
     construct_at_i8_ptr_ref::<_Args1>(__location, __args, __args_3)
 }
 
 #[inline]
 pub unsafe fn __Cr___construct_at_T_piecewise_construct_t_ref_tuple_string_ref_re_54e57(
-    __location: *mut pair<string, i32>,
+    __location: *mut pair_const_string_i32,
     __args: piecewise_construct_t,
-    __args_3: __Cr_tuple_39ed7<*const string>,
+    __args_3: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_4: __Cr_tuple_ae173,
-) -> *mut pair<string, i32> {
+) -> *mut pair_const_string_i32 {
     __Cr_construct_at_T_piecewise_construct_t_tuple_string_ref_tuple__cde09(__location, __args, __args_3, __args_4)
 }
 
 #[inline]
 pub unsafe fn __Cr___construct_at_T_T_43_b4997<T: Copy>(
-    __location: *mut pair<string, T>,
-    __args: *mut pair<string, T>,
-) -> *mut pair<string, T> {
+    __location: *mut pair<basic_string<i8>, T>,
+    __args: *mut pair<basic_string<i8>, T>,
+) -> *mut pair<basic_string<i8>, T> {
     __Cr_construct_at_T_T_35_81daf::<T>(__location, __args)
 }
 
 #[cfg(feature = "redline")]
 #[inline]
 pub unsafe fn __construct_at_pair_const_string_Entry_ptr<T: Copy>(
-    __location: *mut pair<string, SelectorRegistry_Entry<T>>,
-    __args: *mut string,
+    __location: *mut pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
+    __args: *mut basic_string<i8>,
     __args_3: *mut SelectorRegistry_Entry<T>,
-) -> *mut pair<string, SelectorRegistry_Entry<T>> {
+) -> *mut pair<basic_string<i8>, SelectorRegistry_Entry<T>> {
     construct_at_pair_const_string_Entry_ptr::<T>(__location, __args, __args_3)
 }
 
 #[cfg(feature = "torque_base")]
 #[inline]
 pub unsafe fn __Cr___construct_at_T_piecewise_construct_t_ref_tuple_string_ref_re_4e76b<T: Copy>(
-    __location: *mut pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
+    __location: *mut pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
     __args: piecewise_construct_t,
-    __args_3: __Cr_tuple_39ed7<*const string>,
+    __args_3: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_4: __Cr_tuple_ae173,
-) -> *mut pair<string, __Cr_optional_15d95<*mut Binding<T>>> {
+) -> *mut pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>> {
     __Cr_construct_at_T_piecewise_construct_t_ref_tuple_string_ref_re_46255::<T>(__location, __args, __args_3, __args_4)
 }
 
@@ -5512,7 +4851,7 @@ pub unsafe fn __Cr___construct_at_T_piecewise_construct_t_ref_tuple_string_ref_r
 pub unsafe fn __Cr___construct_at_T_piecewise_construct_t_ref_tuple_string_ref_re_36d31(
     __location: *mut pair_const_string_pair_fn_fn,
     __args: piecewise_construct_t,
-    __args_3: __Cr_tuple_39ed7<*mut string>,
+    __args_3: __Cr_tuple_39ed7<*mut basic_string<i8>>,
     __args_4: tuple_fn_ref_fn_ref,
 ) -> *mut pair_const_string_pair_fn_fn {
     __Cr_construct_at_T_piecewise_construct_t_tuple_string_ref_tuple__c38a5(__location, __args, __args_3, __args_4)
@@ -5520,94 +4859,94 @@ pub unsafe fn __Cr___construct_at_T_piecewise_construct_t_ref_tuple_string_ref_r
 
 #[inline]
 pub unsafe fn __Cr___construct_at_T_T_43_7fead(
-    __location: *mut pair<string, string>,
-    __args: *const pair<string, string>,
-) -> *mut pair<string, string> {
+    __location: *mut pair_const_string_const_string,
+    __args: *const pair_const_string_const_string,
+) -> *mut pair_const_string_const_string {
     __Cr_construct_at_T_T_35_71bbf(__location, __args)
 }
 
 #[inline]
 pub unsafe fn __construct_at_T_string_ref_string_ref_43(
-    __location: *mut pair<string, string>,
-    __args: *mut string,
-    __args_3: *mut string,
-) -> *mut pair<string, string> {
+    __location: *mut pair_const_string_const_string,
+    __args: *mut basic_string<i8>,
+    __args_3: *mut basic_string<i8>,
+) -> *mut pair_const_string_const_string {
     construct_at_T_string_ref_string_ref_35(__location, __args, __args_3)
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn __construct_at_T_piecewise_construct_t_ref_tuple_string_view_r(
-    __location: *mut pair<string, unique_ptr_MoveOnlyAny>,
+    __location: *mut pair_const_string_f1fd,
     __args: piecewise_construct_t,
     __args_3: __Cr_tuple_string_view_ref_c4d50,
     __args_4: __Cr_tuple_ae173,
-) -> *mut pair<string, unique_ptr_MoveOnlyAny> {
+) -> *mut pair_const_string_f1fd {
     construct_at_T_piecewise_construct_t_tuple_string_view_ref_t(__location, __args, __args_3, __args_4)
 }
 
 #[inline]
 pub unsafe fn __Cr___construct_at_T_T_43_742d9<T: Copy>(
-    __location: *mut pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-    __args: *mut pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-) -> *mut pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>> {
+    __location: *mut pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+    __args: *mut pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+) -> *mut pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>> {
     __Cr_construct_at_T_T_35_39249::<T>(__location, __args)
 }
 
 #[inline]
 pub unsafe fn __Cr___construct_at_T_piecewise_construct_t_ref_tuple_string_ref_re_e37a7<T: Copy>(
-    __location: *mut pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+    __location: *mut pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
     __args: piecewise_construct_t,
-    __args_3: __Cr_tuple_39ed7<*const string>,
+    __args_3: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_4: __Cr_tuple_ae173,
-) -> *mut pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>> {
+) -> *mut pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>> {
     __Cr_construct_at_T_piecewise_construct_t_tuple_string_ref_tuple__5bd93::<T>(__location, __args, __args_3, __args_4)
 }
 
 #[inline]
 pub unsafe fn __Cr___construct_at_T_piecewise_construct_t_ref_tuple_string_ref_re_0b461<T: Copy>(
-    __location: *mut pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+    __location: *mut pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
     __args: piecewise_construct_t,
-    __args_3: __Cr_tuple_39ed7<*mut string>,
+    __args_3: __Cr_tuple_39ed7<*mut basic_string<i8>>,
     __args_4: __Cr_tuple_ae173,
-) -> *mut pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>> {
+) -> *mut pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>> {
     __Cr_construct_at_T_piecewise_construct_t_tuple_string_ref_tuple__cb685::<T>(__location, __args, __args_3, __args_4)
 }
 
 #[cfg(feature = "torque_base")]
 #[inline]
 pub unsafe fn __Cr___construct_at_T_piecewise_construct_t_ref_tuple_string_ref_re_55d8b<T: Copy>(
-    __location: *mut pair<string, __Cr_vector_a38e9<T, allocator<T>>>,
+    __location: *mut pair<basic_string<i8>, __Cr_vector_a38e9<T, allocator<T>>>,
     __args: piecewise_construct_t,
-    __args_3: __Cr_tuple_39ed7<*const string>,
+    __args_3: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_4: __Cr_tuple_ae173,
-) -> *mut pair<string, __Cr_vector_a38e9<T, allocator<T>>> {
+) -> *mut pair<basic_string<i8>, __Cr_vector_a38e9<T, allocator<T>>> {
     __Cr_construct_at_T_piecewise_construct_t_ref_tuple_string_ref_re_88cbf::<T>(__location, __args, __args_3, __args_4)
 }
 
 #[inline]
 pub unsafe fn __Cr___construct_at_T_string_ref_T_43_495d3<T: Copy>(
-    __location: *mut pair<string, T>,
-    __args: *const string,
+    __location: *mut pair<basic_string<i8>, T>,
+    __args: *const basic_string<i8>,
     __args_3: *const T,
-) -> *mut pair<string, T> {
+) -> *mut pair<basic_string<i8>, T> {
     __Cr_construct_at_T_string_ref_T_35_8e5d5::<T>(__location, __args, __args_3)
 }
 
 #[inline]
 pub unsafe fn __Cr___construct_at_T_T_43_ea8bf<T: Copy>(
-    __location: *mut pair<string, T>,
-    __args: *mut pair<string, T>,
-) -> *mut pair<string, T> {
+    __location: *mut pair<basic_string<i8>, T>,
+    __args: *mut pair<basic_string<i8>, T>,
+) -> *mut pair<basic_string<i8>, T> {
     __Cr_construct_at_T_T_35_d7bf5::<T>(__location, __args)
 }
 
 #[inline]
 pub unsafe fn __Cr___construct_at_T_string_ref_T_43_b9865<_Args1: Copy>(
-    __location: *mut pair<string, _Args1>,
-    __args: *const string,
+    __location: *mut pair<basic_string<i8>, _Args1>,
+    __args: *const basic_string<i8>,
     __args_3: *mut _Args1,
-) -> *mut pair<string, _Args1> {
+) -> *mut pair<basic_string<i8>, _Args1> {
     __Cr_construct_at_T_string_ref_T_35_a468b::<_Args1>(__location, __args, __args_3)
 }
 
@@ -5709,9 +5048,9 @@ pub unsafe fn __Cr___construct_at_T_piecewise_construct_t_ref_T_tuple_ref_43_07b
 
 #[inline]
 pub unsafe fn __Cr___construct_at_T_T_43_88331<T: Copy>(
-    __location: *mut pair<T, string>,
-    __args: *mut pair<T, string>,
-) -> *mut pair<T, string> {
+    __location: *mut pair<T, basic_string<i8>>,
+    __args: *mut pair<T, basic_string<i8>>,
+) -> *mut pair<T, basic_string<i8>> {
     __Cr_construct_at_T_T_35_d8aa7::<T>(__location, __args)
 }
 
@@ -6038,18 +5377,18 @@ pub unsafe fn __Cr___construct_at_T_T_43_a0aa7<T: Copy, U: Copy>(
 
 #[inline]
 pub unsafe fn __Cr___construct_at_T_T_43_09563<T: Copy>(
-    __location: *mut pair<string, T>,
-    __args: *mut pair<string, T>,
-) -> *mut pair<string, T> {
+    __location: *mut pair<basic_string<i8>, T>,
+    __args: *mut pair<basic_string<i8>, T>,
+) -> *mut pair<basic_string<i8>, T> {
     __Cr_construct_at_T_T_35_7bbb1::<T>(__location, __args)
 }
 
 #[inline]
 pub unsafe fn __construct_at_pair_string_string_ptr<const N: usize, const M: usize>(
-    __location: *mut pair<string, string>,
+    __location: *mut pair_const_string_const_string,
     __args: *const [i8; N],
     __args_3: *const [i8; M],
-) -> *mut pair<string, string> {
+) -> *mut pair_const_string_const_string {
     construct_at_pair_string_string_ptr::<N, M>(__location, __args, __args_3)
 }
 
@@ -11072,37 +10411,32 @@ pub unsafe fn __Cr___construct_at_T_T_43_03d7d<T: Copy, U: Copy>(
 
 #[inline]
 pub unsafe fn __Cr___construct_at_T_T_43_5f1db<T: Copy>(
-    __location: *mut shared_ptr<T, *mut T>,
-    __args: *mut shared_ptr<T, *mut T>,
-) -> *mut shared_ptr<T, *mut T> {
-    __Cr_construct_at_T_T_35_d9053::<shared_ptr<T, *mut T>>(
-        __location,
-        shared_ptr::<T, *mut T>::__Cr_new_T_8c1f9(__args),
-    )
+    __location: *mut shared_ptr<T>,
+    __args: *mut shared_ptr<T>,
+) -> *mut shared_ptr<T> {
+    __Cr_construct_at_T_T_35_d9053::<shared_ptr<T>>(__location, <shared_ptr<T>>::__Cr_new_T_8c1f9(__args))
 }
 
 #[inline]
-pub unsafe fn __Cr___construct_at_T_43_4aae7<T: Copy>(
-    __location: *mut shared_ptr<T, *mut T>,
-) -> *mut shared_ptr<T, *mut T> {
-    __Cr_construct_at_T_T_35_d9053::<shared_ptr<T, *mut T>>(__location, shared_ptr::<T, *mut T>::__Cr_new_2f63b())
+pub unsafe fn __Cr___construct_at_T_43_4aae7<T: Copy>(__location: *mut shared_ptr<T>) -> *mut shared_ptr<T> {
+    __Cr_construct_at_T_T_35_d9053::<shared_ptr<T>>(__location, <shared_ptr<T>>::__Cr_new_2f63b())
 }
 
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __Cr___construct_at_string_ptr_i8_ptr_ref_43_b15e7(
-    __location: *mut string,
+    __location: *mut basic_string<i8>,
     __args: *mut i8,
-) -> *mut string {
+) -> *mut basic_string<i8> {
     construct_at_string_string_ptr_string_ptr_i8_ptr_allocator_i8_ref_35(__location, __args, rt::zeroed!(allocator<i8>))
 }
 
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __construct_at_string_ptr_i8_array_ref_43<const N: usize>(
-    __location: *mut string,
+    __location: *mut basic_string<i8>,
     __args: *const [i8; N],
-) -> *mut string {
+) -> *mut basic_string<i8> {
     construct_at_string_string_ptr_string_ptr_i8_ptr_allocator_i8_ref_35(
         __location,
         __args as *const i8,
@@ -11113,23 +10447,26 @@ pub unsafe fn __construct_at_string_ptr_i8_array_ref_43<const N: usize>(
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __Cr___construct_at_string_ptr_i8_ptr_ref_43_04af1(
-    __location: *mut string,
+    __location: *mut basic_string<i8>,
     __args: *const i8,
-) -> *mut string {
+) -> *mut basic_string<i8> {
     construct_at_string_string_ptr_string_ptr_i8_ptr_allocator_i8_ref_35(__location, __args, rt::zeroed!(allocator<i8>))
 }
 
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __construct_at_string_ptr_string_view_ref_43(
-    __location: *mut string,
+    __location: *mut basic_string<i8>,
     __args: basic_string_view<i8, char_traits_i8>,
-) -> *mut string {
+) -> *mut basic_string<i8> {
     construct_at_string_string_ptr_string_view_ref(__location, __args, rt::zeroed!(allocator<i8>))
 }
 
 #[inline]
-pub unsafe fn __construct_at_string_string_string_ptr(__location: *mut string, __args: *mut string) -> *mut string {
+pub unsafe fn __construct_at_string_string_string_ptr(
+    __location: *mut basic_string<i8>,
+    __args: *mut basic_string<i8>,
+) -> *mut basic_string<i8> {
     construct_at_string_string_ptr(__location, __args)
 }
 
@@ -11207,13 +10544,13 @@ pub unsafe fn __Cr___construct_at_T_T_43_1e265<T: Copy>(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn __Cr___construct_at_T_in_place_index_t_0_ref_T_43_3edb1<_Args1: Copy, T: Copy>(
-    __location: *mut __Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T, 1, 2>>,
+    __location: *mut __Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T>>,
     __args: in_place_index_t<0>,
     __args_3: _Args1,
-) -> *mut __Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T, 1, 2>> {
-    __Cr_construct_at_T_T_35_d9053::<__Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T, 1, 2>>>(
+) -> *mut __Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T>> {
+    __Cr_construct_at_T_T_35_d9053::<__Cr_variant_38731<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T>>>(
         __location,
-        __Cr_variant_38731::<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T, 1, 2>>::new_in_place_index_t_0(
+        __Cr_variant_38731::<_Args1, T, __variant_detail___union_39f7b<0, _Args1, T>>::new_in_place_index_t_0(
             __args, __args_3,
         ),
     )
@@ -11222,13 +10559,13 @@ pub unsafe fn __Cr___construct_at_T_in_place_index_t_0_ref_T_43_3edb1<_Args1: Co
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn __Cr___construct_at_T_in_place_index_t_1_ref_T_43_a61c3<T: Copy, _Args1: Copy>(
-    __location: *mut __Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1, 1, 2>>,
+    __location: *mut __Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1>>,
     __args: in_place_index_t<1>,
     __args_3: _Args1,
-) -> *mut __Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1, 1, 2>> {
-    __Cr_construct_at_T_T_35_d9053::<__Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1, 1, 2>>>(
+) -> *mut __Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1>> {
+    __Cr_construct_at_T_T_35_d9053::<__Cr_variant_38731<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1>>>(
         __location,
-        __Cr_variant_38731::<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1, 1, 2>>::new_in_place_index_t_1(
+        __Cr_variant_38731::<T, _Args1, __variant_detail___union_39f7b<0, T, _Args1>>::new_in_place_index_t_1(
             __args, __args_3,
         ),
     )
@@ -11262,24 +10599,7 @@ pub unsafe fn __Cr___construct_at_T_in_place_index_t_0_ref_ElementOfImplCorpusTy
                     list_ff33,
                     list_tuple_i8,
                     __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_d70fb<
-                        0,
-                        list_ff33,
-                        list_tuple_i8,
-                        __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_c1de9<
-                            1,
-                            list_ff33,
-                            list_tuple_i8,
-                            __Cr_vector_a38e9<T, allocator<T>>,
-                            __variant_detail___union_8360d<
-                                2,
-                                list_tuple_i8,
-                                __Cr_vector_a38e9<T, allocator<T>>,
-                                __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                            >,
-                        >,
-                    >,
+                    __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
                 >,
             >,
         >,
@@ -11311,24 +10631,7 @@ pub unsafe fn __Cr___construct_at_T_in_place_index_t_0_ref_ElementOfImplCorpusTy
                 list_ff33,
                 list_tuple_i8,
                 __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_d70fb<
-                    0,
-                    list_ff33,
-                    list_tuple_i8,
-                    __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_c1de9<
-                        1,
-                        list_ff33,
-                        list_tuple_i8,
-                        __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_8360d<
-                            2,
-                            list_tuple_i8,
-                            __Cr_vector_a38e9<T, allocator<T>>,
-                            __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                        >,
-                    >,
-                >,
+                __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
             >,
         >,
     >,
@@ -11359,24 +10662,7 @@ pub unsafe fn __Cr___construct_at_T_in_place_index_t_0_ref_ElementOfImplCorpusTy
                         list_ff33,
                         list_tuple_i8,
                         __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_d70fb<
-                            0,
-                            list_ff33,
-                            list_tuple_i8,
-                            __Cr_vector_a38e9<T, allocator<T>>,
-                            __variant_detail___union_c1de9<
-                                1,
-                                list_ff33,
-                                list_tuple_i8,
-                                __Cr_vector_a38e9<T, allocator<T>>,
-                                __variant_detail___union_8360d<
-                                    2,
-                                    list_tuple_i8,
-                                    __Cr_vector_a38e9<T, allocator<T>>,
-                                    __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                                >,
-                            >,
-                        >,
+                        __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
                     >,
                 >,
             >,
@@ -11408,24 +10694,7 @@ pub unsafe fn __Cr___construct_at_T_in_place_index_t_0_ref_ElementOfImplCorpusTy
                         list_ff33,
                         list_tuple_i8,
                         __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_d70fb<
-                            0,
-                            list_ff33,
-                            list_tuple_i8,
-                            __Cr_vector_a38e9<T, allocator<T>>,
-                            __variant_detail___union_c1de9<
-                                1,
-                                list_ff33,
-                                list_tuple_i8,
-                                __Cr_vector_a38e9<T, allocator<T>>,
-                                __variant_detail___union_8360d<
-                                    2,
-                                    list_tuple_i8,
-                                    __Cr_vector_a38e9<T, allocator<T>>,
-                                    __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                                >,
-                            >,
-                        >,
+                        __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
                     >,
                 >,
             >,
@@ -11461,24 +10730,7 @@ pub unsafe fn __Cr___construct_at_T_in_place_index_t_1_ref_list_ff33_ref_43_e9a9
                     list_ff33,
                     list_tuple_i8,
                     __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_d70fb<
-                        0,
-                        list_ff33,
-                        list_tuple_i8,
-                        __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_c1de9<
-                            1,
-                            list_ff33,
-                            list_tuple_i8,
-                            __Cr_vector_a38e9<T, allocator<T>>,
-                            __variant_detail___union_8360d<
-                                2,
-                                list_tuple_i8,
-                                __Cr_vector_a38e9<T, allocator<T>>,
-                                __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                            >,
-                        >,
-                    >,
+                    __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
                 >,
             >,
         >,
@@ -11510,24 +10762,7 @@ pub unsafe fn __Cr___construct_at_T_in_place_index_t_1_ref_list_ff33_ref_43_e9a9
                 list_ff33,
                 list_tuple_i8,
                 __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_d70fb<
-                    0,
-                    list_ff33,
-                    list_tuple_i8,
-                    __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_c1de9<
-                        1,
-                        list_ff33,
-                        list_tuple_i8,
-                        __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_8360d<
-                            2,
-                            list_tuple_i8,
-                            __Cr_vector_a38e9<T, allocator<T>>,
-                            __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                        >,
-                    >,
-                >,
+                __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
             >,
         >,
     >,
@@ -11563,24 +10798,7 @@ pub unsafe fn __Cr___construct_at_T_in_place_index_t_2_ref_list_tuple_i8_ref_43_
                     list_ff33,
                     list_tuple_i8,
                     __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_d70fb<
-                        0,
-                        list_ff33,
-                        list_tuple_i8,
-                        __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_c1de9<
-                            1,
-                            list_ff33,
-                            list_tuple_i8,
-                            __Cr_vector_a38e9<T, allocator<T>>,
-                            __variant_detail___union_8360d<
-                                2,
-                                list_tuple_i8,
-                                __Cr_vector_a38e9<T, allocator<T>>,
-                                __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                            >,
-                        >,
-                    >,
+                    __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
                 >,
             >,
         >,
@@ -11612,24 +10830,7 @@ pub unsafe fn __Cr___construct_at_T_in_place_index_t_2_ref_list_tuple_i8_ref_43_
                 list_ff33,
                 list_tuple_i8,
                 __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_d70fb<
-                    0,
-                    list_ff33,
-                    list_tuple_i8,
-                    __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_c1de9<
-                        1,
-                        list_ff33,
-                        list_tuple_i8,
-                        __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_8360d<
-                            2,
-                            list_tuple_i8,
-                            __Cr_vector_a38e9<T, allocator<T>>,
-                            __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                        >,
-                    >,
-                >,
+                __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
             >,
         >,
     >,
@@ -11665,24 +10866,7 @@ pub unsafe fn __Cr___construct_at_T_in_place_index_t_3_ref_T_43_71765<T: Copy>(
                     list_ff33,
                     list_tuple_i8,
                     __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_d70fb<
-                        0,
-                        list_ff33,
-                        list_tuple_i8,
-                        __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_c1de9<
-                            1,
-                            list_ff33,
-                            list_tuple_i8,
-                            __Cr_vector_a38e9<T, allocator<T>>,
-                            __variant_detail___union_8360d<
-                                2,
-                                list_tuple_i8,
-                                __Cr_vector_a38e9<T, allocator<T>>,
-                                __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                            >,
-                        >,
-                    >,
+                    __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
                 >,
             >,
         >,
@@ -11714,24 +10898,7 @@ pub unsafe fn __Cr___construct_at_T_in_place_index_t_3_ref_T_43_71765<T: Copy>(
                 list_ff33,
                 list_tuple_i8,
                 __Cr_vector_a38e9<T, allocator<T>>,
-                __variant_detail___union_d70fb<
-                    0,
-                    list_ff33,
-                    list_tuple_i8,
-                    __Cr_vector_a38e9<T, allocator<T>>,
-                    __variant_detail___union_c1de9<
-                        1,
-                        list_ff33,
-                        list_tuple_i8,
-                        __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_8360d<
-                            2,
-                            list_tuple_i8,
-                            __Cr_vector_a38e9<T, allocator<T>>,
-                            __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                        >,
-                    >,
-                >,
+                __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
             >,
         >,
     >,
@@ -11762,24 +10929,7 @@ pub unsafe fn __Cr___construct_at_T_in_place_index_t_3_ref_T_43_71765<T: Copy>(
                         list_ff33,
                         list_tuple_i8,
                         __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_d70fb<
-                            0,
-                            list_ff33,
-                            list_tuple_i8,
-                            __Cr_vector_a38e9<T, allocator<T>>,
-                            __variant_detail___union_c1de9<
-                                1,
-                                list_ff33,
-                                list_tuple_i8,
-                                __Cr_vector_a38e9<T, allocator<T>>,
-                                __variant_detail___union_8360d<
-                                    2,
-                                    list_tuple_i8,
-                                    __Cr_vector_a38e9<T, allocator<T>>,
-                                    __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                                >,
-                            >,
-                        >,
+                        __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
                     >,
                 >,
             >,
@@ -11811,24 +10961,7 @@ pub unsafe fn __Cr___construct_at_T_in_place_index_t_3_ref_T_43_71765<T: Copy>(
                         list_ff33,
                         list_tuple_i8,
                         __Cr_vector_a38e9<T, allocator<T>>,
-                        __variant_detail___union_d70fb<
-                            0,
-                            list_ff33,
-                            list_tuple_i8,
-                            __Cr_vector_a38e9<T, allocator<T>>,
-                            __variant_detail___union_c1de9<
-                                1,
-                                list_ff33,
-                                list_tuple_i8,
-                                __Cr_vector_a38e9<T, allocator<T>>,
-                                __variant_detail___union_8360d<
-                                    2,
-                                    list_tuple_i8,
-                                    __Cr_vector_a38e9<T, allocator<T>>,
-                                    __variant_detail___union_79a2d<3, __Cr_vector_a38e9<T, allocator<T>>, 4>,
-                                >,
-                            >,
-                        >,
+                        __variant_detail___union_d70fb<0, list_ff33, list_tuple_i8, __Cr_vector_a38e9<T, allocator<T>>>,
                     >,
                 >,
             >,
@@ -11919,9 +11052,9 @@ pub unsafe fn __Cr___construct_at_T_T_43_24a75<T: Copy>(
 #[inline]
 pub unsafe fn __construct_at_InstantiationInfo_ptr_string_ref_fn_ref_fn_ref_<T: Copy, U: Copy>(
     __location: *mut ParameterizedTestSuiteInfo_InstantiationInfo<T, U>,
-    __args: *mut string,
+    __args: *mut basic_string<i8>,
     __args_3: *mut Option<unsafe fn(*mut ParamGenerator<U>)>,
-    __args_4: *mut Option<unsafe fn(*mut string, *const TestParamInfo<U>)>,
+    __args_4: *mut Option<unsafe fn(*mut basic_string<i8>, *const TestParamInfo<U>)>,
     __args_5: *mut *const i8,
     __args_6: *mut i32,
 ) -> *mut ParameterizedTestSuiteInfo_InstantiationInfo<T, U> {
@@ -12107,7 +11240,7 @@ pub unsafe fn __Cr___construct_at_T_43_dfd7d<T: Copy>(
 #[inline]
 pub unsafe fn __construct_at_T_T_Isolate_ptr_ref_43<T: Copy>(
     __location: *mut Handle<T>,
-    __args: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+    __args: internal_Tagged_c3d49<T>,
     __args_3: *mut crate::src::execution::isolate::Isolate,
 ) -> *mut Handle<T> {
     __Cr_construct_at_T_T_35_d9053::<Handle<T>>(
@@ -12211,12 +11344,12 @@ pub unsafe fn __construct_at_RwxMemoryWriteScope_ptr<const N: usize>(
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __construct_at_Tagged_ea67_ptr<T: Copy>(
-    __location: *mut internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>,
-    __args: internal_Tagged_c3d49<T, Tagged_HeapObject>,
-) -> *mut internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject> {
-    __Cr_construct_at_T_T_35_d9053::<internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>>(
+    __location: *mut internal_Tagged_351e1<Union_JSObject_bc8a>,
+    __args: internal_Tagged_c3d49<T>,
+) -> *mut internal_Tagged_351e1<Union_JSObject_bc8a> {
+    __Cr_construct_at_T_T_35_d9053::<internal_Tagged_351e1<Union_JSObject_bc8a>>(
         __location,
-        internal_Tagged_351e1::<Union_JSObject_bc8a, Tagged_HeapObject>::internal_new_T_674_418ab::<T>(__args),
+        <internal_Tagged_351e1<Union_JSObject_bc8a>>::internal_new_T_674_418ab::<T>(__args),
     )
 }
 
@@ -12304,7 +11437,7 @@ pub unsafe fn __Cr___construct_at_Label_ptr_MaglevSubGraphBuilder_ptr_ref_i32_re
         __location,
         SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32::<
             Subgraph_MaglevGraphBuilder,
-        >(__args as *mut SubgraphBase_3fd1, __args_3),
+        >(__args as *mut SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>, __args_3),
     )
 }
 
@@ -12316,7 +11449,7 @@ pub unsafe fn __Cr___construct_at_Label_ptr_MaglevSubGraphBuilder_ptr_ref_i32_re
     __args_3: i32,
     __args_4: std__initializer_list_Variable_ptr_efc17,
 ) -> *mut SubgraphBase_Label<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder> {
-    __Cr_construct_at_T_T_35_d9053::<SubgraphBase_Label<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>(__location, SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphBuilder>(__args as *mut SubgraphBase_3fd1, __args_3, __args_4))
+    __Cr_construct_at_T_T_35_d9053::<SubgraphBase_Label<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>(__location, SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphBuilder>(__args as *mut SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>, __args_3, __args_4))
 }
 
 #[cfg(feature = "v8")]
@@ -12491,13 +11624,13 @@ pub unsafe fn __Cr___destroy_at_T_58_d9b1b<T: Copy>(__loc: *mut pair<T, __Cr_uni
 }
 
 #[inline]
-pub unsafe fn __Cr___destroy_at_T_58_5c081<T: Copy, U: Copy>(__loc: *mut pair<T, shared_ptr<U, *mut U>>) {
-    pair::<T, shared_ptr<U, *mut U>>::__Cr_dtor_b382b(__loc);
+pub unsafe fn __Cr___destroy_at_T_58_5c081<T: Copy, U: Copy>(__loc: *mut pair<T, shared_ptr<U>>) {
+    pair::<T, shared_ptr<U>>::__Cr_dtor_b382b(__loc);
 }
 
 #[inline]
-pub unsafe fn __Cr___destroy_at_T_58_bd15d<T: Copy>(__loc: *mut pair<T, string>) {
-    pair::<T, string>::__Cr_dtor_8fd1f(__loc);
+pub unsafe fn __Cr___destroy_at_T_58_bd15d<T: Copy>(__loc: *mut pair<T, basic_string<i8>>) {
+    pair::<T, basic_string<i8>>::__Cr_dtor_8fd1f(__loc);
 }
 
 #[cfg(feature = "torque_base")]
@@ -12550,52 +11683,54 @@ pub unsafe fn __Cr___destroy_at_T_58_629db<T: Copy>(__loc: *mut pair<pair<i32, S
 
 #[cfg(feature = "shell")]
 #[inline]
-pub unsafe fn __Cr___destroy_at_T_58_46b2f<T: Copy>(__loc: *mut pair<pair<string, i32>, Global<T>>) {
-    pair::<pair<string, i32>, Global<T>>::__Cr_dtor_1d89d(__loc);
+pub unsafe fn __Cr___destroy_at_T_58_46b2f<T: Copy>(__loc: *mut pair<pair_const_string_i32, Global<T>>) {
+    pair::<pair_const_string_i32, Global<T>>::__Cr_dtor_1d89d(__loc);
 }
 
 #[inline]
-pub unsafe fn __Cr___destroy_at_T_58_a8363<T: Copy>(__loc: *mut pair<string, T>) {
-    pair::<string, T>::__Cr_dtor_aa801(__loc);
+pub unsafe fn __Cr___destroy_at_T_58_a8363<T: Copy>(__loc: *mut pair<basic_string<i8>, T>) {
+    pair::<basic_string<i8>, T>::__Cr_dtor_aa801(__loc);
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn __Cr___destroy_at_T_58_7a2c9(__loc: *mut pair<string, Value>) {
-    pair::<string, Value>::__Cr_dtor_5a50b(__loc);
+pub unsafe fn __Cr___destroy_at_T_58_7a2c9(__loc: *mut pair_const_string_Value) {
+    pair_const_string_Value::__Cr_dtor_5a50b(__loc);
 }
 
 #[inline]
-pub unsafe fn __Cr___destroy_at_T_58_74923(__loc: *mut pair<string, string>) {
-    pair::<string, string>::__Cr_dtor_2e9b7(__loc);
+pub unsafe fn __Cr___destroy_at_T_58_74923(__loc: *mut pair_const_string_const_string) {
+    pair_const_string_const_string::__Cr_dtor_2e9b7(__loc);
 }
 
 #[cfg(feature = "redline")]
 #[inline]
-pub unsafe fn __destroy_at_pair_const_string_Entry_ptr<T: Copy>(__loc: *mut pair<string, SelectorRegistry_Entry<T>>) {
-    pair::<string, SelectorRegistry_Entry<T>>::__Cr_dtor_cd9e1(__loc);
+pub unsafe fn __destroy_at_pair_const_string_Entry_ptr<T: Copy>(
+    __loc: *mut pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
+) {
+    pair::<basic_string<i8>, SelectorRegistry_Entry<T>>::__Cr_dtor_cd9e1(__loc);
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn __Cr___destroy_at_T_58_9a64d(__loc: *mut pair<string, unique_ptr_MoveOnlyAny>) {
-    pair::<string, unique_ptr_MoveOnlyAny>::__Cr_dtor_acb0d(__loc);
+pub unsafe fn __Cr___destroy_at_T_58_9a64d(__loc: *mut pair_const_string_f1fd) {
+    pair_const_string_f1fd::__Cr_dtor_acb0d(__loc);
 }
 
 #[inline]
-pub unsafe fn __destroy_at_d9c8(__loc: *mut pair<string, unique_ptr_SyncPointState>) {
-    pair::<string, unique_ptr_SyncPointState>::__Cr_dtor_d8208(__loc);
-}
+pub unsafe fn __destroy_at_d9c8(__loc: *mut pair_const_string_4bbf) { pair_const_string_4bbf::__Cr_dtor_d8208(__loc); }
 
 #[inline]
-pub unsafe fn __Cr___destroy_at_T_58_ce3b9<T: Copy>(__loc: *mut pair<string, __Cr_vector_a38e9<T, allocator<T>>>) {
-    pair::<string, __Cr_vector_a38e9<T, allocator<T>>>::__Cr_dtor_55309(__loc);
+pub unsafe fn __Cr___destroy_at_T_58_ce3b9<T: Copy>(
+    __loc: *mut pair<basic_string<i8>, __Cr_vector_a38e9<T, allocator<T>>>,
+) {
+    pair::<basic_string<i8>, __Cr_vector_a38e9<T, allocator<T>>>::__Cr_dtor_55309(__loc);
 }
 
 #[cfg(feature = "torque_base")]
 #[inline]
-pub unsafe fn __Cr___destroy_at_T_58_a3667(__loc: *mut pair<string, JsonValue>) {
-    pair::<string, JsonValue>::__Cr_dtor_3f12b(__loc);
+pub unsafe fn __Cr___destroy_at_T_58_a3667(__loc: *mut pair_const_string_JsonValue) {
+    pair_const_string_JsonValue::__Cr_dtor_3f12b(__loc);
 }
 
 #[cfg(feature = "torque_base")]
@@ -12666,7 +11801,7 @@ pub unsafe fn __Cr___destroy_at_T_58_a33a5<T: Copy, U: Copy>(__loc: *mut shared_
 }
 
 #[inline]
-pub unsafe fn __destroy_at_string_ptr(__loc: *mut string) { string::__Cr_dtor_8796b(__loc); }
+pub unsafe fn __destroy_at_string_ptr(__loc: *mut basic_string<i8>) { <basic_string<i8>>::__Cr_dtor_8796b(__loc); }
 
 #[inline]
 pub unsafe fn __Cr___destroy_at_T_58_32499<T: Copy>(__loc: *mut __Cr_unique_ptr_80a71<[T; 0], *mut T>) {

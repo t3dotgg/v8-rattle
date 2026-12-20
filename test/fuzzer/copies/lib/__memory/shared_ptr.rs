@@ -142,7 +142,7 @@ pub unsafe fn __allocate_shared_impl_704e(
     __alloc: allocator<AsyncFuzzerResolver>,
     __args: *mut Isolate,
     __args_3: *mut bool,
-) -> shared_ptr<AsyncFuzzerResolver, *mut AsyncFuzzerResolver> {
+) -> shared_ptr<AsyncFuzzerResolver> {
     rt::local!(guard, __allocation_guard_a78a);
     __allocation_guard_a78a::__Cr_ctor_T_usize_52_dbd29::<AsyncFuzzerResolver>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -153,7 +153,7 @@ pub unsafe fn __allocate_shared_impl_704e(
         __args_3,
     );
     let control_block = __allocation_guard_a78a::__release_ptr(guard);
-    shared_ptr::<AsyncFuzzerResolver, *mut AsyncFuzzerResolver>::__Cr___create_with_control_block_T_T_590_d1c05::<
+    <shared_ptr<AsyncFuzzerResolver>>::__Cr___create_with_control_block_T_T_590_d1c05::<
         __shared_ptr_emplace<AsyncFuzzerResolver, 32>,
     >(__shared_ptr_emplace::<AsyncFuzzerResolver, 32>::__get_elem(control_block), control_block)
 }
@@ -161,7 +161,7 @@ pub unsafe fn __allocate_shared_impl_704e(
 pub unsafe fn __allocate_shared_impl_b4c8(
     __alloc: allocator<TestResolver>,
     __args: *mut Isolate,
-) -> shared_ptr<TestResolver, *mut TestResolver> {
+) -> shared_ptr<TestResolver> {
     rt::local!(guard, __allocation_guard_edcf);
     __allocation_guard_edcf::__Cr_ctor_T_usize_52_dbd29::<TestResolver>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -171,35 +171,31 @@ pub unsafe fn __allocate_shared_impl_b4c8(
         __args,
     );
     let control_block = __allocation_guard_edcf::__release_ptr(guard);
-    shared_ptr::<TestResolver, *mut TestResolver>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<TestResolver, 64>,
-    >(__shared_ptr_emplace::<TestResolver, 64>::__get_elem(control_block), control_block)
+    <shared_ptr<TestResolver>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<TestResolver, 64>>(
+        __shared_ptr_emplace::<TestResolver, 64>::__get_elem(control_block),
+        control_block,
+    )
 }
 
 pub unsafe fn allocate_shared_bc75(
     __a: allocator<AsyncFuzzerResolver>,
     __args: *mut Isolate,
     __args_3: *mut bool,
-) -> shared_ptr<AsyncFuzzerResolver, *mut AsyncFuzzerResolver> {
+) -> shared_ptr<AsyncFuzzerResolver> {
     __allocate_shared_impl_704e(__a, __args, __args_3)
 }
 
 pub unsafe fn allocate_shared_TestResolver_0b32(
     __a: allocator<TestResolver>,
     __args: *mut Isolate,
-) -> shared_ptr<TestResolver, *mut TestResolver> {
+) -> shared_ptr<TestResolver> {
     __allocate_shared_impl_b4c8(__a, __args)
 }
 
-pub unsafe fn make_shared_0845(
-    __args: *mut Isolate,
-    __args_2: *mut bool,
-) -> shared_ptr<AsyncFuzzerResolver, *mut AsyncFuzzerResolver> {
+pub unsafe fn make_shared_0845(__args: *mut Isolate, __args_2: *mut bool) -> shared_ptr<AsyncFuzzerResolver> {
     allocate_shared_bc75(rt::zeroed!(allocator<AsyncFuzzerResolver>), __args, __args_2)
 }
 
-pub unsafe fn make_shared_TestResolver_Isolate_ptr_ref_0(
-    __args: *mut Isolate,
-) -> shared_ptr<TestResolver, *mut TestResolver> {
+pub unsafe fn make_shared_TestResolver_Isolate_ptr_ref_0(__args: *mut Isolate) -> shared_ptr<TestResolver> {
     allocate_shared_TestResolver_0b32(rt::zeroed!(allocator<TestResolver>), __args)
 }

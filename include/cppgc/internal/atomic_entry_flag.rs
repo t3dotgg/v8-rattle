@@ -4,7 +4,7 @@
 //
 // From include/cppgc/internal/atomic-entry-flag.h
 
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __atomic_base_i32_0, atomic_i32};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, atomic_i32};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 
 /// A flag which provides a fast check whether a scope may be entered on the
@@ -45,7 +45,7 @@ impl AtomicEntryFlag {
     /// currently be in the scope guarded by this flag.
     #[inline]
     pub unsafe fn MightBeEntered(this: *const Self) -> bool {
-        __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<i32>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).entries_.base.base,
             memory_order_relaxed,
         ) != 0

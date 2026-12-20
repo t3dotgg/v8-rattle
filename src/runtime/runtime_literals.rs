@@ -61,7 +61,7 @@ use crate::src::objects::elements_kind::{
 use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::feedback_vector::{ClosureFeedbackCellArray, FeedbackVector};
 use crate::src::objects::field_index::FieldIndex;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, TaggedArrayBase_ebc1, kDefaultMode};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::fixed_primitive_array::FixedDoubleArray;
 use crate::src::objects::hash_table::{HashTable, HashTableBase};
@@ -277,12 +277,13 @@ impl JSObjectWalkVisitor<AllocationSiteCreationContext> {
                         key_indices.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
                     ));
                 for i in 0..key_indices_len {
-                    let key_index =
-                        InternalIndex::new(Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    let key_index = InternalIndex::new(Smi::ToInt(
+                        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                             key_indices.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                as *const TaggedArrayBase_FixedArray_Object,
+                                as *const TaggedArrayBase<FixedArray, Object>,
                             i,
-                        )) as usize);
+                        ),
+                    ) as usize);
                     let raw = Dictionary::<NameDictionary, NameDictionaryShape>::ValueAt::<
                         { NameDictionary::kEntryValueIndex },
                         { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
@@ -361,9 +362,9 @@ impl JSObjectWalkVisitor<AllocationSiteCreationContext> {
                     .op_eq::<1>(ReadOnlyRoots::new_Isolate_ptr(isolate).fixed_cow_array_map().base.base.base)
                 {
                     for i in 0..elements_len {
-                        let raw = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                        let raw = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                             elements.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                as *const TaggedArrayBase_FixedArray_Object,
+                                as *const TaggedArrayBase<FixedArray, Object>,
                             i,
                         );
                         if !IsJSObject(raw) {
@@ -386,13 +387,7 @@ impl JSObjectWalkVisitor<AllocationSiteCreationContext> {
                             return MaybeHandle::<JSObject>::new_NullMaybeType(kNullMaybe);
                         }
                         if copying {
-                            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                                elements.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                    as *mut TaggedArrayBase_FixedArray_Object,
-                                i,
-                                Tagged_Object::new_TaggedImpl_1_usize(value.internal_op_deref_const_a21ff().base.base),
-                                kDefaultMode,
-                            );
+                            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(elements.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>, i, Tagged_Object::new_TaggedImpl_1_usize(value.internal_op_deref_const_a21ff().base.base), kDefaultMode);
                         }
                     }
                 }
@@ -647,12 +642,13 @@ impl JSObjectWalkVisitor<AllocationSiteUsageContext> {
                         key_indices.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
                     ));
                 for i in 0..key_indices_len {
-                    let key_index =
-                        InternalIndex::new(Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    let key_index = InternalIndex::new(Smi::ToInt(
+                        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                             key_indices.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                as *const TaggedArrayBase_FixedArray_Object,
+                                as *const TaggedArrayBase<FixedArray, Object>,
                             i,
-                        )) as usize);
+                        ),
+                    ) as usize);
                     let raw = Dictionary::<NameDictionary, NameDictionaryShape>::ValueAt::<
                         { NameDictionary::kEntryValueIndex },
                         { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
@@ -731,9 +727,9 @@ impl JSObjectWalkVisitor<AllocationSiteUsageContext> {
                     .op_eq::<1>(ReadOnlyRoots::new_Isolate_ptr(isolate).fixed_cow_array_map().base.base.base)
                 {
                     for i in 0..elements_len {
-                        let raw = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                        let raw = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                             elements.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                as *const TaggedArrayBase_FixedArray_Object,
+                                as *const TaggedArrayBase<FixedArray, Object>,
                             i,
                         );
                         if !IsJSObject(raw) {
@@ -756,13 +752,7 @@ impl JSObjectWalkVisitor<AllocationSiteUsageContext> {
                             return MaybeHandle::<JSObject>::new_NullMaybeType(kNullMaybe);
                         }
                         if copying {
-                            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                                elements.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                    as *mut TaggedArrayBase_FixedArray_Object,
-                                i,
-                                Tagged_Object::new_TaggedImpl_1_usize(value.internal_op_deref_const_a21ff().base.base),
-                                kDefaultMode,
-                            );
+                            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(elements.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>, i, Tagged_Object::new_TaggedImpl_1_usize(value.internal_op_deref_const_a21ff().base.base), kDefaultMode);
                         }
                     }
                 }
@@ -1491,9 +1481,9 @@ pub unsafe fn CreateObjectLiteral(
             }
         }
         if use_fast_elements {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 elements.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_FixedArray_Object,
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 element_index,
                 value.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
@@ -1599,9 +1589,9 @@ pub unsafe fn CreateArrayLiteral(
                     fixed_array_values.internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
                 ));
             for i in 0..fixed_array_values_len {
-                let value = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                let value = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     fixed_array_values_copy.internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 );
                 let mut value_heap_object = Tagged_HeapObject::new();
@@ -1625,9 +1615,9 @@ pub unsafe fn CreateArrayLiteral(
                         boilerplate,
                         allocation,
                     ));
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                         fixed_array_values_copy.internal_op_arrow_const_e867b().op_arrow()
-                            as *mut TaggedArrayBase_FixedArray_Object,
+                            as *mut TaggedArrayBase<FixedArray, Object>,
                         i,
                         Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base),
                         kDefaultMode,
@@ -1649,9 +1639,9 @@ pub unsafe fn CreateArrayLiteral(
                         ),
                         allocation,
                     ));
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                         fixed_array_values_copy.internal_op_arrow_const_e867b().op_arrow()
-                            as *mut TaggedArrayBase_FixedArray_Object,
+                            as *mut TaggedArrayBase<FixedArray, Object>,
                         i,
                         Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base),
                         kDefaultMode,
@@ -1865,9 +1855,9 @@ pub unsafe fn InstantiateIfSharedFunctionInfo(
         || !base_IsInRange_T_T_T_20_45e13(*current_slot, 0, kMaxUInt16)
     {
         let feedback_cell = DirectHandle::<FeedbackCell>::internal_new_T_Isolate_ptr_439a9(
-            TaggedArrayBase_ebc1::internal_get_u32_const_9340b(
+            <TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>>::internal_get_u32_const_9340b(
                 feedback_cell_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *const TaggedArrayBase_ebc1,
+                    as *const TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>,
                 *current_slot as u32,
             ),
             isolate,
@@ -1889,7 +1879,7 @@ pub unsafe fn InstantiateIfSharedFunctionInfo(
         HeapObject::map(js_proto.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject),
         isolate,
     );
-    let mut closure_info = internal_Tagged_c3d49::<PrototypeSharedClosureInfo, Tagged_HeapObject>::new();
+    let mut closure_info = <internal_Tagged_c3d49<PrototypeSharedClosureInfo>>::new();
     if Map::TryGetPrototypeSharedClosureInfo(
         proto_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
         &raw mut closure_info,
@@ -1916,9 +1906,9 @@ pub unsafe fn InstantiateIfSharedFunctionInfo(
         } else {
             // not lazy allocation
             let feedback_cell = DirectHandle::<FeedbackCell>::internal_new_T_Isolate_ptr_439a9(
-                TaggedArrayBase_ebc1::internal_get_u32_const_9340b(
+                <TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>>::internal_get_u32_const_9340b(
                     feedback_cell_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_ebc1,
+                        as *const TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>,
                     *current_slot as u32,
                 ),
                 isolate,
@@ -1966,7 +1956,6 @@ pub unsafe fn __RT_impl_Runtime_CreateObjectLiteral(args: Arguments<0>, isolate:
     let description = args.at::<ObjectBoilerplateDescription>(2);
     let flags = args.smi_value_at(3);
     let mut result = DirectHandle::<JSObject>::new();
-    let isolate_2 = isolate;
     if !CreateLiteral_ObjectLiteralHelper(
         isolate,
         maybe_vector,
@@ -1977,7 +1966,7 @@ pub unsafe fn __RT_impl_Runtime_CreateObjectLiteral(args: Arguments<0>, isolate:
     .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
@@ -2031,9 +2020,9 @@ pub unsafe fn SetPrototypePropertiesSlow(
         let mut shared = DirectHandle::<SharedFunctionInfo>::new();
         if TryCast_4502(value, &raw mut shared) {
             let feedback_cell = DirectHandle::<FeedbackCell>::internal_new_T_Isolate_ptr_439a9(
-                TaggedArrayBase_ebc1::internal_get_u32_const_9340b(
+                <TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>>::internal_get_u32_const_9340b(
                     feedback_cell_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_ebc1,
+                        as *const TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>,
                     {
                         let v_1 = *current_slot;
                         *current_slot = v_1.wrapping_add(1);
@@ -2157,7 +2146,6 @@ pub unsafe fn __RT_impl_Runtime_SetPrototypeProperties(args: Arguments<0>, isola
     // Proxy and any non-function not welcome
     if !IsJSFunction(obj.internal_op_deref_const_8c205().base) {
         let mut result = DirectHandle::<Object>::new();
-        let isolate_2 = isolate;
         if !SetPrototypePropertiesSlow(
             isolate,
             context,
@@ -2170,7 +2158,7 @@ pub unsafe fn __RT_impl_Runtime_SetPrototypeProperties(args: Arguments<0>, isola
         .internal_To_T_const_289_0bbc7(&raw mut result)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
         return result.internal_op_deref_const_1a7e3();
@@ -2180,7 +2168,6 @@ pub unsafe fn __RT_impl_Runtime_SetPrototypeProperties(args: Arguments<0>, isola
         || !JSFunction::has_prototype_property(acc_fun.op_arrow().internal_op_arrow_const_e867b().op_arrow())
     {
         let mut result_2 = DirectHandle::<Object>::new();
-        let isolate_3 = isolate;
         if !SetPrototypePropertiesSlow(
             isolate,
             context,
@@ -2193,7 +2180,7 @@ pub unsafe fn __RT_impl_Runtime_SetPrototypeProperties(args: Arguments<0>, isola
         .internal_To_T_const_289_0bbc7(&raw mut result_2)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
         return result_2.internal_op_deref_const_1a7e3();
@@ -2201,7 +2188,6 @@ pub unsafe fn __RT_impl_Runtime_SetPrototypeProperties(args: Arguments<0>, isola
     let prototype = JSFunction::GetFunctionPrototype(isolate, acc_fun);
     if IsNull(prototype.internal_op_deref_const_1a7e3()) {
         let mut result_3 = DirectHandle::<Object>::new();
-        let isolate_4 = isolate;
         if !SetPrototypePropertiesSlow(
             isolate,
             context,
@@ -2214,7 +2200,7 @@ pub unsafe fn __RT_impl_Runtime_SetPrototypeProperties(args: Arguments<0>, isola
         .internal_To_T_const_289_0bbc7(&raw mut result_3)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
         return result_3.internal_op_deref_const_1a7e3();
@@ -2222,7 +2208,6 @@ pub unsafe fn __RT_impl_Runtime_SetPrototypeProperties(args: Arguments<0>, isola
     let mut js_proto = DirectHandle::<JSObject>::new();
     if !TryCast_JSObject_Object_DirectHandle(prototype, &raw mut js_proto) {
         let mut result_4 = DirectHandle::<Object>::new();
-        let isolate_5 = isolate;
         if !SetPrototypePropertiesSlow(
             isolate,
             context,
@@ -2235,7 +2220,7 @@ pub unsafe fn __RT_impl_Runtime_SetPrototypeProperties(args: Arguments<0>, isola
         .internal_To_T_const_289_0bbc7(&raw mut result_4)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_5).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
         return result_4.internal_op_deref_const_1a7e3();
@@ -2251,7 +2236,6 @@ pub unsafe fn __RT_impl_Runtime_SetPrototypeProperties(args: Arguments<0>, isola
         || !JSObject::IsExtensible(isolate, js_proto)
     {
         let mut result_5 = DirectHandle::<Object>::new();
-        let isolate_6 = isolate;
         if !SetPrototypePropertiesSlow(
             isolate,
             context,
@@ -2264,7 +2248,7 @@ pub unsafe fn __RT_impl_Runtime_SetPrototypeProperties(args: Arguments<0>, isola
         .internal_To_T_const_289_0bbc7(&raw mut result_5)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_6).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
         return result_5.internal_op_deref_const_1a7e3();
@@ -2316,7 +2300,6 @@ pub unsafe fn __RT_impl_Runtime_SetPrototypeProperties(args: Arguments<0>, isola
                 let accessor_info = DirectHandle::<AccessorInfo>::internal_new_T_674_f08ef(
                     Factory::lazy_closure_accessor(Isolate::factory(isolate)),
                 );
-                let isolate_7 = isolate;
                 if JSObject::SetAccessor(
                     js_proto,
                     DirectHandle::<Name>::new_T_669::<String_>(name),
@@ -2326,7 +2309,7 @@ pub unsafe fn __RT_impl_Runtime_SetPrototypeProperties(args: Arguments<0>, isola
                 .IsEmpty()
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_7).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
             } else if Object::TransitionAndWriteDataProperty(
@@ -2379,7 +2362,6 @@ pub unsafe fn __RT_impl_Runtime_SetPrototypeProperties(args: Arguments<0>, isola
                 && (it_state != LookupIterator::DATA || LookupIterator::IsReadOnly(it))
             {
                 let mut result_6 = DirectHandle::<Object>::new();
-                let isolate_8 = isolate;
                 if !SetPrototypePropertiesSlow(
                     isolate,
                     context,
@@ -2392,7 +2374,7 @@ pub unsafe fn __RT_impl_Runtime_SetPrototypeProperties(args: Arguments<0>, isola
                 .internal_To_T_const_289_0bbc7(&raw mut result_6)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_8).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
                 return result_6.internal_op_deref_const_1a7e3();
@@ -2404,9 +2386,9 @@ pub unsafe fn __RT_impl_Runtime_SetPrototypeProperties(args: Arguments<0>, isola
                     // there would be the risk of it being returned from IC without being
                     // instantiated.
                     let feedback_cell = DirectHandle::<FeedbackCell>::internal_new_T_Isolate_ptr_439a9(
-                        TaggedArrayBase_ebc1::internal_get_u32_const_9340b(
+                        <TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>>::internal_get_u32_const_9340b(
                             feedback_cell_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                as *const TaggedArrayBase_ebc1,
+                                as *const TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>,
                             current_slot as u32,
                         ),
                         isolate,
@@ -2456,7 +2438,6 @@ pub unsafe fn __RT_impl_Runtime_SetPrototypeProperties(args: Arguments<0>, isola
                         MaybeDirectHandle::<Object>::new(),
                         MaybeDirectHandle::<Object>::new(),
                     );
-                    let isolate_9 = isolate;
                     if JSObject::SetAccessor(
                         js_proto,
                         internal_Cast_T_SourceLocation_520_cef79::<Object, Name>(key, SourceLocation::CurrentIfDebug()),
@@ -2466,7 +2447,7 @@ pub unsafe fn __RT_impl_Runtime_SetPrototypeProperties(args: Arguments<0>, isola
                     .IsEmpty()
                     {
                         return Tagged_Object::new_TaggedImpl_1_usize(
-                            ReadOnlyRoots::new_Isolate_ptr(isolate_9).exception().base.base.base,
+                            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                         );
                     }
                 } else if Object::TransitionAndWriteDataProperty(
@@ -2502,7 +2483,6 @@ pub unsafe fn __RT_impl_Runtime_CreateArrayLiteral(args: Arguments<0>, isolate: 
     let elements = args.at::<ArrayBoilerplateDescription>(2);
     let flags = args.smi_value_at(3);
     let mut result = DirectHandle::<JSObject>::new();
-    let isolate_2 = isolate;
     if !CreateLiteral_ArrayLiteralHelper(
         isolate,
         maybe_vector,
@@ -2513,7 +2493,7 @@ pub unsafe fn __RT_impl_Runtime_CreateArrayLiteral(args: Arguments<0>, isolate: 
     .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
@@ -2535,17 +2515,11 @@ pub unsafe fn __RT_impl_Runtime_CreateRegExpLiteral(args: Arguments<0>, isolate:
         // We don't have a vector; don't create a boilerplate, simply construct a
         // plain JSRegExp instance and return it.
         let mut result = DirectHandle::<JSRegExp>::new();
-        let isolate_2 = isolate;
-        if !JSRegExp::New(
-            isolate,
-            pattern,
-            Flags::<u32, u32>::base_new_T_8f479(flags as u32),
-            JSRegExp::kNoBacktrackLimit,
-        )
-        .internal_To_T_const_289_0bbc7(&raw mut result)
+        if !JSRegExp::New(isolate, pattern, <Flags<u32>>::base_new_T_8f479(flags as u32), JSRegExp::kNoBacktrackLimit)
+            .internal_To_T_const_289_0bbc7(&raw mut result)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
         return Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base);
@@ -2567,12 +2541,11 @@ pub unsafe fn __RT_impl_Runtime_CreateRegExpLiteral(args: Arguments<0>, isolate:
     // instance).
     rt::check!(!HasBoilerplate(literal_site), V8_Fatal, c"!HasBoilerplate(literal_site)");
     let mut regexp_instance = DirectHandle::<JSRegExp>::new();
-    let isolate_3 = isolate;
-    if !JSRegExp::New(isolate, pattern, Flags::<u32, u32>::base_new_T_8f479(flags as u32), JSRegExp::kNoBacktrackLimit)
+    if !JSRegExp::New(isolate, pattern, <Flags<u32>>::base_new_T_8f479(flags as u32), JSRegExp::kNoBacktrackLimit)
         .internal_To_T_const_289_0bbc7(&raw mut regexp_instance)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     // JSRegExp literal sites are initialized in a two-step process:

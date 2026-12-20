@@ -8,7 +8,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_1f06_31f06, make_unique_T_712, unique_ptr_5071, unique_ptr_a9b1, unique_ptr_adb1, unique_ptr_f0d9,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::__Cr_tuple_39ed7;
 use crate::src::base::flags::Flags;
 use crate::src::common::globals::branch_hint;
@@ -144,7 +144,7 @@ pub unsafe fn start_kMockOperator() {
     Operator::ctor(
         kMockOperator.start(),
         IrOpcode::kDead as u16,
-        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+        <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
         c"MockOperator".as_ptr(),
         0,
         0,
@@ -161,7 +161,7 @@ pub unsafe fn start_kMockCallOperator() {
     Operator::ctor(
         kMockCallOperator.start(),
         IrOpcode::kCall as u16,
-        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+        <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
         c"MockCallOperator".as_ptr(),
         0,
         0,
@@ -613,11 +613,11 @@ pub static NodePropertiesTest_ReplaceUses_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_NodePropertiesTest_ReplaceUses_Test_test_info_() {
     *NodePropertiesTest_ReplaceUses_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_adb1);
-        string::ctor_0(t_1.p(), c"NodePropertiesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NodePropertiesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReplaceUses".as_ptr(),
@@ -627,7 +627,7 @@ pub unsafe fn start_NodePropertiesTest_ReplaceUses_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -831,11 +831,11 @@ pub static NodePropertiesTest_FindProjection_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_NodePropertiesTest_FindProjection_Test_test_info_() {
     *NodePropertiesTest_FindProjection_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_5071);
-            string::ctor_0(t_1.p(), c"NodePropertiesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"NodePropertiesTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"FindProjection".as_ptr(),
@@ -845,7 +845,7 @@ pub unsafe fn start_NodePropertiesTest_FindProjection_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1015,11 +1015,11 @@ pub static NodePropertiesTest_CollectControlProjections_Branch_Test_test_info_: 
 
 pub unsafe fn start_NodePropertiesTest_CollectControlProjections_Branch_Test_test_info_() {
     *NodePropertiesTest_CollectControlProjections_Branch_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a9b1);
-        string::ctor_0(t_1.p(), c"NodePropertiesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NodePropertiesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CollectControlProjections_Branch".as_ptr(),
@@ -1029,7 +1029,7 @@ pub unsafe fn start_NodePropertiesTest_CollectControlProjections_Branch_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1193,11 +1193,11 @@ pub static NodePropertiesTest_CollectControlProjections_Call_Test_test_info_: rt
 
 pub unsafe fn start_NodePropertiesTest_CollectControlProjections_Call_Test_test_info_() {
     *NodePropertiesTest_CollectControlProjections_Call_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f0d9);
-        string::ctor_0(t_1.p(), c"NodePropertiesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NodePropertiesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CollectControlProjections_Call".as_ptr(),
@@ -1207,7 +1207,7 @@ pub unsafe fn start_NodePropertiesTest_CollectControlProjections_Call_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1405,11 +1405,11 @@ pub static NodePropertiesTest_CollectControlProjections_Switch_Test_test_info_: 
 
 pub unsafe fn start_NodePropertiesTest_CollectControlProjections_Switch_Test_test_info_() {
     *NodePropertiesTest_CollectControlProjections_Switch_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1f06_31f06);
-        string::ctor_0(t_1.p(), c"NodePropertiesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NodePropertiesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CollectControlProjections_Switch".as_ptr(),
@@ -1419,7 +1419,7 @@ pub unsafe fn start_NodePropertiesTest_CollectControlProjections_Switch_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

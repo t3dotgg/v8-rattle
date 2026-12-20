@@ -18,7 +18,7 @@ use crate::lib::__tree::{__tree_iterator_730f, __tree_node___value_type_i32_i32_
 use crate::lib::__utility::pair::pair;
 use crate::lib::initializer_list::initializer_list_pair_const_i32_i32;
 use crate::lib::map::{__Cr_op_ne_T_T_c0603, __map_iterator, map_i32_i32};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::maglev::hamt::{HAMT, HAMT_Iterator_, kLeaf};
 use crate::src::zone::zone::Zone;
@@ -261,11 +261,11 @@ pub static HAMTTest_EmptyState_Test_test_info_: rt::Late<*mut TestInfo> = rt::La
 
 pub unsafe fn start_HAMTTest_EmptyState_Test_test_info_() {
     *HAMTTest_EmptyState_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8a3b);
-        string::ctor_0(t_1.p(), c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EmptyState".as_ptr(),
@@ -275,7 +275,7 @@ pub unsafe fn start_HAMTTest_EmptyState_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -541,11 +541,11 @@ pub static HAMTTest_BasicInsertAndFind_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_HAMTTest_BasicInsertAndFind_Test_test_info_() {
     *HAMTTest_BasicInsertAndFind_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5784);
-        string::ctor_0(t_1.p(), c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BasicInsertAndFind".as_ptr(),
@@ -555,7 +555,7 @@ pub unsafe fn start_HAMTTest_BasicInsertAndFind_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -713,11 +713,11 @@ pub static HAMTTest_OverwriteValues_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_HAMTTest_OverwriteValues_Test_test_info_() {
     *HAMTTest_OverwriteValues_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_8ff9_ad49b8fdc2c58ff9);
-        string::ctor_0(t_1.p(), c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OverwriteValues".as_ptr(),
@@ -727,7 +727,7 @@ pub unsafe fn start_HAMTTest_OverwriteValues_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -936,11 +936,11 @@ pub static HAMTTest_LargeInsertionToTriggerBranching_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_HAMTTest_LargeInsertionToTriggerBranching_Test_test_info_() {
     *HAMTTest_LargeInsertionToTriggerBranching_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a202);
-        string::ctor_0(t_1.p(), c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LargeInsertionToTriggerBranching".as_ptr(),
@@ -950,7 +950,7 @@ pub unsafe fn start_HAMTTest_LargeInsertionToTriggerBranching_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1177,11 +1177,11 @@ pub static HAMTTest_ForceHashCollision_Chaining_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_HAMTTest_ForceHashCollision_Chaining_Test_test_info_() {
     *HAMTTest_ForceHashCollision_Chaining_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_36a2);
-            string::ctor_0(t_1.p(), c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ForceHashCollision_Chaining".as_ptr(),
@@ -1191,7 +1191,7 @@ pub unsafe fn start_HAMTTest_ForceHashCollision_Chaining_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1345,11 +1345,11 @@ pub static HAMTTest_ForceHashCollision_BranchSplit_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_HAMTTest_ForceHashCollision_BranchSplit_Test_test_info_() {
     *HAMTTest_ForceHashCollision_BranchSplit_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6ac2);
-        string::ctor_0(t_1.p(), c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ForceHashCollision_BranchSplit".as_ptr(),
@@ -1359,7 +1359,7 @@ pub unsafe fn start_HAMTTest_ForceHashCollision_BranchSplit_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1618,11 +1618,11 @@ pub static HAMTTest_ForceHashCollision_DeepRecursion_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_HAMTTest_ForceHashCollision_DeepRecursion_Test_test_info_() {
     *HAMTTest_ForceHashCollision_DeepRecursion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_52e1_352e1);
-        string::ctor_0(t_1.p(), c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ForceHashCollision_DeepRecursion".as_ptr(),
@@ -1632,7 +1632,7 @@ pub unsafe fn start_HAMTTest_ForceHashCollision_DeepRecursion_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1863,11 +1863,11 @@ pub static HAMTTest_UpdateInCollisionChain_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_HAMTTest_UpdateInCollisionChain_Test_test_info_() {
     *HAMTTest_UpdateInCollisionChain_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_f0ae_ef0ae);
-        string::ctor_0(t_1.p(), c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UpdateInCollisionChain".as_ptr(),
@@ -1877,7 +1877,7 @@ pub unsafe fn start_HAMTTest_UpdateInCollisionChain_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2153,11 +2153,11 @@ pub static HAMTTest_MergeIntoIsLeftJoin_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_HAMTTest_MergeIntoIsLeftJoin_Test_test_info_() {
     *HAMTTest_MergeIntoIsLeftJoin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_b034_cb034);
-        string::ctor_0(t_1.p(), c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MergeIntoIsLeftJoin".as_ptr(),
@@ -2167,7 +2167,7 @@ pub unsafe fn start_HAMTTest_MergeIntoIsLeftJoin_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2331,7 +2331,7 @@ impl HAMTTest_MergeIntoWithoutChangesDoesNotAllocate_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -2344,7 +2344,7 @@ impl HAMTTest_MergeIntoWithoutChangesDoesNotAllocate_Test {
                             _of: std::marker::PhantomData,
                         },
                         258,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2404,11 +2404,11 @@ pub static HAMTTest_MergeIntoWithoutChangesDoesNotAllocate_Test_test_info_: rt::
 
 pub unsafe fn start_HAMTTest_MergeIntoWithoutChangesDoesNotAllocate_Test_test_info_() {
     *HAMTTest_MergeIntoWithoutChangesDoesNotAllocate_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d78a);
-        string::ctor_0(t_1.p(), c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MergeIntoWithoutChangesDoesNotAllocate".as_ptr(),
@@ -2418,7 +2418,7 @@ pub unsafe fn start_HAMTTest_MergeIntoWithoutChangesDoesNotAllocate_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2569,7 +2569,7 @@ impl HAMTTest_MergeIntoWithoutChangesDoesNotAllocateWithCollisions_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -2582,7 +2582,7 @@ impl HAMTTest_MergeIntoWithoutChangesDoesNotAllocateWithCollisions_Test {
                             _of: std::marker::PhantomData,
                         },
                         276,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2605,11 +2605,11 @@ pub static HAMTTest_MergeIntoWithoutChangesDoesNotAllocateWithCollisions_Test_te
 
 pub unsafe fn start_HAMTTest_MergeIntoWithoutChangesDoesNotAllocateWithCollisions_Test_test_info_() {
     *HAMTTest_MergeIntoWithoutChangesDoesNotAllocateWithCollisions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f4de);
-        string::ctor_0(t_1.p(), c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MergeIntoWithoutChangesDoesNotAllocateWithCollisions".as_ptr(),
@@ -2619,7 +2619,7 @@ pub unsafe fn start_HAMTTest_MergeIntoWithoutChangesDoesNotAllocateWithCollision
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2767,7 +2767,7 @@ impl HAMTTest_MergeIntoWithOneChangeIsAPathCopy_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2780,7 +2780,7 @@ impl HAMTTest_MergeIntoWithOneChangeIsAPathCopy_Test {
                             _of: std::marker::PhantomData,
                         },
                         294,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2951,11 +2951,11 @@ pub static HAMTTest_MergeIntoWithOneChangeIsAPathCopy_Test_test_info_: rt::Late<
 
 pub unsafe fn start_HAMTTest_MergeIntoWithOneChangeIsAPathCopy_Test_test_info_() {
     *HAMTTest_MergeIntoWithOneChangeIsAPathCopy_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_efc5);
-        string::ctor_0(t_1.p(), c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MergeIntoWithOneChangeIsAPathCopy".as_ptr(),
@@ -2965,7 +2965,7 @@ pub unsafe fn start_HAMTTest_MergeIntoWithOneChangeIsAPathCopy_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3193,7 +3193,7 @@ impl HAMTMismatchedShapesTest_WithoutChangesDoesNotAllocate_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -3206,7 +3206,7 @@ impl HAMTMismatchedShapesTest_WithoutChangesDoesNotAllocate_Test {
                             _of: std::marker::PhantomData,
                         },
                         346,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3271,7 +3271,7 @@ impl HAMTMismatchedShapesTest_WithoutChangesDoesNotAllocate_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_11, Message);
-                    rt::temp!(t_14, string);
+                    rt::temp!(t_14, basic_string<i8>);
                     rt::temp!(t_13, AssertHelper);
                     Message::ctor(t_11.p());
                     let a_12 = t_11.live() as *const Message;
@@ -3284,7 +3284,7 @@ impl HAMTMismatchedShapesTest_WithoutChangesDoesNotAllocate_Test {
                             _of: std::marker::PhantomData,
                         },
                         352,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_14.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3307,11 +3307,11 @@ pub static HAMTMismatchedShapesTest_WithoutChangesDoesNotAllocate_Test_test_info
 
 pub unsafe fn start_HAMTMismatchedShapesTest_WithoutChangesDoesNotAllocate_Test_test_info_() {
     *HAMTMismatchedShapesTest_WithoutChangesDoesNotAllocate_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3abe);
-        string::ctor_0(t_1.p(), c"HAMTMismatchedShapesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HAMTMismatchedShapesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WithoutChangesDoesNotAllocate".as_ptr(),
@@ -3321,7 +3321,7 @@ pub unsafe fn start_HAMTMismatchedShapesTest_WithoutChangesDoesNotAllocate_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3426,7 +3426,7 @@ impl HAMTMismatchedShapesTest_WithChanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -3439,7 +3439,7 @@ impl HAMTMismatchedShapesTest_WithChanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         361,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3574,7 +3574,7 @@ impl HAMTMismatchedShapesTest_WithChanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -3587,7 +3587,7 @@ impl HAMTMismatchedShapesTest_WithChanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         367,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3714,11 +3714,11 @@ pub static HAMTMismatchedShapesTest_WithChanges_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_HAMTMismatchedShapesTest_WithChanges_Test_test_info_() {
     *HAMTMismatchedShapesTest_WithChanges_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_7472);
-            string::ctor_0(t_1.p(), c"HAMTMismatchedShapesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"HAMTMismatchedShapesTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"WithChanges".as_ptr(),
@@ -3728,7 +3728,7 @@ pub unsafe fn start_HAMTMismatchedShapesTest_WithChanges_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4116,11 +4116,11 @@ pub static HAMTTest_IntersectDropsNonSharedKeys_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_HAMTTest_IntersectDropsNonSharedKeys_Test_test_info_() {
     *HAMTTest_IntersectDropsNonSharedKeys_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_b3a9);
-            string::ctor_0(t_1.p(), c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"IntersectDropsNonSharedKeys".as_ptr(),
@@ -4130,7 +4130,7 @@ pub unsafe fn start_HAMTTest_IntersectDropsNonSharedKeys_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4291,7 +4291,7 @@ impl HAMTTest_IntersectWithoutChangesDoesNotAllocate_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -4304,7 +4304,7 @@ impl HAMTTest_IntersectWithoutChangesDoesNotAllocate_Test {
                             _of: std::marker::PhantomData,
                         },
                         414,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4364,11 +4364,11 @@ pub static HAMTTest_IntersectWithoutChangesDoesNotAllocate_Test_test_info_: rt::
 
 pub unsafe fn start_HAMTTest_IntersectWithoutChangesDoesNotAllocate_Test_test_info_() {
     *HAMTTest_IntersectWithoutChangesDoesNotAllocate_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2960);
-        string::ctor_0(t_1.p(), c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IntersectWithoutChangesDoesNotAllocate".as_ptr(),
@@ -4378,7 +4378,7 @@ pub unsafe fn start_HAMTTest_IntersectWithoutChangesDoesNotAllocate_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4544,7 +4544,7 @@ impl HAMTTest_IntersectWithSubsetReturnsOtherWithoutAllocating_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -4557,7 +4557,7 @@ impl HAMTTest_IntersectWithSubsetReturnsOtherWithoutAllocating_Test {
                             _of: std::marker::PhantomData,
                         },
                         430,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4617,11 +4617,11 @@ pub static HAMTTest_IntersectWithSubsetReturnsOtherWithoutAllocating_Test_test_i
 
 pub unsafe fn start_HAMTTest_IntersectWithSubsetReturnsOtherWithoutAllocating_Test_test_info_() {
     *HAMTTest_IntersectWithSubsetReturnsOtherWithoutAllocating_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0e0b);
-        string::ctor_0(t_1.p(), c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IntersectWithSubsetReturnsOtherWithoutAllocating".as_ptr(),
@@ -4631,7 +4631,7 @@ pub unsafe fn start_HAMTTest_IntersectWithSubsetReturnsOtherWithoutAllocating_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4855,11 +4855,11 @@ pub static HAMTTest_IntersectCollisions_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_HAMTTest_IntersectCollisions_Test_test_info_() {
     *HAMTTest_IntersectCollisions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f62f);
-        string::ctor_0(t_1.p(), c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IntersectCollisions".as_ptr(),
@@ -4869,7 +4869,7 @@ pub unsafe fn start_HAMTTest_IntersectCollisions_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4991,7 +4991,7 @@ impl HAMTTest_IntersectDeepBranchCollapsesToCanonicalLeaf_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -5004,7 +5004,7 @@ impl HAMTTest_IntersectDeepBranchCollapsesToCanonicalLeaf_Test {
                             _of: std::marker::PhantomData,
                         },
                         467,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5151,7 +5151,7 @@ impl HAMTTest_IntersectDeepBranchCollapsesToCanonicalLeaf_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -5164,7 +5164,7 @@ impl HAMTTest_IntersectDeepBranchCollapsesToCanonicalLeaf_Test {
                             _of: std::marker::PhantomData,
                         },
                         489,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5241,11 +5241,11 @@ pub static HAMTTest_IntersectDeepBranchCollapsesToCanonicalLeaf_Test_test_info_:
 
 pub unsafe fn start_HAMTTest_IntersectDeepBranchCollapsesToCanonicalLeaf_Test_test_info_() {
     *HAMTTest_IntersectDeepBranchCollapsesToCanonicalLeaf_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2c32);
-        string::ctor_0(t_1.p(), c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IntersectDeepBranchCollapsesToCanonicalLeaf".as_ptr(),
@@ -5255,7 +5255,7 @@ pub unsafe fn start_HAMTTest_IntersectDeepBranchCollapsesToCanonicalLeaf_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5405,7 +5405,7 @@ impl HAMTMismatchedShapesTest_IntersectMismatchedShapes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -5418,7 +5418,7 @@ impl HAMTMismatchedShapesTest_IntersectMismatchedShapes_Test {
                             _of: std::marker::PhantomData,
                         },
                         503,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5553,11 +5553,11 @@ pub static HAMTMismatchedShapesTest_IntersectMismatchedShapes_Test_test_info_: r
 
 pub unsafe fn start_HAMTMismatchedShapesTest_IntersectMismatchedShapes_Test_test_info_() {
     *HAMTMismatchedShapesTest_IntersectMismatchedShapes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0c46);
-        string::ctor_0(t_1.p(), c"HAMTMismatchedShapesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HAMTMismatchedShapesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IntersectMismatchedShapes".as_ptr(),
@@ -5567,7 +5567,7 @@ pub unsafe fn start_HAMTMismatchedShapesTest_IntersectMismatchedShapes_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5741,11 +5741,11 @@ pub static HAMTTest_IteratorTraversal_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_HAMTTest_IteratorTraversal_Test_test_info_() {
     *HAMTTest_IteratorTraversal_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1372_81372);
-        string::ctor_0(t_1.p(), c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IteratorTraversal".as_ptr(),
@@ -5755,7 +5755,7 @@ pub unsafe fn start_HAMTTest_IteratorTraversal_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5924,11 +5924,11 @@ pub static HAMTTest_IteratorDeepStructure_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_HAMTTest_IteratorDeepStructure_Test_test_info_() {
     *HAMTTest_IteratorDeepStructure_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b6b8);
-        string::ctor_0(t_1.p(), c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HAMTTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IteratorDeepStructure".as_ptr(),
@@ -5938,7 +5938,7 @@ pub unsafe fn start_HAMTTest_IteratorDeepStructure_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/hamt-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

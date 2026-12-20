@@ -1698,7 +1698,7 @@ impl Graph {
         args_2: ShadowyOpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> *mut CheckMapsOp {
         let op = CheckMapsOp::New(
@@ -1721,7 +1721,7 @@ impl Graph {
         args_2: ShadowyOpIndex,
         args_3: OptionalV<Map>,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> *mut CheckMapsOp {
         let op = CheckMapsOp::New(

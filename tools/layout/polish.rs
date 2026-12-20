@@ -149,12 +149,16 @@ fn read(code: &[u8], start: u32, end: u32) -> Instruction {
         }
         let is_plain = match table {
             1 => is_plain_vector(op),
-            2 => op < 0xF0,
-            3 => !matches!(op, 0x14..=0x17 | 0x20 | 0x22 | 0xF0),
+            // Not those that gather: their index is a vector.
+            2 => op < 0xF0 && !matches!(op, 0x90..=0x93),
+            // Not those that compare strings: they write rcx.
+            3 => !matches!(op, 0x14..=0x17 | 0x20 | 0x22 | 0x60..=0x63 | 0xF0),
             _ => false,
         };
         it.form = i as u8;
-        read_memory(own, i, rex, &mut it);
+        let rest = read_memory(own, i, rex, &mut it);
+        // A constant, or the fourth register.
+        it.tail = (own.len() - rest) as u8;
         it.kind = if is_plain { Kind::Vector } else { Kind::Other };
         return it;
     }

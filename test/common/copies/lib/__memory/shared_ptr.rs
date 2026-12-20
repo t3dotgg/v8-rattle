@@ -365,7 +365,7 @@ impl shared_ptr<CardinalityInterface, *const CardinalityInterface> {
     }
 }
 
-impl shared_ptr<Expectation, *mut Expectation> {
+impl shared_ptr<Expectation> {
     #[inline]
     pub unsafe fn new_Expectation_0(__p: *mut Expectation) -> Self {
         let mut hold = unique_ptr_Expectation::new_165(__p);
@@ -388,7 +388,7 @@ impl shared_ptr<Expectation, *mut Expectation> {
     }
 }
 
-impl shared_ptr<FrontendChannelImpl, *mut FrontendChannelImpl> {
+impl shared_ptr<FrontendChannelImpl> {
     #[inline]
     pub unsafe fn __create_with_control_block_6ae3(
         __p: *mut FrontendChannelImpl,
@@ -422,7 +422,7 @@ pub unsafe fn __allocate_shared_impl_3fb8(
     __args_3: i32,
     __args_4: *mut Isolate,
     __args_5: Local<Function>,
-) -> shared_ptr<FrontendChannelImpl, *mut FrontendChannelImpl> {
+) -> shared_ptr<FrontendChannelImpl> {
     rt::local!(guard, __allocation_guard_92ce);
     __allocation_guard_92ce::__Cr_ctor_T_usize_52_dbd29::<FrontendChannelImpl>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -435,7 +435,7 @@ pub unsafe fn __allocate_shared_impl_3fb8(
         __args_5,
     );
     let control_block = __allocation_guard_92ce::__release_ptr(guard);
-    shared_ptr::<FrontendChannelImpl, *mut FrontendChannelImpl>::__create_with_control_block_6ae3(
+    <shared_ptr<FrontendChannelImpl>>::__create_with_control_block_6ae3(
         __shared_ptr_emplace::<FrontendChannelImpl, 48>::__get_elem(control_block),
         control_block,
     )
@@ -446,7 +446,7 @@ pub unsafe fn __allocate_shared_impl_8998(
     __args: *mut Store,
     __args_3: *const FuncType,
     __args_4: FuncData_Kind,
-) -> shared_ptr<FuncData, *mut FuncData> {
+) -> shared_ptr<FuncData> {
     rt::local!(guard, __allocation_guard_abbc);
     __allocation_guard_abbc::__Cr_ctor_T_usize_52_dbd29::<FuncData>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -458,16 +458,17 @@ pub unsafe fn __allocate_shared_impl_8998(
         __args_4,
     );
     let control_block = __allocation_guard_abbc::__release_ptr(guard);
-    shared_ptr::<FuncData, *mut FuncData>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<FuncData, 48>,
-    >(__shared_ptr_emplace::<FuncData, 48>::__get_elem(control_block), control_block)
+    <shared_ptr<FuncData>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<FuncData, 48>>(
+        __shared_ptr_emplace::<FuncData, 48>::__get_elem(control_block),
+        control_block,
+    )
 }
 
 pub unsafe fn __allocate_shared_impl_5c6f(
     __alloc: allocator<ManagedData>,
     __args: *mut rt::c_void,
     __args_3: Option<unsafe fn(*mut rt::c_void)>,
-) -> shared_ptr<ManagedData, *mut ManagedData> {
+) -> shared_ptr<ManagedData> {
     rt::local!(guard, __allocation_guard_8f39);
     __allocation_guard_8f39::__Cr_ctor_T_usize_52_dbd29::<ManagedData>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -478,9 +479,10 @@ pub unsafe fn __allocate_shared_impl_5c6f(
         __args_3,
     );
     let control_block = __allocation_guard_8f39::__release_ptr(guard);
-    shared_ptr::<ManagedData, *mut ManagedData>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<ManagedData, 16>,
-    >(__shared_ptr_emplace::<ManagedData, 16>::__get_elem(control_block), control_block)
+    <shared_ptr<ManagedData>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<ManagedData, 16>>(
+        __shared_ptr_emplace::<ManagedData, 16>::__get_elem(control_block),
+        control_block,
+    )
 }
 
 pub unsafe fn allocate_shared_acee(
@@ -489,7 +491,7 @@ pub unsafe fn allocate_shared_acee(
     __args_3: i32,
     __args_4: *mut Isolate,
     __args_5: Local<Function>,
-) -> shared_ptr<FrontendChannelImpl, *mut FrontendChannelImpl> {
+) -> shared_ptr<FrontendChannelImpl> {
     __allocate_shared_impl_3fb8(__a, __args, __args_3, __args_4, __args_5)
 }
 
@@ -498,7 +500,7 @@ pub unsafe fn allocate_shared_FuncData_a6fe(
     __args: *mut Store,
     __args_3: *const FuncType,
     __args_4: FuncData_Kind,
-) -> shared_ptr<FuncData, *mut FuncData> {
+) -> shared_ptr<FuncData> {
     __allocate_shared_impl_8998(__a, __args, __args_3, __args_4)
 }
 
@@ -506,7 +508,7 @@ pub unsafe fn allocate_shared_ManagedData_e02a(
     __a: allocator<ManagedData>,
     __args: *mut rt::c_void,
     __args_3: Option<unsafe fn(*mut rt::c_void)>,
-) -> shared_ptr<ManagedData, *mut ManagedData> {
+) -> shared_ptr<ManagedData> {
     __allocate_shared_impl_5c6f(__a, __args, __args_3)
 }
 
@@ -515,7 +517,7 @@ pub unsafe fn make_shared_e741(
     __args_2: i32,
     __args_3: *mut Isolate,
     __args_4: Local<Function>,
-) -> shared_ptr<FrontendChannelImpl, *mut FrontendChannelImpl> {
+) -> shared_ptr<FrontendChannelImpl> {
     allocate_shared_acee(rt::zeroed!(allocator<FrontendChannelImpl>), __args, __args_2, __args_3, __args_4)
 }
 
@@ -523,13 +525,13 @@ pub unsafe fn make_shared_FuncData_2bcc(
     __args: *mut Store,
     __args_2: *const FuncType,
     __args_3: FuncData_Kind,
-) -> shared_ptr<FuncData, *mut FuncData> {
+) -> shared_ptr<FuncData> {
     allocate_shared_FuncData_a6fe(rt::zeroed!(allocator<FuncData>), __args, __args_2, __args_3)
 }
 
 pub unsafe fn make_shared_ManagedData_6e50(
     __args: *mut rt::c_void,
     __args_2: Option<unsafe fn(*mut rt::c_void)>,
-) -> shared_ptr<ManagedData, *mut ManagedData> {
+) -> shared_ptr<ManagedData> {
     allocate_shared_ManagedData_e02a(rt::zeroed!(allocator<ManagedData>), __args, __args_2)
 }

@@ -49,7 +49,7 @@ pub type RefcountAndFlags_Flags = u32;
 impl RefcountAndFlags {
     pub const kNumFlags: RefcountAndFlags_Flags = 1;
     pub const kImmortalFlag: RefcountAndFlags_Flags = 1;
-    pub const kRefIncrement: RefcountAndFlags_Flags = (1i32 << RefcountAndFlags::kNumFlags as i32) as u32;
+    pub const kRefIncrement: RefcountAndFlags_Flags = (1i32 << Self::kNumFlags as i32) as u32;
 }
 
 #[repr(C)]

@@ -72,7 +72,7 @@ impl ContextSerializer {
     pub unsafe fn ctor(
         this: *mut Self,
         isolate: *mut Isolate,
-        flags: Flags<u32, u32>,
+        flags: Flags<u32>,
         startup_serializer: *mut StartupSerializer,
         callback: SerializeEmbedderFieldsCallback,
     ) {
@@ -81,7 +81,7 @@ impl ContextSerializer {
         (*this).startup_serializer_ = startup_serializer;
         (*this).serialize_embedder_fields_ = callback;
         (*this).can_be_rehashed_ = true;
-        (*this).context_ = internal_Tagged_c3d49::<Context, Tagged_HeapObject>::new();
+        (*this).context_ = <internal_Tagged_c3d49<Context>>::new();
         (*this).embedder_fields_sink_ = SnapshotByteSink::new();
         (*this).api_wrapper_sink_ = SnapshotByteSink::new();
         Serializer::InitializeCodeAddressMap(this as *mut Serializer);
@@ -98,7 +98,7 @@ impl ContextSerializer {
     /// Serialize the objects reachable from a single object pointer.
     pub unsafe fn Serialize(
         this: *mut Self,
-        o: *mut internal_Tagged_c3d49<Context, Tagged_HeapObject>,
+        o: *mut internal_Tagged_c3d49<Context>,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) {
         (*this).context_ = *o;
@@ -762,7 +762,7 @@ pub struct ContextSerializer {
     /// Indicates whether we only serialized hash tables that we can rehash.
     /// TODO(yangguo): generalize rehashing, and remove this flag.
     pub can_be_rehashed_: bool,
-    pub context_: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
+    pub context_: internal_Tagged_c3d49<Context>,
     /// Used to store serialized data for embedder fields.
     pub embedder_fields_sink_: SnapshotByteSink,
     /// Used to store serialized data for API wrappers.

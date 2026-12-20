@@ -57,9 +57,9 @@ use crate::include::v8_weak_callback_info::{WeakCallbackInfo, weak_callback_type
 use crate::lib::__algorithm::copy::__Cr_copy_T_T_T_128_abaf9;
 use crate::lib::__algorithm::merge::merge_9893;
 use crate::lib::__atomic::atomic::{
-    __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __Cr_atomic_d8969, __atomic_base_EntryStackItem_ptr_0,
-    __atomic_base_ForceState_0, __atomic_base_ThreadId_0, __atomic_base_bool_0, __atomic_base_const_u8_ptr_0,
-    __atomic_base_i32_0, __atomic_base_vector_MemoryRange_ptr_0, atomic_i32,
+    __Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __Cr_atomic_d8969,
+    __atomic_base_EntryStackItem_ptr_0, __atomic_base_ThreadId_0, __atomic_base_const_u8_ptr_0,
+    __atomic_base_vector_MemoryRange_ptr_0, atomic_i32, atomic_u32, atomic_u8,
 };
 use crate::lib::__atomic::memory_order::{
     memory_order_acquire, memory_order_relaxed, memory_order_release, memory_order_seq_cst,
@@ -84,8 +84,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_StringForwardingTable, unique_ptr_StringTable, unique_ptr_TracingCpuProfilerImpl,
 };
 use crate::lib::__optional::optional::{
-    __Cr___optional_destruct_base_48189, __Cr_optional_15d95, optional_RecursiveMutexGuard, optional_Tagged_GcSafeCode,
-    optional_Tagged_NativeContext,
+    __Cr___optional_destruct_base_48189, __Cr_optional_15d95, optional_RecursiveMutexGuard,
 };
 use crate::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
 use crate::lib::__string::char_traits::char_traits_i8;
@@ -110,7 +109,7 @@ use crate::lib::source_location::{
 };
 use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::sstream::{ostringstream, stringstream};
-use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8_string_ref, string};
+use crate::lib::string::{basic_string, op_eq_i8_char_traits_i8_allocator_i8_string_ref};
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::uobject::UMemory;
@@ -134,7 +133,7 @@ use crate::src::base::bit_field::{
     base_kShift_41d33, base_kShift_e82a8,
 };
 use crate::src::base::build_config::kMinimumOSPageSize;
-use crate::src::base::flags::Flags_63e2;
+use crate::src::base::flags::Flags;
 use crate::src::base::hashing::hash_combine;
 use crate::src::base::iterator::{base_Reversed_T_104_3096f, base_Reversed_T_104_473a1};
 use crate::src::base::lazy_instance::LazyMutex;
@@ -169,11 +168,11 @@ use crate::src::codegen::handler_table::{HandlerTable, HandlerTable_CatchPredict
 use crate::src::codegen::x64::constants_x64::kMaxPCRelativeCodeRangeInMB;
 use crate::src::common::assert_scope::{DisallowJavascriptExecution, internal_PerThreadAssertScopeEmpty_a2f5d};
 use crate::src::common::globals::{
-    AllocationHint, BlockingBehavior, PtrComprCageBase, ShouldThrow, USE_DEFAULT_MINIMUM_CAPACITY, allocation_type,
-    blocking_behavior, garbage_collection_reason, is_strict, isolate_execution_mode_flag, kAcquireLoad, kDontThrow,
-    kIsolateDataAlignment, kNullJSDispatchHandle, kPlatformRequiresCodeRange, kRelaxedLoad,
-    kShortBuiltinCallsOldSpaceSizeThreshold, kSystemPointerSize, kTaggedSize, kThrowOnError, new_js_object_type,
-    store_origin, thread_kind,
+    AllocationHint, BlockingBehavior, IsolateExecutionModeFlag, PtrComprCageBase, ShouldThrow,
+    USE_DEFAULT_MINIMUM_CAPACITY, allocation_type, blocking_behavior, garbage_collection_reason, is_strict,
+    isolate_execution_mode_flag, kAcquireLoad, kDontThrow, kIsolateDataAlignment, kNullJSDispatchHandle,
+    kPlatformRequiresCodeRange, kRelaxedLoad, kShortBuiltinCallsOldSpaceSizeThreshold, kSystemPointerSize, kTaggedSize,
+    kThrowOnError, new_js_object_type, store_origin, thread_kind,
 };
 use crate::src::common::message_template::message_template;
 use crate::src::common::ptr_compr::{
@@ -306,9 +305,7 @@ use crate::src::objects::debug_objects::{
     DebugInfo, DebugInfo_ExecutionMode, ErrorStackData, StackFrameInfo, StackTraceInfo,
 };
 use crate::src::objects::feedback_vector::FeedbackVector;
-use crate::src::objects::fixed_array::{
-    ArrayList, FixedArray, TaggedArrayBase_FixedArray_Object, WeakArrayList, kDefaultMode,
-};
+use crate::src::objects::fixed_array::{ArrayList, FixedArray, TaggedArrayBase, WeakArrayList, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::function_kind::IsAsyncFunction;
 use crate::src::objects::hash_table::{
@@ -575,7 +572,7 @@ use crate::src::sandbox::external_pointer_table::{
 };
 use crate::src::sandbox::isolate::{IsolateForPointerCompression, IsolateForSandbox};
 use crate::src::sandbox::js_dispatch_table::{JSDispatchEntry, JSDispatchTable};
-use crate::src::sandbox::segmented_table::SegmentedTableBase_UnsealReadOnlySegmentScope;
+use crate::src::sandbox::segmented_table::{SegmentedTableBase, SegmentedTableBase_UnsealReadOnlySegmentScope};
 use crate::src::sandbox::trusted_pointer_scope::TrustedPointerPublishingScope;
 use crate::src::sandbox::trusted_pointer_table::{TrustedPointerTable, TrustedPointerTableEntry};
 use crate::src::snapshot::embedded::embedded_data::{EmbeddedData, OffHeapInstructionStream};
@@ -616,7 +613,7 @@ impl Isolate {
     pub unsafe fn IsCurrent(this: *const Self) -> bool { this == Self::TryGetCurrent() as *const Self }
 
     #[inline]
-    pub unsafe fn set_context(this: *mut Self, context: internal_Tagged_c3d49<Context, Tagged_HeapObject>) {
+    pub unsafe fn set_context(this: *mut Self, context: internal_Tagged_c3d49<Context>) {
         (*Self::thread_local_top(this)).context_ = context;
     }
 
@@ -630,22 +627,19 @@ impl Isolate {
     }
 
     #[inline]
-    pub unsafe fn raw_native_context(this: *mut Self) -> internal_Tagged_c3d49<NativeContext, Tagged_HeapObject> {
+    pub unsafe fn raw_native_context(this: *mut Self) -> internal_Tagged_c3d49<NativeContext> {
         Context::native_context(Self::context(this).op_arrow())
     }
 
     #[inline]
-    pub unsafe fn set_topmost_script_having_context(
-        this: *mut Self,
-        context: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_topmost_script_having_context(this: *mut Self, context: internal_Tagged_c3d49<Context>) {
         (*Self::thread_local_top(this)).topmost_script_having_context_ = context;
     }
 
     #[inline]
     pub unsafe fn clear_topmost_script_having_context(this: *mut Self) {
-        (*Self::thread_local_top(this)).topmost_script_having_context_ =
-            internal_Tagged_c3d49::<Context, Tagged_HeapObject>::new();
+        const { assert!(Context::kNoContext == 0) };
+        (*Self::thread_local_top(this)).topmost_script_having_context_ = <internal_Tagged_c3d49<Context>>::new();
     }
 
     #[inline]
@@ -829,13 +823,10 @@ impl Isolate {
     /// Returns true if array is the initial array prototype of its own creation
     /// context.
     #[inline]
-    pub unsafe fn IsInitialArrayPrototype(
-        this: *mut Self,
-        array: internal_Tagged_c3d49<JSArray, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn IsInitialArrayPrototype(this: *mut Self, array: internal_Tagged_c3d49<JSArray>) -> bool {
         Self::IsInCreationContext(
             this,
-            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSArray>(array),
+            <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSArray>(array),
             Context::INITIAL_ARRAY_PROTOTYPE_INDEX,
         )
     }
@@ -1561,13 +1552,11 @@ pub unsafe fn DefaultEmbeddedBlobDataSize() -> u32 { *v8_Default_embedded_blob_d
 
 pub static current_embedded_blob_code_: rt::Global<__Cr_atomic_d8969<*const u8>> = rt::Global::zeroed();
 
-pub static current_embedded_blob_code_size_: rt::Global<__Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>> =
-    rt::Global::zeroed();
+pub static current_embedded_blob_code_size_: rt::Global<atomic_u32> = rt::Global::zeroed();
 
 pub static current_embedded_blob_data_: rt::Global<__Cr_atomic_d8969<*const u8>> = rt::Global::zeroed();
 
-pub static current_embedded_blob_data_size_: rt::Global<__Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>> =
-    rt::Global::zeroed();
+pub static current_embedded_blob_data_size_: rt::Global<atomic_u32> = rt::Global::zeroed();
 
 // The various workflows around embedded snapshots are fairly complex. We need
 // to support plain old snapshot builds, nosnap builds, and the requirements of
@@ -1654,7 +1643,7 @@ pub unsafe fn FreeCurrentEmbeddedBlob() {
         std::ptr::null::<u8>(),
         memory_order_relaxed,
     );
-    __atomic_base_ForceState_0::store(
+    <__Cr___atomic_base_65f19<u32>>::store(
         &raw mut (*current_embedded_blob_code_size_.p()).base.base,
         0,
         memory_order_relaxed,
@@ -1664,7 +1653,7 @@ pub unsafe fn FreeCurrentEmbeddedBlob() {
         std::ptr::null::<u8>(),
         memory_order_relaxed,
     );
-    __atomic_base_ForceState_0::store(
+    <__Cr___atomic_base_65f19<u32>>::store(
         &raw mut (*current_embedded_blob_data_size_.p()).base.base,
         0,
         memory_order_relaxed,
@@ -1704,7 +1693,7 @@ impl Isolate {
             code,
             memory_order_relaxed,
         );
-        __atomic_base_ForceState_0::store(
+        <__Cr___atomic_base_65f19<u32>>::store(
             &raw mut (*current_embedded_blob_code_size_.p()).base.base,
             code_size,
             memory_order_relaxed,
@@ -1714,7 +1703,7 @@ impl Isolate {
             data,
             memory_order_relaxed,
         );
-        __atomic_base_ForceState_0::store(
+        <__Cr___atomic_base_65f19<u32>>::store(
             &raw mut (*current_embedded_blob_data_size_.p()).base.base,
             data_size,
             memory_order_relaxed,
@@ -1740,7 +1729,7 @@ impl Isolate {
             std::ptr::null::<u8>(),
             memory_order_relaxed,
         );
-        __atomic_base_ForceState_0::store(
+        <__Cr___atomic_base_65f19<u32>>::store(
             &raw mut (*current_embedded_blob_code_size_.p()).base.base,
             0,
             memory_order_relaxed,
@@ -1750,7 +1739,7 @@ impl Isolate {
             std::ptr::null::<u8>(),
             memory_order_relaxed,
         );
-        __atomic_base_ForceState_0::store(
+        <__Cr___atomic_base_65f19<u32>>::store(
             &raw mut (*current_embedded_blob_data_size_.p()).base.base,
             0,
             memory_order_relaxed,
@@ -1779,7 +1768,7 @@ impl Isolate {
     }
 
     pub unsafe fn CurrentEmbeddedBlobCodeSize() -> u32 {
-        __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<u32>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*current_embedded_blob_code_size_.p()).base.base,
             memory_order_relaxed,
         )
@@ -1793,7 +1782,7 @@ impl Isolate {
     }
 
     pub unsafe fn CurrentEmbeddedBlobDataSize() -> u32 {
-        __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<u32>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*current_embedded_blob_data_size_.p()).base.base,
             memory_order_relaxed,
         )
@@ -1804,6 +1793,7 @@ impl Isolate {
     /// blob or if pc-relative calls are not supported.
     pub unsafe fn GetShortBuiltinsCallRegion() -> AddressRegion {
         // Update calculations below if the assert fails.
+        const { assert!(kMaxPCRelativeCodeRangeInMB <= 4096) };
         if kMaxPCRelativeCodeRangeInMB == 0 {
             // Return empty region if pc-relative calls/jumps are not supported.
             return AddressRegion::new_usize(kNullAddress, 0);
@@ -1852,6 +1842,19 @@ impl Isolate {
             let code_ptr = code.base.address() as *mut u8;
             // These static asserts ensure we don't miss relevant fields. We don't hash
             // instruction_start, but other data fields must remain the same.
+            const { assert!(Code::kEndOfStrongFieldsOffset as i32 == Code::kInstructionStartOffset as i32) };
+            const { assert!(Code::kFlagsOffsetEnd as i32 + 1 == Code::kInstructionSizeOffset as i32) };
+            const { assert!(Code::kInstructionSizeOffsetEnd as i32 + 1 == Code::kMetadataSizeOffset as i32) };
+            const { assert!(Code::kMetadataSizeOffsetEnd as i32 + 1 == Code::kInlinedBytecodeSizeOffset as i32) };
+            const { assert!(Code::kInlinedBytecodeSizeOffsetEnd as i32 + 1 == Code::kOsrOffsetOffset as i32) };
+            const { assert!(Code::kOsrOffsetOffsetEnd as i32 + 1 == Code::kHandlerTableOffsetOffset as i32) };
+            const { assert!(Code::kHandlerTableOffsetOffsetEnd as i32 + 1 == Code::kUnwindingInfoOffsetOffset as i32) };
+            const { assert!(Code::kUnwindingInfoOffsetOffsetEnd as i32 + 1 == Code::kConstantPoolOffsetOffset as i32) };
+            const { assert!(Code::kConstantPoolOffsetOffsetEnd as i32 + 1 == Code::kCodeCommentsOffsetOffset as i32) };
+            const { assert!(Code::kCodeCommentsOffsetOffsetEnd as i32 + 1 == Code::kJumpTableInfoOffsetOffset as i32) };
+            const { assert!(Code::kJumpTableInfoOffsetOffsetEnd as i32 + 1 == Code::kParameterCountOffset as i32) };
+            const { assert!(Code::kParameterCountOffsetEnd as i32 + 1 == Code::kBuiltinIdOffset as i32) };
+            const { assert!(Code::kBuiltinIdOffsetEnd as i32 + 1 == Code::kUnalignedSize as i32) };
             // Hash Code::flags field ignoring the Code::IsDisabledBuiltinField bit.
             // This bit is set for certain builtins during RO heap deserialization
             // and thus might differ from the default state.
@@ -1956,7 +1959,7 @@ impl Isolate {
         // but in order to simplify handling of frozen threads we just clear it.
         // Otherwise, we'd need to traverse the thread_storage again just to find this
         // one field.
-        (*thread).topmost_script_having_context_ = internal_Tagged_c3d49::<Context, Tagged_HeapObject>::new();
+        (*thread).topmost_script_having_context_ = <internal_Tagged_c3d49<Context>>::new();
         thread_storage.add(size_of::<ThreadLocalTop>())
     }
 
@@ -2104,8 +2107,8 @@ impl Isolate {
         ptr5: *mut rt::c_void,
         ptr6: *mut rt::c_void,
     ) -> ! {
-        if __atomic_base_bool_0::exchange(
-            Isolate_PushStackTraceAndDie_recursive.p() as *mut __atomic_base_bool_0,
+        if <__Cr___atomic_base_65f19<bool>>::exchange(
+            Isolate_PushStackTraceAndDie_recursive.p() as *mut __Cr___atomic_base_65f19<bool>,
             true,
             memory_order_seq_cst,
         ) {
@@ -2147,8 +2150,7 @@ impl Isolate {
     }
 }
 
-pub static Isolate_PushStackTraceAndDie_recursive: rt::Global<__Cr_atomic_d82f7<bool, __atomic_base_bool_0>> =
-    rt::Global::zeroed();
+pub static Isolate_PushStackTraceAndDie_recursive: rt::Global<__Cr_atomic_d82f7<bool>> = rt::Global::zeroed();
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2496,15 +2498,15 @@ impl CallSiteBuilder {
             return;
         }
         let base_index = (*this).index_.wrapping_sub(1).wrapping_mul(CallSiteInfo::kCount) as i32;
-        let flags = Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            (*this).elements_.internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        let flags = Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            (*this).elements_.internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             (base_index as u32).wrapping_add(CallSiteInfo::kFlags),
         ));
         if (flags as u32 & CallSiteInfo::kIsWasm) != 0 {
             return;
         }
-        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-            (*this).elements_.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+            (*this).elements_.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             (base_index as u32).wrapping_add(CallSiteInfo::kFlags),
             Smi::FromInt(flags | CallSiteInfo::kIsConstructor as i32),
         );
@@ -2903,28 +2905,30 @@ impl CallSiteBuilder {
         }
         let base_index = (*this).index_.wrapping_mul(CallSiteInfo::kCount) as i32;
         // Set the last field first and grow the array if needed.
+        const { assert!(CallSiteInfo::kFlags as i32 == CallSiteInfo::kCount as i32 - 1) };
         (*this).elements_ = FixedArray::SetAndGrow_Handle(
             (*this).isolate_,
             (*this).elements_,
             (base_index as u32).wrapping_add(CallSiteInfo::kFlags),
             Smi::FromInt(flags),
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            (*this).elements_.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            (*this).elements_.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             (base_index as u32).wrapping_add(CallSiteInfo::kReceiver),
             receiver_or_instance.internal_op_deref_const_8c205().base,
             kDefaultMode,
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            (*this).elements_.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            (*this).elements_.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             (base_index as u32).wrapping_add(CallSiteInfo::kFunction),
             function.internal_op_deref_const_8c205().base,
             kDefaultMode,
         );
         let mut code = DirectHandle::<Code>::new();
         if TryCast_Code_30ca(code_obj, &raw mut code) {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                (*this).elements_.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                (*this).elements_.internal_op_arrow_const_e867b().op_arrow()
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 (base_index as u32).wrapping_add(CallSiteInfo::kCode),
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Code::wrapper(code.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base.base,
@@ -2934,9 +2938,9 @@ impl CallSiteBuilder {
         } else {
             let mut bytecode = DirectHandle::<BytecodeArray>::new();
             if TryCast_BytecodeArray_6141(code_obj, &raw mut bytecode) {
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     (*this).elements_.internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     (base_index as u32).wrapping_add(CallSiteInfo::kCode),
                     Tagged_Object::new_TaggedImpl_1_usize(
                         BytecodeArray::wrapper(bytecode.op_arrow().internal_op_arrow_const_e867b().op_arrow())
@@ -2946,9 +2950,9 @@ impl CallSiteBuilder {
                     kDefaultMode,
                 );
             } else {
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     (*this).elements_.internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     (base_index as u32).wrapping_add(CallSiteInfo::kCode),
                     Tagged_Object::new_TaggedImpl_1_usize(
                         FactoryBase::<Factory>::internal_undefined_value_cd139(
@@ -2962,8 +2966,8 @@ impl CallSiteBuilder {
                 );
             }
         }
-        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-            (*this).elements_.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+            (*this).elements_.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             (base_index as u32).wrapping_add(CallSiteInfo::kOffset),
             Smi::FromInt(offset),
         );
@@ -3378,7 +3382,7 @@ pub unsafe fn TryGetCurrentTaskPromise(isolate: *mut Isolate) -> MaybeDirectHand
         );
         // Check if the {reaction} has one of the known async function or
         // async generator continuations as its fulfill handler.
-        let mut generator_object = internal_Tagged_c3d49::<JSGeneratorObject, Tagged_HeapObject>::new();
+        let mut generator_object = <internal_Tagged_c3d49<JSGeneratorObject>>::new();
         if IsJSGeneratorObject_Tagged_HeapObject(
             PromiseReactionJobTask::handler(promise_reaction_job_task.internal_op_arrow_const_e867b().op_arrow()).base,
         ) {
@@ -4198,8 +4202,8 @@ pub unsafe fn GetDetailedStackTraceFromCallSiteInfos(
                 CallSiteInfo::GetFunctionDebugName(call_site_info),
                 IsConstructor_Tagged_HeapObject(call_site_info.internal_op_deref_const_6bcd5().base),
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                frames.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                frames.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 index,
                 Tagged_Object::new_TaggedImpl_1_usize(stack_frame_info.internal_op_deref_const_6bcd5().base.base),
                 kDefaultMode,
@@ -4402,8 +4406,8 @@ impl Isolate {
                 DirectHandle::<FixedArray>::internal_new_T_674_f08ef(raw_data),
                 i,
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                call_site_infos.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                call_site_infos.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
                 Tagged_Object::new_TaggedImpl_1_usize(call_site_info.internal_op_deref_const_6bcd5().base.base),
                 kDefaultMode,
@@ -4480,7 +4484,7 @@ impl Isolate {
         let maybe_script = Tagged_Object::new_TaggedImpl_1_usize(
             SharedFunctionInfo::script(JSFunction::shared(JavaScriptFrame::function(frame).op_arrow()).op_arrow()).base,
         );
-        let mut script = internal_Tagged_c3d49::<Script, Tagged_HeapObject>::new();
+        let mut script = <internal_Tagged_c3d49<Script>>::new();
         if TryCast_Script_Object_Tagged(maybe_script, &raw mut script) {
             let mut info = Script_PositionInfo::new();
             Script::GetPositionInfo(script.op_arrow(), position, &raw mut info, script_offset_flag::kWithOffset);
@@ -4660,16 +4664,13 @@ impl CurrentScriptIdStackVisitor {
 #[derive(Clone, Copy)]
 pub struct CurrentScriptIdsAndContextsStackVisitor {
     pub isolate_: *mut Isolate,
-    pub frame_data_: __Cr_span_af3c9<StackTrace_ScriptIdAndContext, *mut StackTrace_ScriptIdAndContext>,
+    pub frame_data_: __Cr_span_af3c9<StackTrace_ScriptIdAndContext>,
     pub cur_frame_: usize,
 }
 
 impl CurrentScriptIdsAndContextsStackVisitor {
     #[inline]
-    pub unsafe fn new(
-        isolate: *mut Isolate,
-        frame_data: __Cr_span_af3c9<StackTrace_ScriptIdAndContext, *mut StackTrace_ScriptIdAndContext>,
-    ) -> Self {
+    pub unsafe fn new(isolate: *mut Isolate, frame_data: __Cr_span_af3c9<StackTrace_ScriptIdAndContext>) -> Self {
         Self { isolate_: isolate, frame_data_: frame_data, cur_frame_: 0 }
     }
 
@@ -4706,7 +4707,7 @@ impl CurrentScriptIdsAndContextsStackVisitor {
     pub unsafe fn FrameCount(this: *const Self) -> usize { (*this).cur_frame_ }
 
     #[inline]
-    pub unsafe fn GetRootScriptId(this: *mut Self, script: internal_Tagged_c3d49<Script, Tagged_HeapObject>) -> i32 {
+    pub unsafe fn GetRootScriptId(this: *mut Self, script: internal_Tagged_c3d49<Script>) -> i32 {
         let mut cur = script;
         while Script::has_eval_from_shared(cur.op_arrow()) {
             let maybe_sfi = Tagged_Object::new_TaggedImpl_1_usize(Script::eval_from_shared(cur.op_arrow()).base.base);
@@ -4743,16 +4744,13 @@ impl CurrentScriptIdsAndContextsStackVisitor {
 #[derive(Clone, Copy)]
 pub struct CurrentScriptDataStackVisitor {
     pub isolate_: *mut Isolate,
-    pub frame_data_: __Cr_span_af3c9<StackTrace_ScriptData, *mut StackTrace_ScriptData>,
+    pub frame_data_: __Cr_span_af3c9<StackTrace_ScriptData>,
     pub cur_frame_: usize,
 }
 
 impl CurrentScriptDataStackVisitor {
     #[inline]
-    pub unsafe fn new(
-        isolate: *mut Isolate,
-        frame_data: __Cr_span_af3c9<StackTrace_ScriptData, *mut StackTrace_ScriptData>,
-    ) -> Self {
+    pub unsafe fn new(isolate: *mut Isolate, frame_data: __Cr_span_af3c9<StackTrace_ScriptData>) -> Self {
         Self { isolate_: isolate, frame_data_: frame_data, cur_frame_: 0 }
     }
 
@@ -4797,7 +4795,7 @@ impl CurrentScriptDataStackVisitor {
     pub unsafe fn FrameCount(this: *const Self) -> usize { (*this).cur_frame_ }
 
     #[inline]
-    pub unsafe fn GetRootScriptId(this: *mut Self, script: internal_Tagged_c3d49<Script, Tagged_HeapObject>) -> i32 {
+    pub unsafe fn GetRootScriptId(this: *mut Self, script: internal_Tagged_c3d49<Script>) -> i32 {
         let mut cur = script;
         while Script::has_eval_from_shared(cur.op_arrow()) {
             let maybe_sfi = Tagged_Object::new_TaggedImpl_1_usize(Script::eval_from_shared(cur.op_arrow()).base.base);
@@ -4894,7 +4892,7 @@ impl Isolate {
     /// them into `frame_data` and returns the number of frames written.
     pub unsafe fn CurrentScriptIdsAndContexts(
         this: *mut Self,
-        frame_data: __Cr_span_af3c9<StackTrace_ScriptIdAndContext, *mut StackTrace_ScriptIdAndContext>,
+        frame_data: __Cr_span_af3c9<StackTrace_ScriptIdAndContext>,
     ) -> usize {
         if frame_data.size() == 0 {
             return 0;
@@ -4911,10 +4909,7 @@ impl Isolate {
 
     /// Walks the JS stack to find the first `frame_data.size()` frames and writes
     /// them into `frame_data` and returns the number of frames written.
-    pub unsafe fn CurrentScriptData(
-        this: *mut Self,
-        frame_data: __Cr_span_af3c9<StackTrace_ScriptData, *mut StackTrace_ScriptData>,
-    ) -> usize {
+    pub unsafe fn CurrentScriptData(this: *mut Self, frame_data: __Cr_span_af3c9<StackTrace_ScriptData>) -> usize {
         if frame_data.size() == 0 {
             return 0;
         }
@@ -5085,7 +5080,7 @@ impl Isolate {
 pub struct MinimalStackPrinter {
     pub out_: stringstream,
     pub max_length_: usize,
-    pub prev_script_name_: string,
+    pub prev_script_name_: basic_string<i8>,
 }
 
 impl rt::Destroy for MinimalStackPrinter {
@@ -5096,7 +5091,7 @@ impl rt::Destroy for MinimalStackPrinter {
 impl MinimalStackPrinter {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).prev_script_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).prev_script_name_);
         stringstream::dtor(&raw mut (*this).out_);
     }
 }
@@ -5112,7 +5107,7 @@ impl MinimalStackPrinter {
     pub unsafe fn ctor(this: *mut Self, max_length: usize) {
         stringstream::ctor(&raw mut (*this).out_);
         (*this).max_length_ = max_length;
-        string::ctor(&raw mut (*this).prev_script_name_);
+        <basic_string<i8>>::ctor(&raw mut (*this).prev_script_name_);
     }
 
     #[inline]
@@ -5137,7 +5132,7 @@ impl MinimalStackPrinter {
             }
             let script = FrameSummary_JavaScriptFrameSummary::script(js_summary);
             Self::PrintScript(this, script);
-            let mut s = internal_Tagged_c3d49::<Script, Tagged_HeapObject>::new();
+            let mut s = <internal_Tagged_c3d49<Script>>::new();
             if FrameSummary_JavaScriptFrameSummary::AreSourcePositionsAvailable(js_summary)
                 && TryCast_Script_Object_Tagged(script.internal_op_deref_const_2e33d(), &raw mut s)
             {
@@ -5211,7 +5206,7 @@ impl MinimalStackPrinter {
                     .op_arrow(),
             );
             if IsString(name_or_url) {
-                rt::local!(current_name, string);
+                rt::local!(current_name, basic_string<i8>);
                 String_::ToStdString(
                     current_name,
                     internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
@@ -5238,16 +5233,19 @@ impl MinimalStackPrinter {
                         (&raw mut (*this).out_ as *mut u8).add(16) as *mut ostream,
                         current_name,
                     );
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).prev_script_name_, current_name);
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
+                        &raw mut (*this).prev_script_name_,
+                        current_name,
+                    );
                 }
             }
         }
     }
 
     #[inline]
-    pub unsafe fn Append(this: *mut Self, value: internal_Tagged_c3d49<String_, Tagged_HeapObject>) {
+    pub unsafe fn Append(this: *mut Self, value: internal_Tagged_c3d49<String_>) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8((&raw mut (*this).out_ as *mut u8).add(16) as *mut ostream, {
                 String_::ToStdString(t_1.p(), value.op_arrow());
                 t_1.live()
@@ -5256,7 +5254,7 @@ impl MinimalStackPrinter {
     }
 
     #[inline]
-    pub unsafe fn Build(ret: *mut string, this: *mut Self) {
+    pub unsafe fn Build(ret: *mut basic_string<i8>, this: *mut Self) {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
                 (&raw mut (*this).out_ as *mut u8).add(16) as *mut ostream,
@@ -5275,7 +5273,7 @@ impl MinimalStackPrinter {
 }
 
 impl Isolate {
-    pub unsafe fn BuildMinimalStack(ret: *mut string, this: *mut Self, max_length: usize) {
+    pub unsafe fn BuildMinimalStack(ret: *mut basic_string<i8>, this: *mut Self, max_length: usize) {
         let _scope = rt::scoped(HandleScope::new(this));
         rt::local!(printer, MinimalStackPrinter);
         MinimalStackPrinter::ctor(printer, max_length);
@@ -5297,10 +5295,10 @@ impl Isolate {
     /// Prints minimal stack trace without allocating on the V8 heap (native
     /// allocations are allowed). Used for printing the JS stack on OOM errors.
     pub unsafe fn PrintMinimalStack(this: *mut Self, out: *mut _IO_FILE) {
-        rt::local!(stack, string);
+        rt::local!(stack, basic_string<i8>);
         Self::BuildMinimalStack(stack, this, usize::MAX);
         let _stack = rt::guard(stack);
-        fputs(string::__Cr_c_str_const_e0295(stack), out);
+        fputs(<basic_string<i8>>::__Cr_c_str_const_e0295(stack), out);
     }
 
     /// Reports the minimal stack trace as a crash key. Used for OOM errors.
@@ -5309,14 +5307,14 @@ impl Isolate {
             return;
         }
         let kMaximumStackLengthBytes: usize = 1024;
-        rt::local!(stack, string);
+        rt::local!(stack, basic_string<i8>);
         Self::BuildMinimalStack(stack, this, kMaximumStackLengthBytes);
         let _stack = rt::guard(stack);
         Self::AddCrashKeyString(
             this,
             c"v8-oom-stack".as_ptr(),
             crash_key_size::Size1024,
-            string::to_string_view(stack),
+            <basic_string<i8>>::to_string_view(stack),
         );
     }
 
@@ -5418,7 +5416,10 @@ impl Isolate {
                 return false;
             }
             if NativeContext::HasSameSecurityTokenAs(
-                (*optional_Tagged_NativeContext::__Cr_op_deref_67575(&raw mut receiver_context)).op_arrow(),
+                (*__Cr_optional_15d95::<internal_Tagged_c3d49<NativeContext>>::__Cr_op_deref_67575(
+                    &raw mut receiver_context,
+                ))
+                .op_arrow(),
                 accessing_context.internal_op_deref_const_6bcd5(),
             ) {
                 return true;
@@ -5839,11 +5840,11 @@ impl Isolate {
                 let _stack_trace_stream = rt::guard(stack_trace_stream);
                 Self::PrintCurrentStackTrace(this, stack_trace_stream as *mut ostream, None);
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     PrintF__IO_FILE_ptr(
                         *stderr.p(),
                         c"%s".as_ptr(),
-                        rt::va!(string::__Cr_c_str_const_e0295({
+                        rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                             ostringstream::str__const(t_1.p(), stack_trace_stream);
                             t_1.live()
                         })),
@@ -6088,7 +6089,7 @@ impl Isolate {
                             return Isolate_UnwindAndFindHandler_Lambda::call(
                                 &raw const FoundHandler,
                                 iter,
-                                internal_Tagged_c3d49::<Context, Tagged_HeapObject>::new(),
+                                <internal_Tagged_c3d49<Context>>::new(),
                                 instruction_start,
                                 handler_offset as isize,
                                 kNullAddress,
@@ -6139,7 +6140,7 @@ impl Isolate {
                             return Isolate_UnwindAndFindHandler_Lambda::call(
                                 &raw const FoundHandler,
                                 iter,
-                                internal_Tagged_c3d49::<Context, Tagged_HeapObject>::new(),
+                                <internal_Tagged_c3d49<Context>>::new(),
                                 Code::instruction_start(code.op_arrow()),
                                 offset as isize,
                                 Code::constant_pool(code.op_arrow()),
@@ -6154,7 +6155,7 @@ impl Isolate {
                         return Isolate_UnwindAndFindHandler_Lambda::call(
                             &raw const FoundHandler,
                             iter,
-                            internal_Tagged_c3d49::<Context, Tagged_HeapObject>::new(),
+                            <internal_Tagged_c3d49<Context>>::new(),
                             Code::instruction_start(code.op_arrow()),
                             0,
                             Code::constant_pool(code.op_arrow()),
@@ -6176,7 +6177,7 @@ impl Isolate {
                             return Isolate_UnwindAndFindHandler_Lambda::call(
                                 &raw const FoundHandler,
                                 iter,
-                                internal_Tagged_c3d49::<Context, Tagged_HeapObject>::new(),
+                                <internal_Tagged_c3d49<Context>>::new(),
                                 Code::InstructionStart(code.op_arrow(), this, StackFrame::pc(frame)),
                                 HandlerTable::LookupReturn(table, 0) as isize,
                                 Code::constant_pool(code.op_arrow()),
@@ -6204,7 +6205,7 @@ impl Isolate {
                             return Isolate_UnwindAndFindHandler_Lambda::call(
                                 &raw const FoundHandler,
                                 iter,
-                                internal_Tagged_c3d49::<Context, Tagged_HeapObject>::new(),
+                                <internal_Tagged_c3d49<Context>>::new(),
                                 instruction_start,
                                 handler_offset as isize,
                                 Code::constant_pool(code.op_arrow()),
@@ -6243,7 +6244,7 @@ impl Isolate {
                             return Isolate_UnwindAndFindHandler_Lambda::call(
                                 &raw const FoundHandler,
                                 iter,
-                                internal_Tagged_c3d49::<Context, Tagged_HeapObject>::new(),
+                                <internal_Tagged_c3d49<Context>>::new(),
                                 WasmCode::instruction_start(wasm_code),
                                 offset as isize,
                                 WasmCode::constant_pool(wasm_code),
@@ -6295,7 +6296,7 @@ impl Isolate {
                             return Isolate_UnwindAndFindHandler_Lambda::call(
                                 &raw const FoundHandler,
                                 iter,
-                                internal_Tagged_c3d49::<Context, Tagged_HeapObject>::new(),
+                                <internal_Tagged_c3d49<Context>>::new(),
                                 Code::InstructionStart(code.op_arrow(), this, StackFrame::pc(frame)),
                                 offset as isize,
                                 Code::constant_pool(code.op_arrow()),
@@ -6330,7 +6331,7 @@ impl Isolate {
                             return Isolate_UnwindAndFindHandler_Lambda::call(
                                 &raw const FoundHandler,
                                 iter,
-                                internal_Tagged_c3d49::<Context, Tagged_HeapObject>::new(),
+                                <internal_Tagged_c3d49<Context>>::new(),
                                 Code::InstructionStart(code.op_arrow(), this, StackFrame::pc(frame)),
                                 offset as isize,
                                 Code::constant_pool(code.op_arrow()),
@@ -6385,7 +6386,7 @@ impl Isolate {
                                 return Isolate_UnwindAndFindHandler_Lambda::call(
                                     &raw const FoundHandler,
                                     iter,
-                                    internal_Tagged_c3d49::<Context, Tagged_HeapObject>::new(),
+                                    <internal_Tagged_c3d49<Context>>::new(),
                                     Code::instruction_start(code.op_arrow()),
                                     pc_offset,
                                     Code::constant_pool(code.op_arrow()),
@@ -6458,11 +6459,18 @@ impl Isolate {
                                 ))
                                 .code;
                                 rt::check!(
-                                    !(*optional_Tagged_GcSafeCode::__Cr_op_arrow_020a9(&raw mut result)).base.is_null(),
+                                    !(*__Cr_optional_15d95::<internal_Tagged_c3d49<GcSafeCode>>::__Cr_op_arrow_020a9(
+                                        &raw mut result
+                                    ))
+                                    .base
+                                    .is_null(),
                                     V8_Fatal,
                                     c"!result->is_null()"
                                 );
-                                let caller_code = *optional_Tagged_GcSafeCode::__Cr_value_f7c19(&raw mut result);
+                                let caller_code =
+                                    *__Cr_optional_15d95::<internal_Tagged_c3d49<GcSafeCode>>::__Cr_value_f7c19(
+                                        &raw mut result,
+                                    );
                                 let caller_offset = GcSafeCode::GetOffsetFromInstructionStart(
                                     caller_code.op_arrow(),
                                     this,
@@ -6504,7 +6512,7 @@ impl Isolate {
                                 return Isolate_UnwindAndFindHandler_Lambda::call(
                                     &raw const FoundHandler,
                                     iter,
-                                    internal_Tagged_c3d49::<Context, Tagged_HeapObject>::new(),
+                                    <internal_Tagged_c3d49<Context>>::new(),
                                     GcSafeCode::InstructionStart(code.op_arrow(), this, StackFrame::pc(frame)),
                                     offset as isize,
                                     GcSafeCode::constant_pool(code.op_arrow()),
@@ -6531,7 +6539,7 @@ impl Isolate {
                             return Isolate_UnwindAndFindHandler_Lambda::call(
                                 &raw const FoundHandler,
                                 iter,
-                                internal_Tagged_c3d49::<Context, Tagged_HeapObject>::new(),
+                                <internal_Tagged_c3d49<Context>>::new(),
                                 Code::instruction_start(code.op_arrow()),
                                 0,
                                 Code::constant_pool(code.op_arrow()),
@@ -6570,7 +6578,7 @@ impl Isolate_UnwindAndFindHandler_Lambda {
     pub unsafe fn call(
         this: *const Self,
         iter: *mut StackFrameIterator,
-        context: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
+        context: internal_Tagged_c3d49<Context>,
         instruction_start: usize,
         handler_offset: isize,
         constant_pool_address: usize,
@@ -6761,7 +6769,7 @@ pub unsafe fn CatchPredictionFor(builtin_id: Builtin) -> HandlerTable_CatchPredi
 }
 
 pub unsafe fn PredictExceptionFromBytecode(
-    bytecode: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+    bytecode: internal_Tagged_c3d49<BytecodeArray>,
     code_offset: i32,
 ) -> HandlerTable_CatchPrediction {
     rt::local!(table, HandlerTable);
@@ -7168,9 +7176,9 @@ impl Isolate {
         for i in 0..call_site_infos_count {
             let call_site_info = DirectHandle::<CallSiteInfo>::internal_new_T_Isolate_ptr_439a9(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<CallSiteInfo>(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         call_site_infos.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     SourceLocation::CurrentIfDebug(),
@@ -7644,7 +7652,7 @@ pub unsafe fn GetPromiseMethod(isolate: *mut Isolate, iterator: *const BytecodeA
     let str_ = internal_Cast_T_SourceLocation_520_cef79::<Object, String_>(object, SourceLocation::CurrentIfDebug());
     if String_::Equals(
         str_.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+        <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
             ReadOnlyRoots::new_Isolate_ptr(isolate).then_string(),
         ),
     ) {
@@ -7863,7 +7871,7 @@ pub unsafe fn CallsCatchMethod(iterator: *const StackFrameSummaryIterator) -> bo
     }
     if FrameSummary::IsJavaScript(StackFrameSummaryIterator::frame_summary(iterator)) {
         let js_summary = FrameSummary::AsJavaScript(StackFrameSummaryIterator::frame_summary(iterator));
-        let mut bytecode_array = internal_Tagged_c3d49::<BytecodeArray, Tagged_HeapObject>::new();
+        let mut bytecode_array = <internal_Tagged_c3d49<BytecodeArray>>::new();
         if TryCast_Tagged_BytecodeArray_ptr::<Code, BytecodeArray>(
             AbstractCode::ToUnionType(
                 FrameSummary_JavaScriptFrameSummary::abstract_code(js_summary)
@@ -8695,12 +8703,12 @@ impl Isolate {
         (*this).entry_stack_ =
             __Cr_atomic_d8969::<*mut Isolate_EntryStackItem>::new_T(std::ptr::null_mut::<Isolate_EntryStackItem>());
         (*this).stack_trace_nesting_level_ = 0;
-        (*this).was_locker_ever_used_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
+        (*this).was_locker_ever_used_ = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
         (*this).incomplete_message_ = std::ptr::null_mut::<StringStream>();
         (*this).bootstrapper_ = std::ptr::null_mut::<Bootstrapper>();
         (*this).tiering_manager_ = std::ptr::null_mut::<TieringManager>();
         (*this).compilation_cache_ = std::ptr::null_mut::<CompilationCache>();
-        (*this).async_counters_ = shared_ptr::<Counters, *mut Counters>::__Cr_new_2f63b();
+        (*this).async_counters_ = <shared_ptr<Counters>>::__Cr_new_2f63b();
         RecursiveMutex::ctor(&raw mut (*this).break_access_);
         Mutex::ctor(&raw mut (*this).feedback_vector_access_);
         Mutex::ctor(&raw mut (*this).internalized_string_access_);
@@ -8745,15 +8753,13 @@ impl Isolate {
         (*this).promise_hook_ = None;
         (*this).host_import_module_dynamically_callback_ = None;
         (*this).host_import_module_with_phase_dynamically_callback_ = None;
-        (*this).code_coverage_mode_ =
-            __Cr_atomic_d82f7::<i32, __atomic_base_i32_0>::__Cr_new_T_e4ee5(coverage_mode::kBestEffort);
-        (*this).battery_saver_mode_enabled_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
-        (*this).memory_saver_mode_enabled_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
-        (*this).context_slot_not_assigned_is_unreliable_ =
-            __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
+        (*this).code_coverage_mode_ = <__Cr_atomic_d82f7<i32>>::__Cr_new_T_e4ee5(coverage_mode::kBestEffort);
+        (*this).battery_saver_mode_enabled_ = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
+        (*this).memory_saver_mode_enabled_ = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
+        (*this).context_slot_not_assigned_is_unreliable_ = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
         (*this).host_initialize_import_meta_object_callback_ = None;
         (*this).host_create_shadow_realm_context_callback_ = None;
-        string::ctor(&raw mut (*this).default_locale_);
+        <basic_string<i8>>::ctor(&raw mut (*this).default_locale_);
         rt::construct_array(
             &raw mut (*this).icu_object_cache_ as *mut Isolate_ICUObjectCacheEntry,
             rt::len(&raw const (*this).icu_object_cache_),
@@ -8763,8 +8769,7 @@ impl Isolate {
         (*this).has_fatal_error_ = false;
         (*this).initialized_from_snapshot_ = false;
         (*this).is_short_builtin_calls_enabled_ = false;
-        (*this).priority_ =
-            __Cr_atomic_d82f7::<i32, __atomic_base_i32_0>::__Cr_new_T_e4ee5(isolate_priority::kUserBlocking);
+        (*this).priority_ = <__Cr_atomic_d82f7<i32>>::__Cr_new_T_e4ee5(isolate_priority::kUserBlocking);
         (*this).owns_shareable_data_ = true;
         (*this).log_object_relocation_ = false;
         (*this).code_cage_base_ = 0;
@@ -8800,14 +8805,14 @@ impl Isolate {
         (*this).initialized_ = false;
         (*this).jitless_ = (*v8_flags.p()).jitless.to_bool();
         (*this).next_optimization_id_ = atomic_i32::__Cr_new_T_c444d(0);
-        (*this).next_unique_sfi_id_ = __Cr_atomic_d82f7::<u32, __Cr___atomic_base_b8bb1<u32>>::__Cr_new_T_c444d(0);
+        (*this).next_unique_sfi_id_ = atomic_u32::__Cr_new_T_c444d(0);
         (*this).next_module_async_evaluation_ordinal_ = SourceTextModule::kFirstAsyncEvaluationOrdinal;
         (*this).before_call_entered_callbacks_ = vector_fn::new();
         (*this).call_completed_callbacks_ = vector_fn::new();
         (*this).use_counter_callback_ = None;
-        (*this).turbo_statistics_ = shared_ptr::<CompilationStatistics, *mut CompilationStatistics>::__Cr_new_2f63b();
-        (*this).maglev_statistics_ = shared_ptr::<CompilationStatistics, *mut CompilationStatistics>::__Cr_new_2f63b();
-        (*this).metrics_recorder_ = shared_ptr::<Recorder, *mut Recorder>::__Cr_new_2f63b();
+        (*this).turbo_statistics_ = <shared_ptr<CompilationStatistics>>::__Cr_new_2f63b();
+        (*this).maglev_statistics_ = <shared_ptr<CompilationStatistics>>::__Cr_new_2f63b();
+        (*this).metrics_recorder_ = <shared_ptr<Recorder>>::__Cr_new_2f63b();
         (*this).last_recorder_context_id_ = 0;
         (*this).recorder_context_id_map_ = unordered_map_usize_Global_Context::new();
         (*this).last_long_task_stats_counter_ = 0;
@@ -8820,10 +8825,9 @@ impl Isolate {
         (*this).embedded_blob_data_ = std::ptr::null::<u8>();
         (*this).embedded_blob_data_size_ = 0;
         (*this).array_buffer_allocator_ = std::ptr::null_mut::<ArrayBuffer_Allocator>();
-        (*this).array_buffer_allocator_shared_ =
-            shared_ptr::<ArrayBuffer_Allocator, *mut ArrayBuffer_Allocator>::__Cr_new_2f63b();
+        (*this).array_buffer_allocator_shared_ = <shared_ptr<ArrayBuffer_Allocator>>::__Cr_new_2f63b();
         (*this).array_buffer_max_size_ = 0;
-        (*this).task_runner_ = shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_new_2f63b();
+        (*this).task_runner_ = <shared_ptr<TaskRunner>>::__Cr_new_2f63b();
         FutexWaitListNode::ctor(&raw mut (*this).futex_wait_list_node_);
         let p_5 = rt::operator_new(size_of::<CancelableTaskManager>()) as *mut CancelableTaskManager;
         CancelableTaskManager::ctor(p_5);
@@ -8964,13 +8968,107 @@ impl Isolate {
     }
 
     pub unsafe fn CheckIsolateLayout(this: *mut Self) {
+        const { assert!(size_of::<ExternalPointerTable>() as i32 == Internals::kExternalEntityTableSize) };
+        const { assert!(size_of::<TrustedPointerTable>() as i32 == Internals::kExternalEntityTableSize) };
+        const { assert!(size_of::<JSDispatchTable>() as i32 == Internals::kExternalEntityTableSize) };
+        const { assert!(offset_of!(Self, isolate_data_) == 0) };
+        const { assert!(offset_of!(Self, isolate_data_.stack_guard_) as i32 == Internals::kIsolateStackGuardOffset) };
+        const { assert!(offset_of!(Self, isolate_data_.is_marking_flag_) as i32 == Internals::kVariousBooleanFlagsOffset) };
+        const { assert!(offset_of!(Self, isolate_data_.error_message_param_) as i32 == Internals::kErrorMessageParamOffset) };
+        const {
+            assert!(
+                offset_of!(Self, isolate_data_.builtin_tier0_entry_table_) as i32
+                    == Internals::kBuiltinTier0EntryTableOffset
+            )
+        };
+        const { assert!(offset_of!(Self, isolate_data_.builtin_tier0_table_) as i32 == Internals::kBuiltinTier0TableOffset) };
+        const { assert!(offset_of!(Self, isolate_data_.new_allocation_info_) as i32 == Internals::kNewAllocationInfoOffset) };
+        const { assert!(offset_of!(Self, isolate_data_.old_allocation_info_) as i32 == Internals::kOldAllocationInfoOffset) };
+        const { assert!(offset_of!(Self, isolate_data_.cage_base_) as i32 == Internals::kIsolateCageBaseOffset) };
+        const {
+            assert!(
+                offset_of!(Self, isolate_data_.long_task_stats_counter_) as i32
+                    == Internals::kIsolateLongTaskStatsCounterOffset
+            )
+        };
+        const { assert!(offset_of!(Self, isolate_data_.stack_guard_) as i32 == Internals::kIsolateStackGuardOffset) };
+        const {
+            assert!(offset_of!(Self, isolate_data_.thread_local_top_) as i32 == Internals::kIsolateThreadLocalTopOffset)
+        };
+        const {
+            assert!(
+                offset_of!(Self, isolate_data_.handle_scope_data_) as i32 == Internals::kIsolateHandleScopeDataOffset
+            )
+        };
+        const {
+            assert!(
+                offset_of!(Self, isolate_data_.handle_scope_implementer_) as i32
+                    == Internals::kIsolateHandleScopeImplementerOffset
+            )
+        };
+        const { assert!(offset_of!(Self, isolate_data_.embedder_data_) as i32 == Internals::kIsolateEmbedderDataOffset) };
+        const {
+            assert!(
+                offset_of!(Self, isolate_data_.external_pointer_table_) as i32
+                    == Internals::kIsolateExternalPointerTableOffset
+            )
+        };
+        const {
+            assert!(
+                offset_of!(Self, isolate_data_.shared_external_pointer_table_) as i32
+                    == Internals::kIsolateSharedExternalPointerTableAddressOffset
+            )
+        };
+        const {
+            assert!(
+                offset_of!(Self, isolate_data_.trusted_cage_base_) as i32 == Internals::kIsolateTrustedCageBaseOffset
+            )
+        };
+        const {
+            assert!(
+                offset_of!(Self, isolate_data_.trusted_pointer_table_) as i32
+                    == Internals::kIsolateTrustedPointerTableOffset
+            )
+        };
+        const {
+            assert!(
+                offset_of!(Self, isolate_data_.shared_trusted_pointer_table_) as i32
+                    == Internals::kIsolateSharedTrustedPointerTableAddressOffset
+            )
+        };
+        const {
+            assert!(
+                offset_of!(Self, isolate_data_.js_dispatch_table_) as i32 == Internals::kIsolateJSDispatchTableOffset
+            )
+        };
+        const {
+            assert!(
+                offset_of!(Self, isolate_data_.api_callback_thunk_argument_) as i32
+                    == Internals::kIsolateApiCallbackThunkArgumentOffset
+            )
+        };
+        const {
+            assert!(
+                offset_of!(Self, isolate_data_.continuation_preserved_embedder_data_) as i32
+                    == Internals::kContinuationPreservedEmbedderDataOffset
+            )
+        };
+        const { assert!(offset_of!(Self, isolate_data_.roots_table_) as i32 == Internals::kIsolateRootsOffset) };
         rt::check!(
             IsAligned_usize_usize(&raw mut (*this).isolate_data_ as usize, kIsolateDataAlignment),
             V8_Fatal,
             c"IsAligned(reinterpret_cast<Address>(&isolate_data_), kIsolateDataAlignment)"
         );
+        const { assert!(Internals::kStackGuardSize as usize == size_of::<StackGuard>()) };
+        const { assert!(Internals::kBuiltinTier0TableSize == crate::builtin_definitions::TIER0_COUNT * kSystemPointerSize) };
+        const {
+            assert!(
+                Internals::kBuiltinTier0EntryTableSize == crate::builtin_definitions::TIER0_COUNT * kSystemPointerSize
+            )
+        };
         // Ensure that certain hot IsolateData fields fall into the same CPU cache
         // line.
+        const { assert!(offset_of!(Self, isolate_data_) == 0) };
         // Fields written on every CEntry/CallApiCallback/CallApiGetter call.
         // See MacroAssembler::EnterExitFrame/LeaveExitFrame.
         // Fields written on every MacroAssembler::CallCFunction call.
@@ -9487,16 +9585,14 @@ impl Isolate {
             &raw mut (*this).console_delegate_,
         );
         FutexWaitListNode::dtor(&raw mut (*this).futex_wait_list_node_);
-        shared_ptr::<TaskRunner, *mut TaskRunner>::dtor(&raw mut (*this).task_runner_);
-        shared_ptr::<ArrayBuffer_Allocator, *mut ArrayBuffer_Allocator>::dtor(
-            &raw mut (*this).array_buffer_allocator_shared_,
-        );
+        <shared_ptr<TaskRunner>>::dtor(&raw mut (*this).task_runner_);
+        <shared_ptr<ArrayBuffer_Allocator>>::dtor(&raw mut (*this).array_buffer_allocator_shared_);
         vector_Tagged_Object::__Cr_dtor_6810b(&raw mut (*this).shared_heap_object_cache_);
         vector_Tagged_Object::__Cr_dtor_6810b(&raw mut (*this).startup_object_cache_);
         unordered_map_usize_Global_Context::__Cr_dtor_c2235(&raw mut (*this).recorder_context_id_map_);
-        shared_ptr::<Recorder, *mut Recorder>::dtor(&raw mut (*this).metrics_recorder_);
-        shared_ptr::<CompilationStatistics, *mut CompilationStatistics>::dtor(&raw mut (*this).maglev_statistics_);
-        shared_ptr::<CompilationStatistics, *mut CompilationStatistics>::dtor(&raw mut (*this).turbo_statistics_);
+        <shared_ptr<Recorder>>::dtor(&raw mut (*this).metrics_recorder_);
+        <shared_ptr<CompilationStatistics>>::dtor(&raw mut (*this).maglev_statistics_);
+        <shared_ptr<CompilationStatistics>>::dtor(&raw mut (*this).turbo_statistics_);
         vector_fn::__Cr_dtor_6810b(&raw mut (*this).call_completed_callbacks_);
         vector_fn::__Cr_dtor_6810b(&raw mut (*this).before_call_entered_callbacks_);
         unique_ptr_PersistentHandlesList::__Cr_dtor_5af07(&raw mut (*this).persistent_handles_list_);
@@ -9510,7 +9606,7 @@ impl Isolate {
             &raw mut (*this).icu_object_cache_ as *mut Isolate_ICUObjectCacheEntry,
             rt::len(&raw const (*this).icu_object_cache_),
         );
-        string::__Cr_dtor_8796b(&raw mut (*this).default_locale_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).default_locale_);
         unordered_set_i32_ptr::__Cr_dtor_eee2f(&raw mut (*this).active_dynamic_regexp_result_vectors_);
         vector_i32::__Cr_dtor_6810b(&raw mut (*this).regexp_indices_);
         RuntimeState::dtor(&raw mut (*this).runtime_state_);
@@ -9522,7 +9618,7 @@ impl Isolate {
         Mutex::dtor(&raw mut (*this).internalized_string_access_);
         Mutex::dtor(&raw mut (*this).feedback_vector_access_);
         RecursiveMutex::dtor(&raw mut (*this).break_access_);
-        shared_ptr::<Counters, *mut Counters>::dtor(&raw mut (*this).async_counters_);
+        <shared_ptr<Counters>>::dtor(&raw mut (*this).async_counters_);
         unique_ptr_StringForwardingTable::__Cr_dtor_e7279(&raw mut (*this).string_forwarding_table_);
         unique_ptr_StringTable::__Cr_dtor_30390(&raw mut (*this).string_table_);
         Heap::dtor(&raw mut (*this).heap_);
@@ -9580,7 +9676,7 @@ impl Isolate {
 #[inline]
 pub unsafe fn GetTargetFunctionTemplateInfo(
     info: *const FunctionCallbackInfo<Value>,
-) -> internal_Tagged_c3d49<FunctionTemplateInfo, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<FunctionTemplateInfo> {
     let target = FunctionCallbackArguments::GetTarget_Value(info);
     if IsFunctionTemplateInfo(target) {
         return internal_Cast_Tagged_Object_SourceLocation_520_19179::<FunctionTemplateInfo>(
@@ -9916,7 +10012,7 @@ impl Isolate {
         if (*this).async_counters_.__Cr_to_bool_const_8afed() {
             return false;
         }
-        shared_ptr::<Counters, *mut Counters>::__Cr_op_assign_T_9eac1(
+        <shared_ptr<Counters>>::__Cr_op_assign_T_9eac1(
             &raw mut (*this).async_counters_,
             &mut rt::scoped(make_shared_Counters_Isolate_ptr_0(this)).0,
         );
@@ -9941,6 +10037,7 @@ impl Isolate {
 pub unsafe fn FinalizeBuiltinCodeObjects(isolate: *mut Isolate) {
     let d = EmbeddedData::FromBlob_Isolate_ptr(isolate);
     let _scope = rt::scoped(HandleScope::new(isolate));
+    const { assert!(Builtins::kAllBuiltinsAreIsolateIndependent) };
     let mut builtin = Builtins::kFirst;
     while builtin <= Builtins::kLast {
         let old_code =
@@ -10119,7 +10216,7 @@ impl Isolate {
     }
 }
 
-pub unsafe fn ToHexString(ret: *mut string, address: usize) {
+pub unsafe fn ToHexString(ret: *mut basic_string<i8>, address: usize) {
     rt::local!(stream_address, stringstream);
     stringstream::ctor(stream_address);
     let _stream_address = rt::guard(stream_address);
@@ -10150,10 +10247,10 @@ impl Isolate {
             Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6032.end();
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             V8::SetCrashKey(
                 *Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6032.p(),
-                string::to_string_view({
+                <basic_string<i8>>::to_string_view({
                     ToHexString(t_1.p(), this as usize);
                     t_1.live()
                 }),
@@ -10165,10 +10262,10 @@ impl Isolate {
             Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6033.end();
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             V8::SetCrashKey(
                 *Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6033.p(),
-                string::to_string_view({
+                <basic_string<i8>>::to_string_view({
                     ToHexString(t_2.p(), ReadOnlySpace::FirstPageAddress(Heap::read_only_space(Self::heap(this))));
                     t_2.live()
                 }),
@@ -10180,10 +10277,10 @@ impl Isolate {
             Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6035.end();
         }
         {
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             V8::SetCrashKey(
                 *Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6035.p(),
-                string::to_string_view({
+                <basic_string<i8>>::to_string_view({
                     ToHexString(t_3.p(), Space::FirstPageAddress(Heap::old_space(Self::heap(this)) as *const Space));
                     t_3.live()
                 }),
@@ -10196,10 +10293,10 @@ impl Isolate {
                 Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6039.end();
             }
             {
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 V8::SetCrashKey(
                     *Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6039.p(),
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         ToHexString(t_4.p(), Heap::code_range_base(Self::heap(this)));
                         t_4.live()
                     }),
@@ -10213,10 +10310,10 @@ impl Isolate {
                 Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6043.end();
             }
             {
-                rt::temp!(t_5, string);
+                rt::temp!(t_5, basic_string<i8>);
                 V8::SetCrashKey(
                     *Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6043.p(),
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         ToHexString(
                             t_5.p(),
                             Space::FirstPageAddress(Heap::code_space(Self::heap(this)) as *const Space),
@@ -10235,10 +10332,10 @@ impl Isolate {
                 Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6050.end();
             }
             {
-                rt::temp!(t_6, string);
+                rt::temp!(t_6, basic_string<i8>);
                 V8::SetCrashKey(
                     *Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6050.p(),
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         ToHexString(t_6.p(), v8_snapshot_checksum_calculated as usize);
                         t_6.live()
                     }),
@@ -10251,10 +10348,10 @@ impl Isolate {
                 Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6054.end();
             }
             {
-                rt::temp!(t_7, string);
+                rt::temp!(t_7, basic_string<i8>);
                 V8::SetCrashKey(
                     *Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6054.p(),
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         ToHexString(t_7.p(), v8_snapshot_checksum_expected as usize);
                         t_7.live()
                     }),
@@ -12260,7 +12357,7 @@ impl Isolate {
             ElapsedTimer::Start(&raw mut timer);
         }
         (*this).time_millis_at_init_ = Heap::MonotonicallyIncreasingTimeInMs(&raw const (*this).heap_);
-        shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_op_assign_T_9eac1(
+        <shared_ptr<TaskRunner>>::__Cr_op_assign_T_9eac1(
             &raw mut (*this).task_runner_,
             &mut rt::scoped(crate::include::v8_platform::Platform::GetForegroundTaskRunner(
                 V8::GetCurrentPlatform(),
@@ -12349,7 +12446,7 @@ impl Isolate {
         (*this).maglev_concurrent_dispatcher_ = p_16;
         // Enable logging before setting up the heap
         V8FileLogger::SetUp((*this).v8_file_logger_, this);
-        shared_ptr::<Recorder, *mut Recorder>::__Cr_op_assign_T_9eac1(
+        <shared_ptr<Recorder>>::__Cr_op_assign_T_9eac1(
             &raw mut (*this).metrics_recorder_,
             &mut rt::scoped(make_shared_Recorder_0()).0,
         );
@@ -12708,11 +12805,11 @@ impl Isolate {
         if (*v8_flags.p()).trace_turbo.to_bool() {
             // Create an empty file.
             {
-                rt::temp!(t_31, string);
+                rt::temp!(t_31, basic_string<i8>);
                 rt::temp!(t_30, ofstream);
                 ofstream::ctor_i8_ptr(
                     t_30.p(),
-                    string::__Cr_c_str_const_e0295({
+                    <basic_string<i8>>::__Cr_c_str_const_e0295({
                         Self::GetTurboCfgFileName(t_31.p(), this);
                         t_31.live()
                     }),
@@ -12873,7 +12970,7 @@ impl Isolate {
                     __Cr___tree_node_c55ed<__value_type_string_pair_usize_usize, pair_const_string_pair_usize_usize>,
                 >(*stack_access_count_map.p());
                 while __Cr_op_ne_T_T_02a41::<
-                    string,
+                    basic_string<i8>,
                     pair<usize, usize>,
                     __Cr___tree_node_c55ed<__value_type_string_pair_usize_usize, pair_const_string_pair_usize_usize>,
                 >(
@@ -12886,8 +12983,8 @@ impl Isolate {
                     >(*stack_access_count_map.p()),
                 ) {
                     {
-                        rt::local!(function_name, string);
-                        string::__Cr_ctor_string_ref_366d5(
+                        rt::local!(function_name, basic_string<i8>);
+                        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
                             function_name,
                             &raw const (*__map_const_iterator::<__tree_const_iterator_9d58>::__Cr_op_deref_const_ff0ab(
                                 &raw const it,
@@ -12963,7 +13060,7 @@ impl Isolate {
                 };
                 ostream::__Cr_op_shl_fn_54236(op_shl(os as *mut ostream, &raw const ps), Some(endl_i8_char_traits_i8));
             }
-            shared_ptr::<CompilationStatistics, *mut CompilationStatistics>::reset(&raw mut (*this).turbo_statistics_);
+            <shared_ptr<CompilationStatistics>>::reset(&raw mut (*this).turbo_statistics_);
         }
         if !__Cr_op_eq_T_mutrtcvoid_1005_5d793::<CompilationStatistics>(
             (*this).maglev_statistics_,
@@ -12988,7 +13085,7 @@ impl Isolate {
                 };
                 ostream::__Cr_op_shl_fn_54236(op_shl(os as *mut ostream, &raw const ps), Some(endl_i8_char_traits_i8));
             }
-            shared_ptr::<CompilationStatistics, *mut CompilationStatistics>::reset(&raw mut (*this).maglev_statistics_);
+            <shared_ptr<CompilationStatistics>>::reset(&raw mut (*this).maglev_statistics_);
         }
         // TODO(7424): There is no public API for the {WasmEngine} yet. So for now we
         // just dump and reset the engines statistics together with the Isolate.
@@ -13027,7 +13124,7 @@ impl Isolate {
     pub unsafe fn IncreaseConcurrentOptimizationPriority(
         this: *mut Self,
         kind: CodeKind,
-        function: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        function: internal_Tagged_c3d49<SharedFunctionInfo>,
     ) {
         OptimizingCompileDispatcher::Prioritize(Self::optimizing_compile_dispatcher(this), function);
     }
@@ -13055,7 +13152,7 @@ impl Isolate {
         }
     }
 
-    pub unsafe fn GetTurboStatistics(this: *mut Self) -> shared_ptr<CompilationStatistics, *mut CompilationStatistics> {
+    pub unsafe fn GetTurboStatistics(this: *mut Self) -> shared_ptr<CompilationStatistics> {
         if __Cr_op_eq_T_mutrtcvoid_1005_5d793::<CompilationStatistics>(
             (*this).turbo_statistics_,
             std::ptr::null_mut::<rt::c_void>(),
@@ -13063,17 +13160,12 @@ impl Isolate {
             let p_1 = Malloced::op_new(size_of::<CompilationStatistics>()) as *mut CompilationStatistics;
             *p_1 = rt::zeroed!(CompilationStatistics);
             CompilationStatistics::ctor(p_1);
-            shared_ptr::<CompilationStatistics, *mut CompilationStatistics>::reset_CompilationStatistics_0(
-                &raw mut (*this).turbo_statistics_,
-                p_1,
-            );
+            <shared_ptr<CompilationStatistics>>::reset_CompilationStatistics_0(&raw mut (*this).turbo_statistics_, p_1);
         }
-        shared_ptr::<CompilationStatistics, *mut CompilationStatistics>::__Cr_new_T_d58d3((*this).turbo_statistics_)
+        <shared_ptr<CompilationStatistics>>::__Cr_new_T_d58d3((*this).turbo_statistics_)
     }
 
-    pub unsafe fn GetMaglevStatistics(
-        this: *mut Self,
-    ) -> shared_ptr<CompilationStatistics, *mut CompilationStatistics> {
+    pub unsafe fn GetMaglevStatistics(this: *mut Self) -> shared_ptr<CompilationStatistics> {
         if __Cr_op_eq_T_mutrtcvoid_1005_5d793::<CompilationStatistics>(
             (*this).maglev_statistics_,
             std::ptr::null_mut::<rt::c_void>(),
@@ -13081,12 +13173,12 @@ impl Isolate {
             let p_1 = Malloced::op_new(size_of::<CompilationStatistics>()) as *mut CompilationStatistics;
             *p_1 = rt::zeroed!(CompilationStatistics);
             CompilationStatistics::ctor(p_1);
-            shared_ptr::<CompilationStatistics, *mut CompilationStatistics>::reset_CompilationStatistics_0(
+            <shared_ptr<CompilationStatistics>>::reset_CompilationStatistics_0(
                 &raw mut (*this).maglev_statistics_,
                 p_1,
             );
         }
-        shared_ptr::<CompilationStatistics, *mut CompilationStatistics>::__Cr_new_T_d58d3((*this).maglev_statistics_)
+        <shared_ptr<CompilationStatistics>>::__Cr_new_T_d58d3((*this).maglev_statistics_)
     }
 
     pub unsafe fn GetCodeTracer(this: *mut Self) -> *mut CodeTracer {
@@ -13236,7 +13328,7 @@ impl Isolate {
 
     pub unsafe fn IsArrayOrObjectOrStringPrototype(
         this: *mut Self,
-        object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        object: internal_Tagged_c3d49<JSObject>,
     ) -> Isolate_KnownPrototype {
         let metamap =
             HeapObject::map(HeapObject::map(object.op_arrow() as *const HeapObject).op_arrow() as *const HeapObject);
@@ -13263,11 +13355,7 @@ impl Isolate {
         isolate_known_prototype::kNone
     }
 
-    pub unsafe fn IsInCreationContext(
-        this: *mut Self,
-        object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        index: u32,
-    ) -> bool {
+    pub unsafe fn IsInCreationContext(this: *mut Self, object: internal_Tagged_c3d49<JSObject>, index: u32) -> bool {
         let metamap =
             HeapObject::map(HeapObject::map(object.op_arrow() as *const HeapObject).op_arrow() as *const HeapObject);
         // Filter out native-context independent objects.
@@ -13947,9 +14035,9 @@ impl Isolate {
         for i in 0..attributes_keys_len {
             let attribute_key = DirectHandle::<String_>::internal_new_T_Isolate_ptr_439a9(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         attribute_keys.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     SourceLocation::CurrentIfDebug(),
@@ -13971,16 +14059,16 @@ impl Isolate {
             if !IsString(attribute_value.internal_op_deref_const_1a7e3()) {
                 has_non_string_attribute = true;
             }
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 import_attributes_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_FixedArray_Object,
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 i.wrapping_mul(kAttributeEntrySizeForDynamicImport),
                 Tagged_Object::new_TaggedImpl_1_usize(attribute_key.internal_op_deref_const_6bcd5().base.base),
                 kDefaultMode,
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 import_attributes_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_FixedArray_Object,
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 i.wrapping_mul(kAttributeEntrySizeForDynamicImport).wrapping_add(1),
                 attribute_value.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
@@ -14102,7 +14190,7 @@ impl Isolate {
             ));
         Context::set_scope_info(
             shadow_realm_context_handle.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            internal_Tagged_c3d49::<ScopeInfo, Tagged_HeapObject>::internal_new_T_768_ad19d::<ScopeInfo>(
+            <internal_Tagged_c3d49<ScopeInfo>>::internal_new_T_768_ad19d::<ScopeInfo>(
                 ReadOnlyRoots::new_Isolate_ptr(this).shadow_realm_scope_info(),
             ),
             UPDATE_WRITE_BARRIER,
@@ -14281,7 +14369,7 @@ impl Isolate {
         }
     }
 
-    pub unsafe fn cpp_heap_isolate_alive_token(this: *const Self) -> shared_ptr<bool, *mut bool> {
+    pub unsafe fn cpp_heap_isolate_alive_token(this: *const Self) -> shared_ptr<bool> {
         CppHeap::isolate_alive_token(CppHeap::From(Heap::cpp_heap(&raw const (*this).heap_)))
     }
 
@@ -14621,10 +14709,10 @@ impl Isolate {
 
     pub unsafe fn GetNextScriptId(this: *mut Self) -> i32 { Heap::NextScriptId(Self::heap(this)) }
 
-    pub unsafe fn GetTurboCfgFileName(ret: *mut string, isolate: *mut Self) {
+    pub unsafe fn GetTurboCfgFileName(ret: *mut basic_string<i8>, isolate: *mut Self) {
         let filename = (*v8_flags.p()).trace_turbo_cfg_file.to_i8_ptr();
         if !filename.is_null() {
-            string::ctor_0(ret, filename, rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, filename, rt::zeroed!(allocator<i8>));
             return;
         }
         rt::local!(os, ostringstream);
@@ -14856,12 +14944,14 @@ impl Isolate {
     }
 
     pub unsafe fn SetPriority(this: *mut Self, priority: Isolate_Priority) {
-        __Cr_atomic_d82f7::<i32, __atomic_base_i32_0>::op_assign(&raw mut (*this).priority_, priority);
+        <__Cr_atomic_d82f7<i32>>::op_assign(&raw mut (*this).priority_, priority);
         GCTracer::UpdateCurrentEventPriority(
             Heap::tracer(Self::heap(this)),
-            __atomic_base_i32_0::to_Priority(&raw const (*this).priority_.base),
+            <__Cr___atomic_base_65f19<i32>>::to_Priority(&raw const (*this).priority_.base),
         );
-        if __atomic_base_i32_0::to_Priority(&raw const (*this).priority_.base) == isolate_priority::kBestEffort {
+        if <__Cr___atomic_base_65f19<i32>>::to_Priority(&raw const (*this).priority_.base)
+            == isolate_priority::kBestEffort
+        {
             Heap::ActivateMemoryReducerIfNeeded(Self::heap(this));
         }
     }
@@ -14964,12 +15054,12 @@ impl Isolate {
     }
 }
 
-pub unsafe fn GetStringFromLocales(ret: *mut string, isolate: *mut Isolate, locales: DirectHandle<Object>) {
+pub unsafe fn GetStringFromLocales(ret: *mut basic_string<i8>, isolate: *mut Isolate, locales: DirectHandle<Object>) {
     if IsUndefined(locales.internal_op_deref_const_1a7e3()) {
-        string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
-    string::ctor_0(
+    <basic_string<i8>>::ctor_0(
         ret,
         rt::scoped(String_::ToCString(
             internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
@@ -14985,9 +15075,13 @@ pub unsafe fn GetStringFromLocales(ret: *mut string, isolate: *mut Isolate, loca
     );
 }
 
-pub unsafe fn StringEqualsLocales(isolate: *mut Isolate, str_: *const string, locales: DirectHandle<Object>) -> bool {
+pub unsafe fn StringEqualsLocales(
+    isolate: *mut Isolate,
+    str_: *const basic_string<i8>,
+    locales: DirectHandle<Object>,
+) -> bool {
     if IsUndefined(locales.internal_op_deref_const_1a7e3()) {
-        return string::__Cr_empty_const_672c8(str_);
+        return <basic_string<i8>>::__Cr_empty_const_672c8(str_);
     }
     String_::IsEqualTo_Vector_const_i8::<0>(
         internal_Cast_T_SourceLocation_520_cef79::<Object, String_>(locales, SourceLocation::CurrentIfDebug())
@@ -14995,15 +15089,15 @@ pub unsafe fn StringEqualsLocales(isolate: *mut Isolate, str_: *const string, lo
             .internal_op_arrow_const_e867b()
             .op_arrow(),
         base_VectorOf_T_usize_249_128b5::<i8>(
-            string::__Cr_c_str_const_e0295(str_),
-            string::__Cr_length_const_f9999(str_),
+            <basic_string<i8>>::__Cr_c_str_const_e0295(str_),
+            <basic_string<i8>>::__Cr_length_const_f9999(str_),
         ),
     )
 }
 
 impl Isolate {
-    pub unsafe fn DefaultLocale(this: *mut Self) -> *const string {
-        if string::__Cr_empty_const_672c8(&raw const (*this).default_locale_) {
+    pub unsafe fn DefaultLocale(this: *mut Self) -> *const basic_string<i8> {
+        if <basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*this).default_locale_) {
             rt::local!(default_locale, Locale);
             icu_78_ctor_d8abf(default_locale);
             let _default_locale = rt::guard(default_locale);
@@ -15012,19 +15106,19 @@ impl Isolate {
                 || strcmp(icu_78_getName_const_1aa0f(default_locale), c"c".as_ptr()) == 0
             {
                 {
-                    rt::temp!(t_1, string);
-                    string::ctor_0(t_1.p(), c"en-US".as_ptr(), rt::zeroed!(allocator<i8>));
+                    rt::temp!(t_1, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"en-US".as_ptr(), rt::zeroed!(allocator<i8>));
                     Self::set_default_locale(this, t_1.live());
                 }
             } else {
                 // Set the locale
                 {
-                    rt::temp!(t_3, Maybe<string>);
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_3, Maybe<basic_string<i8>>);
+                    rt::temp!(t_2, basic_string<i8>);
                     if Locale::isBogus(default_locale) != 0 {
-                        string::ctor_0(t_2.p(), c"und".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_2.p(), c"und".as_ptr(), rt::zeroed!(allocator<i8>));
                     } else {
-                        Maybe::<string>::v8_FromJust_7221e(t_2.p(), {
+                        Maybe::<basic_string<i8>>::v8_FromJust_7221e(t_2.p(), {
                             Intl::ToLanguageTag(t_3.p(), default_locale);
                             t_3.live()
                         });
@@ -15036,14 +15130,15 @@ impl Isolate {
         &raw const (*this).default_locale_
     }
 
-    pub unsafe fn set_default_locale(this: *mut Self, locale: *const string) {
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).default_locale_, locale);
-        (*this).isolate_data_.default_locale_may_require_special_case_mapping_ =
-            Intl::LocaleRequiresSpecialCaseMapping(string::to_string_view(&raw const (*this).default_locale_)) as u8;
+    pub unsafe fn set_default_locale(this: *mut Self, locale: *const basic_string<i8>) {
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).default_locale_, locale);
+        (*this).isolate_data_.default_locale_may_require_special_case_mapping_ = Intl::LocaleRequiresSpecialCaseMapping(
+            <basic_string<i8>>::to_string_view(&raw const (*this).default_locale_),
+        ) as u8;
     }
 
     pub unsafe fn ResetDefaultLocale(this: *mut Self) {
-        string::clear(&raw mut (*this).default_locale_);
+        <basic_string<i8>>::clear(&raw mut (*this).default_locale_);
         (*this).isolate_data_.default_locale_may_require_special_case_mapping_ = true as u8;
         Self::clear_cached_icu_objects(this);
         // We inline fast paths assuming certain locales. Since this path is rarely
@@ -15057,13 +15152,13 @@ impl Isolate {
         this: *mut Self,
         cache_type: Isolate_ICUObjectCacheType,
         locales: DirectHandle<Object>,
-    ) -> shared_ptr<UMemory, *mut UMemory> {
+    ) -> shared_ptr<UMemory> {
         let entry = (&raw mut (*this).icu_object_cache_ as *mut Isolate_ICUObjectCacheEntry).offset(cache_type as isize)
             as *const Isolate_ICUObjectCacheEntry;
         if StringEqualsLocales(this, &raw const (*entry).locales, locales) {
-            shared_ptr::<UMemory, *mut UMemory>::__Cr_new_T_d58d3((*entry).obj)
+            <shared_ptr<UMemory>>::__Cr_new_T_d58d3((*entry).obj)
         } else {
-            shared_ptr::<UMemory, *mut UMemory>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>())
+            <shared_ptr<UMemory>>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>())
         }
     }
 
@@ -15071,11 +15166,11 @@ impl Isolate {
         this: *mut Self,
         cache_type: Isolate_ICUObjectCacheType,
         locales: DirectHandle<Object>,
-        mut obj: shared_ptr<UMemory, *mut UMemory>,
+        mut obj: shared_ptr<UMemory>,
     ) {
         let _obj = rt::guard(&raw mut obj);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::temp!(t_1, Isolate_ICUObjectCacheEntry);
             Isolate_ICUObjectCacheEntry::op_assign(
                 (&raw mut (*this).icu_object_cache_ as *mut Isolate_ICUObjectCacheEntry).offset(cache_type as isize),
@@ -15086,7 +15181,7 @@ impl Isolate {
                             GetStringFromLocales(t_2.p(), this, locales);
                             t_2.live()
                         },
-                        shared_ptr::<UMemory, *mut UMemory>::__Cr_new_T_8c1f9(&raw mut obj),
+                        <shared_ptr<UMemory>>::__Cr_new_T_8c1f9(&raw mut obj),
                     );
                     t_1.live()
                 },
@@ -15197,7 +15292,7 @@ impl SaveContext {
         Isolate::set_context(
             (*this).isolate_,
             if (*this).context_.base.is_null() {
-                internal_Tagged_c3d49::<Context, Tagged_HeapObject>::new()
+                <internal_Tagged_c3d49<Context>>::new()
             } else {
                 (*this).context_.internal_op_deref_const_a21ff()
             },
@@ -15205,7 +15300,7 @@ impl SaveContext {
         Isolate::set_topmost_script_having_context(
             (*this).isolate_,
             if (*this).topmost_script_having_context_.base.is_null() {
-                internal_Tagged_c3d49::<Context, Tagged_HeapObject>::new()
+                <internal_Tagged_c3d49<Context>>::new()
             } else {
                 (*this).topmost_script_having_context_.internal_op_deref_const_a21ff()
             },
@@ -15214,11 +15309,7 @@ impl SaveContext {
 }
 
 impl SaveAndSwitchContext {
-    pub unsafe fn ctor(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        new_context: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, new_context: internal_Tagged_c3d49<Context>) {
         SaveContext::ctor(this as *mut SaveContext, isolate);
         Isolate::set_context(isolate, new_context);
     }
@@ -15386,8 +15477,8 @@ impl Isolate {
             *stack_access_count_map.p() = p_1;
         }
         let map = *stack_access_count_map.p();
-        rt::local!(name, string);
-        string::ctor_0(name, function_name, rt::zeroed!(allocator<i8>));
+        rt::local!(name, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(name, function_name, rt::zeroed!(allocator<i8>));
         let _name = rt::guard(name);
         // It is safe to return the address of std::map values.
         // Only iterators and references to the erased elements are invalidated.
@@ -15401,8 +15492,8 @@ impl Isolate {
             *stack_access_count_map.p() = p_1;
         }
         let map = *stack_access_count_map.p();
-        rt::local!(name, string);
-        string::ctor_0(name, function_name, rt::zeroed!(allocator<i8>));
+        rt::local!(name, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(name, function_name, rt::zeroed!(allocator<i8>));
         let _name = rt::guard(name);
         // It is safe to return the address of std::map values.
         // Only iterators and references to the erased elements are invalidated.
@@ -15484,7 +15575,7 @@ impl Isolate {
                 ),
             );
         }
-        let mut tuple = internal_Tagged_c3d49::<Tuple2, Tagged_HeapObject>::new();
+        let mut tuple = <internal_Tagged_c3d49<Tuple2>>::new();
         if TryCast_Tuple2_Object_Tagged(maybe_value, &raw mut tuple) {
             return Tagged_Union_TheHole_StringSet::internal_new_T_674_418ab::<StringSet>(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<StringSet>(
@@ -15533,10 +15624,13 @@ pub unsafe fn DefaultWasmAsyncResolvePromiseCallback(
 
 impl Isolate {
     pub unsafe fn InitializeBuiltinJSDispatchTable(this: *mut Self) {
+        const { assert!(Builtins::kAllBuiltinsAreIsolateIndependent) };
         let jdt = Self::js_dispatch_table(this);
         // For static dispatch handles we need:
         // 1. Builtins be shared across isolates.
         // 2. Predictable handles in the dispatch table's r/o segment.
+        const { assert!(Builtins::kCodeObjectsAreInROSpace) };
+        const { assert!(SegmentedTableBase::kUseContiguousMemory) };
         let mut last_handle = kNullJSDispatchHandle;
         let _unseal_scope =
             rt::scoped(SegmentedTableBase_UnsealReadOnlySegmentScope::new(&raw mut (*jdt).base.base.base));
@@ -15650,7 +15744,7 @@ impl Isolate {
         if Self::is_context_slot_not_assigned_unreliable(this) {
             return;
         }
-        __atomic_base_bool_0::store(
+        <__Cr___atomic_base_65f19<bool>>::store(
             &raw mut (*this).context_slot_not_assigned_is_unreliable_.base,
             true,
             memory_order_relaxed,
@@ -15690,12 +15784,12 @@ pub struct Isolate {
     pub id_: i32,
     pub entry_stack_: __Cr_atomic_d8969<*mut Isolate_EntryStackItem>,
     pub stack_trace_nesting_level_: i32,
-    pub was_locker_ever_used_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+    pub was_locker_ever_used_: __Cr_atomic_d82f7<bool>,
     pub incomplete_message_: *mut StringStream,
     pub bootstrapper_: *mut Bootstrapper,
     pub tiering_manager_: *mut TieringManager,
     pub compilation_cache_: *mut CompilationCache,
-    pub async_counters_: shared_ptr<Counters, *mut Counters>,
+    pub async_counters_: shared_ptr<Counters>,
     pub break_access_: RecursiveMutex,
     pub feedback_vector_access_: Mutex,
     pub internalized_string_access_: Mutex,
@@ -15742,14 +15836,14 @@ pub struct Isolate {
         Option<unsafe fn(usize, usize, usize, usize, usize) -> MaybeLocal<Promise>>,
     pub host_import_module_with_phase_dynamically_callback_:
         Option<unsafe fn(usize, usize, usize, usize, ModuleImportPhase, usize) -> MaybeLocal<Promise>>,
-    pub code_coverage_mode_: __Cr_atomic_d82f7<i32, __atomic_base_i32_0>,
-    pub battery_saver_mode_enabled_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
-    pub memory_saver_mode_enabled_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
-    pub context_slot_not_assigned_is_unreliable_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+    pub code_coverage_mode_: __Cr_atomic_d82f7<i32>,
+    pub battery_saver_mode_enabled_: __Cr_atomic_d82f7<bool>,
+    pub memory_saver_mode_enabled_: __Cr_atomic_d82f7<bool>,
+    pub context_slot_not_assigned_is_unreliable_: __Cr_atomic_d82f7<bool>,
     pub host_initialize_import_meta_object_callback_: Option<unsafe fn(usize, usize, usize)>,
     pub host_create_shadow_realm_context_callback_:
         Option<unsafe fn(usize) -> MaybeLocal<crate::include::v8_context::Context>>,
-    pub default_locale_: string,
+    pub default_locale_: basic_string<i8>,
     pub icu_object_cache_: [Isolate_ICUObjectCacheEntry; Isolate::kICUObjectCacheTypeCount as usize],
     /// Whether the isolate has been created for snapshotting.
     pub serializer_enabled_: bool,
@@ -15761,7 +15855,7 @@ pub struct Isolate {
     pub is_short_builtin_calls_enabled_: bool,
     /// The isolate current's priority. This flag is used to prioritize
     /// between memory usage and latency.
-    pub priority_: __Cr_atomic_d82f7<i32, __atomic_base_i32_0>,
+    pub priority_: __Cr_atomic_d82f7<i32>,
     /// Indicates whether the isolate owns shareable data.
     /// Only false for client isolates attached to a shared isolate.
     pub owns_shareable_data_: bool,
@@ -15853,16 +15947,16 @@ pub struct Isolate {
     pub initialized_: bool,
     pub jitless_: bool,
     pub next_optimization_id_: atomic_i32,
-    pub next_unique_sfi_id_: __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
+    pub next_unique_sfi_id_: atomic_u32,
     pub next_module_async_evaluation_ordinal_: u32,
     /// Vector of callbacks before a Call starts execution.
     pub before_call_entered_callbacks_: vector_fn,
     /// Vector of callbacks when a Call completes.
     pub call_completed_callbacks_: vector_fn,
     pub use_counter_callback_: Option<unsafe fn(*mut crate::include::v8_isolate::Isolate, Isolate_UseCounterFeature)>,
-    pub turbo_statistics_: shared_ptr<CompilationStatistics, *mut CompilationStatistics>,
-    pub maglev_statistics_: shared_ptr<CompilationStatistics, *mut CompilationStatistics>,
-    pub metrics_recorder_: shared_ptr<Recorder, *mut Recorder>,
+    pub turbo_statistics_: shared_ptr<CompilationStatistics>,
+    pub maglev_statistics_: shared_ptr<CompilationStatistics>,
+    pub metrics_recorder_: shared_ptr<Recorder>,
     pub last_recorder_context_id_: usize,
     pub recorder_context_id_map_: unordered_map_usize_Global_Context,
     pub last_long_task_stats_counter_: usize,
@@ -15881,9 +15975,9 @@ pub struct Isolate {
     pub embedded_blob_data_: *const u8,
     pub embedded_blob_data_size_: u32,
     pub array_buffer_allocator_: *mut ArrayBuffer_Allocator,
-    pub array_buffer_allocator_shared_: shared_ptr<ArrayBuffer_Allocator, *mut ArrayBuffer_Allocator>,
+    pub array_buffer_allocator_shared_: shared_ptr<ArrayBuffer_Allocator>,
     pub array_buffer_max_size_: usize,
-    pub task_runner_: shared_ptr<TaskRunner, *mut TaskRunner>,
+    pub task_runner_: shared_ptr<TaskRunner>,
     pub futex_wait_list_node_: FutexWaitListNode,
     pub cancelable_task_manager_: *mut CancelableTaskManager,
     pub console_delegate_: BasicPersistent<ConsoleDelegate, StrongPersistentPolicy>,
@@ -15982,7 +16076,7 @@ impl Isolate_PerIsolateThreadData {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Isolate_PromiseHandler {
-    pub function_info: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+    pub function_info: internal_Tagged_c3d49<SharedFunctionInfo>,
     pub async_: bool,
 }
 
@@ -16085,12 +16179,12 @@ impl Isolate {
 
     /// Access to top context (where the current function object was created).
     #[inline]
-    pub unsafe fn context(this: *const Self) -> internal_Tagged_c3d49<Context, Tagged_HeapObject> {
+    pub unsafe fn context(this: *const Self) -> internal_Tagged_c3d49<Context> {
         (*Self::thread_local_top_const(this)).context_
     }
 
     #[inline]
-    pub unsafe fn context_address(this: *mut Self) -> *mut internal_Tagged_c3d49<Context, Tagged_HeapObject> {
+    pub unsafe fn context_address(this: *mut Self) -> *mut internal_Tagged_c3d49<Context> {
         &raw mut (*Self::thread_local_top(this)).context_
     }
 
@@ -16099,24 +16193,17 @@ impl Isolate {
     /// https://html.spec.whatwg.org/multipage/webappapis.html#topmost-script-having-execution-context)
     /// if known or Context::kNoContext otherwise.
     #[inline]
-    pub unsafe fn topmost_script_having_context(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<Context, Tagged_HeapObject> {
+    pub unsafe fn topmost_script_having_context(this: *const Self) -> internal_Tagged_c3d49<Context> {
         (*Self::thread_local_top_const(this)).topmost_script_having_context_
     }
 
     #[inline]
-    pub unsafe fn topmost_script_having_context_address(
-        this: *mut Self,
-    ) -> *mut internal_Tagged_c3d49<Context, Tagged_HeapObject> {
+    pub unsafe fn topmost_script_having_context_address(this: *mut Self) -> *mut internal_Tagged_c3d49<Context> {
         &raw mut (*Self::thread_local_top(this)).topmost_script_having_context_
     }
 
     #[inline]
-    pub unsafe fn set_last_entered_context(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<NativeContext, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_last_entered_context(this: *mut Self, value: internal_Tagged_c3d49<NativeContext>) {
         (*Self::thread_local_top(this)).last_entered_context_ = value;
     }
 
@@ -16202,7 +16289,7 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn has_active_deserializer(this: *const Self) -> bool {
-        __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<i32>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).num_active_deserializers_.base.base,
             memory_order_acquire,
         ) > 0
@@ -16782,13 +16869,13 @@ impl Isolate {
 
     /// Use for updating counters on a background thread.
     #[inline]
-    pub unsafe fn async_counters(this: *mut Self) -> *const shared_ptr<Counters, *mut Counters> {
+    pub unsafe fn async_counters(this: *mut Self) -> *const shared_ptr<Counters> {
         // Make sure InitializeCounters() has been called.
         &raw const (*this).async_counters_
     }
 
     #[inline]
-    pub unsafe fn metrics_recorder(this: *mut Self) -> *const shared_ptr<Recorder, *mut Recorder> {
+    pub unsafe fn metrics_recorder(this: *mut Self) -> *const shared_ptr<Recorder> {
         &raw const (*this).metrics_recorder_
     }
 
@@ -17096,13 +17183,13 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn is_profiling(this: *const Self) -> bool {
-        let mut t_1 = rt::room!(Flags_63e2);
+        let mut t_1 = rt::room!(Flags<IsolateExecutionModeFlag, atomic_u8>);
         op_and_Flags_63e2_ref_IsolateExecutionModeFlag(
             &raw mut t_1,
             &raw const (*this).isolate_data_.execution_mode_,
             isolate_execution_mode_flag::kIsProfiling,
         );
-        Flags_63e2::base_to_u8_const_e224c(&raw mut t_1) != 0
+        Flags::<IsolateExecutionModeFlag, atomic_u8>::base_to_u8_const_e224c(&raw mut t_1) != 0
     }
 
     #[inline]
@@ -17111,7 +17198,7 @@ impl Isolate {
             Self::CollectSourcePositionsForAllBytecodeArrays(this);
             Self::RequestInvalidateNoProfilingProtector(this);
         }
-        Flags_63e2::set_IsolateExecutionModeFlag(
+        Flags::<IsolateExecutionModeFlag, atomic_u8>::set_IsolateExecutionModeFlag(
             &raw mut (*this).isolate_data_.execution_mode_,
             isolate_execution_mode_flag::kIsProfiling,
             enabled,
@@ -17123,13 +17210,13 @@ impl Isolate {
     /// See Debug::StartSideEffectCheckMode().
     #[inline]
     pub unsafe fn should_check_side_effects(this: *const Self) -> bool {
-        let mut t_1 = rt::room!(Flags_63e2);
+        let mut t_1 = rt::room!(Flags<IsolateExecutionModeFlag, atomic_u8>);
         op_and_Flags_63e2_ref_IsolateExecutionModeFlag(
             &raw mut t_1,
             &raw const (*this).isolate_data_.execution_mode_,
             isolate_execution_mode_flag::kCheckSideEffects,
         );
-        Flags_63e2::base_to_u8_const_e224c(&raw mut t_1) != 0
+        Flags::<IsolateExecutionModeFlag, atomic_u8>::base_to_u8_const_e224c(&raw mut t_1) != 0
     }
 
     #[inline]
@@ -17140,7 +17227,7 @@ impl Isolate {
     #[inline]
     pub unsafe fn set_debug_execution_mode(this: *mut Self, debug_execution_mode: DebugInfo_ExecutionMode) {
         let check_side_effects = debug_execution_mode == DebugInfo::kSideEffects;
-        Flags_63e2::set_IsolateExecutionModeFlag(
+        Flags::<IsolateExecutionModeFlag, atomic_u8>::set_IsolateExecutionModeFlag(
             &raw mut (*this).isolate_data_.execution_mode_,
             isolate_execution_mode_flag::kCheckSideEffects,
             check_side_effects,
@@ -17349,7 +17436,7 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn was_locker_ever_used(this: *const Self) -> bool {
-        __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).was_locker_ever_used_.base,
             memory_order_relaxed,
         )
@@ -17357,7 +17444,11 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn set_was_locker_ever_used(this: *mut Self) {
-        __atomic_base_bool_0::store(&raw mut (*this).was_locker_ever_used_.base, true, memory_order_relaxed);
+        <__Cr___atomic_base_65f19<bool>>::store(
+            &raw mut (*this).was_locker_ever_used_.base,
+            true,
+            memory_order_relaxed,
+        );
     }
 
     #[inline]
@@ -17374,7 +17465,7 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn NextOptimizationId(this: *mut Self) -> i32 {
-        let mut id = __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
+        let mut id = <__Cr___atomic_base_65f19<i32>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).next_optimization_id_.base.base,
             memory_order_seq_cst,
         );
@@ -17383,7 +17474,7 @@ impl Isolate {
             if !Smi::IsValid_i32(next_id) {
                 next_id = 0;
             }
-            if __atomic_base_i32_0::compare_exchange_strong(
+            if <__Cr___atomic_base_65f19<i32>>::compare_exchange_strong(
                 &raw mut (*this).next_optimization_id_.base.base,
                 &raw mut id,
                 next_id,
@@ -17421,7 +17512,7 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn next_unique_sfi_id(this: *const Self) -> u32 {
-        __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<u32>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).next_unique_sfi_id_.base.base,
             memory_order_relaxed,
         )
@@ -17439,7 +17530,7 @@ impl Isolate {
     #[inline]
     pub unsafe fn InitializeNextUniqueSfiId(this: *mut Self, id: u32) {
         let mut expected: u32 = 0; // Called at most once per Isolate on startup.
-        let successfully_exchanged = __atomic_base_ForceState_0::compare_exchange_strong_memory_order(
+        let successfully_exchanged = <__Cr___atomic_base_65f19<u32>>::compare_exchange_strong_memory_order(
             &raw mut (*this).next_unique_sfi_id_.base.base,
             &raw mut expected,
             id,
@@ -17511,24 +17602,17 @@ impl Isolate {
     }
 
     #[inline]
-    pub unsafe fn set_array_buffer_allocator_shared(
-        this: *mut Self,
-        mut allocator: shared_ptr<ArrayBuffer_Allocator, *mut ArrayBuffer_Allocator>,
-    ) {
+    pub unsafe fn set_array_buffer_allocator_shared(this: *mut Self, mut allocator: shared_ptr<ArrayBuffer_Allocator>) {
         let _allocator = rt::guard(&raw mut allocator);
-        shared_ptr::<ArrayBuffer_Allocator, *mut ArrayBuffer_Allocator>::__Cr_op_assign_T_9eac1(
+        <shared_ptr<ArrayBuffer_Allocator>>::__Cr_op_assign_T_9eac1(
             &raw mut (*this).array_buffer_allocator_shared_,
             &raw mut allocator,
         );
     }
 
     #[inline]
-    pub unsafe fn array_buffer_allocator_shared(
-        this: *const Self,
-    ) -> shared_ptr<ArrayBuffer_Allocator, *mut ArrayBuffer_Allocator> {
-        shared_ptr::<ArrayBuffer_Allocator, *mut ArrayBuffer_Allocator>::__Cr_new_T_d58d3(
-            (*this).array_buffer_allocator_shared_,
-        )
+    pub unsafe fn array_buffer_allocator_shared(this: *const Self) -> shared_ptr<ArrayBuffer_Allocator> {
+        <shared_ptr<ArrayBuffer_Allocator>>::__Cr_new_T_d58d3((*this).array_buffer_allocator_shared_)
     }
 
     #[inline]
@@ -17577,12 +17661,16 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn set_code_coverage_mode(this: *mut Self, coverage_mode: CoverageMode) {
-        __atomic_base_i32_0::store(&raw mut (*this).code_coverage_mode_.base, coverage_mode, memory_order_relaxed);
+        <__Cr___atomic_base_65f19<i32>>::store(
+            &raw mut (*this).code_coverage_mode_.base,
+            coverage_mode,
+            memory_order_relaxed,
+        );
     }
 
     #[inline]
     pub unsafe fn code_coverage_mode(this: *const Self) -> CoverageMode {
-        __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<i32>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).code_coverage_mode_.base,
             memory_order_relaxed,
         )
@@ -17590,12 +17678,12 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn priority(this: *mut Self) -> Isolate_Priority {
-        __atomic_base_i32_0::to_Priority(&raw const (*this).priority_.base)
+        <__Cr___atomic_base_65f19<i32>>::to_Priority(&raw const (*this).priority_.base)
     }
 
     #[inline]
     pub unsafe fn is_backgrounded(this: *mut Self) -> bool {
-        __atomic_base_i32_0::to_Priority(&raw const (*this).priority_.base) == isolate_priority::kBestEffort
+        <__Cr___atomic_base_65f19<i32>>::to_Priority(&raw const (*this).priority_.base) == isolate_priority::kBestEffort
     }
 
     /// When efficiency mode is enabled we can favor single core throughput without
@@ -17610,7 +17698,8 @@ impl Isolate {
         if (*v8_flags.p()).efficiency_mode.value().base.base.base.base.base.__Cr_has_value_const_bef97() {
             return *__Cr_optional_15d95::<bool>::__Cr_op_deref_cb595(&mut (*v8_flags.p()).efficiency_mode.value());
         }
-        __atomic_base_i32_0::to_Priority(&raw const (*this).priority_.base) != isolate_priority::kUserBlocking
+        <__Cr___atomic_base_65f19<i32>>::to_Priority(&raw const (*this).priority_.base)
+            != isolate_priority::kUserBlocking
     }
 
     /// In battery saver mode we optimize to reduce total cpu cycles spent. Battery
@@ -17622,7 +17711,7 @@ impl Isolate {
         if (*v8_flags.p()).battery_saver_mode.value().base.base.base.base.base.__Cr_has_value_const_bef97() {
             return *__Cr_optional_15d95::<bool>::__Cr_op_deref_cb595(&mut (*v8_flags.p()).battery_saver_mode.value());
         }
-        __atomic_base_bool_0::to_bool(&raw const (*this).battery_saver_mode_enabled_.base)
+        <__Cr___atomic_base_65f19<bool>>::to_bool(&raw const (*this).battery_saver_mode_enabled_.base)
     }
 
     #[inline]
@@ -17633,7 +17722,7 @@ impl Isolate {
         if (*v8_flags.p()).memory_saver_mode.value().base.base.base.base.base.__Cr_has_value_const_bef97() {
             return *__Cr_optional_15d95::<bool>::__Cr_op_deref_cb595(&mut (*v8_flags.p()).memory_saver_mode.value());
         }
-        __atomic_base_bool_0::to_bool(&raw const (*this).memory_saver_mode_enabled_.base)
+        <__Cr___atomic_base_65f19<bool>>::to_bool(&raw const (*this).memory_saver_mode_enabled_.base)
     }
 
     #[inline]
@@ -17837,18 +17926,12 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn set_battery_saver_mode_enabled(this: *mut Self, battery_saver_mode_enabled: bool) {
-        __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::op_assign(
-            &raw mut (*this).battery_saver_mode_enabled_,
-            battery_saver_mode_enabled,
-        );
+        <__Cr_atomic_d82f7<bool>>::op_assign(&raw mut (*this).battery_saver_mode_enabled_, battery_saver_mode_enabled);
     }
 
     #[inline]
     pub unsafe fn set_memory_saver_mode_enabled(this: *mut Self, memory_saver_mode_enabled: bool) {
-        __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::op_assign(
-            &raw mut (*this).memory_saver_mode_enabled_,
-            memory_saver_mode_enabled,
-        );
+        <__Cr_atomic_d82f7<bool>>::op_assign(&raw mut (*this).memory_saver_mode_enabled_, memory_saver_mode_enabled);
     }
 
     /// Returns true if the debugger has mutated a context slot marked as
@@ -17856,7 +17939,7 @@ impl Isolate {
     /// constant-folding optimizations in this isolate.
     #[inline]
     pub unsafe fn is_context_slot_not_assigned_unreliable(this: *const Self) -> bool {
-        __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).context_slot_not_assigned_is_unreliable_.base,
             memory_order_relaxed,
         )
@@ -17886,8 +17969,8 @@ impl Isolate {
     }
 
     #[inline]
-    pub unsafe fn task_runner(this: *const Self) -> shared_ptr<TaskRunner, *mut TaskRunner> {
-        shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_new_T_d58d3((*this).task_runner_)
+    pub unsafe fn task_runner(this: *const Self) -> shared_ptr<TaskRunner> {
+        <shared_ptr<TaskRunner>>::__Cr_new_T_d58d3((*this).task_runner_)
     }
 
     /// See IsolateForSandbox.
@@ -17965,8 +18048,8 @@ impl Isolate {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Isolate_ICUObjectCacheEntry {
-    pub locales: string,
-    pub obj: shared_ptr<UMemory, *mut UMemory>,
+    pub locales: basic_string<i8>,
+    pub obj: shared_ptr<UMemory>,
 }
 
 impl rt::Destroy for Isolate_ICUObjectCacheEntry {
@@ -17977,28 +18060,28 @@ impl rt::Destroy for Isolate_ICUObjectCacheEntry {
 impl Isolate_ICUObjectCacheEntry {
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).locales, &raw mut (*p1).locales);
-        shared_ptr::<UMemory, *mut UMemory>::__Cr_op_assign_T_9eac1(&raw mut (*this).obj, &raw mut (*p1).obj);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).locales, &raw mut (*p1).locales);
+        <shared_ptr<UMemory>>::__Cr_op_assign_T_9eac1(&raw mut (*this).obj, &raw mut (*p1).obj);
         this
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        shared_ptr::<UMemory, *mut UMemory>::dtor(&raw mut (*this).obj);
-        string::__Cr_dtor_8796b(&raw mut (*this).locales);
+        <shared_ptr<UMemory>>::dtor(&raw mut (*this).obj);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).locales);
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        string::ctor(&raw mut (*this).locales);
-        (*this).obj = shared_ptr::<UMemory, *mut UMemory>::__Cr_new_2f63b();
+        <basic_string<i8>>::ctor(&raw mut (*this).locales);
+        (*this).obj = <shared_ptr<UMemory>>::__Cr_new_2f63b();
     }
 
     #[inline]
-    pub unsafe fn ctor_string(this: *mut Self, locales: *mut string, mut obj: shared_ptr<UMemory, *mut UMemory>) {
+    pub unsafe fn ctor_string(this: *mut Self, locales: *mut basic_string<i8>, mut obj: shared_ptr<UMemory>) {
         let _obj = rt::guard(&raw mut obj);
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).locales, locales);
-        (*this).obj = shared_ptr::<UMemory, *mut UMemory>::__Cr_new_T_8c1f9(&raw mut obj);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).locales, locales);
+        (*this).obj = <shared_ptr<UMemory>>::__Cr_new_T_8c1f9(&raw mut obj);
     }
 }
 
@@ -18054,11 +18137,7 @@ impl NullContextScope {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate) {
-        SaveAndSwitchContext::ctor(
-            this as *mut SaveAndSwitchContext,
-            isolate,
-            internal_Tagged_c3d49::<Context, Tagged_HeapObject>::new(),
-        );
+        SaveAndSwitchContext::ctor(this as *mut SaveAndSwitchContext, isolate, <internal_Tagged_c3d49<Context>>::new());
     }
 }
 

@@ -43,9 +43,9 @@ impl WeakCell {
         // for unregistered WeakCells by checking that the target is not undefined.)
         Self::set_target(
             this,
-            internal_Tagged_351e1::<Union_Symbol_JSReceiver_Undefined, Tagged_HeapObject>::internal_new_T_674_75701::<
-                Undefined,
-            >(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value()),
+            <internal_Tagged_351e1<Union_Symbol_JSReceiver_Undefined>>::internal_new_T_674_75701::<Undefined>(
+                ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value(),
+            ),
             SKIP_WRITE_BARRIER,
         );
         let fr = internal_Cast_T_SourceLocation_520_d1ea1::<JSFinalizationRegistry, JSFinalizationRegistry>(
@@ -110,10 +110,9 @@ impl WeakCell {
             >(cleared_head, SourceLocation::CurrentIfDebug());
             Self::set_prev(
                 cleared_head_cell.op_arrow(),
-                Tagged_Union_WeakCell_Undefined::internal_new_T_674_418ab::<Self>(internal_Tagged_c3d49::<
-                    Self,
-                    Tagged_HeapObject,
-                >::new_T(this)),
+                Tagged_Union_WeakCell_Undefined::internal_new_T_674_418ab::<Self>(
+                    <internal_Tagged_c3d49<Self>>::new_T(this),
+                ),
                 SKIP_WRITE_BARRIER_FOR_GC,
             );
         }
@@ -132,10 +131,9 @@ impl WeakCell {
         );
         JSFinalizationRegistry::set_cleared_cells(
             fr.op_arrow(),
-            Tagged_Union_WeakCell_Undefined::internal_new_T_674_418ab::<Self>(internal_Tagged_c3d49::<
-                Self,
-                Tagged_HeapObject,
-            >::new_T(this)),
+            Tagged_Union_WeakCell_Undefined::internal_new_T_674_418ab::<Self>(<internal_Tagged_c3d49<Self>>::new_T(
+                this,
+            )),
             SKIP_WRITE_BARRIER_FOR_GC,
         );
     }

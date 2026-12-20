@@ -7,7 +7,7 @@
 use crate::src::base::atomic_utils::AsAtomicImpl;
 use crate::src::common::globals::kTaggedSize;
 use crate::src::objects::compressed_slots::{CompressedMaybeObjectSlot, CompressedObjectSlot};
-use crate::src::objects::slots::SlotBase_AtomicSlot_u32_4;
+use crate::src::objects::slots::SlotBase;
 
 /// This class is intended to be used as a wrapper for elements of an array
 /// that is passed in to STL functions such as std::sort. It ensures that
@@ -26,7 +26,7 @@ use crate::src::objects::slots::SlotBase_AtomicSlot_u32_4;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AtomicSlot {
-    pub base: SlotBase_AtomicSlot_u32_4,
+    pub base: SlotBase<AtomicSlot, u32>,
 }
 
 /// This class is a stand-in for "Address&" that uses custom atomic
@@ -71,16 +71,16 @@ impl AtomicSlot_Reference {
 
 impl AtomicSlot {
     #[inline]
-    pub unsafe fn new(address: usize) -> Self { Self { base: SlotBase_AtomicSlot_u32_4::new(address) } }
+    pub unsafe fn new(address: usize) -> Self { Self { base: <SlotBase<Self, u32>>::new(address) } }
 
     #[inline]
     pub unsafe fn new_CompressedObjectSlot(slot: CompressedObjectSlot) -> Self {
-        Self { base: SlotBase_AtomicSlot_u32_4::new(slot.base.address()) }
+        Self { base: <SlotBase<Self, u32>>::new(slot.base.address()) }
     }
 
     #[inline]
     pub unsafe fn new_CompressedMaybeObjectSlot(slot: CompressedMaybeObjectSlot) -> Self {
-        Self { base: SlotBase_AtomicSlot_u32_4::new(slot.base.address()) }
+        Self { base: <SlotBase<Self, u32>>::new(slot.base.address()) }
     }
 
     #[inline]

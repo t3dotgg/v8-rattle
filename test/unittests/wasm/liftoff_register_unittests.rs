@@ -9,7 +9,7 @@ use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_d74a_cd74a, __Cr_unique_ptr_fea1_cfea1, make_unique_T_712, unique_ptr_0f52, unique_ptr_d6d0,
 };
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::codegen::assembler::AssemblerBase;
 use crate::src::codegen::code_desc::CodeDesc;
 use crate::src::codegen::macro_assembler_base::MacroAssemblerBase;
@@ -31,8 +31,7 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
     GetTypeId_TestWithIsolateAndZone, GetTypeId_WasmRegisterTest,
 };
 use crate::test_::unittests::test_utils::{
-    TestWithIsolateAndZone, WithDefaultPlatformMixin, WithInternalIsolateMixin, WithIsolateMixin_TestWithPlatform,
-    WithIsolateScopeMixin,
+    TestWithIsolate, WithDefaultPlatformMixin, WithInternalIsolateMixin, WithZoneMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -41,7 +40,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, SuiteApiResolver_TestWithIsolateAndZone, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -182,11 +181,11 @@ pub static WasmRegisterTest_SpreadSetBitsToAdjacentFpRegs_Test_test_info_: rt::L
 
 pub unsafe fn start_WasmRegisterTest_SpreadSetBitsToAdjacentFpRegs_Test_test_info_() {
     *WasmRegisterTest_SpreadSetBitsToAdjacentFpRegs_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d6d0);
-        string::ctor_0(t_1.p(), c"WasmRegisterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmRegisterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SpreadSetBitsToAdjacentFpRegs".as_ptr(),
@@ -196,7 +195,7 @@ pub unsafe fn start_WasmRegisterTest_SpreadSetBitsToAdjacentFpRegs_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -234,7 +233,7 @@ impl WasmRegisterTest_SpreadSetBitsToAdjacentFpRegs_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LiftoffFrameAlignmentTest_AlignFrameSizeAndPatchPrepareStackFrame_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -271,7 +270,9 @@ pub static LiftoffFrameAlignmentTest_AlignFrameSizeAndPatchPrepareStackFrame_Tes
 impl LiftoffFrameAlignmentTest_AlignFrameSizeAndPatchPrepareStackFrame_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const LiftoffFrameAlignmentTest_AlignFrameSizeAndPatchPrepareStackFrame_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -315,11 +316,11 @@ pub static LiftoffFrameAlignmentTest_AlignFrameSizeAndPatchPrepareStackFrame_Tes
 
 pub unsafe fn start_LiftoffFrameAlignmentTest_AlignFrameSizeAndPatchPrepareStackFrame_Test_test_info_() {
     *LiftoffFrameAlignmentTest_AlignFrameSizeAndPatchPrepareStackFrame_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0f52);
-        string::ctor_0(t_1.p(), c"LiftoffFrameAlignmentTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LiftoffFrameAlignmentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AlignFrameSizeAndPatchPrepareStackFrame".as_ptr(),
@@ -329,7 +330,7 @@ pub unsafe fn start_LiftoffFrameAlignmentTest_AlignFrameSizeAndPatchPrepareStack
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -341,11 +342,11 @@ pub unsafe fn start_LiftoffFrameAlignmentTest_AlignFrameSizeAndPatchPrepareStack
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(),
                 84,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(),
                 84,
             ),
@@ -364,7 +365,9 @@ pub unsafe fn start_LiftoffFrameAlignmentTest_AlignFrameSizeAndPatchPrepareStack
 impl LiftoffFrameAlignmentTest_AlignFrameSizeAndPatchPrepareStackFrame_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -386,7 +389,9 @@ impl LiftoffFrameAlignmentTest_AlignFrameSizeAndPatchPrepareStackFrame_Test_Test
         rt::local!(assm, LiftoffAssembler);
         LiftoffAssembler::ctor(
             assm,
-            TestWithIsolateAndZone::zone((*this).this_ as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                (*this).this_ as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             TestingAssemblerBuffer::CreateView(buffer.op_arrow()),
         );
         let _assm = rt::guard(assm);
@@ -394,7 +399,9 @@ impl LiftoffFrameAlignmentTest_AlignFrameSizeAndPatchPrepareStackFrame_Test_Test
         rt::local!(safepoint_table_builder, SafepointTableBuilder);
         SafepointTableBuilder::ctor(
             safepoint_table_builder,
-            TestWithIsolateAndZone::zone((*this).this_ as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                (*this).this_ as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
         );
         let _safepoint_table_builder = rt::guard(safepoint_table_builder);
         // Set up the fixed header slots below rbp the same way Liftoff does:
@@ -430,31 +437,22 @@ impl LiftoffFrameAlignmentTest_AlignFrameSizeAndPatchPrepareStackFrame_Test_Test
         let mut desc = CodeDesc::new();
         Assembler::GetCode(
             assm as *mut Assembler,
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                (*this).this_
-                    as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                (*this).this_ as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
             &raw mut desc,
         );
         TestingAssemblerBuffer::MakeExecutable(buffer.op_arrow());
-        let mut fn_ =
-            internal_GeneratedCode_f6563::<isize, unsafe fn() -> isize>::internal_FromBuffer_Isolate_ptr_u8_ptr_ddc55(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    (*this).this_
-                        as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-                ),
-                {
-                    let this_1 = buffer.op_arrow() as *const TestingAssemblerBuffer;
-                    TestingAssemblerBuffer::start(this_1)
-                },
-            );
-        let result = internal_GeneratedCode_f6563::<isize, unsafe fn() -> isize>::internal_Call_d48a2(&raw mut fn_);
+        let mut fn_ = <internal_GeneratedCode_f6563<isize>>::internal_FromBuffer_Isolate_ptr_u8_ptr_ddc55(
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                (*this).this_ as *const WithInternalIsolateMixin<TestWithIsolate>,
+            ),
+            {
+                let this_1 = buffer.op_arrow() as *const TestingAssemblerBuffer;
+                TestingAssemblerBuffer::start(this_1)
+            },
+        );
+        let result = <internal_GeneratedCode_f6563<isize>>::internal_Call_d48a2(&raw mut fn_);
         let allocated_bytes_below_rbp = (result & 0xFFFFFFFF) as i32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -517,7 +515,7 @@ impl LiftoffFrameAlignmentTest_AlignFrameSizeAndPatchPrepareStackFrame_Test_Test
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LiftoffFrameAlignmentTest_PushAndPopRegistersAlignment_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -554,7 +552,9 @@ pub static LiftoffFrameAlignmentTest_PushAndPopRegistersAlignment_Test_VTABLE: r
 impl LiftoffFrameAlignmentTest_PushAndPopRegistersAlignment_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const LiftoffFrameAlignmentTest_PushAndPopRegistersAlignment_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -594,11 +594,11 @@ pub static LiftoffFrameAlignmentTest_PushAndPopRegistersAlignment_Test_test_info
 
 pub unsafe fn start_LiftoffFrameAlignmentTest_PushAndPopRegistersAlignment_Test_test_info_() {
     *LiftoffFrameAlignmentTest_PushAndPopRegistersAlignment_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_fea1_cfea1);
-        string::ctor_0(t_1.p(), c"LiftoffFrameAlignmentTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LiftoffFrameAlignmentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PushAndPopRegistersAlignment".as_ptr(),
@@ -608,7 +608,7 @@ pub unsafe fn start_LiftoffFrameAlignmentTest_PushAndPopRegistersAlignment_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -620,11 +620,11 @@ pub unsafe fn start_LiftoffFrameAlignmentTest_PushAndPopRegistersAlignment_Test_
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(),
                 154,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(),
                 154,
             ),
@@ -643,7 +643,9 @@ pub unsafe fn start_LiftoffFrameAlignmentTest_PushAndPopRegistersAlignment_Test_
 impl LiftoffFrameAlignmentTest_PushAndPopRegistersAlignment_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -665,7 +667,9 @@ impl LiftoffFrameAlignmentTest_PushAndPopRegistersAlignment_Test_TestBody_Lambda
         rt::local!(assm, LiftoffAssembler);
         LiftoffAssembler::ctor(
             assm,
-            TestWithIsolateAndZone::zone((*this).this_ as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                (*this).this_ as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             TestingAssemblerBuffer::CreateView(buffer.op_arrow()),
         );
         let _assm = rt::guard(assm);
@@ -673,7 +677,9 @@ impl LiftoffFrameAlignmentTest_PushAndPopRegistersAlignment_Test_TestBody_Lambda
         rt::local!(safepoint_table_builder, SafepointTableBuilder);
         SafepointTableBuilder::ctor(
             safepoint_table_builder,
-            TestWithIsolateAndZone::zone((*this).this_ as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                (*this).this_ as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
         );
         let _safepoint_table_builder = rt::guard(safepoint_table_builder);
         MacroAssembler::EnterFrame(assm as *mut MacroAssembler, StackFrame::WASM);
@@ -702,31 +708,22 @@ impl LiftoffFrameAlignmentTest_PushAndPopRegistersAlignment_Test_TestBody_Lambda
         let mut desc = CodeDesc::new();
         Assembler::GetCode(
             assm as *mut Assembler,
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                (*this).this_
-                    as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                (*this).this_ as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
             &raw mut desc,
         );
         TestingAssemblerBuffer::MakeExecutable(buffer.op_arrow());
-        let mut fn_ =
-            internal_GeneratedCode_f6563::<isize, unsafe fn() -> isize>::internal_FromBuffer_Isolate_ptr_u8_ptr_ddc55(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    (*this).this_
-                        as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-                ),
-                {
-                    let this_1 = buffer.op_arrow() as *const TestingAssemblerBuffer;
-                    TestingAssemblerBuffer::start(this_1)
-                },
-            );
-        let result = internal_GeneratedCode_f6563::<isize, unsafe fn() -> isize>::internal_Call_d48a2(&raw mut fn_);
+        let mut fn_ = <internal_GeneratedCode_f6563<isize>>::internal_FromBuffer_Isolate_ptr_u8_ptr_ddc55(
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                (*this).this_ as *const WithInternalIsolateMixin<TestWithIsolate>,
+            ),
+            {
+                let this_1 = buffer.op_arrow() as *const TestingAssemblerBuffer;
+                TestingAssemblerBuffer::start(this_1)
+            },
+        );
+        let result = <internal_GeneratedCode_f6563<isize>>::internal_Call_d48a2(&raw mut fn_);
         let pushed_bytes = (result & 0xFFFFFFFF) as i32;
         let leftover_bytes = (result >> 48) as i32;
         {
@@ -819,7 +816,7 @@ impl LiftoffFrameAlignmentTest_PushAndPopRegistersAlignment_Test_TestBody_Lambda
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LiftoffFrameAlignmentTest_AllocateAndDeallocateStackSlotAlignment_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -856,7 +853,9 @@ pub static LiftoffFrameAlignmentTest_AllocateAndDeallocateStackSlotAlignment_Tes
 impl LiftoffFrameAlignmentTest_AllocateAndDeallocateStackSlotAlignment_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const LiftoffFrameAlignmentTest_AllocateAndDeallocateStackSlotAlignment_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -879,7 +878,9 @@ impl LiftoffFrameAlignmentTest_AllocateAndDeallocateStackSlotAlignment_Test {
                 rt::local!(assm, LiftoffAssembler);
                 LiftoffAssembler::ctor(
                     assm,
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                    ),
                     TestingAssemblerBuffer::CreateView(buffer.op_arrow()),
                 );
                 let _assm = rt::guard(assm);
@@ -902,23 +903,22 @@ impl LiftoffFrameAlignmentTest_AllocateAndDeallocateStackSlotAlignment_Test {
                 let mut desc = CodeDesc::new();
                 Assembler::GetCode(
                     assm as *mut Assembler,
-                    WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                        WithDefaultPlatformMixin<Test>,
-                        0,
-                    >(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        >,
+                    WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                        this as *const WithInternalIsolateMixin<TestWithIsolate>,
                     ),
                     &raw mut desc,
                 );
                 TestingAssemblerBuffer::MakeExecutable(buffer.op_arrow());
-                let mut fn_ = internal_GeneratedCode_f6563::<isize, unsafe fn() -> isize>::internal_FromBuffer_Isolate_ptr_u8_ptr_ddc55(WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>), {
-                    let this_2 = buffer.op_arrow() as *const TestingAssemblerBuffer;
-                    TestingAssemblerBuffer::start(this_2)
-                });
-                let result =
-                    internal_GeneratedCode_f6563::<isize, unsafe fn() -> isize>::internal_Call_d48a2(&raw mut fn_);
+                let mut fn_ = <internal_GeneratedCode_f6563<isize>>::internal_FromBuffer_Isolate_ptr_u8_ptr_ddc55(
+                    WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                        this as *const WithInternalIsolateMixin<TestWithIsolate>,
+                    ),
+                    {
+                        let this_2 = buffer.op_arrow() as *const TestingAssemblerBuffer;
+                        TestingAssemblerBuffer::start(this_2)
+                    },
+                );
+                let result = <internal_GeneratedCode_f6563<isize>>::internal_Call_d48a2(&raw mut fn_);
                 let allocated_bytes = (result & 0xFFFFFFFF) as i32;
                 let leftover_bytes = (result >> 48) as i32;
                 {
@@ -985,11 +985,11 @@ pub static LiftoffFrameAlignmentTest_AllocateAndDeallocateStackSlotAlignment_Tes
 
 pub unsafe fn start_LiftoffFrameAlignmentTest_AllocateAndDeallocateStackSlotAlignment_Test_test_info_() {
     *LiftoffFrameAlignmentTest_AllocateAndDeallocateStackSlotAlignment_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_d74a_cd74a);
-        string::ctor_0(t_1.p(), c"LiftoffFrameAlignmentTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LiftoffFrameAlignmentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllocateAndDeallocateStackSlotAlignment".as_ptr(),
@@ -999,7 +999,7 @@ pub unsafe fn start_LiftoffFrameAlignmentTest_AllocateAndDeallocateStackSlotAlig
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1011,11 +1011,11 @@ pub unsafe fn start_LiftoffFrameAlignmentTest_AllocateAndDeallocateStackSlotAlig
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(),
                 222,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(),
                 222,
             ),
@@ -1034,6 +1034,8 @@ pub unsafe fn start_LiftoffFrameAlignmentTest_AllocateAndDeallocateStackSlotAlig
 impl LiftoffFrameAlignmentTest_AllocateAndDeallocateStackSlotAlignment_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }

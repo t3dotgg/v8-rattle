@@ -54,7 +54,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::api::api::{RegisterExtension, Utils, ValidateCallbackInfo_Value};
 use crate::src::base::logging::{CmpEQImpl_usize_usize, V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::base::strings::SNPrintF;
@@ -64,14 +64,14 @@ use crate::src::flags::flags::{FlagValue, v8_flags};
 use crate::src::objects::abstract_code::AbstractCode;
 use crate::src::objects::casting::internal_Cast_Tagged_Object_SourceLocation_520_19179;
 use crate::src::objects::js_function::JSFunction;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::profiler::tick_sample::TickSample;
 use crate::test_::unittests::api::api_test_utils::{CompileRun, v8_int, v8_str};
 use crate::test_::unittests::copies::lib::__memory::unique_ptr::make_unique_TraceExtension_0;
 use crate::test_::unittests::copies::src::base::logging::CmpGTImpl_u16_u32;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::internal_GetTypeId_TestWithIsolate_417_8eb79;
 use crate::test_::unittests::logging::trace_extension::TraceExtension;
-use crate::test_::unittests::test_utils::{WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithDefaultPlatformMixin, WithIsolateMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -109,7 +109,7 @@ pub static NewTraceContext_registered: rt::Global<bool> = rt::Global::zeroed();
 pub static NewTraceContext_registered_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 pub unsafe fn IsAddressWithinFuncCode(
-    function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
+    function: internal_Tagged_c3d49<JSFunction>,
     isolate: *mut crate::src::execution::isolate::Isolate,
     addr: *mut rt::c_void,
 ) -> bool {
@@ -238,7 +238,7 @@ pub unsafe fn CreateFramePointerGrabberConstructor(context: Local<Context>, cons
 pub unsafe fn CreateTraceCallerFunction(context: Local<Context>, func_name: *const i8, trace_func_name: *const i8) {
     rt::local!(trace_call_buf, __Cr_array_b7f31<i8, 256>);
     SNPrintF(
-        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<256>(trace_call_buf),
+        <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<256>(trace_call_buf),
         c"function %s() {  fp = new FPGrabber();  %s(fp.low_bits, fp.high_bits);}".as_ptr(),
         rt::va!(func_name, trace_func_name),
     );
@@ -256,7 +256,7 @@ pub unsafe fn CreateTraceCallerFunction(context: Local<Context>, func_name: *con
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LogStackTracerTest_CFromJSStackTrace_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -291,9 +291,7 @@ pub static LogStackTracerTest_CFromJSStackTrace_Test_VTABLE: rt::Const<(
 impl LogStackTracerTest_CFromJSStackTrace_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const LogStackTracerTest_CFromJSStackTrace_Test_VTABLE.0.0.slots as *const rt::Table;
         // This test verifies that stack tracing works when called during
@@ -308,11 +306,11 @@ impl LogStackTracerTest_CFromJSStackTrace_Test {
         rt::local!(sample, TickSample);
         TickSample::ctor(sample);
         TraceExtension::InitTraceEnv(sample);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
-        let context = NewTraceContext(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let context = NewTraceContext(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         ));
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
@@ -343,9 +341,7 @@ impl LogStackTracerTest_CFromJSStackTrace_Test {
         rt::check!(
             IsAddressWithinFuncCode_Local_Context(
                 context,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 c"JSFuncDoTrace".as_ptr(),
                 *(&raw mut (*sample).stack as *mut *mut rt::c_void).offset(base as isize)
             ),
@@ -355,9 +351,7 @@ impl LogStackTracerTest_CFromJSStackTrace_Test {
         rt::check!(
             IsAddressWithinFuncCode_Local_Context(
                 context,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 c"JSTrace".as_ptr(),
                 *(&raw mut (*sample).stack as *mut *mut rt::c_void).offset(base.wrapping_add(1) as isize)
             ),
@@ -370,32 +364,55 @@ impl LogStackTracerTest_CFromJSStackTrace_Test {
 pub static LogStackTracerTest_CFromJSStackTrace_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_LogStackTracerTest_CFromJSStackTrace_Test_test_info_() {
-    *LogStackTracerTest_CFromJSStackTrace_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_3533);
-        string::ctor_0(t_1.p(), c"LogStackTracerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"CFromJSStackTrace".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/logging/log-stack-tracer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 159);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/logging/log-stack-tracer-unittest.cc".as_ptr(), 159), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/logging/log-stack-tracer-unittest.cc".as_ptr(), 159), unique_ptr_3533::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<LogStackTracerTest_CFromJSStackTrace_Test>>(TestFactoryImpl::<LogStackTracerTest_CFromJSStackTrace_Test>::internal_new_aa88f());
-            t_4.live()
-        }) as *mut TestFactoryBase)
-    };
+    *LogStackTracerTest_CFromJSStackTrace_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_3533);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"LogStackTracerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"CFromJSStackTrace".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/logging/log-stack-tracer-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        159,
+                    );
+                    t_2.live()
+                },
+                internal_GetTypeId_TestWithIsolate_417_8eb79(),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/logging/log-stack-tracer-unittest.cc".as_ptr(),
+                    159,
+                ),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/logging/log-stack-tracer-unittest.cc".as_ptr(),
+                    159,
+                ),
+                unique_ptr_3533::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<LogStackTracerTest_CFromJSStackTrace_Test>>(
+                        TestFactoryImpl::<LogStackTracerTest_CFromJSStackTrace_Test>::internal_new_aa88f(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl LogStackTracerTest_CFromJSStackTrace_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// This test verifies that stack tracing works when called during
@@ -406,7 +423,7 @@ impl LogStackTracerTest_CFromJSStackTrace_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LogStackTracerTest_PureJSStackTrace_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -441,9 +458,7 @@ pub static LogStackTracerTest_PureJSStackTrace_Test_VTABLE: rt::Const<(
 impl LogStackTracerTest_PureJSStackTrace_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const LogStackTracerTest_PureJSStackTrace_Test_VTABLE.0.0.slots as *const rt::Table;
         // This test verifies that stack tracing works when called during
@@ -460,11 +475,11 @@ impl LogStackTracerTest_PureJSStackTrace_Test {
         rt::local!(sample, TickSample);
         TickSample::ctor(sample);
         TraceExtension::InitTraceEnv(sample);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
-        let context = NewTraceContext(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let context = NewTraceContext(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         ));
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
@@ -497,9 +512,7 @@ impl LogStackTracerTest_PureJSStackTrace_Test {
         rt::check!(
             IsAddressWithinFuncCode_Local_Context(
                 context,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 c"JSTrace".as_ptr(),
                 *(&raw mut (*sample).stack as *mut *mut rt::c_void).offset(base as isize)
             ),
@@ -509,9 +522,7 @@ impl LogStackTracerTest_PureJSStackTrace_Test {
         rt::check!(
             IsAddressWithinFuncCode_Local_Context(
                 context,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 c"OuterJSTrace".as_ptr(),
                 *(&raw mut (*sample).stack as *mut *mut rt::c_void).offset(base.wrapping_add(1) as isize)
             ),
@@ -525,31 +536,53 @@ pub static LogStackTracerTest_PureJSStackTrace_Test_test_info_: rt::Late<*mut Te
 
 pub unsafe fn start_LogStackTracerTest_PureJSStackTrace_Test_test_info_() {
     *LogStackTracerTest_PureJSStackTrace_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8b34);
-        string::ctor_0(t_1.p(), c"LogStackTracerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"PureJSStackTrace".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/logging/log-stack-tracer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 207);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/logging/log-stack-tracer-unittest.cc".as_ptr(), 207), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/logging/log-stack-tracer-unittest.cc".as_ptr(), 207), unique_ptr_8b34::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<LogStackTracerTest_PureJSStackTrace_Test>>(TestFactoryImpl::<LogStackTracerTest_PureJSStackTrace_Test>::internal_new_fc9bada89cc19c8c());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LogStackTracerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"PureJSStackTrace".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/logging/log-stack-tracer-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    207,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/logging/log-stack-tracer-unittest.cc".as_ptr(),
+                207,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/logging/log-stack-tracer-unittest.cc".as_ptr(),
+                207,
+            ),
+            unique_ptr_8b34::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LogStackTracerTest_PureJSStackTrace_Test>>(
+                    TestFactoryImpl::<LogStackTracerTest_PureJSStackTrace_Test>::internal_new_fc9bada89cc19c8c(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl LogStackTracerTest_PureJSStackTrace_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 pub unsafe fn CFuncDoTrace(dummy_param: u8) {
@@ -572,7 +605,7 @@ pub unsafe fn CFunc(depth: i32) -> i32 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LogStackTracerTest_PureCStackTrace_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -607,9 +640,7 @@ pub static LogStackTracerTest_PureCStackTrace_Test_VTABLE: rt::Const<(
 impl LogStackTracerTest_PureCStackTrace_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const LogStackTracerTest_PureCStackTrace_Test_VTABLE.0.0.slots as *const rt::Table;
         // This test verifies that stack tracing doesn't crash when called on
@@ -621,11 +652,11 @@ impl LogStackTracerTest_PureCStackTrace_Test {
         rt::local!(sample, TickSample);
         TickSample::ctor(sample);
         TraceExtension::InitTraceEnv(sample);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
-        let context = NewTraceContext(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let context = NewTraceContext(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         ));
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
@@ -639,38 +670,61 @@ impl LogStackTracerTest_PureCStackTrace_Test {
 pub static LogStackTracerTest_PureCStackTrace_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_LogStackTracerTest_PureCStackTrace_Test_test_info_() {
-    *LogStackTracerTest_PureCStackTrace_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_5c0b);
-        string::ctor_0(t_1.p(), c"LogStackTracerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"PureCStackTrace".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/logging/log-stack-tracer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 281);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/logging/log-stack-tracer-unittest.cc".as_ptr(), 281), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/logging/log-stack-tracer-unittest.cc".as_ptr(), 281), unique_ptr_5c0b::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<LogStackTracerTest_PureCStackTrace_Test>>(TestFactoryImpl::<LogStackTracerTest_PureCStackTrace_Test>::internal_new_19a54());
-            t_4.live()
-        }) as *mut TestFactoryBase)
-    };
+    *LogStackTracerTest_PureCStackTrace_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_5c0b);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"LogStackTracerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"PureCStackTrace".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/logging/log-stack-tracer-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        281,
+                    );
+                    t_2.live()
+                },
+                internal_GetTypeId_TestWithIsolate_417_8eb79(),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/logging/log-stack-tracer-unittest.cc".as_ptr(),
+                    281,
+                ),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/logging/log-stack-tracer-unittest.cc".as_ptr(),
+                    281,
+                ),
+                unique_ptr_5c0b::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<LogStackTracerTest_PureCStackTrace_Test>>(
+                        TestFactoryImpl::<LogStackTracerTest_PureCStackTrace_Test>::internal_new_19a54(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl LogStackTracerTest_PureCStackTrace_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LogStackTracerTest_JsEntrySp_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -705,19 +759,17 @@ pub static LogStackTracerTest_JsEntrySp_Test_VTABLE: rt::Const<
 impl LogStackTracerTest_JsEntrySp_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const LogStackTracerTest_JsEntrySp_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
-        let context = NewTraceContext(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let context = NewTraceContext(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         ));
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
@@ -736,29 +788,52 @@ pub static LogStackTracerTest_JsEntrySp_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_LogStackTracerTest_JsEntrySp_Test_test_info_() {
     *LogStackTracerTest_JsEntrySp_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_677e);
-        string::ctor_0(t_1.p(), c"LogStackTracerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"JsEntrySp".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/logging/log-stack-tracer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 291);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/logging/log-stack-tracer-unittest.cc".as_ptr(), 291), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/logging/log-stack-tracer-unittest.cc".as_ptr(), 291), unique_ptr_677e::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<LogStackTracerTest_JsEntrySp_Test>>(TestFactoryImpl::<LogStackTracerTest_JsEntrySp_Test>::internal_new_be5d3());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LogStackTracerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"JsEntrySp".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/logging/log-stack-tracer-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    291,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/logging/log-stack-tracer-unittest.cc".as_ptr(),
+                291,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/logging/log-stack-tracer-unittest.cc".as_ptr(),
+                291,
+            ),
+            unique_ptr_677e::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LogStackTracerTest_JsEntrySp_Test>>(TestFactoryImpl::<
+                    LogStackTracerTest_JsEntrySp_Test,
+                >::internal_new_be5d3(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl LogStackTracerTest_JsEntrySp_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }

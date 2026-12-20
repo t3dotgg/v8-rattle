@@ -175,6 +175,12 @@ pub struct Stack {
     pub static_stack_: [u8; Stack::kStaticStackSize],
     pub thread_local_: Stack_ThreadLocal,
 }
+// It's at least double the slack size to ensure that we have a bit of
+// breathing room before NativeRegExpMacroAssembler::GrowStack must be
+// called.
+const _: () = assert!(Stack::kStaticStackSize >= (2 * Stack::kStackLimitSlackSize) as usize);
+const _: () = assert!(Stack::kStaticStackSize <= Stack::kMaximumStackSize);
+const _: () = assert!(Stack::kMinimumDynamicStackSize == 2 * Stack::kStaticStackSize);
 
 impl Stack {
     pub const kSlotSize: i32 = kInt32Size;

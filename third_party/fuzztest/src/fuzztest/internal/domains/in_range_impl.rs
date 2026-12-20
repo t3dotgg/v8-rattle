@@ -23,7 +23,7 @@ use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__vector::vector::{__Cr_vector_a38e9, vector_BigO, vector_JsType, vector_i32, vector_i8};
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
 use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
 use crate::lib::third_party::abseil_cpp::absl::random::bit_gen_ref::BitGenRef;
@@ -265,8 +265,8 @@ impl InRangeImpl<i8> {
         }
         // We cannot just absl::StrCat() the error message, because it doesn't
         // accept some types (like char).
-        rt::local!(error_message, string);
-        string::ctor(error_message);
+        rt::local!(error_message, basic_string<i8>);
+        <basic_string<i8>>::ctor(error_message);
         let _error_message = rt::guard(error_message);
         Format(FormatRawSink::new_string_void(error_message), &FormatSpecTemplate::new(c"The value ".as_ptr()));
         PrintValue_InRangeImpl_i8(
@@ -292,7 +292,7 @@ impl InRangeImpl<i8> {
         Format(FormatRawSink::new_string_void(error_message), &FormatSpecTemplate::new(c")".as_ptr()));
         InvalidArgumentError(
             ret,
-            string::to_string_view(error_message),
+            <basic_string<i8>>::to_string_view(error_message),
             SourceLocation::current(
                 rt::zeroed!(SourceLocation_PrivateTag),
                 189,
@@ -518,8 +518,8 @@ impl InRangeImpl<i32> {
         }
         // We cannot just absl::StrCat() the error message, because it doesn't
         // accept some types (like char).
-        rt::local!(error_message, string);
-        string::ctor(error_message);
+        rt::local!(error_message, basic_string<i8>);
+        <basic_string<i8>>::ctor(error_message);
         let _error_message = rt::guard(error_message);
         Format(FormatRawSink::new_string_void(error_message), &FormatSpecTemplate::new(c"The value ".as_ptr()));
         PrintValue_InRangeImpl_i32(
@@ -545,7 +545,7 @@ impl InRangeImpl<i32> {
         Format(FormatRawSink::new_string_void(error_message), &FormatSpecTemplate::new(c")".as_ptr()));
         InvalidArgumentError(
             ret,
-            string::to_string_view(error_message),
+            <basic_string<i8>>::to_string_view(error_message),
             SourceLocation::current(
                 rt::zeroed!(SourceLocation_PrivateTag),
                 189,
@@ -764,8 +764,8 @@ impl InRangeImpl<u8> {
         }
         // We cannot just absl::StrCat() the error message, because it doesn't
         // accept some types (like char).
-        rt::local!(error_message, string);
-        string::ctor(error_message);
+        rt::local!(error_message, basic_string<i8>);
+        <basic_string<i8>>::ctor(error_message);
         let _error_message = rt::guard(error_message);
         Format(FormatRawSink::new_string_void(error_message), &FormatSpecTemplate::new(c"The value ".as_ptr()));
         PrintValue_InRangeImpl_u8(
@@ -791,7 +791,7 @@ impl InRangeImpl<u8> {
         Format(FormatRawSink::new_string_void(error_message), &FormatSpecTemplate::new(c")".as_ptr()));
         InvalidArgumentError(
             ret,
-            string::to_string_view(error_message),
+            <basic_string<i8>>::to_string_view(error_message),
             SourceLocation::current(
                 rt::zeroed!(SourceLocation_PrivateTag),
                 189,
@@ -1010,8 +1010,8 @@ impl InRangeImpl<u32> {
         }
         // We cannot just absl::StrCat() the error message, because it doesn't
         // accept some types (like char).
-        rt::local!(error_message, string);
-        string::ctor(error_message);
+        rt::local!(error_message, basic_string<i8>);
+        <basic_string<i8>>::ctor(error_message);
         let _error_message = rt::guard(error_message);
         Format(FormatRawSink::new_string_void(error_message), &FormatSpecTemplate::new(c"The value ".as_ptr()));
         PrintValue_InRangeImpl_u32(
@@ -1037,7 +1037,7 @@ impl InRangeImpl<u32> {
         Format(FormatRawSink::new_string_void(error_message), &FormatSpecTemplate::new(c")".as_ptr()));
         InvalidArgumentError(
             ret,
-            string::to_string_view(error_message),
+            <basic_string<i8>>::to_string_view(error_message),
             SourceLocation::current(
                 rt::zeroed!(SourceLocation_PrivateTag),
                 189,

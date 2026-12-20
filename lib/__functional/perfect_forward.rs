@@ -18,12 +18,12 @@ use crate::src::wasm::value_type::CanonicalValueType;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __perfect_forward_impl<_BoundArgs1, T> {
+pub struct __perfect_forward_impl<_BoundArgs1, T = __Cr___tuple_impl_03b83> {
     pub __bound_args_: __Cr_tuple_273e7<rt::MemberFn, _BoundArgs1, T>,
     pub _of: std::marker::PhantomData<_BoundArgs1>,
 }
 
-impl __perfect_forward_impl<*const TypeCanonicalizer_CanonicalEquality, __Cr___tuple_impl_03b83> {
+impl __perfect_forward_impl<*const TypeCanonicalizer_CanonicalEquality> {
     #[inline]
     pub unsafe fn new(
         __bound_args: *mut rt::MemberFn,

@@ -104,12 +104,12 @@ impl<Derived: Copy> BitFieldGroup<Derived, u32> {
 
     #[inline]
     pub unsafe fn internal_get_const_64_fa84f<const N: i32, const M: u32>(self) -> bool {
-        BitField::<bool, N, 1, u32>::base_decode_u32_37bc9::<M>(self.value_)
+        <BitField<bool, N, 1>>::base_decode_u32_37bc9::<M>(self.value_)
     }
 
     #[inline]
     pub unsafe fn internal_get_const_64_83e79<const N: i32, const M: i32, const K: u32, const L: i32>(self) -> i32 {
-        BitField::<i32, N, M, u32>::base_decode_u32_94e85::<K, L>(self.value_)
+        <BitField<i32, N, M>>::base_decode_u32_94e85::<K, L>(self.value_)
     }
 
     #[inline]
@@ -119,7 +119,7 @@ impl<Derived: Copy> BitFieldGroup<Derived, u32> {
 
     #[inline]
     pub unsafe fn internal_get_const_64_83407<const N: i32, const M: i32, const K: u32, const L: i32>(self) -> u8 {
-        BitField::<u8, N, M, u32>::base_decode_u32_b9b77::<K, L>(self.value_)
+        <BitField<u8, N, M>>::base_decode_u32_b9b77::<K, L>(self.value_)
     }
 }
 
@@ -182,7 +182,7 @@ impl BitFieldGroup<FeedbackVector_OsrState, u8> {
 impl BitFieldGroup<FunctionTemplateInfo_Flags, u32> {
     #[inline]
     pub unsafe fn internal_get_const_64_97d37<const N: i32, const M: u32, const K: i32>(self) -> InstanceType {
-        BitField::<InstanceType, N, 12, u32>::base_decode_u32_0ffa9::<M, K>(self.value_)
+        <BitField<InstanceType, N, 12>>::base_decode_u32_0ffa9::<M, K>(self.value_)
     }
 
     #[inline]
@@ -190,7 +190,7 @@ impl BitFieldGroup<FunctionTemplateInfo_Flags, u32> {
         self,
         value: bool,
     ) -> FunctionTemplateInfo_Flags {
-        FunctionTemplateInfo_Flags::new(BitField::<bool, N, 1, u32>::update_u32_bool::<M, K>(self.value_, value))
+        FunctionTemplateInfo_Flags::new(<BitField<bool, N, 1>>::update_u32_bool::<M, K>(self.value_, value))
     }
 
     #[inline]
@@ -198,7 +198,7 @@ impl BitFieldGroup<FunctionTemplateInfo_Flags, u32> {
         self,
         value: InstanceType,
     ) -> FunctionTemplateInfo_Flags {
-        FunctionTemplateInfo_Flags::new(BitField::<InstanceType, N, 12, u32>::update_u32_InstanceType::<M, K>(
+        FunctionTemplateInfo_Flags::new(<BitField<InstanceType, N, 12>>::update_u32_InstanceType::<M, K>(
             self.value_,
             value,
         ))
@@ -208,7 +208,7 @@ impl BitFieldGroup<FunctionTemplateInfo_Flags, u32> {
 impl BitFieldGroup<JSArrayBuffer_Bits, u32> {
     #[inline]
     pub unsafe fn internal_get_const_64_97a2b<T: Copy, const N: i32, const M: u32>(self) -> StrongAlias<T, bool> {
-        BitField::<StrongAlias<T, bool>, N, 1, u32>::base_decode_u32_e93b5::<M>(self.value_)
+        <BitField<StrongAlias<T, bool>, N, 1>>::base_decode_u32_e93b5::<M>(self.value_)
     }
 
     #[inline]
@@ -216,7 +216,7 @@ impl BitFieldGroup<JSArrayBuffer_Bits, u32> {
         self,
         value: bool,
     ) -> JSArrayBuffer_Bits {
-        JSArrayBuffer_Bits::new(BitField::<bool, N, 1, u32>::update_u32_bool::<M, K>(self.value_, value))
+        JSArrayBuffer_Bits::new(<BitField<bool, N, 1>>::update_u32_bool::<M, K>(self.value_, value))
     }
 
     #[inline]
@@ -224,7 +224,7 @@ impl BitFieldGroup<JSArrayBuffer_Bits, u32> {
         self,
         value: StrongAlias<T, bool>,
     ) -> JSArrayBuffer_Bits {
-        JSArrayBuffer_Bits::new(BitField::<StrongAlias<T, bool>, N, 1, u32>::base_update_u32_T_21f09::<M, K>(
+        JSArrayBuffer_Bits::new(<BitField<StrongAlias<T, bool>, N, 1>>::base_update_u32_T_21f09::<M, K>(
             self.value_,
             value,
         ))
@@ -255,7 +255,7 @@ impl BitFieldGroup<AccessorInfo_Flags, u32> {
         self,
         value: bool,
     ) -> AccessorInfo_Flags {
-        AccessorInfo_Flags::new_u32(BitField::<bool, N, 1, u32>::update_u32_bool::<M, K>(self.value_, value))
+        AccessorInfo_Flags::new_u32(<BitField<bool, N, 1>>::update_u32_bool::<M, K>(self.value_, value))
     }
 
     #[inline]
@@ -263,7 +263,7 @@ impl BitFieldGroup<AccessorInfo_Flags, u32> {
         self,
         value: SideEffectType,
     ) -> AccessorInfo_Flags {
-        AccessorInfo_Flags::new_u32(BitField::<SideEffectType, N, 2, u32>::base_update_u32_T_5b0e5::<M, K>(
+        AccessorInfo_Flags::new_u32(<BitField<SideEffectType, N, 2>>::base_update_u32_T_5b0e5::<M, K>(
             self.value_,
             value,
         ))
@@ -284,7 +284,7 @@ impl BitFieldGroup<BytecodeArray_CoverageFlags, u32> {
         self,
         value: bool,
     ) -> BytecodeArray_CoverageFlags {
-        BytecodeArray_CoverageFlags::new_u32(BitField::<bool, N, 1, u32>::update_u32_bool::<M, K>(self.value_, value))
+        BytecodeArray_CoverageFlags::new_u32(<BitField<bool, N, 1>>::update_u32_bool::<M, K>(self.value_, value))
     }
 }
 
@@ -304,7 +304,7 @@ impl BitFieldGroup<DebugInfo_DebuggerHints, u32> {
         self,
         value: bool,
     ) -> DebugInfo_DebuggerHints {
-        DebugInfo_DebuggerHints::new(BitField::<bool, N, 1, u32>::update_u32_bool::<M, K>(self.value_, value))
+        DebugInfo_DebuggerHints::new(<BitField<bool, N, 1>>::update_u32_bool::<M, K>(self.value_, value))
     }
 
     #[inline]
@@ -318,7 +318,7 @@ impl BitFieldGroup<DebugInfo_DebuggerHints, u32> {
         self,
         value: i32,
     ) -> DebugInfo_DebuggerHints {
-        DebugInfo_DebuggerHints::new(BitField::<i32, N, M, u32>::update_u32_i32::<K, L, N2>(self.value_, value))
+        DebugInfo_DebuggerHints::new(<BitField<i32, N, M>>::update_u32_i32::<K, L, N2>(self.value_, value))
     }
 }
 
@@ -328,7 +328,7 @@ impl BitFieldGroup<DebugInfo_Flags, u32> {
         self,
         value: bool,
     ) -> DebugInfo_Flags {
-        DebugInfo_Flags::new(BitField::<bool, N, 1, u32>::update_u32_bool::<M, K>(self.value_, value))
+        DebugInfo_Flags::new(<BitField<bool, N, 1>>::update_u32_bool::<M, K>(self.value_, value))
     }
 }
 
@@ -376,7 +376,7 @@ impl BitFieldGroup<InterceptorInfo_Flags, u32> {
         self,
         value: bool,
     ) -> InterceptorInfo_Flags {
-        InterceptorInfo_Flags::new_u32(BitField::<bool, N, 1, u32>::update_u32_bool::<M, K>(self.value_, value))
+        InterceptorInfo_Flags::new_u32(<BitField<bool, N, 1>>::update_u32_bool::<M, K>(self.value_, value))
     }
 }
 
@@ -386,7 +386,7 @@ impl BitFieldGroup<IrRegExpData_Bits, u32> {
         self,
         value: bool,
     ) -> IrRegExpData_Bits {
-        IrRegExpData_Bits::new_u32(BitField::<bool, N, 1, u32>::update_u32_bool::<M, K>(self.value_, value))
+        IrRegExpData_Bits::new_u32(<BitField<bool, N, 1>>::update_u32_bool::<M, K>(self.value_, value))
     }
 }
 
@@ -396,7 +396,7 @@ impl BitFieldGroup<JSArrayBufferView_Bits, u32> {
         self,
         value: bool,
     ) -> JSArrayBufferView_Bits {
-        JSArrayBufferView_Bits::new(BitField::<bool, N, 1, u32>::update_u32_bool::<M, K>(self.value_, value))
+        JSArrayBufferView_Bits::new(<BitField<bool, N, 1>>::update_u32_bool::<M, K>(self.value_, value))
     }
 }
 
@@ -423,7 +423,7 @@ impl BitFieldGroup<JSDateTimeFormat_Flags, u32> {
         self,
         value: i32,
     ) -> JSDateTimeFormat_Flags {
-        JSDateTimeFormat_Flags::new(BitField::<i32, N, 3, u32>::base_update_u32_T_5b0e5::<M, K>(self.value_, value))
+        JSDateTimeFormat_Flags::new(<BitField<i32, N, 3>>::base_update_u32_T_5b0e5::<M, K>(self.value_, value))
     }
 }
 
@@ -433,7 +433,7 @@ impl BitFieldGroup<JSDisplayNames_Flags, u32> {
         self,
         value: i32,
     ) -> JSDisplayNames_Flags {
-        JSDisplayNames_Flags::new(BitField::<i32, N, M, u32>::base_update_u32_T_5b0e5::<K, L>(self.value_, value))
+        JSDisplayNames_Flags::new(<BitField<i32, N, M>>::base_update_u32_T_5b0e5::<K, L>(self.value_, value))
     }
 }
 
@@ -443,7 +443,7 @@ impl BitFieldGroup<JSDisposableStackBase_Status, u32> {
         self,
         value: bool,
     ) -> JSDisposableStackBase_Status {
-        JSDisposableStackBase_Status::new(BitField::<bool, N, 1, u32>::update_u32_bool::<M, K>(self.value_, value))
+        JSDisposableStackBase_Status::new(<BitField<bool, N, 1>>::update_u32_bool::<M, K>(self.value_, value))
     }
 
     #[inline]
@@ -479,10 +479,10 @@ impl BitFieldGroup<JSDurationFormat_DisplayFlags, u32> {
         self,
         value: JSDurationFormat_Display,
     ) -> JSDurationFormat_DisplayFlags {
-        JSDurationFormat_DisplayFlags::new(BitField::<JSDurationFormat_Display, N, 1, u32>::base_update_u32_T_5b0e5::<
-            M,
-            K,
-        >(self.value_, value))
+        JSDurationFormat_DisplayFlags::new(<BitField<JSDurationFormat_Display, N, 1>>::base_update_u32_T_5b0e5::<M, K>(
+            self.value_,
+            value,
+        ))
     }
 }
 
@@ -492,10 +492,7 @@ impl BitFieldGroup<JSDurationFormat_StyleFlags, u32> {
         self,
         value: i32,
     ) -> JSDurationFormat_StyleFlags {
-        JSDurationFormat_StyleFlags::new(BitField::<i32, N, M, u32>::base_update_u32_T_5b0e5::<K, L>(
-            self.value_,
-            value,
-        ))
+        JSDurationFormat_StyleFlags::new(<BitField<i32, N, M>>::base_update_u32_T_5b0e5::<K, L>(self.value_, value))
     }
 }
 
@@ -518,7 +515,7 @@ impl BitFieldGroup<JSListFormat_Flags, u32> {
         self,
         value: i32,
     ) -> JSListFormat_Flags {
-        JSListFormat_Flags::new(BitField::<i32, N, 2, u32>::base_update_u32_T_5b0e5::<M, K>(self.value_, value))
+        JSListFormat_Flags::new(<BitField<i32, N, 2>>::base_update_u32_T_5b0e5::<M, K>(self.value_, value))
     }
 }
 
@@ -538,7 +535,7 @@ impl BitFieldGroup<JSPromise_Flags, u32> {
         self,
         value: bool,
     ) -> JSPromise_Flags {
-        JSPromise_Flags::new_u32(BitField::<bool, N, 1, u32>::update_u32_bool::<M, K>(self.value_, value))
+        JSPromise_Flags::new_u32(<BitField<bool, N, 1>>::update_u32_bool::<M, K>(self.value_, value))
     }
 
     #[inline]
@@ -642,7 +639,7 @@ impl BitFieldGroup<Map_Bits3, u32> {
         self,
         value: bool,
     ) -> Map_Bits3 {
-        Map_Bits3::new_u32(BitField::<bool, N, 1, u32>::update_u32_bool::<M, K>(self.value_, value))
+        Map_Bits3::new_u32(<BitField<bool, N, 1>>::update_u32_bool::<M, K>(self.value_, value))
     }
 
     #[inline]
@@ -656,7 +653,7 @@ impl BitFieldGroup<Map_Bits3, u32> {
         self,
         value: i32,
     ) -> Map_Bits3 {
-        Map_Bits3::new_u32(BitField::<i32, N, M, u32>::update_u32_i32::<K, L, N2>(self.value_, value))
+        Map_Bits3::new_u32(<BitField<i32, N, M>>::update_u32_i32::<K, L, N2>(self.value_, value))
     }
 }
 
@@ -695,7 +692,7 @@ impl BitFieldGroup<ObjectTemplateInfo_Flags, u32> {
         self,
         value: bool,
     ) -> ObjectTemplateInfo_Flags {
-        ObjectTemplateInfo_Flags::new(BitField::<bool, N, 1, u32>::update_u32_bool::<M, K>(self.value_, value))
+        ObjectTemplateInfo_Flags::new(<BitField<bool, N, 1>>::update_u32_bool::<M, K>(self.value_, value))
     }
 
     #[inline]
@@ -714,10 +711,7 @@ impl BitFieldGroup<PropertyDescriptorObject_Flags, u32> {
         self,
         value: bool,
     ) -> PropertyDescriptorObject_Flags {
-        PropertyDescriptorObject_Flags::new_u32(BitField::<bool, N, 1, u32>::update_u32_bool::<M, K>(
-            self.value_,
-            value,
-        ))
+        PropertyDescriptorObject_Flags::new_u32(<BitField<bool, N, 1>>::update_u32_bool::<M, K>(self.value_, value))
     }
 }
 
@@ -737,7 +731,7 @@ impl BitFieldGroup<ScopeInfo_Flags, u32> {
         self,
         value: bool,
     ) -> ScopeInfo_Flags {
-        ScopeInfo_Flags::new_u32(BitField::<bool, N, 1, u32>::update_u32_bool::<M, K>(self.value_, value))
+        ScopeInfo_Flags::new_u32(<BitField<bool, N, 1>>::update_u32_bool::<M, K>(self.value_, value))
     }
 
     #[inline]
@@ -745,7 +739,7 @@ impl BitFieldGroup<ScopeInfo_Flags, u32> {
         self,
         value: u8,
     ) -> ScopeInfo_Flags {
-        ScopeInfo_Flags::new_u32(BitField::<u8, N, M, u32>::base_update_u32_T_a3d73::<K, L>(self.value_, value))
+        ScopeInfo_Flags::new_u32(<BitField<u8, N, M>>::base_update_u32_T_a3d73::<K, L>(self.value_, value))
     }
 
     #[inline]
@@ -753,7 +747,7 @@ impl BitFieldGroup<ScopeInfo_Flags, u32> {
         self,
         value: VariableAllocationInfo,
     ) -> ScopeInfo_Flags {
-        ScopeInfo_Flags::new_u32(BitField::<VariableAllocationInfo, N, 2, u32>::base_update_u32_T_5b0e5::<M, K>(
+        ScopeInfo_Flags::new_u32(<BitField<VariableAllocationInfo, N, 2>>::base_update_u32_T_5b0e5::<M, K>(
             self.value_,
             value,
         ))
@@ -774,7 +768,7 @@ impl BitFieldGroup<Script_Flags, u32> {
         self,
         value: bool,
     ) -> Script_Flags {
-        Script_Flags::new_u32(BitField::<bool, N, 1, u32>::update_u32_bool::<M, K>(self.value_, value))
+        Script_Flags::new_u32(<BitField<bool, N, 1>>::update_u32_bool::<M, K>(self.value_, value))
     }
 
     #[inline]
@@ -782,7 +776,7 @@ impl BitFieldGroup<Script_Flags, u32> {
         self,
         value: i32,
     ) -> Script_Flags {
-        Script_Flags::new_u32(BitField::<i32, N, M, u32>::base_update_u32_T_5b0e5::<K, L>(self.value_, value))
+        Script_Flags::new_u32(<BitField<i32, N, M>>::base_update_u32_T_5b0e5::<K, L>(self.value_, value))
     }
 
     #[inline]
@@ -809,7 +803,7 @@ impl BitFieldGroup<SharedFunctionInfo_Flags, u32> {
         self,
         value: bool,
     ) -> SharedFunctionInfo_Flags {
-        SharedFunctionInfo_Flags::new_u32(BitField::<bool, N, 1, u32>::update_u32_bool::<M, K>(self.value_, value))
+        SharedFunctionInfo_Flags::new_u32(<BitField<bool, N, 1>>::update_u32_bool::<M, K>(self.value_, value))
     }
 
     #[inline]
@@ -817,10 +811,7 @@ impl BitFieldGroup<SharedFunctionInfo_Flags, u32> {
         self,
         value: u8,
     ) -> SharedFunctionInfo_Flags {
-        SharedFunctionInfo_Flags::new_u32(BitField::<u8, N, M, u32>::base_update_u32_T_a3d73::<K, L>(
-            self.value_,
-            value,
-        ))
+        SharedFunctionInfo_Flags::new_u32(<BitField<u8, N, M>>::base_update_u32_T_a3d73::<K, L>(self.value_, value))
     }
 
     #[inline]
@@ -878,7 +869,7 @@ impl BitFieldGroup<Symbol_Flags, u32> {
         self,
         value: bool,
     ) -> Symbol_Flags {
-        Symbol_Flags::new(BitField::<bool, N, 1, u32>::update_u32_bool::<M, K>(self.value_, value))
+        Symbol_Flags::new(<BitField<bool, N, 1>>::update_u32_bool::<M, K>(self.value_, value))
     }
 
     #[inline]
@@ -896,7 +887,7 @@ impl BitFieldGroup<TemplateInfo_Flags, u32> {
         self,
         value: bool,
     ) -> TemplateInfo_Flags {
-        TemplateInfo_Flags::new(BitField::<bool, N, 1, u32>::update_u32_bool::<M, K>(self.value_, value))
+        TemplateInfo_Flags::new(<BitField<bool, N, 1>>::update_u32_bool::<M, K>(self.value_, value))
     }
 
     #[inline]

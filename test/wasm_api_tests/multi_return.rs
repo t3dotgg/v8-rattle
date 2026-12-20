@@ -7,7 +7,7 @@
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_3dab3, make_unique_T_712, unique_ptr_8dd1};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::codegen::signature::Signature;
 use crate::src::wasm::value_type::{ValueType, kWasmI32, kWasmI64};
@@ -343,11 +343,11 @@ pub static WasmCapiTest_MultiReturn_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_WasmCapiTest_MultiReturn_Test_test_info_() {
     *WasmCapiTest_MultiReturn_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8dd1);
-        string::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MultiReturn".as_ptr(),
@@ -357,7 +357,7 @@ pub unsafe fn start_WasmCapiTest_MultiReturn_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/wasm-api-tests/multi-return.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

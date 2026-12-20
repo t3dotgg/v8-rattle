@@ -11,7 +11,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_b20e, unique_ptr_c38b, unique_ptr_e5fb, unique_ptr_eea7,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
 use crate::src::common::globals::{AllocationHint, AllocationType, allocation_type};
@@ -28,9 +28,7 @@ use crate::src::objects::string::{InternalizedString, SeqTwoByteString, String_,
 use crate::src::objects::string_table::StringTable;
 use crate::src::utils::memcopy::CopyChars_i8_u16;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::internal_GetTypeId_TestWithIsolate_417_06a64;
-use crate::test_::unittests::test_utils::{
-    WithDefaultPlatformMixin, WithInternalIsolateMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithDefaultPlatformMixin, WithInternalIsolateMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -40,14 +38,14 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_TestWithIsolate, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringTableTest_HasString_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -81,8 +79,8 @@ pub static StringTableTest_HasString_Test_VTABLE: rt::Const<(rt::VTable<StringTa
 impl StringTableTest_HasString_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const StringTableTest_HasString_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -90,49 +88,37 @@ impl StringTableTest_HasString_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let foo = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<4>(
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::factory::<
-                WithDefaultPlatformMixin<Test>,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::factory::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
             c"foo".as_ptr() as *const [i8; 4],
             allocation_type::kYoung,
         ));
         let foo2 = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<4>(
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::factory::<
-                WithDefaultPlatformMixin<Test>,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::factory::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
             c"foo".as_ptr() as *const [i8; 4],
             allocation_type::kYoung,
         ));
         let bar = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<4>(
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::factory::<
-                WithDefaultPlatformMixin<Test>,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::factory::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
             c"bar".as_ptr() as *const [i8; 4],
             allocation_type::kYoung,
         ));
-        let string_table = Isolate::string_table(WithInternalIsolateMixin::<
-            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-            this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        ));
+        let string_table = Isolate::string_table(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
+            WithDefaultPlatformMixin<Test>,
+            0,
+        >(this as *const WithInternalIsolateMixin<TestWithIsolate>));
         // Initially, neither is in the table.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(StringTable::HasString(
                     string_table,
-                    WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                        WithDefaultPlatformMixin<Test>,
-                        0,
-                    >(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        >,
+                    WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                        this as *const WithInternalIsolateMixin<TestWithIsolate>,
                     ),
                     foo,
                 )),
@@ -142,7 +128,7 @@ impl StringTableTest_HasString_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -155,7 +141,7 @@ impl StringTableTest_HasString_Test {
                             _of: std::marker::PhantomData,
                         },
                         25,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -174,13 +160,8 @@ impl StringTableTest_HasString_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(StringTable::HasString(
                     string_table,
-                    WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                        WithDefaultPlatformMixin<Test>,
-                        0,
-                    >(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        >,
+                    WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                        this as *const WithInternalIsolateMixin<TestWithIsolate>,
                     ),
                     foo2,
                 )),
@@ -190,7 +171,7 @@ impl StringTableTest_HasString_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -203,7 +184,7 @@ impl StringTableTest_HasString_Test {
                             _of: std::marker::PhantomData,
                         },
                         26,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -222,13 +203,8 @@ impl StringTableTest_HasString_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(StringTable::HasString(
                     string_table,
-                    WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                        WithDefaultPlatformMixin<Test>,
-                        0,
-                    >(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        >,
+                    WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                        this as *const WithInternalIsolateMixin<TestWithIsolate>,
                     ),
                     bar,
                 )),
@@ -238,7 +214,7 @@ impl StringTableTest_HasString_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -251,7 +227,7 @@ impl StringTableTest_HasString_Test {
                             _of: std::marker::PhantomData,
                         },
                         27,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -268,10 +244,8 @@ impl StringTableTest_HasString_Test {
         }
         // Internalize 'foo'.
         let foo_internalized = Factory::InternalizeString_String__DirectHandle_String_(
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::factory::<
-                WithDefaultPlatformMixin<Test>,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::factory::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
             foo,
         );
@@ -286,7 +260,7 @@ impl StringTableTest_HasString_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -299,7 +273,7 @@ impl StringTableTest_HasString_Test {
                             _of: std::marker::PhantomData,
                         },
                         31,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -319,13 +293,8 @@ impl StringTableTest_HasString_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(StringTable::HasString(
                     string_table,
-                    WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                        WithDefaultPlatformMixin<Test>,
-                        0,
-                    >(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        >,
+                    WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                        this as *const WithInternalIsolateMixin<TestWithIsolate>,
                     ),
                     foo,
                 )),
@@ -335,7 +304,7 @@ impl StringTableTest_HasString_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -348,7 +317,7 @@ impl StringTableTest_HasString_Test {
                             _of: std::marker::PhantomData,
                         },
                         34,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -367,13 +336,8 @@ impl StringTableTest_HasString_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(StringTable::HasString(
                     string_table,
-                    WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                        WithDefaultPlatformMixin<Test>,
-                        0,
-                    >(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        >,
+                    WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                        this as *const WithInternalIsolateMixin<TestWithIsolate>,
                     ),
                     foo2,
                 )),
@@ -383,7 +347,7 @@ impl StringTableTest_HasString_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -396,7 +360,7 @@ impl StringTableTest_HasString_Test {
                             _of: std::marker::PhantomData,
                         },
                         35,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -415,13 +379,8 @@ impl StringTableTest_HasString_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(StringTable::HasString(
                     string_table,
-                    WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                        WithDefaultPlatformMixin<Test>,
-                        0,
-                    >(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        >,
+                    WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                        this as *const WithInternalIsolateMixin<TestWithIsolate>,
                     ),
                     bar,
                 )),
@@ -431,7 +390,7 @@ impl StringTableTest_HasString_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -444,7 +403,7 @@ impl StringTableTest_HasString_Test {
                             _of: std::marker::PhantomData,
                         },
                         36,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -464,13 +423,8 @@ impl StringTableTest_HasString_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(StringTable::HasString(
                     string_table,
-                    WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                        WithDefaultPlatformMixin<Test>,
-                        0,
-                    >(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        >,
+                    WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                        this as *const WithInternalIsolateMixin<TestWithIsolate>,
                     ),
                     foo_internalized,
                 )),
@@ -480,7 +434,7 @@ impl StringTableTest_HasString_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -493,7 +447,7 @@ impl StringTableTest_HasString_Test {
                             _of: std::marker::PhantomData,
                         },
                         39,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -510,10 +464,8 @@ impl StringTableTest_HasString_Test {
         }
         // Internalize 'bar'.
         let bar_internalized = Factory::InternalizeString_String__DirectHandle_String_(
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::factory::<
-                WithDefaultPlatformMixin<Test>,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::factory::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
             bar,
         );
@@ -528,7 +480,7 @@ impl StringTableTest_HasString_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_33, Message);
-                    rt::temp!(t_36, string);
+                    rt::temp!(t_36, basic_string<i8>);
                     rt::temp!(t_35, AssertHelper);
                     Message::ctor(t_33.p());
                     let a_34 = t_33.live() as *const Message;
@@ -541,7 +493,7 @@ impl StringTableTest_HasString_Test {
                             _of: std::marker::PhantomData,
                         },
                         43,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_36.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -561,13 +513,8 @@ impl StringTableTest_HasString_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(StringTable::HasString(
                     string_table,
-                    WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                        WithDefaultPlatformMixin<Test>,
-                        0,
-                    >(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        >,
+                    WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                        this as *const WithInternalIsolateMixin<TestWithIsolate>,
                     ),
                     foo,
                 )),
@@ -577,7 +524,7 @@ impl StringTableTest_HasString_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_37, Message);
-                    rt::temp!(t_40, string);
+                    rt::temp!(t_40, basic_string<i8>);
                     rt::temp!(t_39, AssertHelper);
                     Message::ctor(t_37.p());
                     let a_38 = t_37.live() as *const Message;
@@ -590,7 +537,7 @@ impl StringTableTest_HasString_Test {
                             _of: std::marker::PhantomData,
                         },
                         46,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_40.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -609,13 +556,8 @@ impl StringTableTest_HasString_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(StringTable::HasString(
                     string_table,
-                    WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                        WithDefaultPlatformMixin<Test>,
-                        0,
-                    >(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        >,
+                    WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                        this as *const WithInternalIsolateMixin<TestWithIsolate>,
                     ),
                     bar,
                 )),
@@ -625,7 +567,7 @@ impl StringTableTest_HasString_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_41, Message);
-                    rt::temp!(t_44, string);
+                    rt::temp!(t_44, basic_string<i8>);
                     rt::temp!(t_43, AssertHelper);
                     Message::ctor(t_41.p());
                     let a_42 = t_41.live() as *const Message;
@@ -638,7 +580,7 @@ impl StringTableTest_HasString_Test {
                             _of: std::marker::PhantomData,
                         },
                         47,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_44.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -660,56 +602,29 @@ pub static StringTableTest_HasString_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_StringTableTest_HasString_Test_test_info_() {
     *StringTableTest_HasString_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_eea7);
-        string::ctor_0(t_1.p(), c"StringTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"HasString".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    17,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(),
-                17,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(),
-                17,
-            ),
-            unique_ptr_eea7::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringTableTest_HasString_Test>>(TestFactoryImpl::<
-                    StringTableTest_HasString_Test,
-                >::internal_new_7e226(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"HasString".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 17);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), 17), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), 17), unique_ptr_eea7::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringTableTest_HasString_Test>>(TestFactoryImpl::<StringTableTest_HasString_Test>::internal_new_7e226());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl StringTableTest_HasString_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -717,7 +632,7 @@ impl StringTableTest_HasString_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringTableTest_InternalizeUtf8String_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -752,8 +667,8 @@ pub static StringTableTest_InternalizeUtf8String_Test_VTABLE: rt::Const<(
 impl StringTableTest_InternalizeUtf8String_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const StringTableTest_InternalizeUtf8String_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -777,55 +692,29 @@ pub static StringTableTest_InternalizeUtf8String_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_StringTableTest_InternalizeUtf8String_Test_test_info_() {
     *StringTableTest_InternalizeUtf8String_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_faea_0faea);
-        string::ctor_0(t_1.p(), c"StringTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"InternalizeUtf8String".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    50,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(),
-                50,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(),
-                50,
-            ),
-            __Cr_unique_ptr_faea_0faea::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringTableTest_InternalizeUtf8String_Test>>(
-                    TestFactoryImpl::<StringTableTest_InternalizeUtf8String_Test>::internal_new_fe7d7(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"InternalizeUtf8String".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 50);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), 50), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), 50), __Cr_unique_ptr_faea_0faea::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringTableTest_InternalizeUtf8String_Test>>(TestFactoryImpl::<StringTableTest_InternalizeUtf8String_Test>::internal_new_fe7d7());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl StringTableTest_InternalizeUtf8String_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -907,20 +796,15 @@ impl StringTableTest_InternalizeUtf8String_Test_TestBody_Lambda {
         while !(*ptr).is_null() {
             {
                 let string = *ptr;
-                let _scope = rt::scoped(HandleScope::new(WithInternalIsolateMixin::<
-                    WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    (*this).this_
-                        as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+                let _scope = rt::scoped(HandleScope::new(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    (*this).this_ as *const WithInternalIsolateMixin<TestWithIsolate>,
                 )));
                 let a = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
-                    WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::factory::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        (*this).this_
-                            as *const WithInternalIsolateMixin<
-                                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            >,
+                    WithInternalIsolateMixin::<TestWithIsolate>::factory::<WithDefaultPlatformMixin<Test>>(
+                        (*this).this_ as *const WithInternalIsolateMixin<TestWithIsolate>,
                     ),
                     basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(string),
                 ));
@@ -935,7 +819,7 @@ impl StringTableTest_InternalizeUtf8String_Test_TestBody_Lambda {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_1, Message);
-                            rt::temp!(t_4, string);
+                            rt::temp!(t_4, basic_string<i8>);
                             rt::temp!(t_3, AssertHelper);
                             Message::ctor(t_1.p());
                             let a_2 = t_1.live() as *const Message;
@@ -948,7 +832,7 @@ impl StringTableTest_InternalizeUtf8String_Test_TestBody_Lambda {
                                     _of: std::marker::PhantomData,
                                 },
                                 71,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -964,13 +848,8 @@ impl StringTableTest_InternalizeUtf8String_Test_TestBody_Lambda {
                     }
                 }
                 let mut b = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
-                    WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::factory::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        (*this).this_
-                            as *const WithInternalIsolateMixin<
-                                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            >,
+                    WithInternalIsolateMixin::<TestWithIsolate>::factory::<WithDefaultPlatformMixin<Test>>(
+                        (*this).this_ as *const WithInternalIsolateMixin<TestWithIsolate>,
                     ),
                     basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(string),
                 ));
@@ -1013,7 +892,7 @@ impl StringTableTest_InternalizeUtf8String_Test_TestBody_Lambda {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_8, Message);
-                            rt::temp!(t_11, string);
+                            rt::temp!(t_11, basic_string<i8>);
                             rt::temp!(t_10, AssertHelper);
                             Message::ctor(t_8.p());
                             let a_9 = t_8.live() as *const Message;
@@ -1026,7 +905,7 @@ impl StringTableTest_InternalizeUtf8String_Test_TestBody_Lambda {
                                     _of: std::marker::PhantomData,
                                 },
                                 74,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_11.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1042,13 +921,8 @@ impl StringTableTest_InternalizeUtf8String_Test_TestBody_Lambda {
                     }
                 }
                 b = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
-                    WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::factory::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        (*this).this_
-                            as *const WithInternalIsolateMixin<
-                                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            >,
+                    WithInternalIsolateMixin::<TestWithIsolate>::factory::<WithDefaultPlatformMixin<Test>>(
+                        (*this).this_ as *const WithInternalIsolateMixin<TestWithIsolate>,
                     ),
                     basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(string),
                 ));
@@ -1091,7 +965,7 @@ impl StringTableTest_InternalizeUtf8String_Test_TestBody_Lambda {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_15, Message);
-                            rt::temp!(t_18, string);
+                            rt::temp!(t_18, basic_string<i8>);
                             rt::temp!(t_17, AssertHelper);
                             Message::ctor(t_15.p());
                             let a_16 = t_15.live() as *const Message;
@@ -1104,7 +978,7 @@ impl StringTableTest_InternalizeUtf8String_Test_TestBody_Lambda {
                                     _of: std::marker::PhantomData,
                                 },
                                 77,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_18.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1152,7 +1026,7 @@ pub unsafe fn NewTwoByteStringFromAscii(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringTableTest_InternalizePreHashedYoungTwoByteWithOneByteContent_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1189,8 +1063,8 @@ pub static StringTableTest_InternalizePreHashedYoungTwoByteWithOneByteContent_Te
 impl StringTableTest_InternalizePreHashedYoungTwoByteWithOneByteContent_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const StringTableTest_InternalizePreHashedYoungTwoByteWithOneByteContent_Test_VTABLE.0.0.slots
@@ -1199,11 +1073,8 @@ impl StringTableTest_InternalizePreHashedYoungTwoByteWithOneByteContent_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let str_ = DirectHandle::<String_>::new_T_669::<SeqTwoByteString>(NewTwoByteStringFromAscii(
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
             basic_string_view::<i8, char_traits_i8> {
                 __data_: c"prehashed_young_ascii".as_ptr(),
@@ -1223,7 +1094,7 @@ impl StringTableTest_InternalizePreHashedYoungTwoByteWithOneByteContent_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1236,7 +1107,7 @@ impl StringTableTest_InternalizePreHashedYoungTwoByteWithOneByteContent_Test {
                             _of: std::marker::PhantomData,
                         },
                         106,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1263,7 +1134,7 @@ impl StringTableTest_InternalizePreHashedYoungTwoByteWithOneByteContent_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1276,7 +1147,7 @@ impl StringTableTest_InternalizePreHashedYoungTwoByteWithOneByteContent_Test {
                             _of: std::marker::PhantomData,
                         },
                         108,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1292,10 +1163,8 @@ impl StringTableTest_InternalizePreHashedYoungTwoByteWithOneByteContent_Test {
             }
         }
         let internalized = Factory::InternalizeString_String__DirectHandle_String_(
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::factory::<
-                WithDefaultPlatformMixin<Test>,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::factory::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
             str_,
         );
@@ -1310,7 +1179,7 @@ impl StringTableTest_InternalizePreHashedYoungTwoByteWithOneByteContent_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -1323,7 +1192,7 @@ impl StringTableTest_InternalizePreHashedYoungTwoByteWithOneByteContent_Test {
                             _of: std::marker::PhantomData,
                         },
                         111,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1349,7 +1218,7 @@ impl StringTableTest_InternalizePreHashedYoungTwoByteWithOneByteContent_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -1362,7 +1231,7 @@ impl StringTableTest_InternalizePreHashedYoungTwoByteWithOneByteContent_Test {
                             _of: std::marker::PhantomData,
                         },
                         112,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1385,57 +1254,29 @@ pub static StringTableTest_InternalizePreHashedYoungTwoByteWithOneByteContent_Te
 
 pub unsafe fn start_StringTableTest_InternalizePreHashedYoungTwoByteWithOneByteContent_Test_test_info_() {
     *StringTableTest_InternalizePreHashedYoungTwoByteWithOneByteContent_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7444);
-        string::ctor_0(t_1.p(), c"StringTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"InternalizePreHashedYoungTwoByteWithOneByteContent".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    103,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(),
-                103,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(),
-                103,
-            ),
-            unique_ptr_7444::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<StringTableTest_InternalizePreHashedYoungTwoByteWithOneByteContent_Test>,
-                >(TestFactoryImpl::<
-                    StringTableTest_InternalizePreHashedYoungTwoByteWithOneByteContent_Test,
-                >::internal_new_afe9f());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"InternalizePreHashedYoungTwoByteWithOneByteContent".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 103);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), 103), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), 103), unique_ptr_7444::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringTableTest_InternalizePreHashedYoungTwoByteWithOneByteContent_Test>>(TestFactoryImpl::<StringTableTest_InternalizePreHashedYoungTwoByteWithOneByteContent_Test>::internal_new_afe9f());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl StringTableTest_InternalizePreHashedYoungTwoByteWithOneByteContent_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -1443,7 +1284,7 @@ impl StringTableTest_InternalizePreHashedYoungTwoByteWithOneByteContent_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringTableTest_InternalizePreHashedOldTwoByteWithOneByteContent_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1480,8 +1321,8 @@ pub static StringTableTest_InternalizePreHashedOldTwoByteWithOneByteContent_Test
 impl StringTableTest_InternalizePreHashedOldTwoByteWithOneByteContent_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const StringTableTest_InternalizePreHashedOldTwoByteWithOneByteContent_Test_VTABLE.0.0.slots
@@ -1492,11 +1333,8 @@ impl StringTableTest_InternalizePreHashedOldTwoByteWithOneByteContent_Test {
         // Old-generation SeqTwoByteString would be in-place internalizable if not
         // canonicalized to one-byte.
         let str_ = DirectHandle::<String_>::new_T_669::<SeqTwoByteString>(NewTwoByteStringFromAscii(
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
             basic_string_view::<i8, char_traits_i8> {
                 __data_: c"prehashed_old_ascii".as_ptr(),
@@ -1516,7 +1354,7 @@ impl StringTableTest_InternalizePreHashedOldTwoByteWithOneByteContent_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1529,7 +1367,7 @@ impl StringTableTest_InternalizePreHashedOldTwoByteWithOneByteContent_Test {
                             _of: std::marker::PhantomData,
                         },
                         120,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1556,7 +1394,7 @@ impl StringTableTest_InternalizePreHashedOldTwoByteWithOneByteContent_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1569,7 +1407,7 @@ impl StringTableTest_InternalizePreHashedOldTwoByteWithOneByteContent_Test {
                             _of: std::marker::PhantomData,
                         },
                         122,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1585,10 +1423,8 @@ impl StringTableTest_InternalizePreHashedOldTwoByteWithOneByteContent_Test {
             }
         }
         let internalized = Factory::InternalizeString_String__DirectHandle_String_(
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::factory::<
-                WithDefaultPlatformMixin<Test>,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::factory::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
             str_,
         );
@@ -1603,7 +1439,7 @@ impl StringTableTest_InternalizePreHashedOldTwoByteWithOneByteContent_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -1616,7 +1452,7 @@ impl StringTableTest_InternalizePreHashedOldTwoByteWithOneByteContent_Test {
                             _of: std::marker::PhantomData,
                         },
                         125,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1642,7 +1478,7 @@ impl StringTableTest_InternalizePreHashedOldTwoByteWithOneByteContent_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -1655,7 +1491,7 @@ impl StringTableTest_InternalizePreHashedOldTwoByteWithOneByteContent_Test {
                             _of: std::marker::PhantomData,
                         },
                         126,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1681,7 +1517,7 @@ impl StringTableTest_InternalizePreHashedOldTwoByteWithOneByteContent_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -1694,7 +1530,7 @@ impl StringTableTest_InternalizePreHashedOldTwoByteWithOneByteContent_Test {
                             _of: std::marker::PhantomData,
                         },
                         127,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1750,57 +1586,29 @@ pub static StringTableTest_InternalizePreHashedOldTwoByteWithOneByteContent_Test
 
 pub unsafe fn start_StringTableTest_InternalizePreHashedOldTwoByteWithOneByteContent_Test_test_info_() {
     *StringTableTest_InternalizePreHashedOldTwoByteWithOneByteContent_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_438c);
-        string::ctor_0(t_1.p(), c"StringTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"InternalizePreHashedOldTwoByteWithOneByteContent".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    115,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(),
-                115,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(),
-                115,
-            ),
-            unique_ptr_438c::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<StringTableTest_InternalizePreHashedOldTwoByteWithOneByteContent_Test>,
-                >(TestFactoryImpl::<
-                    StringTableTest_InternalizePreHashedOldTwoByteWithOneByteContent_Test,
-                >::internal_new_9db7a());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"InternalizePreHashedOldTwoByteWithOneByteContent".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 115);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), 115), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), 115), unique_ptr_438c::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringTableTest_InternalizePreHashedOldTwoByteWithOneByteContent_Test>>(TestFactoryImpl::<StringTableTest_InternalizePreHashedOldTwoByteWithOneByteContent_Test>::internal_new_9db7a());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl StringTableTest_InternalizePreHashedOldTwoByteWithOneByteContent_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -1808,7 +1616,7 @@ impl StringTableTest_InternalizePreHashedOldTwoByteWithOneByteContent_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringTableTest_InternalizeHasStringHashedTwoByteWithOneByteContent_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1845,8 +1653,8 @@ pub static StringTableTest_InternalizeHasStringHashedTwoByteWithOneByteContent_T
 impl StringTableTest_InternalizeHasStringHashedTwoByteWithOneByteContent_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const StringTableTest_InternalizeHasStringHashedTwoByteWithOneByteContent_Test_VTABLE.0.0.slots
@@ -1855,11 +1663,8 @@ impl StringTableTest_InternalizeHasStringHashedTwoByteWithOneByteContent_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let str_ = DirectHandle::<String_>::new_T_669::<SeqTwoByteString>(NewTwoByteStringFromAscii(
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
             basic_string_view::<i8, char_traits_i8> {
                 __data_: c"hashed_via_has_string".as_ptr(),
@@ -1871,20 +1676,14 @@ impl StringTableTest_InternalizeHasStringHashedTwoByteWithOneByteContent_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(StringTable::HasString(
-                    Isolate::string_table(WithInternalIsolateMixin::<
-                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        >,
-                    )),
-                    WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    Isolate::string_table(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
                         WithDefaultPlatformMixin<Test>,
                         0,
                     >(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        >,
+                        this as *const WithInternalIsolateMixin<TestWithIsolate>
+                    )),
+                    WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                        this as *const WithInternalIsolateMixin<TestWithIsolate>,
                     ),
                     str_,
                 )),
@@ -1894,7 +1693,7 @@ impl StringTableTest_InternalizeHasStringHashedTwoByteWithOneByteContent_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1907,7 +1706,7 @@ impl StringTableTest_InternalizeHasStringHashedTwoByteWithOneByteContent_Test {
                             _of: std::marker::PhantomData,
                         },
                         134,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1933,7 +1732,7 @@ impl StringTableTest_InternalizeHasStringHashedTwoByteWithOneByteContent_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1946,7 +1745,7 @@ impl StringTableTest_InternalizeHasStringHashedTwoByteWithOneByteContent_Test {
                             _of: std::marker::PhantomData,
                         },
                         135,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1962,10 +1761,8 @@ impl StringTableTest_InternalizeHasStringHashedTwoByteWithOneByteContent_Test {
             }
         }
         let internalized = Factory::InternalizeString_String__DirectHandle_String_(
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::factory::<
-                WithDefaultPlatformMixin<Test>,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::factory::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
             str_,
         );
@@ -1980,7 +1777,7 @@ impl StringTableTest_InternalizeHasStringHashedTwoByteWithOneByteContent_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -1993,7 +1790,7 @@ impl StringTableTest_InternalizeHasStringHashedTwoByteWithOneByteContent_Test {
                             _of: std::marker::PhantomData,
                         },
                         138,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2019,7 +1816,7 @@ impl StringTableTest_InternalizeHasStringHashedTwoByteWithOneByteContent_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -2032,7 +1829,7 @@ impl StringTableTest_InternalizeHasStringHashedTwoByteWithOneByteContent_Test {
                             _of: std::marker::PhantomData,
                         },
                         139,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2056,57 +1853,29 @@ pub static StringTableTest_InternalizeHasStringHashedTwoByteWithOneByteContent_T
 
 pub unsafe fn start_StringTableTest_InternalizeHasStringHashedTwoByteWithOneByteContent_Test_test_info_() {
     *StringTableTest_InternalizeHasStringHashedTwoByteWithOneByteContent_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5c03);
-        string::ctor_0(t_1.p(), c"StringTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"InternalizeHasStringHashedTwoByteWithOneByteContent".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    131,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(),
-                131,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(),
-                131,
-            ),
-            unique_ptr_5c03::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<StringTableTest_InternalizeHasStringHashedTwoByteWithOneByteContent_Test>,
-                >(TestFactoryImpl::<
-                    StringTableTest_InternalizeHasStringHashedTwoByteWithOneByteContent_Test,
-                >::internal_new_ba5fb());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"InternalizeHasStringHashedTwoByteWithOneByteContent".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 131);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), 131), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), 131), unique_ptr_5c03::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringTableTest_InternalizeHasStringHashedTwoByteWithOneByteContent_Test>>(TestFactoryImpl::<StringTableTest_InternalizeHasStringHashedTwoByteWithOneByteContent_Test>::internal_new_ba5fb());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl StringTableTest_InternalizeHasStringHashedTwoByteWithOneByteContent_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -2114,7 +1883,7 @@ impl StringTableTest_InternalizeHasStringHashedTwoByteWithOneByteContent_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringTableTest_InternalizeLongTwoByteWithOneByteContent_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -2151,8 +1920,8 @@ pub static StringTableTest_InternalizeLongTwoByteWithOneByteContent_Test_VTABLE:
 impl StringTableTest_InternalizeLongTwoByteWithOneByteContent_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const StringTableTest_InternalizeLongTwoByteWithOneByteContent_Test_VTABLE.0.0.slots
@@ -2162,8 +1931,8 @@ impl StringTableTest_InternalizeLongTwoByteWithOneByteContent_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Strings longer than kMaxHashCalcLength use a trivial hash without scanning
         // content in EnsureRawHash.
-        rt::local!(long_ascii, string);
-        string::ctor_0_usize_i8_allocator_i8_ref_1051(
+        rt::local!(long_ascii, basic_string<i8>);
+        <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(
             long_ascii,
             (String_::kMaxHashCalcLength + 10) as usize,
             b'a' as i8,
@@ -2171,13 +1940,10 @@ impl StringTableTest_InternalizeLongTwoByteWithOneByteContent_Test {
         );
         let _long_ascii = rt::guard(long_ascii);
         let str_ = DirectHandle::<String_>::new_T_669::<SeqTwoByteString>(NewTwoByteStringFromAscii(
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
-            string::to_string_view(long_ascii),
+            <basic_string<i8>>::to_string_view(long_ascii),
             allocation_type::kOld,
         ));
         {
@@ -2191,7 +1957,7 @@ impl StringTableTest_InternalizeLongTwoByteWithOneByteContent_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2204,7 +1970,7 @@ impl StringTableTest_InternalizeLongTwoByteWithOneByteContent_Test {
                             _of: std::marker::PhantomData,
                         },
                         148,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2220,10 +1986,8 @@ impl StringTableTest_InternalizeLongTwoByteWithOneByteContent_Test {
             }
         }
         let internalized = Factory::InternalizeString_String__DirectHandle_String_(
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::factory::<
-                WithDefaultPlatformMixin<Test>,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::factory::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
             str_,
         );
@@ -2238,7 +2002,7 @@ impl StringTableTest_InternalizeLongTwoByteWithOneByteContent_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -2251,7 +2015,7 @@ impl StringTableTest_InternalizeLongTwoByteWithOneByteContent_Test {
                             _of: std::marker::PhantomData,
                         },
                         151,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2277,7 +2041,7 @@ impl StringTableTest_InternalizeLongTwoByteWithOneByteContent_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -2290,7 +2054,7 @@ impl StringTableTest_InternalizeLongTwoByteWithOneByteContent_Test {
                             _of: std::marker::PhantomData,
                         },
                         152,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2313,57 +2077,29 @@ pub static StringTableTest_InternalizeLongTwoByteWithOneByteContent_Test_test_in
 
 pub unsafe fn start_StringTableTest_InternalizeLongTwoByteWithOneByteContent_Test_test_info_() {
     *StringTableTest_InternalizeLongTwoByteWithOneByteContent_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7fe6);
-        string::ctor_0(t_1.p(), c"StringTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"InternalizeLongTwoByteWithOneByteContent".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    142,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(),
-                142,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(),
-                142,
-            ),
-            unique_ptr_7fe6::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<StringTableTest_InternalizeLongTwoByteWithOneByteContent_Test>,
-                >(TestFactoryImpl::<
-                    StringTableTest_InternalizeLongTwoByteWithOneByteContent_Test,
-                >::internal_new_8febe());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"InternalizeLongTwoByteWithOneByteContent".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 142);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), 142), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), 142), unique_ptr_7fe6::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringTableTest_InternalizeLongTwoByteWithOneByteContent_Test>>(TestFactoryImpl::<StringTableTest_InternalizeLongTwoByteWithOneByteContent_Test>::internal_new_8febe());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl StringTableTest_InternalizeLongTwoByteWithOneByteContent_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -2371,7 +2107,7 @@ impl StringTableTest_InternalizeLongTwoByteWithOneByteContent_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringTableTest_InternalizeTwoByteIntegerIndex_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -2407,8 +2143,8 @@ pub static StringTableTest_InternalizeTwoByteIntegerIndex_Test_VTABLE: rt::Const
 impl StringTableTest_InternalizeTwoByteIntegerIndex_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const StringTableTest_InternalizeTwoByteIntegerIndex_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -2416,11 +2152,8 @@ impl StringTableTest_InternalizeTwoByteIntegerIndex_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let unhashed_idx = DirectHandle::<String_>::new_T_669::<SeqTwoByteString>(NewTwoByteStringFromAscii(
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
             basic_string_view::<i8, char_traits_i8> {
                 __data_: c"12345".as_ptr(),
@@ -2440,7 +2173,7 @@ impl StringTableTest_InternalizeTwoByteIntegerIndex_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2453,7 +2186,7 @@ impl StringTableTest_InternalizeTwoByteIntegerIndex_Test {
                             _of: std::marker::PhantomData,
                         },
                         158,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2469,10 +2202,8 @@ impl StringTableTest_InternalizeTwoByteIntegerIndex_Test {
             }
         }
         let internalized_unhashed = Factory::InternalizeString_String__DirectHandle_String_(
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::factory::<
-                WithDefaultPlatformMixin<Test>,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::factory::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
             unhashed_idx,
         );
@@ -2487,7 +2218,7 @@ impl StringTableTest_InternalizeTwoByteIntegerIndex_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -2500,7 +2231,7 @@ impl StringTableTest_InternalizeTwoByteIntegerIndex_Test {
                             _of: std::marker::PhantomData,
                         },
                         161,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2526,7 +2257,7 @@ impl StringTableTest_InternalizeTwoByteIntegerIndex_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -2539,7 +2270,7 @@ impl StringTableTest_InternalizeTwoByteIntegerIndex_Test {
                             _of: std::marker::PhantomData,
                         },
                         162,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2565,7 +2296,7 @@ impl StringTableTest_InternalizeTwoByteIntegerIndex_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -2578,7 +2309,7 @@ impl StringTableTest_InternalizeTwoByteIntegerIndex_Test {
                             _of: std::marker::PhantomData,
                         },
                         163,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2594,11 +2325,8 @@ impl StringTableTest_InternalizeTwoByteIntegerIndex_Test {
             }
         }
         let prehashed_idx = DirectHandle::<String_>::new_T_669::<SeqTwoByteString>(NewTwoByteStringFromAscii(
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
             basic_string_view::<i8, char_traits_i8> {
                 __data_: c"67890".as_ptr(),
@@ -2618,7 +2346,7 @@ impl StringTableTest_InternalizeTwoByteIntegerIndex_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -2631,7 +2359,7 @@ impl StringTableTest_InternalizeTwoByteIntegerIndex_Test {
                             _of: std::marker::PhantomData,
                         },
                         167,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2658,7 +2386,7 @@ impl StringTableTest_InternalizeTwoByteIntegerIndex_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -2671,7 +2399,7 @@ impl StringTableTest_InternalizeTwoByteIntegerIndex_Test {
                             _of: std::marker::PhantomData,
                         },
                         169,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2687,10 +2415,8 @@ impl StringTableTest_InternalizeTwoByteIntegerIndex_Test {
             }
         }
         let internalized_prehashed = Factory::InternalizeString_String__DirectHandle_String_(
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::factory::<
-                WithDefaultPlatformMixin<Test>,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::factory::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
             prehashed_idx,
         );
@@ -2705,7 +2431,7 @@ impl StringTableTest_InternalizeTwoByteIntegerIndex_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -2718,7 +2444,7 @@ impl StringTableTest_InternalizeTwoByteIntegerIndex_Test {
                             _of: std::marker::PhantomData,
                         },
                         172,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2744,7 +2470,7 @@ impl StringTableTest_InternalizeTwoByteIntegerIndex_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -2757,7 +2483,7 @@ impl StringTableTest_InternalizeTwoByteIntegerIndex_Test {
                             _of: std::marker::PhantomData,
                         },
                         173,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2783,7 +2509,7 @@ impl StringTableTest_InternalizeTwoByteIntegerIndex_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_33, Message);
-                    rt::temp!(t_36, string);
+                    rt::temp!(t_36, basic_string<i8>);
                     rt::temp!(t_35, AssertHelper);
                     Message::ctor(t_33.p());
                     let a_34 = t_33.live() as *const Message;
@@ -2796,7 +2522,7 @@ impl StringTableTest_InternalizeTwoByteIntegerIndex_Test {
                             _of: std::marker::PhantomData,
                         },
                         174,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_36.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2818,55 +2544,29 @@ pub static StringTableTest_InternalizeTwoByteIntegerIndex_Test_test_info_: rt::L
 
 pub unsafe fn start_StringTableTest_InternalizeTwoByteIntegerIndex_Test_test_info_() {
     *StringTableTest_InternalizeTwoByteIntegerIndex_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c38b);
-        string::ctor_0(t_1.p(), c"StringTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"InternalizeTwoByteIntegerIndex".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    155,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(),
-                155,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(),
-                155,
-            ),
-            unique_ptr_c38b::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringTableTest_InternalizeTwoByteIntegerIndex_Test>>(
-                    TestFactoryImpl::<StringTableTest_InternalizeTwoByteIntegerIndex_Test>::internal_new_38ccc(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"InternalizeTwoByteIntegerIndex".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 155);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), 155), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), 155), unique_ptr_c38b::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringTableTest_InternalizeTwoByteIntegerIndex_Test>>(TestFactoryImpl::<StringTableTest_InternalizeTwoByteIntegerIndex_Test>::internal_new_38ccc());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl StringTableTest_InternalizeTwoByteIntegerIndex_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -2874,7 +2574,7 @@ impl StringTableTest_InternalizeTwoByteIntegerIndex_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringTableTest_InternalizePreHashedSlicedTwoByteWithOneByteParent_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -2911,8 +2611,8 @@ pub static StringTableTest_InternalizePreHashedSlicedTwoByteWithOneByteParent_Te
 impl StringTableTest_InternalizePreHashedSlicedTwoByteWithOneByteParent_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const StringTableTest_InternalizePreHashedSlicedTwoByteWithOneByteParent_Test_VTABLE.0.0.slots
@@ -2923,11 +2623,8 @@ impl StringTableTest_InternalizePreHashedSlicedTwoByteWithOneByteParent_Test {
         // When parent is internalized to 1-byte, slice->IsOneByteRepresentation()
         // remains false while slice->GetFlatContent().IsOneByte() becomes true.
         let parent = DirectHandle::<String_>::new_T_669::<SeqTwoByteString>(NewTwoByteStringFromAscii(
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
             basic_string_view::<i8, char_traits_i8> {
                 __data_: c"0123456789abcdefghij0123456789".as_ptr(),
@@ -2937,10 +2634,8 @@ impl StringTableTest_InternalizePreHashedSlicedTwoByteWithOneByteParent_Test {
             allocation_type::kOld,
         ));
         let slice = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewProperSubString(
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::factory::<
-                WithDefaultPlatformMixin<Test>,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::factory::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
             parent,
             1,
@@ -2957,7 +2652,7 @@ impl StringTableTest_InternalizePreHashedSlicedTwoByteWithOneByteParent_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2970,7 +2665,7 @@ impl StringTableTest_InternalizePreHashedSlicedTwoByteWithOneByteParent_Test {
                             _of: std::marker::PhantomData,
                         },
                         183,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2996,7 +2691,7 @@ impl StringTableTest_InternalizePreHashedSlicedTwoByteWithOneByteParent_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -3009,7 +2704,7 @@ impl StringTableTest_InternalizePreHashedSlicedTwoByteWithOneByteParent_Test {
                             _of: std::marker::PhantomData,
                         },
                         184,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3026,10 +2721,8 @@ impl StringTableTest_InternalizePreHashedSlicedTwoByteWithOneByteParent_Test {
         }
         Name::EnsureHash(slice.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Name);
         let internalized_parent = Factory::InternalizeString_String__DirectHandle_String_(
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::factory::<
-                WithDefaultPlatformMixin<Test>,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::factory::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
             parent,
         );
@@ -3044,7 +2737,7 @@ impl StringTableTest_InternalizePreHashedSlicedTwoByteWithOneByteParent_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -3057,7 +2750,7 @@ impl StringTableTest_InternalizePreHashedSlicedTwoByteWithOneByteParent_Test {
                             _of: std::marker::PhantomData,
                         },
                         189,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3083,7 +2776,7 @@ impl StringTableTest_InternalizePreHashedSlicedTwoByteWithOneByteParent_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -3096,7 +2789,7 @@ impl StringTableTest_InternalizePreHashedSlicedTwoByteWithOneByteParent_Test {
                             _of: std::marker::PhantomData,
                         },
                         190,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3112,10 +2805,8 @@ impl StringTableTest_InternalizePreHashedSlicedTwoByteWithOneByteParent_Test {
             }
         }
         let internalized_slice = Factory::InternalizeString_String__DirectHandle_String_(
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::factory::<
-                WithDefaultPlatformMixin<Test>,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::factory::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
             slice,
         );
@@ -3130,7 +2821,7 @@ impl StringTableTest_InternalizePreHashedSlicedTwoByteWithOneByteParent_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -3143,7 +2834,7 @@ impl StringTableTest_InternalizePreHashedSlicedTwoByteWithOneByteParent_Test {
                             _of: std::marker::PhantomData,
                         },
                         193,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3169,7 +2860,7 @@ impl StringTableTest_InternalizePreHashedSlicedTwoByteWithOneByteParent_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -3182,7 +2873,7 @@ impl StringTableTest_InternalizePreHashedSlicedTwoByteWithOneByteParent_Test {
                             _of: std::marker::PhantomData,
                         },
                         194,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3205,57 +2896,29 @@ pub static StringTableTest_InternalizePreHashedSlicedTwoByteWithOneByteParent_Te
 
 pub unsafe fn start_StringTableTest_InternalizePreHashedSlicedTwoByteWithOneByteParent_Test_test_info_() {
     *StringTableTest_InternalizePreHashedSlicedTwoByteWithOneByteParent_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b20e);
-        string::ctor_0(t_1.p(), c"StringTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"InternalizePreHashedSlicedTwoByteWithOneByteParent".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    177,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(),
-                177,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(),
-                177,
-            ),
-            unique_ptr_b20e::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<StringTableTest_InternalizePreHashedSlicedTwoByteWithOneByteParent_Test>,
-                >(TestFactoryImpl::<
-                    StringTableTest_InternalizePreHashedSlicedTwoByteWithOneByteParent_Test,
-                >::internal_new_fd0f0());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"InternalizePreHashedSlicedTwoByteWithOneByteParent".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 177);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), 177), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), 177), unique_ptr_b20e::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringTableTest_InternalizePreHashedSlicedTwoByteWithOneByteParent_Test>>(TestFactoryImpl::<StringTableTest_InternalizePreHashedSlicedTwoByteWithOneByteParent_Test>::internal_new_fd0f0());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl StringTableTest_InternalizePreHashedSlicedTwoByteWithOneByteParent_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -3263,7 +2926,7 @@ impl StringTableTest_InternalizePreHashedSlicedTwoByteWithOneByteParent_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringTableTest_InternalizePreHashedTwoByteWithTwoByteContent_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -3300,8 +2963,8 @@ pub static StringTableTest_InternalizePreHashedTwoByteWithTwoByteContent_Test_VT
 impl StringTableTest_InternalizePreHashedTwoByteWithTwoByteContent_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const StringTableTest_InternalizePreHashedTwoByteWithTwoByteContent_Test_VTABLE.0.0.slots
@@ -3311,10 +2974,8 @@ impl StringTableTest_InternalizePreHashedTwoByteWithTwoByteContent_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let str_ = DirectHandle::<SeqTwoByteString>::internal_new_T_674_f08ef(
             FactoryBase::<Factory>::internal_NewRawTwoByteString_u32_AllocationType_AllocationHint_2cbcf(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::factory::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithInternalIsolateMixin::<TestWithIsolate>::factory::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
                 ) as *mut FactoryBase<Factory>,
                 4,
                 allocation_type::kOld,
@@ -3330,10 +2991,8 @@ impl StringTableTest_InternalizePreHashedTwoByteWithTwoByteContent_Test {
         *chars.add(3) = b'c' as u16;
         Name::EnsureHash(str_.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Name);
         let internalized = Factory::InternalizeString_58::<SeqTwoByteString>(
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::factory::<
-                WithDefaultPlatformMixin<Test>,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::factory::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
             str_,
         );
@@ -3348,7 +3007,7 @@ impl StringTableTest_InternalizePreHashedTwoByteWithTwoByteContent_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -3361,7 +3020,7 @@ impl StringTableTest_InternalizePreHashedTwoByteWithTwoByteContent_Test {
                             _of: std::marker::PhantomData,
                         },
                         211,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3387,7 +3046,7 @@ impl StringTableTest_InternalizePreHashedTwoByteWithTwoByteContent_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -3400,7 +3059,7 @@ impl StringTableTest_InternalizePreHashedTwoByteWithTwoByteContent_Test {
                             _of: std::marker::PhantomData,
                         },
                         212,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3423,57 +3082,29 @@ pub static StringTableTest_InternalizePreHashedTwoByteWithTwoByteContent_Test_te
 
 pub unsafe fn start_StringTableTest_InternalizePreHashedTwoByteWithTwoByteContent_Test_test_info_() {
     *StringTableTest_InternalizePreHashedTwoByteWithTwoByteContent_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e5fb);
-        string::ctor_0(t_1.p(), c"StringTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"InternalizePreHashedTwoByteWithTwoByteContent".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    197,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(),
-                197,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(),
-                197,
-            ),
-            unique_ptr_e5fb::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<StringTableTest_InternalizePreHashedTwoByteWithTwoByteContent_Test>,
-                >(TestFactoryImpl::<
-                    StringTableTest_InternalizePreHashedTwoByteWithTwoByteContent_Test,
-                >::internal_new_872a6());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"InternalizePreHashedTwoByteWithTwoByteContent".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 197);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), 197), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), 197), unique_ptr_e5fb::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringTableTest_InternalizePreHashedTwoByteWithTwoByteContent_Test>>(TestFactoryImpl::<StringTableTest_InternalizePreHashedTwoByteWithTwoByteContent_Test>::internal_new_872a6());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl StringTableTest_InternalizePreHashedTwoByteWithTwoByteContent_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }

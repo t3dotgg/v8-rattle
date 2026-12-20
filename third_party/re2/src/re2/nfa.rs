@@ -8,7 +8,7 @@ use crate::imports::{ctor_i8_ptr_i32_LogSeverity, stderr};
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
 use crate::lib::deque::{__Cr_deque_04573, __Cr_op_eq_T_T_4611b, __deque_iterator_Thread_b3fa};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::base::log_severity::kLogDebugFatal;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::LogMessage;
@@ -252,7 +252,7 @@ impl NFA {
                 if SparseArray::<*mut NFA_Thread>::has_index(q, id) {
                     if ExtraDebug {
                         {
-                            rt::temp!(t_1, string);
+                            rt::temp!(t_1, basic_string<i8>);
                             FPrintF_i32_string(
                                 *stderr.p(),
                                 &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(
@@ -407,7 +407,7 @@ impl NFA {
                                 *tp = t;
                                 if ExtraDebug {
                                     {
-                                        rt::temp!(t_3, string);
+                                        rt::temp!(t_3, basic_string<i8>);
                                         FPrintF_i32_string(
                                             *stderr.p(),
                                             &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(
@@ -435,7 +435,7 @@ impl NFA {
                             *tp = t;
                             if ExtraDebug {
                                 {
-                                    rt::temp!(t_4, string);
+                                    rt::temp!(t_4, basic_string<i8>);
                                     FPrintF_i32_string(
                                         *stderr.p(),
                                         &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(
@@ -610,18 +610,18 @@ impl NFA {
     }
 
     /// Returns text version of capture information, for debugging.
-    pub unsafe fn FormatCapture(ret: *mut string, this: *mut Self, capture: *mut *const i8) {
-        string::ctor(ret);
+    pub unsafe fn FormatCapture(ret: *mut basic_string<i8>, this: *mut Self, capture: *mut *const i8) {
+        <basic_string<i8>>::ctor(ret);
         let _s = rt::guard(ret);
         let mut i: i32 = 0;
         while i < (*this).ncapture_ {
             if (*capture.offset(i as isize)).is_null() {
-                string::op_add_assign_i8_ptr(ret, c"(?,?)".as_ptr());
+                <basic_string<i8>>::op_add_assign_i8_ptr(ret, c"(?,?)".as_ptr());
             } else if (*capture.offset(i.wrapping_add(1) as isize)).is_null() {
                 {
                     let mut t_2 = rt::room!(str_format_internal_FormatSpecTemplate_19611<655355>);
                     let mut t_3 = rt::room!(isize);
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     StrFormat_isize(
                         t_1.p(),
                         {
@@ -633,14 +633,14 @@ impl NFA {
                             &raw const t_3
                         },
                     );
-                    string::op_add_assign_string_ref(ret, t_1.live());
+                    <basic_string<i8>>::op_add_assign_string_ref(ret, t_1.live());
                 }
             } else {
                 {
                     let mut t_5 = rt::room!(str_format_internal_FormatSpecTemplate_9b98b<655355, 655355>);
                     let mut t_6 = rt::room!(isize);
                     let mut t_7 = rt::room!(isize);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     StrFormat_isize_isize(
                         t_4.p(),
                         {
@@ -658,7 +658,7 @@ impl NFA {
                             &raw const t_7
                         },
                     );
-                    string::op_add_assign_string_ref(ret, t_4.live());
+                    <basic_string<i8>>::op_add_assign_string_ref(ret, t_4.live());
                 }
             }
             i = i.wrapping_add(2);
@@ -801,7 +801,7 @@ impl NFA {
                             break 'next;
                         }
                         {
-                            rt::temp!(t_4, string);
+                            rt::temp!(t_4, basic_string<i8>);
                             FPrintF_i32_string(
                                 *stderr.p(),
                                 &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(c" %d%s".as_ptr()),
@@ -985,7 +985,7 @@ impl Prog {
     ) -> bool {
         if ExtraDebug {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 Self::Dump(t_1.p(), this);
                 t_1.live();
             }

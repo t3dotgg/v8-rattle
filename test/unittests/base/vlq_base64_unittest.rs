@@ -9,7 +9,7 @@ use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_faea_7faea, make_unique_T_712, unique_ptr_307e, unique_ptr_3e9c, unique_ptr_a34f,
 };
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::{strchr_i8_ptr_i32_64851, string};
+use crate::lib::string::{basic_string, strchr_i8_ptr_i32_64851};
 use crate::src::base::vlq_base64::{VLQBase64Decode, charToDigitDecodeForTesting};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -105,11 +105,11 @@ pub static VLQBASE64_charToDigit_Test_test_info_: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_VLQBASE64_charToDigit_Test_test_info_() {
     *VLQBASE64_charToDigit_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_307e);
-        string::ctor_0(t_1.p(), c"VLQBASE64".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"VLQBASE64".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"charToDigit".as_ptr(),
@@ -119,7 +119,7 @@ pub unsafe fn start_VLQBASE64_charToDigit_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/vlq-base64-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -561,11 +561,11 @@ pub static VLQBASE64_DecodeOneSegment_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_VLQBASE64_DecodeOneSegment_Test_test_info_() {
     *VLQBASE64_DecodeOneSegment_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_faea_7faea);
-        string::ctor_0(t_1.p(), c"VLQBASE64".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"VLQBASE64".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DecodeOneSegment".as_ptr(),
@@ -575,7 +575,7 @@ pub unsafe fn start_VLQBASE64_DecodeOneSegment_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/vlq-base64-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -910,11 +910,11 @@ pub static VLQBASE64_DecodeTwoSegment_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_VLQBASE64_DecodeTwoSegment_Test_test_info_() {
     *VLQBASE64_DecodeTwoSegment_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a34f);
-        string::ctor_0(t_1.p(), c"VLQBASE64".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"VLQBASE64".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DecodeTwoSegment".as_ptr(),
@@ -924,7 +924,7 @@ pub unsafe fn start_VLQBASE64_DecodeTwoSegment_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/vlq-base64-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1093,11 +1093,11 @@ pub static VLQBASE64_DecodeFourSegment_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_VLQBASE64_DecodeFourSegment_Test_test_info_() {
     *VLQBASE64_DecodeFourSegment_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3e9c);
-        string::ctor_0(t_1.p(), c"VLQBASE64".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"VLQBASE64".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DecodeFourSegment".as_ptr(),
@@ -1107,7 +1107,7 @@ pub unsafe fn start_VLQBASE64_DecodeFourSegment_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/vlq-base64-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

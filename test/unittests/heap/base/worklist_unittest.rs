@@ -12,7 +12,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_Segment_fn, unique_ptr_af80, unique_ptr_c528, unique_ptr_dcad, unique_ptr_efd6, unique_ptr_f2e5,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::heap::base::worklist::{SegmentBase, Worklist, Worklist_Local, Worklist_Segment};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -114,7 +114,7 @@ impl WorkListTest_SegmentCreate_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -127,7 +127,7 @@ impl WorkListTest_SegmentCreate_Test {
                             _of: std::marker::PhantomData,
                         },
                         26,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -178,7 +178,7 @@ impl WorkListTest_SegmentCreate_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -191,7 +191,7 @@ impl WorkListTest_SegmentCreate_Test {
                             _of: std::marker::PhantomData,
                         },
                         28,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -219,11 +219,11 @@ pub static WorkListTest_SegmentCreate_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_WorkListTest_SegmentCreate_Test_test_info_() {
     *WorkListTest_SegmentCreate_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_8026_08026);
-        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SegmentCreate".as_ptr(),
@@ -233,7 +233,7 @@ pub unsafe fn start_WorkListTest_SegmentCreate_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -378,11 +378,11 @@ pub static WorkListTest_SegmentPush_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_WorkListTest_SegmentPush_Test_test_info_() {
     *WorkListTest_SegmentPush_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_efd6);
-        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SegmentPush".as_ptr(),
@@ -392,7 +392,7 @@ pub unsafe fn start_WorkListTest_SegmentPush_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -567,11 +567,11 @@ pub static WorkListTest_SegmentPushPop_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_WorkListTest_SegmentPushPop_Test_test_info_() {
     *WorkListTest_SegmentPushPop_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_923c_c923c);
-        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SegmentPushPop".as_ptr(),
@@ -581,7 +581,7 @@ pub unsafe fn start_WorkListTest_SegmentPushPop_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -664,7 +664,7 @@ impl WorkListTest_SegmentIsEmpty_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -677,7 +677,7 @@ impl WorkListTest_SegmentIsEmpty_Test {
                             _of: std::marker::PhantomData,
                         },
                         51,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -705,7 +705,7 @@ impl WorkListTest_SegmentIsEmpty_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -718,7 +718,7 @@ impl WorkListTest_SegmentIsEmpty_Test {
                             _of: std::marker::PhantomData,
                         },
                         53,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -746,11 +746,11 @@ pub static WorkListTest_SegmentIsEmpty_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_WorkListTest_SegmentIsEmpty_Test_test_info_() {
     *WorkListTest_SegmentIsEmpty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_77cc);
-        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SegmentIsEmpty".as_ptr(),
@@ -760,7 +760,7 @@ pub unsafe fn start_WorkListTest_SegmentIsEmpty_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -843,7 +843,7 @@ impl WorkListTest_SegmentIsFull_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -856,7 +856,7 @@ impl WorkListTest_SegmentIsFull_Test {
                             _of: std::marker::PhantomData,
                         },
                         58,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -888,7 +888,7 @@ impl WorkListTest_SegmentIsFull_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -901,7 +901,7 @@ impl WorkListTest_SegmentIsFull_Test {
                             _of: std::marker::PhantomData,
                         },
                         62,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -929,11 +929,11 @@ pub static WorkListTest_SegmentIsFull_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_WorkListTest_SegmentIsFull_Test_test_info_() {
     *WorkListTest_SegmentIsFull_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8616);
-        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SegmentIsFull".as_ptr(),
@@ -943,7 +943,7 @@ pub unsafe fn start_WorkListTest_SegmentIsFull_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1030,7 +1030,7 @@ impl WorkListTest_SegmentClear_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1043,7 +1043,7 @@ impl WorkListTest_SegmentClear_Test {
                             _of: std::marker::PhantomData,
                         },
                         68,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1068,7 +1068,7 @@ impl WorkListTest_SegmentClear_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1081,7 +1081,7 @@ impl WorkListTest_SegmentClear_Test {
                             _of: std::marker::PhantomData,
                         },
                         70,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1117,11 +1117,11 @@ pub static WorkListTest_SegmentClear_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_WorkListTest_SegmentClear_Test_test_info_() {
     *WorkListTest_SegmentClear_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_5d23_25d23);
-        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SegmentClear".as_ptr(),
@@ -1131,7 +1131,7 @@ pub unsafe fn start_WorkListTest_SegmentClear_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1222,7 +1222,7 @@ impl WorkListTest_SegmentUpdateFalse_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1235,7 +1235,7 @@ impl WorkListTest_SegmentUpdateFalse_Test {
                             _of: std::marker::PhantomData,
                         },
                         82,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1263,11 +1263,11 @@ pub static WorkListTest_SegmentUpdateFalse_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_WorkListTest_SegmentUpdateFalse_Test_test_info_() {
     *WorkListTest_SegmentUpdateFalse_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_e79e_0e79e);
-        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SegmentUpdateFalse".as_ptr(),
@@ -1277,7 +1277,7 @@ pub unsafe fn start_WorkListTest_SegmentUpdateFalse_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1414,11 +1414,11 @@ pub static WorkListTest_SegmentUpdate_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_WorkListTest_SegmentUpdate_Test_test_info_() {
     *WorkListTest_SegmentUpdate_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1963);
-        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SegmentUpdate".as_ptr(),
@@ -1428,7 +1428,7 @@ pub unsafe fn start_WorkListTest_SegmentUpdate_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1530,7 +1530,7 @@ impl WorkListTest_CreateEmpty_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1543,7 +1543,7 @@ impl WorkListTest_CreateEmpty_Test {
                             _of: std::marker::PhantomData,
                         },
                         104,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1567,7 +1567,7 @@ impl WorkListTest_CreateEmpty_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1580,7 +1580,7 @@ impl WorkListTest_CreateEmpty_Test {
                             _of: std::marker::PhantomData,
                         },
                         105,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1608,11 +1608,11 @@ pub static WorkListTest_CreateEmpty_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_WorkListTest_CreateEmpty_Test_test_info_() {
     *WorkListTest_CreateEmpty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_98ea);
-        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CreateEmpty".as_ptr(),
@@ -1622,7 +1622,7 @@ pub unsafe fn start_WorkListTest_CreateEmpty_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1713,7 +1713,7 @@ impl WorkListTest_LocalPushPop_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1726,7 +1726,7 @@ impl WorkListTest_LocalPushPop_Test {
                             _of: std::marker::PhantomData,
                         },
                         114,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1753,7 +1753,7 @@ impl WorkListTest_LocalPushPop_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1766,7 +1766,7 @@ impl WorkListTest_LocalPushPop_Test {
                             _of: std::marker::PhantomData,
                         },
                         115,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1821,11 +1821,11 @@ pub static WorkListTest_LocalPushPop_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_WorkListTest_LocalPushPop_Test_test_info_() {
     *WorkListTest_LocalPushPop_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_606c);
-        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LocalPushPop".as_ptr(),
@@ -1835,7 +1835,7 @@ pub unsafe fn start_WorkListTest_LocalPushPop_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1926,7 +1926,7 @@ impl WorkListTest_LocalPushStaysPrivate_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1939,7 +1939,7 @@ impl WorkListTest_LocalPushStaysPrivate_Test {
                             _of: std::marker::PhantomData,
                         },
                         125,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2021,7 +2021,7 @@ impl WorkListTest_LocalPushStaysPrivate_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_11, Message);
-                    rt::temp!(t_14, string);
+                    rt::temp!(t_14, basic_string<i8>);
                     rt::temp!(t_13, AssertHelper);
                     Message::ctor(t_11.p());
                     let a_12 = t_11.live() as *const Message;
@@ -2034,7 +2034,7 @@ impl WorkListTest_LocalPushStaysPrivate_Test {
                             _of: std::marker::PhantomData,
                         },
                         129,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_14.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2088,7 +2088,7 @@ impl WorkListTest_LocalPushStaysPrivate_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_18, Message);
-                    rt::temp!(t_21, string);
+                    rt::temp!(t_21, basic_string<i8>);
                     rt::temp!(t_20, AssertHelper);
                     Message::ctor(t_18.p());
                     let a_19 = t_18.live() as *const Message;
@@ -2101,7 +2101,7 @@ impl WorkListTest_LocalPushStaysPrivate_Test {
                             _of: std::marker::PhantomData,
                         },
                         131,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_21.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2184,11 +2184,11 @@ pub static WorkListTest_LocalPushStaysPrivate_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_WorkListTest_LocalPushStaysPrivate_Test_test_info_() {
     *WorkListTest_LocalPushStaysPrivate_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_af80);
-            string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"LocalPushStaysPrivate".as_ptr(),
@@ -2198,7 +2198,7 @@ pub unsafe fn start_WorkListTest_LocalPushStaysPrivate_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2288,7 +2288,7 @@ impl WorkListTest_LocalClear_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2301,7 +2301,7 @@ impl WorkListTest_LocalClear_Test {
                             _of: std::marker::PhantomData,
                         },
                         142,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2328,7 +2328,7 @@ impl WorkListTest_LocalClear_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -2341,7 +2341,7 @@ impl WorkListTest_LocalClear_Test {
                             _of: std::marker::PhantomData,
                         },
                         144,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2368,7 +2368,7 @@ impl WorkListTest_LocalClear_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -2381,7 +2381,7 @@ impl WorkListTest_LocalClear_Test {
                             _of: std::marker::PhantomData,
                         },
                         146,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2410,7 +2410,7 @@ impl WorkListTest_LocalClear_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -2423,7 +2423,7 @@ impl WorkListTest_LocalClear_Test {
                             _of: std::marker::PhantomData,
                         },
                         150,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2450,7 +2450,7 @@ impl WorkListTest_LocalClear_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -2463,7 +2463,7 @@ impl WorkListTest_LocalClear_Test {
                             _of: std::marker::PhantomData,
                         },
                         152,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2491,7 +2491,7 @@ impl WorkListTest_LocalClear_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -2504,7 +2504,7 @@ impl WorkListTest_LocalClear_Test {
                             _of: std::marker::PhantomData,
                         },
                         155,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2531,7 +2531,7 @@ impl WorkListTest_LocalClear_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -2544,7 +2544,7 @@ impl WorkListTest_LocalClear_Test {
                             _of: std::marker::PhantomData,
                         },
                         157,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2572,11 +2572,11 @@ pub static WorkListTest_LocalClear_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_WorkListTest_LocalClear_Test_test_info_() {
     *WorkListTest_LocalClear_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8c2b);
-        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LocalClear".as_ptr(),
@@ -2586,7 +2586,7 @@ pub unsafe fn start_WorkListTest_LocalClear_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2684,7 +2684,7 @@ impl WorkListTest_GlobalUpdateNull_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2697,7 +2697,7 @@ impl WorkListTest_GlobalUpdateNull_Test {
                             _of: std::marker::PhantomData,
                         },
                         171,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2752,11 +2752,11 @@ pub static WorkListTest_GlobalUpdateNull_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_WorkListTest_GlobalUpdateNull_Test_test_info_() {
     *WorkListTest_GlobalUpdateNull_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dcad);
-        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GlobalUpdateNull".as_ptr(),
@@ -2766,7 +2766,7 @@ pub unsafe fn start_WorkListTest_GlobalUpdateNull_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2886,7 +2886,7 @@ impl WorkListTest_GlobalUpdate_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -2899,7 +2899,7 @@ impl WorkListTest_GlobalUpdate_Test {
                                 _of: std::marker::PhantomData,
                             },
                             201,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2955,11 +2955,11 @@ pub static WorkListTest_GlobalUpdate_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_WorkListTest_GlobalUpdate_Test_test_info_() {
     *WorkListTest_GlobalUpdate_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0798);
-        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GlobalUpdate".as_ptr(),
@@ -2969,7 +2969,7 @@ pub unsafe fn start_WorkListTest_GlobalUpdate_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3111,7 +3111,7 @@ impl WorkListTest_FlushToGlobalPushSegment_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -3124,7 +3124,7 @@ impl WorkListTest_FlushToGlobalPushSegment_Test {
                             _of: std::marker::PhantomData,
                         },
                         216,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3152,11 +3152,11 @@ pub static WorkListTest_FlushToGlobalPushSegment_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_WorkListTest_FlushToGlobalPushSegment_Test_test_info_() {
     *WorkListTest_FlushToGlobalPushSegment_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_304e);
-        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FlushToGlobalPushSegment".as_ptr(),
@@ -3166,7 +3166,7 @@ pub unsafe fn start_WorkListTest_FlushToGlobalPushSegment_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3291,7 +3291,7 @@ impl WorkListTest_FlushToGlobalPopSegment_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -3304,7 +3304,7 @@ impl WorkListTest_FlushToGlobalPopSegment_Test {
                             _of: std::marker::PhantomData,
                         },
                         231,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3333,11 +3333,11 @@ pub static WorkListTest_FlushToGlobalPopSegment_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_WorkListTest_FlushToGlobalPopSegment_Test_test_info_() {
     *WorkListTest_FlushToGlobalPopSegment_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_7c39);
-            string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"FlushToGlobalPopSegment".as_ptr(),
@@ -3347,7 +3347,7 @@ pub unsafe fn start_WorkListTest_FlushToGlobalPopSegment_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -3464,7 +3464,7 @@ impl WorkListTest_Clear_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -3477,7 +3477,7 @@ impl WorkListTest_Clear_Test {
                             _of: std::marker::PhantomData,
                         },
                         243,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3532,11 +3532,11 @@ pub static WorkListTest_Clear_Test_test_info_: rt::Late<*mut TestInfo> = rt::Lat
 
 pub unsafe fn start_WorkListTest_Clear_Test_test_info_() {
     *WorkListTest_Clear_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c528);
-        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Clear".as_ptr(),
@@ -3546,7 +3546,7 @@ pub unsafe fn start_WorkListTest_Clear_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3673,7 +3673,7 @@ impl WorkListTest_SingleSegmentSteal_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_4, Message);
-                        rt::temp!(t_7, string);
+                        rt::temp!(t_7, basic_string<i8>);
                         rt::temp!(t_6, AssertHelper);
                         Message::ctor(t_4.p());
                         let a_5 = t_4.live() as *const Message;
@@ -3686,7 +3686,7 @@ impl WorkListTest_SingleSegmentSteal_Test {
                                 _of: std::marker::PhantomData,
                             },
                             260,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_7.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3740,7 +3740,7 @@ impl WorkListTest_SingleSegmentSteal_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_11, Message);
-                        rt::temp!(t_14, string);
+                        rt::temp!(t_14, basic_string<i8>);
                         rt::temp!(t_13, AssertHelper);
                         Message::ctor(t_11.p());
                         let a_12 = t_11.live() as *const Message;
@@ -3753,7 +3753,7 @@ impl WorkListTest_SingleSegmentSteal_Test {
                                 _of: std::marker::PhantomData,
                             },
                             262,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_14.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3778,7 +3778,7 @@ impl WorkListTest_SingleSegmentSteal_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_18, string);
+                    rt::temp!(t_18, basic_string<i8>);
                     rt::temp!(t_17, AssertHelper);
                     Message::ctor(t_15.p());
                     let a_16 = t_15.live() as *const Message;
@@ -3791,7 +3791,7 @@ impl WorkListTest_SingleSegmentSteal_Test {
                             _of: std::marker::PhantomData,
                         },
                         264,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3846,11 +3846,11 @@ pub static WorkListTest_SingleSegmentSteal_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_WorkListTest_SingleSegmentSteal_Test_test_info_() {
     *WorkListTest_SingleSegmentSteal_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2ad5);
-        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleSegmentSteal".as_ptr(),
@@ -3860,7 +3860,7 @@ pub unsafe fn start_WorkListTest_SingleSegmentSteal_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3994,7 +3994,7 @@ impl WorkListTest_MultipleSegmentsStolen_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -4007,7 +4007,7 @@ impl WorkListTest_MultipleSegmentsStolen_Test {
                             _of: std::marker::PhantomData,
                         },
                         286,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4035,7 +4035,7 @@ impl WorkListTest_MultipleSegmentsStolen_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -4048,7 +4048,7 @@ impl WorkListTest_MultipleSegmentsStolen_Test {
                             _of: std::marker::PhantomData,
                         },
                         288,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4129,7 +4129,7 @@ impl WorkListTest_MultipleSegmentsStolen_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_18, Message);
-                    rt::temp!(t_21, string);
+                    rt::temp!(t_21, basic_string<i8>);
                     rt::temp!(t_20, AssertHelper);
                     Message::ctor(t_18.p());
                     let a_19 = t_18.live() as *const Message;
@@ -4142,7 +4142,7 @@ impl WorkListTest_MultipleSegmentsStolen_Test {
                             _of: std::marker::PhantomData,
                         },
                         292,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_21.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4168,7 +4168,7 @@ impl WorkListTest_MultipleSegmentsStolen_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_22, Message);
-                    rt::temp!(t_25, string);
+                    rt::temp!(t_25, basic_string<i8>);
                     rt::temp!(t_24, AssertHelper);
                     Message::ctor(t_22.p());
                     let a_23 = t_22.live() as *const Message;
@@ -4181,7 +4181,7 @@ impl WorkListTest_MultipleSegmentsStolen_Test {
                             _of: std::marker::PhantomData,
                         },
                         293,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_25.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4209,7 +4209,7 @@ impl WorkListTest_MultipleSegmentsStolen_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_26, Message);
-                        rt::temp!(t_29, string);
+                        rt::temp!(t_29, basic_string<i8>);
                         rt::temp!(t_28, AssertHelper);
                         Message::ctor(t_26.p());
                         let a_27 = t_26.live() as *const Message;
@@ -4222,7 +4222,7 @@ impl WorkListTest_MultipleSegmentsStolen_Test {
                                 _of: std::marker::PhantomData,
                             },
                             295,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_29.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4276,7 +4276,7 @@ impl WorkListTest_MultipleSegmentsStolen_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_33, Message);
-                        rt::temp!(t_36, string);
+                        rt::temp!(t_36, basic_string<i8>);
                         rt::temp!(t_35, AssertHelper);
                         Message::ctor(t_33.p());
                         let a_34 = t_33.live() as *const Message;
@@ -4289,7 +4289,7 @@ impl WorkListTest_MultipleSegmentsStolen_Test {
                                 _of: std::marker::PhantomData,
                             },
                             297,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_36.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4318,7 +4318,7 @@ impl WorkListTest_MultipleSegmentsStolen_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_37, Message);
-                        rt::temp!(t_40, string);
+                        rt::temp!(t_40, basic_string<i8>);
                         rt::temp!(t_39, AssertHelper);
                         Message::ctor(t_37.p());
                         let a_38 = t_37.live() as *const Message;
@@ -4331,7 +4331,7 @@ impl WorkListTest_MultipleSegmentsStolen_Test {
                                 _of: std::marker::PhantomData,
                             },
                             300,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_40.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4385,7 +4385,7 @@ impl WorkListTest_MultipleSegmentsStolen_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_44, Message);
-                        rt::temp!(t_47, string);
+                        rt::temp!(t_47, basic_string<i8>);
                         rt::temp!(t_46, AssertHelper);
                         Message::ctor(t_44.p());
                         let a_45 = t_44.live() as *const Message;
@@ -4398,7 +4398,7 @@ impl WorkListTest_MultipleSegmentsStolen_Test {
                                 _of: std::marker::PhantomData,
                             },
                             302,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_47.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4423,7 +4423,7 @@ impl WorkListTest_MultipleSegmentsStolen_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_48, Message);
-                    rt::temp!(t_51, string);
+                    rt::temp!(t_51, basic_string<i8>);
                     rt::temp!(t_50, AssertHelper);
                     Message::ctor(t_48.p());
                     let a_49 = t_48.live() as *const Message;
@@ -4436,7 +4436,7 @@ impl WorkListTest_MultipleSegmentsStolen_Test {
                             _of: std::marker::PhantomData,
                         },
                         304,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_51.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4465,11 +4465,11 @@ pub static WorkListTest_MultipleSegmentsStolen_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_WorkListTest_MultipleSegmentsStolen_Test_test_info_() {
     *WorkListTest_MultipleSegmentsStolen_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_f2e5);
-            string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"MultipleSegmentsStolen".as_ptr(),
@@ -4479,7 +4479,7 @@ pub unsafe fn start_WorkListTest_MultipleSegmentsStolen_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4632,7 +4632,7 @@ impl WorkListTest_MergeGlobalPool_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_7, Message);
-                    rt::temp!(t_10, string);
+                    rt::temp!(t_10, basic_string<i8>);
                     rt::temp!(t_9, AssertHelper);
                     Message::ctor(t_7.p());
                     let a_8 = t_7.live() as *const Message;
@@ -4645,7 +4645,7 @@ impl WorkListTest_MergeGlobalPool_Test {
                             _of: std::marker::PhantomData,
                         },
                         322,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4674,7 +4674,7 @@ impl WorkListTest_MergeGlobalPool_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_11, Message);
-                        rt::temp!(t_14, string);
+                        rt::temp!(t_14, basic_string<i8>);
                         rt::temp!(t_13, AssertHelper);
                         Message::ctor(t_11.p());
                         let a_12 = t_11.live() as *const Message;
@@ -4687,7 +4687,7 @@ impl WorkListTest_MergeGlobalPool_Test {
                                 _of: std::marker::PhantomData,
                             },
                             325,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_14.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4741,7 +4741,7 @@ impl WorkListTest_MergeGlobalPool_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_18, Message);
-                        rt::temp!(t_21, string);
+                        rt::temp!(t_21, basic_string<i8>);
                         rt::temp!(t_20, AssertHelper);
                         Message::ctor(t_18.p());
                         let a_19 = t_18.live() as *const Message;
@@ -4754,7 +4754,7 @@ impl WorkListTest_MergeGlobalPool_Test {
                                 _of: std::marker::PhantomData,
                             },
                             327,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_21.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4779,7 +4779,7 @@ impl WorkListTest_MergeGlobalPool_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_22, Message);
-                    rt::temp!(t_25, string);
+                    rt::temp!(t_25, basic_string<i8>);
                     rt::temp!(t_24, AssertHelper);
                     Message::ctor(t_22.p());
                     let a_23 = t_22.live() as *const Message;
@@ -4792,7 +4792,7 @@ impl WorkListTest_MergeGlobalPool_Test {
                             _of: std::marker::PhantomData,
                         },
                         329,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_25.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4816,7 +4816,7 @@ impl WorkListTest_MergeGlobalPool_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_26, Message);
-                    rt::temp!(t_29, string);
+                    rt::temp!(t_29, basic_string<i8>);
                     rt::temp!(t_28, AssertHelper);
                     Message::ctor(t_26.p());
                     let a_27 = t_26.live() as *const Message;
@@ -4829,7 +4829,7 @@ impl WorkListTest_MergeGlobalPool_Test {
                             _of: std::marker::PhantomData,
                         },
                         330,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_29.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4857,11 +4857,11 @@ pub static WorkListTest_MergeGlobalPool_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_WorkListTest_MergeGlobalPool_Test_test_info_() {
     *WorkListTest_MergeGlobalPool_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5685);
-        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MergeGlobalPool".as_ptr(),
@@ -4871,7 +4871,7 @@ pub unsafe fn start_WorkListTest_MergeGlobalPool_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

@@ -6,8 +6,8 @@
 
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::forward_list::{
-    __forward_list_const_iterator_be2f, __forward_list_iterator, __forward_list_node, forward_list_MessageDetails,
-    op_ne, op_ne___forward_list_const_iterator_be2f_ref,
+    __forward_list_const_iterator_be2f, __forward_list_iterator, __forward_list_node, forward_list, op_ne,
+    op_ne___forward_list_const_iterator_be2f_ref,
 };
 use crate::lib::string_view::basic_string_view;
 use crate::src::ast::ast_value_factory::{AstRawString, AstValueFactory};
@@ -267,7 +267,7 @@ impl PendingCompilationErrorHandler {
         message: MessageTemplate,
         arg: *const i8,
     ) {
-        forward_list_MessageDetails::emplace_front_MessageDetails(
+        <forward_list<PendingCompilationErrorHandler_MessageDetails>>::emplace_front_MessageDetails(
             &raw mut (*this).warning_messages_,
             &mut PendingCompilationErrorHandler_MessageDetails::new_i32_i32_MessageTemplate_i8_ptr(
                 start_position,
@@ -280,8 +280,11 @@ impl PendingCompilationErrorHandler {
 
     /// Handle warnings detected during compilation.
     pub unsafe fn PrepareWarnings_Isolate(this: *mut Self, isolate: *mut Isolate) {
-        let mut begin_1 = forward_list_MessageDetails::__Cr_begin_88b69(&raw mut (*this).warning_messages_);
-        let end_1 = forward_list_MessageDetails::end(&raw mut (*this).warning_messages_);
+        let mut begin_1 = <forward_list<PendingCompilationErrorHandler_MessageDetails>>::__Cr_begin_88b69(
+            &raw mut (*this).warning_messages_,
+        );
+        let end_1 =
+            <forward_list<PendingCompilationErrorHandler_MessageDetails>>::end(&raw mut (*this).warning_messages_);
         while op_ne::<PendingCompilationErrorHandler_MessageDetails>(begin_1, end_1) {
             let warning = __forward_list_iterator::<
                 *mut __forward_list_node<PendingCompilationErrorHandler_MessageDetails>,
@@ -294,8 +297,11 @@ impl PendingCompilationErrorHandler {
     }
 
     pub unsafe fn PrepareWarnings_LocalIsolate(this: *mut Self, isolate: *mut LocalIsolate) {
-        let mut begin_1 = forward_list_MessageDetails::__Cr_begin_88b69(&raw mut (*this).warning_messages_);
-        let end_1 = forward_list_MessageDetails::end(&raw mut (*this).warning_messages_);
+        let mut begin_1 = <forward_list<PendingCompilationErrorHandler_MessageDetails>>::__Cr_begin_88b69(
+            &raw mut (*this).warning_messages_,
+        );
+        let end_1 =
+            <forward_list<PendingCompilationErrorHandler_MessageDetails>>::end(&raw mut (*this).warning_messages_);
         while op_ne::<PendingCompilationErrorHandler_MessageDetails>(begin_1, end_1) {
             let warning = __forward_list_iterator::<
                 *mut __forward_list_node<PendingCompilationErrorHandler_MessageDetails>,
@@ -308,8 +314,12 @@ impl PendingCompilationErrorHandler {
     }
 
     pub unsafe fn ReportWarnings(this: *const Self, isolate: *mut Isolate, script: Handle<Script>) {
-        let mut begin_1 = forward_list_MessageDetails::begin_const(&raw const (*this).warning_messages_);
-        let end_1 = forward_list_MessageDetails::end_const(&raw const (*this).warning_messages_);
+        let mut begin_1 = <forward_list<PendingCompilationErrorHandler_MessageDetails>>::begin_const(
+            &raw const (*this).warning_messages_,
+        );
+        let end_1 = <forward_list<PendingCompilationErrorHandler_MessageDetails>>::end_const(
+            &raw const (*this).warning_messages_,
+        );
         while op_ne___forward_list_const_iterator_be2f_ref(begin_1, end_1) {
             let warning = __forward_list_const_iterator_be2f::op_deref(&raw const begin_1);
             let location = PendingCompilationErrorHandler_MessageDetails::GetLocation(warning, script);
@@ -448,7 +458,7 @@ pub struct PendingCompilationErrorHandler {
     pub stack_overflow_: bool,
     pub unidentifiable_error_: bool,
     pub error_details_: PendingCompilationErrorHandler_MessageDetails,
-    pub warning_messages_: forward_list_MessageDetails,
+    pub warning_messages_: forward_list<PendingCompilationErrorHandler_MessageDetails>,
 }
 
 impl rt::Destroy for PendingCompilationErrorHandler {
@@ -459,7 +469,9 @@ impl rt::Destroy for PendingCompilationErrorHandler {
 impl PendingCompilationErrorHandler {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        forward_list_MessageDetails::__Cr_dtor_10cd7(&raw mut (*this).warning_messages_);
+        <forward_list<PendingCompilationErrorHandler_MessageDetails>>::__Cr_dtor_10cd7(
+            &raw mut (*this).warning_messages_,
+        );
     }
 
     #[inline]
@@ -469,7 +481,7 @@ impl PendingCompilationErrorHandler {
             stack_overflow_: false,
             unidentifiable_error_: false,
             error_details_: PendingCompilationErrorHandler_MessageDetails::new(),
-            warning_messages_: forward_list_MessageDetails::new(),
+            warning_messages_: <forward_list<PendingCompilationErrorHandler_MessageDetails>>::new(),
         }
     }
 
@@ -487,7 +499,9 @@ impl PendingCompilationErrorHandler {
 
     #[inline]
     pub unsafe fn has_pending_warnings(this: *const Self) -> bool {
-        !forward_list_MessageDetails::__Cr_empty_const_de1f1(&raw const (*this).warning_messages_)
+        !<forward_list<PendingCompilationErrorHandler_MessageDetails>>::__Cr_empty_const_de1f1(
+            &raw const (*this).warning_messages_,
+        )
     }
 
     #[inline]

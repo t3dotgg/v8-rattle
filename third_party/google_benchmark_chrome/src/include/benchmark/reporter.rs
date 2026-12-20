@@ -18,7 +18,7 @@ use crate::copies::lib::__ostream::basic_ostream::ostream;
 use crate::lib::__vector::vector::{vector_BenchmarkInstance, vector_Run, vector_Statistics};
 use crate::lib::map::UserCounters;
 use crate::lib::set::set_string;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::managers::MemoryManager_Result_;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::statistics::{
     BigO, NotSkipped, Skipped, StatisticUnit, kTime, oNone,
@@ -31,14 +31,14 @@ use crate::third_party::google_benchmark_chrome::src::include::benchmark::types:
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BenchmarkName {
-    pub function_name: string,
-    pub args: string,
-    pub min_time: string,
-    pub min_warmup_time: string,
-    pub iterations: string,
-    pub repetitions: string,
-    pub time_type: string,
-    pub threads: string,
+    pub function_name: basic_string<i8>,
+    pub args: basic_string<i8>,
+    pub min_time: basic_string<i8>,
+    pub min_warmup_time: basic_string<i8>,
+    pub iterations: basic_string<i8>,
+    pub repetitions: basic_string<i8>,
+    pub time_type: basic_string<i8>,
+    pub threads: basic_string<i8>,
 }
 
 impl rt::Destroy for BenchmarkName {
@@ -49,76 +49,94 @@ impl rt::Destroy for BenchmarkName {
 impl BenchmarkName {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        string::ctor(&raw mut (*this).function_name);
-        string::ctor(&raw mut (*this).args);
-        string::ctor(&raw mut (*this).min_time);
-        string::ctor(&raw mut (*this).min_warmup_time);
-        string::ctor(&raw mut (*this).iterations);
-        string::ctor(&raw mut (*this).repetitions);
-        string::ctor(&raw mut (*this).time_type);
-        string::ctor(&raw mut (*this).threads);
+        <basic_string<i8>>::ctor(&raw mut (*this).function_name);
+        <basic_string<i8>>::ctor(&raw mut (*this).args);
+        <basic_string<i8>>::ctor(&raw mut (*this).min_time);
+        <basic_string<i8>>::ctor(&raw mut (*this).min_warmup_time);
+        <basic_string<i8>>::ctor(&raw mut (*this).iterations);
+        <basic_string<i8>>::ctor(&raw mut (*this).repetitions);
+        <basic_string<i8>>::ctor(&raw mut (*this).time_type);
+        <basic_string<i8>>::ctor(&raw mut (*this).threads);
     }
 
     #[inline]
     pub unsafe fn benchmark_ctor_BenchmarkName_ref_d5280(this: *mut Self, p1: *const Self) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).function_name, &raw const (*p1).function_name);
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).args, &raw const (*p1).args);
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).min_time, &raw const (*p1).min_time);
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).min_warmup_time, &raw const (*p1).min_warmup_time);
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).iterations, &raw const (*p1).iterations);
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).repetitions, &raw const (*p1).repetitions);
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).time_type, &raw const (*p1).time_type);
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).threads, &raw const (*p1).threads);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).function_name, &raw const (*p1).function_name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).args, &raw const (*p1).args);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).min_time, &raw const (*p1).min_time);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
+            &raw mut (*this).min_warmup_time,
+            &raw const (*p1).min_warmup_time,
+        );
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).iterations, &raw const (*p1).iterations);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).repetitions, &raw const (*p1).repetitions);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).time_type, &raw const (*p1).time_type);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).threads, &raw const (*p1).threads);
     }
 
     #[inline]
     pub unsafe fn benchmark_ctor_BenchmarkName_ref_74ada(this: *mut Self, p1: *mut Self) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).function_name, &raw mut (*p1).function_name);
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).args, &raw mut (*p1).args);
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).min_time, &raw mut (*p1).min_time);
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).min_warmup_time, &raw mut (*p1).min_warmup_time);
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).iterations, &raw mut (*p1).iterations);
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).repetitions, &raw mut (*p1).repetitions);
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).time_type, &raw mut (*p1).time_type);
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).threads, &raw mut (*p1).threads);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).function_name, &raw mut (*p1).function_name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).args, &raw mut (*p1).args);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).min_time, &raw mut (*p1).min_time);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(
+            &raw mut (*this).min_warmup_time,
+            &raw mut (*p1).min_warmup_time,
+        );
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).iterations, &raw mut (*p1).iterations);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).repetitions, &raw mut (*p1).repetitions);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).time_type, &raw mut (*p1).time_type);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).threads, &raw mut (*p1).threads);
     }
 
     #[inline]
     pub unsafe fn benchmark_op_assign_BenchmarkName_ref_a7314(this: *mut Self, p1: *const Self) -> *mut Self {
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).function_name, &raw const (*p1).function_name);
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).args, &raw const (*p1).args);
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).min_time, &raw const (*p1).min_time);
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).min_warmup_time, &raw const (*p1).min_warmup_time);
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).iterations, &raw const (*p1).iterations);
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).repetitions, &raw const (*p1).repetitions);
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).time_type, &raw const (*p1).time_type);
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).threads, &raw const (*p1).threads);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(
+            &raw mut (*this).function_name,
+            &raw const (*p1).function_name,
+        );
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).args, &raw const (*p1).args);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).min_time, &raw const (*p1).min_time);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(
+            &raw mut (*this).min_warmup_time,
+            &raw const (*p1).min_warmup_time,
+        );
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).iterations, &raw const (*p1).iterations);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).repetitions, &raw const (*p1).repetitions);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).time_type, &raw const (*p1).time_type);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).threads, &raw const (*p1).threads);
         this
     }
 
     #[inline]
     pub unsafe fn benchmark_op_assign_BenchmarkName_ref_d0cda(this: *mut Self, p1: *mut Self) -> *mut Self {
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).function_name, &raw mut (*p1).function_name);
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).args, &raw mut (*p1).args);
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).min_time, &raw mut (*p1).min_time);
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).min_warmup_time, &raw mut (*p1).min_warmup_time);
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).iterations, &raw mut (*p1).iterations);
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).repetitions, &raw mut (*p1).repetitions);
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).time_type, &raw mut (*p1).time_type);
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).threads, &raw mut (*p1).threads);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
+            &raw mut (*this).function_name,
+            &raw mut (*p1).function_name,
+        );
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).args, &raw mut (*p1).args);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).min_time, &raw mut (*p1).min_time);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
+            &raw mut (*this).min_warmup_time,
+            &raw mut (*p1).min_warmup_time,
+        );
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).iterations, &raw mut (*p1).iterations);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).repetitions, &raw mut (*p1).repetitions);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).time_type, &raw mut (*p1).time_type);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).threads, &raw mut (*p1).threads);
         this
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).threads);
-        string::__Cr_dtor_8796b(&raw mut (*this).time_type);
-        string::__Cr_dtor_8796b(&raw mut (*this).repetitions);
-        string::__Cr_dtor_8796b(&raw mut (*this).iterations);
-        string::__Cr_dtor_8796b(&raw mut (*this).min_warmup_time);
-        string::__Cr_dtor_8796b(&raw mut (*this).min_time);
-        string::__Cr_dtor_8796b(&raw mut (*this).args);
-        string::__Cr_dtor_8796b(&raw mut (*this).function_name);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).threads);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).time_type);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).repetitions);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).iterations);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).min_warmup_time);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).min_time);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).args);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).function_name);
     }
 }
 
@@ -175,11 +193,11 @@ pub struct BenchmarkReporter_Run {
     pub family_index: isize,
     pub per_family_instance_index: isize,
     pub run_type: BenchmarkReporter_Run_RunType,
-    pub aggregate_name: string,
+    pub aggregate_name: basic_string<i8>,
     pub aggregate_unit: StatisticUnit,
-    pub report_label: string,
+    pub report_label: basic_string<i8>,
     pub skipped: Skipped,
-    pub skip_message: string,
+    pub skip_message: basic_string<i8>,
     pub iterations: isize,
     pub threads: isize,
     pub repetition_index: isize,
@@ -212,11 +230,14 @@ impl BenchmarkReporter_Run {
         (*this).family_index = (*p1).family_index;
         (*this).per_family_instance_index = (*p1).per_family_instance_index;
         (*this).run_type = (*p1).run_type;
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).aggregate_name, &raw const (*p1).aggregate_name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
+            &raw mut (*this).aggregate_name,
+            &raw const (*p1).aggregate_name,
+        );
         (*this).aggregate_unit = (*p1).aggregate_unit;
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).report_label, &raw const (*p1).report_label);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).report_label, &raw const (*p1).report_label);
         (*this).skipped = (*p1).skipped;
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).skip_message, &raw const (*p1).skip_message);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).skip_message, &raw const (*p1).skip_message);
         (*this).iterations = (*p1).iterations;
         (*this).threads = (*p1).threads;
         (*this).repetition_index = (*p1).repetition_index;
@@ -243,11 +264,11 @@ impl BenchmarkReporter_Run {
         (*this).family_index = (*p1).family_index;
         (*this).per_family_instance_index = (*p1).per_family_instance_index;
         (*this).run_type = (*p1).run_type;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).aggregate_name, &raw mut (*p1).aggregate_name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).aggregate_name, &raw mut (*p1).aggregate_name);
         (*this).aggregate_unit = (*p1).aggregate_unit;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).report_label, &raw mut (*p1).report_label);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).report_label, &raw mut (*p1).report_label);
         (*this).skipped = (*p1).skipped;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).skip_message, &raw mut (*p1).skip_message);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).skip_message, &raw mut (*p1).skip_message);
         (*this).iterations = (*p1).iterations;
         (*this).threads = (*p1).threads;
         (*this).repetition_index = (*p1).repetition_index;
@@ -277,11 +298,20 @@ impl BenchmarkReporter_Run {
         (*this).family_index = (*p1).family_index;
         (*this).per_family_instance_index = (*p1).per_family_instance_index;
         (*this).run_type = (*p1).run_type;
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).aggregate_name, &raw const (*p1).aggregate_name);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(
+            &raw mut (*this).aggregate_name,
+            &raw const (*p1).aggregate_name,
+        );
         (*this).aggregate_unit = (*p1).aggregate_unit;
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).report_label, &raw const (*p1).report_label);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(
+            &raw mut (*this).report_label,
+            &raw const (*p1).report_label,
+        );
         (*this).skipped = (*p1).skipped;
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).skip_message, &raw const (*p1).skip_message);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(
+            &raw mut (*this).skip_message,
+            &raw const (*p1).skip_message,
+        );
         (*this).iterations = (*p1).iterations;
         (*this).threads = (*p1).threads;
         (*this).repetition_index = (*p1).repetition_index;
@@ -309,11 +339,14 @@ impl BenchmarkReporter_Run {
         (*this).family_index = (*p1).family_index;
         (*this).per_family_instance_index = (*p1).per_family_instance_index;
         (*this).run_type = (*p1).run_type;
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).aggregate_name, &raw mut (*p1).aggregate_name);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
+            &raw mut (*this).aggregate_name,
+            &raw mut (*p1).aggregate_name,
+        );
         (*this).aggregate_unit = (*p1).aggregate_unit;
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).report_label, &raw mut (*p1).report_label);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).report_label, &raw mut (*p1).report_label);
         (*this).skipped = (*p1).skipped;
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).skip_message, &raw mut (*p1).skip_message);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).skip_message, &raw mut (*p1).skip_message);
         (*this).iterations = (*p1).iterations;
         (*this).threads = (*p1).threads;
         (*this).repetition_index = (*p1).repetition_index;
@@ -338,9 +371,9 @@ impl BenchmarkReporter_Run {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         UserCounters::__Cr_dtor_10063(&raw mut (*this).counters);
-        string::__Cr_dtor_8796b(&raw mut (*this).skip_message);
-        string::__Cr_dtor_8796b(&raw mut (*this).report_label);
-        string::__Cr_dtor_8796b(&raw mut (*this).aggregate_name);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).skip_message);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).report_label);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).aggregate_name);
         BenchmarkName::dtor(&raw mut (*this).run_name);
     }
 
@@ -356,11 +389,11 @@ impl BenchmarkReporter_Run {
     pub unsafe fn ctor(this: *mut Self) {
         BenchmarkName::ctor(&raw mut (*this).run_name);
         (*this).run_type = Self::RT_Iteration;
-        string::ctor(&raw mut (*this).aggregate_name);
+        <basic_string<i8>>::ctor(&raw mut (*this).aggregate_name);
         (*this).aggregate_unit = kTime;
-        string::ctor(&raw mut (*this).report_label);
+        <basic_string<i8>>::ctor(&raw mut (*this).report_label);
         (*this).skipped = NotSkipped;
-        string::ctor(&raw mut (*this).skip_message);
+        <basic_string<i8>>::ctor(&raw mut (*this).skip_message);
         (*this).iterations = 1;
         (*this).threads = 1;
         (*this).time_unit = kNanosecond;
@@ -475,8 +508,8 @@ impl ConsoleReporter {
     pub const OO_None: ConsoleReporter_OutputOptions = 0;
     pub const OO_Color: ConsoleReporter_OutputOptions = 1;
     pub const OO_Tabular: ConsoleReporter_OutputOptions = 2;
-    pub const OO_ColorTabular: ConsoleReporter_OutputOptions = ConsoleReporter::OO_Color | ConsoleReporter::OO_Tabular;
-    pub const OO_Defaults: ConsoleReporter_OutputOptions = ConsoleReporter::OO_ColorTabular;
+    pub const OO_ColorTabular: ConsoleReporter_OutputOptions = Self::OO_Color | Self::OO_Tabular;
+    pub const OO_Defaults: ConsoleReporter_OutputOptions = Self::OO_ColorTabular;
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, opts_: ConsoleReporter_OutputOptions) {

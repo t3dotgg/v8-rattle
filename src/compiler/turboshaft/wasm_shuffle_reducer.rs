@@ -25,7 +25,7 @@ use crate::src::base::logging::V8_Fatal;
 use crate::src::base::small_vector::{
     SmallVector_DeinterleaveLoadCandidate_8, SmallVector_DeinterleaveLoadShuffle_8, SmallVector_DeinterleaveLoad_8,
     SmallVector_DotCandidate_2, SmallVector_DotCandidate_4, SmallVector_NarrowShuffleCandidate_4,
-    SmallVector_ShuffleWindow_8_c37c, SmallVector_ab9d, base_kInlineSize_b0ac7, base_kInlineSize_ff5f3,
+    SmallVector_ShuffleWindow_8_c37c, base_SmallVector_cb3a9, base_kInlineSize_b0ac7, base_kInlineSize_ff5f3,
 };
 use crate::src::codegen::machine_type::ElementSizeInBytes;
 use crate::src::common::globals::{kSimd128HalfSize, kSimd128Size};
@@ -60,9 +60,8 @@ use crate::src::flags::flags::{FlagValues, v8_flags};
 use crate::src::utils::utils::PrintF;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{
-    SmallZoneVector_ShuffleWindow_8, SmallZoneVector_const_Simd128ShuffleOp_ptr_8, ZoneUnorderedMap_909e,
-    ZoneUnorderedMap_const_LoadOp_ptr_f9fd, ZoneUnorderedSet_OpIndex, ZoneUnorderedSet_const_Operation_ptr, ZoneVector,
-    ZoneVector_37e7,
+    SmallZoneVector, SmallZoneVector_ShuffleWindow_8, ZoneUnorderedMap_909e, ZoneUnorderedMap_const_LoadOp_ptr_f9fd,
+    ZoneUnorderedSet_OpIndex, ZoneUnorderedSet_const_Operation_ptr, ZoneVector, ZoneVector_37e7,
 };
 
 impl DemandedByteAnalysis {
@@ -1452,12 +1451,15 @@ impl WasmShuffleAnalyzer_ProcessShuffleOfLoads_Lambda {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
-        shuffles: *mut SmallZoneVector_const_Simd128ShuffleOp_ptr_8,
-        other_shuffles: *const SmallZoneVector_const_Simd128ShuffleOp_ptr_8,
+        shuffles: *mut SmallZoneVector<*const Simd128ShuffleOp, 8>,
+        other_shuffles: *const SmallZoneVector<*const Simd128ShuffleOp, 8>,
         is_even: bool,
         kind: Simd128LoadPairDeinterleaveOp_Kind,
     ) {
-        SmallVector_ab9d::push_back(shuffles as *mut SmallVector_ab9d, (*this).shuffle);
+        <base_SmallVector_cb3a9<*const Simd128ShuffleOp, 8>>::push_back(
+            shuffles as *mut base_SmallVector_cb3a9<*const Simd128ShuffleOp, 8>,
+            (*this).shuffle,
+        );
         let mut other_shuffle =
             WasmShuffleAnalyzer::GetOtherShuffleUser((*this).this_, (*this).left, (*this).right, other_shuffles);
         if other_shuffle.__Cr_to_bool_const_b2e93() {
@@ -2132,14 +2134,14 @@ pub struct WasmShuffleAnalyzer {
     pub shuffles_to_read_shifted_: SmallZoneVector_ShuffleWindow_8,
     pub load_lane_candidates_: ZoneUnorderedMap_const_LoadOp_ptr_f9fd,
     pub load_lanes_: ZoneUnorderedMap_909e,
-    pub even_64x2_shuffles_: SmallZoneVector_const_Simd128ShuffleOp_ptr_8,
-    pub odd_64x2_shuffles_: SmallZoneVector_const_Simd128ShuffleOp_ptr_8,
-    pub even_32x4_shuffles_: SmallZoneVector_const_Simd128ShuffleOp_ptr_8,
-    pub odd_32x4_shuffles_: SmallZoneVector_const_Simd128ShuffleOp_ptr_8,
-    pub even_16x8_shuffles_: SmallZoneVector_const_Simd128ShuffleOp_ptr_8,
-    pub odd_16x8_shuffles_: SmallZoneVector_const_Simd128ShuffleOp_ptr_8,
-    pub even_8x16_shuffles_: SmallZoneVector_const_Simd128ShuffleOp_ptr_8,
-    pub odd_8x16_shuffles_: SmallZoneVector_const_Simd128ShuffleOp_ptr_8,
+    pub even_64x2_shuffles_: SmallZoneVector<*const Simd128ShuffleOp, 8>,
+    pub odd_64x2_shuffles_: SmallZoneVector<*const Simd128ShuffleOp, 8>,
+    pub even_32x4_shuffles_: SmallZoneVector<*const Simd128ShuffleOp, 8>,
+    pub odd_32x4_shuffles_: SmallZoneVector<*const Simd128ShuffleOp, 8>,
+    pub even_16x8_shuffles_: SmallZoneVector<*const Simd128ShuffleOp, 8>,
+    pub odd_16x8_shuffles_: SmallZoneVector<*const Simd128ShuffleOp, 8>,
+    pub even_8x16_shuffles_: SmallZoneVector<*const Simd128ShuffleOp, 8>,
+    pub odd_8x16_shuffles_: SmallZoneVector<*const Simd128ShuffleOp, 8>,
     pub deinterleave_load_candidates_: SmallVector_DeinterleaveLoadCandidate_8,
     pub dot_candidate_nodes_: ZoneUnorderedSet_OpIndex,
     pub dot_candidates_: SmallVector_DotCandidate_4,
@@ -2392,35 +2394,35 @@ impl WasmShuffleAnalyzer {
             0,
         );
         ZoneUnorderedMap_909e::ctor_Zone_ptr(&raw mut (*this).load_lanes_, (*this).phase_zone_, 0);
-        SmallZoneVector_const_Simd128ShuffleOp_ptr_8::ctor::<{ base_kInlineSize_ff5f3 }>(
+        <SmallZoneVector<*const Simd128ShuffleOp, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(
             &raw mut (*this).even_64x2_shuffles_,
             (*this).phase_zone_,
         );
-        SmallZoneVector_const_Simd128ShuffleOp_ptr_8::ctor::<{ base_kInlineSize_ff5f3 }>(
+        <SmallZoneVector<*const Simd128ShuffleOp, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(
             &raw mut (*this).odd_64x2_shuffles_,
             (*this).phase_zone_,
         );
-        SmallZoneVector_const_Simd128ShuffleOp_ptr_8::ctor::<{ base_kInlineSize_ff5f3 }>(
+        <SmallZoneVector<*const Simd128ShuffleOp, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(
             &raw mut (*this).even_32x4_shuffles_,
             (*this).phase_zone_,
         );
-        SmallZoneVector_const_Simd128ShuffleOp_ptr_8::ctor::<{ base_kInlineSize_ff5f3 }>(
+        <SmallZoneVector<*const Simd128ShuffleOp, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(
             &raw mut (*this).odd_32x4_shuffles_,
             (*this).phase_zone_,
         );
-        SmallZoneVector_const_Simd128ShuffleOp_ptr_8::ctor::<{ base_kInlineSize_ff5f3 }>(
+        <SmallZoneVector<*const Simd128ShuffleOp, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(
             &raw mut (*this).even_16x8_shuffles_,
             (*this).phase_zone_,
         );
-        SmallZoneVector_const_Simd128ShuffleOp_ptr_8::ctor::<{ base_kInlineSize_ff5f3 }>(
+        <SmallZoneVector<*const Simd128ShuffleOp, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(
             &raw mut (*this).odd_16x8_shuffles_,
             (*this).phase_zone_,
         );
-        SmallZoneVector_const_Simd128ShuffleOp_ptr_8::ctor::<{ base_kInlineSize_ff5f3 }>(
+        <SmallZoneVector<*const Simd128ShuffleOp, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(
             &raw mut (*this).even_8x16_shuffles_,
             (*this).phase_zone_,
         );
-        SmallZoneVector_const_Simd128ShuffleOp_ptr_8::ctor::<{ base_kInlineSize_ff5f3 }>(
+        <SmallZoneVector<*const Simd128ShuffleOp, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(
             &raw mut (*this).odd_8x16_shuffles_,
             (*this).phase_zone_,
         );
@@ -2552,11 +2554,15 @@ impl WasmShuffleAnalyzer {
         this: *const Self,
         left: *const LoadOp,
         right: *const LoadOp,
-        shuffles: *const SmallZoneVector_const_Simd128ShuffleOp_ptr_8,
+        shuffles: *const SmallZoneVector<*const Simd128ShuffleOp, 8>,
     ) -> __Cr_optional_15d95<*const Simd128ShuffleOp> {
         for shuffle in rt::values(
-            SmallVector_ab9d::begin_const(shuffles as *const SmallVector_ab9d),
-            SmallVector_ab9d::end_const(shuffles as *const SmallVector_ab9d),
+            <base_SmallVector_cb3a9<*const Simd128ShuffleOp, 8>>::begin_const(
+                shuffles as *const base_SmallVector_cb3a9<*const Simd128ShuffleOp, 8>,
+            ),
+            <base_SmallVector_cb3a9<*const Simd128ShuffleOp, 8>>::end_const(
+                shuffles as *const base_SmallVector_cb3a9<*const Simd128ShuffleOp, 8>,
+            ),
         ) {
             let shuffle_left = Operation::Cast_const::<LoadOp>(Graph::Get_const(
                 Self::input_graph(this),

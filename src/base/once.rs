@@ -5,17 +5,16 @@
 // From src/base/once.cc, src/base/once.h
 
 use crate::imports::sched_yield;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_WaitState_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, atomic_u8};
 use crate::lib::__atomic::memory_order::{memory_order_acq_rel, memory_order_acquire, memory_order_release};
 use crate::lib::__functional::function::__Cr_function_fn_d0930;
 
-pub unsafe fn CallOnceImpl(
-    once: *mut __Cr_atomic_d82f7<u8, __Cr___atomic_base_b8bb1<u8>>,
-    init_func: *mut __Cr_function_fn_d0930,
-) {
+pub unsafe fn CallOnceImpl(once: *mut atomic_u8, init_func: *mut __Cr_function_fn_d0930) {
     // Fast path. The provided function was already executed.
-    if __atomic_base_WaitState_0::__Cr_load_memory_order_const_a0a8f(&raw const (*once).base.base, memory_order_acquire)
-        == ONCE_STATE_DONE
+    if <__Cr___atomic_base_65f19<u8>>::__Cr_load_memory_order_const_a0a8f(
+        &raw const (*once).base.base,
+        memory_order_acquire,
+    ) == ONCE_STATE_DONE
     {
         return;
     }
@@ -27,7 +26,7 @@ pub unsafe fn CallOnceImpl(
     // First, try to change the state from UNINITIALIZED to EXECUTING_FUNCTION
     // atomically.
     let mut expected = ONCE_STATE_UNINITIALIZED;
-    if __atomic_base_WaitState_0::compare_exchange_strong(
+    if <__Cr___atomic_base_65f19<u8>>::compare_exchange_strong(
         &raw mut (*once).base.base,
         &raw mut expected,
         ONCE_STATE_EXECUTING_FUNCTION,
@@ -36,11 +35,11 @@ pub unsafe fn CallOnceImpl(
         // We are the first thread to call this function, so we have to call the
         // function.
         __Cr_function_fn_d0930::call(init_func);
-        __atomic_base_WaitState_0::store(&raw mut (*once).base.base, ONCE_STATE_DONE, memory_order_release);
+        <__Cr___atomic_base_65f19<u8>>::store(&raw mut (*once).base.base, ONCE_STATE_DONE, memory_order_release);
     } else {
         // Another thread has already started executing the function. We need to
         // wait until it completes the initialization.
-        while __atomic_base_WaitState_0::__Cr_load_memory_order_const_a0a8f(
+        while <__Cr___atomic_base_65f19<u8>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*once).base.base,
             memory_order_acquire,
         ) == ONCE_STATE_EXECUTING_FUNCTION
@@ -57,12 +56,14 @@ pub const ONCE_STATE_DONE: Enum = 2;
 
 #[inline]
 pub unsafe fn CallOnce_void_ptr(
-    once: *mut __Cr_atomic_d82f7<u8, __Cr___atomic_base_b8bb1<u8>>,
+    once: *mut atomic_u8,
     init_func: Option<unsafe fn(*mut rt::c_void)>,
     args: *mut rt::c_void,
 ) {
-    if __atomic_base_WaitState_0::__Cr_load_memory_order_const_a0a8f(&raw const (*once).base.base, memory_order_acquire)
-        != ONCE_STATE_DONE
+    if <__Cr___atomic_base_65f19<u8>>::__Cr_load_memory_order_const_a0a8f(
+        &raw const (*once).base.base,
+        memory_order_acquire,
+    ) != ONCE_STATE_DONE
     {
         {
             rt::temp!(t_1, __Cr_function_fn_d0930);

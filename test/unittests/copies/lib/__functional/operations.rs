@@ -12,10 +12,11 @@
 use crate::include::v8_array_buffer::SharedArrayBuffer;
 use crate::include::v8_local_handle::Local;
 use crate::lib::__functional::operations::{
-    __Cr_equal_to_7c429, __Cr_equal_to_ba65a, __Cr_less_755af, __Cr_less_8c751, greater, plus,
+    __Cr_equal_to_7c429, __Cr_equal_to_ba65a, __Cr_less_755af, __Cr_less_8c751, equal_to_DictionaryEntry_string,
+    greater, plus,
 };
 use crate::lib::__utility::pair::{__Cr_op_eq_T_T_441_cbc8b, pair};
-use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8, string};
+use crate::lib::string::{basic_string, op_eq_i8_char_traits_i8_allocator_i8};
 use crate::lib::third_party::abseil_cpp::absl::base::fast_type_id::{FastTypeIdType, op_eq};
 use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::machine_type::MachineType;
@@ -82,12 +83,12 @@ impl __Cr_equal_to_7c429<f32> {
     pub unsafe fn call_f32_ref(self, __x: f32, __y: f32) -> bool { __x == __y }
 }
 
-impl __Cr_equal_to_7c429<DictionaryEntry<string>> {
+impl equal_to_DictionaryEntry_string {
     #[inline]
     pub unsafe fn call_DictionaryEntry_string_ref(
         self,
-        __x: *const DictionaryEntry<string>,
-        __y: *const DictionaryEntry<string>,
+        __x: *const DictionaryEntry<basic_string<i8>>,
+        __y: *const DictionaryEntry<basic_string<i8>>,
     ) -> bool {
         op_eq_string(__x, __y)
     }
@@ -141,7 +142,7 @@ impl __Cr_equal_to_ba65a {
     }
 
     #[inline]
-    pub unsafe fn call_string_ref_i8_ptr_ref(self, __t: *const string, __u: *const i8) -> bool {
+    pub unsafe fn call_string_ref_i8_ptr_ref(self, __t: *const basic_string<i8>, __u: *const i8) -> bool {
         op_eq_i8_char_traits_i8_allocator_i8(__t, __u)
     }
 

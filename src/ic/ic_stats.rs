@@ -10,7 +10,7 @@ use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__memory::unique_ptr::unique_ptr_i8_array;
 use crate::lib::__vector::vector::vector_ICInfo;
 use crate::lib::sstream::stringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::unordered_map::{__Cr_op_eq_T_T_95895, unordered_map_usize_unique_ptr_i8_array};
 use crate::src::base::atomicops::{Acquire_Load_isize, Relaxed_Load_i8, Release_Store_isize};
 use crate::src::base::lazy_instance::LazyInstanceImpl_ICStats_713d;
@@ -23,7 +23,7 @@ use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::tracing::trace_event::{
     AddTraceEvent_unique_ptr_TracedValue, TraceEventHelper, kEnabledForEventCallback_CategoryGroupEnabledFlags,
@@ -116,10 +116,7 @@ impl ICStats {
 pub static ICStats_Dump_trace_event_unique_atomic54: rt::Global<isize> = rt::Global::new(0);
 
 impl ICStats {
-    pub unsafe fn GetOrCacheScriptName(
-        this: *mut Self,
-        script: internal_Tagged_c3d49<Script, Tagged_HeapObject>,
-    ) -> *const i8 {
+    pub unsafe fn GetOrCacheScriptName(this: *mut Self, script: internal_Tagged_c3d49<Script>) -> *const i8 {
         let script_ptr = script.base.base.ptr();
         if !__Cr_op_eq_T_T_95895::<usize, unique_ptr_i8_array>(
             unordered_map_usize_unique_ptr_i8_array::__Cr_find_usize_ref_ddded(
@@ -168,7 +165,7 @@ impl ICStats {
     pub unsafe fn GetOrCacheFunctionName(
         this: *mut Self,
         isolate: IsolateForSandbox,
-        function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
+        function: internal_Tagged_c3d49<JSFunction>,
     ) -> *const i8 {
         let function_ptr = function.base.base.ptr();
         // Lookup the function name or add a null unique_ptr if no entry exists.
@@ -192,7 +189,7 @@ impl ICStats {
 
 impl ICInfo {
     pub unsafe fn ctor(this: *mut Self) {
-        string::ctor(&raw mut (*this).type_);
+        <basic_string<i8>>::ctor(&raw mut (*this).type_);
         (*this).function_name = std::ptr::null::<i8>();
         (*this).script_offset = 0;
         (*this).script_name = std::ptr::null::<i8>();
@@ -200,15 +197,15 @@ impl ICInfo {
         (*this).column_num = -1;
         (*this).is_constructor = false;
         (*this).is_optimized = false;
-        string::ctor(&raw mut (*this).state);
+        <basic_string<i8>>::ctor(&raw mut (*this).state);
         (*this).map = std::ptr::null_mut::<rt::c_void>();
         (*this).is_dictionary_map = false;
         (*this).number_of_own_descriptors = 0;
-        string::ctor(&raw mut (*this).instance_type);
+        <basic_string<i8>>::ctor(&raw mut (*this).instance_type);
     }
 
     pub unsafe fn Reset(this: *mut Self) {
-        string::clear(&raw mut (*this).type_);
+        <basic_string<i8>>::clear(&raw mut (*this).type_);
         (*this).function_name = std::ptr::null::<i8>();
         (*this).script_offset = 0;
         (*this).script_name = std::ptr::null::<i8>();
@@ -216,11 +213,11 @@ impl ICInfo {
         (*this).column_num = -1;
         (*this).is_constructor = false;
         (*this).is_optimized = false;
-        string::clear(&raw mut (*this).state);
+        <basic_string<i8>>::clear(&raw mut (*this).state);
         (*this).map = std::ptr::null_mut::<rt::c_void>();
         (*this).is_dictionary_map = false;
         (*this).number_of_own_descriptors = 0;
-        string::clear(&raw mut (*this).instance_type);
+        <basic_string<i8>>::clear(&raw mut (*this).instance_type);
     }
 
     pub unsafe fn AppendToTracedValue(this: *const Self, value: *mut TracedValue) {
@@ -247,7 +244,7 @@ impl ICInfo {
         if (*this).is_constructor {
             TracedValue::SetInteger(value, c"constructor".as_ptr(), (*this).is_constructor as i32);
         }
-        if !string::__Cr_empty_const_672c8(&raw const (*this).state) {
+        if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*this).state) {
             TracedValue::SetString_string_ref(value, c"state".as_ptr(), &raw const (*this).state);
         }
         if !(*this).map.is_null() {
@@ -258,7 +255,7 @@ impl ICInfo {
             let _ss = rt::guard(ss);
             ostream::op_shl_void_ptr((ss as *mut u8).add(16) as *mut ostream, (*this).map);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 TracedValue::SetString_string_ref(value, c"map".as_ptr(), {
                     stringstream::str__const(t_1.p(), ss);
                     t_1.live()
@@ -271,7 +268,7 @@ impl ICInfo {
         if !(*this).map.is_null() {
             TracedValue::SetInteger(value, c"own".as_ptr(), (*this).number_of_own_descriptors as i32);
         }
-        if !string::__Cr_empty_const_672c8(&raw const (*this).instance_type) {
+        if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*this).instance_type) {
             TracedValue::SetString_string_ref(value, c"instanceType".as_ptr(), &raw const (*this).instance_type);
         }
         TracedValue::EndDictionary(value);
@@ -281,7 +278,7 @@ impl ICInfo {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ICInfo {
-    pub type_: string,
+    pub type_: basic_string<i8>,
     pub function_name: *const i8,
     pub script_offset: i32,
     pub script_name: *const i8,
@@ -289,14 +286,14 @@ pub struct ICInfo {
     pub column_num: i32,
     pub is_constructor: bool,
     pub is_optimized: bool,
-    pub state: string,
+    pub state: basic_string<i8>,
     /// Address of the map.
     pub map: *mut rt::c_void,
     /// Whether map is a dictionary map.
     pub is_dictionary_map: bool,
     /// Number of own descriptors.
     pub number_of_own_descriptors: u32,
-    pub instance_type: string,
+    pub instance_type: basic_string<i8>,
 }
 
 #[repr(C)]

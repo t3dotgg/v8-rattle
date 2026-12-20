@@ -8,7 +8,7 @@ use crate::lib::__vector::vector::{
     vector_ElementOfImplCorpusType, vector_ObjectStatsEntry, vector_PageStatistics, vector_SpaceStatistics,
     vector_string,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 
 /// *
 /// `HeapStatistics` contains memory consumption and utilization statistics for a
@@ -201,7 +201,7 @@ impl HeapStatistics_FreeListStatistics {
 #[derive(Clone, Copy)]
 pub struct HeapStatistics_SpaceStatistics {
     /// * The space name
-    pub name: string,
+    pub name: basic_string<i8>,
     /// * Overall committed amount of memory for the heap.
     pub committed_size_bytes: usize,
     /// * Resident amount of memory held by the heap.
@@ -217,7 +217,7 @@ pub struct HeapStatistics_SpaceStatistics {
 impl HeapStatistics_SpaceStatistics {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        string::ctor(&raw mut (*this).name);
+        <basic_string<i8>>::ctor(&raw mut (*this).name);
         (*this).committed_size_bytes = 0;
         (*this).resident_size_bytes = 0;
         (*this).used_size_bytes = 0;
@@ -227,7 +227,7 @@ impl HeapStatistics_SpaceStatistics {
 
     #[inline]
     pub unsafe fn ctor_SpaceStatistics_ref(this: *mut Self, p1: *mut Self) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).name, &raw mut (*p1).name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).name, &raw mut (*p1).name);
         (*this).committed_size_bytes = (*p1).committed_size_bytes;
         (*this).resident_size_bytes = (*p1).resident_size_bytes;
         (*this).used_size_bytes = (*p1).used_size_bytes;
@@ -240,6 +240,6 @@ impl HeapStatistics_SpaceStatistics {
     pub unsafe fn dtor(this: *mut Self) {
         HeapStatistics_FreeListStatistics::dtor(&raw mut (*this).free_list_stats);
         vector_PageStatistics::__Cr_dtor_c5608(&raw mut (*this).page_stats);
-        string::__Cr_dtor_8796b(&raw mut (*this).name);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).name);
     }
 }

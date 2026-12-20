@@ -12,7 +12,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_86b9, unique_ptr_8fa8, unique_ptr_99db, unique_ptr_cfee, unique_ptr_d751, unique_ptr_dc0d,
     unique_ptr_f785, unique_ptr_fb89,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{
     CmpEQImpl_i8_i32_424, CmpEQImpl_usize_usize, CmpEQImpl_void_ptr_void_ptr, CmpNEImpl_i8, V8_Fatal,
     base_CmpEQImpl_T_T_424_16181, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_T_T_424_88ed3,
@@ -48,9 +48,7 @@ use crate::test_::unittests::copies::src::base::logging::{
     CmpNEImpl_u8_u8,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_RunLoadStoreTest;
-use crate::test_::unittests::test_utils::{
-    TestWithIsolateAndZone, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithInternalIsolateMixin, WithZoneMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -72,7 +70,7 @@ pub unsafe fn ComputeOffset(real_address: *mut rt::c_void, offset: i32) -> *mut 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunLoadStoreTest {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -105,12 +103,16 @@ pub static RunLoadStoreTest_VTABLE: rt::Const<(rt::VTable<RunLoadStoreTest_vtabl
 impl RunLoadStoreTest {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) = &raw const RunLoadStoreTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
@@ -119,10 +121,10 @@ impl RunLoadStoreTest {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let mut p1: i32 = 0; // loads directly from this location.
@@ -168,10 +170,10 @@ impl RunLoadStoreTest {
                 rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 );
                 let _m = rt::guard(m);
                 let offset = *(&raw mut offsets as *mut i32).add(i);
@@ -224,10 +226,10 @@ impl RunLoadStoreTest {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             let offset = i;
@@ -304,10 +306,10 @@ impl RunLoadStoreTest {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             let offset = i;
@@ -385,9 +387,7 @@ impl RunLoadStoreTest {
         }
         // Tagged field loads require values to be properly tagged because of
         // pointer decompression that may be happenning during load.
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let smi_view = buffer.add(0) as *mut Tagged_Smi;
         if type_.IsTaggedSigned() {
             for i in 0..length {
@@ -420,9 +420,7 @@ impl RunLoadStoreTest {
         }
         // Tagged field loads require values to be properly tagged because of
         // pointer decompression that may be happenning during load.
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let smi_view = buffer.add(0) as *mut Tagged_Smi;
         if type_.IsTaggedSigned() {
             for i in 0..length {
@@ -455,9 +453,7 @@ impl RunLoadStoreTest {
         }
         // Tagged field loads require values to be properly tagged because of
         // pointer decompression that may be happenning during load.
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let smi_view = buffer.add(0);
         if type_.IsTaggedSigned() {
             for i in 0..length {
@@ -490,10 +486,10 @@ impl RunLoadStoreTest {
                 rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
                 BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_Isolate_ptr_Zone_ptr_106_a2357(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 );
                 let _m = rt::guard(m);
                 let mut base_pointer = ComputeOffset(
@@ -558,10 +554,10 @@ impl RunLoadStoreTest {
                 rt::local!(m, BufferedRawMachineAssemblerTester<f32>);
                 BufferedRawMachineAssemblerTester::<f32>::compiler_ctor_Isolate_ptr_Zone_ptr_106_996fe(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 );
                 let _m = rt::guard(m);
                 let mut base_pointer = ComputeOffset(
@@ -626,10 +622,10 @@ impl RunLoadStoreTest {
                 rt::local!(m, BufferedRawMachineAssemblerTester<i32>);
                 BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_Isolate_ptr_Zone_ptr_106_96faa(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 );
                 let _m = rt::guard(m);
                 let mut base_pointer = ComputeOffset(
@@ -694,10 +690,10 @@ impl RunLoadStoreTest {
                 rt::local!(m, BufferedRawMachineAssemblerTester<isize>);
                 BufferedRawMachineAssemblerTester::<isize>::compiler_ctor_Isolate_ptr_Zone_ptr_106_bb630(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 );
                 let _m = rt::guard(m);
                 let mut base_pointer = ComputeOffset(
@@ -762,10 +758,10 @@ impl RunLoadStoreTest {
                 rt::local!(m, BufferedRawMachineAssemblerTester<i16>);
                 BufferedRawMachineAssemblerTester::<i16>::compiler_ctor_Isolate_ptr_Zone_ptr_106_449d9(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 );
                 let _m = rt::guard(m);
                 let mut base_pointer = ComputeOffset(
@@ -830,10 +826,10 @@ impl RunLoadStoreTest {
                 rt::local!(m, BufferedRawMachineAssemblerTester<i8>);
                 BufferedRawMachineAssemblerTester::<i8>::compiler_ctor_Isolate_ptr_Zone_ptr_106_a800c(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 );
                 let _m = rt::guard(m);
                 let mut base_pointer = ComputeOffset(
@@ -898,10 +894,10 @@ impl RunLoadStoreTest {
                 rt::local!(m, BufferedRawMachineAssemblerTester<u8>);
                 BufferedRawMachineAssemblerTester::<u8>::compiler_ctor_Isolate_ptr_Zone_ptr_106_22237(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 );
                 let _m = rt::guard(m);
                 let mut base_pointer = ComputeOffset(
@@ -966,10 +962,10 @@ impl RunLoadStoreTest {
                 rt::local!(m, BufferedRawMachineAssemblerTester<u32>);
                 BufferedRawMachineAssemblerTester::<u32>::compiler_ctor_Isolate_ptr_Zone_ptr_106_148e3(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 );
                 let _m = rt::guard(m);
                 let mut base_pointer = ComputeOffset(
@@ -1034,10 +1030,10 @@ impl RunLoadStoreTest {
                 rt::local!(m, BufferedRawMachineAssemblerTester<u16>);
                 BufferedRawMachineAssemblerTester::<u16>::compiler_ctor_Isolate_ptr_Zone_ptr_106_dd2e1(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 );
                 let _m = rt::guard(m);
                 let mut base_pointer = ComputeOffset(
@@ -1103,10 +1099,10 @@ impl RunLoadStoreTest {
                 rt::local!(m, BufferedRawMachineAssemblerTester<Tagged_HeapObject>);
                 BufferedRawMachineAssemblerTester::<Tagged_HeapObject>::compiler_ctor_Isolate_ptr_Zone_ptr_106_68d63(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 );
                 let _m = rt::guard(m);
                 let mut base_pointer = ComputeOffset(
@@ -1172,10 +1168,10 @@ impl RunLoadStoreTest {
                 rt::local!(m, BufferedRawMachineAssemblerTester<Tagged_Object>);
                 BufferedRawMachineAssemblerTester::<Tagged_Object>::compiler_ctor_Isolate_ptr_Zone_ptr_106_a4044(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 );
                 let _m = rt::guard(m);
                 let mut base_pointer = ComputeOffset(
@@ -1241,10 +1237,10 @@ impl RunLoadStoreTest {
                 rt::local!(m, BufferedRawMachineAssemblerTester<Tagged_Smi>);
                 BufferedRawMachineAssemblerTester::<Tagged_Smi>::compiler_ctor_Isolate_ptr_Zone_ptr_106_a2b54(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 );
                 let _m = rt::guard(m);
                 let mut base_pointer = ComputeOffset(
@@ -1309,10 +1305,10 @@ impl RunLoadStoreTest {
                 rt::local!(m, BufferedRawMachineAssemblerTester<*mut rt::c_void>);
                 BufferedRawMachineAssemblerTester::<*mut rt::c_void>::compiler_ctor_Isolate_ptr_Zone_ptr_106_e5388(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 );
                 let _m = rt::guard(m);
                 let mut base_pointer = ComputeOffset(
@@ -1380,10 +1376,10 @@ impl RunLoadStoreTest {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             let OK: i32 = 0x29000i32.wrapping_add(x);
@@ -1474,10 +1470,10 @@ impl RunLoadStoreTest {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             let OK: i32 = 0x29000i32.wrapping_add(x);
@@ -1568,10 +1564,10 @@ impl RunLoadStoreTest {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             let OK: i32 = 0x29000i32.wrapping_add(x);
@@ -1662,10 +1658,10 @@ impl RunLoadStoreTest {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             let OK: i32 = 0x29000i32.wrapping_add(x);
@@ -1759,10 +1755,10 @@ impl RunLoadStoreTest {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             let OK: i32 = 0x29000i32.wrapping_add(x);
@@ -1853,10 +1849,10 @@ impl RunLoadStoreTest {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             let OK: i32 = 0x29000i32.wrapping_add(x);
@@ -1945,10 +1941,10 @@ impl RunLoadStoreTest {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             let OK: i32 = 0x29000i32.wrapping_add(x);
@@ -2039,10 +2035,10 @@ impl RunLoadStoreTest {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             let OK: i32 = 0x29000i32.wrapping_add(x);
@@ -2133,10 +2129,10 @@ impl RunLoadStoreTest {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             let OK: i32 = 0x29000i32.wrapping_add(x);
@@ -2237,10 +2233,10 @@ impl RunLoadStoreTest {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             let OK: i32 = 0x29000i32.wrapping_add(x);
@@ -2340,10 +2336,10 @@ impl RunLoadStoreTest {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             let OK: i32 = 0x29000i32.wrapping_add(x);
@@ -2439,10 +2435,10 @@ impl RunLoadStoreTest {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             let OK: i32 = 0x29000i32.wrapping_add(x);
@@ -2543,10 +2539,10 @@ impl RunLoadStoreTest {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             let OK: i32 = 0x29000i32.wrapping_add(x);
@@ -2647,10 +2643,10 @@ impl RunLoadStoreTest {
                 rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 );
                 let _m = rt::guard(m);
                 let OK: i32 = 0x29000i32.wrapping_add(x);
@@ -2719,10 +2715,10 @@ impl RunLoadStoreTest {
                 rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 );
                 let _m = rt::guard(m);
                 let OK: i32 = 0x29000i32.wrapping_add(x);
@@ -2791,10 +2787,10 @@ impl RunLoadStoreTest {
                 rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 );
                 let _m = rt::guard(m);
                 let OK: i32 = 0x29000i32.wrapping_add(x);
@@ -2863,10 +2859,10 @@ impl RunLoadStoreTest {
                 rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 );
                 let _m = rt::guard(m);
                 let OK: i32 = 0x29000i32.wrapping_add(x);
@@ -2935,10 +2931,10 @@ impl RunLoadStoreTest {
                 rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 );
                 let _m = rt::guard(m);
                 let OK: i32 = 0x29000i32.wrapping_add(x);
@@ -3007,10 +3003,10 @@ impl RunLoadStoreTest {
                 rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 );
                 let _m = rt::guard(m);
                 let OK: i32 = 0x29000i32.wrapping_add(x);
@@ -3079,10 +3075,10 @@ impl RunLoadStoreTest {
                 rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 );
                 let _m = rt::guard(m);
                 let OK: i32 = 0x29000i32.wrapping_add(x);
@@ -3151,10 +3147,10 @@ impl RunLoadStoreTest {
                 rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 );
                 let _m = rt::guard(m);
                 let OK: i32 = 0x29000i32.wrapping_add(x);
@@ -3210,10 +3206,10 @@ impl RunLoadStoreTest {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let load8 = RawMachineAssembler::LoadFromPointer(
@@ -3311,10 +3307,10 @@ impl RunLoadStoreTest {
         rt::local!(m, RawMachineAssemblerTester_u32);
         RawMachineAssemblerTester_u32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let load8 = RawMachineAssembler::LoadFromPointer(
@@ -3418,10 +3414,10 @@ impl RunLoadStoreTest {
         rt::local!(m, RawMachineAssemblerTester_usize);
         RawMachineAssemblerTester_usize::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let load8 = RawMachineAssembler::LoadFromPointer(
@@ -3545,10 +3541,10 @@ impl RunLoadStoreTest {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let ap1: *mut Node;
@@ -3636,10 +3632,10 @@ impl RunLoadStoreTest {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let ap1: *mut Node;
@@ -3772,11 +3768,11 @@ pub static RunLoadStoreTest_RunLoadInt32_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_RunLoadStoreTest_RunLoadInt32_Test_test_info_() {
     *RunLoadStoreTest_RunLoadInt32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2d32);
-        string::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunLoadInt32".as_ptr(),
@@ -3786,7 +3782,7 @@ pub unsafe fn start_RunLoadStoreTest_RunLoadInt32_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3874,11 +3870,11 @@ pub static RunLoadStoreTest_RunUnalignedLoadInt32_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunLoadStoreTest_RunUnalignedLoadInt32_Test_test_info_() {
     *RunLoadStoreTest_RunUnalignedLoadInt32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8fa8);
-        string::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunUnalignedLoadInt32".as_ptr(),
@@ -3888,7 +3884,7 @@ pub unsafe fn start_RunLoadStoreTest_RunUnalignedLoadInt32_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3976,11 +3972,11 @@ pub static RunLoadStoreTest_RunLoadInt32Offset_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_RunLoadStoreTest_RunLoadInt32Offset_Test_test_info_() {
     *RunLoadStoreTest_RunLoadInt32Offset_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_0e67_0f84cd8676100e67);
-            string::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RunLoadInt32Offset".as_ptr(),
@@ -3990,7 +3986,7 @@ pub unsafe fn start_RunLoadStoreTest_RunLoadInt32Offset_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4078,11 +4074,11 @@ pub static RunLoadStoreTest_RunUnalignedLoadInt32Offset_Test_test_info_: rt::Lat
 
 pub unsafe fn start_RunLoadStoreTest_RunUnalignedLoadInt32Offset_Test_test_info_() {
     *RunLoadStoreTest_RunUnalignedLoadInt32Offset_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7ede);
-        string::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunUnalignedLoadInt32Offset".as_ptr(),
@@ -4092,7 +4088,7 @@ pub unsafe fn start_RunLoadStoreTest_RunUnalignedLoadInt32Offset_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4180,11 +4176,11 @@ pub static RunLoadStoreTest_RunLoadStoreFloat32Offset_Test_test_info_: rt::Late<
 
 pub unsafe fn start_RunLoadStoreTest_RunLoadStoreFloat32Offset_Test_test_info_() {
     *RunLoadStoreTest_RunLoadStoreFloat32Offset_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6934);
-        string::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunLoadStoreFloat32Offset".as_ptr(),
@@ -4194,7 +4190,7 @@ pub unsafe fn start_RunLoadStoreTest_RunLoadStoreFloat32Offset_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4284,11 +4280,11 @@ pub static RunLoadStoreTest_RunUnalignedLoadStoreFloat32Offset_Test_test_info_: 
 
 pub unsafe fn start_RunLoadStoreTest_RunUnalignedLoadStoreFloat32Offset_Test_test_info_() {
     *RunLoadStoreTest_RunUnalignedLoadStoreFloat32Offset_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_490a);
-        string::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunUnalignedLoadStoreFloat32Offset".as_ptr(),
@@ -4298,7 +4294,7 @@ pub unsafe fn start_RunLoadStoreTest_RunUnalignedLoadStoreFloat32Offset_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4386,11 +4382,11 @@ pub static RunLoadStoreTest_RunLoadStoreFloat64Offset_Test_test_info_: rt::Late<
 
 pub unsafe fn start_RunLoadStoreTest_RunLoadStoreFloat64Offset_Test_test_info_() {
     *RunLoadStoreTest_RunLoadStoreFloat64Offset_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_17d1);
-        string::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunLoadStoreFloat64Offset".as_ptr(),
@@ -4400,7 +4396,7 @@ pub unsafe fn start_RunLoadStoreTest_RunLoadStoreFloat64Offset_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4490,11 +4486,11 @@ pub static RunLoadStoreTest_RunUnalignedLoadStoreFloat64Offset_Test_test_info_: 
 
 pub unsafe fn start_RunLoadStoreTest_RunUnalignedLoadStoreFloat64Offset_Test_test_info_() {
     *RunLoadStoreTest_RunUnalignedLoadStoreFloat64Offset_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5d2e);
-        string::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunUnalignedLoadStoreFloat64Offset".as_ptr(),
@@ -4504,7 +4500,7 @@ pub unsafe fn start_RunLoadStoreTest_RunUnalignedLoadStoreFloat64Offset_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4616,11 +4612,11 @@ pub static RunLoadStoreTest_RunLoadImmIndex_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_RunLoadStoreTest_RunLoadImmIndex_Test_test_info_() {
     *RunLoadStoreTest_RunLoadImmIndex_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fb89);
-        string::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunLoadImmIndex".as_ptr(),
@@ -4630,7 +4626,7 @@ pub unsafe fn start_RunLoadStoreTest_RunLoadImmIndex_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4728,11 +4724,11 @@ pub static RunLoadStoreTest_RunUnalignedLoadImmIndex_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_RunLoadStoreTest_RunUnalignedLoadImmIndex_Test_test_info_() {
     *RunLoadStoreTest_RunUnalignedLoadImmIndex_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_cd7f_ecd7f);
-        string::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunUnalignedLoadImmIndex".as_ptr(),
@@ -4742,7 +4738,7 @@ pub unsafe fn start_RunLoadStoreTest_RunUnalignedLoadImmIndex_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4845,11 +4841,11 @@ pub static RunLoadStoreTest_RunLoadStore_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_RunLoadStoreTest_RunLoadStore_Test_test_info_() {
     *RunLoadStoreTest_RunLoadStore_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_86b9);
-        string::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunLoadStore".as_ptr(),
@@ -4859,7 +4855,7 @@ pub unsafe fn start_RunLoadStoreTest_RunLoadStore_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4954,11 +4950,11 @@ pub static RunLoadStoreTest_RunUnalignedLoadStore_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunLoadStoreTest_RunUnalignedLoadStore_Test_test_info_() {
     *RunLoadStoreTest_RunUnalignedLoadStore_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6d55_a6d55);
-        string::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunUnalignedLoadStore".as_ptr(),
@@ -4968,7 +4964,7 @@ pub unsafe fn start_RunLoadStoreTest_RunUnalignedLoadStore_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5083,11 +5079,11 @@ pub static RunLoadStoreTest_RunUnalignedLoadStoreUnalignedAccess_Test_test_info_
 
 pub unsafe fn start_RunLoadStoreTest_RunUnalignedLoadStoreUnalignedAccess_Test_test_info_() {
     *RunLoadStoreTest_RunUnalignedLoadStoreUnalignedAccess_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5671);
-        string::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunUnalignedLoadStoreUnalignedAccess".as_ptr(),
@@ -5097,7 +5093,7 @@ pub unsafe fn start_RunLoadStoreTest_RunUnalignedLoadStoreUnalignedAccess_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5187,11 +5183,11 @@ pub static RunLoadStoreTest_RunLoadStoreSignExtend32_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_RunLoadStoreTest_RunLoadStoreSignExtend32_Test_test_info_() {
     *RunLoadStoreTest_RunLoadStoreSignExtend32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f785);
-        string::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunLoadStoreSignExtend32".as_ptr(),
@@ -5201,7 +5197,7 @@ pub unsafe fn start_RunLoadStoreTest_RunLoadStoreSignExtend32_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5291,11 +5287,11 @@ pub static RunLoadStoreTest_RunUnalignedLoadStoreSignExtend32_Test_test_info_: r
 
 pub unsafe fn start_RunLoadStoreTest_RunUnalignedLoadStoreSignExtend32_Test_test_info_() {
     *RunLoadStoreTest_RunUnalignedLoadStoreSignExtend32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_56a9);
-        string::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunUnalignedLoadStoreSignExtend32".as_ptr(),
@@ -5305,7 +5301,7 @@ pub unsafe fn start_RunLoadStoreTest_RunUnalignedLoadStoreSignExtend32_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5393,11 +5389,11 @@ pub static RunLoadStoreTest_RunLoadStoreZeroExtend32_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_RunLoadStoreTest_RunLoadStoreZeroExtend32_Test_test_info_() {
     *RunLoadStoreTest_RunLoadStoreZeroExtend32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cfee);
-        string::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunLoadStoreZeroExtend32".as_ptr(),
@@ -5407,7 +5403,7 @@ pub unsafe fn start_RunLoadStoreTest_RunLoadStoreZeroExtend32_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5497,11 +5493,11 @@ pub static RunLoadStoreTest_RunUnalignedLoadStoreZeroExtend32_Test_test_info_: r
 
 pub unsafe fn start_RunLoadStoreTest_RunUnalignedLoadStoreZeroExtend32_Test_test_info_() {
     *RunLoadStoreTest_RunUnalignedLoadStoreZeroExtend32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0a4b);
-        string::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunUnalignedLoadStoreZeroExtend32".as_ptr(),
@@ -5511,7 +5507,7 @@ pub unsafe fn start_RunLoadStoreTest_RunUnalignedLoadStoreZeroExtend32_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5599,11 +5595,11 @@ pub static RunLoadStoreTest_RunLoadStoreSignExtend64_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_RunLoadStoreTest_RunLoadStoreSignExtend64_Test_test_info_() {
     *RunLoadStoreTest_RunLoadStoreSignExtend64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3773);
-        string::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunLoadStoreSignExtend64".as_ptr(),
@@ -5613,7 +5609,7 @@ pub unsafe fn start_RunLoadStoreTest_RunLoadStoreSignExtend64_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5703,11 +5699,11 @@ pub static RunLoadStoreTest_RunUnalignedLoadStoreSignExtend64_Test_test_info_: r
 
 pub unsafe fn start_RunLoadStoreTest_RunUnalignedLoadStoreSignExtend64_Test_test_info_() {
     *RunLoadStoreTest_RunUnalignedLoadStoreSignExtend64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dc0d);
-        string::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunUnalignedLoadStoreSignExtend64".as_ptr(),
@@ -5717,7 +5713,7 @@ pub unsafe fn start_RunLoadStoreTest_RunUnalignedLoadStoreSignExtend64_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5805,11 +5801,11 @@ pub static RunLoadStoreTest_RunLoadStoreZeroExtend64_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_RunLoadStoreTest_RunLoadStoreZeroExtend64_Test_test_info_() {
     *RunLoadStoreTest_RunLoadStoreZeroExtend64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5670);
-        string::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunLoadStoreZeroExtend64".as_ptr(),
@@ -5819,7 +5815,7 @@ pub unsafe fn start_RunLoadStoreTest_RunLoadStoreZeroExtend64_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5909,11 +5905,11 @@ pub static RunLoadStoreTest_RunUnalignedLoadStoreZeroExtend64_Test_test_info_: r
 
 pub unsafe fn start_RunLoadStoreTest_RunUnalignedLoadStoreZeroExtend64_Test_test_info_() {
     *RunLoadStoreTest_RunUnalignedLoadStoreZeroExtend64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d751);
-        string::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunUnalignedLoadStoreZeroExtend64".as_ptr(),
@@ -5923,7 +5919,7 @@ pub unsafe fn start_RunLoadStoreTest_RunUnalignedLoadStoreZeroExtend64_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6011,11 +6007,11 @@ pub static RunLoadStoreTest_RunLoadStoreTruncation_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RunLoadStoreTest_RunLoadStoreTruncation_Test_test_info_() {
     *RunLoadStoreTest_RunLoadStoreTruncation_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_99db);
-        string::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunLoadStoreTruncation".as_ptr(),
@@ -6025,7 +6021,7 @@ pub unsafe fn start_RunLoadStoreTest_RunLoadStoreTruncation_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6115,11 +6111,11 @@ pub static RunLoadStoreTest_RunUnalignedLoadStoreTruncation_Test_test_info_: rt:
 
 pub unsafe fn start_RunLoadStoreTest_RunUnalignedLoadStoreTruncation_Test_test_info_() {
     *RunLoadStoreTest_RunUnalignedLoadStoreTruncation_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1128);
-        string::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunLoadStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunUnalignedLoadStoreTruncation".as_ptr(),
@@ -6129,7 +6125,7 @@ pub unsafe fn start_RunLoadStoreTest_RunUnalignedLoadStoreTruncation_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-load-store-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

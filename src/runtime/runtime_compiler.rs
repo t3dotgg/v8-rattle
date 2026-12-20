@@ -11,9 +11,9 @@ use crate::lib::__functional::function::__Cr_function_fn_667c0;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::{
-    __Cr___optional_move_base_function_fn_0_1039c, __Cr_optional_15d95, __Cr_optional_695cf, optional_Tagged_Code,
+    __Cr___optional_move_base_function_fn_0_1039c, __Cr_optional_15d95, __Cr_optional_695cf,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::tuple_1999;
 use crate::opaque::AllowAllocationTag;
 use crate::src::base::bit_field::{BitField_bool_0_1, BitField_bool_1_1};
@@ -74,7 +74,7 @@ use crate::src::objects::code_kind::{CodeKind, CodeKindToString, code_kind};
 use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::feedback_vector::FeedbackVector;
-use crate::src::objects::fixed_array::TaggedArrayBase_WeakFixedArray_MaybeObject;
+use crate::src::objects::fixed_array::{TaggedArrayBase, WeakFixedArray};
 use crate::src::objects::js_function::{JSFunction, budget_modification};
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::objects::{Object, UPDATE_WRITE_BARRIER};
@@ -86,6 +86,7 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String_;
 use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::tagged_impl::TaggedImpl;
+use crate::src::objects::union::MaybeObject;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::sandbox::js_dispatch_table::JSDispatchTable;
@@ -111,8 +112,8 @@ pub unsafe fn LogExecution(isolate: *mut Isolate, function: DirectHandle<JSFunct
         StrongAlias::<AllowAllocationTag, bool>::base_new_T_68e01(true),
     ));
     let raw_sfi = sfi.internal_op_deref_const_6bcd5();
-    rt::local!(event_name, string);
-    string::ctor_0(event_name, c"first-execution".as_ptr(), rt::zeroed!(allocator<i8>));
+    rt::local!(event_name, basic_string<i8>);
+    <basic_string<i8>>::ctor_0(event_name, c"first-execution".as_ptr(), rt::zeroed!(allocator<i8>));
     let _event_name = rt::guard(event_name);
     let kind = AbstractCode::kind(
         JSFunction::abstract_code_Isolate(function.op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate)
@@ -120,13 +121,13 @@ pub unsafe fn LogExecution(isolate: *mut Isolate, function: DirectHandle<JSFunct
     );
     // Not adding "-interpreter" for tooling backwards compatibility.
     if kind != code_kind::INTERPRETED_FUNCTION {
-        string::op_add_assign(event_name, b'-' as i8);
-        string::op_add_assign_i8_ptr(event_name, CodeKindToString(kind));
+        <basic_string<i8>>::op_add_assign(event_name, b'-' as i8);
+        <basic_string<i8>>::op_add_assign_i8_ptr(event_name, CodeKindToString(kind));
     }
     if (*v8_flags.p()).log.to_bool() {
         V8FileLogger::FunctionEvent(
             Isolate::v8_file_logger(isolate),
-            string::__Cr_c_str_const_e0295(event_name),
+            <basic_string<i8>>::__Cr_c_str_const_e0295(event_name),
             Script::id(
                 internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
                     SharedFunctionInfo::script(raw_sfi.op_arrow()),
@@ -499,7 +500,7 @@ pub unsafe fn GetTypedBuiltinForUnary(hint: i32, current_builtin: Builtin) -> Bu
 /// patched in, so the byte must never simply be overwritten.
 #[inline(always)]
 pub unsafe fn UpdateEmbeddedFeedback_BinaryOperationFeedback(
-    bytecode_array: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+    bytecode_array: internal_Tagged_c3d49<BytecodeArray>,
     mut feedback_offset: i32,
     new_feedback: i32,
 ) -> i32 {
@@ -514,7 +515,7 @@ pub unsafe fn UpdateEmbeddedFeedback_BinaryOperationFeedback(
 
 #[inline(always)]
 pub unsafe fn UpdateEmbeddedFeedback_CompareOperationFeedback(
-    bytecode_array: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+    bytecode_array: internal_Tagged_c3d49<BytecodeArray>,
     mut feedback_offset: i32,
     new_feedback: i32,
 ) -> i32 {
@@ -900,9 +901,9 @@ pub unsafe fn __RT_impl_Runtime_FunctionLogNextExecution(args: Arguments<0>, iso
 
 pub unsafe fn TryGetOptimizedOsrCode(
     isolate: *mut Isolate,
-    vector: internal_Tagged_c3d49<FeedbackVector, Tagged_HeapObject>,
+    vector: internal_Tagged_c3d49<FeedbackVector>,
     it: *const BytecodeArrayIterator,
-    code_out: *mut internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+    code_out: *mut internal_Tagged_c3d49<Code>,
 ) -> bool {
     let mut maybe_code = FeedbackVector::GetOptimizedOsrCode(
         vector.op_arrow(),
@@ -911,7 +912,7 @@ pub unsafe fn TryGetOptimizedOsrCode(
         BytecodeArrayIterator::GetSlotOperand(it, 2),
     );
     if maybe_code.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        *code_out = *optional_Tagged_Code::__Cr_value_f7c19(&raw mut maybe_code);
+        *code_out = *__Cr_optional_15d95::<internal_Tagged_c3d49<Code>>::__Cr_value_f7c19(&raw mut maybe_code);
         return true;
     }
     false
@@ -925,7 +926,7 @@ pub unsafe fn TryGetOptimizedOsrCode(
 /// quickly get out of the loop itself.
 pub unsafe fn DeoptAllOsrLoopsContainingDeoptExit(
     isolate: *mut Isolate,
-    function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
+    function: internal_Tagged_c3d49<JSFunction>,
     deopt_exit_offset: BytecodeOffset,
 ) -> bool {
     if !(*v8_flags.p()).use_ic.to_bool()
@@ -938,7 +939,7 @@ pub unsafe fn DeoptAllOsrLoopsContainingDeoptExit(
         isolate,
     );
     let vector = JSFunction::feedback_vector(function.op_arrow());
-    let mut code = internal_Tagged_c3d49::<Code, Tagged_HeapObject>::new();
+    let mut code = <internal_Tagged_c3d49<Code>>::new();
     let mut any_marked = false;
     let mut has_maglev_code = false;
     let mut has_turbofan_code = false;
@@ -1059,11 +1060,9 @@ pub unsafe fn __RT_impl_Runtime_NotifyDeoptimized(args: Arguments<0>, isolate: *
     // the arguments object, but only to get to its map.
     Isolate::set_context(
         isolate,
-        internal_Tagged_c3d49::<Context, Tagged_HeapObject>::internal_new_T_768_2b277::<NativeContext>(
-            JSFunction::native_context(
-                Deoptimizer::function(deoptimizer).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            ),
-        ),
+        <internal_Tagged_c3d49<Context>>::internal_new_T_768_2b277::<NativeContext>(JSFunction::native_context(
+            Deoptimizer::function(deoptimizer).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+        )),
     );
     // Make sure to materialize objects before causing any allocation.
     Deoptimizer::MaterializeHeapObjects(deoptimizer);
@@ -1437,9 +1436,9 @@ pub unsafe fn CompileGlobalEval(
             SourceLocation::CurrentIfDebug(),
         );
         let array = Script::infos(script.op_arrow());
-        let mut stored_info = internal_Tagged_c3d49::<ScopeInfo, Tagged_HeapObject>::new();
-        if TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
-            array.op_arrow() as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+        let mut stored_info = <internal_Tagged_c3d49<ScopeInfo>>::new();
+        if <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
+            array.op_arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
             eval_scope_info_index as u32,
         )
         .base

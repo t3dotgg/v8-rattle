@@ -10,8 +10,7 @@
 
 use crate::lib::__algorithm::comp::__Cr___less_9257e;
 use crate::lib::__algorithm::iterator_operations::_IterOps__ClassicAlgPolicy;
-use crate::lib::__utility::pair::pair;
-use crate::lib::string::string;
+use crate::lib::__utility::pair::pair_string_Regexp_ptr;
 use crate::src::objects::tagged::Tagged_Object;
 use crate::test_::unittests::copies::lib::__algorithm::make_heap::{
     __make_heap_5590, __make_heap_aea8, __make_heap_baa0, __make_heap_daa4,
@@ -55,13 +54,13 @@ pub unsafe fn __partial_sort_impl_0df4(
 
 #[inline]
 pub unsafe fn __partial_sort_impl_de9f(
-    __first: *mut pair<string, *mut Regexp>,
-    __middle: *mut pair<string, *mut Regexp>,
-    __last: *mut pair<string, *mut Regexp>,
+    __first: *mut pair_string_Regexp_ptr,
+    __middle: *mut pair_string_Regexp_ptr,
+    __last: *mut pair_string_Regexp_ptr,
     __comp: *mut RE2_Set_Compile_Lambda,
-) -> *mut pair<string, *mut Regexp> {
+) -> *mut pair_string_Regexp_ptr {
     if __first == __middle {
-        return _IterOps__ClassicAlgPolicy::next::<*mut pair<string, *mut Regexp>>(__middle, __last);
+        return _IterOps__ClassicAlgPolicy::next::<*mut pair_string_Regexp_ptr>(__middle, __last);
     }
     __make_heap_aea8(__first, __middle, __comp);
     let len: isize = rt::ptr_diff(__middle, __first);
@@ -141,13 +140,13 @@ pub unsafe fn __partial_sort_aa33(
 
 #[inline]
 pub unsafe fn __partial_sort_b7c6(
-    __first: *mut pair<string, *mut Regexp>,
-    __middle: *mut pair<string, *mut Regexp>,
-    __last: *mut pair<string, *mut Regexp>,
+    __first: *mut pair_string_Regexp_ptr,
+    __middle: *mut pair_string_Regexp_ptr,
+    __last: *mut pair_string_Regexp_ptr,
     __comp: *mut RE2_Set_Compile_Lambda,
-) -> *mut pair<string, *mut Regexp> {
+) -> *mut pair_string_Regexp_ptr {
     if __first == __middle {
-        return _IterOps__ClassicAlgPolicy::next::<*mut pair<string, *mut Regexp>>(__middle, __last);
+        return _IterOps__ClassicAlgPolicy::next::<*mut pair_string_Regexp_ptr>(__middle, __last);
     }
     let last_iter = __partial_sort_impl_de9f(__first, __middle, __last, __comp);
     last_iter

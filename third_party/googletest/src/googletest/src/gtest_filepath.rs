@@ -35,10 +35,10 @@ use crate::lib::__iterator::wrap_iter::{
 };
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, string, strrchr_i8_ptr_i32_beb3e,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, strrchr_i8_ptr_i32_beb3e,
 };
 use crate::lib::x86_64_linux_gnu::bits::stat::stat;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_timespec::timespec;
@@ -66,8 +66,8 @@ impl FilePath {
         };
         let result = getcwd(&raw mut cwd as *mut i8, size_of::<[i8; 4097]>());
         {
-            rt::temp!(t_2, string);
-            string::ctor_0(
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(
                 t_2.p(),
                 if result.is_null() { rt::EMPTY.as_ptr() } else { &raw mut cwd as *const i8 },
                 rt::zeroed!(allocator<i8>),
@@ -81,22 +81,22 @@ impl FilePath {
     /// FilePath("dir/file"). If a case-insensitive extension is not
     /// found, returns a copy of the original FilePath.
     pub unsafe fn RemoveExtension(ret: *mut Self, this: *const Self, extension: *const i8) {
-        let mut dot_extension = rt::room!(string);
+        let mut dot_extension = rt::room!(basic_string<i8>);
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c".".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c".".as_ptr(), rt::zeroed!(allocator<i8>));
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(&raw mut dot_extension, t_1.live(), extension);
         }
         let _dot_extension = rt::guard(&raw mut dot_extension);
         if String_::EndsWithCaseInsensitive(&raw const (*this).pathname_, &raw const dot_extension) {
             {
-                rt::temp!(t_2, string);
-                string::__Cr_substr_usize_usize_const_bd081(
+                rt::temp!(t_2, basic_string<i8>);
+                <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(
                     t_2.p(),
                     &raw const (*this).pathname_,
                     0,
-                    string::__Cr_length_const_f9999(&raw const (*this).pathname_)
-                        .wrapping_sub(string::__Cr_length_const_f9999(&raw const dot_extension)),
+                    <basic_string<i8>>::__Cr_length_const_f9999(&raw const (*this).pathname_)
+                        .wrapping_sub(<basic_string<i8>>::__Cr_length_const_f9999(&raw const dot_extension)),
                 );
                 Self::ctor_string(ret, t_2.live());
             }
@@ -123,12 +123,12 @@ impl FilePath {
     /// - [UNIX] "/bin" => 1
     pub unsafe fn CalculateRootLength(this: *const Self) -> usize {
         let path = &raw const (*this).pathname_;
-        let mut s = string::__Cr_begin_const_a7072(path);
-        let end = string::__Cr_end_const_83253(path);
+        let mut s = <basic_string<i8>>::__Cr_begin_const_a7072(path);
+        let end = <basic_string<i8>>::__Cr_end_const_83253(path);
         if !__Cr_op_eq_T_T_1f82b::<i8>(s, end) && IsPathSeparator(*s.op_deref()) {
             __wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(&raw mut s);
         }
-        __Cr_op_sub_T_T_218_d2053::<i8>(s, string::__Cr_begin_const_a7072(path)) as usize
+        __Cr_op_sub_T_T_218_d2053::<i8>(s, <basic_string<i8>>::__Cr_begin_const_a7072(path)) as usize
     }
 
     /// Returns a copy of the FilePath with the directory part removed.
@@ -140,9 +140,9 @@ impl FilePath {
     pub unsafe fn RemoveDirectoryName(ret: *mut Self, this: *const Self) {
         let last_sep = Self::FindLastPathSeparator(this);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             if !last_sep.is_null() {
-                string::ctor_0(t_1.p(), last_sep.add(1), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), last_sep.add(1), rt::zeroed!(allocator<i8>));
                 Self::ctor_string(ret, t_1.live());
             } else {
                 Self::ctor_FilePath_ref(ret, this);
@@ -158,26 +158,26 @@ impl FilePath {
     /// On Windows platform, '\' is the path separator, otherwise it is '/'.
     pub unsafe fn RemoveFileName(ret: *mut Self, this: *const Self) {
         let last_sep = Self::FindLastPathSeparator(this);
-        rt::local!(dir, string);
-        string::ctor(dir);
+        rt::local!(dir, basic_string<i8>);
+        <basic_string<i8>>::ctor(dir);
         let _dir = rt::guard(dir);
         if !last_sep.is_null() {
             {
-                rt::temp!(t_1, string);
-                string::ctor_i8_ptr(
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_i8_ptr(
                     t_1.p(),
                     Self::c_str(this),
                     rt::ptr_diff(last_sep.add(1), Self::c_str(this)) as usize,
                     rt::zeroed!(allocator<i8>),
                 );
-                string::__Cr_op_assign_string_ref_7549b(dir, t_1.live());
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(dir, t_1.live());
             }
         } else {
-            string::op_assign_i8_ptr(dir, kCurrentDirectoryString.p() as *const i8);
+            <basic_string<i8>>::op_assign_i8_ptr(dir, kCurrentDirectoryString.p() as *const i8);
         }
         {
-            rt::temp!(t_2, string);
-            string::__Cr_ctor_string_ref_366d5(t_2.p(), dir);
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), dir);
             Self::ctor_string(ret, t_2.live());
         }
     }
@@ -195,13 +195,13 @@ impl FilePath {
         number: i32,
         extension: *const i8,
     ) {
-        rt::local!(file, string);
-        string::ctor(file);
+        rt::local!(file, basic_string<i8>);
+        <basic_string<i8>>::ctor(file);
         let _file = rt::guard(file);
         if number == 0 {
             {
-                rt::temp!(t_2, string);
-                rt::temp!(t_1, string);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_1, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     t_1.p(),
                     {
@@ -214,15 +214,15 @@ impl FilePath {
                     },
                     extension,
                 );
-                string::__Cr_op_assign_string_ref_7549b(file, t_1.live());
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(file, t_1.live());
             }
         } else {
             {
-                rt::temp!(t_6, string);
-                rt::temp!(t_7, string);
-                rt::temp!(t_5, string);
-                rt::temp!(t_4, string);
-                rt::temp!(t_3, string);
+                rt::temp!(t_6, basic_string<i8>);
+                rt::temp!(t_7, basic_string<i8>);
+                rt::temp!(t_5, basic_string<i8>);
+                rt::temp!(t_4, basic_string<i8>);
+                rt::temp!(t_3, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     t_3.p(),
                     {
@@ -252,14 +252,14 @@ impl FilePath {
                     },
                     extension,
                 );
-                string::__Cr_op_assign_string_ref_7549b(file, t_3.live());
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(file, t_3.live());
             }
         }
         {
-            rt::temp!(t_9, string);
+            rt::temp!(t_9, basic_string<i8>);
             rt::temp!(t_8, Self);
             Self::ctor_string(t_8.p(), {
-                string::__Cr_ctor_string_ref_366d5(t_9.p(), file);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_9.p(), file);
                 t_9.live()
             });
             Self::ConcatPaths(ret, directory, t_8.live());
@@ -280,8 +280,8 @@ impl FilePath {
         Self::RemoveTrailingPathSeparator(dir, directory);
         let _dir = rt::guard(dir);
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
                 {
@@ -316,7 +316,7 @@ impl FilePath {
             st_ctim: timespec { tv_sec: 0, tv_nsec: 0 },
             __glibc_reserved: [0; 3],
         };
-        Stat(string::__Cr_c_str_const_e0295(&raw const (*this).pathname_), &raw mut file_stat) == 0
+        Stat(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*this).pathname_), &raw mut file_stat) == 0
     }
 
     /// Returns true if pathname describes a directory in the file-system
@@ -351,8 +351,8 @@ impl FilePath {
     pub unsafe fn IsRootDirectory(this: *const Self) -> bool {
         let root_length = Self::CalculateRootLength(this);
         root_length > 0
-            && root_length == string::__Cr_size_const_a6eef(&raw const (*this).pathname_)
-            && IsPathSeparator(*string::__Cr_op_index_usize_const_95e27(
+            && root_length == <basic_string<i8>>::__Cr_size_const_a6eef(&raw const (*this).pathname_)
+            && IsPathSeparator(*<basic_string<i8>>::__Cr_op_index_usize_const_95e27(
                 &raw const (*this).pathname_,
                 root_length.wrapping_sub(1),
             ))
@@ -396,10 +396,10 @@ impl FilePath {
     /// it is intended to represent a directory. Returns false otherwise.
     /// This does NOT check that a directory (or file) actually exists.
     pub unsafe fn IsDirectory(this: *const Self) -> bool {
-        !string::__Cr_empty_const_672c8(&raw const (*this).pathname_)
-            && IsPathSeparator(*string::__Cr_op_index_usize_const_95e27(
+        !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*this).pathname_)
+            && IsPathSeparator(*<basic_string<i8>>::__Cr_op_index_usize_const_95e27(
                 &raw const (*this).pathname_,
-                string::__Cr_length_const_f9999(&raw const (*this).pathname_).wrapping_sub(1),
+                <basic_string<i8>>::__Cr_length_const_f9999(&raw const (*this).pathname_).wrapping_sub(1),
             ))
     }
 
@@ -414,7 +414,7 @@ impl FilePath {
         if !Self::IsDirectory(this) {
             return false;
         }
-        if string::__Cr_empty_const_672c8(&raw const (*this).pathname_) || Self::DirectoryExists(this) {
+        if <basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*this).pathname_) || Self::DirectoryExists(this) {
             return true;
         }
         rt::local!(parent, Self);
@@ -432,7 +432,7 @@ impl FilePath {
     /// directory for any reason, including if the parent directory does not
     /// exist. Not named "CreateDirectory" because that's a macro on Windows.
     pub unsafe fn CreateFolder(this: *const Self) -> bool {
-        let result = mkdir(string::__Cr_c_str_const_e0295(&raw const (*this).pathname_), 0o777);
+        let result = mkdir(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*this).pathname_), 0o777);
         if result == -1 {
             // An error is OK if the directory exists.
             return Self::DirectoryExists(this);
@@ -449,13 +449,13 @@ impl FilePath {
     /// On Windows platform, uses \ as the separator, other platforms use /.
     pub unsafe fn RemoveTrailingPathSeparator(ret: *mut Self, this: *const Self) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             if Self::IsDirectory(this) {
-                string::__Cr_substr_usize_usize_const_bd081(
+                <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(
                     t_1.p(),
                     &raw const (*this).pathname_,
                     0,
-                    string::__Cr_length_const_f9999(&raw const (*this).pathname_).wrapping_sub(1),
+                    <basic_string<i8>>::__Cr_length_const_f9999(&raw const (*this).pathname_).wrapping_sub(1),
                 );
                 Self::ctor_string(ret, t_1.live());
             } else {
@@ -489,23 +489,23 @@ impl FilePath {
     /// redundancies that might be in a pathname involving "." or "..".
     /// Note that "\\Host\Share" does not contain a redundancy on Windows!
     pub unsafe fn Normalize(this: *mut Self) {
-        let mut out = string::__Cr_begin_97e26(&raw mut (*this).pathname_);
-        let mut i = string::cbegin(&raw const (*this).pathname_);
-        while !op_eq_194::<i8>(i, string::end(&raw mut (*this).pathname_)) {
+        let mut out = <basic_string<i8>>::__Cr_begin_97e26(&raw mut (*this).pathname_);
+        let mut i = <basic_string<i8>>::cbegin(&raw const (*this).pathname_);
+        while !op_eq_194::<i8>(i, <basic_string<i8>>::end(&raw mut (*this).pathname_)) {
             let character = *i.op_deref();
             if !IsPathSeparator(character) {
                 *__wrap_iter::<*mut i8>::__Cr_op_post_inc_i32_623ed(&raw mut out, 0).op_deref() = character;
-            } else if __Cr_op_eq_T_T_bc68b::<i8>(out, string::__Cr_begin_97e26(&raw mut (*this).pathname_))
+            } else if __Cr_op_eq_T_T_bc68b::<i8>(out, <basic_string<i8>>::__Cr_begin_97e26(&raw mut (*this).pathname_))
                 || *prev___wrap_iter_i8_ptr_0(out).op_deref() != kPathSeparator
             {
                 *__wrap_iter::<*mut i8>::__Cr_op_post_inc_i32_623ed(&raw mut out, 0).op_deref() = kPathSeparator;
             }
             __wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(&raw mut i);
         }
-        string::erase___wrap_iter_const_i8_ptr(
+        <basic_string<i8>>::erase___wrap_iter_const_i8_ptr(
             &raw mut (*this).pathname_,
             __wrap_iter::<*const i8>::new_T_56(out),
-            __wrap_iter::<*const i8>::new_T_56(string::end(&raw mut (*this).pathname_)),
+            __wrap_iter::<*const i8>::new_T_56(<basic_string<i8>>::end(&raw mut (*this).pathname_)),
         );
     }
 }

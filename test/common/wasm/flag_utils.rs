@@ -38,12 +38,9 @@ impl WasmFeatureScope {
     #[inline]
     pub unsafe fn set(this: *mut Self, val: bool) {
         if val {
-            EnumSet::<i32, i32>::base_Add_T_6b3dd((*this).features_ as *mut EnumSet<i32, i32>, (*this).feature_);
+            <EnumSet<i32>>::base_Add_T_6b3dd((*this).features_ as *mut EnumSet<i32>, (*this).feature_);
         } else {
-            EnumSet::<i32, i32>::Remove_WasmEnabledFeature(
-                (*this).features_ as *mut EnumSet<i32, i32>,
-                (*this).feature_,
-            );
+            <EnumSet<i32>>::Remove_WasmEnabledFeature((*this).features_ as *mut EnumSet<i32>, (*this).feature_);
         }
     }
 }

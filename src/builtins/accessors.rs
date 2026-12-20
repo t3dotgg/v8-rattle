@@ -45,8 +45,9 @@ use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::CodeKindCanDeoptimize;
 use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::feedback_cell::FeedbackCell;
+use crate::src::objects::feedback_vector::ClosureFeedbackCellArray;
 use crate::src::objects::field_index::{FieldIndex, FieldIndex_Encoding};
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, TaggedArrayBase_ebc1, kDefaultMode};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::{HeapObject, IsJSObject_Tagged_HeapObject};
@@ -65,7 +66,7 @@ use crate::src::objects::oddball_predicates::IsTheHole;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, String_};
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::union::{JSAny, internal_Union_e13b5};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::isolate::IsolateForSandbox;
@@ -852,8 +853,8 @@ pub unsafe fn ArgumentsFromDeoptInfo(frame: *mut JavaScriptFrame, inlined_frame_
         let value = DirectHandle::<Object>::internal_new_T_674_f08ef(TranslatedValue::GetValue(
             TranslatedFrame_iterator::op_arrow(&raw mut iter),
         ));
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             i as u32,
             value.internal_op_deref_const_1a7e3(),
             kDefaultMode,
@@ -863,7 +864,7 @@ pub unsafe fn ArgumentsFromDeoptInfo(frame: *mut JavaScriptFrame, inlined_frame_
     }
     JSObject::set_elements(
         arguments.internal_op_arrow_const_e867b().op_arrow(),
-        internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(
+        <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(
             array.internal_op_deref_const_6bcd5(),
         ),
         UPDATE_WRITE_BARRIER,
@@ -914,8 +915,8 @@ pub unsafe fn GetFrameArguments(
                 ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base,
             );
         }
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             i,
             value,
             kDefaultMode,
@@ -923,7 +924,7 @@ pub unsafe fn GetFrameArguments(
     }
     JSObject::set_elements(
         arguments.internal_op_arrow_const_e867b().op_arrow(),
-        internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(
+        <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(
             array.internal_op_deref_const_6bcd5(),
         ),
         UPDATE_WRITE_BARRIER,
@@ -946,12 +947,12 @@ pub unsafe fn GetFrameArguments(
                 elements_from_deopt_info.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
             )));
         for i in 0..common_length {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     elements_from_deopt_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 ),
                 kDefaultMode,
@@ -993,8 +994,8 @@ impl Accessors {
 
 #[inline]
 pub unsafe fn AllowAccessToFunction(
-    current_context: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
-    function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
+    current_context: internal_Tagged_c3d49<Context>,
+    function: internal_Tagged_c3d49<JSFunction>,
 ) -> bool {
     NativeContext::HasSameSecurityTokenAs(
         Context::native_context(current_context.op_arrow()).op_arrow(),
@@ -1455,7 +1456,7 @@ impl Accessors {
             Local::<crate::include::v8_primitive::Name>::op_deref(&raw const name),
             false,
         );
-        let mut infos = internal_Tagged_c3d49::<PrototypeSharedClosureInfo, Tagged_HeapObject>::new();
+        let mut infos = <internal_Tagged_c3d49<PrototypeSharedClosureInfo>>::new();
         if !Map::TryGetPrototypeSharedClosureInfo(
             HeapObject::map(holder.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
                 .op_arrow(),
@@ -1495,9 +1496,9 @@ impl Accessors {
         }
         rt::check!(found, V8_Fatal, c"found");
         let feedback_cell = DirectHandle::<FeedbackCell>::internal_new_T_Isolate_ptr_439a9(
-            TaggedArrayBase_ebc1::internal_get_u32_const_9340b(
+            <TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>>::internal_get_u32_const_9340b(
                 PrototypeSharedClosureInfo::closure_feedback_cell_array(infos.op_arrow()).op_arrow()
-                    as *const TaggedArrayBase_ebc1,
+                    as *const TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>,
                 SharedFunctionInfo::feedback_slot(sfi.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as u32,
             ),
             isolate,

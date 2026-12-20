@@ -6,7 +6,7 @@
 
 use crate::include::libplatform::libplatform::{idle_task_support, priority_mode};
 use crate::include::v8_platform::{JobDelegate, JobDelegate_vtable, JobTask, task_priority};
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_usize_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, atomic_usize};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::shared_ptr::{
@@ -17,7 +17,7 @@ use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_33c1_333c1, __Cr_unique_ptr_6f06_86f06, __Cr_unique_ptr_TracingController_f7ec3, make_unique_T_712,
     unique_ptr_2061, unique_ptr_6e2b, unique_ptr_b7eb, unique_ptr_dc0b, unique_ptr_f27c,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::platform::condition_variable::ConditionVariable;
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::base::platform::platform::OS;
@@ -152,11 +152,11 @@ pub static DefaultJobTest_CancelJob_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_DefaultJobTest_CancelJob_Test_test_info_() {
     *DefaultJobTest_CancelJob_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dc0b);
-        string::ctor_0(t_1.p(), c"DefaultJobTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DefaultJobTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CancelJob".as_ptr(),
@@ -166,7 +166,7 @@ pub unsafe fn start_DefaultJobTest_CancelJob_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -218,7 +218,7 @@ pub struct DefaultJobTest_CancelJob_Test_TestBody_JobTest {
     pub mutex: Mutex,
     pub threads_running: ConditionVariable,
     pub worker_count: usize,
-    pub max_concurrency: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub max_concurrency: atomic_usize,
 }
 
 #[repr(C)]
@@ -255,9 +255,7 @@ impl DefaultJobTest_CancelJob_Test_TestBody_JobTest {
         Mutex::ctor(&raw mut (*this).mutex);
         ConditionVariable::ctor(&raw mut (*this).threads_running);
         (*this).worker_count = 0;
-        (*this).max_concurrency = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(
-            DefaultJobTest_CancelJob_Test_TestBody_kTooManyTasks,
-        );
+        (*this).max_concurrency = atomic_usize::__Cr_new_T_c444d(DefaultJobTest_CancelJob_Test_TestBody_kTooManyTasks);
     }
 
     #[inline]
@@ -281,7 +279,7 @@ impl DefaultJobTest_CancelJob_Test_TestBody_JobTest {
 
     #[inline]
     pub unsafe fn GetMaxConcurrency(this: *const Self, p1: usize) -> usize {
-        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).max_concurrency.base.base,
             memory_order_relaxed,
         )
@@ -397,11 +395,11 @@ pub static DefaultJobTest_JoinJobContributes_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_DefaultJobTest_JoinJobContributes_Test_test_info_() {
     *DefaultJobTest_JoinJobContributes_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_6e2b);
-            string::ctor_0(t_1.p(), c"DefaultJobTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"DefaultJobTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"JoinJobContributes".as_ptr(),
@@ -411,7 +409,7 @@ pub unsafe fn start_DefaultJobTest_JoinJobContributes_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -460,7 +458,7 @@ pub struct DefaultJobTest_JoinJobContributes_Test_TestBody_JobTest {
     pub mutex: Mutex,
     pub threads_running: ConditionVariable,
     pub worker_count: usize,
-    pub max_concurrency: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub max_concurrency: atomic_usize,
 }
 
 #[repr(C)]
@@ -497,7 +495,7 @@ impl DefaultJobTest_JoinJobContributes_Test_TestBody_JobTest {
         Mutex::ctor(&raw mut (*this).mutex);
         ConditionVariable::ctor(&raw mut (*this).threads_running);
         (*this).worker_count = 0;
-        (*this).max_concurrency = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(4 + 1);
+        (*this).max_concurrency = atomic_usize::__Cr_new_T_c444d(4 + 1);
     }
 
     #[inline]
@@ -522,7 +520,7 @@ impl DefaultJobTest_JoinJobContributes_Test_TestBody_JobTest {
 
     #[inline]
     pub unsafe fn GetMaxConcurrency(this: *const Self, p1: usize) -> usize {
-        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).max_concurrency.base.base,
             memory_order_relaxed,
         )
@@ -634,11 +632,11 @@ pub static DefaultJobTest_WorkerCount_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_DefaultJobTest_WorkerCount_Test_test_info_() {
     *DefaultJobTest_WorkerCount_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b7eb);
-        string::ctor_0(t_1.p(), c"DefaultJobTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DefaultJobTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WorkerCount".as_ptr(),
@@ -648,7 +646,7 @@ pub unsafe fn start_DefaultJobTest_WorkerCount_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -695,7 +693,7 @@ pub static DefaultJobTest_WorkerCount_Test_TestBody_kMaxTask_: rt::Const<usize> 
 pub struct DefaultJobTest_WorkerCount_Test_TestBody_JobTest {
     pub base: JobTask,
     pub mutex: Mutex,
-    pub max_concurrency: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub max_concurrency: atomic_usize,
 }
 
 #[repr(C)]
@@ -730,9 +728,7 @@ impl DefaultJobTest_WorkerCount_Test_TestBody_JobTest {
         (*this).base.vptr =
             &raw const DefaultJobTest_WorkerCount_Test_TestBody_JobTest_VTABLE.0.0.slots as *const rt::Table;
         Mutex::ctor(&raw mut (*this).mutex);
-        (*this).max_concurrency = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(
-            DefaultJobTest_WorkerCount_Test_TestBody_kMaxTask,
-        );
+        (*this).max_concurrency = atomic_usize::__Cr_new_T_c444d(DefaultJobTest_WorkerCount_Test_TestBody_kMaxTask);
     }
 
     #[inline]
@@ -746,14 +742,14 @@ impl DefaultJobTest_WorkerCount_Test_TestBody_JobTest {
     #[inline]
     pub unsafe fn Run(this: *mut Self, delegate: *mut JobDelegate) {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
-        if __atomic_base_usize_0::to_usize(&raw const (*this).max_concurrency.base.base) > 0 {
+        if <__Cr___atomic_base_65f19<usize>>::to_usize(&raw const (*this).max_concurrency.base.base) > 0 {
             __Cr___atomic_base_b8bb1::<usize>::__Cr_op_dec_c1eef(&raw mut (*this).max_concurrency.base);
         }
     }
 
     #[inline]
     pub unsafe fn GetMaxConcurrency(this: *const Self, worker_count: usize) -> usize {
-        worker_count.wrapping_add(__atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        worker_count.wrapping_add(<__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).max_concurrency.base.base,
             memory_order_relaxed,
         ))
@@ -865,7 +861,7 @@ impl DefaultJobTest_JobNotifyConcurrencyIncrease_Test {
                     }
                 }
             }
-            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::op_assign(
+            atomic_usize::op_assign(
                 &raw mut (*job_raw).max_concurrency,
                 DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_kMaxTask,
             );
@@ -908,11 +904,11 @@ pub static DefaultJobTest_JobNotifyConcurrencyIncrease_Test_test_info_: rt::Late
 
 pub unsafe fn start_DefaultJobTest_JobNotifyConcurrencyIncrease_Test_test_info_() {
     *DefaultJobTest_JobNotifyConcurrencyIncrease_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_33c1_333c1);
-        string::ctor_0(t_1.p(), c"DefaultJobTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DefaultJobTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"JobNotifyConcurrencyIncrease".as_ptr(),
@@ -922,7 +918,7 @@ pub unsafe fn start_DefaultJobTest_JobNotifyConcurrencyIncrease_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -972,7 +968,7 @@ pub struct DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_JobTest {
     pub threads_running: ConditionVariable,
     pub continue_flag: bool,
     pub worker_count: usize,
-    pub max_concurrency: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub max_concurrency: atomic_usize,
 }
 
 #[repr(C)]
@@ -1012,7 +1008,7 @@ impl DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_JobTest {
         ConditionVariable::ctor(&raw mut (*this).threads_running);
         (*this).continue_flag = false;
         (*this).worker_count = 0;
-        (*this).max_concurrency = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(4 / 2);
+        (*this).max_concurrency = atomic_usize::__Cr_new_T_c444d(4 / 2);
     }
 
     #[inline]
@@ -1039,7 +1035,7 @@ impl DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_JobTest {
 
     #[inline]
     pub unsafe fn GetMaxConcurrency(this: *const Self, p1: usize) -> usize {
-        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).max_concurrency.base.base,
             memory_order_relaxed,
         )
@@ -1182,11 +1178,11 @@ pub static DefaultJobTest_FinishBeforeJoin_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_DefaultJobTest_FinishBeforeJoin_Test_test_info_() {
     *DefaultJobTest_FinishBeforeJoin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f27c);
-        string::ctor_0(t_1.p(), c"DefaultJobTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DefaultJobTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FinishBeforeJoin".as_ptr(),
@@ -1196,7 +1192,7 @@ pub unsafe fn start_DefaultJobTest_FinishBeforeJoin_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1247,7 +1243,7 @@ pub struct DefaultJobTest_FinishBeforeJoin_Test_TestBody_JobTest {
     pub mutex: Mutex,
     pub worker_ran: ConditionVariable,
     pub worker_count: usize,
-    pub max_concurrency: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub max_concurrency: atomic_usize,
 }
 
 #[repr(C)]
@@ -1285,7 +1281,7 @@ impl DefaultJobTest_FinishBeforeJoin_Test_TestBody_JobTest {
         Mutex::ctor(&raw mut (*this).mutex);
         ConditionVariable::ctor(&raw mut (*this).worker_ran);
         (*this).worker_count = 0;
-        (*this).max_concurrency = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(4 * 5);
+        (*this).max_concurrency = atomic_usize::__Cr_new_T_c444d(4 * 5);
     }
 
     #[inline]
@@ -1335,7 +1331,7 @@ impl DefaultJobTest_FinishBeforeJoin_Test_TestBody_JobTest {
 
     #[inline]
     pub unsafe fn GetMaxConcurrency(this: *const Self, p1: usize) -> usize {
-        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).max_concurrency.base.base,
             memory_order_relaxed,
         )
@@ -1416,11 +1412,11 @@ pub static DefaultJobTest_LeakHandle_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_DefaultJobTest_LeakHandle_Test_test_info_() {
     *DefaultJobTest_LeakHandle_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2061);
-        string::ctor_0(t_1.p(), c"DefaultJobTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DefaultJobTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LeakHandle".as_ptr(),
@@ -1430,7 +1426,7 @@ pub unsafe fn start_DefaultJobTest_LeakHandle_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1801,11 +1797,11 @@ pub static DefaultJobTest_AcquireTaskId_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_DefaultJobTest_AcquireTaskId_Test_test_info_() {
     *DefaultJobTest_AcquireTaskId_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6f06_86f06);
-        string::ctor_0(t_1.p(), c"DefaultJobTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DefaultJobTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AcquireTaskId".as_ptr(),
@@ -1815,7 +1811,7 @@ pub unsafe fn start_DefaultJobTest_AcquireTaskId_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

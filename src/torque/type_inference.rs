@@ -5,16 +5,15 @@
 // From src/torque/type-inference.cc, src/torque/type-inference.h
 
 use crate::lib::__functional::operations::__Cr_equal_to_7c429;
-use crate::lib::__hash_table::{__hash_iterator, __hash_node_5ff8};
+use crate::lib::__hash_table::__hash_iterator_0631;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__optional::optional::{
-    MaybeSpecializationKey, __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_string_0,
-    __optional_storage_base_string,
+    MaybeSpecializationKey, __Cr_optional_15d95, __optional_storage_base_string, optional_string,
 };
 use crate::lib::__vector::vector::{
     GenericParameters, vector_TypeExpression_ptr, vector_const_Type_ptr, vector_optional_const_Type_ptr, vector_string,
 };
-use crate::lib::string::{hash_string, string};
+use crate::lib::string::{basic_string, hash_string};
 use crate::lib::unordered_map::{__Cr_op_eq_T_T_95895, __hash_map_iterator, unordered_map_string_usize};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::torque::ast::{AstNode, BasicTypeExpression, TypeExpression};
@@ -37,7 +36,7 @@ impl TypeArgumentInference {
             &raw mut (*this).type_parameter_from_name_,
             GenericParameters::size(type_parameters),
             rt::zeroed!(hash_string),
-            rt::zeroed!(__Cr_equal_to_7c429<string>),
+            rt::zeroed!(__Cr_equal_to_7c429<basic_string<i8>>),
         );
         let _part = rt::part(&raw mut (*this).type_parameter_from_name_);
         vector_optional_const_Type_ptr::__Cr_ctor_usize_d0279(
@@ -45,13 +44,13 @@ impl TypeArgumentInference {
             GenericParameters::size(type_parameters),
         );
         let _part_2 = rt::part(&raw mut (*this).inferred_);
-        (*this).failure_reason_ = __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_5e35f();
+        (*this).failure_reason_ = optional_string::__Cr_new_5e35f();
         let _part_3 = rt::part(&raw mut (*this).failure_reason_);
         if (*this).num_explicit_ > GenericParameters::size(type_parameters) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 Self::Fail(this, {
-                    string::ctor_0(
+                    <basic_string<i8>>::ctor_0(
                         t_1.p(),
                         c"more explicit type arguments than expected".as_ptr(),
                         rt::zeroed!(allocator<i8>),
@@ -64,9 +63,13 @@ impl TypeArgumentInference {
         if vector_optional_const_Type_ptr::size(term_argument_types) > vector_TypeExpression_ptr::size(term_parameters)
         {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 Self::Fail(this, {
-                    string::ctor_0(t_2.p(), c"more arguments than expected".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(
+                        t_2.p(),
+                        c"more arguments than expected".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_2.live()
                 });
             }
@@ -111,9 +114,9 @@ impl TypeArgumentInference {
         while i < GenericParameters::size(type_parameters) {
             if !(*vector_optional_const_Type_ptr::op_index(&raw mut (*this).inferred_, i)).__Cr_to_bool_const_b2e93() {
                 {
-                    rt::temp!(t_3, string);
+                    rt::temp!(t_3, basic_string<i8>);
                     Self::Fail(this, {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"failed to infer arguments for all type parameters".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -163,12 +166,12 @@ impl TypeArgumentInference {
         if !basic.is_null() {
             // If the parameter is referring to one of the type parameters, substitute
             if vector_string::empty(&raw const (*basic).namespace_qualification) && !(*basic).is_constexpr {
-                let result: __hash_map_iterator<__hash_iterator<*mut __hash_node_5ff8>> =
+                let result: __hash_map_iterator<__hash_iterator_0631> =
                     unordered_map_string_usize::__Cr_find_string_ref_afbfb(
                         &raw mut (*this).type_parameter_from_name_,
                         &raw const (*(*basic).name).value,
                     );
-                if !__Cr_op_eq_T_T_95895::<string, usize>(
+                if !__Cr_op_eq_T_T_95895::<basic_string<i8>, usize>(
                     result,
                     unordered_map_string_usize::end(&raw mut (*this).type_parameter_from_name_),
                 ) {
@@ -182,9 +185,9 @@ impl TypeArgumentInference {
                         && *__Cr_optional_15d95::<*const Type>::__Cr_op_deref_67575(maybe_inferred) != argument_type
                     {
                         {
-                            rt::temp!(t_1, string);
+                            rt::temp!(t_1, basic_string<i8>);
                             Self::Fail(this, {
-                                string::ctor_0(
+                                <basic_string<i8>>::ctor_0(
                                     t_1.p(),
                                     c"found conflicting types for generic parameter".as_ptr(),
                                     rt::zeroed!(allocator<i8>),
@@ -217,7 +220,7 @@ impl TypeArgumentInference {
         rt::local!(qualified_name, QualifiedName);
         {
             rt::temp!(t_1, vector_string);
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             QualifiedName::ctor_vector_string(
                 qualified_name,
                 {
@@ -228,7 +231,7 @@ impl TypeArgumentInference {
                     t_1.live()
                 },
                 {
-                    string::__Cr_ctor_string_ref_366d5(t_2.p(), &raw const (*(*parameter).name).value);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), &raw const (*(*parameter).name).value);
                     t_2.live()
                 },
             );
@@ -240,9 +243,9 @@ impl TypeArgumentInference {
             || (*MaybeSpecializationKey::__Cr_op_arrow_const_f305d(specialized_from)).generic != generic_type
         {
             {
-                rt::temp!(t_3, string);
+                rt::temp!(t_3, basic_string<i8>);
                 Self::Fail(this, {
-                    string::ctor_0(
+                    <basic_string<i8>>::ctor_0(
                         t_3.p(),
                         c"found conflicting generic type constructors".as_ptr(),
                         rt::zeroed!(allocator<i8>),
@@ -327,7 +330,7 @@ pub struct TypeArgumentInference {
     pub num_explicit_: usize,
     pub type_parameter_from_name_: unordered_map_string_usize,
     pub inferred_: vector_optional_const_Type_ptr,
-    pub failure_reason_: __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    pub failure_reason_: optional_string,
 }
 
 impl rt::Destroy for TypeArgumentInference {
@@ -338,7 +341,7 @@ impl rt::Destroy for TypeArgumentInference {
 impl TypeArgumentInference {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_dtor_32709(&raw mut (*this).failure_reason_);
+        optional_string::__Cr_dtor_32709(&raw mut (*this).failure_reason_);
         vector_optional_const_Type_ptr::__Cr_dtor_29b11(&raw mut (*this).inferred_);
         unordered_map_string_usize::__Cr_dtor_2e4bd(&raw mut (*this).type_parameter_from_name_);
     }
@@ -351,26 +354,18 @@ impl TypeArgumentInference {
     }
 
     #[inline]
-    pub unsafe fn GetFailureReason(this: *mut Self) -> *const string {
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_6c06b(
-            &raw mut (*this).failure_reason_,
-        )
+    pub unsafe fn GetFailureReason(this: *mut Self) -> *const basic_string<i8> {
+        optional_string::__Cr_op_deref_6c06b(&raw mut (*this).failure_reason_)
     }
 
     #[inline]
-    pub unsafe fn Fail(this: *mut Self, reason: *mut string) {
+    pub unsafe fn Fail(this: *mut Self, reason: *mut basic_string<i8>) {
         {
-            rt::temp!(t_1, __Cr_optional_695cf<string, __optional_move_base_string_0>);
-            __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_assign_optional_string_ref_dc68f(
-                &raw mut (*this).failure_reason_,
-                {
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_57ad3(
-                        t_1.p(),
-                        reason,
-                    );
-                    t_1.live()
-                },
-            );
+            rt::temp!(t_1, optional_string);
+            optional_string::__Cr_op_assign_optional_string_ref_dc68f(&raw mut (*this).failure_reason_, {
+                optional_string::__Cr_ctor_string_ref_389_57ad3(t_1.p(), reason);
+                t_1.live()
+            });
         }
     }
 }

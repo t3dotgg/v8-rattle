@@ -419,7 +419,7 @@ pub unsafe fn Allocate(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut 
     CodeStubAssembler::Allocate_TNode_IntPtrT(
         t_1.live(),
         TNode::<IntPtrT>::UncheckedCast(p_0),
-        Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+        <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
     )
     .to_Node_ptr()
 }
@@ -442,7 +442,7 @@ pub unsafe fn AllocateByteArray(state_: *mut CodeAssemblerState, p_0: *mut Node)
     CodeStubAssembler::AllocateByteArray(
         t_1.live(),
         TNode::<UintPtrT>::UncheckedCast(p_0),
-        Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+        <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
     )
     .to_Node_ptr()
 }
@@ -467,7 +467,7 @@ pub unsafe fn AllocateFixedArray(state_: *mut CodeAssemblerState, p_0: isize, p_
         t_1.live(),
         p_0 as ElementsKind,
         TNode::<IntPtrT>::UncheckedCast(p_1),
-        Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+        <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
         __Cr_optional_15d95::<TNode<Map>>::__Cr_new_nullopt_t_7c9c5(nullopt),
     )
     .to_Node_ptr()
@@ -479,7 +479,7 @@ pub unsafe fn AllocateFixedArrayWithHoles(state_: *mut CodeAssemblerState, p_0: 
     CodeStubAssembler::AllocateFixedArrayWithHoles(
         t_1.live(),
         TNode::<IntPtrT>::UncheckedCast(p_0),
-        Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+        <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
     )
     .to_Node_ptr()
 }
@@ -490,7 +490,7 @@ pub unsafe fn AllocateFixedArrayWithHoles_2(state_: *mut CodeAssemblerState, p_0
     CodeStubAssembler::AllocateFixedArrayWithHoles(
         t_1.live(),
         TNode::<IntPtrT>::UncheckedCast(p_0),
-        Flags::<u8, u8>::base_new_T_a7beb(p_1 as CodeStubAssembler_AllocationFlag),
+        <Flags<u8>>::base_new_T_a7beb(p_1 as CodeStubAssembler_AllocationFlag),
     )
     .to_Node_ptr()
 }
@@ -507,7 +507,7 @@ pub unsafe fn AllocateFixedArray_3(
         t_1.live(),
         p_0 as ElementsKind,
         TNode::<IntPtrT>::UncheckedCast(p_1),
-        Flags::<u8, u8>::base_new_T_a7beb(p_2 as CodeStubAssembler_AllocationFlag),
+        <Flags<u8>>::base_new_T_a7beb(p_2 as CodeStubAssembler_AllocationFlag),
         __Cr_optional_15d95::<TNode<Map>>::__Cr_new_nullopt_t_7c9c5(nullopt),
     )
     .to_Node_ptr()
@@ -519,7 +519,7 @@ pub unsafe fn AllocateFixedDoubleArrayWithHoles(state_: *mut CodeAssemblerState,
     CodeStubAssembler::AllocateFixedDoubleArrayWithHoles(
         t_1.live(),
         TNode::<IntPtrT>::UncheckedCast(p_0),
-        Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+        <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
     )
     .to_Node_ptr()
 }
@@ -586,7 +586,7 @@ pub unsafe fn AllocateJSArray_constexpr_ElementsKind_Map_Smi(
         TNode::<Map>::UncheckedCast(p_1),
         TNode::<Smi>::UncheckedCast(p_2),
         TNode::<Smi>::UncheckedCast(p_3),
-        Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+        <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
     )
     .to_Node_ptr()
 }
@@ -606,7 +606,7 @@ pub unsafe fn AllocateJSArray_constexpr_ElementsKind_Map_intptr_Smi(
         TNode::<Map>::UncheckedCast(p_1),
         TNode::<IntPtrT>::UncheckedCast(p_2),
         TNode::<Smi>::UncheckedCast(p_3),
-        Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+        <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
     )
     .to_Node_ptr()
 }
@@ -636,7 +636,7 @@ pub unsafe fn AllocateJSObjectFromMap(state_: *mut CodeAssemblerState, p_0: *mut
         TNode::<Map>::UncheckedCast(p_0),
         __Cr_optional_15d95::<TNode<HeapObject>>::__Cr_new_nullopt_t_7c9c5(nullopt),
         __Cr_optional_15d95::<TNode<FixedArray>>::__Cr_new_nullopt_t_7c9c5(nullopt),
-        Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+        <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
         CodeStubAssembler::kNoSlackTracking,
     )
     .to_Node_ptr()
@@ -654,7 +654,7 @@ pub unsafe fn AllocateJSObjectFromMap_2(state_: *mut CodeAssemblerState, p_0: *m
             p_1
         )),
         __Cr_optional_15d95::<TNode<FixedArray>>::__Cr_new_nullopt_t_7c9c5(nullopt),
-        Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+        <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
         CodeStubAssembler::kNoSlackTracking,
     )
     .to_Node_ptr()
@@ -679,7 +679,7 @@ pub unsafe fn AllocateJSObjectFromMap_5(
             p_1
         )),
         __Cr_optional_15d95::<TNode<FixedArray>>::__Cr_new_T_389_124fd(TNode::<FixedArray>::UncheckedCast(p_2)),
-        Flags::<u8, u8>::base_new_T_a7beb(p_3 as CodeStubAssembler_AllocationFlag),
+        <Flags<u8>>::base_new_T_a7beb(p_3 as CodeStubAssembler_AllocationFlag),
         p_4 as CodeStubAssembler_SlackTrackingMode,
     )
     .to_Node_ptr()
@@ -703,7 +703,7 @@ pub unsafe fn AllocateNameDictionary_intptr(state_: *mut CodeAssemblerState, p_0
     CodeStubAssembler::AllocateNameDictionary_TNode_IntPtrT(
         t_1.live(),
         TNode::<IntPtrT>::UncheckedCast(p_0),
-        Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+        <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
     )
     .to_Node_ptr()
 }
@@ -831,7 +831,7 @@ pub unsafe fn Allocate_constexpr_AllocationFlag(
     CodeStubAssembler::Allocate_TNode_IntPtrT(
         t_1.live(),
         TNode::<IntPtrT>::UncheckedCast(p_0),
-        Flags::<u8, u8>::base_new_T_a7beb(p_1 as CodeStubAssembler_AllocationFlag),
+        <Flags<u8>>::base_new_T_a7beb(p_1 as CodeStubAssembler_AllocationFlag),
     )
     .to_Node_ptr()
 }
@@ -3396,7 +3396,7 @@ pub unsafe fn CloneFixedArray(state_: *mut CodeAssemblerState, p_0: *mut Node, p
     CodeStubAssembler::CloneFixedArray(
         t_1.live(),
         TNode::<FixedArrayBase>::UncheckedCast(p_0),
-        Flags::<i32, i32>::base_new_T_a7beb(p_1 as CodeStubAssembler_ExtractFixedArrayFlag),
+        <Flags<i32>>::base_new_T_a7beb(p_1 as CodeStubAssembler_ExtractFixedArrayFlag),
     )
     .to_Node_ptr()
 }

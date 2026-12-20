@@ -45,9 +45,9 @@ use crate::lib::__utility::pair::{pair_JSDispatchHandle_u16, pair_const_usize_Ha
 use crate::lib::__vector::vector::{
     vector_Handle_Code, vector_Handle_HeapObject, vector_JumpInfo, vector_pair_JSDispatchHandle_u16,
 };
-use crate::lib::forward_list::{__forward_list_iterator, __forward_list_node, forward_list_HeapNumberRequest, op_ne};
+use crate::lib::forward_list::{__forward_list_iterator, __forward_list_node, forward_list, op_ne};
 use crate::lib::map::{__Cr_op_ne_T_T_c0603, __map_iterator, map_Label_ptr_vector_i32, map_i32_JumpInfo, map_i32_i32};
-use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_3740, string};
+use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8_3740};
 use crate::lib::string_view::basic_string_view;
 use crate::lib::unordered_map::{__Cr_op_eq_T_T_95895, unordered_map_0420};
 use crate::opaque::JSDispatchHandleAliasTag;
@@ -117,7 +117,7 @@ impl AssemblerOptions {
 #[derive(Clone, Copy)]
 pub struct DefaultAssemblerBuffer {
     pub base: AssemblerBuffer,
-    pub buffer_: UniqueArray<u8, *mut u8>,
+    pub buffer_: UniqueArray<u8>,
 }
 
 #[repr(C)]
@@ -150,15 +150,15 @@ impl DefaultAssemblerBuffer {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const DefaultAssemblerBuffer_VTABLE.0.0.slots as *const rt::Table;
-        UniqueArray::<u8, *mut u8>::base_dtor_4cf7b(&raw mut (*this).buffer_);
+        <UniqueArray<u8>>::base_dtor_4cf7b(&raw mut (*this).buffer_);
         AssemblerBuffer::dtor(this as *mut AssemblerBuffer);
     }
 
     #[inline]
     pub unsafe fn new(size: i32) -> Self {
-        let mut this = Self { base: AssemblerBuffer::new(), buffer_: rt::room!(UniqueArray<u8, *mut u8>) };
+        let mut this = Self { base: AssemblerBuffer::new(), buffer_: rt::room!(UniqueArray<u8>) };
         this.base.vptr = &raw const DefaultAssemblerBuffer_VTABLE.0.0.slots as *const rt::Table;
-        UniqueArray::<u8, *mut u8>::base_NewForOverwrite_usize_e4919(
+        <UniqueArray<u8>>::base_NewForOverwrite_usize_e4919(
             &raw mut this.buffer_,
             AssemblerBase::kMinimalBufferSize.max(size) as usize,
         );
@@ -166,10 +166,10 @@ impl DefaultAssemblerBuffer {
     }
 
     #[inline]
-    pub unsafe fn start(this: *const Self) -> *mut u8 { UniqueArray::<u8, *mut u8>::begin(&raw const (*this).buffer_) }
+    pub unsafe fn start(this: *const Self) -> *mut u8 { <UniqueArray<u8>>::begin(&raw const (*this).buffer_) }
 
     #[inline]
-    pub unsafe fn size(this: *const Self) -> i32 { UniqueArray::<u8, *mut u8>::size(&raw const (*this).buffer_) as i32 }
+    pub unsafe fn size(this: *const Self) -> i32 { <UniqueArray<u8>>::size(&raw const (*this).buffer_) as i32 }
 
     #[inline]
     pub unsafe fn Grow(this: *mut Self, new_size: i32) -> unique_ptr_AssemblerBuffer {
@@ -275,7 +275,7 @@ impl AssemblerBase {
         let _buffer = rt::guard(&raw mut buffer);
         (*this).vptr = &raw const AssemblerBase_VTABLE.0.0.slots as *const rt::Table;
         (*this).buffer_ = unique_ptr_AssemblerBuffer::new(&raw mut buffer);
-        (*this).heap_number_requests_ = forward_list_HeapNumberRequest::new();
+        (*this).heap_number_requests_ = <forward_list<HeapNumberRequest>>::new();
         (*this).code_comments_writer_ = CodeCommentsWriter::new();
         (*this).code_targets_ = vector_Handle_Code::new();
         (*this).embedded_objects_ = vector_Handle_HeapObject::new();
@@ -304,7 +304,7 @@ impl AssemblerBase {
         vector_Handle_HeapObject::__Cr_dtor_6810b(&raw mut (*this).embedded_objects_);
         vector_Handle_Code::__Cr_dtor_6810b(&raw mut (*this).code_targets_);
         CodeCommentsWriter::dtor(&raw mut (*this).code_comments_writer_);
-        forward_list_HeapNumberRequest::__Cr_dtor_10cd7(&raw mut (*this).heap_number_requests_);
+        <forward_list<HeapNumberRequest>>::__Cr_dtor_10cd7(&raw mut (*this).heap_number_requests_);
         unique_ptr_AssemblerBuffer::__Cr_dtor_7168a(&raw mut (*this).buffer_);
     }
 
@@ -348,7 +348,7 @@ pub static CpuFeatures_supports_simd_128_: rt::Global<bool> = rt::Global::new(fa
 
 pub static CpuFeatures_supports_cetss_: rt::Global<bool> = rt::Global::new(false);
 
-pub static CpuFeatures_supported_: rt::Global<EnumSet<u32, u32>> = rt::Global::zeroed();
+pub static CpuFeatures_supported_: rt::Global<EnumSet<u32>> = rt::Global::zeroed();
 
 pub static CpuFeatures_icache_line_size_: rt::Global<u32> = rt::Global::new(0);
 
@@ -405,7 +405,7 @@ impl AssemblerBase {
     /// by the pc offset associated with each request).
     pub unsafe fn RequestHeapNumber(this: *mut Self, mut request: HeapNumberRequest) {
         HeapNumberRequest::set_offset(&raw mut request, Self::pc_offset(this));
-        forward_list_HeapNumberRequest::push_front_HeapNumberRequest_ref(
+        <forward_list<HeapNumberRequest>>::push_front_HeapNumberRequest_ref(
             &raw mut (*this).heap_number_requests_,
             &raw const request,
         );
@@ -418,8 +418,8 @@ impl AssemblerBase {
         // from the doubles).
         let mut previous_requests = flat_hash_map_usize_46d1::absl_new_62f29();
         let _previous_requests = rt::guard(&raw mut previous_requests);
-        let mut begin_1 = forward_list_HeapNumberRequest::__Cr_begin_88b69(&raw mut (*this).heap_number_requests_);
-        let end_1 = forward_list_HeapNumberRequest::end(&raw mut (*this).heap_number_requests_);
+        let mut begin_1 = <forward_list<HeapNumberRequest>>::__Cr_begin_88b69(&raw mut (*this).heap_number_requests_);
+        let end_1 = <forward_list<HeapNumberRequest>>::end(&raw mut (*this).heap_number_requests_);
         while op_ne::<HeapNumberRequest>(begin_1, end_1) {
             let request =
                 __forward_list_iterator::<*mut __forward_list_node<HeapNumberRequest>>::op_deref(&raw const begin_1);
@@ -823,7 +823,7 @@ pub struct AssemblerBase {
     pub buffer_: unique_ptr_AssemblerBuffer,
     /// Cached from {buffer_->start()}, for faster access.
     pub buffer_start_: *mut u8,
-    pub heap_number_requests_: forward_list_HeapNumberRequest,
+    pub heap_number_requests_: forward_list<HeapNumberRequest>,
     /// The program counter, which points into the buffer above and moves forward.
     /// TODO(jkummerow): This should probably have type {Address}.
     pub pc_: *mut u8,
@@ -962,24 +962,24 @@ impl AssemblerBase {
             return;
         }
         if (*Self::options(this)).emit_code_comments {
-            rt::local!(comment_str, string);
-            string::ctor_string_view_0(comment_str, comment, rt::zeroed!(allocator<i8>));
+            rt::local!(comment_str, basic_string<i8>);
+            <basic_string<i8>>::ctor_string_view_0(comment_str, comment, rt::zeroed!(allocator<i8>));
             let _comment_str = rt::guard(comment_str);
             if loc.to_bool() {
                 {
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_1, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_3740(t_1.p(), c" - ".as_ptr(), {
                         SourceLocation::ToString(t_2.p(), &raw const loc);
                         t_2.live()
                     });
-                    string::op_add_assign_string_ref(comment_str, t_1.live());
+                    <basic_string<i8>>::op_add_assign_string_ref(comment_str, t_1.live());
                 }
             }
             {
-                rt::temp!(t_3, string);
+                rt::temp!(t_3, basic_string<i8>);
                 CodeCommentsWriter::Add(&raw mut (*this).code_comments_writer_, Self::pc_offset(this) as u32, {
-                    string::__Cr_ctor_string_ref_c350e(t_3.p(), comment_str);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_3.p(), comment_str);
                     t_3.live()
                 });
             }
@@ -991,11 +991,11 @@ impl AssemblerBase {
         // TODO(olivf): Have a dedicated table for CFI instead of putting it into
         // the code comments.
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             CodeCommentsWriter::Add(&raw mut (*this).code_comments_writer_, Self::pc_offset(this) as u32, {
                 op_add_i8_char_traits_i8_allocator_i8_3740(t_1.p(), c"CFI:".as_ptr(), {
-                    string::ctor_string_view_0(t_2.p(), comment, rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_2.p(), comment, rt::zeroed!(allocator<i8>));
                     t_2.live()
                 });
                 t_1.live()

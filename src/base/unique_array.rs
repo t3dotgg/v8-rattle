@@ -44,20 +44,18 @@ use crate::src::zone::zone_containers::ZoneVector;
 /// analogous to std::dynarray or base::HeapArray in Chromium.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UniqueArray<T, U> {
+pub struct UniqueArray<T, U = *mut T> {
     pub data_: __Cr_unique_ptr_80a71<[T; 0], U>,
     pub length_: usize,
     pub _of: std::marker::PhantomData<T>,
 }
 
-impl rt::Destroy for UniqueArray<*mut i8, *mut *mut i8> {
+impl rt::Destroy for UniqueArray<*mut i8> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniqueArray<*mut i8, *mut *mut i8>) {
-        UniqueArray::<*mut i8, *mut *mut i8>::base_dtor_4cf7b(this)
-    }
+    unsafe fn destroy(this: *mut UniqueArray<*mut i8>) { <UniqueArray<*mut i8>>::base_dtor_4cf7b(this) }
 }
 
-impl<T: Copy> UniqueArray<T, *mut T> {
+impl<T: Copy> UniqueArray<T> {
     #[inline]
     pub unsafe fn base_dtor_4cf7b(this: *mut Self) {
         __Cr_unique_ptr_80a71::<[T; 0], *mut T>::__Cr_dtor_1d923(&raw mut (*this).data_);
@@ -90,7 +88,7 @@ impl<T: Copy> UniqueArray<T, *mut T> {
     #[inline]
     pub unsafe fn New_T(ret: *mut Self, size: usize, init: T)
     where
-        UniqueArray<T, *mut T>: rt::Destroy,
+        UniqueArray<T>: rt::Destroy,
         __Cr_unique_ptr_80a71<[T; 0], *mut T>: rt::Destroy,
     {
         if size == 0 {
@@ -121,7 +119,7 @@ impl<T: Copy> UniqueArray<T, *mut T> {
     #[inline]
     pub unsafe fn CopiedFrom_usize(ret: *mut Self, data: *const T, size: usize)
     where
-        UniqueArray<T, *mut T>: rt::Destroy,
+        UniqueArray<T>: rt::Destroy,
         __Cr_unique_ptr_80a71<[T; 0], *mut T>: rt::Destroy,
     {
         Self::base_NewForOverwrite_usize_e4919(ret, size);
@@ -133,7 +131,7 @@ impl<T: Copy> UniqueArray<T, *mut T> {
     #[inline]
     pub unsafe fn CopiedFrom(ret: *mut Self, that: __Cr_span_af3c9<T, *const T>)
     where
-        UniqueArray<T, *mut T>: rt::Destroy,
+        UniqueArray<T>: rt::Destroy,
         __Cr_unique_ptr_80a71<[T; 0], *mut T>: rt::Destroy,
     {
         Self::CopiedFrom_usize(ret, that.data(), that.size());
@@ -202,8 +200,8 @@ impl<T: Copy> UniqueArray<T, *mut T> {
 
     /// Returns a `std::span<T>` view of the data in this array.
     #[inline]
-    pub unsafe fn base_as_span_const_05b4d(this: *const Self) -> __Cr_span_af3c9<T, *mut T> {
-        __Cr_span_af3c9::<T, *mut T>::__Cr_new_T_usize_439_06eeb(Self::begin(this), Self::size(this))
+    pub unsafe fn base_as_span_const_05b4d(this: *const Self) -> __Cr_span_af3c9<T> {
+        <__Cr_span_af3c9<T>>::__Cr_new_T_usize_439_06eeb(Self::begin(this), Self::size(this))
     }
 
     #[inline]
@@ -211,7 +209,7 @@ impl<T: Copy> UniqueArray<T, *mut T> {
         this: *const Self,
         offset: usize,
         count: usize,
-    ) -> __Cr_span_af3c9<T, *mut T> {
+    ) -> __Cr_span_af3c9<T> {
         Self::base_as_span_const_05b4d(this).__Cr_subspan_usize_usize_const_0928d(offset, count)
     }
 
@@ -237,9 +235,9 @@ impl<T: Copy> UniqueArray<T, *mut T> {
     }
 }
 
-impl rt::Destroy for UniqueArray<i8, *mut i8> {
+impl rt::Destroy for UniqueArray<i8> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniqueArray<i8, *mut i8>) { UniqueArray::<i8, *mut i8>::base_dtor_4cf7b(this) }
+    unsafe fn destroy(this: *mut UniqueArray<i8>) { <UniqueArray<i8>>::base_dtor_4cf7b(this) }
 }
 
 impl<T: Copy> UniqueArray<T, *const T> {
@@ -258,7 +256,7 @@ impl<T: Copy> UniqueArray<T, *const T> {
     }
 
     #[inline]
-    pub unsafe fn base_ctor_T_79_7626b(this: *mut Self, other: *mut UniqueArray<T, *mut T>) {
+    pub unsafe fn base_ctor_T_79_7626b(this: *mut Self, other: *mut UniqueArray<T>) {
         (*this).data_ = __Cr_unique_ptr_80a71::<[T; 0], *const T>::__Cr_new_435_25e41();
         (*this).length_ = 0;
         Self::base_op_assign_T_85_ede2f(this, other);
@@ -272,7 +270,7 @@ impl<T: Copy> UniqueArray<T, *const T> {
     }
 
     #[inline]
-    pub unsafe fn base_op_assign_T_85_ede2f(this: *mut Self, other: *mut UniqueArray<T, *mut T>) -> *mut Self {
+    pub unsafe fn base_op_assign_T_85_ede2f(this: *mut Self, other: *mut UniqueArray<T>) -> *mut Self {
         __Cr_unique_ptr_80a71::<[T; 0], *const T>::op_assign_515(&raw mut (*this).data_, &raw mut (*other).data_);
         (*this).length_ = (*other).length_;
         (*other).length_ = 0;
@@ -304,11 +302,9 @@ impl<T: Copy> UniqueArray<T, *const T> {
     }
 }
 
-impl rt::Destroy for UniqueArray<*const u8, *mut *const u8> {
+impl rt::Destroy for UniqueArray<*const u8> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniqueArray<*const u8, *mut *const u8>) {
-        UniqueArray::<*const u8, *mut *const u8>::base_dtor_4cf7b(this)
-    }
+    unsafe fn destroy(this: *mut UniqueArray<*const u8>) { <UniqueArray<*const u8>>::base_dtor_4cf7b(this) }
 }
 
 impl rt::Destroy for UniqueArray<u8, *const u8> {
@@ -321,45 +317,41 @@ impl rt::Destroy for UniqueArray<u16, *const u16> {
     unsafe fn destroy(this: *mut UniqueArray<u16, *const u16>) { UniqueArray::<u16, *const u16>::base_dtor_e54b7(this) }
 }
 
-impl rt::Destroy for UniqueArray<i32, *mut i32> {
+impl rt::Destroy for UniqueArray<i32> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniqueArray<i32, *mut i32>) { UniqueArray::<i32, *mut i32>::base_dtor_4cf7b(this) }
+    unsafe fn destroy(this: *mut UniqueArray<i32>) { <UniqueArray<i32>>::base_dtor_4cf7b(this) }
 }
 
-impl rt::Destroy for UniqueArray<unique_ptr_WasmFunctionCoverageData, *mut unique_ptr_WasmFunctionCoverageData> {
+impl rt::Destroy for UniqueArray<unique_ptr_WasmFunctionCoverageData> {
     #[inline(always)]
-    unsafe fn destroy(
-        this: *mut UniqueArray<unique_ptr_WasmFunctionCoverageData, *mut unique_ptr_WasmFunctionCoverageData>,
-    ) {
-        UniqueArray::<unique_ptr_WasmFunctionCoverageData, *mut unique_ptr_WasmFunctionCoverageData>::base_dtor_aa88d(
-            this,
-        )
+    unsafe fn destroy(this: *mut UniqueArray<unique_ptr_WasmFunctionCoverageData>) {
+        <UniqueArray<unique_ptr_WasmFunctionCoverageData>>::base_dtor_aa88d(this)
     }
 }
 
-impl rt::Destroy for UniqueArray<u8, *mut u8> {
+impl rt::Destroy for UniqueArray<u8> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniqueArray<u8, *mut u8>) { UniqueArray::<u8, *mut u8>::base_dtor_4cf7b(this) }
+    unsafe fn destroy(this: *mut UniqueArray<u8>) { <UniqueArray<u8>>::base_dtor_4cf7b(this) }
 }
 
-impl rt::Destroy for UniqueArray<u32, *mut u32> {
+impl rt::Destroy for UniqueArray<u32> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniqueArray<u32, *mut u32>) { UniqueArray::<u32, *mut u32>::base_dtor_4cf7b(this) }
+    unsafe fn destroy(this: *mut UniqueArray<u32>) { <UniqueArray<u32>>::base_dtor_4cf7b(this) }
 }
 
-impl rt::Destroy for UniqueArray<u16, *mut u16> {
+impl rt::Destroy for UniqueArray<u16> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniqueArray<u16, *mut u16>) { UniqueArray::<u16, *mut u16>::base_dtor_4cf7b(this) }
+    unsafe fn destroy(this: *mut UniqueArray<u16>) { <UniqueArray<u16>>::base_dtor_4cf7b(this) }
 }
 
-impl rt::Destroy for UniqueArray<OptimizingCompileTaskState, *mut OptimizingCompileTaskState> {
+impl rt::Destroy for UniqueArray<OptimizingCompileTaskState> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniqueArray<OptimizingCompileTaskState, *mut OptimizingCompileTaskState>) {
-        UniqueArray::<OptimizingCompileTaskState, *mut OptimizingCompileTaskState>::base_dtor_f33b6(this)
+    unsafe fn destroy(this: *mut UniqueArray<OptimizingCompileTaskState>) {
+        <UniqueArray<OptimizingCompileTaskState>>::base_dtor_f33b6(this)
     }
 }
 
-impl UniqueArray<OptimizingCompileTaskState, *mut OptimizingCompileTaskState> {
+impl UniqueArray<OptimizingCompileTaskState> {
     #[inline]
     pub unsafe fn base_dtor_f33b6(this: *mut Self) {
         unique_ptr_OptimizingCompileTaskState_array::__Cr_dtor_2006b(&raw mut (*this).data_);
@@ -386,51 +378,43 @@ impl UniqueArray<OptimizingCompileTaskState, *mut OptimizingCompileTaskState> {
     }
 }
 
-impl rt::Destroy for UniqueArray<CallSiteFeedback, *mut CallSiteFeedback> {
+impl rt::Destroy for UniqueArray<CallSiteFeedback> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniqueArray<CallSiteFeedback, *mut CallSiteFeedback>) {
-        UniqueArray::<CallSiteFeedback, *mut CallSiteFeedback>::base_dtor_aa88d(this)
+    unsafe fn destroy(this: *mut UniqueArray<CallSiteFeedback>) {
+        <UniqueArray<CallSiteFeedback>>::base_dtor_aa88d(this)
     }
 }
 
-impl rt::Destroy for UniqueArray<DebugSideTable_Entry_Value, *mut DebugSideTable_Entry_Value> {
+impl rt::Destroy for UniqueArray<DebugSideTable_Entry_Value> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniqueArray<DebugSideTable_Entry_Value, *mut DebugSideTable_Entry_Value>) {
-        UniqueArray::<DebugSideTable_Entry_Value, *mut DebugSideTable_Entry_Value>::base_dtor_4cf7b(this)
+    unsafe fn destroy(this: *mut UniqueArray<DebugSideTable_Entry_Value>) {
+        <UniqueArray<DebugSideTable_Entry_Value>>::base_dtor_4cf7b(this)
     }
 }
 
-impl rt::Destroy for UniqueArray<ValidateFunctionsStreamingJobData_Unit, *mut ValidateFunctionsStreamingJobData_Unit> {
+impl rt::Destroy for UniqueArray<ValidateFunctionsStreamingJobData_Unit> {
     #[inline(always)]
-    unsafe fn destroy(
-        this: *mut UniqueArray<ValidateFunctionsStreamingJobData_Unit, *mut ValidateFunctionsStreamingJobData_Unit>,
-    ) {
-        UniqueArray::<ValidateFunctionsStreamingJobData_Unit, *mut ValidateFunctionsStreamingJobData_Unit>::base_dtor_4cf7b(this)
+    unsafe fn destroy(this: *mut UniqueArray<ValidateFunctionsStreamingJobData_Unit>) {
+        <UniqueArray<ValidateFunctionsStreamingJobData_Unit>>::base_dtor_4cf7b(this)
     }
 }
 
-impl rt::Destroy for UniqueArray<ValueType, *mut ValueType> {
+impl rt::Destroy for UniqueArray<ValueType> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniqueArray<ValueType, *mut ValueType>) {
-        UniqueArray::<ValueType, *mut ValueType>::base_dtor_4cf7b(this)
-    }
+    unsafe fn destroy(this: *mut UniqueArray<ValueType>) { <UniqueArray<ValueType>>::base_dtor_4cf7b(this) }
 }
 
-impl rt::Destroy for UniqueArray<WasmCodeRange, *mut WasmCodeRange> {
+impl rt::Destroy for UniqueArray<WasmCodeRange> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniqueArray<WasmCodeRange, *mut WasmCodeRange>) {
-        UniqueArray::<WasmCodeRange, *mut WasmCodeRange>::base_dtor_4cf7b(this)
-    }
+    unsafe fn destroy(this: *mut UniqueArray<WasmCodeRange>) { <UniqueArray<WasmCodeRange>>::base_dtor_4cf7b(this) }
 }
 
-impl rt::Destroy for UniqueArray<WasmDeoptEntry, *mut WasmDeoptEntry> {
+impl rt::Destroy for UniqueArray<WasmDeoptEntry> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniqueArray<WasmDeoptEntry, *mut WasmDeoptEntry>) {
-        UniqueArray::<WasmDeoptEntry, *mut WasmDeoptEntry>::base_dtor_4cf7b(this)
-    }
+    unsafe fn destroy(this: *mut UniqueArray<WasmDeoptEntry>) { <UniqueArray<WasmDeoptEntry>>::base_dtor_4cf7b(this) }
 }
 
-impl UniqueArray<unique_ptr_WasmFunctionCoverageData, *mut unique_ptr_WasmFunctionCoverageData> {
+impl UniqueArray<unique_ptr_WasmFunctionCoverageData> {
     #[inline]
     pub unsafe fn base_New_usize_ba98b(ret: *mut Self, size: usize) {
         if size == 0 {
@@ -441,7 +425,7 @@ impl UniqueArray<unique_ptr_WasmFunctionCoverageData, *mut unique_ptr_WasmFuncti
     }
 }
 
-impl UniqueArray<WasmDeoptEntry, *mut WasmDeoptEntry> {
+impl UniqueArray<WasmDeoptEntry> {
     #[inline]
     pub unsafe fn base_New_usize_e6ee6(ret: *mut Self, size: usize) {
         if size == 0 {
@@ -452,7 +436,7 @@ impl UniqueArray<WasmDeoptEntry, *mut WasmDeoptEntry> {
     }
 }
 
-impl UniqueArray<CallSiteFeedback, *mut CallSiteFeedback> {
+impl UniqueArray<CallSiteFeedback> {
     #[inline]
     pub unsafe fn base_NewForOverwrite_usize_f29bb(ret: *mut Self, size: usize) {
         if size == 0 {
@@ -470,7 +454,7 @@ impl UniqueArray<CallSiteFeedback, *mut CallSiteFeedback> {
     }
 }
 
-impl UniqueArray<DebugSideTable_Entry_Value, *mut DebugSideTable_Entry_Value> {
+impl UniqueArray<DebugSideTable_Entry_Value> {
     #[inline]
     pub unsafe fn base_NewForOverwrite_usize_bf2b1(ret: *mut Self, size: usize) {
         if size == 0 {
@@ -481,7 +465,7 @@ impl UniqueArray<DebugSideTable_Entry_Value, *mut DebugSideTable_Entry_Value> {
     }
 }
 
-impl UniqueArray<ValidateFunctionsStreamingJobData_Unit, *mut ValidateFunctionsStreamingJobData_Unit> {
+impl UniqueArray<ValidateFunctionsStreamingJobData_Unit> {
     #[inline]
     pub unsafe fn base_NewForOverwrite_usize_175d6(ret: *mut Self, size: usize) {
         if size == 0 {
@@ -492,7 +476,7 @@ impl UniqueArray<ValidateFunctionsStreamingJobData_Unit, *mut ValidateFunctionsS
     }
 }
 
-impl UniqueArray<ValueType, *mut ValueType> {
+impl UniqueArray<ValueType> {
     #[inline]
     pub unsafe fn base_NewForOverwrite_usize_1f720(ret: *mut Self, size: usize) {
         if size == 0 {
@@ -513,7 +497,7 @@ impl UniqueArray<ValueType, *mut ValueType> {
     }
 }
 
-impl UniqueArray<WasmCodeRange, *mut WasmCodeRange> {
+impl UniqueArray<WasmCodeRange> {
     #[inline]
     pub unsafe fn base_NewForOverwrite_usize_50894(ret: *mut Self, size: usize) {
         if size == 0 {
@@ -568,12 +552,12 @@ impl UniqueArray<u8, *const u8> {
 }
 
 #[inline]
-pub unsafe fn op_eq<T: Copy>(lhs: *const UniqueArray<T, *mut T>, rhs: *const UniqueArray<T, *mut T>) -> bool {
+pub unsafe fn op_eq<T: Copy>(lhs: *const UniqueArray<T>, rhs: *const UniqueArray<T>) -> bool {
     __Cr_equal_T_T_T_T_315_1a62f::<T>(
-        UniqueArray::<T, *mut T>::begin(lhs),
-        UniqueArray::<T, *mut T>::base_end_const_b725b(lhs),
-        UniqueArray::<T, *mut T>::begin(rhs),
-        UniqueArray::<T, *mut T>::base_end_const_b725b(rhs),
+        <UniqueArray<T>>::begin(lhs),
+        <UniqueArray<T>>::base_end_const_b725b(lhs),
+        <UniqueArray<T>>::begin(rhs),
+        <UniqueArray<T>>::base_end_const_b725b(rhs),
     )
 }
 
@@ -590,53 +574,53 @@ pub unsafe fn op_eq_173<T: Copy>(lhs: *const UniqueArray<T, *const T>, rhs: __Cr
 /// Construct a UniqueArray from a start pointer and a size.
 /// The data will be copied.
 #[inline]
-pub unsafe fn UniqueCopyOf_usize<T: Copy>(ret: *mut UniqueArray<T, *mut T>, data: *const T, size: usize)
+pub unsafe fn UniqueCopyOf_usize<T: Copy>(ret: *mut UniqueArray<T>, data: *const T, size: usize)
 where
-    UniqueArray<T, *mut T>: rt::Destroy,
+    UniqueArray<T>: rt::Destroy,
     __Cr_unique_ptr_80a71<[T; 0], *mut T>: rt::Destroy,
 {
-    UniqueArray::<T, *mut T>::CopiedFrom_usize(ret, data, size);
+    <UniqueArray<T>>::CopiedFrom_usize(ret, data, size);
 }
 
 #[inline]
 pub unsafe fn UniqueCopyOf_WasmCodeRange(
-    ret: *mut UniqueArray<WasmCodeRange, *mut WasmCodeRange>,
+    ret: *mut UniqueArray<WasmCodeRange>,
     data: *const WasmCodeRange,
     size: usize,
 ) {
-    UniqueArray::<WasmCodeRange, *mut WasmCodeRange>::CopiedFrom_WasmCodeRange_ptr(ret, data, size);
+    <UniqueArray<WasmCodeRange>>::CopiedFrom_WasmCodeRange_ptr(ret, data, size);
 }
 
 /// Construct a UniqueArray from anything compatible with std::data and
 /// std::size (e.g. an array, or a container providing a `data()` and `size()`
 /// accessor). The data will be copied.
 #[inline]
-pub unsafe fn base_UniqueCopyOf_T_189_0cccf<T: Copy, const N: usize>(ret: *mut UniqueArray<T, *mut T>, c: *const [T; N])
+pub unsafe fn base_UniqueCopyOf_T_189_0cccf<T: Copy, const N: usize>(ret: *mut UniqueArray<T>, c: *const [T; N])
 where
-    UniqueArray<T, *mut T>: rt::Destroy,
+    UniqueArray<T>: rt::Destroy,
     __Cr_unique_ptr_80a71<[T; 0], *mut T>: rt::Destroy,
 {
     UniqueCopyOf_usize::<T>(ret, __Cr_data_T_37_40e5b::<T, N>(c), size_34::<T, N>(c));
 }
 
 #[inline]
-pub unsafe fn base_UniqueCopyOf_T_189_66395<T: Copy>(ret: *mut UniqueArray<T, *mut T>, c: __Cr_span_af3c9<T, *const T>)
+pub unsafe fn base_UniqueCopyOf_T_189_66395<T: Copy>(ret: *mut UniqueArray<T>, c: __Cr_span_af3c9<T, *const T>)
 where
-    UniqueArray<T, *mut T>: rt::Destroy,
+    UniqueArray<T>: rt::Destroy,
     __Cr_unique_ptr_80a71<[T; 0], *mut T>: rt::Destroy,
 {
     UniqueCopyOf_usize::<T>(ret, __Cr_data_T_31_0dfef::<T>(c), __Cr_size_T_29_1840f::<T>(c));
 }
 
 #[inline]
-pub unsafe fn UniqueCopyOf_vector_u32(ret: *mut UniqueArray<u32, *mut u32>, c: *const vector_BigO) {
+pub unsafe fn UniqueCopyOf_vector_u32(ret: *mut UniqueArray<u32>, c: *const vector_BigO) {
     UniqueCopyOf_usize::<u32>(ret, __Cr_data_T_31_f04cd::<u32>(c), __Cr_size_T_29_8d5b5::<u32>(c));
 }
 
 #[inline]
-pub unsafe fn base_UniqueCopyOf_T_189_36b79<T: Copy>(ret: *mut UniqueArray<T, *mut T>, c: base_Vector_d161b<T>)
+pub unsafe fn base_UniqueCopyOf_T_189_36b79<T: Copy>(ret: *mut UniqueArray<T>, c: base_Vector_d161b<T>)
 where
-    UniqueArray<T, *mut T>: rt::Destroy,
+    UniqueArray<T>: rt::Destroy,
     __Cr_unique_ptr_80a71<[T; 0], *mut T>: rt::Destroy,
 {
     UniqueCopyOf_usize::<T>(ret, __Cr_data_T_31_1abc7::<T>(c), __Cr_size_T_29_b1df7::<T>(c));
@@ -644,27 +628,27 @@ where
 
 #[inline]
 pub unsafe fn UniqueCopyOf_Vector_const_WasmCodeRange(
-    ret: *mut UniqueArray<WasmCodeRange, *mut WasmCodeRange>,
+    ret: *mut UniqueArray<WasmCodeRange>,
     c: base_Vector_d161b<WasmCodeRange>,
 ) {
     UniqueCopyOf_WasmCodeRange(ret, __Cr_data_T_31_1abc7::<WasmCodeRange>(c), __Cr_size_T_29_b1df7::<WasmCodeRange>(c));
 }
 
 #[inline]
-pub unsafe fn base_UniqueCopyOf_T_189_d3509<T: Copy>(ret: *mut UniqueArray<T, *mut T>, c: base_Vector_02473<T>)
+pub unsafe fn base_UniqueCopyOf_T_189_d3509<T: Copy>(ret: *mut UniqueArray<T>, c: base_Vector_02473<T>)
 where
-    UniqueArray<T, *mut T>: rt::Destroy,
+    UniqueArray<T>: rt::Destroy,
     __Cr_unique_ptr_80a71<[T; 0], *mut T>: rt::Destroy,
 {
     UniqueCopyOf_usize::<T>(ret, __Cr_data_T_31_cfca7::<T>(c), __Cr_size_T_29_d889f::<T>(c));
 }
 
 #[inline]
-pub unsafe fn UniqueCopyOf_ZoneVector_u8(ret: *mut UniqueArray<u8, *mut u8>, c: *const ZoneVector<u8>) {
+pub unsafe fn UniqueCopyOf_ZoneVector_u8(ret: *mut UniqueArray<u8>, c: *const ZoneVector<u8>) {
     UniqueCopyOf_usize::<u8>(ret, __Cr_data_T_31_4bc01::<u8>(c), __Cr_size_T_29_9d331::<u8>(c));
 }
 
 #[inline]
-pub unsafe fn UniqueCopyOf_ZoneBuffer(ret: *mut UniqueArray<u8, *mut u8>, c: *const ZoneBuffer) {
+pub unsafe fn UniqueCopyOf_ZoneBuffer(ret: *mut UniqueArray<u8>, c: *const ZoneBuffer) {
     UniqueCopyOf_usize::<u8>(ret, data_ZoneBuffer(c), size_ZoneBuffer(c));
 }

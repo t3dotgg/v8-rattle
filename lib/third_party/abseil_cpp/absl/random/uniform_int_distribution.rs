@@ -48,14 +48,14 @@ use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::
 ///
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct uniform_int_distribution<IntType, T> {
+pub struct uniform_int_distribution<IntType, T = IntType> {
     pub param_: uniform_int_distribution_param_type<IntType, T>,
 }
 
 /// param_type
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct uniform_int_distribution_param_type<IntType, T> {
+pub struct uniform_int_distribution_param_type<IntType, T = IntType> {
     pub lo_: IntType,
     pub range_: T,
 }
@@ -100,7 +100,7 @@ impl uniform_int_distribution_param_type<i16, u16> {
     }
 }
 
-impl uniform_int_distribution_param_type<u8, u8> {
+impl uniform_int_distribution_param_type<u8> {
     #[inline]
     pub unsafe fn new_u8(lo: u8, hi: u8) -> Self {
         // [rand.dist.uni.int] precondition 2
@@ -108,7 +108,7 @@ impl uniform_int_distribution_param_type<u8, u8> {
     }
 }
 
-impl uniform_int_distribution_param_type<u32, u32> {
+impl uniform_int_distribution_param_type<u32> {
     #[inline]
     pub unsafe fn new_u32(lo: u32, hi: u32) -> Self {
         // [rand.dist.uni.int] precondition 2
@@ -124,7 +124,7 @@ impl uniform_int_distribution_param_type<u64, usize> {
     }
 }
 
-impl uniform_int_distribution_param_type<usize, usize> {
+impl uniform_int_distribution_param_type<usize> {
     #[inline]
     pub unsafe fn new_usize(lo: usize, hi: usize) -> Self {
         // [rand.dist.uni.int] precondition 2
@@ -132,7 +132,7 @@ impl uniform_int_distribution_param_type<usize, usize> {
     }
 }
 
-impl uniform_int_distribution_param_type<u16, u16> {
+impl uniform_int_distribution_param_type<u16> {
     #[inline]
     pub unsafe fn new_u16(lo: u16, hi: u16) -> Self {
         // [rand.dist.uni.int] precondition 2
@@ -379,10 +379,10 @@ impl uniform_int_distribution<i16, u16> {
     }
 }
 
-impl uniform_int_distribution<u8, u8> {
+impl uniform_int_distribution<u8> {
     #[inline]
     pub unsafe fn new_u8(lo: u8, hi: u8) -> Self {
-        Self { param_: uniform_int_distribution_param_type::<u8, u8>::new_u8(lo, hi) }
+        Self { param_: <uniform_int_distribution_param_type<u8>>::new_u8(lo, hi) }
     }
 
     #[inline]
@@ -404,7 +404,7 @@ impl uniform_int_distribution<u8, u8> {
     pub unsafe fn absl_call_BitGenRef_BitGenRef_ref_param_type_ref_127_ab142(
         this: *mut Self,
         gen_: *mut BitGenRef,
-        param: uniform_int_distribution_param_type<u8, u8>,
+        param: uniform_int_distribution_param_type<u8>,
     ) -> u8 {
         // NOLINT(runtime/references)
         param.a().wrapping_add(Self::Generate(this, gen_, param.range()))
@@ -414,17 +414,17 @@ impl uniform_int_distribution<u8, u8> {
     pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_127_30a87(
         this: *mut Self,
         gen_: *mut FuzzingMockStream,
-        param: uniform_int_distribution_param_type<u8, u8>,
+        param: uniform_int_distribution_param_type<u8>,
     ) -> u8 {
         // NOLINT(runtime/references)
         param.a().wrapping_add(Self::Generate_FuzzingMockStream_ref_u8_197(this, gen_, param.range()))
     }
 }
 
-impl uniform_int_distribution<u32, u32> {
+impl uniform_int_distribution<u32> {
     #[inline]
     pub unsafe fn new_u32(lo: u32, hi: u32) -> Self {
-        Self { param_: uniform_int_distribution_param_type::<u32, u32>::new_u32(lo, hi) }
+        Self { param_: <uniform_int_distribution_param_type<u32>>::new_u32(lo, hi) }
     }
 
     #[inline]
@@ -452,7 +452,7 @@ impl uniform_int_distribution<u32, u32> {
     pub unsafe fn call_BitGen_param_type_ref(
         this: *mut Self,
         gen_: *mut BitGen,
-        param: uniform_int_distribution_param_type<u32, u32>,
+        param: uniform_int_distribution_param_type<u32>,
     ) -> u32 {
         // NOLINT(runtime/references)
         param.a().wrapping_add(Self::Generate_BitGen(this, gen_, param.range()))
@@ -462,7 +462,7 @@ impl uniform_int_distribution<u32, u32> {
     pub unsafe fn absl_call_BitGenRef_BitGenRef_ref_param_type_ref_127_b83cf(
         this: *mut Self,
         gen_: *mut BitGenRef,
-        param: uniform_int_distribution_param_type<u32, u32>,
+        param: uniform_int_distribution_param_type<u32>,
     ) -> u32 {
         // NOLINT(runtime/references)
         param.a().wrapping_add(Self::Generate_u32(this, gen_, param.range()))
@@ -472,7 +472,7 @@ impl uniform_int_distribution<u32, u32> {
     pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_127_836e1(
         this: *mut Self,
         gen_: *mut FuzzingMockStream,
-        param: uniform_int_distribution_param_type<u32, u32>,
+        param: uniform_int_distribution_param_type<u32>,
     ) -> u32 {
         // NOLINT(runtime/references)
         param.a().wrapping_add(Self::Generate_FuzzingMockStream_ref_u32_197(this, gen_, param.range()))
@@ -574,10 +574,10 @@ impl uniform_int_distribution<u64, usize> {
     }
 }
 
-impl uniform_int_distribution<usize, usize> {
+impl uniform_int_distribution<usize> {
     #[inline]
     pub unsafe fn new_usize(lo: usize, hi: usize) -> Self {
-        Self { param_: uniform_int_distribution_param_type::<usize, usize>::new_usize(lo, hi) }
+        Self { param_: <uniform_int_distribution_param_type<usize>>::new_usize(lo, hi) }
     }
 
     #[inline]
@@ -599,7 +599,7 @@ impl uniform_int_distribution<usize, usize> {
     pub unsafe fn absl_call_BitGenRef_BitGenRef_ref_param_type_ref_127_b8cbc(
         this: *mut Self,
         gen_: *mut BitGenRef,
-        param: uniform_int_distribution_param_type<usize, usize>,
+        param: uniform_int_distribution_param_type<usize>,
     ) -> usize {
         // NOLINT(runtime/references)
         param.a().wrapping_add(Self::Generate_BitGenRef_usize(this, gen_, param.range()))
@@ -609,7 +609,7 @@ impl uniform_int_distribution<usize, usize> {
     pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_127_75a4d(
         this: *mut Self,
         gen_: *mut FuzzingMockStream,
-        param: uniform_int_distribution_param_type<usize, usize>,
+        param: uniform_int_distribution_param_type<usize>,
     ) -> usize {
         // NOLINT(runtime/references)
         param.a().wrapping_add(Self::Generate_FuzzingMockStream_ref_usize_197(this, gen_, param.range()))
@@ -689,10 +689,10 @@ impl uniform_int_distribution<usize, usize> {
     }
 }
 
-impl uniform_int_distribution<u16, u16> {
+impl uniform_int_distribution<u16> {
     #[inline]
     pub unsafe fn new_u16(lo: u16, hi: u16) -> Self {
-        Self { param_: uniform_int_distribution_param_type::<u16, u16>::new_u16(lo, hi) }
+        Self { param_: <uniform_int_distribution_param_type<u16>>::new_u16(lo, hi) }
     }
 
     #[inline]
@@ -714,7 +714,7 @@ impl uniform_int_distribution<u16, u16> {
     pub unsafe fn absl_call_BitGenRef_BitGenRef_ref_param_type_ref_127_0e638(
         this: *mut Self,
         gen_: *mut BitGenRef,
-        param: uniform_int_distribution_param_type<u16, u16>,
+        param: uniform_int_distribution_param_type<u16>,
     ) -> u16 {
         // NOLINT(runtime/references)
         param.a().wrapping_add(Self::Generate_BitGenRef(this, gen_, param.range()))
@@ -724,7 +724,7 @@ impl uniform_int_distribution<u16, u16> {
     pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_127_9b66f(
         this: *mut Self,
         gen_: *mut FuzzingMockStream,
-        param: uniform_int_distribution_param_type<u16, u16>,
+        param: uniform_int_distribution_param_type<u16>,
     ) -> u16 {
         // NOLINT(runtime/references)
         param.a().wrapping_add(Self::Generate_FuzzingMockStream_ref_u16_197(this, gen_, param.range()))

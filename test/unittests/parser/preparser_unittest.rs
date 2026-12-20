@@ -17,7 +17,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_JsType;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::opaque::ReportStatisticsModeTag;
 use crate::src::api::api::Utils;
@@ -42,16 +42,15 @@ use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::{PreparseData, SharedFunctionInfo, UncompiledDataWithPreparseData};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String_;
-use crate::src::objects::tagged::Tagged_Object;
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::parsing::parse_info::{
     ParseInfo, ReusableUnoptimizedCompileState, UnoptimizedCompileFlags, UnoptimizedCompileState,
 };
 use crate::src::parsing::parsing::{ParseFunction, ParseProgram};
 use crate::src::parsing::preparse_data::{ConsumedPreparseData, PreparseDataBuilder_ByteData};
 use crate::src::parsing::preparse_data_impl::{
-    BaseConsumedPreparseData_ByteData, BaseConsumedPreparseData_ByteData_ReadingScope,
-    BaseConsumedPreparseData_Tagged_PreparseData_ByteData,
-    BaseConsumedPreparseData_Tagged_PreparseData_ByteData_ReadingScope, ZonePreparseData, ZoneVectorWrapper,
+    BaseConsumedPreparseData_ByteData, BaseConsumedPreparseData_ByteData_ReadingScope, ZonePreparseData,
+    ZoneVectorWrapper,
 };
 use crate::src::parsing::preparser::PreParserExpression;
 use crate::src::sandbox::isolate::IsolateForSandbox;
@@ -61,7 +60,7 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
 use crate::test_::unittests::parser::scope_test_helper::ScopeTestHelper;
 use crate::test_::unittests::parser::unicode_helpers::Utf8LengthHelper;
 use crate::test_::unittests::test_utils::{
-    TestWithNativeContext, WithDefaultPlatformMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
+    TestWithIsolate, WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -94,7 +93,7 @@ pub mod precise_maybe_assigned {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PreParserTest {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -127,12 +126,16 @@ pub static PreParserTest_VTABLE: rt::Const<(rt::VTable<PreParserTest_vtable>,)> 
 impl PreParserTest {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) = &raw const PreParserTest_VTABLE.0.0.slots as *const rt::Table;
     }
 }
@@ -182,31 +185,26 @@ impl PreParserTest_LazyFunctionLength_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let script_source: *const i8 = c"function lazy(a, b, c) { } lazy".as_ptr();
-        let lazy_function = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(TestWithNativeContext::RunJS::<
-            JSFunction,
-            WithDefaultPlatformMixin<Test>,
-            0,
-        >(
-            this as *mut TestWithNativeContext,
-            script_source,
-        ));
+        let lazy_function =
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(WithInternalIsolateMixin::<
+                WithContextMixin<TestWithIsolate>,
+            >::RunJS::<JSFunction, WithDefaultPlatformMixin<Test>, 0>(
+                this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+                script_source,
+            ));
         let shared = DirectHandle::<SharedFunctionInfo>::internal_new_T_Isolate_ptr_439a9(
             JSFunction::shared(lazy_function.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         let _cmp = base_CmpEQImpl_i32_T_443_fb101(
             3,
             SharedFunctionInfo::length(shared.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
         );
         rt::check!(_cmp, V8_Fatal, c"3 == shared->length()");
-        let length = DirectHandle::<Smi>::internal_new_T_674_f08ef(TestWithNativeContext::RunJS::<
-            Smi,
-            WithDefaultPlatformMixin<Test>,
-            0,
-        >(
-            this as *mut TestWithNativeContext,
+        let length = DirectHandle::<Smi>::internal_new_T_674_f08ef(WithInternalIsolateMixin::<
+            WithContextMixin<TestWithIsolate>,
+        >::RunJS::<Smi, WithDefaultPlatformMixin<Test>, 0>(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
             c"lazy.length".as_ptr(),
         ));
         let mut value: i32 = 0;
@@ -227,11 +225,11 @@ pub static PreParserTest_LazyFunctionLength_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_PreParserTest_LazyFunctionLength_Test_test_info_() {
     *PreParserTest_LazyFunctionLength_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f0f3);
-        string::ctor_0(t_1.p(), c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LazyFunctionLength".as_ptr(),
@@ -241,7 +239,7 @@ pub unsafe fn start_PreParserTest_LazyFunctionLength_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -322,9 +320,7 @@ impl PreParserTest_PreParserScopeAnalysis_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         // Normal case (test function at the laziness boundary):
         // Arrow functions (they can never be at the laziness boundary):
@@ -1933,14 +1929,11 @@ impl PreParserTest_PreParserScopeAnalysis_Test {
                     let params_len = Utf8LengthHelper(inner.params);
                     let source_len = Utf8LengthHelper(inner.source);
                     let len = code_len.wrapping_add(params_len).wrapping_add(source_len);
-                    let mut program = rt::room!(UniqueArray<i8, *mut i8>);
-                    UniqueArray::<i8, *mut i8>::base_NewForOverwrite_usize_e4919(
-                        &raw mut program,
-                        len.wrapping_add(1) as usize,
-                    );
+                    let mut program = rt::room!(UniqueArray<i8>);
+                    <UniqueArray<i8>>::base_NewForOverwrite_usize_e4919(&raw mut program, len.wrapping_add(1) as usize);
                     let _program = rt::guard(&raw mut program);
                     SNPrintF(
-                        UniqueArray::<i8, *mut i8>::base_as_span_const_05b4d(&raw const program),
+                        <UniqueArray<i8>>::base_as_span_const_05b4d(&raw const program),
                         code,
                         rt::va!(inner.params, inner.source),
                     );
@@ -1950,9 +1943,9 @@ impl PreParserTest_PreParserScopeAnalysis_Test {
                     let _reusable_state = rt::guard(reusable_state);
                     let source = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
                         factory,
-                        basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(
-                            UniqueArray::<i8, *mut i8>::begin(&raw const program),
-                        ),
+                        basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(<UniqueArray<i8>>::begin(
+                            &raw const program,
+                        )),
                     ));
                     String_::PrintOn__IO_FILE_ptr(
                         source.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -1960,11 +1953,9 @@ impl PreParserTest_PreParserScopeAnalysis_Test {
                     );
                     rt::printf(c"\n".as_ptr(), rt::va!());
                     // Compile and run the script to get a pointer to the lazy function.
-                    let v = MaybeLocal::<Value>::ToLocalChecked(&mut WithIsolateScopeMixin::<
-                        WithIsolateMixin_TestWithPlatform,
-                    >::TryRunJS(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        UniqueArray::<i8, *mut i8>::begin(&raw const program),
+                    let v = MaybeLocal::<Value>::ToLocalChecked(&mut TestWithIsolate::TryRunJS(
+                        this as *mut TestWithIsolate,
+                        <UniqueArray<i8>>::begin(&raw const program),
                     ));
                     let o =
                         Utils::OpenDirectHandle_Data_ptr(Local::<Value>::op_deref(&raw const v) as *const Data, false);
@@ -2057,11 +2048,11 @@ pub static PreParserTest_PreParserScopeAnalysis_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_PreParserTest_PreParserScopeAnalysis_Test_test_info_() {
     *PreParserTest_PreParserScopeAnalysis_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_d61d);
-            string::ctor_0(t_1.p(), c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"PreParserScopeAnalysis".as_ptr(),
@@ -2071,7 +2062,7 @@ pub unsafe fn start_PreParserTest_PreParserScopeAnalysis_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2284,9 +2275,7 @@ impl PreParserTest_Regress753896_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let source = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
@@ -2323,11 +2312,11 @@ pub static PreParserTest_Regress753896_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_PreParserTest_Regress753896_Test_test_info_() {
     *PreParserTest_Regress753896_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4bd4);
-        string::ctor_0(t_1.p(), c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Regress753896".as_ptr(),
@@ -2337,7 +2326,7 @@ pub unsafe fn start_PreParserTest_Regress753896_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2417,12 +2406,10 @@ impl PreParserTest_TopLevelArrowFunctions_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let mut isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
-        MaybeLocal::<Value>::ToLocalChecked(&mut WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        MaybeLocal::<Value>::ToLocalChecked(&mut TestWithIsolate::TryRunJS(
+            this as *mut TestWithIsolate,
             PreParserTest_TopLevelArrowFunctions_Test_TestBody_kSource.p() as *const i8,
         ));
         let IsCompiled =
@@ -2441,7 +2428,7 @@ impl PreParserTest_TopLevelArrowFunctions_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2454,7 +2441,7 @@ impl PreParserTest_TopLevelArrowFunctions_Test {
                             _of: std::marker::PhantomData,
                         },
                         821,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2483,7 +2470,7 @@ impl PreParserTest_TopLevelArrowFunctions_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -2496,7 +2483,7 @@ impl PreParserTest_TopLevelArrowFunctions_Test {
                             _of: std::marker::PhantomData,
                         },
                         822,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2525,7 +2512,7 @@ impl PreParserTest_TopLevelArrowFunctions_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -2538,7 +2525,7 @@ impl PreParserTest_TopLevelArrowFunctions_Test {
                             _of: std::marker::PhantomData,
                         },
                         823,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2567,7 +2554,7 @@ impl PreParserTest_TopLevelArrowFunctions_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -2580,7 +2567,7 @@ impl PreParserTest_TopLevelArrowFunctions_Test {
                             _of: std::marker::PhantomData,
                         },
                         824,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2609,7 +2596,7 @@ impl PreParserTest_TopLevelArrowFunctions_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -2622,7 +2609,7 @@ impl PreParserTest_TopLevelArrowFunctions_Test {
                             _of: std::marker::PhantomData,
                         },
                         825,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2651,7 +2638,7 @@ impl PreParserTest_TopLevelArrowFunctions_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -2664,7 +2651,7 @@ impl PreParserTest_TopLevelArrowFunctions_Test {
                             _of: std::marker::PhantomData,
                         },
                         826,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2693,7 +2680,7 @@ impl PreParserTest_TopLevelArrowFunctions_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -2706,7 +2693,7 @@ impl PreParserTest_TopLevelArrowFunctions_Test {
                             _of: std::marker::PhantomData,
                         },
                         827,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2735,7 +2722,7 @@ impl PreParserTest_TopLevelArrowFunctions_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -2748,7 +2735,7 @@ impl PreParserTest_TopLevelArrowFunctions_Test {
                             _of: std::marker::PhantomData,
                         },
                         828,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2777,7 +2764,7 @@ impl PreParserTest_TopLevelArrowFunctions_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_33, Message);
-                    rt::temp!(t_36, string);
+                    rt::temp!(t_36, basic_string<i8>);
                     rt::temp!(t_35, AssertHelper);
                     Message::ctor(t_33.p());
                     let a_34 = t_33.live() as *const Message;
@@ -2790,7 +2777,7 @@ impl PreParserTest_TopLevelArrowFunctions_Test {
                             _of: std::marker::PhantomData,
                         },
                         829,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_36.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2819,7 +2806,7 @@ impl PreParserTest_TopLevelArrowFunctions_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_37, Message);
-                    rt::temp!(t_40, string);
+                    rt::temp!(t_40, basic_string<i8>);
                     rt::temp!(t_39, AssertHelper);
                     Message::ctor(t_37.p());
                     let a_38 = t_37.live() as *const Message;
@@ -2832,7 +2819,7 @@ impl PreParserTest_TopLevelArrowFunctions_Test {
                             _of: std::marker::PhantomData,
                         },
                         830,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_40.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2861,7 +2848,7 @@ impl PreParserTest_TopLevelArrowFunctions_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_41, Message);
-                    rt::temp!(t_44, string);
+                    rt::temp!(t_44, basic_string<i8>);
                     rt::temp!(t_43, AssertHelper);
                     Message::ctor(t_41.p());
                     let a_42 = t_41.live() as *const Message;
@@ -2874,7 +2861,7 @@ impl PreParserTest_TopLevelArrowFunctions_Test {
                             _of: std::marker::PhantomData,
                         },
                         831,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_44.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2903,7 +2890,7 @@ impl PreParserTest_TopLevelArrowFunctions_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_45, Message);
-                    rt::temp!(t_48, string);
+                    rt::temp!(t_48, basic_string<i8>);
                     rt::temp!(t_47, AssertHelper);
                     Message::ctor(t_45.p());
                     let a_46 = t_45.live() as *const Message;
@@ -2916,7 +2903,7 @@ impl PreParserTest_TopLevelArrowFunctions_Test {
                             _of: std::marker::PhantomData,
                         },
                         832,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_48.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2939,11 +2926,11 @@ pub static PreParserTest_TopLevelArrowFunctions_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_PreParserTest_TopLevelArrowFunctions_Test_test_info_() {
     *PreParserTest_TopLevelArrowFunctions_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_3585_13585);
-            string::ctor_0(t_1.p(), c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TopLevelArrowFunctions".as_ptr(),
@@ -2953,7 +2940,7 @@ pub unsafe fn start_PreParserTest_TopLevelArrowFunctions_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -3000,12 +2987,10 @@ pub struct PreParserTest_TopLevelArrowFunctions_Test_TestBody_Lambda {
 impl PreParserTest_TopLevelArrowFunctions_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, name: *const i8) -> bool {
-        let v = MaybeLocal::<Value>::ToLocalChecked(
-            &mut WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
-                (*this).this_ as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                name,
-            ),
-        );
+        let v = MaybeLocal::<Value>::ToLocalChecked(&mut TestWithIsolate::TryRunJS(
+            (*this).this_ as *mut TestWithIsolate,
+            name,
+        ));
         let o = Utils::OpenDirectHandle_Data_ptr(Local::<Value>::op_deref(&raw const v) as *const Data, false);
         let f = internal_Cast_T_SourceLocation_520_cef79::<Object, JSFunction>(o, SourceLocation::CurrentIfDebug());
         let shared = DirectHandle::<SharedFunctionInfo>::internal_new_T_Isolate_ptr_439a9(
@@ -3061,9 +3046,7 @@ impl PreParserTest_ProducingAndConsumingByteData_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         rt::local!(zone, Zone);
         Zone::ctor(zone, Isolate::allocator(isolate), c"TestBody".as_ptr());
@@ -3327,8 +3310,9 @@ impl PreParserTest_ProducingAndConsumingByteData_Test {
             0,
         );
         rt::check!(_cmp, V8_Fatal, c"data_on_heap->children_length() == 0");
-        let mut bytes_for_reading = BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_new_9c199();
-        BaseConsumedPreparseData_Tagged_PreparseData_ByteData_ReadingScope::new_ByteData_ptr(
+        let mut bytes_for_reading =
+            BaseConsumedPreparseData_ByteData::<internal_Tagged_c3d49<PreparseData>>::internal_new_9c199();
+        BaseConsumedPreparseData_ByteData_ReadingScope::<internal_Tagged_c3d49<PreparseData>>::new_ByteData_ptr(
             &raw mut bytes_for_reading,
             data_on_heap.internal_op_deref_const_6bcd5(),
         );
@@ -3340,151 +3324,161 @@ impl PreParserTest_ProducingAndConsumingByteData_Test {
             rt::check!(_cmp, V8_Fatal, c"copied_buffer[i] == data_on_heap->get(i)");
         }
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadVarint32_1d108(
+            BaseConsumedPreparseData_ByteData::<internal_Tagged_c3d49<PreparseData>>::internal_ReadVarint32_1d108(
                 &raw mut bytes_for_reading,
             ),
             1983,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadVarint32() == 1983");
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadVarint32_1d108(
+            BaseConsumedPreparseData_ByteData::<internal_Tagged_c3d49<PreparseData>>::internal_ReadVarint32_1d108(
                 &raw mut bytes_for_reading,
             ),
             i32::MAX,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadVarint32() == 2147483647");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadUint8_fb58b(&raw mut bytes_for_reading),
+            BaseConsumedPreparseData_ByteData::<internal_Tagged_c3d49<PreparseData>>::internal_ReadUint8_fb58b(
+                &raw mut bytes_for_reading,
+            ),
             4,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadUint8() == 4");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadUint8_fb58b(&raw mut bytes_for_reading),
+            BaseConsumedPreparseData_ByteData::<internal_Tagged_c3d49<PreparseData>>::internal_ReadUint8_fb58b(
+                &raw mut bytes_for_reading,
+            ),
             255,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadUint8() == 255");
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadVarint32_1d108(
+            BaseConsumedPreparseData_ByteData::<internal_Tagged_c3d49<PreparseData>>::internal_ReadVarint32_1d108(
                 &raw mut bytes_for_reading,
             ),
             0,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadVarint32() == 0");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadUint8_fb58b(&raw mut bytes_for_reading),
+            BaseConsumedPreparseData_ByteData::<internal_Tagged_c3d49<PreparseData>>::internal_ReadUint8_fb58b(
+                &raw mut bytes_for_reading,
+            ),
             0,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadUint8() == 0");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadUint8_fb58b(&raw mut bytes_for_reading),
+            BaseConsumedPreparseData_ByteData::<internal_Tagged_c3d49<PreparseData>>::internal_ReadUint8_fb58b(
+                &raw mut bytes_for_reading,
+            ),
             100,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadUint8() == 100");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadQuarter_dde90(
+            BaseConsumedPreparseData_ByteData::<internal_Tagged_c3d49<PreparseData>>::internal_ReadQuarter_dde90(
                 &raw mut bytes_for_reading,
             ),
             3,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadQuarter() == 3");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadQuarter_dde90(
+            BaseConsumedPreparseData_ByteData::<internal_Tagged_c3d49<PreparseData>>::internal_ReadQuarter_dde90(
                 &raw mut bytes_for_reading,
             ),
             0,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadQuarter() == 0");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadQuarter_dde90(
+            BaseConsumedPreparseData_ByteData::<internal_Tagged_c3d49<PreparseData>>::internal_ReadQuarter_dde90(
                 &raw mut bytes_for_reading,
             ),
             2,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadQuarter() == 2");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadQuarter_dde90(
+            BaseConsumedPreparseData_ByteData::<internal_Tagged_c3d49<PreparseData>>::internal_ReadQuarter_dde90(
                 &raw mut bytes_for_reading,
             ),
             1,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadQuarter() == 1");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadQuarter_dde90(
+            BaseConsumedPreparseData_ByteData::<internal_Tagged_c3d49<PreparseData>>::internal_ReadQuarter_dde90(
                 &raw mut bytes_for_reading,
             ),
             0,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadQuarter() == 0");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadUint8_fb58b(&raw mut bytes_for_reading),
+            BaseConsumedPreparseData_ByteData::<internal_Tagged_c3d49<PreparseData>>::internal_ReadUint8_fb58b(
+                &raw mut bytes_for_reading,
+            ),
             50,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadUint8() == 50");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadQuarter_dde90(
+            BaseConsumedPreparseData_ByteData::<internal_Tagged_c3d49<PreparseData>>::internal_ReadQuarter_dde90(
                 &raw mut bytes_for_reading,
             ),
             0,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadQuarter() == 0");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadQuarter_dde90(
+            BaseConsumedPreparseData_ByteData::<internal_Tagged_c3d49<PreparseData>>::internal_ReadQuarter_dde90(
                 &raw mut bytes_for_reading,
             ),
             1,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadQuarter() == 1");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadQuarter_dde90(
+            BaseConsumedPreparseData_ByteData::<internal_Tagged_c3d49<PreparseData>>::internal_ReadQuarter_dde90(
                 &raw mut bytes_for_reading,
             ),
             2,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadQuarter() == 2");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadQuarter_dde90(
+            BaseConsumedPreparseData_ByteData::<internal_Tagged_c3d49<PreparseData>>::internal_ReadQuarter_dde90(
                 &raw mut bytes_for_reading,
             ),
             3,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadQuarter() == 3");
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadVarint32_1d108(
+            BaseConsumedPreparseData_ByteData::<internal_Tagged_c3d49<PreparseData>>::internal_ReadVarint32_1d108(
                 &raw mut bytes_for_reading,
             ),
             50,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadVarint32() == 50");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadQuarter_dde90(
+            BaseConsumedPreparseData_ByteData::<internal_Tagged_c3d49<PreparseData>>::internal_ReadQuarter_dde90(
                 &raw mut bytes_for_reading,
             ),
             0,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadQuarter() == 0");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadQuarter_dde90(
+            BaseConsumedPreparseData_ByteData::<internal_Tagged_c3d49<PreparseData>>::internal_ReadQuarter_dde90(
                 &raw mut bytes_for_reading,
             ),
             1,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadQuarter() == 1");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadQuarter_dde90(
+            BaseConsumedPreparseData_ByteData::<internal_Tagged_c3d49<PreparseData>>::internal_ReadQuarter_dde90(
                 &raw mut bytes_for_reading,
             ),
             2,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadQuarter() == 2");
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadVarint32_1d108(
+            BaseConsumedPreparseData_ByteData::<internal_Tagged_c3d49<PreparseData>>::internal_ReadVarint32_1d108(
                 &raw mut bytes_for_reading,
             ),
             0xff,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadVarint32() == 0xff");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadQuarter_dde90(
+            BaseConsumedPreparseData_ByteData::<internal_Tagged_c3d49<PreparseData>>::internal_ReadQuarter_dde90(
                 &raw mut bytes_for_reading,
             ),
             2,
@@ -3503,11 +3497,11 @@ pub static PreParserTest_ProducingAndConsumingByteData_Test_test_info_: rt::Late
 
 pub unsafe fn start_PreParserTest_ProducingAndConsumingByteData_Test_test_info_() {
     *PreParserTest_ProducingAndConsumingByteData_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3ce1);
-        string::ctor_0(t_1.p(), c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ProducingAndConsumingByteData".as_ptr(),
@@ -3517,7 +3511,7 @@ pub unsafe fn start_PreParserTest_ProducingAndConsumingByteData_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3625,11 +3619,11 @@ pub static PreParserTest_DefaultExpressionIsNotThis_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_PreParserTest_DefaultExpressionIsNotThis_Test_test_info_() {
     *PreParserTest_DefaultExpressionIsNotThis_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1cb9_bd3a43a87a8f1cb9);
-        string::ctor_0(t_1.p(), c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DefaultExpressionIsNotThis".as_ptr(),
@@ -3639,7 +3633,7 @@ pub unsafe fn start_PreParserTest_DefaultExpressionIsNotThis_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

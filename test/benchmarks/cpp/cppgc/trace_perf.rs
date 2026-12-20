@@ -14,7 +14,7 @@ use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::unique_ptr_Benchmark;
 use crate::lib::source_location::source_location;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::heap::cppgc_internal::visitor::VisitorBase;
 use crate::test_::benchmarks::cpp::cppgc::benchmark_utils::BenchmarkWithHeap;
 use crate::test_::benchmarks::cpp::cppgc::copies::include::cppgc::allocation::{
@@ -282,8 +282,8 @@ impl Trace_Static_Benchmark {
         BenchmarkWithHeap::ctor(this as *mut BenchmarkWithHeap);
         *(this as *mut *const rt::Table) = &raw const Trace_Static_Benchmark_VTABLE.0.0.slots as *const rt::Table;
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"Trace/Static".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"Trace/Static".as_ptr(), rt::zeroed!(allocator<i8>));
             Benchmark::SetName(this as *mut Benchmark, t_1.live());
         }
     }
@@ -371,8 +371,8 @@ impl Trace_Dynamic_Benchmark {
         BenchmarkWithHeap::ctor(this as *mut BenchmarkWithHeap);
         *(this as *mut *const rt::Table) = &raw const Trace_Dynamic_Benchmark_VTABLE.0.0.slots as *const rt::Table;
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"Trace/Dynamic".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"Trace/Dynamic".as_ptr(), rt::zeroed!(allocator<i8>));
             Benchmark::SetName(this as *mut Benchmark, t_1.live());
         }
     }

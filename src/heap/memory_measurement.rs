@@ -60,10 +60,7 @@ use crate::src::objects::casting::{
 };
 use crate::src::objects::contexts::NativeContext;
 use crate::src::objects::elements_kind::TERMINAL_FAST_ELEMENTS_KIND;
-use crate::src::objects::fixed_array::{
-    FixedArray, TaggedArrayBase_FixedArray_Object, TaggedArrayBase_WeakFixedArray_MaybeObject, WeakFixedArray,
-    kDefaultMode,
-};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, WeakFixedArray, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::HeapObject;
@@ -82,13 +79,13 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{ExternalString, InternalizedString, String_};
 use crate::src::objects::tagged::{MakeWeak, Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::tagged_impl::TaggedImpl;
-use crate::src::objects::union::internal_Union_e13b5;
+use crate::src::objects::union::{MaybeObject, internal_Union_e13b5};
 use crate::src::tasks::task_utils::MakeCancelableTask;
 use crate::src::wasm::wasm_code_manager::WasmCodeManager;
 use crate::src::wasm::wasm_engine::{
     GetWasmCodeManager, GetWasmEngine, GetWasmImportWrapperCache, GetWasmStackEntryWrapperCache, WasmEngine,
 };
-use crate::src::wasm::wasm_import_wrapper_cache::{ImportWrapperCacheKey, ImportWrapperCacheKey_Hash};
+use crate::src::wasm::wasm_import_wrapper_cache::ImportWrapperCacheKey;
 use crate::src::wasm::wasm_objects::WasmCustomMap;
 use crate::src::wasm::wasm_stack_wrapper_cache::{StackEntryWrapperCacheKey, StackEntryWrapperCacheKey_Hash};
 use crate::src::wasm::wasm_wrapper_cache::WasmWrapperCache;
@@ -104,7 +101,7 @@ impl NativeContextInferrer {
     pub unsafe fn Infer(
         this: *mut Self,
         cage_base: PtrComprCageBase,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         object: Tagged_HeapObject,
         native_context: *mut usize,
     ) -> bool {
@@ -129,7 +126,7 @@ impl NativeContextInferrer {
 
 impl NativeContextStats {
     #[inline(always)]
-    pub unsafe fn HasExternalBytes(this: *mut Self, map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+    pub unsafe fn HasExternalBytes(this: *mut Self, map: internal_Tagged_c3d49<Map>) -> bool {
         let instance_type = Map::instance_type(map.op_arrow());
         instance_type == instance_types::JS_ARRAY_BUFFER_TYPE || IsExternalString_InstanceType(instance_type)
     }
@@ -138,7 +135,7 @@ impl NativeContextStats {
     pub unsafe fn IncrementSize(
         this: *mut Self,
         context: usize,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         object: Tagged_HeapObject,
         size: usize,
     ) {
@@ -292,9 +289,9 @@ impl MemoryMeasurementResultBuilder {
                 ),
             );
             for i in 0..length {
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     other.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     i,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         (*vector_Handle_JSObject::op_index(&raw mut (*this).other_, i as usize))
@@ -384,14 +381,14 @@ impl MemoryMeasurementResultBuilder {
                 AllocationHint::new(),
             ),
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            elements.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            elements.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             0,
             lower.internal_op_deref_const_1a7e3(),
             kDefaultMode,
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            elements.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            elements.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             1,
             upper.internal_op_deref_const_1a7e3(),
             kDefaultMode,
@@ -603,9 +600,9 @@ impl MemoryMeasurement {
             ),
         );
         for i in 0..length {
-            TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
+            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
                 weak_contexts.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
+                    as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 i,
                 Tagged_MaybeObject::internal_new_T_674_249b7::<NativeContext>(MakeWeak::<NativeContext>(
                     (*vector_Handle_NativeContext::op_index_const(contexts, i as usize))
@@ -656,9 +653,9 @@ impl MemoryMeasurement {
             ));
             for i in 0..contexts_len {
                 let mut context = Tagged_HeapObject::new();
-                if TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+                if <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                     contexts.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                        as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                     i,
                 )
                 .base
@@ -683,7 +680,7 @@ impl MemoryMeasurement {
         }
         let shared = NativeContextStats::Get(stats, MarkingWorklists::kSharedContext);
         let wasm_code = WasmCodeManager::committed_code_space(GetWasmCodeManager());
-        let wasm_metadata = WasmEngine::EstimateCurrentMemoryConsumption(GetWasmEngine()).wrapping_add(WasmWrapperCache::<ImportWrapperCacheKey, ImportWrapperCacheKey_Hash>::EstimateCurrentMemoryConsumption(GetWasmImportWrapperCache() as *const WasmWrapperCache<ImportWrapperCacheKey, ImportWrapperCacheKey_Hash>)).wrapping_add(WasmWrapperCache::<StackEntryWrapperCacheKey, StackEntryWrapperCacheKey_Hash>::EstimateCurrentMemoryConsumption(GetWasmStackEntryWrapperCache() as *const WasmWrapperCache<StackEntryWrapperCacheKey, StackEntryWrapperCacheKey_Hash>));
+        let wasm_metadata = WasmEngine::EstimateCurrentMemoryConsumption(GetWasmEngine()).wrapping_add(<WasmWrapperCache<ImportWrapperCacheKey>>::EstimateCurrentMemoryConsumption(GetWasmImportWrapperCache() as *const WasmWrapperCache<ImportWrapperCacheKey>)).wrapping_add(WasmWrapperCache::<StackEntryWrapperCacheKey, StackEntryWrapperCacheKey_Hash>::EstimateCurrentMemoryConsumption(GetWasmStackEntryWrapperCache() as *const WasmWrapperCache<StackEntryWrapperCacheKey, StackEntryWrapperCacheKey_Hash>));
         while !list_Request::empty(&raw const (*this).processing_) {
             let mut request = MemoryMeasurement_Request::new(list_Request::front(&raw mut (*this).processing_));
             let _request = rt::guard(&raw mut request);
@@ -691,9 +688,9 @@ impl MemoryMeasurement {
             let length = vector_ElementOfImplCorpusType::size(&raw const request.sizes) as u32;
             for i in 0..length {
                 let mut context = Tagged_HeapObject::new();
-                if !TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+                if !<TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                     request.contexts.internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                        as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                     i,
                 )
                 .base
@@ -833,7 +830,7 @@ impl MemoryMeasurement_ScheduleGCTask_Lambda {
             if IncrementalMarking::IsStopped(Heap::incremental_marking(heap)) {
                 Heap::StartIncrementalMarking(
                     heap,
-                    Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kNoFlags),
+                    <Flags<u8>>::base_new_T_a7beb(gc_flag::kNoFlags),
                     garbage_collection_reason::kMeasureMemory,
                     kNoGCCallbackFlags,
                     garbage_collector::MARK_COMPACTOR,
@@ -882,9 +879,9 @@ impl MemoryMeasurement {
             ));
             for i in 0..contexts_len {
                 let mut raw_context = Tagged_HeapObject::new();
-                if !TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+                if !<TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                     request.contexts.internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                        as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                     i,
                 )
                 .base
@@ -957,7 +954,7 @@ impl NativeContextStats {
     pub unsafe fn IncrementExternalSize(
         this: *mut Self,
         context: usize,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         object: Tagged_HeapObject,
     ) {
         let instance_type = Map::instance_type(map.op_arrow());
@@ -1007,7 +1004,7 @@ pub struct MemoryMeasurement {
     pub processing_: list_Request,
     pub done_: list_Request,
     pub isolate_: *mut Isolate,
-    pub task_runner_: shared_ptr<TaskRunner, *mut TaskRunner>,
+    pub task_runner_: shared_ptr<TaskRunner>,
     pub reporting_task_pending_: bool,
     pub delayed_gc_task_pending_: bool,
     pub eager_gc_task_pending_: bool,
@@ -1017,7 +1014,7 @@ pub struct MemoryMeasurement {
 impl MemoryMeasurement {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        shared_ptr::<TaskRunner, *mut TaskRunner>::dtor(&raw mut (*this).task_runner_);
+        <shared_ptr<TaskRunner>>::dtor(&raw mut (*this).task_runner_);
         list_Request::__Cr_dtor_23874(&raw mut (*this).done_);
         list_Request::__Cr_dtor_23874(&raw mut (*this).processing_);
         list_Request::__Cr_dtor_23874(&raw mut (*this).received_);

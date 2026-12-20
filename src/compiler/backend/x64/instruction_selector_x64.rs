@@ -144,6 +144,7 @@ use crate::src::compiler::turboshaft::graph::Graph;
 use crate::src::compiler::turboshaft::index::{
     Any, Float, OpIndex, OptionalOpIndex, OptionalV, UntaggedUnion, V, V_AnyOrNone, Word, WordWithBits,
 };
+use crate::src::compiler::turboshaft::load_store_simplification_reducer::LoadStoreSimplificationConfiguration;
 use crate::src::compiler::turboshaft::operation_matcher::{
     OperationMatcher, OptionMatch, ValueMatch_Word32_1, ValueMatch_Word64_1,
 };
@@ -214,6 +215,8 @@ pub unsafe fn ValueFitsIntoImmediate(value: isize) -> bool {
     // int32_t min will overflow if displacement mode is kNegativeDisplacement.
     let kImmediateMin = (i32::MIN + 1) as isize;
     let kImmediateMax = i32::MAX as isize;
+    const { assert!((i32::MIN + 1) as isize == LoadStoreSimplificationConfiguration::kMinOffset as isize) };
+    const { assert!(i32::MAX as isize == LoadStoreSimplificationConfiguration::kMaxOffset as isize) };
     kImmediateMin <= value && value <= kImmediateMax
 }
 

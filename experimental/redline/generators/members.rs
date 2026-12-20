@@ -39,7 +39,7 @@ use crate::lib::__vector::vector::{
     vector_const_PrivateName_ptr, vector_f64, vector_i32, vector_string_view,
 };
 use crate::lib::initializer_list::{initializer_list, initializer_list_string_view};
-use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_3740, string};
+use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8_3740};
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 
 /// Fuzzilli: Environment/JavaScriptEnvironment.swift:307-310.
@@ -151,9 +151,9 @@ pub unsafe fn MemberKey(t: *mut Tree, name: basic_string_view<i8, char_traits_i8
     }
     if IsIndexName(name) {
         return {
-            rt::temp!(t_1, string);
-            string::ctor_string_view_0(t_1.p(), name, rt::zeroed!(allocator<i8>));
-            Num(t, strtod(string::__Cr_c_str_const_e0295(t_1.live()), std::ptr::null_mut::<*mut i8>()))
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_string_view_0(t_1.p(), name, rt::zeroed!(allocator<i8>));
+            Num(t, strtod(<basic_string<i8>>::__Cr_c_str_const_e0295(t_1.live()), std::ptr::null_mut::<*mut i8>()))
                 as *mut Expression
         };
     }
@@ -1399,11 +1399,11 @@ pub unsafe fn LiteralMethod(
         // A backing property that no accessor of the pools has: the setter
         // cannot call itself.
         if Random::Chance(r, Tunable::call(kLiteralSetterStoreChance.p())) {
-            let mut backing = rt::room!(string);
+            let mut backing = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut backing, c"_".as_ptr(), {
-                    string::ctor_string_view_0(
+                    <basic_string<i8>>::ctor_string_view_0(
                         t_4.p(),
                         if IsIdentifierName(name) {
                             name
@@ -1429,7 +1429,7 @@ pub unsafe fn LiteralMethod(
                         Member(
                             t,
                             This(t) as *mut Expression,
-                            Tree::Intern(t, string::to_string_view(&raw const backing)),
+                            Tree::Intern(t, <basic_string<i8>>::to_string_view(&raw const backing)),
                         ) as *mut Expression,
                         Id(t, param) as *mut Expression,
                         assign_op::kAssign,

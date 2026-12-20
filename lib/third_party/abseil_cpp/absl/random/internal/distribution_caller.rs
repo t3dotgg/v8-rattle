@@ -28,7 +28,7 @@ use crate::lib::third_party::abseil_cpp::absl::base::fast_type_id::{
 use crate::lib::third_party::abseil_cpp::absl::random::bernoulli_distribution::bernoulli_distribution;
 use crate::lib::third_party::abseil_cpp::absl::random::bit_gen_ref::BitGenRef;
 use crate::lib::third_party::abseil_cpp::absl::random::internal::uniform_helper::{
-    IntervalClosedClosedTag, IntervalClosedOpenTag, IntervalOpenClosedTag, UniformDistributionWrapper_u32,
+    IntervalClosedClosedTag, IntervalClosedOpenTag, IntervalOpenClosedTag, UniformDistributionWrapper,
 };
 use crate::lib::third_party::abseil_cpp::absl::random::mocking_access::RandomMockingAccess;
 use crate::lib::third_party::abseil_cpp::absl::random::poisson_distribution::poisson_distribution;
@@ -67,11 +67,8 @@ impl DistributionCaller<BitGen> {
     /// Default implementation of distribution caller.
     #[inline]
     pub unsafe fn Impl_UniformDistributionWrapper_u32(p1: integral_constant<bool>, urbg: *mut BitGen) -> u32 {
-        let mut dist = UniformDistributionWrapper_u32::new();
-        uniform_int_distribution::<u32, u32>::call_BitGen(
-            &raw mut dist as *mut uniform_int_distribution<u32, u32>,
-            urbg,
-        )
+        let mut dist = <UniformDistributionWrapper<u32>>::new();
+        <uniform_int_distribution<u32>>::call_BitGen(&raw mut dist as *mut uniform_int_distribution<u32>, urbg)
     }
 
     /// Default implementation of distribution caller.
@@ -373,10 +370,8 @@ impl DistributionCaller<BitGenRef> {
             &raw mut result as *mut rt::c_void,
         ) {
             let mut dist = make_from_tuple_5148(&raw mut arg_tuple);
-            result = uniform_int_distribution::<u8, u8>::absl_call_BitGenRef_BitGenRef_ref_122_34340(
-                &raw mut dist.base,
-                urbg,
-            );
+            result =
+                <uniform_int_distribution<u8>>::absl_call_BitGenRef_BitGenRef_ref_122_34340(&raw mut dist.base, urbg);
         }
         result
     }
@@ -398,10 +393,8 @@ impl DistributionCaller<BitGenRef> {
             &raw mut result as *mut rt::c_void,
         ) {
             let mut dist = make_from_tuple_06c5(&raw mut arg_tuple);
-            result = uniform_int_distribution::<u8, u8>::absl_call_BitGenRef_BitGenRef_ref_122_34340(
-                &raw mut dist.base,
-                urbg,
-            );
+            result =
+                <uniform_int_distribution<u8>>::absl_call_BitGenRef_BitGenRef_ref_122_34340(&raw mut dist.base, urbg);
         }
         result
     }
@@ -423,10 +416,8 @@ impl DistributionCaller<BitGenRef> {
             &raw mut result as *mut rt::c_void,
         ) {
             let mut dist = make_from_tuple_8a75(&raw mut arg_tuple);
-            result = uniform_int_distribution::<u8, u8>::absl_call_BitGenRef_BitGenRef_ref_122_34340(
-                &raw mut dist.base,
-                urbg,
-            );
+            result =
+                <uniform_int_distribution<u8>>::absl_call_BitGenRef_BitGenRef_ref_122_34340(&raw mut dist.base, urbg);
         }
         result
     }
@@ -448,10 +439,8 @@ impl DistributionCaller<BitGenRef> {
             &raw mut result as *mut rt::c_void,
         ) {
             let mut dist = make_from_tuple_914d(&raw mut arg_tuple);
-            result = uniform_int_distribution::<u32, u32>::absl_call_BitGenRef_BitGenRef_ref_122_0dd54(
-                &raw mut dist.base,
-                urbg,
-            );
+            result =
+                <uniform_int_distribution<u32>>::absl_call_BitGenRef_BitGenRef_ref_122_0dd54(&raw mut dist.base, urbg);
         }
         result
     }
@@ -473,10 +462,8 @@ impl DistributionCaller<BitGenRef> {
             &raw mut result as *mut rt::c_void,
         ) {
             let mut dist = make_from_tuple_ace9(&raw mut arg_tuple);
-            result = uniform_int_distribution::<u32, u32>::absl_call_BitGenRef_BitGenRef_ref_122_0dd54(
-                &raw mut dist.base,
-                urbg,
-            );
+            result =
+                <uniform_int_distribution<u32>>::absl_call_BitGenRef_BitGenRef_ref_122_0dd54(&raw mut dist.base, urbg);
         }
         result
     }
@@ -498,10 +485,8 @@ impl DistributionCaller<BitGenRef> {
             &raw mut result as *mut rt::c_void,
         ) {
             let mut dist = make_from_tuple_cdc0(&raw mut arg_tuple);
-            result = uniform_int_distribution::<u32, u32>::absl_call_BitGenRef_BitGenRef_ref_122_0dd54(
-                &raw mut dist.base,
-                urbg,
-            );
+            result =
+                <uniform_int_distribution<u32>>::absl_call_BitGenRef_BitGenRef_ref_122_0dd54(&raw mut dist.base, urbg);
         }
         result
     }
@@ -523,7 +508,7 @@ impl DistributionCaller<BitGenRef> {
             &raw mut result as *mut rt::c_void,
         ) {
             let mut dist = make_from_tuple_0471(&raw mut arg_tuple);
-            result = uniform_int_distribution::<usize, usize>::absl_call_BitGenRef_BitGenRef_ref_122_3e739(
+            result = <uniform_int_distribution<usize>>::absl_call_BitGenRef_BitGenRef_ref_122_3e739(
                 &raw mut dist.base,
                 urbg,
             );
@@ -548,10 +533,8 @@ impl DistributionCaller<BitGenRef> {
             &raw mut result as *mut rt::c_void,
         ) {
             let mut dist = make_from_tuple_ade4(&raw mut arg_tuple);
-            result = uniform_int_distribution::<u16, u16>::absl_call_BitGenRef_BitGenRef_ref_122_342d4(
-                &raw mut dist.base,
-                urbg,
-            );
+            result =
+                <uniform_int_distribution<u16>>::absl_call_BitGenRef_BitGenRef_ref_122_342d4(&raw mut dist.base, urbg);
         }
         result
     }
@@ -573,10 +556,8 @@ impl DistributionCaller<BitGenRef> {
             &raw mut result as *mut rt::c_void,
         ) {
             let mut dist = make_from_tuple_d8d4(&raw mut arg_tuple);
-            result = uniform_int_distribution::<u16, u16>::absl_call_BitGenRef_BitGenRef_ref_122_342d4(
-                &raw mut dist.base,
-                urbg,
-            );
+            result =
+                <uniform_int_distribution<u16>>::absl_call_BitGenRef_BitGenRef_ref_122_342d4(&raw mut dist.base, urbg);
         }
         result
     }
@@ -598,10 +579,8 @@ impl DistributionCaller<BitGenRef> {
             &raw mut result as *mut rt::c_void,
         ) {
             let mut dist = make_from_tuple_1f83(&raw mut arg_tuple);
-            result = uniform_int_distribution::<u16, u16>::absl_call_BitGenRef_BitGenRef_ref_122_342d4(
-                &raw mut dist.base,
-                urbg,
-            );
+            result =
+                <uniform_int_distribution<u16>>::absl_call_BitGenRef_BitGenRef_ref_122_342d4(&raw mut dist.base, urbg);
         }
         result
     }
@@ -914,7 +893,7 @@ impl DistributionCaller<BitGenRef> {
             &raw mut result as *mut rt::c_void,
         ) {
             let mut dist = make_from_tuple_bc5d(&raw mut arg_tuple);
-            result = uniform_int_distribution::<usize, usize>::absl_call_BitGenRef_BitGenRef_ref_122_3e739(
+            result = <uniform_int_distribution<usize>>::absl_call_BitGenRef_BitGenRef_ref_122_3e739(
                 &raw mut dist.base,
                 urbg,
             );

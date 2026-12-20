@@ -12,10 +12,9 @@ use crate::lib::span::{
 };
 use crate::src::base::hashing::{
     Hasher, hash, hash_span_const_Foo, hash_span_const_f32, hash_span_const_f64, hash_span_const_i16,
-    hash_span_const_i32, hash_span_const_i64, hash_span_const_i8, hash_span_const_isize, hash_span_const_u32,
-    hash_span_const_u64, hash_span_const_usize, hash_span_f32, hash_span_f64, hash_span_i16, hash_span_i32,
-    hash_span_i64, hash_span_i8, hash_span_isize, hash_span_u16, hash_span_u32, hash_span_u64, hash_span_u8,
-    hash_span_usize, hash_value_f32, hash_value_i16, hash_value_i64, hash_value_u64,
+    hash_span_const_i32, hash_span_const_i64, hash_span_const_i8, hash_span_const_isize, hash_span_const_u16,
+    hash_span_const_u32, hash_span_const_u64, hash_span_const_u8, hash_span_const_usize, hash_value_f32,
+    hash_value_i16, hash_value_i64, hash_value_u64,
 };
 use crate::test_::unittests::base::hashing_unittest::{Foo, hash_value};
 
@@ -140,11 +139,7 @@ impl Hasher {
 
     #[inline]
     pub unsafe fn Add_span_const_u8(this: *mut Self, t: __Cr_span_af3c9<u8, *const u8>) -> *mut Self {
-        Self::AddHash(
-            this,
-            hash::<__Cr_span_af3c9<u8, *const u8>> { _empty: 0, _of: std::marker::PhantomData }
-                .call_span_const_u8_ref(t),
-        )
+        Self::AddHash(this, hash_span_const_u8 { _empty: 0, _of: std::marker::PhantomData }.call_span_const_u8_ref(t))
     }
 
     #[inline]
@@ -199,71 +194,103 @@ impl Hasher {
 
     #[inline]
     pub unsafe fn Add_span_const_u16(this: *mut Self, t: __Cr_span_af3c9<u16, *const u16>) -> *mut Self {
+        Self::AddHash(this, hash_span_const_u16 { _empty: 0, _of: std::marker::PhantomData }.call_span_const_u16_ref(t))
+    }
+
+    #[inline]
+    pub unsafe fn Add_span_f64(this: *mut Self, t: __Cr_span_af3c9<f64>) -> *mut Self {
         Self::AddHash(
             this,
-            hash::<__Cr_span_af3c9<u16, *const u16>> { _empty: 0, _of: std::marker::PhantomData }
-                .call_span_const_u16_ref(t),
+            hash::<__Cr_span_af3c9<f64>> { _empty: 0, _of: std::marker::PhantomData }.call_span_f64_ref(t),
         )
     }
 
     #[inline]
-    pub unsafe fn Add_span_f64(this: *mut Self, t: __Cr_span_af3c9<f64, *mut f64>) -> *mut Self {
-        Self::AddHash(this, hash_span_f64 { _empty: 0, _of: std::marker::PhantomData }.call_span_f64_ref(t))
+    pub unsafe fn Add_span_f32(this: *mut Self, t: __Cr_span_af3c9<f32>) -> *mut Self {
+        Self::AddHash(
+            this,
+            hash::<__Cr_span_af3c9<f32>> { _empty: 0, _of: std::marker::PhantomData }.call_span_f32_ref(t),
+        )
     }
 
     #[inline]
-    pub unsafe fn Add_span_f32(this: *mut Self, t: __Cr_span_af3c9<f32, *mut f32>) -> *mut Self {
-        Self::AddHash(this, hash_span_f32 { _empty: 0, _of: std::marker::PhantomData }.call_span_f32_ref(t))
+    pub unsafe fn Add_span_i32(this: *mut Self, t: __Cr_span_af3c9<i32>) -> *mut Self {
+        Self::AddHash(
+            this,
+            hash::<__Cr_span_af3c9<i32>> { _empty: 0, _of: std::marker::PhantomData }.call_span_i32_ref(t),
+        )
     }
 
     #[inline]
-    pub unsafe fn Add_span_i32(this: *mut Self, t: __Cr_span_af3c9<i32, *mut i32>) -> *mut Self {
-        Self::AddHash(this, hash_span_i32 { _empty: 0, _of: std::marker::PhantomData }.call_span_i32_ref(t))
+    pub unsafe fn Add_span_i64(this: *mut Self, t: __Cr_span_af3c9<i64>) -> *mut Self {
+        Self::AddHash(
+            this,
+            hash::<__Cr_span_af3c9<i64>> { _empty: 0, _of: std::marker::PhantomData }.call_span_i64_ref(t),
+        )
     }
 
     #[inline]
-    pub unsafe fn Add_span_i64(this: *mut Self, t: __Cr_span_af3c9<i64, *mut i64>) -> *mut Self {
-        Self::AddHash(this, hash_span_i64 { _empty: 0, _of: std::marker::PhantomData }.call_span_i64_ref(t))
+    pub unsafe fn Add_span_isize(this: *mut Self, t: __Cr_span_af3c9<isize>) -> *mut Self {
+        Self::AddHash(
+            this,
+            hash::<__Cr_span_af3c9<isize>> { _empty: 0, _of: std::marker::PhantomData }.call_span_isize_ref(t),
+        )
     }
 
     #[inline]
-    pub unsafe fn Add_span_isize(this: *mut Self, t: __Cr_span_af3c9<isize, *mut isize>) -> *mut Self {
-        Self::AddHash(this, hash_span_isize { _empty: 0, _of: std::marker::PhantomData }.call_span_isize_ref(t))
+    pub unsafe fn Add_span_i16(this: *mut Self, t: __Cr_span_af3c9<i16>) -> *mut Self {
+        Self::AddHash(
+            this,
+            hash::<__Cr_span_af3c9<i16>> { _empty: 0, _of: std::marker::PhantomData }.call_span_i16_ref(t),
+        )
     }
 
     #[inline]
-    pub unsafe fn Add_span_i16(this: *mut Self, t: __Cr_span_af3c9<i16, *mut i16>) -> *mut Self {
-        Self::AddHash(this, hash_span_i16 { _empty: 0, _of: std::marker::PhantomData }.call_span_i16_ref(t))
+    pub unsafe fn Add_span_i8(this: *mut Self, t: __Cr_span_af3c9<i8>) -> *mut Self {
+        Self::AddHash(
+            this,
+            hash::<__Cr_span_af3c9<i8>> { _empty: 0, _of: std::marker::PhantomData }.call_span_i8_ref(t),
+        )
     }
 
     #[inline]
-    pub unsafe fn Add_span_i8(this: *mut Self, t: __Cr_span_af3c9<i8, *mut i8>) -> *mut Self {
-        Self::AddHash(this, hash_span_i8 { _empty: 0, _of: std::marker::PhantomData }.call_span_i8_ref(t))
+    pub unsafe fn Add_span_u8(this: *mut Self, t: __Cr_span_af3c9<u8>) -> *mut Self {
+        Self::AddHash(
+            this,
+            hash::<__Cr_span_af3c9<u8>> { _empty: 0, _of: std::marker::PhantomData }.call_span_u8_ref(t),
+        )
     }
 
     #[inline]
-    pub unsafe fn Add_span_u8(this: *mut Self, t: __Cr_span_af3c9<u8, *mut u8>) -> *mut Self {
-        Self::AddHash(this, hash_span_u8 { _empty: 0, _of: std::marker::PhantomData }.call_span_u8_ref(t))
+    pub unsafe fn Add_span_u32(this: *mut Self, t: __Cr_span_af3c9<u32>) -> *mut Self {
+        Self::AddHash(
+            this,
+            hash::<__Cr_span_af3c9<u32>> { _empty: 0, _of: std::marker::PhantomData }.call_span_u32_ref(t),
+        )
     }
 
     #[inline]
-    pub unsafe fn Add_span_u32(this: *mut Self, t: __Cr_span_af3c9<u32, *mut u32>) -> *mut Self {
-        Self::AddHash(this, hash_span_u32 { _empty: 0, _of: std::marker::PhantomData }.call_span_u32_ref(t))
+    pub unsafe fn Add_span_u64(this: *mut Self, t: __Cr_span_af3c9<u64>) -> *mut Self {
+        Self::AddHash(
+            this,
+            hash::<__Cr_span_af3c9<u64>> { _empty: 0, _of: std::marker::PhantomData }.call_span_u64_ref(t),
+        )
     }
 
     #[inline]
-    pub unsafe fn Add_span_u64(this: *mut Self, t: __Cr_span_af3c9<u64, *mut u64>) -> *mut Self {
-        Self::AddHash(this, hash_span_u64 { _empty: 0, _of: std::marker::PhantomData }.call_span_u64_ref(t))
+    pub unsafe fn Add_span_usize(this: *mut Self, t: __Cr_span_af3c9<usize>) -> *mut Self {
+        Self::AddHash(
+            this,
+            hash::<__Cr_span_af3c9<usize>> { _empty: 0, _of: std::marker::PhantomData }.call_span_usize_ref(t),
+        )
     }
 
     #[inline]
-    pub unsafe fn Add_span_usize(this: *mut Self, t: __Cr_span_af3c9<usize, *mut usize>) -> *mut Self {
-        Self::AddHash(this, hash_span_usize { _empty: 0, _of: std::marker::PhantomData }.call_span_usize_ref(t))
-    }
-
-    #[inline]
-    pub unsafe fn Add_span_u16(this: *mut Self, t: __Cr_span_af3c9<u16, *mut u16>) -> *mut Self {
-        Self::AddHash(this, hash_span_u16 { _empty: 0, _of: std::marker::PhantomData }.call_span_u16_ref(t))
+    pub unsafe fn Add_span_u16(this: *mut Self, t: __Cr_span_af3c9<u16>) -> *mut Self {
+        Self::AddHash(
+            this,
+            hash::<__Cr_span_af3c9<u16>> { _empty: 0, _of: std::marker::PhantomData }.call_span_u16_ref(t),
+        )
     }
 
     #[inline]
@@ -977,84 +1004,84 @@ impl Hasher {
     }
 
     #[inline]
-    pub unsafe fn Combine_span_f64(ts: __Cr_span_af3c9<f64, *mut f64>) -> usize {
+    pub unsafe fn Combine_span_f64(ts: __Cr_span_af3c9<f64>) -> usize {
         let mut hasher = Self::new();
         Self::Add_span_f64(&raw mut hasher, ts);
         hasher.hash()
     }
 
     #[inline]
-    pub unsafe fn Combine_span_f32(ts: __Cr_span_af3c9<f32, *mut f32>) -> usize {
+    pub unsafe fn Combine_span_f32(ts: __Cr_span_af3c9<f32>) -> usize {
         let mut hasher = Self::new();
         Self::Add_span_f32(&raw mut hasher, ts);
         hasher.hash()
     }
 
     #[inline]
-    pub unsafe fn Combine_span_i32(ts: __Cr_span_af3c9<i32, *mut i32>) -> usize {
+    pub unsafe fn Combine_span_i32(ts: __Cr_span_af3c9<i32>) -> usize {
         let mut hasher = Self::new();
         Self::Add_span_i32(&raw mut hasher, ts);
         hasher.hash()
     }
 
     #[inline]
-    pub unsafe fn Combine_span_i64(ts: __Cr_span_af3c9<i64, *mut i64>) -> usize {
+    pub unsafe fn Combine_span_i64(ts: __Cr_span_af3c9<i64>) -> usize {
         let mut hasher = Self::new();
         Self::Add_span_i64(&raw mut hasher, ts);
         hasher.hash()
     }
 
     #[inline]
-    pub unsafe fn Combine_span_isize(ts: __Cr_span_af3c9<isize, *mut isize>) -> usize {
+    pub unsafe fn Combine_span_isize(ts: __Cr_span_af3c9<isize>) -> usize {
         let mut hasher = Self::new();
         Self::Add_span_isize(&raw mut hasher, ts);
         hasher.hash()
     }
 
     #[inline]
-    pub unsafe fn Combine_span_i16(ts: __Cr_span_af3c9<i16, *mut i16>) -> usize {
+    pub unsafe fn Combine_span_i16(ts: __Cr_span_af3c9<i16>) -> usize {
         let mut hasher = Self::new();
         Self::Add_span_i16(&raw mut hasher, ts);
         hasher.hash()
     }
 
     #[inline]
-    pub unsafe fn Combine_span_i8(ts: __Cr_span_af3c9<i8, *mut i8>) -> usize {
+    pub unsafe fn Combine_span_i8(ts: __Cr_span_af3c9<i8>) -> usize {
         let mut hasher = Self::new();
         Self::Add_span_i8(&raw mut hasher, ts);
         hasher.hash()
     }
 
     #[inline]
-    pub unsafe fn Combine_span_u8(ts: __Cr_span_af3c9<u8, *mut u8>) -> usize {
+    pub unsafe fn Combine_span_u8(ts: __Cr_span_af3c9<u8>) -> usize {
         let mut hasher = Self::new();
         Self::Add_span_u8(&raw mut hasher, ts);
         hasher.hash()
     }
 
     #[inline]
-    pub unsafe fn Combine_span_u32(ts: __Cr_span_af3c9<u32, *mut u32>) -> usize {
+    pub unsafe fn Combine_span_u32(ts: __Cr_span_af3c9<u32>) -> usize {
         let mut hasher = Self::new();
         Self::Add_span_u32(&raw mut hasher, ts);
         hasher.hash()
     }
 
     #[inline]
-    pub unsafe fn Combine_span_u64(ts: __Cr_span_af3c9<u64, *mut u64>) -> usize {
+    pub unsafe fn Combine_span_u64(ts: __Cr_span_af3c9<u64>) -> usize {
         let mut hasher = Self::new();
         Self::Add_span_u64(&raw mut hasher, ts);
         hasher.hash()
     }
 
     #[inline]
-    pub unsafe fn Combine_span_usize(ts: __Cr_span_af3c9<usize, *mut usize>) -> usize {
+    pub unsafe fn Combine_span_usize(ts: __Cr_span_af3c9<usize>) -> usize {
         let mut hasher = Self::new();
         Self::Add_span_usize(&raw mut hasher, ts);
         hasher.hash()
     }
 
     #[inline]
-    pub unsafe fn Combine_span_u16(ts: __Cr_span_af3c9<u16, *mut u16>) -> usize {
+    pub unsafe fn Combine_span_u16(ts: __Cr_span_af3c9<u16>) -> usize {
         let mut hasher = Self::new();
         Self::Add_span_u16(&raw mut hasher, ts);
         hasher.hash()
@@ -1247,62 +1274,62 @@ pub unsafe fn hash_value_const_Foo_18446744073709551615(v: __Cr_span_af3c9<Foo, 
 }
 
 #[inline(always)]
-pub unsafe fn hash_value_f64_18446744073709551615(v: __Cr_span_af3c9<f64, *mut f64>) -> usize {
+pub unsafe fn hash_value_f64_18446744073709551615(v: __Cr_span_af3c9<f64>) -> usize {
     (*Hasher::AddRange___wrap_iter_f64_ptr(&mut Hasher::new(), v.begin(), v.__Cr_end_const_0c91f())).hash()
 }
 
 #[inline(always)]
-pub unsafe fn hash_value_f32_18446744073709551615(v: __Cr_span_af3c9<f32, *mut f32>) -> usize {
+pub unsafe fn hash_value_f32_18446744073709551615(v: __Cr_span_af3c9<f32>) -> usize {
     (*Hasher::AddRange___wrap_iter_f32_ptr(&mut Hasher::new(), v.begin(), v.__Cr_end_const_0c91f())).hash()
 }
 
 #[inline(always)]
-pub unsafe fn hash_value_i32_18446744073709551615(v: __Cr_span_af3c9<i32, *mut i32>) -> usize {
+pub unsafe fn hash_value_i32_18446744073709551615(v: __Cr_span_af3c9<i32>) -> usize {
     (*Hasher::AddRange___wrap_iter_i32_ptr(&mut Hasher::new(), v.begin(), v.__Cr_end_const_0c91f())).hash()
 }
 
 #[inline(always)]
-pub unsafe fn hash_value_i64_18446744073709551615(v: __Cr_span_af3c9<i64, *mut i64>) -> usize {
+pub unsafe fn hash_value_i64_18446744073709551615(v: __Cr_span_af3c9<i64>) -> usize {
     (*Hasher::AddRange___wrap_iter_i64_ptr(&mut Hasher::new(), v.begin(), v.__Cr_end_const_0c91f())).hash()
 }
 
 #[inline(always)]
-pub unsafe fn hash_value_isize_18446744073709551615(v: __Cr_span_af3c9<isize, *mut isize>) -> usize {
+pub unsafe fn hash_value_isize_18446744073709551615(v: __Cr_span_af3c9<isize>) -> usize {
     (*Hasher::AddRange___wrap_iter_isize_ptr(&mut Hasher::new(), v.begin(), v.__Cr_end_const_0c91f())).hash()
 }
 
 #[inline(always)]
-pub unsafe fn hash_value_i16_18446744073709551615(v: __Cr_span_af3c9<i16, *mut i16>) -> usize {
+pub unsafe fn hash_value_i16_18446744073709551615(v: __Cr_span_af3c9<i16>) -> usize {
     (*Hasher::AddRange___wrap_iter_i16_ptr(&mut Hasher::new(), v.begin(), v.__Cr_end_const_0c91f())).hash()
 }
 
 #[inline(always)]
-pub unsafe fn hash_value_i8_18446744073709551615(v: __Cr_span_af3c9<i8, *mut i8>) -> usize {
+pub unsafe fn hash_value_i8_18446744073709551615(v: __Cr_span_af3c9<i8>) -> usize {
     (*Hasher::AddRange___wrap_iter_i8_ptr(&mut Hasher::new(), v.begin(), v.__Cr_end_const_0c91f())).hash()
 }
 
 #[inline(always)]
-pub unsafe fn hash_value_u8_18446744073709551615(v: __Cr_span_af3c9<u8, *mut u8>) -> usize {
+pub unsafe fn hash_value_u8_18446744073709551615(v: __Cr_span_af3c9<u8>) -> usize {
     (*Hasher::AddRange___wrap_iter_u8_ptr(&mut Hasher::new(), v.begin(), v.__Cr_end_const_0c91f())).hash()
 }
 
 #[inline(always)]
-pub unsafe fn hash_value_u32_18446744073709551615(v: __Cr_span_af3c9<u32, *mut u32>) -> usize {
+pub unsafe fn hash_value_u32_18446744073709551615(v: __Cr_span_af3c9<u32>) -> usize {
     (*Hasher::AddRange___wrap_iter_u32_ptr(&mut Hasher::new(), v.begin(), v.__Cr_end_const_0c91f())).hash()
 }
 
 #[inline(always)]
-pub unsafe fn hash_value_u64_18446744073709551615(v: __Cr_span_af3c9<u64, *mut u64>) -> usize {
+pub unsafe fn hash_value_u64_18446744073709551615(v: __Cr_span_af3c9<u64>) -> usize {
     (*Hasher::AddRange___wrap_iter_u64_ptr(&mut Hasher::new(), v.begin(), v.__Cr_end_const_0c91f())).hash()
 }
 
 #[inline(always)]
-pub unsafe fn hash_value_usize_18446744073709551615(v: __Cr_span_af3c9<usize, *mut usize>) -> usize {
+pub unsafe fn hash_value_usize_18446744073709551615(v: __Cr_span_af3c9<usize>) -> usize {
     (*Hasher::AddRange___wrap_iter_usize_ptr(&mut Hasher::new(), v.begin(), v.__Cr_end_const_0c91f())).hash()
 }
 
 #[inline(always)]
-pub unsafe fn hash_value_u16_18446744073709551615(v: __Cr_span_af3c9<u16, *mut u16>) -> usize {
+pub unsafe fn hash_value_u16_18446744073709551615(v: __Cr_span_af3c9<u16>) -> usize {
     (*Hasher::AddRange___wrap_iter_u16_ptr(&mut Hasher::new(), v.begin(), v.__Cr_end_const_0c91f())).hash()
 }
 
@@ -1412,7 +1439,7 @@ impl hash<span_const_u8_128> {
     pub unsafe fn call_span_const_u8_128_ref(self, v: span_const_u8_128) -> usize { hash_value_const_u8_128(v) }
 }
 
-impl hash<__Cr_span_af3c9<u8, *const u8>> {
+impl hash_span_const_u8 {
     #[inline(always)]
     pub unsafe fn call_span_const_u8_ref(self, v: __Cr_span_af3c9<u8, *const u8>) -> usize {
         hash_value_const_u8_18446744073709551615(v)
@@ -1462,7 +1489,7 @@ impl hash<span_const_u16_128> {
     pub unsafe fn call_span_const_u16_128_ref(self, v: span_const_u16_128) -> usize { hash_value_const_u16_128(v) }
 }
 
-impl hash<__Cr_span_af3c9<u16, *const u16>> {
+impl hash_span_const_u16 {
     #[inline(always)]
     pub unsafe fn call_span_const_u16_ref(self, v: __Cr_span_af3c9<u16, *const u16>) -> usize {
         hash_value_const_u16_18446744073709551615(v)
@@ -1476,88 +1503,68 @@ impl hash_span_const_Foo {
     }
 }
 
-impl hash_span_f64 {
+impl hash<__Cr_span_af3c9<f64>> {
     #[inline(always)]
-    pub unsafe fn call_span_f64_ref(self, v: __Cr_span_af3c9<f64, *mut f64>) -> usize {
-        hash_value_f64_18446744073709551615(v)
-    }
+    pub unsafe fn call_span_f64_ref(self, v: __Cr_span_af3c9<f64>) -> usize { hash_value_f64_18446744073709551615(v) }
 }
 
-impl hash_span_f32 {
+impl hash<__Cr_span_af3c9<f32>> {
     #[inline(always)]
-    pub unsafe fn call_span_f32_ref(self, v: __Cr_span_af3c9<f32, *mut f32>) -> usize {
-        hash_value_f32_18446744073709551615(v)
-    }
+    pub unsafe fn call_span_f32_ref(self, v: __Cr_span_af3c9<f32>) -> usize { hash_value_f32_18446744073709551615(v) }
 }
 
-impl hash_span_i32 {
+impl hash<__Cr_span_af3c9<i32>> {
     #[inline(always)]
-    pub unsafe fn call_span_i32_ref(self, v: __Cr_span_af3c9<i32, *mut i32>) -> usize {
-        hash_value_i32_18446744073709551615(v)
-    }
+    pub unsafe fn call_span_i32_ref(self, v: __Cr_span_af3c9<i32>) -> usize { hash_value_i32_18446744073709551615(v) }
 }
 
-impl hash_span_i64 {
+impl hash<__Cr_span_af3c9<i64>> {
     #[inline(always)]
-    pub unsafe fn call_span_i64_ref(self, v: __Cr_span_af3c9<i64, *mut i64>) -> usize {
-        hash_value_i64_18446744073709551615(v)
-    }
+    pub unsafe fn call_span_i64_ref(self, v: __Cr_span_af3c9<i64>) -> usize { hash_value_i64_18446744073709551615(v) }
 }
 
-impl hash_span_isize {
+impl hash<__Cr_span_af3c9<isize>> {
     #[inline(always)]
-    pub unsafe fn call_span_isize_ref(self, v: __Cr_span_af3c9<isize, *mut isize>) -> usize {
+    pub unsafe fn call_span_isize_ref(self, v: __Cr_span_af3c9<isize>) -> usize {
         hash_value_isize_18446744073709551615(v)
     }
 }
 
-impl hash_span_i16 {
+impl hash<__Cr_span_af3c9<i16>> {
     #[inline(always)]
-    pub unsafe fn call_span_i16_ref(self, v: __Cr_span_af3c9<i16, *mut i16>) -> usize {
-        hash_value_i16_18446744073709551615(v)
-    }
+    pub unsafe fn call_span_i16_ref(self, v: __Cr_span_af3c9<i16>) -> usize { hash_value_i16_18446744073709551615(v) }
 }
 
-impl hash_span_i8 {
+impl hash<__Cr_span_af3c9<i8>> {
     #[inline(always)]
-    pub unsafe fn call_span_i8_ref(self, v: __Cr_span_af3c9<i8, *mut i8>) -> usize {
-        hash_value_i8_18446744073709551615(v)
-    }
+    pub unsafe fn call_span_i8_ref(self, v: __Cr_span_af3c9<i8>) -> usize { hash_value_i8_18446744073709551615(v) }
 }
 
-impl hash_span_u8 {
+impl hash<__Cr_span_af3c9<u8>> {
     #[inline(always)]
-    pub unsafe fn call_span_u8_ref(self, v: __Cr_span_af3c9<u8, *mut u8>) -> usize {
-        hash_value_u8_18446744073709551615(v)
-    }
+    pub unsafe fn call_span_u8_ref(self, v: __Cr_span_af3c9<u8>) -> usize { hash_value_u8_18446744073709551615(v) }
 }
 
-impl hash_span_u32 {
+impl hash<__Cr_span_af3c9<u32>> {
     #[inline(always)]
-    pub unsafe fn call_span_u32_ref(self, v: __Cr_span_af3c9<u32, *mut u32>) -> usize {
-        hash_value_u32_18446744073709551615(v)
-    }
+    pub unsafe fn call_span_u32_ref(self, v: __Cr_span_af3c9<u32>) -> usize { hash_value_u32_18446744073709551615(v) }
 }
 
-impl hash_span_u64 {
+impl hash<__Cr_span_af3c9<u64>> {
     #[inline(always)]
-    pub unsafe fn call_span_u64_ref(self, v: __Cr_span_af3c9<u64, *mut u64>) -> usize {
-        hash_value_u64_18446744073709551615(v)
-    }
+    pub unsafe fn call_span_u64_ref(self, v: __Cr_span_af3c9<u64>) -> usize { hash_value_u64_18446744073709551615(v) }
 }
 
-impl hash_span_usize {
+impl hash<__Cr_span_af3c9<usize>> {
     #[inline(always)]
-    pub unsafe fn call_span_usize_ref(self, v: __Cr_span_af3c9<usize, *mut usize>) -> usize {
+    pub unsafe fn call_span_usize_ref(self, v: __Cr_span_af3c9<usize>) -> usize {
         hash_value_usize_18446744073709551615(v)
     }
 }
 
-impl hash_span_u16 {
+impl hash<__Cr_span_af3c9<u16>> {
     #[inline(always)]
-    pub unsafe fn call_span_u16_ref(self, v: __Cr_span_af3c9<u16, *mut u16>) -> usize {
-        hash_value_u16_18446744073709551615(v)
-    }
+    pub unsafe fn call_span_u16_ref(self, v: __Cr_span_af3c9<u16>) -> usize { hash_value_u16_18446744073709551615(v) }
 }
 
 impl hash<u64> {

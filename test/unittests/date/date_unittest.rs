@@ -8,13 +8,13 @@ use crate::include::v8_isolate::Isolate_UseCounterFeature;
 use crate::include::v8_local_handle::HandleScope;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_5c65_c5c65, make_unique_T_712, unique_ptr_ec64};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::copies::base::logging::CmpEQImpl_isize_isize;
 use crate::src::date::date::{DateCache, DateCache_vtable};
 use crate::src::execution::isolate::Isolate;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_DateTest;
-use crate::test_::unittests::test_utils::{WithContextMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithContextMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -26,7 +26,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegister
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DateTest {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -59,24 +59,18 @@ pub static DateTest_VTABLE: rt::Const<(rt::VTable<DateTest_vtable>,)> = rt::Cons
 impl DateTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) = &raw const DateTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 
     #[inline]
     pub unsafe fn CheckDST(this: *mut Self, time: isize) {
-        let date_cache = Isolate::date_cache(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let date_cache = Isolate::date_cache(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let actual = DateCache::ToLocal(date_cache, time);
         let expected = time.wrapping_add(((**(date_cache as *const *const DateCache_vtable)).GetLocalOffsetFromOS)(
             date_cache, time, true,
@@ -278,9 +272,7 @@ impl DateTest_DaylightSavingsTime_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let mut rules: [DateCacheMock_Rule; 4] = [
             /* DST from March to November in any year. */
             DateCacheMock_Rule { year: 0, start_month: 2, start_day: 0, end_month: 10, end_day: 0, offset_sec: 3600 },
@@ -314,9 +306,7 @@ impl DateTest_DaylightSavingsTime_Test {
             rt::len(&raw const rules) as i32,
         );
         Isolate::set_date_cache(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ) as *mut Isolate,
+            TestWithIsolate::isolate(this as *const TestWithIsolate) as *mut Isolate,
             date_cache as *mut DateCache,
         );
         let start_of_2010 = TimeFromYearMonthDay(date_cache as *mut DateCache, 2010, 0, 1);
@@ -358,11 +348,11 @@ pub static DateTest_DaylightSavingsTime_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_DateTest_DaylightSavingsTime_Test_test_info_() {
     *DateTest_DaylightSavingsTime_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_5c65_c5c65);
-        string::ctor_0(t_1.p(), c"DateTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DateTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DaylightSavingsTime".as_ptr(),
@@ -372,7 +362,7 @@ pub unsafe fn start_DateTest_DaylightSavingsTime_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/date/date-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -463,45 +453,26 @@ impl DateTest_DateParseLegacyUseCounter_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         crate::include::v8_isolate::Isolate::SetUseCounterCallback(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Some(DateParseLegacyCounterCallback),
         );
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0, *legacy_parse_count.p());
         rt::check!(_cmp, V8_Fatal, c"0 == legacy_parse_count");
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"Date.parse('2015-02-31')".as_ptr(),
-        );
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"Date.parse('2015-02-31')".as_ptr());
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0, *legacy_parse_count.p());
         rt::check!(_cmp, V8_Fatal, c"0 == legacy_parse_count");
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"Date.parse('2015-02-31T11:22:33.444Z01:23')".as_ptr(),
-        );
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"Date.parse('2015-02-31T11:22:33.444Z01:23')".as_ptr());
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0, *legacy_parse_count.p());
         rt::check!(_cmp, V8_Fatal, c"0 == legacy_parse_count");
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"Date.parse('2015-02-31T11:22:33.444')".as_ptr(),
-        );
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"Date.parse('2015-02-31T11:22:33.444')".as_ptr());
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0, *legacy_parse_count.p());
         rt::check!(_cmp, V8_Fatal, c"0 == legacy_parse_count");
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"Date.parse('2000 01 01')".as_ptr(),
-        );
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"Date.parse('2000 01 01')".as_ptr());
         let _cmp = base_CmpEQImpl_T_T_424_52daf(1, *legacy_parse_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == legacy_parse_count");
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"Date.parse('2015-02-31T11:22:33.444     ')".as_ptr(),
-        );
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"Date.parse('2015-02-31T11:22:33.444     ')".as_ptr());
         let _cmp = base_CmpEQImpl_T_T_424_52daf(1, *legacy_parse_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == legacy_parse_count");
     }
@@ -512,11 +483,11 @@ pub static DateTest_DateParseLegacyUseCounter_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_DateTest_DateParseLegacyUseCounter_Test_test_info_() {
     *DateTest_DateParseLegacyUseCounter_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_ec64);
-            string::ctor_0(t_1.p(), c"DateTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"DateTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"DateParseLegacyUseCounter".as_ptr(),
@@ -526,7 +497,7 @@ pub unsafe fn start_DateTest_DateParseLegacyUseCounter_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/date/date-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),

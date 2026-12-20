@@ -57,8 +57,8 @@ use crate::src::roots::roots::ReadOnlyRoots;
 /// TODO(ishell): CallOptimization duplicates this logic, merge.
 pub unsafe fn IsCompatibleReceiver(
     isolate: *mut Isolate,
-    info: internal_Tagged_c3d49<FunctionTemplateInfo, Tagged_HeapObject>,
-    receiver: internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject>,
+    info: internal_Tagged_c3d49<FunctionTemplateInfo>,
+    receiver: internal_Tagged_c3d49<JSReceiver>,
 ) -> bool {
     let recv_type = Tagged_Object::new_TaggedImpl_1_usize(FunctionTemplateInfo::signature(info.op_arrow()).base.base);
     // No signature, so function can be called with any receiver.
@@ -140,11 +140,10 @@ pub unsafe fn HandleApiCallHelper_0_DirectHandle_Object(
         js_receiver.internal_op_deref_const_a21ff(),
     ) {
         // This function cannot be called with the given receiver.  Abort!
-        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kIllegalInvocation)
+                Factory::NewTypeError(Isolate::factory(isolate), message_template::kIllegalInvocation)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -170,8 +169,7 @@ pub unsafe fn HandleApiCallHelper_0_DirectHandle_Object(
             let _custom = rt::guard(custom);
             FunctionCallbackArguments::CallOrConstruct(custom, isolate, fun_data.internal_op_deref_const_6bcd5(), false)
         };
-        let isolate_3 = isolate;
-        if Isolate::has_exception(isolate_3) {
+        if Isolate::has_exception(isolate) {
             return MaybeHandle::<Object>::new_NullMaybeType(kNullMaybe);
         }
         return MaybeHandle::<Object>::new_T_39::<JSAny>(internal_handle_T_Isolate_ptr_72_a2e4f::<JSAny>(
@@ -250,8 +248,7 @@ pub unsafe fn HandleApiCallHelper_1_usize(
             let _custom = rt::guard(custom);
             FunctionCallbackArguments::CallOrConstruct(custom, isolate, fun_data.internal_op_deref_const_6bcd5(), true)
         };
-        let isolate_2 = isolate;
-        if Isolate::has_exception(isolate_2) {
+        if Isolate::has_exception(isolate) {
             return MaybeHandle::<Object>::new_NullMaybeType(kNullMaybe);
         }
         if IsJSReceiver(raw_result.base) {
@@ -327,8 +324,7 @@ pub unsafe fn HandleApiCallHelper_1_DirectHandle_Object(
             let _custom = rt::guard(custom);
             FunctionCallbackArguments::CallOrConstruct(custom, isolate, fun_data.internal_op_deref_const_6bcd5(), true)
         };
-        let isolate_2 = isolate;
-        if Isolate::has_exception(isolate_2) {
+        if Isolate::has_exception(isolate) {
             return MaybeHandle::<Object>::new_NullMaybeType(kNullMaybe);
         }
         if IsJSReceiver(raw_result.base) {
@@ -362,7 +358,6 @@ pub unsafe fn Builtin_Impl_HandleApiConstruct(args: BuiltinArguments, isolate: *
     // it create the required frame structure.
 
     let mut result = Handle::<Object>::new();
-    let isolate_2 = isolate;
     if !HandleApiCallHelper_1_usize(
         isolate,
         new_target,
@@ -377,7 +372,7 @@ pub unsafe fn Builtin_Impl_HandleApiConstruct(args: BuiltinArguments, isolate: *
     .internal_To_T_const_80_722a3(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     result.internal_op_deref_const_2e33d()
@@ -528,10 +523,9 @@ pub unsafe fn HandleApiCallAsFunctionOrConstructorDelegate(
             result = FunctionCallbackArguments::CallOrConstruct(custom, isolate, templ, is_construct_call);
         }
         // Check for exceptions and return result.
-        let isolate_2 = isolate;
-        if Isolate::has_exception(isolate_2) {
+        if Isolate::has_exception(isolate) {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
     }

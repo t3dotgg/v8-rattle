@@ -33,7 +33,7 @@ use crate::lib::__vector::vector::{
     vector_pair_string_view_bool, vector_string, vector_string_view,
 };
 use crate::lib::initializer_list::{initializer_list, initializer_list_string_view};
-use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, string};
+use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753};
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 
 pub unsafe fn T(ctx: *mut GenContext) -> *mut Tree { GenContext::tree(ctx) }
@@ -3355,17 +3355,17 @@ pub unsafe fn DataViewOp(
         __Cr_vector_Expression_ptr_1a37f::__Cr_push_back_T_780bf(args, CodeGen::Boolean(cg));
     }
     let call: *mut Expression = {
-        rt::temp!(t_2, string);
-        rt::temp!(t_1, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_1, basic_string<i8>);
         rt::temp!(t_3, __Cr_vector_Expression_ptr_1a37f);
         CallMethod(
             t,
             Id(t, (*view).name) as *mut Expression,
-            string::to_string_view({
+            <basic_string<i8>>::to_string_view({
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     t_1.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_2.p(),
                             if is_set { c"set".as_ptr() as *const [i8; 4] } else { c"get".as_ptr() as *const [i8; 4] }
                                 as *const i8,
@@ -5607,19 +5607,19 @@ pub unsafe fn GenUsingBlock(
 pub unsafe fn CannotThrowValueGenerators() -> *const vector_string {
     if CannotThrowValueGenerators_names_guard.begin() {
         *CannotThrowValueGenerators_names.p() = {
-            rt::temp!(t_2, [string; 7]);
+            rt::temp!(t_2, [basic_string<i8>; 7]);
             let p_1 = rt::operator_new(size_of::<vector_string>()) as *mut vector_string;
-            let a_3 = t_2.p() as *mut string;
-            string::ctor_0(a_3, c"BuiltinInstanceDecl".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_3.add(1), c"ConstructorFunctionDecl".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_3.add(2), c"IterableDecl".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_3.add(3), c"DisposableDecl".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_3.add(4), c"AsyncDisposableDecl".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_3.add(5), c"ResizableBufferDecl".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_3.add(6), c"SpecialValueDecl".as_ptr(), rt::zeroed!(allocator<i8>));
+            let a_3 = t_2.p() as *mut basic_string<i8>;
+            <basic_string<i8>>::ctor_0(a_3, c"BuiltinInstanceDecl".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_3.add(1), c"ConstructorFunctionDecl".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_3.add(2), c"IterableDecl".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_3.add(3), c"DisposableDecl".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_3.add(4), c"AsyncDisposableDecl".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_3.add(5), c"ResizableBufferDecl".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_3.add(6), c"SpecialValueDecl".as_ptr(), rt::zeroed!(allocator<i8>));
             vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                 p_1,
-                initializer_list::<string> { __begin_: t_2.live() as *const string, __size_: 7 },
+                initializer_list::<basic_string<i8>> { __begin_: t_2.live() as *const basic_string<i8>, __size_: 7 },
             );
             p_1
         };

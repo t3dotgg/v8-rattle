@@ -15,17 +15,17 @@ use crate::include::v8_local_handle::Local;
 use crate::lib::__filesystem::path::path;
 use crate::lib::__hash_table::__hash_node_06fd;
 use crate::lib::__memory::allocator::{
-    allocator, allocator___tree_node_Expectation_void_ptr, allocator_a564, allocator_ce09,
+    allocator, allocator_6714, allocator___tree_node_Expectation_void_ptr, allocator_a564, allocator_ce09,
     allocator_pair_WasmValue_WasmValue,
 };
 use crate::lib::__memory::allocator_traits::allocator_traits;
 use crate::lib::__memory::unique_ptr::unique_ptr_SetupGlobalTask;
-use crate::lib::__tree::{__tree_node_050a, __tree_node_4bde, __tree_node_505a, __tree_node_ae30};
-use crate::lib::__utility::pair::{pair, pair_const_i32_deb7, pair_const_vector_u16_Global_Module};
+use crate::lib::__tree::{__tree_node_4bde, __tree_node_505a, __tree_node_ae30};
+use crate::lib::__utility::pair::{pair, pair_const_i32_deb7, pair_const_string_fc4f, pair_const_vector_u16_Global_Module};
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
 use crate::lib::__vector::vector::{vector_Global_Context, vector_u16};
 use crate::lib::map::map_i32_u32;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_ae173};
 use crate::src::wasm::c_api::{FuncData, FuncData_Kind, ManagedData};
 use crate::src::wasm::string_builder_multiline::LabelInfo;
@@ -106,24 +106,19 @@ impl allocator_traits<allocator_a564> {
     pub unsafe fn destroy_ae03(p1: allocator_a564, __p: *mut pair_const_i32_deb7) { __destroy_at_59ea(__p); }
 }
 
-impl allocator_traits<allocator<__tree_node_050a>> {
+impl allocator_traits<allocator_6714> {
     #[inline]
     pub unsafe fn construct_1b89(
-        p1: allocator<__tree_node_050a>,
-        __p: *mut pair<string, TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo>,
-        __args: *mut string,
+        p1: allocator_6714,
+        __p: *mut pair_const_string_fc4f,
+        __args: *mut basic_string<i8>,
         __args_4: *mut TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo,
     ) {
         __construct_at_3662(__p, __args, __args_4);
     }
 
     #[inline]
-    pub unsafe fn destroy_3169(
-        p1: allocator<__tree_node_050a>,
-        __p: *mut pair<string, TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo>,
-    ) {
-        __destroy_at_18e0(__p);
-    }
+    pub unsafe fn destroy_3169(p1: allocator_6714, __p: *mut pair_const_string_fc4f) { __destroy_at_18e0(__p); }
 }
 
 impl allocator_traits<allocator_ce09> {

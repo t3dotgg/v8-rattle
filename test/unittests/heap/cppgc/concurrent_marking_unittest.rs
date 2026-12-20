@@ -8,10 +8,7 @@ use crate::imports::join;
 use crate::include::cppgc::common::{EmbedderStackState, embedder_stack_state};
 use crate::include::cppgc::garbage_collected::GarbageCollectedMixin;
 use crate::include::cppgc::heap_consistency::HeapConsistency;
-use crate::include::cppgc::internal::member_storage::CompressedPointer;
-use crate::include::cppgc::internal::pointer_policies::{
-    DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, StrongPersistentPolicy,
-};
+use crate::include::cppgc::internal::pointer_policies::{DijkstraWriteBarrierPolicy, StrongPersistentPolicy};
 use crate::include::cppgc::internal::write_barrier::{WriteBarrier_Params, write_barrier_type};
 use crate::include::cppgc::liveness_broker::LivenessBroker;
 use crate::include::cppgc::member::{
@@ -34,7 +31,7 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__thread::thread::thread;
 use crate::lib::source_location::source_location;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::opaque::StrongMemberTag;
 use crate::src::base::platform::time::TimeDelta;
@@ -150,7 +147,7 @@ impl ConcurrentMarkingTest {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GCedHolder<T> {
-    pub object: BasicMember<T, StrongMemberTag, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>,
+    pub object: BasicMember<T, StrongMemberTag, DijkstraWriteBarrierPolicy>,
     pub _of: std::marker::PhantomData<T>,
 }
 
@@ -158,13 +155,7 @@ impl<T: Copy> GCedHolder<T> {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            object: BasicMember::<
-                T,
-                StrongMemberTag,
-                DijkstraWriteBarrierPolicy,
-                DisabledCheckingPolicy,
-                CompressedPointer,
-            >::internal_new_0c6a5(),
+            object: <BasicMember<T, StrongMemberTag, DijkstraWriteBarrierPolicy>>::internal_new_0c6a5(),
             _of: std::marker::PhantomData,
         }
     }
@@ -388,11 +379,11 @@ pub static ConcurrentMarkingTest_MarkingObjects_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_ConcurrentMarkingTest_MarkingObjects_Test_test_info_() {
     *ConcurrentMarkingTest_MarkingObjects_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_8f08);
-            string::ctor_0(t_1.p(), c"ConcurrentMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ConcurrentMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"MarkingObjects".as_ptr(),
@@ -402,7 +393,7 @@ pub unsafe fn start_ConcurrentMarkingTest_MarkingObjects_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -518,11 +509,11 @@ pub static ConcurrentMarkingTest_MarkingInConstructionObjects_Test_test_info_: r
 
 pub unsafe fn start_ConcurrentMarkingTest_MarkingInConstructionObjects_Test_test_info_() {
     *ConcurrentMarkingTest_MarkingInConstructionObjects_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c981);
-        string::ctor_0(t_1.p(), c"ConcurrentMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConcurrentMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MarkingInConstructionObjects".as_ptr(),
@@ -532,7 +523,7 @@ pub unsafe fn start_ConcurrentMarkingTest_MarkingInConstructionObjects_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -660,11 +651,11 @@ pub static ConcurrentMarkingTest_MarkingMixinObjects_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_ConcurrentMarkingTest_MarkingMixinObjects_Test_test_info_() {
     *ConcurrentMarkingTest_MarkingMixinObjects_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ba3a);
-        string::ctor_0(t_1.p(), c"ConcurrentMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConcurrentMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MarkingMixinObjects".as_ptr(),
@@ -674,7 +665,7 @@ pub unsafe fn start_ConcurrentMarkingTest_MarkingMixinObjects_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -895,11 +886,11 @@ pub static ConcurrentMarkingTest_ConcurrentlyTraceableObjectIsTracedConcurrently
 
 pub unsafe fn start_ConcurrentMarkingTest_ConcurrentlyTraceableObjectIsTracedConcurrently_Test_test_info_() {
     *ConcurrentMarkingTest_ConcurrentlyTraceableObjectIsTracedConcurrently_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4811_64811);
-        string::ctor_0(t_1.p(), c"ConcurrentMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConcurrentMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConcurrentlyTraceableObjectIsTracedConcurrently".as_ptr(),
@@ -909,7 +900,7 @@ pub unsafe fn start_ConcurrentMarkingTest_ConcurrentlyTraceableObjectIsTracedCon
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1072,11 +1063,11 @@ pub static ConcurrentMarkingTest_NotConcurrentlyTraceableObjectIsNotTracedConcur
 
 pub unsafe fn start_ConcurrentMarkingTest_NotConcurrentlyTraceableObjectIsNotTracedConcurrently_Test_test_info_() {
     *ConcurrentMarkingTest_NotConcurrentlyTraceableObjectIsNotTracedConcurrently_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7296);
-        string::ctor_0(t_1.p(), c"ConcurrentMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConcurrentMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NotConcurrentlyTraceableObjectIsNotTracedConcurrently".as_ptr(),
@@ -1086,7 +1077,7 @@ pub unsafe fn start_ConcurrentMarkingTest_NotConcurrentlyTraceableObjectIsNotTra
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1330,8 +1321,8 @@ impl ConcurrentMarkingTest_SwapWeakTableWithStackDuringConcurrentMarking_Test {
         // Regression test: https://crbug.com/575143870.
         let sync_points = SynchronizationPointSupport::Get();
         {
-            rt::temp!(t_1, string);
-            string::ctor_string_view_0(t_1.p(), *WeakTable_kSyncPoint.p(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_string_view_0(t_1.p(), *WeakTable_kSyncPoint.p(), rt::zeroed!(allocator<i8>));
             SynchronizationPointSupport::RequestBlockAt(
                 sync_points,
                 t_1.live(),
@@ -1365,7 +1356,7 @@ impl ConcurrentMarkingTest_SwapWeakTableWithStackDuringConcurrentMarking_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_2.p());
                     let a_3 = t_2.live() as *const Message;
@@ -1378,7 +1369,7 @@ impl ConcurrentMarkingTest_SwapWeakTableWithStackDuringConcurrentMarking_Test {
                             _of: std::marker::PhantomData,
                         },
                         314,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1410,7 +1401,7 @@ impl ConcurrentMarkingTest_SwapWeakTableWithStackDuringConcurrentMarking_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_6, Message);
-                    rt::temp!(t_9, string);
+                    rt::temp!(t_9, basic_string<i8>);
                     rt::temp!(t_8, AssertHelper);
                     Message::ctor(t_6.p());
                     let a_7 = t_6.live() as *const Message;
@@ -1423,7 +1414,7 @@ impl ConcurrentMarkingTest_SwapWeakTableWithStackDuringConcurrentMarking_Test {
                             _of: std::marker::PhantomData,
                         },
                         318,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_9.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1450,11 +1441,11 @@ pub static ConcurrentMarkingTest_SwapWeakTableWithStackDuringConcurrentMarking_T
 
 pub unsafe fn start_ConcurrentMarkingTest_SwapWeakTableWithStackDuringConcurrentMarking_Test_test_info_() {
     *ConcurrentMarkingTest_SwapWeakTableWithStackDuringConcurrentMarking_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_f81d_af81d);
-        string::ctor_0(t_1.p(), c"ConcurrentMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConcurrentMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SwapWeakTableWithStackDuringConcurrentMarking".as_ptr(),
@@ -1464,7 +1455,7 @@ pub unsafe fn start_ConcurrentMarkingTest_SwapWeakTableWithStackDuringConcurrent
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1555,8 +1546,8 @@ impl ConcurrentMarkingTest_WeakTableOnStackDuringConcurrentMarkingIsStrongified_
         // Regression test: https://crbug.com/578064662.
         let sync_points = SynchronizationPointSupport::Get();
         {
-            rt::temp!(t_1, string);
-            string::ctor_string_view_0(t_1.p(), *WeakTable_kSyncPoint.p(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_string_view_0(t_1.p(), *WeakTable_kSyncPoint.p(), rt::zeroed!(allocator<i8>));
             SynchronizationPointSupport::RequestBlockAt(
                 sync_points,
                 t_1.live(),
@@ -1603,7 +1594,7 @@ impl ConcurrentMarkingTest_WeakTableOnStackDuringConcurrentMarkingIsStrongified_
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -1616,7 +1607,7 @@ impl ConcurrentMarkingTest_WeakTableOnStackDuringConcurrentMarkingIsStrongified_
                             _of: std::marker::PhantomData,
                         },
                         346,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1681,11 +1672,11 @@ pub static ConcurrentMarkingTest_WeakTableOnStackDuringConcurrentMarkingIsStrong
 
 pub unsafe fn start_ConcurrentMarkingTest_WeakTableOnStackDuringConcurrentMarkingIsStrongified_Test_test_info_() {
     *ConcurrentMarkingTest_WeakTableOnStackDuringConcurrentMarkingIsStrongified_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_056d);
-        string::ctor_0(t_1.p(), c"ConcurrentMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConcurrentMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WeakTableOnStackDuringConcurrentMarkingIsStrongified".as_ptr(),
@@ -1695,7 +1686,7 @@ pub unsafe fn start_ConcurrentMarkingTest_WeakTableOnStackDuringConcurrentMarkin
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/concurrent-marking-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1748,11 +1739,11 @@ impl ConcurrentMarkingTest_WeakTableOnStackDuringConcurrentMarkingIsStrongified_
     #[inline]
     pub unsafe fn call(this: *const Self) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             SynchronizationPointSupport::RequestBlockAt(
                 (*this).sync_points,
                 {
-                    string::ctor_string_view_0(t_1.p(), *ConcurrentMarkingTest_WeakTableOnStackDuringConcurrentMarkingIsStrongified_Test_TestBody_kConservativeSyncPoint.p(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), *ConcurrentMarkingTest_WeakTableOnStackDuringConcurrentMarkingIsStrongified_Test_TestBody_kConservativeSyncPoint.p(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 ConcurrentMarkingTest_WeakTableOnStackDuringConcurrentMarkingIsStrongified_Test_TestBody_kTimeout,
@@ -1776,7 +1767,7 @@ impl ConcurrentMarkingTest_WeakTableOnStackDuringConcurrentMarkingIsStrongified_
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1789,7 +1780,7 @@ impl ConcurrentMarkingTest_WeakTableOnStackDuringConcurrentMarkingIsStrongified_
                             _of: std::marker::PhantomData,
                         },
                         353,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1806,11 +1797,11 @@ impl ConcurrentMarkingTest_WeakTableOnStackDuringConcurrentMarkingIsStrongified_
             }
         }
         {
-            rt::temp!(t_5, string);
+            rt::temp!(t_5, basic_string<i8>);
             SynchronizationPointSupport::RequestBlockAt(
                 (*this).sync_points,
                 {
-                    string::ctor_string_view_0(
+                    <basic_string<i8>>::ctor_string_view_0(
                         t_5.p(),
                         *WeakTable_kAfterTraceSyncPoint.p(),
                         rt::zeroed!(allocator<i8>),
@@ -1832,7 +1823,7 @@ impl ConcurrentMarkingTest_WeakTableOnStackDuringConcurrentMarkingIsStrongified_
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_6, Message);
-                    rt::temp!(t_9, string);
+                    rt::temp!(t_9, basic_string<i8>);
                     rt::temp!(t_8, AssertHelper);
                     Message::ctor(t_6.p());
                     let a_7 = t_6.live() as *const Message;
@@ -1845,7 +1836,7 @@ impl ConcurrentMarkingTest_WeakTableOnStackDuringConcurrentMarkingIsStrongified_
                             _of: std::marker::PhantomData,
                         },
                         356,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_9.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1874,7 +1865,7 @@ impl ConcurrentMarkingTest_WeakTableOnStackDuringConcurrentMarkingIsStrongified_
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -1887,7 +1878,7 @@ impl ConcurrentMarkingTest_WeakTableOnStackDuringConcurrentMarkingIsStrongified_
                             _of: std::marker::PhantomData,
                         },
                         358,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1915,7 +1906,7 @@ impl ConcurrentMarkingTest_WeakTableOnStackDuringConcurrentMarkingIsStrongified_
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_17, string);
+                    rt::temp!(t_17, basic_string<i8>);
                     rt::temp!(t_16, AssertHelper);
                     Message::ctor(t_14.p());
                     let a_15 = t_14.live() as *const Message;
@@ -1928,7 +1919,7 @@ impl ConcurrentMarkingTest_WeakTableOnStackDuringConcurrentMarkingIsStrongified_
                             _of: std::marker::PhantomData,
                         },
                         359,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1950,7 +1941,7 @@ impl ConcurrentMarkingTest_WeakTableOnStackDuringConcurrentMarkingIsStrongified_
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_18, Message);
-                    rt::temp!(t_21, string);
+                    rt::temp!(t_21, basic_string<i8>);
                     rt::temp!(t_20, AssertHelper);
                     Message::ctor(t_18.p());
                     let a_19 = t_18.live() as *const Message;
@@ -1963,7 +1954,7 @@ impl ConcurrentMarkingTest_WeakTableOnStackDuringConcurrentMarkingIsStrongified_
                             _of: std::marker::PhantomData,
                         },
                         360,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_21.p(),
                                 &raw const gtest_are_.assertion_result,

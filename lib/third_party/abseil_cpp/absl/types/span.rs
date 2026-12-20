@@ -143,7 +143,7 @@ use crate::lib::third_party::abseil_cpp::absl::types::internal::span::GetData;
 ///   MyRoutine(absl::Span<const int>(my_array, 10));
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Span<T, U> {
+pub struct Span<T, U = *const T> {
     pub ptr_: U,
     pub len_: usize,
     pub _of: std::marker::PhantomData<T>,
@@ -154,7 +154,7 @@ impl Span<SourceLocation, *mut SourceLocation> {
     pub unsafe fn absl_new_9b8cf() -> Self { Self::new_T_usize(std::ptr::null_mut::<SourceLocation>(), 0) }
 }
 
-impl<T: Copy> Span<T, *const T> {
+impl<T: Copy> Span<T> {
     #[inline]
     pub unsafe fn absl_new_a6873() -> Self { Self::new_T_usize(std::ptr::null::<T>(), 0) }
 
@@ -300,14 +300,11 @@ impl<T: Copy, U: Copy> Span<T, U> {
 /// or pass the container directly instead of using `&v[0]` or `&v[v.size()]`.
 ///
 #[inline]
-pub unsafe fn MakeSpan_const_SourceLocation(
-    ptr: *const SourceLocation,
-    size: usize,
-) -> Span<SourceLocation, *const SourceLocation> {
-    Span::<SourceLocation, *const SourceLocation>::new_T_usize(ptr, size)
+pub unsafe fn MakeSpan_const_SourceLocation(ptr: *const SourceLocation, size: usize) -> Span<SourceLocation> {
+    <Span<SourceLocation>>::new_T_usize(ptr, size)
 }
 
 #[inline]
-pub unsafe fn MakeSpan_247b(c: *const InlinedVector_SourceLocation_1) -> Span<SourceLocation, *const SourceLocation> {
+pub unsafe fn MakeSpan_247b(c: *const InlinedVector_SourceLocation_1) -> Span<SourceLocation> {
     MakeSpan_const_SourceLocation(GetData_da58(c), InlinedVector_SourceLocation_1::size(c))
 }

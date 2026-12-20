@@ -17,7 +17,7 @@ use crate::src::objects::js_array_buffer::JSArrayBuffer;
 #[derive(Clone, Copy)]
 pub struct ManuallyExternalizedBuffer {
     pub buffer_: DirectHandle<JSArrayBuffer>,
-    pub backing_store_: shared_ptr<BackingStore, *mut BackingStore>,
+    pub backing_store_: shared_ptr<BackingStore>,
 }
 
 impl rt::Destroy for ManuallyExternalizedBuffer {
@@ -28,7 +28,7 @@ impl rt::Destroy for ManuallyExternalizedBuffer {
 impl ManuallyExternalizedBuffer {
     #[inline]
     pub unsafe fn new(buffer: DirectHandle<JSArrayBuffer>) -> Self {
-        let mut this = Self { buffer_: buffer, backing_store_: rt::room!(shared_ptr<BackingStore, *mut BackingStore>) };
+        let mut this = Self { buffer_: buffer, backing_store_: rt::room!(shared_ptr<BackingStore>) };
         this.backing_store_ = ArrayBufferBase::GetBackingStore(Local::<ArrayBufferBase>::op_arrow(
             &Utils::ToLocal_DirectHandle_JSArrayBuffer(this.buffer_),
         ));
@@ -36,9 +36,7 @@ impl ManuallyExternalizedBuffer {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        shared_ptr::<BackingStore, *mut BackingStore>::dtor(&raw mut (*this).backing_store_);
-    }
+    pub unsafe fn dtor(this: *mut Self) { <shared_ptr<BackingStore>>::dtor(&raw mut (*this).backing_store_); }
 
     #[inline]
     pub unsafe fn backing_store(this: *mut Self) -> *mut rt::c_void {

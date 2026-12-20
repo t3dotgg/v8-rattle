@@ -340,7 +340,7 @@ impl NarrowingRange<f32, f64> {
 /// limits.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_DstRangeRelationToSrcRangeImpl_3ee25<Dst, const DstSign: i32> {
+pub struct internal_DstRangeRelationToSrcRangeImpl_3ee25<Dst, const DstSign: i32 = 0> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<Dst>,
 }
@@ -369,7 +369,7 @@ impl internal_DstRangeRelationToSrcRangeImpl_3ee25<i32, 1> {
     }
 }
 
-impl internal_DstRangeRelationToSrcRangeImpl_3ee25<u32, 0> {
+impl internal_DstRangeRelationToSrcRangeImpl_3ee25<u32> {
     #[inline]
     pub unsafe fn Check_u32(value: u32) -> RangeCheck {
         RangeCheck::new(
@@ -381,7 +381,7 @@ impl internal_DstRangeRelationToSrcRangeImpl_3ee25<u32, 0> {
     }
 }
 
-impl internal_DstRangeRelationToSrcRangeImpl_3ee25<usize, 0> {
+impl internal_DstRangeRelationToSrcRangeImpl_3ee25<usize> {
     #[inline]
     pub unsafe fn Check_usize(value: usize) -> RangeCheck {
         RangeCheck::new(
@@ -913,7 +913,7 @@ pub unsafe fn DstRangeRelationToSrcRange_u32_numeric_limits_i32(value: i32) -> R
 
 #[inline]
 pub unsafe fn internal_DstRangeRelationToSrcRange_u32_329_658eb(value: u32) -> RangeCheck {
-    internal_DstRangeRelationToSrcRangeImpl_3ee25::<u32, 0>::Check_u32(value)
+    <internal_DstRangeRelationToSrcRangeImpl_3ee25<u32>>::Check_u32(value)
 }
 
 #[inline]
@@ -938,7 +938,7 @@ pub unsafe fn DstRangeRelationToSrcRange_usize_numeric_limits_i32(value: i32) ->
 
 #[inline]
 pub unsafe fn internal_DstRangeRelationToSrcRange_usize_329_14695(value: usize) -> RangeCheck {
-    internal_DstRangeRelationToSrcRangeImpl_3ee25::<usize, 0>::Check_usize(value)
+    <internal_DstRangeRelationToSrcRangeImpl_3ee25<usize>>::Check_usize(value)
 }
 
 #[inline]

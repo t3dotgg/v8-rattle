@@ -20,19 +20,16 @@ use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_Task_abff1;
 use crate::lib::__type_traits::integral_constant::integral_constant;
 use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::vector_u16;
-use crate::lib::tuple::{__Cr_tuple_273e7, __Cr_tuple_39ed7};
+use crate::lib::tuple::__Cr_tuple_39ed7;
 use crate::src::base::platform::time::TimeTicks;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImplCorpusType;
 #[cfg(feature = "torque_base")]
 use crate::src::torque::cfg::Block;
 #[cfg(feature = "unittests")]
-use crate::lib::__memory::allocator::allocator_tuple_u8_ElementOfImplCorpusType;
-#[cfg(feature = "unittests")]
 use crate::lib::tuple::{
     tuple_59c5, tuple_5bd2, tuple_ElementOfImplCorpusType_u8, tuple_d73d, tuple_f893, tuple_string_CopyableAny,
+    tuple_u8_ElementOfImplCorpusType,
 };
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::copies::lib::tuple::__tuple_impl_2842;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::lib::variant::variant_09ab;
 #[cfg(feature = "unittests")]
@@ -43,8 +40,6 @@ use crate::test_::unittests::wasm::wasm_shared_engine_unittest::ThreadWithNewIso
 use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
 #[cfg(feature = "v8")]
 use crate::lib::__memory::allocation_guard::__allocation_guard_2ab4;
-#[cfg(feature = "v8")]
-use crate::lib::__memory::allocator::allocator_shared_ptr_AsyncStackTrace;
 #[cfg(feature = "v8")]
 use crate::lib::__memory::allocator_traits::allocator_traits_a5f4;
 #[cfg(feature = "v8")]
@@ -84,12 +79,6 @@ pub type __list_node_base_pair_i8_const_i8_ptr_void_ptr = __list_node_base<pair<
 
 pub type __list_node_base_d8c2 = __list_node_base<pair<__Cr_unique_ptr_Task_abff1, TimeTicks>>;
 
-#[cfg(feature = "v8")]
-pub type __list_node_base_4327 = __list_node_base<shared_ptr<AsyncStackTrace, *mut AsyncStackTrace>>;
-
-#[cfg(feature = "unittests")]
-pub type __list_node_base_50e2 = __list_node_base<__Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>>;
-
 impl<_Tp: Copy> __list_node_base<_Tp> {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
@@ -123,12 +112,6 @@ pub struct __list_node<_Tp> {
 pub type __list_node_pair_i8_const_i8_ptr_void_ptr = __list_node<pair<i8, *const i8>>;
 
 pub type __list_node_261e = __list_node<pair<__Cr_unique_ptr_Task_abff1, TimeTicks>>;
-
-#[cfg(feature = "v8")]
-pub type __list_node_d1f4 = __list_node<shared_ptr<AsyncStackTrace, *mut AsyncStackTrace>>;
-
-#[cfg(feature = "unittests")]
-pub type __list_node_a585 = __list_node<__Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>>;
 
 impl<_Tp: Copy> __list_node<_Tp> {
     #[inline]
@@ -168,9 +151,6 @@ pub struct __list_iterator<_Tp> {
 pub type __list_iterator_pair_i8_const_i8_ptr_void_ptr = __list_iterator<pair<i8, *const i8>>;
 
 pub type __list_iterator_d5db = __list_iterator<pair<__Cr_unique_ptr_Task_abff1, TimeTicks>>;
-
-#[cfg(feature = "unittests")]
-pub type __list_iterator_c9d6 = __list_iterator<__Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>>;
 
 impl<_Tp: Copy> __list_iterator<_Tp> {
     #[inline]
@@ -221,10 +201,6 @@ pub struct __list_const_iterator<_Tp> {
 pub type __list_const_iterator_pair_i8_const_i8_ptr_void_ptr = __list_const_iterator<pair<i8, *const i8>>;
 
 pub type __list_const_iterator_ae61 = __list_const_iterator<pair<__Cr_unique_ptr_Task_abff1, TimeTicks>>;
-
-#[cfg(feature = "unittests")]
-pub type __list_const_iterator_d148 =
-    __list_const_iterator<__Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>>;
 
 impl<_Tp: Copy> __list_const_iterator<_Tp> {
     #[inline]
@@ -303,8 +279,7 @@ pub type __list_imp_3610 =
     __Cr___list_imp_4eb0f<pair<__Cr_unique_ptr_Task_abff1, TimeTicks>, allocator_pair_unique_ptr_Task_TimeTicks>;
 
 #[cfg(feature = "v8")]
-pub type __list_imp_ba95 =
-    __Cr___list_imp_4eb0f<shared_ptr<AsyncStackTrace, *mut AsyncStackTrace>, allocator_shared_ptr_AsyncStackTrace>;
+pub type __list_imp_ba95 = __Cr___list_imp_4eb0f<shared_ptr<AsyncStackTrace>, allocator<shared_ptr<AsyncStackTrace>>>;
 
 pub type __list_imp_tuple_i8_allocator_tuple_i8 =
     __Cr___list_imp_4eb0f<__Cr_tuple_39ed7<i8>, allocator<__Cr_tuple_39ed7<i8>>>;
@@ -339,10 +314,8 @@ pub type __list_imp_a91d = __Cr___list_imp_4eb0f<tuple_d73d, allocator<tuple_d73
 pub type __list_imp_1b65 = __Cr___list_imp_4eb0f<tuple_f893, allocator<tuple_f893>>;
 
 #[cfg(feature = "unittests")]
-pub type __list_imp_03d3 = __Cr___list_imp_4eb0f<
-    __Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>,
-    allocator_tuple_u8_ElementOfImplCorpusType,
->;
+pub type __list_imp_03d3 =
+    __Cr___list_imp_4eb0f<tuple_u8_ElementOfImplCorpusType, allocator<tuple_u8_ElementOfImplCorpusType>>;
 
 #[cfg(feature = "v8")]
 pub type __list_imp_a14b =
@@ -1106,7 +1079,7 @@ pub type list_pair_unique_ptr_Task_TimeTicks =
 
 #[cfg(feature = "v8")]
 pub type list_shared_ptr_AsyncStackTrace =
-    __Cr_list_f801f<shared_ptr<AsyncStackTrace, *mut AsyncStackTrace>, allocator_shared_ptr_AsyncStackTrace>;
+    __Cr_list_f801f<shared_ptr<AsyncStackTrace>, allocator<shared_ptr<AsyncStackTrace>>>;
 
 pub type list_tuple_i8 = __Cr_list_f801f<__Cr_tuple_39ed7<i8>, allocator<__Cr_tuple_39ed7<i8>>>;
 
@@ -1139,10 +1112,8 @@ pub type list_c7b7 = __Cr_list_f801f<tuple_d73d, allocator<tuple_d73d>>;
 pub type list_c801 = __Cr_list_f801f<tuple_f893, allocator<tuple_f893>>;
 
 #[cfg(feature = "unittests")]
-pub type list_tuple_u8_ElementOfImplCorpusType = __Cr_list_f801f<
-    __Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>,
-    allocator_tuple_u8_ElementOfImplCorpusType,
->;
+pub type list_tuple_u8_ElementOfImplCorpusType =
+    __Cr_list_f801f<tuple_u8_ElementOfImplCorpusType, allocator<tuple_u8_ElementOfImplCorpusType>>;
 
 #[cfg(feature = "v8")]
 pub type list_d9b3 = __Cr_list_f801f<unique_ptr_BasicBlockProfilerData, allocator<unique_ptr_BasicBlockProfilerData>>;

@@ -48,7 +48,7 @@ use crate::src::objects::casting::{
     internal_Cast_T_SourceLocation_520_d4b93,
 };
 use crate::src::objects::elements::ElementsAccessor_vtable;
-use crate::src::objects::fixed_primitive_array::{ByteArray, PrimitiveArrayBase_ByteArray_u8};
+use crate::src::objects::fixed_primitive_array::{ByteArray, PrimitiveArrayBase};
 use crate::src::objects::heap_object::{IsJSArrayBuffer, IsJSArrayBuffer_Tagged_HeapObject};
 use crate::src::objects::js_array_buffer::{JSArrayBuffer, JSArrayBufferView, JSTypedArray};
 use crate::src::objects::js_objects::JSObject;
@@ -70,11 +70,10 @@ pub unsafe fn __RT_impl_Runtime_ArrayBufferDetach(args: Arguments<0>, isolate: *
     // This runtime function is exposed in ClusterFuzz and as such has to
     // support arbitrary arguments.
     if args.length() < 1 || !IsJSArrayBuffer(args.at::<Object>(0).internal_op_deref_const_2e33d()) {
-        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kNotTypedArray)
+                Factory::NewTypeError(Isolate::factory(isolate), message_template::kNotTypedArray)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -119,11 +118,10 @@ pub unsafe fn __RT_impl_Runtime_ArrayBufferSetDetachKey(args: Arguments<0>, isol
     // This runtime function is exposed in ClusterFuzz and as such has to
     // support arbitrary arguments.
     if !IsJSArrayBuffer(argument.internal_op_deref_const_1a7e3()) {
-        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kNotTypedArray)
+                Factory::NewTypeError(Isolate::factory(isolate), message_template::kNotTypedArray)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -403,9 +401,9 @@ pub unsafe fn __RT_impl_Runtime_TypedArraySortFast(args: Arguments<0>, isolate: 
                     kTaggedAligned,
                 ),
             );
-            data_copy_ptr = PrimitiveArrayBase_ByteArray_u8::internal_begin_d7ccd(
+            data_copy_ptr = <PrimitiveArrayBase<ByteArray, u8>>::internal_begin_d7ccd(
                 array_copy.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut PrimitiveArrayBase_ByteArray_u8,
+                    as *mut PrimitiveArrayBase<ByteArray, u8>,
             ) as *mut rt::c_void;
         } else {
             // Allocate copy in C++ heap.

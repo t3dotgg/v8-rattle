@@ -33,27 +33,27 @@ use crate::lib::__iterator::distance::{
 };
 use crate::lib::__iterator::next::{__Cr_next_T_isize_28_0b063, __Cr_next_T_isize_28_989f9};
 use crate::lib::__iterator::wrap_iter::{
-    __Cr_op_sub_T_T_218_d2053, __Cr_op_sub_T_T_218_e6543, __wrap_iter, __wrap_iter_const_string_view_ptr,
-    __wrap_iter_string_view_ptr, op_eq_194,
+    __Cr_op_sub_T_T_218_d2053, __Cr_op_sub_T_T_218_e6543, __wrap_iter, __wrap_iter_DictionaryEntry_string_ptr,
+    __wrap_iter_const_DictionaryEntry_string_ptr, __wrap_iter_const_string_view_ptr, __wrap_iter_string_view_ptr,
+    op_eq_194,
 };
 use crate::lib::__memory::allocate_at_least::{
     __Cr___allocate_at_least_T_usize_45_a6fd3, __Cr___allocate_at_least_T_usize_45_d375d,
 };
 use crate::lib::__memory::allocator::{
     allocator, allocator_375c, allocator_3db1, allocator_75ea, allocator_77ff, allocator_AnyInvocable_fn,
-    allocator_Matcher_BasicBlock_ptr_ref, allocator_Matcher_Node_ptr, allocator_Matcher_u16_ref,
-    allocator_Matcher_u32_ref, allocator_Matcher_u8_ref, allocator_ce71, allocator_pair_f64_usize,
-    allocator_pair_string_Value, allocator_pair_u32_string, allocator_pair_vector_i32_vector_i32,
-    allocator_tuple_CopyableAny_CopyableAny, allocator_tuple_tuple_CopyableAny,
+    allocator_DictionaryEntry_string, allocator_Matcher_BasicBlock_ptr_ref, allocator_Matcher_Node_ptr_ref,
+    allocator_Matcher_u16_ref, allocator_Matcher_u32_ref, allocator_Matcher_u8_ref, allocator_ce71,
+    allocator_optional_ASTNode, allocator_pair_f64_usize, allocator_pair_vector_i32_vector_i32, allocator_tuple_string,
+    allocator_tuple_tuple_CopyableAny,
 };
 use crate::lib::__memory::allocator_traits::{
-    allocator_traits, allocator_traits_00ca, allocator_traits_allocator_DictionaryEntry_string,
-    allocator_traits_allocator_Global_Function, allocator_traits_allocator_Matcher_Node_ptr_ref,
-    allocator_traits_allocator_TracedReference_Object, allocator_traits_allocator_optional_ASTNode,
-    allocator_traits_allocator_optional_i32, allocator_traits_allocator_tuple_CopyableAny,
-    allocator_traits_allocator_tuple_ModuleGraphSpec, allocator_traits_allocator_tuple_list_CopyableAny,
-    allocator_traits_allocator_tuple_string, allocator_traits_allocator_tuple_vector_Module, allocator_traits_b670,
-    allocator_traits_f702, allocator_traits_ff4b,
+    allocator_traits, allocator_traits_00ca, allocator_traits_allocator_Global_Function,
+    allocator_traits_allocator_Matcher_Node_ptr, allocator_traits_allocator_PersistentMap_i32_i32,
+    allocator_traits_allocator_TracedReference_Object, allocator_traits_allocator_optional_i32,
+    allocator_traits_allocator_tuple_CopyableAny, allocator_traits_allocator_tuple_ModuleGraphSpec,
+    allocator_traits_allocator_tuple_list_CopyableAny, allocator_traits_allocator_tuple_vector_Module,
+    allocator_traits_b670, allocator_traits_f702, allocator_traits_ff4b,
 };
 use crate::lib::__memory::shared_ptr::{
     __Cr_shared_ptr_TestInfo_012c5, __Cr_shared_ptr_TestInfo_01db1, __Cr_shared_ptr_TestInfo_03b8b,
@@ -84,56 +84,59 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__optional::optional::{__Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_ASTNode_0};
 use crate::lib::__split_buffer::{
     __Cr___split_buffer_03b59, __Cr___split_buffer_size_layout_4213_34213, __Cr___split_buffer_size_layout_7ae8_d7ae8,
-    __split_buffer_21ff, __split_buffer_2e03, __split_buffer_5b4d, __split_buffer_7d83, __split_buffer_8334,
-    __split_buffer_AnyInvocable_fn_7b9a, __split_buffer_Matcher_Node_ptr_22a5, __split_buffer_Matcher_u16_ref_0fb9,
-    __split_buffer_Matcher_u32_ref_1a64, __split_buffer_Matcher_u8_ref_4f84, __split_buffer_cea7, __split_buffer_e277,
-    __split_buffer_fe6c, __split_buffer_i32_1aae, __split_buffer_i32_9647, __split_buffer_pair_f64_usize_4792,
-    __split_buffer_pair_u32_string_1b66, __split_buffer_size_layout_0036, __split_buffer_size_layout_00ca,
-    __split_buffer_size_layout_02cb, __split_buffer_size_layout_0491, __split_buffer_size_layout_04d8,
-    __split_buffer_size_layout_04e4, __split_buffer_size_layout_0956, __split_buffer_size_layout_09b0,
-    __split_buffer_size_layout_0ae7, __split_buffer_size_layout_0d47, __split_buffer_size_layout_0d63,
-    __split_buffer_size_layout_0e77, __split_buffer_size_layout_132c, __split_buffer_size_layout_1376,
-    __split_buffer_size_layout_1403, __split_buffer_size_layout_150c, __split_buffer_size_layout_18e9,
-    __split_buffer_size_layout_19de, __split_buffer_size_layout_1af0, __split_buffer_size_layout_1d76,
-    __split_buffer_size_layout_1e35, __split_buffer_size_layout_1e9b, __split_buffer_size_layout_20fc,
-    __split_buffer_size_layout_2271, __split_buffer_size_layout_27cb, __split_buffer_size_layout_2beb,
-    __split_buffer_size_layout_3581, __split_buffer_size_layout_358c, __split_buffer_size_layout_35f7,
-    __split_buffer_size_layout_37cc, __split_buffer_size_layout_39e2, __split_buffer_size_layout_3a03,
-    __split_buffer_size_layout_3c82, __split_buffer_size_layout_3da7, __split_buffer_size_layout_3f42,
-    __split_buffer_size_layout_3f8c, __split_buffer_size_layout_43cb, __split_buffer_size_layout_4445,
-    __split_buffer_size_layout_4496, __split_buffer_size_layout_49ad, __split_buffer_size_layout_4a94,
-    __split_buffer_size_layout_513d, __split_buffer_size_layout_5212, __split_buffer_size_layout_5240,
-    __split_buffer_size_layout_52ae, __split_buffer_size_layout_52c6, __split_buffer_size_layout_5663,
-    __split_buffer_size_layout_5781, __split_buffer_size_layout_5876, __split_buffer_size_layout_59b6,
-    __split_buffer_size_layout_5e5d, __split_buffer_size_layout_5f43, __split_buffer_size_layout_6309,
-    __split_buffer_size_layout_64df, __split_buffer_size_layout_659c, __split_buffer_size_layout_6846,
-    __split_buffer_size_layout_6aae, __split_buffer_size_layout_6c02, __split_buffer_size_layout_6c23,
-    __split_buffer_size_layout_6d1e, __split_buffer_size_layout_6fe3, __split_buffer_size_layout_7163,
-    __split_buffer_size_layout_7195, __split_buffer_size_layout_7243, __split_buffer_size_layout_76c1,
-    __split_buffer_size_layout_7942, __split_buffer_size_layout_7c22, __split_buffer_size_layout_7f58,
-    __split_buffer_size_layout_833f, __split_buffer_size_layout_859b, __split_buffer_size_layout_88fd,
-    __split_buffer_size_layout_8913, __split_buffer_size_layout_89d5, __split_buffer_size_layout_970a,
-    __split_buffer_size_layout_9c10, __split_buffer_size_layout_a065, __split_buffer_size_layout_a5ba,
-    __split_buffer_size_layout_a643, __split_buffer_size_layout_a6f0, __split_buffer_size_layout_acea,
-    __split_buffer_size_layout_ae08, __split_buffer_size_layout_aec3, __split_buffer_size_layout_affa,
-    __split_buffer_size_layout_b136, __split_buffer_size_layout_b25a, __split_buffer_size_layout_b279,
-    __split_buffer_size_layout_b465, __split_buffer_size_layout_b6c5, __split_buffer_size_layout_bcc0,
-    __split_buffer_size_layout_bdf2, __split_buffer_size_layout_be65, __split_buffer_size_layout_c5dc,
-    __split_buffer_size_layout_c786, __split_buffer_size_layout_c7cd, __split_buffer_size_layout_c930,
-    __split_buffer_size_layout_c93e, __split_buffer_size_layout_cb77, __split_buffer_size_layout_cc04,
-    __split_buffer_size_layout_cc22, __split_buffer_size_layout_cd98, __split_buffer_size_layout_cf28,
-    __split_buffer_size_layout_d011, __split_buffer_size_layout_d05d, __split_buffer_size_layout_d331,
-    __split_buffer_size_layout_d37c, __split_buffer_size_layout_e0d3, __split_buffer_size_layout_e274,
-    __split_buffer_size_layout_e543, __split_buffer_size_layout_e6d6, __split_buffer_size_layout_e71c,
-    __split_buffer_size_layout_e74d, __split_buffer_size_layout_e911, __split_buffer_size_layout_ebae,
-    __split_buffer_size_layout_edc7, __split_buffer_size_layout_f398, __split_buffer_size_layout_f39a,
-    __split_buffer_size_layout_f8b9, __split_buffer_size_layout_fa19, __split_buffer_size_layout_ff35,
-    __split_buffer_string_view_d355,
+    __split_buffer_21ff, __split_buffer_5b4d, __split_buffer_7d83, __split_buffer_8334,
+    __split_buffer_AnyInvocable_fn_7b9a, __split_buffer_Matcher_u16_ref_0fb9, __split_buffer_Matcher_u32_ref_1a64,
+    __split_buffer_Matcher_u8_ref_4f84, __split_buffer_b19e, __split_buffer_cea7, __split_buffer_e277,
+    __split_buffer_e7e6, __split_buffer_fe6c, __split_buffer_i32_1aae, __split_buffer_i32_9647,
+    __split_buffer_optional_ASTNode_dbb1, __split_buffer_pair_f64_usize_4792, __split_buffer_size_layout_0036,
+    __split_buffer_size_layout_00ca, __split_buffer_size_layout_02cb, __split_buffer_size_layout_0491,
+    __split_buffer_size_layout_04d8, __split_buffer_size_layout_04e4, __split_buffer_size_layout_0956,
+    __split_buffer_size_layout_09b0, __split_buffer_size_layout_0ae7, __split_buffer_size_layout_0d47,
+    __split_buffer_size_layout_0d63, __split_buffer_size_layout_0e77, __split_buffer_size_layout_132c,
+    __split_buffer_size_layout_1376, __split_buffer_size_layout_1403, __split_buffer_size_layout_150c,
+    __split_buffer_size_layout_18e9, __split_buffer_size_layout_19de, __split_buffer_size_layout_1af0,
+    __split_buffer_size_layout_1d76, __split_buffer_size_layout_1e35, __split_buffer_size_layout_1e9b,
+    __split_buffer_size_layout_20fc, __split_buffer_size_layout_2271, __split_buffer_size_layout_27cb,
+    __split_buffer_size_layout_2beb, __split_buffer_size_layout_3581, __split_buffer_size_layout_358c,
+    __split_buffer_size_layout_35f7, __split_buffer_size_layout_37cc, __split_buffer_size_layout_39e2,
+    __split_buffer_size_layout_3a03, __split_buffer_size_layout_3c82, __split_buffer_size_layout_3da7,
+    __split_buffer_size_layout_3f42, __split_buffer_size_layout_3f8c, __split_buffer_size_layout_43cb,
+    __split_buffer_size_layout_4445, __split_buffer_size_layout_4496, __split_buffer_size_layout_49ad,
+    __split_buffer_size_layout_4a94, __split_buffer_size_layout_513d, __split_buffer_size_layout_5212,
+    __split_buffer_size_layout_5240, __split_buffer_size_layout_52ae, __split_buffer_size_layout_52c6,
+    __split_buffer_size_layout_5663, __split_buffer_size_layout_5781, __split_buffer_size_layout_5876,
+    __split_buffer_size_layout_59b6, __split_buffer_size_layout_5e5d, __split_buffer_size_layout_5f43,
+    __split_buffer_size_layout_6309, __split_buffer_size_layout_64df, __split_buffer_size_layout_659c,
+    __split_buffer_size_layout_6846, __split_buffer_size_layout_6aae, __split_buffer_size_layout_6c02,
+    __split_buffer_size_layout_6c23, __split_buffer_size_layout_6d1e, __split_buffer_size_layout_6fe3,
+    __split_buffer_size_layout_7163, __split_buffer_size_layout_7195, __split_buffer_size_layout_7243,
+    __split_buffer_size_layout_76c1, __split_buffer_size_layout_7942, __split_buffer_size_layout_7c22,
+    __split_buffer_size_layout_7f58, __split_buffer_size_layout_833f, __split_buffer_size_layout_859b,
+    __split_buffer_size_layout_88fd, __split_buffer_size_layout_8913, __split_buffer_size_layout_89d5,
+    __split_buffer_size_layout_970a, __split_buffer_size_layout_9c10, __split_buffer_size_layout_a065,
+    __split_buffer_size_layout_a5ba, __split_buffer_size_layout_a643, __split_buffer_size_layout_a6f0,
+    __split_buffer_size_layout_acea, __split_buffer_size_layout_ae08, __split_buffer_size_layout_aec3,
+    __split_buffer_size_layout_affa, __split_buffer_size_layout_b136, __split_buffer_size_layout_b25a,
+    __split_buffer_size_layout_b279, __split_buffer_size_layout_b465, __split_buffer_size_layout_b6c5,
+    __split_buffer_size_layout_bcc0, __split_buffer_size_layout_bdf2, __split_buffer_size_layout_be65,
+    __split_buffer_size_layout_c5dc, __split_buffer_size_layout_c786, __split_buffer_size_layout_c7cd,
+    __split_buffer_size_layout_c930, __split_buffer_size_layout_c93e, __split_buffer_size_layout_cb77,
+    __split_buffer_size_layout_cc04, __split_buffer_size_layout_cc22, __split_buffer_size_layout_cd98,
+    __split_buffer_size_layout_cf28, __split_buffer_size_layout_d011, __split_buffer_size_layout_d05d,
+    __split_buffer_size_layout_d331, __split_buffer_size_layout_d37c, __split_buffer_size_layout_e0d3,
+    __split_buffer_size_layout_e274, __split_buffer_size_layout_e543, __split_buffer_size_layout_e6d6,
+    __split_buffer_size_layout_e71c, __split_buffer_size_layout_e74d, __split_buffer_size_layout_e911,
+    __split_buffer_size_layout_ebae, __split_buffer_size_layout_edc7, __split_buffer_size_layout_f398,
+    __split_buffer_size_layout_f39a, __split_buffer_size_layout_f8b9, __split_buffer_size_layout_fa19,
+    __split_buffer_size_layout_ff35, __split_buffer_string_view_d355, __split_buffer_tuple_string_6d62,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__type_traits::integral_constant::integral_constant;
 use crate::lib::__utility::exception_guard::{__Cr___make_exception_guard_T_135_366b1, __exception_guard_noexceptions};
-use crate::lib::__utility::pair::{pair, pair_3bd7, pair_span_const_u8_9d38};
+use crate::lib::__utility::pair::{
+    pair, pair_3bd7, pair_const_string_Value, pair_const_string_const_string, pair_const_u32_string,
+    pair_span_const_u8_9d38,
+};
 use crate::lib::__vector::layout::{
     __Cr___vector_layout_Block_allocator_Block_d7422, __Cr___vector_layout_Entry_allocator_Entry_b2dff,
     __Cr___vector_layout_TestCase_allocator_TestCase_4c2ca, __Cr___vector_layout_TestCase_allocator_TestCase_5cd98,
@@ -414,9 +417,7 @@ use crate::lib::__vector::vector::{
     vector_vector_u8, vector_void_ptr,
 };
 use crate::lib::__vector::vector_bool::vector_bool;
-use crate::lib::initializer_list::{
-    initializer_list, initializer_list_pair_const_string_string, initializer_list_pair_vector_i32_vector_i32,
-};
+use crate::lib::initializer_list::{initializer_list, initializer_list_pair_vector_i32_vector_i32};
 use crate::lib::json::value::Value;
 use crate::lib::list::{
     list_6dd3, list_CopyableAny, list_ElementOfImplCorpusType, list_c7b7, list_c801, list_i32,
@@ -425,20 +426,20 @@ use crate::lib::list::{
 use crate::lib::map::{map_i32_i32, map_string_Value};
 use crate::lib::set::set_i32;
 use crate::lib::stdexcept::__Cr___throw_length_error_i8_ptr_ab1ed;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::flags::parse::UnrecognizedFlag;
 use crate::lib::third_party::abseil_cpp::absl::functional::any_invocable::AnyInvocable;
 use crate::lib::third_party::abseil_cpp::absl::functional::internal::any_invocable::{CoreImpl_0_void_ce91, Impl};
 use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_split_internal::Splitter_ByChar_AllowEmpty_string_view_ConvertToContainer_vector_string_view_string_view_call_raw_view;
 use crate::lib::tuple::{
-    __Cr_tuple_273e7, __Cr_tuple_39ed7, tuple_1705, tuple_292b, tuple_4b37, tuple_5abf, tuple_5bd2, tuple_7018,
-    tuple_8356, tuple_8723, tuple_ASTNode_CopyableAny_CopyableAny, tuple_CopyableAny_7dda, tuple_CopyableAny_aefe,
-    tuple_ParameterType_i32, tuple_ValueType_SharedFlag, tuple_ValueType_bool_SharedFlag, tuple_WasmOpcode_ca5a,
-    tuple_b38f, tuple_bool_bool, tuple_c20e, tuple_ce01, tuple_d5eb, tuple_d73d, tuple_fff1, tuple_i32_TestCaseData,
-    tuple_i32_i32_vector_u8, tuple_i32_i32_vector_u8_bool, tuple_list_i32_list_i32, tuple_set_i32_set_i32,
-    tuple_string_CopyableAny, tuple_string_Flags_vector_u16, tuple_string_Flags_vector_u8, tuple_string_string,
-    tuple_vector_i32_i32,
+    __Cr_tuple_39ed7, tuple_1705, tuple_292b, tuple_4b37, tuple_5abf, tuple_5bd2, tuple_7018, tuple_8356, tuple_8723,
+    tuple_ASTNode_CopyableAny_CopyableAny, tuple_CopyableAny_7dda, tuple_CopyableAny_CopyableAny,
+    tuple_CopyableAny_aefe, tuple_ParameterType_i32, tuple_ValueType_SharedFlag, tuple_ValueType_bool_SharedFlag,
+    tuple_WasmOpcode_ca5a, tuple_b38f, tuple_bool_bool, tuple_c20e, tuple_ce01, tuple_d5eb, tuple_d73d, tuple_fff1,
+    tuple_i32_TestCaseData, tuple_i32_i32_vector_u8, tuple_i32_i32_vector_u8_bool, tuple_list_i32_list_i32,
+    tuple_set_i32_set_i32, tuple_string_CopyableAny, tuple_string_Flags_vector_u16, tuple_string_Flags_vector_u8,
+    tuple_string_string, tuple_vector_i32_i32,
 };
 use crate::lib::variant::{
     variant_00fe, variant_37e9, variant_CopyableAny_dc04, variant_CopyableAny_f486, variant_FunctionType_a37b,
@@ -451,7 +452,7 @@ use crate::src::codegen::signature::Signature;
 use crate::src::codegen::source_position_table::PositionTableEntry;
 use crate::src::compiler::backend::instruction::ConstantOperand;
 use crate::src::compiler::node::Node;
-use crate::src::compiler::persistent_map::PersistentMap_i32_i32;
+use crate::src::compiler::persistent_map::compiler_PersistentMap_7814f;
 use crate::src::compiler::schedule::BasicBlock;
 use crate::src::compiler::simplified_operator::ElementAccess;
 use crate::src::copies::lib::__memory::allocate_at_least::__allocate_at_least_e402;
@@ -530,7 +531,6 @@ use crate::test_::unittests::copies::lib::__memory::uninitialized_algorithms::{
 };
 use crate::test_::unittests::copies::lib::__vector::layout::__vector_layout_35c1;
 use crate::test_::unittests::copies::lib::list::list_24c3;
-use crate::test_::unittests::copies::lib::tuple::__tuple_impl_d752;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
     Matcher_TryAbortResult_ref, Matcher_i32_ref,
 };
@@ -3148,7 +3148,7 @@ impl vector_DictionaryEntry_string {
         __last: raw_hash_set_2a54_iterator,
     ) {
         (*this).__layout_ = __vector_layout_6c29::new();
-        let n = distance_iterator::<DictionaryEntry<string>>(__first, __last) as usize;
+        let n = distance_iterator::<DictionaryEntry<basic_string<i8>>>(__first, __last) as usize;
         Self::__Cr___init_with_size_iterator_iterator_iterator_iterator_usize_630_0273f(this, __first, __last, n);
     }
 
@@ -3162,7 +3162,7 @@ impl vector_DictionaryEntry_string {
     #[inline]
     pub unsafe fn ctor_vector_DictionaryEntry_string_ref(this: *mut Self, __x: *const Self) {
         (*this).__layout_ = __vector_layout_6c29::__Cr_new_T_3ed6f(
-            allocator_traits_allocator_DictionaryEntry_string::select_on_container_copy_construction(
+            allocator_traits::<allocator_DictionaryEntry_string>::select_on_container_copy_construction(
                 *__vector_layout_6c29::__alloc_const(&raw const (*__x).__layout_),
             ),
         );
@@ -3181,23 +3181,23 @@ impl vector_DictionaryEntry_string {
     }
 
     #[inline]
-    pub unsafe fn push_back_DictionaryEntry_string_ref(this: *mut Self, __x: *mut DictionaryEntry<string>) {
+    pub unsafe fn push_back_DictionaryEntry_string_ref(this: *mut Self, __x: *mut DictionaryEntry<basic_string<i8>>) {
         Self::emplace_back_DictionaryEntry_string(this, __x);
     }
 
     #[inline]
     pub unsafe fn insert_9df3(
         this: *mut Self,
-        __position: __wrap_iter<*const DictionaryEntry<string>>,
-        __first: __wrap_iter<*const DictionaryEntry<string>>,
-        __last: __wrap_iter<*const DictionaryEntry<string>>,
-    ) -> __wrap_iter<*mut DictionaryEntry<string>> {
+        __position: __wrap_iter_const_DictionaryEntry_string_ptr,
+        __first: __wrap_iter_const_DictionaryEntry_string_ptr,
+        __last: __wrap_iter_const_DictionaryEntry_string_ptr,
+    ) -> __wrap_iter_DictionaryEntry_string_ptr {
         Self::__insert_with_size_1ee4(
             this,
             __position,
             __first,
             __last,
-            __Cr_distance_T_T_73_c1179::<DictionaryEntry<string>>(__first, __last),
+            __Cr_distance_T_T_73_c1179::<DictionaryEntry<basic_string<i8>>>(__first, __last),
         )
     }
 
@@ -3233,8 +3233,8 @@ impl vector_DictionaryEntry_string {
     #[inline]
     pub unsafe fn __init_with_size_04e6(
         this: *mut Self,
-        __first: *const DictionaryEntry<string>,
-        __last: *const DictionaryEntry<string>,
+        __first: *const DictionaryEntry<basic_string<i8>>,
+        __last: *const DictionaryEntry<basic_string<i8>>,
         __n: usize,
     ) {
         let mut guard = rt::room!(__exception_guard_noexceptions<vector_DictionaryEntry_string___destroy_vector>);
@@ -3252,9 +3252,9 @@ impl vector_DictionaryEntry_string {
     #[inline]
     pub unsafe fn __insert_assign_n_unchecked_a4b9(
         this: *mut Self,
-        __first: __wrap_iter<*const DictionaryEntry<string>>,
+        __first: __wrap_iter_const_DictionaryEntry_string_ptr,
         __n: isize,
-        __position: *mut DictionaryEntry<string>,
+        __position: *mut DictionaryEntry<basic_string<i8>>,
     ) {
         __copy_n_47c3(__first, __n, __position);
     }
@@ -3262,12 +3262,12 @@ impl vector_DictionaryEntry_string {
     #[inline]
     pub unsafe fn __base_destruct_at_end_DictionaryEntry_string_ptr(
         this: *mut Self,
-        __new_last: *mut DictionaryEntry<string>,
+        __new_last: *mut DictionaryEntry<basic_string<i8>>,
     ) {
         let mut soon_to_be_end = __vector_layout_6c29::__end_ptr(&raw mut (*this).__layout_);
         while __new_last != soon_to_be_end {
             soon_to_be_end = soon_to_be_end.sub(1);
-            allocator_traits_allocator_DictionaryEntry_string::destroy_DictionaryEntry_string_0(
+            allocator_traits::<allocator_DictionaryEntry_string>::destroy_DictionaryEntry_string_0(
                 *__vector_layout_6c29::__alloc(&raw mut (*this).__layout_),
                 soon_to_be_end,
             );
@@ -3279,7 +3279,7 @@ impl vector_DictionaryEntry_string {
     pub unsafe fn __Cr___vdeallocate_ce1cd(this: *mut Self) {
         if !__vector_layout_6c29::__begin_ptr(&raw mut (*this).__layout_).is_null() {
             Self::__Cr_clear_b608a(this);
-            allocator_traits_allocator_DictionaryEntry_string::__Cr_deallocate_T_T_usize_3a201(
+            allocator_traits::<allocator_DictionaryEntry_string>::__Cr_deallocate_T_T_usize_3a201(
                 __vector_layout_6c29::__alloc(&raw mut (*this).__layout_),
                 __vector_layout_6c29::__begin_ptr(&raw mut (*this).__layout_),
                 Self::capacity(this),
@@ -3308,8 +3308,8 @@ impl vector_DictionaryEntry_string {
     #[inline]
     pub unsafe fn __construct_at_end_07db(
         this: *mut Self,
-        __first: *const DictionaryEntry<string>,
-        __last: *const DictionaryEntry<string>,
+        __first: *const DictionaryEntry<basic_string<i8>>,
+        __last: *const DictionaryEntry<basic_string<i8>>,
         __n: usize,
     ) {
         let mut tx = vector_DictionaryEntry_string__ConstructTransaction::__Cr_new_T_usize_f0ae5(this, __n);
@@ -3325,8 +3325,8 @@ impl vector_DictionaryEntry_string {
     #[inline]
     pub unsafe fn __construct_at_end_b956(
         this: *mut Self,
-        __first: __wrap_iter<*const DictionaryEntry<string>>,
-        __last: __wrap_iter<*const DictionaryEntry<string>>,
+        __first: __wrap_iter_const_DictionaryEntry_string_ptr,
+        __last: __wrap_iter_const_DictionaryEntry_string_ptr,
         __n: usize,
     ) {
         let mut tx = vector_DictionaryEntry_string__ConstructTransaction::__Cr_new_T_usize_f0ae5(this, __n);
@@ -3353,10 +3353,10 @@ impl vector_DictionaryEntry_string {
     #[inline(never)]
     pub unsafe fn __emplace_back_slow_path_DictionaryEntry_string(
         this: *mut Self,
-        __args: *mut DictionaryEntry<string>,
-    ) -> *mut DictionaryEntry<string> {
-        rt::local!(v, __Cr___split_buffer_03b59<DictionaryEntry<string>>);
-        __Cr___split_buffer_03b59::<DictionaryEntry<string>>::__Cr_ctor_usize_usize_T_32af3(
+        __args: *mut DictionaryEntry<basic_string<i8>>,
+    ) -> *mut DictionaryEntry<basic_string<i8>> {
+        rt::local!(v, __split_buffer_e7e6);
+        __split_buffer_e7e6::__Cr_ctor_usize_usize_T_32af3(
             v,
             Self::__Cr___recommend_usize_const_c7cfd(this, Self::size(this).wrapping_add(1)),
             Self::size(this),
@@ -3365,7 +3365,7 @@ impl vector_DictionaryEntry_string {
         let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_150c::end(v as *mut __split_buffer_size_layout_150c);
-        allocator_traits_allocator_DictionaryEntry_string::construct_f609(
+        allocator_traits::<allocator_DictionaryEntry_string>::construct_f609(
             *__vector_layout_6c29::__alloc(&raw mut (*this).__layout_),
             end,
             __args,
@@ -3379,10 +3379,10 @@ impl vector_DictionaryEntry_string {
     #[inline]
     pub unsafe fn emplace_back_DictionaryEntry_string(
         this: *mut Self,
-        __args: *mut DictionaryEntry<string>,
-    ) -> *mut DictionaryEntry<string> {
+        __args: *mut DictionaryEntry<basic_string<i8>>,
+    ) -> *mut DictionaryEntry<basic_string<i8>> {
         if Self::size(this) != Self::capacity(this) {
-            allocator_traits_allocator_DictionaryEntry_string::construct_f609(
+            allocator_traits::<allocator_DictionaryEntry_string>::construct_f609(
                 *__vector_layout_6c29::__alloc(&raw mut (*this).__layout_),
                 __vector_layout_6c29::__end_ptr(&raw mut (*this).__layout_),
                 __args,
@@ -3397,9 +3397,9 @@ impl vector_DictionaryEntry_string {
     #[inline]
     pub unsafe fn __move_range_DictionaryEntry_string_ptr(
         this: *mut Self,
-        __from_s: *mut DictionaryEntry<string>,
-        __from_e: *mut DictionaryEntry<string>,
-        __to: *mut DictionaryEntry<string>,
+        __from_s: *mut DictionaryEntry<basic_string<i8>>,
+        __from_e: *mut DictionaryEntry<basic_string<i8>>,
+        __to: *mut DictionaryEntry<basic_string<i8>>,
     ) {
         let old_last = __vector_layout_6c29::__end_ptr(&raw mut (*this).__layout_);
         let n: isize = rt::ptr_diff(old_last, __to);
@@ -3412,7 +3412,7 @@ impl vector_DictionaryEntry_string {
             let _tx = rt::guard(&raw mut tx);
             let mut pos = tx.__pos_;
             while i < __from_e {
-                allocator_traits_allocator_DictionaryEntry_string::construct_f609(
+                allocator_traits::<allocator_DictionaryEntry_string>::construct_f609(
                     *__vector_layout_6c29::__alloc(&raw mut (*this).__layout_),
                     pos,
                     i,
@@ -3428,13 +3428,13 @@ impl vector_DictionaryEntry_string {
     #[inline]
     pub unsafe fn __insert_with_size_1ee4(
         this: *mut Self,
-        __position: __wrap_iter<*const DictionaryEntry<string>>,
-        __first: __wrap_iter<*const DictionaryEntry<string>>,
-        __last: __wrap_iter<*const DictionaryEntry<string>>,
+        __position: __wrap_iter_const_DictionaryEntry_string_ptr,
+        __first: __wrap_iter_const_DictionaryEntry_string_ptr,
+        __last: __wrap_iter_const_DictionaryEntry_string_ptr,
         __n: isize,
-    ) -> __wrap_iter<*mut DictionaryEntry<string>> {
+    ) -> __wrap_iter_DictionaryEntry_string_ptr {
         let mut p = __vector_layout_6c29::__begin_ptr(&raw mut (*this).__layout_).offset(__Cr_op_sub_T_T_218_e6543::<
-            DictionaryEntry<string>,
+            DictionaryEntry<basic_string<i8>>,
         >(
             __position,
             Self::begin(this),
@@ -3445,7 +3445,7 @@ impl vector_DictionaryEntry_string {
                 let old_last = end;
                 let dx: isize = rt::ptr_diff(end, p);
                 if __n > dx {
-                    let m = __Cr_next_T_isize_28_0b063::<DictionaryEntry<string>>(__first, dx);
+                    let m = __Cr_next_T_isize_28_0b063::<DictionaryEntry<basic_string<i8>>>(__first, dx);
                     Self::__construct_at_end_b956(this, m, __last, __n.wrapping_sub(dx) as usize);
                     if dx > 0 {
                         Self::__move_range_DictionaryEntry_string_ptr(this, p, old_last, p.offset(__n));
@@ -3456,19 +3456,15 @@ impl vector_DictionaryEntry_string {
                     Self::__insert_assign_n_unchecked_a4b9(this, __first, __n, p);
                 }
             } else {
-                rt::local!(v, __Cr___split_buffer_03b59<DictionaryEntry<string>>);
-                __Cr___split_buffer_03b59::<DictionaryEntry<string>>::__Cr_ctor_usize_usize_T_32af3(
+                rt::local!(v, __split_buffer_e7e6);
+                __split_buffer_e7e6::__Cr_ctor_usize_usize_T_32af3(
                     v,
                     Self::__Cr___recommend_usize_const_c7cfd(this, Self::size(this).wrapping_add(__n as usize)),
                     rt::ptr_diff(p, __vector_layout_6c29::__begin_ptr(&raw mut (*this).__layout_)) as usize,
                     *__vector_layout_6c29::__alloc(&raw mut (*this).__layout_),
                 );
                 let _v = rt::guard(v);
-                __Cr___split_buffer_03b59::<DictionaryEntry<string>>::__construct_at_end_with_size_aee5(
-                    v,
-                    __first,
-                    __n as usize,
-                );
+                __split_buffer_e7e6::__construct_at_end_with_size_aee5(v, __first, __n as usize);
                 p = __vector_layout_6c29::__relocate_with_pivot___split_buffer_e7e6_ref(
                     &raw mut (*this).__layout_,
                     v,
@@ -3997,7 +3993,7 @@ impl vector_DictionaryEntry_string___destroy_vector {
     pub unsafe fn __Cr_call_3056d(this: *mut Self) {
         if !__vector_layout_6c29::__begin_ptr(&raw mut (*(*this).__vec_).__layout_).is_null() {
             vector_DictionaryEntry_string::__Cr_clear_b608a((*this).__vec_);
-            allocator_traits_allocator_DictionaryEntry_string::__Cr_deallocate_T_T_usize_3a201(
+            allocator_traits::<allocator_DictionaryEntry_string>::__Cr_deallocate_T_T_usize_3a201(
                 __vector_layout_6c29::__alloc(&raw mut (*(*this).__vec_).__layout_),
                 __vector_layout_6c29::__begin_ptr(&raw mut (*(*this).__vec_).__layout_),
                 vector_DictionaryEntry_string::capacity((*this).__vec_),
@@ -4247,7 +4243,7 @@ impl vector_optional_ASTNode___destroy_vector {
     pub unsafe fn __Cr_call_002dc(this: *mut Self) {
         if !__vector_layout_optional_ASTNode_bbc6::__begin_ptr(&raw mut (*(*this).__vec_).__layout_).is_null() {
             vector_optional_ASTNode::__Cr_clear_340a8((*this).__vec_);
-            allocator_traits_allocator_optional_ASTNode::__Cr_deallocate_T_T_usize_3a201(
+            allocator_traits::<allocator_optional_ASTNode>::__Cr_deallocate_T_T_usize_3a201(
                 __vector_layout_optional_ASTNode_bbc6::__alloc(&raw mut (*(*this).__vec_).__layout_),
                 __vector_layout_optional_ASTNode_bbc6::__begin_ptr(&raw mut (*(*this).__vec_).__layout_),
                 vector_optional_ASTNode::capacity((*this).__vec_),
@@ -4275,7 +4271,7 @@ impl vector_pair_string_Value___destroy_vector {
     pub unsafe fn __Cr_call_0538e(this: *mut Self) {
         if !__vector_layout_ab17::__begin_ptr(&raw mut (*(*this).__vec_).__layout_).is_null() {
             vector_pair_string_Value::__Cr_clear_1be32((*this).__vec_);
-            allocator_traits::<allocator_pair_string_Value>::__Cr_deallocate_T_T_usize_3a201(
+            allocator_traits::<allocator<pair_const_string_Value>>::__Cr_deallocate_T_T_usize_3a201(
                 __vector_layout_ab17::__alloc(&raw mut (*(*this).__vec_).__layout_),
                 __vector_layout_ab17::__begin_ptr(&raw mut (*(*this).__vec_).__layout_),
                 vector_pair_string_Value::capacity((*this).__vec_),
@@ -4317,7 +4313,7 @@ impl vector_pair_u32_string___destroy_vector {
     pub unsafe fn __Cr_call_854c0(this: *mut Self) {
         if !__vector_layout_pair_u32_string_dd1e::__begin_ptr(&raw mut (*(*this).__vec_).__layout_).is_null() {
             vector_pair_u32_string::__Cr_clear_5cfdb((*this).__vec_);
-            allocator_traits::<allocator_pair_u32_string>::__Cr_deallocate_T_T_usize_3a201(
+            allocator_traits::<allocator<pair_const_u32_string>>::__Cr_deallocate_T_T_usize_3a201(
                 __vector_layout_pair_u32_string_dd1e::__alloc(&raw mut (*(*this).__vec_).__layout_),
                 __vector_layout_pair_u32_string_dd1e::__begin_ptr(&raw mut (*(*this).__vec_).__layout_),
                 vector_pair_u32_string::capacity((*this).__vec_),
@@ -4373,7 +4369,7 @@ impl vector_tuple_CopyableAny_CopyableAny___destroy_vector {
     pub unsafe fn __Cr_call_5aab0(this: *mut Self) {
         if !__vector_layout_49ae::__begin_ptr(&raw mut (*(*this).__vec_).__layout_).is_null() {
             vector_tuple_CopyableAny_CopyableAny::__Cr_clear_08a63((*this).__vec_);
-            allocator_traits::<allocator_tuple_CopyableAny_CopyableAny>::__Cr_deallocate_T_T_usize_3a201(
+            allocator_traits::<allocator<tuple_CopyableAny_CopyableAny>>::__Cr_deallocate_T_T_usize_3a201(
                 __vector_layout_49ae::__alloc(&raw mut (*(*this).__vec_).__layout_),
                 __vector_layout_49ae::__begin_ptr(&raw mut (*(*this).__vec_).__layout_),
                 vector_tuple_CopyableAny_CopyableAny::capacity((*this).__vec_),
@@ -4723,7 +4719,7 @@ impl vector_tuple_string___destroy_vector {
     pub unsafe fn __Cr_call_f889d(this: *mut Self) {
         if !__vector_layout_tuple_string_404c::__begin_ptr(&raw mut (*(*this).__vec_).__layout_).is_null() {
             vector_tuple_string::__Cr_clear_c17e0((*this).__vec_);
-            allocator_traits_allocator_tuple_string::__Cr_deallocate_T_T_usize_3a201(
+            allocator_traits::<allocator_tuple_string>::__Cr_deallocate_T_T_usize_3a201(
                 __vector_layout_tuple_string_404c::__alloc(&raw mut (*(*this).__vec_).__layout_),
                 __vector_layout_tuple_string_404c::__begin_ptr(&raw mut (*(*this).__vec_).__layout_),
                 vector_tuple_string::capacity((*this).__vec_),
@@ -8253,7 +8249,7 @@ impl vector_optional_ASTNode {
         let mut soon_to_be_end = __vector_layout_optional_ASTNode_bbc6::__end_ptr(&raw mut (*this).__layout_);
         while __new_last != soon_to_be_end {
             soon_to_be_end = soon_to_be_end.sub(1);
-            allocator_traits_allocator_optional_ASTNode::destroy_optional_ASTNode_0(
+            allocator_traits::<allocator_optional_ASTNode>::destroy_optional_ASTNode_0(
                 *__vector_layout_optional_ASTNode_bbc6::__alloc(&raw mut (*this).__layout_),
                 soon_to_be_end,
             );
@@ -8266,12 +8262,17 @@ impl vector_optional_ASTNode {
         this: *mut Self,
         __args: *mut __Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>,
     ) -> *mut __Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0> {
-        rt::local!(v, __Cr___split_buffer_03b59<__Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>>);
-        __Cr___split_buffer_03b59::<__Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>>::__Cr_ctor_usize_usize_T_32af3(v, Self::__Cr___recommend_usize_const_c7cfd(this, Self::size(this).wrapping_add(1)), Self::size(this), *__vector_layout_optional_ASTNode_bbc6::__alloc(&raw mut (*this).__layout_));
+        rt::local!(v, __split_buffer_optional_ASTNode_dbb1);
+        __split_buffer_optional_ASTNode_dbb1::__Cr_ctor_usize_usize_T_32af3(
+            v,
+            Self::__Cr___recommend_usize_const_c7cfd(this, Self::size(this).wrapping_add(1)),
+            Self::size(this),
+            *__vector_layout_optional_ASTNode_bbc6::__alloc(&raw mut (*this).__layout_),
+        );
         let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_aec3::end(v as *mut __split_buffer_size_layout_aec3);
-        allocator_traits_allocator_optional_ASTNode::construct_optional_ASTNode_148b(
+        allocator_traits::<allocator_optional_ASTNode>::construct_optional_ASTNode_148b(
             *__vector_layout_optional_ASTNode_bbc6::__alloc(&raw mut (*this).__layout_),
             end,
             __args,
@@ -8291,7 +8292,7 @@ impl vector_optional_ASTNode {
         __args: *mut __Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>,
     ) -> *mut __Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0> {
         if Self::size(this) != Self::capacity(this) {
-            allocator_traits_allocator_optional_ASTNode::construct_optional_ASTNode_148b(
+            allocator_traits::<allocator_optional_ASTNode>::construct_optional_ASTNode_148b(
                 *__vector_layout_optional_ASTNode_bbc6::__alloc(&raw mut (*this).__layout_),
                 __vector_layout_optional_ASTNode_bbc6::__end_ptr(&raw mut (*this).__layout_),
                 __args,
@@ -8404,11 +8405,14 @@ impl vector_pair_string_Value {
     }
 
     #[inline]
-    pub unsafe fn __base_destruct_at_end_pair_string_Value_ptr(this: *mut Self, __new_last: *mut pair<string, Value>) {
+    pub unsafe fn __base_destruct_at_end_pair_string_Value_ptr(
+        this: *mut Self,
+        __new_last: *mut pair_const_string_Value,
+    ) {
         let mut soon_to_be_end = __vector_layout_ab17::__end_ptr(&raw mut (*this).__layout_);
         while __new_last != soon_to_be_end {
             soon_to_be_end = soon_to_be_end.sub(1);
-            allocator_traits::<allocator_pair_string_Value>::__Cr_destroy_T_T_372_fb3e1(
+            allocator_traits::<allocator<pair_const_string_Value>>::__Cr_destroy_T_T_372_fb3e1(
                 *__vector_layout_ab17::__alloc(&raw mut (*this).__layout_),
                 soon_to_be_end,
             );
@@ -8581,11 +8585,11 @@ impl vector_pair_u32_string {
     }
 
     #[inline]
-    pub unsafe fn __base_destruct_at_end_pair_u32_string_ptr(this: *mut Self, __new_last: *mut pair<u32, string>) {
+    pub unsafe fn __base_destruct_at_end_pair_u32_string_ptr(this: *mut Self, __new_last: *mut pair_const_u32_string) {
         let mut soon_to_be_end = __vector_layout_pair_u32_string_dd1e::__end_ptr(&raw mut (*this).__layout_);
         while __new_last != soon_to_be_end {
             soon_to_be_end = soon_to_be_end.sub(1);
-            allocator_traits::<allocator_pair_u32_string>::__Cr_destroy_T_T_372_477a5::<u32>(
+            allocator_traits::<allocator<pair_const_u32_string>>::__Cr_destroy_T_T_372_477a5::<u32>(
                 *__vector_layout_pair_u32_string_dd1e::__alloc(&raw mut (*this).__layout_),
                 soon_to_be_end,
             );
@@ -8597,10 +8601,10 @@ impl vector_pair_u32_string {
     pub unsafe fn __emplace_back_slow_path_u32_ref_string_ref(
         this: *mut Self,
         __args: *mut u32,
-        __args_2: *mut string,
-    ) -> *mut pair<u32, string> {
-        rt::local!(v, __split_buffer_pair_u32_string_1b66);
-        __split_buffer_pair_u32_string_1b66::__Cr_ctor_usize_usize_T_32af3(
+        __args_2: *mut basic_string<i8>,
+    ) -> *mut pair_const_u32_string {
+        rt::local!(v, __Cr___split_buffer_03b59<pair_const_u32_string>);
+        __Cr___split_buffer_03b59::<pair_const_u32_string>::__Cr_ctor_usize_usize_T_32af3(
             v,
             Self::__Cr___recommend_usize_const_c7cfd(this, Self::size(this).wrapping_add(1)),
             Self::size(this),
@@ -8609,7 +8613,7 @@ impl vector_pair_u32_string {
         let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_89d5::end(v as *mut __split_buffer_size_layout_89d5);
-        allocator_traits::<allocator_pair_u32_string>::construct_pair_u32_string_d14f(
+        allocator_traits::<allocator<pair_const_u32_string>>::construct_pair_u32_string_d14f(
             *__vector_layout_pair_u32_string_dd1e::__alloc(&raw mut (*this).__layout_),
             end,
             *__args,
@@ -8617,7 +8621,7 @@ impl vector_pair_u32_string {
         );
         end = end.add(1);
         __split_buffer_size_layout_89d5::__set_sentinel(v as *mut __split_buffer_size_layout_89d5, end);
-        __vector_layout_pair_u32_string_dd1e::__Cr___relocate_T_1d32f::<__split_buffer_pair_u32_string_1b66>(
+        __vector_layout_pair_u32_string_dd1e::__Cr___relocate_T_1d32f::<__Cr___split_buffer_03b59<pair_const_u32_string>>(
             &raw mut (*this).__layout_,
             v,
         );
@@ -8628,10 +8632,10 @@ impl vector_pair_u32_string {
     pub unsafe fn emplace_back_u32_ref_string_ref(
         this: *mut Self,
         __args: *mut u32,
-        __args_2: *mut string,
-    ) -> *mut pair<u32, string> {
+        __args_2: *mut basic_string<i8>,
+    ) -> *mut pair_const_u32_string {
         if Self::size(this) != Self::capacity(this) {
-            allocator_traits::<allocator_pair_u32_string>::construct_pair_u32_string_d14f(
+            allocator_traits::<allocator<pair_const_u32_string>>::construct_pair_u32_string_d14f(
                 *__vector_layout_pair_u32_string_dd1e::__alloc(&raw mut (*this).__layout_),
                 __vector_layout_pair_u32_string_dd1e::__end_ptr(&raw mut (*this).__layout_),
                 *__args,
@@ -8986,7 +8990,7 @@ impl vector_tuple_CopyableAny_CopyableAny {
     #[inline]
     pub unsafe fn ctor_vector_tuple_CopyableAny_CopyableAny_ref(this: *mut Self, __x: *const Self) {
         (*this).__layout_ = __vector_layout_49ae::__Cr_new_T_3ed6f(allocator_traits::<
-            allocator_tuple_CopyableAny_CopyableAny,
+            allocator<tuple_CopyableAny_CopyableAny>,
         >::select_on_container_copy_construction(
             *__vector_layout_49ae::__alloc_const(&raw const (*__x).__layout_),
         ));
@@ -9001,7 +9005,7 @@ impl vector_tuple_CopyableAny_CopyableAny {
     #[inline]
     pub unsafe fn push_back_tuple_CopyableAny_CopyableAny_ref(
         this: *mut Self,
-        __x: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
+        __x: *mut tuple_CopyableAny_CopyableAny,
     ) {
         Self::emplace_back_tuple_CopyableAny_CopyableAny(this, __x);
     }
@@ -9017,8 +9021,8 @@ impl vector_tuple_CopyableAny_CopyableAny {
     #[inline]
     pub unsafe fn __init_with_size_f5f1(
         this: *mut Self,
-        __first: *const __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
-        __last: *const __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
+        __first: *const tuple_CopyableAny_CopyableAny,
+        __last: *const tuple_CopyableAny_CopyableAny,
         __n: usize,
     ) {
         let mut guard =
@@ -9039,12 +9043,12 @@ impl vector_tuple_CopyableAny_CopyableAny {
     #[inline]
     pub unsafe fn __base_destruct_at_end_tuple_CopyableAny_CopyableAny_ptr(
         this: *mut Self,
-        __new_last: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
+        __new_last: *mut tuple_CopyableAny_CopyableAny,
     ) {
         let mut soon_to_be_end = __vector_layout_49ae::__end_ptr(&raw mut (*this).__layout_);
         while __new_last != soon_to_be_end {
             soon_to_be_end = soon_to_be_end.sub(1);
-            allocator_traits::<allocator_tuple_CopyableAny_CopyableAny>::destroy_tuple_CopyableAny_CopyableAny_0(
+            allocator_traits::<allocator<tuple_CopyableAny_CopyableAny>>::destroy_tuple_CopyableAny_CopyableAny_0(
                 *__vector_layout_49ae::__alloc(&raw mut (*this).__layout_),
                 soon_to_be_end,
             );
@@ -9055,8 +9059,8 @@ impl vector_tuple_CopyableAny_CopyableAny {
     #[inline]
     pub unsafe fn __construct_at_end_14ed(
         this: *mut Self,
-        __first: *const __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
-        __last: *const __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
+        __first: *const tuple_CopyableAny_CopyableAny,
+        __last: *const tuple_CopyableAny_CopyableAny,
         __n: usize,
     ) {
         let mut tx = vector_tuple_CopyableAny_CopyableAny__ConstructTransaction::__Cr_new_T_usize_f0ae5(this, __n);
@@ -9075,8 +9079,8 @@ impl vector_tuple_CopyableAny_CopyableAny {
             if __n > Self::max_size(this) {
                 Self::__Cr___throw_length_error_4a67f();
             }
-            rt::local!(v, __split_buffer_2e03);
-            __split_buffer_2e03::__Cr_ctor_usize_usize_T_32af3(
+            rt::local!(v, __Cr___split_buffer_03b59<tuple_CopyableAny_CopyableAny>);
+            __Cr___split_buffer_03b59::<tuple_CopyableAny_CopyableAny>::__Cr_ctor_usize_usize_T_32af3(
                 v,
                 __n,
                 Self::size(this),
@@ -9090,10 +9094,10 @@ impl vector_tuple_CopyableAny_CopyableAny {
     #[inline(never)]
     pub unsafe fn __emplace_back_slow_path_tuple_CopyableAny_CopyableAny(
         this: *mut Self,
-        __args: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
-    ) -> *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752> {
-        rt::local!(v, __split_buffer_2e03);
-        __split_buffer_2e03::__Cr_ctor_usize_usize_T_32af3(
+        __args: *mut tuple_CopyableAny_CopyableAny,
+    ) -> *mut tuple_CopyableAny_CopyableAny {
+        rt::local!(v, __Cr___split_buffer_03b59<tuple_CopyableAny_CopyableAny>);
+        __Cr___split_buffer_03b59::<tuple_CopyableAny_CopyableAny>::__Cr_ctor_usize_usize_T_32af3(
             v,
             Self::__Cr___recommend_usize_const_c7cfd(this, Self::size(this).wrapping_add(1)),
             Self::size(this),
@@ -9102,7 +9106,7 @@ impl vector_tuple_CopyableAny_CopyableAny {
         let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_35f7::end(v as *mut __split_buffer_size_layout_35f7);
-        allocator_traits::<allocator_tuple_CopyableAny_CopyableAny>::construct_584c(
+        allocator_traits::<allocator<tuple_CopyableAny_CopyableAny>>::construct_584c(
             *__vector_layout_49ae::__alloc(&raw mut (*this).__layout_),
             end,
             __args,
@@ -9116,10 +9120,10 @@ impl vector_tuple_CopyableAny_CopyableAny {
     #[inline]
     pub unsafe fn emplace_back_tuple_CopyableAny_CopyableAny(
         this: *mut Self,
-        __args: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
-    ) -> *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752> {
+        __args: *mut tuple_CopyableAny_CopyableAny,
+    ) -> *mut tuple_CopyableAny_CopyableAny {
         if Self::size(this) != Self::capacity(this) {
-            allocator_traits::<allocator_tuple_CopyableAny_CopyableAny>::construct_584c(
+            allocator_traits::<allocator<tuple_CopyableAny_CopyableAny>>::construct_584c(
                 *__vector_layout_49ae::__alloc(&raw mut (*this).__layout_),
                 __vector_layout_49ae::__end_ptr(&raw mut (*this).__layout_),
                 __args,
@@ -12243,11 +12247,11 @@ impl vector_tuple_string {
 
     #[inline]
     pub unsafe fn ctor_vector_tuple_string_ref(this: *mut Self, __x: *const Self) {
-        (*this).__layout_ = __vector_layout_tuple_string_404c::__Cr_new_T_3ed6f(
-            allocator_traits_allocator_tuple_string::select_on_container_copy_construction(
-                *__vector_layout_tuple_string_404c::__alloc_const(&raw const (*__x).__layout_),
-            ),
-        );
+        (*this).__layout_ = __vector_layout_tuple_string_404c::__Cr_new_T_3ed6f(allocator_traits::<
+            allocator_tuple_string,
+        >::select_on_container_copy_construction(
+            *__vector_layout_tuple_string_404c::__alloc_const(&raw const (*__x).__layout_),
+        ));
         Self::__init_with_size_89eb(
             this,
             __vector_layout_tuple_string_404c::__begin_ptr_const(&raw const (*__x).__layout_),
@@ -12257,7 +12261,7 @@ impl vector_tuple_string {
     }
 
     #[inline]
-    pub unsafe fn push_back_tuple_string_ref(this: *mut Self, __x: *mut __Cr_tuple_39ed7<string>) {
+    pub unsafe fn push_back_tuple_string_ref(this: *mut Self, __x: *mut __Cr_tuple_39ed7<basic_string<i8>>) {
         Self::emplace_back_tuple_string(this, __x);
     }
 
@@ -12272,8 +12276,8 @@ impl vector_tuple_string {
     #[inline]
     pub unsafe fn __init_with_size_89eb(
         this: *mut Self,
-        __first: *const __Cr_tuple_39ed7<string>,
-        __last: *const __Cr_tuple_39ed7<string>,
+        __first: *const __Cr_tuple_39ed7<basic_string<i8>>,
+        __last: *const __Cr_tuple_39ed7<basic_string<i8>>,
         __n: usize,
     ) {
         let mut guard = rt::room!(__exception_guard_noexceptions<vector_tuple_string___destroy_vector>);
@@ -12289,11 +12293,14 @@ impl vector_tuple_string {
     }
 
     #[inline]
-    pub unsafe fn __base_destruct_at_end_tuple_string_ptr(this: *mut Self, __new_last: *mut __Cr_tuple_39ed7<string>) {
+    pub unsafe fn __base_destruct_at_end_tuple_string_ptr(
+        this: *mut Self,
+        __new_last: *mut __Cr_tuple_39ed7<basic_string<i8>>,
+    ) {
         let mut soon_to_be_end = __vector_layout_tuple_string_404c::__end_ptr(&raw mut (*this).__layout_);
         while __new_last != soon_to_be_end {
             soon_to_be_end = soon_to_be_end.sub(1);
-            allocator_traits_allocator_tuple_string::destroy_tuple_string_0(
+            allocator_traits::<allocator_tuple_string>::destroy_tuple_string_0(
                 *__vector_layout_tuple_string_404c::__alloc(&raw mut (*this).__layout_),
                 soon_to_be_end,
             );
@@ -12304,8 +12311,8 @@ impl vector_tuple_string {
     #[inline]
     pub unsafe fn __construct_at_end_9447(
         this: *mut Self,
-        __first: *const __Cr_tuple_39ed7<string>,
-        __last: *const __Cr_tuple_39ed7<string>,
+        __first: *const __Cr_tuple_39ed7<basic_string<i8>>,
+        __last: *const __Cr_tuple_39ed7<basic_string<i8>>,
         __n: usize,
     ) {
         let mut tx = vector_tuple_string__ConstructTransaction::__Cr_new_T_usize_f0ae5(this, __n);
@@ -12321,10 +12328,10 @@ impl vector_tuple_string {
     #[inline(never)]
     pub unsafe fn __Cr___emplace_back_slow_path_string_string_ref_1060_01186(
         this: *mut Self,
-        __args: *mut string,
-    ) -> *mut __Cr_tuple_39ed7<string> {
-        rt::local!(v, __Cr___split_buffer_03b59<__Cr_tuple_39ed7<string>>);
-        __Cr___split_buffer_03b59::<__Cr_tuple_39ed7<string>>::__Cr_ctor_usize_usize_T_32af3(
+        __args: *mut basic_string<i8>,
+    ) -> *mut __Cr_tuple_39ed7<basic_string<i8>> {
+        rt::local!(v, __split_buffer_tuple_string_6d62);
+        __split_buffer_tuple_string_6d62::__Cr_ctor_usize_usize_T_32af3(
             v,
             Self::__Cr___recommend_usize_const_c7cfd(this, Self::size(this).wrapping_add(1)),
             Self::size(this),
@@ -12333,14 +12340,14 @@ impl vector_tuple_string {
         let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_4a94::end(v as *mut __split_buffer_size_layout_4a94);
-        allocator_traits_allocator_tuple_string::construct_tuple_string_string_0(
+        allocator_traits::<allocator_tuple_string>::construct_tuple_string_string_0(
             *__vector_layout_tuple_string_404c::__alloc(&raw mut (*this).__layout_),
             end,
             __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_4a94::__set_sentinel(v as *mut __split_buffer_size_layout_4a94, end);
-        __vector_layout_tuple_string_404c::__Cr___relocate_T_1d32f::<__Cr___split_buffer_03b59<__Cr_tuple_39ed7<string>>>(
+        __vector_layout_tuple_string_404c::__Cr___relocate_T_1d32f::<__split_buffer_tuple_string_6d62>(
             &raw mut (*this).__layout_,
             v,
         );
@@ -12350,10 +12357,10 @@ impl vector_tuple_string {
     #[inline(never)]
     pub unsafe fn __emplace_back_slow_path_tuple_string(
         this: *mut Self,
-        __args: *mut __Cr_tuple_39ed7<string>,
-    ) -> *mut __Cr_tuple_39ed7<string> {
-        rt::local!(v, __Cr___split_buffer_03b59<__Cr_tuple_39ed7<string>>);
-        __Cr___split_buffer_03b59::<__Cr_tuple_39ed7<string>>::__Cr_ctor_usize_usize_T_32af3(
+        __args: *mut __Cr_tuple_39ed7<basic_string<i8>>,
+    ) -> *mut __Cr_tuple_39ed7<basic_string<i8>> {
+        rt::local!(v, __split_buffer_tuple_string_6d62);
+        __split_buffer_tuple_string_6d62::__Cr_ctor_usize_usize_T_32af3(
             v,
             Self::__Cr___recommend_usize_const_c7cfd(this, Self::size(this).wrapping_add(1)),
             Self::size(this),
@@ -12362,14 +12369,14 @@ impl vector_tuple_string {
         let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_4a94::end(v as *mut __split_buffer_size_layout_4a94);
-        allocator_traits_allocator_tuple_string::construct_tuple_string_tuple_string_0(
+        allocator_traits::<allocator_tuple_string>::construct_tuple_string_tuple_string_0(
             *__vector_layout_tuple_string_404c::__alloc(&raw mut (*this).__layout_),
             end,
             __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_4a94::__set_sentinel(v as *mut __split_buffer_size_layout_4a94, end);
-        __vector_layout_tuple_string_404c::__Cr___relocate_T_1d32f::<__Cr___split_buffer_03b59<__Cr_tuple_39ed7<string>>>(
+        __vector_layout_tuple_string_404c::__Cr___relocate_T_1d32f::<__split_buffer_tuple_string_6d62>(
             &raw mut (*this).__layout_,
             v,
         );
@@ -12379,10 +12386,10 @@ impl vector_tuple_string {
     #[inline]
     pub unsafe fn __Cr_emplace_back_string_string_ref_1091_eb27e(
         this: *mut Self,
-        __args: *mut string,
-    ) -> *mut __Cr_tuple_39ed7<string> {
+        __args: *mut basic_string<i8>,
+    ) -> *mut __Cr_tuple_39ed7<basic_string<i8>> {
         if Self::size(this) != Self::capacity(this) {
-            allocator_traits_allocator_tuple_string::construct_tuple_string_string_0(
+            allocator_traits::<allocator_tuple_string>::construct_tuple_string_string_0(
                 *__vector_layout_tuple_string_404c::__alloc(&raw mut (*this).__layout_),
                 __vector_layout_tuple_string_404c::__end_ptr(&raw mut (*this).__layout_),
                 __args,
@@ -12397,10 +12404,10 @@ impl vector_tuple_string {
     #[inline]
     pub unsafe fn emplace_back_tuple_string(
         this: *mut Self,
-        __args: *mut __Cr_tuple_39ed7<string>,
-    ) -> *mut __Cr_tuple_39ed7<string> {
+        __args: *mut __Cr_tuple_39ed7<basic_string<i8>>,
+    ) -> *mut __Cr_tuple_39ed7<basic_string<i8>> {
         if Self::size(this) != Self::capacity(this) {
-            allocator_traits_allocator_tuple_string::construct_tuple_string_tuple_string_0(
+            allocator_traits::<allocator_tuple_string>::construct_tuple_string_tuple_string_0(
                 *__vector_layout_tuple_string_404c::__alloc(&raw mut (*this).__layout_),
                 __vector_layout_tuple_string_404c::__end_ptr(&raw mut (*this).__layout_),
                 __args,
@@ -15157,8 +15164,8 @@ impl vector_GoldenCase {
     #[inline(never)]
     pub unsafe fn __emplace_back_slow_path_string_ref_string_ref_i32_ref(
         this: *mut Self,
-        __args: *mut string,
-        __args_2: *mut string,
+        __args: *mut basic_string<i8>,
+        __args_2: *mut basic_string<i8>,
         __args_3: *mut i32,
     ) -> *mut GoldenCase {
         rt::local!(v, __Cr___split_buffer_03b59<GoldenCase>);
@@ -15190,8 +15197,8 @@ impl vector_GoldenCase {
     #[inline]
     pub unsafe fn emplace_back_string_ref_string_ref_i32_ref(
         this: *mut Self,
-        __args: *mut string,
-        __args_2: *mut string,
+        __args: *mut basic_string<i8>,
+        __args_2: *mut basic_string<i8>,
         __args_3: *mut i32,
     ) -> *mut GoldenCase {
         if Self::size(this) != Self::capacity(this) {
@@ -16181,7 +16188,7 @@ impl vector_Matcher_Node_ptr {
     #[inline]
     pub unsafe fn ctor_vector_Matcher_Node_ptr_ref(this: *mut Self, __x: *const Self) {
         (*this).__layout_ = __vector_layout_Matcher_Node_ptr_18a0::__Cr_new_T_3ed6f(
-            allocator_traits::<allocator_Matcher_Node_ptr>::select_on_container_copy_construction(
+            allocator_traits_allocator_Matcher_Node_ptr::select_on_container_copy_construction(
                 *__vector_layout_Matcher_Node_ptr_18a0::__alloc_const(&raw const (*__x).__layout_),
             ),
         );
@@ -16194,23 +16201,20 @@ impl vector_Matcher_Node_ptr {
     }
 
     #[inline]
-    pub unsafe fn __Cr_push_back_Matcher_Node_ptr_ref_4b60f(
-        this: *mut Self,
-        __x: *const Matcher<*mut Node, *mut Node>,
-    ) {
+    pub unsafe fn __Cr_push_back_Matcher_Node_ptr_ref_4b60f(this: *mut Self, __x: *const Matcher<*mut Node>) {
         Self::emplace_back_Matcher_Node_ptr_ref(this, __x);
     }
 
     #[inline]
-    pub unsafe fn __Cr_push_back_Matcher_Node_ptr_ref_d2a4a(this: *mut Self, __x: *mut Matcher<*mut Node, *mut Node>) {
+    pub unsafe fn __Cr_push_back_Matcher_Node_ptr_ref_d2a4a(this: *mut Self, __x: *mut Matcher<*mut Node>) {
         Self::emplace_back_Matcher_Node_ptr(this, __x);
     }
 
     #[inline]
     pub unsafe fn __init_with_size_899d(
         this: *mut Self,
-        __first: *const Matcher<*mut Node, *mut Node>,
-        __last: *const Matcher<*mut Node, *mut Node>,
+        __first: *const Matcher<*mut Node>,
+        __last: *const Matcher<*mut Node>,
         __n: usize,
     ) {
         let mut guard = rt::room!(__exception_guard_noexceptions<vector_Matcher_Node_ptr___destroy_vector>);
@@ -16228,8 +16232,8 @@ impl vector_Matcher_Node_ptr {
     #[inline]
     pub unsafe fn __construct_at_end_3daa(
         this: *mut Self,
-        __first: *const Matcher<*mut Node, *mut Node>,
-        __last: *const Matcher<*mut Node, *mut Node>,
+        __first: *const Matcher<*mut Node>,
+        __last: *const Matcher<*mut Node>,
         __n: usize,
     ) {
         let mut tx = vector_Matcher_Node_ptr__ConstructTransaction::__Cr_new_T_usize_f0ae5(this, __n);
@@ -16245,10 +16249,10 @@ impl vector_Matcher_Node_ptr {
     #[inline(never)]
     pub unsafe fn __emplace_back_slow_path_Matcher_Node_ptr_ref(
         this: *mut Self,
-        __args: *const Matcher<*mut Node, *mut Node>,
-    ) -> *mut Matcher<*mut Node, *mut Node> {
-        rt::local!(v, __split_buffer_Matcher_Node_ptr_22a5);
-        __split_buffer_Matcher_Node_ptr_22a5::__Cr_ctor_usize_usize_T_32af3(
+        __args: *const Matcher<*mut Node>,
+    ) -> *mut Matcher<*mut Node> {
+        rt::local!(v, __Cr___split_buffer_03b59<Matcher<*mut Node>>);
+        __Cr___split_buffer_03b59::<Matcher<*mut Node>>::__Cr_ctor_usize_usize_T_32af3(
             v,
             Self::__Cr___recommend_usize_const_c7cfd(this, Self::size(this).wrapping_add(1)),
             Self::size(this),
@@ -16257,7 +16261,7 @@ impl vector_Matcher_Node_ptr {
         let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_39e2::end(v as *mut __split_buffer_size_layout_39e2);
-        allocator_traits::<allocator_Matcher_Node_ptr>::construct_Matcher_Node_ptr_cd36(
+        allocator_traits_allocator_Matcher_Node_ptr::construct_Matcher_Node_ptr_cd36(
             *__vector_layout_Matcher_Node_ptr_18a0::__alloc(&raw mut (*this).__layout_),
             end,
             __args,
@@ -16274,10 +16278,10 @@ impl vector_Matcher_Node_ptr {
     #[inline(never)]
     pub unsafe fn __emplace_back_slow_path_Matcher_Node_ptr(
         this: *mut Self,
-        __args: *mut Matcher<*mut Node, *mut Node>,
-    ) -> *mut Matcher<*mut Node, *mut Node> {
-        rt::local!(v, __split_buffer_Matcher_Node_ptr_22a5);
-        __split_buffer_Matcher_Node_ptr_22a5::__Cr_ctor_usize_usize_T_32af3(
+        __args: *mut Matcher<*mut Node>,
+    ) -> *mut Matcher<*mut Node> {
+        rt::local!(v, __Cr___split_buffer_03b59<Matcher<*mut Node>>);
+        __Cr___split_buffer_03b59::<Matcher<*mut Node>>::__Cr_ctor_usize_usize_T_32af3(
             v,
             Self::__Cr___recommend_usize_const_c7cfd(this, Self::size(this).wrapping_add(1)),
             Self::size(this),
@@ -16286,7 +16290,7 @@ impl vector_Matcher_Node_ptr {
         let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_39e2::end(v as *mut __split_buffer_size_layout_39e2);
-        allocator_traits::<allocator_Matcher_Node_ptr>::construct_Matcher_Node_ptr_2f10(
+        allocator_traits_allocator_Matcher_Node_ptr::construct_Matcher_Node_ptr_2f10(
             *__vector_layout_Matcher_Node_ptr_18a0::__alloc(&raw mut (*this).__layout_),
             end,
             __args,
@@ -16303,10 +16307,10 @@ impl vector_Matcher_Node_ptr {
     #[inline]
     pub unsafe fn emplace_back_Matcher_Node_ptr_ref(
         this: *mut Self,
-        __args: *const Matcher<*mut Node, *mut Node>,
-    ) -> *mut Matcher<*mut Node, *mut Node> {
+        __args: *const Matcher<*mut Node>,
+    ) -> *mut Matcher<*mut Node> {
         if Self::size(this) != Self::capacity(this) {
-            allocator_traits::<allocator_Matcher_Node_ptr>::construct_Matcher_Node_ptr_cd36(
+            allocator_traits_allocator_Matcher_Node_ptr::construct_Matcher_Node_ptr_cd36(
                 *__vector_layout_Matcher_Node_ptr_18a0::__alloc(&raw mut (*this).__layout_),
                 __vector_layout_Matcher_Node_ptr_18a0::__end_ptr(&raw mut (*this).__layout_),
                 __args,
@@ -16321,10 +16325,10 @@ impl vector_Matcher_Node_ptr {
     #[inline]
     pub unsafe fn emplace_back_Matcher_Node_ptr(
         this: *mut Self,
-        __args: *mut Matcher<*mut Node, *mut Node>,
-    ) -> *mut Matcher<*mut Node, *mut Node> {
+        __args: *mut Matcher<*mut Node>,
+    ) -> *mut Matcher<*mut Node> {
         if Self::size(this) != Self::capacity(this) {
-            allocator_traits::<allocator_Matcher_Node_ptr>::construct_Matcher_Node_ptr_2f10(
+            allocator_traits_allocator_Matcher_Node_ptr::construct_Matcher_Node_ptr_2f10(
                 *__vector_layout_Matcher_Node_ptr_18a0::__alloc(&raw mut (*this).__layout_),
                 __vector_layout_Matcher_Node_ptr_18a0::__end_ptr(&raw mut (*this).__layout_),
                 __args,
@@ -16341,7 +16345,7 @@ impl vector_pair_string_string {
     #[inline]
     pub unsafe fn __Cr_ctor_initializer_list_pair_string_string_8eb35(
         this: *mut Self,
-        __il: initializer_list_pair_const_string_string,
+        __il: initializer_list<pair_const_string_const_string>,
     ) {
         (*this).__layout_ = __vector_layout_3c0c::new();
         Self::__init_with_size_13ec(this, __il.begin(), __il.end(), __il.size());
@@ -17102,8 +17106,8 @@ impl vector_Matcher_Node_ptr_ref {
             if __n > Self::max_size(this) {
                 Self::__Cr___throw_length_error_4a67f();
             }
-            rt::local!(v, __Cr___split_buffer_03b59<Matcher<*const *mut Node, *mut Node>>);
-            __Cr___split_buffer_03b59::<Matcher<*const *mut Node, *mut Node>>::__Cr_ctor_usize_usize_T_32af3(
+            rt::local!(v, __split_buffer_b19e);
+            __split_buffer_b19e::__Cr_ctor_usize_usize_T_32af3(
                 v,
                 __n,
                 Self::size(this),
@@ -17119,8 +17123,8 @@ impl vector_Matcher_Node_ptr_ref {
         this: *mut Self,
         __args: *mut Matcher<*const *mut Node, *mut Node>,
     ) -> *mut Matcher<*const *mut Node, *mut Node> {
-        rt::local!(v, __Cr___split_buffer_03b59<Matcher<*const *mut Node, *mut Node>>);
-        __Cr___split_buffer_03b59::<Matcher<*const *mut Node, *mut Node>>::__Cr_ctor_usize_usize_T_32af3(
+        rt::local!(v, __split_buffer_b19e);
+        __split_buffer_b19e::__Cr_ctor_usize_usize_T_32af3(
             v,
             Self::__Cr___recommend_usize_const_c7cfd(this, Self::size(this).wrapping_add(1)),
             Self::size(this),
@@ -17129,7 +17133,7 @@ impl vector_Matcher_Node_ptr_ref {
         let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_64df::end(v as *mut __split_buffer_size_layout_64df);
-        allocator_traits_allocator_Matcher_Node_ptr_ref::construct_bf79(
+        allocator_traits::<allocator_Matcher_Node_ptr_ref>::construct_bf79(
             *__vector_layout_fa22::__alloc(&raw mut (*this).__layout_),
             end,
             __args,
@@ -17146,7 +17150,7 @@ impl vector_Matcher_Node_ptr_ref {
         __args: *mut Matcher<*const *mut Node, *mut Node>,
     ) -> *mut Matcher<*const *mut Node, *mut Node> {
         if Self::size(this) != Self::capacity(this) {
-            allocator_traits_allocator_Matcher_Node_ptr_ref::construct_bf79(
+            allocator_traits::<allocator_Matcher_Node_ptr_ref>::construct_bf79(
                 *__vector_layout_fa22::__alloc(&raw mut (*this).__layout_),
                 __vector_layout_fa22::__end_ptr(&raw mut (*this).__layout_),
                 __args,
@@ -21570,9 +21574,12 @@ impl vector_ConstantOperand {
 
 impl vector_PersistentMap_i32_i32 {
     #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_Zone_ptr(this: *mut Self, __args: *mut Zone) -> *mut PersistentMap_i32_i32 {
-        rt::local!(v, __Cr___split_buffer_03b59<PersistentMap_i32_i32>);
-        __Cr___split_buffer_03b59::<PersistentMap_i32_i32>::__Cr_ctor_usize_usize_T_32af3(
+    pub unsafe fn __emplace_back_slow_path_Zone_ptr(
+        this: *mut Self,
+        __args: *mut Zone,
+    ) -> *mut compiler_PersistentMap_7814f<i32> {
+        rt::local!(v, __Cr___split_buffer_03b59<compiler_PersistentMap_7814f<i32>>);
+        __Cr___split_buffer_03b59::<compiler_PersistentMap_7814f<i32>>::__Cr_ctor_usize_usize_T_32af3(
             v,
             Self::__Cr___recommend_usize_const_c7cfd(this, Self::size(this).wrapping_add(1)),
             Self::size(this),
@@ -21581,14 +21588,14 @@ impl vector_PersistentMap_i32_i32 {
         let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_e74d::end(v as *mut __split_buffer_size_layout_e74d);
-        allocator_traits::<allocator<PersistentMap_i32_i32>>::construct_PersistentMap_i32_i32_Zone_ptr_0(
+        allocator_traits_allocator_PersistentMap_i32_i32::construct_PersistentMap_i32_i32_Zone_ptr_0(
             *__vector_layout_e5cb::__alloc(&raw mut (*this).__layout_),
             end,
             __args,
         );
         end = end.add(1);
         __split_buffer_size_layout_e74d::__set_sentinel(v as *mut __split_buffer_size_layout_e74d, end);
-        __vector_layout_e5cb::__Cr___relocate_T_1d32f::<__Cr___split_buffer_03b59<PersistentMap_i32_i32>>(
+        __vector_layout_e5cb::__Cr___relocate_T_1d32f::<__Cr___split_buffer_03b59<compiler_PersistentMap_7814f<i32>>>(
             &raw mut (*this).__layout_,
             v,
         );
@@ -21596,9 +21603,9 @@ impl vector_PersistentMap_i32_i32 {
     }
 
     #[inline]
-    pub unsafe fn emplace_back_Zone_ptr(this: *mut Self, __args: *mut Zone) -> *mut PersistentMap_i32_i32 {
+    pub unsafe fn emplace_back_Zone_ptr(this: *mut Self, __args: *mut Zone) -> *mut compiler_PersistentMap_7814f<i32> {
         if Self::size(this) != Self::capacity(this) {
-            allocator_traits::<allocator<PersistentMap_i32_i32>>::construct_PersistentMap_i32_i32_Zone_ptr_0(
+            allocator_traits_allocator_PersistentMap_i32_i32::construct_PersistentMap_i32_i32_Zone_ptr_0(
                 *__vector_layout_e5cb::__alloc(&raw mut (*this).__layout_),
                 __vector_layout_e5cb::__end_ptr(&raw mut (*this).__layout_),
                 __args,

@@ -15,7 +15,7 @@ use crate::src::compiler::backend::instruction::{
 };
 use crate::src::copies::lib::tuple::{op_eq_aa5d, tie_a4f4};
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{SmallZoneMap_MoveKey_Dummy_16, SmallZoneMap_MoveKey_usize_16, ZoneVector};
+use crate::src::zone::zone_containers::{SmallZoneMap, SmallZoneMap_MoveKey_Dummy_16, ZoneVector};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -509,8 +509,8 @@ impl MoveOptimizer {
         // has 16 elements or less. Hence use a `SmallMap` with inline storage and
         // fast linear search in the common case.
         // count
-        rt::local!(move_map, SmallZoneMap_MoveKey_usize_16);
-        SmallZoneMap_MoveKey_usize_16::internal_ctor_Zone_ptr_58df7(move_map, Self::local_zone(this));
+        rt::local!(move_map, SmallZoneMap<MoveKey, usize>);
+        <SmallZoneMap<MoveKey, usize>>::internal_ctor_Zone_ptr_58df7(move_map, Self::local_zone(this));
         let _move_map = rt::guard(move_map);
         let mut correct_counts: usize = 0;
         // Accumulate set of shared moves.

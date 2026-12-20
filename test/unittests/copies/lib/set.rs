@@ -31,12 +31,12 @@ use crate::lib::__tree::{
 use crate::lib::__utility::pair::pair;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::set::{
-    RuneRangeSet, __Cr_set_Node_ptr_85d80, multiset_Node_ptr, set_3e78, set_425b, set_AddressRegion_StartAddressLess,
+    RuneRangeSet, __Cr_set_Node_ptr_85d80, multiset, set_3e78, set_425b, set_AddressRegion_StartAddressLess,
     set_BasePage_ptr, set_NormalPage_ptr, set_OpIndex, set_Tagged_Smi, set_f32, set_f64, set_i16, set_i32,
     set_i32_less_i32_0a0e, set_i32_less_i32_ZoneIntAllocator, set_i64, set_i8, set_isize, set_string,
     set_string_LengthThenLex, set_u16, set_u32, set_u64, set_u8, set_usize, set_usize_less_usize_85da, set_void_ptr,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::address_region::{AddressRegion, AddressRegion_StartAddressLess};
 use crate::src::codegen::source_position_table::PositionTableEntry;
 use crate::src::compiler::backend::instruction::InstructionOperand;
@@ -407,9 +407,9 @@ impl set_OpIndex {
 
     #[inline]
     pub unsafe fn contains_OpIndex_ref(this: *const Self, __k: *const OpIndex) -> bool {
-        __Cr_op_ne_T_T_76893::<OpIndex, __Cr___tree_node_51565<OpIndex, OpIndex>>(
+        __Cr_op_ne_T_T_76893::<OpIndex, __Cr___tree_node_51565<OpIndex>>(
             Self::find_OpIndex_ref(this, __k),
-            Self::__Cr_end_const_3a711::<__Cr___tree_node_51565<OpIndex, OpIndex>>(this),
+            Self::__Cr_end_const_3a711::<__Cr___tree_node_51565<OpIndex>>(this),
         )
     }
 }
@@ -586,7 +586,7 @@ impl set_string_LengthThenLex {
     #[inline]
     pub unsafe fn __Cr_insert_string_ref_a2104(
         this: *mut Self,
-        __v: *mut string,
+        __v: *mut basic_string<i8>,
     ) -> pair<__tree_const_iterator_string_3d7e, bool> {
         pair::<__tree_const_iterator_string_3d7e, bool>::__Cr_new_T_185_989d9(
             __tree_string_0721::__Cr___emplace_unique_string_string_ref_1076_47733(&raw mut (*this).__tree_, __v),
@@ -632,9 +632,9 @@ impl set_Tagged_Smi {
 pub unsafe fn op_eq_i32_less_i32_allocator_i32(__x: *const set_i32, __y: *const set_i32) -> bool {
     set_i32::__Cr_size_const_35003(__x) == set_i32::__Cr_size_const_35003(__y)
         && equal_188d(
-            set_i32::__Cr_begin_const_c3da7::<__Cr___tree_node_51565<i32, i32>>(__x),
-            set_i32::__Cr_end_const_3a711::<__Cr___tree_node_51565<i32, i32>>(__x),
-            set_i32::__Cr_begin_const_c3da7::<__Cr___tree_node_51565<i32, i32>>(__y),
+            set_i32::__Cr_begin_const_c3da7::<__Cr___tree_node_51565<i32>>(__x),
+            set_i32::__Cr_end_const_3a711::<__Cr___tree_node_51565<i32>>(__x),
+            set_i32::__Cr_begin_const_c3da7::<__Cr___tree_node_51565<i32>>(__y),
         )
 }
 
@@ -658,12 +658,12 @@ pub unsafe fn op_eq_void_ptr_1aea(__x: *const set_void_ptr, __y: *const set_void
         )
 }
 
-impl rt::Destroy for multiset_Node_ptr {
+impl rt::Destroy for multiset<*mut Node> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut multiset_Node_ptr) { multiset_Node_ptr::__Cr_dtor_fe289(this) }
+    unsafe fn destroy(this: *mut multiset<*mut Node>) { <multiset<*mut Node>>::__Cr_dtor_fe289(this) }
 }
 
-impl multiset_Node_ptr {
+impl multiset<*mut Node> {
     /// construct/copy/destroy:
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
@@ -715,11 +715,11 @@ impl multiset_Node_ptr {
 }
 
 #[inline]
-pub unsafe fn op_eq_Node_ptr_b462(__x: *const multiset_Node_ptr, __y: *const multiset_Node_ptr) -> bool {
-    multiset_Node_ptr::size(__x) == multiset_Node_ptr::size(__y)
+pub unsafe fn op_eq_Node_ptr_b462(__x: *const multiset<*mut Node>, __y: *const multiset<*mut Node>) -> bool {
+    <multiset<*mut Node>>::size(__x) == <multiset<*mut Node>>::size(__y)
         && __Cr_equal_T_T_T_258_5e7bb::<Node>(
-            multiset_Node_ptr::begin_const(__x),
-            multiset_Node_ptr::end(__x),
-            multiset_Node_ptr::begin_const(__y),
+            <multiset<*mut Node>>::begin_const(__x),
+            <multiset<*mut Node>>::end(__x),
+            <multiset<*mut Node>>::begin_const(__y),
         )
 }

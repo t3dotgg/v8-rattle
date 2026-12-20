@@ -71,8 +71,8 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_Zone,
 };
 use crate::lib::__string::char_traits::{char_traits_i8, char_traits_u16};
-use crate::lib::__tree::{__tree_const_iterator_4338, __tree_node_0b6a};
-use crate::lib::__utility::pair::pair_fd39;
+use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_const_iterator_4338};
+use crate::lib::__utility::pair::{pair_const_string_CcTest_ptr, pair_fd39};
 use crate::lib::__vector::vector::vector_const_RegisterThreadedTest_ptr;
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::initializer_list::initializer_list;
@@ -80,10 +80,11 @@ use crate::lib::map::{__Cr_op_eq_T_T_70eaf, __Cr_op_ne_T_T_02a41, __map_const_it
 use crate::lib::source_location::source_location;
 use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8_3740, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, string,
-    strrchr_i8_ptr_i32_53531,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8_3740,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, strrchr_i8_ptr_i32_53531,
 };
 use crate::lib::string_view::basic_string_view;
+use crate::opaque::__value_type_string_CcTest_ptr;
 use crate::src::api::api::RegisterExtension;
 use crate::src::base::atomicops::{Relaxed_Load_i32, Relaxed_Store_i32};
 use crate::src::base::bounds::base_IsInRange_T_T_T_20_45e13;
@@ -175,7 +176,7 @@ impl CcTest {
     ) {
         (*this).callback_ = callback;
         (*this).initialize_ = initialize;
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             &raw mut (*this).custom_v8_flags_,
             if !custom_v8_flags.is_null() { custom_v8_flags } else { rt::EMPTY.as_ptr() },
             rt::zeroed!(allocator<i8>),
@@ -200,9 +201,9 @@ impl CcTest {
 
         if enabled {
             let it: pair_fd39 = {
-                rt::temp!(t_3, string);
-                rt::temp!(t_2, string);
-                rt::temp!(t_1, string);
+                rt::temp!(t_3, basic_string<i8>);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_1, basic_string<i8>);
                 map_string_CcTest_ptr::emplace_string_CcTest_ptr(
                     LazyInstanceImpl_e29e::base_Pointer_06aa0(g_cctests.p()),
                     {
@@ -212,7 +213,7 @@ impl CcTest {
                                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                     t_2.p(),
                                     {
-                                        string::ctor_0(t_3.p(), basename, rt::zeroed!(allocator<i8>));
+                                        <basic_string<i8>>::ctor_0(t_3.p(), basename, rt::zeroed!(allocator<i8>));
                                         t_3.live()
                                     },
                                     c"/".as_ptr(),
@@ -264,10 +265,10 @@ impl CcTest {
         let this_1 = platform.op_arrow();
         InitializeProcess(((**(this_1 as *const *const Platform_vtable)).GetPageAllocator)(this_1), 0);
         // Allow changing flags in cctests.
-        if !string::__Cr_empty_const_672c8(&raw const (*this).custom_v8_flags_) {
+        if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*this).custom_v8_flags_) {
             V8::SetFlagsFromString_usize(
-                string::__Cr_c_str_const_e0295(&raw const (*this).custom_v8_flags_),
-                string::__Cr_length_const_f9999(&raw const (*this).custom_v8_flags_),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*this).custom_v8_flags_),
+                <basic_string<i8>>::__Cr_length_const_f9999(&raw const (*this).custom_v8_flags_),
             );
         }
         // TODO(12887): Fix tests to avoid changing flag values after initialization.
@@ -378,11 +379,7 @@ impl CcTest {
 
     pub unsafe fn MakeName(str_: *const i8, suffix: i32) -> Handle<crate::src::objects::string::String_> {
         rt::local!(buffer, __Cr_array_b7f31<i8, 128>);
-        SNPrintF(
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<128>(buffer),
-            c"%s%d".as_ptr(),
-            rt::va!(str_, suffix),
-        );
+        SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<128>(buffer), c"%s%d".as_ptr(), rt::va!(str_, suffix));
         Self::MakeString(__Cr_array_b7f31::<i8, 128>::data(buffer))
     }
 
@@ -600,11 +597,23 @@ pub unsafe fn Optimize(
 pub unsafe fn PrintTestList() {
     let mut test_num: i32 = 0;
     let range_1 = LazyInstanceImpl_e29e::Get(g_cctests.p());
-    let mut begin_1 = map_string_CcTest_ptr::begin_const::<__tree_node_0b6a>(range_1);
-    let end_1 = map_string_CcTest_ptr::end_const::<__tree_node_0b6a>(range_1);
-    while __Cr_op_ne_T_T_02a41::<string, *mut CcTest, __tree_node_0b6a>(begin_1, end_1) {
+    let mut begin_1 = map_string_CcTest_ptr::begin_const::<
+        __Cr___tree_node_c55ed<__value_type_string_CcTest_ptr, pair_const_string_CcTest_ptr>,
+    >(range_1);
+    let end_1 = map_string_CcTest_ptr::end_const::<
+        __Cr___tree_node_c55ed<__value_type_string_CcTest_ptr, pair_const_string_CcTest_ptr>,
+    >(range_1);
+    while __Cr_op_ne_T_T_02a41::<
+        basic_string<i8>,
+        *mut CcTest,
+        __Cr___tree_node_c55ed<__value_type_string_CcTest_ptr, pair_const_string_CcTest_ptr>,
+    >(begin_1, end_1)
+    {
         let entry = __map_const_iterator::<__tree_const_iterator_4338>::__Cr_op_deref_const_ff0ab(&raw const begin_1);
-        rt::printf(c"**>Test: %s\n".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(&raw const (*entry).first)));
+        rt::printf(
+            c"**>Test: %s\n".as_ptr(),
+            rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*entry).first)),
+        );
         test_num = test_num.wrapping_add(1);
         __map_const_iterator::<__tree_const_iterator_4338>::op_inc(&raw mut begin_1);
     }
@@ -612,15 +621,15 @@ pub unsafe fn PrintTestList() {
 }
 
 pub unsafe fn main_(mut argc: i32, argv: *mut *mut i8) -> i32 {
-    let mut usage = rt::room!(string);
+    let mut usage = rt::room!(basic_string<i8>);
     {
-        rt::temp!(t_7, string);
-        rt::temp!(t_6, string);
-        rt::temp!(t_5, string);
-        rt::temp!(t_4, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, string);
-        rt::temp!(t_1, string);
+        rt::temp!(t_7, basic_string<i8>);
+        rt::temp!(t_6, basic_string<i8>);
+        rt::temp!(t_5, basic_string<i8>);
+        rt::temp!(t_4, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_1, basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
             t_1.p(),
             {
@@ -640,7 +649,7 @@ pub unsafe fn main_(mut argc: i32, argv: *mut *mut i8) -> i32 {
                                                     t_6.p(),
                                                     c"Usage: ".as_ptr(),
                                                     {
-                                                        string::ctor_0(
+                                                        <basic_string<i8>>::ctor_0(
                                                             t_7.p(),
                                                             *argv.add(0),
                                                             rt::zeroed!(allocator<i8>),
@@ -679,7 +688,10 @@ pub unsafe fn main_(mut argc: i32, argv: *mut *mut i8) -> i32 {
         &raw mut argc,
         argv,
         true,
-        FlagList_HelpOptions::new(FlagList_HelpOptions::kExit, string::__Cr_c_str_const_e0295(&raw const usage)),
+        FlagList_HelpOptions::new(
+            FlagList_HelpOptions::kExit,
+            <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const usage),
+        ),
     );
     let mut test_arg: *const i8 = std::ptr::null::<i8>();
     let mut i: i32 = 1;
@@ -714,9 +726,15 @@ pub unsafe fn main_(mut argc: i32, argv: *mut *mut i8) -> i32 {
         LazyInstanceImpl_e29e::Get(g_cctests.p()),
         &raw const test_arg,
     );
-    if __Cr_op_eq_T_T_70eaf::<string, *mut CcTest, __tree_node_0b6a>(
+    if __Cr_op_eq_T_T_70eaf::<
+        basic_string<i8>,
+        *mut CcTest,
+        __Cr___tree_node_c55ed<__value_type_string_CcTest_ptr, pair_const_string_CcTest_ptr>,
+    >(
         it,
-        map_string_CcTest_ptr::end_const::<__tree_node_0b6a>(LazyInstanceImpl_e29e::Get(g_cctests.p())),
+        map_string_CcTest_ptr::end_const::<
+            __Cr___tree_node_c55ed<__value_type_string_CcTest_ptr, pair_const_string_CcTest_ptr>,
+        >(LazyInstanceImpl_e29e::Get(g_cctests.p())),
     ) {
         rt::fprintf(*stderr.p(), c"ERROR: Did not find test %s.\n".as_ptr(), rt::va!(test_arg));
         return 1;
@@ -764,7 +782,7 @@ impl TestPlatform {
         this: *mut Self,
         isolate: *mut Isolate,
         priority: TaskPriority,
-    ) -> shared_ptr<TaskRunner, *mut TaskRunner> {
+    ) -> shared_ptr<TaskRunner> {
         let this_1 = CcTest::default_platform();
         ((**(this_1 as *const *const Platform_vtable)).GetForegroundTaskRunner)(this_1, isolate, priority)
     }
@@ -856,7 +874,7 @@ pub static kExtensionName: rt::Const<[*const i8; 3]> =
 pub struct CcTest {
     pub callback_: Option<unsafe fn()>,
     pub initialize_: bool,
-    pub custom_v8_flags_: string,
+    pub custom_v8_flags_: basic_string<i8>,
     pub test_platform_factory_: Option<unsafe fn() -> unique_ptr_TestPlatform>,
 }
 
@@ -867,7 +885,7 @@ impl rt::Destroy for CcTest {
 
 impl CcTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).custom_v8_flags_); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).custom_v8_flags_); }
 
     #[inline]
     pub unsafe fn isolate() -> *mut Isolate {
@@ -982,7 +1000,7 @@ impl ApiTestFuzzer {
     pub const SIXTH_PART: ApiTestFuzzer_PartOfTest = 5;
     pub const SEVENTH_PART: ApiTestFuzzer_PartOfTest = 6;
     pub const EIGHTH_PART: ApiTestFuzzer_PartOfTest = 7;
-    pub const LAST_PART: ApiTestFuzzer_PartOfTest = ApiTestFuzzer::EIGHTH_PART;
+    pub const LAST_PART: ApiTestFuzzer_PartOfTest = Self::EIGHTH_PART;
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, num: i32) {
@@ -1624,8 +1642,7 @@ pub struct TestPlatform_vtable {
     pub GetZeroSegmentSize: unsafe fn(*mut TestPlatform) -> usize,
     pub OnCriticalMemoryPressure: unsafe fn(*mut TestPlatform),
     pub NumberOfWorkerThreads: unsafe fn(*mut TestPlatform) -> i32,
-    pub GetForegroundTaskRunner:
-        unsafe fn(*mut TestPlatform, *mut Isolate, TaskPriority) -> shared_ptr<TaskRunner, *mut TaskRunner>,
+    pub GetForegroundTaskRunner: unsafe fn(*mut TestPlatform, *mut Isolate, TaskPriority) -> shared_ptr<TaskRunner>,
     pub IdleTasksEnabled: unsafe fn(*mut TestPlatform, *mut Isolate) -> bool,
     pub CreateBoostablePriorityScope: unsafe fn(*mut TestPlatform) -> unique_ptr_ScopedBoostablePriority,
     pub CreateBlockingScope: unsafe fn(*mut TestPlatform, BlockingType) -> unique_ptr_ScopedBlockingCall,

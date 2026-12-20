@@ -57,9 +57,7 @@ use crate::src::objects::code::Code;
 use crate::src::objects::compressed_slots::CompressedObjectSlot;
 use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::elements_kind::{PACKED_ELEMENTS, TERMINAL_FAST_ELEMENTS_KIND};
-use crate::src::objects::fixed_array::{
-    FixedArray, TaggedArrayBase_FixedArray_Object, TaggedArrayBase_bb52, TrustedFixedArray, kDefaultMode,
-};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, TaggedArrayBase_bb52, TrustedFixedArray, kDefaultMode};
 use crate::src::objects::fixed_array_base::{FixedArrayBase, TrustedFixedArrayBase};
 use crate::src::objects::heap_object::{HeapObject, IsFixedArray, IsJSArray, IsJSRegExp_Tagged_HeapObject};
 use crate::src::objects::hole::ExceptionHole;
@@ -85,8 +83,7 @@ use crate::src::objects::string::{
     String__Match_CaptureState,
 };
 use crate::src::objects::tagged::{
-    Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, Tagged_Union_ExceptionHole_String_, internal_Tagged_351e1,
-    internal_Tagged_c3d49,
+    Tagged_MaybeObject, Tagged_Object, Tagged_Union_ExceptionHole_String_, internal_Tagged_351e1, internal_Tagged_c3d49,
 };
 use crate::src::objects::trusted_object::TrustedObject;
 use crate::src::objects::union::{JSAny, Union_ExceptionHole_Null_FixedArray, internal_Union_e13b5};
@@ -130,7 +127,7 @@ pub unsafe fn GetArgcForReplaceCallable(num_captures: u32, has_named_captures: b
 /// search in the presence of duplicate group names).
 pub unsafe fn local_LookupNamedCapture_Lambda_enable_if_1_Lambda_Tagged_TrustedFixedArray_i32_ptr_59_e6d08(
     name_matches: MatchInfoBackedMatch_GetNamedCapture_Lambda,
-    capture_name_map: internal_Tagged_c3d49<TrustedFixedArray, Tagged_HeapObject>,
+    capture_name_map: internal_Tagged_c3d49<TrustedFixedArray>,
     index_in_out: *mut i32,
 ) -> i32 {
     let index_in_val = *index_in_out;
@@ -168,7 +165,7 @@ pub unsafe fn local_LookupNamedCapture_Lambda_enable_if_1_Lambda_Tagged_TrustedF
 
 pub unsafe fn local_LookupNamedCapture_Lambda_enable_if_1_Lambda_Tagged_TrustedFixedArray_i32_ptr_59_fb2ed(
     name_matches: CompiledReplacement_ParseReplacementPattern_Lambda<u16>,
-    capture_name_map: internal_Tagged_c3d49<TrustedFixedArray, Tagged_HeapObject>,
+    capture_name_map: internal_Tagged_c3d49<TrustedFixedArray>,
     index_in_out: *mut i32,
 ) -> i32 {
     let index_in_val = *index_in_out;
@@ -209,7 +206,7 @@ pub unsafe fn local_LookupNamedCapture_Lambda_enable_if_1_Lambda_Tagged_TrustedF
 
 pub unsafe fn local_LookupNamedCapture_Lambda_enable_if_1_Lambda_Tagged_TrustedFixedArray_i32_ptr_59_c8729(
     name_matches: CompiledReplacement_ParseReplacementPattern_Lambda<u8>,
-    capture_name_map: internal_Tagged_c3d49<TrustedFixedArray, Tagged_HeapObject>,
+    capture_name_map: internal_Tagged_c3d49<TrustedFixedArray>,
     index_in_out: *mut i32,
 ) -> i32 {
     let index_in_val = *index_in_out;
@@ -352,7 +349,7 @@ impl CompiledReplacement {
     pub unsafe fn ParseReplacementPattern_const_u8(
         this: *mut Self,
         characters: base_Vector_d161b<u8>,
-        capture_name_map: internal_Tagged_c3d49<TrustedFixedArray, Tagged_HeapObject>,
+        capture_name_map: internal_Tagged_c3d49<TrustedFixedArray>,
         capture_count: i32,
         subject_length: i32,
     ) -> bool {
@@ -545,7 +542,7 @@ impl CompiledReplacement {
     pub unsafe fn ParseReplacementPattern_const_u16(
         this: *mut Self,
         characters: base_Vector_d161b<u16>,
-        capture_name_map: internal_Tagged_c3d49<TrustedFixedArray, Tagged_HeapObject>,
+        capture_name_map: internal_Tagged_c3d49<TrustedFixedArray>,
         capture_count: i32,
         subject_length: i32,
     ) -> bool {
@@ -706,7 +703,7 @@ impl CompiledReplacement_ParseReplacementPattern_Lambda<u8> {
     #[inline]
     pub unsafe fn internal_call_Tagged_String__const_535bd(
         this: *const Self,
-        capture_name: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        capture_name: internal_Tagged_c3d49<String_>,
     ) -> bool {
         String_::IsEqualTo_0_u8(capture_name.op_arrow(), (*this).requested_name)
     }
@@ -716,7 +713,7 @@ impl CompiledReplacement_ParseReplacementPattern_Lambda<u16> {
     #[inline]
     pub unsafe fn internal_call_Tagged_String__const_69d15(
         this: *const Self,
-        capture_name: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        capture_name: internal_Tagged_c3d49<String_>,
     ) -> bool {
         String_::IsEqualTo_0_u16(capture_name.op_arrow(), (*this).requested_name)
     }
@@ -741,7 +738,7 @@ impl CompiledReplacement {
                 replacement.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 &raw const no_gc,
             );
-            let mut capture_name_map = internal_Tagged_c3d49::<TrustedFixedArray, Tagged_HeapObject>::new();
+            let mut capture_name_map = <internal_Tagged_c3d49<TrustedFixedArray>>::new();
             if capture_count > 0 {
                 // capture_count > 0 implies IrRegExpData. Since capture_count is in
                 // trusted space, this is not a SBXCHECK.
@@ -1007,8 +1004,8 @@ pub unsafe fn FindStringIndices_u16_u16(
 
 pub unsafe fn FindStringIndicesDispatch(
     isolate: *mut Isolate,
-    subject: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-    pattern: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    subject: internal_Tagged_c3d49<String_>,
+    pattern: internal_Tagged_c3d49<String_>,
     indices: *mut vector_i32,
     mut limit: u32,
     first_index: i32,
@@ -1153,10 +1150,9 @@ pub unsafe fn StringReplaceGlobalAtomRegExpWithString_SeqOneByteString(
         )
     };
     let mut untyped_res = DirectHandle::<SeqString>::new();
-    let isolate_2 = isolate;
     if !maybe_res.internal_To_T_const_289_0bbc7(&raw mut untyped_res) {
         return Tagged_Union_ExceptionHole_String_::internal_new_T_674_75701::<ExceptionHole>(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception(),
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception(),
         );
     }
     let result = internal_Cast_T_SourceLocation_520_cef79::<SeqString, SeqOneByteString>(
@@ -1260,10 +1256,9 @@ pub unsafe fn StringReplaceGlobalAtomRegExpWithString_SeqTwoByteString(
         )
     };
     let mut untyped_res = DirectHandle::<SeqString>::new();
-    let isolate_2 = isolate;
     if !maybe_res.internal_To_T_const_289_0bbc7(&raw mut untyped_res) {
         return Tagged_Union_ExceptionHole_String_::internal_new_T_674_75701::<ExceptionHole>(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception(),
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception(),
         );
     }
     let result = internal_Cast_T_SourceLocation_520_cef79::<SeqString, SeqTwoByteString>(
@@ -1446,10 +1441,9 @@ pub unsafe fn StringReplaceGlobalRegExpWithString(
         GlobalExecRunner::LastSuccessfulMatch(runner),
     );
     let mut result = DirectHandle::<String_>::new();
-    let isolate_2 = isolate;
     if !ReplacementStringBuilder::ToString(builder).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Union_ExceptionHole_String_::internal_new_T_674_75701::<ExceptionHole>(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception(),
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception(),
         );
     }
     Tagged_Union_ExceptionHole_String_::internal_new_T_674_418ab::<String_>(result.internal_op_deref_const_6bcd5())
@@ -1804,7 +1798,7 @@ pub unsafe fn __RT_impl_Runtime_StringSplit(args: Arguments<0>, isolate: *mut Is
     let _cmp = CmpLTImpl_i32_i32(0, pattern_length);
     rt::check!(_cmp, V8_Fatal, c"0 < pattern_length");
     if limit == 0xFFFFFFFF {
-        let mut last_match_cache_unused = internal_Tagged_c3d49::<FixedArray, Tagged_HeapObject>::new();
+        let mut last_match_cache_unused = <internal_Tagged_c3d49<FixedArray>>::new();
         let cached_answer = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
             ResultsCache::Lookup(
                 Isolate::heap(isolate),
@@ -1870,15 +1864,14 @@ pub unsafe fn __RT_impl_Runtime_StringSplit(args: Arguments<0>, isolate: *mut Is
         isolate,
     );
     if part_count == 1 && *vector_i32::__Cr_at_usize_ca7ed(indices, 0) == subject_length {
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            elements.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            elements.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             0,
             Tagged_Object::new_TaggedImpl_1_usize(subject.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
         );
     } else {
         let mut part_start: i32 = 0;
-        let for_with_handle_isolate = isolate;
         let mut i: i32 = 0;
         let mut should_exit = i >= part_count;
         let mut for_with_handle_limit = i.wrapping_add(1024);
@@ -1887,7 +1880,7 @@ pub unsafe fn __RT_impl_Runtime_StringSplit(args: Arguments<0>, isolate: *mut Is
             true
         } {
             {
-                let _loop_scope = rt::scoped(HandleScope::new(for_with_handle_isolate));
+                let _loop_scope = rt::scoped(HandleScope::new(isolate));
                 while i < part_count
                     && (i < for_with_handle_limit || {
                         should_exit = false;
@@ -1901,9 +1894,9 @@ pub unsafe fn __RT_impl_Runtime_StringSplit(args: Arguments<0>, isolate: *mut Is
                         part_start as u32,
                         part_end as u32,
                     ));
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                         elements.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *mut TaggedArrayBase_FixedArray_Object,
+                            as *mut TaggedArrayBase<FixedArray, Object>,
                         i as u32,
                         Tagged_Object::new_TaggedImpl_1_usize(substring.internal_op_deref_const_6bcd5().base.base),
                         kDefaultMode,
@@ -2345,7 +2338,7 @@ pub struct MatchInfoBackedMatch_GetNamedCapture_Lambda {
 
 impl MatchInfoBackedMatch_GetNamedCapture_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, capture_name: internal_Tagged_c3d49<String_, Tagged_HeapObject>) -> bool {
+    pub unsafe fn call(this: *const Self, capture_name: internal_Tagged_c3d49<String_>) -> bool {
         String_::Equals(capture_name.op_arrow(), (*this).name.internal_op_deref_const_6bcd5())
     }
 }
@@ -2669,8 +2662,8 @@ pub unsafe fn CopyMatches(
     ));
     for i in 0..length {
         // Subject slices are encoded as smis; only matches carry captures.
-        if !IsJSArray(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            copy.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        if !IsJSArray(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            copy.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             i,
         )) {
             continue;
@@ -2679,9 +2672,9 @@ pub unsafe fn CopyMatches(
             internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, FixedArray>(
                 JSObject::elements(
                     internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSArray>(
-                        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                             copy.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                as *const TaggedArrayBase_FixedArray_Object,
+                                as *const TaggedArrayBase<FixedArray, Object>,
                             i,
                         ),
                         SourceLocation::CurrentIfDebug(),
@@ -2708,9 +2701,9 @@ pub unsafe fn CopyMatches(
         .wrapping_sub(1);
         let groups = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
             internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSObject>(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     new_elements.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     groups_index,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -2721,9 +2714,9 @@ pub unsafe fn CopyMatches(
             Isolate::factory(isolate),
             groups,
         ));
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
             new_elements.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *mut TaggedArrayBase_FixedArray_Object,
+                as *mut TaggedArrayBase<FixedArray, Object>,
             groups_index,
             Tagged_Object::new_TaggedImpl_1_usize(groups_copy.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
@@ -2734,8 +2727,8 @@ pub unsafe fn CopyMatches(
             TERMINAL_FAST_ELEMENTS_KIND,
             allocation_type::kYoung,
         ));
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            copy.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            copy.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             i,
             Tagged_Object::new_TaggedImpl_1_usize(new_match.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
@@ -2747,15 +2740,15 @@ pub unsafe fn CopyMatches(
 /// Returns whether the argument arrays in the cached {matches} were created in
 /// {native_context}.
 pub unsafe fn CachedMatchesBelongTo(
-    matches: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
-    native_context: internal_Tagged_c3d49<NativeContext, Tagged_HeapObject>,
+    matches: internal_Tagged_c3d49<FixedArray>,
+    native_context: internal_Tagged_c3d49<NativeContext>,
 ) -> bool {
     let length = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
         matches.op_arrow() as *const FixedArrayBase,
     ));
     for i in 0..length {
-        let match_ = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            matches.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        let match_ = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            matches.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             i,
         );
         if !IsJSArray(match_) {
@@ -2784,7 +2777,7 @@ pub unsafe fn SearchRegExpMultiple_0(
     regexp: DirectHandle<JSRegExp>,
     regexp_data: DirectHandle<RegExpData>,
     last_match_array: DirectHandle<RegExpMatchInfo>,
-) -> internal_Tagged_351e1<Union_ExceptionHole_Null_FixedArray, Tagged_HeapObject> {
+) -> internal_Tagged_351e1<Union_ExceptionHole_Null_FixedArray> {
     // Force tier up to native code for global replaces. The global replace is
     // implemented differently for native code and bytecode execution, where the
     // native code expects an array to store all the matches, and the bytecode
@@ -2818,7 +2811,7 @@ pub unsafe fn SearchRegExpMultiple_0(
     let re_data = DirectHandle::<IrRegExpData>::new();
     let has_named_captures = false;
     if subject_length > SearchRegExpMultiple_kMinLengthToCache {
-        let mut last_match_cache = internal_Tagged_c3d49::<FixedArray, Tagged_HeapObject>::new();
+        let mut last_match_cache = <internal_Tagged_c3d49<FixedArray>>::new();
         let cached_answer = ResultsCache::Lookup(
             Isolate::heap(isolate),
             subject.internal_op_deref_const_6bcd5(),
@@ -2844,8 +2837,8 @@ pub unsafe fn SearchRegExpMultiple_0(
                 let raw_last_match = last_match.get();
                 for i in 0..capture_registers {
                     *raw_last_match.offset(i as isize) =
-                        Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                            last_match_cache.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                        Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                            last_match_cache.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                             i as u32,
                         ));
                 }
@@ -2854,7 +2847,9 @@ pub unsafe fn SearchRegExpMultiple_0(
                 // The cache FixedArray is a COW-array and we need to return a copy.
                 let copied_fixed_array = CopyMatches(isolate, cached_fixed_array, has_named_captures, capture_count);
                 RegExp::SetLastMatchInfo(isolate, last_match_array, subject, capture_count, raw_last_match);
-                return internal_Tagged_351e1::<Union_ExceptionHole_Null_FixedArray, Tagged_HeapObject>::internal_new_T_674_418ab::<FixedArray>(copied_fixed_array.internal_op_deref_const_6bcd5());
+                return <internal_Tagged_351e1<Union_ExceptionHole_Null_FixedArray>>::internal_new_T_674_418ab::<
+                    FixedArray,
+                >(copied_fixed_array.internal_op_deref_const_6bcd5());
             }
         }
     }
@@ -2870,7 +2865,9 @@ pub unsafe fn SearchRegExpMultiple_0(
     );
     let _runner = rt::guard(runner);
     if GlobalExecRunner::HasException(runner) {
-        return internal_Tagged_351e1::<Union_ExceptionHole_Null_FixedArray, Tagged_HeapObject>::internal_new_T_674_75701::<ExceptionHole>(ReadOnlyRoots::new_Isolate_ptr(isolate).exception());
+        return <internal_Tagged_351e1<Union_ExceptionHole_Null_FixedArray>>::internal_new_T_674_75701::<ExceptionHole>(
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception(),
+        );
     }
     let mut builder = FixedArrayBuilder::Lazy(isolate);
     // Position to search from.
@@ -2927,7 +2924,9 @@ pub unsafe fn SearchRegExpMultiple_0(
         }
     }
     if GlobalExecRunner::HasException(runner) {
-        return internal_Tagged_351e1::<Union_ExceptionHole_Null_FixedArray, Tagged_HeapObject>::internal_new_T_674_75701::<ExceptionHole>(ReadOnlyRoots::new_Isolate_ptr(isolate).exception());
+        return <internal_Tagged_351e1<Union_ExceptionHole_Null_FixedArray>>::internal_new_T_674_75701::<ExceptionHole>(
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception(),
+        );
     }
     if match_start >= 0 {
         // Finished matching, with at least one match.
@@ -2958,9 +2957,9 @@ pub unsafe fn SearchRegExpMultiple_0(
             );
             let mut last_match = GlobalExecRunner::LastSuccessfulMatch(runner);
             for i in 0..capture_registers {
-                TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
                     last_match_cache.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     i as u32,
                     Smi::FromInt(*last_match.offset(i as isize)),
                 );
@@ -2990,12 +2989,12 @@ pub unsafe fn SearchRegExpMultiple_0(
                 ResultsCache::REGEXP_MULTIPLE_INDICES,
             );
         }
-        internal_Tagged_351e1::<Union_ExceptionHole_Null_FixedArray, Tagged_HeapObject>::internal_new_T_674_418ab::<
-            FixedArray,
-        >(FixedArrayBuilder::array(&raw mut builder).internal_op_deref_const_6bcd5())
+        <internal_Tagged_351e1<Union_ExceptionHole_Null_FixedArray>>::internal_new_T_674_418ab::<FixedArray>(
+            FixedArrayBuilder::array(&raw mut builder).internal_op_deref_const_6bcd5(),
+        )
     } else {
         // No matches at all.
-        internal_Tagged_351e1::<Union_ExceptionHole_Null_FixedArray, Tagged_HeapObject>::internal_new_T_674_75701::<Null>(
+        <internal_Tagged_351e1<Union_ExceptionHole_Null_FixedArray>>::internal_new_T_674_75701::<Null>(
             ReadOnlyRoots::new_Isolate_ptr(isolate).null_value(),
         )
     }
@@ -3007,7 +3006,7 @@ pub unsafe fn SearchRegExpMultiple_1(
     regexp: DirectHandle<JSRegExp>,
     regexp_data: DirectHandle<RegExpData>,
     last_match_array: DirectHandle<RegExpMatchInfo>,
-) -> internal_Tagged_351e1<Union_ExceptionHole_Null_FixedArray, Tagged_HeapObject> {
+) -> internal_Tagged_351e1<Union_ExceptionHole_Null_FixedArray> {
     // Force tier up to native code for global replaces. The global replace is
     // implemented differently for native code and bytecode execution, where the
     // native code expects an array to store all the matches, and the bytecode
@@ -3045,7 +3044,7 @@ pub unsafe fn SearchRegExpMultiple_1(
     let has_named_captures =
         IrRegExpData::has_capture_name_map(re_data.op_arrow().internal_op_arrow_const_e867b().op_arrow());
     if subject_length > SearchRegExpMultiple_kMinLengthToCache {
-        let mut last_match_cache = internal_Tagged_c3d49::<FixedArray, Tagged_HeapObject>::new();
+        let mut last_match_cache = <internal_Tagged_c3d49<FixedArray>>::new();
         let cached_answer = ResultsCache::Lookup(
             Isolate::heap(isolate),
             subject.internal_op_deref_const_6bcd5(),
@@ -3071,8 +3070,8 @@ pub unsafe fn SearchRegExpMultiple_1(
                 let raw_last_match = last_match.get();
                 for i in 0..capture_registers {
                     *raw_last_match.offset(i as isize) =
-                        Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                            last_match_cache.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                        Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                            last_match_cache.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                             i as u32,
                         ));
                 }
@@ -3081,7 +3080,9 @@ pub unsafe fn SearchRegExpMultiple_1(
                 // The cache FixedArray is a COW-array and we need to return a copy.
                 let copied_fixed_array = CopyMatches(isolate, cached_fixed_array, has_named_captures, capture_count);
                 RegExp::SetLastMatchInfo(isolate, last_match_array, subject, capture_count, raw_last_match);
-                return internal_Tagged_351e1::<Union_ExceptionHole_Null_FixedArray, Tagged_HeapObject>::internal_new_T_674_418ab::<FixedArray>(copied_fixed_array.internal_op_deref_const_6bcd5());
+                return <internal_Tagged_351e1<Union_ExceptionHole_Null_FixedArray>>::internal_new_T_674_418ab::<
+                    FixedArray,
+                >(copied_fixed_array.internal_op_deref_const_6bcd5());
             }
         }
     }
@@ -3097,7 +3098,9 @@ pub unsafe fn SearchRegExpMultiple_1(
     );
     let _runner = rt::guard(runner);
     if GlobalExecRunner::HasException(runner) {
-        return internal_Tagged_351e1::<Union_ExceptionHole_Null_FixedArray, Tagged_HeapObject>::internal_new_T_674_75701::<ExceptionHole>(ReadOnlyRoots::new_Isolate_ptr(isolate).exception());
+        return <internal_Tagged_351e1<Union_ExceptionHole_Null_FixedArray>>::internal_new_T_674_75701::<ExceptionHole>(
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception(),
+        );
     }
     let mut builder = FixedArrayBuilder::Lazy(isolate);
     // Position to search from.
@@ -3162,9 +3165,9 @@ pub unsafe fn SearchRegExpMultiple_1(
                 ),
             );
             let mut cursor: i32 = 0;
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 elements.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_FixedArray_Object,
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 cursor as u32,
                 Tagged_Object::new_TaggedImpl_1_usize(match_.internal_op_deref_const_6bcd5().base.base),
                 kDefaultMode,
@@ -3181,18 +3184,18 @@ pub unsafe fn SearchRegExpMultiple_1(
                         start as u32,
                         end as u32,
                     );
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                         elements.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *mut TaggedArrayBase_FixedArray_Object,
+                            as *mut TaggedArrayBase<FixedArray, Object>,
                         cursor as u32,
                         Tagged_Object::new_TaggedImpl_1_usize(substring.internal_op_deref_const_6bcd5().base.base),
                         kDefaultMode,
                     );
                     cursor = cursor.wrapping_add(1);
                 } else {
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                         elements.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *mut TaggedArrayBase_FixedArray_Object,
+                            as *mut TaggedArrayBase<FixedArray, Object>,
                         cursor as u32,
                         Tagged_Object::new_TaggedImpl_1_usize(
                             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base,
@@ -3203,16 +3206,16 @@ pub unsafe fn SearchRegExpMultiple_1(
                 }
                 i = i.wrapping_add(1);
             }
-            TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
                 elements.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_FixedArray_Object,
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 cursor as u32,
                 Smi::FromInt(match_start),
             );
             cursor = cursor.wrapping_add(1);
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 elements.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_FixedArray_Object,
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 cursor as u32,
                 Tagged_Object::new_TaggedImpl_1_usize(subject.internal_op_deref_const_6bcd5().base.base),
                 kDefaultMode,
@@ -3220,9 +3223,9 @@ pub unsafe fn SearchRegExpMultiple_1(
             cursor = cursor.wrapping_add(1);
             if has_named_captures {
                 let groups = local_ConstructNamedCaptureGroupsObject_Lambda_void_Isolate_ptr_DirectHandle_TrustedFixedArray_Lamb_506fb(isolate, capture_map, &SearchRegExpMultiple_1_Lambda { elements });
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     elements.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     cursor as u32,
                     Tagged_Object::new_TaggedImpl_1_usize(groups.internal_op_deref_const_6bcd5().base.base),
                     kDefaultMode,
@@ -3246,7 +3249,9 @@ pub unsafe fn SearchRegExpMultiple_1(
         }
     }
     if GlobalExecRunner::HasException(runner) {
-        return internal_Tagged_351e1::<Union_ExceptionHole_Null_FixedArray, Tagged_HeapObject>::internal_new_T_674_75701::<ExceptionHole>(ReadOnlyRoots::new_Isolate_ptr(isolate).exception());
+        return <internal_Tagged_351e1<Union_ExceptionHole_Null_FixedArray>>::internal_new_T_674_75701::<ExceptionHole>(
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception(),
+        );
     }
     if match_start >= 0 {
         // Finished matching, with at least one match.
@@ -3277,9 +3282,9 @@ pub unsafe fn SearchRegExpMultiple_1(
             );
             let mut last_match = GlobalExecRunner::LastSuccessfulMatch(runner);
             for i in 0..capture_registers {
-                TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
                     last_match_cache.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     i as u32,
                     Smi::FromInt(*last_match.offset(i as isize)),
                 );
@@ -3309,12 +3314,12 @@ pub unsafe fn SearchRegExpMultiple_1(
                 ResultsCache::REGEXP_MULTIPLE_INDICES,
             );
         }
-        internal_Tagged_351e1::<Union_ExceptionHole_Null_FixedArray, Tagged_HeapObject>::internal_new_T_674_418ab::<
-            FixedArray,
-        >(FixedArrayBuilder::array(&raw mut builder).internal_op_deref_const_6bcd5())
+        <internal_Tagged_351e1<Union_ExceptionHole_Null_FixedArray>>::internal_new_T_674_418ab::<FixedArray>(
+            FixedArrayBuilder::array(&raw mut builder).internal_op_deref_const_6bcd5(),
+        )
     } else {
         // No matches at all.
-        internal_Tagged_351e1::<Union_ExceptionHole_Null_FixedArray, Tagged_HeapObject>::internal_new_T_674_75701::<Null>(
+        <internal_Tagged_351e1<Union_ExceptionHole_Null_FixedArray>>::internal_new_T_674_75701::<Null>(
             ReadOnlyRoots::new_Isolate_ptr(isolate).null_value(),
         )
     }
@@ -3334,9 +3339,9 @@ pub struct SearchRegExpMultiple_1_Lambda {
 impl SearchRegExpMultiple_1_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, ix: i32) -> Tagged_Object {
-        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
             (*this).elements.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *const TaggedArrayBase_FixedArray_Object,
+                as *const TaggedArrayBase<FixedArray, Object>,
             ix as u32,
         )
     }
@@ -3559,7 +3564,7 @@ pub unsafe fn __RT_impl_Runtime_RegExpExecMultiple(args: Arguments<0>, isolate: 
         V8_Fatal,
         c"regexp->flags() & JSRegExp::kGlobal"
     );
-    let result: internal_Tagged_351e1<Union_ExceptionHole_Null_FixedArray, Tagged_HeapObject> =
+    let result: internal_Tagged_351e1<Union_ExceptionHole_Null_FixedArray> =
         if RegExpData::capture_count(regexp_data.op_arrow().internal_op_arrow_const_e867b().op_arrow()) == 0 {
             SearchRegExpMultiple_0(isolate, subject, regexp, regexp_data, last_match_info)
         } else {
@@ -3606,10 +3611,9 @@ pub unsafe fn __RT_impl_Runtime_StringReplaceNonGlobalRegExpWithFunction(
             JSRegExp::last_index(regexp.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             isolate,
         );
-        let isolate_2 = isolate;
         if !Object::ToLength(isolate, last_index_obj).internal_To_T_const_85_50569(&raw mut last_index_obj) {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
         last_index = PositiveNumberToUint32(last_index_obj.internal_op_deref_const_1a7e3());
@@ -3621,12 +3625,11 @@ pub unsafe fn __RT_impl_Runtime_StringReplaceNonGlobalRegExpWithFunction(
     // A lastIndex exceeding the string length always returns null (signalling
     // failure) in RegExpBuiltinExec, thus we can skip the call.
     if last_index <= String_::length(subject.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
-        let isolate_3 = isolate;
         if !RegExp::Exec_Single(isolate, regexp, subject, last_index as i32, last_match_info)
             .internal_To_T_const_289_0bbc7(&raw mut match_indices_obj)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
     }
@@ -3681,11 +3684,10 @@ pub unsafe fn __RT_impl_Runtime_StringReplaceNonGlobalRegExpWithFunction(
     }
     let argc = GetArgcForReplaceCallable(m as u32, has_named_captures);
     if argc == u32::MAX {
-        let isolate_4 = isolate;
         return Isolate::Throw(
-            isolate_4,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewRangeError(Isolate::factory(isolate_4), message_template::kTooManyArguments)
+                Factory::NewRangeError(Isolate::factory(isolate), message_template::kTooManyArguments)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -3737,7 +3739,6 @@ pub unsafe fn __RT_impl_Runtime_StringReplaceNonGlobalRegExpWithFunction(
         cursor = cursor.wrapping_add(1);
     }
     let mut replacement_obj = DirectHandle::<Object>::new();
-    let isolate_5 = isolate;
     if !Execution::Call(
         isolate,
         DirectHandle::<Object>::new_T_669::<JSReceiver>(replace_obj),
@@ -3749,16 +3750,15 @@ pub unsafe fn __RT_impl_Runtime_StringReplaceNonGlobalRegExpWithFunction(
     .internal_To_T_const_85_50569(&raw mut replacement_obj)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_5).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     let mut replacement = DirectHandle::<String_>::new();
-    let isolate_6 = isolate;
     if !Object::ToString_Object_DirectHandle(isolate, replacement_obj)
         .internal_To_T_const_289_0bbc7(&raw mut replacement)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_6).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     IncrementalStringBuilder::AppendString_DirectHandle_String_(builder, replacement);
@@ -3772,10 +3772,9 @@ pub unsafe fn __RT_impl_Runtime_StringReplaceNonGlobalRegExpWithFunction(
         ),
     );
     let mut result = DirectHandle::<String_>::new();
-    let isolate_7 = isolate;
     if !IncrementalStringBuilder::Finish(builder, kThrowOnError).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_7).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
@@ -3848,17 +3847,15 @@ pub unsafe fn __RT_impl_Runtime_RegExpSplit(args: Arguments<0>, isolate: *mut Is
     let factory = Isolate::factory(isolate);
     let regexp_fun = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::regexp_function(isolate));
     let mut ctor = DirectHandle::<Object>::new();
-    let isolate_2 = isolate;
     if !Object::SpeciesConstructor(isolate, recv, regexp_fun).internal_To_T_const_289_0bbc7(&raw mut ctor) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     if !ctor.is_identical_to_711::<JSFunction>(regexp_fun) {
         Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kRegExpCustomSpecies);
     }
     let mut flags_obj = DirectHandle::<Object>::new();
-    let isolate_3 = isolate;
     if !JSReceiver::GetProperty_DirectHandle_Name(
         isolate,
         recv,
@@ -3869,14 +3866,13 @@ pub unsafe fn __RT_impl_Runtime_RegExpSplit(args: Arguments<0>, isolate: *mut Is
     .internal_To_T_const_85_50569(&raw mut flags_obj)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     let mut flags = DirectHandle::<String_>::new();
-    let isolate_4 = isolate;
     if !Object::ToString_Object_DirectHandle(isolate, flags_obj).internal_To_T_const_289_0bbc7(&raw mut flags) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     let u_str = DirectHandle::<String_>::internal_new_T_674_f08ef(
@@ -3901,9 +3897,8 @@ pub unsafe fn __RT_impl_Runtime_RegExpSplit(args: Arguments<0>, isolate: *mut Is
     let sticky = String_::IndexOf(isolate, flags, y_str, 0) >= 0;
     let mut new_flags = flags;
     if !sticky {
-        let isolate_5 = isolate;
         if !FactoryBase::<Factory>::internal_NewConsString_DirectHandle_DirectHandle_String__DirectHandle_String__Alloc_b479e(factory as *mut FactoryBase<Factory>, flags, y_str, allocation_type::kYoung).internal_To_T_const_289_0bbc7(&raw mut new_flags) {
-            return Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate_5).exception().base.base.base);
+            return Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base);
         }
     }
     let mut ctor_args = array_DirectHandle_Object_2 {
@@ -3913,7 +3908,6 @@ pub unsafe fn __RT_impl_Runtime_RegExpSplit(args: Arguments<0>, isolate: *mut Is
         ],
     };
     let mut splitter_obj = DirectHandle::<Object>::new();
-    let isolate_6 = isolate;
     if !Execution::New(
         isolate,
         ctor,
@@ -3922,7 +3916,7 @@ pub unsafe fn __RT_impl_Runtime_RegExpSplit(args: Arguments<0>, isolate: *mut Is
     .internal_To_T_const_289_76f8d::<Object>(&raw mut splitter_obj)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_6).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     let splitter =
@@ -3945,10 +3939,9 @@ pub unsafe fn __RT_impl_Runtime_RegExpSplit(args: Arguments<0>, isolate: *mut Is
         Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kRegExpMatcherFlagsMismatch);
     }
     let mut limit: u32 = 0;
-    let isolate_7 = isolate;
     if ToUint32(isolate, limit_obj, &raw mut limit).IsEmpty() {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_7).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     let length = String_::length(string.op_arrow().internal_op_arrow_const_e867b().op_arrow());
@@ -3962,7 +3955,6 @@ pub unsafe fn __RT_impl_Runtime_RegExpSplit(args: Arguments<0>, isolate: *mut Is
     }
     if length == 0 {
         let mut result = DirectHandle::<Object>::new();
-        let isolate_8 = isolate;
         if !Utils::RegExpExec(
             isolate,
             splitter,
@@ -3974,7 +3966,7 @@ pub unsafe fn __RT_impl_Runtime_RegExpSplit(args: Arguments<0>, isolate: *mut Is
         .internal_To_T_const_289_76f8d::<Object>(&raw mut result)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_8).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
         if !IsNull(result.internal_op_deref_const_1a7e3()) {
@@ -3993,8 +3985,8 @@ pub unsafe fn __RT_impl_Runtime_RegExpSplit(args: Arguments<0>, isolate: *mut Is
                 AllocationHint::new(),
             ),
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            elems.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            elems.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             0,
             Tagged_Object::new_TaggedImpl_1_usize(string.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
@@ -4022,14 +4014,12 @@ pub unsafe fn __RT_impl_Runtime_RegExpSplit(args: Arguments<0>, isolate: *mut Is
     let mut string_index: u32 = 0;
     let mut prev_string_index: u32 = 0;
     while string_index < length {
-        let isolate_9 = isolate;
         if Utils::SetLastIndex(isolate, splitter, string_index as usize).IsEmpty() {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_9).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
         let mut result = DirectHandle::<JSAny>::new();
-        let isolate_10 = isolate;
         if !Utils::RegExpExec(
             isolate,
             splitter,
@@ -4041,7 +4031,7 @@ pub unsafe fn __RT_impl_Runtime_RegExpSplit(args: Arguments<0>, isolate: *mut Is
         .internal_To_T_const_289_0bbc7(&raw mut result)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_10).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
         if IsNull(result.internal_op_deref_const_8c205().base) {
@@ -4051,16 +4041,14 @@ pub unsafe fn __RT_impl_Runtime_RegExpSplit(args: Arguments<0>, isolate: *mut Is
             continue;
         }
         let mut last_index_obj = DirectHandle::<Object>::new();
-        let isolate_11 = isolate;
         if !Utils::GetLastIndex(isolate, splitter).internal_To_T_const_289_0bbc7(&raw mut last_index_obj) {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_11).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
-        let isolate_12 = isolate;
         if !Object::ToLength(isolate, last_index_obj).internal_To_T_const_85_50569(&raw mut last_index_obj) {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_12).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
         let end = PositiveNumberToUint32(last_index_obj.internal_op_deref_const_1a7e3()).min(length);
@@ -4085,7 +4073,6 @@ pub unsafe fn __RT_impl_Runtime_RegExpSplit(args: Arguments<0>, isolate: *mut Is
         }
         prev_string_index = end;
         let mut num_captures_obj = DirectHandle::<Object>::new();
-        let isolate_13 = isolate;
         if !Object::GetProperty_Isolate_ptr(
             isolate,
             result,
@@ -4098,22 +4085,20 @@ pub unsafe fn __RT_impl_Runtime_RegExpSplit(args: Arguments<0>, isolate: *mut Is
         .internal_To_T_const_85_50569(&raw mut num_captures_obj)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_13).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
-        let isolate_14 = isolate;
         if !Object::ToLength(isolate, num_captures_obj).internal_To_T_const_85_50569(&raw mut num_captures_obj) {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_14).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
         let num_captures = PositiveNumberToUint32(num_captures_obj.internal_op_deref_const_1a7e3());
         for i in 1..num_captures {
             let mut capture = DirectHandle::<Object>::new();
-            let isolate_15 = isolate;
             if !Object::GetElement(isolate, result, i).internal_To_T_const_85_50569(&raw mut capture) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate_15).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                 );
             }
             elems = FixedArray::SetAndGrow_DirectHandle_DirectHandle_Object(isolate, elems, num_elems, capture);
@@ -4201,10 +4186,9 @@ pub unsafe fn __RT_impl_Runtime_RegExpReplaceRT(args: Arguments<0>, isolate: *mu
     let functional_replace = IsCallable(replace_obj.internal_op_deref_const_1a7e3());
     let mut replace = DirectHandle::<String_>::new();
     if !functional_replace {
-        let isolate_2 = isolate;
         if !Object::ToString_Object_DirectHandle(isolate, replace_obj).internal_To_T_const_289_0bbc7(&raw mut replace) {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
     }
@@ -4214,7 +4198,6 @@ pub unsafe fn __RT_impl_Runtime_RegExpReplaceRT(args: Arguments<0>, isolate: *mu
         // regexp and functional replace should be fully handled in CSA code.
         rt::check!(!functional_replace, V8_Fatal, c"!functional_replace");
         let mut result = DirectHandle::<Object>::new();
-        let isolate_3 = isolate;
         if !RegExpReplace(
             isolate,
             internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSRegExp>(recv, SourceLocation::CurrentIfDebug()),
@@ -4224,7 +4207,7 @@ pub unsafe fn __RT_impl_Runtime_RegExpReplaceRT(args: Arguments<0>, isolate: *mu
         .internal_To_T_const_289_76f8d::<Object>(&raw mut result)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
         return result.internal_op_deref_const_1a7e3();
@@ -4233,7 +4216,6 @@ pub unsafe fn __RT_impl_Runtime_RegExpReplaceRT(args: Arguments<0>, isolate: *mu
     let mut fullUnicode = false;
     let mut flags_obj = DirectHandle::<Object>::new();
     let mut flag_str = DirectHandle::<String_>::new();
-    let isolate_4 = isolate;
     if !JSReceiver::GetProperty_DirectHandle_Name(
         isolate,
         recv,
@@ -4244,16 +4226,15 @@ pub unsafe fn __RT_impl_Runtime_RegExpReplaceRT(args: Arguments<0>, isolate: *mu
     .internal_To_T_const_85_50569(&raw mut flags_obj)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     // 7. Let flags be ? ToString(? Get(rx, "flags")).
     // 8. If flags contains "g", let global be true. Otherwise, let global be
     // false.
-    let isolate_5 = isolate;
     if !Object::ToString_Object_DirectHandle(isolate, flags_obj).internal_To_T_const_289_0bbc7(&raw mut flag_str) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_5).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     flag_str = String_::Flatten_String__DirectHandle(isolate, flag_str, allocation_type::kYoung);
@@ -4275,10 +4256,9 @@ pub unsafe fn __RT_impl_Runtime_RegExpReplaceRT(args: Arguments<0>, isolate: *mu
         }
     }
     if global {
-        let isolate_6 = isolate;
         if Utils::SetLastIndex(isolate, recv, 0).IsEmpty() {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_6).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
     }
@@ -4290,7 +4270,6 @@ pub unsafe fn __RT_impl_Runtime_RegExpReplaceRT(args: Arguments<0>, isolate: *mu
         {
             let mut inner_scope = HandleScope::new(isolate);
             let _inner_scope = rt::guard(&raw mut inner_scope);
-            let isolate_7 = isolate;
             if !Utils::RegExpExec(
                 isolate,
                 recv,
@@ -4302,7 +4281,7 @@ pub unsafe fn __RT_impl_Runtime_RegExpReplaceRT(args: Arguments<0>, isolate: *mu
             .internal_To_T_const_289_0bbc7(&raw mut result)
             {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate_7).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                 );
             }
             result = HandleScope::CloseAndEscape_JSAny_DirectHandle(&raw mut inner_scope, result);
@@ -4317,25 +4296,22 @@ pub unsafe fn __RT_impl_Runtime_RegExpReplaceRT(args: Arguments<0>, isolate: *mu
         {
             let _inner_scope_2 = rt::scoped(HandleScope::new(isolate));
             let mut match_obj = DirectHandle::<Object>::new();
-            let isolate_8 = isolate;
             if !Object::GetElement(isolate, result, 0).internal_To_T_const_85_50569(&raw mut match_obj) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate_8).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                 );
             }
             let mut match_ = DirectHandle::<String_>::new();
-            let isolate_9 = isolate;
             if !Object::ToString_Object_DirectHandle(isolate, match_obj).internal_To_T_const_289_0bbc7(&raw mut match_)
             {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate_9).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                 );
             }
             if String_::length(match_.op_arrow().internal_op_arrow_const_e867b().op_arrow()) == 0 {
-                let isolate_10 = isolate;
                 if Utils::SetAdvancedStringIndex(isolate, recv, string, fullUnicode).IsEmpty() {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_10).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
             }
@@ -4352,7 +4328,6 @@ pub unsafe fn __RT_impl_Runtime_RegExpReplaceRT(args: Arguments<0>, isolate: *mu
             let mut result = begin_1.internal_op_deref_const_421d1() as *const DirectHandle<JSAny>;
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
             let mut captures_length_obj = DirectHandle::<Object>::new();
-            let isolate_11 = isolate;
             if !Object::GetProperty_Isolate_ptr(
                 isolate,
                 *result,
@@ -4363,36 +4338,32 @@ pub unsafe fn __RT_impl_Runtime_RegExpReplaceRT(args: Arguments<0>, isolate: *mu
             .internal_To_T_const_85_50569(&raw mut captures_length_obj)
             {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate_11).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                 );
             }
-            let isolate_12 = isolate;
             if !Object::ToLength(isolate, captures_length_obj)
                 .internal_To_T_const_85_50569(&raw mut captures_length_obj)
             {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate_12).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                 );
             }
             let captures_length = PositiveNumberToUint32(captures_length_obj.internal_op_deref_const_1a7e3());
             let mut match_obj = DirectHandle::<Object>::new();
-            let isolate_13 = isolate;
             if !Object::GetElement(isolate, *result, 0).internal_To_T_const_85_50569(&raw mut match_obj) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate_13).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                 );
             }
             let mut match_ = DirectHandle::<String_>::new();
-            let isolate_14 = isolate;
             if !Object::ToString_Object_DirectHandle(isolate, match_obj).internal_To_T_const_289_0bbc7(&raw mut match_)
             {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate_14).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                 );
             }
             let match_length = String_::length(match_.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as i32;
             let mut position_obj = DirectHandle::<Object>::new();
-            let isolate_15 = isolate;
             if !Object::GetProperty_Isolate_ptr(
                 isolate,
                 *result,
@@ -4403,15 +4374,14 @@ pub unsafe fn __RT_impl_Runtime_RegExpReplaceRT(args: Arguments<0>, isolate: *mu
             .internal_To_T_const_85_50569(&raw mut position_obj)
             {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate_15).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                 );
             }
-            let isolate_16 = isolate;
             if !Object::ToInteger_Object_DirectHandle(isolate, position_obj)
                 .internal_To_T_const_289_76f8d::<Object>(&raw mut position_obj)
             {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate_16).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                 );
             }
             let position = PositiveNumberToUint32(position_obj.internal_op_deref_const_1a7e3()).min(length);
@@ -4422,19 +4392,17 @@ pub unsafe fn __RT_impl_Runtime_RegExpReplaceRT(args: Arguments<0>, isolate: *mu
             DirectHandleSmallVector_Object_8::emplace_back_DirectHandle_String__ref(captures, &raw mut match_);
             for n in 1..captures_length {
                 let mut capture = DirectHandle::<Object>::new();
-                let isolate_17 = isolate;
                 if !Object::GetElement(isolate, *result, n).internal_To_T_const_85_50569(&raw mut capture) {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_17).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
                 if !IsUndefined(capture.internal_op_deref_const_1a7e3()) {
-                    let isolate_18 = isolate;
                     if !Object::ToString_Object_DirectHandle(isolate, capture)
                         .internal_To_T_const_289_76f8d::<Object>(&raw mut capture)
                     {
                         return Tagged_Object::new_TaggedImpl_1_usize(
-                            ReadOnlyRoots::new_Isolate_ptr(isolate_18).exception().base.base.base,
+                            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                         );
                     }
                 }
@@ -4445,7 +4413,6 @@ pub unsafe fn __RT_impl_Runtime_RegExpReplaceRT(args: Arguments<0>, isolate: *mu
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>
                 ),
             );
-            let isolate_19 = isolate;
             if !Object::GetProperty_Isolate_ptr(
                 isolate,
                 *result,
@@ -4456,7 +4423,7 @@ pub unsafe fn __RT_impl_Runtime_RegExpReplaceRT(args: Arguments<0>, isolate: *mu
             .internal_To_T_const_85_50569(&raw mut groups_obj)
             {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate_19).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                 );
             }
             let has_named_captures = !IsUndefined(groups_obj.internal_op_deref_const_1a7e3());
@@ -4469,11 +4436,10 @@ pub unsafe fn __RT_impl_Runtime_RegExpReplaceRT(args: Arguments<0>, isolate: *mu
                     has_named_captures,
                 );
                 if argc == u32::MAX {
-                    let isolate_20 = isolate;
                     return Isolate::Throw(
-                        isolate_20,
+                        isolate,
                         Tagged_Object::new_TaggedImpl_1_usize(
-                            Factory::NewRangeError(Isolate::factory(isolate_20), message_template::kTooManyArguments)
+                            Factory::NewRangeError(Isolate::factory(isolate), message_template::kTooManyArguments)
                                 .internal_op_deref_const_a21ff()
                                 .base
                                 .base,
@@ -4504,7 +4470,6 @@ pub unsafe fn __RT_impl_Runtime_RegExpReplaceRT(args: Arguments<0>, isolate: *mu
                     cursor = cursor.wrapping_add(1);
                 }
                 let mut replacement_obj = DirectHandle::<Object>::new();
-                let isolate_21 = isolate;
                 if !Execution::Call(
                     isolate,
                     replace_obj,
@@ -4517,25 +4482,23 @@ pub unsafe fn __RT_impl_Runtime_RegExpReplaceRT(args: Arguments<0>, isolate: *mu
                 .internal_To_T_const_85_50569(&raw mut replacement_obj)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_21).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
-                let isolate_22 = isolate;
                 if !Object::ToString_Object_DirectHandle(isolate, replacement_obj)
                     .internal_To_T_const_289_0bbc7(&raw mut replacement)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_22).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
             } else {
                 if !IsUndefined(groups_obj.internal_op_deref_const_1a7e3()) {
-                    let isolate_23 = isolate;
                     if !Object::ToObject_Object_DirectHandle(isolate, groups_obj, std::ptr::null::<i8>())
                         .internal_To_T_const_289_76f8d::<Object>(&raw mut groups_obj)
                     {
                         return Tagged_Object::new_TaggedImpl_1_usize(
-                            ReadOnlyRoots::new_Isolate_ptr(isolate_23).exception().base.base.base,
+                            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                         );
                     }
                 }
@@ -4549,12 +4512,11 @@ pub unsafe fn __RT_impl_Runtime_RegExpReplaceRT(args: Arguments<0>, isolate: *mu
                     base_VectorOf_T_256_3829b::<Object, 8, 64>(captures),
                     groups_obj,
                 );
-                let isolate_24 = isolate;
                 if !String_::GetSubstitution(isolate, m as *mut String__Match, replace, 0)
                     .internal_To_T_const_289_0bbc7(&raw mut replacement)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_24).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
             }
@@ -4576,10 +4538,9 @@ pub unsafe fn __RT_impl_Runtime_RegExpReplaceRT(args: Arguments<0>, isolate: *mu
         );
     }
     let mut result_2 = DirectHandle::<String_>::new();
-    let isolate_25 = isolate;
     if !IncrementalStringBuilder::Finish(builder, kThrowOnError).internal_To_T_const_289_0bbc7(&raw mut result_2) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_25).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(result_2.internal_op_deref_const_6bcd5().base.base)
@@ -4603,10 +4564,9 @@ pub unsafe fn __RT_impl_Runtime_RegExpInitializeAndCompile(args: Arguments<0>, i
     let regexp = DirectHandle::<JSRegExp>::internal_new_T_674_f08ef(args.at::<JSRegExp>(0));
     let source = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(1));
     let flags = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(2));
-    let isolate_2 = isolate;
     if JSRegExp::Initialize(isolate, regexp, source, flags).IsEmpty() {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(regexp.internal_op_deref_const_6bcd5().base.base)
@@ -4657,7 +4617,7 @@ pub unsafe fn RegExpMatchGlobalAtom_OneCharPattern_u8_u8(
     let mut matches: i32 = 0;
     let mut submatches = Zero::<u8, 16>(tag);
     let mut last_match_block: *const u8 = std::ptr::null::<u8>();
-    let mut last_match_vec = rt::room!(Mask128<u8, 16>);
+    let mut last_match_vec = rt::room!(Mask128<u8>);
     let mut block = subject.data().offset(start_index as isize);
     let end = subject.data().offset(subject.length() as isize);
     // ReduceSum is expensive, so we gather matches into a vector. max_count is
@@ -5285,8 +5245,8 @@ pub unsafe fn __RT_impl_Runtime_RegExpMatchGlobalAtom(args: Arguments<0>, isolat
         allocation_type::kYoung,
         AllocationHint::new(),
     );
-    let dst_slot = TaggedArrayBase_FixedArray_Object::internal_RawFieldOfFirstElement_const_04709(
-        elems.internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+    let dst_slot = <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfFirstElement_const_04709(
+        elems.internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
     );
     MemsetTagged_T::<CompressedObjectSlot>(
         dst_slot.base,

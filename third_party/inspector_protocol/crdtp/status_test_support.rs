@@ -8,7 +8,7 @@ use crate::copies::lib::__ostream::basic_ostream::{
     op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
 };
 use crate::lib::ios::{dec, hex};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_matchers::MakeMatcher_Status;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
     MatchResultListener, Matcher, MatcherDescriberInterface, MatcherInterface,
@@ -27,7 +27,7 @@ use crate::third_party::inspector_protocol::crdtp::status::{Error, Status};
 /// position. This is used by gtest for pretty printing actual vs. expected.
 pub unsafe fn PrintTo(status: *const Status, os: *mut ostream) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         Status::ToASCIIString(t_1.p(), status);
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_usize(
@@ -175,7 +175,7 @@ impl StatusIsOkMatcher {
 }
 
 /// Matches any status with |status.ok()|.
-pub unsafe fn StatusIsOk(ret: *mut Matcher<Status, Status>) {
+pub unsafe fn StatusIsOk(ret: *mut Matcher<Status>) {
     MakeMatcher_Status(
         ret,
         rt::new_at(rt::operator_new(size_of::<StatusIsOkMatcher>()) as *mut StatusIsOkMatcher, StatusIsOkMatcher::new())
@@ -184,7 +184,7 @@ pub unsafe fn StatusIsOk(ret: *mut Matcher<Status, Status>) {
 }
 
 /// Matches any status with |error| and |pos|.
-pub unsafe fn StatusIs(ret: *mut Matcher<Status, Status>, error: Error, pos: usize) {
+pub unsafe fn StatusIs(ret: *mut Matcher<Status>, error: Error, pos: usize) {
     MakeMatcher_Status(
         ret,
         rt::new_at(

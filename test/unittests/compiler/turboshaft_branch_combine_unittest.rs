@@ -15,7 +15,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_a3cf, unique_ptr_a792, unique_ptr_a9a2, unique_ptr_b5c0, unique_ptr_da80, unique_ptr_dfc1,
     unique_ptr_e07e, unique_ptr_e489,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::codegen::machine_type::{MachineType, machine_representation};
 use crate::src::common::globals::branch_hint;
@@ -30,14 +30,12 @@ use crate::test_::unittests::compiler::turboshaft_codegen_tester::{
 };
 use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::Assembler_LoadStoreSimplificationReducer;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithIsolateAndZone;
-use crate::test_::unittests::test_utils::{
-    TestWithIsolateAndZone, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithInternalIsolateMixin, WithZoneMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver_TestWithIsolateAndZone, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -52,7 +50,7 @@ pub static int32cmp_opcodes: rt::Global<[TurboshaftComparison; 5]> = rt::Global:
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftBranchCombineTest_BranchCombineWord32EqualZero_1_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -92,10 +90,10 @@ impl TurboshaftBranchCombineTest_BranchCombineWord32EqualZero_1_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int32(),
         );
         let _m = rt::guard(m);
@@ -165,7 +163,9 @@ impl TurboshaftBranchCombineTest_BranchCombineWord32EqualZero_1_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftBranchCombineTest_BranchCombineWord32EqualZero_1_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -177,11 +177,11 @@ pub static TurboshaftBranchCombineTest_BranchCombineWord32EqualZero_1_Test_test_
 
 pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineWord32EqualZero_1_Test_test_info_() {
     *TurboshaftBranchCombineTest_BranchCombineWord32EqualZero_1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1a62);
-        string::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BranchCombineWord32EqualZero_1".as_ptr(),
@@ -191,7 +191,7 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineWord32EqualZero_1_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -203,11 +203,11 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineWord32EqualZero_1_T
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 22,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 22,
             ),
@@ -226,14 +226,16 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineWord32EqualZero_1_T
 impl TurboshaftBranchCombineTest_BranchCombineWord32EqualZero_1_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftBranchCombineTest_BranchCombineWord32EqualZero_chain_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -276,10 +278,10 @@ impl TurboshaftBranchCombineTest_BranchCombineWord32EqualZero_chain_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
             );
             let _m = rt::guard(m);
@@ -359,7 +361,9 @@ impl TurboshaftBranchCombineTest_BranchCombineWord32EqualZero_chain_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftBranchCombineTest_BranchCombineWord32EqualZero_chain_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -371,11 +375,11 @@ pub static TurboshaftBranchCombineTest_BranchCombineWord32EqualZero_chain_Test_t
 
 pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineWord32EqualZero_chain_Test_test_info_() {
     *TurboshaftBranchCombineTest_BranchCombineWord32EqualZero_chain_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_3415_c3415);
-        string::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BranchCombineWord32EqualZero_chain".as_ptr(),
@@ -385,7 +389,7 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineWord32EqualZero_cha
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -397,11 +401,11 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineWord32EqualZero_cha
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 43,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 43,
             ),
@@ -420,14 +424,16 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineWord32EqualZero_cha
 impl TurboshaftBranchCombineTest_BranchCombineWord32EqualZero_chain_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftBranchCombineTest_BranchCombineInt32LessThanZero_1_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -467,10 +473,10 @@ impl TurboshaftBranchCombineTest_BranchCombineInt32LessThanZero_1_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int32(),
         );
         let _m = rt::guard(m);
@@ -540,7 +546,9 @@ impl TurboshaftBranchCombineTest_BranchCombineInt32LessThanZero_1_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftBranchCombineTest_BranchCombineInt32LessThanZero_1_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -552,11 +560,11 @@ pub static TurboshaftBranchCombineTest_BranchCombineInt32LessThanZero_1_Test_tes
 
 pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32LessThanZero_1_Test_test_info_() {
     *TurboshaftBranchCombineTest_BranchCombineInt32LessThanZero_1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a9a2);
-        string::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BranchCombineInt32LessThanZero_1".as_ptr(),
@@ -566,7 +574,7 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32LessThanZero_1
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -578,11 +586,11 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32LessThanZero_1
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 71,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 71,
             ),
@@ -601,14 +609,16 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32LessThanZero_1
 impl TurboshaftBranchCombineTest_BranchCombineInt32LessThanZero_1_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftBranchCombineTest_BranchCombineUint32LessThan100_1_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -648,10 +658,10 @@ impl TurboshaftBranchCombineTest_BranchCombineUint32LessThan100_1_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Uint32(),
         );
         let _m = rt::guard(m);
@@ -724,7 +734,9 @@ impl TurboshaftBranchCombineTest_BranchCombineUint32LessThan100_1_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftBranchCombineTest_BranchCombineUint32LessThan100_1_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -736,11 +748,11 @@ pub static TurboshaftBranchCombineTest_BranchCombineUint32LessThan100_1_Test_tes
 
 pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineUint32LessThan100_1_Test_test_info_() {
     *TurboshaftBranchCombineTest_BranchCombineUint32LessThan100_1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6370);
-        string::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BranchCombineUint32LessThan100_1".as_ptr(),
@@ -750,7 +762,7 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineUint32LessThan100_1
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -762,11 +774,11 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineUint32LessThan100_1
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 92,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 92,
             ),
@@ -785,14 +797,16 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineUint32LessThan100_1
 impl TurboshaftBranchCombineTest_BranchCombineUint32LessThan100_1_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftBranchCombineTest_BranchCombineUint32LessThanOrEqual100_1_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -832,10 +846,10 @@ impl TurboshaftBranchCombineTest_BranchCombineUint32LessThanOrEqual100_1_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Uint32(),
         );
         let _m = rt::guard(m);
@@ -908,7 +922,9 @@ impl TurboshaftBranchCombineTest_BranchCombineUint32LessThanOrEqual100_1_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftBranchCombineTest_BranchCombineUint32LessThanOrEqual100_1_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -921,11 +937,11 @@ pub static TurboshaftBranchCombineTest_BranchCombineUint32LessThanOrEqual100_1_T
 
 pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineUint32LessThanOrEqual100_1_Test_test_info_() {
     *TurboshaftBranchCombineTest_BranchCombineUint32LessThanOrEqual100_1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_9b19_f9b19);
-        string::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BranchCombineUint32LessThanOrEqual100_1".as_ptr(),
@@ -935,7 +951,7 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineUint32LessThanOrEqu
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -947,11 +963,11 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineUint32LessThanOrEqu
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 113,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 113,
             ),
@@ -970,14 +986,16 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineUint32LessThanOrEqu
 impl TurboshaftBranchCombineTest_BranchCombineUint32LessThanOrEqual100_1_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftBranchCombineTest_BranchCombineZeroLessThanInt32_1_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -1017,10 +1035,10 @@ impl TurboshaftBranchCombineTest_BranchCombineZeroLessThanInt32_1_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int32(),
         );
         let _m = rt::guard(m);
@@ -1090,7 +1108,9 @@ impl TurboshaftBranchCombineTest_BranchCombineZeroLessThanInt32_1_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftBranchCombineTest_BranchCombineZeroLessThanInt32_1_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -1102,11 +1122,11 @@ pub static TurboshaftBranchCombineTest_BranchCombineZeroLessThanInt32_1_Test_tes
 
 pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineZeroLessThanInt32_1_Test_test_info_() {
     *TurboshaftBranchCombineTest_BranchCombineZeroLessThanInt32_1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8808);
-        string::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BranchCombineZeroLessThanInt32_1".as_ptr(),
@@ -1116,7 +1136,7 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineZeroLessThanInt32_1
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1128,11 +1148,11 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineZeroLessThanInt32_1
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 134,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 134,
             ),
@@ -1151,14 +1171,16 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineZeroLessThanInt32_1
 impl TurboshaftBranchCombineTest_BranchCombineZeroLessThanInt32_1_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftBranchCombineTest_BranchCombineInt32GreaterThanZero_1_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -1198,10 +1220,10 @@ impl TurboshaftBranchCombineTest_BranchCombineInt32GreaterThanZero_1_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int32(),
         );
         let _m = rt::guard(m);
@@ -1271,7 +1293,9 @@ impl TurboshaftBranchCombineTest_BranchCombineInt32GreaterThanZero_1_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftBranchCombineTest_BranchCombineInt32GreaterThanZero_1_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -1283,11 +1307,11 @@ pub static TurboshaftBranchCombineTest_BranchCombineInt32GreaterThanZero_1_Test_
 
 pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32GreaterThanZero_1_Test_test_info_() {
     *TurboshaftBranchCombineTest_BranchCombineInt32GreaterThanZero_1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_56db_956db);
-        string::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BranchCombineInt32GreaterThanZero_1".as_ptr(),
@@ -1297,7 +1321,7 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32GreaterThanZer
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1309,11 +1333,11 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32GreaterThanZer
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 155,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 155,
             ),
@@ -1332,14 +1356,16 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32GreaterThanZer
 impl TurboshaftBranchCombineTest_BranchCombineInt32GreaterThanZero_1_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftBranchCombineTest_BranchCombineWord32EqualP_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -1379,10 +1405,10 @@ impl TurboshaftBranchCombineTest_BranchCombineWord32EqualP_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int32(),
             MachineType::Int32(),
         );
@@ -1460,7 +1486,9 @@ impl TurboshaftBranchCombineTest_BranchCombineWord32EqualP_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftBranchCombineTest_BranchCombineWord32EqualP_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1471,11 +1499,11 @@ pub static TurboshaftBranchCombineTest_BranchCombineWord32EqualP_Test_test_info_
 
 pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineWord32EqualP_Test_test_info_() {
     *TurboshaftBranchCombineTest_BranchCombineWord32EqualP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_87bc);
-        string::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BranchCombineWord32EqualP".as_ptr(),
@@ -1485,7 +1513,7 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineWord32EqualP_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1497,11 +1525,11 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineWord32EqualP_Test_t
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 176,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 176,
             ),
@@ -1520,14 +1548,16 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineWord32EqualP_Test_t
 impl TurboshaftBranchCombineTest_BranchCombineWord32EqualP_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftBranchCombineTest_BranchCombineWord32EqualI_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -1571,10 +1601,10 @@ impl TurboshaftBranchCombineTest_BranchCombineWord32EqualI_Test {
                 rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor_MachineType(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                     MachineType::Int32(),
                 );
                 let _m = rt::guard(m);
@@ -1660,7 +1690,9 @@ impl TurboshaftBranchCombineTest_BranchCombineWord32EqualI_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftBranchCombineTest_BranchCombineWord32EqualI_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1671,11 +1703,11 @@ pub static TurboshaftBranchCombineTest_BranchCombineWord32EqualI_Test_test_info_
 
 pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineWord32EqualI_Test_test_info_() {
     *TurboshaftBranchCombineTest_BranchCombineWord32EqualI_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_09e0);
-        string::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BranchCombineWord32EqualI".as_ptr(),
@@ -1685,7 +1717,7 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineWord32EqualI_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1697,11 +1729,11 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineWord32EqualI_Test_t
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 200,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 200,
             ),
@@ -1720,14 +1752,16 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineWord32EqualI_Test_t
 impl TurboshaftBranchCombineTest_BranchCombineWord32EqualI_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftBranchCombineTest_BranchCombineInt32CmpP_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -1769,10 +1803,10 @@ impl TurboshaftBranchCombineTest_BranchCombineInt32CmpP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
                 MachineType::Int32(),
             );
@@ -1860,7 +1894,9 @@ impl TurboshaftBranchCombineTest_BranchCombineInt32CmpP_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftBranchCombineTest_BranchCombineInt32CmpP_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1871,11 +1907,11 @@ pub static TurboshaftBranchCombineTest_BranchCombineInt32CmpP_Test_test_info_: r
 
 pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32CmpP_Test_test_info_() {
     *TurboshaftBranchCombineTest_BranchCombineInt32CmpP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_ced9_cced9);
-        string::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BranchCombineInt32CmpP".as_ptr(),
@@ -1885,7 +1921,7 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32CmpP_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1897,11 +1933,11 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32CmpP_Test_test
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 228,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 228,
             ),
@@ -1918,14 +1954,16 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32CmpP_Test_test
 impl TurboshaftBranchCombineTest_BranchCombineInt32CmpP_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftBranchCombineTest_BranchCombineInt32CmpI_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -1969,10 +2007,10 @@ impl TurboshaftBranchCombineTest_BranchCombineInt32CmpI_Test {
                 rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor_MachineType(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                     MachineType::Int32(),
                 );
                 let _m = rt::guard(m);
@@ -2064,7 +2102,9 @@ impl TurboshaftBranchCombineTest_BranchCombineInt32CmpI_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftBranchCombineTest_BranchCombineInt32CmpI_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2075,11 +2115,11 @@ pub static TurboshaftBranchCombineTest_BranchCombineInt32CmpI_Test_test_info_: r
 
 pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32CmpI_Test_test_info_() {
     *TurboshaftBranchCombineTest_BranchCombineInt32CmpI_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_61dd);
-        string::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BranchCombineInt32CmpI".as_ptr(),
@@ -2089,7 +2129,7 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32CmpI_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2101,11 +2141,11 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32CmpI_Test_test
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 257,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 257,
             ),
@@ -2122,7 +2162,9 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32CmpI_Test_test
 impl TurboshaftBranchCombineTest_BranchCombineInt32CmpI_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -2394,7 +2436,7 @@ impl CmpBranchGen {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_materialized_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -2435,10 +2477,10 @@ impl TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_materialize
             let mut gen_ =
                 CmpMaterializeBoolGen::new(*(int32cmp_opcodes.p() as *mut TurboshaftComparison).add(i), false);
             let mut tester = Int32BinopInputShapeTester::new(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 &raw mut gen_ as *mut BinopGen_i32,
             );
             Int32BinopInputShapeTester::TestAllInputShapes(&raw mut tester);
@@ -2448,7 +2490,9 @@ impl TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_materialize
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_materialized_Test_VTABLE
                 .0
@@ -2463,11 +2507,11 @@ pub static TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_mater
 
 pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_materialized_Test_test_info_() {
     *TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_materialized_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_53d0);
-        string::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BranchCombineInt32CmpAllInputShapes_materialized".as_ptr(),
@@ -2477,7 +2521,7 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputSha
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2489,11 +2533,11 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputSha
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 345,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 345,
             ),
@@ -2512,14 +2556,16 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputSha
 impl TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_materialized_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_inverted_materialized_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -2566,10 +2612,10 @@ impl TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_inverted_ma
             let mut gen_ =
                 CmpMaterializeBoolGen::new(*(int32cmp_opcodes.p() as *mut TurboshaftComparison).add(i), true);
             let mut tester = Int32BinopInputShapeTester::new(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 &raw mut gen_ as *mut BinopGen_i32,
             );
             Int32BinopInputShapeTester::TestAllInputShapes(&raw mut tester);
@@ -2579,7 +2625,9 @@ impl TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_inverted_ma
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_inverted_materialized_Test_VTABLE
                 .0
@@ -2594,11 +2642,11 @@ pub static TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_inver
 pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_inverted_materialized_Test_test_info_()
  {
     *TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_inverted_materialized_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_930d);
-        string::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BranchCombineInt32CmpAllInputShapes_inverted_materialized".as_ptr(),
@@ -2608,7 +2656,7 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputSha
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2620,11 +2668,11 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputSha
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 354,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 354,
             ),
@@ -2645,14 +2693,16 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputSha
 impl TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_inverted_materialized_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_branch_true_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -2698,10 +2748,10 @@ impl TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_branch_true
                 (-1011i32).wrapping_sub(i),
             );
             let mut tester = Int32BinopInputShapeTester::new(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 &raw mut gen_ as *mut BinopGen_i32,
             );
             Int32BinopInputShapeTester::TestAllInputShapes(&raw mut tester);
@@ -2711,7 +2761,9 @@ impl TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_branch_true
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_branch_true_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -2724,11 +2776,11 @@ pub static TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_branc
 
 pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_branch_true_Test_test_info_() {
     *TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_branch_true_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_163c);
-        string::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BranchCombineInt32CmpAllInputShapes_branch_true".as_ptr(),
@@ -2738,7 +2790,7 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputSha
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2750,11 +2802,11 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputSha
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 363,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 363,
             ),
@@ -2773,14 +2825,16 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputSha
 impl TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_branch_true_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_branch_false_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -2826,10 +2880,10 @@ impl TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_branch_fals
                 (-2011i32).wrapping_sub(i),
             );
             let mut tester = Int32BinopInputShapeTester::new(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 &raw mut gen_ as *mut BinopGen_i32,
             );
             Int32BinopInputShapeTester::TestAllInputShapes(&raw mut tester);
@@ -2839,7 +2893,9 @@ impl TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_branch_fals
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_branch_false_Test_VTABLE
                 .0
@@ -2854,11 +2910,11 @@ pub static TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_branc
 
 pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_branch_false_Test_test_info_() {
     *TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_branch_false_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8411);
-        string::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BranchCombineInt32CmpAllInputShapes_branch_false".as_ptr(),
@@ -2868,7 +2924,7 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputSha
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2880,11 +2936,11 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputSha
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 372,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 372,
             ),
@@ -2903,14 +2959,16 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputSha
 impl TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_branch_false_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_inverse_branch_true_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -2960,10 +3018,10 @@ impl TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_inverse_bra
                 (-3011i32).wrapping_sub(i),
             );
             let mut tester = Int32BinopInputShapeTester::new(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 &raw mut gen_ as *mut BinopGen_i32,
             );
             Int32BinopInputShapeTester::TestAllInputShapes(&raw mut tester);
@@ -2973,7 +3031,9 @@ impl TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_inverse_bra
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_inverse_branch_true_Test_VTABLE
                 .0
@@ -2988,11 +3048,11 @@ pub static TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_inver
 pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_inverse_branch_true_Test_test_info_()
  {
     *TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_inverse_branch_true_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2d12);
-        string::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BranchCombineInt32CmpAllInputShapes_inverse_branch_true".as_ptr(),
@@ -3002,7 +3062,7 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputSha
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3014,11 +3074,11 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputSha
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 381,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 381,
             ),
@@ -3039,14 +3099,16 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputSha
 impl TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_inverse_branch_true_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_inverse_branch_false_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -3097,10 +3159,10 @@ impl TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_inverse_bra
                 (-4011i32).wrapping_sub(i),
             );
             let mut tester = Int32BinopInputShapeTester::new(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 &raw mut gen_ as *mut BinopGen_i32,
             );
             Int32BinopInputShapeTester::TestAllInputShapes(&raw mut tester);
@@ -3110,7 +3172,9 @@ impl TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_inverse_bra
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_inverse_branch_false_Test_VTABLE
                 .0
@@ -3125,11 +3189,11 @@ pub static TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_inver
 pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_inverse_branch_false_Test_test_info_()
  {
     *TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_inverse_branch_false_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b5c0);
-        string::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BranchCombineInt32CmpAllInputShapes_inverse_branch_false".as_ptr(),
@@ -3139,7 +3203,7 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputSha
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3151,11 +3215,11 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputSha
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 390,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 390,
             ),
@@ -3176,14 +3240,16 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputSha
 impl TurboshaftBranchCombineTest_BranchCombineInt32CmpAllInputShapes_inverse_branch_false_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftBranchCombineTest_BranchCombineFloat64Compares_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -3238,10 +3304,10 @@ impl TurboshaftBranchCombineTest_BranchCombineFloat64Compares_Test {
                 rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 );
                 let _m = rt::guard(m);
                 let a = RawMachineAssemblerTester_i32::LoadFromPointer(
@@ -3342,7 +3408,9 @@ impl TurboshaftBranchCombineTest_BranchCombineFloat64Compares_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftBranchCombineTest_BranchCombineFloat64Compares_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -3354,11 +3422,11 @@ pub static TurboshaftBranchCombineTest_BranchCombineFloat64Compares_Test_test_in
 
 pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineFloat64Compares_Test_test_info_() {
     *TurboshaftBranchCombineTest_BranchCombineFloat64Compares_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_85da_485da);
-        string::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BranchCombineFloat64Compares".as_ptr(),
@@ -3368,7 +3436,7 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineFloat64Compares_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3380,11 +3448,11 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineFloat64Compares_Tes
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 398,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 398,
             ),
@@ -3403,14 +3471,16 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineFloat64Compares_Tes
 impl TurboshaftBranchCombineTest_BranchCombineFloat64Compares_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftBranchCombineTest_BranchCombineEffectLevel_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -3452,10 +3522,10 @@ impl TurboshaftBranchCombineTest_BranchCombineEffectLevel_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let a = RawMachineAssemblerTester_i32::LoadFromPointer(
@@ -3541,7 +3611,9 @@ impl TurboshaftBranchCombineTest_BranchCombineEffectLevel_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftBranchCombineTest_BranchCombineEffectLevel_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3552,11 +3624,11 @@ pub static TurboshaftBranchCombineTest_BranchCombineEffectLevel_Test_test_info_:
 
 pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineEffectLevel_Test_test_info_() {
     *TurboshaftBranchCombineTest_BranchCombineEffectLevel_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5964);
-        string::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BranchCombineEffectLevel".as_ptr(),
@@ -3566,7 +3638,7 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineEffectLevel_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3578,11 +3650,11 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineEffectLevel_Test_te
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 446,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 446,
             ),
@@ -3601,14 +3673,16 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineEffectLevel_Test_te
 impl TurboshaftBranchCombineTest_BranchCombineEffectLevel_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftBranchCombineTest_BranchCombineWord32AddLessThanZero_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -3649,10 +3723,10 @@ impl TurboshaftBranchCombineTest_BranchCombineWord32AddLessThanZero_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int32(),
             MachineType::Int32(),
         );
@@ -3730,7 +3804,9 @@ impl TurboshaftBranchCombineTest_BranchCombineWord32AddLessThanZero_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftBranchCombineTest_BranchCombineWord32AddLessThanZero_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -3742,11 +3818,11 @@ pub static TurboshaftBranchCombineTest_BranchCombineWord32AddLessThanZero_Test_t
 
 pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineWord32AddLessThanZero_Test_test_info_() {
     *TurboshaftBranchCombineTest_BranchCombineWord32AddLessThanZero_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e07e);
-        string::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BranchCombineWord32AddLessThanZero".as_ptr(),
@@ -3756,7 +3832,7 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineWord32AddLessThanZe
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3768,11 +3844,11 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineWord32AddLessThanZe
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 467,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 467,
             ),
@@ -3791,14 +3867,16 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineWord32AddLessThanZe
 impl TurboshaftBranchCombineTest_BranchCombineWord32AddLessThanZero_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftBranchCombineTest_BranchCombineWord32AddGreaterThanOrEqualZero_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -3839,10 +3917,10 @@ impl TurboshaftBranchCombineTest_BranchCombineWord32AddGreaterThanOrEqualZero_Te
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int32(),
             MachineType::Int32(),
         );
@@ -3932,7 +4010,9 @@ impl TurboshaftBranchCombineTest_BranchCombineWord32AddGreaterThanOrEqualZero_Te
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftBranchCombineTest_BranchCombineWord32AddGreaterThanOrEqualZero_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -3945,11 +4025,11 @@ pub static TurboshaftBranchCombineTest_BranchCombineWord32AddGreaterThanOrEqualZ
 
 pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineWord32AddGreaterThanOrEqualZero_Test_test_info_() {
     *TurboshaftBranchCombineTest_BranchCombineWord32AddGreaterThanOrEqualZero_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1c84);
-        string::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BranchCombineWord32AddGreaterThanOrEqualZero".as_ptr(),
@@ -3959,7 +4039,7 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineWord32AddGreaterTha
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3971,11 +4051,11 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineWord32AddGreaterTha
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 495,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 495,
             ),
@@ -3994,14 +4074,16 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineWord32AddGreaterTha
 impl TurboshaftBranchCombineTest_BranchCombineWord32AddGreaterThanOrEqualZero_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftBranchCombineTest_BranchCombineInt32ZeroGreaterThanAdd_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -4042,10 +4124,10 @@ impl TurboshaftBranchCombineTest_BranchCombineInt32ZeroGreaterThanAdd_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int32(),
             MachineType::Int32(),
         );
@@ -4135,7 +4217,9 @@ impl TurboshaftBranchCombineTest_BranchCombineInt32ZeroGreaterThanAdd_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftBranchCombineTest_BranchCombineInt32ZeroGreaterThanAdd_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -4147,11 +4231,11 @@ pub static TurboshaftBranchCombineTest_BranchCombineInt32ZeroGreaterThanAdd_Test
 
 pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32ZeroGreaterThanAdd_Test_test_info_() {
     *TurboshaftBranchCombineTest_BranchCombineInt32ZeroGreaterThanAdd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6dde);
-        string::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BranchCombineInt32ZeroGreaterThanAdd".as_ptr(),
@@ -4161,7 +4245,7 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32ZeroGreaterTha
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4173,11 +4257,11 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32ZeroGreaterTha
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 522,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 522,
             ),
@@ -4196,14 +4280,16 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32ZeroGreaterTha
 impl TurboshaftBranchCombineTest_BranchCombineInt32ZeroGreaterThanAdd_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftBranchCombineTest_BranchCombineInt32ZeroLessThanOrEqualAdd_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -4244,10 +4330,10 @@ impl TurboshaftBranchCombineTest_BranchCombineInt32ZeroLessThanOrEqualAdd_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int32(),
             MachineType::Int32(),
         );
@@ -4325,7 +4411,9 @@ impl TurboshaftBranchCombineTest_BranchCombineInt32ZeroLessThanOrEqualAdd_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftBranchCombineTest_BranchCombineInt32ZeroLessThanOrEqualAdd_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -4338,11 +4426,11 @@ pub static TurboshaftBranchCombineTest_BranchCombineInt32ZeroLessThanOrEqualAdd_
 
 pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32ZeroLessThanOrEqualAdd_Test_test_info_() {
     *TurboshaftBranchCombineTest_BranchCombineInt32ZeroLessThanOrEqualAdd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a3cf);
-        string::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BranchCombineInt32ZeroLessThanOrEqualAdd".as_ptr(),
@@ -4352,7 +4440,7 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32ZeroLessThanOr
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4364,11 +4452,11 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32ZeroLessThanOr
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 549,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 549,
             ),
@@ -4387,14 +4475,16 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32ZeroLessThanOr
 impl TurboshaftBranchCombineTest_BranchCombineInt32ZeroLessThanOrEqualAdd_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftBranchCombineTest_BranchCombineUWord32AddLessThanOrEqualZero_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -4435,10 +4525,10 @@ impl TurboshaftBranchCombineTest_BranchCombineUWord32AddLessThanOrEqualZero_Test
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Uint32(),
             MachineType::Uint32(),
         );
@@ -4516,7 +4606,9 @@ impl TurboshaftBranchCombineTest_BranchCombineUWord32AddLessThanOrEqualZero_Test
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftBranchCombineTest_BranchCombineUWord32AddLessThanOrEqualZero_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -4529,11 +4621,11 @@ pub static TurboshaftBranchCombineTest_BranchCombineUWord32AddLessThanOrEqualZer
 
 pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineUWord32AddLessThanOrEqualZero_Test_test_info_() {
     *TurboshaftBranchCombineTest_BranchCombineUWord32AddLessThanOrEqualZero_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5402);
-        string::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BranchCombineUWord32AddLessThanOrEqualZero".as_ptr(),
@@ -4543,7 +4635,7 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineUWord32AddLessThanO
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4555,11 +4647,11 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineUWord32AddLessThanO
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 577,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 577,
             ),
@@ -4578,14 +4670,16 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineUWord32AddLessThanO
 impl TurboshaftBranchCombineTest_BranchCombineUWord32AddLessThanOrEqualZero_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftBranchCombineTest_BranchCombineUWord32AddGreaterThanZero_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -4626,10 +4720,10 @@ impl TurboshaftBranchCombineTest_BranchCombineUWord32AddGreaterThanZero_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Uint32(),
             MachineType::Uint32(),
         );
@@ -4719,7 +4813,9 @@ impl TurboshaftBranchCombineTest_BranchCombineUWord32AddGreaterThanZero_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftBranchCombineTest_BranchCombineUWord32AddGreaterThanZero_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -4731,11 +4827,11 @@ pub static TurboshaftBranchCombineTest_BranchCombineUWord32AddGreaterThanZero_Te
 
 pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineUWord32AddGreaterThanZero_Test_test_info_() {
     *TurboshaftBranchCombineTest_BranchCombineUWord32AddGreaterThanZero_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4995);
-        string::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BranchCombineUWord32AddGreaterThanZero".as_ptr(),
@@ -4745,7 +4841,7 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineUWord32AddGreaterTh
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4757,11 +4853,11 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineUWord32AddGreaterTh
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 603,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 603,
             ),
@@ -4780,14 +4876,16 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineUWord32AddGreaterTh
 impl TurboshaftBranchCombineTest_BranchCombineUWord32AddGreaterThanZero_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftBranchCombineTest_BranchCombineUint32ZeroGreaterThanOrEqualAdd_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -4828,10 +4926,10 @@ impl TurboshaftBranchCombineTest_BranchCombineUint32ZeroGreaterThanOrEqualAdd_Te
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Uint32(),
             MachineType::Uint32(),
         );
@@ -4921,7 +5019,9 @@ impl TurboshaftBranchCombineTest_BranchCombineUint32ZeroGreaterThanOrEqualAdd_Te
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftBranchCombineTest_BranchCombineUint32ZeroGreaterThanOrEqualAdd_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -4934,11 +5034,11 @@ pub static TurboshaftBranchCombineTest_BranchCombineUint32ZeroGreaterThanOrEqual
 
 pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineUint32ZeroGreaterThanOrEqualAdd_Test_test_info_() {
     *TurboshaftBranchCombineTest_BranchCombineUint32ZeroGreaterThanOrEqualAdd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dfc1);
-        string::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BranchCombineUint32ZeroGreaterThanOrEqualAdd".as_ptr(),
@@ -4948,7 +5048,7 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineUint32ZeroGreaterTh
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4960,11 +5060,11 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineUint32ZeroGreaterTh
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 630,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 630,
             ),
@@ -4983,14 +5083,16 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineUint32ZeroGreaterTh
 impl TurboshaftBranchCombineTest_BranchCombineUint32ZeroGreaterThanOrEqualAdd_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftBranchCombineTest_BranchCombineUint32ZeroLessThanAdd_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -5031,10 +5133,10 @@ impl TurboshaftBranchCombineTest_BranchCombineUint32ZeroLessThanAdd_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Uint32(),
             MachineType::Uint32(),
         );
@@ -5112,7 +5214,9 @@ impl TurboshaftBranchCombineTest_BranchCombineUint32ZeroLessThanAdd_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftBranchCombineTest_BranchCombineUint32ZeroLessThanAdd_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -5124,11 +5228,11 @@ pub static TurboshaftBranchCombineTest_BranchCombineUint32ZeroLessThanAdd_Test_t
 
 pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineUint32ZeroLessThanAdd_Test_test_info_() {
     *TurboshaftBranchCombineTest_BranchCombineUint32ZeroLessThanAdd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2ed9);
-        string::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BranchCombineUint32ZeroLessThanAdd".as_ptr(),
@@ -5138,7 +5242,7 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineUint32ZeroLessThanA
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5150,11 +5254,11 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineUint32ZeroLessThanA
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 656,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 656,
             ),
@@ -5173,14 +5277,16 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineUint32ZeroLessThanA
 impl TurboshaftBranchCombineTest_BranchCombineUint32ZeroLessThanAdd_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftBranchCombineTest_BranchCombineWord32BitwiseAndLessThanZero_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -5221,10 +5327,10 @@ impl TurboshaftBranchCombineTest_BranchCombineWord32BitwiseAndLessThanZero_Test 
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int32(),
             MachineType::Int32(),
         );
@@ -5302,7 +5408,9 @@ impl TurboshaftBranchCombineTest_BranchCombineWord32BitwiseAndLessThanZero_Test 
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftBranchCombineTest_BranchCombineWord32BitwiseAndLessThanZero_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -5315,11 +5423,11 @@ pub static TurboshaftBranchCombineTest_BranchCombineWord32BitwiseAndLessThanZero
 
 pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineWord32BitwiseAndLessThanZero_Test_test_info_() {
     *TurboshaftBranchCombineTest_BranchCombineWord32BitwiseAndLessThanZero_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e489);
-        string::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BranchCombineWord32BitwiseAndLessThanZero".as_ptr(),
@@ -5329,7 +5437,7 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineWord32BitwiseAndLes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5341,11 +5449,11 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineWord32BitwiseAndLes
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 682,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 682,
             ),
@@ -5364,14 +5472,16 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineWord32BitwiseAndLes
 impl TurboshaftBranchCombineTest_BranchCombineWord32BitwiseAndLessThanZero_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftBranchCombineTest_BranchCombineWord32BitwiseAndGreaterThanOrEqualZero_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -5412,10 +5522,10 @@ impl TurboshaftBranchCombineTest_BranchCombineWord32BitwiseAndGreaterThanOrEqual
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int32(),
             MachineType::Int32(),
         );
@@ -5505,7 +5615,9 @@ impl TurboshaftBranchCombineTest_BranchCombineWord32BitwiseAndGreaterThanOrEqual
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftBranchCombineTest_BranchCombineWord32BitwiseAndGreaterThanOrEqualZero_Test_VTABLE
                 .0
@@ -5520,11 +5632,11 @@ pub static TurboshaftBranchCombineTest_BranchCombineWord32BitwiseAndGreaterThanO
 
 pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineWord32BitwiseAndGreaterThanOrEqualZero_Test_test_info_() {
     *TurboshaftBranchCombineTest_BranchCombineWord32BitwiseAndGreaterThanOrEqualZero_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_da80);
-        string::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BranchCombineWord32BitwiseAndGreaterThanOrEqualZero".as_ptr(),
@@ -5534,7 +5646,7 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineWord32BitwiseAndGre
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5546,11 +5658,11 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineWord32BitwiseAndGre
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 709,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 709,
             ),
@@ -5571,14 +5683,16 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineWord32BitwiseAndGre
 impl TurboshaftBranchCombineTest_BranchCombineWord32BitwiseAndGreaterThanOrEqualZero_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftBranchCombineTest_BranchCombineInt32ZeroGreaterThanAnd_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -5619,10 +5733,10 @@ impl TurboshaftBranchCombineTest_BranchCombineInt32ZeroGreaterThanAnd_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int32(),
             MachineType::Int32(),
         );
@@ -5712,7 +5826,9 @@ impl TurboshaftBranchCombineTest_BranchCombineInt32ZeroGreaterThanAnd_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftBranchCombineTest_BranchCombineInt32ZeroGreaterThanAnd_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -5724,11 +5840,11 @@ pub static TurboshaftBranchCombineTest_BranchCombineInt32ZeroGreaterThanAnd_Test
 
 pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32ZeroGreaterThanAnd_Test_test_info_() {
     *TurboshaftBranchCombineTest_BranchCombineInt32ZeroGreaterThanAnd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_17d8);
-        string::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BranchCombineInt32ZeroGreaterThanAnd".as_ptr(),
@@ -5738,7 +5854,7 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32ZeroGreaterTha
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5750,11 +5866,11 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32ZeroGreaterTha
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 735,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 735,
             ),
@@ -5773,14 +5889,16 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32ZeroGreaterTha
 impl TurboshaftBranchCombineTest_BranchCombineInt32ZeroGreaterThanAnd_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftBranchCombineTest_BranchCombineInt32ZeroLessThanOrEqualAnd_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -5821,10 +5939,10 @@ impl TurboshaftBranchCombineTest_BranchCombineInt32ZeroLessThanOrEqualAnd_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int32(),
             MachineType::Int32(),
         );
@@ -5902,7 +6020,9 @@ impl TurboshaftBranchCombineTest_BranchCombineInt32ZeroLessThanOrEqualAnd_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftBranchCombineTest_BranchCombineInt32ZeroLessThanOrEqualAnd_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -5915,11 +6035,11 @@ pub static TurboshaftBranchCombineTest_BranchCombineInt32ZeroLessThanOrEqualAnd_
 
 pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32ZeroLessThanOrEqualAnd_Test_test_info_() {
     *TurboshaftBranchCombineTest_BranchCombineInt32ZeroLessThanOrEqualAnd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_47a0);
-        string::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BranchCombineInt32ZeroLessThanOrEqualAnd".as_ptr(),
@@ -5929,7 +6049,7 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32ZeroLessThanOr
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5941,11 +6061,11 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32ZeroLessThanOr
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 761,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 761,
             ),
@@ -5964,14 +6084,16 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineInt32ZeroLessThanOr
 impl TurboshaftBranchCombineTest_BranchCombineInt32ZeroLessThanOrEqualAnd_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftBranchCombineTest_BranchCombineUint32AndLessThanOrEqualZero_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -6012,10 +6134,10 @@ impl TurboshaftBranchCombineTest_BranchCombineUint32AndLessThanOrEqualZero_Test 
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Uint32(),
             MachineType::Uint32(),
         );
@@ -6093,7 +6215,9 @@ impl TurboshaftBranchCombineTest_BranchCombineUint32AndLessThanOrEqualZero_Test 
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftBranchCombineTest_BranchCombineUint32AndLessThanOrEqualZero_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -6106,11 +6230,11 @@ pub static TurboshaftBranchCombineTest_BranchCombineUint32AndLessThanOrEqualZero
 
 pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineUint32AndLessThanOrEqualZero_Test_test_info_() {
     *TurboshaftBranchCombineTest_BranchCombineUint32AndLessThanOrEqualZero_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3a6b);
-        string::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BranchCombineUint32AndLessThanOrEqualZero".as_ptr(),
@@ -6120,7 +6244,7 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineUint32AndLessThanOr
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6132,11 +6256,11 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineUint32AndLessThanOr
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 787,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 787,
             ),
@@ -6155,14 +6279,16 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineUint32AndLessThanOr
 impl TurboshaftBranchCombineTest_BranchCombineUint32AndLessThanOrEqualZero_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftBranchCombineTest_BranchCombineUint32AndGreaterThanZero_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -6203,10 +6329,10 @@ impl TurboshaftBranchCombineTest_BranchCombineUint32AndGreaterThanZero_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Uint32(),
             MachineType::Uint32(),
         );
@@ -6296,7 +6422,9 @@ impl TurboshaftBranchCombineTest_BranchCombineUint32AndGreaterThanZero_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftBranchCombineTest_BranchCombineUint32AndGreaterThanZero_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -6308,11 +6436,11 @@ pub static TurboshaftBranchCombineTest_BranchCombineUint32AndGreaterThanZero_Tes
 
 pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineUint32AndGreaterThanZero_Test_test_info_() {
     *TurboshaftBranchCombineTest_BranchCombineUint32AndGreaterThanZero_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8183);
-        string::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BranchCombineUint32AndGreaterThanZero".as_ptr(),
@@ -6322,7 +6450,7 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineUint32AndGreaterTha
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6334,11 +6462,11 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineUint32AndGreaterTha
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 813,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 813,
             ),
@@ -6357,14 +6485,16 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineUint32AndGreaterTha
 impl TurboshaftBranchCombineTest_BranchCombineUint32AndGreaterThanZero_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftBranchCombineTest_BranchCombineUint32ZeroGreaterThanOrEqualAnd_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -6405,10 +6535,10 @@ impl TurboshaftBranchCombineTest_BranchCombineUint32ZeroGreaterThanOrEqualAnd_Te
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Uint32(),
             MachineType::Uint32(),
         );
@@ -6498,7 +6628,9 @@ impl TurboshaftBranchCombineTest_BranchCombineUint32ZeroGreaterThanOrEqualAnd_Te
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftBranchCombineTest_BranchCombineUint32ZeroGreaterThanOrEqualAnd_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -6511,11 +6643,11 @@ pub static TurboshaftBranchCombineTest_BranchCombineUint32ZeroGreaterThanOrEqual
 
 pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineUint32ZeroGreaterThanOrEqualAnd_Test_test_info_() {
     *TurboshaftBranchCombineTest_BranchCombineUint32ZeroGreaterThanOrEqualAnd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9214);
-        string::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BranchCombineUint32ZeroGreaterThanOrEqualAnd".as_ptr(),
@@ -6525,7 +6657,7 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineUint32ZeroGreaterTh
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6537,11 +6669,11 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineUint32ZeroGreaterTh
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 840,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 840,
             ),
@@ -6560,14 +6692,16 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineUint32ZeroGreaterTh
 impl TurboshaftBranchCombineTest_BranchCombineUint32ZeroGreaterThanOrEqualAnd_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftBranchCombineTest_BranchCombineUint32ZeroLessThanAnd_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -6608,10 +6742,10 @@ impl TurboshaftBranchCombineTest_BranchCombineUint32ZeroLessThanAnd_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Uint32(),
             MachineType::Uint32(),
         );
@@ -6689,7 +6823,9 @@ impl TurboshaftBranchCombineTest_BranchCombineUint32ZeroLessThanAnd_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftBranchCombineTest_BranchCombineUint32ZeroLessThanAnd_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -6701,11 +6837,11 @@ pub static TurboshaftBranchCombineTest_BranchCombineUint32ZeroLessThanAnd_Test_t
 
 pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineUint32ZeroLessThanAnd_Test_test_info_() {
     *TurboshaftBranchCombineTest_BranchCombineUint32ZeroLessThanAnd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a792);
-        string::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftBranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BranchCombineUint32ZeroLessThanAnd".as_ptr(),
@@ -6715,7 +6851,7 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineUint32ZeroLessThanA
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6727,11 +6863,11 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineUint32ZeroLessThanA
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 866,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-branch-combine-unittest.cc".as_ptr(),
                 866,
             ),
@@ -6750,6 +6886,8 @@ pub unsafe fn start_TurboshaftBranchCombineTest_BranchCombineUint32ZeroLessThanA
 impl TurboshaftBranchCombineTest_BranchCombineUint32ZeroLessThanAnd_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }

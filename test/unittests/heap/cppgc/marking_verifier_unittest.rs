@@ -18,7 +18,7 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::source_location::source_location;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::heap::base::stack::Stack;
@@ -270,7 +270,7 @@ impl MarkingVerifierTest_DoesNotDieOnMarkedOnStackReference_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -283,7 +283,7 @@ impl MarkingVerifierTest_DoesNotDieOnMarkedOnStackReference_Test {
                             _of: std::marker::PhantomData,
                         },
                         72,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -314,11 +314,11 @@ pub static MarkingVerifierTest_DoesNotDieOnMarkedOnStackReference_Test_test_info
 
 pub unsafe fn start_MarkingVerifierTest_DoesNotDieOnMarkedOnStackReference_Test_test_info_() {
     *MarkingVerifierTest_DoesNotDieOnMarkedOnStackReference_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_24e4);
-        string::ctor_0(t_1.p(), c"MarkingVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkingVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DoesNotDieOnMarkedOnStackReference".as_ptr(),
@@ -328,7 +328,7 @@ pub unsafe fn start_MarkingVerifierTest_DoesNotDieOnMarkedOnStackReference_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -432,7 +432,7 @@ impl MarkingVerifierTest_DoesNotDieOnMarkedMember_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -445,7 +445,7 @@ impl MarkingVerifierTest_DoesNotDieOnMarkedMember_Test {
                             _of: std::marker::PhantomData,
                         },
                         81,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -481,7 +481,7 @@ impl MarkingVerifierTest_DoesNotDieOnMarkedMember_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -494,7 +494,7 @@ impl MarkingVerifierTest_DoesNotDieOnMarkedMember_Test {
                             _of: std::marker::PhantomData,
                         },
                         84,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -524,11 +524,11 @@ pub static MarkingVerifierTest_DoesNotDieOnMarkedMember_Test_test_info_: rt::Lat
 
 pub unsafe fn start_MarkingVerifierTest_DoesNotDieOnMarkedMember_Test_test_info_() {
     *MarkingVerifierTest_DoesNotDieOnMarkedMember_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_17cd);
-        string::ctor_0(t_1.p(), c"MarkingVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkingVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DoesNotDieOnMarkedMember".as_ptr(),
@@ -538,7 +538,7 @@ pub unsafe fn start_MarkingVerifierTest_DoesNotDieOnMarkedMember_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -641,7 +641,7 @@ impl MarkingVerifierTest_DoesNotDieOnMarkedWeakMember_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -654,7 +654,7 @@ impl MarkingVerifierTest_DoesNotDieOnMarkedWeakMember_Test {
                             _of: std::marker::PhantomData,
                         },
                         92,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -690,7 +690,7 @@ impl MarkingVerifierTest_DoesNotDieOnMarkedWeakMember_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -703,7 +703,7 @@ impl MarkingVerifierTest_DoesNotDieOnMarkedWeakMember_Test {
                             _of: std::marker::PhantomData,
                         },
                         95,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -734,11 +734,11 @@ pub static MarkingVerifierTest_DoesNotDieOnMarkedWeakMember_Test_test_info_: rt:
 
 pub unsafe fn start_MarkingVerifierTest_DoesNotDieOnMarkedWeakMember_Test_test_info_() {
     *MarkingVerifierTest_DoesNotDieOnMarkedWeakMember_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_dcc9_fdcc9);
-        string::ctor_0(t_1.p(), c"MarkingVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkingVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DoesNotDieOnMarkedWeakMember".as_ptr(),
@@ -748,7 +748,7 @@ pub unsafe fn start_MarkingVerifierTest_DoesNotDieOnMarkedWeakMember_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -857,11 +857,11 @@ pub static MarkingVerifierTest_DoesNotDieOnInConstructionOnObject_Test_test_info
 
 pub unsafe fn start_MarkingVerifierTest_DoesNotDieOnInConstructionOnObject_Test_test_info_() {
     *MarkingVerifierTest_DoesNotDieOnInConstructionOnObject_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_304a);
-        string::ctor_0(t_1.p(), c"MarkingVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkingVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DoesNotDieOnInConstructionOnObject".as_ptr(),
@@ -871,7 +871,7 @@ pub unsafe fn start_MarkingVerifierTest_DoesNotDieOnInConstructionOnObject_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1058,11 +1058,11 @@ pub static MarkingVerifierTest_DoesntDieOnInConstructionObjectWithWriteBarrier_T
 
 pub unsafe fn start_MarkingVerifierTest_DoesntDieOnInConstructionObjectWithWriteBarrier_Test_test_info_() {
     *MarkingVerifierTest_DoesntDieOnInConstructionObjectWithWriteBarrier_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e0dd);
-        string::ctor_0(t_1.p(), c"MarkingVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkingVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DoesntDieOnInConstructionObjectWithWriteBarrier".as_ptr(),
@@ -1072,7 +1072,7 @@ pub unsafe fn start_MarkingVerifierTest_DoesntDieOnInConstructionObjectWithWrite
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1296,11 +1296,11 @@ pub static MarkingVerifierDeathTest_DieOnUnmarkedOnStackReference_Test_test_info
 
 pub unsafe fn start_MarkingVerifierDeathTest_DieOnUnmarkedOnStackReference_Test_test_info_() {
     *MarkingVerifierDeathTest_DieOnUnmarkedOnStackReference_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_742d_4742d);
-        string::ctor_0(t_1.p(), c"MarkingVerifierDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkingVerifierDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DieOnUnmarkedOnStackReference".as_ptr(),
@@ -1310,7 +1310,7 @@ pub unsafe fn start_MarkingVerifierDeathTest_DieOnUnmarkedOnStackReference_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1415,7 +1415,7 @@ impl MarkingVerifierDeathTest_DieOnUnmarkedMember_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1428,7 +1428,7 @@ impl MarkingVerifierDeathTest_DieOnUnmarkedMember_Test {
                             _of: std::marker::PhantomData,
                         },
                         190,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1518,11 +1518,11 @@ pub static MarkingVerifierDeathTest_DieOnUnmarkedMember_Test_test_info_: rt::Lat
 
 pub unsafe fn start_MarkingVerifierDeathTest_DieOnUnmarkedMember_Test_test_info_() {
     *MarkingVerifierDeathTest_DieOnUnmarkedMember_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_89c3);
-        string::ctor_0(t_1.p(), c"MarkingVerifierDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkingVerifierDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DieOnUnmarkedMember".as_ptr(),
@@ -1532,7 +1532,7 @@ pub unsafe fn start_MarkingVerifierDeathTest_DieOnUnmarkedMember_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1636,7 +1636,7 @@ impl MarkingVerifierDeathTest_DieOnUnmarkedWeakMember_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1649,7 +1649,7 @@ impl MarkingVerifierDeathTest_DieOnUnmarkedWeakMember_Test {
                             _of: std::marker::PhantomData,
                         },
                         201,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1740,11 +1740,11 @@ pub static MarkingVerifierDeathTest_DieOnUnmarkedWeakMember_Test_test_info_: rt:
 
 pub unsafe fn start_MarkingVerifierDeathTest_DieOnUnmarkedWeakMember_Test_test_info_() {
     *MarkingVerifierDeathTest_DieOnUnmarkedWeakMember_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cfd2);
-        string::ctor_0(t_1.p(), c"MarkingVerifierDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkingVerifierDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DieOnUnmarkedWeakMember".as_ptr(),
@@ -1754,7 +1754,7 @@ pub unsafe fn start_MarkingVerifierDeathTest_DieOnUnmarkedWeakMember_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

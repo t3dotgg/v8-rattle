@@ -23,14 +23,11 @@ use crate::lib::set::{
     set_f32, set_f64, set_i16, set_i32, set_i64, set_i8, set_isize, set_u16, set_u32, set_u64, set_u8, set_usize,
 };
 use crate::lib::span::{
-    __Cr_span_af3c9, span_const_f32_128, span_const_f64_128, span_const_i16_128, span_const_i32_128,
+    __Cr_span_a3ba1, __Cr_span_af3c9, span_const_f32_128, span_const_f64_128, span_const_i16_128, span_const_i32_128,
     span_const_i64_128, span_const_i8_128, span_const_isize_128, span_const_u16_128, span_const_u32_128,
-    span_const_u64_128, span_const_u8_128, span_const_usize_128, span_f32_0, span_f32_128, span_f64_0, span_f64_128,
-    span_i16_0, span_i16_128, span_i32_0, span_i32_128, span_i64_0, span_i64_128, span_i8_0, span_i8_128, span_isize_0,
-    span_isize_128, span_u16_0, span_u16_128, span_u32_0, span_u32_128, span_u64_0, span_u64_128, span_u8_0,
-    span_u8_128, span_usize_0, span_usize_128,
+    span_const_u64_128, span_const_u8_128, span_const_usize_128,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::hashing::{
     Hasher, base_hash_value_T_270_08bc5, base_hash_value_T_270_1ff5b, base_hash_value_T_270_3352d,
@@ -41,11 +38,11 @@ use crate::src::base::hashing::{
     bit_equal_to_u8, bit_equal_to_usize, bit_hash_f32, bit_hash_f64, bit_hash_i16, bit_hash_i32, bit_hash_i64,
     bit_hash_i8, bit_hash_isize, bit_hash_u16, bit_hash_u32, bit_hash_u64, bit_hash_u8, bit_hash_usize, hash,
     hash_span_const_Foo, hash_span_const_f32, hash_span_const_f64, hash_span_const_i16, hash_span_const_i32,
-    hash_span_const_i64, hash_span_const_i8, hash_span_const_isize, hash_span_const_u32, hash_span_const_u64,
-    hash_span_const_usize, hash_span_f32, hash_span_f64, hash_span_i16, hash_span_i32, hash_span_i64, hash_span_i8,
-    hash_span_isize, hash_span_u16, hash_span_u32, hash_span_u64, hash_span_u8, hash_span_usize, hash_value_f32,
-    hash_value_f64, hash_value_i16, hash_value_i32, hash_value_i64, hash_value_isize, hash_value_u16, hash_value_u32,
-    hash_value_u64, hash_value_u8, hash_value_usize,
+    hash_span_const_i64, hash_span_const_i8, hash_span_const_isize, hash_span_const_u16, hash_span_const_u32,
+    hash_span_const_u64, hash_span_const_u8, hash_span_const_usize, hash_span_f32_0, hash_span_f64_0, hash_span_i16_0,
+    hash_span_i32_0, hash_span_i64_0, hash_span_i8_0, hash_span_isize_0, hash_span_u16_0, hash_span_u32_0,
+    hash_span_u64_0, hash_span_u8_0, hash_span_usize_0, hash_value_f32, hash_value_f64, hash_value_i16, hash_value_i32,
+    hash_value_i64, hash_value_isize, hash_value_u16, hash_value_u32, hash_value_u64, hash_value_u8, hash_value_usize,
 };
 use crate::src::base::platform::time::TimeTicks;
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
@@ -231,11 +228,11 @@ pub static HashingTest_HashBool_Test_test_info_: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_HashingTest_HashBool_Test_test_info_() {
     *HashingTest_HashBool_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7ca2);
-        string::ctor_0(t_1.p(), c"HashingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HashingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"HashBool".as_ptr(),
@@ -245,7 +242,7 @@ pub unsafe fn start_HashingTest_HashBool_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -358,11 +355,11 @@ pub static HashingTest_HashFloatZero_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_HashingTest_HashFloatZero_Test_test_info_() {
     *HashingTest_HashFloatZero_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_33ac);
-        string::ctor_0(t_1.p(), c"HashingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HashingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"HashFloatZero".as_ptr(),
@@ -372,7 +369,7 @@ pub unsafe fn start_HashingTest_HashFloatZero_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -485,11 +482,11 @@ pub static HashingTest_HashDoubleZero_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_HashingTest_HashDoubleZero_Test_test_info_() {
     *HashingTest_HashDoubleZero_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c521);
-        string::ctor_0(t_1.p(), c"HashingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HashingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"HashDoubleZero".as_ptr(),
@@ -499,7 +496,7 @@ pub unsafe fn start_HashingTest_HashDoubleZero_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2640,12 +2637,12 @@ pub static gtest_HashingTest_EqualToImpliesSameHashCode_registered_: rt::Global<
 
 pub unsafe fn start_gtest_HashingTest_EqualToImpliesSameHashCode_registered_() {
     *gtest_HashingTest_EqualToImpliesSameHashCode_registered_.p() = {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_1, CodeLocation);
         rt::temp!(t_3, vector_string);
         internal_TypeParameterizedTest_97c4b::<Types_i8_u8_i16_u16_425d>::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_3bd2e(rt::EMPTY.as_ptr(), {
             CodeLocation::ctor_string(t_1.p(), {
-                string::ctor_0(t_2.p(), c"../../test/unittests/base/hashing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"../../test/unittests/base/hashing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             }, 69);
             t_1.live()
@@ -3541,12 +3538,12 @@ pub static gtest_HashingTest_HashEqualsHashValue_registered_: rt::Global<bool> =
 
 pub unsafe fn start_gtest_HashingTest_HashEqualsHashValue_registered_() {
     *gtest_HashingTest_HashEqualsHashValue_registered_.p() = {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_1, CodeLocation);
         rt::temp!(t_3, vector_string);
         internal_TypeParameterizedTest_97c4b::<Types_i8_u8_i16_u16_425d>::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_d3b31(rt::EMPTY.as_ptr(), {
             CodeLocation::ctor_string(t_1.p(), {
-                string::ctor_0(t_2.p(), c"../../test/unittests/base/hashing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"../../test/unittests/base/hashing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             }, 83);
             t_1.live()
@@ -4441,12 +4438,12 @@ pub static gtest_HashingTest_HashIsStateless_registered_: rt::Global<bool> = rt:
 
 pub unsafe fn start_gtest_HashingTest_HashIsStateless_registered_() {
     *gtest_HashingTest_HashIsStateless_registered_.p() = {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_1, CodeLocation);
         rt::temp!(t_3, vector_string);
         internal_TypeParameterizedTest_97c4b::<Types_i8_u8_i16_u16_425d>::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_4e0f8(rt::EMPTY.as_ptr(), {
             CodeLocation::ctor_string(t_1.p(), {
-                string::ctor_0(t_2.p(), c"../../test/unittests/base/hashing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"../../test/unittests/base/hashing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             }, 92);
             t_1.live()
@@ -4604,9 +4601,9 @@ impl HashingTest_HashIsOkish_Test<f32> {
         rt::local!(hs, set_usize);
         set_usize::ctor(hs);
         let _hs = rt::guard(hs);
-        let mut begin_1 = set_f32::__Cr_begin_23251::<__Cr___tree_node_51565<f32, f32>>(vs);
-        let end_1 = set_f32::__Cr_end_f4c17::<__Cr___tree_node_51565<f32, f32>>(vs);
-        while __Cr_op_ne_T_T_76893::<f32, __Cr___tree_node_51565<f32, f32>>(begin_1, end_1) {
+        let mut begin_1 = set_f32::__Cr_begin_23251::<__Cr___tree_node_51565<f32>>(vs);
+        let end_1 = set_f32::__Cr_end_f4c17::<__Cr___tree_node_51565<f32>>(vs);
+        while __Cr_op_ne_T_T_76893::<f32, __Cr___tree_node_51565<f32>>(begin_1, end_1) {
             {
                 let mut v = __tree_const_iterator_f32_d918::__Cr_op_deref_const_d92db(&raw const begin_1);
                 let h = rt::room!(hash<f32>);
@@ -4690,9 +4687,9 @@ impl HashingTest_HashIsOkish_Test<i32> {
         rt::local!(hs, set_usize);
         set_usize::ctor(hs);
         let _hs = rt::guard(hs);
-        let mut begin_1 = set_i32::__Cr_begin_23251::<__Cr___tree_node_51565<i32, i32>>(vs);
-        let end_1 = set_i32::__Cr_end_f4c17::<__Cr___tree_node_51565<i32, i32>>(vs);
-        while __Cr_op_ne_T_T_76893::<i32, __Cr___tree_node_51565<i32, i32>>(begin_1, end_1) {
+        let mut begin_1 = set_i32::__Cr_begin_23251::<__Cr___tree_node_51565<i32>>(vs);
+        let end_1 = set_i32::__Cr_end_f4c17::<__Cr___tree_node_51565<i32>>(vs);
+        while __Cr_op_ne_T_T_76893::<i32, __Cr___tree_node_51565<i32>>(begin_1, end_1) {
             {
                 let mut v = __tree_const_iterator_i32_50d3::__Cr_op_deref_const_d92db(&raw const begin_1);
                 let h = rt::room!(hash<i32>);
@@ -4949,9 +4946,9 @@ impl HashingTest_HashIsOkish_Test<i16> {
         rt::local!(hs, set_usize);
         set_usize::ctor(hs);
         let _hs = rt::guard(hs);
-        let mut begin_1 = set_i16::__Cr_begin_23251::<__Cr___tree_node_51565<i16, i16>>(vs);
-        let end_1 = set_i16::__Cr_end_f4c17::<__Cr___tree_node_51565<i16, i16>>(vs);
-        while __Cr_op_ne_T_T_76893::<i16, __Cr___tree_node_51565<i16, i16>>(begin_1, end_1) {
+        let mut begin_1 = set_i16::__Cr_begin_23251::<__Cr___tree_node_51565<i16>>(vs);
+        let end_1 = set_i16::__Cr_end_f4c17::<__Cr___tree_node_51565<i16>>(vs);
+        while __Cr_op_ne_T_T_76893::<i16, __Cr___tree_node_51565<i16>>(begin_1, end_1) {
             {
                 let mut v = __tree_const_iterator_i16_f842::__Cr_op_deref_const_d92db(&raw const begin_1);
                 let h = rt::room!(hash<i16>);
@@ -5035,9 +5032,9 @@ impl HashingTest_HashIsOkish_Test<i8> {
         rt::local!(hs, set_usize);
         set_usize::ctor(hs);
         let _hs = rt::guard(hs);
-        let mut begin_1 = set_i8::__Cr_begin_23251::<__Cr___tree_node_51565<i8, i8>>(vs);
-        let end_1 = set_i8::__Cr_end_f4c17::<__Cr___tree_node_51565<i8, i8>>(vs);
-        while __Cr_op_ne_T_T_76893::<i8, __Cr___tree_node_51565<i8, i8>>(begin_1, end_1) {
+        let mut begin_1 = set_i8::__Cr_begin_23251::<__Cr___tree_node_51565<i8>>(vs);
+        let end_1 = set_i8::__Cr_end_f4c17::<__Cr___tree_node_51565<i8>>(vs);
+        while __Cr_op_ne_T_T_76893::<i8, __Cr___tree_node_51565<i8>>(begin_1, end_1) {
             {
                 let mut v = __tree_const_iterator_i8_db20::__Cr_op_deref_const_d92db(&raw const begin_1);
                 let h = rt::room!(hash<i8>);
@@ -5119,9 +5116,9 @@ impl HashingTest_HashIsOkish_Test<u8> {
         rt::local!(hs, set_usize);
         set_usize::ctor(hs);
         let _hs = rt::guard(hs);
-        let mut begin_1 = set_u8::__Cr_begin_23251::<__Cr___tree_node_51565<u8, u8>>(vs);
-        let end_1 = set_u8::__Cr_end_f4c17::<__Cr___tree_node_51565<u8, u8>>(vs);
-        while __Cr_op_ne_T_T_76893::<u8, __Cr___tree_node_51565<u8, u8>>(begin_1, end_1) {
+        let mut begin_1 = set_u8::__Cr_begin_23251::<__Cr___tree_node_51565<u8>>(vs);
+        let end_1 = set_u8::__Cr_end_f4c17::<__Cr___tree_node_51565<u8>>(vs);
+        while __Cr_op_ne_T_T_76893::<u8, __Cr___tree_node_51565<u8>>(begin_1, end_1) {
             {
                 let mut v = __tree_const_iterator_u8_7503::__Cr_op_deref_const_d92db(&raw const begin_1);
                 let h = rt::room!(hash<u8>);
@@ -5203,9 +5200,9 @@ impl HashingTest_HashIsOkish_Test<u32> {
         rt::local!(hs, set_usize);
         set_usize::ctor(hs);
         let _hs = rt::guard(hs);
-        let mut begin_1 = set_u32::__Cr_begin_23251::<__Cr___tree_node_51565<u32, u32>>(vs);
-        let end_1 = set_u32::__Cr_end_f4c17::<__Cr___tree_node_51565<u32, u32>>(vs);
-        while __Cr_op_ne_T_T_76893::<u32, __Cr___tree_node_51565<u32, u32>>(begin_1, end_1) {
+        let mut begin_1 = set_u32::__Cr_begin_23251::<__Cr___tree_node_51565<u32>>(vs);
+        let end_1 = set_u32::__Cr_end_f4c17::<__Cr___tree_node_51565<u32>>(vs);
+        while __Cr_op_ne_T_T_76893::<u32, __Cr___tree_node_51565<u32>>(begin_1, end_1) {
             {
                 let mut v = __tree_const_iterator_u32_9018::__Cr_op_deref_const_d92db(&raw const begin_1);
                 let h = rt::room!(hash<u32>);
@@ -5462,9 +5459,9 @@ impl HashingTest_HashIsOkish_Test<u16> {
         rt::local!(hs, set_usize);
         set_usize::ctor(hs);
         let _hs = rt::guard(hs);
-        let mut begin_1 = set_u16::__Cr_begin_23251::<__Cr___tree_node_51565<u16, u16>>(vs);
-        let end_1 = set_u16::__Cr_end_f4c17::<__Cr___tree_node_51565<u16, u16>>(vs);
-        while __Cr_op_ne_T_T_76893::<u16, __Cr___tree_node_51565<u16, u16>>(begin_1, end_1) {
+        let mut begin_1 = set_u16::__Cr_begin_23251::<__Cr___tree_node_51565<u16>>(vs);
+        let end_1 = set_u16::__Cr_end_f4c17::<__Cr___tree_node_51565<u16>>(vs);
+        while __Cr_op_ne_T_T_76893::<u16, __Cr___tree_node_51565<u16>>(begin_1, end_1) {
             {
                 let mut v = __tree_const_iterator_u16_c121::__Cr_op_deref_const_d92db(&raw const begin_1);
                 let h = rt::room!(hash<u16>);
@@ -5511,12 +5508,12 @@ pub static gtest_HashingTest_HashIsOkish_registered_: rt::Global<bool> = rt::Glo
 
 pub unsafe fn start_gtest_HashingTest_HashIsOkish_registered_() {
     *gtest_HashingTest_HashIsOkish_registered_.p() = {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_1, CodeLocation);
         rt::temp!(t_3, vector_string);
         internal_TypeParameterizedTest_97c4b::<Types_i8_u8_i16_u16_425d>::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_ce4b8(rt::EMPTY.as_ptr(), {
             CodeLocation::ctor_string(t_1.p(), {
-                string::ctor_0(t_2.p(), c"../../test/unittests/base/hashing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"../../test/unittests/base/hashing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             }, 101);
             t_1.live()
@@ -6376,12 +6373,12 @@ pub static gtest_HashingTest_HashValueArrayUsesHashRange_registered_: rt::Global
 
 pub unsafe fn start_gtest_HashingTest_HashValueArrayUsesHashRange_registered_() {
     *gtest_HashingTest_HashValueArrayUsesHashRange_registered_.p() = {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_1, CodeLocation);
         rt::temp!(t_3, vector_string);
         internal_TypeParameterizedTest_97c4b::<Types_i8_u8_i16_u16_425d>::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_be83b(rt::EMPTY.as_ptr(), {
             CodeLocation::ctor_string(t_1.p(), {
-                string::ctor_0(t_2.p(), c"../../test/unittests/base/hashing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"../../test/unittests/base/hashing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             }, 116);
             t_1.live()
@@ -6448,9 +6445,9 @@ impl HashingTest_HashSpanUsesHashRange_Test<f64> {
             size_of::<[f64; 128]>(),
         );
         let expected = hash_range_f64_ptr(values as *mut f64, (values as *mut f64).add(rt::len(values)));
-        let dynamic_span = __Cr_span_af3c9::<f64, *mut f64>::__Cr_new_T_452_e3f5f::<128>(values);
+        let dynamic_span = <__Cr_span_af3c9<f64>>::__Cr_new_T_452_e3f5f::<128>(values);
         let const_dynamic_span = __Cr_span_af3c9::<f64, *const f64>::__Cr_new_T_452_73aef::<128>(values);
-        let static_span = span_f64_128::__Cr_new_T_dfc59(values);
+        let static_span = <__Cr_span_a3ba1<f64>>::__Cr_new_T_dfc59(values);
         let const_static_span = span_const_f64_128::__Cr_new_T_240b5(values);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -6459,7 +6456,8 @@ impl HashingTest_HashSpanUsesHashRange_Test<f64> {
                 c"expected".as_ptr(),
                 c"hash<std::span<TypeParam>>{}(dynamic_span)".as_ptr(),
                 &raw const expected,
-                &hash_span_f64 { _empty: 0, _of: std::marker::PhantomData }.call_span_f64_ref(dynamic_span),
+                &hash::<__Cr_span_af3c9<f64>> { _empty: 0, _of: std::marker::PhantomData }
+                    .call_span_f64_ref(dynamic_span),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6514,7 +6512,8 @@ impl HashingTest_HashSpanUsesHashRange_Test<f64> {
                 c"expected".as_ptr(),
                 c"(hash<std::span<TypeParam, 128>>{}(static_span))".as_ptr(),
                 &raw const expected,
-                &hash::<span_f64_128> { _empty: 0, _of: std::marker::PhantomData }.base_call_T_const_9c1df(static_span),
+                &hash::<__Cr_span_a3ba1<f64>> { _empty: 0, _of: std::marker::PhantomData }
+                    .base_call_T_const_9c1df(static_span),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6780,9 +6779,9 @@ impl HashingTest_HashSpanUsesHashRange_Test<f64> {
             }
         }
         let expected_empty = hash_range_f64_ptr(values as *mut f64, values as *mut f64);
-        let empty_dynamic_span = __Cr_span_af3c9::<f64, *mut f64>::__Cr_new_eeca1();
+        let empty_dynamic_span = <__Cr_span_af3c9<f64>>::__Cr_new_eeca1();
         let empty_const_dynamic_span = __Cr_span_af3c9::<f64, *const f64>::__Cr_new_3936d();
-        let empty_static_span = span_f64_0::new_usize(values as *mut f64, 0);
+        let empty_static_span = <__Cr_span_a3ba1<f64, 0>>::new_usize(values as *mut f64, 0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -6790,7 +6789,8 @@ impl HashingTest_HashSpanUsesHashRange_Test<f64> {
                 c"expected_empty".as_ptr(),
                 c"hash<std::span<TypeParam>>{}(empty_dynamic_span)".as_ptr(),
                 &raw const expected_empty,
-                &hash_span_f64 { _empty: 0, _of: std::marker::PhantomData }.call_span_f64_ref(empty_dynamic_span),
+                &hash::<__Cr_span_af3c9<f64>> { _empty: 0, _of: std::marker::PhantomData }
+                    .call_span_f64_ref(empty_dynamic_span),
             );
             let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6845,7 +6845,7 @@ impl HashingTest_HashSpanUsesHashRange_Test<f64> {
                 c"expected_empty".as_ptr(),
                 c"(hash<std::span<TypeParam, 0>>{}(empty_static_span))".as_ptr(),
                 &raw const expected_empty,
-                &hash::<span_f64_0> { _empty: 0, _of: std::marker::PhantomData }
+                &hash_span_f64_0 { _empty: 0, _of: std::marker::PhantomData }
                     .base_call_T_const_9c1df(empty_static_span),
             );
             let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
@@ -7072,9 +7072,9 @@ impl HashingTest_HashSpanUsesHashRange_Test<f32> {
             size_of::<[f32; 128]>(),
         );
         let expected = hash_range_f32_ptr(values as *mut f32, (values as *mut f32).add(rt::len(values)));
-        let dynamic_span = __Cr_span_af3c9::<f32, *mut f32>::__Cr_new_T_452_e3f5f::<128>(values);
+        let dynamic_span = <__Cr_span_af3c9<f32>>::__Cr_new_T_452_e3f5f::<128>(values);
         let const_dynamic_span = __Cr_span_af3c9::<f32, *const f32>::__Cr_new_T_452_73aef::<128>(values);
-        let static_span = span_f32_128::__Cr_new_T_dfc59(values);
+        let static_span = <__Cr_span_a3ba1<f32>>::__Cr_new_T_dfc59(values);
         let const_static_span = span_const_f32_128::__Cr_new_T_240b5(values);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -7083,7 +7083,8 @@ impl HashingTest_HashSpanUsesHashRange_Test<f32> {
                 c"expected".as_ptr(),
                 c"hash<std::span<TypeParam>>{}(dynamic_span)".as_ptr(),
                 &raw const expected,
-                &hash_span_f32 { _empty: 0, _of: std::marker::PhantomData }.call_span_f32_ref(dynamic_span),
+                &hash::<__Cr_span_af3c9<f32>> { _empty: 0, _of: std::marker::PhantomData }
+                    .call_span_f32_ref(dynamic_span),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7138,7 +7139,8 @@ impl HashingTest_HashSpanUsesHashRange_Test<f32> {
                 c"expected".as_ptr(),
                 c"(hash<std::span<TypeParam, 128>>{}(static_span))".as_ptr(),
                 &raw const expected,
-                &hash::<span_f32_128> { _empty: 0, _of: std::marker::PhantomData }.base_call_T_const_b917d(static_span),
+                &hash::<__Cr_span_a3ba1<f32>> { _empty: 0, _of: std::marker::PhantomData }
+                    .base_call_T_const_b917d(static_span),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7404,9 +7406,9 @@ impl HashingTest_HashSpanUsesHashRange_Test<f32> {
             }
         }
         let expected_empty = hash_range_f32_ptr(values as *mut f32, values as *mut f32);
-        let empty_dynamic_span = __Cr_span_af3c9::<f32, *mut f32>::__Cr_new_eeca1();
+        let empty_dynamic_span = <__Cr_span_af3c9<f32>>::__Cr_new_eeca1();
         let empty_const_dynamic_span = __Cr_span_af3c9::<f32, *const f32>::__Cr_new_3936d();
-        let empty_static_span = span_f32_0::new_usize(values as *mut f32, 0);
+        let empty_static_span = <__Cr_span_a3ba1<f32, 0>>::new_usize(values as *mut f32, 0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -7414,7 +7416,8 @@ impl HashingTest_HashSpanUsesHashRange_Test<f32> {
                 c"expected_empty".as_ptr(),
                 c"hash<std::span<TypeParam>>{}(empty_dynamic_span)".as_ptr(),
                 &raw const expected_empty,
-                &hash_span_f32 { _empty: 0, _of: std::marker::PhantomData }.call_span_f32_ref(empty_dynamic_span),
+                &hash::<__Cr_span_af3c9<f32>> { _empty: 0, _of: std::marker::PhantomData }
+                    .call_span_f32_ref(empty_dynamic_span),
             );
             let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7469,7 +7472,7 @@ impl HashingTest_HashSpanUsesHashRange_Test<f32> {
                 c"expected_empty".as_ptr(),
                 c"(hash<std::span<TypeParam, 0>>{}(empty_static_span))".as_ptr(),
                 &raw const expected_empty,
-                &hash::<span_f32_0> { _empty: 0, _of: std::marker::PhantomData }
+                &hash_span_f32_0 { _empty: 0, _of: std::marker::PhantomData }
                     .base_call_T_const_b917d(empty_static_span),
             );
             let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
@@ -7696,9 +7699,9 @@ impl HashingTest_HashSpanUsesHashRange_Test<i32> {
             size_of::<[i32; 128]>(),
         );
         let expected = hash_range_i32_ptr(values as *mut i32, (values as *mut i32).add(rt::len(values)));
-        let dynamic_span = __Cr_span_af3c9::<i32, *mut i32>::__Cr_new_T_452_e3f5f::<128>(values);
+        let dynamic_span = <__Cr_span_af3c9<i32>>::__Cr_new_T_452_e3f5f::<128>(values);
         let const_dynamic_span = __Cr_span_af3c9::<i32, *const i32>::__Cr_new_T_452_73aef::<128>(values);
-        let static_span = span_i32_128::__Cr_new_T_dfc59(values);
+        let static_span = <__Cr_span_a3ba1<i32>>::__Cr_new_T_dfc59(values);
         let const_static_span = span_const_i32_128::__Cr_new_T_240b5(values);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -7707,7 +7710,8 @@ impl HashingTest_HashSpanUsesHashRange_Test<i32> {
                 c"expected".as_ptr(),
                 c"hash<std::span<TypeParam>>{}(dynamic_span)".as_ptr(),
                 &raw const expected,
-                &hash_span_i32 { _empty: 0, _of: std::marker::PhantomData }.call_span_i32_ref(dynamic_span),
+                &hash::<__Cr_span_af3c9<i32>> { _empty: 0, _of: std::marker::PhantomData }
+                    .call_span_i32_ref(dynamic_span),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7762,7 +7766,8 @@ impl HashingTest_HashSpanUsesHashRange_Test<i32> {
                 c"expected".as_ptr(),
                 c"(hash<std::span<TypeParam, 128>>{}(static_span))".as_ptr(),
                 &raw const expected,
-                &hash::<span_i32_128> { _empty: 0, _of: std::marker::PhantomData }.base_call_T_const_40a1d(static_span),
+                &hash::<__Cr_span_a3ba1<i32>> { _empty: 0, _of: std::marker::PhantomData }
+                    .base_call_T_const_40a1d(static_span),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8028,9 +8033,9 @@ impl HashingTest_HashSpanUsesHashRange_Test<i32> {
             }
         }
         let expected_empty = hash_range_i32_ptr(values as *mut i32, values as *mut i32);
-        let empty_dynamic_span = __Cr_span_af3c9::<i32, *mut i32>::__Cr_new_eeca1();
+        let empty_dynamic_span = <__Cr_span_af3c9<i32>>::__Cr_new_eeca1();
         let empty_const_dynamic_span = __Cr_span_af3c9::<i32, *const i32>::__Cr_new_3936d();
-        let empty_static_span = span_i32_0::new_usize(values as *mut i32, 0);
+        let empty_static_span = <__Cr_span_a3ba1<i32, 0>>::new_usize(values as *mut i32, 0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -8038,7 +8043,8 @@ impl HashingTest_HashSpanUsesHashRange_Test<i32> {
                 c"expected_empty".as_ptr(),
                 c"hash<std::span<TypeParam>>{}(empty_dynamic_span)".as_ptr(),
                 &raw const expected_empty,
-                &hash_span_i32 { _empty: 0, _of: std::marker::PhantomData }.call_span_i32_ref(empty_dynamic_span),
+                &hash::<__Cr_span_af3c9<i32>> { _empty: 0, _of: std::marker::PhantomData }
+                    .call_span_i32_ref(empty_dynamic_span),
             );
             let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8093,7 +8099,7 @@ impl HashingTest_HashSpanUsesHashRange_Test<i32> {
                 c"expected_empty".as_ptr(),
                 c"(hash<std::span<TypeParam, 0>>{}(empty_static_span))".as_ptr(),
                 &raw const expected_empty,
-                &hash::<span_i32_0> { _empty: 0, _of: std::marker::PhantomData }
+                &hash_span_i32_0 { _empty: 0, _of: std::marker::PhantomData }
                     .base_call_T_const_40a1d(empty_static_span),
             );
             let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
@@ -8320,9 +8326,9 @@ impl HashingTest_HashSpanUsesHashRange_Test<i64> {
             size_of::<[i64; 128]>(),
         );
         let expected = hash_range_i64_ptr(values as *mut i64, (values as *mut i64).add(rt::len(values)));
-        let dynamic_span = __Cr_span_af3c9::<i64, *mut i64>::__Cr_new_T_452_e3f5f::<128>(values);
+        let dynamic_span = <__Cr_span_af3c9<i64>>::__Cr_new_T_452_e3f5f::<128>(values);
         let const_dynamic_span = __Cr_span_af3c9::<i64, *const i64>::__Cr_new_T_452_73aef::<128>(values);
-        let static_span = span_i64_128::__Cr_new_T_dfc59(values);
+        let static_span = <__Cr_span_a3ba1<i64>>::__Cr_new_T_dfc59(values);
         let const_static_span = span_const_i64_128::__Cr_new_T_240b5(values);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -8331,7 +8337,8 @@ impl HashingTest_HashSpanUsesHashRange_Test<i64> {
                 c"expected".as_ptr(),
                 c"hash<std::span<TypeParam>>{}(dynamic_span)".as_ptr(),
                 &raw const expected,
-                &hash_span_i64 { _empty: 0, _of: std::marker::PhantomData }.call_span_i64_ref(dynamic_span),
+                &hash::<__Cr_span_af3c9<i64>> { _empty: 0, _of: std::marker::PhantomData }
+                    .call_span_i64_ref(dynamic_span),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8386,7 +8393,8 @@ impl HashingTest_HashSpanUsesHashRange_Test<i64> {
                 c"expected".as_ptr(),
                 c"(hash<std::span<TypeParam, 128>>{}(static_span))".as_ptr(),
                 &raw const expected,
-                &hash::<span_i64_128> { _empty: 0, _of: std::marker::PhantomData }.base_call_T_const_2a21b(static_span),
+                &hash::<__Cr_span_a3ba1<i64>> { _empty: 0, _of: std::marker::PhantomData }
+                    .base_call_T_const_2a21b(static_span),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8652,9 +8660,9 @@ impl HashingTest_HashSpanUsesHashRange_Test<i64> {
             }
         }
         let expected_empty = hash_range_i64_ptr(values as *mut i64, values as *mut i64);
-        let empty_dynamic_span = __Cr_span_af3c9::<i64, *mut i64>::__Cr_new_eeca1();
+        let empty_dynamic_span = <__Cr_span_af3c9<i64>>::__Cr_new_eeca1();
         let empty_const_dynamic_span = __Cr_span_af3c9::<i64, *const i64>::__Cr_new_3936d();
-        let empty_static_span = span_i64_0::new_usize(values as *mut i64, 0);
+        let empty_static_span = <__Cr_span_a3ba1<i64, 0>>::new_usize(values as *mut i64, 0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -8662,7 +8670,8 @@ impl HashingTest_HashSpanUsesHashRange_Test<i64> {
                 c"expected_empty".as_ptr(),
                 c"hash<std::span<TypeParam>>{}(empty_dynamic_span)".as_ptr(),
                 &raw const expected_empty,
-                &hash_span_i64 { _empty: 0, _of: std::marker::PhantomData }.call_span_i64_ref(empty_dynamic_span),
+                &hash::<__Cr_span_af3c9<i64>> { _empty: 0, _of: std::marker::PhantomData }
+                    .call_span_i64_ref(empty_dynamic_span),
             );
             let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8717,7 +8726,7 @@ impl HashingTest_HashSpanUsesHashRange_Test<i64> {
                 c"expected_empty".as_ptr(),
                 c"(hash<std::span<TypeParam, 0>>{}(empty_static_span))".as_ptr(),
                 &raw const expected_empty,
-                &hash::<span_i64_0> { _empty: 0, _of: std::marker::PhantomData }
+                &hash_span_i64_0 { _empty: 0, _of: std::marker::PhantomData }
                     .base_call_T_const_2a21b(empty_static_span),
             );
             let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
@@ -8944,9 +8953,9 @@ impl HashingTest_HashSpanUsesHashRange_Test<isize> {
             size_of::<[isize; 128]>(),
         );
         let expected = hash_range_isize_ptr(values as *mut isize, (values as *mut isize).add(rt::len(values)));
-        let dynamic_span = __Cr_span_af3c9::<isize, *mut isize>::__Cr_new_T_452_e3f5f::<128>(values);
+        let dynamic_span = <__Cr_span_af3c9<isize>>::__Cr_new_T_452_e3f5f::<128>(values);
         let const_dynamic_span = __Cr_span_af3c9::<isize, *const isize>::__Cr_new_T_452_73aef::<128>(values);
-        let static_span = span_isize_128::__Cr_new_T_dfc59(values);
+        let static_span = <__Cr_span_a3ba1<isize>>::__Cr_new_T_dfc59(values);
         let const_static_span = span_const_isize_128::__Cr_new_T_240b5(values);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -8955,7 +8964,8 @@ impl HashingTest_HashSpanUsesHashRange_Test<isize> {
                 c"expected".as_ptr(),
                 c"hash<std::span<TypeParam>>{}(dynamic_span)".as_ptr(),
                 &raw const expected,
-                &hash_span_isize { _empty: 0, _of: std::marker::PhantomData }.call_span_isize_ref(dynamic_span),
+                &hash::<__Cr_span_af3c9<isize>> { _empty: 0, _of: std::marker::PhantomData }
+                    .call_span_isize_ref(dynamic_span),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9010,7 +9020,7 @@ impl HashingTest_HashSpanUsesHashRange_Test<isize> {
                 c"expected".as_ptr(),
                 c"(hash<std::span<TypeParam, 128>>{}(static_span))".as_ptr(),
                 &raw const expected,
-                &hash::<span_isize_128> { _empty: 0, _of: std::marker::PhantomData }
+                &hash::<__Cr_span_a3ba1<isize>> { _empty: 0, _of: std::marker::PhantomData }
                     .base_call_T_const_7a84b(static_span),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -9277,9 +9287,9 @@ impl HashingTest_HashSpanUsesHashRange_Test<isize> {
             }
         }
         let expected_empty = hash_range_isize_ptr(values as *mut isize, values as *mut isize);
-        let empty_dynamic_span = __Cr_span_af3c9::<isize, *mut isize>::__Cr_new_eeca1();
+        let empty_dynamic_span = <__Cr_span_af3c9<isize>>::__Cr_new_eeca1();
         let empty_const_dynamic_span = __Cr_span_af3c9::<isize, *const isize>::__Cr_new_3936d();
-        let empty_static_span = span_isize_0::new_usize(values as *mut isize, 0);
+        let empty_static_span = <__Cr_span_a3ba1<isize, 0>>::new_usize(values as *mut isize, 0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -9287,7 +9297,8 @@ impl HashingTest_HashSpanUsesHashRange_Test<isize> {
                 c"expected_empty".as_ptr(),
                 c"hash<std::span<TypeParam>>{}(empty_dynamic_span)".as_ptr(),
                 &raw const expected_empty,
-                &hash_span_isize { _empty: 0, _of: std::marker::PhantomData }.call_span_isize_ref(empty_dynamic_span),
+                &hash::<__Cr_span_af3c9<isize>> { _empty: 0, _of: std::marker::PhantomData }
+                    .call_span_isize_ref(empty_dynamic_span),
             );
             let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9342,7 +9353,7 @@ impl HashingTest_HashSpanUsesHashRange_Test<isize> {
                 c"expected_empty".as_ptr(),
                 c"(hash<std::span<TypeParam, 0>>{}(empty_static_span))".as_ptr(),
                 &raw const expected_empty,
-                &hash::<span_isize_0> { _empty: 0, _of: std::marker::PhantomData }
+                &hash_span_isize_0 { _empty: 0, _of: std::marker::PhantomData }
                     .base_call_T_const_7a84b(empty_static_span),
             );
             let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
@@ -9569,9 +9580,9 @@ impl HashingTest_HashSpanUsesHashRange_Test<i16> {
             size_of::<[i16; 128]>(),
         );
         let expected = hash_range_i16_ptr(values as *mut i16, (values as *mut i16).add(rt::len(values)));
-        let dynamic_span = __Cr_span_af3c9::<i16, *mut i16>::__Cr_new_T_452_e3f5f::<128>(values);
+        let dynamic_span = <__Cr_span_af3c9<i16>>::__Cr_new_T_452_e3f5f::<128>(values);
         let const_dynamic_span = __Cr_span_af3c9::<i16, *const i16>::__Cr_new_T_452_73aef::<128>(values);
-        let static_span = span_i16_128::__Cr_new_T_dfc59(values);
+        let static_span = <__Cr_span_a3ba1<i16>>::__Cr_new_T_dfc59(values);
         let const_static_span = span_const_i16_128::__Cr_new_T_240b5(values);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -9580,7 +9591,8 @@ impl HashingTest_HashSpanUsesHashRange_Test<i16> {
                 c"expected".as_ptr(),
                 c"hash<std::span<TypeParam>>{}(dynamic_span)".as_ptr(),
                 &raw const expected,
-                &hash_span_i16 { _empty: 0, _of: std::marker::PhantomData }.call_span_i16_ref(dynamic_span),
+                &hash::<__Cr_span_af3c9<i16>> { _empty: 0, _of: std::marker::PhantomData }
+                    .call_span_i16_ref(dynamic_span),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9635,7 +9647,8 @@ impl HashingTest_HashSpanUsesHashRange_Test<i16> {
                 c"expected".as_ptr(),
                 c"(hash<std::span<TypeParam, 128>>{}(static_span))".as_ptr(),
                 &raw const expected,
-                &hash::<span_i16_128> { _empty: 0, _of: std::marker::PhantomData }.base_call_T_const_19fd5(static_span),
+                &hash::<__Cr_span_a3ba1<i16>> { _empty: 0, _of: std::marker::PhantomData }
+                    .base_call_T_const_19fd5(static_span),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9901,9 +9914,9 @@ impl HashingTest_HashSpanUsesHashRange_Test<i16> {
             }
         }
         let expected_empty = hash_range_i16_ptr(values as *mut i16, values as *mut i16);
-        let empty_dynamic_span = __Cr_span_af3c9::<i16, *mut i16>::__Cr_new_eeca1();
+        let empty_dynamic_span = <__Cr_span_af3c9<i16>>::__Cr_new_eeca1();
         let empty_const_dynamic_span = __Cr_span_af3c9::<i16, *const i16>::__Cr_new_3936d();
-        let empty_static_span = span_i16_0::new_usize(values as *mut i16, 0);
+        let empty_static_span = <__Cr_span_a3ba1<i16, 0>>::new_usize(values as *mut i16, 0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -9911,7 +9924,8 @@ impl HashingTest_HashSpanUsesHashRange_Test<i16> {
                 c"expected_empty".as_ptr(),
                 c"hash<std::span<TypeParam>>{}(empty_dynamic_span)".as_ptr(),
                 &raw const expected_empty,
-                &hash_span_i16 { _empty: 0, _of: std::marker::PhantomData }.call_span_i16_ref(empty_dynamic_span),
+                &hash::<__Cr_span_af3c9<i16>> { _empty: 0, _of: std::marker::PhantomData }
+                    .call_span_i16_ref(empty_dynamic_span),
             );
             let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9966,7 +9980,7 @@ impl HashingTest_HashSpanUsesHashRange_Test<i16> {
                 c"expected_empty".as_ptr(),
                 c"(hash<std::span<TypeParam, 0>>{}(empty_static_span))".as_ptr(),
                 &raw const expected_empty,
-                &hash::<span_i16_0> { _empty: 0, _of: std::marker::PhantomData }
+                &hash_span_i16_0 { _empty: 0, _of: std::marker::PhantomData }
                     .base_call_T_const_19fd5(empty_static_span),
             );
             let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
@@ -10193,9 +10207,9 @@ impl HashingTest_HashSpanUsesHashRange_Test<i8> {
             size_of::<[i8; 128]>(),
         );
         let expected = hash_range_i8_ptr(values as *mut i8, (values as *mut i8).add(rt::len(values)));
-        let dynamic_span = __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_452_e3f5f::<128>(values);
+        let dynamic_span = <__Cr_span_af3c9<i8>>::__Cr_new_T_452_e3f5f::<128>(values);
         let const_dynamic_span = __Cr_span_af3c9::<i8, *const i8>::__Cr_new_T_452_73aef::<128>(values);
-        let static_span = span_i8_128::__Cr_new_T_dfc59(values);
+        let static_span = <__Cr_span_a3ba1<i8>>::__Cr_new_T_dfc59(values);
         let const_static_span = span_const_i8_128::__Cr_new_T_240b5(values);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -10204,7 +10218,8 @@ impl HashingTest_HashSpanUsesHashRange_Test<i8> {
                 c"expected".as_ptr(),
                 c"hash<std::span<TypeParam>>{}(dynamic_span)".as_ptr(),
                 &raw const expected,
-                &hash_span_i8 { _empty: 0, _of: std::marker::PhantomData }.call_span_i8_ref(dynamic_span),
+                &hash::<__Cr_span_af3c9<i8>> { _empty: 0, _of: std::marker::PhantomData }
+                    .call_span_i8_ref(dynamic_span),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -10259,7 +10274,8 @@ impl HashingTest_HashSpanUsesHashRange_Test<i8> {
                 c"expected".as_ptr(),
                 c"(hash<std::span<TypeParam, 128>>{}(static_span))".as_ptr(),
                 &raw const expected,
-                &hash::<span_i8_128> { _empty: 0, _of: std::marker::PhantomData }.base_call_T_const_af099(static_span),
+                &hash::<__Cr_span_a3ba1<i8>> { _empty: 0, _of: std::marker::PhantomData }
+                    .base_call_T_const_af099(static_span),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -10525,9 +10541,9 @@ impl HashingTest_HashSpanUsesHashRange_Test<i8> {
             }
         }
         let expected_empty = hash_range_i8_ptr(values as *mut i8, values as *mut i8);
-        let empty_dynamic_span = __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_eeca1();
+        let empty_dynamic_span = <__Cr_span_af3c9<i8>>::__Cr_new_eeca1();
         let empty_const_dynamic_span = __Cr_span_af3c9::<i8, *const i8>::__Cr_new_3936d();
-        let empty_static_span = span_i8_0::new_usize(values as *mut i8, 0);
+        let empty_static_span = <__Cr_span_a3ba1<i8, 0>>::new_usize(values as *mut i8, 0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -10535,7 +10551,8 @@ impl HashingTest_HashSpanUsesHashRange_Test<i8> {
                 c"expected_empty".as_ptr(),
                 c"hash<std::span<TypeParam>>{}(empty_dynamic_span)".as_ptr(),
                 &raw const expected_empty,
-                &hash_span_i8 { _empty: 0, _of: std::marker::PhantomData }.call_span_i8_ref(empty_dynamic_span),
+                &hash::<__Cr_span_af3c9<i8>> { _empty: 0, _of: std::marker::PhantomData }
+                    .call_span_i8_ref(empty_dynamic_span),
             );
             let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -10590,8 +10607,7 @@ impl HashingTest_HashSpanUsesHashRange_Test<i8> {
                 c"expected_empty".as_ptr(),
                 c"(hash<std::span<TypeParam, 0>>{}(empty_static_span))".as_ptr(),
                 &raw const expected_empty,
-                &hash::<span_i8_0> { _empty: 0, _of: std::marker::PhantomData }
-                    .base_call_T_const_af099(empty_static_span),
+                &hash_span_i8_0 { _empty: 0, _of: std::marker::PhantomData }.base_call_T_const_af099(empty_static_span),
             );
             let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -10815,9 +10831,9 @@ impl HashingTest_HashSpanUsesHashRange_Test<u8> {
             size_of::<[u8; 128]>(),
         );
         let expected = hash_range_u8_ptr(values as *mut u8, (values as *mut u8).add(rt::len(values)));
-        let dynamic_span = __Cr_span_af3c9::<u8, *mut u8>::__Cr_new_T_452_e3f5f::<128>(values);
+        let dynamic_span = <__Cr_span_af3c9<u8>>::__Cr_new_T_452_e3f5f::<128>(values);
         let const_dynamic_span = __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_452_73aef::<128>(values);
-        let static_span = span_u8_128::__Cr_new_T_dfc59(values);
+        let static_span = <__Cr_span_a3ba1<u8>>::__Cr_new_T_dfc59(values);
         let const_static_span = span_const_u8_128::__Cr_new_T_240b5(values);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -10826,7 +10842,8 @@ impl HashingTest_HashSpanUsesHashRange_Test<u8> {
                 c"expected".as_ptr(),
                 c"hash<std::span<TypeParam>>{}(dynamic_span)".as_ptr(),
                 &raw const expected,
-                &hash_span_u8 { _empty: 0, _of: std::marker::PhantomData }.call_span_u8_ref(dynamic_span),
+                &hash::<__Cr_span_af3c9<u8>> { _empty: 0, _of: std::marker::PhantomData }
+                    .call_span_u8_ref(dynamic_span),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -10853,7 +10870,7 @@ impl HashingTest_HashSpanUsesHashRange_Test<u8> {
                 c"expected".as_ptr(),
                 c"hash<std::span<const TypeParam>>{}(const_dynamic_span)".as_ptr(),
                 &raw const expected,
-                &hash::<__Cr_span_af3c9<u8, *const u8>> { _empty: 0, _of: std::marker::PhantomData }
+                &hash_span_const_u8 { _empty: 0, _of: std::marker::PhantomData }
                     .call_span_const_u8_ref(const_dynamic_span),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -10881,7 +10898,8 @@ impl HashingTest_HashSpanUsesHashRange_Test<u8> {
                 c"expected".as_ptr(),
                 c"(hash<std::span<TypeParam, 128>>{}(static_span))".as_ptr(),
                 &raw const expected,
-                &hash::<span_u8_128> { _empty: 0, _of: std::marker::PhantomData }.base_call_T_const_1a17f(static_span),
+                &hash::<__Cr_span_a3ba1<u8>> { _empty: 0, _of: std::marker::PhantomData }
+                    .base_call_T_const_1a17f(static_span),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -11147,9 +11165,9 @@ impl HashingTest_HashSpanUsesHashRange_Test<u8> {
             }
         }
         let expected_empty = hash_range_u8_ptr(values as *mut u8, values as *mut u8);
-        let empty_dynamic_span = __Cr_span_af3c9::<u8, *mut u8>::__Cr_new_eeca1();
+        let empty_dynamic_span = <__Cr_span_af3c9<u8>>::__Cr_new_eeca1();
         let empty_const_dynamic_span = __Cr_span_af3c9::<u8, *const u8>::__Cr_new_3936d();
-        let empty_static_span = span_u8_0::new_usize(values as *mut u8, 0);
+        let empty_static_span = <__Cr_span_a3ba1<u8, 0>>::new_usize(values as *mut u8, 0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -11157,7 +11175,8 @@ impl HashingTest_HashSpanUsesHashRange_Test<u8> {
                 c"expected_empty".as_ptr(),
                 c"hash<std::span<TypeParam>>{}(empty_dynamic_span)".as_ptr(),
                 &raw const expected_empty,
-                &hash_span_u8 { _empty: 0, _of: std::marker::PhantomData }.call_span_u8_ref(empty_dynamic_span),
+                &hash::<__Cr_span_af3c9<u8>> { _empty: 0, _of: std::marker::PhantomData }
+                    .call_span_u8_ref(empty_dynamic_span),
             );
             let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -11184,7 +11203,7 @@ impl HashingTest_HashSpanUsesHashRange_Test<u8> {
                 c"expected_empty".as_ptr(),
                 c"hash<std::span<const TypeParam>>{}(empty_const_dynamic_span)".as_ptr(),
                 &raw const expected_empty,
-                &hash::<__Cr_span_af3c9<u8, *const u8>> { _empty: 0, _of: std::marker::PhantomData }
+                &hash_span_const_u8 { _empty: 0, _of: std::marker::PhantomData }
                     .call_span_const_u8_ref(empty_const_dynamic_span),
             );
             let _gtest_ar_14 = rt::guard(&raw mut gtest_ar);
@@ -11212,8 +11231,7 @@ impl HashingTest_HashSpanUsesHashRange_Test<u8> {
                 c"expected_empty".as_ptr(),
                 c"(hash<std::span<TypeParam, 0>>{}(empty_static_span))".as_ptr(),
                 &raw const expected_empty,
-                &hash::<span_u8_0> { _empty: 0, _of: std::marker::PhantomData }
-                    .base_call_T_const_1a17f(empty_static_span),
+                &hash_span_u8_0 { _empty: 0, _of: std::marker::PhantomData }.base_call_T_const_1a17f(empty_static_span),
             );
             let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -11437,9 +11455,9 @@ impl HashingTest_HashSpanUsesHashRange_Test<u32> {
             size_of::<[u32; 128]>(),
         );
         let expected = hash_range_u32_ptr(values as *mut u32, (values as *mut u32).add(rt::len(values)));
-        let dynamic_span = __Cr_span_af3c9::<u32, *mut u32>::__Cr_new_T_452_e3f5f::<128>(values);
+        let dynamic_span = <__Cr_span_af3c9<u32>>::__Cr_new_T_452_e3f5f::<128>(values);
         let const_dynamic_span = __Cr_span_af3c9::<u32, *const u32>::__Cr_new_T_452_73aef::<128>(values);
-        let static_span = span_u32_128::__Cr_new_T_dfc59(values);
+        let static_span = <__Cr_span_a3ba1<u32>>::__Cr_new_T_dfc59(values);
         let const_static_span = span_const_u32_128::__Cr_new_T_240b5(values);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -11448,7 +11466,8 @@ impl HashingTest_HashSpanUsesHashRange_Test<u32> {
                 c"expected".as_ptr(),
                 c"hash<std::span<TypeParam>>{}(dynamic_span)".as_ptr(),
                 &raw const expected,
-                &hash_span_u32 { _empty: 0, _of: std::marker::PhantomData }.call_span_u32_ref(dynamic_span),
+                &hash::<__Cr_span_af3c9<u32>> { _empty: 0, _of: std::marker::PhantomData }
+                    .call_span_u32_ref(dynamic_span),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -11503,7 +11522,8 @@ impl HashingTest_HashSpanUsesHashRange_Test<u32> {
                 c"expected".as_ptr(),
                 c"(hash<std::span<TypeParam, 128>>{}(static_span))".as_ptr(),
                 &raw const expected,
-                &hash::<span_u32_128> { _empty: 0, _of: std::marker::PhantomData }.base_call_T_const_a46b3(static_span),
+                &hash::<__Cr_span_a3ba1<u32>> { _empty: 0, _of: std::marker::PhantomData }
+                    .base_call_T_const_a46b3(static_span),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -11769,9 +11789,9 @@ impl HashingTest_HashSpanUsesHashRange_Test<u32> {
             }
         }
         let expected_empty = hash_range_u32_ptr(values as *mut u32, values as *mut u32);
-        let empty_dynamic_span = __Cr_span_af3c9::<u32, *mut u32>::__Cr_new_eeca1();
+        let empty_dynamic_span = <__Cr_span_af3c9<u32>>::__Cr_new_eeca1();
         let empty_const_dynamic_span = __Cr_span_af3c9::<u32, *const u32>::__Cr_new_3936d();
-        let empty_static_span = span_u32_0::new_usize(values as *mut u32, 0);
+        let empty_static_span = <__Cr_span_a3ba1<u32, 0>>::new_usize(values as *mut u32, 0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -11779,7 +11799,8 @@ impl HashingTest_HashSpanUsesHashRange_Test<u32> {
                 c"expected_empty".as_ptr(),
                 c"hash<std::span<TypeParam>>{}(empty_dynamic_span)".as_ptr(),
                 &raw const expected_empty,
-                &hash_span_u32 { _empty: 0, _of: std::marker::PhantomData }.call_span_u32_ref(empty_dynamic_span),
+                &hash::<__Cr_span_af3c9<u32>> { _empty: 0, _of: std::marker::PhantomData }
+                    .call_span_u32_ref(empty_dynamic_span),
             );
             let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -11834,7 +11855,7 @@ impl HashingTest_HashSpanUsesHashRange_Test<u32> {
                 c"expected_empty".as_ptr(),
                 c"(hash<std::span<TypeParam, 0>>{}(empty_static_span))".as_ptr(),
                 &raw const expected_empty,
-                &hash::<span_u32_0> { _empty: 0, _of: std::marker::PhantomData }
+                &hash_span_u32_0 { _empty: 0, _of: std::marker::PhantomData }
                     .base_call_T_const_a46b3(empty_static_span),
             );
             let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
@@ -12061,9 +12082,9 @@ impl HashingTest_HashSpanUsesHashRange_Test<u64> {
             size_of::<[u64; 128]>(),
         );
         let expected = hash_range_u64_ptr(values as *mut u64, (values as *mut u64).add(rt::len(values)));
-        let dynamic_span = __Cr_span_af3c9::<u64, *mut u64>::__Cr_new_T_452_e3f5f::<128>(values);
+        let dynamic_span = <__Cr_span_af3c9<u64>>::__Cr_new_T_452_e3f5f::<128>(values);
         let const_dynamic_span = __Cr_span_af3c9::<u64, *const u64>::__Cr_new_T_452_73aef::<128>(values);
-        let static_span = span_u64_128::__Cr_new_T_dfc59(values);
+        let static_span = <__Cr_span_a3ba1<u64>>::__Cr_new_T_dfc59(values);
         let const_static_span = span_const_u64_128::__Cr_new_T_240b5(values);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -12072,7 +12093,8 @@ impl HashingTest_HashSpanUsesHashRange_Test<u64> {
                 c"expected".as_ptr(),
                 c"hash<std::span<TypeParam>>{}(dynamic_span)".as_ptr(),
                 &raw const expected,
-                &hash_span_u64 { _empty: 0, _of: std::marker::PhantomData }.call_span_u64_ref(dynamic_span),
+                &hash::<__Cr_span_af3c9<u64>> { _empty: 0, _of: std::marker::PhantomData }
+                    .call_span_u64_ref(dynamic_span),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -12127,7 +12149,8 @@ impl HashingTest_HashSpanUsesHashRange_Test<u64> {
                 c"expected".as_ptr(),
                 c"(hash<std::span<TypeParam, 128>>{}(static_span))".as_ptr(),
                 &raw const expected,
-                &hash::<span_u64_128> { _empty: 0, _of: std::marker::PhantomData }.base_call_T_const_1a025(static_span),
+                &hash::<__Cr_span_a3ba1<u64>> { _empty: 0, _of: std::marker::PhantomData }
+                    .base_call_T_const_1a025(static_span),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -12393,9 +12416,9 @@ impl HashingTest_HashSpanUsesHashRange_Test<u64> {
             }
         }
         let expected_empty = hash_range_u64_ptr(values as *mut u64, values as *mut u64);
-        let empty_dynamic_span = __Cr_span_af3c9::<u64, *mut u64>::__Cr_new_eeca1();
+        let empty_dynamic_span = <__Cr_span_af3c9<u64>>::__Cr_new_eeca1();
         let empty_const_dynamic_span = __Cr_span_af3c9::<u64, *const u64>::__Cr_new_3936d();
-        let empty_static_span = span_u64_0::new_usize(values as *mut u64, 0);
+        let empty_static_span = <__Cr_span_a3ba1<u64, 0>>::new_usize(values as *mut u64, 0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -12403,7 +12426,8 @@ impl HashingTest_HashSpanUsesHashRange_Test<u64> {
                 c"expected_empty".as_ptr(),
                 c"hash<std::span<TypeParam>>{}(empty_dynamic_span)".as_ptr(),
                 &raw const expected_empty,
-                &hash_span_u64 { _empty: 0, _of: std::marker::PhantomData }.call_span_u64_ref(empty_dynamic_span),
+                &hash::<__Cr_span_af3c9<u64>> { _empty: 0, _of: std::marker::PhantomData }
+                    .call_span_u64_ref(empty_dynamic_span),
             );
             let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -12458,7 +12482,7 @@ impl HashingTest_HashSpanUsesHashRange_Test<u64> {
                 c"expected_empty".as_ptr(),
                 c"(hash<std::span<TypeParam, 0>>{}(empty_static_span))".as_ptr(),
                 &raw const expected_empty,
-                &hash::<span_u64_0> { _empty: 0, _of: std::marker::PhantomData }
+                &hash_span_u64_0 { _empty: 0, _of: std::marker::PhantomData }
                     .base_call_T_const_1a025(empty_static_span),
             );
             let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
@@ -12685,9 +12709,9 @@ impl HashingTest_HashSpanUsesHashRange_Test<usize> {
             size_of::<[usize; 128]>(),
         );
         let expected = hash_range_usize_ptr(values as *mut usize, (values as *mut usize).add(rt::len(values)));
-        let dynamic_span = __Cr_span_af3c9::<usize, *mut usize>::__Cr_new_T_452_e3f5f::<128>(values);
+        let dynamic_span = <__Cr_span_af3c9<usize>>::__Cr_new_T_452_e3f5f::<128>(values);
         let const_dynamic_span = __Cr_span_af3c9::<usize, *const usize>::__Cr_new_T_452_73aef::<128>(values);
-        let static_span = span_usize_128::__Cr_new_T_dfc59(values);
+        let static_span = <__Cr_span_a3ba1<usize>>::__Cr_new_T_dfc59(values);
         let const_static_span = span_const_usize_128::__Cr_new_T_240b5(values);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -12696,7 +12720,8 @@ impl HashingTest_HashSpanUsesHashRange_Test<usize> {
                 c"expected".as_ptr(),
                 c"hash<std::span<TypeParam>>{}(dynamic_span)".as_ptr(),
                 &raw const expected,
-                &hash_span_usize { _empty: 0, _of: std::marker::PhantomData }.call_span_usize_ref(dynamic_span),
+                &hash::<__Cr_span_af3c9<usize>> { _empty: 0, _of: std::marker::PhantomData }
+                    .call_span_usize_ref(dynamic_span),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -12751,7 +12776,7 @@ impl HashingTest_HashSpanUsesHashRange_Test<usize> {
                 c"expected".as_ptr(),
                 c"(hash<std::span<TypeParam, 128>>{}(static_span))".as_ptr(),
                 &raw const expected,
-                &hash::<span_usize_128> { _empty: 0, _of: std::marker::PhantomData }
+                &hash::<__Cr_span_a3ba1<usize>> { _empty: 0, _of: std::marker::PhantomData }
                     .base_call_T_const_1dcc7(static_span),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -13018,9 +13043,9 @@ impl HashingTest_HashSpanUsesHashRange_Test<usize> {
             }
         }
         let expected_empty = hash_range_usize_ptr(values as *mut usize, values as *mut usize);
-        let empty_dynamic_span = __Cr_span_af3c9::<usize, *mut usize>::__Cr_new_eeca1();
+        let empty_dynamic_span = <__Cr_span_af3c9<usize>>::__Cr_new_eeca1();
         let empty_const_dynamic_span = __Cr_span_af3c9::<usize, *const usize>::__Cr_new_3936d();
-        let empty_static_span = span_usize_0::new_usize(values as *mut usize, 0);
+        let empty_static_span = <__Cr_span_a3ba1<usize, 0>>::new_usize(values as *mut usize, 0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -13028,7 +13053,8 @@ impl HashingTest_HashSpanUsesHashRange_Test<usize> {
                 c"expected_empty".as_ptr(),
                 c"hash<std::span<TypeParam>>{}(empty_dynamic_span)".as_ptr(),
                 &raw const expected_empty,
-                &hash_span_usize { _empty: 0, _of: std::marker::PhantomData }.call_span_usize_ref(empty_dynamic_span),
+                &hash::<__Cr_span_af3c9<usize>> { _empty: 0, _of: std::marker::PhantomData }
+                    .call_span_usize_ref(empty_dynamic_span),
             );
             let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -13083,7 +13109,7 @@ impl HashingTest_HashSpanUsesHashRange_Test<usize> {
                 c"expected_empty".as_ptr(),
                 c"(hash<std::span<TypeParam, 0>>{}(empty_static_span))".as_ptr(),
                 &raw const expected_empty,
-                &hash::<span_usize_0> { _empty: 0, _of: std::marker::PhantomData }
+                &hash_span_usize_0 { _empty: 0, _of: std::marker::PhantomData }
                     .base_call_T_const_1dcc7(empty_static_span),
             );
             let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
@@ -13310,9 +13336,9 @@ impl HashingTest_HashSpanUsesHashRange_Test<u16> {
             size_of::<[u16; 128]>(),
         );
         let expected = hash_range_u16_ptr(values as *mut u16, (values as *mut u16).add(rt::len(values)));
-        let dynamic_span = __Cr_span_af3c9::<u16, *mut u16>::__Cr_new_T_452_e3f5f::<128>(values);
+        let dynamic_span = <__Cr_span_af3c9<u16>>::__Cr_new_T_452_e3f5f::<128>(values);
         let const_dynamic_span = __Cr_span_af3c9::<u16, *const u16>::__Cr_new_T_452_73aef::<128>(values);
-        let static_span = span_u16_128::__Cr_new_T_dfc59(values);
+        let static_span = <__Cr_span_a3ba1<u16>>::__Cr_new_T_dfc59(values);
         let const_static_span = span_const_u16_128::__Cr_new_T_240b5(values);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -13321,7 +13347,8 @@ impl HashingTest_HashSpanUsesHashRange_Test<u16> {
                 c"expected".as_ptr(),
                 c"hash<std::span<TypeParam>>{}(dynamic_span)".as_ptr(),
                 &raw const expected,
-                &hash_span_u16 { _empty: 0, _of: std::marker::PhantomData }.call_span_u16_ref(dynamic_span),
+                &hash::<__Cr_span_af3c9<u16>> { _empty: 0, _of: std::marker::PhantomData }
+                    .call_span_u16_ref(dynamic_span),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -13348,7 +13375,7 @@ impl HashingTest_HashSpanUsesHashRange_Test<u16> {
                 c"expected".as_ptr(),
                 c"hash<std::span<const TypeParam>>{}(const_dynamic_span)".as_ptr(),
                 &raw const expected,
-                &hash::<__Cr_span_af3c9<u16, *const u16>> { _empty: 0, _of: std::marker::PhantomData }
+                &hash_span_const_u16 { _empty: 0, _of: std::marker::PhantomData }
                     .call_span_const_u16_ref(const_dynamic_span),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -13376,7 +13403,8 @@ impl HashingTest_HashSpanUsesHashRange_Test<u16> {
                 c"expected".as_ptr(),
                 c"(hash<std::span<TypeParam, 128>>{}(static_span))".as_ptr(),
                 &raw const expected,
-                &hash::<span_u16_128> { _empty: 0, _of: std::marker::PhantomData }.base_call_T_const_15b83(static_span),
+                &hash::<__Cr_span_a3ba1<u16>> { _empty: 0, _of: std::marker::PhantomData }
+                    .base_call_T_const_15b83(static_span),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -13642,9 +13670,9 @@ impl HashingTest_HashSpanUsesHashRange_Test<u16> {
             }
         }
         let expected_empty = hash_range_u16_ptr(values as *mut u16, values as *mut u16);
-        let empty_dynamic_span = __Cr_span_af3c9::<u16, *mut u16>::__Cr_new_eeca1();
+        let empty_dynamic_span = <__Cr_span_af3c9<u16>>::__Cr_new_eeca1();
         let empty_const_dynamic_span = __Cr_span_af3c9::<u16, *const u16>::__Cr_new_3936d();
-        let empty_static_span = span_u16_0::new_usize(values as *mut u16, 0);
+        let empty_static_span = <__Cr_span_a3ba1<u16, 0>>::new_usize(values as *mut u16, 0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -13652,7 +13680,8 @@ impl HashingTest_HashSpanUsesHashRange_Test<u16> {
                 c"expected_empty".as_ptr(),
                 c"hash<std::span<TypeParam>>{}(empty_dynamic_span)".as_ptr(),
                 &raw const expected_empty,
-                &hash_span_u16 { _empty: 0, _of: std::marker::PhantomData }.call_span_u16_ref(empty_dynamic_span),
+                &hash::<__Cr_span_af3c9<u16>> { _empty: 0, _of: std::marker::PhantomData }
+                    .call_span_u16_ref(empty_dynamic_span),
             );
             let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -13679,7 +13708,7 @@ impl HashingTest_HashSpanUsesHashRange_Test<u16> {
                 c"expected_empty".as_ptr(),
                 c"hash<std::span<const TypeParam>>{}(empty_const_dynamic_span)".as_ptr(),
                 &raw const expected_empty,
-                &hash::<__Cr_span_af3c9<u16, *const u16>> { _empty: 0, _of: std::marker::PhantomData }
+                &hash_span_const_u16 { _empty: 0, _of: std::marker::PhantomData }
                     .call_span_const_u16_ref(empty_const_dynamic_span),
             );
             let _gtest_ar_14 = rt::guard(&raw mut gtest_ar);
@@ -13707,7 +13736,7 @@ impl HashingTest_HashSpanUsesHashRange_Test<u16> {
                 c"expected_empty".as_ptr(),
                 c"(hash<std::span<TypeParam, 0>>{}(empty_static_span))".as_ptr(),
                 &raw const expected_empty,
-                &hash::<span_u16_0> { _empty: 0, _of: std::marker::PhantomData }
+                &hash_span_u16_0 { _empty: 0, _of: std::marker::PhantomData }
                     .base_call_T_const_15b83(empty_static_span),
             );
             let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
@@ -13903,12 +13932,12 @@ pub static gtest_HashingTest_HashSpanUsesHashRange_registered_: rt::Global<bool>
 
 pub unsafe fn start_gtest_HashingTest_HashSpanUsesHashRange_registered_() {
     *gtest_HashingTest_HashSpanUsesHashRange_registered_.p() = {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_1, CodeLocation);
         rt::temp!(t_3, vector_string);
         internal_TypeParameterizedTest_97c4b::<Types_i8_u8_i16_u16_425d>::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_16915(rt::EMPTY.as_ptr(), {
             CodeLocation::ctor_string(t_1.p(), {
-                string::ctor_0(t_2.p(), c"../../test/unittests/base/hashing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"../../test/unittests/base/hashing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             }, 122);
             t_1.live()
@@ -15570,12 +15599,12 @@ pub static gtest_HashingTest_BitEqualTo_registered_: rt::Global<bool> = rt::Glob
 
 pub unsafe fn start_gtest_HashingTest_BitEqualTo_registered_() {
     *gtest_HashingTest_BitEqualTo_registered_.p() = {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_1, CodeLocation);
         rt::temp!(t_3, vector_string);
         internal_TypeParameterizedTest_97c4b::<Types_i8_u8_i16_u16_425d>::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_81e9c(rt::EMPTY.as_ptr(), {
             CodeLocation::ctor_string(t_1.p(), {
-                string::ctor_0(t_2.p(), c"../../test/unittests/base/hashing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"../../test/unittests/base/hashing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             }, 171);
             t_1.live()
@@ -17315,12 +17344,12 @@ pub static gtest_HashingTest_BitEqualToImpliesSameBitHash_registered_: rt::Globa
 
 pub unsafe fn start_gtest_HashingTest_BitEqualToImpliesSameBitHash_registered_() {
     *gtest_HashingTest_BitEqualToImpliesSameBitHash_registered_.p() = {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_1, CodeLocation);
         rt::temp!(t_3, vector_string);
         internal_TypeParameterizedTest_97c4b::<Types_i8_u8_i16_u16_425d>::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_9d05d(rt::EMPTY.as_ptr(), {
             CodeLocation::ctor_string(t_1.p(), {
-                string::ctor_0(t_2.p(), c"../../test/unittests/base/hashing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"../../test/unittests/base/hashing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             }, 183);
             t_1.live()
@@ -17551,11 +17580,11 @@ pub static HashingTest_HashUsesArgumentDependentLookup_Test_test_info_: rt::Late
 
 pub unsafe fn start_HashingTest_HashUsesArgumentDependentLookup_Test_test_info_() {
     *HashingTest_HashUsesArgumentDependentLookup_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_5835_d5835);
-        string::ctor_0(t_1.p(), c"HashingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HashingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"HashUsesArgumentDependentLookup".as_ptr(),
@@ -17565,7 +17594,7 @@ pub unsafe fn start_HashingTest_HashUsesArgumentDependentLookup_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17658,7 +17687,7 @@ impl HashingTest_BitEqualToFloat_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -17671,7 +17700,7 @@ impl HashingTest_BitEqualToFloat_Test {
                             _of: std::marker::PhantomData,
                         },
                         229,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17695,7 +17724,7 @@ impl HashingTest_BitEqualToFloat_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -17708,7 +17737,7 @@ impl HashingTest_BitEqualToFloat_Test {
                             _of: std::marker::PhantomData,
                         },
                         230,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17790,11 +17819,11 @@ pub static HashingTest_BitEqualToFloat_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_HashingTest_BitEqualToFloat_Test_test_info_() {
     *HashingTest_BitEqualToFloat_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3a4e);
-        string::ctor_0(t_1.p(), c"HashingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HashingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BitEqualToFloat".as_ptr(),
@@ -17804,7 +17833,7 @@ pub unsafe fn start_HashingTest_BitEqualToFloat_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17922,11 +17951,11 @@ pub static HashingTest_BitHashFloatDifferentForZeroAndMinusZero_Test_test_info_:
 
 pub unsafe fn start_HashingTest_BitHashFloatDifferentForZeroAndMinusZero_Test_test_info_() {
     *HashingTest_BitHashFloatDifferentForZeroAndMinusZero_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_21b2);
-        string::ctor_0(t_1.p(), c"HashingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HashingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BitHashFloatDifferentForZeroAndMinusZero".as_ptr(),
@@ -17936,7 +17965,7 @@ pub unsafe fn start_HashingTest_BitHashFloatDifferentForZeroAndMinusZero_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -18026,7 +18055,7 @@ impl HashingTest_BitEqualToDouble_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -18039,7 +18068,7 @@ impl HashingTest_BitEqualToDouble_Test {
                             _of: std::marker::PhantomData,
                         },
                         244,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18063,7 +18092,7 @@ impl HashingTest_BitEqualToDouble_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -18076,7 +18105,7 @@ impl HashingTest_BitEqualToDouble_Test {
                             _of: std::marker::PhantomData,
                         },
                         245,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18158,11 +18187,11 @@ pub static HashingTest_BitEqualToDouble_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_HashingTest_BitEqualToDouble_Test_test_info_() {
     *HashingTest_BitEqualToDouble_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9988);
-        string::ctor_0(t_1.p(), c"HashingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HashingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BitEqualToDouble".as_ptr(),
@@ -18172,7 +18201,7 @@ pub unsafe fn start_HashingTest_BitEqualToDouble_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -18290,11 +18319,11 @@ pub static HashingTest_BitHashDoubleDifferentForZeroAndMinusZero_Test_test_info_
 
 pub unsafe fn start_HashingTest_BitHashDoubleDifferentForZeroAndMinusZero_Test_test_info_() {
     *HashingTest_BitHashDoubleDifferentForZeroAndMinusZero_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b6f8);
-        string::ctor_0(t_1.p(), c"HashingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HashingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BitHashDoubleDifferentForZeroAndMinusZero".as_ptr(),
@@ -18304,7 +18333,7 @@ pub unsafe fn start_HashingTest_BitHashDoubleDifferentForZeroAndMinusZero_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

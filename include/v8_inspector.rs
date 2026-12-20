@@ -811,7 +811,7 @@ pub struct V8Inspector_vtable {
         StringView,
         V8Inspector_ClientTrustLevel,
         V8Inspector_SessionPauseState,
-    ) -> shared_ptr<V8InspectorSession, *mut V8InspectorSession>,
+    ) -> shared_ptr<V8InspectorSession>,
     pub connectShared_2: unsafe fn(
         *mut V8Inspector,
         i32,
@@ -820,7 +820,7 @@ pub struct V8Inspector_vtable {
         V8Inspector_ClientTrustLevel,
         V8Inspector_SessionPauseState,
         *mut V8EmbedderState,
-    ) -> shared_ptr<V8InspectorSession, *mut V8InspectorSession>,
+    ) -> shared_ptr<V8InspectorSession>,
     pub createStackTrace: unsafe fn(*mut V8Inspector, usize) -> unique_ptr_V8StackTrace,
     pub captureStackTrace: unsafe fn(*mut V8Inspector, bool) -> unique_ptr_V8StackTrace,
 }

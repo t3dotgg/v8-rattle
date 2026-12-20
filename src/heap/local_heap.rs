@@ -6,7 +6,7 @@
 
 use crate::include::cppgc::common::StackStartScope;
 use crate::include::v8_platform::{Platform, ScopedBoostablePriority_vtable};
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_WaitState_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, atomic_u8};
 use crate::lib::__atomic::memory_order::{memory_order_relaxed, memory_order_seq_cst};
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{
@@ -84,200 +84,186 @@ use crate::test_::unittests::heap::shared_heap_unittest::ConcurrentThread_Run_La
 
 impl LocalHeap {
     #[inline]
-    pub unsafe fn api_private_symbol_table(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<RegisteredSymbolTable, Tagged_HeapObject> {
+    pub unsafe fn api_private_symbol_table(this: *mut Self) -> internal_Tagged_c3d49<RegisteredSymbolTable> {
         Heap::api_private_symbol_table(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn api_symbol_table(this: *mut Self) -> internal_Tagged_c3d49<RegisteredSymbolTable, Tagged_HeapObject> {
+    pub unsafe fn api_symbol_table(this: *mut Self) -> internal_Tagged_c3d49<RegisteredSymbolTable> {
         Heap::api_symbol_table(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn arguments_iterator_accessor(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<AccessorInfo, Tagged_HeapObject> {
+    pub unsafe fn arguments_iterator_accessor(this: *mut Self) -> internal_Tagged_c3d49<AccessorInfo> {
         Heap::arguments_iterator_accessor(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn array_buffer_detaching_protector(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
+    pub unsafe fn array_buffer_detaching_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
         Heap::array_buffer_detaching_protector(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn array_buffer_mutable_protector(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
+    pub unsafe fn array_buffer_mutable_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
         Heap::array_buffer_mutable_protector(Self::heap(this))
     }
 
     #[inline]
     pub unsafe fn array_from_async_array_like_on_fulfilled_shared_fun(
         this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         Heap::array_from_async_array_like_on_fulfilled_shared_fun(Self::heap(this))
     }
 
     #[inline]
     pub unsafe fn array_from_async_array_like_on_rejected_shared_fun(
         this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         Heap::array_from_async_array_like_on_rejected_shared_fun(Self::heap(this))
     }
 
     #[inline]
     pub unsafe fn array_from_async_iterable_on_fulfilled_shared_fun(
         this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         Heap::array_from_async_iterable_on_fulfilled_shared_fun(Self::heap(this))
     }
 
     #[inline]
     pub unsafe fn array_from_async_iterable_on_rejected_shared_fun(
         this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         Heap::array_from_async_iterable_on_rejected_shared_fun(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn array_iterator_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
+    pub unsafe fn array_iterator_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
         Heap::array_iterator_protector(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn array_length_accessor(this: *mut Self) -> internal_Tagged_c3d49<AccessorInfo, Tagged_HeapObject> {
+    pub unsafe fn array_length_accessor(this: *mut Self) -> internal_Tagged_c3d49<AccessorInfo> {
         Heap::array_length_accessor(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn array_species_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
+    pub unsafe fn array_species_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
         Heap::array_species_protector(Self::heap(this))
     }
 
     #[inline]
     pub unsafe fn async_disposable_stack_on_fulfilled_shared_fun(
         this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         Heap::async_disposable_stack_on_fulfilled_shared_fun(Self::heap(this))
     }
 
     #[inline]
     pub unsafe fn async_disposable_stack_on_rejected_shared_fun(
         this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         Heap::async_disposable_stack_on_rejected_shared_fun(Self::heap(this))
     }
 
     #[inline]
     pub unsafe fn async_dispose_from_sync_dispose_shared_fun(
         this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         Heap::async_dispose_from_sync_dispose_shared_fun(Self::heap(this))
     }
 
     #[inline]
     pub unsafe fn async_from_sync_iterator_close_sync_and_rethrow_shared_fun(
         this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         Heap::async_from_sync_iterator_close_sync_and_rethrow_shared_fun(Self::heap(this))
     }
 
     #[inline]
     pub unsafe fn async_function_await_reject_closure_shared_fun(
         this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         Heap::async_function_await_reject_closure_shared_fun(Self::heap(this))
     }
 
     #[inline]
     pub unsafe fn async_function_await_resolve_closure_shared_fun(
         this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         Heap::async_function_await_resolve_closure_shared_fun(Self::heap(this))
     }
 
     #[inline]
     pub unsafe fn async_generator_await_reject_closure_shared_fun(
         this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         Heap::async_generator_await_reject_closure_shared_fun(Self::heap(this))
     }
 
     #[inline]
     pub unsafe fn async_generator_await_resolve_closure_shared_fun(
         this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         Heap::async_generator_await_resolve_closure_shared_fun(Self::heap(this))
     }
 
     #[inline]
     pub unsafe fn async_generator_return_closed_reject_closure_shared_fun(
         this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         Heap::async_generator_return_closed_reject_closure_shared_fun(Self::heap(this))
     }
 
     #[inline]
     pub unsafe fn async_generator_return_closed_resolve_closure_shared_fun(
         this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         Heap::async_generator_return_closed_resolve_closure_shared_fun(Self::heap(this))
     }
 
     #[inline]
     pub unsafe fn async_generator_return_resolve_closure_shared_fun(
         this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         Heap::async_generator_return_resolve_closure_shared_fun(Self::heap(this))
     }
 
     #[inline]
     pub unsafe fn async_generator_yield_with_await_resolve_closure_shared_fun(
         this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         Heap::async_generator_yield_with_await_resolve_closure_shared_fun(Self::heap(this))
     }
 
     #[inline]
     pub unsafe fn async_iterator_prototype_async_dispose_resolve_closure_shared_fun(
         this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         Heap::async_iterator_prototype_async_dispose_resolve_closure_shared_fun(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn async_iterator_value_unwrap_shared_fun(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    pub unsafe fn async_iterator_value_unwrap_shared_fun(this: *mut Self) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         Heap::async_iterator_value_unwrap_shared_fun(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn basic_block_profiling_data(this: *mut Self) -> internal_Tagged_c3d49<ArrayList, Tagged_HeapObject> {
+    pub unsafe fn basic_block_profiling_data(this: *mut Self) -> internal_Tagged_c3d49<ArrayList> {
         Heap::basic_block_profiling_data(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn bound_function_length_accessor(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<AccessorInfo, Tagged_HeapObject> {
+    pub unsafe fn bound_function_length_accessor(this: *mut Self) -> internal_Tagged_c3d49<AccessorInfo> {
         Heap::bound_function_length_accessor(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn bound_function_name_accessor(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<AccessorInfo, Tagged_HeapObject> {
+    pub unsafe fn bound_function_name_accessor(this: *mut Self) -> internal_Tagged_c3d49<AccessorInfo> {
         Heap::bound_function_name_accessor(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn builtins_constants_table(this: *mut Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+    pub unsafe fn builtins_constants_table(this: *mut Self) -> internal_Tagged_c3d49<FixedArray> {
         Heap::builtins_constants_table(Self::heap(this))
     }
 
@@ -305,73 +291,57 @@ impl LocalHeap {
     }
 
     #[inline]
-    pub unsafe fn detached_contexts(this: *mut Self) -> internal_Tagged_c3d49<WeakArrayList, Tagged_HeapObject> {
+    pub unsafe fn detached_contexts(this: *mut Self) -> internal_Tagged_c3d49<WeakArrayList> {
         Heap::detached_contexts(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn double_string_cache(this: *mut Self) -> internal_Tagged_c3d49<DoubleStringCache, Tagged_HeapObject> {
+    pub unsafe fn double_string_cache(this: *mut Self) -> internal_Tagged_c3d49<DoubleStringCache> {
         Heap::double_string_cache(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn empty_protected_fixed_array(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<ProtectedFixedArray, Tagged_HeapObject> {
+    pub unsafe fn empty_protected_fixed_array(this: *mut Self) -> internal_Tagged_c3d49<ProtectedFixedArray> {
         Heap::empty_protected_fixed_array(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn empty_protected_weak_fixed_array(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<ProtectedWeakFixedArray, Tagged_HeapObject> {
+    pub unsafe fn empty_protected_weak_fixed_array(this: *mut Self) -> internal_Tagged_c3d49<ProtectedWeakFixedArray> {
         Heap::empty_protected_weak_fixed_array(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn empty_script(this: *mut Self) -> internal_Tagged_c3d49<Script, Tagged_HeapObject> {
+    pub unsafe fn empty_script(this: *mut Self) -> internal_Tagged_c3d49<Script> {
         Heap::empty_script(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn empty_trusted_byte_array(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject> {
+    pub unsafe fn empty_trusted_byte_array(this: *mut Self) -> internal_Tagged_c3d49<TrustedByteArray> {
         Heap::empty_trusted_byte_array(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn empty_trusted_fixed_array(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<TrustedFixedArray, Tagged_HeapObject> {
+    pub unsafe fn empty_trusted_fixed_array(this: *mut Self) -> internal_Tagged_c3d49<TrustedFixedArray> {
         Heap::empty_trusted_fixed_array(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn empty_trusted_weak_fixed_array(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<TrustedWeakFixedArray, Tagged_HeapObject> {
+    pub unsafe fn empty_trusted_weak_fixed_array(this: *mut Self) -> internal_Tagged_c3d49<TrustedWeakFixedArray> {
         Heap::empty_trusted_weak_fixed_array(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn empty_wasm_dispatch_table(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<WasmDispatchTable, Tagged_HeapObject> {
+    pub unsafe fn empty_wasm_dispatch_table(this: *mut Self) -> internal_Tagged_c3d49<WasmDispatchTable> {
         Heap::empty_wasm_dispatch_table(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn error_stack_getter_fun_template(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<FunctionTemplateInfo, Tagged_HeapObject> {
+    pub unsafe fn error_stack_getter_fun_template(this: *mut Self) -> internal_Tagged_c3d49<FunctionTemplateInfo> {
         Heap::error_stack_getter_fun_template(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn error_stack_setter_fun_template(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<FunctionTemplateInfo, Tagged_HeapObject> {
+    pub unsafe fn error_stack_setter_fun_template(this: *mut Self) -> internal_Tagged_c3d49<FunctionTemplateInfo> {
         Heap::error_stack_setter_fun_template(Self::heap(this))
     }
 
@@ -381,19 +351,17 @@ impl LocalHeap {
     }
 
     #[inline]
-    pub unsafe fn function_length_accessor(this: *mut Self) -> internal_Tagged_c3d49<AccessorInfo, Tagged_HeapObject> {
+    pub unsafe fn function_length_accessor(this: *mut Self) -> internal_Tagged_c3d49<AccessorInfo> {
         Heap::function_length_accessor(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn function_name_accessor(this: *mut Self) -> internal_Tagged_c3d49<AccessorInfo, Tagged_HeapObject> {
+    pub unsafe fn function_name_accessor(this: *mut Self) -> internal_Tagged_c3d49<AccessorInfo> {
         Heap::function_name_accessor(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn function_prototype_accessor(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<AccessorInfo, Tagged_HeapObject> {
+    pub unsafe fn function_prototype_accessor(this: *mut Self) -> internal_Tagged_c3d49<AccessorInfo> {
         Heap::function_prototype_accessor(Self::heap(this))
     }
 
@@ -413,16 +381,12 @@ impl LocalHeap {
     }
 
     #[inline]
-    pub unsafe fn is_concat_spreadable_protector(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
+    pub unsafe fn is_concat_spreadable_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
         Heap::is_concat_spreadable_protector(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn js_to_wasm_wrappers(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<ProtectedWeakFixedArray, Tagged_HeapObject> {
+    pub unsafe fn js_to_wasm_wrappers(this: *mut Self) -> internal_Tagged_c3d49<ProtectedWeakFixedArray> {
         Heap::js_to_wasm_wrappers(Self::heap(this))
     }
 
@@ -436,7 +400,7 @@ impl LocalHeap {
     pub unsafe fn last_stack_trace_id(this: *mut Self) -> Tagged_Smi { Heap::last_stack_trace_id(Self::heap(this)) }
 
     #[inline]
-    pub unsafe fn lazy_closure_accessor(this: *mut Self) -> internal_Tagged_c3d49<AccessorInfo, Tagged_HeapObject> {
+    pub unsafe fn lazy_closure_accessor(this: *mut Self) -> internal_Tagged_c3d49<AccessorInfo> {
         Heap::lazy_closure_accessor(Self::heap(this))
     }
 
@@ -446,29 +410,27 @@ impl LocalHeap {
     }
 
     #[inline]
-    pub unsafe fn map_iterator_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
+    pub unsafe fn map_iterator_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
         Heap::map_iterator_protector(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn materialized_objects(this: *mut Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+    pub unsafe fn materialized_objects(this: *mut Self) -> internal_Tagged_c3d49<FixedArray> {
         Heap::materialized_objects(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn mega_dom_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
+    pub unsafe fn mega_dom_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
         Heap::mega_dom_protector(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn message_listeners(this: *mut Self) -> internal_Tagged_c3d49<ArrayList, Tagged_HeapObject> {
+    pub unsafe fn message_listeners(this: *mut Self) -> internal_Tagged_c3d49<ArrayList> {
         Heap::message_listeners(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn module_namespace_property_accessor(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<AccessorInfo, Tagged_HeapObject> {
+    pub unsafe fn module_namespace_property_accessor(this: *mut Self) -> internal_Tagged_c3d49<AccessorInfo> {
         Heap::module_namespace_property_accessor(Self::heap(this))
     }
 
@@ -483,178 +445,156 @@ impl LocalHeap {
     }
 
     #[inline]
-    pub unsafe fn no_date_time_configuration_change_protector(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
+    pub unsafe fn no_date_time_configuration_change_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
         Heap::no_date_time_configuration_change_protector(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn no_elements_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
+    pub unsafe fn no_elements_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
         Heap::no_elements_protector(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn no_profiling_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
+    pub unsafe fn no_profiling_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
         Heap::no_profiling_protector(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn no_undetectable_objects_protector(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
+    pub unsafe fn no_undetectable_objects_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
         Heap::no_undetectable_objects_protector(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn number_string_not_regexp_like_protector(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
+    pub unsafe fn number_string_not_regexp_like_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
         Heap::number_string_not_regexp_like_protector(Self::heap(this))
     }
 
     #[inline]
     pub unsafe fn promise_all_resolve_element_closure_shared_fun(
         this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         Heap::promise_all_resolve_element_closure_shared_fun(Self::heap(this))
     }
 
     #[inline]
     pub unsafe fn promise_all_settled_reject_element_closure_shared_fun(
         this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         Heap::promise_all_settled_reject_element_closure_shared_fun(Self::heap(this))
     }
 
     #[inline]
     pub unsafe fn promise_all_settled_resolve_element_closure_shared_fun(
         this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         Heap::promise_all_settled_resolve_element_closure_shared_fun(Self::heap(this))
     }
 
     #[inline]
     pub unsafe fn promise_any_reject_element_closure_shared_fun(
         this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         Heap::promise_any_reject_element_closure_shared_fun(Self::heap(this))
     }
 
     #[inline]
     pub unsafe fn promise_capability_default_reject_shared_fun(
         this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         Heap::promise_capability_default_reject_shared_fun(Self::heap(this))
     }
 
     #[inline]
     pub unsafe fn promise_capability_default_resolve_shared_fun(
         this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         Heap::promise_capability_default_resolve_shared_fun(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn promise_catch_finally_shared_fun(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    pub unsafe fn promise_catch_finally_shared_fun(this: *mut Self) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         Heap::promise_catch_finally_shared_fun(Self::heap(this))
     }
 
     #[inline]
     pub unsafe fn promise_get_capabilities_executor_shared_fun(
         this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         Heap::promise_get_capabilities_executor_shared_fun(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn promise_hook_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
+    pub unsafe fn promise_hook_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
         Heap::promise_hook_protector(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn promise_resolve_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
+    pub unsafe fn promise_resolve_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
         Heap::promise_resolve_protector(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn promise_species_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
+    pub unsafe fn promise_species_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
         Heap::promise_species_protector(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn promise_then_finally_shared_fun(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    pub unsafe fn promise_then_finally_shared_fun(this: *mut Self) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         Heap::promise_then_finally_shared_fun(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn promise_then_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
+    pub unsafe fn promise_then_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
         Heap::promise_then_protector(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn promise_thrower_finally_shared_fun(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    pub unsafe fn promise_thrower_finally_shared_fun(this: *mut Self) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         Heap::promise_thrower_finally_shared_fun(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn promise_value_thunk_finally_shared_fun(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    pub unsafe fn promise_value_thunk_finally_shared_fun(this: *mut Self) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         Heap::promise_value_thunk_finally_shared_fun(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn proxy_revoke_shared_fun(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    pub unsafe fn proxy_revoke_shared_fun(this: *mut Self) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         Heap::proxy_revoke_shared_fun(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn public_symbol_table(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<RegisteredSymbolTable, Tagged_HeapObject> {
+    pub unsafe fn public_symbol_table(this: *mut Self) -> internal_Tagged_c3d49<RegisteredSymbolTable> {
         Heap::public_symbol_table(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn regexp_match_global_atom_cache(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+    pub unsafe fn regexp_match_global_atom_cache(this: *mut Self) -> internal_Tagged_c3d49<FixedArray> {
         Heap::regexp_match_global_atom_cache(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn regexp_multiple_cache(this: *mut Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+    pub unsafe fn regexp_multiple_cache(this: *mut Self) -> internal_Tagged_c3d49<FixedArray> {
         Heap::regexp_multiple_cache(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn regexp_species_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
+    pub unsafe fn regexp_species_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
         Heap::regexp_species_protector(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn regexp_split_cache(this: *mut Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+    pub unsafe fn regexp_split_cache(this: *mut Self) -> internal_Tagged_c3d49<FixedArray> {
         Heap::regexp_split_cache(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn script_list(this: *mut Self) -> internal_Tagged_c3d49<WeakArrayList, Tagged_HeapObject> {
+    pub unsafe fn script_list(this: *mut Self) -> internal_Tagged_c3d49<WeakArrayList> {
         Heap::script_list(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn serialized_global_proxy_sizes(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+    pub unsafe fn serialized_global_proxy_sizes(this: *mut Self) -> internal_Tagged_c3d49<FixedArray> {
         Heap::serialized_global_proxy_sizes(Self::heap(this))
     }
 
@@ -664,91 +604,83 @@ impl LocalHeap {
     }
 
     #[inline]
-    pub unsafe fn set_iterator_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
+    pub unsafe fn set_iterator_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
         Heap::set_iterator_protector(Self::heap(this))
     }
 
     #[inline]
     pub unsafe fn shadow_realm_import_value_fulfilled_shared_fun(
         this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         Heap::shadow_realm_import_value_fulfilled_shared_fun(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn shared_wasm_memories(this: *mut Self) -> internal_Tagged_c3d49<WeakArrayList, Tagged_HeapObject> {
+    pub unsafe fn shared_wasm_memories(this: *mut Self) -> internal_Tagged_c3d49<WeakArrayList> {
         Heap::shared_wasm_memories(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn smi_string_cache(this: *mut Self) -> internal_Tagged_c3d49<SmiStringCache, Tagged_HeapObject> {
+    pub unsafe fn smi_string_cache(this: *mut Self) -> internal_Tagged_c3d49<SmiStringCache> {
         Heap::smi_string_cache(Self::heap(this))
     }
 
     #[inline]
     pub unsafe fn source_text_module_execute_async_module_fulfilled_sfi(
         this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         Heap::source_text_module_execute_async_module_fulfilled_sfi(Self::heap(this))
     }
 
     #[inline]
     pub unsafe fn source_text_module_execute_async_module_rejected_sfi(
         this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         Heap::source_text_module_execute_async_module_rejected_sfi(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn string_iterator_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
+    pub unsafe fn string_iterator_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
         Heap::string_iterator_protector(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn string_length_accessor(this: *mut Self) -> internal_Tagged_c3d49<AccessorInfo, Tagged_HeapObject> {
+    pub unsafe fn string_length_accessor(this: *mut Self) -> internal_Tagged_c3d49<AccessorInfo> {
         Heap::string_length_accessor(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn string_length_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
+    pub unsafe fn string_length_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
         Heap::string_length_protector(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn string_split_cache(this: *mut Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+    pub unsafe fn string_split_cache(this: *mut Self) -> internal_Tagged_c3d49<FixedArray> {
         Heap::string_split_cache(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn string_wrapper_to_primitive_protector(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
+    pub unsafe fn string_wrapper_to_primitive_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
         Heap::string_wrapper_to_primitive_protector(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn typed_array_species_protector(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject> {
+    pub unsafe fn typed_array_species_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
         Heap::typed_array_species_protector(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn value_unavailable_accessor(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<AccessorInfo, Tagged_HeapObject> {
+    pub unsafe fn value_unavailable_accessor(this: *mut Self) -> internal_Tagged_c3d49<AccessorInfo> {
         Heap::value_unavailable_accessor(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn wasm_canonical_rtts(this: *mut Self) -> internal_Tagged_c3d49<WeakFixedArray, Tagged_HeapObject> {
+    pub unsafe fn wasm_canonical_rtts(this: *mut Self) -> internal_Tagged_c3d49<WeakFixedArray> {
         Heap::wasm_canonical_rtts(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn wasm_shared_canonical_rtts(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<WeakFixedArray, Tagged_HeapObject> {
+    pub unsafe fn wasm_shared_canonical_rtts(this: *mut Self) -> internal_Tagged_c3d49<WeakFixedArray> {
         Heap::wasm_shared_canonical_rtts(Self::heap(this))
     }
 
@@ -758,16 +690,12 @@ impl LocalHeap {
     }
 
     #[inline]
-    pub unsafe fn wrapped_function_length_accessor(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<AccessorInfo, Tagged_HeapObject> {
+    pub unsafe fn wrapped_function_length_accessor(this: *mut Self) -> internal_Tagged_c3d49<AccessorInfo> {
         Heap::wrapped_function_length_accessor(Self::heap(this))
     }
 
     #[inline]
-    pub unsafe fn wrapped_function_name_accessor(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<AccessorInfo, Tagged_HeapObject> {
+    pub unsafe fn wrapped_function_name_accessor(this: *mut Self) -> internal_Tagged_c3d49<AccessorInfo> {
         Heap::wrapped_function_name_accessor(Self::heap(this))
     }
 
@@ -854,7 +782,7 @@ impl LocalHeap {
     #[inline]
     pub unsafe fn internal_NewPersistentHandle_T_91_692fb<T: Copy>(
         this: *mut Self,
-        object: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+        object: internal_Tagged_c3d49<T>,
     ) -> Handle<T> {
         if !(*this).persistent_handles_.to_bool() {
             Self::EnsurePersistentHandles(this);
@@ -865,7 +793,7 @@ impl LocalHeap {
     #[inline]
     pub unsafe fn internal_NewPersistentHandle_T_91_781e1<T: Copy>(
         this: *mut Self,
-        object: internal_Tagged_351e1<T, Tagged_HeapObject>,
+        object: internal_Tagged_351e1<T>,
     ) -> Handle<T> {
         if !(*this).persistent_handles_.to_bool() {
             Self::EnsurePersistentHandles(this);
@@ -2247,13 +2175,13 @@ impl LocalHeap_ThreadState {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LocalHeap_AtomicThreadState {
-    pub raw_state_: __Cr_atomic_d82f7<u8, __Cr___atomic_base_b8bb1<u8>>,
+    pub raw_state_: atomic_u8,
 }
 
 impl LocalHeap_AtomicThreadState {
     #[inline]
     pub unsafe fn new(state: LocalHeap_ThreadState) -> Self {
-        Self { raw_state_: __Cr_atomic_d82f7::<u8, __Cr___atomic_base_b8bb1<u8>>::__Cr_new_T_c444d(state.raw()) }
+        Self { raw_state_: atomic_u8::__Cr_new_T_c444d(state.raw()) }
     }
 
     #[inline]
@@ -2262,7 +2190,7 @@ impl LocalHeap_AtomicThreadState {
         expected: *mut LocalHeap_ThreadState,
         updated: LocalHeap_ThreadState,
     ) -> bool {
-        __atomic_base_WaitState_0::compare_exchange_strong(
+        <__Cr___atomic_base_65f19<u8>>::compare_exchange_strong(
             &raw mut (*this).raw_state_.base.base,
             &raw mut (*expected).raw_state_,
             updated.raw(),
@@ -2276,7 +2204,7 @@ impl LocalHeap_AtomicThreadState {
         expected: *mut LocalHeap_ThreadState,
         updated: LocalHeap_ThreadState,
     ) -> bool {
-        __atomic_base_WaitState_0::compare_exchange_weak(
+        <__Cr___atomic_base_65f19<u8>>::compare_exchange_weak(
             &raw mut (*this).raw_state_.base.base,
             &raw mut (*expected).raw_state_,
             updated.raw(),
@@ -2331,7 +2259,7 @@ impl LocalHeap_AtomicThreadState {
 
     #[inline]
     pub unsafe fn load_relaxed(this: *const Self) -> LocalHeap_ThreadState {
-        LocalHeap_ThreadState::new(__atomic_base_WaitState_0::__Cr_load_memory_order_const_a0a8f(
+        LocalHeap_ThreadState::new(<__Cr___atomic_base_65f19<u8>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).raw_state_.base.base,
             memory_order_relaxed,
         ))

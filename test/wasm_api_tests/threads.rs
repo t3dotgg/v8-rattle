@@ -16,7 +16,7 @@ use crate::lib::__mutex::mutex::mutex;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__thread::this_thread::sleep_for;
 use crate::lib::__thread::thread::thread;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::platform::platform::Stack;
 use crate::src::codegen::signature::Signature;
@@ -325,11 +325,11 @@ pub static WasmCapiTest_Threads_Test_test_info_: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_WasmCapiTest_Threads_Test_test_info_() {
     *WasmCapiTest_Threads_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_65be);
-        string::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Threads".as_ptr(),
@@ -339,7 +339,7 @@ pub unsafe fn start_WasmCapiTest_Threads_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/wasm-api-tests/threads.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -436,11 +436,11 @@ pub static WasmCapiTest_MultiStoresOneThread_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_WasmCapiTest_MultiStoresOneThread_Test_test_info_() {
     *WasmCapiTest_MultiStoresOneThread_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_6e88);
-            string::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"MultiStoresOneThread".as_ptr(),
@@ -450,7 +450,7 @@ pub unsafe fn start_WasmCapiTest_MultiStoresOneThread_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/wasm-api-tests/threads.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),

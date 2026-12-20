@@ -15,14 +15,15 @@ use crate::lib::__optional::comparison::__Cr_op_eq_T_nullopt_t_129_142c9;
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::{
     MaybeSpecializationKey, __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_NameAndType_0,
-    __optional_move_base_string_0, __optional_move_base_tuple_usize_string_0,
-    __optional_storage_base_ClassFieldIndexInfo, __optional_storage_base_tuple_usize_string, optional_pair_i32_i32,
+    __optional_move_base_tuple_usize_string_0, __optional_storage_base_ClassFieldIndexInfo,
+    __optional_storage_base_tuple_usize_string, optional_pair_i32_i32, optional_string,
 };
 use crate::lib::__tree::{
     __Cr___tree_node_c55ed, __Cr_op_ne_T_T_76893, __tree_const_iterator_const_Type_ptr_01d5,
-    __tree_const_iterator_string_3d7e, __tree_iterator_346a, __tree_node_e233,
+    __tree_const_iterator_string_3d7e, __tree_iterator_346a, __tree_node_string_void_ptr,
 };
 use crate::lib::__tuple::ignore::ignore_;
+use crate::lib::__utility::pair::pair_const_string_61c3;
 use crate::lib::__vector::vector::{
     LabelDeclarationVector, __Cr_vector_Expression_ptr_8aae8, __Cr_vector_Identifier_ptr_91199,
     __Cr_vector_Statement_ptr_8e4f4, vector_BitField, vector_Field, vector_Method_ptr, vector_TypeChecker,
@@ -34,13 +35,14 @@ use crate::lib::map::{__Cr_op_ne_T_T_c0603, __map_iterator, map_string_const_Agg
 use crate::lib::set::{set_const_Type_ptr_TypeLess, set_string};
 use crate::lib::sstream::stringstream;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, op_eq_i8_char_traits_i8_allocator_i8,
-    op_eq_i8_char_traits_i8_allocator_i8_string_ref, string,
+    op_eq_i8_char_traits_i8_allocator_i8_string_ref,
 };
 use crate::lib::tuple::{tie_usize_ref___ignore_type_ref_1142, tuple_usize_ref___ignore_type_ref, tuple_usize_string};
+use crate::opaque::__value_type_string_const_AggregateType_ptr;
 use crate::src::base::bits::WhichPowerOfTwo_usize;
 use crate::src::base::contextual::ContextualVariable_Scope;
 use crate::src::base::flags::{Flags, base_op_and_T_T_10d27};
@@ -124,10 +126,10 @@ impl Type {
     }
 
     /// Default rendering for error messages etc.
-    pub unsafe fn ToString(ret: *mut string, this: *const Self) {
+    pub unsafe fn ToString(ret: *mut basic_string<i8>, this: *const Self) {
         if set_string::__Cr_empty_const_bcfa1(&raw const (*(this as *mut Self)).aliases_) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 rt::temp!(t_2, MaybeSpecializationKey);
                 rt::ok!(Self::ComputeName(
                     ret,
@@ -147,10 +149,10 @@ impl Type {
             return;
         }
         if set_string::__Cr_size_const_35003(&raw const (*(this as *mut Self)).aliases_) == 1 {
-            string::__Cr_ctor_string_ref_366d5(
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
                 ret,
                 __tree_const_iterator_string_3d7e::__Cr_op_deref_const_5e1ef(&set_string::__Cr_begin_23251::<
-                    __Cr___tree_node_c55ed<string, string>,
+                    __tree_node_string_void_ptr,
                 >(
                     &raw mut (*(this as *mut Self)).aliases_,
                 )),
@@ -161,14 +163,13 @@ impl Type {
         stringstream::ctor(result);
         let _result = rt::guard(result);
         let mut i: i32 = 0;
-        let mut begin_1: __tree_const_iterator_string_3d7e = set_string::__Cr_begin_23251::<
-            __Cr___tree_node_c55ed<string, string>,
-        >(&raw mut (*(this as *mut Self)).aliases_);
-        let end_1: __tree_const_iterator_string_3d7e = set_string::__Cr_end_f4c17::<
-            __Cr___tree_node_c55ed<string, string>,
-        >(&raw mut (*(this as *mut Self)).aliases_);
-        while __Cr_op_ne_T_T_76893::<string, __Cr___tree_node_c55ed<string, string>>(begin_1, end_1) {
-            let alias: *const string = __tree_const_iterator_string_3d7e::__Cr_op_deref_const_5e1ef(&raw const begin_1);
+        let mut begin_1: __tree_const_iterator_string_3d7e =
+            set_string::__Cr_begin_23251::<__tree_node_string_void_ptr>(&raw mut (*(this as *mut Self)).aliases_);
+        let end_1: __tree_const_iterator_string_3d7e =
+            set_string::__Cr_end_f4c17::<__tree_node_string_void_ptr>(&raw mut (*(this as *mut Self)).aliases_);
+        while __Cr_op_ne_T_T_76893::<basic_string<i8>, __tree_node_string_void_ptr>(begin_1, end_1) {
+            let alias: *const basic_string<i8> =
+                __tree_const_iterator_string_3d7e::__Cr_op_deref_const_5e1ef(&raw const begin_1);
             if i == 0 {
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8((result as *mut u8).add(16) as *mut ostream, alias),
@@ -191,13 +192,13 @@ impl Type {
 
     /// This name is not unique, but short and somewhat descriptive.
     /// Used for naming generated code.
-    pub unsafe fn SimpleName(ret: *mut string, this: *const Self) {
+    pub unsafe fn SimpleName(ret: *mut basic_string<i8>, this: *const Self) {
         if set_string::__Cr_empty_const_bcfa1(&raw const (*(this as *mut Self)).aliases_) {
             rt::local!(result, stringstream);
             stringstream::ctor(result);
             let _result = rt::guard(result);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 op_shl_i8_char_traits_i8_allocator_i8((result as *mut u8).add(16) as *mut ostream, {
                     rt::ok!(((**(this as *const *const Type_vtable)).SimpleNameImpl)(t_1.p(), this));
                     t_1.live()
@@ -212,7 +213,7 @@ impl Type {
                     vector_const_Type_ptr::end_const(range_1).__i_,
                 ) {
                     {
-                        rt::temp!(t_2, string);
+                        rt::temp!(t_2, basic_string<i8>);
                         op_shl_i8_char_traits_i8_allocator_i8(
                             op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c"_".as_ptr()),
                             {
@@ -226,10 +227,10 @@ impl Type {
             stringstream::str__const(ret, result);
             return;
         }
-        string::__Cr_ctor_string_ref_366d5(
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
             ret,
             __tree_const_iterator_string_3d7e::__Cr_op_deref_const_5e1ef(&set_string::__Cr_begin_23251::<
-                __Cr___tree_node_c55ed<string, string>,
+                __tree_node_string_void_ptr,
             >(
                 &raw mut (*(this as *mut Self)).aliases_
             )),
@@ -237,15 +238,15 @@ impl Type {
     }
 
     pub unsafe fn GetHandleTypeName(
-        ret: *mut string,
+        ret: *mut basic_string<i8>,
         this: *const Self,
         kind: Type_HandleKind,
-        type_name: *const string,
+        type_name: *const basic_string<i8>,
     ) {
         match kind {
             type_handle_kind::kIndirect => {
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         ret,
                         {
@@ -259,7 +260,7 @@ impl Type {
             }
             type_handle_kind::kDirect => {
                 {
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         ret,
                         {
@@ -278,14 +279,14 @@ impl Type {
 
     /// TODO(danno): HandlifiedCppTypeName should be used universally in Torque
     /// where the C++ type of a Torque object is required.
-    pub unsafe fn HandlifiedCppTypeName(ret: *mut string, this: *const Self, kind: Type_HandleKind) {
+    pub unsafe fn HandlifiedCppTypeName(ret: *mut basic_string<i8>, this: *const Self, kind: Type_HandleKind) {
         if ((**(this as *const *const Type_vtable)).IsSubtypeOf)(this, TypeOracle::GetSmiType()) {
-            string::ctor_0(ret, c"int".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"int".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         if ((**(this as *const *const Type_vtable)).IsSubtypeOf)(this, TypeOracle::GetTaggedType()) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 Self::GetHandleTypeName(ret, this, kind, {
                     ((**(this as *const *const Type_vtable)).GetConstexprGeneratedTypeName)(t_1.p(), this);
                     t_1.live()
@@ -296,15 +297,15 @@ impl Type {
         }
     }
 
-    pub unsafe fn TagglifiedCppTypeName(ret: *mut string, this: *const Self) {
+    pub unsafe fn TagglifiedCppTypeName(ret: *mut basic_string<i8>, this: *const Self) {
         if ((**(this as *const *const Type_vtable)).IsSubtypeOf)(this, rt::ok!(TypeOracle::GetSmiType())) {
-            string::ctor_0(ret, c"int".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"int".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         if ((**(this as *const *const Type_vtable)).IsSubtypeOf)(this, rt::ok!(TypeOracle::GetTaggedType())) {
             {
-                rt::temp!(t_2, string);
-                rt::temp!(t_1, string);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_1, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     ret,
                     {
@@ -346,11 +347,11 @@ impl Type {
         false
     }
 
-    pub unsafe fn GetConstexprGeneratedTypeName(ret: *mut string, this: *const Self) {
+    pub unsafe fn GetConstexprGeneratedTypeName(ret: *mut basic_string<i8>, this: *const Self) {
         let constexpr_version: *const Self = ((**(this as *const *const Type_vtable)).ConstexprVersion)(this);
         if constexpr_version.is_null() {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_1, MessageBuilder);
                 torque_Error_i8_array_ref_string_ref_i8_array_ref_80_a32d1::<7, 38>(
                     t_1.p(),
@@ -363,7 +364,7 @@ impl Type {
                 );
                 t_1.live();
             }
-            string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         rt::ok!(Self::GetGeneratedTypeName(ret, constexpr_version));
@@ -426,12 +427,12 @@ impl Type {
             b_supertype = Self::parent(b_supertype);
         }
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             {
                 ReportError_string({
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
@@ -479,7 +480,7 @@ impl Type {
         result
     }
 
-    pub unsafe fn IsAbstractName(this: *const Self, name: *const string) -> bool {
+    pub unsafe fn IsAbstractName(this: *const Self, name: *const basic_string<i8>) -> bool {
         if !TypeBase::IsAbstractType(this as *const TypeBase) {
             return false;
         }
@@ -489,12 +490,14 @@ impl Type {
         )
     }
 
-    pub unsafe fn GetGeneratedTypeName(ret: *mut string, this: *const Self) {
+    pub unsafe fn GetGeneratedTypeName(ret: *mut basic_string<i8>, this: *const Self) {
         rt::ok!(((**(this as *const *const Type_vtable)).GetGeneratedTypeNameImpl)(ret, this));
         let _result = rt::guard(ret);
-        if string::__Cr_empty_const_672c8(ret) || op_eq_i8_char_traits_i8_allocator_i8(ret, c"TNode<>".as_ptr()) {
+        if <basic_string<i8>>::__Cr_empty_const_672c8(ret)
+            || op_eq_i8_char_traits_i8_allocator_i8(ret, c"TNode<>".as_ptr())
+        {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 {
                     torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_18edb::<38, 41>(
                         c"Generated type is required for type '".as_ptr() as *const [i8; 38],
@@ -511,12 +514,14 @@ impl Type {
         core::mem::forget(_result);
     }
 
-    pub unsafe fn GetGeneratedTNodeTypeName(ret: *mut string, this: *const Self) {
+    pub unsafe fn GetGeneratedTNodeTypeName(ret: *mut basic_string<i8>, this: *const Self) {
         rt::ok!(((**(this as *const *const Type_vtable)).GetGeneratedTNodeTypeNameImpl)(ret, this));
         let _result = rt::guard(ret);
-        if string::__Cr_empty_const_672c8(ret) || ((**(this as *const *const Type_vtable)).IsConstexpr)(this) {
+        if <basic_string<i8>>::__Cr_empty_const_672c8(ret)
+            || ((**(this as *const *const Type_vtable)).IsConstexpr)(this)
+        {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 {
                     torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_18edb::<44, 41>(
                         c"Generated TNode type is required for type '".as_ptr() as *const [i8; 44],
@@ -535,7 +540,7 @@ impl Type {
 }
 
 impl AbstractType {
-    pub unsafe fn GetGeneratedTypeNameImpl(ret: *mut string, this: *const Self) {
+    pub unsafe fn GetGeneratedTypeNameImpl(ret: *mut basic_string<i8>, this: *const Self) {
         // A special case that is not very well represented by the "generates"
         // syntax in the .tq files: Lazy<T> represents a std::function that
         // produces a TNode of the wrapped type.
@@ -543,8 +548,8 @@ impl AbstractType {
             Type::MatchUnaryGeneric(this as *const Type, rt::ok!(TypeOracle::GetLazyGeneric()));
         if type_wrapped_in_lazy.__Cr_to_bool_const_b2e93() {
             {
-                rt::temp!(t_2, string);
-                rt::temp!(t_1, string);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_1, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     ret,
                     {
@@ -562,14 +567,14 @@ impl AbstractType {
             }
             return;
         }
-        if string::__Cr_empty_const_672c8(&raw const (*this).generated_type_) {
+        if <basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*this).generated_type_) {
             rt::ok!(Type::GetGeneratedTypeName(ret, Type::parent(this as *const Type)));
             return;
         }
         {
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             if Self::IsConstexpr(this) {
-                string::__Cr_ctor_string_ref_366d5(ret, &raw const (*this).generated_type_);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, &raw const (*this).generated_type_);
             } else {
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     ret,
@@ -587,12 +592,12 @@ impl AbstractType {
         }
     }
 
-    pub unsafe fn GetGeneratedTNodeTypeNameImpl(ret: *mut string, this: *const Self) {
-        if string::__Cr_empty_const_672c8(&raw const (*this).generated_type_) {
+    pub unsafe fn GetGeneratedTNodeTypeNameImpl(ret: *mut basic_string<i8>, this: *const Self) {
+        if <basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*this).generated_type_) {
             rt::ok!(Type::GetGeneratedTNodeTypeName(ret, Type::parent(this as *const Type)));
             return;
         }
-        string::__Cr_ctor_string_ref_366d5(ret, &raw const (*this).generated_type_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, &raw const (*this).generated_type_);
     }
 
     pub unsafe fn GetTypeCheckers(ret: *mut vector_TypeChecker, this: *const Self) {
@@ -601,8 +606,8 @@ impl AbstractType {
             ((**(this_1 as *const *const Type_vtable)).GetTypeCheckers)(ret, this_1);
             return;
         }
-        rt::local!(type_name, string);
-        string::__Cr_ctor_string_ref_366d5(type_name, Self::name(this));
+        rt::local!(type_name, basic_string<i8>);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(type_name, Self::name(this));
         let _type_name = rt::guard(type_name);
         let mut strong_type: __Cr_optional_15d95<*const Type> =
             Type::MatchUnaryGeneric(this as *const Type, TypeOracle::GetWeakGeneric());
@@ -624,9 +629,12 @@ impl AbstractType {
                     vector_TypeChecker::push_back_TypeChecker_ref(ret, {
                         {
                             let v_4 = t_3.p();
-                            string::__Cr_ctor_string_ref_366d5(&raw mut (*v_4).type_, type_name);
+                            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*v_4).type_, type_name);
 
-                            string::__Cr_ctor_string_ref_366d5(&raw mut (*v_4).weak_ref_to, &raw const (*type_).type_);
+                            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
+                                &raw mut (*v_4).weak_ref_to,
+                                &raw const (*type_).type_,
+                            );
                         }
                         t_3.live()
                     });
@@ -643,9 +651,13 @@ impl AbstractType {
                     __begin_: {
                         let a_6 = t_5.p() as *mut TypeChecker;
                         {
-                            string::__Cr_ctor_string_ref_366d5(&raw mut (*a_6).type_, type_name);
+                            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*a_6).type_, type_name);
 
-                            string::ctor_0(&raw mut (*a_6).weak_ref_to, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(
+                                &raw mut (*a_6).weak_ref_to,
+                                rt::EMPTY.as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                         }
                         t_5.live()
                     } as *const TypeChecker,
@@ -657,7 +669,7 @@ impl AbstractType {
 }
 
 impl BuiltinPointerType {
-    pub unsafe fn ToExplicitString(ret: *mut string, this: *const Self) {
+    pub unsafe fn ToExplicitString(ret: *mut basic_string<i8>, this: *const Self) {
         rt::local!(result, stringstream);
         stringstream::ctor(result);
         let _result = rt::guard(result);
@@ -673,7 +685,7 @@ impl BuiltinPointerType {
         stringstream::str__const(ret, result);
     }
 
-    pub unsafe fn SimpleNameImpl(ret: *mut string, this: *const Self) {
+    pub unsafe fn SimpleNameImpl(ret: *mut basic_string<i8>, this: *const Self) {
         rt::local!(result, stringstream);
         stringstream::ctor(result);
         let _result = rt::guard(result);
@@ -683,7 +695,7 @@ impl BuiltinPointerType {
             vector_const_Type_ptr::end_const(&raw const (*this).parameter_types_).__i_,
         ) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c"_".as_ptr()),
                     {
@@ -694,7 +706,7 @@ impl BuiltinPointerType {
             }
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c"_".as_ptr()),
                 {
@@ -708,7 +720,7 @@ impl BuiltinPointerType {
 }
 
 impl UnionType {
-    pub unsafe fn ToExplicitString(ret: *mut string, this: *const Self) {
+    pub unsafe fn ToExplicitString(ret: *mut basic_string<i8>, this: *const Self) {
         rt::local!(result, stringstream);
         stringstream::ctor(result);
         let _result = rt::guard(result);
@@ -734,7 +746,7 @@ impl UnionType {
         stringstream::str__const(ret, result);
     }
 
-    pub unsafe fn SimpleNameImpl(ret: *mut string, this: *const Self) {
+    pub unsafe fn SimpleNameImpl(ret: *mut basic_string<i8>, this: *const Self) {
         rt::local!(result, stringstream);
         stringstream::ctor(result);
         let _result = rt::guard(result);
@@ -753,7 +765,7 @@ impl UnionType {
             }
             first = false;
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 op_shl_i8_char_traits_i8_allocator_i8((result as *mut u8).add(16) as *mut ostream, {
                     rt::ok!(Type::SimpleName(t_1.p(), t));
                     t_1.live()
@@ -778,7 +790,7 @@ impl UnionType {
             {
                 let u = *__tree_const_iterator_const_Type_ptr_01d5::__Cr_op_deref_const_5e1ef(&raw const begin_1);
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     set_string::__Cr_insert_string_ref_7deed(names, {
                         rt::ok!(Type::GetGeneratedTNodeTypeName(t_1.p(), u));
                         t_1.live()
@@ -788,7 +800,7 @@ impl UnionType {
             }
         } else {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 set_string::__Cr_insert_string_ref_7deed(names, {
                     rt::ok!(Type::GetGeneratedTNodeTypeName(t_2.p(), t));
                     t_2.live()
@@ -797,7 +809,7 @@ impl UnionType {
         }
     }
 
-    pub unsafe fn GetGeneratedTNodeTypeNameImpl(ret: *mut string, this: *const Self) {
+    pub unsafe fn GetGeneratedTNodeTypeNameImpl(ret: *mut basic_string<i8>, this: *const Self) {
         // For non-tagged unions, use the parent GetGeneratedTNodeTypeName.
         let mut begin_1: __tree_const_iterator_const_Type_ptr_01d5 =
             set_const_Type_ptr_TypeLess::__Cr_begin_const_c3da7::<__Cr___tree_node_c55ed<*const Type, *const Type>>(
@@ -814,27 +826,27 @@ impl UnionType {
             }
             __tree_const_iterator_const_Type_ptr_01d5::op_inc(&raw mut begin_1);
         }
-        rt::local!(simple_name, string);
+        rt::local!(simple_name, basic_string<i8>);
         rt::ok!(Type::SimpleName(simple_name, this as *const Type));
         let _simple_name = rt::guard(simple_name);
         if op_eq_i8_char_traits_i8_allocator_i8(simple_name, c"Object".as_ptr()) {
-            string::__Cr_ctor_string_ref_c350e(ret, simple_name);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(ret, simple_name);
             return;
         }
         if op_eq_i8_char_traits_i8_allocator_i8(simple_name, c"Number".as_ptr()) {
-            string::__Cr_ctor_string_ref_c350e(ret, simple_name);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(ret, simple_name);
             return;
         }
         if op_eq_i8_char_traits_i8_allocator_i8(simple_name, c"Numeric".as_ptr()) {
-            string::__Cr_ctor_string_ref_c350e(ret, simple_name);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(ret, simple_name);
             return;
         }
         if op_eq_i8_char_traits_i8_allocator_i8(simple_name, c"JSAny".as_ptr()) {
-            string::__Cr_ctor_string_ref_c350e(ret, simple_name);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(ret, simple_name);
             return;
         }
         if op_eq_i8_char_traits_i8_allocator_i8(simple_name, c"JSPrimitive".as_ptr()) {
-            string::__Cr_ctor_string_ref_c350e(ret, simple_name);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(ret, simple_name);
             return;
         }
         rt::local!(names, set_string);
@@ -858,11 +870,11 @@ impl UnionType {
         op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c"Union<".as_ptr());
         let mut first = true;
         let mut begin_3: __tree_const_iterator_string_3d7e =
-            set_string::__Cr_begin_23251::<__Cr___tree_node_c55ed<string, string>>(names);
-        let end_3: __tree_const_iterator_string_3d7e =
-            set_string::__Cr_end_f4c17::<__Cr___tree_node_c55ed<string, string>>(names);
-        while __Cr_op_ne_T_T_76893::<string, __Cr___tree_node_c55ed<string, string>>(begin_3, end_3) {
-            let name: *const string = __tree_const_iterator_string_3d7e::__Cr_op_deref_const_5e1ef(&raw const begin_3);
+            set_string::__Cr_begin_23251::<__tree_node_string_void_ptr>(names);
+        let end_3: __tree_const_iterator_string_3d7e = set_string::__Cr_end_f4c17::<__tree_node_string_void_ptr>(names);
+        while __Cr_op_ne_T_T_76893::<basic_string<i8>, __tree_node_string_void_ptr>(begin_3, end_3) {
+            let name: *const basic_string<i8> =
+                __tree_const_iterator_string_3d7e::__Cr_op_deref_const_5e1ef(&raw const begin_3);
             if !first {
                 op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c", ".as_ptr());
             }
@@ -874,7 +886,7 @@ impl UnionType {
         stringstream::str__const(ret, result);
     }
 
-    pub unsafe fn GetRuntimeType(ret: *mut string, this: *const Self) {
+    pub unsafe fn GetRuntimeType(ret: *mut basic_string<i8>, this: *const Self) {
         let mut begin_1: __tree_const_iterator_const_Type_ptr_01d5 =
             set_const_Type_ptr_TypeLess::__Cr_begin_const_c3da7::<__Cr___tree_node_c55ed<*const Type, *const Type>>(
                 &raw const (*this).types_,
@@ -892,8 +904,8 @@ impl UnionType {
             __tree_const_iterator_const_Type_ptr_01d5::op_inc(&raw mut begin_1);
         }
         {
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                 ret,
                 {
@@ -922,7 +934,7 @@ impl UnionType {
             {
                 let u = *__tree_const_iterator_const_Type_ptr_01d5::__Cr_op_deref_const_5e1ef(&raw const begin_1);
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     set_string::__Cr_insert_string_ref_7deed(names, {
                         rt::ok!(((**(u as *const *const Type_vtable)).GetConstexprGeneratedTypeName)(t_1.p(), u));
                         t_1.live()
@@ -932,7 +944,7 @@ impl UnionType {
             }
         } else {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 set_string::__Cr_insert_string_ref_7deed(names, {
                     rt::ok!(((**(t as *const *const Type_vtable)).GetConstexprGeneratedTypeName)(t_2.p(), t));
                     t_2.live()
@@ -941,7 +953,7 @@ impl UnionType {
         }
     }
 
-    pub unsafe fn GetConstexprGeneratedTypeName(ret: *mut string, this: *const Self) {
+    pub unsafe fn GetConstexprGeneratedTypeName(ret: *mut basic_string<i8>, this: *const Self) {
         // For non-tagged unions, use the superclass GetConstexprGeneratedTypeName.
         let mut begin_1: __tree_const_iterator_const_Type_ptr_01d5 =
             set_const_Type_ptr_TypeLess::__Cr_begin_const_c3da7::<__Cr___tree_node_c55ed<*const Type, *const Type>>(
@@ -959,27 +971,27 @@ impl UnionType {
             __tree_const_iterator_const_Type_ptr_01d5::op_inc(&raw mut begin_1);
         }
         // Allow some aliased simple names to be used as-is.
-        rt::local!(simple_name, string);
+        rt::local!(simple_name, basic_string<i8>);
         rt::ok!(Type::SimpleName(simple_name, this as *const Type));
         let _simple_name = rt::guard(simple_name);
         if op_eq_i8_char_traits_i8_allocator_i8(simple_name, c"Object".as_ptr()) {
-            string::__Cr_ctor_string_ref_c350e(ret, simple_name);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(ret, simple_name);
             return;
         }
         if op_eq_i8_char_traits_i8_allocator_i8(simple_name, c"Number".as_ptr()) {
-            string::__Cr_ctor_string_ref_c350e(ret, simple_name);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(ret, simple_name);
             return;
         }
         if op_eq_i8_char_traits_i8_allocator_i8(simple_name, c"Numeric".as_ptr()) {
-            string::__Cr_ctor_string_ref_c350e(ret, simple_name);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(ret, simple_name);
             return;
         }
         if op_eq_i8_char_traits_i8_allocator_i8(simple_name, c"JSAny".as_ptr()) {
-            string::__Cr_ctor_string_ref_c350e(ret, simple_name);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(ret, simple_name);
             return;
         }
         if op_eq_i8_char_traits_i8_allocator_i8(simple_name, c"JSPrimitive".as_ptr()) {
-            string::__Cr_ctor_string_ref_c350e(ret, simple_name);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(ret, simple_name);
             return;
         }
         // Deduplicate generated typenames and flatten unions.
@@ -1004,11 +1016,11 @@ impl UnionType {
         op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c"Union<".as_ptr());
         let mut first = true;
         let mut begin_3: __tree_const_iterator_string_3d7e =
-            set_string::__Cr_begin_23251::<__Cr___tree_node_c55ed<string, string>>(names);
-        let end_3: __tree_const_iterator_string_3d7e =
-            set_string::__Cr_end_f4c17::<__Cr___tree_node_c55ed<string, string>>(names);
-        while __Cr_op_ne_T_T_76893::<string, __Cr___tree_node_c55ed<string, string>>(begin_3, end_3) {
-            let name: *const string = __tree_const_iterator_string_3d7e::__Cr_op_deref_const_5e1ef(&raw const begin_3);
+            set_string::__Cr_begin_23251::<__tree_node_string_void_ptr>(names);
+        let end_3: __tree_const_iterator_string_3d7e = set_string::__Cr_end_f4c17::<__tree_node_string_void_ptr>(names);
+        while __Cr_op_ne_T_T_76893::<basic_string<i8>, __tree_node_string_void_ptr>(begin_3, end_3) {
+            let name: *const basic_string<i8> =
+                __tree_const_iterator_string_3d7e::__Cr_op_deref_const_5e1ef(&raw const begin_3);
             if !first {
                 op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c", ".as_ptr());
             }
@@ -1020,7 +1032,7 @@ impl UnionType {
         stringstream::str__const(ret, result);
     }
 
-    pub unsafe fn GetDebugType(ret: *mut string, this: *const Self) {
+    pub unsafe fn GetDebugType(ret: *mut basic_string<i8>, this: *const Self) {
         let this_1 = Type::parent(this as *const Type);
         rt::ok!(((**(this_1 as *const *const Type_vtable)).GetDebugType)(ret, this_1));
     }
@@ -1090,11 +1102,11 @@ pub unsafe fn SubtractType(a: *const Type, b: *const Type) -> *const Type {
 }
 
 impl BitFieldStructType {
-    pub unsafe fn ToExplicitString(ret: *mut string, this: *const Self) {
+    pub unsafe fn ToExplicitString(ret: *mut basic_string<i8>, this: *const Self) {
         op_add_i8_char_traits_i8_allocator_i8(ret, c"bitfield struct ".as_ptr(), Self::name(this));
     }
 
-    pub unsafe fn LookupField(this: *const Self, name: *const string) -> *const BitField {
+    pub unsafe fn LookupField(this: *const Self, name: *const basic_string<i8>) -> *const BitField {
         for field in rt::each(
             vector_BitField::begin_const(&raw const (*this).fields_).__i_,
             vector_BitField::end_const(&raw const (*this).fields_).__i_,
@@ -1132,15 +1144,21 @@ impl AggregateType {
                 let field_name = &raw const (*field).name_and_type.name;
                 let i: __map_iterator<__tree_iterator_346a> =
                     map_string_const_AggregateType_ptr::__Cr_find_string_ref_4eedd(field_names, field_name);
-                if __Cr_op_ne_T_T_c0603::<string, *const Self, __tree_node_e233>(
+                if __Cr_op_ne_T_T_c0603::<
+                    basic_string<i8>,
+                    *const Self,
+                    __Cr___tree_node_c55ed<__value_type_string_const_AggregateType_ptr, pair_const_string_61c3>,
+                >(
                     i,
-                    map_string_const_AggregateType_ptr::end::<__tree_node_e233>(field_names),
+                    map_string_const_AggregateType_ptr::end::<
+                        __Cr___tree_node_c55ed<__value_type_string_const_AggregateType_ptr, pair_const_string_61c3>,
+                    >(field_names),
                 ) {
                     rt::local!(current_source_position, ContextualVariable_Scope<CurrentSourcePosition, SourcePosition>);
                     ContextualVariable_Scope::<CurrentSourcePosition, SourcePosition>::ctor_SourcePosition_ref_SourcePosition_ref_39(current_source_position, &raw const (*field).pos);
                     let _current_source_position = rt::guard(current_source_position);
-                    rt::local!(aggregate_type_name, string);
-                    string::ctor_0(
+                    rt::local!(aggregate_type_name, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(
                         aggregate_type_name,
                         if TypeBase::IsClassType(aggregate_type as *const TypeBase) {
                             c"class".as_ptr()
@@ -1210,7 +1228,7 @@ impl AggregateType {
         core::mem::forget(_hierarchy);
     }
 
-    pub unsafe fn HasField(this: *const Self, name: *const string) -> bool {
+    pub unsafe fn HasField(this: *const Self, name: *const basic_string<i8>) -> bool {
         if !(*(this as *mut Self)).is_finalized_ {
             rt::ok!(((**(this as *const *const AggregateType_vtable)).Finalize)(this));
         }
@@ -1233,7 +1251,7 @@ impl AggregateType {
     }
 
     /// Use this lookup if you do not want to trigger finalization on this type.
-    pub unsafe fn LookupFieldInternal(this: *const Self, name: *const string) -> *const Field {
+    pub unsafe fn LookupFieldInternal(this: *const Self, name: *const basic_string<i8>) -> *const Field {
         for field in rt::each(
             vector_Field::begin_const(&raw const (*this).fields_).__i_,
             vector_Field::end_const(&raw const (*this).fields_).__i_,
@@ -1250,7 +1268,7 @@ impl AggregateType {
             }
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             {
                 torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref_21e9d::<10, 11>(
                     c"no field ".as_ptr() as *const [i8; 10],
@@ -1266,7 +1284,7 @@ impl AggregateType {
         }
     }
 
-    pub unsafe fn LookupField(this: *const Self, name: *const string) -> *const Field {
+    pub unsafe fn LookupField(this: *const Self, name: *const basic_string<i8>) -> *const Field {
         if !(*(this as *mut Self)).is_finalized_ {
             rt::ok!(((**(this as *const *const AggregateType_vtable)).Finalize)(this));
         }
@@ -1298,12 +1316,12 @@ impl StructType {
         let _part = rt::part(this as *mut AggregateType);
         *(this as *mut *const rt::Table) = &raw const StructType_VTABLE.0.0.slots as *const rt::Table;
         (*this).decl_ = decl;
-        string::ctor(&raw mut (*this).generated_type_name_);
+        <basic_string<i8>>::ctor(&raw mut (*this).generated_type_name_);
         let _part_2 = rt::part(&raw mut (*this).generated_type_name_);
         if base_op_and_T_T_10d27((*decl).flags, struct_flag::kExport).to_i32() != 0 {
             {
-                rt::temp!(t_2, string);
-                string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).generated_type_name_, {
+                rt::temp!(t_2, basic_string<i8>);
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).generated_type_name_, {
                     op_add_i8_char_traits_i8_allocator_i8(
                         t_2.p(),
                         c"TorqueStruct".as_ptr(),
@@ -1314,10 +1332,10 @@ impl StructType {
             }
         } else {
             {
-                rt::temp!(t_5, string);
-                rt::temp!(t_4, string);
-                rt::temp!(t_3, string);
-                string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).generated_type_name_, {
+                rt::temp!(t_5, basic_string<i8>);
+                rt::temp!(t_4, basic_string<i8>);
+                rt::temp!(t_3, basic_string<i8>);
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).generated_type_name_, {
                     GlobalContext::MakeUniqueName(t_3.p(), {
                         op_add_i8_char_traits_i8_allocator_i8_3740(t_4.p(), c"TorqueStruct".as_ptr(), {
                             rt::ok!(Type::SimpleName(t_5.p(), this as *const Type));
@@ -1331,8 +1349,8 @@ impl StructType {
         }
     }
 
-    pub unsafe fn GetGeneratedTypeNameImpl(ret: *mut string, this: *const Self) {
-        string::__Cr_ctor_string_ref_366d5(ret, &raw const (*this).generated_type_name_);
+    pub unsafe fn GetGeneratedTypeNameImpl(ret: *mut basic_string<i8>, this: *const Self) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, &raw const (*this).generated_type_name_);
     }
 
     /// Returns the sum of the size of all members.
@@ -1352,8 +1370,8 @@ impl StructType {
     }
 
     /// Classifies a struct as containing tagged data, untagged data, or both.
-    pub unsafe fn ClassifyContents(this: *const Self) -> Flags<i32, i32> {
-        let mut result: Flags<i32, i32> = Flags::<i32, i32>::base_new_T_a7beb(struct_type_classification_flag::kEmpty);
+    pub unsafe fn ClassifyContents(this: *const Self) -> Flags<i32> {
+        let mut result: Flags<i32> = <Flags<i32>>::base_new_T_a7beb(struct_type_classification_flag::kEmpty);
         let range_1: *const vector_Field = rt::ok!(AggregateType::fields(this as *const AggregateType));
         for struct_field in rt::each(vector_Field::begin_const(range_1).__i_, vector_Field::end_const(range_1).__i_) {
             let field_type = (*struct_field).name_and_type.type_;
@@ -1361,7 +1379,7 @@ impl StructType {
                 field_type,
                 rt::ok!(TypeOracle::GetStrongTaggedType()),
             ) {
-                Flags::<i32, i32>::base_op_or_assign_T_4c4fb(
+                <Flags<i32>>::base_op_or_assign_T_4c4fb(
                     &raw mut result,
                     struct_type_classification_flag::kStrongTagged,
                 );
@@ -1369,21 +1387,18 @@ impl StructType {
                 field_type,
                 rt::ok!(TypeOracle::GetTaggedType()),
             ) {
-                Flags::<i32, i32>::base_op_or_assign_T_4c4fb(
-                    &raw mut result,
-                    struct_type_classification_flag::kWeakTagged,
-                );
+                <Flags<i32>>::base_op_or_assign_T_4c4fb(&raw mut result, struct_type_classification_flag::kWeakTagged);
             } else {
                 let mut field_as_struct: __Cr_optional_15d95<*const Self> = Type::StructSupertype(field_type);
                 if field_as_struct.__Cr_to_bool_const_b2e93() {
-                    Flags::<i32, i32>::base_op_or_assign_T_f2a39(
+                    <Flags<i32>>::base_op_or_assign_T_f2a39(
                         &raw mut result,
                         rt::ok!(Self::ClassifyContents(*__Cr_optional_15d95::<*const Self>::__Cr_op_deref_67575(
                             &raw mut field_as_struct
                         ))),
                     );
                 } else {
-                    Flags::<i32, i32>::base_op_or_assign_T_4c4fb(
+                    <Flags<i32>>::base_op_or_assign_T_4c4fb(
                         &raw mut result,
                         struct_type_classification_flag::kUntagged,
                     );
@@ -1396,12 +1411,12 @@ impl StructType {
 
 impl Type {
     pub unsafe fn ComputeName(
-        ret: *mut string,
-        basename: *const string,
+        ret: *mut basic_string<i8>,
+        basename: *const basic_string<i8>,
         specialized_from: *mut MaybeSpecializationKey,
     ) {
         if !MaybeSpecializationKey::__Cr_to_bool_const_a5a8d(specialized_from) {
-            string::__Cr_ctor_string_ref_366d5(ret, basename);
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, basename);
             return;
         }
         if (*MaybeSpecializationKey::__Cr_op_arrow_85e75(specialized_from)).generic
@@ -1444,7 +1459,7 @@ impl Type {
                 op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c", ".as_ptr());
             }
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 op_shl_i8_char_traits_i8_allocator_i8((s as *mut u8).add(16) as *mut ostream, {
                     rt::ok!(Self::ToString(t_1.p(), t));
                     t_1.live()
@@ -1458,8 +1473,8 @@ impl Type {
 }
 
 impl StructType {
-    pub unsafe fn SimpleNameImpl(ret: *mut string, this: *const Self) {
-        string::__Cr_ctor_string_ref_366d5(ret, &raw const (*(*(*this).decl_).base.name).value);
+    pub unsafe fn SimpleNameImpl(ret: *mut basic_string<i8>, this: *const Self) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, &raw const (*(*(*this).decl_).base.name).value);
     }
 }
 
@@ -1481,7 +1496,7 @@ impl Type {
 }
 
 impl AggregateType {
-    pub unsafe fn Methods(ret: *mut vector_Method_ptr, this: *const Self, name: *const string) {
+    pub unsafe fn Methods(ret: *mut vector_Method_ptr, this: *const Self, name: *const basic_string<i8>) {
         if !(*(this as *mut Self)).is_finalized_ {
             rt::ok!(((**(this as *const *const AggregateType_vtable)).Finalize)(this));
         }
@@ -1495,7 +1510,7 @@ impl AggregateType {
                 back_inserter::<vector_Method_ptr>(&raw mut result),
                 {
                     let v_2 = t_1.p();
-                    string::__Cr_ctor_string_ref_366d5(&raw mut (*v_2).name, name);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*v_2).name, name);
                     t_1.live()
                 },
             );
@@ -1519,7 +1534,7 @@ impl AggregateType {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AggregateType_Methods_Lambda {
-    pub name: string,
+    pub name: basic_string<i8>,
 }
 
 impl rt::Destroy for AggregateType_Methods_Lambda {
@@ -1537,11 +1552,11 @@ impl AggregateType_Methods_Lambda {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).name); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).name); }
 }
 
 impl StructType {
-    pub unsafe fn ToExplicitString(ret: *mut string, this: *const Self) {
+    pub unsafe fn ToExplicitString(ret: *mut basic_string<i8>, this: *const Self) {
         op_add_i8_char_traits_i8_allocator_i8(
             ret,
             c"struct ".as_ptr(),
@@ -1575,9 +1590,9 @@ impl ClassType {
         this: *mut Self,
         parent: *const Type,
         nspace: *mut Namespace,
-        name: *const string,
-        flags: Flags<i32, i32>,
-        generates: *const string,
+        name: *const basic_string<i8>,
+        flags: Flags<i32>,
+        generates: *const basic_string<i8>,
         decl: *const ClassDeclaration,
         alias: *const TypeAlias,
     ) {
@@ -1593,7 +1608,7 @@ impl ClassType {
         *(this as *mut *const rt::Table) = &raw const ClassType_VTABLE.0.0.slots as *const rt::Table;
         (*this).size_ = ResidueClass::Unknown();
         (*this).flags_ = flags;
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).generates_, generates);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).generates_, generates);
 
         (*this).decl_ = decl;
         (*this).alias_ = alias;
@@ -1601,14 +1616,14 @@ impl ClassType {
         (*this).instance_type_range_ = optional_pair_i32_i32::__Cr_new_9b70d();
     }
 
-    pub unsafe fn GetGeneratedTNodeTypeNameImpl(ret: *mut string, this: *const Self) {
-        string::__Cr_ctor_string_ref_366d5(ret, &raw const (*this).generates_);
+    pub unsafe fn GetGeneratedTNodeTypeNameImpl(ret: *mut basic_string<i8>, this: *const Self) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, &raw const (*this).generates_);
     }
 
-    pub unsafe fn GetGeneratedTypeNameImpl(ret: *mut string, this: *const Self) {
+    pub unsafe fn GetGeneratedTypeNameImpl(ret: *mut basic_string<i8>, this: *const Self) {
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             if Type::IsConstexpr(this as *const Type) {
                 rt::ok!(Type::GetGeneratedTNodeTypeName(ret, this as *const Type));
             } else {
@@ -1627,7 +1642,7 @@ impl ClassType {
         }
     }
 
-    pub unsafe fn ToExplicitString(ret: *mut string, this: *const Self) {
+    pub unsafe fn ToExplicitString(ret: *mut basic_string<i8>, this: *const Self) {
         op_add_i8_char_traits_i8_allocator_i8(
             ret,
             c"class ".as_ptr(),
@@ -1922,11 +1937,11 @@ impl ClassType {
         Self::GetClassDeclaringField(Self::GetSuperClass(this), f)
     }
 
-    pub unsafe fn GetSliceMacroName(ret: *mut string, this: *const Self, field: *const Field) {
+    pub unsafe fn GetSliceMacroName(ret: *mut basic_string<i8>, this: *const Self, field: *const Field) {
         let declarer: *const Self = Self::GetClassDeclaringField(this, field);
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                 ret,
                 {
@@ -1971,20 +1986,20 @@ impl ClassType {
                 );
                 let _position_activator = rt::guard(position_activator);
                 let parameter: *mut IdentifierExpression = {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     MakeIdentifierExpression({
-                        string::ctor_0(t_1.p(), c"o".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_1.p(), c"o".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_1.live()
                     })
                 };
                 let index: *mut IdentifierExpression = {
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     MakeIdentifierExpression({
-                        string::ctor_0(t_2.p(), c"i".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_2.p(), c"i".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_2.live()
                     })
                 };
-                rt::local!(camel_field_name, string);
+                rt::local!(camel_field_name, basic_string<i8>);
                 CamelifyString(camel_field_name, &raw const (*field).name_and_type.name);
                 let _camel_field_name = rt::guard(camel_field_name);
                 if at_or_after_dynamic_indexed_field
@@ -2021,9 +2036,9 @@ impl ClassType {
                         && !(*__Cr_optional_15d95::<ClassFieldIndexInfo>::__Cr_op_arrow_35013(&raw mut (*field).index))
                             .optional;
                 // Load accessor
-                let mut load_macro_name = rt::room!(string);
+                let mut load_macro_name = rt::room!(basic_string<i8>);
                 {
-                    rt::temp!(t_3, string);
+                    rt::temp!(t_3, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                         &raw mut load_macro_name,
                         {
@@ -2062,9 +2077,9 @@ impl ClassType {
                 (*load_signature).parameter_types.var_args = false;
                 (*load_signature).return_type = (*field).name_and_type.type_;
                 let mut load_expression: *mut Expression = {
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     &raw mut (*MakeFieldAccessExpression(parameter as *mut Expression, {
-                        string::__Cr_ctor_string_ref_366d5(t_4.p(), &raw const (*field).name_and_type.name);
+                        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_4.p(), &raw const (*field).name_and_type.name);
                         t_4.live()
                     }))
                     .base
@@ -2077,16 +2092,10 @@ impl ClassType {
                 let load_macro: *mut Macro = rt::ok!(Declarations::DeclareMacro(
                     &raw const load_macro_name,
                     true,
-                    &mut rt::scoped(
-                        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(nullopt)
-                    )
-                    .0,
+                    &mut rt::scoped(optional_string::__Cr_new_nullopt_t_77985(nullopt)).0,
                     load_signature,
                     __Cr_optional_15d95::<*mut Statement>::__Cr_new_T_389_124fd(load_body),
-                    &mut rt::scoped(
-                        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(nullopt)
-                    )
-                    .0,
+                    &mut rt::scoped(optional_string::__Cr_new_nullopt_t_77985(nullopt)).0,
                     true
                 ));
                 Declarable::SetIdentifierPosition(load_macro as *mut Declarable, &raw const (*field).pos);
@@ -2096,15 +2105,15 @@ impl ClassType {
                 // Store accessor
                 if !(*field).const_qualified {
                     let value: *mut IdentifierExpression = {
-                        rt::temp!(t_5, string);
+                        rt::temp!(t_5, basic_string<i8>);
                         MakeIdentifierExpression({
-                            string::ctor_0(t_5.p(), c"v".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(t_5.p(), c"v".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_5.live()
                         })
                     };
-                    let mut store_macro_name = rt::room!(string);
+                    let mut store_macro_name = rt::room!(basic_string<i8>);
                     {
-                        rt::temp!(t_6, string);
+                        rt::temp!(t_6, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                             &raw mut store_macro_name,
                             {
@@ -2152,9 +2161,12 @@ impl ClassType {
                     // TODO(danno): Store macros probably should return their value argument
                     (*store_signature).return_type = rt::ok!(TypeOracle::GetVoidType());
                     let mut store_expression: *mut Expression = {
-                        rt::temp!(t_7, string);
+                        rt::temp!(t_7, basic_string<i8>);
                         &raw mut (*MakeFieldAccessExpression(parameter as *mut Expression, {
-                            string::__Cr_ctor_string_ref_366d5(t_7.p(), &raw const (*field).name_and_type.name);
+                            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
+                                t_7.p(),
+                                &raw const (*field).name_and_type.name,
+                            );
                             t_7.live()
                         }))
                         .base
@@ -2168,20 +2180,10 @@ impl ClassType {
                     let store_macro: *mut Macro = rt::ok!(Declarations::DeclareMacro(
                         &raw const store_macro_name,
                         true,
-                        &mut rt::scoped(
-                            __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(
-                                nullopt
-                            )
-                        )
-                        .0,
+                        &mut rt::scoped(optional_string::__Cr_new_nullopt_t_77985(nullopt)).0,
                         store_signature,
                         __Cr_optional_15d95::<*mut Statement>::__Cr_new_T_389_124fd(store_body),
-                        &mut rt::scoped(
-                            __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(
-                                nullopt
-                            )
-                        )
-                        .0,
+                        &mut rt::scoped(optional_string::__Cr_new_nullopt_t_77985(nullopt)).0,
                         false
                     ));
                     Declarable::SetIdentifierPosition(store_macro as *mut Declarable, &raw const (*field).pos);
@@ -2222,7 +2224,7 @@ impl ClassType {
         //   );
         // }
         let field = vector_Field::op_index(&raw mut (*this).base.fields_, field_index) as *const Field;
-        rt::local!(macro_name, string);
+        rt::local!(macro_name, basic_string<i8>);
         Self::GetSliceMacroName(macro_name, this, field);
         let _macro_name = rt::guard(macro_name);
         rt::local!(signature, Signature);
@@ -2257,12 +2259,12 @@ impl ClassType {
             };
             // %FieldSlice<ClassName, MutableSlice<PType>>(o, "p")
             let previous_expression: *mut Expression = {
-                rt::temp!(t_2, [string; 1]);
+                rt::temp!(t_2, [basic_string<i8>; 1]);
                 rt::temp!(t_1, vector_string);
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 let mut t_8 = rt::room!([*mut TypeExpression; 2]);
                 rt::temp!(t_5, vector_TypeExpression_ptr);
-                rt::temp!(t_7, string);
+                rt::temp!(t_7, basic_string<i8>);
                 let mut t_9 = rt::room!([*mut Expression; 2]);
                 rt::temp!(t_6, __Cr_vector_Expression_ptr_8aae8);
                 rt::temp!(t_10, __Cr_vector_Identifier_ptr_91199);
@@ -2271,19 +2273,23 @@ impl ClassType {
                         {
                             vector_string::__Cr_ctor_initializer_list_string_bb016(
                                 t_1.p(),
-                                initializer_list::<string> {
+                                initializer_list::<basic_string<i8>> {
                                     __begin_: {
-                                        let a_3 = t_2.p() as *mut string;
-                                        string::ctor_0(a_3, c"torque_internal".as_ptr(), rt::zeroed!(allocator<i8>));
+                                        let a_3 = t_2.p() as *mut basic_string<i8>;
+                                        <basic_string<i8>>::ctor_0(
+                                            a_3,
+                                            c"torque_internal".as_ptr(),
+                                            rt::zeroed!(allocator<i8>),
+                                        );
                                         t_2.live()
-                                    } as *const string,
+                                    } as *const basic_string<i8>,
                                     __size_: 1,
                                 },
                             );
                             t_1.live()
                         },
                         {
-                            string::ctor_0(t_4.p(), c"%FieldSlice".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(t_4.p(), c"%FieldSlice".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_4.live()
                         },
                         {
@@ -2330,10 +2336,10 @@ impl ClassType {
             };
             // const previous = %FieldSlice<ClassName, MutableSlice<PType>>(o, "p");
             let define_previous: *mut Statement = {
-                rt::temp!(t_11, string);
+                rt::temp!(t_11, basic_string<i8>);
                 MakeConstDeclarationStatement(
                     {
-                        string::ctor_0(t_11.p(), c"previous".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_11.p(), c"previous".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_11.live()
                     },
                     previous_expression,
@@ -2357,15 +2363,15 @@ impl ClassType {
                 MakeNode_f263(IntegerLiteral::new_usize(previous_element_size)) as *mut Expression;
             // previous.length
             let previous_length_expression: *mut Expression = {
-                rt::temp!(t_14, string);
-                rt::temp!(t_15, string);
+                rt::temp!(t_14, basic_string<i8>);
+                rt::temp!(t_15, basic_string<i8>);
                 &raw mut (*MakeFieldAccessExpression(
                     MakeIdentifierExpression({
-                        string::ctor_0(t_14.p(), c"previous".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_14.p(), c"previous".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_14.live()
                     }) as *mut Expression,
                     {
-                        string::ctor_0(t_15.p(), c"length".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_15.p(), c"length".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_15.live()
                     },
                 ))
@@ -2374,15 +2380,15 @@ impl ClassType {
             };
             // previous.offset
             let previous_offset_expression: *mut Expression = {
-                rt::temp!(t_16, string);
-                rt::temp!(t_17, string);
+                rt::temp!(t_16, basic_string<i8>);
+                rt::temp!(t_17, basic_string<i8>);
                 &raw mut (*MakeFieldAccessExpression(
                     MakeIdentifierExpression({
-                        string::ctor_0(t_16.p(), c"previous".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_16.p(), c"previous".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_16.live()
                     }) as *mut Expression,
                     {
-                        string::ctor_0(t_17.p(), c"offset".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_17.p(), c"offset".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_17.live()
                     },
                 ))
@@ -2393,13 +2399,13 @@ impl ClassType {
             // In contrast to the code used for allocation, we don't need overflow
             // checks here because we already know all the offsets fit into memory.
             {
-                rt::temp!(t_18, string);
+                rt::temp!(t_18, basic_string<i8>);
                 let mut t_20 = rt::room!([*mut Expression; 2]);
                 rt::temp!(t_19, __Cr_vector_Expression_ptr_8aae8);
                 rt::temp!(t_21, __Cr_vector_Identifier_ptr_91199);
                 offset_expression = MakeCallExpression(
                     {
-                        string::ctor_0(t_18.p(), c"*".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_18.p(), c"*".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_18.live()
                     },
                     {
@@ -2423,13 +2429,13 @@ impl ClassType {
             }
             // previous.offset + 4 * previous.length
             {
-                rt::temp!(t_22, string);
+                rt::temp!(t_22, basic_string<i8>);
                 let mut t_24 = rt::room!([*mut Expression; 2]);
                 rt::temp!(t_23, __Cr_vector_Expression_ptr_8aae8);
                 rt::temp!(t_25, __Cr_vector_Identifier_ptr_91199);
                 offset_expression = MakeCallExpression(
                     {
-                        string::ctor_0(t_22.p(), c"+".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_22.p(), c"+".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_22.live()
                     },
                     {
@@ -2454,12 +2460,12 @@ impl ClassType {
         }
         // torque_internal::%IndexedFieldLength<ClassName>(o, "field_name")
         let length_expression: *mut Expression = {
-            rt::temp!(t_27, [string; 1]);
+            rt::temp!(t_27, [basic_string<i8>; 1]);
             rt::temp!(t_26, vector_string);
-            rt::temp!(t_29, string);
+            rt::temp!(t_29, basic_string<i8>);
             let mut t_33 = rt::room!([*mut TypeExpression; 1]);
             rt::temp!(t_30, vector_TypeExpression_ptr);
-            rt::temp!(t_32, string);
+            rt::temp!(t_32, basic_string<i8>);
             let mut t_34 = rt::room!([*mut Expression; 2]);
             rt::temp!(t_31, __Cr_vector_Expression_ptr_8aae8);
             rt::temp!(t_35, __Cr_vector_Identifier_ptr_91199);
@@ -2468,19 +2474,27 @@ impl ClassType {
                     {
                         vector_string::__Cr_ctor_initializer_list_string_bb016(
                             t_26.p(),
-                            initializer_list::<string> {
+                            initializer_list::<basic_string<i8>> {
                                 __begin_: {
-                                    let a_28 = t_27.p() as *mut string;
-                                    string::ctor_0(a_28, c"torque_internal".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    let a_28 = t_27.p() as *mut basic_string<i8>;
+                                    <basic_string<i8>>::ctor_0(
+                                        a_28,
+                                        c"torque_internal".as_ptr(),
+                                        rt::zeroed!(allocator<i8>),
+                                    );
                                     t_27.live()
-                                } as *const string,
+                                } as *const basic_string<i8>,
                                 __size_: 1,
                             },
                         );
                         t_26.live()
                     },
                     {
-                        string::ctor_0(t_29.p(), c"%IndexedFieldLength".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(
+                            t_29.p(),
+                            c"%IndexedFieldLength".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_29.live()
                     },
                     {
@@ -2529,32 +2543,40 @@ impl ClassType {
         //                   o, "field_name")
         // )
         let new_struct: *mut IdentifierExpression = {
-            rt::temp!(t_37, [string; 2]);
+            rt::temp!(t_37, [basic_string<i8>; 2]);
             rt::temp!(t_36, vector_string);
-            rt::temp!(t_39, string);
+            rt::temp!(t_39, basic_string<i8>);
             let mut t_41 = rt::room!([*mut TypeExpression; 1]);
             rt::temp!(t_40, vector_TypeExpression_ptr);
             MakeIdentifierExpression_vector_string(
                 {
                     vector_string::__Cr_ctor_initializer_list_string_bb016(
                         t_36.p(),
-                        initializer_list::<string> {
+                        initializer_list::<basic_string<i8>> {
                             __begin_: {
                                 {
-                                    let a_38 = t_37.p() as *mut string;
-                                    string::ctor_0(a_38, c"torque_internal".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    let a_38 = t_37.p() as *mut basic_string<i8>;
+                                    <basic_string<i8>>::ctor_0(
+                                        a_38,
+                                        c"torque_internal".as_ptr(),
+                                        rt::zeroed!(allocator<i8>),
+                                    );
 
-                                    string::ctor_0(a_38.add(1), c"unsafe".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    <basic_string<i8>>::ctor_0(
+                                        a_38.add(1),
+                                        c"unsafe".as_ptr(),
+                                        rt::zeroed!(allocator<i8>),
+                                    );
                                 }
                                 t_37.live()
-                            } as *const string,
+                            } as *const basic_string<i8>,
                             __size_: 2,
                         },
                     );
                     t_36.live()
                 },
                 {
-                    string::ctor_0(
+                    <basic_string<i8>>::ctor_0(
                         t_39.p(),
                         if (*field).const_qualified { c"NewConstSlice".as_ptr() } else { c"NewMutableSlice".as_ptr() },
                         rt::zeroed!(allocator<i8>),
@@ -2612,16 +2634,10 @@ impl ClassType {
         let macro_: *mut Macro = rt::ok!(Declarations::DeclareMacro(
             macro_name,
             true,
-            &mut rt::scoped(__Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(
-                nullopt
-            ))
-            .0,
+            &mut rt::scoped(optional_string::__Cr_new_nullopt_t_77985(nullopt)).0,
             signature,
             __Cr_optional_15d95::<*mut Statement>::__Cr_new_T_389_124fd(block),
-            &mut rt::scoped(__Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(
-                nullopt
-            ))
-            .0,
+            &mut rt::scoped(optional_string::__Cr_new_nullopt_t_77985(nullopt)).0,
             true
         ));
         Declarable::SetIdentifierPosition(macro_ as *mut Declarable, &raw const (*field).pos);
@@ -2645,11 +2661,11 @@ impl ClassType {
 
     pub unsafe fn AttributedToFile(this: *const Self) -> SourceId {
         let in_test_directory: bool = {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
             StringStartsWith(
                 {
-                    string::__Cr_substr_usize_usize_const_bd081(
+                    <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(
                         t_1.p(),
                         SourceFileMap::PathFromV8Root(Self::GetPosition(this).source),
                         0,
@@ -2658,7 +2674,7 @@ impl ClassType {
                     t_1.live()
                 },
                 {
-                    string::ctor_0(t_2.p(), c"test/".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"test/".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
             )
@@ -2667,9 +2683,13 @@ impl ClassType {
             return Self::GetPosition(this).source;
         }
         {
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             SourceFileMap::GetSourceId({
-                string::ctor_0(t_3.p(), c"src/objects/torque-defined-classes.tq".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(
+                    t_3.p(),
+                    c"src/objects/torque-defined-classes.tq".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 t_3.live()
             })
         }
@@ -2855,7 +2875,11 @@ pub unsafe fn IsAssignableFrom(to: *const Type, from: *const Type) -> bool {
 
 pub unsafe fn op_lt(a: *const Type, b: *const Type) -> bool { Type::id(a) < Type::id(b) }
 
-pub unsafe fn ProjectStructField(ret: *mut VisitResult, structure: *mut VisitResult, fieldname: *const string) {
+pub unsafe fn ProjectStructField(
+    ret: *mut VisitResult,
+    structure: *mut VisitResult,
+    fieldname: *const basic_string<i8>,
+) {
     let mut begin: BottomOffset = (*VisitResult::stack_range(structure)).begin();
     // Check constructor this super classes for fields.
     let type_ = *__Cr_optional_15d95::<*const StructType>::__Cr_op_deref_cb595(&mut Type::StructSupertype(
@@ -2952,14 +2976,14 @@ impl VisitResult {
         core::mem::forget(_result);
     }
 
-    pub unsafe fn TopTypeResult(ret: *mut Self, top_reason: *mut string, from_type: *const Type) {
+    pub unsafe fn TopTypeResult(ret: *mut Self, top_reason: *mut basic_string<i8>, from_type: *const Type) {
         *ret = Self::new();
         let _result = rt::guard(ret);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             (*ret).type_ = TypeOracle::GetTopType(
                 {
-                    string::__Cr_ctor_string_ref_c350e(t_1.p(), top_reason);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_1.p(), top_reason);
                     t_1.live()
                 },
                 from_type,
@@ -3138,89 +3162,89 @@ pub unsafe fn SizeOf(
     ret: *mut __Cr_optional_695cf<tuple_usize_string, __optional_move_base_tuple_usize_string_0>,
     type_: *const Type,
 ) {
-    rt::local!(size_string, string);
-    string::ctor(size_string);
+    rt::local!(size_string, basic_string<i8>);
+    <basic_string<i8>>::ctor(size_string);
     let _size_string = rt::guard(size_string);
     let size: usize;
     if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(type_, rt::ok!(TypeOracle::GetTaggedType())) {
         size = TargetArchitecture::TaggedSize();
-        string::op_assign_i8_ptr(size_string, c"kTaggedSize".as_ptr());
+        <basic_string<i8>>::op_assign_i8_ptr(size_string, c"kTaggedSize".as_ptr());
     } else if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(type_, rt::ok!(TypeOracle::GetRawPtrType())) {
         size = TargetArchitecture::RawPtrSize();
-        string::op_assign_i8_ptr(size_string, c"kSystemPointerSize".as_ptr());
+        <basic_string<i8>>::op_assign_i8_ptr(size_string, c"kSystemPointerSize".as_ptr());
     } else if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(
         type_,
         rt::ok!(TypeOracle::GetExternalPointerType()),
     ) {
         size = TargetArchitecture::ExternalPointerSize();
-        string::op_assign_i8_ptr(size_string, c"kExternalPointerSlotSize".as_ptr());
+        <basic_string<i8>>::op_assign_i8_ptr(size_string, c"kExternalPointerSlotSize".as_ptr());
     } else if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(
         type_,
         rt::ok!(TypeOracle::GetCppHeapPointerType()),
     ) {
         size = TargetArchitecture::CppHeapPointerSize();
-        string::op_assign_i8_ptr(size_string, c"kCppHeapPointerSlotSize".as_ptr());
+        <basic_string<i8>>::op_assign_i8_ptr(size_string, c"kCppHeapPointerSlotSize".as_ptr());
     } else if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(
         type_,
         rt::ok!(TypeOracle::GetTrustedPointerType()),
     ) {
         size = TargetArchitecture::TrustedPointerSize();
-        string::op_assign_i8_ptr(size_string, c"kTrustedPointerSize".as_ptr());
+        <basic_string<i8>>::op_assign_i8_ptr(size_string, c"kTrustedPointerSize".as_ptr());
     } else if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(
         type_,
         rt::ok!(TypeOracle::GetProtectedPointerType()),
     ) {
         size = TargetArchitecture::ProtectedPointerSize();
-        string::op_assign_i8_ptr(size_string, c"kTaggedSize".as_ptr());
+        <basic_string<i8>>::op_assign_i8_ptr(size_string, c"kTaggedSize".as_ptr());
     } else if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(type_, rt::ok!(TypeOracle::GetVoidType())) {
         size = 0;
-        string::op_assign_i8_ptr(size_string, c"0".as_ptr());
+        <basic_string<i8>>::op_assign_i8_ptr(size_string, c"0".as_ptr());
     } else if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(type_, rt::ok!(TypeOracle::GetInt8Type())) {
         size = kUInt8Size as usize;
-        string::op_assign_i8_ptr(size_string, c"kUInt8Size".as_ptr());
+        <basic_string<i8>>::op_assign_i8_ptr(size_string, c"kUInt8Size".as_ptr());
     } else if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(type_, rt::ok!(TypeOracle::GetUint8Type())) {
         size = kUInt8Size as usize;
-        string::op_assign_i8_ptr(size_string, c"kUInt8Size".as_ptr());
+        <basic_string<i8>>::op_assign_i8_ptr(size_string, c"kUInt8Size".as_ptr());
     } else if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(type_, rt::ok!(TypeOracle::GetInt16Type())) {
         size = kUInt16Size as usize;
-        string::op_assign_i8_ptr(size_string, c"kUInt16Size".as_ptr());
+        <basic_string<i8>>::op_assign_i8_ptr(size_string, c"kUInt16Size".as_ptr());
     } else if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(type_, rt::ok!(TypeOracle::GetUint16Type())) {
         size = kUInt16Size as usize;
-        string::op_assign_i8_ptr(size_string, c"kUInt16Size".as_ptr());
+        <basic_string<i8>>::op_assign_i8_ptr(size_string, c"kUInt16Size".as_ptr());
     } else if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(type_, rt::ok!(TypeOracle::GetInt32Type())) {
         size = kInt32Size as usize;
-        string::op_assign_i8_ptr(size_string, c"kInt32Size".as_ptr());
+        <basic_string<i8>>::op_assign_i8_ptr(size_string, c"kInt32Size".as_ptr());
     } else if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(type_, rt::ok!(TypeOracle::GetUint32Type())) {
         size = kInt32Size as usize;
-        string::op_assign_i8_ptr(size_string, c"kInt32Size".as_ptr());
+        <basic_string<i8>>::op_assign_i8_ptr(size_string, c"kInt32Size".as_ptr());
     } else if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(type_, rt::ok!(TypeOracle::GetFloat64Type())) {
         size = kDoubleSize as usize;
-        string::op_assign_i8_ptr(size_string, c"kDoubleSize".as_ptr());
+        <basic_string<i8>>::op_assign_i8_ptr(size_string, c"kDoubleSize".as_ptr());
     } else if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(type_, rt::ok!(TypeOracle::GetInt64Type())) {
         size = kInt64Size as usize;
-        string::op_assign_i8_ptr(size_string, c"kInt64Size".as_ptr());
+        <basic_string<i8>>::op_assign_i8_ptr(size_string, c"kInt64Size".as_ptr());
     } else if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(type_, rt::ok!(TypeOracle::GetUint64Type())) {
         size = kUInt64Size as usize;
-        string::op_assign_i8_ptr(size_string, c"kUInt64Size".as_ptr());
+        <basic_string<i8>>::op_assign_i8_ptr(size_string, c"kUInt64Size".as_ptr());
     } else if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(type_, rt::ok!(TypeOracle::GetIntPtrType())) {
         size = TargetArchitecture::RawPtrSize();
-        string::op_assign_i8_ptr(size_string, c"kIntptrSize".as_ptr());
+        <basic_string<i8>>::op_assign_i8_ptr(size_string, c"kIntptrSize".as_ptr());
     } else if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(type_, rt::ok!(TypeOracle::GetUIntPtrType())) {
         size = TargetArchitecture::RawPtrSize();
-        string::op_assign_i8_ptr(size_string, c"kIntptrSize".as_ptr());
+        <basic_string<i8>>::op_assign_i8_ptr(size_string, c"kIntptrSize".as_ptr());
     } else {
         let mut struct_type: __Cr_optional_15d95<*const StructType> = Type::StructSupertype(type_);
         if struct_type.__Cr_to_bool_const_b2e93() {
             if type_ == rt::ok!(TypeOracle::GetFloat64OrUndefinedOrHoleType()) {
                 size = kDoubleSize as usize;
-                string::op_assign_i8_ptr(size_string, c"kDoubleSize".as_ptr());
+                <basic_string<i8>>::op_assign_i8_ptr(size_string, c"kDoubleSize".as_ptr());
             } else {
                 size = rt::ok!(StructType::PackedSize(*__Cr_optional_15d95::<*const StructType>::__Cr_op_deref_67575(
                     &raw mut struct_type
                 )));
                 {
-                    rt::temp!(t_1, string);
-                    string::__Cr_op_assign_string_ref_7549b(size_string, {
+                    rt::temp!(t_1, basic_string<i8>);
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(size_string, {
                         to_string_usize(t_1.p(), size);
                         t_1.live()
                     });
@@ -3303,15 +3327,15 @@ pub unsafe fn ExtractSimpleFieldArraySize(
 }
 
 impl Type {
-    pub unsafe fn GetRuntimeType(ret: *mut string, this: *const Self) {
+    pub unsafe fn GetRuntimeType(ret: *mut basic_string<i8>, this: *const Self) {
         if ((**(this as *const *const Type_vtable)).IsSubtypeOf)(this, rt::ok!(TypeOracle::GetSmiType())) {
-            string::ctor_0(ret, c"Tagged<Smi>".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"Tagged<Smi>".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         if ((**(this as *const *const Type_vtable)).IsSubtypeOf)(this, rt::ok!(TypeOracle::GetTaggedType())) {
             {
-                rt::temp!(t_2, string);
-                rt::temp!(t_1, string);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_1, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     ret,
                     {
@@ -3348,7 +3372,7 @@ impl Type {
                     }
                     first = false;
                     {
-                        rt::temp!(t_3, string);
+                        rt::temp!(t_3, basic_string<i8>);
                         op_shl_i8_char_traits_i8_allocator_i8((result as *mut u8).add(16) as *mut ostream, {
                             rt::ok!(((**(field_type as *const *const Type_vtable)).GetRuntimeType)(
                                 t_3.p(),
@@ -3366,13 +3390,13 @@ impl Type {
         rt::ok!(Self::GetGeneratedTypeName(ret, ((**(this as *const *const Type_vtable)).ConstexprVersion)(this)));
     }
 
-    pub unsafe fn GetDebugType(ret: *mut string, this: *const Self) {
+    pub unsafe fn GetDebugType(ret: *mut basic_string<i8>, this: *const Self) {
         if ((**(this as *const *const Type_vtable)).IsSubtypeOf)(this, rt::ok!(TypeOracle::GetSmiType())) {
-            string::ctor_0(ret, c"uintptr_t".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"uintptr_t".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         if ((**(this as *const *const Type_vtable)).IsSubtypeOf)(this, rt::ok!(TypeOracle::GetTaggedType())) {
-            string::ctor_0(ret, c"uintptr_t".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"uintptr_t".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         let mut struct_type: __Cr_optional_15d95<*const StructType> = Self::StructSupertype(this);
@@ -3397,7 +3421,7 @@ impl Type {
                     }
                     first = false;
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         op_shl_i8_char_traits_i8_allocator_i8((result as *mut u8).add(16) as *mut ostream, {
                             rt::ok!(((**(field_type as *const *const Type_vtable)).GetDebugType)(t_1.p(), field_type));
                             t_1.live()
@@ -3548,10 +3572,10 @@ pub struct TypeChecker {
     /// The type of the object. This string is not guaranteed to correspond to a
     /// C++ class, but just to a type checker function: for any type "Foo" here,
     /// the function IsFoo must exist.
-    pub type_: string,
+    pub type_: basic_string<i8>,
     /// If {type} is "MaybeObject", then {weak_ref_to} indicates the corresponding
     /// strong object type. Otherwise, {weak_ref_to} is empty.
-    pub weak_ref_to: string,
+    pub weak_ref_to: basic_string<i8>,
 }
 
 impl rt::Destroy for TypeChecker {
@@ -3562,35 +3586,35 @@ impl rt::Destroy for TypeChecker {
 impl TypeChecker {
     #[inline]
     pub unsafe fn torque_ctor_TypeChecker_ref_2256c(this: *mut Self, p1: *const Self) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).type_, &raw const (*p1).type_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).type_, &raw const (*p1).type_);
 
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).weak_ref_to, &raw const (*p1).weak_ref_to);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).weak_ref_to, &raw const (*p1).weak_ref_to);
     }
 
     #[inline]
     pub unsafe fn torque_ctor_TypeChecker_ref_e8a4b(this: *mut Self, p1: *mut Self) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).type_, &raw mut (*p1).type_);
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).weak_ref_to, &raw mut (*p1).weak_ref_to);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).type_, &raw mut (*p1).type_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).weak_ref_to, &raw mut (*p1).weak_ref_to);
     }
 
     #[inline]
     pub unsafe fn torque_op_assign_TypeChecker_ref_78b42(this: *mut Self, p1: *const Self) -> *mut Self {
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).type_, &raw const (*p1).type_);
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).weak_ref_to, &raw const (*p1).weak_ref_to);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).type_, &raw const (*p1).type_);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).weak_ref_to, &raw const (*p1).weak_ref_to);
         this
     }
 
     #[inline]
     pub unsafe fn torque_op_assign_TypeChecker_ref_2b9f8(this: *mut Self, p1: *mut Self) -> *mut Self {
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).type_, &raw mut (*p1).type_);
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).weak_ref_to, &raw mut (*p1).weak_ref_to);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).type_, &raw mut (*p1).type_);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).weak_ref_to, &raw mut (*p1).weak_ref_to);
         this
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).weak_ref_to);
-        string::__Cr_dtor_8796b(&raw mut (*this).type_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).weak_ref_to);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).type_);
     }
 }
 
@@ -3615,21 +3639,21 @@ pub struct Type_vtable {
     pub destroy: unsafe fn(*mut Type),
     pub delete: unsafe fn(*mut Type),
     pub IsSubtypeOf: unsafe fn(*const Type, *const Type) -> bool,
-    pub SimpleName: unsafe fn(*mut string, *const Type),
+    pub SimpleName: unsafe fn(*mut basic_string<i8>, *const Type),
     pub IsConstexpr: unsafe fn(*const Type) -> bool,
     pub IsTransient: unsafe fn(*const Type) -> bool,
     pub NonConstexprVersion: unsafe fn(*const Type) -> *const Type,
-    pub GetConstexprGeneratedTypeName: unsafe fn(*mut string, *const Type),
+    pub GetConstexprGeneratedTypeName: unsafe fn(*mut basic_string<i8>, *const Type),
     pub GetTypeCheckers: unsafe fn(*mut vector_TypeChecker, *const Type),
-    pub GetRuntimeType: unsafe fn(*mut string, *const Type),
-    pub GetDebugType: unsafe fn(*mut string, *const Type),
+    pub GetRuntimeType: unsafe fn(*mut basic_string<i8>, *const Type),
+    pub GetDebugType: unsafe fn(*mut basic_string<i8>, *const Type),
     pub SetConstexprVersion: unsafe fn(*const Type, *const Type),
     pub ConstexprVersion: unsafe fn(*const Type) -> *const Type,
     pub AlignmentLog2: unsafe fn(*const Type) -> usize,
-    pub ToExplicitString: unsafe fn(*mut string, *const Type),
-    pub GetGeneratedTypeNameImpl: unsafe fn(*mut string, *const Type),
-    pub GetGeneratedTNodeTypeNameImpl: unsafe fn(*mut string, *const Type),
-    pub SimpleNameImpl: unsafe fn(*mut string, *const Type),
+    pub ToExplicitString: unsafe fn(*mut basic_string<i8>, *const Type),
+    pub GetGeneratedTypeNameImpl: unsafe fn(*mut basic_string<i8>, *const Type),
+    pub GetGeneratedTNodeTypeNameImpl: unsafe fn(*mut basic_string<i8>, *const Type),
+    pub SimpleNameImpl: unsafe fn(*mut basic_string<i8>, *const Type),
 }
 
 impl rt::Destroy for Type {
@@ -3687,27 +3711,27 @@ impl Type {
 
     #[inline]
     pub unsafe fn IsVoid(this: *const Self) -> bool {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         Self::IsAbstractName(this, {
-            string::ctor_0(t_1.p(), *VOID_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *VOID_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         })
     }
 
     #[inline]
     pub unsafe fn IsNever(this: *const Self) -> bool {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         Self::IsAbstractName(this, {
-            string::ctor_0(t_1.p(), *NEVER_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *NEVER_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         })
     }
 
     #[inline]
     pub unsafe fn IsConstexprBool(this: *const Self) -> bool {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         Self::IsAbstractName(this, {
-            string::ctor_0(t_1.p(), *CONSTEXPR_BOOL_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *CONSTEXPR_BOOL_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         })
     }
@@ -3717,18 +3741,18 @@ impl Type {
 
     #[inline]
     pub unsafe fn IsFloat32(this: *const Self) -> bool {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         Self::IsAbstractName(this, {
-            string::ctor_0(t_1.p(), *FLOAT32_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *FLOAT32_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         })
     }
 
     #[inline]
     pub unsafe fn IsFloat64(this: *const Self) -> bool {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         Self::IsAbstractName(this, {
-            string::ctor_0(t_1.p(), *FLOAT64_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *FLOAT64_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         })
     }
@@ -3749,7 +3773,7 @@ impl Type {
     pub unsafe fn GetTypeCheckers(ret: *mut vector_TypeChecker, this: *const Self) { *ret = vector_TypeChecker::new(); }
 
     #[inline]
-    pub unsafe fn AddAlias(this: *const Self, alias: *mut string) {
+    pub unsafe fn AddAlias(this: *const Self, alias: *mut basic_string<i8>) {
         set_string::__Cr_insert_string_ref_7deed(&raw mut (*(this as *mut Self)).aliases_, alias);
     }
 
@@ -3797,7 +3821,7 @@ pub unsafe fn hash_value_vector_const_Type_ptr_ref(types: *const vector_const_Ty
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NameAndType {
-    pub name: string,
+    pub name: basic_string<i8>,
     pub type_: *const Type,
 }
 
@@ -3809,32 +3833,32 @@ impl rt::Destroy for NameAndType {
 impl NameAndType {
     #[inline]
     pub unsafe fn torque_ctor_NameAndType_ref_67b48(this: *mut Self, p1: *const Self) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).name, &raw const (*p1).name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).name, &raw const (*p1).name);
         (*this).type_ = (*p1).type_;
     }
 
     #[inline]
     pub unsafe fn torque_ctor_NameAndType_ref_ecfca(this: *mut Self, p1: *mut Self) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).name, &raw mut (*p1).name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).name, &raw mut (*p1).name);
         (*this).type_ = (*p1).type_;
     }
 
     #[inline]
     pub unsafe fn torque_op_assign_NameAndType_ref_d533d(this: *mut Self, p1: *const Self) -> *mut Self {
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).name, &raw const (*p1).name);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).name, &raw const (*p1).name);
         (*this).type_ = (*p1).type_;
         this
     }
 
     #[inline]
     pub unsafe fn torque_op_assign_NameAndType_ref_37c8f(this: *mut Self, p1: *mut Self) -> *mut Self {
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).name, &raw mut (*p1).name);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).name, &raw mut (*p1).name);
         (*this).type_ = (*p1).type_;
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).name); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).name); }
 }
 
 #[repr(C)]
@@ -3936,7 +3960,7 @@ pub static TopType_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt:
 #[derive(Clone, Copy)]
 pub struct TopType {
     pub base: Type,
-    pub reason_: string,
+    pub reason_: basic_string<i8>,
     pub source_type_: *const Type,
 }
 
@@ -3946,21 +3970,21 @@ pub struct TopType_vtable {
     pub destroy: unsafe fn(*mut TopType),
     pub delete: unsafe fn(*mut TopType),
     pub IsSubtypeOf: unsafe fn(*const TopType, *const Type) -> bool,
-    pub SimpleName: unsafe fn(*mut string, *const TopType),
+    pub SimpleName: unsafe fn(*mut basic_string<i8>, *const TopType),
     pub IsConstexpr: unsafe fn(*const TopType) -> bool,
     pub IsTransient: unsafe fn(*const TopType) -> bool,
     pub NonConstexprVersion: unsafe fn(*const TopType) -> *const Type,
-    pub GetConstexprGeneratedTypeName: unsafe fn(*mut string, *const TopType),
+    pub GetConstexprGeneratedTypeName: unsafe fn(*mut basic_string<i8>, *const TopType),
     pub GetTypeCheckers: unsafe fn(*mut vector_TypeChecker, *const TopType),
-    pub GetRuntimeType: unsafe fn(*mut string, *const TopType),
-    pub GetDebugType: unsafe fn(*mut string, *const TopType),
+    pub GetRuntimeType: unsafe fn(*mut basic_string<i8>, *const TopType),
+    pub GetDebugType: unsafe fn(*mut basic_string<i8>, *const TopType),
     pub SetConstexprVersion: unsafe fn(*const TopType, *const Type),
     pub ConstexprVersion: unsafe fn(*const TopType) -> *const Type,
     pub AlignmentLog2: unsafe fn(*const TopType) -> usize,
-    pub ToExplicitString: unsafe fn(*mut string, *const TopType),
-    pub GetGeneratedTypeNameImpl: unsafe fn(*mut string, *const TopType),
-    pub GetGeneratedTNodeTypeNameImpl: unsafe fn(*mut string, *const TopType),
-    pub SimpleNameImpl: unsafe fn(*mut string, *const TopType),
+    pub ToExplicitString: unsafe fn(*mut basic_string<i8>, *const TopType),
+    pub GetGeneratedTypeNameImpl: unsafe fn(*mut basic_string<i8>, *const TopType),
+    pub GetGeneratedTNodeTypeNameImpl: unsafe fn(*mut basic_string<i8>, *const TopType),
+    pub SimpleNameImpl: unsafe fn(*mut basic_string<i8>, *const TopType),
 }
 
 pub static TopType_VTABLE: rt::Const<(rt::VTable<TopType_vtable>,)> = rt::Const::new((rt::VTable {
@@ -3994,7 +4018,7 @@ pub static TopType_VTABLE: rt::Const<(rt::VTable<TopType_vtable>,)> = rt::Const:
 impl TopType {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).reason_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).reason_);
         Type::dtor(this as *mut Type);
     }
 
@@ -4013,23 +4037,23 @@ impl TopType {
     pub unsafe fn cast(declarable: *const TypeBase) -> *const Self { declarable as *const Self }
 
     #[inline]
-    pub unsafe fn GetGeneratedTypeNameImpl(ret: *mut string, this: *const Self) {
+    pub unsafe fn GetGeneratedTypeNameImpl(ret: *mut basic_string<i8>, this: *const Self) {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
     #[inline]
-    pub unsafe fn GetGeneratedTNodeTypeNameImpl(ret: *mut string, this: *const Self) {
+    pub unsafe fn GetGeneratedTNodeTypeNameImpl(ret: *mut basic_string<i8>, this: *const Self) {
         rt::ok!(Type::GetGeneratedTNodeTypeName(ret, (*this).source_type_));
     }
 
     #[inline]
-    pub unsafe fn ToExplicitString(ret: *mut string, this: *const Self) {
+    pub unsafe fn ToExplicitString(ret: *mut basic_string<i8>, this: *const Self) {
         rt::local!(s, stringstream);
         stringstream::ctor(s);
         let _s = rt::guard(s);
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8((s as *mut u8).add(16) as *mut ostream, {
                 op_add_i8_char_traits_i8_allocator_i8_3740(t_1.p(), c"inaccessible ".as_ptr(), {
                     rt::ok!(Type::ToString(t_2.p(), (*this).source_type_));
@@ -4045,12 +4069,12 @@ impl TopType {
     pub unsafe fn source_type(this: *const Self) -> *const Type { (*this).source_type_ }
 
     #[inline]
-    pub unsafe fn reason(ret: *mut string, this: *const Self) {
-        string::__Cr_ctor_string_ref_366d5(ret, &raw const (*this).reason_);
+    pub unsafe fn reason(ret: *mut basic_string<i8>, this: *const Self) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, &raw const (*this).reason_);
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, reason: *mut string, source_type: *const Type) {
+    pub unsafe fn ctor(this: *mut Self, reason: *mut basic_string<i8>, source_type: *const Type) {
         Type::ctor_Kind(
             this as *mut Type,
             type_base_kind::kTopType,
@@ -4059,13 +4083,13 @@ impl TopType {
         );
 
         (*this).base.base.vptr = &raw const TopType_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).reason_, reason);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).reason_, reason);
         (*this).source_type_ = source_type;
     }
 
     #[inline]
-    pub unsafe fn SimpleNameImpl(ret: *mut string, this: *const Self) {
-        string::ctor_0(ret, c"TopType".as_ptr(), rt::zeroed!(allocator<i8>));
+    pub unsafe fn SimpleNameImpl(ret: *mut basic_string<i8>, this: *const Self) {
+        <basic_string<i8>>::ctor_0(ret, c"TopType".as_ptr(), rt::zeroed!(allocator<i8>));
     }
 }
 
@@ -4077,9 +4101,9 @@ pub static AbstractType_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> 
 #[derive(Clone, Copy)]
 pub struct AbstractType {
     pub base: Type,
-    pub flags_: Flags<i32, i32>,
-    pub name_: string,
-    pub generated_type_: string,
+    pub flags_: Flags<i32>,
+    pub name_: basic_string<i8>,
+    pub generated_type_: basic_string<i8>,
     pub non_constexpr_version_: *const Type,
 }
 
@@ -4089,21 +4113,21 @@ pub struct AbstractType_vtable {
     pub destroy: unsafe fn(*mut AbstractType),
     pub delete: unsafe fn(*mut AbstractType),
     pub IsSubtypeOf: unsafe fn(*const AbstractType, *const Type) -> bool,
-    pub SimpleName: unsafe fn(*mut string, *const AbstractType),
+    pub SimpleName: unsafe fn(*mut basic_string<i8>, *const AbstractType),
     pub IsConstexpr: unsafe fn(*const AbstractType) -> bool,
     pub IsTransient: unsafe fn(*const AbstractType) -> bool,
     pub NonConstexprVersion: unsafe fn(*const AbstractType) -> *const Type,
-    pub GetConstexprGeneratedTypeName: unsafe fn(*mut string, *const AbstractType),
+    pub GetConstexprGeneratedTypeName: unsafe fn(*mut basic_string<i8>, *const AbstractType),
     pub GetTypeCheckers: unsafe fn(*mut vector_TypeChecker, *const AbstractType),
-    pub GetRuntimeType: unsafe fn(*mut string, *const AbstractType),
-    pub GetDebugType: unsafe fn(*mut string, *const AbstractType),
+    pub GetRuntimeType: unsafe fn(*mut basic_string<i8>, *const AbstractType),
+    pub GetDebugType: unsafe fn(*mut basic_string<i8>, *const AbstractType),
     pub SetConstexprVersion: unsafe fn(*const AbstractType, *const Type),
     pub ConstexprVersion: unsafe fn(*const AbstractType) -> *const Type,
     pub AlignmentLog2: unsafe fn(*const AbstractType) -> usize,
-    pub ToExplicitString: unsafe fn(*mut string, *const AbstractType),
-    pub GetGeneratedTypeNameImpl: unsafe fn(*mut string, *const AbstractType),
-    pub GetGeneratedTNodeTypeNameImpl: unsafe fn(*mut string, *const AbstractType),
-    pub SimpleNameImpl: unsafe fn(*mut string, *const AbstractType),
+    pub ToExplicitString: unsafe fn(*mut basic_string<i8>, *const AbstractType),
+    pub GetGeneratedTypeNameImpl: unsafe fn(*mut basic_string<i8>, *const AbstractType),
+    pub GetGeneratedTNodeTypeNameImpl: unsafe fn(*mut basic_string<i8>, *const AbstractType),
+    pub SimpleNameImpl: unsafe fn(*mut basic_string<i8>, *const AbstractType),
 }
 
 pub static AbstractType_VTABLE: rt::Const<(rt::VTable<AbstractType_vtable>,)> = rt::Const::new((rt::VTable {
@@ -4137,8 +4161,8 @@ pub static AbstractType_VTABLE: rt::Const<(rt::VTable<AbstractType_vtable>,)> = 
 impl AbstractType {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).generated_type_);
-        string::__Cr_dtor_8796b(&raw mut (*this).name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).generated_type_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).name_);
         Type::dtor(this as *mut Type);
     }
 
@@ -4146,11 +4170,11 @@ impl AbstractType {
     pub unsafe fn cast(declarable: *const TypeBase) -> *const Self { declarable as *const Self }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> *const string { &raw const (*this).name_ }
+    pub unsafe fn name(this: *const Self) -> *const basic_string<i8> { &raw const (*this).name_ }
 
     #[inline]
-    pub unsafe fn ToExplicitString(ret: *mut string, this: *const Self) {
-        string::__Cr_ctor_string_ref_366d5(ret, Self::name(this));
+    pub unsafe fn ToExplicitString(ret: *mut basic_string<i8>, this: *const Self) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, Self::name(this));
     }
 
     #[inline]
@@ -4178,9 +4202,9 @@ impl AbstractType {
     pub unsafe fn ctor(
         this: *mut Self,
         parent: *const Type,
-        flags: Flags<i32, i32>,
-        name: *const string,
-        generated_type: *const string,
+        flags: Flags<i32>,
+        name: *const basic_string<i8>,
+        generated_type: *const basic_string<i8>,
         non_constexpr_version: *const Type,
         specialized_from: *mut MaybeSpecializationKey,
     ) {
@@ -4194,15 +4218,15 @@ impl AbstractType {
 
         (*this).base.base.vptr = &raw const AbstractType_VTABLE.0.0.slots as *const rt::Table;
         (*this).flags_ = flags;
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).name_, name);
 
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).generated_type_, generated_type);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).generated_type_, generated_type);
         (*this).non_constexpr_version_ = non_constexpr_version;
         if !parent.is_null() {}
     }
 
     #[inline]
-    pub unsafe fn SimpleNameImpl(ret: *mut string, this: *const Self) {
+    pub unsafe fn SimpleNameImpl(ret: *mut basic_string<i8>, this: *const Self) {
         if Self::IsConstexpr(this) {
             let non_constexpr_version: *const Type = Self::NonConstexprVersion(this);
             if non_constexpr_version.is_null() {
@@ -4215,7 +4239,7 @@ impl AbstractType {
                 };
             }
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(ret, c"constexpr_".as_ptr(), {
                     rt::ok!(Type::SimpleName(t_1.p(), non_constexpr_version));
                     t_1.live()
@@ -4223,7 +4247,7 @@ impl AbstractType {
             }
             return;
         }
-        string::__Cr_ctor_string_ref_366d5(ret, Self::name(this));
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, Self::name(this));
     }
 
     #[inline]
@@ -4257,21 +4281,21 @@ pub struct BuiltinPointerType_vtable {
     pub destroy: unsafe fn(*mut BuiltinPointerType),
     pub delete: unsafe fn(*mut BuiltinPointerType),
     pub IsSubtypeOf: unsafe fn(*const BuiltinPointerType, *const Type) -> bool,
-    pub SimpleName: unsafe fn(*mut string, *const BuiltinPointerType),
+    pub SimpleName: unsafe fn(*mut basic_string<i8>, *const BuiltinPointerType),
     pub IsConstexpr: unsafe fn(*const BuiltinPointerType) -> bool,
     pub IsTransient: unsafe fn(*const BuiltinPointerType) -> bool,
     pub NonConstexprVersion: unsafe fn(*const BuiltinPointerType) -> *const Type,
-    pub GetConstexprGeneratedTypeName: unsafe fn(*mut string, *const BuiltinPointerType),
+    pub GetConstexprGeneratedTypeName: unsafe fn(*mut basic_string<i8>, *const BuiltinPointerType),
     pub GetTypeCheckers: unsafe fn(*mut vector_TypeChecker, *const BuiltinPointerType),
-    pub GetRuntimeType: unsafe fn(*mut string, *const BuiltinPointerType),
-    pub GetDebugType: unsafe fn(*mut string, *const BuiltinPointerType),
+    pub GetRuntimeType: unsafe fn(*mut basic_string<i8>, *const BuiltinPointerType),
+    pub GetDebugType: unsafe fn(*mut basic_string<i8>, *const BuiltinPointerType),
     pub SetConstexprVersion: unsafe fn(*const BuiltinPointerType, *const Type),
     pub ConstexprVersion: unsafe fn(*const BuiltinPointerType) -> *const Type,
     pub AlignmentLog2: unsafe fn(*const BuiltinPointerType) -> usize,
-    pub ToExplicitString: unsafe fn(*mut string, *const BuiltinPointerType),
-    pub GetGeneratedTypeNameImpl: unsafe fn(*mut string, *const BuiltinPointerType),
-    pub GetGeneratedTNodeTypeNameImpl: unsafe fn(*mut string, *const BuiltinPointerType),
-    pub SimpleNameImpl: unsafe fn(*mut string, *const BuiltinPointerType),
+    pub ToExplicitString: unsafe fn(*mut basic_string<i8>, *const BuiltinPointerType),
+    pub GetGeneratedTypeNameImpl: unsafe fn(*mut basic_string<i8>, *const BuiltinPointerType),
+    pub GetGeneratedTNodeTypeNameImpl: unsafe fn(*mut basic_string<i8>, *const BuiltinPointerType),
+    pub SimpleNameImpl: unsafe fn(*mut basic_string<i8>, *const BuiltinPointerType),
 }
 
 impl rt::Destroy for BuiltinPointerType {
@@ -4342,12 +4366,12 @@ impl BuiltinPointerType {
     pub unsafe fn cast(declarable: *const TypeBase) -> *const Self { declarable as *const Self }
 
     #[inline]
-    pub unsafe fn GetGeneratedTypeNameImpl(ret: *mut string, this: *const Self) {
+    pub unsafe fn GetGeneratedTypeNameImpl(ret: *mut basic_string<i8>, this: *const Self) {
         rt::ok!(Type::GetGeneratedTypeName(ret, Type::parent(this as *const Type)));
     }
 
     #[inline]
-    pub unsafe fn GetGeneratedTNodeTypeNameImpl(ret: *mut string, this: *const Self) {
+    pub unsafe fn GetGeneratedTNodeTypeNameImpl(ret: *mut basic_string<i8>, this: *const Self) {
         rt::ok!(Type::GetGeneratedTNodeTypeName(ret, Type::parent(this as *const Type)));
     }
 
@@ -4392,9 +4416,17 @@ impl BuiltinPointerType {
                     __begin_: {
                         let a_2 = t_1.p() as *mut TypeChecker;
                         {
-                            string::ctor_0(&raw mut (*a_2).type_, c"Smi".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(
+                                &raw mut (*a_2).type_,
+                                c"Smi".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
 
-                            string::ctor_0(&raw mut (*a_2).weak_ref_to, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(
+                                &raw mut (*a_2).weak_ref_to,
+                                rt::EMPTY.as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                         }
                         t_1.live()
                     } as *const TypeChecker,
@@ -4455,21 +4487,21 @@ pub struct UnionType_vtable {
     pub destroy: unsafe fn(*mut UnionType),
     pub delete: unsafe fn(*mut UnionType),
     pub IsSubtypeOf: unsafe fn(*const UnionType, *const Type) -> bool,
-    pub SimpleName: unsafe fn(*mut string, *const UnionType),
+    pub SimpleName: unsafe fn(*mut basic_string<i8>, *const UnionType),
     pub IsConstexpr: unsafe fn(*const UnionType) -> bool,
     pub IsTransient: unsafe fn(*const UnionType) -> bool,
     pub NonConstexprVersion: unsafe fn(*const UnionType) -> *const Type,
-    pub GetConstexprGeneratedTypeName: unsafe fn(*mut string, *const UnionType),
+    pub GetConstexprGeneratedTypeName: unsafe fn(*mut basic_string<i8>, *const UnionType),
     pub GetTypeCheckers: unsafe fn(*mut vector_TypeChecker, *const UnionType),
-    pub GetRuntimeType: unsafe fn(*mut string, *const UnionType),
-    pub GetDebugType: unsafe fn(*mut string, *const UnionType),
+    pub GetRuntimeType: unsafe fn(*mut basic_string<i8>, *const UnionType),
+    pub GetDebugType: unsafe fn(*mut basic_string<i8>, *const UnionType),
     pub SetConstexprVersion: unsafe fn(*const UnionType, *const Type),
     pub ConstexprVersion: unsafe fn(*const UnionType) -> *const Type,
     pub AlignmentLog2: unsafe fn(*const UnionType) -> usize,
-    pub ToExplicitString: unsafe fn(*mut string, *const UnionType),
-    pub GetGeneratedTypeNameImpl: unsafe fn(*mut string, *const UnionType),
-    pub GetGeneratedTNodeTypeNameImpl: unsafe fn(*mut string, *const UnionType),
-    pub SimpleNameImpl: unsafe fn(*mut string, *const UnionType),
+    pub ToExplicitString: unsafe fn(*mut basic_string<i8>, *const UnionType),
+    pub GetGeneratedTypeNameImpl: unsafe fn(*mut basic_string<i8>, *const UnionType),
+    pub GetGeneratedTNodeTypeNameImpl: unsafe fn(*mut basic_string<i8>, *const UnionType),
+    pub SimpleNameImpl: unsafe fn(*mut basic_string<i8>, *const UnionType),
 }
 
 impl rt::Destroy for UnionType {
@@ -4542,10 +4574,10 @@ impl UnionType {
     }
 
     #[inline]
-    pub unsafe fn GetGeneratedTypeNameImpl(ret: *mut string, this: *const Self) {
+    pub unsafe fn GetGeneratedTypeNameImpl(ret: *mut basic_string<i8>, this: *const Self) {
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                 ret,
                 {
@@ -4850,21 +4882,21 @@ pub struct BitFieldStructType_vtable {
     pub destroy: unsafe fn(*mut BitFieldStructType),
     pub delete: unsafe fn(*mut BitFieldStructType),
     pub IsSubtypeOf: unsafe fn(*const BitFieldStructType, *const Type) -> bool,
-    pub SimpleName: unsafe fn(*mut string, *const BitFieldStructType),
+    pub SimpleName: unsafe fn(*mut basic_string<i8>, *const BitFieldStructType),
     pub IsConstexpr: unsafe fn(*const BitFieldStructType) -> bool,
     pub IsTransient: unsafe fn(*const BitFieldStructType) -> bool,
     pub NonConstexprVersion: unsafe fn(*const BitFieldStructType) -> *const Type,
-    pub GetConstexprGeneratedTypeName: unsafe fn(*mut string, *const BitFieldStructType),
+    pub GetConstexprGeneratedTypeName: unsafe fn(*mut basic_string<i8>, *const BitFieldStructType),
     pub GetTypeCheckers: unsafe fn(*mut vector_TypeChecker, *const BitFieldStructType),
-    pub GetRuntimeType: unsafe fn(*mut string, *const BitFieldStructType),
-    pub GetDebugType: unsafe fn(*mut string, *const BitFieldStructType),
+    pub GetRuntimeType: unsafe fn(*mut basic_string<i8>, *const BitFieldStructType),
+    pub GetDebugType: unsafe fn(*mut basic_string<i8>, *const BitFieldStructType),
     pub SetConstexprVersion: unsafe fn(*const BitFieldStructType, *const Type),
     pub ConstexprVersion: unsafe fn(*const BitFieldStructType) -> *const Type,
     pub AlignmentLog2: unsafe fn(*const BitFieldStructType) -> usize,
-    pub ToExplicitString: unsafe fn(*mut string, *const BitFieldStructType),
-    pub GetGeneratedTypeNameImpl: unsafe fn(*mut string, *const BitFieldStructType),
-    pub GetGeneratedTNodeTypeNameImpl: unsafe fn(*mut string, *const BitFieldStructType),
-    pub SimpleNameImpl: unsafe fn(*mut string, *const BitFieldStructType),
+    pub ToExplicitString: unsafe fn(*mut basic_string<i8>, *const BitFieldStructType),
+    pub GetGeneratedTypeNameImpl: unsafe fn(*mut basic_string<i8>, *const BitFieldStructType),
+    pub GetGeneratedTNodeTypeNameImpl: unsafe fn(*mut basic_string<i8>, *const BitFieldStructType),
+    pub SimpleNameImpl: unsafe fn(*mut basic_string<i8>, *const BitFieldStructType),
 }
 
 pub static BitFieldStructType_VTABLE: rt::Const<(rt::VTable<BitFieldStructType_vtable>,)> =
@@ -4920,12 +4952,12 @@ impl BitFieldStructType {
     pub unsafe fn cast(declarable: *const TypeBase) -> *const Self { declarable as *const Self }
 
     #[inline]
-    pub unsafe fn GetGeneratedTypeNameImpl(ret: *mut string, this: *const Self) {
+    pub unsafe fn GetGeneratedTypeNameImpl(ret: *mut basic_string<i8>, this: *const Self) {
         rt::ok!(Type::GetGeneratedTypeName(ret, Type::parent(this as *const Type)));
     }
 
     #[inline]
-    pub unsafe fn GetGeneratedTNodeTypeNameImpl(ret: *mut string, this: *const Self) {
+    pub unsafe fn GetGeneratedTNodeTypeNameImpl(ret: *mut basic_string<i8>, this: *const Self) {
         rt::ok!(Type::GetGeneratedTNodeTypeName(ret, Type::parent(this as *const Type)));
     }
 
@@ -4950,15 +4982,13 @@ impl BitFieldStructType {
     }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> *const string { &raw const (*(*(*this).decl_).base.name).value }
+    pub unsafe fn name(this: *const Self) -> *const basic_string<i8> { &raw const (*(*(*this).decl_).base.name).value }
 
     #[inline]
     pub unsafe fn fields(this: *const Self) -> *const vector_BitField { &raw const (*this).fields_ }
 
     #[inline]
-    pub unsafe fn cpp_scope(this: *const Self) -> *const __Cr_optional_695cf<string, __optional_move_base_string_0> {
-        &raw const (*(*this).decl_).cpp_scope
-    }
+    pub unsafe fn cpp_scope(this: *const Self) -> *const optional_string { &raw const (*(*this).decl_).cpp_scope }
 
     #[inline]
     pub unsafe fn GetPosition(this: *const Self) -> SourcePosition { (*((*this).decl_ as *const AstNode)).pos }
@@ -4984,8 +5014,8 @@ impl BitFieldStructType {
     }
 
     #[inline]
-    pub unsafe fn SimpleNameImpl(ret: *mut string, this: *const Self) {
-        string::__Cr_ctor_string_ref_366d5(ret, Self::name(this));
+    pub unsafe fn SimpleNameImpl(ret: *mut basic_string<i8>, this: *const Self) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, Self::name(this));
     }
 }
 
@@ -5000,7 +5030,7 @@ pub struct AggregateType {
     pub is_finalized_: bool,
     pub fields_: vector_Field,
     pub namespace_: *mut Namespace,
-    pub name_: string,
+    pub name_: basic_string<i8>,
     pub methods_: vector_Method_ptr,
 }
 
@@ -5010,21 +5040,21 @@ pub struct AggregateType_vtable {
     pub destroy: unsafe fn(*mut AggregateType),
     pub delete: unsafe fn(*mut AggregateType),
     pub IsSubtypeOf: unsafe fn(*const AggregateType, *const Type) -> bool,
-    pub SimpleName: unsafe fn(*mut string, *const AggregateType),
+    pub SimpleName: unsafe fn(*mut basic_string<i8>, *const AggregateType),
     pub IsConstexpr: unsafe fn(*const AggregateType) -> bool,
     pub IsTransient: unsafe fn(*const AggregateType) -> bool,
     pub NonConstexprVersion: unsafe fn(*const AggregateType) -> *const Type,
-    pub GetConstexprGeneratedTypeName: unsafe fn(*mut string, *const AggregateType),
+    pub GetConstexprGeneratedTypeName: unsafe fn(*mut basic_string<i8>, *const AggregateType),
     pub GetTypeCheckers: unsafe fn(*mut vector_TypeChecker, *const AggregateType),
-    pub GetRuntimeType: unsafe fn(*mut string, *const AggregateType),
-    pub GetDebugType: unsafe fn(*mut string, *const AggregateType),
+    pub GetRuntimeType: unsafe fn(*mut basic_string<i8>, *const AggregateType),
+    pub GetDebugType: unsafe fn(*mut basic_string<i8>, *const AggregateType),
     pub SetConstexprVersion: unsafe fn(*const AggregateType, *const Type),
     pub ConstexprVersion: unsafe fn(*const AggregateType) -> *const Type,
     pub AlignmentLog2: unsafe fn(*const AggregateType) -> usize,
-    pub ToExplicitString: unsafe fn(*mut string, *const AggregateType),
-    pub GetGeneratedTypeNameImpl: unsafe fn(*mut string, *const AggregateType),
-    pub GetGeneratedTNodeTypeNameImpl: unsafe fn(*mut string, *const AggregateType),
-    pub SimpleNameImpl: unsafe fn(*mut string, *const AggregateType),
+    pub ToExplicitString: unsafe fn(*mut basic_string<i8>, *const AggregateType),
+    pub GetGeneratedTypeNameImpl: unsafe fn(*mut basic_string<i8>, *const AggregateType),
+    pub GetGeneratedTNodeTypeNameImpl: unsafe fn(*mut basic_string<i8>, *const AggregateType),
+    pub SimpleNameImpl: unsafe fn(*mut basic_string<i8>, *const AggregateType),
     pub Finalize: unsafe fn(*const AggregateType),
     pub RegisterField: unsafe fn(*mut AggregateType, *mut Field) -> *const Field,
 }
@@ -5069,7 +5099,7 @@ impl AggregateType {
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base.vptr = &raw const AggregateType_VTABLE.0.0.slots as *const rt::Table;
         vector_Method_ptr::__Cr_dtor_29b11(&raw mut (*this).methods_);
-        string::__Cr_dtor_8796b(&raw mut (*this).name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).name_);
         vector_Field::__Cr_dtor_b4e73(&raw mut (*this).fields_);
         Type::dtor(this as *mut Type);
     }
@@ -5086,12 +5116,12 @@ impl AggregateType {
     }
 
     #[inline]
-    pub unsafe fn GetGeneratedTypeNameImpl(ret: *mut string, this: *const Self) {
+    pub unsafe fn GetGeneratedTypeNameImpl(ret: *mut basic_string<i8>, this: *const Self) {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
     #[inline]
-    pub unsafe fn GetGeneratedTNodeTypeNameImpl(ret: *mut string, this: *const Self) {
+    pub unsafe fn GetGeneratedTNodeTypeNameImpl(ret: *mut basic_string<i8>, this: *const Self) {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
@@ -5104,7 +5134,7 @@ impl AggregateType {
     }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> *const string { &raw const (*this).name_ }
+    pub unsafe fn name(this: *const Self) -> *const basic_string<i8> { &raw const (*this).name_ }
 
     #[inline]
     pub unsafe fn nspace(this: *const Self) -> *mut Namespace { (*this).namespace_ }
@@ -5130,9 +5160,16 @@ impl AggregateType {
                     __begin_: {
                         let a_2 = t_1.p() as *mut TypeChecker;
                         {
-                            string::__Cr_ctor_string_ref_366d5(&raw mut (*a_2).type_, &raw const (*this).name_);
+                            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
+                                &raw mut (*a_2).type_,
+                                &raw const (*this).name_,
+                            );
 
-                            string::ctor_0(&raw mut (*a_2).weak_ref_to, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(
+                                &raw mut (*a_2).weak_ref_to,
+                                rt::EMPTY.as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                         }
                         t_1.live()
                     } as *const TypeChecker,
@@ -5148,7 +5185,7 @@ impl AggregateType {
         kind: TypeBase_Kind,
         parent: *const Type,
         nspace: *mut Namespace,
-        name: *const string,
+        name: *const basic_string<i8>,
         specialized_from: *mut MaybeSpecializationKey,
     ) {
         {
@@ -5164,14 +5201,14 @@ impl AggregateType {
         (*this).fields_ = vector_Field::new();
 
         (*this).namespace_ = nspace;
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).name_, name);
 
         (*this).methods_ = vector_Method_ptr::new();
     }
 
     #[inline]
-    pub unsafe fn SimpleNameImpl(ret: *mut string, this: *const Self) {
-        string::__Cr_ctor_string_ref_366d5(ret, &raw const (*this).name_);
+    pub unsafe fn SimpleNameImpl(ret: *mut basic_string<i8>, this: *const Self) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, &raw const (*this).name_);
     }
 }
 
@@ -5184,7 +5221,7 @@ pub static StructType_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = 
 pub struct StructType {
     pub base: AggregateType,
     pub decl_: *const StructDeclaration,
-    pub generated_type_name_: string,
+    pub generated_type_name_: basic_string<i8>,
 }
 
 #[repr(C)]
@@ -5193,21 +5230,21 @@ pub struct StructType_vtable {
     pub destroy: unsafe fn(*mut StructType),
     pub delete: unsafe fn(*mut StructType),
     pub IsSubtypeOf: unsafe fn(*const StructType, *const Type) -> bool,
-    pub SimpleName: unsafe fn(*mut string, *const StructType),
+    pub SimpleName: unsafe fn(*mut basic_string<i8>, *const StructType),
     pub IsConstexpr: unsafe fn(*const StructType) -> bool,
     pub IsTransient: unsafe fn(*const StructType) -> bool,
     pub NonConstexprVersion: unsafe fn(*const StructType) -> *const Type,
-    pub GetConstexprGeneratedTypeName: unsafe fn(*mut string, *const StructType),
+    pub GetConstexprGeneratedTypeName: unsafe fn(*mut basic_string<i8>, *const StructType),
     pub GetTypeCheckers: unsafe fn(*mut vector_TypeChecker, *const StructType),
-    pub GetRuntimeType: unsafe fn(*mut string, *const StructType),
-    pub GetDebugType: unsafe fn(*mut string, *const StructType),
+    pub GetRuntimeType: unsafe fn(*mut basic_string<i8>, *const StructType),
+    pub GetDebugType: unsafe fn(*mut basic_string<i8>, *const StructType),
     pub SetConstexprVersion: unsafe fn(*const StructType, *const Type),
     pub ConstexprVersion: unsafe fn(*const StructType) -> *const Type,
     pub AlignmentLog2: unsafe fn(*const StructType) -> usize,
-    pub ToExplicitString: unsafe fn(*mut string, *const StructType),
-    pub GetGeneratedTypeNameImpl: unsafe fn(*mut string, *const StructType),
-    pub GetGeneratedTNodeTypeNameImpl: unsafe fn(*mut string, *const StructType),
-    pub SimpleNameImpl: unsafe fn(*mut string, *const StructType),
+    pub ToExplicitString: unsafe fn(*mut basic_string<i8>, *const StructType),
+    pub GetGeneratedTypeNameImpl: unsafe fn(*mut basic_string<i8>, *const StructType),
+    pub GetGeneratedTNodeTypeNameImpl: unsafe fn(*mut basic_string<i8>, *const StructType),
+    pub SimpleNameImpl: unsafe fn(*mut basic_string<i8>, *const StructType),
     pub Finalize: unsafe fn(*const StructType),
     pub RegisterField: unsafe fn(*mut StructType, *mut Field) -> *const Field,
 }
@@ -5247,7 +5284,7 @@ pub static StructType_VTABLE: rt::Const<(rt::VTable<StructType_vtable>,)> = rt::
 impl StructType {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).generated_type_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).generated_type_name_);
         AggregateType::dtor(this as *mut AggregateType);
     }
 
@@ -5304,8 +5341,8 @@ pub struct ClassType {
     pub base: AggregateType,
     pub header_size_: usize,
     pub size_: ResidueClass,
-    pub flags_: Flags<i32, i32>,
-    pub generates_: string,
+    pub flags_: Flags<i32>,
+    pub generates_: basic_string<i8>,
     pub decl_: *const ClassDeclaration,
     pub alias_: *const TypeAlias,
     pub own_instance_type_: __Cr_optional_15d95<i32>,
@@ -5318,21 +5355,21 @@ pub struct ClassType_vtable {
     pub destroy: unsafe fn(*mut ClassType),
     pub delete: unsafe fn(*mut ClassType),
     pub IsSubtypeOf: unsafe fn(*const ClassType, *const Type) -> bool,
-    pub SimpleName: unsafe fn(*mut string, *const ClassType),
+    pub SimpleName: unsafe fn(*mut basic_string<i8>, *const ClassType),
     pub IsConstexpr: unsafe fn(*const ClassType) -> bool,
     pub IsTransient: unsafe fn(*const ClassType) -> bool,
     pub NonConstexprVersion: unsafe fn(*const ClassType) -> *const Type,
-    pub GetConstexprGeneratedTypeName: unsafe fn(*mut string, *const ClassType),
+    pub GetConstexprGeneratedTypeName: unsafe fn(*mut basic_string<i8>, *const ClassType),
     pub GetTypeCheckers: unsafe fn(*mut vector_TypeChecker, *const ClassType),
-    pub GetRuntimeType: unsafe fn(*mut string, *const ClassType),
-    pub GetDebugType: unsafe fn(*mut string, *const ClassType),
+    pub GetRuntimeType: unsafe fn(*mut basic_string<i8>, *const ClassType),
+    pub GetDebugType: unsafe fn(*mut basic_string<i8>, *const ClassType),
     pub SetConstexprVersion: unsafe fn(*const ClassType, *const Type),
     pub ConstexprVersion: unsafe fn(*const ClassType) -> *const Type,
     pub AlignmentLog2: unsafe fn(*const ClassType) -> usize,
-    pub ToExplicitString: unsafe fn(*mut string, *const ClassType),
-    pub GetGeneratedTypeNameImpl: unsafe fn(*mut string, *const ClassType),
-    pub GetGeneratedTNodeTypeNameImpl: unsafe fn(*mut string, *const ClassType),
-    pub SimpleNameImpl: unsafe fn(*mut string, *const ClassType),
+    pub ToExplicitString: unsafe fn(*mut basic_string<i8>, *const ClassType),
+    pub GetGeneratedTypeNameImpl: unsafe fn(*mut basic_string<i8>, *const ClassType),
+    pub GetGeneratedTNodeTypeNameImpl: unsafe fn(*mut basic_string<i8>, *const ClassType),
+    pub SimpleNameImpl: unsafe fn(*mut basic_string<i8>, *const ClassType),
     pub Finalize: unsafe fn(*const ClassType),
     pub RegisterField: unsafe fn(*mut ClassType, *mut Field) -> *const Field,
 }
@@ -5370,7 +5407,7 @@ pub static ClassType_VTABLE: rt::Const<(rt::VTable<ClassType_vtable>,)> = rt::Co
 impl ClassType {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).generates_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).generates_);
         AggregateType::dtor(this as *mut AggregateType);
     }
 
@@ -5510,7 +5547,7 @@ impl ClassType {
 #[inline]
 pub unsafe fn op_shl(os: *mut ostream, t: *const Type) -> *mut ostream {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         op_shl_i8_char_traits_i8_allocator_i8(os, {
             rt::ok!(Type::ToString(t_1.p(), t));
             t_1.live()
@@ -5523,7 +5560,7 @@ pub unsafe fn op_shl(os: *mut ostream, t: *const Type) -> *mut ostream {
 #[derive(Clone, Copy)]
 pub struct VisitResult {
     pub type_: *const Type,
-    pub constexpr_value_: __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    pub constexpr_value_: optional_string,
     pub stack_range_: __Cr_optional_15d95<StackRange>,
 }
 
@@ -5536,7 +5573,7 @@ impl VisitResult {
     #[inline]
     pub unsafe fn torque_ctor_VisitResult_ref_dcf38(this: *mut Self, p1: *const Self) {
         (*this).type_ = (*p1).type_;
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_c1eb7(
+        optional_string::__Cr_ctor_optional_string_ref_c1eb7(
             &raw mut (*this).constexpr_value_,
             &raw const (*p1).constexpr_value_,
         );
@@ -5546,7 +5583,7 @@ impl VisitResult {
     #[inline]
     pub unsafe fn torque_ctor_VisitResult_ref_8bba7(this: *mut Self, p1: *mut Self) {
         (*this).type_ = (*p1).type_;
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_aba3b(
+        optional_string::__Cr_ctor_optional_string_ref_aba3b(
             &raw mut (*this).constexpr_value_,
             &raw mut (*p1).constexpr_value_,
         );
@@ -5556,7 +5593,7 @@ impl VisitResult {
     #[inline]
     pub unsafe fn torque_op_assign_VisitResult_ref_f17c7(this: *mut Self, p1: *const Self) -> *mut Self {
         (*this).type_ = (*p1).type_;
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_assign_optional_string_ref_956fb(
+        optional_string::__Cr_op_assign_optional_string_ref_956fb(
             &raw mut (*this).constexpr_value_,
             &raw const (*p1).constexpr_value_,
         );
@@ -5567,7 +5604,7 @@ impl VisitResult {
     #[inline]
     pub unsafe fn torque_op_assign_VisitResult_ref_6850e(this: *mut Self, p1: *mut Self) -> *mut Self {
         (*this).type_ = (*p1).type_;
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_assign_optional_string_ref_dc68f(
+        optional_string::__Cr_op_assign_optional_string_ref_dc68f(
             &raw mut (*this).constexpr_value_,
             &raw mut (*p1).constexpr_value_,
         );
@@ -5576,28 +5613,25 @@ impl VisitResult {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_dtor_32709(
-            &raw mut (*this).constexpr_value_,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { optional_string::__Cr_dtor_32709(&raw mut (*this).constexpr_value_); }
 
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
             type_: std::ptr::null::<Type>(),
-            constexpr_value_: __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_5e35f(),
+            constexpr_value_: optional_string::__Cr_new_5e35f(),
             stack_range_: __Cr_optional_15d95::<StackRange>::__Cr_new_0c043(),
         }
     }
 
     #[inline]
-    pub unsafe fn ctor_Type_ptr_string_ref(this: *mut Self, type_: *const Type, constexpr_value: *const string) {
+    pub unsafe fn ctor_Type_ptr_string_ref(
+        this: *mut Self,
+        type_: *const Type,
+        constexpr_value: *const basic_string<i8>,
+    ) {
         (*this).type_ = type_;
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_bcf1b(
-            &raw mut (*this).constexpr_value_,
-            constexpr_value,
-        );
+        optional_string::__Cr_ctor_string_ref_389_bcf1b(&raw mut (*this).constexpr_value_, constexpr_value);
 
         (*this).stack_range_ = __Cr_optional_15d95::<StackRange>::__Cr_new_0c043();
     }
@@ -5605,7 +5639,7 @@ impl VisitResult {
     #[inline]
     pub unsafe fn ctor_Type_ptr_StackRange(this: *mut Self, type_: *const Type, stack_range: StackRange) {
         (*this).type_ = type_;
-        (*this).constexpr_value_ = __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_5e35f();
+        (*this).constexpr_value_ = optional_string::__Cr_new_5e35f();
 
         (*this).stack_range_ = __Cr_optional_15d95::<StackRange>::__Cr_new_T_389_124fd(stack_range);
     }
@@ -5614,10 +5648,8 @@ impl VisitResult {
     pub unsafe fn type_(this: *const Self) -> *const Type { (*this).type_ }
 
     #[inline]
-    pub unsafe fn constexpr_value(this: *const Self) -> *const string {
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_const_09ebd(
-            &raw const (*this).constexpr_value_,
-        )
+    pub unsafe fn constexpr_value(this: *const Self) -> *const basic_string<i8> {
+        optional_string::__Cr_op_deref_const_09ebd(&raw const (*this).constexpr_value_)
     }
 
     #[inline]
@@ -5776,7 +5808,7 @@ pub mod parameter_mode {
 #[derive(Clone, Copy)]
 pub struct Signature {
     pub parameter_names: __Cr_vector_Identifier_ptr_91199,
-    pub arguments_variable: __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    pub arguments_variable: optional_string,
     pub parameter_types: ParameterTypes,
     pub implicit_count: usize,
     pub return_type: *const Type,
@@ -5797,7 +5829,7 @@ impl Signature {
             &raw const (*p1).parameter_names,
         );
 
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_c1eb7(
+        optional_string::__Cr_ctor_optional_string_ref_c1eb7(
             &raw mut (*this).arguments_variable,
             &raw const (*p1).arguments_variable,
         );
@@ -5813,7 +5845,7 @@ impl Signature {
     #[inline]
     pub unsafe fn torque_ctor_Signature_ref_a6f5d(this: *mut Self, p1: *mut Self) {
         (*this).parameter_names = __Cr_vector_Identifier_ptr_91199::__Cr_new_T_8c437(&raw mut (*p1).parameter_names);
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_aba3b(
+        optional_string::__Cr_ctor_optional_string_ref_aba3b(
             &raw mut (*this).arguments_variable,
             &raw mut (*p1).arguments_variable,
         );
@@ -5828,9 +5860,7 @@ impl Signature {
     pub unsafe fn dtor(this: *mut Self) {
         LabelDeclarationVector::__Cr_dtor_50f09(&raw mut (*this).labels);
         ParameterTypes::dtor(&raw mut (*this).parameter_types);
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_dtor_32709(
-            &raw mut (*this).arguments_variable,
-        );
+        optional_string::__Cr_dtor_32709(&raw mut (*this).arguments_variable);
         __Cr_vector_Identifier_ptr_91199::__Cr_dtor_29b11(&raw mut (*this).parameter_names);
     }
 
@@ -5838,7 +5868,7 @@ impl Signature {
     pub unsafe fn ctor_vector_Identifier_ptr(
         this: *mut Self,
         n: *mut __Cr_vector_Identifier_ptr_91199,
-        arguments_variable: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+        arguments_variable: *mut optional_string,
         p: *mut ParameterTypes,
         i: usize,
         r: *const Type,
@@ -5847,10 +5877,7 @@ impl Signature {
     ) {
         (*this).parameter_names = __Cr_vector_Identifier_ptr_91199::__Cr_new_T_8c437(n);
 
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_c1eb7(
-            &raw mut (*this).arguments_variable,
-            arguments_variable,
-        );
+        optional_string::__Cr_ctor_optional_string_ref_c1eb7(&raw mut (*this).arguments_variable, arguments_variable);
 
         (*this).parameter_types = ParameterTypes::new_ParameterTypes_ref(p);
 
@@ -5863,7 +5890,7 @@ impl Signature {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         (*this).parameter_names = __Cr_vector_Identifier_ptr_91199::new();
-        (*this).arguments_variable = __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_5e35f();
+        (*this).arguments_variable = optional_string::__Cr_new_5e35f();
         (*this).parameter_types = ParameterTypes::new();
         (*this).implicit_count = 0;
         (*this).labels = LabelDeclarationVector::new();

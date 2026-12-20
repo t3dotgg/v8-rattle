@@ -13,7 +13,7 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_SourceFileMap_0};
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::{vector_SourceId, vector_TorqueMessage};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::contextual::{ContextualVariable, ContextualVariable_Scope};
 use crate::src::torque::ls::json::JsonValue;
@@ -93,8 +93,8 @@ impl LanguageServerMessage_InitializeRequest_Test {
         let _request = rt::guard(request);
         Request::<InitializeParams>::ls_set_id_i32_afc97(request, 5);
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"initialize".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"initialize".as_ptr(), rt::zeroed!(allocator<i8>));
             Request::<InitializeParams>::ls_set_method_string_ref_8d63d(request, t_1.live());
         }
         {
@@ -128,7 +128,7 @@ impl LanguageServerMessage_InitializeRequest_Test {
                         t_5,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_5.p(),
@@ -143,7 +143,7 @@ impl LanguageServerMessage_InitializeRequest_Test {
                             _of: std::marker::PhantomData,
                         },
                         35,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -165,11 +165,11 @@ pub static LanguageServerMessage_InitializeRequest_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_LanguageServerMessage_InitializeRequest_Test_test_info_() {
     *LanguageServerMessage_InitializeRequest_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_73f9);
-        string::ctor_0(t_1.p(), c"LanguageServerMessage".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LanguageServerMessage".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InitializeRequest".as_ptr(),
@@ -179,7 +179,7 @@ pub unsafe fn start_LanguageServerMessage_InitializeRequest_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -282,7 +282,7 @@ impl LanguageServerMessage_InitializeRequest_Test_TestBody_Lambda {
                         t_7,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_10, string);
+                    rt::temp!(t_10, basic_string<i8>);
                     rt::temp!(t_9, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_7.p(),
@@ -297,7 +297,7 @@ impl LanguageServerMessage_InitializeRequest_Test_TestBody_Lambda {
                             _of: std::marker::PhantomData,
                         },
                         30,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -332,7 +332,7 @@ impl LanguageServerMessage_InitializeRequest_Test_TestBody_Lambda {
                         t_13,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_13.p(),
@@ -347,7 +347,7 @@ impl LanguageServerMessage_InitializeRequest_Test_TestBody_Lambda {
                             _of: std::marker::PhantomData,
                         },
                         31,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -419,8 +419,8 @@ impl LanguageServerMessage_RegisterDynamicCapabilitiesAfterInitializedNotificati
         Request::<bool>::ls_ctor_9932e(notification);
         let _notification = rt::guard(notification);
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"initialized".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"initialized".as_ptr(), rt::zeroed!(allocator<i8>));
             Request::<bool>::ls_set_method_string_ref_8d63d(notification, t_1.live());
         }
         let mut writer_called = false;
@@ -445,7 +445,7 @@ impl LanguageServerMessage_RegisterDynamicCapabilitiesAfterInitializedNotificati
                         t_4,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_4.p(),
@@ -460,7 +460,7 @@ impl LanguageServerMessage_RegisterDynamicCapabilitiesAfterInitializedNotificati
                             _of: std::marker::PhantomData,
                         },
                         61,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -484,11 +484,11 @@ pub static LanguageServerMessage_RegisterDynamicCapabilitiesAfterInitializedNoti
 
 pub unsafe fn start_LanguageServerMessage_RegisterDynamicCapabilitiesAfterInitializedNotification_Test_test_info_() {
     *LanguageServerMessage_RegisterDynamicCapabilitiesAfterInitializedNotification_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_7ffb_8525a26f6e957ffb);
-        string::ctor_0(t_1.p(), c"LanguageServerMessage".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LanguageServerMessage".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RegisterDynamicCapabilitiesAfterInitializedNotification".as_ptr(),
@@ -498,7 +498,7 @@ pub unsafe fn start_LanguageServerMessage_RegisterDynamicCapabilitiesAfterInitia
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -757,17 +757,17 @@ impl LanguageServerMessage_GotoDefinitionUnkownFile_Test {
         let _request = rt::guard(request);
         Request::<TextDocumentPositionParams>::ls_set_id_i32_afc97(request, 42);
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"textDocument/definition".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"textDocument/definition".as_ptr(), rt::zeroed!(allocator<i8>));
             Request::<TextDocumentPositionParams>::ls_set_method_string_ref_8d63d(request, t_1.live());
         }
         {
             let mut t_3 = rt::room!(TextDocumentPositionParams);
             let mut t_2 = rt::room!(TextDocumentIdentifier);
-            rt::temp!(t_4, string);
+            rt::temp!(t_4, basic_string<i8>);
             Request::<TextDocumentPositionParams>::ls_params_c40c4(&raw mut t_3, request);
             TextDocumentPositionParams::textDocument(&raw mut t_2, &raw mut t_3);
-            string::ctor_0(t_4.p(), c"file:///unknown.tq".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_4.p(), c"file:///unknown.tq".as_ptr(), rt::zeroed!(allocator<i8>));
             TextDocumentIdentifier::set_uri(&raw mut t_2, t_4.live());
         }
         let mut writer_called = false;
@@ -797,7 +797,7 @@ impl LanguageServerMessage_GotoDefinitionUnkownFile_Test {
                         t_7,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_10, string);
+                    rt::temp!(t_10, basic_string<i8>);
                     rt::temp!(t_9, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_7.p(),
@@ -812,7 +812,7 @@ impl LanguageServerMessage_GotoDefinitionUnkownFile_Test {
                             _of: std::marker::PhantomData,
                         },
                         80,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -834,11 +834,11 @@ pub static LanguageServerMessage_GotoDefinitionUnkownFile_Test_test_info_: rt::L
 
 pub unsafe fn start_LanguageServerMessage_GotoDefinitionUnkownFile_Test_test_info_() {
     *LanguageServerMessage_GotoDefinitionUnkownFile_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a657);
-        string::ctor_0(t_1.p(), c"LanguageServerMessage".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LanguageServerMessage".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GotoDefinitionUnkownFile".as_ptr(),
@@ -848,7 +848,7 @@ pub unsafe fn start_LanguageServerMessage_GotoDefinitionUnkownFile_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -933,8 +933,8 @@ impl LanguageServerMessage_GotoDefinitionUnkownFile_Test_TestBody_Lambda {
         }
         {
             let mut gtest_are_: AssertionResultExpectation = {
-                rt::temp!(t_5, string);
-                string::ctor_0(t_5.p(), c"result".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_5, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_5.p(), c"result".as_ptr(), rt::zeroed!(allocator<i8>));
                 AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(BaseJsonAccessor::IsNull(
                         response as *const BaseJsonAccessor,
@@ -950,7 +950,7 @@ impl LanguageServerMessage_GotoDefinitionUnkownFile_Test_TestBody_Lambda {
                         t_6,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_9, string);
+                    rt::temp!(t_9, basic_string<i8>);
                     rt::temp!(t_8, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_6.p(),
@@ -965,7 +965,7 @@ impl LanguageServerMessage_GotoDefinitionUnkownFile_Test_TestBody_Lambda {
                             _of: std::marker::PhantomData,
                         },
                         76,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_9.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1034,13 +1034,13 @@ impl LanguageServerMessage_GotoDefinition_Test {
         );
         let _source_file_map_scope = rt::guard(source_file_map_scope);
         let test_id: SourceId = {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"file://test.tq".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"file://test.tq".as_ptr(), rt::zeroed!(allocator<i8>));
             SourceFileMap::AddSource(t_1.live())
         };
         let definition_id: SourceId = {
-            rt::temp!(t_2, string);
-            string::ctor_0(t_2.p(), c"file://base.tq".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_2.p(), c"file://base.tq".as_ptr(), rt::zeroed!(allocator<i8>));
             SourceFileMap::AddSource(t_2.live())
         };
         rt::local!(server_data_scope, ContextualVariable_Scope<LanguageServerData, LanguageServerData>);
@@ -1064,17 +1064,17 @@ impl LanguageServerMessage_GotoDefinition_Test {
         let _request = rt::guard(request);
         Request::<TextDocumentPositionParams>::ls_set_id_i32_afc97(request, 42);
         {
-            rt::temp!(t_3, string);
-            string::ctor_0(t_3.p(), c"textDocument/definition".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_3, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_3.p(), c"textDocument/definition".as_ptr(), rt::zeroed!(allocator<i8>));
             Request::<TextDocumentPositionParams>::ls_set_method_string_ref_8d63d(request, t_3.live());
         }
         {
             let mut t_5 = rt::room!(TextDocumentPositionParams);
             let mut t_4 = rt::room!(TextDocumentIdentifier);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             Request::<TextDocumentPositionParams>::ls_params_c40c4(&raw mut t_5, request);
             TextDocumentPositionParams::textDocument(&raw mut t_4, &raw mut t_5);
-            string::ctor_0(t_6.p(), c"file://test.tq".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_6.p(), c"file://test.tq".as_ptr(), rt::zeroed!(allocator<i8>));
             TextDocumentIdentifier::set_uri(&raw mut t_4, t_6.live());
         }
         {
@@ -1118,7 +1118,7 @@ impl LanguageServerMessage_GotoDefinition_Test {
                         t_13,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_13.p(),
@@ -1133,7 +1133,7 @@ impl LanguageServerMessage_GotoDefinition_Test {
                             _of: std::marker::PhantomData,
                         },
                         111,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1156,17 +1156,17 @@ impl LanguageServerMessage_GotoDefinition_Test {
         }
         Request::<TextDocumentPositionParams>::ls_set_id_i32_afc97(request, 43);
         {
-            rt::temp!(t_18, string);
-            string::ctor_0(t_18.p(), c"textDocument/definition".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_18, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_18.p(), c"textDocument/definition".as_ptr(), rt::zeroed!(allocator<i8>));
             Request::<TextDocumentPositionParams>::ls_set_method_string_ref_8d63d(request, t_18.live());
         }
         {
             let mut t_20 = rt::room!(TextDocumentPositionParams);
             let mut t_19 = rt::room!(TextDocumentIdentifier);
-            rt::temp!(t_21, string);
+            rt::temp!(t_21, basic_string<i8>);
             Request::<TextDocumentPositionParams>::ls_params_c40c4(&raw mut t_20, request);
             TextDocumentPositionParams::textDocument(&raw mut t_19, &raw mut t_20);
-            string::ctor_0(t_21.p(), c"file://test.tq".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_21.p(), c"file://test.tq".as_ptr(), rt::zeroed!(allocator<i8>));
             TextDocumentIdentifier::set_uri(&raw mut t_19, t_21.live());
         }
         {
@@ -1210,7 +1210,7 @@ impl LanguageServerMessage_GotoDefinition_Test {
                         t_28,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_31, string);
+                    rt::temp!(t_31, basic_string<i8>);
                     rt::temp!(t_30, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_28.p(),
@@ -1225,7 +1225,7 @@ impl LanguageServerMessage_GotoDefinition_Test {
                             _of: std::marker::PhantomData,
                         },
                         136,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_31.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1248,11 +1248,11 @@ pub static LanguageServerMessage_GotoDefinition_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_LanguageServerMessage_GotoDefinition_Test_test_info_() {
     *LanguageServerMessage_GotoDefinition_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_b81d);
-            string::ctor_0(t_1.p(), c"LanguageServerMessage".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"LanguageServerMessage".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"GotoDefinition".as_ptr(),
@@ -1262,7 +1262,7 @@ pub unsafe fn start_LanguageServerMessage_GotoDefinition_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1347,8 +1347,8 @@ impl LanguageServerMessage_GotoDefinition_Test_TestBody_Lambda_104 {
         }
         {
             let mut gtest_are_: AssertionResultExpectation = {
-                rt::temp!(t_5, string);
-                string::ctor_0(t_5.p(), c"result".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_5, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_5.p(), c"result".as_ptr(), rt::zeroed!(allocator<i8>));
                 AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(BaseJsonAccessor::IsNull(
                         response as *const BaseJsonAccessor,
@@ -1364,7 +1364,7 @@ impl LanguageServerMessage_GotoDefinition_Test_TestBody_Lambda_104 {
                         t_6,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_9, string);
+                    rt::temp!(t_9, basic_string<i8>);
                     rt::temp!(t_8, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_6.p(),
@@ -1379,7 +1379,7 @@ impl LanguageServerMessage_GotoDefinition_Test_TestBody_Lambda_104 {
                             _of: std::marker::PhantomData,
                         },
                         107,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_9.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1448,8 +1448,8 @@ impl LanguageServerMessage_GotoDefinition_Test_TestBody_Lambda_122 {
         }
         {
             let mut gtest_are_: AssertionResultExpectation = {
-                rt::temp!(t_5, string);
-                string::ctor_0(t_5.p(), c"result".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_5, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_5.p(), c"result".as_ptr(), rt::zeroed!(allocator<i8>));
                 AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(BaseJsonAccessor::IsNull(
                         response as *const BaseJsonAccessor,
@@ -1465,7 +1465,7 @@ impl LanguageServerMessage_GotoDefinition_Test_TestBody_Lambda_122 {
                         t_6,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_9, string);
+                    rt::temp!(t_9, basic_string<i8>);
                     rt::temp!(t_8, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_6.p(),
@@ -1480,7 +1480,7 @@ impl LanguageServerMessage_GotoDefinition_Test_TestBody_Lambda_122 {
                             _of: std::marker::PhantomData,
                         },
                         125,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_9.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1795,7 +1795,7 @@ impl LanguageServerMessage_CompilationErrorSendsDiagnostics_Test {
                         t_4,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_4.p(),
@@ -1810,7 +1810,7 @@ impl LanguageServerMessage_CompilationErrorSendsDiagnostics_Test {
                             _of: std::marker::PhantomData,
                         },
                         165,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1833,11 +1833,11 @@ pub static LanguageServerMessage_CompilationErrorSendsDiagnostics_Test_test_info
 
 pub unsafe fn start_LanguageServerMessage_CompilationErrorSendsDiagnostics_Test_test_info_() {
     *LanguageServerMessage_CompilationErrorSendsDiagnostics_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4c2d);
-        string::ctor_0(t_1.p(), c"LanguageServerMessage".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LanguageServerMessage".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompilationErrorSendsDiagnostics".as_ptr(),
@@ -1847,7 +1847,7 @@ pub unsafe fn start_LanguageServerMessage_CompilationErrorSendsDiagnostics_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1934,8 +1934,8 @@ impl LanguageServerMessage_CompilationErrorSendsDiagnostics_Test_TestBody_Lambda
         }
         {
             let mut gtest_are_: AssertionResultExpectation = {
-                rt::temp!(t_5, string);
-                string::ctor_0(t_5.p(), c"params".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_5, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_5.p(), c"params".as_ptr(), rt::zeroed!(allocator<i8>));
                 AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(BaseJsonAccessor::IsNull(
                         notification as *const BaseJsonAccessor,
@@ -1951,7 +1951,7 @@ impl LanguageServerMessage_CompilationErrorSendsDiagnostics_Test_TestBody_Lambda
                         t_6,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_9, string);
+                    rt::temp!(t_9, basic_string<i8>);
                     rt::temp!(t_8, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_6.p(),
@@ -1966,7 +1966,7 @@ impl LanguageServerMessage_CompilationErrorSendsDiagnostics_Test_TestBody_Lambda
                             _of: std::marker::PhantomData,
                         },
                         155,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_9.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2194,8 +2194,8 @@ impl LanguageServerMessage_LintErrorSendsDiagnostics_Test {
         );
         let _sourc_file_map_scope = rt::guard(sourc_file_map_scope);
         let test_id: SourceId = {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"file://test.tq".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"file://test.tq".as_ptr(), rt::zeroed!(allocator<i8>));
             SourceFileMap::AddSource(t_1.live())
         };
         // No compilation errors but two lint warnings.
@@ -2254,7 +2254,7 @@ impl LanguageServerMessage_LintErrorSendsDiagnostics_Test {
                         t_6,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_9, string);
+                    rt::temp!(t_9, basic_string<i8>);
                     rt::temp!(t_8, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_6.p(),
@@ -2269,7 +2269,7 @@ impl LanguageServerMessage_LintErrorSendsDiagnostics_Test {
                             _of: std::marker::PhantomData,
                         },
                         208,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_9.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2292,11 +2292,11 @@ pub static LanguageServerMessage_LintErrorSendsDiagnostics_Test_test_info_: rt::
 
 pub unsafe fn start_LanguageServerMessage_LintErrorSendsDiagnostics_Test_test_info_() {
     *LanguageServerMessage_LintErrorSendsDiagnostics_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_db49);
-        string::ctor_0(t_1.p(), c"LanguageServerMessage".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LanguageServerMessage".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LintErrorSendsDiagnostics".as_ptr(),
@@ -2306,7 +2306,7 @@ pub unsafe fn start_LanguageServerMessage_LintErrorSendsDiagnostics_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2391,8 +2391,8 @@ impl LanguageServerMessage_LintErrorSendsDiagnostics_Test_TestBody_Lambda {
         }
         {
             let mut gtest_are_: AssertionResultExpectation = {
-                rt::temp!(t_5, string);
-                string::ctor_0(t_5.p(), c"params".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_5, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_5.p(), c"params".as_ptr(), rt::zeroed!(allocator<i8>));
                 AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(BaseJsonAccessor::IsNull(
                         notification as *const BaseJsonAccessor,
@@ -2408,7 +2408,7 @@ impl LanguageServerMessage_LintErrorSendsDiagnostics_Test_TestBody_Lambda {
                         t_6,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_9, string);
+                    rt::temp!(t_9, basic_string<i8>);
                     rt::temp!(t_8, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_6.p(),
@@ -2423,7 +2423,7 @@ impl LanguageServerMessage_LintErrorSendsDiagnostics_Test_TestBody_Lambda {
                             _of: std::marker::PhantomData,
                         },
                         194,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_9.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2739,11 +2739,11 @@ pub static LanguageServerMessage_CleanCompileSendsNoDiagnostics_Test_test_info_:
 
 pub unsafe fn start_LanguageServerMessage_CleanCompileSendsNoDiagnostics_Test_test_info_() {
     *LanguageServerMessage_CleanCompileSendsNoDiagnostics_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b9a5);
-        string::ctor_0(t_1.p(), c"LanguageServerMessage".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LanguageServerMessage".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CleanCompileSendsNoDiagnostics".as_ptr(),
@@ -2753,7 +2753,7 @@ pub unsafe fn start_LanguageServerMessage_CleanCompileSendsNoDiagnostics_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2876,17 +2876,17 @@ impl LanguageServerMessage_NoSymbolsSendsEmptyResponse_Test {
         let _request = rt::guard(request);
         Request::<DocumentSymbolParams>::ls_set_id_i32_afc97(request, 42);
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"textDocument/documentSymbol".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"textDocument/documentSymbol".as_ptr(), rt::zeroed!(allocator<i8>));
             Request::<DocumentSymbolParams>::ls_set_method_string_ref_8d63d(request, t_1.live());
         }
         {
             let mut t_3 = rt::room!(DocumentSymbolParams);
             let mut t_2 = rt::room!(TextDocumentIdentifier);
-            rt::temp!(t_4, string);
+            rt::temp!(t_4, basic_string<i8>);
             Request::<DocumentSymbolParams>::ls_params_e6254(&raw mut t_3, request);
             DocumentSymbolParams::textDocument(&raw mut t_2, &raw mut t_3);
-            string::ctor_0(t_4.p(), c"file://test.tq".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_4.p(), c"file://test.tq".as_ptr(), rt::zeroed!(allocator<i8>));
             TextDocumentIdentifier::set_uri(&raw mut t_2, t_4.live());
         }
         let mut writer_called = false;
@@ -2916,7 +2916,7 @@ impl LanguageServerMessage_NoSymbolsSendsEmptyResponse_Test {
                         t_7,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_10, string);
+                    rt::temp!(t_10, basic_string<i8>);
                     rt::temp!(t_9, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_7.p(),
@@ -2931,7 +2931,7 @@ impl LanguageServerMessage_NoSymbolsSendsEmptyResponse_Test {
                             _of: std::marker::PhantomData,
                         },
                         240,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2954,11 +2954,11 @@ pub static LanguageServerMessage_NoSymbolsSendsEmptyResponse_Test_test_info_: rt
 
 pub unsafe fn start_LanguageServerMessage_NoSymbolsSendsEmptyResponse_Test_test_info_() {
     *LanguageServerMessage_NoSymbolsSendsEmptyResponse_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_fcb2_cfcb2);
-        string::ctor_0(t_1.p(), c"LanguageServerMessage".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LanguageServerMessage".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoSymbolsSendsEmptyResponse".as_ptr(),
@@ -2968,7 +2968,7 @@ pub unsafe fn start_LanguageServerMessage_NoSymbolsSendsEmptyResponse_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/ls-message-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

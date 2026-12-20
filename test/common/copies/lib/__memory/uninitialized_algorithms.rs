@@ -13,7 +13,7 @@ use crate::lib::__algorithm::unwrap_iter::{__Cr___rewrap_iter_T_T_75_3dc93, __Cr
 use crate::lib::__algorithm::unwrap_range::{__Cr___unwrap_range_T_T_35_8a49b, __Cr___unwrap_range_T_T_35_8c377};
 use crate::lib::__filesystem::path::path;
 use crate::lib::__memory::allocator::{allocator, allocator_pair_u32_u32};
-use crate::lib::__memory::allocator_traits::allocator_traits;
+use crate::lib::__memory::allocator_traits::{allocator_traits, allocator_traits_allocator_string};
 use crate::lib::__memory::uninitialized_algorithms::{
     _AllocatorDestroyRangeReverse_414a, _AllocatorDestroyRangeReverse_7fed, _AllocatorDestroyRangeReverse_9157,
     _AllocatorDestroyRangeReverse_allocator_path_path_ptr, _AllocatorDestroyRangeReverse_allocator_string_string_ptr,
@@ -23,7 +23,7 @@ use crate::lib::__tree::{__tree_iterator_ce59, __tree_node___value_type_u32_u32_
 use crate::lib::__utility::exception_guard::{__Cr___make_exception_guard_T_135_366b1, __exception_guard_noexceptions};
 use crate::lib::__utility::pair::pair;
 use crate::lib::map::{__Cr_op_ne_T_T_c0603, __map_iterator};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::test_::common::copies::lib::__memory::destroy::{
     __allocator_destroy_060a, __allocator_destroy_59b4, __allocator_destroy_allocator_path_path_ptr_path_ptr,
     __allocator_destroy_b0d3,
@@ -86,11 +86,11 @@ pub unsafe fn __uninitialized_allocator_copy_impl_33c3(
 
 #[inline]
 pub unsafe fn __uninitialized_allocator_copy_impl_allocator_string_9199(
-    __alloc: *mut allocator<string>,
+    __alloc: *mut allocator<basic_string<i8>>,
     mut __first1: *const *const i8,
     __last1: *const *const i8,
-    mut __first2: *mut string,
-) -> *mut string {
+    mut __first2: *mut basic_string<i8>,
+) -> *mut basic_string<i8> {
     let mut destruct_first = __first2;
     let mut guard =
         rt::room!(__exception_guard_noexceptions<_AllocatorDestroyRangeReverse_allocator_string_string_ptr>);
@@ -103,7 +103,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_allocator_string_9199(
         ),
     );
     while __first1 != __last1 {
-        allocator_traits::<allocator<string>>::__Cr_construct_allocator_string_ref_string_ptr_i8_ptr_ref_361_b2953(
+        allocator_traits_allocator_string::__Cr_construct_allocator_string_ref_string_ptr_i8_ptr_ref_361_b2953(
             *__alloc, __first2, *__first1,
         );
         __first1 = __first1.add(1);
@@ -151,19 +151,19 @@ pub unsafe fn __uninitialized_allocator_copy_aceb(
 
 #[inline]
 pub unsafe fn __uninitialized_allocator_copy_allocator_string_4723(
-    __alloc: *mut allocator<string>,
+    __alloc: *mut allocator<basic_string<i8>>,
     __first1: *const *const i8,
     __last1: *const *const i8,
-    __first2: *mut string,
-) -> *mut string {
+    __first2: *mut basic_string<i8>,
+) -> *mut basic_string<i8> {
     let unwrapped_range = __Cr___unwrap_range_T_T_35_8c377::<*const *const i8>(__first1, __last1);
     let result = __uninitialized_allocator_copy_impl_allocator_string_9199(
         __alloc,
         unwrapped_range.first,
         unwrapped_range.second,
-        __Cr___unwrap_iter_T_62_5a597::<*mut string>(__first2),
+        __Cr___unwrap_iter_T_62_5a597::<*mut basic_string<i8>>(__first2),
     );
-    __Cr___rewrap_iter_T_T_75_3dc93::<string>(__first2, result)
+    __Cr___rewrap_iter_T_T_75_3dc93::<basic_string<i8>>(__first2, result)
 }
 
 /// __uninitialized_allocator_relocate relocates the objects in [__first, __last) into __result.

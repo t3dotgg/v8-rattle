@@ -77,11 +77,11 @@ pub unsafe fn tanh_small_accurate_128(x: f64) -> f64 {
     rt::local!(m_x_frac, Frac128);
     Frac128::ctor_usize_array_ref(m_x_frac, &[0, mant_x]); // lsb = 2^-127
     let m_x2: BigInt<128, 2> = {
-        let mut t_1 = rt::room!(BigInt<64, 1>);
-        let mut t_2 = rt::room!(BigInt<64, 1>);
-        BigInt::<64, 1>::ctor_usize::<{ BigInt::<64, 1>::__llvm_libc_cr_WORD_COUNT_a7428 }>(&raw mut t_1, mant_x);
-        BigInt::<64, 1>::ctor_usize::<{ BigInt::<64, 1>::__llvm_libc_cr_WORD_COUNT_a7428 }>(&raw mut t_2, mant_x);
-        BigInt::<64, 1>::ful_mul::<128, 2>(&raw mut t_1, &raw mut t_2)
+        let mut t_1 = rt::room!(BigInt<64>);
+        let mut t_2 = rt::room!(BigInt<64>);
+        <BigInt<64>>::ctor_usize::<{ <BigInt<64>>::__llvm_libc_cr_WORD_COUNT_a7428 }>(&raw mut t_1, mant_x);
+        <BigInt<64>>::ctor_usize::<{ <BigInt<64>>::__llvm_libc_cr_WORD_COUNT_a7428 }>(&raw mut t_2, mant_x);
+        <BigInt<64>>::ful_mul::<128, 2>(&raw mut t_1, &raw mut t_2)
     }; // lsb = 2^-126
     // Since Frac128(m_x2.val) represents m_x^2 / 4 (lsb = 2^-128) and m_x_frac
     // represents m_x / 2 (lsb = 2^-127), their Frac128 product (>> 128)
@@ -135,14 +135,14 @@ pub unsafe fn tanh_small_accurate_128(x: f64) -> f64 {
     // Subtract |x|^3 * P(w) from |x| and round to double in the current rounding
     // mode (DFloat128 normalizes x_m if the leading bit shifts to bit 126):
     let x_m = (*m_x_frac).base.__llvm_libc_cr_op_sub_BigInt_128_0_ref_const_c1813(&mut { y_m.base }); // lsb = 2^(exp_x - 127)
-    rt::local!(r, DyadicFloat<128, 2>);
-    DyadicFloat::<128, 2>::ctor_Sign_i32_BigInt_128_0_ref(
+    rt::local!(r, DyadicFloat<128>);
+    <DyadicFloat<128>>::ctor_Sign_i32_BigInt_128_0_ref(
         r,
         xbits.base.base.base.internal_sign_const_a8b5d(),
         exp_x.wrapping_sub(127),
         x_m,
     );
-    DyadicFloat::<128, 2>::fputil_to_f64_f64_void_const_496_c8e2d(r)
+    <DyadicFloat<128>>::fputil_to_f64_f64_void_const_496_c8e2d(r)
 }
 
 /// Compute tanh(x) = (e^(2x) - 1) / (e^(2x) + 1) in 128-bit precision using
@@ -167,8 +167,8 @@ pub unsafe fn tanh_accurate_128(x: f64) -> f64 {
     //   LOG2_E_192.log2_b has lsb = 2^-191
     //   p = mant_x * LOG2_E_192.log2_b has lsb = 2^(exp_x - 253).
     let mut p: BigInt<256, 4> = {
-        let mut t_1 = rt::room!(BigInt<64, 1>);
-        BigInt::<64, 1>::ctor_usize::<{ BigInt::<64, 1>::__llvm_libc_cr_WORD_COUNT_a7428 }>(&raw mut t_1, mant_x);
+        let mut t_1 = rt::room!(BigInt<64>);
+        <BigInt<64>>::ctor_usize::<{ <BigInt<64>>::__llvm_libc_cr_WORD_COUNT_a7428 }>(&raw mut t_1, mant_x);
         BigInt::<192, 3>::ful_mul::<256, 4>(&raw const (*LOG2_E_192.p()).log2_b, &raw mut t_1)
     };
     // Since p.val[3] has lsb = 2^(exp_x - 61), the 2^-4 bit of z is at bit
@@ -227,12 +227,12 @@ pub unsafe fn tanh_accurate_128(x: f64) -> f64 {
     // Quotient q = n_norm * r2 ~ num / den = tanh(|x|) in (0.12, 1) with
     // lsb = 2^-127:
     let q = Frac128::op_mul(&raw const n_norm, r2); // lsb = 2^-127
-    rt::local!(r, DyadicFloat<128, 2>);
-    DyadicFloat::<128, 2>::ctor_Sign_i32_BigInt_128_0_ref(
+    rt::local!(r, DyadicFloat<128>);
+    <DyadicFloat<128>>::ctor_Sign_i32_BigInt_128_0_ref(
         r,
         xbits.base.base.base.internal_sign_const_a8b5d(),
         -127,
         q.base,
     );
-    DyadicFloat::<128, 2>::fputil_to_f64_f64_void_const_496_c8e2d(r)
+    <DyadicFloat<128>>::fputil_to_f64_f64_void_const_496_c8e2d(r)
 }

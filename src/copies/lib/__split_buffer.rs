@@ -15,7 +15,7 @@ use crate::include::cppgc::heap_statistics::{
 };
 use crate::include::cppgc::internal::pointer_policies::WeakPersistentPolicy;
 use crate::include::cppgc::persistent::BasicPersistent;
-use crate::include::v8_array_buffer::ArrayBuffer;
+use crate::include::v8_array_buffer::{ArrayBuffer, BackingStore};
 use crate::include::v8_callbacks::JitCodeEvent_line_info_t;
 use crate::include::v8_container::Array;
 use crate::include::v8_context::Context;
@@ -42,16 +42,17 @@ use crate::lib::__iterator::distance::__Cr_distance_T_T_73_400bf;
 use crate::lib::__iterator::move_iterator::move_iterator;
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::__memory::allocator::{
-    allocator, allocator_1ee2, allocator_772a, allocator_Local, allocator_TaggedImpl_1_usize, allocator_UniqueArray_i8,
+    allocator, allocator_1ee2, allocator_772a, allocator_Local, allocator_TaggedImpl_1_usize,
     allocator_pair_VariableProxy_ptr_i32, allocator_pair_i32_String16, allocator_pair_u32_CallTargetVector,
     allocator_pair_usize_const_i8_ptr, allocator_ssub_match,
 };
 use crate::lib::__memory::allocator_traits::{
     allocator_traits, allocator_traits_allocator_Handle_Object, allocator_traits_allocator_LocalUnchecked_Value,
-    allocator_traits_allocator_NameMap, allocator_traits_allocator_csub_match,
+    allocator_traits_allocator_NameMap, allocator_traits_allocator_UniqueArray_i8,
+    allocator_traits_allocator_csub_match, allocator_traits_allocator_string,
     allocator_traits_allocator_weak_ptr_NativeModule,
 };
-use crate::lib::__memory::shared_ptr::{shared_ptr, shared_ptr_Global_Value, weak_ptr};
+use crate::lib::__memory::shared_ptr::{shared_ptr, weak_ptr};
 use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_CallFrame_2b440, __Cr_unique_ptr_CallFrame_bd9ae, __Cr_unique_ptr_Domain_886c1,
     __Cr_unique_ptr_Domain_c2cac, __Cr_unique_ptr_Inspectable_231ba, __Cr_unique_ptr_PropertyDescriptor_dfb65,
@@ -79,25 +80,24 @@ use crate::lib::__split_buffer::{
     __split_buffer_0ffc__ConstructTransaction, __split_buffer_100a__ConstructTransaction,
     __split_buffer_118e__ConstructTransaction, __split_buffer_1a8e__ConstructTransaction,
     __split_buffer_1b45__ConstructTransaction, __split_buffer_1bda, __split_buffer_203a__ConstructTransaction,
-    __split_buffer_219a__ConstructTransaction, __split_buffer_24bb, __split_buffer_2638__ConstructTransaction,
-    __split_buffer_26ba, __split_buffer_26db__ConstructTransaction, __split_buffer_27a8__ConstructTransaction,
-    __split_buffer_27ad, __split_buffer_3058, __split_buffer_3058__ConstructTransaction, __split_buffer_310a,
-    __split_buffer_3247, __split_buffer_3618__ConstructTransaction, __split_buffer_3d08__ConstructTransaction,
-    __split_buffer_42a7, __split_buffer_46fe, __split_buffer_46fe__ConstructTransaction,
-    __split_buffer_47f9__ConstructTransaction, __split_buffer_49cb__ConstructTransaction,
-    __split_buffer_4b14__ConstructTransaction, __split_buffer_4b9f, __split_buffer_4b9f__ConstructTransaction,
-    __split_buffer_4cba, __split_buffer_4cee__ConstructTransaction, __split_buffer_52f6__ConstructTransaction,
-    __split_buffer_5486, __split_buffer_5e05__ConstructTransaction, __split_buffer_60c3__ConstructTransaction,
-    __split_buffer_6139__ConstructTransaction, __split_buffer_6380__ConstructTransaction,
-    __split_buffer_64ef__ConstructTransaction, __split_buffer_6c13, __split_buffer_6c13__ConstructTransaction,
-    __split_buffer_7559__ConstructTransaction, __split_buffer_7da7, __split_buffer_7e35,
-    __split_buffer_7f05__ConstructTransaction, __split_buffer_8363__ConstructTransaction, __split_buffer_877c,
+    __split_buffer_219a__ConstructTransaction, __split_buffer_2638__ConstructTransaction, __split_buffer_26ba,
+    __split_buffer_26db__ConstructTransaction, __split_buffer_27a8__ConstructTransaction, __split_buffer_3058,
+    __split_buffer_3058__ConstructTransaction, __split_buffer_3247, __split_buffer_3618__ConstructTransaction,
+    __split_buffer_3d08__ConstructTransaction, __split_buffer_42a7, __split_buffer_46fe,
+    __split_buffer_46fe__ConstructTransaction, __split_buffer_47f9__ConstructTransaction,
+    __split_buffer_49cb__ConstructTransaction, __split_buffer_4b14__ConstructTransaction, __split_buffer_4b9f,
+    __split_buffer_4b9f__ConstructTransaction, __split_buffer_4cba, __split_buffer_4cee__ConstructTransaction,
+    __split_buffer_52f6__ConstructTransaction, __split_buffer_5486, __split_buffer_5e05__ConstructTransaction,
+    __split_buffer_60c3__ConstructTransaction, __split_buffer_6139__ConstructTransaction,
+    __split_buffer_6380__ConstructTransaction, __split_buffer_64ef__ConstructTransaction, __split_buffer_6c13,
+    __split_buffer_6c13__ConstructTransaction, __split_buffer_7559__ConstructTransaction, __split_buffer_7e35,
+    __split_buffer_7f05__ConstructTransaction, __split_buffer_8363__ConstructTransaction,
     __split_buffer_96f6__ConstructTransaction, __split_buffer_977a__ConstructTransaction,
     __split_buffer_9c99__ConstructTransaction, __split_buffer_9d88, __split_buffer_9d88__ConstructTransaction,
-    __split_buffer_9db0, __split_buffer_AddressRegion_461d__ConstructTransaction,
-    __split_buffer_BasePage_ptr_29e2__ConstructTransaction, __split_buffer_CachedScript_ptr_eda2__ConstructTransaction,
+    __split_buffer_AddressRegion_461d__ConstructTransaction, __split_buffer_BasePage_ptr_29e2__ConstructTransaction,
+    __split_buffer_CachedScript_ptr_eda2__ConstructTransaction,
     __split_buffer_CoverageBlock_2cad__ConstructTransaction, __split_buffer_Declaration_0ba8,
-    __split_buffer_Declaration_cee4, __split_buffer_DisassemblyChunk_2e23__ConstructTransaction,
+    __split_buffer_DisassemblyChunk_2e23__ConstructTransaction,
     __split_buffer_Handle_Object_ae8b__ConstructTransaction, __split_buffer_HeapEntry_ptr_dcd5__ConstructTransaction,
     __split_buffer_JSDispatchHandle_885b, __split_buffer_JSDispatchHandle_885b__ConstructTransaction,
     __split_buffer_JsType_b5a1__ConstructTransaction, __split_buffer_Local_fcd1,
@@ -121,14 +121,13 @@ use crate::lib::__split_buffer::{
     __split_buffer_SnapshotData_ptr_b84f__ConstructTransaction,
     __split_buffer_SnapshotData_ptr_f82f__ConstructTransaction, __split_buffer_StackEntry_aaf7,
     __split_buffer_State_ptr_3c27__ConstructTransaction, __split_buffer_State_ptr_be46__ConstructTransaction,
-    __split_buffer_Tagged_Context_70d3, __split_buffer_TypeDefinition_cd49__ConstructTransaction,
-    __split_buffer_UniqueArray_i8_63a7, __split_buffer_UniqueArray_i8_63a7__ConstructTransaction,
+    __split_buffer_TypeDefinition_cd49__ConstructTransaction, __split_buffer_UniqueArray_i8_63a7__ConstructTransaction,
     __split_buffer_ValueType_8885__ConstructTransaction, __split_buffer_Value_69ee__ConstructTransaction,
     __split_buffer_WasmCode_ptr_3a7c__ConstructTransaction, __split_buffer_WasmFunction_e879__ConstructTransaction,
     __split_buffer_WasmMemory_09d6__ConstructTransaction, __split_buffer_WireBytesRef_dde2__ConstructTransaction,
     __split_buffer___state_i8_ptr_c319__ConstructTransaction, __split_buffer_a552,
     __split_buffer_a9cb__ConstructTransaction, __split_buffer_abb0, __split_buffer_b6f7__ConstructTransaction,
-    __split_buffer_bb1b__ConstructTransaction, __split_buffer_bd57, __split_buffer_be9f, __split_buffer_c23f,
+    __split_buffer_bb1b__ConstructTransaction, __split_buffer_bd57, __split_buffer_be6a, __split_buffer_c23f,
     __split_buffer_c23f__ConstructTransaction, __split_buffer_c7a8__ConstructTransaction,
     __split_buffer_cb75__ConstructTransaction, __split_buffer_cbba__ConstructTransaction,
     __split_buffer_cff2__ConstructTransaction, __split_buffer_csub_match_1106__ConstructTransaction,
@@ -143,65 +142,64 @@ use crate::lib::__split_buffer::{
     __split_buffer_i32_263d__ConstructTransaction, __split_buffer_i32_ptr_1938__ConstructTransaction,
     __split_buffer_i32_ptr_8d4e__ConstructTransaction, __split_buffer_iterator_44e1__ConstructTransaction,
     __split_buffer_pair_i32_i32_c30a, __split_buffer_pair_i32_usize_e340, __split_buffer_pair_i8_i8_2acf,
-    __split_buffer_pair_string_f64_6436, __split_buffer_pair_u32_u32_7662, __split_buffer_pair_u32_u8_cbd1,
-    __split_buffer_pair_usize_u32_714f, __split_buffer_pair_usize_usize_1f82, __split_buffer_size_layout_0247,
-    __split_buffer_size_layout_036c, __split_buffer_size_layout_04bf, __split_buffer_size_layout_04cf,
-    __split_buffer_size_layout_0763, __split_buffer_size_layout_0989, __split_buffer_size_layout_0bd5,
-    __split_buffer_size_layout_0c6d, __split_buffer_size_layout_0e92, __split_buffer_size_layout_125b,
-    __split_buffer_size_layout_1509, __split_buffer_size_layout_1c9b, __split_buffer_size_layout_1d4a,
-    __split_buffer_size_layout_1ecf, __split_buffer_size_layout_1f4c, __split_buffer_size_layout_1fb6,
-    __split_buffer_size_layout_20a4, __split_buffer_size_layout_24d9, __split_buffer_size_layout_2557,
-    __split_buffer_size_layout_289c, __split_buffer_size_layout_28b0, __split_buffer_size_layout_2a19,
-    __split_buffer_size_layout_2cb1, __split_buffer_size_layout_2e5a, __split_buffer_size_layout_2e8a,
-    __split_buffer_size_layout_2eb9, __split_buffer_size_layout_309d, __split_buffer_size_layout_3238,
-    __split_buffer_size_layout_3279, __split_buffer_size_layout_33ce, __split_buffer_size_layout_33f1,
-    __split_buffer_size_layout_3411, __split_buffer_size_layout_344a, __split_buffer_size_layout_366c,
-    __split_buffer_size_layout_3769, __split_buffer_size_layout_3871, __split_buffer_size_layout_3a54,
-    __split_buffer_size_layout_3d76, __split_buffer_size_layout_3df8, __split_buffer_size_layout_3e0c,
-    __split_buffer_size_layout_3e67, __split_buffer_size_layout_3e7f, __split_buffer_size_layout_409a,
-    __split_buffer_size_layout_40af, __split_buffer_size_layout_4203, __split_buffer_size_layout_4428,
-    __split_buffer_size_layout_452b, __split_buffer_size_layout_4c94, __split_buffer_size_layout_4d16,
-    __split_buffer_size_layout_53b2, __split_buffer_size_layout_54b1, __split_buffer_size_layout_5af1,
-    __split_buffer_size_layout_5b47, __split_buffer_size_layout_5e40, __split_buffer_size_layout_5ee9,
-    __split_buffer_size_layout_618e, __split_buffer_size_layout_68b8, __split_buffer_size_layout_6951,
-    __split_buffer_size_layout_708d, __split_buffer_size_layout_7091, __split_buffer_size_layout_718b,
-    __split_buffer_size_layout_794f, __split_buffer_size_layout_795c, __split_buffer_size_layout_7df4,
-    __split_buffer_size_layout_7eaf, __split_buffer_size_layout_8050, __split_buffer_size_layout_809e,
-    __split_buffer_size_layout_8244, __split_buffer_size_layout_8435, __split_buffer_size_layout_8be5,
-    __split_buffer_size_layout_8d36, __split_buffer_size_layout_8d53, __split_buffer_size_layout_8dd8,
-    __split_buffer_size_layout_9159, __split_buffer_size_layout_956d, __split_buffer_size_layout_9778,
-    __split_buffer_size_layout_9810, __split_buffer_size_layout_9903, __split_buffer_size_layout_99f0,
-    __split_buffer_size_layout_9a64, __split_buffer_size_layout_9c90, __split_buffer_size_layout_9ef1,
-    __split_buffer_size_layout_a1db, __split_buffer_size_layout_a57d, __split_buffer_size_layout_a6a0,
-    __split_buffer_size_layout_a7ff, __split_buffer_size_layout_ab6d, __split_buffer_size_layout_afac,
-    __split_buffer_size_layout_b18d, __split_buffer_size_layout_b226, __split_buffer_size_layout_b34e,
-    __split_buffer_size_layout_b5d0, __split_buffer_size_layout_bc26, __split_buffer_size_layout_bfaa,
-    __split_buffer_size_layout_c8dc, __split_buffer_size_layout_c992, __split_buffer_size_layout_c993,
-    __split_buffer_size_layout_cd1d, __split_buffer_size_layout_cd2b, __split_buffer_size_layout_ce4a,
-    __split_buffer_size_layout_d05c, __split_buffer_size_layout_dae2, __split_buffer_size_layout_ddd7,
-    __split_buffer_size_layout_e0aa, __split_buffer_size_layout_e33e, __split_buffer_size_layout_e3e8,
-    __split_buffer_size_layout_e44f, __split_buffer_size_layout_e476, __split_buffer_size_layout_e634,
-    __split_buffer_size_layout_e656, __split_buffer_size_layout_f3c9, __split_buffer_size_layout_f466,
-    __split_buffer_size_layout_f651, __split_buffer_size_layout_f65f, __split_buffer_size_layout_f6fb,
-    __split_buffer_size_layout_f7dc, __split_buffer_size_layout_fb77, __split_buffer_size_layout_fbce,
-    __split_buffer_size_layout_fdc1, __split_buffer_size_layout_fe78, __split_buffer_span_const_i8_c8cd,
-    __split_buffer_ssub_match_35cc, __split_buffer_ssub_match_35cc__ConstructTransaction,
-    __split_buffer_string_a8b6__ConstructTransaction, __split_buffer_string_view_d355,
-    __split_buffer_u16_2842__ConstructTransaction, __split_buffer_u32_a8d9__ConstructTransaction,
-    __split_buffer_unique_ptr_Task_ba3d__ConstructTransaction, __split_buffer_usize_ptr_67df__ConstructTransaction,
-    __split_buffer_void_ptr_74c1__ConstructTransaction,
+    __split_buffer_pair_u32_u32_7662, __split_buffer_pair_u32_u8_cbd1, __split_buffer_pair_usize_u32_714f,
+    __split_buffer_pair_usize_usize_1f82, __split_buffer_size_layout_0247, __split_buffer_size_layout_036c,
+    __split_buffer_size_layout_04bf, __split_buffer_size_layout_04cf, __split_buffer_size_layout_0763,
+    __split_buffer_size_layout_0989, __split_buffer_size_layout_0bd5, __split_buffer_size_layout_0c6d,
+    __split_buffer_size_layout_0e92, __split_buffer_size_layout_125b, __split_buffer_size_layout_1509,
+    __split_buffer_size_layout_1c9b, __split_buffer_size_layout_1d4a, __split_buffer_size_layout_1ecf,
+    __split_buffer_size_layout_1f4c, __split_buffer_size_layout_1fb6, __split_buffer_size_layout_20a4,
+    __split_buffer_size_layout_24d9, __split_buffer_size_layout_2557, __split_buffer_size_layout_289c,
+    __split_buffer_size_layout_28b0, __split_buffer_size_layout_2a19, __split_buffer_size_layout_2cb1,
+    __split_buffer_size_layout_2e5a, __split_buffer_size_layout_2e8a, __split_buffer_size_layout_2eb9,
+    __split_buffer_size_layout_309d, __split_buffer_size_layout_3238, __split_buffer_size_layout_3279,
+    __split_buffer_size_layout_33ce, __split_buffer_size_layout_33f1, __split_buffer_size_layout_3411,
+    __split_buffer_size_layout_344a, __split_buffer_size_layout_366c, __split_buffer_size_layout_3769,
+    __split_buffer_size_layout_3871, __split_buffer_size_layout_3a54, __split_buffer_size_layout_3d76,
+    __split_buffer_size_layout_3df8, __split_buffer_size_layout_3e0c, __split_buffer_size_layout_3e67,
+    __split_buffer_size_layout_3e7f, __split_buffer_size_layout_409a, __split_buffer_size_layout_40af,
+    __split_buffer_size_layout_4203, __split_buffer_size_layout_4428, __split_buffer_size_layout_452b,
+    __split_buffer_size_layout_4c94, __split_buffer_size_layout_4d16, __split_buffer_size_layout_53b2,
+    __split_buffer_size_layout_54b1, __split_buffer_size_layout_5af1, __split_buffer_size_layout_5b47,
+    __split_buffer_size_layout_5e40, __split_buffer_size_layout_5ee9, __split_buffer_size_layout_618e,
+    __split_buffer_size_layout_68b8, __split_buffer_size_layout_6951, __split_buffer_size_layout_708d,
+    __split_buffer_size_layout_7091, __split_buffer_size_layout_718b, __split_buffer_size_layout_794f,
+    __split_buffer_size_layout_795c, __split_buffer_size_layout_7df4, __split_buffer_size_layout_7eaf,
+    __split_buffer_size_layout_8050, __split_buffer_size_layout_809e, __split_buffer_size_layout_8244,
+    __split_buffer_size_layout_8435, __split_buffer_size_layout_8be5, __split_buffer_size_layout_8d36,
+    __split_buffer_size_layout_8d53, __split_buffer_size_layout_8dd8, __split_buffer_size_layout_9159,
+    __split_buffer_size_layout_956d, __split_buffer_size_layout_9778, __split_buffer_size_layout_9810,
+    __split_buffer_size_layout_9903, __split_buffer_size_layout_99f0, __split_buffer_size_layout_9a64,
+    __split_buffer_size_layout_9c90, __split_buffer_size_layout_9ef1, __split_buffer_size_layout_a1db,
+    __split_buffer_size_layout_a57d, __split_buffer_size_layout_a6a0, __split_buffer_size_layout_a7ff,
+    __split_buffer_size_layout_ab6d, __split_buffer_size_layout_afac, __split_buffer_size_layout_b18d,
+    __split_buffer_size_layout_b226, __split_buffer_size_layout_b34e, __split_buffer_size_layout_b5d0,
+    __split_buffer_size_layout_bc26, __split_buffer_size_layout_bfaa, __split_buffer_size_layout_c8dc,
+    __split_buffer_size_layout_c992, __split_buffer_size_layout_c993, __split_buffer_size_layout_cd1d,
+    __split_buffer_size_layout_cd2b, __split_buffer_size_layout_ce4a, __split_buffer_size_layout_d05c,
+    __split_buffer_size_layout_dae2, __split_buffer_size_layout_ddd7, __split_buffer_size_layout_e0aa,
+    __split_buffer_size_layout_e33e, __split_buffer_size_layout_e3e8, __split_buffer_size_layout_e44f,
+    __split_buffer_size_layout_e476, __split_buffer_size_layout_e634, __split_buffer_size_layout_e656,
+    __split_buffer_size_layout_f3c9, __split_buffer_size_layout_f466, __split_buffer_size_layout_f651,
+    __split_buffer_size_layout_f65f, __split_buffer_size_layout_f6fb, __split_buffer_size_layout_f7dc,
+    __split_buffer_size_layout_fb77, __split_buffer_size_layout_fbce, __split_buffer_size_layout_fdc1,
+    __split_buffer_size_layout_fe78, __split_buffer_span_const_i8_c8cd, __split_buffer_ssub_match_35cc,
+    __split_buffer_ssub_match_35cc__ConstructTransaction, __split_buffer_string_a8b6__ConstructTransaction,
+    __split_buffer_string_view_d355, __split_buffer_u16_2842__ConstructTransaction,
+    __split_buffer_u32_a8d9__ConstructTransaction, __split_buffer_unique_ptr_Task_ba3d__ConstructTransaction,
+    __split_buffer_usize_ptr_67df__ConstructTransaction, __split_buffer_void_ptr_74c1__ConstructTransaction,
 };
 use crate::lib::__type_traits::integral_constant::integral_constant;
 use crate::lib::__utility::pair::{
     __Cr_pair_fn_void_ptr_0232b, __Cr_pair_fn_void_ptr_77475, __Cr_pair_fn_void_ptr_b2c61,
     __Cr_pair_u32_UnresolvedForwardRef_55b09, __Cr_pair_u32_UnresolvedForwardRef_a616e, pair, pair_1640, pair_41d9,
     pair_9527, pair_Global_Context_const_i8_ptr, pair_Handle_Object_Handle_Object, pair_JSDispatchHandle_u16,
-    pair_Literal_ptr_7e99, pair_Literal_ptr_f5fa, pair_Tagged_String__i32, pair_a11d,
+    pair_Literal_ptr_7e99, pair_Literal_ptr_f5fa, pair_Tagged_String__i32, pair_a11d, pair_const_string_f64,
     pair_shared_ptr_NativeModule_bool, pair_span_const_u8_f2cd, pair_span_const_u8_span_const_u8,
 };
 use crate::lib::__vector::vector::{vector_DeserializationUnit, vector_JsType, vector_Part, vector_ValueType};
 use crate::lib::regex::{__state_i8, sub_match};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
 use crate::lib::tuple::{tuple_Flag_ptr_Flag_ptr, tuple_Tagged_HeapObject_SlotType_usize, tuple_u32_u32_u32};
@@ -311,8 +309,10 @@ use crate::src::heap::slot_set::TypedSlots_TypedSlot;
 use crate::src::heap::sweeper::{Sweeper_ConcurrentMajorSweeper, Sweeper_ConcurrentMinorSweeper};
 use crate::src::inspector::string_16::String16;
 use crate::src::inspector::v8_debugger_agent_impl::{DisassemblyChunk, V8DebuggerAgentImpl_CachedScript};
+use crate::src::inspector::v8_debugger_script::V8DebuggerScript;
 use crate::src::inspector::v8_heap_profiler_agent_impl::V8HeapProfilerAgentImpl_HeapSnapshotTask;
 use crate::src::inspector::v8_profiler_agent_impl::V8ProfilerAgentImpl_ProfileDescriptor;
+use crate::src::inspector::v8_stack_trace_impl::AsyncStackTrace;
 use crate::src::inspector::value_mirror::{EntryMirror, InternalPropertyMirror, PrivatePropertyMirror, PropertyMirror};
 use crate::src::json::json_parser::JsonParser_JsonContinuation;
 use crate::src::libplatform::default_foreground_task_runner::DefaultForegroundTaskRunner_DelayedEntry;
@@ -324,13 +324,13 @@ use crate::src::maglev::maglev_ir::{EagerDeoptInfo, LazyDeoptInfo, NodeBase, Vir
 use crate::src::maglev::maglev_pre_regalloc_codegen_processors::LiveRangeAndNextUseProcessor_LoopUsedNodes;
 use crate::src::maglev::maglev_regalloc::StraightForwardRegisterAllocator_SpillSlotInfo;
 use crate::src::objects::api_callbacks::{AccessorInfo, InterceptorInfo};
-use crate::src::objects::backing_store::BackingStore;
 use crate::src::objects::bigint::BigInt;
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::code::Code;
 use crate::src::objects::contexts::NativeContext;
 use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::feedback_vector::FeedbackVector;
+use crate::src::objects::fixed_array::WeakArrayList;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::instruction_stream::InstructionStream;
 use crate::src::objects::intl_objects::NumberFormatSpan;
@@ -348,10 +348,12 @@ use crate::src::objects::slots::ExternalPointerSlot;
 use crate::src::objects::source_text_module::SourceTextModule;
 use crate::src::objects::string::InternalizedString;
 use crate::src::objects::struct_::AccessorPair;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object};
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::templates::FunctionTemplateInfo;
 use crate::src::objects::trusted_object::ExposedTrustedObject;
 use crate::src::objects::union::Union_JSObject_bc8a;
+use crate::src::parsing::parser_base::ParserBase_DeclarationParsingResult_Declaration;
+use crate::src::parsing::preparser::PreParser;
 use crate::src::parsing::scanner_character_streams::{ChunkedStream_Chunk, Utf8ExternalStreamingStream_Chunk};
 use crate::src::profiler::allocation_tracker::{AllocationTraceNode, AllocationTracker_FunctionInfo};
 use crate::src::profiler::heap_snapshot_generator::{
@@ -379,6 +381,7 @@ use crate::src::wasm::fuzzing::random_module_generation::ExportData;
 use crate::src::wasm::inlining_tree::InliningTree;
 use crate::src::wasm::module_compiler::{CompilationUnitQueues_BigUnit, CompilationUnitQueues_NonblockingPriorityUnit};
 use crate::src::wasm::module_decoder::CustomSectionOffset;
+use crate::src::wasm::streaming_decoder::StreamingDecoder_SectionBuffer;
 use crate::src::wasm::string_builder_multiline::{LabelInfo, MultiLineStringBuilder_Line};
 use crate::src::wasm::value_type::{CanonicalTypeIndex, ModuleTypeIndex, ValueType};
 use crate::src::wasm::wasm_code_manager::{NativeModule, NativeModule_CodeSpaceData, UnpublishedWasmCode, WasmCode};
@@ -747,13 +750,13 @@ impl __split_buffer_size_layout_9a64 {
     #[inline]
     pub unsafe fn __relocate_UniqueArray_i8_ptr_ref(
         this: *mut Self,
-        __first: *mut *mut UniqueArray<i8, *mut i8>,
+        __first: *mut *mut UniqueArray<i8>,
         __n: *mut usize,
         __capacity: *mut usize,
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_a3e8(this as *mut allocator_UniqueArray_i8, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_a3e8(this as *mut allocator<UniqueArray<i8>>, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -2025,10 +2028,10 @@ impl rt::Destroy for __Cr___split_buffer_03b59<pair_span_const_u8_f2cd> {
     }
 }
 
-impl rt::Destroy for __split_buffer_pair_string_f64_6436 {
+impl rt::Destroy for __Cr___split_buffer_03b59<pair_const_string_f64> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer_pair_string_f64_6436) {
-        __split_buffer_pair_string_f64_6436::__Cr_dtor_63f4f(this)
+    unsafe fn destroy(this: *mut __Cr___split_buffer_03b59<pair_const_string_f64>) {
+        __Cr___split_buffer_03b59::<pair_const_string_f64>::__Cr_dtor_63f4f(this)
     }
 }
 
@@ -2215,43 +2218,53 @@ impl rt::Destroy for __Cr___split_buffer_03b59<__Cr_pair_fn_void_ptr_77475> {
     }
 }
 
-impl rt::Destroy for __split_buffer_310a {
+impl rt::Destroy for __Cr___split_buffer_03b59<shared_ptr<BackingStore>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer_310a) { __split_buffer_310a::__Cr_dtor_f1385(this) }
-}
-
-impl rt::Destroy for __Cr___split_buffer_03b59<shared_ptr_Global_Value> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr___split_buffer_03b59<shared_ptr_Global_Value>) {
-        __Cr___split_buffer_03b59::<shared_ptr_Global_Value>::__Cr_dtor_f1385(this)
+    unsafe fn destroy(this: *mut __Cr___split_buffer_03b59<shared_ptr<BackingStore>>) {
+        __Cr___split_buffer_03b59::<shared_ptr<BackingStore>>::__Cr_dtor_f1385(this)
     }
 }
 
-impl rt::Destroy for __Cr___split_buffer_03b59<shared_ptr<BackingStore, *mut BackingStore>> {
+impl rt::Destroy for __split_buffer_be6a {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr___split_buffer_03b59<shared_ptr<BackingStore, *mut BackingStore>>) {
-        __Cr___split_buffer_03b59::<shared_ptr<BackingStore, *mut BackingStore>>::__Cr_dtor_f1385(this)
+    unsafe fn destroy(this: *mut __split_buffer_be6a) { __split_buffer_be6a::__Cr_dtor_f1385(this) }
+}
+
+impl rt::Destroy for __Cr___split_buffer_03b59<shared_ptr<crate::src::objects::backing_store::BackingStore>> {
+    #[inline(always)]
+    unsafe fn destroy(
+        this: *mut __Cr___split_buffer_03b59<shared_ptr<crate::src::objects::backing_store::BackingStore>>,
+    ) {
+        __Cr___split_buffer_03b59::<shared_ptr<crate::src::objects::backing_store::BackingStore>>::__Cr_dtor_f1385(this)
     }
 }
 
-impl rt::Destroy for __split_buffer_be9f {
+impl rt::Destroy for __Cr___split_buffer_03b59<shared_ptr<NativeModule>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer_be9f) { __split_buffer_be9f::__Cr_dtor_f1385(this) }
+    unsafe fn destroy(this: *mut __Cr___split_buffer_03b59<shared_ptr<NativeModule>>) {
+        __Cr___split_buffer_03b59::<shared_ptr<NativeModule>>::__Cr_dtor_f1385(this)
+    }
 }
 
-impl rt::Destroy for __split_buffer_877c {
+impl rt::Destroy for __Cr___split_buffer_03b59<shared_ptr<StreamingDecoder_SectionBuffer>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer_877c) { __split_buffer_877c::__Cr_dtor_f1385(this) }
+    unsafe fn destroy(this: *mut __Cr___split_buffer_03b59<shared_ptr<StreamingDecoder_SectionBuffer>>) {
+        __Cr___split_buffer_03b59::<shared_ptr<StreamingDecoder_SectionBuffer>>::__Cr_dtor_f1385(this)
+    }
 }
 
-impl rt::Destroy for __split_buffer_24bb {
+impl rt::Destroy for __Cr___split_buffer_03b59<shared_ptr<AsyncStackTrace>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer_24bb) { __split_buffer_24bb::__Cr_dtor_f1385(this) }
+    unsafe fn destroy(this: *mut __Cr___split_buffer_03b59<shared_ptr<AsyncStackTrace>>) {
+        __Cr___split_buffer_03b59::<shared_ptr<AsyncStackTrace>>::__Cr_dtor_f1385(this)
+    }
 }
 
-impl rt::Destroy for __split_buffer_7da7 {
+impl rt::Destroy for __Cr___split_buffer_03b59<shared_ptr<V8DebuggerScript>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer_7da7) { __split_buffer_7da7::__Cr_dtor_f1385(this) }
+    unsafe fn destroy(this: *mut __Cr___split_buffer_03b59<shared_ptr<V8DebuggerScript>>) {
+        __Cr___split_buffer_03b59::<shared_ptr<V8DebuggerScript>>::__Cr_dtor_f1385(this)
+    }
 }
 
 impl rt::Destroy for __split_buffer_span_const_i8_c8cd {
@@ -2905,10 +2918,10 @@ impl rt::Destroy for __split_buffer_JSDispatchHandle_885b {
     }
 }
 
-impl rt::Destroy for __split_buffer_UniqueArray_i8_63a7 {
+impl rt::Destroy for __Cr___split_buffer_03b59<UniqueArray<i8>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer_UniqueArray_i8_63a7) {
-        __split_buffer_UniqueArray_i8_63a7::__Cr_dtor_d2b10(this)
+    unsafe fn destroy(this: *mut __Cr___split_buffer_03b59<UniqueArray<i8>>) {
+        __Cr___split_buffer_03b59::<UniqueArray<i8>>::__Cr_dtor_d2b10(this)
     }
 }
 
@@ -3646,10 +3659,12 @@ impl rt::Destroy for __split_buffer_Declaration_0ba8 {
     }
 }
 
-impl rt::Destroy for __split_buffer_Declaration_cee4 {
+impl rt::Destroy for __Cr___split_buffer_03b59<ParserBase_DeclarationParsingResult_Declaration<PreParser>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer_Declaration_cee4) {
-        __split_buffer_Declaration_cee4::__Cr_dtor_ac4b1(this)
+    unsafe fn destroy(
+        this: *mut __Cr___split_buffer_03b59<ParserBase_DeclarationParsingResult_Declaration<PreParser>>,
+    ) {
+        __Cr___split_buffer_03b59::<ParserBase_DeclarationParsingResult_Declaration<PreParser>>::__Cr_dtor_ac4b1(this)
     }
 }
 
@@ -3820,10 +3835,14 @@ impl rt::Destroy for __Cr___split_buffer_03b59<Sweeper_ConcurrentMinorSweeper> {
     }
 }
 
-impl rt::Destroy for __split_buffer_Tagged_Context_70d3 {
+impl rt::Destroy for __Cr___split_buffer_03b59<internal_Tagged_c3d49<crate::src::objects::contexts::Context>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer_Tagged_Context_70d3) {
-        __split_buffer_Tagged_Context_70d3::__Cr_dtor_ac4b1(this)
+    unsafe fn destroy(
+        this: *mut __Cr___split_buffer_03b59<internal_Tagged_c3d49<crate::src::objects::contexts::Context>>,
+    ) {
+        __Cr___split_buffer_03b59::<internal_Tagged_c3d49<crate::src::objects::contexts::Context>>::__Cr_dtor_ac4b1(
+            this,
+        )
     }
 }
 
@@ -3841,14 +3860,18 @@ impl rt::Destroy for __Cr___split_buffer_03b59<Tagged_Object> {
     }
 }
 
-impl rt::Destroy for __split_buffer_9db0 {
+impl rt::Destroy for __Cr___split_buffer_03b59<internal_Tagged_c3d49<SharedFunctionInfo>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer_9db0) { __split_buffer_9db0::__Cr_dtor_ac4b1(this) }
+    unsafe fn destroy(this: *mut __Cr___split_buffer_03b59<internal_Tagged_c3d49<SharedFunctionInfo>>) {
+        __Cr___split_buffer_03b59::<internal_Tagged_c3d49<SharedFunctionInfo>>::__Cr_dtor_ac4b1(this)
+    }
 }
 
-impl rt::Destroy for __split_buffer_27ad {
+impl rt::Destroy for __Cr___split_buffer_03b59<internal_Tagged_c3d49<WeakArrayList>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer_27ad) { __split_buffer_27ad::__Cr_dtor_ac4b1(this) }
+    unsafe fn destroy(this: *mut __Cr___split_buffer_03b59<internal_Tagged_c3d49<WeakArrayList>>) {
+        __Cr___split_buffer_03b59::<internal_Tagged_c3d49<WeakArrayList>>::__Cr_dtor_ac4b1(this)
+    }
 }
 
 impl rt::Destroy for __split_buffer_c23f {
@@ -8250,7 +8273,7 @@ impl __Cr___split_buffer_03b59<CpuProfileDeoptInfo> {
     }
 }
 
-impl __split_buffer_UniqueArray_i8_63a7 {
+impl __Cr___split_buffer_03b59<UniqueArray<i8>> {
     #[inline]
     pub unsafe fn __Cr_clear_01aaa(this: *mut Self) {
         Self::__destruct_at_end_UniqueArray_i8_ptr(
@@ -8260,7 +8283,7 @@ impl __split_buffer_UniqueArray_i8_63a7 {
     }
 
     #[inline]
-    pub unsafe fn __destruct_at_end_UniqueArray_i8_ptr(this: *mut Self, __new_last: *mut UniqueArray<i8, *mut i8>) {
+    pub unsafe fn __destruct_at_end_UniqueArray_i8_ptr(this: *mut Self, __new_last: *mut UniqueArray<i8>) {
         Self::__destruct_at_end_UniqueArray_i8_ptr_false_type(this, __new_last, rt::zeroed!(integral_constant<bool>));
     }
 
@@ -8278,7 +8301,7 @@ impl __split_buffer_UniqueArray_i8_63a7 {
         );
         let _tx = rt::guard(&raw mut tx);
         while tx.__pos_ != tx.__end_ {
-            allocator_traits::<allocator_UniqueArray_i8>::construct_UniqueArray_i8_0(
+            allocator_traits_allocator_UniqueArray_i8::construct_UniqueArray_i8_0(
                 *__split_buffer_size_layout_9a64::__get_allocator(this as *mut __split_buffer_size_layout_9a64),
                 tx.__pos_,
             );
@@ -8289,14 +8312,14 @@ impl __split_buffer_UniqueArray_i8_63a7 {
     #[inline]
     pub unsafe fn __destruct_at_end_UniqueArray_i8_ptr_false_type(
         this: *mut Self,
-        __new_last: *mut UniqueArray<i8, *mut i8>,
+        __new_last: *mut UniqueArray<i8>,
         p2: integral_constant<bool>,
     ) {
         let mut end = __split_buffer_size_layout_9a64::end(this as *mut __split_buffer_size_layout_9a64);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
         while __new_last != end {
             end = end.sub(1);
-            allocator_traits::<allocator_UniqueArray_i8>::destroy_UniqueArray_i8_0(
+            allocator_traits_allocator_UniqueArray_i8::destroy_UniqueArray_i8_0(
                 *__split_buffer_size_layout_9a64::__get_allocator(this as *mut __split_buffer_size_layout_9a64),
                 end,
             );
@@ -8308,7 +8331,7 @@ impl __split_buffer_UniqueArray_i8_63a7 {
     pub unsafe fn __Cr_dtor_d2b10(this: *mut Self) {
         Self::__Cr_clear_01aaa(this);
         if !__split_buffer_size_layout_9a64::__front_cap(this as *mut __split_buffer_size_layout_9a64).is_null() {
-            allocator_traits::<allocator_UniqueArray_i8>::__Cr_deallocate_T_T_usize_3a201(
+            allocator_traits_allocator_UniqueArray_i8::__Cr_deallocate_T_T_usize_3a201(
                 __split_buffer_size_layout_9a64::__get_allocator(this as *mut __split_buffer_size_layout_9a64),
                 __split_buffer_size_layout_9a64::__front_cap(this as *mut __split_buffer_size_layout_9a64),
                 __split_buffer_size_layout_9a64::capacity(this as *const __split_buffer_size_layout_9a64),
@@ -10978,7 +11001,7 @@ impl __split_buffer_ssub_match_35cc {
     }
 }
 
-impl __Cr___split_buffer_03b59<string> {
+impl __Cr___split_buffer_03b59<basic_string<i8>> {
     #[inline]
     pub unsafe fn __Cr___construct_at_end_usize_59025(this: *mut Self, __n: usize) {
         let mut tx = __split_buffer_string_a8b6__ConstructTransaction::new(
@@ -10988,7 +11011,7 @@ impl __Cr___split_buffer_03b59<string> {
         );
         let _tx = rt::guard(&raw mut tx);
         while tx.__pos_ != tx.__end_ {
-            allocator_traits::<allocator<string>>::__Cr_construct_string_0_allocator_string_ref_string_ptr_361_0a9d0(
+            allocator_traits_allocator_string::__Cr_construct_string_0_allocator_string_ref_string_ptr_361_0a9d0(
                 *__split_buffer_size_layout_fe78::__get_allocator(this as *mut __split_buffer_size_layout_fe78),
                 tx.__pos_,
             );

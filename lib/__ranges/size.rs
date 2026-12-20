@@ -15,7 +15,7 @@ use crate::lib::__vector::vector::{__Cr_vector_a38e9, vector_JsType};
 use crate::lib::initializer_list::initializer_list;
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::base::vector::{base_Vector_02473, base_Vector_d161b};
-use crate::src::handles::handles::{DirectHandleVector, MapHandles};
+use crate::src::handles::handles::{DirectHandleSmallVector, DirectHandleVector};
 use crate::src::objects::map::Map;
 
 #[repr(C)]
@@ -54,7 +54,9 @@ impl __fn {
     }
 
     #[inline]
-    pub unsafe fn call_MapHandles_ref(self, __t: *mut MapHandles) -> usize { MapHandles::size(__t) }
+    pub unsafe fn call_MapHandles_ref(self, __t: *mut DirectHandleSmallVector<Map, 4>) -> usize {
+        <DirectHandleSmallVector<Map, 4>>::size(__t)
+    }
 
     #[inline]
     pub unsafe fn call_DirectHandleVector_Map_ref(self, __t: *mut DirectHandleVector<Map>) -> usize {

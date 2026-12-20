@@ -32,7 +32,7 @@
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_TestPartResult;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 
 /// A copyable object representing the result of a test part (i.e. an
@@ -45,14 +45,14 @@ pub struct TestPartResult {
     pub type_: TestPartResult_Type,
     /// The name of the source file where the test part took place, or
     /// "" if the source file is unknown.
-    pub file_name_: string,
+    pub file_name_: basic_string<i8>,
     /// The line in the source file where the test part took place, or -1
     /// if the line number is unknown.
     pub line_number_: i32,
     /// The test failure summary.
-    pub summary_: string,
+    pub summary_: basic_string<i8>,
     /// The test failure message.
-    pub message_: string,
+    pub message_: basic_string<i8>,
 }
 
 impl rt::Destroy for TestPartResult {
@@ -64,26 +64,26 @@ impl TestPartResult {
     #[inline]
     pub unsafe fn testing_ctor_TestPartResult_ref_57178(this: *mut Self, p1: *const Self) {
         (*this).type_ = (*p1).type_;
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).file_name_, &raw const (*p1).file_name_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).file_name_, &raw const (*p1).file_name_);
         (*this).line_number_ = (*p1).line_number_;
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).summary_, &raw const (*p1).summary_);
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).message_, &raw const (*p1).message_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).summary_, &raw const (*p1).summary_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).message_, &raw const (*p1).message_);
     }
 
     #[inline]
     pub unsafe fn testing_ctor_TestPartResult_ref_2ed4b(this: *mut Self, p1: *mut Self) {
         (*this).type_ = (*p1).type_;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).file_name_, &raw mut (*p1).file_name_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).file_name_, &raw mut (*p1).file_name_);
         (*this).line_number_ = (*p1).line_number_;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).summary_, &raw mut (*p1).summary_);
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).message_, &raw mut (*p1).message_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).summary_, &raw mut (*p1).summary_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).message_, &raw mut (*p1).message_);
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).message_);
-        string::__Cr_dtor_8796b(&raw mut (*this).summary_);
-        string::__Cr_dtor_8796b(&raw mut (*this).file_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).message_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).summary_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).file_name_);
     }
 }
 
@@ -112,10 +112,10 @@ impl TestPartResult {
         a_message: basic_string_view<i8, char_traits_i8>,
     ) {
         (*this).type_ = a_type;
-        string::ctor_string_view_0(&raw mut (*this).file_name_, a_file_name, rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_string_view_0(&raw mut (*this).file_name_, a_file_name, rt::zeroed!(allocator<i8>));
         (*this).line_number_ = a_line_number;
         Self::ExtractSummary(&raw mut (*this).summary_, a_message);
-        string::ctor_string_view_0(&raw mut (*this).message_, a_message, rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_string_view_0(&raw mut (*this).message_, a_message, rt::zeroed!(allocator<i8>));
     }
 
     /// Gets the outcome of the test part.
@@ -126,10 +126,10 @@ impl TestPartResult {
     /// NULL if it's unknown.
     #[inline]
     pub unsafe fn file_name(this: *const Self) -> *const i8 {
-        if string::__Cr_empty_const_672c8(&raw const (*this).file_name_) {
+        if <basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*this).file_name_) {
             std::ptr::null::<i8>()
         } else {
-            string::__Cr_c_str_const_e0295(&raw const (*this).file_name_)
+            <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*this).file_name_)
         }
     }
 
@@ -141,13 +141,13 @@ impl TestPartResult {
     /// Gets the summary of the failure message.
     #[inline]
     pub unsafe fn summary(this: *const Self) -> *const i8 {
-        string::__Cr_c_str_const_e0295(&raw const (*this).summary_)
+        <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*this).summary_)
     }
 
     /// Gets the message associated with the test part.
     #[inline]
     pub unsafe fn message(this: *const Self) -> *const i8 {
-        string::__Cr_c_str_const_e0295(&raw const (*this).message_)
+        <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*this).message_)
     }
 
     /// Returns true if and only if the test part was skipped.

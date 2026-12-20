@@ -5,8 +5,8 @@
 // From src/diagnostics/gdb-jit.h
 
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, string,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734,
 };
 use crate::third_party::libc__::src::src::string::to_string_i32;
 
@@ -19,12 +19,12 @@ pub struct MaglevVariableInfo {
 }
 
 #[inline]
-pub unsafe fn GetMaglevGraphFilename(ret: *mut string, func_name: *const string, opt_id: i32) {
+pub unsafe fn GetMaglevGraphFilename(ret: *mut basic_string<i8>, func_name: *const basic_string<i8>, opt_id: i32) {
     {
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, string);
-        rt::temp!(t_4, string);
-        rt::temp!(t_1, string);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_4, basic_string<i8>);
+        rt::temp!(t_1, basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
             t_1.p(),
             {

@@ -18,9 +18,9 @@ use crate::lib::map::{map_SourceId_PerFileStreams, map_string_usize};
 use crate::lib::set::{set_CppInclude, set_SourceId, set_pair_TorqueMacro_ptr_SourceId};
 use crate::lib::sstream::stringstream;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, op_cmp_i8_char_traits_i8_allocator_i8_string_ref,
-    op_eq_i8_char_traits_i8_allocator_i8_string_ref, string,
+    op_eq_i8_char_traits_i8_allocator_i8_string_ref,
 };
 use crate::src::base::contextual::{ContextualVariable, ContextualVariable_Scope};
 use crate::src::common::globals::{
@@ -45,7 +45,11 @@ impl GlobalContext {
         (*this).output_rust_ = false;
         (*this).torque_dwarf_ = false;
         (*this).has_kythe_inline_metadata_ = false;
-        string::ctor_0(&raw mut (*this).kythe_default_corpus_, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            &raw mut (*this).kythe_default_corpus_,
+            rt::EMPTY.as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
 
         Ast::ctor_Ast_ref(&raw mut (*this).ast_, ast);
 
@@ -101,7 +105,7 @@ impl TargetArchitecture {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CppInclude {
-    pub include_path: string,
+    pub include_path: basic_string<i8>,
     pub include_selector: IncludeSelector,
 }
 
@@ -113,12 +117,12 @@ impl rt::Destroy for CppInclude {
 impl CppInclude {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).include_path, &raw mut (*p1).include_path);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).include_path, &raw mut (*p1).include_path);
         (*this).include_selector = (*p1).include_selector;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).include_path); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).include_path); }
 
     #[inline]
     pub unsafe fn csa_selected(this: *const Self) -> bool {
@@ -150,7 +154,7 @@ pub struct GlobalContext {
     pub output_rust_: bool,
     pub torque_dwarf_: bool,
     pub has_kythe_inline_metadata_: bool,
-    pub kythe_default_corpus_: string,
+    pub kythe_default_corpus_: basic_string<i8>,
     pub default_namespace_: *mut Namespace,
     pub ast_: Ast,
     pub declarables_: vector_unique_ptr_Declarable,
@@ -177,7 +181,7 @@ impl GlobalContext {
         set_CppInclude::__Cr_dtor_38c4e(&raw mut (*this).cpp_includes_);
         vector_unique_ptr_Declarable::__Cr_dtor_b90af(&raw mut (*this).declarables_);
         Ast::dtor(&raw mut (*this).ast_);
-        string::__Cr_dtor_8796b(&raw mut (*this).kythe_default_corpus_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).kythe_default_corpus_);
     }
 
     #[inline]
@@ -189,7 +193,7 @@ impl GlobalContext {
         (*this).output_rust_ = (*p1).output_rust_;
         (*this).torque_dwarf_ = (*p1).torque_dwarf_;
         (*this).has_kythe_inline_metadata_ = (*p1).has_kythe_inline_metadata_;
-        string::__Cr_ctor_string_ref_c350e(
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(
             &raw mut (*this).kythe_default_corpus_,
             &raw mut (*p1).kythe_default_corpus_,
         );
@@ -236,14 +240,14 @@ impl GlobalContext {
     }
 
     #[inline]
-    pub unsafe fn AddCppInclude(include_path: *mut string, include_selector: IncludeSelector) {
+    pub unsafe fn AddCppInclude(include_path: *mut basic_string<i8>, include_selector: IncludeSelector) {
         {
             rt::temp!(t_1, CppInclude);
             set_CppInclude::insert_CppInclude_ref(
                 &raw mut (*ContextualVariable::<Self, Self>::base_Get_43097()).cpp_includes_,
                 {
                     let v_2 = t_1.p();
-                    string::__Cr_ctor_string_ref_c350e(&raw mut (*v_2).include_path, include_path);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*v_2).include_path, include_path);
                     (*v_2).include_selector = include_selector;
                     t_1.live()
                 },
@@ -312,15 +316,15 @@ impl GlobalContext {
     }
 
     #[inline]
-    pub unsafe fn SetKytheDefaultCorpus(corpus: *mut string) {
-        string::__Cr_op_assign_string_ref_7549b(
+    pub unsafe fn SetKytheDefaultCorpus(corpus: *mut basic_string<i8>) {
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
             &raw mut (*ContextualVariable::<Self, Self>::base_Get_43097()).kythe_default_corpus_,
             corpus,
         );
     }
 
     #[inline]
-    pub unsafe fn kythe_default_corpus() -> *const string {
+    pub unsafe fn kythe_default_corpus() -> *const basic_string<i8> {
         &raw const (*ContextualVariable::<Self, Self>::base_Get_43097()).kythe_default_corpus_
     }
 
@@ -328,10 +332,10 @@ impl GlobalContext {
     pub unsafe fn ast() -> *mut Ast { &raw mut (*ContextualVariable::<Self, Self>::base_Get_43097()).ast_ }
 
     #[inline]
-    pub unsafe fn MakeUniqueName(ret: *mut string, base: *const string) {
+    pub unsafe fn MakeUniqueName(ret: *mut basic_string<i8>, base: *const basic_string<i8>) {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                 ret,
                 {
@@ -360,8 +364,8 @@ impl GlobalContext {
 pub struct GlobalContext_KytheInlineMetadata {
     pub begin: usize,
     pub end: usize,
-    pub vname_sig: string,
-    pub vname_path: string,
+    pub vname_sig: basic_string<i8>,
+    pub vname_path: basic_string<i8>,
     pub source_begin: usize,
     pub source_end: usize,
     pub is_call_anchor: bool,
@@ -377,8 +381,8 @@ impl GlobalContext_KytheInlineMetadata {
     pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
         (*this).begin = (*p1).begin;
         (*this).end = (*p1).end;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).vname_sig, &raw mut (*p1).vname_sig);
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).vname_path, &raw mut (*p1).vname_path);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).vname_sig, &raw mut (*p1).vname_sig);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).vname_path, &raw mut (*p1).vname_path);
         (*this).source_begin = (*p1).source_begin;
         (*this).source_end = (*p1).source_end;
         (*this).is_call_anchor = (*p1).is_call_anchor;
@@ -386,18 +390,24 @@ impl GlobalContext_KytheInlineMetadata {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).vname_path);
-        string::__Cr_dtor_8796b(&raw mut (*this).vname_sig);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).vname_path);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).vname_sig);
     }
 
     #[inline]
-    pub unsafe fn Generates(ret: *mut Self, begin: usize, end: usize, vname_sig: *mut string, vname_path: *mut string) {
+    pub unsafe fn Generates(
+        ret: *mut Self,
+        begin: usize,
+        end: usize,
+        vname_sig: *mut basic_string<i8>,
+        vname_path: *mut basic_string<i8>,
+    ) {
         {
             (*ret).begin = begin;
             (*ret).end = end;
-            string::__Cr_ctor_string_ref_c350e(&raw mut (*ret).vname_sig, vname_sig);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*ret).vname_sig, vname_sig);
 
-            string::__Cr_ctor_string_ref_c350e(&raw mut (*ret).vname_path, vname_path);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*ret).vname_path, vname_path);
             (*ret).source_begin = 0;
             (*ret).source_end = 0;
             (*ret).is_call_anchor = false;
@@ -411,14 +421,14 @@ impl GlobalContext_KytheInlineMetadata {
         end: usize,
         source_begin: usize,
         source_end: usize,
-        vname_path: *mut string,
+        vname_path: *mut basic_string<i8>,
     ) {
         {
             (*ret).begin = begin;
             (*ret).end = end;
-            string::ctor_0(&raw mut (*ret).vname_sig, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(&raw mut (*ret).vname_sig, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
 
-            string::__Cr_ctor_string_ref_c350e(&raw mut (*ret).vname_path, vname_path);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*ret).vname_path, vname_path);
             (*ret).source_begin = source_begin;
             (*ret).source_end = source_end;
             (*ret).is_call_anchor = true;

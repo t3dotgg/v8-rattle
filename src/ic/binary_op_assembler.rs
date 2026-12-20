@@ -42,10 +42,8 @@ use crate::src::common::globals::{
 use crate::src::common::message_template::message_template;
 use crate::src::common::operation::{Operation, operation};
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssemblerVariable,
-    CodeAssembler_CheckedNode_HeapObject_1, CodeAssembler_CheckedNode_MaybeObject_1,
-    CodeAssembler_CheckedNode_Object_1, CodeAssembler_MessageWithSourceLocation, TypedCodeAssemblerVariable,
-    TypedCodeAssemblerVariable_Number,
+    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssemblerVariable, CodeAssembler_CheckedNode,
+    CodeAssembler_MessageWithSourceLocation, TypedCodeAssemblerVariable, TypedCodeAssemblerVariable_Number,
 };
 use crate::src::execution::protectors::Protectors;
 use crate::src::objects::bigint::BigInt;
@@ -194,7 +192,7 @@ impl BinaryOpAssembler {
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_11de4.p() }),
             ),
         );
-        let lhs_smi = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+        let lhs_smi = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
             &raw mut (*this).base.base_CodeAssembler,
             lhs,
             rt::EMPTY.as_ptr(),
@@ -227,7 +225,7 @@ impl BinaryOpAssembler {
             );
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_rhsisnotsmi);
             // Check if the {rhs} is a HeapNumber.
-            let rhs_heap_object = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(
+            let rhs_heap_object = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
                 &mut CodeAssembler::Cast_T::<Object>(&raw mut (*this).base.base_CodeAssembler, rhs, rt::EMPTY.as_ptr()),
             );
             CodeAssembler::GotoIfNot(
@@ -274,11 +272,9 @@ impl BinaryOpAssembler {
             // is for AddSmi operation. For the normal Add operation, we want to fast
             // path both Smi and Number operations, so this path should not be marked
             // as Deferred.
-            let rhs_smi = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
-                &raw mut (*this).base.base_CodeAssembler,
-                rhs,
-                rt::EMPTY.as_ptr(),
-            ));
+            let rhs_smi = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(
+                &mut CodeAssembler::Cast_T::<Object>(&raw mut (*this).base.base_CodeAssembler, rhs, rt::EMPTY.as_ptr()),
+            );
             rt::local!(if_overflow, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(
                 if_overflow,
@@ -324,12 +320,9 @@ impl BinaryOpAssembler {
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_lhsisnotsmi);
         // Check if {lhs} is a HeapNumber.
-        let lhs_heap_object =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                &raw mut (*this).base.base_CodeAssembler,
-                lhs,
-                rt::EMPTY.as_ptr(),
-            ));
+        let lhs_heap_object = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+            &mut CodeAssembler::Cast_T::<Object>(&raw mut (*this).base.base_CodeAssembler, lhs, rt::EMPTY.as_ptr()),
+        );
         CodeAssembler::GotoIfNot(
             &raw mut (*this).base.base_CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
@@ -367,7 +360,7 @@ impl BinaryOpAssembler {
             );
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_rhsisnotsmi);
             // Check if the {rhs} is a HeapNumber.
-            let rhs_heap_object = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(
+            let rhs_heap_object = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
                 &mut CodeAssembler::Cast_T::<Object>(&raw mut (*this).base.base_CodeAssembler, rhs, rt::EMPTY.as_ptr()),
             );
             CodeAssembler::GotoIfNot(
@@ -430,7 +423,7 @@ impl BinaryOpAssembler {
             var_fadd_rhs,
             CodeStubAssembler::SmiToFloat64(
                 this as *mut CodeStubAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     rhs,
                     rt::EMPTY.as_ptr(),
@@ -530,7 +523,7 @@ impl BinaryOpAssembler {
             let _if_lhsisnotoddball = rt::guard(if_lhsisnotoddball);
             let lhs_instance_type = CodeStubAssembler::LoadInstanceType(
                 this as *mut CodeStubAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     lhs,
                     rt::EMPTY.as_ptr(),
@@ -563,11 +556,13 @@ impl BinaryOpAssembler {
                 &raw mut (*this).base.base_CodeAssembler,
                 TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                     &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                        &raw mut (*this).base.base_CodeAssembler,
-                        rhs,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(
+                            &raw mut (*this).base.base_CodeAssembler,
+                            rhs,
+                            rt::EMPTY.as_ptr(),
+                        ),
+                    ),
                 )),
                 call_with_oddball_feedback,
                 check_rhsisoddball,
@@ -586,12 +581,13 @@ impl BinaryOpAssembler {
                     call_with_any_feedback,
                     goto_hint::kNone,
                 );
-                let rhs_heap_object =
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                let rhs_heap_object = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                    &mut CodeAssembler::Cast_T::<Object>(
                         &raw mut (*this).base.base_CodeAssembler,
                         rhs,
                         rt::EMPTY.as_ptr(),
-                    ));
+                    ),
+                );
                 rt::local!(lhs_is_string, CodeAssemblerLabel);
                 CodeAssemblerLabel::ctor(
                     lhs_is_string,
@@ -638,20 +634,24 @@ impl BinaryOpAssembler {
                 if CodeAssembler::Is64(&raw const (*this).base.base_CodeAssembler) {
                     CodeStubAssembler::GotoIfLargeBigInt(
                         this as *mut CodeStubAssembler,
-                        CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
-                            &raw mut (*this).base.base_CodeAssembler,
-                            lhs,
-                            rt::EMPTY.as_ptr(),
-                        )),
+                        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_BigInt(
+                            &mut CodeAssembler::Cast_T::<Object>(
+                                &raw mut (*this).base.base_CodeAssembler,
+                                lhs,
+                                rt::EMPTY.as_ptr(),
+                            ),
+                        ),
                         bigint,
                     );
                     CodeStubAssembler::GotoIfLargeBigInt(
                         this as *mut CodeStubAssembler,
-                        CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
-                            &raw mut (*this).base.base_CodeAssembler,
-                            rhs,
-                            rt::EMPTY.as_ptr(),
-                        )),
+                        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_BigInt(
+                            &mut CodeAssembler::Cast_T::<Object>(
+                                &raw mut (*this).base.base_CodeAssembler,
+                                rhs,
+                                rt::EMPTY.as_ptr(),
+                            ),
+                        ),
                         bigint,
                     );
                     CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, bigint64);
@@ -747,12 +747,12 @@ impl BinaryOpAssembler {
                         feedback_updater,
                         TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
                     );
-                    let rhs_string =
-                        CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
+                    let rhs_string = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_String_(
+                        &mut CodeAssembler::Cast_T::<Object>(
                             &raw mut (*this).base.base_CodeAssembler,
                             CodeStubAssembler::LoadJSPrimitiveWrapperValue(
                                 this as *mut CodeStubAssembler,
-                                CodeAssembler_CheckedNode_HeapObject_1::to_TNode_JSPrimitiveWrapper(
+                                <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_JSPrimitiveWrapper(
                                     &mut CodeAssembler::Cast_T::<HeapObject>(
                                         &raw mut (*this).base.base_CodeAssembler,
                                         rhs_heap_object,
@@ -761,7 +761,8 @@ impl BinaryOpAssembler {
                                 ),
                             ),
                             rt::EMPTY.as_ptr(),
-                        ));
+                        ),
+                    );
                     TypedCodeAssemblerVariable::<Object>::op_assign(
                         var_result,
                         CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_1449::<Object, String_, Object>(
@@ -783,7 +784,7 @@ impl BinaryOpAssembler {
         // Smi or number or oddball and rhs is not a number or Smi.
         let rhs_instance_type = CodeStubAssembler::LoadInstanceType(
             this as *mut CodeStubAssembler,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 rhs,
                 rt::EMPTY.as_ptr(),
@@ -827,7 +828,7 @@ impl BinaryOpAssembler {
                 let _rhs_raw = rt::guard(rhs_raw);
                 CodeStubAssembler::BigIntToRawBytes_TypedCodeAssemblerVariable_UintPtrT_ptr(
                     this as *mut CodeStubAssembler,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
                         &raw mut (*this).base.base_CodeAssembler,
                         lhs,
                         rt::EMPTY.as_ptr(),
@@ -837,7 +838,7 @@ impl BinaryOpAssembler {
                 );
                 CodeStubAssembler::BigIntToRawBytes_TypedCodeAssemblerVariable_UintPtrT_ptr(
                     this as *mut CodeStubAssembler,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
                         &raw mut (*this).base.base_CodeAssembler,
                         rhs,
                         rt::EMPTY.as_ptr(),
@@ -1183,12 +1184,13 @@ impl BinaryOpAssembler {
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, end);
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, next);
         }
-        let fv =
-            CodeAssembler_CheckedNode_HeapObject_1::to_TNode_FeedbackVector(&mut CodeAssembler::Cast_T::<HeapObject>(
-                &raw mut (*this).base.base_CodeAssembler,
-                __Cr_function_7c2b3::<TNode<HeapObject>>::call(maybe_feedback_vector),
-                rt::EMPTY.as_ptr(),
-            ));
+        let fv = <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_FeedbackVector(&mut CodeAssembler::Cast_T::<
+            HeapObject,
+        >(
+            &raw mut (*this).base.base_CodeAssembler,
+            __Cr_function_7c2b3::<TNode<HeapObject>>::call(maybe_feedback_vector),
+            rt::EMPTY.as_ptr(),
+        ));
         // Ensure other_operand is internalized so we can query the cache.
         // TODO(jgruber): We could TryInternalize in CSA.
         {
@@ -1213,7 +1215,7 @@ impl BinaryOpAssembler {
             );
             let itype = CodeStubAssembler::LoadInstanceType(
                 this as *mut CodeStubAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     other_operand,
                     rt::EMPTY.as_ptr(),
@@ -1271,7 +1273,7 @@ impl BinaryOpAssembler {
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, next);
         }
         let other_operand_internalized =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 other_operand,
                 rt::EMPTY.as_ptr(),
@@ -1289,7 +1291,9 @@ impl BinaryOpAssembler {
             let _var_maybe_cache = rt::guard(var_maybe_cache);
             TypedCodeAssemblerVariable::<Object>::op_assign(
                 var_maybe_cache,
-                CodeAssembler_CheckedNode_MaybeObject_1::to_TNode_Object(&mut CodeAssembler::Cast_T::<MaybeObject>(
+                <CodeAssembler_CheckedNode<MaybeObject, true>>::to_TNode_Object(&mut CodeAssembler::Cast_T::<
+                    MaybeObject,
+                >(
                     &raw mut (*this).base.base_CodeAssembler,
                     CodeStubAssembler::LoadFeedbackVectorSlot::<UintPtrT>(
                         this as *mut CodeStubAssembler,
@@ -1332,7 +1336,7 @@ impl BinaryOpAssembler {
             );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, next);
-            CodeAssembler_CheckedNode_Object_1::to_TNode_SimpleNameDictionary_SimpleNameDictionary(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_SimpleNameDictionary_SimpleNameDictionary(
                 &mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     TypedCodeAssemblerVariable::<Object>::value(var_maybe_cache),
@@ -1539,7 +1543,7 @@ impl BinaryOpAssembler {
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_49220.p() }),
             ),
         );
-        let lhs_smi = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+        let lhs_smi = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
             &raw mut (*this).base.base_CodeAssembler,
             lhs,
             rt::EMPTY.as_ptr(),
@@ -1572,7 +1576,7 @@ impl BinaryOpAssembler {
             );
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_rhsisnotsmi);
             // Check if {rhs} is a HeapNumber.
-            let rhs_heap_object = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(
+            let rhs_heap_object = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
                 &mut CodeAssembler::Cast_T::<Object>(&raw mut (*this).base.base_CodeAssembler, rhs, rt::EMPTY.as_ptr()),
             );
             CodeAssembler::GotoIfNot(
@@ -1608,7 +1612,7 @@ impl BinaryOpAssembler {
             __Cr_function_fn_9a605::call(
                 smiOperation,
                 lhs_smi,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     rhs,
                     rt::EMPTY.as_ptr(),
@@ -1630,12 +1634,9 @@ impl BinaryOpAssembler {
             ),
         );
         // Check if the {lhs} is a HeapNumber.
-        let lhs_heap_object =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                &raw mut (*this).base.base_CodeAssembler,
-                lhs,
-                rt::EMPTY.as_ptr(),
-            ));
+        let lhs_heap_object = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+            &mut CodeAssembler::Cast_T::<Object>(&raw mut (*this).base.base_CodeAssembler, lhs, rt::EMPTY.as_ptr()),
+        );
         CodeAssembler::GotoIfNot(
             &raw mut (*this).base.base_CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
@@ -1673,7 +1674,7 @@ impl BinaryOpAssembler {
             );
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_rhsisnotsmi);
             // Check if the {rhs} is a HeapNumber.
-            let rhs_heap_object = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(
+            let rhs_heap_object = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
                 &mut CodeAssembler::Cast_T::<Object>(&raw mut (*this).base.base_CodeAssembler, rhs, rt::EMPTY.as_ptr()),
             );
             CodeAssembler::GotoIfNot(
@@ -1706,7 +1707,7 @@ impl BinaryOpAssembler {
             var_float_rhs,
             CodeStubAssembler::SmiToFloat64(
                 this as *mut CodeStubAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     rhs,
                     rt::EMPTY.as_ptr(),
@@ -1756,7 +1757,7 @@ impl BinaryOpAssembler {
             let _if_left_oddball = rt::guard(if_left_oddball);
             let lhs_instance_type = CodeStubAssembler::LoadInstanceType(
                 this as *mut CodeStubAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     lhs,
                     rt::EMPTY.as_ptr(),
@@ -1824,7 +1825,9 @@ impl BinaryOpAssembler {
                     &raw mut (*this).base.base_CodeAssembler,
                     TNode::<IntegralT>::new_T::<BoolT>(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                         &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
-                        CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<
+                            Object,
+                        >(
                             &raw mut (*this).base.base_CodeAssembler,
                             rhs,
                             rt::EMPTY.as_ptr(),
@@ -1856,11 +1859,13 @@ impl BinaryOpAssembler {
                 &raw mut (*this).base.base_CodeAssembler,
                 TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsBigInt(
                     this as *mut CodeStubAssembler,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                        &raw mut (*this).base.base_CodeAssembler,
-                        rhs,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(
+                            &raw mut (*this).base.base_CodeAssembler,
+                            rhs,
+                            rt::EMPTY.as_ptr(),
+                        ),
+                    ),
                 )),
                 call_with_any_feedback,
                 goto_hint::kNone,
@@ -1868,7 +1873,7 @@ impl BinaryOpAssembler {
             if IsBigInt64OpSupported(this, op) {
                 CodeStubAssembler::GotoIfLargeBigInt(
                     this as *mut CodeStubAssembler,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
                         &raw mut (*this).base.base_CodeAssembler,
                         lhs,
                         rt::EMPTY.as_ptr(),
@@ -1877,7 +1882,7 @@ impl BinaryOpAssembler {
                 );
                 CodeStubAssembler::GotoIfLargeBigInt(
                     this as *mut CodeStubAssembler,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
                         &raw mut (*this).base.base_CodeAssembler,
                         rhs,
                         rt::EMPTY.as_ptr(),
@@ -1894,7 +1899,7 @@ impl BinaryOpAssembler {
         // Smi or number or oddball and rhs is not a number or Smi.
         let rhs_instance_type = CodeStubAssembler::LoadInstanceType(
             this as *mut CodeStubAssembler,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 rhs,
                 rt::EMPTY.as_ptr(),
@@ -1946,7 +1951,7 @@ impl BinaryOpAssembler {
             let _rhs_raw = rt::guard(rhs_raw);
             CodeStubAssembler::BigIntToRawBytes_TypedCodeAssemblerVariable_UintPtrT_ptr(
                 this as *mut CodeStubAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     lhs,
                     rt::EMPTY.as_ptr(),
@@ -1956,7 +1961,7 @@ impl BinaryOpAssembler {
             );
             CodeStubAssembler::BigIntToRawBytes_TypedCodeAssemblerVariable_UintPtrT_ptr(
                 this as *mut CodeStubAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_BigInt(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     rhs,
                     rt::EMPTY.as_ptr(),
@@ -3524,7 +3529,7 @@ impl BinaryOpAssembler {
         context: *const __Cr_function_7c2b3<TNode<Context>>,
         feedback_updater: *const __Cr_function_fn_964f8,
     ) -> TNode<Object> {
-        let right_smi = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+        let right_smi = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
             &raw mut (*this).base.base_CodeAssembler,
             right,
             rt::EMPTY.as_ptr(),
@@ -3602,7 +3607,7 @@ impl BinaryOpAssembler {
             branch_hint::kNone,
         );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_lhsissmi);
-        let left_smi = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+        let left_smi = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
             &raw mut (*this).base.base_CodeAssembler,
             left,
             rt::EMPTY.as_ptr(),
@@ -3642,7 +3647,7 @@ impl BinaryOpAssembler {
         }
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, done);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_lhsisnotsmi);
-        let left_pointer = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(
+        let left_pointer = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
             &mut CodeAssembler::Cast_T::<Object>(&raw mut (*this).base.base_CodeAssembler, left, rt::EMPTY.as_ptr()),
         );
         let feedback_values = CodeStubAssembler_FeedbackValues {

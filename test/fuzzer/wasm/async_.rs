@@ -123,7 +123,7 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
     let kAPIMethodName: *const i8 = c"WasmAsyncFuzzer.compile".as_ptr();
     rt::local!(bytes, UniqueArray<u8, *const u8>);
     {
-        rt::temp!(t_1, UniqueArray<u8, *mut u8>);
+        rt::temp!(t_1, UniqueArray<u8>);
         UniqueCopyOf_usize::<u8>(t_1.p(), data, size);
         UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(bytes, t_1.live());
     }
@@ -141,9 +141,7 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
                 CompileTimeImportsForFuzzing(t_2.p());
                 t_2.live()
             },
-            shared_ptr::<CompilationResultResolver, *mut CompilationResultResolver>::__Cr_new_T_407_d4e4d::<
-                AsyncFuzzerResolver,
-            >(resolver),
+            <shared_ptr<CompilationResultResolver>>::__Cr_new_T_407_d4e4d::<AsyncFuzzerResolver>(resolver),
             {
                 UniqueArray::<u8, *const u8>::base_ctor_T_79_54fb1(t_3.p(), bytes);
                 t_3.live()

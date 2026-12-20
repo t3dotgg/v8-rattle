@@ -10,7 +10,7 @@ use crate::include::cppgc::allocation::{
 };
 use crate::include::cppgc::internal::gc_info::GCInfoTrait;
 use crate::lib::__memory::allocator::allocator;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::samples::cppgc::hello_world::Rope;
 use crate::src::heap::cppgc_internal::object_allocator::AllocationHandle;
 
@@ -53,9 +53,9 @@ impl MakeGarbageCollectedTrait<Rope> {
             size_of::<Rope>(),
         );
         let object: *mut Rope = {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             let p_1 = memory as *mut Rope;
-            string::ctor_0(t_2.p(), args as *const i8, rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_2.p(), args as *const i8, rt::zeroed!(allocator<i8>));
             Rope::ctor(p_1, t_2.live(), *args_3);
             p_1
         };
@@ -73,9 +73,9 @@ impl MakeGarbageCollectedTrait<Rope> {
             size_of::<Rope>(),
         );
         let object: *mut Rope = {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             let p_1 = memory as *mut Rope;
-            string::ctor_0(t_2.p(), args as *const i8, rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_2.p(), args as *const i8, rt::zeroed!(allocator<i8>));
             Rope::ctor(p_1, t_2.live(), std::ptr::null_mut::<Rope>());
             p_1
         };

@@ -12,7 +12,7 @@
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__split_buffer::__Cr___split_buffer_03b59;
 use crate::lib::__vector::vector::__Cr_vector_a38e9;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -31,10 +31,10 @@ impl<_Container: Copy> back_insert_iterator<_Container> {
     pub unsafe fn op_post_inc(this: *mut Self, p1: i32) -> Self { *this }
 }
 
-impl back_insert_iterator<string> {
+impl back_insert_iterator<basic_string<i8>> {
     #[inline]
     pub unsafe fn __Cr_op_assign_i8_ref_99c2d(this: *mut Self, __value: i8) -> *mut Self {
-        string::push_back((*this).container, __value);
+        <basic_string<i8>>::push_back((*this).container, __value);
         this
     }
 }

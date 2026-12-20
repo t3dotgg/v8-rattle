@@ -87,7 +87,7 @@ impl ThreadedListTraits<Phi> {
 /// The default can be overwritten by providing a ThreadedTraits class.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ThreadedListBase<T, TLTraits> {
+pub struct ThreadedListBase<T, TLTraits = ThreadedListTraits<T>> {
     pub head_: *mut T,
     /// We need to ensure a valid `tail_` even when using a
     /// const Iterator.
@@ -99,28 +99,11 @@ pub struct ThreadedListBase<T, TLTraits> {
 pub type ThreadedListBase_ThreadedListTestNode_EmptyBase =
     ThreadedListBase<ThreadedListTestNode, ThreadedListTraits<ThreadedListTestNode>>;
 
-pub type ThreadedListBase_Declaration_EmptyBase = ThreadedListBase<Declaration, ThreadedListTraits<Declaration>>;
-
 pub type ThreadedListBase_Parameter_EmptyBase =
     ThreadedListBase<ParserFormalParameters_Parameter, ThreadedListTraits<ParserFormalParameters_Parameter>>;
 
-pub type ThreadedListBase_7bb2 =
-    ThreadedListBase<SloppyBlockFunctionStatement, ThreadedListTraits<SloppyBlockFunctionStatement>>;
-
-pub type ThreadedListBase_Variable_EmptyBase = ThreadedListBase<Variable, ThreadedListTraits<Variable>>;
-
-pub type ThreadedListBase_InlinedAllocation_EmptyBase =
-    ThreadedListBase<InlinedAllocation, ThreadedListTraits<InlinedAllocation>>;
-
 pub type ThreadedListBase_LessEqualConstraint_EmptyBase =
     ThreadedListBase<LessEqualConstraint, ThreadedListTraits<LessEqualConstraint>>;
-
-pub type ThreadedListBase_Alternatives_EmptyBase = ThreadedListBase<
-    MergePointInterpreterFrameState_Alternatives,
-    ThreadedListTraits<MergePointInterpreterFrameState_Alternatives>,
->;
-
-pub type ThreadedListBase_Phi_EmptyBase = ThreadedListBase<Phi, ThreadedListTraits<Phi>>;
 
 impl<T: Copy, TLTraits: Copy> ThreadedListBase<T, TLTraits> {
     #[inline]
@@ -208,7 +191,7 @@ impl<T: Copy, TLTraits: Copy> ThreadedListBase<T, TLTraits> {
     pub unsafe fn EnsureValidTail(this: *const Self) {}
 }
 
-impl ThreadedListBase_Declaration_EmptyBase {
+impl ThreadedListBase<Declaration> {
     #[inline]
     pub unsafe fn Add_Declaration_ptr(this: *mut Self, v: *mut Declaration) {
         Self::EnsureValidTail(this);
@@ -228,7 +211,7 @@ impl ThreadedListBase_Parameter_EmptyBase {
     }
 }
 
-impl ThreadedListBase_7bb2 {
+impl ThreadedListBase<SloppyBlockFunctionStatement> {
     #[inline]
     pub unsafe fn Add_SloppyBlockFunctionStatement_ptr(this: *mut Self, v: *mut SloppyBlockFunctionStatement) {
         Self::EnsureValidTail(this);
@@ -238,7 +221,7 @@ impl ThreadedListBase_7bb2 {
     }
 }
 
-impl ThreadedListBase_Variable_EmptyBase {
+impl ThreadedListBase<Variable> {
     #[inline]
     pub unsafe fn Add_Variable_ptr(this: *mut Self, v: *mut Variable) {
         Self::EnsureValidTail(this);
@@ -300,7 +283,7 @@ impl ThreadedListBase<VariableProxy, VariableProxy_UnresolvedNext> {
     }
 }
 
-impl ThreadedListBase_InlinedAllocation_EmptyBase {
+impl ThreadedListBase<InlinedAllocation> {
     #[inline]
     pub unsafe fn Add_InlinedAllocation_ptr(this: *mut Self, v: *mut InlinedAllocation) {
         Self::EnsureValidTail(this);
@@ -320,7 +303,7 @@ impl ThreadedListBase_LessEqualConstraint_EmptyBase {
     }
 }
 
-impl ThreadedListBase_Alternatives_EmptyBase {
+impl ThreadedListBase<MergePointInterpreterFrameState_Alternatives> {
     #[inline]
     pub unsafe fn Add_Alternatives_ptr(this: *mut Self, v: *mut MergePointInterpreterFrameState_Alternatives) {
         Self::EnsureValidTail(this);
@@ -330,7 +313,7 @@ impl ThreadedListBase_Alternatives_EmptyBase {
     }
 }
 
-impl ThreadedListBase_Phi_EmptyBase {
+impl ThreadedListBase<Phi> {
     #[inline]
     pub unsafe fn Add(this: *mut Self, v: *mut Phi) {
         Self::EnsureValidTail(this);
@@ -358,8 +341,8 @@ impl ThreadedListBase_Phi_EmptyBase {
     #[inline]
     pub unsafe fn base_RemoveAt_Iterator__4ecb6(
         this: *mut Self,
-        it: ThreadedListBase_Phi_EmptyBase_Iterator_,
-    ) -> ThreadedListBase_Phi_EmptyBase_Iterator_ {
+        it: ThreadedListBase_Iterator_<Phi>,
+    ) -> ThreadedListBase_Iterator_<Phi> {
         if *it.entry_ == (*this).head_ {
             Self::base_DropHead_80346(this);
             Self::base_begin_1acd5(this)
@@ -371,14 +354,14 @@ impl ThreadedListBase_Phi_EmptyBase {
             let old_entry = *it.entry_;
             *it.entry_ = *ThreadedListTraits::<Phi>::next(*it.entry_);
             *ThreadedListTraits::<Phi>::next(old_entry) = std::ptr::null_mut::<Phi>();
-            ThreadedListBase_Phi_EmptyBase_Iterator_::new_T(it.entry_)
+            <ThreadedListBase_Iterator_<Phi>>::new_T(it.entry_)
         }
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ThreadedListBase_Iterator_<T, TLTraits> {
+pub struct ThreadedListBase_Iterator_<T, TLTraits = ThreadedListTraits<T>> {
     pub entry_: *mut *mut T,
     pub _of: std::marker::PhantomData<TLTraits>,
 }
@@ -387,32 +370,7 @@ pub struct ThreadedListBase_Iterator_<T, TLTraits> {
 pub type ThreadedListBase_ThreadedListTestNode_EmptyBase_Iterator_ =
     ThreadedListBase_Iterator_<ThreadedListTestNode, ThreadedListTraits<ThreadedListTestNode>>;
 
-pub type ThreadedListBase_Declaration_EmptyBase_Iterator_ =
-    ThreadedListBase_Iterator_<Declaration, ThreadedListTraits<Declaration>>;
-
-pub type ThreadedListBase_Parameter_EmptyBase_Iterator_ =
-    ThreadedListBase_Iterator_<ParserFormalParameters_Parameter, ThreadedListTraits<ParserFormalParameters_Parameter>>;
-
-pub type ThreadedListBase_7bb2_Iterator_ =
-    ThreadedListBase_Iterator_<SloppyBlockFunctionStatement, ThreadedListTraits<SloppyBlockFunctionStatement>>;
-
-pub type ThreadedListBase_Variable_EmptyBase_Iterator_ =
-    ThreadedListBase_Iterator_<Variable, ThreadedListTraits<Variable>>;
-
-pub type ThreadedListBase_InlinedAllocation_EmptyBase_Iterator_ =
-    ThreadedListBase_Iterator_<InlinedAllocation, ThreadedListTraits<InlinedAllocation>>;
-
-pub type ThreadedListBase_LessEqualConstraint_EmptyBase_Iterator_ =
-    ThreadedListBase_Iterator_<LessEqualConstraint, ThreadedListTraits<LessEqualConstraint>>;
-
-pub type ThreadedListBase_Alternatives_EmptyBase_Iterator_ = ThreadedListBase_Iterator_<
-    MergePointInterpreterFrameState_Alternatives,
-    ThreadedListTraits<MergePointInterpreterFrameState_Alternatives>,
->;
-
-pub type ThreadedListBase_Phi_EmptyBase_Iterator_ = ThreadedListBase_Iterator_<Phi, ThreadedListTraits<Phi>>;
-
-impl ThreadedListBase_Declaration_EmptyBase_Iterator_ {
+impl ThreadedListBase_Iterator_<Declaration> {
     #[inline]
     pub unsafe fn base_op_inc_7d594(this: *mut Self) -> *mut Self {
         (*this).entry_ = ThreadedListTraits::<Declaration>::next_Declaration_ptr(*(*this).entry_);
@@ -420,7 +378,7 @@ impl ThreadedListBase_Declaration_EmptyBase_Iterator_ {
     }
 }
 
-impl ThreadedListBase_Parameter_EmptyBase_Iterator_ {
+impl ThreadedListBase_Iterator_<ParserFormalParameters_Parameter> {
     #[inline]
     pub unsafe fn base_op_inc_bd89a(this: *mut Self) -> *mut Self {
         (*this).entry_ = ThreadedListTraits::<ParserFormalParameters_Parameter>::next_Parameter_ptr(*(*this).entry_);
@@ -428,7 +386,7 @@ impl ThreadedListBase_Parameter_EmptyBase_Iterator_ {
     }
 }
 
-impl ThreadedListBase_7bb2_Iterator_ {
+impl ThreadedListBase_Iterator_<SloppyBlockFunctionStatement> {
     #[inline]
     pub unsafe fn base_op_inc_7ca80(this: *mut Self) -> *mut Self {
         (*this).entry_ =
@@ -437,7 +395,7 @@ impl ThreadedListBase_7bb2_Iterator_ {
     }
 }
 
-impl ThreadedListBase_Variable_EmptyBase_Iterator_ {
+impl ThreadedListBase_Iterator_<Variable> {
     #[inline]
     pub unsafe fn base_op_inc_b3c1c(this: *mut Self) -> *mut Self {
         (*this).entry_ = ThreadedListTraits::<Variable>::next_Variable_ptr(*(*this).entry_);
@@ -458,7 +416,7 @@ impl ThreadedListBase_Iterator_<VariableProxy, VariableProxy_UnresolvedNext> {
     }
 }
 
-impl ThreadedListBase_InlinedAllocation_EmptyBase_Iterator_ {
+impl ThreadedListBase_Iterator_<InlinedAllocation> {
     #[inline]
     pub unsafe fn base_op_inc_17788(this: *mut Self) -> *mut Self {
         (*this).entry_ = ThreadedListTraits::<InlinedAllocation>::next_InlinedAllocation_ptr(*(*this).entry_);
@@ -466,7 +424,7 @@ impl ThreadedListBase_InlinedAllocation_EmptyBase_Iterator_ {
     }
 }
 
-impl ThreadedListBase_LessEqualConstraint_EmptyBase_Iterator_ {
+impl ThreadedListBase_Iterator_<LessEqualConstraint> {
     #[inline]
     pub unsafe fn base_op_inc_86725(this: *mut Self) -> *mut Self {
         (*this).entry_ = ThreadedListTraits::<LessEqualConstraint>::next_LessEqualConstraint_ptr(*(*this).entry_);
@@ -474,7 +432,7 @@ impl ThreadedListBase_LessEqualConstraint_EmptyBase_Iterator_ {
     }
 }
 
-impl ThreadedListBase_Alternatives_EmptyBase_Iterator_ {
+impl ThreadedListBase_Iterator_<MergePointInterpreterFrameState_Alternatives> {
     #[inline]
     pub unsafe fn base_op_inc_b0751(this: *mut Self) -> *mut Self {
         (*this).entry_ =
@@ -483,7 +441,7 @@ impl ThreadedListBase_Alternatives_EmptyBase_Iterator_ {
     }
 }
 
-impl ThreadedListBase_Phi_EmptyBase_Iterator_ {
+impl ThreadedListBase_Iterator_<Phi> {
     #[inline]
     pub unsafe fn base_op_inc_d23b0(this: *mut Self) -> *mut Self {
         (*this).entry_ = ThreadedListTraits::<Phi>::next(*(*this).entry_);
@@ -502,24 +460,19 @@ impl<T: Copy, TLTraits: Copy> ThreadedListBase_Iterator_<T, TLTraits> {
     pub unsafe fn new_T(entry: *mut *mut T) -> Self { Self { entry_: entry, _of: std::marker::PhantomData } }
 }
 
-impl<T: Copy> ThreadedListBase_Iterator_<T, ThreadedListTraits<T>> {
+impl<T: Copy> ThreadedListBase_Iterator_<T> {
     #[inline]
     pub unsafe fn op_arrow(this: *mut Self) -> *mut T { *(*this).entry_ }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ThreadedListBase_ConstIterator<T, TLTraits> {
+pub struct ThreadedListBase_ConstIterator<T, TLTraits = ThreadedListTraits<T>> {
     pub entry_: *const *mut T,
     pub _of: std::marker::PhantomData<TLTraits>,
 }
 
-pub type ThreadedListBase_Parameter_EmptyBase_ConstIterator = ThreadedListBase_ConstIterator<
-    ParserFormalParameters_Parameter,
-    ThreadedListTraits<ParserFormalParameters_Parameter>,
->;
-
-impl ThreadedListBase_Parameter_EmptyBase_ConstIterator {
+impl ThreadedListBase_ConstIterator<ParserFormalParameters_Parameter> {
     #[inline]
     pub unsafe fn base_op_inc_b028b(this: *mut Self) -> *mut Self {
         (*this).entry_ = ThreadedListTraits::<ParserFormalParameters_Parameter>::next_Parameter_ptr(*(*this).entry_);

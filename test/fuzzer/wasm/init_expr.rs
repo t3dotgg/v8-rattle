@@ -14,7 +14,7 @@ use crate::lib::__math::traits::{isnan, isnan_f64};
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_WasmGlobal;
 use crate::lib::sstream::stringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::{
     CmpEQImpl_bool_bool, FatalNoSecurityImpact, V8_Fatal, base_CmpEQImpl_T_T_424_52daf, kUnimplementedCodeMessage,
@@ -179,7 +179,7 @@ pub unsafe fn FuzzIt(data: base_Vector_d161b<u8>) {
     let _thrower = rt::guard(thrower);
     let compiled_module: MaybeDirectHandle<WasmModuleObject> = {
         rt::temp!(t_2, CompileTimeImports);
-        rt::temp!(t_4, UniqueArray<u8, *mut u8>);
+        rt::temp!(t_4, UniqueArray<u8>);
         rt::temp!(t_3, UniqueArray<u8, *const u8>);
         WasmEngine::SyncCompile(
             GetWasmEngine(),
@@ -439,10 +439,10 @@ pub unsafe fn FuzzIt(data: base_Vector_d161b<u8>) {
                                 );
                                 PrintValue((str_ as *mut u8).add(16) as *mut ostream, func_value);
                                 {
-                                    rt::temp!(t_5, string);
+                                    rt::temp!(t_5, basic_string<i8>);
                                     V8_Fatal(
                                         c"%s\n".as_ptr(),
-                                        rt::va!(string::__Cr_c_str_const_e0295({
+                                        rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                                             stringstream::str__const(t_5.p(), str_);
                                             t_5.live()
                                         })),

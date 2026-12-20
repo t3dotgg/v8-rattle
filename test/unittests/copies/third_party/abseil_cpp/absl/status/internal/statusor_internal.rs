@@ -15,34 +15,31 @@
 // From third_party/abseil-cpp/absl/status/internal/statusor_internal.h
 
 use crate::lib::__optional::nullopt_t::nullopt_t;
-use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_string_0};
+use crate::lib::__optional::optional::optional_string;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::in_place::in_place_t;
 use crate::lib::__vector::vector::vector_string;
 use crate::lib::list::{list_6dd3, list_CopyableAny, list_c7b7, list_c801, list_tuple_string_CopyableAny};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::tuple::{
-    __Cr_tuple_273e7, __Cr_tuple_39ed7, tuple_1705, tuple_292b, tuple_4b37, tuple_5abf, tuple_5bd2, tuple_7018,
-    tuple_8356, tuple_8723, tuple_ASTNode_CopyableAny_CopyableAny, tuple_CopyableAny_7dda, tuple_CopyableAny_aefe,
-    tuple_b38f, tuple_c20e, tuple_d73d, tuple_fff1, tuple_i32_i32_vector_u8, tuple_i32_i32_vector_u8_bool,
-    tuple_list_i32_list_i32, tuple_string_CopyableAny, tuple_string_string, tuple_vector_i32_i32,
+    __Cr_tuple_39ed7, tuple_1705, tuple_292b, tuple_4b37, tuple_5abf, tuple_5bd2, tuple_7018, tuple_8356, tuple_8723,
+    tuple_ASTNode_CopyableAny_CopyableAny, tuple_CopyableAny_7dda, tuple_CopyableAny_CopyableAny,
+    tuple_CopyableAny_aefe, tuple_b38f, tuple_c20e, tuple_d73d, tuple_fff1, tuple_i32_i32_vector_u8,
+    tuple_i32_i32_vector_u8_bool, tuple_list_i32_list_i32, tuple_string_CopyableAny, tuple_string_string,
+    tuple_vector_i32_i32,
 };
 use crate::lib::variant::{
     variant_00fe, variant_37e9, variant_CopyableAny_dc04, variant_CopyableAny_f486, variant_d3fa, variant_e1d0,
 };
 use crate::test_::unittests::copies::lib::list::list_24c3;
-use crate::test_::unittests::copies::lib::tuple::__tuple_impl_d752;
 use crate::test_::unittests::copies::third_party::abseil_cpp::absl::status::statusor::StatusOr_068a;
 use crate::third_party::abseil_cpp::absl::status::internal::statusor_internal::{
-    Helper, OperatorBase, PlacementNew, StatusOrData_Dummy, StatusOrData_optional_string, StatusOrData_string_view,
-    StatusOrData_tuple_CopyableAny_CopyableAny, StatusOrData_tuple_tuple_CopyableAny,
-    internal_statusor_StatusOrData_af54d, internal_statusor_StatusOrData_c3f43,
+    Helper, OperatorBase, PlacementNew, StatusOrData_Dummy, StatusOrData_string_view, StatusOrData_tuple_string,
+    StatusOrData_tuple_tuple_CopyableAny, internal_statusor_StatusOrData_af54d, internal_statusor_StatusOrData_c3f43,
 };
 use crate::third_party::abseil_cpp::absl::status::status::Status;
-use crate::third_party::abseil_cpp::absl::status::statusor::{
-    StatusOr, StatusOr_bool, StatusOr_string, ThrowBadStatusOrAccess,
-};
+use crate::third_party::abseil_cpp::absl::status::statusor::{StatusOr, StatusOr_bool, ThrowBadStatusOrAccess};
 use crate::third_party::fuzztest::src::common::crashing_input_filename::InputFileComponents;
 use crate::third_party::fuzztest::src::common::remote_file::RemoteFile;
 use crate::third_party::fuzztest::src::common::remote_file_oss::LocalRemoteFile;
@@ -53,11 +50,8 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_i
 /// Construct an instance of T in `p` through placement new, passing Args... to
 /// the constructor.
 /// This abstraction is here mostly for the gcc performance fix.
-pub unsafe fn PlacementNew_optional_string(p: *mut rt::c_void, __v: *mut string) {
-    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_f6363(
-        p as *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
-        __v,
-    );
+pub unsafe fn PlacementNew_optional_string(p: *mut rt::c_void, __v: *mut basic_string<i8>) {
+    optional_string::__Cr_ctor_string_ref_389_f6363(p as *mut optional_string, __v);
 }
 
 /// Helper base class to hold the data and all operations.
@@ -102,11 +96,14 @@ impl internal_statusor_StatusOrData_c3f43<*mut RemoteFile> {
     }
 }
 
-impl StatusOrData_optional_string {
+impl internal_statusor_StatusOrData_c3f43<optional_string> {
     #[inline]
-    pub unsafe fn ctor_string(this: *mut Self, other: *mut internal_statusor_StatusOrData_c3f43<string>) {
-        if internal_statusor_StatusOrData_c3f43::<string>::ok(other) {
-            Self::MakeValue_string(this, internal_statusor_StatusOrData_c3f43::<string>::MaybeMoveData(other));
+    pub unsafe fn ctor_string(this: *mut Self, other: *mut internal_statusor_StatusOrData_c3f43<basic_string<i8>>) {
+        if internal_statusor_StatusOrData_c3f43::<basic_string<i8>>::ok(other) {
+            Self::MakeValue_string(
+                this,
+                internal_statusor_StatusOrData_c3f43::<basic_string<i8>>::MaybeMoveData(other),
+            );
             Self::MakeStatus(this);
         } else {
             Self::MakeStatus_Status_ref(this, &raw mut (*other).status_);
@@ -115,7 +112,7 @@ impl StatusOrData_optional_string {
 
     #[inline]
     pub unsafe fn ctor_nullopt_t_ref(this: *mut Self, p1: in_place_t, args: nullopt_t) {
-        (*this).data_ = __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(args);
+        (*this).data_ = optional_string::__Cr_new_nullopt_t_77985(args);
         Self::MakeStatus(this);
     }
 
@@ -123,14 +120,14 @@ impl StatusOrData_optional_string {
     pub unsafe fn internal_statusor_dtor_6812f(this: *mut Self) {
         if Self::ok(this) {
             Status::dtor(&raw mut (*this).status_);
-            __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_dtor_32709(&raw mut (*this).data_);
+            optional_string::__Cr_dtor_32709(&raw mut (*this).data_);
         } else {
             Status::dtor(&raw mut (*this).status_);
         }
     }
 
     #[inline]
-    pub unsafe fn MakeValue_string(this: *mut Self, arg: *mut string) {
+    pub unsafe fn MakeValue_string(this: *mut Self, arg: *mut basic_string<i8>) {
         PlacementNew_optional_string((*this).dummy_() as *mut rt::c_void, arg);
     }
 }
@@ -221,10 +218,10 @@ impl internal_statusor_StatusOrData_c3f43<list_24c3> {
     }
 }
 
-impl internal_statusor_StatusOrData_c3f43<string> {
+impl internal_statusor_StatusOrData_c3f43<basic_string<i8>> {
     #[inline]
-    pub unsafe fn ctor_string_in_place_t(this: *mut Self, p1: in_place_t, args: *mut string) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).data_, args);
+    pub unsafe fn ctor_string_in_place_t(this: *mut Self, p1: in_place_t, args: *mut basic_string<i8>) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).data_, args);
         Self::MakeStatus(this);
     }
 
@@ -232,7 +229,7 @@ impl internal_statusor_StatusOrData_c3f43<string> {
     pub unsafe fn internal_statusor_dtor_85914(this: *mut Self) {
         if Self::ok(this) {
             Status::dtor(&raw mut (*this).status_);
-            string::__Cr_dtor_8796b(&raw mut (*this).data_);
+            <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).data_);
         } else {
             Status::dtor(&raw mut (*this).status_);
         }
@@ -294,14 +291,14 @@ impl internal_statusor_StatusOrData_c3f43<tuple_CopyableAny_aefe> {
     }
 }
 
-impl StatusOrData_tuple_CopyableAny_CopyableAny {
+impl internal_statusor_StatusOrData_c3f43<tuple_CopyableAny_CopyableAny> {
     #[inline]
     pub unsafe fn ctor_tuple_CopyableAny_CopyableAny(
         this: *mut Self,
         p1: in_place_t,
-        args: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
+        args: *mut tuple_CopyableAny_CopyableAny,
     ) {
-        (*this).data_ = __Cr_tuple_273e7::<CopyableAny, CopyableAny, __tuple_impl_d752>::__Cr_new_tuple_CopyableAny_CopyableAny_ref_93e4a(args);
+        (*this).data_ = tuple_CopyableAny_CopyableAny::__Cr_new_tuple_CopyableAny_CopyableAny_ref_93e4a(args);
         Self::MakeStatus(this);
     }
 
@@ -309,7 +306,7 @@ impl StatusOrData_tuple_CopyableAny_CopyableAny {
     pub unsafe fn internal_statusor_dtor_888c5(this: *mut Self) {
         if Self::ok(this) {
             Status::dtor(&raw mut (*this).status_);
-            __Cr_tuple_273e7::<CopyableAny, CopyableAny, __tuple_impl_d752>::__Cr_dtor_abd5e(&raw mut (*this).data_);
+            tuple_CopyableAny_CopyableAny::__Cr_dtor_abd5e(&raw mut (*this).data_);
         } else {
             Status::dtor(&raw mut (*this).status_);
         }
@@ -647,10 +644,10 @@ impl internal_statusor_StatusOrData_c3f43<tuple_string_string> {
     }
 }
 
-impl internal_statusor_StatusOrData_c3f43<__Cr_tuple_39ed7<string>> {
+impl StatusOrData_tuple_string {
     #[inline]
-    pub unsafe fn ctor_tuple_string(this: *mut Self, p1: in_place_t, args: *mut __Cr_tuple_39ed7<string>) {
-        __Cr_tuple_39ed7::<string>::__Cr_ctor_tuple_string_ref_0aaaf(&raw mut (*this).data_, args);
+    pub unsafe fn ctor_tuple_string(this: *mut Self, p1: in_place_t, args: *mut __Cr_tuple_39ed7<basic_string<i8>>) {
+        __Cr_tuple_39ed7::<basic_string<i8>>::__Cr_ctor_tuple_string_ref_0aaaf(&raw mut (*this).data_, args);
         Self::MakeStatus(this);
     }
 
@@ -658,7 +655,7 @@ impl internal_statusor_StatusOrData_c3f43<__Cr_tuple_39ed7<string>> {
     pub unsafe fn internal_statusor_dtor_fdc34(this: *mut Self) {
         if Self::ok(this) {
             Status::dtor(&raw mut (*this).status_);
-            __Cr_tuple_39ed7::<string>::__Cr_dtor_2d73a(&raw mut (*this).data_);
+            __Cr_tuple_39ed7::<basic_string<i8>>::__Cr_dtor_2d73a(&raw mut (*this).data_);
         } else {
             Status::dtor(&raw mut (*this).status_);
         }
@@ -1019,20 +1016,22 @@ impl internal_statusor_StatusOrData_c3f43<vector_string> {
     }
 }
 
-impl OperatorBase<string> {
+impl OperatorBase<basic_string<i8>> {
     #[inline]
-    pub unsafe fn self__const(this: *const Self) -> *const StatusOr_string { this as *const StatusOr_string }
+    pub unsafe fn self__const(this: *const Self) -> *const StatusOr<basic_string<i8>> {
+        this as *const StatusOr<basic_string<i8>>
+    }
 
     #[inline]
-    pub unsafe fn op_deref_const(this: *const Self) -> *const string {
-        internal_statusor_StatusOrData_c3f43::<string>::EnsureOk(
-            Self::self__const(this) as *const internal_statusor_StatusOrData_c3f43<string>
+    pub unsafe fn op_deref_const(this: *const Self) -> *const basic_string<i8> {
+        internal_statusor_StatusOrData_c3f43::<basic_string<i8>>::EnsureOk(
+            Self::self__const(this) as *const internal_statusor_StatusOrData_c3f43<basic_string<i8>>
         );
         &raw const (*Self::self__const(this)).base.data_
     }
 
     #[inline]
-    pub unsafe fn op_arrow_const(this: *const Self) -> *const string { Self::op_deref_const(this) }
+    pub unsafe fn op_arrow_const(this: *const Self) -> *const basic_string<i8> { Self::op_deref_const(this) }
 }
 
 impl OperatorBase<bool> {

@@ -6,16 +6,18 @@
 
 use crate::include::v8_platform::PageAllocator;
 use crate::include::v8_snapshot::StartupData;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_WaitState_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, atomic_u8};
 use crate::lib::__atomic::memory_order::memory_order_acquire;
 use crate::lib::__functional::function::__Cr_function_fn_d0930;
 use crate::lib::__memory::unique_ptr::unique_ptr_CodeRange;
 use crate::src::base::once::{CallOnceImpl, ONCE_STATE_DONE};
 
 #[inline]
-pub unsafe fn CallOnce(once: *mut __Cr_atomic_d82f7<u8, __Cr___atomic_base_b8bb1<u8>>, init_func: Option<unsafe fn()>) {
-    if __atomic_base_WaitState_0::__Cr_load_memory_order_const_a0a8f(&raw const (*once).base.base, memory_order_acquire)
-        != ONCE_STATE_DONE
+pub unsafe fn CallOnce(once: *mut atomic_u8, init_func: Option<unsafe fn()>) {
+    if <__Cr___atomic_base_65f19<u8>>::__Cr_load_memory_order_const_a0a8f(
+        &raw const (*once).base.base,
+        memory_order_acquire,
+    ) != ONCE_STATE_DONE
     {
         {
             rt::temp!(t_1, __Cr_function_fn_d0930);
@@ -27,15 +29,17 @@ pub unsafe fn CallOnce(once: *mut __Cr_atomic_d82f7<u8, __Cr___atomic_base_b8bb1
 
 #[inline]
 pub unsafe fn CallOnce_1bec(
-    once: *mut __Cr_atomic_d82f7<u8, __Cr___atomic_base_b8bb1<u8>>,
+    once: *mut atomic_u8,
     init_func: Option<unsafe fn(*mut unique_ptr_CodeRange, *mut PageAllocator, usize, bool)>,
     args: *mut unique_ptr_CodeRange,
     args_4: *mut PageAllocator,
     args_5: usize,
     args_6: bool,
 ) {
-    if __atomic_base_WaitState_0::__Cr_load_memory_order_const_a0a8f(&raw const (*once).base.base, memory_order_acquire)
-        != ONCE_STATE_DONE
+    if <__Cr___atomic_base_65f19<u8>>::__Cr_load_memory_order_const_a0a8f(
+        &raw const (*once).base.base,
+        memory_order_acquire,
+    ) != ONCE_STATE_DONE
     {
         {
             rt::temp!(t_1, __Cr_function_fn_d0930);
@@ -50,12 +54,14 @@ pub unsafe fn CallOnce_1bec(
 
 #[inline]
 pub unsafe fn CallOnce_StartupData_ptr(
-    once: *mut __Cr_atomic_d82f7<u8, __Cr___atomic_base_b8bb1<u8>>,
+    once: *mut atomic_u8,
     init_func: Option<unsafe fn(*mut StartupData)>,
     args: *mut StartupData,
 ) {
-    if __atomic_base_WaitState_0::__Cr_load_memory_order_const_a0a8f(&raw const (*once).base.base, memory_order_acquire)
-        != ONCE_STATE_DONE
+    if <__Cr___atomic_base_65f19<u8>>::__Cr_load_memory_order_const_a0a8f(
+        &raw const (*once).base.base,
+        memory_order_acquire,
+    ) != ONCE_STATE_DONE
     {
         {
             rt::temp!(t_1, __Cr_function_fn_d0930);

@@ -40,7 +40,7 @@ use crate::src::compiler::wasm_compiler_definitions::{CheckForNull, WasmTypeChec
 use crate::src::compiler::write_barrier_kind::{kFullWriteBarrier, kMapWriteBarrier, kNoWriteBarrier};
 use crate::src::execution::isolate_data::IsolateData;
 use crate::src::objects::fixed_array::{
-    FixedArray, ProtectedFixedArray, TaggedArrayBase_FixedArray_Object, TaggedArrayBase_a8fc, WeakFixedArray,
+    FixedArray, ProtectedFixedArray, TaggedArrayBase, TaggedArrayBase_a8fc, WeakFixedArray,
 };
 use crate::src::objects::fixed_primitive_array::ByteArray;
 use crate::src::objects::heap_object::HeapObject;
@@ -48,6 +48,7 @@ use crate::src::objects::instance_type::InstanceType;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::map::Map;
+use crate::src::objects::objects::Object;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::sandbox::trusted_pointer_tag::{
     kWasmExportedFunctionDataTrustedPointerTag, kWasmTrustedInstanceDataTrustedPointerTag,
@@ -64,7 +65,7 @@ pub unsafe fn GetBuiltinCallDescriptor(
     zone: *mut Zone,
     stub_mode: StubCallMode,
     needs_frame_state: bool,
-    properties: Flags<u8, u8>,
+    properties: Flags<u8>,
 ) -> *mut CallDescriptor {
     let interface_descriptor = Builtins::CallInterfaceDescriptorFor(name);
     // stub call mode
@@ -72,7 +73,7 @@ pub unsafe fn GetBuiltinCallDescriptor(
         /* zone */ zone,
         /* descriptor */ &raw const interface_descriptor,
         /* stack parameter count */ interface_descriptor.GetStackParameterCount(),
-        Flags::<u32, u32>::base_new_T_a7beb(/* flags */ if needs_frame_state {
+        <Flags<u32>>::base_new_T_a7beb(/* flags */ if needs_frame_state {
             CallDescriptor::kNeedsFrameState
         } else {
             CallDescriptor::kNoFlags
@@ -627,7 +628,8 @@ impl WasmGraphAssembler {
             this,
             type_,
             array,
-            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(index).wrapping_sub(kHeapObjectTag),
+            <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(index)
+                .wrapping_sub(kHeapObjectTag),
         )
     }
 
@@ -710,7 +712,8 @@ impl WasmGraphAssembler {
             this,
             access,
             array,
-            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(index).wrapping_sub(kHeapObjectTag),
+            <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(index)
+                .wrapping_sub(kHeapObjectTag),
             value,
         )
     }
@@ -1234,7 +1237,7 @@ impl WasmGraphAssembler {
     pub unsafe fn CallBuiltin_Node_ptr(
         this: *mut Self,
         name: Builtin,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         args: *mut Node,
     ) -> *mut Node {
         Self::CallBuiltinImpl_Node_ptr(this, name, false, properties, args)
@@ -1396,7 +1399,7 @@ impl WasmGraphAssembler {
         this: *mut Self,
         name: Builtin,
         needs_frame_state: bool,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         args: *mut Node,
     ) -> *mut Node {
         let call_descriptor = GetBuiltinCallDescriptor(

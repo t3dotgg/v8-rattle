@@ -17,7 +17,7 @@ use crate::lib::__vector::vector::vector_string;
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::set::set_string;
 use crate::lib::span::{__Cr_span_af3c9, span_const_string_view};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::icu::source::common::unicode::strenum::StringEnumeration_vtable;
 use crate::lib::third_party::icu::source::common::unicode::utypes::{U_SUCCESS, U_ZERO_ERROR};
@@ -47,12 +47,8 @@ use crate::src::objects::name::Name;
 use crate::src::objects::objects::{Object, UPDATE_WRITE_BARRIER, WriteBarrierMode};
 use crate::src::objects::option_utils::{CoerceOptionsToObject, GetStringOption_span_const_string_view};
 use crate::src::objects::string::{InternalizedString, String_};
-use crate::src::objects::tagged::{
-    Tagged_CppGCManaged_PluralRulesInternal, Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49,
-};
-use crate::src::objects::tagged_field::{
-    SmiBitFieldMember, TaggedMember_CppGCManaged_PluralRulesInternal, TaggedMember_String_,
-};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged_field::{SmiBitFieldMember, TaggedMember};
 
 impl JSPluralRules {
     // Include the non-inl header before the rest of the headers.
@@ -60,17 +56,13 @@ impl JSPluralRules {
     // Has to be the last include (doesn't have include guards):
 
     #[inline]
-    pub unsafe fn locale(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+    pub unsafe fn locale(this: *const Self) -> internal_Tagged_c3d49<String_> {
         (*this).locale_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn set_locale(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_String_::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_locale(this: *mut Self, value: internal_Tagged_c3d49<String_>, mode: WriteBarrierMode) {
+        <TaggedMember<String_>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).locale_,
             &raw mut (*this).base.base.base,
             value,
@@ -87,7 +79,7 @@ impl JSPluralRules {
     }
 
     #[inline]
-    pub unsafe fn internal(this: *const Self) -> Tagged_CppGCManaged_PluralRulesInternal {
+    pub unsafe fn internal(this: *const Self) -> internal_Tagged_c3d49<CppGCManaged<PluralRulesInternal>> {
         internal_Cast_T_SourceLocation_520_d1ea1::<CppGCManaged<PluralRulesInternal>, CppGCManaged<PluralRulesInternal>>(
             (*this).internal_.internal_load_const_2c95f(),
             SourceLocation::CurrentIfDebug(),
@@ -97,10 +89,10 @@ impl JSPluralRules {
     #[inline]
     pub unsafe fn set_internal(
         this: *mut Self,
-        value: Tagged_CppGCManaged_PluralRulesInternal,
+        value: internal_Tagged_c3d49<CppGCManaged<PluralRulesInternal>>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_CppGCManaged_PluralRulesInternal::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+        <TaggedMember<CppGCManaged<PluralRulesInternal>>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).internal_,
             &raw mut (*this).base.base.base,
             value,
@@ -309,11 +301,10 @@ impl JSPluralRules {
             );
             !Maybe::<Intl_ResolvedLocale>::To_ResolvedLocale_ptr(t_1.live(), r)
         } {
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kIcuError)
+                    Factory::NewRangeError(Isolate::factory(isolate), message_template::kIcuError)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -326,7 +317,7 @@ impl JSPluralRules {
         let locale_str = DirectHandle::<String_>::internal_new_T_674_f08ef(
             FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                string::__Cr_c_str_const_e0295(&raw const (*r).locale),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*r).locale),
                 allocation_type::kYoung,
             ),
         );
@@ -346,11 +337,10 @@ impl JSPluralRules {
             internal,
             std::ptr::null_mut::<rt::c_void>(),
         ) {
-            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate_3,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kIcuError)
+                    Factory::NewRangeError(Isolate::factory(isolate), message_template::kIcuError)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -364,7 +354,7 @@ impl JSPluralRules {
             CppGCManaged::<PluralRulesInternal>::Create_shared_ptr_PluralRulesInternal(
                 isolate,
                 0,
-                shared_ptr::<PluralRulesInternal, *mut PluralRulesInternal>::new_63bb(&raw mut internal),
+                <shared_ptr<PluralRulesInternal>>::new_63bb(&raw mut internal),
                 allocation_type::kYoung,
             ),
         );
@@ -520,11 +510,16 @@ impl PluralRulesAvailableLocales {
         .is_null()
             && U_SUCCESS(status) != 0
         {
-            rt::local!(str_, string);
-            string::ctor_0(str_, locale, rt::zeroed!(allocator<i8>));
+            rt::local!(str_, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(str_, locale, rt::zeroed!(allocator<i8>));
             let _str = rt::guard(str_);
             if len > 3 {
-                replace(string::__Cr_begin_97e26(str_), string::end(str_), &(b'_' as i8), &(b'-' as i8));
+                replace(
+                    <basic_string<i8>>::__Cr_begin_97e26(str_),
+                    <basic_string<i8>>::end(str_),
+                    &(b'_' as i8),
+                    &(b'-' as i8),
+                );
             }
             set_string::__Cr_insert_string_ref_2a76d(&raw mut (*this).set_, str_);
         }
@@ -549,9 +544,9 @@ pub static JSPluralRules_GetAvailableLocales_available_locales: rt::Global<LazyI
 #[derive(Clone, Copy)]
 pub struct JSPluralRules {
     pub base: JSObject,
-    pub locale_: TaggedMember_String_,
+    pub locale_: TaggedMember<String_>,
     pub flags_: SmiBitFieldMember<JSPluralRules_Flags>,
-    pub internal_: TaggedMember_CppGCManaged_PluralRulesInternal,
+    pub internal_: TaggedMember<CppGCManaged<PluralRulesInternal>>,
 }
 
 /// [[Type]] is one of the values "cardinal" or "ordinal",

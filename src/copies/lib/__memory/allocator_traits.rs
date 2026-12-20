@@ -31,26 +31,28 @@ use crate::include::v8_value::Value;
 use crate::include::v8_wasm::{CompiledWasmModule, WasmStreaming};
 use crate::lib::__hash_table::{
     __hash_node_013d, __hash_node_057e, __hash_node_0605, __hash_node_08ec, __hash_node_0e35, __hash_node_1443,
-    __hash_node_203f, __hash_node_2a22, __hash_node_2ed0, __hash_node_301c, __hash_node_4776, __hash_node_4a94,
-    __hash_node_4e92, __hash_node_5227, __hash_node_54bb, __hash_node_5591, __hash_node_55d5, __hash_node_5af7,
-    __hash_node_63f1, __hash_node_67c9, __hash_node_6f99, __hash_node_7495, __hash_node_7615, __hash_node_7c4a,
-    __hash_node_8ab7, __hash_node_911d, __hash_node_9a30, __hash_node_a6ad, __hash_node_b561, __hash_node_bd3b,
-    __hash_node_be0e, __hash_node_c54d, __hash_node_c5af, __hash_node_d457, __hash_node_d494, __hash_node_df8d,
-    __hash_node_eaaf, __hash_node_ebb4, __hash_node_f2e5, __hash_node_f869,
+    __hash_node_2ed0, __hash_node_301c, __hash_node_4776, __hash_node_4a94, __hash_node_4e92, __hash_node_5227,
+    __hash_node_54bb, __hash_node_5591, __hash_node_55d5, __hash_node_5af7, __hash_node_63f1, __hash_node_67c9,
+    __hash_node_6f99, __hash_node_7615, __hash_node_7c4a, __hash_node_8ab7, __hash_node_911d, __hash_node_9a30,
+    __hash_node_a6ad, __hash_node_b561, __hash_node_bd3b, __hash_node_be0e, __hash_node_c54d, __hash_node_c5af,
+    __hash_node_d457, __hash_node_d494, __hash_node_df8d, __hash_node_eaaf, __hash_node_ebb4, __hash_node_f2e5,
+    __hash_node_f869,
 };
 use crate::lib::__iterator::reverse_iterator::reverse_iterator;
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::__memory::allocator::{
-    allocator, allocator_1ee2, allocator_2b16, allocator_3772, allocator_4deb, allocator_55cf, allocator_6b4e,
-    allocator_6c1c, allocator_772a, allocator_8a49, allocator_Local, allocator_TaggedImpl_1_usize,
-    allocator_UniqueArray_const_u8, allocator_UniqueArray_i8, allocator_c2e5, allocator_ce6d, allocator_f4fb,
-    allocator_fb1f, allocator_fc35, allocator_fe2d, allocator_pair_VariableProxy_ptr_i32, allocator_pair_i32_String16,
-    allocator_pair_string_string, allocator_pair_u32_CallTargetVector, allocator_pair_usize_const_i8_ptr,
+    allocator, allocator_0066, allocator_1ee2, allocator_28b7, allocator_2b16, allocator_3772, allocator_37d1,
+    allocator_4deb, allocator_54da, allocator_55cf, allocator_5c83, allocator_6b4e, allocator_6c1c, allocator_772a,
+    allocator_8a49, allocator_Local, allocator_TaggedImpl_1_usize, allocator_UniqueArray_const_u8, allocator_beea,
+    allocator_c2e5, allocator_c6d6, allocator_ce6d, allocator_dbf3, allocator_e3d5, allocator_ecf5, allocator_f4fb,
+    allocator_f909, allocator_fb1f, allocator_fc35, allocator_fe2d, allocator_pair_VariableProxy_ptr_i32,
+    allocator_pair_i32_String16, allocator_pair_u32_CallTargetVector, allocator_pair_usize_const_i8_ptr,
     allocator_pair_usize_usize, allocator_ssub_match, allocator_string_view,
 };
 use crate::lib::__memory::allocator_traits::{
     allocator_traits, allocator_traits_allocator_Handle_BytecodeArray, allocator_traits_allocator_Handle_Object,
-    allocator_traits_allocator_NameMap, allocator_traits_allocator_weak_ptr_NativeModule, allocator_traits_b719,
+    allocator_traits_allocator_NameMap, allocator_traits_allocator_UniqueArray_i8, allocator_traits_allocator_string,
+    allocator_traits_allocator_weak_ptr_NativeModule, allocator_traits_b719,
 };
 use crate::lib::__memory::shared_ptr::{shared_ptr, shared_ptr_UniqueArray_const_u8, weak_ptr};
 use crate::lib::__memory::unique_ptr::{
@@ -59,55 +61,56 @@ use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_PropertyDescriptor_dfb65, __Cr_unique_ptr_RemoteObject_46b3c, __Cr_unique_ptr_SearchMatch_25ae3,
     __Cr_unique_ptr_SearchMatch_f5056, __Cr_unique_ptr_Task_abff1, unique_ptr_4834, unique_ptr_AllocationNode,
     unique_ptr_AssumptionsJournal, unique_ptr_AsyncCompileJob, unique_ptr_BaseSpace, unique_ptr_BlockVector,
-    unique_ptr_BreakIterator, unique_ptr_BreakLocation, unique_ptr_BytecodeSequenceNode, unique_ptr_Calendar,
-    unique_ptr_CallArgument, unique_ptr_CollectGarbageCallback, unique_ptr_CompilationEventCallback,
-    unique_ptr_CoverageRange, unique_ptr_CpuProfile, unique_ptr_CustomSpaceBase, unique_ptr_DateTimePatternGenerator,
-    unique_ptr_DebugSideTable, unique_ptr_DebugSymbols, unique_ptr_DelayedEventBase, unique_ptr_DictionaryValue,
-    unique_ptr_DisassemblyCollectorImpl, unique_ptr_EntryPreview, unique_ptr_Evacuator, unique_ptr_FunctionCoverage,
-    unique_ptr_Global_Script, unique_ptr_HeapSnapshot, unique_ptr_IdleTask, unique_ptr_InternalPropertyDescriptor,
-    unique_ptr_IsolateInfo, unique_ptr_Location, unique_ptr_LocationRange, unique_ptr_LogCodesTask,
-    unique_ptr_NativeModuleInfo, unique_ptr_Node, unique_ptr_PageMemoryRegion, unique_ptr_ParallelItem,
-    unique_ptr_PositionTickInfo, unique_ptr_PrivatePropertyDescriptor, unique_ptr_ProfileNode,
-    unique_ptr_PropertyPreview, unique_ptr_ProtocolPromiseHandler, unique_ptr_QueueImpl,
-    unique_ptr_RememberedSetUpdatingItem, unique_ptr_ResolvedBreakpoint, unique_ptr_Sample,
-    unique_ptr_SamplingHeapProfileNode, unique_ptr_SamplingHeapProfileSample, unique_ptr_Scavenger, unique_ptr_Scope,
-    unique_ptr_ScriptCoverage, unique_ptr_ScriptPosition, unique_ptr_SimpleDateFormat, unique_ptr_StackMemory,
-    unique_ptr_TaskState, unique_ptr_TraceBufferChunk, unique_ptr_TurbofanCompilationJob,
-    unique_ptr_UnoptimizedCompilationJob, unique_ptr_UpdatingItem, unique_ptr_V8ConsoleMessage,
-    unique_ptr_V8ConsoleMessageStorage, unique_ptr_V8DebuggerScript, unique_ptr_Value, unique_ptr_WasmCode,
-    unique_ptr_WasmStreamingImpl, unique_ptr_WorkerThread, unique_ptr_b4f2, unique_ptr_i8_array,
+    unique_ptr_BreakIterator, unique_ptr_BreakLocation, unique_ptr_BytecodeSequenceNode, unique_ptr_CallArgument,
+    unique_ptr_CollectGarbageCallback, unique_ptr_CompilationEventCallback, unique_ptr_CoverageRange,
+    unique_ptr_CpuProfile, unique_ptr_CustomSpaceBase, unique_ptr_DebugSideTable, unique_ptr_DebugSymbols,
+    unique_ptr_DelayedEventBase, unique_ptr_DictionaryValue, unique_ptr_DisassemblyCollectorImpl,
+    unique_ptr_EntryPreview, unique_ptr_Evacuator, unique_ptr_FunctionCoverage, unique_ptr_Global_Script,
+    unique_ptr_HeapSnapshot, unique_ptr_IdleTask, unique_ptr_InternalPropertyDescriptor, unique_ptr_IsolateInfo,
+    unique_ptr_Location, unique_ptr_LocationRange, unique_ptr_LogCodesTask, unique_ptr_NativeModuleInfo,
+    unique_ptr_Node, unique_ptr_PageMemoryRegion, unique_ptr_ParallelItem, unique_ptr_PositionTickInfo,
+    unique_ptr_PrivatePropertyDescriptor, unique_ptr_ProfileNode, unique_ptr_PropertyPreview,
+    unique_ptr_ProtocolPromiseHandler, unique_ptr_QueueImpl, unique_ptr_RememberedSetUpdatingItem,
+    unique_ptr_ResolvedBreakpoint, unique_ptr_Sample, unique_ptr_SamplingHeapProfileNode,
+    unique_ptr_SamplingHeapProfileSample, unique_ptr_Scavenger, unique_ptr_Scope, unique_ptr_ScriptCoverage,
+    unique_ptr_ScriptPosition, unique_ptr_StackMemory, unique_ptr_TaskState, unique_ptr_TraceBufferChunk,
+    unique_ptr_TurbofanCompilationJob, unique_ptr_UnoptimizedCompilationJob, unique_ptr_UpdatingItem,
+    unique_ptr_V8ConsoleMessage, unique_ptr_V8ConsoleMessageStorage, unique_ptr_V8DebuggerScript, unique_ptr_Value,
+    unique_ptr_WasmCode, unique_ptr_WasmStreamingImpl, unique_ptr_WorkerThread, unique_ptr_b4f2, unique_ptr_i8_array,
 };
 use crate::lib::__optional::nullopt_t::nullopt_t;
 use crate::lib::__optional::optional::optional_weak_ptr_NativeModule;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__thread::thread::thread;
 use crate::lib::__tree::{
-    __tree_const_iterator_Segment_007c, __tree_node_05fb, __tree_node_0f1e, __tree_node_1ad7, __tree_node_1f21,
-    __tree_node_2ade, __tree_node_2b94, __tree_node_3bdf, __tree_node_3e1f, __tree_node_43a7, __tree_node_4a0d,
-    __tree_node_53ab, __tree_node_73e4, __tree_node_84b9, __tree_node_8b9f, __tree_node_8e2d, __tree_node_8f77,
-    __tree_node_97ae, __tree_node_97bc, __tree_node_9f1a, __tree_node___value_type_i32_i32_void_ptr,
-    __tree_node___value_type_u8_u8_void_ptr, __tree_node_a0cb, __tree_node_adf4, __tree_node_b09d, __tree_node_b6a4,
-    __tree_node_cc8f, __tree_node_dafc, __tree_node_e851, __tree_node_efc7, __tree_node_f711, __tree_node_f713,
-    __tree_node_f73a,
+    __tree_const_iterator_Segment_007c, __tree_node_05fb, __tree_node_0f1e, __tree_node_1ad7, __tree_node_2b94,
+    __tree_node_3bdf, __tree_node_3e1f, __tree_node_43a7, __tree_node_4a0d, __tree_node_53ab, __tree_node_73e4,
+    __tree_node_84b9, __tree_node_97ae, __tree_node_97bc, __tree_node_9f1a, __tree_node___value_type_i32_i32_void_ptr,
+    __tree_node___value_type_u8_u8_void_ptr, __tree_node_adf4, __tree_node_b09d, __tree_node_b6a4, __tree_node_cc8f,
+    __tree_node_e851, __tree_node_f711, __tree_node_f713, __tree_node_f73a,
 };
 use crate::lib::__utility::pair::{
     pair, pair_0cf4, pair_1640, pair_3afd, pair_9527, pair_Global_Context_const_i8_ptr,
     pair_Handle_String__Handle_Cell, pair_Isolate_ptr_3e0a, pair_Node_ptr_ZoneCompactSet_MapRef,
     pair_const_String16_041c, pair_const_i32_71f1, pair_const_i32_Global_Value, pair_const_i32_Handle_ScopeInfo,
     pair_const_i32_Tagged_ScopeInfo, pair_const_i32_f71e, pair_const_pair_i32_String16_f64,
-    pair_const_pair_i32_String16_i32, pair_const_string_pair_usize_usize, pair_const_u32_NameMap, pair_const_u32_e47d,
-    pair_const_usize_Global_Context, pair_shared_ptr_NativeModule_bool, pair_span_const_u8_f2cd,
+    pair_const_pair_i32_String16_i32, pair_const_string_InstanceType, pair_const_string_MeasureUnit,
+    pair_const_string_OrderedStats, pair_const_string_PhaseStats, pair_const_string_const_string,
+    pair_const_string_d470, pair_const_string_efc8, pair_const_string_i32, pair_const_string_pair_usize_usize,
+    pair_const_string_unique_ptr_Calendar, pair_const_string_usize, pair_const_string_vector_Flag_ptr,
+    pair_const_u32_NameMap, pair_const_u32_e47d, pair_const_usize_Global_Context, pair_shared_ptr_NativeModule_bool,
+    pair_span_const_u8_f2cd,
 };
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
 use crate::lib::__vector::vector::{
-    __Cr_vector_Chunk_c13ac, vector_BigO, vector_DeserializationUnit, vector_Flag_ptr, vector_Part,
-    vector_UniqueArray_i8, vector_WeakScriptHandle, vector_pair_u32_CallTargetVector,
+    __Cr_vector_Chunk_c13ac, vector_BigO, vector_DeserializationUnit, vector_Part, vector_UniqueArray_i8,
+    vector_WeakScriptHandle, vector_pair_u32_CallTargetVector,
 };
 use crate::lib::list::__list_node;
 use crate::lib::map::map_i32_V8InspectorSessionImpl_ptr;
 use crate::lib::regex::{__state_i8, sub_match};
 use crate::lib::set::set_i32;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::udisplaycontext::UDisplayContext;
@@ -292,9 +295,6 @@ use crate::src::copies::lib::__memory::construct_at::{
 use crate::src::debug::debug_coverage::{CoverageBlock, CoverageFunction, CoverageScript, SharedFunctionInfoAndCount};
 use crate::src::debug::debug_evaluate::DebugEvaluate_ContextBuilder_ContextChainElement;
 use crate::src::debug::interface_types::{BreakLocation, BreakLocationType};
-use crate::src::diagnostics::compilation_statistics::{
-    CompilationStatistics_OrderedStats, CompilationStatistics_PhaseStats,
-};
 use crate::src::diagnostics::objects_printer::StackTraceDebugDetails;
 use crate::src::execution::futex_emulation::FutexManagedObjectWaitList;
 use crate::src::execution::isolate::Isolate;
@@ -709,7 +709,7 @@ impl allocator_traits<allocator_6b4e> {
         p1: allocator_6b4e,
         __p: *mut pair_3afd,
         __args: *const WasmCode,
-        __args_4: *mut UniqueArray<u8, *mut u8>,
+        __args_4: *mut UniqueArray<u8>,
     ) {
         __construct_at_12ce(__p, __args, __args_4);
     }
@@ -762,7 +762,7 @@ impl allocator_traits<allocator_3772> {
         p1: allocator_3772,
         __p: *mut pair_const_i32_f71e,
         __args: i32,
-        __args_4: *mut shared_ptr<WasmWrapperHandle, *mut WasmWrapperHandle>,
+        __args_4: *mut shared_ptr<WasmWrapperHandle>,
     ) {
         __construct_at_a667(__p, __args, __args_4);
     }
@@ -853,43 +853,43 @@ impl allocator_traits<allocator<__hash_node_5591>> {
     }
 }
 
-impl allocator_traits<allocator<__hash_node_203f>> {
+impl allocator_traits<allocator_e3d5> {
     #[inline]
     pub unsafe fn construct_e66f(
-        p1: allocator<__hash_node_203f>,
-        __p: *mut pair<string, vector_Flag_ptr>,
+        p1: allocator_e3d5,
+        __p: *mut pair_const_string_vector_Flag_ptr,
         __args: piecewise_construct_t,
-        __args_4: __Cr_tuple_39ed7<*mut string>,
+        __args_4: __Cr_tuple_39ed7<*mut basic_string<i8>>,
         __args_5: __Cr_tuple_ae173,
     ) {
         __construct_at_c99d(__p, __args, __args_4, __args_5);
     }
 
     #[inline]
-    pub unsafe fn destroy_7855(p1: allocator<__hash_node_203f>, __p: *mut pair<string, vector_Flag_ptr>) {
+    pub unsafe fn destroy_7855(p1: allocator_e3d5, __p: *mut pair_const_string_vector_Flag_ptr) {
         __destroy_at_18e4(__p);
     }
 }
 
-impl allocator_traits<allocator<__hash_node_7495>> {
+impl allocator_traits<allocator_5c83> {
     #[inline]
     pub unsafe fn construct_a6b8(
-        p1: allocator<__hash_node_7495>,
-        __p: *mut pair<string, i32>,
-        __args: *mut string,
+        p1: allocator_5c83,
+        __p: *mut pair_const_string_i32,
+        __args: *mut basic_string<i8>,
         __args_4: *mut Builtin,
     ) {
         __construct_at_78e4(__p, __args, __args_4);
     }
 }
 
-impl allocator_traits<allocator<__hash_node_2a22>> {
+impl allocator_traits<allocator_0066> {
     #[inline]
     pub unsafe fn construct_fab5(
-        p1: allocator<__hash_node_2a22>,
-        __p: *mut pair<string, InstanceType>,
+        p1: allocator_0066,
+        __p: *mut pair_const_string_InstanceType,
         __args: piecewise_construct_t,
-        __args_4: __Cr_tuple_39ed7<*mut string>,
+        __args_4: __Cr_tuple_39ed7<*mut basic_string<i8>>,
         __args_5: __Cr_tuple_ae173,
     ) {
         __construct_at_9e70(__p, __args, __args_4, __args_5);
@@ -1118,7 +1118,7 @@ impl allocator_traits<allocator_fc35> {
     pub unsafe fn construct_8de4(
         p1: allocator_fc35,
         __p: *mut pair_0cf4,
-        __args: internal_Tagged_c3d49<EphemeronHashTable, Tagged_HeapObject>,
+        __args: internal_Tagged_c3d49<EphemeronHashTable>,
         __args_4: *mut flat_hash_set_i32_Hash_i32_e113,
     ) {
         __construct_at_6cb5(__p, __args, __args_4);
@@ -1270,11 +1270,11 @@ impl allocator_traits<allocator<__state_i8>> {
     }
 }
 
-impl allocator_traits<allocator<__tree_node_1f21>> {
+impl allocator_traits<allocator_37d1> {
     #[inline]
     pub unsafe fn construct_87f5(
-        p1: allocator<__tree_node_1f21>,
-        __p: *mut pair<string, string>,
+        p1: allocator_37d1,
+        __p: *mut pair_const_string_const_string,
         __args: *mut pair<*const i8, *const i8>,
     ) {
         __construct_at_274a(__p, __args);
@@ -1282,40 +1282,37 @@ impl allocator_traits<allocator<__tree_node_1f21>> {
 
     #[inline]
     pub unsafe fn construct_926c(
-        p1: allocator<__tree_node_1f21>,
-        __p: *mut pair<string, string>,
-        __args: *mut pair<string, string>,
+        p1: allocator_37d1,
+        __p: *mut pair_const_string_const_string,
+        __args: *mut pair_const_string_const_string,
     ) {
         __construct_at_f08f(__p, __args);
     }
 
     #[inline]
     pub unsafe fn construct_90c8(
-        p1: allocator<__tree_node_1f21>,
-        __p: *mut pair<string, string>,
-        __args: *mut pair<string, string>,
+        p1: allocator_37d1,
+        __p: *mut pair_const_string_const_string,
+        __args: *mut pair_const_string_const_string,
     ) {
         __construct_at_6c56(__p, __args);
     }
 }
 
-impl allocator_traits<allocator<__tree_node_8e2d>> {
+impl allocator_traits<allocator_dbf3> {
     #[inline]
     pub unsafe fn construct_f547(
-        p1: allocator<__tree_node_8e2d>,
-        __p: *mut pair<string, MeasureUnit>,
+        p1: allocator_dbf3,
+        __p: *mut pair_const_string_MeasureUnit,
         __args: piecewise_construct_t,
-        __args_4: __Cr_tuple_39ed7<*const string>,
+        __args_4: __Cr_tuple_39ed7<*const basic_string<i8>>,
         __args_5: __Cr_tuple_ae173,
     ) {
         __construct_at_9177(__p, __args, __args_4, __args_5);
     }
 
     #[inline]
-    pub unsafe fn destroy_pair_const_string_MeasureUnit_0(
-        p1: allocator<__tree_node_8e2d>,
-        __p: *mut pair<string, MeasureUnit>,
-    ) {
+    pub unsafe fn destroy_pair_const_string_MeasureUnit_0(p1: allocator_dbf3, __p: *mut pair_const_string_MeasureUnit) {
         __destroy_at_pair_const_string_MeasureUnit(__p);
     }
 }
@@ -1437,60 +1434,57 @@ impl allocator_traits<allocator_ce6d> {
         p1: allocator_ce6d,
         __p: *mut pair_const_string_pair_usize_usize,
         __args: piecewise_construct_t,
-        __args_4: __Cr_tuple_39ed7<*const string>,
+        __args_4: __Cr_tuple_39ed7<*const basic_string<i8>>,
         __args_5: __Cr_tuple_ae173,
     ) {
         __construct_at_5ebb(__p, __args, __args_4, __args_5);
     }
 }
 
-impl allocator_traits<allocator<__tree_node_2ade>> {
+impl allocator_traits<allocator_28b7> {
     #[inline]
     pub unsafe fn construct_f3d6(
-        p1: allocator<__tree_node_2ade>,
-        __p: *mut pair<string, usize>,
+        p1: allocator_28b7,
+        __p: *mut pair_const_string_usize,
         __args: piecewise_construct_t,
-        __args_4: __Cr_tuple_39ed7<*const string>,
+        __args_4: __Cr_tuple_39ed7<*const basic_string<i8>>,
         __args_5: __Cr_tuple_ae173,
     ) {
         __construct_at_78c1(__p, __args, __args_4, __args_5);
     }
 }
 
-impl allocator_traits<allocator<__tree_node_8b9f>> {
+impl allocator_traits<allocator_c6d6> {
     #[inline]
     pub unsafe fn construct_a862(
-        p1: allocator<__tree_node_8b9f>,
-        __p: *mut pair<string, CompilationStatistics_OrderedStats>,
-        __args: *mut pair<string, CompilationStatistics_OrderedStats>,
+        p1: allocator_c6d6,
+        __p: *mut pair_const_string_OrderedStats,
+        __args: *mut pair_const_string_OrderedStats,
     ) {
         __construct_at_e308(__p, __args);
     }
 
     #[inline]
     pub unsafe fn destroy_pair_const_string_OrderedStats_0(
-        p1: allocator<__tree_node_8b9f>,
-        __p: *mut pair<string, CompilationStatistics_OrderedStats>,
+        p1: allocator_c6d6,
+        __p: *mut pair_const_string_OrderedStats,
     ) {
         __destroy_at_pair_const_string_OrderedStats(__p);
     }
 }
 
-impl allocator_traits<allocator<__tree_node_a0cb>> {
+impl allocator_traits<allocator_f909> {
     #[inline]
     pub unsafe fn construct_3280(
-        p1: allocator<__tree_node_a0cb>,
-        __p: *mut pair<string, CompilationStatistics_PhaseStats>,
-        __args: *mut pair<string, CompilationStatistics_PhaseStats>,
+        p1: allocator_f909,
+        __p: *mut pair_const_string_PhaseStats,
+        __args: *mut pair_const_string_PhaseStats,
     ) {
         __construct_at_26a2(__p, __args);
     }
 
     #[inline]
-    pub unsafe fn destroy_pair_const_string_PhaseStats_0(
-        p1: allocator<__tree_node_a0cb>,
-        __p: *mut pair<string, CompilationStatistics_PhaseStats>,
-    ) {
+    pub unsafe fn destroy_pair_const_string_PhaseStats_0(p1: allocator_f909, __p: *mut pair_const_string_PhaseStats) {
         __destroy_at_pair_const_string_PhaseStats(__p);
     }
 }
@@ -1670,7 +1664,7 @@ impl allocator_traits<allocator<pair_9527>> {
     pub unsafe fn construct_a97a(
         p1: allocator<pair_9527>,
         __p: *mut pair_9527,
-        __args: shared_ptr<TaskRunner, *mut TaskRunner>,
+        __args: shared_ptr<TaskRunner>,
         __args_4: *mut unique_ptr_LogCodesTask,
     ) {
         __construct_at_2bc3(__p, __args, __args_4);
@@ -1685,7 +1679,7 @@ impl allocator_traits<allocator<pair_shared_ptr_NativeModule_bool>> {
     pub unsafe fn construct_d333(
         p1: allocator<pair_shared_ptr_NativeModule_bool>,
         __p: *mut pair_shared_ptr_NativeModule_bool,
-        __args: *mut shared_ptr<NativeModule, *mut NativeModule>,
+        __args: *mut shared_ptr<NativeModule>,
         __args_4: *mut bool,
     ) {
         __construct_at_dcba(__p, __args, __args_4);
@@ -1700,12 +1694,12 @@ impl allocator_traits<allocator<pair_shared_ptr_NativeModule_bool>> {
     }
 }
 
-impl allocator_traits<allocator_pair_string_string> {
+impl allocator_traits<allocator<pair_const_string_const_string>> {
     #[inline]
     pub unsafe fn construct_7849(
-        p1: allocator_pair_string_string,
-        __p: *mut pair<string, string>,
-        __args: *mut pair<string, string>,
+        p1: allocator<pair_const_string_const_string>,
+        __p: *mut pair_const_string_const_string,
+        __args: *mut pair_const_string_const_string,
     ) {
         __construct_at_40e8(__p, __args);
     }
@@ -1817,19 +1811,19 @@ impl allocator_traits<allocator_ssub_match> {
     }
 }
 
-impl allocator_traits<allocator<string>> {
+impl allocator_traits_allocator_string {
     #[inline]
     pub unsafe fn __Cr_construct_string_0_allocator_string_ref_string_ptr_361_0a9d0(
-        p1: allocator<string>,
-        __p: *mut string,
+        p1: allocator<basic_string<i8>>,
+        __p: *mut basic_string<i8>,
     ) {
         __construct_at_string_string_ptr(__p);
     }
 
     #[inline]
     pub unsafe fn construct_string_i8_ptr_usize_ref_0(
-        p1: allocator<string>,
-        __p: *mut string,
+        p1: allocator<basic_string<i8>>,
+        __p: *mut basic_string<i8>,
         __args: *mut i8,
         __args_4: usize,
     ) {
@@ -1838,8 +1832,8 @@ impl allocator_traits<allocator<string>> {
 
     #[inline]
     pub unsafe fn construct_string_const_i8_ptr_usize_0(
-        p1: allocator<string>,
-        __p: *mut string,
+        p1: allocator<basic_string<i8>>,
+        __p: *mut basic_string<i8>,
         __args: *const i8,
         __args_4: usize,
     ) {
@@ -1848,9 +1842,9 @@ impl allocator_traits<allocator<string>> {
 
     #[inline]
     pub unsafe fn __Cr_construct_string_string_ref_0_allocator_string_ref_string_ptr_string_ref_361_19ab0(
-        p1: allocator<string>,
-        __p: *mut string,
-        __args: *mut string,
+        p1: allocator<basic_string<i8>>,
+        __p: *mut basic_string<i8>,
+        __args: *mut basic_string<i8>,
     ) {
         __Cr___construct_at_string_string_ref_string_ptr_string_ptr_string_ref_43_9f8dd(__p, __args);
     }
@@ -2086,23 +2080,23 @@ impl allocator_traits<allocator<SmallVector_OpIndex_2>> {
     }
 }
 
-impl allocator_traits<allocator_UniqueArray_i8> {
+impl allocator_traits_allocator_UniqueArray_i8 {
     #[inline]
-    pub unsafe fn construct_UniqueArray_i8_0(p1: allocator_UniqueArray_i8, __p: *mut UniqueArray<i8, *mut i8>) {
+    pub unsafe fn construct_UniqueArray_i8_0(p1: allocator<UniqueArray<i8>>, __p: *mut UniqueArray<i8>) {
         __construct_at_UniqueArray_i8_47d0(__p);
     }
 
     #[inline]
     pub unsafe fn construct_UniqueArray_i8_UniqueArray_i8_0(
-        p1: allocator_UniqueArray_i8,
-        __p: *mut UniqueArray<i8, *mut i8>,
-        __args: *mut UniqueArray<i8, *mut i8>,
+        p1: allocator<UniqueArray<i8>>,
+        __p: *mut UniqueArray<i8>,
+        __args: *mut UniqueArray<i8>,
     ) {
         __construct_at_UniqueArray_i8_629b(__p, __args);
     }
 
     #[inline]
-    pub unsafe fn destroy_UniqueArray_i8_0(p1: allocator_UniqueArray_i8, __p: *mut UniqueArray<i8, *mut i8>) {
+    pub unsafe fn destroy_UniqueArray_i8_0(p1: allocator<UniqueArray<i8>>, __p: *mut UniqueArray<i8>) {
         __destroy_at_UniqueArray_i8(__p);
     }
 }
@@ -2599,7 +2593,7 @@ impl allocator_traits_allocator_Handle_BytecodeArray {
     pub unsafe fn construct_81e0(
         p1: allocator<Handle<BytecodeArray>>,
         __p: *mut Handle<BytecodeArray>,
-        __args: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+        __args: internal_Tagged_c3d49<BytecodeArray>,
         __args_4: *mut LocalHeap,
     ) {
         __construct_at_de6b(__p, __args, __args_4);
@@ -2986,7 +2980,7 @@ impl allocator_traits<allocator<BaselineCompilerTask>> {
         __p: *mut BaselineCompilerTask,
         __args: *mut Isolate,
         __args_4: *mut PersistentHandles,
-        __args_5: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        __args_5: internal_Tagged_c3d49<SharedFunctionInfo>,
     ) {
         __construct_at_1fc2(__p, __args, __args_4, __args_5);
     }
@@ -4154,28 +4148,21 @@ impl allocator_traits<allocator<__hash_node_f2e5>> {
     }
 }
 
-impl allocator_traits<allocator<__tree_node_dafc>> {
+impl allocator_traits<allocator_ecf5> {
     #[inline]
-    pub unsafe fn destroy_34ad(p1: allocator<__tree_node_dafc>, __p: *mut pair<string, unique_ptr_Calendar>) {
+    pub unsafe fn destroy_34ad(p1: allocator_ecf5, __p: *mut pair_const_string_unique_ptr_Calendar) {
         __destroy_at_c377(__p);
     }
 }
 
-impl allocator_traits<allocator<__tree_node_efc7>> {
+impl allocator_traits<allocator_54da> {
     #[inline]
-    pub unsafe fn destroy_5b5d(
-        p1: allocator<__tree_node_efc7>,
-        __p: *mut pair<string, unique_ptr_DateTimePatternGenerator>,
-    ) {
-        __destroy_at_79bb(__p);
-    }
+    pub unsafe fn destroy_5b5d(p1: allocator_54da, __p: *mut pair_const_string_d470) { __destroy_at_79bb(__p); }
 }
 
-impl allocator_traits<allocator<__tree_node_8f77>> {
+impl allocator_traits<allocator_beea> {
     #[inline]
-    pub unsafe fn destroy_349a(p1: allocator<__tree_node_8f77>, __p: *mut pair<string, unique_ptr_SimpleDateFormat>) {
-        __destroy_at_050b(__p);
-    }
+    pub unsafe fn destroy_349a(p1: allocator_beea, __p: *mut pair_const_string_efc8) { __destroy_at_050b(__p); }
 }
 
 impl allocator_traits<allocator<__tree_node_9f1a>> {
